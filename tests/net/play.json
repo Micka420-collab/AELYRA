@@ -10,9 +10,9 @@
  },
  "groups": {
   "play_up": {
-   "notes": "Du joueur simulé vers l'hôte. Le ticket voyage en clair ; `mac` prouve que l'on tient aussi sa clé. Ensuite, `token` désigne la connexion.",
+   "notes": "Du joueur simulé vers l'hôte. Le ticket voyage en clair ; `mac` prouve que l'on tient aussi sa clé ; le personnage vient du Royaume. Ensuite, `token` désigne la connexion.",
    "messages": {
-    "enter": [["ticket", "raw:16"], ["nonce", "raw:16"], ["mac", "raw:32"], ["class_id", "str:24"]],
+    "enter": [["ticket", "raw:16"], ["nonce", "raw:16"], ["mac", "raw:32"]],
     "move": [["token", "u64"], ["seq", "u32"], ["dx", "f32"], ["dy", "f32"], ["sprint", "bool"]],
     "cast": [["token", "u64"], ["slot", "u8"], ["target", "u32"]],
     "ask": [["token", "u64"], ["n", "u32"], ["verb", "str:24"], ["args", "list:4:value"]],

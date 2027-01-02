@@ -133,7 +133,8 @@ class NameTest(Base):
     def test_one_alphabet_per_name(self):
         for name in ("Les Veilleurs", "Œuvre d’Ys", "Équipe 7", "Стражи", "Φύλακες", "見張りの塔", "Đà Lạt"):
             self.assertEqual(clean_name(name), name)
-        for name in ("L\u0435s Veilleurs", "Les V\u03b5illeurs", "Les\u200b Veilleurs", "\uff2ces Veilleurs", "Les Veilleurs\u00b2", "\u029fes Veilleurs", "Les Veilleurs\u0301\u0302\u0303", "777", "٣٣٣ abc"):
+        for name in ("L\u0435s Veilleurs", "Les V\u03b5illeurs", "Les\u200b Veilleurs", "\uff2ces Veilleurs", "Les Veilleurs\u00b2", "\u029fes Veilleurs", "Les Veilleurs\u0301\u0302\u0303", "777", "٣٣٣ abc",
+                     "\u115f\u1160\u115f", "\u1160" * 24, "한글\u115f", "Les\u1160Veilleurs", "\u3164" * 4, "\uffa0" * 4):      # remplissages sans dessin
             with self.assertRaises(Refused, msg=name):
                 clean_name(name)
 

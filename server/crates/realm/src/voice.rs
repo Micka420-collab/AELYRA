@@ -6,17 +6,24 @@
 //!
 //! Une clé ne sert qu'à une vie du relais. Il compte les paquets de chaque place ; s'il oubliait son compte en gardant la clé, un
 //! vieux paquet serait repris pour un neuf. Dès que son lien tombe, des deux côtés, toutes les places se ferment.
-use crate::{Link, Ms, realm::*};
+use crate::{Link, Ms, realm::*, seal::Deed};
 use aelyra_voice::receipt;
 use aelyra_wire::*;
 use aws_lc_rs::hmac;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Permis de voix, vérifié par la coquille : les canaux ouverts à un compte, jusqu'à cette heure. Il ne dit pas pourquoi.
+/// Ni un passeport ni un permis ne valent plus longtemps que cela après leur signature.
+pub const LONGEST: Ms = 48 * 3_600_000;
+/// Un signalement se retient ici plus longtemps que le grand livre ne le redit : un jour, chez lui.
+const BLAMED: Ms = 48 * 3_600_000;
+
+/// Permis de voix, vérifié par la coquille : les canaux ouverts à un compte, signés à cette heure et valables jusqu'à l'autre. Il ne
+/// dit pas pourquoi.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Permit {
     pub account: String,
     pub open: VoiceOpen,
+    pub issued: Ms,
     pub until: Ms,
 }
 
@@ -55,14 +62,6 @@ impl Singer {
     }
 }
 
-/// Une voix signalée, prouvée par le reçu du relais : qui, quand, et par quel canal. Aucun son n'a été gardé.
-#[derive(Clone, Debug)]
-pub(crate) struct Blamed {
-    pub speaker: String,
-    pub at: Ms,
-    pub channel: VoiceChannel,
-}
-
 /// Le relais écouté, et les places des serveurs de zone.
 #[derive(Clone)]
 pub(crate) struct Relay {
@@ -79,6 +78,10 @@ pub(crate) struct Relay {
     /// Les places des serveurs de zone, et tous les numéros en service.
     pub posts: BTreeMap<String, Post>,
     seats: BTreeSet<u32>,
+    /// Heure de signature du dernier permis montré par chaque compte : un plus ancien ne vaut plus rien.
+    issued: BTreeMap<Deed, Ms>,
+    /// Signalements déjà remis à l'équipe : quand, par qui, et qui.
+    blamed: BTreeSet<(Ms, String, String)>,
     /// Personnes dont la fiche est à refaire à la fin de l'événement.
     pub untuned: BTreeSet<String>,
 }
@@ -95,6 +98,8 @@ impl Relay {
             proof,
             posts: BTreeMap::new(),
             seats: BTreeSet::new(),
+            issued: BTreeMap::new(),
+            blamed: BTreeSet::new(),
             untuned: BTreeSet::new(),
         }
     }
@@ -222,9 +227,6 @@ impl Realm {
             self.to_zone(id, &ZoneDown::Voiceless {}); // elle garde peut-être une place d'avant la coupure
             return;
         }
-        if self.zones.get(id).is_none_or(|z| z.boot == 0) {
-            return; // elle n'a pas encore dit qui elle est
-        }
         if !self.relay.posts.contains_key(id) {
             let post = self.draw();
             if let Some(link) = self.relay.link {
@@ -255,15 +257,37 @@ impl Realm {
         }
     }
 
-    /// Le jeu montre son permis. `None` : la coquille n'y a reconnu aucune signature valable.
+    /// Ce personnage n'existe plus : sa place non plus.
+    pub(crate) fn forget_voice(&mut self, who: &str) {
+        if let Some(post) = self.people.get_mut(who).and_then(|p| p.voice.post.take()) {
+            self.leave(&post);
+        }
+    }
+
+    /// Ce permis est le dernier que ce compte nous ait montré. L'accord d'un parent, une fois retiré, ne revient pas avec une vieille
+    /// feuille encore valable.
+    fn latest(&mut self, owner: Deed, permit: &Permit) -> bool {
+        let now = self.now;
+        let last = self.relay.issued.get(&owner).copied().unwrap_or(0);
+        if permit.issued > last {
+            self.relay.issued.retain(|_, at| *at + LONGEST > now); // tout ce qui fut signé avant est périmé
+            self.relay.issued.insert(owner, permit.issued);
+        }
+        permit.issued >= last
+    }
+
+    /// Le jeu montre le permis de son compte. `None` : la coquille n'y a reconnu aucune signature valable.
     pub(crate) fn permit(&mut self, who: &str, permit: Option<Permit>) {
+        let Some(owner) = self.people.get(who).map(|p| p.owner) else { return };
+        let permit = permit.filter(|m| self.latest(owner, m));
         let Some(p) = self.people.get_mut(who) else { return };
-        p.seen = self.now;
-        p.voice.permit = permit.filter(|m| m.account == p.account);
-        // Il demande : il aura une réponse, et une place neuve. S'il redemande, c'est que la sienne ne marche plus.
+        // Un permis signé plus tard prolonge la place qui tient : personne n'est coupé au milieu d'une phrase parce qu'une feuille
+        // change. Le même, remontré, dit que la place ne marche plus : il en faut une neuve.
+        let longer = permit.as_ref().is_some_and(|new| p.voice.permit.as_ref().is_some_and(|old| new.issued > old.issued));
+        p.voice.permit = permit;
         (p.voice.asked, p.voice.told) = (true, None);
         let until = p.voice.permit.as_ref().map_or(0, |m| m.until);
-        if let Some(old) = p.voice.post.take() {
+        if let Some(old) = p.voice.post.take_if(|_| !longer) {
             self.leave(&old);
         }
         if let Some(left) = until.checked_sub(self.now) {
@@ -356,11 +380,21 @@ impl Realm {
     // -- signaler une voix ---------------------------------------------------------------------
     /// Un signalement montre un reçu : qui, quand, sur quel canal, et la signature du relais. S'il est vrai, rend ce que le grand
     /// livre a besoin de savoir ; il jugera du temps écoulé et du reste.
-    pub(crate) fn receipt(&self, who: &str, args: &[Value]) -> Option<Blamed> {
+    pub(crate) fn receipt(&self, who: &str, args: &[Value]) -> Option<Vec<Value>> {
         let [Value::Text(speaker), Value::Int(at), Value::Text(channel), Value::Text(proof)] = args else { return None };
         let channel = VoiceChannel::ALL.into_iter().find(|c| c.name() == channel)?;
         let (at_ms, proof) = (u64::try_from(*at).ok()?, unhex(proof)?);
-        receipt::good(&self.relay.check, who, speaker, at_ms, channel, &proof).then(|| Blamed { speaker: speaker.clone(), at: at_ms, channel })
+        receipt::good(&self.relay.check, who, speaker, at_ms, channel, &proof).then(|| args[..3].to_vec())
+    }
+
+    /// Une voix signalée, que l'équipe doit relire. Aucun son n'a été gardé. Le grand livre la redit à chaque nouveau lien, au cas où
+    /// elle se serait perdue : l'équipe ne la reçoit qu'une fois.
+    pub(crate) fn blamed(&mut self, by: String, who: String, at: Ms, channel: VoiceChannel) {
+        let told = &mut self.relay.blamed;
+        told.retain(|(at, ..)| self.now.saturating_sub(*at) < BLAMED);
+        if told.insert((at, by.clone(), who.clone())) {
+            self.out.push(Action::Report { by, who, blame: Blame::Voice, text: String::new(), heard: vec![(at, channel.name().into())] });
+        }
     }
 
     /// Voir `audit`.
@@ -382,7 +416,7 @@ impl Realm {
             if p.voice.permit.is_some() && p.client.is_none() {
                 bad.push(format!("{} : un permis de voix sans connexion", p.who));
             }
-            if p.client.is_some() && p.number != self.number(&p.account) {
+            if p.number != self.number(&p.owner) {
                 bad.push(format!("{} porte le nombre d’un autre compte", p.who));
             }
             if p.voice.aired != p.voice.open() && p.seat.scene().is_some() {
@@ -395,7 +429,7 @@ impl Realm {
             }
         }
         for z in self.zones.values() {
-            if self.relay.posts.contains_key(&z.id) != (self.on_air() && z.boot != 0) {
+            if self.relay.posts.contains_key(&z.id) != self.on_air() {
                 bad.push(format!("{} : une place chez le relais, ou non ?", z.id));
             }
         }

@@ -21,6 +21,7 @@ class Missions:
         m, done = self.rows.get(mission_id), self.paid_this_week(who)
         need(m is not None and type(size) is int and size >= m.get("party", 1), "Mission inconnue ou équipe trop petite")
         self.hunt.served(who)
+        self.w.fact(who, "mission", mission_id)
         if mission_id in done or len(done) >= self.r["paid_per_week"]:
             return 0
         self.w.assign(self.paid, who, (int(self.w.now // 168), (*done, mission_id)))

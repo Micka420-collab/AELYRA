@@ -23,12 +23,12 @@ struct Seen { uint32_t id = 0; Kin kin = {}; float x = 0; float y = 0; uint8_t h
 inline void put(Writer& w, const Seen& m) { w.put(m.id); put(w, m.kin); w.put(m.x); w.put(m.y); w.put(m.hp); }
 inline void get(Reader& r, Seen& m) { r.get(m.id); get(r, m.kin); r.get(m.x); r.get(m.y); r.get(m.hp); }
 
-// Du joueur simulé vers l'hôte. Le ticket voyage en clair ; `mac` prouve que l'on tient aussi sa clé. Ensuite, `token` désigne la connexion.
+// Du joueur simulé vers l'hôte. Le ticket voyage en clair ; `mac` prouve que l'on tient aussi sa clé ; le personnage vient du Royaume. Ensuite, `token` désigne la connexion.
 namespace play_up {
 
-struct Enter { static constexpr uint8_t kTag = 0; std::array<uint8_t, 16> ticket = {}; std::array<uint8_t, 16> nonce = {}; std::array<uint8_t, 32> mac = {}; std::string class_id; };
-inline void put(Writer& w, const Enter& m) { w.raw(m.ticket); w.raw(m.nonce); w.raw(m.mac); w.text(m.class_id, 24); }
-inline void get(Reader& r, Enter& m) { r.raw(m.ticket); r.raw(m.nonce); r.raw(m.mac); r.text(m.class_id, 24); }
+struct Enter { static constexpr uint8_t kTag = 0; std::array<uint8_t, 16> ticket = {}; std::array<uint8_t, 16> nonce = {}; std::array<uint8_t, 32> mac = {}; };
+inline void put(Writer& w, const Enter& m) { w.raw(m.ticket); w.raw(m.nonce); w.raw(m.mac); }
+inline void get(Reader& r, Enter& m) { r.raw(m.ticket); r.raw(m.nonce); r.raw(m.mac); }
 
 struct Move { static constexpr uint8_t kTag = 1; uint64_t token = 0; uint32_t seq = 0; float dx = 0; float dy = 0; bool sprint = false; };
 inline void put(Writer& w, const Move& m) { w.put(m.token); w.put(m.seq); w.put(m.dx); w.put(m.dy); w.put(m.sprint); }

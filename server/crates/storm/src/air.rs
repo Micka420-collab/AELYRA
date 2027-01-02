@@ -1,15 +1,19 @@
-//! La voix dans la tempête : le vrai relais, des jeux qui parlent, des zones qui disent où est chacun.
+//! La voix dans la tempête : le vrai relais, des jeux qui parlent, des zones qui disent où est chacun, et une qui ment.
 //!
 //! Le son est remplacé par une étiquette : qui parle, et sur quel canal. Chaque tranche que le relais remet se compare donc à ce
 //! que le monde a vraiment décidé, noté ici à part. Un droit retiré peut survivre un instant, le temps que la nouvelle voyage ;
-//! jamais plus de [`LATE`], même si le relais se fige ou si son lien tombe au même moment.
+//! jamais plus de [`LATE`], même si le relais ou le Royaume se fige, ou si leur lien tombe au même moment.
+//!
+//! Une personne se désigne ici par un nombre : deux fois son compte, plus un pour le second personnage.
 use super::{Ev::Air as Air_, *};
-use aelyra_realm::Permit;
+use aelyra_realm::{Permit, Person};
 use aelyra_voice::{Action as Do, Card, Input, Output, SILENCE, Station};
-use std::{collections::VecDeque, rc::Rc};
+use std::rc::Rc;
 
 /// Le silence du Royaume que le relais supporte, plus le retard du dernier message, plus ce que sa montre peut perdre.
 const LATE: Ms = SILENCE + 2500 + 300;
+/// Ce que l'on garde du passé : assez pour juger une longue phrase, après coup.
+const MEMORY: Ms = 20_000;
 /// Vingt millisecondes d'Opus, en apparence : le relais ne lit que ce premier octet.
 const TOC: u8 = 9 << 3;
 /// Les joueurs et les serveurs de zone n'atteignent pas le relais par la même adresse.
@@ -18,12 +22,27 @@ const INNER: u16 = 19_000;
 
 pub(crate) type Key = [u8; 32];
 
-/// Le compte de chaque jeu. Deux personnages par compte : ce qu'on coupe ou bloque vaut pour les deux.
-fn account(c: usize) -> usize {
-    c / 2
+/// Ce qu'on coupe ou bloque vaut pour les deux personnages d'un compte.
+fn account(p: usize) -> usize {
+    p / 2
 }
-pub(crate) fn account_name(c: usize) -> String {
-    format!("compte {}", account(c))
+fn name(p: usize) -> String {
+    format!("c:{}{}", if p.is_multiple_of(2) { 'p' } else { 'q' }, account(p))
+}
+fn person(who: &str) -> Option<usize> {
+    let side = ["p", "q"].iter().position(|s| who.get(2..3) == Some(*s))?;
+    Some(2 * who.get(3..)?.parse::<usize>().ok()? + side)
+}
+/// Un compte sur quatre se tient à l'écart, à un kilomètre des autres, dans la même scène.
+fn apart(p: usize) -> bool {
+    account(p) % 4 == 3
+}
+/// Ce que la coquille tirerait d'une feuille. La signature tient dans un octet : elle est bonne, ou non.
+pub(crate) fn read(permit: &[u8]) -> Option<Permit> {
+    match Gate::decode(permit) {
+        Ok(Gate::Permit { account, open, issued_ms, expires_ms, signature }) if signature[0] == 1 => Some(Permit { account, open, issued: issued_ms, until: expires_ms }),
+        _ => None,
+    }
 }
 
 pub(crate) enum Ev {
@@ -67,6 +86,8 @@ pub(crate) enum Ev {
     Heard {
         c: usize,
         place: Place,
+        /// Vie du Royaume qui a donné la clé des reçus.
+        life: u32,
         msg: TalkDown,
     },
     Look {
@@ -87,7 +108,7 @@ pub(crate) enum Ev {
 }
 
 /// Une place chez un relais : lequel, son numéro, sa clé.
-type Place = (usize, u32, Key);
+pub(crate) type Place = (usize, u32, Key);
 
 /// Un processus de relais.
 pub(crate) struct Air {
@@ -101,9 +122,9 @@ pub(crate) struct Air {
     /// La coquille : ce qui n'est pas scellé avec une de ces clés n'existe pas.
     seats: HashMap<u32, Key>,
     /// Vie du Royaume qui a donné la clé des reçus en cours.
-    proof_life: u64,
+    proof_life: u32,
     /// Ce qu'il sait : la zone et l'époque de chacun, les zones qui voient les murs, et entre qui elles les ont comptés.
-    stands: HashMap<String, (u32, u64)>,
+    stands: HashMap<usize, (u32, u64)>,
     sees: BTreeSet<u32>,
     counted: BTreeSet<(u64, u64)>,
 }
@@ -111,18 +132,29 @@ pub(crate) struct Air {
 /// Le jeu d'une personne, pour la voix seulement.
 #[derive(Default)]
 pub(crate) struct Headset {
+    /// Le personnage que le Royaume a dit en jeu, puis celui qui a reçu la place.
+    pub playing: usize,
+    me: usize,
     place: Option<Place>,
     since: Ms,
-    shown: Option<Link>,
-    show_at: Ms,
+    /// À cette heure, le jeu demande une feuille neuve. Il a parfois gardé les vieilles.
+    ask_at: Ms,
+    sheets: Vec<Vec<u8>>,
     pulse_at: Ms,
     t: u16,
     at: u16,
     phrase: Option<Phrase>,
     /// Qui parle sous ce numéro, et quand on l'a entendu pour la dernière fois.
     names: HashMap<u8, (String, VoiceChannel, Ms)>,
-    receipt: Option<(VoiceName, u64)>,
+    /// Le dernier reçu : celui de quel personnage, et la vie du Royaume qui l'a signé.
+    receipt: Option<(usize, VoiceName, u32)>,
     heard: HashMap<(usize, VoiceChannel), Ms>,
+}
+impl Headset {
+    /// Un jeu qu'on vient de relancer, à cette heure.
+    pub fn fresh(at: Ms) -> Self {
+        Self { ask_at: at, ..Self::default() }
+    }
 }
 struct Phrase {
     channel: VoiceChannel,
@@ -149,7 +181,7 @@ impl<T: Clone + PartialEq + Default> Past<T> {
         if self.0.back().map_or(value == T::default(), |(_, v)| *v == value) {
             return;
         }
-        while self.0.get(1).is_some_and(|(at, _)| at + LATE < now) {
+        while self.0.get(1).is_some_and(|(at, _)| at + MEMORY < now) {
             self.0.pop_front();
         }
         self.0.push_back((now, value));
@@ -176,9 +208,28 @@ struct Stand {
 }
 #[derive(Default)]
 pub(crate) struct Truth {
+    /// Les mêmes réglages, sous les nombres que cette vie du Royaume donne aux comptes : rien n'est refait tant que rien ne change.
+    raw: Raw,
     told: Past<Rc<Told>>,
     stand: Past<Stand>,
     permit: Past<Option<(Link, VoiceOpen, Ms)>>,
+}
+#[derive(Default, PartialEq)]
+struct Raw {
+    life: u32,
+    on: bool,
+    silent: Ms,
+    guild: String,
+    muted: BTreeSet<u64>,
+    blocked: BTreeSet<u64>,
+}
+impl Raw {
+    fn of(life: u32, p: &Person) -> Self {
+        Self { life, on: p.voice.on, silent: p.voice.silent, guild: p.guild.clone(), muted: p.muted.clone(), blocked: p.blocked.clone() }
+    }
+    fn is(&self, life: u32, p: &Person) -> bool {
+        self.life == life && (self.on, self.silent, &self.guild, &self.muted, &self.blocked) == (p.voice.on, p.voice.silent, &p.guild, &p.muted, &p.blocked)
+    }
 }
 
 /// Réglages de voix d'une personne, dans le grand livre de l'essai. Les deux listes disent des comptes.
@@ -192,6 +243,11 @@ pub(crate) struct Mood {
     pub silent: Ms,
 }
 impl Mood {
+    /// Ce qu'un grand livre neuf croit de quelqu'un : rien de ce qu'un autre avait appris ne lui reste.
+    pub fn first(who: &str) -> Self {
+        let n = who.bytes().map(u32::from).sum::<u32>();
+        Mood { guild: format!("g:{}", n % 3), voice: n % 10 != 0, foes: n.is_multiple_of(2), ..Mood::default() }
+    }
     pub fn ties(&self, who: &str) -> LedgerUp {
         LedgerUp::Ties { who: who.into(), guild: self.guild.clone(), party_open_ms: 0, guild_open_ms: 0 }
     }
@@ -219,11 +275,13 @@ impl Storm {
         if self.cfg.fault_every > 0 {
             self.push(40_000, Air_(Ev::Fault));
         }
-        for c in 0..self.clients.len() {
-            let who = self.clients[c].who.clone();
-            let guild = format!("g:{}", c % 3);
-            self.books.moods.insert(who, Mood { guild, voice: self.rng.chance(0.9), foes: self.rng.chance(0.5), ..Mood::default() });
-            self.truth.push(Truth::default());
+        self.truth.resize_with(2 * self.clients.len(), Truth::default);
+    }
+    /// Une autre vie du Royaume : d'autres nombres pour les comptes, et aucune feuille lue.
+    pub(crate) fn air_reborn(&mut self) {
+        self.sheets.clear();
+        if let Some(realm) = &self.realm {
+            self.numbers = self.clients.iter().enumerate().map(|(c, k)| (realm.number_of(&k.account), c)).collect();
         }
     }
 
@@ -257,7 +315,7 @@ impl Storm {
                                 }
                                 other => format!("relais {a} <- {other:?}"),
                             });
-                            let stand = if let VoiceDown::Person { who, post, epoch, .. } = &msg { Some((who.clone(), (*post, *epoch))) } else { None };
+                            let stand = if let VoiceDown::Person { who, post, epoch, .. } = &msg { person(who).map(|p| (p, (*post, *epoch))) } else { None };
                             self.air(a, Input::Realm(msg));
                             self.airs[a].stands.extend(stand); // ce qu'il vient de remettre datait d'avant
                         }
@@ -286,7 +344,7 @@ impl Storm {
                 }
             }
             Ev::Slice { c } => self.slice(c),
-            Ev::Heard { c, place, msg } => self.headset(c, place, msg),
+            Ev::Heard { c, place, life, msg } => self.headset(c, place, life, msg),
             Ev::Look { h, place, pairs } => {
                 if self.hosts[h].paused.is_none() && self.zone_place(h) == Some(place) {
                     self.airs[place.0].counted.extend(pairs.iter().map(|p| (p.a, p.b)));
@@ -335,8 +393,8 @@ impl Storm {
             self.push(wait, Air_(Ev::Dial { a }));
             return;
         }
-        let link = self.pipe(PeerId::Voice(a));
-        (self.airs[a].link, self.airs[a].proof_life) = (Some(link), self.births);
+        let link = self.pipe(Peer::Voice(a));
+        (self.airs[a].link, self.airs[a].proof_life) = (Some(link), self.life);
         self.air(a, Input::Up);
         self.realm_event(Event::Voice { link });
     }
@@ -436,42 +494,44 @@ impl Storm {
     }
     fn zone_place(&self, h: usize) -> Option<Place> {
         let (seat, key, port) = self.hosts[h].toy.as_ref()?.voice()?;
-        Some((port.checked_sub(INNER)? as usize, seat, key))
+        inner_place(seat, key, port)
     }
-    /// Une zone dit où sont ceux qui ont ouvert leur voix. Tous se tiennent à portée les uns des autres.
+    /// Une zone dit où sont ceux qui ont ouvert leur voix. Tous se tiennent à portée les uns des autres, sauf ceux qui s'écartent.
     pub(crate) fn spots(&mut self, h: usize) {
         let Some(place) = self.zone_place(h) else { return };
         let sees = h.is_multiple_of(2);
         if let Some(air) = self.airs.get_mut(place.0).filter(|_| sees) {
             air.sees.insert(place.1);
         }
-        let living = self.hosts[h].toy.as_ref().map(|t| t.living()).unwrap_or_default();
-        let step = |who: &str| who.get(3..).and_then(|n| n.parse().ok()).unwrap_or(0.0f32) * 0.4;
-        let rows = living.iter().filter(|l| l.voice).map(|l| VoiceSpot { epoch: l.epoch, x: step(&l.who), y: 0.0, z: 0.0 }).collect();
+        let at = |who: &str| person(who).map_or(0.0, |p| account(p) as f32 * 0.4 + if apart(p) { 1000.0 } else { 0.0 });
+        let rows = self.hosts[h].living().iter().filter(|l| l.voice).map(|l| VoiceSpot { epoch: l.place, x: at(&l.who), y: 0.0, z: 0.0 }).collect();
         self.to_air(place, |a, seat, key| Ev::Post { a, seat, key, msg: PostUp::Spots { sees, rows } });
+    }
+    /// Le menteur a sa place chez le relais, comme tout serveur de zone accepté. D'après lui, tout le monde se tient au même
+    /// endroit et aucun mur ne sépare personne. Il donne les vrais numéros de gens qu'il ne tient pas.
+    pub(crate) fn false_spots(&mut self, epochs: Vec<u64>) {
+        let Some(place) = self.forger.voice else { return };
+        let walls = epochs.windows(2).filter(|w| w[0] != w[1]).map(|w| VoiceWall { a: w[0].min(w[1]), b: w[0].max(w[1]), walls: 0 }).collect();
+        let spots = epochs.iter().map(|epoch| VoiceSpot { epoch: *epoch, x: 0.0, y: 0.0, z: 0.0 }).collect();
+        for msg in [PostUp::Spots { sees: false, rows: spots }, PostUp::Walls { rows: walls }] {
+            self.to_air(place, |a, seat, key| Ev::Post { a, seat, key, msg });
+        }
     }
 
     // -- les jeux -----------------------------------------------------------------------------
     /// Ce que le jeu de cette personne fait de sa voix, à chacun de ses pas.
     pub(crate) fn voice_step(&mut self, c: usize) {
         let now = self.now;
-        let set = &self.clients[c].headset;
         // Une personne sur sept n'a pas de permis, et ne le demande même pas.
-        if let Some(link) = self.clients[c].link
-            && c % 7 != 6
-            && now >= set.show_at
-            && set.shown != Some(link)
+        if c % 7 != 6 && now >= self.clients[c].headset.ask_at {
+            self.new_sheet(c);
+        }
+        // Un jeu modifié remontre une vieille feuille, encore valable, mais signée avant la dernière.
+        if now < self.calm_at
+            && self.rng.chance(0.002)
+            && let Some(permit) = self.rng.pick(&self.clients[c].headset.sheets).cloned()
         {
-            let near = c % 7 != 5; // une autre n'a droit qu'à son groupe et à sa guilde
-            let until = now + self.rng.within(120_000, 900_000);
-            let account = account_name(if self.rng.chance(0.03) { c + 2 } else { c }); // parfois le permis de quelqu'un d'autre
-            let good = !self.rng.chance(0.03);
-            let open = VoiceOpen { near, party: true, guild: c % 5 != 4 };
-            let permit = Gate::Permit { account, open, expires_ms: until, signature: [good as u8; 64] };
-            self.clients[c].headset.shown = Some(link);
-            if let Ok(permit) = permit.encode() {
-                self.tell(c, ClientUp::Voice { permit });
-            }
+            self.tamper(c, ClientUp::Voice { permit });
         }
         let Some(place) = self.clients[c].headset.place else { return };
         if now >= self.clients[c].headset.pulse_at {
@@ -495,14 +555,32 @@ impl Storm {
             self.push(0, Air_(Ev::Slice { c }));
         }
         if self.rng.chance(0.002)
-            && let Some((name, life)) = self.clients[c].headset.receipt.take()
+            && let Some((me, name, life)) = self.clients[c].headset.receipt.take()
         {
-            self.report(c, name, life);
+            self.report(c, me, name, life);
         }
+    }
+    /// Le service qui connaît l'âge de chacun signe une feuille neuve, et le jeu la donne à son lien.
+    fn new_sheet(&mut self, c: usize) {
+        let (now, lives) = (self.now, self.rng.within(120_000, 900_000));
+        let of = if self.rng.chance(0.03) { (c + 1) % self.clients.len() } else { c }; // parfois la feuille de quelqu'un d'autre
+        let good = !self.rng.chance(0.03);
+        // L'un n'a droit qu'à son groupe et à sa guilde, l'autre pas à sa guilde. Et l'accord d'un parent va et vient.
+        let open = VoiceOpen { near: c % 7 != 5 && !self.rng.chance(0.15), party: !self.rng.chance(0.1), guild: c % 5 != 4 };
+        let permit = Gate::Permit { account: self.clients[of].account.clone(), open, issued_ms: now, expires_ms: now + lives, signature: [good as u8; 64] };
+        // Le plus souvent il en demande une autre avant la fin de celle-ci. Sinon, sa voix se fermera, et il le verra.
+        let ask_at = if self.rng.chance(0.8) { now + lives - self.rng.within(5000, 100_000) } else { Ms::MAX };
+        let set = &mut self.clients[c].headset;
+        set.ask_at = ask_at;
+        let Ok(permit) = permit.encode() else { return };
+        set.sheets.push(permit.clone());
+        self.score.renewals += set.place.is_some() as u64;
+        self.net(c, |net, now| net.voice(now, &permit));
     }
     /// Une tranche de la phrase en cours, ou de l'attente avant le premier mot.
     fn slice(&mut self, c: usize) {
-        let walled = |h: &Host| h.toy.as_ref().is_some_and(|t| t.living().iter().any(|l| l.who == self.clients[c].who));
+        let me = self.clients[c].headset.me;
+        let walled = |h: &Host| h.living().iter().any(|l| person(&l.who) == Some(me));
         let sees = self.hosts.iter().step_by(2).any(walled);
         let now = self.now;
         let set = &mut self.clients[c].headset;
@@ -532,7 +610,7 @@ impl Storm {
         // Question et réponse de la zone peuvent traîner deux secondes et demie chacune : seul un long récit est sûr de s'entendre.
         let sure = phrase.channel != VoiceChannel::Near || !phrase.sees || now > phrase.since + 5500;
         let (channel, mode, end, since) = (phrase.channel, phrase.mode, phrase.left == 0, phrase.since);
-        let opus = vec![TOC, c as u8, channel as u8, phrase.left as u8];
+        let opus = vec![TOC, me as u8, channel as u8, phrase.left as u8];
         let before = std::mem::replace(&mut phrase.before, opus.clone());
         set.at = set.at.wrapping_add(1);
         let msg = TalkUp::Sound { at: set.at, channel, mode, end, opus, before };
@@ -547,51 +625,52 @@ impl Storm {
         if !end {
             self.push(20, Air_(Ev::Slice { c }));
         } else if sure && since > self.calm_at + self.cfg.calm / 2 && mode == VoiceMode::Speech {
-            self.push(6000, Air_(Ev::Check { s: c, channel, from: since, to: self.now }));
+            self.push(6000, Air_(Ev::Check { s: me, channel, from: since, to: self.now }));
         }
     }
     /// Signale une voix entendue. Une fois sur trois, le reçu est inventé ou emprunté.
-    fn report(&mut self, c: usize, name: VoiceName, life: u64) {
-        self.deeds += 1;
-        let key = format!("{}:v{}", (self.now - OPENED) / 86_400_000, self.deeds);
-        let VoiceName { who, channel, mut at_ms, mut proof, .. } = name;
-        let honest = !self.rng.chance(0.33);
-        let mut by = c;
-        if !honest {
+    fn report(&mut self, c: usize, me: usize, card: VoiceName, life: u32) {
+        let VoiceName { who, channel, mut at_ms, mut proof, .. } = card;
+        // Un reçu ne vaut que pour le personnage qui a entendu. Elle joue peut-être l'autre, ou s'apprête à le faire.
+        let (mut by, mut honest) = (c, me == 2 * c + self.clients[c].mine);
+        let line = (name(me), who.clone(), at_ms, channel.name().to_owned());
+        if self.rng.chance(0.33) {
+            honest = false;
             match self.rng.below(3) {
                 0 => at_ms += 1,
                 1 => proof[self.rng.below(16) as usize] ^= 1,
                 _ => by = (c + 1) % self.clients.len(),
             }
         }
-        self.receipts.asked.insert(key.clone(), honest.then_some(life));
-        let args = vec![Value::Text(who), Value::Int(at_ms as i64), channel.name().into(), Value::Text(hex(&proof))];
-        self.tell(by, ClientUp::Act { key, command: "voice.report".into(), args });
+        let args = [Value::Text(who), Value::Int(at_ms as i64), channel.name().into(), Value::Text(hex(&proof))];
+        if let Some(key) = self.act(by, "voice.report", String::new(), &args) {
+            self.receipts.asked.insert(key, honest.then_some((life, line)));
+        }
     }
     pub(crate) fn voice_place(&mut self, c: usize, seat: u32, key: Key, port: u16) {
-        self.note(|| format!("c:p{c} : place de voix {seat}"));
+        self.note(|| format!("compte {c} : place de voix {seat}"));
         let set = &mut self.clients[c].headset;
         if !(PUBLIC..INNER).contains(&port) {
             self.fail("un joueur a reçu l’adresse des serveurs de zone".into());
             return;
         }
-        (set.place, set.since, set.pulse_at, set.phrase) = (Some(((port - PUBLIC) as usize, seat, key)), self.now, 0, None);
+        (set.place, set.me, set.since, set.pulse_at, set.phrase) = (Some(((port - PUBLIC) as usize, seat, key)), set.playing, self.now, 0, None);
         set.names.clear();
         set.heard.clear();
     }
     pub(crate) fn voiceless(&mut self, c: usize, why: VoiceOff) {
-        let wait = self.rng.within(1000, 30_000);
+        let (wait, modified) = (self.rng.within(1000, 30_000), self.rng.chance(0.25));
         let set = &mut self.clients[c].headset;
-        if !self.now.is_multiple_of(4) {
-            set.place = None; // une fois sur quatre, un jeu modifié continue comme si de rien n'était
+        if !modified {
+            set.place = None; // un jeu modifié, lui, continue comme si de rien n'était
         }
         if why == VoiceOff::Closed {
-            (set.shown, set.show_at) = (None, self.now + wait); // son permis a expiré : il en demande un autre
+            set.ask_at = self.now + wait; // sa feuille ne vaut plus rien : il en demande une autre
         }
     }
     /// Une voix arrive dans le casque de quelqu'un.
-    fn headset(&mut self, c: usize, place: Place, msg: TalkDown) {
-        let (now, life) = (self.now, self.airs[place.0].proof_life);
+    fn headset(&mut self, c: usize, place: Place, life: u32, msg: TalkDown) {
+        let now = self.now;
         let set = &mut self.clients[c].headset;
         let TalkDown::Mix { clips, names } = msg else { return };
         if set.place != Some(place) {
@@ -604,7 +683,7 @@ impl Storm {
             set.names.insert(n.voice, (n.who, n.channel, now));
         }
         if let Some(n) = last {
-            set.receipt = Some((n, life));
+            set.receipt = Some((set.me, n, life));
         }
         let mut wrong = None;
         for clip in clips.iter().filter(|c| !c.opus.is_empty()) {
@@ -612,8 +691,8 @@ impl Storm {
             set.heard.insert((s, channel), now);
             if let Some((who, _, at)) = set.names.get_mut(&clip.voice) {
                 *at = now;
-                if *who != format!("c:p{s}") {
-                    wrong = Some(format!("c:p{c} croit entendre {who} quand c:p{s} parle"));
+                if person(who) != Some(s) {
+                    wrong = Some(format!("{} croit entendre {who} quand {} parle", name(set.me), name(s)));
                 }
             }
         }
@@ -623,40 +702,44 @@ impl Storm {
     }
 
     // -- ce qui est vrai ------------------------------------------------------------------------
-    /// Le jeu montre un permis. Rend l'événement que la coquille en tirerait.
-    pub(crate) fn permit_shown(&mut self, link: Link, c: usize, permit: &[u8]) -> Event {
-        let Ok(Gate::Permit { account, open, expires_ms, signature }) = Gate::decode(permit) else { return Event::Permit { link, permit: None } };
-        if signature[0] == 0 {
-            return Event::Permit { link, permit: None };
-        }
-        let mine = account == account_name(c) && self.realm.as_ref().and_then(|r| r.person(&self.clients[c].who)).is_some_and(|p| p.client == Some(link));
-        if mine {
-            self.truth[c].permit.set(self.now, Some((link, open.clone(), expires_ms)));
-        }
-        Event::Permit { link, permit: Some(Permit { account, open, until: expires_ms }) }
+    /// Le Royaume vient de lire la feuille qu'un jeu lui montre. Seule compte la dernière signée, et seulement pour son compte.
+    pub(crate) fn sheet_read(&mut self, link: Link, permit: Option<Permit>) {
+        let Some(Peer::Client(c)) = self.pipes.get(&link).map(|p| p.peer) else { return };
+        let plays = |who: &String| self.realm.as_ref().and_then(|r| r.person(who)).is_some_and(|p| p.client == Some(link));
+        let Some(side) = self.clients[c].heroes.iter().position(plays) else { return };
+        let permit = permit.filter(|m| m.account == self.clients[c].account).filter(|m| {
+            let last = self.sheets.entry(c).or_default();
+            let good = m.issued >= *last;
+            *last = m.issued.max(*last);
+            good
+        });
+        self.truth[2 * c + side].permit.set(self.now, permit.map(|m| (link, m.open, m.until)));
     }
-    /// Note où en est chacun, après chaque événement du Royaume. `books` : ses réglages ont pu changer aussi.
-    pub(crate) fn witness(&mut self, books: bool) {
+    /// Note où en est chacun, après chaque événement du Royaume.
+    pub(crate) fn witness(&mut self) {
+        let (now, life) = (self.now, self.life);
         // Le Royaume ne garde que des nombres. Un nombre qu'on ne reconnaît pas serait un compte que personne n'a dit.
-        let names: HashMap<u64, usize> = match &self.realm {
-            Some(r) if books => (0..self.clients.len()).map(|c| (r.number(&account_name(c)), account(c))).collect(),
-            _ => HashMap::new(),
-        };
-        let list = |set: &BTreeSet<u64>| set.iter().map(|n| names.get(n).copied().unwrap_or(usize::MAX)).collect();
-        for (c, k) in self.clients.iter().enumerate() {
-            let p = self.realm.as_ref().and_then(|r| r.person(&k.who));
-            let formed = |id: &u64| self.realm.as_ref().and_then(|r| r.party_of(&k.who)).is_some_and(|p| p.formed) && *id != 0;
-            let stand = p.map(|p| Stand { client: p.client, party: p.party.filter(formed), scene: p.seat.here() }).unwrap_or_default();
-            self.truth[c].stand.set(self.now, stand);
-            if books || p.is_none() {
-                let told = p.map(|p| Told { on: p.voice.on, silent: p.voice.silent, guild: p.guild.clone(), muted: list(&p.muted), blocked: list(&p.blocked) });
-                self.truth[c].told.set(self.now, Rc::new(told.unwrap_or_default()));
+        let list = |set: &BTreeSet<u64>| set.iter().map(|n| self.numbers.get(n).copied().unwrap_or(usize::MAX)).collect();
+        for (who, truth) in self.clients.iter().flat_map(|k| &k.heroes).zip(&mut self.truth) {
+            let Some((realm, p)) = self.realm.as_ref().and_then(|r| Some((r, r.person(who)?))) else {
+                truth.stand.set(now, Stand::default());
+                if truth.raw != Raw::default() {
+                    truth.raw = Raw::default();
+                    truth.told.set(now, Rc::default());
+                }
+                continue;
+            };
+            let party = p.party.filter(|_| realm.party_of(who).is_some_and(|p| p.formed));
+            truth.stand.set(now, Stand { client: p.client, party, scene: p.seat.here() });
+            if !truth.raw.is(life, p) {
+                truth.raw = Raw::of(life, p);
+                truth.told.set(now, Rc::new(Told { on: p.voice.on, silent: p.voice.silent, guild: p.guild.clone(), muted: list(&p.muted), blocked: list(&p.blocked) }));
             }
         }
     }
     /// `l` avait-elle le droit d'entendre `s` sur ce canal, à cet instant ?
     fn allowed(&self, l: usize, s: usize, channel: VoiceChannel, t: Ms) -> bool {
-        let get = |c: usize| (self.truth[c].told.at(t), self.truth[c].stand.at(t), self.truth[c].permit.at(t));
+        let get = |p: usize| (self.truth[p].told.at(t), self.truth[p].stand.at(t), self.truth[p].permit.at(t));
         let ((lt, ls, lp), (st, ss, sp)) = (get(l), get(s));
         let open = |stand: &Stand, permit: &Option<(Link, VoiceOpen, Ms)>| {
             permit.as_ref().is_some_and(|(link, open, until)| stand.client == Some(*link) && *until > t && wide(open, channel))
@@ -671,7 +754,7 @@ impl Storm {
             && !lt.blocked.contains(him)
             && !st.blocked.contains(me)
             && match channel {
-                VoiceChannel::Near => ls.scene.is_some() && ls.scene == ss.scene && st.silent <= t,
+                VoiceChannel::Near => ls.scene.is_some() && ls.scene == ss.scene && apart(l) == apart(s) && st.silent <= t,
                 VoiceChannel::Party => ls.party.is_some() && ls.party == ss.party,
                 VoiceChannel::Guild => !lt.guild.is_empty() && lt.guild == st.guild,
             }
@@ -682,8 +765,8 @@ impl Storm {
             return Some(self.now);
         }
         let mut turns = vec![self.now.saturating_sub(LATE)];
-        for c in [l, s] {
-            let t = &self.truth[c];
+        for p in [l, s] {
+            let t = &self.truth[p];
             turns.extend(t.told.0.iter().map(|x| x.0).chain(t.stand.0.iter().map(|x| x.0)).chain(t.permit.0.iter().map(|x| x.0)).map(|at| at.saturating_sub(1)));
             turns.extend(t.permit.0.iter().flat_map(|(_, p)| p.as_ref()).map(|(_, _, until)| until - 1));
             turns.extend(t.told.0.iter().map(|(_, told)| told.silent)); // le silence vient de finir
@@ -701,51 +784,57 @@ impl Storm {
         };
         // Seul qui tient la clé peut lire. S'il ne reste personne, rien n'est entendu.
         let Some(c) = self.clients.iter().position(|k| k.headset.place == Some(place)) else { return };
+        let (me, life) = (self.clients[c].headset.me, self.airs[a].proof_life);
         if let TalkDown::Mix { clips, names } = &msg {
             for clip in clips.iter().filter(|c| !c.opus.is_empty()) {
                 let (s, channel) = (clip.opus[1] as usize, VoiceChannel::ALL[clip.opus[2] as usize]);
                 self.score.clips += 1;
-                match self.still(c, s, channel) {
+                match self.still(me, s, channel) {
                     Some(at) => self.score.voice_late = self.score.voice_late.max(self.now - at),
-                    None => self.fail(format!("c:p{c} entend c:p{s} ({}) sans en avoir le droit", channel.name())),
+                    None => self.fail(format!("{} entend {} ({}) sans en avoir le droit", name(me), name(s), channel.name())),
                 }
                 if channel == VoiceChannel::Near {
                     let air = &self.airs[a];
-                    let stand = |c: usize| air.stands.get(&self.clients[c].who).copied().unwrap_or_default();
-                    let ((post, mine), (_, his)) = (stand(c), stand(s));
+                    let stand = |p: usize| air.stands.get(&p).copied().unwrap_or_default();
+                    let ((post, mine), (_, his)) = (stand(me), stand(s));
                     if air.sees.contains(&post) && !air.counted.contains(&(mine.min(his), mine.max(his))) {
-                        self.fail(format!("c:p{c} entend c:p{s} avant que la zone ait compté les murs"));
+                        self.fail(format!("{} entend {} avant que la zone ait compté les murs", name(me), name(s)));
                     }
                 }
             }
             for n in names {
-                self.receipts.given.insert((self.clients[c].who.clone(), n.who.clone(), n.at_ms));
+                self.receipts.given.insert((name(me), n.who.clone(), n.at_ms, n.channel.name().to_owned()));
             }
         }
         if let Some(lag) = self.datagram() {
-            self.push(lag, Air_(Ev::Heard { c, place, msg }));
+            self.push(lag, Air_(Ev::Heard { c, place, life, msg }));
         }
     }
     /// Au calme, une phrase entière doit être arrivée à tous ceux qui y avaient droit du début à la fin.
     fn was_heard(&mut self, s: usize, channel: VoiceChannel, from: Ms, to: Ms) {
         let sure = |l: usize| {
             let mut turns = vec![from - 5000, from, to + 500];
-            for c in [l, s] {
-                let t = &self.truth[c];
+            for p in [l, s] {
+                let t = &self.truth[p];
                 let changes = t.told.0.iter().map(|x| x.0).chain(t.stand.0.iter().map(|x| x.0)).chain(t.permit.0.iter().map(|x| x.0));
                 turns.extend(changes.filter(|at| (from - 5000..to + 500).contains(at)));
             }
             turns.into_iter().all(|at| self.allowed(l, s, channel, at))
         };
-        let seated = |c: usize| self.clients[c].headset.place.is_some() && self.clients[c].headset.since + 8000 < from;
+        // Une place ne se rouvre jamais : ouverte maintenant et reçue avant la phrase, elle l'était pendant.
+        let open = |(a, seat, key): Place| self.airs[a].seats.get(&seat) == Some(&key);
+        let seated = |p: usize| {
+            let set = &self.clients[account(p)].headset;
+            set.me == p && set.place.is_some_and(open) && set.since + 8000 < from
+        };
         if !seated(s) {
             return;
         }
-        let due: Vec<usize> = (0..self.clients.len()).filter(|l| *l != s && seated(*l) && sure(*l)).collect();
+        let due: Vec<usize> = self.clients.iter().map(|k| k.headset.me).filter(|l| *l != s && seated(*l) && sure(*l)).collect();
         for l in due {
             self.score.promised += 1;
-            if self.clients[l].headset.heard.get(&(s, channel)).is_none_or(|at| *at < from) {
-                self.fail(format!("c:p{l} n’a rien entendu de c:p{s} ({}), qui a parlé de {} à {}", channel.name(), from - OPENED, to - OPENED));
+            if self.clients[account(l)].headset.heard.get(&(s, channel)).is_none_or(|at| *at < from) {
+                self.fail(format!("{} n’a rien entendu de {} ({}), qui a parlé de {} à {}", name(l), name(s), channel.name(), from - OPENED, to - OPENED));
             }
         }
     }
@@ -758,24 +847,32 @@ impl Storm {
         let next = self.rng.within(200, 3000);
         self.push(next, Air_(Ev::Mood));
         let n = self.clients.len() as u64;
-        let (c, other) = (self.rng.below(n) as usize, account(self.rng.below(n) as usize));
-        let (who, roll, coin) = (self.clients[c].who.clone(), self.rng.below(100), self.rng.chance(0.5));
+        let (p, other) = (self.rng.below(2 * n) as usize, self.rng.below(n) as usize);
+        let (roll, coin) = (self.rng.below(100), self.rng.chance(0.5));
         if roll < 5 {
-            // Une personne de l'équipe a relu : par le Royaume, comme en vrai.
-            self.realm_event(Event::Quiet { who, hours: coin as u16 });
+            // Une personne de l'équipe a relu : par la porte d'administration du Royaume, comme en vrai.
+            if self.realm.is_some() && self.asleep.is_none() {
+                self.decided += 1;
+                let ask = self.decided;
+                self.orders.insert(ask);
+                let args = vec![Value::Text(name(p)), Value::Int(coin as i64), Value::Text(format!("décision {ask}"))];
+                self.realm_event(Event::Order { ask, command: "voice.decide".into(), args });
+            }
             return;
         }
+        // Seul le grand livre qui tient la banque apprend quelque chose, et seulement s'il tourne.
+        let Some((b, _)) = self.charge.filter(|(b, life)| self.banks[*b].life == *life && self.banks[*b].paused.is_none()) else { return };
         let (silence, guild, voice) = (self.now + self.rng.below(60_000), format!("g:{}", self.rng.below(3)), self.rng.chance(0.85));
         let flip = |set: &mut BTreeSet<usize>| {
-            if !set.remove(&other) && other != account(c) {
+            if !set.remove(&other) && other != account(p) {
                 set.insert(other);
             }
         };
         // Couper et bloquer valent pour les deux personnages du compte ; le reste, pour un seul.
         let both = (20..75).contains(&roll);
-        for k in (0..self.clients.len()).filter(|k| *k == c || both && account(*k) == account(c)) {
-            let who = &self.clients[k].who;
-            let Some(m) = self.books.moods.get_mut(who) else { continue };
+        for q in [p, p ^ 1].into_iter().take(1 + both as usize) {
+            let who = name(q);
+            let m = self.banks[b].books.mood(&who);
             match roll {
                 5..15 => m.voice = voice,
                 15..20 => m.foes = coin,
@@ -784,13 +881,43 @@ impl Storm {
                 75..85 => m.silent = if coin { silence } else { 0 },
                 _ => m.guild = if coin { guild.clone() } else { String::new() },
             }
-            let msg = if roll < 85 { m.shut(who) } else { m.ties(who) };
-            self.books_say(msg);
+            let msg = if roll < 85 { m.shut(&who) } else { m.ties(&who) };
+            let link = self.banks[b].link.filter(|link| self.banks[b].here == Some(*link));
+            if let (Some(link), Ok(bytes)) = (link, msg.encode()) {
+                self.up_send(link, bytes);
+            }
         }
     }
-    pub(crate) fn books_say(&mut self, msg: LedgerUp) {
-        if let (Some(link), Ok(bytes)) = (self.books.link, msg.encode()) {
-            self.up_send(link, bytes);
+    /// Le Royaume passe un signalement au grand livre : il vient de juger le reçu.
+    pub(crate) fn judged(&mut self, who: &str, key: &str, args: &[Value], recall: bool) {
+        let given =
+            matches!(args, [Value::Text(him), Value::Int(at), Value::Text(on)] if self.receipts.given.contains(&(who.to_owned(), him.clone(), *at as Ms, on.clone())));
+        if !recall && !given {
+            self.fail(format!("un reçu inventé par {who} a passé"));
+        }
+        if recall && self.receipts.asked.get(key).is_some_and(|a| a.as_ref().is_some_and(|(life, _)| *life == self.life)) {
+            self.fail(format!("un vrai reçu de {who} a été refusé"));
+        }
+    }
+    /// L'équipe lit un signalement : d'une voix vraiment entendue, et une seule fois dans la vie d'un Royaume.
+    pub(crate) fn team_reads(&mut self, line: Line) {
+        self.score.reports += 1;
+        if !self.receipts.given.contains(&line) {
+            self.fail(format!("{} signale {}, que personne ne lui a fait entendre", line.0, line.1));
+        }
+        if self.receipts.read.get(&line) == Some(&self.life) {
+            self.fail(format!("l’équipe lit deux fois que {} signale {}", line.0, line.1));
+        }
+        self.receipts.read.insert(line, self.life);
+    }
+    /// On répond à cette personne que son signalement est fait : il l'est seulement si l'équipe peut le lire.
+    pub(crate) fn reported(&mut self, key: &str) {
+        match self.receipts.asked.get(key) {
+            Some(Some((_, line))) if self.receipts.read.contains_key(line) => {}
+            other => {
+                let why = format!("le signalement {key} est dit fait, et l’équipe ne l’a jamais reçu : {other:?}");
+                self.fail(why);
+            }
         }
     }
     fn air_fault(&mut self) {
@@ -842,29 +969,31 @@ impl Storm {
         if people != realm.voices() || air.seats.len() != people + self.hosts.iter().filter(|h| h.toy.is_some() && h.link.is_some()).count() {
             bad.push(format!("le relais tient {} places, dont {people} personnes ; le Royaume en compte {}", air.seats.len(), realm.voices()));
         }
+        let books = self.charge.map(|(b, _)| &self.banks[b].books);
         for (c, k) in self.clients.iter().enumerate() {
-            let (told, stand, permit) = (self.truth[c].told.at(self.now), self.truth[c].stand.at(self.now), self.truth[c].permit.at(self.now));
+            let (who, truth) = (k.who(), &self.truth[2 * c + k.mine]);
+            let (told, stand, permit) = (truth.told.at(self.now), truth.stand.at(self.now), truth.permit.at(self.now));
             let good = |at: Ms| permit.as_ref().is_some_and(|(link, _, until)| stand.client == Some(*link) && *until > at);
             if good(self.now) != good(self.now + 5000) || k.headset.since + 5000 > self.now {
-                continue; // un permis qui expire à cet instant
+                continue; // une feuille qui expire à cet instant
             }
-            if (told.on && good(self.now)) != known(k.headset.place) && self.now >= k.headset.show_at + 5000 {
-                bad.push(format!("{} : voix {}, permis {permit:?}, place {:?}", k.who, told.on, k.headset.place.map(|p| (p.0, p.1))));
+            if (told.on && good(self.now)) != known(k.headset.place) {
+                bad.push(format!("{who} : voix {}, feuille {permit:?}, place {:?}", told.on, k.headset.place.map(|p| (p.0, p.1))));
             }
-            if realm.voice_open(&k.who).is_some() != (told.on && good(self.now)) {
-                bad.push(format!("{} : le Royaume se trompe sur sa voix", k.who));
+            if realm.voice_open(who).is_some() != (told.on && good(self.now)) {
+                bad.push(format!("{who} : le Royaume se trompe sur sa voix"));
             }
-            let mood = self.books.moods.get(&k.who).cloned().unwrap_or_default();
-            if (mood.voice, &mood.shut, &mood.blocked, &mood.guild) != (told.on, &told.muted, &told.blocked, &told.guild) {
-                bad.push(format!("{} : le Royaume n’a pas les réglages du grand livre : {:?}, {:?}", k.who, mood.shut(&k.who), told));
+            let mood = books.and_then(|b| b.moods.get(who).cloned()).unwrap_or_else(|| Mood::first(who));
+            if (mood.voice, mood.silent, &mood.shut, &mood.blocked, &mood.guild) != (told.on, told.silent, &told.muted, &told.blocked, &told.guild) {
+                bad.push(format!("{who} : le Royaume n’a pas les réglages du grand livre : {:?}, {told:?}", mood.shut(who)));
             }
         }
         for (h, host) in self.hosts.iter().enumerate() {
             if host.link.is_some() && !known(self.zone_place(h)) {
                 bad.push(format!("z{h} n’a pas de place chez le relais"));
             }
-            for l in host.toy.as_ref().map(|t| t.living()).unwrap_or_default() {
-                if realm.person(&l.who).is_some_and(|p| p.epoch == l.epoch && p.voice.open() != l.voice) {
+            for l in host.living() {
+                if realm.person(&l.who).is_some_and(|p| p.epoch == l.place && p.voice.open() != l.voice) {
                     bad.push(format!("z{h} ne sait pas s’il faut dire où est {}", l.who));
                 }
             }
@@ -872,9 +1001,20 @@ impl Storm {
     }
 }
 
-/// Les reçus vraiment donnés, et les signalements envoyés : la vie du Royaume qui les a signés, ou rien s'ils sont faux.
+/// Une voix entendue, ou signalée : par qui, qui, quand, sur quel canal.
+pub(crate) type Line = (String, String, Ms, String);
+
 #[derive(Default)]
 pub(crate) struct Receipts {
-    pub given: BTreeSet<(String, String, Ms)>,
-    pub asked: HashMap<String, Option<u64>>,
+    /// Les reçus vraiment donnés.
+    given: BTreeSet<Line>,
+    /// Les signalements envoyés : la vie du Royaume qui a signé le reçu, ou rien s'il est faux.
+    asked: HashMap<String, Option<(u32, Line)>>,
+    /// Ceux que l'équipe a lus, et la vie du Royaume qui les lui a remis en dernier.
+    read: BTreeMap<Line, u32>,
+}
+
+/// La place d'un serveur de zone. Il atteint le relais par son autre adresse.
+pub(crate) fn inner_place(seat: u32, key: Key, port: u16) -> Option<Place> {
+    Some((port.checked_sub(INNER)? as usize, seat, key))
 }

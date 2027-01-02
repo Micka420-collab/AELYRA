@@ -1,0 +1,5 @@
+{
+  "schema_version": 1,
+  "note": "Objets dessinés dont les règles arrivent par une autre pull request. Dès qu'un identifiant est dans design/data/items.json, c'est ce fichier-là qui fait foi : retirer la ligne d'ici.",
+  "records": []
+}

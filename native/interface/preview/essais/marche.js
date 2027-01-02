@@ -1,6 +1,6 @@
 // Essai du marché : tools/estate/market.py, cities.py et workshop.py rejoués ici, mêmes calculs et mêmes raisons de refus.
 // tests/interface/test_marche.py compare chaque réponse à celle du serveur de référence.
-import { compterEnvoi, resteAEnvoyer } from "../serveur.js";
+import { compterEnvoi, premiereRecette, resteAEnvoyer } from "../serveur.js";
 const JOUR = 86400, SEMAINE = 7 * JOUR, MAX = 1e9;
 const entier = (v, bas = 1, haut = MAX) => Number.isInteger(v) && v >= bas && v <= haut;
 
@@ -33,7 +33,7 @@ export default {
   // -- ce qui se vend très au-dessus de sa valeur : usual, between, over et held de Market
   habituel(v) {
     const h = this.r.habituel, i = v.objet && this.valeur.get(v.objet);
-    return i ? v.nombre * (i.price ? i.price * h.fois : h.rarete[i.rarity]) : Math.min(h.animal_max, h.animal + h.generation * (v.animal.generation - 1));
+    return i ? v.nombre * (i.price ? i.price * h.fois : h.rarete[i.rarity] + (i.tempered_gold || 0) * h.fois) : Math.min(h.animal_max, h.animal + h.generation * (v.animal.generation - 1));
   },
   echanges(jeu, paire) { return (this.s.echanges[paire] || []).filter(([a]) => a > jeu.heure() - this.r.habituel.jours * JOUR); },
   paire(v, acheteur) { return `c:${acheteur}|${this.s.personnes[v.id]}`; },
@@ -78,7 +78,7 @@ export default {
       ecurie: this.libre(), etal: this.etalage(jeu), metiers: this.metiers, animaux: this.animaux, envoi: resteAEnvoyer(jeu, this.r.envoi), relais: this.d.etat.relais };
   },
   releve(jeu) {
-    return { or: jeu.monde.or, sac: jeu.monde.sac, ville: jeu.monde.ville, conclues: this.conclues(jeu), bourse: this.bourse(jeu), ecurie: this.libre(), etal: this.etalage(jeu), metiers: this.metiers, animaux: this.animaux.map(a => a.id).sort(),
+    return { or: jeu.monde.or, niveau: jeu.monde.niveau, sac: jeu.monde.sac, ville: jeu.monde.ville, conclues: this.conclues(jeu), bourse: this.bourse(jeu), ecurie: this.libre(), etal: this.etalage(jeu), metiers: this.metiers, animaux: this.animaux.map(a => a.id).sort(),
       envoi: resteAEnvoyer(jeu, this.r.envoi), attendues: jeu.monde.ventes,
       ventes: [...this.ventes.values()].map(v => [v.id, v.objet || v.animal.id, v.nombre || 1, v.prix, v.vendeur, v.ville, this.coursier_ou(jeu, v), v.retenu]) };
   },
@@ -174,6 +174,7 @@ export default {
       for (const [id, q] of k.matieres) prendre(id, q * n(1));
       monde.or -= k.or * n(1); donner(k.objet, k.nombre * n(1));
       metier.faites += n(1); metier.niveau = 1 + Math.trunc(Math.sqrt(metier.faites / 5)); metier.palier = 5 * metier.niveau ** 2;
+      premiereRecette(jeu, k.id);
     } else return undefined;
     this.revenir(jeu);
     return "";

@@ -6,18 +6,25 @@
 //! ```
 //!
 //! `issuer` est la clé des passeports d'un banc d'essai : la clé du vrai service des comptes n'a rien à faire ici.
+//! Chacun se crée un personnage s'il n'en a pas, comme à un premier lancement du jeu.
 //! Pour un Royaume chiffré, « ca » donne le certificat qui signe le sien et « name » le nom qu'il porte.
 #[rustfmt::skip]
 #[allow(dead_code)] // écrit par le contrat, noms compris
 mod play;
 mod player;
+mod road;
 mod tally;
 
 use aelyra_realmd::{dial::Trust, keys};
 use player::{Player, Role};
 use rustls::pki_types::{CertificateDer, pem::PemObject};
 use serde::Deserialize;
-use std::{net::SocketAddr, path::PathBuf, sync::Arc, time::Duration};
+use std::{
+    net::SocketAddr,
+    path::PathBuf,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 use tally::Tally;
 use tokio::time::{Instant, sleep, sleep_until, timeout};
 
@@ -35,6 +42,9 @@ pub struct Settings {
     /// Coupures nettes par joueur et par minute : le jeu disparaît sans un mot, puis revient.
     #[serde(default)]
     pub cut_per_min: f64,
+    /// Un réseau long ou mauvais, dans les deux sens : `{"lag_ms": 100, "jitter_ms": 20, "loss": 0.02}`.
+    #[serde(default)]
+    pub weather: road::Weather,
     #[serde(default)]
     seed: u64,
     #[serde(default)]
@@ -60,6 +70,8 @@ pub struct World {
     pub tally: Tally,
     pub start: Instant,
     pub end: Instant,
+    /// Les personnages déjà entrés : ceux à qui l'on peut envoyer de l'or.
+    pub people: Mutex<Vec<String>>,
 }
 
 #[tokio::main]
@@ -80,14 +92,14 @@ async fn main() -> Result<(), String> {
     };
     let (start, total) = (Instant::now(), set.crowd.iter().map(|c| c.count).sum::<usize>());
     let issuer = keys::Issuer::new(&keys::read_secret(&home.join(&set.issuer))?)?;
-    let world = Arc::new(World { start, end: start + Duration::from_secs_f64(set.seconds), issuer, trust, tally: Tally::default(), set });
+    let world = Arc::new(World { start, end: start + Duration::from_secs_f64(set.seconds), issuer, trust, tally: Tally::default(), people: Mutex::default(), set });
 
     let (mut lives, ramp) = (Vec::with_capacity(total), world.set.ramp_per_s.max(0.1));
     // Les genres se mélangent à l'entrée : personne n'attend que tous les autres soient là.
     let mut order: Vec<(f64, &Crowd)> = world.set.crowd.iter().flat_map(|c| (0..c.count).map(move |i| ((i as f64 + 0.5) / c.count as f64, c))).collect();
     order.sort_by(|a, b| a.0.total_cmp(&b.0));
     for (i, (_, crowd)) in order.into_iter().enumerate() {
-        let mut p = Player::new(world.set.first + i, world.set.seed, crowd.role, &crowd.city);
+        let mut p = Player::new(world.set.first + i, world.set.seed, crowd.role, &crowd.city, world.set.weather);
         let world = world.clone();
         lives.push(tokio::spawn(async move { p.live(&world).await }));
         sleep(Duration::from_secs_f64(1.0 / ramp)).await;

@@ -19,7 +19,7 @@ import unittest
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
-from tests.server.rig import BIN, ROOT, free_port
+from tests.server.rig import BIN, ROOT, free_port, name
 from tests.voice.rig import MISSING, Rig, now
 from tools.estate.world import Rules
 
@@ -49,10 +49,10 @@ class Bench(unittest.TestCase):
         self.rig = r = Rig(change=self.change)
         self.addCleanup(r.close)
         self.talkers = []
-        r.add_ledger()
+        r.add_ledger(program="tests.server.till", args=[20])      # la voix s'ouvre au niveau 5
         r.add_voice()
         for name, how in self.zones.items():
-            r.add_zone(name, **{"level": 20, "beasts": 0, **how})
+            r.add_zone(name, **{"beasts": 0, **how})
         r.start("realm", "livre", "voix", *self.zones)
         r.until(lambda: r.health() == "ouvert" and r.voice_page("/sante") == "ouvert\n")
 
@@ -87,7 +87,7 @@ class Bench(unittest.TestCase):
         s = listener.talker.fresh(.7)
         sound = s["heard"]["%g" % speaker.talker.hertz] / FULL
         self.assertAlmostEqual(sound, want, delta=.03 + .12 * want, msg="%s : le son" % say)
-        row = listener.talker.speaker(speaker.me["who"], s)
+        row = listener.talker.speaker(speaker.who, s)
         if want > .01:
             self.assertTrue(row and row["talking"], say)
             self.assertGreater(s["voices"], 0, say)
@@ -105,9 +105,9 @@ class Bench(unittest.TestCase):
         self.assertLessEqual(b["got"] - a["got"], 3, say + " : trop de paquets")   # un pouls, la question qui prouve l'adresse, la réponse
 
     def befriend(self, a, b):
-        a.party("invite", b.me["who"])
-        b.hear("invited", who=a.me["who"])
-        b.party("accept", a.me["who"])
+        a.party("invite", b.who)
+        b.hear("invited", who=a.who)
+        b.party("accept", a.who)
         for p in (a, b):
             while len(p.hear("party")["members"]) < 2:
                 pass
@@ -154,7 +154,7 @@ class Whole(Bench):
         self.befriend(a, b)
         a.talker.press("party")
         self.hears(b, a, 1, "un ami à quarante mètres")
-        self.assertEqual(b.talker.speaker(a.me["who"])["channel"], "party")
+        self.assertEqual(b.talker.speaker(a.who)["channel"], "party")
         self.quiet(c, "un curieux à côté de lui")
         a.talker.press("near")
         self.hears(c, a, 1, "la même voix, dite autour de soi")
@@ -163,7 +163,7 @@ class Whole(Bench):
         a.talker.press("party")
         self.hears(b, a, 1, "de nouveau entre amis")
         start = now()
-        b.party("leave", b.me["who"])
+        b.party("leave", b.who)
         b.talker.until(lambda s: not b.talker.talking(s))
         self.quiet(b, "parti du groupe")
         self.assertLess(b.talker.sounds[-1]["at"] - start, 400)
@@ -176,7 +176,7 @@ class Whole(Bench):
             a.talker.press()
             self.hears(b, a, 1, "avant " + verb)
             start = now()
-            self.assertTrue(b.act(verb, a.me["who"], True)[0])
+            self.assertTrue(b.act(verb, a.who, True)[0])
             b.talker.until(lambda s: not b.talker.talking(s))
             self.quiet(b, verb)
             print("\n      %s : silence en %.0f ms" % (verb, b.talker.sounds[-1]["at"] - start))
@@ -188,7 +188,7 @@ class Whole(Bench):
             b.talker.press()
             (self.hears(a, b, 1, "il m'entend encore") if verb == "voice.mute" else self.quiet(a, "il ne m'entend plus"))
             b.talker.say("release")
-            self.assertTrue(b.act(verb, a.me["who"], False)[0])
+            self.assertTrue(b.act(verb, a.who, False)[0])
             time.sleep(.5)
         a.talker.press()
         self.hears(b, a, 1, "pardonné")
@@ -197,7 +197,7 @@ class Whole(Bench):
 
     def test_signaler(self):
         a, b, c = self.join(1), self.join(2, (2, 0)), self.join(3, (0, 2))
-        who, never = a.me["who"], "Tu ne l’as pas entendue récemment"
+        who, never = a.who, "Tu ne l’as pas entendue récemment"
         self.assertEqual(b.act("voice.report", who, 0, "near", "00" * 16)[2], never)
         a.talker.press()
         for p in (b, c):
@@ -207,11 +207,48 @@ class Whole(Bench):
         mine, other = (p.talker.speaker(who) for p in (b, c))
         proof = lambda row: (row["at_ms"], row["channel"], row["proof"])
         self.assertEqual(b.act("voice.report", who, *proof(other))[2], never, "le reçu d'une autre personne")
-        self.assertEqual(b.act("voice.report", c.me["who"], *proof(mine))[2], never, "un reçu montré pour accuser quelqu'un d'autre")
+        self.assertEqual(b.act("voice.report", c.who, *proof(mine))[2], never, "un reçu montré pour accuser quelqu'un d'autre")
         self.assertEqual(b.act("voice.report", who, mine["at_ms"] + 60000, mine["channel"], mine["proof"])[2], never, "une heure retouchée")
         self.assertEqual(b.act("voice.report", who, *proof(mine)), (True, None, ""))
         self.assertEqual(b.act("voice.report", who, *proof(mine))[2], "Tu l’as déjà signalée")
         self.assertEqual(c.act("voice.report", who, *proof(other)), (True, None, ""))
+
+    def decide(self, who, hours):
+        """Une personne de l'équipe tranche, par la porte d'administration du Royaume."""
+        said = self.rig.http("/ordre", {"command": "voice.decide", "args": [who, hours]})
+        self.assertEqual(said, "fait\n")
+
+    def test_l_equipe_decide(self):
+        """Un signalement s'écrit pour l'équipe. Elle coupe cette voix autour d'elle, et un redémarrage du grand livre ne la rend pas."""
+        a, b = self.join(1), self.join(2, (2, 0), seek=[123])
+        a.talker.press()
+        self.hears(b, a, 1, "avant la décision")
+        row = b.talker.speaker(a.who)
+        self.assertEqual(b.act("voice.report", a.who, row["at_ms"], row["channel"], row["proof"]), (True, None, ""))
+        files = list((self.rig.dir / "data").rglob("signalements-*.jsonl"))
+        lines = [json.loads(line) for f in files for line in f.read_text("utf-8").splitlines()]
+        self.assertEqual([(x["by"], x["who"], x["blame"], x["heard"]) for x in lines], [(b.who, a.who, "voice", [[row["at_ms"], "near"]])])
+        self.decide(a.who, 24)
+        a.talker.until(lambda s: s["held"] == "silenced" and not s["open"])
+        self.quiet(b, "coupée au milieu de sa phrase")
+        self.befriend(a, b)
+        a.talker.press("party")
+        self.hears(b, a, 1, "entre amis, rien ne change")
+        a.talker.say("release")
+        self.rig.kill("livre")
+        self.rig.start("livre")
+        for n, p in ((1, a), (2, b)):
+            self.assertEqual(p.hear("voiceless")["why"], "off", "les réglages sont perdus : chaque voix se ferme")
+            p.talker.say("close")
+            ok, _, why = p.act("voice.set", True, False)
+            self.assertTrue(ok, why)
+            p.talker.open(p.hear("voice"))
+        a.talker.press()
+        a.talker.until(lambda s: s["held"] == "silenced" and not s["open"])
+        self.quiet(b, "toujours coupée après le redémarrage")
+        self.decide(a.who, 0)
+        a.talker.press()
+        self.hears(b, a, 1, "rendue")
 
     def test_permis(self):
         """Avant quinze ans, sans accord d'un parent : aucune voix. Avec un accord pour les amis seulement : eux seuls."""
@@ -258,6 +295,7 @@ class Whole(Bench):
         self.rig.start("realm")
         for p in (a, b):
             p.back(self.rig)
+            p.hear("playing")                                                # la voix est celle d'un personnage : il en faut un
             p.send("voice", permit=self.rig.permit(1 if p is a else 2))
             p.talker.open(p.hear("voice"))
         time.sleep(1)
@@ -305,8 +343,8 @@ class Whole(Bench):
         self.assertEqual(self.rig.stop("voix"), 0)
         self.assertLess(time.monotonic() - start, 2)
         text = self.rig.log("voix") + page
-        for secret in ("c:p1", "c:p2", "Joueur", a.talker.speaker("c:p1") or "aucun reçu ici"):
-            self.assertNotIn(str(secret), text)
+        for secret in (a.who, b.who, name(1), name(2), "compte-1", b.talker.speaker(a.who)["proof"]):
+            self.assertNotIn(secret, text)
 
 
 @BUILT

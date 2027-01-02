@@ -10,12 +10,13 @@ SECRET = b"secret d'essai, sans valeur........."
 
 
 class Desk:
-    def __init__(self, hours=1.0, seed=5):
+    def __init__(self, hours=1.0, seed=5, **more):
         self.logs, self.seen, self.n, self.facts = [], [], 0, 0
-        self.b = Books(CONTRACT, RULES, seed, SECRET, log=lambda kind, **row: self.logs.append((kind, row)))
+        self.b = Books(CONTRACT, RULES, seed, SECRET, log=lambda kind, **row: self.logs.append((kind, row)), **more)
         self.game, self.w = self.b.game, self.b.w
         self.now = OPENED + int(hours * HOUR)
         self.hello()
+        self.b.trusted = True                      # comme si quelqu'un était déjà passé : avant, un livre ne fait qu'attendre
 
     # -- fil ------------------------------------------------------------------
     def tell(self, name, /, **m):
@@ -25,7 +26,7 @@ class Desk:
         return out
 
     def hello(self):
-        return self.tell("hello", contract=CONTRACT.hash, server_ms=self.now, opened_ms=OPENED)
+        return self.tell("hello", contract=CONTRACT.hash, server_ms=self.now, opened_ms=OPENED, birth=self.now << 20)
 
     def wait(self, hours=0.0, seconds=0.0):
         self.now += int(hours * HOUR + seconds * 1000)
@@ -71,11 +72,28 @@ class Desk:
         return int(self.w.now // 24)
 
     # -- raccourcis ---------------------------------------------------------------
+    @staticmethod
+    def hero(who, school="blade"):
+        return {"name": who[2:].title(), "body": school, "school": school, "voie": "kwang", "look": b"", "level": 1, "seen": None}
+
+    def known(self, who, account=None, school="blade"):
+        """Un personnage que le Royaume connaissait avant que ce livre naisse."""
+        return self.tell("known", who=who, account="compte de " + who if account is None else account, hero=self.hero(who, school))
+
+    def place(self, who, region="", run="", out=False):
+        return self.tell("place", who=who, region=region, run=run, out=out)
+
+    def deed(self, account, command, *args, key=None):
+        """Une demande qui parle des personnages du compte."""
+        return self.act("@" + account, command, *args, key=key)
+
     def join(self, *people, class_id="blade", level=30, zone="orea_quay", gold=0, region="orea"):
         """Des personnes connectées, présentes dans une zone, avec une bourse."""
         for who in people:
-            self.tell("online", who=who, name=who[2:].title(), account="compte de " + who)
-            self.tell("place", who=who, region=region, run="")
+            self.known(who, school=class_id)
+            self.w.levels[who] = level             # le niveau se tient ici : aucune zone ne peut le donner
+            self.tell("online", who=who)
+            self.place(who, region)
             self.good(self.fact(who, "sheet", class_id, level))
             self.good(self.fact(who, "zone", zone, True))
             if gold:

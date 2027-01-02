@@ -8,7 +8,7 @@ Base de code des déplacements, des combats et des interactions, pour Unreal 5.9
 |---|---|---|
 | Règles de combat | `native/combat` | Référence, inchangée. Coups, soins, états, postures, tactique des créatures |
 | Quêtes et dialogues | `native/story` | Portage du moteur Python `tools/story`, comparé réponse par réponse |
-| Zone | `native/zone` | Réunit les deux dans un lieu : corps, camps, objets, butin, bourse, défaite, demandes des joueurs |
+| Zone | `native/zone` | Réunit les deux dans un lieu : corps, camps, objets, butin, bourse, atelier, défaite, demandes des joueurs |
 | Unreal | `engine/Aelyra/Plugins/Aelyra` | Positions, murs, chemins, réseau, touches, affichage |
 
 Les trois premières couches ne connaissent pas Unreal. Elles s'essaient en quelques secondes sur n'importe quelle machine, et un serveur pourrait les utiliser sans moteur 3D.
@@ -70,9 +70,9 @@ python -m unittest discover -s tests/zone -t .
 python -m unittest discover -s tests/story -t .
 ```
 
-`.github/workflows/zone-validation.yml` lance en plus `realm_test` (la tranche entière avec les cinq classes), `guard_test` (triche, quêtes, bourse, données abîmées), `rules_test` (une règle, un essai), `promises_test` (ce que la zone promet à chaque joueur : gains versés une fois, potions, corps, sol, nouvelles, données incohérentes), `belt_test` (fioles, remèdes et gardes), avec g++, Clang et les détecteurs d'erreurs de mémoire. La mesure de charge ne tourne qu'avec g++.
+`.github/workflows/zone-validation.yml` lance en plus `realm_test` (la tranche entière avec les cinq classes), `guard_test` (triche, quêtes, bourse, données abîmées), `rules_test` (une règle, un essai), `promises_test` (ce que la zone promet à chaque joueur : gains versés une fois, potions, corps, sol, nouvelles, données incohérentes), `belt_test` (fioles, remèdes et gardes), `craft_test` (fabrication, démontage, trempe et ouvrage soigné), avec g++, Clang et les détecteurs d'erreurs de mémoire. La mesure de charge ne tourne qu'avec g++.
 
-Dans Unreal 5.9 : ouvrir `engine/Aelyra/Aelyra.uproject` (compilateur : Visual Studio 2022). Sans carte, le serveur pose un sol d'essai, une personne, une porte, un coffre et trois crabes. Les essais automatiques s'appellent `Aelyra.*` dans la fenêtre Session Frontend ; ceux du réseau font tourner un serveur et deux joueurs, avec du retard, des paquets perdus et des images qui sautent.
+Dans Unreal 5.9 : ouvrir `engine/Aelyra/Aelyra.uproject` (compilateur : Visual Studio 2022). Sans carte, le serveur pose un sol d'essai, deux personnes, un établi, une porte, un coffre et trois crabes. Les essais automatiques s'appellent `Aelyra.*` dans la fenêtre Session Frontend ; ceux du réseau font tourner un serveur et deux joueurs, avec du retard, des paquets perdus et des images qui sautent.
 
 Pour un autre projet : `python -m tools.unreal.pack_plugin <dossier du projet>` copie le plugin avec ses règles et ses données. L'outil refuse d'écraser une copie modifiée sur place. Si la copie est coupée en route, par un disque plein ou un fichier que tient Unreal, la même commande la reprend. Le plugin porte son propre `.gitattributes` : sans lui, Git pourrait changer les fins de ligne et l'outil croirait la copie modifiée.
 
@@ -80,11 +80,12 @@ Pour un autre projet : `python -m tools.unreal.pack_plugin <dossier du projet>` 
 
 - **Rien n'est enregistré sur disque.** Arrêter le serveur efface les personnages, comme décidé tant que le jeu n'est pas plus complet.
 - Aucune animation, aucun effet, aucun son : seulement les points où les brancher. Aucun contenu Fab, Paragon ou Epic n'est dans le dépôt.
-- Les données ne disent pas combien d'expérience rapporte un combat ou une quête. Le niveau ne monte donc pas tout seul.
+- Le niveau ne monte pas encore dans la zone. Les points de chaque activité sont dans `design/data/experience.json` et le modèle de serveur les compte déjà (voir [EVOLUTION.md](EVOLUTION.md)) ; il reste à les lire ici.
 - Les touches sont écrites dans le code : aucun écran ne permet encore de les changer. La manette ne sert que dans les menus ; on ne peut ni marcher ni se battre avec elle.
 - Pas encore de groupes, de duels, de montures, d'usure ni de ramassage dans la zone. La fatigue de chasse et la bourse y sont.
 - Le remède n'a pas encore de touche : sa ligne manque dans la table des réglages. Il se boit par `DrinkRemedy()`.
 - De la ceinture, il manque les objets de route, le retour au refuge, les repas, et la règle qui n'accepte que l'Infusion entre joueurs.
+- L'atelier n'a pas encore d'écran. Ses demandes (`craft.make`, `forge.undo`, `forge.temper`, `work.start`, `work.play`, `work.finish`) passent par `UAelyraProfileComponent::Request`, et leur effet se lit dans `Trades`, `Work` et `WorksLeft`. Les règles sont celles d'[ARTISANAT.md](ARTISANAT.md).
 - Un joueur qui quitte en plein combat disparaît aussitôt.
 - Une même personne n'a qu'un corps : sa dernière connexion remplace la précédente. Cela suppose un service en ligne qui vérifie les identités ; sans lui, un client modifié peut se faire passer pour un autre. Celui qui tient la partie sur sa propre machine garde son personnage : une seconde connexion avec son identité est refusée.
 - Un joueur coupé retrouve son nom et sa place, même si la partie est pleine.

@@ -1,4 +1,6 @@
 name: Voice validation
+# Le côté jeu de la voix, puis la chaîne entière. Le relais, les places au Royaume et le grand livre se vérifient avec le serveur,
+# dans server-validation.yml.
 on:
   push:
     branches: [main]
@@ -40,22 +42,6 @@ jobs:
         run: '"$RUNNER_TEMP/voix/ears_test" ${ESSAIS:+"$ESSAIS"}'
       - name: Le micro, le réseau et le casque ensemble
         run: '"$RUNNER_TEMP/voix/headset_test" ${ESSAIS:+"quatre fils"}'
-  relais:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: server
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: cargo fmt -p aelyra-voice -p aelyra-voiced -- --check
-      - run: cargo clippy --locked -p aelyra-voice -p aelyra-voiced --all-targets -- -D warnings
-      - name: Qui entend qui, attaques, réseau
-        run: cargo test --locked -p aelyra-voice -p aelyra-voiced
-      - name: Les places de voix au Royaume
-        run: cargo test --locked -p aelyra-realm --test voix
   ensemble:
     runs-on: ubuntu-24.04
     timeout-minutes: 25

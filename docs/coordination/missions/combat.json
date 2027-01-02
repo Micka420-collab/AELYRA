@@ -17,9 +17,9 @@
     "Équilibre mesuré avec des joueurs artificiels, jamais avec de vraies personnes.",
     "En duel, la hache bat encore l'épée neuf fois sur dix."
   ],
-  "branche": "claude/project-thread-pkxqmx",
   "suite": [
-    "Faire relire la PR 42 : donjons, première victoire, troc, mort et fusées de détresse."
+    "Ouvrir la PR des règles de salle des douze donjons, avec les rangs des techniques sans dégâts.",
+    "Régler une seule fois l'équilibre des classes et du raid, quand les compétences, l'élan et les règles de salle seront réunis."
   ],
   "dossiers": [
     "native/combat",

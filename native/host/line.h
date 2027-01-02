@@ -16,6 +16,8 @@
 #include <string_view>
 #include <vector>
 
+#include "../net/contract.h"
+
 namespace aelyra::host {
 
 class Line {
@@ -51,8 +53,8 @@ public:
     }
     void send(std::string_view message) { frame(message, 0x82); }
 
-    // Lit et écrit ce qui peut l'être sans attendre. Rend faux quand le fil est coupé.
-    bool pump(std::vector<std::string>& heard) {
+    // Écrit ce qui peut partir sans attendre. Rend faux quand le fil est coupé.
+    bool push() {
         if (fd_ < 0) return false;
         while (!out_.empty()) {
             const ssize_t n = ::send(fd_, out_.data(), out_.size(), MSG_NOSIGNAL);
@@ -60,6 +62,11 @@ public:
             out_.erase(0, size_t(n));
             if (stage_ == Connecting) stage_ = Asking;
         }
+        return true;
+    }
+    // Lit ce qui est arrivé, sans attendre. Rend faux quand le fil est coupé ; ce qui a été lu avant compte quand même.
+    bool pull(std::vector<std::string>& heard) {
+        if (fd_ < 0) return false;
         char buf[65536];
         for (;;) {
             const ssize_t n = ::recv(fd_, buf, sizeof buf, 0);
@@ -109,7 +116,7 @@ private:
                 for (size_t i = 0; i < wide; ++i) size = size << 8 | uint8_t(in_[start + i]);
                 start += wide;
             }
-            if (size > (64u << 20)) return false;
+            if (size > net::kServiceMessage) return false;
             if (in_.size() < start + size) break;
             const std::string_view body(in_.data() + start, size_t(size));
             const uint8_t kind = first & 15;

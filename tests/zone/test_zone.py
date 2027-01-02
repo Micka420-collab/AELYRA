@@ -11,7 +11,7 @@ from pathlib import Path
 
 from tools.combat.reference import Reference
 from tools.estate.world import Rules
-from tools.zone import traces
+from tools.zone import ateliers, traces
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNTIME = ROOT / "tools" / "orea_01" / "runtime"
@@ -47,14 +47,14 @@ class Traces(unittest.TestCase):
             self.skipTest("g++ absent : le moteur de zone n'est pas vérifié ici")
         native = ROOT / "native"
         sources = [native / "combat" / "combat.cpp", native / "combat" / "reference.cpp", native / "story" / "story.cpp",
-                   *(native / "zone" / (n + ".cpp") for n in ("ledger", "loot", "library", "realm", "trace_test"))]
+                   *(native / "zone" / (n + ".cpp") for n in ("ledger", "loot", "craft", "library", "realm", "workshop", "trace_test"))]
         with tempfile.TemporaryDirectory() as folder:
             jobs = [subprocess.Popen([compiler, *FLAGS, "-I%s" % native, "-c", s, "-o", Path(folder) / (s.stem + ".o")], stderr=subprocess.PIPE, text=True) for s in sources]
             errors = [job.communicate()[1] for job in jobs]
             self.assertEqual([job.returncode for job in jobs], [0] * len(jobs), "\n".join(errors))
             program = Path(folder) / "trace_test"
             subprocess.run([compiler, *sorted(Path(folder).glob("*.o")), "-o", program], check=True)
-            played = subprocess.run([program, ROOT / "design" / "data", traces.FILE], capture_output=True, text=True)
+            played = subprocess.run([program, ROOT / "design" / "data", traces.FILE, ateliers.FILE], capture_output=True, text=True)
             self.assertEqual(played.returncode, 0, played.stdout + played.stderr)
 
 
@@ -82,7 +82,10 @@ class Quai(unittest.TestCase):
 
     def test_portes_et_coffres(self):
         door = REALM["door"]
-        self.assertLessEqual({-door["angle_deg"], door["hinge_m"] * 100}, self.numbers("door_pose"))
+        rules = ast.parse((RUNTIME / "orea_rules.py").read_text("utf-8"))
+        hinge = next(n for n in rules.body if isinstance(n, ast.FunctionDef) and n.name == "hinge")
+        _, opening, back = ast.literal_eval(hinge.body[-1].value)       # la porte sans étiquette, celle que lit aussi le C++
+        self.assertEqual((opening, back), (door["angle_deg"], door["hinge_m"] * 100))
         self.assertIn(door["swing_s"], self.numbers("animate"))
         self.assertIn(REALM["chest"]["open_s"], self.numbers("draw_loot"))
 

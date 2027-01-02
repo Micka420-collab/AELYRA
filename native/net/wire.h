@@ -3,7 +3,6 @@
 // Une donnée hostile est refusée, jamais réparée : la première erreur éteint `ok`, et plus rien n'est lu ensuite.
 #pragma once
 #include <array>
-#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -52,6 +51,10 @@ inline bool utf8(std::string_view s) {
     }
     return true;
 }
+// Ni infini, ni « pas un nombre ». Lu sur les bits : compilé en calcul rapide, comme l'est souvent Unreal, `std::isfinite` répond toujours oui.
+inline bool finite(float v) { uint32_t u; std::memcpy(&u, &v, 4); return (u & 0x7F800000u) != 0x7F800000u; }
+inline bool finite(double v) { uint64_t u; std::memcpy(&u, &v, 8); return (u >> 52 & 0x7FF) != 0x7FF; }
+
 // Raccourcit un texte destiné à l'écran, sans couper un caractère.
 inline std::string clip(std::string_view s, size_t limit) {
     size_t n = s.size() < limit ? s.size() : limit;
@@ -70,8 +73,8 @@ public:
     void put(uint32_t v) { little(v); }
     void put(uint64_t v) { little(v); }
     void put(int64_t v) { little(uint64_t(v)); }
-    void put(float v) { uint32_t u; std::memcpy(&u, &v, 4); ok = ok && std::isfinite(v); little(u); }
-    void put(double v) { uint64_t u; std::memcpy(&u, &v, 8); ok = ok && std::isfinite(v); little(u); }
+    void put(float v) { uint32_t u; std::memcpy(&u, &v, 4); ok = ok && finite(v); little(u); }
+    void put(double v) { uint64_t u; std::memcpy(&u, &v, 8); ok = ok && finite(v); little(u); }
     void count(size_t n, size_t limit) {
         if (n > limit) { ok = false; return; }
         if (limit < 256) put(uint8_t(n)); else put(uint16_t(n));
@@ -129,8 +132,8 @@ public:
     void get(uint32_t& v) { v = little<uint32_t>(); }
     void get(uint64_t& v) { v = little<uint64_t>(); }
     void get(int64_t& v) { v = int64_t(little<uint64_t>()); }
-    void get(float& v) { const uint32_t u = little<uint32_t>(); std::memcpy(&v, &u, 4); ok = ok && std::isfinite(v); }
-    void get(double& v) { const uint64_t u = little<uint64_t>(); std::memcpy(&v, &u, 8); ok = ok && std::isfinite(v); }
+    void get(float& v) { const uint32_t u = little<uint32_t>(); std::memcpy(&v, &u, 4); ok = ok && finite(v); }
+    void get(double& v) { const uint64_t u = little<uint64_t>(); std::memcpy(&v, &u, 8); ok = ok && finite(v); }
     // Longueur d'une suite, vérifiée avant d'être crue. Zéro après une erreur.
     size_t count(size_t limit) {
         size_t n = 0;

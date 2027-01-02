@@ -46,7 +46,9 @@ static void replay(const Reference& ref, const Json& trace, double tolerance) {
     for (auto& row : trace["spawn"].items) {
         for (int k = 0; k < int(row.items[1].num()); ++k) {
             Stats s;
-            if (!ref.creature(row.items[0].str(), "base", 0, 1, 1, s, error)) return expect(false, id + " " + error);
+            const std::string& who = row.items[0].str();       // « keel_crab/doyen » : un âge précis
+            const size_t cut = who.find('/');
+            if (!ref.creature(who.substr(0, cut), "base", 0, 1, 1, s, error, cut == std::string::npos ? "adult" : who.substr(cut + 1))) return expect(false, id + " " + error);
             fight.add_creature(s, 3, 2 * i++);
         }
     }
@@ -98,6 +100,10 @@ static void refusals(const Reference& ref) {
     refuse("niveau", {"blade", "", 61, {}, {}, {}});
     refuse("arme d'une autre classe", {"blade", "", 9, {{"weapon", "strata_axe"}}, {}, {}});
     refuse("arme trop haute", {"blade", "", 5, {{"weapon", "thirteenth_stitch"}}, {}, {}});
+    for (const char* id : {"iron_suture_t3", "thirteenth_stitch_t6", "iron_suture_t0", "iron_suture_t", "_t1", "iron_suture_t1_t1", "keel_plate_t1"}) refuse(id, {"blade", "", 14, {{"weapon", id}}, {}, {}});
+    Stats fresh, full;
+    expect(ref.character({"blade", "", 14, {{"weapon", "thirteenth_stitch"}}, {}, {}}, fresh, error) && ref.character({"blade", "", 14, {{"weapon", "thirteenth_stitch_t5"}}, {}, {}}, full, error), error);
+    expect(full.power > fresh.power && full.power < fresh.power * 1.1 && full.armor == fresh.armor, "la trempe change autre chose que la puissance de l'arme");
     refuse("points", {"blade", "", 2, {}, {}, {{"ab_sword_1", 5}}});
     refuse("mutation", {"blade", "", 9, {}, {{"ab_sword_1", "ab_sword_2_a"}}, {{"ab_sword_1", 3}}});
     refuse("technique future", {"blade", "", 5, {}, {}, {{"ab_sword_8", 2}}});
@@ -407,6 +413,103 @@ static void regressions(const Reference& ref) {
             (second ? both : alone) = f.now() - from;
         }
         expect(alone > 0 && both >= alone - 1e-9, "étourdissement raccourci par un allié");
+    }
+    // Un bond tenu par l'hôte frappe là où l'hôte dit qu'il finit : un mur l'a arrêté, le coup part du mur.
+    for (bool wall : {false, true}) {
+        Combat f(ref, 1);
+        Unit& u = f.add_player(axe, 0, 0);
+        Unit& c = f.add_creature(crab, 6, 0);
+        c.stats.speed = 0;
+        u.driven = c.driven = true;
+        expect(f.cast(u.uid, "ab_axe_4", c.uid).ok && u.landing && u.dashing, "bond refusé");
+        expect(std::fabs((u.dash_until - f.now()) * u.dash_x - (6 - u.stats.radius - c.stats.radius - .3)) < 1e-9, "le bond ne vise pas le contact");
+        for (int i = 0; i < 5; ++i) {
+            f.step();
+            u.x = wall ? 1 : 6 - u.stats.radius - c.stats.radius - .3;
+            expect(u.dashing && u.landing && c.hp == c.hp_max && !f.cast(u.uid, "ab_axe_1").ok, "le coup part avant la fin du bond");
+        }
+        // Une cible visée par un bond en cours garde sa place, même morte.
+        c.alive = false;
+        expect(!f.release(c.uid), "place rendue sous un bond");
+        c.alive = true;
+        f.events.clear();
+        f.step();
+        int landed = 0;
+        for (auto& e : f.events) if (e.kind == "land") landed += e.uid == u.uid && e.id == "ab_axe_4" && e.amount == (wall ? 0 : 1);
+        expect(landed == 1 && !u.landing && !u.dashing && (c.hp < c.hp_max) != wall, wall ? "le bond frappe à travers le mur" : "le bond ne frappe pas");
+    }
+    // Étourdi en l'air, on retombe sans frapper ; l'élan, lui, finit.
+    for (bool stunned : {false, true}) {
+        Combat f(ref, 1);
+        f.versus = [](int, int) { return true; };
+        Unit& u = f.add_player(axe, 0, 0);
+        Unit& foe = f.add_player(blade, 0, 1);
+        Unit& c = f.add_creature(crab, 6, 0);
+        c.stats.speed = 0;
+        expect(f.cast(u.uid, "ab_axe_4", c.uid).ok && (!stunned || f.cast(foe.uid, "ab_sword_5", u.uid).ok), "bond ou étourdissement refusé");
+        for (int i = 0; i < 20; ++i) f.step();
+        expect((c.hp < c.hp_max) != stunned && !u.landing && !u.dashing, stunned ? "un étourdi frappe en retombant" : "le bond ne frappe pas");
+    }
+    // Une ligne : arrivé sur le lieu visé, et même juste après, la direction du départ tient.
+    for (double end : {10.0, 10.3}) {
+        Combat f(ref, 1);
+        Unit& u = f.add_player(bow, 0, 0);
+        Unit& c = f.add_creature(crab, 14, 0);
+        c.stats.speed = 0;
+        u.driven = true;
+        u.gauge = 5;
+        const std::pair<double, double> there{10, 0};
+        expect(f.cast(u.uid, "ab_bow_8", 0, &there).ok, "tir refusé");
+        u.x = end;
+        u.y = .2;
+        for (int i = 0; i < 30; ++i) f.step();
+        expect(c.hp < c.hp_max, "la ligne se retourne sur le lieu visé");
+    }
+    // Les places resservent : l'écho au plus petit numéro peut être le plus jeune. C'est le plus près de sa fin qui part.
+    {
+        Stats bell;
+        expect(ref.character({"necromancer", "", 12, {}, {}, {}}, bell, error), error);
+        Combat f(ref, 1);
+        Unit& u = f.add_player(bell, 0, 0);
+        expect(std::string(f.cast(u.uid, "ab_bell_7").why) == "aucun écho" && u.endurance == ref.rules.endurance_max, "offrande sans écho");
+        auto call = [&] {
+            u.gauge = 5;
+            u.endurance = ref.rules.endurance_max;
+            u.cooldowns.clear();
+            expect(f.cast(u.uid, "ab_bell_3").ok, "rappel refusé");
+            for (int i = 0; i < 40; ++i) f.step();
+        };
+        auto living = [&] { std::vector<Unit*> out; for (auto& o : f.units) if (o->alive && o->owner == u.uid) out.push_back(o.get()); return out; };
+        call();
+        call();
+        auto pair = living();
+        expect(pair.size() == 2, "deux échos attendus");
+        if (pair.size() == 2) {
+            std::swap(pair[0]->expires, pair[1]->expires);
+            call();
+            expect(pair[0]->alive && !pair[1]->alive && living().size() == 2, "le mauvais écho s'en va");
+        }
+        // Le dernier écho part pendant le geste : rien n'est dépensé.
+        const double left = u.endurance;
+        for (bool gone : {true, false}) {
+            if (gone) {
+                expect(f.cast(u.uid, "ab_bell_7").ok, "offrande refusée");
+                for (Unit* echo : living()) f.withdraw(echo->uid);
+                for (int i = 0; i < 10; ++i) f.step();
+                expect(u.endurance >= left && !u.cooldowns.count("ab_bell_7"), "offrande payée sans écho");
+            } else {
+                call();
+            }
+        }
+        int asked = 0;
+        f.add_creature(crab, 3, 0).stats.speed = 0;
+        f.reaches = [&](double x, double y, const Unit& s, const Unit&) { asked += s.owner == u.uid && x == s.x && y == s.y; return false; };
+        f.events.clear();
+        expect(f.cast(u.uid, "ab_bell_7").ok, "offrande refusée");
+        for (int i = 0; i < 10; ++i) f.step();
+        bool hurt = false;
+        for (auto& e : f.events) hurt |= e.kind == "damage" && e.id == "echo";
+        expect(asked > 0 && !hurt && living().empty(), "un écho éclate à travers les murs");
     }
     if (failures == before) std::printf("OK défauts corrigés\n");
 }

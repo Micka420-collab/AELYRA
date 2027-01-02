@@ -31,6 +31,7 @@ Depuis la racine du dépôt, avec Python 3.12. Ceux des écrans et de l'histoire
 | Données | `python tools/validate_design.py`<br>`python tools/validate_data_v03.py` |
 | Combat | `python -m tools.combat.check`<br>`python -m unittest discover -s tests/combat -t .` |
 | Élevage, domaines, banque | `python -m tools.estate.check`<br>`python -m unittest discover -s tests/estate -t .` |
+| Diamants | `python -m tools.diamonds.check`<br>`python -m unittest discover -s tests/diamonds -t .` |
 | Histoire | `python -m tools.story.check`<br>`python -m unittest discover -s tests/story -t .` |
 | Monde et Ronde | `python -m unittest discover -s tests/world -t .` |
 | Zone et plugin | `python -m unittest discover -s tests/zone -t .`<br>`python -m unittest discover -s tests/unreal -t .` |
@@ -55,7 +56,9 @@ Les commandes exactes de la CI sont dans [`.github/workflows`](../.github/workfl
 
 **Conception.** [Game Design Document](GDD.md), [feuille de route](BACKLOG.md), [préproduction](production/README.md), [premier sprint](production/SPRINT_01.md), [bible d'identité](production/ORIGINALITE.md), [rareté, voix et économie](production/RARETE_VOIX_ECONOMIE.md).
 
-**Règles et moteurs.** [Classes et combat](production/COMBAT.md), [élevage, domaines et guildes](production/ELEVAGE_ET_DOMAINES.md), [banque](production/BANQUE.md), [données](production/DATA_V03.md), [jeu en C++](production/JEU_UNREAL.md), [interfaces](production/INTERFACES.md), [voix](production/VOIX.md) et [vie privée](production/VOIX_VIE_PRIVEE.md).
+**Règles et moteurs.** [Classes et combat](production/COMBAT.md), [élevage, domaines et guildes](production/ELEVAGE_ET_DOMAINES.md), [banque](production/BANQUE.md), [artisanat et trempe des armes](production/ARTISANAT.md), [données](production/DATA_V03.md), [jeu en C++](production/JEU_UNREAL.md), [interfaces](production/INTERFACES.md), [voix](production/VOIX.md) et [vie privée](production/VOIX_VIE_PRIVEE.md).
+
+**Monnaies.** [Diamants](production/DIAMANTS.md).
 
 **Images et 3D.** [Personnages et créatures](production/PERSONNAGES.md), [chaîne 3D](production/ASSET_PIPELINE.md), [décors du quai](production/LOT-QUAI-01.md), [feuillages et façades](production/LOT-FEUILLAGES-01.md), [Asset Library](production/ASSET_LIBRARY.md), [import des fichiers binaires](PUBLICATION.md).
 

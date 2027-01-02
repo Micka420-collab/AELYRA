@@ -1,0 +1,3 @@
+{"S_Astra_Reception_Pierre": {"n": 3, "duree": [0.25, 0.9], "depart_ms": 10, "attendu": ["animal"]},
+ "S_Astra_Reception_Bois": {"n": 3, "duree": [0.25, 0.9], "depart_ms": 10, "attendu": ["animal"]},
+ "S_Astra_Reception_Terre": {"n": 3, "duree": [0.25, 0.9], "depart_ms": 10, "attendu": ["animal"]}}

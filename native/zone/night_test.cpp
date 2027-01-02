@@ -53,7 +53,7 @@ void brawl(Table& t, Id beast, Id foe) {
 // Une zone la nuit, et quelqu'un qui suit la meute à bonne distance pour la garder éveillée.
 struct Vigil : Table {
     Id hero = 0;
-    Vigil(const Library& lib, double epoch, Host host = {}, int level = 7, const char* zone = kWild) : Table(lib, 5, std::move(host), nullptr) {
+    Vigil(const Library& lib, double epoch, Host host = {}, int level = 7, const char* zone = kWild, uint32_t seed = 5) : Table(lib, seed, std::move(host), nullptr) {
         realm.epoch = epoch;
         put(*this, pack("meute", zone, level));
         hero = join("guetteur", "axe", "Kwang", {1000, 1000, 0}, true, level);
@@ -68,6 +68,19 @@ struct Vigil : Table {
     }
     Id first() const { const auto all = beasts(*this); return all.empty() ? 0 : all[0]; }
 };
+
+// Une graine où la première bête d'un camp a cet âge.
+uint32_t aged(const Library& lib, const std::string& age) {
+    for (uint32_t seed = 2; seed < 3000; ++seed) {
+        Table t(lib, seed, {}, nullptr);
+        put(t, Camp{"gueules", "ash_maw", kWild, 0, 0, 0, 0, 0, 1, 7});
+        t.join("passant", "axe", "Kwang", {30, 0, 0});
+        t.turn();
+        if (t.realm.beast(only(t))->age == age) return seed;
+    }
+    check(false, "aucune bête de cet âge : " + age);
+    return 2;
+}
 
 void hours(const Library& lib) {
     chapter = "heures";
@@ -124,9 +137,10 @@ void safe(const Library& lib) {
 void strength(const Library& lib) {
     chapter = "force";
     for (int level = 1; level <= 3; ++level) {
-        Table day(lib, 2, {}, nullptr), night(lib, 2, {}, nullptr);
+        const uint32_t seed = aged(lib, "adult");
+        Table day(lib, seed, {}, nullptr), night(lib, seed, {}, nullptr);
         night.realm.epoch = when(lib, kWild, level, 23);
-        for (Table* t : {&day, &night}) { put(*t, Camp{"gueules", "ash_maw", kWild, 0, 0, 0, 0, 0, 1, 0}); t->join("passant", "axe", "Kwang", {30, 0, 0}); t->turn(); }
+        for (Table* t : {&day, &night}) { put(*t, Camp{"gueules", "ash_maw", kWild, 0, 0, 0, 0, 0, 1, 7}); t->join("passant", "axe", "Kwang", {30, 0, 0}); t->turn(); }
         const Unit &a = raw(day, only(day)), &b = raw(night, only(night));
         const night::Vigor& v = lib.nights.vigor(level);
         const std::string where = ", niveau " + std::to_string(level);
@@ -366,6 +380,74 @@ void pause(const Library& lib) {
     check(stuck.count("home") >= 1 && stuck.last("home")->flag, "et l'hôte la pose à sa place");
 }
 
+// L'âge et la nuit ensemble. La fiche de l'âge porte déjà sa part : la nuit n'ajoute que ce que `power_max` laisse.
+void ages(const Library& lib) {
+    chapter = "âge et nuit";
+    const night::Night& law = lib.nights;
+    for (auto& old : lib.loot.ages) for (int level = 1; level <= 3; ++level) {
+        const std::string where = ", " + old.id + ", niveau " + std::to_string(level);
+        const uint32_t seed = aged(lib, old.id);
+        Table day(lib, seed, {}, nullptr), night(lib, seed, {}, nullptr);
+        night.realm.epoch = when(lib, kWild, level, 23);
+        for (Table* t : {&day, &night}) { put(*t, Camp{"gueules", "ash_maw", kWild, 0, 0, 0, 0, 0, 1, 7}); t->join("passant", "axe", "Kwang", {30, 0, 0}); t->turn(); }
+        const Unit &a = raw(day, only(day)), &b = raw(night, only(night));
+        const Beast &da = *day.realm.beast(only(day)), &ni = *night.realm.beast(only(night));
+        check(da.age == old.id && ni.age == old.id && a.stats.age == old.id && b.stats.size == a.stats.size, "même âge de jour et de nuit" + where);
+        same(da.gold_mult, old.gold_mult, 1e-9, "l'or suit l'âge" + where);
+        same(ni.gold_mult, old.gold_mult, 1e-9, "la nuit ne change pas l'or" + where);
+        const Variant* rare = lib.loot.variant("ash_maw", da.variant);
+        same(da.loot_mult, (rare ? rare->loot_mult : 1) * old.loot_mult, 1e-9, "le butin suit l'âge" + where);
+        check(ni.loot_mult >= da.loot_mult && ni.loot_mult <= std::max(da.loot_mult, law.loot_max), "butin de nuit plafonné" + where);
+        const double force = b.power / a.power * old.power_mult;
+        check(force <= std::max(law.power_max, old.power_mult) + 1e-9, "aucun âge ne dépasse la nuit la plus dure" + where);
+        if (old.power_mult >= law.power_max) check(b.hp_max == a.hp_max && b.power == a.power && b.stats.aggro == a.stats.aggro && ni.loot_mult == da.loot_mult, "déjà plus forte que la nuit, elle n'y change pas" + where);
+        else {
+            same(force, std::min(law.power_max, old.power_mult * law.vigor(level).power), 1e-9, "puissance" + where);
+            same(b.hp_max, a.hp_max * law.vigor(level).hp, 1e-6, "vie" + where);
+        }
+    }
+    // L'or versé est bien celui de l'âge. La bourse du jour plafonne toujours ce qu'une personne en reçoit.
+    {
+        Table t(lib, aged(lib, "doyen"), {}, nullptr);
+        put(t, Camp{"gueules", "ash_maw", kWild, 0, 0, 0, 0, 0, 1, 7});
+        const Id who = t.join("passant", "axe", "Kwang", {30, 0, 0}, true, 7), prey = (t.turn(), only(t));
+        fell(t, prey, who);
+        for (int n = 0; n < 20; ++n) { t.realm.steer(who, {5, 0, 0}, -1, 0, 0, 0); t.turn(); }
+        const auto left = t.realm.remains().find(prey);
+        check(left != t.realm.remains().end() && left->second.shares.count("passant") && left->second.shares.at("passant").gold > lib.loot.tables.at("ash_maw").gold_max, "l'or de la plus vieille");
+    }
+    // Une meute sort adulte, quel que soit le tirage.
+    for (uint32_t seed = 1; seed <= 12; ++seed) {
+        Vigil v(lib, when(lib, kWild, 3, 23), {}, 7, kWild, seed);
+        v.turn();
+        v.follow(2);
+        check(!beasts(v).empty(), "une meute dehors");
+        for (Id id : beasts(v)) check(v.realm.beast(id)->age == "adult", "une meute sort adulte");
+    }
+}
+
+// Un camp endormi puis réveillé garde l'âge de ses bêtes : s'éloigner et revenir ne retire rien au sort.
+void kept(const Library& lib) {
+    chapter = "âge gardé";
+    Table t(lib, aged(lib, "elder"), {}, nullptr);
+    put(t, Camp{"gueules", "ash_maw", kWild, 0, 0, 0, 0, 0, 1, 7});
+    const Id who = t.join("passant", "axe", "Kwang", {30, 0, 0}, true);
+    t.turn();
+    check(t.realm.beast(only(t))->age == "elder", "âge attendu");
+    for (int i = 0; i < 4; ++i) {
+        for (int n = 0; n < 400; ++n) { t.realm.steer(who, {900, 0, 0}, -1, 0, 0, 0); t.turn(); }
+        check(beasts(t).empty(), "le camp dort");
+        for (int n = 0; n < 60; ++n) { t.realm.steer(who, {30, 0, 0}, -1, 0, 0, 0); t.turn(); }
+        check(beasts(t).size() == 1 && t.realm.beast(only(t))->age == "elder", "le même âge au réveil");
+    }
+    std::set<std::string> met;
+    for (int i = 0; i < 20; ++i) {
+        for (Id id : beasts(t)) if (t.realm.unit(id)) { met.insert(t.realm.beast(id)->age); fell(t, id, who); }
+        for (int n = 0; n < 60; ++n) { t.realm.steer(who, {30, 0, 0}, -1, 0, 0, 0); t.turn(); }
+    }
+    check(met.size() > 1, "vaincue, la suivante a un autre âge");
+}
+
 void fallen(const Library& lib) {
     chapter = "bêtes vaincues";
     Vigil t(lib, when(lib, kWild, 1, 21));
@@ -423,9 +505,9 @@ void dawn(const Library& lib) {
 void loot(const Library& lib) {
     chapter = "butin";
     const night::Night& law = lib.nights;
-    Table t(lib, 2, {}, nullptr);
+    Table t(lib, aged(lib, "adult"), {}, nullptr);
     t.realm.epoch = when(lib, kWild, 3, 23);
-    put(t, Camp{"gueules", "ash_maw", kWild, 0, 0, 0, 0, 0, 1, 0});
+    put(t, Camp{"gueules", "ash_maw", kWild, 0, 0, 0, 0, 0, 1, 7});
     t.join("passant", "axe", "Kwang", {30, 0, 0});
     t.turn();
     Beast& b = RealmProbe::beast(t.realm, only(t));
@@ -511,12 +593,13 @@ void refusals(const Library& lib) {
     spoiled("\"power\": 1.9", "\"power\": 2.5", "power");
 }
 
+struct Lived { size_t beasts = 0, calls = 0, loots = 0, packs = 0; };
+
 // Une nuit entière, du crépuscule au matin : cinq joueurs vont ensemble vers la bête la plus proche. Rien ne doit jamais se contredire.
-void whole_night(const Library& lib, int level) {
-    chapter = level == 1 ? "nuit calme entière" : "nuit de chasse entière";
-    Table t(lib, 11, {}, nullptr);
+void whole_night(const Library& lib, int level, uint32_t seed, Lived& lived) {
+    Table t(lib, seed, {}, nullptr);
     t.realm.epoch = when(lib, kWild, level, 23) - 3.2 * kSky;
-    Rng dice(4242);
+    Rng dice(4242 + seed);
     for (int i = 0; i < 6; ++i) {
         Camp c = pack(("meute_" + std::to_string(i)).c_str());
         for (auto& p : c.loop) { p.x += 90 * (i % 3); p.y += 90 * (i / 3); }
@@ -549,10 +632,21 @@ void whole_night(const Library& lib, int level) {
     }
     for (Id h : who) t.realm.leave(h);
     t.wait(30);
-    const std::string lived = std::to_string(most) + " bêtes à la fois, " + std::to_string(t.count("call")) + " cris, " + std::to_string(t.count("loot")) + " butins, meutes vaincues : " + std::to_string(t.count("pack"));
-    check(most >= 8 && t.count("call") > 3 && t.count("loot") > 9 && t.count("pack") > 0, "la nuit a vécu : " + lived);
-    std::printf("%s : %s\n", chapter, lived.c_str());
+    lived.beasts = std::max(lived.beasts, most);
+    lived.calls += size_t(t.count("call"));
+    lived.loots += size_t(t.count("loot"));
+    lived.packs += size_t(t.count("pack"));
     check(t.realm.watch() == night::Watch::Day && beasts(t).empty() && t.realm.packs().empty(), "au matin, plus rien ne rôde");
+}
+
+// Douze nuits et non une seule : le sort d'une nuit tient à quelques coups de dés, et il en faut plusieurs pour voir des cris, du butin et des meutes vaincues.
+void whole_nights(const Library& lib, int level) {
+    chapter = level == 1 ? "nuits calmes entières" : "nuits de chasse entières";
+    Lived all;
+    for (uint32_t seed = 1; seed <= 12; ++seed) whole_night(lib, level, seed, all);
+    const std::string lived = std::to_string(all.beasts) + " bêtes à la fois, " + std::to_string(all.calls) + " cris, " + std::to_string(all.loots) + " butins, meutes vaincues : " + std::to_string(all.packs);
+    check(all.beasts >= 8 && all.calls > 12 && all.loots > 120 && all.packs > 1, "les nuits ont vécu : " + lived);
+    std::printf("%s : %s\n", chapter, lived.c_str());
 }
 
 }  // namespace
@@ -561,9 +655,9 @@ int main(int argc, char** argv) {
     Library lib;
     std::string error;
     if (argc != 2 || !lib.load(read_tables(argv[1]), error)) { std::printf("données refusées : %s\n", error.c_str()); return 2; }
-    for (auto run : {hours, safe, strength, spared, summoned, turning, sizes, walk, shy, call, pause, fallen, dawn, loot, slumber, untouched, refusals}) run(lib);
-    for (int level : {1, 3}) whole_night(lib, level);
+    for (auto run : {hours, safe, strength, ages, kept, spared, summoned, turning, sizes, walk, shy, call, pause, fallen, dawn, loot, slumber, untouched, refusals}) run(lib);
+    for (int level : {1, 3}) whole_nights(lib, level);
     if (failures) { std::printf("%d echec(s)\n", failures); return 1; }
-    std::printf("OK nuit : heures, zones sûres, force, renforts, taille, marche, apparition, appel, attente, vaincues, aube, butin, sommeil, refus, nuit entière\n");
+    std::printf("OK nuit : heures, zones sûres, force, âges, renforts, taille, marche, apparition, appel, attente, vaincues, aube, butin, sommeil, refus, nuit entière\n");
     return 0;
 }

@@ -68,6 +68,9 @@ pub struct Limits {
     pub join: Rate,
     pub report: Rate,
     pub ping: Rate,
+    /// Essayer un pseudo, puis créer un personnage.
+    pub name: Rate,
+    pub create: Rate,
     pub voice: Rate,
 }
 
@@ -132,6 +135,8 @@ pub struct Scaling {
     pub empty_instance: Ms,
     pub crossing_lead: Ms,
     pub crossing_share: f64,
+    /// Ce que coûte à son serveur une région ouverte, même vide, compté en personnes.
+    pub scene_weight: usize,
 }
 
 #[derive(Clone, Debug)]
@@ -232,6 +237,7 @@ impl Rules {
             for z in rows(r, "zones", at)? {
                 let z = z.as_str().unwrap_or_default().to_owned();
                 need(risk.contains_key(&z), format!("{at} : la zone « {z} » n'existe pas"))?;
+                need(z.len() <= 24, format!("{at} : le nom de la zone « {z} » est trop long"))?;
                 need(zone_region.insert(z.clone(), ix).is_none(), format!("{at} : la zone « {z} » est dans deux régions"))?;
                 inside.push(z);
             }
@@ -321,6 +327,8 @@ impl Rules {
                 join: rate("join")?,
                 report: rate("report")?,
                 ping: rate("ping")?,
+                name: rate("name")?,
+                create: rate("create")?,
                 voice: rate("voice")?,
             },
             strikes: whole(&net, "strikes", at)? as u32,
@@ -357,6 +365,7 @@ impl Rules {
                 empty_instance: whole(s, "empty_instance_ms", "scaling")?,
                 crossing_lead: whole(s, "crossing_lead_ms", "scaling")?,
                 crossing_share: real(s, "crossing_share", "scaling")?,
+                scene_weight: whole(s, "scene_weight", "scaling")? as usize,
             },
         };
         need(rules.lap >= 4 && rules.crossing > 2 * rules.gangway && rules.crossing <= rules.lap / 4, "ronde.json : horaires impossibles")?;

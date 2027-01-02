@@ -1,0 +1,1249 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_playtested",
+  "rules": {
+    "combat_power": "none",
+    "real_money": "never",
+    "luck": "never",
+    "tradable": false,
+    "shop": "separate",
+    "lost": "worn_only",
+    "lost_text": "La tenue que tu portes peut rester sur place si tu tombes. Celles de ton armoire ne risquent rien, et le droit de la porter ne se perd jamais.",
+    "mend": {
+      "npc": "celeste",
+      "city": "city_orea",
+      "gold": {"rare": 40, "epic": 80, "legendary": 160},
+      "days": {"rare": 2, "epic": 3, "legendary": 5},
+      "text": "Faufiline a gardé tous les patrons. Elle recoud la même, avec un petit point de travers à l’endroit où tu l’as perdue."
+    },
+    "mark": {
+      "max": 5,
+      "draws": "Un point de travers, d’un fil plus clair, au bord d’un ourlet. Un par tenue recousue, cinq au plus.",
+      "text": "De près, on compte les fois où une tenue est restée dehors. Personne ne s’en moque."
+    },
+    "swap": "anywhere_out_of_combat",
+    "calm_s": 10,
+    "text": "Une tenue se gagne en jeu, reste à la personne qui l’a gagnée, et ne change aucune statistique. Elle garde la trace de ses choix et de ceux du serveur.",
+    "year_days": 365,
+    "opens_text": "`opens_week` est la semaine où une tenue apparaît dans l’armoire. Avant, sa place reste vide.",
+    "groups": {"story": "Histoire", "votes": "Votes", "dungeons": "Donjons", "feasts": "Fêtes", "travels": "Voyages", "crafts": "Savoir-faire"},
+    "units": {
+      "quest": ["quête", "quêtes"],
+      "vote": ["vote", "votes"],
+      "alone": ["donjon", "donjons"],
+      "dungeon": ["donjon", "donjons"],
+      "event": ["jour", "jours"],
+      "ruin": ["stèle", "stèles"],
+      "mission": ["mission", "missions"],
+      "crossing": ["rencontre", "rencontres"],
+      "birth": ["espèce", "espèces"],
+      "recipe": ["recette", "recettes"],
+      "work": ["chantier", "chantiers"],
+      "sewn": ["nacre", "nacres"]
+    },
+    "button": {
+      "name": "Le bouton de trop",
+      "quest": "q_star_skin",
+      "size_cm": 2,
+      "triangles": 60,
+      "place": "Au bord de la première pièce de la tenue, côté cœur, là où il ne ferme rien.",
+      "materials_by_year": ["bois", "coquille", "cuivre"],
+      "before": "Un petit bouton, cousu là où il ne ferme rien. Personne ne sait qui l’a posé.",
+      "after": "Tardemain en taille toujours un de trop, au cas où il manquerait quelqu’un."
+    },
+    "model": {
+      "bodies": ["blade", "axe", "staff", "necromancer", "bow"],
+      "never_hides": ["visage", "mains", "ceinture", "avant-bras droit", "cœur", "tibias"],
+      "left_free": ["tête", "hanche gauche", "milieu du dos"],
+      "pieces_max": 3,
+      "cloth_max": 1,
+      "triangles": {"rigid": 1500, "cloth": 2500, "outfit": 5000},
+      "depth_max_cm": 14,
+      "atlas_px": 2048,
+      "materials": ["fer", "cuivre", "cuir", "toile", "laine", "corde", "bois", "os", "coquille", "verre", "cendre"],
+      "wear": ["neuf", "porté", "abîmé"],
+      "zones": {
+        "neck": "cou",
+        "chest": "haut du buste",
+        "back": "dos",
+        "shoulder_l": "épaule gauche",
+        "shoulder_r": "épaule droite",
+        "forearm_l": "avant-bras gauche",
+        "hip": "hanche droite",
+        "hip_back": "bas du dos"
+      },
+      "colors": {
+        "main": "la grande surface : étoffe, cuir, os ou bois",
+        "trim": "les ourlets, les ferrures, les motifs et les gravures",
+        "glow": "la lumière d’une pièce qui éclaire"
+      }
+    },
+    "distance": {
+      "status": "à mesurer dans Unreal",
+      "triangles_kept": [[0, 1], [12, 0.5], [30, 0.2]],
+      "cloth_only_beyond_m": 60,
+      "cloth_simulated_within_m": 15,
+      "cloth_simulated_people_max": 12
+    },
+    "contact": {
+      "text": "Rien ne traverse rien : ni le corps, ni l’arme, ni une autre pièce, ni le décor.",
+      "status": "à mesurer dans Unreal",
+      "one_cloth": "Une seule étoffe flotte à la fois. Celle d’une tenue prend la place de la cape de l’école, et garde la couleur de l’école en doublure.",
+      "pinned": "Sous une pièce rigide, l’étoffe est épinglée : elle ne flotte qu’au-delà du bord de la pièce.",
+      "one_per_place": "Une plaque prend la place de la protection d’école qui est au même endroit. Jamais l’une sur l’autre.",
+      "cord": "Le cordon va de l’épaule droite à la hanche gauche, et laisse le cœur libre. Son bout, à gauche de la boucle, est la cordelette aux nœuds.",
+      "over": ["corps", "tenue de l’école", "cape", "plaques", "pièces de la tenue", "cordon", "arme"],
+      "touches": ["corps", "arme", "sol", "murs", "meubles", "monture"],
+      "crossed_max_mm": 0,
+      "gap_mm": {"cloth": 6, "rigid": 4},
+      "hem_min_cm": 15,
+      "swing_max_deg": 30,
+      "height_cm": 180,
+      "tolerance_cm": 6,
+      "body": [
+        {"id": "neck", "name": "cou", "cm": 153},
+        {"id": "shoulder", "name": "épaule", "cm": 148},
+        {"id": "heart", "name": "cœur", "cm": 132},
+        {"id": "belt", "name": "ceinture", "cm": 104},
+        {"id": "hip", "name": "hanche", "cm": 94},
+        {"id": "thigh", "name": "mi-cuisse", "cm": 72},
+        {"id": "knee", "name": "genou", "cm": 50},
+        {"id": "calf", "name": "mollet", "cm": 30},
+        {"id": "ankle", "name": "cheville", "cm": 8}
+      ],
+      "moves": [
+        {"id": "stand", "name": "debout sans bouger"},
+        {"id": "walk", "name": "marche"},
+        {"id": "run", "name": "course"},
+        {"id": "sprint", "name": "course à pleine vitesse"},
+        {"id": "jump", "name": "saut"},
+        {"id": "crouch", "name": "posture basse"},
+        {"id": "sit", "name": "sur un banc"},
+        {"id": "ride", "name": "en selle"},
+        {"id": "swim", "name": "nage"},
+        {"id": "climb", "name": "échelle"},
+        {"id": "dodge", "name": "esquive"},
+        {"id": "strike", "name": "coup le plus ample de chaque école"},
+        {"id": "fall", "name": "chute"}
+      ],
+      "tried_on": "Les cinq héros, aux deux bouts de chaque réglage de la page « Corps » de la création du personnage."
+    }
+  },
+  "pieces": [
+    {
+      "id": "sail_coat",
+      "name": "Pan de voile",
+      "kind": "cloth",
+      "place": "Posé sur les épaules, ouvert devant, tombe jusqu’aux genoux.",
+      "zones": ["neck", "back", "hip", "hip_back"],
+      "covers": ["chest"],
+      "hides": ["nape", "flank_r", "thigh_l"],
+      "size_cm": {"height": 100, "width": 52, "depth": 10},
+      "contact": {
+        "moves": "cloth",
+        "from": "shoulder",
+        "to": "knee",
+        "cape": "replaces",
+        "legs": "Ouvert devant, fendu derrière de l’ourlet à la ceinture : chaque jambe a son pan.",
+        "seat": "Les deux pans tombent de chaque côté du siège ou de la selle.",
+        "arms": "L’arme du dos se porte par-dessus : entre les omoplates, l’étoffe ne flotte pas."
+      },
+      "materials": ["toile", "bois"],
+      "wear": "porté",
+      "glow": false,
+      "triangles": 2500,
+      "shows": "print",
+      "use": "Un manteau sans manches : les bras, la ceinture et l’arme restent libres.",
+      "traits": [
+        "Il est coupé dans le biais d’une voile : ses coutures tournent autour du corps au lieu de descendre.",
+        "Douze boutonnières et treize boutons, le treizième cousu à l’intérieur.",
+        "Une ligne de sel dans l’ourlet, plus haute d’un côté."
+      ],
+      "inspired_by": "La voile de la première fête, au-dessus du Quai des Marées.",
+      "rejected": "Le long manteau noir à col haut : on l’a vu partout, et le col cachait le visage de trois quarts."
+    },
+    {
+      "id": "watch_cape",
+      "name": "Cape de relève",
+      "kind": "cloth",
+      "place": "Tenue au col, elle tombe jusqu’aux mollets.",
+      "zones": ["neck", "back", "hip_back"],
+      "covers": ["chest"],
+      "hides": ["nape", "flank_r"],
+      "size_cm": {"height": 120, "width": 70, "depth": 12},
+      "contact": {
+        "moves": "cloth",
+        "from": "neck",
+        "to": "calf",
+        "cape": "replaces",
+        "legs": "Elle reste derrière les hanches. La jambe qui recule la pousse, et l’ourlet lesté retombe derrière le mollet.",
+        "seat": "Elle passe du côté gauche, et se pose à plat sur le banc ou sur la croupe.",
+        "arms": "L’arme du dos se porte par-dessus. La main sort par la fente, jamais à travers l’étoffe."
+      },
+      "materials": ["laine"],
+      "wear": "porté",
+      "glow": false,
+      "triangles": 2200,
+      "shows": "bands",
+      "use": "Une cape pour deux personnes, portée par une seule : la place vide se voit.",
+      "traits": [
+        "Elle est trop grande d’une personne : le côté droit glisse de dix centimètres sous l’épaule.",
+        "Quatre bandes de vingt centimètres, de l’ourlet jusqu’au milieu du dos, unies ou imprimées.",
+        "Une fente à hauteur de coude, pour passer la main à qui marche à côté."
+      ],
+      "inspired_by": "Le manteau trop grand de Seuillan, qui était celui de son binôme.",
+      "rejected": "La cape courte à capuche : la capuche cachait le visage, et la cape ressemblait à toutes les autres."
+    },
+    {
+      "id": "half_cape",
+      "name": "Demi-cape",
+      "kind": "cloth",
+      "place": "Nouée sur l’épaule gauche, elle s’arrête au-dessus de la ceinture.",
+      "zones": ["shoulder_l"],
+      "covers": [],
+      "hides": ["shoulder_l"],
+      "size_cm": {"height": 40, "width": 38, "depth": 8},
+      "contact": {
+        "moves": "cloth",
+        "from": "shoulder",
+        "to": "belt",
+        "cape": "replaces",
+        "legs": "Elle s’arrête au-dessus de la ceinture : elle ne rencontre jamais une jambe, et laisse voir la cordelette.",
+        "seat": "Sur un banc comme en selle, rien ne change.",
+        "arms": "Le bras gauche la soulève par en dessous. Elle glisse vers le dos, elle ne se coince pas sous l’aisselle."
+      },
+      "materials": ["toile", "corde"],
+      "wear": "porté",
+      "glow": false,
+      "triangles": 1400,
+      "shows": "print",
+      "use": "Un drap de fête sur une seule épaule, pour montrer un motif sans gêner un geste.",
+      "traits": [
+        "Elle ne tient que par un nœud de quai : ni agrafe, ni bijou.",
+        "Une bande de dix-huit centimètres, unie, ou imprimée de ce que le serveur a décidé.",
+        "Un ourlet coupé net, jamais effiloché."
+      ],
+      "inspired_by": "Les draps pendus aux balcons du quai, les soirs où la ville décide.",
+      "rejected": "La cape ronde de cérémonie : elle passait devant l’arme à chaque coup."
+    },
+    {
+      "id": "long_scarf",
+      "name": "Écharpe pour deux",
+      "kind": "cloth",
+      "place": "Autour du cou, jamais plus haut que le menton. Un pan devant, un pan dans le dos.",
+      "zones": ["neck"],
+      "covers": [],
+      "hides": ["nape"],
+      "size_cm": {"height": 85, "width": 16, "depth": 6},
+      "contact": {
+        "moves": "cloth",
+        "from": "neck",
+        "to": "thigh",
+        "cape": "sewn",
+        "legs": "Le pan de devant tombe à droite et se glisse sous la ceinture : il ne descend pas sur les cuisses.",
+        "seat": "Le pan du dos est cousu à la cape en trois points : il la suit partout, il ne flotte pas à part.",
+        "arms": "L’arme du dos se porte par-dessus le pan et la cape."
+      },
+      "materials": ["laine"],
+      "wear": "porté",
+      "glow": false,
+      "triangles": 1600,
+      "shows": null,
+      "use": "La pièce la plus simple, et la première que l’on gagne.",
+      "traits": [
+        "Elle est deux fois trop longue : on l’a tricotée pour deux cous.",
+        "Une maille ratée à mi-longueur, toujours au même endroit.",
+        "Un seul tour de cou, puis les deux pans pendent sans se croiser."
+      ],
+      "inspired_by": "L’écharpe que Vadrille et le personnage ont partagée tout un hiver.",
+      "rejected": "Le foulard remonté sur le nez : il cachait le visage."
+    },
+    {
+      "id": "shoulder_lantern",
+      "name": "Lanterne d’épaule",
+      "kind": "rigid",
+      "place": "Pendue à un crochet, en arrière de l’épaule droite, sous la ligne des oreilles.",
+      "zones": ["shoulder_r"],
+      "covers": [],
+      "hides": ["shoulder_r"],
+      "size_cm": {"height": 18, "width": 10, "depth": 12},
+      "contact": {"moves": "hangs", "swing_deg": 15, "text": "Elle balance d’avant en arrière, jamais vers la joue. À la nage et en esquive, l’anse se bloque."},
+      "materials": ["cuivre", "verre"],
+      "wear": "porté",
+      "glow": true,
+      "triangles": 1200,
+      "shows": null,
+      "use": "Une petite lumière pour la personne qui marche derrière.",
+      "traits": [
+        "La flamme penche vers l’arrière, comme quand on marche, même à l’arrêt.",
+        "L’anse est usée par une main, alors que plus personne ne la tient.",
+        "Le verre est plus court que la cage : on voit la flamme en entier."
+      ],
+      "inspired_by": "Les lanternes à nom du Quai des Marées.",
+      "rejected": "La sphère de lumière qui flotte : rien ne vole sans raison, à Oréa."
+    },
+    {
+      "id": "molt_plate",
+      "name": "Épaulière de mue",
+      "kind": "rigid",
+      "place": "Sur l’épaule gauche, elle suit le bras sans le bloquer.",
+      "zones": ["shoulder_l"],
+      "covers": [],
+      "hides": ["shoulder_l"],
+      "size_cm": {"height": 17, "width": 19, "depth": 7},
+      "contact": {"moves": "still", "text": "Elle suit l’épaule. Bras levé, son bord cassé reste à deux doigts du cou."},
+      "materials": ["os", "cuir"],
+      "wear": "abîmé",
+      "glow": false,
+      "triangles": 900,
+      "shows": null,
+      "use": "Un morceau de peau de Titan, tombé tout seul : on ne l’a pris à personne.",
+      "traits": [
+        "Des cernes de croissance, comme sur une coquille : on peut compter les années.",
+        "Le bord est cassé, jamais taillé en pointe.",
+        "Une seule sangle de cuir, recousue."
+      ],
+      "inspired_by": "Les plaques que les Titans laissent sur la Grève des Mues.",
+      "rejected": "L’épaulière à pointes : une silhouette de méchant, et une épaule trop large."
+    },
+    {
+      "id": "pearl_tiles",
+      "name": "Tuiles de nacre",
+      "kind": "rigid",
+      "place": "Autour du col et sur les deux épaules. La fenêtre est dans le dos, sous la nuque.",
+      "zones": ["neck", "shoulder_l", "shoulder_r"],
+      "covers": [],
+      "hides": ["nape", "shoulder_l", "shoulder_r"],
+      "size_cm": {"height": 24, "width": 50, "depth": 9},
+      "contact": {"moves": "still", "text": "Les tuiles glissent l’une sur l’autre quand l’épaule monte. La capuche tombée se range dessous."},
+      "materials": ["coquille", "cuivre"],
+      "wear": "porté",
+      "glow": true,
+      "triangles": 1500,
+      "shows": null,
+      "use": "Un petit toit pour une personne, avec quelqu’un à la maison.",
+      "traits": [
+        "Treize tuiles posées comme sur un toit, la plus petite près du cou.",
+        "Une fenêtre à deux carreaux, allumée, que seule voit la personne qui suit.",
+        "Des crochets de cuivre devenus verts : l’eau est passée par là."
+      ],
+      "inspired_by": "Les toits de Halmyre, sortis de l’eau.",
+      "rejected": "La cuirasse entière en nacre : elle brillait plus que les effets de combat."
+    },
+    {
+      "id": "name_tag",
+      "name": "Plaquette",
+      "kind": "rigid",
+      "place": "En haut du buste, à droite, sous la clavicule.",
+      "zones": ["chest"],
+      "covers": [],
+      "hides": [],
+      "size_cm": {"height": 5, "width": 3.5, "depth": 1},
+      "contact": {"moves": "hangs", "swing_deg": 10, "text": "Elle bascule à peine, puis se repose à plat sur l’étoffe. Le cordon passe dessous."},
+      "materials": ["cuivre", "corde"],
+      "wear": "porté",
+      "glow": false,
+      "triangles": 150,
+      "shows": "sign",
+      "use": "Un signe gravé, lisible de près : à une table, dans une file.",
+      "traits": ["Un seul signe, jamais un mot à lire.", "Un trou percé à la main, un peu trop près du bord.", "Une ficelle de paquet, nouée deux fois."],
+      "inspired_by": "La plaque de porte que Cavalettre apporte avec une adresse.",
+      "rejected": "La médaille à ruban : ici, personne n’est décoré."
+    },
+    {
+      "id": "ready_bag",
+      "name": "Sac tout prêt",
+      "kind": "rigid",
+      "place": "Contre la hanche droite, vers l’arrière.",
+      "zones": ["hip", "hip_back"],
+      "covers": [],
+      "hides": [],
+      "size_cm": {"height": 24, "width": 20, "depth": 11},
+      "contact": {"moves": "hangs", "swing_deg": 12, "text": "Il rebondit contre la hanche, vers l’arrière. En selle, il passe derrière la cuisse."},
+      "materials": ["toile", "corde"],
+      "wear": "abîmé",
+      "glow": false,
+      "triangles": 1200,
+      "shows": null,
+      "use": "Un sac que l’on peut prendre en courant.",
+      "traits": [
+        "Il se ferme par un nœud que l’on défait d’une main.",
+        "Une bougie et le bout d’une chaussette dépassent.",
+        "Il est plus usé au dos qu’au rabat : il a attendu longtemps contre une porte."
+      ],
+      "inspired_by": "Le sac que l’on garde derrière la porte, à Oréa.",
+      "rejected": "La besace à fioles : c’est l’alchimiste de n’importe quel jeu."
+    },
+    {
+      "id": "ember_bracer",
+      "name": "Brassard de fonte",
+      "kind": "rigid",
+      "place": "Autour de l’avant-bras gauche, entre le coude et le poignet.",
+      "zones": ["forearm_l"],
+      "covers": [],
+      "hides": [],
+      "size_cm": {"height": 20, "width": 11, "depth": 3},
+      "contact": {"moves": "still", "text": "Il s’arrête à deux doigts du poignet et du coude : le bras se plie en entier."},
+      "materials": ["fer", "cendre"],
+      "wear": "porté",
+      "glow": true,
+      "triangles": 900,
+      "shows": null,
+      "use": "Un morceau de ville chaude, porté au bras qui ne tient pas l’arme.",
+      "traits": [
+        "Il est fait d’un bout de cheminée : sa courbe est celle du tuyau.",
+        "Une fente laisse voir une braise presque éteinte.",
+        "La cendre s’est prise dans la fonte, en vagues."
+      ],
+      "inspired_by": "Les cheminées de Cindre.",
+      "rejected": "Le gantelet entier : la main doit se voir, c’est elle qui raconte le coup."
+    },
+    {
+      "id": "map_case",
+      "name": "Étui de voyage",
+      "kind": "rigid",
+      "place": "En travers du bas du dos, juste au-dessus de la ceinture.",
+      "zones": ["hip_back"],
+      "covers": [],
+      "hides": [],
+      "size_cm": {"height": 9, "width": 38, "depth": 9},
+      "contact": {
+        "moves": "still",
+        "text": "Il plaque la cape à la taille : l’étoffe passe dessous et retombe de chaque côté. En selle, il reste au-dessus du dossier."
+      },
+      "materials": ["cuir", "cuivre"],
+      "wear": "porté",
+      "glow": false,
+      "triangles": 800,
+      "shows": null,
+      "use": "De quoi garder au sec une carte, une lettre ou un souvenir.",
+      "traits": [
+        "Il s’arrête à la largeur des hanches : de face, on ne le voit pas.",
+        "Son bouchon de cuivre vient d’un autre étui.",
+        "Le cuir est clair au milieu, là où la main le cherche."
+      ],
+      "inspired_by": "Les étuis à cartes de Nordévie, sur les Sentiers d’Ambre.",
+      "rejected": "Le tube vertical dans le dos : on le prenait pour un carquois."
+    },
+    {
+      "id": "turned_mask",
+      "name": "Masque retourné",
+      "kind": "rigid",
+      "place": "Sur l’épaule droite, l’intérieur tourné vers le monde.",
+      "zones": ["shoulder_r"],
+      "covers": [],
+      "hides": ["shoulder_r"],
+      "size_cm": {"height": 19, "width": 15, "depth": 8},
+      "contact": {"moves": "still", "text": "Il est noué en deux points : il suit l’épaule, il ne claque pas."},
+      "materials": ["bois", "corde"],
+      "wear": "abîmé",
+      "glow": false,
+      "triangles": 900,
+      "shows": null,
+      "use": "Un masque que l’on a enlevé, et que l’on ne remettra pas.",
+      "traits": [
+        "On voit l’intérieur : les traces d’outil, et le front noirci.",
+        "En creux, la forme d’un vrai visage qui sourit.",
+        "Le nœud du cordon est derrière : quelqu’un d’autre l’a fait."
+      ],
+      "inspired_by": "Les masques de la Galerie des Murmures.",
+      "rejected": "Le masque sur le visage : il cachait la seule chose que l’on doit toujours voir."
+    },
+    {
+      "id": "keepsake_ring",
+      "name": "Trousseau",
+      "kind": "rigid",
+      "place": "Sur le côté de la hanche droite.",
+      "zones": ["hip"],
+      "covers": [],
+      "hides": [],
+      "size_cm": {"height": 22, "width": 14, "depth": 7},
+      "contact": {
+        "moves": "hangs",
+        "swing_deg": 20,
+        "text": "L’anneau balance, les souvenirs aussi, de moins en moins loin. Une pièce de cuir les sépare de la cuisse."
+      },
+      "materials": ["fer", "corde"],
+      "wear": "porté",
+      "glow": false,
+      "triangles": 1500,
+      "shows": "keepsakes",
+      "use": "Un souvenir par donjon fini sans équipe, et de la place pour les suivants.",
+      "traits": [
+        "Un anneau de vanne, bien trop grand pour des clés.",
+        "Chaque souvenir pend à une ficelle de longueur différente, donc rien ne se cogne.",
+        "Les places vides restent visibles : on voit aussi ce qui manque."
+      ],
+      "inspired_by": "Les anneaux de manœuvre des Vannes-Basses.",
+      "rejected": "Les crânes et les trophées : ici, on rapporte un souvenir, pas un morceau de quelqu’un."
+    }
+  ],
+  "keepsakes": [
+    {"dungeon_id": "dg_underways", "name": "Un rivet rouge", "draws": "Un rivet de maillon, peint en rouge, tête aplatie."},
+    {"dungeon_id": "dg_memory_gallery", "name": "Un sourcil de masque", "draws": "Un sourcil de bois, levé, comme pour dire « ah bon ? »."},
+    {"dungeon_id": "dg_low_sluices", "name": "Une clé de vanne", "draws": "Une clé à quatre pans. Elle n’ouvre plus rien."},
+    {"dungeon_id": "dg_absent_house", "name": "Un coin de nappe", "draws": "Un triangle de toile raide, avec une tache ronde de verre."},
+    {"dungeon_id": "dg_oath_registry", "name": "Une plume qui raye", "draws": "Une plume dont la pointe a trop servi, d’un seul côté."},
+    {"dungeon_id": "dg_rusted_anchor", "name": "Une fleur de rouille", "draws": "Cinq écailles de rouille, tombées ensemble."},
+    {"dungeon_id": "dg_mute_furnace", "name": "Une goutte de fonte", "draws": "Une goutte noire et lisse, encore tiède."},
+    {"dungeon_id": "dg_halmyre_gate", "name": "Une mèche de lampe", "draws": "Une mèche tressée. Soixante et un ans de service."},
+    {"dungeon_id": "dg_cut_bridge", "name": "Un clou de planche", "draws": "Un clou tordu deux fois, et remis droit deux fois."},
+    {"dungeon_id": "dg_dead_beacon", "name": "Un éclat de verre", "draws": "Un éclat de lentille. La lumière y arrive en retard."},
+    {"dungeon_id": "dg_breach", "name": "Un petit crochet vide", "draws": "Un crochet de cuivre, posé à hauteur d’enfant."}
+  ],
+  "prints": [
+    {"id": "print_saved", "outcome": "district_saved", "draws": "Des portes en rang, une croix de craie sur chacune, un prénom dessous."},
+    {"id": "print_moved", "outcome": "district_moved", "draws": "Des escaliers qui montent sans rue au bout, et un banc sur la dernière marche."},
+    {"id": "print_deep_port", "outcome": "district_deep_port", "draws": "Des tampons ronds, et des mains mouillées aux cinq doigts trop longs."},
+    {"id": "print_flooded", "outcome": "district_flooded", "draws": "Une ligne d’eau, des toits qui dépassent, une tasse posée sur une cheminée."},
+    {"id": "print_public", "outcome": "oath_public", "draws": "Huit lanternes allumées, à la même hauteur."},
+    {"id": "print_sealed", "outcome": "oath_sealed", "draws": "Des tiroirs fermés et des ronds de cire. Un seul tiroir dépasse."},
+    {"id": "print_sent", "outcome": "oath_sent", "draws": "Des lanternes qui descendent, un point d’interrogation au dos."},
+    {"id": "print_leaked", "outcome": "oath_leaked", "draws": "Trois feuillets déchirés, dont les bords ne vont pas ensemble."},
+    {"id": "print_freed", "outcome": "cindre_freed", "draws": "De grands pas pleins d’eau, et un pas sur huit qui manque."},
+    {"id": "print_sworn", "outcome": "cindre_sworn", "draws": "Des mains de cuivre, serrées comme une foule. Une seule n’est pas remplie."},
+    {"id": "print_tided", "outcome": "cindre_tided", "draws": "Des vagues, de la vapeur, et des bulles prises dans du verre."},
+    {"id": "print_fallen", "outcome": "cindre_fallen", "draws": "Des cheminées qui penchent, et un lit aux pieds de quatre hauteurs."},
+    {"id": "print_kept", "outcome": "memory_kept", "draws": "Des boîtes sur des étagères, une main posée à plat sur la porte."},
+    {"id": "print_returned", "outcome": "memory_returned", "draws": "Des lignes barrées, et des réponses à l’envers dans la marge."},
+    {"id": "print_shared", "outcome": "memory_shared", "draws": "Des cahiers de toutes les tailles. Un seul porte une moustache."},
+    {"id": "print_first_sail", "draws": "Un rond de cire, des plis de voile, et des noms de toutes les écritures."}
+  ],
+  "signs": [
+    {"id": "sign_ostrelle", "draws": "Un cadran arrêté sur six heures douze."},
+    {"id": "sign_cindre", "draws": "Un numéro de file, coin déchiré."},
+    {"id": "sign_vesperine", "draws": "Un nœud que l’on ne peut pas défaire."},
+    {"id": "sign_aumelin", "draws": "Deux poignées de porte, face à face."},
+    {"id": "sign_orea", "draws": "Une lanterne posée par terre."},
+    {"id": "sign_key", "draws": "Une clé, l’anneau plus gros que les dents."},
+    {"id": "sign_knocks", "draws": "Trois ronds, comme trois coups frappés."},
+    {"id": "sign_link", "draws": "Un maillon ouvert."},
+    {"id": "sign_feather", "draws": "Une plume, la pointe en l’air."},
+    {"id": "sign_letter", "draws": "Une enveloppe, le rabat ouvert."},
+    {"id": "sign_silence", "draws": "Une ligne droite, avec un blanc au milieu."},
+    {"id": "sign_corner", "draws": "Une carte dont un coin est vide."},
+    {"id": "sign_snail", "draws": "Un escargot entier, coquille des deux côtés."},
+    {"id": "sign_thirteen", "draws": "Douze traits droits, et un treizième qui penche."},
+    {"id": "sign_wall", "draws": "Trois briques, un nom sur celle du milieu."},
+    {"id": "sign_window", "draws": "Une fenêtre à deux carreaux."},
+    {"id": "sign_tessane", "draws": "Une maison couchée sur le côté, la fenêtre allumée."},
+    {"id": "sign_ileane", "draws": "Deux gonds, et la mer entre les deux."}
+  ],
+  "records": [
+    {
+      "id": "outfit_address",
+      "name": "Un air de là-haut",
+      "group": "story",
+      "rarity": "rare",
+      "opens_week": 6,
+      "source": {"kind": "quest", "ids": ["q_walking_address"], "count": 1},
+      "pieces": ["long_scarf", "name_tag"],
+      "hint": "Choisis où tu poses ta lampe. Cavalettre a une lettre pour toi, et nulle part où la porter.",
+      "text": "Une écharpe aux couleurs de ta rue, et une plaquette pour qu’on sache où te rapporter.",
+      "noticed": [
+        {"id": "n1", "speaker": "barnabe", "text": "Ta plaquette dit où tu habites. C’est bien. Moi, il me faudrait la même, mais qui dise où habitent les maisons."}
+      ],
+      "looks": [
+        {
+          "id": "ostrelle",
+          "name": "Ostrelle, à l’heure",
+          "main": "#3e5a7a",
+          "trim": "#e9e2cf",
+          "sign": "sign_ostrelle",
+          "home": "city_ostrelle",
+          "hint": "Avoir une adresse à Ostrelle.",
+          "when": {"flag": ["home_ostrelle"]}
+        },
+        {
+          "id": "cindre",
+          "name": "Cindre, bien au chaud",
+          "main": "#5a5350",
+          "trim": "#d9733a",
+          "sign": "sign_cindre",
+          "home": "city_cindre",
+          "hint": "Avoir une adresse à Cindre.",
+          "when": {"flag": ["home_cindre"]}
+        },
+        {
+          "id": "vesperine",
+          "name": "Vesperine, bien tenue",
+          "main": "#4d4560",
+          "trim": "#c9b27a",
+          "sign": "sign_vesperine",
+          "home": "city_vesperine",
+          "hint": "Avoir une adresse à Vesperine.",
+          "when": {"flag": ["home_vesperine"]}
+        },
+        {
+          "id": "aumelin",
+          "name": "Aumelin, par deux",
+          "main": "#6f8152",
+          "trim": "#f0c4b4",
+          "sign": "sign_aumelin",
+          "home": "city_aumelin",
+          "hint": "Avoir une adresse à Aumelin.",
+          "when": {"flag": ["home_aumelin"]}
+        },
+        {
+          "id": "orea",
+          "name": "Oréa, sans bouger",
+          "main": "#3d466b",
+          "trim": "#d9a24a",
+          "sign": "sign_orea",
+          "home": "city_orea",
+          "hint": "Avoir une adresse à Oréa.",
+          "when": {"flag": ["home_orea"]}
+        }
+      ]
+    },
+    {
+      "id": "outfit_first_watch",
+      "name": "Taillée pour deux",
+      "group": "story",
+      "rarity": "epic",
+      "opens_week": 39,
+      "source": {"kind": "quest", "ids": ["q_relay"], "count": 1},
+      "pieces": ["watch_cape", "molt_plate"],
+      "hint": "Une nuit, des gens d’en haut tiendront la porte. Il faudra rester jusqu’au matin.",
+      "text": "Consigne deux : on reste à deux. Alors elle est trop grande d’une personne.",
+      "noticed": [
+        {"id": "n1", "speaker": "kael", "text": "Elle est trop grande. Le vent entre d’un côté et ressort de l’autre. … Garde-la comme ça. La place, elle sert."}
+      ],
+      "looks": [
+        {"id": "door", "name": "Devant la porte", "main": "#434a58", "trim": "#d9b26a", "when": {"flag": ["relay_watch"]}},
+        {"id": "quay", "name": "Sur le quai", "main": "#5b6f7a", "trim": "#efe6d2", "when": {"flag": ["relay_quay"]}}
+      ]
+    },
+    {
+      "id": "outfit_answer",
+      "name": "Pour qui viendra après",
+      "group": "story",
+      "rarity": "epic",
+      "opens_week": 43,
+      "source": {"kind": "quest", "ids": ["q_kwang_last_oath", "q_yin_silence", "q_traveller_first_map"], "count": 1},
+      "pieces": ["map_case", "shoulder_lantern", "name_tag"],
+      "hint": "Va au bout de ce que ta voie t’a appris.",
+      "text": "Un étui, une lampe, et ta réponse gravée sur cuivre. Les suivants n’auront pas à deviner.",
+      "noticed": [
+        {"id": "n1", "speaker": "ondree", "text": "J’ai refermé l’étui moi-même. J’ai mis le temps. J’ai dit que je cherchais le bouchon. Je relisais.", "when": {"flag": ["letter_better", "letter_soup"]}},
+        {"id": "n2", "speaker": "alizee", "text": "Un silence gravé sur du cuivre. J’ai cherché mes lunettes dix minutes avant de comprendre.", "when": {"flag": ["silence_rest", "silence_unnamed"]}},
+        {"id": "n3", "speaker": "tiberon", "text": "Vous portez une carte, et vous n’en parlez à personne. J’ai fait cela toute ma vie. Vous, au moins, vous sortez.", "when": {"flag": ["map_ysoline", "map_open"]}}
+      ],
+      "looks": [
+        {
+          "id": "permission",
+          "name": "Sans permission",
+          "main": "#6b4a35",
+          "trim": "#dcae62",
+          "glow": "#ffd9a0",
+          "sign": "sign_letter",
+          "when": {"flag": ["letter_better"]}
+        },
+        {
+          "id": "soup",
+          "name": "Il reste de la soupe",
+          "main": "#8a5a3c",
+          "trim": "#efe0c4",
+          "glow": "#ffcf8f",
+          "sign": "sign_letter",
+          "when": {"flag": ["letter_soup"]}
+        },
+        {
+          "id": "rest",
+          "name": "Le repos",
+          "main": "#3f4a5e",
+          "trim": "#b9c9dc",
+          "glow": "#e6ecf2",
+          "sign": "sign_silence",
+          "when": {"flag": ["silence_rest"]}
+        },
+        {
+          "id": "unnamed",
+          "name": "Sans nom",
+          "main": "#565b61",
+          "trim": "#dfe4e6",
+          "glow": "#f2efe6",
+          "sign": "sign_silence",
+          "when": {"flag": ["silence_unnamed"]}
+        },
+        {
+          "id": "ysoline",
+          "name": "Sous le nom d’Enjamonde",
+          "main": "#56664a",
+          "trim": "#e6d3a3",
+          "glow": "#ffe0a0",
+          "sign": "sign_corner",
+          "when": {"flag": ["map_ysoline"]}
+        },
+        {
+          "id": "corner",
+          "name": "Le coin vide",
+          "main": "#7a6a4f",
+          "trim": "#f1ead8",
+          "glow": "#ffe9c4",
+          "sign": "sign_corner",
+          "when": {"flag": ["map_open"]}
+        }
+      ]
+    },
+    {
+      "id": "outfit_belief",
+      "name": "Ce que j’ai fini par croire",
+      "group": "story",
+      "rarity": "epic",
+      "opens_week": 45,
+      "source": {"kind": "quest", "ids": ["q_oath_last", "q_abyss_last", "q_free_last", "q_witness_last"], "count": 1},
+      "pieces": ["half_cape", "name_tag"],
+      "hint": "Va jusqu’à la dernière question de ton camp. Ou de ton absence de camp.",
+      "text": "On porte ça sur une seule épaule. L’autre reste libre, au cas où tu changerais d’avis.",
+      "noticed": [
+        {"id": "n1", "speaker": "perrine", "text": "Tu portes ça sur une épaule. C’est comme ça qu’on porte les plateaux. On finit par pencher, mais on arrive partout."}
+      ],
+      "looks": [
+        {"id": "turn", "name": "Le tour", "main": "#44506f", "trim": "#e3c27a", "sign": "sign_key", "when": {"flag": ["order_turn"]}},
+        {"id": "questions", "name": "Les questions", "main": "#5d6480", "trim": "#f0e6d0", "sign": "sign_key", "when": {"flag": ["order_questions"]}},
+        {"id": "sister", "name": "Merci, comme sœur", "main": "#2c4f57", "trim": "#cfd9d2", "sign": "sign_knocks", "when": {"flag": ["word_halmyre"]}},
+        {"id": "wait", "name": "Merci, comme attends", "main": "#3b6470", "trim": "#f2d9a0", "sign": "sign_knocks", "when": {"flag": ["word_orea"]}},
+        {"id": "bell", "name": "La cloche de six heures", "main": "#8a4f38", "trim": "#e8c88a", "sign": "sign_link", "when": {"flag": ["link_bell"]}},
+        {"id": "bench", "name": "Le banc d’en face", "main": "#6f5f4c", "trim": "#dfe0c8", "sign": "sign_link", "when": {"flag": ["link_bench"]}},
+        {"id": "written", "name": "La page écrite", "main": "#4b4a48", "trim": "#f0ead9", "sign": "sign_feather", "when": {"flag": ["page_written"]}},
+        {"id": "blank", "name": "La page blanche", "main": "#ded6c3", "trim": "#5a5750", "sign": "sign_feather", "when": {"flag": ["page_blank"]}}
+      ]
+    },
+    {
+      "id": "outfit_year_one_coat",
+      "name": "Manteau de l’année un",
+      "group": "story",
+      "rarity": "legendary",
+      "opens_week": 51,
+      "source": {"kind": "quest", "ids": ["q_star_skin"], "count": 1},
+      "pieces": ["sail_coat", "shoulder_lantern"],
+      "hint": "Faufiline ne jette rien, surtout pas une voile qui a tout vu.",
+      "text": "Taillé dans la voile de la première fête. Treize boutons pour douze trous : ne demande pas à Tardemain.",
+      "button_place": "À l’intérieur du pan gauche : c’est le treizième, on ne le voit que si le manteau s’ouvre.",
+      "noticed": [
+        {"id": "n1", "speaker": "plume", "text": "J’ai lu tout ton dos. Il y a mon nom, avec une faute. C’est moi qui l’ai faite. Laisse-la.", "when": {"flag": ["coat_out"]}},
+        {"id": "n2", "speaker": "mirel", "text": "Ça chuchote, quand tu marches. C’est les noms. Ils doivent être serrés, là-dedans.", "when": {"flag": ["coat_in"]}}
+      ],
+      "looks": [
+        {
+          "id": "out",
+          "name": "Les noms dehors",
+          "main": "#e4d9bf",
+          "trim": "#3d466b",
+          "glow": "#ffd9a0",
+          "print": "print_first_sail",
+          "when": {"flag": ["coat_out"]}
+        },
+        {
+          "id": "in",
+          "name": "Les noms dedans",
+          "main": "#cfc2a4",
+          "trim": "#6e4436",
+          "glow": "#ffd9a0",
+          "print": "print_first_sail",
+          "when": {"flag": ["coat_in"]}
+        }
+      ]
+    },
+    {
+      "id": "outfit_storm_night",
+      "name": "Trois cordes, une nuit",
+      "group": "votes",
+      "rarity": "rare",
+      "opens_week": 11,
+      "first_year_only": true,
+      "source": {"kind": "vote", "ids": ["storm_of_oaths"], "count": 1},
+      "pieces": ["half_cape", "ready_bag"],
+      "hint": "Sois là quand la ville choisira. Elle ne le fera qu’une fois, et sous la pluie.",
+      "text": "Toute la ville était là, trempée, et toi aussi. L’ourlet n’a jamais complètement séché.",
+      "noticed": [
+        {"id": "n1", "speaker": "soren", "text": "Tu étais là, cette nuit-là. J’ai compté les têtes au matin. … Elle goutte encore, ta cape. Moi, ce sont les bottes."}
+      ],
+      "looks": [
+        {
+          "id": "saved",
+          "name": "Portes à la craie",
+          "main": "#4a5a66",
+          "trim": "#efe9dc",
+          "print": "print_saved",
+          "when": {"outcome": ["district_saved"]}
+        },
+        {
+          "id": "moved",
+          "name": "Escaliers sans rue",
+          "main": "#6d6557",
+          "trim": "#e7d9b8",
+          "print": "print_moved",
+          "when": {"outcome": ["district_moved"]}
+        },
+        {
+          "id": "deep_port",
+          "name": "Cinq doigts trop longs",
+          "main": "#2f4552",
+          "trim": "#c98f86",
+          "print": "print_deep_port",
+          "when": {"outcome": ["district_deep_port"]}
+        },
+        {
+          "id": "flooded",
+          "name": "Ligne d’eau",
+          "main": "#3b5f6b",
+          "trim": "#d9c9a6",
+          "print": "print_flooded",
+          "when": {"outcome": ["district_flooded"]}
+        }
+      ]
+    },
+    {
+      "id": "outfit_lantern_night",
+      "name": "La lanterne du milieu",
+      "group": "votes",
+      "rarity": "rare",
+      "opens_week": 21,
+      "first_year_only": true,
+      "source": {"kind": "vote", "ids": ["lantern_reading"], "count": 1},
+      "pieces": ["half_cape", "shoulder_lantern"],
+      "hint": "Viens manger des châtaignes avec tout Oréa, et donne ta voix.",
+      "text": "Chacun posait sa lanterne devant une porte. Tu as repris la tienne en partant.",
+      "noticed": [
+        {"id": "n1", "speaker": "alva", "text": "Quelqu’un a repris la mienne par erreur, ce soir-là. Je la reconnaîtrais entre mille. … Garde-la. Elle éclaire mieux chez toi."}
+      ],
+      "looks": [
+        {
+          "id": "public",
+          "name": "Huit allumées",
+          "main": "#3a4160",
+          "trim": "#e2b567",
+          "glow": "#ffd48a",
+          "print": "print_public",
+          "when": {"outcome": ["oath_public"]}
+        },
+        {
+          "id": "sealed",
+          "name": "Cire et tiroirs",
+          "main": "#5b3a3a",
+          "trim": "#d8b08c",
+          "glow": "#f2b98a",
+          "print": "print_sealed",
+          "when": {"outcome": ["oath_sealed"]}
+        },
+        {
+          "id": "sent",
+          "name": "Elles descendent",
+          "main": "#27404f",
+          "trim": "#a9c4c9",
+          "glow": "#d6e8e0",
+          "print": "print_sent",
+          "when": {"outcome": ["oath_sent"]}
+        },
+        {
+          "id": "leaked",
+          "name": "Trois feuillets",
+          "main": "#6a6258",
+          "trim": "#efe6d2",
+          "glow": "#ffe2b0",
+          "print": "print_leaked",
+          "when": {"outcome": ["oath_leaked"]}
+        }
+      ]
+    },
+    {
+      "id": "outfit_cindre_line",
+      "name": "Cinq mille noms à la craie",
+      "group": "votes",
+      "rarity": "rare",
+      "opens_week": 33,
+      "first_year_only": true,
+      "source": {"kind": "vote", "ids": ["cindre_wound"], "count": 1},
+      "pieces": ["half_cape", "ember_bracer"],
+      "hint": "Prends ta place dans la file de Cindre, le jour où toute la ville descend.",
+      "text": "Cinq mille personnes ont retenu leur souffle avec elle. Le tien a laissé un peu de buée sur la fonte.",
+      "noticed": [
+        {"id": "n1", "speaker": "olympe", "text": "J’étais la première, sur les cinq mille. Ce n’est écrit nulle part sur votre cape. Je vous le signale, c’est tout."}
+      ],
+      "looks": [
+        {
+          "id": "freed",
+          "name": "Des pas dans l’eau",
+          "main": "#4c6a72",
+          "trim": "#d8d2c0",
+          "glow": "#e8965a",
+          "print": "print_freed",
+          "when": {"outcome": ["cindre_freed"]}
+        },
+        {
+          "id": "sworn",
+          "name": "Mille petites mains",
+          "main": "#6b4b3f",
+          "trim": "#d79a5e",
+          "glow": "#e8965a",
+          "print": "print_sworn",
+          "when": {"outcome": ["cindre_sworn"]}
+        },
+        {
+          "id": "tided",
+          "name": "La marée chaude",
+          "main": "#4a7267",
+          "trim": "#e8d9b5",
+          "glow": "#e8965a",
+          "print": "print_tided",
+          "when": {"outcome": ["cindre_tided"]}
+        },
+        {
+          "id": "fallen",
+          "name": "La ville qui penche",
+          "main": "#57514d",
+          "trim": "#c9a58a",
+          "glow": "#c98a66",
+          "print": "print_fallen",
+          "when": {"outcome": ["cindre_fallen"]}
+        }
+      ]
+    },
+    {
+      "id": "outfit_memory_night",
+      "name": "Un souvenir, un petit",
+      "group": "votes",
+      "rarity": "rare",
+      "opens_week": 47,
+      "first_year_only": true,
+      "source": {"kind": "vote", "ids": ["year_memory"], "count": 1},
+      "pieces": ["half_cape", "map_case"],
+      "hint": "Reviens donner ta voix quand on ne pourra plus marcher sans écraser un souvenir.",
+      "text": "Tu en as laissé un devant une porte. L’étui est là pour le prochain.",
+      "noticed": [
+        {"id": "n1", "speaker": "maelys", "text": "J’ai marché sur un souvenir, cette nuit-là. Un tout petit. J’ai demandé pardon. Quelqu’un m’a répondu."}
+      ],
+      "looks": [
+        {
+          "id": "kept",
+          "name": "Boîtes sur l’étagère",
+          "main": "#5a4a3a",
+          "trim": "#d6bf94",
+          "print": "print_kept",
+          "when": {"outcome": ["memory_kept"]}
+        },
+        {
+          "id": "returned",
+          "name": "Notes dans la marge",
+          "main": "#e2d8c2",
+          "trim": "#5a3f3a",
+          "print": "print_returned",
+          "when": {"outcome": ["memory_returned"]}
+        },
+        {
+          "id": "shared",
+          "name": "Mille cahiers",
+          "main": "#4b5d4a",
+          "trim": "#e6cf9c",
+          "print": "print_shared",
+          "when": {"outcome": ["memory_shared"]}
+        }
+      ]
+    },
+    {
+      "id": "outfit_four_nights",
+      "name": "Quatre nuits debout",
+      "group": "votes",
+      "rarity": "legendary",
+      "opens_week": 11,
+      "first_year_only": true,
+      "source": {"kind": "vote", "ids": "all", "count": 4},
+      "pieces": ["watch_cape", "shoulder_lantern", "ember_bracer"],
+      "hint": "Réponds aux quatre grands votes de l’année. Aucun ne se rattrape.",
+      "text": "Quatre fois la ville a choisi, et quatre fois tu étais là. La cape raconte tout dans l’ordre.",
+      "noticed": [
+        {"id": "n1", "speaker": "neria", "text": "Quatre bandes. Je les ai recomptées : quatre. J’ai une pièce pleine de registres, et rien n’y tombe aussi juste."}
+      ],
+      "looks": [
+        {"id": "bands", "name": "Quatre bandes", "main": "#2f3348", "trim": "#d9c08a", "glow": "#ffd9a0", "print": "bands"}
+      ]
+    },
+    {
+      "id": "outfit_alone",
+      "name": "Personne derrière",
+      "group": "dungeons",
+      "rarity": "epic",
+      "opens_week": 6,
+      "source": {"kind": "alone", "ids": "all", "count": 3},
+      "pieces": ["keepsake_ring", "molt_plate"],
+      "hint": "Finis des donjons sans équipe, à pleine difficulté. Personne ne t’en voudra d’essayer.",
+      "text": "Trois fois, personne derrière toi. Tu as rapporté un objet de chaque fois, pour qu’on te croie.",
+      "noticed": [
+        {"id": "n1", "speaker": "ondree", "text": "Trois fois, sans personne. Je ne te félicite pas. Demain, j’aurai six élèves qui voudront faire pareil, et deux mains pour les recoudre."}
+      ],
+      "looks": [
+        {"id": "proof", "name": "Preuves à l’appui", "main": "#8a7458", "trim": "#3f352c"}
+      ]
+    },
+    {
+      "id": "outfit_alone_all",
+      "name": "Sans aucun motif",
+      "group": "dungeons",
+      "rarity": "legendary",
+      "opens_week": 14,
+      "source": {"kind": "alone", "ids": "all", "count": 11},
+      "pieces": ["watch_cape", "keepsake_ring", "molt_plate"],
+      "hint": "Finis les onze donjons, sans personne. On ne te le demande pas.",
+      "text": "Onze donjons, et personne derrière toi. La cape ne porte aucun motif. On te demandera, et tu raconteras.",
+      "noticed": [
+        {"id": "n1", "speaker": "maro", "text": "Onze. Et personne pour te tenir la lampe. La prochaine fois, tu frappes chez moi. Même si je dors. Surtout si je dors."}
+      ],
+      "looks": [
+        {"id": "plain", "name": "Tout uni", "main": "#2a2d33", "trim": "#a39c8c"}
+      ]
+    },
+    {
+      "id": "outfit_thousand",
+      "name": "Un visage dans la foule",
+      "group": "dungeons",
+      "rarity": "epic",
+      "opens_week": 13,
+      "source": {"kind": "dungeon", "ids": ["dg_thousand_names"], "count": 1},
+      "pieces": ["half_cape", "turned_mask"],
+      "hint": "La Nuit des Mille Noms se finit à plusieurs. Regarde bien qui est à côté de toi.",
+      "text": "Le masque se porte à l’envers : c’est l’intérieur qui garde la forme d’un vrai visage.",
+      "noticed": [
+        {"id": "n1", "speaker": "idran", "text": "Tu le portes à l’envers. … Oui. C’est dans ce sens-là qu’on les reconnaît."}
+      ],
+      "looks": [
+        {"id": "inside", "name": "À l’envers", "main": "#5e5468", "trim": "#e5d6c3"}
+      ]
+    },
+    {
+      "id": "outfit_twelve",
+      "name": "Si quelqu’un lit ceci",
+      "group": "dungeons",
+      "rarity": "epic",
+      "opens_week": 50,
+      "source": {"kind": "dungeon", "ids": "all", "count": 12},
+      "pieces": ["long_scarf", "shoulder_lantern"],
+      "hint": "Finis les douze donjons à pleine difficulté. Quelqu’un t’entend marcher.",
+      "text": "Douze descentes, une lumière à l’épaule. De l’autre côté, quelqu’un comptait tes pas.",
+      "noticed": [
+        {"id": "n1", "speaker": "mirel", "text": "Ta lampe, ils la voient peut-être, en face. Dans le doute, marche plus fort."}
+      ],
+      "looks": [
+        {"id": "awake", "name": "Quelqu’un veille", "main": "#7a3f3a", "trim": "#f0dcc0", "glow": "#ffd9a0"}
+      ]
+    },
+    {
+      "id": "outfit_thirteen",
+      "name": "Treize, j’ai compté",
+      "group": "feasts",
+      "rarity": "rare",
+      "opens_week": 8,
+      "source": {"kind": "event", "ids": ["e_03"], "count": 3},
+      "pieces": ["shoulder_lantern", "name_tag"],
+      "hint": "Viens trois soirs écouter la cloche, la semaine où personne n’est d’accord sur l’heure.",
+      "text": "Douze traits bien droits, et un treizième qui penche. Tout le monde a compté pareil.",
+      "noticed": [
+        {"id": "n1", "speaker": "hedra", "text": "Treize traits. Tu vois ? Je ne suis pas folle. … Enfin, ça ne prouve rien. Mais c’est joli."}
+      ],
+      "looks": [
+        {"id": "plus_one", "name": "Douze plus un", "main": "#7d6338", "trim": "#f0e3c2", "glow": "#ffdf9a", "sign": "sign_thirteen"}
+      ]
+    },
+    {
+      "id": "outfit_archives",
+      "name": "Prêté, jamais rendu",
+      "group": "feasts",
+      "rarity": "rare",
+      "opens_week": 12,
+      "source": {"kind": "event", "ids": ["e_04"], "count": 3},
+      "pieces": ["map_case", "turned_mask"],
+      "hint": "Passe trois jours dans les archives de Tessane, quand elles laissent la porte ouverte.",
+      "text": "L’étui vient des archives. Le masque aussi. Personne n’a rien réclamé, et c’est bien le problème.",
+      "noticed": [
+        {"id": "n1", "speaker": "veyra", "text": "Cet étui a une fiche. Dessus, j’ai écrit : « rendu ». C’est plus simple pour tout le monde. Surtout pour l’étui."}
+      ],
+      "looks": [
+        {"id": "loan", "name": "Prêt de longue durée", "main": "#6f5f4a", "trim": "#dccfb4"}
+      ]
+    },
+    {
+      "id": "outfit_new_skin",
+      "name": "Peau neuve",
+      "group": "feasts",
+      "rarity": "rare",
+      "opens_week": 17,
+      "source": {"kind": "event", "ids": ["e_05"], "count": 3},
+      "pieces": ["long_scarf", "molt_plate"],
+      "hint": "Passe trois jours sur les Sentiers d’Ambre, pendant qu’ils changent de peau.",
+      "text": "Le {titan} change de peau une fois l’an. Il en laisse assez pour tout le monde.",
+      "noticed": [
+        {"id": "n1", "speaker": "nyra", "text": "Tu as gardé un morceau du chemin. Fais voir. … C’est celui que j’ai mis six mois à dessiner. Il est très bien sur toi."}
+      ],
+      "looks": [
+        {"id": "amber", "name": "Ambre tendre", "main": "#b9833a", "trim": "#f3e2b8"}
+      ]
+    },
+    {
+      "id": "outfit_suture",
+      "name": "Trois points de suture",
+      "group": "feasts",
+      "rarity": "rare",
+      "opens_week": 30,
+      "source": {"kind": "event", "ids": ["e_08"], "count": 3},
+      "pieces": ["molt_plate", "ready_bag"],
+      "hint": "Donne un coup de main au camp de suture, trois jours, à la suite ou non.",
+      "text": "L’épaulière est recousue au gros fil. Soignerude dit que c’est la plus solide, maintenant.",
+      "noticed": [
+        {"id": "n1", "speaker": "sela", "text": "Ne la ménage pas. Ce qui a été recousu tient mieux que le reste. Je ne parle pas que de l’épaulière."}
+      ],
+      "looks": [
+        {"id": "thread", "name": "Au gros fil", "main": "#a39c8b", "trim": "#5b2f2a"}
+      ]
+    },
+    {
+      "id": "outfit_second_feast",
+      "name": "La seconde fête",
+      "group": "feasts",
+      "rarity": "rare",
+      "opens_week": 51,
+      "first_year_only": true,
+      "source": {"kind": "event", "ids": ["e_16"], "count": 3},
+      "pieces": ["shoulder_lantern", "molt_plate"],
+      "hint": "Reste trois soirs sur le quai, quand la voile remontera.",
+      "text": "Une lanterne allumée à la seconde fête. La première s’était arrêtée au milieu.",
+      "noticed": [
+        {"id": "n1", "speaker": "mahe", "text": "On a la même lanterne. La mienne a un beignet dedans. C’est pour plus tard."}
+      ],
+      "looks": [
+        {"id": "whole", "name": "Jusqu’au bout", "main": "#e0d4ba", "trim": "#4a5480", "glow": "#ffd9a0"}
+      ]
+    },
+    {
+      "id": "outfit_snail",
+      "name": "Un escargot entier",
+      "group": "travels",
+      "rarity": "epic",
+      "opens_week": 2,
+      "source": {"kind": "ruin", "ids": "all", "count": 36},
+      "pieces": ["map_case", "molt_plate", "name_tag"],
+      "hint": "Lis toutes les stèles. Elles ont l’air signées par un escargot.",
+      "text": "Elles signaient chacune d’une moitié d’escargot. Sur ta plaquette, il est entier.",
+      "noticed": [
+        {"id": "n1", "speaker": "tiberon", "text": "Huit cents ans avant moi, quelqu’un signait ses relevés. D’un escargot. J’ai mis un aigle, moi. Je me sens ridicule."}
+      ],
+      "looks": [
+        {"id": "both", "name": "Les deux moitiés", "main": "#b39a74", "trim": "#4a3b2c", "sign": "sign_snail"}
+      ]
+    },
+    {
+      "id": "outfit_around",
+      "name": "Toujours dans le coin",
+      "group": "travels",
+      "rarity": "epic",
+      "opens_week": 2,
+      "source": {"kind": "mission", "ids": "all", "count": 40},
+      "pieces": ["long_scarf", "ready_bag"],
+      "hint": "Rends quarante services différents. Le tableau change chaque semaine, les gens aussi.",
+      "text": "Quarante services rendus, et des poches pleines de remerciements. Il y a surtout des noix.",
+      "noticed": [
+        {"id": "n1", "speaker": "honorine", "text": "Quarante ? J’ai fait ça quarante ans. On me donnait des chaussettes. Toi, des noix. Le métier se perd."}
+      ],
+      "looks": [
+        {"id": "pockets", "name": "Poches pleines", "main": "#5f7350", "trim": "#e8d8a8"}
+      ]
+    },
+    {
+      "id": "outfit_gangway",
+      "name": "Sur la passerelle",
+      "group": "travels",
+      "rarity": "rare",
+      "opens_week": 2,
+      "source": {"kind": "crossing", "ids": "all", "count": 10},
+      "pieces": ["long_scarf", "map_case"],
+      "hint": "Sois là quand deux villes se croisent. Il y a dix façons de se dire bonjour.",
+      "text": "Dix rencontres, et tu étais au milieu. Les deux villes te saluent, chacune de son côté.",
+      "noticed": [
+        {"id": "n1", "speaker": "zelie", "text": "Ostrelle repart dans deux minutes, et tu fais encore signe à l’autre. C’est comme ça qu’on rate les deux."}
+      ],
+      "looks": [
+        {"id": "between", "name": "Entre deux villes", "main": "#4a6076", "trim": "#e0a86b"}
+      ]
+    },
+    {
+      "id": "outfit_births",
+      "name": "Des poils partout",
+      "group": "crafts",
+      "rarity": "rare",
+      "opens_week": 8,
+      "source": {"kind": "birth", "ids": "all", "count": 6},
+      "pieces": ["ready_bag", "shoulder_lantern"],
+      "hint": "Veille les naissances de six espèces différentes. Prévois du café.",
+      "text": "Des poils, des plumes, des écailles, et une lampe pour les nuits de naissance.",
+      "noticed": [
+        {"id": "n1", "speaker": "garance", "text": "Tu as une plume dans les cheveux et du foin dans la poche. Non, laisse. Ça veut dire que tout le monde va bien, là-bas."}
+      ],
+      "looks": [
+        {"id": "sleepless", "name": "Nuit blanche", "main": "#c2a785", "trim": "#4f3c2b", "glow": "#ffe0a8"}
+      ]
+    },
+    {
+      "id": "outfit_crafts",
+      "name": "Les mains dans tout",
+      "group": "crafts",
+      "rarity": "rare",
+      "opens_week": 2,
+      "source": {"kind": "recipe", "ids": "all", "count": 30},
+      "pieces": ["ember_bracer", "ready_bag"],
+      "hint": "Réussis trente recettes différentes, dans les métiers que tu veux.",
+      "text": "Un brassard brûlé à la forge, taché à la cuisine, et recollé à la menuiserie.",
+      "noticed": [
+        {"id": "n1", "speaker": "brune", "text": "Ça, c’est de la colle. Ça, c’est de la soupe. Et ça, c’est mon poinçon. Tu me le rends quand tu veux. Aujourd’hui, par exemple."}
+      ],
+      "looks": [
+        {"id": "stains", "name": "Taches d’origine", "main": "#4a4541", "trim": "#c79a68", "glow": "#e8965a"}
+      ]
+    },
+    {
+      "id": "outfit_wall",
+      "name": "Ton nom au mur",
+      "group": "crafts",
+      "rarity": "rare",
+      "opens_week": 2,
+      "first_year_only": true,
+      "source": {"kind": "work", "ids": "all", "count": 6},
+      "pieces": ["ember_bracer", "name_tag"],
+      "hint": "Fais graver ton nom sur six Grands Travaux. Le montant reste entre toi et le mur.",
+      "text": "Six chantiers portent ton nom, sans dire combien tu as donné. Toi non plus.",
+      "noticed": [
+        {"id": "n1", "speaker": "josse", "text": "Six murs avec ton nom. J’en ai monté un septième, à Lauze. Il penche. Personne n’a encore voulu signer."}
+      ],
+      "looks": [
+        {"id": "discreet", "name": "Sans montant", "main": "#d7cdb8", "trim": "#4c5a55", "glow": "#e0a878", "sign": "sign_wall"}
+      ]
+    },
+    {
+      "id": "outfit_lit_window",
+      "name": "Une fenêtre allumée",
+      "group": "crafts",
+      "rarity": "legendary",
+      "opens_week": 24,
+      "source": {
+        "kind": "sewn",
+        "quest": "q_pearl_hunt",
+        "npc": "celeste",
+        "city": "city_orea",
+        "gold": 200,
+        "items": [
+          {"item_id": "thirteenth_tide_pearl", "qty": 13},
+          {"item_id": "memory_thread", "qty": 3},
+          {"item_id": "living_fiber", "qty": 12}
+        ]
+      },
+      "pieces": ["pearl_tiles", "name_tag"],
+      "hint": "Faufiline sait coudre la nacre. Il en faut beaucoup, et la mer n’en donnera pas toujours.",
+      "text": "Des tuiles de nacre sur les épaules et, dans le dos, une fenêtre allumée. C’est pour la personne qui te suit.",
+      "noticed": [
+        {"id": "n1", "speaker": "celeste", "text": "Ne te retourne pas, je vérifie la fenêtre. … Elle tient. Marche devant. On te suivra, tu verras."}
+      ],
+      "looks": [
+        {"id": "street", "name": "Côté rue", "main": "#e6dfe6", "trim": "#7f9aab", "glow": "#ffe2a0", "sign": "sign_window"}
+      ]
+    }
+  ]
+}

@@ -1,13 +1,15 @@
 {
  "version": 1,
  "notes": "Contrat unique des messages. `python -m server.contract` produit le code Rust et C++ ; Python le lit directement. Types : u8 u16 u32 u64 i64 f32 f64 bool, str:N et bytes:N (N octets au plus), raw:N (N octets exactement), list:N:T, opt:T, value (valeur libre bornée), ou le nom d'une énumération ou d'une structure.",
+ "bounds": {"service_message": 8388608},
+ "bounds_notes": "`service_message` : plus gros message entre le Royaume et un service, en octets, dans les deux sens. Au-delà, chaque lecteur coupe : chacun vérifie donc avant d'envoyer.",
  "enums": {
   "Role": ["zone", "ledger", "voice"],
   "Channel": ["near", "zone", "party", "guild", "trade", "whisper"],
   "PartyAct": ["invite", "accept", "decline", "leave", "kick", "lead"],
   "Delay": ["waking", "full", "opening", "outside"],
   "End": ["contract", "passport", "elsewhere", "flood", "silent", "closing", "malformed", "bye", "expelled"],
-  "Stage": ["expected", "held", "parked"],
+  "Stage": ["expected", "held", "parked", "owing"],
   "Exit": ["asked", "lost", "quit"],
   "Tone": ["info", "travel", "party", "event", "warning"],
   "Blame": ["insult", "spam", "cheat", "name", "other", "voice"],
@@ -19,8 +21,10 @@
  "structs": {
   "Member": [["who", "str:24"], ["name", "str:40"], ["online", "bool"], ["region", "str:24"], ["layer", "u16"]],
   "Bonds": [["party", "u64"], ["leads", "bool"], ["guild", "str:24"], ["party_open_ms", "u64"], ["guild_open_ms", "u64"], ["voice", "bool"]],
-  "SceneRow": [["scene", "u64"], ["region", "str:24"], ["layer", "u16"], ["map", "str:32"], ["run", "str:24"], ["open", "bool"]],
-  "PersonRow": [["who", "str:24"], ["name", "str:40"], ["epoch", "u64"], ["scene", "u64"], ["stage", "Stage"], ["zone", "str:32"], ["ties", "Bonds"], ["state", "bytes:16384"]],
+  "Hero": [["name", "str:40"], ["body", "str:16"], ["school", "str:16"], ["voie", "str:16"], ["look", "bytes:64"], ["level", "u16"], ["seen", "value"]],
+  "Dossier": [["epoch", "u64"], ["rev", "u32"], ["state", "bytes:16384"]],
+  "SceneRow": [["scene", "u64"], ["region", "str:24"], ["layer", "u16"], ["map", "str:32"], ["run", "str:24"], ["open", "bool"], ["deed", "raw:16"]],
+  "PersonRow": [["who", "str:24"], ["owner", "raw:16"], ["hero", "Hero"], ["epoch", "u64"], ["scene", "u64"], ["deed", "raw:16"], ["stage", "Stage"], ["zone", "str:32"], ["ties", "Bonds"], ["dossier", "Dossier"]],
   "Pace": [["lease", "u32"], ["silence", "u32"], ["linger", "u32"], ["linger_fight", "u32"], ["parked", "u32"], ["leave", "u32"]],
   "VoiceOpen": [["near", "bool"], ["party", "bool"], ["guild", "bool"]],
   "VoiceClip": [["voice", "u8"], ["gain", "u8"], ["at", "u16"], ["end", "bool"], ["opus", "bytes:200"]],
@@ -31,20 +35,20 @@
  },
  "groups": {
   "gate": {
-   "notes": "Poignée de main d'un service, dans les deux sens, avant tout autre message. `passport` ne voyage pas seul : c'est ce que contient le champ du même nom, signé par le service des comptes. `permit`, de même : les canaux de voix ouverts à un compte, sans dire pourquoi. Aucun âge n'y figure.",
+   "notes": "Poignée de main d'un service, dans les deux sens, avant tout autre message. `passport` ne voyage pas seul : c'est ce que contient le champ du même nom, signé par le service des comptes. Il dit quel compte joue, jamais quel personnage. `permit`, de même : les canaux de voix ouverts à ce compte, sans dire pourquoi. Aucun âge n'y figure. Le plus récemment signé, `issued_ms`, remplace les autres : un accord retiré ne revient pas avec une vieille feuille.",
    "messages": {
     "challenge": [["nonce", "raw:32"]],
     "proof": [["role", "Role"], ["id", "str:24"], ["nonce", "raw:32"], ["mac", "raw:32"]],
     "accept": [["mac", "raw:32"]],
-    "passport": [["account", "str:64"], ["who", "str:24"], ["name", "str:40"], ["expires_ms", "u64"], ["signature", "raw:64"]],
-    "permit": [["account", "str:64"], ["open", "VoiceOpen"], ["expires_ms", "u64"], ["signature", "raw:64"]]
+    "passport": [["account", "str:64"], ["expires_ms", "u64"], ["signature", "raw:64"]],
+    "permit": [["account", "str:64"], ["open", "VoiceOpen"], ["issued_ms", "u64"], ["expires_ms", "u64"], ["signature", "raw:64"]]
    }
   },
   "client_up": {
-   "notes": "Du jeu vers le Royaume, par la WebSocket chiffrée.",
+   "notes": "Du jeu vers le Royaume, par la WebSocket chiffrée. `hello`, redit pendant la partie avec un passeport neuf du même compte, prolonge la connexion. Avant `enter`, seules comptent les demandes `heroes` et `hero.*`, qui parlent des personnages du compte. `voice` montre le permis, après `playing` et à chaque connexion : signé plus tard que le dernier, il prolonge la place qui tient ; le même, redit, en demande une neuve.",
    "messages": {
     "hello": [["contract", "u64"], ["passport", "bytes:512"]],
-    "enter": [],
+    "enter": [["who", "str:24"]],
     "join": [],
     "leave": [],
     "act": [["key", "str:40"], ["command", "str:32"], ["args", "list:8:value"]],
@@ -57,9 +61,10 @@
    }
   },
   "client_down": {
-   "notes": "Du Royaume vers le jeu. Une demande n'a que deux issues sûres : `done`, qui est définitif, et rien d'autre. `again`, ou une connexion perdue, veut dire « peut-être faite » : renvoyer la même clé après `wait_ms`, elle ne comptera qu'une fois. Un jeu garde au plus 16 demandes sans réponse. `voice` : place chez le relais vocal, une clé neuve à chaque fois ; `voiceless` : pourquoi il n'y en a pas.",
+   "notes": "Du Royaume vers le jeu. Une demande n'a que deux issues sûres : `done`, qui est définitif, et rien d'autre. `again`, ou une connexion perdue, veut dire « peut-être faite » : renvoyer la même clé après `wait_ms`, elle ne comptera qu'une fois. Un jeu garde au plus 16 demandes sans réponse. `playing` : ce personnage est choisi, sa place arrive. `news` : quelque chose vient de changer pour cette personne ou pour tout le monde, d'après le grand livre ; `value` est la page à jour, ou de quoi la redemander. Il peut se perdre avec la connexion : au retour, le jeu relit ses pages. `voice` : place chez le relais vocal, une clé neuve à chaque fois ; `voiceless` : pourquoi il n'y en a pas.",
    "messages": {
-    "welcome": [["server_ms", "u64"], ["opened_ms", "u64"], ["who", "str:24"], ["name", "str:40"]],
+    "welcome": [["server_ms", "u64"], ["opened_ms", "u64"]],
+    "playing": [["who", "str:24"], ["name", "str:40"]],
     "seat": [["region", "str:24"], ["layer", "u16"], ["address", "str:64"], ["port", "u16"], ["ticket", "raw:16"], ["key", "raw:32"], ["lives_ms", "u32"]],
     "wait": [["why", "Delay"], ["place", "u32"]],
     "placed": [["region", "str:24"], ["layer", "u16"]],
@@ -70,6 +75,7 @@
     "party": [["leader", "str:24"], ["members", "list:8:Member"]],
     "invited": [["who", "str:24"], ["name", "str:40"]],
     "notice": [["kind", "Tone"], ["text", "str:400"]],
+    "news": [["kind", "str:24"], ["value", "value"]],
     "refused": [["what", "str:24"], ["why", "str:240"]],
     "pong": [["t", "u32"], ["server_ms", "u64"]],
     "closed": [["why", "End"], ["text", "str:240"]],
@@ -78,30 +84,34 @@
    }
   },
   "zone_up": {
-   "notes": "D'un serveur de zone vers le Royaume.",
+   "notes": "D'un serveur de zone vers le Royaume. `here` ouvre la présentation : `people` annonce combien de lignes suivent, en autant de messages `people` qu'il en faut ; le Royaume ne croit rien avant la dernière. `past` : naissances des serveurs qui ont tenu le même verrou que celui-ci, mortes à coup sûr. `deed` : le titre reçu avec la scène ou la place, rendu tel quel ; sans titre valable, une ligne ne vaut rien. Un corps à qui l'on dit `expect` ou `drop` finit toujours par un `gone`. `owing` : plus de corps, seulement des faits à faire enregistrer.",
    "messages": {
-    "here": [["contract", "u64"], ["boot", "u64"], ["address", "str:64"], ["port", "u16"], ["slots", "u8"], ["regions", "list:32:str:24"], ["scenes", "list:64:SceneRow"], ["people", "list:4096:PersonRow"]],
+    "here": [["contract", "u64"], ["boot", "u64"], ["past", "list:16:u64"], ["address", "str:64"], ["port", "u16"], ["slots", "u8"], ["regions", "list:32:str:24"], ["scenes", "list:64:SceneRow"], ["people", "u32"]],
+    "people": [["rows", "list:256:PersonRow"]],
     "opened": [["scene", "u64"]],
     "closed": [["scene", "u64"]],
     "ready": [["who", "str:24"], ["epoch", "u64"]],
     "arrived": [["who", "str:24"], ["epoch", "u64"]],
     "door": [["who", "str:24"], ["epoch", "u64"], ["door", "str:32"]],
-    "gone": [["who", "str:24"], ["epoch", "u64"], ["exit", "Exit"], ["state", "bytes:16384"]],
+    "gone": [["who", "str:24"], ["epoch", "u64"], ["exit", "Exit"], ["dossier", "Dossier"]],
     "stays": [["who", "str:24"], ["epoch", "u64"], ["why", "str:240"]],
-    "keep": [["who", "str:24"], ["epoch", "u64"], ["state", "bytes:16384"]],
+    "keep": [["who", "str:24"], ["dossier", "Dossier"]],
     "fact": [["n", "u64"], ["id", "str:64"], ["who", "str:24"], ["epoch", "u64"], ["kind", "str:24"], ["args", "list:8:value"]],
     "ears": [["n", "u32"], ["who", "list:128:str:24"]],
+    "stop": [],
     "beat": [["n", "u32"], ["tick_p95_us", "u32"], ["players", "u16"]],
     "signal": [["who", "str:24"], ["kind", "str:24"], ["score", "f32"], ["detail", "str:240"]]
    }
   },
   "zone_down": {
-   "notes": "Du Royaume vers un serveur de zone. `pace` : les durées que la zone doit tenir, en millisecondes. Écrites aussi dans la zone, elles pourraient différer, et deux corps vivraient en même temps. `world`, sujet « ledger » : naissance du grand livre ; quand elle change, il ne connaît plus personne, et la zone lui redit la fiche et le lieu de chacun. `voice` : où dire les positions de ceux dont `ties.voice` est vrai, et d'eux seuls ; une autre place efface la précédente.",
+   "notes": "Du Royaume vers un serveur de zone. `pace` : les durées que la zone doit tenir, en millisecondes. Écrites aussi dans la zone, elles pourraient différer, et deux corps vivraient en même temps. `hero` : la fiche vient de changer ; la zone joue avec ce niveau et montre `seen` à ceux qui regardent. `world`, sujet « ledger » : naissance du grand livre ; quand elle change, il ne connaît plus personne, et la zone lui redit la fiche et le lieu de chacun. `away` : un autre serveur porte ce nom et vit peut-être encore ; rappeler plus tard. `dossier` : la dernière copie connue, datée par la place où elle fut écrite (`epoch`) et son rang (`rev`) ; entre deux copies, la plus grande date gagne. `owner` : le compte, sous une forme que seul le Royaume sait reconnaître. `voice` : où dire les positions de ceux dont `ties.voice` est vrai, et d'eux seuls ; une autre place efface la précédente.",
    "messages": {
     "hello": [["contract", "u64"], ["server_ms", "u64"], ["opened_ms", "u64"], ["pace", "Pace"]],
-    "open": [["scene", "u64"], ["region", "str:24"], ["layer", "u16"], ["seed", "u64"], ["map", "str:32"], ["run", "str:24"]],
+    "away": [["why", "str:240"]],
+    "open": [["scene", "u64"], ["region", "str:24"], ["layer", "u16"], ["seed", "u64"], ["map", "str:32"], ["run", "str:24"], ["deed", "raw:16"]],
     "close": [["scene", "u64"]],
-    "expect": [["who", "str:24"], ["name", "str:40"], ["epoch", "u64"], ["scene", "u64"], ["ticket", "raw:16"], ["key", "raw:32"], ["lives_ms", "u32"], ["door", "str:32"], ["ties", "Bonds"], ["state_epoch", "u64"], ["state", "bytes:16384"]],
+    "expect": [["who", "str:24"], ["owner", "raw:16"], ["hero", "Hero"], ["epoch", "u64"], ["scene", "u64"], ["deed", "raw:16"], ["ticket", "raw:16"], ["key", "raw:32"], ["lives_ms", "u32"], ["door", "str:32"], ["ties", "Bonds"], ["dossier", "Dossier"]],
+    "hero": [["who", "str:24"], ["hero", "Hero"]],
     "release": [["who", "str:24"], ["epoch", "u64"], ["now", "bool"]],
     "drop": [["who", "str:24"], ["epoch", "u64"]],
     "forget": [["who", "str:24"], ["epoch", "u64"]],
@@ -117,31 +127,40 @@
    }
   },
   "ledger_up": {
-   "notes": "Du grand livre vers le Royaume. `shut` : les comptes que cette personne n'entend plus, et ses réglages de voix ; changer de personnage n'y change rien. `silent_ms`, heure où sa voix revient après des signalements.",
+   "notes": "Du grand livre vers le Royaume. `past` : naissances des livres qui ont tenu le même verrou que celui-ci, morts à coup sûr. `beat` : réponse à chaque `clock`. `hero` : la fiche d'un personnage, à sa demande ou quand elle change ; le livre seul décide du niveau (`level`) et de ce que les autres voient (`seen` : plaques, titre, tenue gagnée, guilde, ancienneté) ; `erased` : ce personnage n'existe plus. `join` : la règle vient de mettre ces deux personnes dans le même groupe ; le Royaume, qui tient les groupes, le fait ou redit le vrai. `tell` et `cry` : une nouvelle, pour une personne ou pour tout le monde. `shut` : les comptes que cette personne n'entend plus, et ses réglages de voix ; changer de personnage n'y change rien. `silent_ms`, heure où sa voix revient après des signalements. `blame` : une voix signalée, que l'équipe doit relire, dite avant le `did` de la demande, puis redite à chaque nouveau lien tant que l'équipe n'a pas tranché, un jour au plus ; le Royaume ne l'écrit qu'une fois.",
    "messages": {
-    "here": [["contract", "u64"], ["boot", "u64"]],
+    "here": [["contract", "u64"], ["boot", "u64"], ["past", "list:16:u64"]],
+    "beat": [],
     "did": [["n", "u64"], ["ok", "bool"], ["result", "value"], ["why", "str:240"]],
+    "hero": [["who", "str:24"], ["account", "str:64"], ["hero", "Hero"]],
+    "erased": [["who", "str:24"]],
     "ties": [["who", "str:24"], ["guild", "str:24"], ["party_open_ms", "u64"], ["guild_open_ms", "u64"]],
     "shut": [["who", "str:24"], ["muted", "list:500:str:64"], ["blocked", "list:500:str:64"], ["voice", "bool"], ["foes", "bool"], ["silent_ms", "u64"]],
     "run": [["run", "str:24"], ["dungeon", "str:32"], ["members", "list:8:str:24"], ["fresh", "bool"]],
     "over": [["run", "str:24"]],
     "world": [["topic", "str:24"], ["value", "value"]],
-    "alarm": [["text", "str:400"]]
+    "join": [["who", "str:24"], ["with", "str:24"]],
+    "tell": [["who", "str:24"], ["kind", "str:24"], ["value", "value"]],
+    "cry": [["kind", "str:24"], ["value", "value"]],
+    "alarm": [["text", "str:400"]],
+    "blame": [["by", "str:24"], ["who", "str:24"], ["at_ms", "u64"], ["channel", "VoiceChannel"]]
    }
   },
   "ledger_down": {
-   "notes": "Du Royaume vers le grand livre. `away` : un autre livre, plus récent, tient déjà la banque ; inutile de rappeler vite. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser. Une clé refusée le reste : sa réponse ne change jamais. `quiet` : une personne de l'équipe a relu ; la voix est coupée autour d'elle pour tant d'heures, zéro la rend.",
+   "notes": "Du Royaume vers le grand livre. `birth` : numéro de naissance offert à un livre qui n'en a pas encore ; celui qui en a un garde le sien. `away` : un autre livre tient la banque ; rappeler plus tard. `who`, dans `act` et `ask` : un personnage, ou « @compte » pour les demandes `hero.*`. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser. Une clé refusée le reste : sa réponse ne change jamais. Un fait sur un personnage supprimé est refusé. `pick` : ce personnage est-il à ce compte ? Répondre `hero`, puis `did`. `known` : un personnage que le Royaume connaît, à reprendre s'il manque. `out` : cette personne vient de sortir du donjon par la porte ; une panne, elle, ne fait sortir personne. `order` : une décision de l'équipe, prise par la porte d'administration ; répondre `did`.",
    "messages": {
-    "hello": [["contract", "u64"], ["server_ms", "u64"], ["opened_ms", "u64"]],
+    "hello": [["contract", "u64"], ["server_ms", "u64"], ["opened_ms", "u64"], ["birth", "u64"]],
     "away": [["why", "str:240"]],
-    "act": [["n", "u64"], ["who", "str:24"], ["key", "str:40"], ["command", "str:32"], ["args", "list:8:value"], ["recall", "bool"]],
+    "act": [["n", "u64"], ["who", "str:66"], ["key", "str:40"], ["command", "str:32"], ["args", "list:8:value"], ["recall", "bool"]],
     "fact": [["n", "u64"], ["id", "str:64"], ["who", "str:24"], ["kind", "str:24"], ["args", "list:8:value"]],
-    "ask": [["n", "u64"], ["who", "str:24"], ["view", "str:32"], ["args", "list:4:value"]],
+    "ask": [["n", "u64"], ["who", "str:66"], ["view", "str:32"], ["args", "list:4:value"]],
+    "pick": [["n", "u64"], ["account", "str:64"], ["who", "str:24"]],
     "party": [["who", "str:24"], ["party", "u64"]],
-    "online": [["who", "str:24"], ["name", "str:40"], ["account", "str:64"]],
-    "place": [["who", "str:24"], ["region", "str:24"], ["run", "str:24"]],
-    "clock": [["server_ms", "u64"]],
-    "quiet": [["who", "str:24"], ["hours", "u16"]]
+    "known": [["who", "str:24"], ["account", "str:64"], ["hero", "Hero"]],
+    "online": [["who", "str:24"]],
+    "place": [["who", "str:24"], ["region", "str:24"], ["run", "str:24"], ["out", "bool"]],
+    "order": [["n", "u64"], ["command", "str:32"], ["args", "list:8:value"]],
+    "clock": [["server_ms", "u64"]]
    }
   },
   "voice_up": {

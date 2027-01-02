@@ -6,7 +6,8 @@ CXX ?= g++
 FLAGS ?= -std=c++17 -O2 -g -fno-rtti
 override FLAGS += -Wall -Wextra -Wshadow -Werror -ffp-contract=off -MMD -MP -I$(ENGINE)
 
-RULES := combat/combat combat/reference story/story zone/library zone/ledger zone/loot zone/realm
+# Tout le moteur, sauf ses essais et ses mesures : un fichier de plus chez lui ne casse pas cet hôte.
+RULES := $(patsubst $(ENGINE)/%.cpp,%,$(filter-out %_test.cpp %/bench.cpp,$(wildcard $(ENGINE)/combat/*.cpp $(ENGINE)/story/*.cpp $(ENGINE)/zone/*.cpp)))
 OBJECTS := $(RULES:%=$(OUT)/%.o) $(OUT)/my/net/zone_link.o $(patsubst %,$(OUT)/my/voice/%.o,post seal monocypher) $(OUT)/my/host.o $(OUT)/my/main.o
 
 $(OUT)/zone_host: $(OBJECTS)

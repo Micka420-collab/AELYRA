@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "combat/temper.h"
+
 namespace aelyra {
 namespace {
 
@@ -78,7 +80,8 @@ double RealmRules::sprint_of(const std::string& class_id) const {
 
 const std::vector<const char*>& Library::files() {
     static const std::vector<const char*> names = {"items", "abilities", "creatures", "classes", "equipment", "creature_combat", "combat", "loot_tables",
-                                                   "quests", "lexicon", "npcs", "zones", "economy", "realm", "places", "night"};
+                                                   "quests", "lexicon", "npcs", "zones", "economy", "realm", "places", "night",
+                                                   "recipes", "crafts", "estate"};
     return names;
 }
 
@@ -195,6 +198,17 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
     for (auto& r : rows) {
         slots[r.first] = (*r.second)["slot"].str();
         wearer[r.first] = (*r.second)["class_id"].str();
+        // Chaque trempe est un objet à part entière, déduit de la pièce d'origine : personne ne l'écrit dans items.json.
+        auto piece = items.find(r.first);
+        const int most = piece == items.end() ? 0 : temper_most(data["equipment"], piece->second.rarity);
+        for (int tier = 1; tier <= most; ++tier) {
+            Item i = piece->second;
+            i.id += "_t" + std::to_string(tier);
+            i.name += ", " + std::to_string(tier) + (tier > 1 ? " trempes" : " trempe");
+            slots[i.id] = slots[r.first];
+            wearer[i.id] = wearer[r.first];
+            if (!items.emplace(i.id, i).second) { error = "items : ce nom est réservé aux trempes, " + i.id; return false; }
+        }
     }
     starters.clear();
     for (auto& r : data["classes"]["records"].items) {
@@ -205,6 +219,9 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
         kit["feet"] = "woven_boots";
         for (auto& piece : kit) if (!slots.count(piece.second) || slots[piece.second] != piece.first || !items.count(piece.second)) { error = "Équipement de départ invalide : " + piece.second; return false; }
     }
+    std::set<std::string> first_day;
+    for (auto& kit : starters) for (auto& piece : kit.second) first_day.insert(piece.second);
+    if (!crafts.load(data, items, first_day, error)) return false;
     voies.clear();
     innate.clear();
     for (auto& v : data["classes"]["voies"].items) {
@@ -324,7 +341,7 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
     hunt.known_below = int(need(near_by, "below_level"));
     hunt.stranger = need(near_by, "stranger_mult");
     if (!sound) { error = "realm ou economy : réglage absent ou invalide :" + missing; return false; }
-    for (const char* kind : {"loot", "remains", "door", "chest", "npc", "clue", "area"}) if (!rules.kinds.count(kind)) { error = std::string("realm : genre absent, ") + kind; return false; }
+    for (const char* kind : {"loot", "remains", "door", "chest", "npc", "clue", "area", "bench"}) if (!rules.kinds.count(kind)) { error = std::string("realm : genre absent, ") + kind; return false; }
     if (rules.sleep <= rules.wake || rules.scan <= 0 || rules.requests_per_s <= 0 || rules.requests_burst < 1 || rules.args_max < 3 || rules.arg_bytes_max < 16 || rules.chest_stacks < 1 || rules.flasks < 1 || rules.stuck <= 0 || rules.rise_ratio <= 0 || rules.rise_ratio > 1) { error = "realm : réglage incohérent"; return false; }
 
     if (!nights.read(data["night"], error)) return false;
@@ -380,7 +397,7 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
             if (!s.foe.empty() && !creatures.count(s.foe)) return lost(at, s.foe);
         }
     }
-    std::vector<std::string> ids;
+    std::vector<std::string> ids = crafts.names();
     for (auto& row : items) ids.push_back(row.first);
     for (auto& row : folk) ids.push_back(row.first);
     for (auto& row : zones) ids.push_back(row.first);

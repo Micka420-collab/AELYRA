@@ -406,7 +406,8 @@ static void lairs(const Library& lib) {
     std::map<std::string, int> drawn;
     for (auto& b : v.realm.bodies()) if (const Beast* one = v.realm.beast(b.first)) {
         const Variant* kind = lib.loot.variant("keel_crab", one->variant);
-        check(kind && one->loot_mult == kind->loot_mult, "butin de la variante " + one->variant);
+        const Age* old = lib.loot.age(one->age);
+        check(kind && old && std::abs(one->loot_mult - kind->loot_mult * old->loot_mult) < 1e-9, "butin de la variante " + one->variant + ", " + one->age);
         drawn[one->variant] += kind && kind->loot_mult != 1;
     }
     int rare = 0;

@@ -25,8 +25,7 @@
   ],
   "suite": [
     "Déposer dans le dépôt le journal des essais joués dans Unreal.",
-    "Faire relire la PR 44 (ceinture de fioles).",
-    "Porter les 40 techniques, puis la manette après la PR 37.",
+    "Compiler et essayer dans Unreal les 40 techniques, leurs gestes et la manette, puis ouvrir leurs PR.",
     "Donner du poids aux corps : élan, chutes, appuis, réactions aux coups."
   ],
   "dossiers": [

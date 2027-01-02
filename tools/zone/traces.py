@@ -15,7 +15,7 @@ from pathlib import Path
 
 from ..combat.dice import Dice
 from ..combat.engine import Rng
-from ..combat.loot import LootLedger, pick_variant
+from ..combat.loot import LootLedger, pick_age, pick_variant
 from ..combat.reference import Reference, RuleError
 from ..estate.hunt import Hunt
 from ..estate.world import MAX_AMOUNT, Refused, Rules, World
@@ -37,12 +37,12 @@ def play_loot(ref, case):
     """Un seul générateur du début à la fin : un tirage de trop se voit sur tout ce qui suit."""
     rng = Rng(case["seed"])
     book, out = LootLedger(ref, rng), []
-    for instance, who, creature, class_id, mult in case["claims"]:
+    for instance, who, creature, class_id, mult, *gold in case["claims"]:
         try:
-            out.append(write_loot(book.claim(instance, who, creature, class_id, mult)))
+            out.append(write_loot(book.claim(instance, who, creature, class_id, mult, *gold)))
         except RuleError as error:
             out.append("!" + str(error))
-    return out, [pick_variant(ref, rng, c) for c in case["variants"]]
+    return out, [pick_variant(ref, rng, c) for c in case["variants"]] + [pick_age(ref, rng, c, level, dict(*w)) for c, level, *w in case.get("ages", ())]
 
 
 def loot_cases(ref, rng):
@@ -59,7 +59,10 @@ def loot_cases(ref, rng):
     guarded = [c for c in creatures if ref.loot_by_creature[c].get("pity")]
     stubborn = [["p:%s:%d" % (c, i), WHO[i % 2], c, classes[i % len(classes)], 1] for c in guarded for i in range(24)]
     variants = [c for c in sorted(ref.creature_combat) for _ in range(6)]
-    return [dict(id="chasse", seed=7, claims=hunts, variants=variants), dict(id="malchance", seed=41, claims=stubborn, variants=[])]
+    ages = [[c, level] for c in sorted(ref.creatures) for level in (0, 1, 2, 9) for _ in range(3)]
+    ages += [[c, level, w] for c in sorted(ref.creatures) for level in (0, 9) for w in ([["elder", 60], ["doyen", 9]], [["adult", 0], ["young", 0]])]      # une nuit, puis un lieu sans jeunes
+    old = [["w:%d" % i, WHO[0], c, classes[0], a["loot_mult"], a["gold_mult"]] for i, (c, a) in enumerate((c, a) for c in creatures[:12] for a in ref.ages.values())]
+    return [dict(id="chasse", seed=7, claims=hunts, variants=variants), dict(id="âges", seed=12, claims=old, variants=[], ages=ages), dict(id="malchance", seed=41, claims=stubborn, variants=[])]
 
 
 # -- grand livre -----------------------------------------------------------------
@@ -114,6 +117,9 @@ class Drawn:
 
     def __init__(self, creature):
         self.creature, self.gold = creature, 0
+
+    def bonus(self, *_):
+        return 1, 1
 
     def claim(self, *_):
         return self.gold, ()

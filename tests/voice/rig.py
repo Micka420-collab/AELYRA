@@ -42,7 +42,7 @@ class Rig(rig.Rig):
 
     def permit(self, n, channels=ALL, hours=12):
         """Ce que signera un jour le service des comptes : les canaux ouverts à ce compte, jamais son âge."""
-        return bytes.fromhex(self.realmd("permis", self.dir / "issuer.key", "compte %d" % n, channels, hours))
+        return bytes.fromhex(self.realmd("permis", self.dir / "issuer.key", "compte-%d" % n, channels, hours))
 
     def voice_page(self, path):
         """Santé ou mesures du relais."""

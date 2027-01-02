@@ -148,7 +148,8 @@ struct Land {
 }
 /// Un serveur de zone qui accepte tout ce qu'on lui confie, et dit au relais où sont ceux qui ont ouvert leur voix.
 async fn zone(mut dial: Dial, relay: SocketAddr, land: Arc<Mutex<Land>>) {
-    let here = ZoneUp::Here { contract: CONTRACT, boot: now(), address: "127.0.0.1".into(), port: 7001, slots: 12, regions: vec![], scenes: vec![], people: vec![] };
+    let here =
+        ZoneUp::Here { contract: CONTRACT, boot: now(), past: vec![], address: "127.0.0.1".into(), port: 7001, slots: 12, regions: vec![], scenes: vec![], people: 0 };
     dial.send(&here).await.unwrap();
     let mut epochs: BTreeMap<String, u64> = BTreeMap::new();
     let mut line: Option<Line> = None;
@@ -216,10 +217,11 @@ struct Player {
 }
 impl Player {
     async fn enter(home: &Home, realm: &aelyra_realmd::Server, n: u32) -> Self {
-        let passport = home.issuer.passport(&format!("compte {n}"), &format!("c:p{n}"), &format!("Joueur {n}"), now() + 60_000).unwrap();
+        let passport = home.issuer.passport(&format!("compte-{n}"), now() + 60_000).unwrap();
         let dial = Dial::player(realm.players, Some(&home.trust), passport).await.unwrap();
         let mut p = Self { n, dial, line: None, at: 0, names: BTreeMap::new() };
-        p.dial.send(&ClientUp::Enter).await.unwrap();
+        p.dial.send(&ClientUp::Enter { who: format!("c:p{n}") }).await.unwrap();
+        p.until(|m| matches!(m, ClientDown::Playing { .. })).await;
         p.until(|m| matches!(m, ClientDown::Seat { .. })).await;
         p
     }
@@ -227,6 +229,7 @@ impl Player {
         soon(async {
             loop {
                 let m = self.dial.hear::<ClientDown>().await.expect("connexion fermée trop tôt");
+                assert!(!matches!(m, ClientDown::Closed { .. } | ClientDown::Refused { .. }), "{m:?}");
                 if want(&m) {
                     return m;
                 }
@@ -236,7 +239,7 @@ impl Player {
     }
     /// Montre son permis, prouve son adresse, et peut parler.
     async fn tune(&mut self, home: &Home, relay: SocketAddr) -> [u8; 32] {
-        let permit = home.issuer.permit(&format!("compte {}", self.n), ALL, now() + 3_600_000).unwrap();
+        let permit = home.issuer.permit(&format!("compte-{}", self.n), ALL, now(), now() + 3_600_000).unwrap();
         self.dial.send(&ClientUp::Voice { permit }).await.unwrap();
         let ClientDown::Voice { seat, key, address, port } = self.until(|m| matches!(m, ClientDown::Voice { .. })).await else { panic!() };
         assert_eq!((address.as_str(), port), ("voix.dehors", 7100));
@@ -280,7 +283,7 @@ async fn healthy(relay: &Server, want: bool) {
     .await;
 }
 fn shut(n: u32, blocked: &[u32]) -> LedgerUp {
-    LedgerUp::Shut { who: format!("c:p{n}"), muted: vec![], blocked: blocked.iter().map(|n| format!("compte {n}")).collect(), voice: true, foes: false, silent_ms: 0 }
+    LedgerUp::Shut { who: format!("c:p{n}"), muted: vec![], blocked: blocked.iter().map(|n| format!("compte-{n}")).collect(), voice: true, foes: false, silent_ms: 0 }
 }
 
 /// Royaume, grand livre et serveur de zone, puis `n` personnes dans le monde. Le relais s'ajoute à côté.
@@ -292,15 +295,30 @@ struct World {
 impl World {
     async fn open(home: &Home, realm: aelyra_realmd::Server, relay: &Server) -> Self {
         let mut ledger = home.service(&realm, Role::Ledger, "livre").await;
-        ledger.send(&LedgerUp::Here { contract: CONTRACT, boot: now() }).await.unwrap();
+        let Some(LedgerDown::Hello { birth, .. }) = soon(ledger.hear()).await else { panic!() };
+        ledger.send(&LedgerUp::Here { contract: CONTRACT, boot: birth, past: vec![] }).await.unwrap();
         let land = Arc::new(Mutex::new(Land::default()));
         tokio::spawn(zone(home.service(&realm, Role::Zone, "z1").await, relay.voice, land.clone()));
         Self { realm, ledger, land }
     }
+    /// Le grand livre reconnaît ce personnage à ce compte, et dit que sa voix est ouverte.
+    async fn ledger_says_yes(ledger: &mut Dial, n: u32) {
+        soon(async {
+            loop {
+                let Some(LedgerDown::Pick { n: ask, account, who }) = ledger.hear().await else { continue };
+                assert_eq!((account.as_str(), who.as_str()), (format!("compte-{n}").as_str(), format!("c:p{n}").as_str()));
+                let [body, school, voie] = ["blade", "blade", "yin"].map(String::from);
+                let hero = Hero { name: format!("Joueur {n}"), body, school, voie, look: vec![], level: 10, seen: Value::Null };
+                ledger.send(&LedgerUp::Hero { who, account, hero }).await.unwrap();
+                ledger.send(&LedgerUp::Did { n: ask, ok: true, result: Value::Null, why: String::new() }).await.unwrap();
+                return ledger.send(&shut(n, &[])).await.unwrap();
+            }
+        })
+        .await;
+    }
     async fn player(&mut self, home: &Home, n: u32, x: f32) -> Player {
         self.land.lock().unwrap().at.insert(format!("c:p{n}"), x);
-        let p = Player::enter(home, &self.realm, n).await;
-        self.ledger.send(&shut(n, &[])).await.unwrap();
+        let (p, ()) = tokio::join!(Player::enter(home, &self.realm, n), Self::ledger_says_yes(&mut self.ledger, n));
         p
     }
 }

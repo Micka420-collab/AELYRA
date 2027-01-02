@@ -1,14 +1,13 @@
 //! Le Royaume en service, et les quelques commandes qui fabriquent ses clés.
-use aelyra_realmd::{config::Config, keys, start};
+use aelyra_realmd::{config::Config, keys, say, start};
 use aelyra_wire::{VoiceChannel, VoiceOpen};
-use std::path::Path;
+use std::{io::Write, path::Path};
 
 const HELP: &str = "\
 aelyra-realmd <réglages.json>                              démarre le Royaume
 aelyra-realmd cle <fichier>                                fabrique la clé d’un service, à copier chez lui
 aelyra-realmd emetteur <clé privée> <clé publique>         fabrique la paire de clés des passeports
-aelyra-realmd passeport <clé privée> <compte> <c:perso> <nom> <heures>
-                                                           signe un passeport, pour le développement
+aelyra-realmd passeport <clé privée> <compte> <heures>     signe un passeport, pour le développement
 aelyra-realmd permis <clé privée> <compte> <canaux> <heures>
                                                            signe un permis de voix, pour le développement
                                                            canaux : near, party, guild, séparés par des virgules, ou aucun";
@@ -22,20 +21,20 @@ fn main() {
             keys::write_secret(Path::new(private), &secret)?;
             std::fs::write(public, keys::hex(&open)).map_err(|e| format!("{public} : {e}"))
         }),
-        ["passeport", private, account, who, name, hours] => passport(private, account, who, name, hours),
+        ["passeport", private, account, hours] => passport(private, account, hours),
         ["permis", private, account, open, hours] => permit(private, account, open, hours),
         [config] if !config.starts_with('-') => serve(Path::new(config)),
         _ => Err(HELP.into()),
     };
     if let Err(why) = done {
-        eprintln!("{why}");
+        say(why);
         std::process::exit(1);
     }
 }
 
-fn passport(private: &str, account: &str, who: &str, name: &str, hours: &str) -> Result<(), String> {
+fn passport(private: &str, account: &str, hours: &str) -> Result<(), String> {
     let (issuer, now, until) = desk(private, hours)?;
-    let bytes = issuer.passport(account, who, name, until).map_err(|e| e.to_string())?;
+    let bytes = issuer.passport(account, until).map_err(|e| e.to_string())?;
     keys::passport(&issuer.public(), &bytes, now)?;
     println!("{}", keys::hex(&bytes));
     Ok(())
@@ -48,7 +47,7 @@ fn permit(private: &str, account: &str, channels: &str, hours: &str) -> Result<(
     }
     let has = |c: VoiceChannel| asked.contains(&c.name());
     let open = VoiceOpen { near: has(VoiceChannel::Near), party: has(VoiceChannel::Party), guild: has(VoiceChannel::Guild) };
-    let bytes = issuer.permit(account, open, until).map_err(|e| e.to_string())?;
+    let bytes = issuer.permit(account, open, now, until).map_err(|e| e.to_string())?;
     keys::permit(&issuer.public(), &bytes, now)?;
     println!("{}", keys::hex(&bytes));
     Ok(())
@@ -65,7 +64,7 @@ fn serve(path: &Path) -> Result<(), String> {
     let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build().map_err(|e| e.to_string())?;
     runtime.block_on(async {
         let server = start(config).await?;
-        println!("joueurs {}, services {}, équipe {}", server.players, server.services, server.admin);
+        let _ = writeln!(std::io::stdout(), "joueurs {}, services {}, équipe {}", server.players, server.services, server.admin);
         let failed = tokio::select! {
             () = stop_signal() => false,
             () = server.failed() => true,

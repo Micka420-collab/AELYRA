@@ -4,7 +4,7 @@
 set -euo pipefail
 ROLE=${1:-}; SORTIE=${2:-}
 case $ROLE in
-  jeu) PAQUET=aelyra-realmd; CHEMINS=(design/data server/__init__.py server/contract.json server/contract.py server/wire.py server/ledger tools) ;;
+  jeu) PAQUET=aelyra-realmd; CHEMINS=(design/data server/contract.json) ;;
   voix) PAQUET=aelyra-voiced; CHEMINS=(design/data server/contract.json) ;;
   *) echo "Usage : fabriquer-livraison.sh jeu|voix <dossier de sortie>" >&2; exit 2 ;;
 esac
@@ -16,12 +16,13 @@ cd "$(git -C "${AELYRA_DEPOT:-$(dirname "$0")}" rev-parse --show-toplevel)"
 COMMIT=$(git rev-parse HEAD); DATE=$(git log -1 --format=%ct)
 (cd server && cargo build --release --locked -p "$PAQUET")
 d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
-# Seulement des fichiers suivis par Git, sans les essais ni les ateliers d'images.
-git archive "$COMMIT" "${CHEMINS[@]}" | tar -x -C "$d"
-if [[ -d $d/tools ]]; then
-  find "$d/tools" -mindepth 1 -maxdepth 1 -type d ! -name combat ! -name estate ! -name story ! -name world -exec rm -rf {} +
-  find "$d/tools" -type d -name tests -prune -exec rm -rf {} +
+if [[ $ROLE == jeu ]]; then # le grand livre dit lui-même quelles règles il appelle : une nouvelle entre seule dans le paquet
+  LISTE=$(python3 -B -m server.parcel)
+  mapfile -t LIVRE <<< "$LISTE"
+  CHEMINS+=("${LIVRE[@]}")
 fi
+# Seulement des fichiers suivis par Git : un oubli d'enregistrement arrête tout ici.
+git archive "$COMMIT" "${CHEMINS[@]}" | tar -x -C "$d"
 install -D -m 0755 "server/target/release/$PAQUET" "$d/bin/$PAQUET"
 strip --strip-debug "$d/bin/$PAQUET"
 CONTRAT=$(sha256sum server/contract.json | cut -d' ' -f1)

@@ -12,14 +12,18 @@ std::array<uint8_t, 16> ticket_of(const uint8_t* t) { std::array<uint8_t, 16> x;
 }  // namespace
 
 extern "C" {
-ToyZone* toy_new(const char* id, uint64_t boot, uint16_t port, uint8_t slots, uint64_t load_ms) { return new ToyZone(id, boot, port, slots, load_ms); }
-ToyZone* toy_clone(const ToyZone* z) { return new ToyZone(*z); }
+ToyZone* toy_new(const char* id, uint64_t boot, uint16_t port, uint8_t slots, uint64_t load_ms, uint64_t unload_ms, const uint64_t* past, size_t n) {
+    return new ToyZone(id, boot, port, slots, load_ms, unload_ms, std::vector<uint64_t>(past, past + n));
+}
 void toy_free(ToyZone* z) { delete z; }
 void toy_connected(ToyZone* z, uint64_t now) { z->link.connected(now); }
 void toy_disconnected(ToyZone* z, uint64_t now) { z->link.disconnected(now); }
 void toy_receive(ToyZone* z, uint64_t now, const uint8_t* p, size_t n) { z->receive(now, {reinterpret_cast<const char*>(p), n}); }
 void toy_tick(ToyZone* z, uint64_t now) { z->tick(now); }
 bool toy_cut(const ToyZone* z) { return z->link.cut; }
+uint64_t toy_call_at(const ToyZone* z) { return z->link.call_at; }
+void toy_stop(ToyZone* z, uint64_t now) { z->link.stop(now); z->obey(now); }
+bool toy_empty(const ToyZone* z) { return z->link.empty(); }
 bool toy_login(ToyZone* z, uint64_t now, const uint8_t* ticket, uint32_t c) { return z->login(now, ticket_of(ticket), c); }
 void toy_hangup(ToyZone* z, uint64_t now, uint32_t c, bool politely) { z->hangup(now, c, politely); }
 bool toy_door(ToyZone* z, uint64_t now, uint32_t c, const char* door) {
@@ -32,6 +36,7 @@ bool toy_door(ToyZone* z, uint64_t now, uint32_t c, const char* door) {
 uint64_t toy_fact(ToyZone* z, uint64_t now, uint32_t c, const char* kind, const char* arg) {
     std::string* who = z->holder(c);
     const uint64_t n = who ? z->link.fact(now, *who, kind, {Value::of(arg)}) : 0;
+    if (n && std::string(kind) == "school") z->toys[*who].school = arg;
     z->obey(now);
     return n;
 }
@@ -61,24 +66,27 @@ uint32_t toy_voice(const ToyZone* z, uint8_t* key, uint16_t* port) {
     *port = v.port;
     return v.seat;
 }
-// Une ligne par corps vivant : nom, époque, scène, pas, connexion, voix ouverte.
-size_t toy_list(const ToyZone* z, uint8_t* p, size_t cap) {
+// Une ligne par personne connue : nom, place, époque du dossier, scène, pas, connexion, école, groupe, chef, guilde, voix ouverte.
+// Les pas sont ceux du corps s'il vit, sinon ceux du dossier gardé. Connexion « - » : pas de corps.
+size_t toy_rows(const ToyZone* z, uint8_t* p, size_t cap) {
     std::string s;
-    for (auto& row : z->toys) {
-        const Body* b = z->link.find(row.first);
-        s += row.first + " " + std::to_string(b ? b->epoch : 0) + " " + std::to_string(row.second.scene) + " " + std::to_string(row.second.steps) + " " + std::to_string(row.second.connection) + " " + std::to_string(b && b->ties.voice) + "\n";
+    const auto word = [&](const std::string& w) { s += (w.empty() ? "-" : w) + " "; };
+    for (auto& row : z->link.people()) {
+        const Body& b = row.second;
+        auto toy = z->toys.find(row.first);
+        const bool lives = toy != z->toys.end();
+        word(row.first);
+        for (uint64_t n : {b.epoch, b.dossier.epoch, b.scene}) word(std::to_string(n));
+        word(lives ? std::to_string(toy->second.steps) : b.dossier.state);
+        word(lives ? std::to_string(toy->second.connection) : "");
+        word(b.hero.school);
+        word(std::to_string(b.ties.party));
+        word(b.ties.leads ? "1" : "0");
+        word(b.ties.guild);
+        word(b.ties.voice ? "1" : "0");
+        s.back() = '\n';
     }
     return give(s, p, cap);
 }
 size_t toy_owed(const ToyZone* z) { return z->link.owed(); }
-// Empreinte de l'état, pour l'exploration exhaustive.
-size_t toy_image(const ToyZone* z, uint8_t* p, size_t cap) {
-    std::string s = std::to_string(z->link.up());
-    for (auto& row : z->link.people()) {
-        const Body& b = row.second;
-        s += "|" + row.first + "," + std::to_string(b.life) + "," + std::to_string(b.epoch) + "," + std::to_string(b.linked) + std::to_string(b.ticketed) + std::to_string(b.leaving) + "," + b.state;
-    }
-    for (auto& row : z->link.scenes()) s += "/" + std::to_string(row.first) + (row.second.open ? "o" : "f");
-    return give(s + "#" + std::to_string(z->link.owed()), p, cap);
-}
 }

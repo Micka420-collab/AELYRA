@@ -1,4 +1,4 @@
-// Ce que le serveur sait d'un personnage et que lui seul doit voir : or, sac, équipement, quêtes, conversation en cours.
+// Ce que le serveur sait d'un personnage et que lui seul doit voir : or, sac, équipement, quêtes, métiers, conversation en cours.
 //
 // À poser sur le PlayerController : cet acteur n'existe que chez son propriétaire. Les textes ne voyagent pas ; le client les
 // relit dans ses propres données à partir des identifiants reçus.
@@ -37,6 +37,10 @@ public:
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraRemains> Remains;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int32 Week = 0;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraOutcome> Outcomes;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraTrade> Trades;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FAelyraWork Work;         // ouvrage laissé sur l'établi
+	// Ouvrages soignés que l'on peut encore commencer aujourd'hui. Remonte à minuit, sans que rien d'autre n'ait changé.
+	UPROPERTY(ReplicatedUsing = OnRep_Revision, BlueprintReadOnly, Category = "Aelyra") int32 WorksLeft = 0;
 	UPROPERTY(ReplicatedUsing = OnRep_With, BlueprintReadOnly, Category = "Aelyra") FName With;  // coffre ouvert ou personne en face
 	UPROPERTY(ReplicatedUsing = OnRep_Talk, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraSubject> Subjects;
 	// Change à chaque modification de ce qui précède, `With` et `Subjects` exceptés.
@@ -47,7 +51,8 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraReplySignature OnReply;
 
 	// Demande nommée au serveur : « use », « accept », « answer », « deposit », « withdraw », « equip », « unequip », « voie », « rank »,
-	// « mutate », « respec », « rise », « close ». La réponse arrive par OnReply, le nouvel état par OnChanged.
+	// « mutate », « respec », « rise », « close », et à l'atelier « craft.make », « forge.undo », « forge.temper », « work.start », « work.play », « work.finish ».
+	// La réponse arrive par OnReply, le nouvel état par OnChanged.
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") void Request(const FString& Verb, const TArray<FString>& Args);
 
 	// -- écrans, calculés chez le client

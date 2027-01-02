@@ -14,6 +14,10 @@ bool inside(const Room& room, const Box& box) {
     for (auto& p : box.at) if (!(std::fabs(p.x) <= room.w / 2 + kEps && std::fabs(p.z) <= room.d / 2 + kEps)) return false;
     return true;
 }
+const Fixed* against(const Room& room, const Box& box) {                    // ce que la pièce touche du bâti, tapis compris
+    for (auto& f : room.fixed) if (overlap(box, corners(f.x, f.z, f.w, f.d, 0))) return &f;
+    return nullptr;
+}
 double hold(double v, double limit) { return std::max(-limit, std::min(limit, v)); }
 bool sane(double v) { return std::isfinite(v) && std::fabs(v) <= kFar; }
 constexpr double kWalker = .25, kGrid = .2;                                 // WALKER et GRID de housing.py, en mètres
@@ -67,13 +71,15 @@ double round3(double v) {                                                   // a
 double turned(double yaw) {
     double r = std::fmod(yaw, 360.0);
     if (r < 0) r += 360.0;
-    return r;
+    r = round3(r);                                                          // −329.507 devient 30.493, au même double que le serveur
+    return r >= 360.0 ? r - 360.0 : r;
 }
 
 Floor::Floor(const HomeRules& rules, const Room& room, const Layout& layout)
     : half_w_(room.w / 2), half_d_(room.d / 2), door_w_(rules.door_w), door_clear_(rules.door_clear), nx_(steps(half_w_)), nz_(steps(half_d_)) {
     if (!nx_ || !nz_) { nx_ = nz_ = 0; return; }
     free_.assign(size_t(nx_) * size_t(nz_), 1);
+    for (auto& f : room.fixed) stand(free_, corners(f.x, f.z, f.w, f.d, 0));
     for (auto& p : layout) {
         const auto found = rules.furniture.find(p.item);
         if (found != rules.furniture.end() && !found->second.rug) stand(free_, corners(p.x, p.z, found->second.w, found->second.d, p.yaw));
@@ -135,6 +141,7 @@ Verdict check_layout(const HomeRules& rules, const Catalog& catalog, const Room&
         const std::string& name = catalog.item(p.item).name;
         const Box box = corners(p.x, p.z, piece.w, piece.d, p.yaw);
         if (!inside(room, box)) return refuse(row, name + " dépasse du mur");
+        if (const Fixed* built = against(room, box)) return refuse(row, name + " touche " + built->name);
         std::vector<Box>& layer = piece.rug ? rugs : solid;
         for (auto& other : layer) if (overlap(box, other)) return refuse(row, name + " touche un autre meuble");
         if (!piece.rug && overlap(box, door)) return refuse(row, name + " bloque la porte");
@@ -217,7 +224,7 @@ std::string blocker(const HomeRules& rules, const Room& room, const Layout& othe
     if (found == rules.furniture.end()) return "meuble";
     const Piece& piece = found->second;
     const Box box = corners(p.x, p.z, piece.w, piece.d, p.yaw);
-    std::string why = inside(room, box) ? "" : "mur";
+    std::string why = !inside(room, box) ? "mur" : against(room, box) ? "bâti" : "";
     for (size_t i = 0; i < others.size(); ++i) {
         const auto o = rules.furniture.find(others[i].item);
         if (o == rules.furniture.end() || o->second.rug != piece.rug) continue;

@@ -1,17 +1,23 @@
 #!/usr/bin/env bash
-# Prépare une machine AELYRA : ./preparer.sh ressources|jeu|voix [--appliquer] [--garder-ssh]
+# Prépare une machine AELYRA : ./preparer.sh ressources|jeu|voix [--appliquer] [--garder-ssh] [--reseau-local=RÉSEAU] [--voisin=ROLE:ADRESSE]
 # À lancer en root DANS la machine, jamais sur l'hyperviseur. Sans --appliquer, montre les commandes sans rien changer.
 # Peut être relancé : chaque étape remet la machine dans l'état voulu, sans toucher aux données ni aux secrets.
 # --garder-ssh : pour une machine qui existait déjà, garde SSH ouvert depuis le réseau de la maison.
+# --reseau-local : pas de Tailscale. La bibliothèque s'ouvre à ce réseau IPv4 et la surveillance passe d'une machine à l'autre par --voisin.
 set -euo pipefail
 umask 022
 export LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=l
 
 ROLE=${1:-}; shift || true
 case $ROLE in ressources|jeu|voix) ;; *) echo "Usage : preparer.sh ressources|jeu|voix [--appliquer] [--garder-ssh]" >&2; exit 2 ;; esac
-APPLIQUER=false; GARDER_SSH=false
+APPLIQUER=false; GARDER_SSH=false; RESEAU_LOCAL=; declare -A VOISIN=()
+IP='[0-9]{1,3}(\.[0-9]{1,3}){3}'
 for a in "$@"; do
-  case $a in --appliquer) APPLIQUER=true ;; --garder-ssh) GARDER_SSH=true ;; *) echo "Option inconnue : $a" >&2; exit 2 ;; esac
+  case $a in --appliquer) APPLIQUER=true ;; --garder-ssh) GARDER_SSH=true ;;
+    --reseau-local=*) RESEAU_LOCAL=${a#*=}; [[ $RESEAU_LOCAL =~ ^$IP/(1[6-9]|2[0-9]|3[0-2])$ ]] || { echo "Réseau refusé : $a" >&2; exit 2; } ;;
+    --voisin=*) [[ $a =~ ^--voisin=(ressources|jeu|voix):($IP)$ ]] || { echo "Voisine refusée : $a" >&2; exit 2; }; VOISIN[${BASH_REMATCH[1]}]=${BASH_REMATCH[2]} ;;
+    *) echo "Option inconnue : $a" >&2; exit 2 ;;
+  esac
 done
 ICI=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 # Empreinte publiée de la clé qui signe les paquets Tailscale.
@@ -56,12 +62,17 @@ Unattended-Upgrade::Automatic-Reboot "true";
 Unattended-Upgrade::Automatic-Reboot-Time "05:00";
 F
 
-etape "Pare-feu de la machine : tout fermé, sauf Tailscale et les ports des joueurs"
+etape "Pare-feu de la machine : tout fermé, sauf les ports voulus"
 { $GARDER_SSH || [[ -e /etc/aelyra/garder-ssh ]]; } && SSH_MAISON=true || SSH_MAISON=false
 if $SSH_MAISON; then faire install -D /dev/null /etc/aelyra/garder-ssh; fi
 {
-  cat "$ICI/parefeu/debut.nft"
-  cat "$ICI/parefeu/$ROLE.nft"
+  if [[ -z $RESEAU_LOCAL ]]; then
+    cat "$ICI/parefeu/debut.nft" "$ICI/parefeu/$ROLE.nft"
+  else # rien pour Tailscale, qui n'est pas là
+    cat "$ICI/parefeu/debut.nft" "$ICI/parefeu/$ROLE.nft" | sed '/tailscale0/d; /dport 41641/d'
+    if [[ $ROLE == ressources ]]; then echo "    ip saddr $RESEAU_LOCAL tcp dport 445 accept"
+    elif [[ -n ${VOISIN[ressources]:-} ]]; then echo "    ip saddr ${VOISIN[ressources]} tcp dport 9100 accept"; fi
+  fi
   if $SSH_MAISON; then echo '    ip saddr { 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16 } tcp dport 22 accept'; fi
   printf '  }\n}\n'
 } | ecrire /etc/aelyra/parefeu.nft 0644
@@ -89,7 +100,10 @@ F
 fi
 
 etape "Tailscale, depuis son dépôt officiel, clé contrôlée"
-if [[ -n ${AELYRA_ESSAI:-} ]]; then
+if [[ -n $RESEAU_LOCAL ]]; then
+  echo "Pas utilisé : réseau de la maison seulement."
+  if systemctl cat tailscaled.service >/dev/null 2>&1; then faire systemctl disable --now tailscaled; fi
+elif [[ -n ${AELYRA_ESSAI:-} ]]; then
   echo "Essai du dépôt : Tailscale non installé."
 else
   echo "+ télécharger la clé de Tailscale et refuser toute autre que $CLE_TAILSCALE"

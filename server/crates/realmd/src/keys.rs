@@ -1,9 +1,10 @@
 //! Clés des services et passeports des joueurs.
 //!
 //! Un service prouve sa clé sans jamais l'envoyer, et le Royaume prouve la sienne en retour. Un joueur présente un
-//! passeport signé par le service des comptes : le Royaume sait le vérifier, il ne sait pas en fabriquer. Le permis de voix se
-//! signe avec la même clé, sous une autre étiquette : l'un ne peut pas passer pour l'autre.
-use aelyra_realm::{Ms, Passport, Permit};
+//! passeport signé par le service des comptes : le Royaume sait le vérifier, il ne sait pas en fabriquer. Le passeport dit
+//! quel compte joue, jamais quel personnage : celui-là se choisit ensuite, parmi ceux du compte. Le permis de voix se signe
+//! avec la même clé, sous une autre étiquette : l'un ne peut pas passer pour l'autre.
+use aelyra_realm::{LONGEST, Ms, Permit};
 use aelyra_wire::*;
 use aws_lc_rs::{
     hmac,
@@ -16,8 +17,8 @@ use std::{
 };
 
 pub type Key = [u8; 32];
-/// Un passeport ou un permis valable plus longtemps serait une erreur du service des comptes.
-const LONGEST: Ms = 48 * 3_600_000;
+/// Deux horloges ne sont jamais tout à fait d'accord : un permis signé « dans un instant » vaut déjà.
+const AHEAD: Ms = 60_000;
 const PASSPORT: &[u8] = b"aelyra/1 passport\0";
 const PERMIT: &[u8] = b"aelyra/1 permis de voix\0";
 
@@ -32,22 +33,25 @@ pub fn hex(bytes: &[u8]) -> String {
 }
 pub fn unhex(text: &str) -> Option<Vec<u8>> {
     let t = text.trim().as_bytes();
-    if !t.len().is_multiple_of(2) {
-        return None;
+    if !t.len().is_multiple_of(2) || !t.iter().all(u8::is_ascii_hexdigit) {
+        return None; // « from_str_radix » accepterait « +f »
     }
     t.chunks(2).map(|c| u8::from_str_radix(std::str::from_utf8(c).ok()?, 16).ok()).collect()
 }
 
-/// Lit un secret. Comme SSH, refuse un fichier que d'autres comptes de la machine peuvent lire.
+/// Lit un secret. Comme SSH, refuse un fichier que d'autres comptes de la machine peuvent lire. Un secret remis par systemd
+/// (« LoadCredential ») est lisible par le groupe du service, et c'est normal : lui seul y entre.
 pub fn read_secret(path: &Path) -> Result<Vec<u8>, String> {
+    read_secret_from(path, std::env::var_os("CREDENTIALS_DIRECTORY").map(PathBuf::from).as_deref())
+}
+fn read_secret_from(path: &Path, lent: Option<&Path>) -> Result<Vec<u8>, String> {
     let at = path.display();
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         let mode = std::fs::metadata(path).map_err(|e| format!("{at} : {e}"))?.permissions().mode();
-        // systemd (LoadCredential) donne la lecture à ce seul service par une liste d'accès, que le mode montre comme un droit du groupe.
-        let handed = std::env::var_os("CREDENTIALS_DIRECTORY").is_some_and(|folder| path.starts_with(folder));
-        if mode & if handed { 0o037 } else { 0o077 } != 0 {
+        let lent = lent.is_some_and(|folder| !folder.as_os_str().is_empty() && path.parent() == Some(folder));
+        if mode & (if lent { 0o037 } else { 0o077 }) != 0 {
             return Err(format!("{at} : lisible par d’autres comptes. Fais « chmod 600 »"));
         }
     }
@@ -112,12 +116,16 @@ pub fn proven(key: &Key, side: Side, role: Role, id: &str, challenge: &[u8; 32],
 
 // -- passeports et permis de voix --------------------------------------------------------
 
-/// Identifiant de personnage, tel que le grand livre l'accepte : « c: », puis de quoi l'écrire dans un journal.
-pub fn good_who(who: &str) -> bool {
-    who.strip_prefix("c:").is_some_and(|r| (1..=22).contains(&r.len()) && r.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-'))
+fn plain(text: &str, longest: usize) -> bool {
+    (1..=longest).contains(&text.len()) && text.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
 }
-fn good_name(name: &str) -> bool {
-    (2..=24).contains(&name.chars().count()) && name.trim() == name && aelyra_realm::clean(name) == name
+/// Identifiant de personnage, tel que le grand livre le donne : « c: », puis de quoi l'écrire dans un journal.
+pub fn good_who(who: &str) -> bool {
+    who.strip_prefix("c:").is_some_and(|r| plain(r, 22))
+}
+/// Identifiant de compte, tel que le service des comptes le donne. Jamais une adresse ni un nom : il finit dans des journaux.
+pub fn good_account(account: &str) -> bool {
+    plain(account, 64)
 }
 
 pub fn new_issuer() -> Result<(Vec<u8>, Vec<u8>), String> {
@@ -134,12 +142,13 @@ impl Issuer {
     pub fn public(&self) -> Vec<u8> {
         self.0.public_key().as_ref().to_vec()
     }
-    pub fn passport(&self, account: &str, who: &str, name: &str, expires_ms: Ms) -> Result<Vec<u8>, Bad> {
-        self.sign(PASSPORT, &Gate::Passport { account: account.into(), who: who.into(), name: name.into(), expires_ms, signature: [0; 64] })
+    pub fn passport(&self, account: &str, expires_ms: Ms) -> Result<Vec<u8>, Bad> {
+        self.sign(PASSPORT, &Gate::Passport { account: account.into(), expires_ms, signature: [0; 64] })
     }
     /// Les canaux de voix ouverts à un compte. Le service des comptes connaît l'âge et l'accord d'un parent ; le permis n'en dit rien.
-    pub fn permit(&self, account: &str, open: VoiceOpen, expires_ms: Ms) -> Result<Vec<u8>, Bad> {
-        self.sign(PERMIT, &Gate::Permit { account: account.into(), open, expires_ms, signature: [0; 64] })
+    /// Le plus récemment signé remplace les autres : c'est ainsi qu'un accord se retire.
+    pub fn permit(&self, account: &str, open: VoiceOpen, issued_ms: Ms, expires_ms: Ms) -> Result<Vec<u8>, Bad> {
+        self.sign(PERMIT, &Gate::Permit { account: account.into(), open, issued_ms, expires_ms, signature: [0; 64] })
     }
     /// La signature occupe toujours les 64 derniers octets.
     fn sign(&self, label: &[u8], blank: &Gate) -> Result<Vec<u8>, Bad> {
@@ -160,28 +169,32 @@ fn signed(public: &[u8], label: &[u8], bytes: &[u8]) -> Result<Gate, &'static st
 }
 
 pub fn permit(public: &[u8], bytes: &[u8], now: Ms) -> Result<Permit, &'static str> {
-    let Gate::Permit { account, open, expires_ms, .. } = signed(public, PERMIT, bytes)? else { return Err("ce n’est pas un permis") };
+    let Gate::Permit { account, open, issued_ms, expires_ms, .. } = signed(public, PERMIT, bytes)? else { return Err("ce n’est pas un permis") };
     if expires_ms <= now {
         return Err("permis périmé");
     }
-    if expires_ms > now + LONGEST {
+    if issued_ms > now + AHEAD {
+        return Err("permis signé dans l’avenir"); // il l'emporterait sur tous ceux d'ici là
+    }
+    if expires_ms > issued_ms.saturating_add(LONGEST) {
         return Err("permis valable trop longtemps");
     }
-    Ok(Permit { account, open, until: expires_ms })
+    Ok(Permit { account, open, issued: issued_ms, until: expires_ms })
 }
 
-pub fn passport(public: &[u8], bytes: &[u8], now: Ms) -> Result<Passport, &'static str> {
-    let Gate::Passport { account, who, name, expires_ms, .. } = signed(public, PASSPORT, bytes)? else { return Err("ce n’est pas un passeport") };
+/// Le compte, et l'heure où ce passeport ne vaudra plus rien.
+pub fn passport(public: &[u8], bytes: &[u8], now: Ms) -> Result<(String, Ms), &'static str> {
+    let Gate::Passport { account, expires_ms, .. } = signed(public, PASSPORT, bytes)? else { return Err("ce n’est pas un passeport") };
     if expires_ms <= now {
         return Err("passeport périmé");
     }
     if expires_ms > now + LONGEST {
         return Err("passeport valable trop longtemps");
     }
-    if account.is_empty() || !good_who(&who) || !good_name(&name) {
-        return Err("passeport au nom impossible");
+    if !good_account(&account) {
+        return Err("passeport au compte impossible");
     }
-    Ok(Passport { account, who, name })
+    Ok((account, expires_ms))
 }
 
 #[cfg(test)]
@@ -197,8 +210,8 @@ mod tests {
     #[test]
     fn passeport_accepte_puis_refuse_pour_chaque_defaut() {
         let i = issuer();
-        let good = i.passport("compte", "c:lisane", "Lisane d’Orée", NOW + 1000).unwrap();
-        assert_eq!(passport(&i.public(), &good, NOW).unwrap(), Passport { account: "compte".into(), who: "c:lisane".into(), name: "Lisane d’Orée".into() });
+        let good = i.passport("compte-7", NOW + 1000).unwrap();
+        assert_eq!(passport(&i.public(), &good, NOW), Ok(("compte-7".into(), NOW + 1000)));
         assert_eq!(passport(&i.public(), &good, NOW + 1000), Err("passeport périmé"));
         assert_eq!(passport(&issuer().public(), &good, NOW), Err("signature refusée"));
         // Chaque octet compte : aucune version modifiée ne passe.
@@ -212,32 +225,45 @@ mod tests {
         for n in 0..good.len() {
             assert!(passport(&i.public(), &good[..n], NOW).is_err());
         }
-        assert_eq!(passport(&i.public(), &i.passport("a", "c:x", "Nom", NOW + LONGEST + 1).unwrap(), NOW), Err("passeport valable trop longtemps"));
-        for (account, who, name) in [
-            ("", "c:x", "Nom"),
-            ("a", "x", "Nom"),
-            ("a", "g:x", "Nom"),
-            ("a", "c:", "Nom"),
-            ("a", "c:a b", "Nom"),
-            ("a", "c:x", "N"),
-            ("a", "c:x", " Nom"),
-            ("a", "c:x", "No\u{202e}m"),
-        ] {
-            assert_eq!(passport(&i.public(), &i.passport(account, who, name, NOW + 1).unwrap(), NOW), Err("passeport au nom impossible"), "{account} {who} {name}");
+        assert_eq!(passport(&i.public(), &i.passport("a", NOW + LONGEST + 1).unwrap(), NOW), Err("passeport valable trop longtemps"));
+        for account in ["", "a b", "a@b", "é", "a\n", "c:x"] {
+            assert_eq!(passport(&i.public(), &i.passport(account, NOW + 1).unwrap(), NOW), Err("passeport au compte impossible"), "{account}");
+        }
+        // Signé par la bonne clé, mais pour autre chose qu'un passeport.
+        let body = good.len() - 64;
+        let mut other = good.clone();
+        other[body..].copy_from_slice(i.0.sign(&good[..body]).as_ref());
+        assert_eq!(passport(&i.public(), &other, NOW), Err("signature refusée"));
+    }
+
+    #[test]
+    fn l_hexadecimal_n_accepte_que_des_chiffres() {
+        assert_eq!(unhex(" 0aFf\n"), Some(vec![10, 255]));
+        for bad in ["+f", "0x", "a", "-1", "é"] {
+            assert_eq!(unhex(bad), None, "{bad}");
         }
     }
 
     #[test]
     fn un_permis_de_voix_ne_vaut_que_ce_qu_il_dit() {
         let (i, open) = (issuer(), VoiceOpen { near: false, party: true, guild: true });
-        let good = i.permit("compte", open.clone(), NOW + 1000).unwrap();
+        let good = i.permit("compte", open.clone(), NOW - 5, NOW + 1000).unwrap();
         assert!(good.len() <= 256, "il doit tenir dans le message qui le porte : {}", good.len());
-        assert_eq!(permit(&i.public(), &good, NOW).unwrap(), Permit { account: "compte".into(), open: open.clone(), until: NOW + 1000 });
+        assert_eq!(permit(&i.public(), &good, NOW).unwrap(), Permit { account: "compte".into(), open: open.clone(), issued: NOW - 5, until: NOW + 1000 });
         assert_eq!(permit(&i.public(), &good, NOW + 1000), Err("permis périmé"));
         assert_eq!(permit(&issuer().public(), &good, NOW), Err("signature refusée"));
-        assert_eq!(permit(&i.public(), &i.permit("compte", open.clone(), NOW + LONGEST + 1).unwrap(), NOW), Err("permis valable trop longtemps"));
+        // Ni signé trop loin dans l'avenir, ni valable trop longtemps après sa signature.
+        let at = |issued: Ms, until: Ms| permit(&i.public(), &i.permit("compte", open.clone(), issued, until).unwrap(), NOW).map(|p| p.issued);
+        for issued in [0, NOW - LONGEST + 1, NOW, NOW + AHEAD] {
+            let last = issued + LONGEST;
+            assert_eq!(at(issued, last), if last > NOW { Ok(issued) } else { Err("permis périmé") });
+            assert_eq!(at(issued, last.max(NOW) + 1), Err("permis valable trop longtemps"));
+        }
+        for issued in [NOW + AHEAD + 1, Ms::MAX] {
+            assert_eq!(at(issued, Ms::MAX), Err("permis signé dans l’avenir"));
+        }
         // Le nom de compte le plus long tient aussi.
-        assert!(i.permit(&"x".repeat(64), open, NOW + 1).unwrap().len() <= 256);
+        assert!(i.permit(&"x".repeat(64), open, NOW, NOW + 1).unwrap().len() <= 256);
         for at in 0..good.len() {
             for bit in 0..8 {
                 let mut bad = good.clone();
@@ -249,7 +275,7 @@ mod tests {
             assert!(permit(&i.public(), &good[..n], NOW).is_err());
         }
         // Un passeport n'est pas un permis, et un permis n'est pas un passeport.
-        let who = i.passport("compte", "c:lisane", "Lisane", NOW + 1000).unwrap();
+        let who = i.passport("compte", NOW + 1000).unwrap();
         assert!(permit(&i.public(), &who, NOW).is_err() && passport(&i.public(), &good, NOW).is_err());
     }
 
@@ -285,8 +311,18 @@ mod tests {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o644)).unwrap();
+            let mode = |m| std::fs::set_permissions(&path, std::fs::Permissions::from_mode(m)).unwrap();
+            mode(0o644);
             assert!(service_key(&dir, Role::Zone, "z1").unwrap_err().contains("chmod 600"));
+            // Remis par systemd, le secret peut être lisible par son groupe, jamais par tous, et seulement dans ce dossier-là.
+            mode(0o440);
+            assert!(read_secret_from(&path, None).is_err() && read_secret_from(&path, Some(Path::new("/run/ailleurs"))).is_err());
+            assert!(read_secret_from(&path, Some(Path::new(""))).is_err());
+            assert_eq!(read_secret_from(&path, Some(&dir)).unwrap(), [5; 32]);
+            for open in [0o444, 0o460] {
+                mode(open);
+                assert!(read_secret_from(&path, Some(&dir)).is_err(), "{open:o}");
+            }
         }
         std::fs::remove_dir_all(&dir).unwrap();
     }

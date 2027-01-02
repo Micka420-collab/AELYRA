@@ -7,6 +7,7 @@ rust-version.workspace = true
 publish.workspace = true
 
 [dependencies]
+aelyra-link = { path = "../link" }
 aelyra-realmd = { path = "../realmd" }
 aelyra-wire = { path = "../wire" }
 aws-lc-rs = { version = "1.18", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }

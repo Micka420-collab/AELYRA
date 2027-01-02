@@ -12,7 +12,7 @@ impl Wire for Kin {
     fn get(r: &mut Reader) -> Result<Self, Bad> { Self::ALL.get(r.u8()? as usize).copied().ok_or(Bad::Choice) }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Default)]
 pub struct Door { pub id: String, pub x: f32, pub y: f32 }
 impl Wire for Door {
     fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
@@ -52,10 +52,11 @@ impl Wire for Seen {
     }
 }
 
-/// Du joueur simulé vers l'hôte. Le ticket voyage en clair ; `mac` prouve que l'on tient aussi sa clé. Ensuite, `token` désigne la connexion.
+/// Du joueur simulé vers l'hôte. Le ticket voyage en clair ; `mac` prouve que l'on tient aussi sa clé ; le personnage vient du Royaume. Ensuite, `token` désigne la connexion.
+#[allow(clippy::large_enum_variant)] // un message vit le temps d'être lu : une boîte de plus coûterait davantage
 #[derive(Clone, Debug, PartialEq)]
 pub enum PlayUp {
-    Enter { ticket: [u8; 16], nonce: [u8; 16], mac: [u8; 32], class_id: String },
+    Enter { ticket: [u8; 16], nonce: [u8; 16], mac: [u8; 32] },
     Move { token: u64, seq: u32, dx: f32, dy: f32, sprint: bool },
     Cast { token: u64, slot: u8, target: u32 },
     Ask { token: u64, n: u32, verb: String, args: Vec<Value> },
@@ -75,12 +76,11 @@ impl PlayUp {
 impl Wire for PlayUp {
     fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
         match self {
-            Self::Enter { ticket, nonce, mac, class_id } => {
+            Self::Enter { ticket, nonce, mac } => {
                 o.push(0);
                 o.extend_from_slice(ticket);
                 o.extend_from_slice(nonce);
                 o.extend_from_slice(mac);
-                put_str(o, class_id, 24)?;
             }
             Self::Move { token, seq, dx, dy, sprint } => {
                 o.push(1);
@@ -112,7 +112,7 @@ impl Wire for PlayUp {
     }
     fn get(r: &mut Reader) -> Result<Self, Bad> {
         Ok(match r.u8()? {
-            0 => Self::Enter { ticket: r.raw()?, nonce: r.raw()?, mac: r.raw()?, class_id: r.str(24)? },
+            0 => Self::Enter { ticket: r.raw()?, nonce: r.raw()?, mac: r.raw()? },
             1 => Self::Move { token: u64::get(r)?, seq: u32::get(r)?, dx: f32::get(r)?, dy: f32::get(r)?, sprint: bool::get(r)? },
             2 => Self::Cast { token: u64::get(r)?, slot: u8::get(r)?, target: u32::get(r)? },
             3 => Self::Ask { token: u64::get(r)?, n: u32::get(r)?, verb: r.str(24)?, args: { let n = r.len(4)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Value::get(r)?); } v } },
@@ -123,6 +123,7 @@ impl Wire for PlayUp {
 }
 
 /// De l'hôte vers le joueur simulé. `state` part à chaque pas ; `told` répond à `ask`, et se redit si on le redemande.
+#[allow(clippy::large_enum_variant)] // un message vit le temps d'être lu : une boîte de plus coûterait davantage
 #[derive(Clone, Debug, PartialEq)]
 pub enum PlayDown {
     Inside { token: u64, id: u32, region: String, run: String, doors: Vec<Door> },

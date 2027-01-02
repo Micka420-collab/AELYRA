@@ -12,8 +12,11 @@ using net::Value;
 
 namespace {
 
-constexpr double kCell = 120, kReach = 4, kVoice = 15, kSight = 60, kParty = 30;
+constexpr double kCell = 120, kReach = 4, kVoice = 15, kSight = 60, kParty = 30, kStir = .5;
 constexpr uint64_t kSilence = 5000, kLull = 5000, kRecall = 4000;
+// Qui se débranche après un coup reste vingt secondes dans le monde. À terre, on attend cinq secondes avant de renoncer, et l'on
+// renonce de soi-même à quarante-cinq. La route vers un refuge reste ouverte une minute au Royaume : un peu moins, vue d'ici.
+constexpr uint64_t kLinger = 20000, kRise = 5000, kGiveUp = 45000, kRoad = 55000, kAgain = 3000;
 constexpr const char* kPlay = "aelyra/1 partie.";
 
 std::string base36(uint64_t n) {
@@ -22,6 +25,7 @@ std::string base36(uint64_t n) {
     return s;
 }
 double apart(double ax, double ay, double bx, double by) { return std::hypot(ax - bx, ay - by); }
+Value point(const Spot& at) { return Value::list({Value::of(at.x), Value::of(at.y), Value::of(at.z)}); }
 Value texts(const std::vector<std::string>& list) {
     std::vector<Value> out;
     for (auto& s : list) out.push_back(Value::of(s));
@@ -31,7 +35,9 @@ Value texts(const std::vector<std::string>& list) {
 }  // namespace
 
 Host::Host(const Library& library, const std::map<std::string, Land>& lands, const Settings& s, uint64_t boot, std::function<uint64_t()> dice)
-    : link(s.zone, boot, "127.0.0.1", s.port, s.slots, s.regions), library_(library), lands_(lands), settings_(s), boot_(boot), dice_(std::move(dice)) {}
+    : link(s.zone, boot, "127.0.0.1", s.port, s.slots, s.regions, s.past), library_(library), lands_(lands), settings_(s), boot_(boot), dice_(std::move(dice)) {
+    for (auto& voie : library.voies) voies_[voie.second] = voie.first;
+}
 
 size_t Host::bodies() const {
     size_t n = 0;
@@ -39,7 +45,7 @@ size_t Host::bodies() const {
     return n;
 }
 
-std::vector<std::string> Host::present(uint64_t scene) const {
+std::vector<std::string> Host::crowd(uint64_t scene) const {
     std::vector<std::string> names;
     for (auto& p : players_) if (p.second.scene == scene) names.push_back(p.first);
     return names;
@@ -67,32 +73,52 @@ void Host::order(uint64_t now, const net::Order& o) {
     auto me = players_.find(o.who);
     switch (o.kind) {
         case Kind::Open:
-            if (open(o.scene, o)) link.opened(now, o.scene);
+            if (open(now, o.scene, o)) link.opened(now, o.scene);
             return;
         case Kind::Close:
             fields_.erase(o.scene);
             link.closed(now, o.scene);
             return;
         case Kind::Leave: {
-            if (me == players_.end()) { errors.push_back("départ sans corps : " + o.who); return; }
-            Field& f = fields_.at(me->second.scene);
-            if (!o.forced && (f.realm->fighting(me->second.id) || f.stage == Field::Fighting)) {
-                const std::string why = "Tu te bats encore.";
-                link.stays(now, o.who, why);
-                refuse(me->second, why);
+            if (me == players_.end()) {  // le moteur n'en a pas voulu : son dossier repart comme il est venu
+                errors.push_back("départ sans corps : " + o.who);
+                if (const net::Body* b = link.find(o.who)) link.left(now, o.who, b->dossier.state);
                 return;
             }
-            std::string state = dossier(me->second);
+            Player& p = me->second;
+            Field& f = fields_.at(p.scene);
+            // À terre, seule la règle emmène ailleurs ; mais qui ferme son jeu s'en va quand même.
+            const bool busy = p.fell ? o.exit == net::Exit::Asked && !p.led : f.realm->fighting(p.id) || f.stage == Field::Fighting;
+            if (!o.forced && busy) {
+                const std::string why = p.fell ? "Tu es à terre." : "Tu te bats encore.";
+                link.stays(now, o.who, why);
+                refuse(p, why);
+                return;
+            }
+            if (p.fell && !p.fall) fall(now, o.who, p);  // partir à terre ne sauve pas ses affaires
+            std::string state = dossier(p);
             remove(o.who, o.exit == net::Exit::Asked ? "passage" : "départ");
             link.left(now, o.who, std::move(state));
             return;
         }
-        case Kind::Remove:
-            if (me == players_.end()) errors.push_back("retrait sans corps : " + o.who);
-            else remove(o.who, "retiré");
-            return;
         case Kind::Refused:
-            if (me != players_.end()) refuse(me->second, o.why);
+            if (me == players_.end()) return;
+            if (me->second.led) { me->second.led = false; me->second.retry = now + kAgain; }
+            else refuse(me->second, o.why);
+            return;
+        case Kind::Hero:  // sa fiche revient du grand livre
+            if (const net::Body* b = me == players_.end() ? nullptr : link.find(o.who)) {
+                Player& p = me->second;
+                // Le niveau se gagne là-bas et s'applique ici, sans rien répondre : un niveau que ce moteur refuserait se redirait sans fin.
+                std::string error;
+                if (b->hero.level > p.level) {
+                    const Hero* h = fields_.at(p.scene).realm->hero(p.id);
+                    if (h && fields_.at(p.scene).realm->raise(h->record->key, b->hero.level, error)) p.level = b->hero.level;
+                    if (!error.empty()) errors.push_back(o.who + " : " + error);
+                }
+                // Ce que la personne tient en main, lui, l'emporte sur la fiche : on le redit.
+                if (b->hero.school != p.class_id || b->hero.voie != library_.voies.at(p.voie)) sheet(now, o.who, p);
+            }
             return;
         case Kind::Listen: {
             std::vector<std::string> near;
@@ -118,14 +144,16 @@ void Host::order(uint64_t now, const net::Order& o) {
     }
 }
 
-bool Host::open(uint64_t scene, const net::Order& o) {
+bool Host::open(uint64_t now, uint64_t scene, const net::Order& o) {
     Field f;
     f.region = o.region;
     f.run = o.run;
     aelyra::Host engine;
     engine.dice = [this] { return uint32_t(dice_()); };
     f.realm = std::make_unique<Realm>(library_, uint32_t(o.seed), std::move(engine));
-    f.realm->epoch = double(boot_) / 1000;
+    // L'heure du Royaume, la même pour toutes les couches : la nuit y tombe partout au même instant, et n'entre pas dans un donjon.
+    f.realm->epoch = double(link.server_now(now)) / 1000;
+    f.realm->sky = settings_.sky && o.run.empty();
     std::string error;
     if (auto land = lands_.find(o.region); land != lands_.end()) {
         f.zones = land->second.zones;
@@ -148,13 +176,15 @@ bool Host::open(uint64_t scene, const net::Order& o) {
         wild.push_back(c);
         if (cell == f.zones.begin()) close.push_back(c);
     }
-    // Une moitié près de l'arrivée, où se presse la foule d'un essai ; l'autre partout ailleurs.
+    // Une moitié près de l'arrivée, où se presse la foule d'un essai ; l'autre partout ailleurs. Jamais du côté des portes : on doit
+    // pouvoir semer une bête pour partir.
     for (int i = 0; i < settings_.beasts / 3 && !wild.empty(); ++i) {
         const auto& kinds = i % 2 && !close.empty() ? close : wild;
         Camp c = kinds[size_t(i / 2) % kinds.size()];
         c.key += "_" + std::to_string(i);
-        c.x += (25 + 3 * (i % 10)) * std::cos(2.4 * i);
-        c.y += (25 + 3 * (i % 10)) * std::sin(2.4 * i);
+        const double turn = 3.1416 * (std::fmod(.618 * i, 1) - .5);
+        c.x += (25 + 3 * (i % 10)) * std::cos(turn);
+        c.y += (25 + 3 * (i % 10)) * std::sin(turn);
         if (!f.realm->add(c, error)) errors.push_back(error);
     }
     fields_[scene] = std::move(f);
@@ -166,15 +196,14 @@ bool Host::open(uint64_t scene, const net::Order& o) {
 std::string Host::dossier(const Player& p) const {
     const Field& f = fields_.at(p.scene);
     const Body* b = f.realm->body(p.id);
-    const Hero* h = f.realm->hero(p.id);
     std::ostringstream s;
-    s << "1 " << p.class_id << ' ' << p.voie << ' ' << (h ? h->record->level : settings_.level) << ' ' << p.kills << ' ' << (f.run.empty() ? f.region : "-") << ' ' << (b ? b->at.x : 0) << ' ' << (b ? b->at.y : 0);
+    s << "2 " << p.class_id << ' ' << p.voie << ' ' << p.kills << ' ' << (f.run.empty() && !p.fell ? f.region : "-") << ' ' << (b ? b->at.x : 0) << ' ' << (b ? b->at.y : 0);
     return s.str();
 }
 
 void Host::enter(uint64_t now, Address from, const net::play_up::Enter& m) {
     for (auto& p : players_)
-        if (p.second.at == from && p.second.nonce == m.nonce) return inside(p.first, p.second);  // la première réponse s'est perdue
+        if (p.second.at == from && p.second.nonce == m.nonce) return inside(p.second);  // la première réponse s'est perdue
     net::Digest key;
     const bool known = link.key_of(now, m.ticket, key);
     if (!known || !net::same(m.mac, net::hmac(key, {{kPlay, 16}, net::view(m.ticket), net::view(m.nonce)}))) {
@@ -188,25 +217,34 @@ void Host::enter(uint64_t now, Address from, const net::play_up::Enter& m) {
     tokens_.erase(p.token);
     if (a.fresh) {
         Field& f = fields_.at(a.body->scene);
+        const net::Hero& card = a.body->hero;
         std::string version, region;
-        int level = settings_.level;
         double x = 0, y = 0;
         p = Player();
         p.scene = a.body->scene;
-        std::istringstream s(a.body->state);
-        if (!(s >> version >> p.class_id >> p.voie >> level >> p.kills >> region >> x >> y) || version != "1") {
-            p.class_id = library_.starters.count(m.class_id) ? m.class_id : library_.starters.begin()->first;
-            p.voie = "Kwang";
+        // Son dossier dit ce qu'elle tenait en main au dernier moment. Sans dossier, elle commence : sa fiche dit avec quoi. Le niveau
+        // ne vient que de la fiche : aucune zone ne se le passe à une autre.
+        std::istringstream s(a.body->dossier.state);
+        if (!(s >> version >> p.class_id >> p.voie >> p.kills >> region >> x >> y) || version != "2") {
+            p.class_id = card.school;
+            p.voie = voies_[card.voie];
+            p.kills = 0;
+            region.clear();
         }
-        // Par une porte, on arrive devant elle ; sinon là où l'on était, si c'est la même région.
+        p.level = std::max<int>(1, card.level);
+        // Par une porte, on arrive devant elle ; par une règle, dans la zone qu'elle dit ; sinon là où l'on était, dans la même région.
         Spot at;
-        const auto way = std::find_if(f.doors.begin(), f.doors.end(), [&](const net::Door& d) { return d.id == a.body->door; });
+        const std::string& door = a.body->door;
+        const auto way = std::find_if(f.doors.begin(), f.doors.end(), [&](const net::Door& d) { return d.id == door; });
         if (way != f.doors.end()) at = {way->x + 2.0, way->y, 0};
+        else if (door.compare(0, 7, "refuge:") == 0) at = place(f, door.substr(7));
         else if (region == f.region && f.run.empty()) at = {x, y, 0};
         else at = {double(dice_() % 1600) / 100 - 8, double(dice_() % 1600) / 100 - 8, 0};
-        std::string error;
-        p.id = f.realm->join({a.who.substr(2), a.body->name, p.class_id, p.voie, level}, at, false, error);
-        if (!p.id) errors.push_back(a.who + " : " + error);
+        p.id = join(f, a.who.substr(2), p, card.name, at);
+        if (!p.id) {
+            players_.erase(a.who);
+            return link.quit(now, a.who);
+        }
         introduce(now, a.who, p);
         link.keep(now, a.who, dossier(p));  // une première copie tout de suite : une panne dans la minute ne rend pas à zéro
         ++count.entered;
@@ -220,18 +258,54 @@ void Host::enter(uint64_t now, Address from, const net::play_up::Enter& m) {
     p.door = false;
     p.dx = p.dy = 0;
     tokens_[p.token] = a.who;
-    inside(a.who, p);
+    inside(p);
     obey(now);
 }
 
-// Le grand livre ne devine rien : on lui dit la classe et le niveau d'abord, puis la zone au prochain relevé.
+// Le moteur garde la fiche de qui est déjà passé dans cette scène. Si la personne a changé d'arme ou de voie ailleurs entre-temps,
+// cette fiche-là est fausse : son dossier fait foi, et on en ouvre une autre.
+Id Host::join(Field& f, std::string key, Player& p, const std::string& name, const Spot& at) {
+    Realm& realm = *f.realm;
+    const Record* old = realm.record(key);
+    while (old && (old->class_id != p.class_id || old->story.voie != p.voie || old->level > p.level)) old = realm.record(key += '\'');
+    realm.shrine = at;  // partie à terre, elle se relève ici
+    std::string error;
+    const Id id = realm.join({key, name, p.class_id, p.voie, p.level}, at, false, error);
+    if (id && old && old->level < p.level) realm.raise(key, p.level, error);
+    if (id && settings_.arsenal) {
+        const Record& r = *realm.hero(id)->record;
+        for (auto& kit : library_.starters)
+            if (auto arm = kit.second.find("weapon"); arm != kit.second.end() && !realm.ledger.count(r.bag(), arm->second) && !realm.ledger.count(r.worn(), arm->second))
+                realm.ledger.apply({{"", r.bag(), arm->second, 1, "arsenal"}}, error);
+    }
+    realm.shrine = {};
+    if (!error.empty()) errors.push_back(key + " : " + error);
+    return id;
+}
+
+// Pose quelqu'un ailleurs dans sa scène, debout. Le moteur ne déplace personne d'un coup : on l'en retire, puis on l'y remet.
+void Host::put(Player& p, const Spot& at) {
+    Field& f = fields_.at(p.scene);
+    const Record& r = *f.realm->hero(p.id)->record;
+    const std::string key = r.key, name = r.name;
+    f.realm->leave(p.id);
+    p.id = join(f, key, p, name, at);
+    p.fell = p.fall = 0;
+    p.dx = p.dy = 0;
+    inside(p);
+}
+
+// Le grand livre ne devine rien : on lui dit l'école, le niveau et la voie d'abord, puis la zone au prochain relevé.
 void Host::introduce(uint64_t now, const std::string& who, Player& p) {
-    const Hero* h = fields_.at(p.scene).realm->hero(p.id);
-    fact(now, who, "sheet", {Value::of(p.class_id), Value::of(h ? h->record->level : settings_.level)});
+    sheet(now, who, p);
     p.zone.clear();
 }
 
-void Host::inside(const std::string&, const Player& p) {
+void Host::sheet(uint64_t now, const std::string& who, Player& p) {
+    fact(now, who, "sheet", {Value::of(p.class_id), Value::of(p.level), Value::of(library_.voies.at(p.voie))});
+}
+
+void Host::inside(const Player& p) {
     const Field& f = fields_.at(p.scene);
     say(p.at, net::play_down::Inside{p.token, p.id, f.region, f.run, f.doors});
 }
@@ -308,6 +382,7 @@ void Host::ask(uint64_t now, const std::string& who, Player& p, const net::play_
     const Body* me = f.realm->body(p.id);
     const auto text = [&](size_t i) { return i < m.args.size() && m.args[i].kind == Value::Text ? m.args[i].text : std::string(); };
     if (m.verb == "door") {
+        if (p.fell || !p.wake.empty()) return tell(p, m.n, false, Value(), p.fell ? "Tu es à terre." : "Un passage est déjà en cours.");
         const std::string door = text(0);
         const auto at = std::find_if(f.doors.begin(), f.doors.end(), [&](const net::Door& d) { return d.id == door; });
         std::string why;
@@ -324,16 +399,33 @@ void Host::ask(uint64_t now, const std::string& who, Player& p, const net::play_
             const Body* b = other && ties && ties->ties.party && other->ties.party == ties->ties.party ? f.realm->body(o.second.id) : nullptr;
             if (b && me && apart(me->at.x, me->at.y, b->at.x, b->at.y) <= kParty) near.push_back(o.first);
         }
-        p.fact = fact(now, who, "do", {Value::of(text(0)), m.args.size() > 1 ? m.args[1] : Value::list({}), texts(near)});
+        p.doing = text(0);
+        p.fact = fact(now, who, "do", {Value::of(p.doing), m.args.size() > 1 ? m.args[1] : Value::list({}), texts(near), point(me ? me->at : Spot())});
+        if (!p.fact) tell(p, m.n, false, Value(), "Ce serveur ne peut pas le transmettre. Réessaie.");
         return;
+    }
+    if (m.verb == "rise") {  // on ne se relève pas sur place : dans un donjon le combat décide, ailleurs c'est renoncer à être relevé
+        const char* why = !f.run.empty() ? "Le combat n’est pas fini." : !p.fell ? "Tu es déjà debout." : now < p.fell + kRise ? "Encore un instant." : nullptr;
+        if (!why && !p.fall) fall(now, who, p);
+        return tell(p, m.n, !why, Value(), why ? why : "");
     }
     if (m.verb == "fiche") {  // ce que ce serveur croit savoir de la personne : les essais le comparent d'un serveur à l'autre
         const Hero* h = f.realm->hero(p.id);
-        return tell(p, m.n, true, texts({p.class_id, p.voie, std::to_string(h ? h->record->level : 0), std::to_string(p.kills)}), "");
+        return tell(p, m.n, true, texts({p.class_id, library_.voies.at(p.voie), std::to_string(h ? h->record->level : 0), std::to_string(p.kills)}), "");
+    }
+    if (m.verb == "regard") {  // ce que l'on voit de quelqu'un que l'on a sous les yeux. Dans Unreal, cela se réplique avec le corps
+        const Body* there = m.args.empty() ? nullptr : f.realm->body(Id(m.args[0].integer));
+        for (auto& o : players_) {
+            const net::Body* b = there && o.second.scene == p.scene && o.second.id == there->id ? link.find(o.first) : nullptr;
+            if (!b || !me || apart(me->at.x, me->at.y, there->at.x, there->at.y) > kSight) continue;
+            return tell(p, m.n, true, Value::map({{"name", Value::of(b->hero.name)}, {"body", Value::of(b->hero.body)}, {"school", Value::of(o.second.class_id)}, {"level", Value::of(o.second.level)}, {"seen", b->hero.seen}}), "");
+        }
+        return tell(p, m.n, false, Value(), "Tu ne vois personne là.");
     }
     std::vector<std::string> args;
     for (size_t i = 0; i < m.args.size(); ++i) args.push_back(text(i));
     const Reply r = f.realm->request(p.id, m.verb, args);
+    if (r.ok && m.verb == "answer" && args.size() == 3) p.picks[args[0]].push_back(args[2]);
     tell(p, m.n, r.ok, Value::of(r.what), r.why);
 }
 
@@ -347,7 +439,8 @@ void Host::step(uint64_t now, uint32_t tick_p95_us) {
         Player& me = p.second;
         if (me.token && now >= me.heard + kSilence) {
             me.dx = me.dy = 0;
-            link.lost(now, p.first, fields_.at(me.scene).realm->fighting(me.id));  // sans effet s'il l'est déjà
+            // Sans effet s'il l'est déjà. Couper son jeu en plein combat, ou juste après un coup, n'est pas une fuite.
+            link.lost(now, p.first, me.fell || (me.blow && now < me.blow + kLinger) || fields_.at(me.scene).realm->fighting(me.id));
         }
         fields_.at(me.scene).realm->walk(me.id, me.dx, me.dy);
     }
@@ -356,16 +449,8 @@ void Host::step(uint64_t now, uint32_t tick_p95_us) {
         notes(now, f.first, f.second);
         if (!f.second.run.empty()) delve(now, f.first, f.second);
     }
-    if (tick_ % 10 == 0) {
-        for (auto& p : players_) {
-            const Field& f = fields_.at(p.second.scene);
-            const Body* b = f.realm->body(p.second.id);
-            const std::string zone = b ? zone_at(f, b->at.x) : std::string();
-            if (zone.empty() || zone == p.second.zone) continue;
-            p.second.zone = zone;
-            fact(now, p.first, "zone", {Value::of(zone), Value::of(true)});
-        }
-    }
+    for (auto& p : players_) lead(now, p.first, p.second);
+    if (tick_ % 10 == 0) for (auto& p : players_) watch(now, p.first, p.second);
     if (tick_ % 20 == 0) {  // chacun son tour : un trentième des dossiers chaque seconde
         size_t i = 0;
         for (auto& p : players_) if (i++ % 30 == tick_ / 20 % 30) link.keep(now, p.first, dossier(p.second));
@@ -381,11 +466,65 @@ std::string Host::zone_at(const Field& f, double x) const {
     return f.zones[size_t(std::clamp(cell, 0.0, double(f.zones.size() - 1)))];
 }
 
+Spot Host::place(const Field& f, const std::string& zone) {
+    const auto at = std::find(f.zones.begin(), f.zones.end(), zone);
+    return {at == f.zones.end() ? 0 : kCell * double(at - f.zones.begin()), 0, 0};
+}
+
+// Zéro : la personne s'en va, ou notre bail est fini. Ce qu'on n'a pas le droit de dire n'a pas eu lieu.
 uint64_t Host::fact(uint64_t now, const std::string& who, const char* kind, std::vector<Value> args) {
-    ++count.facts;
     const uint64_t n = link.fact(now, who, kind, std::move(args));
-    if (!n) errors.push_back(std::string("fait refusé : ") + kind);
+    const net::Body* b = n ? nullptr : link.find(who);
+    if (b && b->life == net::Body::Playing && link.up()) errors.push_back(std::string("fait refusé : ") + kind);
+    count.facts += n > 0;
     return n;
+}
+
+// Deux fois par seconde : où elle est, ce qu'elle tient en main, et si elle a bougé quand il ne fallait pas.
+void Host::watch(uint64_t now, const std::string& who, Player& p) {
+    const Field& f = fields_.at(p.scene);
+    const Body* b = f.realm->body(p.id);
+    const Hero* h = f.realm->hero(p.id);
+    if (!b || !h) return;
+    const Record& r = *h->record;
+    if (r.class_id != p.class_id || r.story.voie != p.voie) {
+        p.class_id = r.class_id;
+        p.voie = r.story.voie;
+        sheet(now, who, p);
+        link.keep(now, who, dossier(p));
+    }
+    if (p.still && apart(b->at.x, b->at.y, p.spot.x, p.spot.y) > kStir) {
+        p.still = false;
+        fact(now, who, "stirred", {});
+    }
+    const std::string zone = zone_at(f, b->at.x);
+    if (zone.empty() || zone == p.zone) return;
+    p.zone = zone;
+    fact(now, who, "zone", {Value::of(zone), Value::of(true)});
+}
+
+// ---------------------------------------------------------------- tomber, puis se réveiller au refuge
+
+// Personne ne l'a relevée à temps, ou elle y renonce. Le grand livre fait son baluchon là où elle est tombée, et dit où elle se réveille.
+void Host::fall(uint64_t now, const std::string& who, Player& p) {
+    p.fall = fact(now, who, "fell", {point(p.spot)});
+    count.falls += p.fall > 0;
+}
+
+void Host::lead(uint64_t now, const std::string& who, Player& p) {
+    if (p.fell && !p.fall && now >= p.fell + kGiveUp) fall(now, who, p);
+    if (p.wake.empty() || now < p.retry) return;
+    const Field& f = fields_.at(p.scene);
+    const bool here = std::count(f.zones.begin(), f.zones.end(), p.wake) > 0;
+    if (here || now >= p.road) {  // c'est dans cette région ; ou la route s'est refermée, et l'on se relève à l'arrivée de celle-ci
+        if (here || p.fell) put(p, place(f, p.wake));
+        p.wake.clear();
+        p.led = false;
+    } else if (!p.led) {
+        std::string why;
+        p.led = link.door(now, who, "refuge", why);
+        p.retry = now + kAgain;
+    }
 }
 
 // Un coup met en combat qui le donne et qui le reçoit. Le grand livre n'a pas besoin de chacun : un rappel suffit de temps en
@@ -425,15 +564,23 @@ void Host::notes(uint64_t now, uint64_t scene, Field& f) {
                     me.busy = now;
                     fact(now, p->first, "slain", std::move(args));
                 }
-            } else if (auto p = here.find(n.who); p != here.end() && f.run.empty()) {
-                fact(now, p->second->first, "fell", {});  // dans un donjon, l'issue du combat compte déjà la défaite
+            } else if (auto p = here.find(n.who); p != here.end()) {
+                Player& me = p->second->second;
+                me.dx = me.dy = 0;
+                if (!f.run.empty()) { ++f.falls[p->second->first]; continue; }  // dans un donjon, l'issue du combat compte la défaite
+                me.fell = now;  // rien n'est perdu tant que quelqu'un peut la relever
+                me.fall = 0;
+                me.spot = n.at;
+                me.still = false;
             }
-        } else if (n.kind == "quest_step") {
+        } else if (n.kind == "rise" || n.kind == "revive") {
+            if (auto p = here.find(n.who); p != here.end()) p->second->second.fell = p->second->second.fall = 0;
+        } else if (n.kind == "quest_done") {
             auto p = here.find(n.who);
-            const Hero* h = p != here.end() ? f.realm->hero(n.who) : nullptr;
-            if (!h || h->record->story.done.size() == p->second->second.quests) continue;
-            p->second->second.quests = h->record->story.done.size();
-            if (h->record->story.done.count(n.what)) fact(now, p->second->first, "quest", {Value::of(n.what)});
+            if (p == here.end()) continue;
+            std::vector<std::string> picks;
+            p->second->second.picks[n.what].swap(picks);
+            fact(now, p->second->first, "quest", {Value::of(n.what), Value::of(-1), texts(picks)});
         }
     }
 }
@@ -441,34 +588,36 @@ void Host::notes(uint64_t now, uint64_t scene, Field& f) {
 // ---------------------------------------------------------------- donjons
 
 void Host::delve(uint64_t now, uint64_t scene, Field& f) {
-    const auto here = present(scene);
-    const bool told = std::count(here.begin(), here.end(), f.teller) > 0;
+    const auto here = crowd(scene);
+    const auto stands = [&](const std::string& who) { const Unit* u = f.realm->unit(players_.at(who).id); return u && u->alive; };
     switch (f.stage) {
-        case Field::Idle:
-            if (here.empty()) { f.at = 0; return; }
+        case Field::Asking: case Field::Settling: return;  // la réponse viendra même si cette voix s'en va : ses faits partent avant elle
+        case Field::Idle: case Field::Over:
+            for (auto& who : here) if (!stands(who)) put(players_.at(who), {});  // entre deux combats, chacun se relève à l'entrée
+            if (here.empty() || f.stage == Field::Over) { f.at = 0; return; }
             if (!f.at) f.at = now + 4000;  // le temps que le groupe arrive
             if (now < f.at) return;
-            f.teller = here[0];
-            f.fact = fact(now, f.teller, "fight", {Value::of(f.run)});
-            f.stage = Field::Asking;
-            return;
-        case Field::Asking: case Field::Settling:
-            if (!told) f.stage = Field::Idle, f.at = now + 1000;  // sa voix est partie : une autre personne redemandera
+            // Une autre voix à chaque essai : la première a pu quitter l'expédition sans être encore sortie de la salle.
+            f.fact = fact(now, here[f.turn++ % here.size()], "fight", {Value::of(f.run)});
+            if (f.fact) f.stage = Field::Asking; else f.at = now + 1000;
             return;
         case Field::Fighting: {
-            bool standing = false;
-            for (auto& who : here) { const Unit* u = f.realm->unit(players_.at(who).id); standing |= u && u->alive; }
-            if (here.empty()) { f.stage = Field::Idle; f.at = 0; }
-            else if (f.foes <= 0 || !standing) {
-                f.won = f.foes <= 0;
-                f.teller = here[0];
-                f.fact = fact(now, f.teller, "settle", {Value::of(f.run), Value::of(f.fight), Value::of(f.won), Value::of(double(now - f.at) / 1000), texts(here), Value::map({})});  // ici, personne ne boit de sa ceinture
-                f.stage = Field::Settling;
-            } else return;
+            if (here.empty()) {  // tout le monde est parti : ce combat n'a pas eu lieu, et se redemandera
+                clear(f);
+                f.stage = Field::Idle;
+                f.at = 0;
+                return;
+            }
+            f.won = f.foes <= 0;
+            if (!f.won && std::any_of(here.begin(), here.end(), stands)) return;
+            std::vector<std::pair<std::string, Value>> tally;  // ici, personne ne boit de sa ceinture
+            for (auto& who : here) tally.emplace_back(who, Value::list({Value::of(f.falls[who]), Value::of(0)}));
+            f.fact = fact(now, here[f.turn++ % here.size()], "settle", {Value::of(f.run), Value::of(f.fight), Value::of(f.won), Value::of(double(now - f.at) / 1000), texts(here), Value::map({}), Value::map(std::move(tally))});
+            if (!f.fact) return;  // cette voix s'en va : une autre le dira au pas suivant
+            f.stage = Field::Settling;
             clear(f);
             return;
         }
-        case Field::Over: return;
     }
 }
 
@@ -482,27 +631,47 @@ void Host::clear(Field& f) {
 void Host::noted(uint64_t now, const net::Order& o) {
     ++count.noted;
     count.refused += !o.ok;
+    if (o.what == "fight" || o.what == "settle") {  // la réponse est à la salle, pas à la voix qui a parlé pour elle
+        for (auto& f : fields_) if (f.second.fact == o.n) return fought(now, f.first, f.second, o);
+        return;
+    }
     auto me = players_.find(o.who);
     if (me == players_.end()) return;
     Player& p = me->second;
+    const auto led = [&](const Value& to) { p.wake = to.text; p.road = now + kRoad; p.retry = now; };
     if (o.what == "do") {
-        if (o.n == p.fact) tell(p, p.asked, o.ok, o.value, o.why);
+        if (o.n != p.fact) return;
+        if (o.ok && (p.doing == "belt.use" || p.doing == "fall.reach")) {  // le sable coule, les mains dénouent : bouger arrête tout
+            p.still = true;
+            const Body* b = fields_.at(p.scene).realm->body(p.id);
+            p.spot = b ? b->at : Spot();
+        } else if (o.ok && (p.doing == "belt.arrive" || p.doing == "flare.come")) {
+            p.still = false;
+            led(o.value);
+        } else if (p.doing == "fall.untie") p.still = false;
+        return tell(p, p.asked, o.ok, o.value, o.why);
+    }
+    if (o.what == "fell") {
+        if (o.n != p.fall || !p.fell) return;  // relevée entre-temps
+        const Value* wake = o.value.find("wake");
+        led(wake ? *wake : Value());
+        if (!o.ok || p.wake.empty()) p.wake = p.zone;  // la règle n'en dit rien : on se relève dans la zone où l'on est
         return;
     }
-    Field& f = fields_.at(p.scene);
-    if (o.n != f.fact || (o.what != "fight" && o.what != "settle")) {
-        if (!o.ok && o.what != "slain") errors.push_back(o.what + " refusé à " + o.who + " : " + o.why);
-        return;
-    }
-    for (auto& who : present(p.scene)) tell(players_.at(who), 0, o.ok, o.value, o.what + " " + o.why);
+    if (!o.ok && o.what != "slain") errors.push_back(o.what + " refusé à " + o.who + " : " + o.why);
+}
+
+void Host::fought(uint64_t now, uint64_t scene, Field& f, const net::Order& o) {
+    for (auto& who : crowd(scene)) tell(players_.at(who), 0, o.ok, o.value, o.what + " " + o.why);
     const Value *fight = o.value.find("fight"), *spawn = o.value.find("spawn"), *over = o.value.find("over");
     if (o.what == "settle") {
         f.stage = o.ok && over && over->kind != Value::Null ? Field::Over : Field::Idle;
-        f.at = now + (f.won ? 2000 : 12000);  // après une défaite, le temps de se relever
+        f.at = now + (f.won ? 2000 : 12000);  // après une défaite, le temps de souffler
     } else if (o.ok && fight && spawn) {
         f.fight = fight->text;
         f.at = now;
         f.foes = 0;
+        f.falls.clear();
         f.stage = Field::Fighting;
         ++count.fights;
         bool whole = true;

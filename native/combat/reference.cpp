@@ -4,6 +4,7 @@
 #include <set>
 
 #include "combat.h"
+#include "temper.h"
 
 namespace aelyra {
 namespace {
@@ -104,6 +105,7 @@ bool parse_ability(const Json& j, Ability& a, std::string& error, bool with_comb
     a.gauge_refund = int(j["gauge_refund"].num());
     a.priority = int(j["priority"].num());
     a.needs_guard = j["requires"].str() == "recent_guard";
+    a.needs_echo = j["requires"].str() == "echo";
     a.interruptible = j["interruptible"].truthy();
     a.ground = j["ground"].truthy();
     const Json& shape = j["shape"];
@@ -127,6 +129,7 @@ bool parse_ability(const Json& j, Ability& a, std::string& error, bool with_comb
         fx.radius = e["radius_m"].num();
         fx.distance = e["distance_m"].num();
         fx.tick = e["tick_s"].num();
+        fx.lands = e["lands"].truthy();
         fx.damage_pct = e["damage_pct"].num();
         fx.heal_pct = e["heal_pct"].num();
         fx.status_value = e["status_value"].num();
@@ -271,13 +274,14 @@ bool Reference::character(const Build& b, Stats& out, std::string& error) const 
     double weapon = 0, armor = 0;
     // Même ordre d'addition que la référence : l'ordre alphabétique des emplacements n'y change qu'un arrondi.
     for (auto& g : gear) {
-        const Json* e = row("equipment", g.second);
-        const Json* item = row("items", g.second);
-        if (!e || !item || (*e)["slot"].str() != g.first) return fail("Emplacement invalide : " + g.second);
+        const auto [base, tier] = untemper(g.second);
+        const Json* e = row("equipment", base);
+        const Json* item = row("items", base);
+        if (!e || !item || (*e)["slot"].str() != g.first || tier > temper_most(eq, (*item)["rarity"].str())) return fail("Emplacement invalide : " + g.second);
         const std::string& owner = (*e)["class_id"].str();
         if (!owner.empty() && owner != b.class_id) return fail("Cette pièce appartient à une autre classe");
         if ((*item)["min_level"].num() > b.level) return fail("Niveau insuffisant pour " + (*item)["name"].str());
-        double value = curve((*e)["item_level"].num()) * eq["rarity_mult"][(*item)["rarity"].str()].num() * eq["slot_weight"][g.first].num();
+        double value = curve((*e)["item_level"].num()) * eq["rarity_mult"][(*item)["rarity"].str()].num() * eq["slot_weight"][g.first].num() * temper_gain(eq, tier);
         (g.first == "weapon" ? weapon : armor) += value;
         const Json& legend = (*e)["legendary_effect"];
         if (legend.kind == Json::Object) extra[legend["ability_id"].str()] = &legend["mods"];
@@ -348,24 +352,34 @@ bool Reference::character(const Build& b, Stats& out, std::string& error) const 
     return true;
 }
 
-bool Reference::creature(const std::string& id, const std::string& variant, int level, double hp_mult, double power_mult, Stats& out, std::string& error) const {
+bool Reference::creature(const std::string& id, const std::string& variant, int level, double hp_mult, double power_mult, Stats& out, std::string& error,
+                         const std::string& age) const {
     const Json *look = row("creatures", id), *fight = row("creature_combat", id);
     if (!look || !fight) { error = "Créature sans fiche de combat"; return false; }
     const Json* v = nullptr;
     for (auto& r : (*fight)["variants"].items) if (r["id"].str() == variant) v = &r;
     if (!v && variant != "base") { error = "Variante inconnue"; return false; }
+    const Json& ages = data_.at("creature_combat")["ages"];
+    const Json* old = nullptr;
+    for (auto& r : ages["records"].items) if (r["id"].str() == age) old = &r;
+    if (!old || ((*fight)["boss"].truthy() && age != "adult")) { error = "Âge inconnu"; return false; }
     out = Stats();
     out.key = id;
+    out.age = age;
+    out.size = (*old)["size"].num(1);
     out.variant = variant;
-    out.name = v ? (*v)["name"].str() : (*look)["name"].str();
-    out.level = level > 0 ? level : int((*look)["level"].num(1));
+    out.name = (*old)["name"].str();
+    const size_t gap = out.name.find("{name}");
+    if (gap == std::string::npos) { error = "Âge sans nom"; return false; }
+    out.name.replace(gap, 6, v ? (*v)["name"].str() : (*look)["name"].str());
+    out.level = std::max(1, (level > 0 ? level : int((*look)["level"].num(1))) + int((*old)["level"].num()));
     double grow = curve(out.level);
-    out.hp = (*fight)["hp"].num() * grow * (v ? (*v)["hp_mult"].num(1) : 1) * hp_mult;
-    out.power = (*fight)["power"].num() * grow * (v ? (*v)["power_mult"].num(1) : 1) * power_mult;
-    out.speed = (*fight)["speed_mps"].num() * (v ? (*v)["speed_mult"].num(1) : 1);
+    out.hp = (*fight)["hp"].num() * grow * (v ? (*v)["hp_mult"].num(1) : 1) * (*old)["hp_mult"].num(1) * hp_mult;
+    out.power = (*fight)["power"].num() * grow * (v ? (*v)["power_mult"].num(1) : 1) * (*old)["power_mult"].num(1) * power_mult;
+    out.speed = (*fight)["speed_mps"].num() * (v ? (*v)["speed_mult"].num(1) : 1) * (*old)["speed_mult"].num(1);
     out.armor = (*fight)["armor"].num();
-    out.radius = (*fight)["radius_m"].num();
-    out.poise_max = (*fight)["poise_max"].num();
+    out.radius = (*fight)["radius_m"].num() * out.size;
+    out.poise_max = (*fight)["poise_max"].num() * (*old)["poise_mult"].num(1);
     out.aggro = (*fight)["aggro_m"].num();
     out.leash = (*fight)["leash_m"].num();
     out.boss = (*fight)["boss"].truthy();
@@ -404,6 +418,11 @@ bool Reference::creature(const std::string& id, const std::string& variant, int 
     for (auto& j : (*fight)["attacks"].items) {
         Ability a;
         if (!parse_ability(j, a, error)) return false;
+        // Un coup à la mesure de la créature : la marque au sol est celle qui touche.
+        a.cast *= (*old)["cast_mult"].num(1);
+        if (a.range <= ages["melee_m"].num()) a.range *= out.size;
+        a.width *= out.size;
+        a.radius *= out.size;
         out.abilities.push_back(std::move(a));
     }
     std::sort(out.abilities.begin(), out.abilities.end(), [](const Ability& a, const Ability& b) {
