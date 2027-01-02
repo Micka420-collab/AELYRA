@@ -10,9 +10,10 @@ namespace aelyra::world {
 
 // Noms des modules bâtis, dans l'ordre de `Part`. Les tables et les sorties les écrivent en toutes lettres.
 inline constexpr const char* kPartNames[] = {"pier", "arch", "wall", "slab", "stair", "hoop", "rubble", "lintel", "altar", "brazier", "basin", "kiln", "shelf", "channel", "rib", "cache",
-    "house", "stall", "boat", "dock", "lamp", "fence", "tent", "mast", "well", "crate", "bench", "anchor", "sign", "walkway"};
+    "house", "stall", "boat", "dock", "lamp", "fence", "tent", "mast", "well", "crate", "bench", "anchor", "sign", "walkway",
+    "hall", "townhouse", "spire", "palace", "belfry", "rampart", "steps", "parapet", "banner", "pennant", "garland", "junk", "stage", "pavilion", "broken_bridge"};
 inline constexpr size_t kPartCount = sizeof kPartNames / sizeof *kPartNames;
-static_assert(kPartCount == size_t(Part::Walkway) + 1, "un nom par module");
+static_assert(kPartCount == size_t(Part::BrokenBridge) + 1, "un nom par module");
 
 inline void put(std::string& o, const char* format, ...) __attribute__((format(printf, 2, 3)));
 inline void put(std::string& o, const char* format, ...) {

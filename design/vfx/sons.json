@@ -1,0 +1,31 @@
+{
+  "sens": "Un son par ligne. force : niveau dans le mélange, les fichiers sortant tous à la même crête. priorite : 5 ne se coupe jamais, 1 se coupe en premier quand trop de sons jouent. variations : versions tirées au sort pour ne pas se répéter. distance : mètres au-delà desquels on n'entend plus rien. repere : ce autour de quoi la recette est écrite, le joueur (par défaut), le contact ou la cible. garde : pour un impact, part des sons précédents qui reste audible. duree : écrite par tools/vfx/sons.py --fiche.",
+  "sons": {
+    "ab_sword_1_geste": {"famille": "geste", "force": 0.36, "duree": 0.21, "priorite": 3, "variations": 3, "distance": 18},
+    "ab_sword_1_impact": {"famille": "impact", "force": 0.42, "duree": 0.29, "priorite": 4, "variations": 3, "repere": "contact", "garde": 0.45, "distance": 30},
+    "ab_sword_1_couture": {"famille": "matiere", "force": 0.33, "duree": 0.49, "priorite": 2, "variations": 3, "distance": 14},
+    "ab_sword_6_geste": {"famille": "geste", "force": 0.44, "duree": 0.55, "priorite": 3, "variations": 3, "distance": 20},
+    "ab_sword_6_impact": {"famille": "impact", "force": 0.52, "duree": 0.4, "priorite": 4, "variations": 3, "repere": "contact", "garde": 0.4, "distance": 34},
+    "ab_sword_6_couture": {"famille": "matiere", "force": 0.37, "duree": 0.77, "priorite": 2, "variations": 3, "distance": 16},
+    "ab_sword_8_point_01": {"famille": "matiere", "force": 0.25, "duree": 0.1, "priorite": 3, "variations": 1, "distance": 24},
+    "ab_sword_8_point_02": {"famille": "matiere", "force": 0.26, "duree": 0.09, "priorite": 3, "variations": 1, "distance": 24},
+    "ab_sword_8_point_03": {"famille": "matiere", "force": 0.27, "duree": 0.09, "priorite": 3, "variations": 1, "distance": 24},
+    "ab_sword_8_point_04": {"famille": "matiere", "force": 0.28, "duree": 0.09, "priorite": 3, "variations": 1, "distance": 24},
+    "ab_sword_8_point_05": {"famille": "matiere", "force": 0.29, "duree": 0.09, "priorite": 3, "variations": 1, "distance": 24},
+    "ab_sword_8_point_06": {"famille": "matiere", "force": 0.3, "duree": 0.09, "priorite": 3, "variations": 1, "distance": 24},
+    "ab_sword_8_point_07": {"famille": "matiere", "force": 0.31, "duree": 0.1, "priorite": 3, "variations": 1, "distance": 24},
+    "ab_sword_8_point_08": {"famille": "matiere", "force": 0.32, "duree": 0.1, "priorite": 3, "variations": 1, "distance": 24},
+    "ab_sword_8_point_09": {"famille": "matiere", "force": 0.33, "duree": 0.1, "priorite": 3, "variations": 1, "distance": 24},
+    "ab_sword_8_point_10": {"famille": "matiere", "force": 0.34, "duree": 0.1, "priorite": 3, "variations": 1, "distance": 24},
+    "ab_sword_8_point_11": {"famille": "matiere", "force": 0.35, "duree": 0.1, "priorite": 3, "variations": 1, "distance": 24},
+    "ab_sword_8_point_12": {"famille": "matiere", "force": 0.22, "duree": 0.07, "priorite": 3, "variations": 1, "distance": 24},
+    "ab_sword_8_appel": {"famille": "appel", "force": 0.32, "duree": 0.56, "priorite": 4, "variations": 1, "distance": 30},
+    "ab_sword_8_impact": {"famille": "impact", "force": 1.0, "duree": 1.11, "priorite": 5, "variations": 3, "garde": 0, "distance": 60},
+    "ab_sword_8_gravats": {"famille": "debris", "force": 0.46, "duree": 2.28, "priorite": 2, "variations": 1, "distance": 28},
+    "ab_sword_8_fils": {"famille": "matiere", "force": 0.3, "duree": 0.71, "priorite": 2, "variations": 1, "distance": 22},
+    "ab_sword_8_recoudre": {"famille": "matiere", "force": 0.38, "duree": 1.63, "priorite": 3, "variations": 1, "distance": 24},
+    "corps_recule_leger": {"famille": "corps", "force": 0.16, "duree": 0.37, "priorite": 2, "variations": 3, "repere": "cible", "distance": 16},
+    "corps_recule_lourd": {"famille": "corps", "force": 0.21, "duree": 0.49, "priorite": 2, "variations": 3, "repere": "cible", "distance": 18},
+    "corps_chute": {"famille": "corps", "force": 0.52, "duree": 1.12, "priorite": 3, "variations": 3, "repere": "cible", "distance": 26}
+  }
+}

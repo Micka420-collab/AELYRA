@@ -92,7 +92,7 @@
       "zone_id": "orea_heights",
       "npc_id": "hedra",
       "weeks": [1, 52],
-      "objective": "Emmener la classe d’Hédra jusqu’aux hauteurs, et la ramener entière",
+      "objective": "Emmener la classe d’Ardoiselle jusqu’aux hauteurs, et la ramener entière",
       "reward_items": ["rib_bread"],
       "offer": [
         {"id": "l01", "speaker": "hedra", "text": "Une corde, un sifflet, et toute ma classe. Tu tiens le bout de la corde. Ne la lâche pas, même pour te gratter le nez. Ils attendent ça."}
@@ -171,12 +171,12 @@
       "zone_id": "orea_quay",
       "npc_id": "celeste",
       "weeks": [2, 50],
-      "objective": "Tenir la toile pendant que Céleste coud",
+      "objective": "Tenir la toile pendant que Faufiline coud",
       "reward_items": ["living_fiber"],
       "offer": [
         {"id": "l01", "speaker": "celeste", "text": "J’ai besoin de deux mains qui ne me posent pas de questions. Ou une seule question. Choisis-la bien."}
       ],
-      "twist": "Dans l’ourlet, tes doigts trouvent un petit papier plié, cousu là il y a longtemps. Céleste ne l’a pas vu.",
+      "twist": "Dans l’ourlet, tes doigts trouvent un petit papier plié, cousu là il y a longtemps. Faufiline ne l’a pas vu.",
       "answers": [
         {
           "id": "tell",
@@ -380,9 +380,9 @@
       "answers": [
         {
           "id": "say_212",
-          "label": "Donner raison à Evrard",
+          "label": "Donner raison à Luciolin",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "Quelque part dans l’escalier, un hurlement de joie. En bas, Alva pose son seau, très calmement, et commence à monter."}
+            {"id": "l01", "speaker": "narrator", "text": "Quelque part dans l’escalier, un hurlement de joie. En bas, Lampyrelle pose son seau, très calmement, et commence à monter."}
           ],
           "again": [
             {"id": "l01", "speaker": "alva", "text": "Deux cent douze, tu avais dit. Il en a fait une affiche. Elle est encadrée. Dans ma chambre."}
@@ -390,7 +390,7 @@
         },
         {
           "id": "say_213",
-          "label": "Donner raison à Alva",
+          "label": "Donner raison à Lampyrelle",
           "reply": [
             {"id": "l01", "speaker": "alva", "text": "Ha ! … Ne lui dis pas tout de suite. Laisse-moi choisir le moment. Je pense à son anniversaire."}
           ],
@@ -420,7 +420,7 @@
       "answers": [
         {
           "id": "soren_cat",
-          "label": "Confier le chat à Soren",
+          "label": "Confier le chat à Digueval",
           "reply": [
             {"id": "l01", "speaker": "soren", "text": "Je n’ai pas le temps pour un… Il s’est assis sur mon registre. Il s’est assis sur l’article trois. Bon."}
           ],
@@ -450,7 +450,7 @@
       "zone_id": "amber_paths",
       "npc_id": "tiberon",
       "weeks": [2, 31],
-      "objective": "Suivre la carte que Tiberon vient d’acheter",
+      "objective": "Suivre la carte que Cartemond vient d’acheter",
       "reward_items": ["jade_shard"],
       "offer": [
         {"id": "l01", "speaker": "tiberon", "text": "Je l’ai payée trois sous. Le vendeur riait. Je sais ce que cela veut dire. Allez-y quand même : il riait peut-être de bonheur."}
@@ -551,7 +551,7 @@
         },
         {
           "id": "keep_air",
-          "label": "La reboucher, pour Ysmée",
+          "label": "La reboucher, pour Ysonée",
           "reply": [
             {"id": "l01", "speaker": "ysmee", "text": "C’est la cuisine de ma… Je ne sais pas de qui. … Laisse-moi une minute avec elle. Bouchon ouvert."}
           ],
@@ -618,7 +618,7 @@
       "offer": [
         {"id": "l01", "speaker": "mahe", "text": "Goûte. Je veux la vérité. Enfin, commence par un compliment, et puis la vérité. Laisse un blanc entre les deux."}
       ],
-      "twist": "Le troisième beignet sonne quand on le pose. Mahé te regarde, les yeux brillants, de la farine jusqu’aux oreilles.",
+      "twist": "Le troisième beignet sonne quand on le pose. Vadrille te regarde, les yeux brillants, de la farine jusqu’aux oreilles.",
       "answers": [
         {
           "id": "brick_truth",
@@ -737,13 +737,13 @@
       "offer": [
         {"id": "l01", "speaker": "garance", "text": "Une de mes bêtes met bas cette nuit. Je n’ai pas besoin de quelqu’un de fort. J’ai besoin de quelqu’un de calme. À défaut, de silencieux."}
       ],
-      "twist": "Le petit est là. Il ne respire pas. Garance ne dit rien. La mère te regarde, toi.",
+      "twist": "Le petit est là. Il ne respire pas. Crinolande ne dit rien. La mère te regarde, toi.",
       "answers": [
         {
           "id": "blow",
           "label": "Souffler dans ses naseaux",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "Rien. Rien. Puis un éternuement, en pleine figure. Garance s’assoit par terre et rit sans bruit."}
+            {"id": "l01", "speaker": "narrator", "text": "Rien. Rien. Puis un éternuement, en pleine figure. Crinolande s’assoit par terre et rit sans bruit."}
           ],
           "again": [
             {"id": "l01", "speaker": "garance", "text": "Le petit qui a éternué sur toi court partout. Il éternue sur tout le monde. Je crois que c’est sa façon de dire merci."}
@@ -791,12 +791,12 @@
         },
         {
           "id": "move_sign",
-          "label": "Le rapporter à Maëlys, avec les fleurs",
+          "label": "Le rapporter à Relisène, avec les fleurs",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "Le lendemain, chez Maëlys, les fleurs sont fraîches. Personne n’a vu entrer qui que ce soit."}
+            {"id": "l01", "speaker": "narrator", "text": "Le lendemain, chez Relisène, les fleurs sont fraîches. Personne n’a vu entrer qui que ce soit."}
           ],
           "again": [
-            {"id": "l01", "speaker": "nyra", "text": "Les fleurs du panneau changent toujours, chez Maëlys. Elle a monté la garde. Elle s’endort à chaque fois."}
+            {"id": "l01", "speaker": "nyra", "text": "Les fleurs du panneau changent toujours, chez Relisène. Elle a monté la garde. Elle s’endort à chaque fois."}
           ]
         }
       ],
@@ -950,7 +950,7 @@
             {"id": "l01", "speaker": "narrator", "text": "Il se réveille, mange la feuille, et part en direction du refuge. Il a l’air cultivé."}
           ],
           "again": [
-            {"id": "l01", "speaker": "draven", "text": "On m’a rapporté qu’un acarien suit la classe d’Hédra, collé à la vitre. Il grossit beaucoup pendant les dictées."}
+            {"id": "l01", "speaker": "draven", "text": "On m’a rapporté qu’un acarien suit la classe d’Ardoiselle, collé à la vitre. Il grossit beaucoup pendant les dictées."}
           ]
         },
         {
@@ -1273,7 +1273,7 @@
       "offer": [
         {"id": "l01", "speaker": "ondree", "text": "Elles ferment leurs plaques, et elles attendent. On ne force pas une Carapace. On l’ennuie. L’un frappe, l’autre bâille. Puis on échange."}
       ],
-      "twist": "La seconde s’est refermée sur l’épée d’une élève d’Ondrée. L’élève tient encore la poignée. Depuis ce matin. Elle ne veut pas en parler.",
+      "twist": "La seconde s’est refermée sur l’épée d’une élève d’Estocandre. L’élève tient encore la poignée. Depuis ce matin. Elle ne veut pas en parler.",
       "answers": [
         {
           "id": "tickle",
@@ -1628,7 +1628,7 @@
             {"id": "l01", "speaker": "narrator", "text": "Quatre toits, trois girouettes. La dernière salue votre départ en grinçant. Elle pointe vers vous, puis vers le large, puis vers vous."}
           ],
           "again": [
-            {"id": "l01", "speaker": "orsane", "text": "Le coq du dernier toit suit mon bateau des yeux. Enfin, du bec. Lisane lui dit bonjour. Il grince."}
+            {"id": "l01", "speaker": "orsane", "text": "Le coq du dernier toit suit mon bateau des yeux. Enfin, du bec. Contrelise lui dit bonjour. Il grince."}
           ]
         }
       ],
@@ -2076,7 +2076,7 @@
       "offer": [
         {"id": "l01", "speaker": "perrine", "text": "Midi, huit clients, et la marée vient de passer. Prends la barque. Ce qui se mange, ce qui brûle, ce qui se raconte. Dans cet ordre."}
       ],
-      "twist": "Au bout de ta gaffe, une enseigne : « Chez Perrine ». Elle n’a jamais eu de café à elle. Enfin, pas avant.",
+      "twist": "Au bout de ta gaffe, une enseigne : « Chez Renversine ». Elle n’a jamais eu de café à elle. Enfin, pas avant.",
       "answers": [
         {
           "id": "hang_sign",
@@ -2092,7 +2092,7 @@
           "id": "hide_sign",
           "label": "Attendre un bon jour pour la lui donner",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "Tu la caches sous la bâche. Au service suivant, Perrine pose un torchon propre dessus. Elle l’avait vue dès le départ."}
+            {"id": "l01", "speaker": "narrator", "text": "Tu la caches sous la bâche. Au service suivant, Renversine pose un torchon propre dessus. Elle l’avait vue dès le départ."}
           ],
           "again": [
             {"id": "l01", "speaker": "perrine", "text": "Il y a quelque chose sous ma bâche. Je ne regarde pas. J’attends que la personne qui l’a mis là trouve ça drôle."}
@@ -2670,7 +2670,7 @@
         {"id": "l01", "speaker": "bridge_keeper", "text": "Trois personnes veulent traverser, et elles ont peur. De moi ! C’est merveilleux. C’est terrible. Tenez-leur la main, je vais essayer de crier doucement.", "when": {"not_flag": ["bridge_hidden"]}},
         {"id": "l02", "speaker": "bridge_keeper", "text": "Trois personnes ont deviné, pour le pont. Elles ont juré de se taire. Elles ont quand même peur de moi. Je suis si flatté. Tenez-leur la main.", "when": {"flag": ["bridge_hidden"]}}
       ],
-      "twist": "Au milieu, la dernière s’arrête net. Elle regarde le vide, elle regarde Josué, et elle se met à crier, elle aussi.",
+      "twist": "Au milieu, la dernière s’arrête net. Elle regarde le vide, elle regarde Rappeloin, et elle se met à crier, elle aussi.",
       "answers": [
         {
           "id": "scream_too",
@@ -2733,7 +2733,7 @@
             {"id": "l01", "speaker": "narrator", "text": "Il la regarde. Il regarde le trou. Trois cents ans que ses mains font l’inverse. Le premier clou est de travers. Le deuxième est parfait."}
           ],
           "again": [
-            {"id": "l01", "speaker": "nyra", "text": "Il y a un Pontier qui remet les planches, la nuit. Une par une. Josué crie moins fort quand il travaille. Par respect pour le bruit des clous."}
+            {"id": "l01", "speaker": "nyra", "text": "Il y a un Pontier qui remet les planches, la nuit. Une par une. Rappeloin crie moins fort quand il travaille. Par respect pour le bruit des clous."}
           ]
         }
       ],
@@ -2756,7 +2756,7 @@
       "offer": [
         {"id": "l01", "speaker": "aurele", "text": "Le mur d’appui. Quatre épaules, une nuit. D’habitude, on ne demande pas. On m’a dit qu’on pouvait. Donc je demande. … Voilà. C’était long."}
       ],
-      "twist": "Vers deux heures, le mur pousse un peu plus. Aurèle arrive, déjà en manteau, et dit très vite : « Ça va, je m’en occupe. »",
+      "twist": "Vers deux heures, le mur pousse un peu plus. Tiendebout arrive, déjà en manteau, et dit très vite : « Ça va, je m’en occupe. »",
       "answers": [
         {
           "id": "send_back",
@@ -2803,7 +2803,7 @@
           "id": "honest",
           "label": "Répondre pour de vrai",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "Tu envoies tout : la fuite du toit, le genou de Brisequille, la soupe trop salée. Les autres lumières clignotent longtemps. On dirait qu’elles rient."}
+            {"id": "l01", "speaker": "narrator", "text": "Tu envoies tout : la fuite du toit, le genou de Toisefond, la soupe trop salée. Les autres lumières clignotent longtemps. On dirait qu’elles rient."}
           ],
           "again": [
             {"id": "l01", "speaker": "nacre", "text": "Ton message sur la soupe a fait le tour des huit cités. On m’en demande des nouvelles tous les soirs. Elle va mieux. J’ai transmis."}
@@ -2813,7 +2813,7 @@
           "id": "and_you",
           "label": "« Et vous ? »",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "Un silence. Une lumière, puis une autre, puis toutes. Cela dure jusqu’à l’aube. Nacre n’a plus d’huile, plus de page, et un sourire immense."}
+            {"id": "l01", "speaker": "narrator", "text": "Un silence. Une lumière, puis une autre, puis toutes. Cela dure jusqu’à l’aube. Désastride n’a plus d’huile, plus de page, et un sourire immense."}
           ],
           "again": [
             {"id": "l01", "speaker": "nacre", "text": "Depuis ton « Et vous ? », j’ai commandé un deuxième tonneau d’huile. Et des cahiers. Et un tabouret plus confortable."}
@@ -3054,7 +3054,7 @@
           "id": "leave_one",
           "label": "Lui en laisser un",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "Il choisit la casquette de Soren. Il la met sur le plus gros caillou, recule, et la redresse un peu. On dirait qu’il écoute un discours."}
+            {"id": "l01", "speaker": "narrator", "text": "Il choisit la casquette de Digueval. Il la met sur le plus gros caillou, recule, et la redresse un peu. On dirait qu’il écoute un discours."}
           ],
           "again": [
             {"id": "l01", "speaker": "soren", "text": "Le crabe a gardé ma casquette. Il l’a mise sur un caillou. Le caillou fait une tête… C’est moi. C’est exactement moi."}
@@ -3094,7 +3094,7 @@
           "id": "fold_in",
           "label": "Finir le pli comme si de rien n’était",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "Vous pliez la voile, les bosses et les rires avec. Céleste tapote le paquet. « Drôle de toile. Elle a faim, je crois. »"}
+            {"id": "l01", "speaker": "narrator", "text": "Vous pliez la voile, les bosses et les rires avec. Faufiline tapote le paquet. « Drôle de toile. Elle a faim, je crois. »"}
           ],
           "again": [
             {"id": "l01", "speaker": "celeste", "text": "Les petites bosses de la grande voile ont demandé quand on la lave. Je la lave toutes les semaines, maintenant. Elle n’est jamais sale."}
@@ -3104,7 +3104,7 @@
           "id": "big_wave",
           "label": "Faire une vague avec les quatre coins",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "Un, deux, trois. La toile claque. Cinq enfants décollent d’un mètre en hurlant de joie. Céleste pose son aiguille. « Encore. »"}
+            {"id": "l01", "speaker": "narrator", "text": "Un, deux, trois. La toile claque. Cinq enfants décollent d’un mètre en hurlant de joie. Faufiline pose son aiguille. « Encore. »"}
           ],
           "again": [
             {"id": "l01", "speaker": "celeste", "text": "On me demande la vague. Des grands, surtout. Hier, trois notaires. J’ai dû fixer un poids maximum."}
@@ -3304,7 +3304,7 @@
           "id": "both_closed",
           "label": "Fermer aussi les yeux",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "Main dans la main, un pas après l’autre. Vous touchez enfin une porte. Quelqu’un ouvre. « Vous êtes en avance », dit Nyra."}
+            {"id": "l01", "speaker": "narrator", "text": "Main dans la main, un pas après l’autre. Vous touchez enfin une porte. Quelqu’un ouvre. « Vous êtes en avance », dit Nordévie."}
           ],
           "again": [
             {"id": "l01", "speaker": "nyra", "text": "J’ai noté votre sentier : « À faire à deux, les yeux fermés. » C’est devenu le plus fréquenté de ma carte. Je n’y mets plus de panneaux."}
@@ -3330,16 +3330,16 @@
       "offer": [
         {"id": "l01", "speaker": "alva", "text": "Deux seaux, une corde, une poulie. Quand l’un monte, l’autre descend. Parlez-vous. Mon frère et moi, on a essayé sans : on a repeint la même fenêtre dix fois."}
       ],
-      "twist": "Les deux seaux s’arrêtent à la même hauteur, devant une fenêtre. Derrière, Alva et Evrard boivent le thé, côte à côte, sans dire un mot, ravis.",
+      "twist": "Les deux seaux s’arrêtent à la même hauteur, devant une fenêtre. Derrière, Lampyrelle et Luciolin boivent le thé, côte à côte, sans dire un mot, ravis.",
       "answers": [
         {
           "id": "keep_secret",
           "label": "Continuer à peindre, l’air de rien",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "Alva vous voit. Elle pose un doigt sur ses lèvres. Evrard lève sa tasse. Puis ils se tournent le dos, pour la forme."}
+            {"id": "l01", "speaker": "narrator", "text": "Lampyrelle vous voit. Elle pose un doigt sur ses lèvres. Luciolin lève sa tasse. Puis ils se tournent le dos, pour la forme."}
           ],
           "again": [
-            {"id": "l01", "speaker": "alva", "text": "On m’a dit que vous n’aviez rien raconté, pour le thé. Merci. Evrard et moi, on est fâchés. Tous les jours, à quatre heures. Avec des biscuits."}
+            {"id": "l01", "speaker": "alva", "text": "On m’a dit que vous n’aviez rien raconté, pour le thé. Merci. Luciolin et moi, on est fâchés. Tous les jours, à quatre heures. Avec des biscuits."}
           ]
         },
         {
@@ -3349,7 +3349,7 @@
             {"id": "l01", "speaker": "narrator", "text": "Ils sursautent. Ils crient en même temps que c’est l’autre qui a commencé. Puis on vous passe deux tasses par la fenêtre."}
           ],
           "again": [
-            {"id": "l01", "speaker": "alva", "text": "Il y a deux tasses de plus sur l’étagère, maintenant. Evrard dit que c’est moi qui les ai mises. Je dis que c’est lui. On ne tranchera pas."}
+            {"id": "l01", "speaker": "alva", "text": "Il y a deux tasses de plus sur l’étagère, maintenant. Luciolin dit que c’est moi qui les ai mises. Je dis que c’est lui. On ne tranchera pas."}
           ]
         }
       ],
@@ -3493,16 +3493,16 @@
       "offer": [
         {"id": "l01", "speaker": "odrel", "text": "J’avais une liste dans la poche, le jour où je suis descendu. Pain, clou, parapluie. Les magasins ont bougé. La liste, non. Tu m’accompagnes ?"}
       ],
-      "twist": "Au dos de la liste, une quatrième ligne, presque effacée : « Dire à Maro que ». Rien après. Odrel la regarde comme une marche qui manque.",
+      "twist": "Au dos de la liste, une quatrième ligne, presque effacée : « Dire à Mailleroc que ». Rien après. Finijour la regarde comme une marche qui manque.",
       "answers": [
         {
           "id": "ask_maro",
-          "label": "Proposer d’aller voir Maro quand même",
+          "label": "Proposer d’aller voir Mailleroc quand même",
           "reply": [
-            {"id": "l01", "speaker": "odrel", "text": "« Maro, j’ai quelque chose à te dire, et j’ai oublié quoi. » … Il va rire. Il va rire pendant une heure. C’est peut-être ça que je voulais lui dire."}
+            {"id": "l01", "speaker": "odrel", "text": "« Mailleroc, j’ai quelque chose à te dire, et j’ai oublié quoi. » … Il va rire. Il va rire pendant une heure. C’est peut-être ça que je voulais lui dire."}
           ],
           "again": [
-            {"id": "l01", "speaker": "odrel", "text": "Maro a ri. Pendant deux heures. Après, il a sorti sa propre liste. Dernière ligne : « Demander à Odrel ce qu’il voulait me dire. »"}
+            {"id": "l01", "speaker": "odrel", "text": "Mailleroc a ri. Pendant deux heures. Après, il a sorti sa propre liste. Dernière ligne : « Demander à Finijour ce qu’il voulait me dire. »"}
           ]
         },
         {
@@ -3512,7 +3512,7 @@
             {"id": "l01", "speaker": "narrator", "text": "Il réfléchit longtemps. Il écrit. Il plie la liste avant que tu puisses lire. « Je suis en retard, dit-il, mais la phrase est meilleure. »"}
           ],
           "again": [
-            {"id": "l01", "speaker": "odrel", "text": "J’ai donné la liste à Maro. Il l’a encadrée, à l’envers, pour que personne ne lise. Il la retourne quand il croit que je dors."}
+            {"id": "l01", "speaker": "odrel", "text": "J’ai donné la liste à Mailleroc. Il l’a encadrée, à l’envers, pour que personne ne lise. Il la retourne quand il croit que je dors."}
           ]
         }
       ],
@@ -3615,13 +3615,13 @@
       "offer": [
         {"id": "l01", "speaker": "anatole", "text": "On s’arrête quatre minutes. C’est juste assez pour quatre banquettes. Personne ne s’assoit dessus, remarquez. Ce n’est pas une raison."}
       ],
-      "twist": "Sous la quatrième banquette, une miette. Fraîche. Anatole la regarde comme on regarde un phare.",
+      "twist": "Sous la quatrième banquette, une miette. Fraîche. Horodatin la regarde comme on regarde un phare.",
       "answers": [
         {
           "id": "follow_crumb",
           "label": "Suivre les miettes",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "Elles mènent à un écolier, caché pour sécher l’arithmétique. « C’est toujours vide, ici. » Anatole lui fait réciter la table de huit. À l’heure."}
+            {"id": "l01", "speaker": "narrator", "text": "Elles mènent à un écolier, caché pour sécher l’arithmétique. « C’est toujours vide, ici. » Horodatin lui fait réciter la table de huit. À l’heure."}
           ],
           "again": [
             {"id": "l01", "speaker": "anatole", "text": "J’ai un passager clandestin, le mardi. Huit ans. Il récite ses tables entre les arrêts. J’ai écrit au tableau : « Vide, ou presque. »"}
@@ -3700,7 +3700,7 @@
           "id": "cut_hole",
           "label": "Percer un petit trou au milieu du géranium",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "Un œil apparaît dans la fleur. Il regarde passer les visiteurs tout l’après-midi. On félicite Rosalie pour le réalisme."}
+            {"id": "l01", "speaker": "narrator", "text": "Un œil apparaît dans la fleur. Il regarde passer les visiteurs tout l’après-midi. On félicite Façadine pour le réalisme."}
           ],
           "again": [
             {"id": "l01", "speaker": "rosalie", "text": "On me complimente beaucoup pour le géranium. Il cligne. J’ai dit que c’était une technique. J’en ai fait quatre autres, pour ses cousins."}
@@ -3815,7 +3815,7 @@
       "objective": "Tenir la porte d’Aumelin à deux, pour cinq arrivées",
       "reward_items": ["jade_shard", "rib_bread"],
       "offer": [
-        {"id": "l01", "speaker": "suzon", "text": "Basile a mal au dos, moi au coude. Il faut deux personnes pour les poignées. C’est simple : on tourne ensemble, on sourit ensemble, on ne se vexe pas."}
+        {"id": "l01", "speaker": "suzon", "text": "Soucoupin a mal au dos, moi au coude. Il faut deux personnes pour les poignées. C’est simple : on tourne ensemble, on sourit ensemble, on ne se vexe pas."}
       ],
       "twist": "Le cinquième s’arrête sur le seuil, son bonnet à la main. « Je suis tout seul, dit-il. On m’a dit qu’il fallait être deux. »",
       "answers": [
@@ -3836,7 +3836,7 @@
             {"id": "l01", "speaker": "narrator", "text": "Il est trop petit. Il monte sur une caisse, il tourne, la porte s’ouvre. Il n’entre plus : il fait entrer les autres."}
           ],
           "again": [
-            {"id": "l01", "speaker": "suzon", "text": "On a engagé le petit à la poignée de droite. Basile dit qu’il ne prend pas sa retraite. Il prend du recul."}
+            {"id": "l01", "speaker": "suzon", "text": "On a engagé le petit à la poignée de droite. Soucoupin dit qu’il ne prend pas sa retraite. Il prend du recul."}
           ]
         }
       ],

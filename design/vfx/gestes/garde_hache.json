@@ -1,0 +1,8 @@
+{
+  "nom": "Garde du Fendeur",
+  "sens": "Hache tenue à deux mains, tête posée au-dessus de l'épaule droite, jambes larges : tout le poids attend de tomber.",
+  "cles": [
+    {"t": 0, "bassin": [-0.03, 0.02, 0.84], "tour": [34, 8, 0], "buste": [14, 8, 0], "tete": [0, 6, 0], "main": [46, -32, 0.37], "arme": [138, 44], "gauche": [-30, -30, 0.4], "prise": 1, "ecart": 1, "glisse": 0, "pied_d": [-0.32, 0.24, 0, 56, 0], "pied_g": [0.36, -0.16, 0, -6, 0], "coude_d": [140, -35], "coude_g": [-120, -60], "tenir": true},
+    {"t": 1.05, "bassin": [-0.03, 0.03, 0.825], "buste": [15, 10, 0], "main": [47, -34, 0.37], "arme": [139, 42], "tenir": true}
+  ]
+}

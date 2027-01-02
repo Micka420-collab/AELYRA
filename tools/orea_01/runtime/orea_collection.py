@@ -17,29 +17,29 @@ class Entree(NamedTuple):
 
 INDEX=(
     Entree('aube',ARMES['aube'],'LameAube','Rare','Arme de départ',
-          'Les six éclats du fil retiennent le premier lever de soleil vu depuis la carapace.','Nyra'),
+          'Les six éclats du fil retiennent le premier lever de soleil vu depuis la carapace.','Nordévie'),
     Entree('marees',ARMES['marees'],'HacheMarees','Épique','Cristal du quai',
           'Le contrepoids de nacre suit le roulis du Titan. Les marins y gravent le nom de leur port.','Guilde du flot'),
     Entree('phenix',ARMES['phenix'],'SabrePhenix','Légendaire','Coffre du passeur',
-          'Chaque plume fut forgée avec une braise sauvée du dernier passage dans les Marches.','Nyra'),
+          'Chaque plume fut forgée avec une braise sauvée du dernier passage dans les Marches.','Nordévie'),
     Entree('escale','Astrolabe du quai','AstrolabeEscale','Épique','Tonneau du départ',
-          'Son aiguille invisible cherche le pas suivant d’Oréa. Elle hésite depuis le treizième coup.','Maëlys'),
+          'Son aiguille invisible cherche le pas suivant d’Oréa. Elle hésite depuis le treizième coup.','Relisène'),
     Entree('jardin','Fiole de rosée','RoseeLunaire','Inhabituel','Jardin des iris',
           'La rosée cueillie avant l’aube garde le parfum des fleurs de la veille.','Herboristes du quai'),
     Entree('marin','Boussole des marins','BoussoleMarin','Rare','Bord du ponton',
-          'Le verre abrite un cristal de mémoire. À chaque halte il enregistre une étoile.','Maëlys'),
+          'Le verre abrite un cristal de mémoire. À chaque halte il enregistre une étoile.','Relisène'),
     Entree('brume','Sceau du guet','MedailleGuet','Rare','Parvis de la Brume',
           'Porté par les gardes de la tour basse, ce sceau est frappé de la marque solaire.','Guet d’Oréa'),
     Entree('arc','Arc de Néris','ArcNeris','Épique','Collection du quai',
           'Les archers de la cité sans mémoire nouaient le fil en récitant chaque rue.','Néris-Vide'),
-    Entree('livre','Registre d’Orven','GrimoireOrven','Ancestral','Collection du quai',
-          'Le gardien de l’Ancre a soustrait ces pages à l’oubli. Un nom réapparaît chaque nuit.','Orven'),
+    Entree('livre','Registre de Scellérac','GrimoireOrven','Ancestral','Collection du quai',
+          'Le gardien de l’Ancre a soustrait ces pages à l’oubli. Un nom réapparaît chaque nuit.','Scellérac'),
     Entree('ecu','Égide du Titan','BouclierTitan','Rare','Collection du quai',
           'Les cellules de sa face reprennent le tracé des grandes plaques de la carapace.','Guilde du flot'),
     Entree('bague','Anneau des seuils','BagueNyra','Épique','Collection du quai',
-          'Nyra dissimula la forme de sa première clé dans la monture de cet anneau.','Nyra'),
+          'Nordévie dissimula la forme de sa première clé dans la monture de cet anneau.','Nordévie'),
     Entree('baton','Bâton des routes','BatonIdran','Légendaire','Collection du quai',
-          'Idran en servait de repère aux caravanes qui suivaient les pas des Titans.','Idran'))
+          'Sermendois en servait de repère aux caravanes qui suivaient les pas des Titans.','Sermendois'))
 MODELES={'aube':'SK_RouteAube','marees':'SK_RouteMarees','phenix':'SK_RoutePhenix'}
 COURSE={'aube':1.55,'marees':1.62,'phenix':1.7}
 COULEUR={'Rare':(.38,.77,1.),'Épique':(.84,.51,1.),'Légendaire':(1.,.61,.14),'Inhabituel':(.37,.99,.67),'Ancestral':(1.,.46,.32)}

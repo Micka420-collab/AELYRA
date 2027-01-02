@@ -14,6 +14,22 @@ def varieties(family):
     return list(combinations_with_replacement([s["id"] for s in family["strains"]], 2))
 
 
+def obtainable(rules):
+    """Tout ce qu'une personne peut vraiment avoir : au port, sur une créature, en récompense, auprès d'un animal, puis de recette en recette."""
+    shop, tide = rules.economy["shop"], rules.rarities["tide"]
+    out = {i for i, r in rules.items.items() if r["npc_reference_gold"] and r["rarity"] in shop["rarities"] and r["category"] in shop["categories"]}
+    out |= {e["item_id"] for t in rules.raw["loot_tables"]["records"] for roll in t["rolls"] for e in roll["entries"]}
+    out |= {i for kind in ("quests", "missions") for r in rules.raw[kind]["records"] for i in r["reward_items"]}
+    out |= {f["product"]["item_id"] for f in rules.families.values()} | {tide["item_id"], tide["story_item"]}
+    left = list(rules.recipes.values())
+    while True:
+        ready = [r for r in left if all(i["item_id"] in out for i in r["inputs"])]
+        if not ready:
+            return out, [r["id"] for r in left]
+        out |= {r["output_item"] for r in ready}
+        left = [r for r in left if r not in ready]
+
+
 def problems(rules):
     bad = []
 
@@ -60,11 +76,13 @@ def problems(rules):
     ok(not aptitudes & {"power", "hp", "armor", "damage"}, "une aptitude touche au combat")
 
     # Tout objet utile doit pouvoir s'obtenir.
-    made = {r["output_item"] for r in rules.recipes.values()}
+    found, stuck = obtainable(rules)
+    for recipe in stuck:
+        ok(False, "%s : recette impossible, il manque %s" % (recipe, ", ".join(i["item_id"] for i in rules.recipes[recipe]["inputs"] if i["item_id"] not in found)))
     for item_id in (*rules.feeds, *rules.meals, *rules.objects, *rules.lures, *rules.gear, m["evolution"]["revert_item"], m["strains"]["pollen_item"],
                     *(t.format(element=x) for t in m["evolution"]["items"] for x in ELEMENTS)):
         ok(item_id in rules.items, item_id + " : objet absent")
-        ok(item_id in made or rules.items.get(item_id, {}).get("npc_reference_gold"), item_id + " : introuvable")
+        ok(item_id in found, item_id + " : introuvable")
 
     # Nourriture
     cap = rules.food["rules"]["bonus_cap"]
@@ -104,6 +122,9 @@ def problems(rules):
         kinds = [rules.offers[p["offer"]]["kind"] for p in rules.plots.values() if p["zone_id"] in c["zone_ids"] and p["offer"] != "nook"]
         ok({"house", "guild_house", "guild_hq", "pen"} <= set(kinds), c["id"] + " : on doit pouvoir y loger, seul ou en guilde")
         ok(all(i in rules.items and rules.items[i]["rarity"] in rules.economy["shop"]["rarities"] and rules.items[i]["category"] in rules.economy["shop"]["categories"] for i in c["specialties"]), c["id"] + " : spécialité")
+        shop = rules.economy["shop"]
+        price = lambda i, mult: int(rules.items[i]["npc_reference_gold"] * mult + .5)
+        ok(all(price(i, shop["specialty_mult"]) < price(i, shop["price_mult"]) for i in c["specialties"]), c["id"] + " : une spécialité doit être vraiment moins chère")
     ok(rules.economy["shop"]["specialty_mult"] > rules.economy["supply"]["npc_buyback_max_fraction"], "acheter une spécialité pour la revendre ne doit rien rapporter")
     ok(e["extra_house_mult"][0] == 1 and e["extra_house_mult"] == sorted(e["extra_house_mult"]) and len(e["extra_house_mult"]) >= e["own_max"]["house"] == len(cities), "prix des maisons suivantes")
     sold = {p["offer"] for p in rules.plots.values()}
@@ -177,6 +198,7 @@ def rare_problems(rules, ok):
     hold = e["market_hold"]
     prices = [hold["rarity_gold"][r] for r in ("common", "uncommon", "rare", "epic", "legendary", "mythic")]
     ok(prices == sorted(prices) and prices[0] > 0 and hold["reference_mult"] >= 2 and hold["delay_h"] >= t["delay_h"], "réglages des ventes très chères")
+    ok(t["long_above_gold"] <= hold["pair_free_gold"] <= 2000 and hold["pair_days"] >= 7 and 1 <= hold["pair_first_sales"] <= 3, "réglages des ventes répétées entre deux personnes")
     ok(b["guild_two_keys"]["rank_age_h"] >= 24 and keep["guild_small_accounts"] >= 2, "protections du trésor de guilde")
     ok(b["guard"]["release_h"] >= 24 and b["guild_two_keys"]["above_gold_per_day"] > 0, "délais de protection de la banque")
 

@@ -402,8 +402,7 @@ void Land::stage_sites() {
 
 std::vector<Solid> Land::solids() const {
     std::vector<Solid> out;
-    Solid b;
-    for (auto& o : outposts) for (auto& p : o.pieces) if (solid_of(p, b)) out.push_back(b);
+    for (auto& o : outposts) for (auto& p : o.pieces) solids_of(p, out);
     for (auto& a : arches) for (int s = -1; s <= 1; s += 2) {
         out.push_back({local(a.a, a.yaw_a, 0, s * 4.15), 1.3, 0, 0, 0, a.za - 1, a.za + 4});
         out.push_back({local(a.b, a.yaw_b, 0, s * 4.15), 1.3, 0, 0, 0, a.zb - 1, a.zb + 4});

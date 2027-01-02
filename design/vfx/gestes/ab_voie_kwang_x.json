@@ -1,0 +1,15 @@
+{
+  "garde": "garde_epee",
+  "arme": "epee",
+  "nom": "Second souffle",
+  "sens": "Le poing frappe le plastron, le corps s'enfonce sur ses appuis, puis la cage se gonfle et repousse l'air. Rien ne bouge au-dessous des hanches.",
+  "reperes": {"poing": 0.06, "lacher": 0.07, "souffle": 0.2},
+  "cles": [
+    {"t": 0.03, "pied_d": [-0.28, 0.29, 0.05, 56, 8], "pied_g": [0.3, -0.25, 0.06, -16, 0]},
+    {"t": 0.06, "bassin": [-0.02, 0, 0.7], "tour": [24, 10, 0], "buste": [4, 22, 0], "tete": [4, 26, 0], "main": [104, -48, 0.52], "arme": [140, -30], "gauche": [14, -22, 0.2], "pied_d": [-0.26, 0.38, 0, 62, 0], "pied_g": [0.26, -0.36, 0, -28, 0], "coude_g": [-80, -10], "tenir": ["gauche"]},
+    {"t": 0.12, "bassin": [-0.02, 0, 0.68], "buste": [4, 25, 0], "tete": [4, 30, 0], "gauche": [14, -22, 0.2], "tenir": ["gauche", "pied_d", "pied_g"]},
+    {"t": 0.24, "bassin": [-0.03, 0.01, 0.765], "tour": [16, -6, 0], "buste": [4, -22, 0], "tete": [0, -20, 0], "main": [108, -8, 0.65], "arme": [88, -30], "gauche": [-96, -28, 0.63], "coude_d": [170, -30], "coude_g": [-170, -30]},
+    {"t": 0.32, "bassin": [-0.03, 0.01, 0.77], "buste": [4, -25, 0], "tete": [0, -25, 0], "main": [108, -3, 0.655], "arme": [84, -32], "gauche": [-98, -23, 0.64], "tenir": true},
+    {"t": 0.5, "bassin": [-0.04, 0.01, 0.79], "tour": [24, 4, 0], "buste": [10, 2, 0], "tete": [0, 6, 0], "main": [102, -46, 0.54], "arme": [128, -30], "gauche": [-40, -36, 0.46], "pied_d": [-0.26, 0.38, 0, 62, 0], "pied_g": [0.26, -0.36, 0, -28, 0], "coude_d": [150, -40], "coude_g": [-120, -70], "tenir": true}
+  ]
+}

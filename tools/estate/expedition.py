@@ -21,6 +21,7 @@ class Run:
         self.index = 0                     # prochaine rencontre
         self.checkpoint = 0
         self.fight, self.uids = None, {}
+        self.belts, self.dosed = {}, False  # personnage -> fiole et remède sortis du sac pour ce combat ; dose du donjon déjà bue
         self.paid = frozenset()            # personnes qui touchent le butin de cette expédition
         self.over = None                   # « cleared » ou « left »
 
@@ -36,6 +37,7 @@ class Expeditions:
         self.ledger = LootLedger(ref, world.rng)
         self.ledger.assign = lambda table, key, value: world.assign(table, key, value)
         self.hunt = None                           # usure et réparation, posé par Game
+        self.belt = None                           # fioles et remèdes, posé par Game
         self.outcomes = {}                         # choix de serveur -> issue, une fois pour toutes
         self.sheet = None                          # posé par le serveur : personnage -> statistiques validées par Reference.character
 
@@ -101,12 +103,19 @@ class Expeditions:
         need(self.runs[rid].fight is None, "Impossible pendant un combat")
         self._out(actor)
 
+    @staticmethod
+    def holder(run):
+        return "d:" + run.id
+
     def _out(self, who):
         """Une personne n'est plus dans le donjon : ni victoire, ni butin, ni place pour elle."""
         run = self.runs[self.inside[who]]
         self.w.touch(run)
         self.w.assign(self.inside, who, None)
         run.present = run.present - {who}
+        if who in run.belts:                       # partir en plein combat perd ce qu'on portait
+            items = run.belts.pop(who)
+            run.dosed = self.belt.unpack(self.holder(run), who, items, tuple(items.values())) or run.dosed
         if not run.present and run.over is None:
             run.over, run.fight, run.uids = "left", None, {}
 
@@ -121,7 +130,7 @@ class Expeditions:
             self.hunt.wear(who, 0, 1)
             if type(run.fight) is not str:
                 for uid in [u for u, name in run.uids.items() if name == who]:
-                    run.fight.withdraw(uid)
+                    self.w.after(lambda fight=run.fight, uid=uid: fight.withdraw(uid))      # le moteur ne sait pas revenir en arrière
         self._out(who)
 
     def decide(self, choice_id, outcome):
@@ -144,16 +153,16 @@ class Expeditions:
         else:
             hp, power = self.ref.group_scaling(run.dungeon, len(run.members))    # compté à l'entrée : partir n'allège rien
         spawn = run.rooms[run.index]["spawn"]
+        self.w.touch(run)
+        run.belts = self.belt.pack(self.holder(run), sorted(run.present), run.dosed)
         if outside:
-            self.w.touch(run)
             run.fight, run.uids = self.w.serial("f"), {}
-            return {"fight": run.fight, "encounter": run.rooms[run.index]["id"], "arena": d["arena_radius_m"], "potions": d["potions_per_encounter"], "players": sorted(run.present),
+            return {"fight": run.fight, "encounter": run.rooms[run.index]["id"], "arena": d["arena_radius_m"], "potions": d["potions_per_encounter"], "players": sorted(run.present), "belts": {p: dict(b) for p, b in run.belts.items()},
                     "spawn": [(row["creature_id"], row["count"]) for row in spawn], "hp_mult": hp, "power_mult": power}
         fight = Combat(self.ref, self.w.rng.seed(), arena=d["arena_radius_m"])
-        self.w.touch(run)
         run.uids = {}
         for i, who in enumerate(sorted(run.present)):
-            u = fight.add_player(self.sheet(who), -9, (i - (len(run.present) - 1) / 2) * 2, potions=d["potions_per_encounter"])
+            u = fight.add_player(self.sheet(who), -9, (i - (len(run.present) - 1) / 2) * 2, potions=1 if "flask" in run.belts.get(who, {}) else d["potions_per_encounter"], **run.belts.get(who, {}))
             run.uids[u.uid] = who
         n = 0
         for row in spawn:
@@ -163,24 +172,32 @@ class Expeditions:
         run.fight = fight
         return fight
 
-    def settle(self, rid, fight=None, won=None, seconds=None):
+    def settle(self, rid, fight=None, won=None, seconds=None, drunk=None):
         """Lit l'issue dans le moteur, puis avance, recule ou récompense.
 
         Pour un combat joué dehors, le serveur de zone donne l'identifiant reçu de `begin`, l'issue et la durée.
-        L'identifiant ne sert qu'une fois : un message en double ou en retard est refusé."""
+        L'identifiant ne sert qu'une fois : un message en double ou en retard est refusé. `drunk` : ce que chacun a bu de sa
+        ceinture, {personnage: [objets]}. Obligatoire dès que quelqu'un portait quelque chose, même vide."""
         run = self.runs[rid]
         need(run.fight is not None, "Aucun combat en cours")
         if type(run.fight) is str:
             need(fight == run.fight and type(won) is bool and type(seconds) in (int, float) and 0 <= seconds < 86400, "Issue invalide")
+            need(drunk is not None or not run.belts, "Il manque ce qui a été bu")
+            drunk = {} if drunk is None else drunk
+            need(type(drunk) is dict and all(type(items) in (list, tuple) and p in run.belts and set(items) <= set(run.belts[p].values()) for p, items in drunk.items()), "Issue invalide")
         else:
-            need(fight is won is seconds is None and run.fight.outcome() is not None, "Le combat n’est pas fini")
+            need(fight is won is seconds is drunk is None and run.fight.outcome() is not None, "Le combat n’est pas fini")
             won, seconds = run.fight.outcome() == "victory", run.fight.now
+            units = {who: run.fight.units[uid] for uid, who in run.uids.items() if who in run.belts}
+            drunk = {who: [i for i, left in ((u.flask, u.potions), (u.remedy, u.remedies)) if left < 1] for who, u in units.items()}
         d = self.ref.dungeons[run.dungeon]
         self.w.touch(run)
         spawn = run.rooms[run.index]["spawn"]
         for p in run.present:
             self.hunt.wear(p, seconds / 3600, 0 if won else 1)
-        run.fight, run.uids = None, {}
+        for p, items in sorted(run.belts.items()):
+            run.dosed = self.belt.unpack(self.holder(run), p, items, drunk.get(p, ())) or run.dosed
+        run.fight, run.uids, run.belts = None, {}, {}
         if not won:
             run.index = run.checkpoint
             for p in run.present:

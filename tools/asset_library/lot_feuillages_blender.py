@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Compose des rameaux avec de vraies feuilles, en cuit une planche 2K, puis construit rameaux et lianes en cartes.
 
     blender --background --factory-startup --python-exit-code 1 --python lot_feuillages_blender.py -- cuire|rameaux SPEC DOSSIER [Nom ...]

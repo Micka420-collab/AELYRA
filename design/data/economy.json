@@ -104,7 +104,10 @@
     "animal_per_generation_gold": 250,
     "animal_max_gold": 5000,
     "delay_h": 24,
-    "text": "Un prix très au-dessus de la valeur habituelle reste permis, mais ce qui dépasse compte comme un envoi : même niveau, même limite, et l’or de la vente arrive au compte le lendemain."
+    "pair_free_gold": 1500,
+    "pair_days": 7,
+    "pair_first_sales": 2,
+    "text": "Un prix très au-dessus de la valeur habituelle reste permis, mais ce qui dépasse compte comme un envoi : même niveau, même limite, et l’or de la vente arrive au compte le lendemain. Entre deux mêmes personnes, tout ce qui a été payé au-dessus de la valeur s’additionne sur une semaine."
   },
   "feast": {
     "opens_day": 270,
@@ -154,7 +157,8 @@
       "feed",
       "pen",
       "housing",
-      "mount_gear"
+      "mount_gear",
+      "ingredient"
     ],
     "price_mult": 1.0,
     "specialty_mult": 0.9,

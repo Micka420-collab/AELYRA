@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Sculpture et dépliage : les formes ont la bonne taille, la surface est fermée, les îlots ne se replient pas."""
 import sys
 import unittest
