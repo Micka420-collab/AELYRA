@@ -51,6 +51,9 @@ namespace AelyraTests
 			World->OnActorsInitialized.Remove(Early);
 			if (!bBegan) { Test.AddError(TEXT("monde d'essai non créé")); return false; }
 			if (!Test.TestTrue(TEXT("la zone s'ouvre"), Zone && Zone->GetRealm())) { Test.AddError(FAelyraData::Error()); return false; }
+			// Toujours de jour : la zone suit l'heure vraie, et la nuit rend les bêtes deux fois plus dures. Un essai lancé à la
+			// mauvaise minute échouerait sans rien dire du jeu.
+			const_cast<aelyra::Realm*>(Zone->GetRealm())->sky = false;
 			if (!bFirst) Enter();
 			if (!Test.TestTrue(TEXT("joueur créé"), Player && Hero)) return false;
 			Pass(.5f);
