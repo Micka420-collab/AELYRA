@@ -456,8 +456,13 @@ def ceinturon(m: Mesures, champ: Champ, z: float, large=4.2, epais=0.35, boucle=
     mil = c.mean(0)
     o = unitaire((c - mil) * [1, 1, 0])
     haut = np.array([0, 0, 1.0])
-    prof = np.array([[-0.5, 0], [-0.46, 0.5], [0.46, 0.5], [0.5, 0], [0.46, -0.5], [-0.46, -0.5]])
-    p = np.stack([c + large * a * haut + epais * b * o for a, b in prof])
+    # le cuir s'évase avec ce qu'il serre : trois tours, au bas, au milieu et au haut de la bande
+    r = np.stack([np.linalg.norm((tour_de_taille(m, champ, z + k * large, epais * 0.5 + 0.22, 96, incline) - mil)[:, :2], axis=1) for k in (-0.5, -0.25, 0.0, 0.25, 0.5)])
+    r = gaussian_filter1d(r, 1.5, axis=1, mode="wrap")
+    r = np.maximum(r, 0.6 * r.max(0))
+    prof = np.array([[-0.5, 0], [-0.46, 0.5], [-0.2, 0.5], [0.2, 0.5], [0.46, 0.5], [0.5, 0], [0.46, -0.5], [-0.46, -0.5]])
+    ray = lambda a: np.stack([np.interp(a, (-0.5, -0.25, 0.0, 0.25, 0.5), r[:, i]) for i in range(len(c))])
+    p = np.stack([mil * [1, 1, 0] + c * [0, 0, 1] + large * a * haut + (ray(a) + epais * b)[:, None] * o for a, b in prof])
     p = np.concatenate([p, p[:, :1]], 1)
     pieces = [nappe("cuir", p, ferme_u=True, retourne=True)]
     if boucle:

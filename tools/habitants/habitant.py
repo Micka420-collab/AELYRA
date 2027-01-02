@@ -17,7 +17,7 @@ from . import formes, vestiaire
 from .accessoires import lire
 from .champ import Champ, normales, triangles
 from .corps import NB_CORPS, Base, Corps, Silhouette
-from .cuisson import Atlas, Peinture, cuit_etoffes, cuit_peau, hexa
+from .cuisson import Atlas, Peinture, Traits, cuit_etoffes, cuit_peau, hexa
 from .etoffe import CUIR, LAINE, LIN, TOILE_CIREE, TRICOT
 from .maille import Couche, Morceau, de_coque, de_vetement, eclaire, proche, simplifie
 from .mesures import Mesures
@@ -106,6 +106,57 @@ def _lisse_poids(ts, w, tours):
     return w
 
 
+def _deplie(c: Couche, champ, tours=60, ecart=0.25):
+    """Un pli qui s'est retourné (l'envers du tissu passe devant) est détendu jusqu'à ce que l'endroit revienne dessus."""
+    from scipy.sparse import coo_matrix
+    n = len(c.x)
+    a = np.concatenate([c.ts[:, [0, 1]], c.ts[:, [1, 2]], c.ts[:, [2, 0]]])
+    m = coo_matrix((np.ones(2 * len(a)), (np.r_[a[:, 0], a[:, 1]], np.r_[a[:, 1], a[:, 0]])), shape=(n, n)).tocsr()
+    m.data[:] = 1.0
+    d = np.maximum(np.asarray(m.sum(1)).ravel(), 1)
+    x = c.x.copy()
+    dehors = normales(x, c.ts)                                  # le sens général du tissu à quelques centimètres à la ronde
+    for _ in range(60):
+        dehors = 0.3 * dehors + 0.7 * (m @ dehors) / d[:, None]
+    dehors = unitaire(dehors)[c.ts].mean(1)
+    for i in range(tours):
+        f = x[c.ts]
+        q = np.cross(f[:, 1] - f[:, 0], f[:, 2] - f[:, 0])
+        envers = (q * dehors).sum(1) < 0.04 * np.linalg.norm(q, axis=1)
+        if not envers.any():
+            break
+        k = np.zeros(n)
+        k[c.ts[envers].ravel()] = 1.0
+        k = np.maximum(k, 0.6 * ((m @ k) > 0))
+        x = x + (0.5 * k)[:, None] * ((m @ x) / d[:, None] - x)
+        if i % 6 == 5:
+            e = champ.lit(x)
+            dedans = (e < ecart) & (k > 0)
+            x[dedans] += ((ecart - e[dedans]) * 0.9)[:, None] * champ.pente(x[dedans])
+    c.x = x
+
+
+def _defroisse(c: Couche, champ, portee, tours=40, ecart=0.3):
+    """Un bas resserré garde ses fronces, pas ses plis cassés : on lisse près de l'ourlet, sans rentrer dans la jambe."""
+    from scipy.sparse import coo_matrix
+    n = len(c.x)
+    a = np.concatenate([c.ts[:, [0, 1]], c.ts[:, [1, 2]], c.ts[:, [2, 0]]])
+    m = coo_matrix((np.ones(2 * len(a)), (np.r_[a[:, 0], a[:, 1]], np.r_[a[:, 1], a[:, 0]])), shape=(n, n)).tocsr()
+    m.data[:] = 1.0
+    d = np.maximum(np.asarray(m.sum(1)).ravel(), 1)
+    h = np.full(n, 1e9)
+    np.minimum.at(h, c.soude, c.p[:, 1] - c.p[:, 1].min())
+    k = np.clip(1.15 - h / portee, 0, 1)
+    x = c.x
+    for i in range(tours):
+        x = x + (0.55 * k)[:, None] * ((m @ x) / d[:, None] - x)
+        if i % 4 == 3:
+            e = champ.lit(x)
+            dedans = (e < ecart) & (k > 0)
+            x[dedans] += ((ecart - e[dedans]) * 0.9)[:, None] * champ.pente(x[dedans])
+    c.x = x
+
+
 class Peseur:
     """Donne à chaque point d'un vêtement les poids de la peau qu'il couvre, membre par membre."""
 
@@ -169,6 +220,7 @@ class Essayage:
         self.corps = Corps(at.base, Silhouette(**c))
         self.v, self.w = self.car.habille(at.base, self.corps)
         self.repos = self.car.repos
+        self._torse_lisse()
         self.m = Mesures(self.v, self.w, self.repos)
         self.vb = self.v[:NB_CORPS]
         self.champ = Champ.autour(self.vb, 15, 0.6).solide(self.vb, at.f)
@@ -181,6 +233,10 @@ class Essayage:
         d = (self.vb[t] - self.corps.v[:NB_CORPS][t]).mean(0)
         for k in ("centre", "oeil", "bouche", "nez", "menton"):
             setattr(vis, k, getattr(vis, k) + d)
+        for k in ("crane", "barbe", "moustache"):               # rien ne pousse à l'intérieur de la bouche
+            x = np.array(getattr(vis, k), float)
+            x[at.bouche] = 0.0
+            setattr(vis, k, x)
         self.vis = vis
         noue = max([i for i, p in enumerate(r["tenue"]) if p["piece"] in ("longe", "ceinturon")], default=-1)
         for i, p in enumerate(r["tenue"]):
@@ -188,6 +244,21 @@ class Essayage:
             if i < noue and p["piece"] in ("chemise", "tunique", "robe", "gilet", "manteau"):        # la corde serre tout ce qu'elle entoure
                 p.setdefault("ceinture", {"manteau": 7.0, "gilet": 4.0}.get(p["piece"], 2.5))
             getattr(self, "_" + p["piece"])(p)
+
+    def _torse_lisse(self, tours=14):
+        """Le tissu tombe sur un torse sans détail : on lisse le buste en gardant son volume."""
+        from scipy.sparse import coo_matrix
+        w = self.w[:NB_CORPS]
+        k = np.clip(w[:, [RANG[n] for n in ("spine_01", "spine_02", "spine_03")]].sum(1) * 1.6 - 0.5, 0, 1)
+        t = self.at.t
+        a = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
+        m = coo_matrix((np.ones(2 * len(a)), (np.r_[a[:, 0], a[:, 1]], np.r_[a[:, 1], a[:, 0]])), shape=(NB_CORPS,) * 2).tocsr()
+        m.data[:] = 1.0
+        d = np.asarray(m.sum(1)).ravel()
+        x = self.v[:NB_CORPS].copy()
+        for i in range(2 * tours):
+            x += ((0.60 if i % 2 == 0 else -0.62) * k)[:, None] * ((m @ x) / np.maximum(d, 1)[:, None] - x)
+        self.v[:NB_CORPS] = x
 
     def z(self, os, plus=0.0):
         return float(self.repos[RANG[os]][2] + plus)
@@ -200,8 +271,11 @@ class Essayage:
             k["teinte2"] = teinte(p.pop("teinte2"))
         return k
 
-    def _pose(self, g, style, zones, pan=False, ep=None):
+    def _pose(self, g, style, zones, pan=False, ep=None, retouche=None):
         c = de_vetement(g, pan=pan, **style)
+        _deplie(c, self.champ)
+        if retouche:
+            retouche(c)
         w = np.zeros((len(c.x), len(NOMS)))
         poids = np.zeros(len(c.x))
         for i, nom in enumerate(g.pieces):
@@ -269,8 +343,9 @@ class Essayage:
     def _braies(self, p):
         st = self._style(p, "lin", "brou")
         p.setdefault("pas", 1.1)
+        serre = p.get("serre_bas")
         g = vestiaire.braies(self.m, self.champ, matiere=MATIERES[st["etoffe"]], **p)
-        self._pose(g, st, lambda n: "jambe_" + n[-1])
+        self._pose(g, st, lambda n: "jambe_" + n[-1], retouche=(lambda c: _defroisse(c, self.champ, 9.0)) if serre else None)
 
     def _jupe(self, p):
         st = self._style(p, "lin", "garance")
@@ -326,6 +401,28 @@ class Essayage:
         c = self._coque(g, st, zone="tronc", lisse=6, feuille=False)
         # les bouts qui pendent suivent les os d'étoffe : ils balancent avec la marche, jamais dans la jambe
         c.os = _lisse_poids(c.ts, self.peseur.pans(c.x, c.os), 30)
+
+    def _boussole(self, p):
+        """Boussole de laiton au bout d'un cordon de cuir, sur la poitrine."""
+        m, yc = self.m, self.m.milieu(self.z("spine_03"))[1]
+        ph = np.linspace(0, 2 * np.pi, 64, endpoint=False)
+        face = np.clip((np.cos(ph - np.pi) - 0.42) / 0.58, 0, 1)
+        haut, bas = self.z("neck_01", 1.5), self.z("spine_03", p.pop("z", -4.0))
+        c = np.column_stack([0 * ph, np.full(64, yc), haut + (bas - haut) * face ** 1.25])
+        d = np.column_stack([np.sin(ph), np.cos(ph), 0 * ph])
+        r = vestiaire.rayon_libre(self.champ, c, d, 0.35, 30.0)
+        x = c + r[:, None] * d
+        i = int(np.argmin(x[:, 2]))
+        st = self._style(p, "cuir", "suie")
+        self._coque(formes.corde("cordon", x, 0.16, seg=6, ferme=True), st, zone="tronc", lisse=2, feuille=False)
+        o = x[i] + [0, -0.75, -2.6]
+        u = np.linspace(0, 1, 9)
+        profil = np.column_stack([np.array([0.01, 1.6, 2.05, 2.15, 2.15, 2.05, 1.85, 1.75, 0.01]), np.array([-.55, -.55, -.42, -.15, .25, .45, .50, .34, .34])])
+        q = formes.tourne("boitier", profil, seg=28)
+        q.x = o + q.x[:, [0, 2, 1]] * [1, -1, 1]
+        st2 = dict(st, etoffe="cuir", teinte=(0.42, 0.27, 0.09))
+        k = self._coque(q, st2, zone="tronc", lisse=0, feuille=False, metal=(0,))
+        k.os[:] = k.os.mean(0)
 
     def _rubans(self, p):
         """Rubans noués aux poignets et aux chevilles : ils disent d'où vient le vent."""
@@ -405,8 +502,86 @@ def _poils(e: Essayage) -> poil.Meches:
     b = dict(r.get("barbe") or {})
     if b:
         M = M + poil.barbe(v, t, vis, ch, **b)
-    M = M + poil.sourcils(v, t, vis, e.champ_tete, **(r.get("sourcils") or {}))
     return M
+
+
+def _fougere(e: Essayage, c="r", graine=21) -> list:
+    """La marque que laisse la foudre : une fougère pâle, du poignet au coude."""
+    g = np.random.default_rng(graine)
+    o, f = e.repos[RANG[f"lowerarm_{c}"]], e.repos[RANG[f"hand_{c}"]]
+    L = float(np.linalg.norm(f - o))
+    axe = unitaire(f - o)
+    e1 = unitaire(np.cross(axe, [0, 1.0, 0]))                   # le dessus de l'avant-bras
+    e2 = np.cross(axe, e1)
+    x = e.vb[e.w[:NB_CORPS, [RANG[f"lowerarm_{c}"], RANG[f"lowerarm_twist_01_{c}"]]].sum(1) > 0.5]
+    d = x - o
+    h = d @ axe
+    R = float(np.median(np.linalg.norm(d - h[:, None] * axe, axis=1)))
+    sg = 1.0 if (e1 * [1.0 if c == "l" else -1.0, 0, 1.0]).sum() > 0 else -1.0
+    ang = np.arctan2(d @ e2, sg * (d @ e1))
+    a = cKDTree(np.column_stack([h, ang * R]))
+    segs = ([], [])
+
+    def branche(p, th, l, niveau):
+        n = 9 if niveau == 0 else 5
+        for i in range(n):
+            th += g.normal(0, 0.16)
+            q = p + l / n * np.array([np.cos(th), np.sin(th)])
+            segs[niveau > 0].append((p, q))
+            p = q
+            if niveau < 3 and g.random() < 0.9:
+                s = 1 if (i + niveau) % 2 else -1
+                branche(p, th + s * g.uniform(0.55, 0.95), l * g.uniform(0.28, 0.42) * (1 - 0.5 * i / n), niveau + 1)
+
+    branche(np.array([0.94 * L, 0.0]), np.pi, 0.82 * L, 0)
+
+    def peau(p):
+        k, i = a.query(p, k=4)
+        w = 1 / (k + 0.1) ** 2
+        return (x[i] * w[..., None]).sum(1) / w.sum(1, keepdims=True)
+
+    r = []
+    for s, ep in zip(segs, (0.13, 0.055)):
+        P, Q = (peau(np.array([k[j] for k in s])) for j in (0, 1))
+        l = np.linalg.norm(Q - P, axis=1)
+        r.append(Traits(P, unitaire(Q - P), l * 1.1, (.43, .20, .135), ep, 0.62))
+    return r
+
+
+def _taches(e: Essayage) -> tuple:
+    """Ce que le métier laisse sur les doigts."""
+    pr, w = e.r.get("peau", {}), e.w[:NB_CORPS]
+    r = []
+    for nom, col, os in (("fusain", (.022, .021, .020), ("02", "03")), ("encre", (.018, .026, .075), ("03",)), ("farine", (.62, .58, .50), ("01", "02", "03"))):
+        if pr.get(nom):
+            k = w[:, [i for i, n in enumerate(NOMS) if n.split("_")[0] in ("thumb", "index", "middle", "ring", "pinky") and n.split("_")[1] in os]].sum(1)
+            r.append((np.clip(k * 1.3, 0, 1), col, pr[nom]))
+    return tuple(r)
+
+
+def _traits(e: Essayage, g) -> tuple:
+    """Poils peints : sourcils, barbe rase sous les mèches, petits cheveux à la lisière."""
+    r, vis, v, t = e.r, e.vis, e.vb, e.at.t
+    c, b, pr = dict(r.get("cheveux") or {}), dict(r.get("barbe") or {}), r.get("peau", {})
+    nom = c.get("teinte", "brun")
+    col = np.array(POILS[nom])
+    s = np.array(POILS[r.get("sourcils", {}).get("teinte", nom)]) if r.get("sourcils") else col
+    fonce = s * (0.55 if nom in ("blond", "roux", "chatain") else 0.85)
+    L = [Traits(*poil.sourcils(vis, e.champ_tete, **{k: x for k, x in (r.get("sourcils") or {}).items() if k != "teinte"}, graine=g % 97), tuple(fonce), 0.045, 0.95)]
+    bas = lambda p, n: np.column_stack([-0.03 * p[:, 0], np.full(len(p), -0.1), np.full(len(p), -1.0)])
+    if b or pr.get("ombre_barbe"):
+        k = pr.get("ombre_barbe", 1.0) if not b else 1.0
+        L.append(Traits(*poil.duvet(v, t, np.clip(vis.barbe + vis.moustache, 0, 1), int((3000 if not b else 4200) * k), 0.16 if not b else min(0.9, 0.35 + 0.25 * b.get("longueur", 1)), bas, 13), tuple(col * 0.8), 0.022 if not b else 0.042, 0.45 if not b else 0.95))
+    if c.get("style") not in ("", None) and not c.get("clair"):
+        fr = np.where((vis.crane > 0.10) & (vis.crane < 0.80) & (v[:, 2] > vis.oeil[2] - 2), 1.0, 0.0)
+        haut = np.array([0, vis.centre[1] + 4.0, e.vb[:, 2].max()])
+        if (fr > 0).sum() > 12:
+            L.append(Traits(*poil.duvet(v, t, fr, 1300, 0.9, lambda p, n: haut - p, 17), tuple(col), 0.030, 0.75))
+    if c.get("style") == "crepu":
+        L.append(Traits(*poil.duvet(v, t, vis.crane, 2600, 0.5, lambda p, n: np.random.default_rng(3).normal(size=p.shape), 19), tuple(col), 0.060, 0.9))
+    if pr.get("fougere"):
+        L += _fougere(e)
+    return tuple(L)
 
 
 def _poids_cheveux(e: Essayage, x):
@@ -426,7 +601,7 @@ def image_yeux(mh, T=1024) -> np.ndarray:
     y, x = (np.mgrid[0:n, 0:n] + 0.5) / n * 2 - 1
     r, a = np.hypot(x, y), np.arctan2(y, x)
     teint = [((.050, .022, .010), (.150, .068, .026)), ((.075, .046, .018), (.190, .125, .050)), ((.045, .062, .032), (.145, .165, .082)), ((.085, .098, .100), (.240, .265, .272)),
-             ((.040, .080, .130), (.165, .255, .345)), ((.120, .060, .014), (.300, .180, .050)), ((.018, .009, .006), (.055, .030, .018)), ((.052, .070, .092), (.150, .185, .225))]
+             ((.040, .080, .130), (.165, .255, .345)), ((.072, .034, .010), (.190, .104, .032)), ((.018, .009, .006), (.055, .030, .018)), ((.052, .070, .092), (.150, .185, .225))]
     for k, (c0, c1) in enumerate(teint):
         g = np.random.default_rng(60 + k)
         fib = sum(g.normal() * np.sin(a * f + g.uniform(0, 6.3) + 1.6 * np.sin(r * 9 + g.uniform(0, 6))) for f in g.integers(18, 95, 26))
@@ -518,6 +693,9 @@ def _yeux(e: Essayage, formes_v: dict[str, np.ndarray]) -> tuple[Morceau, list]:
 
 
 def _cils(e: Essayage, formes_v) -> Morceau:
+    """Cils, plus courts chez les hommes, les enfants et les anciens."""
+    co = e.r["corps"]
+    f = 1.0 - 0.50 * co.get("sexe", 0) - 0.25 * (e.r["carrure"] == "enfant") - 0.25 * (co.get("age", .5) > .8)
     a = lire(e.at.mh / "eyelashes/eyelashes02/eyelashes02.mhclo")
     x = a.pose(e.v)
     k = np.stack([a.f, a.fuv], -1).reshape(-1, 2)
@@ -528,6 +706,8 @@ def _cils(e: Essayage, formes_v) -> Morceau:
     v = x[u[:, 0]]
     uv = a.vt[u[:, 1]] * [0.25, 1 - poil.V_MECHES]
     n = np.tile([0, -0.9, 0.43], (len(v), 1))
+    loin = np.clip(e.champ_tete.lit(v), 0, 2.0)
+    v = v - (loin * (1 - max(f, 0.35)))[:, None] * e.champ_tete.pente(v)
     return Morceau(v, n, uv, uv * 0, np.tile([0.0, 0.0, 0.0, 1.0], (len(v), 1)), _un_os(len(v), "head"), t, {nom: (a.pose(w) - x)[u[:, 0]] for nom, w in formes_v.items()})
 
 
@@ -572,7 +752,7 @@ def fabrique(at: Atelier, r: dict, T=2048, journal=None) -> Habitant:
     rouge = (0.75 * joue + 0.9 * nez) * r.get("rougeur", 0.45)
     pr = r.get("peau", {})
     pe = Peinture(vis.crane * (0.0 if (r.get("cheveux") or {}).get("style") == "tresses" else 1.0) * (0.35 if (r.get("cheveux") or {}).get("clair") else 1.0), np.clip(vis.barbe + vis.moustache, 0, 1),
-                  POILS[(r.get("cheveux") or {}).get("teinte", "brun")], force_barbe=min(0.85, 0.25 + 0.3 * b.get("longueur", 0)) if b else pr.get("ombre_barbe", 0.0),
+                  POILS[(r.get("cheveux") or {}).get("teinte", "brun")], force_barbe=min(0.62, 0.25 + 0.2 * b.get("longueur", 0)) if b else 0.6 * pr.get("ombre_barbe", 0.0), traits=_traits(e, g), taches=_taches(e),
                   hale=pr.get("hale", 0.15), sale=pr.get("sale", 0.06))
     coins, uv, t, A_p = cuit_peau(e.vb, n, at.f, at.fuv, at.base.vt, garde, at.image_peau(pr.get("image", "young_caucasian_male")), pe, jour, graine=g, rouge=rouge)
     px = uv * [1024, 2048]

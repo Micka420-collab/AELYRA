@@ -616,19 +616,53 @@ BRAS = [i for i in HAUT if NOMS[i].split("_")[0] not in ("spine", "neck", "head"
 
 
 def troncon(s: Prise, duree: float):
-    """Le moment de la prise où l'on avance le plus droit et le plus régulièrement : (début, fin) en secondes."""
-    n = int(duree * IPS)
+    """Le moment de la prise où l'on avance le plus droit, de face, d'un pas régulier et à pleine allure : (début, fin) en secondes."""
+    n = min(int(duree * IPS), len(s.pos) - 2)
     p = gaussian_filter1d(s.pos[:, s.rang["root"], :2], 6, axis=0)
     v = np.gradient(p, axis=0) * IPS
+    m = np.linalg.norm(v, axis=1)
+    face = gaussian_filter1d((s.rot[:, s.rang["root"]] @ np.array([0, -1.0, 0]))[:, :2], 6, axis=0)
+    de_face = (unitaire(face) * v).sum(1) / np.maximum(m, 1e-6)
+    pleine = np.percentile(m, 85)
     meilleur = None
-    for i in range(0, max(1, len(p) - n), 3):
-        d = p[min(i + n, len(p) - 1)] - p[i]
-        l = np.linalg.norm(np.diff(p[i:i + n], axis=0), axis=1).sum()
-        m = np.linalg.norm(v[i:i + n], axis=1)
-        note = (1 - np.linalg.norm(d) / max(l, 1e-6)) * 30 + m.std() / max(m.mean(), 1.0) * 2
+    for i in range(0, max(1, len(p) - n), 2):
+        q = slice(i, i + n)
+        d = p[i + n] - p[i]
+        l = np.linalg.norm(np.diff(p[q], axis=0), axis=1).sum()
+        note = (1 - np.linalg.norm(d) / max(l, 1e-6)) * 30 + m[q].std() / max(m[q].mean(), 1.0) * 2
+        note += 12 * (1 - de_face[q].mean()) + 14 * abs(1 - m[q].mean() / max(pleine, 1.0))
         if meilleur is None or note < meilleur[0]:
             meilleur = note, i
-    return meilleur[1] / IPS, meilleur[1] / IPS + duree
+    return meilleur[1] / IPS, meilleur[1] / IPS + n / IPS
+
+
+BUSTE = [(RANG["spine_01"], 0.4), (RANG["spine_02"], 0.7), (RANG["spine_03"], 1.0), (RANG["neck_01"], 1.0), (RANG["head"], 1.0)]
+
+
+def _autour(v):
+    """Axe de hanche à hanche (vers la gauche) d'une direction, image par image."""
+    h = unitaire(v * [1, 1, 0])
+    return np.stack([-h[:, 1], h[:, 0], np.zeros(len(h))], -1)
+
+
+def maintien(R, regard=None, buste=None):
+    """Corrige le port moyen sans toucher au mouvement : `regard` et `buste` en degrés (0 = regard à l'horizon, buste droit)."""
+    avant = np.array([0, -1.0, 0])
+    if buste is not None:
+        haut = unitaire(R[:, RANG["spine_03"], :, 2])
+        av = unitaire((R[:, RANG["spine_03"]] @ avant) * [1, 1, 0])
+        pench = np.degrees(np.arctan2((haut * av).sum(1), haut[:, 2])).mean()
+        axe = _autour(av)
+        bras = [i for i in BRAS if NOMS[i].split("_")[0] != "clavicle"]
+        for i, k in BUSTE + [(RANG[f"clavicle_{c}"], 1.0) for c in "lr"] + [(i, 0.35) for i in bras]:
+            R[:, i] = rots_axe(axe, np.full(len(R), np.radians(buste - pench) * k)) @ R[:, i]
+    if regard is not None:
+        f = R[:, RANG["head"]] @ avant
+        ang = np.radians(regard - np.degrees(np.arcsin(np.clip(f[:, 2], -1, 1))).mean())
+        for i, k in ((RANG["neck_01"], 0.45), (RANG["head"], 1.0)):
+            g = R[:, i] @ avant
+            R[:, i] = rots_axe(_autour(g), np.full(len(R), -ang * k)) @ R[:, i]
+    return R
 
 
 def compose(Rb, bb, Rh, os=HAUT, souple=0.5):
@@ -645,10 +679,6 @@ def compose(Rb, bb, Rh, os=HAUT, souple=0.5):
         r = Y @ Rh[k, i]
         R[:, i] = melange(Rb[:, i], r, souple) if NOMS[i] == "spine_01" else r
     return R, bb
-
-
-def _periode(R, b, mini):
-    return int(round(mini * IPS))
 
 
 class Atelier:
@@ -693,6 +723,7 @@ class Atelier:
             else:
                 Rh, bh, _, _ = boucle(Rh, bh, duree=len(R) / IPS if h.get("cale") else h.get("duree"), fondu=14)
             R, b = compose(R, b, Rh, BRAS if h.get("bras_seuls") else HAUT)
+        R = maintien(R, g.get("regard", -2 if genre == "avance" else None), g.get("buste"))
         b = b - [*b[:, :2].mean(0), 0] if genre != "une_fois" else b - [*b[0, :2], 0]
         if genre == "avance":
             R, b = self._appuis_avance(R, b, v)

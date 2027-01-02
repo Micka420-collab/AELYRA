@@ -45,7 +45,7 @@ def atlas(taille=2048, graine=11) -> np.ndarray:
     al = np.zeros((H, W), np.float32)
     g = np.random.default_rng(graine)
     # nombre de cheveux, épaisseur (px à 2048), écart, onde, tenue, racines échelonnées
-    regle = dict(dense=(210, 2.5, 0.05, 0.0, 0.80, 0.10), fine=(64, 2.2, 0.09, 0.0, 0.55, 0.14), onde=(130, 2.5, 0.06, 1.0, 0.72, 0.09), crepu=(260, 2.4, 0.16, 2.0, 0.45, 0.05),
+    regle = dict(dense=(210, 2.5, 0.05, 0.0, 0.80, 0.10), fine=(64, 2.2, 0.09, 0.0, 0.55, 0.14), onde=(130, 2.5, 0.06, 1.0, 0.72, 0.09), crepu=(104, 2.9, 0.16, 2.0, 0.45, 0.02),
                  barbe=(78, 2.7, 0.16, 0.35, 0.35, 0.10), poil=(34, 3.0, 0.20, 0.0, 0.25, 0.25))
     px = taille / 2048
     t = np.linspace(0, 1, 90)
@@ -59,7 +59,7 @@ def atlas(taille=2048, graine=11) -> np.ndarray:
                 prof = (k + 1) / nb
                 u0 = np.clip(g.normal(0.5, 0.26), 0.02, 0.98)
                 but = touffes[np.argmin(np.abs(touffes - u0))]
-                serre = g.uniform(0.25, 0.85)
+                serre = g.uniform(*{"dense": (0.08, 0.55), "barbe": (0.0, 0.35), "poil": (0.0, 0.3)}.get(genre, (0.25, 0.85)))
                 fin = 1 - g.power(3.0) * (1 - tenue) if g.random() < 0.8 else g.uniform(tenue * 0.6, 1)
                 u = u0 + (but - u0) * serre * t ** 1.3 + g.normal(0, ecarte) * t ** 2
                 u += 0.02 * np.sin(t * g.uniform(3, 8) + g.uniform(0, 6.3)) * t
@@ -296,7 +296,7 @@ def cartes(tr, largeur, genre, champ: Champ | None, centre, graine=5, racine=0.7
 
 
 # ---- coiffures --------------------------------------------------------------------------------------------
-def court(v, t, vis: Visage, champ, nombre=420, longueur=(3.2, 5.5), cote=1.0, volume=1.0, genre="dense", clair=0.0, graine=1) -> Meches:
+def court(v, t, vis: Visage, champ, nombre=620, longueur=(3.2, 5.5), cote=1.0, volume=1.0, genre="dense", clair=0.0, graine=1) -> Meches:
     """Cheveux courts, épi au sommet, devant balayé sur le côté. `clair` : 1 = crâne dégarni."""
     dens = vis.crane.copy()
     c = vis.centre
@@ -318,7 +318,7 @@ def court(v, t, vis: Visage, champ, nombre=420, longueur=(3.2, 5.5), cote=1.0, v
     L = longueur[0] + (longueur[1] - longueur[0]) * haut ** 1.2
     L = L * g.uniform(0.8, 1.15, len(p))
     tr = pousse(p, n, champ, d, L, 5, lambda s: 0.25 + volume * 0.95 * np.sin(np.pi * min(s, 0.75) / 1.5), raideur=0.62, poids=0.10, bruit=0.20, graine=graine, colle=0.35)
-    return _deux(tr, 1.55 * g.uniform(0.75, 1.2, len(p)), genre, lis, champ, c, graine, penche=0.30)
+    return _deux(tr, 1.18 * g.uniform(0.7, 1.25, len(p)), genre, np.where(g.random(len(p)) < 0.34, 1.0, lis), champ, c, graine, penche=0.30)
 
 
 def tire(v, t, vis: Visage, champ, noeud, nombre=380, genre="dense", ecart_=0.45, graine=2, garde=None) -> Meches:
@@ -472,59 +472,66 @@ def tresses(v, t, vis: Visage, champ, noeud, rangs=11, rayon=0.42) -> Meches:
     return M
 
 
-def crepu(v, t, vis: Visage, champ, nombre=620, epaisseur=2.2, graine=9) -> Meches:
+def crepu(v, t, vis: Visage, champ, nombre=1050, epaisseur=2.2, graine=9) -> Meches:
     """Cheveux crépus coupés en volume : boucles courtes, dressées dans toutes les directions."""
     p, n, _ = racines(v, t, vis.crane, nombre, graine)
     g = np.random.default_rng(graine)
     biais = unitaire(np.cross(n, g.normal(size=n.shape)))
     tr = np.stack([p - 0.15 * n + (s * epaisseur * g.uniform(0.75, 1.15, len(p)))[:, None] * (n * 0.9 + biais * 0.75 * s) for s in np.linspace(0, 1, 4)], 1)
-    return cartes(tr, 2.1 * g.uniform(0.8, 1.2, nombre), "crepu", None, vis.centre, graine, racine=1.0, pointe=1.05, penche=1.2, vmax=0.45)
+    return cartes(tr, 1.55 * g.uniform(0.75, 1.25, nombre), "crepu", None, vis.centre, graine, racine=1.0, pointe=1.05, penche=1.2, vmax=0.45)
 
 
-def barbe(v, t, vis: Visage, champ, longueur=2.0, moustache=1.4, nombre=420, graine=10, pointe=0.0) -> Meches:
+def barbe(v, t, vis: Visage, champ, longueur=2.0, moustache=1.4, nombre=640, graine=10, pointe=0.0) -> Meches:
     """Barbe et moustache. `pointe` : allonge le menton (cm)."""
     g = np.random.default_rng(graine)
     M = Meches()
     if longueur > 0:
-        p, n, _ = racines(v, t, vis.barbe, nombre, graine)
+        p, n, _ = racines(v, t, vis.barbe, int(nombre * np.clip(1.9 - 0.35 * longueur, 1.0, 1.7)), graine)
         m = vis.menton
         au_menton = np.exp(-((p[:, 0] / 3.2) ** 2)) * np.clip((m[1] + 5.5 - p[:, 1]) / 5.0, 0, 1)
         favori = np.clip((p[:, 2] - vis.bouche[2]) / 3.5, 0, 1)
         L = (longueur * (1 - 0.55 * favori) + pointe * au_menton) * g.uniform(0.8, 1.2, len(p))
         d = lambda q, nn, s: np.array([0, -0.10, -1.0]) + 0.45 * nn + np.column_stack([-0.12 * q[:, 0] / 4, 0 * q[:, 0], 0 * q[:, 0]]) * s
         tr = pousse(p, n, champ, d, L, 4 if longueur < 4 else 6, lambda s: 0.12 + 0.35 * s * min(longueur, 3), raideur=0.55, poids=0.25, bruit=0.14, graine=graine)
-        M = M + cartes(tr, np.clip(0.85 + 0.14 * longueur, 0.9, 1.7) * g.uniform(0.8, 1.2, len(p)), "barbe", champ, vis.centre, graine, penche=0.45, trois=False)
+        M = M + cartes(tr, np.clip(0.55 + 0.16 * longueur, 0.6, 1.5) * g.uniform(0.8, 1.2, len(p)), "barbe", champ, vis.centre, graine, penche=0.45, trois=False)
     if moustache > 0:
-        p, n, _ = racines(v, t, vis.moustache, 80, graine + 1)
+        p, n, _ = racines(v, t, vis.moustache, 130, graine + 1)
         d = lambda q, nn, s: np.column_stack([np.sign(q[:, 0]) * 0.9, np.full(len(q), -0.15), np.full(len(q), -0.75)]) + 0.3 * nn
         tr = pousse(p, n, champ, d, moustache * g.uniform(0.8, 1.25, len(p)), 3, lambda s: 0.10 + 0.25 * s, raideur=0.6, poids=0.15, bruit=0.10, graine=graine)
-        M = M + cartes(tr, 0.85, "barbe", champ, vis.centre, graine + 1, penche=0.3, trois=False)
+        M = M + cartes(tr, 0.60, "barbe", champ, vis.centre, graine + 1, penche=0.3, trois=False)
     return M
 
 
-def sourcils(v, t, vis: Visage, champ, epais=1.0, long_=1.0, arc=0.35, nombre=44, graine=12) -> Meches:
-    """Sourcils plantés un à un au-dessus de chaque œil, sur le relief de l'arcade."""
+def sourcils(vis: Visage, champ, epais=1.0, long_=1.0, arc=0.35, nombre=340, graine=12):
+    """Racines, directions et longueurs des sourcils, poil par poil : dressés près du nez, couchés vers la tempe."""
     g = np.random.default_rng(graine)
     o = vis.oeil
     ech = np.clip((vis.oeil[2] - vis.menton[2]) / 11.5, 0.6, 1.15)
-    M = Meches()
+    r = []
     for sg in (1.0, -1.0):
-        u = (np.arange(nombre) + g.uniform(0.1, 0.9, nombre)) / nombre
-        x = (1.05 + 4.1 * long_ * u) * ech
+        u = (np.arange(nombre) + g.uniform(0.0, 1.0, nombre)) / nombre
+        u = u ** 0.92
+        x = (1.00 + 4.1 * long_ * u) * ech
         z = o[2] + ech * (1.62 + 0.55 * np.sin(np.pi * np.clip(u * 0.72, 0, 1)) * (0.6 + arc) - 0.55 * np.clip(u - 0.72, 0, 1) / 0.28)
-        ep = 0.34 * epais * ech * np.interp(u, [0, 0.15, 0.6, 1], [0.8, 1.05, 0.85, 0.30])
-        z = z + g.uniform(-1, 1, nombre) * ep
+        ep = 0.36 * epais * ech * np.interp(u, [0, 0.15, 0.6, 1], [0.75, 1.0, 0.72, 0.10])
+        z = z + np.clip(g.normal(-0.1, 0.5, nombre), -1, 1) * ep
         q = np.column_stack([sg * x, np.full(nombre, vis.nez[1] - 4.0), z])
         for _ in range(60):                                     # avance jusqu'à la peau
             e = champ.lit(q)
             e = np.where(e > 100, 1.0, e)
             q[:, 1] += np.clip(e - 0.02, 0, 1.0) * 0.8
         n = champ.pente(q)
-        d = np.column_stack([sg * np.interp(u, [0, 0.3, 1], [0.35, 0.95, 1.0]), np.full(nombre, 0.12), np.interp(u, [0, 0.3, 1], [0.95, 0.30, -0.35])])
-        d = unitaire(d - (d * n).sum(1, keepdims=True) * n + 0.16 * n + g.normal(0, 0.10, (nombre, 3)))
-        L = 0.85 * ech * g.uniform(0.8, 1.2, nombre)
-        tr = np.stack([q + (s * L)[:, None] * d + 0.03 * n for s in np.linspace(-0.1, 1, 3)], 1)
-        m = cartes(tr, 0.36 * ech * epais ** 0.5, "poil", None, vis.centre, graine, racine=0.9, pointe=0.6, penche=0.05, trois=False)
-        m.nuance = m.nuance * 0.5
-        M = M + m
-    return M
+        sous = np.clip((z - o[2] - 1.62 * ech) / max(ep.max(), 1e-3), -1, 1)                # le bas monte, le haut descend : les poils se rejoignent
+        d = np.column_stack([sg * np.interp(u, [0, 0.25, 1], [0.35, 1.0, 1.0]), np.full(nombre, 0.12), np.interp(u, [0, 0.25, 1], [0.95, 0.30, -0.30]) - 0.18 * sous])
+        d = unitaire(d - (d * n).sum(1, keepdims=True) * n + g.normal(0, 0.09, (nombre, 3)))
+        r.append((q, d, 0.78 * ech * np.interp(u, [0, 0.2, 1], [0.7, 1.0, 0.75]) * g.uniform(0.75, 1.2, nombre)))
+    return tuple(np.concatenate([a, b]) for a, b in zip(*r))
+
+
+def duvet(v, t, densite, nombre, longueur, sens, graine=13):
+    """Poils ras à peindre sur la peau. `sens(p, n)` donne leur direction."""
+    g = np.random.default_rng(graine)
+    p, n, _ = racines(v, t, densite, nombre, graine, tirages=3)
+    d = np.asarray(sens(p, n), float)
+    d = unitaire(unitaire(d - (d * n).sum(1, keepdims=True) * n) + g.normal(0, 0.16, d.shape))
+    return p, d, longueur * g.uniform(0.6, 1.25, len(p))
