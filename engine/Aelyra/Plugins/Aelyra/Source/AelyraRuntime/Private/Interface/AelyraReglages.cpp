@@ -22,6 +22,7 @@
 #include "Rendering/RenderingCommon.h"
 #include "Scalability.h"
 #include "UObject/UObjectGlobals.h"
+#include "Voice/AelyraVoiceSubsystem.h"
 #include <cstdlib>
 #include <map>
 #include <set>
@@ -44,13 +45,13 @@ namespace
 	const std::map<std::string, uint8> Applied = {
 		{"profil", Image}, {"ombres", Image}, {"vegetation", Image}, {"effets", Image}, {"textures", Image}, {"eclairage", Image}, {"distance", Image},
 		{"echelle", Image}, {"synchro", Image}, {"images_max", Image}, {"fenetre", Display}, {"resolution", Display},
-		{"son_general", Sound}, {"couleurs", Colors},
+		{"son_general", Sound}, {"son_joueurs", Sound}, {"couleurs", Colors},
 		{"taille_texte", Screens}, {"contraste", Screens}, {"mouvements", Screens}, {"aide_touches", Screens},
 		{"langue", 0}};                                          // une seule langue : rien à appliquer
 	// Pourquoi les autres attendent.
 	const std::map<std::string, const char*> Later = {
 		{"son_musique", "les sons ne sont pas encore rangés par genre."}, {"son_effets", "les sons ne sont pas encore rangés par genre."},
-		{"son_personnages", "les dialogues ne sont pas encore joués."}, {"son_joueurs", "la voix de proximité n’existe pas encore."},
+		{"son_personnages", "les dialogues ne sont pas encore joués."},
 		{"sous_titres", "les dialogues ne sont pas encore joués, leur texte s’affiche toujours."},
 		{"sous_titres_grands", "les sous-titres du jeu n’ont qu’une taille."}, {"effets_flashs", "les sorts n’ont qu’une version."},
 		{"effets_secousse", "la caméra ne tremble pas encore."}, {"courir", "on court en maintenant la touche."},
@@ -362,6 +363,7 @@ void UAelyraReglages::SoundAgain()
 	const UWorld* World = bReady ? GetWorld() : nullptr;
 	if (!World) return;
 	if (FAudioDeviceHandle Device = World->GetAudioDevice()) Device->SetTransientPrimaryVolume(Level("son_general") / 100.0f);
+	if (UAelyraVoiceSubsystem* Voice = UAelyraVoiceSubsystem::Get(World)) Voice->SetVolume(Level("son_joueurs") / 100.0f);
 }
 
 void UAelyraReglages::ApplyColors()
