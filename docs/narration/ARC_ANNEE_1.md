@@ -1,9 +1,10 @@
 # L'arc de la première année
 
-Ce document contient toutes les révélations. Il part du récit de Micka, du GDD et du prototype du quai, et il est à jour des textes du 30 décembre 2026 : les huit chapitres sont écrits jusqu'aux dialogues, de la semaine 1 à la semaine 52. Rien n'est encore mis en jeu dans Unreal. Les points qui contredisent un document existant sont dans [CONTRADICTIONS.md](CONTRADICTIONS.md).
+Ce document contient toutes les révélations. Il part du récit de Micka, du GDD et du prototype du quai, et il est à jour des textes du 2 janvier 2027 : les huit chapitres sont écrits jusqu'aux dialogues, de la semaine 1 à la semaine 52. Rien n'est encore mis en jeu dans Unreal. Les points qui contredisent un document existant sont dans [CONTRADICTIONS.md](CONTRADICTIONS.md).
 
 | À lire | Contenu |
 |---|---|
+| [ARRIVEE_OREA.md](ARRIVEE_OREA.md) | La première soirée, mise en scène temps par temps |
 | [CALENDRIER.md](CALENDRIER.md) | Ce qui s'ouvre chaque semaine |
 | [Chapitre 1](CHAPITRE_01.md), [2](CHAPITRE_02.md), [3](CHAPITRE_03.md), [4](CHAPITRE_04.md), [5](CHAPITRE_05.md), [6](CHAPITRE_06.md), [7](CHAPITRE_07.md), [8](CHAPITRE_08.md) | 160 quêtes, avec leurs dialogues et leurs choix |
 | [DONJONS.md](DONJONS.md) | L'histoire des douze donjons |
@@ -23,7 +24,7 @@ Il y a huit cents ans, la Grande Fracture a noyé une partie du monde. Sept Tita
 4. **Puis Oréa a menti.** Sa balise a répété aux six autres : « Relève faite. Tout va bien. Éteignez vos lampes. » Elles l'ont crue. Halmyre, dont le nom veut dire « sœur », a disparu des registres, et garde la porte depuis huit cents ans.
 5. **La porte n'enfermait pas un monstre.** De l'autre côté, d'autres gens la tiennent fermée depuis aussi longtemps, par peur de nous. La voix qui pousse est un coup frappé il y a huit cents ans, resté sans réponse, qui a grandi en rebondissant d'une porte à l'autre.
 
-**Au présent.** La ronde passait par une vallée habitée. Scellérac, chancelier d'Oréa, a fait serrer la chaîne pour l'épargner. L'Ancre a pris treize personnes en une nuit, et leurs proches les ont oubliées. Les treize coups n'étaient pas une cloche : Halmyre frappait.
+**Au présent.** La ronde passait par une vallée habitée. Scellérac, chancelier d'Oréa, a fait serrer la chaîne pour l'épargner, un cran après l'autre, tout l'automne. Au dernier cran, le soir de la fête des marées, l'Ancre a pris treize personnes en une nuit, et leurs proches les ont oubliées. Les treize coups n'étaient pas une cloche : Halmyre frappait.
 
 **Chaque camp a donc raison sur un point et se trompe sur un autre.** La porte est réellement dangereuse. Un peuple a réellement été trahi. Les Titans souffrent réellement. Aucune solution simple ne règle les trois.
 
@@ -43,15 +44,21 @@ Chaque ville a gardé un morceau du serment sous la forme d'une manie dont elle 
 
 Quand deux villes se croisent, une scène courte se joue. Il y en a une nouvelle chaque semaine, dans toutes les histoires de serveur. Deux paires ne se voient jamais, parce qu'elles suivent la même piste : Ostrelle et Vesperine jouent aux dames sur un tonneau, un coup à chaque passage, et deux enfants de Cindre et d'Aumelin se partagent une paire de moufles. Au vote de la semaine 34, une seule issue sur quatre arrête un Titan : Cindre se couche, sans victime, et trois villes marchent encore.
 
-## Les trois voies
+## Les cinq que l'on joue, les trois que l'on suit
 
-| Voie | Ce qu'on lui a appris | Ce qu'on lui a caché | Où cela le mène |
-|---|---|---|---|
-| Toumandre | Son ordre protège les Titans. | Son ordre a planté l'Ancre, brûlé la page et menti à six cités. | Il lit la lettre de la fondatrice, adressée à qui la remplacera, et décide de ce que devient l'Ordre. |
-| Voltebrise | Le vent porte la voix des morts, il ne faut pas répondre. | C'est le Titan qui appelle, et on a appris aux danseuses à se taire. | Elle danse la première réponse, puis rend aux Titans la chanson qui avait un trou. |
-| Arpemonde | Ses ancêtres ont perdu des terres. | Ils ont coupé les ponts et gardé les plans. | Il suit Enjamonde, qui a refusé de couper le dernier pont, jusqu'à la maison où elle a attendu. |
+On joue **l'un des cinq héros** : Bretteur des Plis, Brise-Strate, Tisse-Écho, Nécromancien des Noms ou Archer des Courants. Chacun arrive avec son histoire et avec Vadrille, l'ami d'enfance (`founders.json`). L'histoire ne dépend jamais de l'arme : elle dit « ton arme », et un contrôle refuse le reste.
 
-La voie donne un regard, une enquête à part au chapitre un, puis trois quêtes propres. Elle n'impose aucune faction : chaque voie peut défendre chaque conviction, et un test le vérifie.
+On choisit ensuite **qui tient sa corde** : Toumandre, Voltebrise ou Arpemonde. Ce sont trois habitants d'Oréa, pas des personnages de joueur. Ils ont leur famille, leur serment, leurs erreurs. Ils enseignent leur élément, et demandent quelque chose en échange.
+
+| Guide | Ce qu'on lui a appris | Ce qu'on lui a caché | Ce qu'il te demande | Pourquoi c'est à toi de trancher | Où cela vous mène |
+|---|---|---|---|---|---|
+| **Toumandre**, la foudre | Son Ordre garde les Titans. | L'Ordre a planté l'Ancre, brûlé la page et menti à six cités. | « Tu demanderas avec moi. À deux, l'escalier va plus vite. » | Il a juré. Toi, tu n'as rien juré. | De la devise sous la chaux à la lettre de la fondatrice, puis à celle que l'Ordre écrira à temps. |
+| **Voltebrise**, le vent | Le vent porte la voix des morts, il ne faut pas répondre. | C'est le Titan qui appelle, et on a appris aux danseuses à se taire. | « Le jour où j'entendrai quelque chose et où je me tairai, pousse-moi. » | On lui a appris à se taire. À toi, personne ne t'a rien appris. | De la première réponse dansée à la neuvième note, qu'elle a entendue avant tout le monde, et cru inventer. |
+| **Arpemonde**, les marées | Ses ancêtres ont perdu des terres. | Ils ont coupé les ponts, gardé les plans, et cousu les plans dans un manteau. | « Un jour, on ira voir ce rien ensemble. » | C'est sa famille. Toi, tu n'as personne à défendre. | Du mot « rien » écrit sur la carte à la maison d'Enjamonde, où il est écrit « Ici, quelqu'un ». |
+
+La voie donne un guide, une enquête à part au chapitre un, puis trois quêtes propres. Les scènes communes qui parlent à une voie parlent aux deux autres aussi. Elle n'impose aucune faction : chaque voie peut défendre chaque conviction. On peut en changer, et le nouveau guide prend la suite dès la scène suivante. `tools/story/guides.py` refuse une phrase qui prendrait le joueur pour l'un des trois.
+
+La première corde, le soir de la fête, et la dernière, un an après, sont la même scène à l'envers : la première fois, ils te tiennent ; la dernière, tu les tiens.
 
 ## Les trois factions
 
@@ -68,7 +75,7 @@ L'engagement s'ouvre au chapitre deux, reste modifiable et ne ferme aucune quêt
 
 ## Livre I, le Dernier Pas
 
-**Chapitre un, la Nuit immobile (semaines 1 à 4). Qui a arrêté le Titan ?** Oréa s'arrête pendant la fête des marées. Un enfant trempé, Ricochel, sort de la mer. Chaque voie découvre son mensonge. Sous la ville, l'Ancre est graissée de frais et porte le sceau de la chancellerie.
+**Chapitre un, la Nuit immobile (semaines 1 à 4). Qui a arrêté le Titan ?** Oréa s'arrête pendant la fête des marées. Un enfant trempé, Ricochel, sort de la mer. L'Ordre, les danseuses et les éclaireurs ont chacun le leur, et l'on découvre le premier avec qui tient sa corde. Sous la ville, l'Ancre est graissée de frais et porte le sceau de la chancellerie.
 
 **Chapitre deux, les Noms Oubliés (semaines 5 à 9). Que vaut une paix quand on ne sait pas qui l'a payée ?** L'encre quitte les bornes et les tombes. Dans la Galerie des Murmures, il y a huit sièges. Scellérac avoue et montre Lauze, la vallée qu'il a sauvée, où l'on prépare un mariage. La ville le juge.
 

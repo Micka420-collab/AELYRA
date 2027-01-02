@@ -622,7 +622,7 @@
       "opens_week": 43,
       "source": {"kind": "quest", "ids": ["q_kwang_last_oath", "q_yin_silence", "q_traveller_first_map"], "count": 1},
       "pieces": ["map_case", "shoulder_lantern", "name_tag"],
-      "hint": "Va au bout de ce que ta voie t’a appris.",
+      "hint": "Reste jusqu’au bout avec qui tient ta corde.",
       "text": "Un étui, une lampe, et ta réponse gravée sur cuivre. Les suivants n’auront pas à deviner.",
       "noticed": [
         {"id": "n1", "speaker": "ondree", "text": "J’ai refermé l’étui moi-même. J’ai mis le temps. J’ai dit que je cherchais le bouchon. Je relisais.", "when": {"flag": ["letter_better", "letter_soup"]}},

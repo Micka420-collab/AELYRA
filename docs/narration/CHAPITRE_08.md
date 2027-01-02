@@ -87,7 +87,9 @@ Chaque fois qu’on allume la balise d’Oréa, quelque chose la souffle. Dans l
 **4. Lire le dernier message d’Oréa**
 
 - *Récit* : « Relève faite. Tout va bien. Éteignez vos lampes. »
-- *Récit* *(Toumandre)* : Tu connais cette écriture. La fondatrice a si fort appuyé sur le mot « bien » que la plume s’est cassée dessus.
+- **Toumandre** *(avec Toumandre)* : C’est l’écriture de la fondatrice. Je l’ai copiée cent fois, en punition. Elle a tellement appuyé sur « bien » que la plume s’est cassée.
+- **Voltebrise** *(avec Voltebrise)* : « Tout va bien. » C’est ce qu’on dit quand on a reçu l’ordre de se taire. J’ai reconnu la musique.
+- **Arpemonde** *(avec Arpemonde)* : « Bien. » En appuyant très fort. Comme « rien », sur ma carte. … C’est la même main.
 - **Désastride** : C’était faux. Et les six autres l’ont cru. Elles n’ont pas oublié Halmyre. On leur a dit que c’était fait, et elles ont soufflé leurs lampes.
 
 **5. Choisir ce que dira la balise d’Oréa**
@@ -172,6 +174,9 @@ Chaque soir, les huit cités se disent bonsoir. Ce soir, Désastride a compté l
 **1. Compter les lumières avec Désastride** (Nuit)
 
 - **Désastride** : Dans le ciel : huit. Dans l’eau : neuf. J’ai recompté jusqu’à ce que ma plume se couche. Elle ne vient d’aucun Titan. Elle vient de dessous.
+- **Toumandre** *(avec Toumandre)* : Une lumière sans Titan. L’Ordre n’a aucune consigne pour ça. … Tant mieux. On va devoir demander.
+- **Voltebrise** *(avec Voltebrise)* : Neuf. … Dans leur chanson, j’avais compté neuf notes. Personne ne m’a crue. Moi non plus.
+- **Arpemonde** *(avec Arpemonde)* : Là où toutes les cartes de ma famille disent « rien ». … C’est un « rien » très bien éclairé.
 - **Désastride** *(après « L’accompagner jusqu’au bout de la crête »)* : Le bout de la crête, ce rien que ton lynx regardait jusqu’à l’aube ? C’est l’endroit exact d’où on la voit le mieux.
 - **Désastride** *(après « T’asseoir, et attendre qu’il revienne »)* : Ton lynx était revenu les pattes trempées d’eau de mer. Il était allé voir de près. Les chats ne préviennent jamais.
 - **Désastride** *(après « Celui qui ne change jamais »)* : Le deuxième signal, celui qui hésitait, celui qu’on n’a pas consigné ? C’était elle. J’ai barré « poussière » dans onze livres.
@@ -379,7 +384,7 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile rem
 - **Estocandre** *(après « On a fait de notre mieux. Il reste de la soupe. »)* : Notre lettre est au mur. Depuis, il y a vraiment de la soupe dans la salle d’armes. Je ne sais pas comment on en est arrivés là. C’est très bien.
 - **Taisebrise** *(après « Le repos. »)* : J’ai donné mon premier cours de repos. Elles se sont toutes endormies. J’ai mis la note la plus haute.
 - **Taisebrise** *(après « Ne pas lui donner de nom, et le garder encore un peu »)* : Une petite m’a demandé comment s’appelait ce silence. J’ai mis un doigt sur ma bouche. Elle a compris. Elle est très forte.
-- **Cartemond** *(après « Écrire « Enjamonde », et ton nom dessous »)* : La carte est accrochée dans les huit cités. « Enjamonde, et vous dessous. » On me la demande. Je la prête. J’en suis malade de joie.
+- **Cartemond** *(après « Écrire « Enjamonde », et vos deux noms dessous »)* : La carte est accrochée dans les huit cités. « Enjamonde », et vos deux noms dessous. On me la demande. Je la prête. J’en suis malade de joie.
 - **Cartemond** *(après « Laisser le coin vide, pour qui ira voir »)* : Le coin de la carte est toujours vide. Chaque matin, quelqu’un vient le regarder avec ses chaussures de marche. J’ai mis un crayon à côté.
 - **Sermendois** *(après « Le tour. Que personne n’en soit privé, ni dispensé. »)* : La femme du Greffe a son tour. Première ligne, première année. J’ai mis une bougie. Personne d’autre n’a le droit de souffler dessus.
 - **Sermendois** *(après « Les questions. Le mur d’abord, les réponses après. »)* : Une question neuve au mur, ce matin : « Et ceux d’après, qui les attend ? » Je l’ai mise tout en haut.
@@ -420,16 +425,32 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile rem
 - **Scellérac** *(après « Laisse-le lire, et reste à côté. »)* : Elle sourit. C’est écrit page douze : « Quand je dis non, je souris un peu à gauche. » Je l’ai lu, avec sa permission.
 - **Scellérac** *(après « Commence un cahier neuf, à deux mains. »)* : Elle sourit. Je l’écris dans notre cahier. Elle barre. Je le réécris. Nous en sommes à la page quarante.
 
-**5. Regarder la voile monter** (Nuit)
+**5. Reprendre la corde avec Toumandre** (avec Toumandre)
+
+- **Toumandre** : Cette fois, mets ta main au-dessus de la mienne. On ne tire pas. … Tu sais quand.
+- **Toumandre** : Ta corde, je la lâche quand ? … Jamais ? Bon. Alors tiens la mienne aussi. Je suis lourd.
+
+**6. Donner le signal à Voltebrise** (avec Voltebrise)
+
+- **Voltebrise** : L’année dernière, sur cette corde, je disais : ne retiens rien. Cette année, c’est toi qui donnes le signal. Tout haut.
+- **Voltebrise** : Ta corde ? Je l’ai lâchée, tu sais. Tu n’as rien senti. C’est le plus beau compliment que je puisse te faire.
+
+**7. Faire le nœud d’Arpemonde** (avec Arpemonde)
+
+- **Arpemonde** : Fais le nœud, toi. Il dit : « Je suis là. » J’ai mis un an à le lire. Ma famille, huit cents.
+- **Arpemonde** : Si je me perds, je tire. Tu viendras ? … Par le bon côté, si possible.
+
+**8. Regarder la voile monter** (Nuit)
 
 - *Récit* : La voile monte. Treize lanternes, et trois cents autres. Il y a huit lumières dans le ciel, et neuf dans l’eau.
 - *Récit* : La cloche sonne douze coups, pour la marée haute. Puis plus rien. Tout le monde a lâché son verre pour tenir la main d’à côté.
+- **Vadrille** : Tiens-moi ça. … Non. On le tient à deux.
 - *Récit* : Et le treizième. Cette fois, c’est vous qui le frappez. Tout le quai, du pied, ensemble. Sous la ville, un pied immense vous répond.
-- *Récit* *(Toumandre)* : Tu attendais ce silence. Il ne vient pas. À la place, sous tes bottes, il y a ce que tu avais juré de protéger, et qui n’a plus besoin qu’on la retienne.
-- *Récit* *(Voltebrise)* : Le vent se lève, tiède, d’en dessous. L’année dernière, il disait presque ton prénom. Ce soir, il le dit en entier.
-- *Récit* *(Arpemonde)* : L’aiguille de ta boussole fait un tour complet, hésite, et s’arrête sur Vadrille.
+- *Récit* *(avec Toumandre)* : Toumandre, à genoux, la main à plat, attend le silence de l’an dernier. Il ne vient pas. Alors il lâche la corde. Il n’y a plus rien à retenir.
+- **Voltebrise** *(avec Voltebrise)* : Ne te tais pas. Écoute quand même. … En dessous. Quelqu’un répond.
+- *Récit* *(avec Arpemonde)* : La boussole d’Arpemonde fait un tour complet, hésite, et s’arrête sur Vadrille. « Elle n’est pas cassée, dit-il. Elle n’a jamais montré le nord. »
 
-**6. Lire la lettre qui remonte**
+**9. Lire la lettre qui remonte**
 
 - *Récit* : Ricochel surgit de l’échelle, une enveloppe trempée à bout de bras. Elle est passée par le trou de la deuxième porte. L’encre n’est pas d’ici. Elle n’a pas fini de sécher.
 - *Récit* : Personne n’ose l’ouvrir. La Dernière Veilleuse la prend, s’assoit, et cherche ses lunettes. Il n’y a qu’une ligne. C’est une écriture d’enfant.
@@ -441,7 +462,7 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile rem
 - **Ricochel** *(après « Pareil. »)* : On leur avait écrit « Pareil ». Ils ont compris, regarde. Il faut être pareil, pour s’excuser comme ça.
 - **Ricochel** *(après « Pas de mot : un dessin »)* : Retourne-la ! … C’est notre dessin ! Ils ont colorié la lampe. Et ils ont ajouté un deuxième chat.
 
-**7. Décider de la petite boîte**
+**10. Décider de la petite boîte**
 
 - **Vadrille** : J’ai gardé ta boîte. Tout y est. L’écharpe, la chaise, la rivière, moi avec une dent en moins. Tu l’ouvres, et tu te souviens. Ou pas.
 - ➤ **L’ouvrir**
@@ -450,7 +471,7 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile rem
 - ➤ **La laisser fermée**
   - **Vadrille** : Vraiment ? … Tu sais que j’ai un peu arrangé l’histoire de l’écharpe ? Bon. On s’en fera d’autres. On en a déjà cinq.
 
-**8. Finir les beignets** (Nuit)
+**11. Finir les beignets** (Nuit)
 
 - **Vadrille** : Ils sont mauvais. Une promesse est une promesse : je te renie. … Donne la moitié.
 - *Récit* : Vadrille déplie la carte, prend une neuvième épingle et la plante un peu après le bord. Au dos, c’est ton écriture : « Départ : le lendemain de la fête. »
@@ -532,10 +553,10 @@ Depuis que les balises brillent, une bête descend de la crête, la nuit. Elle n
 
 ### À ouvrir avant
 
-L’Ordre de la Foudre a menti à six cités, et la preuve brille en haut de la crête. Estocandre pourrait le dissoudre. Elle préfère faire ce que la fondatrice n’a pas su faire : écrire à temps.
+L’Ordre de la Foudre a menti à six cités, et la preuve brille en haut de la crête. Estocandre pourrait le dissoudre. Toumandre pourrait partir. Ils préfèrent faire ce que la fondatrice n’a pas su faire : écrire à temps.
 
 - **Donnée par** : Estocandre, Refuge des Nervures, dès la semaine 43
-- **Réservée** : Toumandre
+- **Réservée** : avec Toumandre
 - **Conditions** : niveau 18, quête précédente : Tout va bien
 - **Récompenses** : 50 or, Fil de Mémoire
 - **Secours** : Changer de voie met la quête en pause sans la perdre.
@@ -546,6 +567,7 @@ L’Ordre de la Foudre a menti à six cités, et la preuve brille en haut de la 
 - **Estocandre** : « Tout va bien. » De la main de notre fondatrice. Mes élèves m’ont demandé si l’Ordre existait encore. J’ai répondu : demain, sept heures, comme d’habitude.
 - **Estocandre** *(après « Relève prise. »)* : Tu lui avais répondu : « Relève prise. » Son portrait est dans la cuisine, maintenant. Les élèves lui disent bonjour. Elle a l’air moins raide.
 - **Estocandre** *(après « Nous aussi, nous aurions attendu quarante jours. »)* : Tu lui avais répondu que nous aurions attendu quarante jours, nous aussi. C’est vrai. Et le quarante et unième ? J’y pense toutes les nuits.
+- **Toumandre** : Moi, ils m’ont demandé si je restais. J’ai dit que je finissais l’escalier.
 
 **2. Demander aux élèves ce qu’il faut garder** (× 3)
 
@@ -553,24 +575,27 @@ L’Ordre de la Foudre a menti à six cités, et la preuve brille en haut de la 
 - *Récit* : « L’éclair. Un éclair, ça sert aussi à y voir clair. »
 - *Récit* : « Le petit déjeuner. » On a voté. C’est passé à l’unanimité, avec des applaudissements.
 
-**3. Croiser le fer avec Estocandre, comme au premier jour**
+**3. Croiser le fer avec Toumandre, pour de bon**
 
-- *Récit* : Cette fois, elle ne cherche pas à savoir si tu tiens debout. Elle s’appuie sur ta garde, de tout son poids, une seconde. Tu tiens.
+- *Récit* : Toute l’année, il a retenu ses coups. Ce matin, il ne retient plus rien. À la fin, il s’appuie sur toi, de tout son poids, une seconde. Tu tiens.
 
-**4. Écrire la dernière ligne**
+**4. Écrire ce qui manque**
 
-- **Estocandre** : Une lettre pour qui portera l’éclair après nous. J’ai écrit « Bonjour », et je bloque depuis mardi. Fais-moi la fin.
+- **Estocandre** : Une lettre pour qui portera l’éclair après nous. J’ai écrit « Bonjour », et je bloque depuis mardi.
+- **Toumandre** : Moi, j’ai écrit « Cordialement ». Il ne manque que le milieu.
 - ➤ **« Si tu sais faire mieux, n’attends pas notre permission. »**
   - **Estocandre** : Notre permission. Huit cents ans qu’on attendait la sienne. … Je date, je signe, et sur l’enveloppe je mets : « À ouvrir avant. »
+  - **Toumandre** : « N’attends pas. » Dans un Ordre qui retient. … Il va falloir repeindre.
 - ➤ **« On a fait de notre mieux. Il reste de la soupe. »**
   - **Estocandre** : Dans quel état, la soupe ? … Non, laisse. C’est la première phrase de l’Ordre qui donne envie de pousser la porte.
+  - **Toumandre** : J’ai fini l’escalier. Je fais la soupe.
 
 ### La chanson entière
 
-Les Titans revoient les lampes des autres. Et la nuit, pour la première fois en huit cents ans, leur chanson n’a plus de trou. Taisebrise a peur de ce qui vient après une chanson finie.
+Les Titans revoient les lampes des autres. Et la nuit, pour la première fois en huit cents ans, leur chanson n’a plus de trou. Taisebrise a peur de ce qui vient après une chanson finie. Voltebrise, elle, recompte les notes.
 
 - **Donnée par** : Taisebrise, Hauteurs d’Oréa, dès la semaine 43
-- **Réservée** : Voltebrise
+- **Réservée** : avec Voltebrise
 - **Conditions** : niveau 18, quête précédente : Tout va bien
 - **Récompenses** : 50 or, Fil de Mémoire
 - **Secours** : Changer de voie met la quête en pause sans la perdre.
@@ -581,6 +606,7 @@ Les Titans revoient les lampes des autres. Et la nuit, pour la première fois en
 - **Taisebrise** : Huit notes. Huit. J’ai compté sur mes doigts, comme une débutante. Il ne manque personne. Et moi, je ne sais plus quoi enseigner.
 - **Taisebrise** *(après « Non. Elle est fatiguée de compter. »)* : À Cindre, tu avais dit : « Elle est fatiguée de compter. » Écoute-la, cette nuit. Elle ne compte plus. Elle chante faux. C’est merveilleux.
 - **Taisebrise** *(après « Non. On lui raconte une histoire pour qu’elle dorme. »)* : À Cindre, tu avais dit qu’on lui racontait une histoire pour qu’elle dorme. Elles se la racontent toutes, maintenant. Elle est très longue.
+- **Voltebrise** : J’en ai compté neuf. Taisebrise dit huit. Alors je me suis trompée. … Tu vois ? Je le dis sans mourir.
 
 **2. Écouter la chanson entière** (× 3, Nuit)
 
@@ -588,40 +614,45 @@ Les Titans revoient les lampes des autres. Et la nuit, pour la première fois en
 - *Récit* : Elles ne chantent pas pour faire joli. Elles se disent où elles sont, comme on se parle dans une chambre noire.
 - *Récit* : Puis elles se taisent, toutes les huit. Et ce silence-là n’est pas un trou. Il ne demande rien à personne.
 
-**3. Danser dans ce silence** (Nuit)
+**3. Danser dans ce silence avec Voltebrise** (Nuit)
 
-- *Récit* : Pas de vent, pas de voix, rien à traduire. Tu danses quand même. C’est la première fois que personne n’en a besoin.
+- *Récit* : Pas de vent, pas de voix, rien à traduire. Voltebrise danse quand même, et te tend la main. C’est la première fois que personne n’en a besoin.
 
 **4. Nommer ce silence**
 
-- **Taisebrise** : Je leur ai appris un silence qui cachait. Toi, un silence qui écoute. Et celui-ci ? Il me faut un mot pour le tableau.
+- **Taisebrise** : J’ai appris aux petites un silence qui cache. Ensuite, un silence qui écoute. Et celui-ci ? Il me faut un mot pour le tableau.
+- **Voltebrise** : Ne me regarde pas. Je me suis tue toute ma vie. Je ne suis pas objective.
 - ➤ **« Le repos. »**
   - **Taisebrise** : Le repos. Je l’inscris au programme, entre l’équilibre et les sauts. Je donnerai le cours moi-même. Assise.
+  - **Voltebrise** : « Le repos. » Un an que j’apprends à parler, et le dernier mot, c’est de se taire. … D’accord. Celui-là, je l’aime bien.
 - ➤ **Ne pas lui donner de nom, et le garder encore un peu**
   - *Récit* : Taisebrise ouvre la bouche, puis la referme. Vous restez là-haut, sans un mot, jusqu’à ce que le jour vienne demander ce que vous faites.
+  - **Voltebrise** : Il fait jour. … Pas de nom, alors ? Tant mieux. Personne ne pourra l’enseigner de travers.
 
 ### Ici, quelqu’un
 
-À une heure de marche du pont, il y a une petite maison, avec une chaise devant la fenêtre. De cette fenêtre, on voit le brouillard. On entend aussi, très bien, quelqu’un qui crie.
+À une heure de marche du pont, il y a une petite maison, avec une chaise devant la fenêtre. De cette fenêtre, on voit le brouillard, et l’on entend très bien quelqu’un crier. Arpemonde est devant la porte depuis ce matin. Il n’ose pas.
 
 - **Donnée par** : Cartemond Jamaipli, Ostrelle, dès la semaine 43
-- **Réservée** : Arpemonde
+- **Réservée** : avec Arpemonde
 - **Conditions** : niveau 18, quête précédente : Tout va bien, Le pont qui crie
 - **Récompenses** : 50 or, Fil de Mémoire
 - **Secours** : Changer de voie met la quête en pause sans la perdre.
 - **En cas d’échec** : Une chute ramène à la culée du pont.
 
-**1. Pousser la porte avec Cartemond**
+**1. Pousser la porte avec Cartemond et Arpemonde**
 
-- **Cartemond** : La maison d’Enjamonde. Ne touchez à… Non. Touchez. C’est chez vous.
+- **Cartemond** : La maison d’Enjamonde. Ne touchez à… Non. Touchez, Arpemonde. C’est chez vous.
 - **Cartemond** *(après « Le rouvrir, avec Rappeloin pour annoncer les passages »)* : Rappeloin annonce les passages, à présent. Il a crié votre nom avant même que l’on vous voie. Il dit qu’il s’entraîne.
 - **Cartemond** *(après « Garder le secret, pour le jour où une ville devra fuir »)* : Personne ne nous a vus passer. Rappeloin a crié exprès. Il fait cela remarquablement. J’ai encore les oreilles qui sifflent.
+- **Arpemonde** : Je l’ai cherchée sur douze cartes. Elle était à une heure de marche du pont. … Tu peux pousser la porte ? J’ai les mains froides.
 
 **2. Fouiller la maison** (× 3)
 
 - *Récit* : Une chaise, une longue-vue, deux tasses. Elle préparait la deuxième tous les matins, au cas où le brouillard se lèverait.
 - *Récit* : Un carnet de cris. Elle les a tous notés, avec des étoiles. « Mardi. Très bon. Un peu long sur la fin. » Quarante ans de cris.
 - *Récit* : Au mur, une carte. Huit cités, un pont. Et, plus loin que la porte de Halmyre, là où les cartes s’arrêtent, deux mots : « Ici, quelqu’un. »
+- **Arpemonde** : « Rien », en appuyant très fort. « Ici, quelqu’un », à peine appuyé. … Je préfère la deuxième écriture.
 
 **3. Rapporter le carnet à Rappeloin** (risque annoncé)
 
@@ -629,11 +660,14 @@ Les Titans revoient les lampes des autres. Et la nuit, pour la première fois en
 
 **4. Signer la carte**
 
-- **Cartemond** : Il ne manque que la signature. Huit siècles de cartes fausses, dans votre famille, et voici la première qui ne cache rien.
-- ➤ **Écrire « Enjamonde », et ton nom dessous**
-  - **Cartemond** : Dessous ! Dans votre famille, on signe toujours par-dessus. … Je la prête. Vous m’entendez ? Moi, Cartemond Jamaipli, je la prête.
+- **Cartemond** : Il ne manque que la signature. Huit siècles de cartes fausses, dans la famille d’Arpemonde, et voici la première qui ne cache rien.
+- **Arpemonde** : J’ai le fusain, et je tremble. Ça ferait une côte de plus. Fais-le, toi. Tu as une belle écriture, et aucun ancêtre dans l’affaire.
+- ➤ **Écrire « Enjamonde », et vos deux noms dessous**
+  - **Cartemond** : Dessous ! Dans cette famille, on signe toujours par-dessus. … Je la prête. Vous m’entendez ? Moi, Cartemond Jamaipli, je la prête.
+  - **Arpemonde** : C’est la première fois que je signe une carte sans m’excuser.
 - ➤ **Laisser le coin vide, pour qui ira voir**
   - **Cartemond** : « Ici, quelqu’un. » Et une place pour le nom de qui ira frapper à la porte. Je ne me sens pas bien. C’est trop beau. Tenez le cadre.
+  - **Arpemonde** : Un coin vide, et pas le mot « rien ». Ma grand-mère aurait pleuré. Moi, c’est le fusain.
 
 ### Tout va bien, merci
 
@@ -1257,7 +1291,9 @@ Ardoiselle a demandé à sa classe ce qu’il y a derrière la porte, à la mais
 - *Récit* : À l’aube, la chaîne était plantée, et l’Ancre avait faim. Elle a commencé par ça. Deux mille personnes se sont réveillées avec un sac fait, sans savoir pour où.
 - **Ardoiselle** : Elles les ont posés derrière la porte. Au cas où cela leur reviendrait. … Et elles ont appris à leurs enfants à changer les tartines.
 - **Ardoiselle** : Mon livre dit, page quatre : « Nos ancêtres les ont oubliés. » Ils avaient tous dit oui. Tous. Il me faut une autre page quatre.
-- *Récit* *(Toumandre)* : Dans l’angle, la lettre abandonnée. Tu sais de qui elle est. Elle a pris l’épée, elle a commencé son nom, et elle a regardé les petits dormir.
+- **Toumandre** *(avec Toumandre)* : Une lettre, dans l’angle, à la pointe de l’épée. C’est elle. Elle a commencé à signer. Puis elle a dû regarder les petits dormir.
+- **Voltebrise** *(avec Voltebrise)* : Deux mille personnes ont oublié la même chose, le même matin. Et pas une n’a crié. J’entends encore le silence que ça a fait.
+- **Arpemonde** *(avec Arpemonde)* : Deux mille sacs, et pas une seule carte. Ma grand-mère disait : un sac sans carte, c’est qu’on sait très bien où l’on va.
 
 **6. Porter l’histoire à Halmyre**
 

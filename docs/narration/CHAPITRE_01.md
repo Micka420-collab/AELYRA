@@ -10,18 +10,19 @@ Oréa s’arrête pendant la fête des marées. Sous la ville, quelqu’un tient
 
 ### Premiers pas sur Oréa
 
-Vadrille et toi arrivez à Oréa le soir de la fête des marées. Gîtelain vous ouvre le refuge. Range tes affaires, puis dis-lui d’où tu viens.
+Fin d’automne. Vadrille et toi arrivez à Oréa le soir de la fête des marées. Gîtelain vous ouvre le refuge. Range tes affaires, puis dis-lui d’où tu viens.
 
 - **Donnée par** : Gîtelain, Refuge des Nervures, dès la semaine 1
 - **Conditions** : niveau 1, quête précédente : aucune
 - **Récompenses** : Gourde de Mue
 - **Secours** : Gîtelain reste au refuge à toute heure et répète la question.
 - **En cas d’échec** : Aucun échec possible.
-- **Le journal se réécrit ensuite** (sauf « La deuxième clé » terminée) : Gîtelain t’a ouvert le refuge le soir de la fête des marées. Il avait préparé deux clés. Une erreur, a-t-il dit.
+- **Le journal se réécrit ensuite** (« La voile d’Oréa » terminée, sauf « La deuxième clé » terminée) : Gîtelain t’a ouvert le refuge le soir de la fête des marées. Il avait préparé deux clés. Une erreur, a-t-il dit.
 
 **1. Ouvrir ton coffre au refuge**
 
 - **Gîtelain** : Vous voilà. Deux lits, deux clés, un seul règlement : on ne court pas sur les passerelles.
+- **Vadrille** : Garde la mienne, tu veux ? Je perds tout.
 - **Vadrille** : Deux jours de marche pour une fête. Si les beignets sont mauvais, je te renie.
 - **Gîtelain** : Ce coffre s’ouvre à ta main et à aucune autre. Ce que tu y ranges reste à toi, même quand la route te prend le reste.
 
@@ -50,25 +51,48 @@ Une fois l’an, Oréa hisse une voile de lanternes pour remercier le Titan de l
 - **En cas d’échec** : Aucun échec possible. Une lanterne perdue réapparaît chez son marchand.
 - **Le journal se réécrit ensuite** (sauf « La deuxième clé » terminée) : Tu as aidé Lampyrelle à hisser la voile de lanternes. Puis Oréa s’est arrêtée. Personne ne t’accompagnait.
 
-**1. Rejoindre Lampyrelle au pied du phare**
+**1. Goûter les beignets de la fête avec Vadrille**
+
+- **Vadrille** : Deux. Celui de gauche est pour toi. C’est le moins beau, autant te le dire.
+- *Récit* : Une bouchée dans le tien. Une bouchée dans l’autre. Vadrille mâche très lentement, les yeux au ciel.
+- **Vadrille** : Mauvais. Je l’avais dit. Je te renie après la voile.
+
+**2. Rejoindre Lampyrelle au pied du phare**
 
 - **Lampyrelle** : Tu arrives au bon moment. La voile doit monter avant la marée, et il me manque des bras.
-- **Lampyrelle** : Trois lanternes traînent encore chez les marchands. Ils font semblant d’avoir oublié, c’est la tradition.
-- **Lampyrelle** *(Toumandre)* : Un protecteur des Titans qui porte des lanternes. Ton ordre se détend.
-- **Lampyrelle** *(Voltebrise)* : Tu frissonnes. Il n’y a pourtant pas de vent ce soir.
-- **Lampyrelle** *(Arpemonde)* : Ton manteau a vu des côtes que je ne connais pas. Tu me raconteras.
+- **Vadrille** : J’ai écrit à quelqu’un d’ici, pour qu’on nous fasse visiter. Tu vas voir, tu vas m’adorer.
+- **Lampyrelle** *(avec Toumandre)* : Toumandre te cherche. À la première corde, là. Il la tient comme si elle allait se sauver.
+- **Lampyrelle** *(avec Voltebrise)* : Voltebrise te cherche. Suis les seuls rubans qui bougent. Il n’y a pourtant pas de vent ce soir.
+- **Lampyrelle** *(avec Arpemonde)* : Arpemonde te cherche. Il a demandé son chemin à trois personnes, et à un mât.
+- **Lampyrelle** : Avant la corde, il me manque trois lanternes. Trois têtes en l’air les gardent, et font semblant d’avoir oublié. C’est la tradition.
 
-**2. Réclamer trois lanternes aux marchands** (× 3)
+**3. Réclamer trois lanternes aux têtes en l’air** (× 3)
 
 - **Perluise** : Une lanterne ? Quelle lanterne ? Ah, celle-ci. Signe là, le registre n’aime pas la fête.
 - **Seuillan** : Prends la mienne. Une nuit par an, je monte la garde dans le noir, et j’aime ça.
 - **Racinore** : La mienne est une graine. Elle s’allume quand on lui parle doucement.
 - **Vadrille** : Je prends celle-là. Elle a une tête à tomber dans l’eau.
 
-**3. Écrire un nom sur la voile**
+**4. Poser la main sur la corde de Toumandre** (avec Toumandre)
+
+- **Toumandre** : Mets ta main là, sous la mienne. On ne tire pas. On attend qu’Oréa respire, et on tire avec elle.
+- **Toumandre** : Tant que tu vis ici, c’est moi qui tiens ta corde. Si tu tombes, tu tombes sur moi. Je suis large.
+
+**5. Prendre la corde de Voltebrise** (avec Voltebrise)
+
+- **Voltebrise** : Ne retiens rien. Quand la toile part, pars avec elle. C’est tout ce qu’on m’a appris. Le reste, on m’a appris à le taire.
+- **Voltebrise** : Ta corde, c’est moi qui la tiens. Tant que tu ne la sens pas, c’est que je la tiens bien.
+
+**6. Nouer la corde avec Arpemonde** (avec Arpemonde)
+
+- **Arpemonde** : Ce nœud est de ma famille. Personne ne sait plus d’où il vient. Il tient. C’est déjà une preuve.
+- **Arpemonde** : À partir de ce soir, je tiens ta corde. Si tu te perds, tire. J’arriverai. Peut-être pas par le bon côté.
+
+**7. Écrire un nom sur la voile**
 
 - **Lampyrelle** : Chacun écrit un nom sur la toile. Le Titan ne lit pas, mais il sent le poids de l’encre.
 - **Vadrille** : Moi, j’écris le mien en énorme. Qu’il le voie, le Titan.
+- **Vadrille** : Et demain, on part. Tu as promis. Ça, je ne l’écris pas : il ne me croirait pas.
 - **Lampyrelle** : Et toi, lequel tu lui confies ?
 - ➤ **Écrire ton propre nom**
   - **Lampyrelle** : Bien. Il saura qui il porte.
@@ -77,16 +101,17 @@ Une fois l’an, Oréa hisse une voile de lanternes pour remercier le Titan de l
 - ➤ **Laisser un blanc**
   - **Lampyrelle** : Un blanc. C’est rare. On verra bien qui vient le remplir.
 
-**4. Regarder la voile monter au-dessus du quai** (Nuit)
+**8. Regarder la voile monter au-dessus du quai** (Nuit)
 
 - *Récit* : La voile monte. Trois cents lanternes, et sous les pieds, le pas lent que plus personne n’entend.
+- **Vadrille** : Tiens-moi ça. Deux secondes.
 - *Récit* : Une cloche sonne. Douze coups pour la marée haute. Puis un treizième.
 - *Récit* : Le sol cesse de bouger. Les verres se taisent sur les tables. Oréa vient de s’arrêter.
 - **Seuillan** : Personne ne bouge. Personne ne… Pourquoi personne ne bouge ?
 - *Récit* : Tu as une lanterne dans chaque main. Tu ne sais plus pour qui était la deuxième.
-- *Récit* *(Toumandre)* : Tu connais ce silence. On te l’a décrit le jour de ton serment, comme une chose impossible.
-- *Récit* *(Voltebrise)* : Le vent tombe d’un coup. Dessous, très bas, quelque chose appelle.
-- *Récit* *(Arpemonde)* : L’aiguille de ta boussole fait un tour complet, puis pointe vers le large.
+- **Toumandre** *(avec Toumandre)* : On m’a décrit ce silence le jour de mon serment. Comme une chose impossible.
+- **Voltebrise** *(avec Voltebrise)* : Tais-toi. Écoute. … En dessous. Quelqu’un appelle.
+- **Arpemonde** *(avec Arpemonde)* : Il n’y a rien, par là. Ma famille a toujours beaucoup insisté là-dessus.
 - **Lampyrelle** : Huit cents ans. Il n’a pas manqué un seul pas en huit cents ans.
 
 ### Les murmures du quai
@@ -179,9 +204,9 @@ Un enfant marche entre les racines du quai, trempé, à marée basse. Il parle u
 
 - **Ricochel** : Toum ilé. Toum ilé, Oréa.
 - *Récit* : Il montre le sol, puis pose deux doigts sur ses lèvres. En dessous, quelqu’un dort. Ou fait semblant.
-- *Récit* *(Voltebrise)* : Le vent répète ses mots un souffle avant lui.
-- *Récit* *(Toumandre)* : Tu as déjà vu cette écriture, sur la page que ton maître a refermée trop vite.
-- *Récit* *(Arpemonde)* : Ta grand-mère comptait les marées avec ces mots-là.
+- **Voltebrise** *(avec Voltebrise)* : Le vent vient de dire ça. Juste avant lui. … Non. Rien. J’ai dû mal entendre.
+- **Toumandre** *(avec Toumandre)* : Sermendois dit ces mots-là, quand il s’endort à la garde. Au réveil, il jure qu’il ronflait.
+- **Arpemonde** *(avec Arpemonde)* : Ma grand-mère comptait les marées comme ça. Toum, ilé. Toum, ilé. Je croyais que c’étaient des nombres.
 
 **4. Ramasser les trois dessins de l’enfant** (× 3)
 
@@ -212,61 +237,71 @@ Un enfant marche entre les racines du quai, trempé, à marée basse. Il parle u
 
 ### Trois mensonges
 
-Les dessins de Ricochel contredisent ce qu’on t’a appris. Chaque voie a sa version de l’histoire. Il est temps de vérifier la tienne.
+Les dessins de Ricochel contredisent tout ce qu’on enseigne. L’Ordre, les danseuses et les voyageurs ont chacun leur version. Va vérifier la première avec qui tient ta corde.
 
 - **Donnée par** : Relisène, Refuge des Nervures, dès la semaine 4
 - **Conditions** : niveau 2, quête précédente : L’enfant de la treizième marée
 - **Récompenses** : 30 or, Fil de Mémoire
-- **En plus, Toumandre** : Talon de la page coupée
-- **En plus, Voltebrise** : Clochette du vent muet
-- **En plus, Arpemonde** : Carte des ponts
+- **En plus, avec Toumandre** : Talon de la page coupée
+- **En plus, avec Voltebrise** : Clochette du vent muet
+- **En plus, avec Arpemonde** : Carte des ponts
 - **Secours** : Relisène possède une copie des trois preuves. Changer de voie rouvre l’étape de la nouvelle voie.
 - **En cas d’échec** : Aucune étape chronométrée.
 
 **1. Comparer les dessins avec Relisène**
 
 - **Relisène** : Sept bêtes en cercle, et une huitième. On enseigne sept Titans aux enfants. Jamais huit.
-- **Relisène** : Quelqu’un t’a menti. Pas forcément par méchanceté. Commence par les tiens.
+- **Relisène** : Quelqu’un a menti. Pas forcément par méchanceté. Commence par qui tient ta corde. On ment surtout à ceux qu’on veut garder.
 
-**2. Ouvrir l’armoire scellée de ton ordre** (Toumandre)
+**2. Ouvrir l’armoire scellée de l’Ordre avec Toumandre** (avec Toumandre)
 
+- **Toumandre** : J’ai lavé ce couloir pendant un an. On m’a toujours dit que l’armoire était vide. On ne scelle pas une armoire vide.
 - *Récit* : Le registre de l’Ordre de la Foudre saute une année. La reliure, elle, ne ment pas : on a retiré un cahier.
 - *Récit* : Il en reste le talon. « Oréa s’est arrêtée au-dessus d’eux. Nous l’avons fait repartir. Que nul ne le sache. »
-- *Récit* : C’était il y a huit cents ans. Ton ordre n’a pas protégé un Titan. Il lui a mis un mors.
+- **Toumandre** : « Nous gardons les Titans. » De quoi ? J’ai ma réponse. Nous n’avons rien gardé. Nous lui avons mis un mors.
 
-**3. Demander des comptes à Sermendois** (Toumandre)
+**3. Demander des comptes à Sermendois** (avec Toumandre)
 
+- **Toumandre** : J’avais demandé de quoi nous les gardions. Vous m’avez fait laver l’escalier. Je redemande. Cette fois, nous sommes deux.
 - **Sermendois** : J’ai appris cette page par cœur avant de la brûler. C’est ainsi qu’on fait, chez nous.
 - **Sermendois** : On ne t’a pas menti sur ton devoir. On t’a menti sur son prix.
+- **Sermendois** : L’escalier, c’était pour que tu aies le temps d’y penser. Il a cent douze marches.
 
-**4. Écouter le vent en haut des mâts** (Voltebrise)
+**4. Monter écouter le vent avec Voltebrise** (avec Voltebrise)
 
-- *Récit* : On t’a appris que le vent porte la voix des morts, et qu’il ne faut pas répondre.
-- *Récit* : Ce n’est pas la voix des morts. C’est une seule voix, immense, qui répète la même note depuis des siècles.
-- *Récit* : Le Titan appelle. Toutes les danseuses l’ont entendu. Toutes ont reçu l’ordre de se taire.
+- **Voltebrise** : On nous apprend que le vent porte la voix des morts, et qu’il ne faut pas répondre. Bon. Redescendons.
+- *Récit* : Voltebrise a déjà un pied sur l’échelle. Elle a entendu quelque chose, et elle se tait. Tu ne bouges pas.
+- **Voltebrise** : D’accord. Ce n’est pas la voix des morts. C’est une seule voix, immense. Elle répète la même note depuis des siècles.
+- **Voltebrise** : C’est le Titan qui appelle. Nous l’entendons toutes. Et nous avons toutes reçu l’ordre de nous taire. … Voilà. C’est dit.
 
-**5. Répondre au vent avec Racinore** (Voltebrise)
+**5. Répondre au vent avec Racinore** (avec Voltebrise)
 
-- **Racinore** : Il a cessé d’appeler. Il t’écoute.
+- **Voltebrise** : Une danseuse ne répond pas. C’est la première règle. … Donne ta main.
+- **Racinore** : Il a cessé d’appeler. Il vous écoute.
 - **Racinore** : Mes racines disent qu’il n’est pas malade. Il tire sur quelque chose, et il est fatigué de tirer.
 
-**6. Superposer les cartes de ta famille** (Arpemonde)
+**6. Étaler par terre le manteau d’Arpemonde** (avec Arpemonde)
 
-- *Récit* : Une carte seule montre des ruines. Deux cartes l’une sur l’autre montrent des routes.
+- **Arpemonde** : Ma grand-mère me l’a cousu quand j’avais dix ans. Tous les hivers, elle rallongeait les manches, avec une autre carte. Elle disait : « Ne l’étale jamais. »
+- *Récit* : Étalé sur le plancher, le manteau n’est plus un manteau. Les côtes se suivent, d’une manche à l’autre. C’est une seule carte.
 - *Récit* : Les cités perdues n’étaient pas seules sur la mer. Des ponts allaient d’un Titan à l’autre.
-- *Récit* : Tes ancêtres n’ont pas perdu ces terres. Ils ont coupé les ponts, et gardé les plans.
+- **Arpemonde** : Nous n’avons pas perdu ces terres. Nous avons coupé les ponts, et gardé les plans. … Au chaud. Sur mon dos.
 
-**7. Faire vérifier le huitième port par Toisefond** (Arpemonde)
+**7. Faire vérifier le huitième port par Toisefond** (avec Arpemonde)
 
-- **Toisefond** : Ton huitième port tombe pile sous ma sonde. Là où j’accroche toujours.
+- **Arpemonde** : Tous les ponts finissent là, au milieu du dos. À l’endroit où quelqu’un a écrit « rien ». On ne bâtit pas sept ponts pour aller nulle part.
+- **Toisefond** : Votre « rien » tombe pile sous ma sonde. Là où j’accroche toujours.
 - **Toisefond** : Je croyais à un rocher. Un rocher avec des marches, donc.
 
-**8. Croiser ta découverte avec les deux autres voies**
+**8. Croiser votre découverte avec les deux autres**
 
-- **Relisène** : Assieds-toi. Deux autres sont venus avant toi, avec la même tête.
-- **Relisène** *(Voltebrise ou Arpemonde)* : À l’Ordre de la Foudre, on a découpé une page. Oréa s’était déjà arrêtée, il y a huit cents ans.
-- **Relisène** *(Toumandre ou Arpemonde)* : Les danseuses du vent entendent le Titan appeler. On leur a appris à ne pas en parler.
-- **Relisène** *(Toumandre ou Voltebrise)* : Les éclaireurs ont des cartes où les cités se touchent. Il y en a huit.
+- **Relisène** : Asseyez-vous. Deux autres attendent déjà, avec la même tête.
+- **Toumandre** *(avec Toumandre)* : Nous ne les avons jamais gardés. Nous avons mis un mors à celui-ci. Voilà. Qui d’autre a honte ?
+- **Toumandre** *(avec Voltebrise ou Arpemonde)* : Mon Ordre a découpé une page. Oréa s’était déjà arrêtée, il y a huit cents ans. Nous l’avons fait repartir. De force.
+- **Voltebrise** *(avec Voltebrise)* : Il appelle. Depuis des siècles. On nous a appris à ne pas le dire. … Je viens de le dire.
+- **Voltebrise** *(avec Toumandre ou Arpemonde)* : Le vent ne porte pas la voix des morts. C’est le Titan qui appelle. Toutes les danseuses le savent. Aucune n’a le droit de le dire.
+- **Arpemonde** *(avec Arpemonde)* : Mes ancêtres n’ont rien perdu. Ils ont coupé les ponts, et gardé les plans. Je me disais bien que nous rangions trop.
+- **Arpemonde** *(avec Toumandre ou Voltebrise)* : Mes cartes montrent des ponts entre les cités. Il y a huit cités. Ma famille m’a toujours dit sept, en parlant plus fort.
 - **Relisène** : Une page coupée, un appel caché, un pont effacé. Trois mensonges qui cachent la même chose.
 - **Sermendois** *(proche des Gardiens)* : Tu m’as confié l’enfant. Je te dois donc ceci : il existe un passage sous la ville.
 - **Ysonée** *(proche des Héritiers)* : Ricochel m’a dit un mot nouveau ce matin. « Chaîne ». Et il a montré le sol.
@@ -444,7 +479,9 @@ Cartemond Jamaipli achète les vieilles cartes au poids. Il lui en manque trois 
 
 - **Cartemond** : Ne touchez à rien. Regardez, mais avec les mains dans le dos.
 - **Cartemond** : Trois feuilles, une par gardien distrait. Le sondeur, le registre, et une girouette là-haut.
-- **Cartemond** *(Arpemonde)* : Un manteau de voyageur ! Dites-moi que vous n’avez pas plié les vôtres.
+- **Cartemond** *(avec Arpemonde)* : Arpemonde attend dehors. Son manteau est taillé dans la côte sud. Avec des poches. Je ne peux pas en parler.
+- **Cartemond** *(avec Toumandre)* : Dites à Toumandre de ne pas s’appuyer. C’est la mer, derrière lui. Elle vient de sécher.
+- **Cartemond** *(avec Voltebrise)* : Et Voltebrise, qu’elle ferme la porte. Un courant d’air, et je perds un continent.
 
 **2. Retrouver trois feuilles de carte** (× 3)
 
@@ -832,7 +869,7 @@ Les lanternes de la fête sont restées allumées. Si l’on s’approche, elles
 - *Récit* : « … non, c’est moi qui offre, tu paieras l’an prochain… »
 - *Récit* : « … dis, il est où, papa ? Quel papa ? »
 - *Récit* : « … relève de la garde. Qui est de relève ? »
-- *Récit* : La cinquième rit. « Si les beignets sont mauvais, je te renie. » Tu ne connais pas cette voix. Elle te fait sourire quand même.
+- *Récit* : La cinquième rit. « Mauvais. Je l’avais dit. Je te renie après la voile. » Tu ne connais pas cette voix. Elle te fait sourire quand même.
 
 **2. Décider du sort des échos**
 
@@ -856,7 +893,9 @@ Nordévie dessine les Sentiers d’Ambre, qui changent de place chaque semaine. 
 
 - **Nordévie** : Un chemin, ici, c’est un pli dans la peau d’un géant. Quand il respire, le pli bouge. Ma carte est donc fausse. Toujours.
 - **Nordévie** : Je ne cherche pas quelqu’un qui sait lire une carte. Je cherche quelqu’un qui sait la corriger.
-- **Nordévie** *(Arpemonde)* : Ta famille faisait ça. On dit qu’ils dessinaient au crayon, et qu’ils avaient honte de l’encre.
+- **Nordévie** *(avec Arpemonde, « La voile d’Oréa » terminée)* : C’est Arpemonde qui tient ta corde ? Sa famille faisait ça. On dit qu’ils dessinaient au crayon, et qu’ils avaient honte de l’encre.
+- **Nordévie** *(avec Toumandre, « La voile d’Oréa » terminée)* : C’est Toumandre qui tient ta corde ? Alors tu sais corriger : il se cogne à tout ce que j’ai oublié de dessiner.
+- **Nordévie** *(avec Voltebrise, « La voile d’Oréa » terminée)* : C’est Voltebrise qui tient ta corde ? Elle passe ici sans laisser une empreinte. C’est poli. Pour une cartographe, c’est un cauchemar.
 
 **2. Suivre trois bornes de couleur** (× 3)
 
@@ -938,9 +977,9 @@ Quatre villes marchent autour d’Oréa. Deux par deux, à heure fixe, elles s�
 
 - *Récit* : Le Titan expire, la nacelle descend. Il inspire, elle remonte. On monte sur le souffle. Cavalettre hésite, et fait les deux.
 - *Récit* : À bord, rien ne bouge. C’est le reste du monde qui s’en va. Oréa recule, toute petite, avec son phare et ses lessives.
-- *Récit* *(Toumandre)* : On t’a appris à marcher devant un Titan, derrière, et à côté. Personne ne t’avait dit qu’on voyait si loin, d’en haut.
-- *Récit* *(Voltebrise)* : Ici, le vent fredonne un ton plus bas. C’est la même chanson qu’à Oréa, avec le même trou au milieu.
-- *Récit* *(Arpemonde)* : Vue d’ici, la côte a une forme que tu connais. Elle est sur la carte de ta famille, sous un nom rayé.
+- **Toumandre** *(avec Toumandre)* : Dix ans que je garde Oréa. … C’est la première fois que je la vois.
+- **Voltebrise** *(avec Voltebrise)* : Le vent, ici, fredonne un ton plus bas. La même chanson qu’à Oréa. Et le même trou au milieu. Là. … Et là.
+- **Arpemonde** *(avec Arpemonde)* : Cette côte, je la connais. Elle est dans mon manteau, sous le bras gauche. Son nom est rayé. Je croyais à une tache.
 
 **4. Ouvrir la porte aux deux poignées**
 
