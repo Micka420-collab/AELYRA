@@ -120,6 +120,8 @@ Pour un autre projet : `python -m tools.unreal.pack_plugin <dossier du projet>` 
 
 Pour jouer avec ce plugin dans un projet qui a déjà ses cartes : `python -m tools.unreal.attach <dossier du projet> --place <lieu> --model blade=/Game/…` copie le plugin, l'active et écrit les seuls réglages dont il a besoin, sans toucher à aucune carte. Chaque réglage changé est noté avec sa valeur d'avant ; `--remove` les rend tous, sauf ceux que quelqu'un a changés depuis. L'outil refuse de partir si un éditeur Unreal est ouvert.
 
+Pour voir et mesurer le jeu sur une vraie carte sans tenir la manette : `python -m tools.unreal.essai <dossier du projet> --moteur <dossier d'Unreal> --carte /Game/…/L_Quai` ouvre le jeu, école par école, et le laisse jouer seul. Le personnage marche, court, saute, esquive et livre trois duels par les mêmes portes qu'un joueur, sans aucun droit de plus. Un passage mesure, un autre prend les images, car chaque prise arrête le jeu un instant. Tout s'écrit dans `Saved/Aelyra/essai/<école>` : durées d'image, duels, techniques montrées, glissement du pied posé, et les lieux où la carte n'offre ni sol ni navigation à ses créatures. Dans une partie déjà ouverte, la commande est `aelyra.essai images`. Elle n'existe pas dans une version publiée.
+
 ## Limites
 
 - **Rien n'est enregistré sur disque.** Arrêter le serveur efface les personnages, comme décidé tant que le jeu n'est pas plus complet.

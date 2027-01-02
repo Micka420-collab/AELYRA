@@ -1,6 +1,7 @@
 // La tranche complète dans un vrai monde Unreal, sans écran : marcher, courir, esquiver, parler, ouvrir, combattre, tomber.
 #if WITH_DEV_AUTOMATION_TESTS
 #include "AelyraStage.h"
+#include "AelyraTrial.h"
 #include "AelyraFocusComponent.h"
 #include "AelyraHUD.h"
 #include "AelyraGameMode.h"
@@ -285,6 +286,31 @@ bool FAelyraFightTest::RunTest(const FString&)
 }
 
 // Seul ou hôte : le corps est donné avant que la zone n'existe, et elle l'appelle en s'ouvrant.
+// La partie qui se joue seule : elle servira à prendre images et mesures sur une vraie carte, il faut donc qu'elle sache jouer.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraTrialTest, "Aelyra.Essai", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraTrialTest::RunTest(const FString&)
+{
+	for (const FName Class : {FName(TEXT("blade")), FName(TEXT("bow"))})
+	{
+		FStage Scene;
+		if (!Scene.Open(*this, Class, TEXT("Yin"))) return false;
+		UAelyraTrial* Trial = Scene.World->GetSubsystem<UAelyraTrial>();
+		if (!TestNotNull(TEXT("l'essai existe dans ce monde"), Trial)) return false;
+		TestFalse(TEXT("il ne joue pas tant qu'on ne le demande pas"), Trial->IsOn());
+		Scene.Hero->TeleportTo(FVector(1500, 0, 100), FRotator::ZeroRotator);  // de l'autre côté du mur : ce sol d'essai n'a pas de navigation
+		Trial->Begin(false, 1, false);
+		float Spent = 0;
+		for (; Spent < 200 && Trial->IsOn(); Spent += Frame) Scene.Wrapper.TickTestWorld(Frame);
+		TestTrue(*FString::Printf(TEXT("%s : l'essai finit de lui-même"), *Class.ToString()), Trial->IsOver());
+		TestEqual(*FString::Printf(TEXT("%s : et gagne son duel"), *Class.ToString()), Trial->GetWins(), 1);
+		TestTrue(TEXT("son compte rendu nomme le duel et les techniques"), Trial->GetReport().Contains(TEXT("\"gagne\": true")) && Trial->GetReport().Contains(TEXT("\"technique\": \"ab_")));
+		if (Trial->GetWins() != 1) AddInfo(Trial->GetReport());
+		AddInfo(FString::Printf(TEXT("%s : %.1f s du départ à la victoire"), *Class.ToString(), Spent));
+		Scene.Wrapper.ForwardErrorMessages(this);
+	}
+	return !HasAnyErrors();
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraHostTest, "Aelyra.Hote", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FAelyraHostTest::RunTest(const FString&)
 {
