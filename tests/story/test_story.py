@@ -373,7 +373,7 @@ class Missions(unittest.TestCase):
     veteran = State(voie="Yin", level=60, done=frozenset(DATA["scripts"]))
 
     def setUp(self):
-        self.tables = Board(DATA["missions"], DATA["meetings"], self.rules, "graine des essais")
+        self.tables = Board(DATA["missions"], DATA["meetings"], self.rules, DATA["choices"], "graine des essais")
         self.year = self.tables.year(self.results, self.closing)
         self.week = 30
         self.board, self.world = self.year[self.week], world_at(self.results, self.closing, self.week)
@@ -388,11 +388,11 @@ class Missions(unittest.TestCase):
 
     def test_meme_graine_meme_tableau(self):
         self.assertEqual(self.tables.year(self.results, self.closing), self.year)
-        self.assertNotEqual(Board(DATA["missions"], DATA["meetings"], self.rules, "une autre graine d'essai").year(self.results, self.closing), self.year)
+        self.assertNotEqual(Board(DATA["missions"], DATA["meetings"], self.rules, DATA["choices"], "une autre graine d'essai").year(self.results, self.closing), self.year)
 
     def test_une_mission_ajoutee_en_cours_d_annee_ne_reecrit_pas_le_passe(self):
         new = {**DATA["missions"]["m_sail_hands"], "id": "m_ajout"}
-        patched = Board({**DATA["missions"], "m_ajout": new}, DATA["meetings"], self.rules, "graine des essais")
+        patched = Board({**DATA["missions"], "m_ajout": new}, DATA["meetings"], self.rules, DATA["choices"], "graine des essais")
         past = {w: b for w, b in self.year.items() if w < 21}
         kept = copy.deepcopy(past)
         for week in range(21, 53):
@@ -409,9 +409,9 @@ class Missions(unittest.TestCase):
         self.assertEqual(len({str(y) for y in years}), len(years))
 
     def test_des_nouvelles_au_deuxieme_passage_seulement(self):
+        choice_of = {o["id"]: c["id"] for c in DATA["choices"].values() for o in c["outcomes"]}
         for mission in DATA["missions"].values():
-            when = mission["when"] and {"storm_of_oaths": mission["when"]["outcome"][0]}
-            world = World(week=52, outcomes=tuple((when or {}).items()))
+            world = World(week=52, outcomes=tuple((choice_of[o], o) for o in (mission["when"] or {}).get("outcome", ())))
             for answer in mission["answers"]:
                 first = Entry(3, mission["id"], mission["id"], answer["id"])
                 later = Entry(9, mission["id"], "r_door_queue", "join")

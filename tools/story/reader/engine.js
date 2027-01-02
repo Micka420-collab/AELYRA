@@ -90,6 +90,9 @@ const Engine = (() => {
     const rested = now(missions, world).filter(m => world.week - (m.id in seen ? seen[m.id] : -LAST) >= rules.rest_weeks);
     const spare = now(meetings, world).sort((a, b) => less(order(a), order(b)));
     const open = m => m.level <= rules.newcomer_level && !m.after, board = {};
+    /* Une ville vidée par un vote n'a plus ni marché, ni noce, ni file d'attente. */
+    const over = Object.values(world.outcomes), empty = data.choices.flatMap(c => c.outcomes).filter(o => over.includes(o.id)).flatMap(o => o.empties || []);
+    const fits = (r, zone) => empty.includes(zone) ? r.places.includes('deserted') : r.places.some(p => p !== 'deserted' && rules.places[p].includes(zone));
     const byId = Object.fromEntries(missions.map(m => [m.id, m]));
     for (const slot of rules.slots) for (let n = 0; n < slot.count; n++) {
       let pool = rested.filter(m => m.party === slot.party && !(m.id in board));
@@ -100,7 +103,7 @@ const Engine = (() => {
       const key = m => [count(m.zone) + count(m.npc), ...order(m)];
       const mission = pool.reduce((best, m) => !best || less(key(m), key(best)) < 0 ? m : best, null);
       const used = Object.values(board);
-      const meeting = spare.find(r => !used.includes(r.id) && r.places.some(p => rules.places[p].includes(mission.zone)));
+      const meeting = spare.find(r => !used.includes(r.id) && fits(r, mission.zone));
       board[mission.id] = meeting.id;
     }
     return board;

@@ -497,6 +497,7 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, on hisse la 
 
 - **Vadrille** : Ils sont mauvais. Une promesse est une promesse : je te renie. … Donne la moitié.
 - *Récit* : Vadrille déplie une vieille carte piquée de huit épingles, et plante la neuvième un peu après le bord. Au dos, c’est ton écriture : « Départ : le lendemain de la fête. »
+- *Récit* : Vadrille siffle l’air de la route, toujours aussi faux. Sous le quai, dans son sommeil, Halmyre reprend la fausse note, et la tient. Elle était juste.
 - *Récit* : Oréa lève le pied, hésite, puis le pose. Toutes les tasses de la ville tintent ensemble.
 
 ## Quêtes secondaires

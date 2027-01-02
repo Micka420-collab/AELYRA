@@ -4,10 +4,10 @@ import unittest
 from dataclasses import replace
 
 from tools.story.data import StoryError
-from tools.story.engine import Progress, State, Story, World, resolve_choice
-from tools.story.explore import closing_weeks, week_of
-from tools.story.check import branches
-from tools.story.missions import EXAMPLE, SEED_BYTES, Board
+from tools.story.engine import Progress, State, Story, World, matches, resolve_choice
+from tools.story.explore import closing_weeks, week_of, world_at
+from tools.story.check import branches, histories
+from tools.story.missions import DESERTED, EXAMPLE, SEED_BYTES, Board
 from tools.story.render import SHARED, Reader, calendar, dungeon_booklet
 
 from .test_story import DATA, LATE, STORY, Erreurs, play, step
@@ -184,7 +184,7 @@ class ErreursDeJournal(Erreurs):
 
 class Graine(unittest.TestCase):
     def test_une_graine_courte_est_refusee(self):
-        def board(seed): return Board(DATA["missions"], DATA["meetings"], DATA["mission_rules"], seed)
+        def board(seed): return Board(DATA["missions"], DATA["meetings"], DATA["mission_rules"], DATA["choices"], seed)
         for seed in ("", "essai", "x" * (SEED_BYTES - 1), 7, None, b"x" * 32):
             with self.subTest(seed=seed), self.assertRaisesRegex(StoryError, "Graine du tableau trop courte"):
                 board(seed)
@@ -393,6 +393,56 @@ class ErreursDePromesse(Erreurs):
             (lambda d: issue(d, "repair", "Des enquêtes de joueurs rapprochent les cahiers."), "year_memory.memory_kept.repair : une note de travail, « joueurs »"),
             (lambda d: issue(d, "gain", "Tu es enfin arrivé."), "year_memory.memory_kept.gain : accord qui suppose le genre"),
             (lambda d: d["choices"]["year_memory"]["options"][0].update(label="x" * 181), "181 caractères"),
+        ])
+
+
+class VilleVide(unittest.TestCase):
+    """Un vote peut vider Cindre : ni vitres à laver, ni noce, ni file d'attente dans une ville où il n'y a plus personne."""
+    closing = closing_weeks(DATA["choices"], DATA["events"])
+    forges, own = ("cindre", "cindre_forges"), {"cindre_freed": "m_light_step", "cindre_sworn": "m_told_back", "cindre_tided": "m_bath_rules", "cindre_fallen": "m_left_behind"}
+
+    def year(self, outcome, seed):
+        results = {**histories(DATA["choices"])[seed % 4], "cindre_wound": outcome}
+        return Board(DATA["missions"], DATA["meetings"], DATA["mission_rules"], DATA["choices"], f"graine d'essai {seed}").year(results, self.closing)
+
+    def test_le_tableau_sait_que_la_ville_est_vide(self):
+        for outcome, own in self.own.items():
+            for seed in range(4):
+                boards = self.year(outcome, seed)
+                after = [(m, r) for week, board in boards.items() if week > self.closing["cindre_wound"] for m, r in board.items()]
+                there = {(m, tuple(DATA["meetings"][r]["places"])) for m, r in after if DATA["missions"][m]["zone_id"] in self.forges}
+                with self.subTest(outcome=outcome, seed=seed):
+                    self.assertEqual({m for m, _ in after} & set(self.own.values()), {own})
+                    self.assertEqual(any(DESERTED in DATA["meetings"][r]["places"] for _, r in after), outcome == "cindre_fallen")
+                    if outcome == "cindre_fallen":
+                        self.assertEqual(there, {("m_left_behind", (DESERTED,))})
+                    before = {m for week, board in boards.items() if week <= self.closing["cindre_wound"] for m in board}
+                    self.assertTrue(before & {"m_soup_ladle", "m_soot_windows"})
+
+    def test_une_annee_de_plus_ou_de_moins_ne_change_rien_avant_le_vote(self):
+        years = [self.year(outcome, 1) for outcome in self.own]
+        for week in range(2, self.closing["cindre_wound"] + 1):
+            self.assertEqual(len({tuple(y[week].items()) for y in years}), 1)
+
+    def test_la_dame_aux_deux_fils_a_linge_suit_le_vote(self):
+        lines = next(a for a in DATA["meetings"]["r_moving_window"]["answers"] if a["id"] == "help_hang")["reply"]
+        for week, heard in ((34, "l01"), (35, "l02")):
+            for results in histories(DATA["choices"]):
+                world = world_at(results, self.closing, week)
+                self.assertEqual([x["id"] for x in lines if matches(x["when"], State(voie="Yin"), world)], [heard])
+
+
+class ErreursDeVilleVide(Erreurs):
+    def test_rien_ne_se_joue_dans_une_ville_vide_sans_le_savoir(self):
+        def gate(d): return d["dungeons"]["dg_mute_furnace"]["rooms"][0]["dialogue"]
+        self.each([
+            (lambda d: d["missions"]["m_soot_windows"].update(when=None), r"cindre_fallen : se jouent dans une ville vide sans le savoir, \['m_soot_windows'\]"),
+            (lambda d: d["missions"]["m_told_back"]["when"].update(outcome=["cindre_sworn", "cindre_fallen"]), "sans le savoir, .*m_told_back"),
+            (lambda d: d["missions"]["m_soup_ladle"].update(weeks=[5, 35]), "sans le savoir, .*m_soup_ladle"),
+            (lambda d: step(d, "q_star_skin", 0).update(zone_id="cindre"), r"sans le savoir, .*q_star_skin\.\w+"),
+            (lambda d: d["events"]["e_08"].update(start_day=240, end_day=246), "sans le savoir, .*e_08"),
+            (lambda d: gate(d).pop(), "sans le savoir, .*dg_mute_furnace"),
+            (lambda d: next(o for o in d["choices"]["cindre_wound"]["outcomes"] if "empties" in o)["empties"].append("cindre_moon"), "cindre_fallen : vide une zone inconnue"),
         ])
 
 

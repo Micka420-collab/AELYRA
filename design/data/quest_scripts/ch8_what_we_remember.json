@@ -2801,6 +2801,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "mahe", "text": "Ils sont mauvais. Une promesse est une promesse : je te renie. … Donne la moitié."},
             {"id": "l02", "speaker": "narrator", "text": "Vadrille déplie une vieille carte piquée de huit épingles, et plante la neuvième un peu après le bord. Au dos, c’est ton écriture : « Départ : le lendemain de la fête. »"},
+            {"id": "l04", "speaker": "narrator", "text": "Vadrille siffle l’air de la route, toujours aussi faux. Sous le quai, dans son sommeil, Halmyre reprend la fausse note, et la tient. Elle était juste."},
             {"id": "l03", "speaker": "narrator", "text": "Oréa lève le pied, hésite, puis le pose. Toutes les tasses de la ville tintent ensemble."}
           ]
         }

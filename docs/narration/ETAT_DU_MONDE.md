@@ -73,6 +73,7 @@ Seul, une règle qui demande deux personnes se joue autrement : l'assiette et le
 - La graine appartient au serveur. Un client ne la reçoit jamais, et elle n'entre jamais dans le dépôt : elle permettrait de prévoir toute l'année.
 - Le serveur garde les tableaux déjà affichés. Ajouter une mission en cours d'année ne change donc aucune semaine passée.
 - Une mission commencée avant la fin de la semaine se rend avec la semaine et le tableau de son départ.
+- Un vote peut vider une ville : l'issue le dit dans `server_choices.json`, champ `empties`, avec la liste des zones. Le tableau n'y affiche alors que les missions et les rencontres écrites pour une ville vide (lieu `deserted`). Le contrôle refuse une mission, une quête, un événement ou un donjon qui s'y jouerait ensuite sans le savoir. Une quête plus ancienne, jouée en chronique, n'est pas concernée.
 - Une mission ne change ni un compteur du monde, ni un marqueur, ni un vote. L'or et les objets ne dépendent pas de la réponse donnée.
 
 ## Le carnet des ruines

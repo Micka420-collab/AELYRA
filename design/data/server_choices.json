@@ -277,7 +277,8 @@
           "world_change": "Le {titan} de Cindre se couche. La ville est évacuée à temps, puis s’incline.",
           "gain": "Aucune victime. Ostrelle accueille tout le monde, avec des horaires.",
           "loss": "Cindre n’est plus qu’une rampe de cendre tiède.",
-          "repair": "Le {titan} respire encore. Des équipes le soignent, plaque après plaque."
+          "repair": "Le {titan} respire encore. Des équipes le soignent, plaque après plaque.",
+          "empties": ["cindre", "cindre_forges"]
         }
       ]
     },

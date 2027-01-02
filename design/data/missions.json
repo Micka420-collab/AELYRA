@@ -2366,6 +2366,7 @@
       "min_level": 14,
       "count": 4,
       "after": "q_ash_fall",
+      "when": {"not_outcome": ["cindre_fallen"]},
       "objective": "Laver quatre fenêtres que personne n’a lavées depuis trente ans",
       "reward_items": ["ash_salt"],
       "offer": [
@@ -2408,6 +2409,7 @@
       "min_level": 14,
       "count": 3,
       "after": "q_aldine",
+      "when": {"not_outcome": ["cindre_fallen"]},
       "objective": "Porter trois messages que les malades ont oubliés",
       "reward_items": ["heal_draught"],
       "offer": [
@@ -2422,7 +2424,7 @@
             {"id": "l01", "speaker": "narrator", "text": "Il éclate de rire, et il s’essuie les yeux. « C’est ce qu’il me disait tous les soirs, avant d’éteindre. »"}
           ],
           "again": [
-            {"id": "l01", "speaker": "aldine", "text": "Le fils qui chante faux est venu au dispensaire. Il a chanté pour son père. C’était horrible. Personne n’a toussé pendant une heure."}
+            {"id": "l01", "speaker": "aldine", "text": "Le fils qui chante faux est venu au dispensaire. Il a chanté pour son père. C’était horrible. On lui a demandé de revenir demain."}
           ]
         },
         {
@@ -2451,12 +2453,13 @@
       "party": 2,
       "count": 3,
       "after": "q_furnace",
+      "when": {"not_outcome": ["cindre_fallen"]},
       "objective": "Trouver quel tuyau s’est rallumé",
       "reward_items": ["ore_fragment", "ash_salt"],
       "offer": [
         {"id": "l01", "speaker": "foreman", "text": "Il y en a un qui ronronne. J’ai l’ouïe usée. À deux : une oreille sur le tuyau, l’autre sur moi. Si je crie, ce n’est pas la conversation, c’est l’évacuation."}
       ],
-      "twist": "Le tuyau chaud mène à une cave. Une dizaine de personnes y dorment, serrées les unes contre les autres. Elles ont rallumé le feu sans le dire.",
+      "twist": "Le tuyau chaud mène à une réserve. Une dizaine de personnes y dorment, serrées les unes contre les autres. Elles ont rallumé le feu sans le dire.",
       "answers": [
         {
           "id": "blankets",
@@ -2465,7 +2468,7 @@
             {"id": "l01", "speaker": "foreman", "text": "Pas de leçon de morale. Des couvertures. … Prenez aussi ma veste. Je n’ai pas froid, j’ai honte, ça tient chaud."}
           ],
           "again": [
-            {"id": "l01", "speaker": "foreman", "text": "Les gens de la cave ont un poêle, maintenant. Un vrai, au bois. Je passe vérifier le conduit. Tous les soirs. À l’heure de la soupe."}
+            {"id": "l01", "speaker": "foreman", "text": "Les gens de la réserve ont un poêle, maintenant. Un vrai, au bois. Je passe vérifier le conduit. Tous les soirs. À l’heure de la soupe."}
           ]
         },
         {
@@ -3482,7 +3485,7 @@
       "id": "m_odrel_list",
       "title": "La liste du soir",
       "kind": "search",
-      "zone_id": "cindre",
+      "zone_id": "orea_quay",
       "npc_id": "odrel",
       "weeks": [36, 52],
       "min_level": 14,
@@ -3883,6 +3886,178 @@
       ],
       "done": [
         {"id": "l01", "speaker": "zelie", "text": "Neuf minutes cinquante-deux. Une armoire, un éternuement. Je l’écris. C’est très beau, écrit."}
+      ]
+    },
+    {
+      "id": "m_light_step",
+      "title": "Ce qu’elle sème en chemin",
+      "kind": "collect",
+      "zone_id": "titan_furrow",
+      "npc_id": "olympe",
+      "weeks": [36, 52],
+      "min_level": 14,
+      "count": 3,
+      "after": "q_cindre_vote",
+      "when": {"outcome": ["cindre_freed"]},
+      "objective": "Ramasser trois choses que Cindre a semées dans Le Sillon",
+      "reward_items": ["ash_salt"],
+      "offer": [
+        {"id": "l01", "speaker": "olympe", "text": "Elle marche si légère qu’elle ne sent plus rien tomber. Une enseigne, une marmite, mon tabouret. Trente ans que je ne m’assois pas dessus. J’y tiens."}
+      ],
+      "twist": "Près de la dernière empreinte, un vieux monsieur, assis dans l’herbe. « J’habite dessus depuis toujours, dit-il. De l’intérieur, on ne voit pas qu’elle danse. »",
+      "answers": [
+        {
+          "id": "bring_back",
+          "label": "Le ramener à bord, pour qu’il le raconte",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Il raconte. Le lendemain, ils sont quarante à descendre, avec des pliants. Cindre passe. Elle les voit. Elle recommence, en mieux."}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "olympe", "text": "Le jeudi, toute la ville descend la regarder passer. Il ne reste que moi à bord. Je garde la file. Enfin, je garde mon tabouret."}
+          ]
+        },
+        {
+          "id": "watch_on",
+          "label": "T’asseoir, et regarder encore un peu",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Un pas, un pas, un petit saut. « Vous l’avez vu, celui-là ? » Tu l’as vu. Vous restez jusqu’à ce qu’elle ne soit plus qu’un point. Le point saute."}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "olympe", "text": "Votre monsieur du Sillon est rentré à la nuit. Il cherche ses mots depuis une semaine. Il n’en a trouvé qu’un, et il le fait avec les pieds."}
+          ]
+        }
+      ],
+      "done": [
+        {"id": "l01", "speaker": "olympe", "text": "L’enseigne, la marmite, mon tabouret. … Personne ne regarde ? Alors je m’assois. Une minute. Ne le dites pas à la file."}
+      ]
+    },
+    {
+      "id": "m_told_back",
+      "title": "Trois pages du registre",
+      "kind": "care",
+      "zone_id": "cindre",
+      "npc_id": "idran",
+      "weeks": [36, 52],
+      "min_level": 14,
+      "count": 3,
+      "after": "q_cindre_vote",
+      "when": {"outcome": ["cindre_sworn"]},
+      "objective": "Raconter à trois volontaires le souvenir qu’ils ont donné",
+      "reward_items": ["ash_salt"],
+      "offer": [
+        {"id": "l01", "speaker": "idran", "text": "Nous avons promis de rappeler à chacun ce qu’il a donné. Mille personnes. Je n’ai plus de voix. Prends ces trois pages, et lis lentement. C’est à eux."}
+      ],
+      "twist": "Troisième page : un bal, une valse, deux pieds écrasés. La dame écoute jusqu’au bout, ravie. « Il est très bien, ce souvenir. À qui est-il ? »",
+      "answers": [
+        {
+          "id": "yours",
+          "label": "« À vous. »",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Elle regarde ses pieds. Elle essaie un pas, puis deux. « Moi, j’ai dansé ? » Elle danse jusqu’au bout de la rue, pour vérifier."}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "idran", "text": "La dame de la valse est revenue. Elle ne voulait rien donner. Elle voulait qu’on la lui raconte encore. Je la sais par cœur. Hier, je l’ai dansée."}
+          ]
+        },
+        {
+          "id": "good_dancer",
+          "label": "« À quelqu’un qui dansait très bien. »",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "« Oh non, dit-elle, il dansait comme une armoire. » Elle s’arrête, surprise. Tu relis la page. L’armoire n’y est pas."}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "idran", "text": "La dame de la valse a ajouté une ligne à sa page : « Il dansait comme une armoire. » Nous ne savons pas d’où elle le tient. Je n’ai rien rayé."}
+          ]
+        }
+      ],
+      "done": [
+        {"id": "l01", "speaker": "idran", "text": "Trois pages lues, trois personnes au courant de leur propre vie. … Repose ta voix. Il en reste neuf cent quatre-vingt-dix-sept."}
+      ]
+    },
+    {
+      "id": "m_bath_rules",
+      "title": "Article trois",
+      "kind": "patrol",
+      "zone_id": "cindre",
+      "npc_id": "foreman",
+      "weeks": [36, 52],
+      "min_level": 14,
+      "count": 3,
+      "after": "q_cindre_vote",
+      "when": {"outcome": ["cindre_tided"]},
+      "objective": "Faire respecter trois règles au bord des bains",
+      "reward_items": ["ash_salt"],
+      "offer": [
+        {"id": "l01", "speaker": "foreman", "text": "On m’a noyé le fourneau, et on m’a donné un sifflet. Trois règles : on ne court pas, on ne boit pas l’eau, on ne forge pas dans le bain. Va voir. Moi, j’entends mal."}
+      ],
+      "twist": "Clang, sous l’eau. Clang. Un vieux forgeron remonte, rouge comme une braise, respire un grand coup et redescend. L’enclume est au fond. Il a une commande à finir.",
+      "answers": [
+        {
+          "id": "blow_whistle",
+          "label": "Siffler : c’est l’article trois",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Il remonte, tout penaud. « C’était une poignée de porte. Il ne manquait que la vis. » Tous les baigneurs te regardent. Tu ranges le sifflet."}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "foreman", "text": "J’ai ajouté un article quatre : pas de forge dans le bain, sauf les poignées de porte. Depuis, on n’a jamais vu autant de portes dans cette ville."}
+          ]
+        },
+        {
+          "id": "pass_tools",
+          "label": "Lui passer ses outils",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Clang, une bulle. Clang, une bulle. Il remonte une poignée toute tordue. « La plus belle de ma vie, dit-il. Elle s’est trempée toute seule. »"}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "foreman", "text": "Il a fini sa poignée. La porte fait « bloup » quand on l’ouvre. Toute la rue en veut une. J’ai perdu mon sifflet. Exprès."}
+          ]
+        }
+      ],
+      "done": [
+        {"id": "l01", "speaker": "foreman", "text": "Personne n’a couru, personne n’a bu. Et l’article trois ? … Comment ? … Non, non, pas plus fort. Avec cette oreille-là, je n’entendrai jamais."}
+      ]
+    },
+    {
+      "id": "m_left_behind",
+      "title": "Trois choses pas graves",
+      "kind": "search",
+      "zone_id": "cindre",
+      "npc_id": "brune",
+      "weeks": [36, 52],
+      "min_level": 14,
+      "count": 3,
+      "after": "q_cindre_vote",
+      "when": {"outcome": ["cindre_fallen"]},
+      "objective": "Retrouver trois objets dans les maisons qui penchent",
+      "reward_items": ["ash_salt"],
+      "offer": [
+        {"id": "l01", "speaker": "brune", "text": "On est partis vite. Chacun a oublié quelque chose, et chacun dit que ce n’est pas grave. Une poupée, un gaufrier, des lunettes. Tiens-toi aux sonnettes, ça penche."}
+      ],
+      "twist": "Dernière maison. La table est mise. Un monsieur mange une soupe qui penche. Le jour, il fait la file à Ostrelle. « Mais le soir, dit-il, je rentre. »",
+      "answers": [
+        {
+          "id": "sit_down",
+          "label": "T’asseoir en face de lui",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Il sort une deuxième assiette, et la cale avec une cuillère. Dehors, Cindre respire. Il mange au même rythme qu’elle. Au bout d’un moment, toi aussi."}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "brune", "text": "Le monsieur à la soupe met deux assiettes, tous les soirs. Il dit que c’est au cas où. Hier, le cas, c’était moi."}
+          ]
+        },
+        {
+          "id": "carry_table",
+          "label": "Lui proposer de porter la table à Ostrelle",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Il te montre les pieds. Il en a déjà scié deux, pour la pente. « Là-bas, elle serait bancale. » Puis, plus bas : « Il y a des fenêtres, de ce côté-ci ? »"}
+          ],
+          "again": [
+            {"id": "l01", "speaker": "brune", "text": "On a trouvé au monsieur à la soupe une chambre à Ostrelle, avec la fenêtre du bon côté. Il y dort. Pour la soupe, il revient. On ne discute pas avec la soupe."}
+          ]
+        }
+      ],
+      "done": [
+        {"id": "l01", "speaker": "brune", "text": "La poupée, le gaufrier, les lunettes. … Les lunettes sont à moi. Je disais que ce n’était pas grave. Ce matin, j’ai salué un poteau."}
       ]
     }
   ]

@@ -48,23 +48,23 @@ Tirage de démonstration : sur un vrai serveur, la graine reste secrète et l’
 | 33 | Ils mangent les étiquettes; Ce que les mâts attrapent; Les panneaux qui marchent | Des bulles dans la flaque; Le tuba a disparu | La couturière des failles | Quatre coins, une voile |
 | 34 | Tenir la lampe; Tenir la toile; Un Sylvarque ne dort pas | Ce que les malades ont dit; Dormir sous une écaille | La caravane la plus lente du monde | Une corde, huit mains |
 | 35 | Trembler n’empêche pas; Elles ont suivi la fanfare; Rouge, puis blanc | La lecture de neuf heures; Le perroquet sait des choses | Des peaux qui marchent | Les girouettes |
-| 36 | Le livre le plus en retard; La vieille Pince; Recensement des Lichens-Voiles | La liste du soir; La partie contre la mer | Les gamelles chaudes | Le convoi de minuit sept |
+| 36 | Le livre le plus en retard; La vieille Pince; Recensement des Lichens-Voiles | Ce qu’elle sème en chemin; La partie contre la mer | Les gamelles chaudes | Le convoi de minuit sept |
 | 37 | Personne n’a faim; La caisse qui ronronne; Trente-trois, trente-quatre, trente-deux | Quelqu’un vous cherche; Voir dehors | Les yeux fermés | Il garde un toit vide |
-| 38 | Il en manque toujours un; Avant que ça s’envole; Quatre minutes de ménage | Échange standard; « Attention, village » | Cinq lampes qui clignotent | La table ne passe pas |
-| 39 | Un locataire encombrant; Que des pieds gauches; La plante qui tire la première | Apprendre à dire au revoir; Il a neigé des prénoms | Public difficile | Une armoire en dix minutes |
+| 38 | Il en manque toujours un; Avant que ça s’envole; Quatre minutes de ménage | La liste du soir; Échange standard | Cinq lampes qui clignotent | Toute la place saute |
+| 39 | Un locataire encombrant; Que des pieds gauches; La plante qui tire la première | « Attention, village »; Apprendre à dire au revoir | Public difficile | Une armoire en dix minutes |
 | 40 | Repeindre le décor; Le sel qui pique; Ce que les mâts attrapent | Ceux qui n’arrivent pas à dormir; Dessiner dans le vent | Faute de contrordre | De minuit à quatre heures |
-| 41 | Les panneaux qui marchent; Ils mangent les étiquettes; Tenir la lampe | À quoi sert un parapluie; Treizième fournée | Quand l’un monte, l’autre descend | Une coquille qui se souvient |
-| 42 | Tenir la toile; Un Sylvarque ne dort pas; Trembler n’empêche pas | Le griffon qui ne saute pas; Il manque une minute | Mots en liberté | Toute la place saute |
-| 43 | Rouge, puis blanc; Elles ont suivi la fanfare; Recensement des Lichens-Voiles | Trois éclats, et puis ce que tu veux; Courrier flottant | L’ombre qui se cambre | Une tête et trois paires de jambes |
-| 44 | La vieille Pince; Le livre le plus en retard; Trente-trois, trente-quatre, trente-deux | Là où la foudre est tombée; Le tuba a disparu | Chacun son crochet | Quatre épaules, une nuit |
+| 41 | Les panneaux qui marchent; Ils mangent les étiquettes; Tenir la lampe | À quoi sert un parapluie; Il a neigé des prénoms | Quand l’un monte, l’autre descend | Une coquille qui se souvient |
+| 42 | Tenir la toile; Un Sylvarque ne dort pas; Trembler n’empêche pas | Treizième fournée; Le griffon qui ne saute pas | Mots en liberté | Trop grosse pour la plage |
+| 43 | Rouge, puis blanc; Elles ont suivi la fanfare; Recensement des Lichens-Voiles | Trois éclats, et puis ce que tu veux; Courrier flottant | L’ombre qui se cambre | La table ne passe pas |
+| 44 | La vieille Pince; Le livre le plus en retard; Trente-trois, trente-quatre, trente-deux | Là où la foudre est tombée; Il manque une minute | Chacun son crochet | Quatre épaules, une nuit |
 | 45 | Personne n’a faim; La caisse qui ronronne; Avant que ça s’envole | « Tu peux me passer le sel ? »; Des bulles dans la flaque | Au même instant | Une corde, huit mains |
-| 46 | Il en manque toujours un; Un locataire encombrant; Que des pieds gauches | Le bruit d’une porte; Dormir sous une écaille | Attention au pied | Les girouettes |
-| 47 | La plante qui tire la première; Le sel qui pique; Ce que les mâts attrapent | Deux cent treize marches; La lecture de neuf heures | Un gâteau à deux poignées | Trop grosse pour la plage |
-| 48 | Les panneaux qui marchent; Tenir la lampe; Ils mangent les étiquettes | Le perroquet sait des choses; La liste du soir | La bête qui fait la porte | Ne bougez plus |
-| 49 | Trembler n’empêche pas; Tenir la toile; Un Sylvarque ne dort pas | La partie contre la mer; Voir dehors | Mandibules | Il garde un toit vide |
-| 50 | Elles ont suivi la fanfare; Rouge, puis blanc; Recensement des Lichens-Voiles | Quelqu’un vous cherche; « Attention, village » | Les deux poignées | Quatre coins, une voile |
-| 51 | Trente-trois, trente-quatre, trente-deux; La vieille Pince; Avant que ça s’envole | Échange standard; Ceux qui n’arrivent pas à dormir | Courrier pour l’autre côté | Le convoi de minuit sept |
-| 52 | La caisse qui ronronne; Personne n’a faim; Il en manque toujours un | Apprendre à dire au revoir; Dessiner dans le vent | Courrier entre ennemis | Une armoire en dix minutes |
+| 46 | Il en manque toujours un; Un locataire encombrant; Que des pieds gauches | Le bruit d’une porte; Le tuba a disparu | Attention au pied | Les girouettes |
+| 47 | La plante qui tire la première; Le sel qui pique; Ce que les mâts attrapent | Deux cent treize marches; Dormir sous une écaille | Un gâteau à deux poignées | Il garde un toit vide |
+| 48 | Les panneaux qui marchent; Tenir la lampe; Ils mangent les étiquettes | Le perroquet sait des choses; La lecture de neuf heures | La bête qui fait la porte | Ne bougez plus |
+| 49 | Trembler n’empêche pas; Tenir la toile; Un Sylvarque ne dort pas | La partie contre la mer; Ce qu’elle sème en chemin | Mandibules | Toute la place saute |
+| 50 | Elles ont suivi la fanfare; Rouge, puis blanc; Recensement des Lichens-Voiles | Voir dehors; Quelqu’un vous cherche | Les deux poignées | Une tête et trois paires de jambes |
+| 51 | Trente-trois, trente-quatre, trente-deux; La vieille Pince; Avant que ça s’envole | Échange standard; « Attention, village » | Courrier pour l’autre côté | Le convoi de minuit sept |
+| 52 | La caisse qui ronronne; Personne n’a faim; Il en manque toujours un | Apprendre à dire au revoir; Ceux qui n’arrivent pas à dormir | Courrier entre ennemis | Une armoire en dix minutes |
 
 ## Pour commencer
 
@@ -646,7 +646,7 @@ Au retour :
 
 ## Pour aller plus loin
 
-31 missions.
+35 missions.
 
 ### Courrier flottant
 
@@ -1172,6 +1172,7 @@ Au retour :
 - **Confiée par** : Enclumine Trempelame, Cindre, semaines 27 à 52, niveau 14
 - **Récompense** : 12 or, Sel des Cendres
 - **Après la quête** : La ville qui tousse
+- **Seulement** : sauf si « La cité couchée »
 
 - **Enclumine** : On ne lave plus les vitres, ici. On dit que ça ne sert à rien. Quatre fenêtres. Montre-leur que ça sert. Commence par la mienne, si tu veux.
 
@@ -1194,6 +1195,7 @@ Au retour :
 - **Confiée par** : Rémanelle, Cindre, semaines 34 à 43, niveau 14
 - **Récompense** : 12 or, Infusion de Sève
 - **Après la quête** : Quatre cent douze et une
+- **Seulement** : sauf si « La cité couchée »
 
 - **Rémanelle** : Je retiens ce que les gens disent quand ils ont de la fièvre. Je n’ai pas besoin de le noter. Trois messages. Répète-les exactement.
 
@@ -1201,7 +1203,7 @@ Au retour :
 
 - ➤ **Le répéter exactement**
   - *Récit* : Il éclate de rire, et il s’essuie les yeux. « C’est ce qu’il me disait tous les soirs, avant d’éteindre. »
-  - La fois suivante, **Rémanelle** : Le fils qui chante faux est venu au dispensaire. Il a chanté pour son père. C’était horrible. Personne n’a toussé pendant une heure.
+  - La fois suivante, **Rémanelle** : Le fils qui chante faux est venu au dispensaire. Il a chanté pour son père. C’était horrible. On lui a demandé de revenir demain.
 - ➤ **« Il aime vous entendre chanter. »**
   - **Rémanelle** : Ce n’est pas ce qu’il a dit. … C’est ce qu’il voulait dire. Tu as triché. Refais-le.
   - La fois suivante, **Rémanelle** : La dernière fois, tu as traduit un message. Je m’en souviens, évidemment. J’en ai un autre à traduire. Il est encore plus malpoli.
@@ -1213,7 +1215,7 @@ Au retour :
 ### La liste du soir
 
 - **Recherche** : Finir trois courses commencées il y a longtemps (× 3)
-- **Confiée par** : Finijour, Cindre, semaines 36 à 52, niveau 14
+- **Confiée par** : Finijour, Quai des Marées, semaines 36 à 52, niveau 14
 - **Récompense** : 12 or, Fragment de Strate
 - **Après la quête** : La fin de la journée
 
@@ -1231,6 +1233,99 @@ Au retour :
 Au retour :
 
 - **Finijour** : Pain, clou, parapluie. Voilà. Ma journée est finie. … Tu sais quoi ? Il est encore tôt.
+
+### Ce qu’elle sème en chemin
+
+- **Collecte** : Ramasser trois choses que Cindre a semées dans Le Sillon (× 3)
+- **Confiée par** : Attentine, Le Sillon, semaines 36 à 52, niveau 14
+- **Récompense** : 12 or, Sel des Cendres
+- **Après la quête** : Chacun son tour
+- **Seulement** : si « Le Titan debout »
+- **Risque annoncé au tableau** : perte possible en cas de défaite
+
+- **Attentine** : Elle marche si légère qu’elle ne sent plus rien tomber. Une enseigne, une marmite, mon tabouret. Trente ans que je ne m’assois pas dessus. J’y tiens.
+
+**L’imprévu.** Près de la dernière empreinte, un vieux monsieur, assis dans l’herbe. « J’habite dessus depuis toujours, dit-il. De l’intérieur, on ne voit pas qu’elle danse. »
+
+- ➤ **Le ramener à bord, pour qu’il le raconte**
+  - *Récit* : Il raconte. Le lendemain, ils sont quarante à descendre, avec des pliants. Cindre passe. Elle les voit. Elle recommence, en mieux.
+  - La fois suivante, **Attentine** : Le jeudi, toute la ville descend la regarder passer. Il ne reste que moi à bord. Je garde la file. Enfin, je garde mon tabouret.
+- ➤ **T’asseoir, et regarder encore un peu**
+  - *Récit* : Un pas, un pas, un petit saut. « Vous l’avez vu, celui-là ? » Tu l’as vu. Vous restez jusqu’à ce qu’elle ne soit plus qu’un point. Le point saute.
+  - La fois suivante, **Attentine** : Votre monsieur du Sillon est rentré à la nuit. Il cherche ses mots depuis une semaine. Il n’en a trouvé qu’un, et il le fait avec les pieds.
+
+Au retour :
+
+- **Attentine** : L’enseigne, la marmite, mon tabouret. … Personne ne regarde ? Alors je m’assois. Une minute. Ne le dites pas à la file.
+
+### Trois pages du registre
+
+- **Soin** : Raconter à trois volontaires le souvenir qu’ils ont donné (× 3)
+- **Confiée par** : Sermendois, Cindre, semaines 36 à 52, niveau 14
+- **Récompense** : 12 or, Sel des Cendres
+- **Après la quête** : Chacun son tour
+- **Seulement** : si « Mille mains »
+
+- **Sermendois** : Nous avons promis de rappeler à chacun ce qu’il a donné. Mille personnes. Je n’ai plus de voix. Prends ces trois pages, et lis lentement. C’est à eux.
+
+**L’imprévu.** Troisième page : un bal, une valse, deux pieds écrasés. La dame écoute jusqu’au bout, ravie. « Il est très bien, ce souvenir. À qui est-il ? »
+
+- ➤ **« À vous. »**
+  - *Récit* : Elle regarde ses pieds. Elle essaie un pas, puis deux. « Moi, j’ai dansé ? » Elle danse jusqu’au bout de la rue, pour vérifier.
+  - La fois suivante, **Sermendois** : La dame de la valse est revenue. Elle ne voulait rien donner. Elle voulait qu’on la lui raconte encore. Je la sais par cœur. Hier, je l’ai dansée.
+- ➤ **« À quelqu’un qui dansait très bien. »**
+  - *Récit* : « Oh non, dit-elle, il dansait comme une armoire. » Elle s’arrête, surprise. Tu relis la page. L’armoire n’y est pas.
+  - La fois suivante, **Sermendois** : La dame de la valse a ajouté une ligne à sa page : « Il dansait comme une armoire. » Nous ne savons pas d’où elle le tient. Je n’ai rien rayé.
+
+Au retour :
+
+- **Sermendois** : Trois pages lues, trois personnes au courant de leur propre vie. … Repose ta voix. Il en reste neuf cent quatre-vingt-dix-sept.
+
+### Article trois
+
+- **Ronde** : Faire respecter trois règles au bord des bains (× 3)
+- **Confiée par** : Contremaître Coulefonte, Cindre, semaines 36 à 52, niveau 14
+- **Récompense** : 12 or, Sel des Cendres
+- **Après la quête** : Chacun son tour
+- **Seulement** : si « La marée chaude »
+
+- **Contremaître** : On m’a noyé le fourneau, et on m’a donné un sifflet. Trois règles : on ne court pas, on ne boit pas l’eau, on ne forge pas dans le bain. Va voir. Moi, j’entends mal.
+
+**L’imprévu.** Clang, sous l’eau. Clang. Un vieux forgeron remonte, rouge comme une braise, respire un grand coup et redescend. L’enclume est au fond. Il a une commande à finir.
+
+- ➤ **Siffler : c’est l’article trois**
+  - *Récit* : Il remonte, tout penaud. « C’était une poignée de porte. Il ne manquait que la vis. » Tous les baigneurs te regardent. Tu ranges le sifflet.
+  - La fois suivante, **Contremaître** : J’ai ajouté un article quatre : pas de forge dans le bain, sauf les poignées de porte. Depuis, on n’a jamais vu autant de portes dans cette ville.
+- ➤ **Lui passer ses outils**
+  - *Récit* : Clang, une bulle. Clang, une bulle. Il remonte une poignée toute tordue. « La plus belle de ma vie, dit-il. Elle s’est trempée toute seule. »
+  - La fois suivante, **Contremaître** : Il a fini sa poignée. La porte fait « bloup » quand on l’ouvre. Toute la rue en veut une. J’ai perdu mon sifflet. Exprès.
+
+Au retour :
+
+- **Contremaître** : Personne n’a couru, personne n’a bu. Et l’article trois ? … Comment ? … Non, non, pas plus fort. Avec cette oreille-là, je n’entendrai jamais.
+
+### Trois choses pas graves
+
+- **Recherche** : Retrouver trois objets dans les maisons qui penchent (× 3)
+- **Confiée par** : Enclumine Trempelame, Cindre, semaines 36 à 52, niveau 14
+- **Récompense** : 12 or, Sel des Cendres
+- **Après la quête** : Chacun son tour
+- **Seulement** : si « La cité couchée »
+
+- **Enclumine** : On est partis vite. Chacun a oublié quelque chose, et chacun dit que ce n’est pas grave. Une poupée, un gaufrier, des lunettes. Tiens-toi aux sonnettes, ça penche.
+
+**L’imprévu.** Dernière maison. La table est mise. Un monsieur mange une soupe qui penche. Le jour, il fait la file à Ostrelle. « Mais le soir, dit-il, je rentre. »
+
+- ➤ **T’asseoir en face de lui**
+  - *Récit* : Il sort une deuxième assiette, et la cale avec une cuillère. Dehors, Cindre respire. Il mange au même rythme qu’elle. Au bout d’un moment, toi aussi.
+  - La fois suivante, **Enclumine** : Le monsieur à la soupe met deux assiettes, tous les soirs. Il dit que c’est au cas où. Hier, le cas, c’était moi.
+- ➤ **Lui proposer de porter la table à Ostrelle**
+  - *Récit* : Il te montre les pieds. Il en a déjà scié deux, pour la pente. « Là-bas, elle serait bancale. » Puis, plus bas : « Il y a des fenêtres, de ce côté-ci ? »
+  - La fois suivante, **Enclumine** : On a trouvé au monsieur à la soupe une chambre à Ostrelle, avec la fenêtre du bon côté. Il y dort. Pour la soupe, il revient. On ne discute pas avec la soupe.
+
+Au retour :
+
+- **Enclumine** : La poupée, le gaufrier, les lunettes. … Les lunettes sont à moi. Je disais que ce n’était pas grave. Ce matin, j’ai salué un poteau.
 
 ### À quoi sert un parapluie
 
@@ -1703,15 +1798,16 @@ Au retour :
 - **Confiée par** : Contremaître Coulefonte, Haut-Fourneau muet, semaines 32 à 52, niveau 14
 - **Récompense** : 16 or, Fragment de Strate, Sel des Cendres
 - **Après la quête** : Zéro sac
+- **Seulement** : sauf si « La cité couchée »
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
 - **Contremaître** : Il y en a un qui ronronne. J’ai l’ouïe usée. À deux : une oreille sur le tuyau, l’autre sur moi. Si je crie, ce n’est pas la conversation, c’est l’évacuation.
 
-**L’imprévu.** Le tuyau chaud mène à une cave. Une dizaine de personnes y dorment, serrées les unes contre les autres. Elles ont rallumé le feu sans le dire.
+**L’imprévu.** Le tuyau chaud mène à une réserve. Une dizaine de personnes y dorment, serrées les unes contre les autres. Elles ont rallumé le feu sans le dire.
 
 - ➤ **Éteindre, et revenir avec des couvertures**
   - **Contremaître** : Pas de leçon de morale. Des couvertures. … Prenez aussi ma veste. Je n’ai pas froid, j’ai honte, ça tient chaud.
-  - La fois suivante, **Contremaître** : Les gens de la cave ont un poêle, maintenant. Un vrai, au bois. Je passe vérifier le conduit. Tous les soirs. À l’heure de la soupe.
+  - La fois suivante, **Contremaître** : Les gens de la réserve ont un poêle, maintenant. Un vrai, au bois. Je passe vérifier le conduit. Tous les soirs. À l’heure de la soupe.
 - ➤ **Leur ouvrir le vestiaire des forges**
   - *Récit* : Il y fait sec, il y a des bancs et cent tabliers. Au matin, quelqu’un a cousu les tabliers ensemble. C’est une très grande couverture.
   - La fois suivante, **Contremaître** : Le vestiaire est complet. On y joue aux cartes. J’ai perdu mon casque, ma pelle et mon titre de contremaître. Je les regagne samedi.
@@ -2162,7 +2258,8 @@ Elles remplacent l’imprévu quand toute l’équipe connaît déjà la mission
 - ➤ **Répondre au village**
   - *Récit* : Vous saluez un berger, trois oies et une noce. « Et encore, dit-elle, vous n’avez pas vu les jeudis. »
 - ➤ **L’aider à étendre**
-  - *Récit* : « Ce côté-ci, c’est pour les jours de vent. Ce côté-là, pour les jours de Cindre. » Tu demandes la différence. « La couleur, à l’arrivée. »
+  - *Récit* *(tant que le vote « La plaie de Cindre » n’est pas tranché)* : « Ce côté-ci, c’est pour les jours de vent. Ce côté-là, pour les jours de Cindre. » Tu demandes la différence. « La couleur, à l’arrivée. »
+  - *Récit* *(une fois le vote « La plaie de Cindre » tranché)* : « Ce côté-ci, c’est pour les jours de vent. Ce côté-là, c’était pour les jours de Cindre. » Il est resté gris. Elle ne le change pas. « On s’attache. »
 
 **En ville.** Douze personnes font la queue devant une porte fermée. Tu demandes pourquoi. Personne ne sait. La première attend depuis lundi.
 
@@ -2478,3 +2575,31 @@ Elles remplacent l’imprévu quand toute l’équipe connaît déjà la mission
   - *Récit* : « La deuxième n’est pas pour lui. » Elle l’a dit très vite, et très fière. Puis elle va remuer une casserole qui n’en avait pas besoin.
 - ➤ **Regarder le clou**
   - *Récit* : Il est usé, et il brille. Huit cents ans qu’on y accroche un sac pour rien. Enfin, non. Pas pour rien. Un peu en avance, c’est tout.
+
+**Dans une ville vidée par un vote, si « La cité couchée ».** Un chat est resté. Il dort sur un mur. Pas en haut du mur : dessus, comme si c’était le plancher.
+
+- ➤ **Le prendre dans tes bras**
+  - *Récit* : Il se laisse faire. De la rue, il regarde les maisons droites, au loin, avec beaucoup de pitié.
+- ➤ **Pencher la tête, pour voir comme lui**
+  - *Récit* : D’ici, tout est droit. C’est le reste du monde qui a glissé. Le chat cligne des yeux. Il attendait que quelqu’un s’en rende compte.
+
+**Dans une ville vidée par un vote, si « La cité couchée ».** Une orange descend la rue en roulant. Puis une deuxième. Puis neuf. Tout en haut, quelqu’un crie : « Pardon ! »
+
+- ➤ **Les attraper dans ton manteau**
+  - *Récit* : Onze sur onze. Tout en haut, une soigneuse applaudit des deux mains. Elle tenait encore le panier.
+- ➤ **Les attendre en bas**
+  - *Récit* : En bas, il y a déjà un filet, un banc, et un monsieur avec un petit couteau. « Onze heures, dit-il. C’est l’heure des oranges. »
+
+**Dans une ville vidée par un vote, si « La cité couchée ».** Un homme balaie devant une porte, en biais. Ce n’est pas la sienne. Il n’y a plus personne derrière.
+
+- ➤ **« Pour qui ? »**
+  - *Récit* : « Si elle se lève demain matin, dit-il, je ne veux pas qu’elle ait honte. » Et il balaie aussi le seuil d’en face.
+- ➤ **Lui tenir la pelle**
+  - *Récit* : La poussière descend la rue toute seule. Il la regarde partir, appuyé sur son balai. « Trente ans que j’attends une rue pareille. »
+
+**Dans une ville vidée par un vote, si « La cité couchée ».** Derrière un volet, une lampe est allumée. La rue est vide depuis des semaines.
+
+- ➤ **Frapper**
+  - *Récit* : Personne. Sur la porte, un mot : « On l’allume pour elle. Elle n’a jamais dormi dans le noir. »
+- ➤ **Remettre de l’huile**
+  - *Récit* : Le réservoir est plein à ras bord. Vous devez être cinq ou six à passer, chaque soir, sur la pointe des pieds.

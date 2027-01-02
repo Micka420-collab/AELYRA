@@ -18,7 +18,7 @@ SECTIONS = (("main", "Quêtes principales"), ("side", "Quêtes secondaires"), ("
 LEAN = {"none": "sans camp", "oathkeepers": "proche des Gardiens", "abyss_heirs": "proche des Héritiers",
         "unbound": "proche des Affranchis"}
 PLACES = {"city": "en ville", "walking": "sur un Titan en marche", "harbour": "au port", "road": "sur les routes", "wild": "en terre sauvage", "below": "sous terre",
-          "deep": "à Halmyre"}
+          "deep": "à Halmyre", "deserted": "dans une ville vidée par un vote"}
 SHARED = {"voie": "selon ta voie", "lean": "selon ton camp", "outcome": "selon le vote du serveur"}
 KNOWN = {"far": "De loin", "gait": "Sa démarche", "people": "Ses habitants", "custom": "Sa coutume", "market": "Son marché", "home": "Y habiter",
          "ferry": "Pour la rejoindre"}
@@ -219,7 +219,7 @@ def example_year(reader, tables, slots):
 
 def mission_booklet(reader):
     data, rules = reader.data, reader.data["mission_rules"]
-    slots, gold, tables = rules["slots"], rules["gold"], Board(data["missions"], data["meetings"], rules, EXAMPLE)
+    slots, gold, tables = rules["slots"], rules["gold"], Board(data["missions"], data["meetings"], rules, data["choices"], EXAMPLE)
     out = ["# Les missions de l'année un", "", NOTICE, "",
            f'Chaque semaine, dès la semaine {rules["opens_week"]}, un tableau affiche {sum(s["count"] for s in slots)} missions, les mêmes pour '
            f'tout le serveur : {", ".join(f"""{s["count"]} « {s["name"]} »""" for s in slots)}. Une mission affichée se repose ensuite au moins '

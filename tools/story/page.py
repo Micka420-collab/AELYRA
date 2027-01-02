@@ -82,7 +82,8 @@ def payload(data):
         "quests": [quest(story, data["quests"][i], s) for i, s in data["scripts"].items()], "unpaid": STORY_ONLY.replace("'", "’"),
         "choices": [{"id": i, "title": c["title"], "question": c["question"], "closes": closing[i], "quest": c["ballot"]["quest_id"], "step": c["ballot"]["step_id"],
                      "votes": {k: next((o["outcome"] for o in c["options"] if o["id"] == v), None) for k, v in c["ballot"]["options"].items()},
-                     "unready": c["unready_outcome"], "outcomes": [renamed(o, id="id", name="name", change="world_change", gain="gain", loss="loss", repair="repair") for o in c["outcomes"]]}
+                     "unready": c["unready_outcome"], "outcomes": [renamed(o, id="id", name="name", change="world_change", gain="gain", loss="loss", repair="repair") | {"empties": o.get("empties", [])}
+                                                               for o in c["outcomes"]]}
                     for i, c in data["choices"].items()],
         "missionRules": data["mission_rules"],
         "missions": [{**m, "kind": KINDS[m["kind"]], "zone": m["zone_id"], "npc": m["npc_id"], "level": m["min_level"], "items": m["reward_items"]}

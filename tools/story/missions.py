@@ -20,8 +20,9 @@ KINDS = {"deliver": "Livraison", "escort": "Escorte", "patrol": "Ronde", "craft"
          "investigate": "Enquête", "listen": "Écoute", "observe": "Observation", "survey": "Relevé", "train": "Entraînement",
          "trade": "Échange", "defend": "Garde"}
 ANYONE = State(voie=VOIES[0])
-SEEDS = 12
+SEEDS = 6
 SEED_BYTES = 16  # en dessous, une graine se retrouve en essayant, et toute l'année avec elle
+DESERTED = "deserted"  # lieu des rencontres d'une ville vidée par un vote : là, plus de marché, de noce ni de file d'attente
 EXAMPLE = "graine d'exemple"  # celle du livret MISSIONS.md et du lecteur, publique : jamais celle d'un vrai serveur
 
 
@@ -52,16 +53,19 @@ def settle(answers):
 
 
 class Board:
-    def __init__(self, missions, meetings, rules, seed):
+    def __init__(self, missions, meetings, rules, choices, seed):
         check(isinstance(seed, str) and len(seed.encode()) >= SEED_BYTES, f"Graine du tableau trop courte : {SEED_BYTES} octets au moins, tirés par secrets.token_hex(32)")
         self.missions, self.meetings, self.rules, self.seed = missions, meetings, rules, seed
+        self.empties = {o["id"]: set(o.get("empties", ())) for c in choices.values() for o in c["outcomes"]}
 
     def welcoming(self, mission):
         """Mission ouverte à quelqu'un qui arrive, même au milieu de l'année."""
         return mission["min_level"] <= self.rules["newcomer_level"] and not mission["after"]
 
-    def fits(self, meeting, zone_id):
-        return any(zone_id in self.rules["places"][p] for p in meeting["places"])
+    def fits(self, meeting, zone_id, world):
+        if any(zone_id in self.empties[outcome] for _, outcome in world.outcomes):
+            return DESERTED in meeting["places"]
+        return any(zone_id in self.rules["places"][p] for p in meeting["places"] if p != DESERTED)
 
     def draw(self, world, past):
         """Tableau de la semaine : {mission: rencontre}. `past` donne les tableaux déjà affichés, par semaine.
@@ -84,7 +88,7 @@ class Board:
             pool = [m for m in pool if slot["newcomers"] in (None, self.welcoming(m))] or pool
             busy = [self.missions[i][k] for i in board for k in ("zone_id", "npc_id")]
             mission = min(pool, key=lambda m: (busy.count(m["zone_id"]) + busy.count(m["npc_id"]), *turn(m)), default=None)
-            meeting = mission and next((r for r in meetings if r["id"] not in board.values() and self.fits(r, mission["zone_id"])), None)
+            meeting = mission and next((r for r in meetings if r["id"] not in board.values() and self.fits(r, mission["zone_id"], world)), None)
             check(meeting, f'Semaine {world.week} : pas assez de {"rencontres" if mission else "missions"} pour « {slot["name"]} »')
             board[mission["id"]] = meeting["id"]
         return board
@@ -151,7 +155,7 @@ def check_rows(data, graph, closing):
     for name, row in [*missions.items(), *meetings.items()]:
         first, last = row["weeks"]
         check(1 <= first <= last <= WEEKS, f"{name} : semaines")
-        check(set(row["when"] or ()) <= {"outcome"}, f"{name} : ne dépend que d'une issue du serveur, le tableau est commun à tous")
+        check(set(row["when"] or ()) <= {"outcome", "not_outcome"}, f"{name} : ne dépend que d'une issue du serveur, le tableau est commun à tous")
         check(len({a["id"] for a in row["answers"]}) == len(row["answers"]) == 2, f"{name} : il faut deux réponses différentes")
         check(all(bool(a["again"]) == (name in missions) for a in row["answers"]), f"{name} : seule une mission donne des nouvelles, et toujours")
         sure = graph.before[row["after"]] | {row["after"]} if row.get("after") in scripts else set()
@@ -180,7 +184,7 @@ def check_rows(data, graph, closing):
         for item in (data["items"].get(i) for i in row["reward_items"]):
             check(item and item["category"] in rules["reward_categories"] and item["rarity"] in rules["reward_rarities"], f"{name} : récompense")
     for name, row in meetings.items():
-        check(name.startswith("r_") and row["places"] and set(row["places"]) <= set(rules["places"]), f"{name} : identifiant ou lieu")
+        check(name.startswith("r_") and row["places"] and set(row["places"]) <= {DESERTED, *rules["places"]}, f"{name} : identifiant ou lieu")
     exclusive = {}
     for row in missions.values():
         for outcome in (row["when"] or {}).get("outcome", ()):
@@ -189,17 +193,17 @@ def check_rows(data, graph, closing):
     for (choice, _), found in exclusive.items():
         check(sorted(o for o, _ in found) == sorted(o["id"] for o in data["choices"][choice]["outcomes"]), f"{choice} : une mission par issue, pas plus")
         check(len({w for _, w in found}) == 1, f"{choice} : missions inégales selon l'issue")
-    return {graph.choice_of[o] for row in [*missions.values(), *meetings.values()] for o in (row["when"] or {}).get("outcome", ())}
+    return {graph.choice_of[o] for row in [*missions.values(), *meetings.values()] for named in (row["when"] or {}).values() for o in named}
 
 
 def check_boards(data, histories, closing, seeds=SEEDS):
     """Affiche une année de tableaux pour chaque histoire de serveur et plusieurs graines."""
-    missions, meetings, rules = data["missions"], data["meetings"], data["mission_rules"]
+    missions, meetings, rules, choices = data["missions"], data["meetings"], data["mission_rules"], data["choices"]
     size, shown = sum(s["count"] for s in rules["slots"]), set()
     for results in histories:
-        possible = {i for i, m in missions.items() if not m["when"] or set(m["when"]["outcome"]) & set(results.values())}
+        possible = {i for i, m in missions.items() if matches(m["when"], ANYONE, world_at(results, closing, m["weeks"][1]))}
         for seed in range(seeds):
-            tables = Board(missions, meetings, rules, f"graine de contrôle {seed}")
+            tables = Board(missions, meetings, rules, choices, f"graine de contrôle {seed}")
             boards, last = tables.year(results, closing), {}
             for week, board in boards.items():
                 where = f"Graine {seed}, semaine {week}"

@@ -211,3 +211,10 @@ Cinq lanternes répètent la dernière phrase entendue. Il faut donc que ces phr
 ## Un an plus tard
 
 La scène se rejoue à la semaine 52, et chaque chose y répond. Même refuge, deux clés. Vadrille : « cette fois, tu me tiens par la manche ». Douze coups, puis plus rien : tout le monde a lâché son verre pour tenir la main d'à côté. Et le treizième, c'est tout le quai qui le frappe, du pied. Gardez donc les mêmes cadres, les mêmes places et le même air : ils serviront deux fois.
+
+Deux sons posés dès l'écran de choix du héros reviennent, eux aussi. Aucun texte ni aucun écran ne doit les expliquer.
+
+| Son | Première fois | Retour |
+|---|---|---|
+| Le rire du puits, prise `haltes/rire_02` du catalogue des sons | Écran de choix du héros | La même prise, quand la lanterne-graine s'ouvre (« La deuxième clé », semaine 16) |
+| Une fausse note, sifflée une fois dans le blanc du Serment : le fa dièse d'Halmyre, que le monde a oublié | Écran de choix du héros, avant que l'orchestre ne joue quoi que ce soit dans ce blanc | Semaine 52, aux derniers beignets : le même sifflet, puis la même note tenue très grave sous le quai, puis le pas d'Oréa et toutes les tasses |

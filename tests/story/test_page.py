@@ -57,7 +57,7 @@ class Player:
         return f'{state.gold} {len(state.items)} {state.lean} {",".join(sorted(state.flags))} {compact([list(x) for x in state.contributions])}'
 
     def year(self):
-        story, tables = Story(DATA["quests"], DATA["scripts"]), Board(DATA["missions"], DATA["meetings"], DATA["mission_rules"], self.seed)
+        story, tables = Story(DATA["quests"], DATA["scripts"]), Board(DATA["missions"], DATA["meetings"], DATA["mission_rules"], DATA["choices"], self.seed)
         state, log, boards, found, note = State(voie=self.voie, level=60), Log(), {}, set(), self.out.append
         for week in range(1, 53):
             world = world_at(self.results, CLOSING, week)

@@ -664,8 +664,10 @@ La machine à fièvre est éteinte. Elle a brûlé vingt ans du mal d’un Titan
 *La chaleur monte à chaque salle. L’eau et l’ombre se partagent.*
 
 - *Récit* : Sur la grille, les anciens tarifs : tant de fièvre, tant de chaleur. Quelqu’un a barré « gratuit ». Quelqu’un d’autre a écrit : « Pas pour tout le monde. »
-- *Récit* *(après « Tout dire sur la place, avec les comptes »)* : Coulefonte a tout lu lui-même sur la place. Depuis, on lui dit bonjour en regardant ailleurs. Il répond. Il répond à tout le monde.
-- *Récit* *(après « Lui confier l’extinction, cheminée par cheminée »)* : Coulefonte éteint la ville cheminée par cheminée. Il connaît les prénoms des chats. Il ne lui reste que les maisons difficiles.
+- *Récit* *(sauf si « La cité couchée », après « Tout dire sur la place, avec les comptes »)* : Coulefonte a tout lu lui-même sur la place. Depuis, on lui dit bonjour en regardant ailleurs. Il répond. Il répond à tout le monde.
+- *Récit* *(sauf si « La cité couchée », après « Lui confier l’extinction, cheminée par cheminée »)* : Coulefonte éteint la ville cheminée par cheminée. Il connaît les prénoms des chats. Il ne lui reste que les maisons difficiles.
+- *Récit* *(si « La marée chaude »)* : La moitié des tuyaux est sous l’eau. L’autre moitié fait des bulles. Coulefonte pose l’oreille dessus, et il les compte.
+- *Récit* *(si « La cité couchée »)* : La ville est vide, et la grille penche. Un tuyau ronronne quand même, tout seul, pour personne.
 
 **2. Les tuyaux**
 

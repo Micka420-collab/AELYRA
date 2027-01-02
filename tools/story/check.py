@@ -8,10 +8,10 @@ from itertools import permutations
 from . import texts
 from .data import CROSSING, DATA, DUNGEON, LEANS, MEETING, MISSION, ROOT, RUIN, TITAN, VOIES, WEEKS, load_rows, load_scripts, read, table
 from .dungeons import check_dungeons
-from .engine import CONDITIONS, Story, exclusive, matches, resolve_choice
+from .engine import CONDITIONS, Story, World, exclusive, matches, resolve_choice
 from .explore import Graph, check, closing_weeks, explore_quest, play_year, revisits, structural, week_of
 from .guides import check_guides
-from .missions import check_missions
+from .missions import ANYONE, check_missions
 from .names import check_origins, everything
 from .ruins import check_ruins
 from .titans import check_round, check_titans
@@ -277,6 +277,27 @@ def check_world(data):
         check(v["persistence"] == "described_not_implemented", f'{v["id"]} : la sauvegarde n\'est pas à faire maintenant')
 
 
+def check_emptied(data):
+    """Un vote peut vider une ville. Ce que l'on y joue ensuite est fermé à cette issue, ou écrit pour elle seule."""
+    closing = closing_weeks(data["choices"], data["events"])
+    for c in data["choices"].values():
+        end, ids = closing[c["id"]], [o["id"] for o in c["outcomes"]]
+        for o in c["outcomes"]:
+            empty = set(o.get("empties", ()))
+            check(empty <= set(data["zones"]), f'{o["id"]} : vide une zone inconnue')
+
+            def blind(*whens):
+                open_to = [i for i in ids if all(matches(w, ANYONE, World(outcomes=((c["id"], i),))) for w in whens)]
+                return o["id"] in open_to and len(open_to) > 1
+            lost = [m["id"] for m in data["missions"].values() if m["zone_id"] in empty and m["weeks"][1] > end and blind(m["when"])]
+            lost += [f'{q}.{s["id"]}' for q, script in data["scripts"].items() if script["opens_week"] > end
+                     for s in script["steps"] if s["zone_id"] in empty and blind(script["when"], s["when"])]
+            lost += [e["id"] for e in data["events"].values() if e["zone_id"] in empty and week_of(e["end_day"]) > end]
+            lost += [d["id"] for d in data["dungeons"].values() if d["zone_id"] in empty
+                     and not any((x["when"] or {}).get("outcome") == [o["id"]] for r in d["rooms"] for x in r["dialogue"])]
+            check(not lost, f'{o["id"]} : se jouent dans une ville vide sans le savoir, {lost}')
+
+
 def check_requests(data):
     """Créatures, montures et apparences que l'histoire met en scène et que d'autres tables fournissent."""
     asked = data["story_requests"]
@@ -351,6 +372,7 @@ def run(data):
     check_rewards(data)
     graph = Graph(Story(data["quests"], data["scripts"]), data["choices"])
     check_world(data)
+    check_emptied(data)
     last_week = check_calendar(data, graph)
     if last_week == WEEKS:  # une année incomplète peut annoncer une quête ou un marqueur à venir
         check(set(data["scripts"]) == set(data["quests"]), "Une quête annoncée n'est pas écrite")
