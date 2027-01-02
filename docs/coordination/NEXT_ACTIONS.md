@@ -62,7 +62,9 @@ Dans chaque mission, la première action passe avant la suivante.
 - Régler une seule fois l'équilibre des classes et du raid, quand les compétences, l'élan et les règles de salle seront réunis.
 
 **Les compétences : la Trame** (Créer le système de compétences)
-- Ouvrir la pull request une fois la PR 42 dans main, puis la faire relire.
+- Compiler le plugin dans Unreal, puis y tenir compte de l'arbre pour l'endurance affichée, l'aperçu d'une pièce et le profil du client.
+- Faire l'écran de l'arbre, puis les quinze signes des maîtres-points.
+- Faire jouer de vraies personnes, puis revoir les écarts entre les classes.
 
 **Les effets, les gestes et les sons d'attaque** (Créer les effets et animations d'attaque)
 - Passer l'épée au vermillon et au photoréalisme.

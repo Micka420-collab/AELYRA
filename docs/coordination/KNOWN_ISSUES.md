@@ -55,6 +55,12 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 - Équilibre mesuré avec des joueurs artificiels, jamais avec de vraies personnes.
 - En duel, la hache bat encore l'épée neuf fois sur dix.
 
+**Les compétences : la Trame** (Créer le système de compétences)
+- Équilibre mesuré avec des joueurs artificiels, jamais avec de vraies personnes.
+- Le code du plugin n'est pas encore compilé dans Unreal avec les arbres.
+- L'arbre se compose dans une page d'essai : il n'a pas encore d'écran dans le jeu, et les quinze signes des maîtres-points n'y sont pas dessinés.
+- Rien n'est enregistré sur disque, comme décidé : les points tiennent tant que le serveur tourne.
+
 **Les effets, les gestes et les sons d'attaque** (Créer les effets et animations d'attaque)
 - Jamais vus dans Unreal, ni mesurés sur une vraie carte graphique.
 - Sept techniques ont leurs effets, trois d'épée et quatre de hache ; les autres n'ont que leurs gestes.
