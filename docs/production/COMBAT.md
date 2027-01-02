@@ -82,6 +82,39 @@ Un duel dure environ une minute, et presque tous finissent. Trois changements : 
 
 **À régler de nouveau.** Ces taux datent d'un moteur où chaque élan demandé par un joueur perdait son premier pas. Avec des élans entiers, 200 duels par paire donnent 53 / 46 % à l'épée, 48 / 43 % à la hache, 41 / 50 % au bâton, 54 / 55 % à la cloche et 54 / 56 % à l'arc : qui recule s'échappe mieux. Les nombres de `versus.classes` ne changent pas ici.
 
+## Âges des créatures sauvages
+
+Quand un camp se remplit, chaque créature tire un âge. Il se lit de loin à sa taille, et se combine à l'apparence rare. Réglages : `creature_combat.json`, clé `ages`.
+
+| Âge | Nom affiché | Tirage | Taille | Niveau | Vie | Force | Butin | Or |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `young` | Jeune Crabe de quille | 22 % | × 0,6 | − 1 | × 0,45 | × 0,7 | × 0,5 | × 0,6 |
+| `adult` | Crabe de quille | 62 % | × 1 | | × 1 | × 1 | × 1 | × 1 |
+| `elder` | Crabe de quille de longue date | 15 % | × 1,4 | + 1 | × 1,8 | × 1,15 | × 1,6 | × 1,6 |
+| `doyen` | Crabe de quille d'avant les villes | 1 % | × 1,8 | + 2 | × 14 | × 2,6 | × 8 | × 10 |
+
+- Le rayon du corps, la largeur et le rayon des coups au sol suivent la taille. La portée aussi, jusqu'à 6 m : un tir ne va pas plus loin.
+- Les plus vieux préparent leurs coups plus lentement : on a le temps de sortir d'une marque plus grande.
+- Un boss, et toute créature placée dans un donjon, reste adulte : leur combat est mesuré ainsi.
+- Aucun doyen hostile sous le niveau 3. Une créature paisible peut en être un à tout niveau.
+
+Mesure sur les 43 créatures, joueurs artificiels de leur niveau, 20 essais chacun (`python -m tools.combat.balance ages --runs 20`) :
+
+| | Seul | À deux | Durée à deux |
+|---|---:|---:|---:|
+| Jeune | 100 % | 100 % | 2 s |
+| Adulte | 100 % | 100 % | 5 s |
+| De longue date | 100 % | 100 % | 9 s |
+| D'avant les villes | 42 % | 100 % | 73 s |
+
+La zone C++ (`native/zone/realm.cpp`) tire l'âge en même temps que l'apparence, et s'endormir puis se réveiller ne retire rien au sort : seule une victoire le fait.
+
+- **La nuit.** Jeunes, adultes et anciens y gagnent de la force comme les autres, mais l'âge et la nuit ensemble ne dépassent jamais `fair.power_max` de `night.json`. Une bête d'avant les villes est déjà plus forte que la nuit la plus dure : elle n'y change pas, et ne rapporte pas plus.
+- **Les meutes de nuit** sortent adultes : c'est ainsi que leur force est mesurée.
+- **L'or.** Une vieille bête en laisse plus, mais la bourse du jour plafonne toujours ce qu'une personne reçoit.
+
+L'hôte lit la taille dans `stats.size` et l'âge dans `Beast::age`. Reste à faire : l'échelle des modèles dans Unreal, et le tirage dans le serveur multijoueur.
+
 ## Butin
 
 Tirage personnel, côté serveur, une seule réclamation par ennemi vaincu. Le tirage dépend du secret du serveur et de la rencontre : il est le même si le serveur doit recommencer un règlement, et personne ne peut le connaître d'avance. `tools.combat.check` refuse une chance ou une bourse hors norme, par exemple une faute de frappe. Sur 20 000 victoires simulées, le Veilleur d'Oubli donne une pièce rare dans 45 % des cas, épique dans 13 % et légendaire dans 1 %. Une garantie limite les longues séries sans pièce épique.

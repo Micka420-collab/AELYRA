@@ -59,9 +59,10 @@ struct Beast {
     Id id = 0;
     int camp = -1;                  // -1 : renfort appelé par une autre créature, sans butin ni retour
     std::string creature, variant, zone;
+    std::string age = "adult";      // se lit de loin : `stats.size` de son unité dit sa taille
     Spot home;
     Life life = Life::Up;
-    double until = 0, loot_mult = 1, speed = 0;
+    double until = 0, loot_mult = 1, gold_mult = 1, speed = 0;
     std::set<std::string> helpers;  // personnages qui l'ont combattue, ou qui ont soigné l'un d'eux
     Spot anchor;                    // où elle était quand elle a bougé ou frappé pour la dernière fois
     double stirred = 0;
@@ -220,7 +221,7 @@ public:
 
 private:
     friend struct RealmProbe;                                  // essais seulement
-    struct Den { Id beast = 0; double ready = 0; std::string variant; };  // la variante reste tirée tant qu'on ne l'a pas vaincue
+    struct Den { Id beast = 0; double ready = 0; std::string variant, age; };  // apparence et âge restent tirés tant qu'on ne l'a pas vaincue
     struct Lair {
         Camp camp;
         bool awake = false;
@@ -282,7 +283,7 @@ private:
 
     bool spawn(size_t lair, Den& den);
     bool enlist(Beast& beast, Body& body);
-    // Le seul endroit où se combinent la variante rare et la nuit.
+    // Le seul endroit où se combinent la variante rare, l'âge et la nuit. Rend ce qui s'ajoute à la fiche de cet âge.
     night::Vigor vigor(const Beast& beast) const;
     bool mold(Beast& beast, Stats& stats) const;
     int moons(const Beast& beast) const;

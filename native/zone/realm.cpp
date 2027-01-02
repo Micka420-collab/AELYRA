@@ -639,9 +639,15 @@ Reply Realm::potion(Id id, const std::string& item, Id target) {
 // ---------------------------------------------------------------- créatures
 
 night::Vigor Realm::vigor(const Beast& beast) const {
-    night::Vigor v = library.nights.vigor(beast.moons);
     const Variant* rare = library.loot.variant(beast.creature, beast.variant);
-    v.loot = library.nights.loot(rare ? rare->loot_mult : 1, beast.moons);
+    const Age* old = library.loot.age(beast.age);
+    const double force = old ? old->power_mult : 1, top = library.nights.power_max;
+    const double spoils = (rare ? rare->loot_mult : 1) * (old ? old->loot_mult : 1);
+    // Une bête plus forte que la nuit la plus dure n'y gagne rien : elle serait plus longue à vaincre, sans rien rapporter de plus.
+    const int level = force < top ? beast.moons : 0;
+    night::Vigor v = library.nights.vigor(level);
+    v.power = std::max(1.0, std::min(v.power, top / force));
+    v.loot = library.nights.loot(spoils, level);
     return v;
 }
 
@@ -649,11 +655,12 @@ bool Realm::mold(Beast& beast, Stats& stats) const {
     std::string error;
     const night::Vigor v = vigor(beast);
     const int level = beast.camp >= 0 ? lairs_[size_t(beast.camp)].camp.level : 0;
-    if (!library.reference.creature(beast.creature, beast.variant, level, v.hp, v.power, stats, error)) return false;
+    if (!library.reference.creature(beast.creature, beast.variant, level, v.hp, v.power, stats, error, beast.age)) return false;
     // Elle flaire de plus loin, mais jamais si loin qu'elle renoncerait aussitôt. Elle attaque plus souvent, mais annonce autant ses coups.
     stats.aggro = std::max(stats.aggro, std::min(stats.aggro * v.senses, stats.leash - library.nights.leash_keep));
     for (auto& a : stats.abilities) a.cooldown *= v.pause;
     beast.loot_mult = v.loot;
+    if (const Age* old = library.loot.age(beast.age)) beast.gold_mult = old->gold_mult;
     beast.speed = stats.speed;
     return true;
 }
@@ -681,9 +688,12 @@ bool Realm::spawn(size_t at, Den& den) {
     beast.camp = int(at);
     beast.creature = c.member(place);
     beast.zone = c.zone;
-    // Endormir puis réveiller un camp ne retire pas ses variantes au sort : seule une victoire le fait.
+    // Endormir puis réveiller un camp ne retire au sort ni l'apparence ni l'âge : seule une victoire le fait.
     if (den.variant.empty()) den.variant = library.loot.pick_variant(rng_, beast.creature);
+    // Une meute de nuit sort adulte : c'est ainsi que sa force est mesurée.
+    if (den.age.empty()) den.age = c.prowls() ? "adult" : library.loot.pick_age(rng_, beast.creature, c.level);
     beast.variant = den.variant;
+    beast.age = den.age;
     if (c.prowls()) {
         beast.home = spot(library.nights.station(path(lairs_[at]), place));
     } else {
@@ -744,6 +754,7 @@ void Realm::adopt(int uid) {
     beast.id = id;
     beast.creature = u->stats.key;
     beast.variant = u->stats.variant;
+    beast.age = u->stats.age;
     auto species = library.creatures.find(beast.creature);
     if (species != library.creatures.end()) beast.zone = species->second.zone;
     beast.home = beast.anchor = at;
@@ -777,7 +788,7 @@ void Realm::fallen(int uid) {
     beast.until = now() + rules_.corpse;
     if (beast.camp < 0) return;
     Lair& lair = lairs_[size_t(beast.camp)];
-    for (auto& den : lair.dens) if (den.beast == id) den = {0, lair.camp.prowls() ? kNever : now() + lair.camp.respawn, ""};
+    for (auto& den : lair.dens) if (den.beast == id) den = {0, lair.camp.prowls() ? kNever : now() + lair.camp.respawn, "", ""};
     if (lair.camp.prowls()) {
         // Une meute dont plus rien ne reste dehors a fini sa nuit. Les habitants peuvent l'apprendre : la zone respire.
         const size_t due = wanted(lair);
@@ -795,7 +806,7 @@ void Realm::fallen(int uid) {
         if (online == heroes_.end() || !who || flat(who->at, b.at) > rules_.share) continue;
         Loot loot;
         std::string error;
-        const bool won = loot_.claim("w:" + std::to_string(id), record.bag(), beast.creature, record.class_id, beast.loot_mult, loot, error);
+        const bool won = loot_.claim("w:" + std::to_string(id), record.bag(), beast.creature, record.class_id, beast.loot_mult, loot, error, beast.gold_mult);
         if (won) hunted(record, loot);
         if (won && (loot.gold > 0 || !loot.items.empty())) {
             left.shares[key] = loot;

@@ -2,6 +2,77 @@
   "schema_version": 1,
   "status": "proposal_not_playtested",
   "notes": "hp et power valent pour le niveau 1, puis suivent la croissance de combat.json. Les créatures passives n’ont pas de fiche : leur récolte reste non létale.",
+  "ages": {
+    "text": "Toute créature sauvage a un âge, tiré quand son camp se remplit. Il se lit de loin à sa taille, et se combine à l’apparence rare. Un boss, et toute créature placée dans un donjon, reste adulte : leur combat est mesuré ainsi.",
+    "melee_m": 6,
+    "melee_text": "La portée suit la taille pour les coups portés à cette distance ou moins. Un tir ne va pas plus loin. Largeurs et rayons au sol suivent toujours : la marque dessinée est celle qui touche.",
+    "records": [
+      {
+        "id": "young",
+        "name": "Jeune {name}",
+        "weight": 22,
+        "size": 0.6,
+        "level": -1,
+        "hp_mult": 0.45,
+        "power_mult": 0.7,
+        "speed_mult": 1.15,
+        "poise_mult": 0.6,
+        "cast_mult": 1,
+        "loot_mult": 0.5,
+        "gold_mult": 0.6,
+        "hostile_from_level": 1,
+        "text": "Vif et léger. Il n’a pas encore grand-chose à laisser."
+      },
+      {
+        "id": "adult",
+        "name": "{name}",
+        "weight": 62,
+        "size": 1,
+        "level": 0,
+        "hp_mult": 1,
+        "power_mult": 1,
+        "speed_mult": 1,
+        "poise_mult": 1,
+        "cast_mult": 1,
+        "loot_mult": 1,
+        "gold_mult": 1,
+        "hostile_from_level": 1,
+        "text": "Tel qu’on le connaît."
+      },
+      {
+        "id": "elder",
+        "name": "{name} de longue date",
+        "weight": 15,
+        "size": 1.4,
+        "level": 1,
+        "hp_mult": 1.8,
+        "power_mult": 1.15,
+        "speed_mult": 0.95,
+        "poise_mult": 1.5,
+        "cast_mult": 1.1,
+        "loot_mult": 1.6,
+        "gold_mult": 1.6,
+        "hostile_from_level": 1,
+        "text": "Il en a vu d’autres. Ses coups portent plus loin et partent plus lentement."
+      },
+      {
+        "id": "doyen",
+        "name": "{name} d’avant les villes",
+        "weight": 1,
+        "size": 1.8,
+        "level": 2,
+        "hp_mult": 14,
+        "power_mult": 2.6,
+        "speed_mult": 0.9,
+        "poise_mult": 3,
+        "cast_mult": 1.25,
+        "loot_mult": 8,
+        "gold_mult": 10,
+        "hostile_from_level": 3,
+        "text": "On le voit avant de l’entendre. À deux, c’est une belle rencontre. Seul, c’est une mauvaise idée."
+      }
+    ]
+  },
   "records": [
     {
       "enrage": null,
