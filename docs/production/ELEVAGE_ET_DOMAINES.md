@@ -132,4 +132,5 @@ python tools/estate/page/build.py livre.html
 - La vitesse d'escalade, de nage et de vol plané reste à définir avec la carte et dans Unreal.
 - Le fondateur d'une guilde abandonnée garde son titre ; une succession automatique reste à décider.
 - Banque, coffres et envois : [BANQUE.md](BANQUE.md).
+- Trophées exposés, livre d'or, encoches et façade : [MAISON_VIVANTE.md](MAISON_VIVANTE.md).
 - Montures uniques, apparences, nacre, voix et économie : [RARETE_VOIX_ECONOMIE.md](RARETE_VOIX_ECONOMIE.md).
