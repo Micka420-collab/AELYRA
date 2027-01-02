@@ -100,6 +100,11 @@ CHANGE = re.compile(r'^(qm (create|set|start|stop|shutdown|destroy|disk|snapshot
 
 
 class Outil(Base):
+    def test_n_avale_pas_le_script_appelant(self):
+        r = subprocess.run([sys.executable, '-c', 'import sys; sys.path.insert(0, sys.argv[1]); import aelyra_proxmox as p; '
+                            'print(repr(p.Hote().lire("cat"))); print(sys.stdin.read())', str(PROXMOX)], input='la suite', capture_output=True, text=True)
+        self.assertEqual(r.stdout.splitlines(), ["''", 'la suite'], r.stderr)
+
     def test_releve_sans_donnee_privee(self):
         texte = self.lance('releve')
         self.assertNotIn('192.0.2', texte)

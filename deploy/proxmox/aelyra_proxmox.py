@@ -58,7 +58,9 @@ class Hote:
 
     def lire(self, *cmd: str, entree: bytes | None = None, delai: float = 60) -> str:
         try:
-            r = subprocess.run(cmd, input=entree, capture_output=True, timeout=delai)
+            # Sans entrée voulue, rien à lire : sinon une commande avalerait la suite du script qui a lancé l'outil.
+            source = {'input': entree} if entree is not None else {'stdin': subprocess.DEVNULL}
+            r = subprocess.run(cmd, **source, capture_output=True, timeout=delai)
         except FileNotFoundError:
             raise Refus(f'commande absente : {cmd[0]}. Est-ce bien la console de Proxmox ?') from None
         except subprocess.TimeoutExpired:
