@@ -282,8 +282,10 @@ def os(n, graine=5):
     trous = piqures(n, 90, graine + 15, 0.0062, lisse(nuage(n, 3, 3, graine + 16), 0.0, 0.2), (dx, dy), (1.0, 0.6))                # là passaient les vaisseaux
     maille_ = lisse(aretes(n, semis(260, graine + 14, 1.0) * (1.0, 1.0), (dx * 1.4 + 0.012 * nuage(n, 20, 2, graine + 17), dy * 1.4)), 0.0011, 0.0003) * lisse(nuage(n, 4, 4, graine + 18, fy=2), -0.02, 0.18)
     gerce = lisse(cretes(n, 9, 3, graine + 7, fy=1, decal=(dx * 1.5, dy)), 0.965, 0.990) * lisse(nuage(n, 4, 3, graine + 8, fy=2), 0.02, 0.18)
-    h = norme(0.10 * fibre + 0.035 * fin + 0.24 * large + 0.05 * grain + 0.05 * levre - 0.12 * pores - 0.34 * trous - 0.16 * maille_ - 0.40 * gerce - nu * (0.22 + 0.30 * alveole - 0.08 * grain))
-    c = teinte((0.0, "#a8946c"), (0.30, "#c9ba98"), (0.60, "#ddd2b8"), (0.85, "#ebe4d2"), (1.0, "#f6f2e8"))(np.clip(0.60 + 0.11 * fibre + 0.06 * fin + 0.34 * large + 0.10 * grain, 0, 1))
+    h = norme(0.12 * fibre + 0.055 * fin + 0.24 * large + 0.07 * grain + 0.05 * levre - 0.12 * pores - 0.34 * trous - 0.16 * maille_ - 0.40 * gerce - nu * (0.22 + 0.30 * alveole - 0.08 * grain))
+    strie = lisse(cretes(n, 46, 3, graine + 21, fy=4, decal=(dx, dy)), 0.80, 0.97) * lisse(nuage(n, 6, 4, graine + 22, fy=3), -0.10, 0.25)      # de fines rayures dans la longueur, prises de crasse
+    c = teinte((0.0, "#85704c"), (0.30, "#ab9973"), (0.60, "#c6b898"), (0.85, "#d9d0b9"), (1.0, "#ebe5d5"))(np.clip(0.55 + 0.22 * fibre + 0.20 * fin + 0.34 * large + 0.26 * grain, 0, 1))
+    c = pose(c, 0.34 * strie, lineaire("#7b6742"))
     c = pose(c, 0.34 * lisse(nuage(n, 5, 5, graine + 10, fy=2), 0.08, 0.36), lineaire("#a88c5c"))                                 # la moelle a teinté l'os
     c = pose(c, 0.20 * levre, lineaire("#f4eee0"))
     c = pose(c, 0.55 * pores, lineaire("#8a7248"))

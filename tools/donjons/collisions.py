@@ -316,16 +316,17 @@ def atre():
 
 # ---- la salle du gardien ----------------------------------------------------------------------------------------------------------------------
 def tube(points, rayons, n=6):
-    """Volumes convexes bout à bout le long d'un chemin : une côte, un bras d'ancre, un maillon."""
+    """Volumes convexes bout à bout le long d'un chemin : une côte, un bras d'ancre, un maillon. `rayons` : un nombre, (n,), ou (n, 2) : selon Y, puis en travers."""
     p = np.asarray(points, float)
-    e = np.broadcast_to(np.asarray(rayons, float), (len(p),))
+    e = np.asarray(rayons, float)
+    e = np.broadcast_to(e if e.ndim == 2 else e.reshape(-1, 1), (len(p), 2))
     t = np.gradient(p, axis=0)
     t /= np.linalg.norm(t, axis=1, keepdims=True)
     u = np.cross(t, (0.0, 1.0, 0.0) if np.abs(t[:, 1]).max() < 0.95 else (0.0, 0.0, 1.0))
     u /= np.linalg.norm(u, axis=1, keepdims=True)
     v = np.cross(t, u)
     a = np.arange(n) * 2 * np.pi / n
-    c = p[:, None] + e[:, None, None] * (np.cos(a)[None, :, None] * u[:, None] + np.sin(a)[None, :, None] * v[:, None])
+    c = p[:, None] + np.cos(a)[None, :, None] * u[:, None] * e[:, None, 1:] + np.sin(a)[None, :, None] * v[:, None] * e[:, None, :1]
     return [np.concatenate([c[i], c[i + 1]]) for i in range(len(p) - 1)]
 
 
@@ -363,7 +364,7 @@ def table_seule():
 
 
 # ---- l'entrée ------------------------------------------------------------------------------------------------------------------------------------
-def socle_seuil(secteurs=12):
+def socle_seuil(phrases=(), secteurs=12):
     """Une rampe par secteur, au milieu des marches, et le plateau autour du puits. Le puits est fermé par un volume du jeu."""
     r = []
     e = 1 / np.cos(np.pi / secteurs)
@@ -376,35 +377,76 @@ def socle_seuil(secteurs=12):
     return r
 
 
-def cotes_seuil():
-    r = []
-    for s, y, h in ((-1, 0.34, 1.0), (1, -0.34, 0.97)):
-        r += tube([(s * 5.00, y, -0.8), (s * 5.42, y, 1.0), (s * 5.36, y, 3.2), (s * 4.62, y, 5.5), (s * 3.05, y, 7.55 * h), (s * 0.3, y, 9.0 * h)], (0.70, 0.56, 0.50, 0.42, 0.34, 0.24))
-    return r
+def cote_geante(s):
+    """L'os est plus étroit qu'il n'est profond ; son pied de cuivre déborde."""
+    q = np.array(Z.axe_cote(s))
+    gros = np.array([(0.76, 0.60), (0.69, 0.57), (0.66, 0.55), (0.57, 0.48), (0.46, 0.38), (0.35, 0.29), (0.27, 0.22), (0.18, 0.15)])
+    pied = Z._sur_la_cote(s, z=0.02)[0]
+    return tube(q, gros) + [fut(0.70, -0.1, 0.34, pied[0], pied[1], n=10)]
 
 
 def stele_seuil():
-    p = Z.contour_stele(12) + (0, Z.STELE_Z)
-    return [tranche_y(p, Z.STELE_Y - 0.06, Z.STELE_Y + 0.42), pave(-2.35, 2.35, Z.STELE_Y - 0.46, Z.STELE_Y + 1.15, -0.1, 0.46), pave(-1.95, 1.95, Z.STELE_Y - 0.22, Z.STELE_Y + 1.0, 0.4, 0.84)]
+    bord = Z._bord_de_stele()[0][::120] * 1.02
+    return [tranche_y(bord + (0, Z.STELE_Z), Z.STELE_Y - 0.10, Z.STELE_Y + 0.62)]
 
 
-def vantail_seuil():
-    R0 = Z.R_PUITS + 0.03
+def pied_de_stele():
+    return [pave(-l / 2, l / 2, Z.STELE_Y + y0, Z.STELE_Y + y1, z0, z1) for z0, z1, l, y0, y1, _ in Z.SOCLE_STELE]
+
+
+def griffes():
+    return [fut(0.26, 0.10, 2.12, s * 2.42, 4.16, n=6) for s in (-1, 1)]
+
+
+def niche_seuil(phrase=""):
+    return [pave(-0.60, 0.60, Z.STELE_Y + 0.58, Z.STELE_Y + 0.94, 0.86, 2.48)]
+
+
+def puits_seuil(n=12):
+    """La margelle, en douze morceaux, et les deux mains courantes de l'échelle."""
+    a = np.linspace(0, 2 * np.pi, n + 1)
+    e = 1 / np.cos(np.pi / n)
+    bord = [prisme([(r * np.cos(t), r * np.sin(t)) for r in (1.54, 1.90 * e) for t in (u, v)], 0.60, 0.87) for u, v in zip(a, a[1:])]
+    return bord + [pave(s * 0.36 - 0.05, s * 0.36 + 0.05, 1.93, 2.39, 0.70, 1.59) for s in (-1, 1)]
+
+
+def vantail_seuil(cote=0):
+    """Demi-lune d'un bord à l'autre de sa charnière."""
     t = np.linspace(-np.pi / 2, np.pi / 2, 7)
-    return [prisme(np.column_stack([-R0 + R0 * np.cos(t), R0 * np.sin(t)]), -0.05, 0.05)]
+    return [prisme(np.column_stack([-Z.GONDS[1] + 1.67 * np.cos(t), 1.67 * np.sin(t)]), -0.06, 0.06)]
 
 
-def veilleuse():
-    return [fut(0.20, -0.35, 2.35, y=-0.12, n=6)]
+def gonds_seuil():
+    return [pave(*sorted((s * 1.66, s * 1.86)), *sorted((g * 0.20, g * 0.50)), 0.72, 0.95) for s in (-1, 1) for g in (-1, 1)]
 
 
-def pieu_seuil(v=0, vide=False):
-    return [fut(0.12 if vide else 0.21, -0.35, 1.62 if vide else 1.95, n=6)]
+def retenues_seuil():
+    """Deux chaînes tendues : on ne passe pas au travers."""
+    p = np.concatenate([x[0] for x in Z.retenues(3).lots])
+    return [p[np.sign(p[:, 0]) == s][::7] for s in (-1, 1)]
 
 
-def maillon_echoue():
-    a = np.linspace(0, 2 * np.pi, 9)
-    return tube(np.column_stack([0.57 * np.cos(a), 0 * a, 1.09 * np.sin(a)]), 0.27) + [pave(-0.45, 0.45, -0.2, 0.2, -0.2, 0.2)]
+def veilleuse_seuil(rang=0):
+    """Le pied et l'os, jusqu'où sa crosse sort de portée, et la corde tendue de la crosse à son taquet."""
+    corde = np.array([(x, y, z) for x in (-0.03, 0.03) for y, z in ((-0.05, 0.95), (0.06, 0.95), (0.50, 2.45), (-0.05, 2.45))])
+    return [fut(0.19, -0.35, 0.34, n=6), fut(0.135, 0.34, 2.40, y=-0.10, n=6), corde]
+
+
+def lampe_seuil(*_):
+    """La lampe pend à hauteur de tête : elle arrête, le jeu la fait balancer."""
+    return [fut(0.17, -0.74, -0.06, n=6)]
+
+
+def pieu_seuil(v=0):
+    return [fut(0.09, -0.35, 1.20, n=6), fut(0.25, 1.16, 1.50)]
+
+
+def pieu_nu_seuil():
+    return [fut(0.10, -0.35, 1.50, n=6)]
+
+
+def banc_seuil():
+    return [pave(-1.46, 1.46, -0.17, 0.17, -0.1, 0.465), fut(0.30, -0.3, 0.50, -1.16, 0.0, n=6), fut(0.30, -0.3, 0.50, 1.18, 0.0, n=6)]
 
 
 TABLE = {K.sol: sol, K.volee: volee, K.tournant: tournant, K.mur: mur, K.cote: cote, K.voute: voute, K.arc_couloir: arc_couloir, K.rebord: rebord, K.gravats: gravats,
@@ -415,17 +457,19 @@ TABLE = {K.sol: sol, K.volee: volee, K.tournant: tournant, K.mur: mur, K.cote: c
          R.voute_percee: voute_percee, R.puits_echelle: puits_echelle, R.table: table, R.mur_craie: mur_craie, R.margelle: margelle, R.paroi_puits: paroi_puits, R.colonne: colonne,
          R.grande_chaine: grande_chaine, R.foyer: foyer, R.socle: socle, R.levier_socle: levier_socle, R.cabine: cabine, R.plaque_secrete: plaque_secrete, R.coffre: coffre,
          R.pieu_casque: pieu_casque, R.tableau_releve: tableau_releve, R.gong: gong, R.atre: atre, E.ancre_murale: ancre_murale,
-         Z.socle: socle_seuil, Z.cotes: cotes_seuil, Z.stele: stele_seuil, Z.vantail: vantail_seuil, Z.veilleuse: veilleuse, Z.pieu: pieu_seuil, Z.maillon_echoue: maillon_echoue}
+         Z.socle: socle_seuil, Z.cote_geante: cote_geante, Z.stele: stele_seuil, Z.pied_de_stele: pied_de_stele, Z.griffes: griffes, Z.niche: niche_seuil, Z.puits: puits_seuil, Z.vantail: vantail_seuil,
+         Z.gonds: gonds_seuil, Z.retenues: retenues_seuil, Z.veilleuse: veilleuse_seuil, Z.veilleuse_lampe: lampe_seuil, Z.pieu: pieu_seuil, Z.pieu_nu: pieu_nu_seuil, Z.banc_maillon: banc_seuil}
 # dit en toutes lettres : rien n'est oublié, ces modules-là ne retiennent personne
 SANS = {K.clef: "au-dessus des têtes", K.nervure: "au-dessus des têtes", K.applique: "au-dessus des têtes", K.lampe_seve: "au-dessus des têtes",
         A.medaillon: "à fleur de sol, porté par le sol de l'arène", A.fuseau: "dôme, hors d'atteinte", A.oculus: "dôme, hors d'atteinte", A.gouffre: "décor lointain, derrière une barrière",
         Q.etendards: "toile, au-dessus des têtes", Q.place_vide: "au-dessus des têtes", Q.etendard_treize: "toile, au-dessus des têtes", Q.banniere_guet: "toile, au-dessus des têtes",
-        A.banniere: "toile", R.tenture: "toile", R.capes: "toile", R.lampe_table: "petit objet mobile", A.chaine_gouffre: "décor lointain, derrière une barrière", R.eau_puits: "eau, sous une barrière", R.levier_bras: "pièce mobile fine", R.mot_si: "papier", R.chaines_pendantes: "au-dessus des têtes",
+        R.tenture: "toile", R.capes: "toile", R.lampe_table: "petit objet mobile", A.chaine_gouffre: "décor lointain, derrière une barrière", R.eau_puits: "eau, sous une barrière", R.levier_bras: "pièce mobile fine", R.mot_si: "papier", R.chaines_pendantes: "au-dessus des têtes",
         H.caniveau: "à fleur de sol, porté par le sol de l'arène", H.chaine_garde: "au repos sous le plan de marche ; quand elle fauche, la règle du combat repousse le joueur",
         E.cadran: "à fleur de sol, porté par le sol de l'arène", E.poste: "à fleur de sol, porté par le sol de l'arène", E.poste_lueur: "à fleur de sol, porté par le sol de l'arène",
         X.traces: "marques sur la pierre", X.dalle_de_faction: "huit millimètres, hors du disque de combat : on marche dessus",
-        E.lanterne_geante: "au-dessus des têtes", E.enseigne_casque: "au-dessus des têtes", Z.gardien_enseigne: "au-dessus des têtes", Z.veilleuse_lampe: "au-dessus des têtes",
-        Z.releve: "gravure", Z.stele_fond: "porté par la stèle", Z.stele_lieu: "gravure", Z.stele_noms: "gravure, pour les images seulement",
+        E.lanterne_geante: "au-dessus des têtes", E.enseigne_casque: "au-dessus des têtes", Z.gardien_enseigne: "au-dessus des têtes", Z.croisee: "au-dessus des têtes", Z.vergue: "au-dessus des têtes", Z.banniere: "toile, au-dessus des têtes",
+        Z.marche_gravee: "portée par la rampe du socle", Z.pierre_de_seuil: "portée par le plateau", Z.ardoise: "portée par la stèle", Z.plaque_seul: "portée par la stèle", Z.offrandes: "petits objets, contre la stèle",
+        Z.sifflet: "relique, derrière la stèle", Z.stele_noms: "gravure, pour les images seulement", Z.plaque_nom: "gravure, pour les images seulement", Z.mousses: "mousse",
         V.cascade: "eau, derrière une barrière", V.jour: "ciel, hors d'atteinte", V.mousse_pend: "mousse", V.mousse_touffe: "mousse"}
 
 

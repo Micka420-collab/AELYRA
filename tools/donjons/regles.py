@@ -30,6 +30,12 @@ def recit(id_):
     return fiche("dungeon_stories", id_)
 
 
+def heraut(id_, secours=()):
+    """Les trois phrases de l'annonce : deux toujours dites, la dernière seulement quand le danger est grand. `secours` : avant que dungeons.json les porte."""
+    h = donjon(id_).get("herald")
+    return (*h["lines"], h["last"]) if h else tuple(secours)
+
+
 def rencontres(id_):
     """Combats d'un donjon : {identifiant: [créatures]}."""
     return {e["id"]: [s["creature_id"] for s in e["spawn"] for _ in range(s["count"])] for e in donjon(id_)["encounters"]}

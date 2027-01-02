@@ -109,16 +109,18 @@ def touche(m, o, vers, matieres=None, portee=2.0):
 MARINES = ("Calcaire", "Dalle", "Ardoise", "Strate", "Os", "Ecaille", "Fer", "Bois", "Laque")      # jamais le cuivre : rien ne s'y accroche, on en doublait les coques pour cela
 
 
-def bernique(m, o, n, e, r, d=0, matiere="Calcaire"):
+def bernique(m, o, n, e, r, d=0, matiere="Os"):
     """Une bernique collée en `o` sur une surface de normale `n`, large de 2 `e` : un cône bas, des côtes qui débordent au bord, des stries d'âge, un sommet décentré et usé."""
     k, g, h = int(r.integers(13, 20)), r.uniform(0, 6.28, 2), r.uniform(0.62, 0.95)
     prof = ([(1.03, -0.30), (1.0, 0.02), (0.90, 0.115), (0.885, 0.120), (0.72, 0.300), (0.705, 0.306), (0.52, 0.520), (0.31, 0.740), (0.13, 0.900), (0.04, 0.945), (0.0, 0.950)] if d == 0 else [(1.0, -0.30), (0.96, 0.05), (0.50, 0.54), (0.10, 0.92), (0.0, 0.94)])
     un = Maille()
     n_ = (min(3 * k, 48) if e > 0.030 else 2 * k, 9, 5, 4)[d]
-    tournage(un, prof, matiere, cotes=n_, section=lambda a: 1 + (0.070 * np.abs(np.cos(0.5 * k * a + g[0])) ** 0.7 - 0.045 if d == 0 else 0) + 0.09 * np.cos(2 * a + g[1]), vif=9, c=(r.uniform(0.0, 0.45), 0, 0, 0), tuile=0.35)
-    for p, _, _, c, _, _ in un.lots:                        # sale au pied et entre les côtes, usée au sommet
+    tournage(un, prof, matiere, cotes=n_, section=lambda a: 1 + (0.070 * np.abs(np.cos(0.5 * k * a + g[0])) ** 0.7 - 0.045 if d == 0 else 0) + 0.09 * np.cos(2 * a + g[1]), vif=9, c=(r.uniform(0.22, 0.72), 0, 0, 0), tuile=0.35)
+    ray_, fonce = int(r.integers(5, 9)), r.uniform(0.10, 0.34)
+    for p, _, _, c, _, _ in un.lots:                        # rayée de brun, sale au pied et entre les côtes, usée au sommet
         a, l = np.arctan2(p[:, 1], p[:, 0]), np.clip(p[:, 2] / 0.95, 0, 1)
-        c[:, 1] = np.clip(0.90 - 1.3 * l, 0.06, 0.9) + (0.30 * (1 - np.abs(np.cos(0.5 * k * a + g[0]))) * (1 - l) if d == 0 else 0)
+        c[:, 0] = np.clip(c[:, 0] + fonce * np.sign(np.cos(ray_ * a + g[0])) * np.abs(np.cos(ray_ * a + g[0])) ** 0.5 * (1 - 0.6 * l), 0, 1)
+        c[:, 1] = np.clip(0.95 - 1.5 * l, 0.05, 0.95) + (0.38 * (1 - np.abs(np.cos(0.5 * k * a + g[0]))) * (1 - l) if d == 0 else 0)
         c[:, 2] = 0.85 * np.clip((l - 0.62) / 0.3, 0, 1)
     M, t = np.eye(4), r.uniform(0, 6.28)
     M[:3, :3] = base(_unite((np.asarray(n, float) + r.normal(0, 0.09, 3))[None])[0]) @ np.array([(1, 0, 0.26 * np.cos(t)), (0, 1, 0.26 * np.sin(t)), (0, 0, h)]) * e
@@ -547,6 +549,61 @@ def brelage(m, coupe, z, barre, rayon=0.013, d=0, tours=3, ecart=0.085, graine=0
             o = np.cos(g) * u + np.sin(g) * v
             corde(m, [x, x + o * 1.6 * rayon - w * 0.10 * l, x + o * 2.4 * rayon - w * 0.5 * l, x + o * 1.0 * rayon - w * l], rayon * 0.92, d, fin="effiloche", graine=graine + 31 + int(100 * g))
     return m
+
+
+def _traverse(m, o, u, v, w, s, portee, matieres):
+    """Points (u, v) où les pièces déjà posées traversent le plan situé à `s` le long de `w`."""
+    rendu = []
+    for p, _, _, _, t, mat in m.lots:
+        if mat not in matieres:
+            continue
+        x = p - o
+        h = x @ w - s
+        q = h[t]
+        k = (q.min(1) < 0) & (q.max(1) >= 0)
+        T, S = t[k], q[k]
+        for a, b in ((0, 1), (1, 2), (2, 0)):
+            c = (S[:, a] < 0) != (S[:, b] < 0)
+            f = S[c, a] / (S[c, a] - S[c, b])
+            y = x[T[c, a]] + (x[T[c, b]] - x[T[c, a]]) * f[:, None]
+            rendu.append(np.column_stack([y @ u, y @ v]))
+    q = np.concatenate(rendu) if rendu else np.zeros((0, 2))
+    return q[np.linalg.norm(q, axis=1) < portee]
+
+
+def enlace(m, o, axe, tours, rayon, d=0, portee=0.6, sur=("Os", "Bois"), vers=None, graine=0, avec=(), bout=0.0, c=(0.5, 0.18, 0.30, 0)):
+    """Des tours de corde tendus autour de tout ce qui passe là : la corde va droit d'une bosse à l'autre, elle ne rentre dans aucun creux.
+
+    `axe` : la normale du plan des tours ; `avec` : d'autres points que la corde embrasse, un anneau qu'elle porte par exemple. Rend le point le plus bas."""
+    from shapely.geometry import MultiPoint
+    o = np.asarray(o, float)
+    u, v, w = repere(axe, vers)
+    plus = [((np.asarray(x, float) - o) @ u, (np.asarray(x, float) - o) @ v) for x in avec]
+    an = np.linspace(-np.pi, np.pi, 241)
+    centre, rayons = None, []
+    for k in range(tours + 1):
+        q = _traverse(m, o, u, v, w, (k - tours / 2) * 2.05 * rayon, portee, sur)
+        h = MultiPoint(np.vstack([q, *([plus] if plus else [])])).convex_hull.buffer(0.94 * rayon)
+        b = np.array(h.exterior.segmentize(0.01).coords)[:-1]
+        centre = b.mean(0) if centre is None else centre
+        x = b - centre
+        a = np.arctan2(x[:, 1], x[:, 0])
+        i = np.argsort(a)
+        rayons.append(np.interp(an, a[i], np.linalg.norm(x, axis=1)[i], period=2 * np.pi))
+    n = (44, 26, 14, 9)[d]
+    t = np.linspace(0, tours, n * tours + 1)
+    k = np.clip(np.floor(t).astype(int), 0, tours - 1)
+    a = np.pi * (2 * (t % 1.0) - 1)
+    lit = lambda j: np.array([np.interp(x, an, rayons[i]) for x, i in zip(a, j)])
+    e = lit(k) * (1 - (t - k)) + lit(k + 1) * (t - k)
+    q = o + np.outer(centre[0] + e * np.cos(a), u) + np.outer(centre[1] + e * np.sin(a), v) + np.outer((t - tours / 2) * 2.05 * rayon, w)
+    corde(m, q, rayon, d, c=c, lisse_=False, graine=graine)
+    if bout and d < 3:                                      # le noeud, et le bout qui pend
+        i = len(q) // 2 + int(np.argmax(q[len(q) // 2:][:, 2] * 0.2 - q[len(q) // 2:][:, 1]))
+        x, n_ = q[i], (q[i] - o - w * ((q[i] - o) @ w))
+        n_ = n_ / max(np.linalg.norm(n_), 1e-9)
+        corde(m, [x + n_ * rayon * 1.0, x + n_ * rayon * 2.6 - (0, 0, 0.10 * bout), x + n_ * rayon * 3.0 - (0, 0, 0.5 * bout), x + n_ * rayon * 2.2 - (0, 0, bout)], rayon * 0.94, d, c=c, fin="effiloche", graine=graine + 9)
+    return q[int(np.argmin(q[:, 2]))]
 
 
 def moyen_tour(ray):

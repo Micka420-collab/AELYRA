@@ -292,63 +292,6 @@ def oculus(cases, boss=False, d=0):
     return m
 
 
-def banniere(v=0, d=0, l=1.9, h=4.6, matiere="Toile", signe=None):
-    """Bannière du guet : toile indigo lourde, l'anneau rompu et ses trois lignes de marée cousus en ivoire, le bas brûlé. Accrochée en haut, à l'origine.
-    `signe` remplace l'anneau par la silhouette d'un gardien."""
-    from .formes import normales
-    m, r = Maille(), alea("banniere", v)
-    n, k = ((29, 33), (15, 17), (8, 8), (4, 4))[d]
-    u, t = np.linspace(-l / 2, l / 2, n), np.linspace(0, 1, k)
-    f1, f2 = r.uniform(0, 6, 2)
-    bas = np.interp(u, np.linspace(-l / 2, l / 2, 9), r.uniform(0.80, 1.0, 9)) + 0.03 * np.sin(u * 31 + f1)
-
-    def surface(x, s, e=0.0):
-        s = np.asarray(s, float)
-        b = np.interp(x, u, bas)
-        z = np.minimum(s, 0.74) + np.maximum(s - 0.74, 0) * (b - 0.74) / 0.26      # l'usure ne mange que le bas : l'emblème reste droit
-        return np.column_stack([x * (1 - 0.05 * s), -0.06 - 0.02 * s - (0.03 + 0.07 * s) * np.sin(x * 6.3 + f1 + 0.9 * s) - 0.03 * np.sin(x * 15 + f2 + 1.2 * s) * s - e, -h * z])
-    X, S = np.meshgrid(u, t)
-    P = surface(X.ravel(), S.ravel())
-    i = (np.arange(k - 1)[:, None] * n + np.arange(n - 1)).ravel()
-    f = np.concatenate([np.stack([i, i + n + 1, i + 1], 1), np.stack([i, i + n, i + n + 1], 1)])
-    nn = normales(P, f)
-    uv = np.column_stack([X.ravel(), P[:, 2]]) / 0.6
-    c = np.column_stack([np.full(len(P), 0.62), 0.10 + 0.75 * S.ravel() ** 9, 0 * P[:, 0], 0 * P[:, 0]])
-    m.ajoute(P, f, uv, matiere, n=nn, c=c)
-    m.ajoute(P - nn * 0.014, f[:, ::-1], uv, matiere, n=-nn, c=c)
-    # l'emblème, cousu : des bandes posées sur la toile
-    def bande(pts, e):
-        q = np.asarray(pts, float)
-        w = np.gradient(q, axis=0)
-        w = np.column_stack([-w[:, 1], w[:, 0]]) / np.linalg.norm(w, axis=1, keepdims=True).clip(1e-9) * np.reshape(e, (-1, 1)) / 2
-        a, b = q + w, q - w
-        g = lambda z: surface(z[:, 0], z[:, 1] / h, 0.012)
-        k2 = len(q)
-        p2 = np.concatenate([g(a), g(b)])
-        j = np.arange(k2 - 1)
-        t2 = np.concatenate([np.stack([j, j + 1, k2 + j + 1], 1), np.stack([j, k2 + j + 1, k2 + j], 1)])
-        fc = np.cross(p2[t2[:, 1]] - p2[t2[:, 0]], p2[t2[:, 2]] - p2[t2[:, 0]])
-        t2 = t2 if fc[:, 1].sum() < 0 else t2[:, ::-1]
-        m.ajoute(p2, t2, p2[:, (0, 2)] / 1.4, "Os", c=np.tile((0.75, 0.15, 0.2, 0), (2 * k2, 1)))
-    if signe:
-        from .kit_equipe import signe as contours
-        from .lettres import quadrille
-        V, T = quadrille([q * 0.70 for q in contours(signe, (22, 12, 6, 5)[d])], (l / (n - 1) * 1.5, l / (n - 1) * 1.5, 0.35, 2.0)[d])
-        q = V * (1, -1) + (0, 1.62)                          # le signe suit les plis : la toile descend quand il monte
-        p2 = surface(q[:, 0], q[:, 1] / h, 0.014)
-        m.ajoute(p2, T, V / 1.4, "Os", n=np.tile((0, -1.0, 0), (len(V), 1)), c=np.tile((0.95, 0.10, 0.2, 0), (len(V), 1)))
-    else:
-        a = np.radians(np.linspace(118, 118 + 305, (40, 22, 12, 7)[d]))
-        bande(np.column_stack([0.58 * np.cos(a), 1.55 - 0.58 * np.sin(a)]), 0.12)
-    for i2, (z, w) in enumerate(((1.62, 0.40), (1.88, 0.52), (2.14, 0.36)) if not signe else ((2.62, 0.44), (2.88, 0.58), (3.14, 0.40))):
-        x = np.linspace(-w, w, (27, 13, 7, 3)[d])
-        bande(np.column_stack([x + 0.05 * i2, z + 0.035 * np.sin(x * 9 + i2)]), 0.075 * (1 - 0.75 * np.abs(x / w) ** 3))
-    balayage(m, [(-l / 2 - 0.16, -0.06, 0.03), (l / 2 + 0.16, -0.06, 0.03)], 0.040, "Cuivre", cotes=(8, 6, 4, 3)[d])
-    for g in (-1, 1):
-        tournage(m, [(0.0, -0.09), (0.055, -0.06), (0.07, 0.0), (0.055, 0.06), (0.0, 0.09)], "Cuivre", cotes=(10, 7, 5, 4)[d], o=(g * (l / 2 + 0.16), -0.06, 0.03))
-    return m
-
-
 # ---- porte d'arène ------------------------------------------------------------------------------------------------------------------
 def anneau_y(cases, decalage, x):
     """Ordonnée du nu du mur dans le repère de la porte : bord de case à y = 0, intérieur vers -Y."""
