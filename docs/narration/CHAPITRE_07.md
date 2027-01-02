@@ -133,7 +133,7 @@ Halmyre attend sous ses lampes depuis huit cents ans. Les rues sont lavées, les
 
 - **Marésonée** : Ici, tout le monde apprend cette phrase en même temps que son prénom, au cas où il faudrait la dire. C’est tombé sur moi. … Vous êtes la relève ?
 - ➤ **« Oui. »**
-  - *Récit* : Pas un cri. Au fond de la place, quelqu’un retire ses chaussures. Puis son voisin. Toute une rue s’apprête à dormir.
+  - *Récit* : Pas un cri. Au fond de la place, quelqu’un retire ses chaussures. Sa voisine les lui rend. « Pas ce soir. Attends de voir les autres. »
 - ➤ **« Pas encore. Dites-nous ce qu’il faut. »**
   - **Marésonée** : De l’huile, deux mille personnes, et une blague que nous ne connaissions pas. La blague est urgente. Les nôtres ont huit cents ans.
 - ➤ **« On est en retard. »**
@@ -143,6 +143,9 @@ Halmyre attend sous ses lampes depuis huit cents ans. Les rues sont lavées, les
 
 - *Récit* : Une vieille dame s’est assise sur la dernière marche. Trois cent douze marches, avec de mauvais genoux, pour être là la première.
 - **Marésonée** *(si « La réponse envoyée »)* : C’est moi qui vous avais écrit : « Combien de marches ? » Personne ne m’a donné le chiffre. Elle les a montées quand même.
+- **Marésonée** *(si « Tout le monde sait »)* : Le soir où trois cents pieds ont répondu à nos coups, elle a commencé à s’entraîner. Dix marches par jour. Ce matin, elle les a toutes faites.
+- **Marésonée** *(si « Le tiroir fermé »)* : Nous, on ne savait rien. Ce matin, elle s’est levée avant tout le monde et elle a dit : « C’est aujourd’hui. » Elle le dit tous les matins.
+- **Marésonée** *(si « La phrase volée »)* : Un soir, là-haut, quelqu’un a crié la phrase tout de travers. On a ri. Elle, non. Elle a dit : « Ils cherchent. » Et elle a ciré ses chaussures.
 - **Bercelaine** : Tu as un drôle d’accent, ma grande.
 - **Ysonée** : On me l’a corrigé.
 - **Bercelaine** : Eh bien, on va te le remettre.
@@ -165,7 +168,7 @@ Derrière Halmyre, un couloir. Au bout du couloir, la porte. Devant la porte, qu
 
 - **Marésonée** : Derrière la porte, quelque chose parle. La voix est très belle. Elle dit toujours la même phrase : « C’est la relève. Ouvrez. »
 - **Marésonée** : Huit fois, on a failli. Depuis, notre plus ancienne garde reste devant, et elle ne croit plus personne. Elle ne te croira pas non plus.
-- **Marésonée** *(après « Oui. »)* : Tu m’as répondu : « Oui. » Toute la ville dort encore. Il te reste à le dire à la seule qui ne dort jamais.
+- **Marésonée** *(après « Oui. »)* : Tu m’as répondu : « Oui. » Depuis, toute la ville bâille et se retient. Il te reste à le dire à la seule qui ne dort jamais.
 - **Marésonée** *(après « Pas encore. Dites-nous ce qu’il faut. »)* : Tu m’as répondu : « Pas encore. » Dis-lui la même chose. Elle déteste les gens trop sûrs d’eux.
 - **Marésonée** *(après « On est en retard. »)* : Tu m’as répondu : « On est en retard. » Garde cette phrase sous la main. Je crois qu’elle ouvre des choses.
 
@@ -202,7 +205,7 @@ Derrière Halmyre, un couloir. Au bout du couloir, la porte. Devant la porte, qu
 
 ### La première garde
 
-Cette nuit, pour la première fois, des gens d’en haut tiendront la porte et des gens d’en bas dormiront. Seuillan a écrit les consignes. Il les a écrites sur du pain, il n’avait rien d’autre.
+Cette nuit, pour la première fois, toute une ville tiendra la porte pour qu’une autre dorme. Seuillan a écrit les consignes. Il les a écrites sur du pain, il n’avait rien d’autre.
 
 - **Donnée par** : Seuillan, Halmyre, dès la semaine 39
 - **Conditions** : niveau 19, quête précédente : Celle qui ne s’assoit pas
@@ -215,7 +218,7 @@ Cette nuit, pour la première fois, des gens d’en haut tiendront la porte et d
 
 - **Seuillan** : Consigne une : on reste debout. Consigne deux : on reste à deux. Consigne trois… quelqu’un a mangé la trois.
 - **Seuillan** *(si « Tout le monde sait »)* : Mille onze volontaires, et pas un de moins ce matin. La trompette demande si elle peut jouer. J’ai dit : une note. Une seule.
-- **Seuillan** *(si « Le tiroir fermé »)* : On n’a rien annoncé. La phrase est toujours sous clé. Et trois cents personnes sont sur le quai, par hasard, avec une lampe et un casse-croûte.
+- **Seuillan** *(si « Le tiroir fermé »)* : On n’a rien affiché. La phrase est toujours sous clé. Et trois cents personnes sont sur le quai, par hasard, avec une lampe et un casse-croûte.
 - **Seuillan** *(si « La réponse envoyée »)* : En bas, ils ont réservé nos places avec des petits cartons. Ils ont écrit « Seuillan » avec trois fautes. Je le garde.
 - **Seuillan** *(si « La phrase volée »)* : Les douze dockers du marché sont là. Ils veulent toujours « suer » avec nous. Je leur ai réexpliqué. Ils m’ont dit : « Et alors ? »
 - **Seuillan** *(après « Les plus âgés. Ils savent attendre. »)* : Les anciens d’abord, c’était ton idée. La dame au piolet a déjà fait le trajet deux fois. Elle dit qu’elle repérait.
@@ -231,7 +234,7 @@ Cette nuit, pour la première fois, des gens d’en haut tiendront la porte et d
 
 - **Vadrille** : La huitième épingle. Tu te rappelles, plantée au milieu de la mer, au hasard ? On avait visé juste. On ne savait même pas ce qu’on visait.
 - **Vadrille** *(après « Pardon d’avoir commencé sans toi. »)* : Tu m’avais demandé pardon d’avoir commencé sans moi. Celle-là, on y va ensemble. Donne ta main. L’autre, tu l’as pleine de tartines.
-- **Vadrille** *(après « Alors choisis la prochaine épingle. »)* : Tu m’avais laissé choisir la prochaine épingle. J’aurais pu dire une plage. J’ai dit la porte du monde. Il faudra m’en reparler.
+- **Vadrille** *(après « Alors choisis la prochaine épingle. »)* : Tu m’avais laissé choisir la prochaine épingle. J’ai dit Cindre. J’aurais pu dire une plage. La prochaine, c’est toi qui la choisis. Moi, je tousse encore.
 
 **3. Accompagner ceux qui montent se reposer** (× 3)
 
@@ -249,6 +252,7 @@ Cette nuit, pour la première fois, des gens d’en haut tiendront la porte et d
 - **Seuillan** : Il me manque quelqu’un devant la porte, et quelqu’un en haut, pour que la suite descende. C’est la même garde. Tu prends quel bout ?
 - ➤ **Devant la porte**
   - *Récit* : Trois heures debout. Vers la fin, la belle voix murmure : « C’est la relève. Ouvrez. » Et tu réponds : « Non. La relève, c’est moi. »
+  - *Récit* : Puis on te relève, toi aussi. Tu remontes juste avant minuit, les jambes en coton.
 - ➤ **Sur le quai, à ne laisser aucune place vide**
   - *Récit* : Toutes les trois heures, dix descendent, dix remontent. Tu tiens la liste et la soupe. À l’aube, la colonne « Relève » n’a pas un seul trou.
 
@@ -453,7 +457,7 @@ Avant de revenir par la mer, Ricochel a passé le début de l’hiver à Halmyre
 
 ### Le prix d’un parapluie
 
-Matinille a descendu trois chariots de marchandises. Halmyre n’a ni monnaie, ni horloge, mais elle a quarante mille parapluies qui n’ont jamais servi. Les affaires s’annoncent délicates.
+Matinille a descendu trois chariots de marchandises. Halmyre n’a ni monnaie, ni horloge qui marche, mais elle a quarante mille parapluies qui n’ont jamais servi. Les affaires s’annoncent délicates.
 
 - **Donnée par** : Matinille Aubepile, Halmyre, dès la semaine 37
 - **Conditions** : niveau 18, quête précédente : Vous êtes la relève ?
@@ -575,6 +579,7 @@ Il y a sept ans, un garçon est descendu seul, avec une corde et des bottes neuv
 
 - **Allumain** : Tu as pris des cheveux blancs. … Tu as lu le livre ?
 - **Fermoirel** : Je l’ai caché à tout le monde. Pendant sept ans.
+- **Fermoirel** *(après « Brûler avec lui le seul livre que son frère a lu »)* : Et puis je l’ai brûlé. Il n’en reste que ce que j’en sais par cœur.
 - **Allumain** : Moi, pendant sept ans, j’ai dit à tout le monde que tu arrivais. On fait une belle paire de menteurs.
 
 **5. Aider Fermoirel à trouver sa place**
@@ -582,7 +587,7 @@ Il y a sept ans, un garçon est descendu seul, avec une corde et des bottes neuv
 - **Fermoirel** : Il refuse de remonter avant la fin de sa semaine. « C’est mon tour », il dit. Je fais quoi, moi ? Je le porte ?
 - ➤ **« Prends la garde avec lui. »**
   - *Récit* : Fermoirel tient la lampe de travers. Allumain la redresse. « Trois heures debout, en silence. » Ils parlent pendant trois heures.
-- ➤ **« Lis-leur le livre, ici, à voix haute. Avec lui. »**
+- ➤ **« Raconte-leur le livre, ici, à voix haute. Avec lui. »**
   - **Fermoirel** : Avec quelqu’un à côté. … D’accord. Je vais commencer par la fin. Ces gens ont assez attendu.
 
 ### Reçu
@@ -745,7 +750,7 @@ Allumain époussette les lampes du couloir à ses heures perdues. Seize par jour
 - **Conditions** : niveau 18, quête précédente : Celle qui ne s’assoit pas
 - **Récompenses** : 40 or, Lampe de Graine
 - **Secours** : Allumain attend au pied du premier pilier, avec son plumeau.
-- **En cas d’échec** : Une chute ramène au début du couloir.
+- **En cas d’échec** : Une chute ramène au premier pilier. Allumain en profite pour redresser une mèche.
 
 **1. Suivre Allumain et son plumeau** (risque annoncé)
 

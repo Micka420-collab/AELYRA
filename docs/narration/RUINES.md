@@ -275,7 +275,7 @@ Titre pour qui remplit tout le carnet : « Le quarante et unième jour ».
 ## Les jours rendus par « Le sac derrière la porte »
 
 - Jour 36. J’ai raconté la bulle. La capitaine m’a crue. Elle a demandé, tout haut, qui voulait descendre. J’ai gravé mon nom la première.
-- Jour 37. Cent quarante noms. Le vieux Partancel a signé deux fois, pour être sûr.
+- Jour 37. Cent quarante noms. Le vieux Partancel a voulu signer deux fois, pour être sûr.
 - Jour 38. Neuf cents. On prépare des sacs. Une corde, une bougie, des chaussettes. Deux tartines : une pour soi, une pour la personne qu’on relève.
 - Jour 39. Il n’y a plus de pain, sauf dans les sacs. Personne n’y a touché. Même les petits.
 - Jour 40. Mille neuf cent quatre-vingt-dix-neuf noms. On descend à l’aube. Il ne manque que la capitaine. Elle nous regarde dormir.
