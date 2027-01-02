@@ -116,6 +116,7 @@ class Guilds:
         self._rank(g, who, None)
         if self.estates:
             self.estates.herd.sent_away(g.holder, who)
+            self.estates.keepsakes.sent_away(g, who)
         self.w.assign(g.joined, who, None)
         self.w.assign(self.of, who, None)
         self.w.assign(self.left, who, {**self.left.get(who, {}), g.id: self.w.now})

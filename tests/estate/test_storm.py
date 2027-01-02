@@ -138,6 +138,9 @@ class StormTest(Rare):
         part = g.feast.next_part(who)
         layout = [["table_coral", rng.uniform(-2, 2), rng.uniform(-1, 2), 0]] * rng.randint(0, 1)
         asked = any_(((r, row) for r, row in guild.asked.items()) if guild else (), ("r0", {"gold": 5}))
+        house = any_((e for e in homes if e.rooms), None)
+        street = any_((e.id for e in g.estates.owned.values() if e.rooms and g.estates.can_enter(who, e.id)), "e0")
+        souvenirs = [[place, rng.randrange(room), rng.choice(g.keepsakes.proofs(who) or ["rien"])] for place, (_, room) in (g.keepsakes.places(house, "main") if house else {}).items() if rng.random() < .3]
         args = {
             "animal.tame": lambda: ("caravan_beast", "song_lure"), "animal.name": lambda: (animal, "Petit Quai"), "animal.feed": lambda: (animal, any_(h.family(a)["diet"]) if a else "rien"),
             "animal.move": lambda: (animal, rng.choice((None, pen))), "animal.evolve": lambda: (animal, rng.choice("ab")), "animal.equip": lambda: (animal, rng.choice(list(RULES.gear))),
@@ -145,6 +148,8 @@ class StormTest(Rare):
             "animal.stud": lambda: (any_((x.id for x in mine if x.sex == "M"), animal), rng.choice((None, 30))), "pen.object": lambda: (pen, rng.choice(list(RULES.objects))),
             "estate.buy": lambda: (rng.choice(list(RULES.plots)),), "estate.room": lambda: (home and home.id or "e0", any_(r for r in rooms if r not in home.rooms) if home else "rien"), "estate.style": lambda: (home and home.id or "e0", "main", "walls", rng.choice(("dawn", "lime"))),
             "estate.furnish": lambda: (home and home.id or "e0", "main", layout), "estate.access": lambda: (home and home.id or "e0", rng.choice(RULES.estate["access"])), "estate.friend": lambda: (home and home.id or "e0", mate, rng.random() < .5),
+            "home.show": lambda: (house.id if house else "e0", "main", souvenirs), "home.name": lambda: (house.id if house else "e0", rng.choice(("Le Repos", "Chez nous", None))),
+            "home.sign": lambda: (street, rng.choice(list(g.keepsakes.signs))), "home.notch": lambda: (street,), "home.erase": lambda: (house.id if house else "e0", rng.choice(PEOPLE)),
             "guild.create": lambda: (rng.choice(("Les Vents", "Les Rames", "La Jetée")),), "guild.invite": lambda: (alone,), "guild.accept": lambda: (any_(x for x, y in g.guilds.guilds.items() if who in y.invites),),
             "guild.kick": lambda: (members,), "guild.promote": lambda: (members, rng.choice(("member", "officer", "officer", "recruit"))), "guild.deposit_gold": lambda: (n,), "guild.deposit_item": lambda: (item, 1),
             "guild.withdraw": lambda: (n,), "guild.take": lambda: (self.stock[rng.randint(0, 39)], 1), "guild.exhibit": lambda: (list(guild.victories)[:rng.randint(0, 1)] if guild else [],), "guild.ask": lambda: (n,),

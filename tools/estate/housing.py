@@ -14,11 +14,14 @@ WALKER, GRID = .25, .2           # demi-largeur d'une personne et pas du quadril
 
 
 class Estate:
-    def __init__(self, eid, plot, offer, owner, paid):
+    def __init__(self, eid, plot, offer, owner, paid, now):
         self.id, self.plot, self.offer, self.owner, self.paid = eid, plot, offer, owner, paid
         self.access = "private"
         self.friends = frozenset()
         self.rooms = {}             # pièce -> {"walls", "floors", "layout"}
+        # Ce que la maison garde, tenu par Keepsakes : nom, emménagement, souvenirs exposés, livre d'or, encoches et journal.
+        self.name, self.at, self.shown, self.book, self.notches = None, now, {}, (), ()
+        self.journal = (("settled", now, None, None),)
 
 
 def corners(x, z, w, d, yaw):
@@ -67,6 +70,7 @@ class Estates:
     def __init__(self, world, guilds, herd, cities):
         self.w, self.guilds, self.herd, self.cities, self.r = world, guilds, herd, cities, world.rules.estate
         self.owned = {}
+        self.keepsakes = None                      # posé par Keepsakes
         guilds.estates = herd.estates = self
 
     # -- droits ---------------------------------------------------------------
@@ -130,7 +134,7 @@ class Estates:
         need(len(same) < limit, "Tu possèdes déjà ce type de domaine")
         need(seen in (None, price), "Le prix a changé")
         self._pay(actor, owner, price, "estate_buy")
-        e = Estate(self.w.serial("e"), plot_id, offer["id"], owner, price)
+        e = Estate(self.w.serial("e"), plot_id, offer["id"], owner, price, self.w.now)
         for room in offer.get("rooms", ()):
             if room["price_gold"] == 0:
                 e.rooms[room["id"]] = self._bare()
@@ -174,6 +178,7 @@ class Estates:
         self._pay(actor, e.owner, room["price_gold"], "estate_room")
         e.paid += room["price_gold"]
         e.rooms[room_id] = self._bare()
+        self.keepsakes.built(e, room_id)
 
     def _room(self, e, room_id):
         room = next((r for r in self.w.rules.offers[e.offer].get("rooms", ()) if r["id"] == room_id), None)
@@ -248,4 +253,5 @@ class Estates:
         for item_id, n in sorted(change.items()):
             if n:
                 self.w.move(*((e.owner, None) if n > 0 else (None, e.owner)), item_id, abs(n), "furnish")
+        self.keepsakes.refurnished(e, room_id, new)
         e.rooms[room_id] = {**e.rooms[room_id], "layout": new}
