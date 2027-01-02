@@ -225,16 +225,19 @@ static void sheet(const Library& lib) {
         check(t.realm.record("lune")->mutations.at("axe").empty() && poise() == plain, "mutation oubliée avec les rangs");
     }
     chapter = "potions";
-    {   // Le combattant porte ce que contient le sac, à l'aller comme au retour du coffre.
+    {   // La ceinture suit le sac, à l'aller comme au retour du coffre ; le combattant n'en porte qu'une par combat.
         Table t(lib, 1, {}, nullptr);
         put(t, thing("coffre", "chest", "orea_refuge", {}));
         const Id me = t.join("lune");
         give(t, "lune", lib.potion, 3);
         accepted(t.realm.request(me, "use", {"coffre"}), "coffre");
         accepted(t.realm.request(me, "deposit", {lib.potion, "2"}), "deux potions au coffre");
-        check(raw(t, me).potions == 1, "potions après le dépôt : " + std::to_string(raw(t, me).potions));
+        check(t.realm.belt(me).flasks == 1 && raw(t, me).potions == 1, "potions après le dépôt : " + std::to_string(t.realm.belt(me).flasks));
+        accepted(t.realm.request(me, "deposit", {lib.potion}), "la dernière aussi");
+        check(t.realm.belt(me).flasks == 0 && raw(t, me).potions == 0 && !t.realm.belt(me).flask_left, "plus rien à boire");
+        accepted(t.realm.request(me, "withdraw", {lib.potion, "1"}), "en reprendre une");
         accepted(t.realm.request(me, "withdraw", {lib.potion, "2"}), "les reprendre");
-        check(raw(t, me).potions == 3, "potions après le retrait : " + std::to_string(raw(t, me).potions));
+        check(t.realm.belt(me).flasks == 3 && raw(t, me).potions == lib.rules.flasks, "potions après le retrait : " + std::to_string(t.realm.belt(me).flasks));
     }
     chapter = "fiche à renvoyer";
     {   // L'hôte ne renvoie la fiche que si son numéro change : chaque geste qui la touche doit le changer.

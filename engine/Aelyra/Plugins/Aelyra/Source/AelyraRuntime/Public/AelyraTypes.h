@@ -71,6 +71,29 @@ struct FAelyraCooldown
 	bool operator==(const FAelyraCooldown& O) const { return Ability == O.Ability && FMath::IsNearlyEqual(Until, O.Until, .02f); }
 };
 
+// Ce qui se boit d'une touche. Une fiole et un remède par combat, puis la recharge ; la garde, elle, se boit au calme et dure.
+USTRUCT(BlueprintType)
+struct FAelyraBelt
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Flask;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Remedy;                 // vide : aucun
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") int32 Flasks = 0;             // combien il en reste dans le sac
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") int32 Remedies = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bFlask = false;          // faux : déjà bue pendant ce combat, ou plus aucune
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bRemedy = false;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float FlaskReady = 0;         // heure du serveur ; 0 : pas de recharge en cours
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float RemedyReady = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Ward;                   // affinité adoucie ; vide : aucune garde
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float WardUntil = 0;
+
+	bool operator==(const FAelyraBelt& O) const
+	{
+		return Flask == O.Flask && Remedy == O.Remedy && Flasks == O.Flasks && Remedies == O.Remedies && bFlask == O.bFlask && bRemedy == O.bRemedy && Ward == O.Ward
+			&& FMath::IsNearlyEqual(FlaskReady, O.FlaskReady, .02f) && FMath::IsNearlyEqual(RemedyReady, O.RemedyReady, .02f) && FMath::IsNearlyEqual(WardUntil, O.WardUntil, .02f);
+	}
+};
+
 // Fait à montrer. Genres : damage, heal, cast, aim, ability, death, dodge, guard, evade, interrupt, stagger, accord, lunge...
 USTRUCT(BlueprintType)
 struct FAelyraCue
