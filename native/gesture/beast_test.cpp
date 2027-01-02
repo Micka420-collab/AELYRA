@@ -204,6 +204,177 @@ static void anything() {
     }
 }
 
+// Un monde de hauteurs : la bête y marche, et on regarde ses quatre pattes.
+template <class World>
+static Soil soil(const Stand& s, World world) {
+    Soil out;
+    double at[4][2];
+    Beast::corners(s, at);
+    for (int i = 0; i < 4; ++i) out.hit[i] = world(at[i][0], at[i][1], out.height[i]) && std::abs(out.height[i] - s.z) <= Beast::reach(s);
+    return out;
+}
+// De combien une patte entre dans le sol ou flotte, le corps une fois penché autour de son milieu.
+template <class World>
+static double off(const Stand& s, const Lean& l, World world) {
+    double at[4][2], most = 0, h = 0;
+    Beast::corners(s, at);
+    for (int i = 0; i < 4; ++i)
+        if (world(at[i][0], at[i][1], h)) most = std::max(most, std::abs(s.z + l.lift + (i < 2 ? l.ahead : -l.ahead) * s.ahead + (i % 2 ? -l.aside : l.aside) * s.aside - h));
+    return most;
+}
+
+static void slopes() {
+    // Une pente, prise dans tous les sens et à toute allure : les pattes restent dessus, sans retard, même en tournant.
+    for (double steep : {0., .2, .5, .7}) for (double way = 0; way < 6.28; way += .7) for (double speed : {0., 1., 6.}) for (double spin : {0., 1.5}) {
+        const double ex = steep * std::cos(way), ey = steep * std::sin(way);
+        const auto world = [&](double x, double y, double& h) { h = ex * x + ey * y; return true; };
+        Beast b;
+        Stand s;
+        s.dt = kDt;
+        s.ahead = 1.1;
+        s.aside = .6;
+        double worst = 0;
+        for (int i = 0; i < 240; ++i) {
+            s.x += std::cos(s.yaw) * speed * kDt;
+            s.y += std::sin(s.yaw) * speed * kDt;
+            s.yaw += spin * kDt;
+            s.z = ex * s.x + ey * s.y;
+            worst = std::max(worst, off(s, b.settle(s, soil(s, world)), world));
+        }
+        check(worst < .002, "pente de " + text(steep) + " à " + text(speed) + " m/s : patte à " + text(worst) + " m du sol");
+    }
+    // Du plat à une rampe puis à un palier, en courant : elle prend la pente sans à-coup et ne s'y enfonce pas.
+    {
+        const auto world = [](double x, double, double& h) { h = std::min(2., std::max(0., (x - 3) * .5)); return true; };
+        Beast b;
+        Stand s;
+        s.dt = kDt;
+        double worst = 0, jerk = 0, was = 0;
+        for (int i = 0; i < 300; ++i) {
+            s.x += 4 * kDt;
+            world(s.x, 0, s.z);
+            const Lean& l = b.settle(s, soil(s, world));
+            worst = std::max(worst, off(s, l, world));
+            jerk = std::max(jerk, std::abs(l.ahead - was));
+            was = l.ahead;
+        }
+        check(worst < .16 && jerk < .08, "plat, rampe, palier : " + text(worst) + " m, " + text(jerk) + " par image");
+        check(std::abs(was) < 1e-3 && std::abs(b.lean().lift) < 1e-3, "de nouveau droite sur le palier");
+    }
+    // Un escalier : le jeu pose la bête d'une marche à l'autre en une image, son corps monte comme sur une rampe.
+    {
+        const auto world = [](double x, double, double& h) { h = .16 * std::min(20., std::max(0., std::floor((x - 3) / .3))); return true; };
+        Beast b;
+        Stand s;
+        s.dt = kDt;
+        s.ahead = .9;
+        double jump = 0, was = 0, steepest = 0, snap = 0, before = 0;
+        for (int i = 0; i < 260; ++i) {
+            s.x += 2 * kDt;
+            world(s.x, 0, s.z);
+            const Lean& l = b.settle(s, soil(s, world));
+            jump = std::max(jump, std::abs(s.z + l.lift - was));
+            was = s.z + l.lift;
+            snap = std::max(snap, s.z - before);
+            before = s.z;
+            steepest = std::max(steepest, l.ahead);
+        }
+        check(snap > .15 && jump < .045, "escalier : le corps saute de " + text(jump) + " m en une image");
+        check(steepest > .4 && steepest < .75, "escalier : penchée de " + text(steepest));
+    }
+    // Au bord du quai : une patte dans le vide suit les trois autres, deux la laissent droite.
+    const auto quay = [](double x, double y, double& h) { h = 0; return x + y < 5; };
+    Beast b;
+    Stand s;
+    s.dt = kDt;
+    s.x = 2;
+    s.y = 2.5;
+    check(soil(s, quay).hit[3] && !soil(s, quay).hit[0] && off(s, b.settle(s, soil(s, quay)), quay) < 1e-9, "trois pattes sur le quai");
+    for (int gone = 0; gone < 4; ++gone) {  // et sur une pente, quelle que soit celle qui manque
+        const auto bank = [](double x, double y, double& h) { h = .3 * x - .2 * y; return true; };
+        Beast e;
+        Stand at;
+        at.dt = kDt;
+        at.yaw = .8;
+        Soil three = soil(at, bank);
+        three.hit[gone] = false;
+        three.height[gone] = -7;
+        check(off(at, e.settle(at, three), bank) < 1e-9, "sur trois pattes, à flanc de talus");
+    }
+    s.y = 2.9;
+    for (int i = 0; i < 60; ++i) b.settle(s, soil(s, quay));
+    check(std::abs(b.lean().ahead) + std::abs(b.lean().aside) + std::abs(b.lean().lift) < 1e-9, "deux pattes dans le vide : droite");
+    // Un mur devant elle n'est pas une pente ; un sol abîmé ne la renverse pas.
+    Soil wall;
+    for (int i = 0; i < 4; ++i) wall.hit[i] = true, wall.height[i] = i < 2 ? 40 : 0;
+    for (int i = 0; i < 60; ++i) b.settle(s, wall);
+    check(std::abs(b.lean().ahead) < 1e-9, "un mur n'est pas une pente");
+    const Lean kept = b.lean();
+    Stand bad = s;
+    bad.z = NAN;
+    b.settle(bad, wall);
+    check(b.lean().lift == kept.lift && b.lean().ahead == kept.ahead, "une place illisible ne change rien");
+    // En l'air, elle se redresse ; posée ailleurs d'un coup, elle y est tout de suite à plat sur la pente.
+    const auto hill = [](double x, double, double& h) { h = .5 * x; return true; };
+    Beast c;
+    s = Stand();
+    s.dt = kDt;
+    c.settle(s, soil(s, hill));
+    check(std::abs(c.lean().ahead - .5) < 1e-9, "apparue sur une pente : déjà penchée");
+    s.grounded = false;
+    for (int i = 0; i < 60; ++i) s.z += .002, c.settle(s, soil(s, hill));
+    check(std::abs(c.lean().ahead) < .01 && std::abs(c.lean().lift) < .01, "en l'air : droite, même tout près du sol");
+    s.grounded = true;
+    for (int i = 0; i < 60; ++i) s.z = .1, c.settle(s, soil(s, hill));
+    const double low = c.lean().lift;
+    s.grounded = false;
+    check(low < -.05 && std::abs(c.settle(s, Soil()).lift - low) < .02, "quitter le sol ne la fait pas sauter");
+    s.grounded = true;
+    s.x = 50;
+    s.z = 25;
+    check(off(s, c.settle(s, soil(s, hill)), hill) < 1e-9, "posée ailleurs : à plat tout de suite");
+
+    // Sur une pente, ses pattes font plus de chemin que son ombre.
+    Beast e;
+    s = Stand();
+    s.dt = kDt;
+    Prowl now;
+    now.dt = kDt;
+    now.speed = .9;
+    double gone = 0, last = 0;
+    for (int i = 0; i < 660; ++i) {
+        s.x += now.speed * kDt;
+        s.z = .5 * s.x;
+        e.settle(s, soil(s, hill));
+        const Prowling& seen = e.step(kCrab, now);
+        const double phase = seen.walk.time / kCrab.walk;
+        if (i >= 60) gone += (phase - last - std::round(phase - last)) * stride(seen);
+        last = phase;
+    }
+    check(std::abs(gone - 9 * std::sqrt(1.25)) < .02, "sur la pente, ses pattes font " + text(gone) + " m");
+
+    std::mt19937 dice(11);
+    std::uniform_real_distribution<double> any(-1, 1);
+    for (int run = 0; run < 300; ++run) {
+        Beast d;
+        Stand at;
+        at.ahead = std::abs(any(dice)) * 6;
+        at.aside = std::abs(any(dice)) * 6;
+        for (int i = 0; i < 100; ++i) {
+            at.dt = i % 17 ? kDt : any(dice);
+            at.x += any(dice) * .2;
+            at.y += any(dice) * .2;
+            at.z += any(dice) * .2;
+            at.yaw += any(dice);
+            at.grounded = any(dice) > -.6;
+            Soil ground;
+            for (int k = 0; k < 4; ++k) ground.hit[k] = any(dice) > -.5, ground.height[k] = i % 13 ? at.z + any(dice) * 3 : INFINITY;
+            const Lean& l = d.settle(at, ground);
+            check(std::hypot(l.ahead, l.aside) < .81 && std::abs(l.lift) <= Beast::reach(at) + 1e-9, "penchée dans ses bornes");
+        }
+    }
+}
+
 int main(int argc, char** argv) {
     std::ifstream f(std::string(argc > 1 ? argv[1] : "design/data") + "/creature_combat.json", std::ios::binary);
     const std::string raw{std::istreambuf_iterator<char>(f), {}};
@@ -215,6 +386,7 @@ int main(int argc, char** argv) {
     falls();
     jolts();
     anything();
-    std::printf(failures ? "%d échecs\n" : "Bêtes : %d attaques à l'heure, pattes posées, gestes brisés, chutes et sursauts.\n", failures ? failures : seen);
+    slopes();
+    std::printf(failures ? "%d échecs\n" : "Bêtes : %d attaques à l'heure, pattes posées, gestes brisés, chutes, sursauts et pentes.\n", failures ? failures : seen);
     return failures != 0;
 }

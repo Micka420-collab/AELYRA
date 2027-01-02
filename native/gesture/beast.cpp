@@ -10,6 +10,8 @@ namespace {
 constexpr double kIn = .12, kOut = .2, kBreak = .15, kFall = .12;  // secondes pour entrer dans un geste, en sortir, le perdre, tomber
 constexpr double kAmble = .5;       // sous cette part de la marche, elle raccourcit ses pas au lieu de les ralentir encore
 constexpr double kSettle = .07;     // secondes pour changer d'allure
+constexpr double kSteep = .8;       // elle ne se penche pas davantage, même devant un mur
+constexpr double kTilt = .1, kSink = .08, kFly = .2;  // secondes pour prendre la pente, la hauteur, et se redresser en l'air
 constexpr double kAgain = .12;      // un second coup ne relance pas un sursaut à peine commencé
 
 double clamp(double v, double low, double high) { return std::min(high, std::max(low, v)); }
@@ -23,11 +25,69 @@ void Beast::hit(double force, bool heavy) {
     heavy_ = heavy_ || heavy;
 }
 
+void Beast::corners(const Stand& s, double (&xy)[4][2]) {
+    const double c = std::cos(s.yaw), n = std::sin(s.yaw);
+    for (int i = 0; i < 4; ++i) {
+        const double ahead = i < 2 ? s.ahead : -s.ahead, aside = i % 2 ? -s.aside : s.aside;
+        xy[i][0] = s.x + ahead * c - aside * n;
+        xy[i][1] = s.y + ahead * n + aside * c;
+    }
+}
+
+double Beast::reach(const Stand& s) { return .25 + kSteep * std::hypot(sane(s.ahead, .05, 30), sane(s.aside, .05, 30)); }
+
+const Lean& Beast::settle(const Stand& s, const Soil& soil) {
+    if (!std::isfinite(s.x + s.y + s.z + s.yaw)) return lean_;
+    const double dt = sane(s.dt, 0, .5), ahead = sane(s.ahead, .05, 30), aside = sane(s.aside, .05, 30), most = reach(s);
+    double h[4];
+    int held = 0, gap = -1;
+    for (int i = 0; i < 4; ++i) {
+        h[i] = soil.height[i];
+        if (soil.hit[i] && std::isfinite(h[i]) && std::abs(h[i] - s.z) <= most) ++held;
+        else gap = i;
+    }
+    // Un coin dans le vide suit les trois autres. À deux, rien ne dit plus la pente : au bord d'un quai, elle se tient droite.
+    double rise = 0, side = 0, level = s.z;
+    if (s.grounded && held >= 3) {
+        if (held == 3) h[gap] = h[gap ^ 1] + h[gap ^ 2] - h[3 - gap];
+        rise = (h[0] + h[1] - h[2] - h[3]) / (4 * ahead);
+        side = (h[0] + h[2] - h[1] - h[3]) / (4 * aside);
+        level = (h[0] + h[1] + h[2] + h[3]) / 4;
+        const double steep = std::hypot(rise, side);
+        if (steep > kSteep) rise *= kSteep / steep, side *= kSteep / steep;
+    }
+    const double c = std::cos(s.yaw), n = std::sin(s.yaw), east = rise * c - side * n, south = rise * n + side * c;
+    const double dx = s.x - x_, dy = s.y - y_;
+    if (!placed_ || std::hypot(dx, dy) > 3 || std::abs(s.z - z_) > most + 3) {  // vue pour la première fois, ou posée ailleurs d'un coup
+        east_ = east;
+        south_ = south;
+        z_ = level;
+        placed_ = true;
+    } else if (s.grounded) {
+        // Le corps monte d'abord avec la pente qu'il suit : sans cela, il traînerait sous une rampe prise en courant.
+        z_ += east_ * dx + south_ * dy;
+        z_ += (level - z_) * (1 - std::exp(-dt / kSink));
+        const double ease = 1 - std::exp(-dt / kTilt);
+        east_ += (east - east_) * ease;
+        south_ += (south - south_) * ease;
+    } else {
+        const double left = std::exp(-dt / kFly);
+        z_ = s.z + lean_.lift * left;
+        east_ *= left;
+        south_ *= left;
+    }
+    z_ = clamp(z_, s.z - most, s.z + most);
+    x_ = s.x;
+    y_ = s.y;
+    lean_ = {east_ * c + south_ * n, south_ * c - east_ * n, z_ - s.z};
+    return lean_;
+}
+
 // Une patte posée recule d'un pas entier à chaque tour de la phase, et de moins si la pose se mêle au repos. Le tour dure donc ce que
 // met le corps à parcourir ce pas-là : la patte reste où elle est, de la marche la plus lente à une course plus vive que l'animation.
 void Beast::legs(const Paces& p, const Prowl& now) {
     const double dt = now.dt, walk = p.walk * p.walk_speed, run = p.run * p.run_speed;
-    const double speed = sane(now.speed, -60, 60), pivot = sane(now.turn, 0, 10), v = now.grounded ? std::max(std::abs(speed), pivot) : 0;
+    const double speed = sane(now.speed, -60, 60) * std::sqrt(1 + lean_.ahead * lean_.ahead), pivot = sane(now.turn, 0, 10), v = now.grounded ? std::max(std::abs(speed), pivot) : 0;
     const double slow = walk > 0 ? p.walk_speed : p.run_speed;
     double going = 0, running = walk > 0 ? 0 : 1;
     if (walk > 0 || run > 0) going = clamp(v / (slow * kAmble), 0, 1);

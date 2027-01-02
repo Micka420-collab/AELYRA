@@ -4,6 +4,7 @@
 #include "AelyraBeast.h"
 #include "AelyraSettings.h"
 #include "Animation/AnimSequence.h"
+#include "Components/BoxComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Templates/UnrealTemplate.h"
@@ -110,6 +111,31 @@ bool FAelyraBeastTest::RunTest(const FString&)
 	Scene.Wrapper.TickTestWorld(Frame);
 	TestTrue(TEXT("il sursaute"), Show.hit.weight > 0);
 
+	// Le sol se dresse sous lui : tout son corps prend la pente, sans flotter ni s'y enfoncer. Le sol redevient plat : lui aussi.
+	const FQuat Flat = Skin->GetSocketTransform(TEXT("root"), RTS_Component).GetRotation();
+	const auto Upright = [&] { return Skin->GetComponentQuat().RotateVector((Skin->GetSocketTransform(TEXT("root"), RTS_Component).GetRotation() * Flat.Inverse()).GetUpVector()); };
+	const FVector Camp = Foe->GetActorLocation();
+	AActor* Ramp = Scene.World->SpawnActor<AActor>();
+	UBoxComponent* Slab = NewObject<UBoxComponent>(Ramp);
+	Ramp->SetRootComponent(Slab);
+	Slab->SetBoxExtent(FVector(500, 500, 10));
+	Slab->SetCollisionProfileName(TEXT("BlockAll"));
+	Slab->RegisterComponent();
+	Ramp->SetActorLocationAndRotation(FVector(Camp.X, Camp.Y, 170), FRotator(18, 30, 0));
+	Foe->TeleportTo(FVector(Camp.X, Camp.Y, 330), FRotator::ZeroRotator);
+	Hero->TeleportTo(FVector(Camp.X - 150, Camp.Y, 380), FRotator::ZeroRotator);
+	Scene.Pass(1);
+	const FVector Slope = Ramp->GetActorUpVector();
+	const double Leaning = FMath::RadiansToDegrees(FMath::Acos(FMath::Min(1., Upright().Dot(Slope))));
+	const double Above = (Skin->GetSocketLocation(TEXT("root")) - Ramp->GetActorLocation()).Dot(Slope) - 10;
+	TestTrue(TEXT("il est encore sur la rampe"), FVector::Dist2D(Foe->GetActorLocation(), Ramp->GetActorLocation()) < 400);
+	TestTrue(*FString::Printf(TEXT("penché comme elle, à %.1f degrés près"), Leaning), Leaning < 2);
+	TestTrue(*FString::Printf(TEXT("posé dessus : %.1f cm"), Above), FMath::Abs(Above) < 2);
+	Ramp->Destroy();
+	Foe->TeleportTo(Camp, FRotator::ZeroRotator);
+	Scene.Pass(1);
+	TestTrue(TEXT("de retour sur le plat, il est droit"), Upright().Z > .9995);
+
 	// Vaincu : sa dernière image se garde, et son poids ne défait pas ce qui a été animé.
 	Scene.Edit(Foe)->hp = 0;
 	Scene.Edit(Foe)->alive = false;
@@ -120,7 +146,7 @@ bool FAelyraBeastTest::RunTest(const FString&)
 		TestTrue(TEXT("sans devenir un corps inerte"), !Skin->IsSimulatingPhysics());
 		TestTrue(TEXT("et plus rien ne l'accompagne"), !Extras[0]->IsVisible());
 	}
-	AddInfo(FString::Printf(TEXT("bête : %d coups, %.0f ms d'écart au plus, maillage à part à %.3f cm"), Struck, Off * 1000, Apart));
+	AddInfo(FString::Printf(TEXT("bête : %d coups, %.0f ms d'écart au plus, maillage à part à %.3f cm ; sur une pente de 18 degrés, %.1f degré d'écart et %.1f cm du sol"), Struck, Off * 1000, Apart, Leaning, Above));
 	Scene.Wrapper.ForwardErrorMessages(this);
 	return !HasAnyErrors();
 }

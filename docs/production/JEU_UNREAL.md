@@ -89,6 +89,7 @@ Un homme se bat avec des gestes calculés ; une bête a son squelette et ses ani
 |---|---|
 | `Mesh` | le maillage, X devant, Y à droite, Z en haut, l'origine au sol |
 | `Idle`, `Walk`, `Run`, `WalkSpeed`, `RunSpeed` | sur place ; les vitesses, en cm/s, sont celles où la marche et la course ont été faites |
+| `Paws`, `Tilt` | de son milieu à ses pattes, devant et de côté (zéro : le rayon de sa capsule) ; part de la pente que prend son corps, 1 pour ce qui a plusieurs pattes, près de 0 pour ce qui se tient debout |
 | `Hit` | sursaut, ajouté par-dessus le reste, additif ou non |
 | `Death` | la dernière image se garde ; sans elle, le corps tombe selon son poids |
 | `Attacks` | par attaque (`ca_…`) : l'animation, et la seconde où elle touche. Zéro : la préparation écrite dans `creature_combat.json` |
@@ -97,6 +98,7 @@ Un homme se bat avec des gestes calculés ; une bête a son squelette et ses ani
 - **Le coup touche quand la règle frappe.** La préparation se joue plus vite ou plus lentement selon ce que le serveur annonce, sans rien couper, et l'horloge du réseau qui tremble ne fait jamais revenir le geste en arrière.
 - **Un geste brisé ne va pas jusqu'au coup** : il s'arrête où il en est et s'efface en moins d'un cinquième de seconde.
 - **Les pattes ne glissent pas**, de 2 cm/s à une course plus vive que l'animation. Sous la moitié de sa marche, la bête raccourcit ses pas ; quand elle pivote sur place, elle marche.
+- **Son corps suit le sol** : sur une pente, ses quatre coins restent à moins de deux millimètres du sol, même en courant ou en tournant ; dans un escalier, elle monte comme sur une rampe ; au bord du quai, elle reste droite. Cela coûte quatre rayons par bête, et rien au-delà d'une cinquantaine de mètres de l'œil.
 - **Une attaque qui avance** reste sur place dans l'animation : la distance vient d'un effet `dash` de `creature_combat.json`, que le serveur applique pour tous dans le quart de seconde qui suit le coup.
 - **Un maillage à part est une image**, sans collision : il suit la racine de la bête et joue la même seconde qu'elle.
 

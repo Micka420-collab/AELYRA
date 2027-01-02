@@ -7,6 +7,7 @@
 #include "Engine/DataAsset.h"
 #include "AelyraBeast.generated.h"
 
+class AAelyraBody;
 class UAnimSequence;
 class USkeletalMesh;
 namespace aelyra { namespace gesture { struct Prowling; } }
@@ -47,6 +48,10 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aelyra", meta = (Units = "cm/s", ClampMin = 0)) float WalkSpeed = 0;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aelyra") TObjectPtr<UAnimSequence> Run;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aelyra", meta = (Units = "cm/s", ClampMin = 0)) float RunSpeed = 0;
+	// De son milieu à ses pattes : devant, et de côté. Zéro : le rayon de sa capsule.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aelyra", meta = (Units = "cm", ClampMin = 0)) FVector2D Paws = FVector2D::ZeroVector;
+	// Part de la pente que prend son corps. Un pour ce qui marche sur plusieurs pattes ; près de zéro pour ce qui se tient debout.
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aelyra", meta = (ClampMin = 0, ClampMax = 1)) float Tilt = 1;
 	// Sursaut, ajouté par-dessus le reste. Additif ou non : dans le second cas, sa première image sert de référence.
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aelyra") TObjectPtr<UAnimSequence> Hit;
 	// La dernière image se garde. Sans elle, le corps tombe selon son poids, s'il a des volumes physiques.
@@ -80,6 +85,9 @@ protected:
 private:
 	// Ce que le calcul lit hors du fil de jeu doit rester en mémoire.
 	UPROPERTY(Transient) TObjectPtr<const UAelyraBeast> Beast;
+	FTransform Footing;                      // ce que la pente fait à tout son corps, autour de son milieu, au sol
 	double Yaw = 0;
 	bool bTurned = false;
+
+	FTransform Settle(const AAelyraBody& Body, float DeltaSeconds);
 };
