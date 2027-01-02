@@ -336,6 +336,186 @@ bool FAelyraBodyTest::RunTest(const FString&)
 	return !HasAnyErrors();
 }
 
+// Les quinze départs : chaque école avec chaque voie, et leurs dix techniques demandées par les touches d'un joueur. Avec la première
+// voie, debout face à sa cible ; avec la deuxième, en tournant autour d'elle, une fois sur deux en sautant ; avec la troisième, sur une
+// pente de 18 degrés, une fois sur deux au sortir d'une esquive.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraStartsTest, "Aelyra.Departs", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraStartsTest::RunTest(const FString&)
+{
+	using aelyra::Shape;
+	const aelyra::Library* Data = FAelyraData::Get();
+	USkeletalMesh* Mesh = Model();
+	if (!TestNotNull(TEXT("données"), Data) || !TestNotNull(TEXT("mannequin du moteur"), Mesh)) return false;
+	const FName Voies[] = {TEXT("Kwang"), TEXT("Yin"), TEXT("Voyageur")};
+	const double Rise = FMath::Tan(FMath::DegreesToRadians(18.)), Thick = 10 / FMath::Cos(FMath::DegreesToRadians(18.));
+	int32 Played = 0;
+	FString Missed;
+	for (int32 Ground = 0; Ground < 3; ++Ground)
+	{
+		double Slide = 0, Apart = 0, Late = 0;
+		FString Slid;
+		for (const auto& Starter : Data->starters)
+		{
+			const FName Class = AelyraNative::ToName(Starter.first);
+			FStage Scene;
+			if (!Scene.Open(*this, Class, Voies[Ground], false, 24)) return false;
+			AAelyraCharacter* Hero = Scene.Hero;
+			UAelyraCombatComponent* Combat = Hero->GetCombat();
+			UAelyraAnimInstance* Moves = Dress(Hero, Mesh);
+			if (!TestNotNull(TEXT("un corps qui reçoit les gestes"), Moves)) return false;
+			Hero->TeleportTo(FVector(1500, 0, 100), FRotator::ZeroRotator);
+			Scene.Pass(1.5f);
+			AAelyraCreature* Foe = Scene.Nearest();
+			if (!TestNotNull(*FString::Printf(TEXT("%s : un camp s'est réveillé"), *Class.ToString()), Foe)) return false;
+			// Un adversaire qui encaisse : ni coup, ni pas, ni ouverture. Les autres attendent plus loin.
+			for (TActorIterator<AAelyraCreature> It(Scene.World); It; ++It)
+			{
+				aelyra::Unit* Beast = Scene.Edit(*It);
+				if (!Beast) continue;
+				Beast->action = aelyra::Action();
+				Beast->acting = false;
+				Beast->stats.abilities.clear();
+				Beast->stats.trait.clear();
+				Beast->stats.speed = 0;
+				Beast->stats.leash = Beast->stats.poise_max = Beast->hp = Beast->hp_max = 1e9;
+				if (*It != Foe) It->TeleportTo(FVector(1500, 2500, 100), FRotator::ZeroRotator);
+			}
+			if (Ground == 2)
+			{
+				AActor* Ramp = Scene.World->SpawnActor<AActor>();
+				UBoxComponent* Slab = NewObject<UBoxComponent>(Ramp);
+				Ramp->SetRootComponent(Slab);
+				Slab->SetBoxExtent(FVector(1200, 600, 10));
+				Slab->SetCollisionProfileName(TEXT("BlockAll"));
+				Slab->RegisterComponent();
+				Ramp->SetActorLocationAndRotation(FVector(1500, 0, 400), FRotator(18, 0, 0));
+			}
+			// Un point du terrain, et un corps posé dessus.
+			const auto Stand = [&](AAelyraBody* Body, double Along, double Aside)
+			{
+				Body->TeleportTo(FVector(1500 + Along, Aside, (Ground == 2 ? 400 + Thick + Along * Rise : 0) + Body->GetSimpleCollisionHalfHeight() + 6), FRotator::ZeroRotator);
+				Body->GetCharacterMovement()->StopMovementImmediately();
+			};
+			AAelyraCharacter* Mate = Starter.first == "staff" ? Scene.Add(TEXT("ami"), FVector(1700, 250, 100)) : nullptr;
+			const auto Rested = [&]
+			{
+				aelyra::Unit* Me = Scene.Edit(Hero);
+				Me->hp = Me->hp_max * .6;
+				Me->endurance = Me->stats.endurance_max;
+				Me->gauge = Me->stats.gauge_max;
+				Me->busy_until = 0;
+				Me->cooldowns.clear();
+				Me->statuses.clear();
+				Scene.Edit(Foe)->statuses.clear();
+				Scene.Edit(Foe)->poise = 0;
+			};
+			for (int32 Slot = 0; Slot < 10; ++Slot)
+			{
+				const FName Id = Combat->AbilityAt(Slot);
+				const aelyra::Ability* Known = Id.IsNone() ? nullptr : Scene.Player->GetProfile()->Known(Id);
+				const FString What = FString::Printf(TEXT("%s, %s, %s"), *Class.ToString(), *Voies[Ground].ToString(), *Id.ToString());
+				if (!TestNotNull(*(What + TEXT(" : apprise")), Known)) continue;
+				const bool bFriendly = Known->shape == Shape::Self || Known->shape == Shape::Ally || Known->shape == Shape::AlliesAround;
+				const bool bCircles = Ground == 1, bJumps = bCircles && Slot % 2, bDodges = Ground == 2 && Slot % 2;
+				const double Gap = bFriendly ? 300 : 100 * FMath::Clamp(Known->shape == Shape::Around ? Known->radius * .6 : Known->range * .75, 1.3, 6.);
+				bool bRevives = false, bLands = false;
+				for (const aelyra::Effect& Each : Known->effects) { bRevives |= Each.type == aelyra::Fx::Revive; bLands |= Each.lands; }
+
+				// Chacun à sa place, reposé.
+				const double Roll = 100 * Data->reference.rules.dodge_distance;
+				Stand(Foe, Gap - 400, 0);
+				Stand(Hero, -400, bDodges ? -Roll : 0);
+				Scene.Player->SetTarget(Foe);
+				Scene.Player->SetControlRotation(FRotator::ZeroRotator);
+				if (Mate) { Stand(Mate, 200, 250); Scene.Edit(Mate)->alive = !bRevives; Scene.Edit(Mate)->hp = bRevives ? 0 : Scene.Edit(Mate)->hp_max * .5; }
+				Rested();
+				Scene.Pass(.5f);
+				if (Known->needs_echo) { Scene.Player->UseSlot(2); Scene.Pass(1.8f); }
+				Rested();
+				Scene.Pass(.1f);
+
+				FWatch Seen{Hero, Moves};
+				const auto Tick = [&]
+				{
+					if (bCircles)
+					{
+						const FVector Out = (Hero->GetActorLocation() - Foe->GetActorLocation()).GetSafeNormal2D();
+						Scene.Player->SetControlRotation((-Out).Rotation());
+						Hero->AddMovementInput(FVector(-Out.Y, Out.X, 0));
+					}
+					Scene.Wrapper.TickTestWorld(Frame);
+					Seen.Look();
+				};
+				const auto Spend = [&](double Seconds) { for (; Seconds > 0; Seconds -= Frame) Tick(); };
+				if (bCircles) Spend(.3);
+				if (bJumps) { Hero->Jump(); Spend(.1); TestTrue(*(What + TEXT(" : en l'air")), Hero->GetMovement()->IsFalling()); }
+				if (bDodges) { TestTrue(*(What + TEXT(" : esquive acceptée")), Combat->Dodge(FVector(0, 1, 0))); Spend(Data->reference.rules.dodge_duration - .1); }
+
+				// La touche, puis tout le geste jusqu'au retour en garde.
+				const int32 Before = Combat->Gesture.Serial;
+				const double Had = Scene.Unit()->endurance, Life = Scene.Unit()->hp, Hurt = Scene.Edit(Foe)->hp;
+				Scene.Edit(Hero)->guarded_at = Scene.Zone->GetRealm()->now();
+				Scene.Player->UseSlot(Slot);
+				bool bShown = false, bStruck = false, bBack = false;
+				float Said = -1, Cool = 0;
+				double Least = Had;
+				int32 Touched = 0;
+				for (double Spent = 0; Spent < Known->cast + Known->recover + 3 && !bBack; Spent += Frame)
+				{
+					Tick();
+					const FAelyraGesture& Now = Combat->Gesture;
+					if (Now.Serial == Before || Now.Ability != Id) continue;
+					bShown |= Moves->Showing == Id;
+					Least = FMath::Min(Least, Scene.Unit()->endurance);
+					if (Now.Beat == EAelyraBeat::Ready) Said = Now.Strike;
+					else if (!bStruck)
+					{
+						bStruck = Now.Beat == EAelyraBeat::Strike || Now.Beat == EAelyraBeat::Done;
+						Late = FMath::Max(Late, FMath::Abs(double(Combat->ServerTime() - Now.Strike)));
+						if (Said >= 0) Late = FMath::Max(Late, FMath::Abs(double(Now.Strike - Said)));
+						Cool = Combat->CooldownLeft(Id);
+						Touched = Now.Touched;
+					}
+					else bBack = Now.Beat != EAelyraBeat::Strike && Moves->Showing.IsNone();
+				}
+				if (!bStruck)
+				{
+					const aelyra::Reply Why = const_cast<aelyra::Realm*>(Scene.Zone->GetRealm())->ask(Combat->Id, AelyraNative::ToStd(Id), bFriendly ? 0 : Foe->GetCombat()->Id);
+					AddError(FString::Printf(TEXT("%s : rien n'est parti (%s)"), *What, *AelyraNative::ToString(Why.ok ? "acceptée au second essai" : Why.why)));
+					continue;
+				}
+				++Played;
+				TestTrue(*(What + TEXT(" : le corps la montre")), bShown);
+				TestTrue(*(What + TEXT(" : puis revient en garde")), bBack);
+				TestTrue(*FString::Printf(TEXT("%s : endurance dépensée, %.1f pour %.1f"), *What, Had - Least, Known->cost), FMath::Abs(Had - Least - Known->cost) < .6);
+				// La recharge d'un bond court depuis son départ, pas depuis son coup.
+				const double Due = FMath::Max(0., Known->cooldown - (bLands ? aelyra::kLeap : 0));
+				TestTrue(*FString::Printf(TEXT("%s : recharge de %.1f s, %.1f attendue"), *What, Cool, Due), FMath::Abs(Cool - Due) < .15);
+				if (!bFriendly)
+				{
+					// En tournant, un cône ou une ligne qui se prépare longtemps peut manquer : c'est le jeu, pas un défaut.
+					const bool bMayMiss = bCircles && Known->cast > .2 && (Known->shape == Shape::Cone || Known->shape == Shape::Line);
+					if (bMayMiss && !Touched) Missed += TEXT(" ") + Id.ToString();
+					else TestTrue(*(What + TEXT(" : elle touche, et blesse si elle a de la puissance")), Touched > 0 && (Scene.Edit(Foe)->hp < Hurt) == (Known->power > 0));
+				}
+				if (bRevives && Mate) TestTrue(*(What + TEXT(" : l'ami est relevé")), Scene.Edit(Mate)->alive);
+				TestTrue(*FString::Printf(TEXT("%s : squelette juste à %.2f cm (%s)"), *What, Seen.Apart, *Seen.Where), Seen.Apart < 1);
+				TestTrue(*FString::Printf(TEXT("%s : pied posé, glissement %.2f cm"), *What, Seen.Slide), Seen.Slide < .6);
+				TestTrue(*(What + TEXT(" : il est resté entier")), Combat->bAlive && Scene.Unit()->hp >= Life - 1);
+				if (Seen.Slide > Slide) { Slide = Seen.Slide; Slid = What; }
+				Apart = FMath::Max(Apart, Seen.Apart);
+			}
+			Scene.Wrapper.ForwardErrorMessages(this);
+		}
+		TestTrue(*FString::Printf(TEXT("le coup part à l'heure dite, à %.0f ms près"), Late * 1000), Late < .07);
+		const TCHAR* const Where[] = {TEXT("debout sur le plat"), TEXT("en tournant et en sautant"), TEXT("sur une pente et au sortir d'une esquive")};
+		AddInfo(FString::Printf(TEXT("%s : glissement d'un pied posé %.2f cm au plus (%s), os à %.2f cm près, coup à %.0f ms près"), Where[Ground], Slide, *Slid, Apart, Late * 1000));
+	}
+	TestEqual(TEXT("dix techniques pour chacun des quinze départs"), Played, 150);
+	AddInfo(FString::Printf(TEXT("%d techniques jouées ; parties dans le vide en tournant :%s"), Played, Missed.IsEmpty() ? TEXT(" aucune") : *Missed));
+	return !HasAnyErrors();
+}
+
 // Chaque technique face à un mur, dos au mur et de côté, mesurée sur les os d'Unreal : sans la règle puis avec.
 // La tête suit qui compte : celui qu'une scène désigne, puis celui que vise un geste ; et elle revient quand plus rien ne la retient.
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraGazeTest, "Aelyra.Regard", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
