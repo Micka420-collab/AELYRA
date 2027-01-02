@@ -62,7 +62,7 @@ def habiller(v, n, os_, poids, M0, M1, s0, s1, v0, v1, nn):
 def projeter(v0, v1, s, o, R, kx, W, H, gx, gy, P):
     """Places à l'écran (x, y, 1/profondeur)."""
     for i in nb.prange(len(v0)):
-        x, y, z = (v0[i, d] + (v1[i, d] - v0[i, d]) * s - o[d] for d in range(3))
+        x, y, z = v0[i, 0] + (v1[i, 0] - v0[i, 0]) * s - o[0], v0[i, 1] + (v1[i, 1] - v0[i, 1]) * s - o[1], v0[i, 2] + (v1[i, 2] - v0[i, 2]) * s - o[2]
         a, b, c = R[0, 0] * x + R[0, 1] * y + R[0, 2] * z, R[1, 0] * x + R[1, 1] * y + R[1, 2] * z, R[2, 0] * x + R[2, 1] * y + R[2, 2] * z
         if c < PRES:
             P[i, 2] = -1
@@ -71,7 +71,7 @@ def projeter(v0, v1, s, o, R, kx, W, H, gx, gy, P):
 
 
 @nb.njit(parallel=True, **opt)
-def tramer(P, T, W, H, IZ, TR, B, bandes):
+def tramer(P, T, dos, W, H, IZ, TR, B, bandes):
     """Tampon de visibilité : quel triangle, où dedans, à quelle profondeur."""
     for q in nb.prange(bandes):
         ya, yb = H * q // bandes, H * (q + 1) // bandes
@@ -93,7 +93,7 @@ def tramer(P, T, W, H, IZ, TR, B, bandes):
             if N < 0 or n > W:
                 continue
             d = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
-            if d == 0:
+            if d == 0 or (dos[t] and d < 0):           # une vitre ne se voit que par l'intérieur : la flamme reste devant
                 continue
             d = 1 / d
             i0, i1 = max(int(math.ceil(m - .5)), ya), min(int(math.floor(M - .5)), yb - 1)
@@ -125,7 +125,7 @@ def ombrer(v0, v1, T, A, S, carte, bandes):
     n = len(v0)
     Q = np.empty((n, 3), np.float32)
     for i in nb.prange(n):
-        x, y, z = ((v0[i, d] + v1[i, d]) * .5 for d in range(3))
+        x, y, z = (v0[i, 0] + v1[i, 0]) * .5, (v0[i, 1] + v1[i, 1]) * .5, (v0[i, 2] + v1[i, 2]) * .5
         for d in range(3):
             Q[i, d] = A[d, 0] * x + A[d, 1] * y + A[d, 2] * z + A[d, 3]
     for q in nb.prange(bandes):
@@ -234,7 +234,7 @@ def nuancer(W, H, IZ, TR, B, T, P, V0, V1, s, N, C, R, M, o, Rc, kx, gx, gy, lam
         ci = np.empty(3, np.float32)
         for x in range(W):
             rx, ry_ = (x + .5 - gx - W / 2) / kx, (H / 2 - (y + .5 - gy)) / kx
-            dx, dy, dz = (Rc[0, d] * rx + Rc[1, d] * ry_ + Rc[2, d] for d in range(3))
+            dx, dy, dz = Rc[0, 0] * rx + Rc[1, 0] * ry_ + Rc[2, 0], Rc[0, 1] * rx + Rc[1, 1] * ry_ + Rc[2, 1], Rc[0, 2] * rx + Rc[1, 2] * ry_ + Rc[2, 2]
             q = TR[y, x]
             if q < 0:
                 l = 1 / math.sqrt(dx * dx + dy * dy + dz * dz)
@@ -248,10 +248,10 @@ def nuancer(W, H, IZ, TR, B, T, P, V0, V1, s, N, C, R, M, o, Rc, kx, gx, gy, lam
             z = 1 / IZ[y, x]
             u, v = B[y, x, 0] * P[a, 2] * z, B[y, x, 1] * P[b, 2] * z
             w = 1 - u - v
-            px, py, pz = (u * (V0[a, d] + (V1[a, d] - V0[a, d]) * s) + v * (V0[b, d] + (V1[b, d] - V0[b, d]) * s) + w * (V0[c_, d] + (V1[c_, d] - V0[c_, d]) * s) for d in range(3))
-            nx, ny, nz = (u * N[a, d] + v * N[b, d] + w * N[c_, d] for d in range(3))
-            cr, cv, cb = (u * C[a, d] + v * C[b, d] + w * C[c_, d] for d in range(3))
-            r0, r1, r2 = (u * R[a, d] + v * R[b, d] + w * R[c_, d] for d in range(3))
+            px, py, pz = u * (V0[a, 0] + (V1[a, 0] - V0[a, 0]) * s) + v * (V0[b, 0] + (V1[b, 0] - V0[b, 0]) * s) + w * (V0[c_, 0] + (V1[c_, 0] - V0[c_, 0]) * s), u * (V0[a, 1] + (V1[a, 1] - V0[a, 1]) * s) + v * (V0[b, 1] + (V1[b, 1] - V0[b, 1]) * s) + w * (V0[c_, 1] + (V1[c_, 1] - V0[c_, 1]) * s), u * (V0[a, 2] + (V1[a, 2] - V0[a, 2]) * s) + v * (V0[b, 2] + (V1[b, 2] - V0[b, 2]) * s) + w * (V0[c_, 2] + (V1[c_, 2] - V0[c_, 2]) * s)
+            nx, ny, nz = u * N[a, 0] + v * N[b, 0] + w * N[c_, 0], u * N[a, 1] + v * N[b, 1] + w * N[c_, 1], u * N[a, 2] + v * N[b, 2] + w * N[c_, 2]
+            cr, cv, cb = u * C[a, 0] + v * C[b, 0] + w * C[c_, 0], u * C[a, 1] + v * C[b, 1] + w * C[c_, 1], u * C[a, 2] + v * C[b, 2] + w * C[c_, 2]
+            r0, r1, r2 = u * R[a, 0] + v * R[b, 0] + w * R[c_, 0], u * R[a, 1] + v * R[b, 1] + w * R[c_, 1], u * R[a, 2] + v * R[b, 2] + w * R[c_, 2]
             mat = M[a]
             l = 1 / math.sqrt(nx * nx + ny * ny + nz * nz + 1e-12)
             nx, ny, nz = nx * l, ny * l, nz * l
@@ -288,7 +288,7 @@ def nuancer(W, H, IZ, TR, B, T, P, V0, V1, s, N, C, R, M, o, Rc, kx, gx, gy, lam
                 elif mat == PAVE:
                     U, VV, k, ech = r0 / 2.6, r1 / 2.6, 1, 2.6
                 else:
-                    ech, k = {BOIS: (1.3, 0), MUR: (2.4, 2), TOIT: (2.2, 3), PIERRE: (1.7, 2)}[mat] if False else ((1.3, 0) if mat == BOIS else (2.4, 2) if mat == MUR else (2.2, 3) if mat == TOIT else (1.7, 2))
+                    ech, k = (1.3, 0) if mat == BOIS else (2.4, 2) if mat == MUR else (2.2, 3) if mat == TOIT else (1.7, 2)
                     if cn > an and cn > bn:
                         U, VV = r0 / ech, r1 / ech
                     elif an > bn:
@@ -333,11 +333,17 @@ def nuancer(W, H, IZ, TR, B, T, P, V0, V1, s, N, C, R, M, o, Rc, kx, gx, gy, lam
                 h = bruit(r0 * 900, r1 * 900, r2 * 900) - .5
                 nx, ny, nz = nx + h * .10 * fin, ny + (bruit(r1 * 900, r2 * 900, r0 * 900) - .5) * .10 * fin, nz + h * .06 * fin
                 rug, f0, duvet = .47 + .12 * g, .030, .06
-                wr, wv, wb = .42, .16, .09
+                wr, wv, wb = .24, .12, .08
             elif mat in (TOILE, LAINE, RUBAN):
                 g = bruit(r0 * 9, r1 * 9, r2 * 9) * .6 + bruit(r0 * 31, r1 * 31, r2 * 31) * .4
                 f = .74 + .5 * g
-                k = 950. if mat == TOILE else 420.
+                k = 2300. if mat == TOILE else 1100.
+                # les plis que le corps donne au tissu : longs de haut en bas, serrés en travers
+                u_, v_, w_ = r0 * 12 + 3 + r2 * 1.5, r1 * 12, r2 * 3.1
+                h = bruit(u_, v_, w_)
+                l = .60 if mat == TOILE else .42
+                nx, ny, nz = nx - (bruit(u_ + .2, v_, w_) - h) * 5 * l, ny - (bruit(u_, v_ + .2, w_) - h) * 5 * l, nz - (bruit(u_, v_, w_ + .2) - h) * 2 * l
+                f *= .80 + .36 * h
                 tis = math.sin(r2 * k) * math.sin((r0 + r1) * k)
                 f *= 1 + .16 * tis * fin
                 cr, cv, cb = cr * f, cv * f, cb * f
@@ -356,16 +362,16 @@ def nuancer(W, H, IZ, TR, B, T, P, V0, V1, s, N, C, R, M, o, Rc, kx, gx, gy, lam
                 g = bruit(r0 * 330, r1 * 330, r2 * 16)
                 f = .55 + .9 * g
                 cr, cv, cb = cr * f, cv * f, cb * f
-                nx, ny = nx + (g - .5) * .9, ny + (bruit(r1 * 330, r0 * 330, r2 * 16) - .5) * .9
-                rug, f0, duvet = .38, .05, .12
+                nx, ny = nx + (g - .5) * .7 * (.35 + .65 * fin), ny + (bruit(r1 * 330, r0 * 330, r2 * 16) - .5) * .7 * (.35 + .65 * fin)
+                rug, f0, duvet = .58, .035, .16
                 wr = wv = wb = .25
             elif mat == OEIL:
                 l = 1 / math.sqrt(r0 * r0 + r1 * r1 + r2 * r2 + 1e-12)
                 g = r0 * l
-                if g > .965:                                 # pupille, iris, blanc
+                if g > .981:                                 # pupille, iris, blanc
                     cr = cv = cb = .004
-                elif g > .868:
-                    f = .55 + 1.1 * bruit(math.atan2(r1, r2) * 9, g * 30, 1.) - (.5 if g < .885 else 0)
+                elif g > .925:
+                    f = .55 + 1.1 * bruit(math.atan2(r1, r2) * 9, g * 30, 1.) - (.6 if g < .937 else 0)
                     cr, cv, cb = cr * f, cv * f, cb * f
                 else:
                     cr, cv, cb = .58, .53, .50
@@ -374,11 +380,13 @@ def nuancer(W, H, IZ, TR, B, T, P, V0, V1, s, N, C, R, M, o, Rc, kx, gx, gy, lam
             elif mat == VOILE:
                 S_ = noms.shape[0]
                 i, j = min(max(int(r1 * S_), 0), S_ - 1), min(max(int(r0 * noms.shape[1]), 0), noms.shape[1] - 1)
-                encre = noms[i, j] / 255 * glob[3] + noms[i, j] / 255 * 0
+                encre = noms[i, j, 0] / 255 * glob[3]
+                g = noms[i, j, 1] / 255 * glob[4]
                 f = .86 + .2 * bruit(r0 * 60, r1 * 80, 1.) + .05 * math.sin(r0 * 41 * 12.566) * fin
                 lais = abs((r0 * 9) % 1 - .5) * 2               # les coutures des laizes
                 f *= 1 - .22 * (lais > .985)
                 cr, cv, cb = cr * f * (1 - .93 * encre), cv * f * (1 - .93 * encre), cb * f * (1 - .88 * encre)
+                e0, e1, e2 = cr * g * 1.9, cv * g * 1.0, cb * g * .36          # chaque lanterne éclaire la toile autour d'elle
                 rug, perce = .9, .55
                 wr = wv = wb = .25
             elif mat == PAPIER:
@@ -407,10 +415,11 @@ def nuancer(W, H, IZ, TR, B, T, P, V0, V1, s, N, C, R, M, o, Rc, kx, gx, gy, lam
                 cr, cv, cb = cr * f, cv * f, cb * f
                 rug, metal = .33 + .25 * bruit(r0 * 70, r1 * 70, r2 * 70), 1.
             elif mat == CORDE:
-                f = math.sin(r0 * 190 + r1 * 6.2832)
-                k = .72 + .36 * f
+                f = math.sin(r0 * 92 + r1 * 6.2832 * 1.)          # trois torons, leurs creux, leurs fils
+                k = .30 + .85 * math.sqrt(abs(f)) * (.72 + .56 * bruit(r0 * 420 + r1 * 30, r1 * 46, 2.))
                 cr, cv, cb = cr * k, cv * k, cb * k
-                nx, ny, nz = nx + .25 * f * fin, ny, nz + .2 * f * fin
+                f = math.cos(r0 * 92 + r1 * 6.2832) * (1 if f > 0 else -1)
+                nx, ny, nz = nx + .55 * f * fin, ny, nz + .35 * f * fin
                 rug, duvet = .9, .2
             elif mat == LIQUIDE:
                 # un pas fait partir le rond du bord, un coup le fait partir du milieu
@@ -591,11 +600,13 @@ def reunir(image, prof, occ, reflet, o, Rc, kx, lampes, foyers, brume, glob, hal
     H, W = prof.shape[:2]
     h4, w4 = (H + 3) // 4 + 1, (W + 3) // 4 + 1
     halo = np.zeros((h4, w4, 3), np.float32)
+    loin = np.empty((h4, w4), np.float32)
     for y in nb.prange(h4):
         for x in range(w4):
             X, Y = min(x * 4, W - 1), min(y * 4, H - 1)
+            loin[y, x] = abs(prof[Y, X, 0])
             rx, ry_ = (X + .5 - W / 2) / kx, (H / 2 - Y - .5) / kx
-            dx, dy, dz = (Rc[0, d] * rx + Rc[1, d] * ry_ + Rc[2, d] for d in range(3))
+            dx, dy, dz = Rc[0, 0] * rx + Rc[1, 0] * ry_ + Rc[2, 0], Rc[0, 1] * rx + Rc[1, 1] * ry_ + Rc[2, 1], Rc[0, 2] * rx + Rc[1, 2] * ry_ + Rc[2, 2]
             l = 1 / math.sqrt(dx * dx + dy * dy + dz * dz)
             D = min(abs(prof[Y, X, 0]) / l, 140.)
             dx, dy, dz = dx * l, dy * l, dz * l
@@ -608,7 +619,7 @@ def reunir(image, prof, occ, reflet, o, Rc, kx, lampes, foyers, brume, glob, hal
                     continue
                 r = math.sqrt(d2)
                 f = (math.atan((D - b) / r) + math.atan(b / r)) / r
-                f *= brume[3] * halo_w * (1. if q < len(lampes) else .7)
+                f *= brume[3] * halo_w * (1. if q < len(lampes) else .004)
                 for c in range(3):
                     halo[y, x, c] += L[4 + c] * f
     for y in nb.prange(H):
@@ -618,6 +629,14 @@ def reunir(image, prof, occ, reflet, o, Rc, kx, lampes, foyers, brume, glob, hal
             u, v = x / 4, y / 4
             i, j = int(u), int(v)
             u, v = u - i, v - j
+            # le halo est calculé au quart : on ne mélange que des voisins à la même distance, sinon il bave en escalier
+            w0, w1, w2, w3 = (1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v
+            g = 12 / max(abs(z), .5)
+            w0 = (w0 + .02) / (1 + abs(loin[j, i] - abs(z)) * g)
+            w1 = (w1 + .02) / (1 + abs(loin[j, i + 1] - abs(z)) * g)
+            w2 = (w2 + .02) / (1 + abs(loin[j + 1, i] - abs(z)) * g)
+            w3 = (w3 + .02) / (1 + abs(loin[j + 1, i + 1] - abs(z)) * g)
+            g = 1 / (w0 + w1 + w2 + w3)
             f = 1 - math.exp(-abs(z) * brume[4])
             direct = .55 + .45 * oc
             for c in range(3):
@@ -633,7 +652,7 @@ def reunir(image, prof, occ, reflet, o, Rc, kx, lampes, foyers, brume, glob, hal
                     val = image[y, x, c] + s * min(k * 1.5 + .05, 1.)
                 else:
                     val = image[y, x, c] * (direct if z < 800 else 1) + prof[y, x, 1 + c] * oc
-                h = (halo[j, i, c] * (1 - u) + halo[j, i + 1, c] * u) * (1 - v) + (halo[j + 1, i, c] * (1 - u) + halo[j + 1, i + 1, c] * u) * v
+                h = (halo[j, i, c] * w0 + halo[j, i + 1, c] * w1 + halo[j + 1, i, c] * w2 + halo[j + 1, i + 1, c] * w3) * g
                 sortie[y, x, c] = val * (1 - f * (z < 800 or c < 0)) + brume[c] * f * (z < 800) + h
 
 
@@ -688,7 +707,7 @@ def developper(im, lueur, expo, grain, graine, sortie):
         for x in range(W):
             dx, dy = (x / W - .5) * 2, (y / H - .5) * 2 * H / W
             vi = 1 / (1 + .16 * (dx * dx + dy * dy)) ** 2
-            r, v, b = ((im[y, x, c] * .93 + lueur[y, x, c] * .07) * expo * vi for c in range(3))
+            r, v, b = (im[y, x, 0] * .93 + lueur[y, x, 0] * .07) * expo * vi, (im[y, x, 1] * .93 + lueur[y, x, 1] * .07) * expo * vi, (im[y, x, 2] * .93 + lueur[y, x, 2] * .07) * expo * vi
             m = max(r, v, b, 1e-6)
             # la courbe s'applique au plus fort des trois, puis un peu à chacun : une flamme reste ambre
             f = (m * (2.51 * m + .03)) / (m * (2.43 * m + .59) + .14) / m
@@ -805,8 +824,8 @@ class Image3:
             n += len(v0)
         return {k: np.concatenate(v) for k, v in q.items()}
 
-    def rendre(self, mailles, cam, lampes, foyers, temps, passes=3, eau=False, lune=(-.45, .62, .64), clair=(.50, .64, 1.0), ciel_=((.0105, .0085, .0085), (.011, .016, .031)), brume=(.010, .015, .028, .010, .0045),
-               pas_age=9., coup_age=9., houle=1., noms_visibles=1., eclat=1., expo=1., grain=.035, diaphragme=2.0, ombre=14., voile_dir=(-.9, .1, .4), voile_centre=None, graine=0, net=None):
+    def rendre(self, mailles, cam, lampes, foyers, temps, passes=3, eau=False, lune=(-.45, .62, .64), clair=(.50, .64, 1.0), ciel_=((.0105, .0085, .0085), (.011, .016, .031)), brume=(.010, .015, .028, .0030, .0045),
+               pas_age=9., coup_age=9., houle=1., noms_visibles=1., eclat=1., expo=1., grain=.035, diaphragme=2.0, ombre=14., voile_dir=(-.9, .1, .4), voile_centre=None, graine=0, net=None, niveau=-1.25):
         W, H = self.W, self.H
         oeil, vers, champ = (np.asarray(q, float) for q in cam)
         f = vers - oeil
@@ -818,6 +837,7 @@ class Image3:
         kx = W / 2 / math.tan(math.radians(float(champ)) / 2)
         g = self._coller([self.fixe, *mailles] if self.fixe is not None else mailles)
         T, n = g["t"], len(g["v0"])
+        dos = g["m"][T[:, 0]] == VERRE
         bandes = nb.get_num_threads() * 2 if nb.get_num_threads() > 1 else 1
         lune = np.asarray(lune, float) / np.linalg.norm(lune)
         centre = oeil + f * min(loin, ombre * .8)
@@ -841,13 +861,13 @@ class Image3:
         profondeur = None
         ref = np.zeros((2, 2, 3), np.float32)
         if eau:                         # la scène vue de sous l'eau, à demi-taille, d'une hauteur symétrique
-            ref = self._reflet(g, T, oeil, Rc, kx, lampes, foyers, gr, lune, clair, Al, Ol, Av, Ov, voile_dir, amb, glob, temps, brume, bandes)
+            ref = self._reflet(g, T, oeil, Rc, kx, lampes, foyers, gr, lune, clair, Al, Ol, Av, Ov, voile_dir, amb, glob, temps, brume, bandes, niveau)
         fond = brume[3] * 1.
         for k in range(passes):
             gx, gy = ((k * .7549 + .25) % 1 - .5), ((k * .5698 + .25) % 1 - .5)
             s = (k + .5) / passes
             projeter(g["v0"], g["v1"], s, oeil, Rc, kx, W, H, gx, gy, P)
-            tramer(P, T, W, H, IZ, TR, B, bandes)
+            tramer(P, T, dos, W, H, IZ, TR, B, bandes)
             nuancer(W, H, IZ, TR, B, T, P, g["v0"], g["v1"], s, g["n"], g["c"], g["r"], g["m"], oeil, Rc, kx, gx, gy, lampes, *gr, lune, np.asarray(clair, float), Al, Ol, np.asarray(voile_dir, float), Av, Ov, foyers, amb, *self.tex, self.noms, temps, glob, im, pr)
             occlusion(pr, kx, occ)
             lisser_occ(occ, pr, occ2)
@@ -884,7 +904,7 @@ class Image3:
         IZ, TR, B = np.empty((H, W), np.float32), np.empty((H, W), np.int64), np.empty((H, W, 2), np.float32)
         im, pr, sor = np.empty((H, W, 3), np.float32), np.empty((H, W, 4), np.float32), np.empty((H, W, 3), np.float32)
         projeter(v0, v1, .5, oeil, Rc, kx / 2, W, H, 0., 0., P)
-        tramer(P, garde, W, H, IZ, TR, B, bandes)
+        tramer(P, garde, g["m"][garde[:, 0]] == VERRE, W, H, IZ, TR, B, bandes)
         # on éclaire les points réels (au-dessus de l'eau) vus depuis l'œil symétrique
         o2, Rc2 = oeil * mi + [0, 0, 2 * niveau], Rc * mi
         nuancer(W, H, IZ, TR, B, garde, P, g["v0"], g["v1"], .5, g["n"], g["c"], g["r"], g["m"], o2, Rc2, kx / 2, 0., 0., lampes, *gr, lune, np.asarray(clair, float), Al, Ol, np.asarray(voile_dir, float), Av, Ov, foyers, amb, *self.tex, self.noms, temps, glob, im, pr)

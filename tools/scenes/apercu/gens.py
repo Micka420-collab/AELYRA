@@ -221,19 +221,30 @@ class Gens:
         d = self.j[b] - self.j[a]
         return (p - self.j[a]) @ d / (d @ d)
 
-    def ajouter(self, v, w, f, mat, couleur, gonfle=0., lisse=0, niveaux=0, plis=0., fixe=True, creux=None, grain=0, droit=()):
+    def ajouter(self, v, w, f, mat, couleur, gonfle=0., lisse=0, niveaux=0, plis=0., fixe=True, creux=None, grain=0, droit=(), arrondi=True):
         """droit : plans [point, normale, portée] sur lesquels les bords du tissu s'alignent, comme un ourlet."""
         bord = None
         if fixe:
             a = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 3]], f[:, [3, 0]]]), 1)
             ar, nb = np.unique(a, axis=0, return_counts=True)
-            bord = np.unique(ar[nb == 1])
+            a = ar[nb == 1]
+            bord = np.unique(a)
             v = v.copy()
-            for o, d, portee in droit:
-                d = d / np.linalg.norm(d)
-                e = (v[bord] - o) @ d
-                k = np.abs(e) < portee
-                v[bord[k]] -= e[k][:, None] * d
+            for _ in range(8 if arrondi else 0):              # un bord coupé à travers les mailles est en dents de scie : on l'arrondit
+                q = np.zeros((len(v), 4))
+                for i, k in ((0, 1), (1, 0)):
+                    for c in range(3):
+                        q[:, c] += np.bincount(a[:, i], v[a[:, k], c], len(v))
+                    q[:, 3] += np.bincount(a[:, i], minlength=len(v))
+                v[bord] = .5 * v[bord] + .5 * q[bord, :3] / q[bord, 3:]
+            if droit:                       # chaque sommet du bord rejoint l'ourlet le plus proche
+                d = np.array([q[1] / np.linalg.norm(q[1]) for q in droit])
+                e = np.einsum("nkj,kj->nk", v[bord][:, None] - np.array([q[0] for q in droit]), d)
+                loin = np.abs(e) / np.array([q[2] for q in droit])
+                k = loin.argmin(1)
+                u = np.arange(len(bord))
+                ok = loin[u, k] < 1
+                v[bord[ok]] -= e[u, k][ok][:, None] * d[k[ok]]
         if lisse:
             v = lisser(v, f, lisse, .5, bord)
         n = normales(v, triangles(f))
@@ -252,7 +263,7 @@ class Gens:
         self.morceaux.append((v, n, w, triangles(f), c, np.full(len(v), mat)))
 
     # -- la peau qui se voit
-    def peau(self, teinte, bras=0., jambes=False, pieds=False):
+    def peau(self, teinte, bras=0., jambes=False, pieds=False, sourcils=(.12, .08, .05)):
         """bras : part de l'avant-bras nue, 0 au poignet, 1 au coude, 2 à mi-bras."""
         tete = (self.zone("head") > .5) | (self.zone("neck_01") > .35)
         main = self.zone("hand", *DOIGTS) > .3
@@ -271,6 +282,10 @@ class Gens:
         v, w, f, u = extraire(self.p, self.a.w, self.f, g)
         t = np.array(teinte, float)
         levres = self._pres("mouth-eversion", u)
+        yeux = []
+        for cote in ("helper-l-eye", "helper-r-eye"):
+            q = self.p[np.unique(self.f[self.a.b.groupes[cote]])]
+            yeux.append(((q.min(0) + q.max(0)) / 2, np.ptp(q[:, 0]) / 2))
 
         def teint(x):
             c = np.tile(t, (len(x), 1))
@@ -278,14 +293,23 @@ class Gens:
             rouge = np.exp(-((z - .935) / .018) ** 2) * (x[:, 0] > .06 * self.h / 1.7)
             c *= 1 + .05 * bruit(x * 90)[:, None]
             c = c * (1 - .25 * rouge[:, None]) + t * [1.15, .78, .72] * .25 * rouge[:, None]
-            return c * (1 - levres[:, None]) + t * [.92, .52, .48] * levres[:, None]
-        self.ajouter(v, w, f, PEAU, teint)
+            c = c * (1 - levres[:, None]) + t * [.90, .60, .55] * levres[:, None]
+            for o, rayon in yeux:                 # le bord des paupières, puis l'arc des sourcils
+                e = rayon / .0164
+                d = np.linalg.norm(x - o, axis=1) / rayon
+                c *= 1 - (.62 * np.exp(-((d - 1.03) / .055) ** 2) * (x[:, 0] > o[0]))[:, None] * np.where(x[:, 2] > o[2] - .002, 1, .45)[:, None]
+                y, z = (x[:, 1] - o[1]) * np.sign(o[1]) / e, (x[:, 2] - o[2]) / e
+                arc = .0230 + .0045 * (1 - ((y - .006) / .020) ** 2)
+                k = np.exp(-((z - arc) / (.0042 - .05 * np.clip(y - .008, 0, .02))) ** 2) * np.clip((y + .021) / .006, 0, 1) * np.clip((.027 - y) / .006, 0, 1) * (x[:, 0] > o[0] - .012 * e)
+                c = c * (1 - .82 * k[:, None]) + np.array(sourcils) * .82 * k[:, None]
+            return c
+        self.ajouter(v, w, f, PEAU, teint, arrondi=False)
         self.tete = (len(self.morceaux) - 1, u)
         for c, cote in (("l", "helper-l-eye"), ("r", "helper-r-eye")):
             v, w, f, u = extraire(self.p, self.a.w, self.f, np.isin(np.arange(len(self.f)), self.a.b.groupes[cote]))
             centre = (v.min(0) + v.max(0)) / 2
             self.j[f"oeil_{c}"] = centre
-            self.ajouter(v, w, f, OEIL, lambda x: np.tile([.85, .82, .78], (len(x), 1)))
+            self.ajouter(v, w, f, OEIL, lambda x: np.tile([.85, .82, .78], (len(x), 1)), arrondi=False)
             self.morceaux[-1] = self.morceaux[-1] + (f"oeil_{c}",)
 
     def _pres(self, cible, u):
@@ -315,10 +339,10 @@ class Gens:
         def gonfle(x):
             return ample * (1 + .5 * np.clip((np.abs(x[:, 1]) - .2) / .2, 0, 1)) * (1 - .45 * np.exp(-((x[:, 2] - taille) / .035) ** 2))
         Z = np.array([0, 0, 1.])
-        droit = [(np.array([0, 0, bas or self.j["pelvis"][2] - .09 * self.h / 1.7]), Z, .03)]
+        droit = [(np.array([0, 0, bas or self.j["pelvis"][2] - .09 * self.h / 1.7]), Z, .03), (self.j["neck_01"] + [0, 0, .016 * self.h / 1.7], np.array([-.42, 0, 1.]), .055)]
         for c in "rl":
             a, b, m = (self.j[f"{n}_{c}"] for n in ("upperarm", "lowerarm", "hand"))
-            droit.append((b + (m - b) * (manches - 1), m - b, .025) if manches > 1 else (a + (b - a) * manches, b - a, .025))
+            droit.append((b + (m - b) * (manches - 1), m - b, .05) if manches > 1 else (a + (b - a) * manches, b - a, .05))
         u = self.h / 1.75
         torse = (v[:, 2] > self.j["spine_01"][2] + .06 * u) & (v[:, 2] < self.j["neck_01"][2] - .07 * u) & (np.abs(v[:, 1]) < .21 * u)
         v = self._unir(v, torse & (v[:, 0] > self.j["spine_03"][0] + .02), .045 * u)
@@ -428,7 +452,9 @@ class Gens:
         g = self.corps & (np.abs(self.fc[:, 2] - z) < large) & (self.zone("spine", "pelvis", "thigh") > .6) & (self.zone("lowerarm", "hand", *DOIGTS, "upperarm") < .1)
         v, w, f, _ = extraire(self.p, self.a.w, self.f, g)
         Z = np.array([0, 0, 1.])
-        self.ajouter(v, w, f, mat, couleur, ample, 6, 1, 0, droit=[(np.array([0, 0, z - large]), Z, .03), (np.array([0, 0, z + large]), Z, .03)])
+        w = np.zeros_like(w)                  # un cuir ne se tord pas avec la taille : il suit le bassin et le bas du dos, d'un bloc
+        w[:, OS.index("pelvis")], w[:, OS.index("spine_01")] = .5, .5
+        self.ajouter(v, w, f, mat, couleur, ample + .003, 6, 1, 0, droit=[(np.array([0, 0, z - large]), Z, .07), (np.array([0, 0, z + large]), Z, .07)])
 
     def tablier(self, couleur, long_, z):
         """Un pan devant, noué à la taille."""
@@ -459,6 +485,7 @@ class Gens:
         if genre == "longs":
             self.cheveux(couleur, "courts", .016, graine)
             g = np.isin(np.arange(len(self.f)), self.a.b.groupes["helper-hair"])
+            g &= self.fc[:, 2] > self.j["neck_01"][2] - .015 * u
             g &= ~((self.fc[:, 0] > t[0] + .035 * u) & (np.abs(self.fc[:, 1]) < .068 * u) & (c[:, 2] < .05 * u))
             v, w, f, _ = extraire(self.p, self.a.w, self.f, g)
             self.ajouter(v, w, f, CHEVEU, couleur, .002, 0, 3, .006, grain=graine)
@@ -466,7 +493,10 @@ class Gens:
         front = {"courts": .052, "bonnet": .040, "foulard": .035, "capuche": .03}[genre]
         bas = {"courts": -.055, "bonnet": -.005, "foulard": -.10, "capuche": -.13}[genre]
         pente = (c[:, 0] + .02 * u) / (.10 * u)                       # 1 devant, -1 derrière
-        g = self.corps & (self.zone("head", "neck_01") > .5) & (c[:, 2] > u * np.where(pente > .15, front, bas + (front - bas) * np.clip((pente + .35) / .5, 0, 1)))
+        if genre == "courts":                                          # la ligne descend sur les tempes, jusque devant l'oreille
+            q = np.clip((np.abs(c[:, 1]) / u - .046) / .018, 0, 1)
+            front = front - .062 * q * q * (3 - 2 * q)
+        g = self.corps & (self.zone("head", "neck_01") > .5) & (c[:, 2] > u * np.where(pente > .15, front, bas + (front - bas) * np.clip((pente + .12) / .42, 0, 1)))
         v, w, f, _ = extraire(self.p, self.a.w, self.f, g)
         mat = {"courts": CHEVEU, "bonnet": LAINE, "foulard": TOILE, "capuche": LAINE}[genre]
         self.ajouter(v, w, f, mat, couleur, ample * (1 if genre == "courts" else 1.3), 4 if genre == "courts" else 8, 2, .007 if genre == "courts" else .004, grain=graine)

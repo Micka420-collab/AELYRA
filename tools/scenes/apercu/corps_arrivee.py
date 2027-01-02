@@ -66,7 +66,7 @@ GENS |= dict(_foule())
 def tailler(atelier, d, graine=0):
     g = Gens(atelier, d.get("traits"), d["h"], sexe=d["s"], age=d["a"], muscle=d["m"], poids=d["p"], peau=d["t"])
     coul, mat, manches = d["haut"]
-    g.peau(d["peau"], bras=d.get("bras", max(0, 2.02 - manches) if manches < 2 else 0), pieds=d.get("nus", False))
+    g.peau(d["peau"], bras=d.get("bras", max(0, 2.02 - manches) if manches < 2 else 0), pieds=d.get("nus", False), sourcils=np.array(d["cheveux"][1]) * .8 if d["cheveux"][0] in ("courts", "longs") else CH["brun"])
     z = g.haut(coul, mat, manches=manches, bas="taille", ample=.020 if mat == LAINE else .016, graine=graine)
     if d.get("gilet"):
         g.haut(d["gilet"], LAINE, manches=.12, bas="taille", ample=.030, graine=graine + 2)

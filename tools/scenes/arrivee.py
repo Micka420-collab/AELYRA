@@ -135,7 +135,19 @@ class Scene:
         ici = np.asarray(ici, float)
         return {"ici": ici.copy(), "cap": cap, "bassin": np.array([.010 * n[0], .020 * n[1], -.014 - .034 * k]), "tour": np.array([1.6 * n[2], 2.0 * k, 1.1 * n[1]]),
                 "buste": np.array([2.2 * n[2], 1.5 + 3.0 * k, -.9 * n[1]]), "souffle": t * (.24 + .03 * math.sin(g)) + g * .37, "effort": .5,
-                "ballant": (18 * n[0], 10 * n[1]), "graine": g, "_pas": [np.zeros(3), np.zeros(3)], "_ecart": .0, "_avance": .0}
+                "ballant": (18 * n[0], 10 * n[1]), "graine": g, "_pas": [np.zeros(3), np.zeros(3)], "_ecart": .0, "_avance": .0,
+                "sourire": (.36 + .24 * math.sin(g * 1.9)) * (1 - rampe(t, self.fin + .15, self.fin + 1.1)) if oreen else 0., "inquiet": .7 * rampe(t, self.fin + 1.4, self.fin + 4.)}
+
+    def compte(self, p, t, g, depuis=0):
+        """Il compte les coups tout haut, à partir du rang « depuis » ; au douzième il crie ; au treizième la bouche reste ouverte."""
+        d = .05 * (.5 + .5 * math.sin(g * 6.1))
+        b = 0.
+        for k, c in enumerate(self.coups[:11]):
+            if k >= depuis:
+                b = max(b, cloche(t - c - d, .06, .15, .27, .44) * (.55 + .25 * math.sin(k * 2.7 + g)))
+        cri = rampe(t, self.coups[11] + .10 + d, self.coups[11] + .32 + d) * (1 - .78 * rampe(t, self.fin + .05, self.fin + .5)) * (1 - rampe(t, self.fin + 3.2 + 9 * d, self.fin + 4.4 + 9 * d))
+        p["bouche"] = max(b, cri * (.82 + .12 * math.sin(t * 9 + g) * (t < self.fin)))
+        return p
 
     def pieds(self, p, ecart=0., avance=0., ouvre=9.):
         """Pose les deux pieds au sol sous la personne. avance : le droit devant, le gauche derrière."""
@@ -288,6 +300,7 @@ def tireur(sc, t, g, voie, s, rang, cote, oreen=True, taille=1., libre=None, dou
 def spectateur(sc, t, g, lieu, cap, oreen, geste):
     """Quelqu'un de la foule : il lève les yeux, frappe du pied avec le Titan, applaudit, compte les coups."""
     p = sc.vie(t, g, lieu, cap, oreen)
+    sc.compte(p, t, g, 4 if oreen else 7)
     r = rz(cap)
     f = sc.fin
     sc.trebuche(p, t, g, mains=False)
@@ -332,6 +345,7 @@ def spectateur(sc, t, g, lieu, cap, oreen, geste):
 
 def enfant(sc, t, g, lieu, cap, i):
     p = sc.vie(t, g, lieu, cap, True, 1.5)
+    sc.compte(p, t, g)
     p["_taille"] = .62
     r = rz(cap)
     sc.trebuche(p, t, g, .7)
@@ -663,7 +677,7 @@ def guide(sc, t, g, voie, s, cote, taille):
     if suivi and t < 7.6:              # sa main par-dessus les deux autres : attends
         k = rampe(t, -2, -1.2) * (1 - rampe(t, 6.2, 7.4))
         c, nom = (-cote, "g" if cote > 0 else "d")
-        q = co.a_(1.73)
+        q = co.a_(1.855)
         p["buste"] = p["buste"] + np.array([0, 7 * k, 0])
         p[nom] = fondre(p[nom], {"p": q + HAUT * .052, "doigts": unit(co.a * .9 - HAUT * .15 + co.cote * -cote * .3), "paume": -HAUT, "coude": r @ np.array([-.4, c * .8, -.2])}, k)
         p["main_" + nom] = ("corde", "paume", k)
@@ -771,7 +785,7 @@ def heros(sc, t, g, s, cote):
     if t < 33.2:
         p, o = tireur(sc, t, g, sc.suivi, s, 2, cote, False)
         k = 1 - rampe(t, 6.6, 7.4)     # les trois mains serrées l'une contre l'autre
-        for nom, q in (("g", 1.95), ("d", 1.72)):
+        for nom, q in (("g", 1.855), ("d", 1.74)):
             p[nom] = fondre(p[nom], prise(co, q, -1 if nom == "g" else 1, rz(p["cap"])), k)
         o["lanterne"] = ("ceinture", "lanterne_perluise")
         p["_bretteur"] = 1
@@ -835,7 +849,7 @@ def vadrille(sc, t, g, s, cote):
         p, o = tireur(sc, t, g, sc.suivi, s, 1, cote, False)
         tete = co.e + co.a * (s - 1.1) + HAUT * 1.5
         k = 1 - rampe(t, 6.6, 7.4)
-        p["g"] = fondre(p["g"], prise(co, 2.21, -1, rz(p["cap"])), k)
+        p["g"] = fondre(p["g"], prise(co, 1.99, -1, rz(p["cap"])), k)
         if 3.8 < t < 8:                # se retourne, sourcils levés : prêt ?
             k = cloche(t, 4.3, 4.9, 6.6, 7.3)
             p["buste"] = p["buste"] + np.array([-cote * 24 * k, 0, 0]) * -1
@@ -908,10 +922,10 @@ def distribution(sc):
     noms = {"kwang": "Toumandre", "yin": "Voltebrise", "voyageur": "Arpemonde"}
     for voie in ("kwang", "yin", "voyageur"):
         suivi = voie == sc.suivi
-        role(noms[voie], noms[voie], guide, next(graine), voie, 1.0 if suivi else .60, -1, tailles[voie])
+        role(noms[voie], noms[voie], guide, next(graine), voie, 1.28 if suivi else .60, -1, tailles[voie])
         if suivi:
             role("héros", "héros", heros, next(graine), 1.5, 1)
-            role("Vadrille", "Vadrille", vadrille, next(graine), 2.6, -1)
+            role("Vadrille", "Vadrille", vadrille, next(graine), 2.45, -1)
         for k, s in enumerate((4.2, 5.7, 7.2, 8.7) if suivi else (2.2, 3.8, 5.4, 7.0)):
             nom = "Fournaubin" if voie == "kwang" and k == 1 else f"équipier {voie} {k + 1}"
             role(nom, "Fournaubin" if nom == "Fournaubin" else f"foule {(k * 3 + len(voie)) % 12}", fournaubin if nom == "Fournaubin" else tireur, next(graine), voie, s, k + 1, 1 if k % 2 == 0 else -1)
