@@ -65,10 +65,12 @@ class Board:
         return any(zone_id in self.rules["places"][p] for p in meeting["places"] if p != DESERTED)
 
     def draw(self, world, past):
-        """Tableau de la semaine : {mission: rencontre}. `past` donne les tableaux déjà affichés, par semaine.
+        """Tableau de la semaine : {mission: rencontre}, vide avant la première. `past` donne les tableaux déjà affichés, par semaine.
 
         Le serveur conserve `past` : ajouter une mission en cours d'année ne réécrit donc jamais une semaine passée.
         """
+        if world.week < self.rules["opens_week"]:
+            return {}
         seen = {i: week for week, board in sorted(past.items()) for pair in board.items() for i in pair}
 
         def ready(row):

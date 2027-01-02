@@ -106,7 +106,7 @@ Seul, une règle qui demande deux personnes se joue autrement : l'assiette et le
 
 | Commande | Ce qu'elle fait |
 |---|---|
-| `open(world)` | Affiche le tableau de la semaine, et referme les missions qu'un vote a rendues impossibles. À appeler quand la semaine avance et quand un vote est tranché. |
+| `open(world)` | Affiche le tableau de la semaine, et referme les missions qu'un vote a rendues impossibles. À appeler dès le premier jour, puis quand la semaine avance et quand un vote est tranché. Avant la semaine 2, le tableau est vide. |
 | `start(mission, équipe, états)` | Retient la semaine, la scène et l'équipe. Chaque personne remplit les conditions, toutes sont différentes, et personne n'a déjà cette mission en cours. |
 | `advance(mission, présents, compteur)` | Compte une action vue par le serveur. Une mission à deux ou à quatre se fait ensemble : il faut ce nombre de personnes sur place. |
 | `leave(mission, personne)` | Quitte l'équipe. Si elle devient trop petite avant la fin, la mission s'arrête ; une mission accomplie reste à rendre par les autres. |

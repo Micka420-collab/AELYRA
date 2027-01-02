@@ -71,6 +71,15 @@ class Comptoir(unittest.TestCase):
             if mission_id not in desk.boards[52]:
                 self.refuse("pas au tableau", desk.start, mission_id, TEAM[:4], self.states)
 
+    def test_le_tableau_ouvre_a_sa_semaine(self):
+        """Le serveur ouvre le comptoir dès le premier jour. Rien ne s'affiche avant la semaine prévue, et l'année n'en est pas décalée."""
+        desk = Desk(TABLES)
+        for number in range(1, 53):
+            desk = desk.open(week(number))
+            if number < RULES["opens_week"]:
+                self.refuse("pas au tableau", desk.start, next(iter(MISSIONS)), TEAM[:1], self.states)
+        self.assertEqual({number: board for number, board in desk.boards.items() if board}, TABLES.year(RESULTS, CLOSING))
+
     def test_une_personne_ne_compte_qu_une_fois(self):
         four = self.slot(4)
         self.refuse("toutes différentes", self.desk.start, four, ("ana",) * 4, self.states)
