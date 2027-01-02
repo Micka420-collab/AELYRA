@@ -73,6 +73,8 @@ const std::vector<Realm::Verb>& Realm::verbs() {
         {"mutate", 1, 2, &Realm::mutate},      // technique, mutation ; sans mutation : la retire
         {"respec", 0, 0, &Realm::respec},
         {"rise", 0, 0, &Realm::rise},
+        {"belt", 1, 2, &Realm::belt},          // flask ou remedy, objet ; sans objet : l'ordinaire, ou rien
+        {"drink", 1, 1, &Realm::drink},        // une garde, hors combat
         {"close", 0, 0, &Realm::close},
     };
     return table;
@@ -366,9 +368,52 @@ Build Realm::build(const Record& r) const {
     return b;
 }
 
+bool Realm::figure(const Record& r, const Build& b, Stats& out, std::string& error) const {
+    if (!library.reference.character(b, out, error)) return false;
+    if (!r.ward.empty() && epoch + now() < r.ward_until) out.affinity_taken.try_emplace(r.ward, 1).first->second *= library.belt.ward_taken;
+    return true;
+}
+
+const char* Realm::withheld(const Record& r, const std::string& item) const {
+    if (!ledger.count(r.bag(), item)) return "Tu n’en as plus";
+    if (library.belt.dungeon.count(item)) return "À garder pour un donjon";
+    auto last = r.drunk.find(item);
+    auto every = library.belt.every.find(item);
+    return last != r.drunk.end() && every != library.belt.every.end() && epoch + now() - last->second < every->second ? "Trop tôt pour en reboire" : nullptr;
+}
+
+// Met à la ceinture ce que le sac et les règles permettent. À rappeler dès que l'un des deux change.
 void Realm::pockets(Hero& hero) {
     const Body* b = body(hero.id);
-    if (Unit* u = b ? fight_.find(b->uid) : nullptr) u->potions = int(std::min<int64_t>(ledger.count(hero.record->bag(), library.potion), 9999));
+    Unit* u = b ? fight_.find(b->uid) : nullptr;
+    if (!u) return;
+    const Record& r = *hero.record;
+    u->flask = r.flask.empty() || withheld(r, r.flask) ? library.potion : r.flask;
+    u->remedy = r.remedy.empty() || withheld(r, r.remedy) ? "" : r.remedy;
+    const auto left = [&](const std::string& item, int most, int drunk) { return item.empty() ? 0 : int(std::max<int64_t>(0, std::min<int64_t>(ledger.count(r.bag(), item), most - drunk))); };
+    u->potions = left(u->flask, rules_.flasks, r.sips);
+    u->remedies = left(u->remedy, library.reference.rules.remedies, r.doses);
+}
+
+Belt Realm::belt(Id id) const {
+    Belt out;
+    const Hero* h = hero(id);
+    const Unit* u = unit(id);
+    if (!h || !u) return out;
+    const Record& r = *h->record;
+    out.flask = u->flask;
+    out.remedy = u->remedy;
+    out.flasks = ledger.count(r.bag(), u->flask);
+    out.remedies = u->remedy.empty() ? 0 : ledger.count(r.bag(), u->remedy);
+    out.flask_left = u->potions > 0;
+    out.remedy_left = u->remedies > 0;
+    out.flask_ready = u->potion_ready;
+    out.remedy_ready = u->remedy_ready;
+    if (!r.ward.empty() && epoch + now() < r.ward_until) {
+        out.ward = r.ward;
+        out.ward_until = r.ward_until - epoch;
+    }
+    return out;
 }
 
 Id Realm::join(const Sheet& s, const Spot& at, bool driven, std::string& error) {
@@ -397,7 +442,7 @@ Id Realm::join(const Sheet& s, const Spot& at, bool driven, std::string& error) 
     }
     Record& r = known->second;
     Stats stats;
-    if (!library.reference.character(build(r), stats, error)) return 0;
+    if (!figure(r, build(r), stats, error)) return 0;
     const Id id = ++last_;
     const Spot& from = r.down ? shrine : at;  // partir à terre ne fait pas revenir debout au milieu du combat
     r.down = false;
@@ -411,6 +456,7 @@ Id Realm::join(const Sheet& s, const Spot& at, bool driven, std::string& error) 
     if (r.endurance >= 0) u.endurance = std::min(r.endurance, u.endurance);
     u.cooldowns = r.cooldowns;
     u.potion_ready = r.potion_ready;
+    u.remedy_ready = r.remedy_ready;
     h.fought = r.fought;
     h.tokens = r.tokens < 0 ? rules_.requests_burst : r.tokens;
     h.refilled = r.tokens < 0 ? now() : r.refilled;
@@ -447,6 +493,7 @@ void Realm::leave(Id id) {
         r.endurance = u->endurance;
         r.cooldowns = u->cooldowns;
         r.potion_ready = u->potion_ready;
+        r.remedy_ready = u->remedy_ready;
     }
     heroes_.erase(it);
     drop(id);
@@ -539,18 +586,31 @@ Reply Realm::dodge(Id id, double dx, double dy) {
     return {r.ok, r.ok ? "" : r.why, "dodge"};
 }
 
-Reply Realm::potion(Id id) {
+Reply Realm::potion(Id id, const std::string& item, Id target) {
     auto it = heroes_.find(id);
     const Body* b = body(id);
     if (it == heroes_.end() || !b) return no("Personnage absent");
-    if (const Unit* u = fighter(*b); !u || !u->alive) return no("Tu es à terre");
-    if (!ledger.count(it->second.record->bag(), library.potion)) return no("Tu n’as plus de potion");
+    const Unit* u = fighter(*b);
+    if (!u || !u->alive) return no("Tu es à terre");
     pockets(it->second);
-    Result r = fight_.potion(b->uid);
-    if (!r.ok) return no(r.why);
+    Record& r = *it->second.record;
+    const std::string what = item.empty() ? u->flask : item;  // copié : boire peut changer la ceinture
+    const bool remedy = what == u->remedy;
+    if (!remedy && what != u->flask) {
+        const char* why = what == r.flask || what == r.remedy ? withheld(r, what) : nullptr;
+        return no(why ? why : "pas à la ceinture");
+    }
+    if (!ledger.count(r.bag(), what)) return no("Tu n’as plus de potion");
+    if (now() >= (remedy ? u->remedy_ready : u->potion_ready) && !(remedy ? u->remedies : u->potions)) return no(remedy ? "Un seul remède par combat" : "Une seule fiole par combat");
+    const Body* goal = target ? body(target) : nullptr;
+    if (target && (!goal || !goal->uid || !level(b->at, goal->at) || !across(b->at, goal->at))) return no("cible invalide");
+    Result drunk = fight_.potion(b->uid, what, goal ? goal->uid : 0);
+    if (!drunk.ok) return no(drunk.why);
     std::string error;
-    ledger.apply({{it->second.record->bag(), "", library.potion, 1, "potion"}}, error);
-    ++it->second.record->revision;
+    ledger.apply({{r.bag(), "", what, 1, "potion"}}, error);
+    ++(remedy ? r.doses : r.sips);
+    if (library.belt.every.count(what)) r.drunk[what] = epoch + now();
+    ++r.revision;
     pockets(it->second);
     return yes("potion");
 }
@@ -950,11 +1010,21 @@ void Realm::lives() {
     for (auto& row : heroes_) {
         Unit* u = fight_.find(bodies_[row.first].uid);
         if (!u) continue;
+        Record& r = *row.second.record;
+        // Le calme revenu, la ceinture se regarnit pour le combat suivant.
+        if ((r.sips || r.doses) && !fighting(row.first)) {
+            r.sips = r.doses = 0;
+            pockets(row.second);
+        }
+        if (!r.ward.empty() && epoch + now() >= r.ward_until) {
+            r.ward.clear();
+            row.second.stale = true;
+        }
         if (row.second.stale && !u->acting) {
             Stats stats;
             std::string error;
             row.second.stale = false;
-            if (library.reference.character(build(*row.second.record), stats, error)) dress(*u, stats);
+            if (figure(*row.second.record, build(*row.second.record), stats, error)) dress(*u, stats);
             note("refit", bodies_[row.first]).what = row.second.record->class_id;
         }
         if (!u->alive) {
@@ -1292,7 +1362,7 @@ Reply Realm::refit(Hero& hero, const Build& next, const std::vector<Transfer>& m
     if (Reply r = idle(hero); !r.ok) return r;
     Stats stats;
     std::string error;
-    if (!library.reference.character(next, stats, error)) return no(error);
+    if (!figure(*hero.record, next, stats, error)) return no(error);
     if (!ledger.apply(moves, error)) return no(error);
     Unit* u = fight_.find(bodies_[hero.id].uid);
     if (next.class_id != u->stats.key) {
@@ -1398,6 +1468,50 @@ Reply Realm::respec(Hero& hero, const std::vector<std::string>&) {
     next.ranks.clear();
     next.mutations.clear();
     return refit(hero, next, {{r.bag(), "", "", library.respec_gold * r.level, "respec"}}, "respec");
+}
+
+// ---------------------------------------------------------------- ceinture
+
+// Se servir d'un objet demande son niveau : le serveur tient ce que l'écran du marché annonce avant l'achat.
+Reply Realm::grown(const Record& r, const std::string& item) const {
+    const int level = library.items.at(item).min_level;
+    return r.level >= level ? yes("") : no("Il faut le niveau " + std::to_string(level) + " pour s’en servir");
+}
+
+Reply Realm::belt(Hero& hero, const std::vector<std::string>& args) {
+    const bool remedy = args[0] == "remedy";
+    if (!remedy && args[0] != "flask") return no("Emplacement inconnu");
+    if (Reply r = idle(hero); !r.ok) return r;
+    Record& r = *hero.record;
+    const std::string item = args.size() > 1 ? args[1] : "";
+    if (!item.empty()) {
+        auto row = library.belt.remedy.find(item);
+        if (row == library.belt.remedy.end() || row->second != remedy) return no("Cela ne va pas là");
+        if (Reply small = grown(r, item); !small.ok) return small;
+        if (item != library.potion && !ledger.count(r.bag(), item)) return no("Tu n’en as pas");
+    }
+    (remedy ? r.remedy : r.flask) = item == library.potion ? "" : item;
+    ++r.revision;
+    return yes("belt");
+}
+
+// Une seule garde à la fois : la nouvelle remplace l'ancienne, comme dans tools/estate/belt.py.
+Reply Realm::drink(Hero& hero, const std::vector<std::string>& args) {
+    auto ward = library.belt.wards.find(args[0]);
+    if (ward == library.belt.wards.end()) return no("Cela ne s’utilise pas ainsi");
+    Record& r = *hero.record;
+    if (Reply small = grown(r, args[0]); !small.ok) return small;
+    if (!ledger.count(r.bag(), args[0])) return no("Tu n’en as pas");
+    const std::string before = r.ward;
+    const double until = r.ward_until;
+    r.ward = ward->second;
+    r.ward_until = epoch + now() + library.belt.ward_s;
+    Reply out = refit(hero, build(r), {{r.bag(), "", args[0], 1, "drink"}}, "drink");
+    if (!out.ok) {
+        r.ward = before;
+        r.ward_until = until;
+    }
+    return out;
 }
 
 Reply Realm::rise(Hero& hero, const std::vector<std::string>&) {
