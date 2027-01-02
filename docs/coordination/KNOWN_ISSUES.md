@@ -12,16 +12,17 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 - Les essais qui demandent Blender sont sautés sur GitHub.
 
 **La carte d'Oréa, des terres et des Titans** (Agrandir la carte d'AELYRA)
-- Pas encore dans Unreal, et aucune image par seconde n'y est mesurée.
+- Pas encore importée dans Unreal, et aucune image par seconde n'y est mesurée.
 - Seule la graine 813 passe toutes les preuves : les autres sont refusées.
-- La peau de la tête d'Oréa et ses cascades ne sont pas encore livrées au moteur de jeu.
+- Il reste des creux dans le relief, jusqu'à 40 m.
 
 **La Maison Sauge et le logement** (Perfectionner la Maison Sauge et le logement)
 - La PR 43 porte la version 05 ; la version 06, plus récente, n'est que sur le poste de développement, sans collision ni niveaux de détail.
 
 **Le port vivant : mouvement, sons, météo et habitants** (Reprendre et finir le travail d'Astra)
-- Après la pluie, le sol paraît sec trop tôt ; les traits de pluie sont trop gros.
-- Les pieds des trois héros glissent encore un peu.
+- Un pied glisse encore de 4,9 cm au pire appui ; marches, pentes, esquives et attaques en déplacement ne sont pas mesurées.
+- Après la pluie, le sol reprend trop vite son aspect sec, et la brume est trop blanche.
+- Personne n'a encore écouté les sons.
 
 **Le quai d'Oréa dans Unreal** (Faire évoluer Oréa dans Unreal)
 - Se joue dans l'éditeur Unreal seulement : aucun exécutable n'a été produit.
@@ -66,6 +67,10 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 
 ## Donjons, monstres, objets et économie
 
+**L'artisanat et l'amélioration des armes** (Créer l'artisanat et l'amélioration d'armes)
+- À deux, un équipement trempé à fond rend les donjons nettement plus faciles.
+- Aucun écran n'est encore branché.
+
 **La boutique d'apparences** (Créer la boutique de skins payants)
 - La PR 33 est en conflit avec main sur une ligne d'index.
 - Deux défauts relevés par la relecture restent à corriger.
@@ -78,11 +83,16 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 - Jamais vus dans Unreal : les images existantes sont des rendus Blender.
 - La version corrigée du crabe n'est pas encore dans main.
 
+**Les monstres de la nuit** (Faire apparaître des monstres plus durs la nuit)
+- Dureté réglée avec des joueurs artificiels, jamais avec de vraies personnes.
+- Aucune meute ne sort encore en jeu : la carte ne leur donne pas de chemin.
+
 ## Multijoueur, écrans et infrastructure
 
 **Les écrans du jeu** (Créer les interfaces d'AELYRA)
-- Aucun journal d'essai dans Unreal n'est dans le dépôt, et INTERFACES.md dit encore que rien n'y a été compilé.
+- Aucun écran n'a encore été affiché dans Unreal.
 - Seuls le journal et l'inventaire reçoivent les données du jeu.
+- Aucune vraie manette ni aucun téléphone n'ont servi aux essais.
 
 **Les machines du serveur** (Constituer l'Asset Library AELYRA)
 - Rien n'est installé : les scripts n'ont été essayés que contre des doublures.

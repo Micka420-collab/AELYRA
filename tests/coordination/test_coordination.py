@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from tools.coordination import fiches, pages, releve
+from tools.coordination import fiches, garde, pages, releve
 from tools.coordination.fiches import BLOQUE, EN_COURS, LIMITE, RACINE, RIEN, SANS_ESSAI, VALIDE, Mission
 
 VERT = {"resultat": "success", "essais": 12, "sautes": 1, "commit": "0123456789ab", "date": "2026-12-30T10:00:00Z", "lien": "https://exemple.test/1"}
@@ -185,6 +185,76 @@ class Releve(unittest.TestCase):
                     "actions/runs/8/jobs?per_page=100": {"jobs": [{"id": 80}]}, "actions/jobs/80/logs": "rien"}
         with mock.patch.object(releve, "gh", reponses.__getitem__):
             self.assertEqual({nom: c["lien"] for nom, c in releve.controles().items()}, {"Vif": "8"})
+
+
+def passage(serie, evenement="pull_request", conclusion="success", numero=1, essai=1):
+    return {"path": f".github/workflows/{serie}.yml", "name": serie, "event": evenement, "run_number": numero, "run_attempt": essai,
+            "status": "completed" if conclusion else "in_progress", "conclusion": conclusion, "html_url": "lien"}
+
+
+class Garde(unittest.TestCase):
+    ATTENDUES = {".github/workflows/combat.yml", ".github/workflows/zone.yml"}
+    VERTS = [passage("combat"), passage("combat", "push"), passage("zone"), passage("zone", "push"), passage("vfx", conclusion="skipped")]
+
+    def couleur(self, *passages):
+        return garde.verdict(list(passages), self.ATTENDUES)[0]
+
+    def test_les_series_lancees_pour_toute_pull_request(self):
+        for texte, attendu in {
+            "on:\n  push:\n  pull_request:\npermissions:\n  contents: read\n": True,
+            "on:\n  pull_request:\n    types: [opened, synchronize]\njobs:\n": True,
+            "on: [push, pull_request]\njobs:\n": True,
+            "'on':\n  pull_request:\n  push:\n    paths: ['a/**']\njobs:\n": True,
+            "on:\n  push:\n  pull_request:\n    # seulement ces dossiers\n\n    paths:\n      - a/**\njobs:\n": False,
+            "on:\n  pull_request:\n    paths-ignore: ['a/**']\njobs:\n": False,
+            "\"on\":\n  pull_request:\n    paths: ['a/**']\njobs:\n": False,
+            "on:\n  pull_request:\n    branches: [main]\njobs:\n": False,
+            "on:\n  push:\njobs:\n  pull_request:\n": False,
+            "on: push\njobs:\n": False,
+        }.items():
+            with self.subTest(texte):
+                self.assertEqual(garde.sans_filtre(texte), attendu)
+        noms = {Path(c).name for c in garde.attendues()}
+        self.assertLessEqual({"combat-validation.yml", "zone-validation.yml"}, noms)
+        self.assertFalse({"garde.yml", "coordination.yml"} & noms)
+
+    def test_vert_seulement_si_tout_est_vert(self):
+        self.assertEqual(self.couleur(*self.VERTS), "vert")
+        for i, bon in enumerate(self.VERTS):
+            for conclusion in ("failure", "cancelled", "timed_out", "startup_failure", "action_required"):
+                with self.subTest(bon["name"], conclusion=conclusion):
+                    self.assertEqual(self.couleur(*self.VERTS[:i], {**bon, "conclusion": conclusion}, *self.VERTS[i + 1:]), "rouge")
+
+    def test_attend_ce_qui_manque(self):
+        self.assertEqual(self.couleur(*self.VERTS[:-1], passage("vfx", conclusion=None)), "attente")
+        self.assertEqual(self.couleur(passage("combat"), passage("zone", "push")), "attente")       # zone n'a pas tourné avec main
+        self.assertEqual(self.couleur(), "attente")
+        self.assertEqual(self.couleur(passage("combat", conclusion="failure"), passage("zone", conclusion=None)), "rouge")
+
+    def test_relance_un_passage_remplace_le_precedent(self):
+        casse = passage("zone", conclusion="failure", numero=7)
+        self.assertEqual(self.couleur(*self.VERTS[:2], passage("zone", numero=7, essai=2), casse), "vert")
+        self.assertEqual(self.couleur(*self.VERTS[:2], passage("zone", numero=6, essai=9), casse), "rouge")
+
+    def test_ne_se_regarde_pas_et_ignore_les_autres_lancements(self):
+        self.assertEqual(self.couleur(*self.VERTS, passage("garde", conclusion=None), passage("nuit", "schedule", "failure")), "vert")
+
+    def test_la_patience_a_une_fin(self):
+        en_cours = {"workflow_runs": [passage("combat", conclusion=None)]}
+        for reponses, patience, attendu in (([en_cours] * 3, 2, "rouge"), ([en_cours, {"workflow_runs": self.VERTS}], 9, "vert"),
+                                            ([subprocess.TimeoutExpired("gh", 1), {"workflow_runs": self.VERTS}], 9, "vert"),
+                                            ([subprocess.TimeoutExpired("gh", 1)] * 3, 2, "rouge")):
+            with self.subTest(attendu), mock.patch.object(garde, "gh", side_effect=reponses), mock.patch.object(garde.time, "sleep"), \
+                    mock.patch.object(garde.time, "monotonic", side_effect=range(20)), mock.patch("builtins.print"):
+                self.assertEqual(garde.surveille("a" * 64, self.ATTENDUES, patience)[0], attendu)
+
+    def test_la_regle_de_main_exige_ce_controle_sans_exception(self):
+        regle = json.loads((fiches.DOSSIER / "protection-main.json").read_text(encoding="utf-8"))
+        regles = {r["type"]: r.get("parameters") for r in regle["rules"]}
+        nom = re.search(r"^    name: (.+)$", (RACINE / garde.SOI).read_text(encoding="utf-8"), re.M)[1]
+        self.assertEqual([c["context"] for c in regles["required_status_checks"]["required_status_checks"]], [nom])
+        self.assertLessEqual({"deletion", "non_fast_forward"}, set(regles))
+        self.assertEqual((regle["enforcement"], regle["bypass_actors"], regle["conditions"]["ref_name"]["include"]), ("active", [], ["~DEFAULT_BRANCH"]))
 
 
 class Pages(unittest.TestCase):

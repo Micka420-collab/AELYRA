@@ -5,16 +5,18 @@
   "etat": "En développement",
   "visible": true,
   "limites": [
-    "Après la pluie, le sol paraît sec trop tôt ; les traits de pluie sont trop gros.",
-    "Les pieds des trois héros glissent encore un peu."
+    "Un pied glisse encore de 4,9 cm au pire appui ; marches, pentes, esquives et attaques en déplacement ne sont pas mesurées.",
+    "Après la pluie, le sol reprend trop vite son aspect sec, et la brume est trop blanche.",
+    "Personne n'a encore écouté les sons."
   ],
   "branche": "claude/project-thread-pb0ml1",
   "annonce": [
-    "458 essais hors d'Unreal, et une première partie jouée dans l'éditeur le 30 décembre 2026."
+    "468 essais hors d'Unreal ; déplacements, gestes, effets et parcours du quai joués dans l'éditeur le 2 janvier 2027."
   ],
   "suite": [
-    "Corriger la pluie et le glissement des pieds, refaire les captures dans Unreal.",
-    "Publier le dernier commit de la PR 31, mettre sa description à jour, la faire relire."
+    "Faire relire la PR 31.",
+    "Corriger la pluie et la brume, puis refaire les captures.",
+    "Déposer dans le dépôt le journal des essais joués dans Unreal."
   ],
   "dossiers": [
     "docs/OREA-ASTRA.md",

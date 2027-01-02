@@ -10,8 +10,9 @@ Dans chaque mission, la première action passe avant la suivante.
 - Publier sur le serveur une fois la PR 41 corrigée et relue.
 
 **La carte d'Oréa, des terres et des Titans** (Agrandir la carte d'AELYRA)
-- Faire relire la PR 47.
-- Livrer au fil Unreal les pièces visibles depuis le Pont coupé.
+- Importer dans Unreal la peau du Titan, son sol et ses chutes, et déposer le journal de l'essai dans le dépôt.
+- Combler les creux du relief.
+- Tracer sur la carte les boucles des meutes de nuit.
 
 **La Maison Sauge et le logement** (Perfectionner la Maison Sauge et le logement)
 - Finir la version 07 : collisions, niveaux de détail, passages de 90 cm.
@@ -22,8 +23,9 @@ Dans chaque mission, la première action passe avant la suivante.
 - Animer les plantes par le vent, puis ouvrir la pull request.
 
 **Le port vivant : mouvement, sons, météo et habitants** (Reprendre et finir le travail d'Astra)
-- Corriger la pluie et le glissement des pieds, refaire les captures dans Unreal.
-- Publier le dernier commit de la PR 31, mettre sa description à jour, la faire relire.
+- Faire relire la PR 31.
+- Corriger la pluie et la brume, puis refaire les captures.
+- Déposer dans le dépôt le journal des essais joués dans Unreal.
 
 **Le quai d'Oréa dans Unreal** (Faire évoluer Oréa dans Unreal)
 - Refaire l'essai, les captures et la mesure d'images par seconde après le nouveau décor.
@@ -77,7 +79,7 @@ Dans chaque mission, la première action passe avant la suivante.
 - Écrire la foule et ses places hors du poste de développement, puis l'essayer et la mesurer dans Unreal.
 
 **L'histoire, les quêtes et les noms** (Écrire l'histoire et les quêtes d'AELYRA)
-- Ouvrir la pull request de l'évolution visible.
+- Réunir la PR 52 avec main une fois les PR 37 et 42 dedans, puis la faire relire.
 - Réécrire les scènes où le joueur est l'un des trois anciens héros.
 - Corriger les points de la relecture, avec un essai pour chacun.
 
@@ -101,7 +103,8 @@ Dans chaque mission, la première action passe avant la suivante.
 - Passer le Sylvarque au photoréalisme.
 
 **L'artisanat et l'amélioration des armes** (Créer l'artisanat et l'amélioration d'armes)
-- Réunir avec la PR 42, finir l'année simulée, puis ouvrir la pull request.
+- Réunir la PR 53 avec main une fois les PR 37 et 42 dedans, puis la faire relire.
+- Brancher les écrans et la version jouable.
 
 **La boutique d'apparences** (Créer la boutique de skins payants)
 - Réunir la PR 33 avec main, corriger les deux défauts, la faire relire.
@@ -114,11 +117,12 @@ Dans chaque mission, la première action passe avant la suivante.
 - Écrire les règles des quatre salles des Maillons d'Oréa.
 
 **Les monstres et les boss** (Modeler les monstres et les boss)
-- Ouvrir la pull request du crabe corrigé, et la faire relire.
+- Faire relire la PR 49 : le crabe corrigé et la chaîne commune à tous les monstres.
 - Finir le Casque rouge, boss du premier donjon, et le livrer au fil Unreal.
 
 **Les monstres de la nuit** (Faire apparaître des monstres plus durs la nuit)
-- Écrire les règles en C++ et en Python, puis l'apparition sur la carte d'Oréa.
+- Faire relire la PR 51 : les règles de la nuit dans le serveur.
+- Donner aux meutes leurs boucles sur la carte d'Oréa, puis jouer une nuit entière.
 
 **Les potions, les plats, les armes et les armures** (Dessiner potions, nourriture et objets)
 - Finir les armes, puis les onze armures et bottes.
@@ -132,7 +136,8 @@ Dans chaque mission, la première action passe avant la suivante.
 ## Multijoueur, écrans et infrastructure
 
 **Les écrans du jeu** (Créer les interfaces d'AELYRA)
-- Déposer le journal des essais dans Unreal, mettre à jour INTERFACES.md et la description de la PR 37, puis la faire relire.
+- Faire relire la PR 37.
+- Afficher les écrans dans Unreal, et déposer le journal de l'essai dans le dépôt.
 - Finir les icônes des ingrédients.
 
 **Les machines du serveur** (Constituer l'Asset Library AELYRA)

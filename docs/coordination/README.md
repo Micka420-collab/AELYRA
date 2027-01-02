@@ -38,6 +38,15 @@ Chaque mission a un fichier dans [`missions`](missions). **Une pull request qui 
 - `limites`, `suite` : ce qui ne va pas, et la suite dans l'ordre. `annonce` : ce qui est fait mais pas encore prouvé dans `main`.
 - `branche`, ou `ailleurs` quand le travail n'est pas encore sur GitHub. `dossiers` : ce que la mission tient.
 
+## La protection de `main`
+
+Décision de Micka, le 2 janvier 2027 : une pull request n'entre que contrôles au vert, même depuis son compte, et `main` ne peut être ni effacée ni réécrite.
+
+- GitHub exige un seul contrôle, **« Tout est vert »** ([`garde.py`](../../tools/coordination/garde.py)). Il attend tous les autres passages du commit, y compris ceux des séries qu'une pull request vient d'ajouter, et n'est vert que s'ils le sont.
+- Il est rouge ? Son journal nomme chaque coupable. Une fois la réparation poussée, il repart seul. Après une simple relance, le relancer aussi.
+- La règle est dans [`protection-main.json`](protection-main.json). Pour l'installer : réglages du dépôt, *Rules*, *Rulesets*, *New ruleset*, *Import a ruleset*. Pour revenir en arrière : même page, passer la règle sur *Disabled*.
+- Elle ne remplace pas la relecture : GitHub ne sait pas si une autre mission a lu le commit.
+
 ## Reprendre après une interruption
 
 1. `git fetch`, puis `python -m tools.coordination --releve` : GitHub dit où en sont `main`, les contrôles et chaque branche. Il faut `gh`, connecté.

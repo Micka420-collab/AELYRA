@@ -4,11 +4,16 @@
   "responsable": "Créer l'artisanat et l'amélioration d'armes",
   "etat": "En développement",
   "visible": false,
-  "ailleurs": "pas encore sur GitHub",
+  "limites": [
+    "À deux, un équipement trempé à fond rend les donjons nettement plus faciles.",
+    "Aucun écran n'est encore branché."
+  ],
+  "branche": "claude/project-thread-goaarm",
   "annonce": [
-    "Cinq trempes par arme ou armure, mêmes résultats en Python et en C++."
+    "Cinq trempes par arme ou armure, ouvrage soigné et comptoirs des villes, mêmes résultats en Python, en C++ et en JavaScript."
   ],
   "suite": [
-    "Réunir avec la PR 42, finir l'année simulée, puis ouvrir la pull request."
+    "Réunir la PR 53 avec main une fois les PR 37 et 42 dedans, puis la faire relire.",
+    "Brancher les écrans et la version jouable."
   ]
 }

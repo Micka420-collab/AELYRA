@@ -7,12 +7,14 @@ on:
       - tools/coordination/**
       - tests/coordination/**
       - .github/workflows/coordination.yml
+      - .github/workflows/garde.yml
   pull_request:
     paths:
       - docs/coordination/**
       - tools/coordination/**
       - tests/coordination/**
       - .github/workflows/coordination.yml
+      - .github/workflows/garde.yml
 permissions:
   contents: read
 concurrency:
