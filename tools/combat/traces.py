@@ -2,7 +2,9 @@
 
 Chaque trace contient la composition, toutes les intentions envoyées et l'état
 attendu à chaque seconde. Un portage est conforme s'il rejoue les intentions et
-retrouve ces états, à la tolérance indiquée près.
+retrouve ces états, à la tolérance indiquée près. Le fichier porte aussi la fiche
+de chaque créature, sous chaque apparence et à chaque âge : les combats ne
+passent que par quelques-unes.
 
     python -m tools.combat.traces           # vérifie
     python -m tools.combat.traces --write   # régénère après un changement voulu
@@ -19,7 +21,7 @@ from random import Random
 
 from .bots import Bot, build
 from .engine import Combat
-from .reference import Reference
+from .reference import Reference, RuleError
 
 FILE = Path(__file__).resolve().parents[2] / "tests" / "combat" / "traces.json"
 CASES = [
@@ -243,6 +245,32 @@ def same(a, b, tolerance=.002):
     return a == b
 
 
+def sheet(ref, *asked):
+    """Ce qu'une créature est une fois son apparence, son âge et sa force réunis ; None si la demande est refusée."""
+    try:
+        c = ref.creature(*asked)
+    except RuleError:
+        return None
+    short = lambda x: float("%.9g" % x)
+    attacks = [[a["id"]] + [short(x) for x in (a["range_m"], a["cast_s"], a["cooldown_s"], a["power_pct"], a["shape"].get("width_m", 0), a["shape"].get("radius_m", 0))]
+               for a in sorted(c["abilities"].values(), key=lambda a: (-a["priority"], a["id"]))]
+    return [c["name"], c["level"], [short(c[k]) for k in SHEET] + [short((c["trait"] or {}).get("ratio", 0))], attacks]
+
+
+SHEET = ("size", "hp", "power", "speed", "armor", "radius", "poise_max", "aggro", "leash")
+
+
+def sheets(ref):
+    """Chaque créature, sous chaque apparence et à chaque âge, puis avec un niveau et une force imposés ; les demandes refusées en font partie."""
+    rows = []
+    for cid, fight in ref.creature_combat.items():
+        looks = ["base"] + [v["id"] for v in fight["variants"]]
+        asked = [(cid, look, 0, 1, 1, age) for look in looks for age in ref.ages]
+        asked += [(cid, looks[-1], 9, 1.5, .5, "adult"), (cid, "aucune", 0, 1, 1, "adult"), (cid, "base", 0, 1, 1, "aucun")]
+        rows += [[*a, sheet(ref, *a)] for a in asked]
+    return rows + [["aucune", "base", 0, 1, 1, "adult", None]]
+
+
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--write", action="store_true")
@@ -253,19 +281,23 @@ def main():
     ref = Reference.load()
     if a.draw:
         rows = drawn(ref, a.draw, a.seed)
-        Path(a.out).write_text(json.dumps({"tolerance": .002, "traces": rows}, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+        Path(a.out).write_text(json.dumps({"tolerance": .002, "traces": rows, "sheets": sheets(ref)}, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
         print("OK : %d combats au hasard, graine %d, %d intentions." % (len(rows), a.seed, sum(len(r["intents"]) for r in rows)))
         return
     if a.write:
         rows = [record(ref, c) for c in CASES]
-        FILE.write_text(json.dumps({"tolerance": .002, "traces": rows}, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+        FILE.write_text(json.dumps({"tolerance": .002, "traces": rows, "sheets": sheets(ref)}, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
         print("Traces écrites :", FILE.name, FILE.stat().st_size, "octets")
         return
     data = json.loads(FILE.read_text(encoding="utf-8"))
     bad = [t["id"] for t in data["traces"] if not same(replay(ref, t), t["states"], data["tolerance"])]
     if bad:
         raise SystemExit("Traces différentes : " + ", ".join(bad))
-    print("OK : %d traces rejouées à l'identique." % len(data["traces"]))
+    now = json.loads(json.dumps(sheets(ref)))
+    bad = ["%s/%s/%s" % (n[0], n[1], n[5]) for n, old in zip(now, data["sheets"]) if n != old]
+    if bad or len(now) != len(data["sheets"]):
+        raise SystemExit("Fiches de créatures différentes (%d contre %d enregistrées) : %s" % (len(now), len(data["sheets"]), ", ".join(bad[:12])))
+    print("OK : %d traces rejouées et %d fiches de créatures à l'identique." % (len(data["traces"]), len(now)))
 
 
 if __name__ == "__main__":

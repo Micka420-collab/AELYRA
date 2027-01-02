@@ -96,6 +96,43 @@ static void replay(const Reference& ref, const Json& trace, double tolerance) {
     if (failures == before) std::printf("OK %s, %zu intentions, écart maximal %.5f\n", id.c_str(), log.size(), worst);
 }
 
+// Chaque créature, sous chaque apparence et à chaque âge : la même fiche que la référence, ou le même refus.
+static void sheets(const Reference& ref, const Json& rows) {
+    const int before = failures;
+    size_t refused = 0;
+    expect(!rows.items.empty(), "aucune fiche de créature à comparer");
+    for (auto& row : rows.items) {
+        const auto& r = row.items;
+        const std::string who = r[0].str() + "/" + r[1].str() + "/" + r[5].str();
+        const bool known = r[6].kind == Json::Array;
+        Stats s;
+        std::string error;
+        const bool ok = ref.creature(r[0].str(), r[1].str(), int(r[2].num()), r[3].num(), r[4].num(), s, error, r[5].str());
+        expect(ok == known, who + (known ? " refusée : " + error : " acceptée"));
+        refused += !known;
+        if (!ok || !known) continue;
+        const auto& want = r[6].items;
+        auto close = [&](const std::string& what, const std::vector<Json>& w, size_t from, const std::vector<double>& mine) {
+            expect(w.size() == from + mine.size(), who + " : " + what + " incomplet");
+            for (size_t i = 0; i < mine.size() && from + i < w.size(); ++i) {
+                const double x = w[from + i].num();
+                expect(std::fabs(mine[i] - x) <= 1e-7 * std::max(1.0, std::fabs(x)), who + " : " + what + ", valeur " + std::to_string(i) + " : " + std::to_string(mine[i]) + " au lieu de " + std::to_string(x));
+            }
+        };
+        expect(s.key == r[0].str() && s.variant == r[1].str() && s.age == r[5].str(), who + " : identité");
+        expect(s.name == want[0].str(), who + " : nom « " + s.name + " »");
+        expect(s.level == int(want[1].num()), who + " : niveau " + std::to_string(s.level));
+        close("corps", want[2].items, 0, {s.size, s.hp, s.power, s.speed, s.armor, s.radius, s.poise_max, s.aggro, s.leash, s.echo_ratio});
+        expect(s.abilities.size() == want[3].items.size(), who + " : nombre de coups");
+        for (size_t i = 0; i < s.abilities.size() && i < want[3].items.size(); ++i) {
+            const Ability& a = s.abilities[i];
+            expect(a.id == want[3].items[i].items[0].str(), who + " : coup " + a.id);
+            close(a.id, want[3].items[i].items, 1, {a.range, a.cast, a.cooldown, a.power, a.width, a.radius});
+        }
+    }
+    if (failures == before) std::printf("OK %zu fiches de créatures, dont %zu refus\n", rows.items.size(), refused);
+}
+
 static void refusals(const Reference& ref) {
     Stats s;
     std::string error;
@@ -578,6 +615,7 @@ int main(int argc, char** argv) {
     Json traces;
     if (!JsonReader::parse(slurp(argv[2]), traces) || traces["traces"].items.empty()) { std::printf("ECHEC lecture des traces\n"); return 1; }
     for (auto& t : traces["traces"].items) replay(ref, t, traces["tolerance"].num());
+    sheets(ref, traces["sheets"]);
     refusals(ref);
     hooks(ref);
     limits(ref);
