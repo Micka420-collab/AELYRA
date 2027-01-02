@@ -84,6 +84,29 @@ def lacet(v):
     return math.degrees(math.atan2(v[1], v[0]))
 
 
+def bras_bas(u, r, sg, e=1.):
+    """Le bras le long du corps, comme prise de départ."""
+    return {"p": u + r @ (np.array([.09, sg * .24, .80]) * e), "doigts": r @ np.array([.18, 0, -1]), "paume": r @ np.array([-.1, -sg, 0]), "coude": r @ np.array([-.9, sg * .5, 0])}
+
+
+def fondre(a, b, k):
+    """Entre deux prises de main."""
+    if k <= 0:
+        return a
+    if k >= 1:
+        return b
+    r = {"p": np.asarray(a["p"]) + (np.asarray(b["p"]) - np.asarray(a["p"])) * k}
+    for c in ("doigts", "paume", "pouce", "coude"):
+        if c in a and c in b:
+            r[c] = np.asarray(a[c], float) * (1 - k) + np.asarray(b[c], float) * k
+    for c in ("doigts", "paume", "pouce", "coude"):
+        if c not in r and (c in a or c in b):
+            q = a if (c in a and k < .5) or c not in b else b
+            if c in q:
+                r[c] = np.asarray(q[c], float)
+    return r
+
+
 class Acteur(Corps):
     def __init__(self, repos):
         super().__init__({k: v for k, v in repos.items()})

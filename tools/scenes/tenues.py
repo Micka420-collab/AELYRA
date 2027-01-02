@@ -7,7 +7,7 @@ import math
 
 import numpy as np
 
-from acteur import axe_angle, rampe
+from acteur import axe_angle, rampe, rz
 
 HAUT = np.array([0, 0, 1.])
 EXPRESSIONS = ("yeux", "sourcils", "sourire", "effort", "bouche", "inquiet")
@@ -79,6 +79,14 @@ def poses(scene, t):
     return [("violon", "violon", lacet(200), np.array([x + .20, y + .12, .545])), ("archet", "archet", lacet(168), np.array([x + .16, y - .10, .512])),
             ("louche", "louche", axes((.34, -.12, .93), (1., 0, 0)), m + [.06, .05, .60]),
             ("plume", "plume", lacet(40 + 25 * k) @ axes((1., .1, .02), axe_angle(np.array([1., 0, 0]), 900 * k) @ np.array([0, 1., 0])), q + [.10 + .16 * k, .02 + .05 * k, .813])]
+
+
+def falots(scene):
+    """Ce qui reste posé par terre du début à la fin : [(nom, modèle, axes, place)]. Le falot de chaque équipe, au bout de sa corde."""
+    return [("falot_" + c["voie"], "falot_" + c["voie"], rz(c["falot"][2]), scene.cordes[c["voie"]].e + np.array([c["falot"][0], -c["falot"][1], 0.])) for c in scene.f["cordes"] if "falot" in c]
+
+
+FLAMME_FALOT = np.array([0, 0, .165])
 
 
 def visage(p, t, fin):

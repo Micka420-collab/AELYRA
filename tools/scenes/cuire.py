@@ -322,6 +322,8 @@ def lumieres(sc, voile, roles, n):
             if not bas:
                 d["force"] = [[int(i), round(float(tenues.graine(i / IPS, sc.fin) * (.9 + .1 * math.sin(i / IPS * 3.1) * math.sin(i / IPS * 5.3))), 3)] for i in k]
             l.append(d)
+    for nom, _, _, ou in tenues.falots(sc):
+        l.append({"id": nom, "couleur": [1., .60, .27], "candelas": 11., "portee": 460, "source": 3, "ombres": nom == "falot_" + sc.suivi, "cles": [[0, *((ou + tenues.FLAMME_FALOT) * CM).round(1).tolist()]]})
     return l
 
 
@@ -414,6 +416,8 @@ def cuire(fiche, corps, voile, sortie, suivi="kwang", parts=4, seulement=None):
         for k in range(int(sc.fin * IPS), n):
             for cle, modele, B, ou in tenues.poses(sc, k / IPS):
                 o.setdefault("lache_" + cle, (modele, {}))[1][k] = (B, ou)
+        for cle, modele, B, ou in tenues.falots(sc):
+            o[cle] = (modele, dict.fromkeys(range(n), (B, ou)))
     if o:
         R, X, E, repos = np.tile(np.eye(3), (n, len(o), 1, 1)), np.zeros((n, len(o), 3)), {}, []
         for i, (cle, (_, v)) in enumerate(o.items()):

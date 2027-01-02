@@ -13,7 +13,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from gens import CHEVEU, CUIR, LAINE, OS, TOILE, Atelier, Gens  # noqa: E402
+from gens import CHEVEU, CUIR, LAINE, MARQUE, OS, TOILE, Atelier, Gens  # noqa: E402
 
 IVOIRE, CREME, SAUGE, INDIGO, AMBRE, ROUILLE, BRUN, ARDOISE, NUIT, LIN = ((.74, .68, .55), (.80, .75, .64), (.36, .44, .34), (.19, .24, .40), (.63, .42, .16), (.50, .22, .13), (.30, .20, .13), (.24, .25, .28), (.11, .12, .17), (.62, .55, .43))
 CLAIR, MAT, HALE, FONCE, NOIR = ((.78, .57, .46), (.68, .47, .34), (.60, .40, .28), (.42, .26, .17), (.27, .165, .11))
@@ -23,7 +23,7 @@ CH = {"noir": (.045, .035, .03), "brun": (.12, .07, .04), "roux": (.34, .13, .05
 GENS = {
     "héros": dict(h=1.76, s=.5, a=27, m=.62, p=.42, t=(.25, .3, .45), peau=MAT, haut=(LIN, TOILE, 1.95), jupe=.40, bas=ARDOISE, ceinture=BRUN, cheveux=("courts", CH["brun"]), echarpe=SAUGE),
     "Vadrille": dict(h=1.69, s=.5, a=25, m=.45, p=.40, t=(.3, .2, .5), peau=HALE, haut=(INDIGO, LAINE, 1.9), jupe=.43, bas=BRUN, ceinture=BRUN, cheveux=("courts", CH["chatain"]), echarpe=AMBRE, traits={"mouth/mouth-angles-up": .5, "nose/nose-base-up": .5}),
-    "Toumandre": dict(h=2.03, s=.92, a=52, m=.85, p=.62, t=(.55, .1, .35), peau=FONCE, haut=(CREME, TOILE, .95), jupe=.44, bas=NUIT, ceinture=BRUN, cheveux=("courts", CH["gris"]), bras=1.15, traits={"chin/chin-jaw-drop-incr": .3, "head/head-rectangular": .6}),
+    "Toumandre": dict(h=2.03, s=.92, a=52, m=.85, p=.62, t=(.55, .1, .35), peau=FONCE, haut=(CREME, TOILE, .95), jupe=.44, bas=NUIT, ceinture=BRUN, cheveux=("courts", CH["gris"]), bras=1.15, fougere=(.63, .42, .31), traits={"chin/chin-jaw-drop-incr": .3, "head/head-rectangular": .6}),
     "Voltebrise": dict(h=1.68, s=.25, a=31, m=.35, p=.18, t=(.1, .75, .15), peau=CLAIR, haut=(SAUGE, TOILE, .8), jupe=.36, bas=CREME, ceinture=IVOIRE, cheveux=("longs", CH["noir"]), nus=True, bras=1.3),
     "Arpemonde": dict(h=1.80, s=.7, a=61, m=.4, p=.45, t=(.2, .2, .6), peau=MAT, haut=(AMBRE, CUIR, 2.), jupe=.17, fente=16, bas=BRUN, ceinture=BRUN, cheveux=("courts", CH["blanc"]), echarpe=ROUILLE, traits={"nose/nose-hump-incr": .8}),
     "Fournaubin": dict(h=1.83, s=.95, a=38, m=.72, p=.72, t=(.05, .05, .9), peau=CLAIR, haut=(ARDOISE, TOILE, 1.05), jupe=.45, bas=NUIT, ceinture=CUIR and BRUN, cheveux=("courts", CH["roux"]), bras=.95),
@@ -42,6 +42,7 @@ GENS = {
     "enfant 2": dict(h=1.04, s=.4, a=6, m=.5, p=.5, t=(.8, .1, .1), peau=NOIR, haut=(AMBRE, TOILE, 1.5), jupe=.38, bas=INDIGO, ceinture=CREME, cheveux=("courts", CH["noir"])),
     "enfant 3": dict(h=1.24, s=.3, a=9, m=.5, p=.45, t=(.1, .7, .2), peau=CLAIR, haut=(SAUGE, TOILE, 1.9), jupe=.16, ceinture=IVOIRE, cheveux=("longs", CH["noir"])),
     "enfant 4": dict(h=1.10, s=.7, a=7, m=.5, p=.6, t=(.2, .1, .7), peau=MAT, haut=(INDIGO, LAINE, 1.9), jupe=.44, bas=BRUN, ceinture=BRUN, cheveux=("bonnet", ROUILLE)),
+    "enfant 5": dict(h=1.00, s=.2, a=5, m=.45, p=.55, t=(.6, .2, .2), peau=MAT, haut=(CREME, LAINE, 1.8), jupe=.40, bas=ROUILLE, ceinture=ROUILLE, cheveux=("bonnet", SAUGE)),
 }
 
 
@@ -67,6 +68,8 @@ def tailler(atelier, d, graine=0):
     g = Gens(atelier, d.get("traits"), d["h"], sexe=d["s"], age=d["a"], muscle=d["m"], poids=d["p"], peau=d["t"])
     coul, mat, manches = d["haut"]
     g.peau(d["peau"], bras=d.get("bras", max(0, 2.02 - manches) if manches < 2 else 0), pieds=d.get("nus", False), sourcils=np.array(d["cheveux"][1]) * .8 if d["cheveux"][0] in ("courts", "longs") else CH["brun"])
+    if d.get("fougere"):                        # la marque de la foudre, à son bras droit
+        g.fougere(d["fougere"])
     z = g.haut(coul, mat, manches=manches, bas="taille", ample=.020 if mat == LAINE else .016, graine=graine)
     if d.get("gilet"):
         g.haut(d["gilet"], LAINE, manches=.12, bas="taille", ample=.030, graine=graine + 2)
@@ -94,7 +97,7 @@ def alleger(m, triangles):
         return m
     r = {q: [] for q in "vniwcmt"}
     n = 0
-    for mat in np.unique(m["m"]):                       # matière par matière : les bords restent nets
+    for mat in np.setdiff1d(m["m"], [MARQUE]):                       # matière par matière : les bords restent nets
         t = m["t"][m["m"][m["t"][:, 0]] == mat]
         u, inv = np.unique(t, return_inverse=True)
         v, f = fs.simplify(m["v"][u].astype(np.float32), inv.reshape(-1, 3).astype(np.int32), target_reduction=float(np.clip(k, 0, .97)) if len(t) > 300 else 0., agg=5)
@@ -118,7 +121,7 @@ def produire(mpfb, sortie, noms=None):
         at = at or Atelier(mpfb)
         g = tailler(at, d, i)
         m = g.fini()
-        loin = alleger(m, 9000)
+        loin = alleger(m, 9000)                 # de loin, la marque ne se voit plus : elle ne coûte rien
         os_ = list(m["j"])
         tete, u = g.tete
         np.savez(f, code=code, os=np.array(os_), j=np.array([m["j"][o] for o in os_], np.float32), tete_debut=g.depart[tete], tete_source=u, **{"p_" + k: m[k] for k in "vniwcmt"}, **{"l_" + k: loin[k] for k in "vniwcmt"})

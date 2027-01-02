@@ -174,7 +174,7 @@ def subdiviser(f, n, *att):
 
 
 # ---- vêtements
-PEAU, TOILE, LAINE, CUIR, CHEVEU, OEIL, RUBAN = range(7)
+PEAU, TOILE, LAINE, CUIR, CHEVEU, OEIL, MARQUE = range(7)
 
 
 def bruit(p, graine=0):
@@ -311,6 +311,87 @@ class Gens:
             self.j[f"oeil_{c}"] = centre
             self.ajouter(v, w, f, OEIL, lambda x: np.tile([.85, .82, .78], (len(x), 1)), arrondi=False)
             self.morceaux[-1] = self.morceaux[-1] + (f"oeil_{c}",)
+
+    def fougere(self, teinte, cote="r", graine=52, face=(-.3, .82, .5)):
+        """Une marque de foudre sur l'avant-bras : une fougère, pas un dessin. Chaque branche est une bandelette posée sur la peau, à un
+        tiers de millimètre ; elle suit ses poids, donc elle plie avec le bras. face : le côté du bras qui la porte, devant, dehors, haut."""
+        from scipy.spatial import cKDTree
+        g = np.random.default_rng(graine)
+        s = 1 if cote == "r" else -1
+        o, e = self.j[f"hand_{cote}"], self.j[f"lowerarm_{cote}"]
+        L = np.linalg.norm(e - o)
+        d = (e - o) / L
+        n0 = np.array(face, float) * [1, s, 1]
+        n0 -= d * (n0 @ d)
+        n0 /= np.linalg.norm(n0)
+        b0 = np.cross(d, n0)
+        v, n, w, t, *_ = self.morceaux[self.tete[0]]
+        q = v - o
+        u, a = q @ d, np.arctan2(q @ b0, q @ n0)
+        k = np.flatnonzero((u > -.04) & (u < L + .03) & (np.hypot(q @ b0, q @ n0) < .085))
+        rayon = np.median(np.hypot(q @ b0, q @ n0)[k])
+        plat = np.stack([u, a * rayon], 1)                     # la peau déroulée : le long du bras, autour du bras
+        tr = t[np.isin(t, k).all(1) & (np.ptp(a[t], axis=1) < 1.5)]
+        arbre = cKDTree(plat[tr].mean(1))
+
+        def poser(z):
+            """Le point exact de la peau sous un point du plan : le triangle qui le contient, et ses trois poids."""
+            r_i, r_c, ecart = np.zeros((len(z), 3), int), np.zeros((len(z), 3)), np.full(len(z), -np.inf)
+            for i in arbre.query(z, k=16)[1].T:
+                p = plat[tr[i]]
+                e1, e2, h = p[:, 1] - p[:, 0], p[:, 2] - p[:, 0], z - p[:, 0]
+                det = e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0]
+                det = np.where(np.abs(det) < 1e-12, 1e-12, det)
+                b, c = (h[:, 0] * e2[:, 1] - h[:, 1] * e2[:, 0]) / det, (e1[:, 0] * h[:, 1] - e1[:, 1] * h[:, 0]) / det
+                q3 = np.stack([1 - b - c, b, c], 1)
+                mieux = q3.min(1) > ecart
+                r_i[mieux], r_c[mieux], ecart[mieux] = tr[i][mieux], q3[mieux], q3.min(1)[mieux]
+            r_c = np.clip(r_c, 0, 1)
+            return r_i, r_c / r_c.sum(1, keepdims=True)
+        branches = []
+
+        def pousse(x, y, cap, long_, large, niveau):
+            """Une branche : elle ondule, s'affine, et lance ses filles des deux côtés, plus longues près du bas."""
+            m = max(int(long_ / .0016), 3)
+            pas, courbe = long_ / m, g.normal(0, .35)
+            p = [(x, y)]
+            for i in range(m):                     # la tige file droit vers le coude ; les palmes se courbent vers elle
+                cap = .03 + .20 * math.sin(4.2 * i / m) + g.normal(0, .06) if niveau == 0 else cap + courbe / m - .35 * math.sin(cap) / m + g.normal(0, .15)
+                x, y = x + pas * math.cos(cap), y + pas * math.sin(cap)
+                p.append((x, y))
+                f = (i + 1) / m
+                ecart = (.0080, .0034, .0020)[min(niveau, 2)]
+                if niveau < 3 and int((i + 1) * pas / ecart) > int(i * pas / ecart) and f < .96:
+                    forme = (1 - f) ** .72 * min(1, .45 + f * 5) if niveau == 0 else 1 - f
+                    cote_ = 1 if int((i + 1) * pas / ecart) % 2 else -1
+                    l = (.050, .0150, .0045)[niveau] * forme * g.uniform(.72, 1.15)
+                    if l > .0016:
+                        pousse(x, y, cap + cote_ * g.uniform(.72, .98), l, large * .56 * (.6 + .4 * forme), niveau + 1)
+            branches.append((np.array(p), large))
+        pousse(.022, .0, .03, L * .80, .0036, 0)
+        V, N, W, T = [], [], [], []
+        base = 0
+        for p, large in branches:
+            tang = np.gradient(p, axis=0)
+            tang /= np.linalg.norm(tang, axis=1, keepdims=True) + 1e-12
+            lat = np.stack([-tang[:, 1], tang[:, 0]], 1)
+            l = large * (1 - .72 * np.linspace(0, 1, len(p)))[:, None] * .5
+            z = np.stack([p + lat * l, p - lat * l], 1).reshape(-1, 2)
+            i, c = poser(z)
+            nn = (n[i] * c[..., None]).sum(1)
+            nn /= np.linalg.norm(nn, axis=1, keepdims=True)
+            V.append((v[i] * c[..., None]).sum(1) + nn * .00033)
+            N.append(nn)
+            W.append((w[i] * c[..., None]).sum(1))
+            m = np.arange(len(p) - 1)[:, None] * 2 + base
+            T.append(np.concatenate([m + [0, 1, 3], m + [0, 3, 2]]))
+            base += len(z)
+        V, N, W, T = np.concatenate(V), np.concatenate(N), np.concatenate(W), np.concatenate(T)
+        x = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
+        dos = (x * N[T[:, 0]]).sum(1) < 0
+        T[dos] = T[dos][:, ::-1]
+        c = np.array(teinte, float) * (1 + .10 * bruit(V * 160)[:, None])
+        self.morceaux.append((V, N, W, T, c, np.full(len(V), MARQUE)))
 
     def _pres(self, cible, u):
         """Force d'une petite cible d'expression en chaque sommet : sert à repérer les lèvres."""

@@ -49,14 +49,23 @@ class Histoire(unittest.TestCase):
         self.assertEqual({fin for _, _, fin in self.sc.roles.values()} - {None}, {FICHE["arret"]})
 
     def test_personne_ne_marche_dans_personne(self):
-        """Deux corps debout gardent trente centimètres entre leurs milieux. Le héros et Vadrille, eux, se tiennent."""
+        """Deux corps debout gardent trente centimètres entre leurs milieux. Deux couples se tiennent : le héros et Vadrille,
+        et la petite sur les épaules de son père."""
         noms = list(self.x)
         x = np.stack([self.x[n][:, :2] for n in noms], 1)
         for i, a in enumerate(noms):
             d = np.linalg.norm(x[:, i + 1:] - x[:, i:i + 1], axis=-1)
             for k, b in zip(*np.nonzero(d < .30)):
-                if {a, noms[i + 1 + b]} != {"héros", "Vadrille"}:
+                if {a, noms[i + 1 + b]} not in ({"héros", "Vadrille"}, {"petite", "foule 10"}):
                     self.fail(f"{a} et {noms[i + 1 + b]} sont à {d[k, b]:.2f} m à {self.t[k]:.1f} s")
+
+    def test_la_petite_reste_sur_les_epaules_de_son_pere(self):
+        """Même quand le quai trébuche : elle suit ses épaules à quelques centimètres, et jamais plus bas que lui."""
+        ecart = np.linalg.norm(self.x["petite"][:, :2] - self.x["foule 10"][:, :2], axis=-1)
+        self.assertLess(ecart.max(), .35)
+        haut = [self.sc.roles["petite"][1](t)[0]["siege"] + self.x["petite"][k, 2] - self.x["foule 10"][k, 2] for k, t in enumerate(self.t) if not k % 5]
+        self.assertGreater(min(haut), 1.15)
+        self.assertLess(max(haut), 1.70)
 
     def test_personne_n_entre_dans_ce_qui_cache(self):
         """Les caisses posées devant la marmite sont pleines : aucun corps n'y passe, à vingt centimètres près."""

@@ -21,7 +21,7 @@ Les douze coups tombent toutes les deux secondes, de 0:56 à 1:18. Le treizième
 | s03c | 0:20 | 0:22 | Seuillan, le manteau de l'autre dans les bras, regarde vers sa droite et secoue la tête en souriant. Derrière, les rubans de Voltebrise flottent tous du même côté. |
 | s03d | 0:22 | 0:24 | Vadrille, tête levée, lit les lettres qui montent. Les lèvres bougent, puis le sourire. C'est la dernière fois que l'on voit son visage : le plan doit être doux et sans insistance. |
 | s04 | 0:24 | 0:32 | Troisième traction. La caméra monte derrière les musiciens : trois cordes, trois files, tout le quai, et la voile entière qui quitte le sol et se balance. On lit VADRILLE. À 32, l'écoute se tend et la toile claque. |
-| s05 | 0:32 | 0:48 | Depuis l'eau. Trois cents lanternes, leur reflet cassé par la houle du pas. La caméra recule sans s'arrêter. À 40, toute la cité descend d'un souffle et remonte ; on comprend ce qui porte le quai. |
+| s05 | 0:32 | 0:48 | Depuis l'eau, en reculant. D'abord la voile pleine et la rue en fête ; puis la coque du Passe-Houle, et sous le quai le bord de la carapace, d'où la mer retombe en filets à chaque pas. À 36, une nuque grande comme une colline entre à gauche. Au pas de 40, elle plonge et remonte. À 43, son œil s'ouvre, et la fête brille dedans : c'est elle qui porte le quai. On recule encore ; le quai rapetisse, la tête non, elle est à plus d'un kilomètre. |
 | s06 | 0:48 | 0:56 | Une main entre par la gauche, pose la lanterne-graine dans la main gauche du héros et lui referme les doigts dessus. Puis elle prend la manche. Derrière, deux bottes montent sur la rambarde, un papier de beignets dans l'autre main. Jamais le visage. |
 | s07a | 0:56 | 0:58 | Un verre de vin au premier plan, le rond part du milieu. Derrière, Versatout repousse une pièce du bout du doigt. |
 | s07b | 0:58 | 1:00 | Le violon à lui tout seul. Il joue en regardant une place vide, au bord de l'eau, qu'on lui garde. |
@@ -31,10 +31,10 @@ Les douze coups tombent toutes les deux secondes, de 0:56 à 1:18. Le treizième
 | s08b | 1:06 | 1:08 | Seuillan de dos, le manteau dans les bras. Au fond, à droite de lui, Fournaubin lâche la corde d'une main pour lui faire signe. |
 | s08c | 1:08 | 1:10 | La cloche du refuge, son battant emmailloté de linge. Le coup sonne. Elle ne bouge pas. Deux secondes, sans rien souligner. |
 | s08d | 1:10 | 1:12 | Huit pieds tapent les planches ensemble, la poussière saute. « Huit ! » |
-| s09 | 1:12 | 1:45 | Un seul plan. 72 : le héros de face, Vadrille debout sur la rambarde, cadré sous l'épaule. 75,5 : le profil. 80 : derrière l'épaule droite ; le bras gauche sort du cadre, tendu par un poids que l'on ne voit pas. Le coup. Le bras remonte tout seul. Devant, tout le quai trébuche vers l'ouest et la voile se vide. 86 à 90 : plus rien. 88 : un enfant saute le pas qui ne vient pas, deux petits pieds sur les planches. 97 : la voile pendue, les noms pliés sur eux-mêmes ; on redescend le long du bras ; quatre doigts se défroissent sur la manche ; une lanterne dans chaque main ; la graine se referme et s'éteint. |
-| s10 | 1:45 | 1:50 | Toumandre, à genoux, la main à plat sur les planches. Ou les rubans de Voltebrise, tombés tous ensemble. Ou la boussole d'Arpemonde, un tour complet, puis le large. |
+| s09 | 1:12 | 1:45 | Un seul plan. 72 : le héros de face, Vadrille debout sur la rambarde, cadré sous l'épaule. 75,5 : le profil. 80 : derrière l'épaule droite ; le bras gauche sort du cadre, tendu par un poids que l'on ne voit pas. Le coup. Le bras remonte tout seul. Devant, tout le quai trébuche vers l'ouest : un homme tombe dans les bras de son ami, une petite perchée sur les épaules de son père s'accroche à ses cheveux, et la voile se vide. 86 à 90 : plus rien. 88 : un enfant saute le pas qui ne vient pas, deux petits pieds sur les planches. 97 : la voile pendue, les noms pliés sur eux-mêmes ; on redescend le long du bras ; quatre doigts se défroissent sur la manche ; une lanterne dans chaque main ; la graine se referme et s'éteint. |
+| s10 | 1:45 | 1:50 | Toumandre, à genoux, la main à plat sur les planches ; le falot de son équipe l'éclaire de côté, et l'on voit le fil du bois sous ses doigts. Ou les rubans de Voltebrise, tombés tous ensemble. Ou la boussole d'Arpemonde, un tour complet, puis le large. |
 | s11 | 1:50 | 1:55 | Lampyrelle, la corde morte dans la main, lève les yeux vers le phare, puis vers la mer plate. |
-| s12 | 1:55 | 2:00 | Exactement le cadre de 48. La mer est un miroir, le reflet n'est plus cassé. La voile pend. Dans les plis, des lettres énormes commencent à pâlir. Titre : La Nuit immobile. |
+| s12 | 1:55 | 2:00 | Exactement le cadre de 48. La mer est un miroir, le reflet n'est plus cassé. Plus un filet d'eau ne tombe de la carapace. L'œil est resté ouvert, et il ne bouge plus. La voile pend. Dans les plis, des lettres énormes commencent à pâlir. Titre : La Nuit immobile. |
 
 ## Les lignes
 
@@ -77,19 +77,19 @@ En mètres depuis l'origine de la carte : vers l'est, puis vers le nord. Dans Un
 | héros | -133,0 ; -0,3 | -126,0 ; -15,6 | -126,0 ; -15,6 | -126,1 ; -15,6 |
 | Vadrille | -133,8 ; -1,0 | -126,6 ; -16,1 | -126,1 ; -16,4 | parti |
 | équipier kwang 1 | -135,6 ; -0,9 | -135,6 ; -0,9 | -135,6 ; -0,9 | -136,0 ; -0,9 |
-| Fournaubin | -137,0 ; -1,8 | -137,0 ; -1,8 | -137,0 ; -1,8 | parti |
-| équipier kwang 3 | -138,6 ; -1,6 | -138,6 ; -1,6 | -138,6 ; -1,6 | -138,7 ; -1,6 |
-| équipier kwang 4 | -139,9 ; -2,5 | -139,9 ; -2,5 | -139,9 ; -2,5 | -140,1 ; -2,5 |
+| Fournaubin | -136,3 ; -1,6 | -136,3 ; -1,6 | -136,3 ; -1,6 | parti |
+| équipier kwang 3 | -137,3 ; -1,3 | -137,3 ; -1,3 | -137,3 ; -1,3 | -137,4 ; -1,3 |
+| équipier kwang 4 | -138,0 ; -2,0 | -138,0 ; -2,0 | -138,0 ; -2,0 | -138,2 ; -2,0 |
 | Voltebrise | -131,1 ; -6,5 | -131,1 ; -6,5 | -131,1 ; -6,5 | -131,4 ; -6,5 |
 | équipier yin 1 | -132,7 ; -5,9 | -132,7 ; -5,9 | -132,7 ; -5,9 | -133,0 ; -5,9 |
-| équipier yin 2 | -134,3 ; -6,5 | -134,3 ; -6,5 | -134,3 ; -6,5 | -134,5 ; -6,5 |
-| équipier yin 3 | -135,9 ; -5,9 | -135,9 ; -5,9 | -135,9 ; -5,9 | -136,0 ; -5,9 |
-| équipier yin 4 | -137,5 ; -6,5 | -137,5 ; -6,5 | -137,5 ; -6,5 | -137,7 ; -6,5 |
+| équipier yin 2 | -133,6 ; -6,5 | -133,6 ; -6,5 | -133,6 ; -6,5 | -133,8 ; -6,5 |
+| équipier yin 3 | -134,4 ; -5,9 | -134,4 ; -5,9 | -134,4 ; -5,9 | -134,5 ; -5,9 |
+| équipier yin 4 | -135,2 ; -6,5 | -135,2 ; -6,5 | -135,2 ; -6,5 | -135,4 ; -6,5 |
 | Arpemonde | -132,1 ; -10,1 | -132,1 ; -10,1 | -132,1 ; -10,1 | -132,4 ; -10,1 |
 | équipier voyageur 1 | -133,7 ; -9,4 | -133,7 ; -9,4 | -133,7 ; -9,4 | -134,0 ; -9,4 |
-| équipier voyageur 2 | -135,3 ; -9,8 | -135,3 ; -9,8 | -135,3 ; -9,8 | -135,5 ; -9,8 |
-| équipier voyageur 3 | -136,9 ; -9,1 | -136,9 ; -9,1 | -136,9 ; -9,1 | -137,0 ; -9,1 |
-| équipier voyageur 4 | -138,5 ; -9,5 | -138,5 ; -9,5 | -138,5 ; -9,5 | -138,7 ; -9,5 |
+| équipier voyageur 2 | -134,6 ; -9,9 | -134,6 ; -9,9 | -134,6 ; -9,9 | -134,8 ; -9,9 |
+| équipier voyageur 3 | -135,4 ; -9,3 | -135,4 ; -9,3 | -135,4 ; -9,3 | -135,5 ; -9,3 |
+| équipier voyageur 4 | -136,3 ; -9,7 | -136,3 ; -9,7 | -136,3 ; -9,7 | -136,5 ; -9,7 |
 | musicien caisse | -128,5 ; -3,5 | -128,5 ; -3,5 | -128,5 ; -3,5 | -128,8 ; -3,5 |
 | musicien luth | -128,5 ; -4,8 | -128,5 ; -4,8 | -128,5 ; -4,8 | -128,8 ; -4,8 |
 | musicien flute | -128,5 ; -6,0 | -128,5 ; -6,0 | -128,5 ; -6,0 | -128,7 ; -6,0 |
@@ -118,22 +118,23 @@ En mètres depuis l'origine de la carte : vers l'est, puis vers le nord. Dans Un
 | Contrelise | -147,4 ; -18,3 | -147,4 ; -18,3 | -147,4 ; -18,3 | parti |
 | Bastingale | -146,6 ; -18,3 | -146,6 ; -18,3 | -146,6 ; -18,3 | -146,8 ; -18,3 |
 | Lampyrelle | -151,6 ; -6,4 | -151,6 ; -6,4 | -151,6 ; -6,4 | -151,7 ; -6,4 |
-| foule 1 | -138,2 ; 1,9 | -138,2 ; 1,9 | -138,2 ; 1,9 | -138,4 ; 1,9 |
-| foule 2 | -137,2 ; 2,4 | -137,2 ; 2,4 | -137,2 ; 2,4 | -137,5 ; 2,4 |
-| foule 3 | -136,0 ; 1,7 | -136,0 ; 1,7 | -136,0 ; 1,7 | -136,4 ; 1,7 |
-| foule 4 | -134,8 ; 2,5 | -134,8 ; 2,5 | -134,8 ; 2,5 | -135,2 ; 2,5 |
-| foule 5 | -141,0 ; 2,2 | -141,0 ; 2,2 | -141,0 ; 2,2 | -141,2 ; 2,2 |
-| foule 6 | -136,6 ; -12,9 | -136,6 ; -12,9 | -136,6 ; -12,9 | -136,8 ; -12,9 |
-| foule 7 | -135,5 ; -13,6 | -135,5 ; -13,6 | -135,5 ; -13,6 | -135,8 ; -13,6 |
-| foule 8 | -137,9 ; -13,4 | -137,9 ; -13,4 | -137,9 ; -13,4 | -138,3 ; -13,4 |
-| foule 9 | -139,4 ; -12,6 | -139,4 ; -12,6 | -139,4 ; -12,6 | -139,8 ; -12,6 |
-| foule 10 | -133,4 ; -13,9 | -133,4 ; -13,9 | -133,4 ; -13,9 | -133,6 ; -13,9 |
-| foule 11 | -126,3 ; -6,2 | -126,3 ; -6,2 | -126,3 ; -6,2 | -126,5 ; -6,2 |
-| foule 12 | -125,6 ; -8,0 | -125,6 ; -8,0 | -125,6 ; -8,0 | -125,9 ; -8,0 |
-| foule 13 | -126,8 ; -9,6 | -126,8 ; -9,6 | -126,8 ; -9,6 | -127,2 ; -9,6 |
-| foule 14 | -125,0 ; -10,4 | -125,0 ; -10,4 | -125,0 ; -10,4 | -125,4 ; -10,4 |
-| foule 15 | -124,2 ; -8,9 | -124,2 ; -8,9 | -124,2 ; -8,9 | -124,4 ; -8,9 |
-| foule 16 | -141,6 ; -13,9 | -141,6 ; -13,9 | -141,6 ; -13,9 | -141,8 ; -13,9 |
+| foule 1 | -138,1 ; 1,5 | -138,1 ; 1,5 | -138,1 ; 1,5 | -138,2 ; 1,5 |
+| foule 2 | -137,9 ; 2,1 | -137,9 ; 2,1 | -137,9 ; 2,1 | -138,2 ; 2,1 |
+| foule 3 | -137,5 ; 2,7 | -137,5 ; 2,7 | -137,5 ; 2,7 | -137,9 ; 2,7 |
+| foule 4 | -134,9 ; 2,5 | -134,9 ; 2,5 | -134,9 ; 2,5 | -135,3 ; 2,5 |
+| foule 5 | -134,9 ; 1,9 | -134,9 ; 1,9 | -134,9 ; 1,9 | -135,1 ; 1,9 |
+| foule 6 | -136,7 ; -13,5 | -136,7 ; -13,5 | -136,7 ; -13,5 | -136,8 ; -13,5 |
+| foule 7 | -136,1 ; -12,4 | -136,1 ; -12,4 | -136,1 ; -12,4 | -136,4 ; -12,4 |
+| foule 8 | -135,8 ; -13,0 | -135,8 ; -13,0 | -135,8 ; -13,0 | -136,4 ; -13,0 |
+| foule 9 | -140,2 ; -14,2 | -140,2 ; -14,2 | -140,2 ; -14,2 | -140,5 ; -14,2 |
+| foule 10 | -140,6 ; -14,8 | -140,6 ; -14,8 | -140,6 ; -14,8 | -140,9 ; -14,8 |
+| foule 11 | -126,3 ; -6,1 | -126,3 ; -6,1 | -126,3 ; -6,1 | -126,5 ; -6,1 |
+| foule 12 | -126,2 ; -6,7 | -126,2 ; -6,7 | -126,2 ; -6,7 | -126,5 ; -6,7 |
+| foule 13 | -125,7 ; -7,2 | -125,7 ; -7,2 | -125,7 ; -7,2 | -126,1 ; -7,2 |
+| foule 14 | -125,3 ; -9,6 | -125,3 ; -9,6 | -125,3 ; -9,6 | -125,7 ; -9,6 |
+| foule 15 | -125,0 ; -10,1 | -125,0 ; -10,1 | -125,0 ; -10,1 | -125,2 ; -10,1 |
+| foule 16 | -137,1 ; -13,1 | -137,1 ; -13,1 | -137,1 ; -13,1 | -137,4 ; -13,1 |
+| petite | -140,5 ; -14,8 | -140,6 ; -14,7 | -140,6 ; -14,7 | -140,8 ; -14,8 |
 
 ## Les repères
 

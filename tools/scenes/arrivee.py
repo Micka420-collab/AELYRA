@@ -17,7 +17,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pas  # noqa: E402
-from acteur import axe_angle, cloche, doux, lacet, rampe, regards, remous, rz, suite, unit  # noqa: E402
+from acteur import axe_angle, bras_bas, cloche, doux, fondre, lacet, rampe, regards, remous, rz, suite, unit  # noqa: E402
+import foule  # noqa: E402
 
 RACINE = Path(__file__).resolve().parents[2]
 FICHE = RACINE / "design/scenes/arrivee_voile.json"
@@ -110,6 +111,7 @@ class Scene:
         self.fin = self.f["arret"]
         self.m = pas.Marche(self.fin)
         self.part = Partition(json.loads(MUSIQUE.read_text("utf-8")))
+        self.mer = self.f["mer"] - self.f["sol"]      # la mer, comptée depuis les planches
         self.r = {k: U(v, self.f["sol"]) for k, v in self.f["reperes"].items()}
         self.suivi = suivi
         self.cordes = {c["voie"]: Corde(self.r["poulie_" + c["voie"]], self.r["bout_" + c["voie"]], 9.3 if c["voie"] == suivi else 7.6) for c in self.f["cordes"]}
@@ -172,13 +174,15 @@ class Scene:
                 p[nom] = {"p": p["_sol"] + c @ np.array([.045 + s * avance, s * (.105 + ecart), 0]) + p["_pas"][i], "cap": p["cap"] + s * ouvre}
         return p
 
-    def trebuche(self, p, t, g, force=1., mains=True):
-        """Le treizième coup : le sol s'arrête, les gens continuent vers l'ouest, se rattrapent d'un pas, et se figent."""
+    def trebuche(self, p, t, g, force=1., mains=True, pas=None):
+        """Le treizième coup : le sol s'arrête, les gens continuent vers l'ouest, se rattrapent d'un pas, et se figent. pas : en mètres, si la place compte."""
         p["_sol"] = p["ici"].copy()
         s = t - self.fin - .03 - .05 * (.5 + .5 * math.sin(g * 7.7))
         if s <= 0:
             return p
-        a = (.30 + .12 * math.sin(g * 3.1)) * force
+        if pas is not None:
+            force = pas / .32
+        a = (.30 + .12 * math.sin(g * 3.1)) * force if pas is None else pas
         va = a * (1 - math.exp(-s / .20))
         penche = 13 * force * (math.sin(min(s / .30, 1) * math.pi / 2) if s < .30 else math.cos(min((s - .30) / .75, 1) * math.pi / 2)) - 2.5 * force * cloche(s, .9, 1.25, 1.3, 2.0)
         c = math.radians(p["cap"])
@@ -224,29 +228,6 @@ class Scene:
     def voir(self, p, t, cles):
         p["oeil"], p["regard"] = regards(t, sorted(cles, key=lambda q: q[0]))
         return p
-
-
-def bras_bas(u, r, sg, e=1.):
-    """Le bras le long du corps, comme prise de départ."""
-    return {"p": u + r @ (np.array([.09, sg * .24, .80]) * e), "doigts": r @ np.array([.18, 0, -1]), "paume": r @ np.array([-.1, -sg, 0]), "coude": r @ np.array([-.9, sg * .5, 0])}
-
-
-def fondre(a, b, k):
-    """Entre deux prises de main."""
-    if k <= 0:
-        return a
-    if k >= 1:
-        return b
-    r = {"p": np.asarray(a["p"]) + (np.asarray(b["p"]) - np.asarray(a["p"])) * k}
-    for c in ("doigts", "paume", "pouce", "coude"):
-        if c in a and c in b:
-            r[c] = np.asarray(a[c], float) * (1 - k) + np.asarray(b[c], float) * k
-    for c in ("doigts", "paume", "pouce", "coude"):
-        if c not in r and (c in a or c in b):
-            q = a if (c in a and k < .5) or c not in b else b
-            if c in q:
-                r[c] = np.asarray(q[c], float)
-    return r
 
 
 # ---- la corde
@@ -312,52 +293,6 @@ def tireur(sc, t, g, voie, s, rang, cote, oreen=True, taille=1., libre=None, dou
             (23.7, co.a_(s + 1.5)), (25.6 + g % 1.5, sc.voile(28)), (31.9, sc.voile(33)), (39 + 3 * (g % 1), face + rz(g * 50) @ np.array([3, 0, 0])), (44 + 3 * (g % 1), sc.voile(48, .2)), (55.9 + .4 * (g % 1), sc.r["cloche_refuge"] + [0, 0, .5]), (58.5 + g % 2, sc.voile(60, .6)), (68.3 + g % 2, sc.voile(60)), (76 + g % 2, sc.voile(60, .3))]
     sc.voir(p, t, haut + sc.apres(t, g, p["ici"] + HAUT * 1.5))
     return p, {}
-
-
-def spectateur(sc, t, g, lieu, cap, oreen, geste):
-    """Quelqu'un de la foule : il lève les yeux, frappe du pied avec le Titan, applaudit, compte les coups."""
-    p = sc.vie(t, g, lieu, cap, oreen)
-    sc.compte(p, t, g, 4 if oreen else 7)
-    r = rz(cap)
-    f = sc.fin
-    sc.trebuche(p, t, g, mains=False)
-    # la danse du quai : le pied, puis deux fois les mains, sur les temps de la musique
-    if math.sin(g * 11.3) > -.45 and t < f:
-        a, b, n = sc.part.coup("pieds", t)
-        k = cloche(-b, -.40, -.17, -.09, 0.)
-        if k > 0:
-            p["_pas"][0] = p["_pas"][0] + HAUT * .17 * k + r @ np.array([.05, 0, 0]) * k
-            p["bassin"] = p["bassin"] + np.array([0, -.03, .0]) * k
-        elif a < .25:
-            p["bassin"] = p["bassin"] + np.array([0, 0, -.022]) * (1 - a / .25)
-    sc.pieds(p, .02 + .03 * abs(math.sin(g)), .05 * math.sin(g * 2.2))
-    u = p["ici"]
-    montre = cloche(t, 25.5 + g % 2, 26.3 + g % 2, 29 + g % 2, 30 + g % 2) if geste == "montre" else 0
-    if montre > 0:
-        v = unit(sc.voile(t, .4) - (u + HAUT * 1.45))
-        p["d"] = fondre(bras_bas(u, r, 1), {"p": u + HAUT * 1.42 + r @ np.array([0, .16, 0]) + v * .56, "doigts": v, "paume": np.cross(v, r @ np.array([0, 1, .6])) * -1}, montre)
-        p["main_d"] = ("repos", "pointe", montre)
-    bat = sc.part.actif("mains", min(t, f)) * (1 - rampe(t, f + .9, f + 2.8)) if geste != "verre" else 0
-    if bat > 0:
-        o = 1 - sc.part.frappe("mains", min(t, f) + .012 * math.sin(g * 17), .15, .19)
-        for nom, s in (("d", 1), ("g", -1)):
-            p[nom] = fondre(p.get(nom) or bras_bas(u, r, s), {"p": u + r @ np.array([.34, s * (.016 + .13 * o), 1.20 + .05 * math.sin(g * 5) + .03 * s]), "doigts": r @ np.array([.75, -s * .15, .75]), "paume": r @ np.array([0, -s, .1]), "coude": r @ np.array([-.3, s * .8, -.7])}, bat)
-            p["main_" + nom] = ("repos", "plate", bat)
-    objets = {}
-    if geste == "verre" and t < 400:
-        bois = cloche(t, 41 + g % 4, 42 + g % 4, 43 + g % 4, 44 + g % 4)
-        trinque = cloche(t, 33.2 + g % 1, 33.9 + g % 1, 35 + g % 1, 36 + g % 1)
-        but = np.array([.30, .20, 1.06]) + np.array([-.08, -.10, .36]) * bois + np.array([.12, .06, .42]) * trinque
-        p["d"] = {"p": u + r @ but, "pouce": r @ unit(np.array([-.45 * bois, 0, 1.])), "paume": r @ np.array([0, -1, 0]), "coude": r @ np.array([-.5, .6, -.8])}
-        p["main_d"] = "verre"
-        objets["chope"] = ("d", "chope")
-    sc.bras_ouverts(p, t, g, 1., "g" if geste == "verre" else "dg")
-    face = lieu + HAUT * 1.55
-    cote = r @ np.array([2., 1.4 * math.sin(g * 3), 0])
-    cles = [(-9, face + r @ np.array([4., 0, 0])), (2 + 2 * (g % 1), face + cote), (6.2 + g % 1, sc.voile(8)), (10 + g % 1, sc.voile(13, .5)), (14 + g % 1, face + cote), (16.6 + g % 1, sc.voile(21, .5)), (22 + g % 1, face + cote * -1 + r @ np.array([3., 0, 0])), (24.6 + g % 1, sc.voile(29)), (32.1, sc.voile(33)),
-            (40 + 3 * (g % 1), face + cote), (45 + 2 * (g % 1), sc.voile(48, .3)), (56 + .5 * (g % 1), sc.r["cloche_refuge"] + [0, 0, .4]), (58.4 + g % 2, face + cote), (61 + g % 3, sc.voile(60, .6)), (68 + g % 3, face + cote), (72.5 + g % 2, sc.voile(60, .4)), (78 + g % 1.5, sc.voile(60, .2))]
-    sc.voir(p, t, cles + sc.apres(t, g, u + HAUT * 1.5))
-    return p, objets
 
 
 def enfant(sc, t, g, lieu, cap, i):
@@ -948,6 +883,11 @@ def distribution(sc):
     def role(nom, corps, f, *a):
         R[nom] = (corps, lambda t, _f=f, _a=a: _f(sc, t, *_a), fin.get(nom))
 
+    def regarde(nom, corps, g, q):
+        role(nom, corps, foule.spectateur, g, q)
+        R[nom][1].debout = lambda t: foule.debout(sc, t, g, q)      # son corps sans ses bras : ce que ses voisins ont besoin de savoir
+        R[nom][1].place = q["lieu"]
+
     graine = iter(np.arange(1, 200) * 1.618)
     tailles = {"kwang": 1.12, "yin": 1., "voyageur": 1.03}
     noms = {"kwang": "Toumandre", "yin": "Voltebrise", "voyageur": "Arpemonde"}
@@ -957,7 +897,7 @@ def distribution(sc):
         if suivi:
             role("héros", "héros", heros, next(graine), 1.5, 1)
             role("Vadrille", "Vadrille", vadrille, next(graine), 2.45, -1)
-        for k, s in enumerate((4.2, 5.7, 7.2, 8.7) if suivi else (2.2, 3.8, 5.4, 7.0)):
+        for k, s in enumerate((4.2, 5.05, 5.9, 6.75) if suivi else (2.2, 3.05, 3.9, 4.75)):
             nom = "Fournaubin" if voie == "kwang" and k == 1 else f"équipier {voie} {k + 1}"
             role(nom, "Fournaubin" if nom == "Fournaubin" else f"foule {(k * 3 + len(voie)) % 12}", fournaubin if nom == "Fournaubin" else tireur, next(graine), voie, s, k + 1, 1 if k % 2 == 0 else -1)
     for quoi, y, corps in (("caisse", 3.5, "foule 2"), ("luth", 4.8, "foule 7"), ("flute", 6.0, "foule 4"), ("tambour", 7.2, "foule 9"), ("violon", 8.4, "Tardemain")):
@@ -968,7 +908,7 @@ def distribution(sc):
     role("Faufiline", "Faufiline", faufiline, next(graine), r["faufiline"], 190)
     c = r["comptoir"]
     role("Versatout", "Versatout", versatout, next(graine), c + [.55, 0, 0], 180)
-    role("Renversine", "Renversine", spectateur, next(graine), c + [.75, 1.3, 0], 185, True, "verre")
+    regarde("Renversine", "Renversine", next(graine), {"lieu": c + [.75, 1.3, 0], "cap": 185, "oreen": True, "geste": "verre"})
     for i, (x, y) in enumerate(((-.78, -.85), (-.86, .75), (-.95, 1.5))):
         role(f"client {i + 1}", f"foule {(3 * i + 1) % 12}", client, next(graine), c + [x, y, 0], lacet(np.array([1.3, -y * .8, 0])), i)
     m = r["marmite"]
@@ -983,11 +923,9 @@ def distribution(sc):
     role("Contrelise", "Contrelise", lisse, next(graine), li + [-.38, .58, 0], -82, 0)
     role("Bastingale", "Bastingale", lisse, next(graine), li + [.42, .58, 0], -98, 1)
     role("Lampyrelle", "Lampyrelle", lampyrelle, next(graine), r["lampyrelle"], 20)
-    for i, (x, y, cap, o, ge) in enumerate((
-            (-138.2, -1.9, 200, True, "bravo"), (-137.2, -2.4, 190, True, "montre"), (-136.0, -1.7, 205, False, "verre"), (-134.8, -2.5, 195, True, "bravo"), (-141.0, -2.2, 175, True, "verre"),
-            (-136.6, 12.9, 170, True, "montre"), (-135.5, 13.6, 165, False, "bravo"), (-137.9, 13.4, 175, True, "verre"), (-139.4, 12.6, 180, True, "bravo"), (-133.4, 13.9, 172, True, "bravo"),
-            (-126.3, 6.2, 178, True, "verre"), (-125.6, 8.0, 182, False, "bravo"), (-126.8, 9.6, 176, True, "montre"), (-125.0, 10.4, 185, True, "bravo"), (-124.2, 8.9, 190, True, "verre"), (-141.6, 13.9, 178, False, "montre"))):
-        role(f"foule {i + 1}", f"foule {(7 * i + 2) % 12}", spectateur, next(graine), np.array([x, y, 0.]), cap, o, ge)
+    for nom, corps, q in foule.place():
+        regarde(nom, corps, next(graine), q)
+    role("petite", "enfant 5", foule.perchee, next(graine), "foule 10")
     return R
 
 

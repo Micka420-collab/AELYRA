@@ -11,8 +11,8 @@ import math
 import numba as nb
 import numpy as np
 
-PEAU, TOILE, LAINE, CUIR, CHEVEU, OEIL, RUBAN = range(7)
-PLANCHE, PAVE, BOIS, MUR, TOIT, VOILE, PAPIER, FLAMME, VERRE, METAL, FENETRE, EAU, FEUILLE, CORDE, LIQUIDE, PIERRE, FAIENCE, NOIR = range(10, 28)
+PEAU, TOILE, LAINE, CUIR, CHEVEU, OEIL, MARQUE = range(7)
+PLANCHE, PAVE, BOIS, MUR, TOIT, VOILE, PAPIER, FLAMME, VERRE, METAL, FENETRE, EAU, FEUILLE, CORDE, LIQUIDE, PIERRE, FAIENCE, NOIR, TITAN, CHUTE, PRUNELLE = range(10, 31)
 TEXTURES = {PLANCHE: 0, BOIS: 0, PAVE: 1, MUR: 2, TOIT: 3, PIERRE: 2}
 PRES = .06
 opt = dict(cache=True, fastmath=True, error_model="numpy")
@@ -219,11 +219,21 @@ def ciel(x, y, z, lune, out):
     if m > .99982:
         for c in range(3):
             out[c] += (2.2, 2.3, 2.5)[c] * (1 - .7 * nuage)
-    a, b, c_ = int(x * 420), int(y * 420), int(z * 420)
+    # la Voie lactée, penchée vers la ville ; puis des étoiles, beaucoup de faibles et peu de vives
+    e = -.1246 * x + .8862 * y + .4462 * z
+    f = math.exp(-(e / .17) ** 2) * (.35 + 1.1 * bruit(x * 9, y * 9, z * 9) * bruit(x * 23 + 5, y * 23, z * 23)) * (1 - nuage) * min(h * 5, 1.)
+    out[0] += .020 * f
+    out[1] += .023 * f
+    out[2] += .034 * f
+    a, b, c_ = int(x * 880 + 2000), int(y * 880 + 2000), int(z * 880 + 2000)
     e = _hache(a, b, c_)
-    if e > .9986 and h > .03:
-        for c in range(3):
-            out[c] += (e - .9986) * 420 * (1 - nuage) * min(h * 6, 1)
+    if e > .9976 - .0022 * f and h > .02:
+        e = _hache(b, c_, a)
+        e = (.05 + 1.5 * e ** 14) * (1 - nuage) * min(h * 6, 1)
+        f = _hache(c_, a, b)
+        out[0] += e * (.75 + .4 * f)
+        out[1] += e * .9
+        out[2] += e * (1.25 - .4 * f)
 
 
 @nb.njit(parallel=True, **opt)
@@ -241,7 +251,7 @@ def nuancer(W, H, IZ, TR, B, T, P, V0, V1, s, N, C, R, M, o, Rc, kx, gx, gy, lam
                 ciel(dx * l, dy * l, dz * l, dlune, ci)
                 for c in range(3):
                     image[y, x, c] = ci[c]
-                profil[y, x, 0] = 900.
+                profil[y, x, 0] = 9000.
                 profil[y, x, 1] = profil[y, x, 2] = profil[y, x, 3] = 0
                 continue
             a, b, c_ = T[q, 0], T[q, 1], T[q, 2]
@@ -317,6 +327,16 @@ def nuancer(W, H, IZ, TR, B, T, P, V0, V1, s, N, C, R, M, o, Rc, kx, gx, gy, lam
                     t6[4], t6[5] = .5 + (t6[4] - .5) * (1 - .75 * eau), .5 + (t6[5] - .5) * (1 - .75 * eau)
                     f0 = .045
                 su, sv = (t6[4] - .5) * 1.7, (t6[5] - .5) * 1.7
+                if mat == PLANCHE and dist < 6.:       # de près : le fil du bois, creusé par les pas et le sel, et ses fentes
+                    k_ = (1 - dist / 6.) * fin
+                    u_ = r0 * 210 + 5 * bruit(r0 * 7, r1 * 2.1, al * 9)
+                    h = bruit(u_, r1 * 7, al * 31) * .7 + bruit(u_ * 2.7, r1 * 15, al * 17) * .3
+                    g = bruit(u_ + .4, r1 * 7, al * 31) * .7 + bruit(u_ * 2.7 + .4, r1 * 15, al * 17) * .3
+                    nx -= (g - h) * 1.5 * k_ * (1 - .6 * eau)
+                    f = 1 + (h - .5) * .75 * k_
+                    c_f = bruit(r0 * 31 + 3 * bruit(r0 * 4, r1 * 1.3, al * 5), r1 * 1.4, al * 23)
+                    f *= 1 - .82 * min(max((c_f - .83) * 22, 0.), 1.) * k_
+                    cr, cv, cb = cr * f, cv * f, cb * f
                 if cn > an and cn > bn:
                     nx += su
                     ny -= sv
@@ -326,7 +346,7 @@ def nuancer(W, H, IZ, TR, B, T, P, V0, V1, s, N, C, R, M, o, Rc, kx, gx, gy, lam
                 else:
                     nx += su
                     nz -= sv
-            elif mat == PEAU:
+            elif mat == PEAU or mat == MARQUE:
                 g = bruit(r0 * 34, r1 * 34, r2 * 34)
                 f = .90 + .16 * g
                 cr, cv, cb = cr * f, cv * f * (.97 + .05 * g), cb * f * (.96 + .06 * g)
@@ -334,7 +354,7 @@ def nuancer(W, H, IZ, TR, B, T, P, V0, V1, s, N, C, R, M, o, Rc, kx, gx, gy, lam
                 nx, ny, nz = nx + h * .10 * fin, ny + (bruit(r1 * 900, r2 * 900, r0 * 900) - .5) * .10 * fin, nz + h * .06 * fin
                 rug, f0, duvet = .47 + .12 * g, .030, .06
                 wr, wv, wb = .24, .12, .08
-            elif mat in (TOILE, LAINE, RUBAN):
+            elif mat in (TOILE, LAINE):
                 g = bruit(r0 * 9, r1 * 9, r2 * 9) * .6 + bruit(r0 * 31, r1 * 31, r2 * 31) * .4
                 f = .74 + .5 * g
                 k = 2300. if mat == TOILE else 1100.
@@ -446,6 +466,35 @@ def nuancer(W, H, IZ, TR, B, T, P, V0, V1, s, N, C, R, M, o, Rc, kx, gx, gy, lam
                 rug, perce = .55, .5
             elif mat == FAIENCE:
                 rug, f0 = .22, .05
+            elif mat == TITAN:                                   # de loin : des écailles, des plis, et l'eau qui les vernit près de la mer
+                g = bruit(r0 * .55, r1 * .55, r2 * .55) * .6 + bruit(r0 * 1.7, r1 * 1.7, r2 * 1.7) * .4
+                f = .55 + .9 * g
+                h = min(max((glob[5] + 5.5 - pz) / 4.5, 0.), 1.)
+                cr, cv, cb = cr * f * (1 - .45 * h), cv * f * (1 - .45 * h), cb * f * (1 - .42 * h)
+                nx, ny, nz = nx + (bruit(r0 * 1.7, r1 * 1.7, r2 * 1.7) - .5) * .8, ny + (bruit(r1 * 1.7, r2 * 1.7, r0 * 1.7) - .5) * .8, nz + (g - .5) * .5
+                rug, f0 = .82 - .52 * h, .04
+            elif mat == CHUTE:
+                rug, f0, perce = .35, .05, .75
+                wr = wv = wb = .5
+            elif mat == PRUNELLE:                                # l'œil d'Oréa : r0 dit de combien on s'écarte du regard
+                g = math.acos(min(max(r0, -1.), 1.))
+                a_ = math.atan2(r2, r1)
+                if g < .22:
+                    cr = cv = cb = .002
+                elif g < .62:
+                    f = (.45 + .9 * bruit(a_ * 11, g * 9, 2.) + .35 * bruit(a_ * 31, g * 5, 7.)) * (1 - .75 * min(max((g - .50) / .12, 0.), 1.)) * (.55 + 1.5 * (g - .22))
+                    cr, cv, cb = .62 * f, .255 * f, .035 * f
+                else:
+                    cr, cv, cb = .020, .014, .010
+                e0, e1, e2 = cr * .15, cv * .15, cb * .15
+                # la voile et ses trois cents lanternes, toutes petites au fond de l'œil
+                f = 2 * (nx * vx + ny * vy + nz * vz)
+                lx, ly, lz = foyers[0, 0] - px, foyers[0, 1] - py, foyers[0, 2] - pz
+                l = 1 / math.sqrt(lx * lx + ly * ly + lz * lz)
+                f = ((f * nx - vx) * lx + (f * ny - vy) * ly + (f * nz - vz) * lz) * l
+                f = min(max((f - .982) / .012, 0.), 1.) * (1 + .25 * math.sin(temps * 2.3) * min(glob[2], 1.)) * 2.6
+                e0, e1, e2 = e0 + f, e1 + f * .62, e2 + f * .27
+                rug, f0 = .11, .09
             elif mat == EAU:
                 # houle courte, cassée par le pas ; après l'arrêt, un miroir
                 amp = glob[2]
@@ -484,6 +533,7 @@ def nuancer(W, H, IZ, TR, B, T, P, V0, V1, s, N, C, R, M, o, Rc, kx, gx, gy, lam
                     if nl <= -.45 and perce == 0:
                         continue
                     om = eclaire(Olune, Alune, px + nx * .02, py + ny * .02, pz + nz * .02, .10, .02, graine)
+                    om *= 2.2 if mat == TITAN else 1.
                     ir, iv, ib = clune[0] * om, clune[1] * om, clune[2] * om
                     a2l = a2
                 elif li <= nf:
@@ -496,7 +546,7 @@ def nuancer(W, H, IZ, TR, B, T, P, V0, V1, s, N, C, R, M, o, Rc, kx, gx, gy, lam
                     lx, ly, lz = lx * l, ly * l, lz * l
                     if li == 1:
                         ov = eclaire(Ovoile, Avoile, px + nx * .03, py + ny * .03, pz + nz * .03, .22, .05, graine)
-                    f = ov / (d2 + 9)
+                    f = ov / (d2 + 9) * (900. if mat == TITAN and d2 > 90000 else 9. if mat == PRUNELLE else 1.)          # la fête dore la joue d'Oréa : une lampe pour elle seule
                     ir, iv, ib = L[4] * f, L[5] * f, L[6] * f
                     a2l = min(a2 + .02, 1.)
                 else:
@@ -615,18 +665,19 @@ def reunir(image, prof, occ, reflet, o, Rc, kx, lampes, foyers, brume, glob, hal
             rx, ry_ = (X + .5 - W / 2) / kx, (H / 2 - Y - .5) / kx
             dx, dy, dz = Rc[0, 0] * rx + Rc[1, 0] * ry_ + Rc[2, 0], Rc[0, 1] * rx + Rc[1, 1] * ry_ + Rc[2, 1], Rc[0, 2] * rx + Rc[1, 2] * ry_ + Rc[2, 2]
             l = 1 / math.sqrt(dx * dx + dy * dy + dz * dz)
-            D = min(abs(prof[Y, X, 0]) / l, 140.)
+            D = min(abs(prof[Y, X, 0]) / l, 300.)
             dx, dy, dz = dx * l, dy * l, dz * l
             for q in range(len(lampes) + len(foyers)):
                 L = lampes[q] if q < len(lampes) else foyers[q - len(lampes)]
                 ax, ay, az = L[0] - o[0], L[1] - o[1], L[2] - o[2]
                 b = ax * dx + ay * dy + az * dz
                 d2 = max(ax * ax + ay * ay + az * az - b * b, 0.) + (.03 if q < len(lampes) else 6.)
-                if b < -6 or d2 > 400:
+                lim = 400. if q < len(lampes) else 3600.
+                if b < -6 or d2 > lim:
                     continue
                 r = math.sqrt(d2)
                 f = (math.atan((D - b) / r) + math.atan(b / r)) / r
-                f *= brume[3] * halo_w * (1. if q < len(lampes) else .004)
+                f *= brume[3] * halo_w * (1. if q < len(lampes) else .004) * (1 - d2 / lim) ** 2          # s'éteint sans bord
                 for c in range(3):
                     halo[y, x, c] += L[4 + c] * f
     for y in nb.prange(H):
@@ -644,7 +695,7 @@ def reunir(image, prof, occ, reflet, o, Rc, kx, lampes, foyers, brume, glob, hal
             w2 = (w2 + .02) / (1 + abs(loin[j + 1, i] - abs(z)) * g)
             w3 = (w3 + .02) / (1 + abs(loin[j + 1, i + 1] - abs(z)) * g)
             g = 1 / (w0 + w1 + w2 + w3)
-            f = 1 - math.exp(-abs(z) * brume[4])
+            f = 1 - math.exp(-min(abs(z), 150. + max(abs(z) - 150., 0.) * .085) * brume[4])          # l'air du large est plus clair que celui du port
             direct = .55 + .45 * oc
             for c in range(3):
                 if z < 0:          # l'eau : le reflet, étiré par la houle
@@ -658,9 +709,39 @@ def reunir(image, prof, occ, reflet, o, Rc, kx, lampes, foyers, brume, glob, hal
                         s += reflet[q_, p_, c] / 7
                     val = image[y, x, c] + s * min(k * 1.5 + .05, 1.)
                 else:
-                    val = image[y, x, c] * (direct if z < 800 else 1) + prof[y, x, 1 + c] * oc
+                    val = image[y, x, c] * (direct if z < 8000 else 1) + prof[y, x, 1 + c] * oc
                 h = (halo[j, i, c] * w0 + halo[j, i + 1, c] * w1 + halo[j + 1, i, c] * w2 + halo[j + 1, i + 1, c] * w3) * g
-                sortie[y, x, c] = val * (1 - f * (z < 800 or c < 0)) + brume[c] * f * (z < 800) + h
+                sortie[y, x, c] = val * (1 - f * (z < 8000)) + brume[c] * f * (z < 8000) + h
+
+
+@nb.njit(parallel=True, **opt)
+def souffler(im, prof, B, lum, kx, temps):
+    """Vapeur, haleine, fumée, poussière : des boules molles, de la plus loin à la plus proche, coupées en douceur par ce qu'elles touchent.
+    B : x et y à l'écran, distance, rayon, densité, genre, graine."""
+    H, W = prof.shape[:2]
+    for y in nb.prange(H):
+        for q in range(len(B)):
+            cx, cy, zc, r, dens, genre, gr = B[q]
+            rp = max(r * kx / zc, .8)
+            dy = (y + .5 - cy) / rp
+            if abs(dy) >= 1:
+                continue
+            for x in range(max(int(cx - rp), 0), min(int(cx + rp) + 1, W - 1) + 1):
+                dx = (x + .5 - cx) / rp
+                d2 = dx * dx + dy * dy
+                if d2 >= 1:
+                    continue
+                e = (abs(prof[y, x, 0]) - zc) / r * .5 + .5
+                if e <= 0:
+                    continue
+                k = dens * (1 - d2) ** 2 * min(e, 1.)
+                if genre != 1:
+                    n = bruit(dx * 1.7 + gr, dy * 1.7 + temps * .7, gr * 3.1) * .62 + bruit(dx * 4.3 - gr, dy * 4.3 + temps * 1.1, gr) * .38
+                    k *= min(max((n - .30) * 2.6, 0.), 1.5) if genre == 2 else min(.62 + .8 * max(n - .30, 0.), 1.1)       # la poussière fait des paquets, la vapeur des voiles
+                k = min(k, .95)
+                perte = .7 if genre == 1 or genre == 2 else .3        # une goutte d'eau rend la lumière, elle ne noircit pas ce qui est derrière
+                for c in range(3):
+                    im[y, x, c] = im[y, x, c] * (1 - k * perte) + lum[q, c] * k
 
 
 @nb.njit(parallel=True, **opt)
@@ -832,7 +913,7 @@ class Image3:
         return {k: np.concatenate(v) for k, v in q.items()}
 
     def rendre(self, mailles, cam, lampes, foyers, temps, passes=3, eau=False, lune=(-.45, .62, .64), clair=(.50, .64, 1.0), ciel_=((.0105, .0085, .0085), (.011, .016, .031)), brume=(.010, .015, .028, .0030, .0045),
-               pas_age=9., coup_age=9., houle=1., noms_visibles=1., eclat=1., expo=1., grain=.035, diaphragme=2.0, ombre=14., voile_dir=(-.9, .1, .4), voile_centre=None, graine=0, net=None, niveau=-1.25):
+               pas_age=9., coup_age=9., houle=1., noms_visibles=1., eclat=1., expo=1., grain=.035, diaphragme=2.0, ombre=14., voile_dir=(-.9, .1, .4), voile_centre=None, graine=0, net=None, niveau=-1.25, souffles=None):
         W, H = self.W, self.H
         oeil, vers, champ = (np.asarray(q, float) for q in cam)
         f = vers - oeil
@@ -859,7 +940,7 @@ class Image3:
             foyers = np.array([[0, 0, 500., 1, 0, 0, 0, 1.]])
         gr = grille(lampes)
         amb = np.array(ciel_, float)
-        glob = np.array([coup_age, pas_age, houle, noms_visibles, eclat, 0, 0, graine], float)
+        glob = np.array([coup_age, pas_age, houle, noms_visibles, eclat, niveau, 0, graine], float)
         P = np.empty((n, 3), np.float32)
         IZ, TR, B = np.empty((H, W), np.float32), np.empty((H, W), np.int64), np.empty((H, W, 2), np.float32)
         im, pr = np.empty((H, W, 3), np.float32), np.empty((H, W, 4), np.float32)
@@ -883,6 +964,8 @@ class Image3:
             if k == 0:
                 profondeur = pr.copy()
         som /= passes
+        if souffles is not None and len(souffles):
+            self._souffler(som, profondeur, np.asarray(souffles, float), oeil, Rc, kx, lampes, foyers, amb, temps)
         focale = .01245 / math.tan(math.radians(float(champ)) / 2)
         zf = loin if net is None else net
         ouverture = focale ** 2 / (diaphragme * (zf - focale)) / .0249 * W / 2
@@ -895,10 +978,31 @@ class Image3:
         return out
 
     @staticmethod
+    def _souffler(som, prof, S, oeil, Rc, kx, lampes, foyers, amb, temps):
+        """souffles : x, y, z, rayon, densité, genre, graine. Une vapeur s'allume surtout quand la lampe est derrière elle."""
+        H, W = prof.shape[:2]
+        v = (S[:, :3] - oeil) @ Rc.T
+        k = (v[:, 2] > .12) & ((v[:, 2] < 16) | (S[:, 3] * kx > 2 * v[:, 2])) & (S[:, 4] > .002)
+        S, v = S[k], v[k]
+        if not len(S):
+            return
+        k = np.argsort(-v[:, 2])
+        S, v = S[k], v[k]
+        L = np.concatenate([lampes, foyers])
+        e = S[:, None, :3] - L[None, :, :3]
+        d2 = (e * e).sum(-1)
+        vers = (oeil - S[:, :3]) / np.linalg.norm(oeil - S[:, :3], axis=1, keepdims=True)
+        cos = np.einsum("nlc,nc->nl", e, vers) / np.sqrt(d2 + 1e-9)
+        phase = .75 / (1 + .25 - np.clip(cos, -1, 1)) ** 1.5 * .34
+        lum = .55 * np.einsum("nl,lc->nc", phase / (d2 + .05), L[:, 4:7]) + amb.sum(0) * .8 + np.array([.011, .014, .022])
+        B = np.column_stack([W / 2 + v[:, 0] / v[:, 2] * kx, H / 2 - v[:, 1] / v[:, 2] * kx, v[:, 2], S[:, 3], S[:, 4], S[:, 5], S[:, 6]])
+        souffler(som, prof, B, lum, kx, temps)
+
+    @staticmethod
     def _porte(g, T, voile):
         """Ce qui fait de l'ombre : pas l'eau ni les flammes ; et, pour la lumière de la voile, pas la voile elle-même."""
         m = g["m"][T[:, 0]]
-        ok = (m != EAU) & (m != FLAMME) & (m != VERRE) & (m != PAPIER)
+        ok = (m != EAU) & (m != FLAMME) & (m != VERRE) & (m != PAPIER) & (m != CHUTE)
         return ok & (m != VOILE) if voile else ok
 
     def _reflet(self, g, T, oeil, Rc, kx, lampes, foyers, gr, lune, clair, Al, Ol, Av, Ov, voile_dir, amb, glob, temps, brume, bandes, niveau=-1.25):

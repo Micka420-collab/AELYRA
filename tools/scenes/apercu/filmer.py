@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import inspect
 import math
 import os
 from pathlib import Path
@@ -25,6 +26,8 @@ import numpy as np  # noqa: E402
 import arrivee  # noqa: E402
 import cameras  # noqa: E402
 import decor as D  # noqa: E402
+from large import Large  # noqa: E402
+import menus  # noqa: E402
 import rendu as R  # noqa: E402
 import tenues  # noqa: E402
 from acteur import Acteur, matrices, rampe  # noqa: E402
@@ -52,7 +55,8 @@ class Figurant:
         for f in "pl":
             v, m = q[f + "_v"], q[f + "_m"].astype(np.int64)
             r, c = v.copy(), lineaire(q[f + "_c"])
-            c[m == R.PEAU] = q[f + "_c"][m == R.PEAU] ** 1.8
+            peau = (m == R.PEAU) | (m == R.MARQUE)
+            c[peau] = q[f + "_c"][peau] ** 1.8
             k = m == R.OEIL
             for cote, s in (("oeil_r", 1), ("oeil_l", -1)):
                 u = k & (np.sign(v[:, 1]) == s)
@@ -143,16 +147,74 @@ class Plateau:
         tex = [(at / "ph" / n / "Diffuse.jpg", at / "ph" / n / "Rough.jpg", at / "ph" / n / "nor_gl.jpg") for n in ("medieval_wood", "mossy_cobblestone", "medieval_blocks_02", "roof_slates_02")]
         self.im = R.Image3(R.textures(tex), self._encre(), W, H)
         f, self.lampes = D.quai(self.sc)
-        self.im.decor(f)
+        self.large = Large(self.at, self.sc)
+        self.lampes = np.concatenate([self.lampes, self.large.lampes(), [[*(ou + tenues.FLAMME_FALOT), 4.6, *(LUEUR * 1.5), .05] for *_, ou in tenues.falots(self.sc)]])
+        self.im.decor(f + self.large.fixe())
         self.eau = np.flatnonzero(self.im.fixe["m"] == R.EAU)
         self.objets = {k: v for k, v in D.objets_fixes().items()}
         self.lan, self.fer, self.anse = D.lanterne_papier(), D.lanterne_fer(.30, .095), D.anse()
+        acteur = lambda n: self.corps(n).a
+        self.bouffees, self.gouttes, self.rubans = menus.Bouffees(self.sc, acteur), menus.gouttes(self.sc), self._rubans(acteur)
+        self.formes = [menus.ruban(l) for _, l in menus.RUBANS], menus.noue(.0335), menus.noue(.0435), menus.larme(1.)
+        self.duvet = {v: menus.duvet(45., graine=7 + i) for i, v in enumerate(self.sc.cordes)}
         self._toile()
 
     def corps(self, nom):
         if nom not in self._corps:
             self._corps[nom] = Figurant(self.at / "gens" / "corps", nom, self.mi)
         return self._corps[nom]
+
+    # -- les petites choses
+    def _rubans(self, acteur):
+        """La simulation des rubans coûte une minute : on la garde à côté de celle de la voile."""
+        corps, jeu, _ = self.sc.roles["Voltebrise"]
+        code = inspect.getsource(menus.Rubans).encode() + repr([jeu(t)[0][c] for t in np.arange(0, self.sc.f["duree"], .73) for c in ("ici", "cap", "d", "g", "pied_d", "pied_g", "buste")]).encode()
+        f = self.at / "voile" / f"rubans_{hashlib.sha256(code).hexdigest()[:10]}.npz"
+        if not f.exists():
+            r = menus.Rubans(self.sc, acteur)
+            np.savez(f.with_suffix(".part.npz"), p=r.p.astype(np.float32), R=r.R.astype(np.float32), bande=r.bande.astype(np.float32))
+            os.replace(f.with_suffix(".part.npz"), f)
+        r = menus.Rubans.__new__(menus.Rubans)
+        z = np.load(f)
+        r.p, r.R, r.bande = z["p"].astype(float), z["R"].astype(float), z["bande"].astype(float)
+        return r
+
+    def petites(self, t, t1, oeil, drisses):
+        """Rubans, gouttes, et les brins qui dépassent du chanvre quand on le voit de près."""
+        f = []
+        if np.linalg.norm(self.rubans.a(t)[0][0, 0] - oeil) < 14:
+            (p, B), (q, C) = self.rubans.a(t), self.rubans.a(t1)
+            for i, (v, n, c, tr, s) in enumerate(self.formes[0]):
+                l = np.linspace(0, menus.RUBANS[i][1], menus.NOEUDS)
+                k = np.clip(np.searchsorted(l, s, "right") - 1, 0, menus.NOEUDS - 2)
+                u = np.clip((s - l[k]) / (l[k + 1] - l[k]), 0, 1)[:, None]
+                peau = lambda p, B: sum(w * (np.einsum("nij,nj->ni", B[i][j], v - np.column_stack([l[j], 0 * s, 0 * s])) + p[i][j]) for j, w in ((k, 1 - u), (k + 1, u)))
+                f.append(dict(v0=peau(p, B).astype(np.float32), v1=peau(q, C).astype(np.float32), n=np.einsum("nij,nj->ni", B[i][k], n).astype(np.float32), c=c.astype(np.float32), r=v.astype(np.float32), m=np.int64(R.TOILE), t=tr))
+            b = self.rubans.bande[min(int(t * menus.IPS), len(self.rubans.bande) - 1)]
+            for i, M in enumerate(b):
+                v, n, c, tr = self.formes[1 if i < 2 else 2]
+                f.append(D.placer(D.maille(v, n, c, R.TOILE, tr), M[:, 3], R=M[:, :3]))
+        for g in self.gouttes:
+            (p, e), (q, _) = menus.goutte(g, t), menus.goutte(g, t1)
+            if e > 0 and np.linalg.norm(p - oeil) < 5:
+                v, n, tr = self.formes[3]
+                v = v * g[4] * e
+                f.append(dict(v0=(v + p).astype(np.float32), v1=(v + (q if q[2] > g[3] else p)).astype(np.float32), n=n.astype(np.float32), c=np.tile(np.float32([.62, .70, .78]), (len(v), 1)), r=v.astype(np.float32), m=np.int64(R.METAL), t=tr))
+        for v, c in zip(self.sc.cordes, drisses):
+            if np.linalg.norm(c - oeil, axis=1).min() > 2.6:
+                continue
+            s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))])
+            d = self.duvet[v]
+            d = d[d[:, 0] < s[-1]]
+            p = np.stack([np.interp(d[:, 0], s, c[:, k]) for k in range(3)], 1)
+            d, p = d[(k := np.linalg.norm(p - oeil, axis=1) < 2.6)], p[k]
+            T = np.stack([np.interp(d[:, 0] + .01, s, c[:, k]) - np.interp(d[:, 0] - .01, s, c[:, k]) for k in range(3)], 1)
+            T /= np.linalg.norm(T, axis=1, keepdims=True) + 1e-9
+            Y = np.cross(HAUT, T)
+            Y /= np.linalg.norm(Y, axis=1, keepdims=True) + 1e-9
+            b, n, tr = menus.brins(d, p, np.stack([T, Y, np.cross(T, Y)], -1))
+            f.append(D.maille(b, n, (.46, .36, .22), R.TOILE, tr))
+        return f
 
     # -- la voile
     def _encre(self):
@@ -278,7 +340,7 @@ class Plateau:
             f.append(D.placer(self.objets[quoi], o, R=B))
 
     def cordes(self, t, prises):
-        return [D.tube(tenues.corde(self.sc, v, prises.get(v, []), t), .0155, (.34, .25, .15), R.CORDE, 8) for v in self.sc.cordes]
+        return [tenues.corde(self.sc, v, prises.get(v, []), t) for v in self.sc.cordes]
 
     # -- une image
     def image(self, t, passes=3, grain=.03, expo=None):
@@ -291,16 +353,21 @@ class Plateau:
         haut = float(sc.m.hauteur(t))
         if plan.get("tient_a") == "mer":
             oeil, vise = oeil - HAUT * haut, vise - HAUT * haut
-        im.fixe["v0"][self.eau, 2] = im.fixe["v1"][self.eau, 2] = -1.25 - haut
+        im.fixe["v0"][self.eau, 2] = im.fixe["v1"][self.eau, 2] = sc.mer - haut
         axe = (vise - oeil) / np.linalg.norm(vise - oeil)
         kx = im.W / 2 / math.tan(math.radians(champ) / 2)
         f, foyers, proches = self.voile(t, t1, oeil)
         g, tenus, mains = self.roles(t, t1, oeil, axe, champ, kx)
-        f += g + self.cordes(t, mains)
-        f += self.fixes(t)
+        drisses = self.cordes(t, mains)
+        f += g + [D.tube(c, menus.RAYON, (.34, .25, .15), R.CORDE, 8) for c in drisses]
+        f += self.fixes(t) + self.petites(t, t1, oeil, drisses)
+        bouffees = self.bouffees.a(t)[:, 1:]
+        if plan["id"] in LARGE:
+            f += self.large.a(t, t1)
+            bouffees = np.concatenate([bouffees, self.large.embruns(t)])
         lampes = np.concatenate([self.lampes, np.array([*proches, *tenus], float).reshape(-1, 8)])
         d = np.linalg.norm(lampes[:, :3] - oeil, axis=1)
-        lampes = lampes[d < 48]
+        lampes = lampes[d < (190 if plan["id"] in LARGE else 48)]
         k = next((i for i in range(13, 0, -1) if t >= sc.coups[i - 1]), 0)
         coup = t - sc.coups[k - 1] if k else 9.
         age = float(sc.m.age(t))
@@ -310,15 +377,16 @@ class Plateau:
         vers = vise if np.linalg.norm(vise - oeil) < 22 else oeil + axe * 16
         dv = centre - vers
         return im.rendre(f, (oeil, vise, champ), lampes, foyers, t, passes=passes, eau=plan["id"] in MER, pas_age=max(age, 0), coup_age=coup, houle=houle, expo=(expo or EXPO.get(plan["id"], EXPO[""])), grain=grain,
-                         ombre=max(7., min(np.linalg.norm(vise - oeil) * 1.4, 24)), voile_dir=dv / np.linalg.norm(dv), voile_centre=vers, graine=int(t * IPS) + 1, niveau=-1.25 - haut, net=net)
+                         ombre=max(7., min(np.linalg.norm(vise - oeil) * 1.4, 24)), voile_dir=dv / np.linalg.norm(dv), voile_centre=vers, graine=int(t * IPS) + 1, niveau=sc.mer - haut, net=net, souffles=bouffees)
 
     def fixes(self, t):
         """Les objets que personne ne tient plus."""
-        return [D.placer(self.objets[quoi], ou, R=B) for _, quoi, B, ou in tenues.poses(self.sc, t)]
+        return [D.placer(self.objets[quoi], ou, R=B) for _, quoi, B, ou in tenues.poses(self.sc, t) + tenues.falots(self.sc)]
 
 
 MER = {"s05", "s06", "s08a", "s09", "s12"}
-EXPO = {"": 1., "s01a": 1.5, "s01b": 1.45, "s03d": .95, "s07d": 1.25, "s08d": 1.35, "s08b": 1.15, "s10": 1.7, "s11": .9}
+LARGE = {"s05", "s12"}          # vu de la mer : Oréa entre dans le cadre
+EXPO = {"": 1., "s01a": 1.5, "s01b": 1.45, "s03d": .95, "s07d": 1.25, "s08d": 1.35, "s08b": 1.15, "s10": 1.7, "s11": .9, "s05": 1.2, "s12": 1.2}
 
 
 def main():

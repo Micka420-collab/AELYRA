@@ -9,7 +9,7 @@
   "photos": [2.0, 6.0, 13.0, 17.2, 23.0, 29.0, 36.0, 46.0, 51.5, 54.5, 57.0, 59.0, 61.0, 67.0, 71.0, 76.0, 79.9, 81.5, 88.3, 97.0, 104.0, 107.5, 112.5, 117.0],
   "arret": 80.0,
   "marche": [-1, 0],
-  "sol": 78.0,
+  "mer": 71.2, "sol": 78.0,
   "sens_des_cameras": "[instant, place de l'œil, point visé, champ horizontal en degrés], comptés depuis le repère du plan. Un lieu : x est, y nord, z en haut. Un acteur (« Vadrille.head ») : devant lui, à sa droite, en haut, depuis cet os. Une corde (« corde@2.0 », à 2 m du bout de celle que l'on suit) : vers la poulie, à droite, en haut. « vers » : le point visé se compte depuis un autre repère.",
   "sens_du_net": "[instant, distance de mise au point en mètres] ; sans cette ligne, on voit net le point visé",
   "sens_des_reperes": "mètres ; x est, y nord, z en haut, comme Positions-quai.json. Un acteur d'Unreal étiqueté Scene_<repère> passe devant la valeur écrite ici.",
@@ -42,10 +42,11 @@
     "vadrille": {"hauteur": 0.46, "lettre": 1.7}
   },
   "cordes": [
-    {"voie": "kwang", "nom": "Toumandre", "tient": "la drisse de mât", "tire": [8, 16, 24], "dure": 5.0},
-    {"voie": "voyageur", "nom": "Arpemonde", "tient": "la drisse de pic", "tire": [8, 16, 24], "dure": 5.0},
-    {"voie": "yin", "nom": "Voltebrise", "tient": "l'écoute", "tire": [32], "dure": 1.4}
+    {"voie": "kwang", "nom": "Toumandre", "tient": "la drisse de mât", "tire": [8, 16, 24], "dure": 5.0, "falot": [-0.55, 0.5, 25]},
+    {"voie": "voyageur", "nom": "Arpemonde", "tient": "la drisse de pic", "tire": [8, 16, 24], "dure": 5.0, "falot": [-0.8, 0.85, 140]},
+    {"voie": "yin", "nom": "Voltebrise", "tient": "l'écoute", "tire": [32], "dure": 1.4, "falot": [-0.85, 0.75, 80]}
   ],
+  "sens_falot": "Un falot par équipe, posé au bout de sa corde : [mètres vers l'est, mètres vers le nord, cap]. Il éclaire par le bas et de côté : à 105, la main posée sur les planches se détache du bois.",
   "phases": [[0, "voile"], [56, "coups"], [80, "treizieme"], [81.3, "arret"], [105, "apres"]],
   "coups": {"premier": 56.0, "ecart": 2.0, "nombre": 12, "treizieme": 80.0},
   "plans": [
@@ -63,7 +64,7 @@
      "camera": [[16, -2.0, 0.9, 0.80, 0.0, 0.0, 0.90, 38], [18, -1.85, 0.85, 0.80, 0.0, 0.0, 0.92, 38]],
      "voit": "La lumière monte sur leurs visages comme une marée. L'un ne regarde pas la voile : il compte les pas sur ses doigts."},
     {"id": "s03b", "de": 18, "a": 20, "nom": "Ceux qui tirent", "repere": "corde_kwang@5.7",
-     "camera": [[18, 1.95, -0.70, 0.52, 0.0, -0.14, 0.52, 42], [20, 1.80, -0.66, 0.54, 0.0, -0.14, 0.54, 42]],
+     "camera": [[18, 0.85, -1.06, 0.47, -0.62, -0.44, 0.44, 44], [20, 0.72, -0.98, 0.47, -0.64, -0.43, 0.45, 43]],
      "voit": "La corde de Toumandre, en enfilade. Fournaubin, sans manteau, rit en tirant. Toumandre ne force pas : il attend, puis tire avec elle."},
     {"id": "s03c", "de": 20, "a": 22, "nom": "Deux gardiens, un manteau", "repere": "Seuillan.head",
      "camera": [[20, 2.35, 1.25, -0.03, 0, 0.03, -0.2, 42], [22, 2.2, 1.17, -0.03, 0, 0.03, -0.19, 42]],
@@ -75,8 +76,8 @@
      "camera": [[24, 3.4, 0.2, 1.75, -14, -1, 3.2, 62], [26.5, 5.4, 0.2, 2.9, -21, -3, 9.6, 66], [29.5, 8.6, 0.3, 6.6, -29, -6, 15.0, 70], [32, 10.2, 0.4, 8.6, -31, -7, 17.2, 72]],
      "voit": "Troisième traction. La caméra monte derrière les musiciens : trois cordes, trois files, tout le quai, et la voile entière qui quitte le sol et se balance. On lit VADRILLE. À 32, l'écoute se tend et la toile claque."},
     {"id": "s05", "de": 32, "a": 48, "nom": "La voile", "repere": "mat", "tient_a": "mer",
-     "camera": [[32, 46, -52, 3, 3, -6, 14, 52], [40, 92, -78, 4.2, 3, -6, 7.5, 48], [48, 128, -96, 5, 3, -6, 3.5, 46]],
-     "voit": "Depuis l'eau. Trois cents lanternes, leur reflet cassé par la houle du pas. La caméra recule sans s'arrêter. À 40, toute la cité descend d'un souffle et remonte ; on comprend ce qui porte le quai.",
+     "camera": [[32, 46, -52, -2.2, 3, -6, 13, 54], [36, 70, -65.5, -2.4, 0, -7, 11.5, 53], [40, 97, -80, -2.7, -12, -15, 9, 53], [44, 116, -90, -2.9, -23, -24, 7, 54], [48, 128, -96, -3, -27.3, -26.9, 6.6, 54]],
+     "voit": "Depuis l'eau, en reculant. D'abord la voile pleine et la rue en fête ; puis la coque du Passe-Houle, et sous le quai le bord de la carapace, d'où la mer retombe en filets à chaque pas. À 36, une nuque grande comme une colline entre à gauche. Au pas de 40, elle plonge et remonte. À 43, son œil s'ouvre, et la fête brille dedans : c'est elle qui porte le quai. On recule encore ; le quai rapetisse, la tête non, elle est à plus d'un kilomètre.",
      "sous_titre": "l01"},
     {"id": "s06", "de": 48, "a": 56, "nom": "Deux secondes", "repere": "rambarde",
      "camera": [[48, -1.05, 0.72, 1.42, -0.30, -0.24, 1.07, 40], [52, -1.10, 0.68, 1.42, -0.27, -0.32, 1.10, 40], [54, -1.40, 0.62, 1.47, -0.10, -0.55, 1.28, 46], [56, -1.90, 0.72, 1.52, -0.04, -0.72, 1.42, 50]],
@@ -110,17 +111,17 @@
     {"id": "s09", "de": 72, "a": 105, "nom": "Le treizième", "repere": "rambarde", "tour": true, "sans_coupe": true, "arret_net": 80,
      "sens_camera": "[seconde, angle autour du héros, distance, hauteur, visée devant, visée à droite, visée en hauteur, champ] ; angle 0 devant lui, 90 à sa droite, 180 derrière",
      "camera": [[72, 18, 2.6, 1.46, 0, -0.3, 1.26, 40], [75.5, 88, 1.75, 1.52, 0, 0, 1.48, 36], [78.4, 146, 2.0, 1.66, 1.2, 0.5, 1.6, 46], [80, 177, 2.25, 1.7, 4, 2.26, 1.75, 47], [86, 177, 2.27, 1.7, 4, 2.26, 1.75, 47], [92.5, 179, 2.6, 1.74, 4, 1.5, 1.85, 52], [97, 184, 2.4, 1.74, 4, 1.0, 2.05, 52], [99.2, 214, 1.55, 1.84, 1.6, -0.25, 1.72, 50], [100.8, 258, 1.1, 1.66, 0.26, -0.34, 1.26, 50], [102.3, 306, 1.16, 1.46, 0.34, 0, 1.05, 54], [105, 338, 1.14, 1.42, 0.36, 0.02, 1.02, 54]],
-     "voit": "Un seul plan. 72 : le héros de face, Vadrille debout sur la rambarde, cadré sous l'épaule. 75,5 : le profil. 80 : derrière l'épaule droite ; le bras gauche sort du cadre, tendu par un poids que l'on ne voit pas. Le coup. Le bras remonte tout seul. Devant, tout le quai trébuche vers l'ouest et la voile se vide. 86 à 90 : plus rien. 88 : un enfant saute le pas qui ne vient pas, deux petits pieds sur les planches. 97 : la voile pendue, les noms pliés sur eux-mêmes ; on redescend le long du bras ; quatre doigts se défroissent sur la manche ; une lanterne dans chaque main ; la graine se referme et s'éteint."},
+     "voit": "Un seul plan. 72 : le héros de face, Vadrille debout sur la rambarde, cadré sous l'épaule. 75,5 : le profil. 80 : derrière l'épaule droite ; le bras gauche sort du cadre, tendu par un poids que l'on ne voit pas. Le coup. Le bras remonte tout seul. Devant, tout le quai trébuche vers l'ouest : un homme tombe dans les bras de son ami, une petite perchée sur les épaules de son père s'accroche à ses cheveux, et la voile se vide. 86 à 90 : plus rien. 88 : un enfant saute le pas qui ne vient pas, deux petits pieds sur les planches. 97 : la voile pendue, les noms pliés sur eux-mêmes ; on redescend le long du bras ; quatre doigts se défroissent sur la manche ; une lanterne dans chaque main ; la graine se referme et s'éteint."},
     {"id": "s10", "de": 105, "a": 110, "nom": "Celui que tu suis", "repere": "guide.hand_r",
      "camera": [[105, 1.45, 0.75, 0.40, -0.02, 0.0, 0.08, 38], [107.2, 1.42, 0.74, 0.40, -0.04, 0.0, 0.10, 38], [110, 1.50, 0.70, 0.55, -0.42, -0.12, 0.92, 38]],
-     "voit": "Toumandre, à genoux, la main à plat sur les planches. Ou les rubans de Voltebrise, tombés tous ensemble. Ou la boussole d'Arpemonde, un tour complet, puis le large.",
+     "voit": "Toumandre, à genoux, la main à plat sur les planches ; le falot de son équipe l'éclaire de côté, et l'on voit le fil du bois sous ses doigts. Ou les rubans de Voltebrise, tombés tous ensemble. Ou la boussole d'Arpemonde, un tour complet, puis le large.",
      "sous_titre": "l06|l07|l08"},
     {"id": "s11", "de": 110, "a": 115, "nom": "Huit cents ans", "repere": "Lampyrelle.head",
      "camera": [[110, 1.95, 0.35, -0.06, 0.0, 0.12, -0.05, 36], [115, 1.72, 0.30, -0.05, 0.0, 0.12, -0.05, 36]],
      "voit": "Lampyrelle, la corde morte dans la main, lève les yeux vers le phare, puis vers la mer plate.", "sous_titre": "l09"},
     {"id": "s12", "de": 115, "a": 120, "nom": "La Nuit immobile", "repere": "mat", "tient_a": "mer",
-     "camera": [[115, 128, -96, 5, 3, -6, 3.5, 46], [120, 128.4, -96.3, 5, 3, -6, 3.5, 46]],
-     "voit": "Exactement le cadre de 48. La mer est un miroir, le reflet n'est plus cassé. La voile pend. Dans les plis, des lettres énormes commencent à pâlir. Titre : La Nuit immobile."}
+     "camera": [[115, 128, -96, -3, -27.3, -26.9, 6.6, 54], [120, 128.4, -96.3, -3, -27.3, -26.9, 6.6, 54]],
+     "voit": "Exactement le cadre de 48. La mer est un miroir, le reflet n'est plus cassé. Plus un filet d'eau ne tombe de la carapace. L'œil est resté ouvert, et il ne bouge plus. La voile pend. Dans les plis, des lettres énormes commencent à pâlir. Titre : La Nuit immobile."}
   ],
   "lignes": [
     {"ligne": "l01", "phrases": [[34.0, 41.0]]},

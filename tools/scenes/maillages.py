@@ -23,7 +23,7 @@ ICI = Path(__file__).resolve().parent
 sys.path[:0] = [str(ICI), str(ICI / "apercu")]
 
 MIROIR = np.array([1., -1, 1])
-MATIERES = {0: "peau", 1: "toile", 2: "laine", 3: "cuir", 4: "cheveu", 5: "oeil", 6: "toile", 10: "bois", 11: "pierre", 12: "bois", 13: "pierre", 14: "bois", 15: "voile", 16: "papier", 17: "flamme", 18: "verre", 19: "metal", 20: "verre", 22: "toile", 23: "corde", 24: "liquide", 25: "pierre", 26: "faience", 27: "bois"}
+MATIERES = {0: "peau", 1: "toile", 2: "laine", 3: "cuir", 4: "cheveu", 5: "oeil", 6: "marque", 10: "bois", 11: "pierre", 12: "bois", 13: "pierre", 14: "bois", 15: "voile", 16: "papier", 17: "flamme", 18: "verre", 19: "metal", 20: "verre", 22: "toile", 23: "corde", 24: "liquide", 25: "pierre", 26: "faience", 27: "bois"}
 IRIS = [(.085, .045, .02), (.05, .028, .014), (.10, .085, .035), (.055, .075, .085), (.05, .07, .04)]
 
 

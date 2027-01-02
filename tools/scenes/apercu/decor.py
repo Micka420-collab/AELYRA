@@ -10,7 +10,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from rendu import BOIS, CORDE, EAU, FAIENCE, FENETRE, FEUILLE, FLAMME, LIQUIDE, METAL, MUR, NOIR, PAPIER, PAVE, PIERRE, PLANCHE, TOIT, TOILE, CUIR, VERRE, VOILE  # noqa: E402
+from rendu import BOIS, CORDE, EAU, FAIENCE, FENETRE, FEUILLE, FLAMME, LIQUIDE, METAL, MUR, NOIR, PAPIER, PAVE, PIERRE, PLANCHE, TOIT, LAINE, TOILE, CUIR, VERRE, VOILE  # noqa: E402
 
 AMBRE = np.array([1., .47, .14])          # le verre et le papier, tels qu'on les voit
 LUEUR = np.array([1., .60, .27])          # ce qu'ils éclairent
@@ -19,6 +19,9 @@ IVOIRE, FER, OR = (.44, .39, .30), (.075, .07, .068), (.62, .40, .16)
 
 
 # ---- formes
+HAUT3 = np.array([0, 0, 1.])
+
+
 def maille(v, n, c, m, t, r=None):
     v = np.asarray(v, np.float32)
     return {"v": v, "n": np.asarray(n, np.float32), "c": np.broadcast_to(np.asarray(c, np.float32), v.shape), "r": v if r is None else np.asarray(r, np.float32), "m": np.broadcast_to(np.int64(m), len(v)), "t": np.asarray(t, np.int64)}
@@ -125,6 +128,21 @@ def lanterne_fer(h=.34, l=.105, c=AMBRE * 1.5):
     return coller(f)
 
 
+def falot(ruban):
+    """Le falot qu'une équipe pose au bout de sa corde, pour voir où mettre les pieds. Chaque équipe y noue un bout d'étoffe à sa couleur. Origine : sous le socle."""
+    z = .165
+    f = [placer(lanterne_fer(.20, .066), (0, 0, z)), tourne([(0, .0), (.078, .0), (.080, .012), (.070, .022), (.052, .040), (.056, .058), (0, .058)], FER, METAL, 18)]
+    f += [tube([(.060 * math.cos(a), .060 * math.sin(a), .058), (.076 * math.cos(a), .076 * math.sin(a), .13), (.074 * math.cos(a), .074 * math.sin(a), .24)], .0034, FER, METAL, 5) for a in np.arange(4) * 1.571 + .5]
+    a = np.linspace(0, np.pi, 13)
+    f.append(tube(np.stack([.012 + 0 * a, .078 * np.cos(a), .255 + .030 * np.sin(a) * np.cos(.6) + .0 * a], 1), .0038, FER, METAL, 6))          # l'anse, rabattue
+    for k, l in enumerate((.075, .058)):                     # le bout d'étoffe, effiloché au bord
+        s = np.linspace(0, 1, 9)
+        c = np.stack([.060 + .018 * np.sin(s * 5 + k), .030 + k * .016 + .010 * np.sin(s * 7 + k * 2), .262 - l * s], 1)
+        d = np.array([.35, .94, 0]) * .0085
+        f.append(maille(np.concatenate([c - d, c + d]), np.tile([.94, -.35, 0], (18, 1)), ruban, TOILE, [q for i in range(8) for q in ((i, i + 1, i + 10), (i, i + 10, i + 9))]))
+    return coller(f)
+
+
 def anse():
     """L'anse d'une lanterne portée. Origine : la main."""
     return [tube([(0, s * y, z) for y, z in ((0, -.005), (.03, -.02), (.055, -.06), (.05, -.13))], .0035, FER, METAL, 5) for s in (1, -1)]
@@ -168,6 +186,78 @@ def lanterne_graine(t=0., ouverte=1.):
 
 
 # ---- objets tenus
+def beignet_mordu(o, R, rayon=.0235, gros=.0125, graine=0, mordu=False):
+    """Un anneau de pâte frite : brun dessus et dessous, clair à la taille, du sucre, et la marque des dents si on l'a entamé."""
+    g = np.random.default_rng([77, graine])
+    a, b = np.meshgrid(np.linspace(0, 2 * np.pi, 41), np.linspace(0, 2 * np.pi, 19), indexing="ij")
+    bosse = 1 + .07 * np.sin(a * 3 + graine) + .05 * np.sin(a * 5 + b * 2) + .03 * np.sin(a * 11 + b * 5)
+    r = gros * bosse
+    p = np.stack([(rayon + r * np.cos(b)) * np.cos(a), (rayon + r * np.cos(b)) * np.sin(a), r * np.sin(b) * .92], -1)
+    c = np.array([.40, .185, .058]) * (1 - .22 * np.sin(a * 7 + b * 3)[..., None] ** 2)
+    c = c + (np.array([.66, .46, .22]) - c) * np.exp(-(np.sin(b) / .22) ** 2)[..., None] * (np.cos(b) > 0)[..., None]
+    if mordu:                                                # trois arcs de dents ; dessous, la mie
+        for x, y in ((rayon + .010, -.012), (rayon + .014, .004), (rayon + .006, .018)):
+            d = np.hypot(p[..., 0] - x, p[..., 1] - y)
+            k = d < .0135
+            e = np.stack([p[..., 0] - x, p[..., 1] - y], -1) / (d[..., None] + 1e-9)
+            p[k, :2] = (np.array([x, y]) + e * .0135)[k]
+            c[k] = np.array([.72, .55, .31]) * (.8 + .3 * g.random((int(k.sum()), 1)))
+    n = np.cross(np.gradient(p, axis=0), np.gradient(p, axis=1))
+    n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-12
+    k = np.arange(a.size).reshape(a.shape)
+    q = np.stack([k[:-1, :-1], k[1:, :-1], k[1:, 1:], k[:-1, 1:]], -1).reshape(-1, 4)
+    m = maille(p.reshape(-1, 3), n.reshape(-1, 3), c.reshape(-1, 3), LAINE, np.concatenate([q[:, :3], q[:, [0, 2, 3]]]))
+    i = g.choice(np.flatnonzero(n.reshape(-1, 3)[:, 2] > .1), 46)
+    return placer(coller(m, sucre(p.reshape(-1, 3)[i], n.reshape(-1, 3)[i], g)), o, R=R)
+
+
+def sucre(p, n, g):
+    """Des grains de sucre : de petits cubes de travers, trois à six dixièmes de millimètre."""
+    b = np.stack(np.meshgrid([-1., 1], [-1., 1], [-1., 1], indexing="ij"), -1).reshape(-1, 3)
+    f = np.array([[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]])
+    v, t = [], []
+    for k, (o, d) in enumerate(zip(p, n)):
+        q = np.linalg.qr(g.normal(size=(3, 3)))[0]
+        v.append(o + d * .0003 + b @ q * g.uniform(.00035, .0007))
+        t.append(f + 8 * k)
+    v = np.concatenate(v)
+    return maille(v, np.tile(b / math.sqrt(3), (len(p), 1)), (.86, .84, .80), FAIENCE, np.concatenate(t))
+
+
+def papier_gras():
+    """Le papier des beignets : une feuille froissée que l'on tient en berceau. La friture a traversé dessous, le sucre est resté au fond des plis.
+    Origine : le creux de la main ; z sort de la paume, x suit les doigts."""
+    g = np.random.default_rng(1306)
+    u, w = np.meshgrid(np.linspace(-1, 1, 47), np.linspace(-1, 1, 43), indexing="ij")
+    x, y = .086 * u, .074 * w
+    z = .030 * u ** 2 + .052 * np.abs(w) ** 1.7 - .036
+    for _ in range(26):                                      # des plis droits : le papier casse, il n'ondule pas
+        a, c = g.uniform(0, np.pi), g.uniform(-.9, .9)
+        d = np.cos(a) * u + np.sin(a) * w - c
+        z = z + g.normal(0, .0038) * np.maximum(1 - np.abs(d) / g.uniform(.12, .5), 0)
+    bord = np.maximum(np.abs(u), np.abs(w)) ** 6
+    x, y = x * (1 - .10 * np.abs(w) ** 2 * bord) + .004 * np.sin(w * 7) * bord, y * (1 - .16 * np.abs(u) ** 3)
+    p = np.stack([x, y, z], -1)
+    n = np.cross(np.gradient(p, axis=0), np.gradient(p, axis=1))
+    n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-12
+    c = np.array([.56, .49, .37]) * (.90 + .16 * np.sin(u * 23 + w * 9)[..., None] * np.sin(w * 31)[..., None] * .4)
+    for cx, cy, r in ((-.024, -.014, .036), (.026, .016, .033), (.050, -.030, .013), (-.060, .030, .009), (.010, -.050, .007)):
+        d = np.hypot(x - cx, y - cy) / r + .10 * np.sin(np.arctan2(y - cy, x - cx) * 5 + cx * 90)
+        k = np.clip((1.05 - d) / .10, 0, 1)[..., None]
+        c = c * (1 - k) + np.array([.27, .175, .075]) * k    # la tache : plus sombre, et bordée net
+    k = np.arange(u.size).reshape(u.shape)
+    q = np.stack([k[:-1, :-1], k[1:, :-1], k[1:, 1:], k[:-1, 1:]], -1).reshape(-1, 4)
+    feuille = maille(p.reshape(-1, 3), n.reshape(-1, 3), c.reshape(-1, 3), TOILE, np.concatenate([q[:, :3], q[:, [0, 2, 3]]]), np.zeros((u.size, 3)))      # un papier n'a pas de trame
+    i = g.choice(np.flatnonzero((np.hypot(x, y) < .075).ravel()), 130)
+    return coller(feuille, sucre(p.reshape(-1, 3)[i], n.reshape(-1, 3)[i], g), beignet_mordu((-.024, -.014, -.015), _rot(14, 8) @ np.array([[.34, .94, 0], [-.94, .34, 0], [0, 0, 1]]), graine=1, mordu=True), beignet_mordu((.027, .015, -.008), _rot(-24, 20), graine=2))
+
+
+def _rot(a, b):
+    """Incliné de a degrés autour de x, puis de b autour de y."""
+    a, b = math.radians(a), math.radians(b)
+    return np.array([[math.cos(b), 0, math.sin(b)], [0, 1, 0], [-math.sin(b), 0, math.cos(b)]]) @ np.array([[1, 0, 0], [0, math.cos(a), -math.sin(a)], [0, math.sin(a), math.cos(a)]])
+
+
 def objets():
     d = {"chope": coller(tourne([(0, .0), (.036, 0), (.041, .004), (.040, .10), (.042, .112), (.037, .112), (.036, .096), (0, .096)], B2, BOIS, 14, (0, 0, -.055)), tourne([(.0418, .018), (.0425, .024), (.0418, .03)], FER, METAL, 14, (0, 0, -.055)), tourne([(.0418, .08), (.0425, .086), (.0418, .092)], FER, METAL, 14, (0, 0, -.055)),
                          {**tourne([(.036, .099), (0, .099)], (.055, .008, .012), LIQUIDE, 14, (0, 0, -.055))}),
@@ -189,8 +279,7 @@ def objets():
     n *= np.sign(n[:, 2:] + 1e-9)
     pan = maille(p.reshape(-1, 3), n / np.linalg.norm(n, axis=1, keepdims=True), (.055, .075, .11), TOILE, np.concatenate([q[:, :3], q[:, [0, 2, 3]]]))
     d["manteau"] = coller(pan, placer(pan, (0, 0, -.035), ech=.97), [tourne([(0, 0), (.011, .002), (.009, .006), (0, .008)], OR, METAL, 8, (.03, -.12 + .07 * i, .075)) for i in range(3)])
-    beignet = lambda o: coller([placer(tourne([(.030 + .016 * math.cos(a), .016 * math.sin(a)) for a in np.linspace(0, 2 * np.pi, 9)], (.44, .22, .08), CUIR, 14), o)])
-    d["papier"] = coller(placer(facette((-.055, -.05, -.04), (.11, 0, 0), (0, .10, 0), (.56, .50, .40), TOILE), (0, 0, 0)), placer(facette((-.055, .05, -.04), (.11, 0, 0), (0, .035, .06), (.56, .50, .40), TOILE), (0, 0, 0)), placer(facette((-.055, -.05, -.04), (.11, 0, 0), (0, -.035, .06), (.56, .50, .40), TOILE), (0, 0, 0)), beignet((-.02, -.012, -.018)), beignet((.022, .014, .004)))
+    d["papier"] = papier_gras()
     # instruments
     ame = lambda s, e, c: coller(*(maille(np.concatenate([np.column_stack([s, np.full(len(s), z)]), [[*s.mean(0), z]]]), np.tile([0, 0, sg], (len(s) + 1, 1)), c, BOIS, [(i, (i + 1) % len(s), len(s)) for i in range(len(s))]) for z, sg in ((e, 1), (-e, -1))), maille(np.concatenate([np.column_stack([s, np.full(len(s), z)]) for z in (e, -e)]), np.tile(np.column_stack([(s - s.mean(0)) / np.linalg.norm(s - s.mean(0), axis=1, keepdims=True), np.zeros(len(s))]), (2, 1)), c, BOIS, [q for i in range(len(s)) for q in ((i, (i + 1) % len(s), len(s) + i), ((i + 1) % len(s), len(s) + (i + 1) % len(s), len(s) + i))]))
     a = np.linspace(0, 2 * np.pi, 33)[:-1]
@@ -321,6 +410,63 @@ def tabouret(x, y, h, r=.17):
     return coller(tourne([(0, h - .04), (r, h - .04), (r + .006, h - .02), (r, h), (0, h)], B2, BOIS, 14, (x, y, 0)), [tube([(x + math.cos(a) * r * .6, y + math.sin(a) * r * .6, h - .03), (x + math.cos(a) * r * 1.15, y + math.sin(a) * r * 1.15, 0)], .016, B1, BOIS, 6) for a in (.5, 2.6, 4.7)])
 
 
+def coque(li, mer, demi=13., bau=2.6):
+    """Le Passe-Houle, bord à quai : la lisse passe par le repère, la poupe est à l'est, ses trois fenêtres éclairées."""
+    u = np.linspace(-1, 1, 61)
+    b = bau * np.where(u < 0, 1 - .96 * np.abs(u) ** 2.6, 1 - .24 * np.abs(u) ** 2.5)
+    x, yc = li[0] + demi * u, li[1] + .02 + bau
+    lisse = 1.0 + np.where(u < 0, .9, 1.5) * np.abs(u) ** 3.2
+    h = np.array([0, .05, .10, .16, .22, .28, .34, .40, .46, .52, .58, .64, .70, .76, .82, .88, .94, 1.])
+    w = np.interp(h, [0, .05, .16, .30, .50, .80, 1.], [.02, .30, .70, .93, 1., .99, .965])
+    quille = mer - 2.3 + 1.1 * np.clip(np.abs(u) - .5, 0, 1) ** 1.6
+    f = []
+    for c in (-1, 1):
+        v = np.stack([np.repeat(x[:, None], len(h), 1), yc + c * b[:, None] * (w + (1 - w) * np.clip(-u[:, None] - .6, 0, 1) * .0), quille[:, None] + (lisse - quille)[:, None] * h], -1)
+        teinte = np.zeros_like(v)
+        for j, k in enumerate(h):
+            z = v[:, j, 2]
+            base = np.where((np.abs(k - .76) < .035)[..., None], (.30, .20, .08), np.where((k > .8)[..., None] if isinstance(k, np.ndarray) else k > .8, (.045, .075, .11), (.030, .026, .022)))
+            sale = np.clip((mer + .9 - z) / .8, 0, 1)[:, None]
+            teinte[:, j] = base * (1 - sale) + np.array([.018, .030, .015]) * sale
+        i = np.arange(len(x) * len(h)).reshape(len(x), len(h))
+        q = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
+        n = np.cross(np.gradient(v, axis=0), np.gradient(v, axis=1)) * -c
+        n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-9
+        f.append(maille(v.reshape(-1, 3), n.reshape(-1, 3), teinte.reshape(-1, 3), BOIS, np.concatenate([q[:, :3], q[:, [0, 2, 3]]])))
+        bord = np.stack([x, yc + c * b * .965, lisse], 1)
+        f.append(tube(bord, .045 if c < 0 else .05, B2, BOIS, 8))
+        for k in (.76,):
+            f.append(tube(np.stack([x, yc + c * b * 1.0, quille + (lisse - quille) * k], 1), .07, (.30, .20, .08), BOIS, 6))
+    f.append(facette((x[6], yc - bau * .93, 0), (x[-2] - x[6], 0, 0), (0, bau * 1.86, 0), (.27, .19, .13), PLANCHE, 1., (0, 0, 1)))
+    # le tableau : trois fenêtres, un filet d'or, le fanal
+    e, l, z0, z1 = x[-1], b[-1] * .97, quille[-1], lisse[-1]
+    f.append(facette((e + .01, yc - l, z0), (0, 2 * l, 0), (0, 0, z1 - z0), (.032, .030, .030), BOIS, 1., (1, 0, 0)))
+    for k in (-1, 0, 1):
+        f += [boite((e + .05, yc + k * 1.12, -1.15), (.08, .86, 1.12), (.30, .20, .08)), facette((e + .10, yc + k * 1.12 - .35, -1.62), (0, .70, 0), (0, 0, .94), AMBRE * [1, 1.05, 1.1] * .9, FENETRE, 1., (1, 0, 0), (2., 3., .37 + .2 * k))]
+    for z in (-1.95, -.35, .62):
+        f.append(boite((e + .05, yc, z), (.07, 2 * l, .07), (.30, .20, .08)))
+    f += [placer(lanterne_fer(.62, .20), (e + .25, yc, z1 + .75)), tube([(e, yc, z1), (e + .25, yc, z1 + .30)], .03, FER, METAL, 6)]
+    # deux mâts, leurs voiles serrées, leurs haubans, le beaupré
+    for dx, ht, r in ((2.6, 17.5, .17), (-5.2, 14.5, .15)):
+        m = np.array([li[0] + dx, yc - .7 if dx > 0 else yc, 0])
+        f.append(tube([m, m + [0, 0, ht]], [r, r * .55], B2, BOIS, 10))
+        for z, lg in ((ht * .50, 4.4), (ht * .80, 3.2)):
+            k = np.linspace(-1, 1, 15)
+            f += [tube([m + [-.25, -lg * .5, z], m + [-.25, lg * .5, z]], [.06, .06], B1, BOIS, 7), tube(np.stack([np.full(15, m[0] - .28), m[1] + k * lg * .46, z + .13 - .05 * np.abs(np.sin(k * 9))], 1), .12, (.34, .30, .22), TOILE, 8)]
+        for s in (-1, 1):
+            for o in (-1.3, 0, 1.3):
+                f.append(tube([m + [0, 0, ht * .9], (m[0] + o, yc + s * bau * .95, 1.0)], .014, (.12, .10, .08), CORDE, 4))
+    f += [tube([(x[3], yc, .9), (x[0] - 4.6, yc, 3.1)], [.13, .06], B2, BOIS, 8), tube([(x[0] - 4.4, yc, 3.0), (li[0] - 5.2, yc, 13.)], .014, (.12, .10, .08), CORDE, 4)]
+    # les amarres qui montent au quai, et les défenses de chanvre entre les deux bois
+    for a, c in (((x[4], yc - b[4] * .9, 1.2), (li[0] - 16.5, 16.5, .35)), ((x[-5], yc - b[-5] * .9, 1.6), (li[0] + 15.0, 16.5, .35))):
+        a, c = np.array(a, float), np.array(c, float)
+        k = np.linspace(0, 1, 9)[:, None]
+        f.append(tube(a + (c - a) * k - HAUT3 * .5 * (4 * k * (1 - k)), .028, (.32, .25, .15), CORDE, 7))
+    for o in (-7., -2.6, 3.4, 8.):
+        f.append(placer(tourne([(0, -.42), (.14, -.34), (.19, 0), (.14, .34), (0, .42)], (.24, .18, .11), CORDE, 12), (li[0] + o, li[1] - .28, -.75)))
+    return f
+
+
 def quai(sc):
     """Rend (maillages fixes, lampes fixes). sc : la scène, pour les repères."""
     f, L, _ = _quai(sc)
@@ -342,7 +488,7 @@ def _quai(sc):
     f += [facette((-178, .3, 0), (62, 0, 0), (0, 16.5, 0), (.30, .215, .145), PLANCHE, 1., (0, 0, 1)), facette((-178, -8.5, 0), (62, 0, 0), (0, 8.8, 0), (.27, .28, .31), PAVE, 1., (0, 0, 1)), facette((-118, -40, 0), (60, 0, 0), (0, 58, 0), (.26, .26, .28), PAVE, 3., (0, 0, 1))]
     f += [boite((-147, 16.75, -.16), (62, .30, .34), B1), boite((-147, .3, .02), (62, .16, .06), (.30, .29, .27), PIERRE)]
     for x in np.arange(-177, -117, 3.1):
-        f.append(tube([(x, 16.6, .05), (x + .05, 16.7, -3)], .17, B3, BOIS, 9))
+        f.append(tube([(x, 16.6, .05), (x + .05, 16.7, sc.mer - .6)], .17, B3, BOIS, 9))
     # la rambarde
     for x in np.arange(-176.5, -117, 2.25):
         if not -149.6 < x < -144.4:
@@ -375,8 +521,10 @@ def _quai(sc):
         f += [boite((x, y, z + h / 2 - 6), (l, l, h + 12), np.array([.10, .10, .12]), MUR, pas=6)]
         for s in (-1, 1):
             f.append(facette((x - l / 2 - .3, y + s * (l / 2 + .3), z + h), (l + .6, 0, 0), (0, -s * (l / 2 + .3), l * .55), (.06, .065, .08), TOIT, 6, (0, s, 1)))
-        for k in range(g.integers(2, 8)):
-            f.append(facette((x + g.uniform(-l / 2 + .4, l / 2 - 1.2), y + l / 2 + .03, z + g.uniform(.8, h - 1.6)), (.8, 0, 0), (0, 0, 1.1), AMBRE * [1, 1.1, 1.3] * g.uniform(.3, .8), FENETRE, 3, (0, 1, 0), (2., 3., g.random())))
+        for k in range(g.integers(4, 11)):               # soir de fête : presque toutes les maisons sont éclairées
+            f.append(facette((x + g.uniform(-l / 2 + .4, l / 2 - 1.2), y + l / 2 + .03, z + g.uniform(.8, h - 1.6)), (.8, 0, 0), (0, 0, 1.1), AMBRE * [1, 1.1, 1.3] * g.uniform(.3, .95), FENETRE, 3, (0, 1, 0), (2., 3., g.random())))
+        if i % 3 == 0:
+            L.append([x + l * .6, y + l / 2 + 1.2, z + 2.2, 13, *(LUEUR * g.uniform(1.6, 3.4)), .07])
     # le phare
     f += [tourne([(3.1, 0), (2.9, 5), (2.5, 11), (2.45, 12.6), (3.0, 12.7), (3.0, 13.0), (1.7, 13.0)], IVOIRE, MUR, 20, (-176.0, -2.7, 0)), tourne([(2.5, 15.0), (1.9, 15.3), (.3, 17.0), (0, 17.6)], (.16, .17, .20), TOIT, 20, (-176.0, -2.7, 0))]
     f += [tube([(-176 + 2 * math.cos(a), -2.7 + 2 * math.sin(a), 13), (-176 + 2 * math.cos(a), -2.7 + 2 * math.sin(a), 15.1)], .07, FER, METAL, 6) for a in np.arange(8) * .785]
@@ -487,18 +635,7 @@ def _quai(sc):
     # le Passe-Houle, amarré
     bornes["passe_houle"] = len(f)
     li = r["lisse"]
-    u = np.linspace(-1, 1, 25)
-    bord = np.stack([li[0] + 6.4 * u, li[1] + .02 + 1.9 * np.abs(u) ** 3.2, np.zeros(25)], 1)
-    for h0, h1, e in ((-1.3, -.35, .25), (-.35, .45, .05), (.45, .98, 0.)):
-        v = np.concatenate([bord + [0, e, h0], bord + [0, e * .3, h1]])
-        k = np.arange(50).reshape(2, 25)
-        q = np.stack([k[0, :-1], k[0, 1:], k[1, 1:], k[1, :-1]], -1)
-        f.append(maille(v, np.tile([0, -1., -.1], (50, 1)), (.10, .13, .16) if h0 > -1 else (.07, .06, .055), BOIS, np.concatenate([q[:, :3], q[:, [0, 2, 3]]])))
-    f += [tube(bord + [0, 0, 1.0], .045, B2, BOIS, 8), facette((li[0] - 5.4, li[1] + .05, 0), (10.8, 0, 0), (0, 4.0, 0), (.27, .19, .13), PLANCHE, 1., (0, 0, 1)), tube([(li[0] + 2.6, li[1] + 1.9, 0), (li[0] + 2.6, li[1] + 1.9, 7.5)], [.11, .07], B2, BOIS, 9)]
-    bord2 = np.stack([li[0] + 6.4 * u, li[1] + 4.0 - 1.9 * np.abs(u) ** 3.2, np.full(25, .9)], 1)
-    f += [tube(bord2, .05, B2, BOIS, 7)] + [tube([p * [1, 1, 0], p], .03, B1, BOIS, 5) for p in bord2[::3]]
-    for s in (-1, 1):
-        f.append(tube([(li[0] + 2.6, li[1] + 1.9, 7.3), (li[0] + 2.6 + s * 3.4, li[1] + .25, 1.0)], .012, (.12, .10, .08), CORDE, 4))
+    f += coque(li, sc.mer)
     p = np.array([li[0] + 1.25, li[1] + 1.55, 1.75])
     f += [placer(lanterne_fer(), p), tube([p + [0, 0, .25], p + [1.35, .35, .5]], .008, FER, METAL, 4)]
     amb(p, 1.2, 5)
@@ -517,17 +654,20 @@ def _quai(sc):
     for x, y, h, n in ((-142.6, -5.6, 6.2, 21), (-134.0, -5.8, 5.6, 22), (-125.6, -5.4, 6.4, 23), (-118.6, 15.4, 5.4, 24)):
         f += [erable(x, y, h, n), boite((x, y, .25), (1.5, 1.5, .5), (.34, .32, .29), PIERRE), boite((x, y, .50), (1.3, 1.3, .06), (.05, .035, .025), NOIR)]
     # la mer
-    for (x0, x1, y0, y1), pas in (((-182, -60, 16.9, 62), 2.), ((-520, -182, -260, 320), 16.), ((-182, 90, 62, 320), 12.)):
-        f.append(facette((x0, y0, -1.25), (x1 - x0, 0, 0), (0, y1 - y0, 0), (.01, .02, .03), EAU, pas, (0, 0, 1)))
+    for (x0, x1, y0, y1), pas in (((-182, -60, 9., 62), 2.), ((-520, -182, -260, 320), 16.), ((-182, 90, 62, 320), 12.), ((-6500, -520, -3000, 3000), 250.), ((-520, 90, 320, 3000), 120.)):
+        f.append(facette((x0, y0, sc.mer), (x1 - x0, 0, 0), (0, y1 - y0, 0), (.01, .02, .03), EAU, pas, (0, 0, 1)))
     return f, np.array(L, float), bornes
 
 
 _fixes = None
 
 
+EQUIPES = {"kwang": (.56, .40, .09), "yin": (.20, .36, .19), "voyageur": (.09, .21, .40)}          # la couleur que chaque équipe noue à son falot
+
+
 def objets_fixes():
     global _fixes
-    _fixes = _fixes or objets()
+    _fixes = _fixes or objets() | {f"falot_{v}": falot(c) for v, c in EQUIPES.items()}
     return _fixes
 
 
