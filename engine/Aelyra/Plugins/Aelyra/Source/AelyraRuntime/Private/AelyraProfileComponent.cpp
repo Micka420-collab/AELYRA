@@ -164,8 +164,6 @@ void UAelyraProfileComponent::Mirror(const aelyra::Realm& Realm)
 	}
 }
 
-#undef AELYRA_SET
-
 // ---------------------------------------------------------------- demandes
 
 void UAelyraProfileComponent::Request(const FString& Verb, const TArray<FString>& Args) { ServerRequest(Verb, Args); }
@@ -210,6 +208,8 @@ void UAelyraProfileComponent::SetChoosing(bool bNow)
 	AELYRA_SET(bChoosing, bool(bNow));
 	if (IsLocal()) OnRep_Revision();
 }
+
+#undef AELYRA_SET
 
 void UAelyraProfileComponent::ClientReply_Implementation(const FString& Verb, bool bOk, const FString& Why, FName What) { OnReply.Broadcast(Verb, bOk, Why, What); }
 

@@ -3,6 +3,7 @@
 #include "AelyraCharacter.h"
 #include "AelyraCombatComponent.h"
 #include "AelyraCreature.h"
+#include "AelyraData.h"
 #include "AelyraRealmSubsystem.h"
 #include "Engine/HitResult.h"
 #include "Engine/World.h"

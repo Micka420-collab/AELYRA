@@ -3,6 +3,7 @@
 #include "AelyraCharacter.h"
 #include "AelyraCombatComponent.h"
 #include "AelyraCreature.h"
+#include "AelyraData.h"
 #include "AelyraFocusComponent.h"
 #include "AelyraInteractableComponent.h"
 #include "AelyraMovementComponent.h"

@@ -16,7 +16,7 @@ DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAelyraCueSignature, const FAelyraCu
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FAelyraRefusedSignature, FName, What, const FString&, Why);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAelyraVitalsSignature);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FAelyraGestureSignature, const FAelyraGesture&, Gesture, EAelyraBeat, Beat);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FAelyraStateSignature, EAelyraStatus, State, bool, bOn, float, Until);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_ThreeParams(FAelyraStatusSignature, EAelyraStatus, State, bool, bOn, float, Until);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FAelyraGroundSignature, const FAelyraGround&, Ground, bool, bOn);
 
 UCLASS(ClassGroup = "Aelyra", meta = (BlueprintSpawnableComponent))
@@ -69,7 +69,7 @@ public:
 	// relire `Gesture`.
 	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraGestureSignature OnGesture;
 	// Un état commence, est prolongé, ou finit. Une seule annonce, même posé par plusieurs à la fois.
-	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraStateSignature OnState;
+	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraStatusSignature OnState;
 	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraGroundSignature OnGround;
 
 	// -- demandes du joueur local. Refusées d'emblée si l'état connu suffit à le savoir.

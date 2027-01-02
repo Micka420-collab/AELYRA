@@ -216,6 +216,102 @@ static void hooks(const Reference& ref) {
     if (failures == before) std::printf("OK places rendues, murs, positions de l'hôte et sorties\n");
 }
 
+// Des règles qu'aucune trace ne distingue : où part une ligne, ce que touche un éclat d'écho, et un élan qui n'a pas où aller.
+static void aims(const Reference& ref) {
+    int before = failures;
+    std::string error;
+    Stats hero, bell, crab;
+    expect(ref.character({"blade", "", 20, {}, {}, {}}, hero, error) && ref.character({"necromancer", "", 20, {}, {}, {}}, bell, error) &&
+           ref.creature("keel_crab", "base", 0, 1, 1, crab, error), error);
+    crab.speed = 0;
+    crab.abilities.clear();
+    Ability line;
+    for (auto& ab : hero.abilities) if (ab.shape == Shape::Line && !ab.needs_guard && !ab.needs_echo && line.id.empty()) line = ab;
+    expect(!line.id.empty(), "aucune ligne");
+    auto hurt = [](Combat& f, int uid) { return f.find(uid)->hp < f.find(uid)->hp_max; };
+    auto wait = [](Combat& f, double seconds) { for (double end = f.now() + seconds; f.now() < end;) f.step(); };
+
+    // Une ligne vise la cible choisie, même quand un lieu est donné en plus.
+    {
+        Combat f(ref, 1);
+        const int p = f.add_player(hero, 0, 0).uid, chosen = f.add_creature(crab, 0, 4).uid, other = f.add_creature(crab, 4, 0).uid;
+        const std::pair<double, double> there(4, 0);
+        expect(f.cast(p, line.id, chosen, &there).ok, line.id + " refusée");
+        wait(f, line.cast + .5);
+        expect(hurt(f, chosen) && !hurt(f, other), "la ligne part vers le lieu, pas vers la cible");
+    }
+    // Poussé pendant qu'il prépare, un joueur ramène sa ligne sur le lieu visé. Une créature garde celle qu'elle a annoncée, et un joueur son cône.
+    for (int who = 0; who < 3; ++who) {
+        Ability ab = line;
+        ab.cast = .5;
+        ab.range = 9;
+        if (who == 2) { ab.shape = Shape::Cone; ab.cos_half = std::cos(.3); }
+        Combat f(ref, 1);
+        Stats one = who == 1 ? crab : hero, still = who == 1 ? hero : crab;
+        one.abilities = {ab};
+        still.abilities.clear();
+        if (who == 1) { one.aggro = 30; one.leash = 90; }
+        const auto add = [&](const Stats& stats, bool player, double x, double y) { return player ? f.add_player(stats, x, y).uid : f.add_creature(stats, x, y).uid; };
+        const int u = add(one, who != 1, 0, 0), aimed = add(still, who == 1, 5, 0), beside = add(still, who == 1, 5, 4);
+        if (who == 1) { f.find(u)->threat[aimed] = 99; for (int i = 0; i < 100 && !f.find(u)->acting; ++i) f.step(); }
+        else expect(f.cast(u, ab.id, aimed).ok, "visée refusée");
+        expect(f.find(u)->acting, "rien ne se prépare");
+        f.find(u)->y = 4;
+        f.find(u)->driven = true;
+        wait(f, .7);
+        expect(hurt(f, aimed) == (who == 0) && hurt(f, beside) == (who != 0), who == 0 ? "la ligne du joueur ne revient pas sur le lieu visé" : who == 1 ? "la ligne annoncée par une créature tourne" : "un cône tourne après l'annonce");
+    }
+    // Un écho qui éclate touche dès le bord du corps de l'ennemi.
+    {
+        const Ability* burst = nullptr;
+        double radius = 0;
+        for (auto& ab : bell.abilities) for (auto& e : ab.effects) if (ab.needs_echo && e.radius > 0 && !burst) { burst = &ab; radius = e.radius; }
+        expect(burst, "aucun éclat d'écho");
+        for (double off : {-.05, .05}) {
+            Combat f(ref, 1);
+            const int p = f.add_player(bell, 0, 0).uid, c = f.add_creature(crab, 4, 0).uid;
+            for (int i = 0; i < 400 && f.units.size() < 3; ++i) { for (const char* id : {"ab_bell_1", "ab_bell_3"}) f.cast(p, id, c); f.step(); }
+            expect(f.units.size() > 2, "aucun écho");
+            wait(f, 2);
+            Unit &echo = *f.units[2], &foe = *f.find(c), &me = *f.find(p);
+            echo.stats.abilities.clear();
+            echo.driven = foe.driven = true;
+            me.cooldowns.clear();
+            me.endurance = ref.rules.endurance_max;
+            me.gauge = me.stats.gauge_max;
+            foe.hp = foe.hp_max;
+            foe.statuses.clear();
+            echo.x = 6; echo.y = 0;
+            foe.x = 6; foe.y = radius + crab.radius + off;
+            f.zones.clear();
+            expect(echo.alive && f.cast(p, burst->id, c).ok, "éclat refusé");
+            size_t hits = 0;
+            for (double end = f.now() + burst->cast + .3; f.now() < end;) { f.events.clear(); f.step(); for (auto& e : f.events) hits += e.kind == "damage" && e.uid == c && e.id == burst->id; }
+            expect((hits > 0) == (off < 0), off < 0 ? "l'éclat ignore le bord de l'ennemi" : "l'éclat va trop loin");
+        }
+    }
+    // Une créature déjà au contact ne s'élance pas.
+    {
+        Stats one = crab;
+        Ability ab = line;
+        Effect rush;
+        rush.type = Fx::Dash;
+        rush.on = On::Self;
+        rush.distance = 5;
+        ab.cast = .2;
+        ab.effects = {rush};
+        one.abilities = {ab};
+        one.aggro = 30;
+        Combat f(ref, 1);
+        const int u = f.add_creature(one, 0, 0).uid, p = f.add_player(hero, one.radius + hero.radius + .2, 0).uid;
+        f.find(u)->threat[p] = 9;
+        bool prepared = false, dashed = false;
+        for (int i = 0; i < 60; ++i) { f.step(); prepared |= f.find(u)->acting; dashed |= f.find(u)->dashing; }
+        expect(prepared && !dashed, "un élan de longueur nulle la fige");
+    }
+    if (failures == before) std::printf("OK visées, éclat d'écho et élan nul\n");
+}
+
 // Ce que le moteur doit refuser, quoi que demande un client.
 static void limits(const Reference& ref) {
     int before = failures;
@@ -521,6 +617,7 @@ int main(int argc, char** argv) {
     refusals(ref);
     hooks(ref);
     limits(ref);
+    aims(ref);
     regressions(ref);
     if (failures) { std::printf("%d échec(s)\n", failures); return 1; }
     return 0;

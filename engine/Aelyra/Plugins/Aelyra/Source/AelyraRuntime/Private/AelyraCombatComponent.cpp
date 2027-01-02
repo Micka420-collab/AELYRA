@@ -510,9 +510,9 @@ void UAelyraCombatComponent::OnRep_Statuses(const TArray<FAelyraStatusRow>& Befo
 	float Was[Kinds] = {}, Is[Kinds] = {};
 	for (const FAelyraStatusRow& Row : Before) if (int32(Row.Kind) < Kinds) Was[int32(Row.Kind)] = FMath::Max(Was[int32(Row.Kind)], Row.Until);
 	for (const FAelyraStatusRow& Row : Statuses) if (int32(Row.Kind) < Kinds) Is[int32(Row.Kind)] = FMath::Max(Is[int32(Row.Kind)], Row.Until);
-	for (int32 Kind = 0; Kind < Kinds; ++Kind)
+	for (int32 At = 0; At < Kinds; ++At)
 	{
-		if (Is[Kind] > 0 ? Is[Kind] > Was[Kind] + .05f : Was[Kind] > 0) OnState.Broadcast(EAelyraStatus(uint8(Kind)), Is[Kind] > 0, Is[Kind]);
+		if (Is[At] > 0 ? Is[At] > Was[At] + .05f : Was[At] > 0) OnState.Broadcast(EAelyraStatus(uint8(At)), Is[At] > 0, Is[At]);
 	}
 }
 
