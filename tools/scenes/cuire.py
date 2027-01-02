@@ -122,10 +122,13 @@ def reperes(p, du, dv):
 class Voile:
     """La toile simulée, portée par une grille d'os. Au repos elle est à plat, debout, à sa place finale."""
 
-    def __init__(self, chemin, pas=2):
+    def __init__(self, chemin, sol, pas=2):
         z = np.load(chemin)
-        g = lambda k: z[k].astype(float) * [1, -1, 1] - [0, 0, 78]
-        self.toile, self.accroche, self.lanterne, self.pic = g("toile"), g("accroche"), g("lanterne"), g("pic")
+        g = lambda k: z[k].astype(float) * [1, -1, 1] - [0, 0, sol]
+        self.toile, self.accroche, self.lanterne, self.pic, self.ecoute = g("toile"), g("accroche"), g("lanterne"), g("pic"), g("ecoute")
+        self.ouverte = z["ouverte"].astype(float)
+        self.boucles = z["cargues"].astype(float) * [1, -1, 1, 1, 1] - [0, 0, sol, 0, 0]
+        self.colonnes = z["colonnes"]
         self.places, pa = z["places"], z["patron"].astype(float)
         self.ni, self.nj = pa.shape[:2]
         self.ci, self.cj = np.arange(0, self.ni, pas), np.arange(0, self.nj, pas)
@@ -300,11 +303,17 @@ def chair(nom, t):
 
 
 def semis(v, f, pas):
-    """Des points serrés sur toute une peau : ce qu'il faut pour savoir ce qu'elle cache."""
+    """Des points serrés sur toute une peau : ce qu'il faut pour savoir ce qu'elle cache. Chaque triangle reçoit les siens, selon sa taille."""
     a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
-    n = int(min(np.ceil(np.percentile(np.linalg.norm(np.stack([b - a, c - b, a - c]), axis=-1).max(0), 99) / pas), 24))
-    u = [(i / n, j / n) for i in range(n + 1) for j in range(n + 1 - i)]
-    return np.concatenate([a + (b - a) * i + (c - a) * j for i, j in u])
+    l = np.linalg.norm(np.stack([b - a, c - b, a - c]), axis=-1).max(0)
+    n = 2 ** np.ceil(np.log2(np.clip(np.ceil(l / pas), 1, 512))).astype(int)
+    r = [v]
+    for k in np.unique(n):
+        i, j = (q.ravel() for q in np.mgrid[:k + 1, :k + 1])
+        i, j = (i[i + j <= k] / k)[None, :, None], (j[i + j <= k] / k)[None, :, None]
+        t = n == k
+        r.append((a[t][:, None] + (b - a)[t][:, None] * i + (c - a)[t][:, None] * j).reshape(-1, 3))
+    return np.concatenate(r)
 
 
 def pave(taille, pas):
@@ -318,8 +327,15 @@ def pave(taille, pas):
 LARGE = 1920               # largeur de l'image où l'on cherche ce qui dépasse
 
 
-def presents(sc, cams, noms):
-    """Qui s'en va à l'arrêt ne doit pas se voir à cet instant : hors du cadre, ou caché tout entier. Rend les fautes."""
+def ville(quai, sc):
+    """Ce qui est dur dans la vraie ville, pour cacher qui s'en va : les feuilles n'y comptent pas, le vent les pousse. quai : le fichier de quai_vrai.py."""
+    z = np.load(quai, allow_pickle=False)
+    mou = np.flatnonzero(np.char.startswith(z["palette"], "ramure_"))
+    return z["v"].astype(float) * [1, -1, 1] - [0, 0, sc.f["sol"]], z["t"][~np.isin(z["c"], mou)]
+
+
+def presents(sc, cams, noms, dur=None):
+    """Qui s'en va à l'arrêt ne doit pas se voir à cet instant : hors du cadre, ou caché tout entier. Rend les fautes. dur : ce que rend ville."""
     k = int(sc.fin * IPS)
     plan = next(p for p in cams if p["de"] <= k < p["a"])
     x, y, z, tangage, lacet, focale, _ = plan["cles"][k - plan["de"]]
@@ -357,6 +373,10 @@ def presents(sc, cams, noms):
             if not 0 < (ici - o) @ av < p.max() + 1 or not dedans(ici + np.array([[0, 0, .9]]), 400)[0]:
                 continue
             devant.append(semis(*chair(autre, t), pas))
+        if dur is not None:
+            (c, e, prof), T = vue(dur[0]), dur[1]
+            x, y, l = c[T], e[T], prof[T]
+            devant.append(semis(dur[0], T[(l.min(1) > .05) & (l.min(1) < p.max()) & (x.max(1) > a.min() - 3) & (x.min(1) < a.max() + 3) & (y.max(1) > b.min() - 3) & (y.min(1) < b.max() + 3)], pas))
         for q in devant:
             c, e, prof = vue(q)
             i, j = np.round(c - g).astype(int), np.round(e - h).astype(int)
@@ -379,7 +399,8 @@ def lumieres(sc, voile, roles, n):
     for q in range(9):
         if (bl == q).any():
             c = voile.lanterne[np.minimum(im, len(voile.lanterne) - 1)][:, bl == q].mean(1) * CM
-            l.append({"id": f"voile_{q}", "couleur": [1., .60, .27], "candelas": round(3.2 * int((bl == q).sum()), 1), "portee": 2600, "source": 150, "ombres": q == 4, "cles": [[int(k), *p.round(1).tolist()] for k, p in zip(im, c)]})
+            l.append({"id": f"voile_{q}", "couleur": [1., .60, .27], "candelas": round(3.2 * int((bl == q).sum()), 1), "portee": 2600, "source": 150, "ombres": q == 4, "cles": [[int(k), *p.round(1).tolist()] for k, p in zip(im, c)],
+                      "force": [[int(k), round(float(p), 3)] for k, p in zip(im, tenues.luit(voile.ouverte[np.minimum(im, len(voile.ouverte) - 1)][:, bl == q]).mean(1))]})          # elle s'allume à mesure que les lanternes s'ouvrent
     for nom, r in roles.items():
         for (cle, modele), v in r["objets"].items():
             if modele not in ("lanterne_perluise", "lanterne_graine"):
@@ -405,7 +426,7 @@ def rigide(nom, chemin, noms, R, X, repos, echelles=None):
     return {"id": nom, **f}, {"os": [["root", None, [0, 0, 0]]] + [[o, "root", (repos[k] * CM).round(4).tolist()] for k, o in enumerate(noms)]}
 
 
-def cuire(fiche, corps, voile, sortie, suivi="kwang", parts=4, seulement=None):
+def cuire(fiche, corps, voile, sortie, suivi="kwang", parts=4, seulement=None, quai=None):
     sortie = Path(sortie)
     (sortie / "gestes").mkdir(parents=True, exist_ok=True)
     _ouvrir(fiche, corps, suivi)
@@ -436,19 +457,25 @@ def cuire(fiche, corps, voile, sortie, suivi="kwang", parts=4, seulement=None):
         if long_:
             fautes.append(f"{nom} : os qui s'allongent, {', '.join(long_)}")
     # la toile et ses lanternes
-    vo = Voile(voile)
+    vo = Voile(voile, sc.f["sol"])
     if len(vo.toile) < n:
         raise ValueError("la voile simulée est plus courte que la scène")
     R, X = vo.cuire(images)
-    g, m = rigide("voile", sortie / "gestes" / "voile.gst", vo.noms, R, X, vo.os())
+    nc = vo.boucles.shape[1]
+    b = vo.boucles[images]
+    Rb = np.stack([[tenues.cargue(vo.pic[i], vo.boucles[i, k])[0] for k in range(nc)] for i in images])
+    boucles = [f"cargue_{k}" for k in range(nc)]
+    ech = {o: np.column_stack([np.ones(n), b[:, k, 3:]]) for k, o in enumerate(boucles)}
+    g, m = rigide("voile", sortie / "gestes" / "voile.gst", vo.noms + boucles, np.concatenate([R, Rb], 1), np.concatenate([X, b[..., :3]], 1), np.concatenate([vo.os(), vo.repos[-1, vo.colonnes]]), ech)
     gestes.append({**g, "maillage": "voile"})
-    maillages["voile"] = {"genre": "voile", **m}
+    maillages["voile"] = {"genre": "voile", "sol": sc.f["sol"], **m}
     pend = vo.accroche[images] - vo.lanterne[images]
     pend /= np.linalg.norm(pend, axis=-1, keepdims=True) + 1e-9
     x = np.cross(pend, [0, 1., 0])
     x /= np.linalg.norm(x, axis=-1, keepdims=True) + 1e-9
     l = [f"l_{k:03d}" for k in range(len(vo.places))]
-    g, m = rigide("lanternes", sortie / "gestes" / "lanternes.gst", l, np.stack([x, np.cross(pend, x), pend], -1), vo.lanterne[images], vo.repos[vo.places[:, 0], vo.places[:, 1]])
+    g, m = rigide("lanternes", sortie / "gestes" / "lanternes.gst", l, np.stack([x, np.cross(pend, x), pend], -1), vo.lanterne[images], vo.repos[vo.places[:, 0], vo.places[:, 1]],
+                  {o: np.column_stack([np.ones((n, 2)), vo.ouverte[images][:, k]]) for k, o in enumerate(l)})
     gestes.append({**g, "maillage": "lanternes"})
     maillages["lanternes"] = {"genre": "lanternes", **m}
     # drisses, gréement, vergue
@@ -460,16 +487,16 @@ def cuire(fiche, corps, voile, sortie, suivi="kwang", parts=4, seulement=None):
         p = X[-1][0]
         s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
         repos.append(p[0] + np.stack([s, 0 * s, 0 * s], 1))
-    pics, libre = vo.pic[images], vo.toile[images][:, -1, -1]
-    for i, (nom, *_) in enumerate(tenues.greement(sc, pics[0], libre[0])):
-        ab = np.array([[q for q in tenues.greement(sc, pics[k], libre[k])[i][1:]] for k in range(n)])
-        d = ab[:, 1] - ab[:, 0]
-        r = np.stack([tuteur(np.array([[0, 0, 0], e]))[0] for e in d])
-        R.append(np.stack([r, r], 1))
-        X.append(ab)
-        os_ += [nom + "_a", nom + "_b"]
-        long_ = np.linalg.norm(d, axis=1).max()
-        repos.append(np.array([ab[0, 0], ab[0, 0] + [long_, 0, 0]]))
+    pics = vo.pic[images]
+    lignes = [[*tenues.greement(sc, pics[k], k / IPS), ("ecoute", vo.ecoute[k])] for k in range(n)]
+    for i, (nom, _) in enumerate(lignes[0]):
+        p = np.array([q[i][1] for q in lignes])
+        R.append(np.stack([tuteur(q) for q in p]))
+        X.append(p)
+        os_ += [f"{nom}_{k:03d}" for k in range(p.shape[1])]
+        s = np.linalg.norm(np.diff(p, axis=1), axis=2)
+        s = np.concatenate([[0], np.cumsum(s[s.sum(1).argmax()])])          # au repos, chaque corde est à sa plus grande longueur : elle ne s'amincit jamais
+        repos.append(p[0, 0] + np.stack([s, 0 * s, 0 * s], 1))
     d = pics[:, 1] - pics[:, 0]
     R.append(np.stack([tuteur(np.array([[0, 0, 0], e]))[0] for e in d])[:, None])
     X.append(pics[:, :1])
@@ -506,7 +533,7 @@ def cuire(fiche, corps, voile, sortie, suivi="kwang", parts=4, seulement=None):
         maillages["objets"] = {"genre": "objets", "modeles": {c: m_ for c, (m_, _) in o.items()}, "os": [["root", None, [0, 0, 0]]] + [[c, "root", (repos[i] * CM).round(4).tolist()] for i, c in enumerate(o)]}
     cams = cuire_cameras(sc)
     if not seulement:
-        fautes += presents(sc, cams, [q for q in sc.roles if q in roles])
+        fautes += presents(sc, cams, [q for q in sc.roles if q in roles], ville(quai, sc) if quai else None)
         for g, m in (petites(sc, n, rubans, sortie / "gestes"), vapeurs(sc, n, cams, sortie / "gestes")):
             gestes.append(g)
             maillages[g["id"]] = m
@@ -525,8 +552,9 @@ def main():
     q.add_argument("--suivi", default="kwang")
     q.add_argument("--parts", type=int, default=4)
     q.add_argument("--seulement")
+    q.add_argument("--quai", help="le quai rebâti par quai_vrai.py : il compte dans ce qui cache les disparus")
     a = q.parse_args()
-    r = cuire(a.fiche, a.corps, a.voile, a.sortie, a.suivi, a.parts, a.seulement.split(",") if a.seulement else None)
+    r = cuire(a.fiche, a.corps, a.voile, a.sortie, a.suivi, a.parts, a.seulement.split(",") if a.seulement else None, a.quai)
     print(f"{len(r['gestes'])} gestes, {sum(g['octets'] for g in r['gestes']) / 1e6:.1f} Mo, {len(r['cameras'])} caméras, {len(r['lumieres'])} lampes")
     for f in r["fautes"]:
         print("FAUTE", f)

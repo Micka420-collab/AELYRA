@@ -72,7 +72,7 @@ def poses(scene, t):
     if t < scene.fin:
         return []
     r = scene.r
-    x, y, s = r["musiciens"][0], 8.4, t - scene.fin
+    x, y, s = *r["violon"][:2], t - scene.fin
     k = 1 - math.exp(-s / 2.6)
     q, m = r["registre"], r["marmite"]
     lacet = lambda d: axe_angle(HAUT, d)
@@ -135,7 +135,47 @@ def corde(scene, voie, mains, t):
     return np.array(p)
 
 
-def greement(scene, pic, ecoute):
-    """Ce qui relie les poulies à la voile : (nom, bas, haut). pic : les deux bouts de la vergue ; ecoute : le coin libre."""
-    tete = scene.r["mat"] + HAUT * 33.2
-    return [("drisse_mat_bas", scene.r["poulie_kwang"], tete), ("drisse_mat_haut", tete, pic[0]), ("drisse_pic_bas", scene.r["poulie_voyageur"], tete - HAUT * .8), ("drisse_pic_haut", tete - HAUT * .8, pic[1]), ("ecoute", scene.r["poulie_yin"], ecoute)]
+DRISSES = (("mat", "kwang", 31.6, 0), ("pic", "voyageur", 30.8, 1))      # la gorge et le pic : leur équipe, la hauteur de leur poulie au grand mât, leur bout de vergue
+
+
+def luit(ouverte):
+    """Ce qu'il sort de lumière d'une lanterne en accordéon : un trait quand elle est à plat, tout quand elle est tendue."""
+    return .05 + .95 * np.clip((np.asarray(ouverte) - .13) / .87, 0, 1) ** 1.5
+
+
+def fil(a, b, n, creux, ecart=0.):
+    """Une corde qui pèse : n points de a à b, creux mètres de ventre au milieu, et l'écart de sa vibration."""
+    u = np.linspace(0, 1, n)[:, None]
+    return a + (b - a) * u + 4 * u * (1 - u) * (ecart - HAUT * creux)
+
+
+def fremir(marche, t, creux):
+    """Une corde tendue vibre après chaque pas d'Oréa, et plus longtemps après celui qui manque. Sa note tient à son creux : une demie racine de g sur huit fois le creux."""
+    fini = marche.arret is not None and t >= marche.arret
+    s = t - marche.arret if fini else marche.age(t)
+    fort, dure = (.10, 1.7) if fini else (.03, .6)
+    a = 2 * math.pi * .5 * math.sqrt(9.81 / (8 * creux)) * s
+    return fort * math.exp(-s / dure) * np.array([-math.sin(a), 0, .5 * math.sin(1.07 * a)])
+
+
+def greement(scene, pic, t):
+    """Les deux drisses, du quai au grand mât puis à la vergue : (nom, points). pic : les deux bouts de la vergue. L'écoute, elle, est calculée avec la voile."""
+    f = []
+    for nom, voie, haut, bout in DRISSES:
+        tire, dure = scene.tire[voie]
+        k = max([min(rampe(t, d, d + .25), 1 - rampe(t, d + dure - .3, d + dure + .4)) for d in tire])
+        creux = (.33 if t < tire[-1] + dure else .22) - .13 * k * (t < tire[-1] + dure)
+        tete = scene.r["mat"] + np.array([.34, .22, haut])
+        for bas, a, b, n in (("bas", scene.r["poulie_" + voie], tete, 13), ("haut", tete, pic[bout], 9)):
+            long_ = np.linalg.norm(b - a) / 38
+            f.append((f"drisse_{nom}_{bas}", fil(a, b, n, creux * long_ ** 2, fremir(scene.m, t, creux * long_ ** 2) * long_)))
+    return f
+
+
+def cargue(pic, c, n=24):
+    """La boucle qui serre ce qui reste du paquet. c : centre, demi-largeur, demi-hauteur. Rend ses axes, et sa ligne fermée."""
+    a = (pic[1] - pic[0]) * [1, 1, 0]
+    a /= np.linalg.norm(a)
+    e = np.cross(a, HAUT)
+    w = np.linspace(0, 2 * math.pi, n + 1)[:, None]
+    return np.stack([a, -e, HAUT], 1), c[:3] - e * np.cos(w) * c[3] + HAUT * np.sin(w) * c[4]

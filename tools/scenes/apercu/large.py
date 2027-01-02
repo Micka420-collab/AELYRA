@@ -1,10 +1,9 @@
 """Oréa vue de la mer, pour l'aperçu : la tête et le cou levés, le rebord de la carapace sous le quai, l'eau qui en tombe, la Longue Jetée.
 
-La tête est celle du 30 décembre (tete_orea.py la lit et l'allège), mise à sa vraie taille, 320 m du museau à la nuque, et posée à 1 440 m de la dernière caméra :
-quand la caméra recule, le quai rapetisse et elle non. C'est à cela que l'on voit qu'elle est immense.
-Ce que le fil des Titans livrera la remplacera dans Unreal. Repère de la scène : x est, y sud, z en haut, planches à zéro.
+La tête est celle que le fil des Titans livre à Unreal (tete_orea.py la lit), à sa vraie taille : 320 m du museau à la nuque, à plus d'un kilomètre.
+Quand la caméra recule, le quai rapetisse et elle non. C'est à cela que l'on voit qu'elle est immense. titan.py dit comment elle bouge.
+Repère de la scène : x est, y sud, z en haut, planches à zéro.
 """
-import json
 import math
 
 import numpy as np
@@ -15,11 +14,7 @@ from acteur import cloche, rampe
 
 HAUT = np.array([0, 0, 1.])
 G = 9.81
-TAILLE = 4.9                         # la tête du 30 décembre mesurait 65 m
-MODELE, LIEU = np.array([-290., 48., -11.5]), np.array([-1447., -111., 172.])          # le centre de la tête, dans son fichier puis dans la scène
-CAP_MODELE, CAP = 70., 56.           # degrés au sud de l'ouest
-PLONGE = 235.                        # m : le cou descend de la tête à la mer
-COU = np.array([(-137, 7.5, -35), (-164, 1.5, -40), (-200, -10, -43), (-236, -19, -44), (-262, -12, -40), (-281, 8, -30), (-287, 30, -18), (-290, 48, -11.5), (-300, 78, -9)], float)
+TAILLE = 4.9                         # un mètre du modèle d'origine en fait presque cinq
 BORD = np.array([(-760, -330), (-560, -250), (-400, -160), (-300, -86), (-240, -30), (-208, 6), (-194, 18), (-181, 22), (-171, 18.5), (-163, 12.5), (-152, 11), (-140, 11), (-130, 12.5), (-122, 19), (-110, 25), (-92, 26.5), (-64, 29), (-36, 35), (-6, 47), (34, 60), (80, 68), (130, 66)], float)
 JETEE = np.array([(-132.0, 32.05), (-127.67, 105.17), (-141.98, 184.69), (-126.89, 252.26), (-146.3, 331.18), (-133.48, 405.21), (-148.83, 491.48)], float)
 MATS = ((-129.4, 45.8), (-127.7, 73.2), (-126.3, 98.5), (-131.4, 136.4), (-141.1, 169.8), (-139.6, 205.0), (-131.0, 240.0), (-130.9, 275.0), (-139.9, 312.0))
@@ -55,7 +50,7 @@ class Large:
 
     def __init__(self, atelier, sc):
         self.sc, self.mer, self.at, self.brins = sc, sc.mer, atelier, []
-        f = atelier / "titan" / "tete.npz"
+        f = atelier / "titan" / "arrivee.npz"
         self.tete = self._tete(np.load(f)) if f.exists() else None
         self.chutes = self._sources()
 
@@ -142,109 +137,74 @@ class Large:
 
     # -- la tête
     def _tete(self, z):
-        v, c = z["_Tete_v"].astype(float) * [1, -1, 1] - [0, 0, 78], z["_Tete_c"].astype(float)
-        from scipy.spatial import cKDTree
-        axe, s = courbe(COU, 1.)
-        _, i = cKDTree(axe).query(v)
-        i = s[i]
-        b0, b1 = s[np.argmin(abs(axe[:60, 0] + 186))], s[np.argmin(np.linalg.norm(axe - [-286, 25, -20], axis=1))]
-        leve = np.clip((i - b0) / (b1 - b0), 0, 1)
-        leve = leve * leve * (3 - 2 * leve)
-        creux, mousse, lichen, corne = (c[:, k:k + 1] for k in range(4))
-        co = np.array([.135, .112, .088]) * (.20 + 1.0 * creux)
-        co = co * (1 - corne) + np.array([.34, .30, .225]) * corne * (.35 + .8 * creux)
-        co = co * (1 - lichen) + np.array([.13, .36, .34]) * lichen
-        co = co * (1 - mousse * .9) + np.array([.040, .060, .016]) * mousse * .9 * (.4 + .8 * creux)
-        co *= .46 + .54 * np.clip((leve[:, None] - .25) / .75, 0, 1) ** 2          # le cou sort de l'eau : plus il descend, plus il est mouillé et sombre
-        a = math.radians(CAP_MODELE - CAP)
-        T = np.array([[math.cos(a), -math.sin(a), 0], [math.sin(a), math.cos(a), 0], [0, 0, 1.]])
-        self.devant = T @ np.array([math.cos(math.radians(CAP_MODELE)) * -1, math.sin(math.radians(CAP_MODELE)), 0])
-        pose = lambda p, w: ((p - MODELE) * TAILLE) @ T.T + LIEU - HAUT * (PLONGE * (1 - w))[:, None]
-        n = (z["_Tete_n"].astype(float) * [1, -1, 1]) @ T.T
-        o = z["_Oeil_G_v"].astype(float) * [1, -1, 1] - [0, 0, 78]
-        centre = (o.min(0) + o.max(0)) / 2
-        d = o - centre
-        rayon = np.linalg.norm(d, axis=1).max()
-        arbre = cKDTree(v)
-        f = self.at / "titan" / "fbx" / "mousse_pendante.json"
-        brins = [np.array(q["chemin"]) * [1, -1, 1] - [0, 0, 78] for q in json.loads(f.read_text())["points"]] if f.exists() else []
-        _, j = arbre.query(np.array([q[0] for q in brins]).reshape(-1, 3))
-        self.brins = [(pose(q, np.full(len(q), leve[k])), float(leve[k])) for q, k in zip(brins, j)]
-        # le regard : par où la paupière laisse voir l'œil
-        u = d / np.linalg.norm(d, axis=1, keepdims=True)
-        dist, _ = arbre.query(centre + u * (rayon + .25))
-        g = T @ u[dist > np.quantile(dist, .86)].mean(0)
-        w = pose(v, leve)
-        k = (w[:, 2] > self.mer - 30) | (leve > .5)          # ce qui est loin sous l'eau ne sert à rien
-        t = z["_Tete_t"][:, ::-1]
-        return {"v": w, "n": n.astype(np.float32), "c": co.astype(np.float32), "r": v.astype(np.float32), "t": t[k[t].any(1)], "leve": leve, "oeil": (pose(centre[None], np.ones(1))[0], rayon * TAILLE), "regard": g / np.linalg.norm(g)}
+        """Les pièces livrées, chacune avec la couleur de son image ; plus c'est bas, plus c'est mouillé et sombre."""
+        T = self.sc.titan
+        d = {}
+        for nom in ("Tete", "Cou", "MousseMenton", "MousseNuque", "Paupiere"):
+            v, n, c = (z[f"{nom}_{k}"].astype(float) for k in "vnc")
+            p = v * [1, -1, 1] + T.oeil if nom == "Paupiere" else T.ici(v)
+            sec = np.clip((p[:, 2:] - self.mer - 8) / 70., 0, 1)
+            co = c[:, :3] * (.40 + .60 * sec) * (.50 if "Mousse" in nom else .62)
+            d[nom] = {"v": p, "n": n * [1, -1, 1], "c": co.astype(np.float32), "r": ((p - T.oeil) / TAILLE).astype(np.float32), "t": z[f"{nom}_t"][:, ::-1], "masques": c[:, 3:]}
+        v, c = z["Yeux_v"].astype(float), z["Yeux_c"]
+        o = np.asarray(T.f["paupiere"]["lieu"])
+        u, r = v - o, np.linalg.norm(v - o, axis=1)
+        k = r < 45
+        g = (u[k] / r[k][:, None])[c[k, 0] > np.quantile(c[k, 0], .93)].sum(0) * [1, -1, 1]          # l'iris est la seule partie claire de l'œil
+        self.regard, self.rayon = g / np.linalg.norm(g), float(np.median(r[k]))
+        # l'eau s'échappe du bout des mèches les plus longues
+        q = d["MousseMenton"]
+        bout = np.flatnonzero(q["masques"][:, 2] > .97)
+        bout = bout[np.argsort(-q["masques"][bout, 3])]
+        self.brins = []
+        for i in bout:
+            if all(np.linalg.norm(q["v"][i] - b) > 9 for b in self.brins) and q["v"][i, 2] - self.mer > 20:
+                self.brins.append(q["v"][i])
+        return d
 
-    def balance(self, t):
-        """La tête suit le pas : elle plonge quand le pied se pose, remonte, et dérive d'un côté puis de l'autre. Une chose si grande prend son temps. Après l'arrêt, plus rien."""
-        m = self.sc.m
-        vit = 1 - rampe(t, self.sc.fin, self.sc.fin + 4)
-        a = m.age(t) if t < self.sc.fin else self.sc.fin % 8 + 8
-        plonge = -cloche(a, .1, 2.1, 2.9, 7.6)
-        return (np.array([0, 5.5 * math.sin(math.pi * t / 8 + .6), 9. * plonge])) * vit, math.radians(1.1) * plonge * vit
+    def _piece(self, nom, t, t1):
+        q, T = self.tete[nom], self.sc.titan
+        v0, v1 = (T.suit(self._onde(q, w) if "Mousse" in nom else (q["v"] - T.oeil) @ T.paupiere(w).T + T.oeil if nom == "Paupiere" else q["v"], w).astype(np.float32) for w in (t, t1))
+        n = q["n"] @ (T.pose(t)[0] @ (T.paupiere(t) if nom == "Paupiere" else np.eye(3))).T
+        return dict(v0=v0, v1=v1, n=n.astype(np.float32), c=q["c"], r=q["r"], m=np.int64(R.TITAN), t=q["t"])
 
-    def suit(self, p, w, t):
-        """Ces points de la tête ou du cou, à cet instant."""
-        d, tangue = self.balance(t)
-        return p + d * np.asarray(w)[:, None] + HAUT * (tangue * np.maximum((p - LIEU) @ self.devant + 32 * TAILLE, 0))[:, None]
-
-    def clin(self, t):
-        """La paupière : close quand l'œil entre dans le cadre, elle s'ouvre après le pas de 40. Après l'arrêt, elle ne bouge plus."""
-        return 1 - rampe(t, 41.0, 43.8)
+    def _onde(self, q, t):
+        """Les rideaux de mousse retardent sur la tête : rien à l'attache, tout au bout."""
+        va = 2.6 * math.radians(self.sc.m.balance(t, 24.))
+        l = q["masques"][:, 2] * q["masques"][:, 3] * 60.
+        return q["v"] + np.array([-1., .25, 0]) * (va * l * (1 + .3 * np.sin(q["v"][:, 0] * .21)))[:, None]
 
     def a(self, t, t1):
         """Ce qui bouge avec le pas : la tête, son œil, sa mousse, l'eau qui tombe."""
         f = []
         if self.tete:
-            q = self.tete
-            v0, v1 = (self.suit(q["v"], q["leve"], w).astype(np.float32) for w in (t, t1))
-            f.append(dict(v0=v0, v1=v1, n=q["n"], c=q["c"], r=q["r"], m=np.int64(R.TITAN), t=q["t"]))
-            f += self._oeil(t) + self._mousse(t) + self._ecume(t, v0)
+            f += [self._piece(nom, t, t1) for nom in self.tete]
+            f += self._oeil(t) + self._filets(t) + self._ecume(t, np.concatenate([f[0]["v0"], f[1]["v0"]]), np.concatenate([f[0]["n"], f[1]["n"]]))
         return f + self.eau(t, t1)
 
-    def _mousse(self, t):
-        """Les rideaux de mousse : ils retardent sur la tête, et s'égouttent tant qu'elle marche. De si haut, une goutte met cinq secondes à tomber."""
-        va = 2.6 * math.radians(self.sc.m.balance(t, 24.))
+    def _filets(self, t):
+        """La mousse s'égoutte tant qu'Oréa marche. De si haut, une goutte met cinq secondes à tomber ; le filet se rompt et finit en bruine."""
         v, c, tr = [], [], []
         cote = np.array([.30, .954, 0])               # large en travers de ce que voit la mer
-        for i, (q, w) in enumerate(self.brins):
-            p = self.suit(q, np.full(len(q), w), t)
-            l = np.linalg.norm(q - q[0], axis=1)
-            p = p + np.array([-1., .25, 0]) * (va * l * (1 + .3 * math.sin(i * 2.4)))[:, None]
-            bout = l / max(l[-1], 1e-3)
-            for k in range(5):
-                o = cote * TAILLE * ((k - 2) * .20 + .12 * math.sin(i * 5.1 + k * 2.2)) * (1 - .35 * bout)[:, None]
-                long = .55 + .45 * abs(math.sin(i * 3.3 + k * 1.9))
-                e = (.10 * TAILLE * (1 - .85 * bout))[:, None]
-                a = p[0] + (p - p[0]) * long + o
-                b = len(v)
-                for m in range(len(p)):
-                    v += [a[m] - cote * e[m], a[m] + cote * e[m]]
-                    c += [np.array([.030, .046, .014]) * (.6 + .5 * abs(math.sin(i + k)))] * 2
-                tr += [q_ for m in range(len(p) - 1) for q_ in ((b + 2 * m, b + 2 * m + 1, b + 2 * m + 3), (b + 2 * m, b + 2 * m + 3, b + 2 * m + 2))]
-            h = p[-1, 2] - self.mer
-            vif = 1 - rampe(t, self.sc.fin + 2, self.sc.fin + 22)
-            if h > 20 and i % 2 == 0 and vif > .02:          # un filet d'eau s'en échappe, se rompt, et finit en bruine
-                for k in range(11):
-                    ag = (t + i * 1.37) % .5 + k * .5
-                    n = math.floor((t + i * 1.37) / .5) - k
-                    z = .5 * G * ag ** 2
-                    if z < h and (n * .618034 + i * .37) % 1 < .75 * vif:
-                        e = min(1.2 + .30 * G * ag, 15.) * (.6 + .7 * ((n * .7548) % 1))
-                        x, b = p[-1] - HAUT * z, len(v)
-                        l = .30 + .55 * z / h
-                        v += [x - cote * l * .6, x + cote * l * .6, x + cote * l + HAUT * e, x - cote * l + HAUT * e]
-                        c += [np.array([.50, .58, .68]) * (1.1 - .75 * z / h)] * 4
-                        tr += [(b, b + 1, b + 2), (b, b + 2, b + 3)]
+        vif = 1 - rampe(t, self.sc.fin + 2, self.sc.fin + 22)
+        for i, p in enumerate(self.sc.titan.suit(np.array(self.brins).reshape(-1, 3), t) if vif > .02 else ()):
+            h = p[2] - self.mer
+            for k in range(11):
+                ag = (t + i * 1.37) % .5 + k * .5
+                n = math.floor((t + i * 1.37) / .5) - k
+                z = .5 * G * ag ** 2
+                if z < h and (n * .618034 + i * .37) % 1 < .75 * vif:
+                    e = min(1.2 + .30 * G * ag, 15.) * (.6 + .7 * ((n * .7548) % 1))
+                    x, b = p - HAUT * z, len(v)
+                    l = .30 + .55 * z / h
+                    v += [x - cote * l * .6, x + cote * l * .6, x + cote * l + HAUT * e, x - cote * l + HAUT * e]
+                    c += [np.array([.50, .58, .68]) * (1.1 - .75 * z / h)] * 4
+                    tr += [(b, b + 1, b + 2), (b, b + 2, b + 3)]
         if not v:
             return []
         return [D.maille(np.array(v), np.tile([.66, .33, .67], (len(v), 1)), np.array(c), R.CHUTE, np.array(tr))]
 
-    def _ecume(self, t, v):
+    def _ecume(self, t, v, nv):
         """L'écume que le cou et le rebord poussent devant eux : elle s'élargit après chaque pas, et s'efface après l'arrêt."""
         vif = 1 - rampe(t, self.sc.fin + 1, self.sc.fin + 16)
         if vif < .02:
@@ -256,7 +216,7 @@ class Large:
         i = g.integers(0, len(s), 1500)
         i = i[(p[i, 0] > -260) & (p[i, 0] < 60)]
         lieu = np.concatenate([v[k, :2], p[i] - N[i] * 3.4])
-        vers = np.concatenate([self.tete["n"][k, :2], N[i]])
+        vers = np.concatenate([nv[k, :2], N[i]])
         vers = vers / (np.linalg.norm(vers, axis=1, keepdims=True) + 1e-6)
         n = len(lieu)
         gros = np.r_[np.full(len(k), 7.), np.ones(len(i))]
@@ -271,9 +231,9 @@ class Large:
         return [D.maille(q, np.tile(HAUT, (len(q), 1)), np.tile([.50, .56, .62], (len(q), 1)), R.CHUTE, np.concatenate([b + [0, 1, 2], b + [0, 2, 3]]))]
 
     def _oeil(self, t):
-        c, r = self.tete["oeil"]
-        c = self.suit(c[None], [1.], t)[0]
-        g = self.tete["regard"]
+        T = self.sc.titan
+        r, c = self.rayon, T.suit(T.oeil[None], t)[0]
+        g = T.pose(t)[0] @ self.regard
         y = np.cross(HAUT, g)
         y /= np.linalg.norm(y)
         B = np.stack([g, y, np.cross(g, y)], 1)
@@ -283,17 +243,7 @@ class Large:
         oeil = _grille(c + (u * bombe) @ B.T, np.zeros_like(u), R.PRUNELLE)
         oeil["n"] = ((u @ B.T).reshape(-1, 3)).astype(np.float32)
         oeil["r"] = u.reshape(-1, 3).astype(np.float32)
-        k = self.clin(t)
-        f = [oeil]
-        if k > .01:                     # chez les tortues, c'est la paupière du bas qui monte
-            a, b = np.meshgrid(np.linspace(-.25, .25 + 1.55 * k, 26), np.linspace(-1.35, 1.35, 50), indexing="ij")
-            q = np.stack([np.cos(a - 1.05) * np.cos(b), np.sin(b), np.sin(a - 1.05) * np.cos(b)], -1)
-            pli = 1 + .012 * np.sin(a * 34 + b * 1.3)
-            p = _grille(c + (q * (r * 1.025 * pli)[..., None]) @ B.T, np.tile([.085, .070, .055], (*a.shape, 1)) * (.7 + .5 * np.sin(a * 34)[..., None] ** 2), R.TITAN)
-            p["n"] = ((q @ B.T).reshape(-1, 3)).astype(np.float32)
-            p["r"] = (p["r"] - np.float32(c)) / np.float32(TAILLE)
-            f.append(p)
-        return f
+        return [oeil]
 
     # -- l'eau
     def _sources(self):

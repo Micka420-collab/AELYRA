@@ -252,8 +252,10 @@ class Chantier:
                 entrees["Place"] = regler(noeud(u.MaterialExpressionWorldPosition, -900, 250), world_position_shader_offset=u.WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE)
             if "Temps" in codes:
                 entrees["Temps"] = noeud(u.MaterialExpressionTime, -900, 290)
+            if "Normale" in codes:                       # celle du modèle, dans le monde : elle dit si un pli est debout ou couché
+                entrees["Normale"] = noeud(u.MaterialExpressionVertexNormalWS, -900, 330)
             for i, (p, v) in enumerate(m.get("reglages", {}).items()):
-                entrees[p] = regler(noeud(u.MaterialExpressionScalarParameter, -900, 320 + 90 * i), parameter_name=p, default_value=float(v))
+                entrees[p] = regler(noeud(u.MaterialExpressionScalarParameter, -900, 380 + 90 * i), parameter_name=p, default_value=float(v))
             for i, (sortie, code) in enumerate(m["sorties"].items()):
                 k = noeud(u.MaterialExpressionCustom, -420, -200 + 190 * i)
                 utiles = [n for n in entrees if n in code]

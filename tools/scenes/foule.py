@@ -19,13 +19,13 @@ HAUT = np.array([0, 0, 1.])
 #   tourne (quand, cap) : il se retourne vers ses amis ; epaule (qui, son côté, ma main) ; pas : ce que l'arrêt lui fait parcourir, en mètres
 GROUPES = {
     "la famille, contre la rambarde": {
-        "foule 10": (-140.60, 14.75, 180, True, "porte", {"pas": .26}),
-        "foule 9": (-140.22, 14.20, 188, True, "soutient", {"qui": "foule 10", "pas": .24})},
+        "foule 10": (-136.95, 14.95, 180, True, "porte", {"pas": .26}),
+        "foule 9": (-136.57, 14.40, 188, True, "soutient", {"qui": "foule 10", "pas": .24})},
     "les quatre amis": {
-        "foule 6": (-136.65, 13.49, 182, True, "rattrape", {"qui": "foule 8", "tourne": (49.2, -28), "pas": .20}),
-        "foule 16": (-137.05, 13.11, 190, False, "verre", {"tourne": (50.1, -6), "pas": .30}),
-        "foule 8": (-135.78, 12.97, 158, True, "tombe", {"qui": "foule 6", "pas": .60, "houle": 1.}),
-        "foule 7": (-136.08, 12.42, 166, False, "epaule", {"epaule": ("foule 8", 1, "g"), "verre": True, "pas": .34, "houle": 1.})},
+        "foule 6": (-134.25, 14.24, 182, True, "rattrape", {"qui": "foule 8", "tourne": (49.2, -28), "pas": .20}),
+        "foule 16": (-134.65, 13.86, 190, False, "verre", {"tourne": (50.1, -6), "pas": .30}),
+        "foule 8": (-133.38, 13.72, 158, True, "tombe", {"qui": "foule 6", "pas": .60, "houle": 1.}),
+        "foule 7": (-133.68, 13.17, 166, False, "epaule", {"epaule": ("foule 8", 1, "g"), "verre": True, "pas": .34, "houle": 1.})},
     "trois voisins, côté rue": {
         "foule 1": (-138.05, -1.50, 198, True, "bravo", {}),
         "foule 2": (-137.95, -2.13, 190, True, "epaule", {"epaule": ("foule 1", 1, "g")}),
@@ -43,13 +43,13 @@ GROUPES = {
 }
 
 
-def place():
+def place(quai):
     """Chaque spectateur, dans l'ordre de son numéro : (nom, corps, réglages)."""
     tous = {n: q for g in GROUPES.values() for n, q in g.items()}
     for i in range(len(tous)):
         n = f"foule {i + 1}"
         x, y, cap, oreen, geste, plus = tous[n]
-        yield n, f"foule {(7 * i + 2) % 12}", {"lieu": np.array([x, y, 0.]), "cap": cap, "oreen": oreen, "geste": geste, **plus}
+        yield n, f"foule {(7 * i + 2) % 12}", {"lieu": np.array([x, y, float(quai.sol(y))]), "cap": cap, "oreen": oreen, "geste": geste, **plus}
 
 
 # ---- le corps, avant les bras

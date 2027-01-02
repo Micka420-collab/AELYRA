@@ -141,18 +141,18 @@ class Plateau:
         self.mi = mimiques(at / "cc0" / "mpfb2")
         self._corps = {}
         self.cad = cameras.Cadreur(self.sc, lambda n: self.corps(n).a)
-        z = np.load(at / "voile" / "v3.npz")
-        self.v = {k: z[k] for k in ("toile", "lanterne", "accroche", "pic", "patron", "places")}
+        z = np.load(at / "voile" / "v4.npz")
+        self.v = {k: z[k] for k in ("toile", "lanterne", "ouverte", "accroche", "pic", "patron", "places", "ecoute", "cargues", "colonnes")}
         W, H = large, int(round(large / 2.388 / 2)) * 2
         tex = [(at / "ph" / n / "Diffuse.jpg", at / "ph" / n / "Rough.jpg", at / "ph" / n / "nor_gl.jpg") for n in ("medieval_wood", "mossy_cobblestone", "medieval_blocks_02", "roof_slates_02")]
         self.im = R.Image3(R.textures(tex), self._encre(), W, H)
-        f, self.lampes = D.quai(self.sc)
+        f, ville, self.lampes = D.quai(self.sc, at / "quai" / "quai_vrai.npz")
         self.large = Large(self.at, self.sc)
         self.lampes = np.concatenate([self.lampes, self.large.lampes(), [[*(ou + tenues.FLAMME_FALOT), 4.6, *(LUEUR * 1.5), .05] for *_, ou in tenues.falots(self.sc)]])
-        self.im.decor(f + self.large.fixe())
+        self.im.decor(f + self.large.fixe(), ville)
         self.eau = np.flatnonzero(self.im.fixe["m"] == R.EAU)
         self.objets = {k: v for k, v in D.objets_fixes().items()}
-        self.lan, self.fer, self.anse = D.lanterne_papier(), D.lanterne_fer(.30, .095), D.anse()
+        self.lan, self.chev, self.fer, self.anse = D.lanterne_papier(), D.cheville(), D.lanterne_fer(.30, .095), D.anse()
         acteur = lambda n: self.corps(n).a
         self.bouffees, self.gouttes, self.rubans = menus.Bouffees(self.sc, acteur), menus.gouttes(self.sc), self._rubans(acteur)
         self.formes = [menus.ruban(l) for _, l in menus.RUBANS], menus.noue(.0335), menus.noue(.0435), menus.larme(1.)
@@ -259,7 +259,12 @@ class Plateau:
         s = min(max(t * 30, 0), 3599.999)
         i = int(s)
         a, b = self.v[nom][i], self.v[nom][min(i + 1, 3600)]
-        return ((a + (b - a) * (s - i)) * [1, -1, 1] - [0, 0, 78]).astype(np.float32)
+        return ((a + (b - a) * (s - i)) * [1, -1, 1] - [0, 0, self.sc.f["sol"]]).astype(np.float32)
+
+    def part(self, nom, t):
+        """Une suite sans place : l'ouverture des lanternes."""
+        s = min(max(t * 30, 0), 3599.999)
+        return self.v[nom][int(s)] * (1 - s % 1) + self.v[nom][min(int(s) + 1, 3600)] * (s % 1)
 
     def voile(self, t0, t1, oeil):
         g = [self.zoom(self.suite("toile", t)) for t in (t0, t1)]
@@ -268,27 +273,44 @@ class Plateau:
         k = len(self.toile_r)
         f = [dict(v0=g[0].reshape(-1, 3).astype(np.float32), v1=g[1].reshape(-1, 3).astype(np.float32), n=n.reshape(-1, 3).astype(np.float32), c=np.tile(np.float32([.50, .42, .30]), (k, 1)), r=self.toile_r, m=np.int64(R.VOILE), t=self.toile_t)]
         a0, l0, a1, l1 = (self.suite(q, t) for t in (t0, t1) for q in ("accroche", "lanterne"))
-        m = self.lan
+        s0, s1 = (self.part("ouverte", t) for t in (t0, t1))
         pend = (a0 - l0) / (np.linalg.norm(a0 - l0, axis=1, keepdims=True) + 1e-6)
         x = np.cross(pend, [0, 1., 0])
         x /= np.linalg.norm(x, axis=1, keepdims=True)
-        B = np.stack([x, np.cross(pend, x), pend], 2)
-        N = len(l0)
-        v = np.einsum("nij,kj->nki", B, m["v"])
-        f.append(dict(v0=(v + l0[:, None]).reshape(-1, 3).astype(np.float32), v1=(v + l1[:, None]).reshape(-1, 3).astype(np.float32), n=np.einsum("nij,kj->nki", B, m["n"]).reshape(-1, 3), c=np.tile(m["c"], (N, 1)), r=np.tile(m["r"], (N, 1)),
-                      m=np.tile(m["m"], N), t=(m["t"][None] + np.arange(N)[:, None, None] * len(m["v"])).reshape(-1, 3)))
+        N, B = len(l0), np.stack([x, np.cross(pend, x), pend], 2)
+
+        def semer(m, B, p0, p1, h0=None, h1=None):
+            """Le même petit modèle partout : chacun son sens, sa place, et sa hauteur s'il est plié."""
+            v = [m["v"][None] * np.stack([np.ones(N), np.ones(N), h], 1)[:, None] if h is not None else np.broadcast_to(m["v"], (N, *m["v"].shape)) for h in (h0, h1)]
+            v0, v1 = (np.einsum("nij,nkj->nki", B, q) + p[:, None] for q, p in zip(v, (p0, p1)))
+            return dict(v0=v0.reshape(-1, 3).astype(np.float32), v1=v1.reshape(-1, 3).astype(np.float32), n=np.einsum("nij,kj->nki", B, m["n"]).reshape(-1, 3), c=np.tile(m["c"], (N, 1)), r=np.tile(m["r"], (N, 1)), m=np.tile(m["m"], N),
+                        t=(m["t"][None] + np.arange(N)[:, None, None] * len(m["v"])).reshape(-1, 3))
+        f.append(semer(self.lan, B, l0, l1, s0, s1))
+        # la cheville qui tient chaque fil : plantée dans la toile, elle la suit
+        J, I = self.v["places"].T * 3
+        o0, o1, nt = g[0][J, I], g[1][J, I], n[J, I] * np.sign(n[J, I][:, :1] + 1e-9)
+        y = np.cross(nt, [0, 0, 1.])
+        y /= np.linalg.norm(y, axis=1, keepdims=True) + 1e-9
+        f.append(semer(self.chev, np.stack([nt, y, np.cross(nt, y)], 2), o0, o1))
         # la vergue et ce qui la porte
         p = self.suite("pic", t0)
         d = (p[1] - p[0]) / np.linalg.norm(p[1] - p[0])
         f.append(D.tube([p[0] - d * .5, p[0] + d * 6, p[1] + d * .6], [.085, .10, .06], D.B2, R.BOIS, 9))
-        for _, a, b in tenues.greement(self.sc, p, g[0][-1, -1]):
-            f.append(D.tube(np.linspace(a, b, 7), .016, (.34, .26, .16), R.CORDE, 5))
+        for _, q in [*tenues.greement(self.sc, p, t0), ("ecoute", self.suite("ecoute", t0))]:
+            f.append(D.tube(q, .016, (.34, .26, .16), R.CORDE, 5))
+        for c in self.v["cargues"][min(int(round(t0 * 30)), 3600)]:
+            f.append(D.tube(tenues.cargue(p, c * [1, -1, 1, 1, 1] - [0, 0, self.sc.f["sol"], 0, 0])[1], .010, (.34, .26, .16), R.CORDE, 5))
+        for c in self.v["colonnes"]:
+            k = int(c) * (g[0].shape[1] - 1) // 40
+            a, b = (D.tube(q[:, k] + n[:, k] * .014, .007, (.30, .23, .15), R.CORDE, 4) for q in g)
+            f.append({"v0": a["v"].astype(np.float32), "v1": b["v"].astype(np.float32), **{q: a[q] for q in "ncrmt"}})
         # de loin, la voile n'est que quelques foyers ; de près, ses lanternes sont des lampes
         force = .42
         bl = [(a * 3 // 57) * 3 + b * 3 // 41 for a, b in self.v["places"]]
-        foyers = [[*l0[np.array(bl) == q].mean(0), 1, *(LUEUR * force * 7.5 * (np.array(bl) == q).sum()), 1.5] for q in range(9) if (np.array(bl) == q).any()]
+        luit = tenues.luit(s0)
+        foyers = [[*l0[np.array(bl) == q].mean(0), 1, *(LUEUR * force * 7.5 * luit[np.array(bl) == q].sum()), 1.5] for q in range(9) if (np.array(bl) == q).any()]
         d = np.linalg.norm(l0 - oeil, axis=1)
-        proches = [[*l0[i], 3.2, *(LUEUR * force), .09] for i in np.argsort(d)[:70] if d[i] < 9]
+        proches = [[*l0[i], 3.2, *(LUEUR * force * luit[i]), .09] for i in np.argsort(d)[:70] if d[i] < 9]
         return f, foyers, proches
 
     # -- les gens
@@ -362,12 +384,12 @@ class Plateau:
         f += g + [D.tube(c, menus.RAYON, (.34, .25, .15), R.CORDE, 8) for c in drisses]
         f += self.fixes(t) + self.petites(t, t1, oeil, drisses)
         bouffees = self.bouffees.a(t)[:, 1:]
-        if plan["id"] in LARGE:
+        if plan["id"] in sc.f["titan"]["plans"]:          # Oréa entre dans le cadre
             f += self.large.a(t, t1)
             bouffees = np.concatenate([bouffees, self.large.embruns(t)])
         lampes = np.concatenate([self.lampes, np.array([*proches, *tenus], float).reshape(-1, 8)])
         d = np.linalg.norm(lampes[:, :3] - oeil, axis=1)
-        lampes = lampes[d < (190 if plan["id"] in LARGE else 48)]
+        lampes = lampes[d < (190 if plan.get("tient_a") == "mer" else 48)]
         k = next((i for i in range(13, 0, -1) if t >= sc.coups[i - 1]), 0)
         coup = t - sc.coups[k - 1] if k else 9.
         age = float(sc.m.age(t))
@@ -377,16 +399,16 @@ class Plateau:
         vers = vise if np.linalg.norm(vise - oeil) < 22 else oeil + axe * 16
         dv = centre - vers
         return im.rendre(f, (oeil, vise, champ), lampes, foyers, t, passes=passes, eau=plan["id"] in MER, pas_age=max(age, 0), coup_age=coup, houle=houle, expo=(expo or EXPO.get(plan["id"], EXPO[""])), grain=grain,
-                         ombre=max(7., min(np.linalg.norm(vise - oeil) * 1.4, 24)), voile_dir=dv / np.linalg.norm(dv), voile_centre=vers, graine=int(t * IPS) + 1, niveau=sc.mer - haut, net=net, souffles=bouffees)
+                         ombre=max(7., min(np.linalg.norm(vise - oeil) * 1.4, 24)), voile_dir=dv / np.linalg.norm(dv), voile_centre=vers, graine=int(t * IPS) + 1, niveau=sc.mer - haut, net=net, souffles=bouffees, **({"brume": BRUME[plan["id"]]} if plan["id"] in BRUME else {}))
 
     def fixes(self, t):
         """Les objets que personne ne tient plus."""
         return [D.placer(self.objets[quoi], ou, R=B) for _, quoi, B, ou in tenues.poses(self.sc, t) + tenues.falots(self.sc)]
 
 
-MER = {"s05", "s06", "s08a", "s09", "s12"}
-LARGE = {"s05", "s12"}          # vu de la mer : Oréa entre dans le cadre
-EXPO = {"": 1., "s01a": 1.5, "s01b": 1.45, "s03d": .95, "s07d": 1.25, "s08d": 1.35, "s08b": 1.15, "s10": 1.7, "s11": .9, "s05": 1.2, "s12": 1.2}
+MER = {"s05", "s06", "s08a", "s09", "s11", "s12"}
+EXPO = {"": 1., "s01a": 1.5, "s01b": 1.45, "s03c": 1.35, "s03d": .95, "s07d": 1.25, "s08d": 1.35, "s08b": 1.15, "s10": 1.7, "s11": 1.05, "s05": 1.2, "s12": 1.2}
+BRUME = {"s11": (.010, .015, .028, .0012, .0030)}          # sous la voile, la brume dorée cacherait Oréa
 
 
 def main():

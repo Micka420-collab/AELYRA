@@ -19,6 +19,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pas  # noqa: E402
 from acteur import axe_angle, bras_bas, cloche, doux, fondre, lacet, rampe, regards, remous, rz, suite, unit  # noqa: E402
 import foule  # noqa: E402
+from lieu import Lieu  # noqa: E402
+from titan import Titan  # noqa: E402
 
 RACINE = Path(__file__).resolve().parents[2]
 FICHE = RACINE / "design/scenes/arrivee_voile.json"
@@ -28,8 +30,8 @@ OUEST = np.array([-1., 0, 0])
 TEMPS_PAR_PAS = 24          # trois temps par seconde, un pas toutes les huit secondes
 
 
-def U(v, sol=78.0):
-    """Du repère de la fiche (x est, y nord) à celui des gestes (x est, y sud)."""
+def U(v, sol):
+    """Du repère de la fiche (x est, y nord) à celui des gestes (x est, y sud, zéro sur les planches)."""
     return np.array([v[0], -v[1], (v[2] if len(v) > 2 else sol) - sol], float)
 
 
@@ -38,9 +40,11 @@ class Corde:
     HAUTEUR = 1.0
 
     def __init__(self, poulie, bout, premier):
-        self.p, self.e, self.premier = poulie, bout * [1, 1, 0], premier
+        """premier : à combien de mètres du bout se tient la main la plus proche de la poulie."""
+        self.p, self.e = poulie, bout * [1, 1, 0]
         self.a = unit((poulie - bout) * [1, 1, 0])
         self.long = float(np.linalg.norm((poulie - bout)[:2]))
+        self.premier = min(premier, self.long - 1.9)         # la corde a toujours deux mètres pour descendre à sa poulie
         self.cap = lacet(self.a)
         self.cote = np.array([-self.a[1], self.a[0], 0])      # à droite de qui regarde la poulie
 
@@ -110,10 +114,12 @@ class Scene:
         self.f = fiche or json.loads(FICHE.read_text("utf-8"))
         self.fin = self.f["arret"]
         self.m = pas.Marche(self.fin)
+        self.titan = Titan(self.f, self.m)
         self.part = Partition(json.loads(MUSIQUE.read_text("utf-8")))
         self.mer = self.f["mer"] - self.f["sol"]      # la mer, comptée depuis les planches
         self.r = {k: U(v, self.f["sol"]) for k, v in self.f["reperes"].items()}
         self.suivi = suivi
+        self.lieu = Lieu()
         self.cordes = {c["voie"]: Corde(self.r["poulie_" + c["voie"]], self.r["bout_" + c["voie"]], 9.3 if c["voie"] == suivi else 7.6) for c in self.f["cordes"]}
         self.tire = {c["voie"]: (c["tire"], c["dure"]) for c in self.f["cordes"]}
         c = self.f["voile"]["coins"]
@@ -614,7 +620,8 @@ def lisse(sc, t, g, lieu, cap, i):
 
 
 def lampyrelle(sc, t, g, lieu, cap):
-    cap = cap + 128 * rampe(t, 100, 104)        # hors du cadre, elle s'est retournée vers le phare et la mer
+    """La gardienne du feu, au pied de sa voile, le raban de la toile dans les mains. Après l'arrêt elle se tourne vers le quai, le dos à la mer ; elle parle ; puis elle regarde derrière elle."""
+    cap = cap + 118 * rampe(t, 88, 92) - 62 * rampe(t, 113.3, 115.2)
     p = sc.vie(t, g, lieu, cap)
     r = rz(cap)
     sc.trebuche(p, t, g, .6, mains=False)
@@ -624,8 +631,9 @@ def lampyrelle(sc, t, g, lieu, cap):
         p[nom] = {"p": u + r @ np.array([.34, s * .07 + .03, 1.06 + .11 * s]), "pouce": r @ np.array([.1, 0, 1]), "paume": r @ np.array([-.2, -s, .1]), "coude": r @ np.array([-.4, s * .9, -.6])}
         p["main_" + nom] = "corde"
     sc.parle(p, t, "l09")
-    phare, mer = np.array([-175.2, -2.7, 15.]), np.array([-150, 60., -2])
-    sc.voir(p, t, [(-9, sc.r["pile"] + [0, 0, .6]), (7, sc.cordes["kwang"].e + HAUT * 1.5), (9, sc.voile(13)), (24, sc.voile(30)), (44, sc.cordes["kwang"].e + HAUT * 1.5), (56.4, sc.r["cloche_refuge"]), (64, sc.voile(60)), (80.3, lieu + OUEST), (82, sc.voile(82)), (88, phare), (96, sc.voile(96)), (107, u + r @ np.array([.34, 0, 1.0])), (110.7, phare), (113.3, mer)])
+    foule_ = u + np.array([14., -6., 1.45])
+    sc.voir(p, t, [(-9, sc.r["pile"] + [0, 0, 1.2]), (7.6, sc.voile(8)), (13, sc.cordes["kwang"].e + HAUT * 1.5), (16.2, sc.voile(17)), (24, sc.voile(25)), (33, sc.cordes["kwang"].e + HAUT * 1.5), (44, sc.voile(44)), (56.4, sc.r["cloche_refuge"]), (64, sc.voile(60)),
+                   (80.3, lieu + OUEST), (82, sc.voile(82)), (91, foule_), (107, u + r @ np.array([.34, 0, 1.0])), (110.6, foule_), (113.55, sc.titan.oeil)])
     return p, {"corde": ("monde", "corde_morte", np.column_stack([r, u + r @ np.array([.36, .03, 1.06])]))}
 
 
@@ -687,10 +695,20 @@ def guide(sc, t, g, voie, s, cote, taille):
 
 
 # ---- le héros et Vadrille
-# De la corde à la rambarde, sans passer à travers une corde ni quelqu'un : par le bout des trois cordes, puis entre les
-# musiciens et la file de Voltebrise. Le héros contourne la sienne par le nord ; Vadrille, déjà du bon côté, va devant.
-ROUTE = [(-129.7, 3.3), (-129.7, 9.4), (-127.7, 11.3), (-126.5, 13.0)]
-TOUR = {"héros": [(-132.3, -.75), (-130.6, -.5), (-129.9, 1.0)], "Vadrille": [(-133.2, 2.3), (-131.2, 2.5)]}
+# De la corde à la rambarde, sans passer à travers une corde, quelqu'un ou le treuil : chacun longe la sienne jusqu'à son bout,
+# enjambe ce qui en traîne, descend devant les musiciens, puis passe entre le violon et le treuil et tourne derrière lui.
+ROUTE = [(-129.45, 3.3), (-129.45, 8.2), (-128.9, 9.05), (-127.5, 9.1), (-126.9, 10.9), (-126.5, 13.3)]
+TOUR = {"kwang": ({"héros": [(-132.3, -.75), (-130.6, -.5), (-129.6, 1.0)], "Vadrille": [(-133.2, 2.3), (-131.2, 2.5)]}, 0),      # puis à partir de quel point de la route
+        "yin": ({"héros": [(-131.6, 5.55), (-130.3, 5.6)], "Vadrille": [(-133.0, 7.25), (-131.4, 7.3), (-130.2, 7.3)]}, 1),
+        "voyageur": ({"héros": [(-131.8, 8.4), (-130.5, 8.45)], "Vadrille": [(-133.5, 9.64), (-132.0, 9.64), (-131.0, 9.35), (-130.3, 9.1)]}, 2)}
+ALLURE = 1.62               # m/s : ils se dépêchent, sans courir
+
+
+def trajet(sc, qui, depart, arrivee, fin):
+    """Le chemin de sa place sur la corde à la rambarde, et l'heure où il part pour y être à « fin »."""
+    tours, rang = TOUR[sc.suivi]
+    pts = np.array([depart[:2], *tours[qui], *ROUTE[rang:], arrivee[:2]], float)
+    return pts, max(33.2, fin - float(np.linalg.norm(np.diff(pts, axis=0), axis=1).sum()) / ALLURE)
 
 
 def marcher(sc, p, t, chemin, t0, t1, pas_=.68):
@@ -710,7 +728,7 @@ def marcher(sc, p, t, chemin, t0, t1, pas_=.68):
     s = lg[-1] * u
     q, d = ou(s)
     cap = lacet(np.array([*d, 0]))
-    p["ici"] = np.array([*q, 0])
+    p["ici"] = np.array([*q, float(np.mean([sc.lieu.sol(q[1] + e) for e in (-.3, -.15, 0, .15, .3)]))])      # le pas du dallage se franchit en une enjambée
     p["cap"] = cap
     r = rz(cap)
     i = int(k)
@@ -726,6 +744,7 @@ def marcher(sc, p, t, chemin, t0, t1, pas_=.68):
         ca, cb = lacet(np.array([*ou(sa)[1], 0])), lacet(np.array([*ou(sb)[1], 0]))
         la = ca + ((cb - ca + 180) % 360 - 180) * vol
         m = np.array([*(qa + (qb - qa) * vol), .10 * math.sin(math.pi * vol)]) + rz(la) @ np.array([.10, c * .085, 0])
+        m[2] += float(sc.lieu.sol(m[1]))
         recule = np.clip((k - b + .5) if vol == 0 else 0, 0, 1)
         p[nom] = {"p": m, "cap": la + c * 6, "talon": 34 * max(0, recule - .35) / .65 if vol == 0 else 30 * (1 - vol) ** 2}
     p["bassin"] = p["bassin"] + np.array([.03, .025 * math.sin(math.pi * k) * (1 if i % 2 else 1), -.035 + .022 * math.cos(2 * math.pi * x)])
@@ -760,7 +779,8 @@ def heros(sc, t, g, s, cote):
     depart = co.e + co.a * s + co.cote * cote * .27
     if t < 46.0:
         p = sc.vie(t, g, depart, 180, False)
-        marcher(sc, p, t, [depart[:2], *TOUR["héros"], *ROUTE, place[:2] + [.02, 0]], 33.2, 45.6)
+        chemin, part = trajet(sc, "héros", depart, place + [.02, 0, 0], 45.6)
+        marcher(sc, p, t, chemin, part, 45.6)
         k = rampe(t, 44.9, 45.9)
         if k > 0:
             p["cap"] = p["cap"] + ((180 - p["cap"] + 180) % 360 - 180) * k
@@ -830,7 +850,8 @@ def vadrille(sc, t, g, s, cote):
     depart = co.e + co.a * s + co.cote * cote * .27
     if t < 46.0:
         p = sc.vie(t, g, depart, 180, False)
-        marcher(sc, p, t, [depart[:2], *TOUR["Vadrille"], *ROUTE, place[:2] + [-.62, .55]], 33.2, 45.2)
+        chemin, part = trajet(sc, "Vadrille", depart, place + [-.62, .40, 0], 45.2)
+        marcher(sc, p, t, chemin, part, 45.2)
         r = rz(p["cap"])
         p["g"] = {"p": p["ici"] + r @ np.array([.28, -.16, 1.12]), "pouce": r @ np.array([0, 0, 1]), "paume": r @ np.array([-.3, 1, 0]), "coude": r @ np.array([-.5, -.8, -.6])}
         p["main_g"] = "verre"
@@ -838,11 +859,11 @@ def vadrille(sc, t, g, s, cote):
         return p, {"papier": ("g", "papier")}
     # à la rambarde : donne la graine, prend la manche, grimpe, se penche au-dessus de l'eau
     bar = place + np.array([-.06, .92, .46])
-    sol = place + np.array([-.62, .55, 0])
-    k1, k2 = rampe(t, 53.0, 53.9), rampe(t, 53.7, 54.8)
-    monte = rampe(t, 53.4, 55.1)
+    sol = place + np.array([-.62, .40, 0])
+    k1, k2 = rampe(t, 53.0, 53.8), rampe(t, 53.4, 54.4)
+    monte = np.array([rampe(t, 53.5, 55.1)] * 2 + [rampe(t, 53.3, 54.7)])          # le bassin passe d'abord au-dessus de la lisse, ensuite par-dessus
     penche = rampe(t, 54.8, 56.0) * (1 + .10 * math.sin(t * 2.3) * math.sin(t * .9))
-    cap = suite(t, [(45.2, 20.), (46.5, 15.), (52.6, 15.), (54.2, 92.)]).item()
+    cap = suite(t, [(45.2, 20.), (46.5, 15.), (53.2, 15.), (54.8, 92.)]).item()
     p = sc.vie(t, g, sol + (bar + np.array([0, -.03, 0]) - sol) * monte, cap, False)
     p["_sol"] = p["ici"].copy()
     r = rz(cap)
@@ -895,27 +916,27 @@ def distribution(sc):
     noms = {"kwang": "Toumandre", "yin": "Voltebrise", "voyageur": "Arpemonde"}
     for voie in ("kwang", "yin", "voyageur"):
         suivi = voie == sc.suivi
-        role(noms[voie], noms[voie], guide, next(graine), voie, 1.28 if suivi else .60, -1, tailles[voie])
+        role(noms[voie], noms[voie], guide, next(graine), voie, 1.28 if suivi else 1.45, -1, tailles[voie])
         if suivi:
             role("héros", "héros", heros, next(graine), 1.5, 1)
             role("Vadrille", "Vadrille", vadrille, next(graine), 2.45, -1)
-        for k, s in enumerate((4.2, 5.05, 5.9, 6.75) if suivi else (2.2, 3.05, 3.9, 4.75)):
+        for k, s in enumerate((4.2, 5.05, 5.9, 6.75) if suivi else (3.05, 3.9, 4.75, 5.6)):
             nom = "Fournaubin" if voie == "kwang" and k == 1 else f"équipier {voie} {k + 1}"
             role(nom, "Fournaubin" if nom == "Fournaubin" else f"foule {(k * 3 + len(voie)) % 12}", fournaubin if nom == "Fournaubin" else tireur, next(graine), voie, s, k + 1, 1 if k % 2 == 0 else -1)
-    for quoi, y, corps in (("caisse", 3.5, "foule 2"), ("luth", 4.8, "foule 7"), ("flute", 6.0, "foule 4"), ("tambour", 7.2, "foule 9"), ("violon", 8.4, "Tardemain")):
-        role("Tardemain" if quoi == "violon" else f"musicien {quoi}", corps, musicien, next(graine), np.array([r["musiciens"][0], y, 0]), 180, quoi)
+    for quoi, y, corps in (("caisse", -2.25, "foule 2"), ("luth", -1.10, "foule 7"), ("flute", 0., "foule 4"), ("tambour", 1.10, "foule 9"), ("violon", r["violon"][1] - r["musiciens"][1], "Tardemain")):
+        role("Tardemain" if quoi == "violon" else f"musicien {quoi}", corps, musicien, next(graine), r["musiciens"] + [0, y, 0], 180, quoi)
     for i, (x, y) in enumerate(((-.30, -.28), (.34, -.36), (.42, .34), (-.34, .40))):
-        role(f"enfant {i + 1}", f"enfant {i + 1}", enfant, next(graine), r["treuil"] * [1, 1, 0] + [x, y, 0], 180 + 14 * (i - 1.5), i)
+        role(f"enfant {i + 1}", f"enfant {i + 1}", enfant, next(graine), r["treuil"] + [x, y, 0], 180 + 14 * (i - 1.5), i)
     role("Seuillan", "Seuillan", seuillan, next(graine), r["seuillan"], 180)
     role("Faufiline", "Faufiline", faufiline, next(graine), r["faufiline"], 190)
     c = r["comptoir"]
     role("Versatout", "Versatout", versatout, next(graine), c + [.55, 0, 0], 180)
-    regarde("Renversine", "Renversine", next(graine), {"lieu": c + [.75, 1.3, 0], "cap": 185, "oreen": True, "geste": "verre"})
+    regarde("Renversine", "Renversine", next(graine), {"lieu": c + [.72, -1.2, 0], "cap": 176, "oreen": True, "geste": "verre"})
     for i, (x, y) in enumerate(((-.78, -.85), (-.86, .75), (-.95, 1.5))):
         role(f"client {i + 1}", f"foule {(3 * i + 1) % 12}", client, next(graine), c + [x, y, 0], lacet(np.array([1.3, -y * .8, 0])), i)
     m = r["marmite"]
     role("Écuelline", "Écuelline", ecuelline, next(graine), m + [-.49, .30, 0], lacet(np.array([.60, -.36, 0])))
-    for i, az in enumerate((-152, -104, -42, 25, 50, 98)):      # vue du héros, Écuelline est cachée par deux dos : sa place se vide sans qu'on le voie
+    for i, az in enumerate((-152, -104, -42, 25, 64, 106)):      # vue du héros, l'étal de l'herboriste cache toute la marmite : la place d'Écuelline se vide sans qu'on le voie
         d = np.array([math.cos(math.radians(az)), math.sin(math.radians(az)), 0])
         role(f"bol {i + 1}", f"foule {(3, 8, 1, 0, 11, 4)[i]}", bol_tendu, next(graine), m + d * 1.02, az + 180, i)
     q = r["registre"]
@@ -924,8 +945,8 @@ def distribution(sc):
     li = r["lisse"] * [1, 1, 0]                       # elles sont à bord du Passe-Houle, amarré : de l'autre côté de la lisse
     role("Contrelise", "Contrelise", lisse, next(graine), li + [-.38, .58, 0], -82, 0)
     role("Bastingale", "Bastingale", lisse, next(graine), li + [.42, .58, 0], -98, 1)
-    role("Lampyrelle", "Lampyrelle", lampyrelle, next(graine), r["lampyrelle"], 20)
-    for nom, corps, q in foule.place():
+    role("Lampyrelle", "Lampyrelle", lampyrelle, next(graine), r["lampyrelle"], -148)
+    for nom, corps, q in foule.place(sc.lieu):
         regarde(nom, corps, next(graine), q)
     role("petite", "enfant 5", foule.perchee, next(graine), "foule 10")
     return R

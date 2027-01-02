@@ -401,7 +401,7 @@ def nuancer(W, H, IZ, TR, B, T, P, V0, V1, s, N, C, R, M, o, Rc, kx, gx, gy, lam
                 S_ = noms.shape[0]
                 i, j = min(max(int(r1 * S_), 0), S_ - 1), min(max(int(r0 * noms.shape[1]), 0), noms.shape[1] - 1)
                 encre = noms[i, j, 0] / 255 * glob[3]
-                g = noms[i, j, 1] / 255 * glob[4]
+                g = noms[i, j, 1] / 255 * glob[4] * min(max((.92 - abs(nz)) / .35, .04), 1.)          # un pli couché cache la lumière à son voisin
                 f = .86 + .2 * bruit(r0 * 60, r1 * 80, 1.) + .05 * math.sin(r0 * 41 * 12.566) * fin
                 lais = abs((r0 * 9) % 1 - .5) * 2               # les coutures des laizes
                 f *= 1 - .22 * (lais > .985)
@@ -672,12 +672,12 @@ def reunir(image, prof, occ, reflet, o, Rc, kx, lampes, foyers, brume, glob, hal
                 ax, ay, az = L[0] - o[0], L[1] - o[1], L[2] - o[2]
                 b = ax * dx + ay * dy + az * dz
                 d2 = max(ax * ax + ay * ay + az * az - b * b, 0.) + (.03 if q < len(lampes) else 6.)
-                lim = 400. if q < len(lampes) else 3600.
+                lim = 400. if q < len(lampes) else 12000.
                 if b < -6 or d2 > lim:
                     continue
                 r = math.sqrt(d2)
                 f = (math.atan((D - b) / r) + math.atan(b / r)) / r
-                f *= brume[3] * halo_w * (1. if q < len(lampes) else .004) * (1 - d2 / lim) ** 2          # s'éteint sans bord
+                f *= brume[3] * halo_w * (1. if q < len(lampes) else .0007) * (1 - d2 / lim) ** 2          # s'éteint sans bord
                 for c in range(3):
                     halo[y, x, c] += L[4 + c] * f
     for y in nb.prange(H):
@@ -890,11 +890,25 @@ class Image3:
 
     def __init__(self, tex, noms, W=1280, H=536):
         self.tex, self.noms, self.W, self.H = tex, noms, W, H
-        self.fixe = None
+        self.fixe, self.ville, self.choix = None, [], None
 
-    def decor(self, mailles):
-        """Ce qui ne bouge pas : rangé une fois."""
+    def decor(self, mailles, ville=()):
+        """Ce qui ne bouge pas : rangé une fois. ville : ce qu'on ne dessine que s'il est en vue, ou assez près pour jeter son ombre."""
         self.fixe = self._coller(mailles)
+        for m in ville:
+            a, b = m["v"].min(0), m["v"].max(0)
+            self.ville.append((self._coller([m]), (a + b) / 2, float(np.linalg.norm(b - a) / 2)))
+
+    def _en_vue(self, oeil, f, demi, centre, ombre):
+        """Les morceaux de ville utiles à cette image. Tant que le choix ne change pas, rien n'est recollé."""
+        c = tuple(k for k, (_, m, r) in enumerate(self.ville) for d in [m - oeil] for z in [d @ f]
+                  if (z > -r and np.linalg.norm(d - z * f) < max(z, 0) * math.tan(demi) + r / math.cos(demi)) or np.linalg.norm(m - centre) < ombre + r)
+        if self.choix is None or self.choix[0] != c:
+            self.choix = c, self._coller([self.fixe, *(self.ville[k][0] for k in c)])
+        else:                                                      # l'eau du décor monte et descend entre deux images
+            for q in ("v0", "v1"):
+                self.choix[1][q][:len(self.fixe[q])] = self.fixe[q]
+        return self.choix[1]
 
     @staticmethod
     def _coller(mailles):
@@ -923,13 +937,13 @@ class Image3:
         r /= np.linalg.norm(r)
         Rc = np.stack([r, np.cross(f, r), f])
         kx = W / 2 / math.tan(math.radians(float(champ)) / 2)
-        g = self._coller([self.fixe, *mailles] if self.fixe is not None else mailles)
+        centre = oeil + f * min(loin, ombre * .8)
+        centre[2] = min(centre[2], 3)
+        g = self._coller([self._en_vue(oeil, f, math.atan(math.hypot(W, H) / 2 / kx), centre, ombre), *mailles] if self.fixe is not None else mailles)
         T, n = g["t"], len(g["v0"])
         dos = g["m"][T[:, 0]] == VERRE
         bandes = nb.get_num_threads() * 2 if nb.get_num_threads() > 1 else 1
         lune = np.asarray(lune, float) / np.linalg.norm(lune)
-        centre = oeil + f * min(loin, ombre * .8)
-        centre[2] = min(centre[2], 3)
         Al, Av = soleil(lune, centre, ombre, 1536), soleil(np.asarray(voile_dir) / np.linalg.norm(voile_dir), centre if voile_centre is None else voile_centre, ombre, 1536)
         Ol, Ov = np.empty((1536, 1536), np.float32), np.empty((1536, 1536), np.float32)
         ombrer(g["v0"], g["v1"], T[self._porte(g, T, False)], Al, 1536, Ol, bandes)

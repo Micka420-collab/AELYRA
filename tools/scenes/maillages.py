@@ -169,9 +169,9 @@ class Corps:
 
 
 # ---- les autres
-def torons(longueur, rayon=1.55, pas=10.5, maille=1.1):
+def torons(longueur, rayon=1.55, pas=10.5, maille=1.1, cotes=12):
     """Une corde à trois torons, le long de X, en cm : ses creux sont de vrais creux."""
-    s, a = np.linspace(0, longueur, int(longueur / maille) + 1), np.arange(12) / 12 * 2 * np.pi
+    s, a = np.linspace(0, longueur, int(longueur / maille) + 1), np.arange(cotes) / cotes * 2 * np.pi
     f = a[None] * 1. + s[:, None] * 2 * np.pi / pas
     r = rayon * (.80 + .20 * np.sqrt(np.abs(np.cos(1.5 * f))))
     v = np.stack([np.broadcast_to(s[:, None], r.shape), r * np.cos(a), r * np.sin(a)], -1)
@@ -179,10 +179,10 @@ def torons(longueur, rayon=1.55, pas=10.5, maille=1.1):
     n = (np.roll(v, -1, 1) - np.roll(v, 1, 1))
     n = np.cross(np.gradient(v, axis=0), n)
     n *= np.sign((n * (v * [0, 1, 1])).sum(-1, keepdims=True))
-    k = np.arange(v.shape[0] * 12).reshape(-1, 12)
+    k = np.arange(v.shape[0] * cotes).reshape(-1, cotes)
     q = np.stack([k[:-1], np.roll(k, -1, 1)[:-1], np.roll(k, -1, 1)[1:], k[1:]], -1).reshape(-1, 4)
     c = np.array([.34, .25, .15]) * (.45 + .75 * ((r - .80 * rayon) / (.2 * rayon)))[..., None]
-    return dict(v=v.reshape(-1, 3), n=(n / np.linalg.norm(n, axis=-1, keepdims=True)).reshape(-1, 3), t=np.concatenate([q[:, :3], q[:, [0, 2, 3]]]), c=ecran(c.reshape(-1, 3)), m=np.full(v.shape[0] * 12, 23)), np.repeat(s, 12)
+    return dict(v=v.reshape(-1, 3), n=(n / np.linalg.norm(n, axis=-1, keepdims=True)).reshape(-1, 3), t=np.concatenate([q[:, :3], q[:, [0, 2, 3]]]), c=ecran(c.reshape(-1, 3)), m=np.full(v.shape[0] * cotes, 23)), np.repeat(s, cotes)
 
 
 def lier(s, os_s, premier):
@@ -207,15 +207,38 @@ def rigide(m, os_):
 
 
 def voile(d, chemin):
+    import decor as D
+    import rendu as R
     from scipy.ndimage import zoom
     from cuire import Voile
-    vo = Voile(chemin)
+    vo = Voile(chemin, d["sol"])
     z = lambda a: np.stack([zoom(a[..., c], 3, order=3, mode="nearest", grid_mode=False) for c in range(a.shape[-1])], -1)
     p, uv = z(vo.repos), z(vo.uv)
     i, w = vo.poids(*p.shape[:2])
     k = np.arange(p.shape[0] * p.shape[1]).reshape(p.shape[:2])
     q = np.stack([k[:-1, :-1], k[:-1, 1:], k[1:, 1:], k[1:, :-1]], -1).reshape(-1, 4)
-    return dict(v=p.reshape(-1, 3) * 100, n=np.tile([1., 0, 0], (k.size, 1)), t=np.concatenate([q[:, :3], q[:, [0, 2, 3]]]), c=np.tile(ecran([.50, .42, .30]), (k.size, 1)), m=np.full(k.size, 15), i=i + 1, w=w, uv=uv.reshape(-1, 2)), None
+    ms = [dict(v=p.reshape(-1, 3) * 100, n=np.tile([1., 0, 0], (k.size, 1)), t=np.concatenate([q[:, :3], q[:, [0, 2, 3]]]), c=np.tile(ecran([.50, .42, .30]), (k.size, 1)), m=np.full(k.size, 15), i=i + 1, w=w)]
+    uv = [uv.reshape(-1, 2)]
+    # les cargues : un cordon sur chaque face, cousu à la toile, et la boucle qui serre ce qui reste du paquet
+    w4 = lambda a: np.pad(a, ((0, 0), (0, 2)))
+    for c, col in enumerate(vo.colonnes):
+        j = int(col) * (p.shape[1] - 1) // (vo.nj - 1)
+        for cote in (1, -1):
+            x = p[:, j] + [.014 * cote, 0, 0]
+            m = du_decor(D.tube(x, .007, (.30, .23, .15), R.CORDE, 5))
+            r = np.repeat(np.arange(len(x)), len(m["v"]) // len(x)) * p.shape[1] + j
+            ms.append({**m, "i": i[r] + 1, "w": w[r]})
+        a = np.linspace(0, 2 * np.pi, 33)
+        m = du_decor(D.tube(np.column_stack([0 * a, np.cos(a), np.sin(a)]), .026, (.34, .26, .16), R.CORDE, 6))
+        ms.append({**rigide({**m, "v": m["v"] + vo.repos[-1, col] * 100}, 1 + len(vo.noms) + c)})
+        ms[-1].update(i=w4(ms[-1]["i"]).astype(int), w=w4(ms[-1]["w"]))
+    # la cheville de chaque lanterne : du bois tourné, planté dans la toile, qui la suit
+    bois = du_decor(D.cheville())
+    i, w = vo.poids(vo.ni, vo.nj)
+    for a, b in vo.places:
+        r = np.full(len(bois["v"]), a * vo.nj + b)
+        ms.append({**bois, "v": bois["v"] + vo.repos[a, b] * 100, "i": i[r] + 1, "w": w[r]})
+    return {**coller(ms), "uv": np.concatenate(uv + [np.zeros((len(m["v"]), 2)) for m in ms[1:]])}, None
 
 
 def lanternes(d, _):
@@ -238,21 +261,22 @@ def cordages(d, _):
             m = du_decor(D.tube([[-.5, 0, 0], [6, 0, 0], [l + .6, 0, 0]], [.085, .10, .06], D.B2, R.BOIS, 14))
             ms.append(rigide({**m, "v": m["v"] + p0}, k))
             k += 1
-        elif nom.endswith("_a"):
-            l = os_[k + 1][2][0] - p0[0]
-            m = du_decor(D.tube([[0, 0, 0], [l / 200, 0, 0], [l / 100, 0, 0]], .016, (.34, .26, .16), R.CORDE, 6))
-            i, w = lier(m["v"][:, 0], np.array([0, l]), k)
-            ms.append({**m, "v": m["v"] + p0, "i": i, "w": w})
-            k += 2
         else:
             f = nom.rsplit("_", 1)[0]
             n = sum(o[0].startswith(f + "_") and o[0][len(f) + 1:].isdigit() for o in os_)
             s = np.array([os_[k + q][2][0] - p0[0] for q in range(n)])
-            m, sv = torons(s[-1])
+            if f.startswith("drisse_"):                # là-haut, personne ne voit les torons : un tube, un anneau tous les demi-mètres
+                x = np.linspace(0, s[-1] / 100, int(s[-1] / 50) + 2)
+                m = du_decor(D.tube(np.column_stack([x, 0 * x, 0 * x]), .016, (.34, .26, .16), R.CORDE, 6))
+                i, w = lier(m["v"][:, 0], s, k)
+                ms.append({**m, "v": m["v"] + p0, "i": i, "w": w})
+                k += n
+                continue
+            m, sv = torons(s[-1], maille=2.1, cotes=8) if f == "ecoute" else torons(s[-1])
             i, w = lier(sv, s, k)
             ms.append({**m, "v": m["v"] + p0, "i": i, "w": w})
             # les brins qui dépassent, là où les mains et la caméra passent : les sept derniers mètres
-            b = menus.duvet(min(7., s[-1] / 100), par_metre=620 if f == d["suivi"] else 260, graine=7 + k)
+            b = menus.duvet(min(7., s[-1] / 100), par_metre=620 if f == d["suivi"] else 90 if f == "ecoute" else 260, graine=7 + k)
             x = s[-1] / 100 - b[:, 0]
             v, nr, t = menus.brins(b, x[:, None] * [1., 0, 0], np.tile(np.eye(3), (len(b), 1, 1)))
             sv = np.repeat(x * 100, 3)

@@ -223,6 +223,7 @@ def monter(fbx, sans=()):
     u.MaterialExpressionTextureCoordinate = classe("MaterialExpressionTextureCoordinate", coordinate_index=0, u_tiling=1., v_tiling=1.)
     u.MaterialExpressionWorldPosition = classe("MaterialExpressionWorldPosition", world_position_shader_offset="WorldPositionIncludedOffsets.WPT_DEFAULT")
     u.MaterialExpressionTime = classe("MaterialExpressionTime", ignore_pause=False, override_period=False, period=0.)
+    u.MaterialExpressionVertexNormalWS = classe("MaterialExpressionVertexNormalWS")
     u.MaterialExpressionDepthFade = classe("MaterialExpressionDepthFade", fade_distance_default=100., opacity_default=1.)
     u.MaterialExpressionScalarParameter = classe("MaterialExpressionScalarParameter", parameter_name="", default_value=0.)
     u.MaterialExpressionTextureSample = classe("MaterialExpressionTextureSample", texture=None, sampler_type="MaterialSamplerType.SAMPLERTYPE_COLOR")

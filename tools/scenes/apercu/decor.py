@@ -1,6 +1,7 @@
-"""Le quai d'essai : de quoi juger la lumière et les cadres de l'arrivée en attendant la vraie carte d'Unreal.
+"""Le quai d'essai : de quoi juger la lumière et les cadres de l'arrivée avant la vraie carte d'Unreal.
 
-Rien ici n'entre dans le jeu. Les places viennent de la fiche de la scène et de Positions-quai.json ; les formes sont faites à la main.
+Le quai lui-même est le vrai, rebâti au centimètre par quai_vrai.py ; ses matières sont remplacées par les miennes, donc ses couleurs
+ne prouvent rien. Seules les pièces que la ville n'a pas sont faites ici, et partent dans le jeu : comptoir, marmite, registre, banc, poulies, cloche, navire.
 Repère : x est, y sud, z en haut, planches à zéro.
 """
 import math
@@ -10,6 +11,8 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import tenues  # noqa: E402
 from rendu import BOIS, CORDE, EAU, FAIENCE, FENETRE, FEUILLE, FLAMME, LIQUIDE, METAL, MUR, NOIR, PAPIER, PAVE, PIERRE, PLANCHE, TOIT, LAINE, TOILE, CUIR, VERRE, VOILE  # noqa: E402
 
 AMBRE = np.array([1., .47, .14])          # le verre et le papier, tels qu'on les voit
@@ -155,13 +158,19 @@ def flamme(h=.075, ou=(0, 0, -.02)):
 
 
 def lanterne_papier(R=.085, h=.20, c=(1., .50, .17)):
-    """Les lanternes de la voile : papier huilé, baguettes, lumière plus forte en bas."""
+    """Les lanternes de la voile : papier huilé, baguettes, lumière plus forte en bas ; et le fil qui les pend, trente centimètres plus haut."""
     z = np.linspace(-1, 1, 7)
     p = np.stack([R * np.sqrt(1 - .62 * z**2), z * h / 2], 1)
     m = tourne(p, c, PAPIER, 10)
     w = np.arctan2(m["r"][:, 1], m["r"][:, 0]) / (2 * np.pi) + .5
     m["r"] = np.stack([w, np.zeros(len(w)), m["r"][:, 2] / (h / 2)], 1).astype(np.float32)
-    return coller(m, tourne([(R * .62, h / 2), (R * .66, h / 2 + .012), (R * .3, h / 2 + .016)], B3, NOIR, 10), tourne([(R * .62, -h / 2), (R * .3, -h / 2 - .01)], B3, NOIR, 10))
+    return coller(m, tourne([(R * .62, h / 2), (R * .66, h / 2 + .012), (R * .3, h / 2 + .016)], B3, NOIR, 10), tourne([(R * .62, -h / 2), (R * .3, -h / 2 - .01)], B3, NOIR, 10),
+                  tube([[0, 0, h / 2 + .01], [0, 0, .30]], .0016, (.30, .23, .15), CORDE, 3))
+
+
+def cheville():
+    """Un bout de bois tourné, cousu dans la toile : il tient le fil d'une lanterne à sept centimètres."""
+    return tube([[-.004, 0, 0], [.012, 0, 0], [.055, 0, 0], [.066, 0, 0], [.074, 0, 0]], [.011, .0055, .0048, .0078, .004], (.20, .12, .06), BOIS, 6)
 
 
 def lanterne_graine(t=0., ouverte=1.):
@@ -299,113 +308,6 @@ def objets():
     return d
 
 
-# ---- maisons et rue
-def maison(x, y, larg, prof, haut, cap, graine, etages=2, toit=(.20, .21, .26), mur=IVOIRE, mi=2.6):
-    """Façade à colombages sur un soubassement de pierre, fenêtres à petits plombs, toit d'ardoise. La façade regarde vers +x avant rotation."""
-    g = np.random.default_rng(graine)
-    f, lampes = [], []
-    f.append(boite((-prof / 2, 0, haut / 2), (prof, larg, haut), mur, MUR, pas=2.6))
-    f.append(boite((.02, 0, .55), (.22, larg + .1, 1.1), (.34, .32, .28), PIERRE))
-    for z in np.linspace(mi, haut, etages + 1):
-        f.append(boite((.10, 0, z), (.22, larg + .16, .22), B1))
-    for yy in np.linspace(-larg / 2, larg / 2, max(int(larg / 1.7), 2) + 1):
-        f.append(boite((.07, yy, haut / 2 + .5), (.17, .17, haut - 1), B1))
-    for e in range(etages + 1):
-        z0 = 1.25 if e == 0 else mi + (haut - mi) * (e - 1) / etages + .55
-        for yy in np.linspace(-larg / 2, larg / 2, max(int(larg / 2.3), 1) + 1)[:-1] + larg / max(int(larg / 2.3), 1) / 2:
-            if g.random() < .22:
-                continue
-            w, h = .92, 1.25
-            vif = g.choice([0, .22, 1., 1.3], p=[.30, .15, .35, .20])
-            f.append(facette((.085, yy - w / 2, z0), (0, w, 0), (0, 0, h), AMBRE * [1, 1.15, 1.5] * (.03 + .55 * vif), FENETRE, 2., (1, 0, 0), (4., 6., g.random())))
-            for dy in (-w / 2, w / 2):
-                f.append(boite((.12, yy + dy, z0 + h / 2), (.12, .09, h + .16), B3))
-            f.append(boite((.16, yy, z0 - .05), (.22, w + .25, .09), B3))
-            f.append(boite((.12, yy, z0 + h + .05), (.12, w + .2, .10), B3))
-            if vif > .9:
-                lampes.append([.75, yy, z0 + h / 2, 4.2, *(LUEUR * .42 * vif), .35])
-    # toit à deux pentes, et le débord
-    p = larg / 2 + .5
-    fa = haut + larg * .52
-    for s in (-1, 1):
-        a = np.array([0, -s * p, fa - haut + .25])
-        f.append(facette((.55, s * p, haut - .25), (-prof - 1.1, 0, 0), a, toit, TOIT, 2., np.cross((-1, 0, 0), a) * s))
-        for xx in (.5, -prof - .5):
-            f.append(tube([(xx, s * p, haut - .22), (xx, 0, fa + .04)], .09, B3, BOIS, 5))
-    t = maille([(.02, -larg / 2, haut), (.02, larg / 2, haut), (.02, 0, fa - .25)], [(1, 0, 0)] * 3, mur, MUR, [(0, 1, 2)])
-    f.append(t)
-    q = placer(coller(f), (x, y, 0), cap)
-    a = math.radians(cap)
-    R = np.array([[math.cos(a), -math.sin(a)], [math.sin(a), math.cos(a)]])
-    for L in lampes:
-        L[:2] = R @ L[:2] + [x, y]
-    return q, lampes
-
-
-def erable(x, y, h, graine, teinte=(.30, .035, .025)):
-    """Un érable rouge : tronc, charpente, et des feuilles à cinq pointes."""
-    g = np.random.default_rng(graine)
-    f = []
-    bouts = []
-
-    def pousse(p, d, l, r, n):
-        pts = [p]
-        for i in range(4):
-            d = d + g.normal(0, .16, 3) + [0, 0, .05]
-            d /= np.linalg.norm(d)
-            pts.append(pts[-1] + d * l / 4)
-        f.append(tube(pts, np.linspace(r, r * .68, 5), (.10, .075, .06), BOIS, 7))
-        if n:
-            for _ in range(3 if n > 1 else 4):
-                e = d + g.normal(0, .62, 3)
-                pousse(pts[-1], e / np.linalg.norm(e), l * .68, r * .60, n - 1)
-        else:
-            bouts.extend(pts[1:])
-    pousse(np.array([x, y, 0.]), np.array([0, 0, 1.]), h * .42, .17 * h / 6, 3)
-    b = np.array(bouts)
-    n = min(len(b) * 26, 7200)
-    c = b[g.integers(len(b), size=n)] + g.normal(0, .33, (n, 3))
-    w = np.array([0, 36, 72, 108, 144, 180, 216, 252, 288, 324]) * np.pi / 180
-    etoile = np.stack([np.cos(w), np.sin(w), 0 * w], 1) * np.where(np.arange(10) % 2, .42, 1.)[:, None]
-    a = g.normal(size=(n, 3))
-    a /= np.linalg.norm(a, axis=1, keepdims=True)
-    k = np.cross(a, g.normal(size=(n, 3)))
-    k /= np.linalg.norm(k, axis=1, keepdims=True)
-    l = np.cross(a, k)
-    ta = g.uniform(.05, .095, n)
-    v = c[:, None] + (etoile[None, :, :1] * k[:, None] + etoile[None, :, 1:2] * l[:, None]) * ta[:, None, None]
-    t = np.array([(0, 1, 9), (1, 2, 3), (3, 4, 5), (5, 6, 7), (7, 8, 9), (1, 3, 9), (3, 5, 7), (3, 7, 9)])
-    col = np.asarray(teinte) * g.uniform(.5, 1.5, (n, 1)) * [1, 1, 1]
-    f.append(maille(v.reshape(-1, 3), np.repeat(a, 10, 0), np.repeat(col, 10, 0), FEUILLE, (t[None] + np.arange(n)[:, None, None] * 10).reshape(-1, 3)))
-    return coller(f)
-
-
-def etal(x, y, lx, ly, cap, rayures, graine):
-    """Un comptoir, quatre poteaux, un auvent rayé, des caisses dessus."""
-    g = np.random.default_rng(graine)
-    f = [boite((0, 0, .45), (lx, .75, .9), B2), boite((0, 0, .93), (lx + .15, .9, .06), B1)]
-    for sx in (-1, 1):
-        for yy, h in ((-.2, 2.25), (ly * .6, 2.75)):
-            f.append(boite((sx * lx / 2, yy, h / 2), (.11, .11, h), B3))
-    n = max(int(lx / .5), 3)
-    for i in range(n):
-        x0 = -lx / 2 - .2 + (lx + .4) * i / n
-        f.append(facette((x0, -.85, 2.05), ((lx + .4) / n, 0, 0), (0, ly * .6 + 1.1, .85), rayures[i % 2], TOILE, .7, (0, -.6, 1)))
-        f.append(facette((x0, -.85, 1.83), ((lx + .4) / n, 0, 0), (0, 0, .22), rayures[i % 2], TOILE, .7, (0, -1, 0)))
-    for i in range(int(lx / .55)):
-        xx = -lx / 2 + .35 + i * .55
-        f.append(boite((xx, 0, 1.02), (.42, .5, .12), B3))
-        for _ in range(9):
-            f.append(tourne([(0, -.04), (.035, -.02), (.04, 0), (.03, .03), (0, .04)], [(.42, .10, .04), (.45, .30, .08), (.16, .20, .07)][i % 3], FAIENCE, 7, (xx + g.uniform(-.15, .15), g.uniform(-.18, .18), 1.11)))
-    return placer(coller(f), (x, y, 0), cap)
-
-
-def tonneau(x, y, c=B2, couche=False, h=.86):
-    z = np.linspace(-1, 1, 9)
-    m = coller(tourne(np.stack([.26 + .07 * (1 - z**2), z * h / 2], 1), c, BOIS, 18), tourne([(0, h / 2 - .03), (.26, h / 2 - .03)], B1, BOIS, 18), [tourne([(.005 + .26 + .07 * (1 - q**2) - .004, q * h / 2 - .025), (.26 + .07 * (1 - q**2) + .008, q * h / 2), (.26 + .07 * (1 - q**2) + .001, q * h / 2 + .025)], FER, METAL, 18) for q in (-.72, -.28, .28, .72)])
-    return placer(m, (x, y, .33 if couche else h / 2), R=np.array([[0, 0, 1.], [0, 1, 0], [-1, 0, 0]]) if couche else None)
-
-
 def tabouret(x, y, h, r=.17):
     return coller(tourne([(0, h - .04), (r, h - .04), (r + .006, h - .02), (r, h), (0, h)], B2, BOIS, 14, (x, y, 0)), [tube([(x + math.cos(a) * r * .6, y + math.sin(a) * r * .6, h - .03), (x + math.cos(a) * r * 1.15, y + math.sin(a) * r * 1.15, 0)], .016, B1, BOIS, 6) for a in (.5, 2.6, 4.7)])
 
@@ -467,108 +369,87 @@ def coque(li, mer, demi=13., bau=2.6):
     return f
 
 
-def quai(sc):
-    """Rend (maillages fixes, lampes fixes). sc : la scène, pour les repères."""
-    f, L, _ = _quai(sc)
-    return [coller(f)], L
+# ---- le vrai quai
+MATIERES = {PLANCHE: "plank plank2", BOIS: "wood oak bark leather hide fur ramure_hide", PIERRE: "gneiss gneissOr gneissFer limestone old rock bone pale ash sand", METAL: "iron steel brass gold copper plate edge tin",
+            TOIT: "roof navy shingle blue deep azure", MUR: "ivory cream warm", CORDE: "rope reed", PAPIER: "glass flame ember", EAU: "sea"}
+ALBEDO = {PLANCHE: (.30, .215, .145), BOIS: (.20, .135, .085), PIERRE: (.34, .32, .28), METAL: (.16, .14, .12), TOIT: (.20, .21, .26), MUR: IVOIRE, CORDE: (.34, .26, .16)}
+
+
+def vrai_quai(chemin, sc):
+    """Un maillage par objet de la ville, et une lampe par flamme. chemin : ce qu'a écrit quai_vrai.py. Le résultat est gardé à côté."""
+    garde = Path(chemin).with_suffix(".apercu.npz")
+    if not garde.exists() or garde.stat().st_mtime < max(Path(chemin).stat().st_mtime, Path(__file__).stat().st_mtime):
+        z = np.load(chemin, allow_pickle=False)
+        v, t, c, lisse, o = z["v"] * np.float32([1, -1, 1]) - np.float32([0, 0, sc.f["sol"]]), z["t"][:, ::-1].astype(np.int64), z["c"].astype(int), z["s"], z["o"].astype(int)
+        mat, teinte = np.full(len(z["palette"]), FEUILLE), np.zeros((len(z["palette"]), 3), np.float32)
+        for m, noms in MATIERES.items():
+            mat[np.isin(z["palette"], noms.split())] = m
+        for k, rgb in enumerate(z["rgb"] ** 2.2):
+            l = rgb.mean() + 1e-3
+            teinte[k] = AMBRE if mat[k] == PAPIER else (.01, .02, .03) if mat[k] == EAU else .55 * np.array(ALBEDO[mat[k]]) + .45 * np.array(ALBEDO[mat[k]]) * rgb / l if mat[k] in ALBEDO else rgb * .42
+        f = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
+        ns = np.zeros_like(v)
+        for k in range(3):
+            for a in range(3):
+                ns[:, a] += np.bincount(t[lisse, k], f[lisse, a], len(v)).astype(np.float32)
+        r = {}
+        for i in range(len(z["noms"])):
+            q = np.flatnonzero(o == i)
+            if not len(q):
+                continue
+            # un point par sommet et par couleur quand la face est lisse, trois points à elle quand elle est plate
+            cle = np.where(lisse[q, None], t[q] * 128 + c[q, None], -1 - (np.arange(3 * len(q)).reshape(-1, 3)))
+            u, premier, rang = np.unique(cle, return_index=True, return_inverse=True)
+            face, coin = q[premier // 3], t[q].ravel()[premier]
+            n = np.where((u >= 0)[:, None], ns[coin], f[face])
+            n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+            r |= {f"v{i}": v[coin], f"n{i}": n.astype(np.float32), f"c{i}": teinte[c[face]], f"m{i}": mat[c[face]].astype(np.int8), f"t{i}": rang.reshape(-1, 3).astype(np.int32)}
+        # les flammes : une lampe par paquet de faces à moins de trente centimètres les unes des autres
+        q = v[t[np.isin(c, np.flatnonzero(mat == PAPIER))]].mean(1)
+        cases = np.unique(np.floor(q / .45).astype(int), axis=0, return_inverse=True)[1].ravel()
+        q = np.stack([np.bincount(cases, q[:, a]) / np.bincount(cases) for a in range(3)], 1)
+        L = []
+        for x in q:
+            if not any(np.linalg.norm(x - y) < .6 for y in L):
+                L.append(x)
+        np.savez(garde, lampes=np.array(L), **r)
+    z = np.load(garde)
+    f = [{"v": z["v" + k], "n": z["n" + k], "c": z["c" + k], "r": z["v" + k], "m": z["m" + k].astype(np.int64), "t": z["t" + k].astype(np.int64)} for k in (q[1:] for q in z.files if q[0] == "v")]
+    L = z["lampes"]
+    L = L[(L[:, 0] > -185) & (L[:, 0] < -105) & (L[:, 1] < 22) & (L[:, 1] > -14)]
+    return f, np.column_stack([L, np.full(len(L), 6.), np.tile(LUEUR * .9, (len(L), 1)), np.full(len(L), .07)])
+
+
+def mer(sc):
+    return coller([facette((x0, y0, sc.mer), (x1 - x0, 0, 0), (0, y1 - y0, 0), (.01, .02, .03), EAU, pas, (0, 0, 1))
+                   for (x0, x1, y0, y1), pas in (((-182, -60, 17.4, 62), 2.), ((-520, -182, -260, 320), 16.), ((-182, 90, 62, 320), 12.), ((-6500, -520, -3000, 3000), 250.), ((-520, 90, 320, 3000), 120.))])
+
+
+def quai(sc, chemin):
+    """Rend (ce qu'on dessine toujours, ce qu'on ne dessine que s'il est en vue, lampes fixes)."""
+    f, L, _ = _pieces(sc)
+    ville, lampes = vrai_quai(chemin, sc)
+    return [mer(sc), coller(f)], ville, np.concatenate([L, lampes])
 
 
 def accessoires(sc):
     """{nom: maillage} : ce dont la scène a besoin et que la ville n'a pas. Sert aussi de remplaçant dans Unreal."""
-    f, _, bornes = _quai(sc)
-    noms = sorted(bornes, key=bornes.get)
-    return {n: coller(f[bornes[n]:bornes[q]]) for n, q in zip(noms, noms[1:]) if not n.startswith("_")}
+    f, _, bornes = _pieces(sc)
+    noms = [*sorted(bornes, key=bornes.get), None]
+    return {n: coller(f[bornes[n]:bornes[q] if q else len(f)]) for n, q in zip(noms, noms[1:])}
 
 
-def _quai(sc):
+def _pieces(sc):
     r, f, L, bornes = sc.r, [], [], {}
     g = np.random.default_rng(13)
     amb = lambda p, i=1., portee=6.5: L.append([*p, portee, *(LUEUR * i), .07])
-    # sols
-    f += [facette((-178, .3, 0), (62, 0, 0), (0, 16.5, 0), (.30, .215, .145), PLANCHE, 1., (0, 0, 1)), facette((-178, -8.5, 0), (62, 0, 0), (0, 8.8, 0), (.27, .28, .31), PAVE, 1., (0, 0, 1)), facette((-118, -40, 0), (60, 0, 0), (0, 58, 0), (.26, .26, .28), PAVE, 3., (0, 0, 1))]
-    f += [boite((-147, 16.75, -.16), (62, .30, .34), B1), boite((-147, .3, .02), (62, .16, .06), (.30, .29, .27), PIERRE)]
-    for x in np.arange(-177, -117, 3.1):
-        f.append(tube([(x, 16.6, .05), (x + .05, 16.7, sc.mer - .6)], .17, B3, BOIS, 9))
-    # la rambarde
-    for x in np.arange(-176.5, -117, 2.25):
-        if not -149.6 < x < -144.4:
-            f.append(boite((x, 16.5, .56), (.13, .13, 1.12), B1))
-    for a, b in ((-177, -149.3), (-144.6, -117)):
-        f += [boite(((a + b) / 2, 16.5, 1.045), (b - a, .15, .08), B2), boite(((a + b) / 2, 16.5, .46), (b - a, .07, .08), B2), boite(((a + b) / 2, 16.5, .76), (b - a, .05, .06), B2)]
-    # maisons de la rue, puis celles de l'est
-    for x, l, h, n in ((-171.5, 7.0, 7.2, 1), (-163.6, 7.6, 8.6, 2), (-155.2, 8.0, 7.4, 3), (-146.8, 7.4, 9.0, 4), (-138.6, 7.8, 7.8, 5), (-130.2, 7.6, 8.8, 6), (-121.9, 7.8, 7.5, 7)):
-        m, q = maison(x, -8.6, l, 7.5, h, 90, n, 2 if h < 8.5 else 3, mur=[IVOIRE, (.36, .30, .25), (.40, .37, .33)][n % 3])
-        f.append(m)
-        L.extend(q)
-    for y, l, h, n in ((-5.5, 8.0, 8.2, 11), (3.4, 7.6, 9.4, 12), (11.8, 7.8, 7.6, 13)):
-        m, q = maison(-113.5, y, l, 8, h, 180, n, 2 if h < 9 else 3, mur=[(.38, .33, .27), IVOIRE][n % 2])
-        f.append(m)
-        L.extend(q)
-    # la ville, plus haut derrière : silhouettes et fenêtres
-    for x, y, l, h, n in ((-104.5, -6.5, 8.0, 8.4, 31), (-104.0, 2.6, 7.6, 9.8, 32), (-104.5, 11.4, 7.8, 8.0, 33), (-93.5, 5.0, 8.4, 10.6, 34), (-94.5, 13.2, 7.4, 7.8, 35), (-83.0, 11.5, 8.2, 9.2, 36), (-72.5, 12.6, 7.6, 8.2, 37), (-62.5, 10.5, 8.0, 9.6, 38)):
-        m, q = maison(x, y + 1.2, l, 7.6, h, 90, n, 2 if h < 9 else 3, mur=[(.38, .33, .27), IVOIRE, (.34, .31, .29)][n % 3])
-        f.append(m)
-        L.extend(q)
-    f.append(boite((-88, 18.1, -1.4), (60, .6, 3.2), (.25, .24, .22), PIERRE))
-    for x in np.arange(-115, -58, 6.4):
-        f += [tube([(x, 17.4, 0), (x, 17.4, 2.5)], [.075, .05], FER, METAL, 6), placer(lanterne_fer(.44, .14), (x, 17.4, 2.8))]
-        amb((x, 17.4, 2.8), 1.9, 7.5)
-    for i in range(88):
-        a = g.random()
-        x, y = -196 + 168 * a, -22 - 50 * g.random()
-        z = 3 + (-y - 20) * .42 + 10 * a
-        l, h = g.uniform(5, 9), g.uniform(5, 11)
-        f += [boite((x, y, z + h / 2 - 6), (l, l, h + 12), np.array([.10, .10, .12]), MUR, pas=6)]
-        for s in (-1, 1):
-            f.append(facette((x - l / 2 - .3, y + s * (l / 2 + .3), z + h), (l + .6, 0, 0), (0, -s * (l / 2 + .3), l * .55), (.06, .065, .08), TOIT, 6, (0, s, 1)))
-        for k in range(g.integers(4, 11)):               # soir de fête : presque toutes les maisons sont éclairées
-            f.append(facette((x + g.uniform(-l / 2 + .4, l / 2 - 1.2), y + l / 2 + .03, z + g.uniform(.8, h - 1.6)), (.8, 0, 0), (0, 0, 1.1), AMBRE * [1, 1.1, 1.3] * g.uniform(.3, .95), FENETRE, 3, (0, 1, 0), (2., 3., g.random())))
-        if i % 3 == 0:
-            L.append([x + l * .6, y + l / 2 + 1.2, z + 2.2, 13, *(LUEUR * g.uniform(1.6, 3.4)), .07])
-    # le phare
-    f += [tourne([(3.1, 0), (2.9, 5), (2.5, 11), (2.45, 12.6), (3.0, 12.7), (3.0, 13.0), (1.7, 13.0)], IVOIRE, MUR, 20, (-176.0, -2.7, 0)), tourne([(2.5, 15.0), (1.9, 15.3), (.3, 17.0), (0, 17.6)], (.16, .17, .20), TOIT, 20, (-176.0, -2.7, 0))]
-    f += [tube([(-176 + 2 * math.cos(a), -2.7 + 2 * math.sin(a), 13), (-176 + 2 * math.cos(a), -2.7 + 2 * math.sin(a), 15.1)], .07, FER, METAL, 6) for a in np.arange(8) * .785]
-    f.append(placer(lanterne_fer(1.3, .6, AMBRE * 2.2), (-176, -2.7, 14.1)))
-    L.append([-173.0, -2.7, 14.1, 16, *(LUEUR * 26), .5])
-    # arches de la rue
-    for x in (-146.5, -152.6, -159.8, -166.9):
-        for y in (-5.6, 1.0):
-            f += [tube([(x, y, 0), (x, y, 3.0)], [.20, .17], B2, BOIS, 12), tourne([(.30, 0), (.30, .35), (.22, .42)], (.30, .29, .27), PIERRE, 12, (x, y, 0))]
-            p = (x + .36, y, 2.35)
-            f += [placer(lanterne_fer(.42, .13), p), tube([(x + .1, y, 2.78), (x + .36, y, 2.72)], .014, FER, METAL, 5)]
-            amb(p, 1.5)
-        a = np.linspace(0, np.pi, 15)
-        f.append(tube(np.stack([np.full(15, x), -2.3 - 3.3 * np.cos(a), 2.9 + 1.9 * np.sin(a)], 1), .14, B2, BOIS, 9))
-    # lampadaires du quai
-    for x, y in ((-140.5, 1.2), (-134.2, -1.6), (-124.2, 1.4), (-134.5, 15.6), (-141.5, 15.9), (-152.5, 15.8), (-121.0, 14.6)):
-        f += [tube([(x, y, 0), (x, y, 2.55)], [.075, .05], FER, METAL, 8), tourne([(.20, 0), (.20, .22), (.10, .34)], (.28, .27, .25), PIERRE, 8, (x, y, 0)), placer(lanterne_fer(.40, .125), (x, y, 2.82))]
-        amb((x, y, 2.82), 1.7, 7.5)
-    # guirlandes
-    papier = lanterne_papier(.075, .17)
-    for a, b, n in (((-146.5, 1.0, 4.4), (-132.6, 1.6, 3.9), 9), ((-132.6, 1.6, 3.9), (-121.5, 3.6, 3.6), 7), ((-124.2, 1.4, 3.8), (-121.0, 14.6, 3.8), 8), ((-140.5, 1.2, 3.9), (-141.5, 15.9, 3.9), 8), ((-130.2, -8.3, 4.6), (-132.6, 1.6, 3.9), 6), ((-138.6, -8.3, 4.6), (-140.5, 1.2, 3.9), 6)):
-        a, b = np.array(a), np.array(b)
-        u = np.linspace(0, 1, 2 * n + 1)
-        p = a + (b - a) * u[:, None] - np.array([0, 0, 1]) * (.16 * np.linalg.norm(b - a) * u * (1 - u))[:, None]
-        f.append(tube(p, .006, (.10, .08, .06), CORDE, 4))
-        for q in p[1::2]:
-            f.append(placer(papier, q - [0, 0, .12]))
-            L.append([*(q - [0, 0, .14]), 3.6, *(LUEUR * .42), .08])
-    for (x, y) in ((-134.2, -1.6), (-124.2, 1.4), (-121.0, 14.6), (-140.5, 1.2), (-141.5, 15.9)):
-        f.append(tube([(x, y, 3.1), (x, y, 4.0)], .03, B3, BOIS, 6))
-    # étals
-    f += [etal(-147.6, 4.6, 5.2, 3.4, 180, ((.07, .10, .19), (.42, .37, .28)), 1), etal(-158.0, 4.3, 4.6, 3.4, 180, ((.26, .05, .04), (.42, .37, .28)), 2), etal(-153.6, 12.9, 3.8, 3.0, 0, ((.10, .16, .11), (.42, .37, .28)), 3)]
-    for p in ((-148.8, 3.4, 1.75), (-146.4, 3.4, 1.75), (-158.6, 3.1, 1.75), (-153.6, 13.6, 1.75)):
-        f.append(placer(lanterne_fer(), p))
-        amb(p, .9, 4.5)
     # le comptoir de la Treizième Chope
     bornes["comptoir"] = len(f)
     c = r["comptoir"]
-    f += [boite(c + [0, 0, .50], (.50, 2.5, 1.0), B2), boite(c + [0, 0, .995], (.64, 2.7, .045), B1), boite(c + [1.75, 0, 1.1], (.34, 2.6, 2.2), B3)]
-    for z in (.9, 1.45, 2.0):
-        f.append(boite(c + [1.55, 0, z], (.30, 2.5, .04), B2))
-        for y in np.linspace(-1.1, 1.1, 9):
-            f.append(tourne([(0, 0), (.045, 0), (.05, .08), (.03, .13), (.015, .17), (.018, .19), (0, .19)], [(.05, .09, .06), (.14, .06, .03), (.20, .16, .10)][g.integers(3)], FAIENCE, 9, c + [1.52, y + g.uniform(-.05, .05), z + .02]))
-    f += [tonneau(c[0] + .9, c[1] - 1.75), tonneau(c[0] + 1.5, c[1] + 1.95), tonneau(c[0] + .75, c[1] + 2.2, couche=True)]
+    f += [boite(c + [0, 0, .50], (.50, 2.5, 1.0), B2), boite(c + [0, 0, .995], (.64, 2.7, .045), B1)]
+    f.append(boite(c + [.16, 0, .62], (.22, 2.4, .03), B3))
+    for y in np.linspace(-1.1, 1.1, 11):               # les bouteilles sont sous le comptoir : le grand chêne est juste derrière
+        f.append(tourne([(0, 0), (.045, 0), (.05, .08), (.03, .13), (.015, .17), (.018, .19), (0, .19)], [(.05, .09, .06), (.14, .06, .03), (.20, .16, .10)][g.integers(3)], FAIENCE, 9, c + [.18, y + g.uniform(-.05, .05), .64]))
     for y in (-1.25, 1.25):
         f.append(boite(c + [0, y, 1.45], (.10, .10, 2.9), B3))
     for i in range(6):
@@ -602,26 +483,18 @@ def _quai(sc):
     f += [boite(q + [.04, .10, .790], (.50, .36, .026), (.16, .07, .04), CUIR), boite(q + [-.08, .10, .806], (.232, .33, .012), (.58, .52, .41), TOILE), boite(q + [.165, .10, .806], (.232, .33, .012), (.58, .52, .41), TOILE)]
     f += [tourne([(0, 0), (.032, 0), (.036, .03), (.018, .045), (.018, .05), (.014, .05)], (.05, .06, .09), FAIENCE, 12, q + [.36, .0, .775]), placer(tourne([(.014, .046), (0, .046)], (.006, .008, .02), LIQUIDE, 12), q + [.36, 0, .775]), placer(lanterne_fer(.26, .085), q + [-.42, .06, .93])]
     amb(q + [-.42, .06, .93], .55, 3.2)
-    f += [tabouret(*(q + [.42, -.62, 0])[:2], .62), tabouret(*(q + [-.22, -.52, 0])[:2], .46), tabouret(r["musiciens"][0], 8.4, .50)]
-    # le treuil, le banc de Faufiline, bobines et caisses
-    bornes["_treuil"] = len(f)
-    w = r["treuil"]
-    f += [placer(tonneau(0, 0, B2, True, .9), w * [1, 1, 0] + [.9, .9, .12]), boite(w * [1, 1, 0] + [.9, 1.45, .35], (.12, .12, .7), B1), boite(w * [1, 1, 0] + [.9, .35, .35], (.12, .12, .7), B1)]
+    f += [tabouret(*(q + [.42, -.62, 0])[:2], .62), tabouret(*(q + [-.22, -.52, 0])[:2], .46), tabouret(*r["violon"][:2], .50)]
     bornes["banc"] = len(f)
     b = r["faufiline"]
     f += [boite(b + [.40, .02, .39], (1.75, .36, .06), B2)] + [boite(b + [x, .02, .18], (.10, .32, .36), B1) for x in (-.35, 1.15)]
-    bornes["_caisses"] = len(f)
-    for x, y, h in ((-144.9, 12.8, .62), (-144.2, 12.5, .5), (-144.7, 12.7, 1.05), (-137.2, 10.6, .5), (-124.6, 12.9, .6), (-125.4, 13.2, .5), (-119.8, 9.2, .7), (-119.9, 9.9, .55), (-156.0, 9.6, .6)):
-        f.append(boite((x, y, h - .25 if h > 1 else h / 2), (.62, .58, min(h, .5)), B2, cap=float(g.uniform(-25, 25))))
-    f += [tonneau(-143.3, 13.3), tonneau(-120.3, 8.1), tonneau(-155.1, 8.7), tonneau(-136.3, 11.1)]
-    for x, y in ((-133.0, 14.6), (-145.9, 7.9), (-127.0, 11.6)):
-        a = np.linspace(0, 2 * np.pi * 5, 110)
-        f.append(tube(np.stack([x + (.34 - .012 * a / 6.28) * np.cos(a), y + (.34 - .012 * a / 6.28) * np.sin(a), .03 + .045 * a / 6.28], 1), .024, (.34, .26, .16), CORDE, 6))
     # poulies au ras des planches
     bornes["poulies"] = len(f)
     for v in sc.cordes:
         p = r["poulie_" + v]
         f += [boite(p + [-.05, 0, -.06], (.34, .10, .22), B1), tourne([(.10, -.02), (.075, 0), (.10, .02)], FER, METAL, 14, p)]
+    for _, _, haut, _ in tenues.DRISSES:               # et celles du grand mât, estropées à une ceinture de fer
+        p = r["mat"] + [.34, .22, haut]
+        f += [boite(p + [-.02, 0, .05], (.16, .22, .40), B1), tourne([(.14, -.03), (.10, 0), (.14, .03)], FER, METAL, 14, p), tube([p + [0, 0, .24], r["mat"] + [.10, .07, haut + .55]], .022, (.34, .26, .16), CORDE, 6), tourne([(.25, -.05), (.262, -.05), (.262, .05), (.25, .05)], FER, METAL, 20, r["mat"] + [0, 0, haut + .55])]
     # la cloche du refuge, son battant emmailloté
     bornes["cloche_refuge"] = len(f)
     c = r["cloche_refuge"]
@@ -643,19 +516,6 @@ def _quai(sc):
     for dx in (-.13, .13):
         f += [placer(tasse, (li[0] + dx, li[1] + .02, 1.045)), placer(tourne([(.0345, .05), (0, .05)], (.13, .055, .015), LIQUIDE, 16), (li[0] + dx, li[1] + .02, 1.045))]
     f.append(boite((li[0], li[1] + .02, 1.03), (.62, .16, .03), B2))
-    # le mât de la voile, ses haubans
-    bornes["mat"] = len(f)
-    a = r["mat"]
-    f += [tube([a, a + [0, 0, 16], a + [0, 0, 33.5]], [.30, .25, .15], B2, BOIS, 14), tourne([(.52, 0), (.52, .5), (.36, .62)], B1, BOIS, 14, a)]
-    for dx, dy in ((-9, -7), (-9, 8), (3, -8.5), (6.5, 9.5)):
-        f.append(tube([a + [0, 0, 32.5], a + [dx, dy, .2]], .022, (.13, .11, .09), CORDE, 5))
-    # arbres et jardinières
-    bornes["_arbres"] = len(f)
-    for x, y, h, n in ((-142.6, -5.6, 6.2, 21), (-134.0, -5.8, 5.6, 22), (-125.6, -5.4, 6.4, 23), (-118.6, 15.4, 5.4, 24)):
-        f += [erable(x, y, h, n), boite((x, y, .25), (1.5, 1.5, .5), (.34, .32, .29), PIERRE), boite((x, y, .50), (1.3, 1.3, .06), (.05, .035, .025), NOIR)]
-    # la mer
-    for (x0, x1, y0, y1), pas in (((-182, -60, 9., 62), 2.), ((-520, -182, -260, 320), 16.), ((-182, 90, 62, 320), 12.), ((-6500, -520, -3000, 3000), 250.), ((-520, 90, 320, 3000), 120.)):
-        f.append(facette((x0, y0, sc.mer), (x1 - x0, 0, 0), (0, y1 - y0, 0), (.01, .02, .03), EAU, pas, (0, 0, 1)))
     return f, np.array(L, float), bornes
 
 

@@ -6,6 +6,8 @@ import hashlib
 import importlib.util
 import json
 from pathlib import Path
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -148,6 +150,22 @@ class Montage(unittest.TestCase):
         self.assertEqual(set(k.liens), {"Teinte", "Coin", "Place", "Temps", "Densite", "Voile"})
         self.assertEqual(k.liens["Place"].p["world_position_shader_offset"], "WorldPositionIncludedOffsets.WPT_CAMERA_RELATIVE")
         self.assertEqual(u.assets[BASE + "/Matieres/M_Scene_peau"].p["blend_mode"], "BlendMode.BLEND_OPAQUE")
+
+    @unittest.skipUnless(shutil.which("glslangValidator"), "glslangValidator absent")
+    def test_chaque_code_de_matiere_se_compile(self):
+        """Le HLSL des nœuds Custom, passé au compilateur de Khronos : Unreal ne dirait l'erreur qu'une fois la carte ouverte."""
+        l = []
+        for nom, m in emballer.matieres(RACINE / "design" / "scenes" / "arrivee_matieres.json").items():
+            for sortie, code in m["sorties"].items():
+                t = "float3" if sortie in ("MP_BASE_COLOR", "MP_EMISSIVE_COLOR", "MP_SUBSURFACE_COLOR") else "float"
+                entrees = ["float3 Teinte", "float3 Image", "float2 Coin", "float3 Place", "float3 Normale", "float Temps", *(f"float {r}" for r in m.get("reglages", {}))]
+                l.append((f"{nom}_{sortie}", t, ", ".join(entrees), code, ", ".join(["c", "c", "a", "b", "b", "a.x", *("a.y" for _ in m.get("reglages", {}))])))
+        texte = "".join(f"{t} {n}({e}) {{\n{code}\n}}\n" for n, t, e, code, _ in l)
+        texte += "float4 main(float2 a : TEXCOORD0, float3 b : TEXCOORD1, float3 c : COLOR0) : SV_Target {\n  float3 s = 0;\n" + "".join(f"  s += {n}({x});\n" for n, _, _, _, x in l) + "  return float4(s, 1);\n}\n"
+        f = self.d / "matieres.hlsl"
+        f.write_text(texte, "utf-8")
+        r = subprocess.run(["glslangValidator", "-D", "-S", "frag", "-e", "main", "-V", str(f), "-o", str(self.d / "matieres.spv")], capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stdout[-2000:])
 
     def test_une_echelle_par_axe(self):
         """La vapeur porte sa densité dans sa hauteur : les trois axes doivent revenir, dans les deux lecteurs."""
