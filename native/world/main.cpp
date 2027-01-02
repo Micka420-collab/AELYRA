@@ -41,6 +41,7 @@ int usage() {
         "  --kit DOSSIER     écrit les modules, arbres et mannequins en GLB\n"
         "  --dungeons N      prouve N donjons supplémentaires\n"
         "  --ronde-trace N   écrit N positions de chaque Titan, à comparer avec tools/world/ronde.py, et s'arrête\n"
+        "  --tables          lit et contrôle toutes les tables, sans rien construire\n"
         "  --titans          ne vérifie que les tables, la Ronde et les villes, sans construire l'île ni les terres\n"
         "  --quiet           n'affiche que l'empreinte\n");
     return 2;
@@ -165,12 +166,13 @@ int main(int argc, char** argv) {
     uint64_t seed = 0;
     int search = 1, extra = 0, instants = 0;
     double step = 1;
-    bool quiet = false, titans_only = false;
+    bool quiet = false, titans_only = false, tables_only = false;
     std::vector<std::pair<std::string, std::string>> faces;
     for (int i = 2; i < argc; ++i) {
         const std::string a = argv[i];
         if (a == "--quiet") { quiet = true; continue; }
         if (a == "--titans") { titans_only = true; continue; }
+        if (a == "--tables") { tables_only = true; continue; }
         if (i + 1 >= argc) return usage();
         const std::string v = argv[++i];
         if (a == "--seed") seed = std::strtoull(v.c_str(), nullptr, 10);
@@ -195,6 +197,17 @@ int main(int argc, char** argv) {
     if (!ronde.load(tables["ronde"], tables["zones"])) { std::fprintf(stderr, "La Ronde refusée : %s\n", ronde.error.c_str()); return 2; }
     if (instants > 0) { trace(ronde, instants); return 0; }
     if (!load_cities(tables["cities"], tables["plots"], ronde, cities, error)) { std::fprintf(stderr, "%s\n", error.c_str()); return 2; }
+    if (tables_only) {
+        // Tout lire, ne rien bâtir : de quoi vérifier une table changée en quelques millisecondes.
+        const std::unique_ptr<World> none(new World);
+        const std::unique_ptr<Land> lands(new Land);
+        Recipe recipe;
+        Flora flora;
+        std::vector<Mannequin> beasts;
+        if (!recipe.load(tables, error) || !flora.load(tables["flora"], recipe, error) || !load_mannequins(tables["mannequins"], beasts, error)) { std::fprintf(stderr, "recette refusée : %s\n", error.c_str()); return 2; }
+        if (!lands->begin(tables, *none)) { std::fprintf(stderr, "%s\n", lands->error.c_str()); return 2; }
+        return 0;
+    }
     std::vector<Check> known = ronde.prove();
     for (auto& c : cities) { c.build(uint64_t(tables["recipe"]["seed"].num(1))); for (auto& k : c.prove()) known.push_back(k); }
     if (!report(known, quiet)) return 1;

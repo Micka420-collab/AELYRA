@@ -91,6 +91,22 @@ def changed(path, value):
     return tables
 
 
+def family(path):
+    """« recipe.zones.3.at.0 » et « recipe.zones.5.at.1 » se lisent de la même façon : « recipe.zones.*.at.* »."""
+    return ".".join("*" if key.isdigit() else key for key in path.split("."))
+
+
+def groups(value, path):
+    """Le chemin de chaque objet d'une table, elle comprise."""
+    if isinstance(value, dict):
+        yield path
+        for key, child in value.items():
+            yield from groups(child, f"{path}.{key}")
+    elif isinstance(value, list):
+        for i, child in enumerate(value):
+            yield from groups(child, f"{path}.{i}")
+
+
 def numbers(value, path):
     """Le chemin de chaque nombre d'une table."""
     if isinstance(value, dict):

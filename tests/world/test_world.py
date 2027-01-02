@@ -9,8 +9,14 @@ import os
 import random
 import unittest
 
-from tests.world.engine import CASES, TABLES, Raw, changed, numbers, run
+from tests.world.engine import CASES, TABLES, Raw, changed, family, follow, groups, numbers, run
+from tools.world import draw_order, headers
 from tools.world.ronde import Ronde, compare
+
+# Les tables que le générateur est seul à écrire le monde avec. Les autres viennent d'un autre fil : il n'en lit que quelques champs.
+OWN = ("recipe", "population", "finds", "names", "flora", "biomes", "mannequins", "ronde", "cities", "land", "upper_city")
+# Les seuls nombres de ces tables qu'il ne lit pas : ils servent au serveur de zone et à l'éclairage.
+NOT_READ = {"ronde.rules.boarding_blocked_after_pvp_s", "land.fracture.mist_m", *(f"{table}.schema_version" for table in OWN if table != "upper_city")}
 
 
 class ShippedTest(unittest.TestCase):
@@ -87,6 +93,74 @@ class RefusalTest(unittest.TestCase):
             return "" if done.returncode in (0, 1, 2) and (done.returncode == 0) == (not done.stderr) else f"{path} = {value} : code {done.returncode}, {done.stderr[-200:]}"
         with ThreadPoolExecutor(os.cpu_count()) as pool:
             self.assertEqual([line for line in pool.map(attempt, cases) if line], [])
+
+
+class StrictTest(unittest.TestCase):
+    """Ce que le générateur ne connaît pas, ou ne peut pas croire, est refusé et nommé, dans n'importe quelle table de la carte."""
+
+    def answers(self, cases):
+        """Chaque table changée, lue sans rien bâtir."""
+        with ThreadPoolExecutor(os.cpu_count()) as pool:
+            return dict(zip(cases, pool.map(lambda job: run(job(), "--tables", "--quiet"), cases.values())))
+
+    def test_shipped_tables_are_read(self):
+        done = run(TABLES, "--tables")
+        self.assertEqual((done.returncode, done.stderr, done.stdout), (0, "", ""))
+
+    def test_absurd_numbers_everywhere(self):
+        """Une île à 1e300 mètres disparaissait sans un mot : tout nombre lu a maintenant ses bornes."""
+        one = {}
+        for table in OWN:
+            for path in numbers(TABLES[table], table):
+                one.setdefault(family(path), path)
+        self.assertGreater(len(one), 250)
+        self.assertEqual(NOT_READ - set(one), set())
+        for value in (1e300, -1e300):
+            done = self.answers({name: (lambda path=path: changed(path, value)) for name, path in one.items()})
+            self.assertEqual(sorted({name for name, r in done.items() if r.returncode != 2} ^ NOT_READ), [])
+            self.assertEqual([name for name, r in done.items() if r.returncode == 2 and not r.stderr.startswith("recette refusée") and ".json" not in r.stderr], [])
+
+    def test_misspelt_key_at_every_level(self):
+        one = {}
+        for table in OWN:
+            for path in groups(TABLES[table], table):
+                one.setdefault(family(path), path)
+
+        def misspelt(path):
+            table = path.split(".")[0]
+            tables = {**TABLES, table: copy.deepcopy(TABLES[table])}
+            node, key = follow({"all": tables}, "all." + path)
+            node[key]["faute_de_frappe"] = 1
+            return tables
+        done = self.answers({name: (lambda path=path: misspelt(path)) for name, path in one.items()})
+        self.assertGreater(len(done), 120)
+        self.assertEqual([(name, r.returncode, r.stderr) for name, r in done.items() if r.returncode != 2 or "faute_de_frappe" not in r.stderr], [])
+
+    def test_herds_that_cannot_exist(self):
+        """Un troupeau « de huit à trois » prenait la valeur basse, un de mille milliards vidait la mémoire."""
+        path = next(p for p in numbers(TABLES["population"], "population") if ".herd_size." in p).rsplit(".", 1)[0]
+        for size in ([8, 3], [1, 1e12], [0, 2], [-4, 4], [2], [2.5, 4], "deux", None):
+            with self.subTest(size=size):
+                done = run(changed(path, size), "--tables", "--quiet")
+                self.assertEqual(done.returncode, 2, "accepté")
+                self.assertIn("herd_size", done.stderr)
+
+    def test_random_faults_in_every_table(self):
+        """Les tables des autres fils aussi : accepté ou refusé, jamais bloqué ni planté."""
+        dice = random.Random(1813)
+        spots = [p for table in TABLES for p in numbers(TABLES[table], table)]
+        picks = [(dice.choice(spots), dice.choice((0, -1, -1e6, 1e6, 1e-9, 0.5, Raw("1e999"), Raw("-0"), 1e300, None, "7", [], {}))) for _ in range(CASES * 2)]
+        done = self.answers({f"{i} {path} = {value}": (lambda path=path, value=value: changed(path, value)) for i, (path, value) in enumerate(picks)})
+        self.assertEqual([(name, r.returncode, r.stderr[-200:]) for name, r in done.items() if r.returncode not in (0, 2) or (r.returncode == 0) != (not r.stderr)], [])
+
+
+class SourceTest(unittest.TestCase):
+    def test_one_draw_per_statement(self):
+        self.assertEqual(draw_order.main(), 0)
+
+    def test_standard_headers_are_included(self):
+        """Avec le clang++ de la CI, hull.cpp ne se compilait pas : std::sort venait d'ailleurs, par chance."""
+        self.assertEqual(headers.check(headers.ROOT / "native" / "world"), [])
 
 
 if __name__ == "__main__":

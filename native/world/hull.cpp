@@ -2,6 +2,8 @@
 
 #include "fields.h"
 
+#include <algorithm>
+
 namespace aelyra::world {
 namespace {
 

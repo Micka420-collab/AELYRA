@@ -50,7 +50,7 @@ Trente-cinq couleurs ont été mesurées dans l'image. Elles serviront à la lum
 | `flights`, `bridges` | Une volée de marches ou une passerelle entre deux points |
 | `trees`, `reserve`, `lanes` | Un arbre choisi, une place à garder vide, un passage à prouver. L'altitude d'un point de `lanes` est un nombre, ou `"ground"` : celle du sol |
 
-Une clé inconnue, un chemin mal écrit, une espèce absente, un intervalle à l'envers ou un nombre démesuré sont refusés avec leur nom : une faute de frappe n'efface plus une rue. Ce qui est bien écrit mais ne donne rien (une rue sans maison, un quai qui n'en rejoint pas un autre) est refusé par la preuve `upper_city_whole`.
+Une clé inconnue, un chemin mal écrit, une espèce absente, un intervalle à l'envers ou un nombre démesuré sont refusés avec leur nom : une faute de frappe n'efface plus une rue. C'est vrai des onze tables de la carte (`orea`, `upper_city`, `population`, `finds`, `names`, `flora`, `biomes`, `mannequins`, `ronde`, `cities`, `land`), à tous les niveaux : deux essais mettent 1e300 à la place de chaque sorte de nombre, puis une clé de trop dans chaque sorte d'objet. Ce qui est bien écrit mais ne donne rien (une rue sans maison, un quai qui n'en rejoint pas un autre) est refusé par la preuve `upper_city_whole`.
 
 Quinze modules de bâti (`kit_city.cpp`) ont chacun deux niveaux de détail. Près des yeux, toute la ville haute compterait 2,4 millions de triangles ; de loin, 0,29 million. Une scène n'affiche le détail proche qu'autour du joueur.
 
@@ -107,6 +107,8 @@ python -m unittest discover -s tests/world -t .          # tables fausses refus�
 python -m tools.world.build native /tmp/world-san --sanitize --bounds /tmp/api_bounds   # sous contrôle mémoire
 /tmp/api_bounds /tmp/tables.json                         # la porte du navigateur, avec des demandes absurdes
 python -m tools.world.draw_order                         # un seul tirage au sort par instruction
+python -m tools.world.headers                            # chaque fichier C++ inclut les en-têtes dont il se sert
+/tmp/aelyra-world /tmp/tables.json --tables              # lit et contrôle toutes les tables sans rien construire
 python -m tools.world.build preview DOSSIER --three three-0.180.0.tgz
 ```
 
