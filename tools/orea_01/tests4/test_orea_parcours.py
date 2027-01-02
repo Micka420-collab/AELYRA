@@ -197,8 +197,11 @@ class Partie(Banc):
         self.entrer()
         self.aller(-139.05,11.)
         # La réponse est retenue : sur une machine chargée, elle arrivait parfois avant le second appui, qui comptait alors pour de bon.
-        with unittest.mock.patch.object(self.s.game,'relever'):
+        service,lien=self.s.game,self.s.game._lien
+        with unittest.mock.patch.object(service,'relever'),unittest.mock.patch.object(lien,'demandes',unittest.mock.Mock(wraps=lien.demandes)) as demandes:
             for tenues in ({'E'},(),{'F'},()):self.image(1,tenues,attendre=False)
+        # Le second appui n'est jamais parti. Le solde seul ne le dirait pas : il est lu avant la réponse à un second ordre.
+        demandes.put.assert_called_once()
         self.attendre_reponse()
         self.image()
         self.assertEqual((self.data['banque']['or'],self.data['sac']['or']),(35,0))
