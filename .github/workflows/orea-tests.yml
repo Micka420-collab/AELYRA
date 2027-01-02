@@ -5,11 +5,13 @@ on:
     paths:
       - tools/orea_01/**
       - assets/library/orea/**
+      - docs/OREA*.md
       - .github/workflows/orea-tests.yml
   pull_request:
     paths:
       - tools/orea_01/**
       - assets/library/orea/**
+      - docs/OREA*.md
       - .github/workflows/orea-tests.yml
 permissions:
   contents: read

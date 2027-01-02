@@ -137,6 +137,8 @@ def mesurer(phase):
             yield from attendre(4. if rapport['vues'] else CHAUFFE)
             if s.ciel.wet != float(pluie):
                 raise RuntimeError('État météo incorrect')
+            # Sol trempé sous la pluie, sec sinon : un sol qui sèche changerait l'image d'une mesure à l'autre.
+            s.ciel.mouille = float(pluie)
             vue = s.pc.get_viewport_size()
             pos = p.get_actor_location()
             conditions = dict(carte=carte_de(projet), position=[round(v, 1) for v in (pos.x, pos.y, pos.z)],

@@ -1,24 +1,28 @@
-"""Oréa • brume basse, embruns, braises, poussière, gouttes des toits et traces de pas.
+"""Oréa • brume basse, embruns, braises, poussière, pluie, éclaboussures, gouttes des toits et traces de pas.
 
 Les acteurs sont déjà posés dans la carte par editor/astra_ambiance.py, cachés et à force nulle : sans ce
 module, le quai reste tel quel. Le mouvement se calcule sur la carte graphique, donc ce code ne fait que
-montrer, cacher et régler. Aucune pluie ici : elle appartient à orea_ciel.py.
+montrer, cacher et régler. Le temps qu'il fait appartient à orea_ciel.py : ce module en dessine la pluie.
 """
 import math
 
 PREFIXE='Ambiance_Astra'
 FOYERS=('MaisonBrume','MaisonBraise','MaisonSauge')
+NAPPES=3             # volumes de brouillard posés au ras du quai
+# Force du brouillard d'une nappe au sol, à pleine brume, par mètre parcouru. Entre 12 et 30 m, sous 1,5 m de
+# haut, les trois nappes font alors 0,025 par mètre en moyenne, la valeur relevée sur l'image du quai.
+NAPPE_PLEINE=.032
 RESERVE=6            # traces de pas posées dans la carte
 DUREE=.70            # s que dure une trace
 CADENCE=1./12.       # s entre deux réglages du décor ; les traces de pas suivent chaque image
 
 # Part des cartes dessinées par profil, puis traces de pas simultanées. « ultra » s'appelle Épique dans le jeu.
 REGLAGES={
-    'Faible':     dict(Brume=.35,Embruns=0., Braises=.50,Poussiere=0., Gouttes=.35,Pas=2),
-    'Moyen':      dict(Brume=.55,Embruns=.45,Braises=.75,Poussiere=.45,Gouttes=.60,Pas=3),
-    'Élevé':      dict(Brume=.80,Embruns=.75,Braises=1., Poussiere=.75,Gouttes=.85,Pas=5),
-    'Épique':     dict(Brume=1., Embruns=1., Braises=1., Poussiere=1., Gouttes=1., Pas=6),
-    'Cinématique':dict(Brume=1., Embruns=1., Braises=1., Poussiere=1., Gouttes=1., Pas=6),
+    'Faible':     dict(Brume=.35,Nappe=0., Embruns=0., Braises=.50,Poussiere=0., Gouttes=.35,Pluie=.35,Eclats=0., Pas=2),
+    'Moyen':      dict(Brume=.55,Nappe=1., Embruns=.45,Braises=.75,Poussiere=.45,Gouttes=.60,Pluie=.55,Eclats=.45,Pas=3),
+    'Élevé':      dict(Brume=.80,Nappe=1., Embruns=.75,Braises=1., Poussiere=.75,Gouttes=.85,Pluie=.80,Eclats=.75,Pas=5),
+    'Épique':     dict(Brume=1.,Nappe=1., Embruns=1., Braises=1., Poussiere=1., Gouttes=1., Pluie=1., Eclats=1., Pas=6),
+    'Cinématique':dict(Brume=1.,Nappe=1., Embruns=1., Braises=1., Poussiere=1., Gouttes=1., Pluie=1., Eclats=1., Pas=6),
 }
 # Couleur propre de ce que le pied soulève, avant la lumière du moment.
 TERRE,PIERRE,BOIS=(.62,.46,.31),(.60,.60,.62),(.60,.50,.39)
@@ -69,8 +73,14 @@ def axe(tangage,cap):
 def force_brume(brume,heure,mouille,pluie,vent):
     """Le banc du large, l'aube, puis la vapeur d'un sol qui sèche. Le vent la disperse."""
     aube=doux(4.2,5.6,heure)*(1.-doux(7.2,9.,heure))
-    vapeur=.40*mouille*(1.-borne(pluie/.4))
+    # Un souffle au ras des pavés : plus fort, il blanchirait le sol mouillé, qui doit rester sombre.
+    vapeur=.16*mouille*(1.-borne(pluie/.4))
     return borne(max(brume,.50*aube,vapeur)*(1.15-.45*vent)*(1.-.45*pluie))
+
+
+def force_nappe(brume,heure,mouille,pluie,vent):
+    """Un peu d'air entre les plans à toute heure, et la vraie nappe quand la brume monte."""
+    return max(.15*(1.-.45*pluie),force_brume(brume,heure,mouille,pluie,vent))
 
 
 def force_embruns(vent,pluie):
@@ -132,6 +142,36 @@ class Voile:
         self.acteur.set_actor_location(self.depart,False,True)
 
 
+class Nappe:
+    """Un volume de brouillard du moteur. Même usage qu'un voile : sa force suit l'air du quai.
+
+    Des cartes de brume poussées à cette densité font des taches blanches. Le volume, lui, est calculé dans
+    chaque pixel : il reste égal partout et s'épaissit avec la distance. Le moteur l'éclaire seul.
+    """
+    def __init__(self,u,acteur):
+        self.acteur=acteur
+        self.composant=acteur.get_component_by_class(u.LocalFogVolumeComponent)
+        if not self.composant:raise RuntimeError('Volume de brouillard absent')
+        self.depart=acteur.get_actor_location()
+        self.visible,self.valeurs,self.envoye,self.ecrits=None,dict(Force=0.,Densite=1.),None,0
+        self.montrer(False)
+
+    montrer=Voile.montrer
+
+    def nombre(self,nom,v,ecart=.012):
+        self.valeurs[nom]=v
+        voulu=NAPPE_PLEINE*self.valeurs['Force']*self.valeurs['Densite']
+        if self.envoye is None or voulu!=self.envoye and (abs(voulu-self.envoye)>=ecart*NAPPE_PLEINE or not voulu):
+            self.composant.set_height_fog_extinction(voulu)
+            self.envoye=voulu
+            self.ecrits+=1
+
+    def couleur(self,*_):pass
+
+    def rendre(self):
+        self.montrer(False)
+
+
 class Effets:
     """Tous les effets légers du port pendant une partie."""
     def __init__(self,s):
@@ -147,17 +187,19 @@ class Effets:
         self.places=RESERVE
         self.teinte=voile({})
         self.ages={}
-        noms=['Brume','Embruns','Poussiere','Gouttes',*('Braises_'+k for k in FOYERS),
-              *('Pas_'+str(i) for i in range(RESERVE))]
+        noms=['Brume','Embruns','Poussiere','Gouttes','Pluie','Eclats',*('Braises_'+k for k in FOYERS),
+              *('Nappe_'+str(i) for i in range(NAPPES)),*('Pas_'+str(i) for i in range(RESERVE))]
         for nom in noms:
             acteur=s.objects.get(PREFIXE+nom)
             if acteur is None:
                 self.absents.append(nom)
                 continue
-            try:self.voiles[nom]=Voile(u,acteur)
+            try:self.voiles[nom]=(Nappe if nom.startswith('Nappe') else Voile)(u,acteur)
             except Exception as exc:
                 self.absents.append(nom)
                 u.log_warning('Astra • effet '+nom+' laissé de côté • '+str(exc)[:80])
+        # Une seule pluie à la fois : les filets posés dans la carte ne servent plus que si celle-ci manque.
+        s.ciel.filets='Pluie' not in self.voiles
         soleil=s.objects.get('Ciel_Soleil')
         if soleil is not None and 'Poussiere' in self.voiles:
             r=soleil.get_actor_rotation()
@@ -204,6 +246,8 @@ class Effets:
         jour=ciel.last.get('sun',midi)/midi
         self._regler('Brume',dt,0. if dedans else force_brume(air.brume,ciel.clock.hour,air.mouille,air.pluie,air.vent),
                      r['Brume'],None,teinte)
+        nappe=0. if dedans else force_nappe(air.brume,ciel.clock.hour,air.mouille,air.pluie,air.vent)
+        for i in range(NAPPES):self._regler('Nappe_'+str(i),dt,nappe,r['Nappe'])
         # Le bord du quai est au nord de l'estacade : plus loin que vingt-cinq mètres, l'écume ne se voit plus.
         pres=not dedans and y<7. and -196.<x<-106.
         self._regler('Embruns',dt,force_embruns(air.vent,air.pluie) if pres else 0.,r['Embruns'],air.vent,
@@ -215,6 +259,11 @@ class Effets:
         reste=0. if dedans else borne(air.gouttiere)
         self._regler('Gouttes',dt,1. if reste>.03 else 0.,r['Gouttes']*doux(0.,.8,reste),None,
                      tuple(1.9*c for c in teinte))
+        # L'atelier et la collection ont leur propre scène, où il ne pleut pas.
+        dehors=not dedans and not any(getattr(getattr(s,k,None),'enabled',False) for k in ('atelier','collection'))
+        averse=doux(.05,.9,air.pluie) if dehors else 0.
+        self._regler('Pluie',dt,1. if averse>0. else 0.,r['Pluie']*averse,air.vent,tuple(3.1*c for c in teinte))
+        self._regler('Eclats',dt,1. if averse>0. else 0.,r['Eclats']*averse,None,tuple(3.5*c for c in teinte))
         for k in FOYERS:
             v=self.voiles.get('Braises_'+k)
             if v:
@@ -256,6 +305,7 @@ class Effets:
         """Rend chaque acteur comme la carte l'avait posé. Un monde détruit a déjà emporté les siens."""
         if self.ferme:return
         self.ferme=True
+        self.s.ciel.filets=True
         if not monde_fini:
             for nom,v in self.voiles.items():
                 try:v.rendre()

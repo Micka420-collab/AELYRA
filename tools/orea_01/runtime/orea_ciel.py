@@ -127,6 +127,17 @@ class Cadence:
                     over_50ms=sum(d>50. for d in samples))
 
 
+# Ce que devient la lumière sous l'averse. Un ciel couvert n'a presque plus de soleil direct, donc plus d'ombre
+# nette : la clarté vient de toute la voûte. Elle éclaire plus qu'un ciel bleu, sinon le héros reste noir devant la
+# brume claire ; 0,95, 1,8 puis 3,5 ont été comparés sur les mêmes vues du jeu.
+COUVERT=dict(sun=.02,sky=3.5,distance=.16)
+
+
+def mouiller(eau,pluie,dt):
+    """Eau au sol, de 0 à 1 : trempé en sept secondes d'averse, sec deux minutes après la dernière goutte."""
+    return min(1.,eau+dt/7.) if pluie>.35 else max(0.,eau-dt/120.)
+
+
 class Ciel:
     def __init__(self,session):
         import unreal as u
@@ -145,6 +156,11 @@ class Ciel:
         self.rain=session.objects.get('Averse_Pluie')
         self.wet=1. if self.rain else 0.
         self.target=self.wet
+        # « wet » est la pluie qui tombe. L'eau restée au sol suit plus lentement.
+        self.mouille=self.wet
+        self.film=-1.
+        # Les filets posés dans la carte s'effacent quand l'ambiance du port dessine sa propre pluie.
+        self.filets=True
         self.paving=[]
         self.visible=None
         self.front=0.
@@ -178,22 +194,27 @@ class Ciel:
                     self.sound=u.GameplayStatics.spawn_sound2d(session.world,clip,volume_multiplier=.015)
             except Exception as exc:
                 self.errors.append('Pluie '+str(exc)[:96])
-            ground=session.objects.get('Averse_Sol')
-            if ground:
-                c=ground.static_mesh_component
-                for i in range(c.get_num_materials()):
-                    source=c.get_material(i)
-                    if source and source.get_name().startswith('M_Quai_gneiss'):
-                        self.paving.append(c.create_dynamic_material_instance(i,source))
-            coupe=session.objects.get('Averse_Coupe')
-            if coupe:
-                c=coupe.static_mesh_component
-                for i in range(c.get_num_materials()):
-                    source=c.get_material(i)
-                    if source and source.get_name()=='M_Seau_Eau':
-                        self.paving.append(c.create_dynamic_material_instance(i,source))
+            # Averse_Sol, Averse_Sol_Ponton… : autant d'acteurs que le quai en demande.
+            for label,actor in session.objects.items():
+                if label.startswith('Averse_Sol'):self._soak(label,actor,'M_Quai_gneiss')
+            self._soak('Averse_Coupe',session.objects.get('Averse_Coupe'),'M_Seau_Eau')
             self._weather(0.,set())
             self._light(True)
+    def _soak(self,label,actor,known):
+        """Relie à la pluie chaque matériau de l'acteur qui lit « Averse » ou « Mouille ». Les autres gardent le leur."""
+        if not actor:return
+        try:
+            c=actor.static_mesh_component
+            for i in range(c.get_num_materials()):
+                source=c.get_material(i)
+                if not source:continue
+                mat=c.create_dynamic_material_instance(i,source)
+                # Un paramètre absent se lit 0, alors que ces deux-là valent .19 au sec.
+                if source.get_name().startswith(known) or any(
+                        mat.get_scalar_parameter_value(k)>0. for k in ('Averse','Mouille')):self.paving.append(mat)
+                else:c.set_material(i,source)
+        except Exception as exc:
+            self.errors.append(label+' '+str(exc)[:96])
     def _component(self,label,cls):
         actor=self.session.objects.get('Ciel_'+label)
         if actor is None:
@@ -299,6 +320,11 @@ class Ciel:
         if dt==0. or self.wet!=old:
             for mat in self.paving:
                 if mat:mat.set_scalar_parameter_value('Averse',.19+.81*self.wet)
+        self.mouille=mouiller(self.mouille,self.wet,dt)
+        if abs(self.mouille-self.film)>=.008 or self.mouille!=self.film and self.mouille in (0.,1.):
+            self.film=self.mouille
+            for mat in self.paving:
+                if mat:mat.set_scalar_parameter_value('Mouille',.19+.81*self.film)
         p=self.session.pawn
         if p:
             pos=p.get_actor_location()
@@ -307,7 +333,7 @@ class Ciel:
                          self.session.collection.enabled or (9.5<y<19. and abs(x+139.05)<5.4)
                          or z<76. or z>86.)
             self._ambience(dt,covered)
-            show=self.wet>.35 and not covered
+            show=self.filets and self.wet>.35 and not covered
             if show!=self.visible:
                 self.rain.set_actor_hidden_in_game(not show)
                 self.visible=show
@@ -341,7 +367,7 @@ class Ciel:
         if 'air_color' in self.base:
             values['air_color']=_mix(self.base['air_color'],(.04,.044,.049),wet)
         if wet>0.:
-            for key,scale in [('sun',.122),('sky',.512),('distance',.16)]:
+            for key,scale in COUVERT.items():
                 values[key]*=1.-wet*(1.-scale)
             values['fog']=_mix(values['fog'],.194,wet)
             for key,tone in [('sun_color',(.603,.676,.786)),('sky_color',(.59,.679,.80)),
@@ -380,6 +406,7 @@ class Ciel:
         return dict(**self.frames.report(),hour=round(self.clock.hour,3),phase=self.clock.phase,
                     speed=SPEED if self.clock.fast else 1, mist=round(self.clock.mist(),2),
                     profile=self.grade, channels=sorted(self.setters), changes=self.changes, wet=round(self.wet,2),
+                    mouille=round(self.mouille,2),
                     errors=list(self.errors),sun=self.last.get('sun'),sky=self.last.get('sky'),
                     fog=self.last.get('fog'),cloud=self.last.get('cloud'),volume=round(self.sound_gain,3))
     def close(self,world_ended=False):

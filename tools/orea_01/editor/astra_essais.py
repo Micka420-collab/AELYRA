@@ -4,6 +4,9 @@ Dans Unreal, L_Quai ouverte et hors jeu :
     import astra_essais as e
     e.emplacements()   # un geste dans « UpperBody » puis « DefaultSlot », au repos, en course, en tournant, en l'air
     e.port()           # effets et sons du port à chaque heure et sous chaque profil, puis fermeture en pleine partie
+    e.averse()         # durée des images et captures, sol sec, sous la pluie puis après elle, un abri dans le cadre
+    e.nappe()          # le même plan sous quatre forces de brume, pour mesurer sa densité sur les captures
+    e.demi_tour()      # le demi-tour sur place des trois voies, vu de côté en six instants
 
 Chaque essai joue seul et écrit Saved/Automation/Essai-<nom>.json, avec ses captures dans Saved/Screenshots/astra/.
 Aucune sauvegarde de joueur, aucune carte ni aucun asset enregistré.
@@ -14,6 +17,7 @@ import math
 import time
 import traceback
 
+from astra_mesures import CHAUFFE, bilan as durees
 from astra_releve import COPIE, entrer, garde
 
 DEPART = (-14300., -218., 7919.)
@@ -146,6 +150,16 @@ def placer(u, s, lieu=DEPART, cap=180.):
     s.pc.set_control_rotation(r)
 
 
+def ciel(s, heure, pluie=0., eau=0.):
+    """Fixe l'heure, la pluie qui tombe et l'eau au sol, puis les garde pendant tout l'essai."""
+    c = s.ciel
+    c.clock.transition = None
+    c.clock.hour, c.clock.weather, c.clock.hold, c.clock.fast = heure, 0., 900., False
+    c.target, c.front, c.mouille = pluie, 0., eau
+    # L'horloge arrêtée ne refait pas la lumière d'elle-même.
+    c._light(True)
+
+
 def releve(s):
     """Une image du héros : os autour de lui, vitesse, emplacements actifs."""
     g = s.galerie
@@ -239,11 +253,11 @@ def emplacements(voies=('Kwang', 'Yin', 'Voyageur')):
     derouler('emplacements', epreuve, 150.)
 
 
-# Place, heure, pluie et nom : ce que chaque effet demande pour se montrer.
+# Nom, place, cap, heure, pluie et eau restée au sol : ce que chaque effet demande pour se montrer.
 SCENES = (
-    ('aube-ponton', (-14970., 750., 7919.), 90., 5.6, 0.), ('jour-rue', (-14660., -35., 7919.), 180., 12., 0.),
-    ('pluie-rue', (-14660., -35., 7919.), 180., 12., 1.), ('nuit-foyer', (-15370., -700., 7919.), -90., 0., 0.),
-    ('apres-pluie', (-14660., -35., 7919.), 180., 13., 0.),
+    ('aube-ponton', (-14970., 750., 7919.), 90., 5.6, 0., 0.), ('jour-rue', (-14660., -35., 7919.), 180., 12., 0., 0.),
+    ('pluie-rue', (-14660., -35., 7919.), 180., 12., 1., 1.), ('nuit-foyer', (-15370., -900., 7919.), -90., 0., 0., .9),
+    ('apres-pluie', (-14660., -35., 7919.), 180., 13., 0., .9),
 )
 
 
@@ -254,14 +268,9 @@ def port():
         rapport.update(scenes={}, fautes=[])
         yield from entrer(s.galerie, 'Kwang')
         s.hidden = True
-        for nom, lieu, cap, heure, pluie in SCENES:
+        for nom, lieu, cap, heure, pluie, eau in SCENES:
             placer(u, s, lieu, cap)
-            c = s.ciel
-            c.clock.transition = None
-            c.clock.hour, c.clock.weather, c.clock.hold, c.clock.fast = heure, 0., 900., False
-            c.target, c.front = pluie, 0.
-            # L'horloge arrêtée ne refait pas la lumière d'elle-même.
-            c._light(True)
+            ciel(s, heure, pluie, eau)
             yield from attendre(7.)
             capturer('port-'+nom)
             yield from attendre(.8)
@@ -279,3 +288,124 @@ def port():
             rapport['fautes'].append('le port laisse quelque chose derrière lui')
 
     derouler('port', epreuve, 120.)
+
+
+# Deux places : la rue ouverte, et un étal dont l'auvent doit garder le pavé au sec.
+ABRITES = (('rue', (-14660., -35., 7919.), 180.), ('auvent', (-14003., 640., 7919.), 90.))
+TEMPS_QU_IL_FAIT = (('sec', 0., 0.), ('pluie', 1., 1.), ('apres', 0., .9))
+
+
+def averse(heure=12., duree=6.):
+    """Même place, même heure : combien coûte la pluie, et s'arrête-t-elle sous les toits."""
+    def epreuve(u, jeu, rapport, capturer):
+        s = jeu._session
+        rapport.update(heure=heure, vues={}, fautes=[])
+        yield from entrer(s.galerie, 'Kwang')
+        s.hidden = True
+        placer(u, s, *ABRITES[0][1:])
+        ciel(s, heure)
+        yield from attendre(CHAUFFE)
+        for lieu, place, cap in ABRITES:
+            placer(u, s, place, cap)
+            for temps, pluie, eau in TEMPS_QU_IL_FAIT:
+                ciel(s, heure, pluie, eau)
+                yield from attendre(5.)
+                images, avant = [], time.perf_counter()
+                fin = avant+duree
+                while avant < fin:
+                    yield
+                    maintenant = time.perf_counter()
+                    images.append(1000.*(maintenant-avant))
+                    avant = maintenant
+                vu = durees(images)
+                vu['images_par_seconde'] = round(1000./vu['moyenne'], 1)
+                rapport['vues'][lieu+'-'+temps] = vu
+                capturer('averse-'+lieu+'-'+temps)
+                yield from attendre(1.)
+        rapport['fautes'] += manquants(s.port.bilan() if s.port else None)
+        for lieu, _, _ in ABRITES:
+            vu = {t: rapport['vues'][lieu+'-'+t]['moyenne'] for t in ('sec', 'pluie')}
+            rapport['vues'][lieu+'-pluie']['cout_ms'] = round(vu['pluie']-vu['sec'], 2)
+
+    derouler('averse', epreuve, 150.)
+
+
+def nappe(heure=7., forces=(0., .5, 1., 2.)):
+    """Un même plan sous plusieurs forces de brume, comptées en parts de la pleine nappe.
+
+    À une profondeur connue, l'image suit brume+(décor-brume)*exp(-force*épaisseur). Quatre captures suffisent à
+    retrouver l'épaisseur, que astra_ambiance.epaisseur() calcule de son côté.
+    """
+    def epreuve(u, jeu, rapport, capturer):
+        import orea_ambiance
+        s = jeu._session
+        rapport.update(heure=heure, pleine=orea_ambiance.NAPPE_PLEINE, fautes=[])
+        yield from entrer(s.galerie, 'Kwang')
+        s.hidden = True
+        placer(u, s, *ABRITES[0][1:])
+        ciel(s, heure)
+        yield from attendre(CHAUFFE)
+        oeil = s.pc.player_camera_manager
+        p, r = oeil.get_camera_location(), oeil.get_camera_rotation()
+        rapport['camera'] = dict(lieu=[p.x, p.y, p.z], angles=[r.pitch, r.yaw, r.roll], champ=oeil.get_fov_angle())
+        effets = s.port.parties['effets']
+        nappes = [v for nom, v in effets.voiles.items() if nom.startswith('Nappe_')]
+        if len(nappes) != orea_ambiance.NAPPES:
+            raise RuntimeError('Nappes absentes : '+str(effets.absents))
+        # Les cartes de brume se voient aussi à 0 % : elles s'effacent pendant l'étalonnage, sinon il les compterait.
+        reglages = orea_ambiance.REGLAGES
+        avant = {grade: r['Brume'] for grade, r in reglages.items()}
+        try:
+            for r in reglages.values():
+                r['Brume'] = 0.
+            yield from attendre(3.)
+            rapport['cartes_cachees'] = 'Brume' not in effets.voiles or not effets.voiles['Brume'].visible
+            if not rapport['cartes_cachees']:
+                rapport['fautes'].append('Les cartes de brume se voient encore')
+            for force in forces:
+                for v in nappes:
+                    v.montrer(True)
+                    v.composant.set_height_fog_extinction(force*orea_ambiance.NAPPE_PLEINE)
+                yield from attendre(1.5)
+                capturer('nappe-'+str(round(100*force)))
+                yield from attendre(.8)
+        finally:
+            for grade, densite in avant.items():
+                reglages[grade]['Brume'] = densite
+            for v in nappes:
+                v.envoye = None      # la partie reprend la main sur la force
+
+    derouler('nappe', epreuve, 90.)
+
+
+def demi_tour(voies=('Kwang', 'Yin', 'Voyageur'), instants=(0., .1, .2, .3, .4, .55)):
+    """Six demi-tours semblables, un instant pris dans chacun : une capture fige le jeu et fausserait la suite."""
+    def epreuve(u, jeu, rapport, capturer):
+        s = jeu._session
+        rapport.update(instants=list(instants), fautes=[])
+        cam = s.collection.camera
+        for voie in voies:
+            if not s.galerie.opened:
+                s.galerie.open()
+                yield from attendre(.6)
+            s.galerie.select(tuple(s.galerie.roles).index(voie))
+            yield from entrer(s.galerie, voie)
+            s.hidden = True
+            ciel(s, 12.)
+            yield from attendre(1.5)
+            s.pc.set_view_target_with_blend(cam, 0.)
+            for i, instant in enumerate(instants):
+                placer(u, s)
+                p = s.pawn.get_actor_location()
+                # Du côté de la rue, à hauteur de hanche : de l'autre côté, une jardinière cache les pieds.
+                cam.set_actor_location_and_rotation(p+u.Vector(0., 250., -10.), u.Rotator(yaw=-90., pitch=-12., roll=0.),
+                                                    False, True)
+                yield from attendre(.9)
+                s.pc.set_control_rotation(u.Rotator(yaw=0., pitch=0., roll=0.))
+                yield from attendre(instant)
+                capturer(f'tour-{voie}-{i}')
+                yield from attendre(.9)
+            s.pc.set_view_target_with_blend(s.pawn, 0.)
+            yield from attendre(.3)
+
+    derouler('tour', epreuve, 120.)

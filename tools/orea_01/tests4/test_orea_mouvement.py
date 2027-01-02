@@ -5,7 +5,7 @@ import random
 from types import SimpleNamespace
 import unittest
 
-from orea_mouvement import (AXES, Ancre, Pilote, cadence, derive, direction, levee,
+from orea_mouvement import (AXES, BASSIN, Ancre, Cadence, Pilote, cadence, derive, direction, levee, manque,
                             mesurer_cycle, plancher, poids_ik, sequences, tournure)
 
 
@@ -70,8 +70,10 @@ class TestsAncre(unittest.TestCase):
         phases, poids, cibles = [0., .5], [0., 0.], [None, None]
         ancres = [Ancre(attache), Ancre(attache)]
         vus, self.etirement = [[], []], 0.
+        rythme = Cadence()
         while temps < 6.:
             dt = .0195*hasard.uniform(.88, 1.12)
+            part = rythme.part(dt)
             temps += dt
             arrivee = base+vitesse*dt
             for i in (0, 1):
@@ -85,7 +87,7 @@ class TestsAncre(unittest.TestCase):
                 vus[i].append((temps, [(c[2][0], c[1]+dz) for c in contacts]))
                 self.etirement = max(self.etirement, math.hypot(dx, dz))
                 hauteur = min(c[1] for c in contacts)
-                a, _, b = ancres[i].avancer(dt, (arrivee+x, 0., z), contacts, (arrivee, 0.), tenir)
+                a, _, b = ancres[i].avancer(dt, (arrivee+x, 0., z), contacts, (arrivee, 0., 0.), tenir, part)
                 facteur = max(0., min(1., (13.-hauteur)/8.))
                 cibles[i] = (a, max(12.9, b)) if facteur else cibles[i]
                 poids[i] = 0. if not facteur else poids[i]+(facteur-poids[i])*(1.-math.exp(-32.*dt))
@@ -112,6 +114,34 @@ class TestsAncre(unittest.TestCase):
         q = p[len(p)//2:]+p[1:len(p)//2+1]
         self.assertAlmostEqual(mesurer_cycle(.72, [p, q])/.72, 510., delta=8.)
 
+    def test_image_qui_accroche(self):
+        """Une image trois fois plus longue : la cible vise l'image suivante, pas un élan trois fois trop grand."""
+        for attache in (True, False):
+            with self.subTest(attache=attache):
+                ancre, rythme, x = Ancre(attache), Cadence(), 0.
+                for dt in [.016]*9+[.048]:
+                    x += 600.*dt
+                    vise = ancre.avancer(dt, *a_plat(x, hauteur=20.), (x, 0., 0.), True, rythme.part(dt))[0]
+                # Attaché, le corps avance avant la pose. Sinon le script le replace après, d'autant.
+                self.assertAlmostEqual(vise, x+(600.*.016 if attache else 0.))
+        # Posé à 8 cm de l'animation, il tient encore : l'élan de l'image longue l'aurait arraché à 10 cm.
+        ancre, rythme, x = Ancre(True), Cadence(), 0.
+        for dt in [.016]*5+[.048]:
+            x += 60.*dt
+            cible = ancre.avancer(dt, *a_plat(x, 0.), (x, 0., 0.), True, rythme.part(dt))[0]
+        self.assertAlmostEqual(cible, 0.)
+
+    def test_cadence(self):
+        c = Cadence()
+        self.assertEqual(c.part(0.), 1.)
+        for _ in range(9):
+            self.assertEqual(c.part(.016), 1.)
+        self.assertAlmostEqual(c.part(.048), 1./3.)
+        self.assertAlmostEqual(c.part(.008), 2.)
+        for _ in range(9):
+            lent = c.part(.03)
+        self.assertEqual(lent, 1., 'une machine plus lente reste prévue trop vite')
+
     def test_pied_pose_immobile(self):
         """Une cadence fausse de 8 % ferait glisser chaque appui de 8 à 9 cm. Tenu, il en garde moins de la moitié."""
         p = pas_complet()
@@ -129,9 +159,9 @@ class TestsAncre(unittest.TestCase):
     def test_teleportation(self):
         a = Ancre(True)
         for n in range(5):
-            a.avancer(.02, *a_plat(n*.1), (n*8., 0.), True)
+            a.avancer(.02, *a_plat(n*.1), (n*8., 0., 0.), True)
         self.assertIsNotNone(a.point)
-        self.assertEqual(a.avancer(.02, *a_plat(5000.), (5000., 0.), True), (5000., 0., 12.))
+        self.assertEqual(a.avancer(.02, *a_plat(5000.), (5000., 0., 0.), True), (5000., 0., 12.))
         self.assertIsNone(a.point)
 
     def test_demi_tour_libere(self):
@@ -139,36 +169,36 @@ class TestsAncre(unittest.TestCase):
         a, vu = Ancre(True), 0.
         for n in range(30):
             x = .6*n
-            vu = a.avancer(.02, *a_plat(x, vu), (4.*n, 0.), True)[0]
+            vu = a.avancer(.02, *a_plat(x, vu), (4.*n, 0., 0.), True)[0]
             self.assertLess(abs(vu-x), Ancre.ECART+1.)
 
     def test_longue_pause(self):
         a = Ancre(True)
-        a.avancer(.02, *a_plat(0.), (0., 0.), True)
-        self.assertEqual(a.avancer(.5, *a_plat(3.), (2., 0.), True), (3., 0., 12.))
+        a.avancer(.02, *a_plat(0.), (0., 0., 0.), True)
+        self.assertEqual(a.avancer(.5, *a_plat(3.), (2., 0., 0.), True), (3., 0., 12.))
 
     def test_prise_sans_saut(self):
         """Le pied est tenu là où il est affiché, même si l'animation est déjà ailleurs."""
         a = Ancre(True)
-        a.avancer(.02, *a_plat(0.), (0., 0.), True)
-        self.assertAlmostEqual(a.avancer(.02, *a_plat(1., 3.), (8., 0.), True)[0], 3.)
-        self.assertAlmostEqual(a.avancer(.02, *a_plat(2., 3.), (16., 0.), True)[0], 3.)
+        a.avancer(.02, *a_plat(0.), (0., 0., 0.), True)
+        self.assertAlmostEqual(a.avancer(.02, *a_plat(1., 3.), (8., 0., 0.), True)[0], 3.)
+        self.assertAlmostEqual(a.avancer(.02, *a_plat(2., 3.), (16., 0., 0.), True)[0], 3.)
 
     def test_hauteurs_prevues(self):
         """La cible sert une image plus tard : les hauteurs du talon et de la pointe sont prolongées comme elle."""
         ancre = Ancre(True)
-        ancre.avancer(.02, *a_plat(0., hauteur=9.), (0., 0.), True)
+        ancre.avancer(.02, *a_plat(0., hauteur=9.), (0., 0., 0.), True)
         self.assertEqual(ancre.prevues, [9., 9.])
-        ancre.avancer(.02, *a_plat(-8., hauteur=6.), (8., 0.), True)
+        ancre.avancer(.02, *a_plat(-8., hauteur=6.), (8., 0., 0.), True)
         self.assertEqual(ancre.prevues, [3., 3.])
-        ancre.avancer(.5, *a_plat(-16., hauteur=4.), (16., 0.), True)
+        ancre.avancer(.5, *a_plat(-16., hauteur=4.), (16., 0., 0.), True)
         self.assertEqual(ancre.prevues, [4., 4.], 'après une pause, aucune vitesse connue')
 
     def test_bascule_sur_la_pointe(self):
         """Le talon se lève : la cheville monte et avance autour de la pointe, qui ne bouge pas."""
         a, pointe = Ancre(True), 13.
-        a.avancer(.02, *a_plat(0.), (0., 0.), True)
-        a.avancer(.02, *a_plat(0.), (8., 0.), True)
+        a.avancer(.02, *a_plat(0.), (0., 0., 0.), True)
+        a.avancer(.02, *a_plat(0.), (8., 0., 0.), True)
         self.assertEqual(a.porteur, 0)
         for n in range(1, 8):
             angle = .1*n
@@ -176,7 +206,7 @@ class TestsAncre(unittest.TestCase):
             cheville = (pointe-recul, 0., haut+2.)
             talon = (pointe-18.*math.cos(angle), 0.)
             x, _, z = a.avancer(.02, cheville, [(talon, 18.*math.sin(angle), talon),
-                                                ((pointe, 0.), 0., (pointe, 0.))], (8.+8.*n, 0.), True)
+                                                ((pointe, 0.), 0., (pointe, 0.))], (8.+8.*n, 0., 0.), True)
         self.assertEqual((a.porteur, a.point), (1, (pointe, 0.)))
         angle += .1
         self.assertAlmostEqual(x, pointe-13.*math.cos(angle)-10.*math.sin(angle), delta=.3)
@@ -322,6 +352,18 @@ class TestsPas(unittest.TestCase):
         self.assertEqual(poids_ik(1375, False), .5)
         self.assertEqual(poids_ik(2000, False), 0)
 
+    def test_bassin_utile_seulement(self):
+        """Jambe de 80 cm, hanche à 90 : la cible à 12 cm du sol est atteinte, une marche plus bas ne l'est pas."""
+        hanche = 0., 0., 90.
+        self.assertEqual(manque(hanche, (0., 0., 12.), 80., 12.), 0.)
+        # Un pavé creux de 2 cm, jambe déjà tendue : le bassin n'a pas à trembler pour si peu.
+        self.assertEqual(manque(hanche, (20., 0., 10.), 80., 12.), 0.)
+        # Une marche de 16 cm plus bas : la hanche descend de ce que la jambe n'atteint pas, pas davantage.
+        self.assertAlmostEqual(manque(hanche, (0., 0., -4.), 80., 12.), 94.-.985*80.)
+        self.assertLess(manque(hanche, (0., 0., -4.), 80., 12.), manque(hanche, (25., 0., -4.), 80., 12.))
+        # Un trou de 60 cm ne fait pas s'asseoir le héros.
+        self.assertEqual(manque(hanche, (0., 0., -48.), 80., 12.), BASSIN)
+
     def test_construction(self):
         clips = {k: {'asset': '/Game/'+k} for k in sequences('Kwang')}
         texte = editeur('astra_animation').graphe('Kwang', clips, [{'os': 'foot_l'}, {'os': 'foot_r'}])
@@ -342,6 +384,19 @@ class TestsPas(unittest.TestCase):
         self.assertLess(texte.index('UpperBody'), texte.index('LayeredBoneBlend'))
         self.assertLess(texte.index('LayeredBoneBlend'), texte.index('DefaultSlot'))
         self.assertEqual(texte.count('TwoBoneIK'), 2)
+        # Le bassin descend avant les deux jambes : elles se replient ensuite vers leurs marches.
+        ligne, = [l for l in texte.splitlines() if 'bind Bassin ' in l]
+        for morceau in (':`ComponentPose` Composant ', '"pelvis"', 'BMM_Additive', 'BCS_ComponentSpace', 'self.AstraBassin'):
+            self.assertIn(morceau, ligne)
+        jambe, = [l for l in texte.splitlines() if 'bind Jambe0 ' in l]
+        self.assertIn(':`ComponentPose` Bassin ', jambe)
+        # Chaque pied garde son cap juste après sa jambe, avant les gestes.
+        for i, pied in enumerate(('foot_l', 'foot_r')):
+            ligne, = [l for l in texte.splitlines() if f'bind Pied{i} ' in l]
+            for morceau in (f':`ComponentPose` Jambe{i} ', f'"{pied}"', 'BMM_Additive', 'BCS_ComponentSpace', f'self.AstraTour{i}'):
+                self.assertIn(morceau, ligne)
+        self.assertIn(':`ComponentPose` Pied0 ', texte)
+        self.assertIn('`ComponentToLocalSpace` :`ComponentPose` Pied1', texte)
         self.assertEqual(texte.count('('), texte.count(')'))
         self.assertIn('DefaultSlot', texte)
         self.assertIn('AstraPoids1', texte)

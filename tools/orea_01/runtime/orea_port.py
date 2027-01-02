@@ -19,14 +19,13 @@ class Air:
         self.mouille=self.gouttiere=0.
         self.pluie=self.brume=0.
 
-    def avancer(self,dt,pluie,brume):
+    def avancer(self,dt,pluie,brume,mouille):
         self.t+=dt
-        self.pluie,self.brume=pluie,brume
+        self.pluie,self.brume,self.mouille=pluie,brume,mouille
         t=self.t
         houle=.5+.28*math.sin(.137*t)+.15*math.sin(.311*t+1.7)+.07*math.sin(.83*t+.4)
         self.vent=min(1.,max(0.,.16+.42*houle+.40*pluie-.18*brume))
-        # Le sol se mouille en quelques secondes et sèche en deux minutes. Les toits s'égouttent quarante secondes.
-        self.mouille=min(1.,self.mouille+dt/7.) if pluie>.35 else max(0.,self.mouille-dt/120.)
+        # Le sol appartient au ciel, qui le montre aussi aux matériaux. Les toits s'égouttent quarante secondes.
         self.gouttiere=min(1.,self.gouttiere+dt/9.) if pluie>.35 else max(0.,self.gouttiere-dt/40.)
 
 
@@ -63,7 +62,7 @@ class Port:
         if not self.parties:return
         try:
             ciel=self.s.ciel
-            self.air.avancer(dt,ciel.wet,ciel.clock.mist())
+            self.air.avancer(dt,ciel.wet,ciel.clock.mist(),ciel.mouille)
             grade=ciel.grade
         except Exception as exc:
             avis('ciel illisible, port arrêté',exc)

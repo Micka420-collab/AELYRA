@@ -10,10 +10,10 @@ Tout ce qui suit a été construit et joué dans Unreal 5.9, dans la copie `Aely
 
 | Lot | Dans Unreal | Reste à faire |
 |---|---|---|
-| 1 · déplacement | deux Blueprints d'animation, foulées calibrées sur la pointe du pied, corps attaché à la capsule, pied tenu au sol | passer sous 3 cm au pire appui, mesurer les marches et les pentes |
+| 1 · déplacement | deux Blueprints d'animation, foulées calibrées sur la pointe du pied, corps attaché à la capsule, pied tenu au sol | revoir dans le jeu la course à plat de Kwang, où un appui glisse de 4,7 cm et un autre de 8,6 ; adoucir le saut du corps entier sur les marches |
 | 2 · place aux attaques | gestes joués à l'arrêt, en course, en tournant et en sautant, pour les trois héros, sans que les jambes s'arrêtent | les attaques elles-mêmes, dans un autre lot |
-| 3 · sons | 110 sons importés, dont 63 vrais enregistrements : pas, harnais et réceptions ; ils se déclenchent et s'éteignent avec le quai | une écoute par une personne ; les 47 sons du port et du Primordial sont encore calculés |
-| 3 · effets | brume basse, embruns, braises, poussière et gouttes : 13 acteurs posés, tous retirés à la fermeture | réglage à l'œil avec le décor du quai |
+| 3 · sons | 109 sons, dont 105 vrais enregistrements : pas, harnais, réceptions et port ; ils se déclenchent et s'éteignent avec le quai | une écoute par une personne ; les 4 du Primordial sont calculés |
+| 3 · effets | brume basse, embruns, braises, poussière, gouttes, pluie fine, éclaboussures et nappe de brouillard : 18 acteurs posés, tous retirés à la fermeture | doser la nappe avec une exposition bloquée ; mouiller le bois du ponton ; éclaircir le héros sous la pluie dans les vues ouvertes |
 | 4 · habitants | gestes de Seuillan et de Perluise branchés sur le service, le temps et l'approche | choix des gestes à l'œil |
 
 ### Pieds au sol
@@ -45,7 +45,46 @@ Trois corrections viennent de ces mesures :
 - la jambe est entièrement prise quand le pied est encore à 12 cm du sol, au lieu de 5 : il ne glisse plus pendant les deux premières images ;
 - en diagonale, le corps tourne vers sa course, de 60 degrés au plus, sauf pendant un geste ou un saut.
 
-Ce qui n'est pas mesuré : les marches, les pentes, les esquives et les attaques en déplacement. Le calcul des marches n'a que des essais sans Unreal.
+#### Marches, pentes et gestes
+
+Mesuré le 2 janvier entre 4 h 57 et 5 h 27. Chaque appui et la version du code qui l'a donné sont dans `logs/orea/Quai-Pieds.json`. Les lignes marquées d'une étoile datent de 4 h 13, sur le commit `59e08c2`, et n'ont pas été refaites.
+
+| Mouvement | Kwang | Yin | Voyageur |
+|---|---|---|---|
+| Course à plat | **8,6 et 4,7** | pas refait | pas refait |
+| Montée d'une rampe à 15 degrés | 2,4 | 2,4 | 1,6 |
+| Descente de la rampe | 2,7 | 2,2 * | 2,9 * |
+| Montée de l'escalier | 3,2 | 2,2 | 2,5 |
+| Descente de l'escalier | 2,7 | 2,1 | 3,2 |
+| Arrêt | 3,1 | 2,8 | 2,9 |
+| Demi-tour sur place | 2,7 | 1,5 | 2,3 |
+| Saut en courant | 3,6 * | 1,9 * | pas mesuré |
+| Esquive en courant | sans objet | 1,7 * | sans objet |
+| Attaque en courant | 2,7 * | 1,9 * | pas mesuré |
+| Grand geste en courant | 2,9 * | pas mesuré | pas mesuré |
+
+Pire appui, en centimètres ; l'objectif est 3. À l'essai de 4 h 13, le demi-tour glissait de 14,1, 4,4 et 14,3 cm, l'arrêt de Yin de 6,0, et aucune montée d'escalier n'était mesurable.
+
+**Ce qui reste faux.** La course à plat de Kwang donnait 2,9 cm à 4 h 57, puis 3,3, 4,0, et enfin 8,6 et 4,7 avec les dernières versions. L'appui de 8,6 cm contient une image de 49 ms au lieu de 17 ; celui de 4,7 cm n'en contient pas, et glisse en se posant. Couper le bassin ne le supprime pas. La correction de l'image longue, plus bas, n'a **jamais été jouée dans Unreal**.
+
+Ce qui a changé :
+
+- **Demi-tour.** Seule la cheville était tenue : la pointe balayait jusqu'à 14 cm pendant que le corps tournait. Chaque pied garde maintenant son propre cap. Au-delà de 55 degrés, il pivote sur sa pointe, talon levé, au lieu de se tordre.
+- **Arrêt.** La séquence d'arrêt traînait un pied sur 54 cm en 0,13 s. Les pieds posés restent où on les voit, puis rejoignent la pose de repos l'un après l'autre, en deux pas levés.
+- **Marches, la hauteur.** La capsule avale une marche d'un coup, jusqu'à 16 cm en une image, et la hauteur visée prolongeait ce saut : le pied posé s'enfonçait ou décollait de 6 cm. Elle ne prolonge plus que le geste (`Ancre.avancer`).
+- **Marches, la jambe trop courte.** La jambe arrière n'atteignait pas la marche du dessous. Le bassin descend de ce qui manque, de 24 cm au plus (`manque`, variable `AstraBassin` du graphe), sur un ressort amorti. Il ignore les pavés inégaux de deux centimètres.
+- **Marches, la contremarche.** Un pied qui avance regarde le sol 0,04 s plus loin et se lève avant la marche. Sur une rampe il ne se lève pas. Le pied traversait les marches de 12 à 14 cm à la montée ; il reste 1 cm à la montée, et 3,5 à 6,7 à la descente, dont une part vient de l'outil, qui lit le sol avec une bille de 3 cm.
+- **Image longue.** Une cible sert à l'image suivante. Elle prolongeait le geste d'autant que l'image passée, donc trois fois trop loin après un à-coup. `Cadence` prévoit la durée de la suivante par la médiane des neuf dernières : sur 8 863 images relevées, l'erreur après un à-coup passe de 34 à 3 ms.
+
+Le bassin saute encore de 6 à 9 cm en une image dans un escalier, parce que la capsule y saute. Le remède est dans la carte : une rampe lisse invisible pour la capsule seule. Les pieds lisent aujourd'hui le sol avec le profil `Pawn`, comme elle ; il faudra d'abord qu'ils ignorent ces rampes.
+
+Les Blueprints d'animation déjà construits reçoivent les variables qui leur manquent. `astra_animation.construire()` reconnaît leur version, en garde une copie dans `Saved/Astra-avant/`, puis réécrit leur graphe. Sans ce passage, le jeu continue avec l'ancien comportement.
+
+Les outils :
+
+- `astra_releve.poser_parcours()` pose, loin au-dessus du quai et sans enregistrer la carte, un escalier de 30 marches (16 cm de haut, 30 cm de profondeur) et une rampe à 15 degrés ; `retirer_parcours()` les enlève. Puis `appuis(voie, terrain='montee')`, `'descente'`, `'cote'` ou `'pente'`.
+- `appuis(voie, geste='saut')`, `'elan'` (l'esquive de Yin), `'frappe'`, `'grand'`, `'arret'` ou `'pivot'` : le geste part au milieu de la course, et `phases` sépare les appuis d'avant et d'après.
+- `trainee_cm` donne le plus long chemin d'un pied qui touche le sol, même quand il file trop vite pour compter comme un appui. `secousse_cm` donne le plus grand à-coup vertical du bassin d'une image à l'autre.
 
 ### Vitesse du jeu
 
@@ -67,14 +106,40 @@ Le 2 janvier, avec le code de cette page et une vue plus petite, 1518 × 699 : 1
 
 ### Bruits de pas
 
-Les 44 pas sur la pierre, le bois, la pierre mouillée et la terre, les 10 bruits de harnais et les 9 réceptions sont de vrais enregistrements en CC0, sans crédit obligatoire : sturmankin, WarcakeStudios, monte32, Anthousai, Vrymaa, Mafon2, DeqstersLab et KieranKeegan, sur Freesound. Sept réceptions superposent plusieurs prises : `sources.json` cite chacune d'elles. Ils sont mesurés et contrôlés, personne ne les a encore écoutés dans le jeu. Le port et le Primordial restent calculés ; `astra_synthese.py --recus` remplace chaque famille dès qu'un enregistrement arrive.
+Les 44 pas sur la pierre, le bois, la pierre mouillée et la terre, les 10 bruits de harnais et les 9 réceptions sont de vrais enregistrements en CC0, sans crédit obligatoire : sturmankin, WarcakeStudios, monte32, Anthousai, Vrymaa, Mafon2, DeqstersLab et KieranKeegan, sur Freesound. Sept réceptions superposent plusieurs prises : `sources.json` cite chacune d'elles. Ils sont mesurés et contrôlés, personne ne les a encore écoutés dans le jeu. 
+
+### Sons du port
+
+Les 42 sons du port sont aussi de vrais enregistrements, en CC0 ou dans le domaine public : ressac sous le ponton et contre le quai, foyer, gréement, bois et cordes, amarres, lanternes, gouttes et cloche. `sources.json` donne l'auteur et la page de chacun, et de chaque prise quand deux sont superposées. Les quatre boucles durent 37 à 53 secondes ; l'écart entre la dernière et la première valeur y est de 0,003 au plus, bien en dessous des pas ordinaires du son. La cloche n'a plus que deux variantes : la troisième prise reçue frappe deux coups, alors que le jeu compte lui-même deux coups pour la brume qui entre et trois pour la brume qui sort. Seul le Primordial reste calculé.
+
+Ces 42 sons sont importés, et les boucles se ferment avec la partie. Ils sont mesurés ; personne ne les a encore écoutés dans le jeu.
+
+### Pluie, sol mouillé et brume
+
+Joué le 2 janvier dans l'éditeur, vue de 1518 × 699, à midi, même place (`astra_essais.averse()`, journal `logs/orea/Quai-Averse.json`) :
+
+| Vue | Sec | Sous la pluie | Après la pluie |
+|---|---|---|---|
+| Rue | 58,0 images par seconde | 58,6 | 58,5 |
+| Sous l'auvent | 69,3 | 68,6 | 69,1 |
+
+La pluie coûte moins de 0,3 ms par image dans ces vues, aux trois passages de la séance. Une image longue, de 60 ms environ, revient quand la pluie commence sous l'auvent. Les captures montrent des pavés qui sèchent par le dessus et gardent l'eau dans leurs joints. Le bois du ponton, lui, ne se mouille pas.
+
+- **Ce qui tombe et ce qui reste.** `Ciel.wet` est la pluie, qui s'arrête en deux secondes. `Ciel.mouille` est l'eau au sol : trempé en sept secondes, sec en deux minutes. Les matériaux reçoivent deux paramètres, de 0,19 à 1 : `Averse` pour les ronds de gouttes, `Mouille` pour le film brillant. Avec un seul, des ronds apparaîtraient deux minutes sans pluie.
+- **La lumière.** Sous l'averse, le soleil direct tombe à 2 % et la voûte donne 3,5 fois sa clarté du temps sec (`COUVERT`) : plus d'ombres nettes. Trois réglages ont été comparés dans le jeu sur les mêmes vues, 0,95, 1,8 et 3,5 ; aux deux premiers, le héros restait noir devant la brume. Sur un pont découvert il reste sombre : la brume y est plus claire que le sol.
+- **Quels matériaux.** Tout acteur dont l'étiquette commence par `Averse_Sol`, et dans chacun tout matériau qui porte l'un des deux paramètres. Les pavés actuels les lisent après un nouveau passage de `maree.py`.
+- **Les filets.** Un à deux pixels de large, au plus, quelle que soit la distance : plus loin, ils pâlissent au lieu de grossir. 1 000 filets proches et 1 000 nappes de quatorze, autour de la caméra. Ceux de la carte (`Averse_Pluie`) s'effacent tant que ceux-ci marchent, et reviennent s'ils manquent.
+- **Les toits.** `construire()` prend une vue de dessus, à plat, qui donne la première surface sous le ciel tous les 12,5 cm, et la range dans la texture `T_Astra_Abri`. Des tracés ne suffisaient pas : la plupart des façades et des auvents du quai n'ont pas de collision. Une centaine de tracés contrôle la vue là où le décor en a une ; une vue fausse ou presque vide arrête la construction. La pluie s'arrête sur cette surface et les éclaboussures en partent, sauf au bord d'un objet, où elles flotteraient. Le matériau des pavés lit le même relevé : sous un auvent, aucun rond ne tombe et le sol garde quatre fois moins d'eau. Les arbres (`ARBRES`) n'y sont pas : la pluie traverse leur feuillage et mouille le pavé. Ordre à suivre : `astra_ambiance.construire()`, puis `maree.palette()`. À relancer quand le décor change.
+- **Le séchage.** L'eau ne part pas partout à la fois (`PELLICULE`). Le dessus des dalles sèche le premier ; les cuvettes, les creux du grain et l'arrondi qui descend vers un joint la gardent jusqu'au bout. La pierre reste foncée un moment après avoir cessé de briller. Trempé ou sec, le pavé est le même qu'à l'essai.
+- **La brume.** Nappes deux fois plus plates et plus larges, fondues sur 200 cm contre le décor au lieu de 85. Celle d'après la pluie est deux fois et demie plus faible : elle blanchissait les pavés.
+- **La nappe.** L'image du quai demande environ 0,025 par mètre sous 1,5 m de haut. Mesurées hors d'Unreal, les cartes de brume donnent 0,0034 au plus ; poussées plus haut, elles font des taches blanches. Trois volumes de brouillard du moteur (`LocalFogVolume`, 16 m de rayon) portent donc la densité, et les cartes restent des volutes. Leur force suit l'aube, le banc du large et la pluie, avec un léger fond à toute heure ; rien sous le profil Faible. La force choisie (0,032) sort d'un calcul, `astra_ambiance.epaisseur()`, qui suit la façon dont le moteur 5.9 compte ce brouillard. L'essai à 0, 50, 100 et 200 %, cartes de brume cachées, ne permet pas de conclure : l'exposition s'adapte d'une capture à l'autre. L'étalonnage reste à refaire avec une exposition bloquée. « Support Local Fog Volumes » est actif d'origine. Le moteur ne dessine pas cette brume à moins de dix mètres de la caméra.
 
 ### Comment le jeu s'en sert
 
 - `orea_port.py` tient l'air du quai (vent, sol mouillé, gouttières), les sons (`orea_sons.py`) et les effets (`orea_ambiance.py`). `Session` le crée en dernier, l'avance à chaque image et le ferme. Une partie absente ou en panne est retirée seule, avec une ligne de journal, et le quai continue.
 - `orea_choix.py` appelle `orea_mouvement.suivre` avant le lecteur de base, qui reprend la main si quelque chose manque. Le raccord qui attendait dans `raccords/astra.patch` est maintenant dans le fichier, et le patch est retiré.
 - `orea_veille.py` confie les gestes à `orea_habitants.py`. Sans les Blueprints d'animation, chaque habitant garde sa boucle.
-- `orea_ciel.py` reste seul maître de la pluie et de son volume.
+- `orea_ciel.py` reste seul maître du temps qu'il fait, de l'eau au sol et du volume de la pluie. `orea_ambiance.py` la dessine.
 - `Sons.primordial(arret=False)` joue le pas du Primordial, et `arret=True` celui après lequel il ne repart pas. Rien ne l'appelle : ce moment appartient à l'histoire.
 
 Tant que les assets de `/Game/Orea/Astra/` n'existent pas dans une copie du jeu, le quai se comporte comme avant, avec au plus quelques avertissements au journal.
@@ -88,7 +153,7 @@ Copie `AelyraOrea-Claude` (carte `/Game/Orea/L_Quai`) ou copie d'Astra, hors jeu
 3. `astra_animation.construire()` : les deux Blueprints et leurs foulées.
    Après un changement de calibration seul, `astra_animation.recalibrer()` met les foulées à jour sans toucher aux Blueprints.
 4. `astra_sons.construire(dossier)` : import des sons du dossier et de leurs atténuations.
-5. `astra_ambiance.construire()`, lire `Saved/Astra/Ambiance/releve.json`, puis `astra_ambiance.poser()`. `retirer()` annule.
+5. `astra_ambiance.construire()`, après tout changement de toit ou de sol, lire `Saved/Astra/Ambiance/releve.json`, puis `astra_ambiance.poser()`. `retirer()` annule.
 6. `essai_maree.py`, `astra_releve.appuis(voie)` pour les trois voies, puis `astra_mesures.mesurer('apres')` et `comparer()`.
 
 ### Essais
@@ -98,7 +163,7 @@ $env:PYTHONPATH = (Resolve-Path tools/orea_01/runtime).Path
 python -B -m unittest discover -s tools/orea_01/tests4
 ```
 
-@ESSAIS@ essais, dont 5 sautés quand numpy, scipy, numba ou le moteur sonore du fil musique manquent. Les contacts de pieds sont éprouvés sur des foulées simulées à 20, 60 et 144 images par seconde : sur le plat, aucun pas manqué ni doublé, et moins de 50 ms de retard. En montant un escalier au pas, le retard peut atteindre environ 220 ms.
+526 essais, dont 5 sautés quand numpy, scipy, numba ou le moteur sonore du fil musique manquent. Les contacts de pieds sont éprouvés sur des foulées simulées à 20, 60 et 144 images par seconde : sur le plat, aucun pas manqué ni doublé, et moins de 50 ms de retard. En montant un escalier au pas, le retard peut atteindre environ 220 ms.
 
 ### Pièges rencontrés dans Unreal
 
@@ -109,6 +174,8 @@ python -B -m unittest discover -s tools/orea_01/tests4
 - Une capture fige le jeu un instant : les photos ont leur propre passage, sans mesure.
 - Le héros joué suit la visée : une souris qui bouge pendant une mesure le fait pivoter. `appuis()` tient la visée à chaque image.
 - Les effets du port ne sont pas enregistrés dans la carte : après chaque réouverture, `astra_ambiance.poser()`.
+- Insérer un nœud au milieu d'un graphe d'animation rend l'avis « edit took the full-rebuild path » : le graphe est bien écrit, ce n'est pas un refus.
+- L'exposition s'adapte entre deux captures : les quatre forces de la nappe changent la clarté jusque dans les zones sans brouillard. L'étalonner demande une exposition bloquée.
 
 ## Reprise du 30 décembre à 18 h 46
 
