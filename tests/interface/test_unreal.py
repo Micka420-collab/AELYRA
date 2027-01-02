@@ -6,7 +6,7 @@ import struct
 import unittest
 from pathlib import Path
 
-from tools.interface import fiche, images, reglages
+from tools.interface import catalogue, fiche, images, reglages
 
 ROOT = Path(__file__).resolve().parents[2]
 NATIVE = ROOT / "native" / "interface"
@@ -35,6 +35,15 @@ class Unreal(unittest.TestCase):
         lost, idle = images.check()
         self.assertEqual((lost, idle), ([], []))
         self.assertFalse(images.stale(), "design/data a changé : relancer python -m tools.interface.images")
+
+    def test_every_kind_of_item_has_a_name_and_an_icon(self):
+        """Une catégorie ou un objet de plus dans design/data se voit tout de suite, même si les écrans ne le montrent pas encore."""
+        rows = json.loads(images.SHEET.read_text("utf-8"))["images"]
+        bare = {}
+        for item in json.loads((ROOT / "design/data/items.json").read_text("utf-8"))["records"]:
+            if item["category"] not in catalogue.CATEGORIES: bare.setdefault(item["category"], []).append("catégorie sans nom dans tools/interface/catalogue.py")
+            if f"Icones/{item['id']}" not in rows: bare.setdefault(item["category"], []).append(item["id"])
+        self.assertEqual(bare, {}, "objets sans icône, par catégorie")
 
     def test_images_are_well_formed(self):
         rows = json.loads(images.SHEET.read_text("utf-8"))["images"]
