@@ -25,7 +25,18 @@ Les lignes v0.3 de `quests.json` gardent leur contenu. Seul leur statut change q
 
 ## Une étape
 
-`count` donne le nombre d'actions attendues. `when` limite une étape, une réplique ou une option. Les clés sont `voie`, `lean`, `outcome` (issue d'un choix du serveur), `undecided` (choix du serveur pas encore tranché), `flag` et `not_flag`. Toutes les clés d'une condition doivent passer, et une seule valeur suffit dans chacune. Pour `not_flag` et `undecided`, aucune valeur ne doit être présente. `undecided` est réservé à ce qui se rejoue toute l'année : donjons et missions. Une étape dont la condition ne passe pas est sautée.
+`count` donne le nombre d'actions attendues. `when` limite une étape, une réplique ou une option. Les clés sont :
+
+| Clé | Passe quand |
+|---|---|
+| `voie`, `lean` | le personnage suit l'une de ces voies, ou l'un de ces camps |
+| `outcome` | l'une de ces issues a été votée |
+| `not_outcome` | aucune de ces issues n'a été votée, y compris tant que le vote est ouvert |
+| `undecided` | aucun de ces votes n'est tranché |
+| `flag` | le personnage porte l'un de ces marqueurs |
+| `not_flag` | il n'en porte aucun |
+
+Toutes les clés d'une condition doivent passer. `undecided` et `not_outcome` servent à ce qui se joue avant comme après un vote : la quête du vote, les donjons et les missions. Une étape dont la condition ne passe pas est sautée.
 
 `lean` est la conviction du moment (`none`, `oathkeepers`, `abyss_heirs`, `unbound`). `scene_moment` demande une ambiance que l'instance règle elle-même : le joueur n'attend jamais la nuit. `risk_notice` marque l'étape qui annonce la perte d'équipement, obligatoire avant toute zone à risque.
 
@@ -33,13 +44,25 @@ Chaque texte a une clé stable, par exemple `q_bell.clue.share_clue.r01`. La fon
 
 ## Ce que le moteur de référence garantit
 
-`tools/story/engine.py` est une spécification exécutable, en mémoire. Il n'est pas branché à Unreal et n'écrit aucun fichier.
+`tools/story/engine.py` est une spécification exécutable, en mémoire. Il n'écrit aucun fichier. Son jumeau en C++, `native/story`, sert au serveur de zone : les deux rejouent `tests/story/traces.json` et doivent répondre la même chose, refus compris.
 
-- Une commande nomme l'étape visée. Un message rejoué ou en retard est refusé, sans double récompense.
+- Une commande nomme l'étape visée et le compteur qu'elle a sous les yeux. Un message rejoué, en avance ou en retard est refusé, sans double récompense.
+- Un combat, une garde ou un donjon demande l'équipe de la quête (`group_min`). Le serveur compte les personnes qu'il a vues sur place ; une demande ne dit jamais combien elles étaient.
 - Une option cachée est refusée même si un client l'envoie.
 - Un refus ne modifie rien.
-- Changer de voie au milieu de « Trois mensonges » ramène à la première étape de la nouvelle voie, sans bloquer.
+- Quand la semaine avance, qu'un vote est tranché, ou que l'on change de voie ou de camp, `refresh` remet chaque quête en cours sur une étape ouverte. Changer de voie au milieu de « Trois mensonges » ramène à la première étape de la nouvelle voie.
+- Parmi les quêtes réservées qui s'excluent, la première finie paie. Les autres se jouent ensuite pour leur histoire, et le journal le dit avant de commencer.
+- La quête d'un vote clos devient un récit : elle dit ce que la ville a décidé, paie comme les autres, et ne change plus aucun compteur.
 - L'or et le nombre d'objets ne dépendent jamais d'un choix.
+
+### La quête d'un vote
+
+Le contrôle refuse une quête de vote qui n'a pas cette forme :
+
+1. Le bulletin est une étape de choix, fermée avec le vote : `when` vaut `undecided` et le nom du vote.
+2. L'étape suivante, et elle seule, s'ouvre avec les quatre issues. Chacune y a sa réplique : qui arrive trop tard entend ce que la ville a décidé.
+3. Le journal (`summary_after`) a une note tant que le vote est ouvert, puis une par issue.
+4. L'événement du vote s'ouvre et se ferme toujours à sa date (`calendar_always`). S'il était sauté, la fin de l'année ne s'ouvrirait jamais.
 
 ## Les donjons et leurs boss
 
@@ -70,11 +93,28 @@ Seul, une règle qui demande deux personnes se joue autrement : l'assiette et le
 
 `tools/story/missions.py` affiche chaque semaine le même tableau pour tout le serveur. Il ne tire rien au hasard : à graine, semaine, issues et tableaux passés identiques, il rend le même résultat.
 
-- La graine appartient au serveur. Un client ne la reçoit jamais, et elle n'entre jamais dans le dépôt : elle permettrait de prévoir toute l'année.
+- La graine appartient au serveur. Un client ne la reçoit jamais, et elle n'entre jamais dans le dépôt : elle permettrait de prévoir toute l'année. Elle fait au moins 16 octets et se tire avec `secrets.token_hex(32)`.
 - Le serveur garde les tableaux déjà affichés. Ajouter une mission en cours d'année ne change donc aucune semaine passée.
-- Une mission commencée avant la fin de la semaine se rend avec la semaine et le tableau de son départ.
 - Un vote peut vider une ville : l'issue le dit dans `server_choices.json`, champ `empties`, avec la liste des zones. Le tableau n'y affiche alors que les missions et les rencontres écrites pour une ville vide (lieu `deserted`). Le contrôle refuse une mission, une quête, un événement ou un donjon qui s'y jouerait ensuite sans le savoir. Une quête plus ancienne, jouée en chronique, n'est pas concernée.
 - Une mission ne change ni un compteur du monde, ni un marqueur, ni un vote. L'or et les objets ne dépendent pas de la réponse donnée.
+
+### Prendre, avancer, rendre
+
+`tools/story/desk.py` est le comptoir du serveur. Il garde la semaine, les tableaux, les missions en cours et ce que chaque personne a rendu. Une demande de joueur ne fournit rien de tout cela : elle dit quelle mission, et le serveur dit qui il a vu.
+
+| Commande | Ce qu'elle fait |
+|---|---|
+| `open(world)` | Affiche le tableau de la semaine, et referme les missions qu'un vote a rendues impossibles. À appeler quand la semaine avance et quand un vote est tranché. |
+| `start(mission, équipe, états)` | Retient la semaine, la scène et l'équipe. Chaque personne remplit les conditions, toutes sont différentes, et personne n'a déjà cette mission en cours. |
+| `advance(mission, présents, compteur)` | Compte une action vue par le serveur. Une mission à deux ou à quatre se fait ensemble : il faut ce nombre de personnes sur place. |
+| `leave(mission, personne)` | Quitte l'équipe. Si elle devient trop petite avant la fin, la mission s'arrête ; une mission accomplie reste à rendre par les autres. |
+| `finish(mission, réponses, états)` | Rend une mission accomplie, une seule fois, avec la réponse de chaque personne de l'équipe. |
+
+- Une équipe compte quatre personnes au plus (`group_max`).
+- Une mission commencée avant la fin de la semaine se rend ensuite, avec la semaine et la scène de son départ. Elle prend une des trois places payées de la semaine où on la rend.
+- Qui a déjà rendu une mission cette semaine peut revenir aider quelqu'un qui ne l'a pas faite. L'aide n'est ni payée ni notée une deuxième fois.
+- Le comptoir décide et l'économie paie : `tools/estate/missions.py` verse l'or et les objets, avec le même plafond par semaine.
+- Ce comptoir existe en Python seulement. Le serveur de zone ne connaît pas encore les missions.
 
 ## Le carnet des ruines
 
@@ -97,7 +137,7 @@ Quand la table de la Ronde est présente, le contrôle compare les deux : mêmes
 
 `python -m tools.story.page` construit le lecteur dans `build/lecteur`. C'est un outil de relecture, pas le jeu : on choisit un héros, puis la personne qui tient la corde, on joue les quêtes, on vote, on lit les ruines et l'on écoute les croisements, sans combat ni Unreal. On peut avancer d'un coup jusqu'à un chapitre, revenir en arrière et répondre autrement.
 
-- La page n'appelle aucun service et ne garde rien quand on la ferme. Elle affiche les textes comme du texte, jamais comme du code.
+- La page n'appelle aucun service, apporte ses polices et ne garde rien quand on la ferme. Elle affiche les textes comme du texte, jamais comme du code.
 - Ses règles sont celles du moteur de référence, portées en JavaScript. Un essai joue 24 années au hasard des deux côtés et compare chaque réplique, chaque tableau de missions, chaque fiche et chaque croisement.
 - Un autre essai joue une année entière par voie en cliquant sur les vrais boutons. Il s'arrête au premier écran sans titre, au premier bouton vide et à la première donnée brute.
 - Les espaces devant « ? », « ! », « : », « ; » et à l'intérieur des guillemets sont ordinaires dans les données et insécables à l'affichage. L'interface du jeu devra faire de même.
@@ -111,9 +151,9 @@ Un texte livré avec le jeu finit par être lu. Le serveur envoie donc les répl
 
 La sauvegarde persistante attend que le jeu soit assez complet. Voici ce qu'elle devra contenir.
 
-**Par personnage** : voie, conviction, marqueurs de choix, quêtes finies, étape en cours avec son compteur, clés de récompense déjà versées, missions rendues avec leur semaine et leur réponse, ruines lues, scènes de croisement entendues.
+**Par personnage** : voie, conviction, marqueurs de choix, quêtes finies, étape en cours avec son compteur, clés de récompense déjà versées, missions rendues avec la semaine du départ, celle du retour, la scène et la réponse, ruines lues, scènes de croisement entendues.
 
-**Par serveur** : les compteurs de `world_state.json`, les bulletins de chaque choix et le nombre de comptes actifs à l'ouverture, l'issue retenue et sa date, l'avancement des réparations, l'arc en cours, la graine du tableau et les tableaux déjà affichés.
+**Par serveur** : les compteurs de `world_state.json`, les bulletins de chaque choix et le nombre de comptes actifs à l'ouverture, l'issue retenue et sa date, l'avancement des réparations, l'arc en cours, la graine du tableau, les tableaux déjà affichés, et les missions en cours avec leur semaine, leur scène, leur équipe et leur compteur.
 
 **Règles à respecter le jour venu**
 

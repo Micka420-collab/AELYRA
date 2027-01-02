@@ -107,9 +107,7 @@ def payload(data):
 
 
 def build(folder):
-    folder.mkdir(parents=True, exist_ok=True)
-    for path in SOURCES.iterdir():
-        shutil.copyfile(path, folder / path.name)
+    shutil.copytree(SOURCES, folder, dirs_exist_ok=True)
     text = json.dumps(payload(load()), ensure_ascii=False, separators=(",", ":"))
     (folder / "data.js").write_text(f"window.AELYRA = {text};\n", encoding="utf-8")
     return folder / "index.html"

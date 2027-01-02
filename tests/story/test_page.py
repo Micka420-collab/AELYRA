@@ -10,16 +10,18 @@ from pathlib import Path
 
 from tools.story import check as checks
 from tools.story import titans as titan
+from tools.story.desk import Desk
 from tools.story.dungeons import here, visit
 from tools.story.engine import VOIES, State, Story
 from tools.story.explore import closing_weeks, world_at
-from tools.story.missions import Board, Log
+from tools.story.missions import Board
 from tools.story.page import SOURCES, build, payload
 from tools.story.ruins import explore, notebook
 
 DATA = checks.load()
 CLOSING = closing_weeks(DATA["choices"], DATA["events"])
 RUNS = 24
+FRIENDS = ("toi", "ami 1", "ami 2", "ami 3")  # les mêmes à chaque fois : le lecteur se joue seul, son équipe a vécu la même année
 NODE = shutil.which("node")
 
 
@@ -58,7 +60,7 @@ class Player:
 
     def year(self):
         story, tables = Story(DATA["quests"], DATA["scripts"]), Board(DATA["missions"], DATA["meetings"], DATA["mission_rules"], DATA["choices"], self.seed)
-        state, log, boards, found, note = State(voie=self.voie, level=60), Log(), {}, set(), self.out.append
+        state, desk, found, note = State(voie=self.voie, level=60), Desk(tables), set(), self.out.append
         for week in range(1, 53):
             world = world_at(self.results, CLOSING, week)
             while quests := story.available(state, world):
@@ -73,19 +75,24 @@ class Player:
                         state = story.report(state, quest_id, step["id"], option, world, count, DATA["quests"][quest_id]["group_min"])
                 note(f"{self.status(state)} {story.journal(state, quest_id, world)}")
             if week >= DATA["mission_rules"]["opens_week"]:
-                board = boards[week] = tables.draw(world, boards)
+                desk = desk.open(world)
+                board = desk.boards[week]
                 note(compact(board))
                 for mission_id in board:
                     mission = DATA["missions"][mission_id]
-                    refused = bool(tables.refusal(mission_id, state, log, world, board, mission["party"]))
+                    refused = bool(tables.refusal(mission_id, state, desk.log("toi"), world, board, mission["party"]))
                     note(f'{mission_id} {"true" if refused else "false"}')
                     if refused or self.pick() % 3 == 0:
                         continue
-                    party = (log,) * mission["party"]
-                    scene = tables.scene(mission_id, board, party)
+                    team = FRIENDS[:mission["party"]]
+                    offer, desk = tables.offer(mission_id, state, desk.log("toi"), world), desk.start(mission_id, team, dict.fromkeys(team, state))
+                    scene = {**DATA["missions"], **DATA["meetings"]}[desk.running("toi")[0].scene]
                     answer = scene["answers"][self.pick() % 2]
-                    note(f'{ids(tables.offer(mission_id, state, log, world))} {scene["id"]} {ids(here(answer["reply"], state, world))} {ids(here(mission["done"], state, world))}')
-                    state, log = tables.finish(mission_id, answer["id"], state, log, world, board, party)
+                    note(f'{ids(offer)} {scene["id"]} {ids(here(answer["reply"], state, world))} {ids(here(mission["done"], state, world))}')
+                    for count in range(mission["count"]):
+                        desk = desk.advance(mission_id, team, count)
+                    desk, after = desk.finish(mission_id, dict.fromkeys(team, answer["id"]), dict.fromkeys(team, state))
+                    state = after["toi"]
                 note(self.status(state))
             for name, dungeon in DATA["dungeons"].items():
                 if week < dungeon["opens_week"] or not state.done & set(dungeon["story_quests"]):
@@ -178,14 +185,20 @@ class Lecteur(unittest.TestCase):
     def test_la_page_ne_montre_que_du_texte(self):
         # Les données ne passent jamais par du HTML, et la page n'appelle aucun service ni aucun stockage.
         code = "".join(p.read_text(encoding="utf-8") for p in SOURCES.glob("*.js"))
+        for path in SOURCES.glob("*.*"):
+            sites = set(re.findall(r"(?:https?:)?//[\w.-]+\.[a-z]{2,}", path.read_text(encoding="utf-8")))
+            self.assertLessEqual(sites, {"http://www.w3.org"}, path.name)  # l'espace de noms des dessins SVG, jamais appelé
         for word in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval(", "fetch(", "XMLHttpRequest", "localStorage", "sessionStorage", "indexedDB"):
             self.assertNotIn(word, code)
 
     def test_la_page_se_construit(self):
         with tempfile.TemporaryDirectory() as folder:
             index = build(Path(folder)).read_text(encoding="utf-8")
-            for name in re.findall(r'(?:src|href)="([\w.]+)"', index):
+            for name in re.findall(r'(?:src|href)="([^"]+)"', index):
                 self.assertTrue((Path(folder) / name).stat().st_size, name)
+            fonts = set(re.findall(r"url\(([^)]+)\)", (Path(folder) / "style.css").read_text(encoding="utf-8")))
+            self.assertEqual({Path(folder) / name for name in fonts}, set(Path(folder, "polices").glob("*.woff2")))
+            self.assertEqual({p.name for p in Path(folder, "polices").glob("*.txt")}, {"OFL-Alegreya.txt", "OFL-AlegreyaSans.txt"})
 
 
 if __name__ == "__main__":

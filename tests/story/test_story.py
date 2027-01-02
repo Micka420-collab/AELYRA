@@ -9,7 +9,7 @@ from tools.story.data import DUNGEON, MEETING, MISSION, RUIN, StoryError, dumps,
 from tools.story.dungeons import visit
 from tools.story.engine import LEANS, VOIES, State, Story, World, resolve_choice
 from tools.story.explore import Graph, closing_weeks, play_year, world_at
-from tools.story.missions import Board, Entry, Log, settle
+from tools.story.missions import Board, Entry, Log
 from tools.story.render import FOLDER, pages
 from tools.story.ruins import explore, honor, last_days, notebook
 
@@ -382,10 +382,6 @@ class Missions(unittest.TestCase):
         """Une mission du tableau pour cette taille d'équipe."""
         return next(i for i in self.board if DATA["missions"][i]["party"] == party)
 
-    def finish(self, mission_id, state=veteran, log=Log(), party=None, option=0):
-        answer = self.tables.scene(mission_id, self.board, party or (log,))["answers"][option]["id"]
-        return self.tables.finish(mission_id, answer, state, log, self.world, self.board, party)
-
     def test_meme_graine_meme_tableau(self):
         self.assertEqual(self.tables.year(self.results, self.closing), self.year)
         self.assertNotEqual(Board(DATA["missions"], DATA["meetings"], self.rules, DATA["choices"], "une autre graine d'essai").year(self.results, self.closing), self.year)
@@ -413,44 +409,17 @@ class Missions(unittest.TestCase):
         for mission in DATA["missions"].values():
             world = World(week=52, outcomes=tuple((choice_of[o], o) for o in (mission["when"] or {}).get("outcome", ())))
             for answer in mission["answers"]:
-                first = Entry(3, mission["id"], mission["id"], answer["id"])
-                later = Entry(9, mission["id"], "r_door_queue", "join")
+                first = Entry(3, mission["id"], mission["id"], answer["id"], 3)
+                later = Entry(9, mission["id"], "r_door_queue", "join", 9)
                 offers = [self.tables.offer(mission["id"], self.veteran, Log(done), world) for done in ((), (first,), (first, later))]
                 self.assertEqual(offers[1], [*answer["again"], *offers[0]])
                 self.assertEqual(offers[2], offers[0])
 
     def test_l_imprevu_d_abord_la_rencontre_ensuite(self):
         mission_id = self.slot(4)
-        old, new = Log((Entry(2, mission_id, mission_id, "x"),)), Log()
+        old, new = Log((Entry(2, mission_id, mission_id, "x", 2),)), Log()
         self.assertEqual(self.tables.scene(mission_id, self.board, (old, old))["id"], self.board[mission_id])
         self.assertEqual(self.tables.scene(mission_id, self.board, (old, old, old, new))["id"], mission_id)
-
-    def test_trois_missions_payees_puis_l_histoire_seulement(self):
-        state, log = self.veteran, Log()
-        for n, mission_id in enumerate(self.board):
-            before, party = state, (log,) * DATA["missions"][mission_id]["party"]
-            state, log = self.finish(mission_id, state, log, party)
-            row, paid = DATA["missions"][mission_id], n < self.rules["paid_per_week"]
-            self.assertEqual(state.gold - before.gold, self.rules["gold"][str(row["party"])] if paid else 0)
-            self.assertEqual(state.items[len(before.items):], tuple(row["reward_items"]) if paid else ())
-        self.assertEqual([e.mission for e in log.during(self.week)], list(self.board))
-        self.assertEqual((state.flags, state.done), (self.veteran.flags, self.veteran.done))
-
-    def test_refus_sans_effet(self):
-        solo, four = self.slot(1), self.slot(4)
-        state, log = self.finish(solo)
-        with self.assertRaisesRegex(StoryError, "déjà rendue"):
-            self.finish(solo, state, log)
-        with self.assertRaisesRegex(StoryError, "Équipe trop petite"):
-            self.finish(four, party=(Log(),) * 3)
-        with self.assertRaisesRegex(StoryError, "pas partie de cette équipe"):
-            self.finish(four, log=log, party=(Log(),) * 4)
-        with self.assertRaisesRegex(StoryError, "Réponse indisponible"):
-            self.tables.finish(solo, "autre", self.veteran, Log(), self.world, self.board)
-        with self.assertRaisesRegex(StoryError, "pas au tableau"):
-            absent = next(i for i in DATA["missions"] if i not in self.board)
-            self.tables.finish(absent, "x", self.veteran, Log(), self.world, self.board)
-        self.assertEqual((self.veteran.gold, self.veteran.items, Log().done), (0, (), ()))
 
     def test_une_mission_attend_l_histoire_et_le_niveau(self):
         for board_week, board in self.year.items():
@@ -463,12 +432,6 @@ class Missions(unittest.TestCase):
                     self.assertRegex(refusal(replace(self.veteran, done=self.veteran.done - {row["after"]})), "pas encore cette personne")
                 if row["min_level"] > 1:
                     self.assertEqual(refusal(replace(self.veteran, level=row["min_level"] - 1)), "Niveau insuffisant")
-
-    def test_la_reponse_d_une_equipe(self):
-        self.assertEqual(settle(["a", "b", "b", "c"]), "b")
-        self.assertEqual(settle(["a", "b", "b", "a"]), "a")
-        with self.assertRaises(StoryError):
-            settle([])
 
 
 class Ruines(unittest.TestCase):

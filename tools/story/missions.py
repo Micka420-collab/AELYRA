@@ -1,13 +1,13 @@
 """Missions tournantes : un tableau par semaine, le même pour tout le serveur.
 
 Rien n'est tiré au hasard. Une graine, que le serveur garde pour lui, départage les missions : mêmes
-tableaux passés, même semaine, même graine, même tableau. Tout est en mémoire et chaque commande rend
-un nouvel état, comme dans `engine`.
+tableaux passés, même semaine, même graine, même tableau. Prendre, avancer et rendre une mission se fait
+au comptoir (`desk`).
 
 Une mission raconte son propre imprévu la première fois. Quand elle revient, la personne qui la confie
 donne des nouvelles de ce que l'on avait répondu, et une rencontre remplace l'imprévu.
 """
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from hashlib import sha256
 from typing import NamedTuple
 
@@ -22,15 +22,18 @@ KINDS = {"deliver": "Livraison", "escort": "Escorte", "patrol": "Ronde", "craft"
 ANYONE = State(voie=VOIES[0])
 SEEDS = 6
 SEED_BYTES = 16  # en dessous, une graine se retrouve en essayant, et toute l'année avec elle
+RETURNED = "Mission déjà rendue cette semaine"
 DESERTED = "deserted"  # lieu des rencontres d'une ville vidée par un vote : là, plus de marché, de noce ni de file d'attente
 EXAMPLE = "graine d'exemple"  # celle du livret MISSIONS.md et du lecteur, publique : jamais celle d'un vrai serveur
 
 
 class Entry(NamedTuple):
+    """Une mission rendue. `week` est celle du tableau où on l'a prise, `ended` celle où on l'a rendue."""
     week: int
     mission: str
     scene: str
     answer: str
+    ended: int
 
 
 @dataclass(frozen=True)
@@ -41,15 +44,9 @@ class Log:
     def of(self, mission_id):
         return [e for e in self.done if e.mission == mission_id]
 
-    def during(self, week):
-        return [e for e in self.done if e.week == week]
-
-
-def settle(answers):
-    """Réponse d'une équipe : la plus donnée. À égalité, la première citée, celle de qui a pris la mission."""
-    if not answers:
-        raise StoryError("Personne n'a répondu")
-    return max(answers, key=answers.count)
+    def returned(self, mission_id, week):
+        """Cette mission, prise au tableau de cette semaine, est-elle déjà rendue ?"""
+        return any(e.mission == mission_id and e.week == week for e in self.done)
 
 
 class Board:
@@ -105,8 +102,10 @@ class Board:
         if mission_id not in board:
             return "Cette mission n'est pas au tableau"
         mission = self.missions[mission_id]
-        if mission_id in {e.mission for e in log.during(world.week)}:
-            return "Mission déjà rendue cette semaine"
+        if not matches(mission["when"], ANYONE, world):
+            return "Mission refermée : le monde a changé"
+        if log.returned(mission_id, world.week):
+            return RETURNED
         if mission["after"] and mission["after"] not in state.done:
             return "Tu ne connais pas encore cette personne ou cet endroit"
         if state.level < mission["min_level"]:
@@ -127,24 +126,6 @@ class Board:
             return self.meetings[board[mission_id]]
         return self.missions[mission_id]
 
-    def finish(self, mission_id, answer, state, log, world, board, party=None):
-        """Rend la mission. `party` donne le journal de chaque personne de l'équipe, toi compris ; sans équipe, seul le tien.
-
-        Les premières de la semaine sont payées. Les suivantes se font pour l'histoire, ou pour aider.
-        """
-        party = (log,) if party is None else tuple(party)
-        reason = self.refusal(mission_id, state, log, world, board, len(party))
-        if reason:
-            raise StoryError(reason)
-        if log not in party:
-            raise StoryError("Tu ne fais pas partie de cette équipe")
-        mission, scene = self.missions[mission_id], self.scene(mission_id, board, party)
-        if answer not in {a["id"] for a in scene["answers"]}:
-            raise StoryError("Réponse indisponible")
-        if len(log.during(world.week)) < self.rules["paid_per_week"]:
-            state = replace(state, gold=state.gold + self.rules["gold"][str(mission["party"])], items=state.items + tuple(mission["reward_items"]))
-        return state, Log((*log.done, Entry(world.week, mission_id, scene["id"], answer)))
-
 
 def check_rows(data, graph, closing):
     """Références, récompenses et textes. Rend les choix du serveur dont le tableau dépend."""
@@ -152,6 +133,7 @@ def check_rows(data, graph, closing):
     lost = {n["npc_id"]: n["quest_id"] for n in data["names"].values()}
     placed = {z for zones in rules["places"].values() for z in zones}
     check(placed <= set(data["zones"]) and set(rules["open_zones"]) <= set(data["zones"]), "Missions : lieu inconnu dans les règles")
+    check(max(s["party"] for s in rules["slots"]) <= rules["group_max"], "Missions : une équipe demandée dépasse la taille permise")
     for name, row in [*missions.items(), *meetings.items()]:
         first, last = row["weeks"]
         check(1 <= first <= last <= WEEKS, f"{name} : semaines")

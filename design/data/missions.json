@@ -6,6 +6,7 @@
     "newcomer_level": 5,
     "rest_weeks": 4,
     "paid_per_week": 3,
+    "group_max": 4,
     "gold": {"1": 12, "2": 16, "4": 22},
     "reward_count": {"1": 1, "2": 2, "4": 3},
     "reward_categories": ["resource", "consumable"],
