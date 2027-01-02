@@ -26,7 +26,8 @@ import arrivee  # noqa: E402
 import cameras  # noqa: E402
 import decor as D  # noqa: E402
 import rendu as R  # noqa: E402
-from acteur import Acteur, axe_angle, matrices, rampe  # noqa: E402
+import tenues  # noqa: E402
+from acteur import Acteur, matrices, rampe  # noqa: E402
 
 IPS = 24
 IRIS = [(.085, .045, .02), (.05, .028, .014), (.10, .085, .035), (.055, .075, .085), (.05, .07, .04)]
@@ -129,14 +130,6 @@ def _dense(a, nom):
     return q
 
 
-def sac(p, a, b, creux, n=9):
-    """Points d'une corde qui pend entre deux mains."""
-    u = np.linspace(0, 1, n)[1:]
-    q = a + (b - a) * u[:, None] - HAUT * (creux * 4 * u * (1 - u))[:, None]
-    q[:, 2] = np.maximum(q[:, 2], .022)
-    p.extend(q)
-
-
 class Plateau:
     def __init__(self, atelier, large=1280, suivi="kwang"):
         at = self.at = Path(atelier)
@@ -153,7 +146,7 @@ class Plateau:
         self.im.decor(f)
         self.eau = np.flatnonzero(self.im.fixe["m"] == R.EAU)
         self.objets = {k: v for k, v in D.objets_fixes().items()}
-        self.lan, self.fer = D.lanterne_papier(), D.lanterne_fer(.30, .095)
+        self.lan, self.fer, self.anse = D.lanterne_papier(), D.lanterne_fer(.30, .095), D.anse()
         self._toile()
 
     def corps(self, nom):
@@ -224,12 +217,9 @@ class Plateau:
                       m=np.tile(m["m"], N), t=(m["t"][None] + np.arange(N)[:, None, None] * len(m["v"])).reshape(-1, 3)))
         # la vergue et ce qui la porte
         p = self.suite("pic", t0)
-        sc = self.sc
-        tete = sc.r["mat"] + HAUT * 33.2
         d = (p[1] - p[0]) / np.linalg.norm(p[1] - p[0])
         f.append(D.tube([p[0] - d * .5, p[0] + d * 6, p[1] + d * .6], [.085, .10, .06], D.B2, R.BOIS, 9))
-        c = g[0][-1, -1]
-        for a, b in ((sc.r["poulie_kwang"], tete), (tete, p[0]), (sc.r["poulie_voyageur"], tete - HAUT * .8), (tete - HAUT * .8, p[1]), (sc.r["poulie_yin"], c)):
+        for _, a, b in tenues.greement(self.sc, p, g[0][-1, -1]):
             f.append(D.tube(np.linspace(a, b, 7), .016, (.34, .26, .16), R.CORDE, 5))
         # de loin, la voile n'est que quelques foyers ; de près, ses lanternes sont des lampes
         force = .42
@@ -240,19 +230,11 @@ class Plateau:
         return f, foyers, proches
 
     # -- les gens
-    def visage(self, nom, p, t):
-        g = p.get("graine", 1.)
-        f = self.sc.fin
-        cli = (t + g * 3.7) % (3.1 + 1.9 * abs(math.sin(g * 2.3)))
-        v = {"yeux": max(p.get("yeux", 0.), 1 - abs(cli - .09) / .09 if cli < .18 and not f < t < f + 2.2 else 0.), "sourcils": p.get("sourcils", 0.), "sourire": p.get("sourire", 0.), "effort": min(max(p.get("effort", .5) - .6, 0), 1) * .8, "bouche": p.get("bouche", 0.), "inquiet": p.get("inquiet", 0.)}
-        return v
-
     def roles(self, t0, t1, oeil, axe, champ, kx):
         """Ceux que la caméra peut voir, et ce qu'ils tiennent."""
-        f, lampes, tenues = [], [], {}
+        f, lampes, prises = [], [], {}
         sc = self.sc
-        equipes = {v: [c["nom"] for c in sc.f["cordes"] if c["voie"] == v] + [q for q in sc.roles if q.startswith(f"équipier {v} ")] + (["Fournaubin"] if v == "kwang" else []) + (["héros", "Vadrille"] if v == sc.suivi and t0 < 33.2 else []) for v in sc.cordes}
-        dequi = {q: v for v, l in equipes.items() for q in l}
+        dequi = tenues.equipes(sc, t0)
         for nom, (co, jeu, fin) in sc.roles.items():
             if fin and t0 >= fin:
                 continue
@@ -265,11 +247,7 @@ class Plateau:
                 continue
             r, x, _ = c.a.jouer(p)
             if nom in dequi:
-                for cote, q in (("d", "r"), ("g", "l")):
-                    m = p.get("main_" + cote, "")
-                    if m == "corde" or (not isinstance(m, str) and m[0 if m[2] < .5 else 1] == "corde"):
-                        M, ce = c.a.mains[q]
-                        tenues.setdefault(dequi[nom], []).append(x["hand_" + q] + r["hand_" + q] @ (ce - c.j["hand_" + q]))
+                prises.setdefault(dequi[nom], []).extend(tenues.prises(c.a, p, r, x))
             if hors:
                 continue
             M0 = matrices(c.a, r, x, c.os)
@@ -279,82 +257,28 @@ class Plateau:
                 M1 = matrices(c.a, r1, x1, c.os)
             else:
                 M1 = M0
-            f.append(c.maille(M0, M1, "p" if l / kx < .0042 else "l", self.visage(nom, p, t0), rampe(t0, 52.6, 53.2) * (1 - rampe(t0, 101.0, 103.4)) if nom == "héros" else 0.))
-            for k, (at, quoi, *mm) in o.items():
-                self._objet(f, lampes, c, r, x, at, quoi, mm, t0, p)
-        return f, lampes, tenues
+            f.append(c.maille(M0, M1, "p" if l / kx < .0042 else "l", tenues.visage(p, t0, sc.fin), tenues.pli(t0) if nom == "héros" else 0.))
+            for q in o.values():
+                self._objet(f, lampes, *tenues.placer(sc, c.a, r, x, q, t0), t0)
+        return f, lampes, prises
 
-    def _objet(self, f, lampes, c, r, x, at, quoi, mm, t, p):
-        sc, f80 = self.sc, self.sc.fin
-        if at == "monde":
-            A = np.asarray(mm[0])
-            f.append(D.placer(self.objets[quoi], A[:, 3], R=A[:, :3]))
-            return
-        if at == "ceinture":
-            o = x["pelvis"] + r["pelvis"] @ np.array([.02, .24, -.02])
-            self._lanterne(f, lampes, o, t)
-            return
-        q = "r" if at == "d" else "l"
-        M, ce = c.a.mains[q]
-        o = x["hand_" + q] + r["hand_" + q] @ (ce - c.j["hand_" + q])
-        doigts, paume, pouce = (r["hand_" + q] @ M).T
+    def _objet(self, f, lampes, quoi, B, o, t):
         if quoi == "lanterne_perluise":
-            self._lanterne(f, lampes, o, t)
+            ou = o + B @ np.array([0, 0, -.285])
+            f.append(D.placer(self.fer, ou, R=B))
+            f += [D.placer(q, o, R=B) for q in self.anse]
+            lampes.append([*ou, 5., *(LUEUR * .95), .05])
         elif quoi == "lanterne_graine":
-            k = 1 - rampe(t, f80 + 22.7, f80 + 24.3)
-            z = paume
-            y = np.cross(z, doigts)
-            B = np.stack([np.cross(y, z), y, z], 1)
-            f.append(D.placer(D.lanterne_graine(t, k), o + paume * .052 + doigts * .01, R=B))
+            k = tenues.graine(t, self.sc.fin)
+            f.append(D.placer(D.lanterne_graine(t, k), o, R=B))
             k *= .9 + .1 * math.sin(t * 3.1) * math.sin(t * 5.3)
             if k > .01:
-                lampes.append([*(o + paume * .09), 3.2, *(np.array([1., .62, .26]) * .30 * k), .04])
-        elif quoi in ("chope",):
-            f.append(D.placer(self.objets[quoi], o + paume * .038, R=self._axes(pouce, doigts)))
-        elif quoi == "mailloche":
-            f.append(D.placer(self.objets[quoi], o, R=self._axes(pouce, doigts)))
-        elif quoi == "pain":
-            f.append(D.placer(self.objets[quoi], o + paume * .028, R=self._axes(paume, pouce)))
-        elif quoi == "papier":
-            f.append(D.placer(self.objets[quoi], o + paume * .055 + HAUT * .01, R=self._axes(HAUT * .8 + paume * .4, doigts)))
-        elif quoi == "piece_main":
-            f.append(D.placer(self.objets["piece"], o + doigts * .075 + paume * .015, R=self._axes(HAUT * .6 + paume * .4, doigts)))
+                lampes.append([*(o + B[:, 2] * .038 - B[:, 0] * .01), 3.2, *(np.array([1., .62, .26]) * .30 * k), .04])
+        else:
+            f.append(D.placer(self.objets[quoi], o, R=B))
 
-    @staticmethod
-    def _axes(z, x):
-        z = z / np.linalg.norm(z)
-        y = np.cross(z, x)
-        y = y / np.linalg.norm(y)
-        return np.stack([np.cross(y, z), y, z], 1)
-
-    def _lanterne(self, f, lampes, main, t):
-        """Une lanterne à vitres, au bout de son anse : elle se balance avec le pas."""
-        B = axe_angle(np.array([0, 1., 0]), float(self.sc.m.balance(t, .27)))
-        ou = main + B @ np.array([0, 0, -.285])
-        f.append(D.placer(self.fer, ou, R=B))
-        f.append(D.tube([main + B @ np.array([0, y, z]) for y, z in ((0, -.005), (.03, -.02), (.055, -.06), (.05, -.13))], .0035, D.FER, R.METAL, 5))
-        f.append(D.tube([main + B @ np.array([0, -y, z]) for y, z in ((0, -.005), (.03, -.02), (.055, -.06), (.05, -.13))], .0035, D.FER, R.METAL, 5))
-        lampes.append([*ou, 5., *(LUEUR * .95), .05])
-
-    def cordes(self, t, tenues):
-        """Chaque drisse passe dans les mains qui la tiennent : elles décident de sa forme, même quand elle tombe."""
-        f = []
-        sc = self.sc
-        mou = rampe(t, sc.fin + .02, sc.fin + .9)
-        for v, co in sc.cordes.items():
-            mains = sorted(tenues.get(v, []), key=lambda p: -((p - co.e) @ co.a))
-            p = [co.p.astype(float)]
-            if not mains:
-                mains = [co.a_(s, mou) for s in np.arange(co.premier, .5, -1.1)]
-            for k, m in enumerate(mains):
-                l = np.linalg.norm(m - p[-1])
-                sac(p, p[-1], m, (.006 * l * l if mou == 0 else 0) + mou * (.62 if k == 0 else .22) * min(l, 1.6), 15 if k == 0 else 7)
-            d = p[-1]
-            s = -co.a
-            for a, z, w in ((.10, .84, 0), (.24, .55, .01), (.34, .24, .03), (.50, .035, .05), (.85, .02, .13), (1.3, .02, .02), (1.7, .02, -.14), (1.5, .03, -.36), (1.05, .03, -.30), (.9, .04, -.05), (1.25, .05, .10)):
-                p.append(np.array([d[0], d[1], 0]) + s * a + co.cote * w + HAUT * max(d[2] * z if z > .2 else z, .02))
-            f.append(D.tube(p, .0155, (.34, .25, .15), R.CORDE, 8))
-        return f
+    def cordes(self, t, prises):
+        return [D.tube(tenues.corde(self.sc, v, prises.get(v, []), t), .0155, (.34, .25, .15), R.CORDE, 8) for v in self.sc.cordes]
 
     # -- une image
     def image(self, t, passes=3, grain=.03, expo=None):
@@ -390,19 +314,7 @@ class Plateau:
 
     def fixes(self, t):
         """Les objets que personne ne tient plus."""
-        sc, f = self.sc, []
-        if t >= sc.fin:
-            o = self.objets
-            x, y = sc.r["musiciens"][0], 8.4
-            f.append(D.placer(o["violon"], (x + .20, y + .12, .545), 200))
-            f.append(D.placer(o["archet"], (x + .16, y - .10, .512), 168))
-            m = sc.r["marmite"]
-            f.append(D.placer(o["louche"], m + [.06, .05, .60], R=self._axes(np.array([.34, -.12, .93]), np.array([1., 0, 0]))))
-            q = sc.r["registre"]
-            s = max(t - sc.fin, 0)
-            a = 1 - math.exp(-s / 2.6)
-            f.append(D.placer(o["plume"], q + [.10 + .16 * a, .02 + .05 * a, .813], R=axe_angle(HAUT, 40 + 25 * a) @ self._axes(np.array([1., .1, .02]), axe_angle(np.array([1., 0, 0]), 900 * a) @ np.array([0, 1., 0]))))
-        return f
+        return [D.placer(self.objets[quoi], ou, R=B) for _, quoi, B, ou in tenues.poses(self.sc, t)]
 
 
 MER = {"s05", "s06", "s08a", "s09", "s12"}

@@ -125,6 +125,11 @@ def lanterne_fer(h=.34, l=.105, c=AMBRE * 1.5):
     return coller(f)
 
 
+def anse():
+    """L'anse d'une lanterne portée. Origine : la main."""
+    return [tube([(0, s * y, z) for y, z in ((0, -.005), (.03, -.02), (.055, -.06), (.05, -.13))], .0035, FER, METAL, 5) for s in (1, -1)]
+
+
 def flamme(h=.075, ou=(0, 0, -.02)):
     p = np.array([(0, 0), (.011, .012), (.0125, .024), (.008, .046), (.003, .064), (0, .075)]) * h / .075
     m = tourne(p, (1, 1, 1), FLAMME, 8)
@@ -318,7 +323,19 @@ def tabouret(x, y, h, r=.17):
 
 def quai(sc):
     """Rend (maillages fixes, lampes fixes). sc : la scène, pour les repères."""
-    r, f, L = sc.r, [], []
+    f, L, _ = _quai(sc)
+    return [coller(f)], L
+
+
+def accessoires(sc):
+    """{nom: maillage} : ce dont la scène a besoin et que la ville n'a pas. Sert aussi de remplaçant dans Unreal."""
+    f, _, bornes = _quai(sc)
+    noms = sorted(bornes, key=bornes.get)
+    return {n: coller(f[bornes[n]:bornes[q]]) for n, q in zip(noms, noms[1:]) if not n.startswith("_")}
+
+
+def _quai(sc):
+    r, f, L, bornes = sc.r, [], [], {}
     g = np.random.default_rng(13)
     amb = lambda p, i=1., portee=6.5: L.append([*p, portee, *(LUEUR * i), .07])
     # sols
@@ -396,6 +413,7 @@ def quai(sc):
         f.append(placer(lanterne_fer(), p))
         amb(p, .9, 4.5)
     # le comptoir de la Treizième Chope
+    bornes["comptoir"] = len(f)
     c = r["comptoir"]
     f += [boite(c + [0, 0, .50], (.50, 2.5, 1.0), B2), boite(c + [0, 0, .995], (.64, 2.7, .045), B1), boite(c + [1.75, 0, 1.1], (.34, 2.6, 2.2), B3)]
     for z in (.9, 1.45, 2.0):
@@ -414,12 +432,14 @@ def quai(sc):
     verre = tourne([(0, 0), (.032, 0), (.007, .009), (.006, .048), (.030, .064), (.046, .088), (.052, .116), (.0505, .1165), (.045, .09), (.02, .072)], (.50, .44, .34), FAIENCE, 28)
     f += [placer(verre, c + [-.17, .30, 1.018]), placer(tourne([(.0500, .1095), (.03, .1095), (.012, .1095), (0, .1095)], (.10, .008, .014), LIQUIDE, 32), c + [-.17, .30, 1.018]), placer(objets_fixes()["chope"], c + [-.08, -.85, 1.075]), placer(objets_fixes()["chope"], c + [-.13, .92, 1.075])]
     # la marmite d'Écuelline sur ses braises
+    bornes["marmite"] = len(f)
     m = r["marmite"]
     f += [tourne([(0, .34), (.17, .36), (.26, .48), (.285, .64), (.26, .80), (.275, .86), (.255, .86), (.24, .79)], FER, METAL, 24, m), tourne([(.245, .80), (0, .80)], (.17, .062, .022), LIQUIDE, 24, m)]
     f += [tube([m + [math.cos(a) * .25, math.sin(a) * .25, .45], m + [math.cos(a) * .33, math.sin(a) * .33, 0]], .018, FER, METAL, 6) for a in (.3, 2.4, 4.5)]
     f += [placer(tourne([(0, -.05), (.05, -.02), (.055, .01), (.03, .045), (0, .05)], AMBRE * [1, .55, .3] * g.uniform(.3, 1.), PAPIER, 6), m + [g.uniform(-.17, .17), g.uniform(-.17, .17), .06]) for _ in range(16)]
     L.append([*(m + [0, 0, .20]), 4.0, 1.5, .42, .08, .16])
     # le registre
+    bornes["registre"] = len(f)
     q = r["registre"]
     f += [boite(q + [.06, .08, .75], (1.25, .56, .05), B2)] + [boite(q + [.06 + x, .08 + y, .37], (.07, .07, .74), B1) for x in (-.55, .55) for y in (-.22, .22)]
     f += [boite(q + [.04, .10, .790], (.50, .36, .026), (.16, .07, .04), CUIR), boite(q + [-.08, .10, .806], (.232, .33, .012), (.58, .52, .41), TOILE), boite(q + [.165, .10, .806], (.232, .33, .012), (.58, .52, .41), TOILE)]
@@ -427,10 +447,13 @@ def quai(sc):
     amb(q + [-.42, .06, .93], .55, 3.2)
     f += [tabouret(*(q + [.42, -.62, 0])[:2], .62), tabouret(*(q + [-.22, -.52, 0])[:2], .46), tabouret(r["musiciens"][0], 8.4, .50)]
     # le treuil, le banc de Faufiline, bobines et caisses
+    bornes["_treuil"] = len(f)
     w = r["treuil"]
     f += [placer(tonneau(0, 0, B2, True, .9), w * [1, 1, 0] + [.9, .9, .12]), boite(w * [1, 1, 0] + [.9, 1.45, .35], (.12, .12, .7), B1), boite(w * [1, 1, 0] + [.9, .35, .35], (.12, .12, .7), B1)]
+    bornes["banc"] = len(f)
     b = r["faufiline"]
     f += [boite(b + [.40, .02, .39], (1.75, .36, .06), B2)] + [boite(b + [x, .02, .18], (.10, .32, .36), B1) for x in (-.35, 1.15)]
+    bornes["_caisses"] = len(f)
     for x, y, h in ((-144.9, 12.8, .62), (-144.2, 12.5, .5), (-144.7, 12.7, 1.05), (-137.2, 10.6, .5), (-124.6, 12.9, .6), (-125.4, 13.2, .5), (-119.8, 9.2, .7), (-119.9, 9.9, .55), (-156.0, 9.6, .6)):
         f.append(boite((x, y, h - .25 if h > 1 else h / 2), (.62, .58, min(h, .5)), B2, cap=float(g.uniform(-25, 25))))
     f += [tonneau(-143.3, 13.3), tonneau(-120.3, 8.1), tonneau(-155.1, 8.7), tonneau(-136.3, 11.1)]
@@ -438,10 +461,12 @@ def quai(sc):
         a = np.linspace(0, 2 * np.pi * 5, 110)
         f.append(tube(np.stack([x + (.34 - .012 * a / 6.28) * np.cos(a), y + (.34 - .012 * a / 6.28) * np.sin(a), .03 + .045 * a / 6.28], 1), .024, (.34, .26, .16), CORDE, 6))
     # poulies au ras des planches
+    bornes["poulies"] = len(f)
     for v in sc.cordes:
         p = r["poulie_" + v]
         f += [boite(p + [-.05, 0, -.06], (.34, .10, .22), B1), tourne([(.10, -.02), (.075, 0), (.10, .02)], FER, METAL, 14, p)]
     # la cloche du refuge, son battant emmailloté
+    bornes["cloche_refuge"] = len(f)
     c = r["cloche_refuge"]
     f += [boite((c[0], c[1] - .52, 1.75), (.18, .18, 3.5), B1), boite((c[0], c[1] - .10, 3.28), (.16, 1.15, .16), B1), tube([(c[0], c[1] - .46, 2.7), (c[0], c[1] - .05, 3.22)], .05, B2, BOIS, 6), facette((c[0] - .5, c[1] - .75, 3.45), (1.0, 0, 0), (0, 1.5, .28), (.16, .17, .20), TOIT, 1., (0, -.2, 1))]
     f += [tourne([(.0, .24), (.06, .235), (.115, .19), (.135, .08), (.155, -.06), (.205, -.17), (.215, -.185), (.19, -.185), (.14, -.06), (.10, .15)], (.50, .33, .14), METAL, 26, c + [0, 0, .06]), tube([c + [0, 0, .30], c + [0, 0, .47]], .018, FER, METAL, 6)]
@@ -451,6 +476,7 @@ def quai(sc):
     f += [placer(lanterne_fer(), p), boite((c[0] + .28, c[1] + .12, c[2] + .56), (.62, .05, .05), B3)]
     amb(p, 1.1, 5)
     # le Passe-Houle, amarré
+    bornes["passe_houle"] = len(f)
     li = r["lisse"]
     u = np.linspace(-1, 1, 25)
     bord = np.stack([li[0] + 6.4 * u, li[1] + .02 + 1.9 * np.abs(u) ** 3.2, np.zeros(25)], 1)
@@ -472,17 +498,19 @@ def quai(sc):
         f += [placer(tasse, (li[0] + dx, li[1] + .02, 1.045)), placer(tourne([(.0345, .05), (0, .05)], (.13, .055, .015), LIQUIDE, 16), (li[0] + dx, li[1] + .02, 1.045))]
     f.append(boite((li[0], li[1] + .02, 1.03), (.62, .16, .03), B2))
     # le mât de la voile, ses haubans
+    bornes["mat"] = len(f)
     a = r["mat"]
     f += [tube([a, a + [0, 0, 16], a + [0, 0, 33.5]], [.30, .25, .15], B2, BOIS, 14), tourne([(.52, 0), (.52, .5), (.36, .62)], B1, BOIS, 14, a)]
     for dx, dy in ((-9, -7), (-9, 8), (3, -8.5), (6.5, 9.5)):
         f.append(tube([a + [0, 0, 32.5], a + [dx, dy, .2]], .022, (.13, .11, .09), CORDE, 5))
     # arbres et jardinières
+    bornes["_arbres"] = len(f)
     for x, y, h, n in ((-142.6, -5.6, 6.2, 21), (-134.0, -5.8, 5.6, 22), (-125.6, -5.4, 6.4, 23), (-118.6, 15.4, 5.4, 24)):
         f += [erable(x, y, h, n), boite((x, y, .25), (1.5, 1.5, .5), (.34, .32, .29), PIERRE), boite((x, y, .50), (1.3, 1.3, .06), (.05, .035, .025), NOIR)]
     # la mer
     for (x0, x1, y0, y1), pas in (((-182, -60, 16.9, 62), 2.), ((-520, -182, -260, 320), 16.), ((-182, 90, 62, 320), 12.)):
         f.append(facette((x0, y0, -1.25), (x1 - x0, 0, 0), (0, y1 - y0, 0), (.01, .02, .03), EAU, pas, (0, 0, 1)))
-    return [coller(f)], np.array(L, float)
+    return f, np.array(L, float), bornes
 
 
 _fixes = None

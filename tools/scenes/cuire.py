@@ -1,0 +1,397 @@
+"""Cuit une scène pour Unreal : chaque rôle, la voile, ses lanternes, les cordes, les objets et les caméras, image par image.
+
+    python tools/scenes/cuire.py <fiche.json> <corps> <voile.npz> <sortie> [--parts 4] [--seulement héros,Vadrille]
+
+<corps> contient un .npz par corps : ses os et leurs places au repos. <sortie> reçoit gestes/*.gst et cuisson.json.
+Changer un corps, un repère ou un instant demande seulement de recuire : rien n'est retouché à la main.
+
+Repère écrit : celui d'Unreal, en centimètres. X est, Y sud, Z en haut, planches à zéro ; un corps regarde vers X.
+Un os n'a pas de rotation au repos. Sa place au repos est dans cuisson.json ; sa rotation, à chaque image, est celle de son parent vers lui.
+
+Les fichiers .gst sont décrits dans gst.py.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from multiprocessing import get_context
+from pathlib import Path
+import sys
+import unicodedata
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import arrivee  # noqa: E402
+import cameras  # noqa: E402
+import tenues  # noqa: E402
+from acteur import Acteur, rz  # noqa: E402
+from gst import CM, IPS, ecrire, quaternions, relire, rotations  # noqa: E402,F401
+
+DOIGTS = ("thumb", "index", "middle", "ring", "pinky")
+PARENTS = {"pelvis": "root", "spine_01": "pelvis", "spine_02": "spine_01", "spine_03": "spine_02", "neck_01": "spine_03", "head": "neck_01"}
+for _c in "rl":
+    PARENTS |= {f"clavicle_{_c}": "spine_03", f"upperarm_{_c}": f"clavicle_{_c}", f"lowerarm_{_c}": f"upperarm_{_c}", f"hand_{_c}": f"lowerarm_{_c}", f"thigh_{_c}": "pelvis", f"calf_{_c}": f"thigh_{_c}", f"foot_{_c}": f"calf_{_c}", f"ball_{_c}": f"foot_{_c}", f"oeil_{_c}": "head"}
+    for _d in DOIGTS:
+        PARENTS |= {f"{_d}_01_{_c}": f"hand_{_c}", f"{_d}_02_{_c}": f"{_d}_01_{_c}", f"{_d}_03_{_c}": f"{_d}_02_{_c}"}
+# Ce que l'objectif fait de chaque plan : son ouverture. Un portrait détache le visage ; un plan de foule garde tout.
+OUVERTURE = {"s01a": 4., "s01b": 2.8, "s02": 5.6, "s04": 8., "s05": 8., "s06": 4., "s08c": 4., "s09": 4., "s10": 2.8, "s11": 2.8, "s12": 8.}
+CAPTEUR = 24.89            # largeur du capteur, en millimètres (Super 35)
+FORMAT = 2.388
+
+
+def propre(nom):
+    """Un nom pour Unreal : minuscules sans accent, soulignés."""
+    s = unicodedata.normalize("NFKD", nom).encode("ascii", "ignore").decode().lower()
+    return "".join(c if c.isalnum() else "_" for c in s)
+
+
+# ---- les rôles
+_etat = {}
+
+
+def _ouvrir(fiche, corps, suivi):
+    _etat["sc"] = arrivee.Scene(json.loads(Path(fiche).read_text("utf-8")), suivi=suivi)
+    _etat["corps"], _etat["acteurs"] = Path(corps), {}
+
+
+def acteur(nom):
+    a = _etat["acteurs"]
+    if nom not in a:
+        z = np.load(_etat["corps"] / f"{nom.replace(' ', '_')}.npz", allow_pickle=False)
+        a[nom] = Acteur({str(o): v.astype(float) for o, v in zip(z["os"], z["j"])})
+        a[nom].noms = [str(o) for o in z["os"]]
+    return a[nom]
+
+
+def cuire_role(nom):
+    """Toutes les images d'un rôle. Un rôle qui s'en va garde sa dernière pose : plus personne ne le voit."""
+    sc = _etat["sc"]
+    co, jeu, fin = sc.roles[nom]
+    a = acteur(co)
+    n = int(sc.f["duree"] * IPS) + 1
+    noms = ["root"] + a.noms
+    R, X = np.zeros((n, len(noms), 3, 3)), np.zeros((n, len(noms), 3))
+    vis = np.zeros((n, len(tenues.EXPRESSIONS) + 1))
+    objets, tient, pire = {}, [()] * n, 0.
+    for k in range(n):
+        t = k / IPS
+        if fin and t > fin - 1 / IPS:
+            t = fin - 1 / IPS
+        p, o = jeu(t)
+        r, x, manque = a.jouer(p)
+        pire = max(pire, *manque.values()) if manque else pire
+        R[k, 0], X[k, 0] = rz(p.get("cap", 0)), np.asarray(p.get("ici", (0, 0, 0)), float)
+        for i, q in enumerate(a.noms, 1):
+            R[k, i], X[k, i] = r[q], x[q]
+        v = tenues.visage(p, t, sc.fin)
+        vis[k] = [v[e] for e in tenues.EXPRESSIONS] + [tenues.pli(t) if nom == "héros" else 0.]
+        if not (fin and k / IPS >= fin):
+            for cle, q in o.items():
+                m, B, ou = tenues.placer(sc, a, r, x, q, t)
+                objets.setdefault((cle, m), {})[k] = (B, ou)
+            tient[k] = tenues.prises(a, p, r, x)
+    ip = [0] + [noms.index(PARENTS[q]) for q in a.noms]
+    Rp, Xp = R[:, ip], X[:, ip]
+    local = np.einsum("nkji,nkjl->nkil", Rp, R)
+    local[:, 0] = R[:, 0]
+    place = np.einsum("nkji,nkj->nki", Rp, X - Xp)
+    repos = np.array([np.zeros(3)] + [a.j[q] for q in a.noms])
+    repos_local = repos - repos[ip]
+    ecart = np.linalg.norm(place[:, 1:] - repos_local[1:], axis=-1).max(0)
+    libres = [noms[i + 1] for i in np.flatnonzero(ecart > 4e-4)]
+    places = {"root": X[:, 0], **{q: place[:, noms.index(q)] for q in libres}}
+    return dict(nom=nom, corps=co, fin=fin, os=noms, q=quaternions(local), places=places, libres=libres, objets=objets, tient=tient, manque=pire,
+                courbes={e: vis[:, i] for i, e in enumerate((*tenues.EXPRESSIONS, "pli")) if vis[:, i].max() > .002})
+
+
+# ---- la voile
+def reperes(p, du, dv):
+    """Axes d'un bout d'étoffe, d'après ses deux directions."""
+    n = np.cross(du, dv)
+    n /= np.linalg.norm(n, axis=-1, keepdims=True) + 1e-12
+    b = dv / (np.linalg.norm(dv, axis=-1, keepdims=True) + 1e-12) + 0
+    a = du / (np.linalg.norm(du, axis=-1, keepdims=True) + 1e-12)
+    m = a + np.cross(b, n)                        # ni l'une ni l'autre ne l'emporte
+    m /= np.linalg.norm(m, axis=-1, keepdims=True) + 1e-12
+    return np.stack([m, np.cross(n, m), n], -1)
+
+
+class Voile:
+    """La toile simulée, portée par une grille d'os. Au repos elle est à plat, debout, à sa place finale."""
+
+    def __init__(self, chemin, pas=2):
+        z = np.load(chemin)
+        g = lambda k: z[k].astype(float) * [1, -1, 1] - [0, 0, 78]
+        self.toile, self.accroche, self.lanterne, self.pic = g("toile"), g("accroche"), g("lanterne"), g("pic")
+        self.places, pa = z["places"], z["patron"].astype(float)
+        self.ni, self.nj = pa.shape[:2]
+        self.ci, self.cj = np.arange(0, self.ni, pas), np.arange(0, self.nj, pas)
+        u, v = pa[..., 0] - pa[..., 0].mean(), pa[..., 1]
+        self.repos = np.stack([-158 + 0 * u, 14.2 - u, 5.5 + v - v.min()], -1)       # dans le plan nord-sud, l'encre vers l'est
+        self.uv = np.stack([1 - (pa[..., 0] - pa[..., 0].min()) / np.ptp(pa[..., 0]), 1 - (pa[..., 1] - pa[..., 1].min()) / np.ptp(pa[..., 1])], -1)
+        self.noms = [f"v_{i:02d}_{j:02d}" for i in self.ci for j in self.cj]
+        self.fixe = self._axes(self.repos[None])[0]
+
+    def _axes(self, g):
+        du, dv = np.gradient(g, axis=2), np.gradient(g, axis=1)
+        return reperes(g, du, dv)[:, self.ci][:, :, self.cj]
+
+    def os(self):
+        return self.repos[np.ix_(self.ci, self.cj)].reshape(-1, 3)
+
+    def cuire(self, images):
+        g = self.toile[images]
+        r = np.einsum("nijab,ijcb->nijac", self._axes(g), self.fixe)
+        return r.reshape(len(images), -1, 3, 3), g[:, self.ci][:, :, self.cj].reshape(len(images), -1, 3)
+
+    def poids(self, ni, nj):
+        """Quatre os par point d'une grille plus fine : indices et poids."""
+        a, b = np.linspace(0, len(self.ci) - 1, ni), np.linspace(0, len(self.cj) - 1, nj)
+        i, j = np.minimum(a.astype(int), len(self.ci) - 2), np.minimum(b.astype(int), len(self.cj) - 2)
+        s, t = (a - i)[:, None], (b - j)[None]
+        s, t = s * s * (3 - 2 * s), t * t * (3 - 2 * t)          # chaque os garde son voisinage : pas de pli au passage
+        k = (i[:, None] * len(self.cj) + j[None])
+        return np.stack([k, k + 1, k + len(self.cj), k + len(self.cj) + 1], -1).reshape(-1, 4), np.stack([(1 - s) * (1 - t), (1 - s) * t, s * (1 - t), s * t], -1).reshape(-1, 4)
+
+
+# ---- cordes, objets, lanternes
+def tuteur(p):
+    """Axes le long d'une ligne [n, 3] : x suit la ligne, et la torsion ne saute jamais."""
+    d = np.gradient(p, axis=0)
+    d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-12
+    r = np.zeros((len(p), 3, 3))
+    z = np.array([0, 0, 1.]) if abs(d[0, 2]) < .9 else np.array([1., 0, 0])
+    for k in range(len(p)):
+        z = z - d[k] * (z @ d[k])
+        z /= np.linalg.norm(z)
+        r[k] = np.stack([d[k], np.cross(z, d[k]), z], 1)
+    return r
+
+
+def rythmer(p, n):
+    """n points également espacés le long d'une ligne."""
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
+    u = np.linspace(0, s[-1], n)
+    return np.stack([np.interp(u, s, p[:, c]) for c in range(3)], 1)
+
+
+TENU, LIBRE = 72, 28          # os d'une drisse : de la poulie à la dernière main, puis jusqu'à son bout
+
+
+def cuire_cordes(args):
+    """Les drisses, image par image, d'après les mains qui les tiennent."""
+    prises, images = args
+    sc = _etat["sc"]
+    s = {}
+    for v in sc.cordes:
+        R, X = np.zeros((len(images), TENU + LIBRE, 3, 3)), np.zeros((len(images), TENU + LIBRE, 3))
+        for n, k in enumerate(images):
+            p = tenues.corde(sc, v, [np.asarray(m) for m in prises[v][n]], k / IPS)
+            X[n] = np.concatenate([rythmer(p[:-11], TENU), rythmer(p[-12:], LIBRE + 1)[1:]])
+            R[n] = tuteur(X[n])
+        s[v] = R, X
+    return s
+
+
+# ---- les caméras
+def cuire_cameras(sc):
+    cad = cameras.Cadreur(sc, acteur)
+    plans = []
+    for p in sc.f["plans"]:
+        a, b = int(round(p["de"] * IPS)), int(round(p["a"] * IPS))
+        c = []
+        lacet = None
+        for k in range(a, b + 1):
+            t = min(k / IPS, p["a"] - 1e-4)
+            oeil, vise, champ = cad(t, p)
+            d = vise - oeil
+            l = float(np.linalg.norm(d))
+            y = math.degrees(math.atan2(d[1], d[0]))
+            if lacet is not None:
+                y += 360 * round((lacet - y) / 360)
+            lacet = y
+            net = float(np.interp(t, *np.array(p["net"]).T)) if "net" in p else l
+            c.append([*(oeil * CM).round(3), round(math.degrees(math.asin(d[2] / l)), 4), round(y, 4), round(CAPTEUR / 2 / math.tan(math.radians(champ) / 2), 4), round(net * CM, 2)])
+        plans.append({"id": p["id"], "nom": p["nom"], "de": a, "a": b, "ouverture": OUVERTURE.get(p["id"], 2.8), "cles": c})
+    return plans
+
+
+def presents(sc, cams, roles):
+    """Qui s'en va à l'arrêt doit être hors du cadre à cet instant-là : rend les fautes."""
+    k = int(sc.fin * IPS)
+    c = next(p for p in cams if p["de"] <= k < p["a"])
+    x, y, z, tangage, lacet, focale, _ = c["cles"][k - c["de"]]
+    o = np.array([x, y, z]) / CM
+    cy, sy, cp, sp = (f(math.radians(v)) for v in (lacet, tangage) for f in (math.cos, math.sin))
+    av, dr = np.array([cy * cp, sy * cp, sp]), np.array([-sy, cy, 0])
+    ha = np.cross(av, dr)
+    fautes = []
+    for nom, q in roles.items():
+        if q["fin"]:
+            for h in (.1, 1., 1.7):
+                d = q["places"]["root"][k - 1] + [0, 0, h] - o
+                p = d @ av
+                if p > 0 and abs(d @ dr / p) < CAPTEUR / 2 / focale and abs(d @ ha / p) < CAPTEUR / 2 / focale / FORMAT:
+                    fautes.append(f"{nom} est dans le cadre à l'arrêt")
+                    break
+    return fautes
+
+
+def lumieres(sc, voile, roles, n):
+    """Peu de lampes, et elles suivent ce qui brille : neuf foyers pour les trois cents lanternes, une par lanterne portée."""
+    im = np.arange(0, n, 3)
+    bl = np.array([(a * 3 // voile.ni) * 3 + b * 3 // voile.nj for a, b in voile.places])
+    l = []
+    for q in range(9):
+        if (bl == q).any():
+            c = voile.lanterne[np.minimum(im, len(voile.lanterne) - 1)][:, bl == q].mean(1) * CM
+            l.append({"id": f"voile_{q}", "couleur": [1., .60, .27], "candelas": round(3.2 * int((bl == q).sum()), 1), "portee": 2600, "source": 150, "ombres": q == 4, "cles": [[int(k), *p.round(1).tolist()] for k, p in zip(im, c)]})
+    for nom, r in roles.items():
+        for (cle, modele), v in r["objets"].items():
+            if modele not in ("lanterne_perluise", "lanterne_graine"):
+                continue
+            k = sorted(v)[::3]
+            bas = modele == "lanterne_perluise"
+            p = [(v[i][1] + v[i][0] @ ([0, 0, -.285] if bas else [-.01, 0, .038])) * CM for i in k]
+            d = {"id": propre(f"{nom}_{cle}"), "couleur": [1., .60, .27], "candelas": 14. if bas else 3.5, "portee": 700 if bas else 350, "source": 4, "ombres": bas and nom == "héros", "de": int(min(v)), "a": int(max(v)) + 1, "cles": [[int(i), *q.round(1).tolist()] for i, q in zip(k, p)]}
+            if not bas:
+                d["force"] = [[int(i), round(float(tenues.graine(i / IPS, sc.fin) * (.9 + .1 * math.sin(i / IPS * 3.1) * math.sin(i / IPS * 5.3))), 3)] for i in k]
+            l.append(d)
+    return l
+
+
+def rigide(nom, chemin, noms, R, X, repos, echelles=None):
+    """Un maillage dont tous les os partent de la racine."""
+    n = len(R)
+    q = np.concatenate([np.tile([0, 0, 0, 1.], (n, 1, 1)), quaternions(R)], 1)
+    places = {"root": np.zeros((n, 3)), **{o: X[:, k] for k, o in enumerate(noms)}}
+    f = ecrire(chemin, ["root", *noms], q, places, echelles)
+    return {"id": nom, **f}, {"os": [["root", None, [0, 0, 0]]] + [[o, "root", (repos[k] * CM).round(4).tolist()] for k, o in enumerate(noms)]}
+
+
+def cuire(fiche, corps, voile, sortie, suivi="kwang", parts=4, seulement=None):
+    sortie = Path(sortie)
+    (sortie / "gestes").mkdir(parents=True, exist_ok=True)
+    _ouvrir(fiche, corps, suivi)
+    sc = _etat["sc"]
+    n = int(sc.f["duree"] * IPS) + 1
+    noms = [r for r in sc.roles if not seulement or r in seulement]
+    images = np.arange(n)
+    with get_context("spawn").Pool(parts, _ouvrir, (fiche, corps, suivi)) as pool:
+        roles = {r["nom"]: r for r in pool.imap(cuire_role, noms)}
+        # qui tient quelle corde, image par image
+        prises = {v: [[] for _ in range(n)] for v in sc.cordes}
+        for k in range(n):
+            for nom, v in tenues.equipes(sc, k / IPS).items():
+                if nom in roles and not (roles[nom]["fin"] and k / IPS >= roles[nom]["fin"]):
+                    prises[v][k].extend(roles[nom]["tient"][k])
+        bouts = np.array_split(images, parts * 2)
+        drisses = pool.map(cuire_cordes, [({v: [prises[v][k] for k in b] for v in prises}, b) for b in bouts])
+    gestes, maillages, fautes = [], {}, []
+    for nom, r in roles.items():
+        parti = None if r["fin"] is None else {"root": np.where(images < r["fin"] * IPS, 1., .0001)}        # qui s'en va est réduit à rien, dans le geste même
+        g = ecrire(sortie / "gestes" / f"{propre(nom)}.gst", r["os"], r["q"], r["places"], parti, r["courbes"])
+        gestes.append({"id": propre(nom), "role": nom, "maillage": "corps_" + propre(r["corps"]), "fin": None if r["fin"] is None else int(r["fin"] * IPS), **g})
+        a = acteur(r["corps"])
+        maillages["corps_" + propre(r["corps"])] = {"genre": "corps", "corps": r["corps"], "os": [["root", None, [0, 0, 0]]] + [[q, PARENTS[q], (a.j[q] * CM).round(4).tolist()] for q in a.noms]}
+        long_ = [q for q in r["libres"] if q != "pelvis"]
+        if long_:
+            fautes.append(f"{nom} : os qui s'allongent, {', '.join(long_)}")
+    # la toile et ses lanternes
+    vo = Voile(voile)
+    if len(vo.toile) < n:
+        raise ValueError("la voile simulée est plus courte que la scène")
+    R, X = vo.cuire(images)
+    g, m = rigide("voile", sortie / "gestes" / "voile.gst", vo.noms, R, X, vo.os())
+    gestes.append({**g, "maillage": "voile"})
+    maillages["voile"] = {"genre": "voile", **m}
+    pend = vo.accroche[images] - vo.lanterne[images]
+    pend /= np.linalg.norm(pend, axis=-1, keepdims=True) + 1e-9
+    x = np.cross(pend, [0, 1., 0])
+    x /= np.linalg.norm(x, axis=-1, keepdims=True) + 1e-9
+    l = [f"l_{k:03d}" for k in range(len(vo.places))]
+    g, m = rigide("lanternes", sortie / "gestes" / "lanternes.gst", l, np.stack([x, np.cross(pend, x), pend], -1), vo.lanterne[images], vo.repos[vo.places[:, 0], vo.places[:, 1]])
+    gestes.append({**g, "maillage": "lanternes"})
+    maillages["lanternes"] = {"genre": "lanternes", **m}
+    # drisses, gréement, vergue
+    os_, R, X, repos = [], [], [], []
+    for v in sc.cordes:
+        R.append(np.concatenate([d[v][0] for d in drisses]))
+        X.append(np.concatenate([d[v][1] for d in drisses]))
+        os_ += [f"{v}_{k:03d}" for k in range(TENU + LIBRE)]
+        p = X[-1][0]
+        s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
+        repos.append(p[0] + np.stack([s, 0 * s, 0 * s], 1))
+    pics, libre = vo.pic[images], vo.toile[images][:, -1, -1]
+    for i, (nom, *_) in enumerate(tenues.greement(sc, pics[0], libre[0])):
+        ab = np.array([[q for q in tenues.greement(sc, pics[k], libre[k])[i][1:]] for k in range(n)])
+        d = ab[:, 1] - ab[:, 0]
+        r = np.stack([tuteur(np.array([[0, 0, 0], e]))[0] for e in d])
+        R.append(np.stack([r, r], 1))
+        X.append(ab)
+        os_ += [nom + "_a", nom + "_b"]
+        long_ = np.linalg.norm(d, axis=1).max()
+        repos.append(np.array([ab[0, 0], ab[0, 0] + [long_, 0, 0]]))
+    d = pics[:, 1] - pics[:, 0]
+    R.append(np.stack([tuteur(np.array([[0, 0, 0], e]))[0] for e in d])[:, None])
+    X.append(pics[:, :1])
+    os_.append("vergue")
+    repos.append(pics[0][:1])
+    g, m = rigide("cordages", sortie / "gestes" / "cordages.gst", os_, np.concatenate(R, 1), np.concatenate(X, 1), np.concatenate(repos))
+    gestes.append({**g, "maillage": "cordages"})
+    maillages["cordages"] = {"genre": "cordages", "vergue": round(float(np.linalg.norm(d, axis=1).mean()), 3), **m}
+    # les objets tenus, puis lâchés
+    o = {}
+    for nom, r in roles.items():
+        for (cle, modele), v in r["objets"].items():
+            o[propre(f"{nom}_{cle}")] = (modele, v)
+    if not seulement:
+        for k in range(int(sc.fin * IPS), n):
+            for cle, modele, B, ou in tenues.poses(sc, k / IPS):
+                o.setdefault("lache_" + cle, (modele, {}))[1][k] = (B, ou)
+    if o:
+        R, X, E, repos = np.tile(np.eye(3), (n, len(o), 1, 1)), np.zeros((n, len(o), 3)), {}, []
+        for i, (cle, (_, v)) in enumerate(o.items()):
+            k = np.array(sorted(v))
+            R[k, i], X[k, i] = np.array([v[q][0] for q in k]), np.array([v[q][1] for q in k])
+            avant = k[np.clip(np.searchsorted(k, images, "right") - 1, 0, len(k) - 1)]           # absent : il reste où on l'a vu, réduit à rien
+            R[:, i], X[:, i] = R[avant, i], X[avant, i]
+            repos.append(X[k, i].mean(0))
+            if len(k) < n:
+                E[cle] = np.where(np.isin(images, k), 1., .0001)
+        h = {c: np.array([tenues.graine(k / IPS, sc.fin) for k in images]) for c, (m_, _) in o.items() if m_ == "lanterne_graine"}
+        q = np.concatenate([np.tile([0, 0, 0, 1.], (n, 1, 1)), quaternions(R)], 1)
+        f = ecrire(sortie / "gestes" / "objets.gst", ["root", *o], q, {"root": np.zeros((n, 3)), **{c: X[:, i] for i, c in enumerate(o)}}, E, {"graine_fermee": 1 - v for v in h.values()})
+        gestes.append({"id": "objets", "maillage": "objets", **f})
+        maillages["objets"] = {"genre": "objets", "modeles": {c: m_ for c, (m_, _) in o.items()}, "os": [["root", None, [0, 0, 0]]] + [[c, "root", (repos[i] * CM).round(4).tolist()] for i, c in enumerate(o)]}
+    cams = cuire_cameras(sc)
+    if not seulement:
+        fautes += presents(sc, cams, roles)
+    r = {"schema_version": 1, "scene": sc.f["id"], "ips": IPS, "images": n - 1, "origine": [0, 0, sc.f["sol"] * CM], "capteur": [CAPTEUR, round(CAPTEUR / FORMAT, 3)], "suivi": suivi, "maillages": maillages, "gestes": gestes, "cameras": cams, "lumieres": lumieres(sc, vo, roles, n), "fautes": fautes,
+         "mains": {nom: round(float(r["manque"]), 3) for nom, r in roles.items() if r["manque"] > .05}}
+    (sortie / "cuisson.json").write_text(json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n", "utf-8")
+    return r
+
+
+def main():
+    q = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    q.add_argument("fiche")
+    q.add_argument("corps")
+    q.add_argument("voile")
+    q.add_argument("sortie")
+    q.add_argument("--suivi", default="kwang")
+    q.add_argument("--parts", type=int, default=4)
+    q.add_argument("--seulement")
+    a = q.parse_args()
+    r = cuire(a.fiche, a.corps, a.voile, a.sortie, a.suivi, a.parts, a.seulement.split(",") if a.seulement else None)
+    print(f"{len(r['gestes'])} gestes, {sum(g['octets'] for g in r['gestes']) / 1e6:.1f} Mo, {len(r['cameras'])} caméras, {len(r['lumieres'])} lampes")
+    for f in r["fautes"]:
+        print("FAUTE", f)
+    print("mains ou pieds loin de leur but (m) :", r["mains"])
+    return 1 if r["fautes"] else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

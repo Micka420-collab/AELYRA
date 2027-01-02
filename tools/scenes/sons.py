@@ -362,6 +362,7 @@ def main():
         c = fiche.get("musique", {}).get(f.stem.rsplit("_", 1)[-1])
         musique[:m] += y * db(courbe(c, n))[:m, None] if c else y
     print(f"bruits {sonie(bruits):.1f} LUFS, musique {sonie(musique):.1f} LUFS")
+    ecrire(s / f"{scene['id']}_musique.wav", limiter(musique))
     x = limiter((bruits + musique) * db(a.gain))
     ecrire(s / "melange.wav", x)
     print(f"mélange {sonie(x):.1f} LUFS, crête {crete(x):.1f} dBTP")
