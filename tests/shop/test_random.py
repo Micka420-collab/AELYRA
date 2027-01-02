@@ -3,14 +3,16 @@
 La boutique est comparée aux comptes du faux prestataire, au grand livre du jeu et à des limites recalculées ici, pas à ses propres chiffres."""
 from collections import Counter
 from random import Random
+import re
 from unittest import TestCase
 from unittest.mock import patch
 
+from tools.estate.world import Refused as GameRefused
 from tools.shop.catalog import Catalog, Refused
 from tools.shop.ledger import DAY
 from tools.shop.payment import RANK, sign
 from tools.shop.store import CLOSED, HELD, LIVE, WAITING, iso
-from tests.shop.fake import Desk, ME, OPEN, OTHER, Stall, opened
+from tests.shop.fake import Desk, GAME_RULES, ME, OPEN, OTHER, Stall, opened
 
 KID, PEOPLE = "a:enfant", (ME, OTHER, "a:enfant")
 ITEMS = tuple(OPEN.products) + tuple(OPEN.bundles) * 3
@@ -18,6 +20,12 @@ NEXT = {
     "Init": ("Approved", "Succeeded", "Succeeded", "Succeeded", "Failed"), "Approved": ("Succeeded", "Succeeded", "Failed"), "Failed": ("Succeeded",),
     "Succeeded": ("PartialRefund", "Refunded", "Chargedback", "RefundedSuspectedFraud"), "PartialRefund": ("PartialRefund", "Refunded"),
 }
+
+
+def ordinary(paid):
+    """Part d'un achat payée au Comptoir, relue dans la phrase que l'acheteur a sous les yeux."""
+    found = re.search("([\\d\u202f]+) or du Comptoir$", paid)
+    return int(found[1].replace("\u202f", "")) if found else 0
 
 
 class Limits:
@@ -218,9 +226,13 @@ class Trade(Life):
         self.learn(KID, None, True, 1500)
         for who in (ME, OTHER):
             self.cap(who, 10000)
-        self.start = {who: self.d.gold(who) for who in PEOPLE}
+        self.start = {who: self.d.gold(who) for who in PEOPLE}       # or ordinaire au Comptoir
         self.rows = {who: {} for who in PEOPLE}                      # ce que chaque joueur a lu de ses ventes, la dernière fois
-        self.ends = {}                                               # comment chaque vente a fini
+        self.homes, self.decor, self.odd = {}, dict.fromkeys(PEOPLE, 0), []     # une maison chacun, ce qu'y ont coûté ses finitions, et ce qui n'aurait pas dû arriver
+        for who in PEOPLE:
+            self.d.w.grant("c:" + who[2:], gold=GAME_RULES.offers["ember"]["price_gold"])
+            self.homes[who] = self.d.play("estate.buy", "plot_orea_quay_house_01", character="c:" + who[2:])
+        self.ends, self.void = {}, set()                             # comment chaque vente a fini ; celles dont une panne du jeu a effacé l'or pour de bon
 
     def buy(self):
         """Presque tous les achats aboutissent aussitôt : c'est la suite qu'on éprouve ici."""
@@ -259,16 +271,19 @@ class Trade(Life):
         if not rows:
             return False
         piece = self.r.choice(rows)
-        self.d.sell(piece["id"], self.r.randint(piece["low"], min(piece["high"], piece["low"] * 4)), who)
+        self.d.sell(piece["id"], self.r.randint(piece["low"], min(piece["high"], piece["low"] * 8)), who)
 
     def trade(self):
         who = self.r.choice(PEOPLE)
         rows = [p for p in self.d.do("resale.browse", who=who).get("offers", ()) if not p["owned"]]
         if not rows:
             return False
-        offer = self.r.choice(rows)
+        both = [p for p in rows if " et " in p["pays"]]              # un prix à payer dans les deux ors est rare : il passe plus souvent devant
+        offer = self.r.choice(both if both and self.r.random() < .7 else rows)
         with self.weak():
-            self.d.take(offer["id"], offer["gold"], who)
+            row = self.d.take(offer["id"], offer["gold"], who)
+        if " et " in (row["paid"] or ""):
+            self.counts["mixed"] = self.counts.get("mixed", 0) + 1
 
     def drop(self):
         rows = [x for x in self.s.resale.sales.values() if x.phase == "open"]
@@ -281,16 +296,32 @@ class Trade(Life):
         with self.weak():
             self.d.do("resale.recover", who=self.r.choice(PEOPLE))
 
+    def paint(self):
+        """Une finition, chez soi. Personne ne porte d'or sur soi : seul l'or de style peut la payer."""
+        who = self.r.choice(PEOPLE)
+        part = self.r.choice(("walls", "floors"))
+        row, rooms = self.r.choice(GAME_RULES.estate["styles"][part]), self.d.game.estates.owned[self.homes[who]].rooms
+        new, rich = rooms["main"][part] != row["id"], self.d.style(who) >= row["price_gold"]
+        try:
+            self.d.play("estate.style", self.homes[who], "main", part, row["id"], character="c:" + who[2:])
+        except GameRefused:
+            return False if new and not rich else self.odd.append(who + " : finition refusée à tort")
+        if new and not rich:
+            self.odd.append(who + " : finition donnée sans or")
+        self.decor[who] += new * row["price_gold"]
+
+    wage = 300
+
     def earn(self):
         who = self.r.choice(PEOPLE)
-        self.d.w.grant("b:c:" + who[2:], gold=300)
-        self.start[who] += 300
+        self.d.w.grant("b:c:" + who[2:], gold=self.wage)
+        self.start[who] += self.wage
 
     STEPS = (("buy", 14), ("pay", 12), ("deliver", 12), ("leave", 3), ("refund", 2), ("dress", 4), ("staff", 4), ("report", .5), ("time", 16), ("people", 1), ("forge", 1), ("range", .6),
-             ("list", 16), ("trade", 14), ("drop", 1), ("rescue", .8), ("earn", 5))
+             ("list", 16), ("trade", 14), ("drop", 1), ("rescue", .8), ("earn", 5), ("paint", 3))
 
     def check(self):
-        bad, x, now = super().check() + self.d.w.audit(), self.s.resale, self.s.now
+        bad, x, now = super().check() + self.d.w.audit() + self.odd, self.s.resale, self.s.now
         self.ends.update((s.id, s.why or s.phase) for s in x.sales.values())
         for who in PEOPLE:
             for row in self.d.do("resale.mine", who=who)["sales"]:
@@ -300,10 +331,13 @@ class Trade(Life):
                     del self.rows[who][key]
         paid = {row["sale"]: row["at"] for who in PEOPLE for (_, role), row in self.rows[who].items() if role == "buyer" and row["state"] != "undone"}
         for who in PEOPLE:
-            sold = [row for (_, role), row in self.rows[who].items() if role == "seller" and row["state"] == "sold"]
-            spent = sum(row["gold"] for (_, role), row in self.rows[who].items() if role == "buyer" and row["state"] in ("kept", "sold"))
-            if not x.outbox and self.d.gold(who) != self.start[who] + sum(row["net"] for row in sold) - spent:
-                bad.append(who + " : son or n'est pas celui de ses achats et de ses ventes")
+            sold = [row for (sale, role), row in self.rows[who].items() if role == "seller" and row["state"] == "sold" and sale not in self.void]
+            bought = [(row["gold"], ordinary(row["paid"])) for (sale, role), row in self.rows[who].items() if role == "buyer" and row["state"] in ("kept", "sold") and sale not in self.void]
+            style, bank = self.d.style(who), sum(part for _, part in bought)
+            if not x.outbox and self.d.gold(who) - style != self.start[who] - bank:
+                bad.append(who + " : son or ordinaire n'est pas celui du début, moins ce que ses achats en ont pris")
+            if not x.outbox and style != sum(row["net"] for row in sold) - sum(gold - part for gold, part in bought) - self.decor[who]:
+                bad.append(who + " : son or de style n'est pas celui de ses ventes, moins ses achats et ses finitions")
             fresh = [row["net"] for (sale, role), row in self.rows[who].items() if role == "seller" and row["state"] in ("open", "taken", "kept", "sold") and (sale not in paid or paid[sale] > iso(now - 30 * DAY))]
             if len(fresh) > 4 or sum(fresh) > 2000 and len(fresh) > 1:
                 bad.append(who + " : a vendu plus que la limite du mois")
@@ -323,6 +357,52 @@ class Trade(Life):
         for end in self.ends.values():
             self.counts[end] = self.counts.get(end, 0) + 1
         return bad + ([] if not (x.outbox or x.stuck or x.kept or self.d.till.escrow()) else ["il reste de l'or ou des gestes en attente"])
+
+
+class Crash(Trade):
+    """La même vie encore, où le serveur du jeu tombe et repart seul d'une copie vieille de quelques heures ou de quelques jours."""
+
+    wage = 800
+
+    def __init__(self, seed):
+        super().__init__(seed)
+        self.copies = []
+        self.save()
+
+    def save(self):
+        self.copies = [*self.copies[-3:], (self.s.now, self.d.copy_game(), dict(self.start), dict(self.decor))]
+
+    def spend(self):
+        """Il dépense ailleurs presque tout ce qu'il a au Comptoir : une copie faite maintenant ne pourra pas payer un achat plus ancien."""
+        who = self.r.choice(PEOPLE)
+        amount = self.d.w.gold["b:c:" + who[2:]] * 9 // 10
+        self.d.w.apply(self.d.w.pay, "b:c:" + who[2:], None, amount, "essai")
+        self.start[who] -= amount
+
+    def crash(self):
+        """L'or gagné ou dépensé depuis la copie est perdu, comme tout le reste du jeu. Les ventes, elles, se refont."""
+        rows = [copy for copy in self.copies if copy[0] > self.s.now - 25 * DAY]
+        if not rows:
+            return False
+        _, game, start, decor = rows[0] if self.r.random() < .5 else self.r.choice(rows)      # souvent la plus vieille : elle a oublié des ventes entières
+        self.d.restart_game(game, replay=False)
+        self.start, self.decor = dict(start), dict(decor)
+        self.copies = self.copies[:self.copies.index(next(copy for copy in self.copies if copy[1] is game)) + 1]
+        for _ in range(3):                                           # le jeu peut encore tomber pendant qu'on lui redemande
+            with self.weak():
+                self.s.resale.replay()
+        self.s.resale.replay()
+        for ref in self.s.to_review()["stuck"]:
+            self.d.decide("write_off", ref)
+            self.void.add(ref.partition(".")[0])
+        self.odd += self.s.resale.audit() + ["%s attend encore" % ref for ref in self.s.resale.outbox]
+
+    STEPS = (("buy", 14), ("refund", 1), ("time", 22), ("list", 24), ("trade", 34), ("rescue", 2), ("earn", 10), ("spend", 5), ("paint", 3), ("save", 6), ("crash", 6))
+
+    def settle(self):
+        bad = super().settle()
+        self.counts["void"] = len(self.void)
+        return bad
 
 
 class RandomTest(TestCase):
@@ -347,7 +427,13 @@ class RandomTest(TestCase):
         self.assertGreater(total["deliver"], 200)
 
     def test_long_lives_with_resale(self):
-        total = self.lives(Trade, 8, 500)
+        total = self.lives(Trade, 10, 500)
         self.assertGreater(total["trade"], 80)
+        self.assertGreater(total["mixed"], 3, "des achats payés dans les deux ors à la fois")
         for end in ("sold", "cancelled", "stolen", "order", "frozen"):
             self.assertGreater(total.get(end, 0), 3, end)
+
+    def test_long_lives_with_a_game_that_falls(self):
+        total = self.lives(Crash, 6, 500)
+        for end, least in (("sold", 20), ("stolen", 5), ("lost", 0)):        # refaites ; annulées ; sans or pour les refaire
+            self.assertGreater(total.get(end, 0), least, end)

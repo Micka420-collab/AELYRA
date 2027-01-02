@@ -256,12 +256,14 @@ class FaultTest(TestCase):
         signs = {s["id"]: s for s in RAW["rules"]["reserved_signs"]}
         others = {
             "molt_plates": "Une épaule couverte de mues.", "glowing_thread": "On voit luire l’acier, et chaque fil brille.", "knotted_cord": "Trois nœuds sur la corde du fourreau.",
-            "odd_button": "Des boutons de corne.", "titles": "Ton titre brodé.",
+            "odd_button": "Des boutons de corne.", "titles": "Ton titre brodé.", "city_patches": "Six écussons d’étoffe descendent le long du bras.",
+            "wet_steps": "Chaque pas laisse un rond qui s’élargit, même sur la pierre sèche.",
         }
         for i, sentence in (*PROBES.items(), *others.items()):
             self.assertTrue(shows(sentence, signs[i]), sentence)
             self.says("(%s)" % i, lambda raw: raw["products"][5].update(detail=sentence))
-        self.assertFalse(any(shows("Un fil de soie passe dans la corde de l’arc.", s) for s in signs.values()))
+        for fine in ("Un fil de soie passe dans la corde de l’arc.", "Deux manches de soie peinte.", "Une pièce de grès, encore tiède.", "Des herbes se couchent sous tes pas."):
+            self.assertFalse(any(shows(fine, s) for s in signs.values()), fine)
         self.says("signes réservés", lambda raw: raw["rules"]["reserved_signs"].pop())
         self.says("ne reconnaît plus", lambda raw: raw["rules"]["reserved_signs"][0].update(words=["écaille"]))
 
@@ -288,6 +290,14 @@ class BorderTest(TestCase):
             self.assertTrue(any("cité dans une autre donnée" in x for x in self.with_file("loot.json", content)), content)
         for content in ({"name": "Lucane"}, {"title": "été pressé"}, {"names": ["LE  BOURDON"]}, {"label": "Les Relieurs"}):
             self.assertTrue(any("existe déjà" in x for x in self.with_file("names.json", content)), content)
+
+    def test_the_signs_of_what_is_earned_are_the_same_on_both_sides(self):
+        """L'histoire tient la liste de ce qui se gagne. Un signe ajouté ou retiré là-bas se voit ici, avant qu'une pièce ne le vende."""
+        signs, fault = [{"id": s["id"]} for s in RAW["rules"]["reserved_signs"]], "les signes réservés ne sont pas ceux de « evolution.json »"
+        self.assertEqual(self.with_file("evolution.json", {"signs": signs}), [])
+        self.assertEqual(self.with_file("evolution.json", {"records": []}), [], "tant que l'histoire n'en dit rien, notre liste suffit")
+        for other in (signs[1:], signs + [{"id": "silver_hair"}]):
+            self.assertEqual(self.with_file("evolution.json", {"signs": other}), [fault])
 
     def test_names_of_people_stay_with_people(self):
         for name, text in (("Toumandre", "existe déjà"), ("Brisequille", "existe déjà"), ("Lame de Rivebrise", "se termine comme un nom de personnage"), ("Clairsonée", "se termine comme un nom de personnage")):

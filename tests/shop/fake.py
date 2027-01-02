@@ -1,12 +1,15 @@
 """Faux prestataire et boutique ouverte, pour les tests seulement. Rien d'ici ne sert dans le jeu."""
+from contextlib import contextmanager
 from copy import deepcopy
 import json
 from random import Random
 from unittest import TestCase
+from unittest.mock import patch
 
 from tools.estate.game import Game
-from tools.estate.world import Rules
+from tools.estate.world import Rules, World
 from tools.shop.catalog import Catalog, DATA, DAY, Refused, strict_json
+from tools.shop.ledger import Ledger
 from tools.shop.payment import Gate, REVERSED, sign
 from tools.shop.store import Store
 from tools.shop.till import Till
@@ -135,7 +138,7 @@ class Stall(Desk):
 
     def __init__(self, catalog=OPEN, seed=1, **options):
         self.game = Game(GAME_RULES, seed=seed)
-        self.w, self.till = self.game.world, Till(self.game.bank)
+        self.w, self.till = self.game.world, Till(self.game.bank, self.game.estates)
         super().__init__(catalog, seed, till=self.till, **options)
         self.resale = self.store.resale
         self.join(ME, "c:moi")
@@ -153,8 +156,30 @@ class Stall(Desk):
         self.w.advance(seconds / 3600 + days * 24)
         super().wait(seconds, days)
 
+    def copy_game(self):
+        """Copie du jeu, comme son serveur en garde une : grand livre, banque, maisons et caisse de la revente."""
+        return deepcopy((self.game, self.till))
+
+    def restart_game(self, old, replay=True):
+        """Le jeu tombe en panne et repart seul de cette copie. La boutique, elle, garde tout ce qui s'est passé depuis."""
+        now = self.w.now
+        self.game, self.till = deepcopy(old)
+        self.w, self.resale.till = self.game.world, self.till
+        self.w.advance(now - self.w.now)
+        if replay:
+            self.resale.replay()
+
     def gold(self, who=ME):
+        """Tout ce qui peut payer une apparence : l'or de style et celui du Comptoir."""
         return self.till.purse(self.store.wardrobe.playing[who])
+
+    def style(self, who=ME):
+        return self.till.style(self.store.wardrobe.playing[who])
+
+    def play(self, command, *args, character="c:moi", key=None):
+        """Demande faite au jeu, et non à la boutique."""
+        self.n += 1
+        return self.game.do(key or "%d:j%d" % (self.w.now // 24, self.n), character, command, *args)
 
     def owns(self, item, who=ME):
         """Achète une pièce dans la boutique et attend qu'elle puisse se revendre."""
@@ -167,6 +192,33 @@ class Stall(Desk):
 
     def take(self, item, amount=450, who=OTHER, key=None):
         return self.do("resale.buy", item, amount, who=who, key=key)
+
+
+@contextmanager
+def breaking(fails=None):
+    """Compte les écritures de la boutique et du jeu. Celle du rang `fails` échoue juste après avoir écrit."""
+    count = [0]
+
+    def weak(real):
+        def write(*args, **options):
+            real(*args, **options)
+            count[0] += 1
+            if count[0] == fails:
+                raise MemoryError
+        return write
+    with patch.multiple(Ledger, **{name: weak(getattr(Ledger, name)) for name in ("assign", "change", "write")}), patch.multiple(World, **{name: weak(getattr(World, name)) for name in ("pay", "assign")}):
+        yield count
+
+
+def again(action, *args, **options):
+    """Comme un client après une coupure : il redemande la même chose. Un refus est une réponse."""
+    for _ in range(3):
+        try:
+            return action(*args, **options)
+        except MemoryError:
+            pass
+        except Refused as refusal:
+            return str(refusal)
 
 
 class Case(TestCase):

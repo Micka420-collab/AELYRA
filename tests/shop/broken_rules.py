@@ -23,8 +23,8 @@ import unittest
 import tools.estate.game                   # noqa: F401  chargé une fois pour tous les essais
 
 SHOP = Path(__file__).resolve().parents[2] / "tools" / "shop"
-SUITES = {"catalog": ("catalog", "attacks", "store", "resale"), "check": ("catalog",), "resale": ("resale", "random"), "till": ("resale", "random")}
-SERVER = ("payment", "attacks", "resale", "store", "random")                       # les plus rapides d'abord ; aucun ne regarde le contrôle du catalogue
+SUITES = {"catalog": ("catalog", "attacks", "store", "resale"), "check": ("catalog",), "resale": ("resale", "style", "random"), "till": ("style", "resale", "random")}
+SERVER = ("payment", "attacks", "resale", "store", "style", "random")              # les plus rapides d'abord ; aucun ne regarde le contrôle du catalogue
 SWAPS = {ast.Lt: "<=", ast.LtE: "<", ast.Gt: ">=", ast.GtE: ">", ast.Eq: "!=", ast.NotEq: "==", ast.In: "not in", ast.NotIn: "in", ast.Is: "is not", ast.IsNot: "is"}
 NAMES = dict(zip(SWAPS, ("<", "<=", ">", ">=", "==", "!=", "in", "not in", "is", "is not")))
 

@@ -8,7 +8,8 @@ from tools.shop.catalog import Catalog, ROOT, SHAPE, STATES
 from tools.shop.ledger import MAX_REQUESTS
 from tools.shop.payment import RANK, TOLERANCE_S
 from tools.shop.store import COMMANDS, DECISIONS
-from tools.shop.words import euros, gold, last_day
+from tools.shop.words import euros, gold, last_day, style
+from tests.shop import test_style
 from tests.shop.fake import GAME_RULES, OPEN
 
 SHOP, RULES = Catalog.load(), Catalog.load().rules
@@ -77,6 +78,15 @@ class DocumentTest(TestCase):
         for label in ("order", "withdraw", "withdraw_confirm", "origin"):
             self.assertIn("« %s »" % flat(SHOP.labels[label]), TEXT)
         self.assertEqual(len(table("Ce qu'il dit")[1]), len(RULES["reserved_signs"]))
+        for sentence in ("### %s signes qui ne s'achètent pas" % WORDS[len(RULES["reserved_signs"])].capitalize(), "ces %s signes sur chaque modèle" % WORDS[len(RULES["reserved_signs"])]):
+            self.assertIn(sentence, TEXT)
+
+    def test_every_bypass_has_its_test(self):
+        """Le tableau des détours cite des essais qui existent, et aucun essai de détour n'y manque."""
+        written = {name for case in vars(test_style).values() if isinstance(case, type) and case.__module__ == test_style.__name__ for name in dir(case) if name.startswith("test_")}
+        named = {row[2].strip("`") for row in table("Détour")[1]}
+        self.assertLessEqual(named, written)
+        self.assertLessEqual({name for name in vars(test_style.BypassTest) if name.startswith("test_")}, named)
 
     def test_the_settings_and_the_numbers(self):
         fixed = {"withdrawal_days", "adult_age"}                     # fixés par la loi et par nous : ils ne se règlent pas
@@ -115,7 +125,7 @@ class DocumentTest(TestCase):
         level = GAME_RULES.economy["bank"]["transfer"]["min_level"]
         starts = {
             "Avant de revendre": "%d jours, que la pièce vienne" % RESALE["hold_days"], "Vendre": "Un adulte, au niveau %d ou plus" % level, "Acheter": "Tout le monde dès le niveau %d" % level,
-            "Ventes": "%d sur %s" % (RESALE["sales_max"], days), "Or reçu": "%s sur %s. Une pièce plus chère se vend seule" % (flat(gold(RESALE["gold_max"])), days), "Achats": "%d sur %s" % (RESALE["purchases_max"], days),
+            "Ventes": "%d sur %s" % (RESALE["sales_max"], days), "Or reçu": "%s sur %s. Une pièce plus chère se vend seule" % (flat(style(RESALE["gold_max"])), days), "Achats": "%d sur %s" % (RESALE["purchases_max"], days),
             "Premiers prix": "Arme : %s. Tenue ou monture : %s. Maison ou effet : %s" % (first["weapon"], first["outfit"], first["house"]),
             "Prix habituel": "Du tiers au triple du prix du milieu, dès %d ventes conclues en %s. Les %d dernières comptent" % (RESALE["usual_sales_min"], days, RESALE["usual_sales_max"]),
             "Frais": "%d %%, détruits" % RESALE["fee_percent"], "Protection": "%d jours pendant lesquels tout peut être annulé" % RESALE["protect_days"],

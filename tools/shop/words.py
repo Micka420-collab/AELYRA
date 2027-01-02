@@ -18,8 +18,22 @@ def price(cents):
     return euros(cents) + " TTC"
 
 
+def number(amount):
+    return format(amount, ",").replace(",", "\u202f")
+
+
 def gold(amount):
-    return format(amount, ",").replace(",", "\u202f") + " or"
+    return number(amount) + " or"
+
+
+def style(amount):
+    """L'or qu'un vendeur reçoit : il ne paie que de l'apparence et du décor, l'écran ne doit donc jamais le montrer comme de l'or ordinaire."""
+    return number(amount) + " or de style"
+
+
+def parts(of_style, of_bank):
+    """Comment un achat est payé : « 300 or de style et 200 or du Comptoir »."""
+    return " et ".join(([style(of_style)] if of_style else []) + ([gold(of_bank) + " du Comptoir"] if of_bank else []))
 
 
 def many(count, name):

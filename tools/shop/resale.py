@@ -1,27 +1,30 @@
 """Revente d'une apparence achetée, d'un joueur à un autre, contre de l'or du jeu.
 
 Une pièce achetée est liée à son compte : elle n'entre dans aucun sac, ne tombe pas à la mort et ne se prend pas. La vendre ici est
-la seule façon qu'elle change de mains, et personne d'autre que son propriétaire ne peut le faire.
+la seule façon qu'elle change de mains, et personne d'autre que son propriétaire ne peut le faire. Le vendeur est payé en or de style,
+qui ne paie que de l'apparence et du décor : vendre ce qu'on a acheté en euros ne donne ni équipement, ni avance.
 
 Deux livres sont tenus à part : les pièces dans la boutique, l'or dans le jeu (`till.py`). Ce que la boutique décide est noté ici, dans
-`outbox`, avec une référence qui ne sert qu'une fois ; le jeu l'exécute ensuite. Après une panne, on redemande : rien ne se fait deux fois.
+`outbox`, avec un bon dont le numéro ne sert qu'une fois ; le jeu l'exécute ensuite. Après une panne, on redemande : rien ne se fait deux fois.
 """
 from bisect import insort
 from collections import Counter
 from dataclasses import dataclass
 
 from .catalog import DAY, need
-from .words import first_day, gold as written, iso, many, spell
+from .words import first_day, gold as written, iso, many, number, parts, spell, style as in_style
 
 # En vente ; réservée, le jeu cherche l'or ; vendue, mais réversible ; conclue ; arrêtée sans être conclue.
 OPEN, TAKEN, KEPT, SOLD, UNDONE = "open", "taken", "kept", "sold", "undone"
 LIVE = (OPEN, TAKEN, KEPT)
 CLOSED_TEXT = "La revente n’est pas ouverte"
 SELLER = {OPEN: "En vente", TAKEN: "En cours d’achat", KEPT: "Vendue : %s arrivent le %s", SOLD: "Vendue : %s reçus"}
-BUYER = {TAKEN: "En cours d’achat", KEPT: "À toi. La vente devient définitive le %s", SOLD: "À toi"}
+BUYER = {TAKEN: "En cours d’achat", KEPT: "À toi. La vente devient définitive le %s", SOLD: "Achat conclu"}
 WHY = {
     "cancelled": "Retirée de la vente", "stolen": "Annulée : un des deux comptes a dit « Ce n’était pas moi »",
     "order": "Annulée : l’achat d’origine a été remboursé ou contesté", "frozen": "Retirée : un paiement du vendeur est contesté",
+    "seized": "Reprise : l’achat d’origine de cette pièce a été annulé",
+    "lost": "Annulée : une panne du jeu a effacé cet achat, et son prix n’y était plus",
 }
 
 
@@ -52,9 +55,10 @@ class Sale:
     fee: int                               # part détruite, telle que le vendeur l'a vue
     at: int
     phase: str = OPEN
-    tries: int = 0                         # achats tentés : chacun a sa référence
+    slip: str | None = None                # numéro du dernier bon d'achat, tiré au hasard : il ne peut pas resservir
     buyer: str | None = None
     payer: str | None = None               # personnage qui paie
+    style: int | None = None               # part qu'il a payée en or de style, une fois l'or pris
     since: int | None = None               # heure de l'achat
     until: int | None = None               # jusqu'à quand il peut être annulé
     ended: int | None = None
@@ -74,7 +78,8 @@ class Sale:
 
     @property
     def ref(self):
-        return "%s.%d" % (self.id, self.tries)
+        """Le bon de cet achat, tel que le jeu le connaît. Les numéros de vente repartent si la boutique revient à une copie plus ancienne ; le hasard, non."""
+        return "%s.%s" % (self.id, self.slip)
 
 
 class Resale:
@@ -83,8 +88,8 @@ class Resale:
         self.sales, self.serial = {}, 0    # vente -> Sale
         self.deeds = {}                    # exemplaire -> Deed, seulement s'il a déjà changé de mains
         self.past = {}                     # pièce -> dernières ventes conclues (heure de l'achat, or)
-        self.outbox = {}                   # référence -> geste demandé au jeu, pas encore confirmé
-        self.stuck = {}                    # référence -> erreur du dernier essai : à montrer à une personne si elle dure
+        self.outbox = {}                   # bon -> geste demandé au jeu, pas encore confirmé
+        self.stuck = {}                    # bon -> erreur du dernier essai : à montrer à une personne si elle dure
         # Index : ils se recalculent tous.
         self.of, self.held = {}, {}        # compte -> ses ventes et ses achats ; compte -> exemplaires venus d'autres joueurs
         self.board = {}                    # pièce -> ventes ouvertes (or, numéro), la moins chère puis la plus ancienne d'abord
@@ -196,7 +201,7 @@ class Resale:
         self._need(self._copy_bar(copy, at))
         need(low <= amount <= high, "Pour cette pièce, le prix va de %s à %s" % (written(low), written(high)))
         need(net == amount - self.fee(amount), "Les frais ont changé")
-        need(not self._gains(account) or self._gains(account) + net <= self.r["gold_max"], "Avec tes autres ventes, cela ferait plus de %s sur %d jours" % (written(self.r["gold_max"]), self.r["window_days"]))
+        need(not self._gains(account) or self._gains(account) + net <= self.r["gold_max"], "Avec tes autres ventes, cela ferait plus de %s sur %d jours" % (in_style(self.r["gold_max"]), self.r["window_days"]))
         who = self.s.wardrobe.calm(account)
         self._need(self.till.bar(who))
         self.s.change(self, serial=self.serial + 1)
@@ -236,9 +241,9 @@ class Resale:
         who = self.s.wardrobe.calm(account)
         self._need(self.till.bar(who, amount))
         self._hide(x)
-        self.s.change(x, phase=TAKEN, tries=x.tries + 1, buyer=account, payer=who, since=self.s.now, until=self.s.now + self.r["protect_days"] * DAY)
+        self.s.change(x, phase=TAKEN, slip=str(self.s._bits(64)), buyer=account, payer=who, since=self.s.now, until=self.s.now + self.r["protect_days"] * DAY)
         self._add(self.of, account, x.id)
-        self._ask(x.ref, "take", who, amount)
+        self._ask(x.ref, "take", who, x.payee, amount, x.copy)
         self.s.write("resale_take", x.id, x.ref, account, who)
         return x.id
 
@@ -302,7 +307,7 @@ class Resale:
         self.s.write("resale_undo", x.id, why)
 
     def _settle(self, x):
-        """Les sept jours sont passés : l'exemplaire change de propriétaire, et l'or part vers le vendeur."""
+        """Les sept jours sont passés : l'exemplaire change de propriétaire, et l'or part vers le vendeur, devenu or de style."""
         old = self.deeds.get(x.copy)
         if old:
             self._drop(self.held, old.owner, x.copy)
@@ -310,7 +315,7 @@ class Resale:
         self._add(self.held, x.buyer, x.copy)
         self.s.assign(self.past, x.piece, (*self.past.get(x.piece, ()), (x.since, x.gold))[-self.r["usual_sales_max"]:])
         self._end(x, SOLD)
-        self._ask(x.ref, "pay", x.payee, x.net)
+        self._ask(x.ref, "pay", x.net)
         self.s.write("resale_sold", x.id, x.copy, x.buyer, x.net, x.fee)
 
     def _doubt(self, x):
@@ -332,36 +337,64 @@ class Resale:
                 while ref in self.outbox:                  # une réponse peut demander un second geste
                     step, *facts = self.outbox[ref]
                     self.s.apply(self._heard, ref, step, getattr(self.till, step)(ref, *facts))
-                self.stuck.pop(ref, None)
             except Exception as error:                     # une demande en panne n'arrête pas les autres ; elle sera refaite au prochain battement
                 self.stuck[ref] = "%s : %r" % (step, error)
+        self.stuck = {ref: why for ref, why in self.stuck.items() if ref in self.outbox}
 
-    def _heard(self, ref, step, done):
+    def replay(self):
+        """À chaque démarrage du serveur du jeu, avant d'y laisser entrer quelqu'un : après une panne, il a pu revenir seul à une copie plus ancienne.
+
+        Chaque geste qu'il a oublié lui est redemandé, du plus ancien au plus récent, car l'or d'une vente a pu payer la suivante. Ce qu'il sait déjà ne bouge pas."""
+        def ask():
+            late = []
+            for x in self.sales.values():
+                slip = self.till.slips.get(x.ref)
+                if slip is None and x.phase in (KEPT, SOLD):
+                    late.append((x.since, x.number, x.ref, "take", x.payer, x.payee, x.gold, x.copy))
+                elif slip is None and self.outbox.get(x.ref) == ("back",):                    # dans cette copie, cet or n'a jamais quitté l'acheteur
+                    self.s.assign(self.outbox, x.ref, None)
+                elif slip and slip.state == "taken" and x.phase in (SOLD, UNDONE):
+                    late.append((x.ended, x.number, x.ref, *(("pay", x.net) if x.phase == SOLD else ("back",))))
+            for _, _, ref, *step in sorted(late):
+                self.s.assign(self.outbox, ref, None)      # un geste qui attendait déjà reprend sa place dans l'ordre
+                self._ask(ref, *step)
+        self.s.apply(ask)
+        self.flush()
+
+    def _heard(self, ref, step, answer):
+        """Réponse du jeu. À « take », c'est la part payée en or de style, ou rien s'il a refusé ; aux deux autres gestes, oui ou non."""
+        done = answer is not None if step == "take" else answer
         if not done and step != "take":
             raise RuntimeError("le jeu a refusé un geste déjà décidé")
         self.s.assign(self.outbox, ref, None)
-        self.s.write("resale_gold", ref, step, done)
+        self.s.write("resale_gold", ref, step, answer)
         if step != "take":
             return
         x = self.sales[ref.partition(".")[0]]
-        if x.phase == TAKEN and done:
-            self.s.change(x, phase=KEPT)
+        if x.phase in (TAKEN, KEPT) and done:              # une vente déjà réservée n'arrive ici que par `replay`
+            self.s.change(x, phase=KEPT, style=answer)
             self.s.assign(self.kept, x.id, True)
         elif x.phase == TAKEN:                             # l'or n'y était plus : la pièce revient en vente, à sa place
             self._drop(self.of, x.buyer, x.id)
             self.s.change(x, phase=OPEN, buyer=None, payer=None, since=None, until=None)
             self._show(x)
-        elif done:                                         # la vente a été arrêtée pendant qu'on cherchait l'or
-            self._ask(ref, "back")
+        elif x.phase == KEPT:                              # le jeu a oublié cet achat et ne peut plus le refaire : chacun garde ce qu'il avait avant
+            self._end(x, UNDONE, "lost")
+            self.s.write("resale_undo", x.id, "lost")
+        elif x.phase == SOLD and not done:                 # l'exemplaire a déjà changé de propriétaire pour de bon : une personne décide
+            raise RuntimeError("le jeu n’a plus l’or de cette vente conclue")
+        elif done:                                         # conclue : l'or repris part chez le vendeur. Arrêtée pendant qu'on cherchait l'or : il revient
+            self.s.change(x, style=answer)
+            self._ask(ref, *(("pay", x.net) if x.phase == SOLD else ("back",)))
 
     # -- montrer au joueur -------------------------------------------------------------------------
     def _row(self, x, account):
         """Une vente vue par son vendeur ou par son acheteur. Aucun des deux n'apprend qui est l'autre."""
         sold, day = account == x.seller, first_day(x.until) if x.until else None
-        text = WHY[x.why] if x.phase == UNDONE else (SELLER if sold else BUYER)[x.phase]
-        facts = ((written(x.net), day) if sold else day) if x.phase == KEPT else written(x.net) if sold and x.phase == SOLD else ()
+        text = WHY[x.why] if x.phase == UNDONE or x.why and not sold else (SELLER if sold else BUYER)[x.phase]
+        facts = ((in_style(x.net), day) if sold else day) if x.phase == KEPT else in_style(x.net) if sold and x.phase == SOLD else ()
         return {"sale": x.id, "id": x.piece, "name": self.s.catalog.products[x.piece]["name"], "role": "seller" if sold else "buyer", "gold": x.gold, "price": written(x.gold),
-                "net": x.net if sold else None, "state": x.phase, "status": text % facts if facts else text, "at": iso(x.at if sold else x.since), "until": iso(x.until) if x.phase == KEPT else None}
+                "net": x.net if sold else None, "gain": in_style(x.net) if sold else None, "paid": None if sold or x.style is None else parts(x.style, x.gold - x.style), "state": x.phase, "status": text % facts if facts else text, "at": iso(x.at if sold else x.since), "until": iso(x.until) if x.phase == KEPT else None}
 
     def _origin(self, copy):
         """Histoire d'un exemplaire, sans nom de personne : d'où il vient, depuis quand, et combien de mains."""
@@ -372,18 +405,23 @@ class Resale:
         """Le marché : une ligne par pièce, avec l'offre que ce compte aurait."""
         if not self.open:
             return {"open": False, "text": CLOSED_TEXT}
-        who, shop, taken, bar = self.s.wardrobe.playing.get(account), self.s.catalog, self.s._taken(account), self._buyer_bar(account)
+        who, shop, taken, till = self.s.wardrobe.playing.get(account), self.s.catalog, self.s._taken(account), self.till
         rows = [(piece, offers) for piece in sorted(self.board) if (offers := self._offers(account, piece))]
+        purse = till.split(who, till.purse(who)) if who else None
         return {
-            "open": True, "text": self.r["text"], "purse": self.till.purse(who) if who else 0, "bar": bar, "left": max(0, self.r["purchases_max"] - len(self._recent(account, "buyer"))),
+            "open": True, "text": self.r["text"], "purse": sum(purse) if purse else None, "style": purse[0] if purse else None,
+            "purse_text": parts(*purse) or "Rien au Comptoir" if purse else "Entre en jeu pour voir ton or",
+            "bar": self._buyer_bar(account), "left": max(0, self.r["purchases_max"] - len(self._recent(account, "buyer"))),
             "offers": [{"id": p, "kind": shop.products[p]["kind"], "class": shop.products[p].get("class"), "name": shop.products[p]["name"], "look": shop.products[p]["look"], "detail": shop.products[p]["detail"],
-                        "gold": x.gold, "price": written(x.gold), "count": len(offers), "usual": written(self.usual(p)) if self.usual(p) else None, "owned": p in taken, **self._origin(x.copy)}
+                        "gold": x.gold, "price": written(x.gold), "count": len(offers), "usual": written(self.usual(p)) if self.usual(p) else None, "owned": p in taken,
+                        "pays": parts(*till.split(who, x.gold)) if who else None, "bar": till.bar(who, x.gold) if who else None, **self._origin(x.copy)}
                        for p, offers in rows for x in offers[:1]],
         }
 
     def mine(self, account):
         """« Mes ventes » : ce qui peut se vendre et à quel prix, ce qui est en cours, et le geste de secours."""
-        shop, bar = self.s.catalog, self._seller_bar(account)
+        shop, bar, who = self.s.catalog, self._seller_bar(account), self.s.wardrobe.playing.get(account)
+        mine = self.till.style(who) if self.till and who else None            # hors du jeu, la boutique ne connaît pas l'or : elle ne dit pas zéro
 
         def row(copy, at):
             piece = piece_of(copy)
@@ -392,16 +430,54 @@ class Resale:
                     "usual": written(self.usual(piece)) if self.usual(piece) else None, **self._origin(copy)}
         sales = [self._row(x, account) for x in reversed(self._mine(account))]
         limits = "Sur %d jours : %s sur %d, et %s sur %s. Une pièce plus chère se vend seule." % (
-            self.r["window_days"], many(len(self._recent(account, "seller")), "vente"), self.r["sales_max"], written(self._gains(account)), written(self.r["gold_max"]))
-        return {"open": self.open, "text": self.r["text"], "bar": bar, "limits": limits, "fee_percent": self.r["fee_percent"], "protect_days": self.r["protect_days"],
+            self.r["window_days"], many(len(self._recent(account, "seller")), "vente"), self.r["sales_max"], in_style(self._gains(account)), number(self.r["gold_max"]))
+        return {"open": self.open, "text": self.r["text"], "bar": bar, "limits": limits, "style": mine, "style_text": "Entre en jeu pour voir ton or de style" if mine is None else in_style(mine), "fee_percent": self.r["fee_percent"], "protect_days": self.r["protect_days"],
                 "pieces": [row(c, at) for c, at in sorted(self.s.copies(account).items(), key=lambda pair: piece_of(pair[0]))], "sales": sales, "recover": any(s["state"] in LIVE for s in sales)}
 
-    # -- entretien et preuve --------------------------------------------------------------------------
+    # -- pour l'équipe --------------------------------------------------------------------------------
     def history(self, copy):
-        """Pour l'équipe seulement : chaque propriétaire d'un exemplaire et l'heure où il l'est devenu, relus dans le journal."""
-        order = self.s.orders[copy.partition(":")[0]]
-        return [(order.given_at, order.account)] + [(row[0], row[4]) for row in self.s.log if row[1] == "resale_sold" and row[3] == copy]
+        """Chaque propriétaire d'un exemplaire et l'heure où il l'est devenu, relus dans le journal. Personne, à la fin, si l'équipe l'a repris."""
+        order, rows = self.s.orders[copy.partition(":")[0]], (row for row in self.s.log if row[1] in ("resale_sold", "resale_seize") and copy in row[2:4])
+        return [(order.given_at, order.account)] + [(row[0], row[4] if row[1] == "resale_sold" else None) for row in rows]
 
+    def seize(self, copy):
+        """Reprend un exemplaire déjà revendu dont l'achat d'origine a été annulé : le vendeur et l'acheteur étaient la même personne, avec une carte volée.
+
+        C'est une décision, jamais une règle : un acheteur de bonne foi garde sa pièce. Aucun or ne bouge."""
+        deed = self.deeds.get(copy)
+        need(deed is not None and self.s.orders[copy.partition(":")[0]].closed_at is not None, "Cet exemplaire ne se reprend pas")
+        if copy in self.away:
+            self._undo(self.sales[self.away[copy]], "order")
+        self._drop(self.held, deed.owner, copy)
+        self.s.assign(self.deeds, copy, None)
+        for x in self._mine(deed.owner):
+            if x.copy == copy and x.buyer == deed.owner and x.phase == SOLD:
+                self.s.change(x, why="seized")
+        self.s.write("resale_seize", copy, deed.owner)
+
+    def strays(self):
+        """Bons que le jeu a servis pour un achat que cette boutique ne connaît pas : elle a été remise, seule, à une copie plus ancienne que lui."""
+        known = {row[2 if row[1] == "resale_stray" else 3] for row in self.s.log if row[1] in ("resale_take", "resale_stray")}
+        return {ref: slip for ref, slip in (self.till.slips if self.till else {}).items() if slip.state in ("taken", "paid") and ref not in known}
+
+    def gifts(self):
+        """Ventes de la période dont l'acheteur et le vendeur se paient aussi autrement : à montrer à une personne, voir `till.py`."""
+        return self.till.gifts(self.r["window_days"]) if self.till else {}
+
+    def settle_stray(self, ref):
+        """Une personne a lu ce bon. L'or qui attendait encore revient à l'acheteur ; celui qui est déjà parti chez le vendeur ne bouge pas."""
+        if self.strays()[ref].state == "taken":
+            self._ask(ref, "back")
+        self.s.write("resale_stray", ref)
+
+    def give_up(self, ref):
+        """Une personne renonce à un geste que le jeu ne peut plus faire, parce qu'il n'a pas cet or. S'il en gardait, il faudrait le verser ou le rendre."""
+        slip = self.till.slips.get(ref)
+        need(ref in self.stuck and (slip is None or slip.state == "refused"), "Rien à solder")
+        self.s.assign(self.outbox, ref, None)
+        self.s.write("resale_lost", ref)
+
+    # -- entretien et preuve --------------------------------------------------------------------------
     def forget(self, limit):
         """Oublie les ventes finies avant cette heure. L'exemplaire et son propriétaire, eux, restent."""
         limit = min(limit, self.s.now - self.r["window_days"] * DAY)
@@ -427,13 +503,17 @@ class Resale:
 
     def audit(self):
         """Invariants de la revente : un exemplaire a un seul propriétaire et une seule vente, et l'or qui attend est celui des ventes réversibles."""
-        made, owner, hands = set(), {}, Counter()
+        made, owner, hands, lost = set(), {}, Counter(), set()
         for _, kind, subject, *facts in self.s.log:
             if kind == "give":
                 made |= {copy_of(subject, p) for p in facts[0]}
             elif kind == "resale_sold":
                 owner[facts[0]] = facts[1]
                 hands[facts[0]] += 1
+            elif kind == "resale_seize":
+                del owner[subject]
+            elif kind == "resale_lost":
+                lost.add(subject)
         now = {a: set(rows) for a, rows in self.of.items()}, {a: set(rows) for a, rows in self.held.items()}, self.board, {c: [i] for c, i in self.away.items()}, self.kept
         live = [x for x in self.sales.values() if x.phase in LIVE]
         people = {*self.s.by_account, *self.held, *self.of}
@@ -447,5 +527,7 @@ class Resale:
             "même pièce deux fois sur un compte": all(max(Counter(self.s.pieces(a)).values(), default=1) == 1 for a in people),
             "vente sans prix, sans frais ou sans acheteur": all(0 < x.fee < x.gold and (x.phase == OPEN) == (x.buyer is None) for x in live),
             "or en attente différent des ventes": escrow == waiting,
+            "vente conclue que le jeu n'a pas payée": self.till is None or all(x.ref in self.till.slips and self.till.slips[x.ref].state == "paid" for x in self.sales.values() if x.phase == SOLD and x.ref not in self.outbox and x.ref not in lost),
+            "achat payé dans le jeu et inconnu ici": not self.strays(),
         }
         return ["revente : " + text for text, fine in facts.items() if not fine] + ([] if self.till is None else self.till.audit())

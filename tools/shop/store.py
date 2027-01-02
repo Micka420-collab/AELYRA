@@ -16,7 +16,7 @@ from .ledger import ACCOUNT, Ledger, moment
 from .payment import AMOUNT_MAX, FACT, RANK, REVERSED, coherent, gaps, money
 from .resale import KEPT, Resale, TAKEN, copy_of, piece_of
 from .wardrobe import Wardrobe
-from .words import euros, gold, iso, last_day, price
+from .words import euros, iso, last_day, price, style
 
 # Attend l'argent ; donne ses pièces ; attend une personne ; ne donnera plus rien.
 WAITING, LIVE, HELD, CLOSED = "waiting", "live", "held", "closed"
@@ -41,7 +41,7 @@ CHECKS = {
     "s": lambda v: type(v) is str and 0 < len(v) <= 120, "i": lambda v: type(v) is int, "b": lambda v: type(v) is bool,
     "l": lambda v: type(v) in (list, tuple) and len(v) <= 4 and all(map(CHECKS["s"], v)),
 }
-DECISIONS = {"accept": "_accept", "cancel": "_cancel", "write_off": "_write_off", "thaw": "_thaw"}         # réservées à une personne, jamais à un client
+DECISIONS = {"accept": "_accept", "cancel": "_cancel", "write_off": "_write_off", "thaw": "_thaw", "seize": "resale.seize"}         # réservées à une personne, jamais à un client
 
 
 def one_line(value):
@@ -434,7 +434,7 @@ class Store(Ledger):
             self.write("take", o.id, o.pieces)
             gained = self.resale.recall(o)
             if gained:
-                self._flag(o, "déjà revendue pour %s" % gold(gained))
+                self._flag(o, "déjà revendue pour %s" % style(gained))
         self.change(o, phase=CLOSED, closed_at=self.now, why=why, owed=o.received - o.refunded)
         self.write("close", o.id, why, o.owed)
 
@@ -515,22 +515,28 @@ class Store(Ledger):
 
     # -- décisions d'une personne ---------------------------------------------------------------
     def to_review(self):
-        """Tout ce qui attend une personne : commandes, paiements inconnus, comptes suspendus, gestes que le jeu n'a pas pu faire."""
-        return {"orders": {o.id: o.review for o in self.orders.values() if o.review}, "strays": deepcopy(self.strays), "frozen": {i: a.frozen for i, a in self.accounts.items() if a.frozen}, "stuck": dict(self.resale.stuck)}
+        """Tout ce qui attend une personne : commandes, paiements inconnus, comptes suspendus, gestes que le jeu n'a pas pu faire, bons que la boutique ne connaît pas.
+
+        `gifts` n'attend rien : ce sont des ventes à regarder, parce que l'acheteur a aussi donné de l'or au vendeur."""
+        return {"orders": {o.id: o.review for o in self.orders.values() if o.review}, "strays": deepcopy(self.strays), "frozen": {i: a.frozen for i, a in self.accounts.items() if a.frozen},
+                "stuck": dict(self.resale.stuck), "slips": {ref: slip._asdict() for ref, slip in self.resale.strays().items()}, "gifts": self.resale.gifts()}
 
     def decide(self, who, decision, subject, why):
         """Décision d'une personne, signée d'un rôle et motivée. Le journal la garde ; il ne contient aucun nom."""
         need(type(decision) is str and decision in DECISIONS and one_line(who) and one_line(why), "Décision inconnue ou sans motif")
 
         def act():
-            getattr(self, DECISIONS[decision])(subject)
+            attrgetter(DECISIONS[decision])(self)(subject)
             self.write("decide", subject, decision, who, why)
         self.apply(act)
+        self.resale.flush()
 
     def _accept(self, order_id):
         """Vérification faite : la commande retenue donne ses pièces, l'alerte s'efface."""
         if order_id in self.strays:
             return self.assign(self.strays, order_id, None)
+        if order_id in self.resale.strays():
+            return self.resale.settle_stray(order_id)
         o = self.orders.get(order_id)
         need(o is not None and o.review, "Rien à vérifier")
         if o.phase == HELD:
@@ -548,7 +554,9 @@ class Store(Ledger):
         self._close(o, "cancelled")
 
     def _write_off(self, order_id):
-        """L'argent est déjà revenu au joueur par un autre chemin : il n'est pas rendu une seconde fois."""
+        """L'argent est déjà revenu au joueur par un autre chemin : il n'est pas rendu une seconde fois. Ou le jeu a perdu l'or d'une vente : on cesse de le lui demander."""
+        if order_id in self.resale.outbox:
+            return self.resale.give_up(order_id)
         o = self.orders.get(order_id)
         need(o is not None and o.due and o.review, "Rien à solder")
         self.change(o, refunded=o.received, review=None)

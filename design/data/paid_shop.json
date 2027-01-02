@@ -49,7 +49,7 @@
     "resale": {
       "currency": "gold",
       "cash_out": false,
-      "proceeds": "ordinary_gold",
+      "proceeds": "style_gold",
       "sellers": "adults",
       "buyer_picks_seller": false,
       "hold_days": 30,
@@ -85,7 +85,7 @@
           900
         ]
       },
-      "text": "Une pièce achetée ne se perd jamais. Tu peux la garder, ou la vendre à un autre joueur contre de l’or du jeu, jamais contre de l’argent."
+      "text": "Une pièce achetée ne se perd jamais. Tu peux la garder, ou la vendre à un autre joueur contre de l’or de style. Cet or paie des apparences et du décor, jamais de l’équipement, et ne redevient jamais de l’argent."
     },
     "reserved_signs": [
       {
@@ -100,7 +100,7 @@
       {
         "id": "glowing_thread",
         "means": "exploits",
-        "text": "Un fil lumineux dans les coutures ou autour de l’arme dit les exploits.",
+        "text": "Un fil lumineux dans les coutures, dans les plaques ou autour de l’arme dit les exploits.",
         "words": [
           "fil",
           "fils",
@@ -169,6 +169,71 @@
           "boutons",
           "boutonnière",
           "boutonnières"
+        ]
+      },
+      {
+        "id": "city_patches",
+        "means": "cities",
+        "text": "De petites pièces cousues en rang sur la manche gauche disent les villes connues.",
+        "words": [
+          "pièce",
+          "pièces",
+          "écusson",
+          "écussons",
+          "carré",
+          "carrés",
+          "morceau",
+          "morceaux",
+          "patch",
+          "patchs",
+          "rapiécé",
+          "rapiécée",
+          "rapiécés",
+          "rapiécées"
+        ],
+        "with": [
+          "manche",
+          "manches",
+          "bras"
+        ]
+      },
+      {
+        "id": "wet_steps",
+        "means": "open_sea",
+        "text": "Des pas mouillés loin de l’eau disent le titre « Pleine mer ».",
+        "words": [
+          "pas",
+          "empreinte",
+          "empreintes",
+          "trace",
+          "traces",
+          "pied",
+          "pieds",
+          "semelle",
+          "semelles"
+        ],
+        "with": [
+          "mouillé",
+          "mouillés",
+          "mouillée",
+          "mouillées",
+          "humide",
+          "humides",
+          "trempé",
+          "trempés",
+          "trempée",
+          "trempées",
+          "ruisselle",
+          "ruissellent",
+          "ruisselant",
+          "ruisselants",
+          "goutte",
+          "gouttes",
+          "flaque",
+          "flaques",
+          "eau",
+          "rond",
+          "ronds"
         ]
       },
       {
@@ -368,7 +433,8 @@
       ],
       "rejected": [
         "Une coque tressée sans jour : on voyait un panier, plus du tout une épée.",
-        "Des coquillages cousus : trop proche des écailles de nacre qui se gagnent en jeu."
+        "Des coquillages cousus : trop proche des écailles de nacre qui se gagnent en jeu.",
+        "Des ronds dans l’eau sous chaque pas : trop proche des pas mouillés du titre « Pleine mer », qui se gagne."
       ]
     },
     {
@@ -676,8 +742,8 @@
       "workshop": "weavers",
       "kind": "effect",
       "name": "Ronds dans l’Eau",
-      "moment": "step",
-      "look": "Chaque pas laisse un rond qui s’élargit, même sur la pierre sèche.",
+      "moment": "inspect",
+      "look": "Montre une chose du doigt : des ronds s’élargissent autour, comme après un caillou.",
       "detail": "Deux ronds qui se touchent se répondent.",
       "state": "brief"
     },

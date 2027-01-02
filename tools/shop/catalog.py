@@ -46,6 +46,8 @@ PROBES = {
     "glowing_thread": "Un fil lumineux court dans les coutures.",
     "knotted_cord": "Une cordelette à nœuds pend à la ceinture.",
     "odd_button": "Un bouton dépareillé en trop.",
+    "city_patches": "De petites pièces cousues en rang sur la manche gauche.",
+    "wet_steps": "Des pas mouillés derrière toi, loin de l’eau.",
     "titles": "Un titre s’affiche sous le nom.",
 }
 
@@ -166,9 +168,10 @@ SHAPE = {
         "withdrawal_days": 14, "withdrawal_margin_days": between(4, 30), "refund_max_days": between(1, 14), "rebuy_needs_waiver": True,
         "adult_age": 18, "spending_off_by_default": True, "cap_choices_cents": [between(EURO, 20000, EURO)],
         "cap_raise_delay_h": between(24, 720), "minor_cap_max_cents": between(EURO, 5000, EURO),
-        # Revente entre joueurs : de l'or du jeu, jamais de l'argent. Cet or est ordinaire, il paie tout : choix du propriétaire du projet, 30 décembre 2026.
+        # Revente entre joueurs : de l'or du jeu, jamais de l'argent. Le vendeur reçoit un or à part, qui ne paie que de l'apparence et du décor :
+        # choix du propriétaire du projet, 2 janvier 2027. Il remplace celui du 30 décembre 2026, où cet or payait tout.
         "resale": {
-            "currency": "gold", "cash_out": False, "proceeds": "ordinary_gold", "sellers": "adults", "buyer_picks_seller": False,
+            "currency": "gold", "cash_out": False, "proceeds": "style_gold", "sellers": "adults", "buyer_picks_seller": False,
             "hold_days": between(20, 180), "protect_days": between(3, 30), "block_days": between(7, 180), "fee_percent": between(5, 30),
             "sales_max": between(1, 10), "gold_max": between(500, 50000), "purchases_max": between(1, 30), "window_days": between(20, 180),
             "usual_sales_min": between(5, 50), "usual_sales_max": between(10, 200), "spread": between(2, 10),

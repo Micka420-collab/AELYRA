@@ -2,13 +2,13 @@
 
 Une partie payante et facultative : soixante-six apparences que l'on ne trouve pas en jeu. Elle existe comme modèle de serveur en Python, testé. **Elle est fermée : aucune pièce n'est en vente, aucun prestataire de paiement n'est relié, rien n'est branché dans Unreal et rien n'est sauvegardé.** L'état vit en mémoire.
 
-Rien de ce qu'elle vend ne rend plus fort, rien de ce qu'elle vend ne se gagne en jeu, et rien de ce qui se gagne en jeu ne s'y achète. Une pièce achetée peut seulement [se revendre à un autre joueur](#la-revente-entre-joueurs) contre de l'or du jeu, et cet or paie tout ce que l'or paie, équipement compris. C'est le choix du propriétaire du projet, le 30 décembre 2026. Il s'écarte de la ligne du GDD qui refuse l'achat de puissance contre de l'argent réel ; des limites le tiennent, et le GDD n'est pas modifié ici.
+Rien de ce qu'elle vend ne rend plus fort, rien de ce qu'elle vend ne se gagne en jeu, et rien de ce qui se gagne en jeu ne s'y achète. Une pièce achetée peut [se revendre à un autre joueur](#la-revente-entre-joueurs), contre un or à part : [l'or de style](#lor-de-style). Cet or ne paie que des apparences et du décor ; l'équipement se gagne en jouant. C'est le choix du propriétaire du projet, le 2 janvier 2027. Il remplace celui du 30 décembre 2026, où cet or payait tout, et suit la ligne du GDD : « Pas d'achat de puissance contre argent réel. »
 
-Sommaire : [gamme](#la-gamme), [prix](#les-prix), [règles pour les joueurs](#pour-les-joueurs), [revente](#la-revente-entre-joueurs), [commandes](#commandes-du-client), [serveur](#faits-du-serveur), [protections](#protections), [loi](#ce-que-demande-la-loi), [droits](#droits-sur-les-modèles), [ce qui manque](#ce-qui-manque).
+Sommaire : [gamme](#la-gamme), [prix](#les-prix), [règles pour les joueurs](#pour-les-joueurs), [revente](#la-revente-entre-joueurs), [or de style](#lor-de-style), [commandes](#commandes-du-client), [serveur](#faits-du-serveur), [protections](#protections), [loi](#ce-que-demande-la-loi), [droits](#droits-sur-les-modèles), [ce qui manque](#ce-qui-manque).
 
 ## Première collection
 
-Aucune pièce n'est terminée : les soixante-six sont encore à l'état `brief`. Les six épées viennent d'abord, une par atelier ; leurs formes et leurs matières s'écrivent en code, et arrivent dans une autre pull request. Leurs images, leurs fichiers et leurs mesures seront listés ici une fois chaque épée relue de près.
+Aucune pièce n'est terminée : les soixante-six sont encore à l'état `brief`. Les six épées viennent d'abord, une par atelier ; leurs formes et leurs matières s'écrivent en code, et arrivent dans une autre pull request. Leurs images, leurs fichiers et leurs mesures seront listés ici une fois chaque épée relue de près. Leur rendu suit la direction photoréaliste décidée le 1er janvier 2027 : des matières qui ont vécu, à leur échelle réelle, sans aspect neuf ni plastique.
 
 ## La gamme
 
@@ -43,19 +43,21 @@ Elles se vendent une seule fois, entre deux dates, et ne reviennent jamais à la
 
 Leurs dates sont vides aujourd'hui. Elles se fixent quand la boutique ouvre.
 
-### Cinq signes qui ne s'achètent pas
+### Sept signes qui ne s'achètent pas
 
-En croisant quelqu'un, on doit savoir ce qu'il a fait et ce qu'il a acheté. Ces signes sont gardés pour ce qui se gagne :
+En croisant quelqu'un, on doit savoir ce qu'il a fait et ce qu'il a acheté. Ces signes sont gardés pour ce qui se gagne. Leur liste vient de l'histoire du jeu, et le contrôle compare les deux dès que `design/data/evolution.json` est là :
 
 | Signe | Ce qu'il dit |
 |---|---|
 | Des plaques de mue portées sur le corps | le niveau |
-| Un fil lumineux dans les coutures ou autour de l'arme | les exploits |
+| Un fil lumineux dans les coutures, dans les plaques ou autour de l'arme | les exploits |
 | Une cordelette à nœuds à la ceinture | l'ancienneté |
 | Un bouton dépareillé en trop | la première année |
+| De petites pièces cousues en rang sur la manche gauche | les villes connues |
+| Des pas mouillés loin de l'eau | le titre « Pleine mer » |
 | Un titre sous le nom | les titres gagnés |
 
-Le contrôle lit les noms et les descriptions, pas les modèles 3D. Une personne vérifie donc ces cinq signes sur chaque modèle.
+Le contrôle lit les noms et les descriptions, pas les modèles 3D. Une personne vérifie donc ces sept signes sur chaque modèle.
 
 ### Les étapes d'une pièce
 
@@ -64,7 +66,7 @@ Le contrôle lit les noms et les descriptions, pas les modèles 3D. Une personne
 | `brief` | Le nom, l'aspect et le détail sont écrits. C'est l'état des idées |
 | `concept_review` | Le dessin est relu : originalité, marque de l'atelier, signes réservés |
 | `mesh_draft` | Un premier modèle existe. La clé `source` dit de quel fichier du dépôt il vient, et `rights_review` où en est la relecture de ses droits. Sans elles, le contrôle échoue |
-| `tech_review` | Budget du [pipeline 3D](ASSET_PIPELINE.md), textures et prise en main. Une arme garde la longueur et la silhouette de sa classe |
+| `tech_review` | Budget du [pipeline 3D](ASSET_PIPELINE.md), textures et prise en main. Une arme garde la longueur et la silhouette de sa classe. Rien ne traverse rien : ni le corps, ni l'arme, ni une autre pièce, ni le décor. Une seule étoffe flotte à la fois, et la fiche dit où passent les jambes |
 | `game_test` | Essayée en jeu : un adversaire reconnaît l'arme au premier regard, et rien ne gêne la vue |
 | `approved` | Droits relus (`rights_review` à `done`). Vendable le jour où la boutique ouvre |
 
@@ -108,48 +110,87 @@ Sources, lues le 30 décembre 2026 : [World of Warcraft](https://mein-mmo.de/en/
 | Voir les autres | L'origine est toujours dite : « Vient de la boutique ». Une option montre tout le monde en apparence de base, effets compris |
 | Effets | Qui se bat n'en montre pas et n'en voit pas |
 | Perdre | Jamais. Une pièce achetée est liée au compte : elle ne tombe pas à la mort et ne se prend pas dans une zone dangereuse. Si l'arme tombe, l'apparence reste et revient sur la prochaine |
-| Revendre | À un autre joueur, contre de l'or du jeu. Ni échange, ni don, ni argent réel |
+| Revendre | À un autre joueur, contre de l'or de style, qui paie des apparences et du décor. Ni échange, ni don, ni argent réel |
 | Pièce retirée de la vente | Elle reste à ceux qui l'ont |
 
 Ce qui n'existe pas, et que le contrôle refuse : monnaie de boutique, or changé en argent, tirage au sort, compte à rebours, stock limité, promotion, relance, pastille « nouveau ».
 
 ## La revente entre joueurs
 
-C'est la seule façon qu'une pièce achetée change de mains, et seul son propriétaire peut le décider. L'or reçu est de l'or ordinaire. Il ne redevient jamais de l'argent.
+C'est la seule façon qu'une pièce achetée change de mains, et seul son propriétaire peut le décider. Le vendeur reçoit de l'[or de style](#lor-de-style), jamais de l'or ordinaire ni de l'argent.
 
 | Règle | Valeur | Raison |
 |---|---|---|
 | Avant de revendre | 30 jours, que la pièce vienne de la boutique ou d'un joueur | Le délai pour changer d'avis est passé, et acheter pour revendre aussitôt ne sert à rien |
-| Vendre | Un adulte, au niveau 8 ou plus, son compte au Comptoir ouvert | L'argent d'un mineur ne devient jamais de l'or |
-| Acheter | Tout le monde dès le niveau 8, avec l'or du Comptoir | Les niveaux et la limite d'envoi sont ceux de la banque du jeu |
+| Vendre | Un adulte, au niveau 8 ou plus, son compte au Comptoir ouvert | L'argent d'un mineur ne devient jamais de l'or, même de style |
+| Acheter | Tout le monde dès le niveau 8, avec l'or de style d'abord, puis celui du Comptoir | C'est le niveau d'un envoi. La limite d'envoi du jour ne compte pas : personne ne reçoit ici d'or ordinaire, et aucun prix permis n'est hors d'atteinte |
 | Ventes | 4 sur 30 jours | Une garde-robe se vide lentement |
-| Or reçu | 2 000 or sur 30 jours. Une pièce plus chère se vend seule | C'est ce qui borne le pouvoir de l'argent |
+| Or reçu | 2 000 or de style sur 30 jours. Une pièce plus chère se vend seule | Qui dépense beaucoup en euros ne rafle pas les pièces des autres |
 | Achats | 8 sur 30 jours | Personne ne vide le marché |
 | Premiers prix | Arme : de 90 à 1 500 or. Tenue ou monture : de 200 à 3 000 or. Maison ou effet : de 60 à 900 or | Tant qu'une pièce s'est trop peu vendue |
 | Prix habituel | Du tiers au triple du prix du milieu, dès 8 ventes conclues en 30 jours. Les 20 dernières comptent | Un prix absurde ne passe pas |
-| Frais | 10 %, détruits | Aucun or n'est créé, et un peu disparaît |
+| Frais | 10 %, détruits, arrondis à l'or supérieur | Aucun or n'est créé, et un peu disparaît |
 | Protection | 7 jours pendant lesquels tout peut être annulé | Un compte volé se rattrape |
 
-**Ce que cela pèse.** Un joueur gagne environ 300 or par semaine dans notre année simulée, avec des joueurs artificiels. 2 000 or valent donc près de sept semaines de jeu. Quatre armes, soit 16 €, peuvent suffire pour les atteindre. C'est toute l'avance que l'argent peut donner en un mois, et un seul nombre la règle : `gold_max`.
+**Ce que cela pèse.** Un joueur gagne environ 300 or par semaine dans notre année simulée, avec des joueurs artificiels. 2 000 or valent donc près de sept semaines de jeu. Quatre armes, soit 16 €, peuvent suffire pour les atteindre. Personne n'en tire d'avance, puisque cet or n'achète ni équipement ni service. La limite sert à autre chose : sans elle, l'argent ferait monter le prix des pièces pour ceux qui les paient en jouant. Un seul nombre la règle : `gold_max`.
 
 **Une vente, dans l'ordre.**
 
 1. Le vendeur choisit une pièce et un prix. L'écran lui montre ce qu'il recevra, frais retirés.
 2. La pièce quitte sa garde-robe pour le marché. Il peut la reprendre tant que personne ne l'a achetée.
 3. Un acheteur paie. Le jeu met son or de côté, et il porte la pièce tout de suite.
-4. Sept jours plus tard, la pièce est à lui pour de bon, l'or arrive chez le vendeur et les frais sont détruits.
+4. Sept jours plus tard, la pièce est à lui pour de bon, l'or de style arrive chez le vendeur et les frais sont détruits.
 
 **Personne ne choisit son vendeur.** L'acheteur voit une ligne par pièce et reçoit l'offre la moins chère, puis la plus ancienne. Aucun des deux n'apprend qui est l'autre. Donner de l'or à quelqu'un en passant par une vente demande donc que personne d'autre ne vende moins cher.
 
 **« Ce n'était pas moi. »** Ce geste annule d'un coup les mises en vente, les ventes et les achats encore réversibles. Les pièces et l'or reviennent. La revente du compte se ferme alors 30 jours, et deux fois plus longtemps à chaque nouvel appel : c'est un secours, pas une façon d'emprunter une pièce.
 
-**Un achat remboursé ou contesté.** Tant que la vente est réversible, la pièce est rappelée et l'acheteur retrouve son or. Ensuite elle reste à l'acheteur, qui l'a payée de bonne foi. Le remboursement attend alors une personne, qui lit combien d'or la pièce a rapporté. Si le paiement est contesté auprès de la banque, le vendeur ne peut plus rien vendre et l'or de ses ventes récentes attend lui aussi.
+**Un achat remboursé ou contesté.** Tant que la vente est réversible, la pièce est rappelée et l'acheteur retrouve son or. Ensuite elle reste à l'acheteur, qui l'a payée de bonne foi. Le remboursement attend alors une personne, qui lit combien d'or la pièce a rapporté. Si le paiement est contesté auprès de la banque, le vendeur ne peut plus rien vendre et l'or de ses ventes récentes attend lui aussi. Et si le vendeur et l'acheteur étaient la même personne, avec une carte volée, l'équipe peut reprendre la pièce (`seize`) ; c'est une décision, jamais une règle.
 
 **L'histoire d'un exemplaire.** Tout le monde voit sa date de première vente et le nombre de ses propriétaires, sans aucun nom. L'équipe peut relire la suite des comptes dans le journal.
 
 **Pourquoi pas le marché ordinaire.** Il ne connaît que des objets que l'on porte, que l'on perd à la mort et que l'on pille. Une pièce achetée n'en est pas un. Elle a son propre carnet d'offres, avec la même banque et le même grand livre.
 
-**Ce que ces règles n'empêchent pas.** Une pièce de passage peut valoir plus cher chaque mois, puisque la fourchette suit le prix habituel : c'est voulu. Quelqu'un qui tient la moitié des ventes d'une pièce peut en déplacer le prix ; un compte n'en vend qu'une par mois, il faudrait donc beaucoup de comptes. Et aucun de ces nombres n'a été essayé avec de vrais joueurs.
+**Ce que ces règles n'empêchent pas.** Une pièce de passage peut valoir plus cher chaque mois, puisque la fourchette suit le prix habituel : c'est voulu. Quelqu'un qui tient la moitié des ventes d'une pièce peut en déplacer le prix ; un compte n'en vend qu'une par mois, il faudrait donc beaucoup de comptes. Deux complices peuvent s'entendre et se payer hors de cette revente : aucune règle ne l'interdit sans interdire aussi les cadeaux. L'équipe reçoit donc la liste des ventes dont l'acheteur et le vendeur se donnent aussi de l'or (`gifts`). Elle se lit chaque semaine, car le jeu ne garde ces traces que quelques jours ; elle ne prouve rien et ne bloque rien. Enfin, aucun de ces nombres n'a été essayé avec de vrais joueurs.
+
+### L'or de style
+
+C'est l'or que reçoit un vendeur. Il dort dans un coffre à part, un par personne, que tous ses personnages partagent. Il n'est dans aucun sac ni sur aucun compte du Comptoir : il ne tombe pas à la mort, et aucune taxe de garde ne le touche.
+
+| Il paie | Il ne paie jamais |
+|---|---|
+| Une apparence vendue par un autre joueur | Un objet, une arme, un soin, une recette, une réparation |
+| Une finition de mur ou de sol dans une maison | Une maison, une pièce de plus, un coffre, un enclos, un animal |
+| | Un envoi, un troc, une guilde |
+| | Une pièce de la boutique, qui ne se paie qu'en euros |
+
+Une finition y a droit parce qu'elle ne se revend pas, ne se rembourse pas et ne sert qu'à être vue. La liste tient en une ligne, `DECOR` dans `tools/shop/till.py`. Y ajouter un décor demande un essai qui prouve ces trois choses.
+
+**Il paie en premier**, puisqu'il sert à moins de choses. Le reste vient du Comptoir pour une apparence, ou de l'or porté sur soi pour une finition. L'écran dit toujours comment : « 300 or de style et 200 or du Comptoir ». Un achat annulé rend chaque part là d'où elle venait.
+
+**Un vendeur ne reçoit que de l'or de style**, même quand l'acheteur paie en or ordinaire. Sinon une pièce payée en euros deviendrait une arme en une vente. Aucun geste ne change l'or de style en or ordinaire.
+
+Chaque détour a son essai, dans `tests/shop/test_style.py`. La même demande y est faite deux fois : avec l'or de style seul, elle est refusée ; avec juste ce qu'il faut d'or ordinaire, elle passe, et le coffre n'a pas bougé.
+
+| Détour | Ce qui arrive | Essai |
+|---|---|---|
+| Le déposer, le retirer ou l'envoyer par la banque | Le Comptoir ne voit pas ce coffre | `test_the_bank` |
+| Le ranger dans un coffre partagé | Refusé | `test_a_coffer` |
+| Le donner à une guilde, ou en fonder une | Refusé | `test_a_guild` |
+| Acheter au marché ordinaire | Refusé | `test_the_market` |
+| Payer un marchand | Refusé | `test_the_merchant` |
+| Payer un artisan | Refusé | `test_a_craft` |
+| Faire réparer | Refusé | `test_a_repair` |
+| Acheter une maison, une pièce ou un enclos | Refusé | `test_a_house_its_rooms_and_a_pen` |
+| Le troquer | Refusé. Le troc est dans une autre pull request : cet essai se joue dès qu'il est là | `test_the_barter` |
+| Acheter une pièce, puis la revendre | L'or rendu est encore de l'or de style | `test_a_second_resale` |
+| Acheter, puis annuler, de quatre façons | Chaque part revient d'où elle venait | `test_a_purchase_undone` |
+| Un achat que le jeu refuse | Rien n'est pris | `test_a_purchase_refused` |
+| Mourir pour que quelqu'un le ramasse | Rien ne tombe | `test_a_death` |
+| Revendre la maison que l'on a décorée | La finition n'est pas remboursée | `test_a_finish_never_comes_back_as_gold` |
+| Changer de personnage | C'est le même coffre | `test_all_the_characters_of_a_person_share_one_chest` |
+| Profiter d'une panne | La même histoire, coupée à chaque écriture, finit pareil | `test_a_breakdown_at_any_write` |
+| Un geste auquel personne n'a pensé | Toutes les commandes du jeu sont jouées au hasard, celles qui viendront comprises | `test_every_command_of_the_game` |
 
 ## Commandes du client
 
@@ -172,14 +213,16 @@ Les heures rendues sont universelles, par exemple `2027-01-21T00:00:00Z` : l'éc
 | `shop.wear` | pièce | apparences portées | Pas pendant un combat · Cette pièce n'est pas à toi · Cette apparence va à une autre arme que la tienne · Cet objet se pose dans la maison, il ne se porte pas |
 | `shop.remove` | pièce | apparences portées | Tu ne portes pas cette pièce |
 | `shop.base_looks` | vrai ou faux | le choix enregistré | aucun |
-| `resale.browse` | aucun | une offre par pièce : prix écrit, nombre d'offres (`count`), prix habituel (`usual`), date de première vente (`made`), nombre de propriétaires (`hands`). Et l'or du Comptoir (`purse`), les achats qui restent (`left`), ce qui empêche d'acheter (`bar`) | aucun |
-| `resale.mine` | aucun | ses pièces avec leur fourchette écrite (`range`) et ce qui empêche de les vendre (`bar`), ses ventes et ses achats avec leur phrase d'état, ses limites en une phrase, et si « Ce n'était pas moi » a quelque chose à annuler (`recover`) | aucun |
+| `resale.browse` | aucun | une offre par pièce : prix écrit, avec quel or il se paierait (`pays`), ce qui manque pour le payer (`bar`), nombre d'offres (`count`), prix habituel (`usual`), date de première vente (`made`), nombre de propriétaires (`hands`). Et tout l'or qui peut payer (`purse`), sa part d'or de style (`style`), les deux en une phrase (`purse_text`), les achats qui restent (`left`), ce qui empêche tout achat (`bar`). Hors du jeu, l'or est inconnu : `purse` et `style` sont vides, et la phrase le dit | aucun |
+| `resale.mine` | aucun | ses pièces avec leur fourchette écrite (`range`) et ce qui empêche de les vendre (`bar`), ses ventes et ses achats avec leur phrase d'état, ce qu'une vente rapporte (`gain`) ou comment un achat a été payé (`paid`), son or de style (`style`, écrit dans `style_text`), ses limites en une phrase, et si « Ce n'était pas moi » a quelque chose à annuler (`recover`) | aucun |
 | `resale.sell` | pièce, prix en or, somme que l'écran a promise au vendeur | la vente | Vendre est réservé aux adultes · Tu as déjà … sur … jours · Cette pièce se revend à partir du … · Cette pièce est déjà en vente · Pour cette pièce, le prix va de … à … · Avec tes autres ventes, cela ferait plus de … sur … jours · Les frais ont changé · Pas pendant un combat · La revente s'ouvre au niveau … · Ton compte au Comptoir est verrouillé |
 | `resale.cancel` | vente | la vente, arrêtée | Cette vente est déjà conclue ou arrêtée |
-| `resale.buy` | pièce, prix en or lu à l'écran | l'achat | Tu as déjà cette pièce, ou ta commande est en cours · Personne ne vend cette pièce · Le prix a changé · Il te manque … au Comptoir · Cet achat passe ta limite d'envoi · L'achat n'a pas abouti : rien n'a été payé |
+| `resale.buy` | pièce, prix en or lu à l'écran | l'achat | Tu as déjà cette pièce, ou ta commande est en cours · Personne ne vend cette pièce · Le prix a changé · Il te manque … au Comptoir · Tu as déjà … sur … jours · Pas pendant un combat · La revente s'ouvre au niveau … · Ton compte au Comptoir est verrouillé · L'achat n'a pas abouti : rien n'a été payé |
 | `resale.recover` | aucun | ce qui a été annulé, et le jour où la revente se rouvre | Aucune vente ni aucun achat récent à annuler |
 
-**L'écran n'a rien à calculer.** Chaque somme arrive en centimes et déjà écrite, par exemple « 4 € TTC ». Un nom de pièce tient en 24 caractères, un texte en 84. L'image d'une pièce porte son identifiant : `shop_headband_sword.png`. Si le prix d'un devis n'est plus celui de la vitrine, c'est celui du devis qui compte : l'écran le montre et redemande un accord.
+**L'écran n'a rien à calculer.** Chaque somme arrive en centimes et déjà écrite, par exemple « 4 € TTC ». Un nom de pièce tient en 24 caractères, un texte en 84. L'image d'une pièce porte son identifiant : `shop_headband_sword.png`. Si le prix d'un devis n'est plus celui de la vitrine, c'est celui du devis qui compte : l'écran le montre et redemande un accord. Une seule exception : pendant qu'un vendeur choisit son prix, l'écran lui montre aussitôt ce qu'il recevra. Les frais sont `fee_percent` pour cent de ce prix, arrondis à l'or supérieur ; s'il se trompe, le serveur refuse.
+
+**L'or de style se montre à part**, jamais additionné à l'or ordinaire sans le dire. Une finition de maison reste une commande du jeu, `estate.style` : l'or de style y passe d'abord, sans rien demander de plus au joueur.
 
 Un dépassement de plafond dit ce qu'il reste, par exemple « Il te reste 2 € sur le plafond de ce mois ». Quand la boutique est fermée, plafond, devis et commande répondent « La boutique est fermée. » Lire ses achats, se rétracter et porter ses pièces restent possibles. La revente se ferme avec elle ; une vente déjà faite va à son terme, et chacun peut encore reprendre ce qu'il a mis en vente.
 
@@ -197,7 +240,8 @@ Un dépassement de plafond dit ce qu'il reste, par exemple « Il te reste 2 € 
 | `notify(heure, signature, corps)` | À chaque message du prestataire. Répondre « reçu » seulement après l'enregistrement |
 | `refunds()` | Toutes les heures. Chaque ligne porte une clé (`key`) à donner au prestataire : redemandée, elle ne rembourse pas deux fois. Une ligne dont `review` est rempli attend une personne |
 | `reconcile(relevé, début, fin)` | Une fois par jour, avec le relevé du prestataire |
-| `to_review()`, `decide(rôle, décision, sujet, motif)` | L'équipe, avec `accept`, `cancel`, `write_off` ou `thaw`. `stuck` y montre les gestes que le jeu n'a pas pu faire. Une commande dont une pièce a été revendue le dit, avec l'or rapporté |
+| `resale.replay()` | À chaque démarrage du serveur du jeu, avant d'y laisser entrer quelqu'un. Il redemande au jeu les gestes qu'une panne a pu lui faire oublier. S'il n'a rien oublié, rien ne bouge |
+| `to_review()`, `decide(rôle, décision, sujet, motif)` | L'équipe, avec `accept`, `cancel`, `write_off`, `thaw` ou `seize`. `stuck` montre les gestes que le jeu n'a pas pu faire, `slips` les achats payés dans le jeu que la boutique ne connaît pas, et `gifts` les ventes à relire chaque semaine. Une commande dont une pièce a été revendue le dit, avec l'or de style rapporté |
 | `resale.history(exemplaire)` | L'équipe, pour relire la suite des propriétaires d'un exemplaire |
 | `renew(catalogue)` | À chaque nouvelle version de la gamme |
 | `head()` | Une fois par jour, pour copier la tête du journal hors de ce serveur |
@@ -211,7 +255,9 @@ Un dépassement de plafond dit ce qu'il reste, par exemple « Il te reste 2 € 
 
 Une boutique en panne n'empêche personne de jouer : la dernière liste reçue suffit.
 
-**La caisse de la revente** (`tools/shop/till.py`) tourne du côté du jeu, à côté de la banque. La boutique ne lui demande que trois gestes : `take` met l'or d'un acheteur de côté, `pay` le verse au vendeur et détruit les frais, `back` le rend. Chaque demande porte une référence qui ne sert qu'une fois. Si le jeu ne répond pas, la demande reste notée et repart au battement suivant ; il répond la même chose et ne paie jamais deux fois. Sans caisse, rien ne se revend.
+**La caisse de la revente** (`tools/shop/till.py`) tourne du côté du jeu, à côté de la banque. La boutique ne lui demande que trois gestes : `take` met le prix de côté et dit quelle part était de l'or de style, `pay` verse son or de style au vendeur et détruit les frais, `back` rend chaque part d'où elle venait. Chaque demande porte un bon, dont le numéro est tiré au hasard. Un bon ne répond qu'au même achat : même acheteur, même vendeur, même prix, même exemplaire. Si le jeu ne répond pas, la demande reste notée et repart au battement suivant ; il répond la même chose et ne paie jamais deux fois. Sans caisse, rien ne se revend.
+
+**Deux branchements à faire par le serveur.** `Till(bank, estates)` prend place dans `estates.spend` : c'est ainsi qu'une finition se paie en or de style. Et `trails.account` doit rendre le compte de chaque personnage ; sans lui, chaque personnage aurait son propre coffre.
 
 ## Protections
 
@@ -227,6 +273,7 @@ Une boutique en panne n'empêche personne de jouer : la dernière liste reçue s
 - **Paiement contesté auprès de la banque.** Les apparences partent et les achats du compte attendent une décision.
 - **Journal scellé.** Chaque ligne contient l'empreinte de la précédente. L'audit refait les comptes à partir du journal.
 - **Deux livres séparés.** Les pièces sont dans la boutique, l'or dans le jeu. Aucun or n'est créé, il ne redevient jamais de l'argent, et il n'achète rien à la boutique. Entre joueurs, il passe par une seule porte, bornée.
+- **Un or qui reste à part.** Seule la caisse sait nommer les coffres de style ; un test le vérifie dans tout le code du jeu. L'audit refait chaque coffre à partir des ventes : 1 or de trop se voit.
 - **Une revente se tente, elle ne se perd pas.** Décision et geste demandé au jeu sont écrits ensemble. Un essai coupe le programme à chacune des écritures d'une histoire complète, l'une après l'autre : tout finit pareil.
 - **Peu de données.** Ni nom, ni carte, ni adresse, ni date de naissance. Une commande garde seulement qui pouvait décider, un adulte ou un parent. Celle d'un autre compte répond comme une commande qui n'existe pas.
 - **Décisions signées.** Une personne de l'équipe agit sous un rôle, avec un motif, et le journal les garde.
@@ -251,8 +298,8 @@ Une boutique en panne n'empêche personne de jouer : la dernière liste reçue s
 | Accord d'un parent pour les données personnelles avant 15 ans | La boutique ne demande aucune donnée. L'accord vient du service des comptes, à construire | [CNIL](https://cnil.fr/fr/recommandation-4-rechercher-le-consentement-dun-parent-pour-les-mineurs-de-moins-de-15-ans) |
 | Un médiateur de la consommation | Il fait partie de l'identité du vendeur, sans laquelle la boutique ne s'ouvre pas | [Ministère de l'Économie](https://www.economie.gouv.fr/mediation-conso), page que nous n'avons pas pu ouvrir |
 | TVA du pays du joueur | Pas calculée : c'est une condition d'ouverture | [Guichet unique](https://www.impots.gouv.fr/professionnel/jutilise-le-guichet-unique-tva-ioss-oss) |
-| Régime des jeux à objets monétisables, loi SREN : un hasard, une dépense, et des objets que l'on peut céder contre de l'argent | Hors champ à notre lecture : rien n'est tiré au sort, et une pièce ne se cède que contre de l'or du jeu, qui ne ressort jamais en argent. À faire confirmer, puisque la revente existe | [Bird & Bird](https://cm.twobirds.com/en/insights/2025/france/loi-sren-nouvelle-definition-et-nouveau-regime-pour-les-jeux-a-objets-numeriques-monetisables-jonum), [National Law Review](https://natlawreview.com/article/french-experimental-framework-games-monetisable-digital-objects-so-called-jonum) |
-| Monnaies de jeu : principes européens du 21 mars 2025, qui guident les autorités sans être une loi | Aucune monnaie intermédiaire, tout est en euros | [Commission européenne](https://commission.europa.eu/document/8af13e88-6540-436c-b137-9853e7fe866a_en) |
+| Régime des jeux à objets monétisables, loi SREN : un hasard, une dépense, et des objets que l'on peut céder contre de l'argent | Hors champ à notre lecture : rien n'est tiré au sort, et une pièce ne se cède que contre un or qui ne paie que du décor et ne ressort jamais en argent. À faire confirmer, puisque la revente existe | [Bird & Bird](https://cm.twobirds.com/en/insights/2025/france/loi-sren-nouvelle-definition-et-nouveau-regime-pour-les-jeux-a-objets-numeriques-monetisables-jonum), [National Law Review](https://natlawreview.com/article/french-experimental-framework-games-monetisable-digital-objects-so-called-jonum) |
+| Monnaies de jeu : principes européens du 21 mars 2025, qui guident les autorités sans être une loi | La boutique ne vend aucune monnaie, tout y est en euros. L'or de style ne s'achète pas : il vient d'une vente entre joueurs. À faire confirmer | [Commission européenne](https://commission.europa.eu/document/8af13e88-6540-436c-b137-9853e7fe866a_en) |
 
 **À faire valider.** Quatre choix sont les nôtres : exiger la renonciation au second achat d'une pièce rendue, l'appliquer à tout un ensemble qui contient cette pièce, demander qu'un ensemble se rende en entier, et laisser à son acheteur une pièce revendue dont l'achat d'origine est ensuite contesté. De plus, les pages lues sur le bouton de rétractation ne parlent pas des achats faits depuis un jeu : nous l'appliquons par prudence.
 
@@ -260,7 +307,7 @@ Une boutique en panne n'empêche personne de jouer : la dernière liste reçue s
 
 | Projet | Ce qu'il prévoit | Dans le modèle |
 |---|---|---|
-| [Digital Fairness Act](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A52026PC1100), proposition du 11 novembre 2026 | Un mineur a moins de 18 ans. Pas de « payer pour gagner » proposé aux mineurs. Hasard payant, monnaies payantes, rareté affichée et relances encadrés | Ni hasard, ni monnaie payante, ni relance. L'argent d'un mineur ne devient jamais de l'or, puisqu'il ne peut pas vendre ; celui d'un adulte le peut, dans les limites de la revente. Une pièce de passage dit sa date de fin en une phrase. Ces deux points sont à relire si le texte est adopté |
+| [Digital Fairness Act](https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX%3A52026PC1100), proposition du 11 novembre 2026 | Un mineur a moins de 18 ans. Pas de « payer pour gagner » proposé aux mineurs. Hasard payant, monnaies payantes, rareté affichée et relances encadrés | Ni hasard, ni monnaie payante, ni relance. L'argent d'un mineur ne devient jamais de l'or, puisqu'il ne peut pas vendre ; celui d'un adulte ne devient que de l'or de style, qui ne rend pas plus fort. Une pièce de passage dit sa date de fin en une phrase. Ces deux points sont à relire si le texte est adopté |
 | [EU KIDS Act](https://eur-lex.europa.eu/legal-content/EN/TXT/PDF/?uri=CELEX%3A52026PC0681), proposition du 17 septembre 2026 | Jeux en ligne : ni récompense de présence, ni punition d'absence, réglages sûrs dès le départ | La boutique ne récompense, ne punit et ne relance personne. Les dépenses sont fermées au départ |
 
 Ces textes peuvent encore changer. Les relire avant l'ouverture.
@@ -286,9 +333,10 @@ Description seulement : aucune sauvegarde n'est écrite, conformément à la dé
 | Commandes | commande | compte, pièces avec leur nom et leur prix du jour, somme, monnaie, heures, texte du bouton, version des conditions, accords, qui pouvait décider, plafond et dépenses à cet instant, état annoncé, reçu, rendu, dû, motif de clôture, alerte |
 | Réglages du compte | compte | plafond, hausse demandée et son heure, achats suspendus, pièces déjà rendues, réouverture de la revente et nombre de secours demandés |
 | Exemplaires qui ont changé de mains | commande et pièce | propriétaire, depuis quand, nombre de propriétaires |
-| Ventes entre joueurs | vente | exemplaire, vendeur, personnage payé, prix, frais, heures, état, acheteur, personnage qui paie, motif d'arrêt |
-| Gestes demandés au jeu | référence | geste, personnage, or. Jusqu'à sa réponse |
-| Réponses de la caisse, du côté du jeu | référence | état, personnage qui paie, or qui attend. À garder : c'est ce qui empêche un second paiement |
+| Ventes entre joueurs | vente | exemplaire, vendeur, personnage payé, prix, frais, heures, état, numéro du bon, acheteur, personnage qui paie, part payée en or de style, motif d'arrêt |
+| Gestes demandés au jeu | bon | geste, personnages, or, exemplaire. Jusqu'à sa réponse |
+| Bons de la caisse, du côté du jeu | bon | état, qui paie, qui est payé, prix, part payée en or de style, or versé, exemplaire, heure. Pour toujours : c'est ce qui empêche un second paiement, et l'audit en refait les coffres |
+| Or de style, du côté du jeu | personne | contenu du coffre, et ce qu'elle a dépensé en décor depuis toujours |
 | Dernières ventes conclues | pièce, vente | heure, prix. Une fenêtre de trente jours |
 | Dates annoncées | pièce de passage | premier et dernier jour. Pour toujours |
 | Âge et accord d'un parent | compte | à redemander au service des comptes, pas à copier |
@@ -305,7 +353,10 @@ Les apparences possédées, le marché affiché et les index par compte se recal
 
 **Ordre dans une transaction.** Lire la clé de demande ; verrouiller la ligne du compte, puis celle de la commande ; vérifier ; écrire commande, journal et résultat ensemble ; valider ; répondre seulement après. Un message du prestataire suit le même ordre : deux messages du même achat passent l'un après l'autre.
 
-**Après un arrêt brutal.** Relancer `audit()`, comparer la tête du journal à la copie gardée ailleurs avec `follows()`, puis demander le relevé de la période avant de rouvrir les achats.
+**Après un arrêt brutal.** Relancer `audit()`, comparer la tête du journal à la copie gardée ailleurs avec `follows()`, puis demander le relevé de la période avant de rouvrir les achats. La boutique et le jeu tiennent deux livres, et l'un peut revenir sans l'autre à une copie plus ancienne :
+
+- **Le jeu revient seul**, le cas le plus probable. L'acheteur aurait alors la pièce et son or, et le vendeur rien. `resale.replay()` redemande chaque geste oublié, du plus ancien au plus récent. Si le prix n'est plus là, une vente encore réversible s'annule et chacun garde ce qu'il avait. Une vente déjà conclue attend une personne dans `stuck`, qui la solde avec `write_off`.
+- **La boutique revient seule.** Des achats payés dans le jeu lui sont inconnus. L'audit le dit (« achat payé dans le jeu et inconnu ici ») et `slips` les montre un par un. `accept` règle chacun : l'or qui attendait encore revient à l'acheteur, celui qui est déjà versé ne bouge plus tout seul. Un ancien bon ne paie jamais un nouvel achat.
 
 ## Ce qui est vérifié
 
@@ -317,7 +368,9 @@ python -m tests.shop.broken_rules
 
 - **Le contrôle** refuse une statistique, un prix à part, une clé inconnue, un mot de rang, de rareté, d'urgence, de hasard, de puissance ou de combat, un signe réservé, un nom déjà pris ou écarté, un nom qui se termine comme celui d'un habitant, et toute pièce citée ailleurs dans `design/` : butin, recette, quête ou marchand.
 - **Les tests** comptent des essais écrits du point de vue d'un tricheur, et douze vies de 500 gestes tirés au sort avec messages perdus, doublés, en désordre ou falsifiés. L'audit est vide après chaque geste, et l'argent gardé par le faux prestataire est celui des pièces gardées.
-- **Huit autres vies** sont reliées à une vraie partie, avec sa banque : ventes, vols de compte, achats contestés, jeu en panne au moment de payer. Après chaque geste, chaque exemplaire est à un seul endroit et l'or de chacun est exactement celui de ses achats et de ses ventes.
+- **Dix autres vies** sont reliées à une vraie partie, avec sa banque : ventes, finitions, vols de compte, achats contestés, jeu en panne au moment de payer. Après chaque geste, chaque exemplaire est à un seul endroit, et les deux ors de chacun sont exactement ceux de ses achats et de ses ventes.
+- **Six vies où le serveur du jeu tombe** et repart d'une copie vieille de quelques heures ou de quelques jours. Aucune pièce n'est gratuite et aucun or n'est payé deux fois.
+- **Toutes les commandes du jeu**, jouées au hasard par des joueurs qui ont d'abord de l'or de style et pas un or ordinaire, puis les deux : seule `estate.style` touche à un coffre, au prix exact.
 - **Les règles cassées** : le dernier programme retire chaque règle du code, une par une, et vérifie qu'un test s'en aperçoit.
 - **Ce document** est relu par un test : noms, prix, commandes et refus sont ceux du code.
 - Entre 5 000 et 7 500 achats par seconde sur un seul cœur, signature comprise, en mémoire. Une vraie base de données sera bien plus lente.
@@ -366,6 +419,7 @@ Tout est dans `design/data/paid_shop.json`. Hors de ces bornes, le fichier est r
 - **Une contestation gagnée** : la banque rend l'argent au vendeur, mais le modèle ne sait pas rendre la pièce. Une personne doit régler le cas.
 - **Un paiement dans une autre monnaie** est retenu, puis remboursé à la main.
 - **L'or déjà versé** pour une pièce dont l'achat est contesté après coup ne se reprend pas tout seul. Le compte est suspendu et une personne décide.
-- **Un essai de mort en zone dangereuse** avec une apparence achetée. La règle du butin perdu s'écrit dans une autre partie du projet ; ici, une pièce achetée n'est dans aucun sac, elle n'a donc rien à laisser tomber.
+- **Le troc et la mort.** Ils s'écrivent dans une autre pull request. Les deux essais sont prêts ici et passent sur une réunion des deux branches, faite à part ; ils se joueront d'eux-mêmes dès qu'elles seront ensemble.
+- **Plus de décor à payer en or de style.** Aujourd'hui, seules les finitions de murs et de sols s'y prêtent : tout autre objet du jeu se revend ou sert à quelque chose.
 - **Des prix en or essayés avec de vrais joueurs.** Les premières bornes viennent d'une année simulée.
 - **Une base de données** avec un index par échéance : l'horloge relit aujourd'hui toutes les commandes.

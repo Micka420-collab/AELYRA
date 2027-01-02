@@ -53,6 +53,9 @@ def problems(catalog, design=DESIGN):
     for row in (*catalog.products.values(), *catalog.workshops.values(), *catalog.bundles.values()):
         ok(plain(row["name"]) not in strings, "%s : « %s » existe déjà dans le jeu" % (row["id"], row["name"]))
         ok(not any(word.endswith(endings) for word in plain(row["name"]).split()), "%s : « %s » se termine comme un nom de personnage" % (row["id"], row["name"]))
+    # Les signes de ce qui se gagne s'écrivent avec l'histoire : un signe ajouté là-bas doit l'être ici, sinon il pourrait se vendre.
+    earned = {sign["id"] for sign in tables.get("data/evolution.json", {}).get("signs", ())}
+    ok(not earned or earned == {sign["id"] for sign in catalog.rules["reserved_signs"]}, "les signes réservés ne sont pas ceux de « evolution.json »")
     for p in catalog.products.values():
         ok("source" not in p or (ROOT / p["source"]).exists(), p["id"] + " : « source » ne mène à rien")
     return bad

@@ -616,7 +616,7 @@ class StaffTest(Case):
         self.assertEqual(self.d.tell(unpaid, "Succeeded"), "unknown")                     # l'argent, lui, n'est pas perdu : une personne le voit
         self.assertEqual(list(self.s.to_review()["strays"]), [unpaid])
         self.d.decide("accept", unpaid)
-        self.assertEqual(self.s.to_review(), {"orders": {}, "strays": {}, "frozen": {}, "stuck": {}})
+        self.assertEqual(self.s.to_review(), {"orders": {}, "strays": {}, "frozen": {}, "stuck": {}, "slips": {}, "gifts": {}})
 
     def test_the_last_day_is_whole(self):
         failed = self.d.order(STAFF)
