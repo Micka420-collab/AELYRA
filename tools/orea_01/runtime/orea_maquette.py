@@ -146,9 +146,11 @@ EXPLORATION=noeud('CanvasPanel','Exploration',enfants=[
         image('BoussoleCadre','Boussole',1356.7,2.7,180.,180.),
         *[ligne('Boussole'+c,x,y,24.,24.,15.5,CLAIR,'gras',CENTRE,c,ombre=False)
           for c,x,y in (('N',1446.7,20.2),('E',1518.7,92.2),('S',1446.7,164.2),('O',1374.7,92.2))]]),
-    bulle('Avis',(.5,0.),(.5,0.),768.,24.,glisse=[0.,-12.],contenu=noeud('Border','AvisCadre',texture='Avis',decoupe=[.42,.3125,.42,.6875],taille=[372.,93.],
+    # Slate compte deux fois l'écart entre les marges d'un enfant centré : ici il remplit la plaque. Il découpe
+    # aussi en pixels de la texture : coupée au milieu, la plaque garde sa forme.
+    bulle('Avis',(.5,0.),(.5,0.),768.,24.,glisse=[0.,-12.],contenu=noeud('Border','AvisCadre',texture='Avis',decoupe=[.42,.5,.42,.5],taille=[372.,93.],
         mini=[330.,93.],marge=[84.,13.,84.,45.],enfants=[
-            noeud('ScaleBox','AvisPlace',valign=CENTRE,halign=CENTRE,enfants=[
+            noeud('ScaleBox','AvisPlace',halign=CENTRE,enfants=[
                 noeud('HorizontalBox','AvisRang',enfants=[
                     touche('AvisTouche',14.,24.,valign=CENTRE,retrait=[0.,0.,8.,0.]),
                     image('AvisIcone','ICO_Souffle',l=37.,h=37.,valign=CENTRE,retrait=[0.,-4.,9.,-4.]),
