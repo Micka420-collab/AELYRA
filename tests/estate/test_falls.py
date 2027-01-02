@@ -439,6 +439,48 @@ class TallyTest(FallBase):
             self.w.apply(self.x.settle, self.rid, got["fight"], True, 60, {A: ["thaw_drops"]}, {A: [0, 0]})
         self.w.apply(self.x.settle, self.rid, got["fight"], True, 60, {A: ["thaw_drops"]}, {A: [0, 1]})
 
+    def test_the_length_of_the_fights_is_exact_or_unknown(self):
+        def fight(won, seconds):
+            got = self.w.apply(self.x.begin, self.rid, True)
+            return self.w.apply(self.x.settle, self.rid, got["fight"], won, seconds, {})
+        fight(True, 40)
+        fight(False, 25.5)                                        # une défaite a duré, elle aussi
+        self.assertEqual((self.run_.fought, self.run_.defeats), (65.5, 1))
+        got = self.w.apply(self.x.begin, self.rid, True)
+        for bad in (-1, 86400, "60", None):                       # une issue refusée ne compte pas
+            with self.assertRaises(Refused):
+                self.w.apply(self.x.settle, self.rid, got["fight"], True, bad, {})
+        self.assertEqual(self.run_.fought, 65.5)
+        self.w.apply(self.x.broken, self.rid, got["fight"])       # une panne, et personne ne le sait plus jusqu'à la sortie
+        self.assertIsNone(self.run_.fought)
+        fight(True, 30)
+        self.assertIsNone(self.run_.fought)
+        self.do(A, "dungeon.leave")
+        self.assertEqual(self.x.runs[self.do(A, "dungeon.enter", HOUSE, False)].fought, 0)
+
+    def test_a_fight_counts_as_soon_as_it_begins(self):
+        """Fuir ou perdre le serveur ne l'efface pas : on sait toujours si quelqu'un s'est déjà battu ici."""
+        self.assertEqual(self.run_.begun, 0)
+        self.outside()
+        got = self.w.apply(self.x.begin, self.rid, True)
+        with self.assertRaises(Refused):                          # déjà un combat en cours
+            self.w.apply(self.x.begin, self.rid, True)
+        self.assertEqual(self.run_.begun, 2)
+        self.w.apply(self.x.broken, self.rid, got["fight"])
+        self.w.apply(self.x.begin, self.rid)
+        self.g.truces.enter(A, "orea_refuge")
+        self.assertEqual((self.run_.begun, self.run_.over, self.run_.index), (3, "left", 1))
+
+    def test_the_engine_clock_is_the_length_of_the_fight(self):
+        f = self.w.apply(self.x.begin, self.rid)
+        for _ in range(50):
+            f.step()
+        for u in self.run_.uids:
+            f.units[u].hp, f.units[u].alive = 0, False
+        self.w.apply(self.x.settle, self.rid)
+        self.assertEqual(self.run_.fought, f.now)
+        self.assertGreater(f.now, 2)
+
     def test_who_leaves_during_the_fight_does_not_hold_the_others(self):
         self.do(A, "dungeon.leave")
         self.go(WILD, B)
