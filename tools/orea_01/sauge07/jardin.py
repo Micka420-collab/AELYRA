@@ -1414,11 +1414,11 @@ def JardinierePlantee():
     """Le bac en fleurs : lavande au fond, marguerites devant, lierre qui retombe, un brin presque jusqu'au sol."""
     t = Toile("JardinierePlantee", 977)
     _bac(t)
-    for x, r, z in ((-.50, .20, .32), (-.26, .19, .37), (-.01, .20, .33), (.25, .19, .38), (.49, .20, .32)):
-        s = Toile("s", 980 + int(x * 100))                                   # les touffes s'aplatissent entre le mur et la rue
-        touffe_lavande(s, (0, 0, 0), r, z, 46, 44)
-        for q in s.P:
-            q[:, 1] = np.minimum(q[:, 1] * .80, .147 - .035)
+    for x, r, z in ((-.54, .17, .27), (-.33, .18, .31), (-.12, .18, .29), (.09, .18, .30), (.30, .18, .32), (.51, .17, .27)):
+        s = Toile("s", 980 + int(x * 100))
+        touffe_lavande(s, (0, 0, 0), r, z, 58, 40)
+        for q in s.P:                                                           # serrées entre le mur et la rue : resserrées, jamais écrasées
+            q[:, 1] *= np.where(q[:, 1] > 0, .46, .80)
         t.coud(s, None, (x, .035, .236))
     for x, n in ((-.56, 9), (-.42, 12), (-.22, 11), (-.02, 11), (.18, 11), (.40, 15), (.56, 12)):
         paquerettes(t, (x, -.055, .228), (.15, .13), .22 + .07 * (x > .1), n + 6 * (x > .1), r=(.019, .027))
