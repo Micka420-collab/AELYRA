@@ -27,7 +27,7 @@ FORMES = {
 }
 FICHIER = r"(?i)(\.env(\.(local|production))?|id_(rsa|dsa|ecdsa|ed25519)|\.(pem|key|p12|pfx|ppk|kdbx|jks|keystore))$"     # son nom suffit : chiffré ou non, il n'a rien à faire ici
 # Adresses inventées, dans des essais et des exemples. Une nouvelle se prend dans 192.0.2.0/24, réservé à cet usage ; déjà poussée, elle s'ajoute ici et la relecture juge.
-EXEMPLES = {"10.0.0.2", "10.0.0.4", "10.0.0.5", "10.0.0.12", "100.64.0.10", "100.101.2.3", "192.168.1.4", "192.168.1.20", "192.168.50.10"}
+EXEMPLES = {"10.0.0.2", "10.0.0.3", "10.0.0.4", "10.0.0.5", "10.0.0.12", "100.64.0.10", "100.101.2.3", "192.168.1.4", "192.168.1.20", "192.168.50.10"}
 
 
 def cherche(texte: str, fichier: str = "") -> Iterator[tuple[int, str]]:

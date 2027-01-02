@@ -182,7 +182,7 @@ static void entering() {
     check(b.said.enters.size() == 3, "cent personnes tombées ensemble ne redemandent pas au même instant");
     b.step(1100);
     check(b.said.enters.size() == 4, "mais aucune n'attend");
-    b.seat(); b.link.game_up(b.now, b.last(Event::Seat).n); b.seat("10.0.0.3");
+    b.seat(); b.link.game_up(b.now, b.last(Event::Seat).n); b.seat("192.0.2.3");
     b.step(91'000);
     check(b.said.enters.size() == 5, "une nouvelle place jamais rejointe : on redemande, même si l'ancienne tenait encore");
     b.placed();
