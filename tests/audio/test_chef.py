@@ -14,7 +14,7 @@ sys.path.insert(0, str(RACINE / 'tools'))
 from audio import tables  # noqa: E402
 from audio.repertoire import pieces  # noqa: E402
 
-DRAPEAUX = '-std=c++17 -O2 -Wall -Wextra -Wshadow -Werror -fno-exceptions -fno-rtti -ffp-contract=off'.split()
+DRAPEAUX = '-std=c++17 -O2 -Wall -Wextra -Wshadow -Werror -fno-exceptions -fno-rtti -ffp-contract=off -pthread'.split()
 
 
 def lire(chemin: str):

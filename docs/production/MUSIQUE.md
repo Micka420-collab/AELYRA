@@ -50,7 +50,7 @@ Niveaux des fichiers, toutes couches ouvertes : exploration et ville −28 LUFS,
 
 ## Le chef d'orchestre du jeu
 
-[chef.h](../../native/audio/chef.h) décide quelle musique joue, quelles couches, à quel instant. À chaque battement, le jeu lui décrit la situation (le lieu, l'heure, les ennemis visibles, la vie, le gardien, l'équipe) ; il rend la feuille complète de ce qui doit sonner, avec des instants en heure du serveur. Il ne sait rien d'Unreal : le plugin, la page d'écoute et le mélangeur d'essai lui obéissent de la même façon.
+[chef.h](../../native/audio/chef.h) décide quelle musique joue, quelles couches, à quel instant. À chaque battement, le jeu lui décrit la situation (le lieu, l'heure, les ennemis visibles, la vie, le gardien, l'équipe) ; il rend la feuille complète de ce qui doit sonner, avec des instants en heure du serveur. Il ne sait rien d'Unreal.
 
 - **Le calme** joue deux tours et se tait un tour. Sa place ne dépend que de l'heure : deux joueurs côte à côte entendent la même mesure. Trois formes, tirées au sort sans répétition, évitent que la même promenade revienne.
 - **La nuit**, la couche `nuit` prend la place de la vie et du chant. **Le danger** ouvre `ombre` pour un ennemi visible, entre quarante et douze mètres.
@@ -62,6 +62,14 @@ Niveaux des fichiers, toutes couches ouvertes : exploration et ville −28 LUFS,
 Les règles sont dans [chef.json](../../design/audio/chef.json), écrites à la main. [musiques.json](../../design/audio/musiques.json) vient des partitions : `aelyra_son.py tables` le réécrit, et un essai refuse un fichier en retard. Une règle fausse est refusée avec le fichier, l'endroit et le champ. Un lieu sans musique prête n'est pas dans la liste : il garde ses bruits.
 
 `essai verifier` ([essai.cpp](../../native/audio/essai.cpp)) joue des journées entières, des combats, des boss et des parties au hasard, et contrôle chaque battement. La même partie donne la même feuille avec g++ et clang++. Un battement coûte environ deux microsecondes.
+
+**Les platines.** [platines.h](../../native/audio/platines.h) joue la feuille. C'est un seul mélangeur, écrit en C++ à côté du chef : le jeu et les essais entendent la même chose. Unreal ne garantit pas que plusieurs sons lancés ensemble partent au même échantillon ; ici, toutes les couches viennent du même calcul.
+
+- Chaque pièce se pose sur l'heure du serveur. La carte son dérive un peu : une nouvelle pièce repart toujours de l'heure juste, et une boucle qui s'est éloignée de deux centièmes de seconde y revient par un fondu.
+- Un son pris en route commence à sa vraie place et s'ouvre d'autant plus doucement qu'il est en retard. Un signal en retard part de son début, ou se tait après une demi-seconde.
+- Le fil du son n'attend jamais le jeu, et ne réserve ni ne rend de mémoire. Un fichier abîmé devient un silence, jamais un bruit.
+
+`essai verifier platines` ([essai_platines.cpp](../../native/audio/essai_platines.cpp)) le met à l'épreuve : retards, horloge qui saute, blocs de toutes tailles, deux fils à la fois. Le banc de [rejouer.py](../../tools/audio/rejouer.py) tient les mêmes promesses, écrites à part : sur trois parties entières, les deux donnent le même son à deux millionièmes près.
 
 **Écouter une partie.** Une partie dit ce qui arrive au joueur, seconde par seconde, et jamais quoi jouer. Il y en a trois dans [parties/](../../tools/audio/parties) : une traque aux Sentiers d'Ambre, le Casque rouge à trois, le soir au quai.
 
@@ -131,6 +139,6 @@ Personne dans l'équipe d'agents n'entend. Les instants, les niveaux, les raccor
 
 ## Ensuite
 
-1. Brancher le chef d'orchestre dans Unreal : il manque les platines, l'import des musiques et le lien avec le plugin.
+1. Brancher le chef d'orchestre et ses platines dans Unreal : il manque l'import des musiques et le lien avec le plugin.
 2. Le Pont coupé, puis les autres zones et les onze autres donjons.
 3. Les sons d'interface.

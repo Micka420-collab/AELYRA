@@ -465,7 +465,10 @@ void handed() {
         const auto now = [&] { return kStart + double(mixer.rendered()) / kRate; };
         score.decks[serial % kDecks] = {0, serial, now() - 1, now() - 1, kNever, {1, 1}};
         // Bien plus vite qu'aucun jeu : les bobines manquent parfois, le temps que les anciennes s'éteignent.
-        for (shelf.last = nullptr; !shelf.last; std::this_thread::yield()) mixer.follow(score, now());
+        const auto patience = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+        for (shelf.last = nullptr; !shelf.last && std::chrono::steady_clock::now() < patience; std::this_thread::yield()) mixer.follow(score, now());
+        check(shelf.last != nullptr, "plus aucune bobine ne revient", serial);
+        if (!shelf.last) break;
         const int64_t given = mixer.rendered();
         while (mixer.rendered() < given + 64) {}
         silent += shelf.last->heard == 0;
