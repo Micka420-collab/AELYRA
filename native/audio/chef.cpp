@@ -9,7 +9,7 @@ using world::dmax;
 using world::dmin;
 using world::sat;
 
-constexpr double kSoon = 0.05;       // « tout de suite » : le temps qu'un battement arrive jusqu'au son
+constexpr double kSoon = 0.1;        // « tout de suite » : le temps qu'un battement arrive jusqu'aux oreilles, attaque comprise
 constexpr double kAhead = 2;         // une pièce à venir est donnée deux secondes d'avance, pour que le jeu la prépare
 constexpr double kEarly = 0.12;      // une couche s'ouvre juste avant la barre de mesure : son attaque est entière
 constexpr double kTail = 4;          // ce qui résonne après la dernière note écrite

@@ -49,11 +49,12 @@ struct Situation {
 // Une platine : une pièce, toutes ses couches ensemble. Si `serial` change, relancer : attendre `from`, puis entrer à la place
 // qu'occuperait à cet instant une boucle partie à `origin`. Une boucle part trois centièmes avant `from` et s'ouvre en deux
 // centièmes : ses attaques restent entières, et rien ne claque. Tout s'éteint dans les deux centièmes qui précèdent `until`.
+// C'est ce que fait Mixer (platines.h).
 struct Voice {
     int piece = -1;
     unsigned serial = 0;
     double origin = 0, from = 0, until = kNever;
-    float gain[kLayers] = {};                // 0 à 1, en amplitude ; à rejoindre en un dixième de seconde
+    float gain[kLayers] = {};                // 0 à 1, en amplitude ; rejoint en un vingtième de seconde
 };
 enum Deck { kPlace, kFight, kGestureA, kGestureB, kHaltA, kHaltB, kDecks };
 struct Shot { int piece = -1, layer = 0; unsigned serial = 0; double at = 0; };   // un son joué une fois, à cet instant

@@ -3,124 +3,21 @@
 //   essai DONNEES empreinte    six heures de jeu résumées en un nombre, le même pour tous les compilateurs
 //   essai DONNEES vitesse      le coût d'un battement
 //   essai DONNEES jouer FICHIER   joue un scénario et écrit la feuille du chef, battement par battement, pour l'écouter
+//   essai DONNEES melanger FICHIER SORTIE [BANDES]   la même partie jouée par les platines, en sons bruts
 #include <chrono>
-#include <cstdio>
-#include <cstdlib>
-#include <cstring>
-#include <limits>
 #include <new>
-#include <string>
 
-#include "../life/clock.h"
-#include "chef.h"
-
-// Compte la mémoire demandée : aucune pendant le jeu.
-static long long g_asked = 0;
-void* operator new(std::size_t n) { ++g_asked; void* p = std::malloc(n ? n : 1); if (!p) std::abort(); return p; }
-void operator delete(void* p) noexcept { std::free(p); }
-void operator delete(void* p, std::size_t) noexcept { std::free(p); }
+#include "essai.h"
 
 using namespace aelyra;
 using namespace aelyra::audio;
-using world::dabs;
-using world::dmax;
-using world::dmin;
+
+// Compte la mémoire demandée par chaque fil. Jamais copiées sur place : g++ croirait que new et delete ne vont pas ensemble.
+[[gnu::noinline]] void* operator new(std::size_t n) { ++g_asked; void* p = std::malloc(n ? n : 1); if (!p) std::abort(); return p; }
+[[gnu::noinline]] void operator delete(void* p) noexcept { std::free(p); }
+[[gnu::noinline]] void operator delete(void* p, std::size_t) noexcept { std::free(p); }
 
 namespace {
-
-constexpr double kNan = std::numeric_limits<double>::quiet_NaN(), kInf = std::numeric_limits<double>::infinity();
-constexpr double kBeat = 1.0 / 30;             // trente battements par seconde
-
-int g_checks = 0, g_failed = 0;
-const char* g_about = "";
-void check(bool ok, const char* what, double value = 0) {
-    ++g_checks;
-    if (!ok && ++g_failed <= 40) std::printf("RATÉ : %s, %s (%.6f)\n", g_about, what, value);
-}
-
-bool slurp(const std::string& path, Json& out) {
-    std::string text;
-    FILE* f = std::fopen(path.c_str(), "rb");
-    if (!f) { std::printf("%s ne s'ouvre pas\n", path.c_str()); return false; }
-    char buffer[65536];
-    for (size_t n; (n = std::fread(buffer, 1, sizeof buffer, f)) > 0;) text.append(buffer, n);
-    std::fclose(f);
-    if (!JsonReader::parse(text, out)) { std::printf("%s n'est pas du JSON\n", path.c_str()); return false; }
-    return true;
-}
-
-struct Data {
-    Json pieces, rules;
-    world::Ronde ronde;
-    bool load(const std::string& root) {
-        Json ronde_table, zones;
-        if (!slurp(root + "/audio/musiques.json", pieces) || !slurp(root + "/audio/chef.json", rules) || !slurp(root + "/data/world/ronde.json", ronde_table) || !slurp(root + "/data/zones.json", zones)) return false;
-        if (!ronde.load(ronde_table, zones)) { std::printf("%s\n", ronde.error.c_str()); return false; }
-        return true;
-    }
-};
-
-double hour_at(double now) { return double(life::clock_of(life::Ms(now * 1000))) / double(life::kHour); }
-
-// Un joueur et son chef. Chaque battement passe par les mêmes contrôles, quel que soit l'essai.
-struct Player {
-    const Data& data;
-    Director chef;
-    Situation s;
-    Score before;
-    double both = 0, twice = 0;                // depuis quand deux musiques, ou deux gestes, sonnent ensemble
-    bool fixed_hour = false;
-    double ticked = 0;
-    double beat = kBeat;                       // les longues parties battent dix fois par seconde
-
-    Player(const Data& d, double now, const char* zone = nullptr) : data(d) {
-        if (!chef.load(d.pieces, d.rules, &d.ronde)) { check(false, chef.error.c_str()); std::exit(1); }
-        s.now = now;
-        s.level = 10;
-        if (zone) s.place = chef.place(zone);
-    }
-    const Piece& piece(const Voice& v) const { return chef.pieces()[size_t(v.piece)]; }
-    double gain(int deck, const char* layer) const {
-        const Voice& v = chef.score().decks[deck];
-        const int l = v.piece < 0 ? -1 : piece(v).layer(layer);
-        return l < 0 ? 0 : double(v.gain[l]);
-    }
-    double loud(int deck) const {
-        const Voice& v = chef.score().decks[deck];
-        double top = 0;
-        if (v.piece >= 0 && s.now >= v.from) for (float g : v.gain) top = dmax(top, double(g));
-        return top;
-    }
-    double loud() const { double top = 0; for (int d = 0; d < kDecks; ++d) top = dmax(top, loud(d)); return top; }
-
-    const Score& step(double dt = 0) {
-        if (dt <= 0) dt = beat;
-        before = chef.score();
-        const bool jumped = dabs(s.now - ticked) > 1;
-        ticked = s.now += dt;
-        if (!fixed_hour) s.hour = hour_at(s.now);
-        const Score& score = chef.tick(s);
-        for (int d = 0; d < kDecks; ++d) {
-            const Voice& v = score.decks[d];
-            check(v.piece >= -1 && v.piece < int(chef.pieces().size()), "une pièce qui n'existe pas", v.piece);
-            for (int l = 0; l < kLayers; ++l) {
-                const double g = double(v.gain[l]);
-                check(g >= 0 && g <= 1, "gain hors de 0 à 1", g);
-                if (v.piece < 0 || l >= int(piece(v).layers.size())) check(v.piece >= 0 || g == 0, "une platine vide qui sonne", g);
-                if (d == kPlace && s.stage == Stage::World && v.serial == before.decks[d].serial && !jumped && s.now < v.until)
-                    check(dabs(g - double(before.decks[d].gain[l])) <= 4 * dt + 0.02, "le calme saute", g - double(before.decks[d].gain[l]));
-            }
-        }
-        both = loud(kPlace) > 0.35 && loud(kFight) > 0.35 ? both + dt : 0;
-        twice = loud(kGestureA) > 0.35 && loud(kGestureB) > 0.35 ? twice + dt : 0;
-        check(both < 2, "le calme et le combat jouent ensemble", both);
-        check(twice < 1.2, "deux gestes jouent ensemble", twice);
-        return score;
-    }
-    template <typename F> void run(double seconds, F each) { for (double end = s.now + seconds; s.now < end;) { step(); each(); } }
-    void run(double seconds) { run(seconds, [] {}); }
-    void foe(double distance, bool fighting, int level = 10, Rank rank = Rank::Common) { s.foes[s.foes_seen++] = {distance, level, rank, fighting}; }
-};
 
 double off_line(double t, double origin, double unit) { const double u = (t - origin) / unit; return dabs(u - std::floor(u + 0.5)) * unit; }
 
@@ -132,8 +29,6 @@ double landing_error(const world::Ronde& r, int walker, double at) {
     for (auto& f : feet) if (!f.down) best = dmin(best, dabs(f.lands - 1));
     return best;
 }
-
-constexpr double kStart = 1798848000;           // un 1er janvier, le début d'une nuit du monde réel
 
 void feet(const Data& d) {
     g_about = "les pas";
@@ -365,7 +260,7 @@ void guards(const Data& d) {
         Player p(d, kStart + 1000, "orea_underways");
         p.s.dungeon = p.chef.dungeon("dg_underways");
         p.step();
-        check(p.loud() == 0 && p.chef.score().mark - p.s.now > 1.9 && p.chef.score().mark - p.s.now < 2.1, "le titre du donjon", p.chef.score().mark - p.s.now);
+        check(p.loud() == 0 && p.chef.score().mark - p.s.now > 2 && p.chef.score().mark - p.s.now < 2.15, "le titre du donjon", p.chef.score().mark - p.s.now);
         p.run(40);
         p.s.allies = team;
         p.foe(5, true);
@@ -375,7 +270,7 @@ void guards(const Data& d) {
         p.s.guard.phases = 2;
         p.s.guard.fighting = true;
         p.step();
-        const double rise = p.s.now + 0.05;
+        const double rise = p.s.now + 0.1;
         p.run(8);
         const Voice v = p.chef.score().decks[kFight];
         const Piece& c = p.piece(v);
@@ -403,10 +298,10 @@ void guards(const Data& d) {
         p.s.guard.fighting = false;
         p.step();
         const double now = p.s.now;
-        check(p.chef.score().decks[kFight].until - now < 0.15, "la boucle n'est pas coupée", p.chef.score().decks[kFight].until - now);
+        check(p.chef.score().decks[kFight].until - now < 0.2, "la boucle n'est pas coupée", p.chef.score().decks[kFight].until - now);
         double fall = 0;
         for (int g : {kGestureA, kGestureB}) { const Voice& q = p.chef.score().decks[g]; if (q.piece >= 0 && p.piece(q).id == "maillons_fin") fall = q.from; }
-        check(fall > now && fall - now < 0.1, "la fin du gardien", fall - now);
+        check(fall > now && fall - now < 0.15, "la fin du gardien", fall - now);
         p.chef.tell(p.chef.news("first_victory"));
         p.run(0.5);
         check(p.loud(kFight) < 0.01, "la boucle survit au gardien", p.loud(kFight));
@@ -503,7 +398,7 @@ void heroes(const Data& d) {
         p.s.leaving = true;
         p.step();
         const Shot call = p.chef.score().shots[1], rest = p.chef.score().shots[2];
-        check(call.layer == 0 && call.at - p.s.now < 0.1 && rest.layer == 1 && off_line(rest.at, foot, 8) < 1e-5 && rest.at - p.s.now > 0.9 && rest.at - p.s.now < 9.1, "le départ", rest.at - p.s.now);
+        check(call.layer == 0 && call.at - p.s.now < 0.15 && rest.layer == 1 && off_line(rest.at, foot, 8) < 1e-5 && rest.at - p.s.now > 0.9 && rest.at - p.s.now < 9.1, "le départ", rest.at - p.s.now);
         check(rest.at - p.chef.score().decks[kPlace].until > 0 && rest.at - p.chef.score().decks[kPlace].until < 0.1, "le silence avant le départ");
         check(dabs(p.chef.score().zero - rest.at - 8) < 1e-6, "la scène suivante", p.chef.score().zero - rest.at);
         p.run(rest.at - p.s.now + 1);
@@ -520,51 +415,6 @@ void heroes(const Data& d) {
         p.s.closeness = 1;
         p.run(3);
         check(p.gain(kPlace, "choeur") > 0.55, "tout le quai chante", p.gain(kPlace, "choeur"));
-    }
-}
-
-// Une situation qui change au hasard ; `mad` : et des nombres que le jeu ne devrait jamais donner.
-void stir(Player& p, world::Rng& rng, bool mad) {
-    const Data& d = p.data;
-    Situation& s = p.s;
-    constexpr int places = 3, news = 23;
-    if (rng.u() < 0.002) s.stage = rng.u() < 0.85 ? Stage::World : Stage(rng.below(6));
-    if (rng.u() < 0.003) s.place = int(rng.below(uint32_t(places + 1))) - 1;
-    if (rng.u() < 0.002) s.dungeon = rng.u() < 0.3 ? 0 : -1;
-    // Un seul tirage par instruction : l'ordre des arguments d'un appel dépend du compilateur.
-    if (rng.u() < 0.01) {
-        s.foes_seen = 0;
-        for (uint32_t i = rng.below(5); i > 0; --i) {
-            const double far = rng.range(2, 60);
-            const bool fighting = rng.u() < 0.5;
-            const int level = int(rng.below(20));
-            p.foe(far, fighting, level, Rank(rng.below(3)));
-        }
-    }
-    if (rng.u() < 0.003) {
-        s.guard.ward = rng.u() < 0.5 ? 0 : -1;
-        s.guard.phase = 1 + int(rng.below(3));
-        s.guard.phases = 1 + int(rng.below(3));
-        s.guard.life = rng.u();
-        s.guard.fighting = rng.u() < 0.6;
-        s.guard.down = rng.u() < 0.2;
-    }
-    if (rng.u() < 0.02) { s.life = rng.u(); s.allies = int(rng.below(6)); s.closeness = rng.u(); }
-    if (rng.u() < 0.01) { s.indoors = rng.u() < 0.3; s.dead = rng.u() < 0.1; s.third = rng.u() < 0.2; }
-    if (rng.u() < 0.02) { s.watched = int(rng.below(6)) - 1; s.greeted += rng.u() < 0.3; s.entry = rng.u() < 0.5; s.leaving = rng.u() < 0.1; }
-    if (rng.u() < 0.004) { s.x = d.ronde.orea.x + rng.range(-1500, 1500); s.y = d.ronde.orea.y + rng.range(-1500, 1500); }
-    if (rng.u() < 0.01) p.chef.tell(int(rng.below(uint32_t(news + 3))) - 1);
-    if (mad && rng.u() < 0.01) {
-        const double odd[] = {kNan, kInf, -kInf, -1e300, 1e300, 0};
-        double* const fields[] = {&s.x, &s.y, &s.life, &s.closeness, &s.zero, &s.guard.life, &s.foes[0].distance};
-        *fields[rng.below(7)] = odd[rng.below(6)];
-        s.place = int(rng.next() % 40) - 20;
-        s.guard.ward = int(rng.next() % 9) - 4;
-        s.foes_seen = int(rng.next() % 99) - 40;
-        s.guard.phase = int(rng.next() % 2000000000u) - 1000000000;
-        s.guard.phases = int(rng.next() % 9) - 4;
-        s.allies = int(rng.next() % 2000000000u) - 1000000000;
-        s.level = int(rng.next() % 2000000000u) - 1000000000;
     }
 }
 
@@ -893,53 +743,26 @@ void speed(const Data& d) {
     std::printf("un battement : %.2f microsecondes, soit %.4f %% d'une image à 60 par seconde\n", us, us / 16667 * 100);
 }
 
-// Un scénario : des changements datés. Écrit une ligne par changement de la feuille, assez pour la rejouer à l'échantillon près.
+// Écrit une ligne par battement de la feuille, assez pour la rejouer à l'échantillon près.
 int play(const Data& d, const char* path) {
-    Json script;
-    if (!slurp(path, script)) return 1;
-    Player p(d, script["depart"].num(kStart));
-    p.fixed_hour = script.find("heure") != nullptr;
-    p.s.hour = script["heure"].num(12);
-    const double start = p.s.now, length = script["duree"].num(60);
-    size_t next = 0;
-    std::printf("{\"depart\": %.6f, \"duree\": %.3f, \"pas\": %.6f, \"feuille\": [", start, length, kBeat);
-    bool first = true;
-    while (p.s.now < start + length) {
-        for (; next < script["faits"].items.size() && script["faits"].items[next]["t"].num() <= p.s.now - start; ++next) {
-            const Json& e = script["faits"].items[next];
-            Situation& s = p.s;
-            for (auto& f : e.fields) {
-                const Json& v = f.second;
-                if (f.first == "zone") s.place = p.chef.place(v.str());
-                if (f.first == "donjon") s.dungeon = p.chef.dungeon(v.str());
-                if (f.first == "x") s.x = d.ronde.orea.x + v.num();
-                if (f.first == "y") s.y = d.ronde.orea.y + v.num();
-                if (f.first == "heure") s.hour = v.num();
-                if (f.first == "vie") s.life = v.num();
-                if (f.first == "allies") s.allies = int(v.num());
-                if (f.first == "dedans") s.indoors = v.truthy();
-                if (f.first == "fait") p.chef.tell(p.chef.news(v.str()));
-                if (f.first == "ennemis") {          // [[distance, au combat, rang], …]
-                    s.foes_seen = 0;
-                    for (const Json& q : v.items) p.foe(q.items[0].num(), q.items[1].truthy(), s.level, Rank(int(q.items[2].num())));
-                }
-                if (f.first == "gardien") s.guard = {p.chef.ward(v["creature"].str()), int(v["phase"].num(1)), int(v["phases"].num(1)), v["vie"].num(1), v["combat"].truthy(), v["abattu"].truthy()};
-            }
-        }
-        p.step();
+    Party party(d);
+    if (!party.load(path)) return 1;
+    Player& p = party.p;
+    std::printf("{\"depart\": %.6f, \"duree\": %.3f, \"pas\": %.6f, \"feuille\": [", party.start, party.length, kBeat);
+    for (bool first = true; party.step(); first = false) {
         const Score& score = p.chef.score();
-        std::printf("%s\n[%.6f, [", first ? "" : ",", p.s.now - start);
-        first = false;
+        const double start = party.start;
+        std::printf("%s\n[%.9f, [", first ? "" : ",", p.s.now - start);
         for (int k = 0; k < kDecks; ++k) {
             const Voice& v = score.decks[k];
             if (v.piece < 0) { std::printf("%snull", k ? ", " : ""); continue; }
-            std::printf("%s[\"%s\", %u, %.6f, %.6f, %.6f, [", k ? ", " : "", p.piece(v).id.c_str(), v.serial, v.origin - start, v.from - start, v.until > 1e17 ? 1e9 : v.until - start);
-            for (size_t l = 0; l < p.piece(v).layers.size(); ++l) std::printf("%s%.5g", l ? ", " : "", double(v.gain[l]));
+            std::printf("%s[\"%s\", %u, %.9f, %.9f, %.9f, [", k ? ", " : "", p.piece(v).id.c_str(), v.serial, v.origin - start, v.from - start, v.until > 1e17 ? 1e9 : v.until - start);
+            for (size_t l = 0; l < p.piece(v).layers.size(); ++l) std::printf("%s%.9g", l ? ", " : "", double(v.gain[l]));
             std::printf("]]");
         }
         std::printf("], [");
         bool comma = false;
-        for (const Shot& shot : score.shots) if (shot.piece >= 0) { std::printf("%s[\"%s\", %d, %u, %.6f]", comma ? ", " : "", p.chef.pieces()[size_t(shot.piece)].id.c_str(), shot.layer, shot.serial, shot.at - start); comma = true; }
+        for (const Shot& shot : score.shots) if (shot.piece >= 0) { std::printf("%s[\"%s\", %d, %u, %.9f]", comma ? ", " : "", p.chef.pieces()[size_t(shot.piece)].id.c_str(), shot.layer, shot.serial, shot.at - start); comma = true; }
         std::printf("], %.4f, %.4f, %.6f]", p.chef.heat(), p.chef.danger(), score.mark - start);
     }
     std::printf("\n]}\n");
@@ -949,16 +772,17 @@ int play(const Data& d, const char* path) {
 }  // namespace
 
 int main(int argc, char** argv) {
-    if (argc < 3) { std::printf("essai DONNEES verifier|empreinte|vitesse|jouer [FICHIER]\n"); return 2; }
+    if (argc < 3) { std::printf("essai DONNEES verifier|empreinte|vitesse|jouer|melanger [FICHIER SORTIE [BANDES]]\n"); return 2; }
     Data d;
     if (!d.load(argv[1])) return 1;
     const std::string order = argv[2];
     if (order == "vitesse") { speed(d); return 0; }
     if (order == "jouer" && argc > 3) return play(d, argv[3]);
+    if (order == "melanger" && argc > 4) return record(d, argv[3], argv[4], argc > 5 ? argv[5] : nullptr);
     if (order == "empreinte") { std::printf("%016llx\n", static_cast<unsigned long long>(wild(d, 813, 6, false))); return g_failed ? 1 : 0; }
     struct { const char* name; void (*run)(const Data&); } const proofs[] = {
         {"Les pas des Titans", feet}, {"Le calme et ses silences", calm}, {"La nuit", night}, {"Le danger", danger}, {"Les passages", titans}, {"Le combat", fights},
-        {"Le gardien d'un donjon", guards}, {"Les signaux", signals}, {"Le choix du héros et la fête", heroes}, {"Les parties folles", wilds}, {"Les nombres fous", numbers}, {"Les départs", departures}, {"Les tables abîmées", hostile}};
+        {"Le gardien d'un donjon", guards}, {"Les signaux", signals}, {"Le choix du héros et la fête", heroes}, {"Les parties folles", wilds}, {"Les nombres fous", numbers}, {"Les départs", departures}, {"Les tables abîmées", hostile}, {"Les platines", mixes}};
     for (auto& proof : proofs) {
         if (argc > 3 && std::string(proof.name).find(argv[3]) == std::string::npos) continue;
         const int failed = g_failed, checks = g_checks;
