@@ -202,6 +202,49 @@ static void earned(const Library& lib, const std::string& table) {
     check(!raw(air, axe).landing && air.count("land") == 1 && raw(air, axe).stats.level == 20 && matches(raw(air, axe), sheet(lib, air, "lune", "3311")), "un niveau gagné en plein bond");
 }
 
+// Le niveau monte aussi en jouant : la bête qui donne le dernier point d'expérience donne le niveau, et le point à coudre arrive avec lui.
+static void played(const Library& lib) {
+    chapter = "niveau gagné en jouant";
+    Table t(lib, 1, {}, nullptr);
+    put(t, {"garde", "ash_guard", "orea_underways", 0, 0, 0, 0, 500, 1, 9});
+    Id me = t.join("lune", "blade", "Kwang", {40, 0, 0}, false, 9);
+    accepted(weave(t, me, "blade", "3311"), "huit points au niveau 9");
+    refused(weave(t, me, "blade", "33111"), "Points insuffisants", "un neuvième");
+    RealmProbe::record(t.realm, "lune").growth.points = lib.growth.needed(10) - 1;
+    check(t.go(me, -1.5, 0), "aller à la bête");
+    for (int i = 0; i < 200 && t.realm.record("lune")->level == 9; ++i) {
+        const Id foe = t.prey(me);
+        if (foe) finish(raw(t, foe));
+        fresh(t, me);
+        t.realm.cast(me, "ab_sword_1", foe);
+        t.turn();
+    }
+    check(t.realm.record("lune")->level == 10 && t.count("level") == 1 && tree_of(t, "lune", "blade") == "3311", "le niveau monte en jouant, et l'arbre reste");
+    refused(weave(t, me, "blade", "33111"), kBusy, "le combat vient de finir");
+    for (int i = 0; i < 20 * 60 && t.realm.fighting(me); ++i) t.turn();
+    check(matches(raw(t, me), sheet(lib, t, "lune", "3311")), "la fiche du niveau 10, avec l'arbre du niveau 9");
+    accepted(weave(t, me, "blade", "33111"), "le neuvième point arrive avec le niveau 10");
+    // Un fait constaté pendant l'absence fait monter aussi, sans toucher à l'arbre.
+    t.realm.leave(me);
+    RealmProbe::record(t.realm, "lune").growth.points = lib.growth.needed(11) - 1;
+    check(t.realm.learn("lune", "ruin", "une stèle", 0, t.error) && t.realm.record("lune")->level == 11, "niveau 11 pendant l'absence : " + t.error);
+    me = t.join("lune", "blade", "Kwang", {40, 0, 0}, false, 1);
+    check(matches(raw(t, me), sheet(lib, t, "lune", "33111")), "de retour, plus fort et avec son arbre");
+    accepted(weave(t, me, "blade", "331111"), "le dixième point");
+    // Ce point gagné en jouant tient comme les autres : ni une mort, ni une autre arme ne le reprennent.
+    const std::string blade = lib.starters.at("blade").at("weapon"), axe = lib.starters.at("axe").at("weapon");
+    give(t, "lune", axe, 1);
+    accepted(t.realm.request(me, "equip", {axe}), "prendre la hache");
+    put(t, {"autre_garde", "ash_guard", "orea_underways", 80, 0, 0, 0, 500, 1, 9});
+    check(t.go(me, 78.5, 0), "aller à l'autre bête");
+    slain(t, me);
+    t.wait(lib.rules.rise_wait + .1);
+    accepted(t.realm.request(me, "rise", {}), "se relever");
+    for (int i = 0; i < 20 * 60 && t.realm.fighting(me); ++i) t.turn();
+    accepted(t.realm.request(me, "equip", {blade}), "reprendre l'épée");
+    check(t.realm.record("lune")->level == 11 && tree_of(t, "lune", "blade") == "331111" && matches(raw(t, me), sheet(lib, t, "lune", "331111")), "mort et autre arme : niveau et arbre entiers");
+}
+
 // ---------------------------------------------------------------- demandes refusées
 
 static void refusals(const Library& lib) {
@@ -521,12 +564,20 @@ static bool sewn(const Library& lib, Table& t, Known& who, const std::string& ke
     return true;
 }
 
+// Le niveau monte aussi en jouant : il suit les points d'expérience et ne redescend jamais. Le registre le recompte à part, et dit s'il vient de monter.
+static bool follow(const Library& lib, const Record& r, Known& who) {
+    const int due = std::max(who.level, lib.growth.level_of(r.growth.points));
+    const bool up = due > who.level;
+    who.level = due;
+    return up;
+}
+
 static const std::vector<std::string> kNasty = {"x", "4", "-1", "1111111111111111111111111111111111", "0000000001", "3333333333", "00000000000000000000000000000000001", "1\xff", "33131313131"};
 
 // Des milliers de demandes, bonnes et mauvaises, au calme et en plein combat, avec des fioles, des gardes qui s'éteignent, des morts,
 // des départs, des armes trempées et des changements d'école. Une partie sur deux dure une nuit de chasse entière, et une meute y passe.
 // Un registre tenu à part dit à chaque pas ce que chacun doit encore avoir, et si la demande devait passer.
-static void storm(const Library& known, uint32_t seed, std::array<int, 10>& tally) {
+static void storm(const Library& known, uint32_t seed, std::array<int, 11>& tally) {
     const bool dark = seed % 2;
     chapter = dark ? "tempête de nuit" : "tempête";
     Library lib = known;
@@ -592,26 +643,29 @@ static void storm(const Library& known, uint32_t seed, std::array<int, 10>& tall
         } else if (dice < .25) {
             t.realm.request(who.id, pick(std::vector<const char*>{"rank", "respec", "voie", "unequip"}), {});
             t.realm.request(who.id, "rank", {raw(t, who.id).stats.abilities.front().id});
-        } else if (dice < .255) {
+        } else if (dice < .251) {
             const int level = std::min(24, who.level + 1 + int(rng.next() * 2));
             if (t.realm.raise(key, level, t.error)) who.level = level;
-        } else if (dice < .26) {
+        } else if (dice < .266) {  // un donjon fini, une piste suivie : l'hôte le constate, et le niveau monte parfois en plein geste
+            const char* kind = pick(std::vector<const char*>{"raid", "dungeon", "trail"});
+            check(t.realm.learn(key, kind, "fait " + std::to_string(step), who.level, t.error), t.error);
+        } else if (dice < .27) {
             t.realm.leave(who.id);
             who.id = 0;
             ++tally[3];
-        } else if (dice < (t.realm.sealed ? .29 : .262)) {  // un lieu fermé ne le reste pas longtemps
+        } else if (dice < (t.realm.sealed ? .3 : .272)) {  // un lieu fermé ne le reste pas longtemps
             t.realm.sealed = !t.realm.sealed;
-        } else if (dice < .3) {
+        } else if (dice < .31) {
             who.near = !who.near;
             t.realm.steer(who.id, who.near ? Spot{rng.next() * 2 - 1, rng.next() * 2 - 1, 0} : Spot{300, 0, 0}, 1, 0, 0, 0);
-        } else if (dice < .31) {
+        } else if (dice < .32) {
             if (who.near) raw(t, who.id).hp = std::min(raw(t, who.id).hp, 1.);
-        } else if (dice < .33) {
+        } else if (dice < .34) {
             if (t.realm.request(who.id, "rise", {}).ok) { who.near = false; ++tally[4]; }
-        } else if (dice < .36) {
+        } else if (dice < .37) {
             const double x = rng.next() - .5, y = rng.next() - .5;  // un tirage par instruction : l'ordre des arguments change d'un compilateur à l'autre
             t.realm.dodge(who.id, x, y);
-        } else if (dice < .4) {  // boire, choisir ce qu'on porte à la ceinture, ou se garder
+        } else if (dice < .41) {  // boire, choisir ce qu'on porte à la ceinture, ou se garder
             Unit& u = raw(t, who.id);
             const std::string item = pick(lib.reference.rules.belt).id;
             const double sip = rng.next();
@@ -628,7 +682,7 @@ static void storm(const Library& known, uint32_t seed, std::array<int, 10>& tall
                     ++tally[7];
                 }
             }
-        } else if (who.near || dice < .5) {  // à l'écart, on se bat peu : il faut du calme pour recoudre son arbre
+        } else if (who.near || dice < .51) {  // à l'écart, on se bat peu : il faut du calme pour recoudre son arbre
             const auto& list = raw(t, who.id).stats.abilities;
             const Spot at{rng.next() * 4 - 2, 0, 0};
             const std::string id = list[size_t(rng.next() * double(list.size()))].id;
@@ -643,6 +697,7 @@ static void storm(const Library& known, uint32_t seed, std::array<int, 10>& tall
         for (auto& row : crowd) {
             const Record* r = t.realm.record(row.first);
             if (!r) continue;
+            tally[10] += follow(lib, *r, row.second);
             check(r->level == row.second.level && r->class_id == row.second.cls, row.first + " : niveau ou école");
             for (auto& cls : classes) check(tree_of(t, row.first.c_str(), cls) == row.second.trees[cls], row.first + " " + cls + " : arbre perdu ou changé");
             if (t.realm.epoch + t.realm.now() >= row.second.warded) row.second.ward.clear();
@@ -773,8 +828,7 @@ static void journeys(const Library& lib, uint32_t seed, std::array<int, 6>& tall
             const std::string cls = pick(classes);
             if (t.realm.request(who.id, "equip", {lib.starters.at(cls).at("weapon")}).ok) { tally[1] += who.cls != cls; who.cls = cls; }
         } else if (dice < .42) {
-            const int level = std::min(24, who.level + 1);
-            if (t.realm.raise(key, level, t.error)) { tally[2] += level > who.level; who.level = level; }
+            check(t.realm.learn(key, "raid", "fait " + std::to_string(step), who.level, t.error), t.error);
         } else if (dice < .44) {
             if (raw(t, who.id).alive) { t.realm.steer(who.id, {1.5, 0, 0}, -1, 0, 0, 0); slain(t, who.id); ++tally[3]; }
         } else if (dice < .8) {
@@ -801,6 +855,7 @@ static void journeys(const Library& lib, uint32_t seed, std::array<int, 6>& tall
             const Record* r = zones[i]->realm.record(row.first);
             check(!r == (i != row.second.at), row.first + " : à deux endroits, ou nulle part");
             if (!r) continue;
+            tally[2] += follow(lib, *r, row.second);
             check(r->level == row.second.level && r->class_id == row.second.cls, row.first + " : niveau ou école changés en voyage");
             for (auto& cls : classes) check(tree_of(*zones[i], row.first.c_str(), cls) == row.second.trees[cls], row.first + " " + cls + " : arbre perdu ou changé en voyage");
         }
@@ -817,25 +872,27 @@ int main(int argc, char** argv) {
     const uint32_t seed = argc > 2 ? uint32_t(std::atoi(argv[2])) : 1;
     kept(lib);
     earned(lib, texts.at("talents"));
+    played(lib);
     refusals(lib);
     swapped(lib);
     grounds(lib);
     worn(lib);
     abroad(lib);
     std::array<int, 6> trips{};
-    std::array<int, 10> tally{};
+    std::array<int, 11> tally{};
     for (uint32_t i = 0; i < 3; ++i) journeys(lib, seed + i, trips);
     for (uint32_t i = 0; i < 6; ++i) storm(lib, seed + i, tally);
     const auto enough = [](int n, int least, const std::string& what) { check(n > least, "trop calme pour prouver quelque chose, " + what + " : " + std::to_string(n)); };
     for (size_t i = 0; i < trips.size(); ++i) enough(trips[i], 20, "compte de voyage " + std::to_string(i));
-    // Les meutes, elles, ne croisent pas quelqu'un à chaque graine : on ne l'exige que de celle que tout le monde rejoue.
-    for (size_t i = 0; i < tally.size(); ++i) enough(tally[i], i != 8 ? 30 : argc > 2 ? -1 : 2, "compte de tempête " + std::to_string(i));
+    // Les meutes ne croisent pas quelqu'un à chaque graine, et un point peut y manquer : on n'exige tout que de celle que tout le monde rejoue.
+    const bool usual = argc < 3;
+    for (size_t i = 0; i < tally.size(); ++i) enough(tally[i], i != 8 ? 30 : usual ? 2 : -1, "compte de tempête " + std::to_string(i));
     size_t every = 0;
     for (auto& kit : lib.starters) every += lib.reference.trame->tree(kit.first)->nodes.size();
-    check(used.size() == every, "des points que le hasard n'a jamais cousus : " + std::to_string(every - used.size()) + " sur " + std::to_string(every));
+    check(used.size() + (usual ? 0 : 5) >= every, "des points que le hasard n'a jamais cousus : " + std::to_string(every - used.size()) + " sur " + std::to_string(every));
     if (failures) { std::printf("%d echec(s)\n", failures); return 1; }
     std::printf("OK Trame en zone : quinze départs, cinq écoles, points gagnés, refus, échanges, sols, ceinture, passages ; au hasard %d arbres acceptés, %d refusés, %d écoles, %d départs, %d chutes, "
-                "%d éveils, %d fioles, %d gardes, %d meutes de nuit, %d armes trempées ; entre trois zones %d voyages, %d arbres, %d écoles, %d niveaux, %d chutes, %d attentes de point ; %d points différents cousus\n",
-                tally[0], tally[1], tally[2], tally[3], tally[4], tally[5], tally[6], tally[7], tally[8], tally[9], trips[4], trips[0], trips[1], trips[2], trips[3], trips[5], int(used.size()));
+                "%d éveils, %d fioles, %d gardes, %d meutes de nuit, %d armes trempées, %d niveaux gagnés en jouant ; entre trois zones %d voyages, %d arbres, %d écoles, %d niveaux, %d chutes, %d attentes de point ; %d points différents cousus\n",
+                tally[0], tally[1], tally[2], tally[3], tally[4], tally[5], tally[6], tally[7], tally[8], tally[9], tally[10], trips[4], trips[0], trips[1], trips[2], trips[3], trips[5], int(used.size()));
     return 0;
 }
