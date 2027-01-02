@@ -21,7 +21,7 @@ Sans `--appliquer`, une commande montre ce qu'elle ferait et ne change rien. Rel
 ./aelyra_proxmox.py adopter ressources VMID --appliquer # à la place de creer, pour une Debian déjà là
 ./aelyra_proxmox.py preparer ressources --appliquer
 ./aelyra_proxmox.py connecter ressources --appliquer    # donne un lien Tailscale à ouvrir ; relancer après l'avoir accepté
-./aelyra_proxmox.py mot-de-passe --appliquer
+./aelyra_proxmox.py mot-de-passe --appliquer            # choisi et tapé par Micka, dans la console de Proxmox
 ./aelyra_proxmox.py parefeu --appliquer                 # puis, avant trois minutes : parefeu --confirmer --appliquer
 ./aelyra_proxmox.py sauvegardes --appliquer
 ./aelyra_proxmox.py essai-restauration ressources --appliquer
@@ -40,13 +40,22 @@ Une version qui ne répond pas est remplacée d'elle-même par la précédente. 
 
 `relier-voix ADRESSE_PUBLIQUE` donne sa clé au relais et ouvre le passage entre les deux machines. Leurs adresses internes doivent rester fixes : les réserver dans la box, ou les écrire dans `machines.json`. Sinon, relancer cette commande.
 
+## Sans Tailscale, depuis la maison
+
+Avec `"reseau_local": "192.0.2.0/24"` (le réseau de la maison) dans `machines.json`, rien ne passe par Tailscale et `connecter` ne sert plus. Relancer `preparer` sur chaque machine, puis `parefeu`.
+
+- La bibliothèque s'ouvre à ce seul réseau, sur `\\ADRESSE\aelyra-assets`, avec le compte `aelyra-publication` et son mot de passe. SMB3 chiffré reste obligatoire, et quatre barrages vérifient l'origine : Proxmox, la machine, systemd et Samba.
+- La page de surveillance se lit sur `\\ADRESSE\aelyra-etat\\index.html`.
+- La machine des ressources lit les mesures des autres sur le port 9100. Les autres ne peuvent rien lui demander.
+- Hors de la maison, rien ne répond : c'est voulu. Ne pas rediriger ces ports sur la box.
+
 ## Ce qui protège
 
 - L'outil ne touche qu'aux machines qui portent son étiquette. Une création interrompue garde l'étiquette `aelyra-en-cours`.
 - Aucune machine n'est supprimée sans une option qui le dit : `creer --effacer-ebauche`, `essai-restauration --effacer-copie`.
 - L'image Debian et la clé des paquets Tailscale sont comparées à leurs empreintes publiées.
-- Aucun port d'administration n'est ouvert : l'hyperviseur parle aux machines par l'agent QEMU. SSH ne répond que par Tailscale, et la politique fournie le ferme.
-- Deux pare-feu, un dans chaque machine et un devant elle. Une machine compromise n'atteint ni la maison, ni l'hyperviseur, sauf pour les noms et l'heure. Elle n'ouvre aucune connexion en IPv6 ; elle répond seulement à qui l'a appelée.
+- Aucun port d'administration n'est ouvert : l'hyperviseur parle aux machines par l'agent QEMU. SSH ne répond que par Tailscale, et la politique fournie le ferme. Sans Tailscale, SSH ne répond pas du tout.
+- Deux pare-feu, un dans chaque machine et un devant elle. Une machine compromise n'atteint ni la maison, ni l'hyperviseur, sauf pour les noms et l'heure. Elles vivent en IPv4 : aucune trame IPv6 n'en sort, car Proxmox 9.2 ne sait pas nommer l'IPv6 dans la liste des trames permises.
 - Le pare-feu général laisse les accès de l'hyperviseur ouverts et s'éteint seul après trois minutes sans confirmation. S'il devait réveiller les règles d'une autre machine, l'outil la nomme et refuse, sauf avec `--reveiller-les-autres`.
 - Les clés naissent dans la machine qui s'en sert. Aucune n'est affichée, écrite sur l'hyperviseur ou présente ici.
 - La voix n'est ni sauvegardée, ni photographiée avec sa mémoire.
@@ -54,7 +63,7 @@ Une version qui ne répond pas est remplacée d'elle-même par la précédente. 
 
 ## Surveillance
 
-Chaque machine contrôle ses services, son disque et son pare-feu toutes les minutes. Prometheus, dans la machine des ressources, relit ces points par Tailscale et `surveillance/alertes.yml` les traduit en phrases. La page `https://aelyra-ressources.<réseau>.ts.net/etat/` les affiche. Personne n'est prévenu par message : il faut l'ouvrir, ou lancer `etat`.
+Chaque machine contrôle ses services, son disque et son pare-feu toutes les minutes. Prometheus, dans la machine des ressources, relit ces points, par Tailscale ou par le réseau de la maison, et `surveillance/alertes.yml` les traduit en phrases. La page `https://aelyra-ressources.<réseau>.ts.net/etat/` les affiche. Personne n'est prévenu par message : il faut l'ouvrir, ou lancer `etat`.
 
 ## Ce qui a été essayé, et ce qui ne l'a pas été
 
@@ -62,4 +71,8 @@ Chaque machine contrôle ses services, son disque et son pare-feu toutes les min
 
 Le 30 décembre 2026, l'outil a aussi piloté de vraies machines QEMU par leur agent, sous **Ubuntu 24.04** : création, installation, seconde installation, livraison du vrai serveur (commit `3c0f8fa6d24b`, encore hors de `main`), version défectueuse avec retour automatique, archive abîmée, coupure brutale puis redémarrage. La machine de la voix a été installée et reliée au jeu, sans son programme. Pour refaire l'essai, donner à `tests/faux_pve.py` un dossier `FAUX_VM` contenant `racine.img`, `vmlinuz` et `initrd`, avec `AELYRA_ESSAI=1` dans la machine.
 
-Pas encore essayé : un vrai Proxmox, Debian 13, la connexion Tailscale, une vraie sauvegarde restaurée, des joueurs. Le programme du relais vocal n'existe pas encore : sa machine peut être préparée, pas remplie.
+Le 2 janvier 2027, sur un vrai Proxmox 9.2, avec Debian 13 : création et installation des machines des ressources et du jeu, sauvegarde, restauration d'une copie qui démarre (bibliothèque encore vide), pare-feu allumé puis confirmé. Depuis chaque machine, l'hyperviseur, la box et un autre serveur de la maison ne répondent plus, et Internet répond. Deux défauts trouvés ce jour-là ont leur essai : une box qui ne donne pas d'adresse IPv4, et l'option de trames que Proxmox refusait.
+
+Pas encore essayé : une trame marquée VLAN 0 envoyée depuis une de ces machines, la connexion Tailscale, une livraison du jeu sur ce serveur, la machine de la voix, des joueurs.
+
+Si la box ne donne pas d'adresse, écrire `ip` et `passerelle` dans `machines.json`, puis `adresse ROLE --appliquer`. Prendre une adresse libre, hors de la plage que la box distribue.
