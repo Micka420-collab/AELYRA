@@ -114,7 +114,7 @@ $env:PYTHONPATH = (Resolve-Path tools/orea_01/runtime).Path
 python -B -m unittest discover -s tools/orea_01/tests4
 ```
 
-468 essais, dont 5 sautés quand numpy, scipy, numba ou le moteur sonore du fil musique manquent. Les contacts de pieds sont éprouvés sur des foulées simulées à 20, 60 et 144 images par seconde : sur le plat, aucun pas manqué ni doublé, et moins de 50 ms de retard. En montant un escalier au pas, le retard peut atteindre environ 220 ms.
+489 essais, dont 5 sautés quand numpy, scipy, numba ou le moteur sonore du fil musique manquent. Les contacts de pieds sont éprouvés sur des foulées simulées à 20, 60 et 144 images par seconde : sur le plat, aucun pas manqué ni doublé, et moins de 50 ms de retard. En montant un escalier au pas, le retard peut atteindre environ 220 ms.
 
 ### Pièges rencontrés dans Unreal
 
