@@ -314,7 +314,7 @@ void Loom::draw_header() {
     view_.text("Niveau", worn_ < 0 ? name : name + " · niveau\u00A0" + number(level_));
     const int free = left();
     view_.text("Libres", worn_ < 0 ? kWait : !mine() ? std::string("Tu portes ") + school(catalog_.talents[size_t(worn_)].class_id).the
-                         : free ? plural(free, "point à coudre", "points à coudre") : level_ < 2 ? "Ton premier point vient au niveau\u00A02" : "Tous tes points sont cousus");
+                         : free ? plural(free, "point à coudre", "points à coudre") : level_ < 2 ? "Ton premier point vient au niveau\u00A02" : changed() ? "Tous tes points sont posés" : "Tous tes points sont cousus");
     view_.style("Libres", free ? "Libre" : "Repos");
 }
 
@@ -383,10 +383,11 @@ void Loom::draw_card() {
         view_.text(w + "_Texte", n.ranks[size_t(k)]);
         view_.style(w + "_Texte", most == 1 || k < rank ? "Acquis" : k == rank ? "Prochain" : "Futur");
     }
-    // Ce qui manque, avec les mots du serveur, puis où l'on en est.
+    // Ce qui manque, avec les mots du serveur, puis où l'on en est : cousu chez lui, ou seulement posé ici.
     std::string state;
+    const int sewn = kept_[size_t(shown_)][size_t(i)];
     const Pattern::Held held = catalog_.pattern.hold(t.nodes, int(t.branches.size()), ranks());
-    if (rank >= most) state = most > 1 ? "Cousu, tous rangs compris." : "Cousu.";
+    if (rank >= most) state = rank > sewn ? "Posé : valide ton arbre pour le coudre." : most > 1 ? "Cousu, tous rangs compris." : "Cousu.";
     else if (!why.empty()) {
         state = why + ".";
         if (level_ >= catalog_.pattern.gate(n).level) {                 // il ne manque que des points plus bas
@@ -396,10 +397,10 @@ void Loom::draw_card() {
         }
     } else if (mine()) {
         const bool taken = n.kind == Knot::Master && held.masters >= catalog_.pattern.masters();
-        state = taken ? "Un seul maître-point à la fois : il prendra la place de l’autre." : left() < 1 ? "Aucun point libre : reprends-en un, ou gagne un niveau." : rank ? "Un point de plus le rend plus fort." : "Un point suffit pour le coudre.";
+        state = taken ? "Un seul maître-point à la fois : il prendra la place de l’autre." : rank < sewn ? "Repris : valide ton arbre pour le découdre." : left() < 1 ? "Aucun point libre : reprends-en un, ou gagne un niveau." : rank ? "Un point de plus le rend plus fort." : "Un point suffit pour le coudre.";
     }
     view_.text("Fiche_Besoin", state);
-    view_.style("Fiche_Besoin", rank >= most ? "Cousu" : why.empty() ? "Normal" : "Ferme");
+    view_.style("Fiche_Besoin", rank >= most && rank == sewn ? "Cousu" : why.empty() ? "Normal" : "Ferme");
     const bool room = why.empty() && rank < most && (left() > 0 || (n.kind == Knot::Master && held.masters > 0));
     for (int k = 0; k < 2; ++k) {
         const std::string w = Focus::name("Geste", k);

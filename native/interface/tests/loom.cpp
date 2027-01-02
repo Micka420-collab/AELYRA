@@ -91,7 +91,7 @@ void mirror(const Loom& now, const Weave& known, const Case& c, const std::strin
     }
     shows("Metier", "UI/Metier_" + t.class_id);
     says("Niveau", c.catalog.class_name(t.class_id) + " · niveau\u00A0" + number(known.level));
-    says("Libres", !mine ? std::string("Tu portes ") + schools[worn][1] : free > 1 ? number(free) + "\u00A0points à coudre" : free ? "1\u00A0point à coudre" : known.level < 2 ? "Ton premier point vient au niveau\u00A02" : "Tous tes points sont cousus");
+    says("Libres", !mine ? std::string("Tu portes ") + schools[worn][1] : free > 1 ? number(free) + "\u00A0points à coudre" : free ? "1\u00A0point à coudre" : known.level < 2 ? "Ton premier point vient au niveau\u00A02" : changes ? "Tous tes points sont posés" : "Tous tes points sont cousus");
     is("Libres", free ? "Libre" : "Repos");
     for (int i = 0; i < Loom::kStrata; ++i) {
         const Json& gate = rules["etages"].items[size_t(i)];
@@ -144,10 +144,10 @@ void mirror(const Loom& now, const Weave& known, const Case& c, const std::strin
             if (most > 1) shows(line + "_Perle", std::string("UI/Perle_") + (r < rank ? silks[b] : "Vide"));
         }
         const bool taken = n.kind == Knot::Master && masters > 0;
-        says("Fiche_Besoin", rank >= most ? most > 1 ? "Cousu, tous rangs compris." : "Cousu." : known.level < level ? "Ce point s’ouvre au niveau " + number(level) + "."
+        says("Fiche_Besoin", rank >= most ? rank > kept[size_t(i)] ? "Posé : valide ton arbre pour le coudre." : most > 1 ? "Cousu, tous rangs compris." : "Cousu." : known.level < level ? "Ce point s’ouvre au niveau " + number(level) + "."
                              : have < spent ? "Il faut d’abord " + number(spent) + " points dans " + (seam ? "chacune des deux branches. Il y en a " + number(left) + " et " + number(right) : "cette branche. Il y en a " + number(have)) + "."
-                             : !mine ? "" : taken ? "Un seul maître-point à la fois : il prendra la place de l’autre." : !free ? "Aucun point libre : reprends-en un, ou gagne un niveau." : rank ? "Un point de plus le rend plus fort." : "Un point suffit pour le coudre.");
-        is("Fiche_Besoin", rank >= most ? "Cousu" : open ? "Normal" : "Ferme");
+                             : !mine ? "" : taken ? "Un seul maître-point à la fois : il prendra la place de l’autre." : rank < kept[size_t(i)] ? "Repris : valide ton arbre pour le découdre." : !free ? "Aucun point libre : reprends-en un, ou gagne un niveau." : rank ? "Un point de plus le rend plus fort." : "Un point suffit pour le coudre.");
+        is("Fiche_Besoin", rank >= most && rank == kept[size_t(i)] ? "Cousu" : open ? "Normal" : "Ferme");
         for (int g = 0; g < 2; ++g) there(Focus::name("Geste", g), mine);
         if (mine) { button("Geste_00", "Coudre", open && rank < most && (free || taken)); button("Geste_01", "Reprendre", rank > 0); }
     }
