@@ -1,5 +1,5 @@
 {
- "note": "`jeux` : textures Poly Haven (CC0), `taille` en mètres par répétition, `moyenne` en lumière linéaire, `tourne` quand le fil du bois est couché dans l'image. `peints` : motifs dessinés par peint.py. `matieres` : teinte visée (sRGB), force du grain, variation d'une pièce à l'autre, couleur des arêtes touchées (`use`) et des creux (`sale`), rugosité du lisse au mat, métal, relief.",
+ "note": "`jeux` : textures Poly Haven (CC0), `taille` en mètres par répétition, `moyenne` en lumière linéaire, `tourne` quand le fil du bois est couché dans l'image. `peints` : motifs dessinés par peint.py. `matieres` : teinte visée (sRGB), force du grain, variation d'une pièce à l'autre, couleur des arêtes touchées (`use`) et des creux (`sale`), rugosité du lisse au mat, métal, relief. `finitions` : ce que chaque habillage de la maison change à ces matières.",
  "jeux": {
   "rough_wood": {"pixels": 2048, "taille": [0.85, 0.85], "auteurs": "Rob Tuytel", "moyenne": [0.1521, 0.1276, 0.1003]},
   "oak_veneer_01": {"pixels": 2048, "taille": [1.83, 1.83], "auteurs": "Jenelle van Heerden", "moyenne": [0.3606, 0.2116, 0.0984]},
@@ -86,5 +86,21 @@
   "Mousse": {"jeu": "feuille", "teinte": [92, 104, 48], "use": [156, 174, 90], "sale": [41, 46, 21], "force": 0.4, "variation": 0.34, "rugosite": [0.42, 0.78], "metal": 0, "relief": 0.8, "genre": "feuille"},
   "FeuilleMorte": {"jeu": "feuille", "teinte": [142, 84, 40], "use": [231, 144, 78], "sale": [63, 37, 18], "force": 0.8, "variation": 0.34, "rugosite": [0.42, 0.78], "metal": 0, "relief": 0.8, "genre": "feuille"},
   "Herbe": {"jeu": "feuille", "teinte": [110, 126, 62], "use": [183, 207, 111], "sale": [49, 56, 27], "force": 0.8, "variation": 0.34, "rugosite": [0.42, 0.78], "metal": 0, "relief": 0.8, "genre": "feuille"}
+ },
+ "finitions": {
+  "Aurore": {
+   "Volet": {"teinte": [142, 74, 58], "use": [150, 112, 84]},
+   "Croisee": {"teinte": [176, 150, 112], "use": [112, 86, 60]},
+   "LinIndigo": {"teinte": [126, 54, 50], "use": [170, 98, 86], "sale": [60, 26, 26]},
+   "LinSauge": {"teinte": [196, 150, 128], "use": [220, 182, 160], "sale": [104, 70, 56]},
+   "LinAmbre": {"teinte": [190, 150, 88], "use": [224, 188, 126], "sale": [104, 72, 38]}
+  },
+  "Crepuscule": {
+   "Volet": {"teinte": [58, 74, 98], "use": [126, 104, 80]},
+   "Croisee": {"teinte": [70, 80, 94], "use": [122, 104, 78]},
+   "LinIndigo": {"teinte": [42, 44, 76], "use": [84, 86, 124], "sale": [22, 22, 42]},
+   "LinSauge": {"teinte": [124, 134, 152], "use": [164, 172, 188], "sale": [54, 60, 74]},
+   "LinAmbre": {"teinte": [112, 72, 98], "use": [152, 110, 136], "sale": [50, 30, 44]}
+  }
  }
 }

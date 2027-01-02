@@ -79,7 +79,7 @@ class Plan(unittest.TestCase):
 
     def test_meubles_dans_la_piece(self):
         for nom, x, y, z, a, groupe in maison.POSES:
-            if groupe.startswith("Exemple"):
+            if groupe.startswith(("Exemple", "Vie")):
                 appui = z > .8 and -.12 <= y <= 0                                # posé sur la tablette d'une fenêtre, dans l'épaisseur du mur
                 self.assertTrue(-maison.M <= x <= maison.M and (0 <= y <= maison.P or appui) and z > -.01, nom)
 

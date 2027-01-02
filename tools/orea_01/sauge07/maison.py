@@ -110,10 +110,10 @@ def _dehors(p):
 
 
 def _dedans(p):
-    """Une décoration possible du rez-de-chaussée : chaque pièce peut être déplacée par le joueur."""
-    e = "Exemple"
+    """Ce qui fait vivre la maison même vide (feux, rideaux, lumières aux fenêtres, coffre et pupitre), puis une décoration possible, pièce par pièce."""
+    v, e = "Vie", "Exemple"
     # Le coin du feu.
-    p.ancre(e, "Foyer", "foyer", "Chenets").ancre(e, "Foyer", "foyer", "BuchesFoyer", 0, (0, 0, .04))
+    p.ancre(v, "Foyer", "foyer", "Chenets").ancre(v, "Foyer", "foyer", "BuchesFoyer", 0, (0, 0, .04))
     p.pose(e, "Cremaillere", corps.FOYER, 7.16, 2.06)
     c = toile("Cremaillere").ancres["crochet"][0]
     p.pose(e, "Chaudron", corps.FOYER + c[0], 7.16, 2.06 + c[2] - toile("Chaudron").ancres["anse"][0][2], 15)
@@ -122,7 +122,7 @@ def _dedans(p):
         p.ancre(e, "Foyer", f"manteau_{k}", n, a)
     p.ancre(e, "Foyer", "au_dessus", "CarteMurale", 0, (0, 0, -.12))
     # Le poêle de l'entrée : son feu regarde la porte, sa lanterne pend derrière la fenêtre de gauche.
-    p.ancre(e, "Poele", "foyer", "BuchesFoyer", 90).ancre(e, "Poele", "crochet", "Lanterne", 20)
+    p.ancre(v, "Poele", "foyer", "BuchesFoyer", 90).ancre(v, "Poele", "crochet", "Lanterne", 20)
     p.ancre(e, "Poele", "tablette_0", "Tasse", 60).ancre(e, "Poele", "tablette_1", "Chandelle", 0)
     p.pose(e, "Tapis", -1.72, 4.78, .002)
     p.pose(e, "Fauteuil", -2.86, 5.30, 0, 150, accoudoir="Plaid").pose(e, "Fauteuil", -.78, 5.26, 0, -149, assise="Coussin")
@@ -132,7 +132,7 @@ def _dedans(p):
     p.pose(e, "Chaise", 1.98, 2.10, 0, 184).pose(e, "ChaiseB", 2.74, 3.46, 0, -3).pose(e, "ChaiseC", 2.86, 1.98, 0, 158)
     # Aux fenêtres de la rue, une lumière et trois silhouettes : on sait que quelqu'un vit là.
     for c, a, autres in ((-3.50, 20, (("TropheeCloche", -3.06, 0), ("LivreF", -2.80, 90))), (3.47, 160, (("Theiere", 3.10, 200), ("Bocaux", 2.86, 0)))):
-        p.pose(e, "Bougeoir", c, -.04, .845, a)
+        p.pose(v, "Bougeoir", c, -.04, .845, a)
         for n, x, b in autres:
             p.pose(e, n, x, -.04, .845, b)
     # Le mur du fond : buffet, vaisselier, casseroles.
@@ -170,23 +170,23 @@ def _dedans(p):
         i += 1
     p.pose(e, "TableauDecouvertes", M - .005, 4.42, 1.72, -90)
     p.pose(e, "EtagereSouvenirs", M - .005, .98, 1.50, -90, objet1="TropheePlume", objet2="TropheeCloche", objet3="TropheeBrume")
-    p.pose(e, "Coffre", 3.22, .58, 0, 180, charniere="Couvercle")
+    p.pose(v, "Coffre", 3.22, .58, 0, 180, charniere="Couvercle")
     # L'entrée : vitrine, socle dans l'angle, banc face au poêle, journal, poteau des jours.
     p.pose(e, "Vitrine", -1.74, .26, 0, 180, objet1="TropheeMasque", objet2="TropheeEclat", objet4="Cloche")
     p.pose(e, "SocleTrophee", -4.50, .36, 0, 120, objet="TropheePince")
     p.pose(e, "Banc", -3.20, .20, 0, 180, place_0="CoussinB")
-    p.pose("Bati", "Lutrin", -2.35, 2.72, 0, 12, journal="Journal")                               # le pupitre du propriétaire reste, même maison vide
+    p.pose(v, "Lutrin", -2.35, 2.72, 0, 12, journal="Journal")                               # le pupitre du propriétaire reste, même maison vide
     p.pose(e, "PoteauDesJours", 1.30, .03, 0, 180).pose(e, "TapisRond", 0, 1.35, .002, 40).pose(e, "Balai", -4.62, 5.05, 0, 90).pose(e, "Sac", 2.02, 7.30, 0, 15)
     # Aux fenêtres, des rideaux de lin ; aux solives, des herbes et des lanternes ; sous la croisée, le lustre.
     for c, y, a in ((-3.216, .15, 180), (3.216, .15, 180), (3.216, P - .15, 0)):              # au fond à gauche, la cheminée prend la place
         R = tourne((0, 0, 1), radians(a))
-        p.pose(e, "Tringle", c, y, 2.42, a)
+        p.pose(v, "Tringle", c, y, 2.42, a)
         for s, n in ((-1, "Rideau"), (1, "RideauMiroir")) if a else ((-1, "RideauTire"), (1, "RideauTire")):       # ouverts sur la rue, tirés côté chambre
             d = R @ np.array([s * (.98 if a else .3857), 0, 0])
-            p.pose(e, n, c + d[0], y + d[1], 2.42, a)
+            p.pose(v, n, c + d[0], y + d[1], 2.42, a)
     for k, a in ((0, 10), (1, 70), (2, 120)):
         p.ancre("ExempleEtage", "Mezzanine", f"solive_{k}", "HerbesSechees", a)
-    p.ancre("ExempleEtage", "Mezzanine", "lanterne_0", "Lanterne").ancre("ExempleEtage", "Mezzanine", "lanterne_1", "Lanterne", 30)
+    p.ancre("Mezzanine", "Mezzanine", "lanterne_0", "Lanterne").ancre("Mezzanine", "Mezzanine", "lanterne_1", "Lanterne", 30)
     p.pose(e, "Lustre", 0, CROISEE, LONGUE.faite - 1.22)
     # Le nid sous le toit.
     h, g = corps.ETAGE, "ExempleEtage"

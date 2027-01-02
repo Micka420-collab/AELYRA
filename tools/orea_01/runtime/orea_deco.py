@@ -9,6 +9,7 @@ import string
 import traceback
 import unreal as u
 from orea_rules import HOUSES
+import orea_finitions
 from orea_mobilier import (CATALOG,ROOM,BATI,MAX_ITEMS,FAMILLES,LIGHTS,STYLES,
                            candidate,validate,revised,lift,search,Box,box,overlaps,child_of)
 
@@ -38,6 +39,7 @@ class Atelier:
         self.cache={}
         self.original={}
         self.light_defaults={}
+        self.dressed={}
         self.camera_active=False
         self.key=None
         self.preview_mat=None
@@ -152,6 +154,12 @@ class Atelier:
                 self._hide(a)
         house=self._house(key)
         if house:self._color(house.static_mesh_component,style,house=key)
+        elif BATI[key]!='origine' and self.pool.get('Maison_'+key):       # un assemblage : ses pièces changent d'habit une par une
+            look=style,config['light']
+            if self.dressed.get(key,(0,1))!=look:
+                orea_finitions.habille(self.pool['Maison_'+key],style)
+                orea_finitions.eclaire(self.pool['Maison_'+key],config['light'],self.light_defaults)
+                self.dressed[key]=look
         show=self.pool.get('Exemple_'+key)            # le décor de démonstration s'efface devant les meubles du propriétaire
         if show:
             owned=key in self.game.data['maisons']

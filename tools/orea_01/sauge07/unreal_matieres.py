@@ -309,15 +309,15 @@ LIEUX = {"": {}, "_Bati": {"Pluie": 1, "Abri": 1}, "_Dehors": {"Pluie": 1, "Abri
 VENT = {"_Dehors": 3.2, "": .5, "_Bati": 1.5, "_Vent": 1.6}
 
 
-def instance(table, nom, lieu, maitres, tx):
-    fiche = table["matieres"][nom]
+def instance(table, nom, lieu, maitres, tx, finition=""):
+    fiche = {**table["matieres"][nom], **(table["finitions"][finition][nom] if finition else {})}
     genre = fiche["genre"]
     if genre == "feu":
         genre = "braise" if fiche["jeu"] else "flamme"
     elif "peinture" in fiche:
         genre = "peint"
     lib = u.MaterialEditingLibrary
-    mi = existant_ou(f"MI_Sauge07_{nom}{lieu}", u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
+    mi = existant_ou(f"MI_Sauge07_{nom}{lieu}" + (finition and "_" + finition), u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
     lib.set_material_instance_parent(mi, maitres[genre])
     nombres, teintes, jeu = {}, {}, fiche["jeu"]
     if genre not in ("flamme", "fumee"):

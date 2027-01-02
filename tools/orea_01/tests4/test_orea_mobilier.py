@@ -206,6 +206,30 @@ class Actor:
     def set_actor_enable_collision(self,on):self.solid=on
     def set_actor_location_and_rotation(self,p,r,*args):self.p,self.r=p,r
 
+class Matiere:
+    """Ce que rend une matière d'Unreal : son nom et son chemin."""
+    def __init__(self,chemin):self.chemin=chemin
+    def get_name(self):return self.chemin.rsplit('/',1)[1]
+    def get_path_name(self):return self.chemin+'.'+self.get_name()
+
+class Piece:
+    """Une pièce de la maison assemblée, avec ses matières et ses étiquettes."""
+    def __init__(self,*matieres,tags=()):
+        self.m,self.tags=[Matiere('/Game/Orea/Maisons/Sauge07/Matieres/MI_Sauge07_'+n) for n in matieres],['Sauge07',*tags]
+    def get_editor_property(self,k):return self.tags
+    def get_num_materials(self):return len(self.m)
+    def get_material(self,i):return self.m[i]
+    def set_material(self,i,m):self.m[i]=m if isinstance(m,Matiere) else Matiere(m.name)
+    def noms(self):return [m.get_name() for m in self.m]
+
+class Lampe:
+    def __init__(self,nom,*tags):self.nom,self.tags,self.force,self.teinte=nom,tags,10.,'ambre'
+    def get_editor_property(self,k):return self.tags if k=='component_tags' else self.force
+    def get_path_name(self):return self.nom
+    def get_light_color(self):return self.teinte
+    def set_light_color(self,t,srgb):self.teinte=t
+    def set_intensity(self,f):self.force=f
+
 class Commandes(unittest.TestCase):
     def setUp(self):
         tmp=tempfile.TemporaryDirectory()
@@ -219,6 +243,7 @@ class Commandes(unittest.TestCase):
         module.Vector.side_effect=lambda x,y,z:SimpleNamespace(x=x,y=y,z=z)
         module.Rotator.side_effect=lambda **k:SimpleNamespace(**k)
         module.load_asset.side_effect=lambda p:Mesh(p)
+        module.LinearColor.side_effect=lambda *k:k
         with patch.dict(sys.modules,{'unreal':module}):
             atelier=importlib.import_module('orea_deco').Atelier
         s=self.session=MagicMock()
@@ -284,10 +309,24 @@ class Commandes(unittest.TestCase):
         """La Sauge 07 est un assemblage : rien à reteindre, et son décor d'exemple s'efface devant les meubles du propriétaire."""
         Actor=type(self.pool['Maison_'+BRAISE])
         show=self.pool['Exemple_'+BRAISE]=Actor()
-        self.pool['Maison_'+BRAISE]=SimpleNamespace()
+        mur,volet,rideau=Piece('Enduit_Bati'),Piece('Volet_Dehors','Fer_Dehors',tags=['Finitions=Volet']),Piece('Lin_Vent','LinSauge_Vent',tags=['Finitions=LinSauge'])
+        rue,lampe,feu=Lampe('rue','Lumiere','Bati'),Lampe('lampe','Lumiere','Vie'),Lampe('feu','Lumiere','Vie','Feu')
+        mesh=object()
+        self.a.__class__.__init__.__globals__['orea_finitions'].u.StaticMeshComponent=mesh
+        house=self.pool['Maison_'+BRAISE]=SimpleNamespace(get_components_by_class=lambda k:[mur,volet,rideau] if k is mesh else [rue,lampe,feu])
         with patch.dict(orea_mobilier.BATI,{BRAISE:'sauge07'}):
             self.key('E','K')
             self.assertEqual(self.last()['style'],1)
+            self.assertEqual(volet.noms(),['MI_Sauge07_Volet_Dehors_Aurore','MI_Sauge07_Fer_Dehors'])
+            self.assertEqual(rideau.noms(),['MI_Sauge07_Lin_Vent','MI_Sauge07_LinSauge_Vent_Aurore'])
+            self.assertEqual(mur.noms(),['MI_Sauge07_Enduit_Bati'])
+            self.assertEqual([l.force for l in (rue,lampe,feu)],[10.]*3)
+            self.key('K','L')                                                    # crépuscule et clair de lune
+            self.assertEqual(volet.noms()[0],'MI_Sauge07_Volet_Dehors_Crepuscule')
+            self.assertEqual([l.force for l in (rue,lampe,feu)],[10.,7.5,5.5])
+            self.assertEqual((lampe.teinte[2],feu.teinte),(1.,'ambre'))
+            self.key('L')                                                        # éteinte : la rue et le feu veillent
+            self.assertEqual([l.force for l in (rue,lampe,feu)],[10.,0.,3.5])
             self.assertTrue(show.hidden)
             self.assertFalse(show.solid)
             self.key('M')
@@ -295,6 +334,8 @@ class Commandes(unittest.TestCase):
             self.a.refresh(BRAISE)
             self.assertFalse(show.hidden)
             self.assertTrue(show.solid)
+            self.assertEqual(volet.noms()[0],'MI_Sauge07_Volet_Dehors')
+            self.assertEqual(([l.force for l in (rue,lampe,feu)],lampe.teinte),([10.]*3,'ambre'))
     def test_refus_et_reprise(self):
         old=copy.deepcopy(self.last())
         with patch.object(self.game,'furnish',side_effect=OSError('panne')):

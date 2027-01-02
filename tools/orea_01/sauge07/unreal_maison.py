@@ -4,7 +4,7 @@ Dans l'éditeur de la copie de travail, hors jeu, avec le dossier produit par fa
 
     py "C:/…/sauge07/unreal_maison.py" "C:/…/kit" [étape …]
 
-Étapes, dans l'ordre : textures matieres modeles maison carte vues jeu. Sans choix, tout sauf `vues` et `jeu`, qui prennent la main sur l'éditeur.
+Étapes, dans l'ordre : textures matieres modeles maison carte vues finitions jeu. Sans choix, tout sauf les trois dernières, qui prennent la main sur l'éditeur.
 Tout est créé sous /Game/Orea/Maisons/Sauge07 ; rien d'autre n'est modifié, enregistré ni supprimé, et L_Quai n'est jamais ouverte.
 Un fichier dont l'empreinte diffère de kit.json est refusé avant l'import. Le bilan est écrit dans Saved/Sauge07/bilan.json."""
 import hashlib
@@ -25,9 +25,9 @@ PROJET = "AelyraOrea-Claude"
 DOSSIER = "/Game/Orea/Maisons/Sauge07"
 MODELES, CARTE = DOSSIER + "/Modeles", DOSSIER + "/L_EssaiSauge07"
 INTERCHANGE = "Interchange.FeatureFlags.Import.FBX"
-ETAPES = ("textures", "matieres", "modeles", "maison", "carte", "vues", "jeu")
+ETAPES = ("textures", "matieres", "modeles", "maison", "carte", "vues", "finitions", "jeu")
 ACTEURS = {                                                       # blueprint -> groupes de pose
-    "BP_MaisonSauge07": ("Bati", "Mezzanine"),
+    "BP_MaisonSauge07": ("Bati", "Mezzanine", "Vie"),
     "BP_Sauge07_Jardin": ("Jardin", "Lierre"),
     "BP_Sauge07_Interieur": ("Exemple", "ExempleEtage"),
 }
@@ -146,7 +146,12 @@ def matieres(kit, mat):
     besoins = sorted({(m, lieu_de(table, m, fiche["lieu"])) for fiche in kit["modeles"].values() for m in fiche["matieres"]})
     for nom, lieu in besoins:
         mat.instance(table, nom, lieu, maitres, tx)
-    note(f"{len(maitres)} matières maîtresses, {len(besoins)} instances")
+    # Les finitions n'habillent que ce qui appartient à la maison : les meubles du joueur gardent les leurs.
+    corps = {(m, lieu_de(table, m, f["lieu"])) for p in kit["poses"] if p[5] in ACTEURS["BP_MaisonSauge07"] for f in [kit["modeles"].get(p[0])] if f for m in f["matieres"]}
+    variantes = [(nom, lieu, fin) for fin, d in table["finitions"].items() for nom, lieu in sorted(corps) if nom in d]
+    for nom, lieu, fin in variantes:
+        mat.instance(table, nom, lieu, maitres, tx, fin)
+    note(f"{len(maitres)} matières maîtresses, {len(besoins)} instances, {len(variantes)} variantes de finition")
 
 
 def lieu_de(table, matiere, lieu):
@@ -292,6 +297,8 @@ class Assemblage:
 
 
 def maison(kit, s):
+    table = json.loads((ICI / "matieres.json").read_text("utf-8"))
+    changent = {m for d in table["finitions"].values() for m in d}
     lumieres = 0
     for nom, groupes in ACTEURS.items():
         a = Assemblage(nom)
@@ -302,7 +309,8 @@ def maison(kit, s):
                 m = kit["modeles"].get(piece + suffixe)
                 if m is None:
                     continue
-                o = a.ajoute(u.StaticMeshComponent, piece + suffixe, lieu_ue((x, y, z), s), lacet * s[0] * s[1], (groupe,))
+                habits = [x for x in m["matieres"] if x in changent] if nom == "BP_MaisonSauge07" else []
+                o = a.ajoute(u.StaticMeshComponent, piece + suffixe, lieu_ue((x, y, z), s), lacet * s[0] * s[1], (groupe, *(["Finitions=" + "+".join(habits)] if habits else [])))
                 o.set_editor_property("static_mesh", u.load_asset(f"{MODELES}/SM_Sauge07_{piece}{suffixe}"))
                 o.set_collision_profile_name("BlockAll" if m["collisions"] else "NoCollision")
                 if suffixe:
@@ -312,7 +320,7 @@ def maison(kit, s):
         for l in kit["lumieres"]:
             if l["groupe"] not in groupes:
                 continue
-            o = a.ajoute(u.PointLightComponent, "Lumiere_" + l["nom"], lieu_ue(l["position_m"], s), 0., ("Lumiere", l["groupe"]))
+            o = a.ajoute(u.PointLightComponent, "Lumiere_" + l["nom"], lieu_ue(l["position_m"], s), 0., ("Lumiere", l["groupe"], *(["Feu"] if l["nom"].startswith("Buches") else [])))
             for k, v in dict(mobility=u.ComponentMobility.MOVABLE, intensity_units=u.LightUnits.CANDELAS, intensity=l["candelas"], source_radius=l["rayon_cm"], soft_source_radius=l["rayon_cm"] * 1.5,
                              attenuation_radius=l["portee_cm"], cast_shadows=l["ombre"], max_draw_distance=6000, max_distance_fade_range=900, volumetric_scattering_intensity=.6,
                              light_function_material=u.load_asset(DOSSIER + "/Matieres/M_Sauge07_Vacille")).items():
@@ -498,6 +506,22 @@ def vues(noms=None, suffixe=""):
     return pas
 
 
+def finitions():
+    """La même façade dans ses trois habits, posés par le code du jeu lui-même. La carte n'est pas enregistrée."""
+    if str(ICI.parent / "runtime") not in sys.path:
+        sys.path.append(str(ICI.parent / "runtime"))
+    fin = importlib.reload(importlib.import_module("orea_finitions"))
+
+    def habille(i, nom):
+        acteur = next(a for a in u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors() if a.get_actor_label() == "BP_MaisonSauge07")
+        note(f"{nom} : {fin.habille(acteur, i)} matières changées")
+
+    pas = []
+    for i, nom in ((1, "aurore"), (2, "crepuscule")):
+        pas += [(habille, i, nom)] + vues(("cible",), "-" + nom)
+    return pas + [(habille, 0, "origine")]
+
+
 def joue():
     """La vraie partie : départ, captures du jeu et cadence, avec puis sans la maison."""
     niveaux = u.get_editor_subsystem(u.LevelEditorSubsystem)
@@ -558,6 +582,8 @@ def main(chemin, choix=()):
         suite = []
         if "vues" in choix:
             suite += [(averse, mat, 1.)] + vues() + [(averse, mat, 0.)]
+        if "finitions" in choix:
+            suite += finitions()
         if "jeu" in choix:
             suite += [(averse, mat, 1.)] + joue() + [(averse, mat, 0.)]
         if suite:

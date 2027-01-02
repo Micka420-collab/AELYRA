@@ -21,7 +21,7 @@ BUTS = {"foyer": (-1.86, 6.05), "table": (2.35, 1.62), "lit": (2.45, 6.45), "bib
         "buffet": (.86, 6.55), "lutrin": (-2.3, 2.0), "vitrine": (-1.74, 1.05), "poele": (-2.20, 1.78), "trophee": (-4.20, 1.05), "escalier": None, "coffre": (3.22, 1.35)}
 
 
-def boites(poses=None, groupes=("Bati", "Mezzanine", "Jardin", "Exemple", "ExempleEtage", "Lierre"), ouverture=-96):
+def boites(poses=None, groupes=("Bati", "Mezzanine", "Vie", "Jardin", "Exemple", "ExempleEtage", "Lierre"), ouverture=-96):
     """Les huit coins de chaque boîte de collision, dans la maison : [(pièce, rang de pose, coins 8×3)]."""
     fixes = [(n, 0, 0, 0, 0, "Bati") for l in maison.FIXES.values() for n in l] + [(n, 0, 0, 0, 0, "Mezzanine") for l in maison.ETAGE.values() for n in l]
     out = []
