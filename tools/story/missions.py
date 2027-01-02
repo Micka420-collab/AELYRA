@@ -21,6 +21,8 @@ KINDS = {"deliver": "Livraison", "escort": "Escorte", "patrol": "Ronde", "craft"
          "trade": "Échange", "defend": "Garde"}
 ANYONE = State(voie=VOIES[0])
 SEEDS = 12
+SEED_BYTES = 16  # en dessous, une graine se retrouve en essayant, et toute l'année avec elle
+EXAMPLE = "graine d'exemple"  # celle du livret MISSIONS.md et du lecteur, publique : jamais celle d'un vrai serveur
 
 
 class Entry(NamedTuple):
@@ -51,6 +53,7 @@ def settle(answers):
 
 class Board:
     def __init__(self, missions, meetings, rules, seed):
+        check(isinstance(seed, str) and len(seed.encode()) >= SEED_BYTES, f"Graine du tableau trop courte : {SEED_BYTES} octets au moins, tirés par secrets.token_hex(32)")
         self.missions, self.meetings, self.rules, self.seed = missions, meetings, rules, seed
 
     def welcoming(self, mission):
@@ -196,7 +199,7 @@ def check_boards(data, histories, closing, seeds=SEEDS):
     for results in histories:
         possible = {i for i, m in missions.items() if not m["when"] or set(m["when"]["outcome"]) & set(results.values())}
         for seed in range(seeds):
-            tables = Board(missions, meetings, rules, seed)
+            tables = Board(missions, meetings, rules, f"graine de contrôle {seed}")
             boards, last = tables.year(results, closing), {}
             for week, board in boards.items():
                 where = f"Graine {seed}, semaine {week}"

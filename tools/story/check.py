@@ -8,8 +8,8 @@ from itertools import permutations
 from . import texts
 from .data import CROSSING, DATA, DUNGEON, LEANS, MEETING, MISSION, ROOT, RUIN, TITAN, VOIES, WEEKS, load_rows, load_scripts, read, table
 from .dungeons import check_dungeons
-from .engine import CONDITIONS, Story, resolve_choice
-from .explore import Graph, check, closing_weeks, explore_quest, play_year, structural, week_of
+from .engine import CONDITIONS, Story, matches, resolve_choice
+from .explore import Graph, check, closing_weeks, explore_quest, play_year, revisits, structural, week_of
 from .guides import check_guides
 from .missions import check_missions
 from .names import check_origins, everything
@@ -23,6 +23,11 @@ MOMENTS = {None, "Aube", "Jour", "Crépuscule", "Nuit", "Pluie", "Brume", "Temp�
 TABLES = ("quests", "npcs", "zones", "items", "creatures", "events", "factions", "chapters", "names", "story_requests")
 WRITTEN = ("dungeons", "missions", "meetings", "ruins", "titans", "crossings")
 ROUND = DATA / "world" / "ronde.json"  # la Ronde de la carte, écrite ailleurs : comparée dès qu'elle est là
+# Quand un événement s'ouvre, et ce qui arrive si le serveur ne peut pas l'ouvrir à l'heure.
+ACTIVATIONS = {"calendar_always": "close_with_ballots_received", "calendar_or_skip_if_arc_not_ready": "archive_after_arc_activation"}
+# Bornes d'une quête ordinaire. Ce ne sont pas des réglages : seul un accident les franchit.
+MOST_ITEMS, MOST_ALIKE, MOST_ACTIONS = 3, 2, 13
+ORDINARY = {"common", "uncommon", "rare"}
 
 
 def conditions(script):
@@ -93,6 +98,29 @@ def check_structure(data):
             check(row["quest_item_reissue"], f"{qid} : objet de quête non réémissible")
 
 
+def check_rewards(data):
+    """Niveaux, or, objets et répétitions : ce qu'une faute de frappe rendrait injuste sans que rien ne casse."""
+    quests, items = data["quests"], data["items"]
+    for chapter in data["chapters"].values():
+        where, (low, high), apart = chapter["id"], chapter["levels"], chapter.get("level_exceptions", {})
+        mine = {q: quests[q]["min_level"] for q, s in data["scripts"].items() if s["chapter"] == where}
+        check(set(apart) <= set(mine) and all(apart.values()), f"{where} : exception de niveau sans quête ou sans raison")
+        for qid, level in mine.items():
+            check((low <= level <= high) != (qid in apart), f"{qid} : niveau {level} hors de la fourchette {low} à {high}, ou exception inutile")
+        usual = [level for q, level in mine.items() if q not in apart]
+        check(not usual or [min(usual), max(usual)] == [low, high], f"{where} : aucune quête n'atteint une borne de la fourchette {low} à {high}")
+        for qid in mine:
+            row, script = quests[qid], data["scripts"][qid]
+            check(0 <= row["reward_gold"] <= chapter["gold_max"], f'{qid} : {row["reward_gold"]} or, le chapitre en donne {chapter["gold_max"]} au plus')
+            for extra in script["reward_variants"] or [{"items": []}]:
+                given = [*row["reward_items"], *extra["items"]]
+                check(len(given) <= MOST_ITEMS and all(given.count(i) <= MOST_ALIKE for i in given), f"{qid} : trop d'objets, ou trop de fois le même")
+                for item in (items[i] for i in given):
+                    check(item["rarity"] in ORDINARY or row["group_min"] > 1, f'{qid} : {item["id"]} est trop rare pour une quête que l\'on finit sans équipe')
+                    check(item["category"] not in ("weapon", "armor") or item["rarity"] == "common", f'{qid} : {item["id"]}, l\'équipement d\'une quête reste ordinaire')
+            check(all(s["count"] <= MOST_ACTIONS for s in script["steps"]), f"{qid} : plus de {MOST_ACTIONS} fois la même action")
+
+
 def value(items, item_id):
     """Ce qui fait la valeur d'un objet. Une variante liée à un choix ne donne jamais de puissance."""
     row = items.get(item_id)
@@ -156,13 +184,17 @@ def check_calendar(data, graph):
     return last
 
 
-def check_journal(graph):
-    """Le journal peut se réécrire bien plus tard. Il ne lit donc que des marqueurs et issues qui existent."""
+def check_journal(graph, closing):
+    """Le journal peut se réécrire bien plus tard. Il ne lit que ce qui existe, et chaque réécriture doit pouvoir s'afficher.
+
+    Seule la première qui convient se montre : une réécriture sans condition cache toutes celles qui la suivent.
+    """
     for qid, script in graph.story.scripts.items():
-        for note in script["summary_after"]:
-            when = note["when"] or {}
-            check(set(when.get("flag", ())) | set(when.get("not_flag", ())) <= set(graph.axis_of), f"{qid} : journal, marqueur jamais posé")
-            check(set(when.get("outcome", ())) <= set(graph.choice_of), f"{qid} : journal, issue inconnue")
+        whens = [note["when"] for note in script["summary_after"]]
+        check(all(whens[:-1]), f"{qid} : journal, une réécriture sans condition doit rester la dernière")
+        shown = {next((n for n, when in enumerate(whens) if matches(when, state, world)), None)
+                 for state, world in revisits(graph, closing, f"{qid} : journal", graph.week(qid), graph.before[qid] | {qid}, whens)}
+        check(set(range(len(whens))) <= shown, f"{qid} : journal, réécriture que personne ne lira")
 
 
 def unread(graph):
@@ -195,8 +227,13 @@ def check_world(data):
         for field in ("belief", "right_about", "wrong_about", "cost", "internal_split"):
             check(f[field], f'{f["id"]} : {field} manquant')
         check(f["storm_option"] in {o["id"] for o in choices["storm_of_oaths"]["options"]}, f'{f["id"]} : option de tempête')
+    for e in data["events"].values():
+        check(ACTIVATIONS.get(e["activation"]) == e["fallback"], f'{e["id"]} : activation inconnue, ou sans son recours')
     for c in choices.values():
         check(c["event_id"] in data["events"], f'{c["id"]} : événement inconnu')
+        event = data["events"][c["event_id"]]
+        check(event["activation"] == "calendar_always", f'{c["id"]} : un vote ne se saute jamais, la fin de l\'année en dépend')
+        check(c["ballot"]["quest_id"] in event["quest_ids"], f'{c["id"]} : son événement ne cite pas la quête du vote')
         outcomes = {o["id"]: o for o in c["outcomes"]}
         options = [o["id"] for o in c["options"]]
         check(len(outcomes) == len(c["outcomes"]) and len(set(options)) == len(options), f'{c["id"]} : doublon')
@@ -215,7 +252,6 @@ def check_world(data):
         if script:
             offered = [o["id"] for s in script["steps"] if s["id"] == ballot["step_id"] for o in s["options"]]
             check(offered == list(ballot["options"]), f'{c["id"]} : bulletin différent des options de {ballot["quest_id"]}')
-            event = data["events"][c["event_id"]]
             check(week_of(event["start_day"]) <= script["opens_week"] <= week_of(event["end_day"]), f'{c["id"]} : vote hors de l\'événement')
         cast = [o for o in ballot["options"].values() if o is not None]
         check(sorted(cast) == sorted(options), f'{c["id"]} : chaque option du serveur a un seul bulletin')
@@ -289,12 +325,13 @@ def run(data):
         heard = texts.check_scripts(data["scripts"], tokens)
         extra = sum(texts.check_table(data[name], tokens, heard) for name in WRITTEN) + texts.check_quests(data["quests"], tokens)
     check_structure(data)
+    check_rewards(data)
     graph = Graph(Story(data["quests"], data["scripts"]), data["choices"])
     check_world(data)
     last_week = check_calendar(data, graph)
     if last_week == WEEKS:  # une année incomplète peut annoncer une quête ou un marqueur à venir
         check(set(data["scripts"]) == set(data["quests"]), "Une quête annoncée n'est pas écrite")
-        check_journal(graph)
+        check_journal(graph, closing_weeks(data["choices"], data["events"]))
     check_names(data)
     endings = sum(explore_quest(graph, q) for q in data["scripts"])
     if last_week == WEEKS:

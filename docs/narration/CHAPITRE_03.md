@@ -4,7 +4,7 @@ Ce livret est produit par `python -m tools.story.render` depuis `design/data`. C
 
 Les cités ont juré quelque chose, et la tempête réclame la réponse. Le serveur décide du sort des Vannes-Basses.
 
-**Semaines 10 à 13, niveaux 4 à 6.** La question du chapitre : Que fait-on de la chaîne ?
+**Semaines 10 à 13, niveaux 5 à 6.** La question du chapitre : Que fait-on de la chaîne ?
 
 ## Quêtes principales
 

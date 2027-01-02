@@ -367,7 +367,7 @@ class Missions(unittest.TestCase):
     veteran = State(voie="Yin", level=60, done=frozenset(DATA["scripts"]))
 
     def setUp(self):
-        self.tables = Board(DATA["missions"], DATA["meetings"], self.rules, "essai")
+        self.tables = Board(DATA["missions"], DATA["meetings"], self.rules, "graine des essais")
         self.year = self.tables.year(self.results, self.closing)
         self.week = 30
         self.board, self.world = self.year[self.week], world_at(self.results, self.closing, self.week)
@@ -382,11 +382,11 @@ class Missions(unittest.TestCase):
 
     def test_meme_graine_meme_tableau(self):
         self.assertEqual(self.tables.year(self.results, self.closing), self.year)
-        self.assertNotEqual(Board(DATA["missions"], DATA["meetings"], self.rules, "autre").year(self.results, self.closing), self.year)
+        self.assertNotEqual(Board(DATA["missions"], DATA["meetings"], self.rules, "une autre graine d'essai").year(self.results, self.closing), self.year)
 
     def test_une_mission_ajoutee_en_cours_d_annee_ne_reecrit_pas_le_passe(self):
         new = {**DATA["missions"]["m_sail_hands"], "id": "m_ajout"}
-        patched = Board({**DATA["missions"], "m_ajout": new}, DATA["meetings"], self.rules, "essai")
+        patched = Board({**DATA["missions"], "m_ajout": new}, DATA["meetings"], self.rules, "graine des essais")
         past = {w: b for w, b in self.year.items() if w < 21}
         kept = copy.deepcopy(past)
         for week in range(21, 53):

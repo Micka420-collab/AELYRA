@@ -14,57 +14,57 @@ Tirage de démonstration : sur un vrai serveur, la graine reste secrète et l’
 
 | Semaine | Pour commencer | Pour aller plus loin | À deux | À quatre |
 |---|---|---|---|---|
-| 2 | Ce que les mâts attrapent; Une carte au trésor à trois sous; Personne n’a faim | Que des pieds gauches; Avant que ça s’envole | Un gâteau à deux poignées | Toute la place saute |
-| 3 | Les panneaux qui marchent; Deux chopes, une personne; Un Sylvarque ne dort pas | Courrier flottant; Il en manque toujours un | Au même instant | Ne bougez plus |
-| 4 | Un locataire encombrant; La ronde des lampes éteintes; Le livre le plus en retard | Quatre minutes de ménage; Recensement des Lichens-Voiles | Les deux poignées | Une tête et trois paires de jambes |
-| 5 | Tenir la toile; Elles ont suivi la fanfare; Ils mangent les étiquettes | Il sonne pour qu’on ouvre; Des bouteilles vides, ou presque | La caravane la plus lente du monde | Une armoire en dix minutes |
-| 6 | La vieille Pince; Trente-trois, trente-quatre, trente-deux; La plante qui tire la première | Il a neigé des prénoms; La louche de midi | Les yeux fermés | Une corde, huit mains |
-| 7 | Repeindre le décor; Rouge, puis blanc; La caisse qui ronronne | Courrier flottant; Deux cent treize marches | Les gamelles chaudes | Toute la place saute |
-| 8 | Le sel qui pique; Tenir la lampe; Que des pieds gauches | Le tuba a disparu; Le bruit d’une porte | Attention au pied | Quatre coins, une voile |
-| 9 | Avant que ça s’envole; Ce que les mâts attrapent; Une carte au trésor à trois sous | « Attention, village »; Là où la foudre est tombée | Quand l’un monte, l’autre descend | Ne bougez plus |
-| 10 | Trembler n’empêche pas; Personne n’a faim; Il en manque toujours un | Il sonne pour qu’on ouvre; Il a neigé des prénoms | Mandibules | La table ne passe pas |
-| 11 | Un Sylvarque ne dort pas; Les panneaux qui marchent; Deux chopes, une personne | Courrier flottant; Des bouteilles vides, ou presque | La bête qui fait la porte | Trop grosse pour la plage |
-| 12 | Recensement des Lichens-Voiles; Le livre le plus en retard; Un locataire encombrant | Deux cent treize marches; Le tuba a disparu | Au même instant | Une armoire en dix minutes |
-| 13 | La ronde des lampes éteintes; Quatre minutes de ménage; Elles ont suivi la fanfare | La partie contre la mer; Le bruit d’une porte | Chacun son crochet | Une corde, huit mains |
-| 14 | Ils mangent les étiquettes; Tenir la toile; La louche de midi | La lecture de neuf heures; Dormir sous une écaille | Un gâteau à deux poignées | Toute la place saute |
-| 15 | La plante qui tire la première; Trente-trois, trente-quatre, trente-deux; La vieille Pince | Des bulles dans la flaque; Quelqu’un vous cherche | Courrier entre ennemis | Ne bougez plus |
-| 16 | Repeindre le décor; Rouge, puis blanc; La caisse qui ronronne | Échange standard; « Attention, village » | La couturière des failles | Trop grosse pour la plage |
-| 17 | Tenir la lampe; Que des pieds gauches; Le sel qui pique | Il sonne pour qu’on ouvre; Il a neigé des prénoms | Des peaux qui marchent | Une armoire en dix minutes |
-| 18 | Ce que les mâts attrapent; Avant que ça s’envole; Une carte au trésor à trois sous | Apprendre à dire au revoir; Là où la foudre est tombée | Les deux poignées | Une tête et trois paires de jambes |
-| 19 | Personne n’a faim; Il en manque toujours un; Trembler n’empêche pas | Des bouteilles vides, ou presque; Courrier flottant | La caravane la plus lente du monde | Toute la place saute |
-| 20 | Les panneaux qui marchent; Un Sylvarque ne dort pas; Un locataire encombrant | Le griffon qui ne saute pas; Il manque une minute | Les gamelles chaudes | Quatre coins, une voile |
-| 21 | Recensement des Lichens-Voiles; Le livre le plus en retard; Elles ont suivi la fanfare | Deux cent treize marches; Le tuba a disparu | Attention au pied | Le convoi de minuit sept |
-| 22 | La ronde des lampes éteintes; Quatre minutes de ménage; Ils mangent les étiquettes | Treizième fournée; La partie contre la mer | L’ombre qui se cambre | Une corde, huit mains |
-| 23 | Tenir la toile; La louche de midi; La plante qui tire la première | Le bruit d’une porte; Dormir sous une écaille | Mots en liberté | Une armoire en dix minutes |
-| 24 | La vieille Pince; Trente-trois, trente-quatre, trente-deux; Repeindre le décor | Quelqu’un vous cherche; Des bulles dans la flaque | Les yeux fermés | Ne bougez plus |
-| 25 | La caisse qui ronronne; Rouge, puis blanc; Tenir la lampe | « Attention, village »; Échange standard | Au même instant | Les girouettes |
-| 26 | Que des pieds gauches; Le sel qui pique; Avant que ça s’envole | La lecture de neuf heures; Il a neigé des prénoms | Un gâteau à deux poignées | Trop grosse pour la plage |
-| 27 | Ce que les mâts attrapent; Une carte au trésor à trois sous; Personne n’a faim | Le perroquet sait des choses; Voir dehors | Mandibules | Une armoire en dix minutes |
-| 28 | Il en manque toujours un; Trembler n’empêche pas; Un Sylvarque ne dort pas | Il sonne pour qu’on ouvre; Apprendre à dire au revoir | Quand l’un monte, l’autre descend | Il garde un toit vide |
-| 29 | Un locataire encombrant; Les panneaux qui marchent; Le livre le plus en retard | Courrier flottant; Des bouteilles vides, ou presque | Chacun son crochet | Toute la place saute |
-| 30 | Elles ont suivi la fanfare; Recensement des Lichens-Voiles; La ronde des lampes éteintes | Là où la foudre est tombée; Il manque une minute | Les deux poignées | Ne bougez plus |
-| 31 | Quatre minutes de ménage; Ils mangent les étiquettes; La louche de midi | Le griffon qui ne saute pas; Deux cent treize marches | La bête qui fait la porte | Les girouettes |
-| 32 | La plante qui tire la première; Tenir la toile; Repeindre le décor | Le tuba a disparu; La partie contre la mer | L’oreille sur le tuyau | Le convoi de minuit sept |
-| 33 | La vieille Pince; Trente-trois, trente-quatre, trente-deux; Tenir la lampe | Treizième fournée; Dormir sous une écaille | Courrier entre ennemis | Une armoire en dix minutes |
-| 34 | Rouge, puis blanc; La caisse qui ronronne; Avant que ça s’envole | Ce que les malades ont dit; Le bruit d’une porte | La couturière des failles | Trop grosse pour la plage |
-| 35 | Que des pieds gauches; Le sel qui pique; Ce que les mâts attrapent | Quelqu’un vous cherche; Des bulles dans la flaque | La caravane la plus lente du monde | Il garde un toit vide |
-| 36 | Personne n’a faim; Il en manque toujours un; Trembler n’empêche pas | La liste du soir; « Attention, village » | Des peaux qui marchent | La table ne passe pas |
-| 37 | Un Sylvarque ne dort pas; Le livre le plus en retard; Les panneaux qui marchent | Échange standard; Il a neigé des prénoms | Les gamelles chaudes | Une tête et trois paires de jambes |
-| 38 | Un locataire encombrant; Recensement des Lichens-Voiles; Elles ont suivi la fanfare | La lecture de neuf heures; Voir dehors | Cinq lampes qui clignotent | Quatre coins, une voile |
-| 39 | Quatre minutes de ménage; Ils mangent les étiquettes; Repeindre le décor | Le perroquet sait des choses; Apprendre à dire au revoir | Public difficile | Une corde, huit mains |
-| 40 | Tenir la toile; La plante qui tire la première; Trente-trois, trente-quatre, trente-deux | Dessiner dans le vent; Ceux qui n’arrivent pas à dormir | Faute de contrordre | De minuit à quatre heures |
-| 41 | La vieille Pince; Tenir la lampe; Avant que ça s’envole | À quoi sert un parapluie; Courrier flottant | L’ombre qui se cambre | Toute la place saute |
-| 42 | La caisse qui ronronne; Rouge, puis blanc; Ce que les mâts attrapent | Il manque une minute; Le griffon qui ne saute pas | Attention au pied | Ne bougez plus |
-| 43 | Le sel qui pique; Que des pieds gauches; Trembler n’empêche pas | Trois éclats, et puis ce que tu veux; Le tuba a disparu | Mots en liberté | Les girouettes |
-| 44 | Il en manque toujours un; Personne n’a faim; Les panneaux qui marchent | Là où la foudre est tombée; Deux cent treize marches | Au même instant | Quatre épaules, une nuit |
-| 45 | Le livre le plus en retard; Un Sylvarque ne dort pas; Elles ont suivi la fanfare | « Tu peux me passer le sel ? »; La partie contre la mer | Les yeux fermés | Une coquille qui se souvient |
-| 46 | Recensement des Lichens-Voiles; Un locataire encombrant; Ils mangent les étiquettes | Treizième fournée; Quelqu’un vous cherche | Quand l’un monte, l’autre descend | Une armoire en dix minutes |
-| 47 | Trente-trois, trente-quatre, trente-deux; Tenir la toile; La plante qui tire la première | Dormir sous une écaille; Le bruit d’une porte | Les deux poignées | Le convoi de minuit sept |
-| 48 | Tenir la lampe; Avant que ça s’envole; La vieille Pince | Des bulles dans la flaque; La liste du soir | Un gâteau à deux poignées | Il garde un toit vide |
-| 49 | Rouge, puis blanc; La caisse qui ronronne; Ce que les mâts attrapent | « Attention, village »; Échange standard | Chacun son crochet | Trop grosse pour la plage |
-| 50 | Que des pieds gauches; Le sel qui pique; Trembler n’empêche pas | La lecture de neuf heures; Voir dehors | L’oreille sur le tuyau | De minuit à quatre heures |
-| 51 | Il en manque toujours un; Les panneaux qui marchent; Personne n’a faim | Apprendre à dire au revoir; Le perroquet sait des choses | Courrier pour l’autre côté | Une corde, huit mains |
-| 52 | Un Sylvarque ne dort pas; Elles ont suivi la fanfare; Recensement des Lichens-Voiles | Ceux qui n’arrivent pas à dormir; Dessiner dans le vent | Mandibules | La table ne passe pas |
+| 2 | Les panneaux qui marchent; Ce que les mâts attrapent; Elles ont suivi la fanfare | Le livre le plus en retard; La ronde des lampes éteintes | Un gâteau à deux poignées | Quatre coins, une voile |
+| 3 | La vieille Pince; Trente-trois, trente-quatre, trente-deux; Recensement des Lichens-Voiles | Courrier flottant; Personne n’a faim | Les deux poignées | Ne bougez plus |
+| 4 | Un locataire encombrant; Il en manque toujours un; Avant que ça s’envole | La caisse qui ronronne; Quatre minutes de ménage | La caravane la plus lente du monde | Toute la place saute |
+| 5 | La plante qui tire la première; La louche de midi; Deux chopes, une personne | Il sonne pour qu’on ouvre; Des bouteilles vides, ou presque | Les yeux fermés | Une armoire en dix minutes |
+| 6 | Que des pieds gauches; Ils mangent les étiquettes; Une carte au trésor à trois sous | Il a neigé des prénoms; Repeindre le décor | Attention au pied | Une corde, huit mains |
+| 7 | Tenir la toile; Le sel qui pique; Ce que les mâts attrapent | Courrier flottant; Deux cent treize marches | Les gamelles chaudes | Ne bougez plus |
+| 8 | Tenir la lampe; Un Sylvarque ne dort pas; Les panneaux qui marchent | Le tuba a disparu; Le bruit d’une porte | Mandibules | La table ne passe pas |
+| 9 | Rouge, puis blanc; La ronde des lampes éteintes; Le livre le plus en retard | « Attention, village »; Il sonne pour qu’on ouvre | Au même instant | Une armoire en dix minutes |
+| 10 | Trembler n’empêche pas; Elles ont suivi la fanfare; Recensement des Lichens-Voiles | Des bouteilles vides, ou presque; Il a neigé des prénoms | Un gâteau à deux poignées | Trop grosse pour la plage |
+| 11 | Personne n’a faim; La vieille Pince; Trente-trois, trente-quatre, trente-deux | Là où la foudre est tombée; Courrier flottant | Chacun son crochet | Une tête et trois paires de jambes |
+| 12 | Il en manque toujours un; Avant que ça s’envole; Quatre minutes de ménage | Deux cent treize marches; Le bruit d’une porte | La bête qui fait la porte | Toute la place saute |
+| 13 | Un locataire encombrant; La caisse qui ronronne; La louche de midi | Des bulles dans la flaque; Le tuba a disparu | Les deux poignées | Ne bougez plus |
+| 14 | La plante qui tire la première; Que des pieds gauches; Une carte au trésor à trois sous | Dormir sous une écaille; La lecture de neuf heures | Attention au pied | Une corde, huit mains |
+| 15 | Ils mangent les étiquettes; Repeindre le décor; Le sel qui pique | Quelqu’un vous cherche; La partie contre la mer | Courrier entre ennemis | Quatre coins, une voile |
+| 16 | Tenir la toile; Ce que les mâts attrapent; Tenir la lampe | Échange standard; Il sonne pour qu’on ouvre | La couturière des failles | Une armoire en dix minutes |
+| 17 | Les panneaux qui marchent; Un Sylvarque ne dort pas; La ronde des lampes éteintes | « Attention, village »; Il a neigé des prénoms | Des peaux qui marchent | Toute la place saute |
+| 18 | Rouge, puis blanc; Le livre le plus en retard; Trembler n’empêche pas | Apprendre à dire au revoir; Des bouteilles vides, ou presque | La caravane la plus lente du monde | Trop grosse pour la plage |
+| 19 | Recensement des Lichens-Voiles; Elles ont suivi la fanfare; La vieille Pince | Treizième fournée; Là où la foudre est tombée | Les gamelles chaudes | La table ne passe pas |
+| 20 | Personne n’a faim; Trente-trois, trente-quatre, trente-deux; Il en manque toujours un | Il manque une minute; Le griffon qui ne saute pas | Quand l’un monte, l’autre descend | Une corde, huit mains |
+| 21 | Avant que ça s’envole; Quatre minutes de ménage; La caisse qui ronronne | Courrier flottant; Le bruit d’une porte | Les yeux fermés | Le convoi de minuit sept |
+| 22 | Un locataire encombrant; La louche de midi; Une carte au trésor à trois sous | Deux cent treize marches; Des bulles dans la flaque | Mots en liberté | Ne bougez plus |
+| 23 | La plante qui tire la première; Que des pieds gauches; Le sel qui pique | Le tuba a disparu; Dormir sous une écaille | L’ombre qui se cambre | Une armoire en dix minutes |
+| 24 | Ils mangent les étiquettes; Repeindre le décor; Ce que les mâts attrapent | Le perroquet sait des choses; La lecture de neuf heures | Un gâteau à deux poignées | Trop grosse pour la plage |
+| 25 | Tenir la lampe; Tenir la toile; Les panneaux qui marchent | Quelqu’un vous cherche; La partie contre la mer | Mandibules | Les girouettes |
+| 26 | Un Sylvarque ne dort pas; La ronde des lampes éteintes; Trembler n’empêche pas | Il sonne pour qu’on ouvre; Échange standard | Au même instant | Le convoi de minuit sept |
+| 27 | Le livre le plus en retard; Rouge, puis blanc; Elles ont suivi la fanfare | Voir dehors; « Attention, village » | Chacun son crochet | Une tête et trois paires de jambes |
+| 28 | Recensement des Lichens-Voiles; La vieille Pince; Personne n’a faim | Il a neigé des prénoms; Apprendre à dire au revoir | La bête qui fait la porte | Il garde un toit vide |
+| 29 | Il en manque toujours un; Trente-trois, trente-quatre, trente-deux; La caisse qui ronronne | Là où la foudre est tombée; Treizième fournée | Attention au pied | Une armoire en dix minutes |
+| 30 | Quatre minutes de ménage; Avant que ça s’envole; Un locataire encombrant | Des bouteilles vides, ou presque; Le griffon qui ne saute pas | Les deux poignées | Toute la place saute |
+| 31 | Une carte au trésor à trois sous; La louche de midi; Que des pieds gauches | Il manque une minute; Courrier flottant | Courrier entre ennemis | Ne bougez plus |
+| 32 | La plante qui tire la première; Le sel qui pique; Repeindre le décor | Le bruit d’une porte; Deux cent treize marches | L’oreille sur le tuyau | Trop grosse pour la plage |
+| 33 | Ils mangent les étiquettes; Ce que les mâts attrapent; Les panneaux qui marchent | Des bulles dans la flaque; Le tuba a disparu | La couturière des failles | Quatre coins, une voile |
+| 34 | Tenir la lampe; Tenir la toile; Un Sylvarque ne dort pas | Ce que les malades ont dit; Dormir sous une écaille | La caravane la plus lente du monde | Une corde, huit mains |
+| 35 | Trembler n’empêche pas; Elles ont suivi la fanfare; Rouge, puis blanc | La lecture de neuf heures; Le perroquet sait des choses | Des peaux qui marchent | Les girouettes |
+| 36 | Le livre le plus en retard; La vieille Pince; Recensement des Lichens-Voiles | La liste du soir; La partie contre la mer | Les gamelles chaudes | Le convoi de minuit sept |
+| 37 | Personne n’a faim; La caisse qui ronronne; Trente-trois, trente-quatre, trente-deux | Quelqu’un vous cherche; Voir dehors | Les yeux fermés | Il garde un toit vide |
+| 38 | Il en manque toujours un; Avant que ça s’envole; Quatre minutes de ménage | Échange standard; « Attention, village » | Cinq lampes qui clignotent | La table ne passe pas |
+| 39 | Un locataire encombrant; Que des pieds gauches; La plante qui tire la première | Apprendre à dire au revoir; Il a neigé des prénoms | Public difficile | Une armoire en dix minutes |
+| 40 | Repeindre le décor; Le sel qui pique; Ce que les mâts attrapent | Ceux qui n’arrivent pas à dormir; Dessiner dans le vent | Faute de contrordre | De minuit à quatre heures |
+| 41 | Les panneaux qui marchent; Ils mangent les étiquettes; Tenir la lampe | À quoi sert un parapluie; Treizième fournée | Quand l’un monte, l’autre descend | Une coquille qui se souvient |
+| 42 | Tenir la toile; Un Sylvarque ne dort pas; Trembler n’empêche pas | Le griffon qui ne saute pas; Il manque une minute | Mots en liberté | Toute la place saute |
+| 43 | Rouge, puis blanc; Elles ont suivi la fanfare; Recensement des Lichens-Voiles | Trois éclats, et puis ce que tu veux; Courrier flottant | L’ombre qui se cambre | Une tête et trois paires de jambes |
+| 44 | La vieille Pince; Le livre le plus en retard; Trente-trois, trente-quatre, trente-deux | Là où la foudre est tombée; Le tuba a disparu | Chacun son crochet | Quatre épaules, une nuit |
+| 45 | Personne n’a faim; La caisse qui ronronne; Avant que ça s’envole | « Tu peux me passer le sel ? »; Des bulles dans la flaque | Au même instant | Une corde, huit mains |
+| 46 | Il en manque toujours un; Un locataire encombrant; Que des pieds gauches | Le bruit d’une porte; Dormir sous une écaille | Attention au pied | Les girouettes |
+| 47 | La plante qui tire la première; Le sel qui pique; Ce que les mâts attrapent | Deux cent treize marches; La lecture de neuf heures | Un gâteau à deux poignées | Trop grosse pour la plage |
+| 48 | Les panneaux qui marchent; Tenir la lampe; Ils mangent les étiquettes | Le perroquet sait des choses; La liste du soir | La bête qui fait la porte | Ne bougez plus |
+| 49 | Trembler n’empêche pas; Tenir la toile; Un Sylvarque ne dort pas | La partie contre la mer; Voir dehors | Mandibules | Il garde un toit vide |
+| 50 | Elles ont suivi la fanfare; Rouge, puis blanc; Recensement des Lichens-Voiles | Quelqu’un vous cherche; « Attention, village » | Les deux poignées | Quatre coins, une voile |
+| 51 | Trente-trois, trente-quatre, trente-deux; La vieille Pince; Avant que ça s’envole | Échange standard; Ceux qui n’arrivent pas à dormir | Courrier pour l’autre côté | Le convoi de minuit sept |
+| 52 | La caisse qui ronronne; Personne n’a faim; Il en manque toujours un | Apprendre à dire au revoir; Dessiner dans le vent | Courrier entre ennemis | Une armoire en dix minutes |
 
 ## Pour commencer
 

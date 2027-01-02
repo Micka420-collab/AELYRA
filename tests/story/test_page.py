@@ -44,7 +44,7 @@ class Player:
     def __init__(self, seed):
         self.dice = random.Random(seed)
         self.picks, self.out, self.heard, self.honors = [], [], (set(), set()), set()
-        self.voie, self.seed = VOIES[seed % 3], f"essai {seed}"
+        self.voie, self.seed = VOIES[seed % 3], f"graine d'essai {seed}"
         self.results = self.dice.choice(checks.histories(DATA["choices"]))
         ruins = self.dice.sample(sorted(DATA["ruins"]), len(DATA["ruins"]))
         self.finds = [ruins[week:week + 1] for week in range(52)]

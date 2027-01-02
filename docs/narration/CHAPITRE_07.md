@@ -4,7 +4,7 @@ Ce livret est produit par `python -m tools.story.render` depuis `design/data`. C
 
 On descend enfin à Halmyre. On y est attendu depuis huit cents ans.
 
-**Semaines 35 à 39, niveaux 17 à 19.** La question du chapitre : Que dit-on à ceux qu’on a fait attendre ?
+**Semaines 35 à 39, niveaux 17 à 18.** La question du chapitre : Que dit-on à ceux qu’on a fait attendre ?
 
 ## Quêtes principales
 

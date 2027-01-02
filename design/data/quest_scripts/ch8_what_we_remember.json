@@ -2504,14 +2504,11 @@
       "summary": "Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile remonte. Lampyrelle a retrouvé treize lanternes, et Vadrille a retrouvé la recette des beignets. On ne sait pas laquelle des deux nouvelles est la plus inquiétante.",
       "summary_after": [
         {
-          "text": "Une année a passé sur le dos d’Oréa. Huit cités se relaient devant une porte. Derrière une autre, des gens ont écrit : « Pardon du retard. »"
-        },
-        {
-          "text": "Tu as ouvert la petite boîte. Tu te souviens de tout : l’écharpe, la rivière, la chaise. Vadrille dit que tu te souviens mal, et que c’est mieux.",
+          "text": "Une année a passé sur le dos d’Oréa. Derrière une porte, des gens ont écrit : « Pardon du retard. » Tu as ouvert la petite boîte. Tu te souviens de tout : l’écharpe, la rivière, la chaise. Vadrille dit que tu te souviens mal, et que c’est mieux.",
           "when": {"flag": ["box_opened"]}
         },
         {
-          "text": "La petite boîte est restée fermée, sur l’étagère, entre deux clés. Vadrille et toi avez préféré la cinquième histoire. Elle est en cours.",
+          "text": "Une année a passé sur le dos d’Oréa. Derrière une porte, des gens ont écrit : « Pardon du retard. » La petite boîte est restée fermée, sur l’étagère, entre deux clés. Vadrille et toi avez préféré la cinquième histoire. Elle est en cours.",
           "when": {"flag": ["box_kept"]}
         }
       ],

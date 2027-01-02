@@ -9,7 +9,7 @@ from .check import branches, histories, load
 from .data import ROOT, WEEKS
 from .dungeons import PHASES
 from .explore import closing_weeks, week_of
-from .missions import KINDS, Board
+from .missions import EXAMPLE, KINDS, Board
 from .ruins import last_days
 from .titans import AFTER_VISIT
 
@@ -215,7 +215,7 @@ def example_year(reader, tables, slots):
 
 def mission_booklet(reader):
     data, rules = reader.data, reader.data["mission_rules"]
-    slots, gold, tables = rules["slots"], rules["gold"], Board(data["missions"], data["meetings"], rules, "exemple")
+    slots, gold, tables = rules["slots"], rules["gold"], Board(data["missions"], data["meetings"], rules, EXAMPLE)
     out = ["# Les missions de l'année un", "", NOTICE, "",
            f'Chaque semaine, dès la semaine {rules["opens_week"]}, un tableau affiche {sum(s["count"] for s in slots)} missions, les mêmes pour '
            f'tout le serveur : {", ".join(f"""{s["count"]} « {s["name"]} »""" for s in slots)}. Une mission affichée se repose ensuite au moins '

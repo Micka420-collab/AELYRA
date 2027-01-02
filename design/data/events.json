@@ -105,8 +105,8 @@
       "quest_ids": [
         "q_lantern_night"
       ],
-      "activation": "calendar_or_skip_if_arc_not_ready",
-      "fallback": "archive_after_arc_activation",
+      "activation": "calendar_always",
+      "fallback": "close_with_ballots_received",
       "restore": "region_baseline_on_expiry",
       "max_active_per_zone": 1,
       "critical_services_affected": false,
@@ -213,8 +213,8 @@
       "quest_ids": [
         "q_memory_vote"
       ],
-      "activation": "calendar_or_skip_if_arc_not_ready",
-      "fallback": "archive_after_arc_activation",
+      "activation": "calendar_always",
+      "fallback": "close_with_ballots_received",
       "restore": "region_baseline_on_expiry",
       "max_active_per_zone": 1,
       "critical_services_affected": false,
@@ -252,8 +252,8 @@
       "quest_ids": [
         "q_storm"
       ],
-      "activation": "calendar_or_skip_if_arc_not_ready",
-      "fallback": "archive_after_arc_activation",
+      "activation": "calendar_always",
+      "fallback": "close_with_ballots_received",
       "restore": "server_choice_outcome",
       "max_active_per_zone": 1,
       "critical_services_affected": false,
@@ -271,8 +271,8 @@
       "quest_ids": [
         "q_cindre_vote"
       ],
-      "activation": "calendar_or_skip_if_arc_not_ready",
-      "fallback": "archive_after_arc_activation",
+      "activation": "calendar_always",
+      "fallback": "close_with_ballots_received",
       "restore": "server_choice_outcome",
       "max_active_per_zone": 1,
       "critical_services_affected": false,

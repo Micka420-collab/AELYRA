@@ -20,7 +20,9 @@ def check(ok, message):
 
 
 def week_of(day):
-    return (day - 1) // 7 + 1
+    """Semaine d'un jour de l'année. La cinquante-deuxième garde le ou les jours qui restent."""
+    check(type(day) is int and 1 <= day <= 366, "Jour hors de l'année")
+    return min(WEEKS, (day - 1) // 7 + 1)
 
 
 def closing_weeks(choices, events):

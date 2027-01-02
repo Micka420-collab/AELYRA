@@ -14,13 +14,12 @@ from pathlib import Path
 from .check import load
 from .data import ROOT, WEEKS
 from .explore import closing_weeks, week_of
-from .missions import KINDS
+from .missions import EXAMPLE, KINDS
 from .render import Reader
 from .ruins import last_days
 from .titans import KINDS as WALKS
 
 SOURCES = Path(__file__).parent / "reader"
-SEED = "exemple"  # la même graine que le livret MISSIONS.md, jamais celle d'un vrai serveur
 
 
 def compact(value):
@@ -71,7 +70,7 @@ def payload(data):
     reader, closing, rules = Reader(data), closing_weeks(data["choices"], data["events"]), data["ruin_rules"]
     def renamed(row, **names): return {new: row[old] for new, old in names.items()}
     out = {
-        "weeks": WEEKS, "seed": SEED, "tokens": [data["lexicon"]["tokens"], data["lexicon"]["alternatives"]],
+        "weeks": WEEKS, "seed": EXAMPLE, "tokens": [data["lexicon"]["tokens"], data["lexicon"]["alternatives"]],
         "chapters": [renamed(c, id="id", number="number", title="title", weeks="weeks", question="question") for c in data["chapters"].values()],
         "events": [{"week": week_of(e["start_day"]), "name": e["name"]} for e in data["events"].values()],
         "zones": {i: z["name"] for i, z in data["zones"].items()},

@@ -4,7 +4,7 @@ Ce livret est produit par `python -m tools.story.render` depuis `design/data`. C
 
 Huit cités, une porte, une année à raconter. La voile remonte, avec treize lanternes.
 
-**Semaines 40 à 52, niveaux 15 à 22.** La question du chapitre : Que garde-t-on ?
+**Semaines 40 à 52, niveaux 15 à 20.** La question du chapitre : Que garde-t-on ?
 
 ## Quêtes principales
 
