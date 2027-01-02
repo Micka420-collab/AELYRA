@@ -84,12 +84,12 @@ json.dumps({{k: v for k, v in _m.bilan.items() if k != "etapes"}}, ensure_ascii=
 
 
 def api():
-    """Chaque nom  de nos deux scripts existe-t-il dans cet Unreal ? À passer avant le premier import."""
-    return faire('''
+    """Chaque nom du moteur cité par nos deux scripts existe-t-il dans cet Unreal ? À passer avant le premier import."""
+    return faire(f'dossier = r"{ICI}"\n' + '''
 import ast
 manque = set()
 for f in ("unreal_maison.py", "unreal_matieres.py"):
-    for n in ast.walk(ast.parse(open(sys.path[0] + "/" + f, encoding="utf-8").read())):
+    for n in ast.walk(ast.parse(open(dossier + "/" + f, encoding="utf-8").read())):
         chaine, x = [], n
         while isinstance(x, ast.Attribute):
             chaine.append(x.attr); x = x.value
