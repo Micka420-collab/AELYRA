@@ -61,7 +61,7 @@ def loot_cases(ref, rng):
     variants = [c for c in sorted(ref.creature_combat) for _ in range(6)]
     ages = [[c, level] for c in sorted(ref.creatures) for level in (0, 1, 2, 9) for _ in range(3)]
     ages += [[c, level, w] for c in sorted(ref.creatures) for level in (0, 9) for w in ([["elder", 60], ["doyen", 9]], [["adult", 0], ["young", 0]])]      # une nuit, puis un lieu sans jeunes
-    old = [["a:%d" % i, WHO[0], c, classes[0], a["loot_mult"], a["gold_mult"]] for i, (c, a) in enumerate((c, a) for c in creatures[:12] for a in ref.ages.values())]
+    old = [["w:%d" % i, WHO[0], c, classes[0], a["loot_mult"], a["gold_mult"]] for i, (c, a) in enumerate((c, a) for c in creatures[:12] for a in ref.ages.values())]
     return [dict(id="chasse", seed=7, claims=hunts, variants=variants), dict(id="âges", seed=12, claims=old, variants=[], ages=ages), dict(id="malchance", seed=41, claims=stubborn, variants=[])]
 
 
