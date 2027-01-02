@@ -81,7 +81,7 @@ double RealmRules::sprint_of(const std::string& class_id) const {
 const std::vector<const char*>& Library::files() {
     static const std::vector<const char*> names = {"items", "abilities", "creatures", "classes", "equipment", "creature_combat", "talents", "combat", "loot_tables",
                                                    "quests", "lexicon", "npcs", "zones", "economy", "realm", "places", "night",
-                                                   "recipes", "crafts", "estate", "experience"};
+                                                   "recipes", "crafts", "estate", "experience", "falls"};
     return names;
 }
 
@@ -100,7 +100,7 @@ bool Library::valid(const Fixture& f, std::string& error) const {
     auto fail = [&](const std::string& why) { error = "Objet « " + f.key + " » : " + why; return false; };
     if (f.key.size() > size_t(rules.arg_bytes_max)) return fail("nom trop long");
     if (!plain(f.key)) return fail("le nom s'écrit en minuscules, chiffres et « _ »");
-    if (!rules.kinds.count(f.kind) || f.kind == "remains") return fail("genre inconnu : " + f.kind);
+    if (!rules.kinds.count(f.kind) || f.kind == "remains" || f.kind == "bundle") return fail("genre inconnu : " + f.kind);
     if (f.kind == "npc" ? !folk.count(f.npc) : !f.npc.empty() && !folk.count(f.npc)) return fail("personnage inconnu : " + f.npc);
     if (!zones.count(f.zone)) return fail("zone inconnue : " + f.zone);
     if (!finite(f.x) || !finite(f.y) || !finite(f.z) || !finite(f.yaw) || !finite(f.radius) || f.radius < 0) return fail("position invalide");
@@ -175,6 +175,7 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
         i.min_level = int(j["min_level"].num(1));
         i.stack = int64_t(j["stack_limit"].num(1));
         i.tradable = j["tradable"].truthy();
+        i.falls = i.tradable && j["risk_policy"].str() == data["falls"]["fall"]["risk_policy"].str();   // « protected » : acheté en argent réel
         if (i.stack < 1) { error = "items : pile invalide, " + i.id; return false; }
         items.emplace(i.id, i);
     }
@@ -219,6 +220,25 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
         kit["feet"] = "woven_boots";
         for (auto& piece : kit) if (!slots.count(piece.second) || slots[piece.second] != piece.first || !items.count(piece.second)) { error = "Équipement de départ invalide : " + piece.second; return false; }
     }
+    for (auto& kit : starters) for (auto& piece : kit.second) for (auto& i : items) if (untemper(i.first).first == piece.second) i.second.falls = false;   // trempée ou non, elle reste
+    const Json& fall = data["falls"]["fall"];
+    falls = {};
+    for (auto& z : fall["zones"].fields) {
+        falls.dangers.insert(z.first);
+        if (z.second.kind == Json::Null) continue;
+        const FallRules::Stake s = {int(z.second["from_level"].num()), z.second["keep_h"].num() * 3600, z.second["others"].truthy()};
+        if (s.from_level < 1 || !positive(s.keep)) { error = "chute : danger mal réglé, " + z.first; return false; }
+        falls.risks[z.first] = s;
+    }
+    for (auto& z : zones) if (!falls.dangers.count(z.second.risk)) { error = "chute : danger sans règle, " + z.second.risk; return false; }
+    for (auto& r : fall["returns_when_lost"].items) falls.back.insert(r.str());
+    falls.seal = fall["seal_item"].str();
+    falls.open = int(fall["open_max"].num());
+    falls.untie = fall["untie_s"].num();
+    falls.calm = fall["calm_s"].num();
+    falls.reach = fall["near_m"].num();
+    falls.linger = fall["linger_s"].num();
+    if (!items.count(falls.seal) || falls.open < 1 || !positive(falls.untie) || !positive(falls.calm) || !positive(falls.reach) || !positive(falls.linger)) { error = "chute : réglage absent ou invalide"; return false; }
     std::set<std::string> first_day;
     for (auto& kit : starters) for (auto& piece : kit.second) first_day.insert(piece.second);
     if (!crafts.load(data, items, first_day, error)) return false;
@@ -344,7 +364,8 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
     hunt.known_below = int(need(near_by, "below_level"));
     hunt.stranger = need(near_by, "stranger_mult");
     if (!sound) { error = "realm ou economy : réglage absent ou invalide :" + missing; return false; }
-    for (const char* kind : {"loot", "remains", "door", "chest", "npc", "clue", "area", "bench"}) if (!rules.kinds.count(kind)) { error = std::string("realm : genre absent, ") + kind; return false; }
+    for (const char* kind : {"loot", "remains", "bundle", "door", "chest", "npc", "clue", "area", "bench"}) if (!rules.kinds.count(kind)) { error = std::string("realm : genre absent, ") + kind; return false; }
+    if (rules.kinds.at("bundle").radius != falls.reach) { error = "chute : realm.json et falls.json ne donnent pas la même portée au baluchon"; return false; }
     if (rules.sleep <= rules.wake || rules.scan <= 0 || rules.requests_per_s <= 0 || rules.requests_burst < 1 || rules.args_max < 3 || rules.arg_bytes_max < 16 || rules.chest_stacks < 1 || rules.flasks < 1 || rules.stuck <= 0 || rules.buffer > 1 || rules.turn > 1 || rules.rise_ratio <= 0 || rules.rise_ratio > 1) { error = "realm : réglage incohérent"; return false; }
 
     if (!growth.load(data["experience"], reference.rules.level_max, error)) return false;

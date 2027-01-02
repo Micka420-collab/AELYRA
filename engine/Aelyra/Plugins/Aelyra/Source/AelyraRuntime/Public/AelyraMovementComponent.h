@@ -91,6 +91,8 @@ public:
 	void Lunge(const FVector& Push, float Duration);
 	// Serveur : le corps quitte la zone. Immobile jusqu'à la prochaine allure permise.
 	void Forget();
+	// Serveur : une nouvelle connexion prend ce corps. Ses ordres et ses pas se recomptent depuis le début ; un élan subi, lui, va au bout.
+	void Renew();
 	// Tourne le corps vers un point le temps d'un geste.
 	void Face(const FVector& Point, float Duration);
 

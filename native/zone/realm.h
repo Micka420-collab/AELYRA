@@ -108,6 +108,22 @@ struct Pool { Id by = 0; Spot at; double radius = 0, until = 0; bool follows = f
 
 struct Remains { Spot at; double until = 0; std::map<std::string, Loot> shares; };  // part de chacun, par personnage
 
+// Ce qu'une personne tombée portait, noué dans son manteau à l'endroit de sa chute. Son contenu est au grand livre, chez `holder`.
+struct Bundle {
+    std::string owner, zone, holder;
+    Spot at;
+    double until = 0;               // heure de cette zone
+    bool others = false;            // à qui le dénoue le premier, et non au seul propriétaire
+};
+
+// Ce que l'on perdrait à tomber ici, pour l'écran.
+struct Risk {
+    bool loses = false, others = false, young = false;      // `young` : trop jeune pour y perdre quoi que ce soit
+    double keep = 0;                                        // secondes pendant lesquelles le baluchon attend
+    int64_t seals = 0;
+    std::map<std::string, int64_t> goods;
+};
+
 // Or de chasse déjà reçu et créatures vaincues, par jour et par semaine du calendrier.
 struct Purse { int64_t day = -1, gold = 0, kills = 0, week = -1, week_gold = 0; double crumb = 0; };
 
@@ -166,6 +182,10 @@ struct Hero {
     double dx = 1, dy = 0;          // direction de son dernier geste
     bool stale = false;             // niveau changé : valeurs à recalculer dès la fin du geste en cours
     Wish wish;
+    // Mains occupées à dénouer un baluchon : lequel, depuis quand, jusqu'à quand, et où se tenait la personne.
+    Id knot = 0;
+    double knot_since = 0, knot_until = 0;
+    Spot knot_at;
 };
 
 // Ce qu'une personne porte à la ceinture en ce moment, pour l'écran.
@@ -195,6 +215,7 @@ struct Host {
     std::function<bool(const Spot& from, const Fixture& to)> sees;  // même question vers un objet, qui ne se cache pas lui-même ; vide : `clear`
     std::function<Spot(const Spot&)> ground;                   // point du sol le plus proche où se tenir
     std::function<double(const Spot&)> floor;                  // hauteur du sol juste sous un point ; vide : celle du point
+    std::function<std::string(const Spot&)> zone;              // zone de ce point ; vide, ou sans réponse : celle du lieu ou du camp le plus proche
     std::function<uint32_t()> dice;                            // hasard que personne ne peut prévoir, relu à chaque pas ; vide : la suite de `seed`, pour rejouer un essai
 };
 
@@ -221,6 +242,9 @@ public:
     // -- personnages. Rend 0 en cas de refus.
     Id join(const Sheet& sheet, const Spot& at, bool driven, std::string& error);
     void leave(Id body);                                       // aussi pour une créature dont l'hôte a perdu le corps
+    // Secondes pendant lesquelles un personnage déconnecté doit encore rester là : couper sa connexion n'est pas une fuite.
+    // L'hôte garde son corps, sans personne aux commandes, et n'appelle `leave` qu'une fois ce temps à zéro ou la personne à terre.
+    double lingers(Id hero) const;
     // D'une zone à l'autre, sans rien perdre ni doubler : `depart` retire d'ici un personnage déjà sorti, `settle` l'installe là-bas.
     // `settle` vide le `Passage` qu'il installe ; s'il refuse, il n'y touche pas, et l'hôte le rend à la zone de départ.
     bool depart(const std::string& key, Passage& out, std::string& error);
@@ -265,6 +289,10 @@ public:
     const std::map<Id, Body>& bodies() const { return bodies_; }
     const std::map<std::string, Fixture>& fixtures() const { return fixtures_; }
     const std::map<Id, Remains>& remains() const { return remains_; }
+    const std::map<Id, Bundle>& bundles() const { return bundles_; }   // « use k:<id> » commence à en dénouer un
+    bool unties(Id hero, const Bundle& bundle) const;          // cette personne y a-t-elle droit ?
+    Risk risk(Id hero) const;                                  // là où elle se tient
+    std::string zone_at(const Spot& at) const;                 // vide : aucune
     std::vector<Pool> pools() const;                           // sols qui agissent en ce moment
     std::vector<Spot> marks(Id body) const;                    // où tombera le geste en cours, pour prévenir ceux qui s'y tiennent
     life::Ms clock() const { return life::Ms(std::floor((epoch + now()) * 1000)); }  // heure du serveur, en millisecondes UTC
@@ -311,6 +339,7 @@ private:
     std::map<Id, Hero> heroes_;
     std::map<Id, Beast> beasts_;
     std::map<Id, Remains> remains_;
+    std::map<Id, Bundle> bundles_;
     std::map<std::string, Record> records_;
     std::map<std::string, Fixture> fixtures_;
     std::map<std::string, Door> doors_;
@@ -414,6 +443,16 @@ private:
     Reply close(Hero&, const std::vector<std::string>&);
     Reply transfer(Hero&, const std::vector<std::string>&, bool in);
     Reply idle(Hero&) const;                                   // refus si l'on se bat ou si l'on est à terre
+
+    // -- chutes : tout est dans falls.cpp
+    const FallRules::Stake* stake(const Record& record, const std::string& zone) const;
+    std::map<std::string, int64_t> carried(const Record& record) const;  // ce qui tomberait, porté ou dans le sac
+    void lay(Hero& hero);                                      // personne ne l'a relevée : ce qu'elle portait reste ici
+    Reply untie(Hero& hero, Id bundle);
+    void loosen(Hero& hero, const char* why);
+    void knots();                                              // à chaque pas : les nœuds cèdent, ou les mains lâchent
+    void expire();
+    bool scatter(Id bundle);                                   // le temps est passé. Faux : à refaire, une chose unique attend son propriétaire
 
     // -- atelier : tout est dans workshop.cpp
     Reply make(Hero&, const std::vector<std::string>&);

@@ -13,6 +13,7 @@
 #include "AelyraProfileComponent.h"
 #include "AelyraRealmSubsystem.h"
 #include "AelyraSettings.h"
+#include "Engine/NetConnection.h"
 #include "Engine/NetDriver.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -237,14 +238,70 @@ bool FAelyraNetTest::RunTest(const FString&)
 		AAelyraPlayerController* Again = Enter(Person, *(TEXT("?Name=") + Known), Open);
 		Rules->GameSession->MaxPlayers = Seats;
 		if (!TestTrue(*FString::Printf(TEXT("de retour dans la partie pleine (%s)"), *Open), Again && Open.IsEmpty())) return false;
-		TestTrue(TEXT("ancien corps retiré"), !IsValid(One.Server));
+		const TWeakObjectPtr<AAelyraCharacter> Body = One.Server;
+		TestTrue(TEXT("son ancien corps l'attend, sans personne"), Body.IsValid() && !Body->GetController() && Zone->Awaiting(Again->GetProfile()->Sheet.Key) == Body);
 		// L'ancienne connexion met encore un moment à se fermer : elle ne tient plus ni le nom, ni une place, ni le droit à un corps.
 		TestTrue(*FString::Printf(TEXT("même nom qu'avant (%s, puis %s)"), *Known, *Again->PlayerState->GetPlayerName()), Again->PlayerState->GetPlayerName().Equals(Known));
 		TestTrue(TEXT("une seule place prise"), Rules->GetNumPlayers() <= Here);
 		TestFalse(TEXT("l'ancien joueur ne redemande pas de corps"), IsValid(Remote) && Rules->PlayerCanRestart(Remote));
 		TestTrue(TEXT("l'autre joueur reste"), IsValid(Two.Server) && Two.Server->GetCombat()->Id != 0);
+		Worlds.TickAll(10);
+		TestTrue(TEXT("hors combat, l'ancien corps n'attend pas davantage"), !Body.IsValid());
 		Again->Destroy();
 	}
+	return !HasAnyErrors();
+}
+
+// Couper sa connexion en plein combat n'ouvre pas de sortie : le corps reste, visible de tous, et la personne qui revient le retrouve.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraCutTest, "Aelyra.Reseau.Coupure", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraCutTest::RunTest(const FString&)
+{
+	UE::Net::FScopedTestSettings Settings;
+	UE::Net::FTestWorlds Worlds(Map, Mode);
+	Worlds.SetTickInSeconds(1.f / 60);
+	FPair One, Two;
+	if (!Join(*this, Worlds, One) || !Join(*this, Worlds, Two)) return false;
+	AAelyraGameMode* Rules = Worlds.Server.GetWorld()->GetAuthGameMode<AAelyraGameMode>();
+	UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(Worlds.Server.GetWorld());
+	TestTrue(TEXT("camp de la Ravine"), Zone->AddCamp(TEXT("coupure"), TEXT("keel_crab"), TEXT("ash_ravine"), FVector(1500, 2600, 0), 200, 1));
+	const auto Fight = [&](double Ago) { const_cast<aelyra::Hero*>(Zone->GetRealm()->hero(One.Server->GetCombat()->Id))->fought = Zone->GetRealm()->now() - Ago; };
+	const FVector There(1500, 1900, 300);
+	One.Server->TeleportTo(There, FRotator::ZeroRotator);
+	Worlds.TickAll(5);
+
+	APlayerController* Remote = Worlds.GetServerPlayerControllerOfClient(0);
+	const FUniqueNetIdRepl Person = Remote->PlayerState->GetUniqueId();
+	const FString Name = Remote->PlayerState->GetPlayerName();
+	if (!TestTrue(TEXT("ce montage donne une identité aux joueurs"), Person.IsValid() && Remote->GetNetConnection())) return false;
+	const TWeakObjectPtr<AAelyraCharacter> Body = One.Server;
+	const uint32 Id = Body->GetCombat()->Id;
+	const_cast<aelyra::Unit*>(Zone->GetRealm()->unit(Id))->hp *= .5;
+	Fight(0);
+	Remote->GetNetConnection()->Close();
+	Worlds.TickAll(60);
+	if (!TestTrue(TEXT("la connexion est coupée, le corps reste"), Body.IsValid() && !Body->GetController() && Body->GetCombat()->Id == Id)) return false;
+	TestTrue(TEXT("sans personne, il finit quand même sa chute"), Body->GetMovement()->IsMovingOnGround());
+	const AAelyraCharacter* Shown = SeenBy(Two, Id);
+	TestTrue(*FString::Printf(TEXT("l'autre joueur le voit, et sait qu'il est absent (%s)"), Shown ? *Shown->Title().ToString() : TEXT("rien")), Shown && Shown->IsAbsent() && Shown->Title().ToString().Contains(Name));
+
+	// La personne revient : même corps, même endroit, mêmes blessures.
+	const FVector Stood = Body->GetActorLocation();
+	FString Why;
+	AAelyraPlayerController* Again = Cast<AAelyraPlayerController>(Rules->Login(nullptr, ROLE_AutonomousProxy, FString(), TEXT("?Name=") + Name, Person, Why));
+	if (!TestTrue(*FString::Printf(TEXT("elle revient (%s)"), *Why), Again != nullptr)) return false;
+	Rules->RestartPlayer(Again);
+	Worlds.TickAll(40);
+	if (!TestTrue(TEXT("elle reprend son corps"), Body.IsValid() && Again->GetPawn() == Body.Get() && Body->GetCombat()->Id == Id && !Body->IsAbsent())) return false;
+	TestTrue(TEXT("là où elle l'a laissé, aussi blessé"), FVector::Dist(Body->GetActorLocation(), Stood) < 10 && Body->GetCombat()->Health < Body->GetCombat()->HealthMax * .7f);
+	TestTrue(TEXT("et peut de nouveau marcher"), Body->GetMovement()->GetWalk() > 0 && Again->GetProfile()->Revision > 0);
+	Shown = SeenBy(Two, Id);
+	TestTrue(TEXT("l'autre joueur la voit revenue"), Shown && !Shown->IsAbsent());
+
+	// Elle repart au calme : cette fois, son corps s'en va avec elle.
+	Fight(1000);
+	Again->Destroy();
+	Worlds.TickAll(10);
+	TestTrue(TEXT("hors combat, rien ne reste"), !Body.IsValid() && !Zone->GetRealm()->body(Id) && !SeenBy(Two, Id));
 	return !HasAnyErrors();
 }
 

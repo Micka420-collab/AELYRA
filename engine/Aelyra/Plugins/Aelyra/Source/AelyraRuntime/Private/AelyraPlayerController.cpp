@@ -49,6 +49,14 @@ void AAelyraPlayerController::SpawnPlayerCameraManager()
 	if (PlayerCameraManager) PlayerCameraManager->bUseClientSideCameraUpdates = false;
 }
 
+// La connexion est perdue, ou la personne quitte le jeu. En plein combat, son corps reste là sans elle un moment.
+void AAelyraPlayerController::PawnLeavingGame()
+{
+	UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(this);
+	if (Zone && Zone->Abandon(Cast<AAelyraCharacter>(GetPawn()), false)) UnPossess();
+	else Super::PawnLeavingGame();
+}
+
 // Un client peut demander une caméra fixe : le serveur continuerait de lui envoyer l'endroit d'où il est parti. Ni ce mode ni les
 // autres ne servent ici.
 void AAelyraPlayerController::ServerCamera_Implementation(FName) {}

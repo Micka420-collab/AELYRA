@@ -613,6 +613,10 @@ static void storm(const Library& known, uint32_t seed, std::array<int, 11>& tall
     int moves = 0;
     t.realm.ledger.journal = [&](double, const Transfer&) { ++moves; };
     const std::vector<const char*> tempers = {"", "_t1", "_t2"};  // l'arme de départ, puis la même trempée
+    const auto refill = [&](const char* key) {
+        for (auto& w : wards) give(t, key, w.first, 50);
+        for (auto& f : lib.reference.rules.belt) give(t, key, f.id, 200);
+    };
     for (int step = 0; step < 12000 && failures < 20; ++step) {
         const char* key = pick(std::vector<const char*>{"lune", "brume", "sel"});
         Guest& who = crowd[key];
@@ -623,8 +627,7 @@ static void storm(const Library& known, uint32_t seed, std::array<int, 11>& tall
             who.near = false;
             who.id = t.join(key, who.cls.c_str(), pick(voies).c_str(), {300, 0, 0}, true, who.level);
             if (first) for (auto& kit : lib.starters) for (const char* tier : tempers) if (*tier || kit.first != who.cls) give(t, key, kit.second.at("weapon") + tier, 1);
-            if (first) for (auto& w : wards) give(t, key, w.first, 50);
-            if (first) for (auto& f : lib.reference.rules.belt) give(t, key, f.id, 200);
+            if (first) refill(key);
             if (first) give(t, key, "", 100000);
         } else if (dice < .2) {
             const std::string cls = rng.next() < .9 ? who.cls : pick(classes);
@@ -661,7 +664,7 @@ static void storm(const Library& known, uint32_t seed, std::array<int, 11>& tall
         } else if (dice < .32) {
             if (who.near) raw(t, who.id).hp = std::min(raw(t, who.id).hp, 1.);
         } else if (dice < .34) {
-            if (t.realm.request(who.id, "rise", {}).ok) { who.near = false; ++tally[4]; }
+            if (t.realm.request(who.id, "rise", {}).ok) { who.near = false; ++tally[4]; refill(key); }  // son sac est resté dans le baluchon
         } else if (dice < .37) {
             const double x = rng.next() - .5, y = rng.next() - .5;  // un tirage par instruction : l'ordre des arguments change d'un compilateur à l'autre
             t.realm.dodge(who.id, x, y);

@@ -4,6 +4,7 @@
 #include "AelyraCombatComponent.h"
 #include "AelyraFocusComponent.h"
 #include "AelyraInteractableComponent.h"
+#include "AelyraNative.h"
 #include "AelyraPlayerController.h"
 #include "AelyraProfileComponent.h"
 #include "AelyraRealmSubsystem.h"
@@ -84,13 +85,28 @@ void AAelyraHUD::DrawHUD()
 
 	float Y = 28;
 	const FString Learned = Profile->PointsNext ? FString::Printf(TEXT(" (%d / %d)"), Profile->Points, Profile->PointsNext) : FString();
-	Line(FString::Printf(TEXT("%s   niveau %d%s   %lld or"), *Body->Title().ToString(), Profile->Level, *Learned, Profile->Gold), 24, Y, Gilt);
+	const int32 Loose = Profile->FreeTalents();
+	const FString Unsewn = Loose > 0 ? FString::Printf(TEXT("   %d %s à coudre"), Loose, Loose > 1 ? TEXT("points") : TEXT("point")) : FString();
+	Line(FString::Printf(TEXT("%s   niveau %d%s   %lld or%s"), *Body->Title().ToString(), Profile->Level, *Learned, Profile->Gold, *Unsewn), 24, Y, Gilt);
 	for (const FAelyraQuestView& Quest : Profile->Journal())
 	{
 		if (Quest.Status != EAelyraQuestStatus::Active) continue;
 		Line(Quest.Title.ToString(), 24, Y);
 		Line(Quest.Total > 1 ? FString::Printf(TEXT("   %s  (%d / %d)"), *Quest.Objective.ToString(), Quest.Count, Quest.Total) : TEXT("   ") + Quest.Objective.ToString(), 24, Y, Dim);
 	}
+	// Ce que l'on a laissé derrière soi, et ce que l'on risque ici.
+	for (const FAelyraBundle& Left : Profile->Bundles)
+	{
+		if (!Left.bMine) continue;
+		const float Wait = FMath::Max(0.f, Left.Until - Combat->ServerTime());
+		const FString Rest = Wait >= 5400 ? FString::Printf(TEXT("%.0f h"), Wait / 3600) : FString::Printf(TEXT("%d min"), FMath::CeilToInt(Wait / 60));
+		Line(FString::Printf(TEXT("Ton baluchon t’attend à %.0f m, encore %s"), FVector::Dist(Body->Feet(), Left.At) / 100, *Rest), 24, Y, Gilt);
+	}
+	if (const FAelyraRisk& Risk = Profile->Risk; Risk.bLoses)
+		Line(Risk.bSeal ? TEXT("Si tu tombes ici, ton sceau se brisera à ta place") : Risk.bOthers ? TEXT("Si tu tombes ici, ce que tu portes sera au premier qui le dénoue") : TEXT("Si tu tombes ici, ce que tu portes y restera"), 24, Y, FLinearColor(1, .6f, .5f));
+	const aelyra::Library* Data = FAelyraData::Get();
+	if (Profile->KnotUntil > 0 && Data)
+		Bar(Middle - 130, Bottom * .6f, 260, 16, 1 - (Profile->KnotUntil - Combat->ServerTime()) / float(Data->falls.untie), FLinearColor(.5f, .4f, .2f), TEXT("Tu dénoues le baluchon"));
 
 	Y = Bottom * .52f;
 	if (!Combat->bAlive) Line(FString::Printf(TEXT("Tu es à terre. %s : te relever au refuge"), *Key(TEXT("interagir"))), Middle - 130, Y, Gilt, 1.2f);

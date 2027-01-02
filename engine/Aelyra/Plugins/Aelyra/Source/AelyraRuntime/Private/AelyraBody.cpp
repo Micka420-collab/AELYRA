@@ -1,11 +1,13 @@
 #include "AelyraBody.h"
 
 #include "AelyraAnimInstance.h"
+#include "AelyraBeast.h"
 #include "AelyraCombatComponent.h"
 #include "AelyraMovementComponent.h"
 #include "AelyraPresentation.h"
 #include "AelyraRealmSubsystem.h"
 #include "AelyraSettings.h"
+#include "Animation/AnimSequence.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -76,18 +78,79 @@ void AAelyraBody::Outfit()
 	Worn = School;
 	const UAelyraSettings* Choices = GetDefault<UAelyraSettings>();
 	TSoftObjectPtr<USkeletalMesh> Model;
-	if (bLent || !GetMesh()->GetSkeletalMeshAsset()) Model = Choices->Models.FindRef(Form);
+	TSoftObjectPtr<UAelyraBeast> Kin;
+	if (bLent || !GetMesh()->GetSkeletalMeshAsset())
+	{
+		Kin = Choices->Beasts.FindRef(Form);
+		if (Kin.IsNull()) Model = Choices->Models.FindRef(Form);
+	}
 	const TSoftObjectPtr<UStaticMesh> Weapon = Choices->Weapons.FindRef(Worn);
 	TArray<FSoftObjectPath> Paths;
+	if (!Kin.IsNull() && !Kin.Get()) Paths.Add(Kin.ToSoftObjectPath());
 	if (!Model.IsNull() && !Model.Get()) Paths.Add(Model.ToSoftObjectPath());
 	if (!Weapon.IsNull() && !Weapon.Get()) Paths.Add(Weapon.ToSoftObjectPath());
-	if (Paths.IsEmpty()) return Equip(Model.Get(), Weapon.Get());
-	UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths), FStreamableDelegate::CreateWeakLambda(this, [this, Model, Weapon, Form, School]()
+	const auto Wear = [this, Kin, Model, Weapon]
+	{
+		if (Kin.Get()) Become(Kin.Get());
+		Equip(Model.Get(), Weapon.Get());
+	};
+	if (Paths.IsEmpty()) return Wear();
+	UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths), FStreamableDelegate::CreateWeakLambda(this, [this, Kin, Model, Weapon, Form, School, Wear]()
 	{
 		if (Form != Shown || School != Worn) return;  // il a changé entre-temps
-		if ((!Model.IsNull() && !Model.Get()) || (!Weapon.IsNull() && !Weapon.Get())) UE_LOG(LogAelyra, Warning, TEXT("Modèle ou arme introuvable pour « %s » : %s %s"), *Form.ToString(), *Model.ToString(), *Weapon.ToString());
-		Equip(Model.Get(), Weapon.Get());
+		if ((!Kin.IsNull() && !Kin.Get()) || (!Model.IsNull() && !Model.Get()) || (!Weapon.IsNull() && !Weapon.Get())) UE_LOG(LogAelyra, Warning, TEXT("Modèle ou arme introuvable pour « %s » : %s %s %s"), *Form.ToString(), *Kin.ToString(), *Model.ToString(), *Weapon.ToString());
+		Wear();
 	}));
+}
+
+void AAelyraBody::Become(UAelyraBeast* Kin)
+{
+	if (!Kin || !Kin->Mesh || GetNetMode() == NM_DedicatedServer) return;
+	USkeletalMeshComponent* Skin = GetMesh();
+	bLent = true;
+	Beast = Kin;
+	// Ces modèles regardent vers X, comme la capsule ; ceux faits sur Manny, vers Y.
+	Skin->SetRelativeRotation(FRotator::ZeroRotator);
+	CacheInitialMeshOffset(Skin->GetRelativeLocation(), FRotator::ZeroRotator);
+	Skin->SetSkeletalMeshAsset(Kin->Mesh);
+	Skin->SetAnimInstanceClass(UAelyraBeastAnim::StaticClass());
+	// Une image sautée par économie décalerait ce qui se joue à côté d'elle.
+	if (!Kin->Parts.IsEmpty()) Skin->bEnableUpdateRateOptimizations = false;
+	Dressed();
+
+	for (USkeletalMeshComponent* Part : Parts) if (Part) Part->DestroyComponent();
+	Parts.Reset();
+	for (const FAelyraBeastPart& Piece : Kin->Parts)
+	{
+		USkeletalMeshComponent* Part = Parts.Add_GetRef(Piece.Mesh ? NewObject<USkeletalMeshComponent>(this, NAME_None, RF_Transient) : nullptr);
+		if (!Part) continue;
+		Part->SetupAttachment(Skin);
+		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Part->SetCanEverAffectNavigation(false);
+		Part->SetVisibility(false);
+		// Caché, il continue de suivre l'attaque : il apparaît dans la bonne pose, pas dans celle de son dernier coup.
+		Part->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+		Part->RegisterComponent();
+		Part->AddTickPrerequisiteComponent(Skin);
+		Part->SetSkeletalMeshAsset(Piece.Mesh);
+		Part->SetAnimInstanceClass(UAelyraBeastAnim::StaticClass());
+		if (UAelyraBeastAnim* Moves = Cast<UAelyraBeastAnim>(Part->GetAnimInstance())) Moves->Part = Parts.Num() - 1;
+		Part->SetComponentTickEnabled(false);
+	}
+}
+
+void AAelyraBody::ShowParts(FName Attack, const UAnimSequence* Sequence, double Time)
+{
+	for (int32 I = 0; I < Parts.Num(); ++I)
+	{
+		USkeletalMeshComponent* Part = Parts[I];
+		if (!Part || !Beast->Parts.IsValidIndex(I)) continue;
+		const FAelyraBeastPart& Piece = Beast->Parts[I];
+		const bool bPlays = Sequence && Piece.Attacks.FindRef(Attack);
+		const bool bSeen = bPlays && (Piece.Curve.IsNone() || Sequence->EvaluateCurveData(Piece.Curve, FAnimExtractContext(Time)) > .5f);
+		if (Part->IsComponentTickEnabled() != bPlays) Part->SetComponentTickEnabled(bPlays);
+		if (Part->GetVisibleFlag() != bSeen) Part->SetVisibility(bSeen);
+	}
 }
 
 void AAelyraBody::Equip(USkeletalMesh* Model, UStaticMesh* Weapon)
@@ -156,7 +219,8 @@ void AAelyraBody::Settle()
 	if (GetNetMode() == NM_DedicatedServer) return;
 	if (!Combat->bAlive)
 	{
-		if (!bFallen && Skin->GetPhysicsAsset() && !GetWorldTimerManager().IsTimerActive(Fall))
+		const bool bPlayed = Beast && Beast->Death;  // une bête qui sait mourir tombe comme elle a été animée
+		if (!bFallen && !bPlayed && Skin->GetPhysicsAsset() && !GetWorldTimerManager().IsTimerActive(Fall))
 			GetWorldTimerManager().SetTimer(Fall, this, &AAelyraBody::Collapse, FMath::Max(FallAfter, .01f), false);
 		return;
 	}
@@ -236,12 +300,15 @@ void AAelyraBody::Stir(const FAelyraCue& Cue)
 {
 	static const FName Damage = TEXT("damage"), Zone = TEXT("zone"), Interrupt = TEXT("interrupt"), Stagger = TEXT("stagger"), Guard = TEXT("guard");
 	UAelyraAnimInstance* Moves = Cast<UAelyraAnimInstance>(GetMesh()->GetAnimInstance());
-	if (!Moves) return;
-	if (Cue.Kind == Guard && Cue.bFlag) return Moves->Parry();
+	UAelyraBeastAnim* Wild = Cast<UAelyraBeastAnim>(GetMesh()->GetAnimInstance());
+	if (!Moves && !Wild) return;
+	if (Cue.Kind == Guard && Cue.bFlag) { if (Moves) Moves->Parry(); return; }
 	const bool bHeavy = Cue.Kind == Interrupt || Cue.Kind == Stagger;
 	// Un poison ou un sol qui brûle n'ébranle personne : seul un vrai coup se voit.
 	if (!bHeavy && (Cue.Kind != Damage || Cue.What.IsNone() || Cue.What == Zone)) return;
 	const FVector Way = Cue.Source && Cue.Source != this ? (GetActorLocation() - Cue.Source->GetActorLocation()).GetSafeNormal2D() : -GetActorForwardVector();
 	const float Share = Cue.Amount / FMath::Max(Combat->HealthMax, 1.f);
-	Moves->Hit(Way, bHeavy ? 1.f : FMath::Clamp(Share * (Cue.bFlag ? 7.f : 5.f), .2f, 1.f), bHeavy);
+	const float Force = bHeavy ? 1.f : FMath::Clamp(Share * (Cue.bFlag ? 7.f : 5.f), .2f, 1.f);
+	if (Wild) Wild->Hit(Force, bHeavy);
+	else Moves->Hit(Way, Force, bHeavy);
 }

@@ -80,6 +80,13 @@ void UAelyraRealmSubsystem::Open(UWorld& InWorld)
 	};
 	Host.ground = [this](const aelyra::Spot& Near) { return Ground(Near); };
 	Host.floor = [this](const aelyra::Spot& Under) { return Floor(Under); };
+	// Une carte déclarée dans les réglages dit sa zone ; sinon celle du lieu ou du camp le plus proche.
+	Host.zone = [this](const aelyra::Spot& At)
+	{
+		const AAelyraGameState* State = AAelyraGameState::Get(this);
+		const FName Here = State ? State->ZoneAt(ToVector(At)) : NAME_None;
+		return Here.IsNone() ? std::string() : ToStd(Here);
+	};
 	// Hasard du système : personne ne devine un coup critique ni un butin d'après ceux qu'il a déjà vus.
 	const TSharedRef<std::random_device> Dice = MakeShared<std::random_device>();
 	Host.dice = [Dice] { return uint32((*Dice)()); };
@@ -199,6 +206,7 @@ bool UAelyraRealmSubsystem::Join(AAelyraBody* Body, const FAelyraSheet& Sheet, U
 {
 	if (!Realm) { Why = TEXT("Zone fermée : ") + FAelyraData::Error(); return false; }
 	TArray<AAelyraBody*> Stale;
+	if (AAelyraCharacter* Left = Awaiting(Sheet.Key)) Stale.Add(Left);
 	for (const auto& Row : Profiles) if (Row.Value.IsValid() && Row.Value.Get() != Profile && Row.Value->Sheet.Key == Sheet.Key) Stale.Add(Find(Row.Key));
 	for (AAelyraBody* Old : Stale)
 	{
@@ -233,8 +241,53 @@ void UAelyraRealmSubsystem::Leave(AAelyraBody* Body)
 	if (Realm) Realm->leave(Id);
 	Bodies.Remove(Id);
 	Profiles.Remove(Id);
+	Abandoned.Remove(Id);
 	Body->GetCombat()->SetId(0);
 	Body->GetMovement()->Forget();
+}
+
+bool UAelyraRealmSubsystem::IsAbandoned(const AAelyraBody* Body) const { return Body && Abandoned.Contains(Body->GetCombat()->Id); }
+
+bool UAelyraRealmSubsystem::Abandon(AAelyraCharacter* Body, bool bBack)
+{
+	const uint32 Id = Body ? Body->GetCombat()->Id : 0;
+	const aelyra::Hero* Hero = Realm && Id && Find(Id) == Body ? Realm->hero(Id) : nullptr;
+	if (!Hero || !(bBack || Realm->lingers(Id) > 0)) return false;
+	Abandoned.Add(Id);
+	Profiles.Remove(Id);
+	Body->SetAbsent(ToString(Hero->record->name));
+	return true;
+}
+
+AAelyraCharacter* UAelyraRealmSubsystem::Awaiting(const FString& Key) const
+{
+	const aelyra::Record* Known = Realm && !Key.IsEmpty() ? Realm->record(ToStd(Key)) : nullptr;
+	return Known && Abandoned.Contains(Known->online) ? Cast<AAelyraCharacter>(Find(Known->online)) : nullptr;
+}
+
+bool UAelyraRealmSubsystem::Reclaim(AAelyraCharacter* Body, UAelyraProfileComponent* Profile)
+{
+	const uint32 Id = Body->GetCombat()->Id;
+	if (!Profile || !Abandoned.Remove(Id)) return false;
+	Body->SetAbsent(FString());
+	Body->GetMovement()->Renew();
+	Profiles.Add(Id, Profile);
+	Profile->Attach(Body);
+	return true;
+}
+
+// Ceux dont personne n'est revenu prendre les commandes s'en vont au calme, ou dès qu'ils tombent : ce qu'ils portaient reste alors là.
+void UAelyraRealmSubsystem::Retire()
+{
+	for (const uint32 Id : Abandoned.Array())
+	{
+		if (Realm->lingers(Id) > 0) continue;
+		AAelyraBody* Body = Find(Id);
+		Abandoned.Remove(Id);
+		if (!Body) continue;
+		Leave(Body);
+		Body->Destroy();
+	}
 }
 
 bool UAelyraRealmSubsystem::Rescue(AAelyraBody* Body)
@@ -359,6 +412,7 @@ void UAelyraRealmSubsystem::Tick(float DeltaTime)
 	// La nuit du serveur et le ciel des joueurs lisent la même heure, même après un long chargement qui a fait perdre des pas à la zone.
 	if (const AAelyraGameState* State = AAelyraGameState::Get(this)) if (const double Utc = State->ServerUtc(); Utc > 0) Realm->epoch = Utc - Accumulator - Realm->now();
 	Play();
+	if (!Abandoned.IsEmpty()) Retire();
 	Mirror();
 	LastStepMs = (FPlatformTime::Seconds() - Start) * 1000;
 	CSV_CUSTOM_STAT(Aelyra, Corps, int32(Bodies.Num()), ECsvCustomStatOp::Set);
@@ -374,6 +428,7 @@ void UAelyraRealmSubsystem::Push()
 		{
 			Realm->leave(It->Key);
 			Profiles.Remove(It->Key);
+			Abandoned.Remove(It->Key);
 			It.RemoveCurrent();
 			continue;
 		}
@@ -413,8 +468,9 @@ void UAelyraRealmSubsystem::Play()
 
 void UAelyraRealmSubsystem::Show(const aelyra::Note& Note)
 {
-	// « r:12 » désigne des restes. Un nom par créature vaincue remplirait la table des noms du serveur, qui ne se vide jamais.
-	const FName Kind = ToName(Note.kind), What = Note.what.compare(0, 2, "r:") == 0 ? FName(TEXT("remains")) : ToName(Note.what);
+	// « r:12 » désigne des restes, « k:12 » un baluchon. Un nom pour chacun remplirait la table des noms du serveur, qui ne se vide jamais.
+	const bool bRemains = Note.what.compare(0, 2, "r:") == 0, bBundle = Note.what.compare(0, 2, "k:") == 0;
+	const FName Kind = ToName(Note.kind), What = bRemains ? FName(TEXT("remains")) : bBundle ? FName(TEXT("bundle")) : ToName(Note.what);
 	if (Note.kind == "appear") { Embody(Note.who); return; }
 	AAelyraBody* Body = Find(Note.who);
 	if (Note.kind == "vanish")
@@ -433,6 +489,8 @@ void UAelyraRealmSubsystem::Show(const aelyra::Note& Note)
 	}
 	if (!Body) return;
 	if (Note.kind == "denied") return Body->GetCombat()->Refuse(What, ToString(Note.why));  // une touche gardée un instant, et finalement sans effet
+	if (Note.kind == "loosen")
+		if (const TWeakObjectPtr<UAelyraProfileComponent>* Theirs = Profiles.Find(Note.who); Theirs && Theirs->IsValid()) (*Theirs)->Answer(TEXT("untie"), false, ToString(Note.why), What);
 	if (Note.kind == "refit" || Note.kind == "join") Body->GetCombat()->Refit();
 	if (Note.kind == "rise" || (Note.kind == "home" && Note.flag)) Teleport(Body, ToVector(Note.at));
 	// L'esquive est déjà partie dans le flux de déplacement ; les autres élans naissent ici.
@@ -447,10 +505,10 @@ void UAelyraRealmSubsystem::Show(const aelyra::Note& Note)
 	Cue.Amount = float(Note.amount);
 	Cue.Absorbed = float(Note.absorbed);
 	Cue.bFlag = Note.flag;
-	if (Note.kind == "aim") Cue.At = ToVector(Note.at);
+	if (Note.kind == "aim" || Note.kind == "bundle") Cue.At = ToVector(Note.at);
 	Cue.Way = FVector(Note.dx, Note.dy, 0);
 	// Coffre, butin et quêtes ne regardent que leur personnage.
-	static const TSet<FName> Private = {TEXT("open"), TEXT("close"), TEXT("loot"), TEXT("taken"), TEXT("quest_step"), TEXT("quest_done"), TEXT("refit")};
+	static const TSet<FName> Private = {TEXT("open"), TEXT("close"), TEXT("loot"), TEXT("taken"), TEXT("quest_step"), TEXT("quest_done"), TEXT("refit"), TEXT("bundle")};
 	if (!Private.Contains(Kind)) Body->GetCombat()->Queue(Cue);
 	else if (const TWeakObjectPtr<UAelyraProfileComponent>* Profile = Profiles.Find(Note.who); Profile && Profile->IsValid()) (*Profile)->Tell(Cue);
 }
@@ -478,5 +536,5 @@ void UAelyraRealmSubsystem::Mirror()
 		Body->GetCombat()->Flush();
 		if (AAelyraCreature* Creature = Cast<AAelyraCreature>(Body)) Creature->Drive(*this);
 	}
-	for (const auto& Row : Profiles) if (UAelyraProfileComponent* Profile = Row.Value.Get()) Profile->Mirror(*Realm);
+	for (const auto& Row : Profiles) if (UAelyraProfileComponent* Profile = Row.Value.Get()) Profile->Mirror(*this);
 }

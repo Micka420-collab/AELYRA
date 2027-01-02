@@ -40,6 +40,13 @@ public:
 	// Un même personnage n'a qu'un corps : s'il est encore là, resté d'une connexion perdue, l'ancien sort d'abord.
 	bool Join(AAelyraBody* Body, const FAelyraSheet& Sheet, UAelyraProfileComponent* Profile, FString& Why);
 	void Leave(AAelyraBody* Body);
+	// La personne aux commandes s'en va. Vrai si son corps reste, sans personne : en plein combat, couper sa connexion n'est pas une
+	// fuite. `bBack` : une connexion plus récente la remplace, et reprendra ce corps dans l'instant.
+	bool Abandon(AAelyraCharacter* Body, bool bBack);
+	bool IsAbandoned(const AAelyraBody* Body) const;
+	// Le corps que ce personnage a laissé et qui l'attend encore ; il le retrouve où il est, dans l'état où il est.
+	AAelyraCharacter* Awaiting(const FString& Key) const;
+	bool Reclaim(AAelyraCharacter* Body, UAelyraProfileComponent* Profile);
 	// Tombé hors du monde : ramène le corps au refuge, sans rien lui prendre. Faux s'il n'est pas dans la zone.
 	bool Rescue(AAelyraBody* Body);
 	bool UseAbility(AAelyraBody* Body, FName Ability, AAelyraBody* Target, const FVector* Point, FString& Why);
@@ -88,6 +95,7 @@ private:
 	TArray<TWeakObjectPtr<AAelyraCharacter>> Early;  // pris en main avant l'ouverture de la zone
 	TMap<uint32, TWeakObjectPtr<AAelyraBody>> Bodies;
 	TMap<uint32, TWeakObjectPtr<UAelyraProfileComponent>> Profiles;
+	TSet<uint32> Abandoned;                          // corps que leur joueur a quittés en plein combat
 	TMap<FName, TWeakObjectPtr<UAelyraInteractableComponent>> Things;
 	double Offset = 0, Accumulator = 0;
 	UPROPERTY(Transient) TObjectPtr<UAelyraPresentation> Looks;
@@ -96,6 +104,7 @@ private:
 	void Push();
 	void Play();
 	void Mirror();
+	void Retire();
 	void Show(const aelyra::Note& Note);
 	AAelyraBody* Embody(uint32 Id);
 	bool Sees(const aelyra::Spot& From, const FVector& To, const AActor* Ignored) const;

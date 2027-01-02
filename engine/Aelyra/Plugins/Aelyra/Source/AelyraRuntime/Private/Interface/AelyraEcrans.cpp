@@ -337,14 +337,9 @@ bool UAelyraEcrans::Fill()
 		return true;
 	}
 	ui::Inventory& Bag = static_cast<ui::Inventory&>(Widget->GetScreen());
-	aelyra::Build Build;
-	Build.class_id = ToStd(Mine->Class);
-	Build.level = Mine->Level;
-	const std::string Path = ToStd(Mine->Voie);
-	if (const auto Found = Rules->voies.find(Path); Found != Rules->voies.end()) Build.voie = Found->second;
+	const aelyra::Build Build = Mine->Built();                   // la pièce essayée se compare à la vraie fiche, arbre compris
 	std::map<std::string, long long> Items;
 	for (const FAelyraStack& Row : Mine->Bag) Items[ToStd(Row.Item)] += Row.Count;
-	for (const FAelyraWorn& Row : Mine->Worn) Build.gear[ToStd(Row.Slot)] = ToStd(Row.Item);
 	ui::Figures Figures;
 	std::map<std::string, ui::Boost> Boosts;
 	std::string Why;
@@ -354,7 +349,7 @@ bool UAelyraEcrans::Fill()
 		return false;
 	}
 	const APlayerState* State = Player.IsValid() ? Player->GetPlayerState<APlayerState>() : nullptr;
-	Bag.hero(State ? ToStd(State->GetPlayerName()) : std::string(), Path, Build.class_id, Mine->Level);
+	Bag.hero(State ? ToStd(State->GetPlayerName()) : std::string(), ToStd(Mine->Voie), Build.class_id, Mine->Level);
 	Bag.worn(Build.gear);
 	Bag.bag(Items);
 	Bag.gold(Mine->Gold);

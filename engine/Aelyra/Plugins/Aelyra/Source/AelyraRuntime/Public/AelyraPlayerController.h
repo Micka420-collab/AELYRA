@@ -25,6 +25,7 @@ class AELYRARUNTIME_API AAelyraPlayerController : public APlayerController
 	GENERATED_BODY()
 public:
 	AAelyraPlayerController();
+	virtual void PawnLeavingGame() override;
 
 	UFUNCTION(BlueprintPure, Category = "Aelyra") UAelyraProfileComponent* GetProfile() const { return Profile; }
 	UFUNCTION(BlueprintPure, Category = "Aelyra") UAelyraFocusComponent* GetFocusFinder() const { return FocusFinder; }

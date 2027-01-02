@@ -47,7 +47,7 @@ class Traces(unittest.TestCase):
             self.skipTest("g++ absent : le moteur de zone n'est pas vérifié ici")
         native = ROOT / "native"
         sources = [*(native / "combat" / (n + ".cpp") for n in ("combat", "reference", "talents")), native / "story" / "story.cpp",
-                   *(native / "zone" / (n + ".cpp") for n in ("ledger", "loot", "craft", "library", "realm", "workshop", "trace_test"))]
+                   *(native / "zone" / (n + ".cpp") for n in ("ledger", "loot", "craft", "library", "realm", "workshop", "falls", "trace_test"))]
         with tempfile.TemporaryDirectory() as folder:
             jobs = [subprocess.Popen([compiler, *FLAGS, "-I%s" % native, "-c", s, "-o", Path(folder) / (s.stem + ".o")], stderr=subprocess.PIPE, text=True) for s in sources]
             errors = [job.communicate()[1] for job in jobs]

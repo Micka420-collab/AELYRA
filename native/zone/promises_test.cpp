@@ -28,6 +28,57 @@ static Id beaten(Table& t, Id me, double mult = 0) {
 
 // ---------------------------------------------------------------- expérience
 
+// Le livre des gains, lu seul : ce qu'il refuse, où finit une semaine, où commence un niveau.
+static void lessons(const std::map<std::string, std::string>& texts) {
+    chapter = "le livre des gains";
+    Json good;
+    check(JsonReader::parse(texts.at("experience"), good), "experience.json se lit");
+    GrowthBook book;
+    std::string error;
+    constexpr int kMost = 60;
+    const auto row = [](Json& data, const char* id) -> Json& {
+        for (auto& r : data.find("gains")->items) if (r["id"].str() == id) return r;
+        std::abort();
+    };
+    const auto set = [](Json& where, const char* key, double value) { Json* v = where.find(key); check(v != nullptr, key); if (v) { v->kind = Json::Number; v->number = value; } };
+    const auto reads = [&](const Json& data) { return book.load(data, kMost, error); };
+    check(reads(good) && reads(good), "le même livre, lu deux fois : " + error);
+    for (int level = 2; level <= book.cap(); ++level)
+        check(book.level_of(book.needed(level)) == level && book.level_of(book.needed(level) - 1) == level - 1, "le niveau " + num(level) + " commence au point près");
+    check(book.level_of(book.needed(book.cap()) * 50) == book.cap() && book.level_of(0) == 1, "ni sous le premier niveau, ni au-delà du dernier");
+
+    const auto broken = [&](const char* says, const char* what, const std::function<void(Json&)>& spoil) {
+        Json data = good;
+        spoil(data);
+        error.clear();
+        check(!reads(data) && error.find(says) != std::string::npos, std::string(what) + " : « " + error + " »");
+    };
+    const auto rule = [&](const char* key, double value) { return [&set, key, value](Json& d) { set(*d.find("rules"), key, value); }; };
+    for (const char* key : {"square", "cap_level"}) for (double v : {0., -4.}) broken("réglage", key, rule(key, v));
+    broken("réglage", "plafond au-dessus des règles", rule("cap_level", kMost + 1));
+    broken("réglage", "écart négatif", rule("gap_levels", -1));
+    for (const char* key : {"points", "again", "per_day"}) broken("gain invalide, dungeon", key, [&, key](Json& d) { set(row(d, "dungeon"), key, -1); });
+    broken("gain invalide, side", "gain répété", [&](Json& d) { d.find("gains")->items.push_back(row(d, "side")); });
+    for (const char* id : {"main", "side", "creature", "recipe"}) broken((std::string("gain absent, ") + id).c_str(), "gain retiré", [&, id](Json& d) { row(d, id).find("id")->text = "autre"; });
+    for (double v : {1., double(kMost)}) { Json data = good; set(*data.find("rules"), "cap_level", v); check(reads(data), "plafond permis : " + num(v)); }
+    { Json data = good; set(*data.find("rules"), "gap_levels", 0); set(*data.find("rules"), "square", 1); set(row(data, "side"), "points", 0); check(reads(data), "réglages à leur borne : " + error); }
+
+    // Trois services par semaine, tous différents. Le jour zéro d'Unix est un jeudi : la semaine tourne le lundi à minuit, au quatrième jour.
+    check(reads(good), error);
+    constexpr double kDay = 86400;
+    Growth g;
+    int level = 1;
+    const auto serve = [&](const char* what, double clock) { const int64_t had = g.points; level = book.earn(g, level, "mission", what, 0, clock); return g.points - had; };
+    const int64_t pay = serve("m_1", 4 * kDay - 3);
+    check(pay > 0 && serve("m_1", 4 * kDay - 2) == 0, "le même service, deux fois dans la semaine");
+    check(serve("m_2", 4 * kDay - 2) == pay && serve("m_3", 4 * kDay - 1) == pay && serve("m_4", 4 * kDay - 1) == 0, "trois par semaine");
+    check(serve("m_1", 4 * kDay) == pay, "lundi à minuit, une nouvelle semaine");
+    check(serve("m_2", 11 * kDay - 1) == pay && serve("m_1", 11 * kDay - 1) == 0, "et elle dure jusqu'au dimanche soir");
+    check(serve("m_1", 11 * kDay) == pay, "puis recommence");
+    const int64_t had = g.points;
+    check(book.earn(g, level, "danse", "m_9", 0, 0) == level && g.points == had, "un fait que le livre ne connaît pas ne rapporte rien");
+}
+
 static void growth(const Library& lib) {
     chapter = "expérience";
     const int64_t side = lib.growth.needed(2) * 3 / 4;
@@ -68,6 +119,29 @@ static void growth(const Library& lib) {
             check(t.realm.record("lune")->growth.points == side, "quête annexe : " + num(double(t.realm.record("lune")->growth.points)));
         }
     }
+    {   // L'annonce dit si l'étape est finie, ou si l'on en a fait une part.
+        Table t(lib, 1, {}, nullptr);
+        const Id me = t.join("lune");
+        story(t, "lune").active["q_bell"] = step("witnesses");
+        for (const bool over : {false, true}) {
+            check(t.realm.witness(me, "q_bell", "witnesses").ok, "témoin");
+            t.turn();
+            const Note* n = t.last("quest_step");
+            check(n && n->what == "q_bell" && n->flag == over, over ? "étape finie" : "une part de l'étape");
+        }
+        check(story(t, "lune").active["q_bell"].step == "bell", "étape suivante");
+    }
+    {   // Un fait appris après le départ monte la fiche, sans corps à qui l'annoncer.
+        Table t(lib, 1, {}, nullptr);
+        const Id me = t.join("lune");
+        std::string error;
+        RealmProbe::record(t.realm, "lune").growth.points = lib.growth.needed(2) - 1;
+        t.realm.leave(me);
+        t.wait(20);
+        check(t.realm.record("lune")->online == 0 && t.realm.learn("lune", "ruin", "r_1", 0, error) && t.realm.record("lune")->level == 2, "monté d'un niveau, loin de tout");
+        t.turn();
+        check(t.count("level") == 0, "personne à qui l'annoncer");
+    }
     {   // Ce que l'hôte constate : seulement des faits connus, pour quelqu'un de connu, et une première fois ne se rejoue pas.
         Table t(lib, 1, {}, nullptr);
         t.join("lune");
@@ -76,7 +150,13 @@ static void growth(const Library& lib) {
         check(!t.realm.learn("lune", "or", "r_1", 0, error) && !t.realm.learn("lune", "ruin", "", 0, error) && error == "Fait inconnu", "fait inventé");
         check(t.realm.learn("lune", "ruin", "r_1", 0, error) && t.realm.learn("lune", "ruin", "r_1", 0, error), error);
         const int64_t one = t.realm.record("lune")->growth.points;
+        // La fiche ne repart vers son joueur que si elle a changé, et un niveau ne s'annonce que s'il est nouveau.
+        const uint32_t sheet = t.realm.record("lune")->revision;
+        check(t.realm.learn("lune", "ruin", "r_1", 0, error) && t.realm.record("lune")->revision == sheet, "rien d'appris, fiche inchangée");
         check(one > 0 && t.realm.learn("lune", "ruin", "r_2", 0, error) && t.realm.record("lune")->growth.points == 2 * one, "une stèle se lit une fois");
+        check(t.realm.record("lune")->revision != sheet, "des points de plus, fiche renvoyée");
+        t.turn();
+        check(t.count("level") == 0, "pas de niveau, pas d'annonce");
         // Le dernier niveau ne déborde pas, et un niveau donné par le serveur ne se perd pas.
         check(t.realm.raise("lune", lib.growth.cap(), error), error);
         check(t.realm.learn("lune", "ruin", "r_3", 0, error) && t.realm.record("lune")->growth.points == lib.growth.needed(lib.growth.cap()) && t.realm.record("lune")->level == lib.growth.cap(), "plafond");
@@ -808,6 +888,7 @@ int main(int argc, char** argv) {
     Library lib;
     std::string error;
     if (!lib.load(texts, error)) { std::printf("ECHEC lecture : %s\n", error.c_str()); return 1; }
+    lessons(texts);
     growth(lib);
     quests(lib);
     spoils(lib);

@@ -9,6 +9,7 @@
     "kinds": [
       {"id": "loot", "radius_m": 2.68, "priority": 0, "prompt": "Ramasser"},
       {"id": "remains", "radius_m": 2.68, "priority": 0, "prompt": "Fouiller"},
+      {"id": "bundle", "radius_m": 3, "priority": 0, "prompt": "Dénouer"},
       {"id": "door", "radius_m": 2.35, "priority": 0, "prompt": "Ouvrir"},
       {"id": "chest", "radius_m": 1.96, "priority": 0, "prompt": "Ouvrir ton coffre"},
       {"id": "npc", "radius_m": 2.38, "priority": 1, "prompt": "Parler"},
