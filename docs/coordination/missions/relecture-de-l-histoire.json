@@ -2,19 +2,23 @@
   "mission": "La relecture de l'histoire et ses détails cachés",
   "priorite": 4,
   "responsable": "Relire et sublimer l'histoire d'AELYRA",
-  "etat": "En développement",
+  "etat": "Testé avec limitations",
   "visible": false,
-  "limites": [
-    "Les corrections partent de main : elles se rejouent par identifiants sur les branches de l'histoire qui ne sont pas encore entrées, et devront l'être à chaque entrée.",
-    "L'accueil du scénario a été estimé avec cinq lecteurs simulés, pas avec de vrais joueurs."
+  "preuves": [
+    {
+      "controle": "Story validation"
+    },
+    {
+      "relecture": 83,
+      "par": "Écrire l'histoire et les quêtes d'AELYRA"
+    }
   ],
-  "branche": "claude/project-thread-iee6su",
-  "annonce": [
-    "Toute l'année relue : 428 corrections de textes dans les quêtes, les missions, les ruines, les Titans, les rencontres et les donjons, accordées aux règles du jeu (gant, mode récit, marées).",
-    "Des fils de l'histoire refermés et des détails cachés ajoutés dans les répliques."
+  "limites": [
+    "Les corrections se rejouent par identifiants : elles devront l'être sur main après chaque pull request de l'histoire qui n'est pas encore entrée.",
+    "L'accueil du scénario a été estimé avec cinq lecteurs simulés, pas avec de vrais joueurs.",
+    "Les Vannes-Basses ont quatre gardiens dans l'histoire et un seul dans la table de combat, jusqu'à la prochaine pull request du combat."
   ],
   "suite": [
-    "Faire relire la pull request par une autre mission.",
     "Rejouer les corrections sur main après chaque pull request de l'histoire (ses corrections, puis ses grandes scènes), puis refaire livrets, traces et catalogue des écrans.",
     "Vérifier dans main, à leur entrée, les six points repris par la mission de l'histoire."
   ]
