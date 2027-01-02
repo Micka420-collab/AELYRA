@@ -48,7 +48,7 @@ def build(places, voie):
     fix = world.rules.economy["repair"]
     fees = world.rules.economy
     return {
-        "heros": {"nom": voie, "voie": ref.voies[voie.lower()]["name"], "classe": class_id, "niveau": level},
+        "heros": {"nom": partie.ME, "voie": ref.voies[voie.lower()]["name"], "classe": class_id, "niveau": level},
         "etat": {"or": common["or"], "sac": bag, "tenue": gear, "chiffres": {k: round(figures[k], 6) for k in ("hp", "power", "armor", "speed")},
                  "apports": bodies[class_id]["apports"],
                  "usure": {"heures": game.hunt.worn.get(partie.ME, 0), "part": round(game.hunt.worn.get(partie.ME, 0) / fix["blocked_after_hours"], 4),

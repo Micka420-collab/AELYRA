@@ -91,7 +91,7 @@ Une annonce passe au-dessus du jeu sans prendre la main. `fiche.overlay_screen` 
 
 ## Dans Unreal
 
-**État : écrit et relu, jamais compilé contre Unreal 5.9.** `UAelyraEcrans` (sous-système du joueur local) ouvre et ferme les écrans ; `UAelyraEcran` construit la fiche en widgets UMG et applique les changements. Le jeu fournit aujourd'hui les données du journal et de l'inventaire ; Réglages n'attend rien du serveur ; les autres écrans attendent que leurs commandes existent sur le serveur C++.
+**État : compilé dans Unreal 5.9, jamais encore affiché à l'écran.** `UAelyraEcrans` (sous-système du joueur local) ouvre et ferme les écrans ; `UAelyraEcran` construit la fiche en widgets UMG et applique les changements. Le jeu fournit aujourd'hui les données du journal et de l'inventaire ; Réglages n'attend rien du serveur ; les autres écrans attendent que leurs commandes existent sur le serveur C++.
 
 - **Fichiers livrés**, copiés par `pack_plugin.py` depuis `design/interface` : fiches, `tables/`, `catalogue.json`, `images.json` et `polices/`. La construction s'arrête si l'un des trois derniers manque.
 - **Catalogue et images** : `python -m tools.interface.images --kit DOSSIER --images DOSSIER` écrit `catalogue.json` (noms et textes tirés de `design/data`) et `images.json` (taille, débord, étirement, nom de texture). `--verifier` échoue si une image demandée manque, si une image ne sert plus ou si le catalogue n'est plus à jour. À relancer après tout changement de `design/data`.

@@ -269,6 +269,56 @@ void far_numbers(const Case& c) {
     check(v.draft() == start, "rien n'a changé");
 }
 
+// Petites promesses que rien d'autre ne regarde, trouvées en retirant une ligne à la fois.
+void small_promises(const Case& c) {
+    const std::pair<double, const char*> numbers[] = {{5, "5"}, {0, "0"}, {-0.0, "0"}, {.25, "0.25"}, {-.5, "-0.5"}, {12.5, "12.5"}, {-3, "-3"}, {1.0004, "1"}, {.001, "0.001"}, {std::nan(""), "0"}};
+    for (auto& [v, want] : numbers) check(decimal(v) == want, "nombre envoyé au serveur : " + decimal(v) + " au lieu de " + want);
+
+    const Json& first = c.data["demeures"].items.at(0);
+    const HomeRules rules = rules_of(c.data["regles"]);
+    const Point none = reach(rules, {"", "", 6, 5, 40, 0}, {"meuble_inconnu", 0, 0, 0});
+    check(near(none.x, 0) && near(none.z, 0), "un meuble inconnu ne va nulle part");
+
+    Home v(c.catalog);
+    v.feed("regles", c.data["regles"]);
+    auto fresh = [&] { v.house(HomeState()); v.feed("demeure", first); v.requests(); v.cues(); };
+    auto moved = [&] { v.show("sun_rug"); v.act(Act::Accept); v.act(Act::Up); v.act(Act::Accept); };
+
+    fresh();
+    const Layout start = v.draft();
+    v.show("quay_lantern"); v.show("banner_unbound"); v.act(Act::Accept);
+    check(v.holding(), "bannière en main");
+    const auto seen = v.sights();
+    check(seen.size() == start.size() + 1 && seen.back().held && seen.back().row == -1 && seen.back().at == v.held(), "un meuble en main, pas encore posé, se voit dans la salle");
+    v.act(Act::Back);
+    check(v.sights().size() == start.size(), "reposé, il n'y est plus");
+
+    fresh();
+    moved();
+    const Layout mine = v.draft();
+    v.act(Act::PageUp);
+    check(v.draft() == start, "geste annulé");
+    v.mouse(Mouse::Click, "Salle_00"); v.mouse(Mouse::Click, "Salle_00");
+    check(!v.dialog().open && v.draft() == start, "toucher la salle où l'on est ne demande rien");
+    v.act(Act::PageDown);
+    check(v.draft() == mine, "et ne fait pas oublier ce qu'on pouvait refaire");
+
+    fresh();
+    moved();
+    Json other = first, rooms = first["salles"], main = rooms.items[0], rows;
+    Layout theirs = start;
+    for (auto& p : theirs) if (p.item == "sun_rug") p.x += .4;
+    JsonReader::parse(write_layout(theirs), rows);
+    main.set("disposition", rows); rooms.items[0] = main; other.set("salles", rooms);
+    v.feed("demeure", other);
+    v.act(Act::Alt1);
+    check(v.dialog().open, "le tapis est disputé");
+    v.act(Act::Accept);
+    check(v.enter(v.room()->plan.id) && !v.changes(), "entrer de nouveau abandonne le brouillon");
+    moved(); v.act(Act::Alt1);
+    check(!v.dialog().open && v.requests().size() == 1, "et la dispute d'avant avec lui");
+}
+
 }  // namespace
 
 void home_rules(const Case& c);                                   // home_rules.cpp
@@ -284,6 +334,7 @@ void home(const Case& c) {
     together(c);
     two_people(c);
     far_numbers(c);
+    small_promises(c);
     home_rules(c);
 
     Home v(c.catalog);

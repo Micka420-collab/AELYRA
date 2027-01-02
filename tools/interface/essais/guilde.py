@@ -232,7 +232,7 @@ def build(places, voie):
     g, w = p.game, p.game.world
     e, v, bank = w.rules.estate, w.rules.voice["rules"], w.rules.economy["bank"]
     return {
-        "heros": {"id": ME, "nom": voie, "classe": CLASS[voie], "niveau": w.levels[ME]},
+        "heros": {"id": ME, "nom": ME, "classe": CLASS[voie], "niveau": w.levels[ME]},
         "regles": rules(w), "vue": view(p), "portee": {"mode": v["modes"][1]["id"]},
         "heure": partie.purse(p)["heure"],
         "monde": server(p), "jugements": trials(w.rules),
