@@ -2,16 +2,44 @@
   "mission": "Les compétences : la Trame",
   "priorite": 3,
   "responsable": "Créer le système de compétences",
-  "etat": "En développement",
+  "etat": "Testé avec limitations",
   "visible": false,
-  "branche": "claude/project-thread-qz1jjy",
-  "annonce": [
-    "La Trame : 165 compétences et 30 arbres conseillés, branchée dans l'arène, l'inventaire, le serveur de zone et le plugin."
+  "preuves": [
+    {
+      "controle": "Combat validation"
+    },
+    {
+      "controle": "Zone validation"
+    },
+    {
+      "page": "docs/production/COMPETENCES.md",
+      "dit": "Les règles, les cinq arbres, le serveur de zone et la page d'essai fonctionnent et sont testés ensemble."
+    }
+  ],
+  "limites": [
+    "Équilibre mesuré avec des joueurs artificiels, jamais avec de vraies personnes.",
+    "Le code du plugin n'est pas encore compilé dans Unreal avec les arbres.",
+    "L'arbre se compose dans une page d'essai : il n'a pas encore d'écran dans le jeu, et les quinze signes des maîtres-points n'y sont pas dessinés.",
+    "Rien n'est enregistré sur disque, comme décidé : les points tiennent tant que le serveur tourne."
   ],
   "suite": [
-    "Ouvrir la pull request une fois la PR 42 dans main, puis la faire relire."
+    "Compiler le plugin dans Unreal, puis y tenir compte de l'arbre pour l'endurance affichée, l'aperçu d'une pièce et le profil du client.",
+    "Faire l'écran de l'arbre, puis les quinze signes des maîtres-points.",
+    "Mesurer les arbres et la trempe des armes ensemble, une fois la PR 53 dans main.",
+    "Faire jouer de vraies personnes, puis revoir les écarts entre les classes."
   ],
   "dossiers": [
-    "design/data/talents.json"
+    "design/data/talents.json",
+    "tools/combat/talents.py",
+    "tools/combat/trame.py",
+    "tests/combat/test_talents.py",
+    "tests/combat/test_page.py",
+    "native/combat/talents.h",
+    "native/combat/talents.cpp",
+    "native/zone/trame_test.cpp",
+    "native/arena/trame.html",
+    "native/arena/essai_trame.mjs",
+    "engine/Aelyra/Plugins/Aelyra/Source/AelyraRuntime/Private/Native/Aelyra_talents.cpp",
+    "docs/production/COMPETENCES.md"
   ]
 }
