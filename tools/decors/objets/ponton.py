@@ -1,4 +1,4 @@
-"""Ce que montre l'image du ponton choisie par Micka : treuil, bitte de chêne, garde-corps, lanterne posée, filet, nasse.
+"""Ce que montre l'image du ponton de référence : treuil, bitte de chêne, garde-corps, lanterne posée, filet, nasse.
 
 Ici la forme porte le détail : les torons des cordages, les gerces du bois et les mailles du filet sont de vrais volumes.
 """
