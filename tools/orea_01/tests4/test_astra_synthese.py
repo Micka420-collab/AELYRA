@@ -103,6 +103,19 @@ class TestsRecus(unittest.TestCase):
         self.assertEqual(self.lot(8,licence=None),[])
         self.assertEqual(self.lot(8,ia_generative=True),[])
 
+    def test_prises_superposees(self):
+        """Chaque enregistrement d'un son composé compte : sa licence est exigée et son auteur est cité."""
+        prise=lambda auteur,n,licence='CC0-1.0':dict(auteur=auteur,page=f'https://exemple/{n}',licence=licence,sha256_original='e'+n)
+        bottes,choc=prise('Ana','1'),prise('Bo','2')
+        self.assertEqual(len(self.lot(8,couches=[bottes,bottes,choc])),8)
+        self.assertEqual(self.lot(8,couches=[bottes,prise('Bo','2','CC-BY-NC-4.0')]),[])
+        self.assertEqual(self.lot(8,couches=[bottes,prise('Bo','2',None)]),[])
+        chemin=self.d/'lanterne_01.wav'
+        f=synthese.fiche('Lanterne',0,chemin,'2026-12-30',{**bottes,'couches':[bottes,bottes,choc]})
+        self.assertEqual((f['author'],f['original_sha256']),('Ana','e1'))
+        self.assertEqual(f['layers'],[dict(author='Bo',url='https://exemple/2',license='CC0-1.0',original_sha256='e2')])
+        self.assertNotIn('layers',synthese.fiche('Lanterne',0,chemin,'2026-12-30',{**bottes,'couches':[bottes]}))
+
     def test_fichier_change(self):
         self.lot(4)
         bip(self.d/'lanterne_02.wav',.3)

@@ -1,6 +1,6 @@
 """Oréa • présentation des déplacements. Toutes les distances sont en centimètres."""
 from dataclasses import dataclass
-from math import cos, sin, radians, hypot, exp, isfinite
+from math import atan2, cos, degrees, sin, radians, hypot, exp, isfinite
 from statistics import median
 
 # Repère de la capsule, avant et droite.
@@ -28,6 +28,16 @@ def direction(vx, vy, yaw, precedent):
     if precedent in scores and scores[candidat]-scores[precedent] <= .15*hypot(vx, vy):
         return precedent
     return candidat
+
+
+def tournure(vx, vy, yaw, cap):
+    """Angle entre la course réelle et celle de l'animation jouée, en degrés vers la droite.
+
+    Quatre animations ne couvrent que quatre directions. En diagonale, le corps tourne du reste de l'angle :
+    sans cela, les pieds partent de travers et glissent sur tout l'appui.
+    """
+    avant, droite = AXES[cap]
+    return (degrees(atan2(vy, vx)-atan2(droite, avant))-yaw+180.) % 360.-180.
 
 
 def plages(piste, hz, allure, marge=3.):
@@ -112,7 +122,7 @@ class Ancre:
         self.oublier()
 
     def oublier(self):
-        self.cheville = self.points = self.base = self.point = self.porteur = None
+        self.cheville = self.points = self.hauteurs = self.prevues = self.base = self.point = self.porteur = None
         self.reste = (0., 0.)
 
     def avancer(self, dt, cheville, contacts, base, tenir):
@@ -120,10 +130,12 @@ class Ancre:
 
         `contacts` décrit le talon puis la pointe : place dans l'animation, hauteur au-dessus de sa
         position au repos, place réellement affichée. Le pied est pris là où on le voit, donc sans saut.
+        `prevues` garde la hauteur de ces deux points à l'image suivante.
         """
-        points = [c[0] for c in contacts]
-        cheville_avant, avant, base_avant = self.cheville, self.points, self.base
-        self.cheville, self.points, self.base = cheville, points, base
+        points, hauteurs = [c[0] for c in contacts], [c[1] for c in contacts]
+        cheville_avant, avant, hautes, base_avant = self.cheville, self.points, self.hauteurs, self.base
+        self.cheville, self.points, self.hauteurs, self.base = cheville, points, hauteurs, base
+        self.prevues = hauteurs
         if (avant is None or not 0. < dt < .12
                 or hypot(base[0]-base_avant[0], base[1]-base_avant[1]) > 150.):
             # Première image, longue pause ou téléportation : aucune vitesse connue.
@@ -148,6 +160,7 @@ class Ancre:
                 self.porteur, self.point, self.reste = bas, vu, ecart
         # La cible sert à l'image suivante : l'animation y est prolongée d'une image.
         suite = [2.*cheville[k]-cheville_avant[k] for k in (0, 1, 2)]
+        self.prevues = [2.*h-a for h, a in zip(hauteurs, hautes)]
         if self.point is None:
             fonte = exp(-dt/self.RETOUR)
             self.reste = (self.reste[0]*fonte, self.reste[1]*fonte)
@@ -172,6 +185,24 @@ def contacts(u, corps, pied):
     def lire(os, x=0., y=0., z=0.):
         return corps.transform_from_bone_space(os, u.Vector(x, y, z), u.Rotator())[0]
     return lire(pied['os']), lire(pied['os'], *pied['talon']), lire(pied['pointe'])
+
+
+def plancher(u, monde, x, y, z, ignores, dessus=39., dessous=38.):
+    """Hauteur où une semelle repose, None sans sol. Une bille de 3 cm passe sur les joints entre deux pavés,
+    où un simple rayon tomberait."""
+    hit = u.SystemLibrary.sphere_trace_single_by_profile(
+        monde, u.Vector(x, y, z+dessus), u.Vector(x, y, z-dessous), 3., 'Pawn', False, ignores,
+        u.DrawDebugTrace.NONE, True)
+    return hit.to_tuple()[4].z-3. if hit else None
+
+
+def levee(sols, hauteurs):
+    """De combien relever un pied pour que son point le plus bas soit à sa hauteur voulue sur le vrai sol.
+
+    `sols` et `hauteurs` donnent, pour le talon et la pointe, le sol et l'animation au-dessus de la base du
+    corps. Une pointe qui pousse descend parfois sous le sol dans l'animation : elle est ramenée dessus.
+    """
+    return max(0., min(hauteurs))-min(h-s for h, s in zip(hauteurs, sols))
 
 
 def cadence(distance, duree, vitesse):
@@ -274,7 +305,7 @@ class Animation:
         self.derniere_pose = self.derniere_cadence = None
         self.poids = [0., 0.]
         self.cibles = [None, None]
-        self.attente = 0.
+        self.attente = self.tour = 0.
         racine = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_content_dir()))
         fichier = racine/'Orea/Astra/Anim'/('Foulees_'+self.profil+'.json')
         donnees = json.loads(fichier.read_text(encoding='utf-8'))
@@ -344,24 +375,22 @@ class Animation:
                               for t, repos in zip(touches, (0., pied['hauteur_pointe']))]
                     hauteur = min(a[1] for a in appuis)
                     x, y, z = self.ancres[i].avancer(dt, (x, y, z), appuis, (base.x, base.y), tenir)
-                haut = u.Vector(x, y, base.z+39.)
-                bas = u.Vector(x, y, base.z-38.)
-                hit = u.SystemLibrary.line_trace_single_by_profile(
-                    s.world, haut, bas, 'Pawn', False, [s.pawn, g.actor], u.DrawDebugTrace.NONE, True)
-                if hit:
-                    point = hit.to_tuple()[4]
-                    delta = point.z-base.z
-                    sol = abs(delta) <= 32.
-                    if sol:
-                        facteur = poids*max(0., min(1., (13.-hauteur)/8.))
-                        cible = u.Vector(x, y, point.z+max(pied['hauteur'], z-base.z))
+                    sous, prevues = [(x+t.x-pivot.x, y+t.y-pivot.y) for t in touches], self.ancres[i].prevues
+                else:
+                    sous, prevues = [(x, y)], [z-base.z-pied['hauteur']]
+                sols = [plancher(u, s.world, *p, base.z, [s.pawn, g.actor]) for p in sous]
+                sol = all(p is not None and abs(p-base.z) <= 32. for p in sols)
+                if sol:
+                    # La jambe est déjà prise quand le pied touche : sinon il glisse encore deux images.
+                    facteur = poids*max(0., min(1., (24.-hauteur)/12.))
+                    cible = u.Vector(x, y, z+levee([p-base.z for p in sols], prevues))
             if not proche or not sol:
                 self.ancres[i].oublier()
             if cible is not None and facteur:
                 self.cibles[i] = cible
                 self.instance.set_editor_property('AstraPied'+str(i), cible)
             # Une trace perdue ou un saut doit libérer le pied immédiatement.
-            self.poids[i] = 0. if not facteur else self.poids[i]+(facteur-self.poids[i])*(1.-exp(-32.*dt))
+            self.poids[i] = 0. if not facteur else self.poids[i]+(facteur-self.poids[i])*(1.-exp(-60.*dt))
             self.instance.set_editor_property('AstraPoids'+str(i), self.poids[i])
 
     def suivre(self, g, index, vitesse, air):
@@ -392,6 +421,14 @@ class Animation:
                 raise RuntimeError('Geste de la galerie refusé')
             corps = slot == 'DefaultSlot'
         self.geste = geste
+        # Un geste garde le héros face à sa visée. Le reste du temps, il se tourne vers sa course.
+        libre = lecture.nom.startswith('Jog_') and not (corps or haut or air)
+        yaw = g.s.pawn.get_actor_rotation().yaw
+        voulu = tournure(vitesse.x, vitesse.y, yaw, self.pilote.cap) if libre else 0.
+        self.tour += ((voulu if abs(voulu) <= 60. else 0.)-self.tour)*(1.-exp(-12.*dt))
+        if abs(self.tour) > .05:
+            # Le quai remet le corps face à la visée à chaque image, modèle tourné de -90 degrés.
+            g.actor.set_actor_rotation(self.u.Rotator(roll=0., pitch=0., yaw=yaw-90.+self.tour), True)
         # L'IK se trouve en amont des deux emplacements. Même pendant le fondu
         # de sortie, elle ne peut donc pas corriger les pieds d'un montage.
         self.sol(g, dt, air or corps, lecture.nom.startswith('Jog_'))

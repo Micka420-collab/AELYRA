@@ -62,6 +62,14 @@ def juger(phases):
     return fautes
 
 
+def manquants(vie):
+    """Ce qui a manqué au port pendant une scène. Sans ses effets ou ses sons, une scène ne prouve rien."""
+    vie = vie or {}
+    fautes = [partie+' arrêtés' for partie in ('sons', 'effets') if partie not in vie]
+    return fautes+[partie+' absents : '+', '.join(vie[partie]['absents']) for partie in ('sons', 'effets')
+                   if vie.get(partie, {}).get('absents')]
+
+
 def derouler(nom, epreuve, limite):
     """Lance une partie, conduit l'épreuve image par image, referme tout et écrit le rapport."""
     import unreal as u
@@ -258,8 +266,7 @@ def port():
             capturer('port-'+nom)
             yield from attendre(.8)
             rapport['scenes'][nom] = s.port.bilan() if s.port else None
-            if not s.port or set(s.port.parties) != {'sons', 'effets'}:
-                rapport['fautes'].append(nom+' : une partie du port est arrêtée')
+            rapport['fautes'] += [nom+' : '+f for f in manquants(rapport['scenes'][nom])]
         port, sortie = s.port, s.port.parties['sons'].sortie
         boucles = [*s.port.parties['sons'].boucles.values(), *sortie.tenus]
         port.fermer()

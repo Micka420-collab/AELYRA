@@ -581,11 +581,15 @@ FABRIQUE={
 
 # Enregistrements reçus ---------------------------------------------------------------------------
 def fiches_recues(dossier):
-    """Fiches du dossier reçu, par nom de fichier. Sans licence reconnue, un son n'entre pas."""
+    """Fiches du dossier reçu, par nom de fichier. Sans licence reconnue, un son n'entre pas.
+
+    Un son fait de plusieurs prises superposées demande une licence reconnue pour chacune.
+    """
     catalogue=Path(dossier)/'catalogue.json'
     if not catalogue.is_file():return {}
     sons=json.loads(catalogue.read_text(encoding='utf-8'))['sons']
-    return {f['fichier']:f for f in sons if f.get('licence') in LICENCES and not f.get('ia_generative')}
+    return {f['fichier']:f for f in sons if not f.get('ia_generative')
+            and all(p.get('licence') in LICENCES for p in (f,*f.get('couches',())))}
 
 
 def choisir_recus(nom,dossier,fiches):
@@ -674,6 +678,10 @@ def fiche(nom,i,chemin,date,original=None):
         base.update(author=original['auteur'],url=original['page'],license=original['licence'],
                     method='enregistrement reçu, mis en mono, au niveau'+(' et en boucle' if nom in BOUCLES else ''),
                     original_sha256=original.get('sha256_original') or original.get('sha256'))
+        # Les autres enregistrements superposés au premier ont aussi un auteur.
+        autres={p['page']:dict(author=p['auteur'],url=p['page'],license=p['licence'],original_sha256=p['sha256_original'])
+                for p in original.get('couches',()) if p['page']!=original['page']}
+        if autres:base['layers']=list(autres.values())
     return {**base,'duration_s':round(controler(chemin)[3],3),'sha256_son':empreinte(chemin)}
 
 

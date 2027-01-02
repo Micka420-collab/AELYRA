@@ -62,6 +62,16 @@ class TestsVerdict(unittest.TestCase):
             with self.subTest(motif):
                 self.assertEqual(juger(**change), [motif])
 
+    def test_port_sans_ses_effets(self):
+        """Un quai où les effets ne sont pas posés joue sans erreur : l'essai doit quand même le refuser."""
+        plein = dict(sons=dict(absents=[]), effets=dict(absents=[]))
+        self.assertEqual(essais.manquants(plein), [])
+        self.assertEqual(essais.manquants({**plein, 'effets': dict(absents=['Brume', 'Pas_0'])}),
+                         ['effets absents : Brume, Pas_0'])
+        self.assertEqual(essais.manquants({**plein, 'sons': dict(absents=['Cloche'])}), ['sons absents : Cloche'])
+        self.assertEqual(essais.manquants({'sons': dict(absents=[])}), ['effets arrêtés'])
+        self.assertEqual(essais.manquants(None), ['sons arrêtés', 'effets arrêtés'])
+
     def test_import_sans_effet(self):
         """Lire le module ne lance rien, et il ne peut enregistrer ni carte ni asset."""
         source = Path(essais.__file__).read_text(encoding='utf-8')

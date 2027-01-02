@@ -6,6 +6,7 @@ import copy
 import importlib.util
 import itertools
 import json
+import math
 import os
 import re
 from pathlib import Path
@@ -249,8 +250,8 @@ class TestsAncrage(Heros):
         camera = u.GameplayStatics.get_player_camera_manager.return_value
         camera.get_camera_location.return_value = MagicMock()
         camera.get_camera_location.return_value.__sub__.return_value.length.return_value = 400.
-        u.SystemLibrary.line_trace_single_by_profile.side_effect = lambda *_: Bloc(
-            to_tuple=lambda: [None]*4+[Vecteur()])
+        u.SystemLibrary.sphere_trace_single_by_profile.side_effect = lambda *_: Bloc(
+            to_tuple=lambda: [None]*4+[Vecteur(z=3.)])
         a.attente = 0.
         a.pieds = [dict(os='foot_l', sonde='ik_foot_l', hauteur=12., talon=[-5., 0., -12.],
                         pointe='ball_l', hauteur_pointe=2.)]
@@ -274,6 +275,88 @@ class TestsAncrage(Heros):
         # En l'air, le point est oublié.
         a.sol(g, .02, True, True)
         self.assertEqual((a.poids[0], a.ancres[0].point, a.ancres[0].cheville), (0., None, None))
+
+
+    def test_corps_tourne_vers_sa_course(self):
+        """En diagonale, le corps s'oriente vers la course. Un geste, un saut ou l'arrêt le rendent à la visée."""
+        g, u = self.choisir('Kwang'), self.u
+        u.Rotator = lambda **k: Bloc(**k)
+        g.s.pawn.get_actor_rotation.return_value.yaw = 30.
+        self.assertTrue(self.image())
+        actif = [None]
+        g._astra.instance.is_slot_active.side_effect = lambda s: s == actif[0]
+        def courir(angle, n=60, air=False):
+            a = math.radians(30.+angle)
+            for _ in range(n):
+                g.s.now += .016
+                self.assertTrue(mouvement.suivre(g, 1, Bloc(x=400.*math.cos(a), y=400.*math.sin(a), z=0.), air))
+            return g._astra.tour
+        tourner = g.actor.set_actor_rotation
+        self.assertAlmostEqual(courir(0.), 0., places=3)
+        tourner.assert_not_called()
+        self.assertAlmostEqual(courir(40.), 40., delta=.1)
+        # Le modèle regarde à -90 degrés de la capsule.
+        self.assertAlmostEqual(tourner.call_args.args[0].yaw, 30.-90.+40., delta=.1)
+        # Le tour se prend en douceur : moins de 15 degrés d'une image à l'autre, même en changeant de côté.
+        avant, ecarts = g._astra.tour, []
+        for _ in range(40):
+            ecarts.append(abs(courir(-40., 1)-avant))
+            avant = g._astra.tour
+        self.assertLess(max(ecarts), 15.1)
+        self.assertAlmostEqual(avant, -40., delta=.1)
+        for cas in (dict(slot='UpperBody'), dict(slot='DefaultSlot'), dict(air=True)):
+            with self.subTest(cas):
+                actif[0] = None
+                self.assertAlmostEqual(courir(40.), 40., delta=.1)
+                actif[0] = cas.get('slot')
+                self.assertAlmostEqual(courir(40., air=cas.get('air', False)), 0., delta=.1)
+        actif[0] = None
+        courir(40.)
+        for _ in range(60):
+            self.image(0)
+        self.assertAlmostEqual(g._astra.tour, 0., delta=.1)
+
+    def test_pied_sur_un_sol_inegal(self):
+        """Talon sur un joint et pointe sur un pavé : la jambe se règle sur le point qui toucherait le premier."""
+        g = self.choisir('Kwang')
+        g.actor.get_attach_parent_actor.return_value = g.s.pawn
+        self.assertTrue(self.image())
+        a, u = g._astra, self.u
+        u.Vector = Vecteur
+        g.actor.get_actor_location.side_effect = lambda: Vecteur()
+        haut = [0.]     # de combien l'animation lève le pied
+        g.actor.skeletal_mesh_component.get_socket_location = lambda _: Vecteur(0., 0., 12.+haut[0])
+        g.actor.skeletal_mesh_component.transform_from_bone_space = lambda os, v, _: (
+            Vecteur(0., 0., 12.+haut[0])+(Vecteur(13., 0., -10.) if os == 'ball_l' else Vecteur())+v, None)
+        camera = u.GameplayStatics.get_player_camera_manager.return_value
+        camera.get_camera_location.return_value = MagicMock()
+        camera.get_camera_location.return_value.__sub__.return_value.length.return_value = 400.
+        relief = [lambda x: 0.]
+        u.SystemLibrary.sphere_trace_single_by_profile.side_effect = lambda _, haut, *__: (
+            None if relief[0](haut.x) is None else Bloc(to_tuple=lambda: [None]*4+[Vecteur(z=relief[0](haut.x)+3.)]))
+        a.attente = 0.
+        a.pieds = [dict(os='foot_l', sonde='ik_foot_l', hauteur=12., talon=[-5., 0., -12.],
+                        pointe='ball_l', hauteur_pointe=2.)]
+        for cas, sol, attendu in (('plat', lambda x: 0., 12.), ('joint sous le talon', lambda x: -2.5 if x < 0. else 0., 12.),
+                                  ('pavé plus haut sous la pointe', lambda x: 0. if x < 0. else 2.5, 14.5),
+                                  ('marche', lambda x: 15., 27.)):
+            with self.subTest(cas):
+                relief[0] = sol
+                for _ in range(3):
+                    a.sol(g, .02, False, True)
+                self.assertAlmostEqual(a.cibles[0].z, attendu)
+                self.assertGreater(a.poids[0], .7)
+        # La jambe est prise avant le contact : à 12 cm du sol, la cible compte déjà entièrement.
+        relief[0], haut[0] = (lambda x: 0.), 12.
+        for _ in range(8):
+            a.sol(g, .02, False, True)
+        self.assertGreater(a.poids[0], .95)
+        self.assertAlmostEqual(a.cibles[0].z, 24., msg='un pied en l’air reste à sa hauteur')
+        for cas, sol in (('vide sous la pointe', lambda x: 0. if x < 0. else None), ('trop haut', lambda x: 33.)):
+            with self.subTest(cas):
+                relief[0] = sol
+                a.sol(g, .02, False, True)
+                self.assertEqual((a.poids[0], a.ancres[0].point), (0., None))
 
 
 class TestsProfils(Heros):
@@ -527,7 +610,7 @@ class Vecteur:
 
 
 class TestsAppuis(Heros):
-    def relever(self, retard=0, muet=False, glisse=0., raccord=True):
+    def relever(self, retard=0, muet=False, glisse=0., raccord=True, terrain='quai'):
         """Joue appuis() en entier : 100 images par seconde, course à 400 cm/s, un pied posé à la fois.
         Chaque pied posé recule de `glisse` cm entre le début et la fin de son appui.
         """
@@ -545,7 +628,7 @@ class TestsAppuis(Heros):
         def placer(v, *_):
             lieu.x, lieu.y, lieu.z = v.x, v.y, v.z
         def pousser(sens, *_):
-            allure.x = 400.*sens.x
+            allure.x, allure.y = 400.*sens.x, 400.*sens.y
         s.pawn.set_actor_location.side_effect = placer
         s.pawn.add_movement_input.side_effect = pousser
         s.pawn.get_actor_location.side_effect = lambda: lieu+Vecteur()
@@ -567,16 +650,16 @@ class TestsAppuis(Heros):
             s.hidden, g.opened = False, False
             vues.append(s.pawn)
         def pied(os):
-            if not allure.x:
+            if not (allure.x or allure.y):
                 return lieu+Vecteur(z=3.)
             phase = (temps[0]+(.3 if os == 'foot_r' else 0.)) % .6
             if phase > .25:
                 poses.pop(os, None)
                 return lieu+Vecteur(z=20.)
-            debut, x = poses.setdefault(os, (temps[0], lieu.x))
-            return Vecteur(x+glisse*(temps[0]-debut)/.25, lieu.y, lieu.z+3.)
-        u.SystemLibrary.line_trace_single_by_profile.side_effect = lambda *_: Bloc(
-            to_tuple=lambda: [None]*4+[lieu+Vecteur()])
+            debut, x, y = poses.setdefault(os, (temps[0], lieu.x, lieu.y))
+            return Vecteur(x+glisse*(temps[0]-debut)/.25, y, lieu.z+3.)
+        u.SystemLibrary.sphere_trace_single_by_profile.side_effect = lambda *_: Bloc(
+            to_tuple=lambda: [None]*4+[lieu+Vecteur(z=3.)])
         g.commit = lambda: demandes.append(retard)
         for profil in ('Kwang', 'Yin'):
             fiche = self.anim/('Foulees_'+profil+'.json')
@@ -597,10 +680,11 @@ class TestsAppuis(Heros):
         essai = f'essai{next(PASSAGES)}'
         horloge = Bloc(perf_counter=lambda: temps[0], strftime=lambda _: essai)
         with patch.dict(sys.modules, orea_play=jeu), patch.object(m, 'time', horloge):
-            m.appuis('Voyageur')
+            m.appuis('Voyageur', terrain=terrain)
             while 'releve' in rappels:
                 temps[0] += .01
                 lieu.x += allure.x*.01
+                lieu.y += allure.y*.01
                 if demandes and not muet:
                     demandes[0] -= 1
                     if demandes[0] < 0:
@@ -611,7 +695,7 @@ class TestsAppuis(Heros):
                 rappels['releve'](.01)
         # Quel que soit le résultat, l'éditeur retrouve son réglage.
         self.assertEqual(reglages.set_editor_property.call_args.args, ('bThrottleCPUWhenNotForeground', option))
-        rapport = projet/'Saved/Automation'/('Appuis-Voyageur-'+essai)/'mesure.json'
+        rapport = projet/'Saved/Automation'/('Appuis-Voyageur-'+('' if terrain == 'quai' else terrain+'-')+essai)/'mesure.json'
         return json.loads(rapport.read_text('utf8')), photos
 
     def test_releve_complet(self):
@@ -625,6 +709,28 @@ class TestsAppuis(Heros):
             self.assertEqual({a['os'] for a in r['appuis']}, {'foot_l', 'foot_r'})
             # Une mise en place faite avant la réponse serait annulée par l'entrée dans le quai.
             self.assertEqual(photos, [(self.g.s.collection.camera, True)]*5, retard)
+
+    def test_toutes_les_directions(self):
+        """De côté, à reculons, en biais et en tournant : la course va où elle doit et la même glisse est lue."""
+        u, vus = self.u, []
+        u.Rotator = lambda **k: Bloc(**k)
+        self.g.s.pc.set_control_rotation.side_effect = vus.append
+        m = editeur('astra_releve')
+        for terrain, (lieu, cap, regard, longueur) in m.TERRAINS.items():
+            with self.subTest(terrain):
+                vus.clear()
+                r, photos = self.relever(glisse=2., terrain=terrain)
+                self.assertEqual((r['statut'], r['terrain']), ('mesuré', terrain), r.get('erreur'))
+                self.assertAlmostEqual(r['maximum_cm'], 2., delta=.1)
+                self.assertEqual(len(photos), 5)
+                # Le regard est tenu à chaque image : une souris qui bouge ne tourne pas le héros.
+                self.assertEqual({v.yaw for v in vus}, {cap+regard})
+                self.assertGreater(len(vus), r['images'])
+                self.assertGreater(r['images'], 100)
+        with self.assertRaises(ValueError):
+            m.garde = lambda *_: (self.contenu, None, MagicMock())
+            with patch.dict(sys.modules, orea_play=ModuleType('orea_play')):
+                m.appuis('Voyageur', terrain='plafond')
 
     def test_releve_sans_reponse(self):
         r, photos = self.relever(muet=True)

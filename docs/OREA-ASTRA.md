@@ -2,22 +2,72 @@
 
 Branche `astra/orea-animations-effets-audio` issue de `dev/orea-quai-des-marees`, base `1a5025e9a175da2e5167c26aae3031d689a4851d02a450d6006b9c98abcff768`. PR 4 ouverte, PR 3 de correction CI ouverte au contrôle. Aucun changement de règles, aucun coût, aucun profil joueur enregistré.
 
-## État au 30 décembre à 19 h 50
+## État au 2 janvier 2027
 
-Astra est arrêté. Son travail, y compris ce qui n'était pas dans un commit, est repris sur la branche `claude/project-thread-pb0ml1`, réunie avec `main` (`d52a036`). Les parties plus bas racontent les étapes précédentes, avec leurs chiffres de l'époque.
+Astra est arrêté. Son travail, y compris ce qui n'était pas dans un commit, est repris sur la branche `claude/project-thread-pb0ml1`, réunie avec `main`. Les parties plus bas racontent les étapes précédentes, avec leurs chiffres de l'époque.
 
-**Rien de ce qui suit n'a encore été construit ni joué dans Unreal.** Tout est essayé avec un moteur simulé.
+Tout ce qui suit a été construit et joué dans Unreal 5.9, dans la copie `AelyraOrea-Claude`, sur la carte `L_Quai` qui n'a pas été enregistrée. PC de mesure : RTX 3070 Ti, vue de 3041 × 1507.
 
-| Lot | Écrit et essayé hors d'Unreal | Reste à faire dans Unreal |
+| Lot | Dans Unreal | Reste à faire |
 |---|---|---|
-| 0 · référence | parcours d'origine : 39 contrôles réussis dans la copie d'Astra | la mesure `avant` des trois vues, qui a échoué |
-| 1 · déplacement | course, départs, arrêts et sauts dans le graphe, cadence calée sur la foulée, pieds posés par IK | construire deux Blueprints d'animation, mesurer la glisse des pieds, mesurer `apres` |
-| 2 · place aux attaques | emplacements `UpperBody` et `DefaultSlot` libres, l'IK s'efface pendant un geste | jouer un geste dans chaque emplacement à l'arrêt, en course, en tournant et en l'air |
-| 3 · sons | pas selon le sol, l'eau, l'armure et la vitesse, réceptions, 8 sources en boucle, bruits isolés, cloche, Primordial | importer, écouter, régler |
-| 3 · effets | brume basse, embruns, braises, poussière, gouttes des toits, traces de pas | construire les matériaux, poser les 13 acteurs, régler à l'œil |
-| 4 · habitants | gestes de Seuillan et de Perluise selon le service, le temps et l'approche | choisir les gestes sur planches d'images |
+| 1 · déplacement | deux Blueprints d'animation, foulées calibrées sur la pointe du pied, corps attaché à la capsule, pied tenu au sol | passer sous 3 cm au pire appui, mesurer les marches et les pentes |
+| 2 · place aux attaques | gestes joués à l'arrêt, en course, en tournant et en sautant, pour les trois héros, sans que les jambes s'arrêtent | les attaques elles-mêmes, dans un autre lot |
+| 3 · sons | 110 sons importés, dont 63 vrais enregistrements : pas, harnais et réceptions ; ils se déclenchent et s'éteignent avec le quai | une écoute par une personne ; les 47 sons du port et du Primordial sont encore calculés |
+| 3 · effets | brume basse, embruns, braises, poussière et gouttes : 13 acteurs posés, tous retirés à la fermeture | réglage à l'œil avec le décor du quai |
+| 4 · habitants | gestes de Seuillan et de Perluise branchés sur le service, le temps et l'approche | choix des gestes à l'œil |
 
-Les 110 sons actuels sont calculés et servent aux essais. De vrais enregistrements (bottes sur dalles et sur planches, eau sous un ponton, cloche) sont en cours de préparation et passent avant eux dès qu'ils arrivent : `astra_synthese.py` les prend dans le dossier reçu.
+### Pieds au sol
+
+Glisse d'un appui, en centimètres : l'écart le plus grand, à plat, entre deux images où le talon ou la pointe touche le sol. Dix mètres de course, quinze en virage, un passage par ligne, le 2 janvier 2027. Le héros regarde où vise la caméra, donc il court aussi de côté, à reculons et en biais : `astra_releve.appuis(voie, terrain='droite')`, et `appuis(voie, 'base')` pour l'animation d'origine.
+
+| Héros | Course | Glisse moyenne | Pire appui | Point le plus enfoncé |
+|---|---|---|---|---|
+| Kwang, animation d'origine | tout droit | 5,7 | 10,2 | 1,3 |
+| Kwang | tout droit | 1,9 | 3,4 | 1,7 |
+| Kwang | à droite | 2,2 | 4,0 | 1,2 |
+| Kwang | à gauche (version précédente) | 1,5 | 2,2 | non mesuré |
+| Kwang | à reculons | 1,8 | 4,1 | 1,0 |
+| Kwang | en biais | 2,0 | 3,2 | non relevé |
+| Kwang | en virage | 2,2 | 4,7 | faussé par un obstacle du parvis |
+| Yin, animation d'origine | tout droit | 6,0 | 11,0 | 1,3 |
+| Yin | tout droit | 2,2 | 3,9 | 0,6 |
+| Yin | à droite | 2,5 | 3,2 | 0,9 |
+| Yin | à gauche | 3,0 | 4,9 | 1,0 |
+| Yin | à reculons | 1,6 | 2,6 | 0,7 |
+| Yin | en biais | 1,8 | 2,1 | 0,3 |
+| Voyageur | tout droit | 2,8 | 4,3 | 1,5 |
+
+L'objectif était 3 cm au pire appui. Il est tenu par Yin à reculons et en biais, et par Kwang à gauche ; ailleurs, le pire appui va jusqu'à 4,9 cm. La moyenne est partout à 3 cm ou moins, soit environ trois fois moins que l'animation d'origine tout droit. De côté et à reculons, l'animation d'origine n'a aucun appui mesurable : un pied « posé » y avance encore de 250 à 700 cm/s.
+
+Trois corrections viennent de ces mesures :
+
+- le sol est cherché sous le talon et sous la pointe avec une bille de 3 cm. Un simple rayon tombait dans les joints des pavés, profonds de 2,5 cm, et enfonçait le pied ;
+- la jambe est entièrement prise quand le pied est encore à 12 cm du sol, au lieu de 5 : il ne glisse plus pendant les deux premières images ;
+- en diagonale, le corps tourne vers sa course, de 60 degrés au plus, sauf pendant un geste ou un saut.
+
+Ce qui n'est pas mesuré : les marches, les pentes, les esquives et les attaques en déplacement. Le calcul des marches n'a que des essais sans Unreal.
+
+### Vitesse du jeu
+
+Moyenne par image, en millisecondes. Deux passages avec l'animation d'origine et sans les effets du port, deux avec, dans l'ordre avant, après, après, avant.
+
+| Vue | Avant | Après |
+|---|---|---|
+| Quai clair | 18,85 et 19,70 | 19,69 et 19,71 |
+| Quai sous la pluie | 27,60 et 19,86 | 19,89 et 19,83 |
+| Duel | 24,77 et 22,63 | 22,73 et 22,58 |
+
+Le premier passage « avant » compte deux arrêts de plus de 600 ms, à la première pluie et au premier duel de la séance. Entre les passages réguliers, l'écart le plus grand est de 4,6 %, au quai clair.
+
+Le 2 janvier, avec le code de cette page et une vue plus petite, 1518 × 699 : 17,3 ms au quai clair, 17,3 sous la pluie, 18,1 en duel, et aucune image au-delà de 50 ms. Un seul passage, sans « avant » dans la même vue : ces chiffres ne se comparent pas au tableau.
+
+### Essais en jeu du 2 janvier
+
+`emplacements`, `port` et `essai_maree` réussissent. Au premier lancement, `emplacements` a dépassé son délai pendant un ralentissement du PC, avec environ 19 images par seconde ; relancé sur le même code après redémarrage de l'éditeur, il a réussi en 76 s. Un passage de `port` avait réussi alors que les 13 effets n'étaient pas posés dans la carte rouverte : il annonce maintenant un écart dans ce cas. Ce contrôle a ses essais sans Unreal, il n'a pas été relancé dans le jeu.
+
+### Bruits de pas
+
+Les 44 pas sur la pierre, le bois, la pierre mouillée et la terre, les 10 bruits de harnais et les 9 réceptions sont de vrais enregistrements en CC0, sans crédit obligatoire : sturmankin, WarcakeStudios, monte32, Anthousai, Vrymaa, Mafon2, DeqstersLab et KieranKeegan, sur Freesound. Sept réceptions superposent plusieurs prises : `sources.json` cite chacune d'elles. Ils sont mesurés et contrôlés, personne ne les a encore écoutés dans le jeu. Le port et le Primordial restent calculés ; `astra_synthese.py --recus` remplace chaque famille dès qu'un enregistrement arrive.
 
 ### Comment le jeu s'en sert
 
@@ -36,6 +86,7 @@ Copie `AelyraOrea-Claude` (carte `/Game/Orea/L_Quai`) ou copie d'Astra, hors jeu
 1. `astra_mesures.mesurer('avant')`.
 2. `astra_vignettes.relever()` puis `astra_vignettes.lancer()` : planches des gestes de Seuillan et de Perluise. Ajuster `CLIPS` dans `orea_habitants.py`.
 3. `astra_animation.construire()` : les deux Blueprints et leurs foulées.
+   Après un changement de calibration seul, `astra_animation.recalibrer()` met les foulées à jour sans toucher aux Blueprints.
 4. `astra_sons.construire(dossier)` : import des sons du dossier et de leurs atténuations.
 5. `astra_ambiance.construire()`, lire `Saved/Astra/Ambiance/releve.json`, puis `astra_ambiance.poser()`. `retirer()` annule.
 6. `essai_maree.py`, `astra_releve.appuis(voie)` pour les trois voies, puis `astra_mesures.mesurer('apres')` et `comparer()`.
@@ -47,13 +98,17 @@ $env:PYTHONPATH = (Resolve-Path tools/orea_01/runtime).Path
 python -B -m unittest discover -s tools/orea_01/tests4
 ```
 
-433 essais, dont 5 sautés quand numpy, scipy, numba ou le moteur sonore du fil musique manquent. Les contacts de pieds sont éprouvés sur des foulées simulées à 20, 60 et 144 images par seconde : sur le plat, aucun pas manqué ni doublé, et moins de 50 ms de retard. En montant un escalier au pas, le retard peut atteindre environ 220 ms.
+@ESSAIS@ essais, dont 5 sautés quand numpy, scipy, numba ou le moteur sonore du fil musique manquent. Les contacts de pieds sont éprouvés sur des foulées simulées à 20, 60 et 144 images par seconde : sur le plat, aucun pas manqué ni doublé, et moins de 50 ms de retard. En montant un escalier au pas, le retard peut atteindre environ 220 ms.
 
-### Points d'Unreal à vérifier en premier
+### Pièges rencontrés dans Unreal
 
-- Son : noms des propriétés d'atténuation à l'import, matière rendue par le triangle touché, arrêt et disparition des composants, position des os quand le corps est caché.
-- Effets : nœuds de matériau posés par Python, import des `.glb`, coût réel. Hors d'Unreal, le HLSL compile et reste à 3 cm du calcul Python.
-- Habitants : `set_anim_class`, position dans un clip, clips additifs.
+- Les modèles Paragon ont sous la semelle un repère d'accroche du même nom que l'os du pied. `get_socket_location('foot_l')` et `get_bone_transform('foot_l')` rendent ce repère, à 0 cm du sol, et non la cheville. `transform_from_bone_space` lit l'os.
+- Une variable ajoutée à un Blueprint par Python est privée. Sans `set_blueprint_variable_instance_editable`, l'écriture sur l'instance échoue et le héros retombe sur l'animation d'origine.
+- Un rappel Python passe après l'évaluation de la pose. Un corps replacé à ce moment a une image de retard sur sa cible au sol, d'où l'attache à la capsule.
+- Le déplacement d'Unreal garde la capsule 2,15 cm au-dessus du sol.
+- Une capture fige le jeu un instant : les photos ont leur propre passage, sans mesure.
+- Le héros joué suit la visée : une souris qui bouge pendant une mesure le fait pivoter. `appuis()` tient la visée à chaque image.
+- Les effets du port ne sont pas enregistrés dans la carte : après chaque réouverture, `astra_ambiance.poser()`.
 
 ## Reprise du 30 décembre à 18 h 46
 
@@ -120,7 +175,7 @@ Voir l’état en tête de ce document.
 
 30 décembre 2026, Windows, commit de code `dadc5831f4f7`. La commande de référence ci-dessus réussit 82 tests en 1,373 s, dont les 71 historiques. `git apply --check tools/orea_01/raccords/astra.patch` et le contrôle de diff Git réussissent. Les tests de logique utilisent des données synthétiques pour la cadence, l’orientation, l’appui, les transitions et le calcul des centiles. Deux contrôles portent sur le rejet de mesures invalides et le refus du projet original ou du mauvais port. La compilation des nouveaux AnimBlueprint, les contacts de pieds réels, la continuité d’animation, la vérification des journaux, les cinq minutes par voie et le nettoyage en fin de jeu sont non testés.
 
-## Performances
+## Performances (première campagne, sans résultat)
 
 | Vue | Avant, moyenne et p95 | Après | Écart | Conditions prévues |
 |---|---|---|---|---|

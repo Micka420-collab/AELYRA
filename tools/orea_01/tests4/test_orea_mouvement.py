@@ -2,10 +2,11 @@ import importlib.util
 import math
 from pathlib import Path
 import random
+from types import SimpleNamespace
 import unittest
 
-from orea_mouvement import (AXES, Ancre, Pilote, cadence, derive, direction,
-                            mesurer_cycle, poids_ik, sequences)
+from orea_mouvement import (AXES, Ancre, Pilote, cadence, derive, direction, levee,
+                            mesurer_cycle, plancher, poids_ik, sequences, tournure)
 
 
 def editeur(nom):
@@ -153,6 +154,16 @@ class TestsAncre(unittest.TestCase):
         self.assertAlmostEqual(a.avancer(.02, *a_plat(1., 3.), (8., 0.), True)[0], 3.)
         self.assertAlmostEqual(a.avancer(.02, *a_plat(2., 3.), (16., 0.), True)[0], 3.)
 
+    def test_hauteurs_prevues(self):
+        """La cible sert une image plus tard : les hauteurs du talon et de la pointe sont prolongées comme elle."""
+        ancre = Ancre(True)
+        ancre.avancer(.02, *a_plat(0., hauteur=9.), (0., 0.), True)
+        self.assertEqual(ancre.prevues, [9., 9.])
+        ancre.avancer(.02, *a_plat(-8., hauteur=6.), (8., 0.), True)
+        self.assertEqual(ancre.prevues, [3., 3.])
+        ancre.avancer(.5, *a_plat(-16., hauteur=4.), (16., 0.), True)
+        self.assertEqual(ancre.prevues, [4., 4.], 'après une pause, aucune vitesse connue')
+
     def test_bascule_sur_la_pointe(self):
         """Le talon se lève : la cheville monte et avance autour de la pointe, qui ne bouge pas."""
         a, pointe = Ancre(True), 13.
@@ -170,6 +181,65 @@ class TestsAncre(unittest.TestCase):
         angle += .1
         self.assertAlmostEqual(x, pointe-13.*math.cos(angle)-10.*math.sin(angle), delta=.3)
         self.assertAlmostEqual(z, 2.+13.*math.sin(angle)+10.*math.cos(angle), delta=.3)
+
+
+class TestsSol(unittest.TestCase):
+    """Le sol est cherché sous le talon et sous la pointe, au centimètre."""
+    def test_levee(self):
+        for cas, sols, hauteurs, attendu in (
+                ('à plat', (0., 0.), (0., 0.), 0.),
+                ('talon sur un joint, pointe sur le pavé', (-2.5, 0.), (0., 0.), 0.),
+                ('pointe sur un pavé plus haut', (0., 2.5), (0., 0.), 2.5),
+                ('marche de 15 cm', (15., 15.), (0., 0.), 15.),
+                ('creux', (-4., -4.), (0., 0.), -4.),
+                ('la pointe pousse sous le sol', (0., 0.), (9., -3.), 3.),
+                ('pied en l’air', (0., 0.), (20., 12.), 0.),
+                ('pied en l’air au-dessus d’une marche', (10., 10.), (20., 12.), 10.)):
+            with self.subTest(cas):
+                self.assertAlmostEqual(levee(sols, hauteurs), attendu)
+                # Après correction, aucun des deux points ne traverse son sol.
+                self.assertGreaterEqual(min(h+levee(sols, hauteurs)-s for h, s in zip(hauteurs, sols)), -1e-9)
+
+    def test_plancher(self):
+        """Une bille lancée de haut en bas : sa hauteur d'arrêt moins son rayon donne le sol."""
+        appels = []
+        def tracer(monde, haut, bas, rayon, profil, complexe, ignores, *_):
+            appels.append((monde, haut, bas, rayon, profil, complexe, ignores))
+            return touche
+        u = SimpleNamespace(Vector=lambda *p: p, DrawDebugTrace=SimpleNamespace(NONE=0),
+                            SystemLibrary=SimpleNamespace(sphere_trace_single_by_profile=tracer))
+        touche = SimpleNamespace(to_tuple=lambda: (0, 0, 0, 0, SimpleNamespace(z=7811.9)))
+        self.assertAlmostEqual(plancher(u, 'monde', 1., 2., 7808., ['héros']), 7808.9)
+        self.assertEqual(appels[0], ('monde', (1., 2., 7847.), (1., 2., 7770.), 3., 'Pawn', False, ['héros']))
+        touche = None
+        self.assertIsNone(plancher(u, 'monde', 1., 2., 7808., []))
+
+
+class TestsTournure(unittest.TestCase):
+    def test_axes(self):
+        """Dans une direction que l'animation connaît, le corps reste face à la visée."""
+        for yaw in (-170., 0., 37., 180., 300.):
+            for cap, (avant, droite) in AXES.items():
+                a = math.radians(yaw)
+                vx = 400.*(avant*math.cos(a)-droite*math.sin(a))
+                vy = 400.*(avant*math.sin(a)+droite*math.cos(a))
+                self.assertAlmostEqual(tournure(vx, vy, yaw, cap), 0., places=6)
+
+    def test_diagonales(self):
+        """Partout ailleurs, il tourne du reste : jamais plus de 60 degrés, le seuil que suivre() accepte."""
+        for yaw in (0., 120., -95.):
+            cap = 'Fwd'
+            for pas in range(0, 1080, 3):
+                a = math.radians(yaw+pas)
+                vx, vy = 400.*math.cos(a), 400.*math.sin(a)
+                cap = direction(vx, vy, yaw, cap)
+                angle = tournure(vx, vy, yaw, cap)
+                self.assertLess(abs(angle), 60., (yaw, pas, cap))
+                # Une fois tourné, l'axe de l'animation est exactement celui de la course.
+                avant, droite = AXES[cap]
+                b = math.radians(yaw+angle)
+                self.assertAlmostEqual(avant*math.cos(b)-droite*math.sin(b), math.cos(a), places=6)
+                self.assertAlmostEqual(avant*math.sin(b)+droite*math.cos(b), math.sin(a), places=6)
 
 
 class TestsPas(unittest.TestCase):

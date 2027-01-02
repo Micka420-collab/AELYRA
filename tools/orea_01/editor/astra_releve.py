@@ -73,23 +73,35 @@ def entrer(g, voie, delai=5.):
         yield
 
 
-def appuis(voie, lecteur='astra'):
+# Départ, cap de la course, écart entre le regard et la course, longueur : en centimètres et en degrés.
+# Le héros regarde où vise la caméra, donc il court aussi de côté et à reculons. Un virage tourne autour du départ.
+RUE, PARVIS = (-14300., -218., 7919.), (-14660., -35., 7919.)
+TERRAINS = {'quai': (RUE, 180., 0., 1000.), 'droite': (RUE, 180., -90., 1000.), 'arriere': (RUE, 180., 180., 1000.),
+            'gauche': (RUE, 180., 90., 1000.), 'diagonale': (RUE, 180., -40., 1000.), 'virage': (PARVIS, 180., 0., 1500.)}
+RAYON = 260.
+
+
+def appuis(voie, lecteur='astra', terrain='quai'):
     """Séquence latérale à vitesse stabilisée, un fichier JSON par passage, aucune sauvegarde de joueur.
 
     Un pied porte sur le plus bas de ses deux points de contact, talon ou pointe, quand ce point est à moins
     de 2,5 cm de sa hauteur au repos, mesurée sur le sol qu'il touche, et qu'il s'est arrêté : moins du tiers
     de l'allure du héros. La glisse d'un appui est l'écart maximal, à plat, entre deux images d'un même point ;
     celles du talon et de la pointe s'ajoutent. `lecteur='base'` mesure l'animation d'origine, pour comparer.
+    `enfoncement_cm` est la plus grande profondeur d'un de ces points sous le sol, sur toutes les images.
     """
     import unreal as u
     import orea_play as jeu
     import orea_mouvement as mouvement
     rep, ed, lev = garde(u, COPIE)
-    if voie not in mouvement.PROFILS or lecteur not in ('astra', 'base'):
-        raise ValueError((voie, lecteur))
-    sortie = rep/'Saved/Automation'/('Appuis-'+voie+('-base-' if lecteur == 'base' else '-')+time.strftime('%Y%m%d-%H%M%S'))
+    if voie not in mouvement.PROFILS or lecteur not in ('astra', 'base') or terrain not in TERRAINS:
+        raise ValueError((voie, lecteur, terrain))
+    lieu, cap, regard, longueur = TERRAINS[terrain]
+    sens = math.cos(math.radians(cap)), math.sin(math.radians(cap))
+    nom = '-'.join(['Appuis', voie]+['base']*(lecteur == 'base')+[terrain]*(terrain != 'quai'))
+    sortie = rep/'Saved/Automation'/(nom+'-'+time.strftime('%Y%m%d-%H%M%S'))
     sortie.mkdir(parents=True, exist_ok=False)
-    rapport = dict(voie=voie, lecteur=lecteur, statut='en cours', appuis=[], images=0, trace=[])
+    rapport = dict(voie=voie, lecteur=lecteur, terrain=terrain, statut='en cours', appuis=[], images=0, trace=[])
     debut = time.perf_counter()
     reglages = u.get_default_object(u.load_class(None, '/Script/UnrealEd.EditorPerformanceSettings'))
     option = 'bThrottleCPUWhenNotForeground'
@@ -104,8 +116,8 @@ def appuis(voie, lecteur='astra'):
         s.galerie.select(tuple(s.galerie.roles).index(voie))
         yield from entrer(s.galerie, voie)
         p = s.pawn
-        rot = u.Rotator(yaw=180., pitch=0., roll=0.)
-        p.set_actor_location(u.Vector(-14300, -218, 7919), False, True)
+        rot = u.Rotator(yaw=cap+regard, pitch=0., roll=0.)
+        p.set_actor_location(u.Vector(*lieu), False, True)
         p.set_actor_rotation(rot, False)
         s.pc.set_control_rotation(rot)
         s.hidden = True
@@ -118,8 +130,10 @@ def appuis(voie, lecteur='astra'):
         def lateral():
             v = p.get_actor_location()
             # À hauteur de genou et tout près : plus loin, les poteaux de l'auvent passent devant les pieds.
-            cam.set_actor_location_and_rotation(v + u.Vector(0, 150, -30.),
-                u.Rotator(yaw=-90., pitch=-12., roll=0.), False, True)
+            cam.set_actor_location_and_rotation(v + u.Vector(sens[1]*150., -sens[0]*150., -30.),
+                u.Rotator(yaw=cap+90., pitch=-12., roll=0.), False, True)
+            # Le héros suit la visée : une souris qui bouge pendant la mesure le ferait pivoter.
+            s.pc.set_control_rotation(rot)
         while time.perf_counter()-debut < 5. or p.character_movement.is_falling():
             lateral()
             yield
@@ -142,13 +156,27 @@ def appuis(voie, lecteur='astra'):
             """Le talon puis la pointe : place affichée et hauteur sur le sol survolé, zéro quand ils sont posés."""
             vus = []
             for point, repos in zip(mouvement.contacts(u, c, f)[1:], (0., f['hauteur_pointe'])):
-                hit = u.SystemLibrary.line_trace_single_by_profile(
-                    s.world, u.Vector(point.x, point.y, point.z+60.), u.Vector(point.x, point.y, point.z-90.),
-                    'Pawn', False, [p, g.actor], u.DrawDebugTrace.NONE, True)
-                if not hit:
+                sol = mouvement.plancher(u, s.world, point.x, point.y, point.z, [p, g.actor], 60., 90.)
+                if sol is None:
                     raise RuntimeError('Aucun sol sous ' + f['os'])
-                vus.append((point.x, point.y, point.z-hit.to_tuple()[4].z-repos))
+                vus.append((point.x, point.y, point.z-sol-repos))
             return vus
+
+        def chemin(v):
+            """Distance parcourue et direction à prendre. Le virage est un tour de rayon constant."""
+            if terrain != 'virage':
+                return (v.x-depart.x)*sens[0]+(v.y-depart.y)*sens[1], sens
+            x, y = v.x-depart.x, v.y-depart.y
+            loin = math.hypot(x, y)
+            # Le cercle se rejoint depuis son centre, puis se tient : vers le dehors quand on est trop près.
+            if loin < 1.:
+                return 0., sens
+            vers = max(-1., min(1., (RAYON-loin)/120.))
+            a, b = x/loin, y/loin
+            bord = math.sqrt(1.-.9*vers*vers)
+            dx, dy = a*vers-b*bord, b*vers+a*bord
+            n = math.hypot(dx, dy)
+            return parcours[0], (dx/n, dy/n)
         rapport['repos_cm'] = [[round(v[2], 2) for v in semelle(f)] for f in pieds]
         rapport['attache'] = lecteur == 'astra' and all(a.attache for a in g._astra.ancres)
         traces, avant = [[], []], [None, None]
@@ -157,7 +185,7 @@ def appuis(voie, lecteur='astra'):
             trace = traces[i]
             if len(trace) >= 3 and trace[-1][0]-trace[0][0] >= .055:
                 parts = [[pt[1:3] for pt in trace if pt[3] == k] for k in (0, 1)]
-                parts = [mouvement.derive(part) if part else 0. for part in parts]
+                parts = [mouvement.derive(part) if len(part) > 1 else 0. for part in parts]
                 rapport['appuis'].append(dict(os=pieds[i]['os'], points=trace, talon_pointe_cm=parts,
                                               derive_cm=sum(parts)))
             traces[i] = []
@@ -166,15 +194,23 @@ def appuis(voie, lecteur='astra'):
             p.character_movement.stop_movement_immediately()
             p.set_actor_location(depart, False, True)
             t0, image = time.perf_counter(), 0
-            while depart.x-p.get_actor_location().x < 1000:
+            parcours[0], dernier = 0., depart
+            while True:
+                ici = p.get_actor_location()
+                parcours[0] += math.hypot(ici.x-dernier.x, ici.y-dernier.y)
+                dernier = ici
+                fait, vers = chemin(ici)
+                if fait >= longueur:
+                    break
                 t = time.perf_counter()-t0
                 if t > (12. if photos else 6.) or s.pawn != p or not conduit():
                     raise RuntimeError('Parcours interrompu ou obstacle sur le quai')
                 lateral()
-                p.add_movement_input(u.Vector(-1, 0, 0), 1., False)
+                p.add_movement_input(u.Vector(vers[0], vers[1], 0), 1., False)
                 pos = g.actor.get_actor_location()
                 v = p.get_velocity()
-                stable = (abs(v.x+s.base_speed) <= 5. and abs(v.y) < 5
+                # Lancé, et dans la direction demandée.
+                stable = (abs(v.x*vers[0]+v.y*vers[1]-s.base_speed) <= 5.+15.*(terrain == 'virage')
                           and not p.character_movement.is_falling())
                 if photos:
                     if stable and image < 5 and t > .55+.16*image:
@@ -186,6 +222,7 @@ def appuis(voie, lecteur='astra'):
                     for i, f in enumerate(pieds):
                         vus = semelle(f)
                         ligne += [round(v, 2) for vu in vus for v in vu]
+                        rapport['enfoncement_cm'] = max(rapport['enfoncement_cm'], *(-vu[2] for vu in vus))
                         if lecteur == 'astra':
                             # Ce que fait l'ancrage : poids donné à la cible, et point tenu ou non.
                             ligne += [round(g._astra.poids[i], 2), g._astra.ancres[i].porteur
@@ -206,7 +243,8 @@ def appuis(voie, lecteur='astra'):
                     rapport['trace'].append(ligne)
                     rapport['images'] += 1
                 yield
-        depart = p.get_actor_location()
+        depart, parcours = p.get_actor_location(), [0.]
+        rapport['enfoncement_cm'] = 0.
         yield from passage(False)
         for i in range(2):
             terminer(i)
