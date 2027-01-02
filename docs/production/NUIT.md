@@ -114,7 +114,7 @@ L'aperçu, qui s'ouvre dans un navigateur, joue les nuits avec le moteur de la c
 - **Elles sortent, marchent et se voient de loin.** Une meute sort de terre une bête après l'autre, puis suit son chemin en file. Ses yeux brillent de la couleur de ses lunes : jaune, orange ou rouge.
 - **L'écran dit le danger.** Chaque veille s'annonce. Sous le nom du lieu, on lit la veille en cours et une, deux ou trois lunes ; dans une zone sûre, « à l'abri ».
 - **Elles sentent, appellent et renoncent.** Une meute qui sent le visiteur le suit et l'entoure. Ses feintes s'annoncent par les yeux. Quand il s'éloigne, elle retourne à son chemin.
-- **« Approcher une meute »**, dans le panneau du ciel ou sur la carte, mène à un endroit d'où on la voit venir sans être senti. Les 54 chemins en ont un.
+- **« Approcher une meute »**, dans le panneau du ciel ou sur la carte, mène à un endroit d'où on la voit venir sans être senti. Les 53 chemins en ont un.
 - **La carte montre les chemins**, et la couleur de leur danger à l'heure choisie.
 
 `python -m tools.world.build preview DOSSIER --three three-0.180.0.tgz --night` construit la même page, ouverte à la tombée de la nuit devant une meute.
