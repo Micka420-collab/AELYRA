@@ -111,7 +111,11 @@ const Coffer* Bank::coffer() const {
 bool Bank::feed(const std::string& what, const Json& data) {
     if (data.kind != Json::Object) return false;
     bool ok = true;                                               // tout est lu et vérifié avant le premier changement
-    auto count = [&](const Json& v, double low = 0) { if (v.kind != Json::Number || v.number < low || v.number > kMaxNumber) ok = false; return static_cast<long long>(v.num()); };
+    auto count = [&](const Json& v, double low = 0) {
+        const bool good = v.kind == Json::Number && v.number >= low && v.number <= kMaxNumber;   // faux aussi pour un nombre invalide
+        if (!good) ok = false;
+        return good ? static_cast<long long>(v.number) : 0LL;
+    };
     auto small = [&](const Json& v, double low = 0) { const long long n = count(v, low); if (n > 1000000000) ok = false; return ok ? int(n) : 0; };
     auto text = [&](const Json& v) { if (v.kind != Json::String || v.text.empty()) ok = false; return v.text; };
     auto texts = [&](const Json& v) { std::vector<std::string> out; for (auto& x : v.items) out.push_back(text(x)); return out; };
@@ -155,7 +159,7 @@ bool Bank::feed(const std::string& what, const Json& data) {
         std::vector<Arrival> in;
         for (auto& r : data["recus"].items) in.push_back({count(r["heure"]), count(r["or"]), text(r["de"])});
         GuildPurse purse_now;
-        if (team.kind == Json::Object) purse_now = {text(team["nom"]), text(team["rang"]), count(team["or"]), team["batit"].truthy(), texts(team["membres"]), true};
+        if (team.kind == Json::Object) purse_now = {text(team["nom"]), text(team["rang"]), count(team["or"]), team["batit"].truthy(), texts(team["membres"]), true, small(team["coffres"])};
         std::vector<Coffer> all;
         for (auto& r : data["coffres"].items) {
             Coffer c;
@@ -237,6 +241,10 @@ void Bank::rebuild() {
     const std::string words = fold(trim(target_));
     for (auto& name : all) if (name != me_ && contains(fold(name), holds(all, trim(target_)) ? "" : words)) contacts_.push_back(name);
 
+    const std::string shown = coffer_ + "\n" + trim(guest_);
+    std::vector<Share> before;
+    if (shown == listed_) before = people_;
+    listed_ = shown;
     people_.clear();
     access_.clear();
     if (c && c->right == Right::Own) {
@@ -249,6 +257,10 @@ void Bank::rebuild() {
             for (auto& name : all) if (name != me_ && !c->shared.count("c:" + name)) add(name, Right::None);
             if (!guest.empty() && std::none_of(people_.begin(), people_.end(), [&](const Share& s) { return s.name == guest; })) people_.insert(people_.begin(), {"c:" + guest, guest, Right::None});
         }
+        // Tant que cette liste est à l'écran, personne n'en sort ni n'y change de ligne : le geste suivant vise la même personne.
+        auto place = [](const std::vector<Share>& rows, const Share& who) { return size_t(std::find_if(rows.begin(), rows.end(), [&](const Share& s) { return s.id == who.id; }) - rows.begin()); };
+        for (auto& p : before) if (place(people_, p) == people_.size()) people_.push_back({p.id, p.name, Right::None});
+        std::stable_sort(people_.begin(), people_.end(), [&](const Share& a, const Share& b) { return place(before, a) < place(before, b); });
     }
     for (auto& x : coffers_) if (x.owner == Coffer::Owner::Me)
         for (auto& [id, right] : x.shared) access_.push_back({id.substr(std::min<size_t>(2, id.size())), x.name, x.id, right});
@@ -266,7 +278,10 @@ int Bank::piles(const std::map<std::string, long long>& content) const {
     return int(n);
 }
 
-int Bank::owned(Coffer::Owner owner) const { return int(std::count_if(coffers_.begin(), coffers_.end(), [&](const Coffer& c) { return c.owner == owner; })); }
+int Bank::owned(Coffer::Owner owner) const {
+    if (owner == Coffer::Owner::Guild) return guild_.coffers;
+    return int(std::count_if(coffers_.begin(), coffers_.end(), [&](const Coffer& c) { return c.owner == owner; }));
+}
 bool Bank::known(const std::string& name) const { return holds(served_, name); }
 
 const BankTerms::Size* Bank::growth(const Coffer& c) const {
@@ -557,6 +572,10 @@ void Bank::share(int index) {
     const Coffer* c = coffer();
     if (!c || refuse(rule_bar(*c))) return;
     const Share& p = people_[size_t(index / 3)];
+    if (c->owner == Coffer::Owner::Me && p.right == Right::None && int(c->shared.size()) >= terms_.shared_max) {
+        refuse("Ce coffre a déjà ses " + number(terms_.shared_max) + " invités\u00A0: retires-en un d’abord");
+        return;
+    }
     const Right want = Right(index % 3 + 1), next = p.right >= want ? Right(int(want) - 1) : want;   // décocher retire ce droit et les suivants
     if (next != Right::Take) { ask("coffer.share", {c->id, p.id, kRightIds[int(next)]}); cue("Valider"); return; }
     Dialog d;
@@ -580,11 +599,11 @@ void Bank::toggle_guard() {
 void Bank::answered(const Demand& sent, bool ok, const std::string& reason) {
     if (sent.verb == "coffer.open" && !ok) awaited_ = false;
     // Le formulaire parti est vidé, pour qu'un second appui ne renvoie pas la même somme ; un autre, commencé depuis, reste.
-    if (ok && sent.verb == "bank.send" && sent.args.size() > 1 && sent.args[1] == std::to_string(amount_) && sent.args[0] == "c:" + trim(target_)) amount_ = 0;
+    if (ok && sent.verb == "bank.send" && sent.args.size() > 1 && sent.args[1] == std::to_string(amount_) && sent.args[0] == "c:" + trim(target_)) { amount_ = 0; sum_.clear(); }
     Board::answered(sent, ok, reason);
 }
 
-void Bank::rest() { Board::rest(); plan_ = Request(); }
+void Bank::rest() { Board::rest(); plan_ = Request(); sum_.clear(); held_ = Held(); }
 
 // ---------------------------------------------------------------- Gestes
 
@@ -592,6 +611,9 @@ void Bank::show(Tab tab) {
     static const char* const first[kTabs] = {"Caisse", "Qui", "Coffre", "Verrou"};
     tab_ = tab;
     opening_ = false;
+    listed_.clear();
+    sum_.clear();
+    stale_ = true;
     settle();
     if (!focus_.go(first[tab]) && tab == kStore) focus_.go("Ouvrir");
     cue("Page");
@@ -612,6 +634,7 @@ void Bank::pane(Pane to) {
     pane_ = coffers_.empty() ? kBag : to;
     if (pane_ != kBag) search_.clear();                           // le champ n'est plus visible : rien ne reste filtré en secret
     guest_.clear();
+    listed_.clear();                                              // à l'ouverture, ceux qui ont un droit viennent en tête
     stale_ = true;
     settle();
     if (!focus_.go(first[pane_])) focus_.go("Volet", pane_);
@@ -678,6 +701,7 @@ bool Bank::key(Act action) {
         case Act::End: amount_ = top; break;
         default: return false;
     }
+    sum_.clear();
     cue("Survol");
     return true;
 }
@@ -691,6 +715,7 @@ bool Bank::back() {
 
 void Bank::moved(const std::string& zone, int index) {
     entered_ = false;
+    sum_.clear();
     if (zone != "Coffre" || index < 0 || index >= int(coffers_.size()) || (coffers_[size_t(index)].id == coffer_ && !opening_)) return;
     coffer_ = coffers_[size_t(index)].id;
     opening_ = false;
@@ -700,10 +725,13 @@ void Bank::moved(const std::string& zone, int index) {
 
 void Bank::wrote(const std::string& field, const std::string& text) {
     notice_.clear();
+    sum_.clear();
     if (tab_ == kSend && field == "Destinataire") { target_ = cut(text, 78); stale_ = true; settle(); focus_.go("Qui"); }
     else if (tab_ == kSend && field == "Somme") {
-        amount_ = 0;
-        for (char c : cut(text, 48)) if (c >= '0' && c <= '9' && amount_ < terms_.most) amount_ = std::min(terms_.most, amount_ * 10 + (c - '0'));
+        long long n = 0;
+        for (char c : text) if (c >= '0' && c <= '9' && n <= terms_.most) n = n * 10 + (c - '0');
+        amount_ = std::min(n, terms_.most);
+        if (n <= terms_.most && fold(text).find_first_not_of("0123456789 ") == std::string::npos) sum_ = text;   // sinon le champ montre ce qui est retenu
         focus_.go("Montant");
     } else if (tab_ == kStore && field == "NomCoffre" && opening_) { name_ = cut(text, 78); focus_.go("Nom"); }
     else if (tab_ == kStore && field == "Invite" && pane_ == kShare) { guest_ = cut(text, 78); stale_ = true; settle(); focus_.go("Invite"); }
@@ -713,31 +741,43 @@ void Bank::wrote(const std::string& field, const std::string& text) {
 bool Bank::slide(const std::string& widget, double part) {
     if (widget != "Regle" || tab_ != kSend || dialog().open) return false;
     const long long top = most(), unit = std::max(1LL, stride(top) / 5), wanted = std::llround(part * double(top));
+    sum_.clear();
     amount_ = part > 0.99 ? top : std::min(top, (wanted + unit / 2) / unit * unit);
     focus_.go("Montant");
     refresh();
     return true;
 }
 
-std::string Bank::grab(const std::string& widget) {
+std::string Bank::under(const std::string& cell) const {
     std::string zone; int slot = 0;
-    if (dialog().open || !coffer() || !Focus::parse(widget, zone, slot) || (zone != "Sac" && zone != "Contenu") || !focus_.zone(zone).holds(slot)) return "";
-    return icon((zone == "Sac" ? items_ : content_)[size_t(focus_.zone(zone).index(slot))]);
+    if (!coffer() || !Focus::parse(cell, zone, slot) || (zone != "Sac" && zone != "Contenu") || !focus_.zone(zone).holds(slot)) return "";
+    return (zone == "Sac" ? items_ : content_)[size_t(focus_.zone(zone).index(slot))];
+}
+
+std::string Bank::grab(const std::string& widget) {
+    held_ = {widget, dialog().open ? "" : under(widget), coffer_};
+    return held_.item.empty() ? "" : icon(held_.item);
 }
 
 bool Bank::drop(const std::string& from, const std::string& to) {
+    const Held held = held_.cell == from ? held_ : Held{from, under(from), coffer_};   // la liste a pu bouger sous la main
     std::string a, b; int i = 0, j = 0;
-    if (grab(from).empty() || !Focus::parse(from, a, i)) return false;
-    const bool pooled = Focus::parse(to, b, j);
+    if (dialog().open || held.item.empty() || !Focus::parse(from, a, i)) return false;
+    const bool pooled = Focus::parse(to, b, j), out = a == "Contenu";
     if (!pooled) b = to;
-    const int index = focus_.zone(a).index(i);
-    const std::string id = (a == "Sac" ? items_ : content_)[size_t(index)];
-    if (a == "Sac" && b == "Coffre" && pooled && focus_.zone(b).holds(j)) moved(b, focus_.zone(b).index(j));   // droit vers un autre coffre de la liste
-    else if (!(a == "Sac" && b == "Contenu") && !(a == "Contenu" && b == "Sac")) return false;
+    if (!out && b == "Coffre" && pooled && focus_.zone(b).holds(j)) moved(b, focus_.zone(b).index(j));   // droit vers un autre coffre de la liste
+    else if (b != (out ? "Sac" : "Contenu")) return false;
     settle();
-    focus_.go(a, index);
     notice_.clear();
-    const bool used = transfer(a == "Contenu", id, false);
+    const Coffer* c = coffer();
+    bool used = true;
+    if (!c || (out && c->id != held.coffer) || !(out ? c->content : bag_).count(held.item)) refuse("Cet objet n’est plus là");
+    else {
+        const auto& list = out ? content_ : items_;
+        const auto it = std::find(list.begin(), list.end(), held.item);
+        if (it != list.end()) focus_.go(a, int(it - list.begin()));
+        used = transfer(out, held.item, false);
+    }
     refresh();
     return used;
 }
@@ -778,7 +818,11 @@ void Bank::settle() {
     for (size_t i = 0; i < coffers_.size(); ++i) if (coffers_[i].id == coffer_ && box) focus_.zone("Coffre").at = int(i);
 }
 
-void Bank::row(const std::string& w, bool chosen, bool lit) { view_.style(w + "_Fond", chosen ? "Choisi" : lit ? "Survol" : "Vide"); }
+// Pleine là où Entrée agit, pâle si elle est choisie mais que l'on est ailleurs. Au doigt, rien n'est ailleurs.
+void Bank::row(const std::string& zone, int slot, bool chosen) {
+    const bool touch = device_ == Device::Touch, here = touch ? chosen : focus_.on(zone, focus_.zone(zone).index(slot));
+    view_.style(Focus::name(zone, slot) + "_Fond", here ? "Choisi" : chosen ? "ChoisiLoin" : lit(zone, slot) ? "Survol" : "Vide");
+}
 
 std::string Bank::word(const std::string& motive) const {
     for (auto& w : kMotiveNames) if (motive == w.id) return w.text;
@@ -787,7 +831,7 @@ std::string Bank::word(const std::string& motive) const {
 
 void Bank::draw_status() {
     view_.text("Etat_Ville", city_.empty() ? "Hors d’une ville" : city_);
-    view_.text("Etat_Verrou", guard_.shut ? "Compte verrouillé" : shut() ? "S’ouvre dans " + duration(guard_.opens - now_) : "Compte ouvert");
+    view_.text("Etat_Verrou", guard_.shut ? "Compte verrouillé" : !shut() ? "Compte ouvert" : guard_.opens - now_ >= 60 ? "S’ouvre dans " + duration(guard_.opens - now_) : "S’ouvre à l’instant");
 }
 
 void Bank::draw_account() {
@@ -804,7 +848,7 @@ void Bank::draw_account() {
         const Movement& m = statement_[size_t(z.index(i))];
         std::string name = m.why, image = "UI/ICO_Pieces";
         for (auto& r : kReasons) if (m.why == r.id) { name = r.text; image = r.icon; }
-        row(w, false, lit("Releve", i));
+        row("Releve", i);
         view_.image(w + "_Icone", image);
         view_.text(w + "_Nom", name);
         view_.text(w + "_Quand", day(m.at));
@@ -830,7 +874,7 @@ void Bank::draw_custody() {
     size_t band = 0;
     while (band < steps.size() && fortune_ > steps[band].above) ++band;
     view_.text("Garde_Du", due_ > 0 ? gold(due_) : "Rien à payer");
-    view_.text("Garde_Quand", due_ > 0 ? "Pris à ta première connexion de la semaine prochaine, dans " + duration(kWeek - now_ % kWeek) + " au plus tôt."
+    view_.text("Garde_Quand", due_ > 0 ? "Pris à ta première connexion de la semaine prochaine, dans " + duration(kWeek - now_ % kWeek) + "."
                                        : "Garder son or ne coûte rien jusqu’à " + gold(steps[0].above) + ".");
     const long long low = band ? steps[band - 1].above : 0, high = band < steps.size() ? steps[band].above : 0;
     view_.value("Garde_Barre", high ? double(fortune_ - low) / double(high - low) : 1);
@@ -858,7 +902,7 @@ void Bank::draw_send() {
         view_.shown(w, book.holds(i));
         if (!book.holds(i)) continue;
         const std::string& name = contacts_[size_t(book.index(i))];
-        row(w, name == trim(target_), lit("Carnet", i));
+        row("Carnet", i, name == trim(target_));
         view_.image(w + "_Icone", known(name) ? "UI/ICO_Coche" : "UI/ICO_Banniere");
         view_.text(w + "_Nom", name);
         view_.text(w + "_Note", known(name) ? "déjà servi" : "guilde");
@@ -868,7 +912,7 @@ void Bank::draw_send() {
     view_.text("Carnet_Vide", served_.empty() && guild_.members.empty() ? "Écris le nom exact du personnage. Les personnes déjà servies apparaîtront ici."
                                                                         : "Personne de ton carnet ne porte ce nom. Écris-le en entier\u00A0: le comptoir vérifiera.");
 
-    view_.typed("Somme", amount_ ? number(amount_) : "");
+    view_.typed("Somme", !sum_.empty() ? sum_ : amount_ ? number(amount_) : "");
     view_.style("Montant_00_Fond", lit("Montant", 0) ? "Vif" : "Normal");
     const long long top = most();
     const double part = top ? std::min(1.0, double(amount_) / double(top)) : 0;
@@ -880,7 +924,7 @@ void Bank::draw_send() {
         view_.shown(w, why.holds(i));
         if (!why.holds(i)) continue;
         view_.text(w + "_Nom", word(terms_.motives[size_t(why.index(i))]));
-        view_.style(w + "_Fond", why.index(i) == motive_ ? "Choisi" : lit("Motif", i) ? "Vif" : "Normal");
+        view_.style(w + "_Fond", lit("Motif", i) ? "Vif" : why.index(i) == motive_ ? "Choisi" : "Normal");
         view_.image(w + "_Case", why.index(i) == motive_ ? "UI/CaseCochee" : "UI/Case");
     }
     draw_recap();
@@ -894,14 +938,13 @@ void Bank::draw_recap() {
     const std::string none = "—";
     const Fact facts[] = {
         {"À", to.empty() ? none : to, 0},
-        {"Motif", terms_.motives.empty() ? none : word(terms_.motives[size_t(motive_)]), 0},
         {"Somme envoyée", set ? gold(amount_) : none, 0},
         {"Frais, " + number(terms_.fee_bps / 100) + (terms_.fee_bps % 100 ? "," + two(terms_.fee_bps % 100) : "") + "\u00A0%", set ? gold(cost) : none, 0},
         {"Total débité", set ? gold(amount_ + cost) : none, 0},
         {"Compte après", set ? amount_ + cost <= account_ ? gold(account_ - amount_ - cost) : "or insuffisant" : gold(account_), set && amount_ + cost > account_ ? -1 : 0},
         {"Arrivée", to.empty() || !set ? none : day(now_ + delay(to, amount_)), 0},
     };
-    for (int i = 0; i < 7; ++i) draw_fact(view_, Focus::name("EnvoiLigne", i), &facts[i]);
+    for (int i = 0; i < 6; ++i) draw_fact(view_, Focus::name("EnvoiLigne", i), &facts[i]);
     std::string note = "Reste au plus " + gold(most()) + " à envoyer, frais déduits.";
     if (!bar.empty()) note = bar + ".";
     else if (amount_ > terms_.long_above) note = "Au-dessus de " + gold(terms_.long_above) + ", un envoi met " + spell(terms_.long_delay) + ".";
@@ -915,7 +958,7 @@ void Bank::draw_recap() {
     view_.text("Reste_Semaine", number(left_week()) + " sur " + gold(week));
     view_.value("Reste_JourBarre", full ? double(left_today()) / double(full) : 0);
     view_.value("Reste_SemaineBarre", week ? double(left_week()) / double(week) : 0);
-    view_.text("Reste_Note", "Nouveau jour dans " + duration(kDay - now_ % kDay) + ", nouvelle semaine dans " + duration(kWeek - now_ % kWeek) + ".");
+    view_.text("Reste_Note", "Nouveau jour dans " + duration(kDay - now_ % kDay) + ", semaine dans " + duration(kWeek - now_ % kWeek) + ".");
 }
 
 void Bank::draw_routes() {
@@ -926,14 +969,14 @@ void Bank::draw_routes() {
         view_.shown(w, way.holds(i));
         if (!way.holds(i)) continue;
         const Transfer& t = routes_[size_t(way.index(i))];
-        row(w, false, lit("Route", i));
+        row("Route", i);
         view_.text(w + "_Nom", t.to);
         view_.text(w + "_Or", gold(t.gold));
         view_.text(w + "_Motif", word(t.motive));
-        view_.text(w + "_Reste", t.due > now_ ? "arrive dans " + duration(t.due - now_) : "arrive à l’instant");
+        view_.text(w + "_Reste", t.due - now_ >= 60 ? "arrive dans " + duration(t.due - now_) : "arrive à l’instant");
         view_.style(w + "_Reprise", lit("Route", i) ? "Vif" : "Normal");
     }
-    draw_rail(view_, way, "RailRoute", 180);
+    draw_rail(view_, way, "RailRoute", 164);
     view_.shown("Route_Vide", routes_.empty());
 
     const Zone& in = focus_.zone("Recu");
@@ -942,12 +985,12 @@ void Bank::draw_routes() {
         view_.shown(w, in.holds(i));
         if (!in.holds(i)) continue;
         const Arrival& a = arrivals_[size_t(in.index(i))];
-        row(w, false, lit("Recu", i));
+        row("Recu", i);
         view_.text(w + "_Nom", a.from);
         view_.text(w + "_Quand", day(a.at));
         view_.text(w + "_Or", signed_gold(a.gold));
     }
-    draw_rail(view_, in, "RailRecu", 160);
+    draw_rail(view_, in, "RailRecu", 180);
     view_.shown("Recu_Vide", arrivals_.empty());
     if (arrivals_.empty()) view_.text("Recu_Vide", "Rien reçu ces " + plural(terms_.received_days, "dernier jour", "derniers jours") + ".");
 }
@@ -964,7 +1007,7 @@ void Bank::draw_coffers() {
         view_.shown(w, z.holds(i));
         if (!z.holds(i)) continue;
         const Coffer& c = coffers_[size_t(z.index(i))];
-        row(w, c.id == coffer_ && !opening_, lit("Coffre", i));
+        row("Coffre", i, c.id == coffer_ && !opening_);
         view_.image(w + "_Icone", c.owner == Coffer::Owner::Me ? "UI/ICO_Coffre" : c.owner == Coffer::Owner::Guild ? "UI/ICO_Banniere" : "UI/ICO_Groupe");
         view_.text(w + "_Nom", c.name);
         view_.text(w + "_Ligne", owner_line(c));
@@ -972,7 +1015,7 @@ void Bank::draw_coffers() {
     }
     draw_rail(view_, z, "RailCoffre", 276);
     view_.shown("Coffre_Vide", coffers_.empty());
-    draw_button(view_, "Ouvrir_00", "Ouvrir un coffre", true, lit("Ouvrir", 0) || opening_);
+    draw_button(view_, "Ouvrir_00", "Ouvrir un coffre", true, lit("Ouvrir", 0));
 
     const Coffer* c = coffer();
     const bool form = opening_, inside = c && !opening_;
@@ -980,7 +1023,7 @@ void Bank::draw_coffers() {
     if (inside) {
         const BankTerms::Size* g = growth(*c);
         draw_button(view_, "Regler_00", g ? "Agrandir, " + gold(g->price) : "Taille maximale", grow_bar(*c).empty(), lit("Regler", 0));
-        draw_button(view_, "Regler_01", "Fermer", close_bar(*c).empty(), lit("Regler", 1));
+        draw_button(view_, "Regler_01", "Fermer le coffre", close_bar(*c).empty(), lit("Regler", 1));
         const std::string why = !rule_bar(*c).empty() ? rule_bar(*c) : grow_bar(*c);
         view_.text("Regler_Note", !why.empty() ? why + "." : !close_bar(*c).empty() ? "Un coffre se ferme une fois vide." : "");
     } else view_.text("Regler_Note", "");
@@ -997,7 +1040,7 @@ void Bank::draw_new() {
     for (int i = 0; i < 2; ++i) {
         const std::string w = Focus::name("Pour", i);
         view_.text(w + "_Nom", whose[i]);
-        view_.style(w + "_Fond", for_guild_ == (i == 1) ? "Choisi" : lit("Pour", i) ? "Vif" : "Normal");
+        view_.style(w + "_Fond", lit("Pour", i) ? "Vif" : for_guild_ == (i == 1) ? "Choisi" : "Normal");
         view_.image(w + "_Case", for_guild_ == (i == 1) ? "UI/CaseCochee" : "UI/Case");
     }
     view_.typed("NomCoffre", name_);
@@ -1025,6 +1068,7 @@ void Bank::draw_items(const std::string& zone, const std::vector<std::string>& i
             t.item = items[size_t(grid.index(i))];
             t.count = counts.at(t.item);
             t.chosen = grid.at == grid.index(i);
+            t.far = device_ != Device::Touch && !focus_.on(zone);
             t.lit = lit(zone, i);
             if (!catalog_.item(t.item).tradable && c && c->owner != Coffer::Owner::Me) t.mark = "UI/ICO_Cadenas";
         }
@@ -1080,7 +1124,7 @@ void Bank::draw_pane(const Coffer* c) {
             view_.shown(w, z.holds(i));
             if (!z.holds(i)) continue;
             const Coffer::Line& l = c->ledger[size_t(z.index(i))];
-            row(w, false, lit("Trace", i));
+            row("Trace", i);
             view_.image(w + "_Icone", icon(l.item));
             view_.text(w + "_Nom", catalog_.item(l.item).name);
             view_.text(w + "_Qui", l.who + (l.count > 0 ? " a déposé, " : " a pris, ") + day(l.at));
@@ -1105,7 +1149,7 @@ void Bank::draw_pane(const Coffer* c) {
             view_.style(w + "_Nom", people_[at].right == Right::None ? "Sans" : "Avec");
             for (int k = 0; k < 3; ++k) {
                 const std::string b = Focus::name("Droit", i * 3 + k);
-                view_.style(b + "_Fond", lit("Droit", i * 3 + k) ? "Survol" : "Vide");
+                row("Droit", i * 3 + k);
                 view_.image(b + "_Case", int(people_[at].right) > k ? "UI/CaseCochee" : "UI/Case");
             }
         }
@@ -1141,7 +1185,7 @@ void Bank::draw_safety() {
         view_.shown(w, z.holds(i));
         if (!z.holds(i)) continue;
         const Access& a = access_[size_t(z.index(i))];
-        row(w, false, lit("Acces", i));
+        row("Acces", i);
         view_.text(w + "_Nom", a.who);
         view_.text(w + "_Coffre", a.coffer);
         view_.text(w + "_Droit", kRightNames[int(a.right)]);
@@ -1188,7 +1232,7 @@ void Bank::draw_hint() {
     on("Qui", "Écrire le nom"); on("Carnet", "Choisir"); on("Montant", "Écrire la somme"); on("Motif", "Choisir"); on("Envoi", "Envoyer");
     on("Route", "Reprendre"); on("Recu", "Lui envoyer"); on("Coffre", "Voir le contenu"); on("Ouvrir", "Nouveau coffre"); on("Regler", focus_.zone("Regler").at ? "Fermer le coffre" : "Agrandir");
     on("Pour", "Choisir"); on("Nom", "Écrire le nom"); on("Creer", "Ouvrir"); on("Volet", "Montrer"); on("Contenu", "Prendre"); on("Prendre", "Prendre"); on("Sac", "Déposer"); on("Deposer", "Déposer");
-    on("Droit", "Changer ce droit"); on("Invite", "Écrire un nom"); on("Verrou", guard_.shut ? "Demander l’ouverture" : "Verrouiller"); on("Secours", "Voir les envois"); on("Acces", "Régler ce partage");
+    on("Droit", "Changer ce droit"); on("Invite", "Écrire un nom"); on("Verrou", guard_.shut ? "Demander l’ouverture" : shut() ? "Refermer le verrou" : "Verrouiller"); on("Secours", "Voir les envois"); on("Acces", "Régler ce partage");
     if (focus_.on("Montant")) { help.push_back({Act::Left, "Moins"}); help.push_back({Act::Right, "Plus"}); }
     if (focus_.on("Sac") || focus_.on("Contenu")) help.push_back({Act::Alt1, focus_.on("Sac") ? "Tout déposer" : "Tout prendre"});
     if (tab_ == kSend && !focus_.on("Qui") && !focus_.on("Montant")) help.push_back({Act::Alt2, "Destinataire"});

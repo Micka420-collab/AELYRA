@@ -437,45 +437,48 @@ bool load_city(const Json& j, const Json& plots, City& c, std::string& error) {
     const Fields f{"cities.json : " + (c.id.empty() ? std::string("ville sans identifiant") : c.id), error};
     if (c.id.empty() || c.zone.empty()) return f.refuse("id et zone sont attendus");
     const Json &shape = j["outline"], &rule = j["homes"], &up = j["upper"];
+    if (!f.only(j, {"id", "zone", "name", "plan", "note", "outline", "upper", "homes", "lamp_step_m", "trees", "squares", "streets", "ramps", "landmark", "second", "door", "door_leads_to", "spots", "props", "plots"}) ||
+        !f.only(shape, {"half_m", "power"}) || !f.only(rule, {"width_m", "depth_m", "floors", "gap_m", "setback_m", "pairs", "mirror"}) || (c.aloft ? !f.only(up, {"z_m", "rect_m"}) : j.find("upper") != nullptr && !f.refuse("upper : seule la ville d'un Titan a une terrasse")) ||
+        !f.list(j, "trees", 0, 16) || !f.list(j, "squares", 1, 64) || !f.list(j, "streets", 1, 200) || !f.list(j, "ramps", 0, 64) || !f.list(j, "spots", 0, 200) || !f.list(j, "props", 0, 1000) || !f.list(j, "plots", 0, 200)) return false;
     // Le plateau doit tenir dans la grille d'un mètre qui prouve les trajets à pied.
     if (!f.pair(shape, "half_m", 40, kX0 + kNx - 2, c.half_x, c.half_y) || !f.number(shape, "power", 2, 12, c.power)) return false;
     if (c.half_y > -kY0 - 2) return f.refuse("half_m : ville trop large");
     const auto at = [&](const Json& v, const char* key, V2& out) { return f.point(v, key, c.half_x, c.half_y, out); };
     if (c.aloft) {
         const Json& r = up["rect_m"];
-        if (r.items.size() != 4) return f.refuse("rect_m : quatre nombres sont attendus");
-        if (!f.number(up, "z_m", 0, 40, c.upper) || !f.value(r.items[0], "rect_m", -400, 400, c.ux0) || !f.value(r.items[1], "rect_m", -400, 400, c.ux1) ||
-            !f.value(r.items[2], "rect_m", -400, 400, c.uy0) || !f.value(r.items[3], "rect_m", -400, 400, c.uy1)) return false;
+        double v[4];
+        if (!f.number(up, "z_m", 0, 40, c.upper) || !f.row(r, "rect_m : quatre nombres", {{-400, 400}, {-400, 400}, {-400, 400}, {-400, 400}}, v)) return false;
+        c.ux0 = v[0]; c.ux1 = v[1]; c.uy0 = v[2]; c.uy1 = v[3];
         if (c.ux0 >= c.ux1 || c.uy0 >= c.uy1) return f.refuse("rect_m : la terrasse est à l'envers");
     }
     // Ces nombres font avancer les boucles qui posent les maisons et les lampes.
     double f0, f1;
     if (!f.range(rule, "width_m", 3, 30, c.w_lo, c.w_hi) || !f.range(rule, "depth_m", 3, 30, c.d_lo, c.d_hi) || !f.range(rule, "floors", 1, 6, f0, f1) ||
         !f.number(rule, "gap_m", 0.3, 20, c.gap) || !f.number(rule, "setback_m", 0, 10, c.setback) || !f.number(j, "lamp_step_m", 4, 200, c.lamp_step)) return false;
-    c.floors_lo = int(f0); c.floors_hi = int(f1); c.pairs = rule["pairs"].truthy(); c.mirror = rule["mirror"].truthy();
+    c.floors_lo = int(f0); c.floors_hi = int(f1);
+    if (!f.flag(rule, "pairs", c.pairs) || !f.flag(rule, "mirror", c.mirror)) return false;
     for (auto& t : j["trees"].items) c.trees.push_back(t.str());
     for (auto& s : j["squares"].items) {
-        Square q; q.id = s["id"].str(); q.name = s["name"].str(); q.open = s["open"].truthy();
-        if (!at(s["p"], "p", q.p) || !f.number(s, "r_m", 6, 80, q.r)) return false;
+        Square q; q.id = s["id"].str(); q.name = s["name"].str();
+        if (!f.only(s, {"id", "name", "p", "r_m", "open", "note"}) || !f.flag(s, "open", q.open) || !at(s["p"], "p", q.p) || !f.number(s, "r_m", 6, 80, q.r)) return false;
         if (q.id.empty() || twice(c.squares, q.id)) return f.refuse("place sans identifiant, ou en double : " + q.id);
         c.squares.push_back(q);
     }
     for (auto& s : j["streets"].items) {
         Street q; q.id = s["id"].str(); q.name = s["name"].str();
-        if (!f.number(s, "width_m", 3, 30, q.width)) return false;
+        if (!f.only(s, {"id", "name", "width_m", "points", "note"}) || !f.number(s, "width_m", 3, 30, q.width) || !f.list(s, "points", 2, 400)) return false;
         for (auto& p : s["points"].items) { V2 v; if (!at(p, "points", v)) return false; q.pts.push_back(v); }
         if (q.pts.size() < 2) return f.refuse("rue sans longueur : " + q.id);
         if (q.id.empty() || twice(c.streets, q.id)) return f.refuse("rue sans identifiant, ou en double : " + q.id);
         c.streets.push_back(q);
     }
     for (auto& s : j["ramps"].items) {
-        Ramp q; q.stairs = s["stairs"].truthy();
-        if (!f.number(s, "width_m", 2, 30, q.width)) return false;
+        Ramp q;
+        if (!f.only(s, {"a", "b", "width_m", "stairs", "note"}) || !f.flag(s, "stairs", q.stairs) || !f.number(s, "width_m", 2, 30, q.width)) return false;
         for (int e = 0; e < 2; ++e) {
-            const Json& v = s[e ? "b" : "a"];
-            V3& out = e ? q.b : q.a;
-            if (v.items.size() != 3) return f.refuse("rampe : trois nombres par bout sont attendus");
-            if (!f.value(v.items[0], "rampe", -c.half_x, c.half_x, out.x) || !f.value(v.items[1], "rampe", -c.half_y, c.half_y, out.y) || !f.value(v.items[2], "rampe", 0, 40, out.z)) return false;
+            double v[3];
+            if (!f.row(s[e ? "b" : "a"], "rampe : trois nombres par bout", {{-c.half_x, c.half_x}, {-c.half_y, c.half_y}, {0, 40}}, v)) return false;
+            (e ? q.b : q.a) = {v[0], v[1], v[2]};
         }
         const double run = dist({q.a.x, q.a.y}, {q.b.x, q.b.y});
         if (run < 1 || dabs(q.b.z - q.a.z) / run > 0.62) return f.refuse("rampe trop raide");
@@ -483,7 +486,7 @@ bool load_city(const Json& j, const Json& plots, City& c, std::string& error) {
     }
     for (auto& s : j["spots"].items) {
         Spot q; q.id = s["id"].str(); q.name = s["name"].str();
-        if (!at(s["p"], "p", q.p) || !f.yaw(s, "yaw_deg", q.yaw)) return false;
+        if (!f.only(s, {"id", "name", "p", "yaw_deg", "note"}) || !at(s["p"], "p", q.p) || !f.yaw(s, "yaw_deg", q.yaw)) return false;
         if (q.id.empty() || twice(c.spots, q.id)) return f.refuse("guichet sans identifiant, ou en double : " + q.id);
         c.spots.push_back(q);
     }
@@ -491,14 +494,14 @@ bool load_city(const Json& j, const Json& plots, City& c, std::string& error) {
         Prop q; q.kind = 255;
         for (size_t k = 0; k < kPartCount; ++k) if (s["part"].str() == kPartNames[k]) q.kind = uint8_t(k);
         if (q.kind == 255) return f.refuse("objet inconnu : " + s["part"].str());
-        if (!at(s["p"], "p", q.p) || !f.yaw(s, "yaw_deg", q.yaw)) return false;
+        if (!f.only(s, {"part", "p", "yaw_deg", "why", "note"}) || !at(s["p"], "p", q.p) || !f.yaw(s, "yaw_deg", q.yaw)) return false;
         c.props.push_back(q);
     }
     const auto monument = [&](const Json& m, Landmark& k) {
         k.kind = m["kind"].str(); k.name = m["name"].str();
-        return k.kind.empty() || (at(m["p"], "p", k.p) && f.number(m, "r_m", 1, 40, k.r) && f.number(m, "h_m", 2, 150, k.h));
+        return m.kind == Json::Null || (f.only(m, {"kind", "name", "p", "r_m", "h_m", "note"}) && !k.kind.empty() && at(m["p"], "p", k.p) && f.number(m, "r_m", 1, 40, k.r) && f.number(m, "h_m", 2, 150, k.h));
     };
-    if (!monument(j["landmark"], c.landmark) || !monument(j["second"], c.second)) return false;
+    if (!monument(j["landmark"], c.landmark) || !monument(j["second"], c.second)) return f.refuse("landmark ou second : kind, p, r_m et h_m sont attendus");
     c.has_door = j.find("door") && j["door"].kind == Json::Array;
     if (c.has_door && !at(j["door"], "door", c.door)) return false;
     for (auto& s : j["plots"].items) {
@@ -509,7 +512,7 @@ bool load_city(const Json& j, const Json& plots, City& c, std::string& error) {
         if (!row) return f.refuse("terrain inconnu : " + p.id);
         if (twice(c.plots, p.id)) return f.refuse("terrain en double : " + p.id);
         p.type = (*row)["type"].str();
-        if (!at(s["p"], "p", p.p) || !f.yaw(s, "yaw_deg", p.yaw) || !f.number(*row, "width_m", 4, 200, p.w) || !f.number(*row, "depth_m", 4, 200, p.d)) return false;
+        if (!f.only(s, {"id", "p", "yaw_deg", "note"}) || !at(s["p"], "p", p.p) || !f.yaw(s, "yaw_deg", p.yaw) || !f.number(*row, "width_m", 4, 200, p.w) || !f.number(*row, "depth_m", 4, 200, p.d)) return false;
         p.z = c.deck(p.p);
         c.plots.push_back(p);
     }
@@ -520,6 +523,8 @@ bool load_city(const Json& j, const Json& plots, City& c, std::string& error) {
 
 // Un plan par Titan et un Titan par plan : ni oubli, ni doublon, ni zone échangée.
 bool load_cities(const Json& table, const Json& plots, const Ronde& ronde, std::vector<City>& out, std::string& error) {
+    const Fields book{"cities.json", error};
+    if (!book.only(table, {"schema_version", "status", "note", "axes", "cities", "villages"}) || !book.list(table, "cities", 1, 16) || !book.list(table, "villages", 1, 16)) return false;
     for (auto& j : table["cities"].items) {
         City c;
         const std::string& id = j["id"].str();

@@ -192,6 +192,12 @@ def _peint(qui, bar, v, n, uv, t, jeu, tan, niveaux, pyr, debut, cote, lueurs, o
             f0, f1, f2 = 0.04 * (1 - met) + brut[0] * occ * met, 0.04 * (1 - met) + brut[1] * occ * met, 0.04 * (1 - met) + brut[2] * occ * met
             d0, d1, d2 = brut[0] * occ * (1 - met), brut[1] * occ * (1 - met), brut[2] * occ * (1 - met)
             saut = ((x * 0.754877666 + y * 0.569840296 + graine * 0.618033989) % 1.0)
+            # part du reflet pour un miroir parfait de cette rugosité ; le reste rebondit entre les facettes et ressort teinté
+            q0, q1 = 1.0 - rug, 0.0425 - 0.0275 * rug
+            aa = min(q0 * q0, 2.0 ** (-9.28 * nv)) * q0 + q1
+            x_, y_ = -1.04 * aa + 1.04 - 0.572 * rug, 1.04 * aa - 0.04 + 0.022 * rug
+            rend = 1.0 / max(x_ + y_, 0.2) - 1.0
+            c0, c1, c2 = 1.0 + f0 * rend, 1.0 + f1 * rend, 1.0 + f2 * rend
             for l in range(lg.shape[0]):
                 if lg[l] == 0:
                     l0, l1, l2, force = -lsens[l, 0], -lsens[l, 1], -lsens[l, 2], 1.0
@@ -219,9 +225,9 @@ def _peint(qui, bar, v, n, uv, t, jeu, tan, niveaux, pyr, debut, cote, lueurs, o
                 sp = a2 / (3.14159265 * dn * dn) * g * min(1.0, math.sqrt(base / a2) + 0.15)
                 fr = (1 - vh) ** 5
                 e_ = nl * vu * force
-                r0 += lecl[l, 0] * e_ * (d0 * 0.318309886 + sp * (f0 + (1 - f0) * fr))
-                r1 += lecl[l, 1] * e_ * (d1 * 0.318309886 + sp * (f1 + (1 - f1) * fr))
-                r2 += lecl[l, 2] * e_ * (d2 * 0.318309886 + sp * (f2 + (1 - f2) * fr))
+                r0 += lecl[l, 0] * e_ * (d0 * 0.318309886 + sp * c0 * (f0 + (1 - f0) * fr))
+                r1 += lecl[l, 1] * e_ * (d1 * 0.318309886 + sp * c1 * (f1 + (1 - f1) * fr))
+                r2 += lecl[l, 2] * e_ * (d2 * 0.318309886 + sp * c2 * (f2 + (1 - f2) * fr))
             # le décor : lumière diffuse sur neuf harmoniques, reflet dans la sonde
             for i, dc in ((0, d0), (1, d1), (2, d2)):
                 s = (diffus[0, i] + diffus[1, i] * n1 + diffus[2, i] * n2 + diffus[3, i] * n0 + diffus[4, i] * n0 * n1 + diffus[5, i] * n1 * n2
@@ -232,14 +238,11 @@ def _peint(qui, bar, v, n, uv, t, jeu, tan, niveaux, pyr, debut, cote, lueurs, o
                 else: r2 += s
             h = 2 * (n0 * e0 + n1 * e1 + n2 * e2)
             _sonde(h * n0 - e0, h * n1 - e1, h * n2 - e2, rug, sonde, env)
-            q0, q1 = 1.0 - rug, 0.0425 - 0.0275 * rug
-            aa = min(q0 * q0, 2.0 ** (-9.28 * nv)) * q0 + q1
-            x_, y_ = -1.04 * aa + 1.04 - 0.572 * rug, 1.04 * aa - 0.04 + 0.022 * rug
             so = min(1.0, max(0.0, (nv + ao) ** (2.0 ** (-16 * rug - 1)) - 1 + ao))
             lu = brut[3] * lueurs[jeu[k]]
-            sortie[y, x, 0] = r0 + env[0] * (f0 * x_ + y_) * so + lu * brut[0]
-            sortie[y, x, 1] = r1 + env[1] * (f1 * x_ + y_) * so + lu * brut[1]
-            sortie[y, x, 2] = r2 + env[2] * (f2 * x_ + y_) * so + lu * brut[2]
+            sortie[y, x, 0] = r0 + env[0] * (f0 * x_ + y_) * c0 * so + lu * brut[0]
+            sortie[y, x, 1] = r1 + env[1] * (f1 * x_ + y_) * c1 * so + lu * brut[1]
+            sortie[y, x, 2] = r2 + env[2] * (f2 * x_ + y_) * c2 * so + lu * brut[2]
             couvre[y, x] = 1.0
 
 
@@ -557,6 +560,9 @@ def _une(a):
 
 def tourne(chemin, plans, studios, cadence=30, finit=None, ouvriers=4, ralenti=1):
     """Calcule tous les plans et écrit le film. `finit(image, plan, i)` peut écrire un texte par-dessus."""
+    h, l = studios[0].haut, studios[0].larg
+    if h % 2 or l % 2:
+        raise ValueError(f"image de {l} sur {h} : la vidéo demande des côtés pairs")
     travaux, graine = [], 0
     hasard = np.random.default_rng(3)
     for i, p in enumerate(plans):
@@ -571,11 +577,14 @@ def tourne(chemin, plans, studios, cadence=30, finit=None, ouvriers=4, ralenti=1
             graine += 1
         travaux += [(i, n - 1, n - 1, graine, (0.0, 0.0))] * p.fige
     _S.update(studio=studios, poses=[p.poses for p in plans], finit=finit)
-    h, l = studios[0].haut, studios[0].larg
     cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{l}x{h}", "-r", str(cadence), "-i", "-",
            "-c:v", "libx264", "-preset", "slow", "-crf", "17", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(chemin)]
-    with ProcessPoolExecutor(ouvriers, mp_context=mp.get_context("fork")) as ex, subprocess.Popen(cmd, stdin=subprocess.PIPE) as ff:
-        for im in ex.map(_une, travaux, chunksize=2):
-            ff.stdin.write(im.tobytes())
+    # les ouvriers héritent du tuyau vers ffmpeg : ils doivent s'arrêter avant lui, sinon il attend la fin du film pour toujours
+    with subprocess.Popen(cmd, stdin=subprocess.PIPE) as ff:
+        with ProcessPoolExecutor(ouvriers, mp_context=mp.get_context("fork")) as ex:
+            for im in ex.map(_une, travaux, chunksize=2):
+                ff.stdin.write(im.tobytes())
         ff.stdin.close()
+        if ff.wait():
+            raise RuntimeError("ffmpeg n'a pas pu écrire le film")
     return len(travaux)

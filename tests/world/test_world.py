@@ -5,94 +5,18 @@
 """
 from concurrent.futures import ThreadPoolExecutor
 import copy
-import json
 import os
-from pathlib import Path
 import random
-import subprocess
-import tempfile
 import unittest
 
-from tools.world import build
+from tests.world.engine import CASES, TABLES, Raw, changed, family, follow, groups, numbers, run
+from tools.world import draw_order, headers
 from tools.world.ronde import Ronde, compare
 
-LIMIT = float(os.environ.get("AELYRA_WORLD_LIMIT", "20"))   # secondes : au-delà, c'est une boucle sans fin
-TABLES = build.tables()
-scratch = engine = None
-
-
-def setUpModule():
-    global scratch, engine
-    scratch = tempfile.TemporaryDirectory()
-    engine = Path(os.environ["AELYRA_WORLD"]) if os.environ.get("AELYRA_WORLD") else Path(scratch.name) / "aelyra-world"
-    if not engine.exists():
-        build.native(engine)
-
-
-def tearDownModule():
-    scratch.cleanup()
-
-
-class Raw(str):
-    """Un nombre écrit tel quel dans le fichier : « 1e999 » est du JSON valide, que Python refuse d'écrire."""
-
-
-def dump(tables) -> str:
-    """Le texte JSON des tables, avec les nombres bruts à leur place."""
-    raw = []
-
-    def mark(value):
-        if isinstance(value, Raw):
-            raw.append(str(value))
-            return f"@brut{len(raw) - 1}@"
-        if isinstance(value, dict):
-            return {k: mark(v) for k, v in value.items()}
-        if isinstance(value, list):
-            return [mark(v) for v in value]
-        return value
-    text = json.dumps(mark(tables), ensure_ascii=False)
-    for i, value in enumerate(raw):
-        text = text.replace(f'"@brut{i}@"', value)
-    return text
-
-
-def run(tables, *options, name="tables.json"):
-    path = Path(scratch.name) / name
-    path.write_text(dump(tables), "utf-8")
-    try:
-        return subprocess.run([engine, path, *options], capture_output=True, text=True, timeout=LIMIT)
-    except subprocess.TimeoutExpired:
-        raise AssertionError(f"le générateur tourne encore après {LIMIT:g} s") from None
-    finally:
-        path.unlink()
-
-
-def changed(path, value):
-    """Une copie des tables où un seul champ change. `path` : « cities.cities.0.homes.gap_m »."""
-    first, *rest = path.split(".")
-    tables = {**TABLES, first: copy.deepcopy(TABLES[first])}
-    node, keys = tables, [first, *rest]
-    for key in keys[:-1]:
-        node = node[int(key)] if isinstance(node, list) else node[key]
-    key = int(keys[-1]) if isinstance(node, list) else keys[-1]
-    if value is KeyError:
-        del node[key]
-    else:
-        assert isinstance(node, list) or key in node, path
-        node[key] = value
-    return tables
-
-
-def numbers(value, path):
-    """Le chemin de chaque nombre d'une table."""
-    if isinstance(value, dict):
-        for key, child in value.items():
-            yield from numbers(child, f"{path}.{key}")
-    elif isinstance(value, list):
-        for i, child in enumerate(value):
-            yield from numbers(child, f"{path}.{i}")
-    elif isinstance(value, (int, float)) and not isinstance(value, bool):
-        yield path
+# Les tables que le générateur est seul à écrire le monde avec. Les autres viennent d'un autre fil : il n'en lit que quelques champs.
+OWN = ("recipe", "population", "finds", "names", "flora", "biomes", "mannequins", "ronde", "cities", "land", "upper_city")
+# Les seuls nombres de ces tables qu'il ne lit pas : ils servent au serveur de zone et à l'éclairage.
+NOT_READ = {"ronde.rules.boarding_blocked_after_pvp_s", "land.fracture.mist_m", *(f"{table}.schema_version" for table in OWN if table != "upper_city")}
 
 
 class ShippedTest(unittest.TestCase):
@@ -158,17 +82,85 @@ class RefusalTest(unittest.TestCase):
         """Tirés au sort, toujours les mêmes : des nombres remplacés un par un. Accepté ou refusé, mais jamais bloqué ni planté."""
         dice = random.Random(813)
         spots = [p for table in ("ronde", "cities", "land") for p in numbers(TABLES[table], table)]
-        cases = [(dice.choice(spots), dice.choice((0, -1, -1e6, 1e6, 1e-9, 0.5, Raw("1e999"), Raw("-0"), 1e300))) for _ in range(int(os.environ.get("AELYRA_WORLD_CASES", "160")))]
+        cases = [(dice.choice(spots), dice.choice((0, -1, -1e6, 1e6, 1e-9, 0.5, Raw("1e999"), Raw("-0"), 1e300))) for _ in range(CASES)]
 
         def attempt(job):
-            i, (path, value) = job
+            path, value = job
             try:
-                done = run(changed(path, value), "--titans", "--quiet", name=f"case{i}.json")
+                done = run(changed(path, value), "--titans", "--quiet")
             except AssertionError as slow:
                 return f"{path} = {value} : {slow}"
             return "" if done.returncode in (0, 1, 2) and (done.returncode == 0) == (not done.stderr) else f"{path} = {value} : code {done.returncode}, {done.stderr[-200:]}"
         with ThreadPoolExecutor(os.cpu_count()) as pool:
-            self.assertEqual([line for line in pool.map(attempt, enumerate(cases)) if line], [])
+            self.assertEqual([line for line in pool.map(attempt, cases) if line], [])
+
+
+class StrictTest(unittest.TestCase):
+    """Ce que le générateur ne connaît pas, ou ne peut pas croire, est refusé et nommé, dans n'importe quelle table de la carte."""
+
+    def answers(self, cases):
+        """Chaque table changée, lue sans rien bâtir."""
+        with ThreadPoolExecutor(os.cpu_count()) as pool:
+            return dict(zip(cases, pool.map(lambda job: run(job(), "--tables", "--quiet"), cases.values())))
+
+    def test_shipped_tables_are_read(self):
+        done = run(TABLES, "--tables")
+        self.assertEqual((done.returncode, done.stderr, done.stdout), (0, "", ""))
+
+    def test_absurd_numbers_everywhere(self):
+        """Une île à 1e300 mètres disparaissait sans un mot : tout nombre lu a maintenant ses bornes."""
+        one = {}
+        for table in OWN:
+            for path in numbers(TABLES[table], table):
+                one.setdefault(family(path), path)
+        self.assertGreater(len(one), 250)
+        self.assertEqual(NOT_READ - set(one), set())
+        for value in (1e300, -1e300):
+            done = self.answers({name: (lambda path=path: changed(path, value)) for name, path in one.items()})
+            self.assertEqual(sorted({name for name, r in done.items() if r.returncode != 2} ^ NOT_READ), [])
+            self.assertEqual([name for name, r in done.items() if r.returncode == 2 and not r.stderr.startswith("recette refusée") and ".json" not in r.stderr], [])
+
+    def test_misspelt_key_at_every_level(self):
+        one = {}
+        for table in OWN:
+            for path in groups(TABLES[table], table):
+                one.setdefault(family(path), path)
+
+        def misspelt(path):
+            table = path.split(".")[0]
+            tables = {**TABLES, table: copy.deepcopy(TABLES[table])}
+            node, key = follow({"all": tables}, "all." + path)
+            node[key]["faute_de_frappe"] = 1
+            return tables
+        done = self.answers({name: (lambda path=path: misspelt(path)) for name, path in one.items()})
+        self.assertGreater(len(done), 120)
+        self.assertEqual([(name, r.returncode, r.stderr) for name, r in done.items() if r.returncode != 2 or "faute_de_frappe" not in r.stderr], [])
+
+    def test_herds_that_cannot_exist(self):
+        """Un troupeau « de huit à trois » prenait la valeur basse, un de mille milliards vidait la mémoire."""
+        path = next(p for p in numbers(TABLES["population"], "population") if ".herd_size." in p).rsplit(".", 1)[0]
+        for size in ([8, 3], [1, 1e12], [0, 2], [-4, 4], [2], [2.5, 4], "deux", None):
+            with self.subTest(size=size):
+                done = run(changed(path, size), "--tables", "--quiet")
+                self.assertEqual(done.returncode, 2, "accepté")
+                self.assertIn("herd_size", done.stderr)
+
+    def test_random_faults_in_every_table(self):
+        """Les tables des autres fils aussi : accepté ou refusé, jamais bloqué ni planté."""
+        dice = random.Random(1813)
+        spots = [p for table in TABLES for p in numbers(TABLES[table], table)]
+        picks = [(dice.choice(spots), dice.choice((0, -1, -1e6, 1e6, 1e-9, 0.5, Raw("1e999"), Raw("-0"), 1e300, None, "7", [], {}))) for _ in range(CASES * 2)]
+        done = self.answers({f"{i} {path} = {value}": (lambda path=path, value=value: changed(path, value)) for i, (path, value) in enumerate(picks)})
+        self.assertEqual([(name, r.returncode, r.stderr[-200:]) for name, r in done.items() if r.returncode not in (0, 2) or (r.returncode == 0) != (not r.stderr)], [])
+
+
+class SourceTest(unittest.TestCase):
+    def test_one_draw_per_statement(self):
+        self.assertEqual(draw_order.main(), 0)
+
+    def test_standard_headers_are_included(self):
+        """Avec le clang++ de la CI, hull.cpp ne se compilait pas : std::sort venait d'ailleurs, par chance."""
+        self.assertEqual(headers.check(headers.ROOT / "native" / "world"), [])
 
 
 if __name__ == "__main__":

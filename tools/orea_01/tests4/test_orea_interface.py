@@ -59,6 +59,15 @@ class MaquetteTest(unittest.TestCase):
         mot=plats['EntrerMotPlace']
         self.assertTrue(h.BOUTON[1]<mot['y']+mot['h']/2.-mq.HAUTEUR<h.BOUTON[2])
 
+    def test_enfant_centre_dans_des_marges_egales(self):
+        """Slate décale un enfant centré de tout l'écart entre ses marges, au lieu de la moitié."""
+        for arbre in mq.ECRANS.values():
+            for n,parent in mq.parcourir(arbre):
+                if not parent or parent['type']!='Border':continue
+                g,h,d,b=(x+y for x,y in zip(parent.get('marge',(0.,)*4),n.get('retrait',(0.,)*4)))
+                self.assertFalse(n.get('valign')==mq.CENTRE and abs(h-b)>2.,n['nom']+' sortirait de son cadre')
+                self.assertFalse(n.get('halign')==mq.CENTRE and abs(g-d)>2.,n['nom']+' sortirait de son cadre')
+
     def test_ecran_etroit(self):
         self.assertEqual((mq.echelle(1536.),mq.echelle(2064.)),(1.,1.))
         self.assertAlmostEqual(mq.echelle(1152.),.75)

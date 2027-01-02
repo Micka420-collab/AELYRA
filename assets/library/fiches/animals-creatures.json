@@ -360,6 +360,53 @@
   "tests": []
  },
  {
+  "id": "aelyra_crabe_de_quille",
+  "name": "Crabe de quille",
+  "category": "Animals & Creatures",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/docs/production/CREATURES.md",
+  "download": "https://github.com/Micka420-collab/AELYRA/tree/main/tools/creatures",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "FBX squelettique, un fichier par niveau de détail et par geste ; PNG ; JSON des points d’accroche",
+  "resolution": "2048 px livrés, 1024 px en jeu",
+  "bytes": null,
+  "triangles": [
+   17672,
+   7951,
+   3002,
+   883
+  ],
+  "materials": [
+   "M_CrabeDeQuille"
+  ],
+  "engine": "UE 5.9, squelette propre de 42 os",
+  "deps": [],
+  "use": "Monstre keel_crab du quai d’Oréa, niveau 1",
+  "notes": "Formes, textures et gestes calculés par les scripts de tools/creatures, écrits avec l’aide de Claude. Aucune image ni aucun modèle généré, aucune texture scannée, aucun squelette tiers. Le modèle se refait avec une commande.",
+  "budget": "18 000 triangles au LOD0 et 1024 px dans creatures.json. Les images de 2048 px servent aux gros plans, à confirmer après mesure.",
+  "validation": {
+   "status": "mesh_draft",
+   "note": "Fichiers relus os par os et gestes comparés aux règles de combat. Ni importé ni vu en jeu ; revue humaine de ressemblance à faire."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "fab_dungeonmason_dragon",
   "name": "Dragon for Boss Monster : Handpainted",
   "category": "Animals & Creatures",

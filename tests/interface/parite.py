@@ -58,7 +58,7 @@ def compare(case, stem, operations, state, voie="Yin", typed=typed, setup=lambda
             reason = None
         else:
             try:
-                p.do("Yin", verb, *typed(verb, args))
+                p.do("Nérissane", verb, *typed(verb, args))
                 reason = ""
             except Refused as e:
                 reason = str(e)
