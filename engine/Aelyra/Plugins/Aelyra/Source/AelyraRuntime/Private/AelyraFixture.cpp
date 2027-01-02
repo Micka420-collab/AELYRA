@@ -39,9 +39,10 @@ void AAelyraFixture::BeginPlay()
 		Shape->SetRelativeLocation(Center);
 		Shape->SetRelativeScale3D(Extent / 100);
 	};
-	const bool bDoor = Thing->Kind == EAelyraKind::Door, bChest = Thing->Kind == EAelyraKind::Chest;
-	Leaf->SetVisibility(bDoor || bChest);
-	Leaf->SetCollisionEnabled(bDoor || bChest ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
+	const bool bDoor = Thing->Kind == EAelyraKind::Door, bChest = Thing->Kind == EAelyraKind::Chest, bBench = Thing->Kind == EAelyraKind::Bench;
+	const bool bLeaf = bDoor || bChest || bBench;
+	Leaf->SetVisibility(bLeaf);
+	Leaf->SetCollisionEnabled(bLeaf ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
 	if (bDoor && Data)
 	{
 		// La référence tourne autour du bord du battant.
@@ -55,6 +56,12 @@ void AAelyraFixture::BeginPlay()
 		Size(Base, FVector(0, 0, 25), FVector(60, 90, 50));
 		Hinge->SetRelativeLocation(FVector(-30, 0, 50));
 		Size(Leaf, FVector(30, 0, 6), FVector(60, 90, 12));
+	}
+	else if (bBench)
+	{
+		// Un pied, et un plateau à hauteur de main.
+		Size(Base, FVector(0, 0, 42), FVector(50, 120, 84));
+		Size(Leaf, FVector(0, 0, 88), FVector(75, 190, 8));
 	}
 	else if (Thing->Kind == EAelyraKind::Npc) Size(Base, FVector(0, 0, 88), FVector(55, 55, 176));
 	else Size(Base, FVector(0, 0, 15), FVector(30, 30, 30));
