@@ -24,12 +24,12 @@ def ref():
 
 
 def fight(party, spawns, seed, arena=16, hp_mult=1.0, power_mult=1.0, limit=LIMIT_S, human=0.0, team=True):
-    """party : liste de (classe, niveau, rareté, adresse)."""
+    """party : liste de (classe, niveau, rareté, adresse), avec en plus un patron conseillé de la Trame si la personne a posé ses points."""
     r = ref()
     f = Combat(r, seed, arena=arena)
     bots = []
-    for i, (cls, level, rarity, skill) in enumerate(party):
-        u = f.add_player(make(r, cls, level, rarity), -9, (i - (len(party) - 1) / 2) * 2)
+    for i, (cls, level, rarity, skill, *sewn) in enumerate(party):
+        u = f.add_player(make(r, cls, level, rarity, *sewn), -9, (i - (len(party) - 1) / 2) * 2)
         bots.append(Bot(f, u, skill, seed + i, human=human, team=team))
     n = 0
     for creature_id, count in spawns:

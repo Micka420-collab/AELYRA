@@ -34,6 +34,8 @@ Chaque classe a huit techniques, apprises du niveau 1 au niveau 10. Les techniqu
 
 ## Améliorer ses techniques
 
+L'arbre de compétences de chaque classe a sa page : [La Trame](COMPETENCES.md). Ici, il s'agit des rangs des techniques.
+
 Deux points par niveau, cinq rangs par technique, 6 % de puissance par rang. Au rang 3, on choisit une mutation parmi deux, qui change la façon de jouer la technique. Il y a 80 mutations. Les pièces légendaires modifient aussi une technique.
 
 **Ses pièces aussi.** Une arme ou une armure se trempe jusqu'à cinq fois, une ville de titan après l'autre, pour 2 % chaque fois : voir [l'artisanat](ARTISANAT.md#la-trempe).
@@ -48,7 +50,7 @@ La table `group_scaling` renforce les ennemis avec la taille du groupe, sans rie
 
 Ces joueurs ne sont pas des personnes. Les chiffres comparent des réglages ; ils ne prédisent pas une réussite réelle.
 
-**Mode récit.** Après deux défaites dans un donjon, sauf le raid, une personne seule peut le finir avec un personnage de l'histoire. Les ennemis gardent leurs gestes, avec 20 % de leur vie et 10 % de leur force, et l'on recommence autant de fois qu'il le faut. Chaque classe y arrive, même mal équipée : à 30 %, l'archer restait bloqué devant la plupart des boss. Elle reçoit l'histoire et la récompense de quête, jamais le butin rare.
+**Mode récit.** Après deux défaites dans un donjon, sauf le raid, une personne seule peut le finir avec un personnage de l'histoire. Les ennemis gardent leurs gestes, avec 15 % de leur vie et 7 % de leur force, et l'on recommence autant de fois qu'il le faut. Chaque classe y arrive, même mal équipée : à 30 %, l'archer restait bloqué devant la plupart des boss. Elle reçoit l'histoire et la récompense de quête, jamais le butin rare.
 
 **Butin limité.** Un donjon paie une fois toutes les 20 heures, le raid une fois par semaine. Rejouer reste possible.
 
@@ -74,13 +76,15 @@ Taux de victoire moyen contre les quatre autres classes, 60 duels par paire, 75 
 | Cloche | 28 / 29 % | 50 / 51 % |
 | Arc | 24 / 24 % | 53 / 49 % |
 
+Ces mesures datent d'avant l'arbre de compétences. Celles d'aujourd'hui, arbres compris, sont dans [La Trame](COMPETENCES.md#léquilibre).
+
 Un duel dure environ une minute, et presque tous finissent. Trois changements : les robots savent garder leurs distances, chaque classe a son réglage entre joueurs (`versus.classes`), et les soins faiblissent dans un combat trop long (`versus.recovery`). Un soin au sol ne soigne plus l'adversaire.
 
 **Les échos du nécromancien ne frappent jamais un autre joueur.** C'est un choix : l'équilibre ci-dessus est mesuré ainsi. S'il change, les duels se remesurent, et les coups d'un écho devront compter comme ceux de son maître.
 
-**Ce qui reste.** Les moyennes sont égales, pas les paires : la hache bat l'épée neuf fois sur dix, et l'épée bat le bâton neuf fois sur dix. Avec des débutants, l'épée gagne encore 71 à 76 % de ses duels. À revoir avec de vraies personnes.
+**Ce qui reste.** Les moyennes sont égales, pas les paires : au niveau 10, la hache bat l'épée neuf fois sur dix, et l'épée bat le bâton et l'arc trois fois sur quatre. Avec des débutants, l'épée gagne encore 67 à 71 % de ses duels. À revoir avec de vraies personnes.
 
-**À régler de nouveau.** Ces taux datent d'un moteur où chaque élan demandé par un joueur perdait son premier pas. Avec des élans entiers, 200 duels par paire donnent 53 / 46 % à l'épée, 48 / 43 % à la hache, 41 / 50 % au bâton, 54 / 55 % à la cloche et 54 / 56 % à l'arc : qui recule s'échappe mieux. Les nombres de `versus.classes` ne changent pas ici.
+**Réglé de nouveau.** Les taux du tableau datent d'un moteur où chaque élan demandé par un joueur perdait son premier pas. Avec des élans entiers, qui recule s'échappe mieux : l'arc et la cloche montaient à 55 %, le bâton et la hache tombaient à 41 et 43 %. Les nombres de `versus.classes` ont été refaits ensuite, avec les arbres de compétences.
 
 ## Âges des créatures sauvages
 
@@ -98,14 +102,14 @@ Quand un camp se remplit, chaque créature tire un âge. Il se lit de loin à sa
 - Un boss, et toute créature placée dans un donjon, reste adulte : leur combat est mesuré ainsi.
 - Aucun doyen hostile sous le niveau 3. Une créature paisible peut en être un à tout niveau.
 
-Mesure sur les 43 créatures, joueurs artificiels de leur niveau, 20 essais chacun (`python -m tools.combat.balance ages --runs 20`) :
+Mesure sur les 43 créatures, joueurs artificiels de leur niveau avec leurs arbres conseillés, 20 essais chacun (`python -m tools.combat.balance ages --runs 20`) :
 
 | | Seul | À deux | Durée à deux |
 |---|---:|---:|---:|
 | Jeune | 100 % | 100 % | 2 s |
-| Adulte | 100 % | 100 % | 5 s |
-| De longue date | 100 % | 100 % | 9 s |
-| D'avant les villes | 42 % | 100 % | 73 s |
+| Adulte | 100 % | 100 % | 6 s |
+| De longue date | 100 % | 100 % | 10 s |
+| D'avant les villes | 47 % | 100 % | 82 s |
 
 La zone C++ (`native/zone/realm.cpp`) tire l'âge en même temps que l'apparence, et s'endormir puis se réveiller ne retire rien au sort : seule une victoire le fait.
 
@@ -126,7 +130,7 @@ python -m tools.combat.check        # données et références
 python -m tools.combat.traces       # la référence n'a pas changé
 python -m unittest discover -s tests/combat -t .
 python -m tools.combat.simulate --runs 40
-python -m tools.combat.balance duels --runs 60
+python -m tools.combat.balance duels --runs 432       # la marge d'erreur est écrite sous chaque tableau
 python -m tools.combat.balance donjons --runs 30
 python -m tools.combat.balance equipe --runs 60       # boss seulement : ensemble, ou chacun pour soi
 
@@ -136,11 +140,11 @@ g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off native/combat/*.c
 ./trace_test design/data tests/combat/traces.json
 ```
 
-`tests/combat/traces.json` enregistre treize combats complets, dont un duel entre coéquipiers et huit boss à règle particulière. Le C++ les rejoue et compare positions, points de vie, jauge et suite aléatoire à chaque seconde. La CI rejoue aussi des combats tirés au hasard, y compris des sorties en plein combat, puis les mêmes avec les détecteurs d'erreurs mémoire. Le C++ refuse de se compiler avec les calculs approchés (`-ffast-math`), qui feraient diverger les deux moteurs. Après un changement de règle voulu, `python -m tools.combat.traces --write` les régénère, puis le C++ doit suivre.
+`tests/combat/traces.json` enregistre dix-neuf combats complets, dont un duel entre coéquipiers, huit boss à règle particulière, un combat avec des pièces trempées et cinq avec des arbres de compétences. Le C++ les rejoue et compare positions, points de vie, jauge et suite aléatoire à chaque seconde. La CI rejoue aussi des combats tirés au hasard, y compris des sorties en plein combat, puis les mêmes avec les détecteurs d'erreurs mémoire. Le C++ refuse de se compiler avec les calculs approchés (`-ffast-math`), qui feraient diverger les deux moteurs. Après un changement de règle voulu, `python -m tools.combat.traces --write` les régénère, puis le C++ doit suivre.
 
 ## L'arène dans le navigateur
 
-`python native/arena/build.py arene.html` compile le C++ en WebAssembly et produit une page autonome (demande `pip install ziglang==0.17.1`). Elle sert à essayer les classes, les améliorations, onze donjons et leurs boss, dont les quatre versions des Vannes-Basses, jusqu'au niveau 20. Le raid n'y est pas. Les dessins sont provisoires et les compagnons sont artificiels.
+`python native/arena/build.py arene.html` compile le C++ en WebAssembly et produit une page autonome (demande `pip install ziglang==0.17.1`). Elle sert à essayer les classes, les améliorations, onze donjons et leurs boss, dont les quatre versions des Vannes-Basses, jusqu'au niveau 20. Le raid n'y est pas. Avec `--trame dossier`, le même script écrit aussi la page de [l'arbre de compétences](COMPETENCES.md#essayer). Les dessins sont provisoires et les compagnons sont artificiels.
 
 ## Où changer chaque réglage
 
@@ -150,6 +154,7 @@ g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off native/combat/*.c
 | Dégâts et contrôles entre joueurs | `combat.json` | `versus.damage`, `versus.control` |
 | Soins dans un long duel | `combat.json` | `versus.recovery` |
 | Difficulté selon la taille du groupe | `combat.json` | `group_scaling` |
+| Force des créatures après le niveau 5 | `combat.json` | `answer` : voir [La Trame](COMPETENCES.md#léquilibre) |
 | Fioles, remèdes et gardes | `combat.json` | `potion` : voir [fioles et plats](FIOLES_ET_PLATS.md) |
 | Trempe des armes et des armures | `equipment.json` | `temper` |
 | Un boss précis | `creature_combat.json` | `hp`, `power`, `enrage`, `trait` |
