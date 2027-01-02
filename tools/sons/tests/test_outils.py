@@ -2,10 +2,12 @@
 
 Dépendances : numpy, scipy, soundfile, soxr. Rien n'est téléchargé.
 """
-import contextlib, hashlib, io, json, os, pathlib, re, struct, subprocess, sys, tempfile, unittest
+import contextlib, io, json, os, pathlib, re, runpy, struct, subprocess, sys, tempfile, unittest
+from unittest import mock
 
 import numpy as np
 import soundfile as sf
+from scipy.signal import butter, sosfiltfilt
 
 OUTILS = pathlib.Path(__file__).resolve().parents[1] / 'outils'
 DOSSIER = tempfile.TemporaryDirectory(prefix='atelier-sons-')
@@ -13,7 +15,7 @@ ATELIER = pathlib.Path(DOSSIER.name).resolve()
 os.environ['AELYRA_ATELIER_SONS'] = str(ATELIER)          # avant tout import des outils : ils lisent ce dossier
 sys.path.insert(0, str(OUTILS))
 
-import bsd_cherche, boucler, couches, decouper, deposer, empreinte, prendre, provenance, ranger, sonie  # noqa: E402
+import bsd_cherche, boucler, chemins, couches, deposer, empreinte, gammes, prendre, provenance, ranger, recette, resonner, resumer, sonie  # noqa: E402
 
 SR = 48000
 CC0 = 'https://creativecommons.org/publicdomain/zero/1.0/'
@@ -145,6 +147,126 @@ class Boucles(unittest.TestCase):
         self.assertLess(abs(fondu - reste), .2)
 
 
+def salle(graves_s, aigus_s, fond=-60., avant=1.5, duree=4., voies=2, graine=11):
+    """Un coup bref dans une salle dont on connaît l'écho : une durée sous 1 kHz, une autre au-dessus, et un fond de micro."""
+    g = np.random.default_rng(graine); n, k = int((avant + duree) * SR), int(avant * SR)
+    t = np.arange(n - k) / SR; y = g.normal(0, 10 ** (fond / 20), (n, voies))
+    for s, genre in ((graves_s, 'lowpass'), (aigus_s, 'highpass')):
+        b = sosfiltfilt(butter(4, 1000, genre, fs=SR, output='sos'), g.normal(0, 1, (len(t), voies)), axis=0)
+        y[k:] += .1 * b * 10 ** (-3 * t / s)[:, None]
+    y[k:k + 24] += .8 * np.hanning(24)[:, None]
+    return y, k
+
+
+def duree_d_echo(y, hz):
+    """Durée pour 60 dB, lue sur la courbe de Schroeder entre -5 et -25 dB, dans une octave."""
+    x = sosfiltfilt(butter(4, (hz / 2 ** .5, hz * 2 ** .5), 'bandpass', fs=SR, output='sos'), y, axis=0)
+    e = (x ** 2).sum(axis=1)[::-1].cumsum()[::-1]; d = 10 * np.log10(e / e[0] + 1e-30)
+    a, b = np.argmax(d < -5), np.argmax(d < -25)
+    return 3 * (b - a) / SR
+
+
+class Echo(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.x, cls.k = salle(2.4, .9)
+        cls.h, cls.rt = resonner.reponse(cls.x, cls.k, 3.5)
+
+    def test_la_duree_d_echo_de_la_salle_est_retrouvee(self):
+        for hz, attendu in ((250, 2.4), (500, 2.4), (2000, .9), (4000, .9), (8000, .9)):
+            with self.subTest(hz=hz):
+                self.assertAlmostEqual(self.rt[hz], attendu, delta=.1 * attendu)
+                self.assertAlmostEqual(duree_d_echo(self.h, hz), attendu, delta=.15 * attendu)
+
+    def test_le_souffle_du_micro_ne_passe_pas_dans_l_echo(self):
+        """À -60 dB le fond couvrirait la fin de l'écho : la décroissance doit continuer dessous."""
+        bruyante, k = salle(2.4, .9, fond=-45.)
+        h, _ = resonner.reponse(bruyante, k, 3.5)
+        niveau = lambda y, a, b: 10 * np.log10((y[int(a * SR):int(b * SR)] ** 2).mean())
+        self.assertLess(niveau(bruyante[k:], .05, .15) - niveau(bruyante[k:], 3.2, 3.4), 35)
+        self.assertGreater(niveau(h, .05, .15) - niveau(h, 3.2, 3.4), 60)
+
+    def test_un_lieu_raccourci_garde_ses_proportions(self):
+        h, rt = resonner.reponse(self.x, self.k, 3.5, raccourci=.5)
+        self.assertEqual({b: round(d / 2, 2) for b, d in self.rt.items()}.keys(), rt.keys())
+        for hz in (500, 4000):
+            with self.subTest(hz=hz): self.assertAlmostEqual(duree_d_echo(h, hz) / duree_d_echo(self.h, hz), .5, delta=.08)
+
+    def test_rien_ne_sonne_avant_la_prise_et_son_attaque_reste_nette(self):
+        sec = np.zeros((SR // 2, 1)); a = SR // 10
+        sec[a:, 0] = .5 * np.sin(2 * np.pi * 900 * np.arange(SR // 2 - a) / SR) * np.exp(-np.arange(SR // 2 - a) / SR * 40)
+        y = resonner.resonner(sec, self.h, 0., 2 * SR)
+        self.assertEqual(y.shape, (2 * SR, 2))
+        self.assertLess(np.abs(y[:a]).max(), 1e-9)
+        m = SR // 1000
+        self.assertLess(np.abs(y[a:a + m] - sec[a:a + m]).max(), .02 * np.abs(sec).max())
+        self.assertGreater(np.abs(y[SR:SR + SR // 2]).max(), 1e-4, 'l\'écho continue après la prise')
+
+    def test_sans_calme_avant_le_coup_on_s_arrete(self):
+        with self.assertRaises(AssertionError): resonner.reponse(self.x[self.k - SR // 4:], SR // 4, 2.)
+
+    def test_la_prise_et_le_lieu_sont_cites_tous_les_deux(self):
+        lieu = dict(source=original(401, self.x, auteur='Qui a tapé', licence=BY4), impact=1.5, duree_s=2.5, nom='une salle d\'essai')
+        L = [dict(nom='goutte_01', geste='une goutte dans la salle', source=original(402, coup(hz=1500)), debut=.3, fin=.9, lieu=lieu, duree_s=2., sortie_ms=500),
+             dict(nom='salle_01', geste='l\'écho seul', lieu=lieu, duree_s=2.5, sortie_ms=500)]
+        r, s, c = ATELIER / 'echo.json', ATELIER / 'echo', ATELIER / 'echo-catalogue.json'
+        r.write_text(json.dumps(L), encoding='utf-8')
+        z = lancer('resonner.py', r, s, c)
+        self.assertEqual(z.returncode, 0, z.stderr)
+        goutte, seul = json.loads(c.read_text(encoding='utf-8'))
+        self.assertEqual([(q['auteur'], q['licence'], q['role']) for q in goutte['couches']], [('Une personne', 'CC0-1.0', 'prise sèche'), ('Qui a tapé', 'CC-BY-4.0', 'écho du lieu')])
+        self.assertEqual((seul['auteur'], 'couches' in seul), ('Qui a tapé', False))
+        for f, d in ((goutte, 2.), (seul, 2.5)):
+            i = sf.info(str(s / f['nom']))
+            self.assertEqual((i.samplerate, i.subtype, i.channels, i.frames), (SR, 'PCM_24', 2, int(d * SR)))
+            self.assertLessEqual(f['crete_dbtp'], -1 + 1e-6)
+
+
+class Gammes(unittest.TestCase):
+    """L'alto de l'Iowa : un fichier qui annonce 44 100 échantillons par seconde et n'est juste qu'à 96 000."""
+    def gamme(self, vraie, annoncee, notes=(60, 64, 67, 71), nom='Essai.mf.C4B4.wav'):
+        g = np.random.default_rng(12); t = np.arange(int(1.2 * vraie)) / vraie; vide = np.zeros(int(.4 * vraie)); x = [vide]
+        for m in notes:
+            phase = 2 * np.pi * 440 * 2 ** ((m - 69) / 12) * t + .25 * np.sin(2 * np.pi * 5.5 * t)
+            x += [sum(np.sin(k * phase) / k for k in range(1, 6)) * np.minimum(1, np.minimum(t, t[-1] - t) / .05) * .1, vide]
+        x = np.concatenate(x); x += .002 * g.normal(size=len(x)) + .03 * np.sin(2 * np.pi * 21 * np.arange(len(x)) / vraie)      # souffle et grondement
+        p = pathlib.Path(tempfile.mkdtemp(dir=ATELIER)) / nom; sf.write(str(p), x, annoncee, subtype='PCM_24'); return p
+
+    def test_une_cadence_fausse_est_vue_et_la_vraie_est_nommee(self):
+        self.assertEqual(gammes.voir(self.gamme(96000, 44100))[:2], (44100, 96000))
+        z = lancer('gammes.py', self.gamme(96000, 44100)); self.assertEqual(z.returncode, 1); self.assertIn('FAUX, juste à 96000', z.stdout)
+
+    def test_une_cadence_juste_ne_declenche_rien(self):
+        for c in (44100, 96000):
+            with self.subTest(cadence=c): self.assertEqual(gammes.voir(self.gamme(c, c))[:2], (c, c))
+
+    def test_ce_qui_n_est_pas_une_gamme_n_est_pas_juge(self):
+        self.assertEqual(gammes.bornes('Bass.arco.sulD.pp.D2Bb2.stereo.aif'), (38, 46)); self.assertIsNone(gammes.bornes('porte_01.wav'))
+        p = self.gamme(44100, 44100); sf.write(str(p), np.random.default_rng(5).normal(0, .05, 3 * 44100), 44100)
+        self.assertIsNone(gammes.voir(p))
+        self.assertIsNone(gammes.voir(self.gamme(44100, 44100, notes=(40, 41), nom='Autre.mf.C6B6.wav')), 'le nom ne correspond à rien de mesuré')
+
+
+class Recettes(unittest.TestCase):
+    def test_une_famille_compte_ses_prises_et_garde_ses_reglages(self):
+        d = pathlib.Path(tempfile.mkdtemp(dir=ATELIER)); R = recette.Recette('essai')
+        R.famille('clef', (.2, .6), [('a.wav', 0, 1, 'une clef'), ('b.wav', 1, 2, 'une autre', dict(sortie_ms=9))], ('bip',), coupe_bas=200)
+        with mock.patch.object(recette, 'RECETTES', d), contextlib.redirect_stdout(io.StringIO()): R.ecrire()
+        L, regles = (json.loads((d / f'{n}.json').read_text(encoding='utf-8')) for n in ('essai', 'regles_essai'))
+        self.assertEqual([(l['nom'], l['coupe_bas'], l['sortie_ms']) for l in L], [('clef_01', 200, 45), ('clef_02', 200, 9)])
+        self.assertEqual(regles, {'clef': {'n': 2, 'duree': [.2, .6], 'attendu': ['bip'], 'depart_ms': 120}})
+
+    def test_chaque_recette_est_celle_que_son_script_ecrit(self):
+        """Une recette corrigée à la main serait perdue à la prochaine écriture : le script et son résultat vont ensemble."""
+        for nom in ('craquements', 'forge', 'haltes', 'port_armure'):      # les autres lisent les originaux, qui ne sont pas dans le dépôt
+            d = pathlib.Path(tempfile.mkdtemp(dir=ATELIER))
+            with self.subTest(script=nom), mock.patch.object(chemins, 'RECETTES', d), mock.patch.object(recette, 'RECETTES', d), contextlib.redirect_stdout(io.StringIO()):
+                runpy.run_path(str(OUTILS.parent / 'recettes' / f'ecrire_{nom}.py'), run_name='__main__')
+                ecrites = sorted(d.glob('*.json'))
+                self.assertTrue(ecrites)
+                for f in ecrites: self.assertEqual(json.loads(f.read_text(encoding='utf-8')), json.loads((OUTILS.parent / 'recettes' / f.name).read_text(encoding='utf-8')), f.name)
+
+
 class Rangement(unittest.TestCase):
     def setUp(self):
         self.R = pathlib.Path(tempfile.mkdtemp(dir=ATELIER))
@@ -168,6 +290,15 @@ class Rangement(unittest.TestCase):
         self.assertIn('port/porte_01.wav', du)
         F = json.loads((self.R / 'sources/bsd/fiches.json').read_text(encoding='utf-8'))
         self.assertEqual(set(F), {'bsd/301.wav', 'bsd/302.wav'})
+
+    def test_la_preuve_d_un_cc0_et_la_famille_cachee_arrivent_dans_le_resume(self):
+        ranger.ranger(self.lot(), self.R); c = self.R / 'port' / 'catalogue.json'; preuve = 'https://freesound.org/s/123/'
+        d = json.loads(c.read_text(encoding='utf-8')); d['sons'][0]['couches'][0]['preuve_cc0'] = preuve; d['sons'][0]['famille'] = 'battant'
+        c.write_text(json.dumps(d), encoding='utf-8'); ranger.credits(self.R)
+        s = json.loads(resumer.resumer(self.R))['lots'][0]['sons'][0]
+        self.assertEqual(s['famille'], 'battant')
+        self.assertEqual([q[6:] for q in s['prises']], [[preuve], []])
+        self.assertEqual(sum(preuve in x and 'port/porte_01.wav' in x for x in (self.R / 'CREDITS.md').read_text(encoding='utf-8').splitlines()), 1)
 
     def test_un_dossier_oublie_arrete_le_rangement(self):
         with self.assertRaises(ValueError): ranger.ranger(self.lot(catalogues=['porte-catalogue.json'] * 2), self.R)

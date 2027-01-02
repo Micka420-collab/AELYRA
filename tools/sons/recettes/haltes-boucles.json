@@ -1,0 +1,13 @@
+[
+ {
+  "nom": "mouettes_ressac_01",
+  "source": "brut/radio-aporee/haltes/aporee_60137_69073/CBNvagues15h55.wav",
+  "debut": 52.0,
+  "longueur": 72.0,
+  "fondu": 5.0,
+  "coupe_bas": 150,
+  "pente": 3,
+  "sonie": -24.0,
+  "usage": "des mouettes lointaines au-dessus d’un ressac régulier"
+ }
+]

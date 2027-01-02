@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Sons d'AELYRA</title>
+<meta name="claude:search" content="Table d'écoute et de tri des bruitages d'un MMORPG fantasy. On écoute de vrais enregistrements (combat, port, forge, bois, menus, ambiances, bêtes), on voit le son se dessiner, puis on dit « Garder » ou « À refaire » d'un geste. Un mode rejoue les prises au hasard avec l'ambiance du lieu, comme dans un jeu. Page sombre, vert de nuit et lumière de lampe, faite pour un téléphone.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--fond:#102c2a;--bande:#1b443f;--creux:#0b201f;--encre:#f4eee0;--doux:#b3cdc4;--vif:#bf3a1b;--lampe:#f3b562;--marge:clamp(16px,4vw,48px)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--fond);color:var(--encre);font:400 17px/1.5 "Alegreya Sans",system-ui,sans-serif;font-variant-numeric:lining-nums;overflow-x:clip}
+h1,h2{font-family:Alegreya,Georgia,serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+p{margin:0}
+a{color:var(--lampe)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;min-height:48px;border:0;border-radius:6px;background:var(--bande);font-weight:700}
+:focus-visible{outline:3px solid var(--lampe);outline-offset:2px}
+[hidden]{display:none!important}
+
+#haut{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:14px var(--marge) 12px}
+h1{font-size:clamp(23px,5.4vw,32px)}
+#compte{color:var(--doux);font-size:16px;white-space:nowrap}
+#dessin{position:relative;height:clamp(200px,35svh,430px);background:var(--creux);overflow:hidden;touch-action:manipulation}
+#vue{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;opacity:0;transition:opacity .25s}
+#vue.la{opacity:1}
+#tete{position:absolute;top:0;bottom:0;left:0;width:100%;pointer-events:none;opacity:0;border-left:2px solid #fff8ec;will-change:transform}
+#prises button{position:absolute;top:0;bottom:0;min-height:0;border-radius:0;background:none;padding:6px 0 0;display:flex;justify-content:center;align-items:flex-start;font-size:14px;line-height:1;color:var(--encre);transition:background .15s}
+#prises button:focus-visible{outline-offset:-3px}
+#prises.joue button:not(.ici){background:#0b201f94;color:var(--doux)}
+#attente{position:absolute;left:0;bottom:0;height:4px;width:100%;background:var(--lampe);transform-origin:0 0;transform:scaleX(0)}
+.axe{position:absolute;right:8px;font-size:13px;line-height:1;color:#dfe9e0;text-shadow:0 0 5px #061716,0 0 5px #061716;pointer-events:none}
+#aigu{top:28px}#grave{bottom:9px}
+#dit{padding:16px var(--marge) 0;min-height:132px}
+#nom{font-size:clamp(31px,7.4vw,46px)}
+#ou{margin-top:5px;font-size:18px;line-height:1.35;max-width:36em}
+#qui{margin-top:5px;font-size:15px;line-height:1.35;color:var(--doux);overflow-wrap:anywhere}
+#juger{display:grid;grid-template-columns:72px minmax(0,1fr) minmax(0,1fr);gap:10px;padding:14px var(--marge) 0}
+#juger button{min-height:64px;font-size:19px}
+#jouer{border-radius:50%;width:72px;min-height:72px!important;background:var(--encre);color:var(--creux);display:grid;place-content:center}
+#jouer svg{width:30px;height:30px;fill:currentColor}
+#jouer .arret,#jouer[aria-pressed=true] .lance{display:none}
+#jouer[aria-pressed=true] .arret{display:block}
+#juger button.choix{align-self:center}
+#refais[aria-pressed=true]{background:var(--vif);color:#fff8ec}
+#garde[aria-pressed=true]{background:var(--lampe);color:#1c2a20}
+#plus{display:flex;flex-wrap:wrap;gap:10px;padding:10px var(--marge) 0}
+#plus button{padding:8px 14px;font-weight:500}
+#suivant{flex:0 1 auto}
+#situation[hidden]~#suivant{flex:1 1 auto}
+#situation{flex:1 1 190px;display:flex;align-items:center;gap:12px;text-align:left}
+#situation i{flex:none;width:40px;height:24px;border-radius:12px;background:#0b201f;border:2px solid #6f968c;position:relative}
+#situation i::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#a9c6bd;transition:transform .15s}
+#situation[aria-pressed=true] i{background:var(--lampe);border-color:var(--lampe)}
+#situation[aria-pressed=true] i::after{transform:translateX(16px);background:#1c2a20}
+#force{display:none;align-items:center;gap:10px;flex:1 1 180px}
+#force input{flex:1;height:44px;accent-color:var(--lampe);background:none}
+#mot{display:block;width:calc(100% - 2*var(--marge));margin:10px var(--marge) 0;min-height:54px;padding:13px 14px;border:1px solid #57857b;border-radius:6px;background:var(--creux);font-size:17px;line-height:1.35;resize:vertical}
+#note{padding:8px var(--marge) 16px;min-height:45px;font-size:15px;color:var(--doux)}
+
+#choisir{background:var(--creux)}
+#lieux{display:flex;overflow-x:auto;scrollbar-width:none;padding:0 calc(var(--marge) - 12px);background:#0b201f;position:sticky;top:0;z-index:2}
+#lieux::-webkit-scrollbar{display:none}
+#lieux button{flex:none;border-radius:0;background:none;padding:13px 12px 11px;color:var(--doux);font-size:18px;min-height:54px}
+#lieux small{font-size:14px;font-weight:400;margin-left:5px;opacity:.85}
+#lieux button[aria-selected=true]{color:var(--encre);box-shadow:inset 0 -4px var(--lampe)}
+#invite{padding:16px var(--marge) 10px;color:var(--doux);max-width:46em}
+#rangs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:2px 20px;padding:0 var(--marge) 28px}
+#rangs button{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;padding:8px 10px 8px 0;background:none;border-radius:4px;font-weight:400}
+#rangs img{width:92px;height:54px;object-fit:fill;border-radius:4px;display:block;background:var(--fond)}
+#rangs b{display:block;font-size:17px;line-height:1.2}
+#rangs span{display:block;font-size:15px;line-height:1.25;color:var(--doux)}
+#rangs em{font-style:normal;font-weight:700;font-size:14px;color:var(--lampe)}
+#rangs em.refais{color:#ff9d7e}
+#rangs button[aria-current=true]{background:var(--bande)}
+#rangs button[aria-current=true] img{border-radius:4px 0 0 4px}
+
+#savoir{padding:34px var(--marge) 48px}
+#savoir>div{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:30px 56px}
+#savoir h2{font-size:clamp(27px,4.4vw,36px);margin-bottom:10px}
+#savoir p+p{margin-top:10px}
+#savoir p{max-width:40em}
+#savoir ul{margin:10px 0 0;padding:0;list-style:none;font-size:15px;color:var(--doux)}
+#savoir li{margin:7px 0;overflow-wrap:anywhere}
+#savoir li strong{color:var(--encre)}
+#copier{margin-top:16px;padding:10px 18px}
+@media(min-width:700px){#force{display:flex}}
+@media(min-width:1000px){
+ #table{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:start}
+ #scene{position:sticky;top:0;min-height:100svh;display:flex;flex-direction:column}
+ #dessin{height:clamp(260px,46svh,560px)}
+ #choisir{min-height:100svh}
+ #rangs{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<main>
+<div id="table">
+ <section id="scene" aria-label="Son choisi">
+  <header id="haut"><h1>Sons d'AELYRA</h1><p id="compte"></p></header>
+  <div id="dessin">
+   <img id="vue" alt="">
+   <div id="prises"></div>
+   <span class="axe" id="aigu">aigu</span><span class="axe" id="grave">grave</span>
+   <div id="tete"></div>
+   <div id="attente"></div>
+  </div>
+  <div id="dit"><h2 id="nom"></h2><p id="ou"></p><p id="qui"></p></div>
+  <div id="juger">
+   <button id="jouer" aria-pressed="false" aria-label="Écouter"><svg class="lance" viewBox="0 0 30 30" aria-hidden="true"><path d="M8 3.5v23L27 15z"/></svg><svg class="arret" viewBox="0 0 30 30" aria-hidden="true"><path d="M6 6h18v18H6z"/></svg></button>
+   <button class="choix" id="refais" aria-pressed="false">À refaire</button>
+   <button class="choix" id="garde" aria-pressed="false">Garder</button>
+  </div>
+  <textarea id="mot" rows="1" maxlength="1500" placeholder="Qu'est-ce qui cloche ? Un mot suffit." aria-label="Ce qui cloche dans ce son" hidden></textarea>
+  <div id="plus">
+   <button id="situation" aria-pressed="false"><i aria-hidden="true"></i><span>Comme dans le jeu</span></button>
+   <label id="force"><span>Volume</span><input type="range" id="volume" min="0" max="100" value="90"></label>
+   <button id="suivant">Son suivant</button>
+  </div>
+  <p id="note" aria-live="polite">Touche le dessin pour rejouer une prise. Sur iPhone, enlève le mode silencieux.</p>
+ </section>
+ <section id="choisir" aria-label="Tous les sons">
+  <div id="lieux" role="tablist" aria-label="Lieux"></div>
+  <p id="invite"></p>
+  <div id="rangs" role="tabpanel"></div>
+ </section>
+</div>
+<section id="savoir"><div>
+ <div>
+  <h2>Quand tu as fini</h2>
+  <p>Écris « trié » dans la conversation. Je lis tes choix ici et je refais ce qui ne va pas. Tu peux t'arrêter quand tu veux, tout est gardé.</p>
+  <button id="copier">Copier mon tri</button>
+ </div>
+ <div>
+  <h2>Ce qu'il faut savoir</h2>
+  <p>Ce sont de vrais enregistrements, aucun n'est fait par une IA. Des programmes les ont mesurés et contrôlés, mais personne ne les a écoutés : ton oreille est la première.</p>
+  <p>Le dessin, c'est le son lui-même : le temps va de gauche à droite, le grave est en bas, l'aigu en haut, et plus c'est clair, plus c'est fort.</p>
+  <p>C'est une table d'écoute, pas le jeu. « Comme dans le jeu » imite ce que fera Unreal : une prise au hasard, jamais deux fois la même, avec l'ambiance du lieu derrière. Les niveaux sont rapprochés pour un téléphone.</p>
+<!--MUSIQUE-->
+ </div>
+ <div>
+  <h2>Merci à eux</h2>
+  <p>Ces auteurs demandent à être cités. Leurs sons ont été coupés, nettoyés et mis au même niveau. Tous les autres sont offerts sans condition, et leur auteur est nommé sous chaque son.</p>
+  <ul>
+<!--CREDITS-->
+  </ul>
+ </div>
+</div></section>
+</main>
+<script type="application/json" id="donnees">/*DONNEES*/null</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const {marge, lieux:LIEUX} = JSON.parse($('donnees').textContent);
+const SONS = new Map();
+for (const l of LIEUX) for (const f of l.familles || []) { f.lieu = l; SONS.set(f.id, f); }
+for (const l of LIEUX) if (l.reprend) l.familles = l.reprend.map(id => SONS.get(id));       // une courte liste de sons qui vivent ailleurs
+const fr = t => t.replace(/'/g, '’').replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»').replace(/ ([;?!])/g, '\u00a0$1').replace(/ :/g, '\u00a0:');
+const LICENCES = {'CC0-1.0':'CC0', 'PDM-1.0':'domaine public', 'Domaine-public-NPS':'domaine public', 'CC-BY-3.0':'CC BY 3.0', 'CC-BY-4.0':'CC BY 4.0', 'Permission-Iowa-MIS':'usage libre'};
+const avis = {};                                   // {id: {choix: 'garde' | 'refais' | '', mot}}
+const garder_local = (k, v) => { try { localStorage.setItem('sons-' + k, v); } catch { /* navigation privée */ } };
+const lire_local = k => { try { return localStorage.getItem('sons-' + k); } catch { return null; } };
+let ici = null, page = null, enJeu = lire_local('jeu') === 'oui';
+
+// -- Le son ----------------------------------------------------------------------------------------------------------
+let ctx = null, sortie = null, tour = 0, cours = null;
+const octets = new Map(), bandes = new Map();      // fichiers reçus, puis sons décodés (les plus récents seulement)
+function ouvrir() {
+  if (!ctx) {
+    try { navigator.audioSession.type = 'playback'; } catch { /* seul Safari le connaît : le son passe même en silencieux */ }
+    ctx = new (window.AudioContext || window.webkitAudioContext)({latencyHint:'interactive'});
+    sortie = ctx.createGain(); sortie.gain.value = force(); sortie.connect(ctx.destination);
+  }
+  if (ctx.state !== 'running') ctx.resume();
+}
+const force = () => ($('volume').value / 100) ** 2;
+$('volume').addEventListener('input', () => ctx && sortie.gain.setTargetAtTime(force(), ctx.currentTime, .03));
+function prendre(id, avance) {                     // une seule demande par fichier, même si deux gestes se suivent
+  if (!octets.has(id)) octets.set(id, (async () => {
+    const r = await fetch(`son/${id}.mp3`);
+    if (!r.ok) throw new Error(`${id} : ${r.status}`);
+    const lecteur = r.body?.getReader?.();
+    if (!lecteur) return r.arrayBuffer();
+    const morceaux = []; let n = 0;
+    for (;;) { const {done, value} = await lecteur.read(); if (done) break; morceaux.push(value); n += value.length; octets.get(id)?.avance?.(n / SONS.get(id).octets); }
+    return new Blob(morceaux).arrayBuffer();
+  })());
+  const p = octets.get(id); p.avance = avance;
+  p.catch(() => octets.delete(id));
+  return p;
+}
+async function decoder(id, avance) {
+  if (bandes.has(id)) { const b = bandes.get(id); bandes.delete(id); bandes.set(id, b); return b; }
+  const recu = await prendre(id, avance);
+  const b = await ctx.decodeAudioData(recu.slice(0));
+  bandes.set(id, b);
+  for (const k of [...bandes.keys()].slice(0, -6)) if (k !== ici?.id && k !== cours?.fond) bandes.delete(k);
+  return b;
+}
+function lancer(son, debut, duree, {t = ctx.currentTime + .03, gain = 1, vitesse = 1, boucle = 0, montee = .004} = {}) {
+  const s = ctx.createBufferSource(), g = ctx.createGain();
+  s.buffer = son; s.playbackRate.value = vitesse; s.connect(g).connect(sortie);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + montee);
+  if (boucle) { s.loop = true; s.loopStart = marge / 2; s.loopEnd = marge / 2 + boucle; s.start(t, debut); }
+  else {
+    s.start(t, debut, duree);
+    const fin = t + duree / vitesse; g.gain.setValueAtTime(gain, Math.max(t + montee, fin - .02)); g.gain.linearRampToValueAtTime(0, fin);
+  }
+  const v = {s, g, t, debut, duree, vitesse, boucle};
+  cours.voix.add(v); s.onended = () => { cours?.voix.delete(v); s.disconnect(); g.disconnect(); };
+  return v;
+}
+function taire(d = .07) {
+  tour++;
+  const c = cours; cours = null;
+  if (c) { clearInterval(c.minuterie); const t = ctx.currentTime; for (const v of c.voix) { v.g.gain.cancelScheduledValues(t); v.g.gain.setTargetAtTime(0, t, d / 4); try { v.s.stop(t + d * 1.6); } catch { /* déjà fini */ } } }
+  $('jouer').setAttribute('aria-pressed', false); $('jouer').setAttribute('aria-label', 'Écouter');
+  $('prises').classList.remove('joue'); $('tete').style.opacity = 0; $('attente').style.transform = 'scaleX(0)';
+  for (const b of $('prises').children) b.classList.remove('ici');
+}
+const dire = t => { $('note').textContent = fr(t); };
+const plaire = f => f.rythme && enJeu;
+async function jouer(depuis = null) {              // depuis : le numéro d'une prise, ou une place de 0 à 1 dans un son long
+  ouvrir(); taire();
+  const moi = tour, f = ici, attente = $('attente');
+  cours = {voix:new Set(), id:f.id, prise:-1, vue:null};
+  $('jouer').setAttribute('aria-pressed', true); $('jouer').setAttribute('aria-label', 'Arrêter');
+  const vite = plaire(f) && depuis === null, compagnon = vite && f.avec ? SONS.get(f.avec) : null, fond = vite && f.lieu.fond !== f.id ? f.lieu.fond : null;
+  let sons;
+  try {
+    const long = setTimeout(() => moi === tour && dire('Le son arrive…'), 500);
+    sons = await Promise.all([f.id, compagnon?.id, fond].map((id, i) => id ? decoder(id, i ? null : x => { if (moi === tour) attente.style.transform = `scaleX(${Math.min(1, x)})`; }) : null));
+    clearTimeout(long);
+  } catch { if (moi === tour) { taire(); dire("Le son n'est pas arrivé. Vérifie ta connexion, puis appuie encore."); } return; }
+  if (moi !== tour) return;
+  attente.style.transform = 'scaleX(0)'; if ($('note').textContent === 'Le son arrive…') dire('');
+  const [son, autre, derriere] = sons;
+  cours.fond = fond; $('prises').classList.add('joue'); $('tete').style.opacity = 1;
+  if (f.boucle) {
+    const p = (depuis ?? 0) * f.boucle; cours.vue = lancer(son, marge / 2 + p, 0, {boucle:f.boucle, montee:.08}); cours.depart = p;
+  } else if (vite) {
+    if (derriere) lancer(derriere, marge / 2, 0, {boucle:SONS.get(fond).boucle, gain:.4, montee:.6});
+    hasard(f, son, compagnon, autre);
+  } else if (f.prises.length === 1) {
+    const [d, n] = f.prises[0], p = (depuis ?? 0) * n; finir(lancer(son, Math.max(0, d + p - .03), n - p + .09), moi);
+  } else if (depuis === null) finir(lancer(son, 0, f.duree), moi);
+  else { const [d, n] = f.prises[depuis]; finir(lancer(son, d - .03, n + .09), moi); }
+  prechauffer();
+}
+function finir(v, moi) { cours.vue = v; v.s.addEventListener('ended', () => { if (moi === tour) taire(); }); }
+function hasard(f, son, compagnon, autre) {        // ce que fera le jeu : jamais deux fois la même prise, hauteur et force à peine changées
+  let quand = ctx.currentTime + .08, avant = [-1, -1];
+  const c = cours, [base, jeu] = f.rythme, attend = [];
+  const tirer = (l, k) => { let i; do i = Math.floor(Math.random() * l.length); while (l.length > 1 && i === avant[k]); avant[k] = i; return l[i]; };
+  const poser = () => {
+    while (quand < ctx.currentTime + .3) {
+      for (const [k, x, b, niveau] of [[0, f, son, .9], [1, compagnon, autre, .55]]) if (x) {
+        const [d, n] = tirer(x.prises, k);
+        const v = lancer(b, d - .02, n + .08, {t:quand, gain:niveau * 10 ** ((Math.random() * 3 - 1.5) / 20), vitesse:2 ** ((Math.random() * 70 - 35) / 1200)});
+        if (!k) attend.push(v);
+      }
+      quand += Math.max(.12, base * (1 + (Math.random() * 2 - 1) * jeu));
+    }
+    while (attend.length && attend[0].t <= ctx.currentTime + .02) c.vue = attend.shift();
+  };
+  poser(); c.minuterie = setInterval(poser, 40);
+}
+function prechauffer() {                           // le son d'après est déjà là quand on appuie sur Garder
+  const s = restant(ici); if (s) prendre(s.id).catch(() => {});
+  if (octets.size > 24) for (const k of [...octets.keys()].slice(0, 8)) if (k !== ici.id) octets.delete(k);
+}
+function tourner() {
+  requestAnimationFrame(tourner);
+  const v = cours?.vue, f = ici; if (!v || cours.id !== f.id) return;
+  const t = (ctx.currentTime - v.t - Math.min(.25, ctx.outputLatency || ctx.baseLatency || 0)) * v.vitesse;
+  let x, prise = 0;
+  if (v.boucle) x = ((cours.depart + Math.max(0, t)) % v.boucle) / v.boucle;
+  else {
+    const p = v.debut + Math.max(0, Math.min(t, v.duree)); x = p / f.duree;
+    prise = f.prises.findIndex(([d, n]) => p >= d - .05 && p <= d + n + .06);
+  }
+  $('tete').style.transform = `translateX(${(x * 100).toFixed(2)}%)`;
+  if (prise !== cours.prise) { cours.prise = prise; [...$('prises').children].forEach((b, i) => b.classList.toggle('ici', i === prise)); }
+}
+
+// -- La scène --------------------------------------------------------------------------------------------------------
+function montrer(f) {
+  if (cours) taire();
+  if (ici && ici !== f) dire('');
+  ici = f; garder_local('ici', f.id);
+  const vue = $('vue'), source = `vue/${f.id}.webp`;
+  vue.classList.remove('la'); vue.onload = () => vue.classList.add('la'); vue.src = source; vue.alt = fr(`Dessin du son « ${f.nom} »`);
+  if (vue.complete && vue.naturalWidth) vue.classList.add('la');
+  $('nom').textContent = fr(f.nom); $('ou').textContent = fr(f.ou);
+  const n = f.prises.length, qui = $('qui');
+  qui.replaceChildren(document.createTextNode(f.boucle ? `Tourne sans fin, ${Math.round(f.boucle)} secondes. ` : n > 1 ? `${n} prises${f.total ? ` sur ${f.total}` : ''}. ` : ''));
+  const gens = new Map();
+  for (const [auteur, , licence, , lien] of f.credits) if (!gens.has(auteur)) gens.set(auteur, [licence, lien]);
+  [...gens].forEach(([auteur, [licence, lien]], i) => {
+    const a = document.createElement('a'); a.textContent = auteur; if (/^https:\/\//.test(lien)) a.href = lien;
+    qui.append(i ? ', ' : 'Enregistré par ', a, ` (${LICENCES[licence] || licence})`);
+  });
+  qui.append('.');
+  const zone = $('prises');
+  zone.replaceChildren(...f.prises.map(([d, l], i) => {
+    const b = document.createElement('button'), seul = n === 1;
+    const g = seul ? 0 : Math.max(0, (d - .17) / f.duree), dr = seul ? 1 : Math.min(1, (d + l + .17) / f.duree);
+    b.style.left = g * 100 + '%'; b.style.width = (dr - g) * 100 + '%';
+    b.textContent = seul ? '' : i + 1; b.setAttribute('aria-label', seul ? 'Écouter à partir d\'ici' : `Écouter la prise ${i + 1}`);
+    b.addEventListener('click', e => { const r = zone.parentElement.getBoundingClientRect(); jouer(seul ? (e.detail && l > 4 ? Math.max(0, Math.min(.98, (e.clientX - r.left) / r.width)) : 0) : i); });
+    return b;
+  }));
+  $('situation').hidden = !f.rythme;
+  peindre();
+  for (const b of $('rangs').children) b.setAttribute('aria-current', b.dataset.id === f.id);
+}
+function peindre() {
+  const a = avis[ici.id] || {};
+  for (const c of ['garde', 'refais']) $(c).setAttribute('aria-pressed', a.choix === c);
+  const mot = $('mot'); mot.hidden = a.choix !== 'refais'; if (document.activeElement !== mot) mot.value = a.mot || '';
+  $('situation').setAttribute('aria-pressed', enJeu);
+}
+function compter() {
+  const fait = f => !!avis[f.id]?.choix, tous = [...SONS.values()], n = tous.filter(fait).length;
+  $('compte').textContent = n ? `${n} triés sur ${tous.length}` : `${tous.length} sons à trier`;
+  if (n === 1) $('compte').textContent = `1 trié sur ${tous.length}`;
+  for (const b of $('lieux').children) {
+    const l = b.dataset.lieu === 'refaire' ? null : LIEUX.find(x => x.id === b.dataset.lieu), s = b.lastElementChild;
+    if (l) s.textContent = `${l.familles.filter(fait).length}/${l.familles.length}`;
+    else { const k = tous.filter(f => avis[f.id]?.choix === 'refais').length; s.textContent = k; b.hidden = !k && page !== 'refaire'; }
+  }
+  for (const b of $('rangs').children) {
+    const c = avis[b.dataset.id]?.choix, e = b.lastElementChild;
+    e.textContent = c === 'garde' ? 'Gardé' : c === 'refais' ? 'À refaire' : ''; e.className = c || '';
+  }
+}
+const familles = () => page === 'refaire' ? [...SONS.values()].filter(f => avis[f.id]?.choix === 'refais') : LIEUX.find(l => l.id === page).familles;
+function feuilleter(nom, montre = true) {
+  page = nom; garder_local('page', nom);
+  for (const b of $('lieux').children) { const o = b.dataset.lieu === nom; b.setAttribute('aria-selected', o); if (o) { const z = $('lieux'); z.scrollTo({left:b.offsetLeft - (z.clientWidth - b.offsetWidth) / 2}); } }
+  const l = familles();
+  $('invite').textContent = nom === 'refaire' ? (l.length ? 'Ce que je dois refaire, avec tes remarques.' : 'Rien à refaire pour le moment.') : fr(LIEUX.find(x => x.id === nom).invite);
+  $('rangs').replaceChildren(...l.map(f => {
+    const b = document.createElement('button'), i = new Image(92, 54), d = document.createElement('div'), t = document.createElement('b'), o = document.createElement('span');
+    b.dataset.id = f.id; i.loading = 'lazy'; i.decoding = 'async'; i.alt = ''; i.src = `vue/${f.id}.webp`;
+    t.textContent = fr(f.nom); o.textContent = nom === 'refaire' && avis[f.id]?.mot || fr(f.ou); d.append(t, o); b.append(i, d, document.createElement('em'));
+    b.addEventListener('click', () => { montrer(f); if ($('scene').getBoundingClientRect().top < -60) scrollTo({top:0}); jouer(); });
+    return b;
+  }));
+  if (montre && l.length && !l.includes(ici)) montrer(l.find(f => !avis[f.id]?.choix) || l[0]);
+  else for (const b of $('rangs').children) b.setAttribute('aria-current', b.dataset.id === ici?.id);
+  compter();
+}
+const libre = f => !avis[f.id]?.choix;
+const ouvert = f => { const l = LIEUX.find(x => x.id === page); return l?.familles.includes(f) ? l : f.lieu; };
+function suite(f) {                                // tous les autres sons, dans l'ordre : la fin de la liste ouverte, les lieux d'après, puis le début
+  const l = ouvert(f), k = LIEUX.indexOf(l), i = l.familles.indexOf(f);
+  return [...new Set([...l.familles.slice(i + 1), ...[...LIEUX.slice(k + 1), ...LIEUX.slice(0, k)].flatMap(x => x.familles), ...l.familles.slice(0, i)])].filter(x => x !== f);
+}
+const voisin = (f, pas) => suite(f).at(pas > 0 ? 0 : -1);
+const apres = f => suite(f).find(libre) || voisin(f, 1);
+const restant = f => { const l = ouvert(f).familles, i = l.indexOf(f); return [...l.slice(i + 1), ...l.slice(0, i), ...suite(f)].find(libre); };       // on finit une liste avant la suivante
+function aller(f, son = true) { if (!f) return; if (page === 'refaire' || !familles().includes(f)) feuilleter(f.lieu.id, false); montrer(f); if (son) jouer(); }
+
+// -- Les choix -------------------------------------------------------------------------------------------------------
+let db = null, pret = false, relance = 0, refus = 0;
+const file = {}, attend = new Set();               // attend : les choix qui ne sont pas encore dans le carnet
+function juger(choix) {
+  const f = ici, a = avis[f.id] || {}, neuf = a.choix === choix ? '' : choix;
+  avis[f.id] = {choix:neuf, mot:a.mot || ''}; peindre(); compter(); enregistrer(f.id);
+  if (page === 'refaire') {
+    feuilleter('refaire');
+    if (ici !== f) jouer(); else if (neuf !== 'refais') taire();
+    return;
+  }
+  if (neuf === 'garde') {
+    const s = restant(f), l = ouvert(f);
+    if (s) { aller(s); dire(l.familles.includes(s) ? `« ${f.nom} » est gardé.` : `C'est tout pour « ${l.nom} ». On passe à « ${s.lieu.nom} ».`); }
+    else { if (cours) taire(); dire("Tout est trié. Écris « trié » dans la conversation et je m'y mets."); }
+  } else if (neuf) dire('Noté. Ajoute un mot si tu veux, puis « Son suivant ».');
+  else dire('Choix effacé.');
+}
+function retenir() { garder_local('avis', JSON.stringify(avis)); garder_local('attend', JSON.stringify([...attend])); }
+function enregistrer(id) {
+  attend.add(id); retenir();
+  if (!db) { if (pret) dire("Gardé sur cet appareil seulement. Utilise « Copier mon tri » en bas de la page."); return; }
+  file[id] = (file[id] || Promise.resolve()).then(async () => {
+    if (!attend.has(id)) return;                   // l'écriture d'avant portait déjà le dernier choix
+    const a = avis[id];
+    try {
+      await db.doc('avis/' + id).set({choix:a.choix, mot:a.mot || '', nom:SONS.get(id).nom, le:new Date().toISOString()});
+      if (avis[id] === a) { attend.delete(id); retenir(); }
+      if (refus && !attend.size) { refus = 0; dire('Tes choix sont enregistrés.'); }
+    } catch { refus++; dire("Pas encore enregistré. J'essaie de nouveau dans un instant."); }
+    clearTimeout(relance); if (attend.size) relance = setTimeout(() => { for (const k of attend) enregistrer(k); }, Math.min(60, 2 * 2 ** Math.max(0, refus - 1)) * 1000);
+  });
+}
+let frappe = 0;
+$('mot').addEventListener('input', () => {
+  const id = ici.id; avis[id] = {...avis[id], mot:$('mot').value.slice(0, 1500)};
+  clearTimeout(frappe); frappe = setTimeout(() => { enregistrer(id); if (db) dire('Remarque enregistrée.'); }, 900);
+});
+$('mot').addEventListener('blur', () => { if (frappe) { clearTimeout(frappe); frappe = 0; enregistrer(ici.id); } });
+async function brancher() {
+  try { db = await window.claude?.use?.('db') ?? null; } catch { db = null; }
+  pret = true;
+  if (!db) return;
+  const tard = setTimeout(() => dire('Tes anciens choix ne sont pas encore arrivés.'), 10000);
+  db.collection('avis').onSnapshot(s => {
+    clearTimeout(tard);
+    for (const d of s.docs) {
+      const x = d.data(); if (!SONS.has(d.id) || attend.has(d.id)) continue;       // ce qui attend ici est plus récent
+      avis[d.id] = {choix:x.choix === 'garde' || x.choix === 'refais' ? x.choix : '', mot:String(x.mot || '').slice(0, 1500)};
+    }
+    retenir(); peindre(); compter();
+    for (const id of attend) enregistrer(id);
+  }, () => { clearTimeout(tard); dire('Le carnet ne répond plus. Recharge la page pour enregistrer la suite.'); });
+}
+
+// -- Les gestes ------------------------------------------------------------------------------------------------------
+for (const l of [...LIEUX, {id:'refaire', nom:'À refaire'}]) {
+  const b = document.createElement('button'), s = document.createElement('small');
+  b.setAttribute('role', 'tab'); b.id = 'onglet-' + l.id; b.dataset.lieu = l.id; b.append(fr(l.nom), s);
+  b.addEventListener('click', () => { if (l.id === page) return; try { history.replaceState(null, '', '#' + l.id); } catch { /* le cadre peut le refuser */ } feuilleter(l.id); });
+  $('lieux').append(b);
+}
+$('jouer').addEventListener('click', () => cours ? taire() : jouer());
+$('garde').addEventListener('click', () => juger('garde'));
+$('refais').addEventListener('click', () => juger('refais'));
+$('suivant').addEventListener('click', () => aller(apres(ici)));
+$('situation').addEventListener('click', () => {
+  enJeu = !enJeu; garder_local('jeu', enJeu ? 'oui' : 'non'); peindre(); jouer();
+  dire(enJeu ? "Une prise au hasard, jamais deux fois la même, avec l'ambiance du lieu derrière." : 'Les prises se suivent, sans rien autour.');
+});
+$('copier').addEventListener('click', async () => {
+  const dit = c => [...SONS.values()].filter(f => avis[f.id]?.choix === c).map(f => `- ${f.lieu.nom}, ${f.nom}${avis[f.id].mot ? ` : ${avis[f.id].mot}` : ''}`);
+  const r = dit('refais'), g = dit('garde'), texte = `Mon tri des sons\n\nÀ refaire (${r.length})\n${r.join('\n') || '- rien'}\n\nGardés (${g.length})\n${g.join('\n') || '- aucun'}`;
+  try { await navigator.clipboard.writeText(texte); $('copier').textContent = 'Copié, colle-le dans la conversation'; }
+  catch { $('copier').textContent = 'La copie est refusée ici'; }
+  setTimeout(() => { $('copier').textContent = 'Copier mon tri'; }, 4000);
+});
+addEventListener('keydown', e => {
+  if (e.target.closest('textarea,input') || e.metaKey || e.ctrlKey || e.altKey) return;
+  const k = e.key.toLowerCase(), n = +k;
+  if (k === ' ' && !e.target.closest('button')) cours ? taire() : jouer();
+  else if (k === 'arrowright') aller(voisin(ici, 1)); else if (k === 'arrowleft') aller(voisin(ici, -1));
+  else if (k === 'g') juger('garde'); else if (k === 'r') juger('refais');
+  else if (n >= 1 && n <= ici.prises.length) jouer(ici.prises.length > 1 ? n - 1 : 0); else return;
+  e.preventDefault();
+});
+addEventListener('hashchange', () => { const n = location.hash.slice(1); if (n !== page && LIEUX.some(l => l.id === n)) feuilleter(n); });
+document.addEventListener('visibilitychange', () => { if (document.hidden && cours && !ici.boucle) taire(); });
+function partir(garde) {
+  const nom = [location.hash.slice(1), garde?.page, lire_local('page')].find(n => LIEUX.some(l => l.id === n)) || LIEUX[0].id;
+  const f = SONS.get(garde?.ici) || SONS.get(lire_local('ici'));
+  let ancien = {}, reste = []; try { ancien = JSON.parse(lire_local('avis')) || {}; reste = JSON.parse(lire_local('attend')) || []; } catch { /* rien de gardé ici */ }
+  for (const [id, a] of Object.entries({...ancien, ...garde?.avis})) if (SONS.has(id) && a) avis[id] = {choix:['garde', 'refais'].includes(a.choix) ? a.choix : '', mot:String(a.mot || '')};
+  for (const id of reste) if (avis[id]) attend.add(id);
+  if (f && LIEUX.find(l => l.id === nom).familles.includes(f)) ici = f;
+  feuilleter(nom); montrer(ici); tourner(); brancher();
+  prendre(ici.id).catch(() => {});
+}
+const chaud = window.claude?.hot;
+chaud?.snapshot?.(() => ({ici:ici.id, page, avis}));
+if (chaud?.ready) chaud.ready(partir); else partir(chaud?.data);
+}
+</script>
+</body>
+</html>
