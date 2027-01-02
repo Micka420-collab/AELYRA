@@ -23,7 +23,7 @@ Il y a huit cents ans, la Grande Fracture a noyé une partie du monde. Sept Tita
 4. **Puis Oréa a menti.** Sa balise a répété aux six autres : « Relève faite. Tout va bien. Éteignez vos lampes. » Elles l'ont crue. Halmyre, dont le nom veut dire « sœur », a disparu des registres, et garde la porte depuis huit cents ans.
 5. **La porte n'enfermait pas un monstre.** De l'autre côté, d'autres gens la tiennent fermée depuis aussi longtemps, par peur de nous. La voix qui pousse est un coup frappé il y a huit cents ans, resté sans réponse, qui a grandi en rebondissant d'une porte à l'autre.
 
-**Au présent.** La ronde passait par une vallée habitée. Orven, chancelier d'Oréa, a fait serrer la chaîne pour l'épargner. L'Ancre a pris treize personnes en une nuit, et leurs proches les ont oubliées. Les treize coups n'étaient pas une cloche : Halmyre frappait.
+**Au présent.** La ronde passait par une vallée habitée. Scellérac, chancelier d'Oréa, a fait serrer la chaîne pour l'épargner. L'Ancre a pris treize personnes en une nuit, et leurs proches les ont oubliées. Les treize coups n'étaient pas une cloche : Halmyre frappait.
 
 **Chaque camp a donc raison sur un point et se trompe sur un autre.** La porte est réellement dangereuse. Un peuple a réellement été trahi. Les Titans souffrent réellement. Aucune solution simple ne règle les trois.
 
@@ -47,9 +47,9 @@ Quand deux villes se croisent, une scène courte se joue. Il y en a une nouvelle
 
 | Voie | Ce qu'on lui a appris | Ce qu'on lui a caché | Où cela le mène |
 |---|---|---|---|
-| Kwang | Son ordre protège les Titans. | Son ordre a planté l'Ancre, brûlé la page et menti à six cités. | Il lit la lettre de la fondatrice, adressée à qui la remplacera, et décide de ce que devient l'Ordre. |
-| Yin | Le vent porte la voix des morts, il ne faut pas répondre. | C'est le Titan qui appelle, et on a appris aux danseuses à se taire. | Elle danse la première réponse, puis rend aux Titans la chanson qui avait un trou. |
-| Voyageur | Ses ancêtres ont perdu des terres. | Ils ont coupé les ponts et gardé les plans. | Il suit Ysoline, qui a refusé de couper le dernier pont, jusqu'à la maison où elle a attendu. |
+| Toumandre | Son ordre protège les Titans. | Son ordre a planté l'Ancre, brûlé la page et menti à six cités. | Il lit la lettre de la fondatrice, adressée à qui la remplacera, et décide de ce que devient l'Ordre. |
+| Voltebrise | Le vent porte la voix des morts, il ne faut pas répondre. | C'est le Titan qui appelle, et on a appris aux danseuses à se taire. | Elle danse la première réponse, puis rend aux Titans la chanson qui avait un trou. |
+| Arpemonde | Ses ancêtres ont perdu des terres. | Ils ont coupé les ponts et gardé les plans. | Il suit Enjamonde, qui a refusé de couper le dernier pont, jusqu'à la maison où elle a attendu. |
 
 La voie donne un regard, une enquête à part au chapitre un, puis trois quêtes propres. Elle n'impose aucune faction : chaque voie peut défendre chaque conviction, et un test le vérifie.
 
@@ -57,32 +57,32 @@ La voie donne un regard, une enquête à part au chapitre un, puis trois quêtes
 
 | | Gardiens du Serment | Héritiers des Abysses | Affranchis |
 |---|---|---|---|
-| Voix | Idran | Ysmée | Maro |
+| Voix | Sermendois | Ysonée | Mailleroc |
 | Conviction | Garder la chaîne tant qu'on ne sait pas ce qu'elle retient. | Tenir la promesse faite à Halmyre. | Détacher les Titans et vivre autrement. |
 | Vrai | La porte est dangereuse. | Halmyre s'est sacrifiée et a été effacée. | La ronde tue lentement les Titans. |
 | Faux ou tu | Ils savent que des gens sont en bas. | Ouvrir trop vite libère aussi la voix. | Rien ne remplace encore la ronde. |
 | Prix | L'Ancre continue de prendre des souvenirs. | Les basses terres seront noyées. | Les cités perdent leur abri. |
 | Division interne | Ouvrir les archives, ou les brûler. | Sauver les vivants, ou réclamer la dette. | Suivre les Titans, ou poser les villes au sol. |
 
-L'engagement s'ouvre au chapitre deux, reste modifiable et ne ferme aucune quête principale. Refuser tout camp est une position à part entière, avec Maëlys et sa chronique des témoins. Chaque position a six quêtes propres, de même valeur.
+L'engagement s'ouvre au chapitre deux, reste modifiable et ne ferme aucune quête principale. Refuser tout camp est une position à part entière, avec Relisène et sa chronique des témoins. Chaque position a six quêtes propres, de même valeur.
 
 ## Livre I, le Dernier Pas
 
-**Chapitre un, la Nuit immobile (semaines 1 à 4). Qui a arrêté le Titan ?** Oréa s'arrête pendant la fête des marées. Un enfant trempé, Mirel, sort de la mer. Chaque voie découvre son mensonge. Sous la ville, l'Ancre est graissée de frais et porte le sceau de la chancellerie.
+**Chapitre un, la Nuit immobile (semaines 1 à 4). Qui a arrêté le Titan ?** Oréa s'arrête pendant la fête des marées. Un enfant trempé, Ricochel, sort de la mer. Chaque voie découvre son mensonge. Sous la ville, l'Ancre est graissée de frais et porte le sceau de la chancellerie.
 
-**Chapitre deux, les Noms Oubliés (semaines 5 à 9). Que vaut une paix quand on ne sait pas qui l'a payée ?** L'encre quitte les bornes et les tombes. Dans la Galerie des Murmures, il y a huit sièges. Orven avoue et montre Lauze, la vallée qu'il a sauvée, où l'on prépare un mariage. La ville le juge.
+**Chapitre deux, les Noms Oubliés (semaines 5 à 9). Que vaut une paix quand on ne sait pas qui l'a payée ?** L'encre quitte les bornes et les tombes. Dans la Galerie des Murmures, il y a huit sièges. Scellérac avoue et montre Lauze, la vallée qu'il a sauvée, où l'on prépare un mariage. La ville le juge.
 
 **Chapitre trois, la tempête des serments (semaines 10 à 13). Que fait-on de la chaîne ?** Les serments des sept cités répondent à un huitième qui manque. La ville se prépare, puis vote pendant la tempête. Oréa fait un pas, et pose le pied à côté du village. Derrière elle, une huitième montagne couverte de toits sort de l'eau.
 
 ## Livre II, la Cité sans Mémoire
 
-**Chapitre quatre, la ville qui vous connaît (semaines 14 à 18). A-t-on le droit de ramener quelqu'un qui est heureux ?** Tessane est la cité où marchent les gens que l'on a oubliés. Ils vont bien. L'un d'eux connaît le joueur par son prénom. On comprend qui est Mahé, et pourquoi il y avait deux clés.
+**Chapitre quatre, la ville qui vous connaît (semaines 14 à 18). A-t-on le droit de ramener quelqu'un qui est heureux ?** Tessane est la cité où marchent les gens que l'on a oubliés. Ils vont bien. L'un d'eux connaît le joueur par son prénom. On comprend qui est Vadrille, et pourquoi il y avait deux clés.
 
-**Chapitre cinq, le serment réécrit (semaines 19 à 26). Que fait-on d'une vérité dont personne n'est prêt à payer le prix ?** Mirel comprend que les noms des cités sont des mots. Au Greffe d'Ostrelle, un greffier recopie la phrase depuis six cents ans et en perd un mot par nuit. Pendant la nuit des lanternes, le serveur décide de ce que l'on fait de la phrase entière.
+**Chapitre cinq, le serment réécrit (semaines 19 à 26). Que fait-on d'une vérité dont personne n'est prêt à payer le prix ?** Ricochel comprend que les noms des cités sont des mots. Au Greffe d'Ostrelle, un greffier recopie la phrase depuis six cents ans et en perd un mot par nuit. Pendant la nuit des lanternes, le serveur décide de ce que l'on fait de la phrase entière.
 
 ## Livre III, la Fièvre des Cendres
 
-**Chapitre six, la Fièvre des Cendres (semaines 27 à 34). Qui paie quand on soigne ?** Cindre tousse et dit que tout va bien. Son Ancre a rouillé dans la chair de son Titan, et ses forges brûlent sa chaleur depuis vingt ans. Séla a trois doses pour une ville entière. Le serveur décide du sort de l'Ancre de Cindre.
+**Chapitre six, la Fièvre des Cendres (semaines 27 à 34). Qui paie quand on soigne ?** Cindre tousse et dit que tout va bien. Son Ancre a rouillé dans la chair de son Titan, et ses forges brûlent sa chaleur depuis vingt ans. Soignerude a trois doses pour une ville entière. Le serveur décide du sort de l'Ancre de Cindre.
 
 **Chapitre sept, la descente (semaines 35 à 39). Que dit-on à ceux qu'on a fait attendre ?** On descend par le chemin que la tempête a laissé. Halmyre attend, rues lavées et beaux habits boutonnés, et regarde les mains des arrivants. La Dernière Veilleuse est debout depuis soixante et un ans. Une nuit, des gens d'en haut gardent la porte, et des gens d'en bas dorment.
 
@@ -115,6 +115,6 @@ Une personne compte pour une voix, et le vote ne dépend pas de la faction. La p
 - Un choix n'enlève jamais une quête principale. Les scènes passées se rejouent en chronique.
 - Chaque perte a une réparation que l'on peut jouer.
 - Les gardes de cendre sont des victimes. Il existe toujours un moyen de les ramener.
-- On ne montre jamais le Titan parler avec des mots humains. Yin ressent, Sylve traduit, chacun peut se tromper.
-- Ni le personnage du joueur ni Mahé n'ont de genre imposé.
+- On ne montre jamais le Titan parler avec des mots humains. Voltebrise ressent, Racinore traduit, chacun peut se tromper.
+- Ni le personnage du joueur ni Vadrille n'ont de genre imposé.
 - Une réplique tient en 180 caractères et se comprend sans avoir lu ce document.

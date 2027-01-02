@@ -2,6 +2,7 @@
   "garde": "garde_epee", "arme": "epee",
   "nom": "Garde de Nervure",
   "sens": "La lame monte en travers du visage, paume gauche sur le plat : le pied avant frappe à 0,07 s et la garde tient 1,4 s.",
+  "reperes": {"lacher": 0.07},
   "cles": [
     {"t": 0.035, "bassin": [-0.03, 0.01, 0.86], "tour": [22, 5, 0], "buste": [4, 6, 0], "main": [60, -16, 0.46], "arme": [20, 40], "gauche": [-22, -6, 0.46], "prise": 0, "pied_g": [0.4, -0.14, 0.06, -4, -8], "coude_d": [120, -20], "coude_g": [-120, -40]},
     {"t": 0.07, "bassin": [-0.04, 0.02, 0.77], "tour": [14, 7, 0], "buste": [-8, 8, 0], "tete": [0, 3, 0], "main": [40, 16, 0.5], "arme": [-72, 13], "gauche": [-26, 25, 0.62], "pied_g": [0.46, -0.15, 0, -6, 0], "pied_d": [-0.3, 0.2, 0, 56, 0], "coude_d": [110, -10], "coude_g": [-120, -40]},

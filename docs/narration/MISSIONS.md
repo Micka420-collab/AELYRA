@@ -72,577 +72,577 @@ Tirage de démonstration : sur un vrai serveur, la graine reste secrète et l’
 
 ### Trente-trois, trente-quatre, trente-deux
 
-- **Escorte** : Emmener la classe d’Hédra jusqu’aux hauteurs, et la ramener entière
-- **Confiée par** : Hédra, Hauteurs d’Oréa, semaines 1 à 52, niveau 1
+- **Escorte** : Emmener la classe d’Ardoiselle jusqu’aux hauteurs, et la ramener entière
+- **Confiée par** : Ardoiselle, Hauteurs d’Oréa, semaines 1 à 52, niveau 1
 - **Récompense** : 12 or, Pain de Nervure
 
-- **Hédra** : Une corde, un sifflet, et toute ma classe. Tu tiens le bout de la corde. Ne la lâche pas, même pour te gratter le nez. Ils attendent ça.
+- **Ardoiselle** : Une corde, un sifflet, et toute ma classe. Tu tiens le bout de la corde. Ne la lâche pas, même pour te gratter le nez. Ils attendent ça.
 
 **L’imprévu.** En haut, tu comptes. Il y en a un de trop. Tu recomptes. Au bout de la rangée, une petite dame de quatre-vingts ans regarde ses pieds.
 
 - ➤ **La ramener avec les autres**
-  - **Hédra** : Elle a très bien répondu en calcul. Je l’inscris.
-  - La fois suivante, **Hédra** : La dame de quatre-vingts ans est au premier rang, maintenant. Elle a la meilleure note en récréation.
+  - **Ardoiselle** : Elle a très bien répondu en calcul. Je l’inscris.
+  - La fois suivante, **Ardoiselle** : La dame de quatre-vingts ans est au premier rang, maintenant. Elle a la meilleure note en récréation.
 - ➤ **La raccompagner chez elle après la classe**
   - *Récit* : Elle te montre toutes les rues où elle a eu neuf ans. Cela fait un grand détour. Toute la classe suit.
-  - La fois suivante, **Hédra** : Les enfants réclament la promenade de la dame. Ils disent que leurs propres rues sont trop neuves.
+  - La fois suivante, **Ardoiselle** : Les enfants réclament la promenade de la dame. Ils disent que leurs propres rues sont trop neuves.
 
 Au retour :
 
-- **Hédra** : Le compte est bon. Et un escargot. Il n’est pas sur ma liste, mais il lève la main.
+- **Ardoiselle** : Le compte est bon. Et un escargot. Il n’est pas sur ma liste, mais il lève la main.
 
 ### Personne n’a faim
 
 - **Livraison** : Porter du bouillon à quatre personnes qui disent ne pas avoir faim (× 4)
-- **Confiée par** : Séla, Refuge des Nervures, semaines 1 à 52, niveau 1
+- **Confiée par** : Soignerude, Refuge des Nervures, semaines 1 à 52, niveau 1
 - **Récompense** : 12 or, Bouillon d’Ambre
 
-- **Séla** : Quatre bols. Quatre portes. Quatre personnes qui te diront qu’elles ont déjà mangé. Elles mentent. N’insiste pas : assieds-toi.
+- **Soignerude** : Quatre bols. Quatre portes. Quatre personnes qui te diront qu’elles ont déjà mangé. Elles mentent. N’insiste pas : assieds-toi.
 
 **L’imprévu.** À la dernière porte, une dame refuse le bol. Mais elle a mis la table, et elle a mis deux cuillères.
 
 - ➤ **S’asseoir et partager**
   - *Récit* : Vous mangez en silence. À la fin, elle dit : « Demain, je fais des crêpes. » Ce n’est pas une question.
-  - La fois suivante, **Séla** : La dame aux deux cuillères m’a rendu mon bol. Plein de crêpes. Il y en a une avec ton prénom dessus. Enfin, presque.
+  - La fois suivante, **Soignerude** : La dame aux deux cuillères m’a rendu mon bol. Plein de crêpes. Il y en a une avec ton prénom dessus. Enfin, presque.
 - ➤ **Laisser le bol sur le seuil et frapper deux fois**
   - *Récit* : Derrière la porte, une cuillère tinte. Puis quelqu’un frappe deux fois aussi, de l’intérieur.
-  - La fois suivante, **Séla** : La dame de la dernière porte frappe deux fois sur ma vitre quand elle passe. Je n’ai pas compris. Elle a dit que toi, si.
+  - La fois suivante, **Soignerude** : La dame de la dernière porte frappe deux fois sur ma vitre quand elle passe. Je n’ai pas compris. Elle a dit que toi, si.
 
 Au retour :
 
-- **Séla** : Quatre bols vides. C’est le seul diagnostic auquel je crois vraiment.
+- **Soignerude** : Quatre bols vides. C’est le seul diagnostic auquel je crois vraiment.
 
 ### Ce que les mâts attrapent
 
 - **Collecte** : Décrocher cinq cerfs-volants de l’arche des mâts (× 5)
-- **Confiée par** : Alizée, Hauteurs d’Oréa, semaines 1 à 52, niveau 1
+- **Confiée par** : Taisebrise, Hauteurs d’Oréa, semaines 1 à 52, niveau 1
 - **Récompense** : 12 or, Fibre de Nervure
 
-- **Alizée** : L’arche a encore mangé des cerfs-volants. Cinq. Les enfants attendent en bas, le nez en l’air. Monte doucement, elle est chatouilleuse.
+- **Taisebrise** : L’arche a encore mangé des cerfs-volants. Cinq. Les enfants attendent en bas, le nez en l’air. Monte doucement, elle est chatouilleuse.
 
 **L’imprévu.** Le cinquième n’a pas de fil. Il n’a jamais eu de fil. Il reste là parce que le vent le tient.
 
 - ➤ **Le laisser au vent**
-  - **Alizée** : Il était là avant moi. J’ai essayé de le décrocher à vingt ans. Il m’a suivie pendant une semaine.
-  - La fois suivante, **Alizée** : Le cerf-volant sans fil est passé au-dessus de l’école. Il a ralenti, comme quelqu’un qui cherche une adresse.
+  - **Taisebrise** : Il était là avant moi. J’ai essayé de le décrocher à vingt ans. Il m’a suivie pendant une semaine.
+  - La fois suivante, **Taisebrise** : Le cerf-volant sans fil est passé au-dessus de l’école. Il a ralenti, comme quelqu’un qui cherche une adresse.
 - ➤ **Lui attacher un fil**
   - *Récit* : Tu noues le fil. Il tire une fois, doucement, comme on serre une main. Puis il tire beaucoup plus fort.
-  - La fois suivante, **Alizée** : Ton cerf-volant a emporté le fil, la bobine et ma chaise. Je l’ai regardée partir. Elle avait l’air contente.
+  - La fois suivante, **Taisebrise** : Ton cerf-volant a emporté le fil, la bobine et ma chaise. Je l’ai regardée partir. Elle avait l’air contente.
 
 Au retour :
 
-- **Alizée** : Cinq enfants, cinq ficelles. Écoute : plus un bruit. C’est ça, le bonheur, vu de dos.
+- **Taisebrise** : Cinq enfants, cinq ficelles. Écoute : plus un bruit. C’est ça, le bonheur, vu de dos.
 
 ### Elles ont suivi la fanfare
 
 - **Sauvetage** : Ramener trois bêtes parties derrière un musicien (× 3)
-- **Confiée par** : Garance, Pâtures du Flanc, semaines 1 à 52, niveau 1
+- **Confiée par** : Crinolande, Pâtures du Flanc, semaines 1 à 52, niveau 1
 - **Récompense** : 12 or, Fibre de Nervure
 
-- **Garance** : Trois bêtes ont suivi un joueur de trompette. Je ne leur en veux pas. J’ai fait pareil à leur âge.
+- **Crinolande** : Trois bêtes ont suivi un joueur de trompette. Je ne leur en veux pas. J’ai fait pareil à leur âge.
 
 **L’imprévu.** La troisième refuse de rentrer sans la trompette. Le musicien refuse de donner la trompette. Ils se regardent, très émus.
 
 - ➤ **Ramener aussi le musicien**
-  - **Garance** : Il ne mange pas de foin, j’espère. … Il en mange ? On verra demain.
-  - La fois suivante, **Garance** : Le trompettiste vit dans la grange, maintenant. Les bêtes font moins de bruit que lui, mais elles jouent plus juste.
+  - **Crinolande** : Il ne mange pas de foin, j’espère. … Il en mange ? On verra demain.
+  - La fois suivante, **Crinolande** : Le trompettiste vit dans la grange, maintenant. Les bêtes font moins de bruit que lui, mais elles jouent plus juste.
 - ➤ **Siffler le même air en rentrant**
   - *Récit* : Tu siffles faux. Elle te suit quand même, avec l’air de quelqu’un qui pardonne.
-  - La fois suivante, **Garance** : Les bêtes sifflent. Faux. Tout le troupeau. Je sais très bien à qui je dois ça.
+  - La fois suivante, **Crinolande** : Les bêtes sifflent. Faux. Tout le troupeau. Je sais très bien à qui je dois ça.
 
 Au retour :
 
-- **Garance** : Trois sur trois. Regarde celle-là, elle boude. C’est qu’elle est rentrée pour de bon.
+- **Crinolande** : Trois sur trois. Regarde celle-là, elle boude. C’est qu’elle est rentrée pour de bon.
 
 ### Les panneaux qui marchent
 
 - **Réparation** : Replanter trois panneaux au bon endroit (× 3)
-- **Confiée par** : Nyra, Sentiers d’Ambre, semaines 1 à 52, niveau 1
+- **Confiée par** : Nordévie, Sentiers d’Ambre, semaines 1 à 52, niveau 1
 - **Récompense** : 12 or, Fibre de Nervure
 
-- **Nyra** : Les sentiers ont encore bougé. Les panneaux, eux, sont têtus : ils indiquent où les choses étaient. C’est poétique. On se perd beaucoup.
+- **Nordévie** : Les sentiers ont encore bougé. Les panneaux, eux, sont têtus : ils indiquent où les choses étaient. C’est poétique. On se perd beaucoup.
 
 **L’imprévu.** Un vieux panneau indique un village qui n’existe plus. Devant, quelqu’un a posé des fleurs fraîches.
 
 - ➤ **Le laisser là**
-  - **Nyra** : Alors je le mets sur la carte. Pas le village. Le panneau.
-  - La fois suivante, **Nyra** : Le panneau du village disparu est sur ma carte. Des gens y font halte. On ne va nulle part, et on s’y arrête. J’aime bien.
-- ➤ **Le rapporter à Maëlys, avec les fleurs**
-  - *Récit* : Le lendemain, chez Maëlys, les fleurs sont fraîches. Personne n’a vu entrer qui que ce soit.
-  - La fois suivante, **Nyra** : Les fleurs du panneau changent toujours, chez Maëlys. Elle a monté la garde. Elle s’endort à chaque fois.
+  - **Nordévie** : Alors je le mets sur la carte. Pas le village. Le panneau.
+  - La fois suivante, **Nordévie** : Le panneau du village disparu est sur ma carte. Des gens y font halte. On ne va nulle part, et on s’y arrête. J’aime bien.
+- ➤ **Le rapporter à Relisène, avec les fleurs**
+  - *Récit* : Le lendemain, chez Relisène, les fleurs sont fraîches. Personne n’a vu entrer qui que ce soit.
+  - La fois suivante, **Nordévie** : Les fleurs du panneau changent toujours, chez Relisène. Elle a monté la garde. Elle s’endort à chaque fois.
 
 Au retour :
 
-- **Nyra** : Trois panneaux droits. Ils tiendront jusqu’à mardi. Mardi, le sentier part à droite, je le sens.
+- **Nordévie** : Trois panneaux droits. Ils tiendront jusqu’à mardi. Mardi, le sentier part à droite, je le sens.
 
 ### Recensement des Lichens-Voiles
 
 - **Observation** : Compter six Lichens-Voiles sans en réveiller un seul (× 6)
-- **Confiée par** : Elyon, Sentiers d’Ambre, semaines 1 à 52, niveau 1
+- **Confiée par** : Sanlaisse, Sentiers d’Ambre, semaines 1 à 52, niveau 1
 - **Récompense** : 12 or, Fibre de Nervure
 
-- **Elyon** : Il faut les compter pendant qu’ils dorment. S’ils se réveillent, ils se mélangent, et ils le font exprès. J’ai des preuves.
+- **Sanlaisse** : Il faut les compter pendant qu’ils dorment. S’ils se réveillent, ils se mélangent, et ils le font exprès. J’ai des preuves.
 
 **L’imprévu.** Le sixième se réveille. Il te regarde. Il se pose sur ton carnet, exactement sur le chiffre six.
 
 - ➤ **Attendre qu’il se rendorme**
   - *Récit* : Cela prend une heure. C’est une très belle heure.
-  - La fois suivante, **Elyon** : On m’a signalé une personne immobile pendant une heure, un Lichen-Voile sur les genoux. C’est de la science. Je l’ai noté.
+  - La fois suivante, **Sanlaisse** : On m’a signalé une personne immobile pendant une heure, un Lichen-Voile sur les genoux. C’est de la science. Je l’ai noté.
 - ➤ **Compter à voix basse, lui compris**
   - *Récit* : « Six. » Il vibre. Les cinq autres vibrent. Ils ont l’air ravis du résultat.
-  - La fois suivante, **Elyon** : Depuis ton passage, les Lichens-Voiles se rangent par six. Mes collègues pleurent. Moi, je trouve ça pratique.
+  - La fois suivante, **Sanlaisse** : Depuis ton passage, les Lichens-Voiles se rangent par six. Mes collègues pleurent. Moi, je trouve ça pratique.
 
 Au retour :
 
-- **Elyon** : Six ! Comme la dernière fois. Ou alors ils mentent ensemble. Ce serait une découverte bien plus importante.
+- **Sanlaisse** : Six ! Comme la dernière fois. Ou alors ils mentent ensemble. Ce serait une découverte bien plus importante.
 
 ### Deux chopes, une personne
 
 - **Livraison** : Servir trois tables à la Treizième Chope (× 3)
-- **Confiée par** : Perrine, Quai des Marées, semaines 2 à 11, niveau 1
+- **Confiée par** : Renversine, Quai des Marées, semaines 2 à 11, niveau 1
 - **Récompense** : 12 or, Pain de Nervure
 
-- **Perrine** : Trois tables. La première commande toujours la même chose. La deuxième change d’avis. La troisième ne dit rien depuis la fête. Commence par la troisième.
+- **Renversine** : Trois tables. La première commande toujours la même chose. La deuxième change d’avis. La troisième ne dit rien depuis la fête. Commence par la troisième.
 
 **L’imprévu.** À la troisième table, un marin a posé deux chopes devant lui. Il regarde la deuxième comme on regarde une question.
 
 - ➤ **Boire la deuxième avec lui**
   - *Récit* : « Merci, dit-il. Je savais qu’elle était pour quelqu’un. » Il ne sait pas pour qui. En attendant, c’est toi.
-  - La fois suivante, **Perrine** : Le marin aux deux chopes est revenu. Il en a posé une de ton côté. Elle est éventée. Il ne veut pas qu’on y touche.
+  - La fois suivante, **Renversine** : Le marin aux deux chopes est revenu. Il en a posé une de ton côté. Elle est éventée. Il ne veut pas qu’on y touche.
 - ➤ **La garder au frais, au nom de « Quelqu’un »**
-  - **Perrine** : « Quelqu’un. » Je lui ouvre un compte. Il y a du monde, ce soir, sur ce compte.
-  - La fois suivante, **Perrine** : J’ai onze chopes au nom de « Quelqu’un ». Onze clients. Je crois que c’est la même nuit qui les a eus.
+  - **Renversine** : « Quelqu’un. » Je lui ouvre un compte. Il y a du monde, ce soir, sur ce compte.
+  - La fois suivante, **Renversine** : J’ai onze chopes au nom de « Quelqu’un ». Onze clients. Je crois que c’est la même nuit qui les a eus.
 
 Au retour :
 
-- **Perrine** : Trois tables servies. Tu portes bien les plateaux. C’est rare, les gens qui pensent à ce qu’il y a dessus.
+- **Renversine** : Trois tables servies. Tu portes bien les plateaux. C’est rare, les gens qui pensent à ce qu’il y a dessus.
 
 ### Une carte au trésor à trois sous
 
-- **Recherche** : Suivre la carte que Tiberon vient d’acheter
-- **Confiée par** : Tiberon Lasc, Sentiers d’Ambre, semaines 2 à 31, niveau 1
+- **Recherche** : Suivre la carte que Cartemond vient d’acheter
+- **Confiée par** : Cartemond Jamaipli, Sentiers d’Ambre, semaines 2 à 31, niveau 1
 - **Récompense** : 12 or, Éclat de jade
 
-- **Tiberon** : Je l’ai payée trois sous. Le vendeur riait. Je sais ce que cela veut dire. Allez-y quand même : il riait peut-être de bonheur.
+- **Cartemond** : Je l’ai payée trois sous. Le vendeur riait. Je sais ce que cela veut dire. Allez-y quand même : il riait peut-être de bonheur.
 
 **L’imprévu.** À la croix, un trou déjà creusé et une pancarte : « Vous êtes le quarantième. » À côté, une pelle et une boîte de biscuits pour le suivant.
 
 - ➤ **Prendre un biscuit, en laisser un autre**
   - *Récit* : Tu écris « quarante et un » sur la pancarte. C’est sans doute le trésor le plus fréquenté du pays.
-  - La fois suivante, **Tiberon** : Le trou au trésor en est à soixante-trois visiteurs. On y échange des recettes. Le vendeur de cartes, lui, est vexé.
+  - La fois suivante, **Cartemond** : Le trou au trésor en est à soixante-trois visiteurs. On y échange des recettes. Le vendeur de cartes, lui, est vexé.
 - ➤ **Creuser plus profond que les autres**
   - *Récit* : Vingt centimètres plus bas, une deuxième boîte. Des biscuits aussi, mais très vieux, et un mot : « Bravo. »
-  - La fois suivante, **Tiberon** : J’ai encadré le « Bravo ». C’est la seule fois qu’une carte m’a félicité. Je la regarde quand il pleut.
+  - La fois suivante, **Cartemond** : J’ai encadré le « Bravo ». C’est la seule fois qu’une carte m’a félicité. Je la regarde quand il pleut.
 
 Au retour :
 
-- **Tiberon** : Elle est donc juste ! Je l’accroche à côté des fausses. Elles vont être jalouses.
+- **Cartemond** : Elle est donc juste ! Je l’accroche à côté des fausses. Elles vont être jalouses.
 
 ### La ronde des lampes éteintes
 
 - **Ronde** : Faire la ronde de nuit et rallumer quatre lampes (× 4)
-- **Confiée par** : Kaël, Quai des Marées, semaines 2 à 34, niveau 1
+- **Confiée par** : Seuillan, Quai des Marées, semaines 2 à 34, niveau 1
 - **Récompense** : 12 or, Ration des Veilleurs
 
-- **Kaël** : Quatre lampes s’éteignent toutes les nuits, toujours les mêmes. Ce n’est pas le vent. Le vent, je le connais, il éteint au hasard.
+- **Seuillan** : Quatre lampes s’éteignent toutes les nuits, toujours les mêmes. Ce n’est pas le vent. Le vent, je le connais, il éteint au hasard.
 
 **L’imprévu.** Sous la quatrième lampe, un enfant souffle dessus. Il dort mieux dans le noir, et sa chambre donne juste là.
 
 - ➤ **Lui fabriquer un volet**
   - *Récit* : Deux planches, une charnière. Il dort avant le dernier clou.
-  - La fois suivante, **Kaël** : Le gamin au volet nous fait signe tous les soirs. Il ferme lui-même. Il dit bonne nuit à la lampe.
+  - La fois suivante, **Seuillan** : Le gamin au volet nous fait signe tous les soirs. Il ferme lui-même. Il dit bonne nuit à la lampe.
 - ➤ **Laisser cette lampe éteinte**
-  - **Kaël** : On dira qu’elle est en panne. Je suis assez bon pour dire qu’une chose est en panne.
-  - La fois suivante, **Kaël** : La quatrième lampe est toujours en panne. J’ai fait un rapport. Il est très flou.
+  - **Seuillan** : On dira qu’elle est en panne. Je suis assez bon pour dire qu’une chose est en panne.
+  - La fois suivante, **Seuillan** : La quatrième lampe est toujours en panne. J’ai fait un rapport. Il est très flou.
 
 Au retour :
 
-- **Kaël** : Ronde finie. Personne ne manque. C’est fou, le bien que ça fait, de pouvoir le dire.
+- **Seuillan** : Ronde finie. Personne ne manque. C’est fou, le bien que ça fait, de pouvoir le dire.
 
 ### Le livre le plus en retard
 
 - **Collecte** : Récupérer trois livres jamais rendus (× 3)
-- **Confiée par** : Maëlys, Refuge des Nervures, semaines 2 à 47, niveau 1
+- **Confiée par** : Relisène, Refuge des Nervures, semaines 2 à 47, niveau 1
 - **Récompense** : 12 or, Éclat de jade
 
-- **Maëlys** : Trois livres en retard. Le premier de huit jours. Le deuxième de six ans. Pour le troisième, prends un mouchoir et de la patience.
+- **Relisène** : Trois livres en retard. Le premier de huit jours. Le deuxième de six ans. Pour le troisième, prends un mouchoir et de la patience.
 
 **L’imprévu.** Le troisième lecteur a cent deux ans. Il en est à l’avant-dernière page. Il garde la dernière pour plus tard, depuis soixante ans.
 
 - ➤ **Lui lire la dernière page**
   - *Récit* : Il écoute, les yeux fermés. « Ah, dit-il. C’était donc elle. » Il te rend le livre et commande le tome deux.
-  - La fois suivante, **Maëlys** : Notre lecteur de cent deux ans a fini le tome deux. Il veut le trois. Il n’existe pas. J’ai commencé à l’écrire.
+  - La fois suivante, **Relisène** : Notre lecteur de cent deux ans a fini le tome deux. Il veut le trois. Il n’existe pas. J’ai commencé à l’écrire.
 - ➤ **Prolonger le prêt de soixante ans**
-  - **Maëlys** : C’est contraire au règlement. … J’ai modifié le règlement. Il tient sur une page, et j’y ai mis son nom.
-  - La fois suivante, **Maëlys** : Le prêt de soixante ans court toujours. Il m’a fait passer un mot : « Je ralentis. »
+  - **Relisène** : C’est contraire au règlement. … J’ai modifié le règlement. Il tient sur une page, et j’y ai mis son nom.
+  - La fois suivante, **Relisène** : Le prêt de soixante ans court toujours. Il m’a fait passer un mot : « Je ralentis. »
 
 Au retour :
 
-- **Maëlys** : Entre les pages, j’ai trouvé une fleur séchée, une tranche de jambon et une lettre d’amour. Je range la lettre. Tu ranges le jambon.
+- **Relisène** : Entre les pages, j’ai trouvé une fleur séchée, une tranche de jambon et une lettre d’amour. Je range la lettre. Tu ranges le jambon.
 
 ### Tenir la toile
 
-- **Coup de main** : Tenir la toile pendant que Céleste coud
-- **Confiée par** : Céleste, Quai des Marées, semaines 2 à 50, niveau 1
+- **Coup de main** : Tenir la toile pendant que Faufiline coud
+- **Confiée par** : Faufiline, Quai des Marées, semaines 2 à 50, niveau 1
 - **Récompense** : 12 or, Fibre de Nervure
 
-- **Céleste** : J’ai besoin de deux mains qui ne me posent pas de questions. Ou une seule question. Choisis-la bien.
+- **Faufiline** : J’ai besoin de deux mains qui ne me posent pas de questions. Ou une seule question. Choisis-la bien.
 
-**L’imprévu.** Dans l’ourlet, tes doigts trouvent un petit papier plié, cousu là il y a longtemps. Céleste ne l’a pas vu.
+**L’imprévu.** Dans l’ourlet, tes doigts trouvent un petit papier plié, cousu là il y a longtemps. Faufiline ne l’a pas vu.
 
 - ➤ **Lui montrer le papier**
-  - **Céleste** : C’est mon écriture. « Penser à acheter du fil. » … Dix ans que je me demande ce que j’ai oublié d’acheter.
-  - La fois suivante, **Céleste** : J’ai acheté le fil. Dix bobines. On ne sait jamais combien de temps je vais tenir.
+  - **Faufiline** : C’est mon écriture. « Penser à acheter du fil. » … Dix ans que je me demande ce que j’ai oublié d’acheter.
+  - La fois suivante, **Faufiline** : J’ai acheté le fil. Dix bobines. On ne sait jamais combien de temps je vais tenir.
 - ➤ **Le recoudre sans rien dire**
   - *Récit* : Tu refermes l’ourlet. Elle te regarde faire. « Très joli point, dit-elle. Un peu menteur. »
-  - La fois suivante, **Céleste** : Tu as cousu quelque chose dans ma voile, l’autre fois. Je n’ai pas regardé. Je n’en dors plus, mais je n’ai pas regardé.
+  - La fois suivante, **Faufiline** : Tu as cousu quelque chose dans ma voile, l’autre fois. Je n’ai pas regardé. Je n’en dors plus, mais je n’ai pas regardé.
 
 Au retour :
 
-- **Céleste** : Voilà. Elle tiendra cent ans. Moi, un peu moins. Merci pour les mains.
+- **Faufiline** : Voilà. Elle tiendra cent ans. Moi, un peu moins. Merci pour les mains.
 
 ### Que des pieds gauches
 
 - **Livraison** : Rendre trois chaussures à trois personnes qui boitent (× 3)
-- **Confiée par** : Brisequille, Quai des Marées, semaines 2 à 52, niveau 1
+- **Confiée par** : Toisefond, Quai des Marées, semaines 2 à 52, niveau 1
 - **Récompense** : 12 or, Fragment de Strate
 
-- **Brisequille** : La mer ne rend que des pieds gauches. Trois cette semaine. J’ai regardé dehors : trois personnes marchent de travers. On n’est pas des savants, mais bon.
+- **Toisefond** : La mer ne rend que des pieds gauches. Trois cette semaine. J’ai regardé dehors : trois personnes marchent de travers. On n’est pas des savants, mais bon.
 
 **L’imprévu.** La troisième chaussure va parfaitement à un monsieur. Il jure qu’elle n’est pas à lui. Il ne l’enlève pas.
 
 - ➤ **La lui laisser**
   - *Récit* : Il repart en marchant très droit. Au coin de la rue, on l’entend rire.
-  - La fois suivante, **Brisequille** : Le monsieur à la chaussure est repassé. Il en a une deuxième, maintenant. Une gauche aussi. Il dit que c’est un style.
+  - La fois suivante, **Toisefond** : Le monsieur à la chaussure est repassé. Il en a une deuxième, maintenant. Une gauche aussi. Il dit que c’est un style.
 - ➤ **Lui demander à qui elle était**
   - *Récit* : « À mon frère », finit-il par dire. Il la rend. Puis il la reprend, et il la serre contre lui.
-  - La fois suivante, **Brisequille** : Tu te souviens du monsieur à la chaussure ? Il a cherché son frère. Il l’a trouvé. Pieds nus d’un côté.
+  - La fois suivante, **Toisefond** : Tu te souviens du monsieur à la chaussure ? Il a cherché son frère. Il l’a trouvé. Pieds nus d’un côté.
 
 Au retour :
 
-- **Brisequille** : Et les pieds droits, tu crois qu’ils sont où ? Moi, j’ai une théorie. Elle est trop longue pour aujourd’hui.
+- **Toisefond** : Et les pieds droits, tu crois qu’ils sont où ? Moi, j’ai une théorie. Elle est trop longue pour aujourd’hui.
 
 ### Avant que ça s’envole
 
 - **Récolte** : Récolter cinq Graines des Courants avant le vent du soir (× 5)
-- **Confiée par** : Draven, Pli des Semences, semaines 2 à 52, niveau 2
+- **Confiée par** : Cousemur, Pli des Semences, semaines 2 à 52, niveau 2
 - **Récompense** : 12 or, Graine des Courants
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Draven** : Au coucher du soleil, le vent prend tout. Jusque-là, c’est à nous. N’en prends que cinq. Il compte, lui aussi.
+- **Cousemur** : Au coucher du soleil, le vent prend tout. Jusque-là, c’est à nous. N’en prends que cinq. Il compte, lui aussi.
 
 **L’imprévu.** La plus grosse graine est coincée dans une fente, au-dessus du vide. Le vent se lève. Elle tremble, comme si elle avait peur de rater son départ.
 
 - ➤ **La libérer et la laisser partir**
   - *Récit* : Elle part la première, très haut. Toutes les autres la suivent. On dirait qu’elles l’attendaient.
-  - La fois suivante, **Draven** : La grosse graine a pris racine sur le toit de la forge d’en face. Le forgeron l’arrose. Il dit que non.
+  - La fois suivante, **Cousemur** : La grosse graine a pris racine sur le toit de la forge d’en face. Le forgeron l’arrose. Il dit que non.
 - ➤ **La glisser dans ta poche, au chaud**
-  - **Draven** : Celle-là ne se fabrique pas, elle se garde. Plante-la quand tu ne sauras plus quoi faire.
-  - La fois suivante, **Draven** : Tu l’as toujours, la grosse graine ? Bien. Ne la plante pas encore. On sait que c’est l’heure quand on ne sait plus rien.
+  - **Cousemur** : Celle-là ne se fabrique pas, elle se garde. Plante-la quand tu ne sauras plus quoi faire.
+  - La fois suivante, **Cousemur** : Tu l’as toujours, la grosse graine ? Bien. Ne la plante pas encore. On sait que c’est l’heure quand on ne sait plus rien.
 
 Au retour :
 
-- **Draven** : Cinq. Écoute les autres passer au-dessus. C’est le bruit que fait l’année prochaine.
+- **Cousemur** : Cinq. Écoute les autres passer au-dessus. C’est le bruit que fait l’année prochaine.
 
 ### La caisse qui ronronne
 
 - **Enquête** : Retrouver à qui sont trois caisses sans étiquette (× 3)
-- **Confiée par** : Soren, Quai des Marées, semaines 3 à 52, niveau 1
+- **Confiée par** : Digueval, Quai des Marées, semaines 3 à 52, niveau 1
 - **Récompense** : 12 or, Fragment de Strate
 
-- **Soren** : Trois caisses sans nom. L’une ronronne. Le règlement interdit d’ouvrir. Il n’interdit pas d’écouter.
+- **Digueval** : Trois caisses sans nom. L’une ronronne. Le règlement interdit d’ouvrir. Il n’interdit pas d’écouter.
 
 **L’imprévu.** Le couvercle glisse tout seul. Un chat, un coussin et une lettre : « Je n’ai pas pu l’emmener. Il aime les gens qui ne savent pas où s’asseoir. »
 
-- ➤ **Confier le chat à Soren**
-  - **Soren** : Je n’ai pas le temps pour un… Il s’est assis sur mon registre. Il s’est assis sur l’article trois. Bon.
-  - La fois suivante, **Soren** : Le chat a son casier, son gobelet et un avis sur les horaires. Il est plus strict que moi.
+- ➤ **Confier le chat à Digueval**
+  - **Digueval** : Je n’ai pas le temps pour un… Il s’est assis sur mon registre. Il s’est assis sur l’article trois. Bon.
+  - La fois suivante, **Digueval** : Le chat a son casier, son gobelet et un avis sur les horaires. Il est plus strict que moi.
 - ➤ **Le confier au prochain bateau**
   - *Récit* : Le bateau part avec le chat à la proue. Il a l’air de savoir où il va. L’équipage, un peu moins.
-  - La fois suivante, **Soren** : J’ai reçu une caisse du large. Dedans, un poisson et des poils. Je suppose que c’est une carte postale.
+  - La fois suivante, **Digueval** : J’ai reçu une caisse du large. Dedans, un poisson et des poils. Je suppose que c’est une carte postale.
 
 Au retour :
 
-- **Soren** : Rendu, signé, rangé. Il me reste une caisse que personne ne réclame. Elle est vide. Elle est très lourde.
+- **Digueval** : Rendu, signé, rangé. Il me reste une caisse que personne ne réclame. Elle est vide. Elle est très lourde.
 
 ### Il en manque toujours un
 
 - **Échange** : Retrouver trois gants, et la main qui va avec (× 3)
-- **Confiée par** : Basile, Aumelin, semaines 3 à 52, niveau 1
+- **Confiée par** : Soucoupin, Aumelin, semaines 3 à 52, niveau 1
 - **Récompense** : 12 or, Fibre de Nervure
 
-- **Basile** : Au marché, tout se vend par paire. Et chaque soir, il reste trois gants tout seuls. Ils ne se plaignent pas. C’est ça qui me fend le cœur.
+- **Soucoupin** : Au marché, tout se vend par paire. Et chaque soir, il reste trois gants tout seuls. Ils ne se plaignent pas. C’est ça qui me fend le cœur.
 
 **L’imprévu.** Le troisième gant est à une dame qui n’a qu’une main. Elle n’ose pas dire au marchand qu’elle voudrait n’en payer qu’un.
 
 - ➤ **Chercher quelqu’un à qui il ne faut que l’autre**
   - *Récit* : Un vieux rémouleur lève la main gauche. La seule. Ils achètent une paire, un gant chacun, et vont manger une gaufre à deux.
-  - La fois suivante, **Basile** : La dame au gant et le rémouleur achètent tout ensemble, à présent. Des gants, des bas, des boucles d’oreilles. Ils font des économies, et ils rient beaucoup.
+  - La fois suivante, **Soucoupin** : La dame au gant et le rémouleur achètent tout ensemble, à présent. Des gants, des bas, des boucles d’oreilles. Ils font des économies, et ils rient beaucoup.
 - ➤ **Lui parler du marché de Vesperine**
   - *Récit* : Là-bas, on vend les gants à l’unité : l’autre main est toujours prise. Elle saute dans la première barque. Elle est fâchée de ne pas l’avoir su plus tôt.
-  - La fois suivante, **Basile** : La dame au gant va à Vesperine tous les mois. Elle y tient un bout de mur, de sa bonne main. On ne lui a rien demandé. Elle a vu.
+  - La fois suivante, **Soucoupin** : La dame au gant va à Vesperine tous les mois. Elle y tient un bout de mur, de sa bonne main. On ne lui a rien demandé. Elle a vu.
 
 Au retour :
 
-- **Basile** : Trois gants, trois mains. Le compte est bon. Cette nuit, je vais dormir sur mes deux oreilles. Par paire.
+- **Soucoupin** : Trois gants, trois mains. Le compte est bon. Cette nuit, je vais dormir sur mes deux oreilles. Par paire.
 
 ### La vieille Pince
 
 - **Chasse** : Récupérer les chapeaux volés par un Crabe de quille
-- **Confiée par** : Soren, Quai des Marées, semaines 3 à 52, niveau 2
+- **Confiée par** : Digueval, Quai des Marées, semaines 3 à 52, niveau 2
 - **Récompense** : 12 or, Fragment de Strate
 
-- **Soren** : Un crabe vole les chapeaux du quai. Il frappe deux fois par terre, et il charge. Compte jusqu’à deux. J’ai perdu trois casquettes à cause du « deux ».
+- **Digueval** : Un crabe vole les chapeaux du quai. Il frappe deux fois par terre, et il charge. Compte jusqu’à deux. J’ai perdu trois casquettes à cause du « deux ».
 
 **L’imprévu.** Dans son trou, onze chapeaux, posés sur onze cailloux. On dirait des gens. Le crabe se met au milieu, et il claque des pinces, tout doucement.
 
 - ➤ **Lui en laisser un**
-  - *Récit* : Il choisit la casquette de Soren. Il la met sur le plus gros caillou, recule, et la redresse un peu. On dirait qu’il écoute un discours.
-  - La fois suivante, **Soren** : Le crabe a gardé ma casquette. Il l’a mise sur un caillou. Le caillou fait une tête… C’est moi. C’est exactement moi.
+  - *Récit* : Il choisit la casquette de Digueval. Il la met sur le plus gros caillou, recule, et la redresse un peu. On dirait qu’il écoute un discours.
+  - La fois suivante, **Digueval** : Le crabe a gardé ma casquette. Il l’a mise sur un caillou. Le caillou fait une tête… C’est moi. C’est exactement moi.
 - ➤ **S’asseoir un moment parmi les cailloux**
   - *Récit* : Il te regarde. Il réfléchit. Il ramasse un chapeau, et il te le pose sur la tête. Tu fais partie de la réunion.
-  - La fois suivante, **Soren** : On m’a signalé une réunion, au milieu des cailloux du crabe. Tu présidais, un chapeau sur la tête. Je ne pose pas de question.
+  - La fois suivante, **Digueval** : On m’a signalé une réunion, au milieu des cailloux du crabe. Tu présidais, un chapeau sur la tête. Je ne pose pas de question.
 
 Au retour :
 
-- **Soren** : Les chapeaux sont rentrés. Le quai a retrouvé sa dignité. Enfin, sa tête habituelle.
+- **Digueval** : Les chapeaux sont rentrés. Le quai a retrouvé sa dignité. Enfin, sa tête habituelle.
 
 ### Un Sylvarque ne dort pas
 
 - **Soin** : Soigner un Sylvarque qui ne dort plus
-- **Confiée par** : Séla, Pli des Semences, semaines 3 à 52, niveau 3
+- **Confiée par** : Soignerude, Pli des Semences, semaines 3 à 52, niveau 3
 - **Récompense** : 12 or, Infusion de Sève
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Séla** : Il tourne en rond depuis quatre nuits. Ce n’est pas une blessure. Je crois qu’il a perdu l’habitude d’être tranquille. Ça arrive aux gens aussi.
+- **Soignerude** : Il tourne en rond depuis quatre nuits. Ce n’est pas une blessure. Je crois qu’il a perdu l’habitude d’être tranquille. Ça arrive aux gens aussi.
 
 **L’imprévu.** Il se couche enfin, la tête sur ta jambe. Il pèse le poids d’une armoire. Il ronfle. Tu ne sens plus ton pied.
 
 - ➤ **Rester jusqu’au matin**
   - *Récit* : À l’aube, il ouvre un œil, vérifie que l’oreiller est toujours là, et se rendort deux heures de plus.
-  - La fois suivante, **Séla** : Ton Sylvarque dort comme une pierre. Il a pris goût aux oreillers. Il en choisit un nouveau chaque soir. On fait la queue.
+  - La fois suivante, **Soignerude** : Ton Sylvarque dort comme une pierre. Il a pris goût aux oreillers. Il en choisit un nouveau chaque soir. On fait la queue.
 - ➤ **Glisser ton sac sous sa tête et partir sur la pointe des pieds**
   - *Récit* : Il soupire et serre le sac contre lui. Tu récupères tes affaires le lendemain. Il en manque une. Il a choisi.
-  - La fois suivante, **Séla** : Il garde toujours la chose qu’il t’a prise. C’est une chaussette. Il la lave.
+  - La fois suivante, **Soignerude** : Il garde toujours la chose qu’il t’a prise. C’est une chaussette. Il la lave.
 
 Au retour :
 
-- **Séla** : Il dort. Toi, va manger. Tu as une feuille dans les cheveux, une autre dans l’oreille, et ça te va très bien.
+- **Soignerude** : Il dort. Toi, va manger. Tu as une feuille dans les cheveux, une autre dans l’oreille, et ça te va très bien.
 
 ### Quatre minutes de ménage
 
 - **Réparation** : Nettoyer quatre banquettes pendant l’arrêt du terminus (× 4)
-- **Confiée par** : Anatole, Ostrelle, semaines 4 à 39, niveau 1
+- **Confiée par** : Horodatin, Ostrelle, semaines 4 à 39, niveau 1
 - **Récompense** : 12 or, Fragment de Strate
 
-- **Anatole** : On s’arrête quatre minutes. C’est juste assez pour quatre banquettes. Personne ne s’assoit dessus, remarquez. Ce n’est pas une raison.
+- **Horodatin** : On s’arrête quatre minutes. C’est juste assez pour quatre banquettes. Personne ne s’assoit dessus, remarquez. Ce n’est pas une raison.
 
-**L’imprévu.** Sous la quatrième banquette, une miette. Fraîche. Anatole la regarde comme on regarde un phare.
+**L’imprévu.** Sous la quatrième banquette, une miette. Fraîche. Horodatin la regarde comme on regarde un phare.
 
 - ➤ **Suivre les miettes**
-  - *Récit* : Elles mènent à un écolier, caché pour sécher l’arithmétique. « C’est toujours vide, ici. » Anatole lui fait réciter la table de huit. À l’heure.
-  - La fois suivante, **Anatole** : J’ai un passager clandestin, le mardi. Huit ans. Il récite ses tables entre les arrêts. J’ai écrit au tableau : « Vide, ou presque. »
+  - *Récit* : Elles mènent à un écolier, caché pour sécher l’arithmétique. « C’est toujours vide, ici. » Horodatin lui fait réciter la table de huit. À l’heure.
+  - La fois suivante, **Horodatin** : J’ai un passager clandestin, le mardi. Huit ans. Il récite ses tables entre les arrêts. J’ai écrit au tableau : « Vide, ou presque. »
 - ➤ **Faire comme si de rien n’était, et laisser un biscuit**
-  - **Anatole** : Un biscuit. Sur la banquette du fond. … Ce n’est pas prévu à l’horaire. Posez-le là.
-  - La fois suivante, **Anatole** : Le biscuit avait disparu le lendemain. J’en remets un chaque soir. Cela fait onze biscuits et, hier, un merci, écrit dans la buée.
+  - **Horodatin** : Un biscuit. Sur la banquette du fond. … Ce n’est pas prévu à l’horaire. Posez-le là.
+  - La fois suivante, **Horodatin** : Le biscuit avait disparu le lendemain. J’en remets un chaque soir. Cela fait onze biscuits et, hier, un merci, écrit dans la buée.
 
 Au retour :
 
-- **Anatole** : Quatre banquettes, quatre minutes. Il nous reste quatre secondes. On pourrait… s’asseoir ?
+- **Horodatin** : Quatre banquettes, quatre minutes. Il nous reste quatre secondes. On pourrait… s’asseoir ?
 
 ### Un locataire encombrant
 
 - **Soin** : Convaincre un Fouisseur de Strates de creuser ailleurs
-- **Confiée par** : Tovan, Ravin des Cendres, semaines 4 à 52, niveau 4
+- **Confiée par** : Gîtelain, Ravin des Cendres, semaines 4 à 52, niveau 4
 - **Récompense** : 12 or, Fragment de Strate
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Tovan** : Un Fouisseur creuse sous notre réserve du ravin. Je lui ai envoyé deux courriers. Il les a mangés. Il faudrait une autre approche.
+- **Gîtelain** : Un Fouisseur creuse sous notre réserve du ravin. Je lui ai envoyé deux courriers. Il les a mangés. Il faudrait une autre approche.
 
 **L’imprévu.** Au bout de son tunnel, il a rangé ses trouvailles : des cailloux ronds, du plus petit au plus grand. Il te les présente.
 
 - ➤ **Les admirer un par un**
   - *Récit* : Il t’en donne un. Pas le plus beau. Le deuxième plus beau. On sent que cela lui coûte.
-  - La fois suivante, **Tovan** : Le Fouisseur a déménagé. Depuis, je trouve un caillou rond devant le refuge, le premier de chaque mois. Je crois que c’est un loyer.
+  - La fois suivante, **Gîtelain** : Le Fouisseur a déménagé. Depuis, je trouve un caillou rond devant le refuge, le premier de chaque mois. Je crois que c’est un loyer.
 - ➤ **Lui offrir un caillou vraiment rond**
   - *Récit* : Il le mesure, le roule, le lèche. Il déménage toute sa collection pour lui trouver une place digne.
-  - La fois suivante, **Tovan** : Le Fouisseur refuse les cailloux ordinaires, maintenant. Tu lui as donné le goût du luxe. Je reçois des plaintes.
+  - La fois suivante, **Gîtelain** : Le Fouisseur refuse les cailloux ordinaires, maintenant. Tu lui as donné le goût du luxe. Je reçois des plaintes.
 
 Au retour :
 
-- **Tovan** : La réserve ne bouge plus. Je te fais une quittance. À lui aussi. Il la mangera, mais les choses seront en règle.
+- **Gîtelain** : La réserve ne bouge plus. Je te fais une quittance. À lui aussi. Il la mangera, mais les choses seront en règle.
 
 ### La louche de midi
 
 - **Livraison** : Faire remonter la soupe jusqu’au bout de la file
-- **Confiée par** : Olympe, Cindre, semaines 5 à 33, niveau 1
+- **Confiée par** : Attentine, Cindre, semaines 5 à 33, niveau 1
 - **Récompense** : 12 or, Bouillon d’Ambre
 
-- **Olympe** : À midi, la soupe part du bas et remonte jusqu’à moi. Quatre mille personnes, une louche. À l’arrivée, il en reste une cuillère. Elle est excellente, la cuillère.
+- **Attentine** : À midi, la soupe part du bas et remonte jusqu’à moi. Quatre mille personnes, une louche. À l’arrivée, il en reste une cuillère. Elle est excellente, la cuillère.
 
 **L’imprévu.** À mi-chemin, le Titan a le hoquet. La louche s’envole. Quatre mille personnes ouvrent la bouche, au cas où.
 
 - ➤ **La rattraper avec le chapeau du voisin**
   - *Récit* : Tu rattrapes presque tout. Le voisin remet son chapeau sans un mot. Une carotte lui descend sur le front. Il a l’air ravi.
-  - La fois suivante, **Olympe** : On me demande des nouvelles du chapeau. Toute la file trouve que la soupe avait meilleur goût, ce jour-là.
+  - La fois suivante, **Attentine** : On me demande des nouvelles du chapeau. Toute la file trouve que la soupe avait meilleur goût, ce jour-là.
 - ➤ **Faire partir une deuxième marmite du haut**
-  - **Olympe** : Par le haut ? La soupe, par le haut ? … J’en ai eu une louche entière. Je me suis assise. Enfin, presque.
-  - La fois suivante, **Olympe** : Depuis la deuxième marmite, les deux soupes se croisent au numéro deux mille. On y fait la fête tous les midis. On ne sait plus qui attend quoi.
+  - **Attentine** : Par le haut ? La soupe, par le haut ? … J’en ai eu une louche entière. Je me suis assise. Enfin, presque.
+  - La fois suivante, **Attentine** : Depuis la deuxième marmite, les deux soupes se croisent au numéro deux mille. On y fait la fête tous les midis. On ne sait plus qui attend quoi.
 
 Au retour :
 
-- **Olympe** : Elle est chaude. D’habitude, quand elle arrive, elle est… patiente. Oui. C’est le mot.
+- **Attentine** : Elle est chaude. D’habitude, quand elle arrive, elle est… patiente. Oui. C’est le mot.
 
 ### Ils mangent les étiquettes
 
 - **Chasse** : Écarter cinq Acariens de Suture de l’atelier (× 5)
-- **Confiée par** : Draven, Pli des Semences, semaines 5 à 52, niveau 2
+- **Confiée par** : Cousemur, Pli des Semences, semaines 5 à 52, niveau 2
 - **Récompense** : 12 or, Sève ambrée
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Draven** : Ils mangent l’encre. J’ai cent bocaux et plus une seule étiquette. J’ai failli boire du vernis. Deux fois.
+- **Cousemur** : Ils mangent l’encre. J’ai cent bocaux et plus une seule étiquette. J’ai failli boire du vernis. Deux fois.
 
 **L’imprévu.** Le dernier acarien s’est endormi, le ventre rond, sur une page entière. À travers lui, on lit à l’envers : « Garder précieusement. »
 
 - ➤ **Le pousser dehors avec une feuille**
   - *Récit* : Il se réveille, mange la feuille, et part en direction du refuge. Il a l’air cultivé.
-  - La fois suivante, **Draven** : On m’a rapporté qu’un acarien suit la classe d’Hédra, collé à la vitre. Il grossit beaucoup pendant les dictées.
+  - La fois suivante, **Cousemur** : On m’a rapporté qu’un acarien suit la classe d’Ardoiselle, collé à la vitre. Il grossit beaucoup pendant les dictées.
 - ➤ **Lui laisser un vieux registre à finir**
-  - **Draven** : Mes comptes de l’an dernier ? … Excellente idée. Qu’il prenne son temps.
-  - La fois suivante, **Draven** : L’acarien a fini mes comptes. Je ne dois plus rien à personne. J’envisage d’en parler à des amis.
+  - **Cousemur** : Mes comptes de l’an dernier ? … Excellente idée. Qu’il prenne son temps.
+  - La fois suivante, **Cousemur** : L’acarien a fini mes comptes. Je ne dois plus rien à personne. J’envisage d’en parler à des amis.
 
 Au retour :
 
-- **Draven** : Plus un seul. Maintenant, aide-moi à trouver lequel de ces bocaux est le sucre.
+- **Cousemur** : Plus un seul. Maintenant, aide-moi à trouver lequel de ces bocaux est le sucre.
 
 ### La plante qui tire la première
 
 - **Chasse** : Désarmer trois Cosses cracheuses au milieu du Pli (× 3)
-- **Confiée par** : Draven, Pli des Semences, semaines 5 à 52, niveau 4
+- **Confiée par** : Cousemur, Pli des Semences, semaines 5 à 52, niveau 4
 - **Récompense** : 12 or, Graine des Courants
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Draven** : Elles gonflent, elles visent, elles crachent. C’est une plante. Une plante, tu te rends compte ? J’ai un noyau dans mon chapeau.
+- **Cousemur** : Elles gonflent, elles visent, elles crachent. C’est une plante. Une plante, tu te rends compte ? J’ai un noyau dans mon chapeau.
 
 **L’imprévu.** La troisième se gonfle, et ne tire pas. Sous ses feuilles, une vingtaine de pousses minuscules se gonflent aussi, pour faire pareil.
 
 - ➤ **Reculer d’un pas, les mains en l’air**
   - *Récit* : Elle dégonfle. Les petites dégonflent. L’une d’elles éternue une graine, qui roule jusqu’à ton pied. On dirait un avertissement. Ou un cadeau.
-  - La fois suivante, **Draven** : Les petites cosses ont grandi. Elles visent toujours très mal. On a tracé un cercle, avec les points. Record : dix-sept.
+  - La fois suivante, **Cousemur** : Les petites cosses ont grandi. Elles visent toujours très mal. On a tracé un cercle, avec les points. Record : dix-sept.
 - ➤ **Planter une barrière, haute comme la main**
   - *Récit* : Quatre piquets et une ficelle. Elle la regarde longtemps. Puis elle tire, une seule fois, exactement entre deux piquets.
-  - La fois suivante, **Draven** : Ta barrière tient. Elles tirent entre les piquets, jamais dessus. Je crois qu’elles ont compris le principe d’une porte.
+  - La fois suivante, **Cousemur** : Ta barrière tient. Elles tirent entre les piquets, jamais dessus. Je crois qu’elles ont compris le principe d’une porte.
 
 Au retour :
 
-- **Draven** : On peut repasser. Garde le noyau. J’en ai trente et un, tous de la même. Elle m’en veut.
+- **Cousemur** : On peut repasser. Garde le noyau. J’en ai trente et un, tous de la même. Elle m’en veut.
 
 ### Repeindre le décor
 
 - **Réparation** : Repeindre trois fenêtres de la rue des visiteurs (× 3)
-- **Confiée par** : Rosalie, Vesperine, semaines 6 à 42, niveau 1
+- **Confiée par** : Façadine, Vesperine, semaines 6 à 42, niveau 1
 - **Récompense** : 12 or, Éclat de jade
 
-- **Rosalie** : Trois fenêtres à rafraîchir. Du bleu, un rideau, un pot de géraniums. Ne peignez pas ce qu’il y a derrière. Il n’y a rien derrière. Tout va bien.
+- **Façadine** : Trois fenêtres à rafraîchir. Du bleu, un rideau, un pot de géraniums. Ne peignez pas ce qu’il y a derrière. Il n’y a rien derrière. Tout va bien.
 
 **L’imprévu.** Derrière la troisième fenêtre peinte, quelqu’un gratte. Une petite voix demande, tout bas : « Vous pouvez m’en faire une vraie ? »
 
 - ➤ **Percer un petit trou au milieu du géranium**
-  - *Récit* : Un œil apparaît dans la fleur. Il regarde passer les visiteurs tout l’après-midi. On félicite Rosalie pour le réalisme.
-  - La fois suivante, **Rosalie** : On me complimente beaucoup pour le géranium. Il cligne. J’ai dit que c’était une technique. J’en ai fait quatre autres, pour ses cousins.
+  - *Récit* : Un œil apparaît dans la fleur. Il regarde passer les visiteurs tout l’après-midi. On félicite Façadine pour le réalisme.
+  - La fois suivante, **Façadine** : On me complimente beaucoup pour le géranium. Il cligne. J’ai dit que c’était une technique. J’en ai fait quatre autres, pour ses cousins.
 - ➤ **Passer de l’autre côté, et lui peindre la mer**
   - *Récit* : Tu peins de son côté du mur : la mer, une barque, une mouette trop grosse. Il s’assoit devant. Il dit que ça sent le sel.
-  - La fois suivante, **Rosalie** : Il y a la queue, chez le petit, pour voir la mer. On y tient le mur chacun son tour. C’est devenu la plus belle place de la rue.
+  - La fois suivante, **Façadine** : Il y a la queue, chez le petit, pour voir la mer. On y tient le mur chacun son tour. C’est devenu la plus belle place de la rue.
 
 Au retour :
 
-- **Rosalie** : Très joli. On dirait une rue où tout va bien. … C’est une rue où tout va bien. C’est ce que j’ai dit.
+- **Façadine** : Très joli. On dirait une rue où tout va bien. … C’est une rue où tout va bien. C’est ce que j’ai dit.
 
 ### Le sel qui pique
 
 - **Récolte** : Ramasser quatre poignées de Sel des Cendres (× 4)
-- **Confiée par** : Séla, Ravin des Cendres, semaines 7 à 52, niveau 5
+- **Confiée par** : Soignerude, Ravin des Cendres, semaines 7 à 52, niveau 5
 - **Récompense** : 12 or, Sel des Cendres
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Séla** : Quatre poignées, pas plus. Il faut le prendre avant que la cendre refroidisse, et partir avant qu’elle le remarque.
+- **Soignerude** : Quatre poignées, pas plus. Il faut le prendre avant que la cendre refroidisse, et partir avant qu’elle le remarque.
 
 **L’imprévu.** Au fond du ravin, un abri, un feu encore tiède, une marmite. Sur la marmite, un mot : « Servez-vous. Remettez du bois. »
 
 - ➤ **Remettre du bois**
   - *Récit* : Il y a déjà trente petits tas, et trente façons différentes de ranger du bois. Tu ajoutes la tienne.
-  - La fois suivante, **Séla** : L’abri du ravin a maintenant un toit, un banc et un livre d’or. Personne n’a rien décidé. Chacun a juste remis du bois.
+  - La fois suivante, **Soignerude** : L’abri du ravin a maintenant un toit, un banc et un livre d’or. Personne n’a rien décidé. Chacun a juste remis du bois.
 - ➤ **Laisser à manger dans la marmite**
   - *Récit* : Tu y mets ce que tu as : une carotte, un reste de pain. En partant, tu vois une lampe descendre vers l’abri.
-  - La fois suivante, **Séla** : On m’a parlé d’une soupe, au fond du ravin. Personne ne sait qui la fait. Elle est différente à chaque fois. Elle est toujours bonne.
+  - La fois suivante, **Soignerude** : On m’a parlé d’une soupe, au fond du ravin. Personne ne sait qui la fait. Elle est différente à chaque fois. Elle est toujours bonne.
 
 Au retour :
 
-- **Séla** : Parfait. Avec ça, je soigne douze toux et un chagrin. Le chagrin, c’est le même sel. On pleure dedans.
+- **Soignerude** : Parfait. Avec ça, je soigne douze toux et un chagrin. Le chagrin, c’est le même sel. On pleure dedans.
 
 ### Rouge, puis blanc
 
 - **Chasse** : Éteindre quatre Follets de braise avant la forêt (× 4)
-- **Confiée par** : Séla, Ravin des Cendres, semaines 7 à 52, niveau 5
+- **Confiée par** : Soignerude, Ravin des Cendres, semaines 7 à 52, niveau 5
 - **Récompense** : 12 or, Antidote des Cendres
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Séla** : Quand il rougit, tu as le temps. Quand il blanchit, tu n’en as plus. Vise entre les deux. C’est tout ce que je sais de la vie, d’ailleurs.
+- **Soignerude** : Quand il rougit, tu as le temps. Quand il blanchit, tu n’en as plus. Vise entre les deux. C’est tout ce que je sais de la vie, d’ailleurs.
 
 **L’imprévu.** Le dernier follet tourne autour d’une vieille lanterne éteinte. Il ne la brûle pas. Il essaie d’entrer.
 
 - ➤ **Ouvrir la vitre**
   - *Récit* : Il se glisse dedans, tourne trois fois sur lui-même, et devient jaune. Un bon jaune de fenêtre. Tu refermes doucement.
-  - La fois suivante, **Séla** : La lanterne au follet pend à la porte du dispensaire. Elle baisse quand un malade s’endort. Je ne lui ai rien demandé.
+  - La fois suivante, **Soignerude** : La lanterne au follet pend à la porte du dispensaire. Elle baisse quand un malade s’endort. Je ne lui ai rien demandé.
 - ➤ **Marcher devant lui jusqu’au ravin nu**
   - *Récit* : Il te suit à distance. Là où il n’y a plus rien à brûler, il s’arrête, rougit, et blanchit de toutes ses forces. C’est très beau. Ça ne brûle personne.
-  - La fois suivante, **Séla** : On voit des follets blanchir tous les soirs, au fond du ravin nu. Des amoureux y montent. Je leur ai dit : pas trop près.
+  - La fois suivante, **Soignerude** : On voit des follets blanchir tous les soirs, au fond du ravin nu. Des amoureux y montent. Je leur ai dit : pas trop près.
 
 Au retour :
 
-- **Séla** : La forêt n’a rien. Tes sourcils, si. Ils repoussent, je t’assure, mais plus étonnés.
+- **Soignerude** : La forêt n’a rien. Tes sourcils, si. Ils repoussent, je t’assure, mais plus étonnés.
 
 ### Tenir la lampe
 
 - **Soin** : Tenir la lampe pendant une naissance
-- **Confiée par** : Garance, Pâtures du Flanc, semaines 8 à 52, niveau 1
+- **Confiée par** : Crinolande, Pâtures du Flanc, semaines 8 à 52, niveau 1
 - **Récompense** : 12 or, Sève ambrée
 
-- **Garance** : Une de mes bêtes met bas cette nuit. Je n’ai pas besoin de quelqu’un de fort. J’ai besoin de quelqu’un de calme. À défaut, de silencieux.
+- **Crinolande** : Une de mes bêtes met bas cette nuit. Je n’ai pas besoin de quelqu’un de fort. J’ai besoin de quelqu’un de calme. À défaut, de silencieux.
 
-**L’imprévu.** Le petit est là. Il ne respire pas. Garance ne dit rien. La mère te regarde, toi.
+**L’imprévu.** Le petit est là. Il ne respire pas. Crinolande ne dit rien. La mère te regarde, toi.
 
 - ➤ **Souffler dans ses naseaux**
-  - *Récit* : Rien. Rien. Puis un éternuement, en pleine figure. Garance s’assoit par terre et rit sans bruit.
-  - La fois suivante, **Garance** : Le petit qui a éternué sur toi court partout. Il éternue sur tout le monde. Je crois que c’est sa façon de dire merci.
+  - *Récit* : Rien. Rien. Puis un éternuement, en pleine figure. Crinolande s’assoit par terre et rit sans bruit.
+  - La fois suivante, **Crinolande** : Le petit qui a éternué sur toi court partout. Il éternue sur tout le monde. Je crois que c’est sa façon de dire merci.
 - ➤ **Le frotter avec ton manteau**
-  - **Garance** : Plus fort. Comme si tu étais en colère contre le froid. … Là. Là ! Voilà quelqu’un !
-  - La fois suivante, **Garance** : Le petit dort toujours sur le bout de manteau que tu as laissé. Je te dois un manteau. Il ne veut pas le rendre.
+  - **Crinolande** : Plus fort. Comme si tu étais en colère contre le froid. … Là. Là ! Voilà quelqu’un !
+  - La fois suivante, **Crinolande** : Le petit dort toujours sur le bout de manteau que tu as laissé. Je te dois un manteau. Il ne veut pas le rendre.
 
 Au retour :
 
-- **Garance** : Va te coucher. Moi, je reste là. Je ne fais rien. Je regarde. C’est la meilleure partie du métier.
+- **Crinolande** : Va te coucher. Moi, je reste là. Je ne fais rien. Je regarde. C’est la meilleure partie du métier.
 
 ### Trembler n’empêche pas
 
 - **Entraînement** : Entraîner une recrue qui tremble (× 3)
-- **Confiée par** : Ondrée, Cercle des Échos, semaines 10 à 52, niveau 5
+- **Confiée par** : Estocandre, Cercle des Échos, semaines 10 à 52, niveau 5
 - **Récompense** : 12 or, Ration des Veilleurs
 
-- **Ondrée** : J’ai une recrue qui tremble. Tout le monde lui dit d’arrêter. Apprends-lui plutôt à trembler au bon moment.
+- **Estocandre** : J’ai une recrue qui tremble. Tout le monde lui dit d’arrêter. Apprends-lui plutôt à trembler au bon moment.
 
 **L’imprévu.** Au troisième échange, la recrue lâche son épée. Elle te regarde. Elle attend que tu te moques.
 
 - ➤ **Lâcher la tienne aussi**
   - *Récit* : Deux épées par terre. Un silence. Puis vous les ramassez en même temps, et quelque chose a changé dans sa main.
-  - La fois suivante, **Ondrée** : La recrue qui tremble en entraîne une autre. Je les ai vues lâcher leurs épées en même temps. Quelqu’un leur a appris une bêtise très utile.
+  - La fois suivante, **Estocandre** : La recrue qui tremble en entraîne une autre. Je les ai vues lâcher leurs épées en même temps. Quelqu’un leur a appris une bêtise très utile.
 - ➤ **« On recommence. »**
   - *Récit* : On recommence. Onze fois. À la douzième, l’épée tient. La recrue regarde sa main comme un cadeau.
-  - La fois suivante, **Ondrée** : « On recommence » est écrit sur le mur de la salle, maintenant. Douze fois. À la main. Ça tremble un peu.
+  - La fois suivante, **Estocandre** : « On recommence » est écrit sur le mur de la salle, maintenant. Douze fois. À la main. Ça tremble un peu.
 
 Au retour :
 
-- **Ondrée** : Ses mains tremblent encore. Ses pieds, non. C’étaient les pieds, le problème.
+- **Estocandre** : Ses mains tremblent encore. Ses pieds, non. C’étaient les pieds, le problème.
 
 ## Pour aller plus loin
 
@@ -651,409 +651,409 @@ Au retour :
 ### Courrier flottant
 
 - **Collecte** : Repêcher cinq lettres dans un pas d’eau (× 5)
-- **Confiée par** : Barnabé, Le Sillon, semaines 3 à 52, niveau 6
+- **Confiée par** : Cavalettre, Le Sillon, semaines 3 à 52, niveau 6
 - **Récompense** : 12 or, Eau de source
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Barnabé** : Mon sac est tombé dans un pas d’eau. Cinq lettres. C’est large comme une place, et je nage comme une enclume. Si la cloche sonne, tu sors.
+- **Cavalettre** : Mon sac est tombé dans un pas d’eau. Cinq lettres. C’est large comme une place, et je nage comme une enclume. Si la cloche sonne, tu sors.
 
 **L’imprévu.** La cinquième n’a pas de nom. Juste : « À la dame du balcon jaune, qui passe à quatre heures. » Sur la berge, un berger devient très rouge.
 
 - ➤ **La porter au balcon, par la nacelle**
   - *Récit* : La dame lit, se penche, et lance quelque chose. C’est un pot de géraniums. Il rate le berger de peu. « C’est oui ! » crie-t-il.
-  - La fois suivante, **Barnabé** : Le berger du Sillon a onze pots de géraniums, maintenant. Et un casque. Il dit que ça se passe très bien.
+  - La fois suivante, **Cavalettre** : Le berger du Sillon a onze pots de géraniums, maintenant. Et un casque. Il dit que ça se passe très bien.
 - ➤ **Lui apprendre à faire signe**
   - *Récit* : À quatre heures, il lève le bras. Au balcon, la dame lève le sien. Elle l’avait déjà levé hier. Et avant-hier. Depuis trois ans.
-  - La fois suivante, **Barnabé** : Tu te souviens du berger ? À quatre heures, il lève le bras, et toute la ville répond. Il ne sait plus quelle main est la bonne. Si. Il sait.
+  - La fois suivante, **Cavalettre** : Tu te souviens du berger ? À quatre heures, il lève le bras, et toute la ville répond. Il ne sait plus quelle main est la bonne. Si. Il sait.
 
 Au retour :
 
-- **Barnabé** : Cinq lettres. Trempées, mais lisibles. J’ai lu l’enveloppe. Seulement l’enveloppe. … Et un peu le début.
+- **Cavalettre** : Cinq lettres. Trempées, mais lisibles. J’ai lu l’enveloppe. Seulement l’enveloppe. … Et un peu le début.
 
 ### Des bouteilles vides, ou presque
 
 - **Écoute** : Repêcher trois bouteilles et écouter ce qu’elles contiennent (× 3)
-- **Confiée par** : Ysmée, Quai des Marées, semaines 5 à 34, niveau 2
+- **Confiée par** : Ysonée, Quai des Marées, semaines 5 à 34, niveau 2
 - **Récompense** : 12 or, Éclat de jade
 - **Après la quête** : Sous Oréa
 
-- **Ysmée** : Les gens d’en bas envoient des bouteilles. Souvent sans rien dedans. Ne ris pas. Écoute-les. C’est de l’air, et ils ont mis des heures à le choisir.
+- **Ysonée** : Les gens d’en bas envoient des bouteilles. Souvent sans rien dedans. Ne ris pas. Écoute-les. C’est de l’air, et ils ont mis des heures à le choisir.
 
 **L’imprévu.** De la troisième, il sort une odeur de lessive, de pain et d’algue. Quelqu’un a voulu que tu saches comment c’était, chez eux.
 
 - ➤ **Leur renvoyer l’air du quai**
   - *Récit* : Tu tends la bouteille au milieu du marché : poisson grillé, goudron, une dispute. Tu rebouches vite, au plus beau de la dispute.
-  - La fois suivante, **Ysmée** : Ils ont répondu à ta bouteille. Dedans, un éclat de rire. Un vrai. J’ai rebouché trop tard. Il est quelque part dans ma cuisine.
-- ➤ **La reboucher, pour Ysmée**
-  - **Ysmée** : C’est la cuisine de ma… Je ne sais pas de qui. … Laisse-moi une minute avec elle. Bouchon ouvert.
-  - La fois suivante, **Ysmée** : Je n’ouvre la bouteille que les mauvais jours. Il en reste la moitié. J’ai moins de mauvais jours.
+  - La fois suivante, **Ysonée** : Ils ont répondu à ta bouteille. Dedans, un éclat de rire. Un vrai. J’ai rebouché trop tard. Il est quelque part dans ma cuisine.
+- ➤ **La reboucher, pour Ysonée**
+  - **Ysonée** : C’est la cuisine de ma… Je ne sais pas de qui. … Laisse-moi une minute avec elle. Bouchon ouvert.
+  - La fois suivante, **Ysonée** : Je n’ouvre la bouteille que les mauvais jours. Il en reste la moitié. J’ai moins de mauvais jours.
 
 Au retour :
 
-- **Ysmée** : Trois bouteilles. On me dit que c’est peu. Essaie donc d’envoyer ta maison à quelqu’un, avec un bouchon.
+- **Ysonée** : Trois bouteilles. On me dit que c’est peu. Essaie donc d’envoyer ta maison à quelqu’un, avec un bouchon.
 
 ### Il sonne pour qu’on ouvre
 
 - **Écoute** : Calmer deux Sonneurs noyés en répondant à leur cloche (× 2)
-- **Confiée par** : Ysmée, Dessous d’Oréa, semaines 5 à 34, niveau 4
+- **Confiée par** : Ysonée, Dessous d’Oréa, semaines 5 à 34, niveau 4
 - **Récompense** : 12 or, Sève ambrée
 - **Après la quête** : Sous Oréa
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Ysmée** : Il sonne, il attend, il se fâche. Tout le monde ferait pareil. Réponds-lui en rythme. Si tu te trompes, baisse-toi.
+- **Ysonée** : Il sonne, il attend, il se fâche. Tout le monde ferait pareil. Réponds-lui en rythme. Si tu te trompes, baisse-toi.
 
 **L’imprévu.** Le second a cessé de sonner. Il te tend sa cloche. Dedans, à la place du battant, il y a une cuillère.
 
 - ➤ **La faire tinter une fois**
   - *Récit* : Un son de cuisine. Il ferme les yeux. On dirait quelqu’un qu’on vient d’appeler à table. Il repart sans se presser.
-  - La fois suivante, **Ysmée** : Un Sonneur passe à l’heure du dîner, sous le quai. Un coup, pas plus. Les gens mettent la table en l’entendant. C’est devenu l’heure.
+  - La fois suivante, **Ysonée** : Un Sonneur passe à l’heure du dîner, sous le quai. Un coup, pas plus. Les gens mettent la table en l’entendant. C’est devenu l’heure.
 - ➤ **Lui trouver un vrai battant**
   - *Récit* : Il l’essaie. C’est beaucoup plus fort. Il a l’air très gêné. Il remet la cuillère, et te rend le battant avec un petit salut.
-  - La fois suivante, **Ysmée** : Le Sonneur a gardé sa cuillère. J’ai compris pourquoi en le voyant manger. C’est son couvert. Il sonne avec son couvert.
+  - La fois suivante, **Ysonée** : Le Sonneur a gardé sa cuillère. J’ai compris pourquoi en le voyant manger. C’est son couvert. Il sonne avec son couvert.
 
 Au retour :
 
-- **Ysmée** : Ce ne sont pas des monstres. Ce sont des gens qui attendent sur un palier depuis très longtemps. À ta place, tu sonnerais comment ?
+- **Ysonée** : Ce ne sont pas des monstres. Ce sont des gens qui attendent sur un palier depuis très longtemps. À ta place, tu sonnerais comment ?
 
 ### Il a neigé des prénoms
 
 - **Collecte** : Ramasser cinq prénoms et retrouver à qui ils sont (× 5)
-- **Confiée par** : Idran, Galerie des Murmures, semaines 6 à 47, niveau 5
+- **Confiée par** : Sermendois, Galerie des Murmures, semaines 6 à 47, niveau 5
 - **Récompense** : 12 or, Éclat de jade
 - **Après la quête** : Les Portes Oubliées
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Idran** : Il en tombe toutes les nuits. Ramassez-les par les bords, ils sont fragiles. Et ne les essayez pas. On s’y attache.
+- **Sermendois** : Il en tombe toutes les nuits. Ramassez-les par les bords, ils sont fragiles. Et ne les essayez pas. On s’y attache.
 
 **L’imprévu.** Le cinquième prénom est le tien. Pourtant, tu l’as encore. Tu vérifies. Oui, tu l’as encore.
 
 - ➤ **Chercher l’autre personne qui le porte**
   - *Récit* : C’est une boulangère de soixante ans. Vous vous regardez. « Alors c’est toi », dites-vous en même temps.
-  - La fois suivante, **Idran** : Votre homonyme vous passe le bonjour. Elle a donné votre prénom à un pain. Il est un peu trop cuit, et très bon.
+  - La fois suivante, **Sermendois** : Votre homonyme vous passe le bonjour. Elle a donné votre prénom à un pain. Il est un peu trop cuit, et très bon.
 - ➤ **Le garder, au cas où**
-  - **Idran** : Un nom de rechange. Je ne peux pas approuver. … Cousez-le dans la doublure, alors. Pas dans la poche.
-  - La fois suivante, **Idran** : Vous avez toujours ce prénom cousu dans la doublure ? Bien. J’ai fait coudre le mien. Ne le répétez pas.
+  - **Sermendois** : Un nom de rechange. Je ne peux pas approuver. … Cousez-le dans la doublure, alors. Pas dans la poche.
+  - La fois suivante, **Sermendois** : Vous avez toujours ce prénom cousu dans la doublure ? Bien. J’ai fait coudre le mien. Ne le répétez pas.
 
 Au retour :
 
-- **Idran** : Cinq noms rendus. On me demande souvent ce que je garde ici. Voilà : rien, si tout va bien.
+- **Sermendois** : Cinq noms rendus. On me demande souvent ce que je garde ici. Voilà : rien, si tout va bien.
 
 ### Deux cent treize marches
 
 - **Livraison** : Monter l’huile en haut du phare et compter les marches
-- **Confiée par** : Alva, Quai des Marées, semaines 7 à 52, niveau 1
+- **Confiée par** : Lampyrelle, Quai des Marées, semaines 7 à 52, niveau 1
 - **Récompense** : 12 or, Sève ambrée
 - **Après la quête** : Le premier qui rit a perdu
 
-- **Alva** : Deux cent treize marches. Mon frère dit deux cent douze. Hier, on ne s’est pas parlé à cause de ça. Monte l’huile, et compte.
+- **Lampyrelle** : Deux cent treize marches. Mon frère dit deux cent douze. Hier, on ne s’est pas parlé à cause de ça. Monte l’huile, et compte.
 
 **L’imprévu.** Deux cent douze. Et demie. Tout en haut, il y a une marche si petite que quelqu’un a dû l’ajouter pour taquiner.
 
-- ➤ **Donner raison à Evrard**
-  - *Récit* : Quelque part dans l’escalier, un hurlement de joie. En bas, Alva pose son seau, très calmement, et commence à monter.
-  - La fois suivante, **Alva** : Deux cent douze, tu avais dit. Il en a fait une affiche. Elle est encadrée. Dans ma chambre.
-- ➤ **Donner raison à Alva**
-  - **Alva** : Ha ! … Ne lui dis pas tout de suite. Laisse-moi choisir le moment. Je pense à son anniversaire.
-  - La fois suivante, **Alva** : J’attends toujours le bon moment, pour les deux cent treize. Rien que d’y penser, je dors mieux.
+- ➤ **Donner raison à Luciolin**
+  - *Récit* : Quelque part dans l’escalier, un hurlement de joie. En bas, Lampyrelle pose son seau, très calmement, et commence à monter.
+  - La fois suivante, **Lampyrelle** : Deux cent douze, tu avais dit. Il en a fait une affiche. Elle est encadrée. Dans ma chambre.
+- ➤ **Donner raison à Lampyrelle**
+  - **Lampyrelle** : Ha ! … Ne lui dis pas tout de suite. Laisse-moi choisir le moment. Je pense à son anniversaire.
+  - La fois suivante, **Lampyrelle** : J’attends toujours le bon moment, pour les deux cent treize. Rien que d’y penser, je dors mieux.
 
 Au retour :
 
-- **Alva** : La lampe a bu. Elle voit jusqu’à la deuxième vague, maintenant. Reste un peu. D’ici, on voit qui rentre.
+- **Lampyrelle** : La lampe a bu. Elle voit jusqu’à la deuxième vague, maintenant. Reste un peu. D’ici, on voit qui rentre.
 
 ### Le tuba a disparu
 
 - **Enquête** : Retrouver l’instrument manquant de la fanfare
-- **Confiée par** : Rémonde, Vallée de Lauze, semaines 8 à 52, niveau 3
+- **Confiée par** : Dimancelle, Vallée de Lauze, semaines 8 à 52, niveau 3
 - **Récompense** : 12 or, Sève ambrée
 - **Après la quête** : Un mariage sous l’ombre
 
-- **Rémonde** : Plus de tuba. On accuse tout le monde. Retrouve-le avant dimanche, ou je serai obligée d’accuser mon mari.
+- **Dimancelle** : Plus de tuba. On accuse tout le monde. Retrouve-le avant dimanche, ou je serai obligée d’accuser mon mari.
 
 **L’imprévu.** Le tuba est au fond d’un champ. Une famille d’oiseaux s’y est installée. Quand on souffle dedans, elle répond, plutôt juste.
 
 - ➤ **Leur laisser le tuba**
-  - **Rémonde** : La fanfare jouera dans le champ, alors. Autour du tuba. On dira que c’est un concert champêtre.
-  - La fois suivante, **Rémonde** : Les oiseaux du tuba ont eu des petits. La fanfare a quatre musiciens de plus, et ce sont les seuls qui répètent.
+  - **Dimancelle** : La fanfare jouera dans le champ, alors. Autour du tuba. On dira que c’est un concert champêtre.
+  - La fois suivante, **Dimancelle** : Les oiseaux du tuba ont eu des petits. La fanfare a quatre musiciens de plus, et ce sont les seuls qui répètent.
 - ➤ **Construire un nid en forme de tuba**
   - *Récit* : Un panier, deux bouts de tuyau. Les oiseaux visitent, discutent, emménagent. Ils ont laissé le tuba très propre.
-  - La fois suivante, **Rémonde** : On m’a commandé un nid en forme de clarinette. C’est le maître d’école. Il dit que c’est pour des oiseaux.
+  - La fois suivante, **Dimancelle** : On m’a commandé un nid en forme de clarinette. C’est le maître d’école. Il dit que c’est pour des oiseaux.
 
 Au retour :
 
-- **Rémonde** : Un tuba ! Et accordé ! Il ne l’avait jamais été. Mon mari est innocent. J’avais préparé un discours.
+- **Dimancelle** : Un tuba ! Et accordé ! Il ne l’avait jamais été. Mon mari est innocent. J’avais préparé un discours.
 
 ### Le bruit d’une porte
 
 - **Livraison** : Rendre un bruit oublié à sa maison
-- **Confiée par** : Idran, Refuge des Nervures, semaines 8 à 52, niveau 7
+- **Confiée par** : Sermendois, Refuge des Nervures, semaines 8 à 52, niveau 7
 - **Récompense** : 12 or, Éclat de jade
 
-- **Idran** : On nous a confié un bruit, il y a longtemps : celui d’une porte qu’on claque. Sa maison est au bout de la rue. Rendez-le. Tenez-le bien, il part tout seul.
+- **Sermendois** : On nous a confié un bruit, il y a longtemps : celui d’une porte qu’on claque. Sa maison est au bout de la rue. Rendez-le. Tenez-le bien, il part tout seul.
 
 **L’imprévu.** La porte existe toujours. Depuis des années, elle se ferme sans un son. La dame qui vit là vérifie dix fois par soir qu’elle est bien fermée.
 
 - ➤ **La claquer de toutes tes forces**
   - *Récit* : BLAM. Toute la rue se penche aux fenêtres. La dame porte la main à son cœur, puis à sa bouche. « Mon mari ! Il rentrait toujours comme ça ! »
-  - La fois suivante, **Idran** : La dame à la porte m’a écrit : « Merci, elle claque très bien. » Les voisins m’ont écrit aussi. Nettement plus.
+  - La fois suivante, **Sermendois** : La dame à la porte m’a écrit : « Merci, elle claque très bien. » Les voisins m’ont écrit aussi. Nettement plus.
 - ➤ **Le rendre tout doucement**
   - *Récit* : Un clic. Un petit clic de rien, comme quand on ne veut pas réveiller quelqu’un. Elle ferme les yeux. « Voilà, dit-elle. Ça, c’étaient les dimanches. »
-  - La fois suivante, **Idran** : La porte au petit clic ne grince plus et ne s’ouvre plus toute seule. La dame dit qu’elle s’est mise à écouter, elle aussi.
+  - La fois suivante, **Sermendois** : La porte au petit clic ne grince plus et ne s’ouvre plus toute seule. La dame dit qu’elle s’est mise à écouter, elle aussi.
 
 Au retour :
 
-- **Idran** : Un bruit de moins dans mes rayons. C’est curieux : la salle est plus silencieuse, et cela s’entend.
+- **Sermendois** : Un bruit de moins dans mes rayons. C’est curieux : la salle est plus silencieuse, et cela s’entend.
 
 ### Là où la foudre est tombée
 
 - **Collecte** : Ramasser cinq gouttes de verre dans la cendre (× 5)
-- **Confiée par** : Ondrée, Ravin des Cendres, semaines 8 à 52, niveau 7
+- **Confiée par** : Estocandre, Ravin des Cendres, semaines 8 à 52, niveau 7
 - **Récompense** : 12 or, Sel des Cendres
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Ondrée** : Quand la foudre tombe sur la cendre, elle laisse des gouttes de verre. Cinq, pour nos lanternes. Ne cours pas. Elles sont plus vieilles que toi, et plus susceptibles.
+- **Estocandre** : Quand la foudre tombe sur la cendre, elle laisse des gouttes de verre. Cinq, pour nos lanternes. Ne cours pas. Elles sont plus vieilles que toi, et plus susceptibles.
 
 **L’imprévu.** La cinquième est la plus grosse. À l’intérieur, tout petit, il y a le ciel de ce soir-là, et quelqu’un qui court se mettre à l’abri.
 
 - ➤ **La réchauffer dans ta main**
   - *Récit* : Dans la goutte, la petite silhouette ralentit. Elle arrive à une porte. Elle se retourne, et elle regarde l’orage s’en aller.
-  - La fois suivante, **Ondrée** : La goutte que tu as réchauffée éclaire la salle d’armes. Quand il pleut, la petite silhouette s’assoit. Mes élèves la saluent en entrant.
+  - La fois suivante, **Estocandre** : La goutte que tu as réchauffée éclaire la salle d’armes. Quand il pleut, la petite silhouette s’assoit. Mes élèves la saluent en entrant.
 - ➤ **Regarder de plus près**
   - *Récit* : C’est une fille avec un seau sur la tête. Elle rit. Il y a quatre cents ans, en plein orage, quelqu’un riait.
-  - La fois suivante, **Ondrée** : On a retrouvé la fille au seau dans nos registres : « A traversé l’orage pour rendre un seau. » C’est tout. Elle a une page entière, maintenant.
+  - La fois suivante, **Estocandre** : On a retrouvé la fille au seau dans nos registres : « A traversé l’orage pour rendre un seau. » C’est tout. Elle a une page entière, maintenant.
 
 Au retour :
 
-- **Ondrée** : Cinq gouttes. Cela fait des siècles que l’Ordre surveille la foudre. Personne n’avait regardé ce qu’elle laisse derrière elle.
+- **Estocandre** : Cinq gouttes. Cela fait des siècles que l’Ordre surveille la foudre. Personne n’avait regardé ce qu’elle laisse derrière elle.
 
 ### « Attention, village »
 
 - **Coup de main** : Peindre trois panneaux assez grands pour un Titan (× 3)
-- **Confiée par** : Rémonde, Vallée de Lauze, semaines 9 à 52, niveau 3
+- **Confiée par** : Dimancelle, Vallée de Lauze, semaines 9 à 52, niveau 3
 - **Récompense** : 12 or, Pain de Nervure
 - **Après la quête** : Un mariage sous l’ombre
 
-- **Rémonde** : On habite sous un pied. On ne se plaint pas. Mais on a pensé à mettre un panneau. Très grand. Tu écris bien ?
+- **Dimancelle** : On habite sous un pied. On ne se plaint pas. Mais on a pensé à mettre un panneau. Très grand. Tu écris bien ?
 
 **L’imprévu.** Il reste de la peinture, et un champ vide. Les enfants veulent ajouter quelque chose, rien que pour lui.
 
 - ➤ **Écrire « merci »**
   - *Récit* : Cela prend toute la pente. Vu d’en bas, on ne comprend rien. Vu d’en haut, il paraît que si.
-  - La fois suivante, **Rémonde** : L’ombre reste plus longtemps au-dessus du « merci ». On a mis les radis ailleurs. Le « merci » a besoin de place.
+  - La fois suivante, **Dimancelle** : L’ombre reste plus longtemps au-dessus du « merci ». On a mis les radis ailleurs. Le « merci » a besoin de place.
 - ➤ **Dessiner tout le village, un bonhomme par personne**
   - *Récit* : Quatre cent douze bonshommes, et un chien très réussi. Le soir, l’ombre s’arrête au bord du dessin.
-  - La fois suivante, **Rémonde** : On a eu un bébé. Il a fallu ajouter un bonhomme. Tout le village est venu vérifier la ressemblance.
+  - La fois suivante, **Dimancelle** : On a eu un bébé. Il a fallu ajouter un bonhomme. Tout le village est venu vérifier la ressemblance.
 
 Au retour :
 
-- **Rémonde** : Voilà. S’il nous marche dessus, au moins, il saura qu’il a fait une faute.
+- **Dimancelle** : Voilà. S’il nous marche dessus, au moins, il saura qu’il a fait une faute.
 
 ### Dormir sous une écaille
 
 - **Réparation** : Étayer trois abris sous les plaques de mue (× 3)
-- **Confiée par** : Elyon, Grève des Mues, semaines 13 à 52, niveau 8
+- **Confiée par** : Sanlaisse, Grève des Mues, semaines 13 à 52, niveau 8
 - **Récompense** : 12 or, Plaque de Mue
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Elyon** : Sous une plaque de mue, on dort mieux que chez soi. À condition qu’elle ne tombe pas. Trois d’entre elles y réfléchissent.
+- **Sanlaisse** : Sous une plaque de mue, on dort mieux que chez soi. À condition qu’elle ne tombe pas. Trois d’entre elles y réfléchissent.
 
 **L’imprévu.** Dans le troisième abri, des gens ont gravé leur taille, depuis des générations. Et, tout en haut, il y a une marque impossible.
 
 - ➤ **Graver aussi la tienne**
   - *Récit* : Tu graves un trait. Il tombe pile entre une tante et un champion de lutte.
-  - La fois suivante, **Elyon** : Quelqu’un a gravé un trait juste à côté du tien. Exactement la même hauteur. Avec un petit mot : « Enchanté. »
+  - La fois suivante, **Sanlaisse** : Quelqu’un a gravé un trait juste à côté du tien. Exactement la même hauteur. Avec un petit mot : « Enchanté. »
 - ➤ **Chercher qui a fait la marque impossible**
   - *Récit* : Au-dessus de la marque, des griffes minuscules. C’était un oiseau, très consciencieux.
-  - La fois suivante, **Elyon** : L’oiseau est revenu se mesurer. Il a grandi. De presque rien, mais il l’a noté.
+  - La fois suivante, **Sanlaisse** : L’oiseau est revenu se mesurer. Il a grandi. De presque rien, mais il l’a noté.
 
 Au retour :
 
-- **Elyon** : Elles tiendront l’hiver. Si tu entends craquer, c’est qu’elles s’installent. Si tu n’entends plus rien, sors.
+- **Sanlaisse** : Elles tiendront l’hiver. Si tu entends craquer, c’est qu’elles s’installent. Si tu n’entends plus rien, sors.
 
 ### La partie contre la mer
 
 - **Entraînement** : Jouer un coup à la place de quelqu’un
-- **Confiée par** : Sylve des Hauts-Fonds, Grève des Mues, semaines 13 à 52, niveau 9
+- **Confiée par** : Racinore des Hauts-Fonds, Grève des Mues, semaines 13 à 52, niveau 9
 - **Récompense** : 12 or, Plaque de Mue
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Sylve** : Un monsieur joue aux dames contre la marée, sur le sable, depuis onze ans. Un coup chacun par jour. Il a de la fièvre. Va jouer le sien. Réfléchis.
+- **Racinore** : Un monsieur joue aux dames contre la marée, sur le sable, depuis onze ans. Un coup chacun par jour. Il a de la fièvre. Va jouer le sien. Réfléchis.
 
 **L’imprévu.** La marée a très mal joué. Un seul coup, et la partie est finie. Onze ans. Une vague s’arrête à un doigt du plateau, et elle attend.
 
 - ➤ **Gagner**
   - *Récit* : Tu poses le pion. La vague se retire, loin, très loin. Puis elle rapporte les pions, un par un, et les range pour la revanche.
-  - La fois suivante, **Sylve** : Le monsieur aux dames est guéri. Il raconte ta victoire à tout le monde. Il joue les blancs, maintenant. La mer a insisté.
+  - La fois suivante, **Racinore** : Le monsieur aux dames est guéri. Il raconte ta victoire à tout le monde. Il joue les blancs, maintenant. La mer a insisté.
 - ➤ **Jouer à côté, exprès**
   - *Récit* : La vague reste immobile. Puis elle avance d’un doigt, pousse un seul pion, et te mouille les pieds. Tu jurerais qu’elle a ri.
-  - La fois suivante, **Sylve** : Le monsieur aux dames a vu ton coup. « Quelle horreur », a-t-il dit. Il était tellement content. Il en a pour onze ans de plus.
+  - La fois suivante, **Racinore** : Le monsieur aux dames a vu ton coup. « Quelle horreur », a-t-il dit. Il était tellement content. Il en a pour onze ans de plus.
 
 Au retour :
 
-- **Sylve** : Elle triche, tu sais. Les jours de tempête, elle joue deux fois. Il le sait. Il ne lui en a jamais parlé.
+- **Racinore** : Elle triche, tu sais. Les jours de tempête, elle joue deux fois. Il le sait. Il ne lui en a jamais parlé.
 
 ### Des bulles dans la flaque
 
 - **Chasse** : Vider deux mares de leur Guetteur (× 2)
-- **Confiée par** : Sylve des Hauts-Fonds, Grève des Mues, semaines 13 à 52, niveau 13
+- **Confiée par** : Racinore des Hauts-Fonds, Grève des Mues, semaines 13 à 52, niveau 13
 - **Récompense** : 12 or, Plaque de Mue
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Sylve** : Si tu vois des bulles, ne te penche pas. Tout le monde se penche. C’est là-dessus qu’il compte. C’est un philosophe, à sa façon.
+- **Racinore** : Si tu vois des bulles, ne te penche pas. Tout le monde se penche. C’est là-dessus qu’il compte. C’est un philosophe, à sa façon.
 
 **L’imprévu.** La deuxième mare fait des bulles, mais il n’y a pas de Guetteur. Il y a une petite fille avec un roseau, sous l’eau, qui espionne les crabes.
 
 - ➤ **Attendre qu’elle remonte**
   - *Récit* : Elle remonte au bout d’un temps impossible. « Chut, dit-elle. Ils préparent quelque chose. » Elle redescend.
-  - La fois suivante, **Sylve** : La petite au roseau m’a remis son rapport sur les crabes. Quatre pages. Ils préparent bien quelque chose. Je ne dors plus.
+  - La fois suivante, **Racinore** : La petite au roseau m’a remis son rapport sur les crabes. Quatre pages. Ils préparent bien quelque chose. Je ne dors plus.
 - ➤ **Prendre un roseau aussi**
   - *Récit* : Au fond, trente crabes en cercle autour d’un trente et unième, qui fait des gestes. Tu ne sauras jamais la fin : ton roseau prend l’eau.
-  - La fois suivante, **Sylve** : Elle dit que tu respires trop fort pour ce métier. Mais elle a gardé un roseau à ton nom.
+  - La fois suivante, **Racinore** : Elle dit que tu respires trop fort pour ce métier. Mais elle a gardé un roseau à ton nom.
 
 Au retour :
 
-- **Sylve** : Deux mares propres. On peut de nouveau s’y laver les pieds. Un par un. Je reste prudente.
+- **Racinore** : Deux mares propres. On peut de nouveau s’y laver les pieds. Un par un. Je reste prudente.
 
 ### La lecture de neuf heures
 
 - **Écoute** : Lire cent noms à voix haute sur la place
-- **Confiée par** : Soren, Vannes-Basses, semaines 14 à 52, niveau 6
+- **Confiée par** : Digueval, Vannes-Basses, semaines 14 à 52, niveau 6
 - **Récompense** : 12 or, Fragment de Strate
 - **Après la quête** : La nuit des trois cordes
 - **Seulement** : si « Les Vannes tiennent »
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Soren** : Une fois par semaine, on relit toute la liste. Ma voix est partie. Prends les cent derniers. Ne va pas vite : il y en a qui attendent le leur.
+- **Digueval** : Une fois par semaine, on relit toute la liste. Ma voix est partie. Prends les cent derniers. Ne va pas vite : il y en a qui attendent le leur.
 
 **L’imprévu.** Au milieu de la liste, un nom tout seul sur sa ligne, sans adresse, sans famille. Sur la place, personne ne réagit.
 
 - ➤ **Le dire deux fois**
   - *Récit* : La deuxième fois, quelqu’un, au fond, répond : « Présent ! » Ce n’est pas lui. C’est un inconnu, qui a trouvé ça trop triste.
-  - La fois suivante, **Soren** : Quand un nom tombe dans le silence, maintenant, toute la place répond « présent ». L’Ancre déteste ça. On continue.
+  - La fois suivante, **Digueval** : Quand un nom tombe dans le silence, maintenant, toute la place répond « présent ». L’Ancre déteste ça. On continue.
 - ➤ **Frapper aux portes après la lecture**
   - *Récit* : À la onzième porte, une dame pose son torchon. « Il me vendait des œufs. Il en ajoutait toujours un. » Tu l’écris sur la ligne.
-  - La fois suivante, **Soren** : La ligne du marchand d’œufs est pleine. On a dû coller une feuille dessous. Il en ajoutait toujours un, tu sais.
+  - La fois suivante, **Digueval** : La ligne du marchand d’œufs est pleine. On a dû coller une feuille dessous. Il en ajoutait toujours un, tu sais.
 
 Au retour :
 
-- **Soren** : Cent noms, et la cloche a sonné. Pas un seul ne manque. Va boire quelque chose de chaud, tu parles comme moi.
+- **Digueval** : Cent noms, et la cloche a sonné. Pas un seul ne manque. Va boire quelque chose de chaud, tu parles comme moi.
 
 ### Livraison par la poulie
 
 - **Livraison** : Faire descendre trois commandes d’une terrasse à l’autre (× 3)
-- **Confiée par** : Tovan, Vannes-Basses, semaines 14 à 52, niveau 6
+- **Confiée par** : Gîtelain, Vannes-Basses, semaines 14 à 52, niveau 6
 - **Récompense** : 12 or, Fragment de Strate
 - **Après la quête** : La nuit des trois cordes
 - **Seulement** : si « Le quartier marche »
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Tovan** : Le boulanger est au-dessus, les clients en dessous, et le poissonnier dans un arbre. Tu livres à la corde. On crie « attention » avant, pas après.
+- **Gîtelain** : Le boulanger est au-dessus, les clients en dessous, et le poissonnier dans un arbre. Tu livres à la corde. On crie « attention » avant, pas après.
 
 **L’imprévu.** La corde se coince entre deux étages. Une fenêtre s’ouvre. Une dame regarde le pain, te regarde, regarde le pain.
 
 - ➤ **Lui en laisser un**
   - *Récit* : Le panier remonte avec un pot de confiture dedans. Personne ne l’avait commandé. Tout le monde en voulait.
-  - La fois suivante, **Tovan** : La corde ne livre plus, elle discute. Il part un pain, il arrive de la confiture, il repart une chaise. J’ai cessé de tenir les comptes.
+  - La fois suivante, **Gîtelain** : La corde ne livre plus, elle discute. Il part un pain, il arrive de la confiture, il repart une chaise. J’ai cessé de tenir les comptes.
 - ➤ **T’excuser et tirer plus fort**
   - *Récit* : La corde repart d’un coup. Le pain aussi. On le retrouve trois terrasses plus bas, dans le chapeau d’un monsieur ravi.
-  - La fois suivante, **Tovan** : Le monsieur au chapeau attend sous la poulie tous les matins. Il tend son chapeau. Il a de l’espoir, et du beurre.
+  - La fois suivante, **Gîtelain** : Le monsieur au chapeau attend sous la poulie tous les matins. Il tend son chapeau. Il a de l’espoir, et du beurre.
 
 Au retour :
 
-- **Tovan** : Tout est livré. À l’envers, mais livré. Dans ce quartier, c’est la définition de l’ordre.
+- **Gîtelain** : Tout est livré. À l’envers, mais livré. Dans ce quartier, c’est la définition de l’ordre.
 
 ### Leur premier jour dehors
 
 - **Escorte** : Accompagner trois personnes de Halmyre jusqu’au marché (× 3)
-- **Confiée par** : Néria, Vannes-Basses, semaines 14 à 52, niveau 6
+- **Confiée par** : Perluise, Vannes-Basses, semaines 14 à 52, niveau 6
 - **Récompense** : 12 or, Fragment de Strate
 - **Après la quête** : La nuit des trois cordes
 - **Seulement** : si « Le port des profondeurs »
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Néria** : Trois arrivées d’en bas, tampon bleu. C’est leur premier jour. Évite les mouettes, et ne leur dis pas que le soleil se couche. Laisse-les voir.
+- **Perluise** : Trois arrivées d’en bas, tampon bleu. C’est leur premier jour. Évite les mouettes, et ne leur dis pas que le soleil se couche. Laisse-les voir.
 
 **L’imprévu.** Au bout du quai, l’une des trois s’arrête. Il pleut. Elle lève la tête, ferme les yeux, et demande tout bas : « C’est cassé ? »
 
 - ➤ **Lui expliquer la pluie**
   - *Récit* : Elle écoute, très sérieuse. « De l’eau qui vient d’en haut, dit-elle. Vous aussi, alors. »
-  - La fois suivante, **Néria** : La dame de la pluie est revenue. Elle a amené toute sa rue. Ils sont vingt, sans parapluie, et ils rient comme des fous.
+  - La fois suivante, **Perluise** : La dame de la pluie est revenue. Elle a amené toute sa rue. Ils sont vingt, sans parapluie, et ils rient comme des fous.
 - ➤ **Rester dessous avec elle, sans parler**
   - *Récit* : Au bout d’un moment, elle dit : « Elle ne demande rien. » Non. Elle ne demande rien.
-  - La fois suivante, **Néria** : La dame de la pluie m’a demandé ton nom, pour son formulaire. Rubrique : « Personne avec qui se taire. »
+  - La fois suivante, **Perluise** : La dame de la pluie m’a demandé ton nom, pour son formulaire. Rubrique : « Personne avec qui se taire. »
 
 Au retour :
 
-- **Néria** : Trois tampons de retour. Et une quatrième visiteuse : une mouette. Elle n’a rien déclaré. Je la laisse passer.
+- **Perluise** : Trois tampons de retour. Et une quatrième visiteuse : une mouette. Elle n’a rien déclaré. Je la laisse passer.
 
 ### Ce que la marée a livré
 
 - **Collecte** : Repêcher de quoi faire la carte du café (× 3)
-- **Confiée par** : Perrine, Vannes-Basses, semaines 14 à 52, niveau 6
+- **Confiée par** : Renversine, Vannes-Basses, semaines 14 à 52, niveau 6
 - **Récompense** : 12 or, Fragment de Strate
 - **Après la quête** : La nuit des trois cordes
 - **Seulement** : si « Les rues noyées »
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Perrine** : Midi, huit clients, et la marée vient de passer. Prends la barque. Ce qui se mange, ce qui brûle, ce qui se raconte. Dans cet ordre.
+- **Renversine** : Midi, huit clients, et la marée vient de passer. Prends la barque. Ce qui se mange, ce qui brûle, ce qui se raconte. Dans cet ordre.
 
-**L’imprévu.** Au bout de ta gaffe, une enseigne : « Chez Perrine ». Elle n’a jamais eu de café à elle. Enfin, pas avant.
+**L’imprévu.** Au bout de ta gaffe, une enseigne : « Chez Renversine ». Elle n’a jamais eu de café à elle. Enfin, pas avant.
 
 - ➤ **L’accrocher au-dessus du comptoir**
-  - **Perrine** : Alors j’en avais rêvé assez fort pour peindre l’enseigne. … Monte-la. Plus haut. À gauche. Ne bouge plus.
-  - La fois suivante, **Perrine** : L’enseigne tient. On me demande depuis quand j’ai ouvert. Je réponds : « Avant. » Ça suffit aux gens.
+  - **Renversine** : Alors j’en avais rêvé assez fort pour peindre l’enseigne. … Monte-la. Plus haut. À gauche. Ne bouge plus.
+  - La fois suivante, **Renversine** : L’enseigne tient. On me demande depuis quand j’ai ouvert. Je réponds : « Avant. » Ça suffit aux gens.
 - ➤ **Attendre un bon jour pour la lui donner**
-  - *Récit* : Tu la caches sous la bâche. Au service suivant, Perrine pose un torchon propre dessus. Elle l’avait vue dès le départ.
-  - La fois suivante, **Perrine** : Il y a quelque chose sous ma bâche. Je ne regarde pas. J’attends que la personne qui l’a mis là trouve ça drôle.
+  - *Récit* : Tu la caches sous la bâche. Au service suivant, Renversine pose un torchon propre dessus. Elle l’avait vue dès le départ.
+  - La fois suivante, **Renversine** : Il y a quelque chose sous ma bâche. Je ne regarde pas. J’attends que la personne qui l’a mis là trouve ça drôle.
 
 Au retour :
 
-- **Perrine** : Du poisson, une chaise et une histoire. Je mets les trois à la carte. L’histoire part toujours la première.
+- **Renversine** : Du poisson, une chaise et une histoire. Je mets les trois à la carte. L’histoire part toujours la première.
 
 ### Quelqu’un vous cherche
 
 - **Recherche** : Retrouver trois personnes à partir d’une seule phrase (× 3)
-- **Confiée par** : Veyra, Cité sans Mémoire, semaines 15 à 52, niveau 10
+- **Confiée par** : Dorméline, Cité sans Mémoire, semaines 15 à 52, niveau 10
 - **Récompense** : 12 or, Éclat de jade
 - **Après la quête** : Une chaise pour chacun
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Veyra** : Trois familles ont écrit. Elles n’ont plus les noms, seulement une phrase. « Elle rit avant la fin de ses blagues. » Débrouille-toi avec ça.
+- **Dorméline** : Trois familles ont écrit. Elles n’ont plus les noms, seulement une phrase. « Elle rit avant la fin de ses blagues. » Débrouille-toi avec ça.
 
 **L’imprévu.** Tu trouves la dernière. Elle lit la phrase, sourit, et dit : « C’est moi. Répondez-leur que vous ne m’avez pas trouvée. »
 
 - ➤ **Rapporter qu’elle va bien, rien de plus**
   - *Récit* : « Elle va bien. » On te demande comment tu le sais. Tu réponds : elle rit avant la fin.
-  - La fois suivante, **Veyra** : La dame qui rit avant la fin a écrit à sa famille. Trois lignes. Personne ne l’avait pressée. Merci pour ça.
+  - La fois suivante, **Dorméline** : La dame qui rit avant la fin a écrit à sa famille. Trois lignes. Personne ne l’avait pressée. Merci pour ça.
 - ➤ **Lui proposer d’envoyer un mot, sans adresse**
   - *Récit* : Elle écrit sur un coin de nappe : « Je pense à vous le mardi. » Elle plie. Elle déplie. Elle ajoute : « Et le jeudi. »
-  - La fois suivante, **Veyra** : Le mot de la dame a eu une réponse. Sans adresse, elle aussi. Je la lui lis le mardi. Et le jeudi.
+  - La fois suivante, **Dorméline** : Le mot de la dame a eu une réponse. Sans adresse, elle aussi. Je la lui lis le mardi. Et le jeudi.
 
 Au retour :
 
-- **Veyra** : Trois réponses. Pas toujours celles qu’on espérait. Mais plus personne n’écrit dans le vide. C’est mon métier, maintenant.
+- **Dorméline** : Trois réponses. Pas toujours celles qu’on espérait. Mais plus personne n’écrit dans le vide. C’est mon métier, maintenant.
 
 ### Échange standard
 
 - **Échange** : Récupérer quatre plaques de rue prises par les Maçons Creux (× 4)
-- **Confiée par** : Veyra, Cité sans Mémoire, semaines 15 à 52, niveau 11
+- **Confiée par** : Dorméline, Cité sans Mémoire, semaines 15 à 52, niveau 11
 - **Récompense** : 12 or, Plaque de Mue
 - **Après la quête** : Une chaise pour chacun
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Veyra** : Les Maçons Creux font leurs nids avec nos plaques de rue. Toute la ville habite « Impasse ». Propose-leur un échange. Ils aiment ce qui est plat et bien écrit.
+- **Dorméline** : Les Maçons Creux font leurs nids avec nos plaques de rue. Toute la ville habite « Impasse ». Propose-leur un échange. Ils aiment ce qui est plat et bien écrit.
 
 **L’imprévu.** L’un d’eux a couvert son nid avec une seule plaque : « Rue du Retour ». Dessous, trois œufs, bien au sec.
 
 - ➤ **Lui laisser cette plaque**
-  - **Veyra** : Alors la rue du Retour est là-haut. Je préviens le facteur. Il va adorer.
-  - La fois suivante, **Veyra** : La rue du Retour est officiellement un nid. On y reçoit du courrier. Les petits s’assoient dessus, il arrive tiède.
+  - **Dorméline** : Alors la rue du Retour est là-haut. Je préviens le facteur. Il va adorer.
+  - La fois suivante, **Dorméline** : La rue du Retour est officiellement un nid. On y reçoit du courrier. Les petits s’assoient dessus, il arrive tiède.
 - ➤ **Lui tailler une tuile à la bonne taille**
   - *Récit* : Il compare, il soupèse, il accepte. Il te fait refaire un coin. Puis il accepte vraiment.
-  - La fois suivante, **Veyra** : Le Maçon à la tuile parle de toi autour de lui. J’ai sept demandes de toiture. Elles sont écrites sur des plaques de rue.
+  - La fois suivante, **Dorméline** : Le Maçon à la tuile parle de toi autour de lui. J’ai sept demandes de toiture. Elles sont écrites sur des plaques de rue.
 
 Au retour :
 
-- **Veyra** : Les autres sont revenues. J’habite donc « Rue des Lilas ». Je croyais « Impasse ». Je me sens déjà mieux.
+- **Dorméline** : Les autres sont revenues. J’habite donc « Rue des Lilas ». Je croyais « Impasse ». Je me sens déjà mieux.
 
 ### Apprendre à dire au revoir
 
@@ -1081,267 +1081,267 @@ Au retour :
 ### Treizième fournée
 
 - **Soin** : Goûter trois recettes de beignets et dire la vérité (× 3)
-- **Confiée par** : Mahé, Refuge des Nervures, semaines 19 à 50, niveau 1
+- **Confiée par** : Vadrille, Refuge des Nervures, semaines 19 à 50, niveau 1
 - **Récompense** : 12 or, Pain de Nervure
 - **Après la quête** : La deuxième clé
 
-- **Mahé** : Goûte. Je veux la vérité. Enfin, commence par un compliment, et puis la vérité. Laisse un blanc entre les deux.
+- **Vadrille** : Goûte. Je veux la vérité. Enfin, commence par un compliment, et puis la vérité. Laisse un blanc entre les deux.
 
-**L’imprévu.** Le troisième beignet sonne quand on le pose. Mahé te regarde, les yeux brillants, de la farine jusqu’aux oreilles.
+**L’imprévu.** Le troisième beignet sonne quand on le pose. Vadrille te regarde, les yeux brillants, de la farine jusqu’aux oreilles.
 
 - ➤ **« C’est une brique. »**
-  - **Mahé** : Une brique. D’accord. … Une bonne brique ? … D’accord. Je note : moins brique.
-  - La fois suivante, **Mahé** : J’ai gardé la brique. Elle cale la porte. C’est la recette la plus utile que j’aie jamais ratée.
+  - **Vadrille** : Une brique. D’accord. … Une bonne brique ? … D’accord. Je note : moins brique.
+  - La fois suivante, **Vadrille** : J’ai gardé la brique. Elle cale la porte. C’est la recette la plus utile que j’aie jamais ratée.
 - ➤ **Le manger entièrement, sans un mot**
-  - **Mahé** : Tu pleures ? … Tu pleures parce que c’est bon ? … Bois de l’eau. On ne reparlera jamais de cette recette.
-  - La fois suivante, **Mahé** : Personne n’avait jamais fini un de mes beignets ratés. Je te préviens, ça engage.
+  - **Vadrille** : Tu pleures ? … Tu pleures parce que c’est bon ? … Bois de l’eau. On ne reparlera jamais de cette recette.
+  - La fois suivante, **Vadrille** : Personne n’avait jamais fini un de mes beignets ratés. Je te préviens, ça engage.
 
 Au retour :
 
-- **Mahé** : On y arrivera. Il reste du temps avant la fête. Il reste surtout beaucoup de farine.
+- **Vadrille** : On y arrivera. Il reste du temps avant la fête. Il reste surtout beaucoup de farine.
 
 ### Il manque une minute
 
 - **Réparation** : Remettre quatre horloges d’Ostrelle à l’heure (× 4)
-- **Confiée par** : Zélie Aubrun, Ostrelle, semaines 20 à 52, niveau 8
+- **Confiée par** : Matinille Aubepile, Ostrelle, semaines 20 à 52, niveau 8
 - **Récompense** : 12 or, Fragment de Strate
 - **Après la quête** : La porte qui veut tout
 
-- **Zélie** : La ville a perdu une minute. Une entière. Elle est forcément quelque part dans ces quatre horloges. Tu as une heure. Enfin, cinquante-neuf.
+- **Matinille** : La ville a perdu une minute. Une entière. Elle est forcément quelque part dans ces quatre horloges. Tu as une heure. Enfin, cinquante-neuf.
 
 **L’imprévu.** La minute est dans l’horloge de la petite gare des caravanes. Quelqu’un la retarde exprès, tous les soirs, juste avant le dernier départ.
 
 - ➤ **Laisser cette minute aux gens qui courent**
-  - **Zélie** : Une minute de retard. Volontaire. Chez nous. … Je n’ai rien entendu. Je n’entends plus rien pendant une minute.
-  - La fois suivante, **Zélie** : La minute de la petite gare a un nom, maintenant : la minute des gens qui courent. Elle a sauvé onze adieux et un parapluie.
+  - **Matinille** : Une minute de retard. Volontaire. Chez nous. … Je n’ai rien entendu. Je n’entends plus rien pendant une minute.
+  - La fois suivante, **Matinille** : La minute de la petite gare a un nom, maintenant : la minute des gens qui courent. Elle a sauvé onze adieux et un parapluie.
 - ➤ **Remettre l’heure et poster quelqu’un à la porte**
   - *Récit* : À l’heure pile, le gardien tient la porte. Et il la tient encore. « Elle est lourde », explique-t-il, très rouge.
-  - La fois suivante, **Zélie** : Le gardien de la petite gare tient toujours sa porte un peu trop longtemps. J’ai vérifié : elle n’est pas lourde. Je n’ai rien écrit.
+  - La fois suivante, **Matinille** : Le gardien de la petite gare tient toujours sa porte un peu trop longtemps. J’ai vérifié : elle n’est pas lourde. Je n’ai rien écrit.
 
 Au retour :
 
-- **Zélie** : Quatre horloges d’accord entre elles. Écoute. Tout Ostrelle vient de soupirer en même temps.
+- **Matinille** : Quatre horloges d’accord entre elles. Écoute. Tout Ostrelle vient de soupirer en même temps.
 
 ### Le griffon qui ne saute pas
 
 - **Observation** : Veiller sur un jeune Griffon des courants
-- **Confiée par** : Elyon, Crête des Astres, semaines 20 à 52, niveau 15
+- **Confiée par** : Sanlaisse, Crête des Astres, semaines 20 à 52, niveau 15
 - **Récompense** : 12 or, Graine des Courants
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Elyon** : Tous les jeunes griffons ont sauté de la crête, sauf un. Il s’approche, il regarde en bas, il fait semblant d’avoir oublié quelque chose.
+- **Sanlaisse** : Tous les jeunes griffons ont sauté de la crête, sauf un. Il s’approche, il regarde en bas, il fait semblant d’avoir oublié quelque chose.
 
 **L’imprévu.** Le petit s’avance au bord. Il te regarde. Il recule. Il se gratte. Il te regarde encore.
 
 - ➤ **Lui tourner le dos, pour ne pas le gêner**
   - *Récit* : Un courant d’air. Quand tu te retournes, il n’y a plus personne sur le rocher, et un cri ravi au-dessus de ta tête.
-  - La fois suivante, **Elyon** : Le griffon qui ne sautait pas ne se pose plus. Il frôle les gens qui lui tournent le dos. Je crois qu’il vérifie.
+  - La fois suivante, **Sanlaisse** : Le griffon qui ne sautait pas ne se pose plus. Il frôle les gens qui lui tournent le dos. Je crois qu’il vérifie.
 - ➤ **Courir le long du bord en battant des bras**
   - *Récit* : Tu as l’air de quoi ? De quelqu’un qui essaie. Il court aussi. Au bout du rocher, un seul de vous deux s’arrête.
-  - La fois suivante, **Elyon** : On a vu un griffon atterrir en courant, les ailes en moulin. Il a tout pris de toi, même l’arrivée.
+  - La fois suivante, **Sanlaisse** : On a vu un griffon atterrir en courant, les ailes en moulin. Il a tout pris de toi, même l’arrivée.
 
 Au retour :
 
-- **Elyon** : Il vole ! J’écris : « Envol spontané. » Toi et moi, on saura.
+- **Sanlaisse** : Il vole ! J’écris : « Envol spontané. » Toi et moi, on saura.
 
 ### Le perroquet sait des choses
 
 - **Recherche** : Rattraper le perroquet avant le marché
-- **Confiée par** : Plume, Quai des Marées, semaines 23 à 52, niveau 1
+- **Confiée par** : Pépielle, Quai des Marées, semaines 23 à 52, niveau 1
 - **Récompense** : 12 or, Pain de Nervure
 - **Après la quête** : Une lampe tous les vingt pas
 
-- **Plume** : Le perroquet s’est sauvé ! Il répète tout ce qu’il entend aux fenêtres. Tout ! Hier, il était devant chez la boulangère. Faut courir !
+- **Pépielle** : Le perroquet s’est sauvé ! Il répète tout ce qu’il entend aux fenêtres. Tout ! Hier, il était devant chez la boulangère. Faut courir !
 
 **L’imprévu.** Tu le coinces sur l’enseigne du marché. Cent personnes lèvent la tête. Il prend sa respiration.
 
 - ➤ **Crier ton secret avant lui**
   - *Récit* : Un silence. Puis quelqu’un crie le sien. Puis un autre. À midi, il n’y a plus un seul secret sur la place, et le perroquet boude.
-  - La fois suivante, **Plume** : Depuis la matinée des secrets, les grands se disent bonjour bizarrement. Mais plus gentiment. Moi, j’avais dit que j’avais peur du noir.
+  - La fois suivante, **Pépielle** : Depuis la matinée des secrets, les grands se disent bonjour bizarrement. Mais plus gentiment. Moi, j’avais dit que j’avais peur du noir.
 - ➤ **Lui offrir une grosse noix**
   - *Récit* : Il mâche. Il te regarde. Il mâche. Cent personnes baissent la tête, soulagées. La boulangère t’offre un gâteau. Un très gros gâteau.
-  - La fois suivante, **Plume** : Le perroquet vient chercher une noix tous les jours. Il commence une phrase, et il attend. C’est du chantage. C’est mon meilleur élève.
+  - La fois suivante, **Pépielle** : Le perroquet vient chercher une noix tous les jours. Il commence une phrase, et il attend. C’est du chantage. C’est mon meilleur élève.
 
 Au retour :
 
-- **Plume** : Il est dans sa cage ! Il a dit un gros mot. Pas un secret, juste un gros mot. C’est moi qui le lui ai appris.
+- **Pépielle** : Il est dans sa cage ! Il a dit un gros mot. Pas un secret, juste un gros mot. C’est moi qui le lui ai appris.
 
 ### Voir dehors
 
 - **Réparation** : Laver quatre fenêtres que personne n’a lavées depuis trente ans (× 4)
-- **Confiée par** : Brune Fauvel, Cindre, semaines 27 à 52, niveau 14
+- **Confiée par** : Enclumine Trempelame, Cindre, semaines 27 à 52, niveau 14
 - **Récompense** : 12 or, Sel des Cendres
 - **Après la quête** : La ville qui tousse
 
-- **Brune** : On ne lave plus les vitres, ici. On dit que ça ne sert à rien. Quatre fenêtres. Montre-leur que ça sert. Commence par la mienne, si tu veux.
+- **Enclumine** : On ne lave plus les vitres, ici. On dit que ça ne sert à rien. Quatre fenêtres. Montre-leur que ça sert. Commence par la mienne, si tu veux.
 
 **L’imprévu.** Derrière la quatrième vitre, un vieux monsieur voit la rue pour la première fois depuis longtemps. Il pointe un doigt, inquiet : « L’arbre ? »
 
 - ➤ **« Il est mort, monsieur. »**
   - *Récit* : Il hoche la tête. Il réfléchit. « Bon. Il y avait de la place pour deux, de toute façon. » Il te donne une graine.
-  - La fois suivante, **Brune** : Le monsieur de la quatrième fenêtre a planté son arbre. Il a la taille d’une fourchette. On fait déjà un détour pour ne pas lui faire d’ombre.
+  - La fois suivante, **Enclumine** : Le monsieur de la quatrième fenêtre a planté son arbre. Il a la taille d’une fourchette. On fait déjà un détour pour ne pas lui faire d’ombre.
 - ➤ **Regarder avec lui, un long moment**
   - *Récit* : Il te raconte l’arbre : sa couleur, son bruit, l’oiseau du haut. À la fin, tu jurerais l’avoir vu.
-  - La fois suivante, **Brune** : Le monsieur de la fenêtre raconte l’arbre à tous ceux qui passent. Les gens lèvent la tête. Il n’y a rien. Ils le voient quand même.
+  - La fois suivante, **Enclumine** : Le monsieur de la fenêtre raconte l’arbre à tous ceux qui passent. Les gens lèvent la tête. Il n’y a rien. Ils le voient quand même.
 
 Au retour :
 
-- **Brune** : Quatre vitres propres. La rue est affreuse. On va pouvoir s’en occuper.
+- **Enclumine** : Quatre vitres propres. La rue est affreuse. On va pouvoir s’en occuper.
 
 ### Ce que les malades ont dit
 
 - **Livraison** : Porter trois messages que les malades ont oubliés (× 3)
-- **Confiée par** : Aldine, Cindre, semaines 34 à 43, niveau 14
+- **Confiée par** : Rémanelle, Cindre, semaines 34 à 43, niveau 14
 - **Récompense** : 12 or, Infusion de Sève
 - **Après la quête** : Quatre cent douze et une
 
-- **Aldine** : Je retiens ce que les gens disent quand ils ont de la fièvre. Je n’ai pas besoin de le noter. Trois messages. Répète-les exactement.
+- **Rémanelle** : Je retiens ce que les gens disent quand ils ont de la fièvre. Je n’ai pas besoin de le noter. Trois messages. Répète-les exactement.
 
 **L’imprévu.** Le dernier message est : « Dites à mon fils qu’il chante faux. » Le fils t’ouvre la porte. Il chantait.
 
 - ➤ **Le répéter exactement**
   - *Récit* : Il éclate de rire, et il s’essuie les yeux. « C’est ce qu’il me disait tous les soirs, avant d’éteindre. »
-  - La fois suivante, **Aldine** : Le fils qui chante faux est venu au dispensaire. Il a chanté pour son père. C’était horrible. Personne n’a toussé pendant une heure.
+  - La fois suivante, **Rémanelle** : Le fils qui chante faux est venu au dispensaire. Il a chanté pour son père. C’était horrible. Personne n’a toussé pendant une heure.
 - ➤ **« Il aime vous entendre chanter. »**
-  - **Aldine** : Ce n’est pas ce qu’il a dit. … C’est ce qu’il voulait dire. Tu as triché. Refais-le.
-  - La fois suivante, **Aldine** : La dernière fois, tu as traduit un message. Je m’en souviens, évidemment. J’en ai un autre à traduire. Il est encore plus malpoli.
+  - **Rémanelle** : Ce n’est pas ce qu’il a dit. … C’est ce qu’il voulait dire. Tu as triché. Refais-le.
+  - La fois suivante, **Rémanelle** : La dernière fois, tu as traduit un message. Je m’en souviens, évidemment. J’en ai un autre à traduire. Il est encore plus malpoli.
 
 Au retour :
 
-- **Aldine** : Trois messages, trois réponses. Je les garde toutes. C’est moins lourd, quand on sait qu’elles sont arrivées.
+- **Rémanelle** : Trois messages, trois réponses. Je les garde toutes. C’est moins lourd, quand on sait qu’elles sont arrivées.
 
 ### La liste du soir
 
 - **Recherche** : Finir trois courses commencées il y a longtemps (× 3)
-- **Confiée par** : Odrel, Cindre, semaines 36 à 52, niveau 14
+- **Confiée par** : Finijour, Cindre, semaines 36 à 52, niveau 14
 - **Récompense** : 12 or, Fragment de Strate
 - **Après la quête** : La fin de la journée
 
-- **Odrel** : J’avais une liste dans la poche, le jour où je suis descendu. Pain, clou, parapluie. Les magasins ont bougé. La liste, non. Tu m’accompagnes ?
+- **Finijour** : J’avais une liste dans la poche, le jour où je suis descendu. Pain, clou, parapluie. Les magasins ont bougé. La liste, non. Tu m’accompagnes ?
 
-**L’imprévu.** Au dos de la liste, une quatrième ligne, presque effacée : « Dire à Maro que ». Rien après. Odrel la regarde comme une marche qui manque.
+**L’imprévu.** Au dos de la liste, une quatrième ligne, presque effacée : « Dire à Mailleroc que ». Rien après. Finijour la regarde comme une marche qui manque.
 
-- ➤ **Proposer d’aller voir Maro quand même**
-  - **Odrel** : « Maro, j’ai quelque chose à te dire, et j’ai oublié quoi. » … Il va rire. Il va rire pendant une heure. C’est peut-être ça que je voulais lui dire.
-  - La fois suivante, **Odrel** : Maro a ri. Pendant deux heures. Après, il a sorti sa propre liste. Dernière ligne : « Demander à Odrel ce qu’il voulait me dire. »
+- ➤ **Proposer d’aller voir Mailleroc quand même**
+  - **Finijour** : « Mailleroc, j’ai quelque chose à te dire, et j’ai oublié quoi. » … Il va rire. Il va rire pendant une heure. C’est peut-être ça que je voulais lui dire.
+  - La fois suivante, **Finijour** : Mailleroc a ri. Pendant deux heures. Après, il a sorti sa propre liste. Dernière ligne : « Demander à Finijour ce qu’il voulait me dire. »
 - ➤ **Lui tendre un crayon**
   - *Récit* : Il réfléchit longtemps. Il écrit. Il plie la liste avant que tu puisses lire. « Je suis en retard, dit-il, mais la phrase est meilleure. »
-  - La fois suivante, **Odrel** : J’ai donné la liste à Maro. Il l’a encadrée, à l’envers, pour que personne ne lise. Il la retourne quand il croit que je dors.
+  - La fois suivante, **Finijour** : J’ai donné la liste à Mailleroc. Il l’a encadrée, à l’envers, pour que personne ne lise. Il la retourne quand il croit que je dors.
 
 Au retour :
 
-- **Odrel** : Pain, clou, parapluie. Voilà. Ma journée est finie. … Tu sais quoi ? Il est encore tôt.
+- **Finijour** : Pain, clou, parapluie. Voilà. Ma journée est finie. … Tu sais quoi ? Il est encore tôt.
 
 ### À quoi sert un parapluie
 
 - **Entraînement** : Montrer à trois familles de Halmyre comment ouvrir un parapluie (× 3)
-- **Confiée par** : Ilévane, Halmyre, semaines 40 à 52, niveau 17
+- **Confiée par** : Marésonée, Halmyre, semaines 40 à 52, niveau 17
 - **Récompense** : 12 or, Eau de source
 - **Après la quête** : La première garde
 
-- **Ilévane** : Nous en avons quarante mille. Là-haut, on en a ouvert. Ici, personne n’ose : à l’intérieur, cela porte malheur, et nous sommes toujours à l’intérieur.
+- **Marésonée** : Nous en avons quarante mille. Là-haut, on en a ouvert. Ici, personne n’ose : à l’intérieur, cela porte malheur, et nous sommes toujours à l’intérieur.
 
 **L’imprévu.** Au premier déclic, toute la rue se jette au sol. Un enfant, lui, reste debout. Il regarde la grande fleur noire. « Encore », dit-il.
 
 - ➤ **L’ouvrir encore**
   - *Récit* : Clac. Clac. La rue se relève, une personne après l’autre. À midi, quarante parapluies s’ouvrent ensemble, et quelqu’un pleure de rire.
-  - La fois suivante, **Ilévane** : Tous les midis, notre rue ouvre ses parapluies. Il ne pleut pas. Il n’a jamais plu. C’est devenu le meilleur moment de la journée.
+  - La fois suivante, **Marésonée** : Tous les midis, notre rue ouvre ses parapluies. Il ne pleut pas. Il n’a jamais plu. C’est devenu le meilleur moment de la journée.
 - ➤ **Donner le parapluie à l’enfant**
   - *Récit* : Il le tient à deux mains. Il court. Le parapluie se retourne. Un silence terrible. Puis il annonce : « Il sait faire autre chose ! »
-  - La fois suivante, **Ilévane** : L’enfant au parapluie a ouvert une école. Il a sept ans. Il enseigne l’ouverture, la fermeture et le retournement. Les adultes redoublent.
+  - La fois suivante, **Marésonée** : L’enfant au parapluie a ouvert une école. Il a sept ans. Il enseigne l’ouverture, la fermeture et le retournement. Les adultes redoublent.
 
 Au retour :
 
-- **Ilévane** : Nous retiendrons ceci : une chose peut servir à attendre la pluie, et aussi à ne pas l’attendre. Je l’écris dans les consignes.
+- **Marésonée** : Nous retiendrons ceci : une chose peut servir à attendre la pluie, et aussi à ne pas l’attendre. Je l’écris dans les consignes.
 
 ### Ceux qui n’arrivent pas à dormir
 
 - **Soin** : Veiller trois gardes qui ne savent plus se reposer (× 3)
-- **Confiée par** : Ovelle, Halmyre, semaines 40 à 52, niveau 17
+- **Confiée par** : Bercelaine, Halmyre, semaines 40 à 52, niveau 17
 - **Récompense** : 12 or, Bouillon d’Ambre
 - **Après la quête** : La première garde
 
-- **Ovelle** : On les a relevés. On leur a dit : dormez. Ils sont couchés tout habillés, les chaussures lacées. Va t’asseoir à côté. Parle de choses sans importance.
+- **Bercelaine** : On les a relevés. On leur a dit : dormez. Ils sont couchés tout habillés, les chaussures lacées. Va t’asseoir à côté. Parle de choses sans importance.
 
 **L’imprévu.** Le troisième garde te demande, très poliment : « Qu’est-ce qu’on fait, après ? »
 
 - ➤ **« Rien. On dort, et puis c’est demain. »**
   - *Récit* : « Et demain ? » Rien de spécial. « Rien de spécial », répète-t-il, comme le nom d’un pays. Il délace ses chaussures.
-  - La fois suivante, **Ovelle** : Le garde qui demandait « et après ? » a dormi jusqu’à midi. Il s’est levé furieux. Puis il s’est recouché. Je suis si contente.
+  - La fois suivante, **Bercelaine** : Le garde qui demandait « et après ? » a dormi jusqu’à midi. Il s’est levé furieux. Puis il s’est recouché. Je suis si contente.
 - ➤ **Lui faire une liste pour demain**
   - *Récit* : Un : se lever tard. Deux : regarder quelque chose. Trois : recommencer. Il la plie sous son oreiller, et ferme un œil. Puis l’autre.
-  - La fois suivante, **Ovelle** : Toute la rue a demandé une liste comme la sienne. Le point deux fait débat. On regarde beaucoup de choses, à Halmyre, en ce moment.
+  - La fois suivante, **Bercelaine** : Toute la rue a demandé une liste comme la sienne. Le point deux fait débat. On regarde beaucoup de choses, à Halmyre, en ce moment.
 
 Au retour :
 
-- **Ovelle** : Trois qui dorment. Écoute-les ronfler. J’ai attendu ce bruit toute ma vie.
+- **Bercelaine** : Trois qui dorment. Écoute-les ronfler. J’ai attendu ce bruit toute ma vie.
 
 ### Dessiner dans le vent
 
 - **Relevé** : Relever trois points de la Crête, malgré le vent (× 3)
-- **Confiée par** : Nacre, Crête des Astres, semaines 40 à 52, niveau 17
+- **Confiée par** : Désastride, Crête des Astres, semaines 40 à 52, niveau 17
 - **Récompense** : 12 or, Graine des Courants
 - **Après la quête** : Les étoiles qui ne bougent pas
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Nacre** : Trois relevés, là-haut. Le vent prend les feuilles, les crayons et parfois les gens. Attache les trois.
+- **Désastride** : Trois relevés, là-haut. Le vent prend les feuilles, les crayons et parfois les gens. Attache les trois.
 
 **L’imprévu.** Le vent t’arrache une page. Au lieu de s’envoler, elle revient, se plaque contre ta figure, et repart. Elle insiste.
 
 - ➤ **Suivre la page**
   - *Récit* : Elle te mène à un creux abrité. Cent feuilles y sont coincées. Cent ans de relevés perdus, tous de mains différentes.
-  - La fois suivante, **Nacre** : J’ai recopié les cent feuilles du creux. L’une d’elles est de ma grand-mère. Elle se plaignait déjà du vent.
+  - La fois suivante, **Désastride** : J’ai recopié les cent feuilles du creux. L’une d’elles est de ma grand-mère. Elle se plaignait déjà du vent.
 - ➤ **La laisser partir et recommencer**
   - *Récit* : Le deuxième dessin est meilleur. Au-dessus de toi, la première version tourne encore, comme quelqu’un qui relit.
-  - La fois suivante, **Nacre** : Un pêcheur a rapporté ta page perdue. Il avait ajouté un bateau au milieu. Il a raison, ça manquait.
+  - La fois suivante, **Désastride** : Un pêcheur a rapporté ta page perdue. Il avait ajouté un bateau au milieu. Il a raison, ça manquait.
 
 Au retour :
 
-- **Nacre** : Trois points justes. Et de l’herbe dans les cheveux. Les relevés sans herbe dans les cheveux, je m’en méfie.
+- **Désastride** : Trois points justes. Et de l’herbe dans les cheveux. Les relevés sans herbe dans les cheveux, je m’en méfie.
 
 ### Trois éclats, et puis ce que tu veux
 
 - **Coup de main** : Envoyer le bonsoir d’Oréa à l’heure dite
-- **Confiée par** : Nacre, Observatoire d’Oréa, semaines 43 à 52, niveau 8
+- **Confiée par** : Désastride, Observatoire d’Oréa, semaines 43 à 52, niveau 8
 - **Récompense** : 12 or, Éclat de jade
 - **Après la quête** : Les étoiles qui ne bougent pas
 
-- **Nacre** : Ce soir, c’est toi qui envoies le bonsoir. Trois éclats. Et puis ce que tu veux, mais court : l’huile coûte cher, et Cindre lit lentement.
+- **Désastride** : Ce soir, c’est toi qui envoies le bonsoir. Trois éclats. Et puis ce que tu veux, mais court : l’huile coûte cher, et Cindre lit lentement.
 
 **L’imprévu.** Avant que tu commences, une cité clignote. Ce n’est pas un bonsoir. C’est : « Dites, vous, ça va ? »
 
 - ➤ **Répondre pour de vrai**
-  - *Récit* : Tu envoies tout : la fuite du toit, le genou de Brisequille, la soupe trop salée. Les autres lumières clignotent longtemps. On dirait qu’elles rient.
-  - La fois suivante, **Nacre** : Ton message sur la soupe a fait le tour des huit cités. On m’en demande des nouvelles tous les soirs. Elle va mieux. J’ai transmis.
+  - *Récit* : Tu envoies tout : la fuite du toit, le genou de Toisefond, la soupe trop salée. Les autres lumières clignotent longtemps. On dirait qu’elles rient.
+  - La fois suivante, **Désastride** : Ton message sur la soupe a fait le tour des huit cités. On m’en demande des nouvelles tous les soirs. Elle va mieux. J’ai transmis.
 - ➤ **« Et vous ? »**
-  - *Récit* : Un silence. Une lumière, puis une autre, puis toutes. Cela dure jusqu’à l’aube. Nacre n’a plus d’huile, plus de page, et un sourire immense.
-  - La fois suivante, **Nacre** : Depuis ton « Et vous ? », j’ai commandé un deuxième tonneau d’huile. Et des cahiers. Et un tabouret plus confortable.
+  - *Récit* : Un silence. Une lumière, puis une autre, puis toutes. Cela dure jusqu’à l’aube. Désastride n’a plus d’huile, plus de page, et un sourire immense.
+  - La fois suivante, **Désastride** : Depuis ton « Et vous ? », j’ai commandé un deuxième tonneau d’huile. Et des cahiers. Et un tabouret plus confortable.
 
 Au retour :
 
-- **Nacre** : Bonsoir envoyé, bonsoir reçu. Trente ans que j’écoute des étoiles mortes. Elles étaient seulement polies.
+- **Désastride** : Bonsoir envoyé, bonsoir reçu. Trente ans que j’écoute des étoiles mortes. Elles étaient seulement polies.
 
 ### « Tu peux me passer le sel ? »
 
 - **Entraînement** : Apprendre à trois gardes à demander quelque chose (× 3)
-- **Confiée par** : Aurèle, Vesperine, semaines 45 à 52, niveau 19
+- **Confiée par** : Tiendebout, Vesperine, semaines 45 à 52, niveau 19
 - **Récompense** : 12 or, Pain de Nervure
 - **Après la quête** : Huit chaises
 
-- **Aurèle** : Exercice : demander le sel, à table. Trois gardes volontaires. Enfin, désignés. Ils tiendraient un mur pendant neuf mois. Le sel, ils n’y arrivent pas.
+- **Tiendebout** : Exercice : demander le sel, à table. Trois gardes volontaires. Enfin, désignés. Ils tiendraient un mur pendant neuf mois. Le sel, ils n’y arrivent pas.
 
 **L’imprévu.** La troisième garde regarde le sel. Elle mange sans sel depuis onze ans. Elle ouvre la bouche. Elle la referme. Elle tend la main, et elle renverse l’eau.
 
 - ➤ **Attendre, sans pousser la salière**
   - *Récit* : Le silence dure. La soupe refroidit. Puis, d’une toute petite voix : « Le sel. … S’il te plaît. » Toute la table se lève et applaudit.
-  - La fois suivante, **Aurèle** : La garde au sel demande tout, maintenant. Le sel, l’heure, une couverture. Hier, elle a demandé pourquoi. On n’avait jamais entendu ça ici.
+  - La fois suivante, **Tiendebout** : La garde au sel demande tout, maintenant. Le sel, l’heure, une couverture. Hier, elle a demandé pourquoi. On n’avait jamais entendu ça ici.
 - ➤ **Lui demander le pain**
   - *Récit* : Elle te le passe aussitôt, soulagée. Elle regarde sa main. « C’est tout ? C’est ça, demander ? » Elle regarde le sel. « Le sel, alors. »
-  - La fois suivante, **Aurèle** : On fait l’exercice du pain avec tout le monde. On demande d’abord, pour montrer que personne ne meurt. Pour l’instant, personne n’est mort.
+  - La fois suivante, **Tiendebout** : On fait l’exercice du pain avec tout le monde. On demande d’abord, pour montrer que personne ne meurt. Pour l’instant, personne n’est mort.
 
 Au retour :
 
-- **Aurèle** : Trois gardes, trois salières. J’ai aussi une question. Je m’exerce. … Comment tu vas ? Voilà. C’était l’exercice. Comment tu vas ?
+- **Tiendebout** : Trois gardes, trois salières. J’ai aussi une question. Je m’exerce. … Comment tu vas ? Voilà. C’était l’exercice. Comment tu vas ?
 
 ## À deux
 
@@ -1350,307 +1350,307 @@ Au retour :
 ### Au même instant
 
 - **Coup de main** : Faire sonner la grande plaque de mue, à deux
-- **Confiée par** : Alizée, Hauteurs d’Oréa, semaines 1 à 52, niveau 1
+- **Confiée par** : Taisebrise, Hauteurs d’Oréa, semaines 1 à 52, niveau 1
 - **Récompense** : 16 or, Éclat de jade, Fibre de Nervure
 
-- **Alizée** : La grande plaque ne sonne que si deux personnes la frappent au même instant. Au même instant, ai-je dit. On croit toujours que c’est facile.
+- **Taisebrise** : La grande plaque ne sonne que si deux personnes la frappent au même instant. Au même instant, ai-je dit. On croit toujours que c’est facile.
 
 **L’imprévu.** Au vingtième essai, vous frappez enfin ensemble. La plaque sonne. Et, très loin, quelque chose sonne en retour, un ton plus bas.
 
 - ➤ **Frapper encore, pour répondre**
   - *Récit* : Vous refrappez. Cela répond. Vous refrappez. Cela répond plus vite. À la fin, on ne sait plus qui a commencé.
-  - La fois suivante, **Alizée** : On m’a demandé de quand datait la danse de la plaque. J’ai répondu : de votre visite. Mes élèves la trouvent déjà trop difficile.
+  - La fois suivante, **Taisebrise** : On m’a demandé de quand datait la danse de la plaque. J’ai répondu : de votre visite. Mes élèves la trouvent déjà trop difficile.
 - ➤ **Ne plus bouger, et écouter**
-  - **Alizée** : Chut. … Chut. … Cinquante ans que je l’attendais, celle-là. Vous serez au moins deux à pouvoir le raconter.
-  - La fois suivante, **Alizée** : Depuis ce jour, je monte écouter à la même heure. Elle n’a pas recommencé. J’y retourne. C’est une très bonne raison de monter.
+  - **Taisebrise** : Chut. … Chut. … Cinquante ans que je l’attendais, celle-là. Vous serez au moins deux à pouvoir le raconter.
+  - La fois suivante, **Taisebrise** : Depuis ce jour, je monte écouter à la même heure. Elle n’a pas recommencé. J’y retourne. C’est une très bonne raison de monter.
 
 Au retour :
 
-- **Alizée** : Vos mains vont vibrer jusqu’à demain. C’est normal. Ne signez rien d’important.
+- **Taisebrise** : Vos mains vont vibrer jusqu’à demain. C’est normal. Ne signez rien d’important.
 
 ### Les yeux fermés
 
 - **Relevé** : Vérifier un sentier pour quelqu’un qui ne voit plus
-- **Confiée par** : Nyra, Sentiers d’Ambre, semaines 1 à 52, niveau 1
+- **Confiée par** : Nordévie, Sentiers d’Ambre, semaines 1 à 52, niveau 1
 - **Récompense** : 16 or, Fibre de Nervure, Ration des Veilleurs
 
-- **Nyra** : Un vieil ami ne voit plus, et il refuse de rester chez lui. Une personne se bande les yeux, l’autre la guide. Si ça passe pour vous, ça passera pour lui.
+- **Nordévie** : Un vieil ami ne voit plus, et il refuse de rester chez lui. Une personne se bande les yeux, l’autre la guide. Si ça passe pour vous, ça passera pour lui.
 
 **L’imprévu.** Le sentier a tourné pendant que vous parliez. La personne aux yeux ouverts ne reconnaît plus rien. L’autre lève la main : « La sève est à gauche. »
 
 - ➤ **Échanger le bandeau**
   - *Récit* : Le monde entier change de place. Cela sent la résine, la pluie d’hier, le pain de quelqu’un. Vous arrivez sans avoir regardé une seule fois.
-  - La fois suivante, **Nyra** : Mon ami a fait votre sentier. Il dit que vous avez laissé un fou rire au troisième virage. Il s’y arrête.
+  - La fois suivante, **Nordévie** : Mon ami a fait votre sentier. Il dit que vous avez laissé un fou rire au troisième virage. Il s’y arrête.
 - ➤ **Fermer aussi les yeux**
-  - *Récit* : Main dans la main, un pas après l’autre. Vous touchez enfin une porte. Quelqu’un ouvre. « Vous êtes en avance », dit Nyra.
-  - La fois suivante, **Nyra** : J’ai noté votre sentier : « À faire à deux, les yeux fermés. » C’est devenu le plus fréquenté de ma carte. Je n’y mets plus de panneaux.
+  - *Récit* : Main dans la main, un pas après l’autre. Vous touchez enfin une porte. Quelqu’un ouvre. « Vous êtes en avance », dit Nordévie.
+  - La fois suivante, **Nordévie** : J’ai noté votre sentier : « À faire à deux, les yeux fermés. » C’est devenu le plus fréquenté de ma carte. Je n’y mets plus de panneaux.
 
 Au retour :
 
-- **Nyra** : Bien. J’ajoute une corde dans la descente et un banc à la moitié. Et une clochette, parce que mon ami aime arriver en fanfare.
+- **Nordévie** : Bien. J’ajoute une corde dans la descente et un banc à la moitié. Et une clochette, parce que mon ami aime arriver en fanfare.
 
 ### Un gâteau à deux poignées
 
 - **Livraison** : Porter un gâteau géant à travers la foule, à deux
-- **Confiée par** : Tovan, Refuge des Nervures, semaines 2 à 52, niveau 1
+- **Confiée par** : Gîtelain, Refuge des Nervures, semaines 2 à 52, niveau 1
 - **Récompense** : 16 or, Pain de Nervure, Éclat de jade
 
-- **Tovan** : C’est un gâteau d’anniversaire. Il fait la taille d’une porte. La commande dit « pour quelqu’un », avec une adresse. Deux poignées, pas de gestes brusques.
+- **Gîtelain** : C’est un gâteau d’anniversaire. Il fait la taille d’une porte. La commande dit « pour quelqu’un », avec une adresse. Deux poignées, pas de gestes brusques.
 
 **L’imprévu.** À l’adresse, un monsieur ouvre. « Un anniversaire ? Le mien ? » Il compte sur ses doigts. Il recommence. Il avait complètement oublié.
 
 - ➤ **Chanter sur le palier, très fort**
   - *Récit* : Toutes les portes s’ouvrent. Personne ne savait non plus. On chante faux à chaque étage. Il s’assoit sur une marche, du sucre jusqu’aux sourcils.
-  - La fois suivante, **Tovan** : L’immeuble du gâteau a affiché les anniversaires de tout le monde sur la porte d’entrée. Il y en a un par semaine. J’ai pris un pâtissier de plus.
+  - La fois suivante, **Gîtelain** : L’immeuble du gâteau a affiché les anniversaires de tout le monde sur la porte d’entrée. Il y en a un par semaine. J’ai pris un pâtissier de plus.
 - ➤ **Compter les bougies avec lui**
   - *Récit* : À chaque bougie, il retrouve une année. À la quarante-troisième, il rit tout seul. « Celle-là, dit-il, on va la garder allumée. »
-  - La fois suivante, **Tovan** : Le monsieur du gâteau est passé commander le prochain. Quarante-quatre bougies, dont une déjà allumée. Il est venu à pied, la main devant la flamme.
+  - La fois suivante, **Gîtelain** : Le monsieur du gâteau est passé commander le prochain. Quarante-quatre bougies, dont une déjà allumée. Il est venu à pied, la main devant la flamme.
 
 Au retour :
 
-- **Tovan** : Livré. Il y a deux traces de doigts sur le côté gauche. Je ne dis rien. Je compare, c’est tout.
+- **Gîtelain** : Livré. Il y a deux traces de doigts sur le côté gauche. Je ne dis rien. Je compare, c’est tout.
 
 ### Les deux poignées
 
 - **Entraînement** : Tenir la porte d’Aumelin à deux, pour cinq arrivées (× 5)
-- **Confiée par** : Suzon, Aumelin, semaines 3 à 52, niveau 1
+- **Confiée par** : Tasselise, Aumelin, semaines 3 à 52, niveau 1
 - **Récompense** : 16 or, Éclat de jade, Pain de Nervure
 
-- **Suzon** : Basile a mal au dos, moi au coude. Il faut deux personnes pour les poignées. C’est simple : on tourne ensemble, on sourit ensemble, on ne se vexe pas.
+- **Tasselise** : Soucoupin a mal au dos, moi au coude. Il faut deux personnes pour les poignées. C’est simple : on tourne ensemble, on sourit ensemble, on ne se vexe pas.
 
 **L’imprévu.** Le cinquième s’arrête sur le seuil, son bonnet à la main. « Je suis tout seul, dit-il. On m’a dit qu’il fallait être deux. »
 
 - ➤ **Lâcher la poignée, et entrer à côté de lui**
   - *Récit* : La porte se referme, il faut tout recommencer. Vous entrez à trois, en vous marchant sur les pieds. Il remet son bonnet. À l’envers.
-  - La fois suivante, **Suzon** : Le garçon au bonnet attend derrière la porte, maintenant. Quand quelqu’un arrive sans personne, il dit : « Je vous accompagne. »
+  - La fois suivante, **Tasselise** : Le garçon au bonnet attend derrière la porte, maintenant. Quand quelqu’un arrive sans personne, il dit : « Je vous accompagne. »
 - ➤ **Lui confier une des deux poignées**
   - *Récit* : Il est trop petit. Il monte sur une caisse, il tourne, la porte s’ouvre. Il n’entre plus : il fait entrer les autres.
-  - La fois suivante, **Suzon** : On a engagé le petit à la poignée de droite. Basile dit qu’il ne prend pas sa retraite. Il prend du recul.
+  - La fois suivante, **Tasselise** : On a engagé le petit à la poignée de droite. Soucoupin dit qu’il ne prend pas sa retraite. Il prend du recul.
 
 Au retour :
 
-- **Suzon** : Cinq arrivées, et personne tout seul. Ça paraît facile, dit comme ça. Asseyez-vous. Ensemble, voyons.
+- **Tasselise** : Cinq arrivées, et personne tout seul. Ça paraît facile, dit comme ça. Asseyez-vous. Ensemble, voyons.
 
 ### La caravane la plus lente du monde
 
 - **Escorte** : Escorter une caravane fragile jusqu’au refuge
-- **Confiée par** : Nyra, Sentiers d’Ambre, semaines 3 à 52, niveau 2
+- **Confiée par** : Nordévie, Sentiers d’Ambre, semaines 3 à 52, niveau 2
 - **Récompense** : 16 or, Pain de Nervure, Eau de source
 
-- **Nyra** : Elle transporte des œufs. Quatre mille. À deux, vous marchez devant et vous enlevez les cailloux. Tous les cailloux.
+- **Nordévie** : Elle transporte des œufs. Quatre mille. À deux, vous marchez devant et vous enlevez les cailloux. Tous les cailloux.
 
 **L’imprévu.** Un œuf se fend. Quelque chose, dedans, frappe trois petits coups.
 
 - ➤ **Le mettre sous ton manteau**
   - *Récit* : Il éclôt au virage suivant. C’est un canard. Il marche en tête. La caravane accélère.
-  - La fois suivante, **Nyra** : Le canard est devenu chef de caravane. Il mord ceux qui traînent. On n’a jamais été aussi ponctuels.
+  - La fois suivante, **Nordévie** : Le canard est devenu chef de caravane. Il mord ceux qui traînent. On n’a jamais été aussi ponctuels.
 - ➤ **Prévenir la conductrice**
   - *Récit* : Elle s’arrête. Toute la caravane s’arrête. On attend ensemble, sans un mot. C’est un canard. On applaudit.
-  - La fois suivante, **Nyra** : La conductrice aux œufs fait une halte à chaque éclosion, maintenant. Elle arrive avec deux jours de retard et trente canards.
+  - La fois suivante, **Nordévie** : La conductrice aux œufs fait une halte à chaque éclosion, maintenant. Elle arrive avec deux jours de retard et trente canards.
 
 Au retour :
 
-- **Nyra** : Trois mille neuf cent quatre-vingt-dix-neuf œufs, et un canard. J’écris : « Complet. »
+- **Nordévie** : Trois mille neuf cent quatre-vingt-dix-neuf œufs, et un canard. J’écris : « Complet. »
 
 ### Attention au pied
 
 - **Garde** : Vider un pas d’eau avant que le Titan n’y remette le pied
-- **Confiée par** : Nyra, Le Sillon, semaines 4 à 52, niveau 6
+- **Confiée par** : Nordévie, Le Sillon, semaines 4 à 52, niveau 6
 - **Récompense** : 16 or, Pain de Nervure, Fibre de Nervure
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Nyra** : Un Titan repose presque toujours le pied dans le même trou. Et le trou est plein de canards. Une personne à la cloche, une dans l’eau. Choisissez.
+- **Nordévie** : Un Titan repose presque toujours le pied dans le même trou. Et le trou est plein de canards. Une personne à la cloche, une dans l’eau. Choisissez.
 
 **L’imprévu.** Tout le monde est sorti, sauf un caneton. Il fixe l’énorme patte qui descend. Il a l’air de la trouver très bien.
 
 - ➤ **Plonger à deux pour le chercher**
   - *Récit* : Vous plongez ensemble, vous ressortez ensemble. La patte se pose. La vague vous ramène sur la berge, un caneton sur la tête de quelqu’un.
-  - La fois suivante, **Nyra** : Le caneton vous cherche, depuis l’autre fois. Il a suivi trois caravanes, un notaire et une brouette. Je lui ai dit que vous repasseriez.
+  - La fois suivante, **Nordévie** : Le caneton vous cherche, depuis l’autre fois. Il a suivi trois caravanes, un notaire et une brouette. Je lui ai dit que vous repasseriez.
 - ➤ **Sonner, et taper du pied, vous aussi**
   - *Récit* : Vous tapez du pied, en mesure. Le caneton aussi. Là-haut, l’énorme patte hésite, puis se pose un peu à côté. Exprès.
-  - La fois suivante, **Nyra** : Il y a une empreinte de travers, sur Le Sillon. Un Titan a fait un écart. Les savants cherchent pourquoi. Sur ma carte, j’ai dessiné un canard.
+  - La fois suivante, **Nordévie** : Il y a une empreinte de travers, sur Le Sillon. Un Titan a fait un écart. Les savants cherchent pourquoi. Sur ma carte, j’ai dessiné un canard.
 
 Au retour :
 
-- **Nyra** : Personne n’a été mouillé. Enfin, si. Vous. C’est un très bon résultat.
+- **Nordévie** : Personne n’a été mouillé. Enfin, si. Vous. C’est un très bon résultat.
 
 ### Les gamelles chaudes
 
 - **Livraison** : Porter quatre repas chauds aux gardes de cendre (× 4)
-- **Confiée par** : Maro, Dessous d’Oréa, semaines 5 à 37, niveau 4
+- **Confiée par** : Mailleroc, Dessous d’Oréa, semaines 5 à 37, niveau 4
 - **Récompense** : 16 or, Fragment de Strate, Pain de Nervure
 - **Après la quête** : Sous Oréa
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Maro** : Ils gardent des gamelles vides à la ceinture. Moi, j’en ai des pleines. À deux : une personne tend la soupe, l’autre tend le bouclier.
+- **Mailleroc** : Ils gardent des gamelles vides à la ceinture. Moi, j’en ai des pleines. À deux : une personne tend la soupe, l’autre tend le bouclier.
 
 **L’imprévu.** Le quatrième garde prend la gamelle, la regarde, et vous la rend. Il montre un autre garde, assis plus loin, tout au fond.
 
 - ➤ **Servir d’abord l’autre**
   - *Récit* : L’autre mange. Le premier attend, très droit, jusqu’à la dernière cuillère. Puis il tend sa gamelle.
-  - La fois suivante, **Maro** : Ils se passent leurs gamelles, en bas. Le plus vieux d’abord. Ils n’ont plus de noms, et ils ont encore de bonnes manières.
+  - La fois suivante, **Mailleroc** : Ils se passent leurs gamelles, en bas. Le plus vieux d’abord. Ils n’ont plus de noms, et ils ont encore de bonnes manières.
 - ➤ **Partager en deux, devant lui**
   - *Récit* : Il réfléchit longtemps. Moitié, moitié. Il pousse la plus grosse moitié vers l’autre, en croyant qu’on ne voit pas.
-  - La fois suivante, **Maro** : On m’a demandé des gamelles à deux compartiments. C’est un garde qui a demandé. Avec ses mains. J’ai compris tout de suite.
+  - La fois suivante, **Mailleroc** : On m’a demandé des gamelles à deux compartiments. C’est un garde qui a demandé. Avec ses mains. J’ai compris tout de suite.
 
 Au retour :
 
-- **Maro** : Quatre gamelles vides. Il y en a une de lavée. Je ne sais pas qui a fait ça. J’ai dû m’asseoir.
+- **Mailleroc** : Quatre gamelles vides. Il y en a une de lavée. Je ne sais pas qui a fait ça. J’ai dû m’asseoir.
 
 ### Quand l’un monte, l’autre descend
 
 - **Réparation** : Repeindre le phare dans deux seaux reliés par une corde (× 2)
-- **Confiée par** : Alva, Quai des Marées, semaines 7 à 52, niveau 1
+- **Confiée par** : Lampyrelle, Quai des Marées, semaines 7 à 52, niveau 1
 - **Récompense** : 16 or, Fibre de Nervure, Eau de source
 - **Après la quête** : Le premier qui rit a perdu
 
-- **Alva** : Deux seaux, une corde, une poulie. Quand l’un monte, l’autre descend. Parlez-vous. Mon frère et moi, on a essayé sans : on a repeint la même fenêtre dix fois.
+- **Lampyrelle** : Deux seaux, une corde, une poulie. Quand l’un monte, l’autre descend. Parlez-vous. Mon frère et moi, on a essayé sans : on a repeint la même fenêtre dix fois.
 
-**L’imprévu.** Les deux seaux s’arrêtent à la même hauteur, devant une fenêtre. Derrière, Alva et Evrard boivent le thé, côte à côte, sans dire un mot, ravis.
+**L’imprévu.** Les deux seaux s’arrêtent à la même hauteur, devant une fenêtre. Derrière, Lampyrelle et Luciolin boivent le thé, côte à côte, sans dire un mot, ravis.
 
 - ➤ **Continuer à peindre, l’air de rien**
-  - *Récit* : Alva vous voit. Elle pose un doigt sur ses lèvres. Evrard lève sa tasse. Puis ils se tournent le dos, pour la forme.
-  - La fois suivante, **Alva** : On m’a dit que vous n’aviez rien raconté, pour le thé. Merci. Evrard et moi, on est fâchés. Tous les jours, à quatre heures. Avec des biscuits.
+  - *Récit* : Lampyrelle vous voit. Elle pose un doigt sur ses lèvres. Luciolin lève sa tasse. Puis ils se tournent le dos, pour la forme.
+  - La fois suivante, **Lampyrelle** : On m’a dit que vous n’aviez rien raconté, pour le thé. Merci. Luciolin et moi, on est fâchés. Tous les jours, à quatre heures. Avec des biscuits.
 - ➤ **Frapper au carreau**
   - *Récit* : Ils sursautent. Ils crient en même temps que c’est l’autre qui a commencé. Puis on vous passe deux tasses par la fenêtre.
-  - La fois suivante, **Alva** : Il y a deux tasses de plus sur l’étagère, maintenant. Evrard dit que c’est moi qui les ai mises. Je dis que c’est lui. On ne tranchera pas.
+  - La fois suivante, **Lampyrelle** : Il y a deux tasses de plus sur l’étagère, maintenant. Luciolin dit que c’est moi qui les ai mises. Je dis que c’est lui. On ne tranchera pas.
 
 Au retour :
 
-- **Alva** : Blanc en haut, blanc en bas, et deux traces de main au milieu. On les laisse. C’est l’endroit du croisement.
+- **Lampyrelle** : Blanc en haut, blanc en bas, et deux traces de main au milieu. On les laisse. C’est l’endroit du croisement.
 
 ### Mandibules
 
 - **Chasse** : Éloigner quatre Mâche-Cendres de la route (× 4)
-- **Confiée par** : Draven, Ravin des Cendres, semaines 7 à 52, niveau 6
+- **Confiée par** : Cousemur, Ravin des Cendres, semaines 7 à 52, niveau 6
 - **Récompense** : 16 or, Sel des Cendres, Fragment de Strate
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Draven** : Ils ont mis leur nid au milieu de la route. À deux, vous leur expliquez que c’est une route. Avec les mains.
+- **Cousemur** : Ils ont mis leur nid au milieu de la route. À deux, vous leur expliquez que c’est une route. Avec les mains.
 
 **L’imprévu.** Sous le nid, la roche est chaude. Ils n’ont pas choisi la route. Ils ont choisi l’endroit le plus doux du ravin, pour leurs œufs.
 
 - ➤ **Dévier la route de dix pas**
   - *Récit* : Dix pas, trois piquets. Les caravanes râlent, puis ralentissent pour regarder les petits.
-  - La fois suivante, **Draven** : La route fait une bosse autour du nid. On l’appelle la Bosse. C’est devenu un lieu de rendez-vous.
+  - La fois suivante, **Cousemur** : La route fait une bosse autour du nid. On l’appelle la Bosse. C’est devenu un lieu de rendez-vous.
 - ➤ **Déplacer le nid, pierre chaude comprise**
   - *Récit* : À quatre bras, pas à pas. Les parents vous encadrent en grinçant, comme des déménageurs très soucieux.
-  - La fois suivante, **Draven** : Les Mâche-Cendres ont adopté le nouvel endroit. Ils ont gardé la pierre. Et un de vos gants.
+  - La fois suivante, **Cousemur** : Les Mâche-Cendres ont adopté le nouvel endroit. Ils ont gardé la pierre. Et un de vos gants.
 
 Au retour :
 
-- **Draven** : Route dégagée. Vous sentez le brûlé. Ça vous va bien.
+- **Cousemur** : Route dégagée. Vous sentez le brûlé. Ça vous va bien.
 
 ### Chacun son crochet
 
 - **Sauvetage** : Raccompagner quatre masques errants jusqu’à leur crochet (× 4)
-- **Confiée par** : Elyon, Galerie des Murmures, semaines 9 à 52, niveau 6
+- **Confiée par** : Sanlaisse, Galerie des Murmures, semaines 9 à 52, niveau 6
 - **Récompense** : 16 or, Éclat de jade, Fibre de Nervure
 - **Après la quête** : Les Portes Oubliées
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Elyon** : Ils ne sont pas méchants, ils sont sortis. Une personne les distrait, l’autre les porte. N’en mettez pas un sur la tête. Même pour rire. Surtout pour rire.
+- **Sanlaisse** : Ils ne sont pas méchants, ils sont sortis. Une personne les distrait, l’autre les porte. N’en mettez pas un sur la tête. Même pour rire. Surtout pour rire.
 
 **L’imprévu.** Le dernier masque refuse son crochet. Il en montre un autre, à côté d’un masque de petite fille.
 
 - ➤ **Changer les crochets de place**
   - *Récit* : Les deux masques sont côte à côte. Rien ne bouge. Il fait simplement plus chaud dans ce coin de la salle.
-  - La fois suivante, **Elyon** : Depuis l’échange des crochets, ces deux masques ne sortent plus. J’ai posé une lampe entre eux. Ils l’éteignent à neuf heures.
+  - La fois suivante, **Sanlaisse** : Depuis l’échange des crochets, ces deux masques ne sortent plus. J’ai posé une lampe entre eux. Ils l’éteignent à neuf heures.
 - ➤ **Demander d’abord à la petite fille**
   - *Récit* : Le petit masque hoche la tête. Très vite. Plusieurs fois. Il faut le rattraper.
-  - La fois suivante, **Elyon** : Les masques se rendent visite, maintenant. J’ai dû afficher des heures. Ils sont plus polis que mes collègues.
+  - La fois suivante, **Sanlaisse** : Les masques se rendent visite, maintenant. J’ai dû afficher des heures. Ils sont plus polis que mes collègues.
 
 Au retour :
 
-- **Elyon** : Quatre crochets, quatre visages. Vérifions les nôtres. … Le nez, oui. Les yeux, oui. Parfait.
+- **Sanlaisse** : Quatre crochets, quatre visages. Vérifions les nôtres. … Le nez, oui. Les yeux, oui. Parfait.
 
 ### La bête qui fait la porte
 
 - **Chasse** : Déloger deux Carapaces de scorie d’un passage étroit (× 2)
-- **Confiée par** : Ondrée, Ravin des Cendres, semaines 10 à 52, niveau 8
+- **Confiée par** : Estocandre, Ravin des Cendres, semaines 10 à 52, niveau 8
 - **Récompense** : 16 or, Fragment de Strate, Sel des Cendres
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Ondrée** : Elles ferment leurs plaques, et elles attendent. On ne force pas une Carapace. On l’ennuie. L’un frappe, l’autre bâille. Puis on échange.
+- **Estocandre** : Elles ferment leurs plaques, et elles attendent. On ne force pas une Carapace. On l’ennuie. L’un frappe, l’autre bâille. Puis on échange.
 
-**L’imprévu.** La seconde s’est refermée sur l’épée d’une élève d’Ondrée. L’élève tient encore la poignée. Depuis ce matin. Elle ne veut pas en parler.
+**L’imprévu.** La seconde s’est refermée sur l’épée d’une élève d’Estocandre. L’élève tient encore la poignée. Depuis ce matin. Elle ne veut pas en parler.
 
 - ➤ **Chatouiller la Carapace**
   - *Récit* : Un frisson de métal. Un bruit de casseroles. Elle s’ouvre d’un coup, l’épée tombe, et tout le monde fait semblant que c’était prévu.
-  - La fois suivante, **Ondrée** : J’ai ajouté le chatouillis au programme de deuxième année. Personne ne me croyait. Il a fallu une démonstration.
+  - La fois suivante, **Estocandre** : J’ai ajouté le chatouillis au programme de deuxième année. Personne ne me croyait. Il a fallu une démonstration.
 - ➤ **Attendre avec l’élève**
   - *Récit* : Vous parlez de tout, sauf de l’épée. Au soir, la Carapace bâille, elle s’ouvre, et l’élève met une seconde à lâcher. Elle écoutait la fin.
-  - La fois suivante, **Ondrée** : Mon élève a tenu douze heures, à ce qu’il paraît. Elle dit qu’elle n’était pas seule. C’est exactement la leçon que je n’arrivais pas à donner.
+  - La fois suivante, **Estocandre** : Mon élève a tenu douze heures, à ce qu’il paraît. Elle dit qu’elle n’était pas seule. C’est exactement la leçon que je n’arrivais pas à donner.
 
 Au retour :
 
-- **Ondrée** : Passage ouvert. Vous avez pris votre temps, et personne n’a crié. J’en connais qui mettent dix ans à apprendre ça.
+- **Estocandre** : Passage ouvert. Vous avez pris votre temps, et personne n’a crié. J’en connais qui mettent dix ans à apprendre ça.
 
 ### Des peaux qui marchent
 
 - **Chasse** : Arrêter trois Mues creuses avant qu’elles n’atteignent le chemin (× 3)
-- **Confiée par** : Elyon, Grève des Mues, semaines 13 à 52, niveau 11
+- **Confiée par** : Sanlaisse, Grève des Mues, semaines 13 à 52, niveau 11
 - **Récompense** : 16 or, Plaque de Mue, Fibre de Nervure
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Elyon** : Il n’y a personne dedans. J’insiste. C’est une peau vide, et le vent la fait marcher. Si elle vous dit bonjour, c’est le vent. Répondez quand même, on ne sait jamais.
+- **Sanlaisse** : Il n’y a personne dedans. J’insiste. C’est une peau vide, et le vent la fait marcher. Si elle vous dit bonjour, c’est le vent. Répondez quand même, on ne sait jamais.
 
 **L’imprévu.** La dernière s’arrête devant la mer. Elle a la forme exacte de quelqu’un qui hésite. Le vent, lui, est tombé depuis un moment.
 
 - ➤ **S’asseoir à côté d’elle**
   - *Récit* : Vous regardez les vagues, à trois. Quand le vent revient, elle ne bouge plus. Elle s’est posée, bien à plat, comme un manteau sur un lit.
-  - La fois suivante, **Elyon** : La peau qui hésitait est toujours sur la plage. Des oiseaux nichent dans la manche. Je continue de dire qu’il n’y avait personne. Moins fort.
+  - La fois suivante, **Sanlaisse** : La peau qui hésitait est toujours sur la plage. Des oiseaux nichent dans la manche. Je continue de dire qu’il n’y avait personne. Moins fort.
 - ➤ **La pousser doucement, dans le bon sens**
   - *Récit* : Elle fait trois pas, elle se gonfle, elle s’envole. Au-dessus de l’eau, elle a vraiment l’air de faire un signe.
-  - La fois suivante, **Elyon** : On a vu une peau voler au-dessus du large, une manche levée. J’ai classé cela dans « courants d’air ». Le tiroir est plein.
+  - La fois suivante, **Sanlaisse** : On a vu une peau voler au-dessus du large, une manche levée. J’ai classé cela dans « courants d’air ». Le tiroir est plein.
 
 Au retour :
 
-- **Elyon** : Trois peaux, bien rangées. Je vérifie toujours les poches. Une fois, il y avait un caillou. Rien d’autre. J’y pense souvent.
+- **Sanlaisse** : Trois peaux, bien rangées. Je vérifie toujours les poches. Une fois, il y avait un caillou. Rien d’autre. J’y pense souvent.
 
 ### Courrier entre ennemis
 
 - **Livraison** : Porter une lettre d’un camp à l’autre de la Frontière
-- **Confiée par** : Ondrée, Frontière des Sutures, semaines 15 à 52, niveau 8
+- **Confiée par** : Estocandre, Frontière des Sutures, semaines 15 à 52, niveau 8
 - **Récompense** : 16 or, Plaque de Mue, Ration des Veilleurs
 - **Risque annoncé au tableau** : combat entre joueurs, avec consentement
 
-- **Ondrée** : Deux camps se battent là-bas tous les soirs. Ils s’écrivent. Personne ne doit le savoir. Traversez vite, et à deux : on vous attaquera, au moins par politesse.
+- **Estocandre** : Deux camps se battent là-bas tous les soirs. Ils s’écrivent. Personne ne doit le savoir. Traversez vite, et à deux : on vous attaquera, au moins par politesse.
 
 **L’imprévu.** L’enveloppe s’ouvre toute seule. Dedans : « Même heure demain ? Amène ta sœur, il nous manque quelqu’un à gauche. »
 
 - ➤ **Recoller l’enveloppe et ne rien dire**
   - *Récit* : On lit la lettre devant vous, l’air terrible. « C’est une menace », dit la cheffe. Elle rougit jusqu’aux oreilles.
-  - La fois suivante, **Ondrée** : Les deux camps ont demandé que ce soit encore vous, pour le courrier. Ils disent que vous ne riez pas. Vous riez ?
+  - La fois suivante, **Estocandre** : Les deux camps ont demandé que ce soit encore vous, pour le courrier. Ils disent que vous ne riez pas. Vous riez ?
 - ➤ **Ajouter une ligne : « Et si on mangeait après ? »**
   - *Récit* : Un long silence. Puis une réponse, en lettres énormes : « QUI APPORTE LE PAIN ? »
-  - La fois suivante, **Ondrée** : Les deux camps mangent ensemble après la bataille. La bataille dure moins longtemps. Ils ont faim.
+  - La fois suivante, **Estocandre** : Les deux camps mangent ensemble après la bataille. La bataille dure moins longtemps. Ils ont faim.
 
 Au retour :
 
-- **Ondrée** : Distribué. N’en parlez à personne. J’enseigne là-bas, j’ai besoin qu’ils continuent de se détester correctement.
+- **Estocandre** : Distribué. N’en parlez à personne. J’enseigne là-bas, j’ai besoin qu’ils continuent de se détester correctement.
 
 ### La couturière des failles
 
 - **Chasse** : Couper les fils d’une Veuve des Sutures
-- **Confiée par** : Ondrée, Frontière des Sutures, semaines 16 à 52, niveau 12
+- **Confiée par** : Estocandre, Frontière des Sutures, semaines 16 à 52, niveau 12
 - **Récompense** : 16 or, Sève ambrée, Plaque de Mue
 - **Risque annoncé au tableau** : combat entre joueurs, avec consentement
 
-- **Ondrée** : Elle recoud la faille. C’est utile. Elle recoud aussi les voyageurs. C’est moins utile. Quand un fil brille, l’un baisse la tête et l’autre le coupe.
+- **Estocandre** : Elle recoud la faille. C’est utile. Elle recoud aussi les voyageurs. C’est moins utile. Quand un fil brille, l’un baisse la tête et l’autre le coupe.
 
 **L’imprévu.** Dans son dernier fil, elle a cousu des boutons, des boucles et une petite cloche. Ce n’est pas un piège. C’est une collection.
 
 - ➤ **Y ajouter un bouton de ton manteau**
   - *Récit* : Elle avance une patte, le tourne, l’essaie à trois endroits. Elle le place au centre. Puis elle recule, et vous laisse passer.
-  - La fois suivante, **Ondrée** : La Veuve recoud toujours la faille, et plus personne ne disparaît dedans. Le tarif est affiché : un bouton. On vient de loin.
+  - La fois suivante, **Estocandre** : La Veuve recoud toujours la faille, et plus personne ne disparaît dedans. Le tarif est affiché : un bouton. On vient de loin.
 - ➤ **Rapporter la cloche à qui l’a perdue**
   - *Récit* : Elle appartenait à la mule d’un colporteur. La mule l’entend de très loin. On n’avait jamais vu galoper cette mule.
-  - La fois suivante, **Ondrée** : La mule à la cloche a repris la route. Elle s’arrête devant la faille, à chaque passage. Quelque chose, dans le noir, tinte en réponse.
+  - La fois suivante, **Estocandre** : La mule à la cloche a repris la route. Elle s’arrête devant la faille, à chaque passage. Quelque chose, dans le noir, tinte en réponse.
 
 Au retour :
 
-- **Ondrée** : Vous avez des fils plein les bras. Gardez-les. Rien ne tient mieux que ce qui a voulu vous retenir.
+- **Estocandre** : Vous avez des fils plein les bras. Gardez-les. Rien ne tient mieux que ce qui a voulu vous retenir.
 
 ### Mots en liberté
 
@@ -1678,29 +1678,29 @@ Au retour :
 ### L’ombre qui se cambre
 
 - **Chasse** : Écarter deux Raies des Bourrasques du col (× 2)
-- **Confiée par** : Nyra, Crête des Astres, semaines 22 à 52, niveau 18
+- **Confiée par** : Nordévie, Crête des Astres, semaines 22 à 52, niveau 18
 - **Récompense** : 16 or, Graine des Courants, Plaque de Mue
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Nyra** : Elle plane, elle plane, et puis elle se cambre. À ce moment-là, vous n’êtes plus au même endroit. C’est tout le combat. Le reste, c’est du vent.
+- **Nordévie** : Elle plane, elle plane, et puis elle se cambre. À ce moment-là, vous n’êtes plus au même endroit. C’est tout le combat. Le reste, c’est du vent.
 
 **L’imprévu.** La seconde a une vieille corde de caravane prise dans l’aile. Elle ne plonge pas pour vous chasser. Elle essaie de vous la montrer.
 
 - ➤ **Lui couper la corde**
   - *Récit* : Un coup de lame, un coup d’aile. Elle monte tout droit. Quand elle redescend, c’est pour passer au-dessus de vous, très lentement, à l’envers.
-  - La fois suivante, **Nyra** : Une Raie suit nos caravanes au col. Les gens tremblaient. Maintenant, ils lui demandent la météo.
+  - La fois suivante, **Nordévie** : Une Raie suit nos caravanes au col. Les gens tremblaient. Maintenant, ils lui demandent la météo.
 - ➤ **Remonter la corde pour voir où elle mène**
   - *Récit* : Au bout, un sac, sec, attaché avec soin. Dedans, une carte du col, dessinée d’au-dessus. Personne n’a jamais dessiné le col d’au-dessus.
-  - La fois suivante, **Nyra** : J’ai comparé la carte du sac avec la mienne. La mienne avait onze erreurs. J’ai signé la nouvelle : « D’après une Raie. »
+  - La fois suivante, **Nordévie** : J’ai comparé la carte du sac avec la mienne. La mienne avait onze erreurs. J’ai signé la nouvelle : « D’après une Raie. »
 
 Au retour :
 
-- **Nyra** : Le col est ouvert. Vous êtes décoiffés comme des gens honnêtes. Je vous mets dans la légende de la carte.
+- **Nordévie** : Le col est ouvert. Vous êtes décoiffés comme des gens honnêtes. Je vous mets dans la légende de la carte.
 
 ### L’oreille sur le tuyau
 
 - **Enquête** : Trouver quel tuyau s’est rallumé (× 3)
-- **Confiée par** : Contremaître Grièche, Haut-Fourneau muet, semaines 32 à 52, niveau 14
+- **Confiée par** : Contremaître Coulefonte, Haut-Fourneau muet, semaines 32 à 52, niveau 14
 - **Récompense** : 16 or, Fragment de Strate, Sel des Cendres
 - **Après la quête** : Zéro sac
 - **Risque annoncé au tableau** : perte possible en cas de défaite
@@ -1723,25 +1723,25 @@ Au retour :
 ### Cinq lampes qui clignotent
 
 - **Réparation** : Rallumer cinq lampes dans le couloir des veilles (× 5)
-- **Confiée par** : Lubin, Porte de Halmyre, semaines 38 à 52, niveau 17
+- **Confiée par** : Allumain, Porte de Halmyre, semaines 38 à 52, niveau 17
 - **Récompense** : 16 or, Sève ambrée, Eau de source
 - **Après la quête** : Celle qui ne s’assoit pas
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Lubin** : Cinq lampes clignotent au milieu du couloir. La voix aime bien cet endroit. À deux, vous vous racontez des bêtises : elle ne sait pas imiter les bêtises.
+- **Allumain** : Cinq lampes clignotent au milieu du couloir. La voix aime bien cet endroit. À deux, vous vous racontez des bêtises : elle ne sait pas imiter les bêtises.
 
 **L’imprévu.** La cinquième lampe n’a plus d’huile, et plus de mèche. Elle éclaire quand même. Faiblement, avec beaucoup de bonne volonté.
 
 - ➤ **La remplir, en disant merci**
   - *Récit* : Elle bondit comme un chien qu’on appelle. On voit jusqu’au dixième pilier. Ses voisines montent d’un cran, par jalousie.
-  - La fois suivante, **Lubin** : La cinquième lampe éclaire plus fort que les autres. J’ai demandé aux autres de ne pas se comparer. Elles se comparent.
+  - La fois suivante, **Allumain** : La cinquième lampe éclaire plus fort que les autres. J’ai demandé aux autres de ne pas se comparer. Elles se comparent.
 - ➤ **Graver dessous : « A tenu sans huile »**
-  - **Lubin** : Elle va devenir impossible. … C’est mérité. Mets la date.
-  - La fois suivante, **Lubin** : On fait un détour pour voir la lampe sans huile. Une garde lui a apporté une médaille. C’était la sienne.
+  - **Allumain** : Elle va devenir impossible. … C’est mérité. Mets la date.
+  - La fois suivante, **Allumain** : On fait un détour pour voir la lampe sans huile. Une garde lui a apporté une médaille. C’était la sienne.
 
 Au retour :
 
-- **Lubin** : Cinq sur cinq. La voix a essayé de raconter une blague, pendant votre passage. On a presque eu de la peine pour elle.
+- **Allumain** : Cinq sur cinq. La voix a essayé de raconter une blague, pendant votre passage. On a presque eu de la peine pour elle.
 
 ### Public difficile
 
@@ -1754,7 +1754,7 @@ Au retour :
 - **Le Gardien du pont** *(sauf après « Garder le secret, pour le jour où une ville devra fuir »)* : Trois personnes veulent traverser, et elles ont peur. De moi ! C’est merveilleux. C’est terrible. Tenez-leur la main, je vais essayer de crier doucement.
 - **Le Gardien du pont** *(après « Garder le secret, pour le jour où une ville devra fuir »)* : Trois personnes ont deviné, pour le pont. Elles ont juré de se taire. Elles ont quand même peur de moi. Je suis si flatté. Tenez-leur la main.
 
-**L’imprévu.** Au milieu, la dernière s’arrête net. Elle regarde le vide, elle regarde Josué, et elle se met à crier, elle aussi.
+**L’imprévu.** Au milieu, la dernière s’arrête net. Elle regarde le vide, elle regarde Rappeloin, et elle se met à crier, elle aussi.
 
 - ➤ **Crier avec elle**
   - *Récit* : Le brouillard devient dur comme une route. Vous finissez la traversée sans voix, et personne ne peut plus s’arrêter de rire.
@@ -1770,25 +1770,25 @@ Au retour :
 ### Faute de contrordre
 
 - **Chasse** : Arrêter deux Pontiers restés sur le chantier (× 2)
-- **Confiée par** : Nyra, Pont coupé, semaines 39 à 52, niveau 19
+- **Confiée par** : Nordévie, Pont coupé, semaines 39 à 52, niveau 19
 - **Récompense** : 16 or, Fragment de Strate, Ration des Veilleurs
 - **Après la quête** : Le pont qui crie
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Nyra** : On leur a dit de démonter le pont, il y a trois cents ans. Personne ne leur a dit d’arrêter. Il lève son maillet : reculez. Il le baisse : parlez-lui.
+- **Nordévie** : On leur a dit de démonter le pont, il y a trois cents ans. Personne ne leur a dit d’arrêter. Il lève son maillet : reculez. Il le baisse : parlez-lui.
 
 **L’imprévu.** Le second a un ordre écrit, dans une boîte de fer. Il vous le montre. La signature est illisible. La date, non. Il attend le papier suivant.
 
 - ➤ **Lui écrire le papier suivant**
   - *Récit* : « Travail terminé. Bien fait. Rentrez. » Il le lit trois fois. Il le range dans la boîte. Il la referme. Il pose son maillet sur la boîte.
-  - La fois suivante, **Nyra** : Un Pontier est passé au refuge avec une boîte de fer. Il a demandé où l’on rentre. On lui a montré. Il répare notre escalier, sans ordre.
+  - La fois suivante, **Nordévie** : Un Pontier est passé au refuge avec une boîte de fer. Il a demandé où l’on rentre. On lui a montré. Il répare notre escalier, sans ordre.
 - ➤ **Lui demander de remettre une planche**
   - *Récit* : Il la regarde. Il regarde le trou. Trois cents ans que ses mains font l’inverse. Le premier clou est de travers. Le deuxième est parfait.
-  - La fois suivante, **Nyra** : Il y a un Pontier qui remet les planches, la nuit. Une par une. Josué crie moins fort quand il travaille. Par respect pour le bruit des clous.
+  - La fois suivante, **Nordévie** : Il y a un Pontier qui remet les planches, la nuit. Une par une. Rappeloin crie moins fort quand il travaille. Par respect pour le bruit des clous.
 
 Au retour :
 
-- **Nyra** : Deux maillets de moins. J’ai corrigé la carte : à cet endroit, j’avais écrit « danger ». J’ai mis « ouvriers ».
+- **Nordévie** : Deux maillets de moins. J’ai corrigé la carte : à cet endroit, j’avais écrit « danger ». J’ai mis « ouvriers ».
 
 ### Courrier pour l’autre côté
 
@@ -1820,310 +1820,310 @@ Au retour :
 ### La table ne passe pas
 
 - **Livraison** : Porter la grande table jusqu’au quai, entière
-- **Confiée par** : Tovan, Quai des Marées, semaines 1 à 52, niveau 1
+- **Confiée par** : Gîtelain, Quai des Marées, semaines 1 à 52, niveau 1
 - **Récompense** : 22 or, Pain de Nervure, Fibre de Nervure, Fragment de Strate
 
-- **Tovan** : Cette table est entrée ici avant les murs. Il me la faut sur le quai ce soir. Quatre personnes, un angle chacune. On ne la scie pas. On y a pensé. On ne la scie pas.
+- **Gîtelain** : Cette table est entrée ici avant les murs. Il me la faut sur le quai ce soir. Quatre personnes, un angle chacune. On ne la scie pas. On y a pensé. On ne la scie pas.
 
 **L’imprévu.** À mi-chemin, une rue trop étroite. Et, derrière vous, trente personnes qui portent déjà les chaises, les plats et une grand-mère.
 
 - ➤ **Poser la table et dîner là**
   - *Récit* : Les portes s’ouvrent, les voisins descendent, on rallonge avec un volet. La table n’est jamais arrivée au quai. La fête, si.
-  - La fois suivante, **Tovan** : La rue trop étroite s’appelle maintenant la rue de la Table. On y dîne tous les mois. Je n’ai jamais revu ma table. Je vais la voir.
+  - La fois suivante, **Gîtelain** : La rue trop étroite s’appelle maintenant la rue de la Table. On y dîne tous les mois. Je n’ai jamais revu ma table. Je vais la voir.
 - ➤ **La faire passer par les toits**
   - *Récit* : Par les toits, donc. La grand-mère dirige la manœuvre depuis son fauteuil, sur la table. Elle n’avait pas vu la mer d’aussi haut depuis ses vingt ans.
-  - La fois suivante, **Tovan** : La grand-mère demande quand on redéménage la table. Elle a préparé un chapeau. Elle a surtout préparé une liste d’amies.
+  - La fois suivante, **Gîtelain** : La grand-mère demande quand on redéménage la table. Elle a préparé un chapeau. Elle a surtout préparé une liste d’amies.
 
 Au retour :
 
-- **Tovan** : Elle a pris une éraflure. Parfait. Dans cent ans, c’est la partie de la table dont on racontera l’histoire.
+- **Gîtelain** : Elle a pris une éraflure. Parfait. Dans cent ans, c’est la partie de la table dont on racontera l’histoire.
 
 ### Quatre coins, une voile
 
 - **Coup de main** : Plier la plus grande voile du port, à quatre
-- **Confiée par** : Céleste, Quai des Marées, semaines 1 à 52, niveau 1
+- **Confiée par** : Faufiline, Quai des Marées, semaines 1 à 52, niveau 1
 - **Récompense** : 22 or, Fibre de Nervure, Pain de Nervure, Éclat de jade
 
-- **Céleste** : La grande voile est sèche. Quatre coins, quatre personnes. On avance, on se rejoint, on recule. Si quelqu’un rit, on recommence. On recommence toujours.
+- **Faufiline** : La grande voile est sèche. Quatre coins, quatre personnes. On avance, on se rejoint, on recule. Si quelqu’un rit, on recommence. On recommence toujours.
 
 **L’imprévu.** Au dernier pli, la voile glousse. Il y a une bosse au milieu. Puis deux. Puis cinq. Elles se cachent très mal.
 
 - ➤ **Finir le pli comme si de rien n’était**
-  - *Récit* : Vous pliez la voile, les bosses et les rires avec. Céleste tapote le paquet. « Drôle de toile. Elle a faim, je crois. »
-  - La fois suivante, **Céleste** : Les petites bosses de la grande voile ont demandé quand on la lave. Je la lave toutes les semaines, maintenant. Elle n’est jamais sale.
+  - *Récit* : Vous pliez la voile, les bosses et les rires avec. Faufiline tapote le paquet. « Drôle de toile. Elle a faim, je crois. »
+  - La fois suivante, **Faufiline** : Les petites bosses de la grande voile ont demandé quand on la lave. Je la lave toutes les semaines, maintenant. Elle n’est jamais sale.
 - ➤ **Faire une vague avec les quatre coins**
-  - *Récit* : Un, deux, trois. La toile claque. Cinq enfants décollent d’un mètre en hurlant de joie. Céleste pose son aiguille. « Encore. »
-  - La fois suivante, **Céleste** : On me demande la vague. Des grands, surtout. Hier, trois notaires. J’ai dû fixer un poids maximum.
+  - *Récit* : Un, deux, trois. La toile claque. Cinq enfants décollent d’un mètre en hurlant de joie. Faufiline pose son aiguille. « Encore. »
+  - La fois suivante, **Faufiline** : On me demande la vague. Des grands, surtout. Hier, trois notaires. J’ai dû fixer un poids maximum.
 
 Au retour :
 
-- **Céleste** : Pliée, carrée, parfaite. Vous avez mis une heure. Seule, je mets dix minutes. C’était beaucoup mieux.
+- **Faufiline** : Pliée, carrée, parfaite. Vous avez mis une heure. Seule, je mets dix minutes. C’était beaucoup mieux.
 
 ### Ne bougez plus
 
 - **Coup de main** : Poser à quatre pour le mur des visages
-- **Confiée par** : Maëlys, Refuge des Nervures, semaines 1 à 52, niveau 1
+- **Confiée par** : Relisène, Refuge des Nervures, semaines 1 à 52, niveau 1
 - **Récompense** : 22 or, Éclat de jade, Pain de Nervure, Fibre de Nervure
 
-- **Maëlys** : Le mur de la bibliothèque a un trou de la taille de quatre personnes. Le peintre attend. Il est lent. Choisissez bien votre grimace, vous la garderez deux heures.
+- **Relisène** : Le mur de la bibliothèque a un trou de la taille de quatre personnes. Le peintre attend. Il est lent. Choisissez bien votre grimace, vous la garderez deux heures.
 
 **L’imprévu.** Sur la toile, vous êtes cinq. Au milieu, quelqu’un sourit. Le peintre regarde son pinceau. « Je peins ce que je vois », dit-il.
 
 - ➤ **Laisser cette personne sur le tableau**
-  - **Maëlys** : Cinq, donc. Je mets cinq noms. … J’en mets quatre, et un blanc. Il y a de la place pour écrire.
-  - La fois suivante, **Maëlys** : Le blanc sous votre portrait se remplit. On vient y écrire au crayon. Douze personnes ont reconnu la cinquième. Jamais la même.
+  - **Relisène** : Cinq, donc. Je mets cinq noms. … J’en mets quatre, et un blanc. Il y a de la place pour écrire.
+  - La fois suivante, **Relisène** : Le blanc sous votre portrait se remplit. On vient y écrire au crayon. Douze personnes ont reconnu la cinquième. Jamais la même.
 - ➤ **Reprendre la pose et recompter**
   - *Récit* : Le peintre recommence. Cette fois, vous êtes quatre. Il y a juste un peu trop d’espace au milieu, comme après un départ.
-  - La fois suivante, **Maëlys** : On me parle souvent de l’espace vide, dans votre tableau. Des gens se mettent devant, exactement à cet endroit, et se regardent dans le vernis.
+  - La fois suivante, **Relisène** : On me parle souvent de l’espace vide, dans votre tableau. Des gens se mettent devant, exactement à cet endroit, et se regardent dans le vernis.
 
 Au retour :
 
-- **Maëlys** : Sec dans trois jours. Quatre grimaces pour l’éternité. La plus honnête est à gauche.
+- **Relisène** : Sec dans trois jours. Quatre grimaces pour l’éternité. La plus honnête est à gauche.
 
 ### Une tête et trois paires de jambes
 
 - **Escorte** : Promener la grande bête de toile à travers le quai
-- **Confiée par** : Brisequille, Quai des Marées, semaines 1 à 52, niveau 1
+- **Confiée par** : Toisefond, Quai des Marées, semaines 1 à 52, niveau 1
 - **Récompense** : 22 or, Pain de Nervure, Fibre de Nervure, Fragment de Strate
 
-- **Brisequille** : La bête de la fête, il faut la sortir, sinon elle moisit. Quatre personnes dessous. Ne mettez pas deux têtes de mule l’une derrière l’autre. J’ai vu des drames.
+- **Toisefond** : La bête de la fête, il faut la sortir, sinon elle moisit. Quatre personnes dessous. Ne mettez pas deux têtes de mule l’une derrière l’autre. J’ai vu des drames.
 
 **L’imprévu.** Au milieu du quai, une vraie Bête de caravane s’arrête devant la fausse. Elle baisse les cils. Elle lui offre un navet.
 
 - ➤ **Accepter le navet, avec grâce**
   - *Récit* : La tête de toile s’incline. La vraie aussi. Elles traversent le marché flanc contre flanc. Dessous, huit jambes essaient de ne pas pleurer de rire.
-  - La fois suivante, **Brisequille** : La Bête de caravane attend devant ma porte avec un navet. Tous les matins. Qu’est-ce que je lui dis, moi ?
+  - La fois suivante, **Toisefond** : La Bête de caravane attend devant ma porte avec un navet. Tous les matins. Qu’est-ce que je lui dis, moi ?
 - ➤ **Soulever la toile, par honnêteté**
   - *Récit* : Quatre visages très rouges. La Bête vous regarde à tour de rôle. Elle reprend son navet. Elle réfléchit. Elle vous le rend. Elle a du cœur.
-  - La fois suivante, **Brisequille** : La Bête de caravane est revenue voir la toile, pendue dans mon atelier. Elle est restée un moment. J’ai laissé la lumière.
+  - La fois suivante, **Toisefond** : La Bête de caravane est revenue voir la toile, pendue dans mon atelier. Elle est restée un moment. J’ai laissé la lumière.
 
 Au retour :
 
-- **Brisequille** : Regardez-moi ça, elle a pris de l’allure. Je la range sur le dos, les pattes en l’air. C’est comme ça qu’elle dort.
+- **Toisefond** : Regardez-moi ça, elle a pris de l’allure. Je la range sur le dos, les pattes en l’air. C’est comme ça qu’elle dort.
 
 ### Toute la place saute
 
 - **Entraînement** : Faire tourner la plus longue corde à sauter du monde
-- **Confiée par** : Hédra, Hauteurs d’Oréa, semaines 1 à 52, niveau 1
+- **Confiée par** : Ardoiselle, Hauteurs d’Oréa, semaines 1 à 52, niveau 1
 - **Récompense** : 22 or, Pain de Nervure, Ration des Veilleurs, Fibre de Nervure
 
-- **Hédra** : Quarante pas de corde. Deux personnes à chaque bout, et on tourne ensemble. Les enfants sautent. Les parents vont dire non. Attendez un peu.
+- **Ardoiselle** : Quarante pas de corde. Deux personnes à chaque bout, et on tourne ensemble. Les enfants sautent. Les parents vont dire non. Attendez un peu.
 
 **L’imprévu.** Tout le monde saute. Même la boulangère, même un huissier. Au bord, un vieux capitaine tape du pied en mesure, les yeux ailleurs.
 
 - ➤ **L’appeler par-dessus le bruit**
   - *Récit* : « Moi ? » Il ôte sa casquette, il la confie à quelqu’un, il entre en courant. Il saute très mal. La place hurle de joie.
-  - La fois suivante, **Hédra** : Le vieux capitaine saute le jeudi. Sa casquette a sa propre chaise. Personne n’a le droit de s’asseoir dessus.
+  - La fois suivante, **Ardoiselle** : Le vieux capitaine saute le jeudi. Sa casquette a sa propre chaise. Personne n’a le droit de s’asseoir dessus.
 - ➤ **Ralentir la corde, juste un peu**
   - *Récit* : La corde passe plus lentement, plus bas, devant lui. Une fois. Deux fois. À la troisième, il n’est plus au bord.
-  - La fois suivante, **Hédra** : Un vieux monsieur a demandé qui avait ralenti la corde, l’autre jour. J’ai dit que c’était le vent. Il a répondu : « Il est bien élevé, le vent. »
+  - La fois suivante, **Ardoiselle** : Un vieux monsieur a demandé qui avait ralenti la corde, l’autre jour. J’ai dit que c’était le vent. Il a répondu : « Il est bien élevé, le vent. »
 
 Au retour :
 
-- **Hédra** : Rangez la corde avec les cartes de géographie. C’est là qu’elle se sent le mieux. Elle a beaucoup voyagé.
+- **Ardoiselle** : Rangez la corde avec les cartes de géographie. C’est là qu’elle se sent le mieux. Elle a beaucoup voyagé.
 
 ### Une corde, huit mains
 
 - **Sauvetage** : Remonter une personne tombée dans le Ravin
-- **Confiée par** : Ondrée, Ravin des Cendres, semaines 4 à 52, niveau 4
+- **Confiée par** : Estocandre, Ravin des Cendres, semaines 4 à 52, niveau 4
 - **Récompense** : 22 or, Ration des Veilleurs, Infusion de Sève, Fragment de Strate
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Ondrée** : Quelqu’un est coincé au fond du ravin. Une personne en bas, une au milieu, deux en haut. Si vous vous disputez, la corde le sent.
+- **Estocandre** : Quelqu’un est coincé au fond du ravin. Une personne en bas, une au milieu, deux en haut. Si vous vous disputez, la corde le sent.
 
 **L’imprévu.** Au fond, la personne va très bien. Elle refuse de remonter : elle a crié pendant deux heures, et maintenant, elle a honte.
 
 - ➤ **Lui raconter votre pire chute**
   - *Récit* : Chacun raconte la sienne. On rit tellement que la corde tremble. Elle remonte, pour raconter la sienne aussi.
-  - La fois suivante, **Ondrée** : Depuis votre sauvetage, il y a une soirée des pires chutes. Je n’y participe pas. … J’ai gagné mardi.
+  - La fois suivante, **Estocandre** : Depuis votre sauvetage, il y a une soirée des pires chutes. Je n’y participe pas. … J’ai gagné mardi.
 - ➤ **Promettre de regarder ailleurs**
   - *Récit* : Quatre personnes tirent une corde en fixant très fort le ciel. « Merci », dit une voix, très digne.
-  - La fois suivante, **Ondrée** : On m’a demandé qui regardait le ciel avec tant d’application, l’autre jour. J’ai dit que je n’avais rien vu. J’apprends de vous.
+  - La fois suivante, **Estocandre** : On m’a demandé qui regardait le ciel avec tant d’application, l’autre jour. J’ai dit que je n’avais rien vu. J’apprends de vous.
 
 Au retour :
 
-- **Ondrée** : Corde propre, nœuds propres, tout le monde en vie. C’est la seule victoire que j’enseigne encore.
+- **Estocandre** : Corde propre, nœuds propres, tout le monde en vie. C’est la seule victoire que j’enseigne encore.
 
 ### Une armoire en dix minutes
 
 - **Livraison** : Faire passer une armoire d’une ville à l’autre pendant que la main est tendue
-- **Confiée par** : Zélie Aubrun, Ostrelle, semaines 5 à 52, niveau 3
+- **Confiée par** : Matinille Aubepile, Ostrelle, semaines 5 à 52, niveau 3
 - **Récompense** : 22 or, Pain de Nervure, Fragment de Strate, Fibre de Nervure
 
-- **Zélie** : La main est tendue dix minutes. L’armoire pèse autant qu’un âne. Quatre personnes, une passerelle, aucun retard. Vous avez le droit d’éternuer une fois.
+- **Matinille** : La main est tendue dix minutes. L’armoire pèse autant qu’un âne. Quatre personnes, une passerelle, aucun retard. Vous avez le droit d’éternuer une fois.
 
 **L’imprévu.** Au milieu de la passerelle, l’armoire éternue.
 
 - ➤ **Ouvrir, malgré la pendule**
   - *Récit* : Une petite fille, un chat, une lampe. « Je ne déménage pas. » On négocie : sa nouvelle fenêtre verra passer l’ancienne maison, toutes les deux heures.
-  - La fois suivante, **Zélie** : La petite de l’armoire fait signe à son ancienne maison, toutes les deux heures. L’ancienne maison répond. On y a mis une lampe, exprès.
+  - La fois suivante, **Matinille** : La petite de l’armoire fait signe à son ancienne maison, toutes les deux heures. L’ancienne maison répond. On y a mis une lampe, exprès.
 - ➤ **Ne rien dire, et presser le pas**
   - *Récit* : De l’autre côté, l’armoire s’ouvre toute seule. « On est arrivés ? » demande une petite voix. Elle avait pris un sandwich pour le voyage.
-  - La fois suivante, **Zélie** : L’armoire a repassé la passerelle, dans l’autre sens, avec la petite dedans. Elle rend visite. Elle demande s’il existe un abonnement.
+  - La fois suivante, **Matinille** : L’armoire a repassé la passerelle, dans l’autre sens, avec la petite dedans. Elle rend visite. Elle demande s’il existe un abonnement.
 
 Au retour :
 
-- **Zélie** : Neuf minutes cinquante-deux. Une armoire, un éternuement. Je l’écris. C’est très beau, écrit.
+- **Matinille** : Neuf minutes cinquante-deux. Une armoire, un éternuement. Je l’écris. C’est très beau, écrit.
 
 ### Trop grosse pour la plage
 
 - **Sauvetage** : Remettre à l’eau une bête échouée
-- **Confiée par** : Sylve des Hauts-Fonds, Grève des Mues, semaines 10 à 52, niveau 8
+- **Confiée par** : Racinore des Hauts-Fonds, Grève des Mues, semaines 10 à 52, niveau 8
 - **Récompense** : 22 or, Plaque de Mue, Eau de source, Infusion de Sève
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Sylve** : Elle est grosse comme trois maisons, et elle s’excuse. Je t’assure. Il faut être quatre, et ne jamais compter jusqu’à trois : elle pousse à deux.
+- **Racinore** : Elle est grosse comme trois maisons, et elle s’excuse. Je t’assure. Il faut être quatre, et ne jamais compter jusqu’à trois : elle pousse à deux.
 
 **L’imprévu.** La mer monte. Il vous manque un pas. Plus haut, sur la plage, des gens regardent, les mains dans les poches.
 
 - ➤ **Les appeler par ce qu’ils portent**
   - *Récit* : « Vous, le bonnet rouge ! » Un bonnet rouge arrive. Puis tous les autres, vexés de n’avoir pas été appelés.
-  - La fois suivante, **Sylve** : Les gens de la plage se retrouvent tous les mois. Ils poussent n’importe quoi. Une barque, une charrette. Ils ont des bonnets assortis.
+  - La fois suivante, **Racinore** : Les gens de la plage se retrouvent tous les mois. Ils poussent n’importe quoi. Une barque, une charrette. Ils ont des bonnets assortis.
 - ➤ **Chanter la note qu’elle fredonne**
   - *Récit* : Vous chantez. Elle répond. Dans cette note-là, quelque chose se décoince, dans le sable et chez les gens. Tout le monde pousse.
-  - La fois suivante, **Sylve** : Elle est repassée au large. Elle fredonnait votre note, un peu fausse, exactement comme vous.
+  - La fois suivante, **Racinore** : Elle est repassée au large. Elle fredonnait votre note, un peu fausse, exactement comme vous.
 
 Au retour :
 
-- **Sylve** : Elle est partie sans se retourner. Elle ne peut pas, elle n’a pas de cou. Mais j’ai senti l’intention.
+- **Racinore** : Elle est partie sans se retourner. Elle ne peut pas, elle n’a pas de cou. Mais j’ai senti l’intention.
 
 ### Le convoi de minuit sept
 
 - **Escorte** : Faire traverser le Ravin à un convoi, de nuit
-- **Confiée par** : Zélie Aubrun, Ravin des Cendres, semaines 20 à 52, niveau 10
+- **Confiée par** : Matinille Aubepile, Ravin des Cendres, semaines 20 à 52, niveau 10
 - **Récompense** : 22 or, Ration des Veilleurs, Eau de source, Fragment de Strate
 - **Après la quête** : La porte qui veut tout
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Zélie** : Départ minuit sept. Pas minuit huit. Quatre chariots, quatre lampes, quatre personnes. Si l’une s’endort, les trois autres chantent. C’est dans le règlement.
+- **Matinille** : Départ minuit sept. Pas minuit huit. Quatre chariots, quatre lampes, quatre personnes. Si l’une s’endort, les trois autres chantent. C’est dans le règlement.
 
 **L’imprévu.** Au milieu du ravin, les quatre lampes s’éteignent ensemble. Dans le noir, loin devant, quelqu’un agite une lumière.
 
 - ➤ **Marcher vers la lumière**
   - *Récit* : C’est une fillette sur un rocher, une lanterne au bout d’un bâton. « Je fais ça toutes les nuits, dit-elle. D’habitude, personne ne s’arrête. »
-  - La fois suivante, **Zélie** : La petite à la lanterne est dans mes horaires : minuit vingt-deux, rocher, bonjour obligatoire. On s’arrête deux minutes. Exprès.
+  - La fois suivante, **Matinille** : La petite à la lanterne est dans mes horaires : minuit vingt-deux, rocher, bonjour obligatoire. On s’arrête deux minutes. Exprès.
 - ➤ **S’arrêter et rallumer les vôtres**
   - *Récit* : Vos quatre lampes répondent à la petite lumière. Elle s’agite très fort, puis disparaît, comme quelqu’un qu’on appelle pour dormir.
-  - La fois suivante, **Zélie** : Depuis votre passage, chaque convoi salue la lumière du rocher. Elle répond. Cela nous coûte neuf secondes. Je les assume.
+  - La fois suivante, **Matinille** : Depuis votre passage, chaque convoi salue la lumière du rocher. Elle répond. Cela nous coûte neuf secondes. Je les assume.
 
 Au retour :
 
-- **Zélie** : Arrivée six heures douze. Vous chantez très mal, à quatre. Je mets : « Convoi complet. »
+- **Matinille** : Arrivée six heures douze. Vous chantez très mal, à quatre. Je mets : « Convoi complet. »
 
 ### Les girouettes
 
 - **Collecte** : Décrocher les girouettes de quatre toits à marée basse (× 4)
-- **Confiée par** : Orsane Vell, Toits de Halmyre, semaines 25 à 52, niveau 12
+- **Confiée par** : Bastingale Fendécume, Toits de Halmyre, semaines 25 à 52, niveau 12
 - **Récompense** : 22 or, Plaque de Mue, Eau de source, Fragment de Strate
 - **Après la quête** : La treizième marée
 - **Risque annoncé au tableau** : combat entre joueurs, avec consentement
 
-- **Orsane** : Halmyre veut ses girouettes au sec. Quatre toits, une marée, et des gens armés qui cherchent de la nacre au même endroit. Venez à plusieurs. Prenez des chaussettes.
+- **Bastingale** : Halmyre veut ses girouettes au sec. Quatre toits, une marée, et des gens armés qui cherchent de la nacre au même endroit. Venez à plusieurs. Prenez des chaussettes.
 
 **L’imprévu.** La quatrième, un coq, tourne sans vent. Elle s’arrête toujours dans la même direction. Vers le large. Vers rien.
 
 - ➤ **Relever la direction avant de la décrocher**
-  - **Orsane** : Cap au large, deux quarts à gauche de rien. Je le note. Un jour où je n’aurai rien à faire, j’irai voir.
-  - La fois suivante, **Orsane** : J’ai suivi ton coq, un dimanche. Une journée de mer. Au bout, un banc de brume, et une chaise qui flottait. Je me suis assise. On y est bien.
+  - **Bastingale** : Cap au large, deux quarts à gauche de rien. Je le note. Un jour où je n’aurai rien à faire, j’irai voir.
+  - La fois suivante, **Bastingale** : J’ai suivi ton coq, un dimanche. Une journée de mer. Au bout, un banc de brume, et une chaise qui flottait. Je me suis assise. On y est bien.
 - ➤ **La laisser tourner**
   - *Récit* : Quatre toits, trois girouettes. La dernière salue votre départ en grinçant. Elle pointe vers vous, puis vers le large, puis vers vous.
-  - La fois suivante, **Orsane** : Le coq du dernier toit suit mon bateau des yeux. Enfin, du bec. Lisane lui dit bonjour. Il grince.
+  - La fois suivante, **Bastingale** : Le coq du dernier toit suit mon bateau des yeux. Enfin, du bec. Contrelise lui dit bonjour. Il grince.
 
 Au retour :
 
-- **Orsane** : Des girouettes sous la mer. Ils savaient d’où venait le courant. Je ne ris plus : je leur ai demandé des cours.
+- **Bastingale** : Des girouettes sous la mer. Ils savaient d’où venait le courant. Je ne ris plus : je leur ai demandé des cours.
 
 ### Il garde un toit vide
 
 - **Chasse** : Faire descendre un Veilleur de marée
-- **Confiée par** : Orsane Vell, Toits de Halmyre, semaines 28 à 52, niveau 18
+- **Confiée par** : Bastingale Fendécume, Toits de Halmyre, semaines 28 à 52, niveau 18
 - **Récompense** : 22 or, Plaque de Mue, Eau de source, Infusion de Sève
 - **Après la quête** : La treizième marée
 - **Risque annoncé au tableau** : combat entre joueurs, avec consentement
 
-- **Orsane** : Il frappe le toit avec sa hampe à chaque marée. Il croit que la ville est encore dessous. Quatre personnes, des semelles qui accrochent, et du tact.
+- **Bastingale** : Il frappe le toit avec sa hampe à chaque marée. Il croit que la ville est encore dessous. Quatre personnes, des semelles qui accrochent, et du tact.
 
 **L’imprévu.** Il cesse de frapper. Il vous compte. « Quatre, dit-il. La relève est de quatre. » Et il se redresse, très lentement, comme pour une inspection.
 
 - ➤ **Prendre la garde du toit, jusqu’à la marée**
   - *Récit* : Il fait trois pas, s’assoit contre une cheminée, et ronfle. Vous gardez un toit vide jusqu’à l’aube. Rien ne se passe. C’est réussi.
-  - La fois suivante, **Orsane** : Votre Veilleur vient au port, les jours de repos. Il a un jour de repos. Il l’a choisi lui-même. Il choisit tous les jours le même.
+  - La fois suivante, **Bastingale** : Votre Veilleur vient au port, les jours de repos. Il a un jour de repos. Il l’a choisi lui-même. Il choisit tous les jours le même.
 - ➤ **Lui dire que la ville va bien**
   - *Récit* : « Elle va bien ? » Il répète la phrase, plusieurs fois, comme on essaie une clé. Puis il pose sa hampe. Elle roule jusqu’à la mer.
-  - La fois suivante, **Orsane** : La hampe du Veilleur sert de mât à une barque d’enfants. Il est venu voir. Il a corrigé les nœuds.
+  - La fois suivante, **Bastingale** : La hampe du Veilleur sert de mât à une barque d’enfants. Il est venu voir. Il a corrigé les nœuds.
 
 Au retour :
 
-- **Orsane** : Un toit de moins à garder. Sous l’eau, quelqu’un a dû sentir la différence. On ne sait pas d’où vient le calme, mais on le remarque.
+- **Bastingale** : Un toit de moins à garder. Sous l’eau, quelqu’un a dû sentir la différence. On ne sait pas d’où vient le calme, mais on le remarque.
 
 ### De minuit à quatre heures
 
 - **Garde** : Tenir un tour de garde devant la porte
-- **Confiée par** : Kaël, Porte de Halmyre, semaines 40 à 52, niveau 18
+- **Confiée par** : Seuillan, Porte de Halmyre, semaines 40 à 52, niveau 18
 - **Récompense** : 22 or, Ration des Veilleurs, Bouillon d’Ambre, Eau de source
 - **Après la quête** : La première garde
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Kaël** *(sauf après « Frapper un coup, toi aussi » ou après « Baisser ton arme, et dire : « Entrez. »)* : Minuit, quatre heures. Quatre personnes, une gourde, un jeu de cartes. Si ça frappe, on n’ouvre pas. Si ça pleure, on n’ouvre pas non plus, et on se tient la main.
-- **Kaël** *(après « Frapper un coup, toi aussi » ou après « Baisser ton arme, et dire : « Entrez. »)* : Minuit, quatre heures. Quatre personnes, un jeu de cartes. Si ça frappe, on répond. J’ai corrigé la consigne moi-même. En grand.
+- **Seuillan** *(sauf après « Frapper un coup, toi aussi » ou après « Baisser ton arme, et dire : « Entrez. »)* : Minuit, quatre heures. Quatre personnes, une gourde, un jeu de cartes. Si ça frappe, on n’ouvre pas. Si ça pleure, on n’ouvre pas non plus, et on se tient la main.
+- **Seuillan** *(après « Frapper un coup, toi aussi » ou après « Baisser ton arme, et dire : « Entrez. »)* : Minuit, quatre heures. Quatre personnes, un jeu de cartes. Si ça frappe, on répond. J’ai corrigé la consigne moi-même. En grand.
 
 **L’imprévu.** Trois heures vingt. Un tout petit bruit derrière la porte. Pas un coup. On dirait quelqu’un qui s’assoit par terre, dos contre le bois.
 
 - ➤ **S’asseoir aussi, dos contre la porte**
   - *Récit* : Dos à dos, avec une porte au milieu. Personne ne dit rien. C’est la garde la plus calme de l’année.
-  - La fois suivante, **Kaël** : Les consignes ont changé. J’ai ajouté : « On a le droit de s’asseoir contre la porte. » Personne n’a demandé pourquoi.
+  - La fois suivante, **Seuillan** : Les consignes ont changé. J’ai ajouté : « On a le droit de s’asseoir contre la porte. » Personne n’a demandé pourquoi.
 - ➤ **Le noter dans le registre, sans juger**
   - *Récit* : « Trois heures vingt. Quelqu’un s’est assis. » À la relève, une main a ajouté dessous : « Chez nous aussi. »
-  - La fois suivante, **Kaël** : Le registre s’épaissit. « Quelqu’un s’est assis. » « Quelqu’un a soupiré. » « Quelqu’un est parti, sans claquer. » On connaît presque ses horaires.
+  - La fois suivante, **Seuillan** : Le registre s’épaissit. « Quelqu’un s’est assis. » « Quelqu’un a soupiré. » « Quelqu’un est parti, sans claquer. » On connaît presque ses horaires.
 
 Au retour :
 
-- **Kaël** : Relève faite. Rien à signaler. J’ai mis du temps à comprendre que c’était la plus belle phrase du métier.
+- **Seuillan** : Relève faite. Rien à signaler. J’ai mis du temps à comprendre que c’était la plus belle phrase du métier.
 
 ### Une coquille qui se souvient
 
 - **Chasse** : Refermer une Cosse d’Étoile avant qu’elle ne brûle la crête
-- **Confiée par** : Nacre, Crête des Astres, semaines 40 à 52, niveau 22
+- **Confiée par** : Désastride, Crête des Astres, semaines 40 à 52, niveau 22
 - **Récompense** : 22 or, Graine des Courants, Éclat de jade, Bouillon d’Ambre
 - **Après la quête** : Les étoiles qui ne bougent pas
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Nacre** : Une étoile est tombée, et elle est repartie sans sa coquille. Quand la fente s’illumine, on se met derrière quelque chose. À quatre, vous ferez quelque chose de très bien.
+- **Désastride** : Une étoile est tombée, et elle est repartie sans sa coquille. Quand la fente s’illumine, on se met derrière quelque chose. À quatre, vous ferez quelque chose de très bien.
 
 **L’imprévu.** La fente se referme. À l’intérieur, quelque chose continue de luire, tout petit, comme une veilleuse dans une chambre d’enfant.
 
 - ➤ **La laisser luire**
   - *Récit* : Vous redescendez de nuit. Derrière vous, la crête n’est plus tout à fait noire. On marche mieux, quand quelque chose est allumé dans son dos.
-  - La fois suivante, **Nacre** : La coquille luit toujours, là-haut. Elle baisse à l’heure du bonsoir, une seconde. Je ne l’ai pas mise dans mes relevés. Je la garde pour moi.
+  - La fois suivante, **Désastride** : La coquille luit toujours, là-haut. Elle baisse à l’heure du bonsoir, une seconde. Je ne l’ai pas mise dans mes relevés. Je la garde pour moi.
 - ➤ **Frapper doucement dessus**
   - *Récit* : Trois petits coups. La lueur répond : trois. Puis quatre. Vous n’aviez pas frappé quatre. Elle a envie de discuter.
-  - La fois suivante, **Nacre** : J’ai une correspondante. C’est une coquille vide de quatre toises. Elle est bien plus drôle que mes collègues.
+  - La fois suivante, **Désastride** : J’ai une correspondante. C’est une coquille vide de quatre toises. Elle est bien plus drôle que mes collègues.
 
 Au retour :
 
-- **Nacre** : Refermée, et personne n’a pris feu. Je n’écris pas « monstre ». J’écris « maison dont quelqu’un est sorti ».
+- **Désastride** : Refermée, et personne n’a pris feu. Je n’écris pas « monstre ». J’écris « maison dont quelqu’un est sorti ».
 
 ### Quatre épaules, une nuit
 
 - **Garde** : Caler le mur d’appui pendant que l’équipe dort
-- **Confiée par** : Aurèle, Vesperine, semaines 44 à 52, niveau 19
+- **Confiée par** : Tiendebout, Vesperine, semaines 44 à 52, niveau 19
 - **Récompense** : 22 or, Ration des Veilleurs, Bouillon d’Ambre, Fibre de Nervure
 - **Après la quête** : Huit chaises
 
-- **Aurèle** : Le mur d’appui. Quatre épaules, une nuit. D’habitude, on ne demande pas. On m’a dit qu’on pouvait. Donc je demande. … Voilà. C’était long.
+- **Tiendebout** : Le mur d’appui. Quatre épaules, une nuit. D’habitude, on ne demande pas. On m’a dit qu’on pouvait. Donc je demande. … Voilà. C’était long.
 
-**L’imprévu.** Vers deux heures, le mur pousse un peu plus. Aurèle arrive, déjà en manteau, et dit très vite : « Ça va, je m’en occupe. »
+**L’imprévu.** Vers deux heures, le mur pousse un peu plus. Tiendebout arrive, déjà en manteau, et dit très vite : « Ça va, je m’en occupe. »
 
 - ➤ **« Non. Allez dormir. »**
-  - **Aurèle** : … D’accord. … D’accord. Je retourne dans mon lit. Si je me souviens du chemin.
-  - La fois suivante, **Aurèle** : J’ai dormi six heures, l’autre fois. J’ai cru que j’étais malade. Le médecin a dit : « Reposé. » Il a dû chercher le mot.
+  - **Tiendebout** : … D’accord. … D’accord. Je retourne dans mon lit. Si je me souviens du chemin.
+  - La fois suivante, **Tiendebout** : J’ai dormi six heures, l’autre fois. J’ai cru que j’étais malade. Le médecin a dit : « Reposé. » Il a dû chercher le mot.
 - ➤ **Se pousser pour lui faire une place**
   - *Récit* : Il ne dit rien pendant une heure. Puis, tout bas, il raconte une histoire drôle. Elle est nulle. On la lui redemande.
-  - La fois suivante, **Aurèle** : On m’a redemandé ma blague. Toute la ronde la connaît. Elle n’est pas devenue meilleure. Elle est devenue à nous.
+  - La fois suivante, **Tiendebout** : On m’a redemandé ma blague. Toute la ronde la connaît. Elle n’est pas devenue meilleure. Elle est devenue à nous.
 
 Au retour :
 
-- **Aurèle** : Rien n’a bougé. Enfin, si. Le mur, non. Moi, un peu.
+- **Tiendebout** : Rien n’a bougé. Enfin, si. Le mur, non. Moi, un peu.
 
 ## Rencontres
 
@@ -2269,10 +2269,10 @@ Elles remplacent l’imprévu quand toute l’équipe connaît déjà la mission
 - ➤ **Ne pas ouvrir**
   - *Récit* : Tu passes ton chemin. Derrière la porte, on entend distinctement quelqu’un perdre un pari.
 
-**Sous terre.** Une botte, dans le couloir, avec une plante dedans. Elle pousse dans le noir complet. Elle a une étiquette : « Gérard. »
+**Sous terre.** Une botte, dans le couloir, avec une plante dedans. Elle pousse dans le noir complet. Elle a une étiquette : « Godillaume. »
 
-- ➤ **Donner à boire à Gérard**
-  - *Récit* : Gérard se redresse. L’étiquette tourne sur sa ficelle. De l’autre côté : « Merci. Passez demain, si vous pouvez. »
+- ➤ **Donner à boire à Godillaume**
+  - *Récit* : Godillaume se redresse. L’étiquette tourne sur sa ficelle. De l’autre côté : « Merci. Passez demain, si vous pouvez. »
 - ➤ **Lui parler un peu**
   - *Récit* : Tu lui racontes ta journée. C’est absurde. Cela fait du bien. Une feuille bouge. Tu décides que c’était un avis.
 

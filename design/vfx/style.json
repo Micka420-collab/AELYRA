@@ -8,9 +8,9 @@
     "bow": {"nom": "Archer des Courants", "forme": "courant", "signature": "Le trait suit des lignes de vent visibles qui se courbent autour des corps.", "coeur": "#fbffe9", "teinte": "#b4e65a", "encre": "#1d3a10"}
   },
   "voies": {
-    "kwang": {"nom": "Kwang", "forme": "foudre brisée", "coeur": "#ffffff", "teinte": "#8fc8ff", "encre": "#0c2150"},
-    "yin": {"nom": "Yin", "forme": "lame de vent", "coeur": "#f4fffb", "teinte": "#6ff0d2", "encre": "#0a4038"},
-    "voyageur": {"nom": "Voyageur", "forme": "vague", "coeur": "#f4fbff", "teinte": "#4f9dff", "encre": "#08264f"}
+    "kwang": {"nom": "Toumandre", "forme": "foudre brisée", "coeur": "#ffffff", "teinte": "#8fc8ff", "encre": "#0c2150"},
+    "yin": {"nom": "Voltebrise", "forme": "lame de vent", "coeur": "#f4fffb", "teinte": "#6ff0d2", "encre": "#0a4038"},
+    "voyageur": {"nom": "Arpemonde", "forme": "vague", "coeur": "#f4fbff", "teinte": "#4f9dff", "encre": "#08264f"}
   },
   "elements": {
     "none": {"nom": "Acier", "matiere": "étincelles chaudes, aucune teinte ajoutée", "coeur": "#fff6ea", "teinte": "#ff9a62", "encre": "#4a1c0c"},

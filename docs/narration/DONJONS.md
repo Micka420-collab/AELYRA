@@ -15,7 +15,7 @@ Un boss peut porter deux noms. Dans la quête, on affronte la personne elle-mêm
 | 17 | La Maison de l’hôte | L’Habit vide | L’hôte sans visage |
 | 21 | Le Greffe des Serments | La Rature | Le Greffier |
 | 28 | L’Ancre rouillée | Nœud de rouille |  |
-| 31 | Le Haut-Fourneau muet | L’Armure de coulée | Contremaître Grièche |
+| 31 | Le Haut-Fourneau muet | L’Armure de coulée | Contremaître Coulefonte |
 | 37 | Le Couloir des veilles | La Dernière Veilleuse |  |
 | 38 | Le Pont qui crie | Le Gardien du pont |  |
 | 42 | Le Phare mort | L’Écho de la balise |  |
@@ -29,10 +29,10 @@ Sous les trappes du quai, les gardes de cendre font toujours leur ronde autour d
 
 - **Lieu** : Dessous d’Oréa, dès la semaine 4, après « Sous Oréa »
 - **Équipe conseillée par l’histoire** : 2
-- **Pourquoi y retourner** : À la Treizième Chope, Brisequille raconte votre descente. Dans sa version, les gardes sont douze, la chaîne mord, et le casque rouge touche le plafond. On y retourne pour vérifier. Il a un peu raison.
+- **Pourquoi y retourner** : À la Treizième Chope, Toisefond raconte votre descente. Dans sa version, les gardes sont douze, la chaîne mord, et le casque rouge touche le plafond. On y retourne pour vérifier. Il a un peu raison.
 - **Titre gagné** : La Treizième Ronde
-- **Avant d’entrer seul·e**, Brisequille : En solitaire ? J’ai connu quelqu’un qui l’a fait. Je le raconte encore. Il aimerait bien que j’arrête.
-- **Avant d’entrer à plusieurs**, Brisequille : Vous êtes plusieurs, c’est mieux. En bas, on ne se perd pas tant que quelqu’un râle derrière.
+- **Avant d’entrer seul·e**, Toisefond : En solitaire ? J’ai connu quelqu’un qui l’a fait. Je le raconte encore. Il aimerait bien que j’arrête.
+- **Avant d’entrer à plusieurs**, Toisefond : Vous êtes plusieurs, c’est mieux. En bas, on ne se perd pas tant que quelqu’un râle derrière.
 
 **1. L’échelle des pêcheurs**
 
@@ -40,7 +40,7 @@ Sous les trappes du quai, les gardes de cendre font toujours leur ronde autour d
 
 - *Récit* : Quarante barreaux. Au trente-neuvième, quelqu’un a gravé : « Attention, il manque le quarantième. »
 - *Récit* : La carapace commence là. Elle est tiède. On retire sa main, puis on la remet, par politesse.
-- **Brisequille** : Dans ma version, il y avait des crabes. … Il y a des crabes ? Je le savais. Je n’étais pas sûr, mais je le savais.
+- **Toisefond** : Dans ma version, il y avait des crabes. … Il y a des crabes ? Je le savais. Je n’étais pas sûr, mais je le savais.
 
 **2. La ronde de cendre**
 
@@ -48,7 +48,7 @@ Sous les trappes du quai, les gardes de cendre font toujours leur ronde autour d
 
 - *Récit* : Ils vont par quatre, au même pas. Si tu marches dans leur rythme, le dernier se pousse pour te faire une place.
 - *Récit* : À leur ceinture, des clés qui n’ouvrent plus rien, et des gamelles encore pleines. Personne ne leur a sonné la pause.
-- *Récit* *(« La fin de la journée » terminée)* : L’un d’eux porte un tablier. Tu penses à Odrel, qui dîne chez Maro. Tu frappes un peu moins fort.
+- *Récit* *(« La fin de la journée » terminée)* : L’un d’eux porte un tablier. Tu penses à Finijour, qui dîne chez Mailleroc. Tu frappes un peu moins fort.
 
 **3. Le réfectoire des ancriers**
 
@@ -77,7 +77,7 @@ Sous les trappes du quai, les gardes de cendre font toujours leur ronde autour d
 À l’entrée :
 
 - *Récit* : Il ne dit pas « halte ». Il dit : « Relève ? » Et il attend la réponse, l’arme levée, avec un peu d’espoir.
-- *Récit* *(« Le premier qui rit a perdu » terminée)* : Ce n’est pas Evrard. Evrard dîne au phare. C’est la consigne d’Evrard, qui n’a pas trouvé la sortie.
+- *Récit* *(« Le premier qui rit a perdu » terminée)* : Ce n’est pas Luciolin. Luciolin dîne au phare. C’est la consigne de Luciolin, qui n’a pas trouvé la sortie.
 
 À mi-combat :
 
@@ -86,13 +86,13 @@ Sous les trappes du quai, les gardes de cendre font toujours leur ronde autour d
 À la fin :
 
 - *Récit* : Quelqu’un répond enfin : « Relève prise. » Le casque tombe et roule jusqu’à tes pieds. Il n’y avait personne dedans.
-- **Brisequille** : Et là, dans ma version, il me serre la main. … Il ne t’a pas serré la main ? C’est un détail.
+- **Toisefond** : Et là, dans ma version, il me serre la main. … Il ne t’a pas serré la main ? C’est un détail.
 
 **Un détail différent chaque semaine**
 
 1. Cette semaine, la ronde passe dans l’autre sens. Personne ne sait qui a donné l’ordre. On soupçonne un crabe.
 2. Quelqu’un a laissé trente parts de tarte dans le réfectoire. Il en reste vingt-neuf. Un garde a des miettes sur son plastron.
-3. Un garde chante sous son casque. Trois notes, toujours les mêmes. En haut, Plume jure que c’est sa chanson.
+3. Un garde chante sous son casque. Trois notes, toujours les mêmes. En haut, Pépielle jure que c’est sa chanson.
 4. La craie du mur est neuve. À la place d’une croix, on a dessiné une petite maison.
 
 **Bien caché**
@@ -110,8 +110,8 @@ Les noms d’Oréa descendent dans la Galerie. Quelqu’un doit les ramasser ava
 - **Équipe conseillée par l’histoire** : 2
 - **Pourquoi y retourner** : Chaque semaine, il neige de nouveaux prénoms. Et chaque semaine, le Veilleur se rassoit, se relève et demande sa consigne. Tant qu’on ne lui en donne pas une autre, il reprend la première.
 - **Titre gagné** : Nom bien accroché
-- **Avant d’entrer seul·e**, Elyon : Sans personne pour te rappeler ton nom ? Alors écris-le dans ta main. Dans les deux. J’ai déjà perdu une main, une fois, pendant une heure.
-- **Avant d’entrer à plusieurs**, Elyon : Avant d’entrer, chacun retient le nom de son voisin. C’est la seule armure qui serve, là-dedans.
+- **Avant d’entrer seul·e**, Sanlaisse : Sans personne pour te rappeler ton nom ? Alors écris-le dans ta main. Dans les deux. J’ai déjà perdu une main, une fois, pendant une heure.
+- **Avant d’entrer à plusieurs**, Sanlaisse : Avant d’entrer, chacun retient le nom de son voisin. C’est la seule armure qui serve, là-dedans.
 
 **1. Le seuil**
 
@@ -133,7 +133,7 @@ Les noms d’Oréa descendent dans la Galerie. Quelqu’un doit les ramasser ava
 
 - *Récit* : Il pousse un chariot et classe les souvenirs par taille. Il te mesure du regard, enfin, d’une absence de regard.
 - *Récit* *(après « L’envoyer à toutes les cités »)* : Son chariot est vide. Tessane a envoyé sa liste partout, et des gens sont venus se chercher. Il ne sait plus quoi pousser.
-- *Récit* *(après « La garder ici, et la lire à qui le demande »)* : Il a entendu parler de Veyra, qui lit la liste à voix haute. Il essaie. Il n’a pas de bouche. Ça lui coûte beaucoup.
+- *Récit* *(après « La garder ici, et la lire à qui le demande »)* : Il a entendu parler de Dorméline, qui lit la liste à voix haute. Il essaie. Il n’a pas de bouche. Ça lui coûte beaucoup.
 
 **4. La salle qui répète**
 
@@ -159,7 +159,7 @@ Les noms d’Oréa descendent dans la Galerie. Quelqu’un doit les ramasser ava
 À la fin :
 
 - *Récit* : Il s’assoit, les mains à plat sur les genoux. « Et maintenant, demande-t-il, je dois me souvenir de quoi ? »
-- **Elyon** : De ton nom, pour commencer. … Il ne le sait plus. Bon. On reviendra avec une liste.
+- **Sanlaisse** : De ton nom, pour commencer. … Il ne le sait plus. Bon. On reviendra avec une liste.
 
 **Un détail différent chaque semaine**
 
@@ -181,17 +181,17 @@ Au fond de la Galerie, un registre garde les visages de tous les oubliés. Il at
 
 - **Lieu** : Galerie des Murmures, dès la semaine 13, après « La Nuit des Mille Noms »
 - **Équipe conseillée par l’histoire** : 6 (raid)
-- **Pourquoi y retourner** : Un registre se vérifie. S’il manque un seul nom, le Gardien remet tous ses visages et recommence l’appel. Il manque toujours un nom. Idran dit que c’est pour cela qu’il y a une semaine prochaine.
+- **Pourquoi y retourner** : Un registre se vérifie. S’il manque un seul nom, le Gardien remet tous ses visages et recommence l’appel. Il manque toujours un nom. Sermendois dit que c’est pour cela qu’il y a une semaine prochaine.
 - **Titre gagné** : Mille et un visages
-- **Avant d’entrer seul·e**, Idran : En solitaire ? La salle vous montrera quelqu’un qui vous manque, et personne ne sera là pour vous dire que ce n’est pas lui. Je le déconseille. Je l’ai fait.
-- **Avant d’entrer à plusieurs**, Idran : Regardez votre voisin. Encore. Si vous le croisez en bas avec le visage d’un autre, il faudra le reconnaître à sa façon de marcher.
+- **Avant d’entrer seul·e**, Sermendois : En solitaire ? La salle vous montrera quelqu’un qui vous manque, et personne ne sera là pour vous dire que ce n’est pas lui. Je le déconseille. Je l’ai fait.
+- **Avant d’entrer à plusieurs**, Sermendois : Regardez votre voisin. Encore. Si vous le croisez en bas avec le visage d’un autre, il faudra le reconnaître à sa façon de marcher.
 
 **1. L’appel**
 
 *Chacun répond pour son voisin, jamais pour soi.*
 
 - *Récit* : Une voix lit des noms. À chaque silence, une lampe s’éteint. Quelqu’un répond : « Présent », pour un inconnu. La lampe se rallume.
-- *Récit* : « Bastien ? » Personne. « Bastien ? » Alors toute l’équipe, sans se concerter : « Il arrive. » La voix a l’air soulagée.
+- *Récit* : « Varlopin ? » Personne. « Varlopin ? » Alors toute l’équipe, sans se concerter : « Il arrive. » La voix a l’air soulagée.
 
 **2. Le vestiaire des visages**
 
@@ -205,7 +205,7 @@ Au fond de la Galerie, un registre garde les visages de tous les oubliés. Il at
 *Les absents reviennent s’asseoir. Il faut leur laisser une chaise, et tenir sans elle.*
 
 - *Récit* : Une table pour cent. Des visages connus mangent de la soupe. On te garde une place. Il ne faut pas s’asseoir. C’est la chose la plus difficile de la nuit.
-- *Récit* *(« La deuxième clé » terminée)* : Un visage te sourit, avec une dent en moins. Ce n’est pas Mahé. Mahé t’attend dehors, avec un beignet froid. Tu te le répètes.
+- *Récit* *(« La deuxième clé » terminée)* : Un visage te sourit, avec une dent en moins. Ce n’est pas Vadrille. Vadrille t’attend dehors, avec un beignet froid. Tu te le répètes.
 - *Récit* *(sauf « La deuxième clé » terminée)* : Un visage te sourit, avec une dent en moins. Tu ne le connais pas. Tu as du mal à continuer d’avancer, et tu ne sais pas pourquoi.
 
 **4. La salle des disputes**
@@ -235,10 +235,10 @@ Au fond de la Galerie, un registre garde les visages de tous les oubliés. Il at
 
 **Un détail différent chaque semaine**
 
-1. On a trouvé un visage sur un banc du quai. Il dormait. Idran l’a rapporté sous son manteau.
+1. On a trouvé un visage sur un banc du quai. Il dormait. Sermendois l’a rapporté sous son manteau.
 2. Le registre a ajouté une colonne : « Aimait ». Elle se remplit très vite. Les fautes sont nombreuses.
 3. Deux visages se sont échangé leurs crochets. L’archiviste a crié au scandale. Eux, non.
-4. Cette semaine, l’appel s’arrête sur un nom que tout le monde connaît. C’est celui du chien d’Alva.
+4. Cette semaine, l’appel s’arrête sur un nom que tout le monde connaît. C’est celui du chien de Lampyrelle.
 
 **Bien caché**
 
@@ -255,8 +255,8 @@ La tempête a changé les Vannes-Basses, et le changement a creusé un trou. Au 
 - **Équipe conseillée par l’histoire** : 1
 - **Pourquoi y retourner** : On ne répare pas une nuit pareille en une semaine. Le trou se rouvre à chaque grande marée, avec ce qui vit dedans. Le quartier a pris l’habitude de demander de l’aide. Il s’en étonne encore.
 - **Titre gagné** : Pied marin
-- **Avant d’entrer seul·e**, Soren : Sans équipe ? Le règlement l’autorise. Le règlement a été écrit par quelqu’un qui n’est jamais descendu.
-- **Avant d’entrer à plusieurs**, Soren : On vous attend, au fond. Je ne sais pas qui. Je ne sais pas quoi. C’est bien pour ça que je reste sur mes vannes.
+- **Avant d’entrer seul·e**, Digueval : Sans équipe ? Le règlement l’autorise. Le règlement a été écrit par quelqu’un qui n’est jamais descendu.
+- **Avant d’entrer à plusieurs**, Digueval : On vous attend, au fond. Je ne sais pas qui. Je ne sais pas quoi. C’est bien pour ça que je reste sur mes vannes.
 
 **1. La place à la craie *(si « Les Vannes tiennent »)***
 
@@ -349,7 +349,7 @@ La tempête a changé les Vannes-Basses, et le changement a creusé un trou. Au 
 
 À l’entrée :
 
-- *Récit* : Il a quatre cents voix et pas une seule phrase. Il dit : « Jeanne. Pol. La petite d’en face. Jeanne. Pol. »
+- *Récit* : Il a quatre cents voix et pas une seule phrase. Il dit : « Doucinde. Rirelin. La petite d’en face. Doucinde. Rirelin. »
 
 À mi-combat :
 
@@ -357,7 +357,7 @@ La tempête a changé les Vannes-Basses, et le changement a creusé un trou. Au 
 
 À la fin :
 
-- *Récit* : Les prénoms remontent un par un. Sur la place, Soren les note à la craie, puis efface une croix. Puis une autre.
+- *Récit* : Les prénoms remontent un par un. Sur la place, Digueval les note à la craie, puis efface une croix. Puis une autre.
 
 **Boss : La Mère de la Pente *(si « Le quartier marche »)*** `slope_mother`
 
@@ -389,11 +389,11 @@ La tempête a changé les Vannes-Basses, et le changement a creusé un trou. Au 
 
 À mi-combat :
 
-- **Néria** : J’arrive ! Ne le touchez pas ! C’est un collègue !
+- **Perluise** : J’arrive ! Ne le touchez pas ! C’est un collègue !
 
 À la fin :
 
-- *Récit* : Néria lui lit un nouveau règlement. Article un : « On ouvre. » Il le tamponne, se met au garde-à-vous et se vide de toute son eau.
+- *Récit* : Perluise lui lit un nouveau règlement. Article un : « On ouvre. » Il le tamponne, se met au garde-à-vous et se vide de toute son eau.
 
 **Boss : Le Chœur noyé *(si « Les rues noyées »)*** `drowned_choir`
 
@@ -411,14 +411,14 @@ La tempête a changé les Vannes-Basses, et le changement a creusé un trou. Au 
 
 À la fin :
 
-- *Récit* : Dernière note. Personne ne bouge. Puis Perrine, sur son toit, applaudit. Toute l’eau du clocher se met à briller, et se tait, ravie.
+- *Récit* : Dernière note. Personne ne bouge. Puis Renversine, sur son toit, applaudit. Toute l’eau du clocher se met à briller, et se tait, ravie.
 
 **Un détail différent chaque semaine**
 
 1. Quelqu’un a peint un poisson sur la trappe, avec une flèche. La flèche ne pointe pas vers le poisson.
 2. Les enfants jouent à « la nuit de la tempête ». Tout le monde veut faire l’orage. On manque de voisins.
 3. Une dame dépose un gâteau au bord du trou, tous les mardis. L’assiette remonte propre.
-4. Soren a installé une pancarte : « Dernier jour sans accident : hier. » Il la met à jour avec beaucoup de sérieux.
+4. Digueval a installé une pancarte : « Dernier jour sans accident : hier. » Il la met à jour avec beaucoup de sérieux.
 
 **Bien caché**
 
@@ -438,8 +438,8 @@ La tempête a changé les Vannes-Basses, et le changement a creusé un trou. Au 
 - **Équipe conseillée par l’histoire** : 2
 - **Pourquoi y retourner** : Tessane a appris à laisser partir. Mais les soirs où personne ne vient, l’habit se lève sans elle, et dresse mille couverts. Elle en a honte. Elle préfère qu’on vienne le fatiguer.
 - **Titre gagné** : Sans dessert
-- **Avant d’entrer seul·e**, Veyra : Sans compagnie ? C’est ce qu’il préfère. Il aura une seule personne à garder. Mange avant d’y aller.
-- **Avant d’entrer à plusieurs**, Veyra : À plusieurs, vous serez impolis. C’est très bien. Un groupe qui parle fort, il ne sait pas le retenir.
+- **Avant d’entrer seul·e**, Dorméline : Sans compagnie ? C’est ce qu’il préfère. Il aura une seule personne à garder. Mange avant d’y aller.
+- **Avant d’entrer à plusieurs**, Dorméline : À plusieurs, vous serez impolis. C’est très bien. Un groupe qui parle fort, il ne sait pas le retenir.
 
 **1. Le vestibule**
 
@@ -509,8 +509,8 @@ Le Greffe des Serments est rangé. Trop. Les mots que le Greffier a rayés penda
 - **Équipe conseillée par l’histoire** : 2
 - **Pourquoi y retourner** : Six cents ans à un mot par nuit, cela fait deux cent dix-neuf mille mots rayés. On en ramène une poignée par semaine. Le Greffier tient le compte. Il a peur d’eux. C’est lui qui les a faits.
 - **Titre gagné** : Mot de trop
-- **Avant d’entrer seul·e**, Zélie : En solitaire, il faut lire et se battre en même temps. J’ai prévu quarante minutes. Je t’en mets soixante.
-- **Avant d’entrer à plusieurs**, Zélie : Vous êtes combien ? Une personne pour lire, une pour tenir la lampe, les autres devant. Et vous rentrez à l’heure, je vous en prie.
+- **Avant d’entrer seul·e**, Matinille : En solitaire, il faut lire et se battre en même temps. J’ai prévu quarante minutes. Je t’en mets soixante.
+- **Avant d’entrer à plusieurs**, Matinille : Vous êtes combien ? Une personne pour lire, une pour tenir la lampe, les autres devant. Et vous rentrez à l’heure, je vous en prie.
 
 **1. La salle de lecture**
 
@@ -563,7 +563,7 @@ Le Greffe des Serments est rangé. Trop. Les mots que le Greffier a rayés penda
 1. Un mot s’est échappé cette semaine. C’est « chouette ». On l’a vu sur trois enseignes et dans un discours officiel.
 2. Le Greffier a rendu « ma chérie » à une lettre de l’an quatre cent. Il a mis des gants. Il a pleuré dedans.
 3. Les virgules font grève. Les gens d’Ostrelle s’essoufflent en lisant les horaires.
-4. On a retrouvé « à son tour » dans la doublure d’un manteau. Le mot avait froid. Zélie l’a pris dans sa poche.
+4. On a retrouvé « à son tour » dans la doublure d’un manteau. Le mot avait froid. Matinille l’a pris dans sa poche.
 
 **Bien caché**
 
@@ -580,8 +580,8 @@ Au milieu de Cindre, un puits descend dans la chair du Titan. Une Ancre y a roui
 - **Équipe conseillée par l’histoire** : 2
 - **Pourquoi y retourner** : La rouille, c’est ce qui pousse quand on ne descend plus. Alors on descend, chacun son jour, même les gens d’Oréa. Le nœud se reforme tant qu’il en reste une miette. Il en reste toujours une miette.
 - **Titre gagné** : Entre deux souffles
-- **Avant d’entrer seul·e**, Brune : Sans personne ? Chez nous, on a fait ça pendant trois cents ans : chacun dans son coin. Tu as vu le résultat. Vas-y si tu veux.
-- **Avant d’entrer à plusieurs**, Brune : Une équipe. Bien. Écrivez vos noms au mur, en entier. Le premier qui met « idem », je le jette dans le puits.
+- **Avant d’entrer seul·e**, Enclumine : Sans personne ? Chez nous, on a fait ça pendant trois cents ans : chacun dans son coin. Tu as vu le résultat. Vas-y si tu veux.
+- **Avant d’entrer à plusieurs**, Enclumine : Une équipe. Bien. Écrivez vos noms au mur, en entier. Le premier qui met « idem », je le jette dans le puits.
 
 **1. Le mur des tours**
 
@@ -606,7 +606,7 @@ Au milieu de Cindre, un puits descend dans la chair du Titan. Une Ancre y a roui
 
 - *Récit* : Douze limes, posées en rond. Les gardes ne sont plus là. Les limes ont gardé la forme de leurs mains.
 - *Récit* *(après « Leur retirer les limes des mains, une par une »)* : Quelqu’un avait retiré ces limes des mains, une par une, doucement. C’était toi. Elles sont encore tièdes.
-- *Récit* *(après « Prendre leur place, un quart d’heure chacun »)* : À la craie, sur la pierre : « Brune, un quart d’heure. Toi, un quart d’heure. » Et dessous, une longue liste de gens qui ont fait pareil.
+- *Récit* *(après « Prendre leur place, un quart d’heure chacun »)* : À la craie, sur la pierre : « Enclumine, un quart d’heure. Toi, un quart d’heure. » Et dessous, une longue liste de gens qui ont fait pareil.
 
 **Boss : Nœud de rouille** `rust_knot`
 
@@ -628,7 +628,7 @@ Au milieu de Cindre, un puits descend dans la chair du Titan. Une Ancre y a roui
 
 **Un détail différent chaque semaine**
 
-1. Quelqu’un a signé « idem ». Brune a fait le tour des maisons avec le registre. C’était un enfant qui imitait son grand-père.
+1. Quelqu’un a signé « idem ». Enclumine a fait le tour des maisons avec le registre. C’était un enfant qui imitait son grand-père.
 2. La rouille a poussé en forme de fleur. On l’a retirée quand même. Quelqu’un en a fait un dessin d’abord.
 3. La liste d’attente du mur est de neuf jours. On s’y dispute le dimanche.
 4. Une chanson est née dans le puits. Elle a deux couplets et une très longue respiration au milieu.
@@ -646,7 +646,7 @@ La machine à fièvre est éteinte. Elle a brûlé vingt ans du mal d’un Titan
 
 - **Lieu** : Haut-Fourneau muet, dès la semaine 31, après « Zéro sac »
 - **Équipe conseillée par l’histoire** : 2
-- **Pourquoi y retourner** : Toutes les semaines, un tuyau se rallume. Grièche descend l’éteindre. Il demande du monde : « Je la connais par cœur. C’est bien le problème. Elle aussi. »
+- **Pourquoi y retourner** : Toutes les semaines, un tuyau se rallume. Coulefonte descend l’éteindre. Il demande du monde : « Je la connais par cœur. C’est bien le problème. Elle aussi. »
 - **Titre gagné** : Couvre-feu
 - **Avant d’entrer seul·e**, Contremaître : Seulement toi ? Prends mon casque. Non, prends mon casque. J’ai arrêté de descendre avec une seule personne le jour où j’ai remonté deux bottes.
 - **Avant d’entrer à plusieurs**, Contremaître : Deux aux vannes, deux au tuyau, et on ressort ensemble. Le premier qui joue les héros, je lui fais balayer la fosse.
@@ -656,15 +656,15 @@ La machine à fièvre est éteinte. Elle a brûlé vingt ans du mal d’un Titan
 *La chaleur monte à chaque salle. L’eau et l’ombre se partagent.*
 
 - *Récit* : Sur la grille, les anciens tarifs : tant de fièvre, tant de chaleur. Quelqu’un a barré « gratuit ». Quelqu’un d’autre a écrit : « Pas pour tout le monde. »
-- *Récit* *(après « Tout dire sur la place, avec les comptes »)* : Grièche a tout lu lui-même sur la place. Depuis, on lui dit bonjour en regardant ailleurs. Il répond. Il répond à tout le monde.
-- *Récit* *(après « Lui confier l’extinction, cheminée par cheminée »)* : Grièche éteint la ville cheminée par cheminée. Il connaît les prénoms des chats. Il ne lui reste que les maisons difficiles.
+- *Récit* *(après « Tout dire sur la place, avec les comptes »)* : Coulefonte a tout lu lui-même sur la place. Depuis, on lui dit bonjour en regardant ailleurs. Il répond. Il répond à tout le monde.
+- *Récit* *(après « Lui confier l’extinction, cheminée par cheminée »)* : Coulefonte éteint la ville cheminée par cheminée. Il connaît les prénoms des chats. Il ne lui reste que les maisons difficiles.
 
 **2. Les tuyaux**
 
 *Chaque tuyau fermé en ouvre un autre. Il faut les fermer en même temps.*
 
 - *Récit* : Des tuyaux gros comme des rues. On pose l’oreille. Ça ronronne. On retire l’oreille.
-- *Récit* : Un tuyau rouge, un tuyau noir. « Le rouge est froid, crie Grièche. C’est moi qui les ai peints. J’étais fâché. »
+- *Récit* : Un tuyau rouge, un tuyau noir. « Le rouge est froid, crie Coulefonte. C’est moi qui les ai peints. J’étais fâché. »
 
 **3. La grande louche**
 
@@ -676,12 +676,12 @@ La machine à fièvre est éteinte. Elle a brûlé vingt ans du mal d’un Titan
 
 *On peut y laisser une pièce d’équipement pour revenir avec un tablier. Il protège mieux, et il gratte.*
 
-- *Récit* : Des tabliers pendus par taille. Le plus petit est pour un enfant de neuf ans. Grièche le décroche, le plie et le met dans sa poche, sans rien dire.
+- *Récit* : Des tabliers pendus par taille. Le plus petit est pour un enfant de neuf ans. Coulefonte le décroche, le plie et le met dans sa poche, sans rien dire.
 
 **Boss : L’Armure de coulée** `furnace_foreman`
 
-- **Dans la quête** : « Contremaître Grièche », en personne. Chaque semaine ensuite, ce qui en est resté.
-- **Qui c’est** : L’armure de Grièche, qui a pris l’habitude de descendre et n’attend plus qu’il soit dedans.
+- **Dans la quête** : « Contremaître Coulefonte », en personne. Chaque semaine ensuite, ce qui en est resté.
+- **Qui c’est** : L’armure de Coulefonte, qui a pris l’habitude de descendre et n’attend plus qu’il soit dedans.
 - **Ce qu’il veut** : Que le feu ne s’arrête pas, même sans bonne raison.
 - **Comment cela se voit au combat** : Elle refait tous ses gestes de travail, dans l’ordre. Un vrai contremaître connaît le geste suivant, et le crie.
 
@@ -691,17 +691,17 @@ La machine à fièvre est éteinte. Elle a brûlé vingt ans du mal d’un Titan
 
 À mi-combat :
 
-- *Récit* : L’armure ouvre une vanne, referme l’autre, tape deux fois sur le tuyau. Grièche tape deux fois aussi, sans s’en rendre compte.
+- *Récit* : L’armure ouvre une vanne, referme l’autre, tape deux fois sur le tuyau. Coulefonte tape deux fois aussi, sans s’en rendre compte.
 
 À la fin :
 
-- *Récit* : L’armure s’agenouille devant le dernier feu, et souffle dessus. Il s’éteint. Grièche lui pose la main sur l’épaule : « La journée est finie. »
+- *Récit* : L’armure s’agenouille devant le dernier feu, et souffle dessus. Il s’éteint. Coulefonte lui pose la main sur l’épaule : « La journée est finie. »
 
 **Un détail différent chaque semaine**
 
 1. Un tuyau s’est rallumé pour réchauffer une portée de chats. On les a déménagés avant d’éteindre. Le tuyau a eu l’air de comprendre.
 2. Quelqu’un a peint un sourire sur la grande louche. C’est pire.
-3. Les enfants de Grièche ne toussent plus. Il l’a dit onze fois cette semaine. On l’a laissé dire.
+3. Les enfants de Coulefonte ne toussent plus. Il l’a dit onze fois cette semaine. On l’a laissé dire.
 4. La machine a rallumé un feu en forme de lettre. Personne ne sait lire cette lettre. Tout le monde a eu chaud.
 
 **Bien caché**
@@ -784,11 +784,11 @@ La Dernière Veilleuse s’est assise. Elle ne donne pas sa place pour autant. Q
 
 *Cette fois, j’ai ajouté une chute*
 
-Le dernier pont entre deux Titans n’est jamais tombé. Josué a crié trois cents ans pour qu’on le croie. Il n’a plus besoin de le faire. Il a encore envie.
+Le dernier pont entre deux Titans n’est jamais tombé. Rappeloin a crié trois cents ans pour qu’on le croie. Il n’a plus besoin de le faire. Il a encore envie.
 
 - **Lieu** : Pont coupé, dès la semaine 38, après « Le pont qui crie »
 - **Équipe conseillée par l’histoire** : 2
-- **Pourquoi y retourner** : Josué a du coffre, un public, et trois cents ans de métier. Il refait le grand cri chaque semaine, avec des améliorations. « Cette fois, dit-il, j’ai ajouté une chute. » On ne sait pas s’il parle du texte.
+- **Pourquoi y retourner** : Rappeloin a du coffre, un public, et trois cents ans de métier. Il refait le grand cri chaque semaine, avec des améliorations. « Cette fois, dit-il, j’ai ajouté une chute. » On ne sait pas s’il parle du texte.
 - **Titre gagné** : Pas tombé, le pont
 - **Avant d’entrer seul·e**, Le Gardien du pont : Une représentation privée ? … Mais je n’ai jamais fait ça ! Asseyez-vous ! Enfin, courez ! Oh là là, je suis ému !
 - **Avant d’entrer à plusieurs**, Le Gardien du pont : Du public ! Combien ? Tant que ça ? Attendez, je refais mon brouillard. Il était un peu mince, sur les bords.
@@ -798,8 +798,8 @@ Le dernier pont entre deux Titans n’est jamais tombé. Josué a crié trois ce
 *Le cri durcit le brouillard. On peut marcher dessus, tant qu’il crie.*
 
 - *Récit* : Un écriteau : « Pont tombé. Représentation à midi et au crépuscule. »
-- *Récit* *(après « Le rouvrir, avec Josué pour annoncer les passages »)* : Des voyageurs traversent dans l’autre sens, un panier sous le bras. « Il est très en forme, aujourd’hui », te glisse une dame.
-- *Récit* *(après « Garder le secret, pour le jour où une ville devra fuir »)* : Personne ne sait que le pont tient. Josué crie avec des pauses, et du thé. Un héron vient l’écouter tous les jours.
+- *Récit* *(après « Le rouvrir, avec Rappeloin pour annoncer les passages »)* : Des voyageurs traversent dans l’autre sens, un panier sous le bras. « Il est très en forme, aujourd’hui », te glisse une dame.
+- *Récit* *(après « Garder le secret, pour le jour où une ville devra fuir »)* : Personne ne sait que le pont tient. Rappeloin crie avec des pauses, et du thé. Un héron vient l’écouter tous les jours.
 
 **2. Les poutres peintes**
 
@@ -817,11 +817,11 @@ Le dernier pont entre deux Titans n’est jamais tombé. Josué a crié trois ce
 
 *Le nom crié en entier ouvre le passage. Il faut encore l’entendre par-dessus le vent.*
 
-- *Récit* : « Josué, c’est moi. » On a fini la phrase, cette année. Une autre main a ajouté dessous : « Qui, moi ? » Une troisième : « Chut. »
+- *Récit* : « Rappeloin, c’est moi. » On a fini la phrase, cette année. Une autre main a ajouté dessous : « Qui, moi ? » Une troisième : « Chut. »
 
 **Boss : Le Gardien du pont** `bridge_keeper`
 
-- **Qui c’est** : Josué, voyageur, trois cents ans de cri tenu, et plus personne à qui le cacher.
+- **Qui c’est** : Rappeloin, voyageur, trois cents ans de cri tenu, et plus personne à qui le cacher.
 - **Ce qu’il veut** : Qu’on y croie. Rien qu’une minute.
 - **Comment cela se voit au combat** : Il retire la planche où l’on va poser le pied. Il ne vise jamais les gens. Quand son souffle manque, il ne triche pas.
 
@@ -839,14 +839,14 @@ Le dernier pont entre deux Titans n’est jamais tombé. Josué a crié trois ce
 
 **Un détail différent chaque semaine**
 
-1. Josué a ajouté un orage. C’est un bidon et un caillou. On y croit complètement.
-2. Un enfant a crié plus fort que lui. Josué lui a donné rendez-vous mardi, avec une écharpe et du miel.
-3. Le brouillard a gelé en forme de vague. Pendant une heure, on a marché sur la mer. Josué a pris l’air modeste.
-4. Quelqu’un a laissé des fleurs sur la dernière pierre. Au nom d’Ysoline. Josué fait semblant d’avoir du brouillard dans l’œil.
+1. Rappeloin a ajouté un orage. C’est un bidon et un caillou. On y croit complètement.
+2. Un enfant a crié plus fort que lui. Rappeloin lui a donné rendez-vous mardi, avec une écharpe et du miel.
+3. Le brouillard a gelé en forme de vague. Pendant une heure, on a marché sur la mer. Rappeloin a pris l’air modeste.
+4. Quelqu’un a laissé des fleurs sur la dernière pierre. Au nom d’Enjamonde. Rappeloin fait semblant d’avoir du brouillard dans l’œil.
 
 **Bien caché**
 
-- Les poutres peintes : Sur une poutre peinte, à la place de la fissure, un tout petit mot. Josué ne l’a pas mis. Il est vexé : c’est mieux fait que le reste. Le mot : « la ».
+- Les poutres peintes : Sur une poutre peinte, à la place de la fissure, un tout petit mot. Rappeloin ne l’a pas mis. Il est vexé : c’est mieux fait que le reste. Le mot : « la ».
 
 
 ## Le Phare mort
@@ -857,10 +857,10 @@ Dans la balise d’Oréa, une lueur a répété le même mensonge pendant huit c
 
 - **Lieu** : Crête des Astres, dès la semaine 42, après « Tout va bien »
 - **Équipe conseillée par l’histoire** : 2
-- **Pourquoi y retourner** : L’Écho renaît quand on dit « tout va bien » sans le penser. Donc tous les soirs. Nacre a proposé d’interdire la phrase. On a essayé une journée. Les gens se sont mis à répondre pour de vrai. C’était très long.
+- **Pourquoi y retourner** : L’Écho renaît quand on dit « tout va bien » sans le penser. Donc tous les soirs. Désastride a proposé d’interdire la phrase. On a essayé une journée. Les gens se sont mis à répondre pour de vrai. C’était très long.
 - **Titre gagné** : Dernier mot
-- **Avant d’entrer seul·e**, Nacre : Sans renfort ? Il te renverra tout. Tes coups, tes soupirs, tes tics. On en apprend beaucoup. On n’est pas toujours ravi.
-- **Avant d’entrer à plusieurs**, Nacre : À plusieurs, il s’embrouille. Il ne sait plus qui répéter. L’an dernier, j’aurais donné tous mes livres pour l’embrouiller.
+- **Avant d’entrer seul·e**, Désastride : Sans renfort ? Il te renverra tout. Tes coups, tes soupirs, tes tics. On en apprend beaucoup. On n’est pas toujours ravi.
+- **Avant d’entrer à plusieurs**, Désastride : À plusieurs, il s’embrouille. Il ne sait plus qui répéter. L’an dernier, j’aurais donné tous mes livres pour l’embrouiller.
 
 **1. Les lits des guetteurs**
 
@@ -911,7 +911,7 @@ Dans la balise d’Oréa, une lueur a répété le même mensonge pendant huit c
 1. L’Écho répète une recette de crêpes. Personne ne sait d’où il la tient. Elle est excellente.
 2. Deux guetteurs se sont disputés dans la tour. L’Écho a rejoué la dispute toute la nuit. Ils l’ont trouvée ridicule. Ils se sont excusés.
 3. Aumelin a envoyé deux bonsoirs. On a cru à une erreur. C’étaient les deux personnes. Chacune voulait le dire.
-4. La balise a hésité, hier, au moment du bonsoir. Nacre dit que c’était un nuage. Elle a noté l’heure.
+4. La balise a hésité, hier, au moment du bonsoir. Désastride dit que c’était un nuage. Elle a noté l’heure.
 
 **Bien caché**
 

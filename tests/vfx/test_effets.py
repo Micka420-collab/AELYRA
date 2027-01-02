@@ -1,5 +1,6 @@
 """Les effets d'attaque : toutes les fiches se chargent, chaque effet se joue du début à la fin à chaque qualité sans nombre
-infini ni budget dépassé, et une fiche abîmée est refusée au lieu de planter.
+infini ni budget dépassé, et une fiche abîmée est refusée au lieu de planter. Le même programme tient les promesses du moteur :
+trois éclats par seconde au plus, une zone de danger jamais retirée, un son joué une seule fois, un ordre stable en foule.
 
     python -m unittest discover -s tests/vfx -t .
     AELYRA_VFX_MEMOIRE=1 python -m unittest …    le même essai sous contrôle mémoire (ASan et UBSan)
@@ -35,10 +36,10 @@ def play(*options, sheets=SHEETS):
 
 
 class Effets(unittest.TestCase):
-    def refused(self, body: dict, reason: str):
+    def refused(self, body: dict, reason: str, **sheet):
         """Une fiche écrite de travers est refusée et le message dit pourquoi."""
         path = Path(scratch.name) / "fausse.json"
-        path.write_text(json.dumps({"effets": {"faux": body}}, ensure_ascii=False), encoding="utf-8")
+        path.write_text(json.dumps({"effets": {"faux": body}, **sheet}, ensure_ascii=False), encoding="utf-8")
         result = play(sheets=[SHEETS[0], path])
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn(reason, result.stdout)
@@ -61,6 +62,28 @@ class Effets(unittest.TestCase):
         self.refused({"coup": {"couches": [{"forme": "panneau", "matiere": "pierre", "ou": "pointe", "vie": 0.2}]}}, "ne va que sur un solide")
         self.refused({"coup": {"couches": [{**layer, "matiere": "dechirure"}]}}, "ne va que sur : arc")
         self.refused({"coup": {"couches": [{**layer, "matiere": "couture"}]}}, "se disputent une case")
+
+    def test_aucune_faute_ne_passe_en_silence(self):
+        layer = {"forme": "panneau", "matiere": "lueur", "ou": "buste", "vie": 0.2}
+        hit = {"coup": {"couches": [layer]}}
+        self.refused(hit, "clé inconnue « efets »", efets={})
+        self.refused(hit, "clé inconnue « lampess »", modeles={"m": {"lampess": []}})
+        self.refused({"coup": {"couches": [{"modele": "m", "avec": {"tailel": 2}}]}}, "« tailel » ne sert à rien", modeles={"m": {"couches": [{**layer, "rayon": "taille"}]}})
+        self.refused({"coup": {"couches": layer}}, "attend une liste")
+        self.refused({"coup": {"lampes": [{"ou": "coupe", "coupe": 7}]}}, "coupe absente")
+        self.refused({"coup": {"sons": [{"son": "x", "ou": "coupe"}]}}, "coupe absente")
+        self.refused({"coup": {"couches": [{**layer, "opacite": "ct"}]}}, "coupe absente")
+        for start in ("u+a", "t*.5", "q*.1", "f"):
+            self.refused({"coup": {"couches": [{**layer, "de": start}]}}, "ne peut pas dépendre de")
+        self.refused({"coup": {"couches": [{**layer, "vie": "a"}]}}, "ne peut pas dépendre de")
+        self.refused({"coup": {"couches": [{**layer, "ordre": "5"}]}}, "attend un nombre")
+        self.refused({"coup": {"couches": [{**layer, "role": "eclat", "copies": 4, "de": "i*.2"}]}}, "plus de trois éclats en une seconde")
+
+    def test_des_modeles_emboites_ne_remplissent_pas_la_memoire(self):
+        """Soixante fois soixante fois soixante couches dans quelques lignes : refusé tout de suite."""
+        layer = {"forme": "panneau", "matiere": "lueur"}
+        models = {"m0": {"couches": [layer] * 60}, **{f"m{k}": {"lampes": [{}], "couches": [{"modele": f"m{k - 1}"}] * 60} for k in range(1, 4)}}
+        self.refused({"coup": {"couches": [{"modele": "m3"}] * 60}}, "trop de", modeles=models)
 
 
 if __name__ == "__main__":

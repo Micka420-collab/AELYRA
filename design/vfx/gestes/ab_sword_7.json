@@ -2,6 +2,7 @@
   "garde": "garde_epee", "arme": "epee",
   "nom": "Serrer le fil",
   "sens": "Les bras s'ouvrent et saisissent des fils à 0,07 s, puis tirent : les poings se croisent sur la poitrine et tout le corps recule. Le regard défie.",
+  "reperes": {"lacher": 0.07},
   "cles": [
     {"t": 0.07, "bassin": [0.05, 0.02, 0.87], "tour": [8, -2, 0], "buste": [-2, -9, 0], "tete": [0, 2, 0], "main": [82, 14, 0.62], "arme": [64, 50], "gauche": [-74, 2, 0.62], "prise": 0, "pied_d": [-0.3, 0.26, 0.05, 56, 10], "pied_g": [0.34, -0.12, 0, -4, 0], "coude_d": [140, -30], "coude_g": [-130, -30]},
     {"t": 0.12, "bassin": [0, 0.02, 0.82], "tour": [12, 4, 0], "buste": [2, 2, 0], "main": [78, 10, 0.62], "arme": [52, 60], "gauche": [-68, 0, 0.62], "pied_d": [-0.36, 0.34, 0, 62, 0], "coude_d": [130, -30], "coude_g": [-130, -30]},

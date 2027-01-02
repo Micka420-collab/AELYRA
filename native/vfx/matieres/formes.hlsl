@@ -87,7 +87,7 @@ float4 forme_bouffee(float2 coin, float grain, float4 A, float4 T, float3 oeil, 
     float t = T.x - h.x * T.z;
     float vie = T.y * lerp(.65, 1., g.x);
     float u = saturate(t / vie);
-    float f = 1. - pow(1. - u, 3.);
+    float f = 1. - pow(saturate(1. - u), 3.);
     float tour = (grain * .618 + graine) * 6.2831;
     float loin = A.x * lerp(.35, 1., h.y) * f;
     float3 p = float3(cos(tour) * loin, sin(tour) * loin, A.y * lerp(.3, 1., g.y) * f + lerp(A.z, A.w, f) * .42);
@@ -146,7 +146,7 @@ float4 forme_eclat(float grain, float4 A, float4 B, float4 T, float graine) {
     float3 p = float3(cos(tour), sin(tour), 0.) * A.w * sqrt(h.y) + v0 * f;
     // rebonds : deux arcs qui s'écrasent, puis la pierre reste au sol
     float vz = max(v0.z, .2);
-    float t1 = 2. * vz / B.x;
+    float t1 = 2. * vz / max(B.x, .01);
     float t2 = t1 * .42;
     float z = t < t1 ? vz * t - .5 * B.x * t * t : (t < t1 + t2 ? (t - t1) * .42 * vz - .5 * B.x * (t - t1) * (t - t1) : 0.);
     float usure = vfx_lisse(T.y, T.y * .72, T.x);
@@ -178,7 +178,7 @@ float3 forme_dalle(float3 p, float grain, float4 A, float4 B, float4 T, float gr
     if (A.z > 2.5) { rang = (floor(grain * .25) + .2 + .6 * h.x) / max(T.w * .25, 1.); loin = A.w + A.x * rang; a = 0.; place = float2(vers * loin, bord * A.y * lerp(.40, .62, h.y)); }
     float t = T.x - rang * T.z;
     float leve = vfx_rampe(0., .085, t);
-    leve = 1. - pow(1. - leve, 3.) + .16 * sin(vfx_rampe(.05, .24, t) * 3.1416);
+    leve = 1. - pow(saturate(1. - leve), 3.) + .16 * sin(vfx_rampe(.05, .24, t) * 3.1416);
     float tombe = vfx_lisse(T.y * (.8 + .4 * g.x), T.y * (.8 + .4 * g.x) + .55, t);
     float haut = B.x * lerp(.45, 1., g.y) * (A.z > 1.5 ? 1. : lerp(.62, 1., sin(saturate(rang) * 3.1416)));
     if (A.z > 2.5) haut = B.x * lerp(.62, 1., g.y) * lerp(1., .38, saturate(rang));
@@ -244,8 +244,8 @@ float4 forme_vague(float2 uv, float4 A, float4 B, float3 oeil, float age, float 
     float l = vfx_rampe(.58, 1., uv.y);
     float r = h * .30;
     float phi = l * (.35 + A.w * 2.9);
-    float x = -B.x * pow(1. - k, 1.7) + sin(phi) * r + A.w * l * h * .10;
-    float z = h * (1. - pow(1. - k, 2.2)) - (1. - cos(phi)) * r;
+    float x = -B.x * pow(saturate(1. - k), 1.7) + sin(phi) * r + A.w * l * h * .10;
+    float z = h * (1. - pow(saturate(1. - k), 2.2)) - (1. - cos(phi)) * r;
     x -= abs(u) * abs(u) * B.x * .8;
     float a = u * .5 * A.y;
     float3 p = B.z > 0. ? float3(A.x + x, u * .5 * B.z, z) : float3(cos(a) * (A.x + x), sin(a) * (A.x + x), z);

@@ -74,7 +74,8 @@ struct PhaseDef {
     bool has_screen = false;
     Formula shock, radial, aberration, night;
     Spot screen_spot;
-    bool flashes = false;  // contient au moins une couche « eclat » ou une image d'impact
+    int flashes = 0;       // copies de couches « eclat » : chacune est comptée dans la limite de trois par seconde
+    bool vital = false;    // contient une couche « danger » ou « utile » : la phase ne cède jamais sa place
 };
 
 struct Cut {  // coupe tracée par l'arme, mesurée sur le geste par tools/vfx/gestes.py
@@ -145,7 +146,7 @@ struct Anchors {
 struct Request {
     const Effect* effect = nullptr;
     Phase phase = PHASE_GESTURE;
-    double at = 0;  // seconde de départ, sur l'horloge du jeu
+    double at = 0;  // seconde de départ, sur l'horloge du jeu ; un impact appris en retard part à l'instant où il est appris, sinon ses sons sont jugés trop vieux
     float cast = 0, radius = 2, range = 2, width = 1, angle = 1.5f, power = 1, size = 1, target_size = 1;
     float duration = 0;  // zone ou état ; 0 : jusqu'à stop()
     bool hit = false;    // le coup a touché : le geste marque l'arrêt
@@ -194,10 +195,18 @@ struct Output {
 struct Budget { int layers, lights; float grains, far; };
 const Budget& budget(int quality);
 
+// Un éclat à venir : son instant sur l'horloge du jeu, et son rang parmi les copies « eclat » de la phase (−1 : l'image de choc).
+struct Flash { double at; int rank; };
+const int MAX_FLASHES = 128;  // copies « eclat » par phase
+// Éclats d'une phase, du premier au dernier. out reçoit au plus MAX_FLASHES + 8 éclats ; rend leur nombre.
+int flash_times(const FormulaBook& book, const Request& request, Flash* out);
+// Ajoute un éclat à ceux déjà acceptés, triés. Faux s'il en ferait plus de « most » dans une même seconde ; deux éclats presque simultanés n'en font qu'un.
+bool admit_flash(std::vector<double>& kept, double at, size_t most);
+
 class Scene {
 public:
     explicit Scene(const Library& library);
-    int play(const Request& request);          // numéro à garder, 0 si l'effet n'a rien pour cette phase
+    int play(const Request& request);          // numéro à garder, 0 si l'effet n'a rien pour cette phase ou si la demande contient un nombre illisible
     void follow(int id, const Anchors& now);   // ancres du moment, pour ce qui suit un corps
     void hit(int id);                          // le coup a touché
     void stop(int id, double now);
@@ -208,15 +217,28 @@ public:
     int active() const { return static_cast<int>(plays_.size()); }
 
 private:
-    struct Play { int id; Request request; Anchors live; double stopped; double heard; float flash; uint8_t cut_count; };
+    struct Play {
+        int id;
+        Request request;
+        Anchors live;
+        double stopped, heard;
+        uint64_t dim[2];     // éclats refusés par la limite, un bit par rang
+        uint32_t dark;       // lampes qui accompagnent un éclat refusé
+        bool shock_off;      // image de choc refusée
+    };
+    // Une couche vivante, avant d'être calculée en entier : de quoi choisir lesquelles tiennent dans le budget.
+    struct Candidate { float score, order, age, life, gain, opacity; uint32_t play; uint16_t layer; uint8_t copy, role; };
     const Library& library_;
     std::vector<Play> plays_;
-    std::vector<double> flashes_;
-    std::vector<Layer> pool_;
+    std::vector<double> flashes_;  // éclats acceptés, triés
+    std::vector<Candidate> pool_;
+    std::vector<uint32_t> order_, rank_;  // rangs gardés dans l'ordre du dessin, et place de chacun dans la liste rendue
     std::vector<Light> lamps_;
+    double now_ = 0;
     int next_ = 1;
 
     const Play* find(int id) const;
+    void plan_flashes(Play& play);
 };
 
 }  // namespace vfx

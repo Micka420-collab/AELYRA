@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Produit un garde de cendre complet, du corps humain libre de droits jusqu'aux fichiers importables.
 
     python -m personnages.produire --base DOSSIER_MPFB2 --squelette SK_GardeCendre.json --sortie DOSSIER

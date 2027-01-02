@@ -55,9 +55,9 @@ Après une retouche de fiche, seules les deux dernières lignes sont à refaire 
 
 Chaque son est une recette : l'air de la lame vient de son vrai trajet, et chaque pierre sonne quand l'image la pose. Des prises réelles renforcent ces couches : bois fendu, dalles, acier, étoffe, mailles.
 
-- Les **46 prises** sont en CC0, en domaine public ou en CC BY 3.0. [prises.json](../../design/vfx/prises.json) donne pour chacune l'auteur, la licence, la page et l'empreinte. Un autre fichier est refusé.
+- Les **46 prises** sont en CC0, en domaine public ou en CC BY. [prises.json](../../design/vfx/prises.json) donne pour chacune l'auteur, la licence, la page et l'empreinte. Un autre fichier est refusé.
 - **Aucun fichier audio n'est dans le dépôt.** Le dossier se donne par `AELYRA_SONS`. Sans lui, les recettes sortent avec leurs seules couches calculées.
-- Trois prises de cuir, en CC BY 3.0, demandent de citer « D W ». Aucun son de l'épée ne les emploie.
+- Trois prises de cuir demandent un crédit : « D W », aujourd'hui « DWOBoyle », en CC BY 3.0 à la collecte et CC BY 4.0 sur la page actuelle. Citer les deux noms et les deux licences. Aucun son de l'épée ne les emploie.
 - `ecoutee` reste à `false` tant qu'une personne n'a pas entendu la prise. Rien ne part dans le jeu avant.
 
 Le code, les gestes, les matières et les images sont écrits pour AELYRA avec l'aide de Claude. Ni contenu Fab, ni contenu d'Epic, ni image générée : le mannequin et les images sortent de formules.
@@ -72,12 +72,20 @@ Le code, les gestes, les matières et les images sont écrits pour AELYRA avec l
 | Ultra | 280 | 6 | 125 % | 75 m |
 | Cinématique | 420 | 6 | 160 % | 120 m |
 
-Quand le budget est plein, les effets des alliés partent d'abord. Une zone de danger n'est jamais retirée. Le moteur limite les flashs à trois par seconde ; l'option « flashs réduits » les baisse à 35 %. **Ces budgets sont des limites écrites, pas des mesures** : aucune carte graphique n'a encore été mesurée.
+Quand le budget est plein, les effets des alliés partent d'abord, puis les détails lointains. Les dernières couches gardées s'effacent peu à peu, et deux couches n'échangent jamais leur ordre. Une zone de danger n'est jamais retirée.
+
+Chaque éclat est compté, toutes attaques confondues : trois par seconde au plus, dont deux pour les autres joueurs et les créatures, afin que le coup du joueur garde le sien. Un éclat de trop est presque éteint, avec sa lampe. Une phase qui dépasse la limite à elle seule est refusée à la lecture. L'option « flashs réduits » les baisse encore à 35 %.
+
+Un son part une seule fois, même si l'horloge du jeu recule. En retard de plus de 0,15 s, il ne part plus : un impact appris en retard se joue donc à l'instant où le jeu l'apprend.
+
+**Ces budgets sont des limites écrites, pas des mesures** : aucune carte graphique n'a encore été mesurée.
 
 ## Ce qui est vérifié
 
 - Chaque effet est joué du début à la fin aux cinq qualités, sans nombre infini ni budget dépassé, aussi sous contrôle mémoire.
-- 600 fiches abîmées au hasard sont lues ou refusées, sans plantage. Le refus dit quelle couche et pourquoi.
+- 600 fiches abîmées au hasard sont lues ou refusées, sans plantage. Le refus dit quelle couche et pourquoi : clé inconnue, liste mal écrite, coupe absente, départ qui dépend de l'âge de la couche.
+- Les promesses ci-dessus sont rejouées en foule, avec une horloge qui recule, un joueur qui arrive au milieu et des places illisibles.
+- L'incantation de chaque fiche égale celle de la règle, et les 40 techniques des classes et les 6 des voies frappent à 0,08 s près de l'instant où le serveur compte le coup. Un bond ou une ruée frappe pendant son quart de seconde de trajet.
 - Chaque paire permise de forme et de matière se compile dans un navigateur, soit 223 aujourd'hui.
 - Les sons sont sains et identiques d'un calcul à l'autre, et ils collent aux noms cités par les fiches.
 

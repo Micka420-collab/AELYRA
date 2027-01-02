@@ -2,6 +2,7 @@
   "garde": "garde_hache", "arme": "hache",
   "nom": "Peau de roche",
   "sens": "Les pieds s'écartent et frappent, le talon du manche se plante à droite, l'avant-bras gauche fait écran : le corps devient un rocher à 0,07 s.",
+  "reperes": {"lacher": 0.07},
   "cles": [
     {"t": 0.035, "bassin": [-0.01, 0.03, 0.84], "tour": [26, 5, 0], "buste": [6, 4, 0], "tete": [0, 4, 0], "main": [62, -34, 0.52], "arme": [138, 76], "gauche": [-40, -4, 0.46], "prise": 0, "pied_d": [-0.24, 0.36, 0.06, 54, 6], "pied_g": [0.3, -0.28, 0.06, -20, -6], "ecart": 1},
     {"t": 0.07, "bassin": [0, 0.04, 0.68], "tour": [16, 5, 0], "buste": [2, 6, 0], "tete": [0, 4, 0], "main": [66, -42, 0.62], "arme": [138, 87], "gauche": [-22, 2, 0.42], "pied_d": [-0.18, 0.42, 0, 56, 0], "pied_g": [0.26, -0.38, 0, -32, 0], "coude_d": [130, -10], "coude_g": [-100, -60]},

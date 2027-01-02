@@ -58,5 +58,5 @@ float4 solide_ambre(float3 p, float3 n, float3 v, float3 teinte, float3 encre, V
 float3 solide_ambre_feu(float3 p, float3 n, float3 v, float gain, float3 coeur, float3 teinte, VFX_TEX(bruits)) {
     float face = saturate(abs(dot(n, v)));
     float fil = vfx_trois(p, n, .7, VFX_PASSE(bruits)).b;
-    return (teinte * (.35 + .5 * face * fil) + coeur * pow(1. - face, 3.) * .7) * gain;
+    return (teinte * (.35 + .5 * face * fil) + coeur * pow(saturate(1. - face), 3.) * .7) * gain;
 }

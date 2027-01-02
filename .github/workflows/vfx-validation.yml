@@ -1,9 +1,9 @@
 name: Effets d'attaque
 on:
   push:
-    paths: ['design/vfx/**', 'design/data/abilities.json', 'native/vfx/**', 'native/combat/json.h', 'tools/vfx/**', 'tests/vfx/**', '.github/workflows/vfx-validation.yml']
+    paths: ['design/vfx/**', 'design/data/abilities.json', 'design/data/classes.json', 'native/vfx/**', 'native/combat/json.h', 'tools/vfx/**', 'tests/vfx/**', '.github/workflows/vfx-validation.yml']
   pull_request:
-    paths: ['design/vfx/**', 'design/data/abilities.json', 'native/vfx/**', 'native/combat/json.h', 'tools/vfx/**', 'tests/vfx/**', '.github/workflows/vfx-validation.yml']
+    paths: ['design/vfx/**', 'design/data/abilities.json', 'design/data/classes.json', 'native/vfx/**', 'native/combat/json.h', 'tools/vfx/**', 'tests/vfx/**', '.github/workflows/vfx-validation.yml']
 permissions:
   contents: read
 concurrency:
@@ -29,8 +29,8 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
-      - name: Chaque effet joué en entier, fiches abîmées refusées
-        run: python -m unittest tests.vfx.test_effets
+      - name: Chaque effet joué en entier, promesses du moteur, fiches fausses refusées, règles suivies
+        run: python -m unittest tests.vfx.test_effets tests.vfx.test_regles
         env:
           AELYRA_VFX_MEMOIRE: ${{ matrix.memoire }}
       - name: Chaque matière compilée dans Chrome

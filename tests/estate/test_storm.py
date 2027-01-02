@@ -11,6 +11,8 @@ from tools.estate.world import Refused
 
 D, E = "c:dan", "c:eve"
 PEOPLE = (A, B, C, D, E)
+FLASKS, REMEDIES = ([r["id"] for r in REF.combat["potion"]["belt"] if r["slot"] == slot] for slot in ("flask", "remedy"))
+ROAD = next(z["id"] for z in RULES.zones.values() if z["risk"] == "frontier_pve")
 
 
 class StormTest(Rare):
@@ -70,7 +72,7 @@ class StormTest(Rare):
         for who in PEOPLE:
             if rng.random() < .3:
                 sea = ("halmyre_roofs", "halmyre_gate") * 3 if g.tides.water() else ()
-                g.truces.enter(who, rng.choice(("orea_refuge", "orea_refuge", "orea_quay", "orea_heights", "silent_city", "silent_city", *sea)), confirmed=True)
+                g.truces.enter(who, rng.choice(("orea_refuge", "orea_refuge", "orea_quay", "orea_heights", ROAD, "silent_city", "silent_city", *sea)), confirmed=True)
             if rng.random() < .1:
                 w.apply(g.hunt.wear, who, rng.random())
             if rng.random() < .03:
@@ -108,7 +110,7 @@ class StormTest(Rare):
             command = "guild.withdraw"             # sinon plus personne n'a de guilde au bout d'un instant
         if who not in g.guilds.of and rng.random() < .1:
             command = rng.choice(("guild.accept", "guild.accept", "guild.create"))
-        waiting = [c for c, on in (("dungeon.leave", who in g.expeditions.inside), ("tide.gather", g.tides.water() and g.tides.channel.get(who, ("",))[0] in g.tides.nests), ("tide.haul", g.tides.water() and g.tides.boats.get(who, ())[:2] == g.tides.water()),
+        waiting = [c for c, on in (("belt.arrive", who in g.belt.leaving), ("dungeon.leave", who in g.expeditions.inside), ("tide.gather", g.tides.water() and g.tides.channel.get(who, ("",))[0] in g.tides.nests), ("tide.haul", g.tides.water() and g.tides.boats.get(who, ())[:2] == g.tides.water()),
                                    (rng.choice(("guild.sign", "guild.sign", "guild.refuse")), g.guilds.guild_of(who) and g.guilds.guild_of(who).asked)) if on]
         if waiting and rng.random() < .25:
             command = rng.choice(waiting)          # finir ce qui est commencé
@@ -150,6 +152,7 @@ class StormTest(Rare):
             "bank.cancel": lambda: (any_(r for r, row in g.bank.pending.items() if row["from"] == who),), "coffer.open": lambda: (rng.choice(("me", "guild")), "Réserve"),
             "coffer.put": lambda: (box and box.id or "v0", item, 1), "coffer.take": lambda: (box and box.id or "v0", any_(i for (v, i), q in w.items.items() if box and v == "v:" + box.id and q) if box else "rien", 1),
             "coffer.share": lambda: (box and box.id or "v0", mate, rng.choice(("look", "put", "take", None))), "truce.damage": lambda: (rng.choice(("party", "guild")), rng.random() < .5),
+            "belt.pick": lambda: rng.choice((("flask", rng.choice(FLASKS)), ("remedy", rng.choice(REMEDIES)), ("flask", None))), "belt.use": lambda: (rng.choice(("ward_echo", "lamp_drops", "way_back", "way_back")),),
             "meal.eat": lambda: (rng.choice(list(RULES.meals)),), "market.sell_item": lambda: (item, 1, rng.choice((40, 90, 4000))), "market.sell_animal": lambda: (animal, 200),
             "market.cancel": lambda: (any_(x for x, row in g.market.open.items() if row["owner"] == who),), "market.buy": lambda: (sale, price, self.way(who, sale)),
             "market.buyback": lambda: (item, 1), "craft.make": lambda: (rng.choice(list(RULES.recipes)), 1), "animal.dress": lambda: (animal, rng.choice(list(RULES.skins))),

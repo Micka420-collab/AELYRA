@@ -39,10 +39,38 @@ Quat toward(Vec d) {
 const Budget BUDGETS[5] = {{70, 0, .35f, 34}, {120, 2, .6f, 45}, {190, 4, 1, 60}, {280, 6, 1.25f, 75}, {420, 6, 1.6f, 120}};
 const float ROLE_SCORE[] = {5000, 4000, 600, 420, 220, 90};
 const float RELATION_SCORE[] = {300, 280, 0, 120};
-const size_t MAX_PLAYS = 512;
-const float MAX_AGE = 30;  // aucune phase sans durée ne dépasse trente secondes
+const float FAR_STEP = 6, FAR_COST = 4;  // la distance compte par paliers : deux attaques voisines n'échangent pas leurs couches à chaque pas de l'œil
+const size_t MAX_PLAYS = 512;     // ornements joués en même temps ; un danger passe toujours
+const size_t MAX_DANGERS = 4096;
+const float MAX_AGE = 30;         // aucune phase sans durée ne dépasse trente secondes
+const double LATE = .15;          // un son plus en retard que cela ne part plus
+const double FLASH_SAME = .05, FLASH_WINDOW = 1;
+const size_t FLASH_MOST = 3, FLASH_OTHERS = 2;  // par seconde ; le troisième est gardé pour les coups que le joueur donne ou reçoit
+const int SHOCK_STEPS = 300;      // l'image de choc est cherchée sur trois secondes, au centième
 
 float clamp(float x, float a, float b) { return x < a ? a : x > b ? b : x; }
+template <size_t N> bool finite(const float (&v)[N]) { for (float x : v) if (!std::isfinite(x)) return false; return true; }
+bool readable(const Anchors& a) {
+    for (const auto& p : a.place) if (!finite(p)) return false;
+    return finite(a.way) && finite(a.weapon);
+}
+bool readable(const Request& r) {
+    const float v[] = {r.cast, r.radius, r.range, r.width, r.angle, r.power, r.size, r.target_size, r.duration};
+    return std::isfinite(r.at) && finite(v) && r.element < ELEMENT_COUNT && r.relation <= REL_ENEMY && readable(r.anchors);
+}
+bool mine(const Request& r) { return r.relation == REL_SELF || r.relation == REL_ON_ME; }
+bool stretched(const Request& r) { return (r.phase == PHASE_GESTURE || r.phase == PHASE_MARK) && r.effect->cast > 0 && r.cast > 0 && r.cast != r.effect->cast; }
+
+// Temps des fiches : l'incantation est étirée ou raccourcie si le jeu en change la durée.
+float sheet_time(const Request& r, double now) {
+    const float t = static_cast<float>(now - r.at), cast = r.effect->cast;
+    return !stretched(r) ? t : t < r.cast ? t * cast / r.cast : cast + (t - r.cast);
+}
+// Instant du jeu où tombe une seconde de la fiche.
+double game_time(const Request& r, float t) {
+    const float cast = r.effect->cast;
+    return r.at + (!stretched(r) ? t : t < cast ? t * r.cast / cast : r.cast + (t - cast));
+}
 
 // Le temps du corps se fige un instant au contact, puis se rattrape : le coup paraît lourd.
 float body_clock(float t, const std::vector<StopDef>& stops, bool hit) {
@@ -54,6 +82,86 @@ float body_clock(float t, const std::vector<StopDef>& stops, bool hit) {
     }
     return t;
 }
+
+// Valeurs que le lancement connaît déjà, les mêmes pour toutes les couches d'une attaque.
+void known_values(const Request& r, float* v) {
+    v[VAR_D] = r.effect->cast > 0 ? r.effect->cast : r.cast;
+    v[VAR_R] = r.radius; v[VAR_L] = r.range; v[VAR_W] = r.width; v[VAR_ANG] = r.angle; v[VAR_P] = r.power; v[VAR_S] = r.size; v[VAR_SC] = r.target_size; v[VAR_V] = r.duration;
+    Vec d = load(r.anchors.place[PLACE_TARGET_FEET]) - load(r.anchors.place[PLACE_GROUND]);
+    d.z = 0;
+    v[VAR_DIST] = length(d);
+}
+void draw_luck(float* v, uint32_t seed, int copy, int layer) {
+    const float key = seed % 997 * .731f + copy * 7.13f + layer * 3.37f;
+    v[VAR_H1] = hash01(key); v[VAR_H2] = hash01(key + 11.7f); v[VAR_H3] = hash01(key + 23.1f); v[VAR_H4] = hash01(key + 41.9f);
+}
+
+// Une attaque à l'instant demandé : ses valeurs, et la même façon de placer une couche, une lampe ou un son.
+struct Moment {
+    const FormulaBook& book;
+    const Request& r;
+    const Anchors& live;
+    float v[VAR_COUNT] = {};
+    Vec way;
+    Quat way_turn;
+    float cut_time;
+
+    Moment(const FormulaBook& b, const Request& request, const Anchors& now, float t, float since_end, int quality) : book(b), r(request), live(now) {
+        known_values(r, v);
+        v[VAR_T] = t; v[VAR_F] = since_end; v[VAR_Q] = static_cast<float>(quality);
+        way = unit({r.anchors.way[0], r.anchors.way[1], 0}, {1, 0, 0});
+        way_turn = toward(way);
+        cut_time = body_clock(r.phase == PHASE_GESTURE ? t : t + r.effect->cast, r.effect->phase[PHASE_GESTURE].stops, r.hit);
+    }
+    void cut(uint8_t k) {
+        if (k >= r.effect->cuts.size()) return;
+        const Cut& c = r.effect->cuts[k];
+        v[VAR_CA] = c.angle; v[VAR_CO] = c.opening; v[VAR_CR] = c.radius; v[VAR_CC] = c.hollow; v[VAR_CT] = c.progress(cut_time);
+    }
+    void copy_of(const LayerDef& d, int layer, int copy) {
+        v[VAR_N] = d.copies; v[VAR_I] = static_cast<float>(copy);
+        draw_luck(v, r.seed, copy, layer);
+        cut(d.spot.cut);
+    }
+    void alone() {  // lampes, sons, secousses et corps : une seule copie
+        v[VAR_I] = 0; v[VAR_N] = 1; v[VAR_A] = 0; v[VAR_U] = 0;
+        draw_luck(v, r.seed, 0, 0);
+        cut(0);
+    }
+    // Endroit et orientation. flat : le repère sans le « tour » propre à la couche.
+    void locate(const Spot& s, Vec& place, Quat& q, Quat& flat) const {
+        const Anchors& a = s.live ? live : r.anchors;
+        Vec base = load(a.place[s.place == PLACE_CUT ? static_cast<uint8_t>(PLACE_GROUND) : s.place]);
+        if (s.has_mix) { Vec b = load(a.place[s.place2]); base = base + (b - base) * book.eval(s.mix, v); }
+        Quat f = way_turn;
+        if (s.frame == FRAME_WORLD) f = {0, 0, 0, 1};
+        else if (s.frame == FRAME_WEAPON) f = {a.weapon[0], a.weapon[1], a.weapon[2], a.weapon[3]};
+        else if (s.frame == FRAME_TOWARD) f = toward(load(a.place[s.toward]) - base);
+        else if (s.frame == FRAME_UP) f = toward({way.x * .02f, way.y * .02f, 1});
+        else if (s.frame == FRAME_CUT && s.cut < r.effect->cuts.size()) {
+            const Cut& c = r.effect->cuts[s.cut];
+            if (s.place == PLACE_CUT) base = base + turn(way_turn, load(c.centre) * r.size);
+            f = way_turn * Quat{c.turn[0], c.turn[1], c.turn[2], c.turn[3]};
+        }
+        flat = f;
+        Vec offset = {book.eval(s.offset[0], v), book.eval(s.offset[1], v), book.eval(s.offset[2], v)};
+        place = base + turn(f, offset);
+        if (s.grounded) place.z = a.place[s.place >= PLACE_TARGET && s.place <= PLACE_TARGET_HEAD ? PLACE_TARGET_FEET : s.place == PLACE_ZONE ? PLACE_ZONE : PLACE_GROUND][2] + offset.z;
+        float yaw = book.eval(s.turn[0], v), pitch = book.eval(s.turn[1], v), roll = book.eval(s.turn[2], v);
+        const float rad = 3.14159265f / 180;
+        if (yaw != 0) f = f * about({0, 0, 1}, yaw * rad);
+        if (pitch != 0) f = f * about({0, 1, 0}, pitch * rad);
+        if (roll != 0) f = f * about({1, 0, 0}, roll * rad);
+        q = f;
+    }
+    // Distance de l'attaque, et non de chaque couche : ses morceaux paraissent et disparaissent ensemble.
+    float away(Vec eye) const {
+        const bool spot = r.phase == PHASE_MARK || r.phase == PHASE_ZONE;
+        const Anchors& a = r.phase == PHASE_GESTURE || r.phase == PHASE_STATE ? live : r.anchors;
+        const uint8_t heart = spot ? PLACE_ZONE : r.phase == PHASE_HIT || r.phase == PHASE_STATE ? PLACE_TARGET_FEET : PLACE_GROUND;
+        return std::max(length(load(a.place[heart]) - eye) - (spot ? r.radius : 0.f), 0.f);
+    }
+};
 
 }  // namespace
 
@@ -70,53 +178,101 @@ const Scene::Play* Scene::find(int id) const {
     return nullptr;
 }
 
+int flash_times(const FormulaBook& book, const Request& request, Flash* out) {
+    const PhaseDef& def = request.effect->phase[request.phase];
+    if (!def.flashes && !def.has_screen) return 0;
+    float v[VAR_COUNT] = {};
+    known_values(request, v);
+    int n = 0, rank = 0;
+    for (const LayerDef& d : def.layers) if (d.role == ROLE_FLASH) {
+        v[VAR_N] = d.copies;
+        for (int copy = 0; copy < d.copies && rank < MAX_FLASHES; ++copy, ++rank) {
+            v[VAR_I] = static_cast<float>(copy);
+            draw_luck(v, request.seed, copy, static_cast<int>(&d - def.layers.data()));
+            if (book.eval(d.life, v) > 0) out[n++] = {game_time(request, book.eval(d.start, v)), rank};
+        }
+    }
+    if (def.has_screen && mine(request) && !(def.shock.constant() && def.shock.value <= 0)) {  // chaque montée de l'image de choc est un éclat
+        v[VAR_I] = 0; v[VAR_N] = 1;
+        draw_luck(v, request.seed, 0, 0);
+        bool on = false;
+        for (int k = 0, found = 0; k < SHOCK_STEPS && found < 8; ++k) {
+            v[VAR_T] = k * .01f;
+            const bool now = book.eval(def.shock, v) > .02f;
+            if (now && !on) { out[n++] = {game_time(request, v[VAR_T]), -1}; ++found; }
+            on = now;
+        }
+    }
+    std::sort(out, out + n, [](const Flash& a, const Flash& b) { return a.at != b.at ? a.at < b.at : a.rank < b.rank; });
+    return n;
+}
+
+bool admit_flash(std::vector<double>& kept, double at, size_t most) {
+    const auto where = std::lower_bound(kept.begin(), kept.end(), at);
+    if (where != kept.end() && *where - at < FLASH_SAME) return true;
+    if (where != kept.begin() && at - *(where - 1) < FLASH_SAME) return true;
+    const size_t rank = static_cast<size_t>(where - kept.begin());
+    for (size_t first = rank > most ? rank - most : 0; first <= rank && first + most <= kept.size(); ++first)  // « most » voisins et lui dans la même seconde ?
+        if (std::max(kept[first + most - 1], at) - std::min(kept[first], at) < FLASH_WINDOW) return false;
+    kept.insert(where, at);
+    return true;
+}
+
+// Chaque éclat est compté, toutes attaques confondues. Un éclat de trop est presque éteint, avec les lampes qui l'accompagnent.
+void Scene::plan_flashes(Play& p) {
+    const Request& r = p.request;
+    const PhaseDef& def = r.effect->phase[r.phase];
+    Flash list[MAX_FLASHES + 8];
+    const int n = flash_times(library_.book(), r, list);
+    if (!n) return;
+    flashes_.erase(std::remove_if(flashes_.begin(), flashes_.end(), [&](double f) { return f < now_ - 2 && f < r.at - 2; }), flashes_.end());
+    if (flashes_.size() > 512) flashes_.erase(flashes_.begin(), flashes_.end() - 512);
+    double refused[MAX_FLASHES + 8];
+    int lost = 0;
+    for (int k = 0; k < n; ++k) {
+        if (admit_flash(flashes_, list[k].at, mine(r) ? FLASH_MOST : FLASH_OTHERS)) continue;
+        refused[lost++] = list[k].at;
+        if (list[k].rank < 0) p.shock_off = true;
+        else p.dim[list[k].rank / 64] |= uint64_t{1} << list[k].rank % 64;
+    }
+    if (!lost) return;
+    float v[VAR_COUNT] = {};
+    known_values(r, v);
+    v[VAR_N] = 1;
+    draw_luck(v, r.seed, 0, 0);
+    for (size_t k = 0; k < def.lights.size() && k < 32; ++k) {
+        const double at = game_time(r, library_.book().eval(def.lights[k].start, v));
+        for (int i = 0; i < lost; ++i) if (std::fabs(at - refused[i]) < .08) p.dark |= 1u << k;
+    }
+}
+
 int Scene::play(const Request& request) {
-    if (!request.effect || request.phase >= PHASE_COUNT || !request.effect->phase[request.phase].used || !std::isfinite(request.at)) return 0;
+    if (!request.effect || request.phase >= PHASE_COUNT || !request.effect->phase[request.phase].used || !readable(request)) return 0;
+    auto vital = [](const Request& r) { return r.phase == PHASE_MARK || r.phase == PHASE_ZONE || r.effect->phase[r.phase].vital; };
     if (plays_.size() >= MAX_PLAYS) {  // le plus ancien ornement cède sa place, jamais un danger
         auto old = plays_.end();
-        for (auto p = plays_.begin(); p != plays_.end(); ++p) if (p->request.phase != PHASE_MARK && (old == plays_.end() || p->request.at < old->request.at)) old = p;
-        if (old == plays_.end()) return 0;
-        plays_.erase(old);
+        for (auto p = plays_.begin(); p != plays_.end(); ++p) if (!vital(p->request) && (old == plays_.end() || p->request.at < old->request.at)) old = p;
+        if (old != plays_.end()) plays_.erase(old);
+        else if (!vital(request) || plays_.size() >= MAX_DANGERS) return 0;
     }
-    Play p;
+    Play p = {};
     p.id = next_++;
     if (next_ < 0) next_ = 1;
     p.request = request;
     p.live = request.anchors;
     p.stopped = -1;
     p.heard = request.at - 1e-6;
-    p.flash = 1;
-    p.cut_count = static_cast<uint8_t>(request.effect->cuts.size());
-    if (request.effect->phase[request.phase].flashes) {
-        // Éclats rapprochés : au-delà de trois par seconde, les suivants sont presque éteints. Deux coups au même instant comptent pour un.
-        size_t recent = 0;
-        bool same = false;
-        for (size_t i = 0; i < flashes_.size();) {
-            if (request.at - flashes_[i] > 1.5) { flashes_[i] = flashes_.back(); flashes_.pop_back(); continue; }
-            if (std::fabs(request.at - flashes_[i]) < .05) same = true;
-            else if (std::fabs(request.at - flashes_[i]) < 1) ++recent;
-            ++i;
-        }
-        if (!same && recent >= 3) p.flash = .2f;
-        else if (!same) flashes_.push_back(request.at);
-    }
+    plan_flashes(p);
     plays_.push_back(p);
     return p.id;
 }
 
-void Scene::follow(int id, const Anchors& now) { for (Play& p : plays_) if (p.id == id) p.live = now; }
-void Scene::hit(int id) { for (Play& p : plays_) if (p.id == id) p.request.hit = true; }
-void Scene::stop(int id, double now) { for (Play& p : plays_) if (p.id == id && p.stopped < 0) p.stopped = std::max(now, p.request.at); }
-void Scene::clear() { plays_.clear(); flashes_.clear(); }
-
-namespace {
-// Temps des fiches : l'incantation est étirée ou raccourcie si le jeu en change la durée.
-float sheet_time(const Request& r, double now) {
-    float t = static_cast<float>(now - r.at), cast = r.effect->cast;
-    if ((r.phase != PHASE_GESTURE && r.phase != PHASE_MARK) || cast <= 0 || r.cast <= 0 || r.cast == cast) return t;
-    return t < r.cast ? t * cast / r.cast : cast + (t - r.cast);
+void Scene::follow(int id, const Anchors& now) {  // un corps pas encore chargé rend des nombres illisibles : la dernière bonne place reste
+    if (readable(now)) for (Play& p : plays_) if (p.id == id) p.live = now;
 }
-}  // namespace
+void Scene::hit(int id) { for (Play& p : plays_) if (p.id == id) p.request.hit = true; }
+void Scene::stop(int id, double now) { if (std::isfinite(now)) for (Play& p : plays_) if (p.id == id && p.stopped < 0) p.stopped = std::max(now, p.request.at); }
+void Scene::clear() { plays_.clear(); flashes_.clear(); }
 
 float Scene::gesture_time(int id, double now) const {
     const Play* p = find(id);
@@ -129,11 +285,14 @@ void Scene::collect(const Frame3& frame, const Settings& settings, Output& out) 
     out.layers.clear(); out.lights.clear(); out.sounds.clear(); out.bodies.clear();
     out.screen = Screen(); out.shake = Shake(); out.dropped = 0;
     pool_.clear(); lamps_.clear();
+    if (!std::isfinite(frame.now) || !finite(frame.eye)) return;
+    now_ = std::max(now_, frame.now);
     const Budget& limit = budget(settings.quality);
     const FormulaBook& book = library_.book();
     const Vec eye = load(frame.eye);
     float shock = 0;
 
+    // 1. Ce qui vit à cet instant. Une couche n'est pas encore calculée : seulement son âge et sa force, de quoi la classer.
     for (size_t index = 0; index < plays_.size();) {
         Play& play = plays_[index];
         const Request& r = play.request;
@@ -148,148 +307,86 @@ void Scene::collect(const Frame3& frame, const Settings& settings, Output& out) 
         if (since_end > def.fade + .02f || (!lasting && t > MAX_AGE)) { plays_.erase(plays_.begin() + index); continue; }
         const float leaving = 1 - ramp(0, def.fade, since_end);
 
-        float v[VAR_COUNT] = {};
-        v[VAR_T] = t; v[VAR_F] = since_end; v[VAR_D] = r.effect->cast > 0 ? r.effect->cast : r.cast;
-        v[VAR_R] = r.radius; v[VAR_L] = r.range; v[VAR_W] = r.width; v[VAR_ANG] = r.angle; v[VAR_P] = r.power; v[VAR_S] = r.size; v[VAR_SC] = r.target_size; v[VAR_V] = r.duration; v[VAR_Q] = static_cast<float>(settings.quality);
-        { Vec d = load(r.anchors.place[PLACE_TARGET_FEET]) - load(r.anchors.place[PLACE_GROUND]); d.z = 0; v[VAR_DIST] = length(d); }
-        const Vec way = unit({r.anchors.way[0], r.anchors.way[1], 0}, {1, 0, 0});
-        const Quat way_turn = toward(way);
-        const float cut_time = body_clock(r.phase == PHASE_GESTURE ? t : t + r.effect->cast, r.effect->phase[PHASE_GESTURE].stops, r.hit);
-
-        auto cut_vars = [&](uint8_t k) {
-            if (k >= r.effect->cuts.size()) return;
-            const Cut& c = r.effect->cuts[k];
-            v[VAR_CA] = c.angle; v[VAR_CO] = c.opening; v[VAR_CR] = c.radius; v[VAR_CC] = c.hollow; v[VAR_CT] = c.progress(cut_time);
-        };
-        // Endroit et orientation d'une couche, d'une lampe ou d'un son.
-        auto locate = [&](const Spot& s, Vec& place, Quat& q, Quat& flat) {
-            const Anchors& a = s.live ? play.live : r.anchors;
-            Vec base = load(a.place[s.place == PLACE_CUT ? static_cast<uint8_t>(PLACE_GROUND) : s.place]);
-            if (s.has_mix) { Vec b = load(a.place[s.place2]); base = base + (b - base) * book.eval(s.mix, v); }
-            Quat f = way_turn;
-            if (s.frame == FRAME_WORLD) f = {0, 0, 0, 1};
-            else if (s.frame == FRAME_WEAPON) f = {a.weapon[0], a.weapon[1], a.weapon[2], a.weapon[3]};
-            else if (s.frame == FRAME_TOWARD) f = toward(load(a.place[s.toward]) - base);
-            else if (s.frame == FRAME_UP) f = toward({way.x * .02f, way.y * .02f, 1});
-            else if (s.frame == FRAME_CUT && s.cut < r.effect->cuts.size()) {
-                const Cut& c = r.effect->cuts[s.cut];
-                if (s.place == PLACE_CUT) base = base + turn(way_turn, load(c.centre) * r.size);
-                f = way_turn * Quat{c.turn[0], c.turn[1], c.turn[2], c.turn[3]};
-            }
-            flat = f;
-            Vec offset = {book.eval(s.offset[0], v), book.eval(s.offset[1], v), book.eval(s.offset[2], v)};
-            place = base + turn(f, offset);
-            if (s.grounded) place.z = a.place[s.place >= PLACE_TARGET && s.place <= PLACE_TARGET_HEAD ? PLACE_TARGET_FEET : s.place == PLACE_ZONE ? PLACE_ZONE : PLACE_GROUND][2] + offset.z;
-            float yaw = book.eval(s.turn[0], v), pitch = book.eval(s.turn[1], v), roll = book.eval(s.turn[2], v);
-            const float rad = 3.14159265f / 180;
-            if (yaw != 0) f = f * about({0, 0, 1}, yaw * rad);
-            if (pitch != 0) f = f * about({0, 1, 0}, pitch * rad);
-            if (roll != 0) f = f * about({1, 0, 0}, roll * rad);
-            q = f;
-        };
-
+        Moment m(book, r, play.live, t, since_end, settings.quality);
+        float* v = m.v;
         const bool ally = r.relation == REL_ALLY;
         const float quiet = ally && settings.allies == 1 ? .55f : 1.f;
+        const float away = m.away(eye), step = std::min(std::floor(away / FAR_STEP) * FAR_STEP, 150.f) * FAR_COST;
         float latest = 0;  // dernière seconde utile de la phase
         for (const StopDef& s : def.stops) latest = std::max(latest, s.at + s.hold + s.catch_up);  // l'horloge du corps sert jusqu'à la fin du rattrapage
-        for (const LayerDef& d : def.layers) {
-            v[VAR_N] = d.copies;
+        int flash = 0;
+        for (size_t number = 0; number < def.layers.size(); ++number) {
+            const LayerDef& d = def.layers[number];
+            const int first_flash = flash;
+            if (d.role == ROLE_FLASH) flash += d.copies;
+            const bool hidden = d.quality > settings.quality || (ally && settings.allies == 2 && d.role > ROLE_USEFUL) || (ally && settings.allies == 1 && d.role > ROLE_SHAPE);
+            const float reach = limit.far * (d.role == ROLE_SHAPE ? 1.f : d.role == ROLE_FLASH ? .8f : d.role == ROLE_DETAIL ? .45f : .3f);
+            const float seen = d.role <= ROLE_USEFUL ? 1.f : 1 - ramp(reach * .85f, reach, away);  // s'efface avant de disparaître
+            const bool heavy = library_.matters()[d.matter].dark || library_.shapes()[d.shape].solid;
             for (int copy = 0; copy < d.copies; ++copy) {
-                v[VAR_I] = static_cast<float>(copy);
-                const float key = r.seed % 997 * .731f + copy * 7.13f + (&d - def.layers.data()) * 3.37f;
-                v[VAR_H1] = hash01(key); v[VAR_H2] = hash01(key + 11.7f); v[VAR_H3] = hash01(key + 23.1f); v[VAR_H4] = hash01(key + 41.9f);
+                m.copy_of(d, static_cast<int>(number), copy);
                 const float start = book.eval(d.start, v), life = book.eval(d.life, v);
                 latest = std::max(latest, start + life);
                 const float age = t - start;
-                if (age < 0 || life <= 0 || age >= life) continue;
-                if (d.quality > settings.quality) continue;
-                if (ally && settings.allies == 2 && d.role > ROLE_USEFUL) continue;
-                if (ally && settings.allies == 1 && d.role > ROLE_SHAPE) continue;
+                if (age < 0 || life <= 0 || age >= life || hidden || seen <= 0) continue;
                 v[VAR_A] = age;
                 v[VAR_U] = age / life;
-                if (d.spot.frame == FRAME_CUT) cut_vars(d.spot.cut);
-                const ShapeDef& shape = library_.shapes()[d.shape];
-                const MatterDef& matter = library_.matters()[d.matter];
-                Layer x;
-                float gain = book.eval(d.gain, v), opacity = book.eval(d.opacity, v) * leaving * quiet;
-                if (d.role == ROLE_FLASH) { gain *= play.flash; if (settings.fewer_flashes) gain = std::min(gain * .35f, 3.f); }
-                if (opacity <= .002f || (gain <= .002f && !matter.dark && !shape.solid)) continue;
-                Vec place; Quat q, flat;
-                locate(d.spot, place, q, flat);
-                const float distance = length(place - eye);
-                if (d.role >= ROLE_SHAPE && distance > limit.far * (d.role == ROLE_SHAPE ? 1.f : d.role == ROLE_FLASH ? .8f : d.role == ROLE_DETAIL ? .45f : .3f)) continue;
-                for (int k = 0; k < 16; ++k) x.slot[k] = book.eval(d.slot[k], v);
-                if (d.segment) {  // un fil est écrit dans le repère du monde
-                    Vec reach = {book.eval(d.reach[0], v), book.eval(d.reach[1], v), book.eval(d.reach[2], v)};
-                    const Anchors& a = d.spot.live || d.spot.live_end ? play.live : r.anchors;
-                    Vec end = d.spot.toward < PLACE_COUNT ? load(a.place[d.spot.toward]) + turn(flat, reach) : place + turn(q, reach);
-                    store(end - place, x.slot);
-                    store(turn(flat, load(x.slot + 4)), x.slot + 4);
-                    q = {0, 0, 0, 1};
+                float gain = book.eval(d.gain, v);
+                const float opacity = book.eval(d.opacity, v) * leaving * quiet * seen;
+                if (d.role == ROLE_FLASH) {
+                    const int rank = first_flash + copy;
+                    if (rank < MAX_FLASHES && play.dim[rank / 64] >> rank % 64 & 1) gain *= .2f;
+                    if (settings.fewer_flashes) gain = std::min(gain * .35f, 3.f);
                 }
-                store(place, x.place);
-                x.turn[0] = q.x; x.turn[1] = q.y; x.turn[2] = q.z; x.turn[3] = q.w;
-                x.age = age;
-                x.gain = clamp(gain, 0, 60);
-                x.opacity = clamp(opacity, 0, 1);
-                const Color core = library_.color(d.core, r.effect->palette, r.element), tint = library_.color(d.tint, r.effect->palette, r.element), ink = library_.color(d.ink, r.effect->palette, r.element);
-                x.core[0] = core.r; x.core[1] = core.g; x.core[2] = core.b;
-                x.tint[0] = tint.r; x.tint[1] = tint.g; x.tint[2] = tint.b;
-                x.ink[0] = ink.r; x.ink[1] = ink.g; x.ink[2] = ink.b;
-                float seed = book.eval(d.seed, v) + (r.seed % 97) * .0103f + (d.seed.constant() ? copy * .137f : 0);  // une graine écrite en formule fait foi ; une graine fixe se décale toute seule d'une copie à l'autre
-                x.seed = seed - std::floor(seed);
-                x.soft = std::max(book.eval(d.soft, v), .001f);
-                x.grains = shape.swarm ? clamp(std::floor(clamp(book.eval(d.grains, v), 0, 256) * (d.role <= ROLE_USEFUL ? 1.f : limit.grains) + .5f), 1, 256) : 0;
-                if (matter.danger) {  // jamais décidé par une fiche : dépend de qui frappe et du réglage du joueur
-                    if (library_.ally_slot() >= 0) x.slot[library_.ally_slot()] = r.relation == REL_ENEMY || r.relation == REL_ON_ME ? 0.f : 1.f;
-                    if (library_.contrast_slot() >= 0) x.slot[library_.contrast_slot()] = settings.contrast && r.relation != REL_ALLY && r.relation != REL_SELF ? 1.f : 0.f;
-                }
-                x.order = d.order;
-                x.score = ROLE_SCORE[d.role] + RELATION_SCORE[r.relation] - std::min(distance, 150.f) * 4;
-                x.shape = d.shape; x.matter = d.matter; x.role = d.role; x.relation = r.relation;
-                pool_.push_back(x);
+                if (opacity <= .002f || (gain <= .002f && !heavy)) continue;
+                pool_.push_back({ROLE_SCORE[d.role] + RELATION_SCORE[r.relation] - step, d.order, age, life, gain, opacity, static_cast<uint32_t>(index), static_cast<uint16_t>(number), static_cast<uint8_t>(copy), d.role});
             }
         }
-        v[VAR_I] = 0; v[VAR_N] = 1;
-        v[VAR_H1] = hash01(r.seed % 997 * .731f);
-        cut_vars(0);
+        m.alone();
         const float glare = settings.fewer_flashes ? .45f : 1.f;
-        for (const LightDef& d : def.lights) {
+        for (size_t number = 0; number < def.lights.size(); ++number) {
+            const LightDef& d = def.lights[number];
+            m.cut(d.spot.cut);
             const float start = book.eval(d.start, v), life = book.eval(d.life, v), age = t - start;
             latest = std::max(latest, start + life);
             if (age < 0 || age >= life || d.quality > settings.quality || (ally && settings.allies)) continue;
             v[VAR_A] = age; v[VAR_U] = age / life;
-            if (d.spot.frame == FRAME_CUT) cut_vars(d.spot.cut);
-            const float power = book.eval(d.power, v) * leaving * play.flash * glare;
+            const float power = book.eval(d.power, v) * leaving * (number < 32 && play.dark >> number & 1 ? .2f : 1.f) * glare;
             if (power <= .02f) continue;
             Vec place; Quat q, flat;
-            locate(d.spot, place, q, flat);
+            m.locate(d.spot, place, q, flat);
             const Color c = library_.color(d.color, r.effect->palette, r.element);
             Light l;
             store(place, l.place);
             l.radius = clamp(book.eval(d.radius, v), .1f, 20);
             l.color[0] = c.r * power; l.color[1] = c.g * power; l.color[2] = c.b * power;
-            l.score = power * (r.relation == REL_ALLY ? .5f : 1.f) / (1 + length(place - eye) * .08f);
+            l.score = power * (ally ? .5f : 1.f) / (1 + length(place - eye) * .08f);
             lamps_.push_back(l);
         }
+        m.alone();
         for (const SoundDef& d : def.sounds) {
-            const double at = r.at + book.eval(d.start, v);
-            latest = std::max(latest, book.eval(d.start, v) + .05f);
-            if (at <= play.heard || at > frame.now || since_end > 0) continue;
+            const float start = book.eval(d.start, v);
+            const double at = game_time(r, start);
+            latest = std::max(latest, start + .05f);
+            if (at <= play.heard || at > frame.now || frame.now - at > LATE || since_end > 0) continue;
+            m.cut(d.spot.cut);
             Sound s;
             Vec place; Quat q, flat;
-            locate(d.spot, place, q, flat);
+            m.locate(d.spot, place, q, flat);
             store(place, s.place);
             s.name = d.name; s.at = at; s.volume = clamp(book.eval(d.volume, v), 0, 2) * (ally ? .5f : 1.f);
             if (s.volume > .01f) out.sounds.push_back(s);
         }
-        play.heard = frame.now;
+        play.heard = std::max(play.heard, frame.now);  // l'horloge peut reculer quand le jeu se recale sur le serveur : un son ne part qu'une fois
+        m.alone();
         const float near = 1 - ramp(6, 30, length(load(r.anchors.place[r.phase == PHASE_GESTURE ? PLACE_GROUND : r.phase == PHASE_HIT || r.phase == PHASE_STATE ? PLACE_TARGET_FEET : PLACE_ZONE]) - eye));
         for (const ShakeDef& d : def.shakes) {
-            const float age = t - book.eval(d.start, v), decay = std::max(book.eval(d.decay, v), 1.f);
-            latest = std::max(latest, book.eval(d.start, v) + 4 / decay);
+            const float age = t - book.eval(d.start, v);
+            v[VAR_A] = std::max(age, 0.f);
+            const float decay = std::max(book.eval(d.decay, v), 1.f);
+            latest = std::max(latest, t - age + 4 / decay);
             if (age < 0 || settings.shake <= 0 || (ally && settings.allies)) continue;
-            const float e = book.eval(d.force, v) * std::exp(-age * decay) * near * clamp(settings.shake, 0, 1) * (r.relation == REL_SELF || r.relation == REL_ON_ME ? 1.f : .45f), o = age * 60;
+            const float e = book.eval(d.force, v) * std::exp(-age * decay) * near * clamp(settings.shake, 0, 1) * (mine(r) ? 1.f : .45f), o = age * 60;
             out.shake.move[0] += e * std::sin(o * 1.1f + .4f) * .5f;
             out.shake.move[1] += e * std::sin(o * .83f + 2) * .5f;
             out.shake.move[2] += e * std::sin(o * 1.27f);
@@ -306,11 +403,12 @@ void Scene::collect(const Frame3& frame, const Settings& settings, Output& out) 
             const float force = book.eval(d.force, v) * leaving * (settings.fewer_flashes ? .6f : 1.f);
             if (force > .004f) out.bodies.push_back({play.id, d.effect, d.target, clamp(force, 0, 40), age, library_.color(d.core, r.effect->palette, r.element), library_.color(d.tint, r.effect->palette, r.element), library_.color(d.ink, r.effect->palette, r.element)});
         }
-        if (def.has_screen && (r.relation == REL_SELF || r.relation == REL_ON_ME)) {  // l'écran d'un joueur ne réagit qu'à ses coups et à ceux qu'il reçoit
+        if (def.has_screen && mine(r)) {  // l'écran d'un joueur ne réagit qu'à ses coups et à ceux qu'il reçoit
+            m.alone();
             const float night = clamp(book.eval(def.night, v), 0, .8f) * leaving;
             out.screen.night = std::max(out.screen.night, settings.fewer_flashes ? night * .5f : night);
             if (!settings.fewer_flashes) {
-                const float s = clamp(book.eval(def.shock, v), 0, 1) * (play.flash < 1 ? 0.f : 1.f), blur = clamp(book.eval(def.radial, v), 0, .5f);
+                const float s = play.shock_off ? 0.f : clamp(book.eval(def.shock, v), 0, 1), blur = clamp(book.eval(def.radial, v), 0, .5f);
                 out.screen.aberration = std::max(out.screen.aberration, clamp(book.eval(def.aberration, v), 0, .03f));
                 out.screen.shock = std::max(out.screen.shock, s);
                 if (blur + s > shock) {
@@ -321,27 +419,97 @@ void Scene::collect(const Frame3& frame, const Settings& settings, Output& out) 
                     ref.part = 0; out.screen.core = library_.color(ref, r.effect->palette, r.element);
                 }
             }
+            m.cut(def.screen_spot.cut);
             Vec place; Quat q, flat;
-            locate(def.screen_spot, place, q, flat);
+            m.locate(def.screen_spot, place, q, flat);
             if (night > 0 || shock > 0) store(place, out.screen.centre);
         }
         if (!lasting && t > latest + .02f) { plays_.erase(plays_.begin() + index); continue; }
         ++index;
     }
 
-    // Budget : on garde d'abord les dangers, puis ses propres coups, puis ce qui est proche.
-    if (static_cast<int>(pool_.size()) > limit.layers) {
-        std::nth_element(pool_.begin(), pool_.begin() + limit.layers, pool_.end(), [](const Layer& a, const Layer& b) { return a.score > b.score; });
-        size_t keep = static_cast<size_t>(limit.layers);
-        for (size_t i = keep; i < pool_.size(); ++i) if (pool_[i].role <= ROLE_USEFUL) std::swap(pool_[keep++], pool_[i]);
-        out.dropped = static_cast<int>(pool_.size() - keep);
-        pool_.resize(keep);
+    // 2. Budget : d'abord les dangers, puis ses propres coups, puis ce qui est proche. À égalité, la plus ancienne garde sa place :
+    // deux couches n'échangent jamais leur rang d'une image à l'autre.
+    order_.resize(pool_.size());
+    for (size_t i = 0; i < order_.size(); ++i) order_[i] = static_cast<uint32_t>(i);
+    const size_t most = static_cast<size_t>(limit.layers);
+    if (pool_.size() > most) {
+        auto before = [&](uint32_t a, uint32_t b) { return pool_[a].score != pool_[b].score ? pool_[a].score > pool_[b].score : a < b; };
+        std::nth_element(order_.begin(), order_.begin() + limit.layers, order_.end(), before);
+        // Les dernières gardées s'effacent peu à peu : une couche qui sort du budget est déjà presque invisible.
+        const size_t faint = std::min(pool_.size() - most, most / 8);
+        std::nth_element(order_.begin(), order_.begin() + (most - faint), order_.begin() + limit.layers, before);
+        std::sort(order_.begin() + (most - faint), order_.begin() + limit.layers, before);
+        for (size_t i = 0; i < faint; ++i) {
+            Candidate& c = pool_[order_[most - faint + i]];
+            if (c.role > ROLE_USEFUL) c.opacity *= static_cast<float>(faint - i) / static_cast<float>(faint + 1);
+        }
+        size_t keep = most;
+        for (size_t i = keep; i < order_.size(); ++i) if (pool_[order_[i]].role <= ROLE_USEFUL) std::swap(order_[keep++], order_[i]);
+        out.dropped = static_cast<int>(order_.size() - keep);
+        order_.resize(keep);
     }
-    std::stable_sort(pool_.begin(), pool_.end(), [](const Layer& a, const Layer& b) { return a.order < b.order; });
-    out.layers.assign(pool_.begin(), pool_.end());
-    std::sort(lamps_.begin(), lamps_.end(), [](const Light& a, const Light& b) { return a.score > b.score; });
-    if (static_cast<int>(lamps_.size()) > limit.lights) lamps_.resize(limit.lights);
-    out.lights.assign(lamps_.begin(), lamps_.end());
+    std::sort(order_.begin(), order_.end(), [&](uint32_t a, uint32_t b) { return pool_[a].order != pool_[b].order ? pool_[a].order < pool_[b].order : a < b; });
+
+    // 3. Les couches gardées, calculées en entier et posées dans l'ordre du dessin.
+    auto build = [&](Moment& m, const Candidate& c, Layer& x) {
+        const Request& r = m.r;
+        const LayerDef& d = r.effect->phase[r.phase].layers[c.layer];
+        const ShapeDef& shape = library_.shapes()[d.shape];
+        float* v = m.v;
+        m.copy_of(d, c.layer, c.copy);
+        v[VAR_A] = c.age;
+        v[VAR_U] = c.age / c.life;
+        Vec place; Quat q, flat;
+        m.locate(d.spot, place, q, flat);
+        for (int k = 0; k < 16; ++k) x.slot[k] = book.eval(d.slot[k], v);
+        if (d.segment) {  // un fil est écrit dans le repère du monde
+            Vec reach = {book.eval(d.reach[0], v), book.eval(d.reach[1], v), book.eval(d.reach[2], v)};
+            const Anchors& a = d.spot.live || d.spot.live_end ? m.live : r.anchors;
+            Vec end = d.spot.toward < PLACE_COUNT ? load(a.place[d.spot.toward]) + turn(flat, reach) : place + turn(q, reach);
+            store(end - place, x.slot);
+            store(turn(flat, load(x.slot + 4)), x.slot + 4);
+            q = {0, 0, 0, 1};
+        }
+        store(place, x.place);
+        x.turn[0] = q.x; x.turn[1] = q.y; x.turn[2] = q.z; x.turn[3] = q.w;
+        x.age = c.age;
+        x.gain = clamp(c.gain, 0, 60);
+        x.opacity = clamp(c.opacity, 0, 1);
+        const Color core = library_.color(d.core, r.effect->palette, r.element), tint = library_.color(d.tint, r.effect->palette, r.element), ink = library_.color(d.ink, r.effect->palette, r.element);
+        x.core[0] = core.r; x.core[1] = core.g; x.core[2] = core.b;
+        x.tint[0] = tint.r; x.tint[1] = tint.g; x.tint[2] = tint.b;
+        x.ink[0] = ink.r; x.ink[1] = ink.g; x.ink[2] = ink.b;
+        const float seed = book.eval(d.seed, v) + (r.seed % 97) * .0103f + (d.seed.constant() ? c.copy * .137f : 0);  // une graine écrite en formule fait foi ; une graine fixe se décale toute seule d'une copie à l'autre
+        x.seed = seed - std::floor(seed);
+        x.soft = std::max(book.eval(d.soft, v), .001f);
+        x.grains = shape.swarm ? clamp(std::floor(clamp(book.eval(d.grains, v), 0, 256) * (d.role <= ROLE_USEFUL ? 1.f : limit.grains) + .5f), 1, 256) : 0;
+        if (library_.matters()[d.matter].danger) {  // jamais décidé par une fiche : dépend de qui frappe et du réglage du joueur
+            if (library_.ally_slot() >= 0) x.slot[library_.ally_slot()] = r.relation == REL_ENEMY || r.relation == REL_ON_ME ? 0.f : 1.f;
+            if (library_.contrast_slot() >= 0) x.slot[library_.contrast_slot()] = settings.contrast && r.relation != REL_ALLY && r.relation != REL_SELF ? 1.f : 0.f;
+        }
+        x.order = d.order;
+        x.score = c.score;
+        x.shape = d.shape; x.matter = d.matter; x.role = d.role; x.relation = r.relation;
+    };
+    out.layers.resize(order_.size());
+    rank_.assign(pool_.size(), 0);
+    for (size_t i = 0; i < order_.size(); ++i) rank_[order_[i]] = static_cast<uint32_t>(i) + 1;
+    for (size_t i = 0; i < pool_.size();) {
+        const Play& play = plays_[pool_[i].play];
+        const Request& r = play.request;
+        const float t = sheet_time(r, frame.now);
+        float since_end = play.stopped >= 0 ? static_cast<float>(frame.now - play.stopped) : 0;
+        if (r.duration > 0 && t > r.duration) since_end = std::max(since_end, t - r.duration);
+        Moment m(book, r, play.live, t, since_end, settings.quality);
+        for (const uint32_t which = pool_[i].play; i < pool_.size() && pool_[i].play == which; ++i) if (rank_[i]) build(m, pool_[i], out.layers[rank_[i] - 1]);
+    }
+
+    order_.resize(lamps_.size());
+    for (size_t i = 0; i < order_.size(); ++i) order_[i] = static_cast<uint32_t>(i);
+    std::sort(order_.begin(), order_.end(), [&](uint32_t a, uint32_t b) { return lamps_[a].score != lamps_[b].score ? lamps_[a].score > lamps_[b].score : a < b; });
+    if (order_.size() > static_cast<size_t>(limit.lights)) order_.resize(static_cast<size_t>(limit.lights));
+    for (uint32_t i : order_) out.lights.push_back(lamps_[i]);
 }
 
 }  // namespace vfx

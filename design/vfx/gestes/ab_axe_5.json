@@ -2,6 +2,7 @@
   "garde": "garde_hache", "arme": "hache",
   "nom": "Contrecoup",
   "sens": "Le manche couché en travers devient un bélier : le pied avant frappe le sol et les deux bras poussent ensemble à 0,1 s.",
+  "reperes": {"lacher": 0.1},
   "cles": [
     {"t": 0.044, "tour": [16, 2, 0], "bassin": [0, 0.01, 0.8], "ecart": 1},
     {"t": 0.047, "buste": [4, -2, 0]},

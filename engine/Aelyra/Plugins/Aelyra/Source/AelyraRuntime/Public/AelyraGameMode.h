@@ -18,6 +18,8 @@ public:
 
 	// Nom montrable : lettres latines, chiffres, espace, apostrophe et trait d'union, vingt signes au plus.
 	static FString CleanName(const FString& Wanted);
+	// Vrai si deux noms se confondent à l'écran : majuscules, I et l, 0 et O, rn et m.
+	static bool LooksLike(const FString& One, const FString& Other);
 
 private:
 	FString Returning;  // personnage dont on examine l'arrivée

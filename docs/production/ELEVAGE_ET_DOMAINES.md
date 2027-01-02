@@ -82,7 +82,7 @@ La marche des titans, les rues et les modèles des maisons relèvent de la carte
 
 ## Nourriture des joueurs
 
-Un seul repas actif, bonus de 8 % au plus, hors combat. Ne pas manger n'enlève rien. Le Banquet de la veille nourrit aussi jusqu'à trois équipiers proches qui n'ont pas déjà mangé.
+Un seul repas actif, bonus de 8 % au plus, hors combat. Ne pas manger n'enlève rien. Le Banquet de la veille nourrit aussi jusqu'à trois équipiers proches qui n'ont pas déjà mangé. Les vingt-quatre plats, les fioles et les remèdes sont dans [leur page](FIOLES_ET_PLATS.md).
 
 ## Dégâts entre coéquipiers
 

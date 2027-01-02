@@ -2,6 +2,7 @@
   "garde": "garde_epee", "arme": "epee",
   "nom": "Point d'arrêt",
   "sens": "Estoc droit au bout d'une fente : le corps, le bras et la lame font une seule ligne, piquée à 0,07 s. La lame ressort aussitôt et reste pointée.",
+  "reperes": {"lacher": 0.07},
   "cles": [
     {"t": 0.03, "bassin": [0.1, 0.01, 0.82], "tour": [16, 9, 0], "buste": [6, 8, 0], "tete": [0, 4, 0], "main": [64, -14, 0.36], "arme": [30, -5], "gauche": [-24, -14, 0.48], "prise": 0, "pied_d": [-0.3, 0.2, 0, 48, 26], "pied_g": [0.52, -0.13, 0.07, -2, -10]},
     {"t": 0.07, "bassin": [0.31, 0.03, 0.7], "tour": [-28, 12, 0], "buste": [-32, 9, 0], "tete": [0, 4, 0], "main": [2, -3, 0.69], "arme": [0, -1], "gauche": [-150, -10, 0.56], "pied_d": [-0.3, 0.2, 0, 50, 40], "pied_g": [0.76, -0.14, 0, -2, 0], "coude_d": [140, -60]},
