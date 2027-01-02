@@ -3,6 +3,7 @@ Le GDD v0.1 reste intact. Ce lot propose des règles de création originales, un
 - [Identité et originalité](ORIGINALITE.md)
 - [Collaboration et agents](COLLABORATION.md)
 - [Pipeline 3D](ASSET_PIPELINE.md)
+- [Objets des joueurs](OBJETS.md)
 - [Personnages et créatures](PERSONNAGES.md)
 - [Monstres et boss](CREATURES.md)
 - [La carte : Oréa, les terres et les Titans](CARTE.md)
