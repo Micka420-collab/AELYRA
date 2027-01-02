@@ -236,6 +236,11 @@ class World:
     def count(self, holder, item_id):
         return self.items.get((holder, item_id), 0)
 
+    def grown(self, who, item_id):
+        """Se servir d'un objet demande son niveau : la même règle que ce que l'écran du marché annonce avant l'achat."""
+        level = self.rules.items[item_id]["min_level"]
+        need(self.levels.get(who, 1) >= level, "Il faut le niveau %d pour s’en servir" % level)
+
     def grant(self, holder, gold=0, items=()):
         """Récompense décidée par le serveur (quête, butin). Jamais appelée par un client."""
         def give():

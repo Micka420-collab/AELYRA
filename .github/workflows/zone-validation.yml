@@ -48,7 +48,7 @@ jobs:
           printf '%s\n' native/combat/combat.cpp native/combat/reference.cpp native/story/story.cpp native/zone/*.cpp |
             xargs -P "$(nproc)" -I{} sh -c '$CXX $FLAGS -c "$1" -o "$RUNNER_TEMP/o/$(basename "$1" .cpp).o"' sh {}
           cd "$RUNNER_TEMP/o"
-          for main in realm_test guard_test rules_test trace_test bench; do
+          for main in realm_test guard_test rules_test promises_test trace_test bench; do
             $CXX $FLAGS combat.o reference.o story.o ledger.o loot.o library.o realm.o $main.o -o "$RUNNER_TEMP/$main"
           done
       - name: La tranche complète, avec les cinq classes
@@ -57,6 +57,8 @@ jobs:
         run: '"$RUNNER_TEMP/guard_test" design/data'
       - name: Une règle, un essai
         run: '"$RUNNER_TEMP/rules_test" design/data'
+      - name: Ce que la zone promet à chaque joueur
+        run: '"$RUNNER_TEMP/promises_test" design/data'
       - name: Butin, échanges et bourse comme en Python
         run: '"$RUNNER_TEMP/trace_test" design/data tests/zone/traces.json'
       - name: Cent joueurs et trois cents créatures
