@@ -13,11 +13,12 @@ Le son passe par notre propre relais, choisi par Micka le 30 décembre 2026. Les
 | Places de voix, permis, liens entre personnes | `server/crates/realm/src/voice.rs` | Testé avec limitations |
 | Réglages, sourdines, signalements | `server/ledger` | Testé avec limitations |
 | Micro, codec, chiffrement, écoute, sans Unreal | `native/voice` | Testé avec limitations |
-| Branchement dans Unreal | `engine/Aelyra/Plugins/Aelyra` | Non commencé |
+| Branchement dans Unreal | [`Private/Voice`, `Public/Voice`](#dans-unreal) | Implémenté mais non testé |
+| Lien entre Unreal et le Royaume | [les appels à faire](#ce-quil-reste-à-relier) | Non commencé |
 | Écrans : activation, micro, touches, indicateur | [ce qu'ils doivent montrer](#ce-que-les-écrans-doivent-montrer) | Non commencé |
 | Machine du relais | préparée par la mission Proxmox | Non commencé |
 
-« Avec limitations » : tout a tourné sur une seule machine, avec des voix de synthèse et des pannes de réseau simulées. Personne n'a encore parlé à personne. Voir [Limites](#limites).
+« Avec limitations » : tout a tourné sur une seule machine, avec des voix de synthèse et des pannes de réseau simulées. Personne n'a encore parlé à personne. Le code d'Unreal, lui, n'a pas encore été compilé dans Unreal : ses essais n'ont tourné qu'avec un moteur imité, qui a de vrais fils et de vraies prises réseau. Voir [Limites](#limites).
 
 ## Ce que vit un joueur
 
@@ -76,7 +77,7 @@ Discord Social SDK, Steam Voice, ODIN, Photon Voice, Agora et mediasoup ont auss
 Le transport tient derrière deux frontières. Derrière elles, tout peut changer.
 
 - **Côté serveur**, les messages `voice_up` et `voice_down` de `server/contract.json`. Le Royaume ne sait pas comment le son voyage : il donne des fiches, des places et des clés.
-- **Côté jeu**, la classe `Voice` de `native/voice/voice.h` : `open`, `close`, `press`, `release`, `cut`, `listen`, `capture`, `ears.play`. Unreal n'appelle rien d'autre.
+- **Côté jeu**, la classe `Headset` de `native/voice/headset.h`. Le jeu dit la place, la touche et les réglages, et lit l'état ; le micro apporte du son, le casque en prend. Unreal ne connaît rien d'autre, et le client simulé des essais passe par la même porte.
 
 Les règles, les écrans, le grand livre et les permis n'en dépendent pas.
 
@@ -91,10 +92,40 @@ La règle : sans personne pour dire qui bloque qui, on se tait.
 | Un serveur de zone tombe | Plus de position après 2 secondes : les voix proches se taisent. Groupe et guilde continuent | À l'arrivée dans la nouvelle zone |
 | Le joueur change de réseau | Un aller-retour pour prouver sa nouvelle adresse. L'ancienne ne reçoit plus rien | Immédiat |
 | Des paquets se perdent | La tranche perdue se refait d'après la copie que porte la suivante, sinon elle est devinée | Continu |
+| Le micro est débranché | La phrase s'arrête en un quart de seconde, et le jeu le dit | Au prochain appui |
+| Le jeu se fige | Plus rien à l'écran ne dit que le micro est ouvert : il se ferme après une seconde et demie | Au prochain appui |
 
 Le micro ne se rouvre jamais tout seul après une panne. Une clé ne sert que pendant une vie du relais.
 
 Un reçu de signalement ne survit pas à un redémarrage du Royaume, qui tient la clé. Il survit à celui du relais.
+
+## Dans Unreal
+
+| Classe | Où elle vit | Ce qu'elle fait |
+|---|---|---|
+| `UAelyraVoiceSubsystem` | chez le joueur | La place, les touches, les réglages, ce que les écrans montrent, et le côté d'où vient chaque voix |
+| `UAelyraVoicePost` | sur le serveur de zone | Les positions et les murs, quatre fois par seconde |
+| `UAelyraVoiceName` | sur chaque corps | Le nom public, `c:…`, pour que chaque jeu sache d'où vient une voix |
+
+Le micro, le réseau et le son ont chacun leur fil : ouvrir une carte son ou chercher une adresse peut prendre une seconde, et le jeu n'attend jamais.
+
+**Un mur**, c'est un objet qui coupe la ligne entre deux têtes, et aussi les deux lignes décalées de 40 centimètres de chaque côté. Un poteau ou un tronc ne compte donc pas : le son en fait le tour. Les corps ne comptent jamais. Au cinquième mur, aucune voix ne passe plus.
+
+**S'écouter, sans serveur ni réseau** : un casque, `aelyra.voix.echo 1` dans la console du jeu, puis tenir T et parler. Ma voix revient un peu après, par le même chemin que celle d'un autre. `aelyra.voix.echo 0` arrête.
+
+**Essais** : `Aelyra.Voix.*` dans la fenêtre Session Frontend. Leur micro est imité ; ils n'ouvrent jamais celui de la machine.
+
+### Ce qu'il reste à relier
+
+Sans ces appels, la voix reste fermée et se dit indisponible.
+
+| Quand | Appeler |
+|---|---|
+| Le Royaume donne sa place au joueur (`voice`) | `UAelyraVoiceSubsystem::Open(place, clé, adresse, port)`. La même place, redite, ne change rien |
+| Il la retire (`voiceless`), ou le joueur revient à l'accueil | `UAelyraVoiceSubsystem::Close(motif)` |
+| Le joueur signale une voix | `UAelyraVoiceSubsystem::Receipt(c:…)` rend l'heure, le canal et le reçu à joindre à `voice.report` |
+| La zone reçoit ou perd sa place | `UAelyraVoicePost::Open`, `Close` |
+| Une personne arrive, change d'époque, ouvre ou ferme sa voix | `UAelyraVoicePost::Follow(corps, c:…, époque, voix ouverte)` |
 
 ## Ce que les écrans doivent montrer
 
@@ -134,6 +165,7 @@ Les trois sont libres aujourd'hui, et G reste à l'écran de la guilde. T et B s
 ### Pendant le jeu
 
 - **Micro ouvert** : un signe toujours visible, avec le canal. Il suit `micro.ouvert`, jamais la touche.
+- **Le micro s'ouvre** : un casque sans fil met parfois une seconde. Un autre signe tant que `micro.s_ouvre` est vrai : ce que l'on dit ne part pas encore.
 - **Qui parle** : le nom et le canal de chaque voix entendue, et un geste pour couper cette personne.
 - **Quitter la fenêtre** ferme le micro tout de suite.
 
@@ -147,9 +179,11 @@ Le flux `voix` garde tous ses champs actuels. Ceux-ci s'ajoutent, tous facultati
 | `canaux` | liste de `near`, `party`, `guild` | canaux ouverts à ce compte |
 | `lien` | `ferme`, `appel`, `pret` | `appel` : le relais ne répond pas encore, ou plus |
 | `retenue` | phrase, ou vide | pourquoi ma dernière phrase n'est pas partie |
-| `micro` | `{ouvert, canal, mode, niveau, refuse, appareil, appareils: [{id, nom}]}` | `niveau` de 0 à 1 ; `refuse` : Windows ne donne pas accès au micro |
+| `micro` | `{ouvert, s_ouvre, canal, mode, niveau, refuse, muet, appareil, appareils: [{id, nom}]}` | `niveau` de 0 à 1 ; `refuse` : Windows ne donne pas accès au micro ; `muet` : aucun son n'en vient |
 | `autour[].canal` | `near`, `party`, `guild` | par où vient cette voix |
 | `autour[].son` | de 0 à 1 | niveau de sa voix en ce moment, pour un signe qui bouge |
+
+Dans Unreal, tout cela se lit dans `UAelyraVoiceSubsystem::GetState()`. `OnChanged` prévient quand il change, et `Why()` rend la phrase à montrer.
 
 Le compte sans permis ne lit qu'une phrase, sans motif : « La voix n'est pas disponible sur ce compte. » Seule la personne concernée la voit, et aucun écran ne parle de son âge.
 
@@ -162,6 +196,7 @@ Le compte sans permis ne lit qu'une phrase, sans motif : « La voix n'est pas di
 | Ni groupe ni guilde | Tu n'as pas de groupe · Tu n'as pas de guilde |
 | Position pas encore connue | Ta voix revient dans un instant |
 | Micro refusé par Windows | Windows n'a pas donné accès au micro. Ouvre Paramètres, Confidentialité et sécurité, Microphone. |
+| Micro absent, débranché ou muet | Aucun son ne vient du micro. Vérifie qu'il est branché. |
 
 ### Demandes
 
@@ -231,12 +266,15 @@ De la bouche à l'oreille, avec tous les vrais programmes : 65 ms sur une seule 
 - Couper ou bloquer fait taire tous les personnages d'une personne. Qui bloque l'un d'eux peut donc deviner, en croisant un autre, qu'ils vont ensemble. L'inverse laisserait revenir quelqu'un de bloqué en changeant de personnage.
 - Ni réduction de bruit ni annulation d'écho : au casque, aucun écho ; sur haut-parleurs, la touche maintenue limite les dégâts.
 - Pas de transcription. Elle aiderait les joueurs sourds ou malentendants ; `voice.json` ne la prévoit que sur leur propre machine.
-- `native/voice` demande libopus 1.1.4 au moins et refuse de démarrer avec une version plus ancienne, à cause d'[une lecture hors limites corrigée dans celle-ci](https://opus-codec.org/release/stable/2017/01/20/libopus-1_1_4.html). Celle que fournit Unreal 5.9 reste à lire sur un poste où il est installé.
+- Rien n'est compilé dans Unreal, et les touches T, B et Y n'y ont pas encore d'essai automatique.
+- Le temps d'ouverture d'un vrai micro n'est pas mesuré. Un casque sans fil change souvent de mode à ce moment-là, et le premier mot peut se perdre : l'écran dit quand parler.
+- Un objet du décor fait d'un seul morceau compte pour un seul mur, même s'il a plusieurs parois.
+- `native/voice` demande libopus 1.1.4 au moins et refuse de démarrer avec une version plus ancienne, à cause d'[une lecture hors limites corrigée dans celle-ci](https://opus-codec.org/release/stable/2017/01/20/libopus-1_1_4.html). Unreal 5.9 fournit la 1.3.1 pour Windows 64 bits ; elle ne dit pas son numéro, et le plugin la reconnaît à son dossier. Pour Linux, Mac, Android et Windows ARM, il en est resté à la 1.1 : la voix y reste fermée tant qu'une version plus récente n'y est pas ajoutée.
 
 ## Vérifier
 
 ```
-# Le client : 18 et 10 essais
+# Le client : 18, 10 et 11 essais
 make -C native/voice -j4 essais
 
 # Le relais, ses attaques, les places au Royaume
