@@ -45,6 +45,7 @@ Le serveur place lui-même la caméra de chaque joueur : un client ne peut pas s
 
 - **Animations** : dériver le Blueprint d'animation de `UAelyraAnimInstance` (vitesse, course, chute, élan, garde, technique en cours).
 - **Effets et sons** : remplir un `UAelyraPresentation`, une table « fait » → montage, effet, son. `damage.fire` se cherche avant `damage`. Rien n'est joué si la table est vide.
+- **Posture** : `Poise` va de 0 à 100 ; à 100, la créature s'ouvre jusqu'à `OpenUntil`, et `IsOpen()` le dit à tous. L'écran d'essai la montre sous la vie de la cible, en or quand elle est ouverte.
 - **Zones de danger** : `UAelyraCombatComponent.Casting` donne la technique en préparation, son début, sa fin, sa direction et l'endroit où elle tombera ; `Grounds` donne les sols qui agissent encore, y compris à un joueur arrivé après.
 - **Créatures** : une classe par créature dans Paramètres du projet > Jeu > AELYRA.
 - **Objets d'une carte** : poser `UAelyraInteractableComponent` sur un acteur dont la case Replicates est cochée, ou lister le lieu dans `design/data/places.json`.
@@ -52,9 +53,13 @@ Le serveur place lui-même la caméra de chaque joueur : un client ne peut pas s
 
 ## Touches
 
-ZQSD pour marcher, Espace pour sauter, Maj pour courir, A pour esquiver, E pour agir, Tab pour changer de cible, clic gauche et 1 à 8 pour les techniques, X et L pour celles de la voie, W pour la potion. J ouvre le journal et I l'inventaire. La rangée des chiffres répond sur un clavier français comme sur un clavier anglais.
+ZQSD pour marcher, Espace pour sauter, Maj pour courir, A pour esquiver, E pour agir, Tab pour changer de cible, clic gauche et 1 à 8 pour les techniques, X et L pour celles de la voie, W pour la fiole de la ceinture. J ouvre le journal et I l'inventaire. La rangée des chiffres répond sur un clavier français comme sur un clavier anglais.
 
 X et L répondent dès le niveau 1. Une technique d'aide ne vise jamais une créature : elle va au joueur choisi ou, à défaut, à celui que l'on regarde ; sans personne, ou si un mur ou un étage les sépare, elle est pour soi. Un joueur à terre ne compte que pour la technique qui relève, et il passe alors avant les autres. À l'inverse, choisir un joueur pour le soigner n'empêche pas de frapper : le coup va à la créature devant soi.
+
+## Ceinture
+
+Un personnage porte une fiole et un remède, et boit chacun une fois par combat ; la ceinture se regarnit quand le combat est fini depuis quelques secondes. Le serveur décide de tout : ce qui est porté, ce qui reste, le délai de vingt-quatre heures des fioles les plus rares. L'écran lit `UAelyraCombatComponent.Belt` : la fiole, le remède, ce qu'il en reste dans le sac, s'ils sont encore à boire, la fin de leur recharge, et la garde en cours avec sa fin. Changer de fiole ou de remède passe par la demande `belt` ; boire une garde, hors combat, par la demande `drink`. Les règles sont celles de [FIOLES_ET_PLATS.md](FIOLES_ET_PLATS.md).
 
 ## Essayer
 
@@ -65,7 +70,7 @@ python -m unittest discover -s tests/zone -t .
 python -m unittest discover -s tests/story -t .
 ```
 
-`.github/workflows/zone-validation.yml` lance en plus `realm_test` (la tranche entière avec les cinq classes), `guard_test` (triche, quêtes, bourse, données abîmées), `rules_test` (une règle, un essai), `promises_test` (ce que la zone promet à chaque joueur : gains versés une fois, potions, corps, sol, nouvelles, données incohérentes), avec g++, Clang et les détecteurs d'erreurs de mémoire. La mesure de charge ne tourne qu'avec g++.
+`.github/workflows/zone-validation.yml` lance en plus `realm_test` (la tranche entière avec les cinq classes), `guard_test` (triche, quêtes, bourse, données abîmées), `rules_test` (une règle, un essai), `promises_test` (ce que la zone promet à chaque joueur : gains versés une fois, potions, corps, sol, nouvelles, données incohérentes), `belt_test` (fioles, remèdes et gardes), avec g++, Clang et les détecteurs d'erreurs de mémoire. La mesure de charge ne tourne qu'avec g++.
 
 Dans Unreal 5.9 : ouvrir `engine/Aelyra/Aelyra.uproject` (compilateur : Visual Studio 2022). Sans carte, le serveur pose un sol d'essai, une personne, une porte, un coffre et trois crabes. Les essais automatiques s'appellent `Aelyra.*` dans la fenêtre Session Frontend ; ceux du réseau font tourner un serveur et deux joueurs, avec du retard, des paquets perdus et des images qui sautent.
 
@@ -78,6 +83,8 @@ Pour un autre projet : `python -m tools.unreal.pack_plugin <dossier du projet>` 
 - Le niveau ne monte pas encore dans la zone. Les points de chaque activité sont dans `design/data/experience.json` et le modèle de serveur les compte déjà (voir [EVOLUTION.md](EVOLUTION.md)) ; il reste à les lire ici.
 - Les touches sont écrites dans le code : aucun écran ne permet encore de les changer. La manette ne sert que dans les menus ; on ne peut ni marcher ni se battre avec elle.
 - Pas encore de groupes, de duels, de montures, d'usure ni de ramassage dans la zone. La fatigue de chasse et la bourse y sont.
+- Le remède n'a pas encore de touche : sa ligne manque dans la table des réglages. Il se boit par `DrinkRemedy()`.
+- De la ceinture, il manque les objets de route, le retour au refuge, les repas, et la règle qui n'accepte que l'Infusion entre joueurs.
 - Un joueur qui quitte en plein combat disparaît aussitôt.
 - Une même personne n'a qu'un corps : sa dernière connexion remplace la précédente. Cela suppose un service en ligne qui vérifie les identités ; sans lui, un client modifié peut se faire passer pour un autre. Celui qui tient la partie sur sa propre machine garde son personnage : une seconde connexion avec son identité est refusée.
 - Un joueur coupé retrouve son nom et sa place, même si la partie est pleine.

@@ -96,7 +96,7 @@ Le jeu commence comme ça, le soir de ton arrivée. Il y a trois réponses. Ouvr
 <img src="docs/readme/objet-craft-bench.webp" width="80" alt=""> <img src="docs/readme/objet-rib-chest.webp" width="80" alt=""> <img src="docs/readme/objet-lineage-pollen.webp" width="80" alt=""> <img src="docs/readme/objet-hearth-feast.webp" width="80" alt="">
 
 - **Une maison à ton nom**, dans l’une des cinq villes, un enclos pour tes bêtes et un quartier général pour ta guilde.
-- **84 recettes**, de la lame au festin d’étable.
+- **123 recettes**, de la lame au festin d’étable.
 - **21 robes par espèce.** Certaines n’existent pas à l’état sauvage : il faut un éleveur pour les faire naître. Un souvenir vécu avec toi marque ta bête, et peut passer à ses petits. Aucune ne meurt, jamais.
 
 </details>
@@ -113,7 +113,7 @@ Ton arme fait ta classe, et voici ce qu’on dit de toi.
 <tr><td width="100" align="center"><img src="docs/readme/objet-iron-suture.webp" width="72" alt="Épée"></td><td><b>Bretteur des Plis</b><br>Lit les coups, garde, riposte, puis achève.</td></tr>
 <tr><td width="100" align="center"><img src="docs/readme/objet-strata-axe.webp" width="72" alt="Hache"></td><td><b>Brise-Strate</b><br>Lent et massif, casse les armures et la posture.</td></tr>
 <tr><td width="100" align="center"><img src="docs/readme/objet-echo-staff.webp" width="72" alt="Bâton de magie"></td><td><b>Tisse-Écho</b><br>Soigne, protège et couvre le sol d’échos.</td></tr>
-<tr><td width="100" align="center"><img src="docs/readme/objet-name-bell.webp" width="72" alt="Cloche"></td><td><b>Nécromancien des Noms</b><br>Raye les noms des vivants et rappelle l’écho des oubliés.</td></tr>
+<tr><td width="100" align="center"><img src="docs/readme/objet-name-bell.webp" width="72" alt="Cloche"></td><td><b>Nécromancien des Noms</b><br>Rappelle l’écho des oubliés et reprend les noms qu’on leur a volés.</td></tr>
 <tr><td width="100" align="center"><img src="docs/readme/objet-rib-bow.webp" width="72" alt="Arc"></td><td><b>Archer des Courants</b><br>Garde la distance, marque la proie, perce la mêlée.</td></tr>
 </table>
 

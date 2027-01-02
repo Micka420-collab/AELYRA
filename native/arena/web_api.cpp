@@ -18,7 +18,8 @@ Reference ref;
 std::unique_ptr<Combat> fight;
 std::string text, out;
 
-const char* kShape[] = {"target", "self", "ally", "everyone", "cone", "line", "circle", "around", "allies_around", "circle_each"};
+const char* kShape[] = {"target", "self", "ally", "everyone", "cone", "line", "circle", "around", "allies_around", "circle_each", "share", "brunt", "farthest"};
+static_assert(int(Shape::Farthest) + 1 == int(sizeof kShape / sizeof *kShape), "une forme sans nom");
 const char* kRole[] = {"player", "creature", "summon"};
 const char* kStatus[] = {"slow", "root", "stun", "bleed", "rot", "burn", "weaken", "vulnerable", "fracture", "guard", "invulnerable", "airborne", "haste", "speed", "regen", "taunt", "lifesteal", "empower", "none"};
 

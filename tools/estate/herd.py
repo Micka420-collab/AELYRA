@@ -96,6 +96,7 @@ class Herd:
         self.book = Book()
         self.pedigree = {}                           # conservé même après un relâcher
         self.estates = None                          # posé par Estates
+        self.gained = lambda who, family: None       # posé par Keepsakes : un animal entre chez quelqu'un
 
     # -- lecture ---------------------------------------------------------------
     def of(self, owner):
@@ -249,6 +250,7 @@ class Herd:
         a.gauges = {k: float(g["start"]) for k, g in self.r["gauges"].items()}
         self.w.assign(self.pedigree, a.id, (*parents, len(self.pedigree)))
         self.w.assign(self.animals, a.id, a)
+        self.gained(owner, family)
         return a
 
     def _pick(self, rows, weight):

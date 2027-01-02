@@ -4,9 +4,29 @@ from itertools import combinations_with_replacement
 import re
 import sys
 
+from . import craft_check
+from .housing import corners, overlap, way_in
 from .world import Refused, Rules
 
 ELEMENTS = ("sap", "stone", "frost", "fire", "storm", "echo")
+
+
+FIXED_MAX = 16                                                                       # kFixed, dans native/interface/home.cpp
+
+
+def _fixed(ok, door, where, room):
+    """Ce que les murs tiennent reste dans la pièce, loin de la porte, et laisse de quoi entrer."""
+    w, d, boxes = room["width_m"] / 2, room["depth_m"] / 2, []
+    ok(len(room.get("fixed", ())) <= FIXED_MAX, where + " : trop de volumes fixes, l’écran refuserait toute la demeure")
+    for row in room.get("fixed", ()):
+        good = len(row) == 5 and type(row[0]) is str and re.match("(le|la|les) |l’", row[0]) and row[3] > 0 and row[4] > 0      # l'écran dit « Table touche la cheminée »
+        ok(good, where + " : volume fixe illisible")
+        if not good:
+            continue
+        boxes.append(corners(*row[1:], 0))
+        ok(all(abs(x) <= w + .002 and abs(z) <= d + .002 for x, z in boxes[-1]), f"{where} : {row[0]} sort de la pièce")
+        ok(not overlap(boxes[-1], corners(0, -d + door["clear_m"] / 2, door["width_m"], door["clear_m"], 0)), f"{where} : {row[0]} bouche la porte")
+    ok(way_in(w, d, door, boxes), where + " : on n’y entre pas, même vide")
 
 
 def varieties(family):
@@ -15,12 +35,14 @@ def varieties(family):
 
 
 def obtainable(rules):
-    """Tout ce qu'une personne peut vraiment avoir : au port, sur une créature, en récompense, auprès d'un animal, puis de recette en recette."""
+    """Tout ce qu'une personne peut vraiment avoir : au port, sur une créature, en récompense, auprès d'un animal, d'une pièce défaite, puis de recette en recette."""
     shop, tide = rules.economy["shop"], rules.rarities["tide"]
     out = {i for i, r in rules.items.items() if r["npc_reference_gold"] and r["rarity"] in shop["rarities"] and r["category"] in shop["categories"]}
     out |= {e["item_id"] for t in rules.raw["loot_tables"]["records"] for roll in t["rolls"] for e in roll["entries"]}
     out |= {i for kind in ("quests", "missions") for r in rules.raw[kind]["records"] for i in r["reward_items"]}
     out |= {f["product"]["item_id"] for f in rules.families.values()} | {tide["item_id"], tide["story_item"]}
+    if any(r["id"] in out for r in rules.equipment["records"]):
+        out.add("loose_thread")
     left = list(rules.recipes.values())
     while True:
         ready = [r for r in left if all(i["item_id"] in out for i in r["inputs"])]
@@ -80,6 +102,7 @@ def problems(rules):
     for recipe in stuck:
         ok(False, "%s : recette impossible, il manque %s" % (recipe, ", ".join(i["item_id"] for i in rules.recipes[recipe]["inputs"] if i["item_id"] not in found)))
     for item_id in (*rules.feeds, *rules.meals, *rules.objects, *rules.lures, *rules.gear, m["evolution"]["revert_item"], m["strains"]["pollen_item"],
+                    "loose_thread", *(t["component"] for t in rules.crafts["temper"]["tiers"]), *(b["item"] for b in rules.crafts["temper"]["beats"]),
                     *(t.format(element=x) for t in m["evolution"]["items"] for x in ELEMENTS)):
         ok(item_id in rules.items, item_id + " : objet absent")
         ok(item_id in found, item_id + " : introuvable")
@@ -102,6 +125,10 @@ def problems(rules):
             for r in before.get("rooms", ()):
                 n = after.get(r["id"])
                 ok(n is not None and all(n[k] >= r[k] for k in ("width_m", "depth_m", "furniture_max")), o["id"] + " : agrandir casserait " + r["id"])
+                # Un volume fixe de plus tomberait sur des meubles déjà posés.
+                ok(n is not None and all(row in r.get("fixed", ()) for row in n.get("fixed", ())), o["id"] + " : agrandir poserait un volume fixe dans " + r["id"])
+        for r in o.get("rooms", ()):
+            _fixed(ok, e["door"], o["id"] + "/" + r["id"], r)
     for f in rules.furniture.values():
         ok(f["id"] in rules.items and rules.items[f["id"]]["category"] in ("housing", "quest"), f["id"] + " : meuble sans objet")
         ok(0 < f["w"] <= 5 and 0 < f["d"] <= 5, f["id"] + " : dimensions invalides")
@@ -126,16 +153,26 @@ def problems(rules):
         price = lambda i, mult: int(rules.items[i]["npc_reference_gold"] * mult + .5)
         ok(all(price(i, shop["specialty_mult"]) < price(i, shop["price_mult"]) for i in c["specialties"]), c["id"] + " : une spécialité doit être vraiment moins chère")
     ok(rules.economy["shop"]["specialty_mult"] > rules.economy["supply"]["npc_buyback_max_fraction"], "acheter une spécialité pour la revendre ne doit rien rapporter")
+    # Troc, cours et prix du port : rien qui rapporte en tournant en rond, rien qu'une petite bande décide seule.
+    b, c, swing, eco = rules.economy["barter"], rules.economy["course"], rules.economy["port_swing"], rules.economy
+    ok(b["fee_bps"] >= eco["market_fee_bps"], "le troc ne doit pas coûter moins que le marché")
+    ok(1 <= b["lines_max"] <= 20 and 0 < b["invite_min"] <= b["idle_min"] <= 60 and 1 <= b["board_max"] <= 20 and 1 <= b["board_days"] <= 30, "troc : bornes")
+    ok(b["gift_days"] >= eco["market_hold"]["pair_days"] and 0 < b["gift_signal"] <= eco["market_hold"]["pair_free_gold"], "troc : un cadeau en objets se voit au moins comme un cadeau en or")
+    ok(c["min_pairs"] >= 5 and c["min_sellers"] >= 3 and c["trend_pairs"] >= 3 and c["days"] > c["recent_days"] > 0 and c["keep"] >= 4 * c["min_pairs"], "cours : trop peu de personnes le décident")
+    ok(0 < swing["rise_max"] <= .5 and 0 < swing["fall_max"] <= .5 and swing["recover_h"] >= 24 and swing["active_min"] >= 10, "prix du port : bornes")
+    one = eco["supply"]["npc_buyback_daily_base_gold"] + 24 * eco["supply"]["npc_buyback_daily_per_level_gold"]
+    ok(one / eco["supply"]["npc_buyback_max_fraction"] / (swing["person_worth"] * swing["active_min"]) <= .1, "prix du port : une seule personne le fait bouger")
     ok(e["extra_house_mult"][0] == 1 and e["extra_house_mult"] == sorted(e["extra_house_mult"]) and len(e["extra_house_mult"]) >= e["own_max"]["house"] == len(cities), "prix des maisons suivantes")
     sold = {p["offer"] for p in rules.plots.values()}
     for o in rules.offers.values():
         ok(o["id"] in sold or "upgrade_from" in o, o["id"] + " : vendu nulle part")
     rare_problems(rules, ok)
+    keepsake_problems(rules, ok)
     t = e["truce"]
     ok({z["risk"] for z in rules.zones.values()} <= set(t["zone_rules"]), "zone sans règle de combat entre joueurs")
     ok(t["zone_rules"]["safe"] == t["zone_rules"]["frontier_pve"] == "never" and t["default"] is False, "la protection doit être le choix par défaut")
     ok(t["entry_protection_every_s"] >= 10 * t["entry_protection_s"] > 0 and t["entry_protection_calm_s"] > 0, "la protection d’arrivée doit rester rare")
-    return bad
+    return bad + craft_check.problems(rules)
 
 
 def rare_problems(rules, ok):
@@ -201,6 +238,55 @@ def rare_problems(rules, ok):
     ok(t["long_above_gold"] <= hold["pair_free_gold"] <= 2000 and hold["pair_days"] >= 7 and 1 <= hold["pair_first_sales"] <= 3, "réglages des ventes répétées entre deux personnes")
     ok(b["guild_two_keys"]["rank_age_h"] >= 24 and keep["guild_small_accounts"] >= 2, "protections du trésor de guilde")
     ok(b["guard"]["release_h"] >= 24 and b["guild_two_keys"]["above_gold_per_day"] > 0, "délais de protection de la banque")
+    # Tomber et appeler à l'aide
+    f, sky, risks = rules.falls["fall"], rules.falls["flare"], {z["risk"] for z in rules.zones.values()}
+    ok(set(f["zones"]) == risks and f["zones"]["safe"] is None and f["zones"]["arena"] is None, "chute : chaque sorte de zone a sa règle, et l’on ne perd rien en ville ni dans l’arène")
+    rows = {k: r for k, r in f["zones"].items() if r}
+    ok(all(r["keep_h"] >= 24 and r["from_level"] >= 1 and type(r["others"]) is bool for r in rows.values()) and rows.get("frontier_pve", {}).get("others") is False, "chute : un baluchon attend au moins un jour, et en frontière lui seul le reprend")
+    ok(f["untie_s"] >= 3 and f["calm_s"] >= 5 and f["linger_s"] >= 10 and 1 <= f["near_m"] <= 10 and 1 <= f["open_max"] <= 10 and 2 <= f["dungeon_breaths"] <= 10, "chute : durées ou limites invalides")
+    ok(f["seal_item"] in rules.items and f["default_refuge"] in rules.zones and rules.zones[f["default_refuge"]]["risk"] == "safe", "chute : sceau ou refuge inconnu")
+    ok("mythic" in f["returns_when_lost"], "une chose unique ne peut pas disparaître du monde")
+    ok(all(r["risk_policy"] in ("protected", "carried_at_risk", "reissuable_quest_token") for r in rules.items.values()), "objet sans règle de chute connue")
+    found = {x["item_id"] for t in rules.raw["loot_tables"]["records"] for r in t["rolls"] for x in r["entries"]}
+    for i, row in sky["tubes"].items():
+        ok(i in rules.items and i in found and row["seen"] in ("towns", "all") and type(row["carries"]) is bool, i + " : une fusée doit se trouver en jeu")
+    ok(0 < sky["minutes"] <= sky["every_min"] and sky["come_every_min"] >= 10 and sky["answers_max"] >= 3 and sky["calm_s"] >= 5, "fusée : durées invalides")
+    steps = [t["rescues"] for t in sky["thanks"]]
+    ok(steps == sorted(set(steps)) and all(set(t) == {"rescues", "title"} for t in sky["thanks"]), "aider donne un titre, jamais un avantage")
+
+
+def keepsake_problems(rules, ok):
+    """Souvenirs exposés, livre d'or, encoches et façade : toute place cite un meuble ou une maison qui existe."""
+    k, offers = rules.raw["keepsakes"], rules.offers
+    fixed, count = {f["id"]: f["holds"] for f in k["fixture_kinds"]}, lambda n, low=1, high=50: type(n) is int and low <= n <= high
+    unique = lambda rows, *keys: all(len({r[key] for r in rows}) == len(rows) for key in keys)
+    ok({r["id"] for r in k["kinds"]} == {"dungeon", "boss", "unique", "trail", "family", "zone"} and unique(k["kinds"], "id", "name"), "souvenirs : une sorte sans source, ou une source sans sorte")
+    for r in k["kinds"]:
+        ok(set(r) == {"id", "name", "size", "group"}, r["id"] + " : un souvenir ne porte ni prix ni statistique")
+        ok(r["size"] in ("small", "large") and r["group"] in ("trophy", "discovery"), r["id"] + " : taille ou famille inconnue")
+    ok(unique(k["fixture_kinds"], "id", "name") and sorted(fixed.values()) == ["large", "map", "notches", "small"] and fixed.get("map") == "map", "souvenirs : places fixes")
+    ok(k["map_proof"].partition(":")[0] not in {r["id"] for r in k["kinds"]}, "souvenirs : la carte n’est pas une preuve ordinaire")
+    for item_id, row in k["supports"].items():
+        ok(item_id in rules.furniture and not rules.furniture[item_id]["rug"], item_id + " : ce support n’est pas un meuble")
+        ok(row["holds"] in ("small", "large") and count(row["places"], high=8), item_id + " : places invalides")
+    homes = {o["id"]: o for o in offers.values() if o.get("rooms")}
+    ok(set(k["fixtures"]) == set(homes), "souvenirs : chaque maison, et rien d’autre, a ses places fixes")
+    for offer_id, rooms in k["fixtures"].items():
+        ok(set(rooms) <= {r["id"] for r in homes.get(offer_id, {"rooms": ()})["rooms"]}, offer_id + " : places dans une pièce inconnue")
+        ok(all(f in fixed and count(n) and (n == 1 or fixed[f] not in ("map", "notches")) for row in rooms.values() for f, n in row.items()), offer_id + " : place fixe invalide")
+        here = [f for f in rooms.get("main", {}) if fixed.get(f) != "notches"]
+        ok(here and "doorframe" in rooms["main"], offer_id + " : il faut de quoi exposer et graver dès la première pièce")
+        ok(sum("map" in row for row in rooms.values()) <= 1, offer_id + " : une seule carte par maison")
+        before = k["fixtures"].get(offers.get(offer_id, {}).get("upgrade_from"), {})
+        ok(all(rooms.get(room, {}).get(f, 0) >= n for room, row in before.items() for f, n in row.items()), offer_id + " : agrandir ferait tomber un souvenir")
+    zones = [z for r in k["regions"] for z in r["zone_ids"]]
+    ok(sorted(zones) == sorted(rules.zones) and unique(k["regions"], "id", "name"), "souvenirs : chaque zone appartient à une région et une seule")
+    book, cuts, grow, page = k["guestbook"], k["notches"], k["growth"], k["journal"]
+    ok(len(book["signs"]) == 8 and unique(book["signs"], "id", "name", "text") and all(0 < len(s["name"]) <= 24 for s in book["signs"]), "livre d’or : huit signes distincts au nom court")
+    ok(count(book["max"]) and count(cuts["per_home"]) and count(cuts["per_person"], high=cuts["per_home"]) and count(cuts["round_every"]), "livre d’or et encoches : tout doit rester borné")
+    ok(len(grow["days"]) == 5 and grow["days"][0] == 0 and all(a < b for a, b in zip(grow["days"], grow["days"][1:])) and count(grow["lively_from"], high=min(book["max"], cuts["per_home"])), "façade : cinq étages, du premier soir au plus tard")
+    ok({j["id"] for j in page["kinds"]} == {"settled", "room", "shown", "signed", "notch"}, "journal : sortes de souvenirs")
+    ok(count(page["max"]) and page["max"] > 3 + max((sum(r["price_gold"] > 0 for r in o["rooms"]) for o in homes.values()), default=0), "journal : le premier soir et les pièces doivent toujours y tenir")
 
 
 def main():

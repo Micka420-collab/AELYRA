@@ -44,7 +44,8 @@ public:
 	bool Rescue(AAelyraBody* Body);
 	bool UseAbility(AAelyraBody* Body, FName Ability, AAelyraBody* Target, const FVector* Point, FString& Why);
 	bool Dodge(AAelyraBody* Body, const FVector& Direction);
-	bool DrinkPotion(AAelyraBody* Body, FString& Why);
+	// La fiole ou le remède de la ceinture. Le choix se fait par une demande : « belt », flask ou remedy, puis l'objet.
+	bool Drink(AAelyraBody* Body, bool bRemedy, FString& Why);
 	FAelyraReply Request(AAelyraBody* Body, const FString& Verb, const TArray<FString>& Args);
 	// Fait constaté par un autre système du serveur : donjon terminé, escorte arrivée. Franchit l'étape si elle est en cours.
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Aelyra") bool Witness(AAelyraBody* Body, FName Quest, FName Step, int32 Party = 1);

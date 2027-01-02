@@ -10,7 +10,7 @@ from .garde_armure import COEUR, RT, sections_cuirasse
 from .garde_casque import bord_arriere
 from .garde_corps import YEUX, relief_cendre
 from .maillage import (Contour, Maillage, Surface, SurfaceGrille, courbe, interpole, reechantillonne, tube_uv, unitaire)
-from .organiques import Organique
+from .organiques import Exemplaires, Organique
 from .pieces import Miroir, Plaque
 from .reliefs import Fissure, entailles, ligne_brisee, tole_battue
 from .surfaces import tronc, virole
@@ -98,24 +98,13 @@ def maillon(cotes, arcs, droit, etai):
     return joint(*m)
 
 
-class Chaine(Organique):
+class Chaine(Exemplaires):
     """Un maillon dessiné une fois ; toutes les copies partagent la même place dans la texture."""
 
     def __init__(self, poses, poids):
         fin, bas = maillon(28, 25, 9, 24), maillon(4, 4, 1, 3)
         super().__init__("chaine", "fer_chaine", Maillage(fin[0], fin[1]), bas[0], bas[1], bas[2][bas[1]],
-                         relief_ferraille(GRAINE, 1.4), None, jeu="armure", densite=1.15)
-        self.poses, self.poids_poses = poses, poids
-
-    def dense(self, pas=0.0):
-        from .maillage import fusionne
-        m = super().dense()
-        r = []
-        for rot, o in self.poses:
-            c = m.copie()
-            c.v = c.v @ rot.T + o
-            r.append(c)
-        return fusionne(r)
+                         relief_ferraille(GRAINE, 1.4), poses, poids, jeu="armure", densite=1.15)
 
 
 def chemin_chaine(ombre) -> np.ndarray:

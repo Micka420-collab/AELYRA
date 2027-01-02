@@ -1,0 +1,22 @@
+{
+  "mission": "Les sons du jeu",
+  "priorite": 4,
+  "responsable": "Télécharger les sons d'AELYRA",
+  "etat": "Implémenté mais non testé",
+  "visible": true,
+  "preuves": [
+    {
+      "controle": "Sons"
+    }
+  ],
+  "limites": [
+    "Personne n'a encore écouté ces sons, et ils ne sont pas branchés dans Unreal.",
+    "Les fichiers audio vivent hors du dépôt : ici entrent les outils, les recettes, les licences et l'origine de chaque son."
+  ],
+  "suite": [
+    "Faire écouter les sons, puis les brancher dans Unreal."
+  ],
+  "dossiers": [
+    "tools/sons"
+  ]
+}

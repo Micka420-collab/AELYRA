@@ -258,10 +258,17 @@ bool UAelyraRealmSubsystem::Dodge(AAelyraBody* Body, const FVector& Direction)
 	return Realm && Realm->dodge(Body->GetCombat()->Id, Direction.X, Direction.Y).ok;
 }
 
-bool UAelyraRealmSubsystem::DrinkPotion(AAelyraBody* Body, FString& Why)
+bool UAelyraRealmSubsystem::Drink(AAelyraBody* Body, bool bRemedy, FString& Why)
 {
-	if (!Realm || !Body) return false;
-	const aelyra::Reply Reply = Realm->potion(Body->GetCombat()->Id);
+	const aelyra::Hero* Hero = Realm && Body ? Realm->hero(Body->GetCombat()->Id) : nullptr;
+	if (!Hero) return false;
+	const std::string Item = bRemedy ? Hero->record->remedy : std::string();
+	if (bRemedy && Item.empty())
+	{
+		Why = TEXT("Aucun remède à ta ceinture");
+		return false;
+	}
+	const aelyra::Reply Reply = Realm->potion(Hero->id, Item);
 	Why = ToString(Reply.why);
 	return Reply.ok;
 }

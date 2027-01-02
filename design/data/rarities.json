@@ -9,12 +9,13 @@
     "trail_h": 336,
     "trail_step_min_h": 6,
     "one_entry_per_account": true,
-    "text": "Une apparence change la robe, jamais les statistiques. Tout ce qui est rare se gagne en jeu ; rien ne s’achète en argent réel."
+    "text": "Une apparence change la robe, jamais les statistiques. Tout ce qui est rare se gagne en jeu ; aucune de ces apparences ne s’achète en argent réel."
   },
   "tide": {
     "item_id": "thirteenth_tide_pearl",
     "zone_id": "halmyre_roofs",
     "boat_zone_ids": [
+      "orea_quay",
       "halmyre",
       "halmyre_gate",
       "halmyre_roofs"
@@ -119,7 +120,7 @@
         "low_sluices",
         "orea_underways",
         "molt_shore",
-        "halmyre_gate",
+        "titan_furrow",
         "orea_heights",
         "orea_quay"
       ],
@@ -178,7 +179,7 @@
       "id": "unique_half_turn",
       "name": "Demi-Tour",
       "family": "current_glider",
-      "open_day": 320,
+      "open_day": 344,
       "look": {
         "base": "#c9d3da",
         "edge": "#365a78",

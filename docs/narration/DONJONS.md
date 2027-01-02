@@ -29,7 +29,7 @@ Sous les trappes du quai, les gardes de cendre font toujours leur ronde autour d
 
 - **Lieu** : Dessous d’Oréa, dès la semaine 4, après « Sous Oréa »
 - **Équipe conseillée par l’histoire** : 2
-- **Mode récit** : aucun
+- **Mode récit** : Toisefond, après 2 défaites
 - **Pourquoi y retourner** : À la Treizième Chope, Toisefond raconte votre descente. Dans sa version, les gardes sont douze, la chaîne mord, et le casque rouge touche le plafond. On y retourne pour vérifier. Il a un peu raison.
 - **Titre gagné** : La Treizième Ronde
 - **Avant d’entrer seul·e**, Toisefond : En solitaire ? J’ai connu quelqu’un qui l’a fait. Je le raconte encore. Il aimerait bien que j’arrête.
@@ -727,7 +727,7 @@ La Dernière Veilleuse s’est assise. Elle ne donne pas sa place pour autant. Q
 
 - **Lieu** : Porte de Halmyre, dès la semaine 37, après « Celle qui ne s’assoit pas »
 - **Équipe conseillée par l’histoire** : 2
-- **Mode récit** : Vadrille, après 2 défaites
+- **Mode récit** : Marésonée, après 2 défaites
 - **Pourquoi y retourner** : « Je me suis assise. Je n’ai pas dit que je laissais ma place à n’importe qui. » Chaque semaine, elle fait passer l’examen aux nouvelles relèves. Elle le fait aussi repasser aux anciennes. Elle aime beaucoup ça.
 - **Titre gagné** : Deux pas suffisent
 - **Avant d’entrer seul·e**, La Dernière Veilleuse : Personne avec toi ? J’ai tenu soixante et un ans comme ça. Je ne te le souhaite pas. Montre-moi quand même.

@@ -1,7 +1,7 @@
-import unittest, tempfile, json, os, copy, io, gc, subprocess, sys, threading, time
+import unittest, tempfile, json, math, os, copy, io, gc, subprocess, sys, threading, time
 from pathlib import Path
 from unittest.mock import patch
-from orea_rules import Partie, HOUSES, DROPS, check, initial, transaction
+from orea_rules import Partie, HOUSES, DROPS, check, hinge, initial, swing_door, transaction
 from orea_service import Autorite, dispatch, serve, encode
 
 class Economie(unittest.TestCase):
@@ -467,5 +467,28 @@ class Serveur(unittest.TestCase):
         self.assertFalse(a._request('buy',BRAISE,-3)[0])
         self.assertFalse(a._request('equip','a'*8200)[0])
         self.assertFalse(self.path.exists())
+class Portes(unittest.TestCase):
+    def test_trois_premieres_maisons_inchangees(self):
+        gonds=hinge(['Porte_MaisonSauge'],12.)
+        for q in (0.,.25,.5,.9,1.):
+            angle=-176.*q*q*(3.-2.*q)
+            t=math.radians(angle)
+            for a,b in zip(swing_door(gonds,q),(-37.*math.sin(t),-37.*(1.-math.cos(t)),angle)):
+                self.assertAlmostEqual(a,b,9)
+    def test_etiquette_battant(self):
+        gonds=hinge(['Porte_MaisonSauge','Battant=96,0'],30.)
+        self.assertEqual(gonds,(30.,96.,0.))
+        self.assertEqual(swing_door(gonds,0.),(0.,0.,30.))
+        x,y,yaw=swing_door(gonds,1.)
+        self.assertEqual((round(x,9),round(y,9),yaw),(0.,0.,126.))
+    def test_maison_tournee(self):
+        """La charnière décalée tourne avec la maison : même geste, vu d'un quart de tour."""
+        x,y,_=swing_door((0.,-90.,37.),.6)
+        a,b,_=swing_door((90.,-90.,37.),.6)
+        self.assertAlmostEqual(a,-y)
+        self.assertAlmostEqual(b,x)
+    def test_etiquette_refusee(self):
+        for tag in ('Battant=','Battant=96','Battant=a,b','Battant=200,0','Battant=90,-3','Battant=nan,0'):
+            with self.assertRaises(ValueError,msg=tag):hinge([tag])
 if __name__=='__main__':unittest.main()
 

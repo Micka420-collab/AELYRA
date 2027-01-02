@@ -43,6 +43,7 @@ Passer d'un GDD narratif à un référentiel exploitable par des agents et des d
 | estate_plots.json | 37 | logement/level design |
 | rarities.json | 25 | élevage/événements |
 | voice.json | 1 | social/réseau |
+| paid_shop.json | 66 (et 6 ateliers) | boutique ([règles](BOUTIQUE.md)) |
 | experience.json | 13 gains | progression (la table `lift` est calculée) |
 | evolution.json | 9 plaques, 12 exploits, 43 titres | progression/personnages |
 | outfits.json | 26 tenues, 55 allures | progression/personnages |

@@ -3,7 +3,7 @@ from pathlib import Path
 import math
 import traceback
 import unreal as u
-from orea_rules import Partie, HOUSES, DROPS, CRESTS, DESKS, ARMES, summary
+from orea_rules import Partie, HOUSES, DROPS, CRESTS, DESKS, ARMES, summary, hinge, swing_door
 from orea_service import Autorite
 from orea_mobilier import ROOM
 from orea_deco import Atelier, KEYS
@@ -31,6 +31,13 @@ def vitesse_depart(p):
     return _vitesse[1]
 def show(world,msg):
     u.SystemLibrary.print_string(world,msg,True,False,u.LinearColor(1,.79,.47,1),.6,'OreaAction')
+
+def ouvrir_port(s):
+    """Sons et effets du port. Absents ou en panne, ils laissent le quai s'ouvrir sans eux."""
+    try:
+        from orea_port import Port
+        return Port(s)
+    except Exception as exc:u.log_warning('OREA port silencieux '+str(exc))
 
 class Interface:
     """Interface de secours, en cadres simples. Elle sert si les Widget Blueprints manquent."""
@@ -144,7 +151,7 @@ class Session:
     def __init__(self,world,pc,path):
         self.world=world
         self.pc=pc
-        self.atelier=self.collection=self.ciel=self.guet=self.galerie=self.ui=None
+        self.atelier=self.collection=self.ciel=self.guet=self.galerie=self.ui=self.port=None
         # Ce que la partie emprunte au joueur, et que « fermer » lui rend quoi qu'il arrive.
         self.fige=set()
         self.detourne=False
@@ -191,13 +198,15 @@ class Session:
             raise
     def monter(self):
         world=self.world
+        self.hinges={}
         for a in u.GameplayStatics.get_all_actors_of_class(world,u.Actor):
-            for tag in a.get_editor_property('tags'):
-                tag=str(tag)
+            tags=[str(t) for t in a.get_editor_property('tags')]
+            for tag in tags:
                 if tag.startswith(('Porte_','Butin_','Reserve_','Etincelle_','Vol_','Blason_',
-                                   'Meuble_','Ambiance_','Maison_','Ciel_','Collection_','Averse_','Veille_','Indice_','Avatar_')):
+                                   'Meuble_','Ambiance_','Maison_','Exemple_','Ciel_','Collection_','Averse_','Veille_','Indice_','Avatar_')):
                     self.objects[tag]=a
                     self.origins[tag]=a.get_actor_location()
+                    if tag.startswith('Porte_'):self.hinges[tag]=hinge(tags,a.get_actor_rotation().yaw)
         self.emblems={}
         for emblem in CRESTS:
             front=self.objects.get('Blason_Maison'+emblem+'_Pignon')
@@ -219,6 +228,7 @@ class Session:
         self.ciel=Ciel(self)
         self.guet=Guet(self)
         self.galerie=Galerie(self)
+        self.port=ouvrir_port(self)
         self.tell('A E L Y R A     /     Allée des Nomades',3.)
         u.log('OREA session '+str(world.get_name())+' '+str(list(self.objects)))
     def demander(self,op,*args,suite):
@@ -251,6 +261,10 @@ class Session:
         etapes=[]
         try:etapes+=() if world_ended else self.restitution()
         except Exception as exc:u.log_error('OREA restitution '+str(exc))
+        # Changer de carte détruit aussi ce monde : ses sons et ses effets sont déjà partis avec lui.
+        fini=world_ended or not vivant(self.world)
+        if self.port:etapes.append(('port',lambda:self.port.fermer(fini)))
+        if self.guet:etapes.append(('habitants',lambda:self.guet.fermer(fini)))
         if self.ciel:
             etapes+=[('cadence',lambda:u.log('OREA cadence '+str(self.ciel.report()))),
                      ('ciel',lambda:self.ciel.close(world_ended=world_ended))]
@@ -294,6 +308,7 @@ class Session:
         etapes+=[('garde',lambda a=a:a.set_actor_hidden_in_game(False)) for a in (g.gardes if g else ())]
         if c and c.en_main is not None:etapes.append(('arme en main',c.ranger))
         etapes+=[('maison',lambda k=k:self.fermer_maison(k)) for k in self.game.data['maisons']]
+        if self.atelier:etapes+=[('habit de la maison',lambda k=k:self.atelier.deshabille(k)) for k in list(self.atelier.dressed)]
         etapes+=[('objet animé',lambda a=self.objects[t],t=t:a.set_actor_location(self.origins[t],False,True))
                  for t in self.objects if t.startswith(('Butin_','Vol_'))]
         return etapes
@@ -302,7 +317,13 @@ class Session:
         try:self.ui=Interface(self.pc)
         except Exception:u.log_warning('OREA HUD simplifié '+traceback.format_exc())
     def vivre(self,dt):
-        """Mouvements de l'interface. Une panne d'affichage n'arrête jamais la partie."""
+        """Vie du port, puis mouvements de l'interface. Une panne de l'un ou de l'autre n'arrête jamais la partie."""
+        try:
+            if self.port:self.port.avancer(dt)
+        except Exception as exc:
+            # Il ne bouge plus, et « fermer » coupera ce qu'il tient encore.
+            self.port.avancer=lambda dt:None
+            u.log_warning('OREA port arrêté '+str(exc))
         if not self.ui:return
         try:self.ui.vivre(dt)
         except Exception:
@@ -325,12 +346,9 @@ class Session:
                 self.swing[k]=self.now
     def door_pose(self,k,q):
         tag='Porte_'+k
-        # La charnière est sur la face intérieure du mur, à 37 cm du pivot du modèle.
         v=self.origins[tag]
-        angle=-176.*q*q*(3.-2.*q)
-        theta=math.radians(angle)
-        p=u.Vector(v.x-37.*math.sin(theta),v.y-37.*(1.-math.cos(theta)),v.z)
-        self.objects[tag].set_actor_location_and_rotation(p,rot(angle),False,True)
+        dx,dy,yaw=swing_door(self.hinges[tag],q)
+        self.objects[tag].set_actor_location_and_rotation(u.Vector(v.x+dx,v.y+dy,v.z),rot(yaw),False,True)
     def fermer_maison(self,k):
         """Porte close et blason d'origine, comme avant l'achat."""
         self.swing.pop(k,None)

@@ -44,6 +44,14 @@ class Complete(Life):
             w.apply(g.outfits.wear, me, "outfit_thousand", "inside")
             w.apply(g.outfits.fall, me), w.apply(g.outfits.lose, me, "outfit_thousand")
 
+    def birth(self):
+        """Une naissance tous les trente jours, chaque fois d'une autre famille : ce que l'élevage permet sans se presser, et sans hasard."""
+        if self.day % 30 == 0 and self.spend("birth"):
+            seen = self.e.done(self.me, "birth")
+            new = [family for family in sorted(self.data["families"]) if family not in seen]
+            if new:
+                self.w.apply(self.e.fact, self.me, "birth", new[0])
+
 
 def life(kind, seed=0, days=364, cls=Life, **more):
     with mock.patch.dict(PEOPLE, more):
