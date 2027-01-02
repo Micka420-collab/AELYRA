@@ -127,7 +127,7 @@ void inventory(const Case& c) {
     // La marque dit « tout juste reçu ». Une pièce que l'on retire n'en porte pas, que l'hôte donne la tenue avant ou après le sac.
     for (bool gear_first : {true, false}) {
         Inventory w(c.catalog);
-        w.hero("Yin", "Yin", "blade", 14);
+        w.hero("c:Nérissane", "Nérissane", "blade", 14);
         const auto give = [&](const std::map<std::string, std::string>& gear, const std::map<std::string, long long>& bag) {
             if (gear_first) w.worn(gear);
             w.bag(bag);

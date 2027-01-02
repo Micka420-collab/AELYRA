@@ -32,6 +32,12 @@ std::string meters(double v) {                                        // « 1,04
 }
 std::string size_of(double w, double d) { return meters(w) + " × " + meters(d) + "\u00A0m"; }
 std::string gold(long long v) { return number(v) + "\u00A0or"; }
+std::string listed(const std::vector<std::string>& names) {           // « a », « b » et 3 autres meubles
+    std::string out;
+    const size_t most = 2, more = names.size() > most ? names.size() - most : 0;
+    for (size_t i = 0; i < names.size() - more; ++i) out += (i == 0 ? "" : more ? ", " : " et ") + names[i];
+    return more ? out + " et " + plural(static_cast<long long>(more), "autre meuble", "autres meubles") : out;
+}
 void draw_line(View& view, const std::string& w, const std::string& text, bool enabled, bool lit) {   // ligne d'action : son texte pâlit aussi
     draw_button(view, w, text, enabled, lit);
     view.style(w + "_Texte", enabled ? "Normal" : "Eteint");
@@ -67,20 +73,56 @@ const HomeRoom* Home::room() const {
 
 void Home::house(const HomeState& state) {
     const bool same = state.id == home_.id;
-    const bool kept = same && (changes() > 0 || hand_.on);
     const std::string was = room_;
     home_ = state;
-    if (!same) { room_.clear(); undo_.clear(); redo_.clear(); hand_ = Hand(); search_.clear(); }
+    if (!same) { room_.clear(); undo_.clear(); redo_.clear(); hand_ = Hand(); search_.clear(); notice_.clear(); dismiss(); }     // un avis ou une question d’ailleurs ne vaut pas ici
     if (!room() || !room()->built) {
         room_.clear();
         for (auto& r : home_.rooms) if (r.built) { room_ = r.plan.id; break; }
     }
-    saved_ = room() ? room()->layout : Layout();
-    if (!kept || room_ != was) { draft_ = saved_; hand_ = Hand(); }
+    const Layout next = room() ? room()->layout : Layout();
+    if (!same || room_ != was) { draft_ = next; hand_ = Hand(); torn_.clear(); asked_.reset(); }
+    else if (next != saved_) blend_in(next);
+    saved_ = next;
     if (hand_.on) judge();
     pointed_ = -1;
     list();
     if (!same) focus_.go("Case", 0);
+}
+
+void Home::blend_in(const Layout& next) {
+    if (next == draft_ || asked_ == next) { torn_.clear(); asked_.reset(); return; }     // son propre travail, que le serveur vient de garder
+    const bool mine = changes() > 0 || hand_.on;
+    const Blend now = blend(saved_, draft_, next);
+    torn_.insert(now.torn.begin(), now.torn.end());
+    const int kept = int(std::count_if(now.to.begin(), now.to.end(), [](int row) { return row >= 0; }));
+    if (hand_.on && hand_.row >= 0) {
+        int row = now.to[size_t(hand_.row)];
+        if (row < 0) {                                           // l'autre a changé le meuble que l'on tient : il reste en main s'il est encore posé
+            for (int i = kept; i < int(now.layout.size()) && row < 0; ++i) if (now.layout[size_t(i)].item == hand_.at.item) row = i;
+            torn_.insert(hand_.at.item);
+        }
+        if (row < 0) hand_ = Hand(); else hand_.row = row;
+    }
+    for (auto& c : cases_) if (c.kind == Kind::Here && size_t(c.row) < now.to.size()) c.row = now.to[size_t(c.row)];
+    draft_ = now.layout;
+    for (auto* past : {&undo_, &redo_}) {                        // annuler ne défait que ses propres gestes
+        Layout after = draft_;
+        for (size_t i = past->size(); i-- > 0;) {
+            (*past)[i] = blend(saved_, (*past)[i], next).layout;
+            if ((*past)[i] == after) past->erase(past->begin() + std::ptrdiff_t(i)); else after = (*past)[i];
+        }
+    }
+    if (!mine) return;
+    notice_ = "La salle a changé : ton brouillon garde le travail de chacun.";
+    if (const auto both = torn(); !both.empty()) notice_ = "Quelqu’un a aussi changé " + listed(both) + ". Ta version est gardée ici.";
+}
+
+std::vector<std::string> Home::torn() const {
+    auto places = [&](const Layout& from, const std::string& item) { Layout out; for (auto& p : from) if (p.item == item) out.push_back(p); return out; };
+    std::vector<std::string> out;
+    for (auto& item : torn_) if (places(draft_, item) != places(saved_, item)) out.push_back("« " + catalog_.item(item).name + " »");
+    return out;
 }
 
 bool Home::enter(const std::string& id) {
@@ -89,6 +131,7 @@ bool Home::enter(const std::string& id) {
     if (!next) return false;
     room_ = id;
     saved_ = draft_ = next->layout;
+    torn_.clear(); asked_.reset();
     undo_.clear(); redo_.clear();
     hand_ = Hand();
     pointed_ = -1; aimed_ = false;
@@ -102,6 +145,7 @@ bool Home::feed(const std::string& what, const Json& data) {
         for (const char* n : names) if (row[n].kind != Json::Number || !std::isfinite(row[n].num()) || std::fabs(row[n].num()) > 1e12) return false;
         return true;
     };
+    auto counts = [&](const Json& row, const char* name) { return numbers(row, {name}) && std::fabs(row[name].num()) <= 1e6; };       // tient dans un int
     if (what == "favoris") {
         std::set<std::string> items;
         if (data.kind != Json::Array) return false;
@@ -122,7 +166,7 @@ bool Home::feed(const std::string& what, const Json& data) {
                 if (f["id"].str().empty() || f["nom"].str().empty() || !numbers(f, {"prix"})) return false;
                 list->push_back({f["id"].str(), f["nom"].str(), f["image"].str(), static_cast<long long>(f["prix"].num())});
             }
-        if (!numbers(data["porte"], {"largeur", "degagement"}) || !numbers(data, {"maximum"}) || r.furniture.empty() || r.walls.empty() || r.floors.empty()) return false;
+        if (!numbers(data["porte"], {"largeur", "degagement"}) || !counts(data, "maximum") || r.furniture.empty() || r.walls.empty() || r.floors.empty()) return false;
         r.door_w = data["porte"]["largeur"].num(); r.door_clear = data["porte"]["degagement"].num(); r.most = int(data["maximum"].num());
         rules(r);
     } else if (what == "demeure") {
@@ -135,7 +179,7 @@ bool Home::feed(const std::string& what, const Json& data) {
         if (data["reste"].kind == Json::Number) { if (!numbers(data, {"reste"})) return false; s.spare = std::max(0LL, static_cast<long long>(data["reste"].num())); }
         for (auto& row : data["salles"].items) {
             HomeRoom r;
-            if (row["id"].str().empty() || row["nom"].str().empty() || !numbers(row, {"largeur", "profondeur", "maximum", "prix"}) || row["largeur"].num() <= 0 || row["profondeur"].num() <= 0) return false;
+            if (row["id"].str().empty() || row["nom"].str().empty() || !numbers(row, {"largeur", "profondeur", "prix"}) || !counts(row, "maximum") || row["largeur"].num() <= 0 || row["profondeur"].num() <= 0) return false;
             r.plan = {row["id"].str(), row["nom"].str(), row["largeur"].num(), row["profondeur"].num(), int(row["maximum"].num()), static_cast<long long>(row["prix"].num())};
             r.built = row["batie"].truthy();
             r.walls = row["murs"].str(); r.floors = row["sols"].str();
@@ -150,7 +194,7 @@ bool Home::feed(const std::string& what, const Json& data) {
         house(s);
     } else if (what == "viser") {
         if (data.fields.empty()) aim_away();
-        else if (!numbers(data, {"x", "z", "meuble"})) return false;
+        else if (!numbers(data, {"x", "z"}) || !counts(data, "meuble")) return false;
         else aim(data["x"].num(), data["z"].num(), int(data["meuble"].num()));
     } else if (what == "saisir") {
         if (!numbers(data, {"meuble"}) || data["meuble"].num() < 0 || data["meuble"].num() >= double(draft_.size())) return false;
@@ -233,7 +277,6 @@ void Home::list() {
         }
     }
     focus_.resize("Case", int(cases_.size()));
-    if (keep.kind == Kind::None) return;
     int same = -1;                                               // l'exemplaire choisi garde le choix ; sinon ceux du sac, sinon un autre posé
     for (size_t i = 0; i < cases_.size(); ++i) {
         const Pick& c = cases_[i];
@@ -320,7 +363,6 @@ bool Home::take_new(const std::string& item) {
     std::string why = no_right();
     if (why.empty() && !here) why = "Cette pièce n’est pas construite";
     if (why.empty() && !rules_.furniture.count(item)) why = "Ce n’est pas un meuble";
-    if (why.empty() && left(item) <= 0) why = "Il manque : " + catalog_.item(item).name;
     if (why.empty() && int(draft_.size()) >= std::min(rules_.most, here->plan.most)) why = "Trop de meubles pour cette pièce";
     notice_ = why;
     if (!why.empty()) { cue("Refuser"); return false; }
@@ -443,7 +485,6 @@ void Home::turn(int way) {
         const Point far = reach(rules_, r, p);
         p.x = std::fabs(p.x) > was.x - .002 ? std::copysign(far.x, p.x) : hold(p.x, far.x);
         p.z = std::fabs(p.z) > was.z - .002 ? std::copysign(far.z, p.z) : hold(p.z, far.z);
-        p.x = round3(p.x); p.z = round3(p.z);
     }
     hand_.at = p;
     judge();
@@ -458,7 +499,6 @@ bool Home::pose() {
     int row = hand_.row;
     if (row < 0) { row = int(next.size()); next.push_back(done); } else next[size_t(row)] = done;
     hand_ = Hand();
-    judge();
     if (next != draft_) edit_draft(std::move(next));
     choose(Kind::Here, done.item, row);
     cue("Valider");
@@ -470,7 +510,6 @@ void Home::let_go() {
     const int row = hand_.row;
     hand_ = Hand();
     judge();
-    list();
     choose(row < 0 ? Kind::Stock : Kind::Here, item, row);
     cue("Lacher");
 }
@@ -480,13 +519,11 @@ bool Home::store() {
     const int row = hand_.on ? hand_.row : it.kind == Kind::Here ? it.row : -1;
     if (row < 0) { if (hand_.on) let_go(); return hand_.on || it.kind == Kind::Stock; }
     if (const std::string right = no_right(); !right.empty()) { notice_ = right; cue("Refuser"); return true; }
-    const std::string item = draft_[size_t(row)].item;
     hand_ = Hand();
     judge();
     Layout next = draft_;
     next.erase(next.begin() + row);
-    edit_draft(std::move(next));
-    choose(Kind::Stock, item);
+    edit_draft(std::move(next));                                 // la liste suit l'objet jusque dans le sac
     cue("Lacher");
     return true;
 }
@@ -520,12 +557,24 @@ std::string Home::blocked() const {
     return room() ? check_layout(rules_, catalog_, room()->plan, draft_).reason : "Cette pièce n’est pas construite";
 }
 
-void Home::validate() {
+void Home::validate(const std::string& seen) {
     if (hand_.on) { pose(); return; }
     const std::string why = blocked();
     if (!why.empty()) { notice_ = why; cue("Refuser"); return; }
+    const std::vector<std::string> names = torn();
+    std::string both;
+    for (auto& n : names) both += n;
+    if (both != seen && !names.empty()) {                         // la réponse vaut pour les meubles qu'elle a nommés, pas pour un de plus
+        Dialog d;
+        d.tag = "valider " + both;
+        d.title = "Garder ta version ?";
+        d.text = "Une autre personne a changé " + listed(names) + " pendant ton aménagement. Valider remplacera sa version par la tienne.";
+        d.yes = "Valider la mienne"; d.no = "Revoir"; d.danger = true;
+        confirm(d);
+        return;
+    }
     if (ask_once("estate.furnish", {home_.id, room_, write_layout(draft_)}, draft_.empty() ? "C’est fait : la salle est vide."
-                 : "C’est fait : " + plural(static_cast<long long>(draft_.size()), "meuble est en place.", "meubles sont en place."))) cue("Valider");
+                 : "C’est fait : " + plural(static_cast<long long>(draft_.size()), "meuble est en place.", "meubles sont en place."))) { asked_ = draft_; cue("Valider"); }
 }
 
 // ---------------------------------------------------------------- Salles et finitions
@@ -582,7 +631,8 @@ void Home::ask_room(int index) {
 void Home::confirmed(const std::string& tag, long long) {
     const size_t cut = tag.find(' ');
     const std::string what = tag.substr(0, cut), rest = cut == std::string::npos ? "" : tag.substr(cut + 1);
-    if (what == "quitter") { draft_ = saved_; undo_.clear(); redo_.clear(); list(); close(); }
+    if (what == "quitter") { draft_ = saved_; undo_.clear(); redo_.clear(); torn_.clear(); list(); close(); }
+    else if (what == "valider") validate(rest);
     else if (what == "salle") enter(rest);
     else if (what == "batir") ask_once("estate.room", {home_.id, rest});
     else if (what == "finition") { const size_t to = rest.find(' '); ask_once("estate.style", {home_.id, room_, rest.substr(0, to), rest.substr(to + 1)}); }
@@ -782,7 +832,6 @@ bool Home::drop(const std::string& from, const std::string& to) {
     std::string zone; int slot = 0;
     if (grab(from).empty() || to != "Monde" || !aimed_ || !Focus::parse(from, zone, slot)) return false;
     const Pick it = cases_[size_t(focus_.zone(zone).index(slot))];
-    notice_.clear();
     choose(it.kind, it.id, it.row);
     if (it.kind == Kind::Here ? take(it.row) : take_new(it.id)) {
         follow(aim_.x, aim_.z);

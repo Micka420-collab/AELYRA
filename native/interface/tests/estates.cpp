@@ -360,9 +360,9 @@ void estates(const Case& c) {
     v.answer("estate.friend", true, "");
     check(text(v, "Nom") == "bas", "le nom commencé depuis reste écrit : " + text(v, "Nom"));
     v.act(Act::Down); v.act(Act::Accept);
-    check(wanted() == "Basile+", "ajouter Basile par le filtre");
+    check(wanted() == "Bastorin+", "ajouter Bastorin par le filtre");
     v.answer("estate.friend", true, "");
-    check(text(v, "Nom").empty() && text(v, "Ami_01_Nom") == "Basile" && v.focus().on("Ami", 1), "le filtre s'efface et Basile reste sous la main");
+    check(text(v, "Nom").empty() && text(v, "Ami_01_Nom") == "Bastorin" && v.focus().on("Ami", 1), "le filtre s'efface et Bastorin reste sous la main");
     v.type("Nom", "Zoé"); v.act(Act::Accept);
     check(wanted() == "Zoé+", "un nom inconnu s'ajoute");
     v.answer("estate.friend", true, "");

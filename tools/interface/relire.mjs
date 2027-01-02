@@ -37,6 +37,10 @@ const relire = () => p.evaluate(() => {
     let voile = 1; for (let a = e; a && a !== root; a = a.parentElement) voile *= +getComputedStyle(a).opacity; if (voile < .05) continue;
     const zone = document.createRange(); zone.selectNodeContents(e); const r = zone.getBoundingClientRect();
     const nom = e.dataset.nom || `« ${e.textContent.slice(0, 40)} »`, coupe = e.classList.contains("coupe") || e.classList.contains("lignes");
+    if (e.classList.contains("lignes")) {                         // ses lignes permises doivent tenir en hauteur, sinon la dernière est tranchée
+      const ligne = parseFloat(getComputedStyle(e).lineHeight), veut = Math.min(e.scrollHeight, ligne * +getComputedStyle(e).webkitLineClamp), manque = veut - e.clientHeight;
+      if (manque > 4) defauts.push(`ligne tranchée de ${Math.round(manque)} points : ${nom} : « ${e.textContent.slice(0, 60)} »`);
+    }
     let defile = null; for (let a = e.parentElement; a && a !== root; a = a.parentElement) if (a.classList.contains("ScrollBox")) { defile = a; break; }
     if (!coupe) for (let a = e; a && a !== root; a = a.parentElement) {
       if (a === defile) break;

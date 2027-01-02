@@ -85,7 +85,7 @@ void aim(const Case& c) {
     std::mt19937 dice(7);
     for (int tab = 0; tab < Bank::kTabs; ++tab) {
         v.show(Bank::Tab(tab)); v.refresh();
-        v.type("Destinataire", "Basile"); v.type("Somme", "60");
+        v.type("Destinataire", "Bastorin"); v.type("Somme", "60");
         for (int i = 0; i < 400; ++i) {
             v.act(Act(dice() % 4));
             if (i % 40 == 39 && tab == Bank::kStore) v.act(i % 80 == 79 ? Act::Alt3 : Act::Home);
@@ -198,7 +198,7 @@ void prices(const Case& c) {
 void typing(const Case& c) {
     Bank v(c.catalog);
     v.feed("regles", c.data["regles"]); v.feed("etat", c.data["etat"]); v.clock(whole(c.data["heure"]));
-    v.show(Bank::kSend); v.type("Destinataire", "Basile");
+    v.show(Bank::kSend); v.type("Destinataire", "Bastorin");
     const long long most = whole(c.data["regles"]["maximum"]);
     auto write = [&](const std::string& what) { v.view().take(); v.type("Somme", what); for (auto& x : v.view().take()) if (x.widget == "Somme" && x.text != what) return x.text; return std::string("tel quel"); };
     for (const char* what : {"1", "12", "125", "1250", "1 250", "1 250", "", "0", "05"}) check(write(what) == "tel quel", std::string("rien ne se récrit sous les doigts : ") + what);
@@ -356,7 +356,7 @@ void bank(const Case& c) {
     v.slide("Regle", 1); check(text(v, "Somme") == number(v.most()), "réglette à fond"); v.slide("Regle", 0); check(text(v, "Somme").empty(), "réglette à zéro");
     v.act(Act::Right); check(!text(v, "Somme").empty() && v.focus().on("Montant"), "la somme se règle aux flèches"); v.act(Act::End); check(text(v, "Somme") == number(v.most()), "tout ce que l'on peut envoyer");
     v.act(Act::Left); v.act(Act::Home); check(text(v, "Somme").empty(), "retour à zéro");
-    v.person("Yin", 7, "Oréa"); v.type("Somme", "5"); v.mouse(Mouse::Click, "Envoi_00"); check(has(text(v, "Avis"), "niveau\u00A08"), "niveau trop bas"); nothing(v, "niveau trop bas");
+    v.person("Nérissane", 7, "Oréa"); v.type("Somme", "5"); v.mouse(Mouse::Click, "Envoi_00"); check(has(text(v, "Avis"), "niveau\u00A08"), "niveau trop bas"); nothing(v, "niveau trop bas");
     v.feed("etat", state);
 
     // En route : reprendre demande confirmation et rend les frais.
@@ -491,7 +491,7 @@ void bank(const Case& c) {
                                                         {"coffer.share", 3}, {"coffer.grow", 1}, {"coffer.close", 1}};
     std::map<std::string, int> heard;
     std::string title;
-    shake(v, c, dice, 15000, "banque au hasard", {"", "Basile", "12", "999999999999", "é", "ore", "Un nom de coffre", "zzz", "   "}, [&] {
+    shake(v, c, dice, 15000, "banque au hasard", {"", "Bastorin", "12", "999999999999", "é", "ore", "Un nom de coffre", "zzz", "   "}, [&] {
         for (auto& r : v.requests()) {
             ++heard[r.verb];
             const auto form = forms.find(r.verb);
@@ -510,7 +510,7 @@ void bank(const Case& c) {
             if (v.dialog().open) v.act(Act::Back);
             if (tab == Bank::kStore) v.show_coffer(rows[dice() % rows.size()]["id"].str(), dice() % 2 ? Bank::kShare : Bank::kBag);
             else { v.show(tab); v.refresh(); }
-            v.type("Destinataire", dice() % 2 ? "Basile" : "Un inconnu"); v.type("Somme", std::to_string(dice() % 900));
+            v.type("Destinataire", dice() % 2 ? "Bastorin" : "Un inconnu"); v.type("Somme", std::to_string(dice() % 900));
             v.mouse(Mouse::Click, widget);
             if (on(v, "Nouveau")) v.mouse(Mouse::Click, "Creer_00");
             title = v.dialog().open ? v.dialog().title : "";

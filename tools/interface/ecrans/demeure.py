@@ -5,7 +5,7 @@ from ..pieces import button, dialog, panel, search, tabs, tile
 CASES, TABS, ROOMS, TOOLS, ACTS = 10, 5, 4, 6, 3
 LEFT, LEFT_W = 24, 196                  # colonne des outils
 RIGHT, TOP, RIGHT_W = 1220, 192, 300    # panneau de la pièce choisie
-BAR, SIDE, STEP, FIRST = 598, 92, 130, 118
+BAR, SIDE, STEP, FIRST = 598, 88, 130, 118
 ALERTE = "#FF9A84"
 
 
@@ -65,16 +65,16 @@ def right():
 
 def arrow(name, src, x):
     return overlay(name, image(src, name=f"{name}_Fond", w=33, h=36).align("center", "center").states(
-        Normal=dict(opacity=0.85), Vif=dict(opacity=1), Eteint=dict(opacity=0.3))).at(x, BAR + 71, 44, 92).hit()
+        Normal=dict(opacity=0.85), Vif=dict(opacity=1), Eteint=dict(opacity=0.3))).at(x, BAR + 66, 44, SIDE).hit()
 
 
 def bottom():
     out = [image("UI/BarreBasse").at(31, BAR, 1474, 224), *tabs("Onglet", TABS, 206, BAR + 15, 220, 46, 6),
-           canvas("Case").at(FIRST - 8, BAR + 68, STEP * CASES + 8, 130).hit()]
+           canvas("Case").at(FIRST - 8, BAR + 63, STEP * CASES + 8, 144).hit()]
     for i in range(CASES):
         x = FIRST + STEP * i
-        out += [tile("Case", i, SIDE).at(x + (STEP - SIDE) / 2, BAR + 71, SIDE, SIDE),
-                text("Vignette", name=f"Legende_{i:02}", justify="center", wrap=STEP - 6, lines=2, shadow=True).at(x + 3, BAR + 168, STEP - 6, 38)]
+        out += [tile("Case", i, SIDE).at(x + (STEP - SIDE) / 2, BAR + 66, SIDE, SIDE),
+                text("Vignette", name=f"Legende_{i:02}", justify="center", wrap=STEP - 6, lines=2, shadow=True).at(x + 3, BAR + 157, STEP - 6, 50)]     # deux lignes entières, même au plus grand texte
     return out + [
         arrow("Avant", "UI/Fleche_G", 82), arrow("Apres", "UI/Fleche_D", 1410),
         text("Vignette", name="Planche", justify="center").at(1394, BAR + 140, 76, 20),

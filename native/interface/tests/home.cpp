@@ -1,5 +1,6 @@
 #include "../home.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "kit.h"
@@ -63,9 +64,214 @@ void way_in(const Case& c) {
     check(Floor(rules, {"", "", 1e9, 1e9, 1, 0}, {}).open() && Floor(rules, {"", "", .1, .1, 1, 0}, {}).open(), "salle démesurée ou minuscule : le serveur juge");
 }
 
+// Deux brouillons partis de la même salle : rien de ce que l'un a fait ne se perd, et chaque meuble n'est compté qu'une fois.
+void together(const Case& c) {
+    std::mt19937 dice(c.seed + 5);
+    std::vector<std::string> kinds;
+    for (auto& [id, item] : c.catalog.items) if (kinds.size() < 4) kinds.push_back(id);
+    auto count = [](const Layout& l, const Placed& p) { return int(std::count(l.begin(), l.end(), p)); };
+    auto pieces = [](const Layout& l, const std::string& id) { return int(std::count_if(l.begin(), l.end(), [&](const Placed& p) { return p.item == id; })); };
+    auto place = [&] { return Placed{kinds[dice() % kinds.size()], double(dice() % 5), double(dice() % 3), 0}; };
+    auto change = [&](Layout l) {
+        for (auto n = dice() % 4; n > 0; --n) {
+            const size_t at = l.empty() ? 0 : dice() % l.size();
+            if (l.empty() || dice() % 4 == 0) l.push_back(place());
+            else if (dice() % 3 == 0) l.erase(l.begin() + std::ptrdiff_t(at));
+            else l[at].x = double(dice() % 5) + .5;
+        }
+        return l;
+    };
+    int torn = 0, clean = 0;
+    for (int i = 0; i < 4000; ++i) {
+        Layout base;
+        for (auto n = dice() % 6; n > 0; --n) base.push_back(place());
+        const Layout mine = change(base), theirs = change(base);
+        const Blend b = blend(base, mine, theirs);
+        check(blend(base, mine, base).layout == mine && blend(base, mine, base).torn.empty(), "réunir : l'autre n'a rien changé");
+        check(std::is_permutation(b.layout.begin(), b.layout.end(), theirs.begin(), theirs.end()) || mine != base, "réunir : sans rien changer ici, la salle devient celle de l'autre");
+        check(blend(base, mine, mine).torn.empty() && blend(base, mine, mine).layout == mine, "réunir : le même travail des deux côtés");
+        check(b.to.size() == mine.size(), "réunir : un rang pour chaque ligne");
+        for (size_t k = 0; k < b.to.size(); ++k) if (b.to[k] >= 0) check(b.layout[size_t(b.to[k])] == mine[k], "réunir : les rangs suivent les meubles");
+        std::set<std::string> both(b.torn.begin(), b.torn.end());
+        check(both.size() == b.torn.size(), "réunir : un meuble disputé n'est nommé qu'une fois");
+        for (auto& id : kinds) {
+            const int here = pieces(mine, id) - pieces(base, id), there = pieces(theirs, id) - pieces(base, id), all = pieces(b.layout, id) - pieces(base, id);
+            if (both.count(id)) { ++torn; continue; }
+            ++clean;
+            for (auto& p : b.layout) if (p.item == id) check(count(mine, p) + count(theirs, p) > 0, "réunir : aucun meuble inventé");
+            for (auto& p : mine) if (p.item == id && !count(base, p)) check(count(b.layout, p) > 0, "réunir : mon travail reste");
+            for (auto& p : theirs) if (p.item == id && !count(base, p)) check(count(b.layout, p) > 0, "réunir : le travail de l'autre reste");
+            check(all >= std::min(here, there) - 9 && all <= std::max(0, here) + std::max(0, there), "réunir : pas un meuble de trop");
+        }
+    }
+    check(torn > 300 && clean > 3000, "réunir : assez de cas, disputés ou non : " + std::to_string(torn) + " et " + std::to_string(clean));
+    const std::string a = kinds[0];
+    const Layout base{{a, 0, 0, 0}, {kinds[1], 2, 0, 0}};
+    auto one = [&](const Layout& mine, const Layout& theirs, const Layout& want, bool said, const char* when) { const Blend b = blend(base, mine, theirs); check(b.layout == want && b.torn.empty() != said, std::string("réunir : ") + when); };
+    const Placed other = base[1], mine{a, 1, 0, 0}, theirs{a, 3, 0, 0};
+    one({mine, other}, {theirs, other}, {mine, other}, true, "déplacé des deux côtés, ma place reste");
+    one({other}, {theirs, other}, {other}, true, "rangé ici, déplacé là-bas : rangé");
+    one({mine, other}, {other}, {mine, other}, true, "déplacé ici, rangé là-bas : posé");
+    one({other}, {other}, {other}, false, "rangé des deux côtés");
+    one({mine, other}, {base[0]}, {mine}, false, "chacun le sien");
+    one({base[0], other, mine}, {base[0], other, theirs}, {base[0], other, mine, theirs}, false, "chacun en ajoute un");
+}
+
 void arrows(Home& v, Act a, int times) { for (int i = 0; i < times; ++i) v.act(a); }
 
+// Deux personnes aménagent la même salle : le travail de l'autre entre dans le brouillon, et ne se remplace jamais sans qu'on l'ait dit.
+void two_people(const Case& c) {
+    const Sheet& sheet = c.sheet;
+    const Json& first = c.data["demeures"].items.at(0);
+    Home v(c.catalog);
+    v.feed("regles", c.data["regles"]); v.feed("demeure", first);
+    const Layout start = v.draft();
+    auto fresh = [&] { v.house(HomeState()); v.feed("demeure", first); v.requests(); v.cues(); };
+    auto at_home = [&](const Layout& layout, const Json& from) {     // la demeure telle que le serveur la garde, avec cette disposition
+        Json out = from, rooms = from["salles"], main = rooms.items[0], rows;
+        JsonReader::parse(write_layout(layout), rows);
+        main.set("disposition", rooms.items[0]["disposition"].kind == Json::Array ? rows : Json()); rooms.items[0] = main; out.set("salles", rooms);
+        Json bag = from["sac"];                                  // ce qui n'est plus posé est rangé, et l'inverse
+        for (auto& p : start) { Json n = bag[p.item]; n.kind = Json::Number; n.number += 1; bag.set(p.item, n); }
+        for (auto& p : layout) { Json n = bag[p.item]; n.kind = Json::Number; n.number -= 1; bag.set(p.item, n); }
+        out.set("sac", bag);
+        return out;
+    };
+    auto row_of = [&](const Layout& l, const char* item) { for (size_t i = 0; i < l.size(); ++i) if (l[i].item == item) return i; check(false, std::string("meuble absent : ") + item); return size_t(0); };
+    auto sent_rows = [&] { const auto all = v.requests(); Json rows; if (all.size() == 1) JsonReader::parse(all[0].args[2], rows); return all.size() == 1 ? read_layout(rows) : Layout(); };
+    const std::string rug = c.catalog.item("sun_rug").name, chair = c.catalog.item("astral_chair").name;
+    Layout moved = start;
+    moved[row_of(moved, "sun_rug")].x += .4;
+    fresh();
+    v.show("table_coral"); v.act(Act::Alt3); v.requests();
+    check(v.feed("demeure", at_home(moved, first)), "l'autre déplace le tapis");
+    check(v.changes() == 1 && v.draft()[row_of(v.draft(), "sun_rug")] == moved[row_of(moved, "sun_rug")] && v.draft().size() == start.size() - 1, "le tapis a bougé dans le brouillon, la table reste rangée");
+    check(text(v, "Avis") == spaced("La salle a changé : ton brouillon garde le travail de chacun.") && v.left("table_coral") >= 1, "l'arrivée de l'autre est dite : " + text(v, "Avis"));
+    verify(v, sheet, "salle changée par une autre personne");
+    v.act(Act::PageUp);
+    check(v.draft().size() == start.size() && v.draft()[row_of(v.draft(), "sun_rug")] == moved[row_of(moved, "sun_rug")] && !v.changes(), "annuler ne défait que mon geste");
+    v.act(Act::PageDown); v.act(Act::Alt1);
+    const Layout both = v.draft();
+    check(!v.dialog().open && sent_rows() == both && both.size() == start.size() - 1, "le travail des deux part en une demande, sans question");
+    v.feed("demeure", at_home(both, first)); v.answer("estate.furnish", true, "");
+    check(!v.changes() && text(v, "Avis").find("C’est fait") == 0, "les deux aménagements sont gardés");
+    v.act(Act::PageUp);
+    check(v.changes() == 1 && v.draft().size() == start.size(), "annuler revient encore avant ce qui vient d'être validé");
+
+    fresh();
+    v.show("sun_rug"); v.act(Act::Accept); v.act(Act::Up); v.act(Act::Accept);
+    const Placed mine = v.draft()[row_of(v.draft(), "sun_rug")];
+    check(v.changes() == 1 && !v.holding(), "tapis déplacé ici");
+    v.feed("demeure", at_home(moved, first));
+    check(v.draft()[row_of(v.draft(), "sun_rug")] == mine && v.draft().size() == start.size() && text(v, "Avis").find(spaced(rug)) != std::string::npos, "le même tapis bougé des deux côtés : la mienne reste, et c'est dit : " + text(v, "Avis"));
+    v.act(Act::Alt1);
+    check(v.dialog().open && v.dialog().danger && v.dialog().at == 1 && v.dialog().text.find(rug) != std::string::npos && v.requests().empty(), "valider demande avant de remplacer la version de l'autre");
+    verify(v, sheet, "question du meuble disputé");
+    v.act(Act::Accept);
+    check(!v.dialog().open && v.requests().empty() && v.changes() == 1, "« Revoir » ne demande rien");
+    v.act(Act::Alt1);
+    Layout twice = moved;
+    twice[row_of(twice, "astral_chair")].yaw = 0;
+    v.feed("demeure", at_home(twice, first));                    // un second meuble change pendant la question, sans être disputé
+    v.act(Act::Right); v.act(Act::Accept);
+    const Layout kept = v.draft();
+    check(sent_rows() == kept && kept[row_of(kept, "sun_rug")] == mine && kept[row_of(kept, "astral_chair")].yaw == 0, "ma version part, avec le reste du travail de l'autre : " + text(v, "Avis"));
+    v.feed("demeure", at_home(kept, first)); v.answer("estate.furnish", true, "");
+    v.show("sun_rug"); v.act(Act::Accept); v.act(Act::Down); v.act(Act::Accept); v.act(Act::Alt1);
+    check(!v.dialog().open && v.requests().size() == 1, "une fois validé, le meuble n'est plus disputé");
+
+    // La réponse ne vaut que pour les meubles nommés ; un meuble remis où l'autre l'a mis n'est plus disputé.
+    fresh();
+    for (const char* item : {"sun_rug", "table_coral"}) { v.show(item); v.act(Act::Accept); v.act(Act::PrevTab); v.act(Act::Accept); if (v.holding()) v.act(Act::Alt3); }
+    v.feed("demeure", at_home(moved, first)); v.act(Act::Alt1);
+    check(v.dialog().open, "question sur le tapis");
+    twice = moved;
+    twice.erase(twice.begin() + std::ptrdiff_t(row_of(twice, "table_coral")));
+    v.feed("demeure", at_home(twice, first)); v.act(Act::Right); v.act(Act::Accept);
+    check(v.requests().empty() && v.dialog().open && v.dialog().text.find(c.catalog.item("table_coral").name) != std::string::npos, "un meuble de plus est disputé : la question revient");
+    fresh();
+    check(!v.dialog().open, "une question ne suit pas dans une autre demeure");
+    fresh();
+    v.show("sun_rug"); v.act(Act::Alt3);
+    Layout none_left = start;
+    none_left[row_of(none_left, "sun_rug")].z += .3;
+    v.feed("demeure", at_home(none_left, first)); v.act(Act::PageUp);
+    check(!v.changes(), "annuler le rangement rend le tapis où l'autre l'a mis");
+
+    // Un, deux ou plusieurs meubles disputés : la phrase reste courte.
+    const char* items[] = {"astral_chair", "quay_lantern", "sun_rug", "table_coral"};
+    for (int n = 1; n <= 4; ++n) {
+        fresh();
+        Layout theirs = start;
+        std::vector<std::string> names;
+        for (int i = 0; i < n; ++i) { v.show(items[i]); v.act(Act::Alt3); theirs[row_of(theirs, items[i])].x += .1; names.push_back("« " + c.catalog.item(items[i]).name + " »"); }
+        v.feed("demeure", at_home(theirs, first));
+        const std::string said = n == 1 ? names[0] : n == 2 ? names[0] + " et " + names[1] : names[0] + ", " + names[1] + (n == 3 ? " et 1\u00A0autre meuble" : " et 2\u00A0autres meubles");
+        check(text(v, "Avis") == spaced("Quelqu’un a aussi changé " + said + ". Ta version est gardée ici."), "meubles disputés : " + text(v, "Avis"));
+        v.act(Act::Alt1);
+        check(v.dialog().title == "Garder ta version ?" && v.dialog().yes == "Valider la mienne" && v.dialog().no == "Revoir" &&
+              v.dialog().text == "Une autre personne a changé " + said + " pendant ton aménagement. Valider remplacera sa version par la tienne.", "question : " + v.dialog().text);
+        verify(v, sheet, "meubles disputés");
+        v.act(Act::Back);
+    }
+
+    // Meuble en main quand l'autre le déplace, le range, ou change autre chose.
+    fresh();
+    v.show("astral_chair"); v.act(Act::Accept);
+    Layout fewer = start;
+    fewer.erase(fewer.begin() + std::ptrdiff_t(row_of(fewer, "sun_rug")));
+    const Placed held = v.held();
+    v.feed("demeure", at_home(fewer, first));
+    check(v.holding() && v.held() == held && v.sights().size() == start.size() - 1, "un meuble rangé par l'autre ne change pas ce que j'ai en main");
+    v.act(Act::Back);
+    check(v.draft() == fewer, "reposé, il est toujours à sa place");
+    fresh();
+    v.show("sun_rug"); v.act(Act::Accept); v.act(Act::Up);
+    v.feed("demeure", at_home(moved, first));
+    check(v.holding() && v.sights().size() == start.size(), "le meuble tenu bouge ailleurs : il reste en main, en un seul exemplaire");
+    v.act(Act::Accept);
+    check(!v.holding() && v.draft().size() == start.size(), "posé par-dessus le choix de l'autre");
+    v.act(Act::Alt1);
+    check(v.dialog().open && v.dialog().text.find(rug) != std::string::npos, "et la question le dit");
+    fresh();
+    v.show("sun_rug"); v.act(Act::Accept);
+    v.feed("demeure", at_home(fewer, first));
+    check(!v.holding() && v.draft() == fewer && !v.changes(), "le meuble tenu est rangé par l'autre : la main se vide");
+    fresh();
+    v.feed("demeure", at_home({}, first));
+    check(v.draft().empty() && !v.changes() && !on(v, "Avis"), "salle vidée par l'autre, sans brouillon : elle se montre telle quelle");
+
+    // Un geste de plus pendant que la demande court : la réponse n'est pas prise pour le travail d'un autre.
+    fresh();
+    v.show("sun_rug"); v.act(Act::Accept); v.act(Act::Up); v.act(Act::Accept); v.act(Act::Alt1);
+    const Layout asked = v.draft();
+    check(sent_rows() == asked, "première demande");
+    v.act(Act::Accept); v.act(Act::Up); v.act(Act::Accept);
+    v.feed("demeure", at_home(asked, first)); v.answer("estate.furnish", true, "");
+    check(v.changes() == 1 && text(v, "Avis").find("C’est fait") == 0, "le geste d'après reste à valider");
+    v.act(Act::Alt1);
+    check(!v.dialog().open && v.requests().size() == 1, "et se valide sans question");
+}
+
+// Nombres hors de portée : la demeure d'avant reste.
+void far_numbers(const Case& c) {
+    const Json &rules_data = c.data["regles"], &first = c.data["demeures"].items.at(0);
+    Home v(c.catalog);
+    v.feed("regles", rules_data); v.feed("demeure", first);
+    const Layout start = v.draft();
+    for (double huge : {3e9, 1e12, -5e9}) {
+        Json big = first["or"]; big.kind = Json::Number; big.number = huge;
+        Json rules_big = rules_data, rooms = first["salles"], main = rooms.items[0], house = first, eye;
+        rules_big.set("maximum", big); main.set("maximum", big); rooms.items[0] = main; house.set("salles", rooms);
+        check(JsonReader::parse("{\"x\":0,\"z\":0,\"meuble\":" + decimal(huge) + "}", eye), "nombre écrit");
+        check(!v.feed("regles", rules_big) && !v.feed("demeure", house) && !v.feed("viser", eye) && !v.feed("saisir", eye), "nombre qui ne tient pas dans un entier");
+    }
+    check(v.draft() == start, "rien n'a changé");
+}
+
 }  // namespace
+
+void home_rules(const Case& c);                                   // home_rules.cpp
 
 void home(const Case& c) {
     const Sheet& sheet = c.sheet;
@@ -75,6 +281,10 @@ void home(const Case& c) {
     const HomeRules rules = rules_of(rules_data);
     trials(c, rules);
     way_in(c);
+    together(c);
+    two_people(c);
+    far_numbers(c);
+    home_rules(c);
 
     Home v(c.catalog);
     v.refresh();

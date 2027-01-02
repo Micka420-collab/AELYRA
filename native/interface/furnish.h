@@ -37,6 +37,10 @@ bool overlap(const Box& p, const Box& q);
 struct Verdict { std::string reason; int row = -1; Layout layout; bool ok() const { return reason.empty(); } };
 // Même ordre, mêmes phrases et mêmes arrondis que le serveur. Une ligne illisible porte un nombre non fini.
 Verdict check_layout(const HomeRules& rules, const Catalog& catalog, const Room& room, const Layout& layout);
+// Deux personnes sont parties de `base` : `mine` est ici, `theirs` est ce que garde le serveur. Le tout garde le travail des deux, l'ordre de
+// `mine`, puis ce que l'autre a posé. Un même meuble changé des deux côtés garde la place de `mine`, et son nom est dans `torn`.
+struct Blend { Layout layout; std::vector<int> to; std::vector<std::string> torn; };   // to : nouveau rang de chaque ligne de `mine`, −1 si l'autre l'a ôtée
+Blend blend(const Layout& base, const Layout& mine, const Layout& theirs);
 Layout read_layout(const Json& rows);                                       // [[objet, x, z, cap], …]
 std::string write_layout(const Layout& layout);
 std::string decimal(double v);                                              // trois décimales au plus, sans zéros inutiles

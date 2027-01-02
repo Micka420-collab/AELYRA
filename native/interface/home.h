@@ -3,6 +3,7 @@
 // Tout se fait d'abord sur un brouillon. « Valider » envoie la disposition entière en une seule demande, que le serveur accepte
 // ou refuse d'un bloc. Le monde reste visible : l'hôte dit ce que vise la souris (aim), puis dessine ce que rendent sights() et look().
 #pragma once
+#include <optional>
 #include <set>
 
 #include "furnish.h"
@@ -46,7 +47,7 @@ public:
     std::string scene() const override;
 
     void rules(const HomeRules& rules) { rules_ = rules; list(); }
-    void house(const HomeState& state);                           // à chaque changement ; le brouillon de la même salle est gardé
+    void house(const HomeState& state);                           // à chaque changement ; le brouillon de la même salle est gardé, et reçoit ce que d'autres y ont fait
     void favorites(const std::set<std::string>& items) { favorites_ = items; list(); }
     bool enter(const std::string& room);                          // salle bâtie ; abandonne le brouillon de la précédente
     bool show(const std::string& item);                           // choisit cet objet, posé ou non
@@ -117,7 +118,9 @@ private:
     void edit_draft(Layout next);                                 // seule porte vers le brouillon : garde l'historique
     void travel(std::vector<Layout>& from, std::vector<Layout>& to, const char* nothing);
     std::string blocked() const;                                  // raison de ne pas pouvoir valider
-    void validate();
+    void blend_in(const Layout& next);                            // la salle a changé pendant le brouillon : garde le travail des deux
+    std::vector<std::string> torn() const;                        // noms des meubles changés des deux côtés, là où le brouillon dit encore autre chose
+    void validate(const std::string& seen = "");                 // `seen` : les meubles disputés que la question a nommés
     void ask_style();
     void ask_room(int index);
     void look_from(int way);
@@ -131,7 +134,9 @@ private:
     HomeRules rules_;
     HomeState home_;
     std::string room_, search_;
-    Layout saved_, draft_;
+    Layout saved_, draft_;                                        // gardée par le serveur, et en cours ici
+    std::optional<Layout> asked_;                                 // la dernière demandée, tant que le serveur ne l'a pas gardée
+    std::set<std::string> torn_;
     std::vector<Layout> undo_, redo_;
     std::vector<Pick> cases_;
     std::set<std::string> favorites_;
