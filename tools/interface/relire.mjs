@@ -1,7 +1,8 @@
 // Relit une page d'essai dans Chromium : captures, textes qui débordent, textes qui se chevauchent, images et widgets manquants.
 //
-//   node tools/interface/relire.mjs PAGE [--ecran Nom] [--taille 1536x864] [--image fichier.png] [--script fichier.js] [--gestes N]
+//   node tools/interface/relire.mjs PAGE [--ecran Nom] [--taille 1536x864] [--image fichier.png] [--script fichier.js] [--gestes N] [--texte 1.15]
 //
+// `--texte` : taille du texte, 1.15 et 1.3 étant les deux crans des réglages.
 // `--script` : corps d'une fonction async (essai, jeu, gestes) lancée après l'ouverture, pour amener l'écran dans un état précis.
 // `--gestes N` : N gestes au hasard, l'écran relu après chacun. Sort 1 si un défaut est trouvé. Playwright doit être installé.
 import { createServer } from "node:http";
@@ -36,6 +37,10 @@ const relire = () => p.evaluate(() => {
     let voile = 1; for (let a = e; a && a !== root; a = a.parentElement) voile *= +getComputedStyle(a).opacity; if (voile < .05) continue;
     const zone = document.createRange(); zone.selectNodeContents(e); const r = zone.getBoundingClientRect();
     const nom = e.dataset.nom || `« ${e.textContent.slice(0, 40)} »`, coupe = e.classList.contains("coupe") || e.classList.contains("lignes");
+    if (e.classList.contains("lignes")) {                         // ses lignes permises doivent tenir en hauteur, sinon la dernière est tranchée
+      const ligne = parseFloat(getComputedStyle(e).lineHeight), veut = Math.min(e.scrollHeight, ligne * +getComputedStyle(e).webkitLineClamp), manque = veut - e.clientHeight;
+      if (manque > 4) defauts.push(`ligne tranchée de ${Math.round(manque)} points : ${nom} : « ${e.textContent.slice(0, 60)} »`);
+    }
     let defile = null; for (let a = e.parentElement; a && a !== root; a = a.parentElement) if (a.classList.contains("ScrollBox")) { defile = a; break; }
     if (!coupe) for (let a = e; a && a !== root; a = a.parentElement) {
       if (a === defile) break;
@@ -52,8 +57,11 @@ const relire = () => p.evaluate(() => {
     const a = vus[i], b = vus[j], dx = (Math.min(a.r, b.r) - Math.max(a.l, b.l)) / k, dy = (Math.min(a.b, b.b) - Math.max(a.t, b.t)) / k;
     if (dx > 2 && dy > 7) defauts.push(`chevauchement : ${a.nom} et ${b.nom}`);
   }
+  window.coupes ??= new Set();                                    // un nom coupé dans une liste se lit en entier dans sa fiche : dit, pas compté
+  for (const v of vus) if (v.e?.classList.contains('coupe') && v.e.scrollWidth > v.e.clientWidth + 1) window.coupes.add(`${v.nom} : « ${v.e.textContent} »`);
   return defauts;
 });
+if (option.texte) { await p.evaluate(t => document.documentElement.style.setProperty("--texte", t), option.texte); await p.waitForTimeout(150); }
 const defauts = new Set(await relire());
 if (option.script) { await p.evaluate(`(async (essai, jeu, gestes) => {${readFileSync(option.script, "utf8")}})(window.essai, window.essai.jeu, window.essai.geste)`); await p.waitForTimeout(250); for (const d of await relire()) defauts.add(d); }
 if (option.image) { await p.waitForTimeout(200); await p.screenshot({ path: option.image }); }
@@ -62,8 +70,9 @@ for (let i = 0; i < +(option.gestes || 0); i++) {
   for (const d of await relire()) defauts.add(d);
 }
 const manque = await p.evaluate(() => [...window.essai.ecran.missing]);
+for (const c of await p.evaluate(() => [...window.coupes])) console.log(`coupé : ${c}`);
 const widgets = manque.filter(m => !m.includes("/")), images = manque.filter(m => m.includes("/"));
 for (const d of [...erreurs, ...defauts, ...widgets.map(m => `widget ou style inconnu : ${m}`)]) console.log(d);
-console.log(`${option.ecran || "premier écran"} en ${w} × ${h} : ${erreurs.length + defauts.size + widgets.length} défaut(s), ${images.length} image(s) absente(s)${images.length ? " : " + images.filter(i => !i.startsWith("Icones/")).join(", ") : ""}`);
+console.log(`${option.ecran || "premier écran"} en ${w} × ${h}${option.texte ? `, texte × ${option.texte}` : ""} : ${erreurs.length + defauts.size + widgets.length} défaut(s), ${images.length} image(s) absente(s)${images.length ? " : " + images.filter(i => !i.startsWith("Icones/")).join(", ") : ""}`);
 await nav.close(); serveur.close();
 process.exit(erreurs.length + defauts.size + widgets.length ? 1 : 0);

@@ -23,6 +23,9 @@ bool Land::begin(const Json& bundle, const World& w) {
     table_ = bundle["land"]; plots_ = bundle["plots"]; zones_ = bundle["zones"]; cities_ = bundle["cities"]; ronde_ = bundle["ronde"];
     if (!ronde.load(ronde_, zones_)) { error = ronde.error; return false; }
     const Fields f{"land.json", error};
+    if (!f.only(table_, {"schema_version", "status", "note", "outer", "inner", "ridge", "fracture", "orea_sea", "river_from_km2", "snow_y_m", "milieu", "stops", "lauze", "jetty", "trails", "countries", "biomes"}) ||
+        !f.only(table_["outer"], {"note", "bank_m", "rough_m", "open"}) || !f.only(table_["inner"], {"note", "bank_m", "rough_m"}) || !f.only(table_["stops"], {"note", "props"}) ||
+        !f.list(table_, "countries", 1, 64) || !f.list(table_, "trails", 1, 64)) return false;
     // Chaque tour du monde compte vingt-quatre valeurs, de quinze degrés en quinze degrés.
     const auto loop = [&](const char* side, const char* key, double lo, double hi, Loop& out) {
         const Json& a = table_[side][key];
@@ -32,6 +35,8 @@ bool Land::begin(const Json& bundle, const World& w) {
     };
     const Json &r = table_["ridge"], &hole = table_["fracture"], &sea = table_["orea_sea"], &village = table_["lauze"], &snow = table_["snow_y_m"];
     double yaw_deg;
+    if (!Fields{"land.json : ridge", error}.only(r, {"name", "note", "height_m", "lane_half_m", "slope_m"}) || !Fields{"land.json : fracture", error}.only(hole, {"name", "note", "r_m", "wobble_m", "depth_m", "lip_m", "sea_lip_m", "breach_to_m", "mist_m"}) ||
+        !Fields{"land.json : orea_sea", error}.only(sea, {"note", "shore_m", "wobble_m", "depth_m"}) || !Fields{"land.json : lauze", error}.only(village, {"name", "note", "p", "yaw_deg", "r_m", "z_m", "crest_m", "crest_at_m"})) return false;
     if (!loop("outer", "bank_m", -100, 800, bank_[0]) || !loop("inner", "bank_m", -100, 800, bank_[1]) || !loop("outer", "rough_m", 0, 800, rough_[0]) ||
         !loop("inner", "rough_m", 0, 800, rough_[1]) || !loop("outer", "open", 0, 1, open_) ||
         !f.number(r, "height_m", 2, 60, ridge_h_) || !f.number(r, "lane_half_m", 200, 400, lane_half_) || !f.number(r, "slope_m", 4, 60, ridge_slope_) ||
@@ -49,14 +54,18 @@ bool Land::begin(const Json& bundle, const World& w) {
         const Fields g{"land.json : biomes." + b.first, error};
         std::array<double, World::kLayers> m{};
         double sum = 0;
+        if (!g.only(b.second, {"grass", "earth", "rock", "snow", "sand", "mud", "ash", "paving"})) return false;
         for (int i = 0; i < World::kLayers; ++i) { if (!g.number(b.second, kMat[i], 0, 1, m[size_t(i)], false)) return false; sum += m[size_t(i)]; }
         if (dabs(sum - 1) > 1e-6) return g.refuse("les matières ne font pas un");
         looks_.push_back(m); look_ids_.push_back(b.first);
     }
     for (auto& c : table_["countries"].items) {
+        std::string side;
         Country k;
-        k.id = c["id"].str(); k.name = c["name"].str(); k.biome = c["biome"].str(); k.zone = c["zone"].str(); k.side = c["side"].str() == "inner" ? -1 : 1; k.look = look(k.biome);
+        k.id = c["id"].str(); k.name = c["name"].str(); k.biome = c["biome"].str(); k.zone = c["zone"].str(); k.look = look(k.biome);
         const Fields g{"land.json : " + (k.id.empty() ? std::string("pays sans identifiant") : k.id), error};
+        if (!g.only(c, {"id", "name", "side", "from", "to", "biome", "zone", "note"}) || !g.word(c, "side", {"outer", "inner"}, side)) return false;
+        k.side = side == "inner" ? -1 : 1;
         if (!g.number(c, "from", 0, 48, k.from) || !g.number(c, "to", 0, 48, k.to)) return false;
         if (k.id.empty() || k.to <= k.from) return g.refuse("un pays va de « from » à « to »");
         if (k.look < 0) return g.refuse("milieu inconnu : " + k.biome);
@@ -64,7 +73,35 @@ bool Land::begin(const Json& bundle, const World& w) {
         countries.push_back(k);
     }
     if (countries.empty() || look("furrow") < 0 || look("breach") < 0 || look("lauze") < 0 || look("steppe") < 0) return f.refuse("pays ou milieux manquants");
-    return load_cities(cities_, plots_, ronde, cities, error);
+    return load_sites() && load_cities(cities_, plots_, ronde, cities, error);
+}
+
+// Ce que les dernières étapes poseront : tout est lu ici, avant de bâtir. Une faute n'attend pas la cinquième étape pour se montrer.
+bool Land::load_sites() {
+    const Json &walk = table_["milieu"], &pier = table_["jetty"];
+    const Fields f{"land.json : milieu", error}, q{"land.json : jetty", error};
+    if (!f.only(walk, {"note", "lamp_step_m", "bench_every", "shelter_every", "width_m"}) || !f.number(walk, "lamp_step_m", 20, 2000, lamp_step_) || !f.whole(walk, "bench_every", 1, 100, bench_every_) ||
+        !f.whole(walk, "shelter_every", 1, 100, shelter_every_) || !f.number(walk, "width_m", 2, 20, milieu_w_)) return false;
+    if (!q.only(pier, {"name", "note", "from_orea_local_m", "bend_orea_local_m", "z_m", "width_m"}) || !q.number(pier, "z_m", 1.4, 20, jetty_z_) || !q.number(pier, "width_m", 2, 30, jetty_w_) ||
+        !q.point(pier["from_orea_local_m"], "from_orea_local_m", 2016, 2016, jetty_from_) || !q.point(pier["bend_orea_local_m"], "bend_orea_local_m", 2016, 2016, jetty_bend_)) return false;
+    for (auto& t : table_["trails"].items) {
+        V2 p;
+        const Fields g{"land.json : " + (t["id"].str().empty() ? std::string("sentier sans identifiant") : t["id"].str()), error};
+        if (t["id"].str().empty() || !g.only(t, {"id", "name", "from", "to", "note"})) return g.refuse("id manque");
+        if (t["to"].kind == Json::Array ? !g.point(t["to"], "to", 8000, 8000, p) : t["to"].str().empty() && !g.refuse("to manque")) return false;
+    }
+    for (auto& s : table_["stops"]["props"].fields) {
+        const Fields g{"land.json : " + s.first, error};
+        bool known = false;
+        for (auto& o : ronde.stops) known = known || o.id == s.first;
+        if (!known) return g.refuse("halte inconnue");
+        for (auto& e : s.second.items) { std::string part; if (!g.only(e, {"part", "why", "note"}) || !g.word(e, "part", {"barrel", "mast", "stall", "brazier", "altar", "cairn", "boat", "well"}, part)) return false; }
+    }
+    for (auto& v : cities_["villages"].items) if (v["id"].str() == "village_lauze") {
+        lauze.aloft = false; lauze.name = v["name"].str();
+        if (!load_city(v, plots_, lauze, error)) { lauze.id.clear(); return false; }
+    }
+    return !lauze.id.empty() || Fields{"cities.json", error}.refuse("le plan de Lauze manque");
 }
 
 int Land::stage_count() const { return 6; }

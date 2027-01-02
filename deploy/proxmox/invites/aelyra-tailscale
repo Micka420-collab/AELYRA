@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Relie cette machine à Tailscale. Affiche un lien à ouvrir : aucune clé ne passe par ici.
+set -euo pipefail
+ROLE=${1:-$(cat /etc/aelyra/role)}
+[[ $ROLE == ressources ]] && ETIQUETTE=tag:aelyra-assets || ETIQUETTE=tag:aelyra-$ROLE
+lire() { tailscale status --json | python3 -c 'import json,sys; print(json.load(sys.stdin).get(sys.argv[1]) or "")' "$1"; }
+# Lecture seule, visible du seul réseau Tailscale. Ne jamais remplacer « serve » par « funnel ».
+partager() {
+  [[ $ROLE == ressources ]] || return 0
+  local d
+  for d in "/ /srv/aelyra-assets" "/etat /srv/aelyra-etat"; do
+    # shellcheck disable=SC2086
+    set -- $d
+    if ! timeout 30 tailscale serve --bg --https=443 --set-path="$1" "$2"; then
+      echo "Partage pas encore ouvert. Si Tailscale vient d'afficher un lien, l'ouvrir pour autoriser HTTPS, puis relancer cette commande." >&2
+      return 1
+    fi
+  done
+}
+if [[ $(lire BackendState) == Running ]]; then
+  partager
+  echo "Déjà reliée : $(tailscale ip -4)"
+  exit 0
+fi
+systemctl reset-failed aelyra-tailscale-connexion.service 2>/dev/null || true
+systemctl stop aelyra-tailscale-connexion.service 2>/dev/null || true
+systemd-run --quiet --collect --unit=aelyra-tailscale-connexion tailscale up \
+  --hostname="aelyra-$ROLE" --advertise-tags="$ETIQUETTE" --accept-dns=true --accept-routes=false --ssh=false --timeout=30m
+for _ in {1..30}; do
+  lien=$(lire AuthURL)
+  if [[ $lien == https://* ]]; then
+    printf 'Ouvrir ce lien dans les 30 minutes et accepter la machine aelyra-%s :\n%s\nPuis relancer la même commande : elle doit répondre « Déjà reliée ».\n' "$ROLE" "$lien"
+    exit 0
+  fi
+  [[ $(lire BackendState) == Running ]] && { partager; echo "Reliée."; exit 0; }
+  sleep 1
+done
+journalctl --no-pager -n 20 -u aelyra-tailscale-connexion >&2
+echo "Tailscale n'a pas donné de lien. L'étiquette $ETIQUETTE existe-t-elle dans la politique Tailscale ?" >&2
+exit 1

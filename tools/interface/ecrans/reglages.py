@@ -50,7 +50,7 @@ def control(prefix, i, x, y, w):
 
 def line(prefix, i, x, y):
     n = f"{prefix}_{i:02}"
-    return canvas(n, glow(n, -22, -17, W + 44, 70).states(
+    return canvas(n, glow(n, -22, -5, W + 44, 46).states(
                       Normal=dict(opacity=0), Survol=dict(image="UI/ChoixSurvol", opacity=1), Choisi=dict(image="UI/Choix", opacity=1), ChoisiLoin=dict(image="UI/Choix", opacity=0.5)),
                   image("UI/ICO_Losange", name=f"{n}_Marque").at(0, 11, 14, 14).hidden(),
                   text("Corps", name=f"{n}_Nom", shadow=True).at(18, 5, 154, 26).states(Normal=dict(color=IVOIRE), Eteint=DIM),
@@ -95,7 +95,7 @@ def cards():
 def key_cell(name, x, y):
     return canvas(name,
                   image("UI/Touche", name=f"{name}_Fond").at(0, 0, 106, 28).states(Normal=dict(opacity=1), Vide=dict(opacity=0.35)),
-                  image("UI/Choix", name=f"{name}_Lueur").at(-18, -16, 142, 60).hidden(),
+                  image("UI/Choix", name=f"{name}_Lueur").at(-8, -6, 122, 40).hidden(),
                   overlay(None, text("Touche", name=f"{name}_Texte", shadow=True).align("center", "center").pad(0, 0, 0, 2).states(
                       Normal=dict(color=OR), Vide=DIM, Fixe=DIM, Conflit=dict(color=CORAL))).at(0, 0, 106, 28)).at(x, y, 106, 28).hit()
 

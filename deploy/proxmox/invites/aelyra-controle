@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Dit si cette machine va bien. Sans option : une phrase par point, code 1 si un point est mauvais.
+--mesures : écrit les mêmes points pour Prometheus. --restauration : machine d'essai sans réseau, on contrôle les données. --compte : nombre de fichiers de la bibliothèque."""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+SORTIE = Path('/var/lib/prometheus/node-exporter/aelyra.prom')
+ROLE = Path('/etc/aelyra/role').read_text().strip()
+# Adresses locales des mesures. Une mesure garde son nom ; toute ligne mal formée est jetée.
+MESURES = {'jeu': 'http://127.0.0.1:7103/mesures', 'voix': 'http://127.0.0.1:7110/mesures'}
+SERVICES = {'ressources': ['smbd', 'prometheus', 'aelyra-etat.timer'], 'jeu': ['aelyra-royaume', 'aelyra-livre'], 'voix': ['aelyra-voix']}
+LIGNE = re.compile(r'aelyra_[a-z0-9_]+(\{[a-z_]+="[^"\\\n]{0,80}"(,[a-z_]+="[^"\\\n]{0,80}")*\})? -?[0-9][0-9.e+-]*')
+
+
+ASSETS = Path('/srv/aelyra-assets')
+
+
+def disque_attendu():
+    """Vrai si la bibliothèque a son propre disque. Absent, son dossier vide ferait croire que tout va bien."""
+    try:
+        return any(l.startswith('LABEL=aelyra-donnees ') for l in Path('/etc/fstab').read_text().splitlines())
+    except OSError:
+        return False
+
+
+def commande(*c):
+    try:
+        return subprocess.run(c, capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.TimeoutExpired):
+        return subprocess.CompletedProcess(c, 1, '', '')
+
+
+def livre(role):
+    return Path(f'/opt/aelyra/{role}/actuel').exists()
+
+
+def mesures(url):
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(url, timeout=5) as r:
+            return [l for l in r.read(1 << 20).decode('utf-8', 'replace').splitlines() if LIGNE.fullmatch(l)]
+    except (OSError, ValueError):
+        return None
+
+
+def points(restauration):
+    """Chaque point : nom court, bon ou non, phrase."""
+    for chemin, nom in (('/', 'systeme'), ('/srv/aelyra-assets', 'donnees')):
+        if chemin == '/' or os.path.ismount(chemin):
+            d = shutil.disk_usage(chemin)
+            yield f'disque_{nom}', d.free > d.total * .1, f'disque {nom} : {d.free / 2**30:.1f} Go libres sur {d.total / 2**30:.1f}'
+    if ROLE == 'ressources':
+        la = ASSETS.is_dir() and (os.path.ismount(ASSETS) or not disque_attendu())
+        yield 'bibliotheque', la, 'bibliothèque présente' if la else 'le disque de la bibliothèque n’est pas monté'
+    if restauration:
+        return
+    rates = [l.split()[0] for l in commande('systemctl', 'list-units', '--failed', '--plain', '--no-legend').stdout.splitlines()]
+    yield 'services_en_echec', not rates, 'aucun service en échec' if not rates else 'en échec : ' + ', '.join(rates)
+    yield 'parefeu', commande('nft', 'list', 'chain', 'inet', 'aelyra', 'entree').returncode == 0, 'pare-feu de la machine'
+    if shutil.which('tailscale'):
+        try:
+            relie = json.loads(commande('tailscale', 'status', '--json').stdout or '{}').get('BackendState') == 'Running'
+        except ValueError:
+            relie = False
+        yield 'tailscale', relie, 'reliée à Tailscale' if relie else 'pas encore reliée à Tailscale'
+    if ROLE != 'ressources' and not livre(ROLE):
+        yield 'livraison', True, 'machine prête, aucun programme livré pour l’instant'
+        return
+    for s in SERVICES[ROLE]:
+        yield f'service_{re.sub("[^a-z]", "_", s)}', commande('systemctl', 'is-active', s).returncode == 0, f'service {s}'
+
+
+def principal():
+    if '--compte' in sys.argv:
+        print(sum(len(f) for _, _, f in os.walk(ASSETS)) if os.path.ismount(ASSETS) or not disque_attendu() else 0)
+        return 0
+    tous = list(points('--restauration' in sys.argv))
+    if '--mesures' not in sys.argv:
+        for _, bon, phrase in tous:
+            print(('bon      ' if bon else 'MAUVAIS  ') + phrase)
+        return 0 if all(bon for _, bon, _ in tous) else 1
+    lignes = ['# TYPE aelyra_point gauge'] + [f'aelyra_point{{point="{nom}"}} {int(bon)}' for nom, bon, _ in tous]
+    if ROLE in MESURES and livre(ROLE):
+        lues = mesures(MESURES[ROLE])
+        lignes += [f'aelyra_mesures_lues {int(lues is not None)}', *(lues or [])]
+    SORTIE.parent.mkdir(parents=True, exist_ok=True)
+    neuf = SORTIE.with_suffix('.neuf')
+    neuf.write_text('\n'.join(lignes) + '\n', encoding='utf-8')
+    neuf.chmod(0o644)
+    os.replace(neuf, SORTIE)
+    return 0
+
+
+sys.exit(principal())

@@ -5,16 +5,19 @@ import { dress } from "./look.js";
 const HALF = 2016;
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
-function groundMaterial(quality) {
+// `skin` : la même matière pour la peau du Titan, avec son cuir en plus. `cut` : la nappe du haut, posée sur un volume.
+export function groundMaterial(quality, { cut = false, skin = null } = {}) {
   return dress(new THREE.MeshLambertMaterial({}), {
-    key: "ground" + quality.detail,
-    vertexPars: "attribute vec4 matterA, matterB; attribute vec3 tintGrass, tintEarth, tintRock, tintSand; varying vec4 vA, vB; varying vec3 vGrass, vEarth, vRock, vSand, vAt, vUp;",
-    vertex: "vA = matterA; vB = matterB; vGrass = tintGrass; vEarth = tintEarth; vRock = tintRock; vSand = tintSand; vAt = (modelMatrix * vec4(transformed, 1.0)).xyz; vUp = normal;",
-    fragmentPars: `uniform sampler2D paving, litterMap, leafTile; uniform vec2 litter; varying vec4 vA, vB; varying vec3 vGrass, vEarth, vRock, vSand, vAt, vUp; float gEmber = 0.0; float gRough = 0.0, gPlate = 0.0;
+    key: "ground" + quality.detail + (cut ? "cut" : "") + (skin ? "skin" : ""),
+    vertexPars: "attribute vec4 matterA, matterB; attribute vec3 tintGrass, tintEarth, tintRock, tintSand; varying vec4 vA, vB; varying vec3 vGrass, vEarth, vRock, vSand, vAt, vUp;" + (cut ? "attribute vec4 torn; varying vec3 vTorn;" : "") + (skin?.vertexPars || ""),
+    vertex: "vA = matterA; vB = matterB; vGrass = tintGrass; vEarth = tintEarth; vRock = tintRock; vSand = tintSand; vAt = (modelMatrix * vec4(transformed, 1.0)).xyz; vUp = normal;" + (cut ? "vTorn = torn.xyz;" : "") + (skin?.vertex || ""),
+    fragmentPars: `${cut ? "varying vec3 vTorn;" : ""} ${skin?.fragmentPars || ""} uniform sampler2D paving, litterMap, leafTile; uniform vec2 litter; varying vec4 vA, vB; varying vec3 vGrass, vEarth, vRock, vSand, vAt, vUp; float gEmber = 0.0; float gRough = 0.0, gPlate = 0.0;
       vec4 tri(float s) { vec3 w = pow(abs(normalize(vUp)), vec3(5.0)); w /= w.x + w.y + w.z; vec4 c = texture2D(noise, vAt.xz * s) * w.y; if (w.x > 0.03) c += texture2D(noise, vAt.zy * s) * w.x; if (w.z > 0.03) c += texture2D(noise, vAt.xy * s) * w.z; return c; }
       vec3 dent(vec3 n, float s, vec2 pick) { vec3 w = pow(abs(n), vec3(5.0)); w /= w.x + w.y + w.z; vec4 q = texture2D(relief, vAt.xz * s) * 2.0 - 1.0; vec2 a = q.xy * pick.x + q.zw * pick.y; vec3 g = vec3(a.x, 0.0, a.y) * w.y;
         if (w.x > 0.05) { q = texture2D(relief, vAt.zy * s) * 2.0 - 1.0; a = q.xy * pick.x + q.zw * pick.y; g += vec3(0.0, a.y, a.x) * w.x; } if (w.z > 0.05) { q = texture2D(relief, vAt.xy * s) * 2.0 - 1.0; a = q.xy * pick.x + q.zw * pick.y; g += vec3(a.x, a.y, 0.0) * w.z; } return g; }`,
     color: `
+      ${cut ? `// Le sol posé sur un volume : rien là où il se confond avec la nappe du dessous, rien dans le rideau qui pendrait du bord d'un surplomb.
+      if (vTorn.z > 0.999 || (vTorn.x > 0.002 && abs(normalize(cross(dFdx(vAt), dFdy(vAt))).y) < vTorn.y)) discard;` : ""}
       vec4 far = texture2D(noise, vAt.xz * 0.0043), mid = tri(0.037);
       float away = distance(vAt, cameraPosition), near = 1.0 - smoothstep(30.0, 140.0, away), sky = smoothstep(500.0, 1500.0, away);
       // Vu du ciel, deux motifs larges et tournés remplacent le fin : le carrelage ne se voit pas.
@@ -63,22 +66,36 @@ function groundMaterial(quality) {
         gRough *= 1.0 - 0.8 * on; gPlate *= 1.0 - 0.8 * on;
       }
       // Un sol mouillé est plus sombre.
-      diffuseColor.rgb *= 1.0 - 0.28 * smoothstep(1.1, 0.0, vAt.y - 1.1 - 0.5 * mid.a) * (1.0 - a.w);`,
+      diffuseColor.rgb *= 1.0 - 0.28 * smoothstep(1.1, 0.0, vAt.y - 1.1 - 0.5 * mid.a) * (1.0 - a.w);
+      ${skin?.color || ""}`,
     emissive: `
       totalEmissiveRadiance += vec3(1.0, 0.24, 0.05) * gEmber * (0.55 + 0.45 * sin(time * 0.9 + vAt.x * 0.21 + vAt.z * 0.17)) * (0.35 + 0.9 * night);
       ${quality.detail > 0 ? `vec3 wn = normalize(vUp), dip = dent(wn, 0.31, vec2(gRough, 0.0)) + dent(wn, 0.052, vec2(0.5 * gRough, 0.0));
       if (gPlate > 0.02) { vec4 q = texture2D(paving, vAt.xz * 0.122) * 2.0 - 1.0; dip -= vec3(q.x, 0.0, q.y) * 0.9 * gPlate * (1.0 - smoothstep(20.0, 90.0, distance(vAt, cameraPosition))); }
-      normal = normalize((viewMatrix * vec4(wn - 0.62 * (dip - wn * dot(dip, wn)), 0.0)).xyz);` : ""}`,
+      ${skin?.dent || ""}
+      normal = normalize((viewMatrix * vec4(wn - 0.62 * (dip - wn * dot(dip, wn)), 0.0)).xyz);` : ""} `, ao: skin?.ao,
   });
 }
+
+// Teintes d'un sommet : moyenne de cinq zones autour de lui, pour que deux milieux se fondent.
+export function tintAt(palette, zones, x, y, reach, out, k) {
+  const zone = (a, b) => zones[Math.min(504, Math.max(0, Math.round((b + HALF) / 8))) * 505 + Math.min(504, Math.max(0, Math.round((a + HALF) / 8)))];
+  const jx = Math.sin(x * 0.11 + y * 0.07) * 7, jy = Math.sin(y * 0.09 - x * 0.05) * 7, five = [zone(x + jx, y + jy), zone(x + reach + jx, y + jy), zone(x - reach + jx, y + jy), zone(x + jx, y + reach + jy), zone(x + jx, y - reach + jy)];
+  for (let c = 0; c < 12; c++) { let s = 0; for (const z of five) s += palette[z * 12 + c]; out[k * 12 + c] = s / 5; }
+}
+
+// Un sommet sur quatre mètres au plus : assez fin pour suivre les rues et les bords. Au-delà, la maille des volumes dessine le dessus.
+const FINE = 4.2;
 
 export class Terrain {
   constructor(scene, link, world, biomes, quality) {
     this.scene = scene; this.link = link; this.q = quality;
     this.group = new THREE.Group();
     scene.add(this.group);
-    this.material = groundMaterial(quality);
+    this.material = groundMaterial(quality); this.cut = groundMaterial(quality, { cut: true });
     this.zones = world.zonesGrid;
+    // Les lieux bâtis gardent un sol fin de loin : leurs terrasses et leurs murs se voient depuis toute l'île.
+    this.dear = [];
     const table = new Map(biomes.map(b => [b.id, b]));
     // Palette par zone : herbe, terre, roche, sable.
     this.palette = new Uint8Array(256 * 12);
@@ -109,52 +126,54 @@ export class Terrain {
   }
   key(depth, i, j) { return depth * 1048576 + j * 1024 + i; }
   build(depth, i, j) {
-    const key = this.key(depth, i, j), size = 4032 / (1 << depth), x0 = -HALF + i * size, y0 = -HALF + j * size, n = this.n;
+    const key = this.key(depth, i, j), size = 4032 / (1 << depth), x0 = -HALF + i * size, y0 = -HALF + j * size, n = this.n, fine = size / n <= FINE;
     this.asked.add(key); this.busy++;
-    return this.link.ask("chunk", { x0, y0, size, n }).then(({ geometry, matter }) => {
+    return this.link.ask("chunk", { x0, y0, size, n, both: fine }).then(m => {
       this.busy--;
       if (this.dead) return;
-      const count = (n + 1) * (n + 1), all = count + this.edge.length, drop = size * 0.035 + 0.4;
-      const pos = new Float32Array(all * 3), nrm = new Int8Array(all * 4), a = new Uint8Array(all * 4), b = new Uint8Array(all * 4), tint = new Uint8Array(all * 12);
-      let lo = 1e9, hi = -1e9;
-      const step = size / n;
-      const write = (k, s, down) => {
-        const g = s * 6, m = s * 9, z = geometry[g + 2];
-        pos[k * 3] = geometry[g]; pos[k * 3 + 1] = z - down; pos[k * 3 + 2] = geometry[g + 1];
-        nrm[k * 4] = geometry[g + 3] * 127; nrm[k * 4 + 1] = geometry[g + 5] * 127; nrm[k * 4 + 2] = geometry[g + 4] * 127;
-        for (let q = 0; q < 4; q++) { a[k * 4 + q] = matter[m + q]; b[k * 4 + q] = matter[m + 4 + q]; }
-        if (z < lo) lo = z; if (z > hi) hi = z;
-      };
-      for (let k = 0; k < count; k++) write(k, k, 0);
-      // Teintes : moyenne de cinq zones autour du sommet, pour que deux milieux se fondent.
-      const p = this.palette, reach = Math.max(9, step), Z = this.zones, zone = (x, y) => Z[Math.min(504, Math.max(0, Math.round((y + HALF) / 8))) * 505 + Math.min(504, Math.max(0, Math.round((x + HALF) / 8)))];
-      for (let j2 = 0, k = 0; j2 <= n; j2++) for (let i2 = 0; i2 <= n; i2++, k++) {
-        const x = x0 + i2 * step, y = y0 + j2 * step, jx = Math.sin(x * 0.11 + y * 0.07) * 7, jy = Math.sin(y * 0.09 - x * 0.05) * 7;
-        const five = [zone(x + jx, y + jy), zone(x + reach + jx, y + jy), zone(x - reach + jx, y + jy), zone(x + jx, y + reach + jy), zone(x + jx, y - reach + jy)];
-        for (let c = 0; c < 12; c++) { let s = 0; for (const z of five) s += p[z * 12 + c]; tint[k * 12 + c] = s / 5; }
-      }
-      this.edge.forEach((s, e) => { const k = count + e; write(k, s, geometry[s * 6 + 2] < -4 ? 0 : drop); tint.copyWithin(k * 12, s * 12, s * 12 + 12); });
-      const g = new THREE.BufferGeometry(), t = new THREE.InterleavedBuffer(tint, 12);
-      g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-      g.setAttribute("normal", new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(nrm, 4), 3, 0, true));
-      g.setAttribute("matterA", new THREE.BufferAttribute(a, 4, true)); g.setAttribute("matterB", new THREE.BufferAttribute(b, 4, true));
-      ["tintGrass", "tintEarth", "tintRock", "tintSand"].forEach((name, q) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(t, 3, q * 3, true)));
-      g.setIndex(this.index);
-      g.boundingBox = new THREE.Box3(new THREE.Vector3(0, lo - drop, 0), new THREE.Vector3(size, hi, size));
-      g.boundingSphere = new THREE.Sphere(); g.boundingBox.getBoundingSphere(g.boundingSphere);
-      const mesh = new THREE.Mesh(g, this.material);
-      mesh.position.set(x0, 0, y0);
-      mesh.receiveShadow = true; mesh.visible = false;
-      mesh.matrixAutoUpdate = false; mesh.updateMatrix();
-      this.group.add(mesh);
-      const h = new Float32Array(count); for (let k = 0; k < count; k++) h[k] = pos[k * 3 + 1];
-      this.nodes.set(key, { mesh, used: performance.now(), lo, hi, h });
+      const top = this.sheet(x0, y0, size, m.geometry, m.matter, m.edge, m.walk, fine && m.hung > 0), low = m.lowGeometry ? this.sheet(x0, y0, size, m.lowGeometry, m.lowMatter, m.lowEdge, m.walk, false) : null;
+      // Une dalle grossière ne connaît que la nappe du dessous : sous un volume, elle ne peut pas dire où l'on marche.
+      this.nodes.set(key, { mesh: top.mesh, under: low?.mesh, used: performance.now(), lo: Math.min(top.lo, low?.lo ?? 1e9), hi: top.hi, h: top.h, blind: !fine && m.hung > 0, coarse: !fine });
     }).catch(() => { this.busy--; this.asked.delete(key); });
+  }
+  sheet(x0, y0, size, geometry, matter, hem, walk, cut) {
+    const n = this.n, count = (n + 1) * (n + 1), all = count + this.edge.length, step = size / n;
+    const pos = new Float32Array(all * 3), nrm = new Int8Array(all * 4), a = new Uint8Array(all * 4), b = new Uint8Array(all * 4), torn = cut ? new Uint8Array(all * 4) : null, tint = new Uint8Array(all * 12);
+    let lo = 1e9, hi = -1e9;
+    const write = (k, s, down) => {
+      const g = s * 6, m = s * 12, z = geometry[g + 2];
+      pos[k * 3] = geometry[g]; pos[k * 3 + 1] = z - down; pos[k * 3 + 2] = geometry[g + 1];
+      nrm[k * 4] = geometry[g + 3] * 127; nrm[k * 4 + 1] = geometry[g + 5] * 127; nrm[k * 4 + 2] = geometry[g + 4] * 127;
+      for (let q = 0; q < 4; q++) { a[k * 4 + q] = matter[m + q]; b[k * 4 + q] = matter[m + 4 + q]; }
+      if (torn) for (let q = 0; q < 3; q++) torn[k * 4 + q] = matter[m + 9 + q];
+      if (z < lo) lo = z; if (z > hi) hi = z;
+    };
+    for (let k = 0; k < count; k++) write(k, k, 0);
+    for (let j = 0, k = 0; j <= n; j++) for (let i = 0; i <= n; i++, k++) tintAt(this.palette, this.zones, x0 + i * step, y0 + j * step, Math.max(9, step), tint, k);
+    let deep = lo;
+    // La jupe de chaque sommet descend jusqu'au point le plus bas que la dalle voisine peut atteindre : aucune fente, même sur une falaise.
+    this.edge.forEach((s, e) => { const k = count + e, z = geometry[s * 6 + 2]; if (hem[e] < deep) deep = hem[e]; write(k, s, z < -4 ? 0 : z - hem[e]); tint.copyWithin(k * 12, s * 12, s * 12 + 12); });
+    const g = new THREE.BufferGeometry(), t = new THREE.InterleavedBuffer(tint, 12);
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("normal", new THREE.InterleavedBufferAttribute(new THREE.InterleavedBuffer(nrm, 4), 3, 0, true));
+    g.setAttribute("matterA", new THREE.BufferAttribute(a, 4, true)); g.setAttribute("matterB", new THREE.BufferAttribute(b, 4, true));
+    if (torn) g.setAttribute("torn", new THREE.BufferAttribute(torn, 4, true));
+    ["tintGrass", "tintEarth", "tintRock", "tintSand"].forEach((name, q) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(t, 3, q * 3, true)));
+    g.setIndex(this.index);
+    g.boundingBox = new THREE.Box3(new THREE.Vector3(0, deep, 0), new THREE.Vector3(size, hi, size));
+    g.boundingSphere = new THREE.Sphere(); g.boundingBox.getBoundingSphere(g.boundingSphere);
+    const mesh = new THREE.Mesh(g, cut ? this.cut : this.material);
+    mesh.position.set(x0, 0, y0);
+    mesh.receiveShadow = true; mesh.visible = false;
+    mesh.matrixAutoUpdate = false; mesh.updateMatrix();
+    this.group.add(mesh);
+    return { mesh, lo, hi, h: walk };
   }
   heightAt(x, y) {
     for (let depth = this.maxDepth; depth >= 0; depth--) {
       const size = 4032 / (1 << depth), last = (1 << depth) - 1, i = Math.min(last, Math.max(0, Math.floor((x + HALF) / size))), j = Math.min(last, Math.max(0, Math.floor((y + HALF) / size))), node = this.nodes.get(this.key(depth, i, j));
       if (!node) continue;
+      if (node.blind) return 0;
       const n = this.n, u = Math.min(n - 1e-4, Math.max(0, (x + HALF - i * size) / size * n)), v = Math.min(n - 1e-4, Math.max(0, (y + HALF - j * size) / size * n)), a = Math.floor(u), b = Math.floor(v), fu = u - a, fv = v - b, w = n + 1, h = node.h, k = b * w + a;
       // Même découpe en triangles que l'affichage : les pieds touchent le sol.
       const h00 = h[k], h10 = h[k + 1], h01 = h[k + w], h11 = h[k + w + 1];
@@ -166,26 +185,27 @@ export class Terrain {
   // Une dalle cède la place à ses quatre filles seulement quand elles sont toutes prêtes : jamais de trou.
   update(eye) {
     const now = performance.now(), wanted = [];
-    for (const n of this.nodes.values()) n.mesh.visible = false;
+    for (const n of this.nodes.values()) { n.mesh.visible = false; if (n.under) n.under.visible = false; }
     const visit = (depth, i, j) => {
       const key = this.key(depth, i, j), node = this.nodes.get(key), size = 4032 / (1 << depth), x0 = -HALF + i * size, y0 = -HALF + j * size;
       const dx = Math.max(x0 - eye.x, 0, eye.x - x0 - size), dz = Math.max(y0 - eye.z, 0, eye.z - y0 - size), dy = node ? Math.max(node.lo - eye.y, 0, eye.y - node.hi) : 0;
       const d = Math.hypot(dx, dy, dz);
       if (!node && !this.asked.has(key)) wanted.push([depth * 1000 + d / (size + 1), depth, i, j]);
       if (node) node.used = now;
-      if (depth < this.maxDepth && d < size * this.q.split) {
+      const dear = size > 100 && this.dear.some(b => x0 < b[2] && x0 + size > b[0] && y0 < b[3] && y0 + size > b[1]);
+      if (depth < this.maxDepth && d < size * this.q.split * (dear ? this.q.dear : 1)) {
         const kids = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([a, b]) => [depth + 1, i * 2 + a, j * 2 + b]);
         const whole = kids.every(k => this.nodes.has(this.key(...k)));
         if (whole || !node) { for (const k of kids) visit(...k); return; }
         for (const [d2, a, b] of kids) { const k2 = this.key(d2, a, b); if (!this.nodes.has(k2) && !this.asked.has(k2)) wanted.push([d2 * 1000 + d / size, d2, a, b]); }
       }
-      if (node) node.mesh.visible = true;
+      if (node) { node.mesh.visible = true; if (node.under) node.under.visible = true; }
     };
     visit(0, 0, 0);
     wanted.sort((a, b) => a[0] - b[0]);
     for (const [, depth, i, j] of wanted) { if (this.busy >= 6) break; this.build(depth, i, j); }
     this.settled = wanted.length === 0 && this.busy === 0;
-    if (this.nodes.size > 420) for (const [key, n] of this.nodes) if (now - n.used > 12000 && key >= 3 * 1048576) { this.group.remove(n.mesh); n.mesh.geometry.dispose(); this.nodes.delete(key); this.asked.delete(key); }
+    if (this.nodes.size > 420) for (const [key, n] of this.nodes) if (now - n.used > 12000 && key >= 3 * 1048576) { for (const m of [n.mesh, n.under]) if (m) { this.group.remove(m); m.geometry.dispose(); } this.nodes.delete(key); this.asked.delete(key); }
   }
-  dispose() { this.dead = true; for (const n of this.nodes.values()) n.mesh.geometry.dispose(); this.material.dispose(); this.scene.remove(this.group); }
+  dispose() { this.dead = true; for (const n of this.nodes.values()) { n.mesh.geometry.dispose(); n.under?.geometry.dispose(); } this.material.dispose(); this.cut.dispose(); this.scene.remove(this.group); }
 }

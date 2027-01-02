@@ -4,6 +4,7 @@
 // pour expliquer d'avance un refus ; le serveur (tools/estate/guild.py, truce.py, voice.py) décide seul.
 #pragma once
 #include <array>
+#include <optional>
 #include <set>
 
 #include "pieces.h"
@@ -103,9 +104,11 @@ private:
     std::string need(const char* right) const;                    // vide si mon rang le permet, sinon le rang qu'il faut
     std::vector<std::string> signers(const std::string& who) const;
     long long drawable() const;                                   // or que je peux sortir seul, tout de suite
-    std::string rights(const Rank& rank) const;
+    std::string rights(const Rank& rank, const std::string& lead = "") const;   // « Droits du rang Recrue : déposer… », ou ce début et la liste en bref
     const Victory* victory(const std::string& boss) const;
     int plinth(const std::string& boss) const;                    // −1 : pas exposée
+    const std::vector<std::string>& wanted() const;               // les socles tels que je les ai demandés, même avant la réponse
+    const Demand* pending(const std::string& verb) const;         // dernière demande de ce genre qui peut encore recevoir sa réponse
     const Speaker* speaker(const std::string& id) const;
     bool recent(const Speaker* s) const { return s && now_ - s->heard <= rules_.voice_window; }
 
@@ -118,6 +121,7 @@ private:
     std::string shelf_item() const;
     void question(const std::string& title, const std::string& text, const std::string& yes, std::vector<std::string> request, bool danger = false, long long high = 0, long long value = 1);
     bool refuse(const std::string& why);
+    bool here(const std::string& zone) const { return device_ == Device::Touch || focus_.on(zone); }   // au doigt, rien ne montre un autre groupe
 
     Deed deed(int index) const;                                   // les boutons de la fiche de droite
     Deed till(int index) const;
@@ -130,8 +134,8 @@ private:
     bool act_till(int index);
     bool act_sign(int index);
     void set_rank(const std::string& who, const Rank& to);
-    void exhibit(const std::string& boss, int step);              // 0 : exposer ou ranger ; −1 : avancer d'un socle
-    void leave();
+    bool exhibit(const std::string& boss, int step);              // 0 : exposer ou ranger ; −1 : avancer d'un socle
+    void depart();                                            // question avant de quitter la guilde
 
     void draw_deed(const std::string& widget, const Deed& deed, bool lit);
     void draw_table();
@@ -154,6 +158,7 @@ private:
     std::map<std::string, std::string> names_;
     std::map<std::string, long long> bag_;
     std::vector<std::string> rows_, people_, shelf_, asks_;       // contenu des listes : identifiants
+    std::optional<std::vector<std::string>> placed_;              // socles acceptés par le serveur, dont l'état n'est pas encore arrivé
     long long gold_ = 0, next_ = 0;                               // next_ : prochaine heure qui change autre chose qu'une durée
     int level_ = 1, tab_ = Team;
     bool from_bag_ = false;                                       // la grille montre mon sac au lieu du coffre

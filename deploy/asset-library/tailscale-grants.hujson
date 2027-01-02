@@ -6,6 +6,8 @@
   },
   "tagOwners": {
     "tag:aelyra-assets": ["autogroup:admin"],
+    "tag:aelyra-jeu": ["autogroup:admin"],
+    "tag:aelyra-voix": ["autogroup:admin"],
     "tag:aelyra-agent": ["autogroup:admin"],
     "tag:aelyra-publication": ["autogroup:admin"],
   },
@@ -14,10 +16,16 @@
     {"src": ["group:aelyra-equipe", "tag:aelyra-agent"], "dst": ["tag:aelyra-assets"], "ip": ["tcp:443"]},
     // Poste de publication : lecture et dépôt SMB.
     {"src": ["tag:aelyra-publication"], "dst": ["tag:aelyra-assets"], "ip": ["tcp:443", "tcp:445"]},
+    // La surveillance lit les mesures des deux autres machines. Rien ne part du jeu ou de la voix vers les ressources.
+    {"src": ["tag:aelyra-assets"], "dst": ["tag:aelyra-jeu", "tag:aelyra-voix"], "ip": ["tcp:9100"]},
   ],
   "tests": [
     {"src": "tag:aelyra-agent", "proto": "tcp", "accept": ["tag:aelyra-assets:443"], "deny": ["tag:aelyra-assets:445", "tag:aelyra-assets:22"]},
     {"src": "collaborateur@example.com", "proto": "tcp", "accept": ["tag:aelyra-assets:443"], "deny": ["tag:aelyra-assets:445", "tag:aelyra-assets:22"]},
     {"src": "tag:aelyra-publication", "proto": "tcp", "accept": ["tag:aelyra-assets:445"], "deny": ["tag:aelyra-assets:22"]},
+    {"src": "tag:aelyra-assets", "proto": "tcp", "accept": ["tag:aelyra-jeu:9100", "tag:aelyra-voix:9100"], "deny": ["tag:aelyra-jeu:22", "tag:aelyra-jeu:7102"]},
+    {"src": "tag:aelyra-jeu", "proto": "tcp", "deny": ["tag:aelyra-assets:443", "tag:aelyra-assets:445", "tag:aelyra-voix:22"]},
+    {"src": "tag:aelyra-voix", "proto": "tcp", "deny": ["tag:aelyra-assets:443", "tag:aelyra-assets:445", "tag:aelyra-jeu:22"]},
+    {"src": "collaborateur@example.com", "proto": "tcp", "accept": ["tag:aelyra-assets:443"], "deny": ["tag:aelyra-jeu:22", "tag:aelyra-voix:22"]},
   ],
 }
