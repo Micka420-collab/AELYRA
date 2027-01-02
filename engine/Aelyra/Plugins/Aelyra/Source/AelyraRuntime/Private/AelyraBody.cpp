@@ -9,7 +9,10 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/AssetManager.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StreamableManager.h"
 #include "Engine/World.h"
 #include "PhysicsEngine/PhysicsAsset.h"
 #include "TimerManager.h"
@@ -42,6 +45,8 @@ void AAelyraBody::BeginPlay()
 {
 	Super::BeginPlay();
 	Dressed();
+	Combat->OnKind.AddDynamic(this, &AAelyraBody::Outfit);
+	Outfit();
 	Combat->OnVitals.AddDynamic(this, &AAelyraBody::Settle);
 	Settle();
 	if (GetNetMode() == NM_DedicatedServer) return;
@@ -59,6 +64,71 @@ void AAelyraBody::Dressed()
 	Stand->SetVisibility(!bModel);
 	// Un modèle sans animations à lui marche et se bat quand même : les gestes savent tout faire sur un squelette comme celui de Manny.
 	if (bModel && !Skin->GetAnimClass() && Skin->GetAnimationMode() == EAnimationMode::AnimationBlueprint && GetNetMode() != NM_DedicatedServer) Skin->SetAnimInstanceClass(UAelyraAnimInstance::StaticClass());
+}
+
+void AAelyraBody::Outfit()
+{
+	if (GetNetMode() == NM_DedicatedServer || Combat->Kind.IsNone() || Worn == Combat->Kind) return;
+	Worn = Combat->Kind;
+	const UAelyraSettings* Choices = GetDefault<UAelyraSettings>();
+	TSoftObjectPtr<USkeletalMesh> Model;
+	if (bLent || !GetMesh()->GetSkeletalMeshAsset()) Model = Choices->Models.FindRef(Worn);
+	const TSoftObjectPtr<UStaticMesh> Weapon = Choices->Weapons.FindRef(Worn);
+	TArray<FSoftObjectPath> Paths;
+	if (!Model.IsNull() && !Model.Get()) Paths.Add(Model.ToSoftObjectPath());
+	if (!Weapon.IsNull() && !Weapon.Get()) Paths.Add(Weapon.ToSoftObjectPath());
+	if (Paths.IsEmpty()) return Equip(Model.Get(), Weapon.Get());
+	UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Paths), FStreamableDelegate::CreateWeakLambda(this, [this, Model, Weapon, Asked = Worn]()
+	{
+		if (Asked != Worn) return;  // il a changé d'école entre-temps
+		if ((!Model.IsNull() && !Model.Get()) || (!Weapon.IsNull() && !Weapon.Get())) UE_LOG(LogAelyra, Warning, TEXT("Modèle ou arme introuvable pour « %s » : %s %s"), *Worn.ToString(), *Model.ToString(), *Weapon.ToString());
+		Equip(Model.Get(), Weapon.Get());
+	}));
+}
+
+void AAelyraBody::Equip(USkeletalMesh* Model, UStaticMesh* Weapon)
+{
+	USkeletalMeshComponent* Skin = GetMesh();
+	if (Model)
+	{
+		bLent = true;
+		Skin->SetSkeletalMeshAsset(Model);
+		Dressed();
+	}
+	if (!Weapon || !Skin->GetSkeletalMeshAsset())
+	{
+		if (Held) Held->DestroyComponent();
+		Held = nullptr;
+		return;
+	}
+	if (!Held)
+	{
+		Held = NewObject<UStaticMeshComponent>(this, NAME_None, RF_Transient);
+		Held->SetupAttachment(Skin);
+		Held->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Held->SetCanEverAffectNavigation(false);
+		Held->RegisterComponent();
+	}
+	Held->SetStaticMesh(Weapon);
+	Held->SetOwnerNoSee(Skin->bOwnerNoSee);
+	Grip(bFallen);
+}
+
+void AAelyraBody::Grip(bool bHand)
+{
+	if (!Held) return;
+	USkeletalMeshComponent* Skin = GetMesh();
+	if (!bHand)
+	{
+		const UAelyraAnimInstance* Moves = Cast<UAelyraAnimInstance>(Skin->GetAnimInstance());
+		if (!Moves) Moves = GetDefault<UAelyraAnimInstance>();
+		Held->AttachToComponent(Skin, FAttachmentTransformRules::SnapToTargetNotIncludingScale, Moves->WeaponBone);
+		return;
+	}
+	const FName Right(TEXT("hand_r")), Left(TEXT("hand_l"));
+	const FVector At = Held->GetComponentLocation();
+	const bool bLeft = FVector::DistSquared(Skin->GetSocketLocation(Left), At) < FVector::DistSquared(Skin->GetSocketLocation(Right), At);
+	Held->AttachToComponent(Skin, FAttachmentTransformRules::KeepWorldTransform, bLeft ? Left : Right);
 }
 
 // Tant qu'on est au sol, c'est le saut du moteur ; un peu trop tôt ou juste après un bord, le déplacement s'en souvient.
@@ -94,6 +164,7 @@ void AAelyraBody::Settle()
 	Skin->SetCollisionProfileName(Solid);
 	Skin->AttachToComponent(GetCapsuleComponent(), FAttachmentTransformRules::SnapToTargetNotIncludingScale);
 	Skin->SetRelativeLocationAndRotation(GetBaseTranslationOffset(), GetBaseRotationOffset());
+	Grip(false);
 }
 
 void AAelyraBody::Collapse()
@@ -101,6 +172,7 @@ void AAelyraBody::Collapse()
 	USkeletalMeshComponent* Skin = GetMesh();
 	if (Combat->bAlive || bFallen) return;
 	bFallen = true;
+	Grip(true);
 	Solid = Skin->GetCollisionProfileName();
 	Skin->SetCollisionProfileName(TEXT("Ragdoll"));
 	Skin->SetAllBodiesSimulatePhysics(true);

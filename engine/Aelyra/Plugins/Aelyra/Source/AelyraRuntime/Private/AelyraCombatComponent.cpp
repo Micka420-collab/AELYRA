@@ -139,7 +139,9 @@ void UAelyraCombatComponent::Mirror(const UAelyraRealmSubsystem& Zone)
 	if (bRefit)
 	{
 		bRefit = false;
+		const FName Was = Kind;
 		AELYRA_SET(Kind, AelyraNative::ToName(Unit->stats.key));
+		if (Kind != Was) OnRep_Kind();
 		AELYRA_SET(Variant, AelyraNative::ToName(Unit->stats.variant));
 		AELYRA_SET(Level, int32(Unit->stats.level));
 		TArray<FName> Known;
@@ -489,6 +491,8 @@ void UAelyraCombatComponent::OnRep_Vitals()
 	if (!bAlive) DropGuess();
 	OnVitals.Broadcast();
 }
+
+void UAelyraCombatComponent::OnRep_Kind() { OnKind.Broadcast(); }
 
 void UAelyraCombatComponent::OnRep_Told()
 {

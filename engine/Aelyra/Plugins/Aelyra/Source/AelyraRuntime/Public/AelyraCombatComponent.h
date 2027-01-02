@@ -32,7 +32,7 @@ public:
 	UPROPERTY(ReplicatedUsing = OnRep_Vitals, BlueprintReadOnly, Category = "Aelyra") float Shield = 0;
 	UPROPERTY(ReplicatedUsing = OnRep_Vitals, BlueprintReadOnly, Category = "Aelyra") bool bAlive = true;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") bool bFighting = false;
-	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FName Kind;     // classe ou créature
+	UPROPERTY(ReplicatedUsing = OnRep_Kind, BlueprintReadOnly, Category = "Aelyra") FName Kind;     // classe ou créature
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FName Variant;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int32 Level = 1;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") bool bReturning = false;  // créature qui rentre chez elle : on ne la vise plus
@@ -63,6 +63,7 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraCueSignature OnCue;
 	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraRefusedSignature OnRefused;
 	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraVitalsSignature OnVitals;
+	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraVitalsSignature OnKind;      // ce corps vient de dire son école ou son espèce, ou d'en changer
 	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraVitalsSignature OnGrounds;
 	// Chaque temps d'un geste, une fois et dans l'ordre : Ready, puis Strike et Done, ou Broken. Les heures peuvent changer en route :
 	// relire `Gesture`.
@@ -129,6 +130,7 @@ private:
 	UFUNCTION(Client, Unreliable) void ClientRefused(FName What, const FString& Why);
 	UFUNCTION(NetMulticast, Unreliable) void MulticastCues(const TArray<FAelyraCue>& Batch);
 	UFUNCTION() void OnRep_Vitals();
+	UFUNCTION() void OnRep_Kind();
 	UFUNCTION() void OnRep_Told();
 	UFUNCTION() void OnRep_Statuses(const TArray<FAelyraStatusRow>& Before);
 	UFUNCTION() void OnRep_Grounds(const TArray<FAelyraGround>& Before);

@@ -64,7 +64,7 @@ Le squelette est celui du mannequin d'Unreal, 89 os ; les héros d'AELYRA auront
 - **Le poids** : le corps penche en freinant et en tournant, plie à l'atterrissage, recule sous un coup selon sa force et son sens. Cela ne se voit que sur le corps : la position, les touches et les dégâts n'en dépendent jamais.
 - **Rien ne traverse le corps** : les poignets s'écartent des jambes, du buste et de la tête, puis la main tourne pour que l'arme passe à côté. Il reste moins de 3 cm d'arme et de 1 cm de bras, mesurés sur toutes les techniques, à l'arrêt et en marchant.
 - **La mort** : après `FallAfter`, le corps tombe sous la physique d'Unreal, chez chaque joueur seulement ; il se relève en un fondu. La place du personnage pour le serveur ne change pas.
-- **L'arme** suit l'os `WeaponBone` : Z vers la pointe, X vers le tranchant.
+- **Le modèle et l'arme** de chaque école se choisissent dans Paramètres du projet > Jeu > AELYRA, `Models` et `Weapons`, sans Blueprint : `Models=(("blade", "/Game/….…"),("axe", "/Game/….…"))`. Ils se chargent sans arrêter l'image. L'arme suit l'os `WeaponBone`, Z vers la pointe et X vers le tranchant ; quand le corps tombe, elle reste dans la main. Un jeu empaqueté ne prend que ce que la cuisson connaît : ajouter leurs dossiers à `DirectoriesToAlwaysCook`.
 
 Le joueur n'attend jamais le corps : le calcul regarde ce que le jeu a décidé et le montre.
 

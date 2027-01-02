@@ -4,10 +4,14 @@
 #include "AelyraAnimInstance.h"
 #include "AelyraMovementComponent.h"
 #include "AelyraPose.h"
+#include "AelyraSettings.h"
 #include "CollisionQueryParams.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
+#include "Engine/StaticMesh.h"
+#include "Templates/UnrealTemplate.h"
 
 using namespace AelyraTests;
 
@@ -189,13 +193,27 @@ bool FAelyraBodyTest::RunTest(const FString&)
 	if (!TestTrue(TEXT("les gestes se chargent"), Book.IsValid())) return false;
 	USkeletalMesh* Mesh = Model();
 	if (!TestNotNull(TEXT("mannequin du moteur"), Mesh)) return false;
+	// Le modèle et l'arme de son école viennent des réglages du projet, sans aucun Blueprint.
+	UStaticMesh* Rod = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	UAelyraSettings* Choices = GetMutableDefault<UAelyraSettings>();
+	TMap<FName, TSoftObjectPtr<USkeletalMesh>> Models;
+	TMap<FName, TSoftObjectPtr<UStaticMesh>> Weapons;
+	Models.Add(TEXT("blade"), Mesh);
+	Weapons.Add(TEXT("blade"), Rod);
+	const TGuardValue<TMap<FName, TSoftObjectPtr<USkeletalMesh>>> KeepModels(Choices->Models, Models);
+	const TGuardValue<TMap<FName, TSoftObjectPtr<UStaticMesh>>> KeepWeapons(Choices->Weapons, Weapons);
 	FStage Scene;
 	if (!Scene.Open(*this, TEXT("blade"), TEXT("Yin"))) return false;
 	AAelyraCharacter* Hero = Scene.Hero;
 	UAelyraCombatComponent* Combat = Hero->GetCombat();
 	USkeletalMeshComponent* Skin = Hero->GetMesh();
+	TestTrue(TEXT("il porte le modèle de son école"), Skin->GetSkeletalMeshAsset() == Mesh);
 	UAelyraAnimInstance* Moves = Dress(Hero, Mesh);
 	if (!TestNotNull(TEXT("un modèle sans animations reçoit les gestes"), Moves)) return false;
+	const UStaticMeshComponent* Weapon = nullptr;
+	for (const UStaticMeshComponent* Part : TInlineComponentArray<UStaticMeshComponent*>(Hero)) if (Part->GetAttachParent() == Skin && Part->GetStaticMesh() == Rod) Weapon = Part;
+	if (!TestNotNull(TEXT("et son arme"), Weapon)) return false;
+	TestTrue(TEXT("tenue par l'os de l'arme"), Weapon->GetAttachSocketName() == Moves->WeaponBone);
 
 	// Debout : les deux pieds portent, la tête est en haut, le squelette est celui que la bibliothèque a calculé.
 	Put(Scene, {-250, Lane, 100});
@@ -255,11 +273,14 @@ bool FAelyraBodyTest::RunTest(const FString&)
 	TestTrue(TEXT("puis son poids l'emporte"), Skin->IsSimulatingPhysics());
 	Scene.Pass(2.5f);
 	const double Pelvis = Skin->GetSocketLocation(TEXT("pelvis")).Z, Head = Skin->GetSocketLocation(TEXT("head")).Z;
+	const FName Hand = Weapon->GetAttachSocketName();
+	TestTrue(*FString::Printf(TEXT("son arme est restée dans sa main (%s)"), *Hand.ToString()), Hand != Moves->WeaponBone && FVector::Dist(Weapon->GetComponentLocation(), Skin->GetSocketLocation(Hand)) < 30);
 	TestTrue(*FString::Printf(TEXT("il gît sur le sol, pas dessous (bassin à %.0f cm, tête à %.0f cm)"), Pelvis, Head), Pelvis > -2 && Pelvis < 60 && Head > -5 && Head < 90);
 	Scene.Edit(Hero)->hp = Combat->HealthMax;
 	Scene.Edit(Hero)->alive = true;
 	Scene.Pass(1.5f);
 	TestTrue(TEXT("relevé, l'animation reprend le corps"), Combat->bAlive && !Skin->IsSimulatingPhysics());
+	TestTrue(TEXT("et l'arme suit de nouveau ses gestes"), Weapon->GetAttachSocketName() == Moves->WeaponBone);
 	FWatch Risen{Hero, Moves};
 	for (int32 Step = 0; Step < 10; ++Step) { Scene.Wrapper.TickTestWorld(Frame); Risen.Look(); }
 	TestTrue(*FString::Printf(TEXT("et le modèle est revenu sous la capsule : %.2f cm"), Risen.Apart), Risen.Apart < 1 && Risen.Bone("head").Z > 130);

@@ -6,6 +6,9 @@
 
 class UAelyraCombatComponent;
 class UAelyraMovementComponent;
+class USkeletalMesh;
+class UStaticMesh;
+class UStaticMeshComponent;
 
 UCLASS(Abstract)
 class AELYRARUNTIME_API AAelyraBody : public ACharacter
@@ -39,9 +42,15 @@ protected:
 	UFUNCTION() void Settle();
 
 private:
+	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Held;  // l'arme de son école, si les réglages en donnent une
+	FName Worn;                           // école dont il porte le modèle et l'arme, ou qu'il attend
+	bool bLent = false;                   // modèle pris dans les réglages, pas dans un Blueprint
 	FTimerHandle Fall;
 	FName Solid;                          // collisions du modèle avant la chute
 	bool bFallen = false;
+	UFUNCTION() void Outfit();            // demande le modèle et l'arme de son école, sans arrêter l'image
+	void Equip(USkeletalMesh* Model, UStaticMesh* Weapon);
+	void Grip(bool bHand);                // l'arme suit sa fiche ou, quand le corps tombe, la main qui la tenait
 	void Collapse();                      // le corps vaincu suit son poids, chez ceux qui le voient seulement
 	void Stir(const FAelyraCue& Cue);     // le corps accuse le coup
 };
