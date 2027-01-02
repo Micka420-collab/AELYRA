@@ -50,7 +50,7 @@ MAILLONS = Ambiance(
         "round": dict(vie=dict(cendre=0.42), clef_w=170.0, applique_w=110.0),
         "shaft": dict(vie=dict(patine=0.62, humide=0.80, cendre=0.0), appoint_piece_w=44.0, appoint=(0.14, 0.74, 0.80)),
         # la salle du gardien : le jour tombe au milieu, le gouffre éclaire à froid d'un côté, les lampes ne font que des halos
-        "gardien": dict(vie=dict(patine=0.36, humide=0.50, cendre=0.20), arene_w=92.0, appoint_w=60.0, lampe=(1.0, 0.66, 0.36)),
+        "gardien": dict(vie=dict(patine=0.36, humide=0.50, cendre=0.20), arene_w=175.0, appoint_w=60.0, lampe=(1.0, 0.66, 0.36)),
         # quatre combats, quatre lumières : le jour du quai, la lampe, la mer, puis la relève
         "arene_0": dict(vie=dict(cendre=0.36), jour_arene=dict(watts=52000, couleur=(1.0, 0.88, 0.70))),
         "arene_1": dict(vie=dict(humide=0.40, patine=0.34), jour_arene=dict(watts=30000, couleur=(1.0, 0.78, 0.50)), arene_w=340.0, appoint_w=340.0),

@@ -17,6 +17,7 @@ import numpy as np
 from . import lettres as L
 from .bruits import lisse, volume
 from .ferrures import Coup, anneau, boulon, chainette, clou, corde, frappe, nappe, ourlet
+from .coussins import pliee
 from .etoffe import ROMAIN
 from .formes import Maille, _unite, accorde, alea, balayage, bloc, boite, courbe, plan, pose, tournage
 from .kit import gravats
@@ -328,7 +329,7 @@ def _bois_du_tableau(m, r, d):
         h, ep = (0.196, 0.046) if fronton else (0.207, e)
         y = nu(z) - ep / 2
         a, b = -demi + r.uniform(0, 0.014), demi - r.uniform(0, 0.014)
-        _planche(m, (a, y, z), (b, y, z), h, ep, r, d, r.uniform(0.30, 0.62) if not fronton else 0.42)
+        _planche(m, (a, y, z), (b, y, z), h, ep, r, d, r.uniform(0.12, 0.80) if not fronton else 0.42)
         if d < 2:
             for s in (-1, 1):
                 for w in (-0.055, 0.055):                   # deux clous par montant, jamais tout à fait alignés
@@ -561,10 +562,10 @@ def lit_de_veille(d=0):
             f = np.linspace(0, 1, len(q))
             balayage(b, q, np.interp(f, [0, 0.10, 0.5, 0.9, 1], [0.040, 0.030, 0.026, 0.030, 0.037]), "Os", cotes=(12, 8, 5, 4)[d], c=(0.55, 0.15, 0.45, 0))
     for s in (-1, 1):
-        _planche(b, (-l / 2 + 0.03, s * (w / 2 - 0.022), z - 0.05), (l / 2 - 0.03, s * (w / 2 - 0.022), z - 0.05), 0.10, 0.034, r, d, r.uniform(0.35, 0.55))
+        _planche(b, (-l / 2 + 0.03, s * (w / 2 - 0.022), z - 0.05), (l / 2 - 0.03, s * (w / 2 - 0.022), z - 0.05), 0.10, 0.034, r, d, r.uniform(0.15, 0.70))
         _planche(b, (s * (l / 2 - 0.040), -w / 2 + 0.05, z - 0.05), (s * (l / 2 - 0.040), w / 2 - 0.05, z - 0.05), 0.09, 0.030, r, d, 0.40)
     for h in (0.60, 0.74):                                  # la tête de lit
-        _planche(b, (-l / 2 + 0.036, -w / 2 + 0.02, h), (-l / 2 + 0.036, w / 2 - 0.02, h), 0.115, 0.026, r, d, r.uniform(0.35, 0.6))
+        _planche(b, (-l / 2 + 0.036, -w / 2 + 0.02, h), (-l / 2 + 0.036, w / 2 - 0.02, h), 0.115, 0.026, r, d, r.uniform(0.15, 0.75))
     if d == 0:                                              # le fond en corde, lacé autour des longerons
         for x in np.linspace(-l / 2 + 0.13, l / 2 - 0.13, 9):
             corde(b, [(x, -w / 2 + 0.004, z - 0.045), (x, -w / 2 + 0.035, z + 0.006), (x, 0, z - 0.012), (x, w / 2 - 0.035, z + 0.006), (x, w / 2 - 0.004, z - 0.045)], 0.008, 1, graine=int(x * 97) % 50)
@@ -575,11 +576,9 @@ def lit_de_veille(d=0):
         ss = np.sign(np.sin(a)) * np.abs(np.sin(a)) ** 0.16
         ourlet(b, np.column_stack([(l - 0.102) / 2 * cc, (w - 0.047) / 2 * ss, np.full(90, z + 0.0535)]), 0.0042, "Toile", 1, ferme=True, c=(0.9, 0.1, 0.3, 0))
     zm = z + 0.108
-    for k in range((4, 4, 2, 1)[d]):                        # la couverture de laine rouge, pliée en quatre, les bords au cordeau
-        e = (0.026, 0.026, 0.052, 0.104)[d]
-        galette(b, 0.50 - 0.003 * k, 0.56 - 0.004 * k, e, pose(0.62 + 0.002 * k, 0.0, zm + k * e * 0.985, 0.6 * (k % 2)), "Garance", d, (26, 12, 6, 4), 0.58 - 0.05 * (k % 2), 0.002, 11 + k, angle=18)
+    pliee(b, 0.50, 0.56, 0.027, 4, pose(0.62, 0.0, zm), "Garance", d, 0.56, 11)            # la couverture de laine rouge, pliée en quatre, les bords au cordeau
     if d < 2:                                               # la patte à son nom : on n'a jamais su lequel y broder
-        boite(b, (0.10, 0.045, 0.004), "Chanvre", o=(0.62, -0.18, zm + 0.1045), biseau=0.001, d=d, ton=0.85)
+        boite(b, (0.10, 0.045, 0.004), "Chanvre", o=(0.62, -0.18, zm + 0.1105), biseau=0.001, d=d, ton=0.85)
     galette(b, 0.34, 0.54, 0.105, pose(-0.72, 0, zm - 0.008, 0, 0, 3), "Toile", d, (26, 12, 6, 4), 0.86, 0.007, 3, angle=5)
     b.joint(casque_garde(0, d), pose(-0.73, 0.0, zm + 0.070, 8, 3))
     m.joint(b, pose(0, y0, 0))
@@ -736,7 +735,7 @@ def table_seule(d=0):
     from .kit_etendards import tabouret
     m, r = Maille(), alea("table_seule")
     for i in range(3):
-        _planche(m, (-0.50 + r.uniform(-0.02, 0.01), -0.205 + i * 0.205, 0.735), (0.50 + r.uniform(-0.01, 0.02), -0.205 + i * 0.205, 0.735), 0.036, 0.200, r, d, r.uniform(0.35, 0.62))
+        _planche(m, (-0.50 + r.uniform(-0.02, 0.01), -0.205 + i * 0.205, 0.735), (0.50 + r.uniform(-0.01, 0.02), -0.205 + i * 0.205, 0.735), 0.036, 0.200, r, d, r.uniform(0.12, 0.80))
     for x in (-0.36, 0.36):
         _planche(m, (x, -0.28, 0.690), (x, 0.28, 0.690), 0.055, 0.060, r, d, 0.4)
         for s in (-1, 1):

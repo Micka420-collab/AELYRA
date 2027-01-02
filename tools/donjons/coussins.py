@@ -168,3 +168,94 @@ def rembourre(m, l, w, e, place, matiere, d=0, ton=0.5, use=0.6, graine=0, epous
     q = Rembourre(l, w, e, graine, **forme).maille(Maille(), matiere, d, ton, use, epouse, piece, paille, passepoil, coutures)
     m.joint(q, place)
     return m
+
+
+def pliee(m, l, w, e, tours, place, matiere="Garance", d=0, ton=0.55, graine=0, ourlet=0.022):
+    """Une laine pliée et repliée sur elle-même : une seule étoffe qui fait demi-tour à chaque bord, jamais des plaques empilées.
+    `l` selon X (les lisières, où l'on voit la tranche et l'ourlet), `w` selon Y (les plis), `e` l'épaisseur d'une couche, `tours` le nombre de couches. Posée sur z = 0."""
+    r = alea("pliee", graine)
+    nx, droit, arc = (34, 16, 7)[min(d, 2)], (13, 5, 2)[min(d, 2)], (7, 4, 3)[min(d, 2)]
+    if d >= 3:
+        nx, droit, arc = 2, 2, 2
+    x = np.linspace(-0.5, 0.5, nx)
+    t0 = 0.47 * e                                           # demi-épaisseur : un jour de quelques dixièmes reste entre deux couches
+    bouts = w / 2 - e / 2 + r.normal(0, 0.0045, (tours + 1, 1)) + (0.0035 * volume(np.column_stack([x * l + 9, 0 * x, 0 * x]), 0.13, 2, graine) + 0.004 * np.sin(x * 5 + r.uniform(0, 6)))[None]
+    P, N, creux, pli = [], [], [], []
+    for k in range(tours):                                  # le milieu de l'étoffe, station par station
+        s = 1 if k % 2 == 0 else -1
+        a, b, z = -s * bouts[k], s * bouts[k + 1], e * (k + 0.5)
+        f = np.linspace(0, 1, droit + 1)[(0 if k == 0 else 1):]
+        for q in f:
+            P.append(np.column_stack([a + (b - a) * q, np.full(nx, z)]))
+            N.append(np.tile((0.0, 1.0), (nx, 1)) * s)
+            creux.append(lisse(min(q, 1 - q), 0.0, 0.06))
+            pli.append(1 - lisse(min(q, 1 - q), 0.0, 0.05))
+        if k < tours - 1:
+            for g in np.linspace(-90, 90, arc + 1)[1:-1]:
+                g = np.radians(g)
+                P.append(np.column_stack([b + s * np.cos(g) * e / 2, np.full(nx, e * (k + 1) + np.sin(g) * e / 2)]))
+                N.append(np.tile((-s * np.cos(g), -np.sin(g)), (nx, 1)) * 1.0)
+                creux.append(0.0)
+                pli.append(1.0)
+            P.append(np.column_stack([b, np.full(nx, e * (k + 1.5))]))
+            N.append(np.tile((0.0, 1.0), (nx, 1)) * -s)
+            creux.append(0.0)
+            pli.append(1.0)
+    P, N, creux, pli = np.array(P), np.array(N), np.array(creux), np.array(pli)
+    n = len(P)
+    long = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P.mean(1), axis=0), axis=1))])
+    rang = np.clip((P[..., 1] / e - 0.5), 0, tours - 1)
+    bord = l / 2 * (1 + 0 * rang) + 0.0045 * np.sin(2.1 * rang + graine) + 0.003 * np.sin(5.3 * rang + 1)      # les lisières ne tombent jamais tout à fait l'une sur l'autre
+    dessus, dessous = rang > tours - 1.02, rang < 0.02
+    lots = []
+    for sens in (1, -1):
+        q = P + N * t0 * sens
+        xx = (x[None] * 2) * bord
+        haut = q[..., 1]
+        v = np.column_stack([xx.ravel(), q[..., 0].ravel(), haut.ravel()])
+        jeu = 0.0042 * volume(v, 0.16, 3, graine + 5) * np.clip(v[:, 2] / (e * tours), 0, 1)                   # elle a pris un peu de gonflant
+        coin = lisse(np.abs(v[:, 0]) / (l / 2), 0.80, 1.05) * lisse(np.abs(v[:, 1]) / (w / 2), 0.70, 1.05)
+        v[:, 2] = v[:, 2] * (1 - 0.10 * coin) + jeu
+        nn = np.column_stack([np.zeros(n * nx), np.repeat(N[..., 0:1] * sens, 1, 2).ravel(), (N[..., 1] * sens).ravel()])
+        cache = np.repeat(creux, nx) * np.where(sens > 0, 1.0, 1.0) * ~((dessus & (N[..., 1] * sens > 0.5)) | (dessous & (N[..., 1] * sens < -0.5))).ravel()
+        j = (np.arange(n - 1)[:, None] * nx + np.arange(nx - 1)).ravel()
+        t = np.concatenate([np.stack([j, j + 1, j + nx + 1], 1), np.stack([j, j + nx + 1, j + nx], 1)])
+        t = accorde(v, t, nn)
+        c = np.column_stack([np.clip(ton + 0.10 * np.repeat(pli, nx) + 0.05 * volume(v, 0.3, 2, graine + 7), 0, 1), np.clip(0.12 + 0.80 * cache, 0, 1), 0.55 * np.repeat(pli, nx), np.zeros(n * nx)])
+        lots.append((v, nn, t, np.column_stack([np.repeat(long, nx), np.tile(x * l, n)]), c))
+    un_ = type(m)()
+    from .matieres import TUILE_M
+    for v, nn, t, uv, c in lots:
+        un_.ajoute(v, t, uv / TUILE_M[matiere], matiere, c=c)
+    (va, _, _, _, ca), (vb, _, _, _, _) = lots
+    for i, s in ((0, -1), (nx - 1, 1)):                     # la tranche, aux deux lisières, et aux deux bouts de l'étoffe
+        a, b = va[i::nx], vb[i::nx]
+        mil = (a + b) / 2 + (s * 0.35 * t0, 0, 0)
+        v = np.concatenate([a, mil, b])
+        j = np.arange(n - 1)
+        t = np.concatenate([np.stack([j + u, j + u + 1, j + u + n + 1], 1) for u in (0, n)] + [np.stack([j + u, j + u + n + 1, j + u + n], 1) for u in (0, n)])
+        c = np.tile((np.clip(ton + 0.14, 0, 1), 0.25, 0.6, 0.0), (len(v), 1))
+        un_.ajoute(v, accorde(v, t, np.tile((s, 0.0, 0.0), (len(v), 1))), np.column_stack([np.tile(long, 3), np.repeat((0.0, t0, 2 * t0), n)]) / TUILE_M[matiere], matiere, c=c)
+    for k in (0, n - 1):
+        a, b = va[k * nx:(k + 1) * nx], vb[k * nx:(k + 1) * nx]
+        v = np.concatenate([a, b])
+        j = np.arange(nx - 1)
+        t = np.concatenate([np.stack([j, j + 1, j + nx + 1], 1), np.stack([j, j + nx + 1, j + nx], 1)])
+        vers = np.tile((0.0, np.sign(P[k, 0, 0]), 0.0), (len(v), 1))
+        un_.ajoute(v, accorde(v, t, vers), np.column_stack([np.tile(x * l, 2), np.repeat((0.0, 2 * t0), nx)]) / TUILE_M[matiere], matiere, c=np.tile((np.clip(ton + 0.14, 0, 1), 0.2, 0.7, 0.0), (len(v), 1)))
+    if d == 0 and ourlet:                                   # l'ourlet des lisières, cousu à grands points, sur la couche du dessus
+        from .etoffe import points
+        k = np.where(np.repeat(dessus[:, :1], 1, 1)[:, 0] & (N[:, 0, 1] > 0.5))[0]
+        cote, sens = (va, 1) if len(k) else (vb, -1)
+        if not len(k):
+            k = np.where(dessus[:, 0] & (N[:, 0, 1] < -0.5))[0]
+        q = cote.reshape(n, nx, 3)[k]
+        for s in (-1, 1):
+            i = np.argmin(np.abs(q[len(k) // 2, :, 0] - s * (l / 2 - ourlet)))
+            y = np.arange(q[:, i, 1].min() + 0.01, q[:, i, 1].max() - 0.01, 0.0125)
+            o = np.argsort(q[:, i, 1])
+            z = np.interp(y, q[o, i, 1], q[o, i, 2]) + 0.0006
+            a = np.column_stack([np.full(len(y), q[0, i, 0]), y, z])
+            points(un_, a, a + (0.0, 0.0078, 0.0), np.tile((0.0, 0.0, 1.0), (len(y), 1)))
+    m.joint(un_, place)
+    return m

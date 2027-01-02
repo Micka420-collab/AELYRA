@@ -324,32 +324,39 @@ def fer(n, graine=7):
 
 
 def bois(n, graine=8):
-    """Bois de mer, sans aucun joint : les planches sont modelées. Cernes, nœuds, gerces ; le sel a creusé le bois tendre et laissé le dur en relief."""
+    """Bois de mer, sans aucun joint : les planches sont modelées. Les cernes se serrent près de l'écorce et s'ouvrent en flammes sur la dosse, aucun n'a la force du voisin ;
+    pores, nœuds, gerces ; le sel a creusé le bois tendre, argenté les crêtes et laissé du tanin noir par traînées."""
     y, x = np.mgrid[0:n, 0:n] / n
     r = np.random.default_rng(graine)
-    phase = 31 * x + 3.1 * nuage(n, 2, 4, graine + 1, fy=1) + 0.55 * nuage(n, 9, 2, graine + 11, fy=1)
+    tours = 62                                              # cernes d'un bord à l'autre ; l'intervalle va de 9 à 50 mm sur un mètre
+    phase = tours * x + sum(tours * a / (2 * np.pi * k) * np.sin(2 * np.pi * (k * x + b)) for k, a, b in ((1, 0.46, 0.1), (2, 0.24, 0.63), (3, 0.14, 0.27)))
+    phase = phase + 3.4 * nuage(n, 2, 3, graine + 1, 0.45, fy=1) + 0.60 * nuage(n, 7, 2, graine + 11, fy=2)
     noeud, coeur = np.zeros((n, n)), np.zeros((n, n))
     for _ in range(2):
-        cx, cy, t = r.uniform(0, 1), r.uniform(0, 1), r.uniform(0.55, 1.0)
+        cx, cy, t = r.uniform(0, 1), r.uniform(0, 1), r.uniform(0.45, 0.85)
         ex, ey = (x - cx + 0.5) % 1 - 0.5, (y - cy + 0.5) % 1 - 0.5
-        d = np.hypot(ex * 2.7, ey) / t
-        phase = phase + 1.25 * np.exp(-(d / 0.075) ** 2) * np.sign(ex) * 2.0 * (1 - np.exp(-(np.abs(ex) / 0.010) ** 2))
-        noeud, coeur = np.maximum(noeud, lisse(d, 0.052, 0.036)), np.maximum(coeur, lisse(d, 0.020, 0.008))
-        phase = np.where(d < 0.052, 60 * d, phase)
-    f = phase % 1
-    cerne = lisse(f, 0.30, 0.92) * (1 - lisse(f, 0.95, 1.0))                      # le bois d'été fonce doucement, puis s'arrête net
-    fibre, fin = nuage(n, 110, 3, graine + 2, 0.66, fy=3), nuage(n, 250, 1, graine + 3, fy=10)
+        d = np.hypot(ex * 2.4, ey) / t
+        phase = phase + 2.6 * np.exp(-(d / 0.085) ** 2) * np.sign(ex) * (1 - np.exp(-(np.abs(ex) / 0.010) ** 2))
+        noeud, coeur = np.maximum(noeud, lisse(d, 0.050, 0.032)), np.maximum(coeur, lisse(d, 0.020, 0.008))
+        phase = np.where(d < 0.050, 90 * d, phase)
+    f, rang = phase % 1, np.floor(phase).astype(int) % tours
+    force, debut = r.uniform(0.25, 1.0, tours)[rang], r.uniform(0.25, 0.70, tours)[rang]
+    cerne = force * lisse(f, debut, 0.94) * (1 - lisse(f, 0.95, 1.0))            # le bois d'été fonce doucement, puis s'arrête net
+    fibre, fin = nuage(n, 110, 3, graine + 2, 0.66, fy=3), nuage(n, 250, 1, graine + 3, fy=8)
     grain = nuage(n, 90, 3, graine + 4, 0.65)
+    pore = lisse(nuage(n, 300, 1, graine + 12, fy=26), 0.30, 0.50) * (1 - 0.8 * lisse(cerne, 0.1, 0.5))
     gerce = lisse(cretes(n, 16, 3, graine + 5, fy=1), 0.940, 0.985) * lisse(nuage(n, 6, 3, graine + 6, fy=2), 0.0, 0.18)
     ra = raies(n, 90, graine + 7, (0.02, 0.10), 1.2)
-    h = norme(0.34 * cerne + 0.20 * fibre + 0.12 * fin + 0.06 * grain - 0.85 * gerce + 0.16 * noeud - 0.30 * coeur - 0.10 * ra)
-    c = teinte((0.0, "#1e130b"), (0.30, "#432c1a"), (0.60, "#6f4f33"), (0.85, "#977453"), (1.0, "#bb9a77"))(np.clip(0.66 - 0.30 * cerne + 0.26 * fibre + 0.18 * fin + 0.10 * nuage(n, 3, 3, graine + 8, fy=1), 0, 1))
-    c = pose(c, 0.36 * lisse(h, 0.55, 0.95) * lisse(nuage(n, 4, 5, graine + 9, fy=2), -0.10, 0.30), lineaire("#8f8a7e"))      # argenté par le sel sur les crêtes
-    c = pose(c, 0.62 * noeud, lineaire("#34200f"))
-    c = pose(c, 0.80 * coeur, lineaire("#140b05"))
+    h = norme(0.30 * cerne + 0.22 * fibre + 0.12 * fin + 0.07 * grain - 0.22 * pore - 0.85 * gerce + 0.16 * noeud - 0.30 * coeur - 0.10 * ra)
+    ton = 0.58 - 0.30 * cerne + 0.28 * fibre + 0.16 * fin + 0.20 * nuage(n, 4, 3, graine + 8, fy=1) - 0.15 * pore
+    c = teinte((0.0, "#150e09"), (0.30, "#35241a"), (0.60, "#5f4734"), (0.85, "#87705a"), (1.0, "#ac9780"))(np.clip(ton, 0, 1))
+    c = pose(c, (0.12 + 0.42 * lisse(h, 0.35, 0.90)) * lisse(nuage(n, 5, 4, graine + 9, fy=1), -0.10, 0.34), lineaire("#85827a"))      # argenté par le sel, en longues traînées
+    c = pose(c, 0.55 * lisse(nuage(n, 6, 4, graine + 10, fy=1), 0.10, 0.34), lineaire("#1d130c"))     # le tanin remonté par l'eau
+    c = pose(c, 0.62 * noeud, lineaire("#2c1b10"))
+    c = pose(c, 0.80 * coeur, lineaire("#120a05"))
     c = pose(c, 0.92 * gerce, lineaire("#0c0805"))
-    c = pose(c, 0.30 * ra, lineaire("#a98a68"))
-    return Carreau(c, h, 0.0075, 0.72 + 0.12 * fibre + 0.10 * gerce, np.zeros((n, n)), 1.0, 1.4)
+    c = pose(c, 0.30 * ra, lineaire("#a08a70"))
+    return Carreau(c, h, 0.0060, 0.74 + 0.12 * fibre + 0.10 * gerce, np.zeros((n, n)), 1.0, 1.4)
 
 
 def laque(n, graine=16):
