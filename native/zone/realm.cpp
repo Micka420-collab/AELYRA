@@ -14,10 +14,12 @@ namespace {
 constexpr double kFar = 1e6;
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kMasked = .25;  // une créature dont la cible se cache revérifie quatre fois par seconde
+constexpr double kNever = 1e18;  // une bête de meute vaincue ne revient pas de la nuit
 
 bool sane(double v) { return std::isfinite(v) && std::fabs(v) < kFar; }
 bool sane(const Spot& s) { return sane(s.x) && sane(s.y) && sane(s.z); }
 double flat(const Spot& a, const Spot& b) { return std::hypot(a.x - b.x, a.y - b.y); }
+Spot spot(const night::Point& p) { return {p.x, p.y, p.z}; }
 
 // Un nom de personnage finit dans des clés du grand livre : ni séparateur, ni caractère de contrôle.
 bool sound_key(const std::string& key) {
@@ -103,7 +105,7 @@ Reply Realm::request(Id id, const std::string& verb, const std::vector<std::stri
 // ---------------------------------------------------------------- mise en place
 
 Realm::Realm(const Library& lib, uint32_t seed, Host host)
-    : ledger(lib.items), library(lib), rules_(lib.rules), host_(std::move(host)), fight_(lib.reference, seed), rng_(seed ^ 0x5EED1E55u), loot_(lib.loot, rng_),
+    : world_seed(lib.nights.seed), ledger(lib.items), library(lib), rules_(lib.rules), host_(std::move(host)), fight_(lib.reference, seed), rng_(seed ^ 0x5EED1E55u), loot_(lib.loot, rng_),
       dt_(1.0 / lib.reference.rules.tick_hz) {
     fight_.line_of_sight = [this](const Unit& from, const Unit& to) {
         const Body *a = body(id_of(from.uid)), *b = body(id_of(to.uid));
@@ -219,10 +221,11 @@ bool Realm::add(const Camp& c, std::string& error) {
     if (!library.valid(c, error)) return false;
     for (auto& l : lairs_) if (l.camp.key == c.key) { error = "Camp « " + c.key + " » : déjà posé"; return false; }
     Lair lair;
-    lair.camp = c;
-    if (lair.camp.respawn <= 0) lair.camp.respawn = rules_.respawn;
-    lair.dens.resize(size_t(c.count));
+    lair.camp = library.whole(c);
+    lair.loop = night::Loop(c.loop);
+    lair.dens.resize(size_t(lair.camp.count));
     lairs_.push_back(lair);
+    ranked_ = false;
     return true;
 }
 
@@ -242,6 +245,15 @@ Note& Realm::note(const char* kind, const Body& b) {
     n.t = now();
     n.who = b.id;
     n.at = b.at;
+    return n;
+}
+
+Note& Realm::note(const char* kind, const Spot& at) {
+    notes.emplace_back();
+    Note& n = notes.back();
+    n.kind = kind;
+    n.t = now();
+    n.at = at;
     return n;
 }
 
@@ -347,6 +359,8 @@ double Realm::pace(Id id, bool sprint) const {
     if (!u->alive || u->has(St::Stun) || u->has(St::Root) || now() < u->staggered_until) return 0;
     double speed = u->stats.speed * (1 - std::min(library.reference.rules.cap_slow, u->value(St::Slow))) * (1 + u->value(St::Speed));
     if (u->acting) return speed * library.reference.rules.cast_move;
+    // Une meute va au pas ; qui s'est laissé distancer presse l'allure, sans dépasser la sienne.
+    if (beast != beasts_.end() && beast->second.camp >= 0 && u->threat.empty() && lairs_[size_t(beast->second.camp)].camp.prowls()) return std::min(speed, flat(b->at, beast->second.home));
     auto hero = heroes_.find(id);
     if (sprint && hero != heroes_.end()) speed *= fighting(id) ? rules_.sprint_combat : rules_.sprint_of(hero->second.record->class_id);
     return speed;
@@ -617,36 +631,59 @@ Reply Realm::potion(Id id, const std::string& item, Id target) {
 
 // ---------------------------------------------------------------- créatures
 
+night::Vigor Realm::vigor(const Beast& beast) const {
+    night::Vigor v = library.nights.vigor(beast.moons);
+    const Variant* rare = library.loot.variant(beast.creature, beast.variant);
+    v.loot = library.nights.loot(rare ? rare->loot_mult : 1, beast.moons);
+    return v;
+}
+
+bool Realm::mold(Beast& beast, Stats& stats) const {
+    std::string error;
+    const night::Vigor v = vigor(beast);
+    const int level = beast.camp >= 0 ? lairs_[size_t(beast.camp)].camp.level : 0;
+    if (!library.reference.creature(beast.creature, beast.variant, level, v.hp, v.power, stats, error)) return false;
+    // Elle flaire de plus loin, mais jamais si loin qu'elle renoncerait aussitôt. Elle attaque plus souvent, mais annonce autant ses coups.
+    stats.aggro = std::max(stats.aggro, std::min(stats.aggro * v.senses, stats.leash - library.nights.leash_keep));
+    for (auto& a : stats.abilities) a.cooldown *= v.pause;
+    beast.loot_mult = v.loot;
+    beast.speed = stats.speed;
+    return true;
+}
+
 bool Realm::enlist(Beast& beast, Body& b) {
     Stats stats;
-    std::string error;
-    const int level = beast.camp >= 0 ? lairs_[size_t(beast.camp)].camp.level : 0;
-    if (!library.reference.creature(beast.creature, beast.variant, level, 1, 1, stats, error)) return false;
+    beast.moons = moons(beast);
+    if (!mold(beast, stats)) return false;
     Unit& u = fight_.add_creature(stats, beast.home.x, beast.home.y);
     const bool shown = b.shown;
     embody(beast.id, Kin::Beast, u, beast.home, host_.drives).shown = shown;
     beast.life = Life::Up;
-    beast.speed = stats.speed;
     beast.helpers.clear();
     beast.anchor = beast.home;
     beast.stirred = now();
+    beast.strayed = -1;
     return true;
 }
 
 bool Realm::spawn(size_t at, Den& den) {
     const Camp& c = lairs_[at].camp;
+    const size_t place = size_t(&den - lairs_[at].dens.data());
     Beast beast;
     beast.id = ++last_;
     beast.camp = int(at);
-    beast.creature = c.creature;
+    beast.creature = c.member(place);
     beast.zone = c.zone;
     // Endormir puis réveiller un camp ne retire pas ses variantes au sort : seule une victoire le fait.
-    if (den.variant.empty()) den.variant = library.loot.pick_variant(rng_, c.creature);
+    if (den.variant.empty()) den.variant = library.loot.pick_variant(rng_, beast.creature);
     beast.variant = den.variant;
-    if (const Variant* v = library.loot.variant(c.creature, beast.variant)) beast.loot_mult = v->loot_mult;
-    // Répartition régulière sur le disque : la racine évite l'amas au centre.
-    const double angle = rng_.next() * 2 * kPi, reach = std::sqrt(rng_.next()) * c.radius;
-    beast.home = {c.x + reach * std::cos(angle), c.y + reach * std::sin(angle), c.z};
+    if (c.prowls()) {
+        beast.home = spot(library.nights.station(path(lairs_[at]), place));
+    } else {
+        // Répartition régulière sur le disque : la racine évite l'amas au centre.
+        const double angle = rng_.next() * 2 * kPi, reach = std::sqrt(rng_.next()) * c.radius;
+        beast.home = {c.x + reach * std::cos(angle), c.y + reach * std::sin(angle), c.z};
+    }
     if (host_.ground) {
         Spot found = host_.ground(beast.home);
         if (sane(found)) beast.home = found;
@@ -733,7 +770,14 @@ void Realm::fallen(int uid) {
     beast.until = now() + rules_.corpse;
     if (beast.camp < 0) return;
     Lair& lair = lairs_[size_t(beast.camp)];
-    for (auto& den : lair.dens) if (den.beast == id) den = {0, now() + lair.camp.respawn, ""};
+    for (auto& den : lair.dens) if (den.beast == id) den = {0, lair.camp.prowls() ? kNever : now() + lair.camp.respawn, ""};
+    if (lair.camp.prowls()) {
+        // Une meute dont plus rien ne reste dehors a fini sa nuit. Les habitants peuvent l'apprendre : la zone respire.
+        const size_t due = wanted(lair);
+        lair.spent = true;
+        for (size_t d = 0; d < lair.dens.size(); ++d) lair.spent &= !lair.dens[d].beast && (d >= due || lair.dens[d].ready >= kNever);
+        if (lair.spent) note("pack", b.at).what = lair.camp.key;
+    }
     Remains left;
     left.at = b.at;
     left.until = now() + rules_.remains_hold;
@@ -874,11 +918,166 @@ void Realm::translate() {
     }
 }
 
-// Une fois par seconde : sommeil des camps, lieux traversés, conversations quittées.
+// ---------------------------------------------------------------- la nuit
+
+int Realm::prowling(const std::string& zone) const { return epoch > 0 && sky ? library.nights.prowling(world_seed, zone, clock()) : 0; }
+
+int Realm::moons(const Beast& beast) const {
+    auto zone = moons_.find(beast.zone);
+    auto species = library.creatures.find(beast.creature);
+    return beast.camp >= 0 && zone != moons_.end() && species != library.creatures.end() && species->second.hunts() ? zone->second : 0;
+}
+
+size_t Realm::wanted(const Lair& lair) const {
+    auto zone = moons_.find(lair.camp.zone);
+    if (lair.spent || zone == moons_.end() || !library.nights.out(zone->second, lair.rank, lair.peers)) return 0;
+    return std::min(lair.dens.size(), size_t(library.nights.levels[zone->second].beasts));
+}
+
+night::Step Realm::path(const Lair& lair) const {
+    return library.nights.pack_at(world_seed, night_, lair.camp.key, lair.loop, double(clock() - library.nights.nightfall(night_)) / 1000 - lair.lag);
+}
+
+bool Realm::alone(const Spot& at, double radius) const {
+    for (auto& h : heroes_) if (const Body* b = body(h.first); b && flat(b->at, at) < radius) return false;
+    return true;
+}
+
+std::vector<Pack> Realm::packs() const {
+    std::vector<Pack> out;
+    for (auto& lair : lairs_) {
+        if (!lair.camp.prowls()) continue;
+        const size_t due = wanted(lair);
+        Pack p;
+        for (size_t d = 0; d < lair.dens.size(); ++d) {
+            const Unit* u = unit(lair.dens[d].beast);
+            p.alive += lair.dens[d].beast || (d < due && lair.dens[d].ready < kNever);
+            p.fighting |= u && !u->threat.empty();
+        }
+        if (!p.alive) continue;
+        p.key = lair.camp.key;
+        p.zone = lair.camp.zone;
+        p.at = spot(path(lair).at);
+        p.moons = due ? moons_.at(lair.camp.zone) : 0;
+        out.push_back(p);
+    }
+    return out;
+}
+
+// La veille, l'humeur de chaque zone, le rang de chaque meute, et la force des bêtes au repos.
+void Realm::vigil() {
+    const night::Night& law = library.nights;
+    if (const night::Watch hour = watch(); hour != watch_) {
+        watch_ = hour;
+        note("watch", shrine).what = law.hours[int(hour)].id;
+    }
+    if (const int64_t tonight = night::Night::night_of(clock()); tonight != night_) {
+        night_ = tonight;
+        ranked_ = false;
+        for (auto& lair : lairs_) if (lair.camp.prowls()) {
+            lair.lag = 0;
+            lair.spent = false;
+            for (auto& den : lair.dens) den.ready = 0;
+        }
+    }
+    if (!ranked_) {
+        ranked_ = true;
+        std::map<std::string, std::pair<std::vector<std::string>, std::vector<size_t>>> zones;
+        for (size_t i = 0; i < lairs_.size(); ++i) if (lairs_[i].camp.prowls()) {
+            auto& z = zones[lairs_[i].camp.zone];
+            z.first.push_back(lairs_[i].camp.key);
+            z.second.push_back(i);
+        }
+        for (auto& z : zones) {
+            const std::vector<int> ranks = night::Night::ranks(world_seed, night_, z.second.first);
+            for (size_t k = 0; k < ranks.size(); ++k) {
+                lairs_[z.second.second[k]].rank = ranks[k];
+                lairs_[z.second.second[k]].peers = int(ranks.size());
+            }
+        }
+    }
+    moons_.clear();
+    for (auto& z : law.zones) if (const int n = prowling(z.id)) moons_[z.id] = n;
+    for (auto& row : beasts_) {
+        Unit* u = fight_.find(bodies_[row.first].uid);
+        if (!u || row.second.life != Life::Up || !u->threat.empty() || u->engaged >= 0 || u->acting || row.second.moons == moons(row.second)) continue;
+        Stats stats;
+        row.second.moons = moons(row.second);
+        if (mold(row.second, stats)) dress(*u, stats);
+    }
+}
+
+// Chaque bête au repos tient sa place autour du point qui suit la boucle. Un combat arrête la marche : ce qu'elle y perd s'ajoute
+// à `lag`, et la meute repart d'où elle était.
+void Realm::prowl() {
+    const night::Night& law = library.nights;
+    for (auto& lair : lairs_) {
+        if (!lair.awake || !lair.camp.prowls()) continue;
+        Id first = 0;
+        bool held = false;
+        for (auto& den : lair.dens) {
+            auto it = beasts_.find(den.beast);
+            if (it == beasts_.end()) continue;
+            const Unit* u = unit(den.beast);
+            const bool fights = u && !u->threat.empty();
+            if (fights && !first && u->focus) first = den.beast;
+            held |= !u || fights || flat(bodies_[den.beast].at, it->second.home) > law.wait;
+        }
+        // Un cri, puis les autres arrivent : on a le temps de comprendre qu'on ne se battra pas contre une seule bête.
+        const int prey = first ? unit(first)->focus : 0;
+        if (!first) lair.called = -1;
+        else if (lair.called < 0) {
+            lair.called = now();
+            Note& n = note("call", bodies_[first]);
+            n.by = id_of(prey);
+            n.what = lair.camp.key;
+        }
+        const bool rally = first && now() - lair.called >= law.call_after;
+        if (held) lair.lag += dt_;
+        const night::Step step = path(lair);
+        for (size_t d = 0; d < lair.dens.size(); ++d) {
+            auto it = beasts_.find(lair.dens[d].beast);
+            if (it == beasts_.end()) continue;
+            Beast& beast = it->second;
+            Body& b = bodies_[it->first];
+            Unit* u = fight_.find(b.uid);
+            if (!u || !u->threat.empty() || u->acting) continue;
+            if (rally && flat(b.at, bodies_[first].at) <= law.call) { u->threat[prey] = 1; continue; }
+            beast.home = spot(law.station(step, d));
+            u->hx = beast.home.x;
+            u->hy = beast.home.y;
+            const double gap = flat(b.at, beast.home);
+            if (gap <= law.wait) beast.strayed = -1;
+            else if (beast.strayed < 0) beast.strayed = now();
+            else if (now() - beast.strayed > rules_.stuck) { go_home(beast, b); continue; }
+            const double dx = gap > 1e-6 ? (beast.home.x - b.at.x) / gap : 0, dy = gap > 1e-6 ? (beast.home.y - b.at.y) / gap : 0;
+            if (b.driven) {  // l'hôte la mène : il connaît les murs
+                u->wx = gap > .3 ? dx : 0;
+                u->wy = gap > .3 ? dy : 0;
+                continue;
+            }
+            const double stride = std::min(gap, pace(it->first) * dt_);
+            if (stride < 1e-9) continue;
+            u->x = b.at.x += dx * stride;
+            u->y = b.at.y += dy * stride;
+            b.at.z += (beast.home.z - b.at.z) * stride / gap;
+            b.vx = dx * stride / dt_;
+            b.vy = dy * stride / dt_;
+            u->fx = b.fx = dx;
+            u->fy = b.fy = dy;
+        }
+    }
+}
+
+// Une fois par seconde : la nuit, le sommeil des camps, lieux traversés, conversations quittées.
 void Realm::scan() {
+    vigil();
     for (size_t i = 0; i < lairs_.size(); ++i) {
         Lair& lair = lairs_[i];
-        const Spot center{lair.camp.x, lair.camp.y, lair.camp.z};
+        const bool prowls = lair.camp.prowls();
+        const size_t due = prowls ? wanted(lair) : lair.dens.size();
+        if (!due && !lair.awake) continue;
+        const Spot center = prowls ? spot(path(lair).at) : Spot{lair.camp.x, lair.camp.y, lair.camp.z};
         const double range = (lair.awake ? rules_.sleep : rules_.wake) + lair.camp.radius;
         bool close_by = false;
         for (auto& h : heroes_) {
@@ -887,7 +1086,20 @@ void Realm::scan() {
         }
         if (close_by) {
             lair.awake = true;
-            for (auto& den : lair.dens) if (!den.beast && now() >= den.ready) spawn(i, den);
+            for (size_t d = 0; d < lair.dens.size(); ++d) {
+                Den& den = lair.dens[d];
+                if (d < due) {
+                    // Rien ne surgit sous les yeux de quelqu'un : une bête de meute attend d'être assez loin.
+                    if (!den.beast && now() >= den.ready && (!prowls || alone(spot(library.nights.station(path(lair), d)), library.nights.shy))) spawn(i, den);
+                    continue;
+                }
+                // La veille n'en veut plus : elle s'éclipse dès que personne n'est là pour la voir, et au grand jour quoi qu'il arrive.
+                const Unit* u = unit(den.beast);
+                if (!u || !u->threat.empty() || u->engaged >= 0 || (watch_ != night::Watch::Day && !alone(bodies_[den.beast].at, library.nights.shy))) continue;
+                drop(den.beast);
+                beasts_.erase(den.beast);
+                den.beast = 0;
+            }
             continue;
         }
         if (!lair.awake) continue;
@@ -1069,6 +1281,7 @@ void Realm::step() {
         b.fx = u->fx;
         b.fy = u->fy;
     }
+    prowl();
     lives();
 }
 
