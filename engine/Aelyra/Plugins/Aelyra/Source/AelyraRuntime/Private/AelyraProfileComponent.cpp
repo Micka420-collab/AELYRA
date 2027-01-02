@@ -110,7 +110,7 @@ void UAelyraProfileComponent::Survey(const UAelyraRealmSubsystem& Zone, const ae
 	{
 		const aelyra::Bundle& Left = Row.second;
 		const bool bMine = Left.owner == Hero.record->key;
-		if (!Realm.unties(Hero.id, Left) || (!bMine && FMath::Hypot(Left.at.x - Here.x, Left.at.y - Here.y) > Sight)) continue;
+		if (!Realm.unties(Hero.id, Left) || (!bMine && FVector2D(Left.at.x - Here.x, Left.at.y - Here.y).Size() > Sight)) continue;
 		FAelyraBundle& One = Found.AddDefaulted_GetRef();
 		One.Id = Row.first;
 		One.At = ToVector(Left.at);
