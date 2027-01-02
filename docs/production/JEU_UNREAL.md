@@ -39,17 +39,34 @@ Le personnage bouge chez son joueur sans attendre, et le serveur refait chacun d
 - **Une image de plus de 125 millisecondes** est recalée une fois par Unreal, qui compte alors moins de temps chez le joueur que chez le serveur : 22 cm mesurés pour une image de 300 millisecondes, au pas ralenti.
 - **Contre une horloge accélérée**, Unreal a un contrôle en deux réglages, éteints par défaut : `bMovementTimeDiscrepancyDetection` voit l'écart, `bMovementTimeDiscrepancyResolution` le corrige. Il faut les deux. Le projet du dépôt les allume dans `Config/DefaultGame.ini` ; un autre projet doit reprendre cette partie. Le plugin et l'outil de copie préviennent si elle manque.
 
+- **Une technique part sans attendre.** Le corps de celui qui appuie commence son geste tout de suite ; le serveur juge, et s'il refuse, le geste s'arrête et l'écran dit pourquoi. Aucun dégât, aucun coût et aucune recharge ne se décident chez le joueur.
+- **Une touche pressée un peu trop tôt compte.** Elle est gardée le temps écrit dans `realm.json`, puis rejouée une seule fois. Un saut demandé juste après avoir quitté un bord part encore, et un saut demandé juste avant de toucher le sol part à l'arrivée.
+
 Le serveur place lui-même la caméra de chaque joueur : un client ne peut pas se faire envoyer ce qui se passe ailleurs sur la carte.
 
 ## Où brancher les animations, les effets et les écrans
 
-- **Animations** : dériver le Blueprint d'animation de `UAelyraAnimInstance` (vitesse, course, chute, élan, garde, technique en cours).
+- **Animations** : `UAelyraAnimInstance` fait bouger le corps toute seule, ou termine un Blueprint d'animation qui en dérive (voir « Le corps »). Elle dit aussi ce qui se passe : vitesse, course, chute, élan, garde, geste montré et sa seconde, pied qui porte.
 - **Effets et sons** : remplir un `UAelyraPresentation`, une table « fait » → montage, effet, son. `damage.fire` se cherche avant `damage`. Rien n'est joué si la table est vide.
 - **Posture** : `Poise` va de 0 à 100 ; à 100, la créature s'ouvre jusqu'à `OpenUntil`, et `IsOpen()` le dit à tous. L'écran d'essai la montre sous la vie de la cible, en or quand elle est ouverte.
 - **Zones de danger** : `UAelyraCombatComponent.Casting` donne la technique en préparation, son début, sa fin, sa direction et l'endroit où elle tombera ; `Grounds` donne les sols qui agissent encore, y compris à un joueur arrivé après.
 - **Créatures** : une classe par créature dans Paramètres du projet > Jeu > AELYRA.
 - **Objets d'une carte** : poser `UAelyraInteractableComponent` sur un acteur dont la case Replicates est cochée, ou lister le lieu dans `design/data/places.json`.
 - **Écrans** : `UAelyraProfileComponent` (sac, or, quêtes, dialogue) et `UAelyraCombatComponent` (vie, endurance, recharges). L'écran d'essai `AAelyraHUD` est fait pour être remplacé.
+
+## Le corps
+
+Le squelette est celui du mannequin d'Unreal, 89 os ; les héros d'AELYRA auront le même. Le calcul est en C++ sans moteur, essayé hors d'Unreal, puis posé sur les os par `UAelyraAnimInstance`.
+
+- **Les gestes** viennent des fiches de `design/vfx/gestes` et `design/vfx/postures`, celles que l'outil `tools/vfx/gestes.py` écrit et dessine. `native/gesture` les relit et donne la même pose que l'outil : l'essai `tests/vfx/test_gestes_natifs.py` compare les deux. Le moment du coup est toujours celui des données de combat ; la préparation s'étire ou se resserre pour tomber juste.
+- **Un seul corps** (`gesture/performer.h`) réunit repos, garde, marche, course, gestes, esquive, saut, chute, coup reçu et mort, sans coupure de l'un à l'autre. Un geste interrompu se fond dans la suite.
+- **Les appuis** (`native/body`) : un pied posé ne glisse pas, suit la pente et monte les marches ; le bassin descend quand il le faut. Chaque pied cherche le sol par de courts rayons, jusqu'à 35 mètres de la caméra (`FeetRange`).
+- **Le poids** : le corps penche en freinant et en tournant, plie à l'atterrissage, recule sous un coup selon sa force et son sens. Cela ne se voit que sur le corps : la position, les touches et les dégâts n'en dépendent jamais.
+- **Rien ne traverse le corps** : les poignets s'écartent des jambes, du buste et de la tête, puis la main tourne pour que l'arme passe à côté. Il reste moins de 3 cm d'arme et de 1 cm de bras, mesurés sur toutes les techniques, à l'arrêt et en marchant.
+- **La mort** : après `FallAfter`, le corps tombe sous la physique d'Unreal, chez chaque joueur seulement ; il se relève en un fondu. La place du personnage pour le serveur ne change pas.
+- **L'arme** suit l'os `WeaponBone` : Z vers la pointe, X vers le tranchant.
+
+Le joueur n'attend jamais le corps : le calcul regarde ce que le jeu a décidé et le montre.
 
 ## Touches
 
@@ -70,16 +87,16 @@ python -m unittest discover -s tests/zone -t .
 python -m unittest discover -s tests/story -t .
 ```
 
-`.github/workflows/zone-validation.yml` lance en plus `realm_test` (la tranche entière avec les cinq classes), `guard_test` (triche, quêtes, bourse, données abîmées), `rules_test` (une règle, un essai), `promises_test` (ce que la zone promet à chaque joueur : gains versés une fois, potions, corps, sol, nouvelles, données incohérentes), `belt_test` (fioles, remèdes et gardes), `techniques_test` (les quarante techniques, à chaque rang et avec chaque mutation, mesurées contre les données ; les quinze départs ; la touche pressée en avance ; les gestes), avec g++, Clang et les détecteurs d'erreurs de mémoire. La mesure de charge ne tourne qu'avec g++.
+`.github/workflows/zone-validation.yml` lance en plus `realm_test` (la tranche entière avec les cinq classes), `guard_test` (triche, quêtes, bourse, données abîmées), `rules_test` (une règle, un essai), `promises_test` (ce que la zone promet à chaque joueur : gains versés une fois, potions, corps, sol, nouvelles, données incohérentes), `belt_test` (fioles, remèdes et gardes), `body_test`, `gesture_test` et `performer_test` (pieds, pentes, escaliers, gestes, ce qui traverse le corps), `aim_test` et `beats_test` (visée, suite des gestes), `techniques_test` (les quarante techniques, à chaque rang et avec chaque mutation, mesurées contre les données ; les quinze départs ; la touche pressée en avance ; les gestes), avec g++, Clang et les détecteurs d'erreurs de mémoire. La mesure de charge ne tourne qu'avec g++.
 
-Dans Unreal 5.9 : ouvrir `engine/Aelyra/Aelyra.uproject` (compilateur : Visual Studio 2022). Sans carte, le serveur pose un sol d'essai, une personne, une porte, un coffre et trois crabes. Les essais automatiques s'appellent `Aelyra.*` dans la fenêtre Session Frontend ; ceux du réseau font tourner un serveur et deux joueurs, avec du retard, des paquets perdus et des images qui sautent.
+Dans Unreal 5.9 : ouvrir `engine/Aelyra/Aelyra.uproject` (compilateur : Visual Studio 2022). Sans carte, le serveur pose un sol d'essai, une personne, une porte, un coffre et trois crabes. Les essais automatiques s'appellent `Aelyra.*` dans la fenêtre Session Frontend ; ceux du réseau font tourner un serveur et deux joueurs, avec du retard, des paquets perdus et des images qui sautent. `Aelyra.Terrain` monte et descend pentes et escaliers, saute et esquive ; `Aelyra.Corps` joue chaque technique sur le mannequin du tutoriel d'Unreal et compare les os au calcul. Le sol d'essai a deux pentes, un escalier et un bloc.
 
 Pour un autre projet : `python -m tools.unreal.pack_plugin <dossier du projet>` copie le plugin avec ses règles et ses données. L'outil refuse d'écraser une copie modifiée sur place. Si la copie est coupée en route, par un disque plein ou un fichier que tient Unreal, la même commande la reprend. Le plugin porte son propre `.gitattributes` : sans lui, Git pourrait changer les fins de ligne et l'outil croirait la copie modifiée.
 
 ## Limites
 
 - **Rien n'est enregistré sur disque.** Arrêter le serveur efface les personnages, comme décidé tant que le jeu n'est pas plus complet.
-- Aucune animation, aucun effet, aucun son : seulement les points où les brancher. Aucun contenu Fab, Paragon ou Epic n'est dans le dépôt.
+- Aucun effet et aucun son : seulement les points où les brancher. Les corps des cinq héros, leurs armes et leurs capes ne sont pas dans le plugin. Aucun contenu Fab, Paragon ou Epic n'est dans le dépôt.
 - Les données ne disent pas combien d'expérience rapporte un combat ou une quête. Le niveau ne monte donc pas tout seul.
 - Les touches sont écrites dans le code : aucun écran ne permet encore de les changer. La manette ne sert que dans les menus ; on ne peut ni marcher ni se battre avec elle.
 - Pas encore de groupes, de duels, de montures, d'usure ni de ramassage dans la zone. La fatigue de chasse et la bourse y sont.
@@ -90,4 +107,5 @@ Pour un autre projet : `python -m tools.unreal.pack_plugin <dossier du projet>` 
 - Un joueur coupé retrouve son nom et sa place, même si la partie est pleine.
 - Un nom de joueur s'écrit en lettres latines, accentuées ou non, avec chiffres, espace, apostrophe et trait d'union, 20 caractères au plus. Les autres alphabets sont retirés tant qu'aucun contrôle ne distingue leurs lettres jumelles.
 - Les installations d'Unreal venues du lanceur Epic ne savent pas construire de serveur dédié. Il faudra le moteur compilé depuis ses sources.
+- Sur des marches de 20 cm à 30 images par seconde, le bout d'un pied peut entrer de 13 cm dans le nez d'une marche pendant une image. Dans des suites de gestes jouées au hasard, l'arme peut frôler le corps de 8 cm.
 - La charge est mesurée hors d'Unreal : 100 joueurs et 300 créatures demandent 0,8 ms par pas en médiane sur une machine de développement. Le coût du réseau et des corps dans Unreal reste à mesurer.
