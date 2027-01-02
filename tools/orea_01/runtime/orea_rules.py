@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 from pathlib import Path
 import copy
+import math
 import os
 import json
 import tempfile
@@ -25,6 +26,26 @@ DESKS = {'MaisonBrume':(-168.24,13.32), 'MaisonBraise':(-156.30,14.87), 'MaisonS
 ARMES = {'aube':'Lame de l’Aube','marees':'Hache des marées','phenix':'Sabre du Phénix'}
 SOURCES = {'aube':None,'marees':'escale','phenix':'coffre'}
 SLOTS = 3
+
+def hinge(tags, yaw=0.):
+    """Gonds d'une porte : lacet fermé, angle d'ouverture, charnière en cm derrière le pivot.
+
+    L'étiquette « Battant=degrés,cm » les donne ; sans elle, la porte est celle des trois premières maisons."""
+    for tag in tags:
+        if tag.startswith('Battant='):
+            opening, back = (float(x) for x in tag[8:].split(','))
+            if not abs(opening) <= 180. or not 0. <= back <= 100.:
+                raise ValueError('Battant refusé : ' + tag)
+            return yaw, opening, back
+    return 0., -176., 37.
+
+def swing_door(hinge, q):
+    """Décalage x, y en cm et lacet d'une porte ouverte à la fraction q, freinée au départ et à l'arrivée."""
+    closed, opening, back = hinge
+    angle = opening*q*q*(3.-2.*q)
+    a, c = math.radians(angle), math.radians(closed)
+    x, y = -back*math.sin(a), -back*(1.-math.cos(a))
+    return x*math.cos(c)-y*math.sin(c), x*math.sin(c)+y*math.cos(c), closed+angle
 
 def available(taken, arme):
     return type(arme) is str and arme in SOURCES and (SOURCES[arme] is None or SOURCES[arme] in taken)
@@ -67,11 +88,15 @@ def check(d):
     require(isinstance(taken, list) and all(type(k)==str and k in DROPS for k in taken) and len(set(taken))==len(taken))
     require(available(taken,d['arme']))
     require(type(d['plans']) is dict and set(d['plans'])<=set(homes))
-    for key,plans in d['plans'].items():
+    from orea_mobilier import reprise
+    for key,plans in list(d['plans'].items()):
         require(type(plans) is dict and set(plans)=={'actif','configs'})
         require(type(plans['actif']) is int and plans['actif'] in range(SLOTS))
         require(type(plans['configs']) is list and len(plans['configs'])==SLOTS)
-        for config in plans['configs']:
+        configs=[reprise(config,key) for config in plans['configs']]         # en mémoire : le fichier reste intact
+        if any(a is not b for a,b in zip(configs,plans['configs'])):
+            d={**d,'plans':{**d['plans'],key:{**plans,'configs':configs}}}
+        for config in configs:
             validate_layout(config,key)
     expected = initial()['sac']
     for k in taken:

@@ -40,6 +40,8 @@ class Works:
         self.w.assign(self.raised, work_id, done + gold)
         self.w.assign(self.given, (work_id, self.account(actor)), mine + gold)
         self.w.assign(self.gifts, (work_id, actor), self.gifts.get((work_id, actor), 0) + gold)
+        if self.gifts[(work_id, actor)] >= self.r["name_from_gold"]:
+            self.w.fact(actor, "work", work_id)
         return gold
 
     def finished(self, work_id):

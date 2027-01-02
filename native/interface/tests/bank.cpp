@@ -139,7 +139,7 @@ void sharing(const Case& c) {
 void carry(const Case& c) {
     const std::string ore = "ore_fragment", first = "eight_centuries";
     std::vector<std::string> many;
-    for (auto& [id, item] : c.catalog.items) if (item.tradable && item.stack == 1 && id != first && many.size() < 40) many.push_back(id);
+    for (auto& [id, item] : c.catalog.items) if (item.tradable && item.stack == 1 && id != first && icon(id) == "Icones/" + id && many.size() < 40) many.push_back(id);      // ici l'image dit l'objet : une pièce trempée emprunte celle d'une autre
     check(many.size() == 40 && c.catalog.items.count(first) == 1, "assez d'objets pour défiler");
     std::map<std::string, long long> bag;
     for (auto& id : many) bag[id] = 1;

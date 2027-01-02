@@ -1,0 +1,27 @@
+name: Musique et sons
+on:
+  push:
+    branches: [main]
+    paths: ['design/audio/**', 'design/data/**', 'tools/audio/**', 'tests/audio/**', 'assets/library/**', '.github/workflows/audio-validation.yml']
+  pull_request:
+    paths: ['design/audio/**', 'design/data/**', 'tools/audio/**', 'tests/audio/**', 'assets/library/**', '.github/workflows/audio-validation.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  musique:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # Dépôt au format SHA-256 : checkout v6.0.3 est la première version qui le prend en charge.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --disable-pip-version-check numpy==2.5.5 scipy==1.18.1 numba==0.68.1 soundfile==0.14.0
+      - name: Chaque partition relue, l'arrivée à l'heure, les droits de chaque son, les réglages d'Unreal, un vrai rendu sans banque
+        run: python -m unittest discover -s tests/audio -v

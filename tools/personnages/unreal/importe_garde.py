@@ -4,7 +4,8 @@
 
     py "C:/chemin/importe_garde.py" "C:/chemin/garde-de-cendre"
 
-Tout est créé sous /Game/Orea/Personnages/Gardes. Aucun autre asset n'est modifié, enregistré ni supprimé : le
+Tout est créé sous /Game/Orea/Personnages/Gardes, sauf quatre petites images de micro-relief, communes à tous les
+personnages, qui vont dans /Game/Orea/Personnages/Commun. Aucun autre asset n'est modifié, enregistré ni supprimé : le
 squelette du garde actuel est seulement relu, et les nouveaux maillages s'y attachent. Relancer le script met à jour
 ses propres assets sans casser les références du niveau. Rien n'est enregistré si une vérification échoue. Le bilan
 est écrit dans Saved/Personnages/import-garde.json.
@@ -18,8 +19,10 @@ import sys
 import unreal as u
 
 DOSSIER = "/Game/Orea/Personnages/Gardes"
+COMMUN = "/Game/Orea/Personnages/Commun"                        # le micro-relief sert à tous les personnages
 ACTUEL = "/Game/Orea/Acteurs/SK_GardeCendre/SK_GardeCendre"     # donne le squelette et le corps physique
 JEUX = ("Corps", "Armure", "Casque")
+MICRO = ("Etoffe", "Cuir", "Metal", "Cendre")                   # rouge, vert, bleu de la couleur de sommet, puis rien
 # part de l'écran où chaque niveau commence : environ 7, 14 et 36 mètres avec un champ de 90 degrés
 ECRAN = (1.0, 0.30, 0.15, 0.06)
 BRAISE = 14.0                              # intensité des braises, à régler sur l'exposition du niveau
@@ -76,17 +79,20 @@ def lit_rapport(dossier):
             raise ValueError(f"nom de fichier refusé : {nom}")
         if empreinte(os.path.join(dossier, nom)) != attendu:
             raise ValueError(f"{nom} est incomplet ou modifié")
+    for k in MICRO:
+        if f"T_Detail_{k}.png" not in r["sha256"] or k not in r.get("micro_relief", {}).get("classes", {}):
+            raise ValueError(f"le rapport ne décrit pas le micro-relief {k} : relance personnages.produire")
     return r
 
 
-def tache(fichier, nom, options=None, fabrique=None):
+def tache(fichier, nom, options=None, fabrique=None, dossier=DOSSIER):
     t = u.AssetImportTask()
-    for k, v in dict(filename=fichier, destination_path=DOSSIER, destination_name=nom, automated=True, replace_existing=True,
+    for k, v in dict(filename=fichier, destination_path=dossier, destination_name=nom, automated=True, replace_existing=True,
                      replace_existing_settings=True, save=False, options=options, factory=fabrique).items():
         if v is not None:
             t.set_editor_property(k, v)
     u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([t])
-    a = u.load_asset(f"{DOSSIER}/{nom}")
+    a = u.load_asset(f"{dossier}/{nom}")
     if a is None:
         raise RuntimeError(f"{nom} n'a pas été importé")
     return a
@@ -123,6 +129,23 @@ def textures(dossier):
     return r
 
 
+def micro_relief(dossier):
+    """Quatre images carrelables : pente dans le rouge et le vert, creux et bosses dans le bleu. Ce ne sont pas des couleurs."""
+    r = {}
+    for k in MICRO:
+        nom = f"T_Detail_{k}"
+        t = tache(os.path.join(dossier, nom + ".png"), nom, dossier=COMMUN)
+        # la compression des normales jetterait le bleu ; BC7 garde les trois canaux
+        t.set_editor_property("compression_settings", u.TextureCompressionSettings.TC_BC7)
+        t.set_editor_property("srgb", False)
+        t.set_editor_property("lod_group", u.TextureGroup.TEXTUREGROUP_CHARACTER_NORMAL_MAP)
+        t.set_editor_property("flip_green_channel", False)
+        t.set_editor_property("never_stream", True)           # un tiers de mégaoctet, toujours présent : pas de flou en approchant
+        r[k] = t
+    note(f"{len(r)} images de micro-relief dans {COMMUN}")
+    return r
+
+
 # ---- matières --------------------------------------------------------------------------------------------------
 RAMPE = """float a = saturate(A);
 float3 c = lerp(float3(0, 0, 0), float3(0.10, 0.004, 0.0), saturate(a / 0.10));
@@ -133,6 +156,18 @@ float souffle = 1.0 - S * (0.5 + 0.5 * sin(T * 1.9 + 11.0 * a));
 return c * a * B * souffle;"""
 TEINTE = """float l = dot(C, float3(0.2126, 0.7152, 0.0722));
 return lerp(C, K * (l * 1.8 + 0.55), saturate(A * F));"""
+
+
+# une pièce n'a qu'un micro-relief : rouge étoffe, vert cuir, bleu métal, noir cendre. Blanc : maillage sans couleur de
+# sommet, donc sans détail. Là où l'image peint du métal sur un cuir ou une étoffe, un rivet par exemple, c'est le grain du
+# métal qui vaut. L'alpha dit de combien l'îlot a été tourné dans l'image du personnage : la pente tourne avec lui.
+DETAIL = """float s = Sommet.r + Sommet.g + Sommet.b;
+float4 w = lerp(float4(Sommet.rgb, 1.0 - s), float4(0, 0, 1, 0), Fer) * step(s, 1.5);
+float3 k = ForceEtoffe.rgb * w.r + ForceCuir.rgb * w.g + ForceMetal.rgb * w.b + ForceCendre.rgb * w.a;
+float3 d = (Etoffe.rgb * w.r + Cuir.rgb * w.g + Metal.rgb * w.b + Cendre.rgb * w.a) * 2.0 - 1.0;
+float a = Tours * 6.2831853;
+float2 pente = float2(cos(a) * d.x + sin(a) * d.y, cos(a) * d.y - sin(a) * d.x);
+return float4(pente * k.x, 0.5 * d.z * k.y, 0.5 * d.z * k.z) * Force * saturate((Fin - Profondeur) / max(Fin - Debut, 1.0));"""
 
 
 class Graphe:
@@ -169,17 +204,45 @@ class Graphe:
     def scalaire(self, nom, valeur):
         return self.noeud(u.MaterialExpressionScalarParameter, -1100, parameter_name=nom, default_value=valeur)
 
-    def code(self, texte, description, entrees):
+    def code(self, texte, description, entrees, rend="CMOT_FLOAT3"):
         liste = []
         for nom in entrees:
             e = u.CustomInput()
             e.set_editor_property("input_name", nom)
             liste.append(e)
         n = self.noeud(u.MaterialExpressionCustom, -500, code=texte, description=description, inputs=liste,
-                       output_type=u.CustomMaterialOutputType.CMOT_FLOAT3)
+                       output_type=getattr(u.CustomMaterialOutputType, rend))
         for nom, (de, sortie) in entrees.items():
             self.lie(de, sortie, n, nom)
         return n
+
+    def detail(self, micro, reglages, orm):
+        """Micro-relief : (pente x, pente y, écart de rugosité, écart de couleur), nul aux qualités basse et moyenne."""
+        uv = self.noeud(u.MaterialExpressionTextureCoordinate, -1500, coordinate_index=1)
+        sommet = self.noeud(u.MaterialExpressionVertexColor, -1100)
+        entrees = {"Sommet": (sommet, ""), "Tours": (sommet, "A"), "Fer": (orm, "B"),
+                   "Profondeur": (self.noeud(u.MaterialExpressionPixelDepth, -1100), ""),
+                   "Force": (self.scalaire("DetailForce", 1.0), ""), "Debut": (self.scalaire("DetailDebut", reglages["distance_cm"][0]), ""),
+                   "Fin": (self.scalaire("DetailFin", reglages["distance_cm"][1]), "")}
+        for k in MICRO:
+            t = self.texture(f"Detail{k}", micro[k], u.MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR)
+            self.lie(uv, "", t, "")                              # première entrée : les coordonnées
+            f = reglages["classes"][k]
+            v = self.noeud(u.MaterialExpressionVectorParameter, -1100, parameter_name=f"Detail{k}Force",
+                           default_value=u.LinearColor(f["normale"], f["rugosite"], f["couleur"], 1.0))
+            entrees.update({k: (t, "RGB"), f"Force{k}": (v, "")})
+        d = self.code(DETAIL, "Micro-relief", entrees, "CMOT_FLOAT4")
+        # le moteur ne calcule que la branche de la qualité choisie : les machines modestes ne lisent aucune image de plus
+        rien = self.code("return float4(0, 0, 0, 0);", "Sans micro-relief", {}, "CMOT_FLOAT4")
+        q = self.noeud(u.MaterialExpressionQualitySwitch, -300)
+        noms = [str(x) for x in self.lib.get_material_expression_input_names(q)]
+        self.lie(d, "", q, "Default")
+        for nom in ("Low", "Medium"):
+            if nom in noms:
+                self.lie(rien, "", q, nom)
+            else:
+                averti(f"{self.nom} : pas de qualité {nom}, le micro-relief y reste actif")
+        return q
 
     def fini(self):
         rendu = self.lib.recompile_material(self.m)          # la liste des erreurs selon la version, sinon rien
@@ -188,7 +251,7 @@ class Graphe:
         return self.m
 
 
-def maitres(tx):
+def maitres(tx, micro, reglages):
     S, P = u.MaterialSamplerType, u.MaterialProperty
     r = {}
     for nom, teintee in (("M_Garde_Braise", False), ("M_Garde_Teinte", True)):
@@ -197,31 +260,34 @@ def maitres(tx):
         bc = g.texture("BC", tx[jeu, "BC"], S.SAMPLERTYPE_COLOR)
         n = g.texture("N", tx[jeu, "N"], S.SAMPLERTYPE_NORMAL)
         orm = g.texture("ORM", tx[jeu, "ORM"], S.SAMPLERTYPE_MASKS)
-        g.sort(n, "RGB", P.MP_NORMAL)
+        d = g.detail(micro, reglages, orm)
+        # la pente du détail s'ajoute à celle de la texture : la forme reste, la matière devient nette
+        g.sort(g.code("return normalize(float3(N.xy + D.xy, N.z));", "Normale", {"N": (n, "RGB"), "D": (d, "")}), "", P.MP_NORMAL)
         g.sort(orm, "R", P.MP_AMBIENT_OCCLUSION)
         if teintee:
             # l'alpha dit où la peinture du casque tient encore : la teinte s'arrête là où le fer est à nu
             k = g.noeud(u.MaterialExpressionVectorParameter, -1100, parameter_name="Teinte", default_value=u.LinearColor(0.045, 0.10, 0.24, 1.0))
             force = g.scalaire("Force", 0.0)
-            c = g.code(TEINTE, "Teinte du casque", {"C": (bc, "RGB"), "A": (bc, "A"), "K": (k, ""), "F": (force, "")})
-            g.sort(c, "", P.MP_BASE_COLOR)
+            couleur = g.code(TEINTE, "Teinte du casque", {"C": (bc, "RGB"), "A": (bc, "A"), "K": (k, ""), "F": (force, "")}), ""
             a = g.noeud(u.MaterialExpressionMultiply, -700)
             g.lie(bc, "A", a, "A")
             g.lie(force, "", a, "B")
-            for sortie, valeur, propriete in (("G", 0.52, P.MP_ROUGHNESS), ("B", 0.0, P.MP_METALLIC)):
-                l = g.noeud(u.MaterialExpressionLinearInterpolate, -400, const_b=valeur)
+            melange = {}
+            for sortie, valeur in (("G", 0.52), ("B", 0.0)):
+                l = melange[sortie] = g.noeud(u.MaterialExpressionLinearInterpolate, -400, const_b=valeur)
                 g.lie(orm, sortie, l, "A")
                 g.lie(a, "", l, "Alpha")
-                g.sort(l, "", propriete)
+            rugosite, metal = (melange["G"], ""), (melange["B"], "")
         else:
             # l'alpha porte la température : charbon, rouge sombre, orange, jaune
-            g.sort(bc, "RGB", P.MP_BASE_COLOR)
-            g.sort(orm, "G", P.MP_ROUGHNESS)
-            g.sort(orm, "B", P.MP_METALLIC)
+            couleur, rugosite, metal = (bc, "RGB"), (orm, "G"), (orm, "B")
             temps = g.noeud(u.MaterialExpressionTime, -1100)
             e = g.code(RAMPE, "Braise", {"A": (bc, "A"), "B": (g.scalaire("Braise", BRAISE), ""), "S": (g.scalaire("Souffle", 0.25), ""),
                                          "T": (temps, "")})
             g.sort(e, "", P.MP_EMISSIVE_COLOR)
+        g.sort(g.code("return C * (1.0 + D.w);", "Couleur", {"C": couleur, "D": (d, "")}), "", P.MP_BASE_COLOR)
+        g.sort(g.code("return saturate(R + D.z);", "Rugosité", {"R": rugosite, "D": (d, "")}, "CMOT_FLOAT1"), "", P.MP_ROUGHNESS)
+        g.sort(*metal, P.MP_METALLIC)
         r[nom] = g.fini()
     note("deux matières maîtresses écrites")
     return r
@@ -274,7 +340,8 @@ def options_fbx(squelette):
     for k, v in dict(normal_import_method=u.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS,        # les textures sont cuites pour ces normales
                      normal_generation_method=u.FBXNormalGenerationMethod.MIKK_T_SPACE, convert_scene=True, force_front_x_axis=False,
                      convert_scene_unit=False, import_mesh_lods=False, use_t0_as_ref_pose=False, update_skeleton_reference_pose=False,
-                     preserve_smoothing_groups=False, import_morph_targets=False).items():
+                     preserve_smoothing_groups=False, import_morph_targets=False,
+                     vertex_color_import_option=u.VertexColorImportOption.REPLACE).items():      # la couleur de sommet choisit le micro-relief
         d.set_editor_property(k, v)
     return o
 
@@ -375,6 +442,8 @@ def verifie(faits, rapport):
         sommets = [sous.get_num_verts(m, i) for i in range(sous.get_lod_count(m))]
         if len(sommets) != len(ECRAN) or any(a <= b for a, b in zip(sommets, sommets[1:])):
             refuse(f"{nom} : niveaux de détail inattendus, sommets {sommets}")
+        if not m.has_vertex_colors():
+            averti(f"{nom} : couleurs de sommet perdues à l'import, le micro-relief ne s'affichera pas")
         for s in ("lame_talon", "lame_pointe"):
             x = socket(m, s)
             if x is not None and str(x.get_editor_property("bone_name")) != rapport["arme"]["os"]:
@@ -397,11 +466,13 @@ def main(dossier):
     # Interchange recalcule les normales par défaut ; l'importateur FBX classique garde celles du fichier
     u.SystemLibrary.execute_console_command(monde, INTERCHANGE + " 0")
     try:
-        tx = textures(dossier)
-        tenues = instances(rapport, maitres(tx), tx)
+        tx, micro = textures(dossier), micro_relief(dossier)
+        tenues = instances(rapport, maitres(tx, micro, rapport["micro_relief"]), tx)
         faits = maillages(dossier, rapport, squelette, corps_physique, tenues)
         if verifie(faits, rapport):
             u.EditorAssetLibrary.save_directory(DOSSIER, only_if_is_dirty=False, recursive=True)
+            for k in MICRO:                               # une par une : d'autres personnages rangent aussi leurs assets ici
+                u.EditorAssetLibrary.save_asset(f"{COMMUN}/T_Detail_{k}", only_if_is_dirty=False)
             bilan["termine"] = True
             note("tout est enregistré sous " + DOSSIER)
         else:

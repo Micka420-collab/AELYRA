@@ -21,6 +21,7 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 - Environ 2,7 millions de triangles, prévus pour Nanite ; aucune version allégée.
 
 **Le port vivant : mouvement, sons, météo et habitants** (Reprendre et finir le travail d'Astra)
+- Joué dans l'éditeur le 2 janvier 2027, mais aucun journal d'Unreal n'est dans le dépôt.
 - Un pied glisse encore de 4,9 cm au pire appui ; marches, pentes, esquives et attaques en déplacement ne sont pas mesurées.
 - Après la pluie, le sol reprend trop vite son aspect sec, et la brume est trop blanche.
 - Personne n'a encore écouté les sons.
@@ -51,7 +52,8 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 
 **Les effets, les gestes et les sons d'attaque** (Créer les effets et animations d'attaque)
 - Jamais vus dans Unreal, ni mesurés sur une vraie carte graphique.
-- Trois techniques d'épée sur huit ont leurs effets ; les autres armes n'ont que leurs gestes.
+- Sept techniques ont leurs effets, trois d'épée et quatre de hache ; les autres n'ont que leurs gestes.
+- L'épée est encore rose, alors que Micka a choisi le vermillon.
 - Les sons ont été mesurés, jamais écoutés par une personne.
 
 **Les déplacements et les combats en C++ dans Unreal** (Programmer mouvements et combats en C++)
@@ -67,8 +69,12 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 - Le quai d'Unreal joue encore ses propres dialogues de prototype, pas ces quêtes.
 
 **La musique et les ambiances** (Créer la musique et les ambiances)
-- Personne n'a écouté 28 des 30 musiques.
+- Personne n'a encore écouté 39 des 41 musiques.
 - Rien ne joue encore dans Unreal : il manque le chef d'orchestre qui ouvre les couches selon la situation.
+
+**Les sons du jeu** (Télécharger les sons d'AELYRA)
+- Personne n'a encore écouté ces sons, et ils ne sont pas branchés dans Unreal.
+- Les fichiers audio vivent hors du dépôt : ici entrent les outils, les recettes, les licences et l'origine de chaque son.
 
 ## Donjons, monstres, objets et économie
 
@@ -77,7 +83,9 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 - Aucun écran n'est encore branché.
 
 **La boutique d'apparences** (Créer la boutique de skins payants)
-- Rien n'est branché au jeu, ni à un vrai paiement.
+- Modèle en Python, en mémoire : rien n'est branché au jeu, à un vrai paiement ni à une sauvegarde.
+- Les prix en euros et les bornes en or sont des propositions, tirées d'une année simulée avec des personnes artificielles.
+- La boutique est fermée : onze conditions restent à remplir avant de l'ouvrir.
 
 **Les diamants** (Créer les diamants pour objets rares)
 - Rien n'est dans Unreal ni dans le serveur multijoueur.
@@ -89,7 +97,6 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 
 **Les monstres et les boss** (Modeler les monstres et les boss)
 - Jamais vus dans Unreal : les images existantes sont des rendus Blender.
-- La version corrigée du crabe n'est pas encore dans main.
 
 **Les monstres de la nuit** (Faire apparaître des monstres plus durs la nuit)
 - Dureté réglée avec des joueurs artificiels, jamais avec de vraies personnes.
