@@ -5,9 +5,10 @@
     python tools/audio/aelyra_son.py rendre heaume_rouge maillons_entree --vers DOSSIER
     python tools/audio/aelyra_son.py livrer arrivee choix haltes --vers DOSSIER
     python tools/audio/aelyra_son.py midi le_serment --vers DOSSIER
+    python tools/audio/aelyra_son.py tables
     python tools/audio/aelyra_son.py banques --archives DOSSIER
 
-`liste`, `verifier` et `midi` ne demandent aucun enregistrement. Rendre demande les banques d'instruments et les prises de son,
+`liste`, `verifier`, `midi` et `tables` ne demandent aucun enregistrement. Rendre demande les banques d'instruments et les prises de son,
 qui ne sont pas dans le dépôt : variables AELYRA_BANQUES, AELYRA_SONS et AELYRA_PRISES, voir docs/production/MUSIQUE.md.
 """
 from __future__ import annotations
@@ -90,11 +91,17 @@ def main(arguments: list[str] | None = None) -> int:
             o.add_argument('--vers', type=Path, required=True)
         if nom in ('rendre', 'livrer'):
             o.add_argument('--processus', type=int, default=4)
+    ordres.add_parser('tables', help='réécrit ce que le chef d’orchestre du jeu sait de chaque pièce')
     o = ordres.add_parser('banques', help="les banques d'instruments : où les prendre, et si les archives sont les bonnes")
     o.add_argument('--archives', type=Path)
     a = lecteur.parse_args(arguments)
     if a.ordre == 'banques':
         return banques(a.archives)
+    if a.ordre == 'tables':
+        from audio import tables
+        tables.FICHIER.write_text(tables.texte(), encoding='utf-8')
+        print(f'{tables.FICHIER.name} réécrit')
+        return 0
     if a.ordre == 'livrer':
         from audio import livrer
         for i in a.ids:

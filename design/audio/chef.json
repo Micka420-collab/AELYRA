@@ -1,0 +1,65 @@
+{
+ "schema_version": 1,
+ "statut": "regles_essayees_hors_du_jeu",
+ "note": "Les règles du chef d'orchestre du jeu (native/audio). Les musiques et leurs couches viennent de musiques.json, écrit d'après les partitions. Un lieu sans musique prête n'est pas dans la liste : il garde ses bruits, et rien d'autre.",
+ "calme": {
+  "note": "Un calme joue ses tours, puis laisse la place à la nature. L'heure de chaque passage ne dépend que du lieu et de l'heure du serveur : deux joueurs côte à côte entendent la même chose au même instant. Les couches d'une forme s'ouvrent et se ferment en quarts de tour.",
+  "tours": 2, "silence_s": 90, "silence_min_s": 45,
+  "ouvre_s": 4, "ferme_s": 6, "change_de_lieu_s": 4, "lieu_stable_s": 3, "rejoindre_min_s": 25,
+  "lasse_apres": 3, "lasse_sur_s": 3600,
+  "formes": [
+   {"nom": "la promenade", "poids": 3, "couches": {"fond": [0, 8], "vie": [1, 8], "chant": [4, 8]}},
+   {"nom": "l'air d'abord", "poids": 2, "couches": {"fond": [0, 8], "chant": [0, 4], "vie": [4, 7]}},
+   {"nom": "presque rien", "poids": 1, "couches": {"fond": [0, 8], "chant": [4, 7]}}
+  ]
+ },
+ "nuit": {"note": "Heures du ciel. La couche de nuit remplace la vie et le chant.", "commence_h": 20.5, "pleine_h": 21, "finit_h": 5, "partie_h": 5.5},
+ "danger": {"note": "La musique ne dit jamais ce que le joueur ne peut pas voir : le jeu ne donne que les ennemis visibles.", "pres_m": 12, "loin_m": 40, "monte_s": 1.5, "descend_s": 6, "sans_peur_niveaux": 5},
+ "passage": {"repos_s": 3600, "silence_avant_s": 2, "silence_apres_s": 45, "au_calme_depuis_s": 20, "au_loin_apres_s": 180, "attendre_mieux_s": 1800},
+ "combat": {
+  "note": "La chaleur va de 0 à 1 : un ennemi ordinaire de son niveau donne 0,38, trois donnent 0,64.",
+  "attente_max_s": 1.2, "calme_tombe_s": 1.5, "tenue_s": 2.5, "reprise_s": 10, "entrees": 4, "silence_apres_s": 20,
+  "pouls": 0.15, "combat": 0.5, "chant": 0.68, "chant_apres_s": 35, "peril_vie": 0.35, "peril_passe_vie": 0.5
+ },
+ "boss": {"note": "L'équipe ouvre le chant : accords, attaques coupées, compagnons relevés.", "chant": 0.6, "chant_tombe": 0.3, "cohesion_s": 30, "abandon_s": 3, "silence_apres_s": 20},
+ "cohesion": {"accord": 0.4, "interrupt": 0.3, "revive": 0.5, "rescue": 0.25, "perfect_guard": 0.15},
+ "choix": {"piece": "choix_du_heros", "entree": "haltes_entree", "halte": "halte_", "salut": "choix_", "regard_s": 0.4, "adieu_s": 1.2, "pied_s": 1, "pas_s": 8},
+ "titre": {"piece": "le_serment", "silence_s": 45},
+ "fete": {"piece": "arrivee_fete", "ordre": ["luth", "cadre", "caisse", "flute", "violon", "foule", "orchestre", "choeur"]},
+ "signaux": {
+  "note": "Un signal part sur le prochain demi-temps de la musique en cours. Le plus important passe devant ; un signal qui a trop attendu se tait.",
+  "ecart_s": 1.5, "attente_s": 4,
+  "faits": [
+   {"fait": "quest_accepted", "piece": "quete_acceptee", "rang": 2},
+   {"fait": "quest_done", "piece": "quete_terminee", "rang": 4},
+   {"fait": "level_up", "piece": "niveau_gagne", "rang": 6},
+   {"fait": "zone_found", "piece": "zone_decouverte", "rang": 3, "en_combat": false},
+   {"fait": "loot_rare", "piece": "butin_rare", "rang": 4},
+   {"fait": "loot_legendary", "piece": "butin_tres_rare", "rang": 7},
+   {"fait": "mount_gained", "piece": "monture_obtenue", "rang": 6},
+   {"fait": "party_formed", "piece": "groupe_forme", "rang": 2},
+   {"fait": "duel_called", "piece": "duel_annonce", "rang": 5},
+   {"fait": "world_event", "piece": "evenement_du_monde", "rang": 5, "en_combat": false},
+   {"fait": "vote_open", "piece": "vote_ouvert", "rang": 3, "en_combat": false},
+   {"fait": "vote_closed", "piece": "vote_clos", "rang": 3, "en_combat": false},
+   {"fait": "boss_down", "piece": "victoire_boss", "rang": 8},
+   {"fait": "first_victory", "piece": "premiere_victoire", "rang": 9},
+   {"fait": "first_victory_elsewhere", "piece": "premiere_victoire_au_loin", "rang": 5, "en_combat": false},
+   {"fait": "party_wiped", "piece": "defaite", "rang": 8},
+   {"fait": "fallen", "piece": "mort", "rang": 9},
+   {"fait": "raised", "piece": "releve", "rang": 7}
+  ]
+ },
+ "lieux": [
+  {"zone": "amber_paths", "calme": "sentiers_ambre_calme", "combat": "combat_terre",
+   "passage": {"piece": "sentiers_ambre_passage", "instant": "au_plus_pres", "pres_m": 2400, "loin_m": 4200, "au_loin": {"orchestre": 0.55, "choeur": 0, "geant": 0.5, "monde": 1, "soir": 1}}},
+  {"zone": "orea_quay", "calme": "orea_quai_calme", "combat": "combat_terre",
+   "passage": {"piece": "orea_quai_passage", "instant": "arret", "pres_m": 1800}},
+  {"zone": "orea_underways", "calme": "dessous_orea_calme", "combat": "combat_terre"}
+ ],
+ "combat_ailleurs": "combat_terre",
+ "donjons": [
+  {"donjon": "dg_underways", "entree": "maillons_entree", "combat": "combat_terre",
+   "gardiens": [{"creature": "red_helm", "boucle": "heaume_rouge", "leve": "maillons_leve", "mue": "maillons_mue", "fin": "maillons_fin"}]}
+ ]
+}

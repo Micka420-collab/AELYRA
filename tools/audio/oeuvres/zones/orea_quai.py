@@ -6,7 +6,7 @@ d'autre, et s'arrête au milieu de la dernière. Au centre, un violoncelle chant
 
 La nuit, tout le monde est rentré. Une femme fredonne l'air à une fenêtre, et la harpe compte les lanternes.
 
-Le passage : toutes les heures, une autre ville vient se poser au bout du Môle. Sa corne dit ré sur la mer. Un blanc. Le phare
+Le passage : toutes les deux heures, une autre ville vient se poser au bout du Môle. Sa corne dit ré sur la mer. Un blanc. Le phare
 répond sol. Le violon reconnaît l'air et va chercher les autres ; en seize secondes la fête du premier soir est revenue, de plus en
 plus vite, puis l'orchestre et tout le quai avec elle. Et dans le trou de l'air, là où plus rien ne tombait, un pied tombe.
 """
