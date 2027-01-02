@@ -137,7 +137,7 @@
       "min_level": 1,
       "max_level": 3,
       "asset_ids": [],
-      "description": "Port d’Oréa, marché, phare et quartier des Vannes-Basses. Carte L_Quai du prototype.",
+      "description": "Port d’Oréa, marché, phare et quartier des Vannes-Basses.",
       "prototype": true,
       "entry_warning": false,
       "pvp_consent": false
