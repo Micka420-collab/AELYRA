@@ -1,0 +1,24 @@
+{
+  "mission": "La Maison Sauge et le logement",
+  "priorite": 1,
+  "responsable": "Perfectionner la Maison Sauge et le logement",
+  "etat": "En développement",
+  "visible": true,
+  "limites": [
+    "Jamais vue dans Unreal : les images existantes sont des rendus Blender.",
+    "Environ 2,7 millions de triangles, prévus pour Nanite ; aucune version allégée."
+  ],
+  "branche": "claude/project-thread-2n31o7",
+  "annonce": [
+    "Version 07 : deux toits croisés en ardoises, un intérieur meublé où l'on circule, et 112 pièces mobiles."
+  ],
+  "suite": [
+    "Faire relire la PR 57.",
+    "L'essayer dans Unreal sur une carte à part.",
+    "Dire ce que devient la PR 43, version 05 de la même maison."
+  ],
+  "dossiers": [
+    "tools/orea_01/sauge07",
+    "tools/orea_01/sauge"
+  ]
+}

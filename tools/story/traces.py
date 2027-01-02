@@ -73,8 +73,8 @@ def write_rows(story, state, world):
         else:
             status = "refused" if reason else "open"
         goals = [s["objective"] for s in steps]
-        passed = [str(goals.index(s["objective"])) for s in steps[:reached] if not s["journal_hidden"] and passes(s["when"], state, world)]
-        bonus = [i for v in script["reward_variants"] if passes(v["when"], state, world) for i in v["items"]]
+        passed = [str(goals.index(s["objective"])) for s in steps[:reached] if not s["journal_hidden"] and not {"voie", "lean"} & set(s["when"] or ()) and passes(s["when"], state, world)]
+        bonus = [i for v in script["reward_variants"] if not (status == "done" and "voie" in (v["when"] or ())) and passes(v["when"], state, world) for i in v["items"]]
         where = here or row
         out.append("/".join([quest_id, status, reason, str(note(story, state, quest_id, world)), ",".join(passed), here["id"] if here else "",
                              f'{progress.count}:{here["count"]}' if here else "0:0", where["zone_id"], where["npc_id"] or "", "1" if here and here["risk_notice"] else "0",

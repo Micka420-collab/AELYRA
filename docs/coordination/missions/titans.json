@@ -1,0 +1,20 @@
+{
+  "mission": "Les Titans et leurs villes",
+  "priorite": 1,
+  "responsable": "Modeler les titans et leurs villes",
+  "etat": "En développement",
+  "visible": true,
+  "branche": "claude/project-thread-n0m73q",
+  "annonce": [
+    "Corps d'Ostrelle : 1 560 m, six pattes, quatre niveaux de détail, posé à l'arrêt face au quai."
+  ],
+  "suite": [
+    "Livrer le corps lointain d'Ostrelle au fil Unreal, puis sa ville.",
+    "Refaire la peau, l'œil et la carapace d'Oréa pour la vue du Pont coupé."
+  ],
+  "dossiers": [
+    "native/titans",
+    "tools/titans",
+    "tests/titans"
+  ]
+}

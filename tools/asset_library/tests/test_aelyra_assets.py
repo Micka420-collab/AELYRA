@@ -182,6 +182,77 @@ class Catalogue(Base):
         self.assertEqual(ids('introuvable-xyz'), set())
 
 
+class Qualite(Base):
+    def regles(self, action):
+        chemin = self.depot / 'assets/library/qualite.json'
+        r = json.loads(chemin.read_text(encoding='utf-8'))
+        action(r)
+        chemin.write_text(json.dumps(r), encoding='utf-8')
+
+    def test_cibles_demandees(self):
+        classes = a.regles_qualite()['classes']
+        self.assertEqual({k: (c['min_k'], c['max_k']) for k, c in classes.items()}, {
+            'personnage_principal': (4, 8), 'pnj_secondaire': (2, 4), 'arme_legendaire': (4, 4), 'objet_ordinaire': (1, 2), 'batiment': (2, 4)})
+
+    def test_onze_categories_en_francais(self):
+        noms = ('textures et matériaux', 'personnages et PNJ', 'animaux et créatures', 'armes et armures', 'bâtiments', 'mobilier et décorations',
+                'nature et végétation', 'animations', 'magie et effets visuels', 'audio et musique', 'licences et crédits')
+        self.assertEqual({a.categorie(n) for n in noms}, set(a.CATEGORIES) - {'Plugins & Tools'})
+        self.assertEqual(a.categorie('BATIMENTS'), a.categorie('buildings-architecture'))
+        with self.assertRaises(a.Erreur):
+            a.categorie('divers')
+
+    def test_taille_annoncee(self):
+        for texte, attendu in (('2K retenu, 8K disponible', (2, 8)), ('4K et 2K retenus, 8K disponible', (4, 8)), ('1K, 2K et 4K, rapport 1 à 4', (4, None)),
+                               ('2048 × 2048', (2, None)), ('512 × 512', (.5, None)), ('Corps et armure 2048 px, casque 1024 px', (2, None)),
+                               ('44,1 kHz, 16 bits', (None, None)), ('48 kHz, 24 bits', (None, None)), (None, (None, None))):
+            with self.subTest(texte=texte):
+                self.assertEqual(a.qualite.annoncee(texte), attendu)
+
+    def test_dimensions_lues_dans_les_fichiers(self):
+        n = lambda v, t=2, o='big': v.to_bytes(t, o)
+        sains = {
+            'a.png': b'\x89PNG\r\n\x1a\n' + n(13, 4) + b'IHDR' + n(4096, 4) + n(2048, 4),
+            'a.jpg': JPG + b'\xe0' + n(4) + b'ab\xff\xff\xc2' + n(17) + b'\x08' + n(2048) + n(4096),
+            'a.tga': bytes(12) + n(4096, 2, 'little') + n(2048, 2, 'little') + bytes(2),
+            'a.exr': b'\x76\x2f\x31\x01' + bytes(4) + b'dataWindow\0box2i\0' + n(16, 4, 'little') + bytes(8) + n(4095, 4, 'little') + n(2047, 4, 'little'),
+            'a.hdr': b'#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 2048 +X 4096\n'}
+        for nom, d in sains.items():
+            with self.subTest(nom=nom):
+                self.assertEqual(a.qualite.dimensions(nom, d), (4096, 2048))
+                for fin in range(0, len(d), 3):  # un fichier coupé ne plante jamais
+                    a.qualite.dimensions(nom, d[:fin])
+        self.assertIsNone(a.qualite.dimensions('a.png', JPG))
+
+    def test_les_fichiers_l_emportent_sur_la_fiche(self):
+        png = lambda cote: b'\x89PNG\r\n\x1a\n' + (13).to_bytes(4, 'big') + b'IHDR' + cote.to_bytes(4, 'big') * 2
+        self.ranger('kite_shield', 'petite.png', png(512))
+        regles, fiches = a.regles_qualite(self.depot), a.charger(self.depot)[1]
+        b = lambda: next(x for x in a.bilan_qualite(regles, fiches, self.stock) if x['id'] == 'kite_shield')
+        self.assertEqual((b()['verdict'], b()['source'], b()['rattrapable']), ('trop_basse', 'fichiers', True))
+        self.ranger('kite_shield', 'grande.png', png(2048))
+        self.assertEqual(b()['verdict'], 'conforme')
+        self.assertIn('| Armes et armures |', a.tableau_qualite(a.bilan_qualite(regles, fiches), []))
+
+    def test_ressource_du_jeu_sous_sa_cible(self):
+        self.modifier('clay_plaster', lambda f: f.update(resolution='1K retenu, 16K disponible'))
+        self.refuse('sous la cible de 2K')
+
+    def test_regles_mal_ecrites(self):
+        for action, mot in ((lambda r: r['ressources'].update(inconnue='batiment'), 'inconnu dans ressources'),
+                            (lambda r: r['categories'].update({'Animations': 'luxe'}), 'classe inconnue'),
+                            (lambda r: r['classes']['batiment'].update(min_k=8), 'mal formée'), (lambda r: r.pop('classes'), 'attendues')):
+            self.setUp()
+            self.regles(action)
+            self.refuse(mot)
+
+    def test_recherche_par_classe(self):
+        fiches = a.viser(a.regles_qualite(), a.charger()[1])
+        trouvees = a.rechercher(fiches, categorie='textures et matériaux', classe='batiment')
+        self.assertIn('clay_plaster', {f['id'] for f in trouvees})
+        self.assertNotIn('snow_02', {f['id'] for f in trouvees})
+
+
 class Droits(Base):
     """Une ressource n'est partageable que si sa licence est libre et permise sur son site d'origine."""
 
@@ -1013,7 +1084,7 @@ class Deploiement(unittest.TestCase):
                 self.assertIn(f'{attendu} connection from client ({adresse})', sortie.stdout + sortie.stderr)
 
     def test_systemd(self):
-        self.assertEqual(self.lire('smbd-reseau.conf'), ['[Service]', 'IPAddressDeny=any', 'IPAddressAllow=localhost',
+        self.assertEqual(self.lire('smbd-reseau.conf'), ['[Unit]', 'RequiresMountsFor=/srv/aelyra-assets', '[Service]', 'IPAddressDeny=any', 'IPAddressAllow=localhost',
                                                          'IPAddressAllow=100.64.0.0/10', 'IPAddressAllow=fd7a:115c:a1e0::/48'])
 
     def test_script(self):
@@ -1025,7 +1096,9 @@ class Deploiement(unittest.TestCase):
 
     def test_droits_tailscale(self):
         regles = [l for l in self.lire('tailscale-grants.hujson') if '"ip":' in l]
-        self.assertEqual(len(regles), 2)
+        self.assertEqual(len(regles), 3)
+        # La troisième règle ne donne que la lecture des mesures : ni partage, ni administration.
+        self.assertEqual([l.split('"ip":')[1] for l in regles if '"src": ["tag:aelyra-assets"]' in l], [' ["tcp:9100"]},'])
         for l in regles:
             self.assertNotIn('*', l)
             self.assertEqual('tcp:445' in l, '"src": ["tag:aelyra-publication"]' in l)

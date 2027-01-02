@@ -1,0 +1,15 @@
+{
+  "mission": "Les animaux, les montures et leur élevage",
+  "priorite": 5,
+  "responsable": "Créer les animaux et leur élevage",
+  "etat": "En développement",
+  "visible": true,
+  "ailleurs": "pas encore sur GitHub",
+  "annonce": [
+    "Squelette commun des quadrupèdes et 23 noms inventés."
+  ],
+  "suite": [
+    "Livrer les cinq bêtes du quai, le goéland de brume d'abord.",
+    "Passer le Sylvarque au photoréalisme."
+  ]
+}
