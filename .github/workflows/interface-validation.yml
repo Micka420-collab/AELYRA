@@ -23,6 +23,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m tools.interface.fiche --check
+      # test_coutures compare les coutures de l'écran « Atelier » à celles des armes, dessinées avec numpy.
+      - run: python -m pip install --disable-pip-version-check numpy==2.5.5
       - name: Page d'essai, livraison pour Unreal et fiches
         run: python -m unittest discover -s tests/interface -t .
   native:

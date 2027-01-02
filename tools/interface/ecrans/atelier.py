@@ -4,7 +4,7 @@
 À droite, une page par onglet. Rien ici ne dit une règle : les nombres et les phrases viennent du C++, qui les lit dans les données.
 """
 from ..fiche import IVOIRE, OR, bar, canvas, column, image, overlay, text
-from ..pieces import RARITIES, button, detail, fact, frame, panel, purse, quiet, rail, search, tabs, tile, toggle
+from ..pieces import RARITIES, button, detail, fact, frame, panel, purse, quiet, rail, search, tabs, tile
 from .montures import ALERT, DIM, GOOD, SOFT, tiled
 
 ROWS, TABS, TRADES, NEEDS, MOODS, GRADES, HOLDS, ACTS, STEPS, ASKS, AMONG, SLOTS, NOTES, GAINS = 9, 4, 5, 4, 4, 4, 12, 4, 5, 3, 8, 4, 12, 3
@@ -43,7 +43,7 @@ def heads():
         return canvas(name, text("Section", title).at(0, 0, LW, 34), text("Petit", name=f"{name}_Texte", wrap=LW, lines=4).at(0, 36, LW, 90)).at(LX, LTOP, LW, 128).hidden()
     return [canvas("TeteRecettes", *search("Recherche", "Chercher…", 0, 3, 206),
                    canvas("Faisable_00", image("UI/Choix", name="Faisable_00_Fond").at(-4, -3, 140, 46).states(Vide=dict(opacity=0), Survol=dict(image="UI/ChoixSurvol", opacity=1), Choisi=dict(image="UI/Choix", opacity=1)),
-                          toggle("Faisable_00_Bascule").at(4, 8, 44, 24), text("Petit", "Faisables").at(54, 9, 80, 24)).at(212, 0, 134, 40).hit(),
+                          image("UI/Bascule", name="Faisable_00_Bascule_Etat").at(4, 8, 44, 24).states(Non=dict(image="UI/Bascule"), Oui=dict(image="UI/BasculeActive")), text("Petit", "Faisables").at(54, 9, 80, 24)).at(212, 0, 134, 40).hit(),
                    *[trade(i) for i in range(TRADES)], text("Petit", name="Metier_Texte", overflow="ellipsis").at(0, 96, LW, 26)).at(LX, LTOP, LW, 128),
             told("TetePieces", "Tes pièces"), told("TeteProcedes", "Procédés perdus")]
 

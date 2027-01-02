@@ -408,7 +408,7 @@ void Workbench::draw_steps(const std::string& item) {
         const bool some = i < int(desk_.steps().size());
         view_.shown(w, some);
         if (!some) continue;
-        const craft::Step& s = desk_.steps()[size_t(i)];
+        const craft::Tier& s = desk_.steps()[size_t(i)];
         Tempering t;
         const bool open = desk_.stage(item, i + 1, t);
         draw_back("Etape", i, i == step_);
@@ -420,7 +420,7 @@ void Workbench::draw_steps(const std::string& item) {
         view_.text(w + "_Etat", i < is ? "Posée" : !open ? "Trop pour elle" : gold(t.fee));
         view_.style(w + "_Etat", i < is ? "Bon" : !open ? "Eteint" : i == is && desk_.bench().gold < t.fee ? "Alerte" : "Normal");
     }
-    const craft::Step& s = desk_.steps()[size_t(step_)];
+    const craft::Tier& s = desk_.steps()[size_t(step_)];
     Tempering t, plain;
     std::string error;
     const bool next = ahead(t), here = step_ == is && is < most;

@@ -1,12 +1,15 @@
 """Les coutures de l'écran « Atelier » sont celles que les armes portent : même point, mêmes mesures, même couleur, dans le même ordre."""
 import json
+import os
 import sys
 import types
 import unittest
 from pathlib import Path
 
-import numpy as np
-
+try:
+    import numpy as np
+except ImportError:
+    np = None
 try:
     import numba  # noqa: F401
 except ImportError:                                          # il ne sert ici qu'à accélérer des bruits que l'essai ne lit pas
@@ -15,7 +18,8 @@ except ImportError:                                          # il ne sert ici qu
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT), str(ROOT / "tools/interface/art")]
 import coutures as ecran  # noqa: E402
-from tools.objets.atelier import couture as arme  # noqa: E402
+if np:
+    from tools.objets.atelier import couture as arme  # noqa: E402
 
 
 def distance(palier, x, t):
@@ -33,6 +37,7 @@ def distance(palier, x, t):
     return best
 
 
+@unittest.skipIf(np is None and not os.environ.get("CI"), "numpy manque ici ; GitHub l'installe et joue cet essai")
 class Seams(unittest.TestCase):
     def test_same_stitch_as_on_the_weapon(self):
         """Chaque point, au dixième de millimètre près. La matière approche la broderie : là, un demi-millimètre."""

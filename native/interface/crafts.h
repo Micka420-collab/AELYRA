@@ -18,7 +18,7 @@ using Pile = CraftBook::Pile;
 using Recipe = CraftBook::Recipe;
 
 struct Words { std::string name, text; };
-struct Step { std::string name, text, seam, component, city, npc; };             // une des cinq trempes, racontée. `seam` : sa couture ; `npc` : qui la pose
+struct Tier { std::string name, text, seam, component, city, npc; };             // une des cinq trempes, racontée. `seam` : sa couture ; `npc` : qui la pose
 struct Process {                                                                // un procédé perdu, et le composant qu'il rend plus généreux
     std::string id, name, text, item, recipe, city;
     int tier = 0;
@@ -66,7 +66,7 @@ public:
     const Words& mood(const std::string& id) const { return look(moods_, id); }
     const Words& act(const std::string& id, const std::string& trade) const { return id == "sign" ? look(signs_, trade) : look(acts_, id); }
     const Words& grade(const std::string& id) const { return look(grades_, id); }
-    const std::vector<Step>& steps() const { return steps_; }
+    const std::vector<Tier>& steps() const { return steps_; }
     const std::vector<Process>& processes() const { return processes_; }
     const Process* process(const std::string& id) const;
     int first_points() const { return first_points_; }
@@ -117,7 +117,7 @@ private:
     int first_points_ = 0, slots_ = 0, min_skill_ = 0, extra_ = 0, kept_ = 0, teach_ = 0, again_ = 0;
     std::map<std::string, std::string> texts_;
     std::map<std::string, Words> moods_, acts_, signs_, grades_;
-    std::vector<Step> steps_;
+    std::vector<Tier> steps_;
     std::vector<Process> processes_;
     std::map<std::string, std::string> maker_;                                   // objet -> recette
 };

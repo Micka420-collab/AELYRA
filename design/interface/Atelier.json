@@ -17,9 +17,7 @@
        {"type": "EditableText", "name": "Recherche", "font": "Petit", "hint": "Chercher…", "max": 40, "hit": true, "slot": {"x": 36, "y": 9, "w": 160, "h": 22}},
        {"type": "CanvasPanel", "name": "Faisable_00", "slot": {"x": 212, "y": 0, "w": 134, "h": 40}, "hit": true, "children": [
         {"type": "Image", "name": "Faisable_00_Fond", "image": "UI/Choix", "slot": {"x": -4, "y": -3, "w": 140, "h": 46}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}}},
-        {"type": "Overlay", "name": "Faisable_00_Bascule", "hit": true, "slot": {"x": 4, "y": 8, "w": 44, "h": 24}, "children": [
-         {"type": "Image", "name": "Faisable_00_Bascule_Etat", "image": "UI/Bascule", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Non": {"image": "UI/Bascule"}, "Oui": {"image": "UI/BasculeActive"}}}
-        ]},
+        {"type": "Image", "name": "Faisable_00_Bascule_Etat", "image": "UI/Bascule", "slot": {"x": 4, "y": 8, "w": 44, "h": 24}, "styles": {"Non": {"image": "UI/Bascule"}, "Oui": {"image": "UI/BasculeActive"}}},
         {"type": "TextBlock", "text": "Faisables", "font": "Petit", "slot": {"x": 54, "y": 9, "w": 80, "h": 24}}
        ]},
        {"type": "Overlay", "name": "Metier_00", "slot": {"x": 0, "y": 46, "w": 64, "h": 42}, "hit": true, "children": [
