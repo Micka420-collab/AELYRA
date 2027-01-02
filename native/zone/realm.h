@@ -132,10 +132,12 @@ struct Record {
     std::map<std::string, double> drunk;                                   // fiole rare -> dernière bue, heure du calendrier
     std::string ward;                                                      // affinité adoucie, jusqu'à `ward_until` du calendrier
     double ward_until = 0;
+    Craft craft;                                                           // métiers, et l'ouvrage laissé sur l'établi
     Id online = 0;
 
     std::string bag() const { return "c:" + key; }
     std::string worn() const { return "w:" + key; }
+    std::string table() const { return "m:" + key; }                       // matières de l'ouvrage en cours
     std::string vault() const { return "v:" + key; }
     std::string account() const { return "b:c:" + key; }
 };
@@ -204,6 +206,7 @@ public:
     void remove(const std::string& fixture);
     Spot shrine;                                               // où l'on se relève
     StoryWorld world;                                          // semaine et choix tranchés, tenus par le serveur
+    std::map<std::string, std::string> firsts;                 // exploit d'artisan -> première personne à le réussir, tenus par le serveur comme `world`
     double epoch = 0;                                          // heure du calendrier à l'ouverture, en secondes : le jour des bourses de chasse, et la nuit ; 0 : sans calendrier, il fait jour
     uint64_t world_seed;                                       // graine de la carte : les habitants et l'affichage posent les mêmes questions à la nuit
     bool sky = true;                                           // faux dans un donjon ou sous un toit : la nuit n'y entre pas
@@ -263,6 +266,7 @@ public:
     bool open(const std::string& door) const;
     bool reachable(Id hero, const std::string& target, std::string* why = nullptr) const;
     std::vector<Subject> subjects(Id hero, const std::string& fixture) const;
+    int64_t today() const;                                     // jour du calendrier : celui des bourses de chasse et des ouvrages soignés
     Ledger ledger;
     const Library& library;
 
@@ -394,6 +398,19 @@ private:
     Reply close(Hero&, const std::vector<std::string>&);
     Reply transfer(Hero&, const std::vector<std::string>&, bool in);
     Reply idle(Hero&) const;                                   // refus si l'on se bat ou si l'on est à terre
+
+    // -- atelier : tout est dans workshop.cpp
+    Reply make(Hero&, const std::vector<std::string>&);
+    Reply undo(Hero&, const std::vector<std::string>&);
+    Reply temper(Hero&, const std::vector<std::string>&);
+    Reply begin(Hero&, const std::vector<std::string>&);
+    Reply gesture(Hero&, const std::vector<std::string>&);
+    Reply finish(Hero&, const std::vector<std::string>&);
+    const Fixture* facing(Hero&, const char* kind, const char* nobody, std::string& why) const;
+    const CraftBook::Recipe* ready(const Record&, const std::vector<std::string>& args, int64_t most, int64_t& count, std::string& why) const;
+    void engrave(const std::string& feat, const Hero&, const std::string& what);
+    bool lift(const Record&, const Work&, CraftBook::Pile& made, std::string& why);
+    Reply deliver(Hero&, const CraftBook::Pile& made);
 };
 
 }  // namespace aelyra

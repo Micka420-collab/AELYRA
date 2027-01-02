@@ -47,6 +47,9 @@ void UAelyraProfileComponent::GetLifetimeReplicatedProps(TArray<FLifetimePropert
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Remains, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Week, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Outcomes, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Trades, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Work, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, WorksLeft, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, With, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Subjects, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Revision, Mine);
@@ -95,7 +98,8 @@ void UAelyraProfileComponent::Mirror(const aelyra::Realm& Realm)
 	const aelyra::Hero* Hero = Body ? Realm.hero(Body->GetCombat()->Id) : nullptr;
 	if (!Hero) return;
 	const aelyra::Record& Record = *Hero->record;
-	const bool bFresh = Seen != Record.revision;
+	const int32 Rested = Realm.library.crafts.left(Record.craft, Realm.today());
+	const bool bFresh = Seen != Record.revision || WorksLeft != Rested;
 	if (bFresh)
 	{
 		Seen = Record.revision;
@@ -142,6 +146,31 @@ void UAelyraProfileComponent::Mirror(const aelyra::Realm& Realm)
 		TArray<FAelyraOutcome> Decided;
 		for (const auto& Row : Realm.world.outcomes) Decided.Add({ToName(Row.first), ToName(Row.second)});
 		AELYRA_SET(Outcomes, MoveTemp(Decided));
+		TArray<FAelyraTrade> Hands;
+		for (const auto& Row : Realm.library.crafts.trades())
+		{
+			const auto Made = Record.craft.made.find(Row.first), Fame = Record.craft.fame.find(Row.first);
+			FAelyraTrade& One = Hands.AddDefaulted_GetRef();
+			One.Trade = ToName(Row.first);
+			One.Level = aelyra::CraftBook::skill(Record.craft, Row.first);
+			if (Made != Record.craft.made.end()) One.Made = int64(Made->second);
+			if (Fame != Record.craft.fame.end()) One.Masters = int64(Fame->second);
+		}
+		AELYRA_SET(Trades, MoveTemp(Hands));
+		const aelyra::Work& Open = Record.craft.work;
+		FAelyraWork Table;
+		Table.Recipe = ToName(Open.recipe);
+		Table.Count = int64(Open.count);
+		Table.Need = Open.need;
+		Table.Hold = Open.hold;
+		Table.Form = Open.form;
+		Table.Care = Open.care;
+		Table.Mood = ToName(Open.mood);
+		Table.Next = ToName(Open.next);
+		Table.Last = ToName(Open.last);
+		Table.bSigned = Open.sign;
+		AELYRA_SET(Work, MoveTemp(Table));
+		AELYRA_SET(WorksLeft, Rested);
 		AELYRA_SET(Revision, int32(Record.revision));
 		if (IsLocal()) OnRep_Revision();
 	}

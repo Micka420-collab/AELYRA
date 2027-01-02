@@ -82,6 +82,13 @@ const std::vector<Realm::Verb>& Realm::verbs() {
         {"belt", 1, 2, &Realm::belt},          // flask ou remedy, objet ; sans objet : l'ordinaire, ou rien
         {"drink", 1, 1, &Realm::drink},        // une garde, hors combat
         {"close", 0, 0, &Realm::close},
+        // L'atelier : les mêmes noms qu'au serveur de référence, pour qu'un seul écran parle aux deux.
+        {"craft.make", 2, 2, &Realm::make},    // à l'établi : recette, fournées
+        {"forge.undo", 2, 2, &Realm::undo},    // pièce du sac, combien
+        {"forge.temper", 2, 3, &Realm::temper},  // devant qui trempe : pièce, prix annoncé, « worn » si on la porte
+        {"work.start", 2, 2, &Realm::begin},   // ouvrage soigné : recette, fournées
+        {"work.play", 1, 1, &Realm::gesture},  // shape, polish, rest ou sign
+        {"work.finish", 0, 0, &Realm::finish},
     };
     return table;
 }
@@ -1717,7 +1724,7 @@ Reply Realm::use(Hero& hero, const std::vector<std::string>& args) {
     }
     const Fixture& f = fixtures_.at(args[0]);
     const Body& b = bodies_[hero.id];
-    if (f.kind == "npc" || f.kind == "chest" || (f.kind == "clue" && !subjects(hero.id, f.key).empty())) {
+    if (f.kind == "npc" || f.kind == "chest" || f.kind == "bench" || (f.kind == "clue" && !subjects(hero.id, f.key).empty())) {
         if (hero.with != f.key) {
             close(hero);
             hero.with = f.key;

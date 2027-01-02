@@ -8,7 +8,7 @@ Base de code des déplacements, des combats et des interactions, pour Unreal 5.9
 |---|---|---|
 | Règles de combat | `native/combat` | Référence, inchangée. Coups, soins, états, postures, tactique des créatures |
 | Quêtes et dialogues | `native/story` | Portage du moteur Python `tools/story`, comparé réponse par réponse |
-| Zone | `native/zone` | Réunit les deux dans un lieu : corps, camps, objets, butin, bourse, défaite, demandes des joueurs |
+| Zone | `native/zone` | Réunit les deux dans un lieu : corps, camps, objets, butin, bourse, atelier, défaite, demandes des joueurs |
 | Unreal | `engine/Aelyra/Plugins/Aelyra` | Positions, murs, chemins, réseau, touches, affichage |
 
 Les trois premières couches ne connaissent pas Unreal. Elles s'essaient en quelques secondes sur n'importe quelle machine, et un serveur pourrait les utiliser sans moteur 3D.
@@ -103,9 +103,9 @@ python -m unittest discover -s tests/zone -t .
 python -m unittest discover -s tests/story -t .
 ```
 
-`.github/workflows/zone-validation.yml` lance en plus `realm_test` (la tranche entière avec les cinq classes), `guard_test` (triche, quêtes, bourse, données abîmées), `rules_test` (une règle, un essai), `promises_test` (ce que la zone promet à chaque joueur : gains versés une fois, potions, corps, sol, nouvelles, données incohérentes), `belt_test` (fioles, remèdes et gardes), `body_test`, `gesture_test` et `performer_test` (pieds, pentes, escaliers, gestes, ce qui traverse le corps), `aim_test` et `beats_test` (visée, suite des gestes), `techniques_test` (les quarante techniques, à chaque rang et avec chaque mutation, mesurées contre les données ; les quinze départs ; la touche pressée en avance ; les gestes), avec g++, Clang et les détecteurs d'erreurs de mémoire. La mesure de charge ne tourne qu'avec g++.
+`.github/workflows/zone-validation.yml` lance en plus `realm_test` (la tranche entière avec les cinq classes), `guard_test` (triche, quêtes, bourse, données abîmées), `rules_test` (une règle, un essai), `promises_test` (ce que la zone promet à chaque joueur : gains versés une fois, potions, corps, sol, nouvelles, données incohérentes), `belt_test` (fioles, remèdes et gardes), `craft_test` (fabrication, démontage, trempe et ouvrage soigné), `body_test`, `gesture_test` et `performer_test` (pieds, pentes, escaliers, gestes, ce qui traverse le corps), `aim_test` et `beats_test` (visée, suite des gestes), `techniques_test` (les quarante techniques, à chaque rang et avec chaque mutation, mesurées contre les données ; les quinze départs ; la touche pressée en avance ; les gestes), avec g++, Clang et les détecteurs d'erreurs de mémoire. La mesure de charge ne tourne qu'avec g++.
 
-Dans Unreal 5.9 : ouvrir `engine/Aelyra/Aelyra.uproject` (compilateur : Visual Studio 2022). Sans carte, le serveur pose un sol d'essai, une personne, une porte, un coffre et trois crabes. Les essais automatiques s'appellent `Aelyra.*` dans la fenêtre Session Frontend ; ceux du réseau font tourner un serveur et deux joueurs, avec du retard, des paquets perdus et des images qui sautent. `Aelyra.Terrain` monte et descend pentes et escaliers, saute et esquive ; `Aelyra.Reseau.Entrer` choisit un héros, essaie tous les refus et change d'école ; `Aelyra.Corps` joue chaque technique sur le mannequin du tutoriel d'Unreal et compare les os au calcul. Le sol d'essai a deux pentes, un escalier et un bloc.
+Dans Unreal 5.9 : ouvrir `engine/Aelyra/Aelyra.uproject` (compilateur : Visual Studio 2022). Sans carte, le serveur pose un sol d'essai, deux personnes, un établi, une porte, un coffre et trois crabes. Les essais automatiques s'appellent `Aelyra.*` dans la fenêtre Session Frontend ; ceux du réseau font tourner un serveur et deux joueurs, avec du retard, des paquets perdus et des images qui sautent. `Aelyra.Terrain` monte et descend pentes et escaliers, saute et esquive ; `Aelyra.Reseau.Entrer` choisit un héros, essaie tous les refus et change d'école ; `Aelyra.Corps` joue chaque technique sur le mannequin du tutoriel d'Unreal et compare les os au calcul. Le sol d'essai a deux pentes, un escalier et un bloc.
 
 `python -m tools.unreal.journal <rapport> logs/orea/Plugin-Aelyra.json --commit <commit>` tire du rapport d'Unreal (`-ReportExportPath`) le journal que lit l'état de production : chaque essai, son résultat et ses mesures, sans aucun chemin de la machine. Il ne dit « Réussi » que si tous les essais ont tourné jusqu'au bout sans une erreur.
 
@@ -120,6 +120,7 @@ Pour un autre projet : `python -m tools.unreal.pack_plugin <dossier du projet>` 
 - Pas encore de groupes, de duels, de montures, d'usure ni de ramassage dans la zone. La fatigue de chasse et la bourse y sont.
 - Le remède n'a pas encore de touche : sa ligne manque dans la table des réglages. Il se boit par `DrinkRemedy()`.
 - De la ceinture, il manque les objets de route, le retour au refuge, les repas, et la règle qui n'accepte que l'Infusion entre joueurs.
+- L'atelier n'a pas encore d'écran. Ses demandes (`craft.make`, `forge.undo`, `forge.temper`, `work.start`, `work.play`, `work.finish`) passent par `UAelyraProfileComponent::Request`, et leur effet se lit dans `Trades`, `Work` et `WorksLeft`. Les règles sont celles d'[ARTISANAT.md](ARTISANAT.md).
 - Un joueur qui quitte en plein combat disparaît aussitôt.
 - Une même personne n'a qu'un corps : sa dernière connexion remplace la précédente. Cela suppose un service en ligne qui vérifie les identités ; sans lui, un client modifié peut se faire passer pour un autre. Celui qui tient la partie sur sa propre machine garde son personnage : une seconde connexion avec son identité est refusée.
 - Un joueur coupé retrouve son nom et sa place, même si la partie est pleine.

@@ -1,0 +1,33 @@
+[
+ {
+  "nom": "foule_fete_01",
+  "source": "brut/radio-aporee/arrivee-foule/foule/aporee_41452_47282/PiazzadelleVettovagliePisa0610182200.mp3",
+  "debut": 197.0,
+  "longueur": 132.0,
+  "fondu": 6.0,
+  "coupe_bas": 90,
+  "sonie": -23.0,
+  "usage": "une place pleine un soir de fête, dehors : on boit, on rit, on se parle, sans musique"
+ },
+ {
+  "nom": "foule_fete_02",
+  "source": "brut/radio-aporee/arrivee-foule/foule/aporee_32570_37448/VorabendNacht.mp3",
+  "debut": 0.6,
+  "longueur": 168.0,
+  "fondu": 8.0,
+  "coupe_bas": 110,
+  "sonie": -23.0,
+  "lisser": 0.6,
+  "usage": "une rue la nuit, veille d’une fête de ville : des groupes proches et lointains, sans musique"
+ },
+ {
+  "nom": "enfants_jeu_01",
+  "source": "brut/radio-aporee/arrivee-voix/enfants/aporee_70005_81541/20251002HakoneopenairmuseumDPA4060binauralInstallation.flac",
+  "debut": 5.0,
+  "longueur": 108.0,
+  "fondu": 6.0,
+  "coupe_bas": 120,
+  "sonie": -23.0,
+  "usage": "une dizaine d’enfants jouent et rient dans une grande construction de bois"
+ }
+]

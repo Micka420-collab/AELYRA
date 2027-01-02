@@ -11,6 +11,7 @@
 #include "combat/combat.h"
 #include "night/night.h"
 #include "story/story.h"
+#include "zone/craft.h"
 #include "zone/ledger.h"
 #include "zone/loot.h"
 
@@ -105,6 +106,7 @@ public:
     Reference reference;
     StoryBook story;
     LootBook loot;
+    CraftBook crafts;
     night::Night nights;
     RealmRules rules;
     HuntRules hunt;

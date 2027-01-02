@@ -63,7 +63,8 @@ def points(restauration):
     rates = [l.split()[0] for l in commande('systemctl', 'list-units', '--failed', '--plain', '--no-legend').stdout.splitlines()]
     yield 'services_en_echec', not rates, 'aucun service en échec' if not rates else 'en échec : ' + ', '.join(rates)
     yield 'parefeu', commande('nft', 'list', 'chain', 'inet', 'aelyra', 'entree').returncode == 0, 'pare-feu de la machine'
-    if shutil.which('tailscale'):
+    # Installé mais éteint exprès : la machine se joint par le réseau de la maison.
+    if shutil.which('tailscale') and commande('systemctl', 'is-enabled', 'tailscaled').returncode == 0:
         try:
             relie = json.loads(commande('tailscale', 'status', '--json').stdout or '{}').get('BackendState') == 'Running'
         except ValueError:

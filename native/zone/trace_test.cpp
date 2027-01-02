@@ -1,16 +1,21 @@
-// Vérifie que le butin, le grand livre et la bourse de chasse rendent les réponses de la version Python.
-//   trace_test <design/data> <tests/zone/traces.json>
+// Vérifie que le butin, le grand livre, la bourse de chasse et l'atelier rendent les réponses de la version Python.
+//   trace_test <design/data> <tests/zone/traces.json> <tests/zone/ateliers.json>
+#include <algorithm>
+
 #include "zone/table_test.h"
 
 namespace {
 
-uint32_t crc32(const std::string& text) {
+// Empreinte CRC-32 d'un texte, en huit chiffres, comme zlib.crc32 en Python.
+std::string stamp(const std::string& text) {
     uint32_t crc = ~0u;
     for (unsigned char c : text) {
         crc ^= c;
         for (int k = 0; k < 8; ++k) crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1u)));
     }
-    return ~crc;
+    char hash[9];
+    std::snprintf(hash, sizeof hash, "%08x", unsigned(~crc));
+    return hash;
 }
 
 // Première différence seulement : la suite d'une trace qui a dévié n'apprend plus rien.
@@ -68,9 +73,7 @@ size_t play_ledger(const Library& lib, const Json& c) {
         const std::string head = book.apply(moves, error) ? "" : "!" + error;
         for (auto& who : holders) if (int64_t gold = book.gold(who)) state += who + "=" + std::to_string(gold) + "|";
         for (auto& who : holders) for (auto& row : book.content(who)) state += who + "/" + row.first + "=" + std::to_string(row.second) + "|";
-        char hash[9];
-        std::snprintf(hash, sizeof hash, "%08x", unsigned(crc32(state + "+" + std::to_string(minted))));
-        follow.answer(head + hash);
+        follow.answer(head + stamp(state + "+" + std::to_string(minted)));
         check(book.audit().empty(), "grand livre faux après l'échange " + std::to_string(follow.at));
     }
     return follow.at;
@@ -98,20 +101,83 @@ size_t play_purse(const Library& source, const Json& c) {
     return follow.at;
 }
 
+// Tout ce qu'une demande à l'atelier a pu changer, une ligne par fait, dans l'ordre de l'alphabet : le texte de `state` dans tools/zone/ateliers.py.
+std::string workshop(const Realm& realm, const std::vector<std::string>& people) {
+    std::vector<std::string> rows;
+    const auto text = [](auto n) { return std::to_string(n); };
+    for (auto& key : people) {
+        const Record& r = *realm.record(key);
+        const std::string me = r.bag();
+        if (const int64_t gold = realm.ledger.gold(me)) rows.push_back(me + "=" + text(gold));
+        for (auto& holder : {me, r.table()}) for (auto& i : realm.ledger.content(holder)) rows.push_back(holder + "/" + i.first + "=" + text(i.second));
+        for (auto& m : r.craft.made) if (m.second) rows.push_back(me + " made " + m.first + " " + text(m.second));
+        for (auto& f : r.craft.fame) rows.push_back(me + " fame " + f.first + " " + text(f.second));
+        if (r.craft.begun) rows.push_back(me + " day " + text(r.craft.day) + " " + text(r.craft.begun));
+        const Work& w = r.craft.work;
+        if (!w.recipe.empty())
+            rows.push_back(me + " work " + w.recipe + "*" + text(w.count) + " " + text(w.need) + "/" + text(w.hold) + "/" + text(w.form) + "/" + text(w.care) + " " + w.mood + ">" + w.next + " " + w.last + (w.sign ? " 1" : " 0"));
+    }
+    for (auto& f : realm.firsts) rows.push_back("first " + f.first + " c:" + f.second);
+    std::sort(rows.begin(), rows.end());
+    std::string out;
+    for (auto& row : rows) out += (out.empty() ? "" : "|") + row;
+    return out;
+}
+
+// La même partie, demandée à une vraie zone : dans chaque ville, un établi et la personne qui trempe, et l'on s'y tient pour demander.
+size_t play_workshop(const Library& lib, const Json& towns, const Json& c) {
+    Realm realm(lib, 1);
+    std::string error;
+    std::vector<std::string> people;
+    for (size_t n = 0; n < towns.items.size(); ++n) {
+        const auto& t = towns.items[n].items;
+        for (const char* kind : {"bench", "npc"}) check(realm.add(thing((t[0].str() + "_" + kind).c_str(), kind, t[1].str().c_str(), {100.0 * double(n), 0, 0}, {}, kind[0] == 'n' ? t[2].str().c_str() : ""), error), error);
+    }
+    for (auto& p : c["people"].items) {
+        people.push_back(std::vector<std::string>{"alix", "brune", "cleo"}.at(people.size()));
+        check(realm.join({people.back(), "", "axe", "Kwang", int(p["level"].num())}, {}, true, error) != 0, error);
+        Record& r = RealmProbe::record(realm, people.back());
+        std::vector<Transfer> moves = {{r.bag(), "", "", realm.ledger.gold(r.bag()), "trace"}, {"", r.bag(), "", int64_t(p["gold"].num()), "trace"}};
+        for (auto& i : p["bag"].fields) moves.push_back({"", r.bag(), i.first, int64_t(i.second.num()), "trace"});
+        check(realm.ledger.apply(moves, error), error);
+        for (auto& m : p["made"].fields) r.craft.made[m.first] = int64_t(m.second.num());
+    }
+    RealmProbe::loot_dice(realm) = Rng(uint32_t(c["seed"].num()));
+    Follower follow{c["expect"], "atelier, " + c["id"].str()};
+    for (auto& row : c["asks"].items) {
+        const auto& a = row.items;
+        const Id me = realm.record(people[size_t(a[1].num())])->online;
+        const size_t town = size_t(a[2].num());
+        const std::string& verb = a[3].str();
+        std::vector<std::string> args;
+        for (size_t n = 4; n < a.size(); ++n) args.push_back(a[n].kind == Json::Number ? std::to_string(int64_t(a[n].num())) : a[n].str());
+        realm.epoch = a[0].num() * 3600;
+        realm.steer(me, {100.0 * double(town), 0, 0}, 1, 0, 0, 0);
+        RealmProbe::heroes(realm).at(me).tokens = lib.rules.requests_burst;  // une longue partie sans une minute qui passe
+        accepted(realm.request(me, "use", {towns.items[town].items[0].str() + (verb == "forge.temper" ? "_npc" : "_bench")}), "s'installer");
+        const Reply got = realm.request(me, verb, args);
+        follow.answer((got.ok ? got.what : "!" + got.why) + " " + stamp(workshop(realm, people)));
+        check(realm.ledger.audit().empty(), "grand livre faux après la demande " + std::to_string(follow.at));
+        realm.notes.clear();
+    }
+    return follow.at;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
     Library lib;
     std::string error;
-    Json data;
-    if (argc < 3 || !lib.load(read_tables(argv[1]), error)) { std::printf("ECHEC données illisibles : %s\n", error.c_str()); return 1; }
-    if (!JsonReader::parse(slurp(argv[2]), data)) { std::printf("ECHEC traces illisibles\n"); return 1; }
-    size_t loot = 0, moves = 0, kills = 0;
+    Json data, shops;
+    if (argc < 4 || !lib.load(read_tables(argv[1]), error)) { std::printf("ECHEC données illisibles : %s\n", error.c_str()); return 1; }
+    if (!JsonReader::parse(slurp(argv[2]), data) || !JsonReader::parse(slurp(argv[3]), shops)) { std::printf("ECHEC traces illisibles\n"); return 1; }
+    size_t loot = 0, moves = 0, kills = 0, asks = 0;
     for (auto& c : data["loot"].items) loot += play_loot(lib, c);
     for (auto& c : data["ledger"].items) moves += play_ledger(lib, c);
     for (auto& c : data["purse"].items) kills += play_purse(lib, c);
-    check(loot && moves && kills, "traces vides");
+    for (auto& c : shops["cases"].items) asks += play_workshop(lib, shops["towns"], c);
+    check(loot && moves && kills && asks, "traces vides");
     if (failures) { std::printf("%d échec(s)\n", failures); return 1; }
-    std::printf("OK traces de zone : %zu butins, %zu échanges, %zu chasses, comme en Python\n", loot, moves, kills);
+    std::printf("OK traces de zone : %zu butins, %zu échanges, %zu chasses, %zu demandes à l'atelier, comme en Python\n", loot, moves, kills, asks);
     return 0;
 }
