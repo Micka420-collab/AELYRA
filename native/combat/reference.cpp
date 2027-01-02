@@ -105,6 +105,7 @@ bool parse_ability(const Json& j, Ability& a, std::string& error, bool with_comb
     a.gauge_refund = int(j["gauge_refund"].num());
     a.priority = int(j["priority"].num());
     a.needs_guard = j["requires"].str() == "recent_guard";
+    a.needs_echo = j["requires"].str() == "echo";
     a.interruptible = j["interruptible"].truthy();
     a.ground = j["ground"].truthy();
     const Json& shape = j["shape"];
@@ -132,6 +133,7 @@ bool parse_ability(const Json& j, Ability& a, std::string& error, bool with_comb
         fx.radius = e["radius_m"].num();
         fx.distance = e["distance_m"].num();
         fx.tick = e["tick_s"].num();
+        fx.lands = e["lands"].truthy();
         fx.damage_pct = e["damage_pct"].num();
         fx.heal_pct = e["heal_pct"].num();
         fx.status_value = e["status_value"].num();

@@ -601,6 +601,8 @@ class EngineTest(unittest.TestCase):
                                 for k in ab.get("combo", {}).get("after", ()):
                                     p.history[k] = 0
                             p.gauge, p.guarded_at, p.hp, friend.hp = 5, 0, p.hp_max / 2, 5
+                            if ab.get("requires") == "echo":
+                                f._summon(p, next(e for e in REF.abilities["ab_bell_3"]["effects"] if e["type"] == "summon"))
                             goal = friend if ab["shape"]["type"] == "ally" else c
                             ok, why = f.cast(p.uid, aid, goal.uid)
                             self.assertTrue(ok, (aid, m, why))

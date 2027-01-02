@@ -17,6 +17,7 @@ SHAPES = {"target": set(), "self": set(), "ally": set(), "everyone": set(), "con
           "circle": {"radius_m"}, "around": {"radius_m"}, "allies_around": {"radius_m"}, "circle_each": {"radius_m"},
           "share": {"radius_m"}, "brunt": {"hold"}, "farthest": set()}
 TEAM = ("share", "brunt", "farthest")      # formes qui n'ont de sens qu'à plusieurs
+REQUIRES = {"recent_guard", "echo"}
 MODS = {"path", "op", "value"}
 
 
@@ -31,8 +32,14 @@ def check_ability(ref, out, ab, label):
     out.need(shape["type"] in SHAPES and SHAPES[shape["type"]] <= set(shape), label + " : forme")
     out.need(ab["cooldown_s"] > 0 and min(ab["range_m"], ab["cast_s"], ab["power_pct"], ab["resource_cost"], ab["recover_s"], ab["poise"]) >= 0, label + " : bornes")
     out.need(ab.get("affinity") is None or ab["affinity"] in ref.combat["affinities"], label + " : affinité")
+    out.need(ab.get("requires") in REQUIRES | {None}, label + " : condition " + str(ab.get("requires")))
+    out.need((ab.get("requires") == "echo") == any(e["type"] == "detonate" for e in ab["effects"]), label + " : faire éclater ses échos demande d'en avoir")
+    leaps = [e for e in ab["effects"] if "lands" in e]
+    out.need(not leaps or shape["type"] in ("circle", "around") and len(leaps) == 1, label + " : un seul bond frappe à l'arrivée, autour de lui")
     for e in ab["effects"]:
         kind = e["type"]
+        if "lands" in e:
+            out.need(kind == "leap" and e["lands"] is True, label + " : seul un bond frappe à l'arrivée")
         if kind not in EFFECTS or not EFFECTS[kind] <= set(e):
             out.append(label + " : effet " + str(kind))
             continue
