@@ -4,7 +4,9 @@
 #include "AelyraBody.h"
 #include "AelyraCombatComponent.h"
 #include "AelyraData.h"
+#include "AelyraFocusComponent.h"
 #include "AelyraMovementComponent.h"
+#include "AelyraPlayerController.h"
 #include "Animation/AnimNodeBase.h"
 #include "BoneContainer.h"
 #include "BonePose.h"
@@ -217,21 +219,41 @@ void FAelyraAnimProxy::Gather(const UAelyraAnimInstance& Instance, const AAelyra
 	Scene.touched = Now.Beat == EAelyraBeat::Strike && Now.Touched > 0;
 	Scene.stop = Instance.ImpactStop;
 
-	// Les pieds ne cherchent le sol que là où l'œil peut le voir.
+	// Les pieds ne cherchent le sol, et l'arme les murs, que là où l'œil peut le voir.
 	World = Body.GetWorld();
-	Scene.feet = Instance.bFeet && Skin->GetPredictedLODLevel() < 2;
-	if (const APlayerController* Eye = Scene.feet ? World->GetFirstPlayerController() : nullptr)
+	const bool bNear = World && Skin->GetPredictedLODLevel() < 2;
+
+	// Qui retient son attention.
+	if (Now.Goal) Foe = Now.Goal;
+	else if (!Combat.bFighting) Foe = nullptr;
+	const AActor* Mind = Instance.Attention.Get();
+	if (const AAelyraPlayerController* Mine = Mind ? nullptr : Cast<AAelyraPlayerController>(Body.GetController()); Mine && Mine->IsLocalController())
+	{
+		Mind = Mine->GetTarget();
+		if (!Mind && Mine->GetFocusFinder()) Mind = Mine->GetFocusFinder()->Current.Actor;
+	}
+	if (!Mind) Mind = Foe.Get();
+	const AAelyraBody* Someone = Cast<AAelyraBody>(Mind);
+	Scene.minding = Instance.bGaze && bNear && Mind && Mind != &Body && !(Someone && !Someone->GetCombat()->bAlive && !Instance.Attention.IsValid());
+	if (Scene.minding) Scene.focus = ToVec(Mind->GetActorLocation() + FVector(0, 0, Someone ? Someone->GetSimpleCollisionHalfHeight() * .8 : 0));
+	Scene.feet = Instance.bFeet && bNear;
+	Scene.walls = Instance.bWalls && bNear;
+	if (const APlayerController* Eye = bNear ? World->GetFirstPlayerController() : nullptr)
 	{
 		FVector At;
 		FRotator Way;
 		Eye->GetPlayerViewPoint(At, Way);
-		Scene.feet = FVector::DistSquared(At, Low) < FMath::Square(Instance.FeetRange);
+		const double Far = FVector::DistSquared(At, Low);
+		Scene.feet = Scene.feet && Far < FMath::Square(Instance.FeetRange);
+		Scene.walls = Scene.walls && Far < FMath::Square(Instance.WallRange);
 	}
 	if (Query.GetIgnoredSourceObjects().IsEmpty())
 	{
 		Query = FCollisionQueryParams(SCENE_QUERY_STAT(AelyraFeet), true, &Body);
 		Query.bReturnPhysicalMaterial = false;
 	}
+	// En terrain découvert, une seule question au décor remplace tous les rayons : y a-t-il quelque chose à portée d'arme, au-dessus du genou ?
+	if (Scene.walls) Scene.walls = World->OverlapBlockingTestByChannel(Low + FVector(0, 0, 160), FQuat::Identity, ECC_Visibility, FCollisionShape::MakeBox(FVector(210, 210, 105)), Query);
 	WeaponBone = Instance.WeaponBone;
 	bTwist = !Skin->GetPostProcessInstance();  // Manny tord ses avant-bras lui-même
 }

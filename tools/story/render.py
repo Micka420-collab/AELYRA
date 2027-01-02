@@ -18,7 +18,7 @@ SECTIONS = (("main", "Quêtes principales"), ("side", "Quêtes secondaires"), ("
 LEAN = {"none": "sans camp", "oathkeepers": "proche des Gardiens", "abyss_heirs": "proche des Héritiers",
         "unbound": "proche des Affranchis"}
 PLACES = {"city": "en ville", "walking": "sur un Titan en marche", "harbour": "au port", "road": "sur les routes", "wild": "en terre sauvage", "below": "sous terre",
-          "deep": "à Halmyre"}
+          "deep": "à Halmyre", "furrow": "dans le Sillon", "orea": "à Oréa", "neighbours": "dans une ville qui croise Cindre"}
 KNOWN = {"far": "De loin", "gait": "Sa démarche", "people": "Ses habitants", "custom": "Sa coutume", "market": "Son marché", "home": "Y habiter",
          "ferry": "Pour la rejoindre"}
 MEETS = {"mole": "s'arrête au bout de la jetée d'Oréa", "hand": "s'arrêtent face à face et ouvrent une passerelle",

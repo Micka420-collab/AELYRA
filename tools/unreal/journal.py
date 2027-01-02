@@ -2,7 +2,8 @@
 
 Unreal écrit son rapport avec `-ReportExportPath=<dossier>`. Il pèse lourd et cite
 des chemins de la machine : le journal n'en garde que le nom de chaque essai, son
-résultat, et les mesures que l'essai a dites lui-même.
+résultat, et les mesures que l'essai a dites lui-même. Ces phrases peuvent citer un
+fichier du PC : il n'en reste que le nom, car ce journal est public.
 
     python -m tools.unreal.journal C:/rapport/index.json logs/orea/Plugin-Aelyra.json --commit 1a2b3c4d
 """
@@ -10,6 +11,17 @@ import argparse
 import json
 import re
 from pathlib import Path
+
+
+CHEMIN = re.compile(r"""(?:\b[A-Za-z]:[\\/]|\\\\|(?<![\w./:])/(?=(?:home|Users|mnt|root|tmp)/))(?:[^\\/:*?"'<>|\r\n\]]*[\\/])*[^\\/:*?"'<>|\s\])]*""")
+
+
+def sans_chemin(phrase: str) -> str:
+    """Le fichier sans ses dossiers : ils nomment la machine et la personne qui s'en sert."""
+    def nom(trouve):
+        bouts = re.split(r"[\\/]", trouve[0])
+        return bouts[-1] if "." in bouts[-1] else "…"                       # un dossier seul peut être le nom de quelqu'un
+    return CHEMIN.sub(nom, phrase)
 
 
 def resume(rapport: dict, commit: str) -> dict:
@@ -28,8 +40,8 @@ def resume(rapport: dict, commit: str) -> dict:
         "moteur": "Unreal 5.9, essais automatiques de l'éditeur, sans image",
         "commit": commit,
         "contrôles": [e["fullTestPath"] for e in essais if e["fullTestPath"] not in manques],
-        "échecs": [{"essai": nom, "dit": [x["message"] for x in dits[nom] if x["type"] == "Error"]} for nom in manques],
-        "mesures": [f"{nom} : {x['message']}" for nom, suite in dits.items() for x in suite if x["type"] == "Info"],
+        "échecs": [{"essai": nom, "dit": [sans_chemin(x["message"]) for x in dits[nom] if x["type"] == "Error"]} for nom in manques],
+        "mesures": [f"{nom} : {sans_chemin(x['message'])}" for nom, suite in dits.items() for x in suite if x["type"] == "Info"],
     }
 
 

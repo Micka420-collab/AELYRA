@@ -186,7 +186,7 @@ class Titans(unittest.TestCase):
             self.assertEqual(changed("titan_cindre", server(34, outcome), server(35, outcome)), facts - same, outcome)
         self.assertEqual(changed("titan_ostrelle", server(34, "cindre_fallen"), server(35, "cindre_fallen")), {"market", "home"})
         self.assertEqual(changed("titan_ostrelle", server(34), server(35)), set())
-        self.assertEqual(changed("titan_halmyre", server(12), server(13)), {"far"})
+        self.assertEqual(changed("titan_halmyre", server(12), server(13)), {"far", "gait"})
         self.assertEqual(changed("titan_halmyre", server(39), server(40)), {"far", "gait", "custom"})
         self.assertEqual(changed("titan_ileane", server(43), server(44)), {"far"})
 

@@ -62,9 +62,9 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 - Les sons ont été mesurés, jamais écoutés par une personne.
 
 **Les déplacements et les combats en C++ dans Unreal** (Programmer mouvements et combats en C++)
-- Aucune animation, aucun effet et aucun son ne sont branchés.
-- Le module n'est pas encore chargé dans la copie du jeu qui contient le quai.
-- Ses essais dans Unreal tournent sur un sol d'essai, et leur journal n'est pas dans le dépôt.
+- Les 46 gestes sont calculés et joués sur un vrai squelette d'Unreal, mais sur le mannequin d'essai du moteur : aucun des cinq héros n'y est encore.
+- Aucun effet, aucun son et aucune cape ne sont branchés.
+- Le module n'est pas encore chargé dans la copie du jeu qui contient le quai : ses essais tournent sur un sol d'essai.
 - Rien n'est enregistré sur disque, comme décidé.
 
 ## Histoire, scènes animées et monde vivant
@@ -75,7 +75,8 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 - Une année simulée avec des joueurs artificiels, jamais avec de vraies personnes.
 
 **L'histoire, les quêtes et les noms** (Écrire l'histoire et les quêtes d'AELYRA)
-- Des corrections demandées par la relecture du code restent à faire.
+- L'année est jouée par des joueurs artificiels et par la page de lecture, pas encore par de vraies personnes.
+- Des corrections demandées par la relecture du code sont écrites et essayées, mais pas encore dans main.
 - Le quai d'Unreal joue encore ses propres dialogues de prototype, pas ces quêtes.
 
 **La musique et les ambiances** (Créer la musique et les ambiances)
@@ -89,7 +90,8 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 ## Donjons, monstres, objets et économie
 
 **L'artisanat et l'amélioration des armes** (Créer l'artisanat et l'amélioration d'armes)
-- Aucun écran du jeu n'est encore branché : la version jouable est une page web.
+- Dans le moteur C++ du jeu, on fabrique, on démonte, on trempe et on soigne un ouvrage ; personne ne l'a encore compilé ni essayé dans Unreal, et aucun écran du jeu ne le montre.
+- Dans ce moteur, le ramassage n'existe pas encore : les matières n'y viennent que du butin, et les commandes, les comptoirs et les procédés perdus n'y sont pas.
 - À deux, un équipement trempé à fond fait passer la réussite des donjons de 75 à 93 %.
 - La trempe et l'arbre de compétences n'ont pas encore été mesurés ensemble.
 - Équilibre et économie mesurés avec des joueurs artificiels, jamais avec de vraies personnes.

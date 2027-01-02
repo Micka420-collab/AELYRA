@@ -109,7 +109,8 @@ def console(t, p, dehors, saillie, haut, large, matiere="Charpente", use=.55, vo
     usure = np.tile(np.array([.3, .3, .5, .9, .9, .9, .9, .5]) * use * 1.3, (len(s), 1))
     creux = np.full((len(s), 8), float(sale))
     creux[9:13, 3:7] = .6
-    t.peau(np.array(A), matiere, bouts=(True, True), bout="BoisBout", use=np.clip(usure, 0, 1), sale=creux)
+    # Le contour tourne à l'envers du sens de la saillie : on le retourne, sinon la console serait invisible dans Unreal.
+    t.peau(np.array(A)[:, ::-1], matiere, bouts=(True, True), bout="BoisBout", use=np.clip(usure, 0, 1)[:, ::-1], sale=creux[:, ::-1])
     if volute:
         for k in (-1, 1):
             r = min(haut, saillie) * .24
@@ -200,8 +201,8 @@ def assise(t, x0, x1, y, z0, z1, e, matiere="Calcaire", normale=-1, long=(.24, .
 
 
 # -- ardoise -------------------------------------------------------------------------
-def ardoise(t, p, R, w, l, e=.009, matiere="Ardoise", casse=0., sale=0.):
-    """Ardoise clivée. R : côté, descente de la pente, dehors. Le bas est retaillé à la main, et parfois cassé."""
+def ardoise(t, p, R, w, l, e=.009, matiere="Ardoise", casse=0., sale=0., dessous=False):
+    """Ardoise clivée. R : côté, descente de la pente, dehors. Le bas est retaillé à la main, et parfois cassé. `dessous` : pour celles qui débordent, qu'on voit d'en bas."""
     h = t.h
     m = 5
     bas = [(-w / 2 + w * i / (m - 1), l + h(-.012, .008)) for i in range(m)]
@@ -224,9 +225,12 @@ def ardoise(t, p, R, w, l, e=.009, matiere="Ardoise", casse=0., sale=0.):
     f = np.concatenate([np.stack([i, j, j + n, i + n], 1), np.stack([i + n, j + n, j + 2 * n, i + 2 * n], 1)])
     f3 = np.stack([i + 2 * n, j + 2 * n, np.full(n, 3 * n), -np.ones(n, int)], 1)
     f = np.concatenate([f, f3])
+    if dessous:                                                   # même éventail que le dessus : ils se courbent ensemble et ne se croisent jamais
+        f = np.concatenate([f, np.stack([j, i, np.full(n, 3 * n + 1), -np.ones(n, int)], 1)])
+        pts = np.concatenate([pts, [[milieu[0], milieu[1], 0]]])
     uv = pts[:, :2] + vec(h(0, 3), h(0, 3))
     uv = uv + pts[:, 2:3] * 1.0
-    use = np.concatenate([np.full(n, .2), np.full(n, .75), np.full(n, .22), [0]])
+    use = np.concatenate([np.full(n, .2), np.full(n, .75), np.full(n, .22), [0] * (1 + dessous)])
     s = np.broadcast_to(sale, 1)[0]
     return t.pose(vec(p) + pts @ np.asarray(R), f, uv[np.where(f < 0, f[:, :1], f)], matiere, use, s, lisse=False)
 

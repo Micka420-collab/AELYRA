@@ -41,7 +41,10 @@
       "road": ["amber_paths", "flank_pastures", "seed_fold", "ash_ravine", "lauze_valley", "titan_furrow"],
       "wild": ["molt_shore", "suture_border", "star_ridge", "cut_bridge", "halmyre_roofs", "breach", "orea_observatory"],
       "below": ["orea_underways", "memory_gallery", "oath_registry", "cindre_forges", "halmyre_gate"],
-      "deep": ["halmyre"]
+      "deep": ["halmyre"],
+      "furrow": ["titan_furrow"],
+      "orea": ["orea_quay", "orea_refuge", "orea_heights"],
+      "neighbours": ["ostrelle", "vesperine", "aumelin"]
     }
   },
   "records": [
@@ -161,7 +164,8 @@
         }
       ],
       "done": [
-        {"id": "l01", "speaker": "kael", "text": "Ronde finie. Personne ne manque. C’est fou, le bien que ça fait, de pouvoir le dire."}
+        {"id": "l01", "speaker": "kael", "text": "Ronde finie. Personne ne manque. C’est fou, le bien que ça fait, de pouvoir le dire.", "when": {"not_flag": ["name_briac"]}},
+        {"id": "l02", "speaker": "kael", "text": "Ronde finie. Il en manque un, et je sais lequel. C’est fou, le bien que ça fait, de savoir lequel.", "when": {"flag": ["name_briac"]}}
       ]
     },
     {
@@ -320,7 +324,7 @@
         }
       ],
       "done": [
-        {"id": "l01", "speaker": "alizee", "text": "Cinq enfants, cinq ficelles. Écoute : plus un bruit. C’est ça, le bonheur, vu de dos."}
+        {"id": "l01", "speaker": "alizee", "text": "Les enfants ont fini de lever le nez. Écoute : plus un bruit. C’est ça, le bonheur, vu de dos."}
       ]
     },
     {
@@ -1032,7 +1036,7 @@
             {"id": "l01", "speaker": "narrator", "text": "Elle dégonfle. Les petites dégonflent. L’une d’elles éternue une graine, qui roule jusqu’à ton pied. On dirait un avertissement. Ou un cadeau."}
           ],
           "again": [
-            {"id": "l01", "speaker": "draven", "text": "Les petites cosses ont grandi. Elles visent toujours très mal. On a tracé un cercle, avec les points. Record : dix-sept."}
+            {"id": "l01", "speaker": "draven", "text": "Les petites cosses ont grandi. Elles visent toujours très mal. On a tracé des ronds par terre, et on compte les points. Record : dix-sept."}
           ]
         },
         {
@@ -1353,7 +1357,7 @@
       "objective": "Remettre à l’eau une bête échouée",
       "reward_items": ["molt_plate", "clean_water", "heal_draught"],
       "offer": [
-        {"id": "l01", "speaker": "sylve", "text": "Elle est grosse comme trois maisons, et elle s’excuse. Je t’assure. Il faut être quatre, et ne jamais compter jusqu’à trois : elle pousse à deux."}
+        {"id": "l01", "speaker": "sylve", "text": "Elle est grosse comme trois maisons, et elle s’excuse. Je vous assure. Il faut être quatre, et ne jamais compter jusqu’à trois : elle pousse à deux."}
       ],
       "twist": "La mer monte. Il vous manque un pas. Plus haut, sur la plage, des gens regardent, les mains dans les poches.",
       "answers": [
@@ -1422,7 +1426,7 @@
         }
       ],
       "done": [
-        {"id": "l01", "speaker": "elyon", "text": "Trois peaux, bien rangées. Je vérifie toujours les poches. Une fois, il y avait un caillou. Rien d’autre. J’y pense souvent."}
+        {"id": "l01", "speaker": "elyon", "text": "Plus une peau sur le chemin. Je vérifie toujours les poches. Une fois, il y avait un caillou. Rien d’autre. J’y pense souvent."}
       ]
     },
     {
@@ -1733,7 +1737,7 @@
       "objective": "Ramasser cinq prénoms et retrouver à qui ils sont",
       "reward_items": ["jade_shard"],
       "offer": [
-        {"id": "l01", "speaker": "idran", "text": "Il en tombe toutes les nuits. Ramassez-les par les bords, ils sont fragiles. Et ne les essayez pas. On s’y attache."}
+        {"id": "l01", "speaker": "idran", "text": "Il en tombe toutes les nuits. Ramasse-les par les bords, ils sont fragiles. Et ne les essaie pas. On s’y attache."}
       ],
       "twist": "Le cinquième prénom est le tien. Pourtant, tu l’as encore. Tu vérifies. Oui, tu l’as encore.",
       "answers": [
@@ -1744,22 +1748,22 @@
             {"id": "l01", "speaker": "narrator", "text": "C’est une boulangère de soixante ans. Vous vous regardez. « Alors c’est toi », dites-vous en même temps."}
           ],
           "again": [
-            {"id": "l01", "speaker": "idran", "text": "Votre homonyme vous passe le bonjour. Elle a donné votre prénom à un pain. Il est un peu trop cuit, et très bon."}
+            {"id": "l01", "speaker": "idran", "text": "Ton homonyme te passe le bonjour. Elle a donné ton prénom à un pain. Il est un peu trop cuit, et très bon."}
           ]
         },
         {
           "id": "keep_spare",
           "label": "Le garder, au cas où",
           "reply": [
-            {"id": "l01", "speaker": "idran", "text": "Un nom de rechange. Je ne peux pas approuver. … Cousez-le dans la doublure, alors. Pas dans la poche."}
+            {"id": "l01", "speaker": "idran", "text": "Un nom de rechange. Je ne peux pas approuver. … Couds-le dans la doublure, alors. Pas dans la poche."}
           ],
           "again": [
-            {"id": "l01", "speaker": "idran", "text": "Vous avez toujours ce prénom cousu dans la doublure ? Bien. J’ai fait coudre le mien. Ne le répétez pas."}
+            {"id": "l01", "speaker": "idran", "text": "Tu as toujours ce prénom cousu dans la doublure ? Bien. J’ai fait coudre le mien. Ne le répète pas."}
           ]
         }
       ],
       "done": [
-        {"id": "l01", "speaker": "idran", "text": "Cinq noms rendus. On me demande souvent ce que je garde ici. Voilà : rien, si tout va bien."}
+        {"id": "l01", "speaker": "idran", "text": "Plus un prénom par terre. On me demande souvent ce que je garde ici. Voilà : rien, si tout va bien."}
       ]
     },
     {
@@ -1846,7 +1850,7 @@
         }
       ],
       "done": [
-        {"id": "l01", "speaker": "ysmee", "text": "Ce ne sont pas des monstres. Ce sont des gens qui attendent sur un palier depuis très longtemps. À ta place, tu sonnerais comment ?"}
+        {"id": "l01", "speaker": "ysmee", "text": "Ce ne sont pas des monstres. Ce sont des gens qui attendent sur un palier depuis très longtemps. À leur place, tu sonnerais comment ?"}
       ]
     },
     {
@@ -1862,7 +1866,8 @@
       "objective": "Peindre trois panneaux assez grands pour un {titan}",
       "reward_items": ["rib_bread"],
       "offer": [
-        {"id": "l01", "speaker": "remonde", "text": "On habite sous un pied. On ne se plaint pas. Mais on a pensé à mettre un panneau. Très grand. Tu écris bien ?"}
+        {"id": "l01", "speaker": "remonde", "text": "On habite sous un pied. On ne se plaint pas. Mais on a pensé à mettre un panneau. Très grand. Vous écrivez bien ?", "when": {"undecided": ["storm_of_oaths"]}},
+        {"id": "l02", "speaker": "remonde", "text": "On habitait sous un pied. Il s’est posé à côté. On a quand même pensé à mettre un panneau. Très grand. Vous écrivez bien ?", "when": {"outcome": ["district_saved", "district_moved", "district_deep_port", "district_flooded"]}}
       ],
       "twist": "Il reste de la peinture, et un champ vide. Les enfants veulent ajouter quelque chose, rien que pour lui.",
       "answers": [
@@ -1873,14 +1878,15 @@
             {"id": "l01", "speaker": "narrator", "text": "Cela prend toute la pente. Vu d’en bas, on ne comprend rien. Vu d’en haut, il paraît que si."}
           ],
           "again": [
-            {"id": "l01", "speaker": "remonde", "text": "L’ombre reste plus longtemps au-dessus du « merci ». On a mis les radis ailleurs. Le « merci » a besoin de place."}
+            {"id": "l01", "speaker": "remonde", "text": "Le « merci » se voit depuis les hauteurs d’Oréa, paraît-il. On a mis les radis ailleurs. Le « merci » a besoin de place."}
           ]
         },
         {
           "id": "drawing",
           "label": "Dessiner tout le village, un bonhomme par personne",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "Quatre cent douze bonshommes, et un chien très réussi. Le soir, l’ombre s’arrête au bord du dessin."}
+            {"id": "l01", "speaker": "narrator", "text": "Quatre cent douze bonshommes, et un chien très réussi. Le soir, l’ombre s’arrête au bord du dessin.", "when": {"undecided": ["storm_of_oaths"]}},
+            {"id": "l02", "speaker": "narrator", "text": "Quatre cent douze bonshommes, et un chien très réussi. Le soir, tout le village vient se chercher dans le dessin.", "when": {"outcome": ["district_saved", "district_moved", "district_deep_port", "district_flooded"]}}
           ],
           "again": [
             {"id": "l01", "speaker": "remonde", "text": "On a eu un bébé. Il a fallu ajouter un bonhomme. Tout le village est venu vérifier la ressemblance."}
@@ -1888,7 +1894,8 @@
         }
       ],
       "done": [
-        {"id": "l01", "speaker": "remonde", "text": "Voilà. S’il nous marche dessus, au moins, il saura qu’il a fait une faute."}
+        {"id": "l01", "speaker": "remonde", "text": "Voilà. S’il nous marche dessus, au moins, il saura qu’il a fait une faute.", "when": {"undecided": ["storm_of_oaths"]}},
+        {"id": "l02", "speaker": "remonde", "text": "Voilà. S’il relève le pied un jour, il saura où ne pas le reposer.", "when": {"outcome": ["district_saved", "district_moved", "district_deep_port", "district_flooded"]}}
       ]
     },
     {
@@ -1903,7 +1910,7 @@
       "objective": "Retrouver l’instrument manquant de la fanfare",
       "reward_items": ["amber_sap"],
       "offer": [
-        {"id": "l01", "speaker": "remonde", "text": "Plus de tuba. On accuse tout le monde. Retrouve-le avant dimanche, ou je serai obligée d’accuser mon mari."}
+        {"id": "l01", "speaker": "remonde", "text": "Plus de tuba. On accuse tout le monde. Retrouvez-le avant dimanche, ou je serai obligée d’accuser mon mari."}
       ],
       "twist": "Le tuba est au fond d’un champ. Une famille d’oiseaux s’y est installée. Quand on souffle dedans, elle répond, plutôt juste.",
       "answers": [
@@ -1945,7 +1952,8 @@
       "objective": "Lire cent noms à voix haute sur la place",
       "reward_items": ["ore_fragment"],
       "offer": [
-        {"id": "l01", "speaker": "soren", "text": "Une fois par semaine, on relit toute la liste. Ma voix est partie. Prends les cent derniers. Ne va pas vite : il y en a qui attendent le leur."}
+        {"id": "l01", "speaker": "soren", "text": "Une fois par semaine, on relit toute la liste. Ma voix est partie. Prends les cent derniers. Ne va pas vite : il y en a qui attendent le leur.", "when": {"not_flag": ["sluice_read"]}},
+        {"id": "l02", "speaker": "soren", "text": "Tous les soirs, on relit toute la liste. Ma voix est partie. Prends les cent derniers. Ne va pas vite : il y en a qui attendent le leur.", "when": {"flag": ["sluice_read"]}}
       ],
       "twist": "Au milieu de la liste, un nom tout seul sur sa ligne, sans adresse, sans famille. Sur la place, personne ne réagit.",
       "answers": [
@@ -1956,7 +1964,7 @@
             {"id": "l01", "speaker": "narrator", "text": "La deuxième fois, quelqu’un, au fond, répond : « Présent ! » Ce n’est pas lui. C’est un inconnu, qui a trouvé ça trop triste."}
           ],
           "again": [
-            {"id": "l01", "speaker": "soren", "text": "Quand un nom tombe dans le silence, maintenant, toute la place répond « présent ». L’Ancre déteste ça. On continue."}
+            {"id": "l01", "speaker": "soren", "text": "Quand un nom tombe dans le silence, maintenant, toute la place répond « présent ». L’Ancre n’y trouve rien à prendre. On continue."}
           ]
         },
         {
@@ -2031,7 +2039,7 @@
       "objective": "Accompagner trois personnes de Halmyre jusqu’au marché",
       "reward_items": ["ore_fragment"],
       "offer": [
-        {"id": "l01", "speaker": "neria", "text": "Trois arrivées d’en bas, tampon bleu. C’est leur premier jour. Évite les mouettes, et ne leur dis pas que le soleil se couche. Laisse-les voir."}
+        {"id": "l01", "speaker": "neria", "text": "Trois arrivées d’en bas, tampon bleu. C’est leur premier jour. Évite les mouettes, et ne leur dis pas que le soleil se couche. Laisse-les voir. Retour à la marée du soir."}
       ],
       "twist": "Au bout du quai, l’une des trois s’arrête. Il pleut. Elle lève la tête, ferme les yeux, et demande tout bas : « C’est cassé ? »",
       "answers": [
@@ -2042,7 +2050,7 @@
             {"id": "l01", "speaker": "narrator", "text": "Elle écoute, très sérieuse. « De l’eau qui vient d’en haut, dit-elle. Vous aussi, alors. »"}
           ],
           "again": [
-            {"id": "l01", "speaker": "neria", "text": "La dame de la pluie est revenue. Elle a amené toute sa rue. Ils sont vingt, sans parapluie, et ils rient comme des fous."}
+            {"id": "l01", "speaker": "neria", "text": "La dame de la pluie est revenue. Elle amène sa rue, marée après marée. Ils sont déjà vingt, sans parapluie, et ils rient comme des fous."}
           ]
         },
         {
@@ -2074,9 +2082,9 @@
       "objective": "Repêcher de quoi faire la carte du café",
       "reward_items": ["ore_fragment"],
       "offer": [
-        {"id": "l01", "speaker": "perrine", "text": "Midi, huit clients, et la marée vient de passer. Prends la barque. Ce qui se mange, ce qui brûle, ce qui se raconte. Dans cet ordre."}
+        {"id": "l01", "speaker": "perrine", "text": "Midi, huit clients, et la marée vient de passer. Prends la barque, et contourne le chantier des pompes. Ce qui se mange, ce qui brûle, ce qui se raconte. Dans cet ordre."}
       ],
-      "twist": "Au bout de ta gaffe, une enseigne : « Chez Renversine ». Elle n’a jamais eu de café à elle. Enfin, pas avant.",
+      "twist": "Au bout de ta gaffe, une vieille enseigne, peinte à la main : « Chez Renversine ». Avant la tempête, elle n’a pourtant jamais eu de café à elle.",
       "answers": [
         {
           "id": "hang_sign",
@@ -2116,25 +2124,25 @@
       "objective": "Raccompagner trois invités jusqu’à la porte de Tessane",
       "reward_items": ["warm_broth"],
       "offer": [
-        {"id": "l01", "speaker": "host", "text": "Bonjour. Vous avez mangé ? … Pardon. Trois personnes partent ce soir. Je voudrais les raccompagner sans rien leur offrir. Vous me surveillerez ?"}
+        {"id": "l01", "speaker": "host", "text": "Bonjour. Tu as mangé ? … Pardon. Trois personnes partent ce soir. Je voudrais les raccompagner sans rien leur offrir. Tu me surveilleras ?"}
       ],
-      "twist": "Au troisième invité, Tessane cache derrière son dos un paquet gros comme une valise. « Ce n’est rien, dit l’habit. Un en-cas. Pour quatre jours. »",
+      "twist": "Au troisième invité, Tessane cache derrière son dos un paquet gros comme une valise. « Ce n’est rien, dit le tablier. Un en-cas. Pour quatre jours. »",
       "answers": [
         {
           "id": "allow",
           "label": "Laisser passer, pour cette fois",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "Le paquet change de mains. L’invité pleure. L’habit aussi, à sa façon : un bouton tombe."}
+            {"id": "l01", "speaker": "narrator", "text": "Le paquet change de mains. L’invité pleure. Le tablier aussi, à sa façon : un cordon se dénoue."}
           ],
           "again": [
-            {"id": "l01", "speaker": "host", "text": "J’ai réduit le paquet. Il ne nourrit plus que deux jours. Cela se voit, que je progresse ? Non, ne dites rien. Dites que oui."}
+            {"id": "l01", "speaker": "host", "text": "J’ai réduit le paquet. Il ne nourrit plus que deux jours. Cela se voit, que je progresse ? Non, ne dis rien. Dis que oui."}
           ]
         },
         {
           "id": "half",
           "label": "Couper l’en-cas en deux",
           "reply": [
-            {"id": "l01", "speaker": "host", "text": "La moitié. Je vois. C’est très cruel, et très bien coupé. Je garde l’autre pour… Non. Mangez-la. Mangez-la tout de suite."}
+            {"id": "l01", "speaker": "host", "text": "La moitié. Je vois. C’est très cruel, et très bien coupé. Je garde l’autre pour… Non. Mange-la. Mange-la tout de suite."}
           ],
           "again": [
             {"id": "l01", "speaker": "host", "text": "J’ai appris à couper en deux. Je coupe tout en deux. Hier, une chaise. Je crois que je n’ai pas complètement compris."}
@@ -2268,7 +2276,7 @@
         }
       ],
       "done": [
-        {"id": "l01", "speaker": "zelie", "text": "Quatre horloges d’accord entre elles. Écoute. Tout Ostrelle vient de soupirer en même temps."}
+        {"id": "l01", "speaker": "zelie", "text": "Quatre horloges vérifiées. Écoute. Tout Ostrelle vient de soupirer en même temps."}
       ]
     },
     {
@@ -2353,7 +2361,7 @@
         }
       ],
       "done": [
-        {"id": "l01", "speaker": "clerk", "text": "Cinq mots. Merci. Je les ai comptés trois fois. « Trois fois » était l’un d’eux."}
+        {"id": "l01", "speaker": "clerk", "text": "Les mots sont rentrés. Enfin, ceux qui voulaient. Je les ai comptés trois fois. « Trois fois » était l’un d’eux."}
       ]
     },
     {
@@ -2504,10 +2512,10 @@
           "id": "again_open",
           "label": "L’ouvrir encore",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "Clac. Clac. La rue se relève, une personne après l’autre. À midi, quarante parapluies s’ouvrent ensemble, et quelqu’un pleure de rire."}
+            {"id": "l01", "speaker": "narrator", "text": "Clac. Clac. La rue se relève, une personne après l’autre. À la garde suivante, quarante parapluies s’ouvrent ensemble, et quelqu’un pleure de rire."}
           ],
           "again": [
-            {"id": "l01", "speaker": "ilevane", "text": "Tous les midis, notre rue ouvre ses parapluies. Il ne pleut pas. Il n’a jamais plu. C’est devenu le meilleur moment de la journée."}
+            {"id": "l01", "speaker": "ilevane", "text": "À chaque troisième garde, notre rue ouvre ses parapluies. Il ne pleut pas. Il n’a jamais plu. C’est devenu le meilleur moment de la journée."}
           ]
         },
         {
@@ -2549,7 +2557,7 @@
             {"id": "l01", "speaker": "narrator", "text": "« Et demain ? » Rien de spécial. « Rien de spécial », répète-t-il, comme le nom d’un pays. Il délace ses chaussures."}
           ],
           "again": [
-            {"id": "l01", "speaker": "ovelle", "text": "Le garde qui demandait « et après ? » a dormi jusqu’à midi. Il s’est levé furieux. Puis il s’est recouché. Je suis si contente."}
+            {"id": "l01", "speaker": "ovelle", "text": "Le garde qui demandait « et après ? » a dormi trois gardes de suite. Il s’est levé furieux. Puis il s’est recouché. Je suis si contente."}
           ]
         },
         {
@@ -2581,7 +2589,8 @@
       "objective": "Rallumer cinq lampes dans le couloir des veilles",
       "reward_items": ["amber_sap", "clean_water"],
       "offer": [
-        {"id": "l01", "speaker": "lubin", "text": "Cinq lampes clignotent au milieu du couloir. La voix aime bien cet endroit. À deux, vous vous racontez des bêtises : elle ne sait pas imiter les bêtises."}
+        {"id": "l01", "speaker": "lubin", "text": "Cinq lampes clignotent au milieu du couloir. La voix aime bien cet endroit. À deux, vous vous racontez des bêtises : elle ne sait pas imiter les bêtises.", "when": {"not_flag": ["knock_answered"]}},
+        {"id": "l02", "speaker": "lubin", "text": "Cinq lampes clignotent toujours, au milieu du couloir. La voix s’est tue, mais les mèches ont gardé le pli. À deux, racontez-leur des bêtises : ça les réveille.", "when": {"flag": ["knock_answered"]}}
       ],
       "twist": "La cinquième lampe n’a plus d’huile, et plus de mèche. Elle éclaire quand même. Faiblement, avec beaucoup de bonne volonté.",
       "answers": [
@@ -2599,7 +2608,7 @@
           "id": "name_it",
           "label": "Graver dessous : « A tenu sans huile »",
           "reply": [
-            {"id": "l01", "speaker": "lubin", "text": "Elle va devenir impossible. … C’est mérité. Mets la date."}
+            {"id": "l01", "speaker": "lubin", "text": "Elle va devenir impossible. … C’est mérité. Mettez la date."}
           ],
           "again": [
             {"id": "l01", "speaker": "lubin", "text": "On fait un détour pour voir la lampe sans huile. Une garde lui a apporté une médaille. C’était la sienne."}
@@ -2607,12 +2616,13 @@
         }
       ],
       "done": [
-        {"id": "l01", "speaker": "lubin", "text": "Cinq sur cinq. La voix a essayé de raconter une blague, pendant votre passage. On a presque eu de la peine pour elle."}
+        {"id": "l01", "speaker": "lubin", "text": "Cinq sur cinq. La voix a essayé de raconter une blague, pendant votre passage. On a presque eu de la peine pour elle.", "when": {"not_flag": ["knock_answered"]}},
+        {"id": "l02", "speaker": "lubin", "text": "Cinq sur cinq. Pas un murmure, pendant votre passage. J’ai raconté une blague moi-même, pour ne pas perdre la main.", "when": {"flag": ["knock_answered"]}}
       ]
     },
     {
       "id": "m_door_shift",
-      "title": "De minuit à quatre heures",
+      "title": "De minuit à trois heures",
       "kind": "defend",
       "zone_id": "halmyre_gate",
       "npc_id": "kael",
@@ -2623,10 +2633,10 @@
       "objective": "Tenir un tour de garde devant la porte",
       "reward_items": ["field_ration", "warm_broth", "clean_water"],
       "offer": [
-        {"id": "l01", "speaker": "kael", "text": "Minuit, quatre heures. Quatre personnes, une gourde, un jeu de cartes. Si ça frappe, on n’ouvre pas. Si ça pleure, on n’ouvre pas non plus, et on se tient la main.", "when": {"not_flag": ["knock_answered", "knock_welcomed"]}},
-        {"id": "l02", "speaker": "kael", "text": "Minuit, quatre heures. Quatre personnes, un jeu de cartes. Si ça frappe, on répond. J’ai corrigé la consigne moi-même. En grand.", "when": {"flag": ["knock_answered", "knock_welcomed"]}}
+        {"id": "l01", "speaker": "kael", "text": "Minuit, trois heures. Quatre personnes, une gourde, un jeu de cartes. Si ça frappe, on n’ouvre pas. Si ça pleure, on n’ouvre pas non plus, et on se tient la main.", "when": {"not_flag": ["knock_answered", "knock_welcomed"]}},
+        {"id": "l02", "speaker": "kael", "text": "Minuit, trois heures. Quatre personnes, un jeu de cartes. Si ça frappe, on répond. J’ai corrigé la consigne moi-même. En grand.", "when": {"flag": ["knock_answered", "knock_welcomed"]}}
       ],
-      "twist": "Trois heures vingt. Un tout petit bruit derrière la porte. Pas un coup. On dirait quelqu’un qui s’assoit par terre, dos contre le bois.",
+      "twist": "Deux heures vingt. Un tout petit bruit derrière la porte. Pas un coup. On dirait quelqu’un qui s’assoit par terre, dos contre le bois.",
       "answers": [
         {
           "id": "sit_too",
@@ -2642,7 +2652,7 @@
           "id": "write_log",
           "label": "Le noter dans le registre, sans juger",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "« Trois heures vingt. Quelqu’un s’est assis. » À la relève, une main a ajouté dessous : « Chez nous aussi. »"}
+            {"id": "l01", "speaker": "narrator", "text": "« Deux heures vingt. Quelqu’un s’est assis. » À la relève, une main a ajouté dessous : « Chez nous aussi. »"}
           ],
           "again": [
             {"id": "l01", "speaker": "kael", "text": "Le registre s’épaissit. « Quelqu’un s’est assis. » « Quelqu’un a soupiré. » « Quelqu’un est parti, sans claquer. » On connaît presque ses horaires."}
@@ -2686,7 +2696,7 @@
           "id": "cover_ears",
           "label": "Lui boucher les oreilles et avancer",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "Elle avance, les yeux fermés. De l’autre côté, elle garde tes mains encore un peu. « On n’entend plus rien, dit-elle. C’est joli. »"}
+            {"id": "l01", "speaker": "narrator", "text": "Elle avance, les yeux fermés. De l’autre côté, elle garde vos mains encore un peu. « On n’entend plus rien, dit-elle. C’est joli. »"}
           ],
           "again": [
             {"id": "l01", "speaker": "bridge_keeper", "text": "La dame aux oreilles bouchées m’a envoyé des bouchons de cire. « Pour vos voisins », dit le mot. J’ai des voisins, maintenant. C’est vous."}
@@ -2712,7 +2722,7 @@
       "objective": "Arrêter deux Pontiers restés sur le chantier",
       "reward_items": ["ore_fragment", "field_ration"],
       "offer": [
-        {"id": "l01", "speaker": "nyra", "text": "On leur a dit de démonter le pont, il y a trois cents ans. Personne ne leur a dit d’arrêter. Il lève son maillet : reculez. Il le baisse : parlez-lui."}
+        {"id": "l01", "speaker": "nyra", "text": "On leur a dit de démonter le pont, il y a trois cents ans. Le contrordre n’est jamais parti. Un Pontier lève son maillet : reculez. Il le baisse : parlez-lui."}
       ],
       "twist": "Le second a un ordre écrit, dans une boîte de fer. Il vous le montre. La signature est illisible. La date, non. Il attend le papier suivant.",
       "answers": [
@@ -2738,7 +2748,8 @@
         }
       ],
       "done": [
-        {"id": "l01", "speaker": "nyra", "text": "Deux maillets de moins. J’ai corrigé la carte : à cet endroit, j’avais écrit « danger ». J’ai mis « ouvriers »."}
+        {"id": "l01", "speaker": "nyra", "text": "Deux maillets de moins. J’ai corrigé la carte : à cet endroit, j’avais écrit « danger ». J’ai mis « ouvriers ».", "when": {"not_flag": ["bridge_hidden"]}},
+        {"id": "l02", "speaker": "nyra", "text": "Deux maillets de moins. Sur ma carte à moi, à cet endroit, j’avais écrit « danger ». J’ai mis « ouvriers ». L’autre carte ne dit rien.", "when": {"flag": ["bridge_hidden"]}}
       ]
     },
     {
@@ -2791,7 +2802,7 @@
       "npc_id": "nacre",
       "weeks": [43, 52],
       "min_level": 8,
-      "after": "q_beacons",
+      "after": "q_dead_beacon",
       "objective": "Envoyer le bonsoir d’Oréa à l’heure dite",
       "reward_items": ["jade_shard"],
       "offer": [
@@ -2895,7 +2906,7 @@
           "id": "run_along",
           "label": "Courir le long du bord en battant des bras",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "Tu as l’air de quoi ? De quelqu’un qui essaie. Il court aussi. Au bout du rocher, un seul de vous deux s’arrête."}
+            {"id": "l01", "speaker": "narrator", "text": "Tu as l’air de quoi ? De quelqu’un qui essaie. Il court aussi. Au bout du rocher, tu t’arrêtes. Pas lui."}
           ],
           "again": [
             {"id": "l01", "speaker": "elyon", "text": "On a vu un griffon atterrir en courant, les ailes en moulin. Il a tout pris de toi, même l’arrivée."}
@@ -2946,7 +2957,7 @@
         }
       ],
       "done": [
-        {"id": "l01", "speaker": "nyra", "text": "Le col est ouvert. Vous êtes décoiffés comme des gens honnêtes. Je vous mets dans la légende de la carte."}
+        {"id": "l01", "speaker": "nyra", "text": "Le col est ouvert. Vous avez les cheveux de gens honnêtes. Je vous mets dans la légende de la carte."}
       ]
     },
     {
@@ -2984,7 +2995,7 @@
             {"id": "l01", "speaker": "narrator", "text": "Trois petits coups. La lueur répond : trois. Puis quatre. Vous n’aviez pas frappé quatre. Elle a envie de discuter."}
           ],
           "again": [
-            {"id": "l01", "speaker": "nacre", "text": "J’ai une correspondante. C’est une coquille vide de quatre toises. Elle est bien plus drôle que mes collègues."}
+            {"id": "l01", "speaker": "nacre", "text": "J’ai une correspondante. C’est une coquille vide, grande comme une armoire. Elle est bien plus drôle que mes collègues."}
           ]
         }
       ],
@@ -2998,14 +3009,14 @@
       "kind": "deliver",
       "zone_id": "breach",
       "npc_id": "last_watcher",
-      "weeks": [51, 52],
+      "weeks": [52, 52],
       "min_level": 20,
       "party": 2,
-      "after": "q_breach",
-      "objective": "Glisser le courrier de la semaine sous la dernière porte",
+      "after": "q_second_veil",
+      "objective": "Glisser le courrier de la semaine par le trou de la dernière porte",
       "reward_items": ["jade_shard", "clean_water"],
       "offer": [
-        {"id": "l01", "speaker": "last_watcher", "text": "Huit cités, trente lettres, une fente. Elle est à hauteur d’enfant, alors accroupissez-vous. J’ai essayé debout. Soixante et un ans de métier, et j’ai essayé debout."}
+        {"id": "l01", "speaker": "last_watcher", "text": "Huit cités, trente lettres, un trou. Il est à hauteur d’enfant, alors accroupissez-vous. J’ai essayé debout. Soixante et un ans de métier, et j’ai essayé debout."}
       ],
       "twist": "Vous glissez la dernière enveloppe. Elle revient aussitôt. Quelqu’un a corrigé une faute.",
       "answers": [
@@ -3031,7 +3042,7 @@
         }
       ],
       "done": [
-        {"id": "l01", "speaker": "last_watcher", "text": "Parti. Je ne sais pas lire leur réponse. Mais ils ont dessiné un soleil. Ils l’ont mis en bas. Il faudra leur en parler."}
+        {"id": "l01", "speaker": "last_watcher", "text": "Parti. Je ne comprends pas toute leur réponse. Mais ils ont dessiné un soleil. Ils l’ont mis en bas. Il faudra leur en parler."}
       ]
     },
     {
@@ -3072,7 +3083,7 @@
         }
       ],
       "done": [
-        {"id": "l01", "speaker": "soren", "text": "Les chapeaux sont rentrés. Le quai a retrouvé sa dignité. Enfin, sa tête habituelle."}
+        {"id": "l01", "speaker": "soren", "text": "Les chapeaux qu’on lui a repris sont rentrés. Le quai a retrouvé sa dignité. Enfin, sa tête habituelle."}
       ]
     },
     {
@@ -3187,7 +3198,7 @@
             {"id": "l01", "speaker": "narrator", "text": "Quatre visages très rouges. La Bête vous regarde à tour de rôle. Elle reprend son navet. Elle réfléchit. Elle vous le rend. Elle a du cœur."}
           ],
           "again": [
-            {"id": "l01", "speaker": "brisequille", "text": "La Bête de caravane est revenue voir la toile, pendue dans mon atelier. Elle est restée un moment. J’ai laissé la lumière."}
+            {"id": "l01", "speaker": "brisequille", "text": "La Bête de caravane est revenue voir la toile, couchée sur le dos dans mon atelier. Elle est restée un moment. J’ai laissé la lumière."}
           ]
         }
       ],
@@ -3224,7 +3235,7 @@
           "id": "slow_rope",
           "label": "Ralentir la corde, juste un peu",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "La corde passe plus lentement, plus bas, devant lui. Une fois. Deux fois. À la troisième, il n’est plus au bord."}
+            {"id": "l01", "speaker": "narrator", "text": "La corde passe plus lentement, plus bas, devant lui. Une fois. Deux fois. À la troisième, il est dedans, les yeux toujours ailleurs."}
           ],
           "again": [
             {"id": "l01", "speaker": "hedra", "text": "Un vieux monsieur a demandé qui avait ralenti la corde, l’autre jour. J’ai dit que c’était le vent. Il a répondu : « Il est bien élevé, le vent. »"}
@@ -3294,7 +3305,7 @@
           "id": "swap_band",
           "label": "Échanger le bandeau",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "Le monde entier change de place. Cela sent la résine, la pluie d’hier, le pain de quelqu’un. Vous arrivez sans avoir regardé une seule fois."}
+            {"id": "l01", "speaker": "narrator", "text": "Le monde entier change de place. Cela sent la résine, la pluie d’hier, le pain de quelqu’un. Vous arrivez sans avoir eu besoin de regarder."}
           ],
           "again": [
             {"id": "l01", "speaker": "nyra", "text": "Mon ami a fait votre sentier. Il dit que vous avez laissé un fou rire au troisième virage. Il s’y arrête."}
@@ -3368,7 +3379,7 @@
       "objective": "Rendre un bruit oublié à sa maison",
       "reward_items": ["jade_shard"],
       "offer": [
-        {"id": "l01", "speaker": "idran", "text": "On nous a confié un bruit, il y a longtemps : celui d’une porte qu’on claque. Sa maison est au bout de la rue. Rendez-le. Tenez-le bien, il part tout seul."}
+        {"id": "l01", "speaker": "idran", "text": "On nous a confié un bruit, il y a longtemps : celui d’une porte qu’on claque. Sa maison est au bout de la rue. Rends-le. Tiens-le bien, il part tout seul."}
       ],
       "twist": "La porte existe toujours. Depuis des années, elle se ferme sans un son. La dame qui vit là vérifie dix fois par soir qu’elle est bien fermée.",
       "answers": [
