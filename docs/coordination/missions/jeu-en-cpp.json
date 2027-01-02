@@ -20,7 +20,7 @@
   "limites": [
     "Les 46 gestes sont calculés et joués sur un vrai squelette d'Unreal, mais sur le mannequin d'essai du moteur : aucun des cinq héros n'y est encore.",
     "Aucun effet, aucun son et aucune cape ne sont branchés.",
-    "Près d'un mur, une arme longue y entre encore sur 2 images sur 100 pendant un coup, contre 21 sans la règle.",
+    "Près d'un mur, une arme longue y entre encore sur 2 images sur 100 pendant un coup, contre 26 sans la règle.",
     "L'outil qui branche le module dans la copie du jeu est prêt, mais n'a pas encore été joué sur le quai : les essais tournent sur un sol d'essai.",
     "Rien n'est enregistré sur disque, comme décidé."
   ],

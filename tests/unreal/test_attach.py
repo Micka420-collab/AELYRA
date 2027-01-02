@@ -1,4 +1,7 @@
+import contextlib
+import io
 import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -114,6 +117,92 @@ class Attach(unittest.TestCase):
                 with self.assertRaisesRegex(SystemExit, words):
                     main()
         self.assertEqual(self.files(), before)
+
+    def run_main(self, *words):
+        """La commande telle qu'on la tape, éditeur fermé ; rend ce qu'elle écrit."""
+        out = io.StringIO()
+        with mock.patch.object(tool, "editor_open", return_value=False), mock.patch.object(sys, "argv", ["attach", str(self.project), *words]), contextlib.redirect_stdout(out):
+            main()
+        return out.getvalue()
+
+    def test_la_commande_branche_puis_rend_tout(self):
+        before = self.files()
+        said = self.run_main("--place", "first_steps", "--model", "blade=/Game/Heros/SK_Lame", "--model", "bow=/Game/Heros/SK_Arc", "--weapon", "blade=/Game/Armes/SM_Lame")
+        self.assertEqual(self.value("DefaultGame.ini", OURS, "Place"), "first_steps")
+        self.assertEqual(self.value("DefaultGame.ini", OURS, "Models"), '(("blade", "/Game/Heros/SK_Lame.SK_Lame"),("bow", "/Game/Heros/SK_Arc.SK_Arc"))')
+        self.assertEqual(self.value("DefaultGame.ini", OURS, "Weapons"), '(("blade", "/Game/Armes/SM_Lame.SM_Lame"))')
+        about = json.loads(self.sheet.read_text("utf-8"))
+        self.assertIn({"Name": "Aelyra", "Enabled": True}, about["Plugins"])
+        settings = len(json.loads((self.project / NOTE).read_text("utf-8"))["reglages"])
+        self.assertIn("1 fichier(s) du plugin copiés ou retirés, %d réglage(s) :" % (settings + 1), said)   # et le plugin, dans la fiche du projet
+        for word in ("Place=first_steps", "Orea.uproject : plugin Aelyra actif", "éditeur fermé", MODE):
+            self.assertIn(word, said)
+
+        said = self.run_main("--remove")
+        self.assertIn("Réglages rendus", said)
+        self.assertNotIn("gardé", said)
+        self.assertEqual(self.files(), before)
+        with self.assertRaisesRegex(SystemExit, "rien à retirer"):
+            self.run_main("--remove")
+
+    def test_la_commande_dit_ce_que_quelqu_un_a_change(self):
+        self.run_main("--place", "first_steps")
+        ini = Ini(self.config / "DefaultGame.ini")
+        ini.put(OURS, "Place", "ailleurs")
+        ini.save()
+        self.assertIn("  gardé, quelqu'un l'a changé depuis : DefaultGame.ini [%s] Place=ailleurs" % OURS, self.run_main("--remove"))
+        self.assertEqual(self.value("DefaultGame.ini", OURS, "Place"), "ailleurs")
+
+    def test_la_commande_refuse_un_modele_et_raconte_une_panne(self):
+        before = self.files()
+        for words in (("--model", "sword=/Game/A"), ("--weapon", "blade=C:/a.uasset")):
+            with self.assertRaisesRegex(SystemExit, "écrire une école ou une créature"):
+                self.run_main(*words)
+        self.pack.side_effect = PermissionError("fichier tenu")
+        with self.assertRaisesRegex(SystemExit, "interrompu : fichier tenu\n.*--remove"):
+            self.run_main("--place", "first_steps")
+        self.assertEqual(self.files(), before)
+
+    def test_l_editeur_ouvert_se_voit_sous_windows_seulement(self):
+        listed = {True: "UnrealEditor.exe              1036 Console     1  9 812 340 K\n", False: "INFO: No tasks are running which match the specified criteria.\n"}
+        for opened, text in listed.items():
+            done = subprocess.CompletedProcess([], 0, stdout=text)
+            with mock.patch.object(tool.os, "name", "nt"), mock.patch.object(tool.subprocess, "run", return_value=done) as asked:
+                self.assertIs(tool.editor_open(), opened)
+            self.assertIn("IMAGENAME eq UnrealEditor.exe", asked.call_args.args[0])
+        with mock.patch.object(tool.os, "name", "posix"), mock.patch.object(tool.subprocess, "run", side_effect=AssertionError("rien à demander")):
+            self.assertIs(tool.editor_open(), False)
+
+    def test_un_ini_sans_retour_final_ou_une_fiche_abimee(self):
+        (self.config / "DefaultGame.ini").write_bytes(GAME.rstrip().encode())
+        attach(self.project, "first_steps", chart="/Game/Cartes/L_Quai.L_Quai=first_steps")
+        text = (self.config / "DefaultGame.ini").read_bytes().decode()
+        self.assertTrue(text.endswith("\r\n"))
+        self.assertIn("MaxPlayers=8\r\n", text)
+        self.assertEqual(self.value("DefaultGame.ini", OURS, "Maps"), "/Game/Cartes/L_Quai.L_Quai=first_steps")
+        note = self.project / NOTE
+        for bad in ("[]", "{", '{"reglages": []}'):
+            note.write_text(bad, "utf-8")
+            before = self.files()
+            for act in (lambda: attach(self.project), lambda: detach(self.project)):
+                with self.assertRaisesRegex(PackError, "illisible"):
+                    act()
+            self.assertEqual(self.files(), before)
+
+    def test_un_projet_qui_avait_deja_le_plugin_eteint(self):
+        for plugins in ([{"Name": "Aelyra", "Enabled": False, "Optional": True}], None):
+            about = {"FileVersion": 3}
+            if plugins:
+                about["Plugins"] = plugins
+            self.sheet.write_text(json.dumps(about), "utf-8")
+            attach(self.project)
+            entry = json.loads(self.sheet.read_text("utf-8"))["Plugins"][0]
+            self.assertIs(entry["Enabled"], True)
+            self.assertEqual(entry.get("Optional"), True if plugins else None)
+            detach(self.project)
+            self.assertEqual(json.loads(self.sheet.read_text("utf-8")), about)
+        with mock.patch.object(tool, "WANTED", [("DefaultGame.ini", "Une section absente")]), self.assertRaisesRegex(PackError, "ne dit rien"):
+            attach(self.project)
 
 
 if __name__ == "__main__":
