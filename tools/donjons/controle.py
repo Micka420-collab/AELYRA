@@ -104,7 +104,7 @@ VOULUS = (
     # ce qui est scellé, planté ou pendu
     Voulu("se traverse", (r"ancre_murale", r"(mur|fuseau)"), 0.45, "deux corbeaux d'os scellés dans le mur, un crampon de fer planté dans la voûte"),
     Voulu("se traverse", (r"(lanterne_geante|enseigne_casque)", r"fuseau"), 0.70, "la potence et la défense sont scellées dans la voûte"),
-    Voulu("se traverse", (r"(etendards|place_vide|etendard_treize|banniere)", r"(mur|fuseau|embrasure|chambranle)"), 0.26, "la corde qui brêle la barre fait le tour de la côte et passe dans le joint, derrière elle"),
+    Voulu("se traverse", (r"(etendards|place_vide|etendard_treize|banniere)", r"(mur|fuseau|embrasure|chambranle)"), 0.60, "la corde qui brêle la barre fait le tour de la côte et passe dans le joint, derrière elle ; l'étoffe, elle, ne touche pas le mur : des rayons le long de toutes ses arêtes l'ont vérifié"),
     Voulu("se traverse", (r"(etendards|place_vide|etendard_treize|banniere)", r"cote"), 0.045, "la corde serre l'os ; ses creux se ferment un peu sous elle"),
     Voulu("se traverse", (r"(atelier_chaine|lit_de_veille|tableau_releve|ratelier|ardoise|reglement|applique|lampe|console|support|encorbellement|levier|niche)", r"(mur|pilier|cote|embrasure)"), 0.20, "des griffes, des chevilles et des consoles scellées dans le mur"),
     Voulu("se traverse", (r"(ecubier|chaumard|caniveau|chaine_garde)", r"(mur_chaine|baie|mur|sol|caniveau|chaumard|ecubier)"), 0.45, "le passage de la chaîne est taillé dans le mur et dans le sol : chaque pièce est encastrée dans la suivante"),
@@ -115,6 +115,21 @@ VOULUS = (
     # les détails qui mordent exprès dans ce qui les porte
     Voulu("percé", (r".*",), SEUL, "une bernique, une balane ou une mousse mord dans la pierre qu'elle colonise", r"(« \w+ » passe devant « (Os|Mousse) »).*jusqu'à [0-9](,\d)? (cm|mm)"),
     Voulu("toile traversée", (r"(etendards|banniere|etendard_treize|capes|tenture)",), SEUL, "les points de couture percent la toile, comme de vrais points", r"Passementerie"),
+    Voulu("percé", (r"(casque_garde|pied_de_mur|lit_de_veille)",), SEUL, "la rondelle de l'anneau est sertie dans la laque du casque, au sommet", r"« Laque » passe devant « Cuivre »"),
+    Voulu("percé", (r"(seuil_(veilleuse|pieu|cote)|enseigne)",), SEUL, "le bord roulé d'un chapeau de fer affleure sous sa laque", r"« (Fer|Laque) » passe devant « (Fer|Laque) »"),
+    Voulu("toile traversée", (r"seuil_banc",), SEUL, "deux cordes ligotent le coussin à la barre, et la barre le porte : elles s'enfoncent dans l'étoffe", r"(Chanvre|Fer)"),
+    Voulu("toile traversée", (r"seuil_banniere",), SEUL, "le galon est cousu sur l'étoffe", r"Passementerie"),
+    Voulu("envers visible", (r"lit_de_veille",), SEUL, "une jugulaire de cuir : les deux faces d'une lanière se voient, la matière est à deux faces", r"« Cuir »"),
+    Voulu("flotte", (r"seuil_banc",), SEUL, "les dalles du quai, soulevées par le maillon, sortent du pavage", r"Ardoise"),
+    Voulu("flotte", (r"seuil_mousses",), 0.04, "une touffe sort d'un joint du pavage", r"Mousse"),
+    Voulu("flotte", (r"seuil_puits",), 0.03, "les pierres du puits sont posées devant leur lit de mortier, joints ouverts", r"Calcaire"),
+    Voulu("creux", (r"seuil_puits",), SEUL, "la même chose : pierres devant, mortier derrière, joints ouverts de trois centimètres", r"Calcaire"),
+    Voulu("flotte", (r"seuil_socle",), 0.04, "la sève monte dans le joint entre deux écailles", r"Ecaille"),
+    Voulu("flotte", (r"seuil_vantail",), 0.008, "de loin, les traits gravés sont posés devant les planches bombées", r"Bois"),
+    Voulu("creux", (r"seuil_marche_\d",), SEUL, "de loin, la contremarche gravée est une plaque posée devant une contremarche nue, et la marche couvre la fente", r"Calcaire"),
+    Voulu("scintille", (r"(seuil_veilleuse|seuil_socle|traces|medaillon|sol_|reglement|enseigne_casque|dalle_de_faction)",), 0.004, "de loin seulement, moins de quarante centimètres carrés, sous une corde ou entre deux marques du même ton"),
+    Voulu("flotte", (r"gouffre",), 0.20, "la paroi du gouffre, à plus de vingt mètres du joueur : une écaille se soulève, la chair est derrière", r"Ecaille"),
+    Voulu("flotte", (r"chaine_gouffre",), SEUL, "elle sort de la roche à vingt-six mètres du sol, plus haut que l'arche de la baie ne laisse voir"),
     Voulu("flotte", (r"(gouffre|roche|enseigne_casque|fuseau|voute)",), SEUL, "les pièces sont imbriquées : le jour qui les sépare est caché par la pièce du dessus", r"le jour est caché"),
 )
 

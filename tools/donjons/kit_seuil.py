@@ -1158,7 +1158,7 @@ def niche(phrase="SIFFLET DE LA TREIZIÈME RONDE", d=0):
     from shapely.geometry import box
     m, r = Maille(), alea("niche")
     y = NICHE_Y
-    pierre_libre(m, (0.94, 0.15, 1.16), pose(0, y - 0.075, 1.74), "Ardoise", r, d, arrondi=0.018, houle=0.004, ton=0.22)
+    pierre_libre(m, (0.94, 0.15, 1.128), pose(0, y - 0.075, 1.756), "Ardoise", r, d, arrondi=0.018, houle=0.004, ton=0.22)
     for i, (p, n, uv, c, t, mat) in enumerate(m.lots):      # la suie de la chandelle
         c = np.array(c, float)
         s = np.exp(-((p[:, 0] - 0.27 - 0.05 * np.sin(5 * p[:, 2])) / (0.05 + 0.09 * np.clip(p[:, 2] - 1.25, 0, 1))) ** 2) * lisse(p[:, 2], 1.24, 1.36)

@@ -112,8 +112,8 @@ def casque_garde(etat=0, d=0):
     nappe(m, Q, n, k, "Fer", np.tile((0.30, 0.55, 0.05, 0), (n * k, 1)), (0, 0, 0.10), ferme=True, vers=-1)
     ourlet(m, P[:-1, -1], 0.0036, "Fer", d, ferme=True, c=(0.5, 0.1, 0.3 + use, 0))
     j = kc - 1
-    cer = P[:-1, j] + nn[:-1, j] * 0.0015
-    balayage(m, cer, np.tile((0.0125, 0.0026), (len(cer), 1)), "Cuivre", cotes=(8, 6, 4, 4)[d], ferme=True, haut=(0, 0, 1), c=(0.55, 0.15, 0.7, 0))
+    cer = P[:-1, j] + nn[:-1, j] * (0.0015, 0.0034, 0.0040, 0.0050)[d]
+    balayage(m, cer, np.tile((0.0125, 0.0026), (len(cer), 1)), "Cuivre", cotes=(8, 8, 4, 4)[d], ferme=True, haut=(0, 0, 1), c=(0.55, 0.15, 0.7, 0))
     if d < 2:
         for i in range(11):
             b = int(round((i + 0.5) / 11 * (n - 1)))

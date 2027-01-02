@@ -56,6 +56,11 @@ class Sol:
             z[j] = np.where(np.isfinite(h), h, np.nan)
         return z
 
+    def couche(self):
+        """Une marque posée sur une autre passe un demi-millimètre plus haut : deux marques au même niveau clignoteraient."""
+        self.rang = (getattr(self, "rang", -1) + 1) % 5
+        return 0.00045 * self.rang
+
 
 def _raie(m, sol, q, large, c=PALE, matiere=POUDRE, tient=None):
     """Un sillon le long de `q` (k, 2), large de `large` (k,) ; `tient` (k,) : combien la pierre a marqué, de 0 à 1."""
@@ -66,9 +71,9 @@ def _raie(m, sol, q, large, c=PALE, matiere=POUDRE, tient=None):
     t /= np.maximum(np.linalg.norm(t, axis=1, keepdims=True), 1e-9)
     n = np.column_stack([-t[:, 1], t[:, 0]]) * large[:, None] / 2
     b = np.concatenate([q + n, q - n])
-    z = sol(b)
+    z, h = sol(b), sol.couche()
     k = len(q)
-    bon = np.isfinite(z) & (z > -0.013) & (z < HAUT)
+    bon = np.isfinite(z) & (z > -0.013) & (z < HAUT - h)
     bon = bon[:k] & bon[k:] & (np.abs(z[:k] - z[k:]) < 0.006)
     if tient is not None:
         bon &= tient
@@ -76,7 +81,7 @@ def _raie(m, sol, q, large, c=PALE, matiere=POUDRE, tient=None):
     if not len(i):
         return 0
     f = np.concatenate([np.stack([i, i + k, i + k + 1], 1), np.stack([i, i + k + 1, i + 1], 1)])
-    p = np.column_stack([b, np.nan_to_num(z) + DEDANS])
+    p = np.column_stack([b, np.nan_to_num(z) + DEDANS + h])
     u, f = np.unique(f, return_inverse=True)
     f = f.reshape(-1, 3)
     w = np.cross(p[u][f][:, 1] - p[u][f][:, 0], p[u][f][:, 2] - p[u][f][:, 0])
@@ -85,14 +90,14 @@ def _raie(m, sol, q, large, c=PALE, matiere=POUDRE, tient=None):
     return len(f)
 
 
-def _eclat(m, sol, o, r, rayon, c=CRU, matiere=SABLE, k=11, aplat=1.0, cap=0.0, h=0.0):
+def _eclat(m, sol, o, r, rayon, c=CRU, matiere=SABLE, k=11, aplat=1.0, cap=0.0):
     """Une tache aux bords cassés, posée sur la pierre."""
     a = np.sort(r.uniform(0, 2 * np.pi, k))
     e = rayon * r.uniform(0.62, 1.12, k)
     x, y = e * np.cos(a), e * np.sin(a) * aplat
     q = np.column_stack([np.cos(cap) * x - np.sin(cap) * y, np.sin(cap) * x + np.cos(cap) * y]) + o
     q = np.vstack([np.asarray(o)[None], q])
-    z = sol(q)
+    z, h = sol(q), sol.couche()
     if not np.isfinite(z).all() or np.ptp(z) > 0.008 or z.min() < -0.013 or z.max() > HAUT - h:
         return 0
     f = [(0, i + 1, (i + 1) % k + 1) for i in range(k)]
@@ -163,7 +168,7 @@ def traces(pieces, entree, sortie, vises=(), portees=(3.6, 6.0, 14.0), demi=0.36
         if abs(o[1]) < demi + 0.5:
             o[1] = np.sign(o[1] or 1) * (demi + 0.75)
         for j in range((9, 3)[d]):
-            _eclat(m, sol, o + r.normal(0, 0.055, 2), r, r.uniform(0.02, 0.062), (r.uniform(0.0, 0.3), r.uniform(0.4, 0.75), 0.7, 0), h=0.0002 * (j % 3))
+            _eclat(m, sol, o + r.normal(0, 0.055, 2), r, r.uniform(0.02, 0.062), (r.uniform(0.0, 0.3), r.uniform(0.4, 0.75), 0.7, 0))
         n = int(r.integers(6, 10))
         for j in range(n):
             l, b = r.uniform(0.18, 0.95), 2 * np.pi * (j + r.uniform(-0.3, 0.3)) / n

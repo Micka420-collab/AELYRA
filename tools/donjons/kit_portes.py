@@ -324,13 +324,15 @@ def chaine(n, l=0.26, e=0.030, d=0, haut=0.0, etai=False, balance=0.0, graine=0,
     return m
 
 
-def chaine_tendue(m, a, b, l, e, d=0, mou=0.0, matiere="Fer", graine=0, roule=45.0, large=0.62):
-    """Une chaîne de `a` à `b`, `mou` mètres de flèche, un maillon sur deux tourné d'un quart. Les deux bouts tombent juste."""
+def chaine_tendue(m, a, b, l, e, d=0, mou=0.0, matiere="Fer", graine=0, roule=45.0, large=0.62, impair=False):
+    """Une chaîne de `a` à `b`, `mou` mètres de flèche, un maillon sur deux tourné d'un quart. Les deux bouts tombent juste.
+    `impair` : le premier et le dernier maillon ont le même tour, pour se prendre dans deux oeils parallèles."""
     a, b = np.asarray(a, float), np.asarray(b, float)
     t = np.linspace(0, 1, 121)
     q = a + (b - a) * t[:, None] - np.array([0, 0, 1.0]) * (mou * 4 * t * (1 - t))[:, None]
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
     n = max(1, int(round((s[-1] - l) / pas_de_chaine(l, e))) + 1)
+    n += impair and 1 - n % 2
     l = (s[-1] + (l - pas_de_chaine(l, e)) * (n - 1)) / n
     large, r, pas = max(large, 6.2 * e / l), alea("chaine_tendue", graine, n), pas_de_chaine(l, e)
     ou = lambda x: np.array([np.interp(x, s, q[:, i]) for i in range(3)])
@@ -352,9 +354,11 @@ def rideau(d=0):
         m.joint(chaine(1, 0.36, 0.034, d, haut=float(hauteur_porte(x)) + 0.10, bas=0.005, balance=0.012, graine=i, roule=45), pose(x, 0, 0))
     y, z = -0.215, 1.40
     for i, (sx, sz, bout) in enumerate(((-1, 1, 2.34), (1, 1, 2.34), (-1, -1, 0.52), (1, -1, 0.52))):
-        a = np.array([sx * 0.300, y, z + sz * 0.196])        # de l'oeil du sceau à l'encadrement
-        anneau(m, a, (0, 1, 0), 0.050, 0.017, d, "Cuivre")
-        u = np.array([sx * 1.42, y, bout]) - a
-        chaine_tendue(m, a + u / np.linalg.norm(u) * 0.030, a + u, 0.32, 0.031, d, mou=0.05, graine=20 + i)
+        a, b = np.array([sx * 0.300, y, z + sz * 0.196]), np.array([sx * (DEMI - 0.075), y, bout])      # de l'oeil du sceau à l'oeil scellé dans le montant
+        for o in (a, b):
+            anneau(m, o, (0, 1, 0), 0.054, 0.017, d, "Cuivre")
+        clou(m, (sx * (DEMI + 0.014), y, bout), (-sx, 0, 0), 0.085, d, "Cuivre", 0.45)
+        u = (b - a) / np.linalg.norm(b - a) * (2 * 0.031 * (1 - RONGE) - 0.037 + 0.001)                 # le fil du maillon passe dans l'oeil et s'appuie dessus
+        chaine_tendue(m, a - u, b + u, 0.32, 0.031, d, mou=0.05, graine=20 + i, roule=90, impair=True)
     m.joint(medaille(0.325, d, "Braise", (0.55, 0.0, 0.0, 0.95)), pose(0, y + 0.028, z))      # la marée y couve encore : la garde n'est pas finie
     return m

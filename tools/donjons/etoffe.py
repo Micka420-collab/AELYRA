@@ -627,7 +627,7 @@ class Banniere:
 
     def _rang(self, m, d, V, T, av, N):
         """Le rang de la ronde, brodé au point de satin : chaque jambe du chiffre est un bourrelet de fils couchés en travers, posé sur les triangles mêmes de la toile."""
-        lat, haut = {0: ((-1, -0.62, 0, 0.62, 1), (0.4, 2.4, 3.2, 2.4, 0.4)), 1: ((-1, 0, 1), (1.4, 3.6, 1.4)), 2: ((-1, 1), (2.4, 2.4))}[d]
+        lat, haut = {0: ((-1, -0.62, 0, 0.62, 1), (0.4, 2.4, 3.2, 2.4, 0.4)), 1: ((-1, 0, 1), (4.0, 6.0, 4.0)), 2: ((-1, 1), (6.0, 6.0))}[d]      # de loin la toile est à grands plis : le fil passe plus haut
         lat, haut = np.array(lat, float), np.array(haut) * 1e-3
         pose = _porteur(V, T, av, N)
         r = alea("rang", self.graine, self.rang)

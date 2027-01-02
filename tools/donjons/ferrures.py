@@ -663,7 +663,7 @@ def lampe_seve(d=0, e=1.0, niveau=0.70, v=0):
     prof = [(0.040, -0.206), (0.075, -0.203), (0.083, -0.196), (0.082, -0.186), (0.070, -0.176), (0.050, -0.152), (0.030, -0.134), (0.018, -0.126), (0.017, -0.112), (0.0, -0.108)]
     tournage(m, prof if d < 2 else prof[1::3] + [prof[-1]], "Cuivre", cotes=n, c=cui, section=(lambda a: 1 + 0.045 * np.cos(9 * a)) if d == 0 else None)
     if d < 2:
-        tournage(m, [(0.030, -0.2075), (0.0745, -0.2045)], "Fer", cotes=n, c=(0.05, 1.0, 0, 0))
+        tournage(m, [(0.030, -0.2075), (0.0745, -0.2045), (0.0752, -0.2028)], "Fer", cotes=n, c=(0.05, 1.0, 0, 0))
     # la cage : quatre griffes, un cercle, une goutte de cuivre au bout
     k = (13, 7, 4, 3)[d]
     for i in range(4 if d < 2 else 3 if d == 2 else 0):

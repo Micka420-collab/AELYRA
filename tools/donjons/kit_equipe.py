@@ -50,7 +50,7 @@ def cadran(rayon, marques, d=0, large=CORPS):
     e = 0.028 + 0.0012 * rayon                              # vu de plus loin, le trait s'épaissit
     bande(m, r0, r1, o, 2 * np.pi - o, d, "Os", (0.34, 0.34, 0.22, 0), z=0.0015, flanc=False)
     for r in (r0, r1):
-        bande(m, r - e, r + e, o, 2 * np.pi - o, d)
+        bande(m, r - e, r + e, o, 2 * np.pi - o, d, z=HAUT_CUIVRE - 0.0008)
     pas = 0.27 / rayon                                      # écart entre deux barreaux d'un même groupe
     groupes = max(6, int(round(2 * np.pi * rayon / 3.4)))
     for g in range(groupes):
@@ -60,10 +60,10 @@ def cadran(rayon, marques, d=0, large=CORPS):
             if min(t, 2 * np.pi - t) < o + 0.02:
                 continue
             w = 0.055 / rayon
-            bande(m, r0 + e, r1 - e, t - w, t + w, d, z=HAUT_CUIVRE - 0.0008, flanc=False)
+            bande(m, r0 + e, r1 - e, t - w, t + w, d, z=HAUT_CUIVRE - 0.0016, flanc=False)
     for s in (1, -1):                                       # les deux bouts de l'anneau, en goutte
         c, u = np.array([np.cos(s * o), np.sin(s * o)]) * (r0 + r1) / 2, np.linspace(0, 2 * np.pi, (14, 10, 7, 5)[d], endpoint=False)
-        q = np.column_stack([c[0] + 0.25 * np.cos(u), c[1] + 0.25 * np.sin(u), np.full(len(u), HAUT_CUIVRE + 0.0004)])
+        q = np.column_stack([c[0] + 0.25 * np.cos(u), c[1] + 0.25 * np.sin(u), np.full(len(u), HAUT_CUIVRE)])
         m.ajoute(q, [(0, i, i + 1) for i in range(1, len(u) - 1)], q[:, :2], "Cuivre", n=np.tile((0, 0, 1.0), (len(u), 1)), c=np.tile((0.7, 0.05, 0.9, 0), (len(u), 1)))
     return m
 

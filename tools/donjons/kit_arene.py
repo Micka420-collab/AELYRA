@@ -554,7 +554,7 @@ def gouffre(cases, d=0):
     for p in polys:
         ecaille(m, p, carte, 0.26 + float(np.clip(r.normal(0, 0.20), -0.28, 0.55)), r, d=max(1, d), bombe=r.uniform(0.30, 0.62), joint=0.045, creux=r.uniform(0.0, 0.35), ton=r.uniform(0.25, 0.85))      # les unes devant les autres, comme de vraies plaques
     x, y = np.linspace(-lar / 2, lar / 2, n), np.linspace(H0, H1, n)
-    grille(m, carte, x, y, "Strate", h=0.07, c=(0.45, 0.55, 0, 0))      # la chair entre les écailles : elle remonte au ras de leur pied
+    grille(m, carte, x, y, "Strate", h=0.07 if d < 1 else 0.16, c=(0.45, 0.55, 0, 0))      # la chair entre les écailles : elle remonte au ras de leur pied
     return m
 
 
