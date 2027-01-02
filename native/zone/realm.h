@@ -140,6 +140,8 @@ struct Record {
     std::string table() const { return "m:" + key; }                       // matières de l'ouvrage en cours
     std::string vault() const { return "v:" + key; }
     std::string account() const { return "b:c:" + key; }
+    // Tout ce qui est à cette personne, et passe avec elle d'une zone à l'autre. Un lieu de plus s'ajoute ici, et nulle part ailleurs.
+    std::vector<std::string> holders() const { return {bag(), worn(), vault(), account(), table()}; }
 };
 
 // Technique demandée un peu trop tôt, gardée jusqu'à ce qu'elle puisse partir.
