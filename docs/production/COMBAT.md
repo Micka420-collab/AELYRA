@@ -29,6 +29,8 @@ Chaque classe a huit techniques, apprises du niveau 1 au niveau 10. Les techniqu
 
 ## Améliorer ses techniques
 
+L'arbre de compétences de chaque classe a sa page : [La Trame](COMPETENCES.md). Ici, il s'agit des rangs des techniques.
+
 Deux points par niveau, cinq rangs par technique, 6 % de puissance par rang. Au rang 3, on choisit une mutation parmi deux, qui change la façon de jouer la technique. Il y a 80 mutations. Les pièces légendaires modifient aussi une technique.
 
 ## Donjon : entrer seul, finir seul si l'on est très fort
@@ -67,6 +69,8 @@ Taux de victoire moyen contre les quatre autres classes, 60 duels par paire, 75 
 | Cloche | 28 / 29 % | 50 / 51 % |
 | Arc | 24 / 24 % | 53 / 49 % |
 
+Ces mesures datent d'avant l'arbre de compétences. Celles d'aujourd'hui, arbres compris, sont dans [La Trame](COMPETENCES.md#léquilibre).
+
 Un duel dure environ une minute, et presque tous finissent. Trois changements : les robots savent garder leurs distances, chaque classe a son réglage entre joueurs (`versus.classes`), et les soins faiblissent dans un combat trop long (`versus.recovery`). Un soin au sol ne soigne plus l'adversaire.
 
 **Les échos du nécromancien ne frappent jamais un autre joueur.** C'est un choix : l'équilibre ci-dessus est mesuré ainsi. S'il change, les duels se remesurent, et les coups d'un écho devront compter comme ceux de son maître.
@@ -94,11 +98,11 @@ g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off native/combat/*.c
 ./trace_test design/data tests/combat/traces.json
 ```
 
-`tests/combat/traces.json` enregistre treize combats complets, dont un duel entre coéquipiers et huit boss à règle particulière. Le C++ les rejoue et compare positions, points de vie, jauge et suite aléatoire à chaque seconde. La CI rejoue aussi des combats tirés au hasard, y compris des sorties en plein combat, puis les mêmes avec les détecteurs d'erreurs mémoire. Le C++ refuse de se compiler avec les calculs approchés (`-ffast-math`), qui feraient diverger les deux moteurs. Après un changement de règle voulu, `python -m tools.combat.traces --write` les régénère, puis le C++ doit suivre.
+`tests/combat/traces.json` enregistre dix-huit combats complets, dont un duel entre coéquipiers, huit boss à règle particulière et cinq combats avec des arbres de compétences. Le C++ les rejoue et compare positions, points de vie, jauge et suite aléatoire à chaque seconde. La CI rejoue aussi des combats tirés au hasard, y compris des sorties en plein combat, puis les mêmes avec les détecteurs d'erreurs mémoire. Le C++ refuse de se compiler avec les calculs approchés (`-ffast-math`), qui feraient diverger les deux moteurs. Après un changement de règle voulu, `python -m tools.combat.traces --write` les régénère, puis le C++ doit suivre.
 
 ## L'arène dans le navigateur
 
-`python native/arena/build.py arene.html` compile le C++ en WebAssembly et produit une page autonome (demande `pip install ziglang==0.17.1`). Elle sert à essayer les classes, les améliorations, onze donjons et leurs boss, dont les quatre versions des Vannes-Basses, jusqu'au niveau 20. Le raid n'y est pas. Les dessins sont provisoires et les compagnons sont artificiels.
+`python native/arena/build.py arene.html` compile le C++ en WebAssembly et produit une page autonome (demande `pip install ziglang==0.17.1`). Elle sert à essayer les classes, les améliorations, onze donjons et leurs boss, dont les quatre versions des Vannes-Basses, jusqu'au niveau 20. Le raid n'y est pas. Avec `--trame dossier`, le même script écrit aussi la page de [l'arbre de compétences](COMPETENCES.md#essayer). Les dessins sont provisoires et les compagnons sont artificiels.
 
 ## Où changer chaque réglage
 
@@ -108,6 +112,7 @@ g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off native/combat/*.c
 | Dégâts et contrôles entre joueurs | `combat.json` | `versus.damage`, `versus.control` |
 | Soins dans un long duel | `combat.json` | `versus.recovery` |
 | Difficulté selon la taille du groupe | `combat.json` | `group_scaling` |
+| Force des créatures après le niveau 5 | `combat.json` | `answer` : voir [La Trame](COMPETENCES.md#léquilibre) |
 | Fioles, remèdes et gardes | `combat.json` | `potion` : voir [fioles et plats](FIOLES_ET_PLATS.md) |
 | Un boss précis | `creature_combat.json` | `hp`, `power`, `enrage`, `trait` |
 | Une technique | `abilities.json` | `power_pct`, `cooldown_s`, `mutations` |

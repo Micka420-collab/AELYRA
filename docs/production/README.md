@@ -9,5 +9,6 @@ Le GDD v0.1 reste intact. Ce lot propose des règles de création originales, un
 - [Premier sprint](SPRINT_01.md)
 - [Catalogue](../../assets/catalogue-v02.json)
 - [Modèles proxy OBJ](../../assets/prototypes/README.md)
+- [La Trame, l'arbre de compétences](COMPETENCES.md)
 - [Jeu en C++ dans Unreal](JEU_UNREAL.md)
 - [Effets, gestes et sons d'attaque](EFFETS.md)

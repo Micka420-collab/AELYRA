@@ -1,0 +1,171 @@
+# La Trame : les compétences
+
+![L'arbre du Bretteur des Plis au niveau 14, treize points cousus. Capture de la page d'essai dans un navigateur, pas une capture du jeu compilé.](images/la-trame.jpg)
+
+Chaque niveau gagné donne un point, que l'on coud dans l'arbre de sa classe. Un point rend le personnage plus fort ou change sa façon de se battre, et **rien ne le reprend, pas même la mort**.
+
+**État : testé avec limitations.** Les règles, les cinq arbres, le serveur de zone et la page d'essai fonctionnent et sont testés ensemble. L'équilibre est mesuré avec des joueurs artificiels, jamais avec de vraies personnes. Le plugin Unreal contient le code, mais cette version n'y a pas encore été compilée, et l'écran du jeu reste à faire.
+
+## Ce que vit le joueur
+
+- **Un point par niveau**, à partir du niveau 2. Au niveau 24, la fin de la première année, cela fait 23 points pour un arbre qui pourrait en recevoir 61 : il faut choisir.
+- **Trois branches par classe**, de dix points chacune, et trois coutures qui relient deux branches.
+- **Quatre sortes de points.** Le point simple a trois rangs et renforce un nombre. Le motif change une technique ou réagit à ce qui se passe. La couture récompense qui mêle deux branches. Le maître-point termine une branche ; un personnage n'en porte qu'un, et il se voit sur lui.
+- **Changer d'avis est gratuit**, hors combat. L'arbre se change d'un coup, en entier. Un donjon commencé et une zone de combat entre joueurs le verrouillent : on y vit avec l'arbre qu'on a choisi.
+- **Chaque école garde son arbre.** Prendre une autre arme, puis revenir, rend l'arbre tel qu'on l'avait laissé.
+- **Six arbres conseillés par classe**, pour qui ne veut pas choisir point par point.
+
+À ne pas confondre avec les **points de technique**, deux par niveau, qui montent les rangs des huit techniques et ouvrent leurs mutations : ils ne changent pas. Voir [Classes et combat](COMBAT.md#améliorer-ses-techniques).
+
+| Étage | Niveau | Points déjà posés dans la branche | Ce qu'on y trouve |
+|---:|---:|---:|---|
+| 1 | 2 | 0 | Deux points simples |
+| 2 | 6 | 3 | Un motif, un point simple |
+| 3 | 10 | 6 | Un motif, un point simple |
+| 4 | 13 | 9 | Un motif, un point simple |
+| 5 | 16 | 12 | Un motif |
+| 6 | 20 | 16 | Le maître-point |
+| Couture | 13 | 5 dans chacune de ses deux branches | Un pouvoir qui mêle les deux |
+
+## Les cinq arbres
+
+| Classe | Branche, et son rôle | Maître-point | Ce qui se voit sur le personnage |
+|---|---|---|---|
+| Bretteur des Plis | La Nervure, protection | Le Rempart vivant | Des écailles de nacre se ferment sur l'avant-bras qui garde |
+| | Le Tranchant, dégâts | Le Quatorzième Point | Un point rouge reste suspendu à la pointe de la lame |
+| | Le Contretemps, soutien | La Danse des Plis | Un pan d'étoffe claire suit chaque pas avec un temps de retard |
+| Brise-Strate | La Gangue, protection | La Montagne | Une croûte de pierre couvre les épaules |
+| | La Faille, dégâts | Le Grand Éclat | Des fissures claires courent le long du fer |
+| | L'Éboulis, soutien | Le Pas du Titan | Des gravats se soulèvent à chaque pas |
+| Tisse-Écho | La Sève, soin | L'Arbre aux souvenirs | De jeunes pousses s'enroulent autour du bâton |
+| | Le Voile, soutien | Le Grand Voile | Une brume basse tient aux épaules |
+| | L'Écho, dégâts | La Note pure | L'air tremble autour du bâton, comme au-dessus d'un feu |
+| Nécromancien des Noms | Les Rappelés, dégâts | Le Nom entier | Une écriture pâle court sur les mains |
+| | L'Encre, dégâts | Le Treizième Nom | Treize traits d'encre sur l'avant-bras, qui s'effacent un à un |
+| | Le Glas, soutien | Le Dernier Office | Une petite cloche muette pend à la ceinture |
+| Archer des Courants | Le Trait, dégâts | L'Œil ouvert | Une lueur d'ambre dans l'œil qui vise |
+| | La Volée, dégâts | La Saison des plis | Des plumes d'étoffe tournent autour du carquois |
+| | Le Courant, soutien | Le Grand Courant | Des rubans de vent suivent les bras |
+
+Les 165 points, leurs textes et leurs effets sont dans `design/data/talents.json`. Le texte d'un point est écrit par `tools.combat.trame` à partir de ses effets : il ne peut pas promettre autre chose que ce que le combat fait.
+
+## Rien ne se perd
+
+Les points ne sont ni des objets ni de l'or. Ils se recomptent à partir du niveau (`niveau − 1`), et le GDD garde le niveau à la mort : il n'existe donc rien à faire tomber.
+
+| Ce qui arrive | Ce qui reste | Essai |
+|---|---|---|
+| Tomber, même en perdant tout ce qu'on porte | Niveau, arbre de chaque école, place de chaque point | `native/zone/trame_test.cpp`, sur les quinze départs possibles (classe et voie) ; `tests/estate/test_falls.py`, dix chutes en zone sauvage et entre joueurs |
+| Quitter le jeu en plein combat, revenir, tomber encore | Tout, plus les recharges en cours : partir n'efface pas un délai | `trame_test.cpp`, parties au hasard : sur 64, 920 chutes et 3 863 départs, aucun point perdu |
+| Changer d'école d'arme | L'arbre de l'ancienne école attend | `trame_test.cpp` |
+| Un arbre dessiné autrement par une mise à jour | Les points reviennent au joueur, libres, au lieu de changer de sens | `Trame.restore`, `tests/combat/test_talents.py` : règle écrite en Python, à porter avec les sauvegardes |
+
+Les sauvegardes définitives restent éteintes, par décision du projet : tout vit dans la mémoire du serveur tant qu'il tourne.
+
+## Rien ne se triche
+
+Le client n'envoie qu'une chose : la classe et l'arbre entier, écrit en chiffres, un rang par point (`weave blade 33103…`). Le serveur relit tout à chaque fois, et une demande refusée ne change rien.
+
+| Tentative | Réponse |
+|---|---|
+| Plus de points que le niveau n'en donne | « Points insuffisants » |
+| Un point dont l'étage est fermé | « Ce point s'ouvre au niveau N », « Il faut d'abord N points dans cette branche » |
+| Un rang de trop, deux maîtres-points | « Rang trop haut », « Un seul maître-point à la fois » |
+| Texte trop long, lettres, signes, chiffres d'un autre alphabet | « Patron illisible » |
+| L'arbre d'une autre classe | « Cet arbre est celui d'une autre école » |
+| Changer en combat, à terre, ou dans un lieu verrouillé | « Impossible en combat », « Tu es à terre », « La Trame ne se recoud pas ici » |
+| Changer d'arbre pour garder un bouclier, une jauge ou des échos | Ce que l'ancien arbre avait posé s'en va avec lui |
+| Changer d'arbre pour remettre une recharge à zéro | Les recharges restent |
+
+Aucun point ne s'achète, ni en or ni en euros, et aucun point ne dépend de la chance.
+
+## L'équilibre
+
+**Des plafonds.** Les gains liés à une situation (un bouclier, une jauge pleine, une cible qui saigne) s'additionnent jusqu'à une limite : 30 % de dégâts infligés, 25 % de dégâts subis en moins, 30 % de soins. Entre joueurs, la moitié de ces gains compte. Un point réveillé n'en réveille jamais un autre, et chacun a son délai.
+
+**Le monde répond.** Après le niveau 5, chaque niveau d'une créature lui donne 1,5 % de vie et 0,9 % de puissance en plus (`answer` dans `combat.json`), pour que le jeu garde sa difficulté quand les arbres se remplissent.
+
+**Duels**, 48 par paire, 75 % d'adresse. Victoires moyennes contre les quatre autres classes, arbres conseillés :
+
+| Classe | Niveau 10 | Niveau 20 |
+|---|---:|---:|
+| Épée | 50 % | 47 % |
+| Hache | 54 % | 47 % |
+| Bâton | 47 % | 50 % |
+| Cloche | 51 % | 54 % |
+| Arc | 48 % | 53 % |
+
+**Donjons**, moyenne des onze donjons, chaque version des Vannes-Basses comptée à part, trois essais, 24 parties par case :
+
+| Groupe | Avant la Trame | Avec les points | Sans poser aucun point |
+|---|---:|---:|---:|
+| Seul, au niveau conseillé | 6 % | 6 % | 2 % |
+| Seul, très fort | 53 % | 60 % | 30 % |
+| Duo | 75 % | 76 % | 49 % |
+| Trio débutant | 43 % | 56 % | 25 % |
+| Trio | 91 % | 96 % | 72 % |
+| Trio expert | 100 % | 100 % | 95 % |
+| Trio sans soigneur | 8 % | 7 % | 7 % |
+| Quatuor débutant | 35 % | 46 % | 13 % |
+| Quatuor | 91 % | 90 % | 62 % |
+| Raid à quatre | 0 % | 0 % | 0 % |
+| Raid à six débutants | 4 % | 38 % | 0 % |
+| Raid à six | 62 % | 83 % | 8 % |
+| Raid à huit | 75 % | 88 % | 17 % |
+
+Le tableau par donjon est dans [Donjons et troc](DONJONS_ET_TROC.md#le-donjon-entier). Ces joueurs ne sont pas des personnes : les chiffres comparent des réglages, ils ne prédisent pas une réussite réelle.
+
+## Essayer
+
+```sh
+python native/arena/build.py --trame dossier        # dossier/index.html : l'arbre ; dossier/arene.html : l'arène
+```
+
+La page coud, reprend et vérifie chaque point avec le vrai moteur de combat, compilé en WebAssembly. Plus bas, un même combat se joue sans puis avec l'arbre, et l'arbre passe dans l'arène. L'option `--icones dossier` y met des images d'armes ; sans elle, la page prend celles de l'accueil du dépôt.
+
+## Vérifier
+
+```sh
+python -m tools.combat.trame                        # arbres, règles et textes
+python -m tools.combat.check                        # le reste des données de combat
+python -m unittest tests.combat.test_talents tests.combat.test_page
+python -m tools.combat.traces --draw 150 --seed 77 --out au_hasard.json     # puis rejoués par le C++ : voir COMBAT.md
+python -m tools.combat.balance duels --runs 48
+python -m tools.combat.balance donjons --runs 24 --essais 3 [--sans-arbre]
+```
+
+`tests/combat/traces.json` contient cinq combats avec des arbres et 400 arbres tirés au hasard, permis ou refusés. Python et C++ doivent donner la même réponse, et le même refus. Le serveur de zone a ses propres essais dans `native/zone/trame_test.cpp`.
+
+## Où changer chaque réglage
+
+| Pour changer | Fichier | Clé |
+|---|---|---|
+| Points par niveau, niveaux et points des étages | `talents.json` | `rules.points_per_level`, `strata`, `seam` |
+| Plafonds, part entre joueurs | `talents.json` | `rules.caps`, `versus_share` |
+| Ce que fait un point | `talents.json` | `effects` du point, puis `python -m tools.combat.trame --write` pour réécrire son texte |
+| Arbres conseillés | `talents.json` | `patterns` |
+| Force des créatures face aux arbres | `combat.json` | `answer` |
+| Force d'une classe entre joueurs | `combat.json` | `versus.classes` |
+
+**L'ordre des points est un format.** Un arbre s'écrit dans l'ordre du fichier : on ajoute un point à la fin, on n'en déplace ni n'en retire jamais. Un changement qui donne un autre sens à un arbre déjà cousu augmente la `version` de l'arbre ; les points reviennent alors au joueur.
+
+Après un changement : `tools.combat.trame`, `tools.combat.balance`, puis `tools.combat.traces --write`. Aucun code n'est à toucher.
+
+## Pour un écran, un effet ou un serveur
+
+| Besoin | Où |
+|---|---|
+| Changer l'arbre | Ordre `weave` du serveur de zone : classe, arbre entier. Vide : reprend tous les points |
+| Arbre de chaque école | `Record::talents`, classe vers patron, relu quand `revision` change |
+| Points gagnés | `Trame::points(niveau)` ; posés : somme des chiffres du patron |
+| Savoir pourquoi un point est fermé | `Trame::check` rend la phrase à montrer |
+| Un point qui s'éveille en combat | Événement `stitch` : `uid` du joueur, identifiant du point |
+| Le signe visible d'un maître-point | `mark` du point, dans `talents.json` |
+| Verrouiller les arbres d'un lieu | `Realm::sealed`, posé par l'hôte quand un donjon commence ou qu'une zone ouvre le combat entre joueurs |
+
+## Limites connues
+
+- Mesuré avec des joueurs artificiels. Trois écarts demandent de vraies personnes : la hache bat l'épée neuf fois sur dix avec ou sans arbre ; l'arbre du soigneur aide un trio plus que les autres ; six débutants finissent le raid plus souvent qu'avant.
+- Une personne qui ne pose aucun point finit encore les donjons en trio, mais le raid lui devient très dur. L'écran devra signaler les points libres.
+- Dans Unreal, trois endroits calculent encore une fiche sans l'arbre : l'endurance affichée, l'aperçu d'une pièce et le profil du client. L'écran de l'arbre et les quinze signes des maîtres-points restent à faire.
+- Les étages des niveaux 30, 45 et 60 ne sont pas dessinés.
