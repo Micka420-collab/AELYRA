@@ -45,7 +45,8 @@ double cells(double x, double y, double z, uint32_t seed, uint32_t* who = nullpt
     return f2 - f1;
 }
 
-constexpr double kEyeB = 193, kEyeY = 99, kEyeV = 80, kEyeR = 25.4;  // l'œil gauche, dans le repère de la tête
+constexpr double kEyeR = 25.4;         // rayon du globe pour lequel les paupières sont dessinées
+const V3 kEyeAt{193, 99, 80};          // et sa place : l'arcade et le cerne suivent l'œil de la recette
 
 }  // namespace
 
@@ -55,12 +56,12 @@ constexpr double kEyeB = 193, kEyeY = 99, kEyeV = 80, kEyeR = 25.4;  // l'œil g
 static bool inside(V3 p) { return dabs(p.x) <= 2016 && dabs(p.y) <= 2016 && p.z >= -200 && p.z <= 700; }
 
 bool Rim::load(const Json& j, std::string& error) {
-    if (!Fields{"rim", error}.only(j, {"line", "notches", "crest", "join", "streams", "rise_m", "reach_m", "groove_m", "skirt_m"})) return false;
+    if (!Fields{"rim", error}.only(j, {"line", "notches", "crest", "join", "streams", "rise_m", "groove_m", "skirt_m"})) return false;
     std::vector<std::vector<double>> c;
     for (auto& row : j["line"].items) {
-        if (row.items.size() != 4) { error = "rim.line : [x, y, altitude, avancée] attendu"; return false; }
-        c.push_back({num_at(row, 0), num_at(row, 1), num_at(row, 2), num_at(row, 3)});
-        if (!inside({c.back()[0], c.back()[1], c.back()[2]}) || !(c.back()[3] >= 0 && c.back()[3] <= 60)) { error = "rim.line : point hors de l'île, ou avancée hors de 0 à 60 m"; return false; }
+        if (row.items.size() != 5) { error = "rim.line : [x, y, altitude, avancée, longueur de la côte] attendu"; return false; }
+        c.push_back({num_at(row, 0), num_at(row, 1), num_at(row, 2), num_at(row, 3), num_at(row, 4)});
+        if (!inside({c.back()[0], c.back()[1], c.back()[2]}) || !(c.back()[3] >= 0 && c.back()[3] <= 60) || !(c.back()[4] > 60 && c.back()[4] < 800)) { error = "rim.line : point hors de l'île, avancée hors de 0 à 60 m, ou côte hors de 60 à 800 m"; return false; }
     }
     if (c.size() < 4) { error = "rim.line : quatre points au moins"; return false; }
     const int n = int(c.size()), sub = 12;
@@ -72,6 +73,7 @@ bool Rim::load(const Json& j, std::string& error) {
             q.p = {catmull(a[0], b[0], d[0], e[0], t), catmull(a[1], b[1], d[1], e[1], t)};
             q.z = catmull(a[2], b[2], d[2], e[2], t);
             q.lip = dmax(0, catmull(a[3], b[3], d[3], e[3], t));
+            q.reach = dmax(60, catmull(a[4], b[4], d[4], e[4], t));
             line_.push_back(q);
         }
     }
@@ -90,9 +92,9 @@ bool Rim::load(const Json& j, std::string& error) {
         notch_.push_back(last * length());
     }
     if (notch_.size() < 2) { error = "rim.notches : deux sillons au moins"; return false; }
-    rise = j["rise_m"].num(); reach = j["reach_m"].num(); groove_ = j["groove_m"].num();
+    rise = j["rise_m"].num(); groove_ = j["groove_m"].num();
     skirt_ = j["skirt_m"].num();
-    if (!(rise > 0 && rise < 500 && reach > 40 && reach < 800 && groove_ >= 0 && groove_ < 60 && skirt_ > 20 && skirt_ < 400)) { error = "rim : rise_m, reach_m, groove_m ou skirt_m hors bornes"; return false; }
+    if (!(rise > 0 && rise < 500 && groove_ >= 0 && groove_ < 60 && skirt_ > 20 && skirt_ < 400)) { error = "rim : rise_m, groove_m ou skirt_m hors bornes"; return false; }
     const Json& crest = j["crest"];
     for (auto& row : crest.items) {
         const V2 q{num_at(row, 0), num_at(row, 1)};
@@ -110,7 +112,7 @@ bool Rim::load(const Json& j, std::string& error) {
     for (auto& q : j["streams"].items) {
         if (!Fields{"rim.streams", error}.only(q, {"id", "name", "notch", "from_m", "width_m", "fall_m"})) return false;
         Stream k{q["id"].str(), q["name"].str(), int(clamp(q["notch"].num(-1), -1, 1e6)), q["from_m"].num(), q["width_m"].num(), q["fall_m"].num()};
-        if (k.id.empty() || k.notch < 0 || size_t(k.notch) >= notch_.size() || !(k.from >= 40 && k.from <= reach) || !(k.width >= 3 && k.width <= 30) || !(k.fall >= 3 && k.fall <= 80)) {
+        if (k.id.empty() || k.notch < 0 || size_t(k.notch) >= notch_.size() || !(k.from >= 40 && k.from <= 800) || !(k.width >= 3 && k.width <= 30) || !(k.fall >= 3 && k.fall <= 80)) {
             error = "rim.streams : sillon, from_m, width_m ou fall_m hors bornes pour " + k.id;
             return false;
         }
@@ -132,7 +134,7 @@ RimSpot Rim::spot(V2 q, uint32_t seed) const {
     for (size_t i = from; i < to; ++i) { double w; const double d = seg_dist(p, line_[i].p, line_[i + 1].p, &w); if (d < best) { best = d; seg = i; t = w; } }
     const Point &a = line_[seg], &b = line_[seg + 1];
     const V2 foot = a.p + (b.p - a.p) * t, out = unit_of(a.out + (b.out - a.out) * t);
-    r.s = mix(a.s, b.s, t); r.z = mix(a.z, b.z, t);
+    r.s = mix(a.s, b.s, t); r.z = mix(a.z, b.z, t); r.reach = mix(a.reach, b.reach, t);
     r.d = dot(p - foot, out) > 0 ? -best : best;
     // Les sillons ondulent en montant vers la crête ; entre deux sillons, la côte est bombée.
     const double sway = 16 * smooth(0, 90, r.d);
@@ -169,16 +171,16 @@ double Rim::crown(V2 p) const {
 double Rim::shell(V2 p, const RimSpot& r, double body, uint32_t seed) const {
     const double w = weight(p);
     if (w <= 0) return body;
-    const double t = sat((r.d - 24) / (reach - 24)), up = mix(t, 1 - sq(1 - t), 0.62), flank = smooth(8, 46, r.d) * (1 - smooth(0.74, 1, t));
+    const double t = sat((r.d - 24) / (r.reach - 24)), up = mix(t, 1 - sq(1 - t), 0.62), flank = smooth(8, 46, r.d) * (1 - smooth(0.74, 1, t));
     // Le dôme monte du bord ; la crête, lue le long de l'axe, le coiffe d'un arrondi.
     // Près de la crête, le pied du dôme ne dépend plus que de l'axe : les deux flancs s'y rejoignent sans pli.
-    const double top = crown(p), foot = mix(r.z, top - rise + 34, smooth(40, reach, r.d));
+    const double top = crown(p), foot = mix(r.z, top - rise + 34, smooth(40, r.reach, r.d));
     double h = smin(foot + 0.10 * clamp(r.d, 0, 24) + rise * up, top, 60);
     h += 15 * (r.belly - 0.62) * flank;
     h -= groove_ * r.groove * smooth(-4, 34, r.d) * (1 - smooth(0.86, 1, t));
     // Cernes de croissance, et la couture qui sépare les côtes des plaques du sommet.
     h += 1.2 * dsin(r.d * 0.17 + 2.4 * noise(p.x / 120, p.y / 120, seed + 604)) * flank;
-    h -= 7 * bump(r.d - 0.64 * reach - 10 * noise(r.s / 60, 0.5, seed + 605), 9) * (1 - 0.6 * r.groove);
+    h -= 7 * bump(r.d - 0.64 * r.reach - 10 * noise(r.s / 60, 0.5, seed + 605), 9) * (1 - 0.6 * r.groove);
     if (r.d <= 2) {
         // Sous le rebord, la peau du corps descend en plis jusqu'à la mer.
         const double e = -r.d, k = e / skirt_, folds = 7 * noise(r.s / 34, e / 120, seed + 606) * smooth(0, 30, e);
@@ -245,7 +247,7 @@ bool Hull::load(const Json& j, std::string& error) {
     const Json &b = j["bust"], &r = j["rim"];
     if (r.kind == Json::Object && !rim.load(r, error)) return false;
     if (b.kind != Json::Object) return true;
-    if (!Fields{"bust", error}.only(b, {"nose", "yaw_deg", "pitch_deg", "scale", "head", "neck", "limbs", "lids"})) return false;
+    if (!Fields{"bust", error}.only(b, {"nose", "yaw_deg", "pitch_deg", "scale", "head", "eye", "nostril", "mouth", "neck", "limbs", "lids"})) return false;
     for (auto& row : b["head"].items) {
         if (row.items.size() != 5) { error = "bust.head : [recul, haut, bas, demi-largeur, milieu] attendu"; return false; }
         const Ring q{num_at(row, 0), num_at(row, 1), num_at(row, 2), num_at(row, 3), num_at(row, 4)};
@@ -253,6 +255,22 @@ bool Hull::load(const Json& j, std::string& error) {
         rings_.push_back(q);
     }
     if (rings_.size() < 4) { error = "bust.head : quatre coupes au moins"; return false; }
+    auto place = [&](const char* key, size_t n, V3& out) {
+        const Json& q = b[key];
+        out = {num_at(q, 0), num_at(q, 1), num_at(q, 2)};
+        if (q.items.size() == n && out.x > 0 && out.x < 600 && out.y > 0 && out.y < 300 && dabs(out.z) < 300) return true;
+        error = std::string("bust.") + key + (n == 4 ? " : [recul, côté, haut, rayon] attendu, dans la tête" : " : [recul, côté, haut] attendu, dans la tête");
+        return false;
+    };
+    if (!place("eye", 4, eye_) || !place("nostril", 3, nostril_)) return false;
+    eye_r_ = num_at(b["eye"], 3);
+    if (!(eye_r_ > 5 && eye_r_ < 90)) { error = "bust.eye : rayon de 5 à 90"; return false; }
+    for (auto& row : b["mouth"].items) {
+        const V2 q{num_at(row, 0), num_at(row, 1)};
+        if (row.items.size() != 2 || !(dabs(q.x) < 600 && dabs(q.y) < 300) || (!mouth_.empty() && q.x <= mouth_.back().x)) { error = "bust.mouth : [recul, haut] attendu, du bec vers la commissure"; return false; }
+        mouth_.push_back(q);
+    }
+    if (mouth_.size() < 4) { error = "bust.mouth : quatre points au moins"; return false; }
     nose_ = {num_at(b["nose"], 0), num_at(b["nose"], 1), num_at(b["nose"], 2)};
     if (!inside(nose_)) { error = "bust.nose : hors de l'île"; return false; }
     scale_ = b["scale"].num(1);
@@ -264,7 +282,7 @@ bool Hull::load(const Json& j, std::string& error) {
     for (auto& row : b["neck"].items) {
         if (row.items.size() != 6) { error = "bust.neck : [x, y, axe, demi-largeur, dessus, dessous] attendu"; return false; }
         const Neck q{{num_at(row, 0), num_at(row, 1), num_at(row, 2)}, num_at(row, 3), num_at(row, 4), num_at(row, 5), 0, {}};
-        if (!inside(q.p) || !(q.width > 5 && q.up > 5 && q.down > 5 && q.width < 200 && q.up < 200 && q.down < 200)) { error = "bust.neck : point hors de l'île, ou coupe hors de 5 à 200 m"; return false; }
+        if (!inside(q.p) || !(q.width > 5 && q.up > 5 && q.down > 5 && q.width < 260 && q.up < 260 && q.down < 260)) { error = "bust.neck : point hors de l'île, ou coupe hors de 5 à 260 m"; return false; }
         c.push_back(q);
     }
     if (c.size() < 3) { error = "bust.neck : trois points au moins"; return false; }
@@ -347,10 +365,10 @@ std::vector<Hull::Eye> Hull::eyes() const {
     if (rings_.empty()) return out;
     for (int side = -1; side <= 1; side += 2) {
         Eye e;
-        e.p = head({kEyeB, side * kEyeY, kEyeV});
-        e.gaze = norm3(head({kEyeB - 0.46, side * (kEyeY + 0.88), kEyeV + 0.03}) - e.p);
-        e.up = norm3(head({kEyeB, side * kEyeY, kEyeV + 1}) - e.p);
-        e.r = kEyeR * scale_;
+        e.p = head({eye_.x, side * eye_.y, eye_.z});
+        e.gaze = norm3(head({eye_.x - 0.46, side * (eye_.y + 0.88), eye_.z + 0.03}) - e.p);
+        e.up = norm3(head({eye_.x, side * eye_.y, eye_.z + 1}) - e.p);
+        e.r = eye_r_ * scale_;
         out.push_back(e);
     }
     return out;
@@ -375,10 +393,11 @@ Hull::Ring Hull::ring(double b) const {
 
 // La ligne de la bouche : elle part du bec, monte sous le museau, puis retombe jusqu'à la commissure.
 double Hull::mouth(double b, double a) const {
-    static const double at[9][2] = {{-20, -6}, {0, -4}, {16, 10}, {42, 27}, {74, 33}, {112, 26}, {160, 9}, {210, -12}, {262, -30}};
+    const int n = int(mouth_.size());
     int i = 0;
-    while (i < 7 && at[i + 1][0] < b) ++i;
-    const double t = sat((b - at[i][0]) / (at[i + 1][0] - at[i][0])), y0 = at[i ? i - 1 : 0][1], y1 = at[i][1], y2 = at[i + 1][1], y3 = at[i + 2 < 9 ? i + 2 : 8][1];
+    while (i + 2 < n && mouth_[size_t(i) + 1].x < b) ++i;
+    const V2 &m1 = mouth_[size_t(i)], &m2 = mouth_[size_t(i) + 1];
+    const double t = sat((b - m1.x) / (m2.x - m1.x)), y0 = mouth_[size_t(i ? i - 1 : 0)].y, y1 = m1.y, y2 = m2.y, y3 = mouth_[size_t(i + 2 < n ? i + 2 : n - 1)].y;
     return catmull(y0, y1, y2, y3, t) - 11 * bump(a, 15) * (1 - smooth(4, 26, b));
 }
 
@@ -396,15 +415,14 @@ double Hull::skull(double b, double y, double v, Skin* skin) const {
     if (d > 60) return d;
     const V3 at{b, a, v};
 
-    // Joue, muscle de la mâchoire, arcade : trois masses qui font lire un crâne sous la peau.
-    d = smin(d, ellipsoid(at, {262, 100, 2}, {74, 46, 62}), 34);
-    d = smin(d, ellipsoid(at, {70, 58, 62}, {62, 38, 34}), 30);
+    // Les coupes portent déjà les joues et la mâchoire ; l'arcade et le cerne suivent l'œil.
+    const V3 near = at - eye_ + kEyeAt;
     static const V3 brow[6] = {{112, 80, 108}, {146, 97, 115}, {182, 108, 118}, {220, 113, 113}, {258, 116, 100}, {300, 122, 72}};
     static const double brow_r[6] = {3, 8, 10, 10, 9, 6};
-    d = smin(d, chain(at, brow, brow_r), 26);
+    d = smin(d, chain(near, brow, brow_r), 26);
     static const V3 bag[5] = {{152, 101, 58}, {174, 115, 46}, {200, 122, 41}, {228, 124, 45}, {252, 121, 58}};
     static const double bag_r[5] = {4, 7, 8, 7, 4};
-    d = smin(d, chain(at, bag, bag_r), 14);
+    d = smin(d, chain(near, bag, bag_r), 14);
 
     // Bec : la lèvre du haut couvre celle du bas, puis la mâchoire recule.
     const double line = mouth(b, a), dv = v - line, along = 1 - smooth(226, 262, b), beak = along * (1 - 0.55 * smooth(90, 230, b));
@@ -413,26 +431,25 @@ double Hull::skull(double b, double y, double v, Skin* skin) const {
     const double crease = bump(dv + 1, 3.8) * along;
     d += 7 * crease;
     // Pli de la commissure, qui remonte vers la joue.
-    static const V3 corner[4] = {{236, 118, -14}, {262, 128, -32}, {286, 132, -26}, {304, 132, -4}};
-    static const double corner_r[4] = {2, 3, 3, 1};
-    d += 5 * bump(dmax(0, chain(at, corner, corner_r)), 6);
+    const V2 corner = mouth_.back();
+    d += 5 * along * bump(hypot2(b - corner.x, 0.6 * (v - corner.y - 0.5 * (b - corner.x))), 9);
 
     // Orbite et paupières. L'œil lui-même est posé à part : il doit briller, pas suivre un maillage.
-    d = smax(d, -ellipsoid(at, {kEyeB + 1, 128, kEyeV + 1}, {38, 22, 20}), 12);
-    const V3 e = at - V3{kEyeB, kEyeY, kEyeV};
+    const double k = eye_r_ / kEyeR;
+    d = smax(d, -ellipsoid(at, eye_ + V3{1, 29, 1} * k, V3{38, 22, 20} * k), 12);
+    const V3 e = (at - eye_) * (1 / k);
     const double de = len3(e), t = (e.x - 1) / 27, tilt = e.z + 0.12 * e.x;
     if (de < 62) {
         const double open = dmin(13.5 * (1 - t * t) - tilt, tilt + 10.5 * (1 - t * t)), arch = 1 - 0.62 * t * t;
-        d = smin(d, smax(de - 30.5, open, 3.5), 8);
-        d = smin(d, dabs(de - 31.5) + 0.6 * dabs(tilt - 17 * arch) - 2.4, 4);   // premier pli de la paupière
-        d = smin(d, dabs(de - 35) + 0.6 * dabs(tilt - 25 * arch) - 2.0, 6);     // second pli
-        d = smin(d, dabs(de - 32) + 0.6 * dabs(tilt + 14 * arch) - 2.0, 4);     // cerne
+        d = smin(d, k * smax(de - 30.5, open, 3.5), 8);
+        d = smin(d, k * (dabs(de - 31.5) + 0.6 * dabs(tilt - 17 * arch) - 2.4), 4);   // premier pli de la paupière
+        d = smin(d, k * (dabs(de - 35) + 0.6 * dabs(tilt - 25 * arch) - 2.0), 6);     // second pli
+        d = smin(d, k * (dabs(de - 32) + 0.6 * dabs(tilt + 14 * arch) - 2.0), 4);     // cerne
     }
     const double ring_eye = hypot2(e.x * 0.72, e.z + 4), around = bump(ring_eye - 47, 17) * smooth(60, 90, a) * smooth(24, -14, e.z - 0.25 * e.x);
 
     // Narines.
-    d = smax(d, -ellipsoid({b, a, v}, {15, 25, 92}, {13, 8, 9}), 8);
-    d = smin(d, len3(at - V3{27, 26, 104}) - 9, 16);
+    d = smax(d, -ellipsoid(at, nostril_, {13, 9, 11}), 8);
 
     if (dabs(d) < 16) {
         // Rides autour de l'œil, plis le long de la mâchoire, cassures sur la gorge, écailles vers la nuque.
@@ -746,53 +763,12 @@ std::vector<uint8_t> solids(const Field& f) {
     return s;
 }
 
-}  // namespace
-
-Net weave(const Hull& hull, Field f, const Cover& cover, std::vector<uint8_t>& buried) {
-    Net out;
-    buried.clear();
+// Tisse la surface d'un volume ; rend les endroits où la peau reste repliée, trop étroits pour la maille.
+template <class Dist>
+std::vector<V3> stitch(const Field& f, const Dist& dist, Net& out) {
+    out.v.clear(); out.idx.clear();
     const int* n = f.n;
-    if (f.d.empty()) return out;
     const size_t row = size_t(n[0]), slab = row * size_t(n[1]);
-    // Le volume tel que le sol le laisse voir : la matière monte sous une terrasse et ne dépasse jamais du plafond. Une colonne ne
-    // compte que près de sa propre nappe : sous un surplomb ou au-dessus d'un autre volume, elle n'a rien à dire.
-    struct Press { double top = 0, lid = 0, rise = 0, sheet = 0; bool on = false; };
-    auto press = [&](V3 p) {
-        Press q;
-        const double x = (p.x - f.lo.x) / f.cell, y = (p.y - f.lo.y) / f.cell;
-        if (cover.top.size() != slab || !(x >= 0 && y >= 0 && x < n[0] - 1 && y < n[1] - 1)) return q;
-        const int i = int(x), j = int(y);
-        double all = 0;
-        for (int c = 0; c < 4; ++c) {
-            const size_t k = size_t(j + (c >> 1)) * row + size_t(i + (c & 1));
-            const double w = ((c & 1) ? x - i : 1 - x + i) * ((c >> 1) ? y - j : 1 - y + j), top = cover.top[k];
-            if (w <= 0 || p.z > top + 28 || p.z < dmin(top, cover.lid[k]) - 28) continue;
-            q.top += w * top; q.lid += w * double(cover.lid[k]); q.rise += w * double(cover.rise[k]); q.sheet += w * cover.sheet[k]; all += w;
-        }
-        if (all < 1e-9) return q;
-        q.top /= all; q.lid /= all; q.rise /= all; q.sheet /= all; q.on = true;
-        return q;
-    };
-    auto sunk = [](const Press& q, double z) { return z - q.rise * smooth(q.top - dmax(6, 2 * q.rise), q.top, z); };
-    auto dist = [&](V3 p) {
-        const Press q = press(p);
-        return q.on ? dmax(hull.dist({p.x, p.y, sunk(q, p.z)}), p.z - q.lid) : hull.dist(p);
-    };
-    if (cover.top.size() == slab) {
-        std::vector<double> column(size_t(n[2]), 0.0);
-        for (size_t c = 0; c < slab; ++c) {
-            const double top = cover.top[c], lid = cover.lid[c], rise = cover.rise[c];
-            if (top < -1e5) continue;
-            for (int k = 0; k < n[2]; ++k) column[size_t(k)] = double(f.d[size_t(k) * slab + c]);
-            for (int k = 0; k < n[2]; ++k) {
-                const double z = f.lo.z + k * f.cell;
-                if (z > top + 28 || z < dmin(top, lid) - 28) continue;
-                const double u = clamp((sunk({top, lid, rise, 0, true}, z) - f.lo.z) / f.cell, 0, n[2] - 1.001);
-                const size_t o = size_t(u);
-                f.d[size_t(k) * slab + c] = float(dmax(rise > 0 ? mix(column[o], column[o + 1], u - double(o)) : column[size_t(k)], z - lid));
-            }
-        }
-    }
     const std::vector<uint8_t> solid = solids(f);
     struct Crossed { uint32_t node = 0, first = 0; int parts = 0; uint8_t inside = 0, flipped = 0; int8_t who[12] = {}; };
     std::vector<int32_t> id(f.d.size(), -1);
@@ -930,6 +906,8 @@ Net weave(const Hull& hull, Field f, const Cover& cover, std::vector<uint8_t>& b
             for (uint32_t k : touched) if (split(k) < 0.10) mark(k);
         }
     }
+    std::vector<V3> tight;
+    for (uint32_t i : rough) tight.push_back(out.v[i].p);
     // Une miette de quelques facettes, détachée du corps par le tissage, n'est pas de la peau.
     std::vector<uint32_t> root(out.v.size()), size(out.v.size(), 0);
     for (size_t i = 0; i < root.size(); ++i) root[i] = uint32_t(i);
@@ -941,6 +919,77 @@ Net weave(const Hull& hull, Field f, const Cover& cover, std::vector<uint8_t>& b
     for (size_t i = 0; i < out.v.size(); ++i) if (size[whole(uint32_t(i))] >= 100) { to[i] = uint32_t(kept); out.v[kept++] = out.v[i]; }
     for (size_t k = 0; k < quads.size(); ++k) if (size[whole(quads[k].v[0])] >= 100) for (size_t c = 0; c < 6; ++c) out.idx[used++] = to[out.idx[k * 6 + c]];
     out.v.resize(kept); out.idx.resize(used);
+    return tight;
+}
+
+}  // namespace
+
+Net weave(const Hull& hull, Field f, const Cover& cover, std::vector<uint8_t>& buried) {
+    Net out;
+    buried.clear();
+    const int* n = f.n;
+    if (f.d.empty()) return out;
+    const size_t row = size_t(n[0]), slab = row * size_t(n[1]);
+    // Le volume tel que le sol le laisse voir : la matière monte sous une terrasse et ne dépasse jamais du plafond. Une colonne ne
+    // compte que près de sa propre nappe : sous un surplomb ou au-dessus d'un autre volume, elle n'a rien à dire.
+    struct Press { double top = 0, lid = 0, rise = 0, sheet = 0; bool on = false; };
+    auto press = [&](V3 p) {
+        Press q;
+        const double x = (p.x - f.lo.x) / f.cell, y = (p.y - f.lo.y) / f.cell;
+        if (cover.top.size() != slab || !(x >= 0 && y >= 0 && x < n[0] - 1 && y < n[1] - 1)) return q;
+        const int i = int(x), j = int(y);
+        double all = 0;
+        for (int c = 0; c < 4; ++c) {
+            const size_t k = size_t(j + (c >> 1)) * row + size_t(i + (c & 1));
+            const double w = ((c & 1) ? x - i : 1 - x + i) * ((c >> 1) ? y - j : 1 - y + j), top = cover.top[k];
+            if (w <= 0 || p.z > top + 28 || p.z < dmin(top, cover.lid[k]) - 28) continue;
+            q.top += w * top; q.lid += w * double(cover.lid[k]); q.rise += w * double(cover.rise[k]); q.sheet += w * cover.sheet[k]; all += w;
+        }
+        if (all < 1e-9) return q;
+        q.top /= all; q.lid /= all; q.rise /= all; q.sheet /= all; q.on = true;
+        return q;
+    };
+    auto sunk = [](const Press& q, double z) { return z - q.rise * smooth(q.top - dmax(6, 2 * q.rise), q.top, z); };
+    auto dist = [&](V3 p) {
+        const Press q = press(p);
+        return q.on ? dmax(hull.dist({p.x, p.y, sunk(q, p.z)}), p.z - q.lid) : hull.dist(p);
+    };
+    if (cover.top.size() == slab) {
+        std::vector<double> column(size_t(n[2]), 0.0);
+        for (size_t c = 0; c < slab; ++c) {
+            const double top = cover.top[c], lid = cover.lid[c], rise = cover.rise[c];
+            if (top < -1e5) continue;
+            for (int k = 0; k < n[2]; ++k) column[size_t(k)] = double(f.d[size_t(k) * slab + c]);
+            for (int k = 0; k < n[2]; ++k) {
+                const double z = f.lo.z + k * f.cell;
+                if (z > top + 28 || z < dmin(top, lid) - 28) continue;
+                const double u = clamp((sunk({top, lid, rise, 0, true}, z) - f.lo.z) / f.cell, 0, n[2] - 1.001);
+                const size_t o = size_t(u);
+                f.d[size_t(k) * slab + c] = float(dmax(rise > 0 ? mix(column[o], column[o + 1], u - double(o)) : column[size_t(k)], z - lid));
+            }
+        }
+    }
+    // Un pli plus étroit que la maille ne se défroisse pas : on le bouche, et l'on retisse.
+    std::vector<V3> plugs;
+    const double wide = 1.6 * f.cell;
+    auto filled = [&](V3 p) {
+        double d = dist(p);
+        for (auto& q : plugs) d = dmin(d, len3(p - q) - wide);
+        return d;
+    };
+    for (int go = 0; go < 6; ++go) {
+        const std::vector<V3> tight = stitch(f, filled, out);
+        for (V3 q : tight) {
+            plugs.push_back(q);
+            const V3 o = (q - f.lo) * (1 / f.cell);
+            for (int k = int(o.z) - 2; k <= int(o.z) + 3; ++k) for (int j = int(o.y) - 2; j <= int(o.y) + 3; ++j) for (int i = int(o.x) - 2; i <= int(o.x) + 3; ++i) {
+                if (i < 0 || j < 0 || k < 0 || i >= n[0] || j >= n[1] || k >= n[2]) continue;
+                float& d = f.d[size_t(k) * slab + size_t(j) * row + size_t(i)];
+                d = float(dmin(double(d), len3(f.node(i, j, k) - q) - wide));
+            }
+        }
+        if (tight.empty()) break;
+    }
     buried.assign(out.v.size(), 0);
     for (size_t i = 0; i < out.v.size(); ++i) {
         NetVertex& q = out.v[i];
