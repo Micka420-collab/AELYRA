@@ -4,7 +4,7 @@ Recettes, démontage, trempe et ouvrage soigné existent deux fois : en Python, 
 ont été réglés (tools/estate), et en C++, où le jeu les exécute. Une trace garde une
 longue suite de demandes, bonnes ou mauvaises, et pour chacune la réponse de la version
 Python suivie d'une empreinte de tout ce qui a pu changer : sacs, métiers, ouvrage en
-cours, jour, premiers noms. craft_test.cpp doit rendre les mêmes.
+cours, jour, premiers noms. native/zone/trace_test.cpp doit rendre les mêmes.
 
     python -m tools.zone.ateliers           # vérifie
     python -m tools.zone.ateliers --write   # régénère après un changement voulu
@@ -13,6 +13,7 @@ import argparse
 import json
 import random
 import zlib
+from itertools import zip_longest
 from pathlib import Path
 
 from ..combat import temper
@@ -128,6 +129,31 @@ def everything(ref, rules, towns):
     return case
 
 
+def refusals(ref, rules, towns):
+    """Chaque refus une fois, exprès : les parties au hasard qui suivent peuvent en oublier un."""
+    made, law = {r["id"]: rules.items[r["output_item"]] for r in rules.recipes.values()}, rules.equipment["temper"]
+    gear = {e["id"] for e in rules.equipment["records"]}
+    pick = lambda good: next(i for i in sorted(made) if good(rules.recipes[i]["min_skill"], made[i]))
+    hard, high = pick(lambda skill, item: skill > 1), pick(lambda skill, item: item["min_level"] > 1)
+    piece, pile = pick(lambda skill, item: item["id"] in gear), pick(lambda skill, item: item["stack_limit"] > 1)
+    axe, kept = made[piece]["id"], ref.starter_gear("blade")["weapon"]
+    last = temper.name(axe, temper.most(law, rules.items[axe]))
+    poor, rich = person(rules, 1, 5, 1, {**plenty(rules, 60), axe: 1}), person(rules, 24, 5, 10 ** 5, {**plenty(rules, 60), axe: 1, last: 1, kept: 1})
+    case = dict(id="refus", seed=5, people=[poor, rich, person(rules, 24, 1, 10 ** 5, plenty(rules, 60))], asks=[])
+    step, asks = Bench(ref, rules, case).forge.step(WHO[0], axe), case["asks"]
+    here = next(n for n, t in enumerate(towns) if t[0] == step["city"])
+    there = (here + 1) % len(towns)
+    for who, town, *ask in (
+            (0, 0, "craft", "r_nobody", 1), (0, 0, "craft", pile, 0), (2, 0, "craft", hard, 1), (0, 0, "craft", high, 1), (0, 0, "craft", pile, BATCH_MAX),
+            (0, here, "temper", "loose_thread", 1), (1, here, "temper", last, 1), (0, there, "temper", axe, step["fee"]), (0, here, "temper", axe, step["fee"] - 1), (0, here, "temper", axe, step["fee"]),
+            (1, 0, "undo", "loose_thread", 1), (1, 0, "undo", kept, 1), (1, 0, "undo", axe, 2),
+            (1, 0, "gesture", "shape"), (1, 0, "finish"), (1, 0, "work", piece, 2), (1, 0, "work", piece, 1), (1, 0, "work", pile, 1),
+            (1, 0, "gesture", "dance"), (1, 0, "gesture", "sign"), (1, 0, "gesture", "sign"), (1, 0, "finish"),
+            *((1, 0, *ask) for _ in range(rules.crafts["work"]["per_day"] - 1) for ask in (("work", pile, 1), ("finish",))), (1, 0, "work", pile, 1)):
+        asks.append([0, who, town, *ask])
+    return case
+
+
 class Visitor:
     """Quelqu'un qui demande tantôt juste, tantôt n'importe quoi, en regardant ce qu'il a sous les mains."""
 
@@ -170,7 +196,7 @@ class Visitor:
         if o and rng.random() < .88:
             return (town, "finish") if rng.random() < .03 else (town, "gesture", self.hand(o))
         verb = rng.choices(("craft", "undo", "temper", "work", "gesture", "finish"), (20, 12, 28, 34, 3, 3))[0]
-        count = rng.choice((1, 1, 1, 2, 3, 5, 9)) if rng.random() < .9 else rng.choice((0, -1, 11, BATCH_MAX, BATCH_MAX + 1, 10 ** 9))
+        count = rng.choice((1, 1, 1, 2, 3, 5, 10)) if rng.random() < .9 else rng.choice((0, -1, 11, BATCH_MAX, BATCH_MAX + 1, 10 ** 9))
         if verb == "craft":
             return town, verb, self.recipe(who), count
         if verb == "undo":
@@ -207,7 +233,7 @@ def record(ref, rules):
     learner = person(rules, 24, 3, 10 ** 5, {**plenty(rules, 200), **dict.fromkeys(gear, 1)})
     novice = person(rules, 4, 5, 90, {**plenty(rules, 9), "iron_suture": 2, "tide_axe": 1, "woven_boots": 2, "phoenix_saber": 1})
     arrival = person(rules, 24, 1, 10 ** 4, plenty(rules, 60))
-    cases = [everything(ref, rules, towns)]
+    cases = [refusals(ref, rules, towns), everything(ref, rules, towns)]
     for name, seed, people, length, patience in (("maitre", 11, [master], 700, (0, 0, .1, .2, 1, 3)), ("trois", 23, [learner, novice, arrival], 900, (0, 0, .1, .5, 2)), ("fatigue", 37, [master], 260, (0,))):
         cases.append(Visitor(ref, rules, towns, dict(id=name, seed=seed, people=people, asks=[])).stroll(length, patience))
     return play(ref, rules, dict(towns=towns, cases=cases))
@@ -216,8 +242,8 @@ def record(ref, rules):
 def verify(ref, rules, data):
     """Liste des écarts, vide si la version Python rend encore les mêmes réponses."""
     fresh = play(ref, rules, json.loads(json.dumps(data)))
-    return ["%s, demande %d" % (old["id"], n + 1) for old, new in zip(data["cases"], fresh["cases"])
-            for n in [next((n for n, pair in enumerate(zip(old["expect"], new["expect"])) if pair[0] != pair[1]), None)] if n is not None or len(old["expect"]) != len(new["expect"])]
+    first = lambda old, new: next((n for n, (a, b) in enumerate(zip_longest(old["expect"], new["expect"]), 1) if a != b), 0)
+    return ["%s, demande %d" % (old["id"], n) for old, new in zip(data["cases"], fresh["cases"]) if (n := first(old, new))]
 
 
 def main():
