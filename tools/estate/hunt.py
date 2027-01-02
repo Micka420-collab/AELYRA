@@ -20,6 +20,7 @@ class Hunt:
         self.services = {}                         # personnage -> dernière quête ou dernier donjon terminé
         self.picked = {}                           # personnage -> (jour, matières cueillies)
         self.crumbs = {}                           # fractions d'or gardées pour plus tard
+        self.beaten = lambda who, creature_id: None        # posé par Game : une fois par personne qui a droit au butin
 
     def _day(self, who):
         day = int(self.w.now // 24)
@@ -57,6 +58,7 @@ class Hunt:
         if (key, who) in self.ledger.claims:
             return 0, ()
         gold, items = self.ledger.claim(key, who, creature_id, class_id)
+        self.beaten(who, creature_id)
         day, earned, kills = self._day(who)
         gold = self._pay(who, gold)
         if self.w.rng.at("kept|%s|%s" % (key, who)).next() >= self.share(who, kills):

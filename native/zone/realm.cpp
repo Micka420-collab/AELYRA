@@ -671,7 +671,8 @@ Reply Realm::cast(Id id, const std::string& ability, Id target, const Spot* poin
     g.chained = chained;
     g.turned = point || (target && target != id);
     if ((g.placed = done.shape == Shape::Circle)) g.at = fall;
-    if (struck) blow(it->second, int(struck->amount));
+    if (struck && !u->landing) blow(it->second, int(struck->amount));
+    if (u->landing) soar(g, *u, dt_);  // demandé entre deux pas : le corps retombe un pas plus tard
     lunge(it->second, "ability");
     return yes(ability);
 }
@@ -680,7 +681,7 @@ Reply Realm::cast(Id id, const std::string& ability, Id target, const Spot* poin
 double Realm::wait(const Unit& u, const std::string& ability) const {
     auto ready = u.cooldowns.find(ability);
     double free = std::max(u.busy_until, ready == u.cooldowns.end() ? 0 : ready->second);
-    if (u.dashing) free = std::max(free, u.dash_until);
+    if (u.dashing) free = std::max(free, u.dash_until + (u.landing ? dt_ : 0));
     if (u.acting) {
         const Ability& now_doing = *u.action.ability;
         const double speed = now_doing.cast > 0 ? (u.action.end - u.action.start) / now_doing.cast : 1;
@@ -770,6 +771,12 @@ Gesture& Realm::begin(Body& b, const Ability& ab, double dx, double dy, Id targe
     return b.gesture = g;
 }
 
+// Un bond qui frappe à l'arrivée se prépare en l'air : son coup est attendu quand le corps retombe.
+void Realm::soar(Gesture& g, const Unit& u, double late) {
+    g.strike = u.dash_until + late;
+    g.end = std::max(g.strike, u.busy_until);
+}
+
 void Realm::blow(Body& b, int touched) {
     Gesture& g = b.gesture;
     g.beat = Beat::Strike;
@@ -783,7 +790,7 @@ void Realm::settle(Body& b) {
     Gesture& g = b.gesture;
     const Unit* u = fighter(b);
     const bool gone = !u || !u->alive;
-    if (g.beat == Beat::Ready && (gone || !u->acting)) {
+    if (g.beat == Beat::Ready && (gone || !(u->acting || u->landing))) {
         g.beat = Beat::Broken;
         g.strike = g.end = now();
     } else if (g.beat == Beat::Strike && (gone || now() >= g.end || u->has(St::Stun) || now() < u->staggered_until)) {
@@ -1087,12 +1094,23 @@ void Realm::translate() {
         } else if (e.kind == "ability") {
             if (auto beast = beasts_.find(who); beast != beasts_.end()) beast->second.stirred = now();
             plant(e.uid);
-            const Gesture& g = b.gesture;
+            Gesture& g = b.gesture;
             const Unit* u = fight_.find(e.uid);
             const Ability* ab = u ? u->stats.ability(e.id) : nullptr;
-            if (g.beat == Beat::Ready && g.ability == e.id) blow(b, int(e.amount));
-            else if (b.kin != Kin::Hero && ab) {  // une créature frappe parfois sans se préparer ; un personnage l'a déjà dit dans cast()
+            bool told = g.beat == Beat::Ready && g.ability == e.id;
+            if (!told && b.kin != Kin::Hero && ab) {  // une créature frappe parfois sans se préparer ; un personnage l'a déjà dit dans cast()
                 begin(b, *ab, n.dx, n.dy, id_of(u->focus));
+                told = true;
+            }
+            if (told && !u->landing) blow(b, int(e.amount));
+            else if (told && b.kin != Kin::Hero) soar(g, *u, 0);
+        } else if (e.kind == "land") {
+            Gesture& g = b.gesture;
+            const Unit* u = fight_.find(e.uid);
+            plant(e.uid);
+            if (u && g.beat == Beat::Ready && g.ability == e.id) {
+                g.placed = true;
+                g.at = n.at = {u->x, u->y, b.at.z};  // là où il retombe vraiment, pas là où il visait
                 blow(b, int(e.amount));
             }
         } else if (e.kind == "death") {

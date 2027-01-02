@@ -11,9 +11,13 @@ EFFECTS = {
     "dash": {"distance_m"}, "leap": set(), "interrupt": set(), "knockback": {"distance_m"},
     "zone": {"radius_m", "duration_s", "tick_s", "damage_pct", "heal_pct", "at"},
     "summon": {"creature_id", "max", "duration_s", "corpse_range_m", "corpse_bonus"}, "detonate": {"pct", "radius_m"},
+    "wound": {"duration_s", "close_at", "pct"},
 }
 SHAPES = {"target": set(), "self": set(), "ally": set(), "everyone": set(), "cone": {"angle_deg"}, "line": {"width_m"},
-          "circle": {"radius_m"}, "around": {"radius_m"}, "allies_around": {"radius_m"}, "circle_each": {"radius_m"}}
+          "circle": {"radius_m"}, "around": {"radius_m"}, "allies_around": {"radius_m"}, "circle_each": {"radius_m"},
+          "share": {"radius_m"}, "brunt": {"hold"}, "farthest": set()}
+TEAM = ("share", "brunt", "farthest")      # formes qui n'ont de sens qu'à plusieurs
+REQUIRES = {"recent_guard", "echo"}
 MODS = {"path", "op", "value"}
 
 
@@ -28,8 +32,14 @@ def check_ability(ref, out, ab, label):
     out.need(shape["type"] in SHAPES and SHAPES[shape["type"]] <= set(shape), label + " : forme")
     out.need(ab["cooldown_s"] > 0 and min(ab["range_m"], ab["cast_s"], ab["power_pct"], ab["resource_cost"], ab["recover_s"], ab["poise"]) >= 0, label + " : bornes")
     out.need(ab.get("affinity") is None or ab["affinity"] in ref.combat["affinities"], label + " : affinité")
+    out.need(ab.get("requires") in REQUIRES | {None}, label + " : condition " + str(ab.get("requires")))
+    out.need((ab.get("requires") == "echo") == any(e["type"] == "detonate" for e in ab["effects"]), label + " : faire éclater ses échos demande d'en avoir")
+    leaps = [e for e in ab["effects"] if "lands" in e]
+    out.need(not leaps or shape["type"] in ("circle", "around") and len(leaps) == 1, label + " : un seul bond frappe à l'arrivée, autour de lui")
     for e in ab["effects"]:
         kind = e["type"]
+        if "lands" in e:
+            out.need(kind == "leap" and e["lands"] is True, label + " : seul un bond frappe à l'arrivée")
         if kind not in EFFECTS or not EFFECTS[kind] <= set(e):
             out.append(label + " : effet " + str(kind))
             continue
@@ -40,6 +50,8 @@ def check_ability(ref, out, ab, label):
             out.need(e["on"] != "hit" or shape["type"] not in ALLY_SHAPES, label + " : état ennemi sur une forme alliée")
         if kind == "zone":
             out.need(e["at"] in ("self", "target", "follow") and e["tick_s"] >= .25, label + " : zone")
+        if kind == "wound":
+            out.need(shape["type"] == "farthest" and 6 <= e["duration_s"] <= 15 and .7 <= e["close_at"] <= .95 and 0 < e["pct"] <= 700, label + " : plaie hors bornes")
         if kind == "summon":
             out.need(e["creature_id"] in ref.creature_combat, label + " : invocation")
 
@@ -114,6 +126,7 @@ def check(ref):
             need(ab["class_id"] == cid and ab["slot"] == slot, aid + " : classe ou emplacement")
             need(ref.equipment.get(ab["weapon_item"], {}).get("class_id") == cid, aid + " : arme d'une autre classe")
             need(ab["gauge_cost"] <= cls["gauge"]["max"], aid + " : jauge inatteignable")
+            need(ab["shape"]["type"] not in TEAM and not {"ward", "team_min"} & set(ab), aid + " : une forme de boss")
             check_ability(ref, out, ab, aid)
             need(len(ab["mutations"]) == 2, aid + " : deux mutations attendues")
             for m in ab["mutations"]:
@@ -173,7 +186,13 @@ def check(ref):
             need(bool(a["telegraph"]), a["id"] + " : annonce absente")
             need(a["cast_s"] >= .4, a["id"] + " : annonce trop brève")
             need(a["power_pct"] < 150 or a["cast_s"] >= .9, a["id"] + " : coup lourd annoncé trop tard")
-            need(a["shape"]["type"] != "everyone" or (a["interruptible"] and a["cast_s"] >= 2), a["id"] + " : inévitable sans parade")
+            ward, team = a.get("ward"), a["shape"]["type"] in TEAM or "ward" in a
+            need(a["shape"]["type"] != "everyone" or (a["interruptible"] and a["cast_s"] >= 2) or (ward and a["cast_s"] >= 5), a["id"] + " : inévitable sans parade")
+            # Un coup d'équipe ne tombe jamais sur une personne seule, et laisse le temps de se le dire.
+            need(team == ("team_min" in a) and (not team or (row["boss"] and a["team_min"] >= 2 and a["cooldown_s"] >= 15 and a["cast_s"] >= 1.5)), a["id"] + " : coup d'équipe mal réservé")
+            need(ward is None or (a["shape"]["type"] == "everyone" and 0 < ward <= .05), a["id"] + " : rempart hors bornes")
+            need(a["shape"]["type"] != "share" or (a["cast_s"] >= 2.5 and 3 <= a["shape"]["radius_m"] <= 6), a["id"] + " : on n'a pas le temps de se rejoindre")
+            need(a["shape"]["type"] != "brunt" or (a["cast_s"] >= 2 and .3 <= a["shape"]["hold"] < 1), a["id"] + " : coup à encaisser hors bornes")
         trait = row.get("trait")
         if trait:
             need(row["boss"] and trait["type"] in ("echo", "door", "links", "canon"), cid + " : trait inconnu")
@@ -228,6 +247,12 @@ def check(ref):
         need(d["solo_policy"] == ("refused_raid" if raid else "allowed_unscaled"), d["id"] + " : entrée seul")
         need(d["loot_lock_h"] >= (160 if raid else 20), d["id"] + " : butin trop fréquent")
         need(d["entrance_zone_ids"] and d["entrance_zone_ids"][0] == d["zone_id"], d["id"] + " : entrée")
+        door, herald = d["door"], d["herald"]
+        need(door["kind"] == "open" and set(door) == {"kind"} or door["kind"] == "sealed" and set(door) == {"kind", "min_level"}
+             and d["recommended_level"] - 2 <= door["min_level"] <= d["recommended_level"], d["id"] + " : porte")
+        need(len(herald["lines"]) == 2 and all(0 < len(x) <= 90 for x in (*herald["lines"], herald["last"])), d["id"] + " : annonce")
+        prize = ref.items.get(d["first"]["item_id"])
+        need(prize is not None and (prize["category"], prize["rarity"], prize["stack_limit"]) == ("relic", "mythic", 1) and prize["npc_reference_gold"] is None and prize["tradable"] and bool(d["first"]["look"]), d["id"] + " : relique")
         story = d["story_mode"]
         need(story is None or (story["reward"] == "quest_only" and 0 < story["hp_mult"] < 1 and 0 < story["power_mult"] < 1
                                and story["after_failures"] >= 1 and story["max_players"] == 1 and not raid), d["id"] + " : version récit")
@@ -245,6 +270,12 @@ def check(ref):
             table = next(t for t in ref.loot_tables.values() if t["creature_id"] == last)
             paid.append((table["gold_min"], table["gold_max"], sorted((r["id"], r["chance"]) for r in table["rolls"]), ref.creatures[last]["level"]))
         need(all(p == paid[0] for p in paid), d["id"] + " : le vote de la ville changerait le butin")
+
+    first = ref.raw["dungeons"]["first_rules"]
+    prizes = {d["first"]["item_id"] for d in ref.dungeons.values()}
+    need(len(prizes) == len(ref.dungeons) and not prizes & set(ref.equipment), "une relique par donjon, sans aucune statistique")
+    need(not prizes & {e["item_id"] for t in ref.loot_tables.values() for r in t["rolls"] for e in r["entries"]} and not prizes & {r["output_item"] for r in ref.recipes.values()}, "une relique de première victoire ne se trouve nulle part ailleurs")
+    need(0 < first["tie_s"] <= 30 and 24 <= first["dry_h"] <= 168 and 1 <= first["per_account"] < len(ref.dungeons) and 0 <= first["level_margin"] <= 3 and first["keep"] >= 5, "premières victoires hors bornes")
 
     import json
     from pathlib import Path

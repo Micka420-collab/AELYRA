@@ -1282,7 +1282,8 @@
       "gauge_cost": 0,
       "effects": [
         {
-          "type": "leap"
+          "type": "leap",
+          "lands": true
         },
         {
           "type": "status",
@@ -2517,7 +2518,8 @@
             }
           ]
         }
-      ]
+      ],
+      "requires": "echo"
     },
     {
       "id": "ab_bell_8",

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 
+#include "combat/combat.h"
 #include "combat/json.h"
 
 namespace aelyra {
@@ -347,7 +348,9 @@ bool Book::load(const std::map<std::string, std::string>& files, std::string& er
     for (const Json& row : rules["records"].items) {
         const auto g = next.gestures_.find(row["id"].str());
         if (g == next.gestures_.end()) continue;
-        g->second.drawn = clamp(row["cast_s"].num(), 0, 20);
+        bool lands = false;  // un bond qui frappe à l'arrivée : la fiche dessine aussi le saut avant le coup
+        for (const Json& e : row["effects"].items) lands |= e["lands"].truthy();
+        g->second.drawn = clamp(row["cast_s"].num() + (lands ? kLeap : 0), 0, 20);
         if (!row["class_id"].str().empty()) next.schools_.emplace(row["class_id"].str(), g->second.weapon);
     }
     for (auto& entry : next.gestures_) {

@@ -291,6 +291,7 @@ private:
     void retire(int uid);
     void push(Body& body);
     void lunge(Body& body, const char* what);
+    static void soar(Gesture& gesture, const Unit& unit, double late);
     double wait(const Unit& unit, const std::string& ability) const;  // secondes avant que plus rien d'autre n'occupe ce combattant
     void grant();
     Gesture& begin(Body& body, const Ability& ability, double dx, double dy, Id target);

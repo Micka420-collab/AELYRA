@@ -104,14 +104,24 @@ static int forms(const Library& lib, const std::map<std::string, std::string>& t
             u.guarded_at = t.realm.now();
             u.stats.protection = false;
             bool revives = false, pushes = false;
-            double dash = 0;
+            double dash = 0, leap = 0;  // `leap` : le temps d'un bond qui frappe à l'arrivée, demandé entre deux pas
             for (auto& e : ab->effects) {
                 revives |= e.type == Fx::Revive;
                 pushes |= e.type == Fx::Knockback;
                 if (e.type == Fx::Dash) dash = e.distance;
-                if (e.type == Fx::Leap) dash = far - 1;
+                if (e.type == Fx::Leap) dash = far - u.stats.radius - it.stats.radius - .3;
+                if (e.lands) leap = kLeap + kTick;
             }
             if (revives) fell_down(t, mate);
+            if (ab->needs_echo) {
+                refused(t.realm.ask(me, id), "aucun écho", "sans écho");
+                check(u.endurance == law.endurance_max && !u.cooldowns.count(id), "un refus ne coûte rien");
+                u.gauge = 5;
+                accepted(t.realm.ask(me, "ab_bell_3"), "un écho d'abord");
+                t.wait(2);
+                fresh(t, me);
+                u.hp = u.hp_max * .5;
+            }
             const Id target = ab->shape == Shape::Ally ? mate : friendly ? 0 : foe;
             const uint32_t before = gesture(t, me).serial;
             const double start = t.realm.now(), hp = it.hp, mate_hp = raw(t, mate).hp, my_hp = u.hp;
@@ -120,17 +130,18 @@ static int forms(const Library& lib, const std::map<std::string, std::string>& t
             const Gesture& g = gesture(t, me);
             check(g.serial == before + 1 && g.ability == id && g.mutation == way.first && g.rank == way.second, "geste annoncé avec son rang et sa mutation");
             same(g.start, start, 1e-9, "début du geste");
-            same(g.strike, start + w.cast, 1e-9, "coup prévu");
-            same(g.end, start + w.cast + w.recover, 1e-9, "retour prévu");
-            check(g.beat == (w.cast > 0 ? Beat::Ready : Beat::Strike), "une technique sans préparation frappe aussitôt");
+            same(g.strike, start + w.cast + leap, 1e-9, "coup prévu");
+            same(g.end, start + w.cast + std::max(w.recover, leap), 1e-9, "retour prévu");
+            check(g.beat == (w.cast + leap > 0 ? Beat::Ready : Beat::Strike), "une technique sans préparation frappe aussitôt");
             check(g.shape == ab->shape && g.range == ab->range && g.radius == spread(*ab) && g.width == ab->width && g.cos_half == ab->cos_half, "zone du coup");
             if (target == foe) check(g.target == foe && g.dx > .999, "tourné vers sa cible");
             check(g.placed == (ab->shape == Shape::Circle) && (!g.placed || std::fabs(g.at.x - far) < 1e-6), "point frappé");
             for (int n = 0; n < 60 && gesture(t, me).beat == Beat::Ready; ++n) t.turn();
             check(g.beat == Beat::Strike || g.beat == Beat::Done, "le coup part");
-            check(g.strike >= start + w.cast - 1e-9 && g.strike <= start + w.cast + kTick + 1e-9, "à l'heure dite, au pas près : " + std::to_string(g.strike - start));
+            check(g.strike >= start + w.cast + leap - 1e-9 && g.strike <= start + w.cast + leap + kTick * (leap <= 0) + 1e-9, "à l'heure dite, au pas près : " + std::to_string(g.strike - start));
             same(u.endurance, law.endurance_max - w.cost, 1e-6, "endurance dépensée");
-            same(u.cooldowns[id], g.strike + w.cooldown, 1e-9, "recharge comptée depuis le coup");
+            same(u.cooldowns[id], g.strike - leap + w.cooldown, 1e-9, "recharge comptée depuis le coup, ou depuis le départ du bond");
+            if (leap > 0) check(g.placed && g.at.x == u.x && g.at.y == u.y && std::fabs(std::hypot(u.x, u.y) - dash) < 1e-9, "le coup part là où le corps retombe");
             check(u.gauge == std::min(u.stats.gauge_max, gauge - ab->gauge_cost + ab->gauge_refund + (friendly || g.touched ? ab->gauge_gain : 0)), "jauge");
             check(t.realm.pace(me) > 0, "libre de ses pas après le coup");
             if (!friendly) {
@@ -150,7 +161,7 @@ static int forms(const Library& lib, const std::map<std::string, std::string>& t
             for (int n = 0; n < 40 && gesture(t, me).beat != Beat::Done; ++n) t.turn();
             check(g.beat == Beat::Done && g.serial == before + 1, "le geste finit, et un seul");
             check(g.end <= g.strike + w.recover + 1e-9, "sans dépasser son retour");
-            if (dash > 0) { t.wait(.4); same(std::max(left, std::hypot(u.x, u.y)), dash, dash * .21, "élan parcouru"); }
+            if (dash > 0) { t.wait(.4); same(std::max(left, std::hypot(u.x, u.y)), dash, 1e-6, "élan parcouru"); }
             check(!pushes || std::hypot(it.x - far, it.y) >= 0, "projection");
             ++played;
         }
@@ -443,6 +454,26 @@ static void gestures(const Library& lib) {
         check(g.beat == Beat::Broken && g.touched == 0 && g.end <= s.t.realm.now() && g.end > g.start, std::string(stop.what) + " : le geste s'arrête sans frapper");
         check(s.t.count("ability") == 0, std::string(stop.what) + " : aucun coup");
     }
+    chapter = "en l'air";
+    for (const bool knocked : {false, true}) {
+        Scene s(lib, "axe");
+        tame(s.t, s.foe, 5);
+        fresh(s.t, s.me);
+        Unit& u = raw(s.t, s.me);
+        const double hp = raw(s.t, s.foe).hp, start = s.t.realm.now();
+        accepted(s.t.realm.ask(s.me, "ab_axe_4", s.foe), "bond");
+        const Gesture& g = gesture(s.t, s.me);
+        for (int n = 0; n < 5; ++n) {
+            s.t.turn();
+            check(g.beat == Beat::Ready && g.strike == start + kLeap + kTick && raw(s.t, s.foe).hp == hp && s.t.count("land") == 0, "le coup attend la fin du bond");
+            refused(s.t.realm.dodge(s.me, 0, 1), "entravé", "pas d'esquive en l'air");
+            if (knocked && n == 2) { u.landing = false; break; }  // ce que fait le combat à qui est étourdi ou projeté
+        }
+        s.t.wait(.4);
+        check(s.t.count("land") == !knocked && (raw(s.t, s.foe).hp < hp) != knocked && g.touched == !knocked, knocked ? "il retombe sans frapper" : "il frappe en retombant");
+        check(g.beat == (knocked ? Beat::Broken : Beat::Done) || !knocked, "le geste le dit");
+        check(s.t.count("ability") == 1, "la technique n'est annoncée qu'une fois");
+    }
     chapter = "retour coupé";
     {
         Scene s(lib, "blade");
@@ -611,6 +642,7 @@ static void aims(const Library& lib) {
             else RealmProbe::send_home(s.t.realm, s.foe);
         };
         for (const Ability& ab : std::vector<Ability>(raw(s.t, s.me).stats.abilities)) {
+            if (ab.needs_echo) continue;
             lose();
             Unit& u = s.ready();
             u.dashing = false;

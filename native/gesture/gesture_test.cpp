@@ -109,7 +109,9 @@ int main(int argc, char** argv) {
         check(g, row["id"].str() + " n'a pas de geste");
         if (!g) continue;
         ++told;
-        check(g->drawn == row["cast_s"].num(), g->id + " ne connaît pas sa préparation");
+        double leap = 0;
+        for (const Json& e : row["effects"].items) if (e["lands"].truthy()) leap = .25;  // le coup tombe avec le corps
+        check(g->drawn == row["cast_s"].num() + leap, g->id + " ne connaît pas sa préparation");
         if (!school.empty()) check(book.weapon(school) == g->weapon && book.guard(g->weapon) == book.find(g->guard), g->id + " change l'arme ou la garde de son école");
         for (auto& cut : g->cuts) check(cut.second.second <= g->end && cut.second.first < cut.second.second, g->id + " : coupe hors du geste");
     }
