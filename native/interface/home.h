@@ -135,6 +135,7 @@ private:
     HomeState home_;
     std::string room_, search_;
     Layout saved_, draft_;                                        // gardée par le serveur, et en cours ici
+    std::string known_;                                           // l'aménagement du serveur tel qu'on le connaît : il refuse un brouillon parti d'un autre
     std::optional<Layout> asked_;                                 // la dernière demandée, tant que le serveur ne l'a pas gardée
     std::set<std::string> torn_;
     std::vector<Layout> undo_, redo_;

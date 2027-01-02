@@ -504,7 +504,8 @@ void home(const Case& c) {
     v.requests();
     v.act(Act::Alt1);
     auto r = v.requests();
-    check(r.size() == 1 && r[0].verb == "estate.furnish" && r[0].args.size() == 3 && r[0].args[0] == first["id"].str() && r[0].args[1] == plan.id, "une seule demande d'aménagement");
+    check(r.size() == 1 && r[0].verb == "estate.furnish" && r[0].args.size() == 4 && r[0].args[0] == first["id"].str() && r[0].args[1] == plan.id, "une seule demande d'aménagement");
+    check(r[0].args[3] == write_layout(start), "elle dit de quel aménagement part le brouillon");
     Json sent;
     check(JsonReader::parse(r[0].args[2], sent) && same(read_layout(sent), v.draft()), "la demande porte toute la disposition");
     v.answer("estate.furnish", false, "Il manque : Lampe");
@@ -522,6 +523,19 @@ void home(const Case& c) {
     check(v.feed("demeure", after), "nouvel état du serveur"); v.answer("estate.furnish", true, "");
     check(!v.changes() && text(v, "Avis").find("8\u00A0meubles") != std::string::npos && style(v, "Valider_00_Fond") == "Eteint", "tout est validé : " + text(v, "Avis"));
     verify(v, sheet, "validé");
+
+    // La réponse arrive avant le nouvel état : la demande suivante part de ce que le serveur vient d'accepter, et un refus revient au dernier état reçu.
+    fresh();
+    v.show("table_coral"); v.act(Act::Alt3); v.requests(); v.act(Act::Alt1);
+    const auto one = v.requests();
+    v.answer("estate.furnish", true, "");
+    const auto other = std::find_if(start.begin(), start.end(), [](const Placed& p) { return p.item != "table_coral"; });
+    check(other != start.end() && v.show(other->item), "un second meuble à ranger"); v.act(Act::Alt3); v.act(Act::Alt1);
+    const auto two = v.requests();
+    check(one.size() == 1 && two.size() == 1 && one[0].args[3] == write_layout(start) && two[0].args[3] == one[0].args[2], "la demande suivante part de l'aménagement accepté");
+    v.answer("estate.furnish", false, "La salle a changé"); v.act(Act::Alt1);
+    const auto three = v.requests();
+    check(three.size() == 1 && three[0].args[3] == write_layout(start), "après un refus, elle part du dernier état reçu");
 
     // Quitter ou changer de salle avec un brouillon pose la question, et « Rester » est le choix de départ.
     fresh();
@@ -560,7 +574,7 @@ void home(const Case& c) {
     verify(v, sheet, "question de la salle");
     v.act(Act::Accept);
     r = v.requests();
-    check(r.size() == 1 && r[0].verb == "estate.room" && r[0].args == std::vector<std::string>({first["id"].str(), loft["id"].str()}), "salle demandée");
+    check(r.size() == 1 && r[0].verb == "estate.room" && r[0].args == std::vector<std::string>({first["id"].str(), loft["id"].str(), std::to_string(static_cast<long long>(loft["prix"].num()))}), "salle demandée, au prix lu");
     Json grown = first;
     { Json rooms = grown["salles"]; Json yes; yes.kind = Json::Bool; yes.flag = true; rooms.items[1].set("batie", yes); rooms.items[1].set("murs", rules_data["murs"].items[0]["id"]); rooms.items[1].set("sols", rules_data["sols"].items[0]["id"]); grown.set("salles", rooms); }
     v.feed("demeure", grown); v.answer("estate.room", true, "");
