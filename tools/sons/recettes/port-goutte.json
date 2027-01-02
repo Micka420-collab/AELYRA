@@ -1,0 +1,122 @@
+[
+ {
+  "nom": "S_Astra_Goutte_01",
+  "source": "brut/bsd/807590.wav",
+  "debut": 0.0,
+  "fin": 0.8,
+  "geste": "une goutte tombe dans l'eau",
+  "canaux": 1,
+  "coupe_bas": 120,
+  "seuil_db": 22,
+  "entree_ms": 1,
+  "sortie_ms": 120
+ },
+ {
+  "nom": "S_Astra_Goutte_02",
+  "source": "brut/bsd/807590.wav",
+  "debut": 1.0,
+  "fin": 1.46,
+  "geste": "une goutte tombe dans l'eau",
+  "canaux": 1,
+  "coupe_bas": 120,
+  "seuil_db": 22,
+  "entree_ms": 1,
+  "sortie_ms": 120
+ },
+ {
+  "nom": "S_Astra_Goutte_03",
+  "source": "brut/bsd/807590.wav",
+  "debut": 1.655,
+  "fin": 2.48,
+  "geste": "une goutte tombe dans l'eau",
+  "canaux": 1,
+  "coupe_bas": 120,
+  "seuil_db": 22,
+  "entree_ms": 1,
+  "sortie_ms": 120
+ },
+ {
+  "nom": "S_Astra_Goutte_04",
+  "source": "brut/bsd/807590.wav",
+  "debut": 2.745,
+  "fin": 3.55,
+  "geste": "une goutte tombe dans l'eau",
+  "canaux": 1,
+  "coupe_bas": 120,
+  "seuil_db": 22,
+  "entree_ms": 1,
+  "sortie_ms": 120
+ },
+ {
+  "nom": "S_Astra_Goutte_05",
+  "source": "brut/bsd/807590.wav",
+  "debut": 3.855,
+  "fin": 4.66,
+  "geste": "une goutte tombe dans l'eau",
+  "canaux": 1,
+  "coupe_bas": 120,
+  "seuil_db": 22,
+  "entree_ms": 1,
+  "sortie_ms": 120
+ },
+ {
+  "nom": "S_Astra_Goutte_06",
+  "source": "brut/bsd/807590.wav",
+  "debut": 4.985,
+  "fin": 5.86,
+  "geste": "une goutte tombe dans l'eau",
+  "canaux": 1,
+  "coupe_bas": 120,
+  "seuil_db": 22,
+  "entree_ms": 1,
+  "sortie_ms": 120
+ },
+ {
+  "nom": "S_Astra_Goutte_07",
+  "source": "brut/bsd/807590.wav",
+  "debut": 6.12,
+  "fin": 6.565,
+  "geste": "une goutte tombe dans l'eau",
+  "canaux": 1,
+  "coupe_bas": 120,
+  "seuil_db": 22,
+  "entree_ms": 1,
+  "sortie_ms": 120
+ },
+ {
+  "nom": "S_Astra_Goutte_08",
+  "source": "brut/bsd/807590.wav",
+  "debut": 6.57,
+  "fin": 7.25,
+  "geste": "une goutte tombe dans l'eau",
+  "canaux": 1,
+  "coupe_bas": 120,
+  "seuil_db": 22,
+  "entree_ms": 1,
+  "sortie_ms": 120
+ },
+ {
+  "nom": "S_Astra_Goutte_09",
+  "source": "brut/fsd50k/273870.wav",
+  "debut": 0.0,
+  "fin": 0.3,
+  "geste": "une goutte tombe dans l'eau",
+  "canaux": 1,
+  "coupe_bas": 120,
+  "seuil_db": 22,
+  "entree_ms": 1,
+  "sortie_ms": 120
+ },
+ {
+  "nom": "S_Astra_Goutte_10",
+  "source": "brut/fsd50k/273869.wav",
+  "debut": 0.03,
+  "fin": 0.6,
+  "geste": "une goutte tombe dans l'eau",
+  "canaux": 1,
+  "coupe_bas": 120,
+  "seuil_db": 22,
+  "entree_ms": 1,
+  "sortie_ms": 120
+ }
+]

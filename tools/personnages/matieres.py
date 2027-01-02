@@ -440,7 +440,9 @@ MATIERES = {"fer": fer, "plastron": plastron, "fer_casque": fer_casque, "cuivre"
 
 
 def peint(nom, c: Contexte, rivets=None):
-    """Applique la matière puis la cendre du sous-sol, commune à toutes les tôles."""
+    """Applique la matière puis la cendre du sous-sol, commune à toutes les tôles. Une pièce peut apporter la sienne."""
+    if callable(nom):
+        return nom(c, rivets).fini()
     k = MATIERES[nom](c, rivets)
     if nom in ("fer", "plastron", "fer_casque"):
         poussiere(k, 0.42 if nom != "fer_casque" else 0.30, 0.55)

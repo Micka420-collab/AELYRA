@@ -1,0 +1,46 @@
+{
+ "S_Astra_Pas_Pierre": {
+  "n": 12,
+  "duree": [
+   0.15,
+   0.6
+  ],
+  "depart_ms": 10,
+  "attendu": [
+   "animal"
+  ]
+ },
+ "S_Astra_Pas_Bois": {
+  "n": 12,
+  "duree": [
+   0.15,
+   0.6
+  ],
+  "depart_ms": 10,
+  "attendu": [
+   "animal"
+  ]
+ },
+ "S_Astra_Pas_Mouille": {
+  "n": 10,
+  "duree": [
+   0.15,
+   0.6
+  ],
+  "depart_ms": 10,
+  "attendu": [
+   "animal"
+  ]
+ },
+ "S_Astra_Pas_Terre": {
+  "n": 10,
+  "duree": [
+   0.15,
+   0.6
+  ],
+  "depart_ms": 10,
+  "attendu": [
+   "animal"
+  ]
+ }
+}

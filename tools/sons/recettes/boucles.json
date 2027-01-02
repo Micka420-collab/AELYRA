@@ -1,0 +1,123 @@
+[
+ {
+  "nom": "feuillages_01",
+  "source": "brut/radio-aporee/03_feuillages/aporee_58287_66859/OVMAPASPENLEAVES.mp3",
+  "debut": 522,
+  "longueur": 80,
+  "fondu": 6,
+  "coupe_bas": 45,
+  "usage": "Sentiers d'Ambre : trembles et peupliers dans un vent léger",
+  "lisser": 0.55
+ },
+ {
+  "nom": "feuillages_02",
+  "source": "brut/radio-aporee/03_feuillages/aporee_46337_52637/Drebuleozas.wav",
+  "debut": 80.5,
+  "longueur": 80,
+  "fondu": 6,
+  "coupe_bas": 60,
+  "usage": "Refuge : tremble seul, plus calme",
+  "lisser": 0.3
+ },
+ {
+  "nom": "eau_canal",
+  "source": "brut/radio-aporee/04_ruisseau/aporee_55335_63233/878eTARGOSZOWmountainbrookinthewinterDPATascam2112280521.wav",
+  "debut": 89,
+  "longueur": 60,
+  "fondu": 4,
+  "coupe_bas": 40,
+  "usage": "Vannes-Basses : eau qui coule sans s'arrêter"
+ },
+ {
+  "nom": "eau_ruisseau",
+  "source": "brut/radio-aporee/04_ruisseau/aporee_41612_47444/STREAM.wav",
+  "debut": 56,
+  "longueur": 60,
+  "fondu": 4,
+  "coupe_bas": 60,
+  "usage": "Lauze : petit ruisseau clair"
+ },
+ {
+  "nom": "grotte_gouttes_01",
+  "source": "brut/radio-aporee/05_grotte/aporee_51905_59274/RussiancaveKostanjevicanakrasuSlovenia.mp3",
+  "debut": 667.5,
+  "longueur": 60,
+  "fondu": 4,
+  "coupe_bas": 60,
+  "usage": "Galeries : gouttes serrées dans une vraie grotte"
+ },
+ {
+  "nom": "grotte_gouttes_02",
+  "source": "brut/radio-aporee/05_grotte/aporee_55095_62977/raincanalization.wav",
+  "debut": 62,
+  "longueur": 60,
+  "fondu": 4,
+  "coupe_bas": 50,
+  "usage": "Donjons : grosses gouttes qui résonnent"
+ },
+ {
+  "nom": "vent_cordages",
+  "source": "brut/radio-aporee/06_vent/aporee_67739_78414/150525barcheavelaormeggiatealmolo0730.wav",
+  "debut": 172.5,
+  "longueur": 75,
+  "fondu": 6,
+  "coupe_bas": 280,
+  "usage": "Vesperine : drisses et cordages qui tintent sur les mâts, sans le grave (à poser sur vent_hurlant ou vent_cimes)",
+  "pente": 8
+ },
+ {
+  "nom": "vent_hurlant",
+  "source": "brut/radio-aporee/06_vent/aporee_30717_35328/WindElectricalWiresDPA40602310115.wav",
+  "debut": 152,
+  "longueur": 75,
+  "fondu": 6,
+  "coupe_bas": 40,
+  "usage": "Crête : vent fort qui hurle"
+ },
+ {
+  "nom": "vent_cimes",
+  "source": "brut/radio-aporee/06_vent/aporee_34703_39899/CapsPloumanachwindonthrees.wav",
+  "debut": 41,
+  "longueur": 75,
+  "fondu": 6,
+  "coupe_bas": 45,
+  "usage": "Pont, crête : vent fort dans les branches"
+ },
+ {
+  "nom": "feu_camp",
+  "source": "brut/radio-aporee/07_feu/aporee_18263_21216/TheSunkenHumBroadcast161BeckysSizzlingCampfire10June2013.wav",
+  "debut": 41.5,
+  "longueur": 60,
+  "fondu": 4,
+  "coupe_bas": 45,
+  "usage": "Cindre : feu de camp, braises qui crépitent"
+ },
+ {
+  "nom": "feu_grand",
+  "source": "brut/radio-aporee/07_feu/aporee_52843_60375/BurningLaurelLeaves.mp3",
+  "debut": 22.5,
+  "longueur": 60,
+  "fondu": 4,
+  "coupe_bas": 40,
+  "usage": "Ravin : grand feu de feuilles, crépitement vif"
+ },
+ {
+  "nom": "insectes_01",
+  "source": "brut/radio-aporee/08_insectes/aporee_70552_82256/FranceMoulinDeCostLeDerbouxNightCricketsStereoBlumlein.wav",
+  "debut": 302.5,
+  "longueur": 60,
+  "fondu": 4,
+  "coupe_bas": 80,
+  "usage": "Nuit : grillons réguliers, fond de campagne",
+  "rythme": true
+ },
+ {
+  "nom": "insectes_02",
+  "source": "brut/radio-aporee/08_insectes/aporee_51783_62256/834ABKRAKOWDekertacricketsonlyMixPre342b.wav",
+  "debut": 28.5,
+  "longueur": 60,
+  "fondu": 4,
+  "coupe_bas": 80,
+  "usage": "Nuit : grillons seuls, sans fond"
+ }
+]

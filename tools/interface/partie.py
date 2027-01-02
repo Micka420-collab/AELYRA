@@ -16,7 +16,7 @@ GUILD = ("Nérissane", "Ondine", "Taro", "Séléné", "Bastorin", "Mirène", "Co
 PARTY = ("Nérissane", "Ondine", "Taro", "Séléné")
 GIFTS = {"Séléné": 35, "Mirène": 120, "Halcyon": 400, "Osmane": 60}          # or déposé au trésor en arrivant dans la guilde
 AROUND = {"Nérissane": (0, 0), "Ondine": (1.2, 1), "Taro": (-5, 4), "Écume": (-2, -8), "Vadim": (7, -3), "Aliénor des Digues": (6, 5), "Jorne": (7, 8)}   # sur le quai, en mètres
-BAG = (("tide_axe", 1), ("ore_fragment", 64), ("living_fiber", 112), ("amber_sap", 37), ("jade_shard", 9), ("echo_shard", 4), ("heal_draught", 14), ("clean_water", 20),
+BAG = (("tide_axe", 1), ("tide_axe_t2", 1), ("loose_thread", 14), ("noon_wax", 2), ("beat_faint", 1), ("ore_fragment", 64), ("living_fiber", 112), ("amber_sap", 37), ("jade_shard", 9), ("echo_shard", 4), ("heal_draught", 14), ("clean_water", 20),
        ("rib_bread", 6), ("quay_stew", 3), ("storm_tea", 2), ("repair_kit", 3), ("ash_antidote", 5), ("calm_lure", 4), ("song_lure", 1), ("amber_mash", 18), ("current_grain", 7),
        ("lichen_bale", 9), ("hearth_feast", 2), ("saddle_keel", 1), ("bags_caravan", 1), ("charm_calm", 1), ("wind_charm", 1), ("thirteenth_tide_pearl", 1), ("keel_plate", 21),
        ("quay_map", 1), ("molt_canteen", 1), ("pen_trough", 1), ("memory_thread", 6), ("cinder_core", 12))
@@ -45,7 +45,7 @@ def build(seed=7):
     for name, lv in LEVELS.items():
         p.give(name, 400 + 90 * lv)
     furniture = [r["id"] for r in w.rules.estate["furniture"]]
-    wearable = [r["id"] for r in w.rules.items.values() if r["category"] in ("weapon", "armor") and r["min_level"] <= 16 and r["tradable"]]
+    wearable = [r["id"] for r in w.rules.items.values() if r["category"] in ("weapon", "armor") and r["min_level"] <= 16 and r["tradable"] and "tier" not in r]
     p.give("Nérissane", 1310, [*BAG, *((i, 1 + k % 3) for k, i in enumerate(furniture)), *((i, 1) for i in wearable[::4])])
     for k, name in enumerate(LEVELS):
         p.give(name, 0, [(i, 1) for i in wearable[k::7]] + [("ore_fragment", 90), ("jade_shard", 6), ("amber_sap", 40), ("echo_shard", 5), ("heal_draught", 12), (furniture[k % len(furniture)], 2)])
@@ -261,7 +261,7 @@ def shared():
 
 def purse(p):
     """Ce que tous les écrans savent de la personne : or, compte, niveau, sac. Donné à la page sous le nom « Commun »."""
-    w, b = p.game.world, p.game.bank
+    w, b, e = p.game.world, p.game.bank, p.game.evolution
     day, gold, week, total = b.sent.get(ME, (0, 0, 0, 0))
     until = b.guarded.get(ME, 0)
     shut = until == float("inf")
@@ -270,4 +270,6 @@ def purse(p):
             "envoye": {"jour": day, "or": gold, "semaine": week, "total": total}, "verrou": {"ferme": shut, "ouverture": 0 if shut else round(until * 3600)},
             "ventes": [{"id": s, "de": x["from"][2:], "or": x["gold"], "arrivee": round(x["due"] * 3600)} for s in b.routes.get(ME, ()) if (x := b.pending[s])["motive"] == "sale"],
             "formes": {verb: form for verb, (_, _, form) in COMMANDS.items()}, "maximum": MAX_AMOUNT,          # pour le serveur de la page
+            # Une recette réussie pour la première fois rapporte des points, et le niveau suit : les écrans voient la même montée que le serveur.
+            "progression": {"points": e.points_of(ME), "recettes": sorted(e.done(ME, "recipe")), "gain": e.gains["recipe"]["points"], "carre": e.x["rules"]["square"], "dernier": e.x["rules"]["cap_level"]},
             "sac": {i: n for (who, i), n in sorted(w.items.items()) if who == ME and n}}

@@ -100,6 +100,10 @@ static void refusals(const Reference& ref) {
     refuse("niveau", {"blade", "", 61, {}, {}, {}});
     refuse("arme d'une autre classe", {"blade", "", 9, {{"weapon", "strata_axe"}}, {}, {}});
     refuse("arme trop haute", {"blade", "", 5, {{"weapon", "thirteenth_stitch"}}, {}, {}});
+    for (const char* id : {"iron_suture_t3", "thirteenth_stitch_t6", "iron_suture_t0", "iron_suture_t", "_t1", "iron_suture_t1_t1", "keel_plate_t1"}) refuse(id, {"blade", "", 14, {{"weapon", id}}, {}, {}});
+    Stats fresh, full;
+    expect(ref.character({"blade", "", 14, {{"weapon", "thirteenth_stitch"}}, {}, {}}, fresh, error) && ref.character({"blade", "", 14, {{"weapon", "thirteenth_stitch_t5"}}, {}, {}}, full, error), error);
+    expect(full.power > fresh.power && full.power < fresh.power * 1.1 && full.armor == fresh.armor, "la trempe change autre chose que la puissance de l'arme");
     refuse("points", {"blade", "", 2, {}, {}, {{"ab_sword_1", 5}}});
     refuse("mutation", {"blade", "", 9, {}, {{"ab_sword_1", "ab_sword_2_a"}}, {{"ab_sword_1", 3}}});
     refuse("technique future", {"blade", "", 5, {}, {}, {{"ab_sword_8", 2}}});

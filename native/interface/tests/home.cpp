@@ -26,7 +26,8 @@ HomeRules rules_of(const Json& d) {
 void trials(const Case& c, const HomeRules& rules) {
     int good = 0, bad = 0;
     for (auto& t : c.data["dispositions"].items) {
-        const Room room{"", "", t["salle"]["largeur"].num(), t["salle"]["profondeur"].num(), int(t["salle"]["maximum"].num()), 0};
+        Room room{"", "", t["salle"]["largeur"].num(), t["salle"]["profondeur"].num(), int(t["salle"]["maximum"].num()), 0};
+        for (auto& f : t["salle"]["fixes"].items) room.fixed.push_back({f.items[0].str(), f.items[1].num(), f.items[2].num(), f.items[3].num(), f.items[4].num()});
         const Verdict v = check_layout(rules, c.catalog, room, read_layout(t["lignes"]));
         const std::string what = "disposition " + std::to_string(good + bad) + " : « " + v.reason + " » au lieu de « " + t["raison"].str() + " »";
         check(v.reason == t["raison"].str(), what);
@@ -38,7 +39,30 @@ void trials(const Case& c, const HomeRules& rules) {
     }
     check(good >= 150 && bad >= 100, "au moins 300 dispositions, bonnes et mauvaises : " + std::to_string(good) + " et " + std::to_string(bad));
     check(near(round3(.0625), .062) && near(round3(.1875), .188) && near(round3(-.0625), -.062) && near(round3(2.0005), 2.001) && near(round3(-1.0004), -1), "arrondi au pair, comme Python");
-    check(near(turned(-90), 270) && near(turned(720), 0) && near(turned(359.5), 359.5), "cap ramené entre 0 et 360");
+    check(near(turned(-90), 270) && near(turned(720), 0) && turned(-329.507) == 30.493 && turned(-1e-7) == 0 && near(turned(359.5), 359.5), "cap ramené entre 0 et 360");
+}
+
+// Ce que les murs tiennent ne se meuble pas, même d'un tapis ; il compte pour le passage, pas pour la limite.
+void built_in(const Case& c) {
+    HomeRules rules;
+    const std::string item = c.catalog.items.begin()->first, name = c.catalog.item(item).name;
+    rules.furniture[item] = {1, .4, false};
+    rules.door_w = 1.2; rules.door_clear = 1; rules.most = 100;
+    Room room{"", "", 6, 5, 1, 0};
+    room.fixed = {{"la cheminée", 0, 2, 2, 1}, {"l’escalier", -2.5, 0, 1, 2}};
+    const Placed hot{item, .9, 1.4, 0}, stairs{item, -1.6, 0, 0}, free{item, 0, 1.2, 0};
+    Verdict v = check_layout(rules, c.catalog, room, {hot});
+    check(v.reason == name + " touche la cheminée" && v.row == 0 && v.layout.empty(), "dans la cheminée : " + v.reason);
+    check(check_layout(rules, c.catalog, room, {stairs}).reason == name + " touche l’escalier" && blocker(rules, room, {}, stairs) == "bâti", "dans l'escalier");
+    check(check_layout(rules, c.catalog, room, {free}).ok() && blocker(rules, room, {}, free).empty(), "devant la cheminée, et la limite d'un seul meuble tient");
+    rules.furniture[item].rug = true;
+    check(check_layout(rules, c.catalog, room, {hot}).reason == name + " touche la cheminée", "même un tapis");
+    check(check_layout(rules, c.catalog, room, {{item, 2.6, 2, 0}}).reason == name + " dépasse du mur", "le mur se dit d'abord");
+    rules.furniture[item].rug = false;
+    room.fixed = {{"le comptoir", -1.55, -.6, 2.9, .4}};                     // avec trois meubles, il ferme la salle
+    room.most = 9;
+    check(check_layout(rules, c.catalog, room, {{item, .4, -.6, 0}, {item, 1.4, -.6, 0}, {item, 2.4, -.6, 0}}).reason == "On ne pourrait plus entrer dans la pièce", "le bâti compte pour le passage");
+    check(check_layout(rules, c.catalog, room, {{item, .4, -.6, 0}, {item, 1.4, -.6, 0}}).ok(), "un mètre de passage suffit");
 }
 
 // Une rangée d'un mur à l'autre ferme la salle ; une place assez large pour une personne la rouvre.
@@ -280,6 +304,7 @@ void home(const Case& c) {
           "demeure : mêmes nombres de cases dans la fiche et le C++");
     const HomeRules rules = rules_of(rules_data);
     trials(c, rules);
+    built_in(c);
     way_in(c);
     together(c);
     two_people(c);

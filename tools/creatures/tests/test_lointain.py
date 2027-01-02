@@ -1,6 +1,7 @@
 """Les niveaux de détail d'une bête : rien ne disparaît sans être nommé, et la texture ne se mélange jamais."""
 import sys
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -101,6 +102,15 @@ class Lointain(unittest.TestCase):
         np.testing.assert_allclose(np.linalg.norm(r.n, axis=1), 1, atol=1e-6)
         np.testing.assert_allclose(r.w.sum(1), 1)
         self.assertTrue((r.os[r.t][..., 0] == r.piece[:, None]).all())
+
+    def test_le_micro_relief_suit_sa_texture(self):
+        bande = lambda uv: np.floor(uv[:, 1] / 0.25)
+        carreau = lambda uv: uv * [3.0, 5.0] + bande(uv)[:, None]
+        teinte = lambda uv: np.column_stack([bande(uv) % 2, bande(uv) // 2, 0 * bande(uv), bande(uv) / 4])
+        r, _, k = L.reduit(replace(self.a, uv2=carreau(self.a.uv), couleur=teinte(self.a.uv)), L.Loin(200, coutures=False))
+        self.assertGreater(k["ecrases"], 0, "les petites places font partie de l'essai")
+        np.testing.assert_allclose(r.uv2, carreau(r.uv), atol=1e-6)
+        np.testing.assert_allclose(r.couleur, teinte(r.uv))
 
     def test_avec_coutures_rien_n_est_invente(self):
         r, _, _ = L.reduit(self.a, L.Loin(400))

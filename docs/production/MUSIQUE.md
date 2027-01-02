@@ -1,0 +1,104 @@
+# Musique et ambiances
+
+État : **41 pièces écrites, dont deux écoutées et choisies par Micka** (« Le Serment » et le grand moment des Sentiers d'Ambre). Les 39 autres sont mesurées et comparées, pas encore écoutées par quelqu'un. 45 pièces de la première manière restent dans le dépôt pour leurs notes et seront réécrites. **Rien ne joue encore dans Unreal** : les bus et les réglages y sont, pas le chef d'orchestre qui ouvre les couches.
+
+`python tools/audio/aelyra_son.py liste` donne l'état de chaque pièce.
+
+## La règle du monde
+
+Les huit cités portent huit notes. Ensemble, elles font **le Serment** : ré, *un blanc*, sol, mi, la, do, si, ré. Le blanc est la place de Halmyre, la cité noyée : un fa dièse que le monde a oublié.
+
+- Toute la musique n'emploie que do, ré, mi, sol, la, si. Aucun accord n'est donc majeur ou mineur au sens plein : il manque la tierce du ton. Le joueur l'entend sans savoir ce qui manque.
+- Le fa dièse revient avec la révélation de la semaine 43, dans une couche à part, `tierce`. Le treizième coup de la première arrivée le fait entendre une seconde.
+- Une cloche du monde ne sonne jamais sa tierce.
+- Oréa marche : un pas toutes les 8,000 secondes. La fête du quai dure douze pas exactement, et la mélodie se tait quand le pied tombe.
+
+L'outil refuse une partition qui enfreint ces règles.
+
+## La direction
+
+Micka a choisi « Le géant passe » : un cerf appelle, puis l'orchestre grandit au pas d'une chose immense. Chaque zone suit cet esprit, avec sa bête et son grand moment.
+
+1. **De vrais instruments, de vraies voix, de vraies bêtes.** Le calcul complète ; il ne remplace pas.
+2. **Le silence est une note.** Un grand moment naît d'un creux et tient au moins huit secondes.
+3. **Aucun souffle constant sous la musique** : même vrai, un lit de vent se lit comme un défaut.
+4. **Aucun tintement aigu isolé** : Micka a fait retirer le triangle.
+5. **La musique ne trahit jamais un secret** : elle annonce un ennemi visible, jamais un ennemi caché.
+
+## Une musique qui suit le jeu
+
+Chaque pièce est coupée en couches, rendues ensemble, de la même longueur à l'échantillon près. Leur somme est exactement le mélange réglé : ouvrir une couche ne change pas le niveau des autres.
+
+| Genre | Couches, dans l'ordre où le jeu les ouvre | Quand |
+|---|---|---|
+| `exploration`, `ville` | `fond`, `vie`, `chant`, `ombre` | la promenade ; `ombre` quand un danger est visible |
+| `combat` | `pouls`, `combat`, `chant`, `peril` | l'engagement, la mêlée, l'élan, la vie basse |
+| `boss` | `phase1`, `phase2`, `phase3`, `chant` | les phases ; `chant` s'ouvre quand l'équipe se coordonne |
+| `fete` | `luth`, `cadre`, `caisse`, `flute`, `violon`, `foule`, `orchestre`, `choeur` | un musicien de plus à chaque étape |
+| `choix` | `fond`, puis `blade`, `axe`, `staff`, `necromancer`, `bow` | la sélection du personnage : la couche du héros qu'on regarde |
+| `passage` | propres à la pièce, avec `geant` placé dans le monde | un Titan passe : la seconde `pied` se cale sur son vrai pas |
+
+Le calme ne joue pas sans cesse : il laisse la place à la nature, puis revient. Un passage ne se répète pas dans l'heure.
+
+**Le choix du héros** ([choix.py](../../tools/audio/oeuvres/choix.py)) est une seule musique de douze pas du Titan, jouée de cinq façons. Regarder un héros ouvre sa couche, le choisir joue son salut, et quand il prête serment sa première note répond tout de suite ; les quatre autres la reprennent au pas suivant du Titan. `livrer choix` écrit aussi `reperes.json`, avec les noms d'instants de la scène.
+
+Niveaux des fichiers, toutes couches ouvertes : exploration et ville −28 LUFS, fête −23, combat −22, boss −21, passage −19, choix −18 ; crête à −1 dBTP au plus. Le reste se règle dans le jeu, sur les bus de [reglages.py](../../tools/audio/unreal/reglages.py).
+
+## Se servir de l'outil
+
+```
+python tools/audio/aelyra_son.py liste                              # chaque pièce, son usage, son état
+python tools/audio/aelyra_son.py verifier                           # relit les partitions, sans aucun enregistrement
+python tools/audio/aelyra_son.py midi le_serment --vers DOSSIER     # pour ouvrir une partition dans un logiciel de musique
+python tools/audio/aelyra_son.py banques --archives DOSSIER         # quelles banques prendre, et si elles sont intactes
+python tools/audio/aelyra_son.py rendre heaume_rouge --vers DOSSIER
+python tools/audio/aelyra_son.py livrer arrivee choix --vers DOSSIER    # un dossier par livraison : pistes, repères, crédits
+python -m unittest discover -s tests/audio
+```
+
+Python 3.13, `numpy==2.5.5 scipy==1.18.1 numba==0.68.1 soundfile==0.14.0`. Relire, essayer et exporter en MIDI ne demandent aucun son. **Rendre** demande les enregistrements, qui ne sont pas dans le dépôt :
+
+| Variable | Contenu |
+|---|---|
+| `AELYRA_BANQUES` | les banques d'instruments et de voix |
+| `AELYRA_SONS` | les sons du projet : effets, scènes, bêtes |
+| `AELYRA_PRISES` | les prises nettoyées pour la musique |
+| `AELYRA_RESERVE` | facultatif : garde les pupitres déjà rendus |
+
+Le même code et les mêmes banques redonnent le même son. Le thème refait ne s'écarte du maître validé que de −120 dB.
+
+## Écrire une pièce
+
+Une pièce est une fonction qui rend un `Cadre` ([outils.py](../../tools/audio/oeuvres/outils.py)). Le modèle à suivre est [sentiers_ambre.py](../../tools/audio/oeuvres/zones/sentiers_ambre.py) pour une zone, [maillons.py](../../tools/audio/oeuvres/donjons/maillons.py) pour un donjon.
+
+```python
+m = Cadre('ma_zone_calme', 'Ma zone', 84, 'Dsus2 | C6 | Am7 | G/B')
+m.voix('hautbois', 'hautbois', 'chant', 'chant').chante(1, 'D4:2 -:2 | G4:1.5 E4:.5_ A4:2 |', 0.55)
+m.voix('cordes', 'violoncelles', 'fond', 'nappe').tient(1, 4, ['D3', 'A3'], 0.4)
+```
+
+- `chante` : une note et sa durée en temps ; `-` silence, `_` liée, `>` accentuée, `.` piquée. Une mesure incomplète est refusée.
+- `tient` : mesure, durée en temps, notes, nuance.
+- Le rôle (`chant`, `reponse`, `marche`, `frappe`, `basse`, `nappe`, `lueur`, `coup`) dit la place de l'instrument dans le mélange ; l'outil trouve le niveau.
+- Un pupitre par idée : deux idées sur le même pupitre ne s'ouvriront pas séparément.
+- Inscrire la pièce dans [repertoire.py](../../tools/audio/repertoire.py) : sans quoi ni l'outil ni les essais ne la voient.
+
+## Les droits
+
+[sources.json](../../design/audio/sources.json) est la liste fermée des enregistrements permis : auteur, licence, page. Le moteur note chaque fichier qu'il ouvre et écrit les crédits dans la fiche du morceau. Un son absent de la liste, ou sous une licence qui interdit la vente, arrête la fabrication.
+
+**Deux crédits sont obligatoires dans le générique**, pour les voix (VocalSet, CC BY 4.0) et la salle (chapelle d'Aix, CC BY 4.0), ainsi que l'avis MIT de MuseScore General. Les 34 œuvres d'origine et les 41 pièces ont leur fiche dans la [bibliothèque](../../assets/library/CREDITS.md) ; `python -m audio.fiches`, depuis `tools/`, les remet à jour.
+
+À ajouter : `python -m audio.droits sons/effets/nouveau.wav`, depuis `tools/`, avec les catalogues du projet.
+
+**À savoir avant la vente.** Les partitions sont écrites en code par les agents IA du projet, sous la direction de Micka. Aucune note ne sort d'un générateur de musique, mais Steam demande de [déclarer le contenu fait par IA que le joueur voit ou entend](https://partner.steamgames.com/doc/gettingstarted/contentsurvey). Les fiches le disent déjà.
+
+## Ce que nous ne savons pas
+
+Personne dans l'équipe d'agents n'entend. Les instants, les niveaux, les raccords et la justesse se mesurent ; un programme d'écoute compare deux versions et suit jusqu'ici les avis de Micka, sur trois morceaux seulement. Il aide à choisir, il ne remplace pas une oreille.
+
+## Ensuite
+
+1. Oréa et le Pont coupé, puis les autres zones et les onze autres donjons.
+2. Le chef d'orchestre en C++ : il lit la zone, la marche des Titans, l'ennemi visible et la phase du boss, et ouvre les couches en mesure.
+3. Les sons d'interface.

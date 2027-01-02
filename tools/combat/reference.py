@@ -5,6 +5,8 @@ viennent de design/data et ne sont jamais modifiées après lecture.
 """
 import copy
 
+from . import temper
+
 # Champs qui grandissent avec le rang d'une technique.
 SCALED = ("pct", "damage_pct", "heal_pct")
 SCALED_STATUS = ("bleed", "rot", "burn", "regen")
@@ -157,15 +159,16 @@ class Reference:
         eq = self.raw["equipment"]
         weapon_part, armor_part, extra = 0.0, 0.0, {}
         for slot, item_id in gear.items():
-            row = self.equipment.get(item_id)
-            if slot not in SLOTS or row is None or row["slot"] != slot:
+            base_id, tier = temper.split(item_id)
+            row = self.equipment.get(base_id)
+            if slot not in SLOTS or row is None or row["slot"] != slot or tier > temper.most(eq["temper"], self.items[base_id]):
                 raise RuleError("Emplacement invalide : " + str(item_id))
             if row["class_id"] not in (None, class_id):
                 raise RuleError("Cette pièce appartient à une autre classe")
-            item = self.items[item_id]
+            item = self.items[base_id]
             if item["min_level"] > level:
                 raise RuleError("Niveau insuffisant pour " + item["name"])
-            value = self.curve(row["item_level"]) * eq["rarity_mult"][item["rarity"]] * eq["slot_weight"][slot]
+            value = self.curve(row["item_level"]) * eq["rarity_mult"][item["rarity"]] * eq["slot_weight"][slot] * temper.gain(eq["temper"], tier)
             if slot == "weapon":
                 weapon_part = value
             else:

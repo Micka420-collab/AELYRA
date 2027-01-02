@@ -59,6 +59,9 @@ CASES = [
     # Quatre âges : portée, largeur et préparation des coups suivent la taille.
     dict(id="ages_camp", seed=29, arena=16, seconds=45, skill=.7,
          party=[("blade", 9, "rare"), ("staff", 9, "rare"), ("bow", 9, "rare")], spawn=[("ash_maw/doyen", 1), ("slag_shell/elder", 1), ("cinder_wisp/young", 2)]),
+    # Des pièces trempées, chacune jusqu'où sa rareté le permet.
+    dict(id="tempered_duo", seed=53, arena=16, seconds=30, skill=.7,
+         party=[("blade", 9, "epic+5"), ("staff", 9, "rare+4"), ("bow", 3, "uncommon+3"), ("axe", 2, "common+1")], spawn=[("chain_warden", 1), ("half_name", 2)]),
 ]
 OPS = ("move", "cast", "dodge", "potion")
 
@@ -106,7 +109,7 @@ def drawn(ref, n, seed):
     beasts = sorted(c for c, row in ref.creature_combat.items() if ref.creatures[c]["disposition"] != "summon")
     for i in range(n):
         case = dict(id="drawn_%d_%d" % (seed, i), seed=rng.randint(1, 2 ** 31), arena=rng.choice((None, 9, 16)), seconds=20, skill=.6,
-                    party=[(rng.choice(sorted(ref.classes)), *rng.choice(((rng.randint(1, 24), "common"), (rng.randint(5, 24), "rare"), (rng.randint(12, 24), "legendary")))) for _ in range(rng.randint(1, 4))],
+                    party=[(rng.choice(sorted(ref.classes)), *rng.choice(((rng.randint(1, 24), "common"), (rng.randint(5, 24), "rare+%d" % rng.randint(0, 5)), (rng.randint(12, 24), "legendary+%d" % rng.randint(0, 5))))) for _ in range(rng.randint(1, 4))],
                     spawn=[(rng.choice(beasts), rng.randint(1, 2)) for _ in range(rng.randint(1, 3))])
         if rng.random() < .5:
             case["spawn"] = [(c if ref.creature_combat[c]["boss"] else c + "/" + rng.choice(sorted(ref.ages)), n) for c, n in case["spawn"]]

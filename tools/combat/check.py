@@ -2,6 +2,7 @@
 
     python -m tools.combat.check
 """
+from . import temper
 from .engine import ALLY_SHAPES, ILLS
 from .reference import Reference, RuleError, apply_mods
 
@@ -90,6 +91,33 @@ def check_belt(ref, need):
     need(all(k in ref.items for k in p["travel"]), "objet de route inconnu")
 
 
+# Une pièce trempée à fond ne vaut jamais plus d'un dixième de plus : les donjons sont réglés sur le butin, pas sur la forge.
+TEMPER_MOST = .1
+
+
+def check_temper(ref, need):
+    eq = ref.raw["equipment"]
+    rules, order = eq["temper"], [r for r in eq["rarity_mult"] if r != "mythic"]
+    tiers = [rules["max_tier"].get(r, 0) for r in order]
+    need(set(rules["max_tier"]) == set(order) and all(type(t) is int and 0 < t <= 9 for t in tiers) and tiers == sorted(tiers), "trempe : un palier par rareté, qui ne baisse jamais")
+    need(0 < rules["per_tier"] and rules["per_tier"] * max(tiers) <= TEMPER_MOST + 1e-9, "trempe : trop forte pour les donjons")
+    gold = rules["gold_per_level"]
+    need(len(gold) == max(tiers) and all(type(g) is int and g > 0 for g in gold) and gold == sorted(gold), "trempe : un prix par palier, qui ne baisse jamais")
+    need(not [i for i in ref.items if temper.split(i)[1]], "trempe : aucun objet écrit à la main ne finit par « _t » et un chiffre")
+    ladder = {}
+    for e in ref.equipment.values():
+        item = ref.items.get(e["id"])
+        if item is not None and item["rarity"] in order:
+            plain = ref.curve(e["item_level"]) * eq["rarity_mult"][item["rarity"]]
+            ladder.setdefault((e["class_id"], e["slot"]), []).append((item["min_level"], order.index(item["rarity"]), plain, plain * temper.gain(rules, temper.most(rules, item)), e["id"]))
+    for rows in ladder.values():
+        for low in rows:
+            for high in rows:
+                if low[0] < high[0]:
+                    need(low[3] <= high[3], low[4] + " trempée à fond : plus forte que " + high[4] + " trempée à fond")
+                    need(low[1] > high[1] or low[3] <= high[2], low[4] + " trempée à fond : plus forte que " + high[4] + " toute neuve")
+
+
 def check(ref):
     out, need = Report(), None
     need = out.need
@@ -98,6 +126,7 @@ def check(ref):
     need(len(rules["point_cost"]) == len(rules["gold_cost"]) == rules["max"], "coût des rangs")
 
     check_belt(ref, need)
+    check_temper(ref, need)
 
     duel = ref.combat["versus"]
     need(set(duel["classes"]) == set(ref.classes), "duels : un réglage par classe")

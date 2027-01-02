@@ -103,6 +103,8 @@ class Hunt:
     # -- usure ------------------------------------------------------------------
     def wear(self, who, hours, defeats=0):
         self.w.assign(self.worn, who, min(self.fix["worn_max_hours"], self.worn.get(who, 0.0) + hours + defeats * self.fix["defeat_hours"]))
+        if defeats:
+            self.w.fact(who, "fall", defeats)
 
     def fell(self, who):
         """Le serveur a constaté une défaite hors donjon."""
