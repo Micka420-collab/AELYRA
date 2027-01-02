@@ -27,7 +27,7 @@ def fact(p, what, value=None):
     elif what == "tresor":
         w.grant(g.guilds.guild_of(partie.ME).holder, int(value))
     elif what == "verrou":
-        p.do("Yin", "bank.guard", True)
+        p.do("Nérissane", "bank.guard", True)
     elif what == "rang":
         g.guilds.guild_of(partie.ME).ranks[partie.ME] = value
     elif what == "animaux":

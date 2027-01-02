@@ -79,7 +79,7 @@ class Demeure(unittest.TestCase):
         def build(rank, gold, locked=False):
             def setup(p):
                 if locked:
-                    p.do("Yin", "bank.guard", True)
+                    p.do("Nérissane", "bank.guard", True)
                 g = p.game.guilds.guild_of(partie.ME)
                 next(e for e in p.game.estates.owned.values() if e.owner == g.holder and e.rooms).offer = "hq_bastion"     # deux salles à bâtir
                 g.ranks[partie.ME] = rank
