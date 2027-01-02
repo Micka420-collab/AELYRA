@@ -2,6 +2,8 @@
 
 État : **en développement**. 161 objets sont dessinés et 160 ont leur icône. Un seul modèle est fini et livré, la Lame de Suture ; les autres armes se refabriquent avec les nouvelles matières. **Rien n'a encore été vu dans Unreal.** Toutes les images sont des rendus Blender. L'outil et son mode d'emploi sont dans [tools/objets](../../tools/objets/README.md).
 
+![Les 160 objets dessinés : armes, potions, plats, matières, outils et reliques. Rendu Blender.](images/objets-des-joueurs.jpg)
+
 Ce que l'atelier ne modélise pas, et qui s'en occupe : [sans_modele.json](../../design/objets/sans_modele.json). Objets dessinés avant que leurs règles n'arrivent : [attente.json](../../design/objets/attente.json).
 
 ## Ce que l'on doit lire d'un coup d'œil
