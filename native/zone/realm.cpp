@@ -442,10 +442,14 @@ Id Realm::join(const Sheet& s, const Spot& at, bool driven, std::string& error) 
         auto kit = library.starters.find(s.class_id);
         if (kit == library.starters.end()) { error = "Classe inconnue"; return 0; }
         if (!library.voies.count(s.voie)) { error = "Voie inconnue"; return 0; }
+        if (!s.hero.empty() && !library.starters.count(s.hero)) { error = "Héros inconnu"; return 0; }
+        if (s.look.size() > kLookBytes) { error = "Apparence invalide"; return 0; }
         Record r;
         r.key = s.key;
         r.name = s.name.empty() ? s.key : s.name;
         r.class_id = s.class_id;
+        r.hero = s.hero.empty() ? s.class_id : s.hero;
+        r.look = s.look;
         r.level = r.story.level = s.level;
         r.story.voie = s.voie;
         Build first = build(r);
@@ -514,6 +518,50 @@ void Realm::leave(Id id) {
     }
     heroes_.erase(it);
     drop(id);
+}
+
+bool Realm::depart(const std::string& key, Passage& out, std::string& error) {
+    auto it = records_.find(key);
+    if (it == records_.end()) { error = "Personnage inconnu"; return false; }
+    if (it->second.online) { error = "Personnage encore en jeu"; return false; }
+    Passage going;
+    Record& r = going.record = it->second;
+    std::vector<Transfer> moves;
+    for (const std::string& holder : {r.bag(), r.worn(), r.vault(), r.account()}) {
+        for (auto& i : ledger.content(holder)) {
+            going.items[holder][i.first] = i.second;
+            moves.push_back({holder, "", i.first, i.second, "depart"});
+        }
+        if (const int64_t gold = ledger.gold(holder)) {
+            going.gold[holder] = gold;
+            moves.push_back({holder, "", "", gold, "depart"});
+        }
+    }
+    if (!moves.empty() && !ledger.apply(moves, error)) return false;
+    shift(r, -now());
+    records_.erase(it);
+    out = std::move(going);
+    return true;
+}
+
+bool Realm::settle(const Passage& in, std::string& error) {
+    Record r = in.record;
+    if (!sound_key(r.key) || r.online) { error = "Passage invalide"; return false; }
+    if (records_.count(r.key)) { error = "Personnage déjà dans cette zone"; return false; }
+    std::vector<Transfer> moves;
+    for (auto& holder : in.items) for (auto& i : holder.second) moves.push_back({"", holder.first, i.first, i.second, "settle"});
+    for (auto& purse : in.gold) moves.push_back({"", purse.first, "", purse.second, "settle"});
+    if (!moves.empty() && !ledger.apply(moves, error)) return false;
+    shift(r, now());
+    ++r.revision;
+    records_.emplace(r.key, std::move(r));
+    return true;
+}
+
+// Les heures de la zone avancent ou reculent d'autant. Celles du calendrier sont les mêmes partout.
+void Realm::shift(Record& r, double by) {
+    for (double* at : {&r.potion_ready, &r.remedy_ready, &r.fought, &r.refilled}) *at += by;
+    for (auto& c : r.cooldowns) c.second += by;
 }
 
 bool Realm::raise(const std::string& key, int level, std::string& error) {

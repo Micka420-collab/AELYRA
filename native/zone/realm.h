@@ -103,6 +103,7 @@ struct Purse { int64_t day = -1, gold = 0, kills = 0, week = -1, week_gold = 0; 
 // Ce que le serveur garde d'un personnage tant qu'il tourne. Rien n'est écrit sur disque.
 struct Record {
     std::string key, name, class_id;
+    std::string hero, look;                                                // le corps : fondateur choisi à la création, et ses octets d'apparence
     int level = 1;
     std::map<std::string, std::map<std::string, int>> ranks;               // classe -> technique -> rang
     std::map<std::string, std::map<std::string, std::string>> mutations;
@@ -159,7 +160,13 @@ struct Belt {
     double ward_until = 0;                      // heure de cette zone
 };
 
-struct Sheet { std::string key, name, class_id, voie; int level = 1; };
+inline constexpr size_t kLookBytes = 64;                                   // place d'une apparence, au plus
+
+// `hero` : le fondateur, c'est-à-dire le corps ; vide, celui de l'école de départ. L'école change avec l'arme, lui jamais.
+struct Sheet { std::string key, name, class_id, voie; int level = 1; std::string hero{}, look{}; };
+
+// Un personnage entre deux zones : ce que l'on sait de lui et tout ce qu'il possède, par porteur. Ses recharges sont devenues des durées.
+struct Passage { Record record; std::map<std::string, std::map<std::string, int64_t>> items; std::map<std::string, int64_t> gold; };
 
 // De quoi l'on peut parler avec quelqu'un. `step` vide : une quête à proposer.
 struct Subject { std::string quest, step; bool completes = false; };
@@ -192,6 +199,10 @@ public:
     // -- personnages. Rend 0 en cas de refus.
     Id join(const Sheet& sheet, const Spot& at, bool driven, std::string& error);
     void leave(Id body);                                       // aussi pour une créature dont l'hôte a perdu le corps
+    // D'une zone à l'autre, sans rien perdre ni doubler : `depart` retire d'ici un personnage déjà sorti, `settle` l'installe là-bas.
+    // Si `settle` refuse, `Passage` en est le seul exemplaire : l'hôte le rend à la zone de départ.
+    bool depart(const std::string& key, Passage& out, std::string& error);
+    bool settle(const Passage& in, std::string& error);
     // Nouveau niveau, décidé par le serveur seul. Ne descend jamais ; vaut aussi pour un personnage absent.
     bool raise(const std::string& key, int level, std::string& error);
 
@@ -311,6 +322,7 @@ private:
     void rise(Hero& hero);
     bool deliver(Record& record, const Loot& loot, const char* why, std::string& error);
 
+    static void shift(Record& record, double by);              // toutes ses heures de zone, d'autant
     Build build(const Record& record) const;                   // ce que la personne porte et sait faire
     void dress(Unit& unit, const Stats& stats);
     Reply refit(Hero& hero, const Build& next, const std::vector<Transfer>& moves, const char* what);
