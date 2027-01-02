@@ -459,17 +459,19 @@ private:
 
 // ---------------------------------------------------------------------------------------------- lecture
 
-bool UpperCity::load(const Json& table, const Recipe& recipe, std::string& error) {
+bool UpperCity::load(const Json& table, const Json& flora, const Recipe& recipe, std::string& error) {
     if (table.kind == Json::Null) return true;                     // une carte peut se passer de ville haute
     const Rim& rim = recipe.hull.rim;
     const double half = recipe.size / 2 - 40;
     Fields root{"upper_city.json", error};
+    if (!root.only(table, {"schema_version", "status", "note", "styles", "quarters"})) return false;
     for (auto& s : table["styles"].items) {
         HouseStyle o;
         o.id = s["id"].str();
         Fields f{"upper_city.json : style " + o.id, error};
         for (auto& q : styles) if (q.id == o.id) return f.refuse("ce style existe déjà");
         if (o.id.empty()) return f.refuse("un style sans nom");
+        if (!f.only(s, {"id", "note", "parts", "wide_m", "deep_m", "tall_m", "gap_m", "garden_share"})) return false;
         for (auto& p : s["parts"].fields) {
             const int part = part_named(p.first);
             if (part != int(Part::Townhouse) && part != int(Part::Hall) && part != int(Part::Palace) && part != int(Part::Spire)) return f.refuse("ce module n'est pas une maison : " + p.first);
@@ -488,6 +490,7 @@ bool UpperCity::load(const Json& table, const Recipe& recipe, std::string& error
         Quarter q;
         q.id = row["id"].str(); q.name = row["name"].str();
         Fields f{"upper_city.json : " + (q.id.empty() ? std::string("quartier sans nom") : q.id), error};
+        if (!f.only(row, {"id", "name", "note", "zone", "p", "r_m", "pieces", "streets", "terraces", "trees", "reserve", "lanes", "flights", "bridges"})) return false;
         for (auto& o : quarters) if (o.id == q.id) return f.refuse("ce quartier existe déjà");
         for (auto& p : recipe.places) if (p.id == q.id) return f.refuse("ce nom est déjà celui d'un lieu");
         q.zone = recipe.zone_index(row["zone"].str());
@@ -520,6 +523,7 @@ bool UpperCity::load(const Json& table, const Recipe& recipe, std::string& error
             Quarter::Item i;
             const int part = part_named(p["part"].str());
             if (part < 0) return f.refuse("module inconnu : " + p["part"].str());
+            if (!f.only(p, {"part", "at", "yaw_deg", "face", "size_m", "variant", "z", "lift", "note"})) return false;
             i.part = uint8_t(part);
             int variant = 0;
             const Json& size = p["size_m"];
@@ -533,23 +537,31 @@ bool UpperCity::load(const Json& table, const Recipe& recipe, std::string& error
             Quarter::Street t;
             t.path = p["path"].str(); t.style = style_at(p["style"]);
             if (t.path.empty() || t.style < 0) return f.refuse("rue sans chemin ou sans style connu : " + t.path);
+            bool drawn = false;
+            for (auto& l : recipe.links) drawn = drawn || l.id == t.path;
+            if (!drawn) return f.refuse("aucun chemin ne s'appelle " + t.path);
+            if (!f.only(p, {"path", "style", "side", "from_m", "to_m", "setback_m", "note"})) return false;
             if (!f.whole(p, "side", -1, 1, t.side, false) || !f.number(p, "from_m", 0, 4000, t.from, false) || !f.number(p, "to_m", 0, 4000, t.to, false) || !f.number(p, "setback_m", 0.6, 30, t.setback, false)) return false;
+            if (p.find("to_m") && t.to < t.from + 12) return f.refuse("la rue " + t.path + " finit avant d'avoir commencé : to_m suit from_m de 12 m au moins");
             q.streets.push_back(t);
         }
         for (auto& p : row["terraces"].items) {
             if (rim.empty()) return f.refuse("une terrasse demande un rebord");
+            if (!f.only(p, {"s", "access_s", "levels", "note"})) return false;
             Quarter::Terrace t;
             if (!f.range(p, "s", 0, rim.length(), t.s0, t.s1)) return false;
             if (t.s1 - t.s0 < 16) return f.refuse("terrasse trop courte");
             double before = -1e9;
             for (auto& e : p["levels"].items) {
                 Quarter::Level l;
+                if (!f.only(e, {"d", "depth", "z", "stair_s", "flights", "rows", "note"})) return false;
                 if (!f.number(e, "d", 0, 320, l.d) || !f.number(e, "depth", 5, 70, l.depth) || !f.number(e, "z", 0, 600, l.z, false) || !f.whole(e, "flights", 0, 6, l.flights, false)) return false;
                 if (l.d <= before) return f.refuse("les paliers montent du bord vers la crête");
                 before = l.d;
                 if (!f.number(e, "stair_s", t.s0, t.s1, l.stair, !t.levels.empty())) return false;  // seul le premier palier s'en passe
                 for (auto& r : e["rows"].items) {
                     Quarter::Row o;
+                    if (!f.only(r, {"at", "style", "s", "note"})) return false;
                     o.style = style_at(r["style"]);
                     if (o.style < 0) return f.refuse("rangée de style inconnu : " + r["style"].str());
                     if (!f.number(r, "at", 3, l.depth, o.at) || (r.find("s") && !f.range(r, "s", t.s0, t.s1, o.s0, o.s1))) return false;
@@ -564,6 +576,10 @@ bool UpperCity::load(const Json& table, const Recipe& recipe, std::string& error
         for (auto& p : row["trees"].items) {
             Quarter::Tree t;
             t.plant = p["plant"].str(); t.lift = -1e9;
+            bool grows = false;
+            for (auto& s : flora["species"].items) grows = grows || (s["id"].str() == t.plant && !t.plant.empty());
+            if (!grows) return f.refuse("plante inconnue de flora.json : " + t.plant);
+            if (!f.only(p, {"plant", "at", "yaw_deg", "scale", "z", "note"})) return false;
             if (!spot(p["at"], "at", t.at) || !f.yaw(p, "yaw_deg", t.yaw) || !f.number(p, "scale", 0.2, 12, t.scale, false) || !f.number(p, "z", -30, 600, t.lift, false)) return false;
             q.trees.push_back(t);
         }
@@ -575,6 +591,7 @@ bool UpperCity::load(const Json& table, const Recipe& recipe, std::string& error
         }
         for (int bridge = 0; bridge < 2; ++bridge) for (auto& p : row[bridge ? "bridges" : "flights"].items) {
             Quarter::Link l;
+            if (!f.only(p, {"from", "to", "z", "width_m", "made_of", "note"})) return false;
             if (!spot(p["from"], "from", l.a) || !spot(p["to"], "to", l.b) || !f.number(p, "width_m", 1.6, 12, l.width, false)) return false;
             const Json& z = p["z"];
             if (z.kind != Json::Null) {
@@ -590,7 +607,8 @@ bool UpperCity::load(const Json& table, const Recipe& recipe, std::string& error
             for (auto& e : p.items) {
                 V3 v;
                 if (e.items.size() != 3) return f.refuse("lanes : des points [x, y, altitude] sont attendus");
-                if (!f.value(e.items[0], "lanes", -half, half, v.x) || !f.value(e.items[1], "lanes", -half, half, v.y) || !f.value(e.items[2], "lanes", -30, 600, v.z)) return false;
+                if (!f.value(e.items[0], "lanes", -half, half, v.x) || !f.value(e.items[1], "lanes", -half, half, v.y)) return false;
+                if (e.items[2].str() == "ground") v.z = -1e9; else if (!f.value(e.items[2], "lanes", -30, 600, v.z)) return false;
                 way.push_back(v);
             }
             if (way.size() < 2 || way.size() > 200) return f.refuse("lanes : de deux à deux cents points");
@@ -653,6 +671,7 @@ void World::build_quarters() {
         }
         for (auto& l : q.lanes) {
             lanes.push_back(l);
+            for (V3& p : lanes.back()) if (p.z < -1e8) p.z = height(p.x, p.y);
             for (size_t i = 0; i + 1 < l.size(); ++i) { const V2 a{l[i].x, l[i].y}, b{l[i + 1].x, l[i + 1].y}; if (dist(a, b) > 0.1) used.push_back(Box((a + b) * 0.5, datan2(b.y - a.y, b.x - a.x), dist(a, b) + 1.6, 2.6)); }
         }
     }
@@ -663,6 +682,123 @@ void World::build_quarters() {
         towns.push_back(yards[k].town);
     }
     hang_banners();
+}
+
+std::vector<std::string> World::unbuilt() const {
+    std::vector<std::string> out;
+    // Deux voies se rejoignent quand le bout de l'une touche l'autre, ou un chemin, ou la place d'un lieu.
+    auto touch = [](V3 p, const std::vector<V3>& line, double reach, double drop) {
+        for (size_t i = 0; i + 1 < line.size(); ++i) {
+            double t = 0;
+            if (seg_dist({p.x, p.y}, {line[i].x, line[i].y}, {line[i + 1].x, line[i + 1].y}, &t) < reach && dabs(mix(line[i].z, line[i + 1].z, t) - p.z) < drop) return true;
+        }
+        return false;
+    };
+    std::vector<uint8_t> joined(lanes.size(), 0);
+    std::vector<size_t> todo;
+    auto ends = [&](size_t i, auto&& ok) { return ok(lanes[i].front()) || ok(lanes[i].back()); };
+    for (size_t i = 0; i < lanes.size(); ++i) {
+        const bool out_there = ends(i, [&](V3 p) {
+            for (auto& r : paths) if (touch(p, r.pts, 0.5 * r.width + 3.5, 1.3)) return true;
+            for (auto& q : places) if (dist(q.p, {p.x, p.y}) < q.r + 3 && dabs(height(p.x, p.y) - p.z) < 1) return true;
+            return false;
+        });
+        if (out_there) { joined[i] = 1; todo.push_back(i); }
+    }
+    while (!todo.empty()) {
+        const size_t c = todo.back(); todo.pop_back();
+        for (size_t i = 0; i < lanes.size(); ++i) {
+            if (joined[i] || !(ends(i, [&](V3 p) { return touch(p, lanes[c], 3.5, 0.8); }) || ends(c, [&](V3 p) { return touch(p, lanes[i], 3.5, 0.8); }))) continue;
+            joined[i] = 1; todo.push_back(i);
+        }
+    }
+    for (size_t i = 0; i < lanes.size(); ++i) if (!joined[i]) {
+        char line[120];
+        std::snprintf(line, sizeof line, "une voie isolée part de %.0f %.0f %.0f", lanes[i][0].x, lanes[i][0].y, lanes[i][0].z);
+        out.push_back(line);
+    }
+    auto house = [](const Piece& p) { const Part k = Part(p.kind); return k == Part::Townhouse || k == Part::Hall || k == Part::Palace || k == Part::Spire; };
+    for (auto& q : recipe.upper.quarters) {
+        const Town* town = nullptr;
+        for (auto& t : towns) if (t.id == q.id) town = &t;
+        if (!town) { out.push_back(q.id + " : quartier absent"); continue; }
+        for (auto& s : q.streets) {
+            const Path* path = nullptr;
+            for (auto& p : paths) if (p.id == s.path) path = &p;
+            int n = 0;
+            if (path) for (auto& p : town->pieces) {
+                if (!house(p)) continue;
+                double best = 1e9, run = 0;
+                for (size_t i = 0; i + 1 < path->pts.size(); ++i) {
+                    const V2 a{path->pts[i].x, path->pts[i].y}, b{path->pts[i + 1].x, path->pts[i + 1].y};
+                    const double l = dist(a, b);
+                    if (run + l > s.from && !(s.to > 0 && run > s.to)) best = dmin(best, seg_dist({p.x, p.y}, a, b));
+                    run += l;
+                }
+                n += best < 0.5 * path->width + s.setback + 0.5 * hypot2(p.sx, p.sy) + 1.5;
+            }
+            if (n < 2) out.push_back(q.id + " : la rue " + s.path + " n'a pas de maisons");
+        }
+        for (auto& t : q.terraces) for (size_t k = 0; k < t.levels.size(); ++k) for (auto& r : t.levels[k].rows) {
+            const double s0 = r.s0 < 0 ? t.s0 : r.s0, s1 = r.s1 < 0 ? t.s1 : r.s1;
+            int n = 0;
+            for (double s = s0; s <= s1; s += 4) { const V2 at = recipe.hull.rim.at(s, t.levels[k].d + r.at); for (auto& p : town->pieces) n += house(p) && dist({p.x, p.y}, at) < 0.5 * hypot2(p.sx, p.sy) + 2; }
+            if (!n) out.push_back(q.id + " : la rangée du palier " + std::to_string(k + 1) + " est vide");
+        }
+        for (auto& i : q.items) {
+            if (Part(i.part) != Part::Stage || i.z < -1e8) continue;
+            const Box deck(i.at, i.yaw, i.sx, i.sy);
+            bool walked = false;
+            for (size_t l = 0; l < lanes.size(); ++l) if (joined[l]) for (auto& p : lanes[l]) walked = walked || (deck.has({p.x, p.y}, 0) && dabs(p.z - i.z - i.lift) < 0.7);
+            if (!walked) out.push_back(q.id + " : personne ne rejoint le quai posé à " + std::to_string(int(i.z)) + " m");
+        }
+        for (auto& t : q.trees) {
+            bool grows = false;
+            for (auto& p : planted) grows = grows || (p.plant == t.plant && dist({p.p.x, p.p.y}, t.at) < 0.5);
+            if (!grows) out.push_back(q.id + " : " + t.plant + " n'est pas planté");
+        }
+    }
+    return out;
+}
+
+std::vector<std::string> World::hidden(const Vista& v) const {
+    std::vector<std::string> out;
+    const std::vector<Solid> walls = solids();
+    const V3 fwd = norm3(v.look - v.eye);
+    const V2 flat = unit_of({fwd.x, fwd.y});
+    auto clear = [&](V3 to, double near) {
+        const V3 way = to - v.eye;
+        const double l = len3(way), along = way.x * flat.x + way.y * flat.y, side = dabs(way.x * flat.y - way.y * flat.x);
+        if (along < 1 || side * dcos(v.hfov / 2) > along * dsin(v.hfov / 2)) return false;       // hors du cadre
+        for (double m = 3; m < l - near; m += 2) {
+            const V3 p = v.eye + way * (m / l);
+            const V2 q{p.x, p.y};
+            if (dabs(p.x) > 2016 || dabs(p.y) > 2016) continue;
+            if (field.at(p) < -0.4 || p.z < (hangs(p.x, p.y) ? under(p.x, p.y) : height(p.x, p.y)) - 0.3) return false;
+            for (auto& w : walls) if (p.z > w.z0 && p.z < w.z1 && dist(w.p, q) < 0.5 * hypot2(w.w, w.d) + w.r && gap_to(w, q) <= 0) return false;
+        }
+        return true;
+    };
+    for (auto& t : v.sees) {
+        bool seen = false;
+        if (t.kind == Vista::Eye) {
+            // L'œil doit aussi regarder un peu vers nous : derrière la tête, on ne voit que la nuque.
+            for (auto& e : recipe.hull.eyes()) seen = seen || (dot3(e.gaze, norm3(v.eye - e.p)) > 0.2 && clear(e.p + e.gaze * (e.r + 1), 2));
+        } else if (t.kind == Vista::Fall) {
+            for (auto& f : falls) if (f.id == t.id) for (double k : {0.15, 0.4, 0.65}) seen = seen || clear({f.top.x + 6 * f.dir.x, f.top.y + 6 * f.dir.y, mix(f.top.z, f.foot, k)}, 7);
+        } else if (t.kind == Vista::Quarter) {
+            // Le monument du quartier, à trois hauteurs.
+            const Quarter& q = recipe.upper.quarters[size_t(t.index)];
+            const Piece* best = nullptr;
+            for (auto& o : towns) if (o.id == q.id) for (auto& p : o.pieces) if (!best || p.sz * p.sx * p.sy > best->sz * best->sx * best->sy) best = &p;
+            if (best) for (double k : {0.9, 0.7, 0.45}) seen = seen || clear({best->x, best->y, best->z + k * best->sz}, 0.5 * hypot2(best->sx, best->sy) + 3);
+        } else {
+            const Place& p = places[size_t(t.index)];
+            seen = clear({p.p.x, p.p.y, height(p.p.x, p.p.y) + 2.5}, 5);
+        }
+        if (!seen) out.push_back(v.id + " ne voit pas " + t.id);
+    }
+    return out;
 }
 
 // Les viaducs portent les couleurs de la ville : une longue bannière à chaque pile assez haute, du côté du large.

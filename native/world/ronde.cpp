@@ -113,6 +113,11 @@ bool Ronde::load(const Json& j, const Json& zones) {
     const Fields f{"ronde.json", error};
     double lap_min, cross_min, halt_at, halt_min, start_min, every, wait, flight, quay_z;
     V2 quay;
+    if (!f.only(j, {"schema_version", "status", "notes", "clock", "map", "rules", "ring", "stations", "halts", "walkers", "pier", "ferries"}) ||
+        !f.only(clock, {"note", "lap_min", "crossing_min", "halt_at_min", "halt_min", "start_offset_min", "gangway_s", "gangway_warning_s", "lift_ride_s", "lift_wait_s", "cough_every_s"}) || !f.only(map, {"note", "size_m", "orea_at_m"}) ||
+        !f.only(rules, {"note", "boarding_blocked_in_combat", "boarding_blocked_after_pvp_s", "damage_between_city_and_ground", "disconnected_return_aboard", "house_moves_with_city", "arch_links_two_titans", "footfall_warning_s", "footfall_deals_damage", "pvp_margin_m", "fall_rescue"}) ||
+        !f.only(r, {"note", "radius_m", "half_gap_m", "ground_m"}) || !f.only(pier, {"note", "root_m", "reach_m", "width_m", "lift_x_m", "lift_y_m"}) || !f.only(j["halts"], {"note", "outer", "inner"}) ||
+        !f.only(boats, {"note", "every_min", "wait_min", "flight_min", "height_m", "quay_m", "quay_z_m", "quay_step_m", "berth_m"}) || !f.list(j, "walkers", 1, 8)) return false;
     if (!f.number(clock, "lap_min", 30, 1440, lap_min) || !f.number(clock, "crossing_min", 2, 60, cross_min) || !f.number(clock, "halt_at_min", 1, 720, halt_at) ||
         !f.number(clock, "halt_min", 1, 60, halt_min) || !f.number(clock, "start_offset_min", 0, 1440, start_min) || !f.number(clock, "gangway_s", 5, 600, gangway) ||
         !f.number(clock, "gangway_warning_s", 0, 600, gangway_warning) || !f.number(clock, "lift_ride_s", 5, 300, lift_ride) || !f.number(clock, "lift_wait_s", 5, 300, lift_wait) ||
@@ -135,6 +140,7 @@ bool Ronde::load(const Json& j, const Json& zones) {
     const Json& stations = j["stations"];
     if (stations.items.size() != 4) { return f.refuse("il faut quatre croisements"); }
     for (int q = 0; q < 4; ++q) {
+        if (!f.only(stations.items[size_t(q)], {"id", "name", "note"})) return false;
         Stop s;
         s.id = stations.items[size_t(q)]["id"].str(); s.name = stations.items[size_t(q)]["name"].str();
         s.crossing = true; s.angle = kTau * q / 4;
@@ -149,6 +155,7 @@ bool Ronde::load(const Json& j, const Json& zones) {
         const Json& halts = j["halts"][l ? "inner" : "outer"];
         if (halts.items.size() != 4) { return f.refuse("il faut quatre haltes par piste"); }
         for (int q = 0; q < 4; ++q) {
+            if (!f.only(halts.items[size_t(q)], {"id", "name", "note"})) return false;
             const double s0 = lanes[l].abscissa(lanes[l].turn() * kTau * q / 4);
             const double s1 = q == 3 ? lanes[l].length() : lanes[l].abscissa(lanes[l].turn() * kTau * (q + 1) / 4);
             Stop s;
@@ -170,6 +177,7 @@ bool Ronde::load(const Json& j, const Json& zones) {
         for (auto& z : zones["records"].items) if (z["id"].str() == w.zone) w.name = z["name"].str();
         const Fields g{"ronde.json : " + (w.id.empty() ? std::string("Titan sans identifiant") : w.id), error};
         if (w.id.empty() || w.city.empty() || w.zone.empty()) return g.refuse("id, city et zone sont attendus");
+        if (!g.only(o, {"id", "city", "zone", "lane", "quarter", "gait", "stride_m", "jitter", "ramp_s", "meet_ramp_s", "bob_m", "roll_deg", "cough", "tracks", "hips", "deck_m", "length_m", "half_width_m", "note"}) || !g.flag(o, "cough", w.coughs)) return false;
         const std::string& side = o["lane"].str();
         if (side != "outer" && side != "inner") return g.refuse("piste inconnue");
         w.lane = side == "inner";
@@ -180,7 +188,7 @@ bool Ronde::load(const Json& j, const Json& zones) {
             if (v.id == w.id || v.city == w.city || v.zone == w.zone) return g.refuse("Titan, ville ou zone en double");
             if (v.lane == w.lane && v.quarter == w.quarter) return g.refuse("deux Titans au même endroit à la même heure");
         }
-        w.coughs = o["cough"].truthy(); w.roll *= kPi / 180;
+        w.roll *= kPi / 180;
         const Json &tracks = o["tracks"], &hips = o["hips"];
         if (tracks.items.size() != 2 || hips.items.size() < 2 || hips.items.size() > 8) return g.refuse("deux files d'empreintes, et de deux à huit paires de pattes, sont attendues");
         const Lane& lane = lanes[w.lane];
@@ -189,7 +197,7 @@ bool Ronde::load(const Json& j, const Json& zones) {
         for (int t = 0; t < 2; ++t) {
             Track& k = w.tracks[t];
             const Json& a = tracks.items[size_t(t)];
-            if (!g.number(a, "lateral_m", -400, 400, k.lateral) || !g.number(a, "radius_m", 5, 120, k.radius) || !g.number(a, "depth_m", 0.5, 40, k.depth) || !g.number(a, "offset", 0, 0.999, k.offset) ||
+            if (!g.only(a, {"lateral_m", "radius_m", "depth_m", "offset", "lead", "stance", "note"}) || !g.number(a, "lateral_m", -400, 400, k.lateral) || !g.number(a, "radius_m", 5, 120, k.radius) || !g.number(a, "depth_m", 0.5, 40, k.depth) || !g.number(a, "offset", 0, 0.999, k.offset) ||
                 !g.number(a, "lead", -0.5, 0.5, k.lead) || !g.number(a, "stance", 0.51, 0.94, k.stance)) return false;
             if (k.stance + 2 * w.jitter >= 0.95) return g.refuse("allure impossible");
             for (int n = 0; n < count; ++n) {
@@ -201,7 +209,7 @@ bool Ronde::load(const Json& j, const Json& zones) {
         for (auto& h : hips.items) {
             Hip p;
             double strides, knee;
-            if (!g.number(h, "strides", -6, 6, strides) || !g.number(h, "y_m", 1, 400, p.y) || !g.number(h, "z_m", 20, 1000, p.z) || !g.number(h, "thigh_m", 5, 600, p.thigh) ||
+            if (!g.only(h, {"strides", "y_m", "z_m", "thigh_m", "shank_m", "ankle_m", "knee", "note"}) || !g.number(h, "strides", -6, 6, strides) || !g.number(h, "y_m", 1, 400, p.y) || !g.number(h, "z_m", 20, 1000, p.z) || !g.number(h, "thigh_m", 5, 600, p.thigh) ||
                 !g.number(h, "shank_m", 5, 600, p.shank) || !g.number(h, "ankle_m", 1, 300, p.ankle) || !g.number(h, "knee", -1, 1, knee)) return false;
             p.x = strides * w.stride; p.knee = knee < 0 ? -1 : 1;
             base = dmax(base, dabs(p.x));

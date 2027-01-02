@@ -52,14 +52,17 @@ struct Path {
     double width = 5, length = 0, climb = 0;
     std::vector<V3> pts;
 };
-struct River { std::vector<V3> pts; std::vector<float> width; bool lake_fed = false; };
-// Une chute : l'eau quitte `top` vers `dir` et touche l'eau ou le sol à l'altitude `foot`.
-struct Fall { std::string id, name; V3 top; V2 dir; double width = 10, foot = 0; bool sea = false; };
+// beneath : 1 là où elle passe sous un surplomb ; vide sur la carapace. dug : au plus profond, de combien elle entaille le sol qu'elle trouve.
+struct River { std::vector<V3> pts; std::vector<float> width; bool lake_fed = false; std::vector<uint8_t> beneath; double dug = 0; };
+// Une chute : l'eau quitte `top` vers `dir`, tombe en parabole, glisse sur une paroi trop raide et s'arrête à l'altitude `foot`.
+// `path` : son chemin, du bord au bassin.
+struct Fall { std::string id, name; V3 top; V2 dir; double width = 10, foot = 0; bool sea = false; std::vector<V3> path; };
 struct Lake { V2 p; double z = 0, area = 0; std::string id; };
 struct Rail { double from = 0, to = 0; int side = 1; };  // garde-corps : un tronçon, en mètres depuis a
 // Passerelle : tablier de a à b, au-dessus de l'eau ou du vide. En pierre, elle porte des arches ; `piers` donne le pied de chaque pile.
 struct Crossing { V3 a, b; double width = 4; std::vector<Rail> rails; bool stone = false; std::vector<V3> piers; };
 struct Stumble { V3 p; const char* why; };       // là où un corps ne peut plus suivre un chemin
+constexpr double kRiftHalf = 17;                 // demi-largeur moyenne d'un gouffre
 constexpr double kGateLanding = 5.5;             // du chemin au tablier d'un pont de seuil, sur le palier plat
 
 struct Arch { std::string id, quest; int zone_a = 0, zone_b = 0; V2 a, b; double za = 0, zb = 0, yaw_a = 0, yaw_b = 0; };
@@ -115,6 +118,17 @@ struct Check { std::string id, text; bool ok = false; double value = 0; };
 // Drapeaux de circulation, par nœud de 4 m.
 enum Walk : uint8_t { kWalkLand = 1, kWalkTidal = 2, kWalkDeck = 4, kVoid = 8, kDeep = 16, kSteep = 32, kLake = 64 };
 
+// Un endroit d'où l'on voit quelque chose, et ce que la carte promet d'y montrer. La preuve tire un rayon vers chaque promesse.
+struct Vista {
+    enum Kind : uint8_t { None, Eye, Quarter, Fall, Place };
+    struct Target { Kind kind = None; int index = 0; std::string id; };
+    std::string id, name;
+    V3 eye, look;
+    double hfov = 1.5;
+    std::vector<Target> sees;
+    std::vector<std::pair<V2, V2>> fine;  // ce que l'affichage garde détaillé vu d'ici
+};
+
 struct Recipe {
     std::string id, name;
     uint64_t seed = 1;
@@ -127,7 +141,9 @@ struct Recipe {
     std::vector<Gate> gates;      // positions souhaitées
     struct Link { std::string id, from, to; bool main = false, migrates = false; double width = 4; bool stone = false; std::vector<V3> via; };  // via : tracé voulu ; z vaut -1e9 quand le sol décide
     std::vector<Link> links;
-    struct ArchWish { std::string id, quest; int zone[2] = {0, 0}, near[2] = {0, 0}; };
+    // Une moitié d'arche se pose seule près de son lieu, ou à la main quand la vue compte : `set`, avec sa place et son cap.
+    struct ArchSide { int zone = 0, near = 0; bool set = false; V2 at; double yaw = 0, z = 0; };
+    struct ArchWish { std::string id, quest; ArchSide side[2]; };
     std::vector<ArchWish> arches;
     double arch_gate_distance = 250;
     std::vector<Ruin> ruins;
@@ -155,6 +171,7 @@ struct Recipe {
     struct TownVariants { std::string place; std::vector<std::string> ids; std::vector<double> z; };
     std::vector<TownVariants> town_variants;
     UpperCity upper;
+    std::vector<Vista> vistas;
 
     int species_index(const std::string& id) const;
     int zone_index(const std::string& id) const;
@@ -163,6 +180,7 @@ struct Recipe {
 
 private:
     bool load_content(const Json& bundle, std::string& error);
+    bool load_vistas(const Json& rows, std::string& error);
 };
 
 class World {
@@ -187,17 +205,36 @@ public:
     double height(double x, double y) const;
     double under(double x, double y) const;    // la nappe du dessous ; égale à height() partout ailleurs
     bool hangs(double x, double y) const;      // vrai là où deux nappes se superposent
+    bool on_skin(double x, double y) const;    // vrai sur la tête et le cou : la nappe du haut y est de la peau, pas de la carapace
+    double beyond(double x, double y) const;   // mètres jusqu'au bord de la rue, du lieu ou du ruisseau le plus proche ; négatif dedans
+    // De combien le sol dessiné plonge sous la peau du Titan : à l'approche du bord d'un surplomb, et sur la tête loin des rues.
+    // Leur rencontre trace une ligne douce. On marche toujours à height().
+    static constexpr double kSunk = 1.6;
+    double sunk(double x, double y) const;
+    static constexpr double kSame = 0.02;      // sous cet écart, les deux nappes sont confondues
+    // Près d'une rupture de la nappe, un triangle dont la normale monte moins que cela est le rideau qui pendrait dans le vide.
+    double curtain(double step) const;
     double slope(double x, double y) const;  // tangente de la pente, mesurée sur 2 m
+    // La peau finie : la maille des volumes, posée juste sous les rues et les terrasses qui entaillent le rebord.
+    // walk : 255 là où l'on marche dessus, et où le sol fin peut la remplacer. foot : 255 là où elle entre dans le sol, d'où la mousse monte.
+    struct Peel { Net net; std::vector<uint8_t> walk, foot; };
+    Peel peel(double cell) const;
+    // Le sol fin posé sur les volumes : rues, terrasses, dos de la carapace. Une nappe ne porte qu'une altitude par point : quand celle
+    // du dessous sert de relief, celle du dessus se livre à part, sur la même grille, pour que leurs bords se touchent.
+    struct Crust { std::vector<V3> p, n; std::vector<uint8_t> matter; std::vector<uint32_t> idx; };   // matter : `kLayers` poids par sommet
+    Crust crust(double step) const;
     uint8_t zone_at(double x, double y) const;
     // Matière du sol : herbe, terre, roche, carapace, sable, vase, cendre, pavage. La somme des poids fait 255.
     static constexpr int kLayers = 8;
     void surface(double x, double y, double slope_here, uint8_t out[kLayers]) const;
+    static void shaded(double z, uint8_t out[kLayers]);   // la même, sous un surplomb : rien n'y pousse
     const Zone* zone_of(double x, double y) const { const uint8_t z = zone_at(x, y); return z == kNoZone ? nullptr : &recipe.zones[z]; }
 
     // Résultats.
     Grid<float> base, hard, shell, ground;   // relief érodé, dureté, carapace nue, sol fini à 4 m
     Grid<float> low;                         // la nappe du dessous : le fond de la mer sous la tête, la peau sous le rebord
     Grid<uint8_t> torn;                      // 1 là où la nappe du haut se rompt, au bord d'un surplomb
+    Grid<float> hide;                        // 0 à 1 : la nappe du haut est de la peau, pas de la carapace
     Grid<float> polish;                      // 0 à 1 : peau et grandes côtes lisses, que le détail de roche n'abîme pas
     Field field;                             // les volumes, échantillonnés à 4 m
     Grid<float> coast;                       // distance à la côte, négative à terre
@@ -246,6 +283,10 @@ public:
     // Fait marcher un corps sur chaque chemin, chaque pont de seuil et chaque gué, sur les vrais sols et entre les vrais
     // murs. Rend le nombre d'endroits où il tombe, bute ou se noie : il ne doit y en avoir aucun.
     size_t stumbles(std::vector<Stumble>* where = nullptr) const;
+    // Ce que la table de la ville haute promet et que la carte finie n'a pas : une rue sans maison, un quai isolé, un arbre oublié.
+    std::vector<std::string> unbuilt() const;
+    // Les promesses qu'un belvédère ne tient pas : hors du cadre, ou cachées par le relief, un volume ou un bâtiment.
+    std::vector<std::string> hidden(const Vista& v) const;
     uint64_t fingerprint() const;
     bool all_checks_pass() const;
 
@@ -291,6 +332,7 @@ private:
     void span_crossings();
     void hang_rails();
     void sink_piers(Crossing& c) const;
+    Cover ground_over(const Field& f) const;             // ce que le sol fin recouvre de la peau
     double shaped(double x, double y, bool with_roads) const;
     void index_pads();
 

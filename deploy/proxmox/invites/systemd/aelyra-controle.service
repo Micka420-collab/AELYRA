@@ -1,0 +1,7 @@
+[Unit]
+Description=AELYRA : contrôle de santé
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/aelyra-controle --mesures
+TimeoutStartSec=45

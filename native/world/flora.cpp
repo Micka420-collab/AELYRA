@@ -1,5 +1,7 @@
 #include "flora.h"
 
+#include "fields.h"
+
 #include <algorithm>
 
 namespace aelyra::world {
@@ -272,42 +274,68 @@ void beard(Builder& b, Rng& rng, V3 at, double length, int ribbons, int cuts, do
 // ---------------------------------------------------------------------------------------------- données
 
 bool Flora::load(const Json& table, const Recipe& recipe, std::string& error) {
+    const Fields book{"flora.json", error};
+    if (!book.only(table, {"schema_version", "status", "notes", "seasons", "budgets", "species"}) || !book.list(table, "species", 1, 64)) return false;
     for (auto& s : table["species"].items) {
         PlantSpec p;
         p.id = s["id"].str(); p.name = s["name"].str(); p.bark = s["bark"].str();
-        const std::string& layer = s["layer"].str();
+        const Fields f{"flora.json : " + (p.id.empty() ? std::string("plante sans nom") : p.id), error};
+        std::string layer;
+        if (p.id.empty() || !f.only(s, {"id", "name", "layer", "spacing_m", "scale", "biomes", "wet", "slope_max", "alt_m", "clump", "shape", "leaf", "bark", "leaves", "fall", "hero", "note"})) return f.refuse("id manque");
+        for (auto& o : species) if (o.id == p.id) return f.refuse("cette plante existe déjà");
+        if (!f.word(s, "layer", {"tree", "shrub", "rock", "ground"}, layer) || !f.number(s, "spacing_m", 0.8, 200, p.spacing) || !f.range(s, "scale", 0.05, 20, p.scale_lo, p.scale_hi) || !f.range(s, "wet", 0, 1, p.wet_lo, p.wet_hi)
+            || !f.range(s, "alt_m", -60, 1000, p.alt_lo, p.alt_hi) || !f.number(s, "slope_max", 0, 20, p.slope_max) || !f.flag(s, "hero", p.hero)) return false;
         p.layer = layer == "tree" ? Layer::Tree : layer == "shrub" ? Layer::Shrub : layer == "rock" ? Layer::Rock : Layer::Ground;
-        p.spacing = s["spacing_m"].num(8);
-        auto pair = [&](const char* k, double& a, double& b) { if (s[k].items.size() == 2) { a = s[k].items[0].num(); b = s[k].items[1].num(); } };
-        pair("scale", p.scale_lo, p.scale_hi); pair("wet", p.wet_lo, p.wet_hi); pair("alt_m", p.alt_lo, p.alt_hi); pair("clump", p.clump, p.clump_bias);
-        p.slope_max = s["slope_max"].num(0.8);
-        for (size_t i = 0; i < 4 && i < s["leaves"].items.size(); ++i) p.leaves[i] = s["leaves"].items[i].str();
-        for (size_t i = 0; i < 4 && i < s["fall"].items.size(); ++i) p.fall[i] = s["fall"].items[i].num();
-        for (auto& z : recipe.zones) p.density.push_back(s["biomes"][z.biome].num());
+        double v[4] = {1, 1, 1, 1};
+        if (!f.row(s["clump"], "clump : [taille des bosquets, seuil]", {{2, 1000}, {-2, 2}}, v)) return false;
+        p.clump = v[0]; p.clump_bias = v[1];
+        v[0] = v[1] = 1;
+        if (s.find("fall") && !f.row(s["fall"], "fall : quatre saisons", {{0, 1}, {0, 1}, {0, 1}, {0, 1}}, v)) return false;
+        for (size_t i = 0; i < 4; ++i) p.fall[i] = v[i];
+        if (s["leaves"].items.size() != 4) return f.refuse("leaves : quatre couleurs, une par saison");
+        for (size_t i = 0; i < 4; ++i) { p.leaves[i] = s["leaves"].items[i].str(); if (!Fields::color(p.leaves[i])) return f.refuse("leaves : #rrggbb attendu"); }
+        if (s.find("bark") && !Fields::color(p.bark)) return f.refuse("bark : #rrggbb attendu");
         for (auto& b : s["biomes"].fields) {
             bool known = false;
+            double k = 0;
             for (auto& z : recipe.zones) known = known || z.biome == b.first;
-            if (!known) { error = "biome inconnu pour " + p.id + " : " + b.first; return false; }
+            if (!known) return f.refuse("biome inconnu : " + b.first);
+            if (!f.value(b.second, b.first, 0, 1, k)) return false;
         }
-        const Json &shape = s["shape"], &leaf = s["leaf"];
-        TreeShape& t = p.shape;
-        t.crown = shape["crown"].str(); t.height = shape["height_m"].num(10); t.trunk = shape["trunk_m"].num(0.4); t.crown_from = shape["crown_from"].num(0.3);
-        t.bend = shape["bend"].num(0.2); t.flare = shape["flare"].num(1.5); t.twigs = int(shape["twigs"].num(3)); t.pods = int(shape["pods"].num());
-        for (size_t i = 0; i < 2; ++i) if (shape["branches"].items.size() == 2) {
-            t.branches[i] = int(shape["branches"].items[i].num()); t.angle[i] = shape["angle"].items[i].num();
-            t.ratio[i] = shape["ratio"].items[i].num(); t.droop[i] = shape["droop"].items[i].num();
+        for (auto& z : recipe.zones) p.density.push_back(s["biomes"][z.biome].num());
+        if (s.find("shape")) {
+            const Json& shape = s["shape"];
+            const Fields q{f.where + " : shape", error};
+            TreeShape& t = p.shape;
+            if (!q.only(shape, {"height_m", "trunk_m", "crown", "crown_from", "branches", "angle", "ratio", "droop", "bend", "flare", "twigs", "pods"}) || !q.word(shape, "crown", {"dome", "fan", "umbrella", "weep", "flag", "column", "arc", "candle", "arm"}, t.crown)
+                || !q.number(shape, "height_m", 0.5, 90, t.height) || !q.number(shape, "trunk_m", 0.02, 12, t.trunk) || !q.number(shape, "crown_from", 0, 0.95, t.crown_from) || !q.number(shape, "bend", 0, 4, t.bend) || !q.number(shape, "flare", 0.5, 8, t.flare)
+                || !q.whole(shape, "twigs", 0, 12, t.twigs) || !q.whole(shape, "pods", 0, 60, t.pods, false)) return false;
+            double n[2];
+            if (!q.row(shape["branches"], "branches : [maîtresses, secondaires]", {{0, 40}, {0, 20}}, n) || !q.row(shape["angle"], "angle : deux angles", {{0, 180}, {0, 180}}, t.angle)
+                || !q.row(shape["ratio"], "ratio : deux rapports", {{0, 3}, {0, 3}}, t.ratio) || !q.row(shape["droop"], "droop : deux retombées", {{-3, 3}, {-3, 3}}, t.droop)) return false;
+            for (size_t i = 0; i < 2; ++i) t.branches[i] = int(n[i]);
         }
-        p.leaf.form = leaf["form"].str(); p.leaf.width = leaf["width"].num(0.5); p.leaf.belly = leaf["belly"].num(0.5); p.leaf.notch = leaf["notch"].num();
-        p.hero = s["hero"].truthy();
-        p.leaf.teeth = leaf["teeth"].num(); p.leaf.size = leaf["size_m"].num(0.8); p.leaf.lobes = int(leaf["lobes"].num());
-        if (p.id.empty() || p.spacing < 0.8 || p.scale_lo <= 0 || p.scale_hi < p.scale_lo) { error = "plante refusée : " + p.id; return false; }
+        p.leaf.width = 0.5; p.leaf.belly = 0.5; p.leaf.notch = p.leaf.teeth = 0; p.leaf.size = 0.8; p.leaf.lobes = 0;
+        if (s.find("leaf")) {
+            const Json& leaf = s["leaf"];
+            const Fields q{f.where + " : leaf", error};
+            if (!q.only(leaf, {"form", "lobes", "width", "belly", "notch", "teeth", "size_m"}) || !q.word(leaf, "form", {"compound", "flame", "lobed", "needle", "none", "page", "palmate", "pinnate", "thorn"}, p.leaf.form)
+                || !q.whole(leaf, "lobes", 0, 40, p.leaf.lobes, false) || !q.number(leaf, "width", 0.02, 4, p.leaf.width, false) || !q.number(leaf, "belly", 0, 1, p.leaf.belly, false) || !q.number(leaf, "notch", 0, 1, p.leaf.notch, false)
+                || !q.number(leaf, "teeth", 0, 1, p.leaf.teeth, false) || !q.number(leaf, "size_m", 0, 8, p.leaf.size, false)) return false;
+        } else p.leaf.form.clear();
         species.push_back(p);
     }
     const Json& budget = table["budgets"];
-    for (size_t i = 0; i < 3 && i < budget["lod_triangles"].items.size(); ++i) lod_budget[i] = int(budget["lod_triangles"].items[i].num());
-    cell_budget = int(budget["max_trees_per_cell_128m"].num(220));
-    for (auto& f : budget["profiles"].fields) profiles.push_back({f.first, f.second.num(1)});
-    if (species.empty() || species.size() > 64) { error = "de 1 à 64 plantes"; return false; }
+    const Fields cost{"flora.json : budgets", error};
+    double lod[3];
+    if (!cost.only(budget, {"lod_triangles", "profiles", "max_trees_per_cell_128m"}) || !cost.row(budget["lod_triangles"], "lod_triangles : trois finesses", {{100, 400000}, {50, 400000}, {20, 400000}}, lod) || !cost.whole(budget, "max_trees_per_cell_128m", 1, 5000, cell_budget)) return false;
+    for (size_t i = 0; i < 3; ++i) lod_budget[i] = int(lod[i]);
+    if (!cost.only(budget["profiles"], {"faible", "moyen", "élevé", "ultra", "cinématique"})) return false;
+    for (auto& f : budget["profiles"].fields) {
+        double k = 1;
+        if (!cost.value(f.second, f.first, 0, 1, k)) return false;
+        profiles.push_back({f.first, k});
+    }
     return true;
 }
 
@@ -383,7 +411,7 @@ void Flora::cell(const World& w, int cx, int cy, Layer layer, std::vector<Plant>
         const PlantSpec& p = species[size_t(s)];
         const double z = w.height(x, y);
         const double steep = w.slope(x, y);
-        if (z < p.alt_lo || z > p.alt_hi || steep > p.slope_max) continue;
+        if (z < p.alt_lo || z > p.alt_hi || steep > p.slope_max || w.on_skin(x, y)) continue;
         bool clash = false;
         for (auto& q : keep) if (dist(q.p, {x, y}) < q.r) { clash = true; break; }
         if (clash) continue;
