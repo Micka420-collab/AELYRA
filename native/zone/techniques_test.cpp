@@ -41,11 +41,23 @@ static const Gesture& gesture(const Table& t, Id id) { return t.realm.body(id)->
 
 // ---------------------------------------------------------------- lecture des données, à part de Reference
 
+// Une technique qui ne blesse ni ne soigne n'a rien à grandir avec ses rangs : elle revient plus vite.
+static bool grows(const Json& row) {
+    if (row["power_pct"].num() > 0) return true;
+    for (auto& e : row["effects"].items) {
+        if (e["pct"].num() > 0 || e["damage_pct"].num() > 0 || e["heal_pct"].num() > 0) return true;
+        const std::string status = e["type"].str() == "status" ? e["status"].str() : "";
+        if (e["value"].num() > 0 && (status == "bleed" || status == "rot" || status == "burn" || status == "regen")) return true;
+    }
+    return false;
+}
+
 struct Want { double cast, cost, cooldown, recover, range, power; };
 static Want want(const Json& row, const std::string& mutation, int rank, double per_rank) {
     auto value = [&](const char* key) {
         double v = row[key].num();
         if (std::string(key) == "power_pct") v *= 1 + per_rank * (rank - 1);
+        if (std::string(key) == "cooldown_s" && !grows(row)) v /= 1 + per_rank * (rank - 1);
         for (auto& m : row["mutations"].items) if (m["id"].str() == mutation) for (auto& mod : m["mods"].items) {
             if (mod["path"].str() != key) continue;
             const double by = mod["value"].num();
