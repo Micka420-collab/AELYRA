@@ -9,9 +9,9 @@ import math
 PREFIXE='Ambiance_Astra'
 FOYERS=('MaisonBrume','MaisonBraise','MaisonSauge')
 NAPPES=3             # volumes de brouillard posés au ras du quai
-# Force du brouillard d'une nappe au sol, à pleine brume. Le rayon d'une nappe compte pour 1 : avec 16 m, cela
-# fait 0,025 par mètre, la valeur relevée sur l'image du quai. Elle voile un tiers du décor à 20 mètres.
-NAPPE_PLEINE=.40
+# Force du brouillard d'une nappe au sol, à pleine brume, par mètre parcouru. Entre 12 et 30 m, sous 1,5 m de
+# haut, les trois nappes font alors 0,025 par mètre en moyenne, la valeur relevée sur l'image du quai.
+NAPPE_PLEINE=.032
 RESERVE=6            # traces de pas posées dans la carte
 DUREE=.70            # s que dure une trace
 CADENCE=1./12.       # s entre deux réglages du décor ; les traces de pas suivent chaque image

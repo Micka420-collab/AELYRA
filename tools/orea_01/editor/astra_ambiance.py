@@ -28,8 +28,11 @@ SOL=7808.            # sol du quai, en cm
 RESERVE=6
 # Zones en cm, repère d'Unreal : x vers l'est, y vers le sud.
 # Nappes basses : centre au sol et rayon, en cm. Le moteur donne 5 m de rayon à un volume d'échelle 1.
-NAPPES=((-17300.,200.,1600.),(-15300.,200.,1600.),(-13300.,200.,1600.))
+# Là où deux nappes se couvrent, leurs brouillards s'ajoutent : 23 m entre les centres limitent ce doublon.
+NAPPES=((-17400.,200.,1600.),(-15100.,200.,1600.),(-12800.,200.,1600.))
 RAYON_MOTEUR=500.
+NAPPE_COEUR,NAPPE_CHUTE=4.,1000.   # fondu vers le bord ; à 1000, la nappe tombe au tiers à un dixième du rayon
+NAPPE_DEBUT=1000.                  # cm devant la caméra où le moteur ne dessine aucun volume de brouillard
 PORT=((-18450.,-820.),(-11750.,1730.))
 ALLEE=((-17050.,-435.,7815.),(-14150.,-15.,8190.))
 RAMBARDE=((-18420.,1816.),(-11780.,1850.))
@@ -866,14 +869,41 @@ def nos_acteurs(u):
     return trouves
 
 
+def epaisseur(oeil,point,force,pas=50.):
+    """Épaisseur de brouillard entre deux points : le décor garde exp(-épaisseur) de sa lumière.
+
+    Refait par le calcul ce que le moteur dessine, pour choisir la force sans deviner et la comparer à une capture.
+    Dans une nappe, longueurs comptées en rayons : un cœur plein qui s'éclaircit vers le bord, et une couche qui
+    s'amincit avec la hauteur. Le moteur multiplie leurs opacités, puis compte le résultat par mètre.
+    """
+    long=math.dist(oeil,point)
+    d=[(b-a)/long for a,b in zip(oeil,point)]
+    total=0.
+    for x,y,rayon in NAPPES:
+        o=[a-c for a,c in zip(oeil,(x,y,SOL))]
+        b=sum(p*q for p,q in zip(o,d))
+        h=b*b-sum(p*p for p in o)+rayon*rayon
+        if h<=0.:continue
+        debut,fin=max(NAPPE_DEBUT,-b-math.sqrt(h)),min(long,-b+math.sqrt(h))
+        if fin<=debut:continue
+        n=max(8,math.ceil((fin-debut)/pas))
+        part=(fin-debut)/n
+        coeur=couche=0.
+        for i in range(n):
+            q=[(p+v*(debut+(i+.5)*part))/rayon for p,v in zip(o,d)]
+            coeur+=.75*NAPPE_COEUR*max(0.,1.-sum(p*p for p in q))*part/rayon
+            couche+=force*math.exp(-NAPPE_CHUTE*.01*q[2])*part/rayon
+        total-=math.log(1.-(1.-math.exp(-coeur))*(1.-math.exp(-couche)))*rayon*.01
+    return total
+
+
 def nappe(u,a,lieu,rayon,manques):
     """Règle un volume de brouillard : plein au cœur, fondu au bord, épais d'un mètre cinquante au sol."""
     c=a.get_component_by_class(u.LocalFogVolumeComponent)
     c.modify()
     a.set_actor_location_and_rotation(lieu,u.Rotator(),False,True)
     a.set_actor_scale3d(u.Vector(*(rayon/RAYON_MOTEUR,)*3))
-    # À 1000, la hauteur où la nappe tombe au tiers vaut un dixième de son rayon.
-    essayer(c,manques,radial_fog_extinction=4.,height_fog_extinction=0.,height_fog_falloff=1000.*rayon/1600.,
+    essayer(c,manques,radial_fog_extinction=NAPPE_COEUR,height_fog_extinction=0.,height_fog_falloff=NAPPE_CHUTE,
             height_fog_offset=0.,fog_phase_g=.35,fog_albedo=u.LinearColor(.86,.92,1.,1.))
     a.set_actor_hidden_in_game(True)
 

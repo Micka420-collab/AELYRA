@@ -1070,11 +1070,9 @@ class Conduite(unittest.TestCase):
             v={(s.objects[jeu.etiquette('Nappe',i)].brume,s.objects[jeu.etiquette('Nappe',i)].cache) for i in range(jeu.NAPPES)}
             self.assertEqual(len(v),1)
             return v.pop()
-        # Densité par mètre : la force du moteur compte pour un rayon.
-        for _,_,rayon in ed.NAPPES:self.assertAlmostEqual(jeu.NAPPE_PLEINE/(rayon*.01),.025)
         pleine,aube,midi=force(brume=1.),force(heure=6.4),force()
         self.assertEqual({c for _,c in (pleine,aube,midi)},{False})
-        self.assertAlmostEqual(pleine[0],jeu.NAPPE_PLEINE,delta=.01)
+        self.assertAlmostEqual(pleine[0],jeu.NAPPE_PLEINE,delta=.02*jeu.NAPPE_PLEINE)
         self.assertTrue(.3<aube[0]/pleine[0]<.7)
         self.assertTrue(.1<midi[0]/pleine[0]<.2)
         self.assertEqual(force(dedans='MaisonBraise',brume=1.)[1],True)
@@ -1091,6 +1089,25 @@ class Conduite(unittest.TestCase):
         self.s=partie()
         self.s.objects[jeu.etiquette('Nappe',1)].volume=None
         self.assertEqual(jeu.Effets(self.s).absents,['Nappe_1'])
+
+    def test_la_nappe_a_la_densite_de_l_image(self):
+        """0,025 par mètre entre 12 et 30 m sous 1,5 m de haut, sans mur blanc ni trou le long de la rue."""
+        vu=[]
+        for x in range(-18300,-12000,700):
+            for sens in (1,-1):
+                if not -18450.<x+sens*3000.<-11750.:continue
+                couches=[]
+                for z in (10.,50.,100.,150.):
+                    oeil=(x,200.,ed.SOL+z)
+                    loin,pres=(ed.epaisseur(oeil,(x+sens*d,200.,ed.SOL+z),jeu.NAPPE_PLEINE) for d in (3000.,1200.))
+                    couches.append((loin-pres)/18.)
+                self.assertEqual(couches,sorted(couches,reverse=True),'plus dense au sol')
+                vu.append(sum(couches)/4.)
+        self.assertAlmostEqual(sum(vu)/len(vu),.025,delta=.002)
+        self.assertTrue(.015<min(vu) and max(vu)<.035,(min(vu),max(vu)))
+        # Le visage du héros, à quelques mètres, reste net ; un étage au-dessus, la nappe ne cache plus rien.
+        self.assertEqual(ed.epaisseur((-15100.,200.,7962.),(-14500.,200.,7962.),jeu.NAPPE_PLEINE),0.)
+        self.assertLess(ed.epaisseur((-16600.,200.,ed.SOL+500.),(-13600.,200.,ed.SOL+500.),jeu.NAPPE_PLEINE),.06)
 
     def test_les_nappes_couvrent_le_quai(self):
         """La rue, l'estacade et le départ du joueur sont à plus de quatre mètres du bord d'une nappe."""
