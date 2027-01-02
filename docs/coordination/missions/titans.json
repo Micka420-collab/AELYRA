@@ -6,11 +6,15 @@
   "visible": true,
   "branche": "claude/project-thread-n0m73q",
   "annonce": [
-    "Corps d'Ostrelle : 1 560 m, six pattes, quatre niveaux de détail, posé à l'arrêt face au quai."
+    "Titan d'Oréa pour la vue du Pont coupé, version 2 : tête, œil, bec, cou, flanc, carapace et mousse sculptés sur les volumes de la carte, 5,68 millions de triangles en dix-sept maillages, images 4K. Version légère de 145 237 triangles pour la scène d'arrivée, paupière mobile. Remis au fil Unreal et au fil des scènes, pas encore ouverts dans le moteur.",
+    "Ostrelle vue du large, version 3.2 : corps de 1 546 m, six pattes, deux poses (arrêt et plein pas), ville en terrasses, six horloges à l'heure du jeu. Dix maillages remis au fil Unreal, pas encore ouverts dans le moteur.",
+    "Ville d'Ostrelle vue de près : maisons, quais, monuments, rues et végétation en pièces séparées, avec leurs textures. Encore trop stylisée pour la direction photoréaliste."
   ],
   "suite": [
-    "Livrer le corps lointain d'Ostrelle au fil Unreal, puis sa ville.",
-    "Refaire la peau, l'œil et la carapace d'Oréa pour la vue du Pont coupé."
+    "Donner la silhouette lointaine de Cindre, sa ville de forges et sa fumée : le corps est sculpté, la ville reste à bâtir.",
+    "Peau, corne et écaille d'Oréa vues à un mètre, avec leurs petites marques.",
+    "Monter la ville d'Ostrelle au niveau photoréaliste, puis l'assembler.",
+    "Faire marcher Ostrelle : squelette et animation, puis Vesperine et Aumelin."
   ],
   "dossiers": [
     "native/titans",
