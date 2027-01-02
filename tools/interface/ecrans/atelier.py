@@ -130,7 +130,7 @@ def working():
                    measure("Forme", 98), measure("Soin", 158),
                    *[w for i in range(GRADES - 1) for w in (canvas(f"Seuil_{i:02}", image(color="#04121B").at(0, 0, 6, 24), image(color="#FFF3D6").at(2, 2, 2, 20)).at(450, 186, 6, 24),
                                                             text("Vignette", name=f"Seuil_{i:02}_Nom", justify="right").at(450, 212, 130, 22).states(**SAID))],
-                   told("Espoir", "UI/ICO_Etoile", 450, 242, 466, 1), text("Petit", name="Ouvrage_Rend", wrap=466, lines=3).at(450, 270, 466, 70), button("Finir_00").at(450, 344, 466, 52), *[act(i) for i in range(ACTS)]).at(0, 0, W, H).hidden()
+                   told("Espoir", "UI/ICO_Etoile", 450, 242, 466, 1), text("Petit", name="Ouvrage_Rend", wrap=466, lines=3).at(450, 269, 466, 80), button("Finir_00").at(450, 350, 466, 52), *[act(i) for i in range(ACTS)]).at(0, 0, W, H).hidden()
     free = canvas("Etabli", image("UI/Halo", opacity=.35, tint=AURA["calm"]).at(318, 0, 280, 280), image("UI/ICO_Enclume").at(398, 78, 120, 120), centred("Titre", "Etabli_Titre", 128, 282, 660, 44), centred("Corps", "Etabli_Texte", 178, 330, 560, 90, 3),
                   centred("Petit", "Etabli_Reste", 178, 422, 560, 26), button("Choisir_00", "Choisir une recette").at(298, 462, 320, 56)).at(0, 0, W, H)
     return canvas("PageOuvrage", free, open_).at(X, Y, W, H).hidden()
@@ -161,8 +161,8 @@ def tempering():
                   text("Corps", name="Piece_Trempe", overflow="ellipsis").at(120, 66, 426, 29),
                   text("Petit", "Aujourd’hui", justify="right", color=OR).at(RIGHT + 96, 2, 110, 26), text("Petit", name="Gain_Apres", justify="right", color=OR, overflow="ellipsis").at(RIGHT + 212, 2, 96, 26), *[gain(i) for i in range(GAINS)],
                   *[image(color="#D9A45A59").at(i * 185 + 176, 150, 9, 2) for i in range(STEPS - 1)], *[station(i) for i in range(STEPS)],      # le fil passe d'une ville à l'autre
-                  text("Section", name="Etape_Titre", overflow="ellipsis").at(0, 286, 546, 37), text("Corps", name="Etape_Texte", wrap=546, lines=4).at(0, 324, 546, 110),
-                  text("Petit", name="Etape_Note", wrap=546, lines=2).at(0, 438, 546, 46).states(**SAID),
+                  text("Section", name="Etape_Titre", overflow="ellipsis").at(0, 286, 546, 37), text("Corps", name="Etape_Texte", wrap=546, lines=4).at(0, 322, 546, 118),
+                  text("Petit", name="Etape_Note", wrap=546, lines=2).at(0, 439, 546, 53).states(**SAID),
                   quiet("Forger_00").at(0, 492, 240, 52), text("Petit", name="Defaire_Note", wrap=290, lines=2).at(254, 492, 292, 54).states(**SAID),
                   panel(RIGHT - 20, 282, 346, 284), *[asked(i) for i in range(ASKS)], image("UI/Filet").at(RIGHT, 451, 308, 9), fact("Prix", 0).at(RIGHT, 460, 308, 30), button("Forger_01").at(RIGHT, 492, 308, 54),
                   text("Corps", name="Demande_Vide", wrap=300, justify="center").at(RIGHT + 4, 318, 300, 120).hidden()).at(X, Y, W, H).hidden()
@@ -172,17 +172,17 @@ def tempering():
 
 def note(i):
     n = f"Note_{i:02}"
-    return canvas(n, *[image("Icones/or", name=f"{n}_{k}").at(k * 37, 0, 34, 34) for k in range(SLOTS)], text("Petit", name=f"{n}_Texte", wrap=152, lines=2).at(156, -3, 154, 44)).at(RIGHT, 48 + i * 42, 312, 38).hidden()
+    return canvas(n, *[image("Icones/or", name=f"{n}_{k}").at(k * 35, 0, 33, 33) for k in range(SLOTS)], text("Petit", name=f"{n}_Texte", overflow="ellipsis").at(146, 4, 166, 26)).at(RIGHT, 48 + i * 42, 312, 38).hidden()
 
 
 def seeking():
     def slot(i):
         x = 51 + i * 116
         return [text("Petit", f"{i + 1}", name=f"Place_{i:02}_Rang", justify="center", color=OR).at(x, 276, 96, 24), tile("Place", i, 96).at(x, 300, 96, 96)]
-    return canvas("PageProcedes", text("Titre", name="Procede_Nom", overflow="ellipsis").at(0, -8, 546, 46), text("Corps", name="Procede_Texte", wrap=546, lines=3).at(0, 38, 546, 86), text("Petit", name="Procede_Don", wrap=546, lines=2).at(0, 126, 546, 48),
+    return canvas("PageProcedes", text("Titre", name="Procede_Nom", overflow="ellipsis").at(0, -8, 546, 46), text("Corps", name="Procede_Texte", wrap=546, lines=3).at(0, 38, 546, 86), text("Petit", name="Procede_Don", wrap=546, lines=2).at(0, 124, 546, 54),
                   canvas("Parmi").at(-4, 178, 554, 68), *[tile("Parmi", i, 60).at(3 + i * 68, 182, 60, 60) for i in range(AMONG)], centred("Corps", "Parmi_Nom", 0, 246, 546, 28),
-                  *[w for i in range(SLOTS) for w in slot(i)], centred("Petit", "Essai_Note", 0, 402, 546, 48, 2), button("Chercher_00").at(0, 456, 266, 54), button("Chercher_01").at(280, 456, 266, 54),
-                  text("Petit", name="Lecon_Note", wrap=546, lines=2, justify="center").at(0, 514, 546, 46).states(**SAID),
+                  *[w for i in range(SLOTS) for w in slot(i)], centred("Petit", "Essai_Note", 0, 400, 546, 54, 2), button("Chercher_00").at(0, 456, 266, 54), button("Chercher_01").at(280, 456, 266, 54),
+                  text("Petit", name="Lecon_Note", wrap=546, lines=2, justify="center").at(0, 512, 546, 54).states(**SAID),
                   panel(RIGHT - 20, -10, 346, 576), text("Section", "Ton carnet").at(RIGHT, 8, 308, 36), *[note(i) for i in range(NOTES)], text("Corps", name="Notes_Vide", wrap=300, justify="center").at(RIGHT + 4, 190, 300, 150).hidden()).at(X, Y, W, H).hidden()
 
 
@@ -192,7 +192,7 @@ def done():
     w, h = 560, 520
     card = canvas("Fini_Carte", image(color="#04121B").at(4, 4, w - 8, h - 8), panel(0, 0, w, h, 1), image("UI/Halo", opacity=.5, tint="#FFE7A8").at(w / 2 - 150, 2, 300, 300), image("UI/Alveole").at(w / 2 - 80, 62, 160, 160),
                   image("Icones/or", name="Fini_Icone").at(w / 2 - 62, 80, 124, 124), centred("Petit", "Fini_Sous", 40, 18, w - 80, 26, color=OR), centred("Banniere", "Fini_Rang", 20, 226, w - 40, 50), centred("Ligne", "Fini_Nom", 30, 278, w - 60, 30),
-                  centred("Corps", "Fini_Texte", 50, 310, w - 100, 58, 2), centred("Petit", "Fini_Rend", 40, 370, w - 80, 48, 2), centred("Corps", "Fini_Mot", 30, 418, w - 60, 28).states(Premier=dict(color="#FFE7A8"), Conseil=dict(color=IVOIRE)),
+                  centred("Corps", "Fini_Texte", 50, 310, w - 100, 58, 2), centred("Petit", "Fini_Rend", 40, 364, w - 80, 54, 2), centred("Corps", "Fini_Mot", 30, 419, w - 60, 28).states(Premier=dict(color="#FFE7A8"), Conseil=dict(color=IVOIRE)),
                   button("Suite_00", "Continuer").at(52, 452, 220, 50), button("Suite_01", "Recommencer").at(288, 452, 220, 50)).at(190, 24, w, h).enter(0, 420, 0, 16, .96).hit()
     return canvas("Fini", image(color="#04121B00", name="Fini_Voile").at(0, 0, 940, 590).hit(), card).at(X - 12, Y - 16, 940, 590, z=20).hidden()
 

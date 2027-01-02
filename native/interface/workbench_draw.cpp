@@ -39,6 +39,7 @@ std::string gives(int form, int care, const char* between) {
 }
 int letters(const std::string& text) { int n = 0; for (char c : text) n += (static_cast<unsigned char>(c) & 0xC0) != 0x80; return n; }
 std::string part(long long have, long long asked) { return number(std::min(have, asked)) + " / " + number(asked); }
+std::string called(const std::string& name) { return letters(name) > 16 ? name.substr(0, name.find(' ')) : name; }      // un nom trop long pour une carte y laisse son premier mot
 std::string first_words(const std::string& text) {                 // la première phrase, sans son point
     const size_t end = text.find(". ");
     return end == std::string::npos ? text : text.substr(0, end);
@@ -183,7 +184,7 @@ void Workbench::draw_book() {
             long long kept = 0;
             for (auto& p : o.back) kept += p.second;
             if (untemper(o.item).second > untemper(desk_.book().recipe(w->recipe)->item).second) gift = "sort déjà trempé une fois";
-            else if (g.back) gift = kept ? "rend " + plural(kept, "matière", "matières") : "trop peu de matières pour en rendre";
+            else if (g.back) gift = kept ? "rend " + plural(kept, "matière", "matières") : "trop peu pour en rendre";
         }
         view_.style(n + "_Marque", got ? "Atteint" : may ? "Possible" : "Ferme");
         view_.text(n + "_Nom", up(desk_.grade(g.id).name)); view_.style(n + "_Nom", got ? "Bon" : may ? "Normal" : "Eteint");
@@ -420,7 +421,7 @@ void Workbench::draw_steps(const std::string& item) {
         view_.style(w + "_Couture", i < is ? "Posee" : i == is && open ? "Prochaine" : "Attente");
         view_.text(w + "_Nom", s.name);
         view_.text(w + "_Ville", s.city);
-        view_.text(w + "_Maitre", catalog_.npc(s.npc));
+        view_.text(w + "_Maitre", called(catalog_.npc(s.npc)));
         view_.style(w + "_Marque", i < is ? "Faite" : !open ? "Fermee" : i == is ? "Prochaine" : "Loin");
         view_.text(w + "_Etat", i < is ? "Posée" : !open ? "Trop pour elle" : gold(t.fee));
         view_.style(w + "_Etat", i < is ? "Bon" : !open ? "Eteint" : i == is && desk_.bench().gold < t.fee ? "Alerte" : "Normal");
@@ -573,9 +574,10 @@ void Workbench::draw_over() {
 void Workbench::draw_help() {
     const std::string& z = focus_.current();
     std::vector<std::pair<Act, std::string>> help;
+    const auto filled = [&] { const auto l = laid(); const size_t at = size_t(focus_.zone("Place").at); return at < l.size() && !l[at].empty(); };
     const std::string verb = over_ ? (focus_.zone("Suite").at ? "Recommencer" : "Continuer") : z == "Ligne" ? "Voir" : z == "Metier" ? "Choisir" : z == "Faisable" ? "Faisables" : z == "Retour" ? "Revenir" : z == "Matiere" || z == "Demande" ? (desk_.maker(asked(z, focus_.zone(z).at)) ? "Sa recette" : "")
                            : z == "Faire" ? (focus_.zone("Faire").at ? "Soigner" : "Fabriquer") : z == "Choisir" ? "Choisir" : z == "Geste" ? "Faire ce geste" : z == "Finir" ? "Poser" : z == "Etape" ? "Vers la trempe" : z == "Forger" ? (focus_.zone("Forger").at ? "Tremper" : "Défaire")
-                           : z == "Parmi" ? "Poser" : z == "Place" ? "Retirer" : z == "Chercher" ? (focus_.zone("Chercher").at ? "Apprendre" : "Essayer") : "";
+                           : z == "Parmi" ? "Poser" : z == "Place" ? (filled() ? "Retirer" : "") : z == "Chercher" ? (focus_.zone("Chercher").at ? "Apprendre" : "Essayer") : "";
     if (!verb.empty() && focus_.zone(z).count) help.push_back({Act::Accept, verb});
     if (over_) { help.push_back({Act::Back, "Continuer"}); draw_hints(help); return; }
     if (z == "Parmi") help.push_back({Act::Alt1, "Écarter"});

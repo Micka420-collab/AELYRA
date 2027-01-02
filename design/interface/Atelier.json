@@ -488,8 +488,8 @@
          {"type": "Image", "name": "Espoir_Signe", "image": "UI/ICO_Etoile", "slot": {"x": 0, "y": 0, "w": 24, "h": 24}},
          {"type": "TextBlock", "name": "Espoir_Texte", "text": "", "font": "Petit", "wrap": 432, "lines": 1, "slot": {"x": 34, "y": 1, "w": 432, "h": 27}}
         ]},
-        {"type": "TextBlock", "name": "Ouvrage_Rend", "text": "", "font": "Petit", "wrap": 466, "lines": 3, "slot": {"x": 450, "y": 270, "w": 466, "h": 70}},
-        {"type": "Overlay", "name": "Finir_00", "hit": true, "slot": {"x": 450, "y": 344, "w": 466, "h": 52}, "children": [
+        {"type": "TextBlock", "name": "Ouvrage_Rend", "text": "", "font": "Petit", "wrap": 466, "lines": 3, "slot": {"x": 450, "y": 269, "w": 466, "h": 80}},
+        {"type": "Overlay", "name": "Finir_00", "hit": true, "slot": {"x": 450, "y": 350, "w": 466, "h": 52}, "children": [
          {"type": "Image", "name": "Finir_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
          {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
           {"type": "TextBlock", "name": "Finir_00_Texte", "text": "", "font": "Bouton", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
@@ -610,8 +610,8 @@
         {"type": "TextBlock", "name": "Etape_04_Etat", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 38, "y": 115, "w": 132, "h": 26}, "styles": {"Normal": {"color": "#D9E6E8"}, "Alerte": {"color": "#FFB39E"}, "Bon": {"color": "#8FE0A8"}, "Eteint": {"color": "#93A5A8"}}}
        ]},
        {"type": "TextBlock", "name": "Etape_Titre", "text": "", "font": "Section", "overflow": "ellipsis", "slot": {"x": 0, "y": 286, "w": 546, "h": 37}},
-       {"type": "TextBlock", "name": "Etape_Texte", "text": "", "font": "Corps", "wrap": 546, "lines": 4, "slot": {"x": 0, "y": 324, "w": 546, "h": 110}},
-       {"type": "TextBlock", "name": "Etape_Note", "text": "", "font": "Petit", "wrap": 546, "lines": 2, "slot": {"x": 0, "y": 438, "w": 546, "h": 46}, "styles": {"Normal": {"color": "#D9E6E8"}, "Alerte": {"color": "#FFB39E"}, "Bon": {"color": "#8FE0A8"}, "Eteint": {"color": "#93A5A8"}}},
+       {"type": "TextBlock", "name": "Etape_Texte", "text": "", "font": "Corps", "wrap": 546, "lines": 4, "slot": {"x": 0, "y": 322, "w": 546, "h": 118}},
+       {"type": "TextBlock", "name": "Etape_Note", "text": "", "font": "Petit", "wrap": 546, "lines": 2, "slot": {"x": 0, "y": 439, "w": 546, "h": 53}, "styles": {"Normal": {"color": "#D9E6E8"}, "Alerte": {"color": "#FFB39E"}, "Bon": {"color": "#8FE0A8"}, "Eteint": {"color": "#93A5A8"}}},
        {"type": "Overlay", "name": "Forger_00", "hit": true, "slot": {"x": 0, "y": 492, "w": 240, "h": 52}, "children": [
         {"type": "Image", "name": "Forger_00_Fond", "image": "UI/Onglet", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/Onglet", "opacity": 1}, "Vif": {"image": "UI/OngletVif", "opacity": 1}, "Eteint": {"image": "UI/Onglet", "opacity": 0.45}, "EteintVif": {"image": "UI/OngletVif", "opacity": 0.55}}},
         {"type": "TextBlock", "name": "Forger_00_Texte", "text": "", "font": "Bouton", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}, "styles": {"Normal": {"color": "#F3EDDF"}, "Eteint": {"color": "#D9E6E8"}}}
@@ -667,7 +667,7 @@
       {"type": "CanvasPanel", "name": "PageProcedes", "slot": {"x": 500, "y": 206, "w": 916, "h": 556}, "shown": false, "children": [
        {"type": "TextBlock", "name": "Procede_Nom", "text": "", "font": "Titre", "overflow": "ellipsis", "slot": {"x": 0, "y": -8, "w": 546, "h": 46}},
        {"type": "TextBlock", "name": "Procede_Texte", "text": "", "font": "Corps", "wrap": 546, "lines": 3, "slot": {"x": 0, "y": 38, "w": 546, "h": 86}},
-       {"type": "TextBlock", "name": "Procede_Don", "text": "", "font": "Petit", "wrap": 546, "lines": 2, "slot": {"x": 0, "y": 126, "w": 546, "h": 48}},
+       {"type": "TextBlock", "name": "Procede_Don", "text": "", "font": "Petit", "wrap": 546, "lines": 2, "slot": {"x": 0, "y": 124, "w": 546, "h": 54}},
        {"type": "CanvasPanel", "name": "Parmi", "slot": {"x": -4, "y": 178, "w": 554, "h": 68}},
        {"type": "Overlay", "name": "Parmi_00", "hit": true, "slot": {"x": 3, "y": 182, "w": 60, "h": 60}, "children": [
         {"type": "Image", "name": "Parmi_00_Fond", "image": "UI/Alveole", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normale": {"image": "UI/Alveole"}, "Vive": {"image": "UI/AlveoleChoisie"}, "Choisie": {"image": "UI/AlveoleChoisie"}, "ChoisieLoin": {"image": "UI/AlveoleLoin"}}},
@@ -794,7 +794,7 @@
         ]},
         {"type": "Image", "name": "Place_03_Choix", "image": "UI/AnneauLoin", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Loin": {"image": "UI/AnneauLoin"}, "Vif": {"image": "UI/Anneau"}}, "shown": false}
        ]},
-       {"type": "TextBlock", "name": "Essai_Note", "text": "", "font": "Petit", "wrap": 546, "justify": "center", "lines": 2, "slot": {"x": 0, "y": 402, "w": 546, "h": 48}},
+       {"type": "TextBlock", "name": "Essai_Note", "text": "", "font": "Petit", "wrap": 546, "justify": "center", "lines": 2, "slot": {"x": 0, "y": 400, "w": 546, "h": 54}},
        {"type": "Overlay", "name": "Chercher_00", "hit": true, "slot": {"x": 0, "y": 456, "w": 266, "h": 54}, "children": [
         {"type": "Image", "name": "Chercher_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
         {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
@@ -807,92 +807,92 @@
          {"type": "TextBlock", "name": "Chercher_01_Texte", "text": "", "font": "Bouton", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
         ]}
        ]},
-       {"type": "TextBlock", "name": "Lecon_Note", "text": "", "font": "Petit", "wrap": 546, "justify": "center", "lines": 2, "slot": {"x": 0, "y": 514, "w": 546, "h": 46}, "styles": {"Normal": {"color": "#D9E6E8"}, "Alerte": {"color": "#FFB39E"}, "Bon": {"color": "#8FE0A8"}, "Eteint": {"color": "#93A5A8"}}},
+       {"type": "TextBlock", "name": "Lecon_Note", "text": "", "font": "Petit", "wrap": 546, "justify": "center", "lines": 2, "slot": {"x": 0, "y": 512, "w": 546, "h": 54}, "styles": {"Normal": {"color": "#D9E6E8"}, "Alerte": {"color": "#FFB39E"}, "Bon": {"color": "#8FE0A8"}, "Eteint": {"color": "#93A5A8"}}},
        {"type": "Image", "image": "UI/Cadre", "opacity": 0.92, "slot": {"x": 570, "y": -10, "w": 346, "h": 576}},
        {"type": "TextBlock", "text": "Ton carnet", "font": "Section", "slot": {"x": 590, "y": 8, "w": 308, "h": 36}},
        {"type": "CanvasPanel", "name": "Note_00", "slot": {"x": 590, "y": 48, "w": 312, "h": 38}, "shown": false, "children": [
-        {"type": "Image", "name": "Note_00_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_00_1", "image": "Icones/or", "slot": {"x": 37, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_00_2", "image": "Icones/or", "slot": {"x": 74, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_00_3", "image": "Icones/or", "slot": {"x": 111, "y": 0, "w": 34, "h": 34}},
-        {"type": "TextBlock", "name": "Note_00_Texte", "text": "", "font": "Petit", "wrap": 152, "lines": 2, "slot": {"x": 156, "y": -3, "w": 154, "h": 44}}
+        {"type": "Image", "name": "Note_00_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_00_1", "image": "Icones/or", "slot": {"x": 35, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_00_2", "image": "Icones/or", "slot": {"x": 70, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_00_3", "image": "Icones/or", "slot": {"x": 105, "y": 0, "w": 33, "h": 33}},
+        {"type": "TextBlock", "name": "Note_00_Texte", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 146, "y": 4, "w": 166, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Note_01", "slot": {"x": 590, "y": 90, "w": 312, "h": 38}, "shown": false, "children": [
-        {"type": "Image", "name": "Note_01_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_01_1", "image": "Icones/or", "slot": {"x": 37, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_01_2", "image": "Icones/or", "slot": {"x": 74, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_01_3", "image": "Icones/or", "slot": {"x": 111, "y": 0, "w": 34, "h": 34}},
-        {"type": "TextBlock", "name": "Note_01_Texte", "text": "", "font": "Petit", "wrap": 152, "lines": 2, "slot": {"x": 156, "y": -3, "w": 154, "h": 44}}
+        {"type": "Image", "name": "Note_01_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_01_1", "image": "Icones/or", "slot": {"x": 35, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_01_2", "image": "Icones/or", "slot": {"x": 70, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_01_3", "image": "Icones/or", "slot": {"x": 105, "y": 0, "w": 33, "h": 33}},
+        {"type": "TextBlock", "name": "Note_01_Texte", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 146, "y": 4, "w": 166, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Note_02", "slot": {"x": 590, "y": 132, "w": 312, "h": 38}, "shown": false, "children": [
-        {"type": "Image", "name": "Note_02_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_02_1", "image": "Icones/or", "slot": {"x": 37, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_02_2", "image": "Icones/or", "slot": {"x": 74, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_02_3", "image": "Icones/or", "slot": {"x": 111, "y": 0, "w": 34, "h": 34}},
-        {"type": "TextBlock", "name": "Note_02_Texte", "text": "", "font": "Petit", "wrap": 152, "lines": 2, "slot": {"x": 156, "y": -3, "w": 154, "h": 44}}
+        {"type": "Image", "name": "Note_02_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_02_1", "image": "Icones/or", "slot": {"x": 35, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_02_2", "image": "Icones/or", "slot": {"x": 70, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_02_3", "image": "Icones/or", "slot": {"x": 105, "y": 0, "w": 33, "h": 33}},
+        {"type": "TextBlock", "name": "Note_02_Texte", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 146, "y": 4, "w": 166, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Note_03", "slot": {"x": 590, "y": 174, "w": 312, "h": 38}, "shown": false, "children": [
-        {"type": "Image", "name": "Note_03_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_03_1", "image": "Icones/or", "slot": {"x": 37, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_03_2", "image": "Icones/or", "slot": {"x": 74, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_03_3", "image": "Icones/or", "slot": {"x": 111, "y": 0, "w": 34, "h": 34}},
-        {"type": "TextBlock", "name": "Note_03_Texte", "text": "", "font": "Petit", "wrap": 152, "lines": 2, "slot": {"x": 156, "y": -3, "w": 154, "h": 44}}
+        {"type": "Image", "name": "Note_03_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_03_1", "image": "Icones/or", "slot": {"x": 35, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_03_2", "image": "Icones/or", "slot": {"x": 70, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_03_3", "image": "Icones/or", "slot": {"x": 105, "y": 0, "w": 33, "h": 33}},
+        {"type": "TextBlock", "name": "Note_03_Texte", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 146, "y": 4, "w": 166, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Note_04", "slot": {"x": 590, "y": 216, "w": 312, "h": 38}, "shown": false, "children": [
-        {"type": "Image", "name": "Note_04_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_04_1", "image": "Icones/or", "slot": {"x": 37, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_04_2", "image": "Icones/or", "slot": {"x": 74, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_04_3", "image": "Icones/or", "slot": {"x": 111, "y": 0, "w": 34, "h": 34}},
-        {"type": "TextBlock", "name": "Note_04_Texte", "text": "", "font": "Petit", "wrap": 152, "lines": 2, "slot": {"x": 156, "y": -3, "w": 154, "h": 44}}
+        {"type": "Image", "name": "Note_04_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_04_1", "image": "Icones/or", "slot": {"x": 35, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_04_2", "image": "Icones/or", "slot": {"x": 70, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_04_3", "image": "Icones/or", "slot": {"x": 105, "y": 0, "w": 33, "h": 33}},
+        {"type": "TextBlock", "name": "Note_04_Texte", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 146, "y": 4, "w": 166, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Note_05", "slot": {"x": 590, "y": 258, "w": 312, "h": 38}, "shown": false, "children": [
-        {"type": "Image", "name": "Note_05_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_05_1", "image": "Icones/or", "slot": {"x": 37, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_05_2", "image": "Icones/or", "slot": {"x": 74, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_05_3", "image": "Icones/or", "slot": {"x": 111, "y": 0, "w": 34, "h": 34}},
-        {"type": "TextBlock", "name": "Note_05_Texte", "text": "", "font": "Petit", "wrap": 152, "lines": 2, "slot": {"x": 156, "y": -3, "w": 154, "h": 44}}
+        {"type": "Image", "name": "Note_05_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_05_1", "image": "Icones/or", "slot": {"x": 35, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_05_2", "image": "Icones/or", "slot": {"x": 70, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_05_3", "image": "Icones/or", "slot": {"x": 105, "y": 0, "w": 33, "h": 33}},
+        {"type": "TextBlock", "name": "Note_05_Texte", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 146, "y": 4, "w": 166, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Note_06", "slot": {"x": 590, "y": 300, "w": 312, "h": 38}, "shown": false, "children": [
-        {"type": "Image", "name": "Note_06_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_06_1", "image": "Icones/or", "slot": {"x": 37, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_06_2", "image": "Icones/or", "slot": {"x": 74, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_06_3", "image": "Icones/or", "slot": {"x": 111, "y": 0, "w": 34, "h": 34}},
-        {"type": "TextBlock", "name": "Note_06_Texte", "text": "", "font": "Petit", "wrap": 152, "lines": 2, "slot": {"x": 156, "y": -3, "w": 154, "h": 44}}
+        {"type": "Image", "name": "Note_06_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_06_1", "image": "Icones/or", "slot": {"x": 35, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_06_2", "image": "Icones/or", "slot": {"x": 70, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_06_3", "image": "Icones/or", "slot": {"x": 105, "y": 0, "w": 33, "h": 33}},
+        {"type": "TextBlock", "name": "Note_06_Texte", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 146, "y": 4, "w": 166, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Note_07", "slot": {"x": 590, "y": 342, "w": 312, "h": 38}, "shown": false, "children": [
-        {"type": "Image", "name": "Note_07_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_07_1", "image": "Icones/or", "slot": {"x": 37, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_07_2", "image": "Icones/or", "slot": {"x": 74, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_07_3", "image": "Icones/or", "slot": {"x": 111, "y": 0, "w": 34, "h": 34}},
-        {"type": "TextBlock", "name": "Note_07_Texte", "text": "", "font": "Petit", "wrap": 152, "lines": 2, "slot": {"x": 156, "y": -3, "w": 154, "h": 44}}
+        {"type": "Image", "name": "Note_07_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_07_1", "image": "Icones/or", "slot": {"x": 35, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_07_2", "image": "Icones/or", "slot": {"x": 70, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_07_3", "image": "Icones/or", "slot": {"x": 105, "y": 0, "w": 33, "h": 33}},
+        {"type": "TextBlock", "name": "Note_07_Texte", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 146, "y": 4, "w": 166, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Note_08", "slot": {"x": 590, "y": 384, "w": 312, "h": 38}, "shown": false, "children": [
-        {"type": "Image", "name": "Note_08_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_08_1", "image": "Icones/or", "slot": {"x": 37, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_08_2", "image": "Icones/or", "slot": {"x": 74, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_08_3", "image": "Icones/or", "slot": {"x": 111, "y": 0, "w": 34, "h": 34}},
-        {"type": "TextBlock", "name": "Note_08_Texte", "text": "", "font": "Petit", "wrap": 152, "lines": 2, "slot": {"x": 156, "y": -3, "w": 154, "h": 44}}
+        {"type": "Image", "name": "Note_08_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_08_1", "image": "Icones/or", "slot": {"x": 35, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_08_2", "image": "Icones/or", "slot": {"x": 70, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_08_3", "image": "Icones/or", "slot": {"x": 105, "y": 0, "w": 33, "h": 33}},
+        {"type": "TextBlock", "name": "Note_08_Texte", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 146, "y": 4, "w": 166, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Note_09", "slot": {"x": 590, "y": 426, "w": 312, "h": 38}, "shown": false, "children": [
-        {"type": "Image", "name": "Note_09_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_09_1", "image": "Icones/or", "slot": {"x": 37, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_09_2", "image": "Icones/or", "slot": {"x": 74, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_09_3", "image": "Icones/or", "slot": {"x": 111, "y": 0, "w": 34, "h": 34}},
-        {"type": "TextBlock", "name": "Note_09_Texte", "text": "", "font": "Petit", "wrap": 152, "lines": 2, "slot": {"x": 156, "y": -3, "w": 154, "h": 44}}
+        {"type": "Image", "name": "Note_09_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_09_1", "image": "Icones/or", "slot": {"x": 35, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_09_2", "image": "Icones/or", "slot": {"x": 70, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_09_3", "image": "Icones/or", "slot": {"x": 105, "y": 0, "w": 33, "h": 33}},
+        {"type": "TextBlock", "name": "Note_09_Texte", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 146, "y": 4, "w": 166, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Note_10", "slot": {"x": 590, "y": 468, "w": 312, "h": 38}, "shown": false, "children": [
-        {"type": "Image", "name": "Note_10_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_10_1", "image": "Icones/or", "slot": {"x": 37, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_10_2", "image": "Icones/or", "slot": {"x": 74, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_10_3", "image": "Icones/or", "slot": {"x": 111, "y": 0, "w": 34, "h": 34}},
-        {"type": "TextBlock", "name": "Note_10_Texte", "text": "", "font": "Petit", "wrap": 152, "lines": 2, "slot": {"x": 156, "y": -3, "w": 154, "h": 44}}
+        {"type": "Image", "name": "Note_10_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_10_1", "image": "Icones/or", "slot": {"x": 35, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_10_2", "image": "Icones/or", "slot": {"x": 70, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_10_3", "image": "Icones/or", "slot": {"x": 105, "y": 0, "w": 33, "h": 33}},
+        {"type": "TextBlock", "name": "Note_10_Texte", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 146, "y": 4, "w": 166, "h": 26}}
        ]},
        {"type": "CanvasPanel", "name": "Note_11", "slot": {"x": 590, "y": 510, "w": 312, "h": 38}, "shown": false, "children": [
-        {"type": "Image", "name": "Note_11_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_11_1", "image": "Icones/or", "slot": {"x": 37, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_11_2", "image": "Icones/or", "slot": {"x": 74, "y": 0, "w": 34, "h": 34}},
-        {"type": "Image", "name": "Note_11_3", "image": "Icones/or", "slot": {"x": 111, "y": 0, "w": 34, "h": 34}},
-        {"type": "TextBlock", "name": "Note_11_Texte", "text": "", "font": "Petit", "wrap": 152, "lines": 2, "slot": {"x": 156, "y": -3, "w": 154, "h": 44}}
+        {"type": "Image", "name": "Note_11_0", "image": "Icones/or", "slot": {"x": 0, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_11_1", "image": "Icones/or", "slot": {"x": 35, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_11_2", "image": "Icones/or", "slot": {"x": 70, "y": 0, "w": 33, "h": 33}},
+        {"type": "Image", "name": "Note_11_3", "image": "Icones/or", "slot": {"x": 105, "y": 0, "w": 33, "h": 33}},
+        {"type": "TextBlock", "name": "Note_11_Texte", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 146, "y": 4, "w": 166, "h": 26}}
        ]},
        {"type": "TextBlock", "name": "Notes_Vide", "text": "", "font": "Corps", "wrap": 300, "justify": "center", "slot": {"x": 594, "y": 190, "w": 300, "h": 150}, "shown": false}
       ]},
@@ -908,8 +908,8 @@
         {"type": "TextBlock", "name": "Fini_Rang", "text": "", "font": "Banniere", "wrap": 520, "justify": "center", "slot": {"x": 20, "y": 226, "w": 520, "h": 50}},
         {"type": "TextBlock", "name": "Fini_Nom", "text": "", "font": "Ligne", "wrap": 500, "justify": "center", "slot": {"x": 30, "y": 278, "w": 500, "h": 30}},
         {"type": "TextBlock", "name": "Fini_Texte", "text": "", "font": "Corps", "wrap": 460, "justify": "center", "lines": 2, "slot": {"x": 50, "y": 310, "w": 460, "h": 58}},
-        {"type": "TextBlock", "name": "Fini_Rend", "text": "", "font": "Petit", "wrap": 480, "justify": "center", "lines": 2, "slot": {"x": 40, "y": 370, "w": 480, "h": 48}},
-        {"type": "TextBlock", "name": "Fini_Mot", "text": "", "font": "Corps", "wrap": 500, "justify": "center", "slot": {"x": 30, "y": 418, "w": 500, "h": 28}, "styles": {"Premier": {"color": "#FFE7A8"}, "Conseil": {"color": "#F3EDDF"}}},
+        {"type": "TextBlock", "name": "Fini_Rend", "text": "", "font": "Petit", "wrap": 480, "justify": "center", "lines": 2, "slot": {"x": 40, "y": 364, "w": 480, "h": 54}},
+        {"type": "TextBlock", "name": "Fini_Mot", "text": "", "font": "Corps", "wrap": 500, "justify": "center", "slot": {"x": 30, "y": 419, "w": 500, "h": 28}, "styles": {"Premier": {"color": "#FFE7A8"}, "Conseil": {"color": "#F3EDDF"}}},
         {"type": "Overlay", "name": "Suite_00", "hit": true, "slot": {"x": 52, "y": 452, "w": 220, "h": 50}, "children": [
          {"type": "Image", "name": "Suite_00_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
          {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
