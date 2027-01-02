@@ -1,4 +1,3 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
 """AELYRA • portraits d'attente des seize familles d'animaux de design/data/mounts.json, pour l'écran Montures.
 
 À quoi il sert : chaque animal est modelé par un champ de distance (tubes, œufs, plumes et cloches qui se fondent), puis peint :
