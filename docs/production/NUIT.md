@@ -45,8 +45,8 @@ Ces lunes durcissent aussi les bêtes hostiles des camps de la zone. Elles ne ch
 
 ## Un risque qu'on voit et qu'on choisit
 
-- **Les villes, les maisons, les départs et les grandes routes restent sûrs.** Depuis une grande route, un portail, un seuil ou une halte, aucune meute ne flaire personne, même la nuit la plus dure. Une bête lancée sur quelqu'un renonce avant d'atteindre une zone sûre. Deux preuves de la carte le vérifient (`night_roads`, `night_safe`), et 44 fuites vers un abri, jouées avec le vrai serveur, ont vu les bêtes s'arrêter à 17 m de sa limite ou plus tôt.
-- **Elles renoncent ensemble.** Celle qui a rebroussé chemin ne revient au cri des autres que si la proie est de nouveau à sa portée. Quelqu'un qui s'abrite voit la meute rentrer, au lieu de la voir se relayer sans fin devant lui.
+- **Les villes, les maisons, les départs et les grandes routes restent sûrs.** Depuis une grande route, un portail, un seuil ou une halte, aucune meute ne flaire personne, même la nuit la plus dure. Une bête lancée sur quelqu'un renonce avant d'atteindre une zone sûre. Deux preuves de la carte le vérifient (`night_roads`, `night_safe`), et 44 fuites vers un abri, jouées avec le vrai serveur, ont vu les bêtes s'arrêter à 38 m de sa limite ou plus tôt.
+- **Une meute n'a qu'un territoire.** Elle poursuit jusqu'à 27 ou 32 m de ses places, selon l'espèce, et toutes ses bêtes s'arrêtent à la même limite. Quand plus personne n'y est depuis 1,2 s, un second cri les rappelle toutes : elles rentrent et se remettent. Tant que quelqu'un y reste, le départ d'un autre ne change rien.
 - **On les voit venir.** Une meute se montre dès 110 m et marche au pas, 1,3 m/s, en file, sur un chemin qui ne change pas. Aucune bête n'apparaît à moins de 40 m de quelqu'un.
 - **Elles s'appellent.** Celle qui flaire quelqu'un crie ; celles qui sont à moins de 24 m n'arrivent que 1,2 s plus tard.
 - **Les attaques s'annoncent comme de jour.** La nuit raccourcit l'attente entre deux attaques, jamais l'annonce d'un coup.
@@ -81,8 +81,8 @@ Sur la vraie carte, avec le vrai serveur et le vrai terrain, en attaquant la bê
 |---|---|---|---|
 | De jour, un camp | 97 %, 36 s | 100 %, 23 s | 100 %, 18 s |
 | Une lune, 4 bêtes | 99 %, 31 s | 100 %, 19 s | 100 %, 14 s |
-| Deux lunes, 5 bêtes | 67 %, 43 s | 100 %, 25 s | 100 %, 17 s |
-| Trois lunes, 6 bêtes | 29 %, 74 s | 97 %, 39 s | 100 %, 24 s |
+| Deux lunes, 5 bêtes | 63 %, 40 s | 100 %, 25 s | 100 %, 17 s |
+| Trois lunes, 6 bêtes | 24 %, 65 s | 96 %, 39 s | 100 %, 24 s |
 
 Qui marche sur un sentier sans chercher le combat peut l'éviter en regardant devant soi. Le joueur prudent laisse passer la meute qu'il voit, et repart au plus tard une minute après (douze parties par case) :
 
@@ -90,18 +90,27 @@ Qui marche sur un sentier sans chercher le combat peut l'éviter en regardant de
 |---|---|---|---|---|
 | De jour | 0 % | 100 % | 100 % | |
 | Nuit calme, sans regarder | 17 % | 99 % | 100 % | |
-| Nuit calme, en regardant | 8 % | 100 % | 100 % | 18 s |
+| Nuit calme, en regardant | 8 % | 99 % | 100 % | 18 s |
 | Nuit ordinaire, sans regarder | 18 % | 97 % | 100 % | |
 | Nuit ordinaire, en regardant | 5 % | 99 % | 100 % | 19 s |
 | Nuit de chasse, sans regarder | 20 % | 95 % | 100 % | |
 | Nuit de chasse, en regardant | 7 % | 98 % | 100 % | 20 s |
 | Zone entre joueurs, de jour | 0 % | 67 % | 74 % | |
-| Zone entre joueurs, la nuit, sans regarder | 31 % | 47 % | 69 % | |
-| Zone entre joueurs, la nuit, en regardant | 15 % | 56 % | 69 % | 16 s |
+| Zone entre joueurs, la nuit, sans regarder | 31 % | 49 % | 68 % | |
+| Zone entre joueurs, la nuit, en regardant | 15 % | 57 % | 69 % | 16 s |
+
+On peut aussi s'enfuir. Le groupe se bat, puis court tout droit sans plus frapper. Voici combien de fois il s'en sort au complet, selon ce qu'il reste de vie au plus blessé quand il part (quatre parties par case) :
+
+| Départ en courant | Deux lunes, seul | Deux lunes, à deux | Trois lunes, seul | Trois lunes, à deux |
+|---|---|---|---|---|
+| Au premier cri | 100 % | 100 % | 99 % | 99 % |
+| À 70 % de vie | 95 % | 90 % | 94 % | 89 % |
+| À 50 % de vie | 94 % | 87 % | 92 % | 86 % |
+| À 30 % de vie | 89 % | 81 %, sur 16 départs | 76 % | 74 % |
 
 Dans les zones de combat entre joueurs, ce sont les camps qui arrêtent les marcheurs, de jour comme de nuit : un marcheur sur trois en réveille un. Elles étaient déjà dures avant cette page.
 
-Le serveur, avec 100 personnes et 145 bêtes dans la Grève des Mues sous trois lunes, jusqu'à 19 groupes au combat en même temps : 0,21 ms par pas en général, 0,85 ms au pire centième, 1,68 ms au plus. Mesuré sur une machine de calcul, pas sur le serveur du jeu.
+Le serveur, avec 100 personnes et 145 bêtes dans la Grève des Mues sous trois lunes, jusqu'à 19 groupes au combat en même temps : 0,23 ms par pas en général, 0,72 ms au pire centième, 1,08 ms au plus. Mesuré sur une machine de calcul, pas sur le serveur du jeu.
 
 ## Le butin
 
@@ -113,7 +122,7 @@ L'aperçu, qui s'ouvre dans un navigateur, joue les nuits avec le moteur de la c
 
 - **Elles sortent, marchent et se voient de loin.** Une meute sort de terre une bête après l'autre, puis suit son chemin en file. Ses yeux brillent de la couleur de ses lunes : jaune, orange ou rouge.
 - **L'écran dit le danger.** Chaque veille s'annonce. Sous le nom du lieu, on lit la veille en cours et une, deux ou trois lunes ; dans une zone sûre, « à l'abri ».
-- **Elles sentent, appellent et renoncent.** Une meute qui sent le visiteur le suit et l'entoure. Ses feintes s'annoncent par les yeux. Quand il s'éloigne, elle retourne à son chemin.
+- **Elles sentent, appellent et renoncent.** Une meute qui sent le visiteur le suit et l'entoure. Ses feintes s'annoncent par les yeux. Quand il sort de son territoire, elles rentrent toutes à leur chemin.
 - **« Approcher une meute »**, dans le panneau du ciel ou sur la carte, mène à un endroit d'où on la voit venir sans être senti. Les 53 chemins en ont un.
 - **La carte montre les chemins**, et la couleur de leur danger à l'heure choisie.
 
@@ -126,7 +135,7 @@ L'aperçu, qui s'ouvre dans un navigateur, joue les nuits avec le moteur de la c
 | `design/data/night.json` | Heures, humeurs, lunes, composition des meutes, et la section `map` : combien de chemins, de quelle longueur |
 | `native/night/night.h`, `tools/night/rules.py` | Les mêmes règles en C++ et en Python ; 792 réponses comparées, 57 tables abîmées refusées |
 | `native/world/night.cpp` | Trace les chemins dans la carte, et prouve qu'ils sont sûrs, praticables et à l'écart les uns des autres |
-| `native/zone/realm.cpp` | Le serveur : sortie, marche, flair, appel, poursuite, retour, butin, départ à l'aube |
+| `native/zone/realm.cpp` | Le serveur : sortie, marche, flair, appel, poursuite, rappel, retour, butin, départ à l'aube |
 | `native/zone/wilds.h` | Donne au serveur les camps et les meutes d'une carte, tout ou rien |
 | `native/life/clock.h` | L'heure du ciel, commune avec les habitants et la carte |
 | `native/world/preview/night.js` | Les meutes dans l'aperçu : sortie, marche, yeux, flair, appel, retour |
@@ -145,13 +154,14 @@ python -m tools.night.orea                        # des nuits entières sur la v
 python -m tools.night.orea --sanitize             # la même chose sous contrôle mémoire : quelques minutes
 python -m tools.night.orea mesure 4               # les combats et le serveur de cette page : une minute
 python -m tools.night.orea sentiers 12            # les sentiers : une minute et demie
+python -m tools.night.orea fuites 4               # s'enfuir, selon le moment où l'on part
 python -m tools.night.lab                         # le banc rapide, sans carte
 python -m tools.night.lab --coups                 # le plus gros coup possible, zone par zone
 python -m unittest tests.world.test_night         # les chemins, relus par un second programme, puis l'essai suivant
 node tests/world/watch.mjs                        # ce que l'aperçu calcule seul
 ```
 
-`tools.night.orea` joue les nuits les plus peuplées jusqu'à ce que chaque meute ait marché au moins une fois : 227 km en deux nuits, aucune bête à plus de 2,2 m de sa place, et aucun des 84 passants des grandes routes, des portes et des haltes n'est touché.
+`tools.night.orea` joue les nuits les plus peuplées jusqu'à ce que chaque meute ait marché au moins une fois : 227 km en deux nuits, aucune bête à plus de 2,2 m de sa place, et aucun des 84 passants des grandes routes, des portes et des haltes n'est touché. Il vérifie aussi que qui part en courant au premier cri s'en sort, seul et sous trois lunes, au moins neuf fois sur dix.
 
 ## Limites connues
 
@@ -163,4 +173,4 @@ node tests/world/watch.mjs                        # ce que l'aperçu calcule seu
 - Les sentiers, eux, ne sont pas à l'abri : 32 % de leur longueur passe à portée de flair d'une meute dans le Pli des Semences, 4 à 17 % ailleurs, rien au Pont coupé. C'est voulu sur un sentier, jamais sur une grande route.
 - Le boss errant (`roam_plate_breaker`) reste sur place : il n'a pas encore de chemin.
 - Deux combats sur cent, presque tous contre des camps de jour, n'ont pas fini en quatre minutes : la bête était de l'autre côté d'un mur, et le joueur artificiel ne sait pas en faire le tour. Ils ne sont pas comptés.
-- Aucun son : le cri d'appel et l'annonce de la nuit attendent les leurs.
+- Aucun son : le cri d'appel, le cri de rappel et l'annonce de la nuit attendent les leurs.
