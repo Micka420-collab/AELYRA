@@ -1,0 +1,282 @@
+[
+ {
+  "nom": "S_Astra_Amarre_01",
+  "geste": "l'amarre se tend et gémit, puis la coque touche le quai",
+  "duree_s": 3.03,
+  "entree_ms": 15,
+  "sortie_ms": 180,
+  "couches": [
+   {
+    "source": "brut/radio-aporee/port/aporee_65563_75724/Harbour20241014174716.wav",
+    "debut": 19.97,
+    "fin": 22.98,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "amarre qui se tend",
+    "seuil_db": 26,
+    "coupe_bas": 330,
+    "souffle": 10,
+    "entree_ms": 15,
+    "sortie_ms": 180
+   },
+   {
+    "source": "brut/radio-aporee/port/aporee_40403_46142/Midnightatthecanoewharf.mp3",
+    "debut": 408.82,
+    "fin": 409.14,
+    "niveau_db": 2,
+    "retard_ms": 1180,
+    "role": "coque contre le quai",
+    "seuil_db": 16,
+    "coupe_bas": 70,
+    "coupe_haut": 3500,
+    "souffle": 8,
+    "sortie_ms": 120
+   }
+  ]
+ },
+ {
+  "nom": "S_Astra_Amarre_02",
+  "geste": "l'amarre se tend et gémit, puis la coque touche le quai",
+  "duree_s": 1.38,
+  "entree_ms": 15,
+  "sortie_ms": 180,
+  "couches": [
+   {
+    "source": "brut/radio-aporee/port/aporee_65563_75724/Harbour20241014174716.wav",
+    "debut": 29.1,
+    "fin": 30.28,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "amarre qui se tend",
+    "seuil_db": 26,
+    "coupe_bas": 330,
+    "souffle": 10,
+    "entree_ms": 15,
+    "sortie_ms": 180
+   },
+   {
+    "source": "brut/radio-aporee/port/aporee_40403_46142/Midnightatthecanoewharf.mp3",
+    "debut": 1097.84,
+    "fin": 1098.08,
+    "niveau_db": 2,
+    "retard_ms": 1120,
+    "role": "coque contre le quai",
+    "seuil_db": 16,
+    "coupe_bas": 70,
+    "coupe_haut": 3500,
+    "souffle": 8,
+    "sortie_ms": 120
+   }
+  ]
+ },
+ {
+  "nom": "S_Astra_Amarre_03",
+  "geste": "l'amarre se tend et gémit, puis la coque touche le quai",
+  "duree_s": 2.27,
+  "entree_ms": 15,
+  "sortie_ms": 180,
+  "couches": [
+   {
+    "source": "brut/radio-aporee/port/aporee_65563_75724/Harbour20241014174716.wav",
+    "debut": 35.2,
+    "fin": 37.45,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "amarre qui se tend",
+    "seuil_db": 26,
+    "coupe_bas": 330,
+    "souffle": 10,
+    "entree_ms": 15,
+    "sortie_ms": 180
+   },
+   {
+    "source": "brut/radio-aporee/port/aporee_40403_46142/Midnightatthecanoewharf.mp3",
+    "debut": 598.4,
+    "fin": 598.95,
+    "niveau_db": 2,
+    "retard_ms": 930,
+    "role": "coque contre le quai",
+    "seuil_db": 16,
+    "coupe_bas": 70,
+    "coupe_haut": 3500,
+    "souffle": 8,
+    "sortie_ms": 120
+   }
+  ]
+ },
+ {
+  "nom": "S_Astra_Amarre_04",
+  "geste": "l'amarre se tend et gémit, puis la coque touche le quai",
+  "duree_s": 2.16,
+  "entree_ms": 15,
+  "sortie_ms": 180,
+  "couches": [
+   {
+    "source": "brut/radio-aporee/port/aporee_65563_75724/Harbour20241014174716.wav",
+    "debut": 38.14,
+    "fin": 39.86,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "amarre qui se tend",
+    "seuil_db": 26,
+    "coupe_bas": 330,
+    "souffle": 10,
+    "entree_ms": 15,
+    "sortie_ms": 180
+   },
+   {
+    "source": "brut/radio-aporee/port/aporee_40403_46142/Midnightatthecanoewharf.mp3",
+    "debut": 534.12,
+    "fin": 534.62,
+    "niveau_db": 2,
+    "retard_ms": 1640,
+    "role": "coque contre le quai",
+    "seuil_db": 16,
+    "coupe_bas": 70,
+    "coupe_haut": 3500,
+    "souffle": 8,
+    "sortie_ms": 120
+   }
+  ]
+ },
+ {
+  "nom": "S_Astra_Amarre_05",
+  "geste": "l'amarre se tend et gémit, puis la coque touche le quai",
+  "duree_s": 2.29,
+  "entree_ms": 15,
+  "sortie_ms": 180,
+  "couches": [
+   {
+    "source": "brut/radio-aporee/port/aporee_65563_75724/Harbour20241014174716.wav",
+    "debut": 56.98,
+    "fin": 59.25,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "amarre qui se tend",
+    "seuil_db": 26,
+    "coupe_bas": 330,
+    "souffle": 10,
+    "entree_ms": 15,
+    "sortie_ms": 180
+   },
+   {
+    "source": "brut/radio-aporee/port/aporee_40403_46142/Midnightatthecanoewharf.mp3",
+    "debut": 410.76,
+    "fin": 411.42,
+    "niveau_db": 2,
+    "retard_ms": 1010,
+    "role": "coque contre le quai",
+    "seuil_db": 16,
+    "coupe_bas": 70,
+    "coupe_haut": 3500,
+    "souffle": 8,
+    "sortie_ms": 120
+   }
+  ]
+ },
+ {
+  "nom": "S_Astra_Amarre_06",
+  "geste": "l'amarre se tend et gémit, puis la coque touche le quai",
+  "duree_s": 1.55,
+  "entree_ms": 15,
+  "sortie_ms": 180,
+  "couches": [
+   {
+    "source": "brut/radio-aporee/port/aporee_65563_75724/Harbour20241014174716.wav",
+    "debut": 78.86,
+    "fin": 80.16,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "amarre qui se tend",
+    "seuil_db": 26,
+    "coupe_bas": 330,
+    "souffle": 10,
+    "entree_ms": 15,
+    "sortie_ms": 180
+   },
+   {
+    "source": "brut/radio-aporee/port/aporee_40403_46142/Midnightatthecanoewharf.mp3",
+    "debut": 532.25,
+    "fin": 532.55,
+    "niveau_db": 2,
+    "retard_ms": 1230,
+    "role": "coque contre le quai",
+    "seuil_db": 16,
+    "coupe_bas": 70,
+    "coupe_haut": 3500,
+    "souffle": 8,
+    "sortie_ms": 120
+   }
+  ]
+ },
+ {
+  "nom": "S_Astra_Amarre_07",
+  "geste": "l'amarre se tend et gémit, puis la coque touche le quai",
+  "duree_s": 3.37,
+  "entree_ms": 15,
+  "sortie_ms": 180,
+  "couches": [
+   {
+    "source": "brut/radio-aporee/port/aporee_65563_75724/Harbour20241014174716.wav",
+    "debut": 113.6,
+    "fin": 116.95,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "amarre qui se tend",
+    "seuil_db": 26,
+    "coupe_bas": 330,
+    "souffle": 10,
+    "entree_ms": 15,
+    "sortie_ms": 180
+   },
+   {
+    "source": "brut/radio-aporee/port/aporee_40403_46142/Midnightatthecanoewharf.mp3",
+    "debut": 568.94,
+    "fin": 569.44,
+    "niveau_db": 2,
+    "retard_ms": 1120,
+    "role": "coque contre le quai",
+    "seuil_db": 16,
+    "coupe_bas": 70,
+    "coupe_haut": 3500,
+    "souffle": 8,
+    "sortie_ms": 120
+   }
+  ]
+ },
+ {
+  "nom": "S_Astra_Amarre_08",
+  "geste": "l'amarre se tend et gémit, puis la coque touche le quai",
+  "duree_s": 1.44,
+  "entree_ms": 15,
+  "sortie_ms": 180,
+  "couches": [
+   {
+    "source": "brut/radio-aporee/port/aporee_64136_73985/CreakingQuay.wav",
+    "debut": 83.56,
+    "fin": 84.64,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "amarre qui se tend",
+    "seuil_db": 26,
+    "coupe_bas": 190,
+    "souffle": 10,
+    "entree_ms": 15,
+    "sortie_ms": 180
+   },
+   {
+    "source": "brut/radio-aporee/port/aporee_40403_46142/Midnightatthecanoewharf.mp3",
+    "debut": 539.6,
+    "fin": 539.98,
+    "niveau_db": 2,
+    "retard_ms": 1040,
+    "role": "coque contre le quai",
+    "seuil_db": 16,
+    "coupe_bas": 70,
+    "coupe_haut": 3500,
+    "souffle": 8,
+    "sortie_ms": 120
+   }
+  ]
+ }
+]
