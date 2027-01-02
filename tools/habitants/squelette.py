@@ -71,6 +71,27 @@ def rot_entre(a, b):
     return np.eye(3) + k + k @ k / (1 + c)
 
 
+def rots_axe(axes, angles):
+    """`rot_axe` pour n axes (unitaires) et n angles."""
+    a = np.asarray(axes, float)
+    z = np.zeros(len(a))
+    k = np.stack([np.stack([z, -a[:, 2], a[:, 1]], -1), np.stack([a[:, 2], z, -a[:, 0]], -1), np.stack([-a[:, 1], a[:, 0], z], -1)], -2)
+    return np.eye(3) + np.sin(angles)[:, None, None] * k + (1 - np.cos(angles))[:, None, None] * (k @ k)
+
+
+def rots_entre(a, b):
+    """`rot_entre` pour n couples de directions."""
+    a, b = unitaire(a), unitaire(b)
+    a, b = np.broadcast_arrays(a, b)
+    v, c = np.cross(a, b), (a * b).sum(1)
+    z = np.zeros(len(a))
+    k = np.stack([np.stack([z, -v[:, 2], v[:, 1]], -1), np.stack([v[:, 2], z, -v[:, 0]], -1), np.stack([-v[:, 1], v[:, 0], z], -1)], -2)
+    r = np.eye(3) + k + (k @ k) / np.maximum(1 + c, 1e-9)[:, None, None]
+    for i in np.nonzero(c < -0.99999)[0]:
+        r[i] = rot_entre(a[i], b[i])
+    return r
+
+
 class Ossature:
     """Positions de repos des articulations (cm) et déformation de la peau."""
 

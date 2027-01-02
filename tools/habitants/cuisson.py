@@ -8,7 +8,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter
 
 from .champ import normales
-from .maille import Couche, Morceau, aretes_libres, balaye, interpole, leger, proche, range_rectangles, replie, tangentes
+from .maille import Couche, Morceau, aretes_libres, balaye, courbure, interpole, leger, proche, range_rectangles, replie, tangentes
 from .squelette import unitaire
 from .tissus import ETOFFES
 
@@ -89,7 +89,7 @@ def motif(nom: str, u, v, ourlet):
         return np.clip(0.55 * bande(u, 6.0, 2.2) + 0.55 * bande(v, 6.0, 2.2), 0, 1)
     if nom == "galon":                                          # la vague d'Oréa : un pas, un creux
         o = ourlet
-        t = (u + 0.35 * v) if False else u
+        t = u
         vague = d(np.abs(o - 3.0 - 0.75 * np.sin(2 * np.pi * t / 3.6)) - 0.26)
         points = d(np.hypot((t + 0.9) % 3.6 - 1.8, o - 3.0) - 0.30)
         return np.maximum.reduce([d(np.abs(o - 1.5) - 0.18), d(np.abs(o - 4.5) - 0.18), vague, points])
@@ -97,16 +97,38 @@ def motif(nom: str, u, v, ourlet):
         return np.maximum(d(o := np.abs(ourlet - 1.9) - 1.0), 0)
     if nom == "marin":                                          # trois raies au bas
         return np.maximum.reduce([d(np.abs(ourlet - k) - w) for k, w in ((3.0, 0.9), (5.6, 0.45), (7.3, 0.25))])
+    if nom == "cartes":                                         # rapiécé de vieilles cartes cirées
+        i, j = np.floor(u / 15.0 + 0.5 * (np.floor(v / 17.0) % 2)), np.floor(v / 17.0)
+        h = np.mod(np.sin(i * 12.9898 + j * 78.233) * 43758.5453, 1.0)
+        a, b = np.mod(u / 15.0 + 0.5 * (j % 2), 1.0) * 15.0, np.mod(v / 17.0, 1.0) * 17.0
+        bord_ = np.minimum(np.minimum(a, 15.0 - a), np.minimum(b, 17.0 - b))
+        t = h * 6.28
+        x, y = a * np.cos(t) + b * np.sin(t), -a * np.sin(t) + b * np.cos(t)
+        cote = np.abs(np.mod(y + 1.6 * np.sin(x * 0.55 + 9 * h) + 0.5 * np.sin(x * 1.7), 2.6) - 1.3)
+        trait = np.maximum(d(cote - 0.05), 0.45 * d(np.abs(np.mod(x, 3.0) - 1.5) - 0.03))
+        point_ = d(np.abs(bord_ - 0.55) - 0.07) * (np.mod(a + b, 1.1) < 0.65)
+        return np.clip(0.55 * h + 0.75 * trait + point_, 0, 1)
     raise KeyError(nom)
 
 
 def _bords(c: Couche):
-    """Arêtes de patron au bord : (cousues, libres), indices de patron."""
+    """Arêtes de patron au bord : (cousues, libres, à orner), indices de patron."""
     e = aretes_libres(c.t)
     libres = {tuple(x) for x in np.sort(aretes_libres(c.ts), 1).tolist()}
     s = np.sort(c.soude[e], 1)
     lib = np.array([tuple(x) in libres for x in s.tolist()], bool) if len(s) else np.zeros(0, bool)
-    return e[~lib], e[lib]
+    libre = e[lib]
+    if not c.bas_seul or not len(libre):
+        return e[~lib], libre, libre
+    # bord du bas de chaque pièce, et lisières verticales de l'ouverture : ni l'encolure, ni l'emmanchure
+    v = c.p[:, 1]
+    il = c.ilot[libre[:, 0]]
+    bas, haut = (np.array([f(v[c.ilot == i]) if (c.ilot == i).any() else 0.0 for i in range(int(c.ilot.max()) + 1)]) for f in (np.min, np.max))
+    mv = v[libre].mean(1)
+    d = c.p[libre[:, 1]] - c.p[libre[:, 0]]
+    droit = np.abs(d[:, 1]) > 6 * np.abs(d[:, 0])
+    g = (mv < bas[il] + 0.22 * (haut[il] - bas[il])) | droit
+    return e[~lib], libre, libre[g]
 
 
 def _distance(forme, pts, aretes, ech):
@@ -192,21 +214,24 @@ def cuit_etoffes(couches: list[Couche], T=2048, erreur=0.10, normale=0.55, marge
     nd[plein] = unitaire(interpole(N, td, tri_d, bar_d, plein))
     jour, haut_ = np.ones((T, T)), np.full((T, T), 200.0)
     jour[plein] = interpole(J, td, tri_d, bar_d, plein)
+    saillie = np.zeros((T, T))
+    saillie[plein] = interpole(np.concatenate([courbure(c.x, c.ts)[c.soude] for c, *_ in pieces]), td, tri_d, bar_d, plein)
     haut_[plein] = interpole(X[:, 2], td, tri_d, bar_d, plein)
     uu, vv = np.zeros((T, T)), np.zeros((T, T))
     uu[plein], vv[plein] = interpole(P[:, 0], td, tri_d, bar_d, plein), interpole(P[:, 1], td, tri_d, bar_d, plein)
     # coutures et ourlets
     relief, libre_d = np.zeros((T, T)), np.full((T, T), 1e3)
-    couture_d = np.full((T, T), 1e3)
+    couture_d, orne_d = np.full((T, T), 1e3), np.full((T, T), 1e3)
     bords = [_bords(c) for c, *_ in pieces]
     for (k, i, a, b), (q0, q1) in zip(ilots, boites):
         c = pieces[k][0]
         x0, y0 = np.maximum(np.floor(q0).astype(int), 0)
         x1, y1 = np.minimum(np.ceil(q1).astype(int), T)
         loc = PX[k] - [x0, y0]
-        cousu, lib = (e[c.ilot[e[:, 0]] == i] for e in bords[k])
+        cousu, lib, orne = (e[c.ilot[e[:, 0]] == i] for e in bords[k])
         dc, sc = _distance((y1 - y0, x1 - x0), loc, cousu, ech)
         dl, sl = _distance((y1 - y0, x1 - x0), loc, lib, ech)
+        do = _distance((y1 - y0, x1 - x0), loc, orne, ech)[0] if c.motif else dl
         r = np.zeros_like(dc)
         if c.ourlet:
             e_ = c.epais
@@ -221,6 +246,7 @@ def cuit_etoffes(couches: list[Couche], T=2048, erreur=0.10, normale=0.55, marge
         relief[z] = np.where(ici, r, relief[z])
         libre_d[z] = np.where(ici, dl if c.ourlet else 1e3, libre_d[z])
         couture_d[z] = np.where(ici, dc if c.ourlet else 1e3, couture_d[z])
+        orne_d[z] = np.where(ici, do, orne_d[z])
     # normales : plis vus par le maillage léger, plus le relief des coutures
     couvert = plein & (tri_l >= 0)
     nl = unitaire(interpole(N, tl, tri_l, bar_l, couvert))
@@ -246,7 +272,7 @@ def cuit_etoffes(couches: list[Couche], T=2048, erreur=0.10, normale=0.55, marge
             continue
         t1 = np.array(c.teinte)
         o = libre_d[m]
-        q = motif(c.motif, uu[m], vv[m], o) if c.motif else np.zeros(m.sum())
+        q = motif(c.motif, uu[m], vv[m], orne_d[m]) if c.motif else np.zeros(m.sum())
         t2 = np.array(c.teinte2 if c.teinte2 is not None else t1)
         b = t1 * (1 - q[:, None]) + t2 * q[:, None]
         e = ETOFFES[c.etoffe]
@@ -255,14 +281,19 @@ def cuit_etoffes(couches: list[Couche], T=2048, erreur=0.10, normale=0.55, marge
         gris = b.mean(1, keepdims=True)
         pale = np.clip(0.55 * np.exp(-o / 0.5) + 0.35 * np.exp(-np.abs(couture_d[m] - 0.55) / 0.3), 0, 1) * 0.35
         b = b + pale[:, None] * (0.55 * gris + 0.45 * b + 0.05 - b)            # bords et coutures usés
+        # les crêtes des plis s'éclaircissent à force de frotter, la crasse reste au creux
+        sa = saillie[m]
+        cuir = c.etoffe == "cuir"
+        crete = np.clip(sa * (1.1 if cuir else 0.7) + 0.16 * moyen[m] * cuir, 0, 1) * (0.55 if cuir else 0.28)
+        b = b + crete[:, None] * (1.55 * b + 0.035 - b)
+        b = b * (1 - np.clip(-sa, 0, 1) * (0.42 if cuir else 0.22))[:, None]
         cr = np.exp(-(couture_d[m] / 0.12) ** 2) * 0.5
         b = b * (1 - cr)[:, None]
         s = np.clip((52 - haut_[m]) / 52, 0, 1) ** 1.6 * np.clip(0.55 + 0.35 * moyen[m] + 0.25 * large[m], 0, 1.2) * salissure
         s = np.clip(s * (1.25 if c.etoffe == "cuir" else 0.9), 0, 0.78)
         b = b * (1 - s)[:, None] + BOUE * s[:, None]
         b = b * (0.70 + 0.30 * jour[m])[:, None]
-        r = e.rugosite + 0.05 * moyen[m] + 0.10 * s
-        metal = np.isin(np.zeros(1), 1)
+        r = e.rugosite + 0.05 * moyen[m] + 0.10 * s + (0.16 * crete + 0.08 * np.clip(large[m], -1, 1) if cuir else 0.0)
         if c.metal:
             im_ = np.zeros((T, T), bool)
             ids = np.zeros(len(P), np.int32)

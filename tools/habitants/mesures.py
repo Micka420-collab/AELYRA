@@ -84,13 +84,20 @@ class Mesures:
         h, g, f = (self.os(f"{n}_{cote}") for n in ("thigh", "calf", "foot"))
         return h, g, f
 
+    def enfile(self, cote: str, points: np.ndarray):
+        """Une botte ou une guêtre compte désormais dans la grosseur de la jambe."""
+        self.porte = {**getattr(self, "porte", {}), cote: points}
+
     def rayon_jambe(self, cote: str, z: float) -> float:
-        """Plus grand rayon de la jambe à la hauteur z, autour de son axe."""
+        """Plus grand rayon de la jambe chaussée à la hauteur z, autour de son axe."""
         h, g, f = self.jambe(cote)
         a, b = (h, g) if z > g[2] else (g, f)
         t = (z - a[2]) / (b[2] - a[2])
         c = a + (b - a) * t
         s = 1 if cote == "l" else -1
         q = self.v[(np.abs(self.v[:, 2] - z) < 1.5) & (self.v[:, 0] * s > 0.5)]
+        b = getattr(self, "porte", {}).get(cote)
+        if b is not None:
+            q = np.concatenate([q, b[np.abs(b[:, 2] - z) < 1.5]])
         q = q[np.hypot(q[:, 0] - c[0], q[:, 1] - c[1]) < 16]
         return float(np.percentile(np.hypot(q[:, 0] - c[0], q[:, 1] - c[1]), 92)) if len(q) else 6.0

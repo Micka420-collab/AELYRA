@@ -37,6 +37,7 @@ class Couche:
     vu: np.ndarray | None = None        # (n,) visible
     ecart_: float = 0.0
     fente: int = 0                # numéro de teinte en jeu (0 à 3)
+    bas_seul: bool = True         # un galon ne court qu'au bas de la pièce (et le long de l'ouverture)
 
     @property
     def ts(self) -> np.ndarray:
@@ -106,6 +107,22 @@ def eclaire(couches: list[Couche], corps_v, corps_t, rayons=40, portee=38.0):
     for c, (j, w) in zip(couches, res[1:]):
         c.jour, c.vu = j, w
     return res[0]
+
+
+def courbure(x, t, tours=2) -> np.ndarray:
+    """Arêtes saillantes > 0, creux < 0, à l'échelle du centimètre (de -1 à 1)."""
+    from scipy.sparse import coo_matrix
+    a = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
+    a = np.concatenate([a, a[:, ::-1]])
+    m = coo_matrix((np.ones(len(a)), (a[:, 0], a[:, 1])), shape=(len(x), len(x))).tocsr()
+    m.data[:] = 1
+    d = np.maximum(np.asarray(m.sum(1)).ravel(), 1)[:, None]
+    n = normales(x, t)
+    long_ = np.linalg.norm(x[a[:, 0]] - x[a[:, 1]], axis=1).mean()
+    c = ((x - (m @ x) / d) * n).sum(1, keepdims=True) / (long_ ** 2)
+    for _ in range(tours):
+        c = 0.5 * c + 0.5 * (m @ c) / d
+    return np.tanh(c[:, 0] * 2.2)
 
 
 def proche(x, vu, marge) -> np.ndarray:

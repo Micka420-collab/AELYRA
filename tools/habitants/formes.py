@@ -341,12 +341,12 @@ def _calotte(tete, champ, ecart, incline, angles, nphi):
     return c, d, R + ecart(B, P), P, B
 
 
-def bonnet(tete, champ, hauteur=2.5, bord=4.5, incline=14.0, cotes=46, graine=1, tombe=0.0) -> Coque:
+def bonnet(tete, champ, hauteur=2.5, bord=4.5, incline=25.0, cotes=46, graine=1, tombe=0.0) -> Coque:
     """Bonnet de laine côtelé, bord retourné ; `tombe` : pointe molle qui bascule vers l'arrière (cm)."""
     bruit = np.random.default_rng(graine).normal(size=(184, 30))
     bruit = gaussian_filter(bruit, (7, 2.5), mode=("wrap", "nearest"))
     bruit /= np.abs(bruit).max()
-    fin = np.radians(97)
+    fin = np.radians(91)
     b = np.linspace(0.02, fin, 30)
     c, d, R, P, B = _calotte(tete, champ, lambda b, p: 0.55 + hauteur * np.exp(-(b / 0.75) ** 2), incline, b, 184)
     R += 0.10 * np.cos(cotes * P) * np.clip(B / 0.5, 0, 1) + 0.55 * bruit * np.clip(1.6 - B, 0, 1)
@@ -417,17 +417,37 @@ def echarpe(m: Mesures, champ: Champ, tours=1.6, large=7.0, epais=1.5, bouts=(38
     deh = c - (c0 * [1, 1, 0] + c * [0, 0, 1])
     o = unitaire(deh - (deh * t).sum(1, keepdims=True) * t)
     b = np.cross(t, o)
-    psi = np.linspace(0, 2 * np.pi, 28, endpoint=False)
+    # laine pliée : trois ou quatre bourrelets qui glissent le long de l'écharpe, pas un boudin
+    m_ = 40
+    psi = np.linspace(0, 2 * np.pi, m_, endpoint=False)
     g = np.random.default_rng(graine)
-    bruit = gaussian_filter(g.normal(size=(28, len(c))), (1.6, 3.5), mode=("wrap", "nearest"))
+    lisse = lambda s_: (lambda q: q / (np.abs(q).max() + 1e-9))(gaussian_filter1d(g.normal(size=len(c)), s_, mode="nearest"))
+    bruit = gaussian_filter(g.normal(size=(m_, len(c))), (1.4, 2.2), mode=("wrap", "nearest"))
     bruit /= np.abs(bruit).max()
-    serre = np.ones(len(c))
-    plis = 1 + 0.10 * np.cos(5 * psi)[:, None] + 0.22 * bruit
-    p = c[None] + (large * 0.5 * plis * np.sin(psi)[:, None] * serre)[..., None] * b + (epais * plis * np.cos(psi)[:, None])[..., None] * o
-    for k, e in ((0, 1), (-1, -2)):                              # bouts fermés
-        p[:, k] = p[:, e].mean(0) * 0.3 + p[:, k] * 0.7
+    k = np.arange(len(c))
+    nb = [max(2, int(bouts[0] / 2.2)), max(2, int(bouts[1] / 2.2))]
+    libre = np.clip(np.maximum(1 - k / nb[0], 1 - (len(c) - 1 - k) / nb[1]), 0, 1) ** 0.6       # 1 au bout des pans
+    larg = large * 0.5 * (1 + 0.16 * lisse(3)) * (1 + 0.28 * libre)
+    prof = epais * (1 + 0.20 * lisse(3)) * (1 - 0.62 * libre)
+    ph1, ph2 = 2.2 * lisse(5) + g.uniform(0, 6), 2.6 * lisse(4) + g.uniform(0, 6)
+    creux = 0.20 * np.cos(4 * psi[:, None] + ph1) + 0.13 * np.cos(7 * psi[:, None] + ph2)
+    plis = 1 + creux * (1 - 0.45 * libre) + 0.14 * bruit
+    vrille = 0.35 * lisse(4) * (1 - libre)
+    sn, cs = np.sin(psi[:, None] + vrille), np.cos(psi[:, None] + vrille)
+    p = c[None] + (larg * plis * np.sign(sn) * np.abs(sn) ** 0.85)[..., None] * b + (prof * plis * cs)[..., None] * o
+    dedans = -(((p - c[None]) * o).sum(-1))                     # le côté du cou reste à sa place : rien n'entre dans la peau
+    p += (np.clip(dedans - epais * 1.02, 0, None))[..., None] * o
     fin = lambda q: np.repeat(q.mean(0)[None], len(q), 0)
-    return nappe("echarpe", np.concatenate([fin(p[:, 0])[:, None], p, fin(p[:, -1])[:, None]], 1), ferme_u=True, retourne=True)
+    pieces = [nappe("echarpe", np.concatenate([fin(p[:, 0])[:, None], p, fin(p[:, -1])[:, None]], 1), ferme_u=True, retourne=True)]
+    for j in (0, -1):                                           # franges nouées
+        av = unitaire(c[0] - c[1]) if j == 0 else unitaire(c[-1] - c[-2])
+        for u in np.linspace(-0.86, 0.86, 11):
+            d0 = c[j] + b[j] * larg[j] * u + o[j] * g.uniform(-0.2, 0.2) - av * 0.5
+            d = unitaire(av + 0.16 * g.normal(size=3) + [0, 0, -0.35])
+            l = g.uniform(3.2, 4.6)
+            q = d0 + np.linspace(0, l, 4)[:, None] * d + np.linspace(0, 1, 4)[:, None] ** 2 * [0, 0, -0.5]
+            pieces.append(tube("frange", q, np.array([0.33, 0.20, 0.25, 0.10]), 5, bouts=False))
+    return reunit("echarpe", *pieces)
 
 
 def ceinturon(m: Mesures, champ: Champ, z: float, large=4.2, epais=0.35, boucle=True, incline=0.8) -> Coque:

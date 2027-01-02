@@ -36,18 +36,21 @@ class Meches:
 
 
 # ---- l'atlas --------------------------------------------------------------------------------------------
-def atlas(taille=1024, graine=11) -> np.ndarray:
+def atlas(taille=2048, graine=11) -> np.ndarray:
     """Image (taille, taille, 4) : R profondeur, G nuance du cheveu, B racine-pointe, A couverture. Tracée à la main, sans source extérieure."""
     import cv2
-    s = 3
+    s = 2 if taille >= 2048 else 3
     H, W = int(taille * V_MECHES) * s, taille * s
     img = np.zeros((H, W, 3), np.float32)
     al = np.zeros((H, W), np.float32)
     g = np.random.default_rng(graine)
-    regle = dict(dense=(95, 2.3, 0.05, 0.0, 0.80), fine=(34, 2.0, 0.09, 0.0, 0.55), onde=(60, 2.3, 0.06, 1.0, 0.72), crepu=(150, 2.2, 0.16, 2.0, 0.45), barbe=(46, 2.6, 0.16, 0.35, 0.35), poil=(26, 2.8, 0.20, 0.0, 0.25))
+    # nombre de cheveux, épaisseur (px à 2048), écart, onde, tenue, racines échelonnées
+    regle = dict(dense=(210, 2.5, 0.05, 0.0, 0.80, 0.10), fine=(64, 2.2, 0.09, 0.0, 0.55, 0.14), onde=(130, 2.5, 0.06, 1.0, 0.72, 0.09), crepu=(260, 2.4, 0.16, 2.0, 0.45, 0.05),
+                 barbe=(78, 2.7, 0.16, 0.35, 0.35, 0.10), poil=(34, 3.0, 0.20, 0.0, 0.25, 0.25))
+    px = taille / 2048
     t = np.linspace(0, 1, 90)
     for genre, cols in COLONNES.items():
-        nb, ep, ecarte, onde, tenue = regle[genre]
+        nb, ep, ecarte, onde, tenue, pied = regle[genre]
         for c0, c1 in cols:
             x0, x1 = c0 / NB_COL * W + 3 * s, c1 / NB_COL * W - 3 * s
             l = x1 - x0
@@ -66,11 +69,12 @@ def atlas(taille=1024, graine=11) -> np.ndarray:
                     u += g.uniform(0.10, 0.24) * np.sin(2 * np.pi * (t * g.uniform(7, 10) + g.random())) + 0.05 * np.sin(t * 40 * g.random())
                 elif onde:
                     u += onde * 0.16 * np.sin(2 * np.pi * (t * g.uniform(1.0, 2.2) + g.random())) * t
-                pts = np.column_stack([x0 + np.clip(u, 0, 1) * l, t * fin * (H - 4 * s)]).astype(np.float32)
-                e = max(1, int(round(ep * s * g.uniform(0.55, 1.15))))
+                depart = pied * g.power(1.6) if k > nb * 0.12 else pied * 0.35 * g.random()
+                pts = np.column_stack([x0 + np.clip(u, 0, 1) * l, (depart + t * (fin - depart)) * (H - 4 * s)]).astype(np.float32)
+                e = max(1, int(round(ep * px * s * g.uniform(0.55, 1.15))))
                 col = (0.25 + 0.75 * prof, g.uniform(0, 1), 0.0)
                 n = len(pts)
-                for a, b, f in ((0, n * 6 // 10, 1.0), (n * 6 // 10 - 1, n * 85 // 100, 0.72), (n * 85 // 100 - 1, n, 0.45)):   # la pointe s'affine
+                for a, b, f in ((0, n // 20 + 1, 0.55), (n // 20, n * 6 // 10, 1.0), (n * 6 // 10 - 1, n * 85 // 100, 0.72), (n * 85 // 100 - 1, n, 0.45)):   # la pointe s'affine
                     q = np.round(pts[a:b] * 16).astype(np.int32)
                     cv2.polylines(img, [q], False, col, max(1, int(round(e * f))), cv2.LINE_AA, 4)
                     cv2.polylines(al, [q], False, 1.0, max(1, int(round(e * f))), cv2.LINE_AA, 4)
@@ -86,7 +90,7 @@ def atlas(taille=1024, graine=11) -> np.ndarray:
     for c in range(2):
         plein = (r[:h, :, 3] > 0.25).astype(np.float32)
         num, den = r[:h, :, c] * plein, plein.copy()
-        for k in (2, 5, 12, 30):
+        for k in (2, 5, 12, 30, 60):
             m = den < 0.05
             a, b = cv2.GaussianBlur(num, (0, 0), k), cv2.GaussianBlur(den, (0, 0), k)
             num[m], den[m] = a[m], b[m]
@@ -414,7 +418,7 @@ def natte(depart, champ, longueur=30.0, rayon=1.25, graine=7, vers_=(0, 0.6, -0.
         uv = np.empty((k, nc, 2))
         w = np.linspace(0, 1, nc)
         uv[..., 0] = c0 + (c1 - c0) * (0.22 + 0.56 * np.abs(2 * w - 1))
-        uv[..., 1] = (0.06 + 0.30 * (s / 14.0 % 2 if False else np.abs((s / 14.0) % 2 - 1)))[:, None]      # zone pleine de l'atlas, en miroir
+        uv[..., 1] = (0.14 + 0.30 * np.abs((s / 14.0) % 2 - 1))[:, None]      # zone pleine de l'atlas, en miroir
         i = np.arange(k * nc).reshape(k, nc)
         f = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
         M = M + Meches(x.reshape(-1, 3), f[:, ::-1], uv.reshape(-1, 2), nrm.reshape(-1, 3), np.full(k * nc, 0.3 + 0.2 * j), np.repeat(s / longueur, nc))
@@ -495,4 +499,32 @@ def barbe(v, t, vis: Visage, champ, longueur=2.0, moustache=1.4, nombre=420, gra
         d = lambda q, nn, s: np.column_stack([np.sign(q[:, 0]) * 0.9, np.full(len(q), -0.15), np.full(len(q), -0.75)]) + 0.3 * nn
         tr = pousse(p, n, champ, d, moustache * g.uniform(0.8, 1.25, len(p)), 3, lambda s: 0.10 + 0.25 * s, raideur=0.6, poids=0.15, bruit=0.10, graine=graine)
         M = M + cartes(tr, 0.85, "barbe", champ, vis.centre, graine + 1, penche=0.3, trois=False)
+    return M
+
+
+def sourcils(v, t, vis: Visage, champ, epais=1.0, long_=1.0, arc=0.35, nombre=44, graine=12) -> Meches:
+    """Sourcils plantés un à un au-dessus de chaque œil, sur le relief de l'arcade."""
+    g = np.random.default_rng(graine)
+    o = vis.oeil
+    ech = np.clip((vis.oeil[2] - vis.menton[2]) / 11.5, 0.6, 1.15)
+    M = Meches()
+    for sg in (1.0, -1.0):
+        u = (np.arange(nombre) + g.uniform(0.1, 0.9, nombre)) / nombre
+        x = (1.05 + 4.1 * long_ * u) * ech
+        z = o[2] + ech * (1.62 + 0.55 * np.sin(np.pi * np.clip(u * 0.72, 0, 1)) * (0.6 + arc) - 0.55 * np.clip(u - 0.72, 0, 1) / 0.28)
+        ep = 0.34 * epais * ech * np.interp(u, [0, 0.15, 0.6, 1], [0.8, 1.05, 0.85, 0.30])
+        z = z + g.uniform(-1, 1, nombre) * ep
+        q = np.column_stack([sg * x, np.full(nombre, vis.nez[1] - 4.0), z])
+        for _ in range(60):                                     # avance jusqu'à la peau
+            e = champ.lit(q)
+            e = np.where(e > 100, 1.0, e)
+            q[:, 1] += np.clip(e - 0.02, 0, 1.0) * 0.8
+        n = champ.pente(q)
+        d = np.column_stack([sg * np.interp(u, [0, 0.3, 1], [0.35, 0.95, 1.0]), np.full(nombre, 0.12), np.interp(u, [0, 0.3, 1], [0.95, 0.30, -0.35])])
+        d = unitaire(d - (d * n).sum(1, keepdims=True) * n + 0.16 * n + g.normal(0, 0.10, (nombre, 3)))
+        L = 0.85 * ech * g.uniform(0.8, 1.2, nombre)
+        tr = np.stack([q + (s * L)[:, None] * d + 0.03 * n for s in np.linspace(-0.1, 1, 3)], 1)
+        m = cartes(tr, 0.36 * ech * epais ** 0.5, "poil", None, vis.centre, graine, racine=0.9, pointe=0.6, penche=0.05, trois=False)
+        m.nuance = m.nuance * 0.5
+        M = M + m
     return M

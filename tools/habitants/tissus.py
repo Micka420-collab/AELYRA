@@ -30,6 +30,7 @@ ETOFFES = {
     "cuir": Etoffe(5, 9.0, 0.52, 0.8, 0.05, 0.16),
     "corde": Etoffe(6, 3.0, 0.90, 1.0, 0.20, 0.25),
     "paille": Etoffe(7, 7.0, 0.62, 1.4, 0.05, 0.28),
+    "peau": Etoffe(8, 3.2, 0.50, 1.0, 0.0, 0.10),
 }
 N = 512
 
@@ -53,14 +54,18 @@ def _armure(g, nx, ny, motif, rond=0.55, irreg=0.25, poil=0.10):
     a, b = (u2 * nx) % nx, (v2 * ny) % ny
     i, j = a.astype(int) % nx, b.astype(int) % ny
     fa, fb = a - np.floor(a), b - np.floor(b)
-    tire_ = lambda k: np.clip(g.normal(size=k), -1.1, 1.1)      # aucun fil ne doit trahir la répétition
-    ep_c = (1 + irreg * tire_(nx))[i]
-    ep_t = (1 + irreg * tire_(ny))[j]
+    # le ton et la grosseur d'un fil changent le long du fil : sans cela, le carreau dessine un écossais au loin
+    def long_du_fil(n):
+        b = gaussian_filter(g.normal(size=(N, n)), (26, 0), mode="wrap")
+        return b / (b.std() + 1e-9)
+    li, co = np.mgrid[0:N, 0:N]
+    gr_c, gr_t, to_c, to_t = long_du_fil(nx)[li, i], long_du_fil(ny)[co, j], long_du_fil(nx)[li, i], long_du_fil(ny)[co, j]
+    ep_c, ep_t = 1 + irreg * np.clip(0.7 * gr_c, -1.1, 1.1), 1 + irreg * np.clip(0.7 * gr_t, -1.1, 1.1)
     dessus = motif(i, j)
     hc = _fil(fa, rond) * (0.45 + 0.55 * np.where(dessus, np.sin(np.pi * fb) ** 0.6, 0.0)) * np.clip(ep_c, 0.5, 1.5)
     ht = _fil(fb, rond) * (0.45 + 0.55 * np.where(~dessus, np.sin(np.pi * fa) ** 0.6, 0.0)) * np.clip(ep_t, 0.5, 1.5)
     haut = np.maximum(hc, ht)
-    nu = np.where(hc > ht, tire_(nx)[i], tire_(ny)[j]) * 0.5
+    nu = np.where(hc > ht, np.clip(to_c, -1.5, 1.5), np.clip(to_t, -1.5, 1.5)) * 0.30
     # torsion des fils
     tors = np.where(hc > ht, np.sin(2 * np.pi * (fa * 1.2 + b * 2.0)), np.sin(2 * np.pi * (fb * 1.2 + a * 2.0)))
     haut = haut + 0.05 * tors + poil * _bruit(g, 0.8)
@@ -103,6 +108,21 @@ def dessine(nom: str):
         a = (u * 3 + v * 3)
         h = _fil(a % 1, 0.6) + 0.20 * np.sin(2 * np.pi * (a * 5 - v * 6)) + 0.12 * _bruit(g, 0.9)
         n = 0.4 * _bruit(g, 3) + 0.3 * np.sin(2 * np.pi * (a * 5))
+    elif nom == "peau":                                        # pores et fines rides croisées
+        from scipy.spatial import cKDTree
+        p = g.random((1500, 2))
+        for _ in range(3):                                     # écarte les points : les pores ne se touchent pas
+            q = np.concatenate([p + [dx, dy] for dx in (-1, 0, 1) for dy in (-1, 0, 1)])
+            d, k = cKDTree(q).query(p, k=7)
+            p = (p + 0.45 * (p - q[k[:, 1:]].mean(1))) % 1.0
+        q = np.concatenate([p + [dx, dy] for dx in (-1, 0, 1) for dy in (-1, 0, 1)])
+        w = np.column_stack([(u + 0.004 * _bruit(g, 6)).ravel(), (v + 0.004 * _bruit(g, 6)).ravel()])
+        d, _ = cKDTree(q).query(w, k=3)
+        d = d.reshape(N, N, 3)
+        sillon = np.clip((d[..., 1] - d[..., 0]) * 70, 0, 1) ** 0.5
+        pore = np.exp(-(d[..., 0] / 0.0042) ** 2)
+        h = 0.55 * sillon - 0.75 * pore + 0.22 * _bruit(g, 3.5) + 0.10 * _bruit(g, 1.0)
+        n = 0.5 * _bruit(g, 14) + 0.3 * _bruit(g, 4) - 0.5 * pore
     elif nom == "paille":
         h, n = _armure(g, 20, 28, lambda i, j: (i + j) % 2 == 0, rond=0.30, irreg=0.12, poil=0.03)
         n = n + 0.35 * np.sin(2 * np.pi * u * 110) * 0.4 + 0.3 * _bruit(g, 2)
@@ -118,7 +138,7 @@ def carreau(nom: str):
     e = ETOFFES[nom]
     h, n = dessine(nom)
     cm = e.cote / N
-    amp = {"lin": 0.016, "toile": 0.020, "laine": 0.035, "sergé": 0.014, "tricot": 0.085, "cuir": 0.018, "corde": 0.10, "paille": 0.06}[nom]
+    amp = {"lin": 0.016, "toile": 0.020, "laine": 0.035, "sergé": 0.014, "tricot": 0.085, "cuir": 0.018, "corde": 0.10, "paille": 0.06, "peau": 0.0065}[nom]
     gy, gx = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * 0.5, (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * 0.5
     k = amp / cm * e.relief
     nx, ny = -gx * k, gy * k                                   # ligne 0 en haut : v descend ; DirectX garde le vert vers le bas

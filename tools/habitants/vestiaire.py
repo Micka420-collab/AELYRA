@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 
 import numpy as np
+from scipy.ndimage import gaussian_filter1d
 
 from .champ import Champ
 from .etoffe import CALME, CUIR, LAINE, LIN, TOILE_CIREE, TRICOT, Drape, Etape, Matiere
@@ -267,7 +268,8 @@ def braies(m: Mesures, champ: Champ, nom="braies", matiere=LIN, pas=1.0, aisance
     for avant in (True, False):
         for cote in "lr":
             sg = (1.0 if avant else -1.0) * (1.0 if cote == "l" else -1.0)
-            ext = np.column_stack([sg * x_ext(np.concatenate([zj, zb[1:]])), np.concatenate([zj, zb[1:]])])
+            xe = gaussian_filter1d(x_ext(np.concatenate([zj, zb[1:]])), 1.6, mode="nearest")        # une hanche ronde, sans bosse
+            ext = np.column_stack([sg * xe, np.concatenate([zj, zb[1:]])])
             itj = np.column_stack([-sg * x_int(zj), zj])
             cen = np.column_stack([-sg * x_int(zb), zb])
             itj[-1] = cen[0]
