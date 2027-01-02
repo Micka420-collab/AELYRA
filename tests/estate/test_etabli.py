@@ -52,7 +52,7 @@ for (const s of steps) {
   const bag = Object.fromEntries(Object.entries(x.bag).sort()), gear = Object.keys(bag).filter(i => data.gear[split(i)[0]]).sort();
   const views = { steps: Object.fromEntries(gear.map(i => [i, seen(() => game.step(i))])), threads: gear.map(i => game.threads(i)), dearest: gear.map(i => game.dearest(i)), holds: x.city ? Object.values(data.recipes).slice(0, 40).map(r => game.hold(r)) : null };
   out.push(JSON.stringify({ said, left: draws.length, state: { gold: x.gold, bag, made: x.made, open: x.open, works: game.left(), fame: x.fame, firsts: Object.keys(x.firsts).filter(f => x.firsts[f][0] === "moi").sort(), esteem: x.esteem, swaps: x.city ? game.swaps(x.city) : null,
-    known: Object.keys(x.known).sort(), tries: game.triesLeft(), notes: x.notes, people: x.people, hung: x.hung, fee: game.feeBps(), views, board: Object.fromEntries(Object.values(x.orders).map(r => [r.id, [r.qty, game.why(r)]])), mine } }));
+    known: Object.keys(x.known).sort(), tries: game.triesLeft(), notes: x.notes, people: x.people, hung: x.hung, fee: game.feeBps(), sold: game.sold(), views, board: Object.fromEntries(Object.values(x.orders).map(r => [r.id, [r.qty, game.why(r)]])), mine } }));
 }
 process.stdout.write("[" + out + "]");
 """
@@ -275,7 +275,7 @@ class Played:
         return json.loads(json.dumps({
             "gold": w.gold[ME], "bag": dict(sorted((i, n) for (who, i), n in w.items.items() if who == ME and n)), "made": mine(g.workshop.made), "open": row and {k: v for k, v in row.items() if k != "id"}, "works": g.careful.left(ME),
             "fame": mine(g.careful.fame), "firsts": sorted(f for f, (who, _) in g.workshop.firsts.items() if who == ME), "esteem": mine(g.stalls.esteem), "swaps": self.city and g.stalls.left(ME, self.city),
-            "known": sorted(mine(g.lost.known)), "tries": g.lost.left(ME), "notes": mine(g.lost.notes), "people": g.signs.people.get(ME, 0), "hung": g.signs.hung.get(ME), "fee": g.market.fee_bps(ME), "views": views,
+            "known": sorted(mine(g.lost.known)), "tries": g.lost.left(ME), "notes": mine(g.lost.notes), "people": g.signs.people.get(ME, 0), "hung": g.signs.hung.get(ME), "fee": g.market.fee_bps(ME), "sold": g.market.sales(ME), "views": views,
             "board": {oid: [r["qty"], self.why(r)] for oid, r in g.orders.open.items() if r["owner"] != ME}, "mine": {k: [r["qty"], w.gold["o:" + oid], w.count("o:" + oid, self.out(r))] for k, oid in self.mine.items() if (r := g.orders.open.get(oid))}}))
 
     def why(self, row):
@@ -350,7 +350,7 @@ class EtabliTest(unittest.TestCase):
         if kind in ("dearest", "purse") and len(calls) == RULES.crafts["orders"]["open_max"]:
             p.do("order.cancel", {"mine": next(k for k, oid in p.mine.items() if oid in calls)}, 4)      # une place pour la commande à venir
         if kind == "quantity":
-            n = rng.choice((0, -1, 11, 51, 201, 10 ** 9))
+            n = rng.choice((0, -1, 11, 51, 100, 201, 10 ** 9))
             ask = rng.choice((("craft.make", r["id"], n), ("work.start", r["id"], n), ("forge.undo", rng.choice(gear), n), ("stall.swap", rng.choice(list(g.stalls.today(at))), n), ("order.seek", some, n, 5, None),
                               ("order.seek", some, 1, n, None), ("order.make", r["id"], n, 1, None), ("order.make", r["id"], 1, n, None), ("order.fill", next(iter(g.orders.open), "rien"), n, 5, 4)))
         elif kind == "unknown":
@@ -439,7 +439,7 @@ class EtabliTest(unittest.TestCase):
         if command == "order.fill":
             rows = [(oid, r) for oid, r in g.orders.open.items() if r["owner"] != ME]
             oid, row = rng.choice(rows or [("rien", {"qty": 1, "price": 1})])
-            return command, oid, min(max(1, row["qty"]), rng.choice((1, 3))), row["price"] + (rng.random() < .05), rng.choice((4, 4, 0))
+            return command, oid, min(max(1, row["qty"]), rng.choice((1, 3))), row["price"] + (rng.random() < .05), rng.choice((4, 4, 0, -1))
         names = [k for k, oid in p.mine.items() if oid in g.orders.open] or list(p.mine)
         return command, {"mine": rng.choice(names or ["rien"])}, rng.choice((4, 4, 0))
 
@@ -531,6 +531,11 @@ class EtabliTest(unittest.TestCase):
             p.until(at)
             p.do(*ask)
             self.assertEqual("ok" in p.want[-1]["said"], ok, (at, ask, p.want[-1]["said"]))
+        p.until(24 * 7 * 5)                                                                        # une vente au tout début d'une semaine, dont la part du port tombe à un centième près
+        p.grant(0, {"last_name": 1})
+        gold = p.w.gold[ME]
+        p.do("order.fill", p.post("c:client6", "order.seek", "last_name", 1, 14967, None), 1, 14967, -1)      # sur place, le chemin ne coûte rien, quoi qu'on annonce
+        self.assertEqual((p.w.gold[ME] - gold, p.want[-1]["state"]["sold"]), (14967 - 450, 1))
         self.replay(p)
 
     def test_every_hunt_of_the_page_comes_from_the_loot_tables(self):

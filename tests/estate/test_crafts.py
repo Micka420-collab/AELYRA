@@ -160,6 +160,17 @@ class TemperTest(Crafts):
         self.assertEqual(usual(rare) - usual(temper.split(rare)[0]), RULES.items[rare]["tempered_gold"] * RULES.economy["market_hold"]["reference_mult"])
 
 
+class SkillTest(Crafts):
+    def test_a_beginner_learns_at_the_fifth_recipe(self):
+        """Personne ne commence avec une recette d'avance."""
+        self.assertEqual([self.shop.skill(C, t) for t in self.g.signs.trades], [1] * 4)
+        easy = next(r for r in RULES.recipes.values() if r["min_skill"] == 1)
+        for n in range(1, 6):
+            self.give(C, *((i["item_id"], i["qty"]) for i in easy["inputs"]))
+            self.do(C, "craft.make", easy["id"], 1)
+            self.assertEqual((self.shop.made[(C, easy["profession"])], self.shop.skill(C, easy["profession"])), (n, 1 + (n == 5)))
+
+
 class CarefulTest(Crafts):
     def ready(self, who=A, recipe="r_tide_bath", count=1, level=5):
         r = RULES.recipes[recipe]
@@ -351,6 +362,14 @@ class StallTest(Crafts):
         for c in PLACE:
             rows = self.stalls.today(c).values()
             self.assertEqual((sum("esteem" not in r for r in rows), sum("esteem" in r for r in rows)), (3, 1))
+
+    def test_the_counters_change_at_midnight_exactly(self):
+        def at(hour):
+            self.w.now = hour
+            return [tuple(self.stalls.today(c)) for c in PLACE]
+        for day in range(960, 1080, 24):
+            self.assertEqual(at(day), at(day + 23.5))
+            self.assertNotEqual(at(day), at(day + 24))
 
     def pick(self, city="city_orea", asked=False):
         return next(r for r in self.stalls.today(city).values() if ("esteem" in r) is asked)
@@ -554,6 +573,13 @@ class OrderTest(Crafts):
         self.assertEqual([(r["yours"], r["why"]) for r in self.orders.board(B) + self.orders.board(C)], [(False, "")] * 2)
         self.do(C, "order.fill", oid, 1, 14)
         self.assertEqual((self.orders.board(B), self.orders.board(A)), ([], []))
+
+    def test_what_waits_for_you_comes_first(self):
+        for_all = self.do(A, "order.seek", self.ITEM, 1, 14)
+        self.w.advance(1)
+        for_b = self.do(A, "order.seek", self.ITEM, 1, 14, B)
+        self.assertEqual([x["id"] for x in self.orders.board(B)], [for_b, for_all], "sa commande d'abord, même moins pressée")
+        self.assertEqual([x["id"] for x in self.orders.board(C)], [for_all, for_b])
 
     def test_the_same_words_for_every_impossible_name(self):
         """Inconnu, soi-même, son second personnage ou quelqu'un qui bloque : une seule réponse, pour qu'un blocage ne se devine pas."""

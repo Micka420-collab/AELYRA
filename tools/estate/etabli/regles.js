@@ -199,7 +199,7 @@ class Atelier {
   feePct(city) { return this._best(city, "fee_pct", 100); }
   _used() { const [day, done, helped] = this.s.used; return day === this.day ? [done, { ...helped }] : [0, {}]; }
   swaps(city) { return Math.max(0, this.c.stalls.swaps_per_day + this._best(city, "swaps", 0) - this._used()[0]); }
-  _stall(city) { need(city && this.here() === city, "Ce comptoir n’est pas ici"); return city; }
+  _stall(city) { need(this.c.stalls.cities[city] && this.here() === city, "Ce comptoir n’est pas ici"); return city; }
   swap(id, times) {
     const city = this._stall(this.stallOf[id]), row = this.today(city).find(r => r.id === id);
     need(row, "Ce troc n’est pas proposé aujourd’hui");
