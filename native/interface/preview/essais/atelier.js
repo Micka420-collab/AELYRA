@@ -78,13 +78,13 @@ export default {
     boite.innerHTML = `<label for="lieu">Où es-tu ?</label><select id="lieu" style="width:100%;min-height:40px;margin:4px 0 10px;font:inherit;background:#0b2f34;color:inherit;border:1px solid #67d8c480;border-radius:8px"></select>
       <div class="rang"><button id="caisse">Recevoir une caisse de matières</button><button id="maitre">Apprendre tous les métiers</button></div>
       <div class="rang"><button id="ami"></button><button id="passe">Un titan voisin passe, 3 h</button></div><div class="rang"><button id="jour">Un jour passe</button></div>`;
-    const q = s => boite.querySelector(s), lieu = q("#lieu"), fait = (nom, texte, ...args) => { this.faits[nom].call(this, jeu, ...args); jeu.montrer(); jeu.dire(texte); };
+    const q = s => boite.querySelector(s), lieu = q("#lieu"), ami = q("#ami"), fait = (nom, texte, ...args) => { this.faits[nom].call(this, jeu, ...args); jeu.montrer(); jeu.dire(texte); };
     lieu.append(...this.villes.map(v => new Option(v.name, v.zone_ids[0])), new Option("Sur la route", "route"));
-    this.dire = () => { lieu.value = this.villes.find(v => v.id === jeu.monde.ville)?.zone_ids[0] ?? "route"; q("#ami").textContent = this.ami ? "Ton groupe quitte Aumelin" : "Un ami t’attend à Aumelin"; };
+    this.dire = () => { lieu.value = this.villes.find(v => v.id === jeu.monde.ville)?.zone_ids[0] ?? "route"; ami.textContent = this.ami ? "Ton groupe quitte Aumelin" : "Un ami t’attend à Aumelin"; };      // gardés à part : `revenir` passe avant que ce panneau soit reposé dans la page
     lieu.onchange = () => fait("voyage", "Te voilà ailleurs.", lieu.value);
     q("#caisse").onclick = () => fait("caisse", "Quarante pièces de chaque matière rejoignent ton sac.", 40);
     q("#maitre").onclick = () => { for (const t of METIERS) this.a.s.made[t] = Math.max(this.a.s.made[t] || 0, 130); this.revenir(jeu); jeu.montrer(); jeu.dire("Tes quatre métiers sont au niveau 6."); };
-    q("#ami").onclick = () => fait("ami", this.ami ? "Tu es seul de ton groupe." : "À deux, la dernière trempe coûte moitié moins.", !this.ami);
+    ami.onclick = () => fait("ami", this.ami ? "Tu es seul de ton groupe." : "À deux, la dernière trempe coûte moitié moins.", !this.ami);
     q("#passe").onclick = () => { const autre = this.villes.find(v => v.id !== jeu.monde.ville && !this.a.near(v.id)); if (jeu.monde.ville && autre) fait("croisement", `${autre.name} passe tout près : ses maîtres sont à portée.`, autre.id, 3); else jeu.dire("Personne ne passe par ici."); };
     q("#jour").onclick = () => { jeu.avancer(86400); jeu.dire("Un jour a passé."); };
     this.dire();
