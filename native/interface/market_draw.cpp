@@ -373,9 +373,7 @@ Detail Market::describe(const std::string& id) const {
     if (item.item_level) d.facts.push_back({"Niveau de l’objet", number(item.item_level), 0});
     std::vector<std::string> uses;
     for (auto& [key, r] : rules_.recipes) for (auto& n : r.needs) if (n.first == id) uses.push_back(catalog_.item(r.item).name);
-    const size_t more = uses.size() > 4 ? uses.size() - 3 : 0;                   // au-delà de quatre : trois noms, et combien d'autres
-    if (more) uses.resize(3);
-    if (!uses.empty()) d.text = "Sert à fabriquer : " + join(uses) + (more ? " et " + number(static_cast<long long>(more)) + " autres." : ".");
+    for (const std::string& line : {item.text, uses.empty() ? "" : "Sert à fabriquer : " + several(uses) + ".", item.origin}) if (!line.empty()) d.text += (d.text.empty() ? "" : "\n") + line;
     if (item.min_level > level_) d.warning = "Trop haut pour toi : tu es au niveau\u00A0" + number(level_) + ".";
     return d;
 }
@@ -414,7 +412,7 @@ void Market::draw_choice() {
         }
         if (tab_ == Tab::Buy) {
             const long long way = courier(s);
-            if (!s.animal()) d.text = "Vendeur : " + s.seller + ", à " + city_name(s.city) + "." + (d.text.empty() ? "" : " ") + d.text;
+            if (!s.animal()) d.text = "Vendeur : " + s.seller + ", à " + city_name(s.city) + "." + (d.text.empty() ? "" : "\n") + d.text;
             account({{"Prix", coins(s.price), 0}, {"Coursier", way ? "depuis " + city_name(s.city) + ", " + coins(way) : s.city == city_ ? "aucun, sur place" : "aucun, villes voisines", 0}}, "Total", coins(s.price + way));
             action = "Acheter, " + coins(s.price + way);
             note = "Il te restera " + coins(gold_ - s.price - way) + ".";

@@ -294,4 +294,11 @@ std::string plural(long long n, const std::string& one, const std::string& many)
     return number(n) + "\u00A0" + (n > -2 && n < 2 ? one : many);
 }
 
+std::string several(const std::vector<std::string>& names, size_t most) {
+    const size_t shown = names.size() > most ? most - 1 : names.size();      // jamais « et 1 autre » : à ce prix, autant donner le nom
+    std::string out;
+    for (size_t i = 0; i < shown; ++i) out += (!i ? "" : i + 1 == names.size() ? " et " : ", ") + names[i];
+    return shown < names.size() ? out + " et " + number(static_cast<long long>(names.size() - shown)) + "\u00A0autres" : out;
+}
+
 }  // namespace aelyra::ui

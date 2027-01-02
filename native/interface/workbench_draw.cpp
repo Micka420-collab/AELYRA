@@ -18,7 +18,10 @@ constexpr Label kTabRows[Workbench::kTabs] = {{"", "Fabriquer", "UI/ICO_Enclume"
 constexpr Label kTradeRows[Workbench::kTrades] = {{"", "Tous les métiers", ""}, {"forge", "Forge", "UI/ICO_Enclume"}, {"woodwork", "Menuiserie", "UI/ICO_Fauteuil"}, {"alchemy", "Alchimie", "UI/ICO_Fiole"}, {"cooking", "Cuisine", "UI/ICO_Foyer"}};
 constexpr Label kMoodRows[Workbench::kMoods] = {{"calm", "", "UI/Humeur_calm"}, {"supple", "", "UI/Humeur_supple"}, {"bright", "", "UI/Humeur_bright"}, {"sulky", "", "UI/Humeur_sulky"}};
 constexpr const char* kActIcons[Workbench::kActs] = {"UI/ICO_Main", "UI/ICO_Plume", "UI/ICO_Pause", ""};      // le quatrième est le geste du métier : son icône
-constexpr double kRail = 409, kGauge = 450, kGaugeWide = 450, kMarkY = 186, kLabelY = 212, kLabelWide = 130;   // mesures de la fiche
+constexpr double kRail = 409, kGauge = 450, kGaugeWide = 450, kMarkY = 186, kLabelY = 212, kLabelWide = 130, kForMiddle = 176, kForEnd = 390, kForY = 7;   // mesures de la fiche
+constexpr double kLineAt = 56, kLineWide = 282, kCountWide[Workbench::kTabs] = {66, 0, 46, 86};      // le nom prend toute la ligne, moins « 28 fois », « 0 / 5 » ou « 12 essais » en grands caractères
+constexpr double kSheetWide = 308, kSheetShort = 410, kSheetLong = 540;
+constexpr int kNameLong = 28;
 
 const Label& trade(const std::string& id) {
     for (auto& t : kTradeRows) if (id == t.id) return t;
@@ -34,6 +37,7 @@ std::string gives(int form, int care, const char* between) {
     if (care) out += (out.empty() ? "" : between) + std::string("soin ") + signed_(care);
     return up(out);
 }
+int letters(const std::string& text) { int n = 0; for (char c : text) n += (static_cast<unsigned char>(c) & 0xC0) != 0x80; return n; }
 std::string part(long long have, long long asked) { return number(std::min(have, asked)) + " / " + number(asked); }
 std::string first_words(const std::string& text) {                 // la première phrase, sans son point
     const size_t end = text.find(". ");
@@ -109,6 +113,7 @@ void Workbench::draw_rows() {
             sub = trade(r.trade).name + (desk_.skill(r.trade) < r.skill ? ", niveau\u00A0" + number(r.skill) + " demandé" : desk_.bench().level < catalog_.item(item).min_level ? " · pour le niveau\u00A0" + number(catalog_.item(item).min_level)
                  : !dim || !lacks ? " · niveau\u00A0" + number(r.skill) : " · il manque " + plural(lacks, "matière", "matières"));
             if (good) count = number(desk_.times(r, CraftBook::kMost)) + "\u00A0fois";
+            if (good && letters(name) > kNameLong) name = catalog_.item(item).name;       // la fiche, à côté, dit combien il en sort
             if (good && !desk_.bench().done.count(r.id)) mark = "UI/ICO_Etoile";       // à portée, et jamais faite : elle rapporte
         } else if (tab_ == kTemper) {
             const int is = untemper(item).second, most = desk_.most(item);
@@ -131,7 +136,10 @@ void Workbench::draw_rows() {
         draw_back("Ligne", i, z.index(i) == z.at);
         draw_thing(w, item);
         view_.text(w + "_Nom", name); view_.style(w + "_Nom", dim ? "Eteint" : "Normal");
+        view_.size(w + "_Nom", count.empty() ? kLineWide : kLineWide - kCountWide[tab_] - 2, 30);
+        view_.place(w + "_Compte", kLineAt + kLineWide - kCountWide[tab_], -1); view_.size(w + "_Compte", kCountWide[tab_], 29);
         view_.text(w + "_Sous", sub);
+        view_.size(w + "_Sous", mark.empty() ? kLineWide : kLineWide - 28, 26);
         view_.text(w + "_Compte", count); view_.style(w + "_Compte", good ? "Assez" : "Normal");
         view_.shown(w + "_Marque", !mark.empty());
         if (!mark.empty()) view_.image(w + "_Marque", mark);
@@ -194,9 +202,10 @@ void Workbench::draw_make() {
     view_.shown("Retour_00", !trail_.empty());
     if (!trail_.empty()) {
         const Spot& from = trail_.back();
-        draw_button(view_, "Retour_00", "Revenir", true, lit("Retour", 0));
+        draw_quiet(view_, "Retour_00", "Revenir", true, lit("Retour", 0));
         view_.text("Besoin_Sous", "Pour " + catalog_.item(from.tab == kMake ? desk_.book().recipe(from.row.id)->item : from.row.id).name);
     } else view_.text("Besoin_Sous", "Pour une fois");
+    view_.place("Besoin_Sous", trail_.empty() ? kForEnd : kForMiddle, kForY);      // sans « Revenir », les mots rejoignent le bord de la colonne
     for (int i = 0; i < kNeeds; ++i) {
         const std::string w = Focus::name("Matiere", i);
         const bool on = i < int(plan->inputs.size());
@@ -206,7 +215,7 @@ void Workbench::draw_make() {
         const long long have = desk_.held(item);
         const Recipe* from = desk_.maker(item);
         const bool can_make = from && desk_.why("craft.make", {from->id, "1"}).empty();
-        draw_back("Matiere", i, false);
+        draw_back("Matiere", i, device_ == Device::Touch && focus_.on("Matiere", i));      // au doigt, rien ne survole : la matière de la fiche reste marquée
         draw_thing(w, item);
         view_.text(w + "_Nom", catalog_.item(item).name);
         view_.text(w + "_Sous", have >= qty ? "Dans ton sac : " + number(have) : have ? "Il en manque " + number(qty - have) : "Tu n’en as pas");
@@ -227,17 +236,39 @@ void Workbench::draw_make() {
     draw_note("Fabriquer_Note", quick.empty() ? "Vite et bien. De quoi en faire " + number(desk_.times(*plan, CraftBook::kMost)) + "\u00A0fois." : first_words(quick) + ".", !quick.empty());
     draw_note("Soigner_Note", open ? "Il t’attend sur l’établi." : slow.empty() ? (hold == b.holds.end() ? "" : plural(hold->second, "geste", "gestes") + ". ") + "Au pire, l’objet est ordinaire." : first_words(slow) + ".", !open && !slow.empty());
 
-    Detail d;
-    d.item = plan->item;
-    d.title = times(made.name, desk_.yields(*plan));
-    d.facts.push_back({"Dans ton sac", number(desk_.held(plan->item)), 0});
-    if (desk_.yields(*plan) > plan->qty) d.facts.push_back({"Grâce au procédé", "+" + number(desk_.yields(*plan) - plan->qty) + " chaque fois", 1});
-    draw_detail(view_, "Fiche", catalog_, &d);
-    const bool fresh = desk_.first_points() > 0 && !b.done.count(plan->id);
+    draw_sheet(*plan);
+    const bool made_here = studied() == plan->item, fresh = made_here && desk_.first_points() > 0 && !b.done.count(plan->id);
+    view_.size("Fiche", kSheetWide, made_here ? kSheetShort : kSheetLong);          // une matière a plus à raconter, et ce qui suit ne parle que de la recette
+    view_.shown("Fiche_Filet", made_here); view_.shown("Premier", made_here);
     view_.shown("Inedite", fresh);
     if (fresh) view_.text("Inedite_Texte", "Jamais faite : la première fois rapporte " + plural(desk_.first_points(), "point", "points") + ".");
     const craft::First* name = desk_.first("master:" + plan->id);
     view_.text("Premier_Texte", !name ? "Personne n’en a encore fait un chef-d’œuvre." : "Premier chef-d’œuvre : " + (name->mine ? std::string("toi") : name->who) + ", " + moment(name->at, now_) + ".");
+}
+
+// L'objet de la recette, ou la matière que l'on regarde : ce qu'elle fait, d'où elle vient, à quoi d'autre elle sert.
+void Workbench::draw_sheet(const Recipe& plan) {
+    const std::string id = studied();
+    const ItemInfo& item = catalog_.item(id);
+    const bool made = id == plan.item;
+    const long long have = desk_.held(id);
+    Detail d;
+    d.item = id;
+    d.facts.push_back({"Dans ton sac", number(have), 0});
+    if (made) {
+        d.title = times(item.name, desk_.yields(plan));
+        if (desk_.yields(plan) > plan.qty) d.facts.push_back({"Grâce au procédé", "+" + number(desk_.yields(plan) - plan.qty) + " chaque fois", 1});
+    } else for (auto& [asked, qty] : plan.inputs) if (asked == id) d.facts.push_back({"Il en faut", number(qty), have < qty ? -1 : 0});
+    if (item.price > 0) d.facts.push_back({"Valeur", gold(item.price), 0});
+
+    std::vector<std::pair<int, std::string>> uses;                // les recettes les plus faciles d'abord
+    for (auto& [key, r] : desk_.book().recipes()) for (auto& need : r.inputs) if (need.first == id && key != plan.id) uses.push_back({r.skill, catalog_.item(r.item).name});
+    std::sort(uses.begin(), uses.end());
+    std::vector<std::string> names;
+    for (auto& u : uses) names.push_back(u.second);
+    const std::string serves = names.empty() ? "" : (made ? "Sert à fabriquer : " : "Sert aussi à fabriquer : ") + several(names) + ".";
+    for (const std::string& line : {item.text, made ? std::string() : item.origin, serves}) if (!line.empty()) d.text += (d.text.empty() ? "" : "\n") + line;
+    draw_detail(view_, "Fiche", catalog_, &d);
 }
 
 // ---------------------------------------------------------------- L'ouvrage soigné
@@ -257,8 +288,8 @@ void Workbench::draw_measure(const std::string& w, const std::string& label, int
 
 void Workbench::draw_work() {
     const Work* w = desk_.work();
-    view_.shown("Ouvrage", w != nullptr);
-    view_.shown("Etabli", !w);
+    view_.shown("Ouvrage", w && !over_);
+    view_.shown("Etabli", !w && !over_);                          // l'ouvrage posé prend toute la page
     const craft::Bench& b = desk_.bench();
     if (!w) {
         view_.text("Etabli_Titre", "Rien sur l’établi");
@@ -351,7 +382,7 @@ void Workbench::draw_temper() {
     view_.text("Piece_Nom", catalog_.item(untemper(p.id).first).name);
     view_.text("Piece_Genre", catalog_.rarity(now.rarity) + " · " + catalog_.category(now.category) + (now.min_level > 1 ? " · niveau\u00A0" + number(now.min_level) : "")); view_.style("Piece_Genre", now.rarity);
     const craft::First* first = desk_.first("temper:" + untemper(p.id).first);
-    view_.text("Piece_Trempe", (is == most ? "Trempée à fond" : is ? plural(is, "trempe", "trempes") + " sur " + number(most) : "Pas encore trempée. Elle en supporte " + number(most)) + (first && is == most && first->mine ? ", la première du monde" : ""));
+    view_.text("Piece_Trempe", (is == most ? "Trempée à fond" : is ? plural(is, "trempe", "trempes") + " sur " + number(most) : "Pas encore trempée. Elle en supporte " + number(most) + ".") + (first && is == most && first->mine ? ", la première du monde" : ""));
 
     // Aujourd'hui, et après la couture que l'on regarde.
     std::vector<Fact> facts;
@@ -386,7 +417,7 @@ void Workbench::draw_steps(const std::string& item) {
         Tempering t;
         const bool open = desk_.stage(item, i + 1, t);
         draw_back("Etape", i, i == step_);
-        view_.style(w + "_Couture", i < is ? "Posee" : "Attente");
+        view_.style(w + "_Couture", i < is ? "Posee" : i == is && open ? "Prochaine" : "Attente");
         view_.text(w + "_Nom", s.name);
         view_.text(w + "_Ville", s.city);
         view_.text(w + "_Maitre", catalog_.npc(s.npc));
@@ -398,8 +429,9 @@ void Workbench::draw_steps(const std::string& item) {
     Tempering t, plain;
     std::string error;
     const bool next = ahead(t), here = step_ == is && is < most;
-    view_.text("Etape_Titre", s.name + ", à " + s.city);
-    view_.text("Etape_Texte", s.text);
+    const std::string seen = looked("Demande");                   // une matière que l'on regarde prend la place du récit, le temps de dire d'où elle vient
+    view_.text("Etape_Titre", seen.empty() ? s.name + ", à " + s.city : catalog_.item(seen).name);
+    view_.text("Etape_Texte", seen.empty() ? s.text : told(catalog_.item(seen)));
     const craft::First* first = desk_.first("temper:" + untemper(item).first);
     const bool alarm = here && !why.empty();
     draw_note("Etape_Note", alarm ? why + "." : here ? "Tout est prêt." : step_ < is ? "Cette couture est posée : elle bat " + plural(is, "fois", "fois") + ", puis se tait." : !next ? "Une pièce plus rare en supporte davantage."
@@ -414,7 +446,7 @@ void Workbench::draw_steps(const std::string& item) {
         draw_back("Demande", i, false);
         draw_thing(w, asked);
         view_.text(w + "_Nom", catalog_.item(asked).name);
-        view_.text(w + "_Sous", asked == CraftBook::kThread ? "Rendu par ce que tu défais" : desk_.maker(asked) ? "Voir sa recette" : "Laissé par un boss"); view_.style(w + "_Sous", "Normal");
+        view_.text(w + "_Sous", asked == CraftBook::kThread ? "En défaisant une pièce" : desk_.maker(asked) ? "Voir sa recette" : "Laissé par un boss"); view_.style(w + "_Sous", "Normal");
         view_.text(w + "_Compte", part(have, qty)); view_.style(w + "_Compte", have >= qty ? "Assez" : "Manque");
     }
     view_.shown("Demande_Vide", !next);
@@ -429,7 +461,7 @@ void Workbench::draw_steps(const std::string& item) {
     draw_fact(view_, "PrixLigne_00", next ? &price : nullptr);
     draw_button(view_, "Forger_01", is == most ? "Trempée à fond" : here ? "Tremper" : "Voir la prochaine", is < most && (!here || why.empty()), lit("Forger", 1));
     const std::string off = chosen().worn ? "Tu la portes : retire-la d’abord" : desk_.why("forge.undo", {item, "1"});
-    draw_button(view_, "Forger_00", "Défaire", off.empty(), lit("Forger", 0));
+    draw_quiet(view_, "Forger_00", "Défaire", off.empty(), lit("Forger", 0));
     draw_note("Defaire_Note", off.empty() ? "Rend " + times(catalog_.item(CraftBook::kThread).name, desk_.book().threads(item, error)) + ". La pièce disparaît." : off + ".", !off.empty());
 }
 
@@ -508,6 +540,16 @@ void Workbench::draw_lost() {
 
 // ---------------------------------------------------------------- L'ouvrage posé
 
+/** Ce qui a manqué pour monter d'un rang : la forme d'abord, puisque sans elle le soin ne compte pas. */
+std::string Workbench::almost() const {
+    const int lacks = ended_.need - ended_.form, rank = desk_.rank(ended_);
+    const auto& grades = desk_.book().grades();
+    if (lacks > 0) return "Il manquait " + number(lacks) + " de forme : sans elle, le soin ne compte pas.";
+    if (rank + 1 >= int(grades.size())) return "";
+    const auto& g = grades[size_t(rank + 1)];
+    return "Encore " + number(g.care - ended_.care) + " de soin, et il passait « " + desk_.grade(g.id).name + " ».";
+}
+
 void Workbench::draw_over() {
     view_.shown("Fini", over_);
     if (!over_) return;
@@ -519,8 +561,9 @@ void Workbench::draw_over() {
     view_.text("Fini_Texte", desk_.grade(result_.grade).text);
     view_.text("Fini_Rend", result_.back.empty() ? "" : "Il te reste " + piles(result_.back) + ".");
     const bool named = !engraved_ && first && first->mine;
-    view_.shown("Fini_Premier", named);
-    if (named) view_.text("Fini_Premier", "Premier chef-d’œuvre du monde : ton nom est gravé.");
+    const std::string word = named ? "Premier chef-d’œuvre du monde : ton nom est gravé." : almost();
+    view_.shown("Fini_Mot", !word.empty());
+    view_.text("Fini_Mot", word); view_.style("Fini_Mot", named ? "Premier" : "Conseil");
     draw_button(view_, "Suite_00", "Continuer", true, lit("Suite", 0));
     draw_button(view_, "Suite_01", "Recommencer", desk_.why("work.start", {result_.recipe, "1"}).empty(), lit("Suite", 1));
 }
@@ -530,7 +573,7 @@ void Workbench::draw_over() {
 void Workbench::draw_help() {
     const std::string& z = focus_.current();
     std::vector<std::pair<Act, std::string>> help;
-    const std::string verb = over_ ? (focus_.zone("Suite").at ? "Recommencer" : "Continuer") : z == "Ligne" ? "Voir" : z == "Metier" ? "Choisir" : z == "Faisable" ? "Faisables" : z == "Retour" ? "Revenir" : z == "Matiere" || z == "Demande" ? "Sa recette"
+    const std::string verb = over_ ? (focus_.zone("Suite").at ? "Recommencer" : "Continuer") : z == "Ligne" ? "Voir" : z == "Metier" ? "Choisir" : z == "Faisable" ? "Faisables" : z == "Retour" ? "Revenir" : z == "Matiere" || z == "Demande" ? (desk_.maker(asked(z, focus_.zone(z).at)) ? "Sa recette" : "")
                            : z == "Faire" ? (focus_.zone("Faire").at ? "Soigner" : "Fabriquer") : z == "Choisir" ? "Choisir" : z == "Geste" ? "Faire ce geste" : z == "Finir" ? "Poser" : z == "Etape" ? "Vers la trempe" : z == "Forger" ? (focus_.zone("Forger").at ? "Tremper" : "Défaire")
                            : z == "Parmi" ? "Poser" : z == "Place" ? "Retirer" : z == "Chercher" ? (focus_.zone("Chercher").at ? "Apprendre" : "Essayer") : "";
     if (!verb.empty() && focus_.zone(z).count) help.push_back({Act::Accept, verb});

@@ -28,6 +28,11 @@ void draw_button(View& view, const std::string& w, const std::string& text, bool
     view.style(w + "_Fond", !enabled ? (lit ? "EteintVif" : "Eteint") : lit ? "Vif" : "Normal");
 }
 
+void draw_quiet(View& view, const std::string& w, const std::string& text, bool enabled, bool lit) {
+    draw_button(view, w, text, enabled, lit);
+    view.style(w + "_Texte", enabled ? "Normal" : "Eteint");
+}
+
 void draw_tab(View& view, const std::string& w, const std::string& name, const std::string& image, bool chosen, bool lit) {
     view.text(w + "_Nom", name);
     view.image(w + "_Icone", image);
@@ -66,8 +71,9 @@ void draw_detail(View& view, const std::string& w, const Catalog& catalog, const
     std::vector<Fact> facts = d->facts;
     for (auto& f : item.facts) facts.push_back({f.first, f.second, 0});
     for (int i = 0; i < kFacts; ++i) draw_fact(view, Focus::name(w + "Ligne", i), i < int(facts.size()) ? &facts[size_t(i)] : nullptr);
-    view.shown(w + "_Texte", !d->text.empty());
-    if (!d->text.empty()) view.text(w + "_Texte", d->text);
+    const std::string text = d->text.empty() ? told(item) : d->text;
+    view.shown(w + "_Texte", !text.empty());
+    if (!text.empty()) view.text(w + "_Texte", text);
     view.shown(w + "_Alerte", !d->warning.empty());
     if (!d->warning.empty()) view.text(w + "_Alerte", d->warning);
 }

@@ -338,7 +338,7 @@ void visits(Table& t) {
             for (size_t i = 0; i < now.inputs.size() && !going; ++i) {
                 const Recipe* next = d.maker(now.inputs[i].first);
                 check(t.click("Matiere", int(i)).empty(), "regarder une matière ne demande rien");
-                if (!next) { ++raw; check(t.told(t.c.catalog.item(now.inputs[i].first).name + " ne se fabrique pas : cela se trouve"), "une matière brute le dit"); continue; }
+                if (!next) { ++raw; check(t.told(t.c.catalog.item(now.inputs[i].first).name + " ne se fabrique pas : sa fiche dit où en trouver") && v.focus().on("Matiere", int(i)), "une matière brute le dit"); continue; }
                 check(v.chosen().id == next->id && on(v, "Retour_00") && text(v, "Besoin_Sous").find(spaced(t.c.catalog.item(now.item).name)) != std::string::npos, "la recette de " + now.inputs[i].first);
                 path.push_back(next->id);
                 going = true;
@@ -361,11 +361,100 @@ void visits(Table& t) {
     const int step = v.step();
     for (int i = 0; i < v.focus().zone("Demande").count; ++i) {
         t.click("Demande", i);
-        if (v.page() == Workbench::kTemper) { check(!text(v, "Avis").empty(), "un composant laissé par un boss le dit"); continue; }
+        if (v.page() == Workbench::kTemper) { check(text(v, "Avis").find("sa fiche dit où en trouver") != std::string::npos && text(v, "Etape_Texte").size() > 40, "un composant qui ne se fabrique pas dit d'où il vient : " + text(v, "Etape_Texte")); continue; }
         check(v.page() == Workbench::kMake && on(v, "Retour_00"), "la recette du composant");
         v.act(Act::Back);
         check(v.page() == Workbench::kTemper && v.chosen() == piece && v.step() == step && v.focus().on("Demande"), "et retour à la trempe");
     }
+}
+
+// À la trempe, le récit de la ville laisse la place à la matière que l'on regarde, puis reprend.
+void asked_sheets(Table& t) {
+    Workbench& v = t.v;
+    const CraftDesk& d = t.desk();
+    t.enter(t.rich(t.world("à Oréa")));
+    v.turn(Workbench::kTemper);
+    int seen = 0;
+    for (int s = 0; s < Workbench::kSteps; ++s) {
+        v.mouse(Mouse::Click, Focus::name("Etape", s));
+        const std::string tale = text(v, "Etape_Texte"), title = text(v, "Etape_Titre");
+        Tempering next;
+        if (!d.stage(v.chosen().id, s + 1, next)) continue;
+        for (int i = 0; i < v.focus().zone("Demande").count; ++i) {
+            const auto shown = [&] {                              // au clavier, le chemin passe par d'autres villes : c'est la matière de celle où l'on arrive
+                Tempering here;
+                if (!d.stage(v.chosen().id, v.step() + 1, here) || i >= int(here.asks.size())) return false;
+                const ItemInfo& raw = t.c.catalog.item(here.asks[size_t(i)].first);
+                return text(v, "Etape_Titre") == spaced(raw.name) && text(v, "Etape_Texte") == spaced(told(raw));
+            };
+            v.mouse(Mouse::Enter, Focus::name("Demande", i));
+            check(shown() && !text(v, "Etape_Texte").empty(), "la matière demandée se présente : " + text(v, "Etape_Titre"));
+            v.mouse(Mouse::Leave, Focus::name("Demande", i));
+            check(text(v, "Etape_Titre") == title && text(v, "Etape_Texte") == tale, "puis la ville reprend la parole");
+            check(t.reach("Demande", i) && shown(), "au clavier aussi");
+            check(t.reach("Etape", s) && text(v, "Etape_Texte") == tale, "et retour à la ville");
+            ++seen;
+        }
+    }
+    check(seen > 10, "des matières regardées à la trempe : " + std::to_string(seen));
+}
+
+// La fiche raconte l'objet de la recette, ou la matière que l'on regarde : à la souris, au clavier et au doigt.
+void sheets(Table& t) {
+    Workbench& v = t.v;
+    const CraftDesk& d = t.desk();
+    const Catalog& book = t.c.catalog;
+    t.enter(t.world("à Oréa"));
+    const auto fact = [&](const std::string& label) { for (int i = 0; i < kFacts; ++i) { const std::string w = Focus::name("FicheLigne", i); if (on(v, w) && text(v, w + "_Nom") == label) return text(v, w + "_Valeur"); } return std::string(); };
+    const auto shows = [&](const std::string& item, const std::string& how) {
+        const ItemInfo& i = book.item(item);
+        const std::string body = on(v, "Fiche_Texte") ? text(v, "Fiche_Texte") : "", at = v.chosen().id + ", " + how + ", " + item;
+        check(starts(text(v, "Fiche_Nom"), spaced(i.name)), at + " : la fiche est la sienne, « " + text(v, "Fiche_Nom") + " »");
+        check(body.find(spaced(i.text)) != std::string::npos, at + " : ce qu'il fait");
+        check(fact("Dans ton sac") == number(d.held(item)), at + " : combien j'en ai");
+        int lines = 0;
+        for (int k = 0; k < kFacts; ++k) lines += on(v, Focus::name("FicheLigne", k));
+        for (auto& f : i.facts) check(!fact(spaced(f.first)).empty(), at + " : la ligne « " + f.first + " » tient parmi les autres, " + number(lines));
+        return body;
+    };
+    int explained = 0, found = 0;
+    for (auto& [id, r] : d.book().recipes()) {
+        v.show_recipe(id);
+        const std::string product = shows(r.item, "ouverte");
+        explained += !product.empty() || !book.item(r.item).facts.empty();
+        check(fact("Il en faut").empty(), id + " : l'objet que l'on fait ne se demande pas");
+        for (size_t i = 0; i < r.inputs.size(); ++i) {
+            const auto& [item, qty] = r.inputs[i];
+            const std::string w = Focus::name("Matiere", int(i));
+            v.mouse(Mouse::Enter, w);
+            const std::string body = shows(item, "survolée");
+            check(fact("Il en faut") == number(qty) && !on(v, "Premier") && !on(v, "Inedite"), id + " : combien il en faut, et rien de la recette sous la fiche de " + item);
+            check(!book.item(item).origin.empty() && body.find(spaced(book.item(item).origin)) != std::string::npos, id + " : d'où vient " + item);
+            check(body.find(spaced("Sert aussi à fabriquer : " + book.item(r.item).name)) == std::string::npos, id + " : ne se cite pas elle-même");
+            ++found;
+            if (i == 0) t.look("fiche d'une matière");
+            v.mouse(Mouse::Leave, w);
+            shows(r.item, "quittée des yeux");
+            check(on(v, "Premier"), id + " : le premier chef-d'œuvre, sous la fiche de l'objet");
+        }
+        v.act(Act::Right); v.act(Act::Up);                       // de la liste aux boutons, puis à la dernière matière
+        check(v.focus().on("Matiere"), id + " : les flèches mènent aux matières");
+        shows(r.inputs[size_t(v.focus().zone("Matiere").at)].first, "choisie au clavier");
+        v.act(Act::Left);
+        shows(r.item, "revenue à la liste");
+    }
+    check(explained > 100 && found > 250, "des fiches qui disent quelque chose : " + std::to_string(explained) + ", " + std::to_string(found));
+    // Au doigt, rien ne survole : toucher une matière suffit, et elle reste marquée.
+    v.device(Device::Touch);
+    v.show_recipe("r_tide_bath");
+    const Recipe& bath = *d.book().recipe("r_tide_bath");
+    for (size_t i = 0; i < bath.inputs.size(); ++i) if (!d.maker(bath.inputs[i].first)) {
+        t.click("Matiere", int(i));
+        shows(bath.inputs[i].first, "touchée");
+        check(style(v, Focus::name("Matiere", int(i)) + "_Fond") == "Choisi", "la matière touchée reste marquée");
+        t.look("matière touchée");
+    }
+    v.device(Device::Keyboard);
 }
 
 void filters(Table& t) {
@@ -470,7 +559,7 @@ void working(Table& t) {
     check(t.click("Faire", 1).empty() && v.page() == Workbench::kWork, "« Voir l'ouvrage » y revient sans rien demander");
 
     // Un geste à la fois : ce que l'on vise se voit avant, et rien ne part deux fois.
-    int moves = 0;
+    int moves = 0, short_form = 0, short_care = 0, tops = 0;
     for (int round = 0; round < 12; ++round) {
         Work now = w;
         now.recipe = round % 3 ? w.recipe : "r_quay_stew";
@@ -515,6 +604,13 @@ void working(Table& t) {
             if (now.hold > 0) { check(!v.finished() && v.focus().on("Geste", 0) == (v.focus().zone("Geste").at == 0), "l'ouvrage continue"); continue; }
             check(v.finished() && on(v, "Fini") && v.focus().on("Suite", 0), "le dernier geste montre le résultat");
             check(text(v, "Fini_Rang") == spaced(up(d.grade(o.grade).name)) && starts(text(v, "Fini_Nom"), spaced(t.c.catalog.item(o.item).name)), "le rang et l'objet annoncés : " + text(v, "Fini_Rang"));
+            const auto& ranks = d.book().grades();
+            const int lacks = turn.work.need - turn.work.form;
+            const size_t above = size_t(d.rank(turn.work)) + 1;
+            const std::string said = lacks > 0 ? "Il manquait " + number(lacks) + " de forme : sans elle, le soin ne compte pas." : above == ranks.size() ? "" : "Encore " + number(ranks[above].care - turn.work.care) + " de soin, et il passait « " + d.grade(ranks[above].id).name + " ».";
+            check(on(v, "Fini_Mot") == !said.empty() && (said.empty() || text(v, "Fini_Mot") == spaced(said)), "ce qui a manqué pour le rang d'après : " + text(v, "Fini_Mot"));
+            check(!on(v, "Etabli") && !on(v, "Ouvrage"), "et rien derrière la carte");
+            short_form += lacks > 0; short_care += lacks <= 0 && above < ranks.size(); tops += above == ranks.size();
             t.look("ouvrage posé");
         }
         // Le résultat se referme par Entrée, par Échap, par un clic à côté, ou en partant ailleurs.
@@ -528,7 +624,7 @@ void working(Table& t) {
         check(!v.finished() && !on(v, "Fini") && !v.closing() && v.focus().zone(v.focus().current()).count > 0, "le résultat se referme");
         t.look("après l'ouvrage");
     }
-    check(moves > 60, "des ouvrages menés au bout : " + std::to_string(moves) + " gestes");
+    check(moves > 60 && short_form && short_care, "des ouvrages menés au bout : " + std::to_string(moves) + " gestes, " + std::to_string(short_form) + " sans la forme, " + std::to_string(short_care) + " à court de soin, " + std::to_string(tops) + " chefs-d'œuvre");
 
     // Poser trop tôt se confirme, et « Continuer » est le choix de départ.
     t.enter(with(idle, &w));
@@ -552,7 +648,7 @@ void working(Table& t) {
         name.set("nom", word("Nérissane")); name.set("moi", yes()); name.set("le", amount(t.c.data["heure"].num()));
         after.find("premieres")->set("master:" + full.recipe, name);
         t.enter(after);
-        check(v.finished() == stay && (stay ? on(v, "Fini_Premier") : text(v, "Avis").find("posé") != std::string::npos && v.page() == Workbench::kTemper), "le premier chef-d'œuvre du monde"); t.look("chef-d'œuvre");
+        check(v.finished() == stay && (stay ? text(v, "Fini_Mot").find("Premier chef-d’œuvre") == 0 : text(v, "Avis").find("posé") != std::string::npos && v.page() == Workbench::kTemper), "le premier chef-d'œuvre du monde"); t.look("chef-d'œuvre");
         if (!stay) continue;
         v.act(Act::Right); v.act(Act::Accept);
         check(!v.finished() && v.dialog().open && is(t.yes_to(), "work.start", {full.recipe, "1"}), "recommencer le même");
@@ -833,6 +929,7 @@ void workbench(const Case& c) {
     keyboard(t);
     making(t);
     visits(t);
+    sheets(t); asked_sheets(t);
     filters(t);
     working(t);
     tempering(t);

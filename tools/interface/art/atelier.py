@@ -1,8 +1,8 @@
 """AELYRA • images de l'Atelier : les quatre humeurs de la matière et les cinq coutures de trempe.
 
 Les humeurs se lisent comme le temps qu'il fait : une eau qui dort, une brise, un plein soleil, un orage. Chacune a sa silhouette,
-pour se reconnaître sans sa couleur. Les coutures sont de vrais fils dans l'acier, et chacune raconte son geste : la marée de Faufiline,
-le midi d'Horodatin, les onze nœuds de Tiendebout, l'unique coup d'Enclumine, les deux fils de Tasselise.
+pour se reconnaître sans sa couleur. Les coutures sont de vrais fils dans l'acier : le point, les mesures et la couleur de chacune
+viennent de coutures.py, et ce sont ceux que les armes portent une fois trempées.
 
     python atelier.py --kit <dossier du kit> --sortie DOSSIER
     python atelier.py --kit … --sortie DOSSIER --livrer DESTINATION
@@ -16,11 +16,18 @@ import numpy as np
 
 import pieces
 from pieces import astre, cerner, cercle, dorer, fil, fuseau, galber, lisse, planche, plaque, tige
+from coutures import PALIERS, PAS, RUBAN, ecran, nacre, point as maille
 from traces import arrondi
 
+
+def coeur(teinte):
+    """Au milieu du fil, la lumière blanchit."""
+    return tuple(round(c + (255 - c) * .72) for c in teinte)
+
+
 # Lumière de chaque fil : la gaine, puis le cœur, presque blanc.
-FILS = dict(marine=((40, 168, 214), (214, 248, 255)), noon_gold=((255, 190, 60), (255, 250, 222)), pale_hemp=((214, 190, 130), (255, 246, 220)), ember=((255, 92, 24), (255, 238, 184)),
-            twin_pearl=((226, 120, 232), (255, 222, 255)))
+FILS = {nom: (ecran(couleur), coeur(ecran(couleur))) for nom, _, couleur, _ in PALIERS}
+SECONDE = ecran(PALIERS[-1][3])
 AJOUTS = (*(f"Humeur_{h}" for h in ("calm", "supple", "bright", "sulky")), *(f"Couture_{f}" for f in FILS))
 
 
@@ -117,66 +124,60 @@ def damas(traits, graine):
     return f
 
 
-def point(x0, y0, x1, y1, r):
-    """Un point de couture : il sort d'un trou, passe sur l'acier et replonge."""
-    return [(x0, y0), ((2 * x0 + x1) / 3, (2 * y0 + y1) / 3), ((x0 + 2 * x1) / 3, (y0 + 2 * y1) / 3), (x1, y1)], ((0, r * .5), (.22, r), (.78, r), (1, r * .5))
+CM = 5.2                                                          # points d'écran pour un centimètre d'arme
+COTE = 4                                                          # points cousus de part et d'autre du milieu : neuf en tout
+BOUTS = ((0, .5), (.16, 1.), (.84, 1.), (1, .5))                  # un fil se pince là où il entre dans l'acier
 
 
-def maree():
-    """Points devant, posés sur une houle : la lame a passé une marée dans l'eau."""
-    y = lambda x: MILIEU + 2.5 * math.sin((x - CENTRE) / 40 * 2 * math.pi)
-    return [point(x, y(x), x + 8.4, y(x + 8.4), 1.2) for x in CENTRE - 4.2 + 12 * np.arange(-5.5, 6)]
+def rangee(palier):
+    """La rangée entière, en points d'écran : chaque brin avec son épaisseur, puis les perles."""
+    brins, perles = maille(palier)
+    ou = lambda k, x, y: (CENTRE + (k * PAS + x) * CM, MILIEU - y * CM)
+    places = range(-COTE, COTE + 1)
+    fils = [([ou(k, *q) for q in courbe], r * CM) for k in places for courbe, r in brins]
+    if palier == 4:                                               # le premier sommet du chevron n'a pas de voisin pour le barrer
+        fils.append(([ou(-COTE - 1, *q) for q in brins[-1][0]], brins[-1][1] * CM))
+    return fils, [(*ou(k, x, y), r * CM) for k in places for x, y, r in perles]
 
 
-def midi():
-    """Une ligne droite et ses heures : la plus haute est au milieu, et n'a pas d'ombre."""
-    heures = [point(CENTRE + 10.4 * k, MILIEU - 4.2 + .36 * abs(k), CENTRE + 10.4 * k, MILIEU + 4.2 - .36 * abs(k), .95) for k in range(-6, 7) if k]
-    return [([(9, MILIEU), (56, MILIEU), (104, MILIEU), (151, MILIEU)], ((0, .2), (.5, 1.), (1, .2))), *heures]
+def fils(palier):
+    return [(q, tuple((t, r * e) for t, e in BOUTS)) for q, r in rangee(palier)[0]]
 
 
-def noeuds():
-    """Onze nœuds, comptés à voix haute."""
-    return [CENTRE + 12.6 * k for k in range(-5, 6)]
+def depasser(q, r):
+    """Le même brin, un peu plus long : ses deux bouts plongent dans les trous."""
+    (x0, y0), (x1, y1), (x2, y2), (x3, y3) = q[0], q[1], q[-2], q[-1]
+    m, n = r / math.hypot(x1 - x0, y1 - y0), r / math.hypot(x3 - x2, y3 - y2)
+    return [(x0 - (x1 - x0) * m, y0 - (y1 - y0) * m), *q[1:-1], (x3 + (x3 - x2) * n, y3 + (y3 - y2) * n)]
 
 
-def tours():
-    """Un nœud : quatre tours serrés, et le tonneau qu'ils font."""
-    return [([(x + d - .5, MILIEU - h), (x + d - .17, MILIEU - h / 3), (x + d + .17, MILIEU + h / 3), (x + d + .5, MILIEU + h)], ((0, .6), (.2, .92), (.8, .92), (1, .6)))
-            for x in noeuds() for d, h in ((-2.55, 2.7), (-.85, 3.5), (.85, 3.5), (2.55, 2.7))]
+def tordu(q, r, phase, tours=2.5):
+    """Un des deux torons d'une ficelle qui suit le segment `q`."""
+    (x0, y0), (x1, y1) = q
+    l, n = math.hypot(x1 - x0, y1 - y0), 36
+    nx, ny = (y0 - y1) / l, (x1 - x0) / l
+    onde = [r * .46 * math.sin(math.tau * tours * i / n + phase) for i in range(n + 1)]
+    return [(x0 + (x1 - x0) * i / n + nx * o, y0 + (y1 - y0) * i / n + ny * o) for i, o in enumerate(onde)]
 
 
-def corde():
-    x = np.arange(8., 152.2, .8)
-    return [([(u, MILIEU + .9 * math.sin((u - CENTRE) * 1.3 + p)) for u in x], ((0, .3), (.02, .95), (.98, .95), (1, .3))) for p in (0, math.pi)]
-
-
-def eclair():
-    """Un seul coup : il entre au milieu et court dans la lame jusqu'aux deux bouts."""
-    alea, out = np.random.default_rng(12), []
-    for sens in (-1, 1):
-        ligne = [(float(CENTRE), float(MILIEU))]
-        while 11 < ligne[-1][0] < 149:
-            x, y = ligne[-1]
-            ligne.append((x + sens * alea.uniform(3.4, 6.6), float(np.clip(MILIEU + (-1) ** len(ligne) * alea.uniform(.5, 2.8) * (1 - abs(x - CENTRE) / 95), 5, 15))))
-        out.append((ligne, ((0, 2.1), (.35, 1.1), (1, .12))))
-        for k in (2, 5, 8, 11):
-            x, y = ligne[k]
-            haut = -1 if y < MILIEU else 1
-            out.append(([(x, y), (x + sens * 3., y + haut * 1.5), (x + sens * 5., y + haut * 3.4)], ((0, .75), (1, .08))))
+def teintes(palier=5):
+    """La broderie, coupée là où la nacre change de teinte : (les fils, les perles) de la première, puis de la seconde."""
+    dit = lambda x: nacre((x - CENTRE) / CM + RUBAN * 1.5)        # une teinte au milieu, l'autre aux deux bouts
+    out = [([], []), ([], [])]
+    brins, perles = rangee(palier)
+    for q, r in brins:
+        for bon in (True, False):
+            bout = []
+            for p in [*q, None]:
+                if p and dit(p[0]) == bon:
+                    bout.append(p)
+                elif bout:
+                    if len(bout) > 1:
+                        out[not bon][0].append((bout, r))
+                    bout = []
+    for x, y, r in perles:
+        out[dit(x)][1].append((x, y, r))
     return out
-
-
-PAS = 23.4                                                        # d'une perle à l'autre
-
-
-def brin(sens):
-    """Un des deux fils : ils se croisent, et ne se lâchent plus."""
-    x = np.arange(CENTRE - 3 * PAS, CENTRE + 3 * PAS + .1, 1.17)
-    return [([(u, MILIEU + sens * 3.9 * math.sin((u - CENTRE) / PAS * math.pi)) for u in x], 1.1)]
-
-
-def perles():
-    return [(CENTRE + PAS * k, 3.1 if k == 0 else 2.1) for k in range(-3, 4)]
 
 
 def briller(gaine, coeur, traits, halo=1., vif=1., sauf=()):
@@ -205,53 +206,66 @@ def couture(nom, dessus, *lumieres):
     return poser
 
 
-def trous(a, traits, r=1.1):
-    for q, _ in traits:
-        for x, y in (q[0], q[-1]):
-            a.gemme(x, y, r, a.laque, z=-.35)
+def trouer(a, lieux, r=1.):
+    for x, y in lieux:
+        a.gemme(x, y, r, a.laque, z=-.35)
 
 
-@couture("marine", maree, briller(*FILS["marine"], maree))
+@couture("marine", lambda: fils(1), briller(*FILS["marine"], lambda: fils(1)))
 def marine(a, clair):
-    trous(a, maree())
-    for q, r in maree():
-        a.tube(q, r, clair, z=.7, pas=.5, hauteur=((0, -1.2), (.25, .5), (.75, .5), (1, -1.2)))
+    """Point devant : il sort, il rentre, et laisse passer l'eau entre deux."""
+    for q, r in rangee(1)[0]:
+        q = depasser([q[0], ((2 * q[0][0] + q[1][0]) / 3, q[0][1]), ((q[0][0] + 2 * q[1][0]) / 3, q[1][1]), q[1]], r)
+        trouer(a, (q[0], q[-1]), 1.2)
+        a.tube(q, tuple((t, r * e) for t, e in BOUTS), clair, z=.7, pas=.5, hauteur=((0, -1.3), (.24, .5), (.76, .5), (1, -1.3)))
 
 
-@couture("noon_gold", midi, briller(*FILS["noon_gold"], midi, sauf=((CENTRE, MILIEU, 5.4),)), lueur(CENTRE, MILIEU, 3., 3., (255, 250, 224), .75), lueur(CENTRE, MILIEU, 15, 8, (255, 206, 96), .3, DEDANS))
+@couture("noon_gold", lambda: fils(2), briller(*FILS["noon_gold"], lambda: fils(2), halo=.8, vif=.8))
 def or_de_midi(a, clair):
-    for q, r in midi():
-        a.tube(q, r, clair, z=.7 if q[0][1] != MILIEU else .2, pas=.5)
-    trous(a, midi()[1:], .9)
-    astre(a, CENTRE, MILIEU, (6.6, 4.9) * 6, 3.2, z=1.4, pente=50)
-    a.gemme(CENTRE, MILIEU, 2.5, lumineux("Midi", (255, 236, 180), .6, .2), z=1.6)
+    """Point arrière : chacun revient toucher le précédent, et la ligne ne s'arrête plus."""
+    trouer(a, [(CENTRE + (k + .5) * PAS * CM, MILIEU) for k in range(-COTE - 1, COTE + 1)], 1.5)
+    for q, r in rangee(2)[0]:
+        a.tube(depasser(q, r * .7), tuple((t, r * e) for t, e in ((0, .45), (.14, .95), (.5, 1.), (.86, .95), (1, .45))), clair, z=.9, pas=.5, hauteur=((0, -1.5), (.2, .4), (.8, .4), (1, -1.5)))
 
 
-@couture("pale_hemp", lambda: corde() + tours(), briller(*FILS["pale_hemp"], corde, halo=.75, vif=.12))
+@couture("pale_hemp", lambda: fils(3), briller(*FILS["pale_hemp"], lambda: fils(3), halo=.55, vif=.34))
 def chanvre_pale(a, _):
-    chanvre = lumineux("Chanvre", (206, 178, 122), .07, .75)
-    for k, (q, r) in enumerate(corde()):
-        a.tube(q, r, chanvre, z=.7, pas=.35, hauteur=tuple((i / 240, .6 * math.cos((8. + 144 * i / 240 - CENTRE) * 1.3 + k * math.pi)) for i in range(241)))
-    for q, r in tours():
-        a.tube(q, r, chanvre, z=1.1, pas=.35, hauteur=((0, -1.6), (.14, .1), (.32, 1.3), (.5, 1.75), (.68, 1.3), (.86, .1), (1, -1.6)))
+    """Point de croix, en ficelle : le second brin passe toujours par-dessus le premier."""
+    chanvre = lumineux("Chanvre", (226, 205, 158), .16, .7)
+    for i, (q, r) in enumerate(rangee(3)[0]):
+        dessus = i % 2
+        trouer(a, q, 1.15)
+        for phase in (0, math.pi):
+            a.tube(tordu(q, r, phase), tuple((t, r * .72 * e) for t, e in BOUTS), chanvre, z=.8, pas=.3,
+                   hauteur=tuple((k / 36, (-1.2 if k in (0, 36) else min(k, 36 - k) / 18 * (2.1 if dessus else .5)) + r * .46 * math.cos(math.tau * 2.5 * k / 36 + phase)) for k in range(37)))
 
 
-@couture("ember", eclair, briller(*FILS["ember"], eclair, halo=1.15), lueur(CENTRE, MILIEU, 4.2, 3.2, (255, 238, 190), .8, DEDANS), lueur(CENTRE, MILIEU, 17, 7, (255, 120, 40), .3, DEDANS))
+@couture("ember", lambda: fils(4), briller(*FILS["ember"], lambda: fils(4), halo=1.05, vif=.9))
 def braise(a, clair):
-    for q, r in eclair():
-        a.tube(q, r, clair, z=.1, pas=.5)
+    """Point de chevron : la ligne se brise à chaque coup, et chaque sommet est barré."""
+    for q, r in rangee(4)[0]:
+        plat = q[0][1] == q[1][1]
+        if plat:
+            trouer(a, q, 1.1)
+        a.tube(depasser(q, r * .6) if plat else q, tuple((t, r * e) for t, e in (BOUTS if plat else ((0, .9), (1, .9)))), clair, z=1.5 if plat else .5, pas=.5, hauteur=((0, -1.6), (.25, .2), (.75, .2), (1, -1.6)) if plat else None)
 
 
-@couture("twin_pearl", lambda: [(q, ((0, w), (1, w))) for s in (1, -1) for q, w in brin(s)] + [([(x - r, MILIEU), (x + r, MILIEU)], ((0, .2), (.5, r), (1, .2))) for x, r in perles()], briller((255, 226, 190), (255, 252, 240), lambda: brin(-1), halo=.5, vif=.8, sauf=[(x, MILIEU, r) for x, r in perles()]),
-         briller(*FILS["twin_pearl"], lambda: brin(1), halo=.8, vif=.85, sauf=[(x, MILIEU, r) for x, r in perles()]))
+def une_teinte(i):
+    return briller(*(FILS["twin_pearl"] if not i else (SECONDE, coeur(SECONDE))), lambda: [(q, r) for q, r in teintes()[i][0]], halo=.75, vif=.85, sauf=[p for t in teintes() for p in t[1]])
+
+
+@couture("twin_pearl", lambda: [(q, r) for t in teintes() for q, r in t[0]] + [([(x - r, y), (x + r, y)], ((0, .2), (.5, r), (1, .2))) for t in teintes() for x, y, r in t[1]], une_teinte(0), une_teinte(1))
 def perle_double(a, clair):
+    """Broderie perlée : deux fils qui s'enlacent, et dans chaque boucle une perle de l'autre teinte."""
     from orfevre import matiere
-    for s, m in ((1, clair), (-1, lumineux("Autre", (250, 236, 214), .7))):
-        (q, r), = brin(s)
-        a.tube(q, r, m, z=.9, pas=.5, hauteur=tuple((i / 120, .7 * s * math.cos((i / 20 - 3) * math.pi)) for i in range(121)))
-    perle = matiere("Perle", **{"Base Color": (.93, .84, .90, 1.), "Roughness": .16, "Emission Color": (1., .86, .95, 1.), "Emission Strength": .16, "Coat Weight": 1., "Coat Roughness": .03, "Subsurface Weight": .4, "Subsurface Radius": (2., 1.4, 1.6), "Subsurface Scale": .8})[0]
-    for x, r in perles():
-        a.gemme(x, MILIEU, r, perle, z=2.2)
+    for (brins, perles), couleur, corps in zip(teintes(), (FILS["twin_pearl"][0], SECONDE), (clair, lumineux("Autre", SECONDE, .8))):
+        for q, r in brins:
+            haut = 1 if q[len(q) // 2][1] < MILIEU else -1
+            a.tube(q, r, corps, z=.8, pas=.4, hauteur=tuple((i / 12, .5 * haut * math.cos(math.pi * i / 6)) for i in range(13)))
+        nacree = tuple((c / 255 * .72 + .28) ** 2.2 for c in couleur)
+        perle = matiere(f"Perle_{couleur[0]}", **{"Base Color": (*nacree, 1.), "Roughness": .15, "Emission Color": (*nacree, 1.), "Emission Strength": .28, "Coat Weight": 1., "Coat Roughness": .03, "Subsurface Weight": .3, "Subsurface Radius": (1.4, 1.2, 1.4), "Subsurface Scale": .5})[0]
+        for x, y, r in perles:
+            a.gemme(x, y, r, perle, z=1.7)
 
 
 if __name__ == "__main__":

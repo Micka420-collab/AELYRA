@@ -159,6 +159,16 @@ class Atelier(unittest.TestCase):
         self.assertEqual({out["grade"] for _, out, _ in w["ouvrages"]}, {"plain", "careful", "signed", "master"})
         self.assertGreater(len(w["ouvrages"]), 150)
 
+    def test_texts_fit_at_the_largest_size(self):
+        """À 130 %, une ligne que l'on coupe au bout garde ses jambages."""
+        seen = 0
+        for w, _ in fiche.walk(fiche.load("atelier")["root"]):
+            size, height = fiche.TEXTS[w["font"]]["size"] if "font" in w else 0, w.get("slot", {}).get("h")
+            if w.get("overflow") == "ellipsis" and height and not w["name"].startswith("Dialogue"):
+                self.assertGreater(height, (size + .3 * min(size, 16)) * 1.361 - 1.5, w["name"])
+                seen += 1
+        self.assertGreater(seen, 60)
+
 
 if __name__ == "__main__":
     unittest.main()

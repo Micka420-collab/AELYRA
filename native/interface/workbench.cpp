@@ -313,7 +313,8 @@ void Workbench::send(const Request& order) {
     turn.work = *w;
     if (verb == "work.play") desk_.book().gesture(*w, order.args[0], turn, error);
     if (verb == "work.play" && turn.work.hold > 0) return;
-    result_ = desk_.outcome(turn.work);                           // le hasard ne touche que les humeurs à venir : ce dernier geste est déjà connu
+    ended_ = turn.work;
+    result_ = desk_.outcome(ended_);                              // le hasard ne touche que les humeurs à venir : ce dernier geste est déjà connu
     engraved_ = desk_.first("master:" + w->recipe) != nullptr;
     ending_ = true;
 }
@@ -442,18 +443,18 @@ std::string Workbench::dialog_note(const std::string& tag, long long value) {
     if (tag == "craft.make" || tag == "work.start") {
         const Recipe* r = desk_.book().recipe(id);
         if (!r) return "";
-        const std::string price = r->fee ? "Prix : " + gold(r->fee * value) : "Sans frais d’établi";
+        const std::string price = r->fee ? "Prix : " + gold(r->fee * value) + "." : "Sans frais d’établi.";
         return tag == "craft.make" ? "Tu auras " + times(catalog_.item(r->item).name, desk_.yields(*r) * value) + ". " + price
-                                   : price + ". Ensuite, " + (desk_.bench().left > 1 ? "encore " + plural(desk_.bench().left - 1, "ouvrage", "ouvrages") : std::string("plus aucun ouvrage")) + " aujourd’hui";
+                                   : price + " Ensuite, " + (desk_.bench().left > 1 ? "encore " + plural(desk_.bench().left - 1, "ouvrage", "ouvrages") : std::string("plus aucun ouvrage")) + " aujourd’hui.";
     }
     if (tag == "forge.temper") {
         Tempering t;
         std::string error, price = "Prix : " + gold(std::strtoll(pending_.args[1].c_str(), nullptr, 10));
         if (desk_.step(id, t, error)) for (auto& [item, qty] : t.asks) price += ", " + times(catalog_.item(item).name, qty);
-        return price;
+        return price + ".";
     }
-    if (tag == "forge.undo") { std::string error; return "Tu récupères " + times(catalog_.item(CraftBook::kThread).name, desk_.book().threads(id, error) * value); }
-    if (tag == "lost.learn") return "Prix : " + gold(std::strtoll(pending_.args[1].c_str(), nullptr, 10));
+    if (tag == "forge.undo") { std::string error; return "Tu récupères " + times(catalog_.item(CraftBook::kThread).name, desk_.book().threads(id, error) * value) + "."; }
+    if (tag == "lost.learn") return "Prix : " + gold(std::strtoll(pending_.args[1].c_str(), nullptr, 10)) + ".";
     return "";
 }
 
@@ -491,7 +492,8 @@ bool Workbench::press(const std::string& zone, int index) {
     if (zone == "Matiere" || zone == "Demande") {
         const std::string item = asked(zone, index);
         const Recipe* r = desk_.maker(item);
-        if (!r) return refuse(catalog_.item(item).name + " ne se fabrique pas : cela se trouve");
+        const ItemInfo& raw = catalog_.item(item);
+        if (!r) return refuse(raw.name + " ne se fabrique pas" + (raw.origin.empty() ? "" : " : sa fiche dit où en trouver"));
         visit(r->id);
         return true;
     }
@@ -623,6 +625,17 @@ std::string Workbench::asked(const std::string& zone, int index) const {
     if (const Recipe* r = recipe(); r && zone == "Matiere") return r->inputs[size_t(index)].first;
     Tempering t;
     return ahead(t) && index < int(t.asks.size()) ? t.asks[size_t(index)].first : "";
+}
+
+std::string Workbench::looked(const std::string& zone) const {
+    for (int i = 0; i < focus_.zone(zone).count; ++i) if (hovered(Focus::name(zone, i))) return asked(zone, i);
+    return focus_.on(zone) ? asked(zone, focus_.zone(zone).at) : "";
+}
+
+std::string Workbench::studied() const {
+    const Recipe* plan = recipe();
+    const std::string seen = plan ? looked("Matiere") : "";
+    return !plan || !seen.empty() ? seen : plan->item;
 }
 
 bool Workbench::ahead(Tempering& out) const {

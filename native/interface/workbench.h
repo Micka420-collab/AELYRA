@@ -63,6 +63,8 @@ private:
     const craft::Process* process() const { return tab_ == kLost ? desk_.process(chosen().id) : nullptr; }
     std::vector<std::string>& draft(const craft::Process& p);
     std::string asked(const std::string& zone, int index) const;     // la matière d'une ligne de « Matiere » ou de « Demande »
+    std::string looked(const std::string& zone) const;           // la matière que l'on regarde dans ce groupe, sous la souris ou au clavier
+    std::string studied() const;                                 // ce que montre la fiche : la matière que l'on regarde, sinon l'objet de la recette
     bool ahead(::aelyra::Tempering& out) const;                  // la couture regardée, si elle reste à poser
     int aim() const;                                             // geste regardé, à la souris ou au clavier ; −1 sinon
     std::string gesture(int index) const;                        // identifiant du geste d'une carte
@@ -106,6 +108,7 @@ private:
     void draw_rows();
     void draw_book();
     void draw_make();
+    void draw_sheet(const craft::Recipe& plan);
     void draw_work();
     void draw_measure(const std::string& name, const std::string& label, int is, int then, int goal, bool scored);
     void draw_acts(const ::aelyra::Work& work);
@@ -113,6 +116,7 @@ private:
     void draw_steps(const std::string& item);
     void draw_lost();
     void draw_over();
+    std::string almost() const;
     void draw_help();
 
     craft::CraftDesk desk_;
@@ -134,7 +138,8 @@ private:
     ::aelyra::Work before_;                                      // l'ouvrage au moment du dernier geste envoyé
     long long sent_at_ = 0;
     bool opened_ = false, starting_ = false, ending_ = false, stale_ = false, over_ = false;
-    craft::Outcome result_;                                      // ce que donne le dernier geste, et si ce chef-d'œuvre a déjà un premier nom
+    Work ended_;                                                 // l'ouvrage tel que le dernier geste le laisse,
+    craft::Outcome result_;                                      // ce qu'il donne, et si ce chef-d'œuvre a déjà un premier nom
     bool engraved_ = false;
     int hope_ = 0;                                               // meilleur rang encore possible, calculé une fois par état
 };

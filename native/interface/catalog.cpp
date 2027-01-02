@@ -17,6 +17,7 @@ bool Catalog::load(const Json& data, std::string& error) {
         i.id = row["id"].str(); i.name = row["name"].str(); i.category = row["category"].str(); i.rarity = row["rarity"].str();
         i.slot = row["slot"].str(); i.class_id = row["class"].str(); i.item_level = int(row["item_level"].num());
         for (auto& f : row["facts"].items) if (f.items.size() == 2) i.facts.push_back({f.items[0].str(), f.items[1].str()});
+        i.text = row["text"].str(); i.origin = row["origin"].str();
         i.min_level = int(row["min_level"].num(1)); i.stack = int(row["stack"].num(1));
         i.price = static_cast<long long>(row["price"].num()); i.tempered = static_cast<long long>(row["tempered_gold"].num()); i.tradable = row["tradable"].truthy(); i.at_risk = row["at_risk"].truthy(); i.meal = row["meal"].truthy();
         if (i.id.empty() || i.name.empty()) { error = "objet sans nom : " + i.id; return false; }
@@ -39,5 +40,7 @@ bool Catalog::load(const Json& data, std::string& error) {
 }
 
 std::string icon(const std::string& item) { return item.empty() ? "" : "Icones/" + untemper(item).first; }      // trempée ou non, la pièce a la même image
+
+std::string told(const ItemInfo& item) { return item.text + (item.text.empty() || item.origin.empty() ? "" : "\n") + item.origin; }
 
 }  // namespace aelyra::ui

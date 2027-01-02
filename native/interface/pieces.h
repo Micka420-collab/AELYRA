@@ -17,6 +17,7 @@ struct Tile {
 };
 void draw_tile(View& view, const std::string& widget, const Catalog& catalog, const Tile& tile);   // item et image vides : case libre
 void draw_button(View& view, const std::string& widget, const std::string& text, bool enabled, bool lit);
+void draw_quiet(View& view, const std::string& widget, const std::string& text, bool enabled, bool lit);    // bouton discret : son texte pâlit aussi
 void draw_tab(View& view, const std::string& widget, const std::string& name, const std::string& icon, bool chosen, bool lit);
 void draw_rail(View& view, const Zone& zone, const std::string& name, double height);              // <name> et <name>_Curseur
 
