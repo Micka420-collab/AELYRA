@@ -302,6 +302,18 @@ class Voice:
         if hours and who not in self.channel:
             self.w.assign(self.talking, who, None)
 
+    def forget(self):
+        """À lancer une fois par jour : un signalement ou une coupure qui ne compte plus s'efface. Ces traces parlent de personnes.
+
+        Une coupure finie reste tant que les signalements qu'elle a usés sont là : sans elle, ils recompteraient."""
+        limit = self.w.now - self.r["reports_window_h"]
+        for table, at in ((self.filed, lambda row: row), (self.reports, lambda row: row[2])):
+            for account, rows in list(table.items()):
+                self.w.assign(table, account, tuple(r for r in rows if at(r) > limit) or None)
+        for account, until in list(self.silenced.items()):
+            if until <= self.w.now and account not in self.reports:
+                self.w.assign(self.silenced, account, None)
+
 
 def independent(rows):
     """Signalements sans groupe ni guilde en commun, choisis dans l'ordre d'arrivée."""

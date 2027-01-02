@@ -580,6 +580,7 @@ class Books:
         """Une fois par jour : ce qui ne peut plus resservir s'oublie, pour tourner des mois sans grossir."""
         w, old = self.w, int(self.w.now // 24) - KEEP_DAYS
         w.forget(KEEP_DAYS)
+        w.apply(self.game.voice.forget)
         self.follower.catch_up()
         gone = w.archive(30)                       # à ranger ailleurs le jour où l'on gardera quelque chose
         self.follower.shorter(len(gone["rows"]))

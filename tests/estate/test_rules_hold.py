@@ -940,6 +940,28 @@ class HearingTest(Rare):
             self.assertFalse(self.do(who, "voice.report", A), "une coupure demande cinq nouveaux signalements")
         self.assertGreater(self.v.gain(A, people[6]), 0)
 
+    def test_what_no_longer_counts_is_erased(self):
+        """Effacer une trace inutile ne change aucune réponse : ni les signalements déjà usés, ni une coupure en cours."""
+        people = self.reporters(9)
+        self.assertEqual([self.do(who, "voice.report", A) for who in people[:5]], [False] * 4 + [True])
+        self.w.advance(self.v.r["silence_h"] + .01)
+        self.w.apply(self.v.forget)
+        self.do(A, "voice.talk", "speech")
+        for who in people:
+            self.v.mix(who)
+        self.no(people[0], "voice.report", A, text="déjà")
+        self.assertEqual([self.do(who, "voice.report", A) for who in people[5:]], [False] * 4, "les cinq premiers ne recomptent pas")
+        self.w.apply(self.v.decide, B, 48)
+        self.w.advance(self.v.r["reports_window_h"] + .01)
+        self.w.apply(self.v.forget)
+        self.assertEqual((self.v.reports, self.v.filed, set(self.v.silenced)), ({}, {}, {self.v.account(B)}))
+        self.hear(B)
+        self.no(B, "voice.talk", "speech", text="coupée")
+        self.w.advance(24)
+        self.w.apply(self.v.forget)
+        self.assertEqual(self.v.silenced, {})
+        self.do(B, "voice.talk", "speech")
+
     def test_a_silence_follows_the_person(self):
         people = self.reporters(5)
         self.g.trails.account = lambda who: "ana" if who in (A, B) else who

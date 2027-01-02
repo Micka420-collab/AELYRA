@@ -659,6 +659,15 @@ class Voices(unittest.TestCase):
         self.assertIn("inconnu", self.alarms()[0])
         self.assertEqual((d.w.audit(), d.b.count["errors"]), ([], 0))
 
+    def test_les_signalements_s_effacent_d_eux_memes(self):
+        d, v = self.d, self.d.game.voice
+        for who in self.crowd[:5]:
+            self.report(who)
+        self.assertEqual((len(v.reports), len(v.filed), len(v.silenced)), (1, 5, 1))
+        for _ in range(3):
+            d.wait(hours=24)
+        self.assertEqual((v.reports, v.filed, v.silenced, d.b.count["errors"]), ({}, {}, {}, 0))
+
     def test_ma_page_de_voix_ne_montre_que_moi(self):
         d = self.d
         empty = {"on": False, "foes": False, "level": RULES.voice["rules"]["new_character_level"], "muted": [], "blocked": [], "silent_ms": 0}
