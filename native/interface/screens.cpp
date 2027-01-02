@@ -7,6 +7,7 @@
 #include "home.h"
 #include "inventory.h"
 #include "journal.h"
+#include "loom.h"
 #include "market.h"
 #include "mounts.h"
 #include "settings.h"
@@ -15,11 +16,13 @@ namespace aelyra::ui {
 
 namespace {
 template <class T> std::unique_ptr<Screen> make(const Catalog& catalog) { return std::make_unique<T>(catalog); }
+template <> std::unique_ptr<Screen> make<Loom>(const Catalog& catalog) { return Loom::fits(catalog) ? std::make_unique<Loom>(catalog) : nullptr; }   // sans ses cinq arbres, pas d'écran
 struct Entry { const char* id; std::unique_ptr<Screen> (*make)(const Catalog&); };
 // Une ligne par écran, dans l'ordre alphabétique des noms.
 constexpr Entry kScreens[] = {
     {"Banque", make<Bank>},
     {"Carte", make<Atlas>},
+    {"Competences", make<Loom>},
     {"Demeure", make<Home>},
     {"Domaines", make<Estates>},
     {"Guilde", make<Guild>},

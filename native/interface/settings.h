@@ -41,7 +41,7 @@ struct Machine {
 
 class Settings final : public Board {
 public:
-    static constexpr int kTabs = 5, kProfiles = 5, kDetail = 6, kScreen = 5, kCards = 3, kActs = 14;
+    static constexpr int kTabs = 5, kProfiles = 5, kDetail = 6, kScreen = 5, kCards = 3, kActs = 15, kMoreActs = 14;
     static constexpr int kRowRun = 134, kCardRun = 262;           // course des réglettes : largeur dans la fiche, moins 24
 
     explicit Settings(const Catalog& catalog);

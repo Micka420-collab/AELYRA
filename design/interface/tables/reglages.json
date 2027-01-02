@@ -83,6 +83,7 @@
     {"id": "esquiver", "groupe": "combat", "nom": "Esquiver", "aide": "Un pas rapide qui passe à travers les coups.", "touche": "A", "bouton": "Gamepad_FaceButton_Right"},
     {"id": "potion", "groupe": "combat", "nom": "Boire une potion", "aide": "Boit une Infusion de Sève de ton sac.", "touche": "W", "bouton": "Gamepad_DPad_Down"},
     {"id": "cible", "groupe": "combat", "nom": "Changer de cible", "aide": "Passe à l’ennemi suivant.", "touche": "Tab", "bouton": "Gamepad_RightThumbstick"},
+    {"id": "competences", "groupe": "combat", "nom": "Compétences", "aide": "L’arbre de ton école d’arme : un point à coudre par niveau.", "touche": "C", "bouton": "Gamepad_LeftTrigger+Gamepad_DPad_Right"},
     {"id": "interagir", "groupe": "monde", "nom": "Interagir", "aide": "Parler, ramasser, ouvrir une porte.", "touche": "E", "bouton": "Gamepad_FaceButton_Top"},
     {"id": "secondaire", "groupe": "monde", "nom": "Second geste", "aide": "Quand un lieu propose deux gestes : retirer d’un coffre, suivre un indice.", "touche": "F", "bouton": "Gamepad_DPad_Up"},
     {"id": "vue", "groupe": "monde", "nom": "Changer de vue", "aide": "De l’épaule aux yeux de ton personnage, et retour.", "touche": "V", "bouton": ""},

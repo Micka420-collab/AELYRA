@@ -14,7 +14,7 @@ from tools.story.data import table as records
 PATH = Path(__file__).resolve().parents[2] / "design" / "interface" / "tables" / "reglages.json"
 KINDS = {"choix", "reglette", "bascule"}
 ZONES = {"image": 2, "liste": 2, "commandes": 2}           # colonnes de chaque forme d'onglet
-ROWS = {"image": (6, 5), "liste": (3, 3), "commandes": (14, 14)}
+ROWS = {"image": (6, 5), "liste": (3, 3), "commandes": (15, 14)}
 
 
 class TableError(ValueError):

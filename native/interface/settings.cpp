@@ -51,7 +51,7 @@ Settings::Settings(const Catalog& catalog) : Board(catalog) {
     focus_.add({"Detail", 1, kDetail, "Profil", "Ecran", "", ""});
     focus_.add({"Ecran", 1, kScreen, "Detail", "Defaut", "", ""});
     focus_.add({"OptionD", 1, kCards, "OptionG", "Defaut", "", ""});
-    focus_.add({"ActeD", 2, kActs, "", "Defaut", "ActeG", "Defaut"});
+    focus_.add({"ActeD", 2, kMoreActs, "", "Defaut", "ActeG", "Defaut"});
     focus_.add({"Defaut", 1, 1, "", "Retablir", "", ""});
     focus_.add({"Retablir", 1, 1, "Defaut", "", "Defaut", ""});
     focus_.add({"Onglet", kTabs, 1, "", "", "", ""});
@@ -341,7 +341,7 @@ void Settings::tab(int index) {
         const size_t n = pair == 4 ? actions_.size() : settings_.size();
         for (size_t i = 0; i < n; ++i) if ((pair == 4 ? actions_[i].group : settings_[i].group) == g.id) l.push_back(int(i));
     }
-    const int most[] = {kDetail, kScreen, kCards, kCards, kActs, kActs};
+    const int most[] = {kDetail, kScreen, kCards, kCards, kActs, kMoreActs};
     for (int i = 0; i < 6; ++i) if (int(list(kLists[i]).size()) > most[i]) lists_[kLists[i]].resize(size_t(most[i]));
     Zone& back = focus_.zone("Defaut");
     back.up = back.left = kLists[pair + 1];
