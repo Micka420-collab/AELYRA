@@ -228,41 +228,45 @@
    "licence": "PDM-1.0",
    "page": "https://archive.org/details/sow-blacksmith-ed1",
    "sha256_original": "0217ab9584e283a196c1288ec5df17a02a8de1fba6ed5f6c1068fd6787f7c26b",
-   "traitement": "coupe-bas 40 Hz, fondus 1 et 80 ms",
-   "lue_le": "2026-12-30"
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 40 Hz, fondus 1 et 80 ms"
   },
   "sons/effets/armure_chute_02.wav": {
    "titre": "Steel - Combination drop short",
    "auteur": "Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries)",
    "licence": "CC0-1.0",
    "page": "https://archive.org/details/sow-blacksmith-ed1",
+   "preuve": "https://freesound.org/s/386218/",
    "sha256_original": "8d9e776895099a35505410be724847999964eb7200e3f45b908102b369de4e23",
-   "traitement": "coupe-bas 40 Hz, fondus 1 et 80 ms",
-   "lue_le": "2026-12-30"
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 40 Hz, fondus 1 et 80 ms"
   },
   "sons/effets/armure_chute_03.wav": {
    "titre": "Steel - Angle iron drop small",
    "auteur": "Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries)",
    "licence": "CC0-1.0",
    "page": "https://archive.org/details/sow-blacksmith-ed1",
+   "preuve": "https://freesound.org/s/386214/",
    "sha256_original": "e539d0168d5f8cd99b078af8ce3e37271b01026c29d8a0271ff898654629bb85",
-   "traitement": "coupe-bas 40 Hz, fondus 1 et 80 ms",
-   "lue_le": "2026-12-30"
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 40 Hz, fondus 1 et 80 ms"
   },
   "sons/effets/armure_chute_04.wav": {
    "titre": "Steel - Angle iron drop big",
    "auteur": "Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries)",
    "licence": "CC0-1.0",
    "page": "https://archive.org/details/sow-blacksmith-ed1",
+   "preuve": "https://freesound.org/s/386215/",
    "sha256_original": "fbe869e1da003daba2fab5662fbf1628714209a1dcb99f535f4f698ba17452ea",
-   "traitement": "coupe-bas 40 Hz, fondus 1 et 80 ms",
-   "lue_le": "2026-12-30"
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 40 Hz, fondus 1 et 80 ms"
   },
   "sons/effets/bois_fend_01.wav": {
    "titre": "Wood - Chopping 4",
    "auteur": "Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries)",
    "licence": "CC0-1.0",
    "page": "https://archive.org/details/sow-blacksmith-ed1",
+   "preuve": "https://freesound.org/s/386222/",
    "sha256_original": "261146948e90f287b0732fae1199db6b7fb59d297a68be61ae46ad9d41558fa2",
    "lue_le": "2026-12-30",
    "traitement": "coupe-bas 35 Hz, fondus 1 et 70 ms"
@@ -281,27 +285,30 @@
    "auteur": "Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries)",
    "licence": "CC0-1.0",
    "page": "https://archive.org/details/sow-blacksmith-ed1",
+   "preuve": "https://freesound.org/s/386105/",
    "sha256_original": "7854d180179c6939ee40385e3387815d2082a34567c99c9199ea81bc94903918",
-   "traitement": "coupe-bas 30 Hz, fondus 0.2 et 300 ms",
-   "lue_le": "2026-12-30"
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 30 Hz, fondus 0.2 et 300 ms"
   },
   "sons/effets/enclume_02.wav": {
    "titre": "Anvil - Lokomo A 100 kg - Hammer on horn 1 time",
    "auteur": "Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries)",
    "licence": "CC0-1.0",
    "page": "https://archive.org/details/sow-blacksmith-ed1",
+   "preuve": "https://freesound.org/s/386102/",
    "sha256_original": "1e51f1eb5ed7e6dbe2ede8bdf53c5a2d52bf2161049c16eaa2e98967c55d4eab",
-   "traitement": "coupe-bas 30 Hz, fondus 0.2 et 300 ms",
-   "lue_le": "2026-12-30"
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 30 Hz, fondus 0.2 et 300 ms"
   },
   "sons/effets/enclume_03.wav": {
    "titre": "Anvil - Lokomo 125 kg - Hammer on 6mm steel 1 time",
    "auteur": "Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries)",
    "licence": "CC0-1.0",
    "page": "https://archive.org/details/sow-blacksmith-ed1",
+   "preuve": "https://freesound.org/s/386129/",
    "sha256_original": "462a985c83b8c6cc0a441a362d4b9c45628461dc9079bd421a805d836672abca",
-   "traitement": "coupe-bas 30 Hz, fondus 0.2 et 300 ms",
-   "lue_le": "2026-12-30"
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 30 Hz, fondus 0.2 et 300 ms"
   },
   "sons/effets/fleche_touche_01.wav": {
    "titre": "CompoundBow_CloseTarget.wav",

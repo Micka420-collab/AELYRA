@@ -112,7 +112,8 @@ def _fiche(e: dict, **plus) -> dict:
     licence = VARIANTES.get(e['licence'], e['licence'])
     f = {'titre': e.get('titre_origine') or e['titre'], 'auteur': e.get('auteur_actuel') or e['auteur'], 'licence': licence, 'page': e['page'].replace('http://', 'https://')}
     empreinte = e.get('sha256_original') or e.get('sha256_origine')
-    return f | ({'sha256_original': empreinte} if empreinte else {}) | plus
+    # Quand la page d'origine annonce une licence et le fichier une autre, la page qui prouve la sienne est citée à part.
+    return f | ({'preuve': e['preuve_cc0']} if e.get('preuve_cc0') else {}) | ({'sha256_original': empreinte} if empreinte else {}) | plus
 
 
 def relever(sons: Path, prises: Path) -> dict[str, dict]:
