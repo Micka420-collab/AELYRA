@@ -1,4 +1,3 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
 """Oréa | Maison Sauge 07. Fabrique tout ce qu'Unreal importe : textures vérifiées, un FBX par pièce, plan de pose et lumières.
 
     blender -b --factory-startup -P fabrique.py -- SORTIE [pièce …]      (ou : python fabrique.py SORTIE, avec le module bpy)

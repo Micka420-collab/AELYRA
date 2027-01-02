@@ -1,4 +1,3 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
 """Oréa | Maison Sauge 07. Voir une pièce seule : python essai.py TEXTURES module:fonction [sortie.jpg] [distance] [--gris]
 
 La fonction rend une Toile, ou un dictionnaire de Toiles posées côte à côte. Rendu Blender, pas une image du jeu."""
