@@ -1,8 +1,9 @@
 {
   "statut": "Réussi",
   "moteur": "Unreal 5.9, essais automatiques de l'éditeur, sans image",
-  "commit": "f929f752",
+  "commit": "4156fd90",
   "contrôles": [
+    "Aelyra.Atelier",
     "Aelyra.Combat",
     "Aelyra.Corps",
     "Aelyra.Defaite",
@@ -23,11 +24,11 @@
   ],
   "échecs": [],
   "mesures": [
-    "Aelyra.Combat : axe : 7.9 s, vie 98 / 115",
-    "Aelyra.Combat : blade : 5.0 s, vie 66 / 120",
-    "Aelyra.Combat : bow : 8.0 s, vie 70 / 100",
-    "Aelyra.Combat : necromancer : 7.4 s, vie 63 / 95",
-    "Aelyra.Combat : staff : 6.5 s, vie 63 / 95",
+    "Aelyra.Combat : axe : 6.4 s, vie 104 / 115",
+    "Aelyra.Combat : blade : 5.5 s, vie 93 / 120",
+    "Aelyra.Combat : bow : 8.4 s, vie 69 / 100",
+    "Aelyra.Combat : necromancer : 8.8 s, vie 72 / 95",
+    "Aelyra.Combat : staff : 6.5 s, vie 64 / 95",
     "Aelyra.Corps : marche : glissement 0.00 cm, pointe dans le sol 0.0 cm, 26 pas",
     "Aelyra.Corps : 46 techniques : os à 0.00 cm près, arme à 0.00 degrés, main à 39 m/s au plus",
     "Aelyra.Reseau.Prediction : 110 m parcourus, écart le plus grand avec pertes : 44 cm ; à l'arrêt : 0.0 cm ; corrections : 4",

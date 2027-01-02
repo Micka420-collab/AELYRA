@@ -83,7 +83,8 @@ void AAelyraHUD::DrawHUD()
 	}
 
 	float Y = 28;
-	Line(FString::Printf(TEXT("%s   niveau %d   %lld or"), *Body->Title().ToString(), Profile->Level, Profile->Gold), 24, Y, Gilt);
+	const FString Learned = Profile->PointsNext ? FString::Printf(TEXT(" (%d / %d)"), Profile->Points, Profile->PointsNext) : FString();
+	Line(FString::Printf(TEXT("%s   niveau %d%s   %lld or"), *Body->Title().ToString(), Profile->Level, *Learned, Profile->Gold), 24, Y, Gilt);
 	for (const FAelyraQuestView& Quest : Profile->Journal())
 	{
 		if (Quest.Status != EAelyraQuestStatus::Active) continue;

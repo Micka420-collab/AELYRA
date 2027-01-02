@@ -161,6 +161,71 @@ struct Trip {
     std::string quick{}, lowest{}, through{}, pressed{}, under{}, digs{}, slid{}, wrings{};
 };
 
+// La tête suit qui compte : devant et de côté elle le trouve, derrière elle renonce sans battre, et la nuque ne se dévisse jamais.
+static std::string eyes(const Book& book, const Build& build, const std::vector<const Gesture*>& moves) {
+    const auto level = [](const Ray&) { Ground g; g.hit = true; g.normal = kUp; return g; };
+    const auto sight = [](const Placed& p) { return p.turn[Head] * Vec{1, 0, 0}; };
+    const auto apart = [](const Vec& a, const Vec& b) { return std::acos(body::clamp(body::dot(unit(a, kUp), unit(b, kUp)), -1, 1)) / kRad; };
+    const auto neck = [](const Placed& p) { const Vec v = -p.turn[Spine3] * (p.turn[Head] * Vec{1, 0, 0}); return std::fabs(std::atan2(v.y, v.x)) / kRad; };
+    const std::string sword = "epee";
+    double off = 0, most = 0, quick = 0;
+    int found = 0;
+    for (const bool fights : {false, true}) for (int side = -60; side <= 60; side += 20) for (const double high : {60., 165., 260.}) {
+        Performer who;
+        Scene s;
+        s.dt = 1. / 60; s.weapon = &sword; s.fighting = fights; s.minding = true;
+        s.focus = around(kUp, side * kRad) * Vec{300, 0, high};
+        for (int i = 0; i < 90; ++i) who.step(book, build, s, level);
+        const Placed& p = who.show().body;
+        const Vec to = -p.turn[Spine3] * (s.focus * .01 - p.at[Head]);
+        const double needs = std::fabs(std::atan2(to.y, to.x)) / kRad;
+        if (needs < 70) { ++found; off = std::max(off, apart(sight(p), s.focus * .01 - p.at[Head])); }
+        else if (needs < 98) check(neck(p) > 60 && neck(p) < 80, "au bout de sa course, la nuque est à " + text(neck(p)) + " degrés");
+    }
+    check(found > 30, "trop peu de cibles à portée de regard");
+    check(off < 9, "la tête manque sa cible de " + text(off) + " degrés");
+    // Elle tourne autour de lui, tout près, plusieurs fois : pas un saut, même quand elle passe dans son dos.
+    for (const double pace : {1.2, -3.5}) for (const double far : {60., 400.}) {
+        Performer who;
+        Scene s;
+        s.dt = 1. / 60; s.weapon = &sword; s.fighting = pace < 0; s.minding = true;
+        Vec last;
+        for (int i = 0; i < 900; ++i) {
+            s.focus = around(kUp, pace * i * s.dt) * Vec{far, 0, 160};
+            const Placed& p = who.step(book, build, s, level).body;
+            most = std::max(most, neck(p));
+            if (i) quick = std::max(quick, apart(sight(p), last) / s.dt);
+            last = sight(p);
+        }
+        s.focus = {std::nan(""), 0, 0};
+        who.step(book, build, s, level);
+        check(body::sane(sight(who.show().body)), "une cible perdue casse la tête");
+    }
+    check(most < 88, "la nuque tourne de " + text(most) + " degrés");
+    check(quick < 1100, "la tête saute, " + text(quick) + " degrés par seconde");
+    // Pendant les techniques : combien de temps ses yeux sont sur celui qu'il frappe, à trente degrés sur le côté.
+    long seen[2] = {0, 0}, all = 0;
+    double twist[2] = {0, 0};
+    for (const bool minds : {false, true}) for (const Gesture* g : moves) for (const int side : {-30, 30}) {
+        Performer who;
+        Scene s;
+        s.dt = 1. / 60; s.weapon = &g->weapon; s.fighting = true; s.minding = minds;
+        s.focus = around(kUp, side * kRad) * Vec{250, 0, 150};
+        for (int i = 0; i < 30; ++i) who.step(book, build, s, level);
+        s.cast = g; s.live = true; s.serial = 1; s.prepare = g->drawn;
+        for (; s.since < .9; s.since += s.dt) {
+            const Placed& p = who.step(book, build, s, level).body;
+            seen[minds] += apart(sight(p), s.focus * .01 - p.at[Head]) < 20;
+            all += minds;
+            twist[minds] = std::max(twist[minds], neck(p));
+        }
+    }
+    const double with = 100. * seen[1] / all, without = 100. * seen[0] / all;
+    check(with > 2 * without && with > 60, "les yeux sur la cible : " + text(with) + " % des images au lieu de " + text(without));
+    check(twist[1] < std::max(78., twist[0] + 1), "en frappant, la nuque tourne de " + text(twist[1]) + " degrés, le geste seul de " + text(twist[0]));
+    return "regard : à " + text(off) + " degrés près, nuque " + text(most) + " puis " + text(twist[1]) + " degrés au plus, " + text(quick) + " degrés/s ; en frappant, yeux sur la cible " + text(with) + " % des images au lieu de " + text(without) + " %";
+}
+
 int main(int argc, char** argv) {
     const std::filesystem::path root = argc > 1 ? argv[1] : "design/vfx";
     std::map<std::string, std::string> files{{"squelette", slurp(root / "squelette.json")}, {"abilities", slurp(root / "../data/abilities.json")}};
@@ -425,7 +490,9 @@ int main(int argc, char** argv) {
     // Une main se tourne au bout de l'avant-bras de 90 degrés de chaque côté. Sans le coude qui suit, plus d'une image sur deux passerait 100.
     const double wrung = 50. * twisted / frames;
     check(wrung < 11, "un avant-bras est tordu de plus de 100 degrés sur " + text(wrung) + " % des images");
-    if (failures) { std::printf("%d échecs\n", failures); return 1; }
+    const std::string looks = eyes(book, build, moves);
+    if (failures) { std::printf("%s\n%d échecs\n", looks.c_str(), failures); return 1; }
+    std::printf("%s\n", looks.c_str());
     std::printf("OK corps : %ld images sur %zu terrains, %zu techniques ; avant-bras tordu sur %.1f %% des images ; pied posé : glissement %.2f cm ; pied dans le sol %.1f cm (%s) ; membre le plus rapide %.1f m/s ; arme dans le corps %.1f cm ; os allongé de %.3f cm ; %.1f us par corps\n",
                 frames, sizeof lands / sizeof *lands, moves.size(), wrung, slide, sink, where.c_str(), fastest, clip, stretch, cost);
 }

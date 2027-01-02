@@ -106,6 +106,18 @@ size_t play_purse(const Library& source, const Json& c) {
     return follow.at;
 }
 
+size_t play_growth(const Library& lib, const Json& c) {
+    Growth growth;
+    int level = int(c["level"].num());
+    Follower follow{c["expect"], "expérience, " + c["id"].str()};
+    for (auto& row : c["facts"].items) {
+        auto& a = row.items;
+        level = lib.growth.earn(growth, level, a[1].str(), a[2].str(), int(a[3].num()), 4 * 86400 + a[0].num() * 3600);
+        follow.answer(std::to_string(lib.growth.held(growth, level)) + " " + std::to_string(level));
+    }
+    return follow.at;
+}
+
 // Tout ce qu'une demande à l'atelier a pu changer, une ligne par fait, dans l'ordre de l'alphabet : le texte de `state` dans tools/zone/ateliers.py.
 std::string workshop(const Realm& realm, const std::vector<std::string>& people) {
     std::vector<std::string> rows;
@@ -176,13 +188,14 @@ int main(int argc, char** argv) {
     Json data, shops;
     if (argc < 4 || !lib.load(read_tables(argv[1]), error)) { std::printf("ECHEC données illisibles : %s\n", error.c_str()); return 1; }
     if (!JsonReader::parse(slurp(argv[2]), data) || !JsonReader::parse(slurp(argv[3]), shops)) { std::printf("ECHEC traces illisibles\n"); return 1; }
-    size_t loot = 0, moves = 0, kills = 0, asks = 0;
+    size_t loot = 0, moves = 0, kills = 0, facts = 0, asks = 0;
     for (auto& c : data["loot"].items) loot += play_loot(lib, c);
     for (auto& c : data["ledger"].items) moves += play_ledger(lib, c);
     for (auto& c : data["purse"].items) kills += play_purse(lib, c);
+    for (auto& c : data["growth"].items) facts += play_growth(lib, c);
     for (auto& c : shops["cases"].items) asks += play_workshop(lib, shops["towns"], c);
-    check(loot && moves && kills && asks, "traces vides");
+    check(loot && moves && kills && facts && asks, "traces vides");
     if (failures) { std::printf("%d échec(s)\n", failures); return 1; }
-    std::printf("OK traces de zone : %zu butins, %zu échanges, %zu chasses, %zu demandes à l'atelier, comme en Python\n", loot, moves, kills, asks);
+    std::printf("OK traces de zone : %zu butins, %zu échanges, %zu chasses, %zu faits vécus, %zu demandes à l'atelier, comme en Python\n", loot, moves, kills, facts, asks);
     return 0;
 }

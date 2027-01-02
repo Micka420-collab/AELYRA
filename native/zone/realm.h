@@ -136,6 +136,7 @@ struct Record {
     std::string ward;                                                      // affinité adoucie, jusqu'à `ward_until` du calendrier
     double ward_until = 0;
     Craft craft;                                                           // métiers, et l'ouvrage laissé sur l'établi
+    Growth growth;                                                         // points d'expérience, et ce qui a déjà rapporté
     Id online = 0;
 
     std::string bag() const { return "c:" + key; }
@@ -226,6 +227,9 @@ public:
     bool settle(Passage& in, std::string& error);
     // Nouveau niveau, décidé par le serveur seul. Ne descend jamais ; vaut aussi pour un personnage absent.
     bool raise(const std::string& key, int level, std::string& error);
+    // Un fait que l'hôte constate et que la zone ne voit pas seule : donjon fini, stèle lue, fête. `kind` : un gain d'experience.json.
+    // `against` : niveau de ce qui a été vaincu. Les créatures, les quêtes et les recettes sont comptées ici sans lui.
+    bool learn(const std::string& key, const std::string& kind, const std::string& what, int against, std::string& error);
 
     // -- déplacement. L'hôte rapporte ce que SA simulation a accepté, jamais ce qu'un client prétend.
     void steer(Id body, const Spot& at, double fx, double fy, double vx, double vy);
@@ -369,6 +373,7 @@ private:
     void fallen(int uid);
     Hero* behind(int uid);                                     // personnage qui agit, lui-même ou par son invocation
     void hunted(Record& record, Loot& loot);
+    void grow(Record& record, const std::string& kind, const std::string& what, int against = 0);
     void stir();
     void translate();
     void scan();

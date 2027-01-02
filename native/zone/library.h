@@ -12,6 +12,7 @@
 #include "night/night.h"
 #include "story/story.h"
 #include "zone/craft.h"
+#include "zone/growth.h"
 #include "zone/ledger.h"
 #include "zone/loot.h"
 
@@ -110,6 +111,7 @@ public:
     night::Night nights;
     RealmRules rules;
     HuntRules hunt;
+    GrowthBook growth;
     BeltRules belt;
     std::map<std::string, Item> items;
     std::map<std::string, Folk> folk;

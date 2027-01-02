@@ -48,7 +48,7 @@ jobs:
           FLAGS: -Wall -Wextra -Wshadow -Werror -fno-exceptions -ffp-contract=off -Inative ${{ matrix.flags }}
         run: |
           mkdir -p "$RUNNER_TEMP/o"
-          printf '%s\n' native/combat/{combat,reference,talents}.cpp native/story/story.cpp native/zone/*.cpp native/aim/*.cpp native/body/*.cpp native/gesture/*.cpp |
+          printf '%s\n' native/combat/{combat,reference,talents}.cpp native/story/story.cpp native/zone/*.cpp native/aim/*.cpp native/body/*.cpp native/gesture/*.cpp native/camera/*.cpp |
             xargs -P "$(nproc)" -I{} sh -c '$CXX $FLAGS -c "$1" -o "$RUNNER_TEMP/o/$(basename "$1" .cpp).o"' sh {}
           cd "$RUNNER_TEMP/o"
           for main in realm_test guard_test rules_test promises_test belt_test techniques_test craft_test trame_test night_test trace_test bench; do
@@ -59,6 +59,8 @@ jobs:
           $CXX $FLAGS body.o body_test.o -o "$RUNNER_TEMP/body_test"
           $CXX $FLAGS gesture.o gait.o gesture_test.o -o "$RUNNER_TEMP/gesture_test"
           $CXX $FLAGS body.o gesture.o gait.o performer.o performer_test.o -o "$RUNNER_TEMP/performer_test"
+          $CXX $FLAGS body.o gesture.o gait.o performer.o walls_test.o -o "$RUNNER_TEMP/walls_test"
+          $CXX $FLAGS rig.o rig_test.o -o "$RUNNER_TEMP/rig_test"
           cd "$GITHUB_WORKSPACE"
           $CXX $FLAGS native/night/trace_test.cpp -o "$RUNNER_TEMP/night_trace_test"
       - name: La tranche complète, avec les cinq classes
@@ -83,6 +85,10 @@ jobs:
         run: '"$RUNNER_TEMP/gesture_test" design/vfx'
       - name: Le corps entier sur pentes, escaliers, sauts et esquives
         run: '"$RUNNER_TEMP/performer_test" design/vfx'
+      - name: Ni les mains ni l'arme dans les murs
+        run: '"$RUNNER_TEMP/walls_test" design/vfx'
+      - name: La caméra, dans quatre cents mondes au hasard
+        run: '"$RUNNER_TEMP/rig_test"'
       - name: Atelier, trempe et ouvrage soigné
         run: '"$RUNNER_TEMP/craft_test" design/data'
       - name: La Trame survit à la mort, au départ et au changement d'arme
