@@ -32,6 +32,8 @@ class Contrat(unittest.TestCase):
             "identifiant en double": lambda d: d["settings"][1].update(id="body"),
             "page inconnue": lambda d: d["settings"][1].update(page="ailleurs"),
             "plan inconnu": lambda d: d["pages"][0].update(shot="lune"),
+            "plan de réglage inconnu": lambda d: d["settings"][r["ears"]].update(shot="lune"),
+            "groupe oublié": lambda d: d["settings"][r["ears"]].pop("group"),
             "page sans règle": lambda d: d["pages"][0].update(follows="rien"),
             "plus de 3 % de taille": lambda d: d["settings"][r["height"]]["does"].update(max=1.1),
             "curseur à l'envers": lambda d: d["settings"][r["muscle"]]["does"].update(min=2),

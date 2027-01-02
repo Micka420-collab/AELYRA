@@ -14,7 +14,7 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parents[2]
 CHEMIN = RACINE / "design/data/looks.json"
 RANGS = 62  # un octet par réglage, rang 0 pour la version, 64 octets au plus
-PLANS = {"entree", "plein", "buste", "visage", "mains", "dos", "arme"}
+PLANS = {"entree", "plein", "buste", "visage", "profil", "nuque", "taille", "mains", "dos", "arme"}
 CIBLES = ("morph", "material", "mesh", "bone", "outfit")
 TEINTE = re.compile(r"#[0-9a-f]{6}")
 IDENT = re.compile(r"[a-z][a-z0-9_]{0,31}")
@@ -74,6 +74,10 @@ def controle(d: dict, classes: list[str]) -> list[str]:
             dit(f"{nom} : identifiant mal écrit")
         if s["page"] not in pages:
             dit(f"{nom} : page inconnue {s['page']}")
+        if s.get("shot", "plein") not in PLANS:
+            dit(f"{nom} : plan inconnu {s['shot']}")
+        if s["page"] == "visage" and not s.get("group"):
+            dit(f"{nom} : la page Visage se range par groupes (group)")
         if not isinstance(s.get("ready"), bool):
             dit(f"{nom} : dire si le modèle existe (ready)")
         fait = [x for x in [s.get("does")] + [v.get("does") for v in s.get("values", [])] if x]
