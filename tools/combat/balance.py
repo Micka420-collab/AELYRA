@@ -2,8 +2,10 @@
 
     python -m tools.combat.balance duels --runs 40
     python -m tools.combat.balance donjons --runs 20 --only dg_breach
+    python -m tools.combat.balance equipe --runs 40      # boss seulement : ensemble, ou chacun pour soi
     python -m tools.combat.balance ajuster --runs 40     # propose un réglage par classe
     python -m tools.combat.balance duels --parfaits      # anciens robots, sans hésitation
+    python -m tools.combat.balance donjons --trempes 5   # tout le monde a trempé ses pièces à fond
 
 Les réglages mesurés ici se changent dans les données, sans toucher au code :
 `combat.json` (versus) pour les duels, `dungeons.json` (scaling) pour les groupes.
@@ -15,7 +17,7 @@ from statistics import mean, median
 
 from .bots import Bot, make
 from .engine import Combat, Rng
-from .simulate import dungeon_run, ref
+from .simulate import dungeon_run, fight, ref
 
 SPREAD = .15
 CLASSES = ("blade", "axe", "staff", "necromancer", "bow")
@@ -30,6 +32,36 @@ GROUPS = [("seul", None, .75), ("seul très fort", None, .95), ("duo", ("blade",
           ("trio expert", ("blade", "staff", "bow"), .95), ("trio sans soigneur", ("axe", "blade", "necromancer"), .75), ("quatuor", ("blade", "staff", "bow", "necromancer"), .75),
           ("quatuor débutant", ("blade", "staff", "bow", "necromancer"), .5)]
 RAIDS = [("quatre", ("blade", "staff", "bow", "necromancer"), .75), ("six débutants", RAID, .5), ("six", RAID, .75), ("six experts", RAID, .95), ("huit", RAID + ("bow", "blade"), .75)]
+
+# Même niveau, même équipement, même adresse : seule change la façon de jouer ensemble.
+TEAMS = [("ensemble", ("blade", "staff", "bow"), True), ("chacun pour soi", ("blade", "staff", "bow"), False), ("ensemble, hache", ("axe", "staff", "necromancer"), True),
+         ("sans tank", ("bow", "staff", "necromancer"), True), ("sans soigneur", ("blade", "axe", "bow"), True), ("duo", ("blade", "staff"), True),
+         ("quatuor", ("blade", "staff", "bow", "necromancer"), True), ("quatuor, chacun pour soi", ("blade", "staff", "bow", "necromancer"), False)]
+RAID_TEAMS = [("ensemble", RAID, True), ("chacun pour soi", RAID, False), ("sans tank", ("bow", "necromancer", "staff", "staff", "bow", "necromancer"), True),
+              ("sans soigneur", ("blade", "axe", "axe", "bow", "bow", "necromancer"), True)]
+
+
+def boss_run(args):
+    dungeon, classes, team, skill, seed, human = args
+    dungeon, _, outcome = dungeon.partition("/")
+    d, room = ref().dungeons[dungeon], ref().encounters(dungeon, outcome or None)[-1]
+    level, rarity = LEVELS[args[0]][:2]
+    out = fight([(c, level, rarity, skill) for c in classes], [(s["creature_id"], s["count"]) for s in room["spawn"]], seed, d["arena_radius_m"],
+                *ref().group_scaling(dungeon, len(classes)), human=human, team=team)
+    return out["win"], out["time"]
+
+
+def teams(pool, runs, human, only=None, groups=None, skill=.75):
+    out = {}
+    for d in only or LEVELS:
+        for name, classes, team in RAID_TEAMS if ref().dungeons[d.partition("/")[0]]["group_min"] > 1 else TEAMS:
+            if groups and name not in groups:
+                continue
+            rows = list(pool.map(boss_run, [(d, classes, team, skill, s + 1, human) for s in range(runs)], chunksize=2))
+            won = [t for ok, t in rows if ok]
+            out[d, name] = mean(ok for ok, _ in rows), round(median(won) / 60, 1) if won else None
+        print("%-24s" % d[3:] + "  ".join("%s %.0f %%" % (n, 100 * v[0]) for (k, n), v in out.items() if k == d), flush=True)
+    return out
 
 
 def duel(args):
@@ -101,7 +133,7 @@ def show_duels(out):
         print("durée médiane %.0f s, sans vainqueur après trois minutes %.0f %%" % (median(v[1] for v in table.values()), 100 * mean(v[2] for v in table.values())))
 
 
-def dungeons(pool, runs, human, only=None, groups=None, tries=1):
+def dungeons(pool, runs, human, only=None, groups=None, tries=1, tempers=0):
     out = {}
     for d in only or LEVELS:
         level, rarity, strong, best = LEVELS[d]
@@ -109,6 +141,7 @@ def dungeons(pool, runs, human, only=None, groups=None, tries=1):
             if groups and name not in groups:
                 continue
             lv, gear = (strong, best) if "fort" in name else (level, rarity)
+            gear += "+%d" % tempers
             jobs = [([(c, lv, gear, skill) for c in classes or (CLASSES[s % 5],)], d, s + 1, human, tries) for s in range(runs)]
             rows = list(pool.map(dungeon_run, jobs, chunksize=1))
             won = [r for r in rows if r["clear"]]
@@ -119,7 +152,7 @@ def dungeons(pool, runs, human, only=None, groups=None, tries=1):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("what", choices=("duels", "donjons", "ajuster"))
+    p.add_argument("what", choices=("duels", "donjons", "equipe", "ajuster"))
     p.add_argument("--runs", type=int, default=20)
     p.add_argument("--only", nargs="*")
     p.add_argument("--groupes", nargs="*")
@@ -127,6 +160,7 @@ def main():
     p.add_argument("--parfaits", action="store_true", help="robots sans hésitation ni malentendu")
     p.add_argument("--adresse", type=float, default=.75, help="adresse des robots en duel, de 0 à 1")
     p.add_argument("--graine", type=int, default=0, help="première graine des duels")
+    p.add_argument("--trempes", type=int, default=0, help="trempes par pièce, dans la limite de sa rareté")
     p.add_argument("--json")
     a = p.parse_args()
     human = 0.0 if a.parfaits else 1.0
@@ -134,11 +168,14 @@ def main():
         if a.what == "ajuster":
             return fit(pool, a.runs, human)
         if a.what == "duels":
-            out = duels(pool, a.runs, human, skill=a.adresse, seed=a.graine)
+            levels = tuple((lv, "%s+%d" % (rarity, a.trempes)) for lv, rarity in ((10, "rare"), (20, "epic")))
+            out = duels(pool, a.runs, human, levels, skill=a.adresse, seed=a.graine)
             show_duels(out)
             flat = {"%d %s/%s" % (lv, *pair): v for lv, t in out.items() for pair, v in t.items()}
+        elif a.what == "equipe":
+            flat = {"%s %s" % k: v for k, v in teams(pool, a.runs, human, a.only, a.groupes, a.adresse).items()}
         else:
-            flat = {"%s %s" % k: v for k, v in dungeons(pool, a.runs, human, a.only, a.groupes, a.essais).items()}
+            flat = {"%s %s" % k: v for k, v in dungeons(pool, a.runs, human, a.only, a.groupes, a.essais, a.trempes).items()}
     if a.json:
         with open(a.json, "w", encoding="utf-8") as h:
             json.dump(flat, h, ensure_ascii=False, indent=1)

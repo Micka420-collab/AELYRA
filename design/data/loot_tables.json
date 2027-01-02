@@ -83,6 +83,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -245,6 +257,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -331,6 +355,18 @@
               "max_qty": 2
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -405,6 +441,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -468,6 +516,18 @@
             },
             {
               "item_id": "keel_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -547,6 +607,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -556,6 +628,18 @@
       "gold_min": 12,
       "gold_max": 18,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_faint",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -640,6 +724,18 @@
       "gold_min": 18,
       "gold_max": 28,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_faint",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -813,6 +909,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -910,6 +1018,18 @@
             },
             {
               "item_id": "molt_shard_echo",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -1013,6 +1133,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -1022,6 +1154,18 @@
       "gold_min": 20,
       "gold_max": 35,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_faint",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -1255,6 +1399,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -1347,6 +1503,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -1421,6 +1589,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -1430,6 +1610,18 @@
       "gold_min": 6,
       "gold_max": 12,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_faint",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -1555,6 +1747,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -1622,6 +1826,18 @@
             },
             {
               "item_id": "gallery_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -1701,6 +1917,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -1710,6 +1938,18 @@
       "gold_min": 18,
       "gold_max": 29,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_faint",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -1901,6 +2141,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -1968,6 +2220,18 @@
             },
             {
               "item_id": "gallery_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -2047,6 +2311,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -2056,6 +2332,18 @@
       "gold_min": 22,
       "gold_max": 34,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_deep",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -2247,6 +2535,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -2325,6 +2625,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -2393,6 +2705,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -2402,6 +2726,18 @@
       "gold_min": 25,
       "gold_max": 39,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_deep",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -2593,6 +2929,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -2660,6 +3008,18 @@
             },
             {
               "item_id": "gallery_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -2739,6 +3099,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -2748,6 +3120,18 @@
       "gold_min": 28,
       "gold_max": 44,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_deep",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -2939,6 +3323,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -3017,6 +3413,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -3026,6 +3434,18 @@
       "gold_min": 32,
       "gold_max": 49,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_great",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -3229,6 +3649,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -3319,6 +3751,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -3387,6 +3831,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -3396,6 +3852,18 @@
       "gold_min": 32,
       "gold_max": 49,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_great",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -3599,6 +4067,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -3671,6 +4151,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -3680,6 +4172,18 @@
       "gold_min": 30,
       "gold_max": 48,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_great",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -3871,6 +4375,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -3949,6 +4465,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -3958,6 +4486,18 @@
       "gold_min": 51,
       "gold_max": 76,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_great",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -4167,6 +4707,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -4245,6 +4797,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -4313,6 +4877,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -4322,6 +4898,18 @@
       "gold_min": 35,
       "gold_max": 54,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_great",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -4513,6 +5101,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -4526,6 +5126,18 @@
       "gold_min": 35,
       "gold_max": 54,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_great",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -4801,6 +5413,18 @@
               "max_qty": 2
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -4876,6 +5500,18 @@
             },
             {
               "item_id": "molt_shield",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -4979,6 +5615,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -5072,6 +5720,18 @@
             },
             {
               "item_id": "molt_shard_frost",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -5175,6 +5835,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -5273,6 +5945,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -5360,6 +6044,18 @@
             },
             {
               "item_id": "molt_shard_fire",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -5463,6 +6159,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -5555,6 +6263,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -5624,6 +6344,18 @@
             },
             {
               "item_id": "gallery_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -5703,6 +6435,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -5772,6 +6516,18 @@
             },
             {
               "item_id": "gallery_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -5851,6 +6607,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -5925,6 +6693,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -5934,6 +6714,18 @@
       "gold_min": 18,
       "gold_max": 29,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_faint",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -6113,6 +6905,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -6126,6 +6930,18 @@
       "gold_min": 18,
       "gold_max": 29,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_faint",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -6305,6 +7121,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -6318,6 +7146,18 @@
       "gold_min": 18,
       "gold_max": 29,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_faint",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -6497,6 +7337,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -6510,6 +7362,18 @@
       "gold_min": 18,
       "gold_max": 29,
       "rolls": [
+        {
+          "id": "beat",
+          "chance": 1,
+          "entries": [
+            {
+              "item_id": "beat_faint",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
         {
           "id": "mat",
           "chance": 1,
@@ -6684,6 +7548,18 @@
             },
             {
               "item_id": "molt_heart_frost",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1

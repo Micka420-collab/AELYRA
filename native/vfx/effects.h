@@ -58,7 +58,7 @@ struct LayerDef {
 };
 struct LightDef { Spot spot; Formula start, life, radius, power; ColorRef color; uint8_t quality = 1; };
 struct SoundDef { uint16_t name = 0; Spot spot; Formula start, volume; };
-struct ShakeDef { Formula start, force, decay; };
+struct ShakeDef { Formula start, force, decay, narrow, push[3]; };  // narrow : part du champ de vision qui se resserre ; push : élan donné à la caméra, dans le repère de l'attaque
 struct BodyDef { uint8_t effect = 0; bool target = false; Formula start, life, force; ColorRef core, tint, ink; };
 struct StopDef { float at = 0, hold = 0, catch_up = .1f; };  // le geste se fige, puis se rattrape
 
@@ -79,6 +79,7 @@ struct PhaseDef {
 };
 
 struct Cut {  // coupe tracée par l'arme, mesurée sur le geste par tools/vfx/gestes.py
+    std::string name;
     float centre[3] = {0, 0, 0}, turn[4] = {0, 0, 0, 1}, angle = 0, opening = 0, radius = 1, hollow = .5f;
     std::vector<std::pair<float, float>> head;  // (seconde du geste, avancée 0..1)
     float progress(float t) const;
@@ -177,8 +178,8 @@ struct Layer {
 struct Light { float place[3], radius, color[3], score; };
 struct Sound { uint16_t name; float volume, place[3]; double at; };
 struct Body { int play; uint8_t effect; bool target; float force, age; Color core, tint, ink; };
-struct Screen { float shock = 0, radial = 0, aberration = 0, night = 0, centre[3] = {0, 0, 0}; Color ink, core; };
-struct Shake { float move[3] = {0, 0, 0}, aim[3] = {0, 0, 0}, roll = 0; };  // décalages de l'œil et du point visé, en mètres
+struct Screen { float shock = 0, radial = 0, aberration = 0, night = 0, centre[3] = {0, 0, 0}; Color ink, core, tint; };  // shock : héros, cibles et armes en deux tons sur fond d'encre
+struct Shake { float move[3] = {0, 0, 0}, aim[3] = {0, 0, 0}, roll = 0, narrow = 0; };  // décalages de l'œil et du point visé, en mètres ; champ de vision à multiplier par 1 − narrow
 
 struct Frame3 { float eye[3] = {0, 0, 0}; double now = 0; };
 

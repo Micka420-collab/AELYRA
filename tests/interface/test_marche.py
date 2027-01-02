@@ -13,7 +13,7 @@ ROAD = "star_ridge"
 
 def state(p):
     g, now = p.game, marche.state(p.game)
-    return {**{k: now[k] for k in ("or", "sac", "ville", "conclues", "bourse", "ecurie", "etal", "metiers", "envoi")}, "attendues": partie.purse(p)["ventes"], "animaux": sorted(a["id"] for a in now["animaux"]),
+    return {**{k: now[k] for k in ("or", "niveau", "sac", "ville", "conclues", "bourse", "ecurie", "etal", "metiers", "envoi")}, "attendues": partie.purse(p)["ventes"], "animaux": sorted(a["id"] for a in now["animaux"]),
             "ventes": [[lid, r.get("item") or r["animal"], r.get("qty", 1), r["price"], r["owner"][2:], r["city"], g.cities.courier(partie.ME, r) if now["ville"] else None, g.market.held(lid) if r["owner"] == partie.ME else g.market.held(lid, partie.ME)] for lid, r in g.market.open.items()]}
 
 
@@ -106,6 +106,17 @@ class Marche(unittest.TestCase):
             with self.subTest(seed=seed):
                 self.assertGreater(parite.compare(self, "marche", random_day(seed, 260), state, facts=EVENTS), 60)
 
+    def test_a_tempered_piece_is_worth_what_the_masters_received(self):
+        """Une arme sans prix de référence, trempée : la page et le serveur laissent passer la même somme avant de retenir l'or."""
+        market, items = partie.shared().game.market, partie.shared().game.world.rules.items
+        pieces = [max((i for i, r in items.items() if r.get("tier") == tier and not r["npc_reference_gold"] and r["min_level"] <= 14 and r["tradable"]), key=lambda i: items[i]["tempered_gold"]) for tier in (1, 4)]
+        prices = [int(market.usual({"item": i, "qty": 1})) for i in pieces]
+        self.assertGreater(prices[1], prices[0] + 100)
+        steps = [["market.sell_item", i, "1", str(price + more)] for i, price in zip(pieces, prices) for more in (0, 37)]
+        parite.compare(self, "marche", steps, state, setup=lambda p: p.give("Nérissane", 0, [(i, 2) for i in pieces]), facts=EVENTS)
+        held = [row[-1] for row in parite.replay("marche", steps, setup=lambda p: p.give("Nérissane", 0, [(i, 2) for i in pieces]))[-1]["etat"]["ventes"][-4:]]
+        self.assertEqual(held, [0, 37, 0, 37])
+
     def test_every_refusal_is_met(self):
         """Les trente ventes de la semaine, les vingt ventes ouvertes et la bourse vide sont vraiment atteintes."""
         many = [["market.sell_item", "ore_fragment", "1", "9"]] * 21
@@ -153,6 +164,7 @@ class Marche(unittest.TestCase):
         def beginner():
             p = real()
             p.game.world.levels[me] = 1
+            p.game.evolution.points.pop(me, None)          # sans ses points, sinon la première recette lui rend son niveau
             free, *held = [a for a in p.game.herd.animals.values() if a.owner == me and a.listed is None]
             held[0].pregnancy, held[1].gear, held[2].bound = {}, {r["slot"]: k for k, r in list(p.game.world.rules.gear.items())[:1]}, True
             return p
@@ -162,7 +174,10 @@ class Marche(unittest.TestCase):
         world = beginner()
         with mock.patch.object(partie, "shared", lambda: world), mock.patch.object(partie, "build", beginner):
             parite.compare(self, "marche", steps, state, facts=EVENTS)
-            met = {a["raison"] for a in parite.replay("marche", steps)}
+            answers = parite.replay("marche", steps)
+        met = {a["raison"] for a in answers}
+        self.assertEqual(answers[0]["etat"]["niveau"], 1)
+        self.assertGreater(answers[-1]["etat"]["niveau"], 1, "chaque première recette rapporte des points, et la page suit le serveur")
         for reason in ("Attends d’abord la naissance", "Retire d’abord son équipement et son apparence", "Il t’a suivi dans l’histoire : il ne se vend pas", "Cet animal est en vente",
                        "Cette vente est terminée", "Recette inconnue", "Niveau insuffisant pour cette recette", "Ton métier n’est pas assez avancé"):
             self.assertIn(reason, met)

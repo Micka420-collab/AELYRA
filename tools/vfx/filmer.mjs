@@ -30,7 +30,7 @@ async function evenements() {
   await b.close(); if (r.erreurs) { console.error('FICHES REFUSÉES\n' + r.erreurs); process.exit(1); } return r;
 }
 const joue = await evenements(); film.sons ??= joue.sons; film.titres ??= joue.titres;
-if (sons === '--sons') { fs.writeFileSync(sortie, JSON.stringify({ scene: joue.scene, duree: joue.duree, acteurs: joue.acteurs, actions: joue.actions, segments: film.segments.map((s, i) => ({ ...s, oreille: joue.oreilles[i] })), silences: film.silences || [], sons: film.sons }, null, 1) + '\n'); console.log(sortie, film.sons.length, 'sons'); process.exit(0); }
+if (sons === '--sons') { fs.writeFileSync(sortie, JSON.stringify({ scene: joue.scene, duree: joue.duree, acteurs: joue.acteurs, trajets: joue.trajets, actions: joue.actions, segments: film.segments.map((s, i) => ({ ...s, oreille: joue.oreilles[i] })), silences: film.silences || [], sons: film.sons }, null, 1) + '\n'); console.log(sortie, film.sons.length, 'sons'); process.exit(0); }
 
 async function tourner(k, n) {
   const b = await chromium.launch(NAVIGATEUR);

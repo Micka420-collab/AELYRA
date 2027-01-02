@@ -192,6 +192,7 @@ class Wardrobe:
         key = (who, event_id, year)
         days = self.days.get(key, frozenset()) | {day}
         self.w.assign(self.days, key, days)
+        self.w.fact(who, "event", "%s:%d" % (event_id, day))
         for skin in self.w.rules.skins.values():
             s = skin["source"]
             if s["kind"] == "event" and s["event_id"] == event_id and len(days) >= s["days"] and not self.given.get((who, skin["id"])) and (year == 0 or not s["first_year_only"]):
@@ -252,6 +253,7 @@ class Trails:
             return False
         self.w.assign(self.entrants, uid, {**self.entrants.get(uid, {}), account: who})
         self.w.move(None, who, row["skin_id"], 1, "trail")
+        self.w.fact(who, "trail", uid)
         return True
 
     def draw(self, uid):

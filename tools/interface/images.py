@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 import re
 
+from tools.combat import temper
 from tools.interface import catalogue, fiche
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,7 +35,7 @@ def wanted(sheets=None, catalog=None, files=None):
     """Toutes les images qu'une fiche, une table, le C++ ou une donnée peut demander."""
     sheets = sheets or [fiche.load(s) for s in fiche.SCREENS]
     catalog = catalog or catalogue.build({})
-    keys = {f"Icones/{i['id']}" for i in catalog["items"]} | {"Icones/or"}
+    keys = {f"Icones/{temper.split(i['id'])[0]}" for i in catalog["items"]} | {"Icones/or"}      # une pièce trempée garde l'image de la pièce
     keys |= {f"Animaux/{r['id']}" for r in json.loads((ROOT / "design" / "data" / "mounts.json").read_text("utf-8"))["records"]}
     for sheet in sheets:
         for w, _ in fiche.walk(sheet["root"]):

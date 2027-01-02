@@ -16,6 +16,7 @@ ILLS = ("slow", "root", "bleed", "rot", "burn", "weaken", "vulnerable", "fractur
 NEUTRAL = {"dealt": 1, "taken": 1}
 MAX_INTENTS_PER_TICK = 8
 ALLY_SHAPES = ("ally", "allies_around", "self")
+SURE_SHAPES = ("everyone", "share", "brunt", "farthest")        # on n'y échappe pas en esquivant : il faut répondre à plusieurs
 
 
 class Rng:
@@ -71,10 +72,12 @@ class Unit:
         self.gauge = 0
         self.cooldowns = {}
         self.statuses = {}
+        self.wounds = []            # plaies ouvertes : (heure limite, part de vie qui referme, dégâts sinon, source)
         self.shield, self.shield_until = 0.0, 0.0
         self.action = None
         self.busy_until = 0.0
         self.dash = None
+        self.landing = None                     # geste d'un bond qui frappera là où il finit
         self.history = {}
         self.guarded_at = -99.0
         self.duel_since = self.duel_last = -99.0  # dernier affrontement entre joueurs
@@ -82,6 +85,7 @@ class Unit:
         self.flask, self.remedy = None, None        # ce que porte la ceinture
         self.remedies, self.remedy_ready = 0, 0.0
         self.poise, self.poise_hit = 0.0, -99.0
+        self.falls = self.drinks = 0       # chutes et fioles bues dans ce combat, relevé ou non
         self.staggered_until = 0.0
         self.controls = {}
         self.accords = {}
@@ -176,6 +180,10 @@ class Combat:
     def foes(self, unit):
         return [u for u in self.units.values() if u.alive and self.hurts(unit, u)]
 
+    def party(self, unit):
+        """Joueurs entrés contre `unit`, debout ou à terre. Les coups d'équipe n'existent pas contre une personne seule."""
+        return sum(u.kind == "player" and u.team != unit.team and not u.gone for u in self.units.values())
+
     def allies(self, unit):
         return [u for u in self.units.values() if u.alive and self.friendly(unit, u)]
 
@@ -248,6 +256,7 @@ class Combat:
             unit.remedies, unit.remedy_ready = unit.remedies - 1, ready
         else:
             unit.potions, unit.potion_ready = unit.potions - 1, ready
+        unit.drinks += 1
         self.emit("drink", uid=unit.uid, item=item_id)
         for e in row["effects"]:
             self._drink(unit, e, who)
@@ -337,6 +346,8 @@ class Combat:
             return "jauge"
         if ab.get("requires") == "recent_guard" and self.now - unit.guarded_at > self.c["guard"]["recent_guard_s"]:
             return "garde nécessaire"
+        if ab.get("requires") == "echo" and not self._echoes(unit):
+            return "aucun écho"
         if unit.has("root") and any(e["type"] in ("dash", "leap") for e in ab["effects"]):
             return "entravé"
         return None
@@ -367,7 +378,7 @@ class Combat:
                 if not self.sees(unit, target):
                     return False, "cible masquée"
             self._face(unit, target.x - unit.x, target.y - unit.y)
-            if point is None:
+            if point is None or shape == "line":    # une ligne vise la cible choisie, d'où que soit venu le lieu
                 point = (target.x, target.y)
         elif point is not None:
             self._face(unit, point[0] - unit.x, point[1] - unit.y)
@@ -386,6 +397,9 @@ class Combat:
             self._resolve(unit, action)
         else:
             unit.action = action
+            if "ward" in ab:            # un rempart à briser avant la fin du geste
+                unit.shield, unit.shield_until = unit.hp_max * ab["ward"], float("inf")
+                self.emit("ward", uid=unit.uid, amount=round(unit.shield, 2))
             self.emit("cast", uid=unit.uid, ability=ability_id, duration=round(cast_s, 3))
         return True, "ok"
 
@@ -404,6 +418,9 @@ class Combat:
 
     def _cancel(self, unit, lock=False):
         action, unit.action = unit.action, None
+        unit.landing = None                 # étourdi, ébranlé ou projeté en l'air : on retombe sans frapper
+        if action and "ward" in action["ability"]:
+            unit.shield = 0.0               # un rempart tombe avec le geste qu'il couvrait
         if action and lock:
             unit.cooldowns[action["id"]] = max(unit.cooldowns.get(action["id"], 0), self.now + max(
                 self.c["interrupt_lock_s"], action["ability"]["cooldown_s"] if unit.kind != "player" else 0))
@@ -428,6 +445,13 @@ class Combat:
             return [target] if target and target.alive and gap(unit, target) - target.radius <= reach + slack else []
         if kind == "everyone":
             return [f for f in foes if gap(unit, f) <= reach]
+        if kind in ("share", "brunt", "farthest"):
+            people = [f for f in foes if f.kind == "player"]
+            if kind == "farthest":              # la personne la plus loin du boss, donc rarement celle qui le retient
+                return [max(people, key=lambda f: (gap(unit, f), -f.uid))] if people else []
+            if target is None or not target.alive:
+                return []
+            return [target] if kind == "brunt" else [f for f in people if gap(target, f) <= shape["radius_m"]]
         if kind == "around":
             return [f for f in foes if gap(unit, f) - f.radius <= shape["radius_m"] and clear(unit.x, unit.y, unit, f)]
         if kind == "circle":
@@ -450,13 +474,28 @@ class Combat:
                     hit.append(f)
         return hit
 
+    def _echoes(self, unit):
+        return [u for u in self.units.values() if u.alive and u.owner == unit.uid]
+
+    def _aim(self, unit, action):
+        """La ligne d'un joueur part de là où il est, vers le lieu choisi au début du geste. Celle d'une créature est une
+        marque au sol : elle ne tourne jamais après l'annonce."""
+        if unit.kind != "player" or action["ability"]["shape"]["type"] != "line" or action["point"] is None:
+            return
+        vx, vy = action["point"][0] - unit.x, action["point"][1] - unit.y
+        if math.sqrt(vx * vx + vy * vy) > unit.radius:      # arrivé sur le lieu visé, il garde la direction du départ
+            action["dir"] = unit_vector(vx, vy)
+
     def _clear(self, x, y, source, target):
         return self.reaches is None or self.reaches(x, y, source, target)
 
     def _resolve(self, unit, action):
         ab = action["ability"]
-        targets = self._reach(unit, action)
-        if not targets and ab["shape"]["type"] == "target" and unit.kind == "player":
+        self._aim(unit, action)
+        leap = next((e for e in ab["effects"] if e.get("lands")), None)
+        targets = [] if leap else self._reach(unit, action)
+        idle = ab["shape"]["type"] == "target" and not targets or ab.get("requires") == "echo" and not self._echoes(unit)
+        if idle and unit.kind == "player":
             unit.busy_until = self.now + .2
             self.emit("fizzle", uid=unit.uid, ability=action["id"])
             return
@@ -466,12 +505,33 @@ class Combat:
         unit.gauge = unit.gauge - ab["gauge_cost"] + ab.get("gauge_refund", 0)
         self.emit("ability", uid=unit.uid, ability=action["id"], targets=[t.uid for t in targets], chained=action["chained"])
         unit.history[action["id"]] = self.now
+        if leap:                            # le coup attend la fin du bond
+            self._effect(unit, action, leap, targets, 0.0, True)
+            unit.landing = action
+        else:
+            self._blow(unit, action, targets)
+
+    def _land(self, unit):
+        """Le bond est fini : le coup part de là où il finit vraiment, même raccourci par un mur ou le bord de l'arène."""
+        action, unit.landing, unit.dash = unit.landing, None, None
+        action["point"] = (unit.x, unit.y)
+        targets = self._reach(unit, action)
+        self.emit("land", uid=unit.uid, ability=action["id"], targets=[t.uid for t in targets])
+        self._blow(unit, action, targets)
+
+    def _blow(self, unit, action, targets):
+        ab = action["ability"]
         hostile = ab["shape"]["type"] not in ALLY_SHAPES
         dealt = 0.0
         if hostile:
             boost = 1.0
             if ab["power_pct"] and unit.has("empower"):
                 boost += unit.statuses.pop("empower").value
+            if ab["shape"]["type"] == "share" and targets:
+                # Le coup vaut `power_pct` par personne debout : tous réunis, chacun en prend sa part ; seul, on prend tout.
+                boost *= max(1, sum(f.kind == "player" for f in self.foes(unit))) / len(targets)
+            if "ward" in ab:
+                unit.shield = 0.0
             for t in targets:
                 landed, amount = self._strike(unit, t, ab, boost)
                 dealt += amount
@@ -483,7 +543,8 @@ class Combat:
             unit.gauge += ab["gauge_gain"]
         unit.gauge = min(unit.stats.get("gauge_max", 0), unit.gauge)
         for e in ab["effects"]:
-            self._effect(unit, action, e, targets, dealt, hostile)
+            if not e.get("lands"):
+                self._effect(unit, action, e, targets, dealt, hostile)
 
     def _effect(self, unit, action, e, targets, dealt, hostile):
         kind = e["type"]
@@ -522,9 +583,11 @@ class Combat:
                 dist = min(dist, max(0, gap(unit, target) - unit.radius - target.radius - .3))
             self._dash(unit, d, abs(dist), .25)
         elif kind == "leap":
+            # Sur une cible, on retombe à son contact, jamais dedans. Sur un lieu, on retombe dessus.
             px, py = action["point"]
-            dist = math.sqrt((px - unit.x) ** 2 + (py - unit.y) ** 2)
-            self._dash(unit, unit_vector(px - unit.x, py - unit.y), max(0, dist - 1), .25)
+            dist, target = math.sqrt((px - unit.x) ** 2 + (py - unit.y) ** 2), self.units.get(action["target"])
+            stop = unit.radius + target.radius + .3 if target else 0
+            self._dash(unit, unit_vector(px - unit.x, py - unit.y), max(0, dist - stop), .25, still=e.get("lands", False))
         elif kind == "zone":
             px, py = action["point"] if e["at"] == "target" else (unit.x, unit.y)
             self.zones.append({"x": px, "y": py, "r": e["radius_m"], "until": self.now + e["duration_s"], "next": self.now + e["tick_s"],
@@ -532,24 +595,24 @@ class Combat:
         elif kind == "summon":
             self._summon(unit, e)
         elif kind == "detonate":
-            for echo in [u for u in self.units.values() if u.alive and u.owner == unit.uid]:
+            for echo in self._echoes(unit):
                 self.emit("burst", x=echo.x, y=echo.y, r=e["radius_m"])
                 for f in self.foes(unit):
-                    if gap(echo, f) - f.radius <= e["radius_m"]:
+                    if gap(echo, f) - f.radius <= e["radius_m"] and self._clear(echo.x, echo.y, echo, f):
                         self._damage(unit, f, unit.power * e["pct"] / 100, "echo")
                 self._die(echo, None)
 
     def _raise(self, unit, t, ratio):
         t.alive, t.hp = True, t.hp_max * ratio
         t.statuses.clear()
-        t.action = t.dash = None
+        t.action = t.dash = t.landing = None
         t.busy_until = self.now
         self.emit("revive", uid=t.uid, by=unit.uid)
 
     def _summon(self, unit, e):
-        mine = [u for u in self.units.values() if u.alive and u.owner == unit.uid]
-        if len(mine) >= e["max"]:
-            self._die(mine[0], None)
+        mine = self._echoes(unit)
+        if len(mine) >= e["max"]:           # le plus près de sa fin s'en va ; à égalité, le plus ancien
+            self._die(min(mine, key=lambda u: (u.expires, u.uid)), None)
         bonus = 1.0
         for i, (cx, cy, when) in enumerate(self.corpses):
             if math.sqrt((cx - unit.x) ** 2 + (cy - unit.y) ** 2) <= e["corpse_range_m"]:
@@ -564,8 +627,9 @@ class Combat:
 
     def _strike(self, unit, t, ab, boost):
         """Rend (touché, dégâts). Un geste peut toucher sans blesser."""
-        unavoidable = ab["shape"]["type"] == "everyone"
-        if not unavoidable:
+        shape = ab["shape"]["type"]
+        unavoidable = shape in SURE_SHAPES and shape != "brunt"       # un coup de rempart se pare, sans s'esquiver
+        if shape not in SURE_SHAPES:
             if t.has("invulnerable") or (t.has("airborne") and ab.get("ground", False)):
                 self.emit("evade", uid=t.uid, source=unit.uid)
                 return False, 0.0
@@ -581,6 +645,8 @@ class Combat:
                     self._poise(unit, self.c["guard"]["perfect_poise"])
                     return False, 0.0
                 soften = 1 - guard.value
+        if shape == "brunt" and t.stats.get("sturdy"):
+            soften *= ab["shape"]["hold"]
         if not ab["power_pct"]:
             return True, 0.0
         amount = self._damage(unit, t, unit.power * ab["power_pct"] / 100 * boost * soften, ab.get("affinity"), via=ab["id"])
@@ -644,6 +710,9 @@ class Combat:
         for e in ab["effects"]:
             if e["type"] == "status" and e["on"] == "hit":
                 self._status(unit, t, e["status"], e["value"], e["duration_s"])
+            elif e["type"] == "wound":
+                t.wounds.append((self.now + e["duration_s"], e["close_at"], unit.power * e["pct"] / 100, unit.uid))
+                self.emit("wound", uid=t.uid, source=unit.uid, duration=e["duration_s"], close_at=e["close_at"])
             elif e["type"] == "interrupt":
                 action = t.action
                 if action and (t.kind == "player" or action["ability"].get("interruptible")):
@@ -721,6 +790,10 @@ class Combat:
         if t.shield > 0 and t.shield_until > self.now:
             absorbed = min(t.shield, amount)
             t.shield -= absorbed
+            if t.shield <= 1e-9 and t.action and "ward" in t.action["ability"]:
+                self.emit("ward_broken", uid=t.uid, by=unit.uid)
+                self._cancel(t, lock=True)
+                self._poise(t, t.stats["poise_max"])
         lost = min(t.hp, amount - absorbed)
         t.hp -= lost
         t.taken += lost
@@ -802,16 +875,19 @@ class Combat:
             row.next_tick = min(row.next_tick, old.next_tick)  # renouveler ne retarde pas la prochaine morsure
         t.statuses[kind] = row
 
-    def _dash(self, unit, d, distance, duration):
-        if distance > 0 and d != (0.0, 0.0):
-            unit.dash = {"dx": d[0] * distance / duration, "dy": d[1] * distance / duration, "until": self.now + duration}
+    def _dash(self, unit, d, distance, duration, still=False):
+        """`still` : un bond de longueur nulle dure autant qu'un autre."""
+        if still or distance > 0 and d != (0.0, 0.0):
+            unit.dash = {"dx": d[0] * distance / duration, "dy": d[1] * distance / duration, "until": self.now + duration, "left": duration}
 
     def _die(self, t, killer):
         if not t.alive:
             return
         t.alive, t.hp = False, 0.0
-        t.action = t.dash = None
+        t.falls += 1
+        t.action = t.dash = t.landing = None
         t.statuses.clear()
+        t.wounds.clear()
         t.shield = 0.0
         if t.kind == "creature":
             self.corpses.append((t.x, t.y, self.now))
@@ -827,9 +903,10 @@ class Combat:
         fallen, gone.alive, gone.gone = not gone.alive, False, True
         if fallen:
             return
-        gone.action = gone.dash = None
+        gone.action = gone.dash = gone.landing = None
         gone.statuses.clear()
         gone.echoes.clear()
+        gone.wounds.clear()
         gone.threat.clear()
         gone.shield = 0.0
         for u in self.units.values():
@@ -909,7 +986,7 @@ class Combat:
             limit = ab["shape"].get("radius_m", 0) if shape == "around" else ab["range_m"]
             if ab["priority"] == 1:
                 reach = limit
-            if self.ready(unit, ab["id"]):
+            if self.ready(unit, ab["id"]) or ("team_min" in ab and ab["team_min"] > self.party(unit)):
                 continue
             goal = target
             if shape == "ally":
@@ -930,9 +1007,12 @@ class Combat:
     def _advance(self, unit):
         dt = self.dt
         if unit.dash:
-            unit.x += unit.dash["dx"] * dt
-            unit.y += unit.dash["dy"] * dt
-            if self.now + dt >= unit.dash["until"] - 1e-9:
+            # On compte le trajet, pas l'heure : un élan demandé entre deux pas dure autant qu'un élan né pendant un pas.
+            if unit.dash["left"] > 1e-9:
+                unit.x += unit.dash["dx"] * dt
+                unit.y += unit.dash["dy"] * dt
+                unit.dash["left"] -= dt
+            if unit.dash["left"] <= 1e-9 and not unit.landing:
                 unit.dash = None
         elif not (unit.has("stun") or unit.has("root") or self.now < unit.staggered_until):
             speed = unit.stats["speed"] * (1 - min(self.c["caps"]["slow"], unit.value("slow"))) * (1 + unit.value("speed"))
@@ -962,6 +1042,19 @@ class Combat:
                         a.x, a.y = a.x - v[0] * push, a.y - v[1] * push
                     if not b.boss:
                         b.x, b.y = b.x + v[0] * push, b.y + v[1] * push
+
+    def _wounds(self, unit):
+        """Une plaie se referme dès que la vie remonte assez. Sinon, elle s'ouvre d'un coup."""
+        for row in list(unit.wounds):
+            until, close_at, raw, source = row
+            if unit.hp >= close_at * unit.hp_max - 1e-9:
+                unit.wounds.remove(row)
+                self.emit("sewn", uid=unit.uid)
+            elif self.now >= until - 1e-9:
+                unit.wounds.remove(row)
+                self._damage(self.units[source], unit, raw, dot=True, via="wound")
+                if not unit.alive:
+                    return
 
     def _upkeep(self, unit):
         for kind in list(unit.statuses):
@@ -1006,7 +1099,7 @@ class Combat:
                         # Un sol qui soigne les siens ne les blesse jamais, même dégâts alliés activés.
                         if e["heal_pct"] and u.kind == "player":
                             self._heal(source, u, source.power * e["heal_pct"] / 100)
-                    elif self.hurts(source, u) and not u.has("invulnerable"):
+                    elif self.hurts(source, u) and not u.has("invulnerable") and not u.has("airborne"):
                         if e["damage_pct"]:
                             self._damage(source, u, source.power * e["damage_pct"] / 100, z["affinity"])
                         if "status" in e:
@@ -1017,6 +1110,9 @@ class Combat:
     def step(self):
         """Avance d'un tick et rend les événements produits depuis l'appel précédent."""
         self.tick += 1
+        for unit in list(self.units.values()):
+            if unit.landing and unit.dash["left"] <= 1e-9:
+                self._land(unit)            # avant que les créatures agissent
         for unit in list(self.units.values()):
             if unit.alive and unit.kind != "player":
                 self._think(unit)
@@ -1032,6 +1128,8 @@ class Combat:
                 self._upkeep(unit)
             if unit.alive:
                 self._canon(unit)
+            if unit.alive and unit.wounds:
+                self._wounds(unit)
         self._separate()
         self._tick_zones()
         for unit in self.units.values():

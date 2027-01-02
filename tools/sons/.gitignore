@@ -1,0 +1,4 @@
+# Fiches complètes des enregistrements d'origine : elles vivent avec les sons, dans originaux/<lot>/fiches.json
+recettes/lot-*.json
+# Essais
+recettes/essai-*.json

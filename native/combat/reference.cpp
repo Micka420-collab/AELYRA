@@ -4,6 +4,7 @@
 #include <set>
 
 #include "combat.h"
+#include "temper.h"
 
 namespace aelyra {
 namespace {
@@ -19,11 +20,12 @@ bool pick(const std::string& key, const std::vector<std::pair<const char*, T>>& 
 
 const std::vector<std::pair<const char*, Shape>> kShapes = {
     {"target", Shape::Target}, {"self", Shape::Self}, {"ally", Shape::Ally}, {"everyone", Shape::Everyone}, {"cone", Shape::Cone},
-    {"line", Shape::Line}, {"circle", Shape::Circle}, {"around", Shape::Around}, {"allies_around", Shape::AlliesAround}, {"circle_each", Shape::CircleEach}};
+    {"line", Shape::Line}, {"circle", Shape::Circle}, {"around", Shape::Around}, {"allies_around", Shape::AlliesAround}, {"circle_each", Shape::CircleEach},
+    {"share", Shape::Share}, {"brunt", Shape::Brunt}, {"farthest", Shape::Farthest}};
 const std::vector<std::pair<const char*, Fx>> kFx = {
     {"status", Fx::Status}, {"shield", Fx::Shield}, {"heal", Fx::Heal}, {"heal_max_hp", Fx::HealMaxHp}, {"group_heal", Fx::GroupHeal},
     {"drain", Fx::Drain}, {"revive", Fx::Revive}, {"dash", Fx::Dash}, {"leap", Fx::Leap}, {"interrupt", Fx::Interrupt},
-    {"knockback", Fx::Knockback}, {"zone", Fx::Zone}, {"summon", Fx::Summon}, {"detonate", Fx::Detonate}};
+    {"knockback", Fx::Knockback}, {"zone", Fx::Zone}, {"summon", Fx::Summon}, {"detonate", Fx::Detonate}, {"wound", Fx::Wound}};
 const std::vector<std::pair<const char*, St>> kStatuses = {
     {"slow", St::Slow}, {"root", St::Root}, {"stun", St::Stun}, {"bleed", St::Bleed}, {"rot", St::Rot}, {"burn", St::Burn},
     {"weaken", St::Weaken}, {"vulnerable", St::Vulnerable}, {"fracture", St::Fracture}, {"guard", St::Guard},
@@ -103,6 +105,7 @@ bool parse_ability(const Json& j, Ability& a, std::string& error, bool with_comb
     a.gauge_refund = int(j["gauge_refund"].num());
     a.priority = int(j["priority"].num());
     a.needs_guard = j["requires"].str() == "recent_guard";
+    a.needs_echo = j["requires"].str() == "echo";
     a.interruptible = j["interruptible"].truthy();
     a.ground = j["ground"].truthy();
     const Json& shape = j["shape"];
@@ -110,19 +113,23 @@ bool parse_ability(const Json& j, Ability& a, std::string& error, bool with_comb
     a.cos_half = half_cos(shape["angle_deg"].num());
     a.width = shape["width_m"].num();
     a.radius = shape["radius_m"].num();
+    a.hold = shape["hold"].num(1);
+    a.ward = j["ward"].num();
+    a.team_min = int(j["team_min"].num());
     for (auto& e : j["effects"].items) {
         Effect fx;
         if (!pick(e["type"].str(), kFx, fx.type)) { error = a.id + " : effet inconnu"; return false; }
         if (e.find("status") && !pick(e["status"].str(), kStatuses, fx.status)) { error = a.id + " : état inconnu"; return false; }
         const Json* on = e.find("on") ? e.find("on") : e.find("at");
         if (on && !pick(on->str(), kOn, fx.on)) { error = a.id + " : cible d'effet inconnue"; return false; }
-        fx.value = e["value"].num();
+        fx.value = fx.type == Fx::Wound ? e["close_at"].num() : e["value"].num();
         fx.duration = e["duration_s"].num();
         fx.pct = e["pct"].num();
         fx.ratio = e.find("hp_ratio") ? e["hp_ratio"].num() : e["ratio"].num();
         fx.radius = e["radius_m"].num();
         fx.distance = e["distance_m"].num();
         fx.tick = e["tick_s"].num();
+        fx.lands = e["lands"].truthy();
         fx.damage_pct = e["damage_pct"].num();
         fx.heal_pct = e["heal_pct"].num();
         fx.status_value = e["status_value"].num();
@@ -267,13 +274,14 @@ bool Reference::character(const Build& b, Stats& out, std::string& error) const 
     double weapon = 0, armor = 0;
     // Même ordre d'addition que la référence : l'ordre alphabétique des emplacements n'y change qu'un arrondi.
     for (auto& g : gear) {
-        const Json* e = row("equipment", g.second);
-        const Json* item = row("items", g.second);
-        if (!e || !item || (*e)["slot"].str() != g.first) return fail("Emplacement invalide : " + g.second);
+        const auto [base, tier] = untemper(g.second);
+        const Json* e = row("equipment", base);
+        const Json* item = row("items", base);
+        if (!e || !item || (*e)["slot"].str() != g.first || tier > temper_most(eq, (*item)["rarity"].str())) return fail("Emplacement invalide : " + g.second);
         const std::string& owner = (*e)["class_id"].str();
         if (!owner.empty() && owner != b.class_id) return fail("Cette pièce appartient à une autre classe");
         if ((*item)["min_level"].num() > b.level) return fail("Niveau insuffisant pour " + (*item)["name"].str());
-        double value = curve((*e)["item_level"].num()) * eq["rarity_mult"][(*item)["rarity"].str()].num() * eq["slot_weight"][g.first].num();
+        double value = curve((*e)["item_level"].num()) * eq["rarity_mult"][(*item)["rarity"].str()].num() * eq["slot_weight"][g.first].num() * temper_gain(eq, tier);
         (g.first == "weapon" ? weapon : armor) += value;
         const Json& legend = (*e)["legendary_effect"];
         if (legend.kind == Json::Object) extra[legend["ability_id"].str()] = &legend["mods"];
@@ -339,6 +347,8 @@ bool Reference::character(const Build& b, Stats& out, std::string& error) const 
     out.gauge_max = int((*cls)["gauge"]["max"].num());
     const Json& roles = (*cls)["roles"];
     out.protection = !roles.items.empty() && roles.items[0].str() == "protection";
+    out.sturdy = false;
+    for (auto& role : roles.items) out.sturdy |= role.str() == "protection";
     return true;
 }
 

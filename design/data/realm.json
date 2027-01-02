@@ -29,6 +29,7 @@
     "text": "La course du quai garde ses rapports par arme. En combat elle retombe, sinon on sème toutes les créatures sans esquiver."
   },
   "reach": {"height_m": 1.6, "text": "Dénivelé au-delà duquel un coup de zone passe au-dessus ou au-dessous, comme dans orea_voies.py."},
+  "belt": {"flasks_per_fight": 1, "text": "Une fiole par combat, comme en donjon. Un combat finit après combat_s de calme."},
   "rest": {"after_s": 6, "hp_ratio_per_s": 0.04},
   "rise": {"wait_s": 5, "auto_s": 60, "hp_ratio": 0.5, "text": "Une défaite en zone sûre ou de frontière ne coûte rien ici : les pertes du GDD §06 attendent le Sceau et la sauvegarde."},
   "remains": {"corpse_s": 8, "hold_s": 60, "share_m": 60, "text": "Ce qui reste à terre à la fin du délai rejoint le sac : rien ne se perd."},

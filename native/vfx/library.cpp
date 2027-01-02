@@ -150,6 +150,7 @@ bool Library::load_cuts(const std::string& json) {
         std::vector<Cut> cuts;
         for (const Json& j : g.second.items) {
             Cut c;
+            c.name = j["nom"].str();
             auto list = [&](const char* key, float* out, size_t n) {
                 const std::vector<Json>& v = j[key].items;
                 if (v.size() != n) { fail("coupes.json " + g.first, std::string(key) + " attend " + std::to_string(n) + " nombres"); return; }
@@ -212,6 +213,7 @@ public:
 private:
     Library& l_;
     std::string where_;
+    const std::vector<Cut>* cuts_ = nullptr;  // coupes du geste en cours de lecture
     uint32_t used_ = 0;  // variables lues par la phase en cours
     int parts_ = 0;      // morceaux déjà dépliés dans la phase en cours
     const Json age_ = [] { Json j; j.kind = Json::String; j.text = "a"; return j; }();
@@ -221,9 +223,14 @@ private:
         for (auto& m : l_.models_) if (m.first == name) return &m.second;
         return nullptr;
     }
+    bool plain(const Json& j, float& out) {
+        if (!(std::fabs(j.number) <= FAR_OUT)) return fail("valeur démesurée");
+        out = static_cast<float>(j.number);
+        return true;
+    }
     bool formula(const Json& j, const Macros& macros, Formula& out) {
         if (j.kind == Json::Null) return true;
-        if (j.kind == Json::Number) { out = Formula(); out.value = static_cast<float>(j.number); return true; }
+        if (j.kind == Json::Number) { out = Formula(); return plain(j, out.value); }
         if (j.kind != Json::String) return fail("attend un nombre ou une formule");
         std::string error;
         if (!l_.book_.compile(j.text, macros, out, error)) return fail("« " + j.text + " » " + error);
@@ -238,8 +245,10 @@ private:
     }
     float number(const Json& j, const char* key, double rest) {
         const Json* v = j.find(key);
+        float x = static_cast<float>(rest);
         if (v && v->kind != Json::Number) fail(std::string("« ") + key + " » attend un nombre");
-        return static_cast<float>(j[key].num(rest));
+        else if (v) plain(*v, x);
+        return x;
     }
     // Les listes et les groupes écrits dans l'autre forme seraient lus comme vides.
     void shape(const Json& j, std::initializer_list<const char*> lists, std::initializer_list<const char*> groups) {
@@ -285,7 +294,12 @@ private:
     }
     bool color(const Json& j, ColorRef& out) {
         if (j.kind == Json::Null) return true;
-        if (j.items.size() == 3) { out = ColorRef(); out.fixed.r = static_cast<float>(j.items[0].num()); out.fixed.g = static_cast<float>(j.items[1].num()); out.fixed.b = static_cast<float>(j.items[2].num()); return true; }
+        if (j.items.size() == 3) {
+            out = ColorRef();
+            float* const part[3] = {&out.fixed.r, &out.fixed.g, &out.fixed.b};
+            for (int i = 0; i < 3; ++i) if (j.items[i].kind != Json::Number || !plain(j.items[i], *part[i]) || *part[i] < 0 || *part[i] > 1) return fail("une couleur est faite de trois nombres entre 0 et 1");
+            return true;
+        }
         const std::string& s = j.str();
         if (!s.empty() && s[0] == '#') { out = ColorRef(); return hex_color(s, out.fixed) || fail("couleur illisible " + s); }
         size_t dot = s.find('.');
@@ -339,9 +353,17 @@ private:
             if (!j.find("repere")) out.frame = FRAME_TOWARD;
         }
         if (out.frame == FRAME_TOWARD && out.toward >= PLACE_COUNT) fail("le repère « vers » demande « vers »");
-        const float cut = number(j, "coupe", 0);
-        if (cut < 0 || cut > 200 || cut != std::floor(cut)) fail("« coupe » attend un rang : 0, 1…");
-        else out.cut = static_cast<uint8_t>(cut);
+        if (j["coupe"].kind == Json::String) {  // un nom de coupes.json, ou son rang ; la première si la fiche ne dit rien
+            const std::string& name = j["coupe"].str();
+            size_t k = 0;
+            while (cuts_ && k < cuts_->size() && (*cuts_)[k].name != name) ++k;
+            if (!cuts_ || k == cuts_->size()) return fail("coupe inconnue « " + name + " »");
+            out.cut = static_cast<uint8_t>(k);
+        } else {
+            const float cut = number(j, "coupe", 0);
+            if (cut < 0 || cut > 200 || cut != std::floor(cut)) fail("« coupe » attend un nom de coupes.json ou un rang : 0, 1…");
+            else out.cut = static_cast<uint8_t>(cut);
+        }
         vec3(j["decale"], macros, out.offset);
         vec3(j["tour"], macros, out.turn);
         return true;
@@ -480,10 +502,10 @@ private:
         }
         for (const Json& c : j["secousses"].items) {
             if (!room()) return;
-            check(c, {"de", "force", "usure", "note"});
+            check(c, {"de", "force", "usure", "serre", "pousse", "note"});
             ShakeDef d;
-            d.force.value = .03f; d.decay.value = 14;
-            start(c["de"], macros, d.start); formula(c["force"], macros, d.force); formula(c["usure"], macros, d.decay);
+            d.force.value = c.find("serre") || c.find("pousse") ? 0.f : .03f; d.decay.value = 14;
+            start(c["de"], macros, d.start); formula(c["force"], macros, d.force); formula(c["usure"], macros, d.decay); formula(c["serre"], macros, d.narrow); vec3(c["pousse"], macros, d.push);
             out.shakes.push_back(d);
         }
         for (const Json& c : j["corps"].items) {
@@ -537,6 +559,7 @@ private:
         if (p < 0) fail("palette inconnue « " + palette + " »");
         else e.palette = static_cast<uint8_t>(p);
         for (auto& c : l_.cuts_) if (c.first == e.gesture) e.cuts = c.second;
+        cuts_ = &e.cuts;
         Macros macros;
         for (auto& f : j["formules"].fields) { Formula v; if (formula(f.second, macros, v)) macros.emplace_back(f.first, v); }
         for (int i = 0; i < PHASE_COUNT; ++i) {

@@ -133,6 +133,6 @@ struct HerdBook {
 };
 
 bool read_beast(const Json& row, const HerdRules& rules, Beast& out);
-bool read_place(const Json& row, Place& out);
+bool read_place(const Json& row, const HerdRules& rules, Place& out);
 
 }  // namespace aelyra::ui::herd

@@ -136,6 +136,18 @@ class Montures(unittest.TestCase):
         for text in reasons:
             self.assertIn(text, rules)
 
+    def test_every_reason_of_the_screen_was_heard_from_the_server(self):
+        """Chaque refus que l'écran sait prévoir est sorti au moins une fois du serveur de référence, dans un essai que le C++ rejoue."""
+        source = (ROOT / "native/interface/herd.cpp").read_text("utf-8")
+        foretold = source[source.index("constexpr const char* kWaiting"):source.index("bool read_beast")]
+        reasons = {r for r in re.findall(r'"([^"]*)"', foretold) if r[:1].isupper()}
+        trials = montures.trials(START)
+        parts = [trials, *trials["situations"]]
+        heard = {said for part in parts for *_, said in part["gestes"]} | {said for part in parts for c in part["couples"] for said in c["why"]} | {said for *_, said in trials["relais"]["gestes"]}
+        self.assertGreater(len(reasons), 40)
+        self.assertEqual([], sorted(r for r in reasons if not any(said.startswith(r) for said in heard)))
+        self.assertTrue(any(re.match(r"\S+ insuffisant : \d+ sur \d+$", said) for said in heard))
+
     def test_trials_leave_the_world_untouched(self):
         p = partie.build()
         before = json.dumps(state(p), sort_keys=True)

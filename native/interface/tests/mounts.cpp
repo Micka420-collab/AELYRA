@@ -58,17 +58,17 @@ bool is(const std::vector<Request>& r, const std::string& verb, const Args& args
 
 // ---------------------------------------------------------------- Les calculs, comparés aux réponses du serveur de référence
 
-void sums(Bench& b) {
+struct Tally { int accepted = 0, refused = 0, laws = 0; };
+
+Tally sums(Bench& b, const Json& trials, const std::string& where) {
     const HerdBook& book = b.v.book();
-    const Json& trials = b.c.data["epreuves"];
-    int refused = 0, accepted = 0;
+    Tally n;
     for (auto& t : trials["gestes"].items) {
         const Args args = texts(t.items[2]);
         const std::string got = book.why(t.items[1].str(), args, b.now + t.items[0].num()), want = t.items[3].str();
-        (want.empty() ? accepted : refused)++;
-        check(got == want, "dans " + std::to_string(int(t.items[0].num())) + " h, " + t.items[1].str() + said(args) + " : « " + got + " » au lieu de « " + want + " »");
+        (want.empty() ? n.accepted : n.refused)++;
+        check(got == want, where + ", dans " + std::to_string(int(t.items[0].num())) + " h, " + t.items[1].str() + said(args) + " : « " + got + " » au lieu de « " + want + " »");
     }
-    check(accepted > 40 && refused > 200, "des demandes acceptées et des refus prévus");
     for (auto& [hours, rows] : trials["plus_tard"].fields) for (auto& [id, want] : rows.fields) {
         const Beast* a = book.beast(id);
         check(a != nullptr, "animal connu : " + id);
@@ -77,11 +77,10 @@ void sums(Bench& b) {
         for (size_t i = 0; i < 4; ++i) check(std::fabs(l.gauges[i] - want.items[i].num()) < 1e-6, "jauge " + std::to_string(i) + " de " + id + " dans " + hours + " h : " + std::to_string(l.gauges[i]) + " au lieu de " + std::to_string(want.items[i].num()));
         check(std::fabs(l.growth - want.items[4].num()) < 1e-6 && std::fabs(l.product - want.items[5].num()) < 1e-6, "croissance et récolte de " + id + " dans " + hours + " h");
     }
-    int laws = 0;
     for (auto& t : trials["couples"].items) {
         const Beast *m = book.beast(t["mother"].str()), *f = book.beast(t["father"].str());
         if (!m || !f) { check(false, "couple inconnu"); continue; }
-        const std::string pair = m->name + " et " + f->name;
+        const std::string pair = m->name + " et " + f->name + " (" + where + ")";
         check(std::fabs(book.kinship(m->id, f->id) - t["kinship"].num()) < 1e-12, "parenté de " + pair);
         const Args args = {m->id, f->id, t["pollen"].truthy() ? "true" : "false", t["price"].kind == Json::Number ? std::to_string(static_cast<long long>(t["price"].num())) : ""};
         for (size_t i = 0; i < 2; ++i) {
@@ -98,16 +97,27 @@ void sums(Bench& b) {
             listed += p.num();
         }
         check(std::fabs(sum - 1) < 1e-9 && std::fabs(listed - 1) < 1e-9, "les chances de " + pair + " font un tout");
-        ++laws;
+        ++n.laws;
     }
-    check(laws >= 6, "des chances de robes comparées : " + std::to_string(laws));
     for (auto& t : trials["voyages"].items) {
         const Beast* a = book.beast(t.items[0].str());
         const Ride r = book.ride(*a, t.items[1].str());
         check(std::fabs(r.speed - t.items[2].num()) < 6e-5 && std::fabs(r.breath - t.items[3].num()) < 6e-3 && r.cargo == int(t.items[4].num()) && std::fabs(r.calm - t.items[5].num()) < 6e-5,
-              "voyage de " + a->name + " en " + t.items[1].str());
+              "voyage de " + a->name + " en " + t.items[1].str() + " (" + where + ")");
     }
-    for (auto& [id, level] : trials["niveaux"].fields) check(book.level(*book.beast(id)) == int(level.num()), "niveau de " + id);
+    for (auto& [id, want] : trials["niveaux"].fields) {
+        const Beast& a = *book.beast(id);
+        check(book.level(a) == int(want.items[0].num()) && std::fabs(book.progress(a) - want.items[1].num()) < 1e-12, "niveau de " + id + " (" + where + ") : " + std::to_string(book.progress(a)) + " au lieu de " + std::to_string(want.items[1].num()));
+    }
+    return n;
+}
+
+void rules(Bench& b) {
+    const Json& breed = b.c.data["regles"]["breeding"]["rules"]["breed"];
+    check(breed["fee_gold"].num() > 0 && double(b.v.book().rules.fee) == breed["fee_gold"].num(), "le prix d'une portée est celui des règles");
+    const Tally n = sums(b, b.c.data["epreuves"], "partie commune");
+    check(n.accepted > 40 && n.refused > 200, "des demandes acceptées et des refus prévus");
+    check(n.laws >= 6, "des chances de robes comparées : " + std::to_string(n.laws));
     std::set<int> robes;
     for (int x = 0; x < kStrains; ++x) for (int y = x; y < kStrains; ++y) { const int i = HerdBook::robe_index(y, x); robes.insert(i); check(HerdBook::robe_coat(i) == Coat({x, y}), "robe et rang se répondent"); }
     check(robes.size() == size_t(kRobes) && *robes.begin() == 0 && *robes.rbegin() == kRobes - 1, "vingt et une robes, chacune son rang");
@@ -560,6 +570,27 @@ void shelter(Bench& b, const Json& state) {
 
 // ---------------------------------------------------------------- Vides, extrêmes, guilde
 
+// Ce que la partie commune ne montre pas : plein, fini, lié, trop jeune, trop parents, trop cher, au sommet.
+void situations(Bench& b, const Json& state) {
+    Mounts& v = b.v;
+    const auto& all = b.c.data["epreuves"]["situations"].items;
+    int sold = 0;
+    check(all.size() >= 4, "des situations rares à rejouer");
+    for (auto& s : all) {
+        const std::string name = s["nom"].str();
+        check(v.feed("etat", s["etat"]), "état lisible : " + name);
+        sums(b, s, name);
+        for (auto& a : b.v.book().beasts) if (!a.listed.empty()) {
+            const Life early = b.v.book().life(a, b.now), late = b.v.book().life(a, b.now + 500);
+            check(early.gauges == late.gauges && early.growth == late.growth && early.product == late.product, "en vente, le temps s'arrête : " + a.name);
+            ++sold;
+        }
+        for (auto& id : v.listed()) for (int page = 0; page < Mounts::kTabs; ++page) { v.show(id); v.turn(page); b.look(name + ", page " + std::to_string(page)); }
+    }
+    check(sold > 0, "un animal en vente");
+    check(v.feed("etat", state), "retour à la partie commune");
+}
+
 void edges(Bench& b, const Json& state) {
     Mounts& v = b.v;
     // Une donnée fausse est refusée entière : rien ne bouge.
@@ -580,7 +611,20 @@ void edges(Bench& b, const Json& state) {
     refuse("saillies", "stud", Json(), "saillie sans prix");
     refuse("lieux", "places", word("huit"), "places illisibles");
     refuse("lieux", "id", word("e99"), "pas d'écurie");
+    Json odd;
+    odd.kind = Json::Object; odd.set("licorne", word("lived"));
+    refuse("betes", "marks", odd, "empreinte inconnue");
+    odd = Json(); odd.kind = Json::Object; odd.set("saddle", word("licorne"));
+    refuse("betes", "gear", odd, "pièce de harnais inconnue");
     Json bad = state;
+    for (const char* thing : {"licorne", ""}) {
+        Json* pen = pick(bad, "lieux", [](const Json& p) { return !p["things"].items.empty(); });
+        check(pen != nullptr, "un enclos garni");
+        if (!pen) break;
+        pen->find("things")->items[0].set("item", word(thing));
+        check(!v.feed("etat", bad), std::string("objet d'enclos inconnu refusé : « ") + thing + " »");
+        bad = state;
+    }
     bad.find("sac")->set("licorne", amount(1)); check(!v.feed("etat", bad), "objet inconnu refusé");
     check(!v.feed("regles", state) && !v.feed("montrer", word("x")) && v.listed().size() == herd, "règles et choix illisibles refusés");
     b.look("après les refus");
@@ -654,12 +698,13 @@ void mounts(const Case& c) {
     for (auto& [name, count] : pools) check(c.pool(name) == count, std::string("montures : même nombre dans la fiche et le C++ : ") + name);
     Bench b(c);
     b.look("ouverture");
-    sums(b);
+    rules(b);
     keyboard(b);
     requests(b, c.data["etat"]);
     breeding(b, c.data["etat"]);
     answers(b, c.data["etat"]);
     shelter(b, c.data["etat"]);
+    situations(b, c.data["etat"]);
     edges(b, c.data["etat"]);
 
     std::mt19937 dice(c.seed);

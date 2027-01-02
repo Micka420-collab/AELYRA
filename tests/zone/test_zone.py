@@ -82,7 +82,10 @@ class Quai(unittest.TestCase):
 
     def test_portes_et_coffres(self):
         door = REALM["door"]
-        self.assertLessEqual({-door["angle_deg"], door["hinge_m"] * 100}, self.numbers("door_pose"))
+        rules = ast.parse((RUNTIME / "orea_rules.py").read_text("utf-8"))
+        hinge = next(n for n in rules.body if isinstance(n, ast.FunctionDef) and n.name == "hinge")
+        _, opening, back = ast.literal_eval(hinge.body[-1].value)       # la porte sans étiquette, celle que lit aussi le C++
+        self.assertEqual((opening, back), (door["angle_deg"], door["hinge_m"] * 100))
         self.assertIn(door["swing_s"], self.numbers("animate"))
         self.assertIn(REALM["chest"]["open_s"], self.numbers("draw_loot"))
 

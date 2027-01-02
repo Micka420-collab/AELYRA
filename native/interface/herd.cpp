@@ -402,12 +402,12 @@ bool read_beast(const Json& row, const HerdRules& rules, Beast& out) {
     return std::isfinite(out.ready) && std::isfinite(out.due) && std::isfinite(out.product);
 }
 
-bool read_place(const Json& row, Place& out) {
+bool read_place(const Json& row, const HerdRules& rules, Place& out) {
     out = Place();
     out.id = row["id"].str(); out.name = row["name"].str(); out.kind = row["kind"].str(); out.guild = row["guild"].truthy(); out.open = !row["closed"].truthy();
     for (const char* key : {"places", "used", "objects", "at"}) if (!amount(row[key])) return false;
     out.places = int(row["places"].number); out.used = int(row["used"].number); out.objects = int(row["objects"].number); out.at = row["at"].number;
-    for (auto& t : row["things"].items) { if (t["item"].str().empty() || !amount(t["life"])) return false; out.things.push_back({t["id"].str(), t["item"].str(), t["life"].number}); }
+    for (auto& t : row["things"].items) { if (!rules.objects.count(t["item"].str()) || !amount(t["life"])) return false; out.things.push_back({t["id"].str(), t["item"].str(), t["life"].number}); }
     return !out.name.empty() && !out.relay();
 }
 

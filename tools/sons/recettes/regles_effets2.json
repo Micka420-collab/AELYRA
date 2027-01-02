@@ -1,0 +1,36 @@
+{
+ "roche_casse": {
+  "n": 8,
+  "duree": [
+   0.3,
+   1.5
+  ],
+  "attendu": [
+   "moteur"
+  ]
+ },
+ "eboulis": {
+  "n": 4,
+  "duree": [
+   2.0,
+   5.0
+  ]
+ },
+ "grave": {
+  "n": 4,
+  "duree": [
+   1.0,
+   3.0
+  ],
+  "attendu": [
+   "moteur"
+  ]
+ },
+ "souffle": {
+  "n": 8,
+  "duree": [
+   0.2,
+   0.6
+  ]
+ }
+}

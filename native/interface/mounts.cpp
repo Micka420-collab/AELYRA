@@ -110,7 +110,7 @@ bool Mounts::feed(const std::string& what, const Json& data) {
     }
     for (auto& row : data["betes"].items) { Beast a; if (!read_beast(row, book_.rules, a)) return false; next.beasts.push_back(a); }
     for (auto& row : data["saillies"].items) { Beast a; if (!read_beast(row, book_.rules, a) || a.stud <= 0) return false; next.studs.push_back(a); }
-    for (auto& row : data["lieux"].items) { Place p; if (!read_place(row, p)) return false; next.places.push_back(p); }
+    for (auto& row : data["lieux"].items) { Place p; if (!read_place(row, book_.rules, p)) return false; next.places.push_back(p); }
     if (next.places.empty() || !next.places[0].id.empty()) return false;
     for (auto& [id, row] : data["lignees"].fields) {
         Kin k;
