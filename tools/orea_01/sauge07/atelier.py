@@ -261,7 +261,7 @@ class Matieres:
                 base = mele(base, rgb(lineaire(r["peinture"])), part.borne())
             if genre != "feuille":
                 doux = arete.sous(sale) * arete + (1 - arete.sous(sale)) * sale                 # usé et sale ensemble : le poli sombre de la main
-                doux = doux.lisse(.35, .8)
+                doux = doux.lisse(.35, .8) * vieux.get("gras", 1)
                 k = (arete * 1.3 - .3).lisse(eclat - .2, eclat + .2) * (grain * 1.4 + .55).borne() * (1 - doux)
                 nu = rgb(lineaire(r["peinture"] if peint else r["use"]))
                 if not peint:
@@ -307,6 +307,7 @@ class Matieres:
             base = mele(base, rgb(lineaire(r["sale"])), sale.max((1 - ombre).borne() * .5) * .9)
         lien(base, bsdf.inputs["Base Color"])
         branche(rugueux, bsdf.inputs["Roughness"]), branche(metal, bsdf.inputs["Metallic"])
+        bsdf.inputs["Specular IOR Level"].default_value = r.get("reflet", TABLE["vieux"].get(r.get("vieux"), {}).get("reflet", .5))
         if genre in ("feuille", "etoffe", "cire"):
             mix, tr = nt_new("ShaderNodeMixShader"), nt_new("ShaderNodeBsdfTranslucent")
             mix.inputs[0].default_value = {"feuille": .34, "etoffe": .5 * r.get("lueur", .28), "cire": .3}[genre]

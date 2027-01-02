@@ -35,7 +35,7 @@ float eclat = U.z, trace = Ut, ray = smoothstep(.08, .42, length(pu)) * lerp(.2,
 float s = lerp(W.x, W.y, step(abs(N.y), abs(N.x)));
 float filet = saturate(.5 + .5 * sin(s * .31 + 3 * sin(s * .083) + 1.2 * sin(W.z * .011 + s * .05)) * sin(s * .137 + 1.7 * sin(s * .41)) + (eclat - .5) * .35);
 float k = smoothstep(eclat - .2, eclat + .2, arete * 1.3 - .3) * saturate(grain * 1.4 + .55);
-float doux = smoothstep(.35, .8, min(arete, sale));
+float doux = smoothstep(.35, .8, min(arete, sale)) * Gras;
 k *= 1 - doux;
 float crasse = max(sale * (1 - .8 * doux), (1 - ao) * Fond) * (eclat * .5 + .75);
 float file = dehors * (1 - smoothstep(.2, .7, abs(N.z))) * smoothstep(.45, .95, filet * .75 + sale * .6 + (1 - ao) * .2) * Temps.x;
@@ -88,6 +88,14 @@ float ph = H * 41 + dot(P, float3(.021, .017, .013));
 float lent = sin(T * 1.15 - x * 6 + ph * .35), vif = sin(T * 5.3 + ph * 3.1) * .22 + sin(T * 8.9 + ph * 5.7) * .1;
 float g = V.g * V.g * Vent * VentC * rafale;
 return float3(d * (lent * .7 + .45 + vif), vif * .6 - .12 * abs(lent)) * g;"""
+# Le verre coulé à la main : des veines plus claires et plus sombres, tournées d'un carreau à l'autre, et de loin en loin une bulle qui accroche le jour.
+COULE = """float co, si; sincos(H * 6.283, si, co);
+float2 w = float2(P.x + P.y, P.z), q = float2(w.x * co - w.y * si, w.x * si + w.y * co) * .62 + H * 37;
+float veine = sin(q.y * 1.7 + 2.1 * sin(q.x * .55 + H * 20) + .9 * sin(q.x * 1.9 - q.y * .6)) * (.6 + .4 * sin(q.x * .8 + 1.7 * sin(q.y * .5)));
+float2 c = floor(w * .8), r = frac(w * .8) - .5;
+float h = frac(sin(dot(c, float2(12.99, 78.23)) + H * 9) * 43758.5), b = length(r - (frac(h * 17) - .5) * .5) / (.05 + .09 * frac(h * 91));
+float bulle = step(.94, h) * saturate(1.2 - b), bord = bulle * saturate(b);
+return float3(1 + Coule * (.34 * veine - .30 * bord + .2 * bulle * (1 - saturate(b))), Coule * (.05 * veine) + bulle * r.x * 3, Coule * .04 * sin(q.x * 1.3 + veine) + bulle * r.y * 3);"""
 FLAMME = """float3 n = normalize(N), v = normalize(C);
 float coeur = pow(saturate(dot(n, v)), 1.6), h = V.g;
 float3 c = lerp(float3(1, .16, .015), float3(1, .58, .17), saturate(coeur * 1.3 - h * .35));
@@ -262,7 +270,7 @@ def _entrees(g, tx, peint=False):
     patine = g.image("Patine", tx["Patine"], brut, lis("Échelle de la patine", g.scalaire("PasPatine", PATINE)))
     menu = g.image("Menu", tx["Menu"], brut, lis("Échelle du menu", g.scalaire("PasMenu", .2)))
     e = dict(U=(patine, "RGB"), Ut=(patine, "A"), G=(menu, "RGB"), Patine=g.teinte("Vieux", (0, 0, 0)), Temps=g.teinte("Temps", (0, 0, 0)), Grain=g.teinte("Grain", (0, 0, 0)),
-             Couche=g.scalaire("Couche"), Poli=g.scalaire("Poli"), Delave=g.scalaire("Delave"),
+             Couche=g.scalaire("Couche"), Poli=g.scalaire("Poli"), Gras=g.scalaire("Gras", 1.), Delave=g.scalaire("Delave"),
              Flaque=g.scalaire("Flaque"), Relief=g.scalaire("Relief", 1.), V=g.usure("RGB"), T=(c, "RGB"), O=(o, "RGB"), N=g.normale_sommet(), L=g.local(), H=g.usure("A"), P=g.place(),
              Av=g.scalaire("Averse"), AvC=g.commune("Averse"), Pluie=g.scalaire("Pluie"), Mobile=g.scalaire("Mobile", 1.), Logis=g.teinte("Logis", (0, 0, 0)), Arete=g.scalaire("Arete", 1.), Fond=g.scalaire("Fond", .5),
              Teinte=g.teinte("Teinte"), Use=g.teinte("Use"), Sale=g.teinte("Sale"), Inverse=g.teinte("Inverse"), Force=g.scalaire("Force", 1.), Variation=g.scalaire("Variation"),
@@ -286,6 +294,7 @@ def _habille(g, e, tx, peint=False):
     surface = g.code(SURFACE, "Rugosité, métal, ombre", **_lus(SURFACE, e))
     relief = g.code(RELIEF, "Relief", **_lus(RELIEF, e))
     g.sort(couleur, P.MP_BASE_COLOR), g.sort(relief, P.MP_NORMAL)
+    g.sort(g.scalaire("Reflet", .5), P.MP_SPECULAR)
     for lettre, sortie in (("r", P.MP_ROUGHNESS), ("g", P.MP_METALLIC), ("b", P.MP_AMBIENT_OCCLUSION)):
         g.sort(g.canal(surface, lettre), sortie)
     return couleur
@@ -327,17 +336,18 @@ def maitresses(tx):
     # Verre : la lumière du dehors prend sa couleur en entrant, et la lampe du dedans en sortant.
     g = Graphe("M_Sauge07_Verre", shading_model=M.MSM_THIN_TRANSLUCENT, blend_mode=B.BLEND_TRANSLUCENT, two_sided=True,
                translucency_lighting_mode=u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
-    passe = g.code("return Teinte * ((1 - Variation) + 2 * Variation * H) * (1 - .6 * V.b) * lerp(.75, 1, V.r);", "Teinte du verre", Teinte=g.teinte("Teinte"), Variation=g.scalaire("Variation"),
-                   H=g.usure("A"), V=g.usure("RGB"))
+    coule = g.code(COULE, "Verre coulé", P=g.place(), H=g.usure("A"), Coule=g.scalaire("Coule"))
+    passe = g.code("return Teinte * ((1 - Variation) + 2 * Variation * H) * (1 - .6 * V.b) * lerp(.75, 1, V.r) * C.x;", "Teinte du verre", Teinte=g.teinte("Teinte"), Variation=g.scalaire("Variation"),
+                   H=g.usure("A"), V=g.usure("RGB"), C=coule)
     mince = g.noeud(u.MaterialExpressionThinTranslucentMaterialOutput, -250)
     g.lie(passe, mince, "")
     g.sort(_fois(g, passe, g.scalaire("Corps", .05)), P.MP_BASE_COLOR)
-    onde = g.code("float3 q = P * .09 + H * 50; return normalize(float3(sin(q.x + 2 * sin(q.z * .7)) * .03, sin(q.z + 2 * sin(q.x * .6)) * .03, 1));", "Verre soufflé", P=g.place(), H=g.usure("A"))
+    onde = g.code("float3 q = P * .09 + H * 50; return normalize(float3(sin(q.x + 2 * sin(q.z * .7)) * .03 + C.y, sin(q.z + 2 * sin(q.x * .6)) * .03 + C.z, 1));", "Verre soufflé", P=g.place(), H=g.usure("A"), C=coule)
     g.sort(onde, P.MP_NORMAL)
     g.sort(g.code("return float3(lerp(Rug0, Rug1, saturate(V.b + .3 * H)), 0, 0);", "Poli", V=g.usure("RGB"), H=g.usure("A"), Rug0=g.scalaire("Rug0", .05), Rug1=g.scalaire("Rug1", .2)), P.MP_ROUGHNESS)
     g.sort(g.scalaire("Opacite", .12), P.MP_OPACITY)
-    lueur = g.code("return Teinte * float3(1, .81, .65) * Lueur * NuitC + Use * Lampe * V.g;", "Lueur de la pièce", V=g.usure("RGB"), Use=g.teinte("Use"), Teinte=g.teinte("Teinte"), Lueur=g.scalaire("Lueur"), Lampe=g.scalaire("Lampe"), NuitC=g.commune("Nuit"))
-    g.sort(lueur, P.MP_EMISSIVE_COLOR)
+    lueur = g.code("return Teinte * float3(1, .81, .65) * Lueur * NuitC + Use * Lampe * V.g * C.x * C.x;", "Lueur de la pièce", C=coule, V=g.usure("RGB"), Use=g.teinte("Use"), Teinte=g.teinte("Teinte"), Lueur=g.scalaire("Lueur"), Lampe=g.scalaire("Lampe"), NuitC=g.commune("Nuit"))
+    g.sort(lueur, P.MP_EMISSIVE_COLOR), g.sort(g.scalaire("Reflet", .5), P.MP_SPECULAR)
     r["verre"] = g.fini()
     g = Graphe("M_Sauge07_Flamme", shading_model=M.MSM_UNLIT)
     g.sort(g.code(FLAMME, "Flamme", N=g.normale_sommet(), C=g.regard(), V=g.usure("RGB"), H=g.usure("A"), T=g.temps(), Lumiere=g.scalaire("Lumiere", 14.)), P.MP_EMISSIVE_COLOR)
@@ -394,7 +404,7 @@ def instance(table, nom, lieu, maitres, tx, finition=""):
         nombres.update(LIEUX[lieu], Flaque=fiche.get("flaque", 0))
         age = table["vieux"][fiche["vieux"]]
         teintes.update(Logis=LOGIS if lieu == "_Bati" else (0, 0, 0), Vieux=age["patine"], Temps=age["temps"], Grain=[*age["grain"], 0], Maille=[*(fiche.get("etendue") or source["taille"]), 0])
-        nombres.update(Couche=1 if source.get("tourne") else 0, Poli=age["poli"], Delave=age.get("delave", 0), PasPatine=table["patine"]["taille"], PasMenu=table["menus"][age["menu"]]["taille"])
+        nombres.update(Couche=1 if source.get("tourne") else 0, Poli=age["poli"], Gras=age.get("gras", 1), Delave=age.get("delave", 0), Reflet=age.get("reflet", .5), PasPatine=table["patine"]["taille"], PasMenu=table["menus"][age["menu"]]["taille"])
         lib.set_material_instance_texture_parameter_value(mi, "Menu", tx[age["menu"], "Menu"])
         if genre == "peint":
             teintes["Nu"] = lineaire(fiche["peinture"])
@@ -404,7 +414,7 @@ def instance(table, nom, lieu, maitres, tx, finition=""):
         nombres.update(Vent=VENT["_Vent"] if lieu == "_Vent" else 0, Lueur=fiche.get("lueur", .45 if lieu == "_Vent" else .08))
     if genre == "verre":
         teintes["Use"] = lineaire(fiche["use"])                              # la couleur de la lampe derrière la vitre
-        nombres.update(Rug0=fiche["rugosite"][0], Rug1=fiche["rugosite"][1], Opacite=fiche.get("opacite", .22), Corps=fiche.get("corps", .12), Lueur=.35, Lampe=fiche.get("lumiere", 0))
+        nombres.update(Rug0=fiche["rugosite"][0], Rug1=fiche["rugosite"][1], Opacite=fiche.get("opacite", .22), Corps=fiche.get("corps", .12), Lueur=.35, Lampe=fiche.get("lumiere", 0), Reflet=fiche.get("reflet", .5), Coule=fiche.get("coule", 0))
     if genre in ("flamme", "braise"):
         nombres["Lumiere"] = fiche["lumiere"]
     for k, v in nombres.items():

@@ -334,6 +334,19 @@ def entier(kit):
         raise RuntimeError(f"Import inachevé, {len(sales)} ressources pas enregistrées (étape « suite ») : " + ", ".join(sales[:6]))
 
 
+def eclat(l):
+    """La force d'une flamme et sa façon de baisser avec la distance.
+
+    En carré inverse, une bougie brûle au blanc tout ce qui la touche : cire, cuivre et vitre de la lanterne à huit centimètres, pierre de l'âtre.
+    L'œil, lui, ne voit pas cela. La lumière suit donc une cloche qui passe par les deux mêmes points que le carré inverse, au quart et à la moitié
+    de sa portée pour un feu, plus près pour une flamme seule, et reste sage en deçà. Le jour des croisées, large et froid, garde le carré inverse."""
+    if l["nom"].startswith("Jour"):
+        return dict(intensity_units=u.LightUnits.CANDELAS, intensity=l["candelas"], specular_scale=.35)
+    x, portee = .25 if l["ombre"] else .18, l["portee_cm"] / 100
+    n = math.log(.25) / math.log((1 - 4 * x * x) / (1 - x * x))
+    return dict(use_inverse_squared_falloff=False, intensity_units=u.LightUnits.UNITLESS, light_falloff_exponent=n, intensity=l["candelas"] / (x * portee) ** 2 / (1 - x * x) ** n, specular_scale=.35)
+
+
 def maison(kit, s):
     table = json.loads((ICI / "matieres.json").read_text("utf-8"))
     changent = {m for d in table["finitions"].values() for m in d}
@@ -360,7 +373,7 @@ def maison(kit, s):
                 continue
             vers = l.get("vers")                                          # un demi-espace seulement : la bougie d'une croisée n'éclaire que la pièce
             o = a.ajoute(u.SpotLightComponent if vers else u.PointLightComponent, "Lumiere_" + l["nom"], lieu_ue(l["position_m"], s), math.degrees(math.atan2(vers[1] * s[1], vers[0] * s[0])) if vers else 0., ("Lumiere", l["groupe"], *(["Feu"] if l["nom"].startswith("Buches") else [])))
-            for k, v in dict(mobility=u.ComponentMobility.MOVABLE, intensity_units=u.LightUnits.CANDELAS, intensity=l["candelas"], source_radius=l["rayon_cm"], soft_source_radius=l["rayon_cm"] * 1.5,
+            for k, v in dict(mobility=u.ComponentMobility.MOVABLE, **eclat(l), source_radius=l["rayon_cm"], soft_source_radius=l["rayon_cm"] * 1.5,
                              attenuation_radius=l["portee_cm"], cast_shadows=l["ombre"], max_draw_distance=6000, max_distance_fade_range=900, volumetric_scattering_intensity=.6,
                              light_function_material=u.load_asset(DOSSIER + "/Matieres/M_Sauge07_Vacille")).items():
                 o.set_editor_property(k, v)
@@ -398,7 +411,7 @@ def regarde(oeil, cible, s):
 
 
 def carte(kit, s, mat):
-    """Une carte à nous, vide de tout le reste : la maison sur son ponton mouillé, la mer, un soleil bas derrière le toit."""
+    """Une carte à nous, vide de tout le reste : la maison sur son ponton mouillé, la mer, un soleil bas qui rase la façade."""
     niveaux, acteurs = u.get_editor_subsystem(u.LevelEditorSubsystem), u.get_editor_subsystem(u.EditorActorSubsystem)
     sales = [p.get_name() for p in u.EditorLoadingAndSavingUtils.get_dirty_map_packages()]
     if [n for n in sales if n != CARTE]:
@@ -425,16 +438,16 @@ def carte(kit, s, mat):
     a = pose(u.load_asset(f"{MODELES}/SM_Sauge07_Porte"), "Porte", lieu_ue(porte[1:4], s), u.Rotator(yaw=porte[4] * s[0] * s[1]), "Porte_EssaiSauge07", "Battant=96,0")
     a.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
     pose(u.load_asset(f"{MODELES}/SM_Sauge07_Ponton"), "Ponton")
-    # Le soleil tombe derrière la maison, à gauche : la façade reste dans l'ombre claire du soir, ses fenêtres et ses lanternes l'éclairent.
-    d = u.Vector(s[0] * .66, s[1] * -.66, -.30)
+    # Le soleil se lève à gauche, un peu devant la rue, comme sur l'image à viser : il rase la façade, et le moindre coup de truelle prend son ombre.
+    d = u.Vector(s[0] * .87, s[1] * .24, -.26)
     soleil = pose(u.DirectionalLight, "Soleil", u.Vector(0, 0, 900), u.MathLibrary.make_rot_from_x(d))
     c = soleil.light_component
     c.set_mobility(u.ComponentMobility.MOVABLE)
-    regle(c, intensity=3.66, use_temperature=False, light_color=u.Color(r=255, g=235, b=201), light_source_angle=1.68, atmosphere_sun_light=True, volumetric_scattering_intensity=1.)   # soleil, ciel et brume : les forces relevées dans L_Quai
+    regle(c, intensity=3.4, use_temperature=False, light_color=u.Color(r=255, g=230, b=200), light_source_angle=6., atmosphere_sun_light=True, volumetric_scattering_intensity=1.)   # la force relevée dans L_Quai, un disque élargi par la brume du matin
     pose(u.SkyAtmosphere, "Atmosphere")
     ciel = pose(u.SkyLight, "Ciel", u.Vector(0, 0, 1200))
     ciel.light_component.set_mobility(u.ComponentMobility.MOVABLE)
-    regle(ciel.light_component, real_time_capture=True, intensity=2.07)
+    regle(ciel.light_component, real_time_capture=True, intensity=3.4)
     pose(u.VolumetricCloud, "Nuages")
     brume = pose(u.ExponentialHeightFog, "Brume", u.Vector(0, 0, -80))
     regle(brume.component, fog_density=.0126, fog_height_falloff=.10, fog_inscattering_luminance=u.LinearColor(.285, .406, .566, 1))
@@ -446,7 +459,7 @@ def carte(kit, s, mat):
     pp.set_editor_property("unbound", True)
     r = pp.get_editor_property("settings")
     regle(r, override_auto_exposure_min_brightness=True, auto_exposure_min_brightness=.6, override_auto_exposure_max_brightness=True, auto_exposure_max_brightness=3.2,
-          override_auto_exposure_bias=True, auto_exposure_bias=.314, override_bloom_intensity=True, bloom_intensity=.183, override_vignette_intensity=True, vignette_intensity=.218, override_local_exposure_highlight_contrast_scale=True,
+          override_auto_exposure_bias=True, auto_exposure_bias=1.3, override_bloom_intensity=True, bloom_intensity=.183, override_vignette_intensity=True, vignette_intensity=.218, override_local_exposure_highlight_contrast_scale=True,
           local_exposure_highlight_contrast_scale=.75, override_local_exposure_shadow_contrast_scale=True, local_exposure_shadow_contrast_scale=.8)
     pp.set_editor_property("settings", r)
     for nom, (oeil, cible, focale, ev) in VUES.items():
@@ -592,13 +605,23 @@ def camera(nom):
 
 
 def vues(noms=None, suffixe=""):
-    """Captures de l'éditeur, en 1920 × 1080, depuis les caméras de la carte."""
+    """Captures de l'éditeur, en 1920 × 1080, depuis les caméras de la carte.
+
+    Après un saut de caméra, Nanite n'a pas encore lu ce qu'elle voit : plantes en miettes, planches absentes. La fenêtre va donc d'abord sur place,
+    une première image est prise et jetée, et seule la suivante compte."""
     d = dossier_bilan() / "captures"
     d.mkdir(exist_ok=True)
-    pas = [("attendre", 6.)]
+
+    def va(n):
+        c = camera(n)
+        u.get_editor_subsystem(u.UnrealEditorSubsystem).set_level_viewport_camera_info(c.get_actor_location(), c.get_actor_rotation())
+
+    def prend(n, f):
+        u.AutomationLibrary.take_high_res_screenshot(1920, 1080, str(d / f), camera(n))
+
+    pas = [("attendre", 4.)]
     for n in noms or VUES:
-        f = str(d / f"editeur-{n}{suffixe}.png")
-        pas += [(lambda n=n, f=f: u.AutomationLibrary.take_high_res_screenshot(1920, 1080, f, camera(n)),), ("attendre", 7.)]
+        pas += [(va, n), ("attendre", 3.), (prend, n, "jetee.png"), ("attendre", 4.), (prend, n, f"editeur-{n}{suffixe}.png"), ("attendre", 4.)]
     return pas
 
 

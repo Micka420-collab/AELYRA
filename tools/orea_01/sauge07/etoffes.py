@@ -1473,7 +1473,8 @@ def _corps_lanterne(t, pose):
         x = np.linspace(.035, .965, 5)
         G = np.stack([(p + (q - p) * x[:, None]) * ((rg0 + (rg1 - rg0) * c) * .985) + vec(0, 0, zg0 + .002 + (zg1 - zg0 - .001) * c) for c in z])
         suie = np.clip((z[:, None] - .40) / .55, 0, 1) ** 1.3 * (1.15 + .9 * nuage(G, 26, 6, 2)) * (1 if k != 4 else .7) + .10 * np.clip(.12 - z[:, None], 0, 1) * 5
-        nappe(t, G, "Verre", .0018, use=0., sale=np.clip(suie, 0, 1))
+        halo = .10 + .9 * np.exp(-((x[None, :] - .5) / .40) ** 2 - ((G[..., 2] + .262) / .052) ** 2)                 # la flamme se lit dans le verre, à sa hauteur
+        nappe(t, G, "VerreLanterne", .0018, use=halo, sale=np.clip(suie, 0, 1))
         m = (k + .5) * pi / 3                                    # deux petites crosses dans le haut de chaque vitre
         d = vec(-sin(m), cos(m), 0)
         rr = (rg1 - .002) * .866 + .0045

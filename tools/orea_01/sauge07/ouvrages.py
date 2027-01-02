@@ -360,7 +360,7 @@ def Porte():
     peint(t, ride(sous(.38), .10, 5, 9), .06, None, .62, .30, bois, (0, -1, 0))                                                     # la pluie qui rejaillit du perron
     peau = Peau(t, bois, ((-.1, -.06, 0), (larg + .1, 0, haut)))
     for k, (x, z) in enumerate(cloues):                                                           # le fer a noirci le chêne, et pleuré dessous
-        peau.tache((x, -.036, z), (0, -1, 0), .044 + t.h(0, .018), .95, 0, 1, k, .45, 3, 14), peau.coulure((x, -.036, z - .012), (0, -1, 0), t.h(.08, .26), .026, graine=40 + k, force=.9)
+        peau.tache((x, -.036, z), (0, -1, 0), .031 + t.h(0, .014), .9, 0, 1, k, .62, 4, 20, (1, 1.25)), peau.coulure((x + t.h(-.004, .004), -.036, z - .010), (0, -1, 0), t.h(.10, .34), .020, graine=40 + k, force=.95)
     for k in range(7):                                                                            # griffes : la bête de la maison veut rentrer
         x0 = .22 + .017 * (k % 4) + .11 * (k // 4)
         peau.entaille((x0, -.036, .62 - .012 * k), (x0 + .022, -.036, .43 + .02 * (k % 3)), (0, -1, 0), .0022)
