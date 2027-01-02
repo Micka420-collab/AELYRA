@@ -1,0 +1,44 @@
+[
+ {
+  "nom": "foule_marche_01",
+  "source": "brut/radio-aporee/02_foule/aporee_32850_37750/Marketchatter.mp3",
+  "debut": 3,
+  "longueur": 90,
+  "fondu": 6,
+  "coupe_bas": 70,
+  "usage": "Marchés : foule dehors",
+  "brouiller": {
+   "couches": 3,
+   "graine": 11
+  },
+  "lisser": 0.4
+ },
+ {
+  "nom": "foule_taverne",
+  "source": "brut/radio-aporee/02_foule/aporee_26430_30520/HumbertoGarciaInsideTavern.wav",
+  "debut": 45,
+  "longueur": 90,
+  "fondu": 6,
+  "coupe_bas": 70,
+  "usage": "Taverne d'Ostrelle : salle pleine",
+  "brouiller": {
+   "couches": 3,
+   "graine": 12
+  },
+  "lisser": 0.4
+ },
+ {
+  "nom": "foule_marche_02",
+  "source": "brut/radio-aporee/02_foule/aporee_36223_41553/LaCanchamercado1704041425.wav",
+  "debut": 52.5,
+  "longueur": 90,
+  "fondu": 6,
+  "coupe_bas": 70,
+  "usage": "File de Cindre, marché couvert : foule plus sourde",
+  "brouiller": {
+   "couches": 3,
+   "graine": 13
+  },
+  "lisser": 0.4
+ }
+]

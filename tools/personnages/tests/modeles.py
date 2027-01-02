@@ -40,7 +40,8 @@ def boule(rayon, n, centre=(0, 0, 0)):
 
 
 def personnage(sq):
-    """Trois boules en guise de buste, de bras et de boucle, avec deux matières et des poids mélangés."""
+    """Trois boules en guise de buste, de bras et de boucle, avec deux matières, trois micro-reliefs et des poids mélangés."""
+    from personnages import details
     from personnages.assemblage import Assemblage
     noms_os = sq.noms
     parts = [boule(20.0, 28, (0, 0, 100)), boule(7.0, 14, (30, 3, 128)), boule(1.2, 6, (0, -20.5, 100))]
@@ -51,6 +52,13 @@ def personnage(sq):
     t = np.concatenate([q + d for (_, q), d in zip(parts, dec)])
     piece = np.concatenate([np.full(len(q), k) for k, (_, q) in enumerate(parts)])
     uv = 0.02 + 0.96 * (0.5 + 0.5 * n[:, :2]) * [0.5, 1] + np.repeat([[0, 0], [0.5, 0], [0.5, 0]], np.diff(dec), 0) * 0.96
+    # le même dessin à l'échelle réelle, tourné de 0, 90 et 225 degrés dans l'image du personnage
+    a = np.radians([0, 90, 225])
+    affines = np.stack([np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])[..., k] for k in range(3)])
+    ilot = np.repeat(np.arange(3), np.diff(dec))
+    morceaux = [details.pose((v[ilot == k] @ [[1, 0], [0.3, 0.2], [0, 1]]), np.zeros((ilot == k).sum(), int), affines[k:k + 1], m)
+                for k, m in enumerate(("toile", "fer", "cendre"))]
+    uv2, couleur = (np.concatenate(x) for x in zip(*morceaux))
     os_ = np.zeros((len(v), 4), int)
     w = np.zeros((len(v), 4))
     buste = np.arange(dec[1])
@@ -60,4 +68,4 @@ def personnage(sq):
     os_[dec[1]:dec[2], 0], w[dec[1]:dec[2], 0] = noms_os.index("bras"), 1
     os_[dec[2]:, 0], w[dec[2]:, 0] = noms_os.index("bassin"), 1
     return Assemblage(v=v, n=n, uv=uv, t=t, matiere=np.array([0, 1, 1])[piece], piece=piece, zone=np.zeros(len(t), int), os=os_, w=w,
-                      noms=["buste", "bras", "boucle_1"], jeux=["corps", "armure"], noms_os=noms_os)
+                      noms=["buste", "bras", "boucle_1"], jeux=["corps", "armure"], noms_os=noms_os, uv2=uv2, couleur=couleur)

@@ -13,7 +13,7 @@ Huit cités, une porte, une année à raconter. La voile remonte, avec treize la
 Dans le ciel d’Oréa, huit étoiles ne se lèvent pas, ne se couchent pas et n’éclairent plus. Désastride les étudie depuis trente ans. Puis des gens de Halmyre sont montés prendre l’air. Ils ont levé la tête, et ils les ont appelées par leur nom.
 
 - **Donnée par** : Désastride, Observatoire d’Oréa, dès la semaine 40
-- **Conditions** : niveau 19, quête précédente : La première garde
+- **Conditions** : niveau 18, quête précédente : La première garde
 - **Récompenses** : 86 or, Éclat d’Écho, Fil de Mémoire
 - **Secours** : Désastride observe toutes les nuits. Le ciel se rallume une deuxième fois pour qui arrive après.
 - **En cas d’échec** : Une chute ramène à l’Observatoire. Les balises rallumées le restent.
@@ -60,7 +60,7 @@ Dans le ciel d’Oréa, huit étoiles ne se lèvent pas, ne se couchent pas et n
 Chaque fois qu’on allume la balise d’Oréa, quelque chose la souffle. Dans la tour, une lueur répète le même message depuis huit cents ans. Toutes les cités l’ont reçu. Toutes l’ont cru.
 
 - **Donnée par** : Désastride, Crête des Astres, dès la semaine 42
-- **Conditions** : niveau 19, quête précédente : Les étoiles qui ne bougent pas
+- **Conditions** : niveau 18, quête précédente : Les étoiles qui ne bougent pas
 - **Récompenses** : 88 or, Éclat d’Écho, Fil de Mémoire
 - **Secours** : Désastride monte avec toi après deux chutes. La rencontre s’adapte à une seule personne.
 - **En cas d’échec** : Une chute ramène au pied de la tour. Les étages parcourus restent ouverts.
@@ -109,7 +109,7 @@ Chaque fois qu’on allume la balise d’Oréa, quelque chose la souffle. Dans l
 Les huit cités vont s’asseoir ensemble pour la première fois depuis le serment. Elles viennent demander des comptes à Oréa. Sermendois a épousseté la huitième chaise, et caché les couteaux à pain.
 
 - **Donnée par** : Sermendois, Galerie des Murmures, dès la semaine 44
-- **Conditions** : niveau 20, quête précédente : Tout va bien
+- **Conditions** : niveau 18, quête précédente : Tout va bien
 - **Récompenses** : 90 or, Carton de table du huitième siège
 - **Secours** : La séance reste ouverte. Sermendois a prévu du café pour trois jours.
 - **En cas d’échec** : Une chute dans la Galerie ramène à la salle des sièges.
@@ -163,7 +163,7 @@ Les huit cités vont s’asseoir ensemble pour la première fois depuis le serme
 Chaque soir, les huit cités se disent bonsoir. Ce soir, Désastride a compté les lumières dans le ciel, puis leur reflet dans la mer. Les deux nombres ne sont pas les mêmes.
 
 - **Donnée par** : Désastride, Observatoire d’Oréa, dès la semaine 46
-- **Conditions** : niveau 20, quête précédente : Huit chaises
+- **Conditions** : niveau 19, quête précédente : Huit chaises
 - **Récompenses** : 92 or, Éclat d’Écho, Fil de Mémoire
 - **Secours** : La neuvième lumière revient toutes les nuits, un peu avant minuit.
 - **En cas d’échec** : Une chute ramène à la dernière halte. La lumière attend.
@@ -211,7 +211,7 @@ Chaque soir, les huit cités se disent bonsoir. Ce soir, Désastride a compté l
 Depuis que des gens tiennent la porte, l’Ancre d’Oréa n’a plus faim. Elle rend tout. Huit cents ans de souvenirs remplissent le refuge, avec les archives des huit cités. On marche dessus. On en trouve dans la soupe.
 
 - **Donnée par** : Relisène, Refuge des Nervures, dès la semaine 48
-- **Conditions** : niveau 21, quête précédente : Huit dans le ciel, neuf dans l’eau
+- **Conditions** : niveau 19, quête précédente : Huit dans le ciel, neuf dans l’eau
 - **Récompenses** : 94 or, Fil de Mémoire × 2
 - **Secours** : Le tri se rejoue ensuite en chronique, sans nouveau vote.
 - **En cas d’échec** : Aucun échec possible. Un souvenir tombé rebondit.
@@ -258,7 +258,7 @@ Depuis que des gens tiennent la porte, l’Ancre d’Oréa n’a plus faim. Elle
 Depuis qu’on parle à la neuvième lumière, la belle voix ne dort plus. Elle pousse la porte. Elle n’aime pas qu’on réponde à quelqu’un d’autre qu’elle. Cette nuit, les huit cités entrent ensemble dans le couloir.
 
 - **Donnée par** : La Dernière Veilleuse, Lisière de la Fracture, dès la semaine 50
-- **Conditions** : niveau 22, quête précédente : Que garde-t-on ?
+- **Conditions** : niveau 20, quête précédente : Que garde-t-on ?
 - **Récompenses** : 98 or, Éclat d’Écho, Fil de Mémoire
 - **Secours** : La rencontre s’adapte à une seule personne. Les huit cités tiennent le couloir.
 - **En cas d’échec** : Une chute ramène au couloir des veilles. Quelqu’un a gardé ta place, et te la rend.
@@ -309,7 +309,7 @@ Depuis qu’on parle à la neuvième lumière, la belle voix ne dort plus. Elle 
 Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile remonte. Lampyrelle a retrouvé treize lanternes, et Vadrille a retrouvé la recette des beignets. On ne sait pas laquelle des deux nouvelles est la plus inquiétante.
 
 - **Donnée par** : Lampyrelle, Quai des Marées, dès la semaine 52
-- **Conditions** : niveau 22, quête précédente : Le premier coup
+- **Conditions** : niveau 20, quête précédente : Le premier coup
 - **Récompenses** : 100 or, Quatorzième lanterne, à ton nom
 - **Secours** : La fête se rejoue en chronique, au phare, pour qui arrive après.
 - **En cas d’échec** : Aucun échec possible. Ce soir, même les lanternes tombées à l’eau restent allumées.
@@ -491,7 +491,7 @@ Au-dessus de la Crête des Astres, trois signaux reviennent chaque nuit dans le 
 Depuis que les balises brillent, une bête descend de la crête, la nuit. Elle ne craint personne, et porte une constellation sur le dos. En la voyant, Crinolande a retiré son chapeau. Elle ne l’avait jamais fait, même pour un chancelier.
 
 - **Donnée par** : Crinolande, Crête des Astres, dès la semaine 41
-- **Conditions** : niveau 19, quête précédente : Deux nids, une clôture, Les étoiles qui ne bougent pas
+- **Conditions** : niveau 18, quête précédente : Deux nids, une clôture, Les étoiles qui ne bougent pas
 - **Récompenses** : 48 or, Fibre de Nervure, Graine des Courants, récompense spéciale : Compte-Tours `mount_star_lynx_first`
 - **Secours** : Le lynx repasse chaque nuit claire. Crinolande garde le thermos.
 - **En cas d’échec** : Une chute ramène aux Pâtures. Le lynx ne s’enfuit pas. Il soupire.
@@ -536,7 +536,7 @@ L’Ordre de la Foudre a menti à six cités, et la preuve brille en haut de la 
 
 - **Donnée par** : Estocandre, Refuge des Nervures, dès la semaine 43
 - **Réservée** : Toumandre
-- **Conditions** : niveau 19, quête précédente : Tout va bien
+- **Conditions** : niveau 18, quête précédente : Tout va bien
 - **Récompenses** : 50 or, Fil de Mémoire
 - **Secours** : Changer de voie met la quête en pause sans la perdre.
 - **En cas d’échec** : Un assaut perdu recommence. Estocandre ne compte toujours pas les points.
@@ -571,7 +571,7 @@ Les Titans revoient les lampes des autres. Et la nuit, pour la première fois en
 
 - **Donnée par** : Taisebrise, Hauteurs d’Oréa, dès la semaine 43
 - **Réservée** : Voltebrise
-- **Conditions** : niveau 19, quête précédente : Tout va bien
+- **Conditions** : niveau 18, quête précédente : Tout va bien
 - **Récompenses** : 50 or, Fil de Mémoire
 - **Secours** : Changer de voie met la quête en pause sans la perdre.
 - **En cas d’échec** : Une chute des mâts ramène au dernier palier, sans perte.
@@ -606,7 +606,7 @@ Les Titans revoient les lampes des autres. Et la nuit, pour la première fois en
 
 - **Donnée par** : Cartemond Jamaipli, Ostrelle, dès la semaine 43
 - **Réservée** : Arpemonde
-- **Conditions** : niveau 19, quête précédente : Tout va bien, Le pont qui crie
+- **Conditions** : niveau 18, quête précédente : Tout va bien, Le pont qui crie
 - **Récompenses** : 50 or, Fil de Mémoire
 - **Secours** : Changer de voie met la quête en pause sans la perdre.
 - **En cas d’échec** : Une chute ramène à la culée du pont.
@@ -640,7 +640,7 @@ Les Titans revoient les lampes des autres. Et la nuit, pour la première fois en
 Vesperine ferme la marche. En huit cents ans, elle n’a rien demandé à personne. L’autre nuit, elle a dit bonsoir la première, et très vite. Désastride trouve cela suspect.
 
 - **Donnée par** : Tiendebout, Vesperine, dès la semaine 43
-- **Conditions** : niveau 19, quête précédente : Tout va bien
+- **Conditions** : niveau 18, quête précédente : Tout va bien
 - **Récompenses** : 48 or, Ration des Veilleurs, Fibre de Nervure
 - **Secours** : Tiendebout refait la visite avec le même sourire.
 - **En cas d’échec** : Aucun échec possible. Ici, on rattrape tout, même les gens.
@@ -679,7 +679,7 @@ Vesperine ferme la marche. En huit cents ans, elle n’a rien demandé à person
 Rémanelle dort de nouveau dans la deuxième chambre. Elle se souvient de tout, Scellérac ne se souvient de rien, et il prend des notes. Chaque soir, ils dînent face à face, comme deux ambassadeurs.
 
 - **Donnée par** : Rémanelle, Refuge des Nervures, dès la semaine 44
-- **Conditions** : niveau 20, quête précédente : Quatre cent douze et une, La première garde
+- **Conditions** : niveau 19, quête précédente : Quatre cent douze et une, La première garde
 - **Récompenses** : 50 or, Bouillon d’Ambre, Lampe de Graine
 - **Secours** : Le couvert reste mis. Scellérac a horreur des chaises vides, à présent.
 - **En cas d’échec** : Aucun échec possible. La tarte brûlée est une recette de famille.
@@ -722,7 +722,7 @@ Les Gardiens ont gardé une chaîne pendant huit cents ans. Personne n’a plus 
 
 - **Donnée par** : Sermendois, Refuge des Nervures, dès la semaine 45
 - **Réservée** : proche des Gardiens
-- **Conditions** : niveau 20, quête précédente : Huit chaises
+- **Conditions** : niveau 19, quête précédente : Huit chaises
 - **Récompenses** : 50 or, Sept clés sur un anneau
 - **Secours** : Les clés restent par terre. On les enjambe.
 - **En cas d’échec** : Une chute dans la Galerie ramène à la dernière porte ouverte.
@@ -759,7 +759,7 @@ La promesse est tenue, et les Héritiers des Abysses n’ont plus rien à récla
 
 - **Donnée par** : Ysonée, Quai des Marées, dès la semaine 45
 - **Réservée** : proche des Héritiers
-- **Conditions** : niveau 20, quête précédente : Huit chaises
+- **Conditions** : niveau 19, quête précédente : Huit chaises
 - **Récompenses** : 50 or, Abécédaire halmyrien
 - **Secours** : La classe de halmyrien a lieu tous les soirs. On y apporte sa chaise.
 - **En cas d’échec** : Aucun échec possible. Les fautes sont notées, puis fêtées.
@@ -792,7 +792,7 @@ Il reste un maillon au cou d’Oréa. Un seul. Il n’est attaché à rien, il n
 
 - **Donnée par** : Mailleroc, Quai des Marées, dès la semaine 45
 - **Réservée** : proche des Affranchis
-- **Conditions** : niveau 20, quête précédente : Huit chaises
+- **Conditions** : niveau 19, quête précédente : Huit chaises
 - **Récompenses** : 50 or, Morceau du dernier maillon
 - **Secours** : Mailleroc remonte tous les matins. Il n’ose pas commencer sans toi.
 - **En cas d’échec** : Une chute ramène à la trappe. Le maillon ne bouge pas, c’est bien le problème.
@@ -829,7 +829,7 @@ Relisène a noté toute l’année. Il ne lui reste qu’une page, et elle ne vi
 
 - **Donnée par** : Relisène, Refuge des Nervures, dès la semaine 45
 - **Réservée** : sans camp
-- **Conditions** : niveau 20, quête précédente : Huit chaises
+- **Conditions** : niveau 19, quête précédente : Huit chaises
 - **Récompenses** : 50 or, Plume de la dernière page
 - **Secours** : Relisène est debout à toute heure. Elle en est à repeindre le plafond.
 - **En cas d’échec** : Aucun échec possible.
@@ -905,7 +905,7 @@ Dans la Galerie, une main a laissé sur un mur une trace sans nom. C’est le d�
 Dans la grande salle, un seul clou sert, sur cent. Gîtelain a retrouvé la liste de l’ancienne guilde : neuf noms, et une dixième ligne laissée libre. Le neuvième nom lui dit quelque chose.
 
 - **Donnée par** : Gîtelain, Refuge des Nervures, dès la semaine 47
-- **Conditions** : niveau 20, quête précédente : La maison des victoires, Il attend quelqu’un
+- **Conditions** : niveau 19, quête précédente : La maison des victoires, Il attend quelqu’un
 - **Récompenses** : 50 or, Socle des Chroniques
 - **Secours** : La salle reste ouverte, avec ou sans guilde. Gîtelain garde le marteau.
 - **En cas d’échec** : Aucun échec possible. Un clou tordu se redresse.
@@ -947,7 +947,7 @@ Dans la grande salle, un seul clou sert, sur cent. Gîtelain a retrouvé la list
 Depuis la relève, la porte n’hésite plus. Sur les toits de Halmyre, les nacres se décrochent et ne repoussent pas. Bastingale arme le Passe-Houle une dernière fois. Après cette marée, il n’y en aura plus jamais.
 
 - **Donnée par** : Bastingale Fendécume, Quai des Marées, dès la semaine 49
-- **Conditions** : niveau 21, quête précédente : La treizième marée, Huit dans le ciel, neuf dans l’eau
+- **Conditions** : niveau 20, quête précédente : La treizième marée, Huit dans le ciel, neuf dans l’eau
 - **Récompenses** : 52 or, Éclat de jade × 2
 - **Secours** : Le Passe-Houle reste à quai jusqu’à la fin de l’année. La marée se rejoue en chronique.
 - **En cas d’échec** : Une nacre qui tombe à l’eau rentre chez elle.
@@ -980,7 +980,7 @@ Toute la mémoire du monde tient dans une maison neuve, au bout du quai. Un cons
 
 - **Donnée par** : Sermendois, Quai des Marées, dès la semaine 51
 - **Réservée** : si « La maison des noms »
-- **Conditions** : niveau 21, quête précédente : Que garde-t-on ?
+- **Conditions** : niveau 20, quête précédente : Que garde-t-on ?
 - **Récompenses** : 52 or, Clé de la maison des noms
 - **Secours** : La maison ouvre à l’aube. Sermendois tient la porte.
 - **En cas d’échec** : Aucun échec possible. On ne casse rien, ici. On réveille, au pire.
@@ -1017,7 +1017,7 @@ Halmyre a reçu toutes les archives. Elle a prévenu : l’histoire, elle va la 
 
 - **Donnée par** : Marésonée, Halmyre, dès la semaine 51
 - **Réservée** : si « La dette rendue »
-- **Conditions** : niveau 21, quête précédente : Que garde-t-on ?
+- **Conditions** : niveau 20, quête précédente : Que garde-t-on ?
 - **Récompenses** : 52 or, Histoire du monde, racontée d’en bas
 - **Secours** : La lecture reprend chaque soir, au même endroit du livre.
 - **En cas d’échec** : Aucun échec possible. On a le droit de sortir. On a surtout le droit de revenir.
@@ -1054,7 +1054,7 @@ Mille cahiers circulent dans les huit cités. Aucun ne dit tout. Certains disent
 
 - **Donnée par** : Ardoiselle, Refuge des Nervures, dès la semaine 51
 - **Réservée** : si « Mille cahiers »
-- **Conditions** : niveau 21, quête précédente : Que garde-t-on ?
+- **Conditions** : niveau 20, quête précédente : Que garde-t-on ?
 - **Récompenses** : 52 or, Cahier taché de soupe
 - **Secours** : Ardoiselle garde les cahiers sur l’étagère du bas, à hauteur d’élève.
 - **En cas d’échec** : Aucun échec possible. Une page tachée se lit encore, elle sent juste la soupe.
@@ -1087,11 +1087,11 @@ Mille cahiers circulent dans les huit cités. Aucun ne dit tout. Certains disent
 
 ### L’habit de l’an un
 
-La voile de la première fête est trop usée pour remonter. Faufiline refuse de la jeter. Elle a taillé un patron dedans. Un habit par personne, cousu dans la toile qui a tout vu, et seulement cette année.
+La voile de la première fête est trop usée pour remonter. Faufiline refuse de la jeter. Elle a taillé un patron dedans, et Tardemain s’occupe des boutons. Un habit par personne, cousu dans la toile qui a tout vu, et seulement cette année.
 
 - **Donnée par** : Faufiline, Quai des Marées, dès la semaine 51
-- **Conditions** : niveau 21, quête précédente : Huit dans le ciel, neuf dans l’eau, C’est libre ?
-- **Récompenses** : 50 or, Fibre de Nervure, Éclat de jade, récompense spéciale : Manteau de l’année un `skin_year_one_coat`
+- **Conditions** : niveau 20, quête précédente : Huit dans le ciel, neuf dans l’eau, C’est libre ?
+- **Récompenses** : 50 or, Fibre de Nervure, Éclat de jade, récompense spéciale : Manteau de l’année un `outfit_year_one_coat`
 - **Secours** : Faufiline garde ton patron épinglé jusqu’à la fin de l’année.
 - **En cas d’échec** : Aucun échec possible. Un point de travers fait plus vrai.
 
@@ -1112,6 +1112,7 @@ La voile de la première fête est trop usée pour remonter. Faufiline refuse de
 
 - *Récit* : Tout le port passe. Seuillan coud comme il monte la garde : droit, et trop serré. Ricochel ajoute une poche secrète, et le dit à tout le monde.
 - *Récit* : Tardemain arrive à deux heures dix. Il a taillé les boutons lui-même. Il y en a treize pour douze trous. Le treizième, on le coud à l’intérieur.
+- *Récit* *(après « À Ostrelle, où tout arrive à l’heure » ou après « À Cindre, où l’on n’a jamais froid » ou après « À Vesperine, où quelqu’un tient les murs » ou après « À Aumelin, où l’on répond à travers les murs » ou après « Sur Oréa, qui ne marche plus »)* : Cavalettre coud un point de la part de ta rue. Les voisins ont tiré au sort à qui tiendrait le fil. Tout le monde a triché.
 
 **4. Choisir le sens de la toile**
 
@@ -1128,7 +1129,7 @@ La voile de la première fête est trop usée pour remonter. Faufiline refuse de
 Ostrelle et Vesperine font la même route, dans le même sens, à deux heures d’écart. À la Halte du Sel, elles jouent aux dames, un coup chacune. Elles ne se sont jamais vues. Toi, tu connais les deux.
 
 - **Donnée par** : Horodatin, Le Sillon, dès la semaine 46
-- **Conditions** : niveau 20, quête précédente : Tout va bien, merci
+- **Conditions** : niveau 19, quête précédente : Tout va bien, merci
 - **Récompenses** : 46 or, Pion gris de la Halte du Sel
 - **Secours** : Le damier attend. Il a l’habitude.
 - **En cas d’échec** : Une chute ramène au tonneau, et personne ne triche pendant ton absence.
@@ -1195,7 +1196,7 @@ Ostrelle et Vesperine font la même route, dans le même sens, à deux heures d�
 Nordévie refait sa carte. Cette fois, elle ne veut pas des routes. Elle veut les endroits où il s’est passé quelque chose. Elle dit que c’est la seule carte qui ne se démode pas.
 
 - **Donnée par** : Nordévie, Refuge des Nervures, dès la semaine 49
-- **Conditions** : niveau 21, quête précédente : Le Premier Pas, Quarante jours, La ville qui tousse
+- **Conditions** : niveau 20, quête précédente : Le Premier Pas, Quarante jours, La ville qui tousse
 - **Récompenses** : 44 or, Graine des Courants, Fibre de Nervure
 - **Secours** : Nordévie repasse devant chaque trace. Elle n’est jamais contente de ses ombres.
 - **En cas d’échec** : Une chute ramène à la dernière trace dessinée.
@@ -1223,7 +1224,7 @@ Nordévie refait sa carte. Cette fois, elle ne veut pas des routes. Elle veut le
 Ardoiselle a demandé à sa classe ce qu’il y a derrière la porte, à la maison. Trente-trois fois la même réponse : un sac, avec une corde, une bougie, deux tartines et des chaussettes. Personne ne sait pour aller où.
 
 - **Donnée par** : Ardoiselle, Refuge des Nervures, dès la semaine 49
-- **Conditions** : niveau 21, quête précédente : Que garde-t-on ?, Quarante jours
+- **Conditions** : niveau 20, quête précédente : Que garde-t-on ?, Quarante jours
 - **Récompenses** : 44 or, Fibre de Nervure, Lampe de Graine
 - **Secours** : La classe campe sur la grève jusqu’à ton retour. Ardoiselle a prévu des jeux calmes. C’était optimiste.
 - **En cas d’échec** : Aucun échec possible. Un escargot égaré se retrouve toujours.
@@ -1280,7 +1281,7 @@ Ardoiselle a demandé à sa classe ce qu’il y a derrière la porte, à la mais
 Toute l’année, des équipes ont remonté un mot du fond de chaque donjon. Une écriture d’enfant, une encre qui tache encore. Ricochel les a épinglés sur la porte du phare. Il en a douze. Il dit qu’il en manque un.
 
 - **Donnée par** : Ricochel, Quai des Marées, dès la semaine 51
-- **Conditions** : niveau 21, quête précédente : Le premier coup
+- **Conditions** : niveau 20, quête précédente : Le premier coup
 - **Récompenses** : 46 or, Fil de Mémoire
 - **Secours** : Les mots restent épinglés à la porte du phare. Ricochel les recompte tous les soirs.
 - **En cas d’échec** : Aucun échec possible. Un mot tombé se ramasse. L’encre, elle, reste sur les doigts.

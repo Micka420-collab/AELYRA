@@ -1,0 +1,130 @@
+{
+ "pas_feuilles": {
+  "n": 3,
+  "duree": [
+   1,
+   2.2
+  ],
+  "depart_ms": 120
+ },
+ "pas_gravier": {
+  "n": 4,
+  "duree": [
+   0.25,
+   0.5
+  ],
+  "depart_ms": 12
+ },
+ "pas_terre": {
+  "n": 4,
+  "duree": [
+   0.4,
+   0.8
+  ]
+ },
+ "baton_pierre": {
+  "n": 4,
+  "duree": [
+   0.2,
+   0.6
+  ]
+ },
+ "souffle_inspire": {
+  "n": 1,
+  "duree": [
+   1,
+   2
+  ],
+  "depart_ms": 200
+ },
+ "souffle_expire": {
+  "n": 1,
+  "duree": [
+   1,
+   2
+  ],
+  "depart_ms": 100
+ },
+ "souffle_soupir": {
+  "n": 1,
+  "duree": [
+   1,
+   2.2
+  ],
+  "depart_ms": 100
+ },
+ "coeur_battement": {
+  "n": 3,
+  "duree": [
+   0.5,
+   0.9
+  ],
+  "depart_ms": 40
+ },
+ "coeur_suite": {
+  "n": 1,
+  "duree": [
+   5,
+   10
+  ],
+  "depart_ms": 40
+ },
+ "masse_gemit": {
+  "n": 6,
+  "duree": [
+   1,
+   10
+  ],
+  "depart_ms": 300,
+  "attendu": [
+   "animal",
+   "musique",
+   "moteur"
+  ]
+ },
+ "rafale_feuilles": {
+  "n": 3,
+  "duree": [
+   3,
+   8
+  ],
+  "depart_ms": 500
+ },
+ "cascade_pres": {
+  "n": 1,
+  "duree": [
+   30,
+   45
+  ],
+  "depart_ms": 500
+ },
+ "cascade_loin": {
+  "n": 2,
+  "duree": [
+   30,
+   45
+  ],
+  "depart_ms": 500
+ },
+ "souffle_geant": {
+  "n": 5,
+  "duree": [
+   0.6,
+   2.5
+  ],
+  "attendu": [
+   "animal"
+  ],
+  "depart_ms": 60
+ },
+ "bourdon": {
+  "n": 2,
+  "duree": [
+   20,
+   45
+  ],
+  "attendu": [
+   "musique"
+  ]
+ }
+}

@@ -192,6 +192,46 @@
   ]
  },
  {
+  "id": "ict_face_model_light",
+  "name": "ICT Face Model Light (ICT-FaceKit)",
+  "category": "Characters & NPCs",
+  "origin": "tierce",
+  "author": "USC Institute for Creative Technologies",
+  "provider": "GitHub",
+  "source": "https://github.com/ICT-VGL/ICT-FaceKit",
+  "download": "https://github.com/ICT-VGL/ICT-FaceKit/tree/da5f95a607f5e6b37755b38d3385d7f2853732e5",
+  "license": {
+   "id": "MIT",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/ICT-VGL/ICT-FaceKit/blob/da5f95a607f5e6b37755b38d3385d7f2853732e5/LICENSE",
+   "attribution": "Copyright (c) 2020 USC Institute for Creative Technologies. Faire figurer la notice et le texte de la licence MIT dans les crédits du jeu (docs/production/avis/ICT-FACEKIT-MIT.txt)."
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "OBJ : visage neutre, 100 formes d’identité et 53 expressions",
+  "resolution": null,
+  "bytes": 404773303,
+  "triangles": null,
+  "materials": [],
+  "engine": null,
+  "deps": [],
+  "use": "Tête de départ des cinq héros jouables : forme mesurée, paupières, bouche et expressions",
+  "notes": "Seule la version « Light » est sous licence MIT ; le README du dépôt annonce une autre licence pour le modèle complet, qui n’est pas utilisé. Aucune donnée du modèle n’entre dans le dépôt public : tools/heros/visage.py lit un clone local.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Texte MIT lu dans le fichier LICENSE du commit da5f95a6."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "kaykit_adventurers",
   "name": "KayKit Adventurers",
   "category": "Characters & NPCs",

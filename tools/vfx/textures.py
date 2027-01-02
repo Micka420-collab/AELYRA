@@ -6,11 +6,18 @@
 bruits.png   : R volutes, V cellules, B stries le long de U, A grain. Se répète sans raccord ; chaque
                canal couvre 0 à 1 de façon égale, donc un seuil à 0,3 efface exactement 30 % de la surface.
 fissure.png  : R distance au bord de la fente, V ordre d'ouverture depuis le centre, B plaque, A relief.
+dalles.png   : un sol brisé depuis son centre. R distance au joint (0,04 de l'image au plus), V hasard de la dalle,
+               B et A : où est le milieu de la dalle, en partant du point lu (0,5 : ici même, ±0,25 de l'image au plus).
+strates.png  : la terre vue en tranche, 13 couches ; se répète sans raccord. R ton, V et B pentes du relief le long de U et
+               de V (0,5 : plat, ±2 au plus), A joints : 1 au milieu d'un joint par où la lumière passe, 0,58 d'un joint fermé.
+clivage.png  : le dessus d'un feuillet fendu ; se répète sans raccord. R ton, V et B pentes, A fentes fines.
 nervure.png  : R distance à la nervure la plus proche (0,12 de l'image au plus), V ordre de pousse depuis le centre.
 fumee_a.png  : 64 images d'une bouffée simulée en 3D. R, V, B : lumière venant de droite, du haut, de face.
 fumee_b.png  : les mêmes images. R, V, B : lumière venant de gauche, du bas, de derrière. A : épaisseur.
+terre_a.png, terre_b.png : même principe, pour un jet de terre qui monte d'un coup puis retombe.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -91,6 +98,113 @@ def fissure(n, rng):
     teinte = rng.random(len(dalles))[dalle].reshape(n, n)
     relief = egaliser(grosse.reshape(n, n))
     return np.stack([np.clip(.5 + dist.reshape(n, n) * 5, 0, 1), np.clip(quand.reshape(n, n), 0, 1), teinte, relief], -1)
+
+
+def dalles(n, rng):
+    """Un dallage qui a reçu un coup au milieu : petites plaques au centre, grandes au bord. Chaque point connaît le milieu de sa dalle."""
+    pts = [np.zeros(2)]
+    for r, combien in ((.10, 6), (.195, 9), (.30, 12), (.425, 14), (.57, 16), (.735, 18), (.92, 21), (1.12, 25), (1.34, 28)):
+        a = (np.arange(combien) + rng.uniform(-.30, .30, combien) + rng.random()) / combien * 2 * np.pi
+        ray = r * rng.uniform(.88, 1.12, combien)
+        pts += list(np.stack([np.cos(a), np.sin(a)], 1) * ray[:, None])
+    pts = np.array(pts)
+    yx = (np.arange(n) + .5) / n * 2 - 1
+    y, x = np.meshgrid(yx, yx, indexing="ij")
+    p = np.stack([x, y], -1).reshape(-1, 2)
+    pli = np.stack([spectre(rng, n, lambda u, v: 1 / np.maximum(np.sqrt(u * u + v * v), 5) ** 1.5).reshape(-1) for _ in range(2)], -1)
+    pli *= .016 / np.abs(pli).max()  # un joint de pierre cassée n'est jamais droit
+    q = p + pli * np.minimum(np.hypot(*p.T) * 4, 1)[:, None]
+    _, v = cKDTree(pts).query(q, k=7)
+    c = pts[v[:, 0]]
+    bord = np.full(len(q), 9.)
+    for k in range(1, 7):
+        autre = pts[v[:, k]]
+        d = autre - c
+        bord = np.minimum(bord, (((c + autre) / 2 - q) * d).sum(1) / np.linalg.norm(d, axis=1))
+    hasard = rng.permutation(np.linspace(.04, .96, len(pts)))[v[:, 0]]
+    milieu = .5 + (c - p) / 2 / .5  # en part d'image, de -.25 à .25
+    return np.stack([np.clip(bord / 2 / .04, 0, 1), hasard, milieu[:, 0], milieu[:, 1]], -1).reshape(n, n, 4)
+
+
+def unir(a):
+    return a / np.abs(a).max()
+
+
+def pentes(h, metres):
+    """Pentes d'une hauteur en mètres, sur une image qui se répète tous les `metres` ; codées 0,5 ± pente / 4."""
+    pas = metres / len(h)
+    return [np.clip(.5 + (np.roll(h, -1, k) - np.roll(h, 1, k)) / (8 * pas), 0, 1) for k in (1, 0)]
+
+
+def strates(n, rng, metres=.8, couches=13):
+    """La terre vue en tranche : des couches d'épaisseurs inégales, chacune rompue en blocs plus ou moins en retrait."""
+    frequences = np.arange(n // 2 + 1)
+    ligne = lambda f, p: unir(np.fft.irfft(np.fft.rfft(rng.standard_normal(n)) * np.where(frequences < 1, 0, 1 / np.maximum(frequences, f) ** p), n))  # noqa: E731
+    v, u = np.meshgrid((np.arange(n) + .5) / n, np.arange(n), indexing="ij")
+    epais = np.exp(rng.normal(0, .60, couches))
+    epais /= epais.sum()
+    fort = np.where(rng.permutation(couches) < couches * .4, 1., .58)  # joints par où la lumière peut passer
+    clair = rng.permutation(np.linspace(0, 1, couches))
+    pli = .022 * ligne(2, 1.9)
+    bords = np.stack([np.cumsum(epais)[i] - epais[i] + pli + .16 * epais[i] * ligne(3, 1.3) + .0018 * ligne(14, .8) for i in range(couches)])
+    lamine = unir(spectre(rng, n, lambda x, y: np.exp(-(x / 9) ** 2) * (np.abs(y) > 6) / np.maximum(np.abs(y), 6) ** .45 * np.exp(-(y / 210) ** 2)))
+    gros = unir(spectre(rng, n, lambda x, y: 1 / np.maximum(np.hypot(x, y), 5) ** 1.35 * (np.hypot(x, y) > 1.5)))
+    grain = unir(spectre(rng, n, lambda x, y: np.clip(np.hypot(x, y) / (n * .22), 0, 1) ** 1.2 * np.exp(-(np.hypot(x, y) / (n * .42)) ** 4)))
+    h, ton, joint = (np.zeros((n, n)) for _ in range(3))
+    for i in range(couches):
+        haut = np.roll(bords, -1, 0)[i] + (i == couches - 1) - bords[i]
+        reste = (v - bords[i][u]) % 1
+        dans = reste < haut[u]
+        f = reste / haut[u]
+        nb = int(np.clip(round(.30 / epais[i]), 3, 12))  # une couche mince se rompt plus souvent
+        coupe = (np.arange(nb) + rng.uniform(-.34, .34, nb)) / nb
+        x = (u + .5) / n + .05 * (f - .5) * epais[i] * rng.uniform(-1, 1) * 4 + .008 * gros
+        d = (x[..., None] - coupe) % 1
+        place = d.argmin(-1)                              # le bloc commence à la dernière cassure passée
+        larg = (np.roll(coupe, -1) - coupe) % 1
+        dx = d.min(-1)
+        cote = np.minimum(dx, larg[place] - dx)
+        arete = np.clip(1 - np.minimum(reste, haut[u] - reste) / .012, 0, 1)
+        travers = np.clip(1 - cote / .006, 0, 1) * rng.uniform(.25, 1, nb)[place]
+        bloc = -.017 * rng.random(nb)[place] ** 1.3 + .055 * rng.normal(0, 1, nb)[place] * (dx - larg[place] / 2) - .010 * rng.random()
+        ici = bloc - .021 * arete ** 2 - .012 * travers ** 2
+        t = .15 + .60 * clair[i] + .13 * (rng.random(nb)[place] - .5) + .08 * (f - .5)
+        l = np.maximum(np.clip(1 - reste / .05, 0, 1) * fort[i], np.clip(1 - (haut[u] - reste) / .05, 0, 1) * fort[(i + 1) % couches])
+        h, ton, joint = np.where(dans, ici, h), np.where(dans, t * (1 - .5 * arete ** 1.5) * (1 - .3 * travers), ton), np.where(dans, l, joint)
+    h = h + .0040 * gros + .0013 * lamine + .0007 * grain
+    floue = lambda s: ndimage.gaussian_filter(h, n * s, mode="wrap")  # noqa: E731
+    usure, ombre = np.clip((h - floue(.010)) / .010, 0, 1), np.clip((h - floue(.030)) / .016, -1, 0)
+    ton = np.clip(ton + .08 * lamine + .10 * gros + .05 * grain + .17 * usure + .20 * ombre, 0, 1)
+    return np.stack([ton, *pentes(h * metres / .8, metres), joint], -1)
+
+
+def clivage(n, rng, metres=.8):
+    """Le dessus d'un feuillet fendu : des éclats plats qui se recouvrent, comme sur un silex taillé."""
+    y, x = np.meshgrid(*[(np.arange(n) + .5) / n] * 2, indexing="ij")
+    gros = unir(spectre(rng, n, lambda a, b: 1 / np.maximum(np.hypot(a, b), 5) ** 1.35 * (np.hypot(a, b) > 1.5)))
+    fin = unir(spectre(rng, n, lambda a, b: 1 / np.maximum(np.hypot(a, b), 24) ** 1.1 * (np.hypot(a, b) > 6)))
+    grain = unir(spectre(rng, n, lambda a, b: np.clip(np.hypot(a, b) / (n * .22), 0, 1) ** 1.2 * np.exp(-(np.hypot(a, b) / (n * .42)) ** 4)))
+    h, ton = np.zeros((n, n)), np.full((n, n), .5)
+    combien = 85
+    for k in range(combien):
+        c, taille = rng.random(2), rng.uniform(.07, .30) * (1.25 - .7 * k / combien)
+        dx, dy = (x - c[0] + .5) % 1 - .5 + .008 * gros, (y - c[1] + .5) % 1 - .5 + .008 * fin
+        cotes = rng.integers(5, 8)
+        a = (np.arange(cotes) + rng.uniform(-.35, .35, cotes)) / cotes * 2 * np.pi + rng.random()
+        d = np.max([np.cos(q) * dx + np.sin(q) * dy - taille * rng.uniform(.55, 1) for q in a], 0)
+        penche = rng.normal(0, .045, 2)
+        h = np.where(d < 0, -.022 * rng.random() + penche[0] * dx + penche[1] * dy, h)
+        ton = np.where(d < 0, .5 + .22 * (rng.random() - .5), ton)
+    pts = rng.random((16, 2))
+    tous = np.concatenate([pts + (i, j) for i in (-1, 0, 1) for j in (-1, 0, 1)])
+    q = np.stack([y + .02 * gros, x + .02 * np.roll(gros, n // 3, 0)], -1).reshape(-1, 2)
+    dd, _ = cKDTree(tous).query(q, k=2)
+    fente = np.clip(1 - (dd[:, 1] - dd[:, 0]).reshape(n, n) / .030, 0, 1) * np.clip((np.roll(gros, n // 2, 1) + .35) * 2.2, 0, 1)
+    h = h + .0045 * gros + .0016 * fin + .0006 * grain - .010 * np.clip(fente * 2 - 1, 0, 1)
+    floue = lambda s: ndimage.gaussian_filter(h, n * s, mode="wrap")  # noqa: E731
+    usure, ombre = np.clip((h - floue(.008)) / .007, 0, 1), np.clip((h - floue(.025)) / .014, -1, 0)
+    ton = np.clip(ton + .16 * gros + .10 * fin + .06 * grain + .22 * usure + .22 * ombre - .25 * np.clip(fente * 3 - 2, 0, 1), 0, 1)
+    return np.stack([ton, *pentes(h, metres), fente], -1)
 
 
 def nervure(n, rng):
@@ -207,14 +321,74 @@ def eclairer(rho, taille, vide):
     return np.clip(np.stack(pilote, -1), 0, 1)
 
 
-def fumee(taille, g, rng):
+def jaillir(g, images, rng):
+    """Un coup au sol : la terre part en doigts, chacun traîne sa poussière, une jupe roule au ras du sol, puis tout retombe.
+    Les trajectoires sont exactes ; le sol est au bas de l'image."""
+    doigts, grains, m, k, poids, haut = 30, 8, 190, 3.2, 4.6, 1.9
+    n = doigts * grains
+    angle, tour, elan = np.sqrt(rng.random(doigts)) * .86, rng.uniform(0, 2 * np.pi, doigts), rng.uniform(.38, 1, doigts)
+    angle = np.repeat(angle, grains) + rng.normal(0, .055, n)
+    tour, elan = np.repeat(tour, grains) + rng.normal(0, .10, n), np.repeat(elan * 9.4 * (1 - .40 * (angle[::grains] / .9) ** 2), grains) * rng.uniform(.55, 1.04, n)
+    v = np.stack([np.cos(angle), np.sin(angle) * np.sin(tour), np.sin(angle) * np.cos(tour)], 1) * elan[:, None]  # z, y, x
+    pied = np.stack([np.zeros(n), *rng.normal(0, .060, (2, n))], 1)
+    gros, part = rng.uniform(.009, .026, n), np.repeat(rng.uniform(0, .05, doigts), grains) + rng.uniform(0, .02, n)
+    cap, roule = rng.uniform(0, 2 * np.pi, m), rng.uniform(.6, 2.9, m)
+    leve, retard = rng.uniform(.02, .34, m) ** 1.25, rng.uniform(0, .10, m)
+    flou = lambda pas: unir(ndimage.gaussian_filter(rng.standard_normal((g, g, g)), pas, mode="wrap"))  # noqa: E731
+    voile = flou(g / 30) + .65 * flou(g / 64)
+    remous = np.stack([flou(g / 13) + .55 * flou(g / 34) for _ in range(3)])  # ce qui roule les bords en volutes
+    place = np.indices((g, g, g), dtype=float)
+    tailles = np.array([.012, .022, .040, .070, .115, .17])
+
+    def ou(s):
+        return pied[:, None] + v[:, None] * ((1 - np.exp(-k * s)) / k)[..., None] - np.array([.5 * poids, 0, 0]) * (s ** 2)[..., None]
+
+    def image(i):
+        t = i / (images - 1)
+        age = np.clip(t - part, 0, None)[:, None]
+        s = age * np.linspace(1, 0, 34) ** 1.6                          # la motte, puis sa traîne jusqu'au sol
+        vieux, q = age - s, ou(s)
+        vit = v[:, None] * np.exp(-k * s)[..., None] - np.array([poids, 0, 0]) * s[..., None]
+        q = q + vit * (.24 * (1 - np.exp(-5 * vieux)) / 5)[..., None] - np.array([.30, 0, 0]) * (vieux ** 1.3)[..., None]
+        sol = q[..., 0] < .015
+        q[..., 0] = np.maximum(q[..., 0], .015)
+        motte = vieux < 1e-6
+        ray = np.where(motte, gros[:, None] * (1 - .4 * t), gros[:, None] + .125 * (1 - np.exp(-1.6 * vieux)))
+        masse = np.where(motte, 1.7 * (1 - .7 * t), .23 * np.exp(-(vieux / .36) ** 1.2) * (.25 + .75 * np.exp(-s / .22))) * (age > 0)
+        masse = np.where(sol & (age > .2), masse * .25, masse)
+        a = np.clip(t - retard, 0, None)
+        loin = roule * (1 - np.exp(-3.8 * a)) / 3.8
+        jupe = np.stack([.03 + leve * (1 - np.exp(-3 * a)), np.sin(cap) * loin, np.cos(cap) * loin], 1)
+        p, r = np.concatenate([q.reshape(-1, 3), jupe]), np.concatenate([ray.ravel(), .035 + .15 * (1 - np.exp(-2.2 * a))])
+        w = np.concatenate([masse.ravel(), .42 * np.exp(-2.4 * a) * (a > 0)])
+        case = np.stack([p[:, 0] / haut * g, (p[:, 1] / haut + .5) * g, (p[:, 2] / haut + .5) * g], 1).astype(int)
+        bon = (w > 1e-3) & np.all((case >= 0) & (case < g), 1)
+        bac = np.abs(np.log(np.maximum(r, 1e-4)[:, None] / tailles)).argmin(1)
+        rho = np.zeros((g, g, g))
+        for b, taille in enumerate(tailles):
+            qui = bon & (bac == b)
+            if qui.any():
+                sigma = max(taille * g / haut, .55)
+                grille = np.bincount(np.ravel_multi_index(case[qui].T, (g, g, g)), w[qui], g ** 3).reshape(g, g, g)
+                rho += ndimage.gaussian_filter(grille, sigma, truncate=2.6) * 15.75 * sigma ** 3
+        tordu = place + np.roll(remous, int(t * g * .16), 1) * (g * (.010 + .085 * t ** .6))
+        rho = ndimage.map_coordinates(rho, tordu, order=1, mode="nearest")
+        rho = np.clip(rho * np.clip(1 + (.35 + .75 * t) * np.roll(voile, int(t * g * .12), 0), .10, 2.4), 0, 2.2)
+        ronge = (.07 + .30 * t ** .8) * np.clip(1 + 1.5 * np.roll(voile, int(t * g * .20), 0), .10, 3)  # l'air mange la poussière par les creux
+        return np.clip(rho * 1.15 - ronge, 0, 1.7) * (1 - .55 * np.clip((t - .20) / .8, 0, 1)) * (1 - .95 * np.clip((t - .55) / .45, 0, 1) ** 1.3)
+
+    with ThreadPoolExecutor(4) as equipe:
+        return list(equipe.map(image, range(images)))
+
+
+def fumee(taille, g, rng, scene=simuler):
     images = 64
     planche = np.zeros((8 * taille, 8 * taille, 7))
-    for i, rho in enumerate(simuler(g, images, rng)):
+    for i, rho in enumerate(scene(g, images, rng)):
         t = i / (images - 1)
-        case = eclairer(rho, taille, .05 * t + .9 * max(t - .62, 0) ** 1.4)
+        case = eclairer(rho, taille, .05 * t + .9 * max(t - .62, 0) ** 1.4 if scene is simuler else .03 * t)
         marge = np.clip(np.minimum(np.arange(taille), np.arange(taille)[::-1]) / (taille * .05), 0, 1)
-        case[..., 6] *= marge[:, None] * marge[None, :]
+        case[..., 6] *= marge[None, :] * (marge[:, None] if scene is simuler else np.where(np.arange(taille) < taille / 2, marge, 1)[:, None])
         y, x = divmod(i, 8)
         planche[y * taille:(y + 1) * taille, x * taille:(x + 1) * taille] = case
     return planche[..., [0, 1, 2, 6]], planche[..., [3, 4, 5, 6]]
@@ -230,16 +404,21 @@ def main():
     lire.add_argument("dossier", type=Path)
     lire.add_argument("--taille", type=int, default=256, help="côté d'une image de fumée")
     lire.add_argument("--grille", type=int, default=96, help="finesse de la simulation")
-    lire.add_argument("--sans-fumee", action="store_true")
+    lire.add_argument("--seul", nargs="+", metavar="IMAGE", help="ne refaire que ces images, par exemple : --seul dalles terre")
     o = lire.parse_args()
     o.dossier.mkdir(parents=True, exist_ok=True)
-    ecrire(o.dossier / "bruits.png", bruits(512, np.random.default_rng(HASARD)))
-    ecrire(o.dossier / "fissure.png", fissure(1024, np.random.default_rng(HASARD + 4)))
-    ecrire(o.dossier / "nervure.png", nervure(512, np.random.default_rng(HASARD + 5)))
-    if not o.sans_fumee:
-        a, b = fumee(o.taille, o.grille, np.random.default_rng(HASARD + 2))
-        ecrire(o.dossier / "fumee_a.png", a)
-        ecrire(o.dossier / "fumee_b.png", b)
+    faire = {"bruits": (bruits, 512, 0), "fissure": (fissure, 1024, 4), "dalles": (dalles, 1024, 6), "strates": (strates, 1024, 7), "clivage": (clivage, 1024, 8), "nervure": (nervure, 512, 5)}
+    nuages = {"fumee": (simuler, 2), "terre": (jaillir, 9)}
+    inconnues = set(o.seul or ()) - set(faire) - set(nuages)
+    if inconnues:
+        lire.error("image inconnue : " + ", ".join(sorted(inconnues)))
+    for nom, (f, n, graine) in faire.items():
+        if not o.seul or nom in o.seul:
+            ecrire(o.dossier / f"{nom}.png", f(n, np.random.default_rng(HASARD + graine)))
+    for nom, (scene, graine) in nuages.items():
+        if not o.seul or nom in o.seul:
+            for lettre, image in zip("ab", fumee(o.taille, o.grille, np.random.default_rng(HASARD + graine), scene)):
+                ecrire(o.dossier / f"{nom}_{lettre}.png", image)
 
 
 if __name__ == "__main__":

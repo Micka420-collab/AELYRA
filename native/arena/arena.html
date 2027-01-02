@@ -229,20 +229,24 @@ function inside(f,a,u){const b=a.ab,r=u.r+.3,vx=u.x-f.x,vy=u.y-f.y,d=hyp(vx,vy),
 function brain(b){
   const u=U(b.uid);if(!u.alive||cur.t<b.next)return;b.next=cur.t+.15;const F=foes();if(!F.length)return W.aw_move(b.uid,0,0);
   const ok=(id,t,p)=>!(id in u.no)&&E.cast(b.uid,id,t,p);
+  b.meet=null;const walk=(x,y)=>W.aw_move(b.uid,...(b.meet||[x,y]));
   for(const f of F)if(f.act){const k=f.uid+f.act.ab.id+f.act.start;b.seen[k]??=Math.random()<.75;if(!b.seen[k])continue;
     if(f.act.ab.interruptible&&cur.t-f.act.start>.35&&ok(b.cls==='staff'?'ab_staff_5':b.cls==='axe'?'ab_axe_5':'ab_sword_5',f.uid))return;
+    if(f.act.ab.shape==='share'){const m=U(f.act.target);if(m?.alive){const g=gap(u,m);b.meet=g>f.act.ab.radius*.6?[(m.x-u.x)/g,(m.y-u.y)/g]:[0,0]}}
+    if(f.act.ab.shape==='brunt'&&f.act.target===u.uid&&f.act.end-cur.t<(b.cls==='blade'?.35:1.2)&&ok(b.cls==='blade'?'ab_sword_3':b.cls==='axe'?'ab_axe_3':'ab_staff_3',b.cls==='staff'?u.uid:0,[f.x,f.y]))return;
     if(f.act.end-cur.t<.35&&inside(f,f.act,u)){if(b.cls==='blade'&&ok('ab_sword_3',0,[f.x,f.y]))return;const g=gap(u,f)||1;if(W.aw_dodge(b.uid,-(u.y-f.y)/g,(u.x-f.x)/g))return}}
   if(u.hp<.4*u.max&&W.aw_potion(b.uid))return;
   const hush=cur.t-G.struck>.8&&F.some(f=>f.sings); // la personne s’est tue devant le chœur : on se tait aussi
   const rest=F.filter(x=>FIGHT[x.key]?.trait?.type!=='door'),t=[...(rest.length?rest:F)].sort((x,y)=>(x.boss-y.boss)||gap(u,x)-gap(u,y))[0],calls=!rest.length||hush,d=gap(u,t),dir=[(t.x-u.x)/(d||1),(t.y-u.y)/(d||1)];
   if(b.cls==='staff'){
     const near=[...F].sort((x,y)=>gap(u,x)-gap(u,y))[0],g=gap(u,near),edge=hyp(u.x,u.y)>14;
-    if(g<4){const a=[(u.x-near.x)/(g||1),(u.y-near.y)/(g||1)];W.aw_move(b.uid,...(edge?[-a[1],a[0]]:a))}else W.aw_move(b.uid,...(d>9.5?dir:[0,0]));
+    if(g<4){const a=[(u.x-near.x)/(g||1),(u.y-near.y)/(g||1)];walk(...(edge?[-a[1],a[0]]:a))}else walk(...(d>9.5?dir:[0,0]));
     const al=cur.units.filter(o=>o.team===0&&o.role==='player'),down=al.find(o=>!o.alive),live=al.filter(o=>o.alive).sort((x,y)=>x.hp/x.max-y.hp/y.max),low=live[0],q=low.hp/low.max;
+    const torn=al.find(o=>o.alive&&G.torn?.[o.uid]);if(torn&&(ok('ab_staff_2',torn.uid)||ok('ab_staff_7')))return;
     if(down&&ok('ab_staff_8',down.uid))return;if(live.filter(o=>o.hp<.75*o.max).length>1&&ok('ab_staff_7'))return;
     if(q<.7&&ok('ab_staff_2',low.uid))return;if(q<.85&&!low.shield&&ok('ab_staff_3',low.uid))return;
     if(calls)return;if(ok('ab_staff_6',0,d<=12?[t.x,t.y]:null))return;ok('ab_staff_1',t.uid);
-  }else{W.aw_move(b.uid,...(d>u.r+t.r+.9?dir:[0,0]));
+  }else{walk(...(d>u.r+t.r+.9?dir:[0,0]));
     if(b.cls==='blade'&&d<7&&ok('ab_sword_7'))return;if(calls)return;if(b.cls==='axe'&&u.hp<.75*u.max&&ok('ab_axe_3'))return;
     for(const id of b.cls==='blade'?['ab_sword_8','ab_sword_2','ab_voie_kwang_l','ab_sword_6','ab_sword_1']:['ab_axe_8','ab_axe_2','ab_voie_kwang_l','ab_axe_6','ab_axe_1'])
       if(d-t.r<=2.4&&ok(id,/_8$|_2$|_l$/.test(id)&&id!=='ab_axe_8'?t.uid:0,[t.x,t.y]))return}}
@@ -269,9 +273,13 @@ function event(e){
   else if(e.k==='link')pop(u,'Maillon brisé','#ffe08a',28);
   else if(e.k==='hush'){pop(u,'Silence','#bfe9ff',30);announce('Le chœur se tait.')}
   else if(e.k==='accord')pop(u,'Accord','#8ff0e4',26);
+  else if(e.k==='wound'){(G.torn??={})[e.uid]=1;pop(u,'Plaie !','#ff8a73',28);if(me)announce('Une plaie s’ouvre : remonte ta vie avant la fin.')}
+  else if(e.k==='sewn'){if(G.torn)delete G.torn[e.uid];pop(u,'Refermée','#8fe3b8',22)}
+  else if(e.k==='ward')announce('Le rempart monte : frappez tous !');else if(e.k==='ward_broken'){pop(u,'Rempart brisé','#ffe08a',32);announce('Le rempart cède.')}
   else if(e.k==='phase')announce(e.id);else if(e.k==='enrage')announce(e.id||'Le combat s’emballe');
   else if(e.k==='death'&&me)announce('Tu es tombé');
   if(e.k==='ability'){const a=(u.role==='player'?ABI[e.id]:FIGHT[u.key]?.attacks.find(x=>x.id===e.id));if(me&&a?.power>0)G.struck=cur.t;if(a)bursts.push({u:{x:u.x,y:u.y,fx:u.fx,fy:u.fy},s:a.shape,r:a.range_m,c:u.team?'#ff7350':u.role==='player'?TINT[u.key]:'#b9a6ef',a:0,to:u.team?null:near(u)})}
+  if(e.k==='land')bursts.push({u:{x:u.x,y:u.y},s:{type:'around',radius_m:ABI[e.id]?.shape.radius_m||2},c:TINT[u.key]||'#ff7350',a:0});
   if(e.k==='burst')bursts.push({u,s:{type:'around',radius_m:e.n},c:'#b9a6ef',a:0})}
 const near=u=>{const t=U(target);return u.uid===G.me&&t?{x:t.x,y:t.y}:(f=>f&&{x:f.x,y:f.y})(foes().sort((a,b)=>gap(a,u)-gap(b,u))[0])};
 const announce=t=>{$('say').textContent=t;$('say').style.opacity=1;say=performance.now()+2600};
@@ -408,7 +416,10 @@ function drawUnit(u,x,y,t){
 // Tracé d’une forme de technique au sol, dans le repère du monde.
 function area(shape,o){const [x,y]=P2(o.x,o.y);g.save();g.translate(x,y);g.scale(view.s,view.s*K);g.beginPath();const a=Math.atan2(o.dy,o.dx);
   if(shape==='cone'){g.moveTo(0,0);g.arc(0,0,o.r,a-o.half,a+o.half);g.closePath()}else if(shape==='line'){g.rotate(a);g.rect(0,-o.w/2,o.r,o.w)}else g.arc(0,0,o.r,0,7);g.restore()}
-function warn(u,x,y){const a=u.act,b=a.ab,p=Math.min(1,Math.max(0,(cur.t+acc-a.start)/Math.max(.05,a.end-a.start)));if(!['cone','line','circle','around','circle_each'].includes(b.shape))return;
+function warn(u,x,y){const a=u.act,b=a.ab,p=Math.min(1,Math.max(0,(cur.t+acc-a.start)/Math.max(.05,a.end-a.start)));
+  if(b.shape==='share'||b.shape==='brunt'){const m=U(a.target);if(!m)return;const c=b.shape==='share'?'#8ff0e4':'#ffe08a',o={x:m.x,y:m.y,r:b.shape==='share'?b.radius:m.r+.9};
+    area('circle',o);g.fillStyle=c+'2b';g.fill();g.strokeStyle=c;g.lineWidth=4;g.stroke();area('circle',{...o,r:o.r*(1-p)});g.stroke();return}
+  if(!['cone','line','circle','around','circle_each'].includes(b.shape))return;
   const all=b.shape==='circle_each'?a.marks.map(m=>({x:m[0],y:m[1],r:b.radius})):[b.shape==='circle'?{x:a.px,y:a.py,r:b.radius}:{x,y,dx:a.dx,dy:a.dy,r:b.shape==='around'?b.radius:b.range,w:b.width,half:Math.acos(b.cos)}];
   for(const o of all){area(b.shape,o);g.fillStyle=u.team?'#ff553033':'#8ff0e422';g.fill();g.strokeStyle=u.team?'#ff7350':'#8ff0e4';g.lineWidth=2;g.stroke();
     area(b.shape,{...o,r:o.r*p});g.fillStyle=u.team?'#ff553066':'#8ff0e433';g.fill()}}

@@ -1,6 +1,37 @@
 {
   "schema_version": 1,
   "status": "proposal_not_playtested",
+  "first_rules": {
+    "tie_s": 10,
+    "dry_h": 72,
+    "per_account": 3,
+    "level_margin": 2,
+    "keep": 20,
+    "news": 100,
+    "text": "La première équipe d’un serveur à finir un donjon y grave ses noms pour toujours. La gravure sèche trois jours avant d’être définitive, puis chaque membre reçoit la relique du donjon et une pièce que son boss peut déjà donner. Une personne garde trois de ces butins au plus : ensuite, seulement l’honneur."
+  },
+  "danger": [
+    {
+      "name": "Praticable",
+      "why": "Ton groupe a de quoi passer, s’il reste attentif."
+    },
+    {
+      "name": "Risqué",
+      "why": "Une erreur se paie. Deux, beaucoup plus cher."
+    },
+    {
+      "name": "Dangereux",
+      "why": "Peu de groupes comme le tien en sont revenus du premier coup."
+    },
+    {
+      "name": "Mortel",
+      "why": "Seul un groupe qui se connaît par cœur en sortirait."
+    },
+    {
+      "name": "Sans retour",
+      "why": "Personne comme vous n’en est revenu. Appelez du renfort."
+    }
+  ],
   "records": [
     {
       "id": "dg_memory_gallery",
@@ -26,8 +57,8 @@
       "story_mode": {
         "companion_npc_id": "elyon",
         "after_failures": 2,
-        "hp_mult": 0.3,
-        "power_mult": 0.3,
+        "hp_mult": 0.2,
+        "power_mult": 0.1,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -103,7 +134,21 @@
         }
       ],
       "boss_outcome": "yields",
-      "boss_outcome_text": "Il s’assoit enfin, soulagé, comme si on lui retirait une consigne."
+      "boss_outcome_text": "Il s’assoit enfin, soulagé, comme si on lui retirait une consigne.",
+      "door": {
+        "kind": "open"
+      },
+      "herald": {
+        "lines": [
+          "Des centaines de masques tournent la tête en même temps.",
+          "L’un d’eux porte déjà ton visage."
+        ],
+        "last": "Entre sans personne, et nul ne saura lequel pleurer."
+      },
+      "first": {
+        "item_id": "first_memory_gallery",
+        "look": "Un masque de plâtre qui ne montre jamais que la personne qui le porte, telle qu’elle est."
+      }
     },
     {
       "id": "dg_underways",
@@ -127,7 +172,14 @@
         "orea_quay"
       ],
       "loot_lock_h": 20,
-      "story_mode": null,
+      "story_mode": {
+        "companion_npc_id": "brisequille",
+        "after_failures": 2,
+        "hp_mult": 0.2,
+        "power_mult": 0.1,
+        "reward": "quest_only",
+        "max_players": 1
+      },
       "intent": "On peut entrer seul, sans aide ni réduction. Premier donjon : il apprend à lire les annonces et à couper une attaque.",
       "encounters": [
         {
@@ -184,7 +236,21 @@
         }
       ],
       "boss_outcome": "falls",
-      "boss_outcome_text": null
+      "boss_outcome_text": null,
+      "door": {
+        "kind": "open"
+      },
+      "herald": {
+        "lines": [
+          "La chaîne gronde sous tes pieds. Elle compte ceux qui descendent.",
+          "Elle n’a jamais compté ceux qui remontent."
+        ],
+        "last": "Si tu descends sans personne, tu feras la treizième ronde."
+      },
+      "first": {
+        "item_id": "first_underways",
+        "look": "Un sifflet noir de suie. Quand on marche, douze pas répondent, un peu derrière."
+      }
     },
     {
       "id": "dg_low_sluices",
@@ -210,8 +276,8 @@
       "story_mode": {
         "companion_npc_id": "soren",
         "after_failures": 2,
-        "hp_mult": 0.3,
-        "power_mult": 0.3,
+        "hp_mult": 0.2,
+        "power_mult": 0.1,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -467,6 +533,21 @@
             "boss_outcome_text": "La dernière note tient jusqu’au bout. Toute l’eau du clocher se met à briller."
           }
         }
+      },
+      "door": {
+        "kind": "sealed",
+        "min_level": 10
+      },
+      "herald": {
+        "lines": [
+          "L’eau s’est retirée d’un coup. Rien ne la retenait, pourtant.",
+          "Au fond, quelque chose vient d’entendre la vanne s’ouvrir."
+        ],
+        "last": "La vanne ne s’ouvre pas aux débutants. C’est elle qui te protège."
+      },
+      "first": {
+        "item_id": "first_low_sluices",
+        "look": "Une clef de vanne mouillée depuis toujours. Quatre gouttes tournent autour sans tomber."
       }
     },
     {
@@ -493,8 +574,8 @@
       "story_mode": {
         "companion_npc_id": "mahe",
         "after_failures": 2,
-        "hp_mult": 0.3,
-        "power_mult": 0.3,
+        "hp_mult": 0.2,
+        "power_mult": 0.1,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -558,7 +639,21 @@
         }
       ],
       "boss_outcome": "yields",
-      "boss_outcome_text": "Il ne reste qu’un tablier et une toute petite voix."
+      "boss_outcome_text": "Il ne reste qu’un tablier et une toute petite voix.",
+      "door": {
+        "kind": "open"
+      },
+      "herald": {
+        "lines": [
+          "La table est mise. Il y a une assiette à ton nom.",
+          "Toutes les chaises sont vides. Toutes sont tièdes."
+        ],
+        "last": "Personne ne s’est jamais levé de cette table avant la fin."
+      },
+      "first": {
+        "item_id": "first_absent_house",
+        "look": "Une fourchette d’argent qui fume, comme si l’on venait de servir."
+      }
     },
     {
       "id": "dg_oath_registry",
@@ -584,8 +679,8 @@
       "story_mode": {
         "companion_npc_id": "zelie",
         "after_failures": 2,
-        "hp_mult": 0.3,
-        "power_mult": 0.3,
+        "hp_mult": 0.2,
+        "power_mult": 0.1,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -649,7 +744,22 @@
         }
       ],
       "boss_outcome": "yields",
-      "boss_outcome_text": "Il s’excuse pour les taches et pose sa plume."
+      "boss_outcome_text": "Il s’excuse pour les taches et pose sa plume.",
+      "door": {
+        "kind": "sealed",
+        "min_level": 13
+      },
+      "herald": {
+        "lines": [
+          "Une plume gratte, très loin, derrière six cents ans d’étagères.",
+          "Elle vient d’écrire ton nom. Elle hésite à le rayer."
+        ],
+        "last": "Ce que le Greffier raye n’a jamais existé."
+      },
+      "first": {
+        "item_id": "first_oath_registry",
+        "look": "Une plume brisée en deux et recousue. Derrière elle, l’encre s’écrit toute seule dans l’air."
+      }
     },
     {
       "id": "dg_rusted_anchor",
@@ -675,8 +785,8 @@
       "story_mode": {
         "companion_npc_id": "brune",
         "after_failures": 2,
-        "hp_mult": 0.3,
-        "power_mult": 0.3,
+        "hp_mult": 0.2,
+        "power_mult": 0.1,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -736,7 +846,21 @@
         }
       ],
       "boss_outcome": "falls",
-      "boss_outcome_text": null
+      "boss_outcome_text": null,
+      "door": {
+        "kind": "open"
+      },
+      "herald": {
+        "lines": [
+          "Le puits respire. Chaque souffle sent le fer et le sang.",
+          "Trois cents ans de rouille ont poussé autour d’une plaie ouverte."
+        ],
+        "last": "Elle cherche de quoi se refermer. Tu feras l’affaire."
+      },
+      "first": {
+        "item_id": "first_rusted_anchor",
+        "look": "Un clou rouge, chaud, qui bat une fois toutes les huit secondes. Comme un Titan."
+      }
     },
     {
       "id": "dg_mute_furnace",
@@ -762,8 +886,8 @@
       "story_mode": {
         "companion_npc_id": "brune",
         "after_failures": 2,
-        "hp_mult": 0.3,
-        "power_mult": 0.3,
+        "hp_mult": 0.2,
+        "power_mult": 0.1,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -823,7 +947,22 @@
         }
       ],
       "boss_outcome": "yields",
-      "boss_outcome_text": "Dans l’armure, quelqu’un tousse et demande si les autres sont sortis."
+      "boss_outcome_text": "Dans l’armure, quelqu’un tousse et demande si les autres sont sortis.",
+      "door": {
+        "kind": "sealed",
+        "min_level": 16
+      },
+      "herald": {
+        "lines": [
+          "La machine est éteinte. Le sol est brûlant.",
+          "Quelqu’un siffle la reprise. L’équipe de nuit se lève."
+        ],
+        "last": "Il manque des bras à la fosse. Elle prendra les tiens."
+      },
+      "first": {
+        "item_id": "first_mute_furnace",
+        "look": "Une braise dans une cage de fonte. Elle rougit quand un compagnon approche."
+      }
     },
     {
       "id": "dg_halmyre_gate",
@@ -848,10 +987,10 @@
       ],
       "loot_lock_h": 20,
       "story_mode": {
-        "companion_npc_id": "mahe",
+        "companion_npc_id": "ilevane",
         "after_failures": 2,
-        "hp_mult": 0.3,
-        "power_mult": 0.3,
+        "hp_mult": 0.2,
+        "power_mult": 0.1,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -911,7 +1050,21 @@
         }
       ],
       "boss_outcome": "yields",
-      "boss_outcome_text": "Elle te voit reprendre ton souffle, et elle hésite."
+      "boss_outcome_text": "Elle te voit reprendre ton souffle, et elle hésite.",
+      "door": {
+        "kind": "open"
+      },
+      "herald": {
+        "lines": [
+          "Quatre cent cinq lances se tournent vers la porte. Vers toi.",
+          "Au bout du couloir, quelqu’un n’a pas dormi depuis soixante et un ans."
+        ],
+        "last": "Elle a tenu contre la mer. Toi, tu n’as que deux jambes."
+      },
+      "first": {
+        "item_id": "first_halmyre_gate",
+        "look": "Une pointe de lance pâle, montée en broche. La nuit, elle regarde la mer."
+      }
     },
     {
       "id": "dg_cut_bridge",
@@ -937,8 +1090,8 @@
       "story_mode": {
         "companion_npc_id": "nyra",
         "after_failures": 2,
-        "hp_mult": 0.3,
-        "power_mult": 0.3,
+        "hp_mult": 0.2,
+        "power_mult": 0.1,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -998,7 +1151,22 @@
         }
       ],
       "boss_outcome": "yields",
-      "boss_outcome_text": "Il regarde le pont. Il est toujours là. Lui aussi."
+      "boss_outcome_text": "Il regarde le pont. Il est toujours là. Lui aussi.",
+      "door": {
+        "kind": "sealed",
+        "min_level": 18
+      },
+      "herald": {
+        "lines": [
+          "Le brouillard se referme. Le pont crie.",
+          "Les planches se comptent à voix haute, et le compte descend."
+        ],
+        "last": "En dessous, il n’y a pas de fond. Il y a ceux d’avant."
+      },
+      "first": {
+        "item_id": "first_cut_bridge",
+        "look": "Une planche sans une marque, portée dans le dos. Un filet de brouillard en tombe sans arrêt."
+      }
     },
     {
       "id": "dg_dead_beacon",
@@ -1024,8 +1192,8 @@
       "story_mode": {
         "companion_npc_id": "nacre",
         "after_failures": 2,
-        "hp_mult": 0.3,
-        "power_mult": 0.2,
+        "hp_mult": 0.2,
+        "power_mult": 0.1,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -1081,7 +1249,21 @@
         }
       ],
       "boss_outcome": "yields",
-      "boss_outcome_text": "La lueur s’arrête, trois brefs, un long, et rend son dernier message."
+      "boss_outcome_text": "La lueur s’arrête, trois brefs, un long, et rend son dernier message.",
+      "door": {
+        "kind": "open"
+      },
+      "herald": {
+        "lines": [
+          "La lumière s’allume dans ton dos, et ton ombre part sans toi.",
+          "Là-haut, quelque chose répète déjà ton prochain coup."
+        ],
+        "last": "Frappe deux fois pareil, et c’est toi qui tomberas."
+      },
+      "first": {
+        "item_id": "first_dead_beacon",
+        "look": "Un morceau de lentille. Ce qu’il éclaire projette deux ombres, dont une ne ment pas."
+      }
     },
     {
       "id": "dg_breach",
@@ -1107,8 +1289,8 @@
       "story_mode": {
         "companion_npc_id": "ilevane",
         "after_failures": 2,
-        "hp_mult": 0.3,
-        "power_mult": 0.18,
+        "hp_mult": 0.2,
+        "power_mult": 0.1,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -1168,7 +1350,22 @@
         }
       ],
       "boss_outcome": "yields",
-      "boss_outcome_text": "Il ne reste qu’un petit coup, à hauteur d’enfant."
+      "boss_outcome_text": "Il ne reste qu’un petit coup, à hauteur d’enfant.",
+      "door": {
+        "kind": "sealed",
+        "min_level": 20
+      },
+      "herald": {
+        "lines": [
+          "Toc.",
+          "Toc. Toc. Toutes les portes du couloir, en même temps."
+        ],
+        "last": "Ne frappe pas. Réponds. Ou rejoins ceux qui attendent encore."
+      },
+      "first": {
+        "item_id": "first_breach",
+        "look": "Un heurtoir sans porte. Il frappe tout seul, trois fois, quand on arrive quelque part."
+      }
     },
     {
       "id": "dg_thousand_names",
@@ -1236,7 +1433,22 @@
         }
       ],
       "boss_outcome": "yields",
-      "boss_outcome_text": "Vous lui rendez des noms, et les masques s’éteignent l’un après l’autre."
+      "boss_outcome_text": "Vous lui rendez des noms, et les masques s’éteignent l’un après l’autre.",
+      "door": {
+        "kind": "sealed",
+        "min_level": 20
+      },
+      "herald": {
+        "lines": [
+          "Les masques se taisent. C’est la première fois.",
+          "Celui d’en bas a pris le visage de quelqu’un que tu aimes."
+        ],
+        "last": "Quatre suffisent pour entrer. Quatre n’ont jamais suffi pour ressortir."
+      },
+      "first": {
+        "item_id": "first_thousand_names",
+        "look": "Un clou de cloche couvert de noms gravés. On y lit toujours celui de la personne qui regarde."
+      }
     }
   ]
 }

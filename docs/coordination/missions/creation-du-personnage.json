@@ -1,0 +1,12 @@
+{
+  "mission": "Choisir, créer et nommer son personnage",
+  "priorite": 2,
+  "responsable": "Créer les interfaces d'AELYRA",
+  "etat": "En développement",
+  "visible": true,
+  "ailleurs": "pas encore de code ; le contrat entre écrans, serveur et modèles est convenu",
+  "suite": [
+    "Écrire l'écran et la scène de sélection des cinq héros.",
+    "Écrire la partie serveur : créer, lister, choisir, supprimer, vérifier le pseudo."
+  ]
+}

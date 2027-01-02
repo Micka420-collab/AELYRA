@@ -1,0 +1,452 @@
+[
+ {
+  "id": "rough_wood",
+  "credit": "Poly Haven, Rob Tuytel",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/rough_wood",
+  "terms": "https://polyhaven.com/license",
+  "category": "Textures & Materials",
+  "files": [
+   {
+    "name": "T_Sauge07_rough_wood_Couleur.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_wood/rough_wood_diff_2k.jpg",
+    "bytes": 2223327,
+    "sha256": "0bd2b3195db9b54d55aa0f842801220ec5e1d389f5fc1e670b378bdaca3f8e7b",
+    "pixels": [
+     2048,
+     2048
+    ]
+   },
+   {
+    "name": "T_Sauge07_rough_wood_Normale.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_wood/rough_wood_nor_dx_2k.jpg",
+    "bytes": 2437539,
+    "sha256": "816f9d2514347c89e0849c1eaf416d39728c65fd393112018ea8a97e47b6288d",
+    "pixels": [
+     2048,
+     2048
+    ]
+   },
+   {
+    "name": "T_Sauge07_rough_wood_ORM.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_wood/rough_wood_arm_2k.jpg",
+    "bytes": 575486,
+    "sha256": "bd7597ff0d2d6682e6990a0204b67260c001cdffe01acf95e8f8b43881edb4af",
+    "pixels": [
+     2048,
+     2048
+    ]
+   }
+  ]
+ },
+ {
+  "id": "oak_veneer_01",
+  "credit": "Poly Haven, Jenelle van Heerden",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/oak_veneer_01",
+  "terms": "https://polyhaven.com/license",
+  "category": "Textures & Materials",
+  "files": [
+   {
+    "name": "T_Sauge07_oak_veneer_01_Couleur.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_veneer_01/oak_veneer_01_diff_2k.jpg",
+    "bytes": 2831117,
+    "sha256": "0718c2e1a209afe6138ccb41d70e1a18cd825d1e73db33ad7cf80806fa9ce5a4",
+    "pixels": [
+     2048,
+     2048
+    ]
+   },
+   {
+    "name": "T_Sauge07_oak_veneer_01_Normale.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_veneer_01/oak_veneer_01_nor_dx_2k.jpg",
+    "bytes": 2422949,
+    "sha256": "8d5dee02ba03d120d26a4eb19d18070cb8a99aa3efb8e8e1d5632157db779bf9",
+    "pixels": [
+     2048,
+     2048
+    ]
+   },
+   {
+    "name": "T_Sauge07_oak_veneer_01_ORM.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/oak_veneer_01/oak_veneer_01_arm_2k.jpg",
+    "bytes": 4469311,
+    "sha256": "c1a3453f517fe566ca01f431c72b0ab29120ffce33922f88f3b1100a720b17ce",
+    "pixels": [
+     2048,
+     2048
+    ]
+   }
+  ]
+ },
+ {
+  "id": "wood_table_worn",
+  "credit": "Poly Haven, Dimitrios Savva, Rico Cilliers",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/wood_table_worn",
+  "terms": "https://polyhaven.com/license",
+  "category": "Textures & Materials",
+  "files": [
+   {
+    "name": "T_Sauge07_wood_table_worn_Couleur.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_table_worn/wood_table_worn_diff_2k.jpg",
+    "bytes": 3108339,
+    "sha256": "165cdba449d56ea8e9675116622b95d7af372b7d7c47b8a98a03fcc630f1d51c",
+    "pixels": [
+     2048,
+     2048
+    ]
+   },
+   {
+    "name": "T_Sauge07_wood_table_worn_Normale.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_table_worn/wood_table_worn_nor_dx_2k.jpg",
+    "bytes": 3132034,
+    "sha256": "31afdf5338eb630b9602eb0cd0a3175b083a6be2478e5a42972367928538a21e",
+    "pixels": [
+     2048,
+     2048
+    ]
+   },
+   {
+    "name": "T_Sauge07_wood_table_worn_ORM.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_table_worn/wood_table_worn_arm_2k.jpg",
+    "bytes": 3298102,
+    "sha256": "7f6bf892105ec6be35bcdf4fbd8cac9f804c98457ae1cf23f4660f3b35e7c5a2",
+    "pixels": [
+     2048,
+     2048
+    ]
+   }
+  ]
+ },
+ {
+  "id": "worn_rock_natural_01",
+  "credit": "Poly Haven, Rob Tuytel, Dimitrios Savva",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/worn_rock_natural_01",
+  "terms": "https://polyhaven.com/license",
+  "category": "Textures & Materials",
+  "files": [
+   {
+    "name": "T_Sauge07_worn_rock_natural_01_Couleur.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_rock_natural_01/worn_rock_natural_01_diff_2k.jpg",
+    "bytes": 3376056,
+    "sha256": "084e528a8b63684cf6cd9c9c1d44cef32a8f4c9e8404394a4a1a40c70cbf000d",
+    "pixels": [
+     2048,
+     2048
+    ]
+   },
+   {
+    "name": "T_Sauge07_worn_rock_natural_01_Normale.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_rock_natural_01/worn_rock_natural_01_nor_dx_2k.jpg",
+    "bytes": 3484366,
+    "sha256": "e76ced931974d30ea9fe9869ece624ded020f90ca6e2d69e920adb53cc478b3c",
+    "pixels": [
+     2048,
+     2048
+    ]
+   },
+   {
+    "name": "T_Sauge07_worn_rock_natural_01_ORM.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/worn_rock_natural_01/worn_rock_natural_01_arm_2k.jpg",
+    "bytes": 2498156,
+    "sha256": "f45f946c6fab5feacef1e8aaf86011b93aab16c94a83416e988b946e507656ae",
+    "pixels": [
+     2048,
+     2048
+    ]
+   }
+  ]
+ },
+ {
+  "id": "clay_plaster",
+  "credit": "Poly Haven, Amal Kumar",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/clay_plaster",
+  "terms": "https://polyhaven.com/license",
+  "category": "Textures & Materials",
+  "files": [
+   {
+    "name": "T_Sauge07_clay_plaster_Couleur.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_plaster/clay_plaster_diff_2k.jpg",
+    "bytes": 1621557,
+    "sha256": "e7ed1892b319d8a1ddb8b95242cc8b9d627bd2a558ec107da174a463f3dbc561",
+    "pixels": [
+     2048,
+     2048
+    ]
+   },
+   {
+    "name": "T_Sauge07_clay_plaster_Normale.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_plaster/clay_plaster_nor_dx_2k.jpg",
+    "bytes": 3202797,
+    "sha256": "2cd9ba46d931e8bdd31a4e01ba083a625b4a780b66a9e1e59755b51293d7134b",
+    "pixels": [
+     2048,
+     2048
+    ]
+   },
+   {
+    "name": "T_Sauge07_clay_plaster_ORM.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/clay_plaster/clay_plaster_arm_2k.jpg",
+    "bytes": 1449174,
+    "sha256": "bd9e6161c2ec8af153a9102587da07bd034d34a16ea30c105d809d1876f8e487",
+    "pixels": [
+     2048,
+     2048
+    ]
+   }
+  ]
+ },
+ {
+  "id": "dark_rock",
+  "credit": "Poly Haven, Amal Kumar",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/dark_rock",
+  "terms": "https://polyhaven.com/license",
+  "category": "Textures & Materials",
+  "files": [
+   {
+    "name": "T_Sauge07_dark_rock_Couleur.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_rock/dark_rock_diff_2k.jpg",
+    "bytes": 2159653,
+    "sha256": "0f01bfec36ec4546e23576a10c52ef073f9eb815826c5fce2a1cdb08cd8188b8",
+    "pixels": [
+     2048,
+     2048
+    ]
+   },
+   {
+    "name": "T_Sauge07_dark_rock_Normale.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_rock/dark_rock_nor_dx_2k.jpg",
+    "bytes": 3814603,
+    "sha256": "92ef7ece84b72dec3c2a576340711a9528c98186cdc99f6c2c4df24b06df6080",
+    "pixels": [
+     2048,
+     2048
+    ]
+   },
+   {
+    "name": "T_Sauge07_dark_rock_ORM.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/dark_rock/dark_rock_arm_2k.jpg",
+    "bytes": 2750758,
+    "sha256": "d3a26098ea5329f78a42e223e57c10f00af2a72854982197cc37cc151aa2fd5f",
+    "pixels": [
+     2048,
+     2048
+    ]
+   }
+  ]
+ },
+ {
+  "id": "wood_peeling_paint_weathered",
+  "credit": "Poly Haven, Rob Tuytel, Dimitrios Savva",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/wood_peeling_paint_weathered",
+  "terms": "https://polyhaven.com/license",
+  "category": "Textures & Materials",
+  "files": [
+   {
+    "name": "T_Sauge07_wood_peeling_paint_weathered_Couleur.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_peeling_paint_weathered/wood_peeling_paint_weathered_diff_2k.jpg",
+    "bytes": 3287908,
+    "sha256": "2f8930d993cee4f46d49513fb5434f8b01e4f5ba43f8b4db9e756b7f20dd370c",
+    "pixels": [
+     2048,
+     2048
+    ]
+   },
+   {
+    "name": "T_Sauge07_wood_peeling_paint_weathered_Normale.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_peeling_paint_weathered/wood_peeling_paint_weathered_nor_dx_2k.jpg",
+    "bytes": 3819738,
+    "sha256": "941da5d9a100afa9d4ceb15fcc710780b014a14f4e3cbc253a03f69446a9674a",
+    "pixels": [
+     2048,
+     2048
+    ]
+   },
+   {
+    "name": "T_Sauge07_wood_peeling_paint_weathered_ORM.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_peeling_paint_weathered/wood_peeling_paint_weathered_arm_2k.jpg",
+    "bytes": 1671350,
+    "sha256": "5a38e812c22b734e5a846ac8e8791ab795551c7415a0370791cd40ce24d1152e",
+    "pixels": [
+     2048,
+     2048
+    ]
+   },
+   {
+    "name": "T_Sauge07_wood_peeling_paint_weathered_Masque.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wood_peeling_paint_weathered/wood_peeling_paint_weathered_mask_2k.jpg",
+    "bytes": 3822143,
+    "sha256": "d6a52475cbfea7c58f9c729d8dd146e79d19a237b7b30077f692d7070fdcacb8",
+    "pixels": [
+     2048,
+     2048
+    ]
+   }
+  ]
+ },
+ {
+  "id": "rough_linen",
+  "credit": "Poly Haven, colormass, Rico Cilliers",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/rough_linen",
+  "terms": "https://polyhaven.com/license",
+  "category": "Textures & Materials",
+  "files": [
+   {
+    "name": "T_Sauge07_rough_linen_Couleur.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_diff_1k.jpg",
+    "bytes": 835801,
+    "sha256": "04897d7611d7390ddf5b2c6f7273f448dfc48341fdbd1f4f207fa30b331d7f57",
+    "pixels": [
+     1024,
+     1026
+    ]
+   },
+   {
+    "name": "T_Sauge07_rough_linen_Normale.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_nor_dx_1k.jpg",
+    "bytes": 897394,
+    "sha256": "e76e1d7bd6568a5fbc4cb4ef9908d4233af5493c533a8342283db46f210110f0",
+    "pixels": [
+     1024,
+     1026
+    ]
+   },
+   {
+    "name": "T_Sauge07_rough_linen_ORM.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_arm_1k.jpg",
+    "bytes": 1191393,
+    "sha256": "e1ca6b51ed62834063253e08f8f2e23836aa00d72675b960ddd8e608d9f0c7e6",
+    "pixels": [
+     1024,
+     1026
+    ]
+   }
+  ]
+ },
+ {
+  "id": "wool_boucle",
+  "credit": "Poly Haven, colormass, Rico Cilliers",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/wool_boucle",
+  "terms": "https://polyhaven.com/license",
+  "category": "Textures & Materials",
+  "files": [
+   {
+    "name": "T_Sauge07_wool_boucle_Couleur.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wool_boucle/wool_boucle_diff_1k.jpg",
+    "bytes": 1284379,
+    "sha256": "fee39653b3c78efe89636508f2c10ceb38ecb10c0d735ae8dd4e9935cf26540e",
+    "pixels": [
+     1024,
+     1269
+    ]
+   },
+   {
+    "name": "T_Sauge07_wool_boucle_Normale.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wool_boucle/wool_boucle_nor_dx_1k.jpg",
+    "bytes": 1267439,
+    "sha256": "4fd40bd3b8057b27829e7c3192e6b0ccfb3f887c31156fba461d3a085b0f5fd2",
+    "pixels": [
+     1024,
+     1269
+    ]
+   },
+   {
+    "name": "T_Sauge07_wool_boucle_ORM.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wool_boucle/wool_boucle_arm_1k.jpg",
+    "bytes": 1561832,
+    "sha256": "5a46c8ded370471c2f26a698e4b33abcaab59f823ead459b97c52297a096053b",
+    "pixels": [
+     1024,
+     1269
+    ]
+   }
+  ]
+ },
+ {
+  "id": "brown_leather",
+  "credit": "Poly Haven, Rob Tuytel",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/brown_leather",
+  "terms": "https://polyhaven.com/license",
+  "category": "Textures & Materials",
+  "files": [
+   {
+    "name": "T_Sauge07_brown_leather_Couleur.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_albedo_1k.jpg",
+    "bytes": 503348,
+    "sha256": "7e9e1d6566d1fd91d4ceb4966c4820361e85d53a7a828b6bab3b2a093a876cd1",
+    "pixels": [
+     1024,
+     1024
+    ]
+   },
+   {
+    "name": "T_Sauge07_brown_leather_Normale.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_nor_dx_1k.jpg",
+    "bytes": 912649,
+    "sha256": "4262b981d5485419908bca32bf9e4e7063e3f7f0f4206f80cd2a6ebaf79fc845",
+    "pixels": [
+     1024,
+     1024
+    ]
+   },
+   {
+    "name": "T_Sauge07_brown_leather_ORM.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brown_leather/brown_leather_arm_1k.jpg",
+    "bytes": 436931,
+    "sha256": "8f40d242830b2c1310470abfaf2df15f52658d01c21d97dd96f0679589677de1",
+    "pixels": [
+     1024,
+     1024
+    ]
+   }
+  ]
+ },
+ {
+  "id": "green_metal_rust",
+  "credit": "Poly Haven, Rob Tuytel",
+  "license": "CC0-1.0",
+  "source": "https://polyhaven.com/a/green_metal_rust",
+  "terms": "https://polyhaven.com/license",
+  "category": "Textures & Materials",
+  "files": [
+   {
+    "name": "T_Sauge07_green_metal_rust_Couleur.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/green_metal_rust/green_metal_rust_diff_1k.jpg",
+    "bytes": 212088,
+    "sha256": "4509ab0cb1cf6bf9b9f970450a41f83ebd9bff178006deae568ff34b404856fc",
+    "pixels": [
+     1024,
+     1024
+    ]
+   },
+   {
+    "name": "T_Sauge07_green_metal_rust_Normale.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/green_metal_rust/green_metal_rust_nor_dx_1k.jpg",
+    "bytes": 126577,
+    "sha256": "b182f962f2c08263f38ecfe20a400ce0bb27702bbb4d2b7c50dfb6e89d230e80",
+    "pixels": [
+     1024,
+     1024
+    ]
+   },
+   {
+    "name": "T_Sauge07_green_metal_rust_ORM.jpg",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/green_metal_rust/green_metal_rust_arm_1k.jpg",
+    "bytes": 108674,
+    "sha256": "c1a48da0c5bba8f490497bbedadf4cb21d5387de8b3d49988c065e4b16805434",
+    "pixels": [
+     1024,
+     1024
+    ]
+   }
+  ]
+ }
+]

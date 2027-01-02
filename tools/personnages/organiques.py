@@ -191,6 +191,38 @@ class Organique(Piece):
         return P, N, m, np.zeros(len(t), bool)
 
 
+class Exemplaires(Organique):
+    """Petite pièce dessinée et cuite une seule fois, puis posée à plusieurs endroits : maillons, boucles, clous.
+
+    Toutes les copies partagent les mêmes pixels. `poses` : (rotation 3x3, position) de chaque copie, une échelle peut
+    être fondue dans la rotation ; `poids_poses` : les os de chaque copie, {os: part}.
+    """
+
+    def __init__(self, nom, matiere, haute: Maillage, v, t, uv_coins, relief3d=None, poses=(), poids_poses=(), **kw):
+        super().__init__(nom, matiere, haute, v, t, uv_coins, relief3d, None, **kw)
+        self.poses, self.poids_poses = list(poses), list(poids_poses)
+        self.scene = f"seul_{nom}"           # cuite dans son propre repère, sans l'ombre de ses voisines
+        self.os = None
+
+    def ajoute(self, rotation, position, poids: dict[str, float], echelle=1.0):
+        self.poses.append((np.asarray(rotation, float) * echelle, np.asarray(position, float)))
+        self.poids_poses.append(dict(poids))
+
+    def une(self) -> Maillage:
+        """Une seule copie, dans son propre repère."""
+        return super().dense()
+
+    def dense(self, pas=0.0) -> Maillage:
+        from .maillage import fusionne
+        r = []
+        une = self.une()
+        for rot, o in self.poses:
+            m = une.copie()
+            m.v = m.v @ rot.T + o
+            r.append(m)
+        return fusionne(r)
+
+
 def _composantes(t, n):
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
@@ -248,5 +280,5 @@ def pose_main(corps: CorpsRecale, cote: str, flexions: dict[str, tuple[float, fl
     return v[: len(corps.v)], joints, dict(doigts=f, travers=l, paume=paume)
 
 
-__all__ = ["COTES", "DOIGTS", "Organique", "vers_blender", "depuis_blender", "oublie", "extrait", "subdivise", "reduit",
+__all__ = ["COTES", "DOIGTS", "Exemplaires", "Organique", "vers_blender", "depuis_blender", "oublie", "extrait", "subdivise", "reduit",
            "lisse_laplace", "bords", "pose_main"]

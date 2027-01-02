@@ -172,6 +172,18 @@ static void gear(const Library& lib) {
     accepted(t.realm.request(me, "equip", {held}), "revenir à la hache");
     check(t.realm.unit(me)->hp_max == axe, "mêmes valeurs qu'avant");
 
+    // Une pièce trempée se porte comme la pièce d'origine, et frappe un peu plus fort. Au-delà du palier de sa rareté, elle n'existe pas.
+    const double plain = t.realm.unit(me)->stats.power;
+    const std::string twice = held + "_t2", thrice = held + "_t3";
+    check(lib.items.count(twice) && !lib.items.count(thrice) && lib.items.at(twice).name == lib.items.at(held).name + ", 2 trempes", "trempes déduites de la rareté");
+    give(twice.c_str(), 1);
+    check(!t.realm.ledger.apply({{"", "c:lune", thrice, 1, "test"}}, error) && error == "Objet inconnu", "une trempe de trop n'entre dans aucun sac");
+    accepted(t.realm.request(me, "equip", {twice}), "porter une arme trempée");
+    check(t.realm.record("lune")->class_id == "axe" && t.realm.unit(me)->stats.power > plain && t.realm.unit(me)->stats.power < plain * 1.1, "arme trempée");
+    refused(t.realm.request(me, "equip", {thrice}), "Cet objet ne se porte pas", "trempe de trop");
+    accepted(t.realm.request(me, "equip", {held}), "reprendre l'arme d'avant");
+    check(t.realm.unit(me)->stats.power == plain && t.bag("lune", twice.c_str()) == 1, "l'arme trempée revient au sac");
+
     // Rangs
     const std::string first = t.realm.unit(me)->stats.abilities.front().id;
     const int64_t purse = t.gold("lune");
@@ -573,6 +585,9 @@ static void storm(const Library& lib, uint32_t seed) {
                                                       "chest", "boots", "", "r:0", "r:1", "r:7", "ab_axe_1", "ab_blade_2", "1", "5", "-1", "999999999", "Kwang", "Yin", "Voyageur", "\xff\xfe"};
     for (auto& c : lib.starters) { classes.push_back(c.first); for (auto& i : c.second) words.push_back(i.second); }
     for (auto& v : lib.voies) voies.push_back(v.first);
+    std::vector<std::string> sips = {"", "flask", "remedy"};
+    for (auto& f : lib.belt.remedy) sips.push_back(f.first);
+    for (auto& w : lib.belt.wards) sips.push_back(w.first);
     std::vector<std::string> verbs = {"hack"};
     for (auto& v : Realm::verbs()) verbs.push_back(v.name);
     const std::vector<std::string> keys = {"a", "b", "c", "d", "e", "f"};
@@ -596,7 +611,13 @@ static void storm(const Library& lib, uint32_t seed) {
         } else if (dice < .55) {
             t.realm.dodge(id, rng.next() - .5, rng.next() - .5);
         } else if (dice < .57) {
-            t.realm.potion(id);
+            t.realm.potion(id, pick(sips), rng.next() < .3 ? Id(rng.next() * 40) : 0);
+        } else if (dice < .6) {
+            // De quoi boire, puis une demande de ceinture, bonne une fois sur deux environ.
+            const std::string flask = pick(sips);
+            if (lib.items.count(flask)) t.realm.ledger.apply({{"", "c:" + key, flask, 1, "test"}}, error);
+            t.realm.request(id, rng.next() < .7 ? "belt" : "drink", {rng.next() < .5 ? pick(sips) : rng.next() < .5 ? "flask" : "remedy", flask});
+            t.realm.request(id, "drink", {flask});
         } else if (const Unit* u = t.realm.unit(id)) {
             const Spot at{rng.next() * 40, rng.next() * 8 - 4, 0};
             const auto& list = u->stats.abilities;
