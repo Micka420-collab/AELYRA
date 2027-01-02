@@ -6,12 +6,12 @@ cerclage ne se referme pas, et ce qui casse se recolle à la sève.
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import numpy as np
 from scipy.interpolate import PchipInterpolator, make_interp_spline
 
-from . import drape
-from .formes import AO, MATIERES, MOUSSE, TEINTE, VENT, Atelier, Maille, courbe, grille, joint, masques, nettoie, reperes, rotation, unit
+from .formes import AO, Atelier, Maille, courbe, grille, joint, masques, nettoie, reperes, unit
 from .volume import fond, peau, tige
 
 
@@ -433,7 +433,7 @@ class Artisan(Atelier):
             return self.tube(p, r, zone, max(cotes, 12), ferme=ferme, bouts=bouts, bosse=0.075, torsion=11, teinte=teinte)
         return self.tube(p, r, zone, cotes, ferme=ferme, bouts=bouts, teinte=teinte)
 
-    def cable(self, pts, r=0.026, zone="Etoffe:toron1", torons=3, cotes=8, pas=0.34, bouts=("net", "effiloche"), tour=4.5, teinte=None, poils=55) -> Maille:
+    def cable(self, pts, r=0.026, zone="Etoffe:toron1", torons=3, cotes=12, pas=0.26, bouts=("net", "effiloche"), tour=4.5, teinte=None, poils=85) -> Maille:
         """Gros cordage à torons modelés : chaque toron a sa propre forme, et le creux entre eux est un vrai creux.
 
         `tour` : longueur d'un tour de toron, en rayons ; `bouts` : « net », « effiloche » ou None pour chaque extrémité ;
@@ -443,7 +443,7 @@ class Artisan(Atelier):
         d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
         garde = np.concatenate([[True], np.diff(d) > 1e-6])
         d, p = d[garde], p[garde]
-        pas, cotes, poils = pas / self.finesse ** 0.6, max(5, round(cotes * self.finesse ** 0.4)), poils * self.finesse
+        pas, cotes, poils = pas / self.finesse ** 0.9, max(5, round(cotes * self.finesse ** 0.75)), poils * self.finesse
         x = np.linspace(0, d[-1], max(6, round(d[-1] / (pas * r)) + 1))
         p = PchipInterpolator(d, p)(x) if len(d) < 4 else make_interp_spline(d, p, 3)(x)          # une corde n'a pas de coins
         D, H, T, s = reperes(p)
@@ -631,7 +631,7 @@ class Artisan(Atelier):
         m = self.disque(r, zone, 9, bombe=0.0, rangs=[0.0, 1.0]).masque(AO, 0.03)
         return m.pose(np.column_stack([d, np.cross(n, d), n, np.asarray(o, float) + 0.0006 * n]))
 
-    def glene_plate(self, r0, n, r=0.014, zone="Etoffe:corde1", cotes=7, queue=0.5, segments=22) -> Maille:
+    def glene_plate(self, r0, n, r=0.014, queue=0.5, segments=22) -> Maille:
         """Cordage lové à plat sur le sol, en spirale serrée, le bout libre qui s'échappe."""
         k = int(n * segments)
         a = np.linspace(0, 2 * math.pi * n, k)
@@ -641,7 +641,7 @@ class Artisan(Atelier):
         t = unit(p[-1] - p[-2])
         o = unit(p[-1] * [1, 1, 0])
         fin = courbe([p[-1], p[-1] + 0.35 * queue * t + 0.03 * queue * o, p[-1] + 0.70 * queue * t + 0.30 * queue * o, p[-1] + 0.85 * queue * t + 0.62 * queue * o], 0.035)
-        return self.cable(np.concatenate([p, fin[1:]]), r, cotes=cotes, pas=0.46, bouts=("net", "effiloche"))
+        return self.cable(np.concatenate([p, fin[1:]]), r, bouts=("net", "effiloche"))
 
     def couronne(self, R, n, r, queue=0.42) -> np.ndarray:
         """Cordage jeté en couronne sur le pont : des lits qui vont vers le centre puis en reviennent, chacun un peu de travers."""
@@ -875,18 +875,20 @@ class Artisan(Atelier):
             cote = 0.13 * l * s ** 1.2 * np.sin(5.6 * s + 2 * ph)
             tiges.append((np.column_stack([loin[:, None] * e + cote[:, None] * t, s * haut * h]), np.maximum(np.interp(s, *profil.T) * large * l, 0.75 * pas)))      # plus mince, la pointe passerait entre les mailles
 
-        def champ(p, part=False):
-            d, s = tige(p, *tiges[0])
+        def champ(p):
+            d = tige(p, *tiges[0])[0]
             for axe, rayons in tiges[1:]:
-                d1, s1 = tige(p, axe, rayons)
-                s = np.where(d1 < d, s1, s)
-                d = fond(d, d1, 0.055 * l)
-            return s if part else d
+                d = fond(d, tige(p, axe, rayons)[0], 0.055 * l)
+            return d
+
+        def montee(p):                                              # la hauteur dans sa langue, fondue d'une langue à l'autre : lue sur l'axe, elle avancerait par paliers
+            w = np.stack([np.exp(-tige(p, axe, rayons)[0] / (0.05 * l)) for axe, rayons in tiges])
+            return (w * np.stack([np.clip(p[:, 2] / axe[-1, 2], 0, 1) for axe, _ in tiges])).sum(0) / w.sum(0)
 
         V, N, T = peau(champ, (-0.75 * l, -0.75 * l, -0.45 * l), (0.75 * l, 0.75 * l, 1.05 * h), pas)
         pl, z, mat = self.zone("Terre:flamme1")
         angle = np.arctan2(N[:, 1], N[:, 0]) / math.pi
-        return Maille(V, N, pl.uv(z.nom, (0.5 + 0.42 * angle) * z.l, np.clip(0.985 - 0.97 * champ(V, True), 0.01, 0.99) * z.h), masques(len(V), 0.5), T, np.full(len(T), mat), np.zeros(len(T), int))
+        return Maille(V, N, pl.uv(z.nom, (0.5 + 0.42 * angle) * z.l, np.clip(0.985 - 0.97 * montee(V), 0.01, 0.99) * z.h), masques(len(V), 0.5), T, np.full(len(T), mat), np.zeros(len(T), int))
 
     def pans(self, profil, zone, cotes=6, biseau=0.0022, teinte=None, phase=0.5) -> Maille:
         """Solide à faces franches autour de Z : chaque arête, debout ou couchée, porte un vrai petit biseau qui accroche la lumière.
@@ -960,6 +962,14 @@ def empile(p, r, depuis, portee=14) -> np.ndarray:
         x = np.convolve(np.pad(p[:, 2], 2, mode="edge"), n, mode="valid")
         p[depuis + 2:, 2] = np.maximum(x[depuis + 2:], r)
     return p
+
+
+def au_sol(m: Maille, jeu=0.002) -> Maille:
+    """Les poils et les fils défaits d'une corde posée se couchent sur le plancher au lieu de le traverser."""
+    v = m.v.copy()
+    bas = v[:, 2] < jeu
+    v[bas, 2] = jeu * (0.3 + 0.7 * np.exp((v[bas, 2] - jeu) / (5 * jeu)))
+    return replace(m, v=v)
 
 
 def section_elliptique(rx, ry=None, n=16):

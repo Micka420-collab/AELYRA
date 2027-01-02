@@ -5,9 +5,8 @@ import math
 
 import numpy as np
 
-from .. import drape
 from ..catalogue import Produit, c_barre, c_boite, c_cylindre, objet
-from ..formes import AO, courbe, joint, unit
+from ..formes import courbe, joint, unit
 from ..pieces import galbe, nervure_section, rect, rond
 
 
@@ -357,10 +356,7 @@ def charrette(A, v):
             a = 2 * math.pi * k / n + 0.2
             d = np.array([math.cos(a), 0, math.sin(a)])
             m.append(A.prisme(nervure_section(0.040, 0.034), [d * 0.05, d * 0.20, d * (R - 0.045)], "equarri", np.column_stack([[1.15, 0.92, 0.80]] * 2), 0.003, haut=(0, 1, 0), bouts=(False, False), teinte=1.0 if k == 3 else A.u(0, 0.55)))
-        a = np.linspace(0, 2 * math.pi, 28, endpoint=False)
-        jante = np.column_stack([(R - 0.030) * np.cos(a), 0 * a, (R - 0.030) * np.sin(a)])
-        q = np.concatenate([jante, jante[:2]])
-        m.append(self_roue(A, R))
+        m.append(jante(A, R))
         m.append(A.tour([(0.0, -0.095), (0.034, -0.092), (0.050, -0.070), (0.062, -0.030), (0.062, 0.030), (0.050, 0.066), (0.0, 0.070)], "Bois:equarri2", 14, "miroir").rx(90))
         m.append(A.ecaille(0.050, "Metal:ecaille_c2", bombe=0.42, ep=0.1, segments=12, lobes=5, dessous=False).rx(90).deplace(0, -0.078, 0))
         m += [A.cerclage(0.0625, 0, 0.014, "Metal:feuillard_c1", 0.003, 14, ouvert=0).rx(90).deplace(0, y, 0) for y in (-0.030, 0.030)]
@@ -372,7 +368,7 @@ def charrette(A, v):
     return Produit(joint(r), [c_boite(0, 0, z0 - 0.09, L, P + 0.1, 0.13), c_boite(0, -P / 2 - 0.05, z0, L, 0.10, 0.38), c_boite(0, P / 2 + 0.05, z0, L, 0.10, 0.38)] + [c_boite(-0.08, s * (P / 2 + 0.145), 0, 0.88, 0.09, 0.88) for s in (-1, 1)] + [c_barre((0.7, s * 0.29, z0 - 0.02), (1.62, s * 0.275, z0 + 0.1), 0.03) for s in (-1, 1)], prises={"plateau": [0, 0, z0 + 0.015], "poignee_droite": [1.55, 0.276, z0 + 0.088], "poignee_gauche": [1.55, -0.276, z0 + 0.088]})
 
 
-def self_roue(A, R):
+def jante(A, R):
     """Jante en quatre segments cerclée de fer."""
     m = []
     for k in range(4):

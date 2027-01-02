@@ -10,8 +10,8 @@ from dataclasses import replace
 
 import numpy as np
 
-from .formes import AO, BORD, MOUSSE, TEINTE, Maille, courbe, grille, joint, masques, nettoie, reperes, unit
-from .pieces import Artisan, rect, rond
+from .formes import AO, Maille, courbe, grille, joint, masques, nettoie, unit
+from .pieces import Artisan, rect
 
 PERIODE = {"Metal:frise_c1": 26, "Metal:frise_c2": 100, "Bois:frise_b1": 26}        # motifs par longueur de bande
 
@@ -216,7 +216,6 @@ class Orneur(Artisan):
         pl, z, mat = self.zone(zone)
         P = np.stack([np.asarray(o, float) + x * t + q * R * e for x, q in prof], 1)
         N = np.stack([unit(e + k * t) for k in pn], 1)
-        n = max(1, round(L / z.h))
         u0 = self.u(0, z.l - 2 * math.pi * R * 1.1) if z.l > 7.0 * R else 0.0
         v = np.array(pv) * min(1.0, L / z.h) * z.h
         uv = pl.uv(z.nom, np.broadcast_to((u0 + a * R)[:, None], P.shape[:2]), np.broadcast_to(v[None], P.shape[:2]))
@@ -282,10 +281,10 @@ class Orneur(Artisan):
         t = unit(np.gradient(c, axis=0))
         n = unit(np.cross(t, axe))
         s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))])
-        lés = max(1, round(l / self.zone(zone)[1].h))
+        nb_les = max(1, round(l / self.zone(zone)[1].h))
         k = max(2, round(l / 0.085)) if colonnes is None else colonnes
         k = colonnes or k
-        y = np.unique(np.round(np.concatenate([[-l / 2, -l / 2 + ourlet, l / 2 - ourlet, l / 2], np.linspace(-l / 2, l / 2, k + 1), np.linspace(-l / 2, l / 2, lés + 1)]), 5))
+        y = np.unique(np.round(np.concatenate([[-l / 2, -l / 2 + ourlet, l / 2 - ourlet, l / 2], np.linspace(-l / 2, l / 2, k + 1), np.linspace(-l / 2, l / 2, nb_les + 1)]), 5))
         y = y[np.concatenate([[True], np.diff(y) > 0.0015])]
         y[-1] = l / 2
         e = 0.5 * ep * np.where((np.abs(y) > l / 2 - ourlet - 1e-4) & (ourlet > 0), 1.45, 1.0)
@@ -294,9 +293,9 @@ class Orneur(Artisan):
         v = onde * (np.sin(9 * y[None] + 4 * s[:, None] + ph[0]) + 0.6 * np.sin(23 * y[None] - 7 * s[:, None] + ph[1]))
         base = c[:, None] + (y[None, :, None] + d[:, None, None]) * axe + v[..., None] * n[:, None]
         haut, bas = base + e[None, :, None] * n[:, None], base - e[None, :, None] * n[:, None]
-        bornes = [int(np.argmin(np.abs(y - q))) for q in np.linspace(-l / 2, l / 2, lés + 1)]
+        bornes = [int(np.argmin(np.abs(y - q))) for q in np.linspace(-l / 2, l / 2, nb_les + 1)]
         T = self.u() if teinte is None else teinte
-        r = [self.nappe(haut, [zone] * lés, s, bornes, T), self.nappe(bas[:, ::-1], [zone] * lés, s, [len(y) - 1 - q for q in bornes[::-1]], T)]
+        r = [self.nappe(haut, [zone] * nb_les, s, bornes, T), self.nappe(bas[:, ::-1], [zone] * nb_les, s, [len(y) - 1 - q for q in bornes[::-1]], T)]
         for a, b in ((haut[:, :1], bas[:, :1]), (bas[:, -1:], haut[:, -1:])):                       # la lisière, sur la tranche
             r.append(self.nappe(np.concatenate([a, b], 1), [zone], s, teinte=min(1.0, T + 0.25)))
         for q, g in ((0, -1), (-1, 1)):                                                               # les deux bouts du coupon
@@ -353,8 +352,7 @@ class Orneur(Artisan):
         R_ = lambda k: R * 0.24 + pas * k
         k = np.linspace(0, tours, n)
         o = np.column_stack([np.cos(a), np.zeros(n), np.sin(a)])
-        r = [self.tour([(R, 0.004), (R, l)], zone, 13, v=(0.05, 0.95), teinte=T).rx(-90).deplace(y=0.0)]
-        r[0] = replace(r[0], v=r[0].v * [1, 1, 1])
+        r = [self.tour([(R, 0.004), (R, l)], zone, 13, v=(0.05, 0.95), teinte=T).rx(-90)]
         r.append(self.disque(0.985 * R, zone, 13, teinte=0.0).rx(90).deplace(0, 0.010, 0).masque(AO, 0.35))
         P = np.stack([o * (R_(k) - 0.36 * pas)[:, None], o * (R_(k) + 0.36 * pas)[:, None]], 1)
         P[..., 1] = 0.0022 * np.sin(2.2 * a)[:, None]

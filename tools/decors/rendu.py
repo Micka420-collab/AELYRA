@@ -11,7 +11,7 @@ from .formes import BORD, DEPOT, MATIERES, Maille
 from .cuisson import luit
 from .grain import TUILES
 from .matieres import planches
-from .usure import (BIAIS, BOSSES, BOUT, ECART, FLOU, GRAIN, GRAIN_SANS, GRAS, GRAS_GARDE, GRAS_TON, MONTEE, PIED, PLEIN_JARDIN, POINTE, POLI, SEL, SEL_COUVRE, SEL_TON, TEMPS,
+from .usure import (BIAIS, BOIT, BOSSES, BOUT, BU, BUE, CUVETTE, ECART, FLOU, GRAIN, GRAIN_SANS, GRAS, GRAS_GARDE, GRAS_TON, MONTEE, MOUSSU, NAPPE, NIVEAU, PIED, PLEIN_JARDIN, POINTE, POLI, RIVE, SEL, SEL_COUVRE, SEL_TON, TEMPS, VERT_C, VERT_S,
                     classes, feu, noms_zones, zones)
 
 MENTION = "rendu Blender, pas une capture du jeu"
@@ -40,7 +40,7 @@ def _image(chemin, couleur):
     return i
 
 
-def materiau(nom, dossier, lueur=1.35, prefixe="T_Decor_", mouille=0.0, trace=False, eau=None):
+def materiau(nom, dossier, lueur=1.35, prefixe="T_Decor_", averse=0.0, trace=False, eau=None):
     """Le calcul que fera la matière maîtresse d'Unreal : trois textures partagées et les masques des sommets.
 
     Dans l'ordre : teinte de la pièce, patine, usure des arêtes, ombre des creux, terre au pied, mousse, eau. `trace` : la
@@ -105,7 +105,8 @@ def materiau(nom, dossier, lueur=1.35, prefixe="T_Decor_", mouille=0.0, trace=Fa
     L(co.outputs[0], nm.inputs["Color"])
     if not trace:
         poli = calc("MULTIPLY", F("depot"), -POLI[0], borne=True)
-        L(calc("MULTIPLY_ADD", poli, -POLI[1], 1.0), nm.inputs["Strength"])
+        relief = calc("MULTIPLY_ADD", poli, -POLI[1], 1.0)
+        L(relief, nm.inputs["Strength"])
     # teinte de la pièce : clarté ±22 %, chaleur ±5 %
     val = calc("MULTIPLY_ADD", teinte, 0.44, 0.78)
     chaud = N("ShaderNodeCombineColor")
@@ -177,15 +178,38 @@ def materiau(nom, dossier, lueur=1.35, prefixe="T_Decor_", mouille=0.0, trace=Fa
     # mousse : elle prend d'abord dans les creux de la matière, puis gagne les reliefs
     h = calc("ADD", calc("MULTIPLY", mousse, 1.55), calc("MULTIPLY_ADD", b1.outputs[0], 1.9, -0.95))
     h = calc("ADD", h, calc("MULTIPLY", calc("SUBTRACT", 1.0, so.outputs[0]), 1.0))
-    h = calc("ADD", h, calc("MULTIPLY_ADD", b2.outputs[0], 0.7, -0.35))
+    h = calc("MULTIPLY_ADD", e2, MOUSSU[0], h)
+    pointe = calc("MULTIPLY_ADD", e2, 0.14, 0.42)
+    if fins:
+        grenu = calc("MULTIPLY", calc("SUBTRACT", grain_c, 0.5), force_grain)
+        h, pointe = calc("MULTIPLY_ADD", grenu, MOUSSU[1], h), calc("MULTIPLY_ADD", grenu, 2.2, pointe)
     f = calc("MULTIPLY", calc("SUBTRACT", h, 0.62), 2.6, borne=True)
     f = calc("MULTIPLY", f, calc("GREATER_THAN", mousse, 0.02))
-    vert = mele(b2.outputs[0], (0.012, 0.016, 0.005), (0.070, 0.078, 0.022))
-    c = mele(f, c, vert)
+    vert = mele(calc("MULTIPLY", pointe, 1.0, borne=True), VERT_S, VERT_C)
+    c = mele(f, c, mele(1.0, vert, clarte(N, L, ombre), "MULTIPLY"))
     rug, met = glisse(calc, f, rug, 0.95), calc("MULTIPLY", met, calc("SUBTRACT", 1.0, f))
-    if mouille:
-        rug = calc("MULTIPLY", rug, 1.0 - 0.6 * mouille)
-        c = mele(1.0, c, (1 - 0.35 * mouille,) * 3, "MULTIPLY")
+    flaque = None
+    if averse and not trace:                               # `matiere.EAU` : le bois boit, l'eau reste dans les creux, à plat, et renvoie le ciel
+        g4 = N("ShaderNodeNewGeometry"); nz = N("ShaderNodeSeparateXYZ"); L(g4.outputs["Normal"], nz.inputs[0])
+        n1, n2 = N("ShaderNodeTexNoise"), N("ShaderNodeTexNoise")
+        for b, s in ((n1, 12.0 / NAPPE), (n2, 24.0 / NAPPE)):
+            L(g4.outputs["Position"], b.inputs["Vector"]); b.inputs["Scale"].default_value = s; b.inputs["Detail"].default_value = 3.0
+        n1, n2 = (calc("DIVIDE", calc("SUBTRACT", b.outputs[0], 0.5), ECART) for b in (n1, n2))
+        h = somme((n1, CUVETTE[0]), (n2, CUVETTE[1]), (e1, CUVETTE[2]), (teinte, CUVETTE[3]), (so.outputs[0], -CUVETTE[4]))
+        if nom == "Bois":
+            h = calc("MULTIPLY_ADD", brin, CUVETTE[5], h)
+        if fins:
+            h = calc("MULTIPLY_ADD", calc("MULTIPLY", calc("SUBTRACT", grain_c, 0.5), force_grain), -CUVETTE[6], h)
+        h = calc("ADD", h, CUVETTE[4] - 0.5 * CUVETTE[3] + NIVEAU[0] * math.sqrt(averse) - NIVEAU[1] - 4.0 * max(0.0, 1.0 - 20.0 * averse))
+        flaque = calc("MULTIPLY", calc("MULTIPLY", pas(h, 0.0, RIVE), pas(nz.outputs[2], 0.90, 0.97)), pas(F("bord"), 0.0015, 0.009))
+        flaque = calc("MULTIPLY", calc("MULTIPLY", flaque, calc("MULTIPLY_ADD", f, -1.0, 1.0)), calc("MULTIPLY", calc("SUBTRACT", BOIT[0], so.outputs[1]), BOIT[1], borne=True))
+        pluie = calc("MULTIPLY", calc("MULTIPLY_ADD", calc("MAXIMUM", nz.outputs[2], 0.0), 0.45 * averse, 0.55 * averse), somme((1.0, 1.0), (e0, 0.16), (e1, 0.08)))
+        bu = calc("MULTIPLY", calc("MULTIPLY", pas(h, -BUE, 0.0), BU), calc("MULTIPLY_ADD", nz.outputs[2], 4.0, -2.6, borne=True))
+        trempe = calc("MAXIMUM", calc("MULTIPLY", calc("MAXIMUM", pas(pluie, 0.03, 0.91), bu), calc("MULTIPLY_ADD", f, -0.6, 1.0)), flaque)
+        sombre = calc("SUBTRACT", 1.0, calc("MULTIPLY", calc("MULTIPLY", trempe, 0.46), calc("SUBTRACT", 1.0, met)))
+        c = mele(1.0, c, clarte(N, L, calc("MULTIPLY", sombre, calc("MULTIPLY_ADD", flaque, -0.25, 1.0))), "MULTIPLY")
+        rug = glisse(calc, flaque, glisse(calc, trempe, rug, calc("MULTIPLY_ADD", so.outputs[1], 0.10, 0.07)), 0.03)
+        L(calc("MULTIPLY", relief, calc("MULTIPLY_ADD", trempe, -0.45, 1.0)), nm.inputs["Strength"])
     if eau is not None and not trace:                      # la marée monte et descend : une bande sombre et brillante, au bord brisé
         g3 = N("ShaderNodeNewGeometry"); zm = N("ShaderNodeSeparateXYZ"); L(g3.outputs["Position"], zm.inputs[0])
         t = calc("DIVIDE", calc("SUBTRACT", somme((1.0, eau + 0.095), (e1, 0.020), (e0, 0.020)), zm.outputs[2]), 0.035, borne=True)
@@ -194,7 +218,12 @@ def materiau(nom, dossier, lueur=1.35, prefixe="T_Decor_", mouille=0.0, trace=Fa
     bo = N("ShaderNodeBump")
     bo.inputs["Distance"].default_value = 0.006
     L(b2.outputs[0], bo.inputs["Height"]); L(f, bo.inputs["Strength"]); L(nm.outputs[0], bo.inputs["Normal"])
-    L(bo.outputs[0], bsdf.inputs["Normal"])
+    plan = bo.outputs[0]
+    if flaque is not None:                                 # l'eau est à plat, quel que soit le bois dessous
+        v = N("ShaderNodeMix", data_type="VECTOR")
+        L(calc("MULTIPLY", flaque, 0.97), v.inputs[0]); L(plan, v.inputs[4]); v.inputs[5].default_value = (0.0, 0.0, 1.0)
+        plan = v.outputs[1]
+    L(plan, bsdf.inputs["Normal"])
     L(c, bsdf.inputs["Base Color"]); L(rug, bsdf.inputs["Roughness"]); L(met, bsdf.inputs["Metallic"])
     if trace:
         tr, me = N("ShaderNodeBsdfTransparent"), N("ShaderNodeMixShader")
@@ -327,7 +356,7 @@ def objet(nom, m: Maille, mats, lieu=(0, 0, 0), cap=0.0, echelle=1.0, pose=True)
     return o
 
 
-def trace(zone, dossier, lieu, cap=0.0, echelle=1.0, normale=(0, 0, 1), mats={}):
+def trace(zone, dossier, lieu, cap=0.0, echelle=1.0, normale=(0, 0, 1)):
     """Décalcomanie de la planche Vivant posée à deux millimètres de la surface. `cap` tourne autour de la normale."""
     from .formes import masques, unit
     from .matieres import planches
@@ -440,12 +469,14 @@ def studio(e=1.0):
     lampe((-2.4 * e, 2.0 * e, 1.8 * e), (0, 0, 0.5 * e), 0.9 * e, 90 * k, (0.70, 0.84, 1.0))
 
 
-def tire(chemin, taille=(900, 900), echantillons=48, exposition=0.0, look="AgX - Medium High Contrast", rebonds=5):
+def tire(chemin, taille=(900, 900), echantillons=48, exposition=0.0, look="AgX - Medium High Contrast", rebonds=5, net=False):
+    """`net` : sans débruiteur, qui efface les fibres et le grain (contraste au pixel divisé par deux) ; compter 64 échantillons au moins."""
     import bpy
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     c = sc.cycles
-    c.device, c.samples, c.use_denoising, c.use_adaptive_sampling, c.adaptive_threshold = "CPU", echantillons, True, True, 0.03
+    c.device, c.samples, c.use_denoising, c.use_adaptive_sampling, c.adaptive_threshold = "CPU", echantillons, not net, True, 0.012 if net else 0.03
+    c.filter_width = 1.0 if net else 1.5
     c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transparent_max_bounces = rebonds, 2, 3, 16
     c.sample_clamp_indirect = 4.0
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = taille[0], taille[1], 100

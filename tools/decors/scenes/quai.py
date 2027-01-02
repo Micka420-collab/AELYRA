@@ -120,7 +120,7 @@ def eclaire():
     h, a = 10.5, 153.0      # hauteur et cap du soleil
     v = (math.cos(math.radians(h)) * -math.sin(math.radians(180 - a)) , math.cos(math.radians(h)) * -math.cos(math.radians(a)), math.sin(math.radians(h)))
     D.ciel_couchant(v, force=1.05)
-    import bpy
+    import bpy  # noqa: F401  (mathutils vient avec lui)
     from mathutils import Vector
     o = R.soleil(h, 0, 7.5, (1.0, 0.56, 0.25), 1.1)
     R.lampe((-4.5, -9.0, 6.5), (1.0, 2.0, 0.6), 7.0, 620, (1.0, 0.80, 0.62))        # le ciel derrière la caméra, rabattu sur le quai
@@ -135,7 +135,6 @@ def lointain():
     r = np.random.default_rng(21)
     roc = D.matiere("roc", (0.060, 0.058, 0.055), 0.9, grain=0.12)
     n = 48
-    u = np.linspace(0, math.pi, n)
     for (cx, cy, a, b, h) in ((-34, 74, 46, 26, 17), (22, 96, 40, 24, 13)):          # deux bosses de carapace
         v, f = [], []
         for i in range(12):

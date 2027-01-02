@@ -17,28 +17,7 @@ from ..catalogue import charge, fabrique
 from ..matieres import planches
 from ..ornements import Orneur
 from . import doublures as D
-
-
-def lames_du_pont(xs, ys, r, pas=0.279, solive=0.60):
-    """Places des lames : des rangs le long de X, coupés droit sur les solives, jamais deux joints voisins l'un à côté de l'autre.
-
-    Rend (variante, rang, x, y, cap)."""
-    longues, n = {6: [f"longue_{c}" for c in "abcde"], 4: ["moyenne_a", "moyenne_b"], 2: ["courte"]}, round((xs[1] - xs[0]) / solive)
-    places, avant = [], set()
-    for j, y in enumerate(np.arange(ys[1] - pas / 2, ys[0], -pas)):
-        for _ in range(60):                                                     # un tirage, refait tant qu'un joint tombe à côté d'un joint du rang d'avant
-            k, suite = 0, []
-            while k < n:
-                c = [q for q in (6, 6, 6, 4, 2) if q <= n - k and n - k - q != 1]
-                q = int(r.choice(c)) if c else n - k
-                suite.append((k, q))
-                k += q
-            joints = {a for a, _ in suite if a}
-            if not joints & avant:
-                break
-        avant = joints
-        places += [(str(r.choice(longues[q])), j, xs[0] + solive * (a + q / 2), float(y), 180 * int(r.integers(2))) for a, q in suite]
-    return places
+from .poses import lames_du_pont
 
 
 def sol(A, mats, graine=4):
@@ -56,7 +35,8 @@ def sol(A, mats, graine=4):
         for x in np.arange(-9.5 + 0.205 * (j % 2), 9.5, 0.408):
             o = R.objet("pave", q[int(r.integers(12))], mats, (x + r.normal(0, 0.004), y + r.normal(0, 0.004), -0.172 + r.normal(0, 0.005)), 180 * int(r.integers(2)) + r.normal(0, 0.8))
             o.rotation_euler[0], o.rotation_euler[1] = r.normal(0, 0.010), r.normal(0, 0.010)
-    D.maille("terre", [(-60, -60, -0.10), (60, -60, -0.10), (60, 60, -0.10), (-60, 60, -0.10)], [(0, 1, 2, 3)], D.matiere("joint", (0.030, 0.025, 0.019), 0.95))
+    D.maille("terre", [(-60, -60, -0.10), (60, -60, -0.10), (60, 2.85, -0.10), (-60, 2.85, -0.10)], [(0, 1, 2, 3)], D.matiere("joint", (0.030, 0.025, 0.019), 0.95))
+    D.eau(-7.0, 6000)                                       # l'œil du quai est à 9 mètres de l'eau
 
 
 def lumiere(hauteur=17.0, cap=-63.0, force=8.5):
@@ -64,7 +44,7 @@ def lumiere(hauteur=17.0, cap=-63.0, force=8.5):
     from mathutils import Vector
     h, a = math.radians(hauteur), math.radians(cap)
     v = np.array([math.cos(h) * math.sin(a), math.cos(h) * math.cos(a), math.sin(h)])
-    D.ciel_couchant(v, chaud=(1.0, 0.62, 0.34), horizon=(0.66, 0.62, 0.60), milieu=(0.46, 0.52, 0.60), haut=(0.20, 0.30, 0.44), force=0.85)
+    D.ciel_couchant(v, chaud=(1.0, 0.62, 0.34), horizon=(0.66, 0.62, 0.60), milieu=(0.46, 0.52, 0.60), haut=(0.20, 0.30, 0.44), force=0.85, nuages=0.9)
     o = R.soleil(hauteur, 0, force, (1.0, 0.74, 0.48), 0.9)
     o.rotation_euler = Vector(v).to_track_quat("Z", "Y").to_euler()
     return v
@@ -83,15 +63,17 @@ def main(argv=None):
     a.add_argument("--exposition", type=float, default=0.25)
     a.add_argument("--soleil", default="17,-63")
     a.add_argument("--brume", type=float, default=0.0)
+    a.add_argument("--averse", type=float, default=0.19, help="0 : sec ; 0,19 : le quai un jour ordinaire ; 1 : sous l'orage")
     a.add_argument("--fils", type=int, default=4)
     a.add_argument("--nu", action="store_true", help="sans sol")
+    a.add_argument("--net", action="store_true", help="sans débruiteur : on juge le grain")
     a.add_argument("--gris", action="store_true", help="tout en argile grise : on ne juge plus que la forme")
     a.add_argument("--vue", action="append", default=[], help="nom|œil|vers|focale[|exposition] : plusieurs images d'une même scène, nommées <sortie>-<nom>.png")
     q = a.parse_args(argv)
     v3 = lambda s: tuple(float(x) for x in s.split(","))
     t0 = time.time()
     R.neuf()
-    mats = R.materiaux(q.textures)
+    mats = R.materiaux(q.textures, averse=q.averse)
     import bpy
     sc = bpy.context.scene
     sc.render.threads_mode, sc.render.threads = "FIXED", q.fils
@@ -110,8 +92,8 @@ def main(argv=None):
             o = f["position"]
             R.point((x + c * o[0] - s * o[1], y + s * o[0] + c * o[1], z + o[2]), 26 * f["force"], f["couleur"], 0.045)
         if garnie:
-            from .jardinieres import places
-            for k, a, px, py, pz, pc, e in places(v):
+            from .jardinieres import pied, places
+            for k, a, px, py, pz, pc, e in places(v) + pied(v):
                 R.objet(f"{k}_{a}", fabrique(k, a).m if f"{k}_{a}" not in bpy.data.meshes else None, mats, (x + c * px - s * py, y + s * px + c * py, z + pz), cap + pc, e, pose=False)
         print(nom, len(p.m.t), "triangles", flush=True)
     if not q.nu:
@@ -124,7 +106,7 @@ def main(argv=None):
     for nom, oeil, vers, focale, expo, *_ in vues:
         R.camera(v3(oeil), v3(vers), float(focale))
         f = q.sortie if not nom else q.sortie.with_name(f"{q.sortie.stem}-{nom}.png")
-        R.tire(f, (l, h), q.echantillons, float(expo) if expo else q.exposition)
+        R.tire(f, (l, h), q.echantillons, float(expo) if expo else q.exposition, net=q.net)
         R.halo(f, 0.35)
         if q.brume:
             z = f.with_suffix(".prof.png")

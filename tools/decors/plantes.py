@@ -154,7 +154,7 @@ def petale(A, zone, L, l, angles, contour, cuve=0.0, frise=0.0, ondes=3.0, rangs
     return m
 
 
-def fuseau(A, pts, rayons, zone, cotes=8, tours=1, teinte=None) -> Maille:
+def fuseau(A, pts, rayons, zone, cotes=8, teinte=None) -> Maille:
     """Bouton, ovaire, capsule : la zone entière couvre la pièce, du pied à la pointe ; elle se referme sur sa hauteur."""
     p, r = np.asarray(pts, float), np.asarray(rayons, float)
     D, H, T, s = reperes(p)

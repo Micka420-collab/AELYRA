@@ -74,7 +74,9 @@ class Base(unittest.TestCase):
         r = dict(schema=2, lot="essai", sha256=self.sha, textures=tx, matiere=DESCRIPTION, mire=dict(fbx="fbx/SM_Decor_Mire.fbx", bornes_cm=[[0, 0, 0], [89, 24, 9]], collisions=1, uv1=MARCHES), modeles=modeles)
         (self.envoi / "manifeste.json").write_text(json.dumps(r), encoding="utf-8")
         plan = dict(carte="/Game/Orea/L_Quai.L_Quai", remplace=[dict(acteur="Caisse_1", modele="SM_Decor_Treuil", ancien="/Game/Orea/Decor/Caisse", cap=180.0, echelle=1.0, decale_cm=[0, 0, 5])],
-                    ajoute=[dict(nom="Treuil", modele="SM_Decor_Treuil", cm=[-12750, 1060, 7800], cap=90.0, echelle=1.0)])
+                    ajoute=[dict(nom="Treuil", modele="SM_Decor_Treuil", cm=[-12750, 1060, 7800], cap=90.0, echelle=1.0, collision=False,
+                                 garnit={"SM_Decor_Filet": [[10, 20, 0, 45.0, 1.1], [-10, 5, 0, 0.0, 0.9, 1.5]], "SM_Decor_Treuil": [[0, 300, 0, 180.0, 1.0]]}),
+                            dict(nom="Ancien", modele="SM_Decor_Filet", cm=[0, 0, 7800], cap=0.0, echelle=1.0, apres="treuils")])
         (self.envoi / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
 
     def lance(self, *arguments):
@@ -200,7 +202,7 @@ class Import(Base):
                 self.lance()
 
     def test_arguments(self):
-        for mauvais in ([], [str(self.envoi), "--poser", "--retirer"], [str(self.envoi), "--poser", "--objet", "x"], ["/nulle/part"]):
+        for mauvais in ([], [str(self.envoi), "--poser", "--retirer"], [str(self.envoi), "--poser", "--objet", "x"], [str(self.envoi), "--avec", "x"], ["/nulle/part"]):
             with self.assertRaises(SystemExit):
                 self.s.lance(mauvais)
 
@@ -238,6 +240,37 @@ class Pose(Base):
         self.assertEqual(self.enregistre(), [RACINE], "la carte ne doit jamais être enregistrée")
         with self.assertRaisesRegex(RuntimeError, "rien à retirer"):
             self.lance("--retirer")
+
+    def test_garnit(self):
+        self.lance()
+        for _ in range(2):                                                      # rejoué : mêmes composants, mêmes instances
+            b = self.lance("--poser")
+            self.assertEqual(len([a for a in self.u.acteurs if a.label.startswith("Decor_")]), 1)
+            a = self.u.acteurs[-1]
+            filet, treuil = a.get_components_by_class(faux_editeur.InstancedStaticMeshComponent)
+            self.assertEqual([c._p["static_mesh"].get_name() for c in (filet, treuil)], ["SM_Decor_Filet", "SM_Decor_Treuil"])
+            self.assertEqual([(t.translation.x, t.translation.y, t.rotation.yaw, t.rotation.roll, t.scale3d.z) for t in filet.places], [(10, 20, 45.0, 0.0, 1.1), (-10, 5, 0.0, 1.5, 0.9)])
+            self.assertEqual({c.mobilite for c in (filet, treuil)}, {"ComponentMobility.STATIC"})
+            self.assertEqual({c.collision for c in a.composants}, {"CollisionEnabled.NO_COLLISION"})
+            self.assertEqual((filet.vent, self.caisse.static_mesh_component.collision), (self.s.VENT_AU_PLUS, "CollisionEnabled.QUERY_AND_PHYSICS"))
+        self.assertTrue(any("--avec treuils" in t for t in b["etapes"]), b["etapes"])
+
+    def test_ce_qui_attend(self):
+        self.lance()
+        self.lance("--poser")
+        self.assertNotIn("Decor_Ancien", [a.label for a in self.u.acteurs], "l'ancien treuil est encore là : les deux se traverseraient")
+        self.lance("--poser", "--avec", "treuils")
+        self.assertIn("Decor_Ancien", [a.label for a in self.u.acteurs])
+        with self.assertRaisesRegex(ValueError, "rien n'attend"):
+            self.lance("--poser", "--avec", "lanternes")
+        self.lance("--retirer")
+        self.assertEqual([a.label for a in self.u.acteurs], ["Caisse_1", "Banc"])
+
+    def test_composant_refuse(self):
+        self.lance()
+        self.u.pannes["composant"] = True
+        with self.assertRaisesRegex(RuntimeError, "composant d'instances refusé"):
+            self.lance("--poser")
 
     def test_refus(self):
         avant = self.photo()

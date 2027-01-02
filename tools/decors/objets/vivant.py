@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 
 import numpy as np
 
 from ..catalogue import Produit, objet
-from ..formes import joint, rotation
+from ..chute import Sol
+from ..formes import VENT, Maille, grille, joint, masques, nettoie, unit
+from ..vivant import LOBES, _feuille
 
 
 def _pan(A, zone, P, vent=None, teinte=None):
@@ -81,25 +84,109 @@ def coquillages(A, v):
     return Produit(joint(r), [], pendu=True)
 
 
+RAYON, CREUX_PEINT = 0.056, 0.060         # la feuille peinte : rayon du grand lobe, et ordonnée de son cœur dans sa zone de 10 cm
+
+
+@lru_cache(maxsize=2)
+def _patron(fin: bool):
+    """Le limbe d'érable, découpé une fois pour toutes sur la peinture : points à plat (cœur à l'origine, pointe vers +Y), triangles,
+    distance à la nervure la plus proche. Le bord passe un demi-millimètre au large : la transparence peinte taille les dents."""
+    import cv2
+    from scipy.spatial import Delaunay
+    k = 8000.0                                                                                        # points par mètre
+    x, y = np.meshgrid((np.arange(800) + 0.5) / k - 0.05, (np.arange(800) + 0.5) / k - CREUX_PEINT)
+    al = _feuille(x, y, RAYON, 0.004)[0]
+    masque = ((al > 0.395) & (y < 0.272 * RAYON)).astype(np.uint8)
+    c = max(cv2.findContours(masque, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=len)
+    c = cv2.approxPolyDP(c, 2.2 if fin else 7.0, True)[:, 0].astype(float)
+    tour = (c + 0.5) / k - [0.05, CREUX_PEINT]
+    d = np.linalg.norm(np.roll(tour, -1, 0) - tour, axis=1)
+    pas = 0.0052 if fin else 0.014
+    tour = np.concatenate([p + (q - p) * np.linspace(0, 1, max(1, int(round(e / pas))), endpoint=False)[:, None] for p, q, e in zip(tour, np.roll(tour, -1, 0), d)])
+    axes = np.array([[math.sin(a), -math.cos(a)] for a, _ in LOBES])
+    nerf = [np.zeros((1, 2))] + [np.arange(pas, 0.90 * q * RAYON, pas)[:, None] * u for u, (_, q) in zip(axes, LOBES)]
+    gx, gy = np.meshgrid(np.arange(-0.05, 0.05, pas), np.arange(-0.06, 0.03, 0.87 * pas))
+    gx = gx + 0.5 * pas * (np.arange(len(gx)) % 2)[:, None]
+    p = np.concatenate([tour, *nerf])
+    poly = (tour * 1e4).astype(np.float32).reshape(-1, 1, 2)
+    dans = lambda q: cv2.pointPolygonTest(poly, (float(q[0] * 1e4), float(q[1] * 1e4)), True) / 1e4
+    for g in np.column_stack([gx.ravel(), gy.ravel()]):
+        if dans(g) > 0.45 * pas and np.linalg.norm(p - g, axis=1).min() > 0.62 * pas:
+            p = np.vstack([p, g])
+    t = Delaunay(p).simplices
+    t = t[[dans(c) > 0 for c in p[t].mean(1)]]
+    p = p * [1, -1]                                                                                   # la pointe peinte est vers le haut de l'image
+    axes = axes * [1, -1]
+    d1, d2 = p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]
+    g = d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]
+    t[g < 0] = t[g < 0][:, ::-1]
+    u, b = p @ axes.T, np.abs(p @ np.column_stack([-axes[:, 1], axes[:, 0]]).T)
+    return p, t, np.where(u > 0, b, np.linalg.norm(p, axis=1)[:, None]).min(1)
+
+
+def erable(A, taille=0.085, zone="feuille1", sec=0.5, fin=True) -> Maille:
+    """Une feuille d'érable tombée, en vraie forme. `sec` : 0 fraîche et souple, 1 recroquevillée. Cœur à l'origine, dos au sol."""
+    p, t, b = _patron(fin)
+    a, r = np.arctan2(p[:, 0], p[:, 1]), np.linalg.norm(p, axis=1) / RAYON
+    lobes = np.array([q for q, _ in LOBES])
+    boucle = np.interp(a, lobes, A.r.normal(0.22 * sec, 0.06 + 0.17 * sec, len(lobes)))              # chaque doigt se relève à sa façon
+    bout = np.interp(a, lobes, A.r.normal(0.50 * sec, 0.55 * sec + 0.05, len(lobes)))
+    w = A.u(0, 2 * math.pi)
+    roule = (p @ [math.cos(w), math.sin(w)]) / RAYON                                                  # puis toute la feuille se cintre
+    f = b / RAYON * A.u(0.10, 0.22 + 0.34 * sec)                                                      # le pli le long de chaque nervure
+    onde = 0.018 * np.sin(9 * a + A.u(0, 6)) * r ** 2 * (0.4 + sec)
+    z = f + boucle * r ** 2 + bout * np.maximum(r - 0.60, 0) ** 1.6 + A.u(-0.10, 0.34) * (0.3 + sec) * roule ** 2 + onde
+    rentre = 1 - 0.34 * np.clip(boucle * r + 1.2 * bout * np.maximum(r - 0.60, 0) ** 0.6, -1, 1) ** 2                                 # une feuille ne s'étire pas : ce qui monte rentre
+    e = taille / (1.62 * RAYON)
+    P = np.column_stack([p * rentre[:, None], z * RAYON]) * e
+    g = np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]])
+    n = np.zeros_like(P)
+    for k in range(3):
+        np.add.at(n, t[:, k], g)
+    pl = A.pl["Vivant"]
+    mat = A.zone(f"Vivant:{zone}")[2]
+    uv = pl.uv(zone, 0.05 + p[:, 0], CREUX_PEINT - p[:, 1])
+    te = A.u()
+    m = [Maille(P, unit(n), uv, masques(len(P), te), t, np.full(len(t), mat), np.zeros(len(t), int))]
+    # le pétiole : un fil renflé au bout, peint avec la tige de la feuille
+    l, c = A.u(0.55, 0.95) * taille, 4
+    s = np.linspace(0, 1, 6)
+    arque = A.u(-0.9, 0.9)
+    axe = np.column_stack([0.30 * arque * l * s ** 2, -0.16 * RAYON * e - l * s, 0.0016 * e + l * (0.30 * sec * A.u(-0.3, 1.0) * s ** 2 + 0.02)])
+    q = np.linspace(0, 2 * math.pi, c)
+    ray = taille * np.array([0.011, 0.0095, 0.0090, 0.0090, 0.0100, 0.0150])
+    T = unit(np.gradient(axe, axis=0))
+    K = unit(np.cross(T, [0, 0, 1.0]))
+    L = np.cross(K, T)
+    d = np.cos(q)[None, :, None] * K[:, None] + np.sin(q)[None, :, None] * L[:, None]
+    V = (axe[:, None] + ray[:, None, None] * d).reshape(-1, 3)
+    uvt = pl.uv(zone, np.full(len(V), 0.05), np.repeat(CREUX_PEINT - RAYON * (0.06 + 0.40 * s), c))  # sur la grande nervure, toujours pleine
+    tt = grille(6, c)
+    m.append(nettoie(Maille(V, d.reshape(-1, 3), uvt, masques(len(V), te), tt, np.full(len(tt), mat), np.zeros(len(tt), int)), 1e-12))
+    return joint(m)
+
+
 @objet("feuilles_erable", "Feuilles d'érable tombées", "vivant", "Relient les érables rouges au sol, aux marches et à l'eau.",
-       ("sept doigts fins, dentés", "rassemblées par le vent contre un pied de mur", "une feuille brune sur trois : la saison avance"),
-       ("feuilles une par une, gardées", "tapis peint, gardé pour le lointain en décalcomanie"), ("tas", "semis"), 900, 0.0)
+       ("cinq doigts dentés, en vraie forme, pliés le long des nervures", "rassemblées par le vent contre un pied de mur", "une feuille brune sur trois : la saison avance"),
+       ("feuilles une par une, posées l'une sur l'autre, gardées", "tapis peint, gardé pour le lointain en décalcomanie"), ("tas", "pied", "semis"), 26000, 0.0)
 def feuilles(A, v):
-    r, n = [], 70 if v == "tas" else 34
+    """`tas` : un creux où le vent tourne. `pied` : 1,2 m le long d'un mur, dont la face est à y = 0. `semis` : ce que le balai a laissé."""
+    n = {"tas": 58, "pied": 52, "semis": 22}[v]
+    sol, r = Sol(2.4, 0.003), []
     for k in range(n):
-        s = A.u(0.055, 0.105)
-        x = np.linspace(-0.5, 0.5, 3)
-        X, Y = np.meshgrid(x, x, indexing="ij")
-        c = A.u(-0.35, 0.65)
-        P = np.stack([X * s, -Y * s, s * c * (X ** 2 + 0.4 * Y ** 2)], -1)
-        P[..., 2] -= P[..., 2].min()
-        R = rotation((0, 0, 1), A.u(0, 360)) @ rotation((1, 0, 0), A.u(-14, 14) if v == "semis" else A.u(-32, 32))
-        P = P @ R.T
-        P[..., 2] -= P[..., 2].min()
+        sec = float(np.clip(A.r.beta(1.3, 1.5), 0, 1)) if v != "semis" else A.u(0.05, 0.6)
+        zone = A.choix("feuille1", "feuille1", "feuille2", "feuille3") if sec < 0.6 else A.choix("feuille1", "feuille3", "feuille3")
+        m = erable(A, A.u(0.052, 0.098), zone, sec, k % 3 != 0 or v == "semis").rz(A.u(0, 360))
+        if A.u() < 0.4:                                                                               # une sur deux ou trois montre son envers
+            m = m.ry(180)
         if v == "tas":
-            d, a = abs(A.r.normal(0, 0.17)), A.u(0, 2 * math.pi)
-            o = np.array([1.7 * d * math.cos(a), d * math.sin(a), 0.002 + 0.055 * math.exp(-(d / 0.14) ** 2) * A.u()])
+            d, a = abs(A.r.normal(0, 0.25)), A.u(0, 2 * math.pi)
+            x, y = 1.5 * d * math.cos(a), d * math.sin(a)
+        elif v == "pied":
+            x, y = 0.60 * np.clip(A.r.normal(0, 0.52), -1, 1), -0.045 - abs(A.r.normal(0, 0.055))
         else:
-            o = np.array([A.u(-0.9, 0.9), A.u(-0.6, 0.6), 0.002])
-        r.append(_pan(A, A.choix("feuille1", "feuille1", "feuille2", "feuille3"), P + o, vent=0.10 * np.clip(P[..., 2] / 0.03, 0, 1)))      # ce qui touche le sol ne glisse pas, le bord relevé tremble
+            x, y = A.u(-0.9, 0.9), A.u(-0.6, 0.6)
+        m = sol.pose(A, m, x, y, 14, 38 if v == "pied" and y > -0.07 else 13, colle=(1 - sec) * 0.9 if sec < 0.45 else 0.0, mur=-0.002 if v == "pied" else None)
+        m.c[:, VENT] = 0.10 * np.clip((m.v[:, 2] - m.v[:, 2].min() - 0.006) / 0.03, 0, 1) * (sec > 0.35)      # ce qui touche le sol ne glisse pas, le bord relevé tremble
+        r.append(m)
     return Produit(joint(r), [])

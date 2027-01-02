@@ -117,7 +117,7 @@ def coque(A, C, interieur=True):
 
 @objet("barque", "Barque de quai", "navires", "Traverser le bassin, décharger un navire ; se loue au passeur.",
        ("deux pointes et une étrave qui s'enroule comme une côte", "une écaille de mue clouée à la proue : l'œil de la barque", "une fente du bordé recollée à la sève"),
-       ("barque à clin à deux pointes, gardée", "bac plat, gardé pour les bassins d'écluse"), ("a", "retournee"), 49000, 0.30, recit="chapitre 1 : une rame porte le nom « Odrel »")
+       ("barque à clin à deux pointes, gardée", "bac plat, gardé pour les bassins d'écluse"), ("a", "retournee"), 85000, 0.30, recit="chapitre 1 : une rame porte le nom « Odrel »")
 def barque(A, v):
     C = Coque()
     r = coque(A, C)
@@ -146,12 +146,8 @@ def barque(A, v):
         m.append(A.plaque([(0.52, 0.016), (0.60, 0.056), (0.80, 0.072), (1.05, 0.058), (1.18, 0.018), (1.18, -0.02), (1.04, -0.058), (0.80, -0.066), (0.60, -0.050), (0.52, -0.016)], 0.019, "Bois:peint1", 0.005))
         r.append(joint(m).rz(a).deplace(d, y, 0.405))
     r.append(A.ecaille(0.115, "Terre:ecaille1", bombe=-0.42, ep=0.10, segments=16, lobes=5).rz(40).deplace(-0.55, 0.10, 0.19))
-    r.append(A.glene_plate(0.045, 4, 0.0125, cotes=6, queue=0.0, segments=18).deplace(1.22, 0.02, 0.405))
+    r.append(A.glene_plate(0.045, 4, 0.0125, queue=0.0, segments=18).deplace(1.22, 0.02, 0.405))
     r.append(A.corde([(1.24, 0.16, 0.42), (1.45, 0.08, 0.56), (1.66, 0.0, 0.80), (1.80, -0.02, 0.86), (1.86, 0.0, 0.80)], 0.0125, "Etoffe:corde1", 6))
-    r.append(A.ligature(r, (L_etrave(C), 0, float(C.bord(1.0)) + 0.13), r=0.0125, n=3, bout=0.1, limite=0.11))
+    r.append(A.ligature(r, (C.L / 2 * 1.045, 0, float(C.bord(1.0)) + 0.13), r=0.0125, n=3, bout=0.1, limite=0.11))
     return Produit(joint(r), [c_boite(0, 0, 0.04, 2.5, 1.10, 0.16), c_boite(0, -0.56, 0.18, 2.4, 0.12, 0.40), c_boite(0, 0.56, 0.18, 2.4, 0.12, 0.40), c_boite(1.45, 0, 0.12, 0.66, 0.52, 0.60), c_boite(-1.45, 0, 0.12, 0.66, 0.52, 0.55), c_barre((1.80, 0, 0.7), (1.78, 0, 1.2), 0.06)],
                    prises={"amarre": [1.86, 0.0, 0.86], "assise_1": [-1.02, 0, 0.40], "assise_2": [-0.12, 0, 0.36], "assise_3": [0.82, 0, 0.40], "gravure": [0.2, -0.17, 0.43]})
-
-
-def L_etrave(C):
-    return C.L / 2 * 1.045

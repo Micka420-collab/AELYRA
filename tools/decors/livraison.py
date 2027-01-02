@@ -250,14 +250,15 @@ def envoi(nom: str) -> dict:
 def expedie(dossier: Path, nom: str, taille=2048, coeurs=None, rayons=72, dit=print) -> dict:
     """Le lot, ses FBX, le plan de pose et le script d'import : tout ce que l'éditeur attend, dans un seul dossier."""
     from . import fbx
+    from .scenes import poses
     q = envoi(nom)
+    plan, f = poses.developpe(q["plan"]), catalogue.charge()
+    absents = poses.modeles(plan) - {f[k].modele(v) for k in q["objets"] for v in f[k].variantes}
+    if absents:                                                # dit avant les deux minutes de fabrication
+        raise ValueError(f"le plan pose des modèles absents de l'envoi : {sorted(absents)}")
     livre(dossier, taille, q["objets"], coeurs, rayons, dit, lot=nom)
     r = fbx.lot(dossier, coeurs, dit)
-    connus = {m["id"] for m in r["modeles"]}
-    absents = {x["modele"] for x in q["plan"]["remplace"] + q["plan"]["ajoute"]} - connus
-    if absents:
-        raise ValueError(f"le plan pose des modèles absents de l'envoi : {sorted(absents)}")
-    sortie.ecrit(dossier / "plan.json", (json.dumps(q["plan"], ensure_ascii=False, indent=1) + "\n").encode())
+    sortie.ecrit(dossier / "plan.json", poses.ecrit(plan).encode())
     shutil.copyfile(ICI / "unreal" / "importe_decors.py", dossier / "importe_decors.py")
     return r
 

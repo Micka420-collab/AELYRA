@@ -8,7 +8,7 @@ import numpy as np
 from .. import drape
 from ..catalogue import Produit, c_boite, c_cylindre, objet
 from ..formes import courbe, joint, unit
-from ..pieces import galbe, rond
+from ..pieces import galbe
 
 
 def caisse_nue(A, L, P, H, couvercle=True, sorte="brut", lames=3, poignees=True, ferrures=True, clous=True):
@@ -97,7 +97,6 @@ def casier(A, v):
         q = arc(t, 0.985)
         S = np.stack([np.column_stack([np.full(15, a), q[:, 0], q[:, 1] - 0.012 * np.sin(2 * math.pi * (a / L + 0.5)) ** 2]) for a in x])
         lon = float(np.linalg.norm(np.diff(q, axis=0), axis=1).sum())
-        k = max(1, round(lon / 0.115))
         # quatorze intervalles : on tend le filet par lés de deux
         r.append(A.nappe(S, ["Etoffe:filet1"] * 7, np.linspace(0, L, 8)))
         for s in (-1, 1):       # joues de filet, avec l'entonnoir côté +X
@@ -226,7 +225,7 @@ def sac(A, v):
         P, c = couche()
         m, *_ = habille_sac(A, P, c, (0, -1.0, 0), cote=q)
         r.append(m.rz(a).deplace(x, 0.0 if a < 90 else 0.02, 0))
-    vol = [drape.boite((s * 0.0, y, 0.085), (0.26, 0.165, 0.080), 0.075) for s, y in ((0, -0.195), (0, 0.195))]      # vus de côté, les deux sacs du dessous
+    vol = [drape.boite((0.0, y, 0.085), (0.26, 0.165, 0.080), 0.075) for y in (-0.195, 0.195)]      # vus de côté, les deux sacs du dessous
     P, c = couche(z0=0.165, volumes=vol + [drape.plan(0.0)])
     m, *_ = habille_sac(A, P, c, (0, -1.0, 0), cote=0, piece=(10, 14, 8, 9, "Etoffe:garance1"))
     r.append(m.rz(88).deplace(0.02, 0.0, 0))
@@ -313,7 +312,6 @@ def pelle_sel(A):
 def panier(A, v):
     r = []
     if v == "plateau":
-        R, H = 0.30, 0.150
         g = [(0.235, 0.0), (0.262, 0.055), (0.292, 0.135)]
         r.append(A.tour(g, "Terre:osier1", 28, v=(1, 0)))
         r.append(A.tour([(0.286, 0.137), (0.255, 0.058), (0.228, 0.020)], "Terre:osier1", 28, v=(0, 1)))

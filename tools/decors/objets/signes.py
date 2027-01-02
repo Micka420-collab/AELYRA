@@ -6,8 +6,8 @@ import math
 import numpy as np
 
 from ..catalogue import Produit, c_barre, c_boite, c_cylindre, objet
-from ..formes import courbe, joint, unit
-from ..pieces import feu, galbe, marque, nervure_section, rond
+from ..formes import courbe, joint
+from ..pieces import feu, galbe, marque, nervure_section
 
 
 def miroir(p):
@@ -44,7 +44,6 @@ def enseigne(A, v):
     if v in CONTOURS:
         c = CONTOURS[v]
         e.append(A.plaque(c, 0.030, "Bois:peint1" if v != "potier" else "Bois:large2", 0.005))
-        h = c[:, 1].max()
         if v == "poissonnier":
             for s in (-1, 1):
                 e.append(A.disque(0.017, "Metal:tete_c1", 10, bombe=0.006, teinte=0.6).rx(0 if s > 0 else 180).deplace(-0.205, 0.022, s * 0.0155))
@@ -62,10 +61,8 @@ def enseigne(A, v):
         t = np.linspace(0, 2 * math.pi, 90, endpoint=False)
         q = np.column_stack([0.105 * (np.sin(t) + 2 * np.sin(2 * t)) * 0.62, 0.105 * (np.cos(t) - 2 * np.cos(2 * t)) * 0.62, -0.036 * np.sin(3 * t)])
         e.append(A.tube(q, 0.0265, "Etoffe:corde1", 9, ferme=True, haut=(0, 0, 1)))
-        h = float(q[:, 1].max()) + 0.02
     else:                       # aiguille et voile
         c = lisse([(-0.15, -0.20), (0.16, -0.17), (0.12, -0.02), (0.02, 0.13), (-0.13, 0.22)], 0.045)
-        X = np.stack([np.linspace(c[0], c[1], 2)])
         n = 9
         G = np.zeros((n, 7, 3))
         for i, y in enumerate(np.linspace(-0.19, 0.215, n)):
@@ -78,7 +75,6 @@ def enseigne(A, v):
         e.append(A.tube(courbe([(-0.15, -0.205, 0.0), (0.02, -0.215, 0.0), (0.185, -0.185, 0.0)], 0.10), 0.0105, "Bois:fut1", 6, bouts=True, tour=0.4))
         e.append(A.tube(courbe([(0.16, -0.235, 0.055), (0.03, 0.0, 0.070), (-0.10, 0.215, 0.040)], 0.10), np.linspace(0.0035, 0.0095, 6)[:len(courbe([(0.16, -0.235, 0.055), (0.03, 0.0, 0.070), (-0.10, 0.215, 0.040)], 0.10))], "Metal:jonc_f1", 6, bouts=True))
         e.append(A.corde([(-0.10, 0.215, 0.045), (-0.03, 0.16, 0.07), (-0.07, 0.05, 0.06), (0.04, -0.04, 0.065), (0.0, -0.14, 0.05)], 0.0030, "Etoffe:filin1", 4))
-        h = 0.235
     e = joint(e).rx(90).rz(90)
     b = e.boite()
     z = zo - 0.090 - b[1][2]
@@ -220,7 +216,6 @@ def panneau_avis(A, v):
     r.append(A.tube(courbe([(-L / 2 - 0.19, 0, 2.262), (0, 0, 2.270), (L / 2 + 0.19, 0, 2.262)], 0.3), 0.036, "Bois:fut1", 7, bouts=True, tour=0.5, haut=(0, 0, 1)))
     # les avis
     def feuille(z, l, h):
-        n = 11
         a = np.array([(-1, -1), (-0.3, -1.01), (0.4, -0.99), (1, -1), (1.01, -0.2), (0.99, 0.5), (1, 1), (0.3, 1.01), (-0.4, 0.99), (-1, 1), (-1.01, 0.1)]) * [l / 2, h / 2]
         a = a + A.r.normal(0, 0.0022, a.shape)
         a[3] += [-A.u(0.004, 0.026), A.u(0.004, 0.026)]

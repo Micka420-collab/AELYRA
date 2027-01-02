@@ -7,7 +7,7 @@ import numpy as np
 
 from ..catalogue import Produit, c_barre, c_boite, c_cylindre, objet
 from ..formes import courbe, joint, unit
-from ..pieces import feu, galbe, rond
+from ..pieces import feu, galbe
 
 BATTEMENT = "treize battements puis une pause"
 
@@ -94,7 +94,7 @@ def lampadaire(A, v):
             c = large(h)
             s = A.choix(-1, 1)
             m = 0.5 * (c[2] + (c[3] if s > 0 else c[1]))
-            r.append(A.ceinture(c * 1.0, h, 0.016, z_, 0.0022, 0.006, rivets=()))
+            r.append(A.ceinture(c, h, 0.016, z_, 0.0022, 0.006, rivets=()))
             r.append(A.faveur([*m, h], (s, -0.95, 0), L, 0.030, z_, k))
         g = barre + [-0.205, 0, 0]                                                     # le bout coupé d'une guirlande est resté noué à la barre
         r.append(A.noeud(g, (1, 0, 0), 0.0105, 0.0050, 2, "Etoffe:filin1", 0.05, 6))

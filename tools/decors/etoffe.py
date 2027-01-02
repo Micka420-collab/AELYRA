@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 from .bruits import Toile, lisse, mele
-from .peinture import coul, creux, flou, saillie
+from .peinture import coul, creux, saillie
 from .planche import Champs, bord_de
 
 CORDE_S, CORDE_C, SILLON = coul(0.150, 0.091, 0.049), coul(0.430, 0.292, 0.176), coul(0.052, 0.031, 0.018)      # accordées à la corde de l'image du ponton
@@ -66,37 +66,41 @@ def corde(t: Toile, graine: int, tours: int, torons=4, brins=6, ton=1.0, gris=0.
     return Champs(relief, c * ton, np.clip(rug, 0.3, 0.98), 0.0, 1.0, np.minimum(o, 1 - 0.55 * ombre))
 
 
-def toron(t: Toile, graine: int, tours=7, brins=12, ton=1.0) -> Champs:
-    """Peau d'un seul toron, pour les gros cordages dont les torons sont modelés : des fils de chanvre presque en long.
+def toron(t: Toile, graine: int, tours=24, brins=13, ton=1.0) -> Champs:
+    """Peau d'un seul toron, pour les gros cordages dont les torons sont modelés : des fils de caret ronds, serrés l'un contre l'autre.
 
-    Les fils se touchent presque partout : le trait qui les sépare s'ouvre et se referme, il ne court jamais d'un bout à
-    l'autre. La bande fait le tour du toron, v = 0 vers le dehors de la corde : ce côté-là est poli, l'autre garde la crasse.
+    Le cordier tord les fils dans un sens et les torons dans l'autre, c'est ce qui empêche la corde de se défaire : vus du
+    dehors, les fils courent donc droit dans l'axe de la corde, en travers du toron qu'ils composent (`tours` : à cinq degrés
+    près, pour des torons qui font un tour tous les 4,5 rayons). Chaque fil a sa grosseur, son ton et sa rondeur ; un joint ne court jamais
+    d'un bout à l'autre. La bande fait le tour du toron, v = 0 vers le dehors : ce côté-là est poli, l'autre garde la crasse.
     """
     u, v = t.x / t.l, t.y / t.h
     pente = t.y - t.x * tours * t.h / t.l                                                  # en travers des fils
-    p = brins * (v - u * tours) + 0.85 * t.fbm((0.19, 0.040), 3, 1) + 0.22 * t.fbm((0.045, 0.012), 3, 2)
+    p = brins * (v - u * tours) + 1.10 * t.fbm((0.10, 0.026), 3, 1, y=pente) + 0.30 * t.fbm((0.020, 0.0100), 3, 2, y=pente)
     num = np.floor(p) % brins
     s = (p - np.floor(p)) * 2 - 1
     ident = np.sin(12.9898 * num + 4.1) * 43758.5453
     ident = (ident - np.floor(ident)).astype(np.float32)
-    bord = lisse(np.abs(s) / (0.84 + 0.22 * ident), 0.52, 1.0)                              # 1 au joint de deux fils
-    ouvert = lisse(t.fbm((0.034, 0.0060), 3, 12, y=pente) + 0.35 * (ident - 0.5), 0.02, 0.42)   # un joint sur trois bâille, sur deux à cinq centimètres
+    rond = np.sqrt(np.clip(1 - (0.97 * s) ** 2, 0, 1))                                     # le fil est un cylindre : sa lumière tourne, il n'est pas cerné d'un trait
+    bord = lisse(np.abs(s), 0.62, 1.0)                                                     # 1 au joint de deux fils
+    ouvert = lisse(t.fbm((0.022, 0.0095), 3, 12, y=pente) + 0.35 * (ident - 0.5), 0.02, 0.42)   # un joint sur trois bâille, sur deux à cinq centimètres
+    serre = lisse(t.fbm((0.030, 0.0140), 3, 15, y=pente), 0.10, 0.55)                       # ailleurs deux fils se fondent l'un dans l'autre
     voile = sum(lisse(np.abs(t.fbm((0.030, 0.0045), 2, 40 + k, y=t.y + b * t.x)), 0.060, 0.010) for k, b in enumerate((0.10, -0.16, 0.34, -0.40))) / 2   # fibres fines couchées en travers
-    brin = t.fbm((0.024, 0.00085), 4, 3, 0.66, y=pente + 0.0007 * t.fbm((0.020, 0.006), 2, 13))
-    fin = t.fbm((0.0085, 0.00042), 2, 4, 0.6, y=pente - 0.20 * t.x)                         # torsion du fil sur lui-même
-    meche = t.fbm((0.060, 0.0030), 3, 14, 0.6, y=pente)                                    # paquets de fibres plus clairs ou plus sombres
+    tord = t.y - t.x * (tours - 11) * t.h / t.l                                            # torsion du fil sur lui-même : ses fibres reviennent dans l'autre sens
+    brin = t.fbm((0.014, 0.0013), 4, 3, 0.66, y=tord + 0.0007 * t.fbm((0.020, 0.006), 2, 13))
+    fin = t.fbm((0.0060, 0.00060), 2, 4, 0.6, y=tord)
+    meche = t.fbm((0.038, 0.0048), 3, 14, 0.6, y=pente)                                    # paquets de fibres plus clairs ou plus sombres
     dehors = 0.5 + 0.5 * np.cos(2 * np.pi * v)
     use = lisse(dehors + 0.42 * t.fbm((0.085, 0.040), 4, 5), 0.62, 1.20)
-    creuse = bord ** 2 * (0.22 + 0.78 * ouvert)
-    relief = 0.00046 * (1 - creuse) * (0.8 + 0.4 * ident) * (1 - 0.40 * use) + 0.00021 * brin + 0.00010 * fin + 0.00018 * meche - 0.00022 * bord * ouvert + 0.00010 * voile
+    relief = 0.00115 * rond * (0.72 + 0.56 * ident) * (1 - 0.55 * serre) * (1 - 0.35 * use) - 0.00030 * bord * ouvert + 0.00034 * brin + 0.00020 * fin + 0.00014 * meche + 0.00014 * voile
     o = creux(relief, t.densite, (0.0008, 0.0022, 0.0050), True)
-    c = mele(CORDE_S, CORDE_C, np.clip(0.50 + 0.30 * brin + 0.15 * fin + 0.24 * meche + 0.24 * (ident - 0.5) + 0.20 * (dehors - 0.5), 0, 1))
+    c = mele(CORDE_S, CORDE_C, np.clip(0.50 + 0.42 * brin + 0.26 * fin + 0.22 * meche + 0.30 * (ident - 0.5) + 0.20 * (dehors - 0.5), 0, 1))
     c = c * (1 + 0.20 * t.fbm((0.30, 0.10), 3, 6))[..., None]
     c = mele(c, coul(0.300, 0.262, 0.208) * (0.90 + 0.22 * brin)[..., None], 0.50 * lisse(t.fbm((0.26, 0.08), 4, 7), 0.35, 0.95))     # grisé par le sel
     c = mele(c, coul(0.085, 0.052, 0.030), 0.45 * lisse(t.fbm((0.20, 0.07), 4, 8) + 0.35 * (0.5 - dehors), 0.45, 1.0))                # mains, goudron, vase
     c = mele(c, coul(0.560, 0.430, 0.285) * (0.94 + 0.16 * brin)[..., None], 0.46 * use)                                              # la crête, polie par les mains et le bois
     c = mele(c, CORDE_C * 1.12, 0.22 * voile)
-    c = c * (1 - 0.20 * bord * ouvert - 0.15 * np.clip(1 - o, 0, 1))[..., None]
+    c = c * (1 - 0.10 * bord * (1 - serre) - 0.20 * bord * ouvert - 0.15 * np.clip(1 - o, 0, 1))[..., None]
     for k, (a, b) in enumerate((((0.016, 0.010), 0.55), ((0.020, 0.008), -0.35), ((0.012, 0.014), 1.3))):
         poil = lisse(np.abs(t.fbm(a, 2, 9 + 20 * k, y=t.y + b * 0.3 * t.x)), 0.018, 0.004) * lisse(t.fbm(0.022, 2, 10 + 20 * k), 0.10, 0.28)
         c = mele(c, CORDE_C * 1.35, 0.34 * poil)

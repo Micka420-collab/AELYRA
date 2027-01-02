@@ -324,4 +324,3 @@ LIS = dict(sombre=LIS_S, clair=LIS_C, gouttiere=1.0, cire=0.10, base=0.12)
 DUNE = dict(sombre=DUNE_S, clair=DUNE_C, gouttiere=0.6, cire=0.55, base=0.10)
 OCRE = dict(teinte=OCRE_C * 0.9, pointe=OCRE_S * 0.8)
 OCRE_FANE = dict(sombre=coul(0.060, 0.030, 0.014), clair=coul(0.330, 0.215, 0.105))
-TOUR = 2 * math.pi

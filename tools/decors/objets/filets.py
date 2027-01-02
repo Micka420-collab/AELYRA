@@ -194,7 +194,7 @@ def table_ramendeur(A, v):
         o = np.array([-0.415 + 0.045 * R.normal(), -0.125 + 0.030 * R.normal(), H])
         traits.append((o, o + [0.0014, 0, 0], A.u(0.0011, 0.0017), A.u(0.0016, 0.0032)))
     plateau = usages.arrondi(joint(r), (-0.64, -P / 2 + 0.0025, H), (0.08, -P / 2 + 0.0025, H), (0, 0, 1.0), (0, -1.0, 0), 0.017, graine=4)
-    r = [usages.main(usages.entailles(plateau, traits), [(-0.50, -0.222, H), (-0.14, -0.222, H)], 0.060, 1.0, graine=9)]
+    r = [usages.mains(usages.entailles(plateau, traits), [(-0.50, -0.222, H), (-0.14, -0.222, H)], 0.060, 1.0, graine=9)]
     X, Y = L / 2 - 0.085, P / 2 - 0.060
     for sx in (-1, 1):
         for sy in (-1, 1):

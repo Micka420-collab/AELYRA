@@ -5,6 +5,8 @@ import math
 
 import numpy as np
 
+from ..catalogue import Produit, objet
+from ..chute import Sol
 from ..formes import AO, Maille, grille, joint, masques, nettoie, unit
 from ..vivant import POISSON_CORPS, POISSON_OEIL
 
@@ -103,16 +105,23 @@ def bac_de_poissons(A, L, P, n=5) -> Maille:
     return joint([m, lit, cristaux(A, np.vstack([np.column_stack([O, z]), m.v[i] + 0.0003 * m.n[i]]), (0.0022, 0.0050))])
 
 
-def coquille(A, R=0.040, dedans=False) -> Maille:
-    """Valve de pétoncle posée le dos au ciel. `dedans` : retournée, on voit sa nacre. Les côtes sont dans la matière."""
-    n = 23
+def coquille(A, R=0.040, dedans=False, fine=False) -> Maille:
+    """Valve de pétoncle posée le dos au ciel. `dedans` : retournée, on voit sa nacre. `fine` : les dix-neuf côtes sont en vraie
+    forme, à leur place dans la peinture, et le bord est crénelé ; sinon elles ne sont que dans la matière."""
+    n = 19 * 4 + 1 if fine else 23
     a = np.linspace(-math.pi + 0.55, math.pi - 0.55, n)
-    q = np.array([0.0, 0.16, 0.36, 0.60, 0.82, 1.0])
+    q = np.array([0.0, 0.10, 0.22, 0.36, 0.50, 0.64, 0.77, 0.88, 0.96, 1.0] if fine else [0.0, 0.16, 0.36, 0.60, 0.82, 1.0])
     U = np.array([0.0, -0.95 * R])
     bord = R * (1 + 0.010 * np.cos(math.pi * np.arange(n)))[:, None] * np.column_stack([1.05 * np.sin(a), np.cos(a)])
     def haut(s):
         return np.where(s > 0.34, 1 - ((np.maximum(s, 0.34) - 0.34) / 0.66) ** 1.7, 1 - 0.62 * ((0.34 - np.minimum(s, 0.34)) / 0.34) ** 1.8)
     P = np.array([np.column_stack([U + s * (bord - U), np.full(n, 0.30 * R * haut(s))]) for s in q])
+    if fine:
+        cote = np.cos(2 * math.pi * 19 * (0.02 + 0.96 * np.linspace(0, 1, n)))
+        pas = 0.010 * np.sin(2 * math.pi * (3.2 * q ** 1.4 + A.u())) * q                                  # les arrêts d'hiver font de légères marches
+        P[..., 2] += R * (0.026 * cote * np.clip(q / 0.3, 0, 1)[:, None] + pas[:, None])
+        P[..., :2] += (bord - U)[None] * (0.022 * cote * q[:, None] ** 3)[..., None]                       # le bord crénelé
+        P[-1, :, 2] = np.maximum(P[-1, :, 2], 0.0) * 0.5
     N = unit(np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0)))
     N = np.where(N[..., 2:] < 0, -N, N)
     N[0] = [0, -0.45, 0.89]
@@ -125,54 +134,83 @@ def coquille(A, R=0.040, dedans=False) -> Maille:
     ev = np.column_stack([e, np.array([0.05, 0.05, 0.16, 0.16]) * R])
     r = [nettoie(Maille(v, N.reshape(-1, 3), uv, masques(len(v), te), t, np.full(len(t), mat), np.zeros(len(t), int))),
          Maille(ev, np.tile([0, -0.35, 0.93], (4, 1)), pl.uv(z.nom, np.array([0.02, 0.10, 0.08, 0.04]), np.array([0.05, 0.05, 0.02, 0.02])), masques(4, te), np.array([[0, 1, 2], [0, 2, 3]]), np.full(2, mat), np.zeros(2, int))]
+    if dedans and fine:                                                                               # le chant de la valve, pour qu'elle soit pleine
+        g = np.concatenate([P[-1], P[-1] - 0.030 * R * N[-1]])
+        k = np.arange(n - 1)
+        d = unit(np.column_stack([np.sin(a), np.cos(a), np.zeros(n)]))
+        r.append(Maille(g, np.concatenate([d, d]), pl.uv(z.nom, np.tile((0.02 + 0.96 * np.linspace(0, 1, n)) * z.l, 2), np.full(2 * n, 0.97 * z.h)), masques(2 * n, te), np.concatenate([np.column_stack([k, k + n, k + 1]), np.column_stack([k + 1, k + n, k + n + 1])]), np.full(2 * n - 2, mat), np.zeros(2 * n - 2, int)))
     if dedans:                                                                                        # la peau du dedans, lisse et claire, puis on retourne le tout
         r.append(nettoie(Maille(v - 0.030 * R * N.reshape(-1, 3), -N.reshape(-1, 3), pl.uv(z.nom, np.tile(np.linspace(0.02, 0.20, n), len(q)), np.repeat(0.004 + 0.030 * q, n)), masques(len(v), 1.0), t[:, ::-1], np.full(len(t), mat), np.zeros(len(t), int))))
         return joint(r).ry(180).deplace(z=0.31 * R)
     return joint(r)
 
 
-def bulot(A, h=0.062) -> Maille:
-    """Bulot couché : quatre tours qui s'ouvrent, l'opercule dans l'ombre."""
-    n, k = 9, 15
-    a = np.linspace(0, 2 * math.pi, n)
-    def rayon(s):                                                                                     # de la pointe (0) au siphon (1)
-        tours = 4.4 * np.clip(s, 0, None) ** 0.72
-        corps = 0.33 * np.clip(s, 0, 1) ** 0.80 * (1 - 0.72 * (np.clip(s - 0.80, 0, None) / 0.20) ** 1.6)
-        return corps * (0.86 + 0.20 * np.abs(np.sin(math.pi * tours)) ** 0.7)
-    s = np.concatenate([[0.0], np.linspace(0.07, 1.0, k - 1)])
-    S = np.clip(s[:, None] + 0.11 * (a / (2 * math.pi))[None] * np.clip(s[:, None] * 3, 0, 1) * (s[:, None] < 0.97), 0, 1)
-    Rr = h * rayon(S)
-    P = np.stack([Rr * np.cos(a), Rr * np.sin(a), h * (1 - S)], -1)
-    N = unit(np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0)))
-    if np.einsum("ijk,ijk->", N[2:-2, :-1], P[2:-2, :-1] * [1, 1, 0]) < 0:
-        N = -N
-    N[:, 0] = N[:, -1] = unit(N[:, 0] + N[:, -1])
-    N[0] = [0, 0, 1]
-    pl, z, mat = A.zone("Terre:coquille1")
-    uv = pl.uv(z.nom, np.broadcast_to((0.02 + 0.96 * a / (2 * math.pi)) * z.l, S.shape), (0.02 + 0.95 * S) * z.h).reshape(-1, 2)
-    v, t = P.reshape(-1, 3), grille(k, n)
-    g = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])
-    t = np.where((np.einsum("ij,ij->i", g, N.reshape(-1, 3)[t].mean(1)) < 0)[:, None], t[:, ::-1], t)
+def bulot(A, h=0.062, fine=False) -> Maille:
+    """Bulot couché. Une même ouverture ovale grandit en tournant autour de l'axe : c'est ainsi que l'animal bâtit sa coquille, et
+    c'est ce qui donne les tours, la suture, les plis en travers et le canal du siphon."""
+    tours, pas, k = (5.4, 30, 25) if fine else (4.2, 13, 13)
+    W = A.u(1.60, 1.70)                                                                               # chaque tour est 1,6 fois plus grand que le précédent
+    n = int(tours * pas) + 1
+    o = np.linspace(-2 * math.pi * tours, 0.0, n)                                                     # 0 : l'ouverture, aujourd'hui ; en arrière, la jeunesse
+    e = W ** (o / (2 * math.pi))
+    p = np.linspace(0, 2 * math.pi, k)                                                                # le tour de l'ouverture : 0 dehors, pi/2 vers la pointe, pi contre l'axe
+    c, q = np.cos(p), np.sin(p)
+    epaule = 1 + 0.10 * np.exp(-((p - 0.95) / 0.42) ** 2)
+    R = 0.168 * c * epaule
+    Z = 0.262 * np.where(q > 0, q, 1.06 * q) * (1 - 0.10 * np.maximum(c, 0))
+    plis = np.maximum(0, np.cos(11 * o + A.u(0, 6)))[:, None] * np.exp(-((p - 0.85) / 0.62) ** 2)[None] * np.clip(-o / 2.2, 0, 1)[:, None]
+    levre = np.exp(-((o + 0.02) / 0.16) ** 2)                                                         # le dernier bord s'évase et s'épaissit
+    r = (0.128 + R[None] * (1 + 0.10 * levre[:, None])) * e[:, None]
+    z = (-0.700 + Z[None] * (1 + 0.05 * levre[:, None]) - 0.034 * (levre[:, None] * np.exp(-((p - 1.5 * math.pi) / 0.55) ** 2)[None])) * e[:, None]
+    P = np.stack([r * np.cos(o)[:, None], r * np.sin(o)[:, None], z], -1) * h
+    bosse = A.r.normal(0, 0.004, (n, 1)) * e[:, None] * np.clip(-o / 1.0, 0.3, 1)[:, None]
+    cote = 0.0045 * np.cos(2 * math.pi * 8 * p / math.pi)[None] * e[:, None] if fine else 0.0
+    D = unit(np.stack([c[None] * np.cos(o)[:, None], c[None] * np.sin(o)[:, None], np.broadcast_to(q[None], r.shape)], -1))
+    P = P + D * ((bosse + cote + 0.026 * plis * e[:, None]) * h)[..., None]
+    N = unit(np.cross(np.gradient(np.concatenate([P[:, -2:-1], P, P[:, 1:2]], 1), axis=1)[:, 1:-1], np.gradient(P, axis=0)))
+    N = np.where((N * D).sum(-1, keepdims=True) < 0, -N, N)
+    pl, zo, mat = A.zone("Terre:coquille1")
     te = A.u(0.0, 0.75)
-    c = masques(len(v), te)
-    c[:, 0] = np.repeat(0.72 + 0.28 * np.abs(np.sin(math.pi * 4.4 * s ** 0.72)), n)
-    r = [nettoie(Maille(v, N.reshape(-1, 3), uv, c, t, np.full(len(t), mat), np.zeros(len(t), int)))]
-    # l'ouverture : une lèvre claire autour d'un creux noir
-    b = np.linspace(0, 2 * math.pi, 9)[:-1]
-    E = np.column_stack([0.120 * np.cos(b) * (1 + 0.25 * np.sin(b)), 0.205 * np.sin(b), 0 * b]) * h
-    o, dx, dy = np.array([0.285 * h, 0.03 * h, 0.235 * h]), unit([0.10, 1.0, 0.0]), unit([-0.20, 0.0, 1.0])
-    nn = np.cross(dx, dy)
-    nn = nn if nn[0] > 0 else -nn
-    for f, d, ao, tt in ((1.0, 0.030, 1.0, 1.0), (0.74, 0.034, 0.05, 0.0)):
-        q = o + f * (E[:, :1] * dx + E[:, 1:2] * dy) + d * h * nn
-        w = np.vstack([o + (d - (0.0 if f == 1.0 else 0.006)) * h * nn, q])
-        tr = np.array([[0, i + 1, (i + 1) % 8 + 1] for i in range(8)])
-        if np.dot(np.cross(w[1] - w[0], w[2] - w[0]), nn) < 0:
-            tr = tr[:, ::-1]
-        c = masques(9, tt)
-        c[:, 0] = ao
-        r.append(Maille(w, np.tile(nn, (9, 1)), pl.uv(z.nom, 0.02 + 0.010 * np.arange(9), np.full(9, 0.03)), c, tr, np.full(8, mat), np.zeros(8, int)))
-    m = joint(r).ry(90).rx(A.u(-50, 50))
+    f = np.abs(((0.18 + 0.62 * (o[-1] - o) / (2 * math.pi)) % 2.0) - 1.0)                             # la peinture se replie en miroir à chaque tour et demi
+    uv = pl.uv(zo.nom, np.broadcast_to((0.02 + 0.96 * np.abs(1 - 2 * ((p / (2 * math.pi) + 0.25) % 1.0))) * zo.l, r.shape), np.broadcast_to((0.05 + 0.19 * f)[:, None] * zo.h, r.shape)).reshape(-1, 2)              # près du crochet : des cordons pâles, à peine cernés
+    m = masques(n * k, te)
+    creux = np.exp(-((np.minimum(np.abs(p - 1.62), 9) / 0.34) ** 2))[None] * np.clip(-o / 0.5, 0, 1)[:, None]                        # l'ombre et la vase restent dans la suture
+    m[:, 0] = (1 - 0.55 * np.broadcast_to(creux, r.shape)).reshape(-1)
+    t = grille(n, k)
+    v = P.reshape(-1, 3)
+    # ce que le tour suivant recouvre ne se voit jamais : on l'enlève
+    suivant = o + 2 * math.pi
+    i = np.clip(np.searchsorted(o, suivant), 0, n - 1)
+    rr, zz = r - 0.128 * e[i][:, None], z + 0.700 * e[i][:, None]
+    dedans = (((rr / (0.160 * e[i][:, None])) ** 2 + (zz / (0.250 * e[i][:, None])) ** 2) < 0.90) & (suivant <= 0)[:, None]
+    dedans |= (r < 0.030 * e[:, None]) & (o < -0.8)[:, None] & (np.cos(p) < 0)[None]
+    t = t[~dedans.reshape(-1)[t].all(1)]
+    f = [nettoie(Maille(v, N.reshape(-1, 3), uv, m, t, np.full(len(t), mat), np.zeros(len(t), int)))]
+    # l'ouverture : une lèvre crème, puis le dedans qui s'enfonce dans l'ombre en suivant le tour
+    B, nb = P[-1], k
+    cb = B[:-1].mean(0)
+    axe = unit(np.array([0.0, 1.0, 0.0]))
+    L, A_ = [], []
+    for s, rec, ao in ((1.0, 0.0, 1.0), (0.93, -0.06, 1.0), (0.84, 0.05, 0.85), (0.76, 0.45, 0.42), (0.66, 1.05, 0.10), (0.02, 1.35, 0.0)):
+        co, si = math.cos(rec), math.sin(rec)                                                         # on recule en tournant, comme le tube lui-même
+        L.append((cb + s * (B - cb)) @ np.array([[co, -si, 0], [si, co, 0], [0, 0, 1]]) * W ** (-rec / (2 * math.pi)))
+        A_.append(np.full(nb, ao))
+    L = np.array(L)
+    f0 = np.arctan2(L[..., 1], L[..., 0])                                                             # le bord intérieur se pose sur le tour d'avant, en une couche lisse
+    e0 = W ** ((np.where(f0 > 0.6, f0 - 2 * math.pi, f0) - 2 * math.pi * (f0 <= 0.6)) / (2 * math.pi))
+    X0, Z0 = np.hypot(L[..., 0], L[..., 1]) / h - 0.128 * e0, L[..., 2] / h + 0.700 * e0
+    g = np.sqrt((X0 / (0.186 * e0)) ** 2 + (Z0 / (0.270 * e0)) ** 2)
+    g = np.where(g < 1.02, 1.02 / np.maximum(g, 0.2), 1.0)
+    rl = (0.128 * e0 + X0 * g) * h
+    L = np.stack([rl * np.cos(f0), rl * np.sin(f0), (-0.700 * e0 + Z0 * g) * h], -1)
+    M = unit(np.cross(np.gradient(np.concatenate([L[:, -2:-1], L, L[:, 1:2]], 1), axis=1)[:, 1:-1], np.gradient(L, axis=0)))
+    M = np.where((M * (axe * 0.6 + np.array([0, 0, 0.4, 1, 1, 1])[:, None, None] * unit(cb - L + 1e-9))).sum(-1, keepdims=True) < 0, -M, M)
+    cm = masques(L.shape[0] * nb, 1.0)
+    cm[:, 0] = np.concatenate(A_)
+    uvl = pl.uv(zo.nom, np.tile(np.linspace(0.100, 0.110, nb), len(L)), np.repeat(0.004 + 0.006 * np.arange(len(L)), nb))
+    tl = grille(len(L), nb)
+    f.append(nettoie(Maille(L.reshape(-1, 3), M.reshape(-1, 3), uvl, cm, tl, np.full(len(tl), mat), np.zeros(len(tl), int))))
+    m = joint(f).ry(90 + 14).rx(A.u(-60, 60) + (0 if A.u() < 0.6 else 150))
     return m.rz(A.u(0, 360)).deplace(z=-m.boite()[0][2] - 0.02 * h)
 
 
@@ -265,3 +303,31 @@ def caissette(A, L, P, h=0.075, sorte="brut") -> Maille:
         for y in (-1, 1):
             q += [A.clou((x * (L / 2 - 0.012), y * (P / 2 + 0.0080), h * f), (0, y, 0), 0.0050, "f", segments=6) for f in (0.28, 0.72)]
     return joint(q)
+
+
+@objet("coquilles", "Coquilles échouées", "vivant", "Dire la mer au pied d'un mur : le ressac les monte, le vent et les balais les poussent là.",
+       ("pétoncles et bulots roulés, blanchis au soleil", "une valve retournée montre sa nacre et garde un peu de sable", "les petites se calent sur les grandes"),
+       ("valves côtelées au bord crénelé, en vraie forme, gardées", "disques peints, plats dès qu'on s'accroupit"), ("tas", "trois", "semis"), 36000, 0.0)
+def coquilles(A, v):
+    nb, ex, ey, dessus = {"tas": (8, 0.17, 0.055, 3), "trois": (3, 0.09, 0.045, 0), "semis": (7, 0.34, 0.090, 0)}[v]
+    pris, r, sol = [], [], Sol(1.0)
+    for k in range(nb):                                                                               # le premier lit, posé sur le sol
+        R = A.u(0.030, 0.050) if k < nb // 2 + 1 else A.u(0.017, 0.030)
+        for _ in range(300):
+            x, y = A.u(-ex, ex), A.u(-ey, ey)
+            if all(math.hypot(x - a, y - b) > 0.97 * (R + c) for a, b, c in pris):
+                pris.append((x, y, R))
+                if k % 4 == 3:
+                    m = bulot(A, 1.5 * R, True)
+                    m = m.deplace(x - m.v[:, 0].mean(), y - m.v[:, 1].mean(), -m.v[:, 2].min() - 0.0008)
+                else:
+                    m = coquille(A, R, True, True)
+                    m = (m if k == 1 else m.ry(180)).rz(A.u(0, 360))
+                    m = m.deplace(x, y, -m.v[:, 2].min() - 0.0004)
+                r.append(sol.garde(m))
+                break
+    for _ in range(dessus):                                                                           # quelques-unes par-dessus, calées entre les autres
+        a, b, c = pris[int(A.r.integers(len(pris)))]
+        m = coquille(A, A.u(0.020, 0.034), True, True).ry(180).rz(A.u(0, 360))
+        r.append(sol.pose(A, m, a + A.u(-0.6, 0.6) * c, b + A.u(-0.6, 0.6) * c, 40, 32.0))
+    return Produit(joint(r), [])

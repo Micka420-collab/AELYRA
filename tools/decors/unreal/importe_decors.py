@@ -5,6 +5,7 @@
     py "C:/chemin/importe_decors.py" "C:/chemin/envoi-1"                 importe tout, vérifie, enregistre les assets
     py "C:/chemin/importe_decors.py" "C:/chemin/envoi-1" --objet treuil  un seul objet et ses matières
     py "C:/chemin/importe_decors.py" "C:/chemin/envoi-1" --poser         échange et ajoute les objets de plan.json
+    py "C:/chemin/importe_decors.py" "C:/chemin/envoi-1" --poser --avec treuils    aussi ceux qui attendaient le départ des anciens treuils
     py "C:/chemin/importe_decors.py" "C:/chemin/envoi-1" --retirer       remet la carte comme avant --poser
 
 Tout est créé sous /Game/Orea/Decors, rien d'autre n'est enregistré : --poser et --retirer changent la carte ouverte mais
@@ -27,6 +28,7 @@ INTERCHANGE = "Interchange.FeatureFlags.Import.FBX"
 CONSTRUCTION = dict(recompute_normals=False, compute_weighted_normals=False, recompute_tangents=True, use_mikk_t_space=True,
                     remove_degenerates=False, generate_lightmap_u_vs=False, use_full_precision_u_vs=True)
 MARQUE = "Decor_AELYRA"                    # étiquette posée sur chaque acteur ajouté ou échangé : --retirer ne touche qu'eux
+VENT_AU_PLUS = 3500                        # centimètres : plus loin, herbes et fleurs ne bougent plus
 RESERVES = ("Indice_",)                    # un acteur dont une étiquette commence ainsi sert à une quête : jamais échangé
 
 bilan = {"termine": False, "erreurs": [], "avertissements": [], "etapes": [], "modeles": {}}
@@ -412,15 +414,55 @@ def carte(plan):
     return u.get_editor_subsystem(u.EditorActorSubsystem)
 
 
-def pose(dossier, plan):
-    """Échange le maillage des acteurs nommés et ajoute les nouveaux. L'état d'avant est écrit avant le premier geste."""
+def transformation(x, y, z, cap, echelle=1.0, roulis=0.0):
+    return u.Transform(location=u.Vector(x, y, z), rotation=u.Rotator(roll=roulis, pitch=0.0, yaw=cap), scale=u.Vector(echelle, echelle, echelle))
+
+
+def garnit(a, q, modeles, souples):
+    """Accroche à un acteur ses petits voisins, lames d'un pont ou touffes d'une jardinière : un composant d'instances par
+    maillage, dans le repère de l'acteur. Le déplacer les emmène, le retirer les retire. Rejoué, il ne double rien."""
+    classe, sous = u.InstancedStaticMeshComponent, u.get_engine_subsystem(u.SubobjectDataSubsystem)
+    connus = list(a.get_components_by_class(classe))
+    par_maillage = {c.get_editor_property("static_mesh"): c for c in connus}
+    for nom, places in sorted(q["garnit"].items()):
+        c = par_maillage.get(modeles[nom])
+        if c is None:
+            racine = sous.k2_gather_subobject_data_for_instance(a)[0]
+            _, raison = sous.add_new_subobject(u.AddNewSubobjectParams(parent_handle=racine, new_class=classe))
+            neufs = [x for x in a.get_components_by_class(classe) if x not in connus]
+            if len(neufs) != 1:
+                raise RuntimeError(f"{a.get_actor_label()} : composant d'instances refusé ({raison})")
+            c = neufs[0]
+            connus.append(c)
+            c.set_mobility(u.ComponentMobility.STATIC)                 # sans cela, chaque image referait ses ombres
+            c.set_static_mesh(modeles[nom])
+        c.clear_instances()
+        c.add_instances([transformation(*p) for p in places], False, False)
+        if not q.get("collision", True):
+            c.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+        if nom in souples:                                               # au loin le vent ne se voit plus : les ombres gardent leur cache
+            c.set_world_position_offset_disable_distance(VENT_AU_PLUS)
+        if c.get_instance_count() != len(places):
+            raise RuntimeError(f"{a.get_actor_label()} : {c.get_instance_count()} {nom} au lieu de {len(places)}")
+    return sum(map(len, q["garnit"].values()))
+
+
+def pose(dossier, plan, r, avec=()):
+    """Échange le maillage des acteurs nommés et ajoute les nouveaux. L'état d'avant est écrit avant le premier geste.
+
+    Un objet qui prend la place d'un ancien encore fondu dans un grand maillage porte « apres » : il attend, et n'est posé
+    que si l'on nomme ce qui a été enlevé (`avec`)."""
+    attentes = sorted({q["apres"] for q in plan["ajoute"] if "apres" in q})
+    if set(avec) - set(attentes):
+        raise ValueError(f"rien n'attend {sorted(set(avec) - set(attentes))} ; ce qui attend : {attentes}")
+    ajoute = [q for q in plan["ajoute"] if q.get("apres") in (None, *avec)]
     acteurs = carte(plan)
     noms = {}
     for a in acteurs.get_all_level_actors():
         noms.setdefault(a.get_actor_label(), []).append(a)
     modeles = {}
-    for q in plan["remplace"] + plan["ajoute"]:
-        modeles.setdefault(q["modele"], u.load_asset(f"{RACINE}/Modeles/{q['modele']}"))
+    for m in {q["modele"] for q in plan["remplace"] + ajoute} | {m for q in ajoute for m in q.get("garnit", ())}:
+        modeles[m] = u.load_asset(f"{RACINE}/Modeles/{m}")
     manquent = sorted(k for k, v in modeles.items() if v is None)
     if manquent:
         raise RuntimeError(f"importe d'abord : {manquent}")
@@ -455,7 +497,8 @@ def pose(dossier, plan):
         c.set_static_mesh(modeles[q["modele"]])
         place(a, [x + y for x, y in zip(e["lieu"], q.get("decale_cm", (0, 0, 0)))], e["tours"][1] + q.get("cap", 0.0), [q.get("echelle", 1.0)] * 3)
         etiquete(a)
-    for q in plan["ajoute"]:
+    voisins, souples = 0, {q["id"] for q in r["modeles"] if q["au_vent"]}
+    for q in ajoute:
         nom = "Decor_" + q["nom"]
         a = noms[nom][0] if nom in noms else acteurs.spawn_actor_from_object(modeles[q["modele"]], u.Vector(*q["cm"]), u.Rotator(pitch=0.0, yaw=q["cap"], roll=0.0))
         if a is None:
@@ -464,7 +507,14 @@ def pose(dossier, plan):
         a.set_folder_path("Decors")
         place(a, q["cm"], q["cap"], [q.get("echelle", 1.0)] * 3)
         etiquete(a)
-    note(f"{len(prets)} acteurs échangés, {len(plan['ajoute'])} ajoutés ; la carte n'est pas enregistrée")
+        if not q.get("collision", True):
+            a.static_mesh_component.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
+        if q.get("garnit"):
+            voisins += garnit(a, q, modeles, souples)
+    note(f"{len(prets)} acteurs échangés, {len(ajoute)} ajoutés avec {voisins} instances ; la carte n'est pas enregistrée")
+    for x in attentes:
+        if x not in avec:
+            note(f"{sum(q.get('apres') == x for q in plan['ajoute'])} objets attendent que les anciens s'en aillent : --poser --avec {x}")
     bilan["termine"] = True
 
 
@@ -500,7 +550,7 @@ def retire(plan):
     bilan["termine"] = True
 
 
-def main(dossier, objets=(), geste="importe"):
+def main(dossier, objets=(), geste="importe", avec=()):
     if u.get_editor_subsystem(u.LevelEditorSubsystem).is_in_play_in_editor():
         raise RuntimeError("une partie est en cours : arrête-la d'abord")
     r = lit_envoi(dossier)
@@ -510,26 +560,26 @@ def main(dossier, objets=(), geste="importe"):
         return importe_tout(dossier, r, objets)
     with open(os.path.join(dossier, "plan.json"), encoding="utf-8") as f:
         plan = json.load(f)
-    return pose(dossier, plan) if geste == "poser" else retire(plan)
+    return pose(dossier, plan, r, avec) if geste == "poser" else retire(plan)
 
 
 def lance(arguments):
-    usage = 'usage : py "…/importe_decors.py" "…/dossier de l\'envoi" [--objet nom] [--poser | --retirer]'
-    objets, gestes, reste, i = [], [], [], 0
+    usage = 'usage : py "…/importe_decors.py" "…/dossier de l\'envoi" [--objet nom] [--poser [--avec nom] | --retirer]'
+    objets, gestes, avec, reste, i = [], [], [], [], 0
     while i < len(arguments):
         x = arguments[i]
-        if x == "--objet" and i + 1 < len(arguments):
-            objets.append(arguments[i + 1])
+        if x in ("--objet", "--avec") and i + 1 < len(arguments):
+            (objets if x == "--objet" else avec).append(arguments[i + 1])
             i += 1
         elif x in ("--poser", "--retirer"):
             gestes.append(x[2:])
         else:
             reste.append(x)
         i += 1
-    if len(reste) != 1 or len(gestes) > 1 or (gestes and objets) or not os.path.isdir(reste[0]):
+    if len(reste) != 1 or len(gestes) > 1 or (gestes and objets) or (avec and gestes != ["poser"]) or not os.path.isdir(reste[0]):
         raise SystemExit(usage)
     try:
-        main(reste[0], objets, gestes[0] if gestes else "importe")
+        main(reste[0], objets, gestes[0] if gestes else "importe", avec)
     except Exception as e:
         refuse(f"{type(e).__name__} : {e}")
         raise

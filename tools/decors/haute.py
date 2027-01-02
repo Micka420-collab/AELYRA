@@ -21,7 +21,7 @@ from pathlib import Path
 import numba
 import numpy as np
 
-from .formes import AO, BORD, MATIERES, MOUSSE, TEINTE, Maille, joint, masques, nettoie, unit
+from .formes import AO, BORD, MATIERES, MOUSSE, Maille, joint, nettoie, unit
 from .usure import BOIS, BORNE, CUIVRE, ECAILLE, EMAIL, PEINT, PIERRE, cle, classe, coupe, cotes, noms_zones, zones
 
 #            finesse (m), profondeur des éclats (m), largeur mordue (m), taille des éclats (m)
@@ -132,7 +132,7 @@ def redecoupe(m: Maille, cible, tours=9) -> Maille:
         o *= np.minimum(1.0, 0.13 * lon / np.maximum(g, 1e-12))[:, None]
         t0 = len(m.t)
         x = 0.5 * (m.v[i] + m.v[j]) + o
-        # `coupe` range ses triangles par cas : on retrouve la cible de chacun par la pièce et la matière
+        # le temps de la coupe, `p` porte le numéro du triangle d'origine : chacun retrouve ensuite sa cible et sa pièce
         m2 = coupe(replace(m, p=np.arange(t0)), i[k], j[k], v=x[k])
         cible = np.asarray(cible)[m2.p]
         m = replace(m2, p=m.p[m2.p])

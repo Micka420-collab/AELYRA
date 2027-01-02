@@ -353,7 +353,7 @@ def sac(largeur=0.46, hauteur=0.66, volume=0.034, nc=66, nl=32, couche=False, li
         raise ArithmeticError("le sac a divergé")
     P = P.reshape(nl, nc, 3)
     if lie and jupe:                                                # la toile froncée au-dessus du lien s'ouvre et retombe
-        c0, c1 = P[-1].mean(0), P[-3].mean(0)
+        c0 = P[-1].mean(0)
         axe = np.array([0.10 * np.sin(ph[0]), 0.10 * np.cos(ph[0]), 1.0]) if not couche else np.array([0.12 * np.sin(ph[0]), -1.0, 0.10])
         axe /= np.linalg.norm(axe)
         e = P[-1] - c0

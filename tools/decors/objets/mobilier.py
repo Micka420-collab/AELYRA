@@ -6,8 +6,8 @@ import math
 import numpy as np
 
 from ..catalogue import Produit, c_barre, c_boite, c_cylindre, objet
-from ..formes import VENT, courbe, joint, unit
-from ..pieces import feu, galbe, marque, nervure_section, rond
+from ..formes import VENT, courbe, joint
+from ..pieces import feu, galbe, marque, nervure_section
 from .signes import lisse
 
 
@@ -76,7 +76,7 @@ def table_damier(A, v):
         c = (g((z - 0.02) / H) - g((z + 0.02) / H)) / 0.04
         r.append(A.cerclage(0.985 * g(z / H) + 0.0160, 0, h, "Metal:feuillard_f1" if z in (0.075, 0.665) else "Metal:feuillard_c1", 0.004, 26, angle=A.u(0, 360), sorte="f", conique=c).deplace(z=z))
     # le plateau : 8 × 8 cases, planches claires et sombres clouées en damier
-    c, t = 0.0625, 0.014
+    c = 0.0625
     z = H + 0.030
     r.append(A.panneau(0.560, 0.560, 0.024, "brut", 0.19, 0.003, 0.004).deplace(z=H + 0.013))
     for i in range(8):
@@ -106,7 +106,7 @@ def rechaud(A, v):
     r.append(A.cerclage(0.1805, 0.165, 0.030, "Metal:feuillard_c1", 0.004, 26, ouvert=14, angle=65))
     # bouche de feu, avec sa braise de sève
     r.append(A.plaque(lisse([(-0.050, -0.028), (0.050, -0.028), (0.052, 0.012), (0.0, 0.044), (-0.052, 0.012)], 0.02), 0.006, "Metal:tole_f1", 0.0015).rx(90).deplace(0, -0.1745, 0.125).masque(0, 0.25))
-    r += [A.bloc(0.030, 0.022, 0.020, 0.004, matiere="Terre:seve1", pas=1).rz(A.u(0, 90)).deplace(x, -0.172, 0.103 + 0.006 * abs(x) * 0) for x in (-0.026, 0.004, 0.030)]
+    r += [A.bloc(0.030, 0.022, 0.020, 0.004, matiere="Terre:seve1", pas=1).rz(A.u(0, 90)).deplace(x, -0.172, 0.103) for x in (-0.026, 0.004, 0.030)]
     for k in range(3):
         a = 120 * k
         r.append(A.tube(courbe([(0.130, 0, 0.300), (0.120, 0, 0.325), (0.075, 0, 0.332)], 0.03), 0.0085, "Metal:jonc_f1", 6, bouts=True, haut=(0, 1, 0)).rz(a))

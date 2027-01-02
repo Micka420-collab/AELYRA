@@ -69,6 +69,7 @@ ENUMS = dict(
     FBXImportType="FBXIT_STATIC_MESH FBXIT_SKELETAL_MESH FBXIT_ANIMATION", CustomMaterialOutputType="CMOT_FLOAT1 CMOT_FLOAT2 CMOT_FLOAT3 CMOT_FLOAT4",
     MaterialSamplerType="SAMPLERTYPE_COLOR SAMPLERTYPE_NORMAL SAMPLERTYPE_MASKS SAMPLERTYPE_LINEAR_COLOR", NaniteFallbackTarget="AUTO PERCENT_TRIANGLES RELATIVE_ERROR", NaniteShapePreservation="NONE PRESERVE_AREA VOXELIZE",
     MaterialShadingModel="MSM_UNLIT MSM_DEFAULT_LIT MSM_SUBSURFACE MSM_TWO_SIDED_FOLIAGE", BlendMode="BLEND_OPAQUE BLEND_MASKED BLEND_TRANSLUCENT",
+    ComponentMobility="MOVABLE STATIC STATIONARY", CollisionEnabled="NO_COLLISION PHYSICS_ONLY QUERY_AND_PHYSICS QUERY_ONLY",
     PositionIncludedOffsets="EXCLUDE_OFFSETS INCLUDE_OFFSETS", LocalPositionOrigin="INSTANCE INSTANCE_PRE_SKINNING PRIMITIVE",
     MaterialProperty="MP_BASE_COLOR MP_METALLIC MP_ROUGHNESS MP_NORMAL MP_AMBIENT_OCCLUSION MP_EMISSIVE_COLOR MP_SPECULAR MP_SUBSURFACE_COLOR MP_OPACITY_MASK MP_WORLD_POSITION_OFFSET")
 
@@ -113,17 +114,52 @@ class VertexInstanceID:
 class StaticMeshComponent(_classe("StaticMeshComponent", override_materials=list)):
     def __init__(self, maillage):
         super().__init__(None, "StaticMeshComponent0")
-        self._p["static_mesh"] = maillage
+        self._p["static_mesh"], self.collision = maillage, "CollisionEnabled.QUERY_AND_PHYSICS"
 
     def set_static_mesh(self, m):
         assert isinstance(m, StaticMesh)
         self._p["static_mesh"] = m
         return True
 
+    def set_collision_enabled(self, v):
+        assert v.startswith("CollisionEnabled.")
+        self.collision = v
+
+
+class Transform:
+    def __init__(self, location=None, rotation=None, scale=None):
+        assert isinstance(location, Vecteur) and isinstance(rotation, Rotator) and isinstance(scale, Vecteur)
+        self.translation, self.rotation, self.scale3d = location, rotation, scale
+
+
+class InstancedStaticMeshComponent(StaticMeshComponent):
+    """Un composant d'instances. Unreal refuse une échelle négative et garde les places dans le repère du composant."""
+    def __init__(self, nom="InstancedStaticMeshComponent0"):
+        super().__init__(None)
+        self._nom, self.places, self.mobilite, self.vent = nom, [], "ComponentMobility.MOVABLE", 0
+
+    def add_instances(self, instance_transforms, should_return_indices, world_space=False):
+        assert self._p["static_mesh"] is not None and not world_space
+        assert all(isinstance(t, Transform) and min(t.scale3d.x, t.scale3d.y, t.scale3d.z) > 0 for t in instance_transforms)
+        self.places += instance_transforms
+        return []
+
+    def set_mobility(self, v):
+        assert not self.places, "la mobilité se règle avant les instances"
+        self.mobilite = v
+
+    def set_world_position_offset_disable_distance(self, v):
+        assert isinstance(v, int)
+        self.vent = v
+
+    clear_instances = lambda self: self.places.clear()
+    get_instance_count = lambda self: len(self.places)
+
 
 class Actor(_classe("Actor", tags=list)):
     def __init__(self, nom="None", lieu=(0, 0, 0), cap=0.0, echelle=1.0):
         super().__init__(None, nom)
+        self.composants = []
         self.label, self.lieu, self.tours, self.taille, self.dossier = nom, tuple(lieu), (0.0, cap, 0.0), (echelle,) * 3, ""
 
     get_actor_label = lambda self: self.label
@@ -131,6 +167,7 @@ class Actor(_classe("Actor", tags=list)):
     get_actor_rotation = lambda self: Rotator(pitch=self.tours[0], yaw=self.tours[1], roll=self.tours[2])
     get_actor_scale3d = lambda self: Vecteur(*self.taille)
     modify = lambda self: True
+    get_components_by_class = lambda self, classe: [c for c in self.composants if isinstance(c, classe)]
 
     def set_actor_label(self, n):
         self.label = n
@@ -150,6 +187,7 @@ class StaticMeshActor(Actor):
     def __init__(self, nom, maillage, lieu=(0, 0, 0), cap=0.0, echelle=1.0, etiquettes=()):
         super().__init__(nom, lieu, cap, echelle)
         self.static_mesh_component = StaticMeshComponent(maillage)
+        self.composants.append(self.static_mesh_component)
         self._p["tags"] = list(etiquettes)
 
 
@@ -158,7 +196,7 @@ def module(dossier_saved=".", carte="/Game/Orea/L_Quai.L_Quai"):
     m = types.ModuleType("unreal")
     m.assets, m.acteurs, m.journal, m.pannes, m.liens, m.cvars = {}, [], [], {}, [], {"Interchange.FeatureFlags.Import.FBX": 1}
     m.lecteur = lambda f: json.loads(Path(f).read_text(encoding="utf-8"))           # essai_envoi.py le remplace par la lecture du vrai FBX
-    for c in (*NOEUDS.values(), MeshNaniteSettings, MeshBuildSettings, StaticMesh, StaticMeshSocket, StaticMeshActor, KBoxElem, VertexInstanceID, Rotator, LinearColor, Material,
+    for c in (*NOEUDS.values(), MeshNaniteSettings, MeshBuildSettings, StaticMesh, StaticMeshSocket, StaticMeshActor, InstancedStaticMeshComponent, KBoxElem, VertexInstanceID, Rotator, Transform, LinearColor, Material,
               MaterialParameterCollection, CollectionScalarParameter, CollectionVectorParameter, FbxImportUI, base.Texture2D, base.MaterialInstanceConstant, base.AssetImportTask, base.CustomInput):
         setattr(m, c.__name__, c)
     m.Vector = Vecteur
@@ -282,7 +320,16 @@ def module(dossier_saved=".", carte="/Game/Orea/L_Quai.L_Quai"):
         m.acteurs.append(a)
         return a
     m.EditorActorSubsystem = types.SimpleNamespace(get_all_level_actors=lambda: list(m.acteurs), spawn_actor_from_object=ajoute, destroy_actor=lambda a: m.acteurs.remove(a) or True)
-    m.get_editor_subsystem = lambda classe: classe
+    m.get_editor_subsystem = m.get_engine_subsystem = lambda classe: classe
+    m.AddNewSubobjectParams = lambda parent_handle, new_class: types.SimpleNamespace(parent=parent_handle, classe=new_class)
+
+    def accroche(p):
+        a = p.parent.acteur
+        if m.pannes.get("composant"):
+            return types.SimpleNamespace(acteur=None), "refusé"
+        a.composants.append(p.classe(f"InstancedStaticMeshComponent{len(a.composants)}"))
+        return types.SimpleNamespace(acteur=a), ""
+    m.SubobjectDataSubsystem = types.SimpleNamespace(k2_gather_subobject_data_for_instance=lambda a: [types.SimpleNamespace(acteur=a)], add_new_subobject=accroche)
 
     def console(monde, commande, joueur=None):
         k, v = commande.rsplit(" ", 1)

@@ -1,0 +1,45 @@
+{
+ "objets": ["treuil", "bitte_bois", "garde_corps_chene", "lanterne_poteau", "nasse_dome", "glene", "filet_jete", "table_ramendeur",
+            "jardiniere_pierre", "touffe_iris", "touffe_lis", "touffe_feuilles", "coquilles", "feuilles_erable", "lame_pont"],
+ "plan": {
+  "carte": "/Game/Orea/L_Quai.L_Quai",
+  "compose": [
+   {"scene": "pont", "nom": "Pont_Sud", "x": [-185.02, -117.58], "y": [-17.53, 0.47], "z": 78.031},
+
+   {"nom": "Treuil_Est", "objet": "treuil", "x": -129.0, "y": -11.2, "z": 78.03, "cap": 168, "apres": "treuils"},
+   {"nom": "Treuil_Milieu", "objet": "treuil", "x": -160.0, "y": -11.0, "z": 78.03, "cap": 193, "apres": "treuils"},
+   {"nom": "Treuil_Ouest", "objet": "treuil", "x": -173.53, "y": 4.35, "z": 78.054, "cap": -12, "apres": "treuils"},
+
+   {"scene": "jardiniere", "nom": "Jardiniere_Sud_1", "variante": "grande", "x": -150.0, "y": -12.14, "z": 78.03, "cap": 180, "graine": 3, "apres": "jardinieres"},
+   {"scene": "jardiniere", "nom": "Jardiniere_Sud_2", "variante": "grande", "x": -134.0, "y": -11.25, "z": 78.03, "cap": 180, "graine": 4, "apres": "jardinieres"},
+   {"scene": "jardiniere", "nom": "Jardiniere_Nord_1", "variante": "grande", "x": -144.0, "y": 4.8, "z": 78.054, "graine": 5, "apres": "jardinieres"},
+   {"scene": "jardiniere", "nom": "Jardiniere_Nord_2", "variante": "grande", "x": -134.56, "y": 4.82, "z": 78.054, "graine": 6, "apres": "jardinieres"},
+   {"scene": "jardiniere", "nom": "Jardiniere_Nord_3", "variante": "grande", "x": -121.823, "y": 3.7, "z": 78.054, "graine": 7, "apres": "jardinieres"},
+   {"scene": "jardiniere", "nom": "Jardiniere_Nord_4", "variante": "petite", "x": -150.61, "y": 4.36, "z": 78.054, "graine": 8, "apres": "jardinieres"},
+   {"scene": "jardiniere", "nom": "Jardiniere_Nord_5", "variante": "petite", "x": -157.71, "y": 5.9, "z": 78.054, "graine": 9, "apres": "jardinieres"},
+   {"scene": "jardiniere", "nom": "Jardiniere_Nord_6", "variante": "petite", "x": -161.959, "y": 4.42, "z": 78.054, "graine": 10, "apres": "jardinieres"},
+
+   {"scene": "garde_corps", "nom": "Garde_Corps", "x": -184.0, "y": -16.48, "z": 78.03, "travees": 15, "filets": [4, 9, 13], "lanternes": [1, 3, 5, 7, 9, 11, 13, 15], "apres": "garde_corps"},
+
+   {"nom": "Ramendeur_Table", "objet": "table_ramendeur", "x": -132.65, "y": -15.20, "z": 78.032, "cap": 5},
+   {"nom": "Ramendeur_Filet", "objet": "filet_jete", "x": -134.95, "y": -15.05, "z": 78.032, "cap": 96},
+   {"nom": "Ramendeur_Glene", "objet": "glene:plate", "x": -131.35, "y": -13.95, "z": 78.033, "cap": -24},
+   {"nom": "Nasse_Est_1", "objet": "nasse_dome", "x": -128.55, "y": -15.45, "z": 78.032, "cap": 18},
+   {"nom": "Nasse_Est_2", "objet": "nasse_dome", "x": -127.80, "y": -15.30, "z": 78.032, "cap": 152, "echelle": 0.94},
+   {"nom": "Bitte_Est", "objet": "bitte_bois:amarree", "x": -125.15, "y": -15.45, "z": 78.032, "cap": 8},
+
+   {"nom": "Bitte_Jardiniere", "objet": "bitte_bois:amarree", "x": -149.90, "y": -15.45, "z": 78.032, "cap": 172},
+   {"nom": "Glene_Marchandise", "objet": "glene:tas", "x": -146.35, "y": -15.10, "z": 78.033, "cap": 130},
+
+   {"nom": "Glene_Treuil", "objet": "glene:goudronnee", "x": -157.95, "y": -14.95, "z": 78.033, "cap": 62},
+   {"nom": "Glene_Treuil_2", "objet": "glene:tas", "x": -162.20, "y": -13.35, "z": 78.033, "cap": 205},
+   {"nom": "Nasse_Milieu_1", "objet": "nasse_dome", "x": -159.95, "y": -15.45, "z": 78.032, "cap": 70},
+   {"nom": "Nasse_Milieu_2", "objet": "nasse_dome", "x": -160.68, "y": -15.28, "z": 78.032, "cap": 250, "echelle": 0.92},
+   {"nom": "Bitte_Milieu", "objet": "bitte_bois:amarree", "x": -162.75, "y": -15.45, "z": 78.032, "cap": 184},
+
+   {"nom": "Bitte_Ouest", "objet": "bitte_bois:amarree", "x": -176.10, "y": -15.45, "z": 78.032, "cap": -6},
+   {"nom": "Nasse_Ouest", "objet": "nasse_dome", "x": -178.60, "y": -15.40, "z": 78.032, "cap": 310},
+   {"nom": "Glene_Ouest", "objet": "glene:plate", "x": -173.55, "y": -14.70, "z": 78.033, "cap": 150}
+  ]
+ }
+}

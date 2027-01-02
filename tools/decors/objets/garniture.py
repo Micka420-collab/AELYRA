@@ -1,13 +1,12 @@
 """Ce qui garnit les étals et les tables sans se manger ni se ramasser : vaisselle, étoffes, chandelles."""
 from __future__ import annotations
 
-import math
 
 import numpy as np
 
 from ..catalogue import Produit, c_boite, c_cylindre, objet
 from ..formes import joint
-from ..pieces import courbe, galbe, rect, unit
+from ..pieces import courbe, galbe, unit
 
 
 def bol(A, R, h, zone, ep=0.006, dedans=True):

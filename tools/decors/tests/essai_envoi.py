@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Passe un envoi réel, avec ses vrais FBX, dans le script d'import sur le faux éditeur : import, pose, retrait.
+"""Passe un envoi réel, avec ses vrais FBX, dans le script d'import sur le faux éditeur : import, pose, pose de ce qui
+attendait le départ des anciens modèles, retrait.
 
     python -m decors.tests.essai_envoi DOSSIER
 
@@ -40,11 +41,14 @@ def essaie(envoi: Path) -> dict:
             s = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(s)
             r = {}
-            for geste in ((), ("--poser",), ("--retirer",)):
+            plan = json.loads((envoi / "plan.json").read_text(encoding="utf-8"))
+            attentes = dict.fromkeys(q["apres"] for q in plan["ajoute"] if "apres" in q)
+            complet = ("--poser", *(x for a in attentes for x in ("--avec", a)))
+            for geste in ((), ("--poser",), *([complet] if attentes else []), ("--retirer",)):
                 s.bilan.update(termine=False, erreurs=[], avertissements=[], etapes=[], modeles={})
                 s.lance([str(envoi), *geste])
                 b = json.loads((Path(d) / "Decors" / "import.json").read_text(encoding="utf-8"))
-                r[geste[0][2:] if geste else "importer"] = b | {"acteurs": [(a.label, a.lieu, a.tours[1]) for a in u.acteurs]}
+                r[" ".join(geste).replace("--", "") or "importer"] = b | {"acteurs": [(a.label, a.lieu, a.tours[1]) for a in u.acteurs]}
             return r
         finally:
             sys.dont_write_bytecode = muet

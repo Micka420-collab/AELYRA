@@ -83,7 +83,7 @@ def taches(p, graine, tailles=(0.16, 0.05, 0.016), poids=(0.5, 0.32, 0.18)):
     return s
 
 
-def main(m: Maille, points, rayon=0.07, force=1.0, graine=0, pas=0.018) -> Maille:
+def mains(m: Maille, points, rayon=0.07, force=1.0, graine=0, pas=0.018) -> Maille:
     """Là où l'on prend l'objet : le bois fonce un peu, se ferme et brille. `points` : un point, ou les points d'un axe."""
     q = np.atleast_2d(np.asarray(points, float))
     if len(q) > 1:
@@ -194,8 +194,8 @@ def entailles(m: Maille, traits, normale=(0, 0, 1.0), pas=0.0030, jeu=0.010) -> 
     loin = lambda x, n=None: np.clip(1 - arbre.query(plat(x), distance_upper_bound=0.05)[0] / 0.012, 0, 1) * (np.abs(x @ N - haut) < jeu)
     def creux(x, n=None):
         h = np.zeros(len(x))
-        k = np.flatnonzero(loin(x) > 0)
-        for k in np.array_split(k, max(1, len(k) // 20000)):
+        touches = np.flatnonzero(loin(x) > 0)
+        for k in np.array_split(touches, max(1, len(touches) // 20000)):
             q = plat(x[k])[:, None] - a[None]
             u = np.clip(np.einsum("nkj,kj->nk", q, ab) / l2, 0, 1)
             d = np.linalg.norm(q - u[..., None] * ab[None], axis=-1)
@@ -244,7 +244,6 @@ def clous(m: Maille, graine=0, force=1.0) -> Maille:
     nt = unit(nt)
     plan = np.einsum("kj,tj->kt", normale, nt) > 0.85
     ecart = np.abs(np.einsum("tj,tj->t", a, nt)[None] - milieu @ nt.T)
-    pres = cKDTree((a + b + c) / 3)
     r = np.random.default_rng(graine)
     O, U, V, N, RX, RY, F, L = ([] for _ in range(8))
     for i in range(len(nb)):

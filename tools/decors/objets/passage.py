@@ -5,19 +5,16 @@ import math
 
 import numpy as np
 
-from .. import drape
-from ..catalogue import Produit, c_barre, c_boite, c_cylindre, objet
+from ..catalogue import Produit, c_barre, c_boite, objet
 from ..formes import AO, NEUF, VENT, Maille, courbe, joint, masques, nettoie, unit
-from ..ornements import repere
-from ..pieces import feu, galbe, nervure_section, rect, rond
+from ..pieces import feu, galbe, nervure_section, rect
 from .amarrage import glene
 from .garniture import bol, etoffes, vaisselle
 from .marche import ardoise_etal, balance, suit, velum_lourd
 from .navire import Coque, virure
 from .peche import bac_de_poissons, bulot, caissette, coquille, eparpille, lit_de_sel, poisson
 from .signes import enseigne
-from .stockage import caisse, jarre, pelle_sel, sac, tas_sel
-from .travail import flotteurs
+from .stockage import caisse, jarre, sac
 
 METIERS = {
     "drapier": (["Etoffe:garance1", "Etoffe:ivoire1"], "brut", "voilier"),
@@ -128,8 +125,7 @@ def pan_pendu(A, x, y, z, l, h, zone, galon=True, n=9, frange=True):
     k = max(1, round(l / 0.36))
     r = [A.tenture(P, [zone] * k, h, vent=np.repeat((0.55 * t ** 1.4)[:, None], len(c), 1), teinte=0.55)]
     if galon:
-        i = 9
-        r.append(A.nappe(np.stack([P[i] - [0, 0.0035, 0], P[i + 1] - [0, 0.0035, 0]], 0) * 1.0, ["Etoffe:broderie1"], np.array([0.0, 1.0]) * 0 + np.array([0.0, h / 10]), vent=np.repeat(np.array([[0.48], [0.55]]), len(c), 1)) if False else A.bande_brodee(P[9] - [0, 0.004, 0], (0, -1, 0), 0.030).masque(VENT, 0.48))
+        r.append(A.bande_brodee(P[9] - [0, 0.004, 0], (0, -1, 0), 0.030).masque(VENT, 0.48))
     if frange:
         r.append(A.frange(P[-1, 0], P[-1, -1], 0.040, 2 * n, 0.0014, noue=False).masque(VENT, 0.55))
     return joint(r)
@@ -176,7 +172,7 @@ def echoppe(A, v):
     for x in (-0.53 * C.L / 2, 0.53 * C.L / 2):
         for y, m in ((0.085, avant),):
             r.append(A.ligature(m, (x + 0.02, y, 2.905), (1, 0, 0), r=0.0165, n=4, zone="Etoffe:corde2", cotes=7, bout=0.13, limite=0.10))
-            o = coque_(C.point(np.array(x / (C.L / 2)), np.array(1.0)) * [1, 1, 1]) if False else np.array([x, 1.30 - float(C.largeur(np.array(x / (C.L / 2)))) - 0.066, 0.0])
+            o = np.array([x, 1.30 - float(C.largeur(np.array(x / (C.L / 2)))) - 0.066, 0.0])
             r.append(A.corde([(x, o[1] + 0.004, 3.20), (x + 0.004, o[1] - 0.004, 3.10), (x + 0.010, 0.030, 2.995)], 0.0165, "Etoffe:corde2", 7, bouts=False))
     r.append(A.poutre((-2.60, 2.50, 2.905), (2.60, 2.50, 2.905), 0.085, 0.120, "equarri", 0.008, pas=0.9))
     for x in (-2.36, 2.36):
@@ -370,11 +366,11 @@ def saline(A, zc):
     for x, y, h, w, zo in ((1.25, -0.13, 0.30, 0.105, "Terre:terre_cuite"), (1.50, -0.16, 0.25, 0.112, "Terre:vernis_vert"), (1.72, -0.12, 0.19, 0.078, "Terre:vernis_bleu")):
         r.append(jarre_ronde(A, h, w, zo).rz(A.u(0, 360)).deplace(x, y, zc))
     r.append(joint([A.pliee(0.34, 0.26, 3, 0.0060, "Etoffe:jute1", 0.010, teinte=0.3), A.pliee(0.31, 0.24, 3, 0.0056, "Etoffe:ivoire1", 0.014, teinte=0.2).rz(6).deplace(z=0.036)]).rz(-7).deplace(1.36, -0.46, zc))
-    r.append(A.glene_plate(0.050, 5, 0.0135, "Etoffe:corde2", 8, queue=0.10, segments=24).deplace(1.96, -0.42, zc))
-    r.append(A.glene_plate(0.062, 4, 0.0135, "Etoffe:corde2", 8, queue=0.0, segments=24).rz(70).deplace(1.965, -0.415, zc + 0.026))
+    r.append(A.glene_plate(0.050, 5, 0.0135, queue=0.10, segments=24).deplace(1.96, -0.42, zc))
+    r.append(A.glene_plate(0.062, 4, 0.0135, queue=0.0, segments=24).rz(70).deplace(1.965, -0.415, zc + 0.026))
     r.append(lampe_sel(A, 0.24).rz(40).deplace(2.20, -0.14, zc))
-    r.append(A.glene_plate(0.055, 4, 0.0135, "Etoffe:corde1", 9, queue=0.10, segments=26).rz(200).deplace(-2.16, -0.44, zc))
-    r.append(A.glene_plate(0.060, 3, 0.0135, "Etoffe:corde1", 9, queue=0.0, segments=26).rz(80).deplace(-2.155, -0.445, zc + 0.026))
+    r.append(A.glene_plate(0.055, 4, 0.0135, queue=0.10, segments=26).rz(200).deplace(-2.16, -0.44, zc))
+    r.append(A.glene_plate(0.060, 3, 0.0135, queue=0.0, segments=26).rz(80).deplace(-2.155, -0.445, zc + 0.026))
     for k in range(5):
         r.append(sachet(A).rz(A.u(0, 360)).deplace(-2.26 + 0.11 * (k % 3) + A.u(-0.008, 0.008), -0.10 - 0.10 * (k // 3), zc))
     # au pied : paniers, sac de sel ouvert, et ce qui est tombé
@@ -553,7 +549,7 @@ def potier(A, zc):
 def tasse(A, zone):
     R, h = 0.040, 0.068
     m = [A.tour([(0.0, 0.003), (0.60 * R, 0.0)] + galbe([(0.70 * R, 0.004), (R, 0.55 * h), (0.94 * R, h)], 0.02) + [(0.84 * R, h), (0.86 * R, 0.5 * h), (0.55 * R, 0.10 * h), (0.0, 0.08 * h)], zone, 14, v=(0.98, 0.02))]
-    m.append(A.tube(courbe([(0.93 * R, 0, 0.80 * h), (1.55 * R, 0, 0.78 * h), (1.62 * R, 0, 0.42 * h), (0.95 * R, 0, 0.24 * h)], 0.012), 0.0046, zone, 5, haut=(0, 1, 0)) if False else A.tube(courbe([(0.93 * R, 0, 0.80 * h), (1.55 * R, 0, 0.78 * h), (1.62 * R, 0, 0.42 * h), (0.95 * R, 0, 0.24 * h)], 0.012), 0.0046, "Metal:jonc_c1", 5, haut=(0, 1, 0)))
+    m.append(A.tube(courbe([(0.93 * R, 0, 0.80 * h), (1.55 * R, 0, 0.78 * h), (1.62 * R, 0, 0.42 * h), (0.95 * R, 0, 0.24 * h)], 0.012), 0.0046, "Metal:jonc_c1", 5, haut=(0, 1, 0)))
     return joint(m).deplace(0, 0, -h)
 
 
@@ -574,7 +570,7 @@ def cordier(A, zc):
             c = A.u()
             if c < 0.45:
                 R = A.u(0.085, 0.125)
-                q, l = A.glene_plate(0.022, 4, R / 4.6, f"Etoffe:corde{int(A.r.integers(1, 4))}", 5, queue=0.0, segments=11), 2 * R + 0.03
+                q, l = A.glene_plate(0.022, 4, R / 4.6, queue=0.0, segments=11), 2 * R + 0.03
                 q = joint([q, q.rz(40).deplace(z=2 * R / 4.6)])
             elif c < 0.80:
                 q, l = touret(A, 0.075, 0.13, A.choix("Etoffe:filin1", "Etoffe:corde2")), 0.17
@@ -623,7 +619,7 @@ def arche(A, v):
             ch = courbe([(x * (0.120 - 0.055 * i / 7), s * y, z) for i, (y, z) in enumerate(f)], 0.22)
             k = np.linspace(0, 1, len(ch))
             ech = np.column_stack([np.interp(k, [0, 1], [1.0, 0.62]), np.interp(k, [0, 1], [1.0, 0.60])])
-            r.append(A.prisme(nervure_section(0.092, 0.150), ch, "equarri", ech, 0.008, haut=(0, 0, 1) if False else (0, -s, 0.001), bouts=(True, False)))
+            r.append(A.prisme(nervure_section(0.092, 0.150), ch, "equarri", ech, 0.008, haut=(0, -s, 0.001), bouts=(True, False)))
         # contre-côte : elle quitte le pied, passe dehors et déferle au-dessus de l'épaule
         q = courbe([(0, s * 2.12, 0.40), (0, s * 2.205, 1.20), (0, s * 2.235, 2.00), (0, s * 2.200, 2.62)], 0.20)
         k = np.linspace(0, 1, len(q))

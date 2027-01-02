@@ -7,7 +7,7 @@ from __future__ import annotations
 import numpy as np
 
 from .bruits import Toile, lisse, mele
-from .peinture import coul, creux, fentes, flou, saillie
+from .peinture import coul, creux, flou, saillie
 from .planche import Champs, bord_de, bord_piece
 
 IVOIRE_C, IVOIRE_S = coul(0.500, 0.445, 0.350), coul(0.265, 0.226, 0.168)
@@ -128,7 +128,6 @@ def vernis(t: Toile, graine: int, email, terre=coul(0.300, 0.135, 0.062), bas=0.
 def ecaille(t: Toile, graine: int, cotes=6) -> Champs:
     """Plaque de mue : aréole mate, anneaux de croissance décentrés, flammes d'ambre qui rayonnent."""
     x, y = t.x - t.longueur / 2, t.y - t.largeur / 2
-    R = min(t.longueur, t.largeur) / 2
     cx, cy = 0.17 * t.longueur * np.cos(graine * 2.1), 0.17 * t.largeur * np.sin(graine * 2.1)
     dx, dy = (x - cx) / (t.longueur / 2), (y - cy) / (t.largeur / 2)
     a = np.arctan2(dy, dx)
@@ -316,7 +315,6 @@ def osier(t: Toile, graine: int, brin=0.0085) -> Champs:
     phase = np.where(j % 2 == 0, 1.0, -1.0)
     onde = np.sin(np.pi * a) * phase
     brin_h = np.sqrt(np.clip(1 - (2.02 * fb) ** 2, 0, 1)) * (0.55 + 0.45 * onde)
-    fa = np.abs((a % 1.0) - 0.5) * 2                              # montants, au creux de l'onde
     mont = np.sqrt(np.clip(1 - ((1 - np.abs((a - 0.5) % 1.0 * 2 - 1)) / 0.34 - 0) ** 2, 0, 1)) * 0.52
     h = np.maximum(brin_h, mont)
     relief = 0.0040 * h + 0.0003 * t.fbm((0.05, 0.0014), 3, 2)

@@ -7,7 +7,6 @@ import cv2
 import numpy as np
 from numba import njit
 
-from .bruits import lisse, mele
 
 
 def coul(*c):

@@ -8,7 +8,7 @@ import numpy as np
 from .. import drape
 from ..catalogue import Produit, c_barre, c_boite, c_cylindre, objet
 from ..formes import AO, VENT, courbe, joint, unit
-from ..pieces import feu, galbe, nervure_section, rond
+from ..pieces import galbe
 
 
 def velum(A, L, dos, barre, devant, zones, mou=1.030, tombant=0.24, graine=0, n_par=4):
@@ -209,7 +209,6 @@ def etal_poisson(A, v):
         h = 0.105
         q = np.array([(*a, h / 2), (*(0.5 * (np.array(a) + b)), h / 2), (*b, h / 2)])
         bac.append(A.poutre(q[0], q[2], h, 0.010, "Metal:tole_c1", 0.003, haut=d, pas=0.6))
-        n = max(8, round(np.linalg.norm(q[2] - q[0]) / 0.10))
         bac.append(A.tube(courbe([q[0] + [0, 0, h / 2], q[1] + [0, 0, h / 2 + 0.002], q[2] + [0, 0, h / 2]], 0.2), 0.013, "Metal:jonc_c1", 6, bouts=True))
     X, Y = np.meshgrid(np.linspace(-L / 2 + 0.012, L / 2 - 0.012, 26), np.linspace(-P / 2 + 0.012, P / 2 - 0.012, 14), indexing="ij")
     b = 0.5 * np.sin(5.1 * X + 1) * np.sin(6.3 * Y + 2) + 0.3 * np.sin(13 * X + 2.1 * Y) + 0.25 * np.sin(17 * Y - 4 * X)

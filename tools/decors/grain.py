@@ -117,10 +117,10 @@ def chanvre(t: Toile):
     y = t.y + 0.0009 * t.fbm((0.040, 0.012), 3, 1)
     brin = 0.6 * t.cretes((0.045, 0.00085), 2, 2, y=y) + 0.4 * t.cretes((0.022, 0.00050), 2, 3, y=y)
     gaine = t.fbm((0.030, 0.0030), 2, 4, y=y)
-    r = (0.000055 * _centre(brin) + 0.000030 * _centre(gaine)).astype(np.float32)
+    r = (0.000080 * _centre(brin) + 0.000034 * _centre(gaine)).astype(np.float32)
     fuite = fentes(np.zeros_like(r), t, 120, 21, longueur=(0.006, 0.040), demi=(0.00008, 0.00015), prof=(0.0001, 0.0001), derive=0.0060, haut=t.h, onde=(0.00005, 0.0003))
     r = r + 0.00009 * fuite
-    return r, 0.5 + 0.100 * _centre(brin) + 0.045 * _centre(gaine) + 0.20 * fuite, 0.5 + 0.05 * _centre(gaine) - 0.04 * _centre(brin)
+    return r, 0.5 + 0.130 * _centre(brin) + 0.050 * _centre(gaine) + 0.20 * fuite, 0.5 + 0.05 * _centre(gaine) - 0.04 * _centre(brin)
 
 
 def pierre(t: Toile):

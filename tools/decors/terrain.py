@@ -64,7 +64,7 @@ def _lisiere(m: Maille, h) -> Maille:
     return m.garde(np.flatnonzero(h[m.t].max(1) > 0))
 
 
-def mousse_le_long(A, ligne, d1, n1, l1, d2, n2, l2, ep=0.014, dense=0.5, pas=0.009, haute=True, semis=(110, 110)) -> Maille:
+def mousse_le_long(A, ligne, d1, n1, l1, d2, n2, l2, ep=0.014, dense=0.5, pas=0.010, haute=True, semis=(150, 150)) -> Maille:
     """Coussins de mousse dans un angle creux. Ils épousent les deux faces et s'arrêtent où ils veulent, en langues inégales.
 
     `ligne` : le fond de l'angle ; `d1`, `d2` : sur chaque face, la direction qui s'en éloigne ; `n1`, `n2` : leurs normales ;

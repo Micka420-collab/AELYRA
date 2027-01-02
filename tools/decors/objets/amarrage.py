@@ -7,7 +7,7 @@ import numpy as np
 
 from ..catalogue import Produit, c_barre, c_boite, c_cylindre, objet
 from ..formes import AO, courbe, joint, unit
-from ..pieces import galbe, nervure_section, rond
+from ..pieces import au_sol, galbe, nervure_section, rond
 
 
 @objet("bitte_vertebre", "Bitte vertèbre", "amarrage", "Amarrer un navire ; borne visible de loin au bord du quai.",
@@ -63,7 +63,6 @@ def pieu(A, v):
             x, y = 0.150 * math.cos(math.radians(a)), 0.150 * math.sin(math.radians(a))
             r.append(A.pieu(h, 0.142, 0.128, 12, chemin=[(1.75 * x, 1.75 * y, -0.35), (1.3 * x, 1.3 * y, 0.5), (x, y, h)]))
             r.append(A.ecaille(0.172, "Metal:ecaille_c2", bombe=0.42, ep=0.06, segments=16, lobes=5).deplace(x, y, h - 0.004))
-        sec = lambda z, m=1.0: rond(18, (0.305 - 0.022 * z) * m) * (1 + 0.075 * np.cos(3 * (np.linspace(0, 2 * math.pi, 18, endpoint=False) - math.pi / 2)))[:, None]
         for z, n, zone in ((0.98, 4, "Etoffe:corde1"), (0.44, 3, "Etoffe:corde2")):
             a = np.linspace(0, 2 * math.pi * n, 26 * n)
             R = (0.290 - 0.020 * z) * (1 + 0.085 * np.cos(3 * (a - math.pi / 2))) + 0.018
@@ -76,15 +75,15 @@ def pieu(A, v):
 
 @objet("glene", "Glène de cordage", "cordages", "Cordage rangé : dit qu'un équipage travaille ici.",
        ("trois torons d'agave de mer, blonds, grisés par le sel", "le bout libre part toujours vers la mer", "lovée dans le sens où marche la bête"),
-       ("spirale à plat, couronne jetée et écheveau pendu, gardées", "rouleau de cordage neuf sur touret, écartée pour ce lot"), ("plate", "tas", "goudronnee", "pendue"), 70000, 0.0)
+       ("spirale à plat, couronne jetée et écheveau pendu, gardées", "rouleau de cordage neuf sur touret, écartée pour ce lot"), ("plate", "tas", "goudronnee", "pendue"), 130000, 0.0)
 def glene(A, v):
     if v == "plate":
-        m = A.glene_plate(0.050, 5.4, 0.0205, cotes=5, queue=0.55, segments=26)
+        m = au_sol(A.glene_plate(0.050, 5.4, 0.0205, queue=0.55, segments=26))
         return Produit(m, [c_cylindre(0, 0, 0, 0.27, 0.042)])
     if v in ("tas", "goudronnee"):
         r = 0.0215 if v == "tas" else 0.0185
         p = A.couronne(0.29 if v == "tas" else 0.25, 7.3 if v == "tas" else 8.2, r)
-        m = A.cable(p, r, cotes=7, pas=0.46, bouts=("net", "effiloche"), teinte=0.6 if v == "tas" else 0.0)
+        m = au_sol(A.cable(p, r, cotes=10, pas=0.32, bouts=("net", "effiloche"), teinte=0.6 if v == "tas" else 0.0))
         if v == "goudronnee":                                       # chanvre passé au goudron : brun noir, il ne boit plus l'eau
             m = m.masque(AO, 0.30)
         return Produit(m, [c_cylindre(0, 0, 0, 0.32, float(np.quantile(m.v[:, 2], 0.98)))])
@@ -98,14 +97,13 @@ def glene(A, v):
 def ancre(A, v):
     r = []
     verge = np.array([(0, 0, 0.10), (0, 0, 0.60), (0, 0, 1.18)])
-    r.append(A.prisme(rond(8, 0.036, 0.030, math.pi / 8), courbe(verge, 0.2), "Metal:tole_f1", np.column_stack([np.linspace(1.25, 0.9, 6)] * 2) if False else None, 0.005))
+    r.append(A.prisme(rond(8, 0.036, 0.030, math.pi / 8), courbe(verge, 0.2), "Metal:tole_f1", None, 0.005))
     for s in (-1, 1):
         p = courbe([(0, 0, 0.075), (s * 0.17, 0, 0.085), (s * 0.34, 0, 0.20), (s * 0.43, 0, 0.40)], 0.05)
         x = np.linspace(0, 1, len(p))
         r.append(A.prisme(nervure_section(0.074, 0.086), p, "Metal:tole_f1", np.column_stack([1.15 - 0.55 * x] * 2), 0.005, haut=(0, 0, 1)))
         bec = [(0, -0.17), (0.060, -0.13), (0.118, -0.02), (0.100, 0.060), (0.0, 0.165), (-0.100, 0.060), (-0.118, -0.02), (-0.060, -0.13)]
         d = unit(p[-1] - p[-3])
-        n = unit(np.cross([0, 1, 0], d)) * -s
         r.append(A.plaque(bec, 0.016, "Metal:tole_f1", 0.004).pose(np.column_stack([[0, 1.0, 0], d, np.cross([0, 1.0, 0], d), p[-1] - 0.05 * d - 0.026 * np.cross([0, 1.0, 0], d) * s])))
     r.append(A.prisme(rond(8, 0.034, 0.034, math.pi / 8), [(0, -0.50, 1.00), (0, -0.25, 1.012), (0, 0, 1.018), (0, 0.25, 1.012), (0, 0.50, 1.00)], "equarri", np.column_stack([[0.72, 0.95, 1.15, 0.95, 0.72]] * 2), 0.005, haut=(0, 0, 1)))
     for y in (-0.36, -0.30, -0.10, 0.10, 0.30, 0.36):

@@ -5,14 +5,17 @@ Ici la forme porte le détail : les torons des cordages, les gerces du bois et l
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import numpy as np
 from scipy.interpolate import CubicSpline
 from scipy.spatial import cKDTree
 
-from ..catalogue import Produit, c_barre, c_boite, c_cylindre, objet
-from ..formes import AO, BORD, DEPOT, NEUF, VENT, Maille, courbe, grille, joint, masques, nettoie, unit
-from ..pieces import empile, feu, rect
+from ..catalogue import Produit, c_boite, c_cylindre, objet
+from ..formes import AO, BORD, DEPOT, NEUF, Maille, courbe, grille, joint, masques, nettoie, unit
+from ..bruits import lisse
+from ..pieces import au_sol, empile, feu, rect
+from ..terrain import bruit
 from .. import usages
 from ..usure import BOIS, TEMPS, coupe
 from ..usure import cotes as cotes_de
@@ -164,7 +167,7 @@ def bois_debout(A, R, fleche=0.0, fentes=5, creux=0.010, teinte=0.3, ao=0.8, ann
     k = np.arange(0, len(m.v), len(a))                                                                   # la couture du tour : mêmes normales des deux côtés
     m.n[k] = m.n[k + len(a) - 1] = unit(m.n[k] + m.n[k + len(a) - 1])
     fond = np.clip((dome - h) / creux, 0, 1).ravel()
-    return m.masque(AO, ao * (1 - 0.85 * fond))
+    return m.masque(AO, ao * (1 - 0.85 * fond)).masque(DEPOT, -np.clip(1.6 * fond, 0, 1))                  # la crasse des années est restée au fond des fentes
 
 
 def polit(m: Maille, touche, reste=0.45, pas=0.045, tours=4) -> Maille:
@@ -247,7 +250,7 @@ def bourrelet(A, R, e, large=0.012, segments=44) -> Maille:
 
 @objet("treuil", "Treuil à cordage", "travail", "Haler les navires contre le quai ; grande silhouette au bord de l'eau.",
        ("joues épaisses en planches rayonnantes, jante cerclée de fers pliés à gros rivets", "chanvre à vrais torons, enroulé tour par tour, le bout effiloché qui pend", "treize dents au rochet : le treuil ne revient jamais en arrière"),
-       ("axe couché entre deux chevalets, gardée : on lit la corde de loin", "tambour debout, écarté : c'est déjà le cabestan"), ("a",), 330000, 0.35)
+       ("axe couché entre deux chevalets, gardée : on lit la corde de loin", "tambour debout, écarté : c'est déjà le cabestan"), ("a",), 500000, 0.35)
 def treuil(A, v):
     zc, Rj, xj, E, Rt = 0.845, 0.645, 0.500, 0.150, 0.338
     fer = "Metal:tole_f1"
@@ -326,9 +329,9 @@ def treuil(A, v):
     f = q[-1]
     fin = courbe([f, f + [0.004, -0.010, -0.11], f + [0.018, 0.006, -0.32], f + [0.012, -0.012, -0.545]], 0.03)
     p = np.concatenate([q, fin[1:]]) + [0, 0, zc]
-    r.append(A.cable(p, rc, cotes=7, pas=0.48, bouts=(None, "effiloche"), teinte=0.55))
+    r.append(A.cable(p, rc, cotes=10, pas=0.32, bouts=(None, "effiloche"), teinte=0.55))
     sol = np.array([(-0.47, -1.010, rc), (-0.34, -1.085, rc), (-0.15, -1.110, rc), (0.04, -1.060, rc), (0.125, -0.960, rc), (0.085, -0.880, rc), (0.005, -0.900, rc)])
-    r.append(A.cable(courbe(sol, 0.02), rc * 0.96, bouts=("effiloche", "net"), teinte=0.35))                                                   # un bout oublié par terre
+    r.append(au_sol(A.cable(courbe(sol, 0.02), rc * 0.96, bouts=("effiloche", "net"), teinte=0.35)))                                           # un bout oublié par terre
     tour_ = lambda x0, x1, R, n: np.array([(x, R * math.cos(b), zc + R * math.sin(b)) for x in (x0, x1) for b in np.linspace(0, 2 * math.pi, n, endpoint=False)])
     corps = [tour_(s * xj, s * (xj + E), Rj + 0.006, 14) for s in (-1, 1)] + [tour_(-xj, xj, Rt + 2 * rc, 12), tour_(-1.046, -xj, 0.190, 10), tour_(xj, 1.005, 0.126, 10)]
     for s in (-1, 1):
@@ -339,14 +342,14 @@ def treuil(A, v):
         m = usages.graisse(m, (s * 0.760, 0, zc), (1, 0, 0), 0.126, 0.150, graine=11 + s, coulures=4, chute=0.42)
     for k in range(8):
         d = np.array([0, math.cos(math.radians(45 * k + 6)), math.sin(math.radians(45 * k + 6))])
-        m = usages.main(m, [np.array([x0_, 0, zc]) + w * d for w in (0.56, 0.80)], 0.055, 1.35 if k == 3 else A.u(0.8, 1.15), graine=k)
+        m = usages.mains(m, [np.array([x0_, 0, zc]) + w * d for w in (0.56, 0.80)], 0.055, 1.35 if k == 3 else A.u(0.8, 1.15), graine=k)
     return Produit(m, corps, prises={"manoeuvre": [-0.945, -0.95, 0.0], "corde": [round(float(x), 3) for x in p[-1]]})
 
 
 # ---------------------------------------------------------------------------------------------------------- bitte
 @objet("bitte_bois", "Bitte de chêne", "amarrage", "Amarrer une barque ou tenir le bord du ponton ; premier plan des vues sur la mer.",
        ("fût gercé de haut en bas par le sel et le soleil", "tête en champignon, noircie et lustrée par cent ans de cordages", "trois tours de grosse aussière, le reste jeté en couronne"),
-       ("fût d'un seul tronc à tête tournée, gardée", "pieu carré chanfreiné, écarté : c'est déjà le poteau du garde-corps"), ("nue", "amarree"), 130000, 0.75)
+       ("fût d'un seul tronc à tête tournée, gardée", "pieu carré chanfreiné, écarté : c'est déjà le poteau du garde-corps"), ("nue", "amarree"), 170000, 0.75)
 def bitte_bois(A, v):
     z = np.linspace(-0.004, 0.880, 34)
     R = lambda h: 0.198 - 0.012 * np.clip(h / 0.8, 0, 1) + 0.010 * np.exp(-np.clip(h, 0, None) / 0.05) + 0.040 * np.clip((h - 0.780) / 0.10, 0, 1) ** 2.2
@@ -354,11 +357,16 @@ def bitte_bois(A, v):
     gorges = ((0.372, 0.0125, 0.021), (0.468, 0.0100, 0.024), (0.566, 0.0070, 0.022)) if v == "nue" else ((0.330, 0.0105, 0.021), (0.408, 0.0060, 0.020))
     tronc = fut(A, np.column_stack([R(z), z]), 13, teinte=0.25, creux=0.013, segments=132, rides=84, relief=0.0034, gorges=gorges, cote=lambda a: np.clip(0.30 + 0.70 * np.cos(a + math.radians(70)), 0, 1))
     r = [usages.sel(tronc, (0.25, 1.0, 0.0), (0.02, 0.86), 1.0, graine=5, laisse=0.10)]
-    pr = courbe([(0.188, 0, 0.868), (0.206, 0, 0.872), (0.222, 0, 0.880), (0.244, 0, 0.894), (0.256, 0, 0.916), (0.256, 0, 0.948), (0.247, 0, 0.980), (0.2335, 0, 1.000)], 0.0075)
-    pr = np.vstack([pr, [(0.212, 0, 0.9960)]])                                                            # il passe sous la coupe : aucun jour au bord
+    pr = courbe([(0.188, 0, 0.868), (0.206, 0, 0.872), (0.222, 0, 0.880), (0.244, 0, 0.894), (0.256, 0, 0.916), (0.2565, 0, 0.944), (0.250, 0, 0.974), (0.237, 0, 0.9965), (0.220, 0, 1.0115), (0.201, 0, 1.0205)], 0.0070)
+    pr = np.vstack([pr, [(0.186, 0, 1.0170)]])                                                            # une seule forme tournée, du cou jusqu'au sommet ; elle passe sous la coupe
     tete = fut(A, pr[:, [0, 2]], 7, teinte=0.0, creux=0.006, bosse=0.0050, segments=72).masque(AO, 0.50)
-    dessus = bois_debout(A, 0.2355, 0.046, 6, 0.016, teinte=0.0, ao=0.62, anneaux=20, segments=84).deplace(z=0.9985)                      # coupé en travers du tronc : des cernes, deux grandes fentes
-    r.append(usages.main(joint([tete, dessus]), [(0, 0, 0.93), (0, 0, 1.03)], 0.34, 1.20, graine=9, pas=0.022))                            # la main s'y pose, l'amarre passe par-dessus : brun noir, fermé, luisant
+    dessus = bois_debout(A, 0.2035, 0.030, 6, 0.015, teinte=0.0, ao=0.62, anneaux=20, segments=84).deplace(z=1.0200)                      # coupé en travers du tronc : des cernes, deux grandes fentes
+    main = usages.mains(joint([tete, dessus]), [(0, 0, 0.93), (0, 0, 1.03)], 0.34, 1.20, graine=9, pas=0.022)                                # la main s'y pose, l'amarre passe par-dessus : brun noir, fermé, luisant
+    bu = lisse(main.v[:, 2], 0.990, 1.022) * np.clip(0.66 + 0.5 * bruit(main.v[:, 0], main.v[:, 1], 0.11, 3, 12), 0, 1)        # le bois debout a bu la pluie et la graisse des aussières : le sommet est le plus noir, et mat
+    c = main.c.copy()
+    c[:, AO] *= 1 - 0.80 * bu
+    c[:, DEPOT] = np.where(c[:, DEPOT] < -0.75, c[:, DEPOT], c[:, DEPOT] * (1 - 0.85 * bu))
+    r.append(replace(main, c=c))
     corps = [c_cylindre(0, 0, 0, 0.200, 0.90), c_cylindre(0, 0, 0.88, 0.256, 0.165, 0.16)]
     if v == "amarree":
         c = 0.0365
@@ -384,7 +392,7 @@ def bitte_bois(A, v):
         suite = courbe(np.vstack([chemin[-1:], k[::4], q]), 0.022)
         p = np.vstack([chemin, suite[1:]])
         p = empile(p, c, len(chemin) - 4)
-        r.append(A.cable(p, c, bouts=("net", "effiloche"), teinte=0.72))
+        r.append(au_sol(A.cable(p, c, bouts=("net", "effiloche"), teinte=0.72)))
         corps += [c_cylindre(o[0], o[1], 0, 0.31, 0.15)]
     return Produit(joint(r), corps, prises={"aussiere": [0.0, -0.21, 0.62]})
 
@@ -413,7 +421,7 @@ def pilier(A, x=0.0):
        ("piliers forts cerclés de laiton éteint, chapeau de fer noir", "deux lisses équarries, six barreaux qui les traversent et dépassent dessous", "chevilles de chêne à chaque croisement, jamais deux pareilles"),
        ("piliers et lisses, gardée", "cordages tendus, gardés pour les petits pontons"), ("travee", "filet", "pilier"), 110000, 0.55)
 def garde_corps_chene(A, v):
-    L = 3.70
+    L = 4.10                                                                                             # l'écart des poteaux du quai d'Oréa, un tous les 4,10 m
     r, corps = [pilier(A)], [c_boite(0, 0, 0, 0.43, 0.43, 1.35)]
     if v == "pilier":
         return Produit(joint(r), corps, prises={"lanterne": [0, 0, 1.3485]})
@@ -428,7 +436,7 @@ def garde_corps_chene(A, v):
     corps += [c_boite(L / 2, 0, zb - 0.06, L - 0.34, 0.12, zh + 0.068 - zb + 0.06)]
     if v == "filet":
         r.append(filet_pose(A, 1.62, 2.50, 1.34, (zh, 0.118, 0.136), (zb, 0.104, 0.120)))
-    m = usages.main(joint(r), [(0.55, -0.02, zh + 0.066), (L - 0.60, -0.02, zh + 0.066)], 0.060, 0.95, graine=3, pas=0.03)          # on s'y accoude ; près des poteaux, personne
+    m = usages.mains(joint(r), [(0.55, -0.02, zh + 0.066), (L - 0.60, -0.02, zh + 0.066)], 0.060, 0.95, graine=3, pas=0.03)          # on s'y accoude ; près des poteaux, personne
     m = usages.sel(m, (0.1, 1.0, 0.15), (0.30, 1.10), 0.85, graine=8, pas=0.045)
     return Produit(m, corps, prises={"suivant": [L, 0, 0], "lanterne": [0, 0, 1.3485]})
 
@@ -503,7 +511,7 @@ def lanterne_poteau(A, v):
                 r.append(A.tube(courbe([o - 0.022 * t, o + 0.003 * e, o + 0.015 * t + [0, 0, 0.001], o + 0.018 * t - [0, 0, 0.008]], 0.005), 0.0023, "Metal:jonc_c1", 7, bouts=True, haut=(0, 0, 1), tour=0.3))
     # le brûleur : une coupe à huile, son bec, la mèche
     r.append(A.tour([(0.0, 0.0780), (0.0330, 0.0780), (0.0420, 0.0810), (0.0440, 0.0865), (0.0405, 0.0925), (0.0260, 0.0975), (0.0140, 0.0995), (0.0105, 0.1020), (0.0105, 0.1130), (0.0080, 0.1140), (0.0, 0.1135)], "Metal:tole_n1", 26, v=(0.02, 0.9), teinte=0.1).masque(AO, 0.30).masque(DEPOT, -0.80))                    # l'huile et la suie l'ont noircie
-    r.append(A.tube([(0, 0, 0.1120), (0.0012, 0, 0.1215)], 0.0050, "Etoffe:toron1", 8, bouts=True, tour=0.3, teinte=0.0).masque(AO, 0.10))
+    r.append(A.tube([(0, 0, 0.1120), (0.0012, 0, 0.1215)], 0.0050, "Etoffe:toron1", 8, bouts=True, tour=0.3, teinte=0.0).masque(AO, 0.10).masque(DEPOT, -1.0))          # mèche charbonnée
     m = joint(r)
     if allumee:                                                                                          # la flamme fume : suie en haut des cages, jamais en bas
         m = usages.depose(m, lambda p, n: usages.SUIE * np.clip((p[:, 2] - 0.285) / 0.075 + 0.5 * usages.taches(p, 7, (0.06, 0.02, 0.008)), 0, 1) * np.clip((0.420 - p[:, 2]) / 0.05, 0, 1) * np.clip((R(p[:, 2]) + 0.0015 - np.hypot(p[:, 0], p[:, 1])) / 0.006, 0, 1), 0.010)
@@ -523,8 +531,8 @@ def brin(A, pts, rayon, zone, cotes=7, ferme=False, bouts=(False, False), haut=N
         x += A.u(0.11, 0.24)
     teinte = A.u(0.1, 1.0) if teinte is None else teinte
     r = [A.tube(p, g, zone, cotes, ferme=ferme, haut=haut, tour=1.0, teinte=teinte)]
-    for i, j, coupe in ((0, 1, bouts[0]), (-1, -2, bouts[1])):
-        if coupe:
+    for i, j, taille in ((0, 1, bouts[0]), (-1, -2, bouts[1])):
+        if taille:
             t = unit(p[i] - p[j])
             n = unit(t + 0.55 * unit(np.cross(t, [0.2, 0.3, 0.9])))                                     # le couteau passe de biais
             d = unit(np.cross(n, [0.3, 0.2, 0.9] if abs(n[2]) < 0.9 else [1.0, 0.1, 0]))

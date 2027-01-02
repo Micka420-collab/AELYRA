@@ -61,13 +61,18 @@ TEMPS = (
 BOIS, PEINT, FER, CUIVRE, PIERRE, EMAIL, ECAILLE, ETOFFE, ORNE, NEUVE, NOIRCI, CUIR, BOUT, BORNE = range(14)
 # force du grain fin (`grain.py`) : l'émail et le cuir poli n'en montrent presque pas
 GRAIN = (1.00, 0.75, 1.00, 0.90, 1.00, 0.12, 0.35, 1.00, 0.45, 0.85, 0.80, 0.10, 0.00, 1.00)
-GRAIN_SANS = {"Cordage": 1.0, "Filet": 0.6, "Etoffe": 0.0, "Bois": 0.5, "Metal": 0.5, "Terre": 0.08, "Vivant": 0.0, "Jardin": 0.35, "Feuillage": 0.0}   # par emplacement, pour ce qui ne s'use pas
+GRAIN_SANS = {"Cordage": 1.0, "Filet": 0.6, "Etoffe": 0.0, "Bois": 0.5, "Metal": 0.5, "Terre": 0.08, "Vivant": 0.0, "Jardin": 0.90, "Feuillage": 0.0}   # par emplacement, pour ce qui ne s'use pas
 FLOU = (0.04, 0.66)                      # bord d'une flamme : cosinus où elle apparaît, où elle est pleine
 PIED, POINTE = (0.22, 3.6), (0.50, 1.02, 0.88)   # elle naît presque transparente : ce qu'on en voit au pied, à quelle vitesse elle s'épaissit ; où sa pointe se dissipe, et combien
 GRAS, SEL = (0.0, 0.90), (0.08, 1.05)    # masque DEPOT : où le gras et le sel commencent à se voir, où ils couvrent tout
 POLI = (2.2, 0.60, 0.33, 0.85)      # la main et la corde ferment le bois : plein effet dès −1/2,2 ; part du relief effacée ; rugosité visée, et jusqu'où on y va
 GRAS_TON, GRAS_GARDE, SEL_TON, SEL_COUVRE = (0.0035, 0.0026, 0.0018), 0.34, (0.400, 0.382, 0.340), 0.58
 MONTEE, BOSSES = (0.30, 1.45), (1.6, 3.2)    # l'arête usée se découvre en fondu ; ce que les creux peints et le grain fin en gardent sombre
+MOUSSU, VERT_S, VERT_C = (0.10, 1.7), (0.0100, 0.0135, 0.0042), (0.118, 0.126, 0.038)      # la mousse peinte gagne la pierre grain par grain : part du bruit fin, du grain ; ses creux, ses pointes
+NAPPE, NIVEAU = 10.0, (1.90, 2.05)        # flaques : mètres avant que leur dessin se répète ; hauteur de l'eau, en écarts types du bruit : 1,90 · √averse − 2,05
+CUVETTE = (0.92, 0.40, 0.18, 1.30, 1.60, 0.20, 0.35)   # ce qui fait un creux : larges nappes, moyennes, petites, une lame plus basse que sa voisine, joints et gerces, fil du bois, et les brins qui dépassent
+RIVE, BUE, BU = 0.30, 1.90, 0.78         # le bord d'une flaque est net ; tout autour, le bois a bu, de moins en moins
+BOIT = (0.95, 30.0)                      # au-delà de cette rugosité, c'est de la terre ou de la mousse : rien n'y stagne
 BIAIS = 0.50                             # regard le plus rasant que compte une vitre ou une flamme (cosinus)
 ECART = 0.0725                           # écart type des bruits, autour de 0,5 ; la matière les ramène à un écart type de un
 

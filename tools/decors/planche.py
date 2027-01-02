@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .bruits import Toile, lisse
+from .bruits import Toile
 
 MARGE = 0.004  # mètres peints au-delà d'une pièce, pour que les textures réduites ne bavent pas
 

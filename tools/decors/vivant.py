@@ -235,7 +235,7 @@ def _feuille(X, Y, R, f):
     return np.maximum(al, tige.astype(np.float32)), np.maximum(ner * al, tige * 0.8), pos
 
 
-TONS = ((coul(0.260, 0.016, 0.010), coul(0.520, 0.060, 0.014)), (coul(0.400, 0.055, 0.010), coul(0.700, 0.230, 0.030)), (coul(0.120, 0.034, 0.014), coul(0.290, 0.100, 0.034)))
+TONS = ((coul(0.170, 0.016, 0.012), coul(0.380, 0.046, 0.022)), (coul(0.270, 0.058, 0.016), coul(0.500, 0.185, 0.050)), (coul(0.082, 0.036, 0.020), coul(0.215, 0.105, 0.050)))
 
 
 def feuille(t: Toile, graine: int, ton=0, etat="entiere") -> Champs:
@@ -247,9 +247,13 @@ def feuille(t: Toile, graine: int, ton=0, etat="entiere") -> Champs:
     al, ner, pos = _feuille(X, Y, R, 0.7 / t.densite)
     s, c = TONS[ton]
     n = t.fbm(0.03, 4, 2)
-    co = mele(s, c, np.clip(0.25 + 0.55 * pos + 0.5 * n, 0, 1))
-    co = mele(co, c * 1.25 + 0.05, 0.55 * ner)
-    co = mele(co, coul(0.050, 0.022, 0.012), 0.8 * lisse(t.fbm(0.012, 3, 5), 0.42, 0.62) + 0.55 * lisse(pos + 0.25 * n, 0.86, 1.02))
+    fin = t.fbm(0.0045, 3, 11)
+    co = mele(s, c, np.clip(0.25 + 0.45 * pos + 0.55 * n + 0.22 * fin, 0, 1))
+    autre = TONS[(ton + 1) % 3][1]                                                                            # la sève se retire par plages : l'orange ou le brun gagne entre les nervures
+    co = mele(co, autre, 0.55 * lisse(t.fbm(0.020, 4, 12) + 0.35 * fin - 0.6 * ner, 0.16, 0.56))
+    co = mele(co, c * 1.10 + coul(0.050, 0.030, 0.014), 0.42 * ner)
+    bord = 1 - lisse(flou(al, 0.0016 * t.densite), 0.55, 0.98)                                                # le tour sèche le premier
+    co = mele(co, coul(0.060, 0.028, 0.016), np.clip(0.75 * lisse(t.fbm(0.010, 4, 5), 0.30, 0.60) + 0.60 * lisse(pos + 0.30 * n, 0.84, 1.04) + 0.55 * bord * (0.6 + 0.6 * n), 0, 0.92))
     if etat == "dechiree":
         f1, _, ident = t.cellules(0.017, 6, 0.95)
         f1 = f1 * (1 + 0.5 * t.fbm(0.006, 2, 7))
@@ -263,8 +267,9 @@ def feuille(t: Toile, graine: int, ton=0, etat="entiere") -> Champs:
         reste = lisse(t.fbm(0.022, 3, 7), 0.05, 0.35)
         al = al * np.clip(ner * 1.4 + 0.85 * maille + reste * 0.9, 0, 1)
         co = mele(coul(0.110, 0.062, 0.030), coul(0.260, 0.170, 0.085), np.clip(0.3 + ner + 0.4 * n, 0, 1))
-    rel = 0.0010 * ner - 0.0010 * n * pos
-    return Champs(rel, co, np.full_like(rel, 0.55), 0.0, al, None)
+    cloque = t.fbm(0.0030, 2, 13)                                                                             # le limbe gaufre entre les petites nervures
+    rel = 0.0007 * ner - 0.0008 * n * pos + 0.00016 * cloque
+    return Champs(rel, co, np.clip(0.58 - 0.10 * fin - 0.12 * ner, 0.3, 0.85), 0.0, al, None)
 
 
 def feuilles_sol(t: Toile, graine: int, n=27) -> Champs:
@@ -520,8 +525,9 @@ def coquille(t: Toile, graine: int) -> Champs:
     cote = onde ** 0.75
     c = mele(coul(0.470, 0.375, 0.280), coul(0.600, 0.520, 0.420), np.clip(0.5 + 0.55 * n1, 0, 1))
     flamme = lisse(n3 + 0.55 * t.fbm((0.05, 0.030), 3, 6) + 0.35 * yy, 0.10, 0.62)                          # taches brunes qui suivent les côtes
-    c = mele(c, mele(coul(0.300, 0.115, 0.062), coul(0.190, 0.066, 0.040), yy), 0.78 * flamme)
-    c = mele(c, coul(0.640, 0.560, 0.470), 0.50 * (1 - lisse(yy, 0.02, 0.26)))
+    c = mele(c, mele(coul(0.395, 0.215, 0.140), coul(0.300, 0.140, 0.090), yy), 0.46 * flamme)               # roulée par la mer, puis blanchie au soleil : il ne reste qu'un souvenir de ses flammes
+    c = mele(c, coul(0.660, 0.600, 0.515), 0.55 * (1 - lisse(yy, 0.02, 0.26)))
+    c = mele(c, coul(0.690, 0.650, 0.580), 0.55 * lisse(t.fbm(0.030, 4, 7), 0.05, 0.55))                     # craie
     ph = 15.0 * yy ** 1.3 + 0.30 * n1                                                                       # les arrêts d'hiver : de fines marches, jamais deux pareilles
     f = ph - np.floor(ph)
     force = 0.35 + 0.65 * np.abs(np.sin(12.9898 * np.floor(ph)))

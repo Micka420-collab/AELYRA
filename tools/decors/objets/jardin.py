@@ -8,6 +8,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 from ..catalogue import Produit, c_boite, objet
 from ..formes import AO, MOUSSE, joint
@@ -15,6 +16,7 @@ from ..pieces import rect
 from .. import plantes as P
 from .. import terrain as T
 from .. import usages
+from ..usure import noms_zones, zones
 
 IRIS = {"a": (3, 2, 0.54), "b": (2, 1, 0.48), "c": (3, 1, 0.58), "d": (2, 0, 0.44)}              # éventails, hampes, longueur des feuilles
 LIS = {"a": (4, 3, 0.42), "b": (3, 2, 0.38), "c": (4, 2, 0.45), "d": (3, 1, 0.36)}
@@ -63,7 +65,7 @@ def touffe_lis(A, v):
     r += P.bouquet(A, brins, P.LANIERE, 27.0, P.LANIERES, 5)
     r += P.bouquet(A, P.vieilles(A, (0, 0, 0), 2, L), P.LANIERE, 22.0, P.PAILLE, 4)
     for k in range(h):
-        H = L * A.u(0.98, 1.24)
+        H = L * A.u(0.84, 1.08)
         genre = "lis_ouverte" if k < max(1, h - 1) or A.u() < 0.5 else "lis_fanee"
         fleurs = [(1.0, A.u(14, 38), 0.022, genre, A.u(0.78, 1.0), A.u(0.94, 1.10)), (0.985, A.u(20, 34), 0.040, "lis_bouton", A.u(0.5, 1.0), 0.95)]
         if A.u() < 0.55:
@@ -142,7 +144,7 @@ def _mur(A, k, lx, ly, px, py, nord) -> list:
 
 @objet("jardiniere_pierre", "Jardinière de pierre", "vivant", "Border le ponton et la rue d'une vraie plate-bande ; on s'assoit sur son bord en attendant le bateau.",
        ("quatre piliers d'angle plus hauts, à chapeau épais", "la mousse pousse où l'eau s'attarde : sous le couronnement, sur la contremarche, au pied", "le bord du devant est poli par ceux qui attendent"),
-       ("murets de blocs séparés, gardés : chaque joint est un vrai creux", "un seul volume à la pierre peinte, plat dès que le soleil rase"), tuple(JARDINIERES), 190000, 0.25)
+       ("murets de blocs séparés, gardés : chaque joint est un vrai creux", "un seul volume à la pierre peinte, plat dès que le soleil rase"), tuple(JARDINIERES), 320000, 0.25)
 def jardiniere_pierre(A, v):
     lx, ly, px, py = JARDINIERES[v]
     r = []
@@ -157,20 +159,23 @@ def jardiniere_pierre(A, v):
             r += [pose(0.0, HM - JOINT, 0.0, 0.011), pose(SAILLIE, HC, HM, 0.012, dessous=True),
                   pose(0.0, HR, HM + HC, 0.006, eclats=0).masque(MOUSSE, 0.42), pose(SAILLIE, HP, HM + HC + HR, 0.014, dessous=True)]
     r.append(A.plaque(rect(lx - 0.030, ly - 0.030), HM - 0.012, "Jardin:gres1", 0.004, teinte=0.2).deplace(z=(HM - 0.012) / 2).masque(MOUSSE, 0.60).masque(AO, 0.35))                                                                      # le mortier, au fond des joints
+    m = joint(r)
+    verte = (np.array(noms_zones()) == ("Jardin", "mousse1")).all(1)[zones(m)]
+    mousses, m = m.garde(np.flatnonzero(verte)), m.garde(np.flatnonzero(~verte))
+    pres = cKDTree(mousses.v)
     def vert(p, n):                                                     # autour de la mousse, la pierre verdit : le coussin n'est que le plus épais
-        t = usages.taches(p, 11, (0.28, 0.10, 0.035))
-        z = p[:, 2]
-        q = np.where(z < HM + 0.002, 0.58 * np.exp(-np.clip(HM - z, 0, 1) / 0.050) + 0.62 * np.exp(-np.clip(z - HB, 0, 1) / 0.070), 0.50 * np.exp(-np.abs(z - HM - HC) / 0.055))
-        return np.clip(1.3 - 1.6 * np.abs(n[:, 2]), 0, 1) * np.clip(q * (0.85 + 0.75 * t), 0, 0.80)
-    m = usages.empreint(joint(r), MOUSSE, vert, 0.030, 0.09)
+        t, z = usages.taches(p, 11, (0.28, 0.10, 0.035)), p[:, 2]
+        q = np.where(z < HM + 0.002, 0.40 * np.exp(-np.clip(HM - z, 0, 1) / 0.050) + 0.46 * np.exp(-np.clip(z - HB, 0, 1) / 0.070), 0.40 * np.exp(-np.abs(z - HM - HC) / 0.055))
+        return np.clip(np.maximum(np.clip(1.3 - 1.6 * np.abs(n[:, 2]), 0, 1) * q, 0.80 * np.exp(-pres.query(p)[0] / 0.030)) * (0.85 + 0.55 * t), 0, 0.72)
+    m = usages.empreint(m, MOUSSE, vert, 0.024, 0.09)
     bord = -ly / 2 - SAILLIE + 0.030
-    m = usages.main(m, [(-0.16 * lx, bord, HM + HC), (0.15 * lx, bord, HM + HC)], 0.115, 0.85, graine=4, pas=0.028)
+    m = usages.mains(m, [(-0.16 * lx, bord, HM + HC), (0.15 * lx, bord, HM + HC)], 0.115, 0.85, graine=4, pas=0.028)
     # la terre : bombée au milieu, tassée contre la pierre, des mottes, ce qui est tombé des fleurs
     tx, ty = lx - 2 * EP + 0.010, ly - 2 * EP + 0.010
     sol, haut = T.terre(A, tx, ty, HM + 0.052, 0.080)
     libre = lambda x, y: abs(x) > lx / 2 - px - 0.02 and abs(y) > ly / 2 - py - 0.02                     # sous un pilier
     q = [(A.u(-0.5, 0.5) * (tx - 0.03), A.u(-0.5, 0.5) * (ty - 0.03)) for _ in range(round(46 * tx * ty))]
-    r = [m, sol, T.mottes(A, [o for o in q if not libre(*o)], haut)]
+    r = [m, mousses, sol, T.mottes(A, [o for o in q if not libre(*o)], haut)]
     for k in range(round(9 * lx)):                                                                       # pétales tombés : la plupart sur la terre, quelques-uns sur la pierre
         zone, L, l = A.choix(("Jardin:tepale1", 0.046, 0.019), ("Jardin:petale1", 0.040, 0.030), ("Jardin:sepale1", 0.050, 0.038), ("Jardin:fane1", 0.044, 0.022))
         x, y = A.u(-0.5, 0.5) * (tx - 0.08), A.u(-0.5, 0.5) * (ty - 0.08)

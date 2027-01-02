@@ -136,7 +136,6 @@ def peintre(nom):
 
 def peint(planche: str, zone: str, taille: int):
     """Peint une zone et rend ses trois morceaux d'image et son relief en millimètres, avec leur place."""
-    import cv2
     from .peinture import normale, octets, srgb
     p = planches()[planche]
     f, graine, k = peintre(zone)

@@ -11,7 +11,7 @@ import numpy as np
 
 from .. import rendu as R
 from ..catalogue import _PLANCHES  # noqa: F401  (les planches sont partagées avec le catalogue)
-from ..formes import Maille, joint, masques, nettoie
+from ..formes import Maille, joint
 from ..pieces import Artisan
 
 
@@ -50,7 +50,6 @@ def maille(nom, v, f, mat, lisse=True):
 
 def eau(z, taille=400, couleur=(0.010, 0.030, 0.034), force=1.0):
     """Mer calme : une surface sombre, des rides à trois échelles."""
-    import bpy
     o = maille("eau", [(-taille, -taille, z), (taille, -taille, z), (taille, taille, z), (-taille, taille, z)], [(0, 1, 2, 3)], matiere("eau", couleur, 0.055))
     g = o.data.materials[0].node_tree
     b = g.nodes["Principled BSDF"]
@@ -91,7 +90,6 @@ def dallage(A: Artisan, mats, x0, x1, y0, y1, graine=3, z=0.0, l=0.92, p=0.58):
     k = 0
     for j, y in enumerate(np.arange(y0, y1, p)):
         for x in np.arange(x0 - (j % 2) * l / 2, x1, l):
-            o = R.objet(f"dalle_{int(r.integers(9))}", None, mats) if False else None
             i = int(r.integers(9))
             o = R.objet(f"dalle_{i}", modeles[i], mats, (x + l / 2, y + p / 2, z - 0.16 + r.normal(0, 0.0035)), 180 * int(r.integers(2)))
             o.rotation_euler[0], o.rotation_euler[1] = r.normal(0, 0.004), r.normal(0, 0.004)
@@ -144,7 +142,6 @@ def pagode(x, y, z, l, niveaux, graine=0, fenetres=True):
 
 def facade(A: Artisan, mats, x, y, cap, L=6.4, H=3.05, fenetres=((-1.9, 1.05), (0.35, 1.05)), porte=2.15):
     """Devanture de bois, fenêtres de papier éclairées, avant-toit : tout juste de quoi accrocher enseignes et lanternes. Façade vers -Y."""
-    import bpy
     r = []
     trous = [(f - w / 2, f + w / 2, 1.0, 2.2) for f, w in fenetres] + [(porte - 0.55, porte + 0.55, 0.0, 2.2)]
     xs = np.arange(-L / 2, L / 2 - 0.01, 0.20)
@@ -167,14 +164,14 @@ def facade(A: Artisan, mats, x, y, cap, L=6.4, H=3.05, fenetres=((-1.9, 1.05), (
         for u in np.linspace(z0, z1, 6)[1:-1]:
             r.append(A.poutre((a, 0.0, u), (b, 0.0, u), 0.020, 0.018, "brut", 0.002, haut=(0, -1, 0), pas=1.0))
     m = joint(r)
-    o = R.objet("facade", m, mats, (x, y, 0), cap)
+    R.objet("facade", m, mats, (x, y, 0), cap)
     c, s = math.cos(math.radians(cap)), math.sin(math.radians(cap))
     M = lambda p: (x + c * p[0] - s * p[1], y + s * p[0] + c * p[1], p[2])
     for (a, b, z0, z1) in trous:
         k = matiere("noir", (0.010, 0.008, 0.007), 0.9) if z0 == 0 else papier
         maille("ouverture", [M(q) for q in ((a, 0.012, z0), (b, 0.012, z0), (b, 0.012, z1), (a, 0.012, z1))], [(0, 1, 2, 3)], k, False)
     # avant-toit : tuiles rondes vernissées, une rangée creuse, une rangée bombée
-    n, lignes = int(L * 14 / 1.0), 26
+    lignes = 26
     X = np.linspace(-L / 2 - 0.35, L / 2 + 0.35, 6 * int((L + 0.7) / 0.17) + 1)
     T = np.linspace(0, 1, lignes)
     v = []
@@ -193,8 +190,8 @@ def facade(A: Artisan, mats, x, y, cap, L=6.4, H=3.05, fenetres=((-1.9, 1.05), (
     return M
 
 
-def ciel_couchant(vers, chaud=(1.0, 0.44, 0.14), horizon=(0.80, 0.47, 0.33), milieu=(0.33, 0.37, 0.50), haut=(0.075, 0.145, 0.310), force=0.75):
-    """Ciel du soir : l'or du côté du soleil, la brume bleue de l'autre. `vers` : direction du soleil."""
+def ciel_couchant(vers, chaud=(1.0, 0.44, 0.14), horizon=(0.80, 0.47, 0.33), milieu=(0.33, 0.37, 0.50), haut=(0.075, 0.145, 0.310), force=0.75, nuages=0.0):
+    """Ciel du soir : l'or du côté du soleil, la brume bleue de l'autre. `vers` : direction du soleil ; `nuages` : de vrais cumulus, que le bois mouillé renvoie."""
     import bpy
     w = bpy.data.worlds.new("couchant")
     bpy.context.scene.world = w
@@ -229,7 +226,45 @@ def ciel_couchant(vers, chaud=(1.0, 0.44, 0.14), horizon=(0.80, 0.47, 0.33), mil
     x3 = N("ShaderNodeMix"); x3.data_type = "RGBA"
     k = N("ShaderNodeMath"); k.operation = "MULTIPLY"; k.inputs[1].default_value = 0.42
     L(rn.outputs[0], k.inputs[0]); L(k.outputs[0], x3.inputs[0]); L(x2.outputs[2], x3.inputs[6]); x3.inputs[7].default_value = (1.25, 0.62, 0.34, 1)
-    L(x3.outputs[2], b.inputs[0]); b.inputs[1].default_value = force
+    ciel = x3.outputs[2]
+    if nuages:                                             # un plafond plat, vu en perspective ; la face tournée vers le soleil s'éclaire
+        M = lambda op, a, b=None, c=None: _calcul(g, op, a, b, c)
+        z = M("MAXIMUM", s.outputs[2], 0.0)
+        def epais(dx, dy):
+            q, n = N("ShaderNodeCombineXYZ"), N("ShaderNodeTexNoise")
+            L(M("ADD", M("DIVIDE", s.outputs[0], M("ADD", z, 0.16)), dx), q.inputs[0]); L(M("ADD", M("DIVIDE", s.outputs[1], M("ADD", z, 0.16)), dy), q.inputs[1])
+            q.inputs[2].default_value = 3.7
+            n.inputs["Scale"].default_value, n.inputs["Detail"].default_value, n.inputs["Roughness"].default_value = 1.15, 7.0, 0.56
+            L(q.outputs[0], n.inputs["Vector"])
+            return n.outputs[0]
+        la, h = epais(0.0, 0.0), np.hypot(v[0], v[1]) + 1e-6
+        clair = M("MULTIPLY_ADD", M("SUBTRACT", la, epais(0.16 * v[0] / h, 0.16 * v[1] / h)), 5.0, 0.42)
+        couvre = M("MULTIPLY", M("SMOOTHSTEP", la, 0.47, 0.62), M("SMOOTHSTEP", z, 0.015, 0.20))
+        x4, x5 = N("ShaderNodeMix"), N("ShaderNodeMix")
+        x4.data_type = x5.data_type = "RGBA"
+        x4.inputs[6].default_value, x4.inputs[7].default_value = (0.36, 0.35, 0.38, 1), (1.75, 1.42, 1.12, 1)
+        L(M("SMOOTHSTEP", clair, 0.0, 1.0), x4.inputs[0])
+        L(M("MULTIPLY", couvre, nuages), x5.inputs[0]); L(ciel, x5.inputs[6]); L(x4.outputs[2], x5.inputs[7])
+        ciel = x5.outputs[2]
+    L(ciel, b.inputs[0]); b.inputs[1].default_value = force
+
+
+def _calcul(g, op, a, b=None, c=None):
+    """Un nœud de calcul ; `SMOOTHSTEP` : montée douce de `b` à `c`."""
+    if op == "SMOOTHSTEP":
+        n = g.nodes.new("ShaderNodeMapRange")
+        n.interpolation_type = "SMOOTHSTEP"
+        g.links.new(a, n.inputs["Value"])
+        n.inputs["From Min"].default_value, n.inputs["From Max"].default_value = b, c
+        return n.outputs["Result"]
+    n = g.nodes.new("ShaderNodeMath")
+    n.operation = op
+    for i, x in enumerate((a, b, c)):
+        if x is not None and isinstance(x, (int, float, np.floating)):
+            n.inputs[i].default_value = float(x)
+        elif x is not None:
+            g.links.new(x, n.inputs[i])
+    return n.outputs[0]
 
 
 def distances(chemin, taille, loin=120.0):
