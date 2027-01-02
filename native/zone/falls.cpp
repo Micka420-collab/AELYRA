@@ -19,10 +19,10 @@ double gap(const Spot& a, const Spot& b) { return std::hypot(a.x - b.x, a.y - b.
 std::string Realm::zone_at(const Spot& at) const {
     if (host_.zone) if (std::string zone = host_.zone(at); library.zones.count(zone)) return zone;
     std::string best;
-    double near = INFINITY;
+    double least = INFINITY;
     const auto look = [&](const std::string& zone, double x, double y) {
         const double away = gap(at, {x, y, 0});
-        if (!zone.empty() && away < near) { near = away; best = zone; }
+        if (!zone.empty() && away < least) { least = away; best = zone; }
     };
     for (auto& f : fixtures_) look(f.second.zone, f.second.x, f.second.y);
     for (auto& l : lairs_) if (!l.camp.prowls()) look(l.camp.zone, l.camp.x, l.camp.y);   // une meute ne fait que passer

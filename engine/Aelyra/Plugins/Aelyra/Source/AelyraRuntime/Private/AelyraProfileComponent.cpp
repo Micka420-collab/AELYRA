@@ -1,12 +1,14 @@
 #include "AelyraProfileComponent.h"
 
 #include "AelyraBody.h"
+#include "AelyraBundleProp.h"
 #include "AelyraCombatComponent.h"
 #include "AelyraData.h"
 #include "AelyraGameMode.h"
 #include "AelyraInteractableComponent.h"
 #include "AelyraNative.h"
 #include "AelyraRealmSubsystem.h"
+#include "AelyraSettings.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Net/Core/PushModel/PushModel.h"
@@ -47,6 +49,9 @@ void UAelyraProfileComponent::GetLifetimeReplicatedProps(TArray<FLifetimePropert
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Active, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Taken, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Remains, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Bundles, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, KnotUntil, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Risk, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Week, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Outcomes, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Trades, Mine);
@@ -92,10 +97,45 @@ bool UAelyraProfileComponent::IsLocal() const
 	return Controller && Controller->IsLocalController();
 }
 
-void UAelyraProfileComponent::Attach(AAelyraBody*) { Seen = 0; }
+void UAelyraProfileComponent::Attach(AAelyraBody*) { Seen = 0, Glance = 0; }
 
-void UAelyraProfileComponent::Mirror(const aelyra::Realm& Realm)
+// Un baluchon est à tout le monde ou à une seule personne, et le danger dépend de l'endroit : une fois par seconde suffit.
+void UAelyraProfileComponent::Survey(const UAelyraRealmSubsystem& Zone, const aelyra::Hero& Hero)
 {
+	constexpr double Sight = 80;                              // mètres : au-delà, celui d'un autre ne se voit pas
+	const aelyra::Realm& Realm = *Zone.GetRealm();
+	const aelyra::Spot& Here = Realm.body(Hero.id)->at;
+	TArray<FAelyraBundle> Found;
+	for (const auto& Row : Realm.bundles())
+	{
+		const aelyra::Bundle& Left = Row.second;
+		const bool bMine = Left.owner == Hero.record->key;
+		if (!Realm.unties(Hero.id, Left) || (!bMine && FMath::Hypot(Left.at.x - Here.x, Left.at.y - Here.y) > Sight)) continue;
+		FAelyraBundle& One = Found.AddDefaulted_GetRef();
+		One.Id = Row.first;
+		One.At = ToVector(Left.at);
+		One.Until = Zone.WorldTime(Left.until);
+		One.bMine = bMine;
+		One.bOthers = Left.others;
+	}
+	if (!(Bundles == Found))
+	{
+		AELYRA_SET(Bundles, MoveTemp(Found));
+		if (IsLocal()) OnRep_Bundles();
+	}
+	const aelyra::Risk Stake = Realm.risk(Hero.id);
+	FAelyraRisk Shown;
+	Shown.bLoses = Stake.loses;
+	Shown.bOthers = Stake.others;
+	Shown.bYoung = Stake.young;
+	Shown.bSeal = Stake.loses && Stake.seals > 0;
+	Shown.Keep = float(Stake.keep);
+	AELYRA_SET(Risk, Shown);
+}
+
+void UAelyraProfileComponent::Mirror(const UAelyraRealmSubsystem& Zone)
+{
+	const aelyra::Realm& Realm = *Zone.GetRealm();
 	const AAelyraBody* Body = GetBody();
 	const aelyra::Hero* Hero = Body ? Realm.hero(Body->GetCombat()->Id) : nullptr;
 	if (!Hero) return;
@@ -181,6 +221,12 @@ void UAelyraProfileComponent::Mirror(const aelyra::Realm& Realm)
 		AELYRA_SET(Revision, int32(Record.revision));
 		if (IsLocal()) OnRep_Revision();
 	}
+	if (bFresh || Realm.now() >= Glance)
+	{
+		Glance = Realm.now() + 1;
+		Survey(Zone, *Hero);
+	}
+	AELYRA_SET(KnotUntil, Hero->knot ? Zone.WorldTime(Hero->knot_until) : 0.f);
 	const FName Now = ToName(Hero->with);
 	if (Now != With || bFresh)
 	{
@@ -246,6 +292,38 @@ void UAelyraProfileComponent::SetChoosing(bool bNow)
 }
 
 #undef AELYRA_SET
+
+// Un baluchon se voit chez qui peut le dénouer, et chez personne d'autre : pas un objet de plus à faire voyager.
+void UAelyraProfileComponent::OnRep_Bundles()
+{
+	if (!IsLocal()) return;
+	for (auto It = Tied.CreateIterator(); It; ++It)
+	{
+		const uint32 Id = It->Key;
+		if (Bundles.ContainsByPredicate([Id](const FAelyraBundle& Row) { return Row.Id == Id; })) continue;
+		if (AActor* Gone = It->Value.Get()) Gone->Destroy();
+		It.RemoveCurrent();
+	}
+	for (const FAelyraBundle& Row : Bundles)
+	{
+		if (Tied.Contains(Row.Id)) continue;
+		UClass* Chosen = GetDefault<UAelyraSettings>()->Bundle.LoadSynchronous();
+		const FTransform At(FRotator(0, (Row.Id * 137) % 360, 0), Row.At);  // jamais deux rangés pareil
+		AAelyraBundleProp* Prop = GetWorld()->SpawnActorDeferred<AAelyraBundleProp>(Chosen ? Chosen : AAelyraBundleProp::StaticClass(), At, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+		if (!Prop) continue;
+		Prop->Bundle = Row;
+		Prop->FinishSpawning(At);
+		Tied.Add(Row.Id, Prop);
+	}
+	OnChanged.Broadcast();
+}
+
+void UAelyraProfileComponent::EndPlay(const EEndPlayReason::Type Reason)
+{
+	for (const auto& Row : Tied) if (AActor* Left = Row.Value.Get()) Left->Destroy();
+	Tied.Reset();
+	Super::EndPlay(Reason);
+}
 
 void UAelyraProfileComponent::ClientReply_Implementation(const FString& Verb, bool bOk, const FString& Why, FName What) { OnReply.Broadcast(Verb, bOk, Why, What); }
 

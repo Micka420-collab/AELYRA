@@ -15,6 +15,7 @@ public:
 	virtual void ChangeName(AController* Who, const FString& Wanted, bool bNameChange) override;
 	virtual int32 GetNumPlayers() override;
 	virtual bool PlayerCanRestart_Implementation(APlayerController* Player) override;
+	virtual APawn* SpawnDefaultPawnFor_Implementation(AController* Who, AActor* Start) override;
 	virtual bool CanSpectate_Implementation(APlayerController* Viewer, APlayerState* ViewTarget) override { return false; }
 
 	// Vrai : chacun choisit son personnage avant de recevoir un corps (UAelyraProfileComponent::Enter). Faux : tous entrent avec la

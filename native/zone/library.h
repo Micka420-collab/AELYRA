@@ -68,7 +68,7 @@ struct FallRules {
     std::set<std::string> back;             // raretés qui reviennent à leur propriétaire quand le temps est passé
     std::string seal;                       // objet qui se brise à la place du reste
     int open = 0;                           // baluchons qui attendent une même personne, au plus
-    double untie = 0, calm = 0, near = 0, linger = 0;
+    double untie = 0, calm = 0, reach = 0, linger = 0;
 };
 
 // Objet posé dans une zone. `key` est son nom stable, le même pour tous les joueurs.

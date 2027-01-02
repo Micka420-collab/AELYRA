@@ -1,7 +1,7 @@
 # Tomber, revenir, appeler à l'aide
 
 Règles : `tools/estate/falls.py`, `tools/estate/flares.py`. Réglages : `design/data/falls.json`. Essais : `tests/estate/test_falls.py`.
-Tout tourne en Python avec des joueurs artificiels. Rien de cette page n'est encore dans Unreal ni dans le serveur multijoueur.
+Tout tourne en Python avec des joueurs artificiels. Les chutes, le baluchon et la déconnexion en plein combat sont aussi dans le serveur de zone en C++ et dans Unreal ([JEU_UNREAL.md](JEU_UNREAL.md)) ; les fusées, les donjons et le serveur multijoueur ne les ont pas encore.
 
 ## Tomber
 

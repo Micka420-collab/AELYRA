@@ -8,7 +8,8 @@
 #include "AelyraProfileComponent.generated.h"
 
 class AAelyraBody;
-namespace aelyra { class Realm; struct Ability; struct Stats; struct StoryState; struct StoryWorld; }
+class UAelyraRealmSubsystem;
+namespace aelyra { struct Ability; struct Hero; struct Stats; struct StoryState; struct StoryWorld; }
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAelyraProfileSignature);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FAelyraReplySignature, const FString&, Verb, bool, bOk, const FString&, Why, FName, What);
@@ -37,6 +38,11 @@ public:
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraActiveQuest> Active;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FName> Taken;      // butins uniques déjà ramassés
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraRemains> Remains;
+	// Baluchons que cette personne peut dénouer : les siens où qu'ils soient, ceux des autres quand elle en est proche.
+	UPROPERTY(ReplicatedUsing = OnRep_Bundles, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraBundle> Bundles;
+	// Heure où cède le nœud que ses mains défont. Zéro : elles sont libres.
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") float KnotUntil = 0;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FAelyraRisk Risk;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int32 Week = 0;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraOutcome> Outcomes;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraTrade> Trades;
@@ -82,14 +88,17 @@ public:
 
 	// -- appelé par le moteur de zone, sur le serveur
 	void Attach(AAelyraBody* Body);
-	void Mirror(const aelyra::Realm& Realm);
+	void Mirror(const UAelyraRealmSubsystem& Zone);
 	void Tell(const FAelyraCue& Cue) { Cues.Add(Cue); }
 	void Answer(const FString& Verb, bool bOk, const FString& Why, FName What) { ClientReply(Verb, bOk, Why, What); }
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 private:
 	uint32 Seen = 0;
+	double Glance = 0;                                         // serveur : prochain coup d'œil aux baluchons et au danger d'ici
+	TMap<uint32, TWeakObjectPtr<AActor>> Tied;                // là où il y a un écran : le baluchon que l'on voit, pour chacun
 	TArray<FAelyraCue> Cues;
 	mutable TSharedPtr<aelyra::Stats> Skills;                 // techniques chiffrées avec rangs et équipement
 	mutable int32 SkillsRevision = -1;
@@ -100,6 +109,8 @@ private:
 	UFUNCTION(Server, Reliable, WithValidation) void ServerEnter(const FString& Founder, const FString& ChosenVoie, const FString& Name, const TArray<uint8>& Look);
 	UFUNCTION(Client, Reliable) void ClientReply(const FString& Verb, bool bOk, const FString& Why, FName What);
 	UFUNCTION(Client, Reliable) void ClientCues(const TArray<FAelyraCue>& Batch);
+	void Survey(const UAelyraRealmSubsystem& Zone, const aelyra::Hero& Hero);
+	UFUNCTION() void OnRep_Bundles();
 	UFUNCTION() void OnRep_Revision();
 	UFUNCTION() void OnRep_With(FName Before);
 	UFUNCTION() void OnRep_Talk();

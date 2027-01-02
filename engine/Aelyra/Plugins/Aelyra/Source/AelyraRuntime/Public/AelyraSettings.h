@@ -3,6 +3,7 @@
 #include "Engine/DeveloperSettings.h"
 #include "AelyraSettings.generated.h"
 
+class AAelyraBundleProp;
 class AAelyraCreature;
 class UActorComponent;
 class UAelyraPresentation;
@@ -45,4 +46,6 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Présentation") TSoftObjectPtr<UAelyraPresentation> Presentation;
 	// Ajouté à chaque corps, là où il y a un écran : il écoute les gestes, les états et les sols du corps et en montre les effets.
 	UPROPERTY(Config, EditAnywhere, Category = "Présentation") TSoftClassPtr<UActorComponent> Effects;
+	// Ce que l'on voit d'un baluchon laissé au sol. Vide : des volumes simples.
+	UPROPERTY(Config, EditAnywhere, Category = "Présentation") TSoftClassPtr<AAelyraBundleProp> Bundle;
 };

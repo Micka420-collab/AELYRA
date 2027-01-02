@@ -9,6 +9,8 @@
 #include "AelyraRealmSubsystem.h"
 #include "GameFramework/PlayerController.h"
 
+#define LOCTEXT_NAMESPACE "Aelyra"
+
 using namespace AelyraNative;
 
 UAelyraFocusComponent::UAelyraFocusComponent()
@@ -53,6 +55,10 @@ FAelyraFocus UAelyraFocusComponent::Search() const
 	const auto Rest = Data->rules.kinds.find("remains");
 	for (const FAelyraRemains& Left : Profile->Remains)
 		Offer(FString::Printf(TEXT("r:%u"), Left.Id), Left.At, Rest == Data->rules.kinds.end() ? 0 : Rest->second.radius * Meter, "remains", FAelyraData::CreatureName(Left.Creature), nullptr);
+	// Les mains déjà sur un nœud n'en prennent pas un autre.
+	if (Profile->KnotUntil > 0) return Best;
+	for (const FAelyraBundle& Left : Profile->Bundles)
+		Offer(FString::Printf(TEXT("k:%u"), Left.Id), Left.At, Data->falls.reach * Meter, "bundle", Left.bMine ? LOCTEXT("MyBundle", "Ton baluchon") : LOCTEXT("TheirBundle", "Le baluchon d’un autre"), nullptr);
 	return Best;
 }
 
@@ -66,3 +72,5 @@ void UAelyraFocusComponent::TickComponent(float DeltaTime, ELevelTick TickType, 
 	Current = Fresh;
 	if (bNew) OnFocus.Broadcast(Current);
 }
+
+#undef LOCTEXT_NAMESPACE

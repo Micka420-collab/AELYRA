@@ -2,6 +2,7 @@
 
 #include "AelyraCameraArm.h"
 #include "AelyraCombatComponent.h"
+#include "AelyraMovementComponent.h"
 #include "AelyraNative.h"
 #include "AelyraProfileComponent.h"
 #include "AelyraRealmSubsystem.h"
@@ -38,6 +39,7 @@ void AAelyraCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 	FDoRepLifetimeParams All;
 	All.bIsPushBased = true;
 	DOREPLIFETIME_WITH_PARAMS_FAST(AAelyraCharacter, Guise, All);
+	DOREPLIFETIME_WITH_PARAMS_FAST(AAelyraCharacter, Absent, All);
 }
 
 void AAelyraCharacter::BeginPlay()
@@ -94,7 +96,7 @@ void AAelyraCharacter::Enter()
 {
 	UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(this);
 	UAelyraProfileComponent* Profile = GetController() ? GetController()->FindComponentByClass<UAelyraProfileComponent>() : nullptr;
-	if (!Zone || !Profile || GetCombat()->Id) return;
+	if (!Zone || !Profile || Zone->Reclaim(this, Profile) || GetCombat()->Id) return;
 	FString Why;
 	if (Zone->Join(this, Profile->Sheet, Profile, Why)) return;
 	UE_LOG(LogAelyra, Warning, TEXT("%s n'entre pas dans la zone : %s"), *GetNameSafe(GetController()), *Why);
@@ -106,9 +108,18 @@ void AAelyraCharacter::Quit()
 	if (UAelyraRealmSubsystem* Zone = HasAuthority() ? UAelyraRealmSubsystem::Get(this) : nullptr) Zone->Leave(this);
 }
 
+// Sans connexion, un corps garde son poids : il finit sa chute et l'élan qu'il subissait.
+void AAelyraCharacter::SetAbsent(const FString& Name)
+{
+	if (Absent == Name) return;
+	Absent = Name;
+	MARK_PROPERTY_DIRTY_FROM_NAME(AAelyraCharacter, Absent, this);
+	GetCharacterMovement()->bRunPhysicsWithNoController = IsAbsent();
+}
+
 void AAelyraCharacter::UnPossessed()
 {
-	Quit();
+	if (const UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(this); !Zone || !Zone->IsAbandoned(this)) Quit();
 	Super::UnPossessed();
 }
 
@@ -125,4 +136,8 @@ void AAelyraCharacter::FellOutOfWorld(const UDamageType& Cause)
 	if (!Zone || !Zone->Rescue(this)) Super::FellOutOfWorld(Cause);
 }
 
-FText AAelyraCharacter::Title() const { return GetPlayerState() ? FText::FromString(GetPlayerState()->GetPlayerName()) : Super::Title(); }
+FText AAelyraCharacter::Title() const
+{
+	if (IsAbsent()) return FText::Format(NSLOCTEXT("Aelyra", "Absent", "{0} (absent)"), FText::FromString(Absent));
+	return GetPlayerState() ? FText::FromString(GetPlayerState()->GetPlayerName()) : Super::Title();
+}

@@ -1658,7 +1658,7 @@ bool Realm::reachable(Id id, const std::string& target, std::string* why) const 
         auto it = bundles_.find(bundle);
         if (it == bundles_.end() || !unties(id, it->second)) return fail("Il n’y a rien ici pour toi");
         at = it->second.at;
-        radius = library.falls.near;
+        radius = library.falls.reach;
     } else if (Id corpse = remains_id(target)) {
         auto it = remains_.find(corpse);
         if (it == remains_.end()) return fail("Il n’y a plus rien ici");
