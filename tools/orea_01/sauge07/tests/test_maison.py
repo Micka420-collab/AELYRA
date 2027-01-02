@@ -213,6 +213,27 @@ class UsureCommune(unittest.TestCase):
         self.assertEqual(re.findall(r"\bP\b", suite), [])
 
 
+class Bibliotheque(unittest.TestCase):
+    def test_les_livres_tiennent_dans_leur_rayon(self):
+        """Rangés par une main et non par une règle : de travers, mais ni l'un dans l'autre, ni hors du rayon."""
+        x0, y0 = next(p[1:3] for p in maison.POSES if p[0] == "Bibliotheque")
+        rayons = {}
+        for nom, x, y, z, lacet, _ in maison.POSES:
+            if nom.startswith(("Livre", "PileLivres")) and abs(x - x0) < .3 and abs(y - y0) < 1.2 and z < 1.40:
+                P = maison.toile(nom).tout()[0] @ maison.tourne((0, 0, 1), float(np.radians(lacet))).T
+                ancre = min((v[0] for k, v in maison.toile("Bibliotheque").ancres.items() if k.startswith("rayon_")), key=lambda a: abs(y0 - a[0] - y) + 3 * abs(a[2] - z))
+                rayons.setdefault(tuple(ancre), []).append((y + P[:, 1].min(), y + P[:, 1].max(), lacet))
+        self.assertEqual(len(rayons), 9)
+        self.assertGreater(sum(map(len, rayons.values())), 70)
+        for ancre, livres in rayons.items():
+            livres.sort()
+            milieu = y0 - ancre[0]
+            self.assertGreater(livres[0][0], milieu - .36), self.assertLess(livres[-1][1], milieu + .36)
+            for a, b in zip(livres, livres[1:]):
+                self.assertGreater(b[0] - a[1], -.008)
+            self.assertGreater(len({l[2] for l in livres}), 1, "une rangée au cordeau ne vit pas")
+
+
 class Plan(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

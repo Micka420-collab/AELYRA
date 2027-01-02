@@ -260,7 +260,7 @@ def Rosace():
             carreau(t, FACADE, [pt(x, r0) for x in np.linspace(a1, a0, arc + 1)] + [pt(x, r1) for x in np.linspace(a0, a1, arc + 1)], d, m, lueur=lueur)
             plomb(t, FACADE, pt(a0, r0), pt(a0, r1), d, .011, .016, "Laiton")
     for q, l in zip(R, (.018, .014, .018, .014, .018, .022)):
-        tube(t, [FACADE(*pt(x, q), d) for x in np.linspace(0, TAU, 65)[:-1]], 1, "Laiton", plat=(l, .019), haut=FACADE.n, ferme=True, use=.34, sale=.34)
+        tube(t, [FACADE(*pt(x, q), d) for x in np.linspace(0, TAU, 65)[:-1]], 1, "Laiton", plat=(l, .019), haut=FACADE.n, ferme=True, use=.5, sale=.12)
     carreau(t, FACADE, [pt(x, R[0]) for x in np.linspace(0, TAU, 21)[:-1]], d, "VerreAmbre", lueur=.5)
     for cote in (1, -1):                                                                          # rose des vents, devant et derrière le vitrage
         for k in range(8):

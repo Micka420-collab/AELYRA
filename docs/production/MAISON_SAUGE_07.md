@@ -62,6 +62,16 @@ blender -b --factory-startup -P tools/orea_01/sauge07/fabrique.py -- DOSSIER
 
 `python tools/orea_01/sauge07/tests/test_regard.py`, avec Blender ou son module `bpy`, regarde ensuite chaque pièce de partout, 24 000 regards par pièce, comme Unreal la montre : une face vue de dos n'y existe pas. Aucune pièce ne doit perdre plus de deux regards sur mille, sauf ce qui repose sur le sol, s'appuie au mur ou se cache dans la maison (la liste et ses raisons sont dans l'essai). Il a trouvé ce que le premier contrôle laissait passer : douze consoles sculptées, des étoiles de laiton et le dessous des ardoises qui débordent. La CI n'a pas Blender et saute cet essai.
 
+`python tools/orea_01/sauge07/tests/test_import.py` rejoue l'entrée dans Unreal sur un moteur feint (`moteur_feint.py`). Toute l'importation court jusqu'au bout, et l'essai vérifie que :
+
+- chaque réglage d'une matière est bien lu par sa matière maîtresse, car Unreal accepte sans un mot un réglage qui ne sert à rien ;
+- seuls les modèles dont le fichier a changé sont importés de nouveau, tous quand la façon de les importer change, et celui qui change de matières repart de zéro ;
+- une pièce refaite à neuf entraîne la maison et sa carte : aucun blueprint ne garde un trou à sa place ;
+- la marche du héros dit vrai : un mur sur son chemin est une erreur, une porte close qui le laisse passer aussi ;
+- un fichier abîmé, ou une autre copie de travail, arrête tout avant le premier import ;
+- chaque nuance écrite en HLSL se compile, si `glslangValidator` est installé ;
+- la flamme d'une lanterne éclaire au loin comme une vraie, sans blanchir la paroi qui la touche.
+
 `controle.py MODULE:PIECE` cherche aussi les morceaux qui flottent. Il ne voit pas deux étoffes qui se croisent : cela se regarde en image.
 
 ## Essais dans Unreal
@@ -108,4 +118,4 @@ Les onze jeux de matières viennent de Poly Haven, sous CC0. Auteurs, adresses, 
 ## Limites connues
 
 - Les flammes sont des volumes simples ; leur mouvement vient de la matière dans Unreal.
-- La maison pèse environ trois millions de triangles, pensés pour Nanite. Sans Nanite, il faudra des versions allégées.
+- La maison pèse environ 4,1 millions de triangles en 145 pièces, pensés pour Nanite. Sans Nanite, il faudra des versions allégées.

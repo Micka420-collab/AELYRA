@@ -7,6 +7,7 @@ Dans l'éditeur de la copie de travail, hors jeu, avec le dossier produit par fa
 Étapes, dans l'ordre : textures matieres modeles maison carte vues finitions jeu. Sans choix, tout sauf les trois dernières, qui prennent la main sur l'éditeur.
 Tout est créé sous /Game/Orea/Maisons/Sauge07 ; rien d'autre n'est modifié, enregistré ni supprimé, et L_Quai n'est jamais ouverte.
 Un fichier dont l'empreinte diffère de kit.json est refusé avant l'import. Le bilan est écrit dans Saved/Sauge07/bilan.json."""
+import ast
 import hashlib
 import importlib
 import json
@@ -24,7 +25,7 @@ if str(ICI) not in sys.path:
 PROJET = "AelyraOrea-Claude"
 DOSSIER = "/Game/Orea/Maisons/Sauge07"
 MODELES, CARTE = DOSSIER + "/Modeles", DOSSIER + "/L_EssaiSauge07"
-SOURCE = "Sauge07_Source"                                         # l'étiquette d'un modèle importé : l'empreinte du fichier dont il vient
+SOURCE = "Sauge07_Source"                                         # l'étiquette d'un modèle importé : l'empreinte du fichier dont il vient et des réglages qu'il a reçus
 INTERCHANGE = "Interchange.FeatureFlags.Import.FBX"
 ETAPES = ("textures", "matieres", "modeles", "suite", "maison", "carte", "vues", "finitions", "jeu", "marche")
 ACTEURS = {                                                       # blueprint -> groupes de pose
@@ -34,11 +35,17 @@ ACTEURS = {                                                       # blueprint ->
 }
 # Vues : œil et cible en mètres dans le repère de la maison, focale en millimètres, décalage d'exposition.
 VUES = {
+    "affiche": ((2.3, -11.6, 1.75), (-.55, 0, 2.3), 25.5, 0.),
     "cible": ((2.5, -10.3, 1.70), (-.35, 0, 1.92), 25.5, 0.), "face": ((0, -12.5, 1.35), (0, 0, 2.6), 35, 0.), "porte": ((-1.5, -3.9, 1.35), (.2, 0, 1.45), 35, 0.),
     "rosace": ((.9, -3.8, 3.3), (0, 0, 4.1), 45, 0.), "baie": ((3.9, -2.7, 1.5), (3.1, 0, 1.5), 38, 0.), "toit": ((7.5, -7.5, 7.5), (0, 2.5, 4.0), 35, 0.),
     "dos": ((7.5, 15, 2.2), (0, 7, 2.6), 32, 0.), "dedans": ((3.9, .55, 1.62), (-2.2, 5.4, 1.35), 20, 1.2), "foyer": ((-1.2, 4.4, 1.4), (-1.9, 7.2, 1.2), 28, 1.2),
     "etage": ((1.2, 7.1, 4.35), (-1.8, 1.5, 3.2), 20, 1.2), "poele": ((.7, 2.6, 1.62), (-3.3, 1.5, 1.35), 22, 1.2), "alcove": ((1.2, 2.9, 1.62), (3.6, 5.2, 1.3), 20, 1.2),
 }
+# Ce que l'image à viser montre autour de la maison : des modèles d'autres fils, déjà dans le projet, posés dans notre seule carte d'essai. Absent, un voisin est passé sous silence.
+VOISINS = (                                                       # nom, ressource, place en mètres, lacet, échelle
+    ("Erable", "/Game/Orea/Promenade/ErableVeilleur/ErableVeilleur", (6.2, -5.5, -.5), 200, 1.),
+)
+PRISE = (2880, 1620)
 lib = u.EditorAssetLibrary
 bilan = {"termine": False, "etapes": [], "erreurs": [], "avertissements": []}
 
@@ -219,27 +226,40 @@ def fentes_de(maille):
     return [str(x.material_slot_name).removeprefix("M_Sauge07_") for x in maille.static_materials]
 
 
-def pareil(nom, m, habits):
-    """Le modèle déjà dans le projet est-il celui du kit ? Même fichier, mêmes matières : il n'y a rien à refaire."""
+def facon():
+    """Comment un modèle s'importe et se règle, lu dans le code lui-même, commentaires à part : y changer un nombre refait tous les modèles, sans que personne ait à y penser."""
+    return "".join(ast.dump(f) for f in ast.parse((ICI / "unreal_maison.py").read_text("utf-8")).body if getattr(f, "name", "") in ("options_fbx", "modeles"))
+
+
+def etiquette(m, table, code):
+    plante = any(table["matieres"][x]["genre"] == "feuille" for x in m["matieres"])
+    return hashlib.sha256(f"{m['sha256']}|{m['nanite']}|{plante}|{code}".encode()).hexdigest()
+
+
+def pareil(nom, m, habits, marque):
+    """Le modèle déjà dans le projet est-il celui du kit ? Même fichier, mêmes réglages, mêmes matières : il n'y a rien à refaire."""
     chemin = f"{MODELES}/SM_Sauge07_{nom}"
     if not lib.does_asset_exist(chemin):
         return False
     maille = u.load_asset(chemin)
-    return (lib.get_metadata_tag(maille, SOURCE) == m["sha256"] and fentes_de(maille) == m["matieres"]
+    return (lib.get_metadata_tag(maille, SOURCE) == marque and fentes_de(maille) == m["matieres"]
             and [x.material_interface.get_name() if x.material_interface else "" for x in maille.static_materials] == habits)
 
 
 def modeles(src, kit, mat, suite=False):
     """Importe puis règle chaque modèle. Ceux qui n'ont pas changé depuis le dernier import sont laissés : dix minutes de gagnées quand une seule pièce bouge.
-    « suite » reprend un import interrompu dans le même éditeur : seuls les modèles pas encore enregistrés sont réglés."""
+    « suite » reprend un import interrompu dans le même éditeur : seuls les modèles pas encore enregistrés sont réglés.
+    Rend les pièces effacées puis refaites : les blueprints déjà bâtis tenaient l'ancienne, et montrent maintenant un trou."""
     table = json.loads((ICI / "matieres.json").read_text("utf-8"))
     habits = {nom: [f"MI_Sauge07_{f}{lieu_de(table, f, m['lieu'])}" for f in m["matieres"]] for nom, m in kit["modeles"].items()}
+    code = facon()
+    marques = {nom: etiquette(m, table, code) for nom, m in kit["modeles"].items()}
     sales = {str(p.get_name()) for p in u.EditorLoadingAndSavingUtils.get_dirty_content_packages()}
-    garde = set() if suite else {nom for nom, m in kit["modeles"].items() if pareil(nom, m, habits[nom])}
+    garde = set() if suite else {nom for nom, m in kit["modeles"].items() if pareil(nom, m, habits[nom], marques[nom])}
     if not suite:
         importe_fbx(src, kit, [nom for nom in kit["modeles"] if nom not in garde])
     sms = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
-    total = 0
+    total, refaits = 0, []
     for nom, m in kit["modeles"].items():
         maille = u.load_asset(f"{MODELES}/SM_Sauge07_{nom}")
         if maille is None:
@@ -250,6 +270,7 @@ def modeles(src, kit, mat, suite=False):
         if fentes_de(maille) != m["matieres"]:                           # un réimport garde les noms des anciennes matières : la pièce qui en change repart de zéro
             maille = None
             lib.delete_asset(f"{MODELES}/SM_Sauge07_{nom}")
+            refaits.append(nom)
             importe_fbx(src, kit, [nom])
             maille, sales = u.load_asset(f"{MODELES}/SM_Sauge07_{nom}"), sales | {f"{MODELES}/SM_Sauge07_{nom}"}
         if suite and f"{MODELES}/SM_Sauge07_{nom}" not in sales:
@@ -279,11 +300,12 @@ def modeles(src, kit, mat, suite=False):
         for k, v in dict(recompute_normals=False, recompute_tangents=True, use_mikk_t_space=True, generate_lightmap_u_vs=False, use_full_precision_u_vs=True, remove_degenerates=False).items():
             reglages.set_editor_property(k, v)
         sms.set_lod_build_settings(maille, 0, reglages)
-        lib.set_metadata_tag(maille, SOURCE, m["sha256"])
+        lib.set_metadata_tag(maille, SOURCE, marques[nom])
         mat.enregistre(maille)
     sx, sy = signes(kit)
     bilan["signes"], bilan["triangles_source"] = [sx, sy], total
     note(f"{len(kit['modeles'])} modèles, dont {len(garde)} inchangés, {total} triangles de départ, axes {sx} {sy}")
+    return refaits
 
 
 # -- assemblage ----------------------------------------------------------------------------------------------------------------
@@ -360,9 +382,12 @@ def eclat(l):
     de sa portée pour un feu, plus près pour une flamme seule, et reste sage en deçà. Le jour des croisées, large et froid, garde le carré inverse."""
     if l["nom"].startswith("Jour"):
         return dict(intensity_units=u.LightUnits.CANDELAS, intensity=l["candelas"], specular_scale=.35)
+    if l["nom"].startswith("Reflet"):                                      # la traînée d'or des lanternes sur les planches mouillées
+        return dict(intensity_units=u.LightUnits.CANDELAS, intensity=l["candelas"], diffuse_scale=0., specular_scale=1.)
+    brille = .06 if l["ombre"] else .3                                     # un feu, large comme son âtre, blanchirait les vitrines
     x, portee = .25 if l["ombre"] else .18, l["portee_cm"] / 100
     n = math.log(.25) / math.log((1 - 4 * x * x) / (1 - x * x))
-    return dict(use_inverse_squared_falloff=False, intensity_units=u.LightUnits.UNITLESS, light_falloff_exponent=n, intensity=l["candelas"] / (x * portee) ** 2 / (1 - x * x) ** n, specular_scale=.35)
+    return dict(use_inverse_squared_falloff=False, intensity_units=u.LightUnits.UNITLESS, light_falloff_exponent=n, intensity=l["candelas"] / (x * portee) ** 2 / (1 - x * x) ** n, specular_scale=brille)
 
 
 def maison(kit, s):
@@ -456,19 +481,25 @@ def carte(kit, s, mat):
     a = pose(u.load_asset(f"{MODELES}/SM_Sauge07_Porte"), "Porte", lieu_ue(porte[1:4], s), u.Rotator(yaw=porte[4] * s[0] * s[1]), "Porte_EssaiSauge07", "Battant=96,0")
     a.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
     pose(u.load_asset(f"{MODELES}/SM_Sauge07_Ponton"), "Ponton")
+    for nom, chemin, ou, lacet, grand in VOISINS:
+        if lib.does_asset_exist(chemin):
+            a = pose(u.load_asset(chemin), nom, lieu_ue(ou, s), u.Rotator(yaw=lacet * s[0] * s[1]), "Voisin")
+            a.set_actor_scale3d(u.Vector(grand, grand, grand))
     # Le soleil se lève à gauche, un peu devant la rue, comme sur l'image à viser : il rase la façade, et le moindre coup de truelle prend son ombre.
-    d = u.Vector(s[0] * .87, s[1] * .24, -.26)
+    d = u.Vector(s[0] * .94, s[1] * .14, -.24)
     soleil = pose(u.DirectionalLight, "Soleil", u.Vector(0, 0, 900), u.MathLibrary.make_rot_from_x(d))
     c = soleil.light_component
     c.set_mobility(u.ComponentMobility.MOVABLE)
-    regle(c, intensity=3.4, use_temperature=False, light_color=u.Color(r=255, g=230, b=200), light_source_angle=6., atmosphere_sun_light=True, volumetric_scattering_intensity=1.)   # la force relevée dans L_Quai, un disque élargi par la brume du matin
-    pose(u.SkyAtmosphere, "Atmosphere")
+    regle(c, intensity=2.8, use_temperature=False, light_color=u.Color(r=255, g=232, b=206), light_source_angle=6., atmosphere_sun_light=True, volumetric_scattering_intensity=1.)   # la force relevée dans L_Quai, un disque élargi par la brume du matin
+    air = pose(u.SkyAtmosphere, "Atmosphere")
+    regle(air.get_component_by_class(u.SkyAtmosphereComponent), sky_luminance_factor=u.LinearColor(1.5, 1.4, 1.32, 1))
     ciel = pose(u.SkyLight, "Ciel", u.Vector(0, 0, 1200))
     ciel.light_component.set_mobility(u.ComponentMobility.MOVABLE)
-    regle(ciel.light_component, real_time_capture=True, intensity=3.4)
+    regle(ciel.light_component, real_time_capture=True, intensity=3.2)
     pose(u.VolumetricCloud, "Nuages")
     brume = pose(u.ExponentialHeightFog, "Brume", u.Vector(0, 0, -80))
-    regle(brume.component, fog_density=.0126, fog_height_falloff=.10, fog_inscattering_luminance=u.LinearColor(.285, .406, .566, 1))
+    regle(brume.component, fog_density=.016, fog_height_falloff=.08, fog_inscattering_luminance=u.LinearColor(.36, .42, .56, 1), directional_inscattering_luminance=u.LinearColor(2.4, 1.6, 1.05, 1),
+          directional_inscattering_exponent=5., directional_inscattering_start_distance=1500.)
     mer = pose(u.load_asset("/Engine/BasicShapes/Plane"), "Mer", u.Vector(0, 0, -190))
     mer.set_actor_scale3d(u.Vector(4000, 4000, 1))
     mer.static_mesh_component.set_material(0, matiere_mer(mat))
@@ -623,7 +654,7 @@ def camera(nom):
 
 
 def vues(noms=None, suffixe=""):
-    """Captures de l'éditeur, en 1920 × 1080, depuis les caméras de la carte.
+    """Captures de l'éditeur depuis les caméras de la carte, plus grandes que l'écran : réduites ensuite, elles perdent leur grain et leurs escaliers.
 
     Après un saut de caméra, Nanite n'a pas encore lu ce qu'elle voit : plantes en miettes, planches absentes. La fenêtre va donc d'abord sur place,
     une première image est prise et jetée, et seule la suivante compte."""
@@ -635,7 +666,7 @@ def vues(noms=None, suffixe=""):
         u.get_editor_subsystem(u.UnrealEditorSubsystem).set_level_viewport_camera_info(c.get_actor_location(), c.get_actor_rotation())
 
     def prend(n, f):
-        u.AutomationLibrary.take_high_res_screenshot(1920, 1080, str(d / f), camera(n))
+        u.AutomationLibrary.take_high_res_screenshot(*PRISE, str(d / f), camera(n))
 
     pas = [("attendre", 4.)]
     for n in noms or VUES:
@@ -730,7 +761,10 @@ def main(chemin, choix=()):
         if "matieres" in choix:
             matieres(kit, mat)
         if "modeles" in choix or "suite" in choix:
-            modeles(src, kit, mat, "suite" in choix)
+            refaits = modeles(src, kit, mat, "suite" in choix)
+            if refaits and not {"maison", "carte"} <= set(choix):
+                note("Pièces refaites à neuf, la maison et sa carte suivent : " + ", ".join(refaits))
+                choix = (*choix, "maison", "carte")
         s = signes(kit) if {"modeles", "maison", "carte", "marche"} & set(choix) else None
         if "maison" in choix:
             entier(kit)
@@ -742,11 +776,11 @@ def main(chemin, choix=()):
             ouverte()
             eveille()
         if "vues" in choix:
-            suite += [(averse, mat, 1.)] + vues() + [(averse, mat, 0.)]
+            suite += [(averse, mat, .4)] + vues() + [(averse, mat, 0.)]       # il vient de pleuvoir : les murs sèchent, le ponton brille encore
         if "finitions" in choix:
             suite += finitions()
         if "jeu" in choix:
-            suite += [(averse, mat, 1.)] + joue() + [(averse, mat, 0.)]
+            suite += [(averse, mat, .4)] + joue() + [(averse, mat, 0.)]
         if "marche" in choix:
             suite += marche(kit, s)
         if suite:

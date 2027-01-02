@@ -1473,7 +1473,7 @@ def LierrePoteau():
         mats = source.M[k:k + len(f)]
         k, depart, debut = k + len(f), depart + len(p), depart
         if set(mats) & {"Lierre", "LierreJeune", "FeuilleMorte"}:
-            if h() < .79:                                                # peu de feuilles : on suit le bois des tiges jusqu'au toit
+            if h() < .64:                                                # le bois des tiges se devine encore, jusqu'au toit
                 continue
             if h() < .2:
                 mats = ["LierreJeune" if q == "Lierre" else q for q in mats]

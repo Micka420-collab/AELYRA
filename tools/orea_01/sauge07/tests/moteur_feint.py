@@ -196,7 +196,11 @@ class _Sous(Objet):
     """Les composants d'un blueprint, gardés sur lui dans `composants`."""
 
     def k2_gather_subobject_data_for_blueprint(self, bp):
-        return [("racine", bp.__dict__.setdefault("racine", SceneComponent("Racine")))]
+        return [("racine", bp.__dict__.setdefault("racine", SceneComponent("Racine")))] + [("h", o) for o in bp.__dict__.get("composants", [])]
+
+    def delete_subobjects(self, racine, vieux, bp):
+        partis = {id(o) for _, o in vieux}
+        bp.composants[:] = [o for o in bp.composants if id(o) not in partis]
 
     def add_new_subobject(self, p):
         o = p._p["new_class"]()

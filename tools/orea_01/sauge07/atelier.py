@@ -70,6 +70,7 @@ class Fil:
     __truediv__ = lambda s, x: s._calc("DIVIDE", x)
     abs = lambda s: s._calc("ABSOLUTE")
     sin = lambda s: s._calc("SINE")
+    reste = lambda s: s._calc("FRACT")
     max = lambda s, x: s._calc("MAXIMUM", x)
     sous = lambda s, x: s._calc("LESS_THAN", x)
     borne = lambda s: s._calc("ADD", 0., borne=True)
@@ -240,7 +241,8 @@ class Matieres:
             pn = [c * 2 - 1 for c in pn]
             taille = TABLE["menus"][vieux["menu"]]["taille"]
             *mn, menu = separe(lit(vieux["menu"], "Menu", assemble(mx / taille, my / -taille)))
-            pn, mn = redresse(pn), redresse([c * 2 - 1 for c in mn])
+            mn = [c * 2 - 1 for c in mn]
+            pn = redresse(pn)
             if self.lieu == "Mobile":                  # ce qui bouge garde ses taches : elles se lisent dans son propre repère
                 x, y, z = separe(nt_new("ShaderNodeTexCoord").outputs["Object"], "XYZ")
             au_mur = nx.abs()._calc("GREATER_THAN", ny.abs())
@@ -257,12 +259,13 @@ class Matieres:
             base = fois(base, macro * (2 * r.get("macro", .06)) + (1 - r.get("macro", .06)))
             peint = "peinture" in r
             if peint:                                  # la peinture part d'abord aux arêtes, selon le masque du relevé
-                part = (arete * 1.15 + .06 - separe(lit(r["jeu"], "Masque"))[0] - eclat * .12 - .24).borne() * 3
+                part = (arete * 1.15 + .06 - separe(lit(r["jeu"], "Masque"))[0] - eclat * .12 - .24).borne() * 8
                 base = mele(base, rgb(lineaire(r["peinture"])), part.borne())
             if genre != "feuille":
                 doux = arete.sous(sale) * arete + (1 - arete.sous(sale)) * sale                 # usé et sale ensemble : le poli sombre de la main
                 doux = doux.lisse(.35, .8) * vieux.get("gras", 1)
-                k = (arete * 1.3 - .3).lisse(eclat - .2, eclat + .2) * (grain * 1.4 + .55).borne() * (1 - doux)
+                coupe = ((x * 8.3 - y * 7.1 + z * 6.7 + (x * 3.1 + y * 2.7 + z * 4.3 + hasard * 19).sin() * 2).sin() * .5 + .5).lisse(.3, .62) * .6 + .4
+                k = (arete * coupe * 1.3 - .3).lisse(eclat - .2, eclat + .2) * (grain * 1.4 + .55).borne() * (1 - doux)
                 nu = rgb(lineaire(r["peinture"] if peint else r["use"]))
                 if not peint:
                     base = mele(base, nu, k * .8)
@@ -274,6 +277,17 @@ class Matieres:
             else:
                 k = val(0.)
             base = fois(base, (menu - .5) * (2 * clarte) + 1)
+            fente, flanc = val(0.), val(0.)
+            if vieux.get("fente"):                     # de longues fentes au fil du bois, qui s'ouvrent et se referment
+                fu, fv = (mx + hasard * 3.7) / .045, my * -1 + hasard * 3.7
+                fh = ((fu - fu.reste()) * 12.9898 + hasard * 61.7).sin()._calc("MULTIPLY", 43758.5).reste()
+                fh = (fh + 1).reste()
+                fy = fv * (fh + 1.1) + fh * 40
+                ouvre = ((fy * 3.1 + (fy * 1.7).sin() * 1.3).sin() * .5 + .5).lisse(.58, .95) * (1 - fh.sous(.4)) * vieux["fente"]
+                fx = (fu + 1000).reste() - .5 - (fh - .7) * .5 - (fv * 9 + fh * 30).sin() * .10 - (fv * 31 + fh * 9).sin() * .04
+                fente = ouvre * (1 - (fx.abs() / ouvre.max(.25)).lisse(.015, .055))
+                flanc = fx._calc("SIGN") * fente * (1 - fente) * 3
+                base, rugueux = fois(base, 1 - fente * .78), rugueux + fente * .2
             rugueux = rugueux + (.5 - menu) * (.25 * clarte)
             if vieux.get("delave"):                    # le soleil a pâli la crête des plis, pas leur creux
                 base = mele(base, rgb(lineaire(r["use"])), ombre.lisse(.72, 1.) * (tache * .6 + eclat * .4).lisse(.25, .8) * vieux["delave"] * .6)
@@ -297,6 +311,10 @@ class Matieres:
             if r.get("flaque"):                        # l'eau qui reste sur les planches, entre deux pluies
                 eau = dehors * (((x * 1.9 + (y * 2.3).sin()).sin() * (y * 2.9 + (x * 1.3).sin() * 2).sin()) * .5 + eclat * .22).lisse(.18, .30) * nz.lisse(.9, .985) * r["flaque"]
                 base, rugueux, plat = fois(base, 1 - eau * .5), rugueux * (1 - eau) + eau * .045, 1 - eau * .9
+            if r.get("mouille"):                       # et le film d'eau de la dernière averse
+                film = dehors * (nz.lisse(.05, .6) * .65 + .35) * r["mouille"]
+                base, rugueux, plat = fois(base, 1 - film * .48), rugueux * (1 - film * .85) + film * .07, plat * (1 - film * nz.lisse(.7, .97) * .8)
+            mn = redresse([mn[0] + flanc, mn[1]])
             force = val(r["relief"]) * (1 - vert * .6).borne() * plat * (1 - doux * .6)
             coup, pore = (vert * .5 + rayure) * plat, (vert * 1.2 + bosse) * plat * (1 - doux * .6)
             nm = nt_new("ShaderNodeNormalMap")

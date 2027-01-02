@@ -1251,7 +1251,7 @@ def TropheeBoussole():
 
 
 def TropheeEclat():
-    """Éclat d'écaille de Titan : strates comme des saisons, cernes de croissance, une veine d'ambre qui traverse."""
+    """Éclat d'écaille de Titan : strates comme des saisons, cernes de croissance, une veine d'ambre qui traverse et luit encore un peu (`lueur`)."""
     t = Toile("TropheeEclat", 715)
     h0 = _socle(t, .090, .034, "Charpente")
     k = 72
@@ -1309,6 +1309,7 @@ def TropheeEclat():
         membre(t, courbe([p + (0, .030, -.001), p + (0, .020, .012), p + (0, -.012, .010), p + (0, -.040, .010), p + (0, -.046, .022), p + (0, -.043, .034)], 6), .0045, np.r_[np.full(26, .0034), np.linspace(.0034, .0012, 5)], "Fer", 10, (1, 0, 0), carre=3, use=.5)
         galbe(t, [(.0085, -.001), (.0085, .0025), (.005, .0045), (0, .005)], p + (0, .030, 0), "Fer", 10, use=.5)
     membre(t, courbe([(0, .034, h0 - .001), (0, .046, h0 + .050), (0, .052, h0 + .110), (0, .036, h0 + .128)], 7), .006, .0036, "Fer", 10, (1, 0, 0), carre=3, use=.4)
+    t.ancre("lueur", (.01, -.080, h0 + .130))
     return t
 
 
