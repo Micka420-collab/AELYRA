@@ -104,13 +104,14 @@ Micka demande qu'une cape ne traverse jamais les jambes et que rien ne traverse 
 | `tools/evolution/render.py` | livret et table `lift` : `python -m tools.evolution.render` |
 | `tools/evolution/simulate.py` | année simulée |
 
-Le reste du serveur annonce un fait : une quête finie, un donjon, une stèle, une fête. `Evolution.fact` l'inscrit une seule fois, puis en tire les points, les exploits, les pièces et les tenues. Le client n'envoie que huit demandes, et aucune ne dit ce qu'il a fait : `outfit.wear`, `outfit.remove`, `outfit.open`, `outfit.sew`, `outfit.mend`, `outfit.tier`, `title.wear` et `look.show`. Le prix de la couture est répété dans la demande : s'il a changé entre-temps, elle est refusée.
+Le reste du serveur annonce un fait : une quête finie, un donjon, une créature vaincue, une chute, une stèle, une fête. `tests/evolution` vérifie ces branchements. `Evolution.fact` inscrit le fait une seule fois, puis en tire les points, les exploits, les pièces et les tenues. Le client n'envoie que huit demandes, et aucune ne dit ce qu'il a fait : `outfit.wear`, `outfit.remove`, `outfit.open`, `outfit.sew`, `outfit.mend`, `outfit.tier`, `title.wear` et `look.show`. Le prix de la couture est répété dans la demande : s'il a changé entre-temps, elle est refusée.
 
 Le dessin de la neuvième plaque est tiré une fois par personne, par le serveur.
 
+« Ouvre la marche » ne se donne pas à la fin du donjon : c'est la stèle qui l'accorde, une fois sèche, trois jours plus tard ([`firsts.py`](../../tools/estate/firsts.py)). Une victoire annulée entre-temps ne laisse donc aucun titre, l'équipe qui hérite de la place le reçoit, et deux équipes arrivées ensemble l'ont toutes les deux.
+
 ## Ce qui reste à brancher
 
-- **Donjons et créatures.** Le lot « donjons, première victoire, troc, mort et fusées » appelle `Expeditions.ended`, `Hunt.beaten` et `falls.outfits`. Tant qu'il n'est pas réuni avec celui-ci, seuls les essais annoncent la fin d'un donjon et la mort d'une créature.
 - **Zone C++.** `native/zone` ne lit pas encore `experience.json` : le niveau n'y monte pas.
 - **Écrans et scènes.** Quatre pages et quatre petites scènes sont décrites, aucune n'est à l'écran.
 - **Mesures dans Unreal.** Triangles, distance de lecture, tissu simulé : les nombres des tables sont des cibles.

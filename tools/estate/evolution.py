@@ -33,7 +33,6 @@ class Evolution:
         self.tally = {}                            # (personnage, gain) -> (jour ou semaine, fois payées, identifiants payés)
         self.patches = {}                          # personnage -> pièces des villes, dans l'ordre du voyage
         self.days, self.knots = {}, {}             # compte -> (marée, jours actifs) ; compte -> marées vécues
-        self.doors = {}                            # donjon -> déjà vaincu sur ce serveur
         self.solo, self.crowns = {}, {}            # (marée, personnage) -> {donjon: meilleur temps} ; marée finie -> personnage
         self.whorls, self.drawn = {}, {}           # personnage -> dessin de sa neuvième plaque ; dessin -> personnage
         self.title_on, self.tier_on, self.hidden = {}, {}, {}      # choix du joueur : titre, plaque la plus haute, champs cachés
@@ -66,7 +65,9 @@ class Evolution:
             self.w.within(lambda: self._climb(who, self._paid(who, self.gains["creature"], creature_id, False)))
 
     def run(self, run):
-        """Un donjon vient d'être vaincu : ce que cela prouve, pour chaque personne encore là. Posé sur `Expeditions.ended`."""
+        """Un donjon vient d'être vaincu : ce que cela prouve, pour chaque personne encore là. Posé sur `Expeditions.ended`.
+
+        Être la première équipe du serveur ne se prouve pas ici : c'est la stèle qui le dit, une fois sèche (`Firsts`)."""
         self.w.within(self._run, run)
 
     def _run(self, run):
@@ -74,9 +75,6 @@ class Evolution:
         proofs = ["recited"] if run.story else ["dungeon"] + ["alone"] * alone + ["unbroken"] * (run.defeats == 0)
         if self._raid(run.dungeon) and len(run.members) <= self.r["rules"]["raid_small_group"]:
             proofs.append("six")
-        if not run.story and run.dungeon not in self.doors:
-            self.w.assign(self.doors, run.dungeon, True)
-            proofs.append("first")
         for who in sorted(run.present):
             for kind in proofs:
                 self.fact(who, kind, run.dungeon)

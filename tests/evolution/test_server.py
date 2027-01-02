@@ -300,13 +300,11 @@ class ThreadTest(Body):
         self.won("dg_underways", A, B, C, gone=[B, C])
         self.assertEqual(self.e.done(A, "alone"), frozenset())
 
-    def test_first_of_the_server_once(self):
-        self.won("dg_underways", story=True)
-        self.assertEqual(self.e.doors, {}, "le mode récit n’ouvre pas la marche")
+    def test_a_finished_dungeon_never_says_who_was_first(self):
+        """C'est la stèle qui le dit, trois jours plus tard : `tests/estate/test_firsts.py`."""
         self.won("dg_underways", A, B)
-        self.won("dg_underways", C)
-        self.won("dg_memory_gallery", C)
-        self.assertEqual([sorted(self.e.done(who, "first")) for who in (A, B, C)], [["dg_underways"], ["dg_underways"], ["dg_memory_gallery"]])
+        self.assertEqual([self.e.done(who, "first") for who in (A, B)], [frozenset()] * 2)
+        self.assertFalse(self.e.meets(A, TITLE["title_first_in"]))
 
     def test_the_thread_lights_up_by_steps(self):
         seen = []
@@ -876,7 +874,7 @@ class CheatTest(Body):
         self.assertEqual(before, self.photo())
         self.e.heard = heard
         self.won("dg_underways", A, B)
-        self.assertEqual(self.e.done(A, "first"), {"dg_underways"})
+        self.assertEqual(self.e.done(A, "dungeon"), {"dg_underways"})
 
     def test_a_fall_that_fails_leaves_the_outfit_on(self):
         self.fact("dungeon", RAID)
@@ -913,6 +911,10 @@ class CheatTest(Body):
         while g.feast.next_part(A):
             self.do(A, "feast.fit", g.feast.next_part(A)["id"])
         self.won("dg_underways"), self.won("dg_memory_gallery", story=True), self.won(RAID, A, B, C, "c:d")
+        stones = g.expeditions.firsts
+        w.apply(stones.record, Run("d1", "dg_underways", (A,), False, w.now - 1, (), "silent_city"), w.now, {A: "blade"})
+        w.advance(stones.r["dry_h"])
+        self.assertEqual(stones.dry(), ["dg_underways"])
         w.apply(g.hunt.fell, A)
         self.do(A, "outfit.wear", "outfit_thousand", "inside")
         self.o.fall(A), self.o.lose(A, "outfit_thousand")

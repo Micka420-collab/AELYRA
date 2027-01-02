@@ -74,6 +74,8 @@ class Firsts:
         solo = self.alone.get(d)
         self.w.assign(self.stones, d, {"teams": tuple({k: x[k] for k in ("at", "names", "minutes", "guild")} for x in teams), "alone": solo})
         for team in teams:
+            for who in team["names"]:
+                self.w.fact(who, "first", d)       # le titre dit la même chose que la pierre : rien après une victoire annulée, et les deux équipes arrivées ensemble
             for who, class_id in team["heirs"]:
                 account = self.account(who)
                 if self.won.get(account, 0) >= self.r["per_account"]:
