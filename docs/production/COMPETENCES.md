@@ -56,8 +56,10 @@ Les points ne sont ni des objets ni de l'or. Ils se recomptent à partir du nive
 | Ce qui arrive | Ce qui reste | Essai |
 |---|---|---|
 | Tomber, même en perdant tout ce qu'on porte | Niveau, arbre de chaque école, place de chaque point | `native/zone/trame_test.cpp`, sur les quinze départs possibles (classe et voie) ; `tests/estate/test_falls.py`, dix chutes en zone sauvage et entre joueurs |
-| Quitter le jeu en plein combat, revenir, tomber encore | Tout, plus les recharges en cours : partir n'efface pas un délai | `trame_test.cpp`, parties au hasard : sur 64, 933 chutes et 3 892 départs, aucun point perdu |
-| Boire une fiole, prendre une garde, tremper son arme | Chaque règle garde son compte : l'arbre ne rend pas une recharge, la garde s'éteint sans toucher à l'arbre, l'arme trempée garde son gain | `trame_test.cpp`, chapitres « arbre et ceinture » et « arbre, garde et coup reçu », puis les mêmes parties : 2 090 fioles, 923 gardes, 2 092 armes trempées, 161 meutes de nuit |
+| Quitter le jeu en plein combat, revenir, tomber encore | Tout, plus les recharges en cours : partir n'efface pas un délai | `trame_test.cpp`, parties au hasard : sur 66, 1 492 chutes et 3 212 départs, aucun point perdu |
+| Passer d'une zone du monde à une autre | L'arbre de chaque école, le niveau, et le temps d'attente qu'il restait à un point : l'heure d'une zone n'est pas celle de sa voisine | `trame_test.cpp`, chapitre « arbre en voyage », puis 33 parties au hasard sur trois zones : 26 324 passages, 2 371 chutes |
+| Gagner un niveau en jouant | L'arbre posé reste, la fiche suit, et le nouveau point se coud dès la fin du combat ; ni une mort ni une autre arme ne le reprennent | `trame_test.cpp`, chapitre « niveau gagné en jouant », puis 1 122 niveaux gagnés dans les mêmes parties |
+| Boire une fiole, prendre une garde, tremper son arme | Chaque règle garde son compte : l'arbre ne rend pas une recharge, la garde s'éteint sans toucher à l'arbre, l'arme trempée garde son gain | `trame_test.cpp`, chapitres « arbre et ceinture » et « arbre, garde et coup reçu », puis les mêmes parties : 2 110 fioles, 989 gardes, 2 252 armes trempées, 158 meutes de nuit |
 | Changer d'école d'arme | L'arbre de l'ancienne école attend | `trame_test.cpp` |
 | Un arbre dessiné autrement par une mise à jour | Les points reviennent au joueur, libres, au lieu de changer de sens | `Trame.restore`, `tests/combat/test_talents.py` : règle écrite en Python, à porter avec les sauvegardes |
 
