@@ -119,10 +119,15 @@ def acier(g, graine=0, fil=1.1, plat=((0.024, 0.025, 0.030), (0.080, 0.080, 0.08
         k, maitre = h_.frac(), (h_ / 5.0).frac().lisse(0.16, 0.13)                       # une ligne sur cinq est plus forte, comme sur une carte
         lar = g.mel(0.30, 0.46, maitre)
         cou = k.lisse(0.0, 0.07) * (k - 1.0 + lar).lisse(0.06, -0.04)                     # 1 : couche claire ; 0 : couche sombre, rongée
-        co = g.mel(g.mel(tuple(x * 0.36 for x in vif), tuple(x * 0.15 for x in vif), maitre), g.mel(tuple(x * 0.46 for x in vif), tuple(x * 0.66 for x in vif), g.bruit(p, 2.2, 4, 0.55, 0.3, graine + 32).borne(0.35, 0.65)), cou)
+        fine = (h_ * 6.0).frac()                                                         # entre deux lignes, les plis les plus minces de la barre
+        fine = fine.lisse(0.0, 0.25) * fine.lisse(1.0, 0.55)
+        nue = g.bruit(p, 2.6, 4, 0.58, 0.4, graine + 32).borne(0.36, 0.64)
+        clair = g.mel(tuple(x * 0.27 for x in vif), tuple(x * 0.46 for x in vif), nue) * (0.80 + fine * 0.28)
+        co = g.mel(g.mel((vif[0] * 0.17, vif[1] * 0.18, vif[2] * 0.205), (vif[0] * 0.075, vif[1] * 0.080, vif[2] * 0.095), maitre), clair, cou)
         c = g.mel(c, co, feuillete * 0.90 * (1 - b["metal"].lisse(0.9, 0.4)))
-        v = g.mel(v, v * (0.45, 0.45, 0.48), (1 - cou) * 0.62 * feuillete)
-        r, h = g.mel(r, 0.33 + (1 - cou) * 0.24, feuillete * 0.9), h - (1 - cou) * 0.024 * feuillete
+        v = g.mel(v, v * (0.50, 0.51, 0.55), (1 - cou) * 0.55 * feuillete) * (1.0 + 0.25 * feuillete)
+        r = g.mel(r, 0.20 + nue * 0.12 + (1 - fine) * 0.04 + (1 - cou) * 0.22, feuillete * 0.95)
+        h = h * (1.0 - 0.85 * feuillete) - (1 - cou) * 0.024 * feuillete                   # un fer corroyé se polit avant d'être rongé : plus d'écailles
         rv, hv = rv + (1 - cou) * 0.16 * feuillete, hv - (1 - cou) * 0.010 * feuillete
     c, r, h = g.mel(c, v, m), g.mel(r, rv, m), g.mel(h, hv, m)
     if raye:                                         # une rayure fraîche montre le métal nu et accroche la lumière de travers

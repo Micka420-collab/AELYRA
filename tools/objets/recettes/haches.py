@@ -79,9 +79,10 @@ def tide_axe(o):
         joue = 1.45 - 1.02 * lisse(x, 1.5, 15.0) + 0.30 * lisse(x, -2.5, -5.0)
         h = ro(x, joue)
         h = h * np.clip(dc / fil, 0, 1) ** 0.88
+        h = h - 0.34 * np.sin(np.pi * np.clip((dc - fil) / 19.0, 0, 1)) * lisse(x, 2.9, 7.0)      # les joues sont creusées à la meule : la lumière y glisse
         ch = np.clip(plein.distance(q), 0, None)
         return np.maximum(h - 0.16 * lisse(ch, 0.34, 0.0) * lisse(dc, 0.6, 2.0), 0.012)
-    bt = P.battu(41, 2.1, 0.030, 0.006)
+    bt = P.battu(41, 3.4, 0.016, 0.004)
 
     def rel(x, z, d, k):
         dc = _loin(tr, x, z)
@@ -91,7 +92,7 @@ def tide_axe(o):
     m = P.plaque(P.Contour(use), demi, aretes=[c for c in [np.array([(2.72, 70.2), (2.72, 84.2)]), np.array([(-2.72, 71.8), (-2.72, 83.9)]), np.array([(0.0, 71.0), (0.0, 84.1)])]] + [c for c in P.Contour(b).niveau(fil, 0.15 if F.fin() else 0.35) if len(c) > 8 and not F.fin()],
                  relief=rel, tranche=0.024, pas=0.13)
     m.att["d"] = _loin(tr, m.v[:, 0], m.v[:, 2])
-    o.ajoute("fer", m, ("acier_marees", acier, dict(graine=41, fil=fil, rouille=0.20, use=0.5, feuillete=1.0, tache=0.45, couches=(13.0, 1.15, 0.62))), vif=30)
+    o.ajoute("fer", m, ("acier_marees", acier, dict(graine=41, fil=fil, rouille=0.20, use=0.5, feuillete=1.0, tache=0.18, couches=(13.0, 1.15, 0.62))), vif=30)
     ha = lambda x, z: demi(None, np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(z, float)))
 
     # manche : une branche roulée par la mer
@@ -127,7 +128,7 @@ def tide_axe(o):
                 t = np.linspace(0, 1, 40)
                 x = s * (1.95 - 3.9 * t) + (e - 1) * 0.10
                 z = 68.0 + (e - 1) * 0.62 + (86.8 - 68.0) * t
-                y = f * (ha(x, np.clip(z, 70.4, 83.9)) + 0.26 + 0.30 * np.exp(-((t - 0.5) / 0.13) ** 2) * (s > 0))
+                y = f * (ha(x, np.clip(z, 70.4, 83.9)) + 0.22 + 0.30 * np.exp(-((t - 0.5) / 0.13) ** 2) * (s > 0))
                 br.append(F.corde(F.courbe(np.stack([x, y, z], 1), 80 if F.fin() else 9), 0.27, 3, poils=0.05 if F.fin() else 0, graine=e))
     o.ajoute("corde_croix", F.reunit(br), OCRE, vif=70)
     # prise du haut nouée de nacre, prise du bas en chanvre
