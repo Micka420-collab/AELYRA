@@ -24,7 +24,6 @@
     "L'outil qui branche le module dans la copie du jeu est prêt, mais n'a pas encore été joué sur le quai : les essais tournent sur un sol d'essai.",
     "Rien n'est enregistré sur disque, comme décidé."
   ],
-  "branche": "claude/project-thread-b6iare",
   "suite": [
     "Jouer les combats sur le vrai quai d'Oréa, avec des captures du jeu et des mesures.",
     "Animer les capes avec le tissu des modèles, sans qu'elles traversent les jambes.",
