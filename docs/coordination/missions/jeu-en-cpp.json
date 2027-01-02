@@ -2,7 +2,7 @@
   "mission": "Les déplacements et les combats en C++ dans Unreal",
   "priorite": 3,
   "responsable": "Programmer mouvements et combats en C++",
-  "etat": "Implémenté mais non testé",
+  "etat": "Testé avec limitations",
   "visible": true,
   "preuves": [
     {
@@ -11,22 +11,23 @@
     {
       "page": "docs/production/JEU_UNREAL.md",
       "dit": "100 joueurs et 300 créatures demandent 0,8 ms par pas en médiane"
+    },
+    {
+      "moteur": "logs/orea/Plugin-Aelyra.json",
+      "le": "2027-01-02"
     }
   ],
   "limites": [
-    "Aucune animation, aucun effet et aucun son ne sont branchés.",
-    "Le module n'est pas encore chargé dans la copie du jeu qui contient le quai.",
-    "Ses essais dans Unreal tournent sur un sol d'essai, et leur journal n'est pas dans le dépôt.",
+    "Les 46 gestes sont calculés et joués sur un vrai squelette d'Unreal, mais sur le mannequin d'essai du moteur : aucun des cinq héros n'y est encore.",
+    "Aucun effet, aucun son et aucune cape ne sont branchés.",
+    "Le module n'est pas encore chargé dans la copie du jeu qui contient le quai : ses essais tournent sur un sol d'essai.",
     "Rien n'est enregistré sur disque, comme décidé."
   ],
   "branche": "claude/project-thread-b6iare",
-  "annonce": [
-    "14 essais sur 14 dans Unreal le 30 décembre 2026, avec la manette et les écrans de la PR 37."
-  ],
   "suite": [
-    "Déposer dans le dépôt le journal des essais joués dans Unreal.",
-    "Compiler et essayer dans Unreal les 40 techniques, leurs gestes et la manette, puis ouvrir leurs PR.",
-    "Donner du poids aux corps : élan, chutes, appuis, réactions aux coups."
+    "Une caméra qui suit sans à-coup, en escalier comme contre un mur.",
+    "Animer les capes avec le tissu des modèles, sans qu'elles traversent les jambes.",
+    "Brancher l'arbre de compétences quand il sera dans main."
   ],
   "dossiers": [
     "native/zone",

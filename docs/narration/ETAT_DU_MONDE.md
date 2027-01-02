@@ -9,7 +9,8 @@
 | `design/data/chapters.json` | Semaines, niveaux et question de chaque chapitre. |
 | `design/data/names.json` | Les disparus, la trace qu'ils ont laissée et la quête qui rend leur nom. |
 | `design/data/factions.json` | Convictions, limites et divisions des trois camps. |
-| `design/data/server_choices.json` | Tempête et mémoire de l'année : options, seuils et issues. |
+| `design/data/server_choices.json` | Les quatre votes de l'année (la tempête, la phrase des lanternes, Cindre, la mémoire) : options, seuils et issues. |
+| `design/data/founders.json` | Les cinq héros que l'on joue : leur passé, leur style, leur place dans la ville et leur lien avec Vadrille. |
 | `design/data/world_state.json` | Compteurs du serveur que les quêtes font évoluer. |
 | `design/data/lexicon.json` | Le mot affiché pour `{titan}` et `{titans}`. |
 | `design/data/dungeon_stories.json` | Salles, boss, détails de la semaine et secrets des douze donjons. La difficulté et le butin sont dans `dungeons.json`, sous le même nom. |
@@ -93,7 +94,7 @@ Quand la table de la Ronde est présente, le contrôle compare les deux : mêmes
 
 ## Lire l'année dans un navigateur
 
-`python -m tools.story.page` construit le lecteur dans `build/lecteur`. C'est un outil de relecture, pas le jeu : on choisit une voie, on joue les quêtes, on vote, on lit les ruines et l'on écoute les croisements, sans combat ni Unreal. On peut avancer d'un coup jusqu'à un chapitre, revenir en arrière et répondre autrement.
+`python -m tools.story.page` construit le lecteur dans `build/lecteur`. C'est un outil de relecture, pas le jeu : on choisit un héros, puis la personne qui tient la corde, on joue les quêtes, on vote, on lit les ruines et l'on écoute les croisements, sans combat ni Unreal. On peut avancer d'un coup jusqu'à un chapitre, revenir en arrière et répondre autrement.
 
 - La page n'appelle aucun service et ne garde rien quand on la ferme. Elle affiche les textes comme du texte, jamais comme du code.
 - Ses règles sont celles du moteur de référence, portées en JavaScript. Un essai joue 24 années au hasard des deux côtés et compare chaque réplique, chaque tableau de missions, chaque fiche et chaque croisement.

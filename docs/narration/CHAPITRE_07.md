@@ -119,9 +119,12 @@ Halmyre attend sous ses lampes depuis huit cents ans. Les rues sont lavées, les
 **3. Saluer la huitième**
 
 - *Récit* : Au bout de la grand-rue, un mur qui respire. C’est elle, le huitième Titan, couchée de tout son long en travers de la porte.
-- *Récit* *(Toumandre)* : Ton ordre protège les Titans. Il ne t’a jamais dit qu’il y en avait huit. Elle entrouvre un œil, te regarde, et ne t’en veut pas.
-- *Récit* *(Voltebrise)* : Elle ne chante pas. Elle écoute. Elle compte les pas des sept autres, tout là-haut, et les reconnaît à leur façon de poser le pied.
-- *Récit* *(Arpemonde)* : Sur sa hanche, une vieille marque de craie : le signe des Voyageurs pour « bon chemin ». Quelqu’un de chez toi est déjà passé ici.
+- **Toumandre** *(avec Toumandre)* : Mon Ordre garde les Titans. Il ne m’a jamais dit qu’il y en avait huit. … Bonjour. Pardon.
+- *Récit* *(avec Toumandre)* : Toumandre pose la main à plat sur elle, comme il fait toujours. Elle entrouvre un œil, le regarde, et ne lui en veut pas.
+- **Voltebrise** *(avec Voltebrise)* : Elle compte les pas des sept autres. … Non. Je me suis trompée. Il en manque. Elle compte ceux qu’elle n’entend plus.
+- *Récit* *(avec Voltebrise)* : Voltebrise vient de se tromper tout haut, devant tout le monde. Il ne s’est rien passé. Elle en rit toute seule.
+- **Arpemonde** *(avec Arpemonde)* : On devait aller voir ce « rien » ensemble. On y est. … Il respire.
+- *Récit* *(avec Arpemonde)* : Sur la hanche du Titan, une vieille marque de craie : « bon chemin ». Quelqu’un de la famille d’Arpemonde savait. Il repasse le trait, sans un mot.
 
 **4. Rencontrer la relève précédente**
 
@@ -523,8 +526,10 @@ Entre Oréa et Ostrelle, il y a un endroit où le brouillard ne se lève pas, et
 **4. Écouter celui qui n’a plus de voix**
 
 - **Le Gardien du pont** : Rappeloin. J’avais du coffre. On devait le couper à l’aube. Elle a dit : « Toi, tu cries, moi, je m’occupe de la farine. » Qu’est-ce qu’on a ri.
-- **Le Gardien du pont** : Ensuite elle est partie prévenir l’autre rive. « Crie si quelqu’un vient, jusqu’à ce que je revienne. » Alors j’ai crié. Quel jour on est ?
-- *Récit* *(Arpemonde)* : Il te regarde de tout près. « Vous avez son nez. Elle détestait son nez. »
+- **Le Gardien du pont** : Ensuite Enjamonde est partie prévenir l’autre rive. « Crie si quelqu’un vient, jusqu’à ce que je revienne. » Alors j’ai crié. Quel jour on est ?
+- **Toumandre** *(avec Toumandre)* : Trois cents ans de garde ? Sans relève ? … Assieds-toi. C’est un ordre. De l’Ordre.
+- **Voltebrise** *(avec Voltebrise)* : Il criait faux. Je le savais depuis le brouillard. Quand c’est vrai, ça ne crie pas si bien.
+- *Récit* *(avec Arpemonde)* : Il regarde Arpemonde de tout près. « Vous avez son nez. Elle détestait son nez. » Arpemonde se redresse un peu.
 
 **5. Lire la page cachée sous la dernière planche**
 

@@ -6,11 +6,11 @@ Les identifiants gardent les anciens noms : ils ne s'affichent pas, et d'autres 
 import re
 
 from . import texts
-from .data import DATA, VOIES, read
+from .data import DATA, read
 from .explore import check
 
 KEYS = ("voie", "quai_key")  # une voie y est une clé, qui garde l'ancien nom
-KINDS = ("hero", "npc", "mention", "mount")
+KINDS = ("npc", "mention", "mount")
 
 
 def shown(value):
@@ -43,9 +43,8 @@ def check_origins(data):
     rows = {r["id"]: r for r in origins["records"]}
     check(len(rows) == len(origins["records"]) and all(r["kind"] in KINDS and r["name"] and r["meaning"] for r in rows.values()), "Noms : ligne en double ou incomplète")
     check(npcs["mahe"]["name"] == texts.NEUTRAL, f"Noms : {texts.NEUTRAL} a changé de nom, la règle du genre ne le lirait plus")
-    check(set(data["heroes"]) == set(VOIES), "Noms : chaque voie a son héros")
     mounts = {m["id"]: m["name"] for m in data["mounts"]}
-    for kind, names in (("hero", data["heroes"]), ("npc", {i: n["name"] for i, n in npcs.items() if i not in rules["titles"]}),
+    for kind, names in (("npc", {i: n["name"] for i, n in npcs.items() if i not in rules["titles"]}),
                         ("mount", {i: mounts.get(i) for i, r in rows.items() if r["kind"] == "mount"})):
         ours = {i: r["name"] for i, r in rows.items() if r["kind"] == kind}
         check(ours == names, f"Noms : sans origine, ou différent d'une table à l'autre, {sorted(set(ours.items()) ^ set(names.items()), key=str)[:4]}")

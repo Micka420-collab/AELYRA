@@ -1238,7 +1238,7 @@
       "journal": "side",
       "chapter": "ch6_ash_fever",
       "opens_week": 32,
-      "summary": "Le Greffe a rendu à l’Ordre de la Foudre une lettre de huit cents ans, jamais ouverte. Sur l’enveloppe, de la main de la fondatrice : « À qui me remplacera. »",
+      "summary": "Le Greffe a rendu à l’Ordre de la Foudre une lettre de huit cents ans, jamais ouverte. Sur l’enveloppe, de la main de la fondatrice : « À qui me remplacera. » Ils sont quarante, à l’Ordre, et Toumandre te cherche partout.",
       "when": {"voie": ["Kwang"]},
       "fallback": "Changer de voie met la quête en pause sans la perdre.",
       "failure": "Aucun échec possible.",
@@ -1250,12 +1250,13 @@
           "npc_id": "ondree",
           "objective": "Retrouver Estocandre et la lettre",
           "dialogue": [
-            {"id": "l01", "speaker": "ondree", "text": "Elle est de celle qui a planté l’Ancre. J’ai son portrait au-dessus de mon lit. Je n’ai pas osé l’ouvrir. Toi, ouvre."},
+            {"id": "l01", "speaker": "ondree", "text": "Elle est de celle qui a planté l’Ancre. J’ai son portrait au-dessus de mon lit. Je n’ai pas osé l’ouvrir. Toumandre non plus. Toi, ouvre."},
             {"id": "l02", "speaker": "ondree", "text": "Depuis qu’on lui a pris sa plume, le Greffier range. Il a trouvé ça derrière une étagère. Il s’excuse pour le retard.", "when": {"flag": ["clerk_stopped"]}},
             {"id": "l03", "speaker": "ondree", "text": "En recopiant les noms, le Greffier est tombé sur le sien, à elle. Et sur ça, glissé dessous.", "when": {"flag": ["clerk_names"]}},
             {"id": "l04", "speaker": "ondree", "text": "Au mur, on lit toujours « protéger ». On a commencé à le faire. Depuis, le mur a l’air moins haut.", "when": {"flag": ["vow_kept"]}},
             {"id": "l05", "speaker": "ondree", "text": "Au mur, il y a les deux mots. Les élèves demandent pourquoi, tous les jours. Je n’ai plus de voix, et je n’ai jamais si bien enseigné.", "when": {"flag": ["vow_scraped"]}},
-            {"id": "l06", "speaker": "ondree", "text": "Le mur est couvert. Quarante serments. L’un dit : « Je ferai de mon mieux, sauf le mardi. » C’est le plus honnête.", "when": {"flag": ["vow_refused"]}}
+            {"id": "l06", "speaker": "ondree", "text": "Le mur est couvert. Quarante serments. L’un dit : « Je ferai de mon mieux, sauf le mardi. » C’est le plus honnête.", "when": {"flag": ["vow_refused"]}},
+            {"id": "l07", "speaker": "toumandre", "text": "« À qui me remplacera. » Quand l’enveloppe est arrivée, nous étions quarante dans la cour. Nous nous sommes tous trouvé une course urgente."}
           ]
         },
         {
@@ -1267,7 +1268,8 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "« Elle s’est arrêtée au-dessus de sa sœur. J’ai attendu quarante jours avec elle. J’avais deux mille personnes sur son dos, et plus de pain. »"},
             {"id": "l02", "speaker": "narrator", "text": "« J’ai planté la chaîne de mes mains. Elle m’a regardée faire. Elle ne s’est pas défendue. Elle aurait pu. »"},
-            {"id": "l03", "speaker": "narrator", "text": "« Je n’ai pas su faire autrement. Toi qui me lis, si tu sais, retire-la. Si tu ne sais pas encore, ne mens pas. »"}
+            {"id": "l03", "speaker": "narrator", "text": "« Je n’ai pas su faire autrement. Toi qui me lis, si tu sais, retire-la. Si tu ne sais pas encore, ne mens pas. »"},
+            {"id": "l04", "speaker": "toumandre", "text": "« Si tu ne sais pas encore, ne mens pas. » … Elle aurait pu l’écrire plus gros."}
           ]
         },
         {
@@ -1277,7 +1279,8 @@
           "npc_id": "ondree",
           "objective": "Répondre à la fondatrice",
           "dialogue": [
-            {"id": "l01", "speaker": "ondree", "text": "Huit cents ans que l’Ordre défend ce qu’elle a fait. Et elle nous demandait de le défaire. Il reste de la place, en bas de la page."}
+            {"id": "l01", "speaker": "ondree", "text": "Huit cents ans que l’Ordre défend ce qu’elle a fait. Et elle nous demandait de le défaire. Il reste de la place, en bas de la page."},
+            {"id": "l02", "speaker": "toumandre", "text": "J’ai juré sur son nom. On ne répond pas à quelqu’un sur qui on a juré. On bafouille. Tiens la plume."}
           ],
           "options": [
             {
@@ -1285,7 +1288,8 @@
               "label": "« Relève prise. »",
               "sets": ["page_relief"],
               "reply": [
-                {"id": "r01", "speaker": "ondree", "text": "C’est la formule, à la fin d’une garde. … Repos, madame. Je décroche votre portrait. Je le mets à la cuisine, avec nous."}
+                {"id": "r01", "speaker": "ondree", "text": "C’est la formule, à la fin d’une garde. … Repos, madame. Je décroche votre portrait. Je le mets à la cuisine, avec nous."},
+                {"id": "r02", "speaker": "toumandre", "text": "Huit cents ans de garde. … Elle doit avoir mal aux pieds."}
               ]
             },
             {
@@ -1293,7 +1297,8 @@
               "label": "« Nous aussi, nous aurions attendu quarante jours. »",
               "sets": ["page_forty"],
               "reply": [
-                {"id": "r01", "speaker": "ondree", "text": "Pas de reproche, pas d’excuse. Quelqu’un qui a eu faim avec elle. Je crois que c’est tout ce qu’elle voulait."}
+                {"id": "r01", "speaker": "ondree", "text": "Pas de reproche, pas d’excuse. Quelqu’un qui a eu faim avec elle. Je crois que c’est tout ce qu’elle voulait."},
+                {"id": "r02", "speaker": "toumandre", "text": "Je vais faire à manger. Ça ne répare rien. Je vais quand même faire à manger."}
               ]
             }
           ]
@@ -1305,7 +1310,7 @@
       "journal": "side",
       "chapter": "ch6_ash_fever",
       "opens_week": 32,
-      "summary": "À chaque tour, Cindre s’arrête devant Oréa, et les deux {titans} se parlent. Taisebrise n’entend qu’une rumeur. Toi, tu entends deux voix. L’une souffre. L’autre cherche ses mots.",
+      "summary": "À chaque tour, Cindre s’arrête devant Oréa, et les deux {titans} se parlent. Taisebrise n’entend qu’une rumeur. Voltebrise entend deux voix, et elle a pâli. Elle ne veut pas dire pourquoi.",
       "when": {"voie": ["Yin"]},
       "fallback": "Changer de voie met la quête en pause sans la perdre.",
       "failure": "Une chute ramène au pied de la cheminée, sans perte.",
@@ -1321,30 +1326,33 @@
             {"id": "l01", "speaker": "alizee", "text": "De là, on entend les deux. J’ai soixante-seize ans, et j’ai grimpé pour ça. Ne me demande pas comment je redescends."},
             {"id": "l02", "speaker": "alizee", "text": "Tu leur avais parlé d’une colline. Elles la dansent encore. Hier soir, Cindre a regardé. Elle a arrêté de tousser, une minute.", "when": {"flag": ["wind_image"]}},
             {"id": "l03", "speaker": "alizee", "text": "« Fatigué, et content qu’on lui demande. » Celle-ci est fatiguée aussi. Mais personne ne lui demande rien.", "when": {"flag": ["wind_feeling"]}},
-            {"id": "l04", "speaker": "alizee", "text": "Tu leur as appris à se taire pour entendre. Ce soir, elles sont vingt sur les toits, et pas une ne parle. Écoute.", "when": {"flag": ["wind_silence"]}}
+            {"id": "l04", "speaker": "alizee", "text": "Tu leur as appris à se taire pour entendre. Ce soir, elles sont vingt sur les toits, et pas une ne parle. Écoute.", "when": {"flag": ["wind_silence"]}},
+            {"id": "l05", "speaker": "voltebrise", "text": "J’ai entendu quelque chose, la nuit dernière. Je n’ai rien dit. … Ce n’était pas joli."}
           ]
         },
         {
           "id": "voices",
           "kind": "listen",
           "zone_id": "cindre",
-          "objective": "Écouter les deux {titans}",
+          "npc_id": "voltebrise",
+          "objective": "Écouter les deux {titans} avec Voltebrise",
           "count": 3,
           "scene_moment": "Nuit",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Cindre ne crie pas. Elle compte. Un tour, encore un tour, encore un tour. Comme on monte un escalier avec un sac sur chaque épaule."},
-            {"id": "l02", "speaker": "narrator", "text": "Oréa répond sans mots. Avec une odeur : du pain, de la pluie, un quai le matin. Elle lui raconte sa ville."},
-            {"id": "l03", "speaker": "narrator", "text": "Puis un blanc, très long. Toutes les deux écoutent dans la même direction. Vers le bas. Vers la troisième."}
+            {"id": "l01", "speaker": "voltebrise", "text": "Hier, j’ai entendu un cri. Je me suis trompée. Elle ne crie pas. Elle compte. Un tour, encore un tour. Comme on monte un escalier, un sac sur chaque épaule."},
+            {"id": "l02", "speaker": "voltebrise", "text": "Oréa répond avec une odeur. Du pain, de la pluie, un quai le matin. Elle lui raconte sa ville."},
+            {"id": "l03", "speaker": "voltebrise", "text": "Et là, un blanc. Elles écoutent toutes les deux dans la même direction. Vers le bas. … Il y en a une troisième."}
           ]
         },
         {
           "id": "middle",
           "kind": "interact",
           "zone_id": "cindre",
-          "objective": "Danser entre les deux",
+          "npc_id": "voltebrise",
+          "objective": "Danser entre les deux avec Voltebrise",
           "scene_moment": "Nuit",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Un pied sur Cindre, l’autre dans le vide, du côté d’Oréa. Tu ne traduis pas. Tu passes de l’une à l’autre ce qu’on te donne."}
+            {"id": "l01", "speaker": "narrator", "text": "Voltebrise met un pied dans le vide, du côté d’Oréa. Tu la tiens par la main, un pied sur Cindre. Vous ne traduisez pas. Vous faites passer."}
           ]
         },
         {
@@ -1352,9 +1360,10 @@
           "kind": "choice",
           "zone_id": "cindre",
           "npc_id": "brune",
-          "objective": "Dire à la ville ce que tu as entendu",
+          "objective": "Dire à la ville ce que vous avez entendu",
           "dialogue": [
-            {"id": "l01", "speaker": "brune", "text": "Toute la ville est aux fenêtres. On t’a vue danser. Alors ? Elle nous en veut ?"}
+            {"id": "l01", "speaker": "brune", "text": "Toute la ville est aux fenêtres. On a tout vu, et rien compris. Alors ? Elle nous en veut ?"},
+            {"id": "l02", "speaker": "voltebrise", "text": "Hier, j’aurais dit oui, et j’aurais eu tort. … Dis-le, toi. Si c’est moi, ils chercheront ce que je cache."}
           ],
           "options": [
             {
@@ -1362,7 +1371,8 @@
               "label": "« Non. Elle est fatiguée de compter. »",
               "sets": ["voice_tired"],
               "reply": [
-                {"id": "r01", "speaker": "brune", "text": "Fatiguée de compter. … Moi aussi. Je ne savais pas que c’était de famille."}
+                {"id": "r01", "speaker": "brune", "text": "Fatiguée de compter. … Moi aussi. Je ne savais pas que c’était de famille."},
+                {"id": "r02", "speaker": "voltebrise", "text": "Fatiguée. Pas en colère. … J’ai failli le dire à l’envers. Tu vois pourquoi je voulais que ce soit toi."}
               ]
             },
             {
@@ -1370,7 +1380,8 @@
               "label": "« Non. On lui raconte une histoire pour qu’elle dorme. »",
               "sets": ["voice_story"],
               "reply": [
-                {"id": "r01", "speaker": "brune", "text": "Alors racontez-lui qu’ici on retient les cheminées à dix. Elle ne le sait peut-être pas."}
+                {"id": "r01", "speaker": "brune", "text": "Alors racontez-lui qu’ici on retient les cheminées à dix. Elle ne le sait peut-être pas."},
+                {"id": "r02", "speaker": "voltebrise", "text": "C’est exactement ce que j’ai entendu. Sauf la fin. La fin, tu l’as ajoutée. Garde-la."}
               ]
             }
           ]
@@ -1382,7 +1393,7 @@
       "journal": "side",
       "chapter": "ch6_ash_fever",
       "opens_week": 32,
-      "summary": "Dans une maison de Cindre, un vieux plan sert de rideau. Cartemond l’a reconnu à l’odeur. C’est l’ordre de démolir le dernier pont entre deux {titans}. Il porte la signature de ta famille.",
+      "summary": "Dans une maison de Cindre, un vieux plan sert de rideau. Cartemond l’a reconnu à l’odeur. C’est l’ordre de démolir le dernier pont entre deux {titans}. Il porte la signature de la famille d’Arpemonde.",
       "when": {"voie": ["Voyageur"]},
       "fallback": "Changer de voie met la quête en pause sans la perdre.",
       "failure": "Aucun échec possible.",
@@ -1397,19 +1408,22 @@
             {"id": "l01", "speaker": "tiberon", "text": "Tenez le bas. Ne respirez pas dessus. La dame de la maison nous le prête, à condition qu’on lui recouse un ourlet."},
             {"id": "l02", "speaker": "tiberon", "text": "Vous aviez écrit : « Elle ne l’a pas coupé. » C’était de l’audace. Voici peut-être une preuve.", "when": {"flag": ["log_truth"]}},
             {"id": "l03", "speaker": "tiberon", "text": "Vous lui aviez demandé où elle était allée. Je crois qu’elle vous répond. Avec un rideau. J’aime beaucoup cette femme.", "when": {"flag": ["log_question"]}},
-            {"id": "l04", "speaker": "tiberon", "text": "Vous aviez laissé la page blanche, pour aller voir d’abord. Réjouissez-vous : nous avons une adresse.", "when": {"flag": ["log_blank"]}}
+            {"id": "l04", "speaker": "tiberon", "text": "Vous aviez laissé la page blanche, pour aller voir d’abord. Réjouissez-vous : nous avons une adresse.", "when": {"flag": ["log_blank"]}},
+            {"id": "l05", "speaker": "arpemonde", "text": "D’un ordre de démolir, ils ont fait un rideau. Nous, de nos cartes, un manteau. Je me sens déjà chez moi, ici."}
           ]
         },
         {
           "id": "plan",
           "kind": "decipher",
           "zone_id": "cindre",
+          "npc_id": "arpemonde",
           "objective": "Lire le plan à la lumière de la fenêtre",
           "count": 3,
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "De face, l’ordre de démolir. À contre-jour, un autre dessin apparaît : comment faire croire qu’un pont est tombé."},
             {"id": "l02", "speaker": "narrator", "text": "Des poutres peintes couleur brouillard. Deux sacs de farine, pour la poussière. Et une note : « Faire crier Rappeloin, il a du coffre. »"},
-            {"id": "l03", "speaker": "narrator", "text": "Dans l’ourlet, une adresse : « Entre Oréa et Ostrelle, là où le brouillard ne se lève pas. J’y serai. » Datée du lendemain."}
+            {"id": "l03", "speaker": "narrator", "text": "Dans l’ourlet, une adresse : « Entre Oréa et Ostrelle, là où le brouillard ne se lève pas. J’y serai. » Datée du lendemain."},
+            {"id": "l04", "speaker": "arpemonde", "text": "Elle a désobéi au dos de l’ordre. Par économie de papier. … C’est vraiment de la famille."}
           ]
         },
         {
@@ -1418,7 +1432,8 @@
           "zone_id": "cindre",
           "objective": "Interroger la maîtresse de maison",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "« Une voyageuse l’a donné à mon aïeule. Elle a dit : si quelqu’un de ma famille passe, qu’on lui montre la fenêtre. On attendait. »"}
+            {"id": "l01", "speaker": "narrator", "text": "« Une voyageuse l’a donné à mon aïeule. Elle a dit : si quelqu’un de ma famille passe, qu’on lui montre la fenêtre. On attendait. »"},
+            {"id": "l02", "speaker": "arpemonde", "text": "C’est moi, madame. La famille. On s’est un peu perdus en route."}
           ]
         },
         {
@@ -1428,7 +1443,8 @@
           "npc_id": "tiberon",
           "objective": "Décider quoi faire du plan",
           "dialogue": [
-            {"id": "l01", "speaker": "tiberon", "text": "Il vaut une fortune, une réputation, et la moitié de mon mur. Je dis cela sans insister. J’insiste un peu."}
+            {"id": "l01", "speaker": "tiberon", "text": "Il vaut une fortune, une réputation, et la moitié de mon mur. Je dis cela sans insister. J’insiste un peu."},
+            {"id": "l02", "speaker": "arpemonde", "text": "Ma famille signe en bas. Si je choisis, on dira que je la protège, ou que je la punis. Choisis, toi."}
           ],
           "options": [
             {
@@ -1436,7 +1452,8 @@
               "label": "En faire huit copies, une par cité",
               "sets": ["plan_shared"],
               "reply": [
-                {"id": "r01", "speaker": "tiberon", "text": "Huit cités sauront qu’il reste un pont. Vos ancêtres se retournent. Enjamonde, elle, doit enfin s’asseoir."}
+                {"id": "r01", "speaker": "tiberon", "text": "Huit cités sauront qu’il reste un pont. Les ancêtres d’Arpemonde se retournent. Enjamonde, elle, doit enfin s’asseoir."},
+                {"id": "r02", "speaker": "arpemonde", "text": "Huit copies, toutes exactes. Chez nous, c’est une première."}
               ]
             },
             {
@@ -1444,7 +1461,8 @@
               "label": "Le garder, jusqu’à ce qu’on ait vu le pont",
               "sets": ["plan_kept"],
               "reply": [
-                {"id": "r01", "speaker": "tiberon", "text": "Encore un secret. … Mais avec une date de fin. C’est ce qui manquait à tous les autres, une date de fin."}
+                {"id": "r01", "speaker": "tiberon", "text": "Encore un secret. … Mais avec une date de fin. C’est ce qui manquait à tous les autres, une date de fin."},
+                {"id": "r02", "speaker": "arpemonde", "text": "Tant qu’on ne l’a pas vu, ce n’est qu’un beau rideau. On ira voir. Ensemble."}
               ]
             }
           ]

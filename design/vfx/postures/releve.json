@@ -1,0 +1,11 @@
+{
+  "nom": "Se relever",
+  "sens": "Étendu face contre terre, le corps pousse sur ses mains, ramène un genou, pose le pied et se redresse en garde.",
+  "reperes": {"appui": 0.24, "genou": 0.52, "debout": 0.86},
+  "cles": [
+    {"t": 0.02, "bassin": [0.28, 0, 0.135], "tour": [4, 0, 0], "buste": [6, 2, 0], "tete": [30, 2, 0], "main": [78, 22, 0.5], "arme": [84, 30], "gauche": [-76, -12, 0.52], "coude_d": [120, -30], "coude_g": [-120, -60], "pied_d": [0.36, 0.14, -0.74, 14, 55], "pied_g": [0.38, -0.12, -0.75, -18, 55], "bascule": [88, 0], "prise": 0},
+    {"t": 0.24, "bassin": [0.14, 0, 0.26], "tour": [2, 4, 0], "buste": [2, 4, 0], "tete": [6, -14, 0], "main": [70, -20, 0.54], "arme": [88, 10], "gauche": [-58, -30, 0.56], "pied_d": [0.1, 0.13, -0.5, 10, 58], "pied_g": [0.06, -0.13, -0.52, -10, 58], "bascule": [58, 0]},
+    {"t": 0.52, "bassin": [-0.04, 0, 0.5], "tour": [0, 16, 0], "buste": [0, 26, 0], "tete": [0, 4, 0], "main": [64, -52, 0.56], "arme": [92, -6], "gauche": [-46, -52, 0.56], "pied_d": [0.32, 0.15, 0, 6, 0], "pied_g": [-0.42, -0.14, 0.01, -10, 62], "bascule": [0, 0]},
+    {"t": 0.86, "bassin": [-0.02, 0, 0.84], "tour": [0, 6, 0], "buste": [0, 10, 0], "tete": [0, 2, 0]}
+  ]
+}
