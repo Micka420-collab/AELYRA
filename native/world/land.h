@@ -112,6 +112,7 @@ private:
     void build_milieu();
     void build_jetty();
     void build_lauze();
+    bool load_sites();
     void index_pads();
     void lay(Trail t, const std::vector<V2>& line);   // pose un sentier sur le terrain, sans marche ni falaise
     bool blaze(const std::string& id, const std::string& name, V2 a, V2 b);  // ouvre un sentier : le plus court à flanc doux
@@ -132,6 +133,9 @@ private:
     Grid<float> coarse_, coarse_target_, hard_;     // 32 m
     Grid<float> base_;                              // 16 m
     double crest_ = 54, crest_at_ = 330;
+    double lamp_step_ = 120, milieu_w_ = 4.4, jetty_z_ = 1.9, jetty_w_ = 4.4;
+    int bench_every_ = 4, shelter_every_ = 8;       // bancs et abris du Chemin du Milieu, comptés en lampes
+    V2 jetty_from_, jetty_bend_;                    // repère d'Oréa
     Tiles near_print_, near_river_, near_pad_, near_trail_;
     struct Step { V3 a, b; double w = 3.6; };
     std::vector<Step> steps_;                       // tronçons de sentier
