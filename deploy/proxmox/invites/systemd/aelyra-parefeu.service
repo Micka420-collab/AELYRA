@@ -1,0 +1,17 @@
+[Unit]
+Description=AELYRA : pare-feu de la machine
+Wants=network-pre.target
+Before=network-pre.target
+After=nftables.service
+DefaultDependencies=no
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/nft --file /etc/aelyra/parefeu.nft
+ExecReload=/usr/sbin/nft --file /etc/aelyra/parefeu.nft
+
+[Install]
+WantedBy=multi-user.target

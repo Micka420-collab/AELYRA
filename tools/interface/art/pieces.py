@@ -590,7 +590,7 @@ planche('BoutonJade',(0,0,384,96),(1024,256),ombre=.85,**_BOUTON,
         fonds=(laque(CHAMP_BOUTON,JADE,alpha=1.,grain=.18,chant=.72,profondeur=7.,lustre=.07),),apres=(dorer(),))(bouton)
 planche('BoutonJadeVif',(0,0,384,96),(1024,256),ombre=.6,brut='BoutonJade',**_BOUTON,
         fonds=(laque(CHAMP_BOUTON,JADE_VIF,alpha=1.,grain=.10,chant=.85,profondeur=9.,lustre=.07),),
-        apres=(dorer(gain=1.16),halo(OGIVE,(86,248,200),((2.,.75),(5.6,.62)),plein=True)))(bouton)
+        apres=(dorer(gain=1.16),halo(OGIVE,(86,248,200),((2.2,.9),(5.8,.8)),plein=True)))(bouton)
 planche('BoutonJadeEteint',(0,0,384,96),(1024,256),ombre=.6,brut='BoutonJade',**_BOUTON,
         fonds=(laque(CHAMP_BOUTON,CENDRE,alpha=.96,grain=.2,chant=.3,profondeur=6.),),apres=(dorer(.5),ternir(.62,.60)))(bouton)
 
@@ -1057,6 +1057,27 @@ def case_cochee(a):
     plaque(a,'M11.6 18.4 L 15.2 15.4 L 19.8 21.4 C 23.4 14.4 28.6 8.8 35.6 4.4 L 37.4 6.6 C 31.4 12.6 26.4 19.6 21.4 30 L 19.2 30 C 17.2 25.4 14.8 21.8 11.6 18.4 Z',a.jade_vif,z=1.,ep=1.2,biseau=1.2)
 
 
+# Les mêmes cases sur la laque : le fond est de nuit et le trait d'or.
+_CASE_NUIT=arrondi(8.6,8.6,31.4,31.4,3.4)
+
+def _case_nuit(haut,bas,bord,force):
+    def f(t):
+        m=t.masque(_CASE_NUIT)
+        v=np.clip((t.y-8.6)/22.8,0,1)[...,None]
+        t.poser((2,8,12),np.clip(t.flou(t.trait([_CASE_NUIT],3.6),.7),0,1)*.7)
+        t.poser((c3(*haut)*(1-v)+c3(*bas)*v)/255,m*.96)
+        t.poser(bord,np.clip(t.flou(t.trait([_CASE_NUIT],1.7),.15)*1.1,0,1)*force)
+        t.poser((255,240,206),np.clip(t.flou(t.trait([_CASE_NUIT],.6),.2)*1.1,0,1)*np.clip(1-v[...,0]*1.5,0,1)*force*.8)
+    return dict(peintre=f)
+
+@planche('CaseNuit',peinte=True,ombre=0.,**_CASE,fonds=(_case_nuit((4,16,22),(12,40,48),(196,146,82),.92),))
+def case_nuit(a):pass
+
+@planche('CaseNuitCochee',ombre=.25,brut='CaseCochee',**_CASE,
+         fonds=(_case_nuit((7,52,48),(18,112,90),(232,190,118),1.),),apres=(cerner(.55,.85,(6,30,26)),))
+def case_nuit_cochee(a):pass
+
+
 @planche('FiletEncre',(0,0,320,20),(1024,64),peinte=True,ombre=0.,tranches=(.56,.46,.10,.46),visible=(6,3,306,14),marge=.5,
          fonds=(dict(peintre=encrer([([(6,10),(70,10),(148,10)],1.2),([(172,10),(240,10),(301,10)],1.2),
                                      ([(141,7.4),(146,10),(141,12.6)],((0,.3),(.5,.9),(1.,.3))),([(179,7.4),(174,10),(179,12.6)],((0,.3),(.5,.9),(1.,.3))),
@@ -1292,6 +1313,13 @@ planche('Onglet',(0,0,256,64),(1024,256),ombre=.55,**_ONGLET,
 planche('OngletActif',(0,0,256,64),(1024,256),ombre=.45,brut='Onglet',**_ONGLET,
         fonds=(laque(ONGLET,dict(haut=(10,76,66),bas=(26,150,116),reflet=(156,255,218)),alpha=.98,grain=.18,chant=.8,profondeur=6.),),
         apres=(dorer(gain=1.12),halo(ONGLET,couches=((1.8,.7),(4.6,.5)),plein=True)))(onglet)
+# Sous la main, ouvert ou non : une ligne de lumière court sur le bord.
+planche('OngletVif',(0,0,256,64),(1024,256),ombre=.5,brut='Onglet',**_ONGLET,
+        fonds=(laque(ONGLET,dict(haut=(8,34,39),bas=(10,54,56),reflet=(92,204,178)),alpha=.96,grain=.3,chant=.6,profondeur=6.),),
+        apres=(dorer(.72,1.),neon(ONGLET,1.7,dedans=.3),halo(ONGLET,couches=((1.8,.75),(4.4,.42)))))(onglet)
+planche('OngletActifVif',(0,0,256,64),(1024,256),ombre=.45,brut='Onglet',**_ONGLET,
+        fonds=(laque(ONGLET,dict(haut=(14,104,90),bas=(38,184,142),reflet=(186,255,228)),alpha=1.,grain=.12,chant=.9,profondeur=7.),),
+        apres=(dorer(gain=1.2),neon(ONGLET,2.1,dedans=.5),halo(ONGLET,(92,250,204),couches=((2.2,.95),(5.4,.8)),plein=True)))(onglet)
 
 
 ALVEOLE=coins_coupes(12.6,12.6,83.4,83.4,6,False)
@@ -1311,6 +1339,26 @@ planche('AlveoleChoisie',(0,0,96,96),(512,512),ombre=.35,brut='Alveole',**_ALVEO
 planche('AlveoleLoin',(0,0,96,96),(512,512),ombre=.42,brut='Alveole',**_ALVEOLE,
         fonds=(laque(ALVEOLE,dict(haut=(8,28,33),bas=(12,48,51),reflet=(80,168,152)),alpha=.93,grain=.32,chant=.5,profondeur=7.),),
         apres=(dorer(),lambda t:t.poser((128,200,178),t.trait([ALVEOLE],1.9)*.9)))(alveole)
+
+
+# Anneau de sélection, posé au-dessus de l'objet et de son liseré de rareté : on voit toujours où l'on est.
+ANNEAU=coins_coupes(9.4,9.4,86.6,86.6,7.4,False)
+
+def _coins(ep,teinte,force,long=34.):
+    """Quatre équerres de lumière qui suivent la coupe des coins."""
+    def f(t):
+        q=[f([(9.4,long),(9.4,16.8),(16.8,9.4),(long,9.4)]) for f in quatre(96,96)]
+        k=np.zeros((t.t[1],t.t[0]),np.float32)
+        for p in q:k=np.maximum(k,t.masque(pinceau(repartir(p,1.),((0,.15),(.22,ep),(.78,ep),(1.,.15)))))
+        t.poser(teinte,np.clip(t.flou(k,.3),0,1)*force)
+    return f
+
+planche('Anneau',(0,0,96,96),(512,512),peinte=True,ombre=0.,marge=1.,**_ALVEOLE,
+        apres=(neon(ANNEAU,1.9,dedans=.14),_coins(3.1,(92,244,200),1.),_coins(1.9,(232,255,247),1.),
+               halo(ANNEAU,couches=((1.6,.8),(3.6,.34))),lambda t:t.dessous((2,9,13),np.clip(t.flou(t.trait([ANNEAU],6.4),.8),0,1)*.72)))(lambda a:None)
+planche('AnneauLoin',(0,0,96,96),(512,512),peinte=True,ombre=0.,marge=1.,**_ALVEOLE,
+        apres=(lambda t:t.poser((150,214,194),np.clip(t.flou(t.trait([ANNEAU],1.3),.2)*1.1,0,1)*.62),_coins(2.1,(168,226,206),.86,28.),
+               lambda t:t.dessous((2,9,13),np.clip(t.flou(t.trait([ANNEAU],4.6),.8),0,1)*.55)))(lambda a:None)
 
 
 # Liserés de rareté : la couleur ET la silhouette du coin changent d'un rang à l'autre.

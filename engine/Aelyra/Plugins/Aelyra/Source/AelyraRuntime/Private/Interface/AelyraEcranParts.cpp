@@ -42,13 +42,24 @@ public:
 	virtual int32 OnPaint(const FPaintArgs&, const FGeometry& Geometry, const FSlateRect&, FSlateWindowElementList& Out, int32 Layer, const FWidgetStyle& Style, bool) const override
 	{
 		const FVector2f Room(Geometry.GetLocalSize());
-		const FLinearColor Tint = Style.GetColorAndOpacityTint() * Picture.Tint;
-		if (!Picture.bDraw || Tint.A <= 0 || Room.X <= 0 || Room.Y <= 0) return Layer;
-		auto Draw = [&](const FVector2f& At, const FVector2f& Size, const FSlateBrush* Brush)
+		const FLinearColor Whole = Style.GetColorAndOpacityTint(), Tint = Whole * Picture.Tint;
+		if (Whole.A <= 0 || Room.X <= 0 || Room.Y <= 0) return Layer;
+		auto Box = [&](int32 Depth, const FLinearColor& Color, const FVector2f& At, const FVector2f& Size, const FSlateBrush* Brush)
 		{
 			if (Size.X > 0 && Size.Y > 0)
-				FSlateDrawElement::MakeBox(Out, Layer, Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(At)), Brush, ESlateDrawEffect::None, Tint);
+				FSlateDrawElement::MakeBox(Out, Depth, Geometry.ToPaintGeometry(Size, FSlateLayoutTransform(At)), Brush, ESlateDrawEffect::None, Color);
 		};
+		const int32 Top = Picture.Ring > 0 ? Layer + 1 : Layer;
+		if (Picture.Ring > 0)                                    // par-dessus l'image, même si elle manque
+		{
+			const float In = FMath::Min(Picture.Ring, FMath::Min(Room.X, Room.Y) / 5), Thick = 3, Wide = Room.X - 2 * In, High = Room.Y - 2 * In;
+			Box(Top, Whole, FVector2f(In, In), FVector2f(Wide, Thick), &Plain);
+			Box(Top, Whole, FVector2f(In, In + High - Thick), FVector2f(Wide, Thick), &Plain);
+			Box(Top, Whole, FVector2f(In, In + Thick), FVector2f(Thick, High - 2 * Thick), &Plain);
+			Box(Top, Whole, FVector2f(In + Wide - Thick, In + Thick), FVector2f(Thick, High - 2 * Thick), &Plain);
+		}
+		if (!Picture.bDraw || Tint.A <= 0) return Top;
+		auto Draw = [&](const FVector2f& At, const FVector2f& Size, const FSlateBrush* Brush) { Box(Layer, Tint, At, Size, Brush); };
 		const float Width = Room.X * Picture.Part;
 		if (Pieces.IsEmpty()) Draw(FVector2f::ZeroVector, FVector2f(Width, Room.Y), &Plain);
 		else if (Picture.bCover)
@@ -65,7 +76,7 @@ public:
 				for (int32 Column = 0; Column < 3; Column += Step)
 					Draw(FVector2f(At.x[Column], At.y[Row]), FVector2f(At.x[Column + Step] - At.x[Column], At.y[Row + Step] - At.y[Row]), &Pieces[Piece++]);
 		}
-		return Layer;
+		return Top;
 	}
 
 private:
@@ -137,6 +148,12 @@ void UAelyraEcranField::SetColor(const FLinearColor& Fresh)
 {
 	Color = Fresh;
 	if (Box.IsValid()) Box->SetColorAndOpacity(FSlateColor(Fresh));
+}
+
+void UAelyraEcranField::SetFont(const FSlateFontInfo& Fresh)
+{
+	Font = Fresh;
+	if (Box.IsValid()) Box->SetFont(Fresh);
 }
 
 void UAelyraEcranField::Edit()
