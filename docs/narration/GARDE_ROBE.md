@@ -81,6 +81,8 @@ Trois tailles pendant la pousse : en bourgeon (40 %), à mi-taille (70 %), enti�
 
 Après « Huit cases », le mot de chaque Titan s’éclaire dans la phrase de sa plaque. Il reste à les remettre dans l’ordre.
 
+Plaques et tenues se taillent sur les cinq héros que l’on joue : Bretteur des Plis, Brise-Strate, Tisse-Écho, Nécromancien des Noms, Archer des Courants.
+
 ### Niveau 3 : Huit encoches
 
 Huit encoches à remplir. Attends les autres : elles viennent à pied.

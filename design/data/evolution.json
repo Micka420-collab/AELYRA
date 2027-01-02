@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "written_not_implemented",
+  "status": "proposal_not_playtested",
   "rules": {
     "name": "La Mue",
     "text": "De loin, on voit ton chemin. De près, on peut le lire.",
@@ -23,7 +23,7 @@
     "in_front": "Une tenue passe devant les plaques. Quatre ne se cachent jamais : l’avant-bras droit, qui porte le compte, les tibias, la tête, et la neuvième, sur le cœur.",
     "visible_with_any_outfit": 5,
     "model": {
-      "bodies": ["kwang", "yin", "voyageur"],
+      "bodies": ["blade", "axe", "staff", "necromancer", "bow"],
       "never_hides": ["visage", "mains", "ceinture"],
       "triangles_max": 9000,
       "atlas_px": 2048,

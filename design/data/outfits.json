@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "written_not_implemented",
+  "status": "proposal_not_playtested",
   "rules": {
     "combat_power": "none",
     "real_money": "never",
@@ -52,7 +52,7 @@
       "after": "Tardemain en taille toujours un de trop, au cas où il manquerait quelqu’un."
     },
     "model": {
-      "bodies": ["kwang", "yin", "voyageur"],
+      "bodies": ["blade", "axe", "staff", "necromancer", "bow"],
       "never_hides": ["visage", "mains", "ceinture", "avant-bras droit", "cœur", "tibias"],
       "left_free": ["tête", "hanche gauche", "milieu du dos"],
       "pieces_max": 3,

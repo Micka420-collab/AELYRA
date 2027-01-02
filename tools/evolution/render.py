@@ -85,7 +85,8 @@ def plate_pages(r):
     rules, see = r.e["rules"], r.e["rules"]["readable"]
     out = ["## Les neuf plaques", "", rules["grow_text"] + " " + rules["in_front"], "",
            "Trois tailles pendant la pousse : " + ", ".join(f'{g["name"].lower()} ({round(g["scale"] * 100)} %)' for g in rules["growth"]) + ". "
-           f'Chaque plaque se distingue encore à {see["at_m"]} mètres sur un écran de {see["screen_px"]} lignes, face, dos ou côté.', "", rules["words_text"], ""]
+           f'Chaque plaque se distingue encore à {see["at_m"]} mètres sur un écran de {see["screen_px"]} lignes, face, dos ou côté.', "", rules["words_text"], "",
+           "Plaques et tenues se taillent sur les cinq héros que l'on joue : " + ", ".join(r.data["heroes"].values()) + ".", ""]
     for p in r.e["plates"]:
         titan = r.data["titans"][p["titan_id"]] if p["titan_id"] else None
         area = ", ".join(f"{SIDES[k]} {v}" for k, v in p["target_cm2"].items())

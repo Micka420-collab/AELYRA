@@ -50,7 +50,7 @@ def load():
     data.update(evolution=raw("evolution"), experience=raw("experience"), outfits=raw("outfits"),
                 recipes={r["id"] for r in raw("recipes")["records"]}, families={f["id"] for f in raw("mounts")["records"]},
                 works=[w["id"] for w in raw("economy")["works"]["projects"]], trails={u["id"] for u in raw("rarities")["uniques"]},
-                rarities=list(raw("equipment")["rarity_mult"]), cities={c["id"] for c in raw("estate")["cities"]},
+                rarities=list(raw("equipment")["rarity_mult"]), heroes={c["id"]: c["name"] for c in raw("classes")["records"]}, cities={c["id"] for c in raw("estate")["cities"]},
                 danger=read(ROOT / "design" / "vfx" / "style.json")["danger"]["teinte"], shop=raw("paid_shop") if SHOP.exists() else None)
     data["story"] = Graph(Story(data["quests"], data["scripts"]), data["choices"])
     return data
@@ -152,6 +152,7 @@ def body(data, ok):
         ok(said == ([titans[p["titan_id"]]["word"]] if p["titan_id"] else []), f'{p["id"]} : sa phrase dit le mot de son Titan, une fois, et aucun autre')
     zones = [p["zone"] for p in plates]
     ok(len(set(zones)) == len(zones), "plaques : deux au même endroit du corps")
+    ok(r["model"]["bodies"] == data["outfits"]["rules"]["model"]["bodies"] == list(data["heroes"]), "plaques et tenues : à tailler sur les cinq héros que l'on joue, et sur personne d'autre")
     ok(sum(p["triangles"] for p in plates) <= r["model"]["triangles_max"], "plaques : trop de triangles")
     see = r["readable"]
     per_m = see["screen_px"] * 16 / 9 / (2 * see["at_m"] * tan(radians(see["horizontal_fov"] / 2)))

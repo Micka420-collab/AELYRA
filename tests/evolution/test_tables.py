@@ -103,6 +103,8 @@ class TablesTest(unittest.TestCase):
             (lambda d: plate(d, 8).update(text="Elle vient de toi, et elle attend la porte."), "plate_own : sa phrase dit le mot"),
             (lambda d: plate(d, 1).update(zone="forearm_r"), "deux au même endroit"),
             (lambda d: plate(d, 1).update(triangles=5000), "plaques : trop de triangles"),
+            (lambda d: d["evolution"]["rules"]["model"]["bodies"].append("kwang"), "à tailler sur les cinq héros que l'on joue"),
+            (lambda d: d["outfits"]["rules"]["model"]["bodies"].pop(), "à tailler sur les cinq héros que l'on joue"),
             (lambda d: plate(d, 3).update(target_cm2={"front": 5, "side": 5, "back": 5}), "plate_cindre : invisible à 20 m"),
             (lambda d: d["evolution"]["rules"]["growth"][0].update({"from": .2}), "étapes de la pousse"),
             (lambda d: d["evolution"]["rules"].update(real_money="sometimes"), "ni puissance, ni argent"),

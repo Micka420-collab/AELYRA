@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "written_not_implemented",
+  "status": "proposal_not_playtested",
   "rules": {
     "text": "On monte en faisant ce que l’on n’avait pas encore fait. Répéter rapporte peu, payer ne rapporte rien.",
     "square": 100,
