@@ -31,6 +31,12 @@ void cover(double* w, int layer, double k) {
 
 }  // namespace
 
+void World::shaded(double z, uint8_t out[kLayers]) {
+    // Du sable au bord de l'eau, de la roche au-dessus.
+    for (int k = 0; k < kLayers; ++k) out[k] = 0;
+    out[4] = uint8_t(std::floor(255 * (1 - smooth(2, 7, z)) + 0.5));
+    out[2] = uint8_t(255 - out[4]);
+}
 void World::surface(double x, double y, double slope_here, uint8_t out[kLayers]) const {
     double w[kLayers] = {0};
     const uint32_t s = s32(77);
@@ -47,6 +53,9 @@ void World::surface(double x, double y, double slope_here, uint8_t out[kLayers])
 
     const double h = ground.linear(x, y), wetness = wet.linear(x, y);
     cover(w, Rock, smooth(0.52, 0.95, slope_here + 0.14 * n2 + 0.10 * n1));
+    // Sur la tête et le cou, le sol est de la mousse et de la terre prises dans les plis de la peau : jamais de roche en lits.
+    const double on = hide.v.empty() ? 0 : w[Rock] * smooth(0.35, 0.65, hide.linear(x, y));
+    w[Rock] -= on; w[Grass] += 0.65 * on; w[Earth] += 0.35 * on;
     cover(w, Shell, smooth(0.40, 0.78, double(shell.linear(x, y)) + 0.12 * n2) * 0.92);
     // Rivages : sable au-dessus de la marée, vase dessous, là où la pente est douce.
     const double shore = h - recipe.tide_high + 0.9 * n1 + 0.4 * n2;

@@ -6,8 +6,8 @@ const ROOM = { entrance: ["Entrée", 0x4fa38b], passage: ["Passage", 0x9aa39a], 
 export { ROOM };
 
 export class Maquette {
-  constructor(link) {
-    this.link = link; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x16211f);
+  constructor() {
+    this.link = null; this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x16211f);
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.5, 1200);
     this.sun = new THREE.DirectionalLight(0xffe2b8, 2.4); this.sun.position.set(60, 120, 40); this.scene.add(this.sun, new THREE.HemisphereLight(0xbfd8d2, 0x3a3128, 1.5));
     this.material = builtMaterial(); this.material.side = THREE.FrontSide;
