@@ -247,7 +247,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 ### Oréa et Ostrelle
 
 - **Rencontre** : Ostrelle s’arrête au bout de la jetée d’Oréa, à l’arrêt « Le Môle » `cross_orea_ostrelle`
-- **Annonce** : Ostrelle est au Môle. Douze minutes, et elles sont comptées.
+- **Annonce** : Ostrelle est au Môle. Dix minutes, et elles sont comptées.
 - **Titre** : « Bientôt » n’est pas une heure
 
 **Semaines 2 à 13**
@@ -476,7 +476,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 
 **Semaines 35 à 52** *(si « La cité couchée »)*
 
-- *Récit* : Devant Cindre couchée, Ostrelle s’arrête à l’heure, et tend la main. En face, personne ne la prend. Elle attend les douze minutes. Toutes les douze.
+- *Récit* : Devant Cindre couchée, Ostrelle s’arrête à l’heure, et tend la main. En face, personne ne la prend. Elle attend les dix minutes. Toutes les dix.
 - **Attentine** : On a reformé la file à bord, dans l’ordre. Devant moi, j’ai laissé une place. Une grande. C’est la sienne.
 
 **Semaines 46 à 52**
@@ -535,7 +535,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 
 **Semaines 3 à 52**
 
-- *Récit* : Au milieu de la passerelle, un banc à deux places. Un monsieur d’Ostrelle y retrouve une dame d’Aumelin. Douze minutes, toutes les deux heures.
+- *Récit* : Au milieu de la passerelle, un banc à deux places. Un monsieur d’Ostrelle y retrouve une dame d’Aumelin. Dix minutes, toutes les deux heures.
 - **Horodatin** : Vingt-deux ans que ça dure. Ils ont additionné : un an et des poussières. Ils disent que c’est encore tout neuf.
 
 **Semaines 19 à 52**
@@ -680,7 +680,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 **Semaines 25 à 49**
 
 - *Récit* : Un enfant de Vesperine s’assoit sur la chaise, et balance les pieds. Toute la ville retient son souffle. Rien ne tombe.
-- **Façadine** : Douze minutes. … Recommence, pour voir.
+- **Façadine** : Dix minutes. … Recommence, pour voir.
 
 **Semaines 43 à 49**
 

@@ -7,7 +7,7 @@
       "titans": ["titan_orea", "titan_ostrelle"],
       "meet": "mole",
       "stop": "stop_mole",
-      "call": "Ostrelle est au Môle. Douze minutes, et elles sont comptées.",
+      "call": "Ostrelle est au Môle. Dix minutes, et elles sont comptées.",
       "honor": "« Bientôt » n’est pas une heure",
       "scenes": [
         {
@@ -385,7 +385,7 @@
           "weeks": [35, 52],
           "when": {"outcome": ["cindre_fallen"]},
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Devant Cindre couchée, Ostrelle s’arrête à l’heure, et tend la main. En face, personne ne la prend. Elle attend les douze minutes. Toutes les douze."},
+            {"id": "l01", "speaker": "narrator", "text": "Devant Cindre couchée, Ostrelle s’arrête à l’heure, et tend la main. En face, personne ne la prend. Elle attend les dix minutes. Toutes les dix."},
             {"id": "l02", "speaker": "olympe", "text": "On a reformé la file à bord, dans l’ordre. Devant moi, j’ai laissé une place. Une grande. C’est la sienne."}
           ]
         },
@@ -485,7 +485,7 @@
           "id": "bench",
           "weeks": [3, 52],
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Au milieu de la passerelle, un banc à deux places. Un monsieur d’Ostrelle y retrouve une dame d’Aumelin. Douze minutes, toutes les deux heures."},
+            {"id": "l01", "speaker": "narrator", "text": "Au milieu de la passerelle, un banc à deux places. Un monsieur d’Ostrelle y retrouve une dame d’Aumelin. Dix minutes, toutes les deux heures."},
             {"id": "l02", "speaker": "anatole", "text": "Vingt-deux ans que ça dure. Ils ont additionné : un an et des poussières. Ils disent que c’est encore tout neuf."}
           ]
         },
@@ -731,7 +731,7 @@
           "weeks": [25, 49],
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Un enfant de Vesperine s’assoit sur la chaise, et balance les pieds. Toute la ville retient son souffle. Rien ne tombe."},
-            {"id": "l02", "speaker": "rosalie", "text": "Douze minutes. … Recommence, pour voir."}
+            {"id": "l02", "speaker": "rosalie", "text": "Dix minutes. … Recommence, pour voir."}
           ]
         },
         {
