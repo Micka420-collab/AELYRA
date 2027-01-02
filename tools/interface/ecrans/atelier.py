@@ -140,7 +140,7 @@ def working():
 
 def station(i):
     n = f"Etape_{i:02}"
-    return tiled("Etape", i, i * 185, 126, 176, 146, image("UI/PanneauFin").at(0, 0, 176, 146), image(f"UI/Couture_{SEAMS[i]}", name=f"{n}_Couture").at(14, 13, 148, 24).states(Posee=dict(opacity=1), Attente=dict(opacity=.3)),
+    return tiled("Etape", i, i * 185, 126, 176, 146, image("UI/PanneauFin").at(0, 0, 176, 146), image(f"UI/Couture_{SEAMS[i]}", name=f"{n}_Couture").at(8, 15, 160, 20).states(Posee=dict(opacity=1), Attente=dict(opacity=.3)),
                  text("Ligne", name=f"{n}_Nom", overflow="ellipsis").at(14, 42, 152, 28), text("Petit", name=f"{n}_Ville", overflow="ellipsis").at(14, 69, 152, 24), text("Petit", name=f"{n}_Maitre", overflow="ellipsis").at(14, 91, 152, 24),
                  image("UI/ICO_Coche", name=f"{n}_Marque").at(13, 116, 20, 20).states(Faite=dict(image="UI/ICO_Coche", opacity=1), Prochaine=dict(image="UI/ICO_Losange", opacity=1), Loin=dict(image="UI/ICO_Chevron", opacity=.6), Fermee=dict(image="UI/ICO_Cadenas", opacity=.5)),
                  text("Petit", name=f"{n}_Etat", overflow="ellipsis").at(38, 115, 130, 24).states(**SAID))

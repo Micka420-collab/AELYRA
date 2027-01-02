@@ -1,6 +1,6 @@
 # Interfaces d'AELYRA
 
-Les écrans du jeu, hors HUD d'exploration et choix de la voie : journal, inventaire, demeure, domaines, marché, banque, montures, guilde, carte et réglages.
+Les écrans du jeu, hors HUD d'exploration et choix de la voie : journal, inventaire, demeure, domaines, marché, atelier, banque, montures, guilde, carte et réglages.
 
 ## Principe
 
@@ -109,7 +109,7 @@ Une annonce passe au-dessus du jeu sans prendre la main. `fiche.overlay_screen` 
 ```
 python -m tools.interface.fiche --check
 python -m tools.interface.donnees /tmp/donnees
-g++ -std=c++17 -Wall -Wextra -Werror -fno-exceptions -fno-rtti -O1 $(ls native/interface/*.cpp | grep -v web_api) native/interface/tests/*.cpp -o /tmp/interface_test
+g++ -std=c++17 -Wall -Wextra -Werror -fno-exceptions -fno-rtti -O1 -Inative $(ls native/interface/*.cpp | grep -v web_api) native/interface/tests/*.cpp native/zone/craft.cpp -o /tmp/interface_test
 /tmp/interface_test design/interface /tmp/donnees
 python -m unittest discover -s tests/interface -t .
 ```

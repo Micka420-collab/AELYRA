@@ -48,7 +48,7 @@ jobs:
       - name: Compiler
         run: |
           mkdir -p "$RUNNER_TEMP/obj"
-          ls native/interface/*.cpp native/interface/tests/*.cpp | grep -v web_api \
+          ls native/interface/*.cpp native/interface/tests/*.cpp native/zone/craft.cpp | grep -v web_api \
             | xargs -P 4 -I{} sh -c 'g++ $FLAGS ${{ matrix.extra }} -c {} -o "$RUNNER_TEMP/obj/$(echo {} | tr / _).o"'
           g++ ${{ matrix.extra }} "$RUNNER_TEMP"/obj/*.o -o "$RUNNER_TEMP/interface_test"
       - name: Gestes au hasard sur chaque écran
