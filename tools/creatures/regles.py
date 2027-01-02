@@ -128,6 +128,11 @@ def controle_marques(g) -> list[str]:
             r.append(f"l'élan {g.bond} doit aller d'un départ à une arrivée, sur une longueur positive")
         elif g.contacts and b > g.contacts[-1] + 1e-6:
             r.append(f"l'élan arrive à {_s(b)}, après le contact à {_s(g.contacts[-1])}")
+        # le jeu avance la bête pendant ce temps : un pied resté posé raclerait le sol
+        i, j = math.ceil(a * g.cadence - 1e-6), math.floor(b * g.cadence + 1e-6)
+        poses = [o for o, x in g.appuis.items() if any(x[i:j])]
+        if poses:
+            r.append(f"pendant l'élan, {', '.join(poses)} reste au sol et glisserait")
     if g.lueur:
         t = [x[0] for x in g.lueur]
         if t != sorted(set(t)) or t[0] < 0 or t[-1] > fin:

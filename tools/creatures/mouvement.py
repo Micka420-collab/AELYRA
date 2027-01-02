@@ -54,11 +54,14 @@ def instants(duree, cadence, boucle=False) -> np.ndarray:
     return np.arange(round(n) + (0 if boucle else 1)) / cadence
 
 
-def ressort(cible, cadence, hertz, amorti=0.55, boucle=False, pas=8) -> np.ndarray:
-    """Ce qui est souple suit avec un temps de retard et oscille. En boucle, on attend que le mouvement se répète."""
+def ressort(cible, cadence, hertz, amorti=0.55, boucle=False, pas=8, depart=None) -> np.ndarray:
+    """Ce qui est souple suit avec un temps de retard et oscille. En boucle, on attend que le mouvement se répète.
+
+    `depart` : place au premier instant, si ce n'est pas celle de la cible.
+    """
     x = np.asarray(cible, float)
     n, w, dt = len(x), 2 * math.pi * hertz, 1 / (cadence * pas)
-    y, v, r = x[0].copy(), np.zeros_like(x[0]), np.empty_like(x)
+    y, v, r = np.array(x[0] if depart is None else depart, float), np.zeros_like(x[0]), np.empty_like(x)
     tours = max(2, math.ceil(9 / (amorti * w) * cadence / n)) if boucle else 1
     for k in range(tours * n):
         i = k % n
@@ -136,7 +139,8 @@ def pendule(corps, point, longueur, cadence, amorti=0.16, boucle=False, repos=(0
     p = (m[:, :3, :3] @ np.asarray(point, float)) + m[:, :3, 3]
     a = derive(derive(p, cadence, boucle), cadence, boucle)
     g = np.einsum("nji,nj->ni", m[:, :3, :3], np.array([0, 0, -GRAVITE]) - np.clip(a, -3 * GRAVITE, 3 * GRAVITE)) / GRAVITE
-    d = ressort(g - np.asarray(repos, float), cadence, math.sqrt(GRAVITE / longueur) / (2 * math.pi), amorti, boucle)
+    depart = None if boucle else -m[0, 2, :3] - np.asarray(repos, float)         # avant le geste, rien ne bouge : il pend tout droit
+    d = ressort(g - np.asarray(repos, float), cadence, math.sqrt(GRAVITE / longueur) / (2 * math.pi), amorti, boucle, depart=depart)
     return unitaire(d + np.asarray(repos, float))
 
 

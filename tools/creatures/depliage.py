@@ -15,6 +15,8 @@ from scipy.sparse.linalg import lsqr
 from personnages.maillage import Maillage, croix2, normales_sommets, unitaire
 from personnages.organiques import Organique, depuis_blender, oublie, reduit, vers_blender
 
+from .reserve import ABIME
+
 
 # ---- réduction --------------------------------------------------------------------------------------------------
 def allege(m: Maillage, triangles: int, recale=True):
@@ -305,10 +307,13 @@ def sculpte(nom, matiere, haute: Maillage, triangles, region, relief3d=None, rec
     """
     f = None if reserve is None else Path(reserve) / f"leger-{nom}-{_cle(haute, triangles, region, recale, cache_fente, finesses, projections, ote, miettes)}.npz"
     if f is not None and f.exists():
-        with np.load(f) as z:
-            p = Organique(nom, matiere, haute, z["v"], z["t"], z["uv"], relief3d, **kw)
-            p.region = z["region"]
-        return p
+        try:
+            with np.load(f) as z:
+                p = Organique(nom, matiere, haute, z["v"], z["t"], z["uv"], relief3d, **kw)
+                p.region = z["region"]
+            return p
+        except ABIME:                                    # fichier coupé : on le refait
+            pass
     v, t = allege(haute, triangles, recale)
     fn = unitaire(np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]))
     r0 = np.asarray(region(v[t].mean(1), fn))
