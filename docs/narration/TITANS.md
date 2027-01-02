@@ -15,7 +15,9 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 - **Lieu** : Quai des Marées `titan_orea`
 - **Ses voix** : Digueval, Cavalettre, Toisefond, Gîtelain, Pépielle
 - **Où elle est** *(tant que le vote « La tempête des serments » n’est pas tranché)* : Arrêtée depuis la fête des marées. Autour d’elle, les autres continuent de tourner.
-- **Où elle est** *(une fois le vote « La tempête des serments » tranché)* : Elle a fait un pas, un seul, le lendemain de la tempête. Elle a contourné un village, et s’est arrêtée là.
+- **Où elle est** *(une fois le vote « La tempête des serments » tranché, semaines 13 à 48)* : Elle a fait un pas, un seul, le lendemain de la tempête. Elle a contourné un village, et s’est arrêtée là.
+- **Où elle est** *(semaines 49 à 52)* : Un pas, un seul, depuis la tempête. Elle n’a plus bougé. Le soir, on voit des gens vérifier leur sac sur le pas des portes.
+  - Sa coutume, alors : On garde derrière la porte un sac tout prêt : une corde, une bougie, deux tartines. On sait de nouveau pour qui est la seconde.
 - **Dès le premier jour**
   - De loin : Une île, de loin. De près, une épaule, une crête, une longue queue qui fait une plage, et trois cents cheminées.
   - Sa démarche : Un pas lent, que plus personne n’entendait. Depuis la fête, il manque. C’est le silence qui réveille les gens, la nuit.
@@ -25,13 +27,14 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
   - Son marché : Au quai, on achète ce que les autres villes déposent au Môle. Il faut courir un peu pour avoir sa monnaie.
   - Y habiter : Les tableaux tiennent de nouveau droit aux murs. Le matin, on se lève, on attend le pas, et l’on se cogne au lit.
 - **Après « Huit cases »**, son mot : « attends »
-- **Après « Tout va bien »**, son secret : Le sac derrière la porte était pour la relève. Un soir, on a dit aux six autres : « Relève faite. » Personne n’était descendu.
+- **Après « Tout va bien »**, son secret : Un soir, sa balise a dit aux six autres : « Relève faite. Tout va bien. Éteignez vos lampes. » Personne n’était descendu.
 
 ### 2. Halmyre
 
 - **Lieu** : Halmyre `titan_halmyre`
 - **Ses voix** : Marésonée
-- **Où elle est** *(tant que le vote « La tempête des serments » n’est pas tranché)* : Au fond, juste sous le quai d’Oréa. Elle n’a pas bougé depuis huit cents ans.
+- **Où elle est** *(tant que le vote « La tempête des serments » n’est pas tranché)* : Quelque part au fond. La table des Sept dit qu’elle est descendue la première. Elle ne dit pas où.
+  - Sa démarche, alors : Personne ne l’a jamais vue marcher. Dans la salle des Sept, son siège était tourné contre le mur.
 - **Où elle est** *(une fois le vote « La tempête des serments » tranché, semaines 13 à 39)* : Son dos est remonté à fleur d’eau, couvert de toits. Couchée, elle regarde un endroit du ciel où il n’y a rien.
   - De loin, alors : Des toits qui sortent de l’eau, bien alignés, comme pour une visite. Les mouettes ont mis trois jours à oser s’y poser.
 - **Où elle est** *(semaines 40 à 43)* : Son dos affleure, couvert de toits. En bas, la ville dort enfin des nuits entières. Elle, elle garde les yeux ouverts.
@@ -48,7 +51,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 - **Après « Vous êtes la relève ? »**
   - Ses habitants : les Halmyriens
   - Sa coutume : Là-bas, on dort à tour de rôle. On se dit bonsoir à toute heure, puisque c’est toujours le soir de quelqu’un.
-  - Son marché : On y troque plus qu’on n’y vend : une perle contre un parapluie, une chanson contre un pain qui a vu le soleil.
+  - Son marché : On n’y vend rien, on troque : une perle contre un parapluie, une chanson contre un pain qui a vu le soleil.
   - Y habiter : Une lampe à chaque carreau, et jamais de rideaux. Les voisins d’en face sont des poissons. Ils sont discrets.
 - **Après « Huit cases »**, son mot : « sœur »
 - **Après « La première garde »**, son secret : Elle n’est pas tombée. Elle est descendue la première pour tenir la porte, et elle a laissé les lampes allumées pour ses sœurs.
@@ -60,7 +63,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 - **Où elle est** *(tant que le vote « La plaie de Cindre » n’est pas tranché)* : Elle suit Le Sillon, à l’heure. Un jour, elle a eu de l’avance. Toute la ville en parle encore à voix basse.
 - **Où elle est** *(si « Le Titan debout » ou si « Mille mains » ou si « La marée chaude »)* : Elle suit Le Sillon, à l’heure. Quand elle croise Cindre, elle s’attarde trois secondes de trop, et les rattrape avant le soir.
 - **Où elle est** *(si « La cité couchée »)* : Elle suit Le Sillon, à l’heure, avec cinq mille personnes de plus à bord. Elle n’a pas ralenti. Elle marche plus doucement.
-  - Son marché, alors : Le marché ouvre à sept heures. À côté des étals, une table où tout est gratuit, pour Cindre. Elle, elle ne ferme pas à midi.
+  - Son marché, alors : Le marché ouvre à sept heures. À côté des étals, une table où tout est gratuit, pour Cindre. Cette table-là ne ferme pas à midi.
   - Y habiter, alors : Un seul réveil pour toute la rue, et deux familles par palier. Les disputes de voisins sont de huit heures à huit heures dix.
 - **Dès le premier jour**
   - De loin : Une montagne en escalier, droite comme une règle, avec une horloge à chaque étage. Elles sont toutes d’accord.
@@ -94,7 +97,8 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 
 - **Lieu** : Cindre `titan_cindre`
 - **Ses voix** : Attentine, Enclumine
-- **Où elle est** *(tant que le vote « La plaie de Cindre » n’est pas tranché)* : Elle suit Le Sillon en toussant. À bord, personne ne relève. On dit que c’est le charbon.
+- **Où elle est** *(tant que le vote « La plaie de Cindre » n’est pas tranché, semaines 1 à 27)* : Elle suit Le Sillon en toussant. À bord, personne ne relève. On dit que c’est le charbon.
+- **Où elle est** *(tant que le vote « La plaie de Cindre » n’est pas tranché, semaines 28 à 52)* : Elle suit Le Sillon en toussant. Ce n’était pas le charbon. À bord, on ne contourne plus le puits de cendre : on s’y penche.
 - **Où elle est** *(si « Le Titan debout »)* : Elle suit Le Sillon parce qu’elle en a envie. Elle ralentit devant ce qui lui plaît : les enfants, les feux, Oréa.
   - De loin, alors : Un dos noir, tout propre, sans son nuage. Les gens du quai ont mis une semaine à la reconnaître.
   - Sa démarche, alors : Un pas souple, et plus de hoquet. Parfois, elle saute une flaque. Toute la ville tient alors sa soupe à deux mains.
@@ -111,7 +115,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
   - Son marché, alors : Les forges du bas sont sous l’eau. Celles du haut vendent du verre, très cher, un peu de travers. On te demande, l’air de rien, s’il est réussi.
   - Y habiter, alors : Des murs tièdes, une source chaude au bout de la rue, et quelqu’un qui te tend une serviette. Il fait semblant de l’avoir trouvée.
   - Pour la rejoindre, alors : Sa barque, La Proprette, n’est plus repeinte : la vapeur la lave en chemin. Le peintre s’ennuie. Il fait des mouettes sur la coque.
-- **Où elle est** *(si « La cité couchée »)* : Couchée à l’horizon. Elle respire. Les trois autres font un détour, pour ne pas la réveiller.
+- **Où elle est** *(si « La cité couchée »)* : Couchée à l’horizon. Elle respire. Les trois autres passent au pas de loup, pour ne pas la réveiller.
   - De loin, alors : Une colline noire et penchée, sans fumée. La nuit, des lampes vont et viennent dessus. On la soigne.
   - Sa démarche, alors : Plus de pas. Un souffle, qu’on entend du quai quand le vent tombe. À cette heure-là, on parle plus bas.
   - Sa coutume, alors : La file s’est reformée à Ostrelle, dans l’ordre. Chaque matin, les dix premiers reviennent soigner leur Titan, puis se remettent à la fin.
@@ -295,7 +299,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 ### Oréa et Cindre
 
 - **Rencontre** : Cindre s’arrête au bout de la jetée d’Oréa, à l’arrêt « Le Môle » `cross_orea_cindre`
-- **Annonce** : Cindre est au Môle. Rentrez la lessive.
+- **Annonce** : C’est l’heure de Cindre. Allez voir vos draps.
 - **Titre** : Vingt-neuf draps sur trente
 
 **Semaines 8 à 17**
@@ -311,7 +315,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 
 **Semaines 33 à 34**
 
-- *Récit* : Cindre s’appuie contre la jetée, le temps de reprendre son souffle. Personne ne rentre la lessive. Quelqu’un met de l’eau à chauffer.
+- *Récit* : Cindre s’appuie de nouveau contre la jetée, le temps de reprendre son souffle. Personne ne rentre la lessive. Quelqu’un met de l’eau à chauffer.
 - **Gîtelain** : Un drap, ça se lave. Qu’elle s’appuie. Dis-leur que c’est solide, de ce côté.
 - **Enclumine** : On ne s’appuie pas. On fait une pause. … C’est solide, en effet.
 
@@ -323,7 +327,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 **Semaines 36 à 52** *(si « Mille mains »)*
 
 - *Récit* : Une cendre tombe, une seule, au milieu du drap. Gîtelain la regarde longtemps. Il plie le drap autour, avec soin.
-- **Enclumine** : Elle ne tousse plus qu’au réveil. Celle-là, je crois que c’était un bonjour.
+- **Enclumine** : Depuis le registre, elle ne tousse qu’en se levant. Celle-là, je crois que c’était un bonjour.
 
 **Semaines 36 à 52** *(si « La marée chaude »)*
 
@@ -335,10 +339,15 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 - *Récit* : Le vent vient de Cindre, couchée au loin. Une cendre se pose sur un drap. Personne ne la chasse. On dit : « Elle respire. »
 - **Gîtelain** : Je laisse la lessive dehors toute la nuit, maintenant. Comme ça, au matin, j’ai de ses nouvelles.
 
-**Semaines 46 à 52**
+**Semaines 46 à 52** *(si « Le Titan debout » ou si « Mille mains » ou si « La marée chaude »)*
 
 - *Récit* : Sur le quai, Gîtelain a tendu une corde de plus. Elle est vide. Quarante pinces attendent, et une pancarte : « Pour Cindre. »
-- **Enclumine** : On n’a rien à faire sécher. … Enfin, si. Quarante tabliers. Et votre trentième drap. On n’avait jamais su comment le rendre.
+- **Enclumine** : On n’a rien à faire sécher. … Enfin, si. Quarante tabliers. Et un drap neuf. Le trentième. On vous le devait depuis longtemps.
+
+**Semaines 46 à 52** *(si « La cité couchée »)*
+
+- *Récit* : Sur le quai, Gîtelain a tendu une corde de plus. Elle est vide. Quarante pinces attendent, et une pancarte : « Pour quand Cindre se lèvera. »
+- **Gîtelain** : Je ne presse personne. J’ai des pinces, et j’ai le temps.
 
 ### Oréa et Vesperine
 
@@ -354,7 +363,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 **Semaines 23 à 50**
 
 - *Récit* : Vesperine passe la dernière. Un garde compte les villes, à voix haute : « … cinq, six, sept. » Il garde un doigt levé.
-- **Façadine** : On compte, et on garde un doigt. C’est la tradition. … Non. On n’a jamais su pour qui.
+- **Façadine** : On compte, et on garde un doigt. C’est la tradition. … Depuis la tempête, on se doute pour qui. Lui, il attend de la compter avec les autres.
 
 **Semaines 34 à 43**
 
@@ -511,11 +520,11 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 **Semaines 47 à 52** *(sur le pas de Ostrelle)*
 
 - *Récit* : De chaque côté du tonneau, il y a maintenant un tabouret. L’un est réglé au millimètre. L’autre est attaché avec onze nœuds.
-- **Horodatin** : Un tour sur deux, je descends, et je l’attends. Matinille a écrit au tableau : « Horodatin, en retard. » Toute la gare est venue me féliciter.
+- **Horodatin** : Le jeudi, je descends, et je l’attends. Matinille a écrit au tableau : « Horodatin, en retard. » Toute la gare est venue me féliciter.
 
 **Semaines 49 à 52** *(sur le pas de Vesperine)*
 
-- *Récit* : L’autre tour, c’est Façadine qui descend. Elle a apporté du thé, une tasse dans chaque main. Elle regarde ses mains, puis les tasses, et n’en revient pas.
+- *Récit* : Le jeudi, Façadine descend aussi. Elle a apporté du thé, une tasse dans chaque main. Elle regarde ses mains, puis les tasses, et n’en revient pas.
 - **Façadine** : Il prend deux sucres. Vous saviez ? Toutes ces années, et personne ne m’avait dit que je jouais contre deux sucres.
 
 ### Ostrelle et Aumelin
@@ -578,7 +587,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 
 **Semaines 37 à 52** *(si « Mille mains »)*
 
-- *Récit* : Douze gardes de Vesperine ont signé au registre des mille. Chacun a donné un souvenir de fatigue.
+- *Récit* : Douze gardes de Vesperine ont signé au registre des mille. Chacun a donné une nuit de garde où il ne s’est rien passé.
 - **Enclumine** : Douze. Ça nous fera l’hiver. Vous en avez d’autres ?
 - **Tiendebout** : Un entrepôt.
 
@@ -594,7 +603,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 
 **Semaines 47 à 52**
 
-- **Enclumine** : Chez nous, ça veut dire « à son tour ». Et chez vous ?
+- **Enclumine** : Notre nom veut dire « à son tour ». Ça nous fait huit cents ans de retard. Et le vôtre ?
 - **Tiendebout** : « Tenir. »
 - *Récit* : Enclumine remonte ses manches, et se glisse contre le mur, à côté de lui.
 - **Enclumine** : À son tour de tenir. Poussez-vous un peu.
@@ -608,7 +617,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 **Semaines 9 à 30** *(sur le pas de Aumelin)*
 
 - *Récit* : Sur un roseau, une moufle rouge. Un petit d’Aumelin la prend, et accroche la sienne à la place. Dans deux heures, quelqu’un fera pareil.
-- **Soucoupin** : Une paire pour deux enfants qui ne se sont jamais vus. La petite est de Cindre, ça sent le charbon. On leur en a offert une autre. Il a eu l’air peiné pour nous.
+- **Soucoupin** : Une paire pour deux enfants qui ne se sont jamais vus. La petite est de Cindre, ça sent le charbon. J’ai voulu lui en offrir une neuve, à lui. Il a eu l’air peiné pour moi.
 
 **Semaines 20 à 30** *(sur le pas de Cindre)*
 
@@ -627,7 +636,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 
 **Semaines 38 à 47** *(sur le pas de Aumelin, si « Mille mains »)*
 
-- *Récit* : Dans la moufle, une lettre : « J’ai donné ma première neige à l’Ancre. Tu me prêtes la tienne ? » Le petit d’Aumelin s’assoit, et en écrit deux pages.
+- *Récit* : Dans la moufle, une lettre : « Maman a donné sa première neige à l’Ancre. Tu lui prêtes la tienne ? » Le petit d’Aumelin s’assoit, et en écrit deux pages.
 - **Tasselise** : Il a ajouté un ours. Il n’y a jamais eu d’ours. … Elle a demandé des nouvelles de l’ours.
 
 **Semaines 38 à 47** *(sur le pas de Aumelin, si « La marée chaude »)*
@@ -637,13 +646,13 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 
 **Semaines 38 à 52** *(sur le pas de Aumelin, si « La cité couchée »)*
 
-- *Récit* : La petite de Cindre habite Aumelin, à présent. Le premier soir, un garçon a frappé chez elle, une moufle à la main. Elle avait l’autre.
+- *Récit* : La petite de Cindre loge chez une tante d’Aumelin, à présent. Le premier soir, un garçon a frappé, une moufle à la main. Elle avait l’autre.
 - **Tasselise** : Elle est passée voir la dame de la file. « Ce n’est plus la peine de garder ma place, elle lui a dit. J’en ai une. »
 
 **Semaines 48 à 52** *(sur le pas de Aumelin, si « Le Titan debout » ou si « Mille mains » ou si « La marée chaude »)*
 
 - *Récit* : Au roseau, deux moufles pendent au même fil. Personne ne vient plus les prendre. Personne n’ose les décrocher.
-- **Soucoupin** : Ils se sont vus en bas, à Halmyre, pendant la relève. Ils n’ont rien dit. Ils ont regardé leurs mains : une moufle chacun. Et ils sont partis jouer.
+- **Soucoupin** : Ils se sont vus en bas, à Halmyre, pendant la relève. Ils n’ont rien dit. Une moufle chacun. Au retour, ils les ont pendues ensemble, et ils sont partis jouer.
 
 **Semaines 48 à 52** *(sur le pas de Aumelin, si « La cité couchée »)*
 
@@ -683,7 +692,7 @@ Les mots des habitants : « Le Sillon », « un pas d’eau », « la Longue Jet
 
 - **Tiendebout** : Vesperine, ça veut dire « tenir ».
 - **Tasselise** : Aumelin, ça veut dire « avec toi ».
-- *Récit* : Personne n’ajoute rien. Une main vient se poser sur la corde, juste à côté de la sienne.
+- *Récit* : Personne n’ajoute rien. Tasselise pose la main sur la corde, juste à côté de celle de Tiendebout.
 
 **Semaines 50 à 52** *(si « La maison des noms »)*
 

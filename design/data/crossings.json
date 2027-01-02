@@ -94,7 +94,7 @@
       "titans": ["titan_orea", "titan_cindre"],
       "meet": "mole",
       "stop": "stop_mole",
-      "call": "Cindre est au Môle. Rentrez la lessive.",
+      "call": "C’est l’heure de Cindre. Allez voir vos draps.",
       "honor": "Vingt-neuf draps sur trente",
       "scenes": [
         {
@@ -118,7 +118,7 @@
           "id": "pause",
           "weeks": [33, 34],
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Cindre s’appuie contre la jetée, le temps de reprendre son souffle. Personne ne rentre la lessive. Quelqu’un met de l’eau à chauffer."},
+            {"id": "l01", "speaker": "narrator", "text": "Cindre s’appuie de nouveau contre la jetée, le temps de reprendre son souffle. Personne ne rentre la lessive. Quelqu’un met de l’eau à chauffer."},
             {"id": "l02", "speaker": "tovan", "text": "Un drap, ça se lave. Qu’elle s’appuie. Dis-leur que c’est solide, de ce côté."},
             {"id": "l03", "speaker": "brune", "text": "On ne s’appuie pas. On fait une pause. … C’est solide, en effet."}
           ]
@@ -138,7 +138,7 @@
           "when": {"outcome": ["cindre_sworn"]},
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Une cendre tombe, une seule, au milieu du drap. Gîtelain la regarde longtemps. Il plie le drap autour, avec soin."},
-            {"id": "l02", "speaker": "brune", "text": "Elle ne tousse plus qu’au réveil. Celle-là, je crois que c’était un bonjour."}
+            {"id": "l02", "speaker": "brune", "text": "Depuis le registre, elle ne tousse qu’en se levant. Celle-là, je crois que c’était un bonjour."}
           ]
         },
         {
@@ -162,9 +162,19 @@
         {
           "id": "spare_line",
           "weeks": [46, 52],
+          "when": {"outcome": ["cindre_freed", "cindre_sworn", "cindre_tided"]},
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Sur le quai, Gîtelain a tendu une corde de plus. Elle est vide. Quarante pinces attendent, et une pancarte : « Pour Cindre. »"},
-            {"id": "l02", "speaker": "brune", "text": "On n’a rien à faire sécher. … Enfin, si. Quarante tabliers. Et votre trentième drap. On n’avait jamais su comment le rendre."}
+            {"id": "l02", "speaker": "brune", "text": "On n’a rien à faire sécher. … Enfin, si. Quarante tabliers. Et un drap neuf. Le trentième. On vous le devait depuis longtemps."}
+          ]
+        },
+        {
+          "id": "spare_line_empty",
+          "weeks": [46, 52],
+          "when": {"outcome": ["cindre_fallen"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Sur le quai, Gîtelain a tendu une corde de plus. Elle est vide. Quarante pinces attendent, et une pancarte : « Pour quand Cindre se lèvera. »"},
+            {"id": "l02", "speaker": "tovan", "text": "Je ne presse personne. J’ai des pinces, et j’ai le temps."}
           ]
         }
       ]
@@ -190,7 +200,7 @@
           "weeks": [23, 50],
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Vesperine passe la dernière. Un garde compte les villes, à voix haute : « … cinq, six, sept. » Il garde un doigt levé."},
-            {"id": "l02", "speaker": "rosalie", "text": "On compte, et on garde un doigt. C’est la tradition. … Non. On n’a jamais su pour qui."}
+            {"id": "l02", "speaker": "rosalie", "text": "On compte, et on garde un doigt. C’est la tradition. … Depuis la tempête, on se doute pour qui. Lui, il attend de la compter avec les autres."}
           ]
         },
         {
@@ -450,7 +460,7 @@
           "at": "titan_ostrelle",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "De chaque côté du tonneau, il y a maintenant un tabouret. L’un est réglé au millimètre. L’autre est attaché avec onze nœuds."},
-            {"id": "l02", "speaker": "anatole", "text": "Un tour sur deux, je descends, et je l’attends. Matinille a écrit au tableau : « Horodatin, en retard. » Toute la gare est venue me féliciter."}
+            {"id": "l02", "speaker": "anatole", "text": "Le jeudi, je descends, et je l’attends. Matinille a écrit au tableau : « Horodatin, en retard. » Toute la gare est venue me féliciter."}
           ]
         },
         {
@@ -458,7 +468,7 @@
           "weeks": [49, 52],
           "at": "titan_vesperine",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "L’autre tour, c’est Façadine qui descend. Elle a apporté du thé, une tasse dans chaque main. Elle regarde ses mains, puis les tasses, et n’en revient pas."},
+            {"id": "l01", "speaker": "narrator", "text": "Le jeudi, Façadine descend aussi. Elle a apporté du thé, une tasse dans chaque main. Elle regarde ses mains, puis les tasses, et n’en revient pas."},
             {"id": "l02", "speaker": "rosalie", "text": "Il prend deux sucres. Vous saviez ? Toutes ces années, et personne ne m’avait dit que je jouais contre deux sucres."}
           ]
         }
@@ -559,7 +569,7 @@
           "weeks": [37, 52],
           "when": {"outcome": ["cindre_sworn"]},
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Douze gardes de Vesperine ont signé au registre des mille. Chacun a donné un souvenir de fatigue."},
+            {"id": "l01", "speaker": "narrator", "text": "Douze gardes de Vesperine ont signé au registre des mille. Chacun a donné une nuit de garde où il ne s’est rien passé."},
             {"id": "l02", "speaker": "brune", "text": "Douze. Ça nous fera l’hiver. Vous en avez d’autres ?"},
             {"id": "l03", "speaker": "aurele", "text": "Un entrepôt."}
           ]
@@ -586,7 +596,7 @@
           "id": "words",
           "weeks": [47, 52],
           "dialogue": [
-            {"id": "l01", "speaker": "brune", "text": "Chez nous, ça veut dire « à son tour ». Et chez vous ?"},
+            {"id": "l01", "speaker": "brune", "text": "Notre nom veut dire « à son tour ». Ça nous fait huit cents ans de retard. Et le vôtre ?"},
             {"id": "l02", "speaker": "aurele", "text": "« Tenir. »"},
             {"id": "l03", "speaker": "narrator", "text": "Enclumine remonte ses manches, et se glisse contre le mur, à côté de lui."},
             {"id": "l04", "speaker": "brune", "text": "À son tour de tenir. Poussez-vous un peu."}
@@ -608,7 +618,7 @@
           "at": "titan_aumelin",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Sur un roseau, une moufle rouge. Un petit d’Aumelin la prend, et accroche la sienne à la place. Dans deux heures, quelqu’un fera pareil."},
-            {"id": "l02", "speaker": "basile", "text": "Une paire pour deux enfants qui ne se sont jamais vus. La petite est de Cindre, ça sent le charbon. On leur en a offert une autre. Il a eu l’air peiné pour nous."}
+            {"id": "l02", "speaker": "basile", "text": "Une paire pour deux enfants qui ne se sont jamais vus. La petite est de Cindre, ça sent le charbon. J’ai voulu lui en offrir une neuve, à lui. Il a eu l’air peiné pour moi."}
           ]
         },
         {
@@ -645,7 +655,7 @@
           "when": {"outcome": ["cindre_sworn"]},
           "at": "titan_aumelin",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Dans la moufle, une lettre : « J’ai donné ma première neige à l’Ancre. Tu me prêtes la tienne ? » Le petit d’Aumelin s’assoit, et en écrit deux pages."},
+            {"id": "l01", "speaker": "narrator", "text": "Dans la moufle, une lettre : « Maman a donné sa première neige à l’Ancre. Tu lui prêtes la tienne ? » Le petit d’Aumelin s’assoit, et en écrit deux pages."},
             {"id": "l02", "speaker": "suzon", "text": "Il a ajouté un ours. Il n’y a jamais eu d’ours. … Elle a demandé des nouvelles de l’ours."}
           ]
         },
@@ -665,7 +675,7 @@
           "when": {"outcome": ["cindre_fallen"]},
           "at": "titan_aumelin",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "La petite de Cindre habite Aumelin, à présent. Le premier soir, un garçon a frappé chez elle, une moufle à la main. Elle avait l’autre."},
+            {"id": "l01", "speaker": "narrator", "text": "La petite de Cindre loge chez une tante d’Aumelin, à présent. Le premier soir, un garçon a frappé, une moufle à la main. Elle avait l’autre."},
             {"id": "l02", "speaker": "suzon", "text": "Elle est passée voir la dame de la file. « Ce n’est plus la peine de garder ma place, elle lui a dit. J’en ai une. »"}
           ]
         },
@@ -676,7 +686,7 @@
           "at": "titan_aumelin",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Au roseau, deux moufles pendent au même fil. Personne ne vient plus les prendre. Personne n’ose les décrocher."},
-            {"id": "l02", "speaker": "basile", "text": "Ils se sont vus en bas, à Halmyre, pendant la relève. Ils n’ont rien dit. Ils ont regardé leurs mains : une moufle chacun. Et ils sont partis jouer."}
+            {"id": "l02", "speaker": "basile", "text": "Ils se sont vus en bas, à Halmyre, pendant la relève. Ils n’ont rien dit. Une moufle chacun. Au retour, ils les ont pendues ensemble, et ils sont partis jouer."}
           ]
         },
         {
@@ -739,7 +749,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "aurele", "text": "Vesperine, ça veut dire « tenir »."},
             {"id": "l02", "speaker": "suzon", "text": "Aumelin, ça veut dire « avec toi »."},
-            {"id": "l03", "speaker": "narrator", "text": "Personne n’ajoute rien. Une main vient se poser sur la corde, juste à côté de la sienne."}
+            {"id": "l03", "speaker": "narrator", "text": "Personne n’ajoute rien. Tasselise pose la main sur la corde, juste à côté de celle de Tiendebout."}
           ]
         },
         {
