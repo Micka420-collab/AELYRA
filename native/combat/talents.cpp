@@ -63,14 +63,8 @@ bool read_deed(const Json& j, Deed& d, std::string& error) {
 
 bool Trame::load(const Json& table, std::string& error) {
     auto fail = [&](const std::string& why) { error = "talents : " + why; return false; };
-    const Json& rules = table["rules"];
-    per_level_ = int(rules["points_per_level"].num());
-    masters_ = int(rules["masters_max"].num());
-    for (auto& s : rules["strata"].items) strata_.push_back({int(s["level"].num()), int(s["spent"].num())});
-    seam_ = {int(rules["seam"]["level"].num()), int(rules["seam"]["spent"].num())};
-    for (auto& k : kKnots) ranks_[size_t(k.second)] = int(rules["ranks"][k.first].num());
-    if (per_level_ < 1 || masters_ < 1 || strata_.empty() || seam_.level < 1) return fail("règles absentes");
-    for (int r : ranks_) if (r < 1 || r > 9) return fail("un rang tient en un chiffre");
+    std::string odd;
+    if (!rules_.load(table["rules"], odd)) return fail(odd);
 
     for (auto& row : table["records"].items) {
         const std::string& class_id = row["class_id"].str();
@@ -87,11 +81,11 @@ bool Trame::load(const Json& table, std::string& error) {
             if (n.kind == Knot::Seam) {
                 const auto& ends = j["between"].items;
                 if (ends.size() == 2) { n.left = branch(ends[0]); n.right = branch(ends[1]); }
-                if (n.left < 0 || n.right < 0) return bad("couture sans ses deux branches");
+                if (!rules_.fits(n, tree.branches)) return bad("couture sans ses deux branches");
             } else {
                 n.branch = branch(j["branch"]);
                 n.stratum = int(j["stratum"].num());
-                if (n.branch < 0 || n.stratum < 1 || n.stratum > int(strata_.size())) return bad("branche ou étage inconnu");
+                if (!rules_.fits(n, tree.branches)) return bad("branche ou étage inconnu");
             }
             for (auto& e : j["effects"].items) {
                 const std::string& type = e["type"].str();
@@ -142,55 +136,6 @@ bool Trame::load(const Json& table, std::string& error) {
 const Trame::Tree* Trame::tree(const std::string& class_id) const {
     auto it = trees_.find(class_id);
     return it == trees_.end() ? nullptr : &it->second;
-}
-
-// ---------------------------------------------------------------- patrons
-
-bool Trame::decode(const Tree& tree, const std::string& code, std::vector<int>& ranks, std::string& error) const {
-    bool plain = code.size() <= tree.nodes.size();
-    for (char c : code) plain = plain && c >= '0' && c <= '9';
-    if (!plain) { error = "Patron illisible"; return false; }
-    ranks.assign(tree.nodes.size(), 0);
-    for (size_t i = 0; i < code.size(); ++i) {
-        ranks[i] = code[i] - '0';
-        if (ranks[i] > ranks_[size_t(tree.nodes[i].kind)]) { error = "Rang trop haut"; return false; }
-    }
-    return true;
-}
-
-bool Trame::check(const Tree& tree, int level, const std::vector<int>& ranks, std::string& error) const {
-    auto fail = [&](const std::string& why) { error = why; return false; };
-    // Points posés dans chaque branche, étage par étage. Les coutures ne comptent dans aucune.
-    std::vector<std::vector<int>> held(size_t(tree.branches), std::vector<int>(strata_.size() + 1, 0));
-    std::vector<int> spent(size_t(tree.branches), 0);
-    int total = 0, masters = 0;
-    for (size_t i = 0; i < ranks.size(); ++i) {
-        const Node& n = tree.nodes[i];
-        total += ranks[i];
-        if (n.kind == Knot::Master) masters += ranks[i];
-        if (n.kind == Knot::Seam) continue;
-        held[size_t(n.branch)][size_t(n.stratum)] += ranks[i];
-        spent[size_t(n.branch)] += ranks[i];
-    }
-    if (total > points(level)) return fail("Points insuffisants");
-    if (masters > masters_) return fail("Un seul maître-point à la fois");
-    for (size_t i = 0; i < ranks.size(); ++i) {
-        if (!ranks[i]) continue;
-        const Node& n = tree.nodes[i];
-        const bool seam = n.kind == Knot::Seam;
-        const Gate& gate = seam ? seam_ : strata_[size_t(n.stratum - 1)];
-        if (level < gate.level) return fail("Ce point s’ouvre au niveau " + std::to_string(gate.level));
-        int have = 0;
-        if (seam) have = std::min(spent[size_t(n.left)], spent[size_t(n.right)]);
-        else for (int s = 1; s < n.stratum; ++s) have += held[size_t(n.branch)][size_t(s)];  // un étage ne s'ouvre jamais lui-même
-        if (have < gate.spent) return fail("Il faut d’abord " + std::to_string(gate.spent) + " points dans " + (seam ? "chacune des deux branches" : "cette branche"));
-    }
-    return true;
-}
-
-std::string Trame::tidy(std::string code) {
-    while (!code.empty() && code.back() == '0') code.pop_back();
-    return code;
 }
 
 // ---------------------------------------------------------------- effets
