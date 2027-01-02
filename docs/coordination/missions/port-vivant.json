@@ -2,19 +2,23 @@
   "mission": "Le port vivant : mouvement, sons, météo et habitants",
   "priorite": 1,
   "responsable": "Reprendre et finir le travail d'Astra",
-  "etat": "En développement",
+  "etat": "Implémenté mais non testé",
   "visible": true,
+  "preuves": [
+    {
+      "controle": "Oréa tests"
+    }
+  ],
   "limites": [
+    "Joué dans l'éditeur le 2 janvier 2027, mais aucun journal d'Unreal n'est dans le dépôt.",
     "Un pied glisse encore de 4,9 cm au pire appui ; marches, pentes, esquives et attaques en déplacement ne sont pas mesurées.",
     "Après la pluie, le sol reprend trop vite son aspect sec, et la brume est trop blanche.",
     "Personne n'a encore écouté les sons."
   ],
-  "branche": "claude/project-thread-pb0ml1",
   "annonce": [
-    "468 essais hors d'Unreal ; déplacements, gestes, effets et parcours du quai joués dans l'éditeur le 2 janvier 2027."
+    "Déplacements, gestes, effets et parcours du quai joués dans l'éditeur le 2 janvier 2027."
   ],
   "suite": [
-    "Faire entrer la PR 31, relue, dans main.",
     "Corriger la pluie et la brume, puis refaire les captures.",
     "Déposer dans le dépôt le journal des essais joués dans Unreal."
   ],

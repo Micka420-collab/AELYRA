@@ -29,6 +29,8 @@ class Feast:
         need(part["id"] == part_id, "Cette pièce se pose à un autre moment")
         self.w.pay(actor, None, part["price_gold"], "boat")
         self.w.assign(self.boats, actor, self.boats.get(actor, 0) + 1)
+        if self.next_part(actor) is None:
+            self.w.fact(actor, "boat", "boat")
         return part["id"]
 
     def left(self, who):

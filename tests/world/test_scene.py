@@ -20,7 +20,7 @@ from tests.world.test_night import FINGERPRINT as NIGHT
 from tools.world import build
 
 FULL = 6 * LIMIT          # une île entière, pas seulement ses tables
-FINGERPRINT = "87ee363ea5f5752f", "0f03b1798276d7b6"   # l'île et les terres de la graine 813 ; à changer avec CARTE.md quand la carte change
+FINGERPRINT = "b513d17f7898ff19", "0f03b1798276d7b6"   # l'île et les terres de la graine 813 ; à changer avec CARTE.md quand la carte change
 
 
 def renamed(path, key):
@@ -90,8 +90,8 @@ TYPOS = {
 BROKEN = {
     "quais isolés de la route": (lambda: changed(QUARTER["lantern_harbour"] + ".lanes", []), "upper_city_whole", "lantern_harbour"),
     "tour devant la vue": (lambda: added(QUARTER["broken_span"] + ".pieces", {"part": "belfry", "at": [1286, -1255], "yaw_deg": 0, "size_m": [14, 14, 90], "z": 60}), "vistas_open", "vista_cut_bridge"),
-    "ruisseau dans un sillon qui ne mène pas au bord": (lambda: changed(STREAM + ".notch", 4), "streams_run", "ne mène nulle part"),
-    "cascade au-dessus d'un creux du Titan": (lambda: changed(STREAM + ".notch", 5), "fall_hall"),
+    "ruisseau dans un sillon si haut qu'il tranche le Titan": (lambda: changed(STREAM + ".notch", 5), "streams_run", "creuse une tranchée"),
+    "cascade au-dessus d'un creux du Titan": (lambda: changed(STREAM + ".notch", 4), "fall_hall", "tombe dans un creux"),
     "arche en pleine mer": (lambda: added(ARCH + ".b", {"at": [1700, -1500], "z": 2}), "arches"),
 }
 
@@ -267,6 +267,16 @@ class SceneTest(unittest.TestCase):
                         bumps.append((path["id"], round(x), round(y), round(z)))
         self.assertGreater(walked, 400)
         self.assertEqual((bare, bumps), ([], []))
+
+    def test_no_lawn_on_the_skin(self):
+        """Autour de la ruine du front d'Oréa, on marche sur la peau et ses plaques de mousse, pas sur une pelouse."""
+        _, (pos, _, _, _, land, _) = read_glb(self.out / "SM_titan_ground.glb")
+        x, y = next(r["p"] for r in self.world["ruins"] if r["id"] == "ruin_observatory_01")[:2]
+        near = [land[4 * i:4 * i + 4] for i in range(len(pos) // 3) if math.hypot(pos[3 * i] - x, pos[3 * i + 2] - y) < 20]
+        self.assertGreater(len(near), 100)
+        grass, skin = (sum(w[k] for w in near) / 255 / len(near) for k in (0, 3))
+        self.assertLess(grass, 0.2)
+        self.assertGreater(skin, 0.4)
 
     def test_water_only_runs_down(self):
         """Relu dans la carte livrée, sans croire la preuve du générateur : l'eau ne remonte jamais, et chaque cascade part de son ruisseau et tombe jusqu'au sol."""

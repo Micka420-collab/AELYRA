@@ -25,6 +25,8 @@ from creatures import produire as U  # noqa: E402
 from creatures import regles as R  # noqa: E402
 from creatures import teinte as T  # noqa: E402
 from creatures import trames as Tr  # noqa: E402
+from personnages import details  # noqa: E402
+from personnages.assemblage import Assemblage  # noqa: E402
 from personnages.empreintes import empreinte  # noqa: E402
 from personnages.maillage import Maillage  # noqa: E402
 
@@ -55,6 +57,11 @@ class Chaine(unittest.TestCase):
         self.assertEqual(self.presque["manque"], ["place occupée par les gestes (refaire « animer » après « exporter »)"])
         self.assertFalse(self.presque["complet"])
         self.assertEqual((self.r["manque"], self.r["complet"]), ([], True))
+
+    def test_une_bete_reste_sans_micro_relief(self):
+        a = Assemblage.ouvre(self.dossier / "assemblage.npz")
+        self.assertTrue((a.couleur == details.SANS).all())
+        self.assertFalse(a.uv2.any())
 
     def test_le_rapport_decrit_les_fichiers_livres(self):
         livres = {f.name for f in self.dossier.iterdir()} - {"rapport.json", "assemblage.npz"}

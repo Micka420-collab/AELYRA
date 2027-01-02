@@ -116,7 +116,7 @@
       "power_mult": 0.92,
       "armor": 12,
       "speed_mps": 4.8,
-      "description": "Cloche. Raye les noms des vivants et rappelle l’écho des oubliés.",
+      "description": "Cloche. Rappelle l’écho des oubliés et reprend les noms qu’on leur a volés.",
       "abilities": [
         "ab_bell_1",
         "ab_bell_2",

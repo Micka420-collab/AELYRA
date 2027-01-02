@@ -19,7 +19,7 @@ from tests.world.engine import LIMIT, TABLES, Raw, changed, groups, numbers, run
 from tools.night.rules import DAY, Loop, Night
 from tools.world import build
 
-FINGERPRINT = "fcaadb620e138293"   # les meutes de la graine 813 ; à changer avec CARTE.md quand leurs chemins changent
+FINGERPRINT = "83d605addfae5530"   # les meutes de la graine 813 ; à changer avec CARTE.md quand leurs chemins changent
 NIGHT, LAW = Night(TABLES["night"]), TABLES["night"]["map"]
 FOES = {row["id"]: row for row in TABLES["combat"]["records"]}
 HALF = 2016

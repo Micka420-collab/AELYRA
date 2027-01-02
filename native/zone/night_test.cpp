@@ -754,12 +754,13 @@ void refusals(const Library& lib) {
     spoiled("\"power\": 1.9", "\"power\": 2.5", "power");
 }
 
+struct Lived { size_t beasts = 0, calls = 0, loots = 0, packs = 0; };
+
 // Une nuit entière, du crépuscule au matin : cinq joueurs vont ensemble vers la bête la plus proche. Rien ne doit jamais se contredire.
-void whole_night(const Library& lib, int level) {
-    chapter = level == 1 ? "nuit calme entière" : "nuit de chasse entière";
-    Table t(lib, 11, {}, nullptr);
+void whole_night(const Library& lib, int level, uint32_t seed, Lived& lived) {
+    Table t(lib, seed, {}, nullptr);
     t.realm.epoch = when(lib, kWild, level, 23) - 3.2 * kSky;
-    Rng dice(4242);
+    Rng dice(4242 + seed);
     for (int i = 0; i < 6; ++i) {
         Camp c = pack(("meute_" + std::to_string(i)).c_str());
         for (auto& p : c.loop) p = {p.x + 90 * (i % 3), p.y + 90 * (i / 3), 0};        // ces robots marchent à plat : à quatre mètres au-dessous d'une bête, aucun coup ne porte
@@ -792,10 +793,21 @@ void whole_night(const Library& lib, int level) {
     }
     for (Id h : who) t.realm.leave(h);
     t.wait(30);
-    const std::string lived = std::to_string(most) + " bêtes à la fois, " + std::to_string(t.count("call")) + " cris, " + std::to_string(t.count("loot")) + " butins, meutes vaincues : " + std::to_string(t.count("pack"));
-    check(most >= 8 && t.count("call") >= 3 && t.count("loot") > 9 && t.count("pack") > 0, "la nuit a vécu : " + lived);
-    std::printf("%s : %s\n", chapter, lived.c_str());
+    lived.beasts = std::max(lived.beasts, most);
+    lived.calls += size_t(t.count("call"));
+    lived.loots += size_t(t.count("loot"));
+    lived.packs += size_t(t.count("pack"));
     check(t.realm.watch() == night::Watch::Day && beasts(t).empty() && t.realm.packs().empty(), "au matin, plus rien ne rôde");
+}
+
+// Douze nuits et non une seule : le sort d'une nuit tient à quelques coups de dés, et il en faut plusieurs pour voir des cris, du butin et des meutes vaincues.
+void whole_nights(const Library& lib, int level) {
+    chapter = level == 1 ? "nuits calmes entières" : "nuits de chasse entières";
+    Lived all;
+    for (uint32_t seed = 1; seed <= 12; ++seed) whole_night(lib, level, seed, all);
+    const std::string lived = std::to_string(all.beasts) + " bêtes à la fois, " + std::to_string(all.calls) + " cris, " + std::to_string(all.loots) + " butins, meutes vaincues : " + std::to_string(all.packs);
+    check(all.beasts >= 8 && all.calls > 12 && all.loots > 120 && all.packs > 1, "les nuits ont vécu : " + lived);
+    std::printf("%s : %s\n", chapter, lived.c_str());
 }
 
 }  // namespace
@@ -805,7 +817,7 @@ int main(int argc, char** argv) {
     std::string error;
     if (argc != 2 || !lib.load(read_tables(argv[1]), error)) { std::printf("données refusées : %s\n", error.c_str()); return 2; }
     for (auto run : {hours, safe, strength, nose, spared, summoned, turning, steady, sizes, twice, walk, gait, slope, bends, seen, shy, call, pause, fallen, dawn, loot, slumber, untouched, refusals}) run(lib);
-    for (int level : {1, 3}) whole_night(lib, level);
+    for (int level : {1, 3}) whole_nights(lib, level);
     if (failures) { std::printf("%d echec(s)\n", failures); return 1; }
     std::printf("OK nuit : heures, zones sûres, force, flair, renforts, taille, deux nuits, marche, regard, pente, virages, vue de loin, apparition, appel, attente, vaincues, aube, butin, sommeil, refus, nuit entière\n");
     return 0;

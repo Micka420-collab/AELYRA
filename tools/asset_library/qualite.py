@@ -100,10 +100,16 @@ def dimensions(nom, d):
     return taille if taille and min(taille) > 0 else None
 
 
+def _debut(fichier, taille=1 << 20):
+    """Le début suffit : la taille est dans l'en-tête, même derrière un gros profil de couleurs JPEG."""
+    with fichier.open('rb') as f:
+        return f.read(taille)
+
+
 def mesuree(dossier):
     """Plus grand côté, en K, des images d'un dossier du stock. None s'il n'y en a pas."""
     cotes = [max(t) for f in Path(dossier).rglob('*') if f.is_file() and not f.is_symlink() and f.suffix.lower() in IMAGES
-             and (t := dimensions(f.name, f.read_bytes()))]
+             and (t := dimensions(f.name, _debut(f)))]
     return _en_k(max(cotes)) if cotes else None
 
 

@@ -57,8 +57,8 @@
       "story_mode": {
         "companion_npc_id": "elyon",
         "after_failures": 2,
-        "hp_mult": 0.3,
-        "power_mult": 0.3,
+        "hp_mult": 0.2,
+        "power_mult": 0.1,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -172,7 +172,14 @@
         "orea_quay"
       ],
       "loot_lock_h": 20,
-      "story_mode": null,
+      "story_mode": {
+        "companion_npc_id": "brisequille",
+        "after_failures": 2,
+        "hp_mult": 0.2,
+        "power_mult": 0.1,
+        "reward": "quest_only",
+        "max_players": 1
+      },
       "intent": "On peut entrer seul, sans aide ni réduction. Premier donjon : il apprend à lire les annonces et à couper une attaque.",
       "encounters": [
         {
@@ -269,8 +276,8 @@
       "story_mode": {
         "companion_npc_id": "soren",
         "after_failures": 2,
-        "hp_mult": 0.3,
-        "power_mult": 0.3,
+        "hp_mult": 0.2,
+        "power_mult": 0.1,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -567,8 +574,8 @@
       "story_mode": {
         "companion_npc_id": "mahe",
         "after_failures": 2,
-        "hp_mult": 0.3,
-        "power_mult": 0.3,
+        "hp_mult": 0.2,
+        "power_mult": 0.1,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -672,8 +679,8 @@
       "story_mode": {
         "companion_npc_id": "zelie",
         "after_failures": 2,
-        "hp_mult": 0.3,
-        "power_mult": 0.3,
+        "hp_mult": 0.2,
+        "power_mult": 0.1,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -778,8 +785,8 @@
       "story_mode": {
         "companion_npc_id": "brune",
         "after_failures": 2,
-        "hp_mult": 0.3,
-        "power_mult": 0.3,
+        "hp_mult": 0.2,
+        "power_mult": 0.1,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -879,8 +886,8 @@
       "story_mode": {
         "companion_npc_id": "brune",
         "after_failures": 2,
-        "hp_mult": 0.3,
-        "power_mult": 0.3,
+        "hp_mult": 0.2,
+        "power_mult": 0.1,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -980,10 +987,10 @@
       ],
       "loot_lock_h": 20,
       "story_mode": {
-        "companion_npc_id": "mahe",
+        "companion_npc_id": "ilevane",
         "after_failures": 2,
-        "hp_mult": 0.3,
-        "power_mult": 0.3,
+        "hp_mult": 0.2,
+        "power_mult": 0.1,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -1083,8 +1090,8 @@
       "story_mode": {
         "companion_npc_id": "nyra",
         "after_failures": 2,
-        "hp_mult": 0.3,
-        "power_mult": 0.3,
+        "hp_mult": 0.2,
+        "power_mult": 0.1,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -1185,8 +1192,8 @@
       "story_mode": {
         "companion_npc_id": "nacre",
         "after_failures": 2,
-        "hp_mult": 0.3,
-        "power_mult": 0.2,
+        "hp_mult": 0.2,
+        "power_mult": 0.1,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -1282,8 +1289,8 @@
       "story_mode": {
         "companion_npc_id": "ilevane",
         "after_failures": 2,
-        "hp_mult": 0.3,
-        "power_mult": 0.18,
+        "hp_mult": 0.2,
+        "power_mult": 0.1,
         "reward": "quest_only",
         "max_players": 1
       },

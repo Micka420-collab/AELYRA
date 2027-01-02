@@ -13,42 +13,42 @@
 
 | Mission | Responsable | Travail en cours |
 |---|---|---|
-| La bibliothèque des ressources et de leurs licences | Constituer l'Asset Library AELYRA | [PR 55](https://github.com/Micka420-collab/AELYRA/pull/55) à `bd45b27eb6c6`, 1 fichier, contrôles 40 sur 40, 42 commits de retard sur main |
+| La bibliothèque des ressources et de leurs licences | Constituer l'Asset Library AELYRA |  |
 | La carte d'Oréa, des terres et des Titans | Agrandir la carte d'AELYRA |  |
-| La Maison Sauge et le logement | Perfectionner la Maison Sauge et le logement | [PR 57](https://github.com/Micka420-collab/AELYRA/pull/57) à `b4e5e4af6ff0`, 45 fichiers, contrôles 3 sur 46, 42 commits de retard sur main |
-| Les objets, les plantes et les détails de la carte | Dessiner les objets et détails de la carte | [branche](https://github.com/Micka420-collab/AELYRA/tree/claude/project-thread-ovqntp) à `231a74069c06`, 2 commits d'avance, sans pull request, 52 commits de retard sur main |
-| Le port vivant : mouvement, sons, météo et habitants | Reprendre et finir le travail d'Astra | [PR 31](https://github.com/Micka420-collab/AELYRA/pull/31) à `0f43245a3e58`, 32 fichiers, contrôles 38 sur 38, 52 commits de retard sur main |
+| La Maison Sauge et le logement | Perfectionner la Maison Sauge et le logement | [PR 57](https://github.com/Micka420-collab/AELYRA/pull/57) à `a1e51ebaff0c`, 64 fichiers, contrôles 2 sur 2, 60 commits de retard sur main |
+| Les objets, les plantes et les détails de la carte | Dessiner les objets et détails de la carte | [branche](https://github.com/Micka420-collab/AELYRA/tree/claude/project-thread-ovqntp) à `39d94901d8db`, 4 commits d'avance, sans pull request, 166 commits de retard sur main |
+| Le port vivant : mouvement, sons, météo et habitants | Reprendre et finir le travail d'Astra |  |
 | Le quai d'Oréa dans Unreal | Faire évoluer Oréa dans Unreal |  |
 | La lumière, la mer et les matières photoréalistes du quai | Faire évoluer Oréa dans Unreal | sur le poste de développement, copie de travail d'Unreal |
 | La comparaison du vrai jeu aux images de référence | Traquer chaque détail visuel à améliorer | ses relevés restent hors du dépôt ; ses conclusions sont dans le rapport de qualité |
-| Les Titans et leurs villes | Modeler les titans et leurs villes | [branche](https://github.com/Micka420-collab/AELYRA/tree/claude/project-thread-n0m73q) à `adda64f8b4cf`, 5 commits d'avance, sans pull request, 52 commits de retard sur main |
+| Les Titans et leurs villes | Modeler les titans et leurs villes | [PR 64](https://github.com/Micka420-collab/AELYRA/pull/64) à `3894abdc8f37`, 105 fichiers, contrôles 22 sur 22, 60 commits de retard sur main |
 | Choisir, créer et nommer son personnage | Créer les interfaces d'AELYRA | pas encore de code ; le contrat entre écrans, serveur et modèles est convenu |
-| L'atelier des personnages et le garde de cendre | Modeler les personnages et créatures | [PR 46](https://github.com/Micka420-collab/AELYRA/pull/46) à `520539e04e2a`, 39 fichiers, contrôles 41 sur 42, 52 commits de retard sur main |
-| Les cinq héros de l'Arène | Modeler les personnages et créatures | [PR 46](https://github.com/Micka420-collab/AELYRA/pull/46) à `520539e04e2a`, 39 fichiers, contrôles 41 sur 42, 52 commits de retard sur main |
-| Les classes et les règles du combat | Concevoir combat, élevage et guildes | [PR 42](https://github.com/Micka420-collab/AELYRA/pull/42) à `1a8552bbeb29`, 48 fichiers, contrôles 36 sur 36, 59 commits de retard sur main |
-| Les compétences : la Trame | Créer le système de compétences | [branche](https://github.com/Micka420-collab/AELYRA/tree/claude/project-thread-qz1jjy) à `fffe38ea60eb`, 14 commits d'avance, sans pull request, 52 commits de retard sur main |
-| Les effets, les gestes et les sons d'attaque | Créer les effets et animations d'attaque | [PR 45](https://github.com/Micka420-collab/AELYRA/pull/45) à `6d80841f2662`, 34 fichiers, contrôles 45 sur 45, 52 commits de retard sur main |
-| Les déplacements et les combats en C++ dans Unreal | Programmer mouvements et combats en C++ | [PR 44](https://github.com/Micka420-collab/AELYRA/pull/44) à `80f520b4f208`, 19 fichiers, contrôles 38 sur 38, 52 commits de retard sur main |
-| Les habitants et la vie du quai | Donner vie aux PNJ et au monde | [branche](https://github.com/Micka420-collab/AELYRA/tree/claude/project-thread-gi132r) à `f5b72b59093b`, 5 commits d'avance, sans pull request, 52 commits de retard sur main |
-| L'histoire, les quêtes et les noms | Écrire l'histoire et les quêtes d'AELYRA | [PR 52](https://github.com/Micka420-collab/AELYRA/pull/52) à `374d17b0ad42`, 42 fichiers, contrôles 38 sur 38, 52 commits de retard sur main |
-| La musique et les ambiances | Créer la musique et les ambiances | [PR 56](https://github.com/Micka420-collab/AELYRA/pull/56) à `ac192d0972e7`, 57 fichiers, contrôles 27 sur 42, 42 commits de retard sur main |
+| L'atelier des personnages et le garde de cendre | Modeler les personnages et créatures | [PR 46](https://github.com/Micka420-collab/AELYRA/pull/46) à `146b35e2c435`, 113 fichiers, contrôles 30 sur 30, 28 commits de retard sur main |
+| Les cinq héros de l'Arène | Modeler les personnages et créatures | [PR 46](https://github.com/Micka420-collab/AELYRA/pull/46) à `146b35e2c435`, 113 fichiers, contrôles 30 sur 30, 28 commits de retard sur main |
+| Les classes et les règles du combat | Concevoir combat, élevage et guildes | `claude/project-thread-pkxqmx`, absente de GitHub |
+| Les compétences : la Trame | Créer le système de compétences | [PR 62](https://github.com/Micka420-collab/AELYRA/pull/62) à `355f86615421`, 79 fichiers, contrôles 25 sur 25, 51 commits de retard sur main, **en conflit avec main** |
+| Les effets, les gestes et les sons d'attaque | Créer les effets et animations d'attaque |  |
+| Les déplacements et les combats en C++ dans Unreal | Programmer mouvements et combats en C++ | `claude/project-thread-b6iare`, absente de GitHub |
+| Les habitants et la vie du quai | Donner vie aux PNJ et au monde | [branche](https://github.com/Micka420-collab/AELYRA/tree/claude/project-thread-gi132r) à `81386a3dd5ff`, 14 commits d'avance, sans pull request |
+| L'histoire, les quêtes et les noms | Écrire l'histoire et les quêtes d'AELYRA | [PR 52](https://github.com/Micka420-collab/AELYRA/pull/52) à `ffcc48b4edca`, 42 fichiers, contrôles 42 sur 42, 114 commits de retard sur main |
+| La musique et les ambiances | Créer la musique et les ambiances |  |
 | La relecture de l'histoire et ses détails cachés | Relire et sublimer l'histoire d'AELYRA | pas encore sur GitHub |
-| Les scènes animées | Créer les scènes animées du jeu | [branche](https://github.com/Micka420-collab/AELYRA/tree/claude/project-thread-q4ghck) à `784c7ab70086`, 4 commits d'avance, sans pull request, 52 commits de retard sur main |
-| Les sons du jeu | Télécharger les sons d'AELYRA | [branche](https://github.com/Micka420-collab/AELYRA/tree/claude/project-thread-awm1ke) à `ba2638dc6d9b`, 1 commit d'avance, sans pull request, 49 commits de retard sur main |
+| Les scènes animées | Créer les scènes animées du jeu | [branche](https://github.com/Micka420-collab/AELYRA/tree/claude/project-thread-q4ghck) à `44b67c2d1ccd`, 9 commits d'avance, sans pull request, 166 commits de retard sur main |
+| Les sons du jeu | Télécharger les sons d'AELYRA |  |
 | Les animaux, les montures et leur élevage | Créer les animaux et leur élevage | pas encore sur GitHub |
-| L'artisanat et l'amélioration des armes | Créer l'artisanat et l'amélioration d'armes | [PR 53](https://github.com/Micka420-collab/AELYRA/pull/53) à `b3b1d7f3c6b5`, 82 fichiers, contrôles 42 sur 42, 52 commits de retard sur main |
-| La boutique d'apparences | Créer la boutique de skins payants | [PR 33](https://github.com/Micka420-collab/AELYRA/pull/33) à `485fe283d9c1`, 29 fichiers, contrôles 40 sur 42, 49 commits de retard sur main |
-| Les diamants | Créer les diamants pour objets rares | [PR 58](https://github.com/Micka420-collab/AELYRA/pull/58) à `430d4bf572cb`, 76 fichiers, contrôles 0 sur 41, 49 commits de retard sur main |
-| L'élevage, les domaines, les guildes, la banque et le marché | Concevoir combat, élevage et guildes | [PR 42](https://github.com/Micka420-collab/AELYRA/pull/42) à `1a8552bbeb29`, 48 fichiers, contrôles 36 sur 36, 59 commits de retard sur main |
-| Les monstres et les boss | Modeler les monstres et les boss | [PR 49](https://github.com/Micka420-collab/AELYRA/pull/49) à `f729ba29e6b3`, 35 fichiers, contrôles 40 sur 40, 52 commits de retard sur main |
-| Les monstres de la nuit | Faire apparaître des monstres plus durs la nuit | [PR 51](https://github.com/Micka420-collab/AELYRA/pull/51) à `791bb4e734b0`, 17 fichiers, contrôles 37 sur 37, 52 commits de retard sur main |
-| Les potions, les plats, les armes et les armures | Dessiner potions, nourriture et objets | [PR 54](https://github.com/Micka420-collab/AELYRA/pull/54) à `9d38b396362c`, 62 fichiers, contrôles 19 sur 41, 49 commits de retard sur main |
-| Le premier donjon : Les Maillons d'Oréa | Bâtir les intérieurs des donjons | [branche](https://github.com/Micka420-collab/AELYRA/tree/claude/project-thread-0qk4m7) à `7fb7815e2964`, 10 commits d'avance, sans pull request, 52 commits de retard sur main |
+| L'artisanat et l'amélioration des armes | Créer l'artisanat et l'amélioration d'armes | [PR 53](https://github.com/Micka420-collab/AELYRA/pull/53) à `4b732354f486`, 94 fichiers, contrôles 0 sur 0, 51 commits de retard sur main |
+| La boutique d'apparences | Créer la boutique de skins payants |  |
+| Les diamants | Créer les diamants pour objets rares | [PR 58](https://github.com/Micka420-collab/AELYRA/pull/58) à `7796a251e571`, 30 fichiers, contrôles 25 sur 25, 36 commits de retard sur main |
+| L'élevage, les domaines, les guildes, la banque et le marché | Concevoir combat, élevage et guildes | `claude/project-thread-pkxqmx`, absente de GitHub |
+| Les monstres et les boss | Modeler les monstres et les boss |  |
+| Les monstres de la nuit | Faire apparaître des monstres plus durs la nuit | `claude/project-thread-1hddvp`, absente de GitHub |
+| Les potions, les plats, les armes et les armures | Dessiner potions, nourriture et objets | [PR 54](https://github.com/Micka420-collab/AELYRA/pull/54) à `e971796d06f4`, 63 fichiers, contrôles 39 sur 41, 163 commits de retard sur main |
+| Le premier donjon : Les Maillons d'Oréa | Bâtir les intérieurs des donjons | [branche](https://github.com/Micka420-collab/AELYRA/tree/claude/project-thread-0qk4m7) à `1632d20a4a35`, 15 commits d'avance, sans pull request, 69 commits de retard sur main |
 | Les écrans du jeu | Créer les interfaces d'AELYRA |  |
 | Les machines du serveur | Constituer l'Asset Library AELYRA |  |
 | La page d'accueil du dépôt | Refaire un README incroyable |  |
-| Le serveur multijoueur | Construire le serveur multijoueur | [branche](https://github.com/Micka420-collab/AELYRA/tree/claude/project-thread-wdyibi) à `c2a66d75fc53`, 24 commits d'avance, sans pull request, 52 commits de retard sur main |
-| Le chat vocal de proximité | Ajouter le chat vocal de proximité | [PR 48](https://github.com/Micka420-collab/AELYRA/pull/48) à `72a86858365d`, 153 fichiers, contrôles 49 sur 49, 52 commits de retard sur main |
+| Le serveur multijoueur | Construire le serveur multijoueur | [branche](https://github.com/Micka420-collab/AELYRA/tree/claude/project-thread-wdyibi) à `8f97cb5fe4aa`, 29 commits d'avance, sans pull request, 69 commits de retard sur main |
+| Le chat vocal de proximité | Ajouter le chat vocal de proximité | [PR 48](https://github.com/Micka420-collab/AELYRA/pull/48) à `80c8c4b7005d`, 199 fichiers, contrôles 31 sur 31, 36 commits de retard sur main |
 
 ## À qui est chaque dossier
 
@@ -64,6 +64,7 @@ Prévenir la mission avant d'y toucher. `python -m tools.coordination --qui chem
 | `design/audio` | La musique et les ambiances |
 | `design/data/looks.json` | Les cinq héros de l'Arène |
 | `design/data/night.json` | Les monstres de la nuit |
+| `design/data/paid_shop.json` | La boutique d'apparences |
 | `design/data/quest_scripts` | L'histoire, les quêtes et les noms |
 | `design/data/talents.json` | Les compétences : la Trame |
 | `design/data/world` | La carte d'Oréa, des terres et des Titans |
@@ -78,6 +79,7 @@ Prévenir la mission avant d'y toucher. `python -m tools.coordination --qui chem
 | `docs/narration` | L'histoire, les quêtes et les noms |
 | `docs/production/ASSET_LIBRARY.md` | La bibliothèque des ressources et de leurs licences |
 | `docs/production/BANQUE.md` | L'élevage, les domaines, les guildes, la banque et le marché |
+| `docs/production/BOUTIQUE.md` | La boutique d'apparences |
 | `docs/production/CARTE.md` | La carte d'Oréa, des terres et des Titans |
 | `docs/production/COMBAT.md` | Les classes et les règles du combat |
 | `docs/production/EFFETS.md` | Les effets, les gestes et les sons d'attaque |
@@ -85,6 +87,7 @@ Prévenir la mission avant d'y toucher. `python -m tools.coordination --qui chem
 | `docs/production/HEROS.md` | Les cinq héros de l'Arène |
 | `docs/production/INTERFACES.md` | Les écrans du jeu |
 | `docs/production/JEU_UNREAL.md` | Les déplacements et les combats en C++ dans Unreal |
+| `docs/production/MUSIQUE.md` | La musique et les ambiances |
 | `docs/production/OBJETS.md` | Les potions, les plats, les armes et les armures |
 | `docs/production/PERSONNAGES.md` | L'atelier des personnages et le garde de cendre |
 | `docs/production/RARETE_VOIX_ECONOMIE.md` | L'élevage, les domaines, les guildes, la banque et le marché |
@@ -166,7 +169,7 @@ Ce que les responsables disent avoir fait, hors de `main`. Rien ici ne compte co
 - 63 objets du quai en 105 versions, avec leur export, leurs matières et un script d'import essayé contre un faux éditeur.
 
 **Le port vivant : mouvement, sons, météo et habitants** (Reprendre et finir le travail d'Astra)
-- 468 essais hors d'Unreal ; déplacements, gestes, effets et parcours du quai joués dans l'éditeur le 2 janvier 2027.
+- Déplacements, gestes, effets et parcours du quai joués dans l'éditeur le 2 janvier 2027.
 
 **La lumière, la mer et les matières photoréalistes du quai** (Faire évoluer Oréa dans Unreal)
 - Soleil bas et doré, vraie mer à marée basse, jetée, Titan au large et matières remplacées : en préparation.
@@ -183,9 +186,6 @@ Ce que les responsables disent avoir fait, hors de `main`. Rien ici ne compte co
 **Les compétences : la Trame** (Créer le système de compétences)
 - La Trame : 165 compétences et 30 arbres conseillés, branchée dans l'arène, l'inventaire, le serveur de zone et le plugin.
 
-**Les effets, les gestes et les sons d'attaque** (Créer les effets et animations d'attaque)
-- Quatre techniques de hache et seize sons.
-
 **Les déplacements et les combats en C++ dans Unreal** (Programmer mouvements et combats en C++)
 - 14 essais sur 14 dans Unreal le 30 décembre 2026, avec la manette et les écrans de la PR 37.
 
@@ -195,23 +195,14 @@ Ce que les responsables disent avoir fait, hors de `main`. Rien ici ne compte co
 **L'histoire, les quêtes et les noms** (Écrire l'histoire et les quêtes d'AELYRA)
 - Évolution visible du personnage : neuf plaques, 26 tenues, 43 titres et l'expérience de la première année.
 
-**La musique et les ambiances** (Créer la musique et les ambiances)
-- 30 musiques, dont l'arrivée à Oréa et le premier donjon, avec leur moteur, 57 essais et une fiche de licence par son.
-
 **Les scènes animées** (Créer les scènes animées du jeu)
 - Arrivée à Oréa : 61 rôles, des caméras accrochées aux acteurs, des plans de deux minutes accordés avec la musique et la foule.
-
-**Les sons du jeu** (Télécharger les sons d'AELYRA)
-- 885 vrais enregistrements, avec leur recette, leurs essais et leur provenance.
 
 **Les animaux, les montures et leur élevage** (Créer les animaux et leur élevage)
 - Squelette commun des quadrupèdes et 23 noms inventés.
 
 **L'artisanat et l'amélioration des armes** (Créer l'artisanat et l'amélioration d'armes)
 - Cinq trempes par arme ou armure, ouvrage soigné et comptoirs des villes, mêmes résultats en Python, en C++ et en JavaScript.
-
-**La boutique d'apparences** (Créer la boutique de skins payants)
-- Gamme, règles et modèle du serveur. L'or des reventes n'achète que de l'apparence et du décor, comme Micka l'a choisi le 2 janvier 2027. La boutique reste fermée.
 
 **Les diamants** (Créer les diamants pour objets rares)
 - Quinze paroles à tenir devant un donjon et quatorze objets rares, purement esthétiques ; 166 essais, et une année simulée.
@@ -243,4 +234,9 @@ Ce que les responsables disent avoir fait, hors de `main`. Rien ici ne compte co
 ## Pull requests sans mission
 
 - [PR 43](https://github.com/Micka420-collab/AELYRA/pull/43)
-- [PR 50](https://github.com/Micka420-collab/AELYRA/pull/50)
+- [PR 60](https://github.com/Micka420-collab/AELYRA/pull/60)
+- [PR 63](https://github.com/Micka420-collab/AELYRA/pull/63)
+- [PR 65](https://github.com/Micka420-collab/AELYRA/pull/65)
+- [PR 66](https://github.com/Micka420-collab/AELYRA/pull/66)
+- [PR 67](https://github.com/Micka420-collab/AELYRA/pull/67)
+- [PR 68](https://github.com/Micka420-collab/AELYRA/pull/68)

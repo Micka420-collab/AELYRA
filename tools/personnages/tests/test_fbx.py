@@ -71,6 +71,24 @@ class Fbx(unittest.TestCase):
     def test_uv_changees(self):
         self.refuse("UV ont changé", a=replace(self.a, uv=self.a.uv * 0.99))
 
+    def test_echelle_du_micro_relief_changee(self):
+        self.refuse("UV de micro-relief", a=replace(self.a, uv2=self.a.uv2 * 1.01))
+
+    def test_classe_de_micro_relief_changee(self):
+        self.refuse("couleurs de sommet", a=replace(self.a, couleur=self.a.couleur[:, [1, 0, 2, 3]]))
+
+    def test_les_deux_couches_d_uv_et_la_couleur_reviennent_intactes(self):
+        f = F.lit_fbx(self.f)
+        np.testing.assert_allclose(f["uv2"], self.a.uv2[self.a.t], atol=1e-5)
+        np.testing.assert_allclose(f["couleur"], self.a.couleur[self.a.t], atol=1e-6)
+        self.assertEqual({tuple(x) for x in f["couleur"].reshape(-1, 4)[:, :3].tolist()}, {(1.0, 0.0, 0.0), (0.0, 0.0, 1.0), (0.0, 0.0, 0.0)})
+
+    def test_fichier_sans_micro_relief(self):
+        from unittest import mock
+        lu = F.lit_fbx(self.f)
+        with mock.patch.object(F, "lit_fbx", return_value={**lu, "uv2": None, "couleur": None}):
+            self.refuse("micro-relief absent")
+
     def test_matieres_inversees(self):
         self.refuse("matières mélangées", a=replace(self.a, matiere=1 - self.a.matiere))
 

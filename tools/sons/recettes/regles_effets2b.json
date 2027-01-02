@@ -1,0 +1,49 @@
+{
+ "arc_lache": {
+  "n": 6,
+  "duree": [
+   0.06,
+   0.6
+  ]
+ },
+ "fleche_touche": {
+  "n": 6,
+  "duree": [
+   0.1,
+   1.0
+  ]
+ },
+ "fleche_passe": {
+  "n": 4,
+  "duree": [
+   0.12,
+   0.6
+  ],
+  "depart_ms": 15
+ },
+ "bois_tord": {
+  "n": 4,
+  "duree": [
+   0.5,
+   1.0
+  ]
+ },
+ "bol_chante": {
+  "n": 5,
+  "duree": [
+   4,
+   8
+  ],
+  "attendu": [
+   "musique"
+  ],
+  "depart_ms": 200
+ },
+ "gravier": {
+  "n": 4,
+  "duree": [
+   0.5,
+   1.1
+  ]
+ }
+}

@@ -242,6 +242,52 @@
   "tests": []
  },
  {
+  "id": "aelyra_objets_des_joueurs",
+  "name": "Potions, plats, matières, outils et reliques",
+  "category": "Housing & Furniture",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/docs/production/OBJETS.md",
+  "download": "https://github.com/Micka420-collab/AELYRA/tree/main/tools/objets",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "FBX, un fichier par pièce qui bouge ; PNG ; JSON",
+  "resolution": "1024 px, 2048 px pour les reliques mythiques",
+  "bytes": null,
+  "triangles": [
+   3000
+  ],
+  "materials": [
+   "Objet",
+   "Verre",
+   "Liquide"
+  ],
+  "engine": "UE 5.9, niveaux légers et collisions à créer à l’import",
+  "deps": [],
+  "use": "Ce que les joueurs boivent, mangent, ramassent, utilisent ou gagnent, et l’icône de chacun",
+  "notes": "Formes et matières calculées par les scripts de tools/objets, écrits avec l’aide de Claude. Aucune image ni aucun modèle généré, aucune texture de tiers. Les fichiers produits ne sont pas publiés.",
+  "budget": "3 000 triangles au plus pour une potion ou un plat, 2 000 pour une matière, 5 000 pour une relique.",
+  "validation": {
+   "status": "mesh_draft",
+   "note": "160 icônes livrées aux écrans du jeu. Modèles à refabriquer. Ni importés ni vus en jeu ; revue humaine de ressemblance à faire."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "agentonair_medieval_50",
   "name": "50 Medieval Props · Free 3D Pack",
   "category": "Housing & Furniture",

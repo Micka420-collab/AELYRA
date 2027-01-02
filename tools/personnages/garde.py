@@ -10,6 +10,7 @@ from . import garde_armure as armure
 from . import garde_etoffes as etoffes
 from . import garde_objets as objets
 from . import poids
+from .attaches import Boucles
 from .base_humaine import BaseHumaine
 from .garde_casque import casque
 from .garde_corps import CorpsGarde, botte, echarpe, sangles_botte, semelle
@@ -64,7 +65,8 @@ def construit(dossier_cc0, squelette_json, cache: Path | None = None) -> Garde:
         p.os = None
     md.os = cst(hand_r=1.0)
     r += [tete, bras, md, mg, gam, pan_]
-    for b in [botte(sq), semelle(sq)] + sangles_botte(sq):
+    boucles, bo = Boucles(), botte(sq)
+    for b in [bo, semelle(sq)] + sangles_botte(sq, bo.dense(), boucles):
         r += [os(b, peau.pres_de), os(Miroir(b.nom[:-1] + "r", b, (0, 0, 0), (1, 0, 0)), peau.pres_de)]
     r += [os(p, lambda q: peau.pres_de(q, 40, 3.0)) for p in echarpe(sq)]
     jupe = [os(p, poids.pan) for p in etoffes.jupe()]
@@ -82,6 +84,7 @@ def construit(dossier_cc0, squelette_json, cache: Path | None = None) -> Garde:
         r.append(os(armure.genouillere(sq, c), cst(**{f"thigh_{c}": 0.45, f"calf_{c}": 0.55})))
     r += [os(armure.greve(sq), cst(calf_l=1.0)), os(armure.brassard(sq), cst(lowerarm_l=1.0)),
           os(armure.cubitiere(sq), cst(upperarm_l=0.5, lowerarm_l=0.5))]
+    r.append(boucles)
     # tabard : tombe sur les jambes, la jupe et la ceinture
     genoux = [p.dense(0.7) for p in r if p.nom.startswith(("genouillere", "tassette_1", "tassette_2", "tassette_3"))]
     tab = etoffes.tabard(etoffes.champ_jupe((g.c.v, g.c.f), [(m.v, m.t) for m in genoux]))
@@ -91,7 +94,7 @@ def construit(dossier_cc0, squelette_json, cache: Path | None = None) -> Garde:
     tireur = Tireur(ob.v, ob.t)
     chemin = objets.chemin_chaine(tireur)
     ch = objets.chaine(tireur, lambda o: {k: float(x[0]) for k, x in poids.baudrier(np.asarray(o)[None]).items()})
-    r.append(os(ch, None))
+    r.append(ch)
     r += [os(p, cst(pelvis=1.0)) for p in objets.anneaux(chemin) + [objets.lanterne(sq), objets.lime(sq)]]
     for p in objets.cordages(sq):
         (u0, v0), (u1, v1) = p.contour.boite
@@ -111,7 +114,6 @@ def construit(dossier_cc0, squelette_json, cache: Path | None = None) -> Garde:
     for p in r:
         if p.nom.startswith(("lame", "garde_arme", "fusee")):
             p.scene = "arme"
-    ch.scene = "maillon"
     for p in cap:
         p.scene = "option"
     return Garde(sq, g, r, cap)
