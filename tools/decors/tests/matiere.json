@@ -1,0 +1,4412 @@
+{
+ "maitres": {
+  "M_Decor_Plein": {
+   "proprietes": {
+    "two_sided": false,
+    "used_with_nanite": true,
+    "used_with_instanced_static_meshes": true
+   },
+   "noeuds": [
+    {
+     "nom": "uv",
+     "classe": "MaterialExpressionTextureCoordinate",
+     "p": {
+      "coordinate_index": 0
+     }
+    },
+    {
+     "nom": "code",
+     "classe": "MaterialExpressionTextureCoordinate",
+     "p": {
+      "coordinate_index": 1
+     }
+    },
+    {
+     "nom": "sommet",
+     "classe": "MaterialExpressionVertexColor",
+     "p": {}
+    },
+    {
+     "nom": "Couleur",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "Couleur",
+      "texture": "texture:T_Decor_Bois_Couleur",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_COLOR"
+     }
+    },
+    {
+     "nom": "Normale",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "Normale",
+      "texture": "texture:T_Decor_Bois_Normale",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_NORMAL"
+     }
+    },
+    {
+     "nom": "ORM",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "ORM",
+      "texture": "texture:T_Decor_Bois_ORM",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_MASKS"
+     }
+    },
+    {
+     "nom": "repete",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Grain_Repete",
+      "default_value": 12.0
+     }
+    },
+    {
+     "nom": "uvg",
+     "classe": "MaterialExpressionMultiply",
+     "p": {}
+    },
+    {
+     "nom": "Grain",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "Grain",
+      "texture": "texture:T_Decor_Grain_Fibre",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR"
+     }
+    },
+    {
+     "nom": "sans",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Grain_Sans",
+      "default_value": 0.5
+     }
+    },
+    {
+     "nom": "averse",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Averse"
+     }
+    },
+    {
+     "nom": "masques",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Masques des sommets",
+      "code": "float3 c = V;\nif (c.b > 0.9) return float3(1.0, 0.0, 0.0); // sommets blancs : le maillage n'a pas de masque\nif (c.b > 0.62) c = lerp(c / 12.92, pow((c + 0.055) / 1.055, 2.4), step(0.04045, c)); // l'import a ajouté la courbe sRGB\nelse if (c.b < 0.36) c = lerp(c * 12.92, 1.055 * pow(max(c, 1e-6), 1.0 / 2.4) - 0.055, step(0.0031308, c)); // il l'a retirée\nreturn float3(saturate(c.rg), 1.0);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "V"
+      ]
+     }
+    },
+    {
+     "nom": "force",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Force du grain fin",
+      "code": "static const float G[13] = { 1.0, 0.75, 1.0, 0.9, 1.0, 0.12, 0.35, 1.0, 0.45, 0.85, 0.8, 0.1, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nreturn k == 12 ? S : G[k];",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "W",
+       "S"
+      ]
+     }
+    },
+    {
+     "nom": "lieu",
+     "classe": "MaterialExpressionLocalPosition",
+     "p": {
+      "included_offsets": "enum:PositionIncludedOffsets.EXCLUDE_OFFSETS",
+      "local_origin": "enum:LocalPositionOrigin.INSTANCE"
+     }
+    },
+    {
+     "nom": "objet",
+     "classe": "MaterialExpressionObjectPositionWS",
+     "p": {}
+    },
+    {
+     "nom": "monde",
+     "classe": "MaterialExpressionWorldPosition",
+     "p": {}
+    },
+    {
+     "nom": "loin",
+     "classe": "MaterialExpressionPixelDepth",
+     "p": {}
+    },
+    {
+     "nom": "face",
+     "classe": "MaterialExpressionVertexNormalWS",
+     "p": {}
+    },
+    {
+     "nom": "bruit",
+     "classe": "MaterialExpressionTextureObject",
+     "p": {
+      "texture": "texture:T_Decor_Bruit",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR"
+     }
+    },
+    {
+     "nom": "uvf",
+     "classe": "MaterialExpressionTextureCoordinate",
+     "p": {
+      "coordinate_index": 0,
+      "u_tiling": 1.0,
+      "v_tiling": 7.0
+     }
+    },
+    {
+     "nom": "fibre",
+     "classe": "MaterialExpressionTextureSample",
+     "p": {
+      "texture": "texture:T_Decor_Bruit",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR"
+     }
+    },
+    {
+     "nom": "bois",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Bois",
+      "default_value": 0.0
+     }
+    },
+    {
+     "nom": "sol",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Terre_Au_Pied",
+      "default_value": 1.0
+     }
+    },
+    {
+     "nom": "mer",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Niveau_Eau"
+     }
+    },
+    {
+     "nom": "bruits",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Taches, plaques et grain",
+      "code": "float3 p = P * 0.01 + frac(O * float3(0.00137, 0.00211, 0.0)) * 4.0, e = 0.0;\nfloat d = max(D, 20.0) * 0.01;\n[unroll] for (int i = 0; i < 3; i++)\n{\n  float tour = i == 0 ? 4.0 : i == 1 ? 1.090909 : 0.2666667;\n  float h = p.z / (i == 0 ? 0.23333 : i == 1 ? 0.063636 : 0.0077778), f = frac(h), k = h - f;\n  float2 uv = p.xy / tour + k * float2(0.14453125, 0.06640625);\n  float4 b = Texture2DSampleLevel(Bruit, BruitSampler, uv, max(0.0, log2(d * 0.26667 / tour)));\n  float2 q = i == 2 ? b.ba : b.rg;\n  e[i] = (lerp(q.x, q.y, f) - 0.5) / (0.18125 * sqrt(f * f + (1.0 - f) * (1.0 - f)));\n}\nreturn e;",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "P",
+       "O",
+       "D",
+       "Bruit"
+      ]
+     }
+    },
+    {
+     "nom": "facteurs",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Patine, usure, terre, mousse",
+      "code": "static const float4 T[13] = { float4(0.006, 0.7, 0.3, 0.44), float4(0.01, 0.94, 0.26, 0.34), float4(0.0034, 0.72, 0.27, 0.82), float4(0.0046, 0.85, 0.4, 0.92), float4(0.01, 0.7, 0.36, 0.46), float4(0.003, 0.92, 0.16, 0.4), float4(0.005, 0.7, 0.2, 0.36), float4(0.008, 0.55, 0.2, 0.3), float4(0.0034, 0.8, 0.19, 0.84), float4(0.005, 0.25, 0.02, 0.12), float4(0.0032, 0.72, 0.2, 0.55), float4(0.0042, 0.78, 0.28, 0.5), float4(1.0, 0.0, 0.5, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat4 q = T[k];\nfloat x = lerp(0.62 * E.x + 0.40 * E.y + 0.20 * E.z, 0.66 * ((F - 0.5) / 0.18125) + 0.24 * E.x + 0.12 * E.y + 0.10 * E.z, B);\nx += 2.0 * (0.80 - M.r) + 1.4 * (1.0 - R.r) - 3.2 * (0.5 - q.z);\nfloat patine = smoothstep(-0.30, 0.80, x) * q.w;\nfloat a = 1.10 - W.y / (q.x * (0.6 + 0.8 * t)) + 0.42 * E.y + 0.26 * E.z + 0.22 * E.x;\nfloat usure = smoothstep(0.28, 0.72, a) * q.y * (1.0 - smoothstep(700.0, 1400.0, D));\nfloat pied = pend || k == 12 ? 0.0 : saturate((0.052 + 0.022 * E.y + 0.012 * E.z - P.z * 0.01) / 0.055) * 0.66;\nfloat h = 1.55 * M.g + 0.13775 * E.y + (1.0 - R.r) + 0.05075 * E.z;\nfloat mousse = M.g > 0.02 ? saturate((h - 0.62) * 2.6) : 0.0;\nreturn float4(patine, usure, pied * S, mousse);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT4",
+      "inputs": [
+       "M",
+       "W",
+       "R",
+       "E",
+       "F",
+       "B",
+       "P",
+       "S",
+       "D"
+      ]
+     }
+    },
+    {
+     "nom": "eau",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Pluie et marée",
+      "code": "float pluie = smoothstep(0.03, 0.91, A * (0.55 + 0.45 * saturate(N.z)) * (1.0 + 0.16 * E.x + 0.08 * E.y));\nfloat maree = saturate((H + 9.5 + 2.0 * E.y + 2.0 * E.x - Z.z) / 3.5);\nreturn max(pluie, maree) * (1.0 - 0.6 * X.w);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "A",
+       "N",
+       "E",
+       "H",
+       "Z",
+       "X"
+      ]
+     }
+    },
+    {
+     "nom": "metal",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Métal",
+      "code": "static const float U[13] = { 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nreturn lerp(R.b * (1.0 - X.x), U[k], X.y) * (1.0 - X.z) * (1.0 - X.w);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "R",
+       "W",
+       "X"
+      ]
+     }
+    },
+    {
+     "nom": "teinte",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Couleur",
+      "code": "static const float4 U[13] = { float4(0.27, 0.172, 0.096, 0.45), float4(0.165, 0.104, 0.058, 0.0), float4(0.42, 0.41, 0.395, 0.0), float4(0.64, 0.32, 0.165, 0.0), float4(0.43, 0.395, 0.335, 0.55), float4(0.33, 0.16, 0.082, 0.0), float4(0.4, 0.31, 0.2, 0.5), float4(0.3, 0.27, 0.22, 0.75), float4(0.7, 0.37, 0.2, 0.0), float4(0.3, 0.27, 0.22, 0.85), float4(0.48, 0.28, 0.135, 0.0), float4(0.24, 0.13, 0.068, 0.2), float4(0.0, 0.0, 0.0, 0.0) };\nstatic const float3 F[13] = { float3(0.062, 0.043, 0.03), float3(0.075, 0.06, 0.048), float3(0.04, 0.018, 0.01), float3(0.05, 0.135, 0.105), float3(0.075, 0.064, 0.046), float3(0.08, 0.068, 0.05), float3(0.06, 0.05, 0.036), float3(0.07, 0.06, 0.047), float3(0.035, 0.08, 0.062), float3(0.07, 0.06, 0.047), float3(0.018, 0.03, 0.026), float3(0.024, 0.013, 0.008), float3(0.0, 0.0, 0.0) };\nstatic const float3 C[13] = { float3(0.205, 0.16, 0.118), float3(0.19, 0.165, 0.138), float3(0.185, 0.072, 0.027), float3(0.165, 0.33, 0.255), float3(0.205, 0.18, 0.135), float3(0.19, 0.165, 0.13), float3(0.17, 0.145, 0.105), float3(0.15, 0.13, 0.1), float3(0.13, 0.27, 0.21), float3(0.15, 0.13, 0.1), float3(0.07, 0.11, 0.092), float3(0.12, 0.082, 0.052), float3(0.0, 0.0, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);\nc *= 1.0 + S * (G.b - 0.5) * 1.5;\nc = lerp(c, float3(0.020, 0.014, 0.010), 1.4 * X.x * (1.0 - X.x));\nc = lerp(c, lerp(F[k], C[k], saturate(0.40 + 0.16 * E.z + 0.5 * (R.r - 0.6))), X.x);\nc = lerp(c, lerp(U[k].rgb * (1.0 + 0.10 * E.z), c * 1.5, U[k].a), X.y);\nc *= 0.45 + 0.55 * M.r;\nc = lerp(c, lerp(float3(0.026, 0.020, 0.014), float3(0.085, 0.070, 0.050), saturate(0.5 + 0.2 * E.z)), X.z);\nc = lerp(c, lerp(float3(0.012, 0.016, 0.005), float3(0.070, 0.078, 0.022), saturate(0.5 + 0.0725 * E.z)), X.w);\nc *= 1.0 - 0.46 * Q * (1.0 - K);\nreturn max(c, 0.0) * (1.0 - saturate(40.0 * L));",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "T",
+       "L",
+       "W",
+       "G",
+       "S",
+       "E",
+       "R",
+       "M",
+       "X",
+       "Q",
+       "K"
+      ]
+     }
+    },
+    {
+     "nom": "rugosite",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Rugosité",
+      "code": "static const float2 U[13] = { float2(0.74, 0.88), float2(0.82, 0.88), float2(0.36, 0.9), float2(0.3, 0.88), float2(0.92, 0.94), float2(0.9, 0.85), float2(0.5, 0.86), float2(0.95, 0.96), float2(0.26, 0.84), float2(0.92, 0.96), float2(0.34, 0.86), float2(0.58, 0.8), float2(0.8, 0.8) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat r = saturate(R.g + S * (G.a - 0.5) * 0.8);\nr = lerp(lerp(r, U[k].y, X.x), U[k].x, X.y);\nr = lerp(r, 0.95, max(X.z, X.w));\nreturn lerp(r, 0.07 + 0.10 * R.g, Q);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "R",
+       "G",
+       "S",
+       "W",
+       "X",
+       "Q"
+      ]
+     }
+    },
+    {
+     "nom": "relief",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Relief",
+      "code": "float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * Q);\nreturn normalize(float3(n, max(N.z, 0.3)));",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "N",
+       "G",
+       "S",
+       "X",
+       "Q"
+      ]
+     }
+    },
+    {
+     "nom": "lueur",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Lueur",
+      "default_value": 9.0
+     }
+    },
+    {
+     "nom": "nuit",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Lueur_Nuit"
+     }
+    },
+    {
+     "nom": "vive",
+     "classe": "MaterialExpressionMultiply",
+     "p": {}
+    },
+    {
+     "nom": "braise",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Lumière des flammes, des vitres et de la sève",
+      "code": "float a = A * A; return C * A * (1.0 + 1.6 * a * a) * M.r * L;",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "C",
+       "A",
+       "M",
+       "L"
+      ]
+     }
+    },
+    {
+     "nom": "brillant",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Ce qui luit ne reflète rien",
+      "code": "return 0.5 * (1.0 - saturate(40.0 * A));",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "A"
+      ]
+     }
+    }
+   ],
+   "liens": [
+    [
+     "uv",
+     "",
+     "Couleur",
+     "UVs"
+    ],
+    [
+     "uv",
+     "",
+     "Normale",
+     "UVs"
+    ],
+    [
+     "uv",
+     "",
+     "ORM",
+     "UVs"
+    ],
+    [
+     "uv",
+     "",
+     "uvg",
+     "A"
+    ],
+    [
+     "repete",
+     "",
+     "uvg",
+     "B"
+    ],
+    [
+     "uvg",
+     "",
+     "Grain",
+     "UVs"
+    ],
+    [
+     "sommet",
+     "",
+     "masques",
+     "V"
+    ],
+    [
+     "code",
+     "",
+     "force",
+     "W"
+    ],
+    [
+     "sans",
+     "",
+     "force",
+     "S"
+    ],
+    [
+     "uvf",
+     "",
+     "fibre",
+     "UVs"
+    ],
+    [
+     "lieu",
+     "",
+     "bruits",
+     "P"
+    ],
+    [
+     "objet",
+     "",
+     "bruits",
+     "O"
+    ],
+    [
+     "loin",
+     "",
+     "bruits",
+     "D"
+    ],
+    [
+     "bruit",
+     "",
+     "bruits",
+     "Bruit"
+    ],
+    [
+     "masques",
+     "",
+     "facteurs",
+     "M"
+    ],
+    [
+     "code",
+     "",
+     "facteurs",
+     "W"
+    ],
+    [
+     "ORM",
+     "",
+     "facteurs",
+     "R"
+    ],
+    [
+     "bruits",
+     "",
+     "facteurs",
+     "E"
+    ],
+    [
+     "fibre",
+     "R",
+     "facteurs",
+     "F"
+    ],
+    [
+     "bois",
+     "",
+     "facteurs",
+     "B"
+    ],
+    [
+     "lieu",
+     "",
+     "facteurs",
+     "P"
+    ],
+    [
+     "sol",
+     "",
+     "facteurs",
+     "S"
+    ],
+    [
+     "loin",
+     "",
+     "facteurs",
+     "D"
+    ],
+    [
+     "averse",
+     "",
+     "eau",
+     "A"
+    ],
+    [
+     "face",
+     "",
+     "eau",
+     "N"
+    ],
+    [
+     "bruits",
+     "",
+     "eau",
+     "E"
+    ],
+    [
+     "mer",
+     "",
+     "eau",
+     "H"
+    ],
+    [
+     "monde",
+     "",
+     "eau",
+     "Z"
+    ],
+    [
+     "facteurs",
+     "",
+     "eau",
+     "X"
+    ],
+    [
+     "ORM",
+     "",
+     "metal",
+     "R"
+    ],
+    [
+     "code",
+     "",
+     "metal",
+     "W"
+    ],
+    [
+     "facteurs",
+     "",
+     "metal",
+     "X"
+    ],
+    [
+     "Couleur",
+     "",
+     "teinte",
+     "T"
+    ],
+    [
+     "Couleur",
+     "A",
+     "teinte",
+     "L"
+    ],
+    [
+     "code",
+     "",
+     "teinte",
+     "W"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "teinte",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "teinte",
+     "S"
+    ],
+    [
+     "bruits",
+     "",
+     "teinte",
+     "E"
+    ],
+    [
+     "ORM",
+     "",
+     "teinte",
+     "R"
+    ],
+    [
+     "masques",
+     "",
+     "teinte",
+     "M"
+    ],
+    [
+     "facteurs",
+     "",
+     "teinte",
+     "X"
+    ],
+    [
+     "eau",
+     "",
+     "teinte",
+     "Q"
+    ],
+    [
+     "metal",
+     "",
+     "teinte",
+     "K"
+    ],
+    [
+     "ORM",
+     "",
+     "rugosite",
+     "R"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "rugosite",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "rugosite",
+     "S"
+    ],
+    [
+     "code",
+     "",
+     "rugosite",
+     "W"
+    ],
+    [
+     "facteurs",
+     "",
+     "rugosite",
+     "X"
+    ],
+    [
+     "eau",
+     "",
+     "rugosite",
+     "Q"
+    ],
+    [
+     "Normale",
+     "",
+     "relief",
+     "N"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "relief",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "relief",
+     "S"
+    ],
+    [
+     "facteurs",
+     "",
+     "relief",
+     "X"
+    ],
+    [
+     "eau",
+     "",
+     "relief",
+     "Q"
+    ],
+    [
+     "lueur",
+     "",
+     "vive",
+     "A"
+    ],
+    [
+     "nuit",
+     "",
+     "vive",
+     "B"
+    ],
+    [
+     "Couleur",
+     "",
+     "braise",
+     "C"
+    ],
+    [
+     "Couleur",
+     "A",
+     "braise",
+     "A"
+    ],
+    [
+     "masques",
+     "",
+     "braise",
+     "M"
+    ],
+    [
+     "vive",
+     "",
+     "braise",
+     "L"
+    ],
+    [
+     "Couleur",
+     "A",
+     "brillant",
+     "A"
+    ]
+   ],
+   "sorties": [
+    [
+     "teinte",
+     "",
+     "MP_BASE_COLOR"
+    ],
+    [
+     "rugosite",
+     "",
+     "MP_ROUGHNESS"
+    ],
+    [
+     "relief",
+     "",
+     "MP_NORMAL"
+    ],
+    [
+     "ORM",
+     "R",
+     "MP_AMBIENT_OCCLUSION"
+    ],
+    [
+     "metal",
+     "",
+     "MP_METALLIC"
+    ],
+    [
+     "braise",
+     "",
+     "MP_EMISSIVE_COLOR"
+    ],
+    [
+     "brillant",
+     "",
+     "MP_SPECULAR"
+    ]
+   ]
+  },
+  "M_Decor_Suspendu": {
+   "proprietes": {
+    "two_sided": false,
+    "used_with_nanite": true,
+    "used_with_instanced_static_meshes": true,
+    "max_world_position_offset_displacement": 26.0
+   },
+   "noeuds": [
+    {
+     "nom": "uv",
+     "classe": "MaterialExpressionTextureCoordinate",
+     "p": {
+      "coordinate_index": 0
+     }
+    },
+    {
+     "nom": "code",
+     "classe": "MaterialExpressionTextureCoordinate",
+     "p": {
+      "coordinate_index": 1
+     }
+    },
+    {
+     "nom": "sommet",
+     "classe": "MaterialExpressionVertexColor",
+     "p": {}
+    },
+    {
+     "nom": "Couleur",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "Couleur",
+      "texture": "texture:T_Decor_Bois_Couleur",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_COLOR"
+     }
+    },
+    {
+     "nom": "Normale",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "Normale",
+      "texture": "texture:T_Decor_Bois_Normale",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_NORMAL"
+     }
+    },
+    {
+     "nom": "ORM",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "ORM",
+      "texture": "texture:T_Decor_Bois_ORM",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_MASKS"
+     }
+    },
+    {
+     "nom": "repete",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Grain_Repete",
+      "default_value": 12.0
+     }
+    },
+    {
+     "nom": "uvg",
+     "classe": "MaterialExpressionMultiply",
+     "p": {}
+    },
+    {
+     "nom": "Grain",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "Grain",
+      "texture": "texture:T_Decor_Grain_Fibre",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR"
+     }
+    },
+    {
+     "nom": "sans",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Grain_Sans",
+      "default_value": 0.5
+     }
+    },
+    {
+     "nom": "averse",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Averse"
+     }
+    },
+    {
+     "nom": "masques",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Masques des sommets",
+      "code": "float3 c = V;\nif (c.b > 0.9) return float3(1.0, 0.0, 0.0); // sommets blancs : le maillage n'a pas de masque\nif (c.b > 0.62) c = lerp(c / 12.92, pow((c + 0.055) / 1.055, 2.4), step(0.04045, c)); // l'import a ajouté la courbe sRGB\nelse if (c.b < 0.36) c = lerp(c * 12.92, 1.055 * pow(max(c, 1e-6), 1.0 / 2.4) - 0.055, step(0.0031308, c)); // il l'a retirée\nreturn float3(saturate(c.rg), 1.0);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "V"
+      ]
+     }
+    },
+    {
+     "nom": "force",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Force du grain fin",
+      "code": "static const float G[13] = { 1.0, 0.75, 1.0, 0.9, 1.0, 0.12, 0.35, 1.0, 0.45, 0.85, 0.8, 0.1, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nreturn k == 12 ? S : G[k];",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "W",
+       "S"
+      ]
+     }
+    },
+    {
+     "nom": "lieu",
+     "classe": "MaterialExpressionLocalPosition",
+     "p": {
+      "included_offsets": "enum:PositionIncludedOffsets.EXCLUDE_OFFSETS",
+      "local_origin": "enum:LocalPositionOrigin.INSTANCE"
+     }
+    },
+    {
+     "nom": "objet",
+     "classe": "MaterialExpressionObjectPositionWS",
+     "p": {}
+    },
+    {
+     "nom": "monde",
+     "classe": "MaterialExpressionWorldPosition",
+     "p": {}
+    },
+    {
+     "nom": "loin",
+     "classe": "MaterialExpressionPixelDepth",
+     "p": {}
+    },
+    {
+     "nom": "face",
+     "classe": "MaterialExpressionVertexNormalWS",
+     "p": {}
+    },
+    {
+     "nom": "bruit",
+     "classe": "MaterialExpressionTextureObject",
+     "p": {
+      "texture": "texture:T_Decor_Bruit",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR"
+     }
+    },
+    {
+     "nom": "uvf",
+     "classe": "MaterialExpressionTextureCoordinate",
+     "p": {
+      "coordinate_index": 0,
+      "u_tiling": 1.0,
+      "v_tiling": 7.0
+     }
+    },
+    {
+     "nom": "fibre",
+     "classe": "MaterialExpressionTextureSample",
+     "p": {
+      "texture": "texture:T_Decor_Bruit",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR"
+     }
+    },
+    {
+     "nom": "bois",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Bois",
+      "default_value": 0.0
+     }
+    },
+    {
+     "nom": "sol",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Terre_Au_Pied",
+      "default_value": 1.0
+     }
+    },
+    {
+     "nom": "mer",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Niveau_Eau"
+     }
+    },
+    {
+     "nom": "bruits",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Taches, plaques et grain",
+      "code": "float3 p = P * 0.01 + frac(O * float3(0.00137, 0.00211, 0.0)) * 4.0, e = 0.0;\nfloat d = max(D, 20.0) * 0.01;\n[unroll] for (int i = 0; i < 3; i++)\n{\n  float tour = i == 0 ? 4.0 : i == 1 ? 1.090909 : 0.2666667;\n  float h = p.z / (i == 0 ? 0.23333 : i == 1 ? 0.063636 : 0.0077778), f = frac(h), k = h - f;\n  float2 uv = p.xy / tour + k * float2(0.14453125, 0.06640625);\n  float4 b = Texture2DSampleLevel(Bruit, BruitSampler, uv, max(0.0, log2(d * 0.26667 / tour)));\n  float2 q = i == 2 ? b.ba : b.rg;\n  e[i] = (lerp(q.x, q.y, f) - 0.5) / (0.18125 * sqrt(f * f + (1.0 - f) * (1.0 - f)));\n}\nreturn e;",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "P",
+       "O",
+       "D",
+       "Bruit"
+      ]
+     }
+    },
+    {
+     "nom": "facteurs",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Patine, usure, terre, mousse",
+      "code": "static const float4 T[13] = { float4(0.006, 0.7, 0.3, 0.44), float4(0.01, 0.94, 0.26, 0.34), float4(0.0034, 0.72, 0.27, 0.82), float4(0.0046, 0.85, 0.4, 0.92), float4(0.01, 0.7, 0.36, 0.46), float4(0.003, 0.92, 0.16, 0.4), float4(0.005, 0.7, 0.2, 0.36), float4(0.008, 0.55, 0.2, 0.3), float4(0.0034, 0.8, 0.19, 0.84), float4(0.005, 0.25, 0.02, 0.12), float4(0.0032, 0.72, 0.2, 0.55), float4(0.0042, 0.78, 0.28, 0.5), float4(1.0, 0.0, 0.5, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat4 q = T[k];\nfloat x = lerp(0.62 * E.x + 0.40 * E.y + 0.20 * E.z, 0.66 * ((F - 0.5) / 0.18125) + 0.24 * E.x + 0.12 * E.y + 0.10 * E.z, B);\nx += 2.0 * (0.80 - M.r) + 1.4 * (1.0 - R.r) - 3.2 * (0.5 - q.z);\nfloat patine = smoothstep(-0.30, 0.80, x) * q.w;\nfloat a = 1.10 - W.y / (q.x * (0.6 + 0.8 * t)) + 0.42 * E.y + 0.26 * E.z + 0.22 * E.x;\nfloat usure = smoothstep(0.28, 0.72, a) * q.y * (1.0 - smoothstep(700.0, 1400.0, D));\nfloat pied = pend || k == 12 ? 0.0 : saturate((0.052 + 0.022 * E.y + 0.012 * E.z - P.z * 0.01) / 0.055) * 0.66;\nfloat h = 1.55 * M.g + 0.13775 * E.y + (1.0 - R.r) + 0.05075 * E.z;\nfloat mousse = M.g > 0.02 ? saturate((h - 0.62) * 2.6) : 0.0;\nreturn float4(patine, usure, pied * S, mousse);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT4",
+      "inputs": [
+       "M",
+       "W",
+       "R",
+       "E",
+       "F",
+       "B",
+       "P",
+       "S",
+       "D"
+      ]
+     }
+    },
+    {
+     "nom": "eau",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Pluie et marée",
+      "code": "float pluie = smoothstep(0.03, 0.91, A * (0.55 + 0.45 * saturate(N.z)) * (1.0 + 0.16 * E.x + 0.08 * E.y));\nfloat maree = saturate((H + 9.5 + 2.0 * E.y + 2.0 * E.x - Z.z) / 3.5);\nreturn max(pluie, maree) * (1.0 - 0.6 * X.w);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "A",
+       "N",
+       "E",
+       "H",
+       "Z",
+       "X"
+      ]
+     }
+    },
+    {
+     "nom": "metal",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Métal",
+      "code": "static const float U[13] = { 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nreturn lerp(R.b * (1.0 - X.x), U[k], X.y) * (1.0 - X.z) * (1.0 - X.w);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "R",
+       "W",
+       "X"
+      ]
+     }
+    },
+    {
+     "nom": "teinte",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Couleur",
+      "code": "static const float4 U[13] = { float4(0.27, 0.172, 0.096, 0.45), float4(0.165, 0.104, 0.058, 0.0), float4(0.42, 0.41, 0.395, 0.0), float4(0.64, 0.32, 0.165, 0.0), float4(0.43, 0.395, 0.335, 0.55), float4(0.33, 0.16, 0.082, 0.0), float4(0.4, 0.31, 0.2, 0.5), float4(0.3, 0.27, 0.22, 0.75), float4(0.7, 0.37, 0.2, 0.0), float4(0.3, 0.27, 0.22, 0.85), float4(0.48, 0.28, 0.135, 0.0), float4(0.24, 0.13, 0.068, 0.2), float4(0.0, 0.0, 0.0, 0.0) };\nstatic const float3 F[13] = { float3(0.062, 0.043, 0.03), float3(0.075, 0.06, 0.048), float3(0.04, 0.018, 0.01), float3(0.05, 0.135, 0.105), float3(0.075, 0.064, 0.046), float3(0.08, 0.068, 0.05), float3(0.06, 0.05, 0.036), float3(0.07, 0.06, 0.047), float3(0.035, 0.08, 0.062), float3(0.07, 0.06, 0.047), float3(0.018, 0.03, 0.026), float3(0.024, 0.013, 0.008), float3(0.0, 0.0, 0.0) };\nstatic const float3 C[13] = { float3(0.205, 0.16, 0.118), float3(0.19, 0.165, 0.138), float3(0.185, 0.072, 0.027), float3(0.165, 0.33, 0.255), float3(0.205, 0.18, 0.135), float3(0.19, 0.165, 0.13), float3(0.17, 0.145, 0.105), float3(0.15, 0.13, 0.1), float3(0.13, 0.27, 0.21), float3(0.15, 0.13, 0.1), float3(0.07, 0.11, 0.092), float3(0.12, 0.082, 0.052), float3(0.0, 0.0, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);\nc *= 1.0 + S * (G.b - 0.5) * 1.5;\nc = lerp(c, float3(0.020, 0.014, 0.010), 1.4 * X.x * (1.0 - X.x));\nc = lerp(c, lerp(F[k], C[k], saturate(0.40 + 0.16 * E.z + 0.5 * (R.r - 0.6))), X.x);\nc = lerp(c, lerp(U[k].rgb * (1.0 + 0.10 * E.z), c * 1.5, U[k].a), X.y);\nc *= 0.45 + 0.55 * M.r;\nc = lerp(c, lerp(float3(0.026, 0.020, 0.014), float3(0.085, 0.070, 0.050), saturate(0.5 + 0.2 * E.z)), X.z);\nc = lerp(c, lerp(float3(0.012, 0.016, 0.005), float3(0.070, 0.078, 0.022), saturate(0.5 + 0.0725 * E.z)), X.w);\nc *= 1.0 - 0.46 * Q * (1.0 - K);\nreturn max(c, 0.0) * (1.0 - saturate(40.0 * L));",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "T",
+       "L",
+       "W",
+       "G",
+       "S",
+       "E",
+       "R",
+       "M",
+       "X",
+       "Q",
+       "K"
+      ]
+     }
+    },
+    {
+     "nom": "rugosite",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Rugosité",
+      "code": "static const float2 U[13] = { float2(0.74, 0.88), float2(0.82, 0.88), float2(0.36, 0.9), float2(0.3, 0.88), float2(0.92, 0.94), float2(0.9, 0.85), float2(0.5, 0.86), float2(0.95, 0.96), float2(0.26, 0.84), float2(0.92, 0.96), float2(0.34, 0.86), float2(0.58, 0.8), float2(0.8, 0.8) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat r = saturate(R.g + S * (G.a - 0.5) * 0.8);\nr = lerp(lerp(r, U[k].y, X.x), U[k].x, X.y);\nr = lerp(r, 0.95, max(X.z, X.w));\nreturn lerp(r, 0.07 + 0.10 * R.g, Q);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "R",
+       "G",
+       "S",
+       "W",
+       "X",
+       "Q"
+      ]
+     }
+    },
+    {
+     "nom": "relief",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Relief",
+      "code": "float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * Q);\nreturn normalize(float3(n, max(N.z, 0.3)));",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "N",
+       "G",
+       "S",
+       "X",
+       "Q"
+      ]
+     }
+    },
+    {
+     "nom": "lueur",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Lueur",
+      "default_value": 9.0
+     }
+    },
+    {
+     "nom": "nuit",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Lueur_Nuit"
+     }
+    },
+    {
+     "nom": "vive",
+     "classe": "MaterialExpressionMultiply",
+     "p": {}
+    },
+    {
+     "nom": "braise",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Lumière des flammes, des vitres et de la sève",
+      "code": "float a = A * A; return C * A * (1.0 + 1.6 * a * a) * M.r * L;",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "C",
+       "A",
+       "M",
+       "L"
+      ]
+     }
+    },
+    {
+     "nom": "brillant",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Ce qui luit ne reflète rien",
+      "code": "return 0.5 * (1.0 - saturate(40.0 * A));",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "A"
+      ]
+     }
+    },
+    {
+     "nom": "temps",
+     "classe": "MaterialExpressionTime",
+     "p": {}
+    },
+    {
+     "nom": "force_vent",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Vent"
+     }
+    },
+    {
+     "nom": "sens_vent",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Vent_Direction"
+     }
+    },
+    {
+     "nom": "course",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Amplitude_Vent",
+      "default_value": 20.0
+     }
+    },
+    {
+     "nom": "souffle",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Vent",
+      "code": "float2 d = normalize(V.xy + float2(1e-4, 0.0));\nfloat s = dot(W.xy, d) * 0.010;\nfloat g = 0.55 + 0.45 * sin(0.9 * T - 0.35 * s + 1.7 * sin(0.23 * T));\nfloat b = 0.25 * sin(3.1 * T - 2.4 * s + 0.02 * W.z);\nreturn float3(d * (g + b), -0.12 * abs(g + b)) * F * A * M;",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "V",
+       "W",
+       "T",
+       "F",
+       "A",
+       "M"
+      ]
+     }
+    }
+   ],
+   "liens": [
+    [
+     "uv",
+     "",
+     "Couleur",
+     "UVs"
+    ],
+    [
+     "uv",
+     "",
+     "Normale",
+     "UVs"
+    ],
+    [
+     "uv",
+     "",
+     "ORM",
+     "UVs"
+    ],
+    [
+     "uv",
+     "",
+     "uvg",
+     "A"
+    ],
+    [
+     "repete",
+     "",
+     "uvg",
+     "B"
+    ],
+    [
+     "uvg",
+     "",
+     "Grain",
+     "UVs"
+    ],
+    [
+     "sommet",
+     "",
+     "masques",
+     "V"
+    ],
+    [
+     "code",
+     "",
+     "force",
+     "W"
+    ],
+    [
+     "sans",
+     "",
+     "force",
+     "S"
+    ],
+    [
+     "uvf",
+     "",
+     "fibre",
+     "UVs"
+    ],
+    [
+     "lieu",
+     "",
+     "bruits",
+     "P"
+    ],
+    [
+     "objet",
+     "",
+     "bruits",
+     "O"
+    ],
+    [
+     "loin",
+     "",
+     "bruits",
+     "D"
+    ],
+    [
+     "bruit",
+     "",
+     "bruits",
+     "Bruit"
+    ],
+    [
+     "masques",
+     "",
+     "facteurs",
+     "M"
+    ],
+    [
+     "code",
+     "",
+     "facteurs",
+     "W"
+    ],
+    [
+     "ORM",
+     "",
+     "facteurs",
+     "R"
+    ],
+    [
+     "bruits",
+     "",
+     "facteurs",
+     "E"
+    ],
+    [
+     "fibre",
+     "R",
+     "facteurs",
+     "F"
+    ],
+    [
+     "bois",
+     "",
+     "facteurs",
+     "B"
+    ],
+    [
+     "lieu",
+     "",
+     "facteurs",
+     "P"
+    ],
+    [
+     "sol",
+     "",
+     "facteurs",
+     "S"
+    ],
+    [
+     "loin",
+     "",
+     "facteurs",
+     "D"
+    ],
+    [
+     "averse",
+     "",
+     "eau",
+     "A"
+    ],
+    [
+     "face",
+     "",
+     "eau",
+     "N"
+    ],
+    [
+     "bruits",
+     "",
+     "eau",
+     "E"
+    ],
+    [
+     "mer",
+     "",
+     "eau",
+     "H"
+    ],
+    [
+     "monde",
+     "",
+     "eau",
+     "Z"
+    ],
+    [
+     "facteurs",
+     "",
+     "eau",
+     "X"
+    ],
+    [
+     "ORM",
+     "",
+     "metal",
+     "R"
+    ],
+    [
+     "code",
+     "",
+     "metal",
+     "W"
+    ],
+    [
+     "facteurs",
+     "",
+     "metal",
+     "X"
+    ],
+    [
+     "Couleur",
+     "",
+     "teinte",
+     "T"
+    ],
+    [
+     "Couleur",
+     "A",
+     "teinte",
+     "L"
+    ],
+    [
+     "code",
+     "",
+     "teinte",
+     "W"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "teinte",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "teinte",
+     "S"
+    ],
+    [
+     "bruits",
+     "",
+     "teinte",
+     "E"
+    ],
+    [
+     "ORM",
+     "",
+     "teinte",
+     "R"
+    ],
+    [
+     "masques",
+     "",
+     "teinte",
+     "M"
+    ],
+    [
+     "facteurs",
+     "",
+     "teinte",
+     "X"
+    ],
+    [
+     "eau",
+     "",
+     "teinte",
+     "Q"
+    ],
+    [
+     "metal",
+     "",
+     "teinte",
+     "K"
+    ],
+    [
+     "ORM",
+     "",
+     "rugosite",
+     "R"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "rugosite",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "rugosite",
+     "S"
+    ],
+    [
+     "code",
+     "",
+     "rugosite",
+     "W"
+    ],
+    [
+     "facteurs",
+     "",
+     "rugosite",
+     "X"
+    ],
+    [
+     "eau",
+     "",
+     "rugosite",
+     "Q"
+    ],
+    [
+     "Normale",
+     "",
+     "relief",
+     "N"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "relief",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "relief",
+     "S"
+    ],
+    [
+     "facteurs",
+     "",
+     "relief",
+     "X"
+    ],
+    [
+     "eau",
+     "",
+     "relief",
+     "Q"
+    ],
+    [
+     "lueur",
+     "",
+     "vive",
+     "A"
+    ],
+    [
+     "nuit",
+     "",
+     "vive",
+     "B"
+    ],
+    [
+     "Couleur",
+     "",
+     "braise",
+     "C"
+    ],
+    [
+     "Couleur",
+     "A",
+     "braise",
+     "A"
+    ],
+    [
+     "masques",
+     "",
+     "braise",
+     "M"
+    ],
+    [
+     "vive",
+     "",
+     "braise",
+     "L"
+    ],
+    [
+     "Couleur",
+     "A",
+     "brillant",
+     "A"
+    ],
+    [
+     "sens_vent",
+     "",
+     "souffle",
+     "V"
+    ],
+    [
+     "monde",
+     "",
+     "souffle",
+     "W"
+    ],
+    [
+     "temps",
+     "",
+     "souffle",
+     "T"
+    ],
+    [
+     "force_vent",
+     "",
+     "souffle",
+     "F"
+    ],
+    [
+     "course",
+     "",
+     "souffle",
+     "A"
+    ],
+    [
+     "sommet",
+     "A",
+     "souffle",
+     "M"
+    ]
+   ],
+   "sorties": [
+    [
+     "teinte",
+     "",
+     "MP_BASE_COLOR"
+    ],
+    [
+     "rugosite",
+     "",
+     "MP_ROUGHNESS"
+    ],
+    [
+     "relief",
+     "",
+     "MP_NORMAL"
+    ],
+    [
+     "ORM",
+     "R",
+     "MP_AMBIENT_OCCLUSION"
+    ],
+    [
+     "metal",
+     "",
+     "MP_METALLIC"
+    ],
+    [
+     "braise",
+     "",
+     "MP_EMISSIVE_COLOR"
+    ],
+    [
+     "brillant",
+     "",
+     "MP_SPECULAR"
+    ],
+    [
+     "souffle",
+     "",
+     "MP_WORLD_POSITION_OFFSET"
+    ]
+   ]
+  },
+  "M_Decor_Cordage": {
+   "proprietes": {
+    "two_sided": true,
+    "used_with_nanite": true,
+    "used_with_instanced_static_meshes": true
+   },
+   "noeuds": [
+    {
+     "nom": "uv",
+     "classe": "MaterialExpressionTextureCoordinate",
+     "p": {
+      "coordinate_index": 0
+     }
+    },
+    {
+     "nom": "code",
+     "classe": "MaterialExpressionTextureCoordinate",
+     "p": {
+      "coordinate_index": 1
+     }
+    },
+    {
+     "nom": "sommet",
+     "classe": "MaterialExpressionVertexColor",
+     "p": {}
+    },
+    {
+     "nom": "Couleur",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "Couleur",
+      "texture": "texture:T_Decor_Bois_Couleur",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_COLOR"
+     }
+    },
+    {
+     "nom": "Normale",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "Normale",
+      "texture": "texture:T_Decor_Bois_Normale",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_NORMAL"
+     }
+    },
+    {
+     "nom": "ORM",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "ORM",
+      "texture": "texture:T_Decor_Bois_ORM",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_MASKS"
+     }
+    },
+    {
+     "nom": "repete",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Grain_Repete",
+      "default_value": 12.0
+     }
+    },
+    {
+     "nom": "uvg",
+     "classe": "MaterialExpressionMultiply",
+     "p": {}
+    },
+    {
+     "nom": "Grain",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "Grain",
+      "texture": "texture:T_Decor_Grain_Fibre",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR"
+     }
+    },
+    {
+     "nom": "sans",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Grain_Sans",
+      "default_value": 0.5
+     }
+    },
+    {
+     "nom": "averse",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Averse"
+     }
+    },
+    {
+     "nom": "masques",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Masques des sommets",
+      "code": "float3 c = V;\nif (c.b > 0.9) return float3(1.0, 0.0, 0.0); // sommets blancs : le maillage n'a pas de masque\nif (c.b > 0.62) c = lerp(c / 12.92, pow((c + 0.055) / 1.055, 2.4), step(0.04045, c)); // l'import a ajouté la courbe sRGB\nelse if (c.b < 0.36) c = lerp(c * 12.92, 1.055 * pow(max(c, 1e-6), 1.0 / 2.4) - 0.055, step(0.0031308, c)); // il l'a retirée\nreturn float3(saturate(c.rg), 1.0);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "V"
+      ]
+     }
+    },
+    {
+     "nom": "force",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Force du grain fin",
+      "code": "static const float G[13] = { 1.0, 0.75, 1.0, 0.9, 1.0, 0.12, 0.35, 1.0, 0.45, 0.85, 0.8, 0.1, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nreturn k == 12 ? S : G[k];",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "W",
+       "S"
+      ]
+     }
+    },
+    {
+     "nom": "lieu",
+     "classe": "MaterialExpressionLocalPosition",
+     "p": {
+      "included_offsets": "enum:PositionIncludedOffsets.EXCLUDE_OFFSETS",
+      "local_origin": "enum:LocalPositionOrigin.INSTANCE"
+     }
+    },
+    {
+     "nom": "objet",
+     "classe": "MaterialExpressionObjectPositionWS",
+     "p": {}
+    },
+    {
+     "nom": "monde",
+     "classe": "MaterialExpressionWorldPosition",
+     "p": {}
+    },
+    {
+     "nom": "loin",
+     "classe": "MaterialExpressionPixelDepth",
+     "p": {}
+    },
+    {
+     "nom": "face",
+     "classe": "MaterialExpressionVertexNormalWS",
+     "p": {}
+    },
+    {
+     "nom": "bruit",
+     "classe": "MaterialExpressionTextureObject",
+     "p": {
+      "texture": "texture:T_Decor_Bruit",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR"
+     }
+    },
+    {
+     "nom": "uvf",
+     "classe": "MaterialExpressionTextureCoordinate",
+     "p": {
+      "coordinate_index": 0,
+      "u_tiling": 1.0,
+      "v_tiling": 7.0
+     }
+    },
+    {
+     "nom": "fibre",
+     "classe": "MaterialExpressionTextureSample",
+     "p": {
+      "texture": "texture:T_Decor_Bruit",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR"
+     }
+    },
+    {
+     "nom": "bois",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Bois",
+      "default_value": 0.0
+     }
+    },
+    {
+     "nom": "sol",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Terre_Au_Pied",
+      "default_value": 1.0
+     }
+    },
+    {
+     "nom": "mer",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Niveau_Eau"
+     }
+    },
+    {
+     "nom": "bruits",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Taches, plaques et grain",
+      "code": "float3 p = P * 0.01 + frac(O * float3(0.00137, 0.00211, 0.0)) * 4.0, e = 0.0;\nfloat d = max(D, 20.0) * 0.01;\n[unroll] for (int i = 0; i < 3; i++)\n{\n  float tour = i == 0 ? 4.0 : i == 1 ? 1.090909 : 0.2666667;\n  float h = p.z / (i == 0 ? 0.23333 : i == 1 ? 0.063636 : 0.0077778), f = frac(h), k = h - f;\n  float2 uv = p.xy / tour + k * float2(0.14453125, 0.06640625);\n  float4 b = Texture2DSampleLevel(Bruit, BruitSampler, uv, max(0.0, log2(d * 0.26667 / tour)));\n  float2 q = i == 2 ? b.ba : b.rg;\n  e[i] = (lerp(q.x, q.y, f) - 0.5) / (0.18125 * sqrt(f * f + (1.0 - f) * (1.0 - f)));\n}\nreturn e;",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "P",
+       "O",
+       "D",
+       "Bruit"
+      ]
+     }
+    },
+    {
+     "nom": "facteurs",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Patine, usure, terre, mousse",
+      "code": "static const float4 T[13] = { float4(0.006, 0.7, 0.3, 0.44), float4(0.01, 0.94, 0.26, 0.34), float4(0.0034, 0.72, 0.27, 0.82), float4(0.0046, 0.85, 0.4, 0.92), float4(0.01, 0.7, 0.36, 0.46), float4(0.003, 0.92, 0.16, 0.4), float4(0.005, 0.7, 0.2, 0.36), float4(0.008, 0.55, 0.2, 0.3), float4(0.0034, 0.8, 0.19, 0.84), float4(0.005, 0.25, 0.02, 0.12), float4(0.0032, 0.72, 0.2, 0.55), float4(0.0042, 0.78, 0.28, 0.5), float4(1.0, 0.0, 0.5, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat4 q = T[k];\nfloat x = lerp(0.62 * E.x + 0.40 * E.y + 0.20 * E.z, 0.66 * ((F - 0.5) / 0.18125) + 0.24 * E.x + 0.12 * E.y + 0.10 * E.z, B);\nx += 2.0 * (0.80 - M.r) + 1.4 * (1.0 - R.r) - 3.2 * (0.5 - q.z);\nfloat patine = smoothstep(-0.30, 0.80, x) * q.w;\nfloat a = 1.10 - W.y / (q.x * (0.6 + 0.8 * t)) + 0.42 * E.y + 0.26 * E.z + 0.22 * E.x;\nfloat usure = smoothstep(0.28, 0.72, a) * q.y * (1.0 - smoothstep(700.0, 1400.0, D));\nfloat pied = pend || k == 12 ? 0.0 : saturate((0.052 + 0.022 * E.y + 0.012 * E.z - P.z * 0.01) / 0.055) * 0.66;\nfloat h = 1.55 * M.g + 0.13775 * E.y + (1.0 - R.r) + 0.05075 * E.z;\nfloat mousse = M.g > 0.02 ? saturate((h - 0.62) * 2.6) : 0.0;\nreturn float4(patine, usure, pied * S, mousse);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT4",
+      "inputs": [
+       "M",
+       "W",
+       "R",
+       "E",
+       "F",
+       "B",
+       "P",
+       "S",
+       "D"
+      ]
+     }
+    },
+    {
+     "nom": "eau",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Pluie et marée",
+      "code": "float pluie = smoothstep(0.03, 0.91, A * (0.55 + 0.45 * saturate(N.z)) * (1.0 + 0.16 * E.x + 0.08 * E.y));\nfloat maree = saturate((H + 9.5 + 2.0 * E.y + 2.0 * E.x - Z.z) / 3.5);\nreturn max(pluie, maree) * (1.0 - 0.6 * X.w);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "A",
+       "N",
+       "E",
+       "H",
+       "Z",
+       "X"
+      ]
+     }
+    },
+    {
+     "nom": "zero",
+     "classe": "MaterialExpressionConstant",
+     "p": {
+      "r": 0.0
+     }
+    },
+    {
+     "nom": "teinte",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Couleur",
+      "code": "static const float4 U[13] = { float4(0.27, 0.172, 0.096, 0.45), float4(0.165, 0.104, 0.058, 0.0), float4(0.42, 0.41, 0.395, 0.0), float4(0.64, 0.32, 0.165, 0.0), float4(0.43, 0.395, 0.335, 0.55), float4(0.33, 0.16, 0.082, 0.0), float4(0.4, 0.31, 0.2, 0.5), float4(0.3, 0.27, 0.22, 0.75), float4(0.7, 0.37, 0.2, 0.0), float4(0.3, 0.27, 0.22, 0.85), float4(0.48, 0.28, 0.135, 0.0), float4(0.24, 0.13, 0.068, 0.2), float4(0.0, 0.0, 0.0, 0.0) };\nstatic const float3 F[13] = { float3(0.062, 0.043, 0.03), float3(0.075, 0.06, 0.048), float3(0.04, 0.018, 0.01), float3(0.05, 0.135, 0.105), float3(0.075, 0.064, 0.046), float3(0.08, 0.068, 0.05), float3(0.06, 0.05, 0.036), float3(0.07, 0.06, 0.047), float3(0.035, 0.08, 0.062), float3(0.07, 0.06, 0.047), float3(0.018, 0.03, 0.026), float3(0.024, 0.013, 0.008), float3(0.0, 0.0, 0.0) };\nstatic const float3 C[13] = { float3(0.205, 0.16, 0.118), float3(0.19, 0.165, 0.138), float3(0.185, 0.072, 0.027), float3(0.165, 0.33, 0.255), float3(0.205, 0.18, 0.135), float3(0.19, 0.165, 0.13), float3(0.17, 0.145, 0.105), float3(0.15, 0.13, 0.1), float3(0.13, 0.27, 0.21), float3(0.15, 0.13, 0.1), float3(0.07, 0.11, 0.092), float3(0.12, 0.082, 0.052), float3(0.0, 0.0, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);\nc *= 1.0 + S * (G.b - 0.5) * 1.5;\nc = lerp(c, float3(0.020, 0.014, 0.010), 1.4 * X.x * (1.0 - X.x));\nc = lerp(c, lerp(F[k], C[k], saturate(0.40 + 0.16 * E.z + 0.5 * (R.r - 0.6))), X.x);\nc = lerp(c, lerp(U[k].rgb * (1.0 + 0.10 * E.z), c * 1.5, U[k].a), X.y);\nc *= 0.45 + 0.55 * M.r;\nc = lerp(c, lerp(float3(0.026, 0.020, 0.014), float3(0.085, 0.070, 0.050), saturate(0.5 + 0.2 * E.z)), X.z);\nc = lerp(c, lerp(float3(0.012, 0.016, 0.005), float3(0.070, 0.078, 0.022), saturate(0.5 + 0.0725 * E.z)), X.w);\nc *= 1.0 - 0.46 * Q * (1.0 - K);\nreturn max(c, 0.0) * (1.0 - saturate(40.0 * L));",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "T",
+       "L",
+       "W",
+       "G",
+       "S",
+       "E",
+       "R",
+       "M",
+       "X",
+       "Q",
+       "K"
+      ]
+     }
+    },
+    {
+     "nom": "rugosite",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Rugosité",
+      "code": "static const float2 U[13] = { float2(0.74, 0.88), float2(0.82, 0.88), float2(0.36, 0.9), float2(0.3, 0.88), float2(0.92, 0.94), float2(0.9, 0.85), float2(0.5, 0.86), float2(0.95, 0.96), float2(0.26, 0.84), float2(0.92, 0.96), float2(0.34, 0.86), float2(0.58, 0.8), float2(0.8, 0.8) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat r = saturate(R.g + S * (G.a - 0.5) * 0.8);\nr = lerp(lerp(r, U[k].y, X.x), U[k].x, X.y);\nr = lerp(r, 0.95, max(X.z, X.w));\nreturn lerp(r, 0.07 + 0.10 * R.g, Q);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "R",
+       "G",
+       "S",
+       "W",
+       "X",
+       "Q"
+      ]
+     }
+    },
+    {
+     "nom": "relief",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Relief",
+      "code": "float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * Q);\nreturn normalize(float3(n, max(N.z, 0.3)));",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "N",
+       "G",
+       "S",
+       "X",
+       "Q"
+      ]
+     }
+    }
+   ],
+   "liens": [
+    [
+     "uv",
+     "",
+     "Couleur",
+     "UVs"
+    ],
+    [
+     "uv",
+     "",
+     "Normale",
+     "UVs"
+    ],
+    [
+     "uv",
+     "",
+     "ORM",
+     "UVs"
+    ],
+    [
+     "uv",
+     "",
+     "uvg",
+     "A"
+    ],
+    [
+     "repete",
+     "",
+     "uvg",
+     "B"
+    ],
+    [
+     "uvg",
+     "",
+     "Grain",
+     "UVs"
+    ],
+    [
+     "sommet",
+     "",
+     "masques",
+     "V"
+    ],
+    [
+     "code",
+     "",
+     "force",
+     "W"
+    ],
+    [
+     "sans",
+     "",
+     "force",
+     "S"
+    ],
+    [
+     "uvf",
+     "",
+     "fibre",
+     "UVs"
+    ],
+    [
+     "lieu",
+     "",
+     "bruits",
+     "P"
+    ],
+    [
+     "objet",
+     "",
+     "bruits",
+     "O"
+    ],
+    [
+     "loin",
+     "",
+     "bruits",
+     "D"
+    ],
+    [
+     "bruit",
+     "",
+     "bruits",
+     "Bruit"
+    ],
+    [
+     "masques",
+     "",
+     "facteurs",
+     "M"
+    ],
+    [
+     "code",
+     "",
+     "facteurs",
+     "W"
+    ],
+    [
+     "ORM",
+     "",
+     "facteurs",
+     "R"
+    ],
+    [
+     "bruits",
+     "",
+     "facteurs",
+     "E"
+    ],
+    [
+     "fibre",
+     "R",
+     "facteurs",
+     "F"
+    ],
+    [
+     "bois",
+     "",
+     "facteurs",
+     "B"
+    ],
+    [
+     "lieu",
+     "",
+     "facteurs",
+     "P"
+    ],
+    [
+     "sol",
+     "",
+     "facteurs",
+     "S"
+    ],
+    [
+     "loin",
+     "",
+     "facteurs",
+     "D"
+    ],
+    [
+     "averse",
+     "",
+     "eau",
+     "A"
+    ],
+    [
+     "face",
+     "",
+     "eau",
+     "N"
+    ],
+    [
+     "bruits",
+     "",
+     "eau",
+     "E"
+    ],
+    [
+     "mer",
+     "",
+     "eau",
+     "H"
+    ],
+    [
+     "monde",
+     "",
+     "eau",
+     "Z"
+    ],
+    [
+     "facteurs",
+     "",
+     "eau",
+     "X"
+    ],
+    [
+     "Couleur",
+     "",
+     "teinte",
+     "T"
+    ],
+    [
+     "zero",
+     "",
+     "teinte",
+     "L"
+    ],
+    [
+     "code",
+     "",
+     "teinte",
+     "W"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "teinte",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "teinte",
+     "S"
+    ],
+    [
+     "bruits",
+     "",
+     "teinte",
+     "E"
+    ],
+    [
+     "ORM",
+     "",
+     "teinte",
+     "R"
+    ],
+    [
+     "masques",
+     "",
+     "teinte",
+     "M"
+    ],
+    [
+     "facteurs",
+     "",
+     "teinte",
+     "X"
+    ],
+    [
+     "eau",
+     "",
+     "teinte",
+     "Q"
+    ],
+    [
+     "zero",
+     "",
+     "teinte",
+     "K"
+    ],
+    [
+     "ORM",
+     "",
+     "rugosite",
+     "R"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "rugosite",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "rugosite",
+     "S"
+    ],
+    [
+     "code",
+     "",
+     "rugosite",
+     "W"
+    ],
+    [
+     "facteurs",
+     "",
+     "rugosite",
+     "X"
+    ],
+    [
+     "eau",
+     "",
+     "rugosite",
+     "Q"
+    ],
+    [
+     "Normale",
+     "",
+     "relief",
+     "N"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "relief",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "relief",
+     "S"
+    ],
+    [
+     "facteurs",
+     "",
+     "relief",
+     "X"
+    ],
+    [
+     "eau",
+     "",
+     "relief",
+     "Q"
+    ]
+   ],
+   "sorties": [
+    [
+     "teinte",
+     "",
+     "MP_BASE_COLOR"
+    ],
+    [
+     "rugosite",
+     "",
+     "MP_ROUGHNESS"
+    ],
+    [
+     "relief",
+     "",
+     "MP_NORMAL"
+    ],
+    [
+     "ORM",
+     "R",
+     "MP_AMBIENT_OCCLUSION"
+    ]
+   ]
+  },
+  "M_Decor_Cordage_Vent": {
+   "proprietes": {
+    "two_sided": true,
+    "used_with_nanite": true,
+    "used_with_instanced_static_meshes": true,
+    "max_world_position_offset_displacement": 26.0
+   },
+   "noeuds": [
+    {
+     "nom": "uv",
+     "classe": "MaterialExpressionTextureCoordinate",
+     "p": {
+      "coordinate_index": 0
+     }
+    },
+    {
+     "nom": "code",
+     "classe": "MaterialExpressionTextureCoordinate",
+     "p": {
+      "coordinate_index": 1
+     }
+    },
+    {
+     "nom": "sommet",
+     "classe": "MaterialExpressionVertexColor",
+     "p": {}
+    },
+    {
+     "nom": "Couleur",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "Couleur",
+      "texture": "texture:T_Decor_Bois_Couleur",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_COLOR"
+     }
+    },
+    {
+     "nom": "Normale",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "Normale",
+      "texture": "texture:T_Decor_Bois_Normale",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_NORMAL"
+     }
+    },
+    {
+     "nom": "ORM",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "ORM",
+      "texture": "texture:T_Decor_Bois_ORM",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_MASKS"
+     }
+    },
+    {
+     "nom": "repete",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Grain_Repete",
+      "default_value": 12.0
+     }
+    },
+    {
+     "nom": "uvg",
+     "classe": "MaterialExpressionMultiply",
+     "p": {}
+    },
+    {
+     "nom": "Grain",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "Grain",
+      "texture": "texture:T_Decor_Grain_Fibre",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR"
+     }
+    },
+    {
+     "nom": "sans",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Grain_Sans",
+      "default_value": 0.5
+     }
+    },
+    {
+     "nom": "averse",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Averse"
+     }
+    },
+    {
+     "nom": "masques",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Masques des sommets",
+      "code": "float3 c = V;\nif (c.b > 0.9) return float3(1.0, 0.0, 0.0); // sommets blancs : le maillage n'a pas de masque\nif (c.b > 0.62) c = lerp(c / 12.92, pow((c + 0.055) / 1.055, 2.4), step(0.04045, c)); // l'import a ajouté la courbe sRGB\nelse if (c.b < 0.36) c = lerp(c * 12.92, 1.055 * pow(max(c, 1e-6), 1.0 / 2.4) - 0.055, step(0.0031308, c)); // il l'a retirée\nreturn float3(saturate(c.rg), 1.0);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "V"
+      ]
+     }
+    },
+    {
+     "nom": "force",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Force du grain fin",
+      "code": "static const float G[13] = { 1.0, 0.75, 1.0, 0.9, 1.0, 0.12, 0.35, 1.0, 0.45, 0.85, 0.8, 0.1, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nreturn k == 12 ? S : G[k];",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "W",
+       "S"
+      ]
+     }
+    },
+    {
+     "nom": "lieu",
+     "classe": "MaterialExpressionLocalPosition",
+     "p": {
+      "included_offsets": "enum:PositionIncludedOffsets.EXCLUDE_OFFSETS",
+      "local_origin": "enum:LocalPositionOrigin.INSTANCE"
+     }
+    },
+    {
+     "nom": "objet",
+     "classe": "MaterialExpressionObjectPositionWS",
+     "p": {}
+    },
+    {
+     "nom": "monde",
+     "classe": "MaterialExpressionWorldPosition",
+     "p": {}
+    },
+    {
+     "nom": "loin",
+     "classe": "MaterialExpressionPixelDepth",
+     "p": {}
+    },
+    {
+     "nom": "face",
+     "classe": "MaterialExpressionVertexNormalWS",
+     "p": {}
+    },
+    {
+     "nom": "bruit",
+     "classe": "MaterialExpressionTextureObject",
+     "p": {
+      "texture": "texture:T_Decor_Bruit",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR"
+     }
+    },
+    {
+     "nom": "uvf",
+     "classe": "MaterialExpressionTextureCoordinate",
+     "p": {
+      "coordinate_index": 0,
+      "u_tiling": 1.0,
+      "v_tiling": 7.0
+     }
+    },
+    {
+     "nom": "fibre",
+     "classe": "MaterialExpressionTextureSample",
+     "p": {
+      "texture": "texture:T_Decor_Bruit",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR"
+     }
+    },
+    {
+     "nom": "bois",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Bois",
+      "default_value": 0.0
+     }
+    },
+    {
+     "nom": "sol",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Terre_Au_Pied",
+      "default_value": 1.0
+     }
+    },
+    {
+     "nom": "mer",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Niveau_Eau"
+     }
+    },
+    {
+     "nom": "bruits",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Taches, plaques et grain",
+      "code": "float3 p = P * 0.01 + frac(O * float3(0.00137, 0.00211, 0.0)) * 4.0, e = 0.0;\nfloat d = max(D, 20.0) * 0.01;\n[unroll] for (int i = 0; i < 3; i++)\n{\n  float tour = i == 0 ? 4.0 : i == 1 ? 1.090909 : 0.2666667;\n  float h = p.z / (i == 0 ? 0.23333 : i == 1 ? 0.063636 : 0.0077778), f = frac(h), k = h - f;\n  float2 uv = p.xy / tour + k * float2(0.14453125, 0.06640625);\n  float4 b = Texture2DSampleLevel(Bruit, BruitSampler, uv, max(0.0, log2(d * 0.26667 / tour)));\n  float2 q = i == 2 ? b.ba : b.rg;\n  e[i] = (lerp(q.x, q.y, f) - 0.5) / (0.18125 * sqrt(f * f + (1.0 - f) * (1.0 - f)));\n}\nreturn e;",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "P",
+       "O",
+       "D",
+       "Bruit"
+      ]
+     }
+    },
+    {
+     "nom": "facteurs",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Patine, usure, terre, mousse",
+      "code": "static const float4 T[13] = { float4(0.006, 0.7, 0.3, 0.44), float4(0.01, 0.94, 0.26, 0.34), float4(0.0034, 0.72, 0.27, 0.82), float4(0.0046, 0.85, 0.4, 0.92), float4(0.01, 0.7, 0.36, 0.46), float4(0.003, 0.92, 0.16, 0.4), float4(0.005, 0.7, 0.2, 0.36), float4(0.008, 0.55, 0.2, 0.3), float4(0.0034, 0.8, 0.19, 0.84), float4(0.005, 0.25, 0.02, 0.12), float4(0.0032, 0.72, 0.2, 0.55), float4(0.0042, 0.78, 0.28, 0.5), float4(1.0, 0.0, 0.5, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat4 q = T[k];\nfloat x = lerp(0.62 * E.x + 0.40 * E.y + 0.20 * E.z, 0.66 * ((F - 0.5) / 0.18125) + 0.24 * E.x + 0.12 * E.y + 0.10 * E.z, B);\nx += 2.0 * (0.80 - M.r) + 1.4 * (1.0 - R.r) - 3.2 * (0.5 - q.z);\nfloat patine = smoothstep(-0.30, 0.80, x) * q.w;\nfloat a = 1.10 - W.y / (q.x * (0.6 + 0.8 * t)) + 0.42 * E.y + 0.26 * E.z + 0.22 * E.x;\nfloat usure = smoothstep(0.28, 0.72, a) * q.y * (1.0 - smoothstep(700.0, 1400.0, D));\nfloat pied = pend || k == 12 ? 0.0 : saturate((0.052 + 0.022 * E.y + 0.012 * E.z - P.z * 0.01) / 0.055) * 0.66;\nfloat h = 1.55 * M.g + 0.13775 * E.y + (1.0 - R.r) + 0.05075 * E.z;\nfloat mousse = M.g > 0.02 ? saturate((h - 0.62) * 2.6) : 0.0;\nreturn float4(patine, usure, pied * S, mousse);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT4",
+      "inputs": [
+       "M",
+       "W",
+       "R",
+       "E",
+       "F",
+       "B",
+       "P",
+       "S",
+       "D"
+      ]
+     }
+    },
+    {
+     "nom": "eau",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Pluie et marée",
+      "code": "float pluie = smoothstep(0.03, 0.91, A * (0.55 + 0.45 * saturate(N.z)) * (1.0 + 0.16 * E.x + 0.08 * E.y));\nfloat maree = saturate((H + 9.5 + 2.0 * E.y + 2.0 * E.x - Z.z) / 3.5);\nreturn max(pluie, maree) * (1.0 - 0.6 * X.w);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "A",
+       "N",
+       "E",
+       "H",
+       "Z",
+       "X"
+      ]
+     }
+    },
+    {
+     "nom": "zero",
+     "classe": "MaterialExpressionConstant",
+     "p": {
+      "r": 0.0
+     }
+    },
+    {
+     "nom": "teinte",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Couleur",
+      "code": "static const float4 U[13] = { float4(0.27, 0.172, 0.096, 0.45), float4(0.165, 0.104, 0.058, 0.0), float4(0.42, 0.41, 0.395, 0.0), float4(0.64, 0.32, 0.165, 0.0), float4(0.43, 0.395, 0.335, 0.55), float4(0.33, 0.16, 0.082, 0.0), float4(0.4, 0.31, 0.2, 0.5), float4(0.3, 0.27, 0.22, 0.75), float4(0.7, 0.37, 0.2, 0.0), float4(0.3, 0.27, 0.22, 0.85), float4(0.48, 0.28, 0.135, 0.0), float4(0.24, 0.13, 0.068, 0.2), float4(0.0, 0.0, 0.0, 0.0) };\nstatic const float3 F[13] = { float3(0.062, 0.043, 0.03), float3(0.075, 0.06, 0.048), float3(0.04, 0.018, 0.01), float3(0.05, 0.135, 0.105), float3(0.075, 0.064, 0.046), float3(0.08, 0.068, 0.05), float3(0.06, 0.05, 0.036), float3(0.07, 0.06, 0.047), float3(0.035, 0.08, 0.062), float3(0.07, 0.06, 0.047), float3(0.018, 0.03, 0.026), float3(0.024, 0.013, 0.008), float3(0.0, 0.0, 0.0) };\nstatic const float3 C[13] = { float3(0.205, 0.16, 0.118), float3(0.19, 0.165, 0.138), float3(0.185, 0.072, 0.027), float3(0.165, 0.33, 0.255), float3(0.205, 0.18, 0.135), float3(0.19, 0.165, 0.13), float3(0.17, 0.145, 0.105), float3(0.15, 0.13, 0.1), float3(0.13, 0.27, 0.21), float3(0.15, 0.13, 0.1), float3(0.07, 0.11, 0.092), float3(0.12, 0.082, 0.052), float3(0.0, 0.0, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);\nc *= 1.0 + S * (G.b - 0.5) * 1.5;\nc = lerp(c, float3(0.020, 0.014, 0.010), 1.4 * X.x * (1.0 - X.x));\nc = lerp(c, lerp(F[k], C[k], saturate(0.40 + 0.16 * E.z + 0.5 * (R.r - 0.6))), X.x);\nc = lerp(c, lerp(U[k].rgb * (1.0 + 0.10 * E.z), c * 1.5, U[k].a), X.y);\nc *= 0.45 + 0.55 * M.r;\nc = lerp(c, lerp(float3(0.026, 0.020, 0.014), float3(0.085, 0.070, 0.050), saturate(0.5 + 0.2 * E.z)), X.z);\nc = lerp(c, lerp(float3(0.012, 0.016, 0.005), float3(0.070, 0.078, 0.022), saturate(0.5 + 0.0725 * E.z)), X.w);\nc *= 1.0 - 0.46 * Q * (1.0 - K);\nreturn max(c, 0.0) * (1.0 - saturate(40.0 * L));",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "T",
+       "L",
+       "W",
+       "G",
+       "S",
+       "E",
+       "R",
+       "M",
+       "X",
+       "Q",
+       "K"
+      ]
+     }
+    },
+    {
+     "nom": "rugosite",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Rugosité",
+      "code": "static const float2 U[13] = { float2(0.74, 0.88), float2(0.82, 0.88), float2(0.36, 0.9), float2(0.3, 0.88), float2(0.92, 0.94), float2(0.9, 0.85), float2(0.5, 0.86), float2(0.95, 0.96), float2(0.26, 0.84), float2(0.92, 0.96), float2(0.34, 0.86), float2(0.58, 0.8), float2(0.8, 0.8) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat r = saturate(R.g + S * (G.a - 0.5) * 0.8);\nr = lerp(lerp(r, U[k].y, X.x), U[k].x, X.y);\nr = lerp(r, 0.95, max(X.z, X.w));\nreturn lerp(r, 0.07 + 0.10 * R.g, Q);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "R",
+       "G",
+       "S",
+       "W",
+       "X",
+       "Q"
+      ]
+     }
+    },
+    {
+     "nom": "relief",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Relief",
+      "code": "float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * Q);\nreturn normalize(float3(n, max(N.z, 0.3)));",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "N",
+       "G",
+       "S",
+       "X",
+       "Q"
+      ]
+     }
+    },
+    {
+     "nom": "temps",
+     "classe": "MaterialExpressionTime",
+     "p": {}
+    },
+    {
+     "nom": "force_vent",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Vent"
+     }
+    },
+    {
+     "nom": "sens_vent",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Vent_Direction"
+     }
+    },
+    {
+     "nom": "course",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Amplitude_Vent",
+      "default_value": 20.0
+     }
+    },
+    {
+     "nom": "souffle",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Vent",
+      "code": "float2 d = normalize(V.xy + float2(1e-4, 0.0));\nfloat s = dot(W.xy, d) * 0.010;\nfloat g = 0.55 + 0.45 * sin(0.9 * T - 0.35 * s + 1.7 * sin(0.23 * T));\nfloat b = 0.25 * sin(3.1 * T - 2.4 * s + 0.02 * W.z);\nreturn float3(d * (g + b), -0.12 * abs(g + b)) * F * A * M;",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "V",
+       "W",
+       "T",
+       "F",
+       "A",
+       "M"
+      ]
+     }
+    }
+   ],
+   "liens": [
+    [
+     "uv",
+     "",
+     "Couleur",
+     "UVs"
+    ],
+    [
+     "uv",
+     "",
+     "Normale",
+     "UVs"
+    ],
+    [
+     "uv",
+     "",
+     "ORM",
+     "UVs"
+    ],
+    [
+     "uv",
+     "",
+     "uvg",
+     "A"
+    ],
+    [
+     "repete",
+     "",
+     "uvg",
+     "B"
+    ],
+    [
+     "uvg",
+     "",
+     "Grain",
+     "UVs"
+    ],
+    [
+     "sommet",
+     "",
+     "masques",
+     "V"
+    ],
+    [
+     "code",
+     "",
+     "force",
+     "W"
+    ],
+    [
+     "sans",
+     "",
+     "force",
+     "S"
+    ],
+    [
+     "uvf",
+     "",
+     "fibre",
+     "UVs"
+    ],
+    [
+     "lieu",
+     "",
+     "bruits",
+     "P"
+    ],
+    [
+     "objet",
+     "",
+     "bruits",
+     "O"
+    ],
+    [
+     "loin",
+     "",
+     "bruits",
+     "D"
+    ],
+    [
+     "bruit",
+     "",
+     "bruits",
+     "Bruit"
+    ],
+    [
+     "masques",
+     "",
+     "facteurs",
+     "M"
+    ],
+    [
+     "code",
+     "",
+     "facteurs",
+     "W"
+    ],
+    [
+     "ORM",
+     "",
+     "facteurs",
+     "R"
+    ],
+    [
+     "bruits",
+     "",
+     "facteurs",
+     "E"
+    ],
+    [
+     "fibre",
+     "R",
+     "facteurs",
+     "F"
+    ],
+    [
+     "bois",
+     "",
+     "facteurs",
+     "B"
+    ],
+    [
+     "lieu",
+     "",
+     "facteurs",
+     "P"
+    ],
+    [
+     "sol",
+     "",
+     "facteurs",
+     "S"
+    ],
+    [
+     "loin",
+     "",
+     "facteurs",
+     "D"
+    ],
+    [
+     "averse",
+     "",
+     "eau",
+     "A"
+    ],
+    [
+     "face",
+     "",
+     "eau",
+     "N"
+    ],
+    [
+     "bruits",
+     "",
+     "eau",
+     "E"
+    ],
+    [
+     "mer",
+     "",
+     "eau",
+     "H"
+    ],
+    [
+     "monde",
+     "",
+     "eau",
+     "Z"
+    ],
+    [
+     "facteurs",
+     "",
+     "eau",
+     "X"
+    ],
+    [
+     "Couleur",
+     "",
+     "teinte",
+     "T"
+    ],
+    [
+     "zero",
+     "",
+     "teinte",
+     "L"
+    ],
+    [
+     "code",
+     "",
+     "teinte",
+     "W"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "teinte",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "teinte",
+     "S"
+    ],
+    [
+     "bruits",
+     "",
+     "teinte",
+     "E"
+    ],
+    [
+     "ORM",
+     "",
+     "teinte",
+     "R"
+    ],
+    [
+     "masques",
+     "",
+     "teinte",
+     "M"
+    ],
+    [
+     "facteurs",
+     "",
+     "teinte",
+     "X"
+    ],
+    [
+     "eau",
+     "",
+     "teinte",
+     "Q"
+    ],
+    [
+     "zero",
+     "",
+     "teinte",
+     "K"
+    ],
+    [
+     "ORM",
+     "",
+     "rugosite",
+     "R"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "rugosite",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "rugosite",
+     "S"
+    ],
+    [
+     "code",
+     "",
+     "rugosite",
+     "W"
+    ],
+    [
+     "facteurs",
+     "",
+     "rugosite",
+     "X"
+    ],
+    [
+     "eau",
+     "",
+     "rugosite",
+     "Q"
+    ],
+    [
+     "Normale",
+     "",
+     "relief",
+     "N"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "relief",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "relief",
+     "S"
+    ],
+    [
+     "facteurs",
+     "",
+     "relief",
+     "X"
+    ],
+    [
+     "eau",
+     "",
+     "relief",
+     "Q"
+    ],
+    [
+     "sens_vent",
+     "",
+     "souffle",
+     "V"
+    ],
+    [
+     "monde",
+     "",
+     "souffle",
+     "W"
+    ],
+    [
+     "temps",
+     "",
+     "souffle",
+     "T"
+    ],
+    [
+     "force_vent",
+     "",
+     "souffle",
+     "F"
+    ],
+    [
+     "course",
+     "",
+     "souffle",
+     "A"
+    ],
+    [
+     "sommet",
+     "A",
+     "souffle",
+     "M"
+    ]
+   ],
+   "sorties": [
+    [
+     "teinte",
+     "",
+     "MP_BASE_COLOR"
+    ],
+    [
+     "rugosite",
+     "",
+     "MP_ROUGHNESS"
+    ],
+    [
+     "relief",
+     "",
+     "MP_NORMAL"
+    ],
+    [
+     "ORM",
+     "R",
+     "MP_AMBIENT_OCCLUSION"
+    ],
+    [
+     "souffle",
+     "",
+     "MP_WORLD_POSITION_OFFSET"
+    ]
+   ]
+  },
+  "M_Decor_Souple": {
+   "proprietes": {
+    "two_sided": true,
+    "used_with_nanite": true,
+    "used_with_instanced_static_meshes": true,
+    "shading_model": "enum:MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE",
+    "max_world_position_offset_displacement": 26.0
+   },
+   "noeuds": [
+    {
+     "nom": "uv",
+     "classe": "MaterialExpressionTextureCoordinate",
+     "p": {
+      "coordinate_index": 0
+     }
+    },
+    {
+     "nom": "code",
+     "classe": "MaterialExpressionTextureCoordinate",
+     "p": {
+      "coordinate_index": 1
+     }
+    },
+    {
+     "nom": "sommet",
+     "classe": "MaterialExpressionVertexColor",
+     "p": {}
+    },
+    {
+     "nom": "Couleur",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "Couleur",
+      "texture": "texture:T_Decor_Bois_Couleur",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_COLOR"
+     }
+    },
+    {
+     "nom": "Normale",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "Normale",
+      "texture": "texture:T_Decor_Bois_Normale",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_NORMAL"
+     }
+    },
+    {
+     "nom": "ORM",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "ORM",
+      "texture": "texture:T_Decor_Bois_ORM",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_MASKS"
+     }
+    },
+    {
+     "nom": "repete",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Grain_Repete",
+      "default_value": 12.0
+     }
+    },
+    {
+     "nom": "uvg",
+     "classe": "MaterialExpressionMultiply",
+     "p": {}
+    },
+    {
+     "nom": "Grain",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "Grain",
+      "texture": "texture:T_Decor_Grain_Fibre",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR"
+     }
+    },
+    {
+     "nom": "sans",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Grain_Sans",
+      "default_value": 0.5
+     }
+    },
+    {
+     "nom": "averse",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Averse"
+     }
+    },
+    {
+     "nom": "masques",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Masques des sommets",
+      "code": "float3 c = V;\nif (c.b > 0.9) return float3(1.0, 0.0, 0.0); // sommets blancs : le maillage n'a pas de masque\nif (c.b > 0.62) c = lerp(c / 12.92, pow((c + 0.055) / 1.055, 2.4), step(0.04045, c)); // l'import a ajouté la courbe sRGB\nelse if (c.b < 0.36) c = lerp(c * 12.92, 1.055 * pow(max(c, 1e-6), 1.0 / 2.4) - 0.055, step(0.0031308, c)); // il l'a retirée\nreturn float3(saturate(c.rg), 1.0);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "V"
+      ]
+     }
+    },
+    {
+     "nom": "force",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Force du grain fin",
+      "code": "static const float G[13] = { 1.0, 0.75, 1.0, 0.9, 1.0, 0.12, 0.35, 1.0, 0.45, 0.85, 0.8, 0.1, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nreturn k == 12 ? S : G[k];",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "W",
+       "S"
+      ]
+     }
+    },
+    {
+     "nom": "lieu",
+     "classe": "MaterialExpressionLocalPosition",
+     "p": {
+      "included_offsets": "enum:PositionIncludedOffsets.EXCLUDE_OFFSETS",
+      "local_origin": "enum:LocalPositionOrigin.INSTANCE"
+     }
+    },
+    {
+     "nom": "objet",
+     "classe": "MaterialExpressionObjectPositionWS",
+     "p": {}
+    },
+    {
+     "nom": "monde",
+     "classe": "MaterialExpressionWorldPosition",
+     "p": {}
+    },
+    {
+     "nom": "loin",
+     "classe": "MaterialExpressionPixelDepth",
+     "p": {}
+    },
+    {
+     "nom": "face",
+     "classe": "MaterialExpressionVertexNormalWS",
+     "p": {}
+    },
+    {
+     "nom": "bruit",
+     "classe": "MaterialExpressionTextureObject",
+     "p": {
+      "texture": "texture:T_Decor_Bruit",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR"
+     }
+    },
+    {
+     "nom": "uvf",
+     "classe": "MaterialExpressionTextureCoordinate",
+     "p": {
+      "coordinate_index": 0,
+      "u_tiling": 1.0,
+      "v_tiling": 7.0
+     }
+    },
+    {
+     "nom": "fibre",
+     "classe": "MaterialExpressionTextureSample",
+     "p": {
+      "texture": "texture:T_Decor_Bruit",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR"
+     }
+    },
+    {
+     "nom": "bois",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Bois",
+      "default_value": 0.0
+     }
+    },
+    {
+     "nom": "sol",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Terre_Au_Pied",
+      "default_value": 1.0
+     }
+    },
+    {
+     "nom": "mer",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Niveau_Eau"
+     }
+    },
+    {
+     "nom": "bruits",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Taches, plaques et grain",
+      "code": "float3 p = P * 0.01 + frac(O * float3(0.00137, 0.00211, 0.0)) * 4.0, e = 0.0;\nfloat d = max(D, 20.0) * 0.01;\n[unroll] for (int i = 0; i < 3; i++)\n{\n  float tour = i == 0 ? 4.0 : i == 1 ? 1.090909 : 0.2666667;\n  float h = p.z / (i == 0 ? 0.23333 : i == 1 ? 0.063636 : 0.0077778), f = frac(h), k = h - f;\n  float2 uv = p.xy / tour + k * float2(0.14453125, 0.06640625);\n  float4 b = Texture2DSampleLevel(Bruit, BruitSampler, uv, max(0.0, log2(d * 0.26667 / tour)));\n  float2 q = i == 2 ? b.ba : b.rg;\n  e[i] = (lerp(q.x, q.y, f) - 0.5) / (0.18125 * sqrt(f * f + (1.0 - f) * (1.0 - f)));\n}\nreturn e;",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "P",
+       "O",
+       "D",
+       "Bruit"
+      ]
+     }
+    },
+    {
+     "nom": "facteurs",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Patine, usure, terre, mousse",
+      "code": "static const float4 T[13] = { float4(0.006, 0.7, 0.3, 0.44), float4(0.01, 0.94, 0.26, 0.34), float4(0.0034, 0.72, 0.27, 0.82), float4(0.0046, 0.85, 0.4, 0.92), float4(0.01, 0.7, 0.36, 0.46), float4(0.003, 0.92, 0.16, 0.4), float4(0.005, 0.7, 0.2, 0.36), float4(0.008, 0.55, 0.2, 0.3), float4(0.0034, 0.8, 0.19, 0.84), float4(0.005, 0.25, 0.02, 0.12), float4(0.0032, 0.72, 0.2, 0.55), float4(0.0042, 0.78, 0.28, 0.5), float4(1.0, 0.0, 0.5, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat4 q = T[k];\nfloat x = lerp(0.62 * E.x + 0.40 * E.y + 0.20 * E.z, 0.66 * ((F - 0.5) / 0.18125) + 0.24 * E.x + 0.12 * E.y + 0.10 * E.z, B);\nx += 2.0 * (0.80 - M.r) + 1.4 * (1.0 - R.r) - 3.2 * (0.5 - q.z);\nfloat patine = smoothstep(-0.30, 0.80, x) * q.w;\nfloat a = 1.10 - W.y / (q.x * (0.6 + 0.8 * t)) + 0.42 * E.y + 0.26 * E.z + 0.22 * E.x;\nfloat usure = smoothstep(0.28, 0.72, a) * q.y * (1.0 - smoothstep(700.0, 1400.0, D));\nfloat pied = pend || k == 12 ? 0.0 : saturate((0.052 + 0.022 * E.y + 0.012 * E.z - P.z * 0.01) / 0.055) * 0.66;\nfloat h = 1.55 * M.g + 0.13775 * E.y + (1.0 - R.r) + 0.05075 * E.z;\nfloat mousse = M.g > 0.02 ? saturate((h - 0.62) * 2.6) : 0.0;\nreturn float4(patine, usure, pied * S, mousse);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT4",
+      "inputs": [
+       "M",
+       "W",
+       "R",
+       "E",
+       "F",
+       "B",
+       "P",
+       "S",
+       "D"
+      ]
+     }
+    },
+    {
+     "nom": "eau",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Pluie et marée",
+      "code": "float pluie = smoothstep(0.03, 0.91, A * (0.55 + 0.45 * saturate(N.z)) * (1.0 + 0.16 * E.x + 0.08 * E.y));\nfloat maree = saturate((H + 9.5 + 2.0 * E.y + 2.0 * E.x - Z.z) / 3.5);\nreturn max(pluie, maree) * (1.0 - 0.6 * X.w);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "A",
+       "N",
+       "E",
+       "H",
+       "Z",
+       "X"
+      ]
+     }
+    },
+    {
+     "nom": "zero",
+     "classe": "MaterialExpressionConstant",
+     "p": {
+      "r": 0.0
+     }
+    },
+    {
+     "nom": "teinte",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Couleur",
+      "code": "static const float4 U[13] = { float4(0.27, 0.172, 0.096, 0.45), float4(0.165, 0.104, 0.058, 0.0), float4(0.42, 0.41, 0.395, 0.0), float4(0.64, 0.32, 0.165, 0.0), float4(0.43, 0.395, 0.335, 0.55), float4(0.33, 0.16, 0.082, 0.0), float4(0.4, 0.31, 0.2, 0.5), float4(0.3, 0.27, 0.22, 0.75), float4(0.7, 0.37, 0.2, 0.0), float4(0.3, 0.27, 0.22, 0.85), float4(0.48, 0.28, 0.135, 0.0), float4(0.24, 0.13, 0.068, 0.2), float4(0.0, 0.0, 0.0, 0.0) };\nstatic const float3 F[13] = { float3(0.062, 0.043, 0.03), float3(0.075, 0.06, 0.048), float3(0.04, 0.018, 0.01), float3(0.05, 0.135, 0.105), float3(0.075, 0.064, 0.046), float3(0.08, 0.068, 0.05), float3(0.06, 0.05, 0.036), float3(0.07, 0.06, 0.047), float3(0.035, 0.08, 0.062), float3(0.07, 0.06, 0.047), float3(0.018, 0.03, 0.026), float3(0.024, 0.013, 0.008), float3(0.0, 0.0, 0.0) };\nstatic const float3 C[13] = { float3(0.205, 0.16, 0.118), float3(0.19, 0.165, 0.138), float3(0.185, 0.072, 0.027), float3(0.165, 0.33, 0.255), float3(0.205, 0.18, 0.135), float3(0.19, 0.165, 0.13), float3(0.17, 0.145, 0.105), float3(0.15, 0.13, 0.1), float3(0.13, 0.27, 0.21), float3(0.15, 0.13, 0.1), float3(0.07, 0.11, 0.092), float3(0.12, 0.082, 0.052), float3(0.0, 0.0, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);\nc *= 1.0 + S * (G.b - 0.5) * 1.5;\nc = lerp(c, float3(0.020, 0.014, 0.010), 1.4 * X.x * (1.0 - X.x));\nc = lerp(c, lerp(F[k], C[k], saturate(0.40 + 0.16 * E.z + 0.5 * (R.r - 0.6))), X.x);\nc = lerp(c, lerp(U[k].rgb * (1.0 + 0.10 * E.z), c * 1.5, U[k].a), X.y);\nc *= 0.45 + 0.55 * M.r;\nc = lerp(c, lerp(float3(0.026, 0.020, 0.014), float3(0.085, 0.070, 0.050), saturate(0.5 + 0.2 * E.z)), X.z);\nc = lerp(c, lerp(float3(0.012, 0.016, 0.005), float3(0.070, 0.078, 0.022), saturate(0.5 + 0.0725 * E.z)), X.w);\nc *= 1.0 - 0.46 * Q * (1.0 - K);\nreturn max(c, 0.0) * (1.0 - saturate(40.0 * L));",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "T",
+       "L",
+       "W",
+       "G",
+       "S",
+       "E",
+       "R",
+       "M",
+       "X",
+       "Q",
+       "K"
+      ]
+     }
+    },
+    {
+     "nom": "rugosite",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Rugosité",
+      "code": "static const float2 U[13] = { float2(0.74, 0.88), float2(0.82, 0.88), float2(0.36, 0.9), float2(0.3, 0.88), float2(0.92, 0.94), float2(0.9, 0.85), float2(0.5, 0.86), float2(0.95, 0.96), float2(0.26, 0.84), float2(0.92, 0.96), float2(0.34, 0.86), float2(0.58, 0.8), float2(0.8, 0.8) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat r = saturate(R.g + S * (G.a - 0.5) * 0.8);\nr = lerp(lerp(r, U[k].y, X.x), U[k].x, X.y);\nr = lerp(r, 0.95, max(X.z, X.w));\nreturn lerp(r, 0.07 + 0.10 * R.g, Q);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "R",
+       "G",
+       "S",
+       "W",
+       "X",
+       "Q"
+      ]
+     }
+    },
+    {
+     "nom": "relief",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Relief",
+      "code": "float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * Q);\nreturn normalize(float3(n, max(N.z, 0.3)));",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "N",
+       "G",
+       "S",
+       "X",
+       "Q"
+      ]
+     }
+    },
+    {
+     "nom": "traverse",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Lumiere_Traverse",
+      "default_value": 0.35
+     }
+    },
+    {
+     "nom": "dos",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Lumière qui traverse",
+      "code": "return C * float3(1.0, 0.92, 0.72) * F;",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "C",
+       "F"
+      ]
+     }
+    },
+    {
+     "nom": "temps",
+     "classe": "MaterialExpressionTime",
+     "p": {}
+    },
+    {
+     "nom": "force_vent",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Vent"
+     }
+    },
+    {
+     "nom": "sens_vent",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Vent_Direction"
+     }
+    },
+    {
+     "nom": "course",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Amplitude_Vent",
+      "default_value": 20.0
+     }
+    },
+    {
+     "nom": "souffle",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Vent",
+      "code": "float2 d = normalize(V.xy + float2(1e-4, 0.0));\nfloat s = dot(W.xy, d) * 0.010;\nfloat g = 0.55 + 0.45 * sin(0.9 * T - 0.35 * s + 1.7 * sin(0.23 * T));\nfloat b = 0.25 * sin(3.1 * T - 2.4 * s + 0.02 * W.z);\nreturn float3(d * (g + b), -0.12 * abs(g + b)) * F * A * M;",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "V",
+       "W",
+       "T",
+       "F",
+       "A",
+       "M"
+      ]
+     }
+    }
+   ],
+   "liens": [
+    [
+     "uv",
+     "",
+     "Couleur",
+     "UVs"
+    ],
+    [
+     "uv",
+     "",
+     "Normale",
+     "UVs"
+    ],
+    [
+     "uv",
+     "",
+     "ORM",
+     "UVs"
+    ],
+    [
+     "uv",
+     "",
+     "uvg",
+     "A"
+    ],
+    [
+     "repete",
+     "",
+     "uvg",
+     "B"
+    ],
+    [
+     "uvg",
+     "",
+     "Grain",
+     "UVs"
+    ],
+    [
+     "sommet",
+     "",
+     "masques",
+     "V"
+    ],
+    [
+     "code",
+     "",
+     "force",
+     "W"
+    ],
+    [
+     "sans",
+     "",
+     "force",
+     "S"
+    ],
+    [
+     "uvf",
+     "",
+     "fibre",
+     "UVs"
+    ],
+    [
+     "lieu",
+     "",
+     "bruits",
+     "P"
+    ],
+    [
+     "objet",
+     "",
+     "bruits",
+     "O"
+    ],
+    [
+     "loin",
+     "",
+     "bruits",
+     "D"
+    ],
+    [
+     "bruit",
+     "",
+     "bruits",
+     "Bruit"
+    ],
+    [
+     "masques",
+     "",
+     "facteurs",
+     "M"
+    ],
+    [
+     "code",
+     "",
+     "facteurs",
+     "W"
+    ],
+    [
+     "ORM",
+     "",
+     "facteurs",
+     "R"
+    ],
+    [
+     "bruits",
+     "",
+     "facteurs",
+     "E"
+    ],
+    [
+     "fibre",
+     "R",
+     "facteurs",
+     "F"
+    ],
+    [
+     "bois",
+     "",
+     "facteurs",
+     "B"
+    ],
+    [
+     "lieu",
+     "",
+     "facteurs",
+     "P"
+    ],
+    [
+     "sol",
+     "",
+     "facteurs",
+     "S"
+    ],
+    [
+     "loin",
+     "",
+     "facteurs",
+     "D"
+    ],
+    [
+     "averse",
+     "",
+     "eau",
+     "A"
+    ],
+    [
+     "face",
+     "",
+     "eau",
+     "N"
+    ],
+    [
+     "bruits",
+     "",
+     "eau",
+     "E"
+    ],
+    [
+     "mer",
+     "",
+     "eau",
+     "H"
+    ],
+    [
+     "monde",
+     "",
+     "eau",
+     "Z"
+    ],
+    [
+     "facteurs",
+     "",
+     "eau",
+     "X"
+    ],
+    [
+     "Couleur",
+     "",
+     "teinte",
+     "T"
+    ],
+    [
+     "zero",
+     "",
+     "teinte",
+     "L"
+    ],
+    [
+     "code",
+     "",
+     "teinte",
+     "W"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "teinte",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "teinte",
+     "S"
+    ],
+    [
+     "bruits",
+     "",
+     "teinte",
+     "E"
+    ],
+    [
+     "ORM",
+     "",
+     "teinte",
+     "R"
+    ],
+    [
+     "masques",
+     "",
+     "teinte",
+     "M"
+    ],
+    [
+     "facteurs",
+     "",
+     "teinte",
+     "X"
+    ],
+    [
+     "eau",
+     "",
+     "teinte",
+     "Q"
+    ],
+    [
+     "zero",
+     "",
+     "teinte",
+     "K"
+    ],
+    [
+     "ORM",
+     "",
+     "rugosite",
+     "R"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "rugosite",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "rugosite",
+     "S"
+    ],
+    [
+     "code",
+     "",
+     "rugosite",
+     "W"
+    ],
+    [
+     "facteurs",
+     "",
+     "rugosite",
+     "X"
+    ],
+    [
+     "eau",
+     "",
+     "rugosite",
+     "Q"
+    ],
+    [
+     "Normale",
+     "",
+     "relief",
+     "N"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "relief",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "relief",
+     "S"
+    ],
+    [
+     "facteurs",
+     "",
+     "relief",
+     "X"
+    ],
+    [
+     "eau",
+     "",
+     "relief",
+     "Q"
+    ],
+    [
+     "teinte",
+     "",
+     "dos",
+     "C"
+    ],
+    [
+     "traverse",
+     "",
+     "dos",
+     "F"
+    ],
+    [
+     "sens_vent",
+     "",
+     "souffle",
+     "V"
+    ],
+    [
+     "monde",
+     "",
+     "souffle",
+     "W"
+    ],
+    [
+     "temps",
+     "",
+     "souffle",
+     "T"
+    ],
+    [
+     "force_vent",
+     "",
+     "souffle",
+     "F"
+    ],
+    [
+     "course",
+     "",
+     "souffle",
+     "A"
+    ],
+    [
+     "sommet",
+     "A",
+     "souffle",
+     "M"
+    ]
+   ],
+   "sorties": [
+    [
+     "teinte",
+     "",
+     "MP_BASE_COLOR"
+    ],
+    [
+     "rugosite",
+     "",
+     "MP_ROUGHNESS"
+    ],
+    [
+     "relief",
+     "",
+     "MP_NORMAL"
+    ],
+    [
+     "ORM",
+     "R",
+     "MP_AMBIENT_OCCLUSION"
+    ],
+    [
+     "dos",
+     "",
+     "MP_SUBSURFACE_COLOR"
+    ],
+    [
+     "souffle",
+     "",
+     "MP_WORLD_POSITION_OFFSET"
+    ]
+   ]
+  },
+  "M_Decor_Ajoure": {
+   "proprietes": {
+    "two_sided": true,
+    "used_with_nanite": true,
+    "used_with_instanced_static_meshes": true,
+    "shading_model": "enum:MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE",
+    "blend_mode": "enum:BlendMode.BLEND_MASKED",
+    "opacity_mask_clip_value": 0.33,
+    "max_world_position_offset_displacement": 26.0
+   },
+   "noeuds": [
+    {
+     "nom": "uv",
+     "classe": "MaterialExpressionTextureCoordinate",
+     "p": {
+      "coordinate_index": 0
+     }
+    },
+    {
+     "nom": "code",
+     "classe": "MaterialExpressionTextureCoordinate",
+     "p": {
+      "coordinate_index": 1
+     }
+    },
+    {
+     "nom": "sommet",
+     "classe": "MaterialExpressionVertexColor",
+     "p": {}
+    },
+    {
+     "nom": "Couleur",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "Couleur",
+      "texture": "texture:T_Decor_Bois_Couleur",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_COLOR"
+     }
+    },
+    {
+     "nom": "Normale",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "Normale",
+      "texture": "texture:T_Decor_Bois_Normale",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_NORMAL"
+     }
+    },
+    {
+     "nom": "ORM",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "ORM",
+      "texture": "texture:T_Decor_Bois_ORM",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_MASKS"
+     }
+    },
+    {
+     "nom": "repete",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Grain_Repete",
+      "default_value": 12.0
+     }
+    },
+    {
+     "nom": "uvg",
+     "classe": "MaterialExpressionMultiply",
+     "p": {}
+    },
+    {
+     "nom": "Grain",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "Grain",
+      "texture": "texture:T_Decor_Grain_Fibre",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_LINEAR_COLOR"
+     }
+    },
+    {
+     "nom": "sans",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Grain_Sans",
+      "default_value": 0.5
+     }
+    },
+    {
+     "nom": "averse",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Averse"
+     }
+    },
+    {
+     "nom": "masques",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Masques des sommets",
+      "code": "float3 c = V;\nif (c.b > 0.9) return float3(1.0, 0.0, 0.0); // sommets blancs : le maillage n'a pas de masque\nif (c.b > 0.62) c = lerp(c / 12.92, pow((c + 0.055) / 1.055, 2.4), step(0.04045, c)); // l'import a ajouté la courbe sRGB\nelse if (c.b < 0.36) c = lerp(c * 12.92, 1.055 * pow(max(c, 1e-6), 1.0 / 2.4) - 0.055, step(0.0031308, c)); // il l'a retirée\nreturn float3(saturate(c.rg), 1.0);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "V"
+      ]
+     }
+    },
+    {
+     "nom": "force",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Force du grain fin",
+      "code": "static const float G[13] = { 1.0, 0.75, 1.0, 0.9, 1.0, 0.12, 0.35, 1.0, 0.45, 0.85, 0.8, 0.1, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nreturn k == 12 ? S : G[k];",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "W",
+       "S"
+      ]
+     }
+    },
+    {
+     "nom": "zero",
+     "classe": "MaterialExpressionConstant4Vector",
+     "p": {
+      "constant": "couleur:0,0,0,0"
+     }
+    },
+    {
+     "nom": "teinte",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Couleur",
+      "code": "float u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);\nc *= 1.0 + S * (G.b - 0.5) * 1.5;\nreturn c * (0.45 + 0.55 * M.r) * (1.0 - 0.34 * Q);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "T",
+       "W",
+       "G",
+       "S",
+       "M",
+       "Q"
+      ]
+     }
+    },
+    {
+     "nom": "rugosite",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Rugosité",
+      "code": "return lerp(saturate(R.g + S * (G.a - 0.5) * 0.8), 0.22, 0.7 * smoothstep(0.03, 0.91, Q));",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "R",
+       "G",
+       "S",
+       "Q"
+      ]
+     }
+    },
+    {
+     "nom": "relief",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Relief",
+      "code": "float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * Q);\nreturn normalize(float3(n, max(N.z, 0.3)));",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "N",
+       "G",
+       "S",
+       "X",
+       "Q"
+      ]
+     }
+    },
+    {
+     "nom": "traverse",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Lumiere_Traverse",
+      "default_value": 0.5
+     }
+    },
+    {
+     "nom": "dos",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Lumière qui traverse",
+      "code": "return C * float3(1.0, 0.92, 0.72) * F;",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "C",
+       "F"
+      ]
+     }
+    },
+    {
+     "nom": "monde",
+     "classe": "MaterialExpressionWorldPosition",
+     "p": {}
+    },
+    {
+     "nom": "temps",
+     "classe": "MaterialExpressionTime",
+     "p": {}
+    },
+    {
+     "nom": "force_vent",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Vent"
+     }
+    },
+    {
+     "nom": "sens_vent",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Vent_Direction"
+     }
+    },
+    {
+     "nom": "course",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Amplitude_Vent",
+      "default_value": 20.0
+     }
+    },
+    {
+     "nom": "souffle",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Vent",
+      "code": "float2 d = normalize(V.xy + float2(1e-4, 0.0));\nfloat s = dot(W.xy, d) * 0.010;\nfloat g = 0.55 + 0.45 * sin(0.9 * T - 0.35 * s + 1.7 * sin(0.23 * T));\nfloat b = 0.25 * sin(3.1 * T - 2.4 * s + 0.02 * W.z);\nreturn float3(d * (g + b), -0.12 * abs(g + b)) * F * A * M;",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "V",
+       "W",
+       "T",
+       "F",
+       "A",
+       "M"
+      ]
+     }
+    }
+   ],
+   "liens": [
+    [
+     "uv",
+     "",
+     "Couleur",
+     "UVs"
+    ],
+    [
+     "uv",
+     "",
+     "Normale",
+     "UVs"
+    ],
+    [
+     "uv",
+     "",
+     "ORM",
+     "UVs"
+    ],
+    [
+     "uv",
+     "",
+     "uvg",
+     "A"
+    ],
+    [
+     "repete",
+     "",
+     "uvg",
+     "B"
+    ],
+    [
+     "uvg",
+     "",
+     "Grain",
+     "UVs"
+    ],
+    [
+     "sommet",
+     "",
+     "masques",
+     "V"
+    ],
+    [
+     "code",
+     "",
+     "force",
+     "W"
+    ],
+    [
+     "sans",
+     "",
+     "force",
+     "S"
+    ],
+    [
+     "Couleur",
+     "",
+     "teinte",
+     "T"
+    ],
+    [
+     "code",
+     "",
+     "teinte",
+     "W"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "teinte",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "teinte",
+     "S"
+    ],
+    [
+     "masques",
+     "",
+     "teinte",
+     "M"
+    ],
+    [
+     "averse",
+     "",
+     "teinte",
+     "Q"
+    ],
+    [
+     "ORM",
+     "",
+     "rugosite",
+     "R"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "rugosite",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "rugosite",
+     "S"
+    ],
+    [
+     "averse",
+     "",
+     "rugosite",
+     "Q"
+    ],
+    [
+     "Normale",
+     "",
+     "relief",
+     "N"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "relief",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "relief",
+     "S"
+    ],
+    [
+     "zero",
+     "",
+     "relief",
+     "X"
+    ],
+    [
+     "averse",
+     "",
+     "relief",
+     "Q"
+    ],
+    [
+     "teinte",
+     "",
+     "dos",
+     "C"
+    ],
+    [
+     "traverse",
+     "",
+     "dos",
+     "F"
+    ],
+    [
+     "sens_vent",
+     "",
+     "souffle",
+     "V"
+    ],
+    [
+     "monde",
+     "",
+     "souffle",
+     "W"
+    ],
+    [
+     "temps",
+     "",
+     "souffle",
+     "T"
+    ],
+    [
+     "force_vent",
+     "",
+     "souffle",
+     "F"
+    ],
+    [
+     "course",
+     "",
+     "souffle",
+     "A"
+    ],
+    [
+     "sommet",
+     "A",
+     "souffle",
+     "M"
+    ]
+   ],
+   "sorties": [
+    [
+     "teinte",
+     "",
+     "MP_BASE_COLOR"
+    ],
+    [
+     "rugosite",
+     "",
+     "MP_ROUGHNESS"
+    ],
+    [
+     "relief",
+     "",
+     "MP_NORMAL"
+    ],
+    [
+     "ORM",
+     "R",
+     "MP_AMBIENT_OCCLUSION"
+    ],
+    [
+     "dos",
+     "",
+     "MP_SUBSURFACE_COLOR"
+    ],
+    [
+     "Couleur",
+     "A",
+     "MP_OPACITY_MASK"
+    ],
+    [
+     "souffle",
+     "",
+     "MP_WORLD_POSITION_OFFSET"
+    ]
+   ]
+  }
+ },
+ "collection": {
+  "nom": "MPC_Decor",
+  "scalaires": {
+   "Averse": 0.19,
+   "Niveau_Eau": -1000000.0,
+   "Lueur_Nuit": 1.0,
+   "Vent": 0.6
+  },
+  "vecteurs": {
+   "Vent_Direction": [
+    1.0,
+    0.35,
+    0.0,
+    0.0
+   ]
+  }
+ },
+ "instances": {
+  "MI_Decor_Bois": {
+   "parent": "M_Decor_Plein",
+   "textures": {
+    "Couleur": "T_Decor_Bois_Couleur",
+    "Normale": "T_Decor_Bois_Normale",
+    "ORM": "T_Decor_Bois_ORM",
+    "Grain": "T_Decor_Grain_Fibre"
+   },
+   "scalaires": {
+    "Grain_Sans": 0.5,
+    "Grain_Repete": 12.0,
+    "Bois": 1.0
+   }
+  },
+  "MI_Decor_Bois_Vent": {
+   "parent": "M_Decor_Suspendu",
+   "textures": {
+    "Couleur": "T_Decor_Bois_Couleur",
+    "Normale": "T_Decor_Bois_Normale",
+    "ORM": "T_Decor_Bois_ORM",
+    "Grain": "T_Decor_Grain_Fibre"
+   },
+   "scalaires": {
+    "Grain_Sans": 0.5,
+    "Grain_Repete": 12.0,
+    "Bois": 1.0
+   }
+  },
+  "MI_Decor_Metal": {
+   "parent": "M_Decor_Plein",
+   "textures": {
+    "Couleur": "T_Decor_Metal_Couleur",
+    "Normale": "T_Decor_Metal_Normale",
+    "ORM": "T_Decor_Metal_ORM",
+    "Grain": "T_Decor_Grain_Fer"
+   },
+   "scalaires": {
+    "Grain_Sans": 0.5,
+    "Grain_Repete": 12.0,
+    "Bois": 0.0
+   }
+  },
+  "MI_Decor_Metal_Vent": {
+   "parent": "M_Decor_Suspendu",
+   "textures": {
+    "Couleur": "T_Decor_Metal_Couleur",
+    "Normale": "T_Decor_Metal_Normale",
+    "ORM": "T_Decor_Metal_ORM",
+    "Grain": "T_Decor_Grain_Fer"
+   },
+   "scalaires": {
+    "Grain_Sans": 0.5,
+    "Grain_Repete": 12.0,
+    "Bois": 0.0
+   }
+  },
+  "MI_Decor_Terre": {
+   "parent": "M_Decor_Plein",
+   "textures": {
+    "Couleur": "T_Decor_Terre_Couleur",
+    "Normale": "T_Decor_Terre_Normale",
+    "ORM": "T_Decor_Terre_ORM",
+    "Grain": "T_Decor_Grain_Pierre"
+   },
+   "scalaires": {
+    "Grain_Sans": 0.08,
+    "Grain_Repete": 10.0,
+    "Bois": 0.0
+   }
+  },
+  "MI_Decor_Terre_Vent": {
+   "parent": "M_Decor_Suspendu",
+   "textures": {
+    "Couleur": "T_Decor_Terre_Couleur",
+    "Normale": "T_Decor_Terre_Normale",
+    "ORM": "T_Decor_Terre_ORM",
+    "Grain": "T_Decor_Grain_Pierre"
+   },
+   "scalaires": {
+    "Grain_Sans": 0.08,
+    "Grain_Repete": 10.0,
+    "Bois": 0.0
+   }
+  },
+  "MI_Decor_Cordage": {
+   "parent": "M_Decor_Cordage",
+   "textures": {
+    "Couleur": "T_Decor_Etoffe_Couleur",
+    "Normale": "T_Decor_Etoffe_Normale",
+    "ORM": "T_Decor_Etoffe_ORM",
+    "Grain": "T_Decor_Grain_Chanvre"
+   },
+   "scalaires": {
+    "Grain_Sans": 1.0,
+    "Grain_Repete": 12.0,
+    "Bois": 0.0
+   }
+  },
+  "MI_Decor_Cordage_Vent": {
+   "parent": "M_Decor_Cordage_Vent",
+   "textures": {
+    "Couleur": "T_Decor_Etoffe_Couleur",
+    "Normale": "T_Decor_Etoffe_Normale",
+    "ORM": "T_Decor_Etoffe_ORM",
+    "Grain": "T_Decor_Grain_Chanvre"
+   },
+   "scalaires": {
+    "Grain_Sans": 1.0,
+    "Grain_Repete": 12.0,
+    "Bois": 0.0
+   }
+  },
+  "MI_Decor_Etoffe": {
+   "parent": "M_Decor_Souple",
+   "textures": {
+    "Couleur": "T_Decor_Etoffe_Couleur",
+    "Normale": "T_Decor_Etoffe_Normale",
+    "ORM": "T_Decor_Etoffe_ORM",
+    "Grain": "T_Decor_Grain_Trame"
+   },
+   "scalaires": {
+    "Grain_Sans": 0.0,
+    "Grain_Repete": 12.0
+   }
+  },
+  "MI_Decor_Filet": {
+   "parent": "M_Decor_Ajoure",
+   "textures": {
+    "Couleur": "T_Decor_Etoffe_Couleur",
+    "Normale": "T_Decor_Etoffe_Normale",
+    "ORM": "T_Decor_Etoffe_ORM",
+    "Grain": "T_Decor_Grain_Chanvre"
+   },
+   "scalaires": {
+    "Grain_Sans": 0.6,
+    "Grain_Repete": 12.0
+   }
+  },
+  "MI_Decor_Vivant": {
+   "parent": "M_Decor_Ajoure",
+   "textures": {
+    "Couleur": "T_Decor_Vivant_Couleur",
+    "Normale": "T_Decor_Vivant_Normale",
+    "ORM": "T_Decor_Vivant_ORM",
+    "Grain": "T_Decor_Grain_Trame"
+   },
+   "scalaires": {
+    "Grain_Sans": 0.0,
+    "Grain_Repete": 1.0
+   }
+  }
+ }
+}

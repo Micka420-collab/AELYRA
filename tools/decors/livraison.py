@@ -2,6 +2,7 @@
 
     python -m decors.livraison --sortie DOSSIER                 # le lot entier, une à deux minutes sur quatre cœurs
     python -m decors.livraison --sortie DOSSIER --objet barque  # un seul objet, pour l'essayer
+    python -m decors.livraison --sortie DOSSIER --envoi quai_1  # ce qui part vers Unreal : FBX, plan de pose et script d'import
 
 Rien n'est livré à moitié : chaque objet passe les contrôles de `controle.py` et de son budget, sinon tout s'arrête et
 le manifeste, écrit en dernier, n'existe pas. Mêmes sources, même graine : mêmes fichiers, au bit près.
@@ -21,16 +22,19 @@ from pathlib import Path
 
 import numpy as np
 
-from . import catalogue, controle, matieres, niveaux, sortie, traces, vignettes
+from . import catalogue, controle, grain, matiere, matieres, niveaux, sortie, traces, vignettes
 from .bruits import Toile
 from .formes import MATIERES, VENT
 
 ICI = Path(__file__).parent
-SCHEMA, LOT = 1, "orea_quay"
+SCHEMA, LOT = 2, "orea_quay"
 PLANCHES = ("Bois", "Metal", "Etoffe", "Terre", "Vivant")
-PEINTRES = ("bruits", "planche", "peinture", "bois", "metal", "etoffe", "pierre", "dessins", "vivant", "matieres")
+PEINTRES = ("bruits", "planche", "peinture", "bois", "metal", "etoffe", "pierre", "dessins", "vivant", "matieres", "grain")
 ECRAN = 16 / 9                              # largeur du point de vue de référence : champ de 90 degrés, image 16/9
 BRUIT = 256                                 # pixels de côté de la texture de bruit
+SECOURS = 15000                             # triangles gardés au plus dans le maillage de secours, quand Nanite est coupé
+REGLAGES = {"Couleur": (True, "TC_BC7", "TEXTUREGROUP_WORLD"), "Normale": (False, "TC_NORMALMAP", "TEXTUREGROUP_WORLD_NORMAL_MAP"),
+            "ORM": (False, "TC_MASKS", "TEXTUREGROUP_WORLD_SPECULAR"), "Grain": (False, "TC_BC7", "TEXTUREGROUP_WORLD"), "Bruit": (False, "TC_VECTOR_DISPLACEMENTMAP", "TEXTUREGROUP_WORLD")}
 
 
 # ------------------------------------------------------------------------------------------------- empreintes
@@ -93,11 +97,12 @@ def textures(dossier: Path, taille: int, coeurs: int) -> None:
     import cv2
     temoin = dossier / "sources.json"
     vise = {"taille": taille, "sources": sources(PEINTRES)}
-    attendus = [f"T_Decor_{p}_{k}.png" for p in PLANCHES for k in ("Couleur", "Normale", "ORM")]
+    attendus = [f"T_Decor_{p}_{k}.png" for p in PLANCHES for k in ("Couleur", "Normale", "ORM")] + [f"T_Decor_Grain_{k}.png" for k in grain.TUILES]
     faites = temoin.exists() and all((dossier / f).exists() for f in attendus) and json.loads(temoin.read_text()) == vise
     if not faites:
         temoin.unlink(missing_ok=True)
         matieres.produit(dossier, taille, coeurs=coeurs)
+        grain.ecrit(dossier)
         temoin.write_text(json.dumps(vise))
     if not cv2.imwrite(str(dossier / "T_Decor_Bruit.png"), cv2.cvtColor(bruit(), cv2.COLOR_RGBA2BGRA)):
         raise OSError("T_Decor_Bruit.png n'a pas pu être écrite")
@@ -113,6 +118,15 @@ def sphere(m) -> float:
 def ecran(rayon: float, metres: float) -> float:
     """Part de l'écran que l'objet occupe à cette distance : c'est le seuil qu'Unreal attend pour changer de niveau."""
     return 1.0 if metres <= 0 else round(min(1.0, ECRAN * rayon / metres), 5)
+
+
+def boite(points) -> list:
+    """Plus petite boîte droite autour d'un volume, tournée autour de la verticale : centre, cap et côtés d'Unreal, en centimètres."""
+    import cv2
+    p = np.asarray(points, float)
+    (x, y), (l, h), a = cv2.minAreaRect(p[:, :2].astype(np.float32))
+    bas, haut = p[:, 2].min(), p[:, 2].max()
+    return [[round(100 * x, 2), round(-100 * y, 2), round(50 * (bas + haut), 2)], round(-a, 2), [round(100 * l, 2), round(100 * h, 2), round(100 * (haut - bas), 2)]]
 
 
 def modele(cle: str, variante: str, dossier: str | None = None, rayons=72) -> dict:
@@ -149,10 +163,10 @@ def modele(cle: str, variante: str, dossier: str | None = None, rayons=72) -> di
                     for i, (m, z, n) in enumerate(zip(lods, lieux, niveaux.NIVEAUX))],
         "taille_m": [round(float(q), 3) for q in haut - bas], "bornes_cm": [cm((bas[0], haut[1], bas[2])), cm((haut[0], bas[1], haut[2]))], "rayon_cm": round(100 * R, 2),
         "matieres": slots, "au_vent": vent, "souplesse": round(float(base.c[:, VENT].max()), 3) if vent else 0.0,
-        "collisions": len(p.corps), "pendu": p.pendu, "nanite_possible": not vent and set(slots) <= set(sortie.OPAQUES),
+        "collisions": len(p.corps), "boites_cm": [boite(c) for c in p.corps], "pendu": p.pendu, "nanite": True, "secours": round(min(1.0, SECOURS / len(base.t)), 4),
         "coupure_cm": int(round(np.clip(320 * R, 40, 400), -1) * 100), "budget": f.budget,
         "feux": [{"nom": f"Feu_{i + 1}", "cm": cm(q["position"]), "force": q["force"], "rayon_cm": round(100 * q["rayon_m"]), "couleur": q["couleur"], "sorte": q["sorte"]} for i, q in enumerate(p.feux)],
-        "prises": {k: cm(q) for k, q in p.prises.items()},
+        "prises": [{"nom": k, "cm": cm(q)} for k, q in p.prises.items()],
     }
 
 
@@ -198,29 +212,54 @@ def _vignettes() -> list:
 
 def manifeste(dossier: Path, liste: list, taille: int) -> dict:
     pl = matieres.planches()
-    tx = {p: {"cote_m": pl[p].cote, "taille": taille, "alpha": "opacite" if p in ("Etoffe", "Vivant") else "lueur",
-              "fichiers": {k: f"textures/T_Decor_{p}_{k}.png" for k in ("Couleur", "Normale", "ORM")}} for p in PLANCHES}
-    fichiers = [f for t in tx.values() for f in t["fichiers"].values()] + ["textures/T_Decor_Bruit.png", "essai/SM_Decor_Mire.glb"] + [n["fichier"] for m in liste for n in m["niveaux"]]
+    noms = [(f"T_Decor_{p}_{k}", k) for p in PLANCHES for k in ("Couleur", "Normale", "ORM")] + [(f"T_Decor_Grain_{k}", "Grain") for k in grain.TUILES] + [("T_Decor_Bruit", "Bruit")]
+    tx = {n: {"fichier": f"textures/{n}.png", "srgb": REGLAGES[k][0], "compression": REGLAGES[k][1], "groupe": REGLAGES[k][2]} for n, k in noms}
+    fichiers = [t["fichier"] for t in tx.values()] + ["essai/SM_Decor_Mire.glb"] + [n["fichier"] for m in liste for n in m["niveaux"]]
+    lue = sortie.lit((dossier / "essai/SM_Decor_Mire.glb").read_bytes())["SM_Decor_Mire"][0]
+    marches = [[round(float(x), 5) for x in lue["TEXCOORD_1"][4 * i]] for i in range(9)]
     return {
         "schema": SCHEMA, "lot": LOT, "sources": sources(),
         "repere": "Unreal : X vers la droite, Y vers l'avant de l'objet, Z vers le haut, en centimètres ; pivot au sol, ou à l'attache si « pendu »",
-        "textures": tx, "bruit": {"fichier": "textures/T_Decor_Bruit.png", "taille": BRUIT, "decalage": list(DECALAGE)},
-        "matieres": {n: {"planche": p, "maitre": x} for n, (p, x) in sortie.EMPLACEMENTS.items()}, "seuil_opacite": sortie.SEUIL, "amplitude_vent_cm": 100 * sortie.AMPLITUDE_VENT,
-        "mire": {"fichier": "essai/SM_Decor_Mire.glb", "marches": 9, "bornes_cm": [[0, 0, 0], [89, 24, 9]], "collisions": 1},
-        "modeles": liste, "traces": traces.registre(), "vignettes": _vignettes(),
+        "textures": tx, "planches": {p: {"cote_m": pl[p].cote, "alpha": "opacite" if p in ("Etoffe", "Vivant") else "lueur"} for p in PLANCHES}, "matiere": matiere.description(),
+        "mire": {"fichier": "essai/SM_Decor_Mire.glb", "bornes_cm": [[0, 0, 0], [89, 24, 9]], "collisions": 1, "uv1": marches},
+        "modeles": liste, "traces": traces.registre(), "vignettes": [v for v in _vignettes() if {o["modele"] for o in v["objets"]} <= {m["id"] for m in liste}],
         "sha256": {f: empreinte(dossier / f) for f in sorted(fichiers)},
     }
 
 
-def livre(dossier: Path, taille=2048, cles=None, coeurs=None, rayons=72, dit=print) -> dict:
+def envoi(nom: str) -> dict:
+    """Un envoi vers Unreal : ses objets et la place qu'ils prennent dans la carte (`envois/`)."""
+    if not nom.replace("_", "").isalnum():
+        raise ValueError(f"nom d'envoi refusé : {nom}")
+    q = json.loads((ICI / "envois" / f"{nom}.json").read_text(encoding="utf-8"))
+    return q
+
+
+def expedie(dossier: Path, nom: str, taille=2048, coeurs=None, rayons=72, dit=print) -> dict:
+    """Le lot, ses FBX, le plan de pose et le script d'import : tout ce que l'éditeur attend, dans un seul dossier."""
+    from . import fbx
+    q = envoi(nom)
+    livre(dossier, taille, q["objets"], coeurs, rayons, dit, lot=nom)
+    r = fbx.lot(dossier, coeurs, dit)
+    connus = {m["id"] for m in r["modeles"]}
+    absents = {x["modele"] for x in q["plan"]["remplace"] + q["plan"]["ajoute"]} - connus
+    if absents:
+        raise ValueError(f"le plan pose des modèles absents de l'envoi : {sorted(absents)}")
+    sortie.ecrit(dossier / "plan.json", (json.dumps(q["plan"], ensure_ascii=False, indent=1) + "\n").encode())
+    shutil.copyfile(ICI / "unreal" / "importe_decors.py", dossier / "importe_decors.py")
+    return r
+
+
+def livre(dossier: Path, taille=2048, cles=None, coeurs=None, rayons=72, dit=print, lot=LOT) -> dict:
     coeurs = coeurs or os.cpu_count() or 1
     t = time.time()
     (dossier / "manifeste.json").unlink(missing_ok=True)       # tant que tout n'est pas refait, le lot n'est pas livrable
     dossier.mkdir(parents=True, exist_ok=True)
     textures(dossier / "textures", taille, coeurs)
     dit(f"textures : {time.time() - t:.0f} s")
-    if not cles and (dossier / "modeles").exists():
-        shutil.rmtree(dossier / "modeles")                     # un objet retiré du catalogue ne doit pas rester dans le lot
+    for d in ("modeles", "fbx"):
+        if (not cles or lot != LOT) and (dossier / d).exists():
+            shutil.rmtree(dossier / d)                         # un objet retiré du catalogue ne doit pas rester dans le lot
     liste = modeles(dossier, cles, coeurs, rayons, dit)
     sortie.ecrit(dossier / "essai" / "SM_Decor_Mire.glb", sortie.mire())
     for m in liste:                                            # relus sur le disque : c'est ce fichier-là que le jeu recevra
@@ -228,7 +267,7 @@ def livre(dossier: Path, taille=2048, cles=None, coeurs=None, rayons=72, dit=pri
             lu = sortie.lit((dossier / n["fichier"]).read_bytes())
             if sum(len(q["indices"]) for q in lu[m["id"]]) != n["triangles"]:
                 raise ValueError(f"{n['fichier']} : triangles perdus à l'écriture")
-    r = manifeste(dossier, liste, taille)
+    r = manifeste(dossier, liste, taille) | {"lot": lot}
     sortie.ecrit(dossier / "manifeste.json", (json.dumps(r, ensure_ascii=False, indent=1) + "\n").encode())
     s = [sum(m["niveaux"][i]["triangles"] for m in liste) for i in range(3)]
     dit(f"{len(liste)} modèles, {s[0]} / {s[1]} / {s[2]} triangles, {sum(p.stat().st_size for p in dossier.rglob('*') if p.is_file()) / 1e6:.0f} Mo, {time.time() - t:.0f} s")
@@ -240,10 +279,15 @@ def main(argv=None) -> int:
     a.add_argument("--sortie", type=Path, required=True)
     a.add_argument("--taille", type=int, default=2048, choices=(512, 1024, 2048, 4096))
     a.add_argument("--objet", action="append")
+    a.add_argument("--envoi")
     a.add_argument("--coeurs", type=int)
     q = a.parse_args(argv)
     try:
-        livre(q.sortie, q.taille, q.objet, q.coeurs, dit=lambda t: print(t, flush=True))
+        dit = lambda t: print(t, flush=True)
+        if q.envoi:
+            expedie(q.sortie, q.envoi, q.taille, q.coeurs, dit=dit)
+        else:
+            livre(q.sortie, q.taille, q.objet, q.coeurs, dit=dit)
     except (ValueError, KeyError, OSError) as e:
         print(f"livraison refusée : {e}", file=sys.stderr)
         return 1

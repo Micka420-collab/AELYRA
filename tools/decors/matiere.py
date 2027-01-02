@@ -1,0 +1,259 @@
+"""La matière du jeu, décrite en données : noeuds, liens et HLSL des matières maîtresses d'Unreal.
+
+`description()` rend tout ce que `unreal/importe_decors.py` doit construire. Le script d'import ne contient aucun calcul
+de couleur : il pose les noeuds de cette description, et les essais compilent exactement le texte qui part vers le jeu.
+
+Le calcul est celui de `rendu.materiau` (Cycles), dans le même ordre : teinte de la pièce, grain fin, patine, usure des
+arêtes, ombre des creux, terre au pied, mousse ; l'eau vient en dernier. Trois bruits viennent d'une seule petite image,
+lue par tranches (`livraison.bruit`) : ils s'effacent d'eux-mêmes au loin, comme les mipmaps d'une texture.
+"""
+from __future__ import annotations
+
+from .grain import TUILES
+from .sortie import AMPLITUDE_VENT, EMPLACEMENTS, MARGE, SANS_SOL, SANS_USURE, SEUIL
+from .usure import GRAIN, GRAIN_SANS, TEMPS
+
+TUILE = {"Bois": "Fibre", "Metal": "Fer", "Terre": "Pierre", "Cordage": "Chanvre", "Etoffe": "Trame", "Filet": "Chanvre"}
+LUEUR = 9.0                              # à régler une fois sur l'exposition de la carte, pour tout le lot
+LOIN = (700.0, 1400.0)                   # centimètres : entre les deux, l'usure des arêtes s'efface avant de scintiller
+
+
+def _n(x) -> str:
+    s = f"{float(x):.5g}"
+    return s if any(c in s for c in ".e") else s + ".0"
+
+
+def _table(nom, lignes) -> str:
+    """Un tableau HLSL d'une ligne par classe d'usure, et une dernière pour ce qui ne s'use pas."""
+    k = len(lignes[0])
+    un = lambda q: _n(q[0]) if k == 1 else f"float{k}({', '.join(map(_n, q))})"
+    return f"static const {'float' if k == 1 else f'float{k}'} {nom}[{len(lignes)}] = {{ {', '.join(un(q) for q in lignes)} }};\n"
+
+
+def _classes(f, rien):
+    return [f(t) for t in TEMPS] + [rien]
+
+
+CLASSE = f"""float u = W.x; bool pend = u >= {_n(SANS_SOL)}; u -= pend ? {_n(SANS_SOL)} : 0.0;
+int k = clamp((int)floor(u), 0, {SANS_USURE});
+float t = saturate((u - k - {_n(MARGE)}) / {_n(1 - 2 * MARGE)});
+"""
+
+MASQUES = """float3 c = V;
+if (c.b > 0.9) return float3(1.0, 0.0, 0.0); // sommets blancs : le maillage n'a pas de masque
+if (c.b > 0.62) c = lerp(c / 12.92, pow((c + 0.055) / 1.055, 2.4), step(0.04045, c)); // l'import a ajouté la courbe sRGB
+else if (c.b < 0.36) c = lerp(c * 12.92, 1.055 * pow(max(c, 1e-6), 1.0 / 2.4) - 0.055, step(0.0031308, c)); // il l'a retirée
+return float3(saturate(c.rg), 1.0);"""
+
+# taches (3 par mètre), plaques (11) et grain (90) : pas des tranches à 0,7 cellule, décalage premier avec 256 pixels
+BRUITS = """float3 p = P * 0.01 + frac(O * float3(0.00137, 0.00211, 0.0)) * 4.0, e = 0.0;
+float d = max(D, 20.0) * 0.01;
+[unroll] for (int i = 0; i < 3; i++)
+{
+  float tour = i == 0 ? 4.0 : i == 1 ? 1.090909 : 0.2666667;
+  float h = p.z / (i == 0 ? 0.23333 : i == 1 ? 0.063636 : 0.0077778), f = frac(h), k = h - f;
+  float2 uv = p.xy / tour + k * float2(0.14453125, 0.06640625);
+  float4 b = Texture2DSampleLevel(Bruit, BruitSampler, uv, max(0.0, log2(d * 0.26667 / tour)));
+  float2 q = i == 2 ? b.ba : b.rg;
+  e[i] = (lerp(q.x, q.y, f) - 0.5) / (0.18125 * sqrt(f * f + (1.0 - f) * (1.0 - f)));
+}
+return e;"""
+
+FACTEURS = _table("T", _classes(lambda t: (t.largeur, t.force, t.patine, t.couvre if t.patine else 0.0), (1.0, 0.0, 0.5, 0.0))) + CLASSE + f"""float4 q = T[k];
+float x = lerp(0.62 * E.x + 0.40 * E.y + 0.20 * E.z, 0.66 * ((F - 0.5) / 0.18125) + 0.24 * E.x + 0.12 * E.y + 0.10 * E.z, B);
+x += 2.0 * (0.80 - M.r) + 1.4 * (1.0 - R.r) - 3.2 * (0.5 - q.z);
+float patine = smoothstep(-0.30, 0.80, x) * q.w;
+float a = 1.10 - W.y / (q.x * (0.6 + 0.8 * t)) + 0.42 * E.y + 0.26 * E.z + 0.22 * E.x;
+float usure = smoothstep(0.28, 0.72, a) * q.y * (1.0 - smoothstep({_n(LOIN[0])}, {_n(LOIN[1])}, D));
+float pied = pend || k == {SANS_USURE} ? 0.0 : saturate((0.052 + 0.022 * E.y + 0.012 * E.z - P.z * 0.01) / 0.055) * 0.66;
+float h = 1.55 * M.g + 0.13775 * E.y + (1.0 - R.r) + 0.05075 * E.z;
+float mousse = M.g > 0.02 ? saturate((h - 0.62) * 2.6) : 0.0;
+return float4(patine, usure, pied * S, mousse);"""
+
+FORCE = _table("G", _classes(lambda t: (GRAIN[TEMPS.index(t)],), (0.0,))) + CLASSE + f"return k == {SANS_USURE} ? S : G[k];"
+
+# ce qui regarde le ciel se mouille d'abord ; sous le niveau de la mer et de ses vagues, tout reste trempé
+EAU = """float pluie = smoothstep(0.03, 0.91, A * (0.55 + 0.45 * saturate(N.z)) * (1.0 + 0.16 * E.x + 0.08 * E.y));
+float maree = saturate((H + 9.5 + 2.0 * E.y + 2.0 * E.x - Z.z) / 3.5);
+return max(pluie, maree) * (1.0 - 0.6 * X.w);"""
+
+TEINTE = (_table("U", _classes(lambda t: (*t.couleur, t.garde), (0, 0, 0, 0))) + _table("F", _classes(lambda t: t.sombre, (0, 0, 0)))
+          + _table("C", _classes(lambda t: t.clair, (0, 0, 0))) + CLASSE + """float3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);
+c *= 1.0 + S * (G.b - 0.5) * 1.5;
+c = lerp(c, float3(0.020, 0.014, 0.010), 1.4 * X.x * (1.0 - X.x));
+c = lerp(c, lerp(F[k], C[k], saturate(0.40 + 0.16 * E.z + 0.5 * (R.r - 0.6))), X.x);
+c = lerp(c, lerp(U[k].rgb * (1.0 + 0.10 * E.z), c * 1.5, U[k].a), X.y);
+c *= 0.45 + 0.55 * M.r;
+c = lerp(c, lerp(float3(0.026, 0.020, 0.014), float3(0.085, 0.070, 0.050), saturate(0.5 + 0.2 * E.z)), X.z);
+c = lerp(c, lerp(float3(0.012, 0.016, 0.005), float3(0.070, 0.078, 0.022), saturate(0.5 + 0.0725 * E.z)), X.w);
+c *= 1.0 - 0.46 * Q * (1.0 - K);
+return max(c, 0.0) * (1.0 - saturate(40.0 * L));""")
+
+METAL = _table("U", _classes(lambda t: (t.metal,), (0,))) + CLASSE + "return lerp(R.b * (1.0 - X.x), U[k], X.y) * (1.0 - X.z) * (1.0 - X.w);"
+
+RUGOSITE = _table("U", _classes(lambda t: (t.rugosite, t.mat), (0.8, 0.8))) + CLASSE + """float r = saturate(R.g + S * (G.a - 0.5) * 0.8);
+r = lerp(lerp(r, U[k].y, X.x), U[k].x, X.y);
+r = lerp(r, 0.95, max(X.z, X.w));
+return lerp(r, 0.07 + 0.10 * R.g, Q);"""
+
+RELIEF = """float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * Q);
+return normalize(float3(n, max(N.z, 0.3)));"""
+
+BRAISE = "float a = A * A; return C * A * (1.0 + 1.6 * a * a) * M.r * L;"
+BRILLANT = "return 0.5 * (1.0 - saturate(40.0 * A));"
+SIMPLE = """float3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);
+c *= 1.0 + S * (G.b - 0.5) * 1.5;
+return c * (0.45 + 0.55 * M.r) * (1.0 - 0.34 * Q);"""
+TRAVERSE = "return C * float3(1.0, 0.92, 0.72) * F;"
+
+# une rafale avance dans la direction du vent ; chaque point la reçoit un peu après son voisin
+VENT = """float2 d = normalize(V.xy + float2(1e-4, 0.0));
+float s = dot(W.xy, d) * 0.010;
+float g = 0.55 + 0.45 * sin(0.9 * T - 0.35 * s + 1.7 * sin(0.23 * T));
+float b = 0.25 * sin(3.1 * T - 2.4 * s + 0.02 * W.z);
+return float3(d * (g + b), -0.12 * abs(g + b)) * F * A * M;"""
+
+
+class _Graphe:
+    """Décrit une matière : chaque noeud a un nom, chaque entrée dit d'où elle vient, « noeud » ou « noeud.sortie »."""
+
+    def __init__(self, **proprietes):
+        self.d = {"proprietes": proprietes, "noeuds": [], "liens": [], "sorties": []}
+        self.noms = set()
+
+    def noeud(self, nom, classe, entrees=None, **p):
+        if nom in self.noms:
+            raise ValueError(f"noeud en double : {nom}")
+        self.noms.add(nom)
+        self.d["noeuds"].append({"nom": nom, "classe": "MaterialExpression" + classe, "p": p})
+        for e, de in (entrees or {}).items():
+            self.lie(de, nom, e)
+        return nom
+
+    def lie(self, de, vers, entree):
+        a, _, b = de.partition(".")
+        if a not in self.noms:
+            raise ValueError(f"{vers}.{entree} : {a} n'existe pas encore")
+        self.d["liens"].append([a, b, vers, entree])
+
+    def code(self, nom, description, texte, sortie, **entrees):
+        return self.noeud(nom, "Custom", entrees, description=description, code=texte.strip(), output_type=f"enum:CustomMaterialOutputType.CMOT_FLOAT{sortie}", inputs=list(entrees))
+
+    def sort(self, de, propriete):
+        a, _, b = de.partition(".")
+        if a not in self.noms:
+            raise ValueError(f"{propriete} : {a} n'existe pas")
+        self.d["sorties"].append([a, b, propriete])
+
+
+def _genre(x):
+    return f"enum:MaterialSamplerType.SAMPLERTYPE_{x}"
+
+
+def _maitre(vieillit=True, metal=True, souple=False, ajoure=False, deux_faces=False, vent=False) -> dict:
+    """Une matière maîtresse. `vieillit` : patine, usure, terre, mousse ; `souple` : la lumière traverse ; `vent` : elle bouge."""
+    p = {"two_sided": deux_faces or souple or ajoure, "used_with_nanite": True, "used_with_instanced_static_meshes": True}
+    if souple or ajoure:
+        p["shading_model"] = "enum:MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE"
+    if ajoure:
+        p |= {"blend_mode": "enum:BlendMode.BLEND_MASKED", "opacity_mask_clip_value": SEUIL}
+    if vent:
+        p["max_world_position_offset_displacement"] = round(130 * AMPLITUDE_VENT, 1)
+    g = _Graphe(**p)
+    g.noeud("uv", "TextureCoordinate", coordinate_index=0)
+    g.noeud("code", "TextureCoordinate", coordinate_index=1)
+    g.noeud("sommet", "VertexColor")
+    for nom, genre, defaut in (("Couleur", "COLOR", "T_Decor_Bois_Couleur"), ("Normale", "NORMAL", "T_Decor_Bois_Normale"), ("ORM", "MASKS", "T_Decor_Bois_ORM")):
+        g.noeud(nom, "TextureSampleParameter2D", {"UVs": "uv"}, parameter_name=nom, texture=f"texture:{defaut}", sampler_type=_genre(genre))
+    g.noeud("repete", "ScalarParameter", parameter_name="Grain_Repete", default_value=12.0)
+    g.noeud("uvg", "Multiply", {"A": "uv", "B": "repete"})
+    g.noeud("Grain", "TextureSampleParameter2D", {"UVs": "uvg"}, parameter_name="Grain", texture="texture:T_Decor_Grain_Fibre", sampler_type=_genre("LINEAR_COLOR"))
+    g.noeud("sans", "ScalarParameter", parameter_name="Grain_Sans", default_value=0.5)
+    g.noeud("averse", "CollectionParameter", collection="collection:MPC_Decor", parameter_name="Averse")
+    g.code("masques", "Masques des sommets", MASQUES, 3, V="sommet")
+    g.code("force", "Force du grain fin", FORCE, 1, W="code", S="sans")
+    if vieillit:
+        g.noeud("lieu", "LocalPosition", included_offsets="enum:PositionIncludedOffsets.EXCLUDE_OFFSETS", local_origin="enum:LocalPositionOrigin.INSTANCE")
+        g.noeud("objet", "ObjectPositionWS")
+        g.noeud("monde", "WorldPosition")
+        g.noeud("loin", "PixelDepth")
+        g.noeud("face", "VertexNormalWS")
+        g.noeud("bruit", "TextureObject", texture="texture:T_Decor_Bruit", sampler_type=_genre("LINEAR_COLOR"))
+        g.noeud("uvf", "TextureCoordinate", coordinate_index=0, u_tiling=1.0, v_tiling=7.0)
+        g.noeud("fibre", "TextureSample", {"UVs": "uvf"}, texture="texture:T_Decor_Bruit", sampler_type=_genre("LINEAR_COLOR"))
+        g.noeud("bois", "ScalarParameter", parameter_name="Bois", default_value=0.0)
+        g.noeud("sol", "ScalarParameter", parameter_name="Terre_Au_Pied", default_value=1.0)
+        g.noeud("mer", "CollectionParameter", collection="collection:MPC_Decor", parameter_name="Niveau_Eau")
+        g.code("bruits", "Taches, plaques et grain", BRUITS, 3, P="lieu", O="objet", D="loin", Bruit="bruit")
+        g.code("facteurs", "Patine, usure, terre, mousse", FACTEURS, 4, M="masques", W="code", R="ORM", E="bruits", F="fibre.R", B="bois", P="lieu", S="sol", D="loin")
+        g.code("eau", "Pluie et marée", EAU, 1, A="averse", N="face", E="bruits", H="mer", Z="monde", X="facteurs")
+        if metal:
+            g.code("metal", "Métal", METAL, 1, R="ORM", W="code", X="facteurs")
+        else:
+            g.noeud("zero", "Constant", r=0.0)
+        g.code("teinte", "Couleur", TEINTE, 3, T="Couleur", L="Couleur.A" if metal else "zero", W="code", G="Grain.RGBA", S="force", E="bruits", R="ORM", M="masques", X="facteurs", Q="eau",
+               K="metal" if metal else "zero")
+        g.code("rugosite", "Rugosité", RUGOSITE, 1, R="ORM", G="Grain.RGBA", S="force", W="code", X="facteurs", Q="eau")
+        g.code("relief", "Relief", RELIEF, 3, N="Normale", G="Grain.RGBA", S="force", X="facteurs", Q="eau")
+    else:
+        g.noeud("zero", "Constant4Vector", constant="couleur:0,0,0,0")
+        g.code("teinte", "Couleur", CLASSE + SIMPLE, 3, T="Couleur", W="code", G="Grain.RGBA", S="force", M="masques", Q="averse")
+        g.code("rugosite", "Rugosité", "return lerp(saturate(R.g + S * (G.a - 0.5) * 0.8), 0.22, 0.7 * smoothstep(0.03, 0.91, Q));", 1, R="ORM", G="Grain.RGBA", S="force", Q="averse")
+        g.code("relief", "Relief", RELIEF, 3, N="Normale", G="Grain.RGBA", S="force", X="zero", Q="averse")
+    g.sort("teinte", "MP_BASE_COLOR")
+    g.sort("rugosite", "MP_ROUGHNESS")
+    g.sort("relief", "MP_NORMAL")
+    g.sort("ORM.R", "MP_AMBIENT_OCCLUSION")
+    if metal:
+        g.sort("metal", "MP_METALLIC")
+        g.noeud("lueur", "ScalarParameter", parameter_name="Lueur", default_value=LUEUR)
+        g.noeud("nuit", "CollectionParameter", collection="collection:MPC_Decor", parameter_name="Lueur_Nuit")
+        g.noeud("vive", "Multiply", {"A": "lueur", "B": "nuit"})
+        g.code("braise", "Lumière des flammes, des vitres et de la sève", BRAISE, 3, C="Couleur", A="Couleur.A", M="masques", L="vive")
+        g.code("brillant", "Ce qui luit ne reflète rien", BRILLANT, 1, A="Couleur.A")
+        g.sort("braise", "MP_EMISSIVE_COLOR")
+        g.sort("brillant", "MP_SPECULAR")
+    if souple or ajoure:
+        g.noeud("traverse", "ScalarParameter", parameter_name="Lumiere_Traverse", default_value=0.35 if souple else 0.5)
+        g.code("dos", "Lumière qui traverse", TRAVERSE, 3, C="teinte", F="traverse")
+        g.sort("dos", "MP_SUBSURFACE_COLOR")
+    if ajoure:
+        g.sort("Couleur.A", "MP_OPACITY_MASK")
+    if vent:
+        if not vieillit:
+            g.noeud("monde", "WorldPosition")
+        g.noeud("temps", "Time")
+        g.noeud("force_vent", "CollectionParameter", collection="collection:MPC_Decor", parameter_name="Vent")
+        g.noeud("sens_vent", "CollectionParameter", collection="collection:MPC_Decor", parameter_name="Vent_Direction")
+        g.noeud("course", "ScalarParameter", parameter_name="Amplitude_Vent", default_value=100 * AMPLITUDE_VENT)
+        g.code("souffle", "Vent", VENT, 3, V="sens_vent", W="monde", T="temps", F="force_vent", A="course", M="sommet.A")
+        g.sort("souffle", "MP_WORLD_POSITION_OFFSET")
+    return g.d
+
+
+MAITRES = {"Plein": dict(), "Suspendu": dict(vent=True), "Cordage": dict(metal=False, deux_faces=True), "Cordage_Vent": dict(metal=False, deux_faces=True, vent=True),
+           "Souple": dict(metal=False, souple=True, vent=True), "Ajoure": dict(vieillit=False, metal=False, ajoure=True, vent=True)}
+AU_VENT = {"Plein": "Suspendu", "Cordage": "Cordage_Vent"}        # matière maîtresse d'un emplacement dont une partie bouge
+COLLECTION = {"scalaires": {"Averse": 0.19, "Niveau_Eau": -1e6, "Lueur_Nuit": 1.0, "Vent": 0.6}, "vecteurs": {"Vent_Direction": [1.0, 0.35, 0.0, 0.0]}}
+
+
+def instance(emplacement: str, vent=False) -> str:
+    """Nom de la matière à poser sur cet emplacement."""
+    return f"MI_Decor_{emplacement}" + ("_Vent" if vent and EMPLACEMENTS[emplacement][1] in AU_VENT else "")
+
+
+def description() -> dict:
+    from .matieres import planches
+    pl = planches()
+    r = {"maitres": {f"M_Decor_{n}": _maitre(**k) for n, k in MAITRES.items()}, "collection": {"nom": "MPC_Decor", **COLLECTION}, "instances": {}}
+    for e, (planche, maitre) in EMPLACEMENTS.items():
+        tuile = TUILE.get(e)
+        scal = {"Grain_Sans": GRAIN_SANS[e], "Grain_Repete": float(round(pl[planche].cote / TUILES[tuile][1])) if tuile else 1.0}
+        if EMPLACEMENTS[e][1] in ("Plein", "Cordage"):
+            scal["Bois"] = float(planche == "Bois")
+        tex = {k: f"T_Decor_{planche}_{k}" for k in ("Couleur", "Normale", "ORM")} | {"Grain": f"T_Decor_Grain_{tuile or 'Trame'}"}
+        for vent in (False, True):
+            if vent and maitre not in AU_VENT:
+                continue
+            r["instances"][instance(e, vent)] = {"parent": f"M_Decor_{AU_VENT[maitre] if vent else maitre}", "textures": tex, "scalaires": scal}
+    return r
