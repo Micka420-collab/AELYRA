@@ -10,13 +10,15 @@ Repère : la hampe est sur l'axe des X, en z = 0 ; la toile pend vers les Z nég
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from functools import lru_cache
+from dataclasses import dataclass
+from functools import cached_property
 
 import numpy as np
 from numba import njit
+from scipy.spatial import cKDTree
 
-from .formes import Maille, accorde, alea, balayage, tournage
+from .ferrures import brins
+from .formes import Maille, accorde, alea, balayage, courbe, tournage
 
 EPAIS, OURLET, GALON = 0.0052, 0.052, (0.066, 0.166)       # épaisseur, largeur de l'ourlet, bande du galon depuis le bord (mètres)
 HAMPE = 0.034                                              # rayon de la hampe
@@ -33,6 +35,9 @@ class Usure:
     pattes_rompues: tuple = ()                             # rangs des pattes qui ont lâché
     braise: float = 0.0                                    # le bord brûlé couve encore
     passe: float = 0.5                                     # couleur passée, 0 neuve, 1 délavée
+    pieces: tuple = ()                                     # (x, s, largeur, hauteur, degrés, matière) : on l'a rapiécée
+    reprises: tuple = ()                                   # (x, s du haut, s du bas) : on l'a recousue à grands points
+    maree: float = 0.0                                     # hauteur d'étoffe trempée un jour, depuis le bas
 
 
 # ---- la toile tombe ----------------------------------------------------------------------------------------------------------------------
@@ -174,9 +179,8 @@ class Drape:
         f = self.les[k]
         p = np.column_stack([g.ev(s, x) for g in f])
         dx, ds = np.column_stack([g.ev(s, x, dy=1) for g in f]), np.column_stack([g.ev(s, x, dx=1) for g in f])
-        n = np.cross(dx, -ds)                               # vers -Y pour une toile droite
-        n *= np.where((n * (0, -1, 0)).sum(1, keepdims=True) < 0, 1, 1)
-        return p, -n / np.linalg.norm(n, axis=1, keepdims=True).clip(1e-9) * np.sign(np.median((-n)[:, 1]) or 1) * -1
+        n = np.cross(dx, -ds)                               # vers -Y pour une toile droite ; dans un pli, toujours la même face
+        return p, n / np.linalg.norm(n, axis=1, keepdims=True).clip(1e-9)
 
 
 # ---- couper, fermer, coudre ------------------------------------------------------------------------------------------------------------------
@@ -213,6 +217,55 @@ def _coupe(V, T, F):
     return np.array(V), np.array(r, int).reshape(-1, 3)
 
 
+def _affine(V, T, q):
+    """Coupe en deux les arêtes des triangles `q`. Les voisins se partagent en conséquence : aucun point ne reste au milieu d'une arête."""
+    e = np.sort(T[:, [[1, 2], [2, 0], [0, 1]]], axis=2)     # l'arête en face de chaque sommet
+    u, inv = np.unique(e.reshape(-1, 2), axis=0, return_inverse=True)
+    inv = inv.reshape(-1, 3)
+    fendue = np.zeros(len(u), bool)
+    fendue[inv[q].ravel()] = True
+    neuf = np.full(len(u), -1)
+    neuf[fendue] = len(V) + np.arange(fendue.sum())
+    V = np.concatenate([V, (V[u[fendue, 0]] + V[u[fendue, 1]]) / 2])
+    k = neuf[inv]
+    n = (k >= 0).sum(1)
+    r = [T[n == 0]]
+    t, x = T[n == 3], k[n == 3]
+    r += [np.stack(z, 1) for z in ((t[:, 0], x[:, 2], x[:, 1]), (x[:, 2], t[:, 1], x[:, 0]), (x[:, 1], x[:, 0], t[:, 2]), (x[:, 0], x[:, 1], x[:, 2]))]
+    for i in range(3):
+        j, l = (i + 1) % 3, (i + 2) % 3
+        z = (n == 1) & (k[:, i] >= 0)
+        r += [np.stack([T[z, i], T[z, j], k[z, i]], 1), np.stack([T[z, i], k[z, i], T[z, l]], 1)]
+        z = (n == 2) & (k[:, i] < 0)
+        r += [np.stack([T[z, i], k[z, l], k[z, j]], 1), np.stack([k[z, l], T[z, j], T[z, l]], 1), np.stack([k[z, l], T[z, l], k[z, j]], 1)]
+    return V, np.concatenate(r)
+
+
+def _porteur(V, T, P, N):
+    """Rend une fonction qui porte des points de la toile à plat sur les triangles mêmes de la toile tombée : position, normale, et s'il y a de la toile là."""
+    A, B, C = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]
+    arbre = cKDTree((A + B + C) / 3)
+
+    def pose(q):
+        _, j = arbre.query(q, k=min(16, len(T)))
+        a, ab, ac = A[j], B[j] - A[j], C[j] - A[j]
+        aq = q[:, None] - a
+        det = ab[..., 0] * ac[..., 1] - ab[..., 1] * ac[..., 0]
+        det = np.where(np.abs(det) < 1e-14, 1e-14, det)
+        u = (aq[..., 0] * ac[..., 1] - aq[..., 1] * ac[..., 0]) / det
+        v = (ab[..., 0] * aq[..., 1] - ab[..., 1] * aq[..., 0]) / det
+        w = np.stack([1 - u - v, u, v], -1)
+        i = w.min(-1).argmax(1)
+        k = np.arange(len(q))
+        w, t = w[k, i], T[j[k, i]]
+        la = w.min(1) > -0.03
+        w = np.clip(w, 0, None)
+        w /= w.sum(1, keepdims=True)
+        n = (w[..., None] * N[t]).sum(1)
+        return (w[..., None] * P[t]).sum(1), n / np.linalg.norm(n, axis=1, keepdims=True).clip(1e-9), la
+    return pose
+
+
 def _bords(T, cle):
     """Arêtes qui n'ont qu'un triangle, une fois les points confondus réunis. Rend (a, b) dans le sens du triangle."""
     e = np.concatenate([T[:, (0, 1)], T[:, (1, 2)], T[:, (2, 0)]])
@@ -221,103 +274,39 @@ def _bords(T, cle):
     return e[i[n == 1]]
 
 
-def brins(m, depart, sens, longueur, rayon, matiere, uv, d=0, chute=1.0, c=(0.5, 0.1, 0.2, 0.0), graine=0):
-    """Des fils défaits : chacun part de `depart` dans la direction `sens`, puis retombe. Tout est écrit d'un coup."""
-    depart, sens = np.asarray(depart, float), np.asarray(sens, float)
-    n = len(depart)
-    if n == 0:
-        return
-    k, cotes = (4, 3) if d == 0 else (2, 3)
-    r = alea("brins", graine, n)
-    t = np.linspace(0, 1, k + 1)
-    L = np.asarray(longueur, float)[:, None, None]
-    cote = r.normal(0, 0.35, (n, 1, 3)) * (1, 1, 0.2)
-    f = np.clip(t, 0, 1)[None, :, None]
-    axe = depart[:, None] + L * (sens[:, None] * (f - 0.45 * chute * f ** 2) + np.array([0, 0, -1.0]) * chute * 0.75 * f ** 2 + cote * f ** 2 * 0.6)
-    tg = np.gradient(axe, axis=1)
-    tg /= np.linalg.norm(tg, axis=2, keepdims=True).clip(1e-9)
-    u = np.cross(tg, np.array([0.3, 0.9, 0.2]))
-    u /= np.linalg.norm(u, axis=2, keepdims=True).clip(1e-9)
-    v = np.cross(tg, u)
-    a = np.arange(cotes) / cotes * 2 * np.pi
-    ray = np.broadcast_to(np.asarray(rayon, float), (n,))[:, None, None, None] * (1 - 0.65 * t)[None, :, None, None]
-    nn = u[:, :, None] * np.cos(a)[None, None, :, None] + v[:, :, None] * np.sin(a)[None, None, :, None]
-    p = axe[:, :, None] + nn * ray
-    i = np.arange(k)[:, None] * cotes + np.arange(cotes)
-    j = np.arange(k)[:, None] * cotes + (np.arange(cotes) + 1) % cotes
-    q = np.concatenate([np.stack([i, j, j + cotes], -1).reshape(-1, 3), np.stack([i, j + cotes, i + cotes], -1).reshape(-1, 3)])
-    T = (q[None] + np.arange(n)[:, None, None] * (k + 1) * cotes).reshape(-1, 3)
-    UV = np.empty((n, k + 1, cotes, 2))
-    UV[..., 0] = uv[0] + (t[None, :, None] * L[:, :, 0:1] + r.uniform(0, 1, (n, 1, 1))) / 0.4
-    UV[..., 1] = uv[1] + (uv[2] - uv[1]) * (0.2 + 0.6 * np.arange(cotes) / cotes)
-    P, N = p.reshape(-1, 3), nn.reshape(-1, 3)
-    m.ajoute(P, accorde(P, T, N), UV.reshape(-1, 2), matiere, n=N, c=np.tile(c, (len(P), 1)))
-
-
 def rangee(nom, marge=0.06):
     a, b = PASSEMENTERIE[nom]
     return (a + marge) / 8, (b - marge) / 8
 
 
-def corde(m, points, r, d=0, matiere="Passementerie", c=(0.5, 0.25, 0.35, 0.0), pas=0.22, torons=3, bouts=True):
-    """Un cordage : trois torons qui tournent de près, un tube qui porte leur dessin de loin."""
-    from .formes import courbe
-    q = np.asarray(points, float)
-    long = np.linalg.norm(np.diff(q, axis=0), axis=1).sum()
-    v0, v1 = rangee("corde")
-    if d <= 0 and long / pas < 60:
-        n = max(8, int(long / pas * 9))
-        a = courbe(q, n)
-        t = np.gradient(a, axis=0)
-        t /= np.linalg.norm(t, axis=1, keepdims=True).clip(1e-9)
-        u = np.zeros_like(a)
-        h = np.array([0.0, 0, 1]) if abs(t[0, 2]) < 0.9 else np.array([1.0, 0, 0])
-        for i in range(n):                                  # un repère qui avance sans vriller
-            h = h - t[i] * (h @ t[i])
-            h /= np.linalg.norm(h)
-            u[i] = h
-        w = np.cross(t, u)
-        s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(a, axis=0), axis=1))])
-        for k in range(torons):
-            f = 2 * np.pi * (s / pas + k / torons)
-            x = a + 0.50 * r * (u * np.cos(f)[:, None] + w * np.sin(f)[:, None])
-            avant = len(m.lots)
-            balayage(m, x, 0.56 * r, matiere, cotes=6, c=c, bouts=bouts)
-            _range_uv(m, avant, v0, v1)
-        return
-    n = max(3, int(long / (0.10, 0.14, 0.35, 0.9)[min(d, 3)]))
-    avant = len(m.lots)
-    balayage(m, courbe(q, n), r, matiere, cotes=(8, 7, 5, 3)[min(d, 3)], c=c, bouts=bouts)
-    _range_uv(m, avant, v0, v1)
-
-
-def _range_uv(m, avant, v0, v1, tuile=0.4):
-    """Ramène les UV des derniers lots dans une rangée de la planche : U le long du fil, V autour."""
-    for i in range(avant, len(m.lots)):
-        p, n, uv, c, t, mat = m.lots[i]
-        q = uv - uv.min(0)
-        e = q.max(0).clip(1e-6)
-        long = 1 if e[1] > e[0] else 0
-        a, b = q[:, long], q[:, 1 - long] / e[1 - long]
-        m.lots[i] = (p, n, np.column_stack([a, v0 + (v1 - v0) * (1 - np.abs(2 * b - 1))]), c, t, mat)
+def points(m, a, b, n, demi=0.0017, bombe=0.0022, c=(0.55, 0.10, 0.30, 0.0)):
+    """Des points de couture, de `a` à `b`, couchés sur l'étoffe et bombés au milieu. `n` : la normale de l'étoffe dessous."""
+    a, b, n = (np.asarray(q, float).reshape(-1, 3) for q in (a, b, n))
+    w = np.cross(b - a, n)
+    w *= demi / np.linalg.norm(w, axis=1, keepdims=True).clip(1e-9)
+    p = np.stack([a - w, a + w, b + w, b - w, (a + b) / 2 + n * bombe], 1).reshape(-1, 3)
+    t = (np.array([(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)])[None] + 5 * np.arange(len(a))[:, None, None]).reshape(-1, 3)
+    nn = np.repeat(n, 5, 0)
+    v0, v1 = rangee("satin")
+    m.ajoute(p, accorde(p, t, nn), np.tile([(0.0, v0), (0.0, v1), (0.03, v1), (0.03, v0), (0.015, (v0 + v1) / 2)], (len(a), 1)), "Passementerie", n=nn, c=np.tile(c, (len(p), 1)))
 
 
 # ---- la bannière --------------------------------------------------------------------------------------------------------------------------------
 class Banniere:
     """La recette d'une bannière : sa taille, son emblème, son rang et ce qu'elle a vécu. La toile n'est calculée qu'une fois."""
 
-    def __init__(self, l=1.6, h=5.6, fond="Garance", broderie="Broderie_dg_underways", usure=Usure(), rang="", graine=0, pattes=5, vent=(0.0, -0.35, 0.0), mur=0.10, haut_emblème=0.42, fronce=0.86, galon="vagues", large_emblème=None):
+    def __init__(self, l=1.6, h=5.6, fond="Garance", broderie="Broderie_dg_underways", usure=Usure(), rang="", graine=0, pattes=5, vent=(0.0, -0.35, 0.0), mur=0.10, haut_embleme=0.42, fronce=0.86, galon="vagues", large_embleme=None):
         self.l, self.h, self.fond, self.broderie, self.usure, self.rang, self.graine, self.galon = l, h, fond, broderie, usure, rang, graine, galon
         demi = 0.062
         bords = l / 2 - 0.10
         self.places = [(float(x), demi) for x in np.linspace(-bords, bords, pattes)]
         self.vent, self.mur, self.fronce = vent, mur, fronce
-        if large_emblème is None:                           # demi-largeur du dessin dans son image
+        if large_embleme is None:                           # demi-largeur du dessin dans son image
             from .emblemes import EMBLEMES, forme
             x0, _, x1, _ = forme(broderie[9:]).bounds if broderie[9:] in EMBLEMES else (-0.72, 0, 0.72, 0)
-            large_emblème = 0.90 * max(-x0, x1)
-        self.cote = 2 * (l / 2 - GALON[1] - 0.045) / large_emblème     # le dessin remplit l'espace entre les galons ; son image peut passer dessous
-        self.haut = haut_emblème
+            large_embleme = 0.90 * max(-x0, x1)
+        self.cote = 2 * (l / 2 - GALON[1] - 0.045) / large_embleme     # le dessin remplit l'espace entre les galons ; son image peut passer dessous
+        self.haut = haut_embleme
         self._drape = None
 
     @property
@@ -327,28 +316,74 @@ class Banniere:
             self._drape = Drape(self.l, self.h, tenues, self.usure.fentes, self.fronce, self.vent, self.mur, self.graine)
         return self._drape
 
+    @cached_property
+    def lambeaux(self):
+        """Le bas de la toile, tel que le temps l'a laissé : des bandes de largeurs inégales, séparées par des fentes qui suivent la chaîne."""
+        r, u, l = alea("bas", self.graine), self.usure, self.l
+        b = [-l / 2]
+        while b[-1] < l / 2 - 0.16:
+            b.append(b[-1] + r.uniform(0.09, 0.30))
+        b[-1] = l / 2
+        b, n = np.array(b), len(b) - 1
+        onde = np.sin(np.linspace(0, r.uniform(2, 5), n) + r.uniform(0, 6.28))
+        long = self.h - u.perte - u.dents * (0.50 * onde + r.uniform(-0.45, 0.45, n))
+        haut = np.array([min(long[i], long[i + 1]) - u.dents * (0.06 + 0.90 * r.random() ** 1.6) for i in range(n - 1)])
+        bord = np.concatenate([[-np.inf], haut, [-np.inf]])
+        morsures = []
+        if u.braise > 0:                                    # le feu mange rond
+            for x in r.uniform(-l / 2, l / 2, 3 + int(5 * u.braise)):
+                ray = r.uniform(0.03, 0.11)
+                i = int(np.clip(np.searchsorted(b, x) - 1, 0, n - 1))
+                morsures.append((x, long[i] + ray * r.uniform(0.0, 0.7), ray))
+        return dict(b=b, long=long, pente=r.normal(0, 0.20, n), pointe=r.uniform(0.10, 0.50, n), haut=haut, ouvre=r.uniform(0.003, 0.020, n - 1), phase=r.uniform(0, 6.28, 8),
+                    depart=np.maximum(bord[:-1], bord[1:]), boucle=r.normal(0, 0.030, n).clip(-0.05, 0.05), morsures=morsures)
+
+    def _bande(self, x):
+        b = self.lambeaux["b"]
+        return np.clip(np.searchsorted(b, x, side="right") - 1, 0, len(b) - 2)
+
     def bas(self, x):
-        """Longueur de toile qui reste à l'abscisse x : jamais une dent de scie, des lambeaux de toutes tailles."""
-        r = alea("bas", self.graine)
-        u = self.usure
-        f = r.uniform(0, 6.28, 6)
-        v = (0.55 * np.sin(x * 2.1 + f[0]) + 0.35 * np.sin(x * 5.3 + f[1]) + 0.22 * np.sin(x * 11.9 + f[2]) + 0.12 * np.sin(x * 27 + f[3]) + 0.07 * np.sin(x * 61 + f[4])) / 0.9
-        crans = sum(a * np.maximum(0, 1 - np.abs(x - c) / w) ** 1.5 for c, a, w in zip(r.uniform(-self.l / 2, self.l / 2, 4), r.uniform(0.2, 0.8, 4), r.uniform(0.05, 0.16, 4)))
-        return self.h - u.perte - u.dents * (0.5 * v + 0.55 * crans)
+        """Longueur de toile qui reste à l'abscisse x, sans les fentes ni les trous."""
+        g, x = self.lambeaux, np.asarray(x, float)
+        i = self._bande(x)
+        c, w = (g["b"][i] + g["b"][i + 1]) / 2, (g["b"][i + 1] - g["b"][i]) / 2
+        return g["long"][i] + min(self.usure.dents * 3, 1) * (g["pente"][i] * (x - c) - g["pointe"][i] * w * np.abs((x - c) / w) ** 3)
 
     def reste(self, x, s):
-        """Positif là où il reste de la toile."""
-        f = self.bas(x) - s
-        for (xf, haut, ouvre), (xg, top) in zip(sorted(self.usure.fentes), self.drape.fentes):
+        """Positif là où il reste de la toile ; près d'une coupe, c'est à peu près la distance au bord, en mètres."""
+        x, s = np.asarray(x, float), np.asarray(s, float)
+        g, u = self.lambeaux, self.usure
+        if u.perte <= 0 and u.dents <= 0:
+            f = np.full(np.broadcast(x, s).shape, 1.0)
+        else:
+            f = self.bas(x) - s
+            for x0, top, ouvre, p in zip(g["b"][1:-1], g["haut"], g["ouvre"], g["phase"][np.arange(len(g["haut"])) % 8]):
+                y = np.clip((s - top) / 0.30, 0, 1)
+                f = np.where(s > top, np.minimum(f, np.abs(x - x0 - 0.004 * np.sin(s * 23 + p)) - 0.0012 - ouvre * y), f)
+            for x0, s0, ray in g["morsures"]:
+                f = np.minimum(f, np.hypot(x - x0, s - s0) - ray * (1 + 0.10 * np.sin(5 * np.arctan2(s - s0, x - x0) + x0 * 40)))
+        for (_, haut, ouvre), (xg, top) in zip(sorted(u.fentes), self.drape.fentes):
             y = np.clip((s - top) / haut, 0, 1)
-            dedans = np.abs(x - xg) - ouvre * y ** 0.8 * (0.5 + 0.12 * np.sin(s * 31 + xg * 7))
-            f = np.where(s > top, np.minimum(f, dedans), f)
+            f = np.where(s > top, np.minimum(f, np.abs(x - xg) - ouvre * y ** 0.8 * (0.5 + 0.12 * np.sin(s * 31 + xg * 7))), f)
         r = alea("trous", self.graine)
-        for x0, s0, ray in self.usure.trous:
+        for x0, s0, ray in u.trous:
             a = np.arctan2(s - s0, x - x0)
-            bord = ray * (1 + 0.28 * np.sin(3 * a + r.uniform(0, 6)) + 0.16 * np.sin(7 * a + r.uniform(0, 6)))
-            f = np.minimum(f, np.hypot(x - x0, (s - s0) * 0.8) - bord)
-        return f
+            f = np.minimum(f, np.hypot(x - x0, (s - s0) * 0.8) - ray * (1 + 0.28 * np.sin(3 * a + r.uniform(0, 6)) + 0.16 * np.sin(7 * a + r.uniform(0, 6))))
+        p = g["phase"]                                      # la trame cède fil à fil : le bord n'est jamais net
+        fin = np.sin(x * 311 + s * 57 + p[0]) + np.sin(x * 173 - s * 211 + p[1]) + 0.8 * np.sin(s * 290 + x * 101 + p[2])
+        return f + 0.0017 * fin * np.clip(1 - np.abs(f) / 0.03, 0, 1)
+
+    def lit(self, x, s, k=0):
+        """La toile tombée, et ses lambeaux qui s'enroulent chacun de son côté."""
+        p, n = self.drape.lit(x, s, k)
+        if self.usure.dents <= 0:
+            return p, n
+        g, x, s = self.lambeaux, np.asarray(x, float), np.asarray(s, float)
+        i = self._bande(x)
+        y = np.clip(s - np.where(np.isfinite(g["depart"][i]), g["depart"][i], self.h), 0, None)
+        e, de = g["boucle"][i] * (y / 0.30) ** 2, g["boucle"][i] * 2 * y / 0.30 ** 2
+        q = n + de[:, None] * np.array([0, 0, 1.0])
+        return p + n * e[:, None], q / np.linalg.norm(q, axis=1, keepdims=True)
 
     def maille(self, d=0):
         m = Maille()
@@ -359,10 +394,6 @@ class Banniere:
         fx = [x for x in (x0, -x0) if abs(x) < l / 2 - GALON[1]] + ([g * (l / 2 - e) for g in (-1, 1) for e in (OURLET + 0.003, OURLET - 0.003, *GALON)] if d < 3 else [])
         fs = [s0, s0 + self.cote] + ([OURLET - 0.003, OURLET + 0.003] if d < 2 else [])
         rs = _rangs(0.0, self.h, fs, pas)
-        if d == 0:                                          # plus fin là où la toile est coupée
-            bas = self.h - u.perte - u.dents * 1.3
-            rs = np.concatenate([rs[rs < bas], _rangs(max(bas, rs[0]), self.h, [f for f in fs if f > bas], 0.024)])
-            rs = rs[np.concatenate([[True], np.diff(rs) > 1e-4])]
         V, T, lé = [], [], []
         tot = 0
         for k, (a, b) in enumerate(D.bornes):
@@ -373,6 +404,14 @@ class Banniere:
             alt = ((np.arange(len(rs) - 1)[:, None] + np.arange(nx - 1)) % 2).ravel().astype(bool)
             t = np.concatenate([np.stack([i, i + nx, i + nx + 1], 1)[~alt], np.stack([i, i + nx + 1, i + 1], 1)[~alt], np.stack([i, i + nx, i + 1], 1)[alt], np.stack([i + 1, i + nx, i + nx + 1], 1)[alt]])
             v = np.column_stack([X.ravel(), S.ravel()])
+            for tour in range((3, 2, 0, 0)[d]):             # plus fin là où la toile a cédé, et là seulement
+                q, lg = v[t], np.linalg.norm(v[t] - v[np.roll(t, 1, 1)], axis=2).max(1)
+                c_ = np.concatenate([q, q.mean(1, keepdims=True)], 1)
+                pres = np.abs(self.reste(c_[..., 0].ravel(), c_[..., 1].ravel())).reshape(-1, 4).min(1) < 0.60 * lg
+                pres &= lg > (0.016, 0.034)[d]
+                if not pres.any():
+                    break
+                v, t = _affine(v, t, pres)
             v, t = _coupe(v, t, self.reste(v[:, 0], v[:, 1]))
             V.append(v); T.append(t + tot); lé.append(np.full(len(v), k)); tot += len(v)
         V, T, lé = np.concatenate(V), np.concatenate(T), np.concatenate(lé)
@@ -383,8 +422,7 @@ class Banniere:
         for k in range(len(D.bornes)):
             q = lé == k
             if q.any():
-                P[q], N[q] = D.lit(V[q, 0], V[q, 1], k)
-        N = np.where(N[:, 1:2] > 0.6, -N, N)
+                P[q], N[q] = self.lit(V[q, 0], V[q, 1], k)
         # épaisseur : l'ourlet est replié, le galon est cousu dessus
         bord = l / 2 - np.abs(V[:, 0])
         e = np.full(len(V), EPAIS)
@@ -394,28 +432,39 @@ class Banniere:
         # couleurs : passée en haut par la poussière, creux des plis, bord roussi
         r = alea("teinte", self.graine)
         pli = np.clip((P[:, 1] - np.array([P[np.abs(V[:, 1] - s) < 0.25, 1].mean() if (np.abs(V[:, 1] - s) < 0.25).any() else 0 for s in np.round(V[:, 1], 1)])) / 0.05, -1, 1)
-        fin = np.clip(1 - (self.bas(V[:, 0]) - V[:, 1]) / 0.34, 0, 1)
+        coupure = self.reste(V[:, 0], V[:, 1])
+        fin = np.maximum(0.55 * np.clip(1 - (self.bas(V[:, 0]) - V[:, 1]) / 0.40, 0, 1) * (u.perte + u.dents > 0), (0.25 + 0.75 * min(u.braise, 1)) * np.clip(1 - coupure / (0.012 + 0.05 * u.braise), 0, 1))     # sali en bas, roussi au bord des coupes
         nuance = 0.10 * np.sin(V[:, 0] * 1.7 + r.uniform(0, 6)) * np.sin(V[:, 1] * 0.9 + r.uniform(0, 6))
-        ton = 0.44 + 0.24 * u.passe + nuance - 0.10 * fin
+        ton = 0.44 + 0.24 * u.passe + nuance - 0.36 * fin
         creux = np.clip(0.10 + 0.34 * np.clip(pli, 0, 1) + 0.62 * fin ** 2.2 + 0.25 * (np.abs(bord - OURLET) < 0.005) + 0.20 * (V[:, 1] < 0.02), 0, 1)
+        if u.maree > 0:                                     # l'eau a monté là, puis s'est retirée : un fond plus sombre, un liseré de sel
+            y = V[:, 1] - (self.h - u.maree) + 0.05 * np.sin(V[:, 0] * 5 + r.uniform(0, 6)) + 0.02 * np.sin(V[:, 0] * 17)
+            creux = np.clip(creux + 0.42 * np.clip(y / 0.05, 0, 1), 0, 1)
+            ton = ton + 0.55 * np.exp(-((y + 0.01) / 0.030) ** 2) - 0.10 * np.clip(y / 0.05, 0, 1)
         arete = np.clip(0.18 + 0.45 * (bord < 0.012) + 0.25 * np.clip(-pli, 0, 1), 0, 1)
         c = np.column_stack([ton, creux, arete, np.zeros(len(V))])
         uv = np.column_stack([(V[:, 0] - x0) / tuile, -(V[:, 1] - s0) / tuile])
         ctr = V[T].mean(1)
         cb = l / 2 - np.abs(ctr[:, 0])
-        brode = (np.abs(ctr[:, 0]) < self.cote / 2) & (ctr[:, 1] > s0) & (ctr[:, 1] < s0 + self.cote)
         galon = (cb > GALON[0]) & (cb < GALON[1]) & (d < 3)
+        brode = (np.abs(ctr[:, 0]) < self.cote / 2) & (ctr[:, 1] > s0) & (ctr[:, 1] < s0 + self.cote) & ((cb > GALON[1]) | (d == 3))     # jamais deux matières sur le même triangle
         g0, g1 = rangee(self.galon, 0.04)
         uvb = np.column_stack([(V[:, 0] - x0) / self.cote, 1 - (V[:, 1] - s0) / self.cote])
         lar = (GALON[1] - GALON[0])
         uvg = np.column_stack([V[:, 1] / 0.4, g0 + (g1 - g0) * np.clip((bord - GALON[0]) / lar, 0, 1)])
-        for q, mat, w in ((~brode & ~galon, self.fond, uv), (brode, self.broderie, uvb), (galon, "Passementerie", uvg)):
+        # là où le feu a mangé, un centimètre de croûte noire, et la chaleur qui couve encore par endroits
+        chaud = u.braise * np.clip(1.9 * np.sin(V[:, 0] * 13 + r.uniform(0, 6)) * np.sin(V[:, 1] * 11 + r.uniform(0, 6)) - 0.75, 0, 1) * np.clip(1 - coupure / 0.012, 0, 1)
+        croute = np.column_stack([ton, creux, arete, chaud])
+        brule = (coupure[T].mean(1) < 0.007 + 0.006 * np.sin(ctr[:, 0] * 57) * np.sin(ctr[:, 1] * 49)) & (u.braise > 0) & (d < 2)
+        for q, mat, w in ((~brode & ~galon & ~brule, self.fond, uv), (brode & ~brule, self.broderie, uvb), (galon & ~brule, "Passementerie", uvg), (brule, "Braise", uv)):
             if q.any():
                 i, t = np.unique(T[q], return_inverse=True)
                 t = t.reshape(-1, 3)
-                m.ajoute(av[i], accorde(av[i], t, N[i]), w[i], mat, n=N[i], c=c[i])
-        ca = c * (0.85, 1, 1, 1)
-        m.ajoute(ar, accorde(ar, T, -N), uv, self.fond, n=-N, c=ca)
+                m.ajoute(av[i], accorde(av[i], t, N[i]), w[i], mat, n=N[i], c=(croute if mat == "Braise" else c)[i])
+        for q, mat, ca in ((~brule, self.fond, c * (0.85, 1, 1, 1)), (brule, "Braise", croute)):
+            if q.any():
+                i, t = np.unique(T[q], return_inverse=True)
+                m.ajoute(ar[i], accorde(ar[i], t.reshape(-1, 3), -N[i]), uv[i], mat, n=-N[i], c=ca[i])
         # le tour de la toile, fermé ; là où elle a brûlé, il couve
         cle = np.unique(np.round(np.column_stack([P, V]) * 2e4).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1)
         E = _bords(T, cle)
@@ -426,56 +475,50 @@ class Banniere:
         nb = np.tile(dehors, (4, 1))
         k = len(E)
         t = np.concatenate([np.stack([np.arange(k), np.arange(k) + k, np.arange(k) + 2 * k], 1), np.stack([np.arange(k), np.arange(k) + 2 * k, np.arange(k) + 3 * k], 1)])
-        coupe = (np.abs(self.reste(V[a, 0], V[a, 1])) < 0.012) & (V[a, 1] > 0.3)
+        coupe = (np.abs(coupure[a]) < 0.010) & (V[a, 1] > 0.3)
         milieu = P[T].mean(1)
-        from scipy.spatial import cKDTree
         voisin = milieu[cKDTree(milieu).query((P[a] + P[b]) / 2)[1]]
         nb = nb * np.tile(np.where(((voisin - P[a]) * dehors).sum(1, keepdims=True) > 0, -1.0, 1.0), (4, 1))
-        cc = np.tile(c[a] * (0.7, 1, 1, 1), (4, 1))
         uq = np.concatenate([uv[a], uv[b], uv[b] + (0, 0.012), uv[a] + (0, 0.012)])
-        m.ajoute(q, accorde(q, t, nb), uq, self.fond, n=nb, c=cc)
+        feu = (u.braise > 0) & (d < 2) & (coupure[a] < 0.006) & (V[a, 1] > 0.3)
+        for z, mat, ca in ((~feu, self.fond, c * (0.7, 1, 1, 1)), (feu, "Braise", croute)):
+            if z.any():
+                i, t_ = np.unique(t[np.tile(z, 2)], return_inverse=True)
+                t_ = t_.reshape(-1, 3)
+                m.ajoute(q[i], accorde(q[i], t_, nb[i]), uq[i], mat, n=nb[i], c=np.concatenate([ca[a], ca[b], ca[b], ca[a]])[i])
         if d < 2:
             self._fils(m, d, P, N, V, E[coupe], r)
         if d == 0:
             self._points(m, D, l)
         if self.rang and d < 3:
             self._rang(m, d, V, T, av, N)
+        if (u.pieces or u.reprises) and d < 3:
+            self._repare(m, d, V, T, av, N)
         self._pattes(m, d, D)
         return m
 
     def _fils(self, m, d, P, N, V, E, r):
-        """Les fils que la déchirure a laissés, et l'étoffe qui couve encore."""
+        """Les fils que la déchirure a laissés."""
         if not len(E):
             return
         a, b = P[E[:, 0]], P[E[:, 1]]
         lg = np.linalg.norm(b - a, axis=1)
-        n = int(min(lg.sum() / (0.016 if d == 0 else 0.05), 420))
-        i = r.choice(len(E), n, p=lg / lg.sum())
-        f = r.uniform(0, 1, (n, 1))
-        dep = a[i] * (1 - f) + b[i] * f
-        t = V[E[i, 0]] * (1 - f) + V[E[i, 1]] * f
-        e = 1e-3
-        gx, gs = (self.reste(t[:, 0] + e, t[:, 1]) - self.reste(t[:, 0] - e, t[:, 1])), (self.reste(t[:, 0], t[:, 1] + e) - self.reste(t[:, 0], t[:, 1] - e))
-        s = -np.column_stack([gx, 0 * gx, -gs])
-        s /= np.linalg.norm(s, axis=1, keepdims=True).clip(1e-9)
-        lon = 0.018 + 0.15 * r.beta(1.2, 3.4, n)
-        v0, v1 = rangee("fil")
-        clair = r.random(n) < 0.0
-        brins(m, dep - s * 0.006, s, lon, r.uniform(0.0011, 0.0020, n) * (1 if d == 0 else 1.6), self.fond, (0.0, 0.0, 0.06), d, 1.0, (0.42, 0.25, 0.3, 0.0), self.graine)
-        if self.usure.braise > 0:
-            q = r.random(len(E)) < 0.62
-            if q.any():
-                x, y = a[q], b[q]
-                n2 = N[E[q, 0]]
-                k = len(x)
-                p = np.concatenate([x + n2 * 0.0042, y + n2 * 0.0042, y - n2 * 0.0042 + (0, 0, -0.004), x - n2 * 0.0042 + (0, 0, -0.004)])
-                tt = np.concatenate([np.stack([np.arange(k), np.arange(k) + k, np.arange(k) + 2 * k], 1), np.stack([np.arange(k), np.arange(k) + 2 * k, np.arange(k) + 3 * k], 1)])
-                nn = np.tile(-np.array([[0, 0, 1.0]]), (4 * k, 1))
-                w = self.usure.braise * np.tile(r.uniform(0.2, 1.0, k), 4)
-                m.ajoute(p, accorde(p, tt, nn), np.zeros((4 * k, 2)), "Braise", n=nn, c=np.column_stack([np.full(4 * k, 0.5), np.zeros(4 * k), np.zeros(4 * k), w]))
+        for pas, long, plafond, niveau in (((0.011, 0.030, 420, 1), (0.050, 0.15, 90, 0)) if d == 0 else ((0.05, 0.10, 90, 1),)):
+            n = int(min(lg.sum() / pas, plafond))
+            if not n:
+                continue
+            i = r.choice(len(E), n, p=lg / lg.sum())
+            f = r.uniform(0, 1, (n, 1))
+            dep, t = a[i] * (1 - f) + b[i] * f, V[E[i, 0]] * (1 - f) + V[E[i, 1]] * f
+            e = 4e-3
+            gx, gs = (self.reste(t[:, 0] + e, t[:, 1]) - self.reste(t[:, 0] - e, t[:, 1])), (self.reste(t[:, 0], t[:, 1] + e) - self.reste(t[:, 0], t[:, 1] - e))
+            x = np.abs(gs) > 0.45 * np.abs(gx)              # un fil de chaîne pend, un fil de trame sort à l'horizontale
+            sens = np.column_stack([np.where(x, -0.25 * gx, -gx), r.normal(0, 0.25, n) * np.abs(gx + gs), np.where(x, gs, 0.1 * gs)])
+            sens /= np.linalg.norm(sens, axis=1, keepdims=True).clip(1e-9)
+            brins(m, dep - sens * 0.004, sens, 0.25 * long + long * r.beta(1.2, 3.0, n), r.uniform(0.0009, 0.0015, n) * (1 if d == 0 else 1.8), self.fond, (0.0, 0.0, 0.06), niveau, 1.0, (0.52, 0.12, 0.35, 0.0), self.graine + niveau)
 
     def _points(self, m, D, l):
-        """La couture de l'ourlet : un point tous les vingt-deux millimètres, couché le long du bord."""
+        """La couture de l'ourlet et des galons : un point tous les vingt-deux millimètres, couché le long du bord."""
         s = np.arange(0.03, self.h, 0.022)
         for g in (-1, 1):
             for x in (g * (l / 2 - OURLET + 0.009), g * (l / 2 - GALON[0] - 0.006), g * (l / 2 - GALON[1] + 0.006)):
@@ -483,81 +526,90 @@ class Banniere:
                 if not len(q):
                     continue
                 k = D.le(x)
-                p0, n0 = D.lit(np.full(len(q), x), q, k)
-                p1, _ = D.lit(np.full(len(q), x), q + 0.0135, k)
-                n0 = np.where(n0[:, 1:2] > 0.6, -n0, n0)
+                p0, n0 = self.lit(np.full(len(q), x), q, k)
+                p1, _ = self.lit(np.full(len(q), x), q + 0.0135, k)
                 h = EPAIS / 2 + (0.0050 / 2 if abs(x) > l / 2 - OURLET else 0.0030 / 2)
-                w = np.cross(p1 - p0, n0)
-                w /= np.linalg.norm(w, axis=1, keepdims=True).clip(1e-9)
-                a, b = p0 + n0 * h, p1 + n0 * h
-                z = 0.0017
-                pts = np.stack([a - w * z, a + w * z, b + w * z, b - w * z, (a + b) / 2 + n0 * 0.0022], 1).reshape(-1, 3)
-                t = np.array([(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)])
-                t = (t[None] + 5 * np.arange(len(q))[:, None, None]).reshape(-1, 3)
-                nn = np.repeat(n0, 5, 0)
-                v0, v1 = rangee("satin")
-                m.ajoute(pts, accorde(pts, t, nn), np.tile([(0.0, v0), (0.0, v1), (0.03, v1), (0.03, v0), (0.015, (v0 + v1) / 2)], (len(q), 1)), "Passementerie", n=nn, c=np.tile((0.55, 0.1, 0.3, 0), (len(pts), 1)))
+                points(m, p0 + n0 * h, p1 + n0 * h, n0)
+
+    def _repare(self, m, d, V, T, av, N):
+        """Les pièces cousues par-dessus et les déchirures refermées à grands points : quelqu'un en a pris soin."""
+        pose, r = _porteur(V, T, av, N), alea("repare", self.graine)
+        for x, s, l, h, deg, mat in self.usure.pieces:
+            c, q = np.cos(np.radians(deg)), np.sin(np.radians(deg))
+            tourne = lambda p: np.column_stack([x + p[:, 0] * c - p[:, 1] * q, s + p[:, 0] * q + p[:, 1] * c])
+            pas = (0.030, 0.060, 0.15)[d]
+            a, b = (np.concatenate([[-e / 2, -e / 2 + 0.006], np.linspace(-e / 2 + 0.006, e / 2 - 0.006, max(2, int(e / pas)) + 1)[1:-1], [e / 2 - 0.006, e / 2]]) for e in (l, h))
+            X, Y = np.meshgrid(a, b)
+            p = np.column_stack([X.ravel(), Y.ravel()])
+            bord = np.minimum(l / 2 - np.abs(p[:, 0]), h / 2 - np.abs(p[:, 1]))
+            flou = np.column_stack([np.sin(p[:, 1] * 71 + deg), np.sin(p[:, 0] * 83 + x * 9)]) * 0.0022 * (bord < 0.004)[:, None]
+            P, n, la = pose(tourne(p + flou))
+            P = P + n * np.where(bord < 0.004, -0.0004, 0.0036)[:, None]
+            k = len(a)
+            j = (np.arange(len(b) - 1)[:, None] * k + np.arange(k - 1)).ravel()
+            t = np.concatenate([np.stack([j, j + 1, j + k + 1], 1), np.stack([j, j + k + 1, j + k], 1)])
+            t = t[la[t].all(1)]
+            m.ajoute(P, accorde(P, t, n), (p + 0.31) / 0.6, mat, n=n, c=np.column_stack([np.full(len(P), 0.72), 0.10 + 0.5 * (bord < 0.004), np.full(len(P), 0.2), np.zeros(len(P))]))
+            if d == 0:                                      # le surjet : il mord la pièce et la toile
+                e = np.arange(0.012, 2 * (l + h) - 0.006, 0.015)
+                coins = np.array([(-l / 2, -h / 2), (l / 2, -h / 2), (l / 2, h / 2), (-l / 2, h / 2), (-l / 2, -h / 2)])
+                long = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(coins, axis=0), axis=1))])
+                bords = np.column_stack([np.interp(e, long, coins[:, 0]), np.interp(e, long, coins[:, 1])])
+                dedans = -np.sign(bords) * np.where(np.abs(np.abs(bords) - (l / 2, h / 2)) < 1e-6, 1.0, 0.0) + 0.35 * r.normal(0, 1, (len(e), 2)).clip(-1, 1)
+                A, na, l0 = pose(tourne(bords - dedans * 0.0045))
+                B, nb, l1 = pose(tourne(bords + dedans * 0.0075))
+                z = l0 & l1
+                if z.any():
+                    points(m, A[z] + na[z] * 0.0006, B[z] + nb[z] * 0.0042, na[z], 0.0013, 0.0026, (0.34, 0.2, 0.3, 0))
+        for x, s0, s1 in self.usure.reprises:
+            s = np.arange(s0, s1, (0.017, 0.034, 0.09)[d])
+            fil_ = x + 0.006 * np.sin(s * 17 + x * 5)
+            P, n, la = pose(np.column_stack([np.repeat(fil_, 2) + np.tile((-0.0022, 0.0022), len(s)), np.repeat(s, 2)]))
+            k = np.arange(len(s) - 1) * 2
+            t = np.concatenate([np.stack([k, k + 1, k + 3], 1), np.stack([k, k + 3, k + 2], 1)])
+            t = t[la[t].all(1)]
+            P = P + n * 0.0007
+            m.ajoute(P, accorde(P, t, n), np.column_stack([np.tile((0, 0.01), len(s)), np.repeat(s, 2)]), self.fond, n=n, c=np.tile((0.0, 1.0, 0, 0), (len(P), 1)))
+            if d < 2:
+                e = 0.012 + 0.004 * r.uniform(-1, 1, len(s))
+                A, na, l0 = pose(np.column_stack([fil_ - e, s + 0.004 * r.uniform(-1, 1, len(s))]))
+                B, nb, l1 = pose(np.column_stack([fil_ + e, s + 0.006 + 0.004 * r.uniform(-1, 1, len(s))]))
+                z = l0 & l1
+                if z.any():
+                    points(m, A[z] + na[z] * 0.0008, B[z] + nb[z] * 0.0008, na[z], 0.0017, 0.0030, (0.50, 0.25, 0.3, 0))
 
     def _rang(self, m, d, V, T, av, N):
-        """Le rang de la ronde, en chiffres brodés, posé exactement sur les triangles de la toile."""
-        from shapely import STRtree, box
-        from shapely.geometry import Polygon
-        from .lettres import TITRE, forme
-        g = forme(self.rang, 0.24, TITRE, 0.03) if False else None
-        g = chiffres(self.rang, 0.25)
-        s1 = self.haut + self.cote - 0.02
-        g = _bouge(g, 0.0, s1 + 0.125)
-        t2 = V[T]
-        polys = [Polygon(q) for q in t2]
-        arbre = STRtree(polys)
-        P, NN, W, TT = [], [], [], []
-        tot = 0
-        v0, v1 = rangee("satin")
-        for q in getattr(g, "geoms", [g]):
-            for i in arbre.query(q):
-                z = polys[i].intersection(q)
-                for p in getattr(z, "geoms", [z]):
-                    if p.geom_type != "Polygon" or p.area < 1e-8:
-                        continue
-                    a = np.array(p.exterior.coords)[:-1]
-                    A, B, C = t2[i]
-                    M = np.linalg.inv(np.column_stack([B - A, C - A]))
-                    w = (a - A) @ M.T
-                    w = np.column_stack([1 - w.sum(1), w])
-                    n = w @ N[T[i]]
-                    P.append(w @ av[T[i]] + n * 0.0026); NN.append(n); W.append(a)
-                    k = np.arange(1, len(a) - 1)
-                    TT.append(np.stack([0 * k, k, k + 1], 1) + tot); tot += len(a)
-        if not P:
-            return
-        P, NN, W, TT = np.concatenate(P), np.concatenate(NN), np.concatenate(W), np.concatenate(TT)
-        NN /= np.linalg.norm(NN, axis=1, keepdims=True).clip(1e-9)
-        haut = (W[:, 1] - W[:, 1].min()) / max(np.ptp(W[:, 1]), 1e-6)
-        uv = np.column_stack([W[:, 1] / 0.4, v0 + (v1 - v0) * (0.5 + 0.45 * np.sin(W[:, 0] * 60))])
-        c = np.tile((0.60, 0.08, 0.25, 0), (len(P), 1))
-        m.ajoute(P, accorde(P, TT, NN), uv, "Passementerie", n=NN, c=c)
-        # le bord du fil : une petite falaise de trois millimètres, pour que la lumière l'accroche
-        if d == 0:
-            for q in getattr(g, "geoms", [g]):
-                for an in (q.exterior, *q.interiors):
-                    a = np.array(an.segmentize(0.02).coords)
-                    k = self.drape.le(float(a[:, 0].mean()))
-                    p, n = self.drape.lit(a[:, 0], a[:, 1], k)
-                    n = np.where(n[:, 1:2] > 0.6, -n, n)
-                    bas, hau = p + n * (EPAIS / 2 - 0.001), p + n * (EPAIS / 2 + 0.0026)
-                    j = np.arange(len(a) - 1)
-                    x = np.concatenate([bas, hau])
-                    t = np.concatenate([np.stack([j, j + 1, j + 1 + len(a)], 1), np.stack([j, j + 1 + len(a), j + len(a)], 1)])
-                    tg = np.gradient(p, axis=0)
-                    o = np.cross(tg, n)
-                    o /= np.linalg.norm(o, axis=1, keepdims=True).clip(1e-9)
-                    dans = Polygon(q.exterior).buffer(-1e-4)
-                    from shapely.geometry import Point
-                    mi = (a[0] + a[1]) / 2
-                    vx = np.array([o[0, 0], -o[0, 2]])
-                    signe = -1 if q.contains(Point(mi + vx / max(np.linalg.norm(vx), 1e-9) * 0.004)) else 1
-                    o = np.tile(o * signe, (2, 1))
-                    m.ajoute(x, accorde(x, t, o), np.column_stack([np.tile(np.linspace(0, 1, len(a)), 2), np.repeat([v0, v1], len(a))]), "Passementerie", n=o, c=np.tile((0.50, 0.25, 0.25, 0), (len(x), 1)))
+        """Le rang de la ronde, brodé au point de satin : chaque jambe du chiffre est un bourrelet de fils couchés en travers, posé sur les triangles mêmes de la toile."""
+        lat, haut = {0: ((-1, -0.62, 0, 0.62, 1), (-0.6, 2.2, 3.0, 2.2, -0.6)), 1: ((-1, 0, 1), (-0.6, 2.7, -0.6)), 2: ((-1, 1), (1.8, 1.8))}[d]
+        lat, haut = np.array(lat, float), np.array(haut) * 1e-3
+        pose = _porteur(V, T, av, N)
+        r = alea("rang", self.graine, self.rang)
+        v0, v1 = rangee("satin", 0.10)
+        bas = self.haut + self.cote + 0.105
+        for i, (a, b, e) in enumerate(traits(self.rang)):
+            a, b = np.array(a) + (0, bas), np.array(b) + (0, bas)
+            L = np.linalg.norm(b - a)
+            u = (b - a) / L
+            n = max(2, int(np.ceil(L / (0.012, 0.030, 0.10)[d]))) + 1
+            s = np.linspace(0, L, n)
+            bout = np.clip(0.55 + 0.45 * np.minimum(s, L - s) / (0.9 * e), 0, 1) if d < 2 else np.ones(n)     # les bouts s'amincissent
+            large = e * bout * (1 + (0.045 * r.normal(0, 1, n).clip(-1.5, 1.5) if d == 0 else 0))             # une main, pas une machine
+            q = a + u * s[:, None, None] + np.array([-u[1], u[0]]) * (large[:, None] * lat)[..., None]
+            P, nn, la = pose(q.reshape(-1, 2))
+            P = P + nn * (bout[:, None] * haut + 0.0018 * (i % 2)).reshape(-1, 1)                             # une jambe passe sur l'autre
+            k = len(lat)
+            g = P.reshape(n, k, 3)
+            vif = np.cross(np.gradient(g, axis=0), np.gradient(g, axis=1)).reshape(-1, 3)
+            vif *= np.sign((vif * nn).sum(1, keepdims=True))
+            nn = nn if d == 2 else vif / np.linalg.norm(vif, axis=1, keepdims=True).clip(1e-12)
+            j = (np.arange(n - 1)[:, None] * k + np.arange(k - 1)).ravel()
+            t = np.concatenate([np.stack([j, j + 1, j + k + 1], 1), np.stack([j, j + k + 1, j + k], 1)])
+            t = t[la[t].all(1)]
+            if not len(t):
+                continue
+            uv = np.column_stack([np.repeat(s / 0.4 + r.uniform(0, 1), k), np.tile(v0 + (v1 - v0) * (lat + 1) / 2, n)])
+            creux = np.tile(np.clip(0.50 - 0.45 * (1 - np.abs(lat)), 0, 1), n)
+            m.ajoute(P, accorde(P, t, nn), uv, "Passementerie", n=nn, c=np.column_stack([np.full(len(P), 0.60), creux, np.full(len(P), 0.25), np.zeros(len(P))]))
 
     def _pattes(self, m, d, D):
         """Les pattes passent par-dessus la hampe et sont cousues devant et derrière. Une patte rompue pend, à moitié arrachée."""
@@ -570,7 +622,6 @@ class Banniere:
                 chemin = [(0.010, -R - 0.10 - r.uniform(0, 0.05)), (R * 0.72, -R * 0.6), (R, 0), (R * 0.72, R * 0.72), (0, R), (-R * 0.72, R * 0.72), (-R, 0), (-R * 0.75, -R * 0.6), (-0.014, -R - 0.05 - r.uniform(0, 0.04))]
             else:
                 chemin = [(0.0075, -R - 0.085), (0.010, -R - 0.02), (R * 0.72, -R * 0.62), (R, 0), (R * 0.72, R * 0.72), (0, R), (-R * 0.72, R * 0.72), (-R, 0), (-R * 0.72, -R * 0.62), (-0.010, -R - 0.02), (-0.0075, -R - 0.085)]
-            from .formes import courbe
             q = courbe([(0, y, z) for y, z in chemin], (26, 14, 8, 5)[d])
             k = len(q)
             ep = 0.0045
@@ -600,41 +651,40 @@ class Banniere:
                 p = np.array([q[bout] + n[bout] * ep / 2 * a + (xh + b * demi, 0, 0) for a, b in ((1, -1), (1, 1), (-1, 1), (-1, -1))])
                 nn = np.tile(t[bout] / np.linalg.norm(t[bout]) * sens, (4, 1))
                 m.ajoute(p, accorde(p, np.array([(0, 1, 2), (0, 2, 3)]), nn), np.array([(0, 0), (0.3, 0), (0.3, 0.012), (0, 0.012)]), self.fond, n=nn, c=np.tile((0.40, 0.25, 0.5, 0), (4, 1)))
-            if d == 0 and not rompue:                       # la croix de couture qui la tient
-                v0, v1 = rangee("satin")
-                for a, b in (((-0.7, -0.074), (0.7, -0.032)), ((-0.7, -0.032), (0.7, -0.074)), ((-0.7, -0.074), (0.7, -0.074)), ((-0.7, -0.032), (0.7, -0.032))):
-                    f = np.linspace(0, 1, 9)[:, None]
-                    u = np.array([xh + a[0] * demi, 0, -R + a[1]]) * (1 - f) + np.array([xh + b[0] * demi, 0, -R + b[1]]) * f
-                    u[:, 1] = -0.0095 - ep / 2 - 0.0012
-                    avant = len(m.lots)
-                    for z in range(0, 8, 2):
-                        balayage(m, [u[z], u[z + 1]], 0.0016, "Passementerie", cotes=3, c=(0.55, 0.1, 0.3, 0))
-                    _range_uv(m, avant, v0, v1)
+            if d == 0 and not rompue:                       # la croix de couture qui la tient, cousue sur la face de la patte
+                face = q[k // 2:][::-1]                     # la moitié de devant, du bas vers la hampe
+                a, b = [], []
+                for (x0, z0), (x1, z1) in (((-0.72, -0.074), (0.72, -0.030)), ((-0.72, -0.030), (0.72, -0.074)), ((-0.72, -0.074), (0.72, -0.074)), ((-0.72, -0.030), (0.72, -0.030)), ((-0.72, -0.074), (-0.72, -0.030)), ((0.72, -0.074), (0.72, -0.030))):
+                    n_ = max(2, int(np.hypot((x1 - x0) * demi, z1 - z0) / 0.013))
+                    f = np.arange(n_)[:, None] / n_
+                    u0 = np.array([xh + x0 * demi, 0, -R + z0])
+                    u1 = np.array([xh + x1 * demi, 0, -R + z1])
+                    a.append(u0 + (u1 - u0) * (f + 0.12 / n_)); b.append(u0 + (u1 - u0) * (f + 0.82 / n_))
+                a, b = np.concatenate(a), np.concatenate(b)
+                for g in (a, b):
+                    g[:, 1] = np.interp(g[:, 2], face[:, 2], face[:, 1]) - ep / 2 - 0.0016
+                points(m, a, b, np.tile((0.0, -1.0, 0.0), (len(a), 1)), 0.0015, 0.0016)
 
 
-def _bouge(g, dx, dy, ex=1, ey=1):
-    from shapely import affinity
-    return affinity.translate(affinity.scale(g, ex, ey, origin=(0, 0)), dx, dy)
+ROMAIN = ("", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "VIIII", "X", "XI", "XII", "XIII")
 
 
-def chiffres(rang, h):
-    """Un nombre en chiffres romains, à la main : des traits de fil, pas une police. Repère de la toile, Y vers le bas."""
-    from shapely import union_all
-    from shapely.geometry import LineString
-    romain = ("", "I", "II", "III", "IIII", "V", "VI", "VII", "VIII", "VIIII", "X", "XI", "XII", "XIII")[int(rang)]
-    e, x, r = 0.036, 0.0, []
-    for s in romain:
-        w = {"I": 0.0, "V": 0.15, "X": 0.15}[s]
-        y = h / 2
-        for a, b in {"I": (((0, -y), (0, y)),), "V": (((0, -y), (w / 2, y)), ((w, -y), (w / 2, y))), "X": (((0, -y), (w, y)), ((w, -y), (0, y)))}[s]:
-            r.append(LineString([(x + a[0], a[1]), (x + b[0], b[1])]).buffer(e / 2, cap_style="flat"))
-        for u in ({0.0} if s == "I" else {0.0, w}):         # l'empattement
-            r.append(LineString([(x + u - 0.032, -y), (x + u + 0.032, -y)]).buffer(0.009, cap_style="square"))
-        for u in ({0.0} if s == "I" else {w / 2} if s == "V" else {0.0, w}):
-            r.append(LineString([(x + u - 0.032, y), (x + u + 0.032, y)]).buffer(0.009, cap_style="square"))
-        x += w + 0.092
-    g = union_all(r)
-    return _bouge(g, -(x - 0.092) / 2, 0)
+def traits(rang, h=0.25):
+    """Un nombre en chiffres romains, jambe par jambe, dans l'ordre où l'aiguille les pose : (début, fin, demi-largeur).
+
+    Repère de la toile, X à droite, Y vers le bas, centré. La première jambe d'une lettre est pleine, la seconde déliée."""
+    plein, delie, serif, blanc = 0.018, 0.0125, 0.0095, 0.092
+    x, y, r = 0.0, h / 2, []
+    for s in ROMAIN[int(rang)]:
+        w = 0.0 if s == "I" else 0.15
+        jambes, hauts, pieds = {"I": (((0, 0),), (0,), (0,)), "V": (((0, w / 2), (w, w / 2)), (0, w), (w / 2,)), "X": (((0, w), (w, 0)), (0, w), (0, w))}[s]
+        for (a, b), e in zip(jambes, (plein, delie)):
+            r.append(((x + a, -y), (x + b, y), e))
+        for u, v in [(u, -y) for u in hauts] + [(u, y) for u in pieds]:
+            r.append(((x + u - 0.034, v), (x + u + 0.034, v), serif))
+        x += w + blanc
+    milieu = (x - blanc) / 2
+    return [((a[0] - milieu, a[1]), (b[0] - milieu, b[1]), e) for a, b, e in r]
 
 
 # ---- ce qui la tient ---------------------------------------------------------------------------------------------------------------------------
@@ -648,7 +698,7 @@ def hampe(m, l, d=0, deborde=0.20):
         for g in (-1, 1):
             for u in (x - 0.028, x - 0.115):
                 tournage_x(m, [(HAMPE - 0.002, -0.018), (HAMPE + 0.006, -0.014), (HAMPE + 0.0085, 0.0), (HAMPE + 0.006, 0.014), (HAMPE - 0.002, 0.018)], "Cuivre", (14, 9, 6)[d], (g * u, 0, 0), g)
-            bernique(m, (g * (x + 0.004), 0, 0), g, d)
+            embout(m, (g * (x + 0.004), 0, 0), g, d)
     return m
 
 
@@ -660,77 +710,8 @@ def tournage_x(m, profil, matiere, cotes, o, sens=1, c=(0.55, 0.15, 0.6, 0.0), s
     m.joint(q, r)
 
 
-def bernique(m, o, sens, d=0, r=0.062):
-    """Le bout de la hampe : une bernique de cuivre, seize côtes, un peu de travers."""
-    cotes = (32, 14, 7)[min(d, 2)]
-    a = np.linspace(0, 2 * np.pi, cotes, endpoint=False)
-    section = (lambda a: 1 + 0.07 * np.cos(16 * a)) if d == 0 else None
-    tournage_x(m, [(0.030, -0.010), (r * 0.98, -0.006), (r, 0.004), (r * 0.86, 0.020), (r * 0.55, 0.044), (r * 0.20, 0.060), (0.0, 0.064)], "Cuivre", cotes, o, sens, (0.5, 0.25, 0.65, 0), section)
-
-
-def chainette(m, a, b, d=0, r=0.0075, long=0.062, matiere="Fer", mou=0.0):
-    """Des maillons vrais entre deux points, un sur deux tourné d'un quart de tour. Chacun tient dans le précédent."""
-    a, b = np.asarray(a, float), np.asarray(b, float)
-    if d >= 2:
-        balayage(m, [a, b], r * 1.5, matiere, cotes=4, c=(0.45, 0.3, 0.5, 0))
-        return
-    from .formes import courbe
-    pas = long - 2.0 * r * 1.10
-    total = np.linalg.norm(b - a)
-    q = courbe([a, (a + b) / 2 - (0, 0, mou), b], 40) if mou else np.linspace(a, b, 40)
-    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
-    n = max(1, int(round(s[-1] / pas)))
-    for k in range(n):
-        u = (k + 0.5) / n * s[-1]
-        c = np.array([np.interp(u, s, q[:, i]) for i in range(3)])
-        t = np.array([np.interp(min(u + 0.01, s[-1]), s, q[:, i]) - np.interp(max(u - 0.01, 0), s, q[:, i]) for i in range(3)])
-        t /= np.linalg.norm(t)
-        h = np.array([1.0, 0, 0]) if abs(t[0]) < 0.8 else np.array([0, 1.0, 0])
-        v = h - t * (h @ t); v /= np.linalg.norm(v)
-        w = np.cross(t, v)
-        if k % 2:
-            v, w = w, v
-        an = np.linspace(0, 2 * np.pi, (13, 9)[d])
-        demi = max(s[-1] / n, 1e-6) / 2 + r * 1.10
-        droit = np.sign(np.cos(an)) * np.maximum(np.abs(np.cos(an)) - 0.0, 0)
-        p = c + np.outer(np.sign(np.sin(an)) * (demi - 0.021) + np.sin(an) * 0.0 + np.where(np.abs(np.sin(an)) > 1e-6, 0, 0), t) * 0
-        lar = long * 0.33 - r
-        x = lar * np.cos(an)
-        y = np.where(np.sin(an) >= 0, 1, -1) * np.maximum(demi - r - lar, 0) * (np.abs(np.sin(an)) > 1e-3) + lar * np.sin(an)
-        p = c + np.outer(x, v) + np.outer(y, t)
-        balayage(m, p[:-1], r, matiere, cotes=(6, 4)[d], ferme=True, c=(0.45, 0.25, 0.55, 0))
-
-
-def potence(m, x, d=0, avance=0.30, haut=0.0):
-    """La ferrure de mur : une platine à quatre clous, un bras de fer forgé, un crochet où repose la hampe. Le mur est en y = avance."""
-    from .formes import boite, courbe
-    boite(m, (0.11, 0.016, 0.24), "Fer", o=(x, avance - 0.008, haut + 0.02), biseau=0.004, d=d, ton=0.45)
-    if d < 2:
-        for u in (-0.034, 0.034):
-            for v in (-0.085, 0.095):
-                tournage(m, [(0.012, 0.0), (0.0115, 0.004), (0.007, 0.009), (0.0, 0.011)], "Fer", cotes=(8, 5)[d], c=(0.55, 0.1, 0.8, 0)) if False else _clou(m, (x + u, avance - 0.016, haut + 0.02 + v), 0.012, d)
-    q = courbe([(x, avance - 0.012, haut - 0.045), (x, avance * 0.60, haut - 0.115), (x, 0.055, haut - HAMPE - 0.036), (x, 0.0, haut - HAMPE - 0.017), (x, -0.045, haut - 0.030), (x, -0.062, haut + 0.012), (x, -0.050, haut + 0.040)], (22, 11, 6, 4)[d])
-    balayage(m, q, np.interp(np.linspace(0, 1, len(q)), [0, 0.7, 1], [0.0155, 0.0135, 0.0065]), "Fer", cotes=(8, 6, 4, 3)[d], c=(0.45, 0.2, 0.55, 0))
-    if d < 3:
-        q = courbe([(x, avance - 0.012, haut + 0.09), (x, avance * 0.72, haut + 0.045), (x, avance * 0.45, haut - 0.080)], (12, 6, 4)[d])
-        balayage(m, q, 0.0095, "Fer", cotes=(7, 5, 3)[d], c=(0.45, 0.2, 0.55, 0))
-
-
-def _clou(m, o, r, d=0, matiere="Fer", vers=(0, -1, 0)):
-    """Une tête de clou forgée, tournée vers la pièce."""
-    n = np.asarray(vers, float)
-    u = np.cross(n, (0.0, 0, 1)) if abs(n[2]) < 0.9 else np.array([1.0, 0, 0])
-    u /= np.linalg.norm(u)
-    v = np.cross(n, u)
-    k = (8, 5, 4, 4)[d]
-    a = np.arange(k) / k * 2 * np.pi
-    pts, nn = [], []
-    for ray, h, i in ((r, 0.0, 0.2), (r * 0.92, r * 0.38, 0.6)):
-        e = np.outer(np.cos(a), u) + np.outer(np.sin(a), v)
-        pts.append(np.asarray(o) + e * ray + n * h); nn.append(e * (1 - i) + n * i)
-    pts.append(np.asarray(o)[None] + n * r * 0.68); nn.append(n[None])
-    p, nn = np.concatenate(pts), np.concatenate(nn)
-    j = np.arange(k); jj = (j + 1) % k
-    t = np.concatenate([np.stack([j, jj, jj + k], 1), np.stack([j, jj + k, j + k], 1), np.stack([j + k, jj + k, 0 * j + 2 * k], 1)])
-    nn /= np.linalg.norm(nn, axis=1, keepdims=True)
-    m.ajoute(p, accorde(p, t, nn), p[:, (0, 2)], matiere, n=nn, c=np.tile((0.55, 0.1, 0.75, 0), (len(p), 1)))
+def embout(m, o, sens, d=0, r=0.062):
+    """Le bout de la hampe, en forme de bernique de cuivre, seize côtes, un peu de travers."""
+    cotes = (64, 16, 7)[min(d, 2)]
+    profil = [(0.030, -0.010), (r * 0.98, -0.006), (r, 0.004), (r * 0.965, 0.011), (r * 0.86, 0.020), (r * 0.72, 0.032), (r * 0.55, 0.044), (r * 0.37, 0.053), (r * 0.20, 0.060), (r * 0.08, 0.0635), (0.0, 0.064)]
+    tournage_x(m, profil if d == 0 else profil[::2], "Cuivre", cotes, o, sens, (0.5, 0.25, 0.65, 0), (lambda a: 1 + 0.045 * np.cos(16 * a) + 0.012 * np.cos(2 * a + 1)) if d == 0 else None)

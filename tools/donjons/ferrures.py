@@ -497,6 +497,32 @@ def ligature(m, o, axe, tours, rayon, d=0, portee=0.6, defaut=0.1, sur=("Os", "B
     return m
 
 
+def brelage(m, coupe, z, barre, rayon=0.013, d=0, tours=3, ecart=0.085, graine=0, bout=0.34):
+    """Une barre tenue en travers d'un gros support : des tours de corde en croix, chacun passe sur la barre et derrière le support.
+
+    `coupe` : ce que rend `section` au pied du croisement, sa première direction tournée vers la barre ; `z` : hauteur de la barre le long
+    de l'axe, depuis cette coupe ; `barre` : son rayon. Les tours ne se touchent pas : chacun croise un peu plus loin que le précédent."""
+    c0, u, v, w, ray = coupe
+    n = (56, 32, 16, 10)[d]
+    f = np.linspace(-np.pi, np.pi, n + 1)
+    r = alea("brelage", graine)
+    for k in range(2 * tours):
+        sens, i = (1, -1)[k % 2], k // 2
+        h = ecart + (i + 0.5 * (k % 2)) * 2.3 * rayon
+        p = f - (i - (tours - 1) / 2) * 2.5 * rayon / ray(0.0)
+        y = sens * h * np.sin(p) * (1 + 0.04 * r.normal())
+        saut = np.clip((1.9 * barre + 2 * rayon - np.abs(y)) / (1.1 * barre), 0, 1) * (np.abs(f) < np.pi / 2)
+        e = ray(f) + rayon * 0.92 + saut ** 2 * (3 - 2 * saut) * (2 * barre + 0.002) + (k % 2) * 1.9 * rayon * np.exp(-(p / 0.16) ** 2)
+        q = c0 + (np.cos(f) * e)[:, None] * u + (np.sin(f) * e)[:, None] * v + (z + y)[:, None] * w
+        corde(m, q, rayon, d, lisse_=False, graine=graine + k)
+    if bout and d < 3:                                      # le noeud et ses deux bouts, sur le côté
+        for g, l in ((0.85, bout), (1.02, bout * 0.66)):
+            x = c0 + (np.cos(g) * (ray(g) + 1.6 * rayon)) * u + (np.sin(g) * (ray(g) + 1.6 * rayon)) * v + (z + ecart * 0.5) * w
+            o = np.cos(g) * u + np.sin(g) * v
+            corde(m, [x, x + o * 1.6 * rayon - w * 0.10 * l, x + o * 2.4 * rayon - w * 0.5 * l, x + o * 1.0 * rayon - w * l], rayon * 0.92, d, fin="effiloche", graine=graine + 31 + int(100 * g))
+    return m
+
+
 def moyen_tour(ray):
     return float(2 * np.pi * ray(np.linspace(0, 2 * np.pi, 24)).mean())
 
