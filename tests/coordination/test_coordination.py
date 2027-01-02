@@ -224,7 +224,7 @@ class Garde(unittest.TestCase):
         lui = texte[texte.index(f"\n  {travaux[-1]}:\n"):]
         self.assertIn(f"\n    name: {garde.NOM}\n", lui)
         self.assertIn(f"\n    needs: [{', '.join(travaux[:-1])}]\n", lui)
-        self.assertIn("\n    if: ${{ !cancelled() && github.event_name == 'pull_request' }}\n", lui)     # même après un échec
+        self.assertIn("\n    if: ${{ always() && github.event_name == 'pull_request' }}\n", lui)     # annulé, il serait sauté, et GitHub compte sauté comme réussi
 
     def test_vert_seulement_si_tout_est_vert(self):
         self.assertEqual(self.couleur(*self.VERTS), "vert")

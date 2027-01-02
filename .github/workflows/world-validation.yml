@@ -72,7 +72,7 @@ jobs:
   garde:
     name: Tout est vert
     needs: [tables, native, memory]
-    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    if: ${{ always() && github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
