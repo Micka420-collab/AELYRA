@@ -147,7 +147,7 @@ static void votes(const Json& table, const Json& cases) {
         Verdict got;
         std::string error;
         if (!expect(choice != nullptr, where + " : choix inconnu")) continue;
-        if (!resolve_choice(*choice, ballots, got, error)) { expect("!" + error == want.str(), where + " : " + error); continue; }
+        if (!resolve_choice(*choice, ballots, int64_t(v["expected"].num()), got, error)) { expect("!" + error == want.str(), where + " : " + error); continue; }
         bool same_votes = got.votes.size() == want["votes"].fields.size();
         for (auto& o : want["votes"].fields) same_votes = same_votes && got.votes.count(o.first) && got.votes[o.first] == int64_t(o.second.num());
         expect(want.kind == Json::Object && same_votes && got.outcome == want["outcome"].str() && got.reason == want["reason"].str() && got.prepared == int64_t(want["prepared"].num())
@@ -298,9 +298,9 @@ static void hard_states() {
 
     Json choice;
     Verdict v;
-    expect(!resolve_choice(choice, {}, v, error), "choix vide accepté");
-    const char* lonely = R"({"contribution_cap":5,"target_per_participant":1,"readiness_percent":60,"empty_outcome":"e","unready_outcome":"u","tie_outcome":"t","options":[{"id":"o","outcome":"m"}]})";
-    expect(JsonReader::parse(lonely, choice) && resolve_choice(choice, {{"a", "", false, 5}}, v, error) && v.reason == "tie" && v.outcome == "t", "une abstention n'élit personne");
+    expect(!resolve_choice(choice, {}, 0, v, error), "choix vide accepté");
+    const char* lonely = R"({"contribution_cap":5,"target_per_participant":1,"readiness_percent":60,"turnout_percent":25,"empty_outcome":"e","unready_outcome":"u","tie_outcome":"t","options":[{"id":"o","outcome":"m"}]})";
+    expect(JsonReader::parse(lonely, choice) && resolve_choice(choice, {{"a", "", false, 5}}, 1, v, error) && v.reason == "tie" && v.outcome == "t", "une abstention n'élit personne");
     if (!failures) std::printf("OK états abîmés\n");
 }
 

@@ -4,7 +4,7 @@ import unittest
 from dataclasses import replace
 
 from tools.story.data import StoryError
-from tools.story.engine import Progress, State, Story, World
+from tools.story.engine import Progress, State, Story, World, resolve_choice
 from tools.story.explore import week_of
 from tools.story.missions import EXAMPLE, SEED_BYTES, Board
 
@@ -191,3 +191,71 @@ class Graine(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# Écrites à la main, sans rien lire des données. Ce que dit le bulletin, la marque qu'il laisse, le sort de la ville.
+BULLETINS = {
+    ("q_storm", "storm_of_oaths"): {
+        "vote_hold": ("La corde de l’Ancre : qu’elle tienne", "voted_hold", "Les Vannes tiennent"),
+        "vote_ask": ("La corde du {titan} : qu’on lui parle", "voted_ask", "Le quartier marche"),
+        "vote_open": ("La corde du fond : qu’on ouvre", "voted_open", "Le port des profondeurs"),
+        "vote_abstain": ("Aucune. Tenir l’échelle des autres.", "voted_none", None)},
+    ("q_lantern_night", "lantern_reading"): {
+        "vote_read": ("La lire à voix haute, ce soir", "voted_read", "Tout le monde sait"),
+        "vote_seal": ("La garder sous clé, le temps de préparer la relève", "voted_seal", "Le tiroir fermé"),
+        "vote_send": ("L’envoyer d’abord à Halmyre", "voted_send", "La réponse envoyée"),
+        "vote_silent": ("Poser ta lanterne au milieu, sans choisir", "voted_silent", None)},
+    ("q_cindre_vote", "cindre_wound"): {
+        "vote_pull": ("Le câble noir : arracher l’Ancre", "voted_pull", "Le {titan} debout"),
+        "vote_swear": ("Le câble de cuivre : la refaire, avec des volontaires", "voted_swear", "Mille mains"),
+        "vote_tide": ("Le câble bleu : laver la plaie avec la marée", "voted_tide", "La marée chaude"),
+        "vote_rest": ("Aucun. Rester près de sa tête, et lui tenir compagnie", "voted_rest", None)},
+    ("q_memory_vote", "year_memory"): {
+        "vote_keep": ("La porte des gardiens : une seule maison", "voted_keep", "La maison des noms"),
+        "vote_return": ("La porte du fond : la rendre à Halmyre", "voted_return", "La dette rendue"),
+        "vote_share": ("La porte de la rue : un cahier pour chacun", "voted_share", "Mille cahiers"),
+        "vote_blank": ("Aucune. Rester pour ranger avec Relisène", "voted_blank", None)},
+}
+# Personne n'est venu, la ville n'était pas prête, ou personne ne l'a emporté.
+SANS_MAJORITE = {
+    "storm_of_oaths": ("Les Vannes tiennent", "Les rues noyées", "Le quartier marche"),
+    "lantern_reading": ("Le tiroir fermé", "La phrase volée", "La phrase volée"),
+    "cindre_wound": ("Mille mains", "La cité couchée", "Mille mains"),
+    "year_memory": ("Mille cahiers", "Mille cahiers", "Mille cahiers"),
+}
+
+
+class Bulletins(unittest.TestCase):
+    """La ville fait ce qu'elle a choisi, et chacun garde la marque du bulletin qu'il a lu."""
+    def name(self, choice, ballots, expected=4):
+        outcome = resolve_choice(choice, ballots, expected)["outcome"]
+        return next(o["name"] for o in choice["outcomes"] if o["id"] == outcome)
+
+    def test_chaque_bulletin_mene_au_sort_annonce(self):
+        self.assertEqual({(c["ballot"]["quest_id"], c["id"]) for c in DATA["choices"].values()}, set(BULLETINS))
+        for (quest_id, choice_id), rows in BULLETINS.items():
+            choice, script = DATA["choices"][choice_id], DATA["scripts"][quest_id]
+            ballot = choice["ballot"]
+            labels = {o["id"]: o["label"] for s in script["steps"] if s["id"] == ballot["step_id"] for o in s["options"]}
+            self.assertEqual(labels, {option: row[0] for option, row in rows.items()})
+            marks = {row[1] for row in rows.values()}
+            for option, (_, mark, name) in rows.items():
+                with self.subTest(vote=option):
+                    after = STORY.report(at(quest_id, ballot["step_id"]), quest_id, ballot["step_id"], option, World(week=script["opens_week"]))
+                    self.assertEqual(after.flags & marks, {mark})
+                    cast = ballot["options"][option]
+                    if name is None:
+                        self.assertIsNone(cast)
+                    else:
+                        self.assertEqual(self.name(choice, [("a", cast, 3), ("b", None, 3)]), name)
+
+    def test_sans_majorite_chaque_vote_a_son_sort(self):
+        self.assertEqual(set(SANS_MAJORITE), set(DATA["choices"]))
+        for choice_id, (empty, unready, tie) in SANS_MAJORITE.items():
+            with self.subTest(vote=choice_id):
+                choice = DATA["choices"][choice_id]
+                one, other = (o["id"] for o in choice["options"][:2])
+                self.assertEqual(self.name(choice, []), empty)
+                self.assertEqual(self.name(choice, [("a", one, 1)]), unready)
+                self.assertEqual(self.name(choice, [("a", one, 3), ("b", other, 3)]), tie)
+                self.assertEqual(self.name(choice, [("a", None, 3)]), tie)

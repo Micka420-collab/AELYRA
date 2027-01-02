@@ -530,14 +530,22 @@ std::string StoryBook::fill_tokens(const std::string& text) const {
     return out.append(text, from, std::string::npos);
 }
 
-// Une personne compte pour une voix. Sa préparation est plafonnée et ne sert qu'à
-// savoir si la ville était prête, jamais à peser plus lourd dans le vote.
-bool resolve_choice(const Json& choice, const std::vector<Ballot>& ballots, Verdict& out, std::string& error) {
-    struct Fields { int cap = 0, target = 0, percent = 0; std::string empty, unready, tie; } c;
+// Un compte s'écrit d'une seule façon : deux écritures du même nom ne font jamais deux voix.
+static bool account(const std::string& who) {
+    return !who.empty() && who.size() <= 64
+        && std::all_of(who.begin(), who.end(), [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-'; });
+}
+
+// Un compte vaut une voix. Sa préparation est plafonnée et ne sert qu'à savoir si la ville était prête,
+// jamais à peser plus lourd dans le vote. Un compte qui n'a rien préparé ne change rien.
+bool resolve_choice(const Json& choice, const std::vector<Ballot>& ballots, int64_t expected, Verdict& out, std::string& error) {
+    constexpr int64_t kCrowd = 1000000000;  // au-delà, le nombre d'habitants est une erreur et non une foule
+    struct Fields { int cap = 0, target = 0, percent = 0, turnout = 0; std::string empty, unready, tie; } c;
     StoryFields f(choice, "Choix du serveur", {}, error);
     f.number("contribution_cap", c.cap);
     f.number("target_per_participant", c.target);
     f.number("readiness_percent", c.percent);
+    f.number("turnout_percent", c.turnout);
     f.text("empty_outcome", c.empty);
     f.text("unready_outcome", c.unready);
     f.text("tie_outcome", c.tie);
@@ -553,27 +561,30 @@ bool resolve_choice(const Json& choice, const std::vector<Ballot>& ballots, Verd
         }
     }
     if (!f.ok) return false;
+    if (expected < 0 || expected > kCrowd) { error = "Population invalide"; return false; }
 
     Verdict v;
     for (auto& o : known) v.votes[o.first] = 0;
     std::set<std::string> seen;
     for (auto& b : ballots) {
-        if (seen.count(b.who)) { error = "Participant en double"; return false; }
+        if (!account(b.who)) { error = "Compte invalide"; return false; }
+        if (seen.count(b.who)) { error = "Compte en double"; return false; }
         if (b.voted && !known.count(b.option)) { error = "Option inconnue"; return false; }
         if (b.points < 0) { error = "Préparation invalide"; return false; }
         seen.insert(b.who);
+        if (b.points == 0) continue;
+        ++v.participants;
         v.prepared += std::min<int64_t>(b.points, c.cap);
         if (b.voted) ++v.votes[b.option];
     }
-    v.participants = int64_t(seen.size());
-    v.target = v.participants * c.target;
+    v.target = std::max<int64_t>(1, (expected * c.turnout + 99) / 100) * c.target;
     int64_t best = 0;
     size_t winners = 0;
     for (auto& n : v.votes) {
         if (n.second > best) { best = n.second; winners = 0; v.outcome = known[n.first]; }
         if (n.second == best) ++winners;
     }
-    if (seen.empty()) { v.reason = "empty"; v.outcome = c.empty; }
+    if (v.participants == 0) { v.reason = "empty"; v.outcome = c.empty; }
     else if (v.prepared * 100 < v.target * c.percent) { v.reason = "unready"; v.outcome = c.unready; }
     else if (best == 0 || winners > 1) { v.reason = "tie"; v.outcome = c.tie; }
     else v.reason = "majority";

@@ -242,11 +242,12 @@ def check_world(data):
         check(all(o["gain"] and o["loss"] and o["repair"] for o in outcomes.values()), f'{c["id"]} : issue sans gain, perte ou réparation')
         used = {o["outcome"] for o in c["options"]} | {c["empty_outcome"], c["unready_outcome"], c["tie_outcome"]}
         check(used == set(outcomes), f'{c["id"]} : issue inconnue ou inatteignable')
-        check(1 <= c["target_per_participant"] <= c["contribution_cap"] and 0 < c["readiness_percent"] <= 100, f'{c["id"]} : seuils')
+        check(1 <= c["target_per_participant"] <= c["contribution_cap"] and 0 < c["readiness_percent"] <= 100 and 0 < c["turnout_percent"] <= 100,
+              f'{c["id"]} : seuils')
         check(not c["vote_bound_to_faction"], f'{c["id"]} : le vote doit rester libre')
         for n in (0, 1, 20, 100):
             for option in options:
-                result = resolve_choice(c, [(i, option, c["contribution_cap"]) for i in range(n)])
+                result = resolve_choice(c, [(f"compte_{i}", option, c["contribution_cap"]) for i in range(n)], n)
                 check(result["outcome"] in outcomes, f'{c["id"]} : issue invalide à {n} joueurs')
         ballot = c["ballot"]
         script = data["scripts"].get(ballot["quest_id"])

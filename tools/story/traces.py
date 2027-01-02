@@ -19,7 +19,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from .data import LEANS, ROOT, VOIES, WEEKS, StoryError, load_scripts, records, table
-from .engine import CONDITIONS, STORY_ONLY, TOGETHER, Progress, State, Story, World, matches, resolve_choice
+from .engine import CONDITIONS, CROWD, STORY_ONLY, TOGETHER, Progress, State, Story, World, matches, resolve_choice
 
 FILE = ROOT / "tests" / "story" / "traces.json"
 TOP = 60
@@ -436,9 +436,13 @@ def tale_story(row):
         return Story(records(json.loads(row["quests"]), "quests"), load_scripts(folder))
 
 
-def vote(choice, ballots):
-    result, error = attempt(resolve_choice, choice, [tuple(b) for b in ballots])
+def vote(choice, ballots, expected):
+    result, error = attempt(resolve_choice, choice, [tuple(b) for b in ballots], expected)
     return "!" + error if error else result
+
+
+def case(choice, rows, expected):
+    return {"choice": choice["id"], "ballots": rows, "expected": expected, "expect": vote(choice, rows, expected)}
 
 
 def ballots(choices, rng, count):
@@ -448,14 +452,15 @@ def ballots(choices, rng, count):
         names, cap = [o["id"] for o in choice["options"]], choice["contribution_cap"]
         rows = [[f"p{i}", rng.choice([*names, None]), rng.choice((0, 1, 2, cap, cap + 95, choice["target_per_participant"]))] for i in range((0, 1, 2, 3, 5, 9, 2, 3)[n % 8])]
         if n % 8 == 7:
-            rows.append(([rows[0][0], names[0], 1], ["x", "option_absente", 1], ["x", None, -1], ["x", "option_absente", -1])[n // 8 % 4])
-        out.append({"choice": choice["id"], "ballots": rows, "expect": vote(choice, rows)})
-    for choice in choices.values():  # juste au seuil, puis un point en dessous
-        share = choice["target_per_participant"] * choice["readiness_percent"]
+            rows.append(([rows[0][0], names[0], 1], ["x", "option_absente", 1], ["x", None, -1], ["X", "option_absente", -1], ["", None, 1], ["é", None, 1], ["x" * 65, None, 1])[n // 8 % 7])
+        out.append(case(choice, rows, rng.choice((0, 1, 4, 5, len(rows), 4 * len(rows), 12, 40, 400))))
+    for choice in choices.values():  # juste au seuil, puis un point en dessous ; et les deux bouts de la population
+        cap, share = choice["contribution_cap"], choice["target_per_participant"] * choice["readiness_percent"]
         size = next(n for n in range(1, 101) if n * share % 100 == 0)
         for need in (size * share // 100, size * share // 100 - 1):
-            rows = [[f"p{i}", choice["options"][0]["id"], max(0, min(choice["contribution_cap"], need - i * choice["contribution_cap"]))] for i in range(size)]
-            out.append({"choice": choice["id"], "ballots": rows, "expect": vote(choice, rows)})
+            rows = [[f"p{i}", choice["options"][0]["id"], max(0, min(cap, need - i * cap))] for i in range(size)]
+            out.append(case(choice, rows, size * 100 // choice["turnout_percent"]))
+        out += [case(choice, [["p0", choice["options"][0]["id"], cap]], expected) for expected in (CROWD, CROWD + 1, -1)]
     return out
 
 
@@ -509,7 +514,7 @@ def verify(story, choices, data):
     seen = set()
     bad = [gap for t in data["traces"] if (gap := replay(story, t, seen))] or gaps(story, seen)
     bad += [gap for row in data["tales"] for t in row["traces"] if (gap := replay(tale_story(row), t, set()))]
-    bad += [f'vote {n} : {v["choice"]}' for n, v in enumerate(data["votes"], 1) if vote(choices[v["choice"]], v["ballots"]) != v["expect"]]
+    bad += [f'vote {n} : {v["choice"]}' for n, v in enumerate(data["votes"], 1) if vote(choices[v["choice"]], v["ballots"], v["expected"]) != v["expect"]]
     return bad + [f'données {n} : {b["error"]}' for n, b in enumerate(data["broken"]) if (read_folder(b["files"]) or "") != b["error"]]
 
 

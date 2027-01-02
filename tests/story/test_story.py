@@ -1,4 +1,5 @@
 import copy
+import random
 import unittest
 from dataclasses import replace
 
@@ -565,42 +566,81 @@ class Autorite(unittest.TestCase):
 class Tempete(unittest.TestCase):
     storm = DATA["choices"]["storm_of_oaths"]
 
-    def vote(self, *ballots):
-        result = resolve_choice(self.storm, ballots)
+    def vote(self, *ballots, expected=None):
+        result = resolve_choice(self.storm, ballots, len(ballots) if expected is None else expected)
         return result["outcome"], result["reason"]
 
     def test_les_quatre_sorts_du_quartier(self):
         self.assertEqual(self.vote(("a", "hold_anchor", 3)), ("district_saved", "majority"))
         self.assertEqual(self.vote(("a", "ask_titan", 3)), ("district_moved", "majority"))
         self.assertEqual(self.vote(("a", "open_way", 3)), ("district_deep_port", "majority"))
-        self.assertEqual(self.vote(("a", "open_way", 0)), ("district_flooded", "unready"))
+        self.assertEqual(self.vote(("a", "open_way", 1)), ("district_flooded", "unready"))
 
     def test_serveur_vide_egalite_et_abstention(self):
         self.assertEqual(self.vote(), ("district_saved", "empty"))
         self.assertEqual(self.vote(("a", "hold_anchor", 3), ("b", "open_way", 3)), ("district_moved", "tie"))
         self.assertEqual(self.vote(("a", None, 3)), ("district_moved", "tie"))
+        seule = self.storm | {"options": self.storm["options"][:1]}
+        self.assertEqual(resolve_choice(seule, [("a", None, 3)], 1)["reason"], "tie")  # une option seule ne gagne pas sans une voix
+        # Qui s'abstient prépare la ville comme les autres, et laisse les autres trancher.
+        self.assertEqual(self.vote(("a", "open_way", 1), *((f"p{i}", None, 3) for i in range(9))), ("district_deep_port", "majority"))
 
     def test_seuil_exact(self):
-        # Cinq personnes, objectif 15, seuil 60 % : 9 suffit, 8 non.
-        neuf = [(i, "open_way", 3 if i < 3 else 0) for i in range(5)]
-        self.assertEqual(self.vote(*neuf)[1], "majority")
-        neuf[0] = (0, "open_way", 2)
-        self.assertEqual(self.vote(*neuf)[1], "unready")
+        # Vingt comptes actifs, un quart attendu : objectif 15, seuil 60 %. 9 points suffisent, 8 non.
+        neuf = [("a", "open_way", 5), ("b", "open_way", 4)]
+        self.assertEqual(self.vote(*neuf, expected=20)[1], "majority")
+        self.assertEqual(self.vote(*neuf, expected=21)[1], "unready")  # un sixième compte attendu : objectif 18, il en faut 11
+        neuf[1] = ("b", "open_way", 3)
+        self.assertEqual(self.vote(*neuf, expected=20)[1], "unready")
+        # Un serveur où personne n'a joué de la semaine garde l'objectif d'une personne.
+        self.assertEqual([self.vote(("a", "open_way", n), expected=0)[1] for n in (1, 2)], ["unready", "majority"])
 
     def test_jouer_beaucoup_ne_donne_pas_plus_de_voix(self):
-        votes = [("acharné", "open_way", 10_000), ("b", "hold_anchor", 3), ("c", "hold_anchor", 3)]
+        votes = [("acharne", "open_way", 10_000), ("b", "hold_anchor", 3), ("c", "hold_anchor", 3)]
         self.assertEqual(self.vote(*votes), ("district_saved", "majority"))
-        self.assertEqual(resolve_choice(self.storm, votes)["prepared"], 11)
+        self.assertEqual(resolve_choice(self.storm, votes, 3)["prepared"], 11)
+
+    def test_quelques_personnes_ne_decident_pas_pour_une_grande_ville(self):
+        self.assertEqual(self.vote(("a", "open_way", 5), expected=5_000), ("district_flooded", "unready"))
+        foule = [(f"p{i}", "open_way", 5) for i in range(450)]
+        self.assertEqual(self.vote(*foule, expected=5_000)[1], "majority")
+        self.assertEqual(self.vote(*foule[1:], expected=5_000)[1], "unready")
+        self.assertEqual(self.vote(("a", "open_way", 2), expected=4), ("district_deep_port", "majority"))  # et un petit serveur réussit
+
+    def test_un_compte_de_plus_ne_nuit_jamais(self):
+        """Ni un compte vide, ni quelqu'un qui vient seulement voter ne rend la ville moins prête."""
+        ville = [(f"p{i}", "hold_anchor", 3) for i in range(59)]
+        base = resolve_choice(self.storm, ville, 100)
+        self.assertEqual((base["outcome"], base["reason"]), ("district_saved", "majority"))
+        vides = [(f"vide-{i}", ("open_way", None)[i % 2], 0) for i in range(500)]
+        self.assertEqual(resolve_choice(self.storm, ville + vides, 100), base)
+        self.assertEqual(resolve_choice(self.storm, vides, 100)["reason"], "empty")
+        rng = random.Random(12)
+        for _ in range(300):
+            expected, votes = rng.randrange(60), [(f"p{i}", "hold_anchor", rng.randrange(7)) for i in range(rng.randrange(12))]
+            before = resolve_choice(self.storm, votes, expected)
+            after = resolve_choice(self.storm, [*votes, ("nouveau", "hold_anchor", rng.randrange(7))], expected)
+            self.assertEqual(before["target"], after["target"])
+            self.assertGreaterEqual(after["prepared"], before["prepared"])
+            if before["reason"] == "majority":
+                self.assertEqual(after["reason"], "majority", (expected, votes))
 
     def test_l_ordre_des_bulletins_ne_change_rien(self):
-        votes = [(i, ("hold_anchor", "ask_titan", "open_way")[i % 3 if i < 99 else 1], i % 6) for i in range(100)]
-        self.assertEqual(resolve_choice(self.storm, votes), resolve_choice(self.storm, votes[::-1]))
+        votes = [(f"p{i}", ("hold_anchor", "ask_titan", "open_way")[i % 3 if i < 99 else 1], i % 6) for i in range(100)]
+        self.assertEqual(resolve_choice(self.storm, votes, 100), resolve_choice(self.storm, votes[::-1], 100))
 
     def test_bulletins_invalides(self):
-        for ballots in ([("a", "hold_anchor", 1)] * 2, [("a", "autre", 1)],
-                        [("a", None, -1)], [("a", None, True)], [("a", None, 1.5)]):
-            with self.assertRaises(StoryError):
-                resolve_choice(self.storm, ballots)
+        for ballots, reason in (([("a", "hold_anchor", 1)] * 2, "Compte en double"), ([("a", "hold_anchor", 0), ("a", None, 1)], "Compte en double"),
+                                ([("a", "autre", 1)], "Option inconnue"), ([("a", "autre", 0)], "Option inconnue"),
+                                ([("a", None, -1)], "Préparation invalide"), ([("a", None, True)], "Préparation invalide"), ([("a", None, 1.5)], "Préparation invalide"),
+                                *(([(who, None, 1)], "Compte invalide") for who in ("Ana", "", "a b", "é", "x" * 65, None, 7, True, "ana\n", "compte/perso"))):
+            with self.assertRaises(StoryError) as refus:
+                resolve_choice(self.storm, ballots, 1)
+            self.assertEqual(str(refus.exception), reason, ballots)
+        for expected in (-1, True, 2.0, None, 1_000_000_001):
+            with self.assertRaises(StoryError) as refus:
+                resolve_choice(self.storm, [], expected)
+            self.assertEqual(str(refus.exception), "Population invalide")
 
 
 if __name__ == "__main__":

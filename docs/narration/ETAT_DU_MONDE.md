@@ -112,13 +112,13 @@ La sauvegarde persistante attend que le jeu soit assez complet. Voici ce qu'elle
 
 **Par personnage** : voie, conviction, marqueurs de choix, quêtes finies, étape en cours avec son compteur, clés de récompense déjà versées, missions rendues avec leur semaine et leur réponse, ruines lues, scènes de croisement entendues.
 
-**Par serveur** : les compteurs de `world_state.json`, les bulletins de chaque choix, l'issue retenue et sa date, l'avancement des réparations, l'arc en cours, la graine du tableau et les tableaux déjà affichés.
+**Par serveur** : les compteurs de `world_state.json`, les bulletins de chaque choix et le nombre de comptes actifs à l'ouverture, l'issue retenue et sa date, l'avancement des réparations, l'arc en cours, la graine du tableau et les tableaux déjà affichés.
 
 **Règles à respecter le jour venu**
 
 1. Un personnage alimente un compteur une seule fois par quête, avec la même clé que sa récompense.
 2. La récompense et la contribution au monde sont validées dans la même transaction.
-3. Un bulletin se remplace jusqu'à la clôture. La clôture est unique et rejouable après une panne avec le même résultat.
+3. Un compte a un seul bulletin : le dernier déposé avant la clôture compte. La clôture est unique et rejouable après une panne avec le même résultat.
 4. L'issue d'un choix est un fait historique. On ajoute des réparations, on ne réécrit pas l'issue.
 5. Un arrivant tardif joue les scènes passées en chronique, sans modifier le monde.
 
@@ -126,14 +126,20 @@ En attendant, une session de prototype peut garder l'état en mémoire et montre
 
 ## Choix du serveur
 
-`resolve_choice` reçoit un bulletin par participant : son option, ou aucune, et ses points de préparation.
+`resolve_choice` reçoit un bulletin par compte (son option ou aucune, et ses points de préparation) et `expected`, le nombre de comptes actifs.
 
-1. Personne n'a participé : issue de serveur vide.
-2. Chaque préparation est plafonnée à 5. L'objectif est de 3 par participant. Sous 60 % de l'objectif : issue de ville mal préparée.
-3. Sinon, l'option la plus votée l'emporte, une voix par personne.
-4. Égalité ou abstention générale : issue d'égalité.
+1. Personne n'a rien préparé : issue de serveur vide.
+2. On attend un quart des comptes actifs (`turnout_percent`), au moins un, et 3 points de chacun. Chaque préparation est plafonnée à 5. Sous 60 % de cet objectif : issue de ville mal préparée.
+3. Sinon, l'option la plus votée l'emporte, une voix par compte.
+4. Égalité ou abstention générale : issue d'égalité. Qui s'abstient prépare la ville comme les autres, et laisse les autres trancher.
 
-L'objectif suit le nombre de participants, donc un petit serveur peut réussir. Ces nombres sont des hypothèses à régler en test avec de vrais joueurs. L'identité unique d'un votant, compte ou personnage, reste à décider avec l'anti-triche.
+Ce que le serveur doit lui donner :
+
+- **Un bulletin par compte**, jamais par personnage. Les personnages d'un même compte partagent leur bulletin : le dernier déposé avant la clôture compte, et leurs points s'ajoutent sous le même plafond. Un compte s'écrit en minuscules, chiffres, tirets et soulignés, et d'une seule façon.
+- **Les points.** Arriver à l'étape du vote en vaut un. Chaque quête ou mission finie pendant l'événement en vaut un de plus.
+- **Les comptes actifs**, relevés une seule fois, à l'ouverture du vote : ceux qui ont fini une quête ou une mission dans les sept jours précédents.
+
+L'objectif vient des comptes actifs et non des bulletins. Une personne de plus ne rend donc jamais la ville moins prête, même si elle vient seulement voter, et un compte qui n'a rien préparé ne change rien. Un petit serveur peut réussir, et quelques personnes ne décident pas pour une grande ville. Ces nombres sont des hypothèses à régler en test avec de vrais joueurs.
 
 ## Vérifier
 

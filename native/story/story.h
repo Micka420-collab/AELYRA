@@ -149,14 +149,15 @@ private:
     StoryRow row(const StoryQuest& quest, const StoryState& state, const StoryWorld& world) const;
 };
 
-struct Ballot { std::string who, option; bool voted = false; int64_t points = 0; };  // voted faux : abstention
+struct Ballot { std::string who, option; bool voted = false; int64_t points = 0; };  // who : le compte, jamais le personnage ; voted faux : abstention
 struct Verdict {
     std::string outcome, reason;  // reason : empty, unready, tie ou majority
     std::map<std::string, int64_t> votes;
-    int64_t prepared = 0, target = 0, participants = 0;
+    int64_t prepared = 0, target = 0, participants = 0;  // participants : comptes qui ont préparé quelque chose
 };
 
 // Tranche un choix de server_choices.json. Mêmes bulletins, même résultat, quel que soit leur ordre.
-bool resolve_choice(const Json& choice, const std::vector<Ballot>& ballots, Verdict& out, std::string& error);
+// `expected` est le nombre de comptes actifs relevé à l'ouverture du vote. L'objectif en vient : un bulletin de plus ne rend jamais la ville moins prête.
+bool resolve_choice(const Json& choice, const std::vector<Ballot>& ballots, int64_t expected, Verdict& out, std::string& error);
 
 }  // namespace aelyra

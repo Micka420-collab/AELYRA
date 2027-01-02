@@ -17,7 +17,7 @@ REFUS = {"Quête inconnue", "Quête déjà terminée", "Quête déjà commencée
          "Le serveur n'a pas encore tranché", "Cette quête suit un autre choix", "Quête non commencée", "Quête en pause : elle appartient à une autre voie",
          "Étape déjà franchie ou pas encore atteinte", "Étape refermée : le monde a changé", "Action déjà comptée ou pas encore attendue", "Équipe trop petite",
          "Choix indisponible", "Cette étape n'attend aucun choix", "Voie ou conviction inconnue"}
-VOTES = {"Participant en double", "Option inconnue", "Préparation invalide"}
+VOTES = {"Compte en double", "Compte invalide", "Population invalide", "Option inconnue", "Préparation invalide"}
 FLAGS = "-std=c++17 -O1 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror -fno-exceptions -fno-rtti".split()
 
 

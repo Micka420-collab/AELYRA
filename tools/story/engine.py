@@ -7,6 +7,7 @@ même quand une commande est refusée.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, replace
 from types import MappingProxyType
 
@@ -15,6 +16,9 @@ from .data import LEANS, VOIES, WEEKS, StoryError, load_scripts, table
 CONDITIONS = ("voie", "lean", "outcome", "not_outcome", "undecided", "flag", "not_flag")
 # Étapes qu'une quête à plusieurs refuse à une équipe trop petite. On parle et on fouille à son rythme.
 TOGETHER = ("fight", "dungeon", "defend")
+# Un compte s'écrit d'une seule façon : deux écritures du même nom ne font jamais deux voix.
+ACCOUNT = re.compile(r"[a-z0-9_-]{1,64}")
+CROWD = 1_000_000_000  # au-delà, le nombre d'habitants est une erreur et non une foule
 STORY_ONLY = "Pour l'histoire seulement : une quête jumelle a déjà payé"  # raison d'une ligne du journal sans récompense
 
 
@@ -265,28 +269,37 @@ def _add(world, delta):
     return tuple(sorted(out.items()))
 
 
-def resolve_choice(choice, ballots):
-    """Tranche un choix de serveur. Fonction pure : mêmes bulletins, même résultat.
+def resolve_choice(choice, ballots, expected):
+    """Tranche un choix de serveur. Fonction pure : mêmes bulletins, même résultat, quel que soit leur ordre.
 
-    `ballots` contient des triplets (participant, option ou None, préparation).
-    Une personne compte pour une voix. Sa préparation est plafonnée et ne sert
-    qu'à savoir si la ville était prête, jamais à peser plus lourd dans le vote.
+    `ballots` contient des triplets (compte, option ou None, préparation), et `expected` le nombre de comptes
+    actifs relevé à l'ouverture du vote. Un compte vaut une voix. Sa préparation est plafonnée et ne sert qu'à
+    savoir si la ville était prête, jamais à peser plus lourd dans le vote. L'objectif vient de `expected` et non
+    des bulletins : un bulletin de plus ne rend jamais la ville moins prête, et un compte qui n'a rien préparé
+    ne change rien.
     """
+    if type(expected) is not int or not 0 <= expected <= CROWD:
+        raise StoryError("Population invalide")
     known = {o["id"]: o for o in choice["options"]}
-    votes, prepared, seen = dict.fromkeys(known, 0), 0, set()
+    votes, prepared, seen, here = dict.fromkeys(known, 0), 0, set(), 0
     for who, option, points in ballots:
+        if not isinstance(who, str) or not ACCOUNT.fullmatch(who):
+            raise StoryError("Compte invalide")
         if who in seen:
-            raise StoryError("Participant en double")
+            raise StoryError("Compte en double")
         if option is not None and option not in known:
             raise StoryError("Option inconnue")
         if type(points) is not int or points < 0:
             raise StoryError("Préparation invalide")
         seen.add(who)
+        if not points:
+            continue
+        here += 1
         prepared += min(points, choice["contribution_cap"])
         if option is not None:
             votes[option] += 1
-    target = len(seen) * choice["target_per_participant"]
-    if not seen:
+    target = max(1, -(-expected * choice["turnout_percent"] // 100)) * choice["target_per_participant"]
+    if not here:
         reason, outcome = "empty", choice["empty_outcome"]
     elif prepared * 100 < target * choice["readiness_percent"]:
         reason, outcome = "unready", choice["unready_outcome"]
@@ -298,4 +311,4 @@ def resolve_choice(choice, ballots):
         else:
             reason, outcome = "majority", known[winners[0]]["outcome"]
     return {"outcome": outcome, "reason": reason, "votes": votes,
-            "prepared": prepared, "target": target, "participants": len(seen)}
+            "prepared": prepared, "target": target, "participants": here}
