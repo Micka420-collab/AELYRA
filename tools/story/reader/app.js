@@ -262,7 +262,7 @@
 
   /* Le départ : qui l'on est, puis qui tient la corde. Ce sont les textes de l'écran du jeu. */
   function startView() {
-    const cards = (rows, pick) => h('div', { class: 'cards' }, rows.map(r => h('button', { type: 'button', style: `--c:${TINTS[r.id]}`, onclick: () => pick(r.id) }, h('b', {}, r.name), h('small', {}, r.at), h('em', {}, say(r.line)), r.story && h('span', {}, say(r.story)))));
+    const cards = (rows, pick) => h('div', { class: rows.length === 5 ? 'cards five' : 'cards' }, rows.map(r => h('button', { type: 'button', style: `--c:${TINTS[r.id]}`, onclick: () => pick(r.id) }, h('b', {}, r.name), h('small', {}, r.at), h('em', {}, say(r.line)), r.story && h('span', {}, say(r.story)))));
     const choose = id => { hero = id; render(); top(); };
     if (hero) return [h('h1', {}, D.start.title), h('p', { class: 'lead' }, say(heroes.find(r => r.id === hero).past)), h('p', {}, say(D.start.hint)), cards(guides, begin), h('div', { class: 'row' }, button('Revenir aux cinq héros', () => choose(null), 'plain'))];
     return [h('h1', {}, 'Une année à Oréa'), h('p', { class: 'lead' }, 'Cinquante-deux semaines d’histoire, avec tes choix et leurs conséquences. D’abord, qui es-tu ?'), cards(heroes, choose),
