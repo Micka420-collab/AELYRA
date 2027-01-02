@@ -71,6 +71,9 @@ MANIERES: dict[str, Maniere] = {
     # Une vièle : l'archet change de sens, la corde ne se tait jamais tout à fait.
     'viele': Articulee('viele', ('mf_lisse',), ('alto_iowa',), attaque=0.070, relache=0.14, vibrato=(17.0, 5.6, 0.20), prise=-16.0, dynamique=15.0, brillance=(2600.0, 16000.0),
                        taille=(0.0, 0.0), grave=0.72, detache=0.024, fond=-10.0, coup=0.020, doigt=(0.020, 0.0015), justesse=4.0, souffle=0.6, grain=(-27.0, 0.024, 5.0)),
+    # Quelqu'un qui siffle en marchant, un peu faux. Il glisse d'une note à l'autre, et l'attrape toujours par en dessous.
+    'siffleur': Articulee('siffle', ('droit',), ('siffle',), attaque=0.045, relache=0.09, vibrato=(20.0, 5.8, 0.30), prise=-70.0, dynamique=9.0, brillance=(3600.0, 12000.0),
+                          taille=(0.0, 0.0), grave=0.72, detache=0.045, fond=-34.0, coup=0.024, doigt=(0.048, 0.004), justesse=24.0, souffle=1.6, grain=(-32.0, 0.024, 2.0)),
     # Le chœur entier : quinze personnes, chaque note va aux hommes ou aux femmes selon sa hauteur.
     'grand_choeur': Maniere('choeur', ('ou', 'a'), FEMMES + HOMMES, effectif=12, attaque=0.30, relache=0.60, ouverture=(0.40, 0.75), vibrato=(20.0, 5.3, 0.6), prise=-30.0, largeur=0.85, taille=(0.0, 0.03), partage=59.5, voile=4.0),
     'grand_choeur_ou': Maniere('choeur', ('ou',), FEMMES + HOMMES, effectif=12, attaque=0.35, relache=0.70, vibrato=(16.0, 5.2, 0.7), prise=-25.0, largeur=0.85, taille=(0.0, 0.03), partage=59.5, voile=2.0),

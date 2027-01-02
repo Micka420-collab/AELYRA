@@ -14,7 +14,7 @@ constexpr double kTrailGrade = 0.85;  // un sentier peut grimper en escalier, ma
 
 const char* const kStages[] = {"Carapace", "Érosion large", "Érosion fine", "Zones", "Gouffres et seuils", "Lieux",
                                "Rivières et lacs", "Chemins", "Sol", "Portails et terrains", "Ruines et villages", "Donjons",
-                               "Faune et monstres", "Trouvailles", "Lieux-dits", "Preuves"};
+                               "Faune et monstres", "Trouvailles", "Lieux-dits", "Meutes de nuit", "Preuves"};
 
 // Écrit dans `d` la distance à une ligne, et appelle `keep` quand un nœud se rapproche.
 template <class F>
@@ -89,6 +89,7 @@ void World::run_stage(int stage) {
         case 12: stage_life(); break;
         case 13: stage_finds(); break;
         case 14: stage_names(); break;
+        case 15: stage_night(); break;
         default: stage_proofs(); break;
     }
 }

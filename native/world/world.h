@@ -4,6 +4,7 @@
 #include <string>
 #include <vector>
 
+#include "../night/night.h"
 #include "anatomy.h"
 #include "dungeon.h"
 #include "hull.h"
@@ -100,6 +101,10 @@ struct Species {
 struct Beast { V2 p; int species = 0; uint8_t variant = 0; int8_t strain_a = -1, strain_b = -1; float yaw = 0; };
 struct Herd { std::string id; int zone = 0, species = 0; V2 graze, drink, rest; double r = 20; std::vector<Beast> beasts; };
 struct Camp { std::string id, kind, ruin; int zone = 0; V2 p; double r = 12; std::vector<Beast> beasts; std::vector<V2> loop; };
+// Une meute de nuit, et le chemin fermé qu'elle suit au sol, en file. `level` : celui du lieu. `beside` : le lieu-dit le plus proche.
+struct Pack { std::string id, beside; int zone = 0, level = 1; double length = 0; std::vector<V3> loop; };
+// Une bête de meute dehors à un instant : sa meute, sa place dans la file, et la dureté de la nuit, d'une à trois lunes.
+struct Prowler { int pack = 0, den = 0, moons = 0; night::Step step; };
 // Un lieu habité : maisons, étals, lampes, pontons. `variant` distingue les quatre visages des Vannes-Basses.
 struct Town { std::string id, variant; int zone = 0; V2 p; double r = 0; std::vector<Piece> pieces; };
 // Entrée d'un donjon : `p` est le seuil, le corps du portail s'enfonce dans la direction `yaw`.
@@ -159,6 +164,10 @@ struct Recipe {
     std::vector<Roamer> roamers;
     double walk_speed = 5.5, safe_margin = 45, road_margin = 16, arch_margin = 40, guard_share = 0.8;
     struct Tier { std::string id, name, where; double sites = 0, share = 0, hint = 30; std::vector<std::string> items; std::vector<std::pair<int, std::vector<std::string>>> by_zone; };
+    night::Night nights;                            // les règles de la nuit : les mêmes que sur le serveur
+    struct Prowl { bool packs = false; double sight = 0, leash = 0; };   // jusqu'où la meute d'une zone flaire et poursuit, au pire
+    std::vector<Prowl> prowls;                      // même ordre que zones
+    struct Trails { double per_km2 = 0, loop_lo = 220, loop_hi = 560, camp_gap = 12, rift_gap = 30, wall_gap = 1.5; int least = 0; } trails;
     std::vector<Tier> tiers;
     struct Ore { std::string id, name, kind, habitat; double per_km2 = 0; std::vector<int> zones; };
     std::vector<Ore> ores;
@@ -263,6 +272,7 @@ public:
     std::vector<Dungeon> dungeons;
     std::vector<Herd> herds;
     std::vector<Camp> camps;
+    std::vector<Pack> packs;                 // meutes de nuit
     std::vector<Find> finds;
     std::vector<Node> nodes;
     std::vector<Subarea> subareas;
@@ -289,7 +299,9 @@ public:
     std::vector<std::string> unbuilt() const;
     // Les promesses qu'un belvédère ne tient pas : hors du cadre, ou cachées par le relief, un volume ou un bâtiment.
     std::vector<std::string> hidden(const Vista& v) const;
-    uint64_t fingerprint() const;
+    uint64_t fingerprint() const;            // le jour, sans les meutes
+    uint64_t night_fingerprint() const;      // les meutes seules
+    std::vector<Prowler> prowlers(night::Ms t) const;   // qui marche à cette heure du serveur, et où, avant tout combat
     bool all_checks_pass() const;
 
 private:
@@ -302,6 +314,9 @@ private:
     void stage_life();
     void stage_finds();
     void stage_names();
+    struct Tracks;                                       // night.cpp : où une meute peut passer, et le tour qu'elle y fait
+    void stage_night();
+    void prove_night();
     void stage_dungeons();
     void stage_proofs();
     void survey();                                       // cartes de distance et temps de marche

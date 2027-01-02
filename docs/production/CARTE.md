@@ -17,7 +17,7 @@ Oréa, les terres autour d'elle, les quatre Titans qui marchent et leurs villes 
 | Les plantes et ce qu'elles aiment ; le chêne du Pont coupé | Les forêts |
 | L'arche du Pont coupé, dans l'axe du pont | Les autres moitiés d'arches, près du lieu demandé |
 
-Une graine qui rate une preuve est refusée avec le nom de la preuve et l'endroit. La graine du jeu est 813, d'empreinte `baadc1720a60d36d` pour Oréa et `50e8c3aabfa3fc93` pour les terres autour. Un essai compare ces deux nombres : la carte ne change jamais sans qu'on le veuille. Quand on le veut, l'empreinte se change ici et dans `tests/world/test_scene.py`, et les fils qui s'appuient sur la carte sont prévenus.
+Une graine qui rate une preuve est refusée avec le nom de la preuve et l'endroit. La graine du jeu est 813, d'empreinte `baadc1720a60d36d` pour Oréa, `60003a4bed1c714b` pour les chemins de ses meutes de nuit et `50e8c3aabfa3fc93` pour les terres autour. Des essais comparent ces trois nombres : la carte ne change jamais sans qu'on le veuille. Quand on le veut, l'empreinte se change ici et dans `tests/world/test_scene.py` ou `test_night.py`, et les fils qui s'appuient sur la carte sont prévenus. Le jour et la nuit ont chacun la leur : déplacer une meute ne change rien au reste.
 
 ## La vue de l'image du README
 
@@ -50,7 +50,7 @@ Trente-cinq couleurs ont été mesurées dans l'image. Elles serviront à la lum
 | `flights`, `bridges` | Une volée de marches ou une passerelle entre deux points |
 | `trees`, `reserve`, `lanes` | Un arbre choisi, une place à garder vide, un passage à prouver. L'altitude d'un point de `lanes` est un nombre, ou `"ground"` : celle du sol |
 
-Une clé inconnue, un chemin mal écrit, une espèce absente, un intervalle à l'envers ou un nombre démesuré sont refusés avec leur nom : une faute de frappe n'efface plus une rue. C'est vrai des onze tables de la carte (`orea`, `upper_city`, `population`, `finds`, `names`, `flora`, `biomes`, `mannequins`, `ronde`, `cities`, `land`), à tous les niveaux : deux essais mettent 1e300 à la place de chaque sorte de nombre, puis une clé de trop dans chaque sorte d'objet. Ce qui est bien écrit mais ne donne rien (une rue sans maison, un quai qui n'en rejoint pas un autre) est refusé par la preuve `upper_city_whole`.
+Une clé inconnue, un chemin mal écrit, une espèce absente, un intervalle à l'envers ou un nombre démesuré sont refusés avec leur nom : une faute de frappe n'efface plus une rue. C'est vrai des onze tables de la carte (`orea`, `upper_city`, `population`, `finds`, `names`, `flora`, `biomes`, `mannequins`, `ronde`, `cities`, `land`), à tous les niveaux : deux essais mettent 1e300 à la place de chaque sorte de nombre, puis une clé de trop dans chaque sorte d'objet. La section `map` de `night.json`, qui règle les chemins des meutes, est tenue aux mêmes refus. Ce qui est bien écrit mais ne donne rien (une rue sans maison, un quai qui n'en rejoint pas un autre) est refusé par la preuve `upper_city_whole`.
 
 Quinze modules de bâti (`kit_city.cpp`) ont chacun deux niveaux de détail. Près des yeux, toute la ville haute compterait 2,4 millions de triangles ; de loin, 0,29 million. Une scène n'affiche le détail proche qu'autour du joueur.
 
@@ -84,7 +84,7 @@ Sur la tête et le cou, le sol d'une ruine reste de la peau : la mousse n'y tien
 
 | Fichier | Contenu |
 |---|---|
-| `world.json` | Zones, lieux, chemins, arches, ruines, bêtes, cascades, yeux du Titan, belvédères, donjons |
+| `world.json` | Zones, lieux, chemins, arches, ruines, bêtes, meutes de nuit et leurs chemins, cascades, yeux du Titan, belvédères, donjons |
 | `height_low.r16`, `surface_low.rgba8x2` | **À importer comme paysage** : la nappe du dessous et ses huit matières |
 | `SM_titan_skin.glb` | La peau. Couleur : corne, minéral, mousse, plis. Second jeu de coordonnées : ombre propre, et 1 là où l'on marche |
 | `SM_titan_ground.glb` | Le sol posé sur la peau, au pas de 2 m. Matières dans la couleur et les deux jeux de coordonnées |
@@ -108,6 +108,10 @@ Sur la tête et le cou, le sol d'une ruine reste de la peau : la mousse n'y tien
 | `vistas_open` | De chaque belvédère, on voit ce qu'il promet |
 | `arches` | Chaque portail s'atteint à pied, ses deux pieds au sol, dans la bonne zone, loin des seuils de combat |
 | `dungeons_finishable` | Chaque donjon se termine, et la salle du gardien laisse à l'arène tout son rayon une fois les murs posés (86 cm de chaque côté) : 9 cases de 4 m jusqu'à 17 m de rayon, 11 jusqu'à 20 m |
+| `night_everywhere` | Chaque zone dangereuse a ses meutes de nuit |
+| `night_roads`, `night_safe` | Depuis une grande route, un portail, un seuil ou une halte, aucune meute ne flaire personne, même la nuit la plus dure ; une bête lancée sur quelqu'un renonce avant d'atteindre une zone sûre |
+| `night_walked`, `night_apart` | La file entière suit son chemin dans les deux sens sans tomber, buter ni se marcher dessus ; une meute ne se mêle ni à une autre ni aux bêtes du jour |
+| `night_pvp` | À toute heure, les zones entre joueurs restent les plus dangereuses |
 | `ronde_*` | Les quatre Titans bouclent leur tour à l'heure sans jamais se toucher. `ronde_real_width` compte les terrasses, les toits et les pontons (`reach_m`, `broad_m` et `tip_m` dans `ronde.json`) : 33 m restent libres au plus serré |
 | `skin_smooth` | La peau livrée au moteur ne garde aucun pli. Mesurée avec `--out` seulement, parce que la tisser prend trois secondes ; un seul pli, et rien n'est livré |
 

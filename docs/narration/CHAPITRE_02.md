@@ -31,11 +31,12 @@ Depuis l’arrêt, les noms écrits glissent. L’encre quitte les bornes, les a
 - *Récit* : Une gourde brodée, accrochée à une branche. Le fil a gardé la place des lettres. Pas les lettres.
 - *Récit* : Une balise de caravane. Les noms ont coulé le long du poteau, jusqu’à terre, et la terre les a bus.
 
-**3. Vérifier ton propre nom**
+**3. Relire tout ce qui porte un nom, à commencer par le tien**
 
-- *Récit* *(Toumandre)* : Ton nom est gravé près de la garde de ta lame. Les lettres penchent, toutes ensemble, comme des gens qui écoutent.
-- *Récit* *(Voltebrise)* : Le vent vient du large. L’encre, elle, va vers le large. Pour une fois, ce n’est pas lui qui pousse.
-- *Récit* *(Arpemonde)* : Tes plans tiennent bon. Ta famille dessinait à la pointe sèche, sans encre. Quelqu’un, chez toi, savait.
+- *Récit* : Ton nom, tu l’as écrit toi-même sur la borne, au fusain. Il est encore là. Il penche, comme quelqu’un qui écoute.
+- **Toumandre** *(avec Toumandre)* : C’est la lettre qui m’a demandé de t’attendre. « Nous serons deux. » … Il y avait une signature. Énorme, je crois.
+- **Voltebrise** *(avec Voltebrise)* : On m’a écrit, pour toi. « Nous serons deux. » En dessous, l’encre s’en va vers le large. Et ce n’est pas le vent qui pousse.
+- **Arpemonde** *(avec Arpemonde)* : La lettre qui m’envoyait te chercher. « Nous serons deux. » J’ai recompté, le soir de la fête. Un. J’ai cru que je comptais mal.
 
 **4. Écarter les acariens qui mangent l’encre** (× 3)
 
@@ -74,9 +75,9 @@ Les noms d’Oréa descendent dans la Galerie des Murmures. Trois portes en gard
 **3. Traverser la salle des prénoms**
 
 - *Récit* : Il neige. Ce sont des prénoms, minuscules. Ils tombent du plafond et fondent sur ta manche.
-- *Récit* *(Toumandre)* : Un flocon se pose sur ta garde. « Veillandin, présent. » Il fond avant que tu répondes.
-- *Récit* *(Voltebrise)* : Ils tombent en mesure. Quelqu’un, là-haut, les chantait avant de les lâcher.
-- *Récit* *(Arpemonde)* : Plusieurs portent ton nom de famille. Tu tends la main. Ils font un détour.
+- **Toumandre** *(avec Toumandre)* : « Veillandin, présent. » C’est un garde qui répond à l’appel. … Présent, Veillandin.
+- **Voltebrise** *(avec Voltebrise)* : Ils tombent en mesure. Quelqu’un, là-haut, les chante avant de les lâcher. … On dirait une berceuse.
+- **Arpemonde** *(avec Arpemonde)* : Trois sont de ma famille. J’ai tendu la main, ils ont fait un détour. Nous avons toujours fait des détours.
 
 **4. Éclairer la porte sans serrure**
 
@@ -334,6 +335,7 @@ Au pied de l’échelle des Dessous, un garde au casque rouge attend. Lampyrelle
 
 - **Renversine** : Assieds-toi, c’est payé. Ne me demande pas par qui. Ici, c’est toujours déjà payé.
 - **Renversine** : Je sers dans cette salle depuis six ans. Et ce matin, au réveil, une question toute bête : qui m’a embauchée ?
+- **Renversine** : Le soir de la fête, j’étais sur le quai avec un plateau plein. Trois personnes m’ont tendu une pièce. Aucune ne savait plus à qui.
 
 **2. Lire l’ardoise derrière le comptoir**
 

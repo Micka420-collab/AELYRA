@@ -9,9 +9,11 @@
 from __future__ import annotations
 
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -29,16 +31,16 @@ TABLES = {
     "zones": "zones.json", "creatures": "creatures.json", "combat": "creature_combat.json", "mounts": "mounts.json",
     "plots": "estate_plots.json", "items": "items.json", "dungeons": "dungeons.json", "dungeon_stories": "dungeon_stories.json",
     "ruins": "ruins.json", "ronde": "world/ronde.json", "cities": "world/cities.json", "land": "world/land.json",
-    "upper_city": "world/upper_city.json",
+    "upper_city": "world/upper_city.json", "night": "night.json",
 }
-CORE = ("anatomy", "hull", "terrain", "recipe", "world", "content", "builds", "dungeon", "flora", "surface", "kit", "kit_city", "quarter", "beast", "export", "ronde", "city", "land", "halts", "land_io")
+CORE = ("anatomy", "hull", "terrain", "recipe", "world", "content", "night", "builds", "dungeon", "flora", "surface", "kit", "kit_city", "quarter", "beast", "export", "ronde", "city", "land", "halts", "land_io")
 FLAGS = ["-std=c++17", "-O2", "-Wall", "-Wextra", "-Werror", "-fno-exceptions", "-fno-rtti", "-ffp-contract=off"]
 EXPORTS = (
     "aw_alloc aw_free aw_begin aw_error aw_stage_name aw_stage aw_describe aw_text_size aw_height aw_slope aw_zone aw_level aw_chunk "
     "aw_chunk_geometry aw_chunk_matter aw_chunk_edge aw_chunk_walk aw_grid aw_forest aw_litter aw_plants aw_plants_data aw_leaf aw_floats aw_mesh_plant aw_mesh_ruin aw_mesh_town "
     "aw_mesh_crossing aw_mesh_fence aw_mesh_arch aw_mesh_gate aw_mesh_door aw_mesh_find aw_mesh_node aw_mesh_beast aw_dungeon "
     "aw_mesh_dungeon aw_mesh_pos aw_mesh_nrm aw_mesh_uv aw_mesh_sway aw_mesh_rgba aw_mesh_mat aw_mesh_idx aw_mesh_idx_count aw_mesh_bark "
-    "aw_closed aw_finds aw_ints aw_solids aw_floors aw_hull aw_hull_geometry aw_hull_matter aw_hull_idx aw_hull_idx_count aw_beards aw_eyes").split()
+    "aw_closed aw_finds aw_ints aw_watch aw_prowling aw_prowlers aw_solids aw_floors aw_hull aw_hull_geometry aw_hull_matter aw_hull_idx aw_hull_idx_count aw_beards aw_eyes").split()
 
 # three.js (licence MIT) n'est pas copié dans le dépôt : il vient du registre npm, et son empreinte est vérifiée.
 THREE = {
@@ -57,15 +59,21 @@ def write_tables(target: Path) -> None:
 
 
 def compile_all(command: list[str], sources: list[Path], products: dict[Path, set[str]], link: list[str]) -> None:
-    """Compile chaque fichier une seule fois, en parallèle, puis assemble chaque programme sans les fichiers qu'il écarte."""
+    """Compile chaque fichier une seule fois, sans jamais lancer plus de compilateurs que la machine n'a de cœurs, puis assemble chaque
+    programme sans les fichiers qu'il écarte."""
     with tempfile.TemporaryDirectory() as tmp:
-        jobs = [(source, Path(tmp) / (source.stem + ".o")) for source in sources]
-        jobs = [(source, obj, subprocess.Popen([*command, "-c", str(source), "-o", str(obj)])) for source, obj in jobs]
-        failed = [source.name for source, _, job in jobs if job.wait()]
+        objects = {source: Path(tmp) / (source.stem + ".o") for source in sources}
+
+        def refused(source: Path) -> bool:
+            return subprocess.run([*command, "-c", str(source), "-o", str(objects[source])]).returncode != 0
+
+        with ThreadPoolExecutor(os.cpu_count() or 2) as pool:      # les plus gros d'abord : aucun ne finit seul pendant que les cœurs attendent
+            verdicts = {source: pool.submit(refused, source) for source in sorted(sources, key=lambda s: -s.stat().st_size)}
+        failed = [source.name for source in sources if verdicts[source].result()]
         if failed:
             raise SystemExit("compilation refusée : " + ", ".join(failed))
         for target, without in products.items():
-            subprocess.run([*link, *(str(obj) for source, obj, _ in jobs if source.stem not in without), "-o", str(target)], check=True)
+            subprocess.run([*link, *(str(objects[source]) for source in sources if source.stem not in without), "-o", str(target)], check=True)
 
 
 def native(target: Path, sanitize: bool = False, compiler: str = "c++", bounds: Path | None = None) -> None:

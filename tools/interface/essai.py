@@ -61,7 +61,7 @@ class Art:
         x0, y0, x1, y1 = row.get("uv", (0, 0, 1, 1))
         im = im.crop((round(im.width * x0), round(im.height * y0), round(im.width * x1), round(im.height * y1)))
         icon = group == "Icones" or name.startswith("ICO_")
-        limit = 2048 if name in ("Livre", "Table", "monde") else 1024 if group == "Cartes" else CELL if icon else 900
+        limit = 2048 if name in ("Livre", "Table", "monde") else 1024 if group == "Cartes" else CELL if icon else 512 if group == "Animaux" else 900
         if max(im.size) > limit:
             k = limit / max(im.size)
             im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)

@@ -19,7 +19,7 @@ sys.path.insert(0, str(RACINE / 'tools'))
 from audio import aelyra_son  # noqa: E402
 from audio.oeuvres import donjons, zones  # noqa: E402
 from audio.partition import FauteDePartition, Morceau  # noqa: E402
-from audio.produire import ORDRE  # noqa: E402
+from audio.produire import A_PART, ORDRE  # noqa: E402
 from audio.repertoire import ETATS, GENRES, pieces  # noqa: E402
 
 
@@ -47,7 +47,7 @@ class Repertoire(unittest.TestCase):
                 with self.subTest(p.id):
                     m = p.ecrire()
                     self.assertTrue(m.boucle)
-                    self.assertLessEqual(set(m.couches()), {*ORDRE[p.genre], 'tierce'})
+                    self.assertLessEqual(set(m.couches()), {*ORDRE[p.genre], *A_PART})
                     self.assertIn(ORDRE[p.genre][0], m.couches(), 'la première couche porte la musique à elle seule')
 
     def test_une_boucle_dure_un_nombre_entier_d_echantillons(self):

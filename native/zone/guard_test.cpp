@@ -752,6 +752,9 @@ static void broken(const std::map<std::string, std::string>& tables) {
     const Case cases[] = {
         {"realm", "\"hp_ratio_per_s\": 0.04", "\"hp_ratio_per_s\": -0.04", "hp_ratio_per_s"},
         {"realm", "\"args_max\": 4", "\"args_max\": 0", "incohérent"},
+        {"realm", "\"scan_s\": 1,", "\"scan_s\": 0,", "incohérent"},
+        {"realm", "{\"per_s\": 10,", "{\"per_s\": 0,", "incohérent"},
+        {"realm", "\"burst\": 20", "\"burst\": 0.5", "incohérent"},
         {"realm", "\"axe\": 1.62", "\"axe\": \"vite\"", "axe"},
         {"realm", "\"default\": 1.55, ", "", "default"},
         {"realm", "\"stuck_s\": 10", "\"stuck_s\": 0", "incohérent"},

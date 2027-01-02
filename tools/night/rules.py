@@ -17,6 +17,7 @@ MOST = 3
 MASK = (1 << 64) - 1
 HOUR = 60_000                    # une heure du ciel, en millisecondes réelles : native/life/clock.h
 DAY = 24 * HOUR
+STRIDE = 1.5                      # le sens de la marche se lit sur la corde de ce pas-là, devant et derrière
 PLAIN = {"hp": 1, "power": 1, "pause": 1, "senses": 1, "loot": 1}
 
 
@@ -151,20 +152,34 @@ class Night:
     def out(self, level: int, rank: int, packs: int) -> bool:
         return level > 0 and rank * 100 < packs * self.levels[level]["packs_pct"]
 
-    def walked(self, seed: int, night: int, key: str, length: float, seconds: float) -> float:
+    @staticmethod
+    def way(seed: int, night: int, key: str, length: float) -> tuple[float, int]:
+        """D'où part une meute sur sa boucle, et dans quel sens : l'un et l'autre changent chaque nuit."""
         h = draw(seed, night, "way", key)
-        start = (h >> 11) * (1.0 / 9007199254740992.0) * length
-        step = self.pack["pace_mps"] * seconds
-        return start + step if h & 1 else start - step
+        return (h >> 11) * (1.0 / 9007199254740992.0) * length, 1 if h & 1 else -1
+
+    def along(self, loop: Loop, way: tuple[float, int], seconds: float, ahead: float, aside: float):
+        """Un point de la file : chacune lit sa place sur le chemin lui-même, et la file plie dans les virages."""
+        start, turn = way
+        metres = start + turn * (self.pack["pace_mps"] * seconds + ahead)
+        x, y, z, dx, dy = loop.at(metres)
+        back, front = loop.at(metres - STRIDE), loop.at(metres + STRIDE)
+        cx, cy = front[0] - back[0], front[1] - back[1]
+        run = sqrt(cx * cx + cy * cy)
+        if run > 1e-6:
+            dx, dy = cx / run, cy / run
+        dx, dy = dx * turn, dy * turn
+        return x - dy * aside, y + dx * aside, z, dx, dy
 
     def pack_at(self, seed: int, night: int, key: str, loop: Loop, seconds: float):
-        x, y, z, dx, dy = loop.at(self.walked(seed, night, key, loop.length, seconds))
-        return (x, y, z, dx, dy) if draw(seed, night, "way", key) & 1 else (x, y, z, -dx, -dy)
+        return self.along(loop, self.way(seed, night, key, loop.length), seconds, 0, 0)
 
-    def station(self, step, den: int):
-        ahead, aside = self.pack["formation_m"][den % len(self.pack["formation_m"])]
-        x, y, z, dx, dy = step
-        return x + dx * ahead - dy * aside, y + dy * ahead + dx * aside, z
+    def station(self, loop: Loop, way: tuple[float, int], seconds: float, den: int):
+        return self.along(loop, way, seconds, *self.pack["formation_m"][den % len(self.pack["formation_m"])])
+
+    def breadth(self) -> float:
+        """Ce que la file prend de large de chaque côté du chemin."""
+        return max(abs(aside) for _, aside in self.pack["formation_m"])
 
     # -- la force
 
@@ -174,6 +189,10 @@ class Night:
     def loot(self, rare: float, level: int) -> float:
         """Le butin d'une variante rare et celui de la nuit se multiplient, sans dépasser celui des plus vieilles bêtes."""
         return max(rare, min(self.fair["loot_max"], rare * self.vigor(level)["loot"]))
+
+    def sight(self, aggro: float, leash: float, level: int) -> float:
+        """Elle flaire de plus loin, mais jamais si loin que sa laisse la ferait renoncer aussitôt partie."""
+        return max(aggro, min(aggro * self.vigor(level)["senses"], leash - self.pack["leash_keep_m"]))
 
 
 def check(data: dict) -> None:
@@ -227,6 +246,7 @@ def check(data: dict) -> None:
     walk = data.get("pack", {})
     for key, lo, hi in (("pace_mps", .1, 10), ("wait_m", 1, 100), ("call_m", 0, 100), ("call_s", 0, 10), ("shy_m", 0, 200), ("leash_keep_m", 0, 50)):
         number(walk, "meute,", key, lo, hi)
+    number(walk, "meute,", "seen_m", walk["shy_m"], 400)
     places = walk.get("formation_m", [])
     if any(len(p) != 2 or not all(isinstance(v, (int, float)) and abs(v) <= 30 for v in p) for p in places) or len(places) < rows[-1]["beasts"]:
         raise NightError("night : formation_m donne deux distances par bête, et une place par bête")

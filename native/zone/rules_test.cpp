@@ -392,6 +392,34 @@ static void sight(const Library& lib) {
     fresh(t, me);
     accepted(t.realm.cast(me, "ab_staff_6", 0, &open), "point visible");
     check(RealmProbe::grounds(t.realm) == 1, "point d'un sort accepté");
+
+    // Un coup qui ne toucherait rien ne coûte ni sa recharge ni sa jauge, mais un rayon par créature : insister ne les multiplie pas.
+    t.turn();
+    std::string vain;
+    bool shut = true;
+    Host masks = puppets();
+    masks.clear = [&](const Spot&, const Spot&) { ++rays; return !shut; };
+    Table w(lib, 5, masks, nullptr);
+    me = w.join("lune", "axe", "Yin", {}, true, 12);
+    put(w, Camp{"garde", "ash_guard", "orea_underways", 1.5, 0, 0, 0, 5, 6, 0});
+    w.wait(1.1);
+    const Id foe = w.prey(me);
+    for (auto& ab : raw(w, me).stats.abilities) {
+        fresh(w, me);
+        if (w.realm.cast(me, ab.id, foe).why == "cible masquée") { vain = ab.id; break; }
+        w.turn();
+    }
+    check(!vain.empty(), "une technique qui se garde quand elle ne toucherait rien");
+    w.turn();
+    fresh(w, me);
+    rays = 0;
+    for (int i = 0; i < 200; ++i) check(!w.realm.cast(me, vain, foe).ok, "derrière un mur, rien ne part");
+    check(rays > 0 && rays <= 4 * 6, "rayons pour deux cents demandes dans un même pas : " + std::to_string(rays));
+    refused(w.realm.cast(me, vain, foe), "refusé", "et la zone ne cherche plus");
+    w.turn();
+    fresh(w, me);
+    shut = false;
+    accepted(w.realm.cast(me, vain, foe), "au pas suivant, le mur tombé, le coup part");
 }
 
 // ---------------------------------------------------------------- camps
@@ -406,7 +434,8 @@ static void lairs(const Library& lib) {
     std::map<std::string, int> drawn;
     for (auto& b : v.realm.bodies()) if (const Beast* one = v.realm.beast(b.first)) {
         const Variant* kind = lib.loot.variant("keel_crab", one->variant);
-        check(kind && one->loot_mult == kind->loot_mult, "butin de la variante " + one->variant);
+        const Age* old = lib.loot.age(one->age);
+        check(kind && old && std::abs(one->loot_mult - kind->loot_mult * old->loot_mult) < 1e-9, "butin de la variante " + one->variant + ", " + one->age);
         drawn[one->variant] += kind && kind->loot_mult != 1;
     }
     int rare = 0;

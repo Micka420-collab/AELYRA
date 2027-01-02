@@ -1017,6 +1017,7 @@ void World::stage_proofs() {
     bad = 0;
     for (auto& d : dungeons) bad += !d.proof.ok();
     add("dungeons_finishable", "Chaque donjon se termine, sans impasse, rencontres dans l'ordre", bad == 0 && dungeons.size() == recipe.dungeons.size(), double(dungeons.size()));
+    prove_night();
 }
 
 uint64_t World::fingerprint() const {

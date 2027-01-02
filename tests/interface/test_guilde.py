@@ -1,6 +1,7 @@
 import random
 import re
 import unittest
+from collections import Counter
 from pathlib import Path
 
 from tests.interface import parite
@@ -106,6 +107,22 @@ class Guilde(unittest.TestCase):
         self.assertEqual(seen, {"Ton compte est verrouillé"})
         self.play([["guild.deposit_item", "ore_fragment", "9"], ["@Nérissane guild.promote", "c:Ondine", "founder"], ["@Ondine guild.promote", "c:Nérissane", "officer"], *one * 22, ["temps", 86400], *one], seen=seen)
         self.assertIn("Tu as assez pris dans ce coffre aujourd’hui", seen)
+
+        def opening(p):
+            locked(p)
+            p.do("Nérissane", "bank.guard", False)
+        self.assertEqual(self.play([["temps", 86399], ["guild.withdraw", "5"], *one, ["temps", 1], ["guild.withdraw", "5"], *one], opening), 2)
+
+    def test_judged_guilds_meet_every_rule(self):
+        """Les guildes jugées pour l'essai natif passent assez souvent par chaque raison du trésor et du coffre."""
+        rules = partie.shared().game.world.rules
+        said = [x["reponses"] for x in guilde.trials(rules)]
+        count = Counter(reason for r in said for reason in (r["retirer"][1], r["demander"], *r["signer"], r["prendre"][1], r["dissoudre"]))
+        for reason in ("", "Ton compte est verrouillé", "Limite de retrait du jour atteinte", "Demande l’accord d’une deuxième personne", "Ton rang est trop récent pour une telle somme", "Personne d’autre ne peut signer pour l’instant",
+                       "Tu as déjà une demande en attente", "Cette personne n’a plus ce droit", "Il faut l’accord d’une autre personne, dont une sans limite de retrait", "Tu as assez pris dans ce coffre aujourd’hui", "L’or d’une vente est encore en route",
+                       "Une personne qui signait vient de partir : attends trois jours", "Une personne qui signait vient de partir : au-delà de cette somme, attends trois jours"):
+            self.assertGreater(count[reason], 1, reason)
+        self.assertGreater(len({r["retirer"][0] for r in said}), 10)
 
     @staticmethod
     def own():

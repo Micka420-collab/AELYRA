@@ -12,7 +12,7 @@ namespace {
 constexpr const char* kTabNames[Guild::kTabs][2] = {{"Équipe", "UI/ICO_Groupe"}, {"Membres", "UI/ICO_Banniere"}, {"Trésor", "UI/ICO_Coffre"}, {"Trophées", "UI/ICO_Coupe"}, {"Voix", "UI/ICO_Parole"}};
 constexpr const char* kScopes[2] = {"party", "guild"};
 constexpr const char* kRankIcons[] = {"UI/ICO_Etoile", "UI/ICO_Blason", "UI/ICO_Losange", "UI/ICO_Cercle"};
-constexpr long long kDay = 86400, kNever = 9000000000000000LL, kLost = 15;   // kLost : secondes sans réponse avant d'oublier une demande
+constexpr long long kDay = 86400, kNever = 9000000000000000LL;
 
 // Ce qu'un droit permet, à l'infinitif. Le retrait se dit avec sa limite.
 constexpr const char* kRights[][2] = {{"invite", "inviter"}, {"kick", "exclure"}, {"promote", "changer les rangs"}, {"withdraw", ""}, {"build", "bâtir et prendre au coffre"},
@@ -46,14 +46,23 @@ std::string trimmed(const std::string& text) {
     const size_t a = text.find_first_not_of(' '), b = text.find_last_not_of(' ');
     return a == std::string::npos ? "" : text.substr(a, b - a + 1);
 }
-int letters(const std::string& text) {
+int letters(const std::string& text) {                            // un accent tapé à part (U+0300 à U+036F) ne compte pas : le serveur le réunit à sa lettre
     int n = 0;
-    for (char c : text) n += (static_cast<unsigned char>(c) & 0xC0) != 0x80;
+    for (size_t i = 0; i < text.size(); ++i) {
+        const unsigned char c = static_cast<unsigned char>(text[i]), d = i + 1 < text.size() ? static_cast<unsigned char>(text[i + 1]) : 0;
+        n += (c & 0xC0) != 0x80 && c != 0xCC && !(c == 0xCD && d < 0xB0);
+    }
     return n;
 }
 std::string tag_of(const std::vector<std::string>& request) {     // la demande voyage dans l'étiquette de la question ; « # » attend la quantité
     std::string out;
     for (auto& part : request) out += (out.empty() ? "" : "\n") + part;
+    return out;
+}
+
+std::vector<std::string> request_of(const std::string& tag) {
+    std::vector<std::string> out;
+    for (size_t from = 0, to = 0; to != std::string::npos; from = to + 1) { to = tag.find('\n', from); out.push_back(tag.substr(from, to == std::string::npos ? to : to - from)); }
     return out;
 }
 
@@ -65,6 +74,7 @@ struct Reader {
         if (!(v >= double(low) && v <= double(high)) || v != std::floor(v)) { ok = false; return 0; }
         return static_cast<long long>(v);
     }
+    long long maybe(const Json& j) { return j.kind == Json::Null ? 0 : whole(j); }   // absent : inconnu, le serveur jugera
     int small(const Json& j, int low = 0) { return int(whole(j, low, 1000000)); }
     double real(const Json& j, double low, double high) {
         const double v = j.num(-1e18);
@@ -137,7 +147,7 @@ bool Guild::feed(const std::string& what, const Json& data) {
             g.ranks.push_back(k);
         }
         g.price = r.whole(found["prix"]); g.seats = r.small(found["places"], 1); g.name_min = r.small(found["min"], 1); g.name_max = r.small(found["max"], 1);
-        g.two_keys = r.whole(data["au_dela"]); g.share = r.real(data["part"], 0, 1);
+        g.two_keys = r.whole(data["au_dela"]); g.season = r.maybe(data["anciennete"]); g.piles = int(r.maybe(data["piles"])); g.share = r.real(data["part"], 0, 1);
         g.truce_delay = r.small(truce["delai"]); g.truce_text = r.word(truce["texte"]);
         g.voice_level = r.small(voice["niveau"]); g.voice_window = r.small(voice["ecoute"]); g.voice_reports = r.small(voice["signalements"]); g.voice_text = r.word(voice["texte"]);
         for (auto& [id, boss] : data["boss"].fields) g.bosses[id] = r.word(boss);
@@ -167,11 +177,14 @@ bool Guild::feed(const std::string& what, const Json& data) {
                 GuildMember x;
                 x.id = r.word(m["id"]); x.rank = r.word(m["rang"]); x.level = r.small(m["niveau"]); x.since = r.whole(m["depuis"]); x.class_id = m["classe"].str();
                 x.online = m["connecte"].kind == Json::Bool ? m["connecte"].truthy() : -1;
+                x.signs = r.maybe(m["signe"]); x.twin = m["compte"].truthy();
                 if (order(x.rank) < 0) return false;
                 g.members.push_back(x);
             }
             for (auto& m : r.list(data["invites"]).items) g.guests.push_back({r.word(m["id"]), r.whole(m["fin"])});
-            g.taken_day = r.whole(data["retire"]["jour"]); g.taken = r.whole(data["retire"]["or"]);
+            g.taken_day = r.whole(data["retire"]["jour"]); g.taken = r.whole(data["retire"]["or"]); g.built = r.maybe(data["retire"]["bati"]);
+            g.piles_day = r.maybe(data["pris"]["jour"]); g.piles = r.maybe(data["pris"]["piles"]);
+            g.watched = r.maybe(data["veille"]); g.coming = r.maybe(data["en_route"]); g.locked = data["verrou"].truthy(); g.opens = r.maybe(data["ouverture"]);
             for (auto& q : r.list(data["demandes"]).items) g.requests.push_back({r.word(q["id"]), r.word(q["qui"]), r.whole(q["or"], 1), r.whole(q["fin"])});
             for (auto& [id, n] : data["coffre"].fields) { if (!catalog_.items.count(id)) return false; g.chest[id] = r.whole(n, 1); }
             for (auto& m : r.list(data["journal"]).items) {
@@ -206,7 +219,7 @@ bool Guild::feed(const std::string& what, const Json& data) {
     } else if (what == "treve") {
         Truce t;
         for (size_t i = 0; i < 2; ++i) t.open[i] = r.whole(data[kScopes[i]]);
-        t.fighting_until = r.whole(data["combat"]); t.zone = data["zone"].str(); t.allowed = data["permis"].truthy();
+        t.fighting_until = r.whole(data["combat"]); t.zone = data["zone"].str(); t.allowed = data["permis"].truthy(); t.shield = r.maybe(data["protege"]);
         if (!r.ok) return false;
         truce(t);
     } else if (what == "voix") {
@@ -275,12 +288,8 @@ int Guild::plinth(const std::string& boss) const {
     const auto it = std::find(guild_.shown.begin(), guild_.shown.end(), boss);
     return it == guild_.shown.end() ? -1 : int(it - guild_.shown.begin());
 }
-const Demand* Guild::pending(const std::string& verb) const {
-    const Demand* last = waiting(verb);
-    return last && std::llabs(now_ - last->at) < kLost ? last : nullptr;
-}
 const std::vector<std::string>& Guild::wanted() const {
-    const Demand* last = pending("guild.exhibit");
+    const Demand* last = waiting("guild.exhibit");
     return last ? last->args : placed_ ? *placed_ : guild_.shown;
 }
 
@@ -291,27 +300,69 @@ std::string Guild::need(const char* right) const {
     return "Il faut être " + least;
 }
 
-std::vector<std::string> Guild::signers(const std::string& who) const {
-    // Même règle que Guilds.signers : l'une des deux personnes a un rang sans limite.
+std::vector<std::string> Guild::signers(const std::string& who, bool later) const {
+    // Guilds.signers : l'une des deux personnes a un rang sans limite, et qui signe tient son rang depuis assez longtemps.
     const GuildMember* by = member(who);
     const Rank& own = rank(by ? by->rank : "");
     const bool free = own.rights.count("withdraw") && own.unlimited;
-    std::vector<std::string> out;
+    auto me = [&](const GuildMember& m) { return m.id == me_ || m.twin; };
+    std::vector<const GuildMember*> out;
     for (auto& m : guild_.members) {
         const Rank& r = rank(m.rank);
-        if (m.id != who && r.rights.count("withdraw") && (free || r.unlimited)) out.push_back(m.id);
+        if (m.id != who && !(by && me(m) && me(*by)) && r.rights.count("withdraw") && (free || r.unlimited) && (m.signs > now_) == later) out.push_back(&m);
     }
-    return out;
+    if (later) std::stable_sort(out.begin(), out.end(), [](const GuildMember* a, const GuildMember* b) { return a->signs < b->signs; });
+    std::vector<std::string> ids;
+    for (auto* m : out) ids.push_back(m->id);
+    return ids;
 }
 
-long long Guild::drawable() const {
+long long Guild::drawable() const {                               // Guilds.withdraw et Guilds.spend
+    const GuildMember* m = member(me_);
     const Rank& r = mine();
-    if (!r.rights.count("withdraw")) return 0;
-    const long long taken = guild_.taken_day == now_ / kDay ? guild_.taken : 0;
+    if (!m || !r.rights.count("withdraw") || locked()) return 0;
     long long most = guild_.gold;
-    if (!r.unlimited) most = std::min(most, r.per_day - taken);
-    if (!signers(me_).empty()) most = std::min(most, rules_.two_keys - taken);
+    if (!r.unlimited) most = std::min(most, r.per_day - spent());
+    if (now_ < std::max(guild_.watched, m->signs) || !signers(me_).empty()) most = std::min(most, rules_.two_keys - drawn());
     return std::max(0LL, most);
+}
+
+long long Guild::piles_left() const {
+    if (mine().rights.count("promote") || !rules_.piles) return -1;
+    return std::max(0LL, rules_.piles - (guild_.piles_day == now_ / kDay ? guild_.piles : 0));
+}
+
+long long Guild::takeable(const std::string& id) const {          // Guilds.take
+    const auto it = guild_.chest.find(id);
+    if (it == guild_.chest.end() || !mine().rights.count("build") || locked()) return 0;
+    const long long left = piles_left();
+    return left < 0 ? it->second : std::min(it->second, left * std::max(1, catalog_.item(id).stack));
+}
+
+std::string Guild::when(long long at) const {                     // arrondi à l'heure suivante : à l'heure dite, c'est vraiment possible
+    const long long hour = (at + 3599) / 3600, days = hour / 24 - now_ / kDay;
+    return (days <= 0 ? "aujourd’hui" : days == 1 ? "demain" : days == 2 ? "après-demain" : "dans " + number(days) + "\u00A0jours") + " vers " + number(hour % 24) + "\u00A0h";
+}
+
+std::string Guild::accord(const std::string& who) const {
+    std::vector<std::string> now, next = signers(who, true);
+    for (auto& id : signers(who)) now.push_back(name(id));
+    const size_t few = next.empty() ? 3 : 2, more = now.size() > few ? now.size() - few : 0;
+    if (more) { now.resize(few); now.push_back(plural(static_cast<long long>(more), "autre personne", "autres personnes")); }
+    const std::string first = next.empty() ? "" : when(member(next[0])->signs) + ".";
+    if (now.empty()) return next.empty() ? "Personne d’autre ne peut signer pour l’instant." : name(next[0]) + " pourra signer " + first;
+    return series(now, "ou") + (now.size() > 1 ? " peuvent signer" : " peut signer") + (next.empty() ? "." : " maintenant, " + name(next[0]) + " " + first);
+}
+
+std::string Guild::bounds() const {
+    const GuildMember* m = member(me_);
+    const Rank& r = mine();
+    const long long most = drawable(), free = std::max(guild_.watched, m ? m->signs : 0);
+    if (most == guild_.gold) return "L’or ira dans ta bourse.";
+    if (!r.unlimited && most == r.per_day - spent())
+        return "Ton rang sort " + gold_text(r.per_day) + " par jour, retraits et travaux compris." + (spent() ? " Il t’en reste " + gold_text(most) + "." : "");
+    if (!signers(me_).empty()) return "Sans signature, " + gold_text(rules_.two_keys) + " par jour au plus." + (drawn() ? " Il t’en reste " + gold_text(most) + "." : "");
+    return (now_ < guild_.watched ? "Une personne qui signait vient de partir. " : "Ton rang est récent. ") + std::string("Plus de ") + gold_text(rules_.two_keys) + " par jour : possible " + when(free) + ".";
 }
 
 std::string Guild::rights(const Rank& r, const std::string& lead) const {
@@ -440,24 +491,41 @@ bool Guild::seek(const std::string& id) {
 // ---------------------------------------------------------------- Ce que chaque bouton peut faire
 // Une raison donnée ici évite une demande perdue. Le serveur refait toujours la vérification.
 
+bool Guild::shut(Deed& d) const {
+    if (d.why.empty() && locked()) {
+        d.why = "Ton compte est verrouillé";
+        d.full = d.why + (guild_.opens ? " : il s’ouvre " + when(guild_.opens) + "." : ". Son verrou s’ouvre à la banque.");
+    }
+    return !d.why.empty();
+}
+
 Guild::Deed Guild::till(int i) const {
     const std::string barred = need(i ? "withdraw" : "deposit");
-    if (i == 0) {
-        Deed d{"Déposer", "", true};
-        d.why = !barred.empty() ? barred : gold_ <= 0 ? "Ta bourse est vide" : "";
-        return d;
-    }
-    Deed d{i == 1 ? "Retirer" : "Demander", barred, true};
-    if (!d.why.empty()) return d;
+    if (i == 0) return {"Déposer", !barred.empty() ? barred : gold_ <= 0 ? "Ta bourse est vide" : ""};
+    Deed d{i == 1 ? "Retirer" : "Demander", barred};
+    if (shut(d)) return d;
     const Rank& r = mine();
-    if (guild_.gold <= 0) d.why = "Le trésor est vide";
-    else if (i == 1 && drawable() <= 0) {
-        const long long taken = guild_.taken_day == now_ / kDay ? guild_.taken : 0;
-        d.why = !r.unlimited && taken >= r.per_day ? "Limite du jour atteinte : " + gold_text(r.per_day) : "Au-delà de " + gold_text(rules_.two_keys) + " par jour, demande une signature";
-    } else if (i == 2) {
-        const bool waiting = std::any_of(guild_.requests.begin(), guild_.requests.end(), [&](const GuildRequest& q) { return q.who == me_ && q.until >= now_; });
-        d.why = signers(me_).empty() ? "Personne d’autre ne peut signer" : waiting ? "Tu as déjà une demande en attente" : "";
+    const GuildMember* m = member(me_);
+    const bool alone = signers(me_).empty();
+    const std::string age = "Ton rang est trop récent pour une telle somme";
+    if (i == 1 && drawable() <= 0) {
+        const long long free = std::max(guild_.watched, m ? m->signs : 0);
+        const std::string reached = "Limite du jour atteinte";
+        if (!r.unlimited && spent() >= r.per_day) return {d.text, reached, true, "Limite de retrait du jour atteinte : " + gold_text(r.per_day) + ", retraits et travaux compris. Elle repart à minuit."};
+        if (drawn() < rules_.two_keys || (alone && now_ >= free)) return {d.text, "Le trésor est vide"};
+        if (!alone) return {d.text, reached, true, "Demande l’accord d’une deuxième personne : sans elle, " + gold_text(rules_.two_keys) + " par jour au plus."};
+        return {d.text, reached, true,
+                (now_ < guild_.watched ? "Une personne qui signait vient de partir : au-delà de cette somme, attends trois jours" : age) + ". Ce sera possible " + when(free) + "."};
     }
+    if (i == 1) return d;
+    const std::vector<std::string> next = signers(me_, true);
+    const bool asked = std::any_of(guild_.requests.begin(), guild_.requests.end(), [&](const GuildRequest& q) { return q.who == me_ && q.until >= now_; });
+    if (guild_.gold <= 0) d.why = "Le trésor est vide";
+    else if (m && m->signs > now_) { d.why = "Ton rang signera " + when(m->signs); d.full = age + ". Tu pourras demander et signer " + when(m->signs) + "."; }
+    else if (alone) {
+        d.why = next.empty() ? "Personne d’autre ne peut signer" : "Accord possible " + when(member(next[0])->signs);
+        d.full = "Personne d’autre ne peut signer pour l’instant." + (next.empty() ? "" : " " + accord(me_));
+    } else if (asked) d.why = "Tu as déjà une demande en attente";
     return d;
 }
 
@@ -465,13 +533,16 @@ Guild::Deed Guild::sign(int i) const {
     const GuildRequest* q = request();
     if (!q) return {"", "", false};
     const bool own = q->who == me_;
-    Deed d{i == 0 ? "Signer" : own ? "Annuler" : "Refuser", need("withdraw"), true};
-    if (i || !d.why.empty()) return d;
-    const std::vector<std::string> who = signers(q->who);
-    const GuildMember* by = member(q->who);
-    if (own) d.why = "Une autre personne doit signer";
-    else if (!by || !rank(by->rank).rights.count("withdraw")) d.why = "Cette personne n’a plus ce droit";
-    else if (std::find(who.begin(), who.end(), me_) == who.end()) {
+    Deed d{i == 0 ? "Signer" : own ? "Annuler" : "Refuser", need("withdraw")};
+    if (i || shut(d)) return d;
+    const GuildMember *by = member(q->who), *m = member(me_);
+    const std::vector<std::string> now = signers(q->who), later = signers(q->who, true);
+    auto in = [&](const std::vector<std::string>& list) { return std::find(list.begin(), list.end(), me_) != list.end(); };
+    if (own) { d.why = "Une autre personne doit signer"; d.full = "Il faut l’accord d’une autre personne. " + accord(me_); }
+    else if (!by || !rank(by->rank).rights.count("withdraw") || by->signs > now_) d.why = "Cette personne n’a plus ce droit";
+    else if (by->twin) d.why = "Il faut l’accord d’une autre personne";
+    else if (in(later)) { d.why = "Ton rang signera " + when(m->signs); d.full = "Ton rang est récent : tu pourras signer " + when(m->signs) + "."; }
+    else if (!in(now)) {
         std::vector<std::string> free;
         for (auto& r : rules_.ranks) if (r.unlimited && r.rights.count("withdraw")) free.push_back(r.name);
         d.why = "Il faut un rang sans limite : " + series(free, "ou");
@@ -483,15 +554,22 @@ Guild::Deed Guild::nearest() const { return tab_ == Voices ? Deed{"Trouver", "",
 
 Guild::Deed Guild::leaving() const {
     const GuildMember* m = member(me_);
-    if (guild_.members.size() == 1 && mine().rights.count("promote"))
-        return {"Dissoudre", guild_.estates ? "Vends d’abord les domaines de la guilde" : guild_.animals ? "Il reste des animaux de guilde" : guild_.coffers ? "Vide puis ferme d’abord les coffres" : "", true};
+    if (guild_.members.size() == 1 && mine().rights.count("promote")) {
+        if (now_ < guild_.watched) return {"Dissoudre", "Possible " + when(guild_.watched), true, "Une personne qui signait vient de partir : attends trois jours. Ce sera possible " + when(guild_.watched) + "."};
+        return {"Dissoudre", guild_.coming ? "L’or d’une vente est encore en route" : guild_.estates ? "Vends d’abord les domaines de la guilde" : guild_.animals ? "Il reste des animaux de guilde"
+                             : guild_.coffers ? "Vide puis ferme d’abord les coffres" : ""};
+    }
     return {"Quitter", m && m->rank == "founder" ? "Transmets d’abord la guilde" : "", true};
 }
 
 Guild::Deed Guild::shelf() const {
     const std::string id = shelf_item();
     if (id.empty()) return {"", "", false};
-    if (!from_bag_) return {"Prendre", need("build"), true};
+    if (!from_bag_) {
+        Deed d{"Prendre", need("build")};
+        if (!shut(d) && !takeable(id)) { d.why = "Tu as assez pris dans ce coffre aujourd’hui"; d.full = d.why + " : " + plural(rules_.piles, "pile", "piles") + " par jour. Tu pourras en reprendre à minuit."; }
+        return d;
+    }
     return {"Déposer", !catalog_.item(id).tradable ? "Cet objet est lié à toi" : need("deposit"), true};
 }
 
@@ -546,18 +624,29 @@ void Guild::question(const std::string& title, const std::string& text, const st
 }
 
 void Guild::confirmed(const std::string& tag, long long value) {
-    std::vector<std::string> parts;
-    for (size_t from = 0, to = 0; to != std::string::npos; from = to + 1) {
-        to = tag.find('\n', from);
-        const std::string part = tag.substr(from, to == std::string::npos ? to : to - from);
-        parts.push_back(part == "#" ? std::to_string(value) : part);
-    }
+    std::vector<std::string> parts = request_of(tag);
+    for (auto& part : parts) if (part == "#") part = std::to_string(value);
     const std::string done = parts[0] == "guild.ask" ? "Ta demande attend une signature." : parts[0] == "voice.report" ? "Ton signalement est transmis." : "";
     ask_once(parts[0], {parts.begin() + 1, parts.end()}, done);
 }
 
+std::string Guild::consequence(const std::string& who, const std::string& to) const {   // ce qu'un changement de rang fait aux signatures
+    const GuildMember* m = member(who);
+    if (!m || !rules_.season) return "";
+    const bool had = rank(m->rank).rights.count("withdraw"), has = rank(to).rights.count("withdraw");
+    if (!had && has) return "Sa signature comptera " + when(now_ + rules_.season) + ".";
+    if (!had || has || !mine().unlimited || signers(me_) != std::vector<std::string>{who}) return "";
+    return "Plus personne d’autre ne signera : pas plus de " + gold_text(rules_.two_keys) + " par jour pendant " + plural(rules_.season / kDay, "jour", "jours") + ".";
+}
+
 std::string Guild::dialog_note(const std::string& tag, long long value) {
-    const std::string verb = tag.substr(0, tag.find('\n'));
+    const std::vector<std::string> parts = request_of(tag);
+    const std::string& verb = parts[0];
+    if (verb == "guild.take" && piles_left() >= 0) {
+        const long long stack = std::max(1, catalog_.item(parts[1]).stack);
+        return plural((value + stack - 1) / stack, "pile", "piles") + " sur les " + number(piles_left()) + " encore permises aujourd’hui.";
+    }
+    if (verb == "guild.promote" || verb == "guild.kick") return consequence(parts[1], parts.size() > 2 ? parts[2] : "");
     if (verb == "guild.deposit_gold") return "Il te restera " + gold_text(gold_ - value) + ".";
     return verb == "guild.withdraw" || verb == "guild.ask" ? "Il restera " + gold_text(guild_.gold - value) + " au trésor." : "";
 }
@@ -591,7 +680,7 @@ void Guild::depart() {
 bool Guild::act_deed(int i) {
     const Deed d = deed(i);
     if (!d.shown) return false;
-    if (!d.why.empty()) return refuse(d.why);
+    if (!d.why.empty()) return refuse(d);
     const std::string id = chosen(), who = name(id);
     if (tab_ == Voices) {
         if (i == 2) question("Signaler la voix " + of(who) + "\u00A0?", "Un signalement ne s’annule pas. Si plusieurs personnes sans lien entre elles en font un, cette voix est coupée et l’équipe du jeu vérifie.", "Signaler", {"voice.report", id}, true);
@@ -610,24 +699,17 @@ bool Guild::act_deed(int i) {
 
 bool Guild::act_till(int i) {
     const Deed d = till(i);
-    if (!d.why.empty()) return refuse(d.why);
+    if (!d.why.empty()) return refuse(d);
     if (i == 0) question("Déposer au trésor", "L’or déposé appartient à la guilde. Tu ne le reprends que si ton rang le permet.", "Déposer", {"guild.deposit_gold", "#"}, false, gold_);
-    else if (i == 1) question("Retirer du trésor", "Sans signature, tu peux sortir " + gold_text(drawable()) + " maintenant.", "Retirer", {"guild.withdraw", "#"}, false, drawable(), drawable());
-    else {
-        std::vector<std::string> who;
-        for (auto& id : signers(me_)) who.push_back(name(id));
-        const size_t more = who.size() > 3 ? who.size() - 3 : 0;
-        if (more) { who.resize(3); who.push_back(plural(static_cast<long long>(more), "autre personne", "autres personnes")); }
-        question("Demander un retrait", "L’or sort dès qu’une autre personne signe. " + series(who, "ou") + (who.size() > 1 ? " peuvent signer." : " peut signer."), "Demander", {"guild.ask", "#"}, false, guild_.gold,
-                 std::min(guild_.gold, drawable() + 1));
-    }
+    else if (i == 1) question("Retirer du trésor", bounds(), "Retirer", {"guild.withdraw", "#"}, false, drawable(), drawable());
+    else question("Demander un retrait", "Il faut une signature. " + accord(me_), "Demander", {"guild.ask", "#"}, false, guild_.gold, std::min(guild_.gold, drawable() + 1));
     return true;
 }
 
 bool Guild::act_sign(int i) {
     const Deed d = sign(i);
     if (!d.shown) return false;
-    if (!d.why.empty()) return refuse(d.why);
+    if (!d.why.empty()) return refuse(d);
     const GuildRequest& q = *request();
     const std::string who = name(q.who);
     if (i == 0) question("Signer pour " + who + "\u00A0?", gold_text(q.gold) + " quittent le trésor et vont tout de suite à " + who + ". Une signature ne se reprend pas.", "Signer", {"guild.sign", q.id, std::to_string(q.gold)}, true);
@@ -643,13 +725,13 @@ bool Guild::press(const std::string& zone, int i) {
     if (zone == "Signer") return act_sign(i);
     if (zone == "Rayon") { from_bag_ = i == 1; list_all(); focus_.zone("Case").at = focus_.zone("Case").top = 0; cue("Plier"); return true; }
     if (zone == "Banque") { ask("ouvrir_ecran", {"Banque"}); return true; }
-    if (zone == "Partir") { const Deed d = leaving(); if (!d.why.empty()) return refuse(d.why); depart(); return true; }
+    if (zone == "Partir") { const Deed d = leaving(); if (!d.why.empty()) return refuse(d); depart(); return true; }
     if (zone == "Objet") {
         const Deed d = shelf();
         const std::string id = shelf_item();
-        if (!d.why.empty()) return refuse(d.why);
+        if (!d.why.empty()) return refuse(d);
         if (from_bag_) question("Déposer au coffre", catalog_.item(id).name + " : l’objet appartiendra à la guilde.", "Déposer", {"guild.deposit_item", id, "#"}, false, bag_.at(id));
-        else question("Prendre au coffre", catalog_.item(id).name + " ira dans ton sac. Le journal gardera ton nom.", "Prendre", {"guild.take", id, "#"}, false, guild_.chest.at(id));
+        else question("Prendre au coffre", catalog_.item(id).name + " ira dans ton sac. Le journal gardera ton nom.", "Prendre", {"guild.take", id, "#"}, false, takeable(id));
         return true;
     }
     if (zone == "Fonder") {
@@ -665,6 +747,7 @@ bool Guild::press(const std::string& zone, int i) {
         const Deed d = nearest();
         if (!d.why.empty()) return refuse(d.why);
         if (wanted.empty()) edit("Nom");
+        else if (tab_ == Members && member("c:" + wanted)) return refuse("Invitation impossible : " + wanted + " est déjà dans ta guilde");
         else if (tab_ == Members) { ask("guild.invite", {"c:" + wanted}, "L’invitation est partie."); cue("Valider"); }
         else if (!seek("c:" + wanted)) return refuse("C’est ton propre nom");
         return true;
@@ -680,7 +763,7 @@ bool Guild::press(const std::string& zone, int i) {
     if (zone == "Reglage") {
         if (!voice_.on && level_ < rules_.voice_level) return refuse("La voix s’ouvre au niveau\u00A0" + number(rules_.voice_level));
         if (i && !voice_.on) return refuse("Active d’abord la voix");
-        const Demand* last = pending("voice.set");
+        const Demand* last = waiting("voice.set");
         if (i && last && last->args[0] == "false") return refuse(kWait);   // la voix vient d'être coupée : ne pas la rouvrir
         ask("voice.set", i ? std::vector<std::string>{"true", voice_.foes ? "false" : "true"} : std::vector<std::string>{voice_.on ? "false" : "true", "false"});
         cue("Valider");
@@ -753,6 +836,9 @@ void Guild::settle() {
     for (long long at : truce_.open) soon(at);
     soon(truce_.fighting_until);
     soon(voice_.silenced_until);
+    soon(guild_.watched);
+    soon(guild_.opens);
+    for (auto& m : guild_.members) soon(m.signs);
     for (auto& q : guild_.requests) soon(q.until + 1);
     for (auto& g : guild_.guests) soon(g.until + 1);
     for (auto& o : offers_) soon(o.until + 1);
@@ -896,7 +982,7 @@ void Guild::draw_truce() {
     }
     view_.text("Treve_Regle", rules_.truce_text + " Si vous partagez l’équipe et la guilde, les deux réglages comptent.");
     view_.text("Zone_Nom", truce_.zone.empty() ? "Autour de toi" : truce_.zone);
-    view_.text("Zone_Regle", truce_.allowed ? "Ici, les joueurs peuvent se battre. Entre alliés, ces deux réglages décident." : "Ici, aucun joueur ne peut en blesser un autre, quels que soient ces réglages.");
+    view_.text("Zone_Regle", truce_.allowed ? (truce_.shield > now_ ? "Tu viens d’arriver : encore " + seconds(truce_.shield - now_) + ", aucun joueur ne te blesse et tu n’en blesses aucun. Ton premier coup lève cette protection. " : "") + std::string("Ici, les joueurs peuvent se battre. Entre alliés, ces deux réglages décident.") : "Ici, aucun joueur ne peut en blesser un autre, quels que soient ces réglages.");
 }
 
 void Guild::draw_card() {
@@ -964,6 +1050,7 @@ void Guild::draw_card() {
             if (m->level) d.facts.push_back({"Niveau", number(m->level) + (klass.empty() ? "" : " · " + klass), 0});
             else if (!klass.empty()) d.facts.push_back({"Classe", klass, 0});
             d.facts.push_back({"Membre depuis", duration(now_ - m->since), 0});
+            if (rank(m->rank).rights.count("withdraw")) d.facts.push_back({"Peut signer", m->signs > now_ ? when(m->signs) : "oui", m->signs > now_ ? 0 : 1});
             if (m->online >= 0) d.facts.push_back({"En jeu", m->online ? "oui" : "non", m->online ? 1 : 0});
             d.text = rights(rank(m->rank), id == me_ ? "Tu peux " : "Peut ");
             if (is > 1) what[0] = "Nouveau rang : " + rules_.ranks[size_t(is - 1)].name;
@@ -991,12 +1078,17 @@ void Guild::draw_treasury() {
     if (!on) return;
     view_.text("Tresor_Or", gold_text(guild_.gold));
     view_.text("Tresor_Garde", guild_.custody ? "Garde : " + gold_text(guild_.custody) + " par semaine" : "Aucun frais de garde");
-    const std::string what[kTills] = {"Ta bourse : " + gold_text(gold_), "Jusqu’à " + gold_text(drawable()) + " sans signature", "À signer à deux"};
+    view_.text("Tresor_Route", guild_.coming ? gold_text(guild_.coming) + " en chemin" : "");
+    const std::vector<std::string> can = signers(me_);
+    const bool signable = !can.empty() && member(me_)->signs <= now_;
+    const std::string what[kTills] = {"Ta bourse : " + gold_text(gold_), "Jusqu’à " + gold_text(drawable()) + (signable && drawable() < guild_.gold ? " sans signature" : ""),
+                                      can.size() == 1 ? name(can[0]) + " peut signer" : number(static_cast<long long>(can.size())) + " signatures possibles"};
     for (int i = 0; i < kTills; ++i) {
         const std::string w = Focus::name("Caisse", i);
         const Deed d = till(i);
+        const bool again = i == 2 && !d.why.empty() && d.why == till(1).why;          // la raison est déjà écrite juste au-dessus
         draw_deed(w, d, lit("Caisse", i));
-        note(view_, w, d.why, what[i]);
+        note(view_, w, again ? "" : d.why, again ? "" : what[i]);
     }
     const Zone& asks = focus_.zone("Demande");
     view_.text("Demande_Compte", asks.count ? number(asks.count) + " en attente" : "");
@@ -1045,9 +1137,9 @@ void Guild::draw_treasury() {
     view_.text("Choisi_Genre", item.empty() ? "" : catalog_.rarity(info.rarity) + " · " + catalog_.category(info.category));
     const Deed take = shelf();
     draw_deed("Objet_00", take, lit("Objet", 0));
-    if (take.shown) note(view_, "Objet_00", take.why, from_bag_ ? "Pour toute la guilde" : "Ira dans ton sac");
+    if (take.shown) note(view_, "Objet_00", take.why, from_bag_ ? "Pour toute la guilde" : piles_left() < 0 ? "Ira dans ton sac" : "Encore " + plural(piles_left(), "pile", "piles") + " aujourd’hui");
     draw_deed("Banque_00", {"À la banque", "", true}, lit("Banque", 0));
-    note(view_, "Banque_00", "", guild_.coffers ? plural(guild_.coffers, "autre coffre de guilde", "autres coffres de guilde") : "Pour ouvrir d’autres coffres");
+    note(view_, "Banque_00", "", locked() ? (guild_.opens ? "Verrou ouvert " + when(guild_.opens) : "Pour ouvrir ton verrou") : guild_.coffers ? plural(guild_.coffers, "autre coffre de guilde", "autres coffres de guilde") : "Pour ouvrir d’autres coffres");
 
     const Zone& log = focus_.zone("Ecrit");
     for (int i = 0; i < kMoves; ++i) {

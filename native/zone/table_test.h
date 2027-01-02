@@ -16,6 +16,8 @@ struct RealmProbe {
     static const std::vector<int>& leaving(const Realm& r) { return r.leaving_; }
     static Unit& unit(Realm& r, Id id) { return *r.fight_.find(r.bodies_.at(id).uid); }
     static Record& record(Realm& r, const std::string& key) { return r.records_.at(key); }
+    static void remember(Realm& r, const std::string& key, const Record& known) { r.records_[key] = known; }
+    static Body& body(Realm& r, Id id) { return r.bodies_.at(id); }
     static std::map<Id, Hero>& heroes(Realm& r) { return r.heroes_; }
     static Rng& loot_dice(Realm& r) { return r.rng_; }
     static void hunted(Realm& r, Record& who, Loot& loot) { r.hunted(who, loot); }

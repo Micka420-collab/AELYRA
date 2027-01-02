@@ -34,9 +34,10 @@ Une caravane revient de Tessane, la cité couchée. Des gens d’Oréa y vivent,
 - *Récit* : Quelqu’un attend là, deux beignets dans un papier. Il manque une bouchée à chacun.
 - **Vadrille** : Tu as mis le temps.
 - *Récit* : Tu ne connais pas ce visage. Tes mains, elles, ont déjà pris le beignet de gauche.
-- **Vadrille** *(Toumandre)* : Tu te tiens toujours comme si on allait te demander de tomber à la place de quelqu’un.
-- **Vadrille** *(Voltebrise)* : Je t’ai entendue arriver. Tu marches toujours dans le bruit des autres, pour qu’on ne t’entende pas.
-- **Vadrille** *(Arpemonde)* : Ta boussole est encore cassée ? Elle l’était déjà quand on l’a achetée. Tu avais dit : « Ça ira. »
+- **Vadrille** : J’avais dit deux secondes. C’est toi qui as traîné.
+- **Vadrille** *(avec Toumandre)* : Et Toumandre ? Il tient bien ta corde ? C’est moi qui lui avais écrit. J’avais demandé quelqu’un de large, au cas où tu tomberais.
+- **Vadrille** *(avec Voltebrise)* : Et Voltebrise ? Elle tient bien ta corde ? C’est moi qui lui avais écrit. J’avais demandé quelqu’un qui te ferait courir un peu.
+- **Vadrille** *(avec Arpemonde)* : Et Arpemonde ? Il retrouve son chemin, maintenant ? C’est moi qui lui avais écrit. J’avais demandé un guide. On ne m’avait pas tout dit.
 
 **4. Répondre à quelqu’un que tu ne reconnais pas**
 
@@ -636,10 +637,10 @@ Ardoiselle compte sa classe chaque matin. Elle trouve toujours un enfant de trop
 
 ### Sous la chaux
 
-Dans la salle d’armes de l’Ordre de la Foudre, la devise dit « protéger ». La chaux s’écaille. Estocandre a vu qu’il y a un autre mot en dessous.
+Dans la salle d’armes de l’Ordre de la Foudre, la devise dit « protéger ». La chaux s’écaille. Estocandre et Toumandre ont juré tous les deux sur le mot du dessus. Il leur faut quelqu’un qui n’a rien juré.
 
 - **Donnée par** : Estocandre, Refuge des Nervures, dès la semaine 18
-- **Réservée** : Toumandre
+- **Réservée** : avec Toumandre
 - **Conditions** : niveau 12, quête précédente : Trois mensonges
 - **Récompenses** : 40 or, Fil de Mémoire
 - **Secours** : Changer de voie met la quête en pause sans la perdre.
@@ -648,33 +649,39 @@ Dans la salle d’armes de l’Ordre de la Foudre, la devise dit « protéger »
 **1. Rejoindre Estocandre dans la salle d’armes**
 
 - **Estocandre** : Trente ans que j’enseigne sous ce mur. « Protéger les Titans. » Ce matin, un éclat de chaux est tombé dans mon thé.
+- **Toumandre** : J’ai demandé ce qu’il y avait dessous. Elle ne m’a pas envoyé laver l’escalier. C’est là que j’ai eu peur.
 
 **2. Gratter la chaux** (× 3)
 
 - *Récit* : Un R. La peinture du dessous est plus ancienne, et bien mieux faite.
 - *Récit* : Un T. La main qui a tout recouvert tremblait. On voit les coulures.
-- *Récit* : Le mot entier. « Retenir. » L’Ordre n’a pas été fondé pour protéger les Titans. Il a été fondé pour les retenir.
+- *Récit* : Le mot entier. « Retenir. » Ce n’était donc pas une faute, un jour, il y a longtemps. C’était le métier.
+- **Toumandre** : J’ai juré sur le mot du dessus. Est-ce que ça compte aussi pour celui du dessous ?
 
 **3. Soutenir l’assaut d’Estocandre**
 
-- *Récit* : Elle attaque sans prévenir, comme au premier jour. Elle ne cherche pas à gagner. Elle veut savoir si tu tiens debout sans la devise.
+- *Récit* : Elle attaque sans prévenir, toi d’abord, puis lui. Elle ne cherche pas à gagner. Elle veut savoir qui tient encore debout sans la devise.
 
 **4. Décider ce que liront les élèves**
 
 - **Estocandre** : Demain matin, quarante élèves lèveront la tête vers ce mur. Qu’est-ce qu’ils lisent ?
+- **Toumandre** : Elle a juré. J’ai juré. Nous ne savons plus lire ce mur. Toi, tu n’as rien juré du tout. Alors ?
 - ➤ **« Protéger. » Et que ce soit enfin vrai.**
   - **Estocandre** : Un mensonge qu’on décide de rendre vrai. C’est une drôle de définition d’un serment. C’est peut-être la bonne.
+  - **Toumandre** : Alors je rejure. Même mot. Cette fois, je sais ce que je dis.
 - ➤ **Les deux mots, l’un sous l’autre**
   - **Estocandre** : Ils demanderont pourquoi, et je serai obligée de répondre. Tu me condamnes à la conversation.
+  - **Toumandre** : Ils demanderont « de quoi ? ». Tous. Il va falloir un deuxième escalier.
 - ➤ **Rien. Un mur nu, où chacun écrira le sien.**
   - **Estocandre** : Quarante serments différents. Le secrétariat va en mourir. Bon débarras.
+  - **Toumandre** : Je peux écrire le mien en petit, tout en haut ? Je suis grand. Personne ne regardera là.
 
 ### Ce que le vent voulait dire
 
-Depuis le premier pas, les danseuses entendent le vent répondre. Taisebrise leur a appris cinquante ans à se taire. Elle te demande de danser la réponse.
+Depuis le premier pas, les danseuses entendent le vent répondre. Taisebrise leur a appris cinquante ans à se taire. Elle demande à Voltebrise de danser la réponse, et Voltebrise demande ta main.
 
 - **Donnée par** : Taisebrise, Hauteurs d’Oréa, dès la semaine 18
-- **Réservée** : Voltebrise
+- **Réservée** : avec Voltebrise
 - **Conditions** : niveau 12, quête précédente : Trois mensonges
 - **Récompenses** : 40 or, Fil de Mémoire
 - **Secours** : Changer de voie met la quête en pause sans la perdre.
@@ -682,60 +689,71 @@ Depuis le premier pas, les danseuses entendent le vent répondre. Taisebrise leu
 
 **1. Rejoindre Taisebrise au sommet des mâts**
 
-- **Taisebrise** : J’avais ton âge quand je l’ai entendu. On m’a giflée, puis on m’a nommée professeure. J’ai transmis le silence. Pas la gifle, au moins.
+- **Taisebrise** : J’avais l’âge de Voltebrise quand je l’ai entendu. On m’a giflée, puis on m’a nommée professeure. J’ai transmis le silence. Pas la gifle, au moins.
+- **Voltebrise** : J’ai eu la meilleure note en silence. Et elle me demande de répondre, devant toute la ville. … Je t’avais demandé de me pousser. C’est maintenant.
 
-**2. Écouter trois vents** (× 3)
+**2. Écouter trois vents avec Voltebrise** (× 3)
 
-- *Récit* : Le vent du large. Il sent la cendre. Là-bas, quelqu’un tousse sans faire de bruit.
-- *Récit* : Le vent de terre. Des cloches de vaches, une dispute, du pain chaud. Le Titan l’écoute aussi. Tu le sens ralentir.
-- *Récit* : Le vent d’en dessous. Il n’a pas le droit d’exister. Il sort d’entre les plaques, tiède, et il dit presque ton prénom.
+- **Voltebrise** : Le vent du large. Il sent la cendre. Là-bas, quelqu’un tousse, et se cache pour tousser.
+- **Voltebrise** : Le vent de terre. On appelle au secours ! … Non. C’est une vache. Une vache, une dispute, et du pain chaud. Le Titan écoute aussi.
+- **Voltebrise** : Celui-là vient d’en dessous. Il n’a pas le droit d’exister. Il est tiède. … Il s’arrête quand tu respires. Il t’écoute.
 
 **3. Danser la réponse** (Crépuscule)
 
-- *Récit* : Tu ne montres rien. Tu poses le pied là où le vent pose le sien. En bas, la ville lève la tête.
+- *Récit* : Voltebrise te prend la main. Elle pose le pied là où le vent pose le sien. Toi, tu poses le tien là où elle l’a posé. En bas, la ville lève la tête.
 - *Récit* : Au dernier tour, le Titan penche, d’un rien. Comme quelqu’un qui vous prend la main.
 
-**4. Dire aux élèves ce que tu as entendu**
+**4. Dire aux élèves ce que vous avez entendu**
 
-- **Taisebrise** : Elles attendent. Elles ont dix ans, elles ont tout vu. Qu’est-ce que tu leur dis ?
+- **Taisebrise** : Elles attendent. Elles ont dix ans, elles ont tout vu. Il faut leur dire quelque chose.
+- **Voltebrise** : Elle et moi, on nous a appris à nous taire. Nous sommes excellentes. Toi, personne ne t’a rien appris. Vas-y.
 - ➤ **« Il rêve d’une colline où il s’est assis une fois. »**
   - **Taisebrise** : Une image. Elles la danseront toutes, et pas deux ne la danseront pareil.
+  - **Voltebrise** : Une colline ? J’avais entendu un escalier. … On garde la colline.
 - ➤ **« Il est fatigué, et content qu’on lui demande. »**
   - **Taisebrise** : Fatigué et content. J’aurais aimé qu’on dise cela de moi, une fois.
+  - **Voltebrise** : … Fatiguée et contente, Taisebrise. Ça se voit d’ici.
 - ➤ **Ne rien dire, et leur apprendre à écouter**
   - **Taisebrise** : Se taire pour entendre, et pas pour cacher. Cinquante ans que je confonds les deux.
+  - **Voltebrise** : Alors j’ai eu la meilleure note dans la mauvaise matière.
 
 ### Le journal d’Enjamonde
 
-Au fond d’une malle de famille, un journal sans dernière page. Ton ancêtre Enjamonde avait reçu l’ordre de couper un pont. Elle a noté l’ordre. Pas la suite.
+Au fond d’une malle, Arpemonde a trouvé le journal de son ancêtre Enjamonde. Elle avait reçu l’ordre de couper un pont. Elle a noté l’ordre. La page d’après manque.
 
 - **Donnée par** : Cartemond Jamaipli, Quai des Marées, dès la semaine 18
-- **Réservée** : Arpemonde
+- **Réservée** : avec Arpemonde
 - **Conditions** : niveau 12, quête précédente : Trois mensonges
 - **Récompenses** : 40 or, Fil de Mémoire
 - **Secours** : Changer de voie met la quête en pause sans la perdre.
 - **En cas d’échec** : Aucun échec possible.
 
-**1. Ouvrir la malle avec Cartemond**
+**1. Ouvrir la malle d’Arpemonde avec Cartemond**
 
 - **Cartemond** : Mains dans le dos. Non, pas vous. Moi. Je ne réponds plus de moi devant une reliure pareille.
+- **Arpemonde** : Ma grand-mère s’asseyait dessus pour la fermer. Je la croyais trop pleine. Elle ne voulait pas que je l’ouvre.
 
 **2. Lire le journal d’Enjamonde** (× 3)
 
 - *Récit* : « Premier jour. On nous paie double pour démolir ce que nos mères ont bâti. Les autres chantent. Moi, je compte les clous. »
 - *Récit* : « Neuvième jour. Un enfant a traversé pendant qu’on sciait. Il m’a dit bonjour. J’ai dit à l’équipe que la scie était cassée. »
 - *Récit* : « Douzième jour. Demain, je dois signer que le pont est tombé. » La page suivante est arrachée. Très proprement.
+- **Arpemonde** : Chez nous, « faire une Enjamonde », c’est ne pas finir son travail. On me l’a dit toute mon enfance. … Je suis assez fier, tout à coup.
 
 **3. Comparer avec les relevés de Nordévie**
 
-- **Nordévie** : Ton pont « tombé » fait de l’ombre sur l’eau, à midi. J’ai toujours cru à une faute de ma part. C’était une faute dans leur rapport.
+- **Nordévie** : Votre pont « tombé » fait de l’ombre sur l’eau, à midi. J’ai toujours cru à une faute de ma part. C’était une faute dans leur rapport.
 
 **4. Décider quoi écrire sur la page manquante**
 
 - **Cartemond** : Il reste une page blanche, juste après la déchirure. C’est tentant. C’est terriblement tentant.
+- **Arpemonde** : Pas moi. J’ai envie de la défendre, et je ne sais pas encore de quoi. Toi, tu n’as personne à défendre. Prends le fusain.
 - ➤ **« Elle ne l’a pas coupé. »**
   - **Cartemond** : Une phrase, et huit siècles d’honneur de famille par terre. Elle a très belle allure, cette phrase.
+  - **Arpemonde** : On ne dira plus « faire une Enjamonde ». Ou alors, on le dira bien.
 - ➤ **« Où es-tu allée, ensuite ? »**
   - **Cartemond** : On n’écrit pas aux morts. … Enfin, vous, si, apparemment. Laissez une marge pour la réponse.
+  - **Arpemonde** : Tu la tutoies. Bien. On n’a pas dû la tutoyer souvent.
 - ➤ **Rien. Aller d’abord voir le pont.**
-  - **Cartemond** : Un voyageur qui vérifie. Vos ancêtres auraient eu horreur de ça. Enjamonde, non.
+  - **Cartemond** : Des gens qui vérifient. Les ancêtres d’Arpemonde auraient eu horreur de ça. Enjamonde, non.
+  - **Arpemonde** : Un blanc avec une raison, ça me change.

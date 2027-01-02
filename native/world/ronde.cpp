@@ -386,9 +386,9 @@ void Ronde::feet(int walker, double server_s, std::vector<Foot>& out) const {
         if (!f.down) {
             const V3 b = print_at(w, side, n + 1, yaw1);
             // Elle se lève droit hors de l'empreinte, avance, puis tombe : le pas s'entend.
-            const double go = ease5((swing - 0.08) / 0.84), lift = 0.11 * w.stride + k.depth;
+            const double go = ease5((swing - 0.08) / 0.84), raised = 0.11 * w.stride + k.depth;
             const double up = swing < 0.6 ? smooth(0, 0.4, swing) : 1 - sq((swing - 0.6) / 0.4);
-            f.sole = {mix(a.x, b.x, go), mix(a.y, b.y, go), mix(a.z, b.z, go) + lift * up};
+            f.sole = {mix(a.x, b.x, go), mix(a.y, b.y, go), mix(a.z, b.z, go) + raised * up};
             f.yaw = turn_toward(yaw0, yaw1, go);
             f.pitch = -0.42 * smooth(0.02, 0.25, swing) * (1 - smooth(0.3, 0.65, swing)) + 0.18 * smooth(0.5, 0.8, swing) * (1 - smooth(0.85, 1, swing));
             // L'instant où elle se pose : la hanche avance toujours, une dichotomie suffit.

@@ -2,10 +2,13 @@
 
 `vue` rend ce que l'écran affiche, tiré du serveur de référence ; `monde` rend l'état brut dont la page d'essai a besoin
 pour jouer ce serveur. tests/interface/test_guilde.py vérifie que la page retrouve la même `vue` après chaque demande.
+`jugements` : des guildes au hasard et ce que ce serveur y accepte, pour l'essai natif.
 """
-from tools.estate.game import COMMANDS
-from tools.estate.guild import clean_name
-from tools.estate.world import MAX_AMOUNT
+import random
+
+from tools.estate.game import COMMANDS, Game
+from tools.estate.guild import Guild, clean_name
+from tools.estate.world import MAX_AMOUNT, Refused
 from tools.interface import partie
 from tools.interface.essais.inventaire import CLASS
 
@@ -13,6 +16,7 @@ ECRAN = "Guilde"
 ME = partie.ME
 VERBS = tuple(v for v in COMMANDS if v.split(".")[0] in ("guild", "truce", "voice"))
 JOURNAL = 50                                                   # lignes gardées, comme Bank.statement
+TRIALS = 400
 
 
 def sec(hours):
@@ -26,7 +30,7 @@ def rules(w):
     return {
         "fonder": {"prix": e["guild"]["create_gold"], "min": low, "max": high, "places": e["guild"]["members_max_without_hq"]}, "part": e["guild"]["trophy_min_share"],
         "rangs": [{"id": r["id"], "nom": r["name"], "droits": r["permissions"], "par_jour": r["withdraw_per_day"]} for r in e["guild"]["ranks"]],
-        "au_dela": keys["above_gold_per_day"], "treve": {"delai": e["truce"]["enable_delay_s"], "texte": e["truce"]["text"]},
+        "au_dela": keys["above_gold_per_day"], "anciennete": sec(keys["rank_age_h"]), "piles": w.rules.economy["bank"]["coffers"]["takes_per_day"], "treve": {"delai": e["truce"]["enable_delay_s"], "texte": e["truce"]["text"]},
         "voix": {"niveau": v["new_character_level"], "ecoute": v["report_window_s"], "signalements": v["reports_per_day"], "texte": v["text"]},
         "boss": {c["id"]: c["name"] for c in w.rules.creatures.values() if c["disposition"] in ("boss", "raid")},
     }
@@ -64,13 +68,17 @@ def guild(g, who):
     if own is None:
         return {}
     day, taken, built = own.withdrawn.get(who, (0, 0, 0))
+    last, piles = own.taken.get(who, (0, 0))
+    shut, account = g.bank.guarded.get(who, 0), g.bank.account_of
     hq = g.estates.owned.get(own.hq)
     offer = hq and w.rules.offers[hq.offer]
     return {
         "id": own.id, "nom": own.name, "or": w.gold[own.holder], "places": g.guilds.capacity(own),
-        "membres": [{"id": m, "rang": r, "niveau": w.levels.get(m, 1), "depuis": sec(own.joined[m]), "signe": signs(w, own, m)} for m, r in own.ranks.items()],
+        "membres": [{"id": m, "rang": r, "niveau": w.levels.get(m, 1), "depuis": sec(own.joined[m]), "signe": signs(w, own, m),
+                     **({"compte": True} if m != who and account(m) == account(who) else {})} for m, r in own.ranks.items()],      # un autre personnage de cette personne : il ne signe pas pour elle
         "invites": [{"id": m, "fin": sec(t)} for m, t in own.invites.items() if t >= w.now],
-        "retire": {"jour": day, "or": taken, "bati": built}, "veille": sec(own.watched), "en_route": way(g, own), "verrou": g.bank.guarded.get(who, 0) > w.now,
+        "retire": {"jour": day, "or": taken, "bati": built}, "veille": sec(own.watched), "en_route": way(g, own),
+        "verrou": shut > w.now, "ouverture": sec(shut) if w.now < shut < float("inf") else 0, "pris": {"jour": last, "piles": piles},
         "demandes": [{"id": rid, "qui": r["by"], "or": r["gold"], "fin": sec(r["until"])} for rid, r in own.asked.items() if r["until"] >= w.now],
         "coffre": {i: n for (h, i), n in sorted(w.items.items()) if h == own.holder and n},
         "journal": journal(w, own.holder), "garde": g.bank.custody_due(own.holder),
@@ -91,8 +99,9 @@ def team(g, who):
 def truce(g, who):
     t, w = g.truces, g.world
     zone = w.rules.zones.get(t.entered[who][0]) if who in t.entered else None
+    shield = t.shields.get(who, (0, 0))[1]
     return {**{s: sec(t.open[who, s]) if (who, s) in t.open else 0 for s in t.r["scopes"]}, "combat": sec(t.fighting[who]) + t.r["enable_delay_s"] if who in t.fighting else 0,
-            "zone": zone["name"] if zone else "", "permis": bool(zone) and t.r["zone_rules"][zone["risk"]] == "consent"}
+            "protege": sec(shield) if shield > w.now + 1e-9 else 0, "zone": zone["name"] if zone else "", "permis": bool(zone) and t.r["zone_rules"][zone["risk"]] == "consent"}
 
 
 def voice(g, who):
@@ -150,15 +159,83 @@ def _counted(g, own):
     return {k: shown[k] for k in ("or", "coffre", "journal", "victoires", "domaines", "animaux", "coffres")}
 
 
+def answer(w, action, *args):
+    """Ce que le serveur répondrait, sans rien changer : la raison du refus, ou rien."""
+    class Done(Exception):
+        pass
+
+    def attempt():
+        action(*args)
+        raise Done
+    try:
+        w.apply(attempt)
+    except Done:
+        return ""
+    except Refused as e:
+        return str(e)
+
+
+def most(w, action, high):
+    """Le plus grand nombre accepté, de 0 à `high`."""
+    low = 0
+    while low < high:
+        middle = (low + high + 1) // 2
+        low, high = (middle, high) if not answer(w, action, middle) else (low, middle - 1)
+    return low
+
+
+def trials(rules, count=TRIALS):
+    """Des guildes au hasard (rangs, anciennetés, heures, montants, verrous), et ce que Guilds accepte de moi dans chacune."""
+    dice, out, names = random.Random(41), [], ("Ondine", "Taro", "Halcyon", "Mirène", "Bastorin")
+    things = [i for i in ("ore_fragment", "jade_shard", "tide_axe") if i in rules.items]
+    g = Game(rules, seed=5)
+    w, do, age = g.world, g.guilds, rules.economy["bank"]["guild_two_keys"]["rank_age_h"]
+    for case in range(count):
+        w.now = now = 960 + dice.randrange(4 * 96) / 4                          # des quarts d'heure : exacts des deux côtés
+        today, own = int(now // 24), Guild(f"essai{case}", "Essai", ME, 0)
+        near, day = lambda: now + dice.choice((-400, -30, -1, -.25, 0, .25, 1, 9.5, 30, 71.75)), lambda: today - (dice.random() < .2)
+        others = [f"c:{n}" for n in names[:dice.choice((0, 1, 1, 2, 3, 5))]]
+        ranks = dice.choices(("officer", "member", "recruit"), (6, 1, 1), k=1 + len(others))
+        ranks[dice.choice((0, 0, -1))] = "founder"
+        own.ranks = dict(zip((ME, *others), ranks))
+        own.since = {m: float("-inf") if dice.random() < .5 else near() - age for m, r in own.ranks.items() if "withdraw" in rules.ranks[r]["permissions"]}
+        if dice.random() < .8:
+            own.withdrawn[ME] = (day(), dice.choice((0, 0, 1, 180, 300, 499, 500, 650)), dice.choice((0, 0, 0, 120, 300, 900)))
+        if dice.random() < .7:
+            own.taken[ME] = (day(), dice.choice((1, 12, 19, 20)))
+        own.watched = dice.choice((0.0, 0.0, near()))
+        own.asked = {f"ask{k}": {"by": dice.choice((ME, *others * 3, "c:Partie")), "gold": dice.choice((1, 300, 501, 900)), "until": near()} for k in range(dice.randrange(4))}
+        for table in (w.gold, w.items, g.bank.guarded, g.bank.routes, g.bank.pending, do.of, do.guilds):
+            table.clear()
+        do.guilds[own.id], item = own, dice.choice(things)
+        do.of.update(dict.fromkeys(own.ranks, own.id))
+        gold = w.gold[own.holder] = dice.choice((0, 1, 120, 499, 500, 501, 900, 8000, 8000))
+        stock = w.items[own.holder, item] = dice.choice((1, 3 * rules.items[item]["stack_limit"] + 1, 5000))
+        if dice.random() < .15:
+            g.bank.guarded[ME] = dice.choice((float("inf"), near()))
+        if dice.random() < .2:
+            g.bank.pending["t1"], g.bank.routes[own.holder] = {"gold": 900, "fee": 0}, {"t1"}
+        twin = dice.choice(others) if others and dice.random() < .15 else None    # deux personnages, une seule personne
+        g.bank.account_of = lambda who: ME if who == twin else who
+        shut, due = g.bank.guarded.get(ME, 0), [(i, r) for i, r in own.asked.items() if r["until"] >= now]
+        out.append({
+            "heure": sec(now), "membres": [[m, r, signs(w, own, m) or 0, m == twin] for m, r in own.ranks.items()], "or": gold, "retire": own.withdrawn.get(ME, (0, 0, 0)), "pris": own.taken.get(ME, (0, 0)),
+            "veille": sec(own.watched), "en_route": way(g, own), "verrou": shut > now, "ouverture": sec(shut) if now < shut < float("inf") else 0, "demandes": [[i, r["by"], r["gold"], sec(r["until"])] for i, r in due], "objet": [item, stock],
+            "reponses": {
+                "signataires": do.signers(own, ME), "retirer": [most(w, lambda n: do.withdraw(ME, n), gold), answer(w, do.withdraw, ME, 1)], "demander": answer(w, do.ask, ME, 1),
+                "signer": [answer(w, do.sign, ME, i, r["gold"]) for i, r in due], "prendre": [most(w, lambda n: do.take(ME, item, n), stock), answer(w, do.take, ME, item, 1)], "dissoudre": answer(w, do.disband, ME)}})
+    return out
+
+
 def build(places, voie):
     p = partie.shared()
     g, w = p.game, p.game.world
     e, v, bank = w.rules.estate, w.rules.voice["rules"], w.rules.economy["bank"]
     return {
-        "heros": {"id": ME, "nom": voie, "classe": CLASS[voie], "niveau": w.levels[ME]},
+        "heros": {"id": ME, "nom": ME[2:], "classe": CLASS[voie], "niveau": w.levels[ME]},
         "regles": rules(w), "vue": view(p), "portee": {"mode": v["modes"][1]["id"]},
         "heure": partie.purse(p)["heure"],
-        "monde": server(p),
+        "monde": server(p), "jugements": trials(w.rules),
         "bareme": {                                            # règles que seul le serveur applique
             "formes": {verb: COMMANDS[verb][2] for verb in VERBS}, "invitation": e["guild"]["invite_expires_h"] * 3600,
             "signature": bank["guild_two_keys"]["expires_h"] * 3600, "anciennete": bank["guild_two_keys"]["rank_age_h"] * 3600, "piles": bank["coffers"]["takes_per_day"], "petite": bank["custody"]["guild_small_accounts"], "maximum": MAX_AMOUNT, "garde": bank["custody"]["guild"], "libre": bank["custody"]["guild_free_per_member_gold"], "treve": e["truce"], "voix": v,
