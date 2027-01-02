@@ -2,6 +2,7 @@
 // ce soit, et le refus nomme le fichier, le lieu et le champ. Un pas nul ou négatif ferait tourner une boucle sans fin.
 #pragma once
 #include <cstdio>
+#include <initializer_list>
 #include <string>
 
 #include "../combat/json.h"
@@ -14,6 +15,15 @@ struct Fields {
     std::string& error;
 
     bool refuse(const std::string& what) const { if (error.empty()) error = where + ", " + what; return false; }
+    // Une clé mal écrite serait ignorée sans un mot, et ce qu'elle réglait avec elle.
+    bool only(const Json& from, std::initializer_list<const char*> keys) const {
+        for (auto& f : from.fields) {
+            bool known = false;
+            for (const char* k : keys) known = known || f.first == k;
+            if (!known) return refuse("clé inconnue : " + f.first);
+        }
+        return true;
+    }
     // `needed` faux : le champ peut manquer, et `out` garde sa valeur. Mais s'il est là, il doit être juste.
     bool number(const Json& from, const char* key, double lo, double hi, double& out, bool needed = true) const {
         const Json* f = from.find(key);
@@ -46,6 +56,37 @@ struct Fields {
         out = deg * kPi / 180;
         return true;
     }
+    // Une ligne de nombres, chacun dans ses bornes. `least` : combien il en faut au moins, tous si l'on ne dit rien.
+    struct Span { double lo, hi; };
+    bool row(const Json& j, const char* what, std::initializer_list<Span> spans, double* out, size_t least = 0) const {
+        const size_t n = j.items.size();
+        if (j.kind != Json::Array || n > spans.size() || n < (least ? least : spans.size())) return refuse(std::string(what) + " attendu");
+        size_t i = 0;
+        for (auto& s : spans) { if (i < n && !value(j.items[i], what, s.lo, s.hi, out[i])) return false; ++i; }
+        return true;
+    }
+    // Une liste : présente, et jamais assez longue pour occuper la machine des heures.
+    bool list(const Json& from, const char* key, size_t least, size_t most) const {
+        const Json* f = from.find(key);
+        if (!f) return least == 0 || refuse(std::string(key) + " manque");
+        if (f->kind != Json::Array) return refuse(std::string(key) + " : une liste est attendue");
+        if (f->items.size() < least || f->items.size() > most) return refuse(std::string(key) + " : de " + std::to_string(least) + " à " + std::to_string(most) + " lignes");
+        return true;
+    }
+    bool flag(const Json& from, const char* key, bool& out) const {   // true ou false, sans guillemets
+        const Json* f = from.find(key);
+        if (!f) return true;
+        if (f->kind != Json::Bool) return refuse(std::string(key) + " : true ou false est attendu");
+        out = f->flag;
+        return true;
+    }
+    bool word(const Json& from, const char* key, std::initializer_list<const char*> words, std::string& out, bool needed = true) const {
+        const Json* f = from.find(key);
+        if (!f) return !needed || refuse(std::string(key) + " manque");
+        for (const char* w : words) if (f->kind == Json::String && f->str() == w) { out = w; return true; }
+        return refuse(std::string(key) + " inconnu : " + f->str());
+    }
+    static bool color(const std::string& s) { return s.size() == 7 && s[0] == '#' && s.find_first_not_of("0123456789abcdefABCDEF", 1) == std::string::npos; }
     bool value(const Json& j, const std::string& key, double lo, double hi, double& out) const {
         if (j.kind != Json::Number) return refuse(key + " : un nombre est attendu");
         if (!(j.number >= lo && j.number <= hi)) {     // écrit ainsi, le test refuse aussi NaN

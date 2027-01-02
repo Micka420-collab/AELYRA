@@ -131,10 +131,8 @@ bool Land::blaze(const std::string& id, const std::string& name, V2 a, V2 b) {
 
 void Land::build_milieu() {
     // Lampes, bancs et abris, à une distance régulière le long du sentier.
-    const Fields f{"land.json : milieu", error};
-    double step = 120;
-    int bench = 4, shelter = 8;
-    if (!f.number(table_["milieu"], "lamp_step_m", 20, 2000, step) || !f.whole(table_["milieu"], "bench_every", 1, 100, bench) || !f.whole(table_["milieu"], "shelter_every", 1, 100, shelter)) return;
+    const double step = lamp_step_;
+    const int bench = bench_every_, shelter = shelter_every_;
     const Trail& t = trails[0];
     Outpost o;
     double along = 0, next = step / 2;
@@ -230,12 +228,8 @@ void Land::build_stop(int index) {
 
 void Land::build_jetty() {
     const Json& j = table_["jetty"];
-    const Fields f{"land.json : jetty", error};
-    double z = 1.9, wide = 4.4;
-    V2 from, bend;
-    if (!f.number(j, "z_m", 1.4, 20, z) || !f.number(j, "width_m", 2, 30, wide) || !f.point(j["from_orea_local_m"], "from_orea_local_m", 2016, 2016, from) ||
-        !f.point(j["bend_orea_local_m"], "bend_orea_local_m", 2016, 2016, bend)) return;
-    from = from + ronde.orea; bend = bend + ronde.orea;
+    const double z = jetty_z_, wide = jetty_w_;
+    const V2 from = jetty_from_ + ronde.orea, bend = jetty_bend_ + ronde.orea;
     const V2 to = local(ronde.ring.at(0, 0), heading(ronde.stops[0].along), 0, ronde.ring.gap(0) - lane_half_ - 6);
     std::vector<V2> line{from, bend};
     // Les quatre files de pas de la piste intérieure : on les franchit au milieu d'une enjambée.
@@ -271,12 +265,6 @@ void Land::build_jetty() {
 }
 
 void Land::build_lauze() {
-    lauze.aloft = false;
-    for (auto& v : cities_["villages"].items) if (v["id"].str() == "village_lauze") {
-        lauze.name = v["name"].str();
-        if (!load_city(v, plots_, lauze, error)) { lauze.id.clear(); return; }
-    }
-    if (lauze.id.empty()) { Fields{"cities.json", error}.refuse("le plan de Lauze manque"); return; }
     pads.push_back({lauze_p, lauze_r - 20, 0, 0, 0, lauze_z, 34});
     lauze.build(seed);
 }
@@ -284,8 +272,7 @@ void Land::build_lauze() {
 void Land::stage_sites() {
     // Le Chemin du Milieu fait le tour, un point tous les vingt-quatre mètres environ.
     Trail ring;
-    ring.id = "milieu"; ring.name = table_["ridge"]["name"].str(); ring.width = 4.4;
-    if (!Fields{"land.json : milieu", error}.number(table_["milieu"], "width_m", 2, 20, ring.width)) return;
+    ring.id = "milieu"; ring.name = table_["ridge"]["name"].str(); ring.width = milieu_w_;
     const int turns = 1600;
     for (int i = 0; i <= turns; ++i) { const V2 p = milieu(kTau * (i % turns) / turns); ring.pts.push_back({p.x, p.y, 0}); }
     for (size_t i = 0; i < ronde.stops.size(); ++i) build_stop(int(i));
@@ -391,8 +378,7 @@ void Land::stage_sites() {
                 else if (part == "altar") put(Part::Altar, 9, -10, kPi / 2, 1, 3, 1);
                 else if (part == "cairn") { for (int i = 0; i < 7; ++i) { const double big = rng.range(0.8, 1.7), a = rng.u() * kTau; put(Part::Rubble, 8 + 0.9 * (i % 3), -9 - 0.8 * (i / 3), a, big, big, big * 0.45); } }
                 else if (part == "boat") put(Part::Boat, 10, -10, 0.5, 8, 2.6, 1.2);
-                else if (part == "well") put(Part::Well, 9, -9, 0, 2.6, 2.6, 1.1);
-                else { Fields{"land.json : " + o.id, error}.refuse("objet inconnu : " + part); return; }
+                else if (part == "well") put(Part::Well, 9, -9, 0, 2.6, 2.6, 1.1);   // les autres mots sont refusés à la lecture
             }
         }
     }
@@ -402,8 +388,7 @@ void Land::stage_sites() {
 
 std::vector<Solid> Land::solids() const {
     std::vector<Solid> out;
-    Solid b;
-    for (auto& o : outposts) for (auto& p : o.pieces) if (solid_of(p, b)) out.push_back(b);
+    for (auto& o : outposts) for (auto& p : o.pieces) solids_of(p, out);
     for (auto& a : arches) for (int s = -1; s <= 1; s += 2) {
         out.push_back({local(a.a, a.yaw_a, 0, s * 4.15), 1.3, 0, 0, 0, a.za - 1, a.za + 4});
         out.push_back({local(a.b, a.yaw_b, 0, s * 4.15), 1.3, 0, 0, 0, a.zb - 1, a.zb + 4});

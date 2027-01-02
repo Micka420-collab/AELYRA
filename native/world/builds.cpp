@@ -95,9 +95,9 @@ bool walkable(const World& w, const std::vector<Piece>& pieces, V2 centre, doubl
         i = int(std::floor((p.x - centre.x - org) / 0.5 + 0.5)); j = int(std::floor((p.y - centre.y - org) / 0.5 + 0.5));
         return i >= 0 && j >= 0 && i < n && j < n;
     };
-    for (auto& p : pieces) {
-        Solid b;
-        if (!solid_of(p, b)) continue;
+    std::vector<Solid> walls;
+    for (auto& p : pieces) solids_of(p, walls);
+    for (auto& b : walls) {
         const double r = (b.w > 0 ? 0.5 * hypot2(b.w, b.d) : b.r) + kBody + 0.6;
         int i0, j0, i1, j1;
         cell({b.p.x - r, b.p.y - r}, i0, j0);
@@ -139,7 +139,6 @@ bool walkable(const World& w, const std::vector<Piece>& pieces, V2 centre, doubl
 }
 
 constexpr double kDoorIn = 0.6, kDoorOut = 5.8, kDoorWide = 8.6;  // corps d'une porte de donjon, dans son repère
-V2 local_to(V2 o, double yaw, double x, double y) { double s, c; sincos(yaw, s, c); return {o.x + x * c - y * s, o.y + x * s + y * c}; }
 
 }  // namespace
 
@@ -157,6 +156,41 @@ bool solid_of(const Piece& p, Solid& b) {
         default: return false;
     }
 }
+// Les grands modules de la ville haute ont plusieurs volumes : on passe sous la Grande Cloche, entre les piles d'un pavillon.
+void solids_of(const Piece& p, std::vector<Solid>& out) {
+    Solid one;
+    if (solid_of(p, one)) { out.push_back(one); return; }
+    const double w = p.sx, d = p.sy, h = p.sz, z = p.z, yaw = p.yaw;
+    auto box = [&](double x, double y, double sx, double sy, double z0, double z1) { out.push_back({local_to({p.x, p.y}, yaw, x, y), 0, sx, sy, yaw, z + z0, z + z1}); };
+    auto post = [&](double x, double y, double r, double z0, double z1) { out.push_back({local_to({p.x, p.y}, yaw, x, y), r, 0, 0, 0, z + z0, z + z1}); };
+    switch (Part(p.kind)) {
+        case Part::Hall: case Part::Palace: box(0, 0, w + 0.6, d + 0.6, -9, 1.5 * h); break;
+        case Part::Townhouse: box(0, 0, w + 0.3, d + 0.3, -7, 1.4 * h); break;
+        case Part::Spire: box(0, 0, w + 0.6, w + 0.6, -9, 1.3 * h); break;
+        case Part::Belfry: {
+            const double leg = 0.26 * w, at = w / 2 - leg / 2;
+            for (int k = 0; k < 4; ++k) box((k & 1 ? 1 : -1) * at, (k & 2 ? 1 : -1) * at, leg + 0.8, leg + 0.8, -6, 0.27 * h);
+            box(0, 0, w, w, 0.26 * h, 0.7 * h);
+            break;
+        }
+        case Part::Rampart:
+            box(0, 0, w, d, -1, h - 0.35);
+            if (!(p.variant & 16)) box(0, d / 2 - 0.05, w, 0.5, h - 0.35, h + 1.1);
+            break;
+        case Part::Steps: {
+            // Deux limons, découpés pour suivre la pente.
+            const int n = std::max(2, int(w / 4));
+            for (int s = -1; s <= 1; s += 2) for (int i = 0; i < n; ++i) box(-w / 2 + w * (i + 0.5) / n, s * (d / 2 + 0.2), w / n, 0.44, -3, h * (i + 0.5) / n + 0.9);
+            break;
+        }
+        case Part::Parapet: box(0, 0, w, 0.5, -0.5, h); break;
+        case Part::Pennant: post(0, 0, 0.2, -1, h); break;
+        case Part::Junk: box(0, 0, 0.94 * w, 0.8 * d, -2, 0.09 * w); break;
+        case Part::Pavilion: for (int k = 0; k < 4; ++k) post((k & 1 ? 1 : -1) * (w / 2 - 0.3), (k & 2 ? 1 : -1) * (d / 2 - 0.3), 0.2, 0, h); break;
+        case Part::BrokenBridge: for (int s = -1; s <= 1; s += 2) box(-0.12 * w, s * (d / 2 - 0.12), 0.8 * w, 0.5, -1, 0.7); break;
+        default: break;
+    }
+}
 double gap_to(const Solid& b, V2 q) {
     if (b.w <= 0) return dist(b.p, q) - b.r;
     double s, c;
@@ -167,9 +201,8 @@ double gap_to(const Solid& b, V2 q) {
 
 std::vector<Solid> World::solids() const {
     std::vector<Solid> out;
-    Solid b;
-    for (auto& r : ruins) for (auto& p : r.pieces) if (solid_of(p, b)) out.push_back(b);
-    for (auto& t : towns) for (auto& p : t.pieces) if (solid_of(p, b)) out.push_back(b);
+    for (auto& r : ruins) for (auto& p : r.pieces) solids_of(p, out);
+    for (auto& t : towns) for (auto& p : t.pieces) solids_of(p, out);
     for (auto& a : arches) for (int s = -1; s <= 1; s += 2) {
         out.push_back({local_to(a.a, a.yaw_a, 0, s * 4.15), 1.3, 0, 0, 0, a.za - 1, a.za + 4});
         out.push_back({local_to(a.b, a.yaw_b, 0, s * 4.15), 1.3, 0, 0, 0, a.zb - 1, a.zb + 4});
@@ -197,13 +230,23 @@ std::vector<Floor> World::floors() const {
     std::vector<Floor> out;
     for (auto& c : crossings) {
         const V2 a{c.a.x, c.a.y}, b{c.b.x, c.b.y};
-        out.push_back({(a + b) * 0.5, dist(a, b) + 1.2, c.width, datan2(b.y - a.y, b.x - a.x), c.a.z, c.b.z});
+        // Le tablier déborde de 60 cm à chaque bout, dans le prolongement de sa pente : deux travées se touchent sans marche.
+        const double l = dist(a, b), rise = 0.6 * (c.b.z - c.a.z) / dmax(1, l);
+        out.push_back({(a + b) * 0.5, l + 1.2, c.width, datan2(b.y - a.y, b.x - a.x), c.a.z - rise, c.b.z + rise});
     }
     auto top = [&](const Piece& p) {
-        const Part k = Part(p.kind);
-        if (k != Part::Dock && k != Part::Walkway && k != Part::Stair) return;
-        const double z = double(p.z) + (k == Part::Dock ? 0.12 : double(p.sz));
-        out.push_back({{p.x, p.y}, p.sx, p.sy, p.yaw, z, z});
+        const double z = p.z, h = p.sz;
+        auto flat = [&](double w, double d, double at) { out.push_back({{p.x, p.y}, w, d, p.yaw, at, at}); };
+        switch (Part(p.kind)) {
+            case Part::Dock: flat(p.sx, p.sy, z + 0.12); break;
+            case Part::Walkway: case Part::Stair: case Part::Rampart: flat(p.sx, p.sy, z + h); break;
+            case Part::Stage: flat(p.sx, p.sy, z); break;
+            case Part::Pavilion: flat(p.sx + 0.5, p.sy + 0.5, z + 0.25); break;
+            case Part::Belfry: flat(p.sx, p.sy, z + 0.05); break;
+            case Part::Steps: { const double lap = 0.06 * h / p.sx; out.push_back({{p.x, p.y}, p.sx + 0.12, p.sy, p.yaw, z - lap, z + h + lap}); break; }  // 6 cm sous chaque palier : aucun joint ouvert
+            case Part::BrokenBridge: out.push_back({local_to({p.x, p.y}, p.yaw, -0.06 * p.sx, 0), 0.92 * p.sx, p.sy - 0.6, p.yaw, z, z}); break;
+            default: break;
+        }
     };
     for (auto& r : ruins) for (auto& p : r.pieces) top(p);
     for (auto& t : towns) for (auto& p : t.pieces) top(p);
@@ -229,8 +272,9 @@ size_t World::stumbles(std::vector<Stumble>* where) const {
     size_t bad = 0;
     // Le monument au centre d'un lieu se contourne : au bout d'un chemin, l'écart permis va jusqu'à 5 m.
     constexpr double kAside[] = {0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, 3, -3, 4, -4, 5, -5};
-    auto walk_line = [&](const std::vector<V3>& line) {
+    auto walk_line = [&](std::vector<V3> line, bool back) {
         if (line.size() < 2) return;
+        if (back) std::reverse(line.begin(), line.end());
         const V2 head{line.front().x, line.front().y}, tail{line.back().x, line.back().y};
         double feet = line[0].z;
         bool first = true;
@@ -269,14 +313,18 @@ size_t World::stumbles(std::vector<Stumble>* where) const {
             }
         }
     };
-    for (auto& path : paths) walk_line(path.pts);
+    // Dans les deux sens : ce qu'on descend sans peine doit aussi se remonter.
+    for (bool back : {false, true}) {
+        for (auto& path : paths) walk_line(path.pts, back);
+        for (auto& lane : lanes) walk_line(lane, back);
+    }
     for (auto& g : gates) {
         const V2 dir{dcos(g.yaw), dsin(g.yaw)};
         const V2 from = g.sill - dir * 5;
         std::vector<V3> line{{from.x, from.y, height(from.x, from.y)}};
         if (g.kind == "bridge") line.push_back({g.b.x, g.b.y, g.zb});
         else { line.clear(); for (auto& p : g.path) line.push_back({p.x, p.y, height(p.x, p.y)}); }
-        walk_line(line);
+        walk_line(line, false);
     }
     return bad;
 }
@@ -750,6 +798,7 @@ void World::stage_builds() {
         for (size_t i = 0; i < recipe.town_variants.size(); ++i) if (recipe.town_variants[i].place == p.id) face = recipe.town_variants[i].ids[size_t(variant[i])];
         build_town(p, face);
     }
+    build_quarters();
     prove_doors();
     build_lamps();
 }

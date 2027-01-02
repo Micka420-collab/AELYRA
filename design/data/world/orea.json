@@ -16,22 +16,21 @@
       [-680, -60, 384, 610, 810],
       [-230, -70, 425, 650, 880],
       [230, -40, 386, 640, 860],
-      [590, -20, 280, 550, 700],
-      [860, -50, 178, 400, 430],
-      [1060, -110, 142, 235, 250],
-      [1230, -180, 150, 190, 190],
-      [1440, -270, 226, 330, 320],
-      [1640, -330, 128, 250, 240],
-      [1800, -360, 22, 120, 116]
+      [590, -30, 290, 540, 680],
+      [830, -70, 150, 330, 440],
+      [1000, -125, 46, 110, 350],
+      [1150, -200, 2, 24, 24],
+      [1290, -280, 0, 12, 12],
+      [1400, -350, 0, 10, 10]
     ],
     "limbs": [
       {"id": "front_south", "path": [[590, 430, 300, 120], [800, 860, 205, 46], [870, 1180, 165, 26], [820, 1470, 118, 9]], "claws": 4},
-      {"id": "front_north", "path": [[640, -400, 270, 150], [900, -800, 190, 92], [1130, -1130, 150, 84], [1300, -1330, 90, 30]], "claws": 4},
+      {"id": "front_north", "path": [[640, -420, 196, 136], [870, -810, 108, 70], [1080, -1130, 94, 96], [1262, -1318, 86, 168]], "claws": 4},
       {"id": "hind_south", "path": [[-880, 480, 300, 150], [-1130, 880, 215, 62], [-1340, 1150, 170, 24], [-1560, 1310, 118, 8]], "claws": 4},
       {"id": "hind_north", "path": [[-880, -330, 280, 170], [-1130, -720, 200, 74], [-1230, -1030, 165, 30], [-1400, -1270, 112, 8]], "claws": 4}
     ],
-    "ribs": {"count": 11, "from": 0.24, "to": 0.80, "height_m": 40, "sweep": 0.55},
-    "vertebrae": {"count": 21, "height_m": 96, "width_m": 74},
+    "ribs": {"count": 9, "from": 0.266, "to": 0.77, "height_m": 40, "sweep": 0.55},
+    "vertebrae": {"count": 19, "height_m": 96, "width_m": 74},
     "plates": {"length_m": 300, "width_m": 215, "step_m": 44},
     "carves": [
       {"id": "seed_fold", "wall": 0.62, "path": [[-20, 330, 26, 132], [-160, 440, 70, 86], [-300, 560, 110, 52], [-400, 690, 105, 30], [-470, 860, 90, 8], [-520, 1010, 80, -4]]},
@@ -39,39 +38,85 @@
       {"id": "memory_canyon", "wall": 1.9, "path": [[-560, 330, 20, 150], [-690, 400, 32, 112], [-800, 500, 34, 84], [-820, 640, 38, 52], [-770, 780, 44, 22], [-740, 930, 46, -3]]}
     ],
     "basins": [
-      {"id": "eye_north", "x": 1500, "y": -405, "r": 50, "depth_m": 24},
-      {"id": "eye_south", "x": 1525, "y": -165, "r": 50, "depth_m": 24},
       {"id": "fold_lake", "x": -345, "y": 625, "r": 84, "depth_m": 20}
+    ],
+    "isles": [
+      [1600, -1010, 92, 170], [1702, -800, 112, 196], [1786, -540, 108, 214], [1838, -150, 92, 206], [1800, 470, 66, 300],
+      [1296, -820, 50, 24], [1214, -862, 44, 20], [1344, -934, 40, 26],
+      [1150, -1215, 60, 66, 1], [1206, -1274, 62, 88, 1], [1262, -1336, 50, 106, 1], [1328, -1313, 42, 107, 1], [1307, -1277, 22, 104, 1]
     ]
   },
+  "bust": {
+    "nose": [1490, -402, 200], "yaw_deg": -34, "pitch_deg": 0, "scale": 0.86,
+    "head": [
+      [0, 66, -24, 44, 14], [12, 96, -46, 66, 18], [28, 114, -64, 82, 20], [70, 128, -86, 101, 20], [118, 138, -104, 114, 18], [180, 131, -124, 134, 12],
+      [230, 121, -144, 150, 2], [280, 106, -168, 152, -14], [330, 88, -194, 146, -34], [380, 72, -222, 140, -58], [430, 62, -250, 138, -84]
+    ],
+    "neck": [[1262, -256, 186, 114, 96, 176], [1190, -212, 168, 122, 92, 176], [1110, -168, 148, 130, 88, 174], [1030, -128, 126, 142, 84, 170], [930, -95, 104, 150, 78, 170]],
+    "limbs": [
+      {"id": "shoulder_north", "path": [[835, -240, 96, 96], [868, -362, 40, 98], [896, -478, -18, 86]]},
+      {"id": "shoulder_south", "path": [[900, 20, 112, 70], [1000, 96, 58, 60], [1050, 170, -14, 48]]}
+    ],
+    "lids": [
+      {"id": "lid_north", "width_m": 78, "thick_m": 24, "path": [[985, -330, 84], [944, -388, 138], [880, -430, 161], [806, -452, 157], [742, -462, 128], [694, -458, 90]]}
+    ]
+  },
+  "rim": {
+    "rise_m": 212, "reach_m": 220, "groove_m": 15, "skirt_m": 125,
+    "line": [
+      [540, -452, 172, 0], [620, -424, 182, 14], [750, -380, 191, 12], [880, -312, 196, 14], [996, -232, 199, 36], [1064, -120, 200, 42],
+      [1046, 2, 194, 36], [952, 82, 184, 24], [810, 112, 176, 14], [670, 142, 170, 10], [540, 184, 164, 0]
+    ],
+    "crest": [[1064, -120, 212], [960, -112, 292], [850, -104, 354], [720, -98, 394], [560, -82, 408], [400, -66, 400]],
+    "notches": [0.0, 0.1185, 0.242, 0.347, 0.4395, 0.532, 0.6243, 0.7235, 0.8346, 1.0],
+    "join": [[400, -90], [600, -108]],
+    "streams": [
+      {"id": "fall_shoulder", "name": "Chute de l’Épaule", "notch": 1, "from_m": 176, "width_m": 12, "fall_m": 30},
+      {"id": "fall_hall", "name": "Rideau des Halles", "notch": 2, "from_m": 186, "width_m": 8, "fall_m": 12},
+      {"id": "fall_nape", "name": "Grande Chute de la Nuque", "notch": 3, "from_m": 188, "width_m": 14, "fall_m": 38},
+      {"id": "fall_quay", "name": "Chute du Quai", "notch": 7, "from_m": 150, "width_m": 9, "fall_m": 20}
+    ]
+  },
+  "vistas": [
+    {
+      "id": "vista_cut_bridge", "name": "Le Pont coupé, face à la tête d’Oréa", "eye": [1280, -1290, 107], "look_at": [1466.3, -308.8, 157.6], "hfov_deg": 95,
+      "sees": ["titan_eye", "bell_crown", "fall_shoulder", "fall_nape", "lantern_harbour"],
+      "keep_fine": [[470, -520, 1230, 260], [1480, -1250, 1990, -300]]
+    }
+  ],
   "zones": [
-    {"id": "orea_quay", "biome": "quay", "anchors": [[1035, 330, 60]], "reach_m": 250, "alt_m": [-3, 40], "tidal": true},
-    {"id": "orea_heights", "biome": "heights", "anchors": [[830, 160, 140], [960, 150, 80]], "reach_m": 380, "alt_m": [20, 230]},
+    {"id": "orea_quay", "biome": "quay", "anchors": [[1035, 330, 60], [958, -846, 50]], "reach_m": 250, "alt_m": [-3, 40], "tidal": true},
+    {"id": "orea_heights", "biome": "heights", "anchors": [[835, 178, 140], [960, 150, 80], [700, -130, 160], [860, -200, 100], [850, -440, 60]], "reach_m": 420, "alt_m": [20, 440]},
     {"id": "orea_refuge", "biome": "refuge", "anchors": [[500, 370, 80], [760, 420, 0]], "reach_m": 260},
     {"id": "flank_pastures", "biome": "meadow", "anchors": [[640, 720, 40], [330, 690, 0]], "reach_m": 380, "alt_m": [2, 120]},
-    {"id": "amber_paths", "biome": "amber", "anchors": [[110, 330, 0], [300, 220, 0], [660, -60, 0], [760, -200, 0], [1180, -140, 0]], "reach_m": 420, "alt_m": [10, 260]},
-    {"id": "orea_observatory", "biome": "crown", "anchors": [[1470, -280, 60]], "reach_m": 420},
-    {"id": "echo_arena", "biome": "arena", "anchors": [[840, -400, 40]], "reach_m": 105},
+    {"id": "amber_paths", "biome": "amber", "anchors": [[110, 330, 0], [300, 220, 0], [600, -560, 0]], "reach_m": 420, "alt_m": [10, 260]},
+    {"id": "orea_observatory", "biome": "crown", "anchors": [[1262, -248, 60]], "reach_m": 420},
+    {"id": "echo_arena", "biome": "arena", "anchors": [[760, -640, 40]], "reach_m": 105},
     {"id": "seed_fold", "biome": "fold", "anchors": [[-280, 520, 80], [-430, 780, 40], [-60, 700, 0]], "reach_m": 620, "alt_m": [0, 230]},
     {"id": "memory_gallery", "biome": "gallery", "anchors": [[-740, 480, 60], [-790, 720, 40]], "reach_m": 420, "alt_m": [0, 260]},
     {"id": "molt_shore", "biome": "molt", "anchors": [[-1180, 700, 60], [-1500, 260, 40], [-1290, -900, 40], [-1420, 1190, 40]], "reach_m": 1100, "alt_m": [-3, 170], "tidal": true},
     {"id": "ash_ravine", "biome": "ash", "anchors": [[380, -430, 80], [-60, -560, 60], [-330, -600, 40]], "reach_m": 720, "alt_m": [0, 240]},
     {"id": "suture_border", "biome": "suture", "anchors": [[-930, -340, 120], [-700, -430, 120]], "reach_m": 640, "alt_m": [20, 300], "border": "rift"},
     {"id": "star_ridge", "biome": "star", "anchors": [[-240, -70, 60], [250, -40, 40], [-700, -70, 40], [-1090, 0, 20]], "reach_m": 900, "alt_m": [230, 1000]},
-    {"id": "cut_bridge", "biome": "bridgehead", "anchors": [[1010, -900, 60], [1180, -1180, 40]], "reach_m": 620},
+    {"id": "cut_bridge", "biome": "bridgehead", "anchors": [[900, -870, 60], [1160, -1190, 40], [1600, -1010, 50], [1702, -800, 50], [1786, -540, 50], [1838, -150, 50], [1800, 470, 30], [1296, -820, 24], [1214, -862, 24], [1344, -934, 24]], "reach_m": 620},
     {"id": "low_sluices", "biome": "sluices", "anchors": [[930, 660, 30], [850, 1200, 20]], "reach_m": 460, "alt_m": [-3, 60], "tidal": true},
     {"id": "halmyre_roofs", "biome": "roofs", "anchors": [[1430, 760, 0]], "reach_m": 330, "border": "tide", "tidal": true}
   ],
   "places": [
     {"id": "quay_square", "zone": "orea_quay", "kind": "town", "name": "Place des Marées", "x": 1035, "y": 330, "r": 64, "z": 3.4},
     {"id": "underways_hatch", "zone": "orea_quay", "kind": "dungeon", "name": "Trappe des ancriers", "x": 1000, "y": 268, "r": 10, "dungeon": "dg_underways"},
-    {"id": "lighthouse", "zone": "orea_heights", "kind": "landmark", "name": "Phare d’Oréa", "x": 960, "y": 150, "r": 16},
-    {"id": "mast_arch", "zone": "orea_heights", "kind": "town", "name": "Arche des mâts", "x": 830, "y": 165, "r": 44},
+    {"id": "lighthouse", "zone": "orea_heights", "kind": "landmark", "name": "Phare d’Oréa", "x": 960, "y": 154, "r": 16, "blend_m": 22},
+    {"id": "mast_arch", "zone": "orea_heights", "kind": "town", "name": "Arche des mâts", "x": 835, "y": 188, "r": 42, "blend_m": 16},
     {"id": "refuge_hall", "zone": "orea_refuge", "kind": "town", "name": "Refuge des Nervures", "x": 500, "y": 372, "r": 74},
     {"id": "pasture_hamlet", "zone": "flank_pastures", "kind": "town", "name": "Hameau du Flanc", "x": 640, "y": 720, "r": 46},
     {"id": "amber_cross", "zone": "amber_paths", "kind": "camp", "name": "Carrefour d’Ambre", "x": 110, "y": 335, "r": 24},
-    {"id": "crown_terrace", "zone": "orea_observatory", "kind": "landmark", "name": "Observatoire d’Oréa", "x": 1455, "y": -285, "r": 52},
-    {"id": "echo_circle", "zone": "echo_arena", "kind": "arena", "name": "Cercle des Échos", "x": 840, "y": -400, "r": 46},
+    {"id": "crown_terrace", "zone": "orea_observatory", "kind": "landmark", "name": "Observatoire d’Oréa", "x": 1262, "y": -248, "r": 40},
+    {"id": "rim_belvedere", "zone": "orea_heights", "kind": "landmark", "name": "Belvédère du Rebord", "x": 1054, "y": -72, "r": 15, "z": 199, "blend_m": 12},
+    {"id": "great_bell", "zone": "orea_heights", "kind": "landmark", "name": "Parvis de la Grande Cloche", "x": 700, "y": -128, "r": 44},
+    {"id": "high_market", "zone": "orea_heights", "kind": "landmark", "name": "Halle Haute", "x": 552, "y": -150, "r": 22, "blend_m": 20},
+    {"id": "banner_terrace", "zone": "orea_heights", "kind": "landmark", "name": "Terrasse des Bannières", "x": 588, "y": -402, "r": 17, "z": 198},
+    {"id": "lantern_port", "zone": "orea_quay", "kind": "landmark", "name": "Port aux Lanternes", "x": 958, "y": -846, "r": 30, "z": 22},
+    {"id": "echo_circle", "zone": "echo_arena", "kind": "arena", "name": "Cercle des Échos", "x": 760, "y": -640, "r": 46},
     {"id": "fold_shelter", "zone": "seed_fold", "kind": "camp", "name": "Abri du Pli", "x": -170, "y": 455, "r": 18},
     {"id": "murmur_gate", "zone": "memory_gallery", "kind": "dungeon", "name": "Porte des Murmures", "x": -745, "y": 470, "r": 20, "dungeon": "dg_memory_gallery"},
     {"id": "thousand_door", "zone": "memory_gallery", "kind": "dungeon", "name": "Porte des Mille Noms", "x": -805, "y": 640, "r": 20, "dungeon": "dg_thousand_names"},
@@ -81,7 +126,7 @@
     {"id": "tail_landing", "zone": "molt_shore", "kind": "camp", "name": "Cale de la Queue", "x": -1530, "y": 300, "r": 16},
     {"id": "ridge_foot", "zone": "star_ridge", "kind": "camp", "name": "Pied de la Crête", "x": -1060, "y": 60, "r": 14},
     {"id": "dead_beacon", "zone": "star_ridge", "kind": "dungeon", "name": "Balise éteinte", "x": -215, "y": -20, "r": 16, "dungeon": "dg_dead_beacon"},
-    {"id": "bridge_abutment", "zone": "cut_bridge", "kind": "dungeon", "name": "Culée du Pont coupé", "x": 1175, "y": -1175, "r": 26, "dungeon": "dg_cut_bridge"},
+    {"id": "bridge_abutment", "zone": "cut_bridge", "kind": "dungeon", "name": "Culée du Pont coupé", "x": 1262, "y": -1318, "r": 20, "z": 104.05, "dungeon": "dg_cut_bridge"},
     {"id": "sluice_square", "zone": "low_sluices", "kind": "dungeon", "name": "Place des Vannes", "x": 925, "y": 650, "r": 44, "z": 3.0, "dungeon": "dg_low_sluices"},
     {"id": "sluice_strand", "zone": "low_sluices", "kind": "camp", "name": "Basse Grève", "x": 850, "y": 1240, "r": 18},
     {"id": "sunken_dome", "zone": "halmyre_roofs", "kind": "landmark", "name": "Grande Coupole", "x": 1430, "y": 760, "r": 34, "z": 2.4, "dungeon": "dg_halmyre_gate"}
@@ -101,8 +146,23 @@
     {"from": "mast_arch", "to": "lighthouse", "main": true, "width_m": 4},
     {"from": "refuge_hall", "to": "pasture_hamlet", "main": true, "width_m": 5},
     {"from": "refuge_hall", "to": "amber_cross", "main": true, "width_m": 6},
-    {"from": "mast_arch", "to": "echo_circle", "main": true, "width_m": 5},
-    {"from": "mast_arch", "to": "crown_terrace", "main": true, "width_m": 5},
+    {"from": "mast_arch", "to": "rim_belvedere", "main": true, "stone": true, "width_m": 8,
+      "via": [[790, 200], [735, 216], [690, 216], [645, 214], [600, 214], [566, 206], [548, 186], [570, 164], ["rim", 1230, 730, 13]]},
+    {"from": "rim_belvedere", "to": "banner_terrace", "main": true, "stone": true, "width_m": 9,
+      "via": [["rim", 640, 500, 14], ["rim", 462, 462, 10, 1], ["rim", 436, 436, -4, 1], ["rim", 405, 112, -24, 1], ["rim", 78, 78, -14, 5]]},
+    {"from": "rim_belvedere", "to": "great_bell", "main": true, "stone": true, "width_m": 8,
+      "via": [[1024, -40], [985, -18], [940, 0], [895, 18], [840, 22], [785, 20], [735, 6], [690, -8], [664, -44], [672, -84]]},
+    {"id": "path_crest_walk", "from": "rim_belvedere", "to": "great_bell", "stone": true, "width_m": 5,
+      "via": [[1010, -84], [960, -88], [900, -90], [830, -98], [760, -112]]},
+    {"from": "great_bell", "to": "high_market", "main": true, "stone": true, "width_m": 8, "via": [[640, -142]]},
+    {"id": "path_ropewalk", "from": "great_bell", "to": "high_market", "stone": true, "width_m": 6,
+      "via": [[714, -172], [690, -196], [654, -206], [612, -198], [574, -176]]},
+    {"from": "rim_belvedere", "to": "crown_terrace", "main": true, "width_m": 5},
+    {"from": "banner_terrace", "to": "lantern_port", "main": true, "stone": true, "width_m": 8,
+      "via": [[580, -440, 191], [570, -480, 172], [586, -520, 154], [626, -545, 135], [672, -550, 114], [714, -546, 97], [765, -552], [815, -565], [850, -600], [872, -650], [884, -710], [900, -765], [928, -812]]},
+    {"from": "lantern_port", "to": "echo_circle", "width_m": 5},
+    {"from": "lantern_port", "to": "bridge_abutment", "stone": true, "width_m": 6,
+      "via": [[984, -892], [1002, -950], [1030, -1030], [1075, -1110, 50], [1150, -1212, 74], [1206, -1272, 92], [1240, -1302, 102]]},
     {"from": "quay_square", "to": "underways_hatch", "main": true, "width_m": 4},
     {"from": "quay_square", "to": "sluice_square", "width_m": 5},
     {"from": "pasture_hamlet", "to": "sluice_square", "width_m": 4, "migrates": true},
@@ -125,7 +185,6 @@
     {"from": "echo_circle", "to": "ash_shelter", "width_m": 5},
     {"from": "ash_shelter", "to": "flank_scrape", "width_m": 4},
     {"from": "flank_scrape", "to": "gate_suture_ash", "width_m": 4},
-    {"from": "echo_circle", "to": "bridge_abutment", "width_m": 5},
     {"from": "gate_suture_ash", "to": "gate_suture_ridge", "width_m": 3},
     {"from": "gate_suture_ridge", "to": "gate_suture_molt", "width_m": 3},
     {"from": "gate_suture_molt", "to": "gate_suture_ash", "width_m": 3}
@@ -139,7 +198,7 @@
     {"id": "arch_molt", "a": {"zone": "orea_quay", "near": "quay_square"}, "b": {"zone": "molt_shore", "near": "molt_camp"}},
     {"id": "arch_tail", "a": {"zone": "orea_refuge", "near": "refuge_hall"}, "b": {"zone": "molt_shore", "near": "tail_landing"}},
     {"id": "arch_ridge", "a": {"zone": "orea_observatory", "near": "crown_terrace"}, "b": {"zone": "star_ridge", "near": "ridge_foot"}},
-    {"id": "arch_bridge", "a": {"zone": "orea_heights", "near": "mast_arch"}, "b": {"zone": "cut_bridge", "near": "bridge_abutment"}},
+    {"id": "arch_bridge", "a": {"zone": "orea_heights", "near": "mast_arch"}, "b": {"zone": "cut_bridge", "near": "bridge_abutment", "at": [1284, -1311], "yaw_deg": 86, "z": 104.1}},
     {"id": "arch_strand", "a": {"zone": "flank_pastures", "near": "pasture_hamlet"}, "b": {"zone": "low_sluices", "near": "sluice_strand"}}
   ],
   "ruins": [

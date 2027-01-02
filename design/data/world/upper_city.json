@@ -1,0 +1,94 @@
+{
+  "schema_version": "0.1",
+  "status": "concept",
+  "note": "La ville haute d'Oréa. Un point s'écrit [x, y] ou [\"rim\", position le long du bord de la carapace, distance au bord]. face donne la direction que regarde une façade ; sea veut dire le large.",
+  "styles": [
+    {"id": "noble", "parts": {"townhouse": 62, "spire": 13, "palace": 9, "hall": 16}, "wide_m": [15, 23], "deep_m": [12, 15], "tall_m": [17, 27], "gap_m": [0, 2.5], "garden_share": 0.1},
+    {"id": "merchant", "parts": {"townhouse": 74, "spire": 8, "hall": 18}, "wide_m": [12, 18], "deep_m": [10, 11.5], "tall_m": [13, 21], "gap_m": [0, 2], "garden_share": 0.12},
+    {"id": "steep", "parts": {"townhouse": 82, "spire": 18}, "wide_m": [10, 15], "deep_m": [9, 11], "tall_m": [15, 24], "gap_m": [0, 3], "garden_share": 0.08},
+    {"id": "harbour", "parts": {"hall": 58, "townhouse": 38, "spire": 4}, "wide_m": [13, 19], "deep_m": [10, 13], "tall_m": [12, 20], "gap_m": [1, 5], "garden_share": 0.12}
+  ],
+  "quarters": [
+    {"id": "bell_crown", "name": "La Couronne", "zone": "orea_heights", "p": [700, -128], "r_m": 150,
+      "pieces": [
+        {"part": "belfry", "at": [700, -128], "yaw_deg": 26.5, "size_m": [72, 72, 146], "z": 394}
+      ],
+      "streets": [
+        {"path": "path_crest_walk", "style": "steep", "setback_m": 1.2},
+        {"path": "path_great_bell_high_market", "style": "noble", "setback_m": 2},
+        {"path": "path_ropewalk", "style": "merchant", "setback_m": 1.5},
+        {"path": "path_rim_belvedere_great_bell", "style": "merchant", "setback_m": 1.5},
+        {"path": "path_mast_arch_rim_belvedere", "style": "steep", "setback_m": 2, "side": 0}
+      ]},
+    {"id": "north_terraces", "name": "Les Terrasses du Large", "zone": "orea_heights", "p": ["rim", 250, 110], "r_m": 200,
+      "pieces": [
+        {"part": "palace", "at": ["rim", 385, 190], "face": "sea", "size_m": [62, 26, 36], "z": 388}
+      ],
+      "terraces": [
+        {"s": [171, 304], "access_s": 262, "levels": [
+          {"d": 70, "depth": 30, "rows": [{"at": 7, "style": "merchant"}]},
+          {"d": 100, "depth": 28, "stair_s": 215, "rows": [{"at": 7, "style": "merchant"}]},
+          {"d": 128, "depth": 44, "stair_s": 285, "rows": [{"at": 9, "style": "noble", "s": [172, 256]}, {"at": 27, "style": "noble", "s": [172, 252]}]}
+        ]},
+        {"s": [80, 141], "access_s": 124, "levels": [
+          {"d": 76, "depth": 27, "rows": [{"at": 7, "style": "merchant"}]},
+          {"d": 103, "depth": 27, "stair_s": 110, "rows": [{"at": 7, "style": "merchant"}]},
+          {"d": 130, "depth": 44, "stair_s": 110, "rows": [{"at": 9, "style": "noble"}, {"at": 27, "style": "noble"}]}
+        ]},
+        {"s": [334, 425], "access_s": 344, "levels": [
+          {"d": 88, "depth": 34, "rows": [{"at": 7, "style": "merchant"}]},
+          {"d": 122, "depth": 46, "stair_s": 380, "rows": [{"at": 8, "style": "noble"}]},
+          {"d": 168, "depth": 37, "z": 388, "stair_s": 405, "rows": []}
+        ]}
+      ]},
+    {"id": "rim_halls", "name": "Les Halles du Rebord", "zone": "orea_heights", "p": ["rim", 285, 14], "r_m": 180,
+      "pieces": [
+        {"part": "hall", "at": ["rim", 288, 17], "face": "sea", "size_m": [108, 32, 50], "variant": 2, "z": 195.5},
+        {"part": "hall", "at": ["rim", 398, 15], "face": "sea", "size_m": [66, 26, 32], "variant": 2, "z": 197.5},
+        {"part": "hall", "at": ["rim", 118, 14], "face": "sea", "size_m": [60, 24, 30], "variant": 2, "z": 186}
+      ],
+      "trees": [
+        {"plant": "tide_maple", "at": ["rim", 222, 9], "scale": 2.0},
+        {"plant": "tide_maple", "at": ["rim", 352, 12], "scale": 1.7},
+        {"plant": "tide_maple", "at": ["rim", 440, 12], "scale": 2.0},
+        {"plant": "tide_maple", "at": ["rim", 172, 14], "scale": 1.6}
+      ]},
+    {"id": "lantern_harbour", "name": "Les Quais aux Lanternes", "zone": "orea_quay", "p": [1000, -845], "r_m": 150,
+      "pieces": [
+        {"part": "hall", "at": [998, -836], "yaw_deg": 209, "size_m": [46, 20, 24], "variant": 6, "z": 22},
+        {"part": "rampart", "at": [1006.4, -822.5], "yaw_deg": -78, "size_m": [58, 15, 20], "variant": 6, "z": -6.05},
+        {"part": "stage", "at": [1022, -858], "yaw_deg": 29, "size_m": [44, 30, 26], "z": 14},
+        {"part": "stage", "at": [1062, -858], "yaw_deg": 29, "size_m": [46, 28, 16], "z": 6.5},
+        {"part": "stage", "at": [1062.4, -883.5], "yaw_deg": 29, "size_m": [52, 17, 11], "z": 2.6},
+        {"part": "pavilion", "at": [1022, -860], "yaw_deg": 29, "size_m": [16, 12, 8], "z": 14},
+        {"part": "pavilion", "at": [1068, -851], "yaw_deg": 29, "size_m": [13, 10, 6.5], "z": 6.5},
+        {"part": "junk", "at": [1130, -908], "yaw_deg": 20, "size_m": [46, 11, 36], "z": 0},
+        {"part": "junk", "at": [1096, -820], "yaw_deg": 65, "size_m": [30, 8, 24], "z": 0},
+        {"part": "boat", "at": [1052.1, -901.9], "yaw_deg": 31, "size_m": [8, 2.6, 1.2], "z": 1.2},
+        {"part": "boat", "at": [1063.3, -895.5], "yaw_deg": 26, "size_m": [7, 2.4, 1.1], "z": 1.2, "variant": 2},
+        {"part": "boat", "at": [1075.7, -888.8], "yaw_deg": 204, "size_m": [9, 2.8, 1.3], "z": 1.2, "variant": 4}
+      ],
+      "flights": [
+        {"from": [1002.8, -868.7], "to": [988, -877], "z": [14, "ground"], "width_m": 4, "made_of": "wood"},
+        {"from": [1057.5, -849.8], "to": [1046.1, -856.1], "z": [6.5, 14], "width_m": 4, "made_of": "wood"},
+        {"from": [1078.9, -872.1], "to": [1075.8, -866.4], "z": [2.6, 6.5], "width_m": 3.4, "made_of": "wood"}
+      ],
+      "streets": [
+        {"path": "path_banner_terrace_lantern_port", "style": "harbour", "from_m": 300, "setback_m": 1.5},
+        {"path": "path_lantern_port_bridge_abutment", "style": "harbour", "from_m": 36, "to_m": 150, "setback_m": 1.5}
+      ],
+      "lanes": [
+        [[969.5, -871.5, "ground"], [979, -875, "ground"], [986.6, -877.8, "ground"]],
+        [[1005.0, -868.6, 14], [1017.2, -872.1, 14], [1044.3, -857.1, 14]],
+        [[1060.1, -848.3, 6.5], [1070.9, -857.6, 6.5], [1074.8, -864.6, 6.5]]
+      ]},
+    {"id": "broken_span", "name": "Le Pont coupé", "zone": "cut_bridge", "p": [1284, -1294], "r_m": 40,
+      "pieces": [
+        {"part": "broken_bridge", "at": [1285.4, -1289.5], "yaw_deg": 86, "size_m": [33, 3.4, 60], "z": 104.2}
+      ],
+      "trees": [
+        {"plant": "threshold_oak", "at": [1295.5, -1279.7], "yaw_deg": 169, "scale": 1}
+      ],
+      "lanes": [[[1268, -1318, 104.05], [1283.5, -1318, 104.05], [1284, -1311, 104.1], [1284.3, -1306.5, 104.2], [1286.1, -1280, 104.2]]]}
+  ]
+}
