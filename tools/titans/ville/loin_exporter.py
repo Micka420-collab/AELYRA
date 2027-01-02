@@ -46,14 +46,6 @@ def hauteurs(P, T, x0=-560.0, y0=-260.0, nx=1121, ny=521):
     return remplir(np.ascontiguousarray(P, np.float64), np.ascontiguousarray(T, np.int64), x0, y0, np.full((nx, ny), -1e9))
 
 
-def sol_de(dos: dict):
-    H = hauteurs(dos["P"], dos["T"])
-    def sol(x, y):
-        h = H[int(round(min(max(x + 560, 0), 1120))), int(round(min(max(y + 260, 0), 520)))]
-        return float(h - PONT) if h > -1e8 else -60.0
-    return sol
-
-
 def _bin(f, P, N, T):
     n = len(P)
     with open(f, "wb") as o:
@@ -79,7 +71,7 @@ def voir(tr: dict, dos: dict) -> np.ndarray:
 
 def calculer(dos: dict, graine=5) -> dict:
     """{"P", "N", "UV", "B", "A", "ciel", "R"} : les triangles que l'on peut voir, dans le repère du Titan."""
-    fige = V.batir(sol_de(dos), graine).fige()
+    fige = V.batir(V.Carapace(hauteurs(dos["P"], dos["T"]), PONT), graine)
     tr = L.triangles(fige)
     tr["P"] = tr["P"] + (0, 0, PONT)
     ciel, vu = voir(tr, dos)

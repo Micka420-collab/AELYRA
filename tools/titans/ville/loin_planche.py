@@ -18,12 +18,13 @@ SOURCES, SORTIE = RACINE / "build/titans/textures", RACINE / "build/titans/loint
 COTE, TEXELS, CASE, LONG = 2048, 16, 16.0, 128.0                         # texels, texels par mètre, mètres, mètres
 BANDES = {n: k for k, n in enumerate(("muraille", "pierre", "crepi", "colombage", "ardoise", "bois", "sol", "lumiere"))}
 SOLS = {n: k for k, n in enumerate(("pave", "mousse", "terre", "erable", "erable_or", "pin", "liane", "toile"))}
-LUMIERES = {n: k for k, n in enumerate(("carreaux", "vantaux", "haute", "verriere", "cadran", "cadran_nu", "lanterne", "laiton"))}
-TEINTES = {"pierre": ("#A79B86", "#9C937F", "#B3A68E", "#8F8A7E", "#A89478", "#979084", "#B8AD97", "#8A8272"),
+AIGUILLES = ((0.50, 0.052), (0.76, 0.034))                                # longueur et demi-largeur, en parts du rayon : heures, minutes
+LUMIERES = {n: k for k, n in enumerate(("carreaux", "vantaux", "haute", "verriere", "cadran", "eteinte", "lanterne", "laiton"))}
+TEINTES = {"pierre": ("#8A8478", "#827D72", "#948D7F", "#78756E", "#8B8171", "#7E7B74", "#989184", "#74716A"),
            "crepi": ("#B9AE95", "#B5A17C", "#A59E91", "#B2967B", "#8F9088", "#A19D85", "#BFB6A2", "#AB9B7F"),
            "colombage": ("#BBAF96", "#B39E7A", "#ABA395", "#B0947A", "#A1A198", "#BEB4A0", "#AA9A7E", "#9F9A84"),
-           "ardoise": ("#4A535C", "#555D64", "#434C55", "#5A5C5F", "#4C565A", "#3F474F", "#62666A", "#4F5552"),
-           "bois": ("#5B4331", "#4A372A", "#6A5038", "#3F3028", "#705A44", "#57493C", "#64452F", "#4D4238")}
+           "ardoise": ("#485462", "#515D6B", "#404C5A", "#505862", "#495663", "#3D4857", "#5A6571", "#4B5660"),
+           "bois": ("#54402F", "#46362A", "#604A36", "#3A2D26", "#665340", "#50443A", "#5B402D", "#483E36")}
 
 
 def _periodique(h, l, mailles, graine, octaves=4):
@@ -68,8 +69,8 @@ def _peindre(bc, couleur, force=1.0):
     return np.clip(couleur * (gris / max(1e-3, float(gris.mean()))) ** force, 0, 1)
 
 
-def _cadran(c, chiffres=True):
-    """Un cadran de c texels : émail ivoire, minuterie, douze chiffres, aiguilles ; (couleur, éclat de 0 à 1)."""
+def _cadran(c, heure=None):
+    """Un cadran de c texels : émail doré, minuterie, douze chiffres ; (couleur, éclat de 0 à 1). Sans `heure`, pas d'aiguilles : le jeu les trace."""
     from PIL import Image, ImageDraw
     k = 4
     n = c * k
@@ -77,28 +78,28 @@ def _cadran(c, chiffres=True):
     d = ImageDraw.Draw(im)
     o, r = n / 2, n * 0.49
     rond = lambda q, coul: d.ellipse([o - r * q, o - r * q, o + r * q, o + r * q], fill=coul)
-    rond(1.0, (74, 58, 36)), rond(0.94, (150, 112, 56)), rond(0.90, (58, 46, 32)), rond(0.88, (248, 232, 196))
+    rond(1.0, (74, 58, 36)), rond(0.94, (150, 112, 56)), rond(0.90, (58, 46, 32)), rond(0.88, (255, 206, 128))
     for i in range(60):
         a = math.tau * i / 60
         q0, q1, e = (0.80, 0.87, 0.016) if i % 5 == 0 else (0.83, 0.87, 0.006)
         s, co = math.sin(a), -math.cos(a)
         d.line([o + r * q0 * s, o + r * q0 * co, o + r * q1 * s, o + r * q1 * co], fill=(40, 30, 22), width=max(1, int(r * e * 2)))
     d.ellipse([o - r * .78, o - r * .78, o + r * .78, o + r * .78], outline=(96, 74, 42), width=max(1, int(r * .012)))
-    if chiffres:                                                         # chiffres romains tracés au trait : I, V et X sur une ligne
-        ht, traits = r * 0.085, {"I": (0.5, ((0, 1, 0, -1),)), "V": (1.0, ((-.42, -1, 0, 1), (.42, -1, 0, 1))), "X": (1.0, ((-.42, -1, .42, 1), (.42, -1, -.42, 1)))}
-        for i, t in enumerate("XII I II III IV V VI VII VIII IX X XI".split()):
-            a, l = math.tau * i / 12, sum(traits[q][0] for q in t)
-            s, co, x = math.sin(a), math.cos(a), -l / 2
-            for q in t:
-                x += traits[q][0] / 2
-                for x0, y0, x1, y1 in traits[q][1]:
-                    p = [(o + s * r * .67 + ((x + u) * co - v * s) * ht, o - co * r * .67 + ((x + u) * s + v * co) * ht) for u, v in ((x0, y0), (x1, y1))]
-                    d.line([*p[0], *p[1]], fill=(34, 26, 20), width=max(1, int(r * (0.030 if q == "I" or x0 < x1 or x0 < 0 else 0.016))))
-                x += traits[q][0] / 2
+    # chiffres romains tracés au trait : I, V et X sur une ligne
+    ht, traits = r * 0.085, {"I": (0.5, ((0, 1, 0, -1),)), "V": (1.0, ((-.42, -1, 0, 1), (.42, -1, 0, 1))), "X": (1.0, ((-.42, -1, .42, 1), (.42, -1, -.42, 1)))}
+    for i, t in enumerate("XII I II III IV V VI VII VIII IX X XI".split()):
+        a, l = math.tau * i / 12, sum(traits[q][0] for q in t)
+        s, co, x = math.sin(a), math.cos(a), -l / 2
+        for q in t:
+            x += traits[q][0] / 2
+            for x0, y0, x1, y1 in traits[q][1]:
+                p = [(o + s * r * .67 + ((x + u) * co - v * s) * ht, o - co * r * .67 + ((x + u) * s + v * co) * ht) for u, v in ((x0, y0), (x1, y1))]
+                d.line([*p[0], *p[1]], fill=(34, 26, 20), width=max(1, int(r * (0.030 if q == "I" or x0 < x1 or x0 < 0 else 0.016))))
+            x += traits[q][0] / 2
     for h in range(16):                                                  # la rose au centre, seize rais
         a = math.tau * h / 16
-        d.line([o + r * .10 * math.sin(a), o - r * .10 * math.cos(a), o + r * .46 * math.sin(a), o - r * .46 * math.cos(a)], fill=(214, 180, 118), width=max(1, int(r * .010)))
-    for a, lo, e in ((math.radians(304), 0.50, 0.050), (math.radians(54), 0.74, 0.032)):       # dix heures neuf
+        d.line([o + r * .10 * math.sin(a), o - r * .10 * math.cos(a), o + r * .46 * math.sin(a), o - r * .46 * math.cos(a)], fill=(206, 150, 78), width=max(1, int(r * .010)))
+    for a, lo, e in () if heure is None else ((math.tau * (heure % 12) / 12, *AIGUILLES[0]), (math.tau * (heure % 1), *AIGUILLES[1])):
         s, co = math.sin(a), -math.cos(a)
         t = np.array([(-e, 0), (-e * .7, lo * .7), (0, lo), (e * .7, lo * .7), (e, 0), (e * .5, -.14), (-e * .5, -.14)]) * r
         d.polygon([(o + x * -co + y * s, o + x * s + y * co) for x, y in t], fill=(30, 24, 20))
@@ -127,7 +128,16 @@ def _vitrage(l, h, colonnes, rangs, ogive, couleur=(255, 190, 112), graine=0, pl
     return c, e
 
 
-def construire() -> dict:
+def _sombre(c):
+    """Une fenêtre où personne ne veille : verre sombre et froid, un peu de ciel en haut, petits plombs."""
+    v, _ = _vitrage(c, c, 3, 4, False, (255, 255, 255), graine=13)
+    y = np.linspace(1, 0, c, dtype=np.float32)[:, None, None]
+    verre = teinte("#2E3640") * (1 - y) + teinte("#5B6670") * y
+    gris = v.mean(-1, keepdims=True)
+    return np.where(gris > .36, verre * (.70 + .45 * gris), teinte("#2A2320")).astype(np.float32)
+
+
+def construire(heure=None) -> dict:
     """{"BC", "N", "ORM"} en uint8, plus "eclat" (uint8), ce que la bande des lumières a de lumineux."""
     BC, N, ORM = (np.zeros((COTE, COTE, 3), np.float32) for _ in range(3))
     eclat = np.zeros((COTE, COTE), np.float32)
@@ -151,8 +161,8 @@ def construire() -> dict:
     # 0 muraille : grand appareil, deux grandeurs de pierre mêlées
     a, na, oa = _source("calcaire_taille", 8)
     b, _, _ = _source("calcaire_taille", 4)
-    c = _peindre(0.72 * a + 0.28 * b, teinte("#938974"), 1.35)
-    BC[lin(0)], N[lin(0)], ORM[lin(0)] = user(c, 11, 0.75, 0.42, 0.20, 0.55), na, oa
+    c = _peindre(0.72 * a + 0.28 * b, teinte("#7B766B"), 1.20)
+    BC[lin(0)], N[lin(0)], ORM[lin(0)] = user(c, 11, 0.55, 0.20, 0.15, 0.50), na, oa
     # 1 pierre de taille, huit teintes
     a, na, oa = _source("calcaire_taille", 4)
     BC[lin(1)], N[lin(1)], ORM[lin(1)] = user(_peindre(a, teintes("pierre"), 1.2), 23, 0.5, 0.34, 0.14, 0.18), na, oa
@@ -190,7 +200,7 @@ def construire() -> dict:
         s = slice(k * h, (k + 1) * h)
         a, na, oa = _source({"pave": "pave", "mousse": "herbe", "terre": "terre", "toile": "toile"}.get(nom, "herbe"), 4, l=COTE)
         a, na, oa = a[:, s], na[:, s], oa[:, s]
-        cible = {"pave": "#8C8474", "mousse": "#56613A", "terre": "#6E5A42", "erable": "#6E2A20", "erable_or": "#8A4A28", "pin": "#323E2B", "liane": "#3F4E2C", "toile": "#8A352B"}[nom]
+        cible = {"pave": "#8C8474", "mousse": "#4C5435", "terre": "#6E5A42", "erable": "#6E2A20", "erable_or": "#8A4A28", "pin": "#323E2B", "liane": "#3F4E2C", "toile": "#8A352B"}[nom]
         c = _peindre(a, teinte(cible), 1.0)
         if nom in ("erable", "erable_or", "pin", "liane"):               # des paquets de feuilles : clairs au soleil, sombres dedans
             g = _periodique(h, h, (9, 8), 70 + k, 3)
@@ -198,9 +208,9 @@ def construire() -> dict:
         BC[lin(6), s], N[lin(6), s], ORM[lin(6), s] = c, na, oa
     # 7 lumières
     N[lin(7)], ORM[lin(7)] = (0.5, 0.5, 1.0), (1.0, 0.30, 0.0)
-    grilles = {"carreaux": (6, 8), "vantaux": (6, 6), "haute": (4, 12), "verriere": (16, 10), "lanterne": (4, 4)}
+    grilles = {"carreaux": (6, 8), "vantaux": (6, 6), "haute": (4, 12), "verriere": (16, 10), "lanterne": (4, 4), "eteinte": (6, 8)}
     dessins = {"carreaux": _vitrage(h, h, 3, 4, False, graine=3), "vantaux": _vitrage(h, h, 2, 3, False, (255, 178, 96), 5), "haute": _vitrage(h, h, 2, 6, True, (255, 196, 124), 7),
-               "verriere": _vitrage(h, h, 8, 5, False, (255, 200, 130), 9, 0.022), "cadran": _cadran(h), "cadran_nu": _cadran(h, False), "lanterne": _vitrage(h, h, 1, 1, False, (255, 170, 84), 11, 0.10)}
+               "verriere": _vitrage(h, h, 8, 5, False, (255, 200, 130), 9, 0.022), "cadran": _cadran(h, heure), "eteinte": (_sombre(h), np.zeros((h, h), np.float32)), "lanterne": _vitrage(h, h, 1, 1, False, (255, 170, 84), 11, 0.10)}
     for nom, k in LUMIERES.items():
         s = slice(k * h, (k + 1) * h)
         if nom == "laiton":

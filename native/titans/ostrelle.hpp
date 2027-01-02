@@ -61,7 +61,7 @@ class Dos {
     static constexpr int NB = 10;
     // Bord arrière de chaque bande sur l'axe, puis au bas du flanc. La bande k couvre de xr[k-1] à xr[k].
     const float haut_[NB] = {404, 306, 205, 106, 4, -99, -256, -344, -430, -512};
-    const float flanc_[NB] = {372, 281, 184, 82, -22, -124, -226, -322, -412, -512};
+    const float flanc_[NB] = {386, 250, 176, 36, -88, -160, -292, -392, -452, -512};     // des plaques inégales au bord : de 60 à 140 mètres
     std::vector<Lame> lames;
     Courbe zt, vague, y0, taille, bas, rim, Lq, srim, pente_rim;
 
@@ -159,11 +159,11 @@ class Dos {
         int scute = 0;
         float couture() const { return mg <= 0 ? g : mg >= 1 ? gm : std::min(g, gm); }
     };
-    Case situer(int k, const Lieu& l, V3 p) const {
+    Case situer(int k, const Lieu& l, V3 p, float w) const {
         static const float RANG[NB][6] = {{0, 47, 96, 143, 176, 400}, {0, 56, 108, 158, 400, 400}, {0, 34, 72, 116, 164, 400}, {0, 118, 400, 400, 400, 400}, {0, 124, 400, 400, 400, 400},
                                           {0, 121, 400, 400, 400, 400}, {0, 58, 112, 160, 400, 400}, {0, 50, 101, 150, 400, 400}, {0, 55, 105, 149, 400, 400}, {0, 42, 88, 130, 400, 400}};
         const float derive = 4.5f * bruit({p.x / 44, k * 3.7f, l.cote * 5.3f + 0.3f}, 23) + (l.cote > 0 ? 2.5f : -2.f) * std::sin(k * 2.4f);
-        const float s = l.s + derive, em = 50 + 5.f * std::sin(k * 1.9f + l.cote);
+        const float s = l.s + derive, em = 56 + 6.f * std::sin(k * 1.9f + l.cote);
         Case c;
         int j = 0;
         while (j < 4 && s > RANG[k][j + 1]) ++j;
@@ -173,20 +173,22 @@ class Dos {
         {
             // Marginales, tout autour : une dent par plaque, comme chez les vieilles tortues. On les compte le long du bord, qui tourne aux coins.
             const float per = p.x + std::max(0.f, l.ec - (avant(l.y) - p.x)) - std::max(0.f, l.ec - (p.x - arriere(l.y)));
-            constexpr float PM = 60;
+            const bool bout = k == 0 || k == NB - 1;
+            const float PM = bout ? 118.f : flanc_[k - 1] - flanc_[k];
             const float dessus = l.e + 1.5f * bruit({p.x / 21, 4.4f, l.cote * 2.f}, 5) - em;     // positif au-dessus de la couture marginale
-            const float xm = (per + 0.30f * l.e) / PM + (l.cote > 0 ? 0.31f : 0) + 0.36f * bruit({per / 86, 9.1f, l.cote * 1.7f}, 3) + 0.05f * bruit({per / 27, 2.1f, l.cote * 1.7f}, 4);   // jamais deux plaques de la même largeur
+            const float xm = bout ? (per + 0.30f * l.e) / PM + (l.cote > 0 ? 0.31f : 0.06f) + 0.30f * bruit({per / 190, 9.1f, l.cote * 1.7f}, 3) + 0.02f * bruit({per / 27, 2.1f, l.cote * 1.7f}, 4)
+                                  : borne(w / PM, 0.f, 0.999f);
             const float f = xm - std::floor(xm);
-            const uint32_t id = uint32_t(int(std::floor(xm)) * 2 + (l.cote > 0) + 4096);
+            const uint32_t id = uint32_t(int(std::floor(xm)) * 2 + (l.cote > 0) + 4096 + 64 * k);
             c.mg = pas(1.6f, -1.6f, dessus);
             c.f = f;
-            c.dent = (0.45f + 1.1f * alea(id, 21)) * 15.f * std::pow(1 - f, 1.25f) * pas(0.f, 0.09f, f) - 2.5f;
+            c.dent = (0.55f + 0.9f * alea(id, 21)) * 15.f * std::pow(1 - f, 1.35f) * pas(0.f, 0.035f, f) - 3.5f;
             c.g = dmin(c.g, std::max(0.f, dessus), 5);
             const float sous = std::max(0.f, -dessus), ar = f * PM, av = (1 - f) * PM;
             c.sous = sous;
             c.gm = std::max(0.f, dmin(dmin(ar, av, 7), sous, 5));
             c.a = std::max(0.f, dmin(dmin(av, sous, 7), 2.6f * ar, 5));                          // au bout arrière, la plaque retombe en trois mètres sur la suivante
-            if (alea(id, 34) < 0.055f) { c.casse = pas(0.6f, 3.2f, c.gm + 0.6f * bruit(p * (1 / 6.f), 53)); c.dent -= 15 * c.casse; }
+            if (alea(id, 34) < 0.09f) { c.casse = pas(0.6f, 3.2f, c.gm + 0.6f * bruit(p * (1 / 6.f), 53)); c.dent -= 15 * c.casse; }
             if (c.mg > 0.5f) c.scute = k * 100 + 6 + int(id % 64u) + (l.cote > 0 ? 50 : 0);
         }
         c.g = std::max(0.f, c.g);
@@ -232,7 +234,7 @@ class Dos {
             h += 0.17f * std::sin(ph) * net;
             if (niveau >= 2) h += 0.10f * std::sin(ph * 2.7f + 1.5f * n2) * net;
             if (!mg) h += 10.0f * std::pow(v, 2.1f) * (k == 2 ? 1 - 0.85f * pas(52, 100, l.y) : 1.f);   // la lèvre monte vers l'arrière ; celle de la collerette s'incline vers les coins de la ville
-            else h += (6.0f * std::pow(v, 2.1f) + 5.f * std::pow(1 - q.f, 1.5f) * pas(0.f, 0.07f, q.f)) * (0.30f + 0.70f * pas(0, 26, q.sous)) + 2.2f * v * v - 1.2f;   // et chaque marginale sur la suivante
+            else h += (5.0f * std::pow(v, 2.1f) + 10.f * std::pow(1 - q.f, 2.2f) * pas(0.f, 0.03f, q.f)) * (0.35f + 0.65f * pas(0, 26, q.sous)) + 2.2f * v * v - 1.2f;   // et chaque marginale sur la suivante
             const float poids = mg ? q.mg : 1 - q.mg;
             mrc = std::max(mrc, poids * (1 - pas(raide * 0.9f, raide * 1.7f + 0.02f, std::fabs(fz - 0.52f))) * (0.25f + 0.75f * usure));
             bout += poids * borne(dome / ampleur);
@@ -287,7 +289,7 @@ class Dos {
         if (k < 0 || k >= NB) return 1e3f;
         float w = p.x - bord_arriere(k, l.s, l.cote, l.y, p.z);
         if (w < -26) return -w;
-        const Case q = situer(k, l, p);
+        const Case q = situer(k, l, p, std::max(0.f, w));
         const float leve = relief(k, l, q, p, std::max(0.f, w), niveau, t), gc = q.couture();
         // `mur` : la collerette, vue de la ville, est une falaise pleine et non une lèvre.
         const float mur = k == 2 ? 1 - pas(98, 118, l.y) : 0.f, plein = k == NB - 1 ? 1.f : mur;
@@ -703,9 +705,15 @@ class Corps {
                 const Cellule c = cellules(e, 0.80f, 133), c2 = cellules(e * 2.3f, 0.85f, 137);                     // de grands galets, et de petits dans les vides
                 const float b = borne((c.f2 - c.f1) * 1.7f), b2 = borne((c2.f2 - c2.f1) * 2.0f);
                 const float plat = 1 - (1 - b) * (1 - b) * (1 - b), bosse = 3.9f * plat * (0.6f + 0.75f * alea(c.id)) + 0.9f * b2 * (2 - b2) * (1 - 0.6f * b) - 1.9f;
-                d -= bosse * devant;
+                // Devant et loin du genou, de grandes plaques percent entre les galets ; aux plis, les galets se réduisent à des grains.
+                const Cellule g = cellules(e * 0.47f + V3{2.3f, 0.7f, 1.1f}, 0.72f, 135), fin = cellules(e * 2.1f, 0.85f, 136);
+                const float pli = std::max(cloche((p.z - k.z) / 34.f), 1 - pas(0.25f, 0.75f, face)), bg = borne((g.f2 - g.f1) * 1.9f), bf = borne((fin.f2 - fin.f1) * 1.8f);
+                const float grande = pas(0.04f, 0.42f, devant * (1 - 1.1f * pli) - 0.34f + 0.16f * bruit(p * (1 / 46.f), 138)) * pas(0.02f, 0.20f, bg);
+                const float pg = 1 - (1 - bg) * (1 - bg), plaque = 6.0f * pg * (0.72f + 0.40f * alea(g.id, 6)) - 0.7f * cloche((bg - 0.55f) / 0.12f) - 1.4f;
+                const float grain = 2.1f * (1 - (1 - bf) * (1 - bf)) - 1.5f, menu = pas(0.30f, 0.80f, pli);
+                d -= melange(melange(bosse, grain, menu), plaque, grande) * devant;
                 lisse = 1 - 0.8f * devant;
-                if (t) { t->creux = std::max(t->creux, devant * (1 - pas(0.f, 0.25f, b))); t->teinte = devant * (alea(c.id, 3) - 0.3f); t->bout = devant; }
+                if (t) { const float vu = melange(b, bg, grande); t->creux = std::max(t->creux, devant * (1 - pas(0.f, 0.25f, vu))); t->teinte = devant * (melange(alea(c.id, 3), alea(g.id, 3), grande) - 0.3f); t->bout = devant; }
             }
             d -= cuir(p, axe, melange(12.f, 8.5f, pas(200, 90, p.z)), niveau, lisse);
             if (t) t->ventre = 0.45f * pas(150, 110, std::fabs(p.y)) * pas(180, 240, p.z);

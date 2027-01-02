@@ -628,9 +628,9 @@ def pont(b: Bati, a, c, z, large=5.0, arches=3, ep=2.2, fleche_=4.5):
 
 
 # ================================================================ cadrans et halles
-def cadran(f: Face, xc, zc, r, d=0.0, lum=1.0, chiffres=True, n=32):
+def cadran(f: Face, xc, zc, r, d=0.0, lum=1.0, n=40):
     """Un cadran monumental : anneau de laiton en relief, disque éclairé."""
-    c = CASE * LUMIERES["cadran" if chiffres else "cadran_nu"] + 8
+    c = CASE * LUMIERES["cadran"] + 8
     q = lambda a, k, e: f.pt(xc + r * k * math.sin(a), zc + r * k * math.cos(a), d + e)
     L = CASE * LUMIERES["laiton"] + 2
     f.b.r.append((REPERES.index("cadran"), *q(0, 0, .3), f.n[0], f.n[1], 0, r))
@@ -665,12 +665,12 @@ def halle(w, d, h, ht, r, graine=0, zc=None, portail=True, case=0, pied=-3.0, to
                 for z in np.arange(4, h - 5, 6.5):
                     f.fenetre(s, z, 1.1, 3.4, "haute", float(al.uniform(.4, 1)) if al.random() < .7 else 0, 0, 3)
         else:
-            t = travees or max(3, round(l / 6.5))
+            t = travees or max(2, round(l / 9))
             for i in range(t):
                 a, m = l * i / t, l / t
                 f.arc(a, a + m, h * .18, h, m - 3.0, h * .62, 1.0, "muraille", lum=float(al.uniform(.35, .9)) if al.random() < .75 else .0001, genre="haute", pointe=.5)
                 f.pan(a, a + m, pied, h * .18, "muraille", zt=0)
-                f.bloc(a - .7, a + .7, pied, h * .8, 0, 2.0, "muraille", 0, "fgdh"), f.bloc(a - .5, a + .5, h * .8, h * .93, 0, 1.2, "pierre", 1, "fgdh")
+                f.bloc(a - 1.2, a + 1.2, pied, h * .86, 0, 2.0, "muraille", 0, "fgdh")
         for z, e, q in ((h * .18, .35, .45), (h - .7, .6, .7)):
             if k in (0, 2) and abs(z - zc_) < r * 1.2:
                 f.bloc(-.3, w / 2 - r * 1.19, z, z + q, 0, e, "pierre", 1, "fgdhb"), f.bloc(w / 2 + r * 1.19, l + .3, z, z + q, 0, e, "pierre", 1, "fgdhb")
