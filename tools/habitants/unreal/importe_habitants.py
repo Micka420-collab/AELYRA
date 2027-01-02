@@ -23,7 +23,7 @@ import unreal as u
 DOSSIER = "/Game/Orea/Habitants"
 INTERCHANGE = "Interchange.FeatureFlags.Import.FBX"
 CONSTRUCTION = dict(recompute_normals=False, compute_weighted_normals=False, recompute_tangents=True, use_mikk_t_space=True, remove_degenerates=False)
-MATIERES = ("Etoffe", "Peau", "Poils", "Yeux")
+MATIERES = ("Etoffe", "Peau", "Poils", "Yeux", "Garnitures")
 DEBORD = (35.0, 35.0, 30.0)                 # un bras levé ne doit pas sortir de la boîte qui décide si on dessine la personne
 FONDU = 0.35                                # passage d'un geste à l'autre, en secondes
 VARIABLES = {"Geste": "int", "Allure": "float", "Depart": "float", "Regard": "vector", "RegardPoids": "float", "RegardCou": "float"}
@@ -122,14 +122,14 @@ def existant_ou(nom, classe, fabrique):
 
 # ---- textures ----------------------------------------------------------------------------------------------------
 def texture(fichier, signe, nom, genre):
-    """genre : couleur, peau, normale, masque, poils ou yeux."""
+    """genre : couleur, peau, normale, masque, poils, yeux ou ajoure (couleur à trous)."""
     t = charge(nom)
     if a_jour(t, signe):
         return t
     C, G = u.TextureCompressionSettings, u.TextureGroup
     srgb, compression, groupe = {
         "couleur": (True, C.TC_DEFAULT, G.TEXTUREGROUP_CHARACTER), "peau": (True, C.TC_BC7, G.TEXTUREGROUP_CHARACTER),
-        "yeux": (True, C.TC_BC7, G.TEXTUREGROUP_CHARACTER), "normale": (False, C.TC_NORMALMAP, G.TEXTUREGROUP_CHARACTER_NORMAL_MAP),
+        "yeux": (True, C.TC_BC7, G.TEXTUREGROUP_CHARACTER), "ajoure": (True, C.TC_BC7, G.TEXTUREGROUP_CHARACTER), "normale": (False, C.TC_NORMALMAP, G.TEXTUREGROUP_CHARACTER_NORMAL_MAP),
         "masque": (False, C.TC_MASKS, G.TEXTUREGROUP_CHARACTER_SPECULAR), "poils": (False, C.TC_BC7, G.TEXTUREGROUP_CHARACTER)}[genre]
     t = tache(fichier, nom)
     t.set_editor_property("compression_settings", compression)
@@ -137,7 +137,7 @@ def texture(fichier, signe, nom, genre):
     t.set_editor_property("lod_group", groupe)
     if genre == "normale":
         t.set_editor_property("flip_green_channel", False)           # déjà en convention DirectX
-    if genre == "poils":                                             # les mèches ne s'éclaircissent pas en s'éloignant
+    if genre in ("poils", "ajoure"):                                 # mèches et franges ne s'éclaircissent pas en s'éloignant
         try:
             t.set_editor_property("do_scale_mips_for_alpha_coverage", True)
             t.set_editor_property("alpha_coverage_thresholds", u.Vector4(0.0, 0.0, 0.0, 0.33))
@@ -164,10 +164,10 @@ def pile(nom, textures, signe):
 
 
 def communs(dossier, rapport):
-    """Ce que tous partagent : mèches, yeux, carreaux d'étoffe et grain de peau."""
+    """Ce que tous partagent : mèches, yeux, planche de mercerie, carreaux d'étoffe et grain de peau."""
     r = {}
     S = rapport["sha256"]
-    for nom, genre in (("T_Hab_Poils", "poils"), ("T_Hab_Yeux", "yeux")):
+    for nom, genre in (("T_Hab_Poils", "poils"), ("T_Hab_Yeux", "yeux"), ("T_Hab_Mercerie_BC", "ajoure"), ("T_Hab_Mercerie_N", "normale"), ("T_Hab_Mercerie_ORM", "masque")):
         f = f"communs/{nom}.png"
         r[nom] = texture(source(dossier, rapport, f), S[f], "Communs/" + nom, genre)
     n = len(rapport["carreaux"])
@@ -193,8 +193,24 @@ ETOFFE_N = "return normalize(float3(N.xy + T.xy * (1.0 - O.b), N.z));"
 PEAU_C = "return B * (1.0 + 0.55 * (D.r - 0.5)) * (1.06 + 0.22 * (D.b - 1.0)) * lerp(1.0, 0.9, saturate(M));"
 PEAU_R = "return saturate((O.g + 0.9 * (D.g - 0.5)) * lerp(1.0, 0.55, saturate(M))).xxx;"
 PEAU_N = "return normalize(float3(N.xy + T.xy, N.z));"
+# L'ombrage Hair d'Unreal diffuse la racine carrée de la couleur : on la lui donne au carré pour retrouver la teinte voulue.
 POILS_C = """float k = (0.28 + 0.95 * A.r) * (0.62 + 0.55 * A.g) * (0.72 + 0.5 * C.r) * (0.62 + 0.75 * C.g);
-return lerp(float3(0.020, 0.016, 0.013), K * k, saturate(C.b)) * lerp(1.0, 0.6, saturate(M) * saturate(C.b));"""
+float3 c = lerp(float3(0.020, 0.016, 0.013), K * k, saturate(C.b)) * lerp(1.0, 0.75, saturate(M) * saturate(C.b));
+return min(7.0 * c * c, 0.92);"""
+# Son entrée « Normal » attend le sens du cheveu, vers la racine : l'axe vert de la texture, qui descend, à l'envers.
+POILS_T = """float3 t = float3((2.0 * A.b - 1.0) * 0.5 * saturate(C.b), -S, (A.g - 0.5) * 0.45 * saturate(C.b));
+return normalize(t) * F;"""
+POILS_R = "return ((0.34 + 0.16 * A.g) * lerp(1.0, 0.6, saturate(M))).xxx;"
+# Bord tramé : l'anticrénelage temporel en fait un fondu. Les ombres gardent le bord net, sinon elles scintillent.
+POILS_A = """#if SHADOW_DEPTH_SHADER
+return A.xxx;
+#else
+float2 p = Parameters.SvPosition.xy + 5.588238 * float(View.StateFrameIndexMod8);
+float n = frac(52.9829189 * frac(dot(p, float2(0.06711056, 0.00583715))));
+return (A + (n - 0.5) * T).xxx;
+#endif"""
+GARNI_C = "return B * C * C * lerp(0.7, 1.0, J) * lerp(1.0, 0.75, saturate(M) * (1.0 - O.b));"
+GARNI_R = "return (O.g * lerp(1.0, 0.6, saturate(M))).xxx;"
 YEUX_C = "return B * C.g;"
 YEUX_R = "return (0.06 + 0.28 * C.b).xxx;"
 
@@ -262,7 +278,7 @@ class Graphe:
 
 
 def matieres(tx, defaut):
-    """Quatre matières maîtresses. `defaut` : textures d'une personne, pour que les nœuds aient une image valable."""
+    """Cinq matières maîtresses. `defaut` : textures d'une personne, pour que les nœuds aient une image valable."""
     S, P, M = u.MaterialSamplerType, u.MaterialProperty, u.MaterialShadingModel
     signe = empreinte(os.path.abspath(__file__))
     faites = {n: charge("Matieres/M_Habitant_" + n) for n in MATIERES}
@@ -295,13 +311,18 @@ def matieres(tx, defaut):
     g = Graphe("Matieres/M_Habitant_Poils", deux_faces=True, masque=True, ombrage=M.MSM_HAIR)
     a = g.texture("Meches", tx["T_Hab_Poils"], S.SAMPLERTYPE_LINEAR_COLOR)
     k = g.noeud(u.MaterialExpressionVectorParameter, -1100, parameter_name="Teinte", default_value=u.LinearColor(0.135, 0.072, 0.036, 1.0))
-    g.sort(g.code(POILS_C, "Couleur des cheveux", {"A": (a, "RGB"), "C": (coul(g), "RGB"), "K": (k, "RGB"), "M": (g.pluie(), "")}), "", P.MP_BASE_COLOR)
-    g.sort(g.noeud(u.MaterialExpressionConstant, -400, r=0.42), "", P.MP_ROUGHNESS)
+    regle = lambda nom, v: (g.noeud(u.MaterialExpressionScalarParameter, -1100, parameter_name=nom, default_value=v), "")
+    A, C, E = (a, "RGB"), (coul(g), "RGB"), (g.pluie(), "")
+    g.sort(g.code(POILS_C, "Couleur des cheveux", {"A": A, "C": C, "K": (k, "RGB"), "M": E}), "", P.MP_BASE_COLOR)
+    g.sort(g.code(POILS_R, "Lustre des cheveux", {"A": A, "M": E}), "", P.MP_ROUGHNESS)
     g.sort(g.noeud(u.MaterialExpressionConstant, -400, r=0.35), "", P.MP_SPECULAR)
-    # au dos d'une mèche, Unreal retourne la normale ; celle-ci suit le volume de la coiffure et doit rester dehors
+    # au dos d'une mèche, Unreal retourne ce vecteur : le signe le remet du bon côté
     f = g.noeud(u.MaterialExpressionTwoSidedSign, -900)
-    g.sort(g.code("return float3(0, 0, F);", "Normale du volume", {"F": (f, "")}), "", P.MP_NORMAL)
-    g.sort(a, "A", P.MP_OPACITY_MASK)
+    g.sort(g.code(POILS_T, "Sens du cheveu", {"A": A, "C": C, "S": regle("Sens", 1.0), "F": (f, "")}), "", P.MP_NORMAL)
+    g.sort(*regle("Diffusion", 0.75), P.MP_METALLIC)                 # avec l'ombrage Hair, cette entrée est « Scatter » : à zéro, les cheveux sont noirs
+    if not g.lib.connect_material_property(*regle("ContreJour", 0.5), P.MP_CUSTOM_DATA0):
+        averti("matière des cheveux : entrée Backlit à régler à la main")
+    g.sort(g.code(POILS_A, "Bord tramé", {"A": (a, "A"), "T": regle("Trame", 0.5)}), "", P.MP_OPACITY_MASK)
     r["Poils"] = g.fini(signe)
     g = Graphe("Matieres/M_Habitant_Yeux")
     b, c = g.texture("BC", tx["T_Hab_Yeux"], S.SAMPLERTYPE_COLOR), coul(g)
@@ -309,7 +330,16 @@ def matieres(tx, defaut):
     g.sort(g.code(YEUX_R, "Cornée brillante, dents mates", {"C": (c, "RGB")}), "", P.MP_ROUGHNESS)
     g.sort(c, "G", P.MP_AMBIENT_OCCLUSION)
     r["Yeux"] = g.fini(signe)
-    note("quatre matières maîtresses écrites")
+    g = Graphe("Matieres/M_Habitant_Garnitures", deux_faces=True, masque=True)
+    b, o, c, E = g.texture("BC", tx["T_Hab_Mercerie_BC"], S.SAMPLERTYPE_COLOR), g.texture("ORM", tx["T_Hab_Mercerie_ORM"], S.SAMPLERTYPE_MASKS), coul(g), (g.pluie(), "")
+    g.sort(g.code(GARNI_C, "Couleur teinte par la pièce", {"B": (b, "RGB"), "C": (c, "RGB"), "J": (c, "A"), "O": (o, "RGB"), "M": E}), "", P.MP_BASE_COLOR)
+    g.sort(g.code(GARNI_R, "Rugosité", {"O": (o, "RGB"), "M": E}), "", P.MP_ROUGHNESS)
+    g.sort(g.texture("N", tx["T_Hab_Mercerie_N"], S.SAMPLERTYPE_NORMAL), "RGB", P.MP_NORMAL)
+    g.sort(o, "R", P.MP_AMBIENT_OCCLUSION)
+    g.sort(o, "B", P.MP_METALLIC)
+    g.sort(b, "A", P.MP_OPACITY_MASK)
+    r["Garnitures"] = g.fini(signe)
+    note("cinq matières maîtresses écrites")
     return r
 
 
@@ -364,7 +394,7 @@ def personne(dossier, rapport, fiche, maitres, tx):
     lods = [f"personnes/{i}/SK_Hab_{i}_LOD{k}.fbx" for k in range(len(rapport["ecrans"]))]
     signe = hashlib.sha256("".join(S[f] for f in lods).encode()).hexdigest()
     t = textures_de(dossier, rapport, i)
-    mi = {"M_Habitant_Yeux": maitres["Yeux"], "M_Habitant_Poils": instance(f"Personnes/{i}/MI_{i}_Poils", maitres["Poils"], teinte=fiche["poils"])}
+    mi = {"M_Habitant_Yeux": maitres["Yeux"], "M_Habitant_Garnitures": maitres["Garnitures"], "M_Habitant_Poils": instance(f"Personnes/{i}/MI_{i}_Poils", maitres["Poils"], teinte=fiche["poils"])}
     for p in ("Etoffe", "Peau"):
         mi["M_Habitant_" + p] = instance(f"Personnes/{i}/MI_{i}_{p}", maitres[p], {g: t[p, g] for g in ("BC", "N", "ORM")})
     m = charge(nom)

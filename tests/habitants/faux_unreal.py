@@ -634,7 +634,7 @@ def _largeur(mat, n, sortie, vus=()):
 def recompile_material(m, _, material):
     if m.pannes.get("compilation"):
         return list(m.pannes["compilation"])
-    attendu = {"MP_BASE_COLOR": 3, "MP_NORMAL": 3, "MP_ROUGHNESS": (1, 3), "MP_METALLIC": 1, "MP_SPECULAR": 1, "MP_AMBIENT_OCCLUSION": 1, "MP_OPACITY_MASK": 1}
+    attendu = {"MP_BASE_COLOR": 3, "MP_NORMAL": 3, "MP_ROUGHNESS": (1, 3), "MP_METALLIC": 1, "MP_SPECULAR": 1, "MP_AMBIENT_OCCLUSION": 1, "MP_OPACITY_MASK": (1, 3), "MP_CUSTOM_DATA0": 1}
     masque = material._lit("blend_mode")
     if ("MP_OPACITY_MASK" in material._sorties) != (masque is not None and masque.name == "BLEND_MASKED"):
         return ["masque d'opacité et mode de mélange ne vont pas ensemble"]
@@ -658,7 +658,7 @@ def compile_hlsl(morceaux):
     outil = shutil.which("glslangValidator")
     if outil is None or not morceaux:
         return []
-    L = []
+    L = ["struct FMaterialPixelParameters { float4 SvPosition; }; static FMaterialPixelParameters Parameters;", "struct FView { uint StateFrameIndexMod8; }; static FView View;"]      # ce qu'Unreal met à portée d'un nœud Custom
     for k, (titre, code, entrees) in enumerate(morceaux):
         args = ", ".join(f"float{'' if n == 1 else n} {e}" for e, n in entrees.items())
         L.append(f"// {titre}\nfloat3 f{k}({args}) {{\n{code}\n}}")

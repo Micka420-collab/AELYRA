@@ -419,14 +419,50 @@ def _derriere_l_oreille(e, s, avant, arriere, pente, r, cheveux=0.30):
     return mieux[1]
 
 
-def crayon(e, cote="r"):
-    """Le crayon plat du charpentier derrière l'oreille."""
+def _taille(a, b, large, haut, n=7, use=0.0, graine=3):
+    """Barre à huit pans, du bout `a` au bout `b` : quatre grandes faces, quatre arêtes abattues. Une face par pan, aux normales franches."""
+    t = unitaire(b - a)
+    u = unitaire(np.cross(t, [0, 0, 1.0]))
+    v = np.cross(u, t)
+    x, y = large / 2, haut / 2
+    c = 0.16 * haut
+    P = np.array([[x, -y + c], [x, y - c], [x - c, y], [-x + c, y], [-x, y - c], [-x, -y + c], [-x + c, -y], [x - c, -y]])
+    g = np.random.default_rng(graine)
+    k = np.linspace(0, 1, n)[:, None]
+    L = []
+    for i in range(8):
+        q = [(a + (b - a) * k) + u * P[j][0] + v * P[j][1] for j in (i, (i + 1) % 8)]
+        if use:                                                 # des arêtes polies par la poche, jamais tout à fait droites
+            q = [z - (u * P[j][0] + v * P[j][1]) * use * np.abs(np.interp(k[:, 0], np.linspace(0, 1, 9), np.random.default_rng(graine + j).normal(0, 1, 9)))[:, None] for z, j in zip(q, (i, (i + 1) % 8))]
+        L.append(formes.nappe("pan", np.stack(q, 0), retourne=True))
+    return L, (u, v, P, g)
+
+
+def crayon(e, cote="r", peint=(0.26, 0.048, 0.032), long_=12.5, large=1.15, haut=0.62):
+    """Le crayon plat du charpentier derrière l'oreille : bois peint aux arêtes usées, bout taillé au couteau. `peint` vide : bois nu."""
     s = 1 if cote == "l" else -1
-    a, b = _derriere_l_oreille(e, s, 7.0, 6.0, 0.20, 0.35)
+    a, b = _derriere_l_oreille(e, s, 7.0, long_ - 7.0, 0.20, max(large, haut) * 0.52)
     pt = sur_la_tete(e, (0, 0, 0))
-    M_ = lambda q: (setattr(q, "x", q.x @ pt.R), q)[1]
     t = unitaire(a - b)
-    _accroche(e, pt, [(M_(formes.tube("bois", np.array([b, a]), 0.36, 6)), "bois", (1.5, 1.05, 0.6)), (M_(formes.tube("mine", np.array([a, a + 0.9 * t, a + 1.5 * t]), np.array([0.34, 0.16, 0.06]), 6)), "cuir", NOIR)], marge=-99)
+    corps, (u, v, P, g) = _taille(b, a, large, haut, use=0.05)
+    bout, pans = a + 2.1 * t, []
+    for i in range(8):                                          # le couteau enlève des éclats inégaux : chaque pan de la pointe a sa longueur
+        m = [P[i], P[(i + 1) % 8]]
+        r0 = [a + u * q[0] + v * q[1] for q in m]
+        r1 = [a + t * (1.25 + g.uniform(-0.18, 0.22)) + u * q[0] * 0.44 + v * q[1] * 0.46 for q in m]
+        pans.append(formes.nappe("pan", np.stack([np.array([x, y]) for x, y in zip(r0, r1)], 0), retourne=True))
+    c0 = a + 1.15 * t
+    mine = [formes.nappe("pan", np.stack([np.array([c0 + u * q[0] * 0.40 + v * q[1] * 0.40, bout + u * q[0] * 0.10 + v * q[1] * 0.07]) for q in (P[i], P[(i + 1) % 8])], 0), retourne=True) for i in range(8)]
+    dos = [formes.nappe("pan", np.stack([np.array([b + u * q[0] + v * q[1], b - t * 0.06 + u * q[0] * 0.02 + v * q[1] * 0.02]) for q in (P[i], P[(i + 1) % 8])], 0)) for i in range(8)]
+
+    def piece(nom, *L):
+        q = formes.reunit(nom, *L)
+        q.x = q.x @ pt.R
+        q.vif = True
+        return q
+    L = [(piece("bois", *pans, *dos), "bois", (1.25, 0.98, 0.66)), (piece("mine", *mine), "cuir", (0.05, 0.05, 0.055)),
+         (piece("corps", *corps), "os" if len(peint) else "bois", peint or (1.05, 0.86, 0.62))]
+    _accroche(e, pt, L, marge=-99)
 
 
 def plume(e, cote="r", long_=23.0, teinte=(0.86, 0.84, 0.80)):

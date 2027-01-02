@@ -137,14 +137,20 @@ def gestes(carrures, noms, corps, prises, sortie, n=3) -> dict:
 
 # ---- ce qui sert à tous ------------------------------------------------------------------------------------------
 def communs(mh, sortie) -> dict:
-    """Atlas des poils et des yeux, puis neuf carreaux d'étoffe et de peau à empiler."""
+    """Atlas des poils et des yeux, planche de mercerie, puis neuf carreaux d'étoffe et de peau à empiler."""
     from .cheveux import atlas
     from .habitant import image_yeux
+    from .cuisson import srgb
+    from .mercerie import planche
     from .tissus import ETOFFES, carreau
     d = Path(sortie) / "communs"
     d.mkdir(parents=True, exist_ok=True)
     _png(d / "T_Hab_Poils.png", atlas(2048))
     _png(d / "T_Hab_Yeux.png", image_yeux(mh))
+    m = planche()
+    _png(d / "T_Hab_Mercerie_BC.png", np.dstack([srgb(m["BC"][..., :3]), m["BC"][..., 3]]))
+    _png(d / "T_Hab_Mercerie_N.png", m["N"] * 0.5 + 0.5)
+    _png(d / "T_Hab_Mercerie_ORM.png", m["ORM"])
     r = {}
     for nom, e in sorted(ETOFFES.items(), key=lambda x: x[1].rang):
         n, t = carreau(nom)

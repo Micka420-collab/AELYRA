@@ -37,7 +37,7 @@ def livraison(d, gens=(("seuillan", "homme"), ("perluise", "femme"), ("toumandre
     for i, c in gens:
         for k, n in enumerate((27000, 9000, 3000, 800)):
             ecrit(d / f"personnes/{i}/SK_Hab_{i}_LOD{k}.fbx", {"os": OS, "formes": EXPRESSIONS if k < 2 else [], "sommets": n, "jeux_uv": 2, "couleurs": True, "normales": True,
-                                                              "bornes": [0.0, 178.0], "matieres": ["M_Habitant_Etoffe", "M_Habitant_Peau", "M_Habitant_Poils", "M_Habitant_Yeux"][:4 if k < 3 else 2]})
+                                                              "bornes": [0.0, 178.0], "matieres": ["M_Habitant_Etoffe", "M_Habitant_Peau", "M_Habitant_Poils", "M_Habitant_Yeux", "M_Habitant_Garnitures"][:5 if k < 3 else 2]})
         for p in ("Etoffe", "Peau"):
             for g in ("BC", "N", "ORM"):
                 png(d / f"personnes/{i}/T_Hab_{i}_{p}_{g}.png")
@@ -48,7 +48,7 @@ def livraison(d, gens=(("seuillan", "homme"), ("perluise", "femme"), ("toumandre
             r[n] = {"duree": 2.0, "boucle": n != "absorbe", "vitesse": 130.0 if n == "marche" else 0.0, "marques": {}, **({"additif": True} if n == "absorbe" else {})}
             ecrit(d / f"gestes/{c}/A_Hab_{c}_{n}.fbx", {"os": OS, "duree": 2.0})
         ecrit(d / f"gestes/{c}/gestes.json", r)
-    for n in ("T_Hab_Poils", "T_Hab_Yeux"):
+    for n in ("T_Hab_Poils", "T_Hab_Yeux", "T_Hab_Mercerie_BC", "T_Hab_Mercerie_N", "T_Hab_Mercerie_ORM"):
         png(d / f"communs/{n}.png")
     for k in range(9):
         for lettre in "ND":
@@ -110,6 +110,24 @@ class Import(Base):
         self.assertEqual(v("Personnes/perluise/T_Hab_perluise_Etoffe_ORM"), ("TC_MASKS", False))
         self.assertFalse(self.asset("Personnes/perluise/T_Hab_perluise_Etoffe_N").get_editor_property("flip_green_channel"))
         self.assertEqual([t.get_name() for t in self.asset("Communs/TA_Hab_Tissu_N").get_editor_property("source_textures")], [f"T_Hab_Carreau{k}_N" for k in range(8)])
+
+    def test_matiere_des_cheveux(self):
+        """Avec l'ombrage Hair, « Normal » reçoit le sens du cheveu et « Metallic » la diffusion : sans elles, le vrai Unreal les montrait noirs."""
+        self.importe()
+        m = self.asset("Matieres/M_Habitant_Poils")
+        self.assertEqual(m.get_editor_property("shading_model").name, "MSM_HAIR")
+        self.assertEqual({"MP_NORMAL", "MP_METALLIC", "MP_CUSTOM_DATA0", "MP_OPACITY_MASK"} - set(m._sorties), set())
+        self.assertIn("-S", m._sorties["MP_NORMAL"][0].get_editor_property("code"))
+        self.assertEqual(m._sorties["MP_METALLIC"][0].get_editor_property("default_value"), 0.75)
+        self.assertEqual({"Teinte", "Mouille", "Sens", "Diffusion", "ContreJour", "Trame"} - set(m._reglages), set())
+
+    def test_garnitures(self):
+        self.importe()
+        m = self.asset("Matieres/M_Habitant_Garnitures")
+        self.assertEqual((m.get_editor_property("two_sided"), m.get_editor_property("blend_mode").name), (True, "BLEND_MASKED"))
+        t = self.asset("Communs/T_Hab_Mercerie_BC")
+        self.assertEqual((t.get_editor_property("srgb"), t.get_editor_property("do_scale_mips_for_alpha_coverage")), (True, True))
+        self.assertFalse(self.asset("Communs/T_Hab_Mercerie_N").get_editor_property("flip_green_channel"))
 
     def test_gestes_et_blueprint(self):
         s, b = self.importe()

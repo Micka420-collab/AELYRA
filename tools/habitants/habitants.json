@@ -77,7 +77,7 @@
      "peau": {"image": "middleage_asian_male", "hale": 0.75, "fusain": 0.75}, "yeux": "brun", "rougeur": 0.3, "cheveux": {"style": "queue", "teinte": "gris", "longueur": 14, "noeud": 2}, "barbe": {"longueur": 2.0, "moustache": 1.4, "pointe": 1.5},
      "usure": 0.85, "taches": {"fusain": 0.8, "sel": 0.6},
      "tenue": [{"piece": "bottes", "tige": 22, "teinte": "fauve"}, {"piece": "braies", "teinte": "tourbe", "serre_bas": 42, "bas": 19}, {"piece": "chemise", "teinte": "cendre"}, {"piece": "manteau", "etoffe": "toile", "teinte": "chaume", "teinte2": "fauve", "motif": "cartes", "evase": 16}, {"piece": "longe", "angle": 20}, {"piece": "boussole"}],
-     "signes": [{"signe": "crayon", "cote": "r"}]},
+     "signes": [{"signe": "crayon", "cote": "r", "peint": [], "large": 0.8, "haut": 0.8, "long_": 11}]},
     {"id": "tardemain", "nom": "Tardemain", "role": "violon, charpentier", "canon": true, "carrure": "homme", "taille": 1.0,
      "corps": {"sexe": 1, "age": 0.54, "muscle": 0.58, "poids": 0.45, "taille": 0.55, "origines": [0.1, 0.1, 0.8]},
      "peau": {"image": "young_caucasian_male2", "hale": 0.2, "ombre_barbe": 0.35}, "yeux": "noisette", "rougeur": 0.6, "cheveux": {"style": "court", "teinte": "chatain", "longueur": [4.5, 7], "volume": 1.9, "genre": "onde"},

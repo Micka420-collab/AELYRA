@@ -358,7 +358,7 @@ class Mercier:
         t = np.concatenate([q.f[:, [0, 1, 2]], q.f[:, [0, 2, 3]]])
         x = q.x
         _, i = np.unique(np.round(x, 3), axis=0, return_inverse=True)
-        i = i.reshape(-1)
+        i = i.reshape(-1) if not getattr(q, "vif", False) else np.arange(len(x))      # `vif` : des faces franches, chacune avec sa normale
         j = i[t]
         t = t[(j[:, 0] != j[:, 1]) & (j[:, 1] != j[:, 2]) & (j[:, 2] != j[:, 0])]
         f = np.cross(x[t[:, 1]] - x[t[:, 0]], x[t[:, 2]] - x[t[:, 0]])

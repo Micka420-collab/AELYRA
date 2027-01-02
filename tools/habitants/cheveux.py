@@ -15,7 +15,7 @@ from .corps import NB_CORPS
 from .squelette import unitaire
 
 # colonnes de l'atlas : (u0, u1) ; les mèches occupent v de 0 (racine) à V_MECHES (pointe)
-COLONNES = {"dense": [(0, 3), (3, 6), (6, 9)], "fine": [(9, 11), (11, 13)], "onde": [(13, 15), (15, 17)], "crepu": [(17, 20)], "barbe": [(20, 22)], "poil": [(22, 24)]}
+COLONNES = {"dense": [(0, 3), (3, 6), (6, 9)], "fine": [(9, 11), (11, 13)], "onde": [(13, 15), (15, 17)], "crepu": [(17, 20)], "barbe": [(20, 22)], "poil": [(22, 23)], "lisiere": [(23, 24)]}
 NB_COL = 24
 V_MECHES = 0.875                                               # le bas de l'atlas garde les cils
 CILS = {"fournis": (0, 1), "clairs": (2, 3)}                   # dans cette bande, quatre cases : cils du haut puis du bas
@@ -43,67 +43,108 @@ class Meches:
 
 
 # ---- l'atlas --------------------------------------------------------------------------------------------
+@dataclass(frozen=True)
+class Sorte:
+    """Comment se dessine une sorte de mèche. Les cheveux y vont par petites touffes : à deux mètres, c'est elles qu'on voit."""
+    touffes: int                    # touffes dans la largeur de la mèche
+    par_touffe: int                 # cheveux dans chacune
+    epais: float                    # épaisseur d'un cheveu, en points à 2048
+    tenue: float                    # plus courte touffe, en part de la longueur
+    pied: float                     # racines échelonnées sur cette part de la longueur
+    serre: tuple = (0.25, 0.75)     # de combien une touffe se resserre vers sa pointe
+    folles: float = 0.05            # part de cheveux qui s'échappent
+    onde: float = 0.0               # creux des vagues, en part de la largeur
+    tours: tuple = (3.2, 3.2)       # nombre de vagues sur la longueur
+    accord: float = 1.0             # 1 : les cheveux d'une touffe ondulent ensemble ; 0 : chacun pour soi
+    libres: float = 0.0             # longueur de poils semés partout dans la mèche, sans ligne de racines
+
+
+SORTES = {
+    "dense": Sorte(15, 17, 2.2, 0.50, 0.10, (0.10, 0.62)),
+    "fine": Sorte(8, 8, 2.0, 0.50, 0.16, (0.30, 0.85), 0.10),
+    "onde": Sorte(11, 12, 2.3, 0.72, 0.09, (0.15, 0.60), 0.05, 0.13),
+    "crepu": Sorte(9, 12, 2.6, 0.55, 0.03, (-0.10, 0.30), 0.10, 0.15, (7.0, 10.0), 0.75),
+    "barbe": Sorte(19, 3, 1.9, 0.50, 0.18, (-0.15, 0.40), 0.16, 0.035, (0.6, 1.5), 0.25),
+    "poil": Sorte(13, 1, 2.9, 0.25, 0.25, (0.0, 0.0), 0.0),
+    "lisiere": Sorte(11, 1, 2.5, 0.50, 0.0, (0.0, 0.0), 0.0, libres=0.42),
+}
+
+
+def _brins(s: Sorte, g, t):
+    """Les cheveux d'une mèche, du plus enfoui au plus haut : (place en travers le long de `t`, départ, fin, épaisseur, relief, nuance)."""
+    K = s.touffes
+    c0 = (np.arange(K) + 0.5 + g.uniform(-0.34, 0.34, K)) / K
+    c0 = 0.5 + (c0 - 0.5) * (1 - 1.7 * s.onde)                  # la vague garde sa place dans la mèche
+    bord = np.abs(2 * c0 - 1)                                   # au bord de la mèche, des touffes plus maigres et plus courtes : pas de tranche nette
+    large = 0.62 / K * g.uniform(0.75, 1.45, K)
+    etage, ton = g.permutation(K) / max(K - 1, 1), g.beta(1.3, 1.3, K)
+    fin = np.clip(s.tenue + (1 - s.tenue) * g.power(1.5, K) * (1 - 0.35 * bord ** 2), 0, 1)
+    derive, serre = g.normal(0, 0.030, K) - 0.06 * (c0 - 0.5), g.uniform(*s.serre, K)
+    tours, phase = g.uniform(*s.tours, K), g.normal(0, 0.10 if s.tours[0] == s.tours[1] else 1.0, K)
+    r = []
+    for j in range(K):
+        n = max(1, int(round(s.par_touffe * (1 - 0.45 * bord[j] ** 2) * g.uniform(0.75, 1.25))))
+        for _ in range(n):
+            e = np.clip(g.normal(0, 0.5), -1.2, 1.2)
+            folle = g.random() < s.folles
+            u = c0[j] + derive[j] * t ** 1.4 + e * large[j] * (1 - serre[j] * t ** 1.2) + g.normal(0, 0.010) * t ** 2
+            if folle:
+                u = u + g.normal(0, 0.11) * t ** g.uniform(1.2, 2.4)
+            if s.onde:
+                q = tours[j] + (1 - s.accord) * g.normal(0, 0.8)
+                p = phase[j] + (1 - s.accord) * g.random()
+                u = u + s.onde * g.uniform(0.8, 1.2) * (np.sin(2 * np.pi * (t * q + p)) - (np.sin(2 * np.pi * p) if s.tours[0] < 3 else 0)) * np.clip(t * 4, 0, 1)
+            pied = s.pied * (g.power(1.6) if g.random() > 0.12 else 0.35 * g.random())
+            bout = fin[j] * (1 - 0.34 * g.random() ** 1.6) if not folle else min(1.0, fin[j] * g.uniform(0.7, 1.15))
+            if s.libres:
+                pied = g.uniform(0, 1 - s.libres)
+                bout = pied + s.libres * g.uniform(0.6, 1.0)
+            haut = 0.72 * etage[j] + 0.28 * (1 - min(abs(e), 1.0))      # une touffe est ronde : ses bords passent sous sa voisine
+            r.append((u, pied, max(bout, pied + 0.08), s.epais * g.uniform(0.6, 1.15) * (0.7 if folle else 1.0), haut, 0.66 * ton[j] + 0.34 * g.random()))
+    return sorted(r, key=lambda x: x[4])
+
+
 def atlas(taille=2048, graine=11) -> np.ndarray:
-    """Image (taille, taille, 4) : R profondeur, G nuance du cheveu, B racine-pointe, A couverture. Tracée à la main, sans source extérieure."""
+    """Image (taille, taille, 4) : R relief, G nuance, B penchant du cheveu dans la mèche (0,5 = droit), A couverture. Tracée à la main, sans source extérieure."""
     import cv2
     s = 2 if taille >= 2048 else 3
     H, W = int(taille * V_MECHES) * s, taille * s
     img = np.zeros((H, W, 3), np.float32)
     al = np.zeros((H, W), np.float32)
     g = np.random.default_rng(graine)
-    # nombre de cheveux, épaisseur (px à 2048), écart, onde, tenue, racines échelonnées
-    regle = dict(dense=(250, 2.3, 0.06, 0.0, 0.46, 0.10), fine=(64, 2.2, 0.09, 0.0, 0.55, 0.14), onde=(130, 2.5, 0.06, 1.0, 0.72, 0.09), crepu=(104, 2.9, 0.16, 2.0, 0.45, 0.02),
-                 barbe=(92, 2.3, 0.15, 3.0, 0.40, 0.06), poil=(26, 2.9, 0.20, 0.0, 0.25, 0.25))
     px = taille / 2048
-    t = np.linspace(0, 1, 90)
+    t = np.linspace(0, 1, 97)
     for genre, cols in COLONNES.items():
-        nb, ep, ecarte, onde, tenue, pied = regle[genre]
         for c0, c1 in cols:
-            x0, x1 = c0 / NB_COL * W + 3 * s, c1 / NB_COL * W - 3 * s
-            l = x1 - x0
-            touffes = g.uniform(0.12, 0.88, 7)
-            for k in range(nb):
-                prof = (k + 1) / nb
-                u0 = g.beta(1.45, 1.45) * 0.96 + 0.02                # les bords s'effilent : des cheveux tassés au bord y traçaient un trait, et la mèche devenait une planche
-                but = touffes[np.argmin(np.abs(touffes - u0))]
-                serre = g.uniform(*{"dense": (0.08, 0.55), "barbe": (-0.25, 0.20), "poil": (0.0, 0.3)}.get(genre, (0.25, 0.85)))
-                fin = 1 - g.power(3.0) * (1 - tenue) if g.random() < 0.8 else g.uniform(tenue * 0.6, 1)
-                u = u0 + (but - u0) * serre * t ** 1.3 + g.normal(0, ecarte) * t ** 2
-                u += 0.02 * np.sin(t * g.uniform(3, 8) + g.uniform(0, 6.3)) * t
-                if onde == 1.0:
-                    u += 0.13 * np.sin(2 * np.pi * (t * 3.2 + 0.08 * g.normal())) * np.clip(t * 4, 0, 1)
-                elif onde == 2.0:
-                    u += g.uniform(0.10, 0.24) * np.sin(2 * np.pi * (t * g.uniform(7, 10) + g.random())) + 0.05 * np.sin(t * 40 * g.random())
-                elif onde == 3.0:                               # un poil de barbe frise, chacun à sa façon, sans former de pointe
-                    u += g.uniform(0.02, 0.11) * (np.sin(2 * np.pi * (t * g.uniform(1.6, 4.2) + g.random())) - np.sin(2 * np.pi * g.random())) * np.clip(t * 3, 0, 1)
-                depart = pied * g.power(1.6) if k > nb * 0.12 else pied * 0.35 * g.random()
-                pts = np.column_stack([x0 + np.clip(u, 0, 1) * l, (depart + t * (fin - depart)) * (H - 4 * s)]).astype(np.float32)
-                e = max(1, int(round(ep * px * s * g.uniform(0.55, 1.15))))
-                col = (0.25 + 0.75 * prof, g.uniform(0, 1), 0.0)
-                n = len(pts)
-                for a, b, f in ((0, n // 20 + 1, 0.55), (n // 20, n * 6 // 10, 1.0), (n * 6 // 10 - 1, n * 85 // 100, 0.72), (n * 85 // 100 - 1, n, 0.45)):   # la pointe s'affine
-                    q = np.round(pts[a:b] * 16).astype(np.int32)
-                    cv2.polylines(img, [q], False, col, max(1, int(round(e * f))), cv2.LINE_AA, 4)
-                    cv2.polylines(al, [q], False, 1.0, max(1, int(round(e * f))), cv2.LINE_AA, 4)
+            x0, l = c0 / NB_COL * W + 3 * s, (c1 - c0) / NB_COL * W - 6 * s
+            for u, pied, fin, ep, haut, ton in _brins(SORTES[genre], g, t):
+                z = 2 * u - 1                                   # un cheveu qui sort de la mèche se recourbe ; coupé net, il y traçait une ligne droite
+                z = np.where(np.abs(z) > 0.8, np.sign(z) * (0.8 + 0.2 * np.tanh((np.abs(z) - 0.8) / 0.2)), z)
+                x, y = (0.5 + 0.5 * z) * l, (pied + t * (fin - pied)) * (H - 4 * s)
+                penche = np.clip(np.gradient(x) / np.gradient(y) * 2.5 + g.normal(0, 0.10), -1, 1)
+                q = np.round(np.column_stack([x0 + x, y]) * 16).astype(np.int32)
+                e = ep * px * s
+                for a in range(0, 96, 8):                       # la racine naît fine, la pointe s'affine ; le penchant suit le tracé
+                    f = np.interp(a / 88, [0, 0.10, 0.55, 1], [0.6, 1.0, 0.95, 0.40])
+                    k = q[a:a + 9]
+                    cv2.polylines(img, [k], False, (0.25 + 0.75 * haut, ton, 0.5 + 0.5 * float(penche[a:a + 9].mean())), max(1, int(round(e * f))), cv2.LINE_AA, 4)
+                    cv2.polylines(al, [k], False, 1.0, max(1, int(round(e * f))), cv2.LINE_AA, 4)
     h = int(taille * V_MECHES)
-    bas = _dessine_cils(taille, taille - h)
     img = cv2.resize(img, (taille, h), interpolation=cv2.INTER_AREA)
     al = cv2.resize(al, (taille, h), interpolation=cv2.INTER_AREA)
-    img[..., :2] /= np.maximum(al, 0.06)[..., None]
+    img /= np.maximum(al, 0.06)[..., None]
     r = np.zeros((taille, taille, 4), np.float32)
-    r[:h, :, 0], r[:h, :, 1] = np.clip(img[..., 0], 0, 1), np.clip(img[..., 1], 0, 1)
-    r[:h, :, 2] = np.linspace(0, 1, h)[:, None]
+    r[:h, :, :3] = np.clip(img, 0, 1)
     r[:h, :, 3] = np.clip(al, 0, 1)
     # la couleur déborde sous les trous, sinon les bords des mèches noircissent au loin
-    for c in range(2):
-        plein = (r[:h, :, 3] > 0.25).astype(np.float32)
-        num, den = r[:h, :, c] * plein, plein.copy()
-        for k in (2, 5, 12, 30, 60):
-            m = den < 0.05
-            a, b = cv2.GaussianBlur(num, (0, 0), k), cv2.GaussianBlur(den, (0, 0), k)
-            num[m], den[m] = a[m], b[m]
-        r[:h, :, c] = np.clip(num / np.maximum(den, 1e-4), 0, 1)
-    r[h:] = bas
+    plein = (r[:h, :, 3] > 0.25).astype(np.float32)
+    num, den = r[:h, :, :3] * plein[..., None], plein.copy()
+    for k in (2, 5, 12, 30, 60):
+        m = den < 0.05
+        a, b = cv2.GaussianBlur(num, (0, 0), k), cv2.GaussianBlur(den, (0, 0), k)
+        num[m], den[m] = a[m], b[m]
+    r[:h, :, :3] = np.clip(num / np.maximum(den, 1e-4)[..., None], 0, 1)
+    r[h:] = _dessine_cils(taille, taille - h)
     return r
 
 
@@ -237,10 +278,11 @@ def racines(v, t, densite, nombre, graine=1, tirages=14, lis=None):
 
 
 # ---- la pousse -------------------------------------------------------------------------------------------
-def pousse(p, n, champ: Champ, direction, longueur, segments, ecart, raideur=0.6, poids=0.0, bruit=0.12, graine=3, colle=0.0, onde=(0.0, 1.0), disperse=0.4, serre=0.0, souple=0.0):
+def pousse(p, n, champ: Champ, direction, longueur, segments, ecart, raideur=0.6, poids=0.0, bruit=0.12, graine=3, colle=0.0, onde=(0.0, 1.0), disperse=0.4, serre=0.0, souple=0.0, leve=0.55):
     """Trajets (m, segments + 1, 3). `direction(p, n, s)` : coiffage voulu ; `ecart(s)` : distance à la peau ; `colle` : retour vers la peau.
 
-    `serre` : de 0 à 1, des pas plus courts à la racine, là où le crâne tourne ; `souple` : arrondit les coudes du trajet."""
+    `serre` : de 0 à 1, des pas plus courts à la racine, là où le crâne tourne ; `souple` : arrondit les coudes du trajet ;
+    `leve` : de combien la racine se dresse, un nombre ou un par poil."""
     g = np.random.default_rng(graine)
     m = len(p)
     L = np.broadcast_to(np.asarray(longueur, float), (m,))
@@ -248,7 +290,7 @@ def pousse(p, n, champ: Champ, direction, longueur, segments, ecart, raideur=0.6
     w = w / w.sum()
     fait = np.concatenate([[0.0], np.cumsum(w)])
     ecs = np.broadcast_to(np.asarray(g.uniform(1 - disperse, 1 + disperse, m)), (m,))
-    d = unitaire(direction(p, n, 0.0) + 0.55 * n)
+    d = unitaire(direction(p, n, 0.0) + np.broadcast_to(np.asarray(leve, float), (m,))[:, None] * n)
     q = p - 0.12 * n
     tr = [q.copy()]
     derive = g.normal(0, bruit, (m, 3))
@@ -303,8 +345,10 @@ def _deux(tr, largeur, genre, bord, champ, centre, graine, **k) -> Meches:
     return r
 
 
-def cartes(tr, largeur, genre, champ: Champ | None, centre, graine=5, racine=0.75, pointe=0.55, penche=0.25, trois=True, vmin=0.0, vmax=1.0, nuance=1.0, galbe=0.5) -> Meches:
-    """Trajets → bandes. La normale d'éclairage suit le volume de la coiffure, pas la bande : la lumière coule d'une mèche à l'autre."""
+def cartes(tr, largeur, genre, champ: Champ | None, centre, graine=5, racine=0.75, pointe=0.55, penche=0.25, trois=True, vmin=0.0, vmax=1.0, nuance=1.0, galbe=0.5, axe=None) -> Meches:
+    """Trajets → bandes. La normale d'éclairage suit le volume de la coiffure, pas la bande : la lumière coule d'une mèche à l'autre.
+
+    `axe` : ligne (k, 3) au milieu d'une queue de cheval ; ses cheveux s'éclairent autour d'elle, et non autour de la tête."""
     g = np.random.default_rng(graine)
     m, k = tr.shape[:2]
     L = np.broadcast_to(np.asarray(largeur, float), (m,))
@@ -316,6 +360,11 @@ def cartes(tr, largeur, genre, champ: Champ | None, centre, graine=5, racine=0.7
     nv = 0.55 * nn + 0.45 * vol
     nv[:, 2] *= np.where(nv[:, 2] < 0, 0.35, 1.0)               # un cheveu qui pend reçoit la lumière de côté, pas celle du sol
     nv = unitaire(nv).reshape(tr.shape)
+    if axe is not None:
+        nv = unitaire(0.85 * unitaire(tr - np.asarray(axe, float)[None] + 1e-6) + 0.15 * nv)
+    nv = nv - (nv * t).sum(-1, keepdims=True) * t               # Unreal tire le sens du cheveu de cette normale : elle doit lui être perpendiculaire
+    plate = np.linalg.norm(nv, axis=-1, keepdims=True) < 0.2
+    nv = unitaire(np.where(plate, np.cross(t, unitaire(np.cross(t, [0.13, 0.97, 0.21]))), nv))
     b = unitaire(np.cross(t, nv))
     a = g.normal(0, penche, m)[:, None, None]
     o = np.cross(b, t)
@@ -338,7 +387,8 @@ def cartes(tr, largeur, genre, champ: Champ | None, centre, graine=5, racine=0.7
     uv[..., 1] = ((vmin + s * (vmax - vmin)) * V_MECHES * 0.995)[..., None]
     i = np.arange(m * k * nc).reshape(m, k, nc)
     f = np.stack([i[:, :-1, :-1], i[:, :-1, 1:], i[:, 1:, 1:], i[:, 1:, :-1]], -1).reshape(-1, 4)
-    nu = np.broadcast_to((0.5 + nuance * (g.random(m) - 0.5))[:, None, None], (m, k, nc))
+    h = tr[:, 0] @ g.normal(0, 1.5, (3, 5)) + g.uniform(0, 6.3, 5)       # la nuance change par plaques de quelques centimètres, pas d'une mèche à sa voisine
+    nu = np.broadcast_to((0.5 + nuance * (0.30 * np.sin(h).sum(1) / np.sqrt(2.5) + 0.45 * (g.random(m) - 0.5))).clip(0, 1)[:, None, None], (m, k, nc))
     return Meches(x.reshape(-1, 3), f, uv.reshape(-1, 2), nrm.reshape(-1, 3), nu.reshape(-1).copy(), np.broadcast_to(s[..., None], (m, k, nc)).reshape(-1).copy())
 
 
@@ -368,7 +418,7 @@ def court(v, t, vis: Visage, champ, nombre=None, longueur=(3.2, 5.5), cote=1.0, 
     """Cheveux courts, épi au sommet, devant balayé sur le côté. `clair` : 1 = crâne dégarni.
 
     Beaucoup de mèches étroites aux pointes ouvertes et de tons voisins : larges et pointues, elles font des feuilles."""
-    nombre = nombre or int(1560 * (1 - 0.5 * clair))
+    nombre = nombre or int(1900 * (1 - 0.5 * clair))
     dens = vis.crane.copy()
     c = vis.centre
     epi = np.array([0.8 * cote, c[1] + 4.0, v[vis.crane > 0.5][:, 2].max()])
@@ -387,9 +437,9 @@ def court(v, t, vis: Visage, champ, nombre=None, longueur=(3.2, 5.5), cote=1.0, 
     g = np.random.default_rng(graine)
     haut = np.clip((p[:, 2] - c[2]) / 9.0, 0, 1)
     L = longueur[0] + (longueur[1] - longueur[0]) * haut ** 1.2
-    L = L * g.uniform(0.66, 1.18, len(p))
-    tr = pousse(p, n, champ, d, L, 3, lambda s: 0.22 + volume * 0.70 * np.sin(np.pi * min(s, 0.75) / 1.5), raideur=0.60, poids=0.10, bruit=0.26, graine=graine, colle=0.45, disperse=0.22)
-    return _deux(tr, 0.74 * g.uniform(0.6, 1.3, len(p)), genre, np.where(g.random(len(p)) < 0.45, 1.0, lis), champ, c, graine, racine=0.85, pointe=1.10, penche=0.20, trois=False, nuance=0.22, galbe=0.10)
+    L = L * g.uniform(0.66, 1.18, len(p)) * np.clip(np.linalg.norm(p - epi, axis=1) / 2.4, 0.45, 1)       # au cœur de l'épi, des cheveux courts et couchés
+    tr = pousse(p, n, champ, d, L, 3, lambda s: 0.22 + volume * 0.70 * np.sin(np.pi * min(s, 0.75) / 1.5), raideur=0.60, poids=0.10, bruit=0.15, graine=graine, colle=0.45, disperse=0.22)
+    return _deux(tr, 0.66 * g.uniform(0.6, 1.35, len(p)), genre, np.where(g.random(len(p)) < 0.45, 1.0, lis), champ, c, graine, racine=0.95, pointe=0.80, penche=0.20, trois=False, nuance=0.30, galbe=0.10)
 
 
 def tire(v, t, vis: Visage, champ, noeud, nombre=380, genre="dense", ecart_=0.45, graine=2, garde=None) -> Meches:
@@ -435,7 +485,7 @@ def chignon(noeud, axe, rayon=3.1, nombre=34, graine=4, genre="dense", aplati=0.
     return cartes(np.array(tr), rayon * 0.62 * g.uniform(0.8, 1.2, nombre), genre, None, c, graine, racine=0.8, pointe=0.7, penche=0.08)
 
 
-def pend(noeud, champ, longueur=26.0, nombre=40, genre="dense", ecarte=1.3, graine=6, vers_=(0, 0.5, -0.2)) -> Meches:
+def pend(noeud, champ, longueur=26.0, nombre=54, genre="dense", ecarte=1.3, graine=6, vers_=(0, 0.5, -0.2)) -> Meches:
     """Queue de cheval : part du nœud, tombe, se pose sur le dos."""
     g = np.random.default_rng(graine)
     p = np.asarray(noeud, float) + g.normal(0, 0.35, (nombre, 3))
@@ -449,8 +499,8 @@ def pend(noeud, champ, longueur=26.0, nombre=40, genre="dense", ecarte=1.3, grai
         e = np.where(champ.lit(q) > 100, 9, champ.lit(q))
         q = q + champ.pente(q) * np.maximum(0.5 + g.uniform(0, 1.2, nombre) - e, 0)[:, None]
         tr.append(q.copy())
-    c = np.asarray(noeud, float) + [0, 1.0, -longueur * 0.4]
-    return cartes(np.stack(tr, 1), 2.3 * g.uniform(0.8, 1.2, nombre), genre, champ, [0, c[1] - 6, c[2]], graine, racine=0.6, pointe=0.7, penche=0.6)
+    tr = np.stack(tr, 1)
+    return cartes(tr, 1.7 * g.uniform(0.8, 1.2, nombre), genre, champ, p.mean(0), graine, racine=0.6, pointe=0.85, penche=0.5, nuance=0.5, galbe=0.25, axe=tr.mean(0))
 
 
 def natte(depart, champ, longueur=30.0, rayon=1.25, graine=7, vers_=(0, 0.6, -0.5), lien=True):
@@ -569,21 +619,32 @@ def barbe(v, t, vis: Visage, champ, longueur=2.0, moustache=1.4, nombre=640, gra
     g = np.random.default_rng(graine)
     M = Meches()
     if longueur > 0:
-        p, n, lis = racines(v, t, vis.barbe, int(nombre * np.clip(1.9 - 0.35 * longueur, 1.0, 1.7)), graine, lis=lisiere(t, vis.barbe, 4))
-        k = (g.random(len(p)) > 0.55 * lis) | (p[:, 2] < vis.bouche[2] - 1.5)      # sur la joue, la barbe s'éclaircit avant de s'arrêter
+        p, n, lis = racines(v, t, vis.barbe, int(1.55 * nombre * np.clip(1.9 - 0.35 * longueur, 1.0, 1.7)), graine, lis=lisiere(t, vis.barbe, 4))
+        k = (g.random(len(p)) > 0.35 * lis) | (p[:, 2] < vis.bouche[2] - 1.5)      # sur la joue, la barbe s'éclaircit avant de s'arrêter
         p, n, lis = p[k], n[k], lis[k]
         m = vis.menton
         au_menton = np.exp(-((p[:, 0] / 3.2) ** 2)) * np.clip((m[1] + 5.5 - p[:, 1]) / 5.0, 0, 1)
         favori = np.clip((p[:, 2] - vis.bouche[2]) / 3.5, 0, 1)
-        L = (longueur * (1 - 0.55 * favori) * (1 - 0.35 * lis) + pointe * au_menton) * g.uniform(0.8, 1.2, len(p))
-        d = lambda q, nn, s: np.array([0, -0.10, -1.0]) + 0.45 * nn + np.column_stack([-0.12 * q[:, 0] / 4, 0 * q[:, 0], 0 * q[:, 0]]) * s
-        tr = pousse(p, n, champ, d, L, 4 if longueur < 4 else 6, lambda s: 0.12 + 0.35 * s * min(longueur, 3), raideur=0.55, poids=0.25, bruit=0.14, graine=graine)
-        M = M + cartes(tr, np.clip(0.55 + 0.16 * longueur, 0.6, 1.5) * g.uniform(0.8, 1.2, len(p)), "barbe", champ, vis.centre, graine, penche=0.45, trois=False, nuance=0.35, galbe=0.18)
+        L = (longueur * (1 - 0.45 * favori) * np.where(lis > 0.24, 1.5, 1 - 0.45 * lis) + pointe * au_menton) * g.uniform(0.8, 1.2, len(p))
+        couche = 1 - np.clip(lis / 0.5, 0, 1)                   # au bord, le poil sort presque à plat : dressé, il dessinait de petits crochets
+        d = lambda q, nn, s: np.array([0, -0.10, -1.0]) + 0.45 * couche[:, None] * nn + np.column_stack([-0.12 * q[:, 0] / 4, 0 * q[:, 0], 0 * q[:, 0]]) * s
+        tr = pousse(p, n, champ, d, L, 4 if longueur < 4 else 6, lambda s: 0.06 + (0.06 + 0.35 * s * min(longueur, 3)) * (0.25 + 0.75 * couche), raideur=0.55, poids=0.25, bruit=0.17, graine=graine, leve=0.10 + 0.45 * couche)
+        l = np.clip(0.52 + 0.13 * longueur, 0.55, 1.3) * g.uniform(0.8, 1.2, len(p))
+        M = M + _poilue(tr, l, lis, champ, vis.centre, graine, penche=0.45)
     if moustache > 0:
-        p, n, _ = racines(v, t, vis.moustache, 130, graine + 1)
-        d = lambda q, nn, s: np.column_stack([np.sign(q[:, 0]) * 0.9, np.full(len(q), -0.15), np.full(len(q), -0.75)]) + 0.3 * nn
-        tr = pousse(p, n, champ, d, moustache * g.uniform(0.8, 1.25, len(p)), 3, lambda s: 0.10 + 0.25 * s, raideur=0.6, poids=0.15, bruit=0.10, graine=graine)
-        M = M + cartes(tr, 0.60, "barbe", champ, vis.centre, graine + 1, penche=0.3, trois=False, nuance=0.35, galbe=0.18)
+        p, n, lis = racines(v, t, vis.moustache, 230, graine + 1, lis=lisiere(t, vis.moustache, 3))
+        d = lambda q, nn, s: np.column_stack([np.sign(q[:, 0]) * 0.9, np.full(len(q), -0.15), np.full(len(q), -0.75)]) + 0.15 * nn
+        tr = pousse(p, n, champ, d, moustache * np.where(lis > 0.24, 1.25, 1 - 0.3 * lis) * g.uniform(0.8, 1.25, len(p)), 3, lambda s: 0.08 + 0.22 * s, raideur=0.6, poids=0.15, bruit=0.10, graine=graine, leve=0.20)
+        M = M + _poilue(tr, 0.60 * g.uniform(0.8, 1.2, len(p)), lis, champ, vis.centre, graine + 1, penche=0.3)
+    return M
+
+
+def _poilue(tr, largeur, lis, champ, centre, graine, penche) -> Meches:
+    """Barbe fournie au cœur ; à sa lisière, des poils isolés couchés sur la peau, qui la fondent dans la joue."""
+    M, bord = Meches(), lis > 0.24
+    for m, genre, k, e in ((~bord, "barbe", 1.0, 0), (bord, "lisiere", 0.80, 70)):
+        if m.any():
+            M = M + cartes(tr[m], largeur[m] * k, genre, champ, centre, graine + e, penche=penche * (1 - 0.6 * (genre == "lisiere")), trois=False, nuance=0.35, galbe=0.18)
     return M
 
 
@@ -613,7 +674,7 @@ def sourcils(vis: Visage, champ, epais=1.0, long_=1.0, arc=0.35, nombre=340, gra
     return tuple(np.concatenate([a, b]) for a, b in zip(*r))
 
 
-def sourcils_meches(vis: Visage, champ, epais=1.0, long_=1.0, arc=0.35, nombre=30, graine=12) -> Meches:
+def sourcils_meches(vis: Visage, champ, epais=1.0, long_=1.0, arc=0.35, nombre=58, graine=12) -> Meches:
     """Les mêmes sourcils en relief : de petites mèches de poils séparés, couchées sur ceux qui sont peints."""
     p, d, l = sourcils(vis, champ, epais * 0.86, long_ * 0.94, arc, nombre, graine)
     n = champ.pente(p)
@@ -622,7 +683,7 @@ def sourcils_meches(vis: Visage, champ, epais=1.0, long_=1.0, arc=0.35, nombre=3
     for k in range(4):
         e = champ.lit(tr[:, k])
         tr[:, k] += champ.pente(tr[:, k]) * (0.02 + 0.055 * np.sin(np.pi * s[k] * 0.8) - np.where(e > 100, 0, e))[:, None] * (k > 0)
-    return cartes(tr, 0.30 * np.sqrt(epais), "poil", champ, vis.centre, graine, racine=0.85, pointe=0.9, penche=0.18, trois=False, nuance=0.6)
+    return cartes(tr, 0.26 * np.sqrt(epais), "poil", champ, vis.centre, graine, racine=0.85, pointe=0.9, penche=0.18, trois=False, nuance=0.5)
 
 
 def duvet(v, t, densite, nombre, longueur, sens, graine=13):

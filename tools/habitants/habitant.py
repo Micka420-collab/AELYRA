@@ -1018,20 +1018,13 @@ def _finesse(e: Essayage) -> np.ndarray:
 
 
 # ---- tout ensemble ----------------------------------------------------------------------------------------------------------------
-def fabrique(at: Atelier, r: dict, T=2048, journal=None) -> Habitant:
-    import time
-    t0 = time.time()
-    dit = (lambda *a: journal(f"{r['id']} {time.time() - t0:5.1f} s", *a)) if journal else (lambda *a: None)
-    e = Essayage(at, r)
-    dit("habillé", len(e.couches), "pièces")
-    g = int.from_bytes(r["id"].encode()[:4].ljust(4, b"x"), "little") % 100000
-    jour, vu = eclaire(e.couches, e.vb, at.t)
-    e.jour_vu = vu
-    vb, cache_ = cache(e.couches, e.vb, at.t, e.w[:NB_CORPS], e.repos)
-    e.champ_tete = Champ(e.tete.min(0) - 3, e.tete.max(0) + 3, 0.35).solide(e.vb, at.f)
-    dit("éclairé")
-    # expressions : l'écart entre deux habillages du même corps
-    formes_v = {}
+def graine_de(r: dict) -> int:
+    return int.from_bytes(r["id"].encode()[:4].ljust(4, b"x"), "little") % 100000
+
+
+def expressions(e: Essayage) -> dict:
+    """Les points du corps dans chaque expression du visage : l'écart entre deux habillages du même corps."""
+    at, formes_v = e.at, {}
     for nom, unites in EXPRESSIONS.items():
         bons = {k: x for k, x in unites.items() if (at.base.dossier / f"targets/expression/units/caucasian/{k}.target.gz").exists()}
         c2 = object.__new__(Corps)
@@ -1039,10 +1032,34 @@ def fabrique(at: Atelier, r: dict, T=2048, journal=None) -> Habitant:
         c2.v = e.corps.v + e.corps.deplacements(bons)
         tete = e.w[:, RANG["head"]] + e.w[:, RANG["neck_01"]] > 0.05
         v2 = e.v.copy()
-        # la tête ne fait que se déplacer et s'étirer un peu : on suit la même transformation que le corps
-        d = c2.v - e.corps.v
+        d = c2.v - e.corps.v                                    # la tête ne fait que se déplacer et s'étirer un peu : même transformation que le corps
         v2[tete] += d[tete]
         formes_v[nom] = v2
+    return formes_v
+
+
+def chevelure(e: Essayage, formes_v: dict) -> Morceau:
+    """Cheveux, barbe, sourcils et cils. `e.jour_vu` et `e.champ_tete` doivent être prêts."""
+    traits = {k: x for k, x in (e.r.get("sourcils") or {}).items() if k != "teinte"}
+    m = _poils(e) + poil.sourcils_meches(e.vis, e.champ_tete, **traits, graine=graine_de(e.r) % 89)
+    c = np.column_stack([m.nuance, poil.lumiere(m), np.ones(len(m.x)), np.ones(len(m.x))])
+    M = Morceau(m.x, m.n, np.column_stack([m.uv[:, 0], 1 - m.uv[:, 1]]), np.column_stack([m.bout, m.bout * 0]), c, _poids_cheveux(e, m.x), triangles(m.f), visage.mimique(e, m.x, formes_v))
+    return M + visage.cils(e, formes_v)
+
+
+def fabrique(at: Atelier, r: dict, T=2048, journal=None) -> Habitant:
+    import time
+    t0 = time.time()
+    dit = (lambda *a: journal(f"{r['id']} {time.time() - t0:5.1f} s", *a)) if journal else (lambda *a: None)
+    e = Essayage(at, r)
+    dit("habillé", len(e.couches), "pièces")
+    g = graine_de(r)
+    jour, vu = eclaire(e.couches, e.vb, at.t)
+    e.jour_vu = vu
+    vb, cache_ = cache(e.couches, e.vb, at.t, e.w[:NB_CORPS], e.repos)
+    e.champ_tete = Champ(e.tete.min(0) - 3, e.tete.max(0) + 3, 0.35).solide(e.vb, at.f)
+    dit("éclairé")
+    formes_v = expressions(e)
     vues = allege(e.couches)
     M_et, A_et = cuit_etoffes(vues, T=T, graine=g, salissure=r.get("salissure", 1.0), usure=Usure(e, g))
     dit("étoffes", len(M_et.t), "triangles,", round(A_et.echelle, 1), "px/cm")
@@ -1080,11 +1097,7 @@ def fabrique(at: Atelier, r: dict, T=2048, journal=None) -> Habitant:
     M_p = Morceau(vb[coins], n[coins], uv, uv * [1024 / grain, 2048 / grain], np.column_stack([np.ones(len(coins)), jour[coins], np.zeros(len(coins)), np.ones(len(coins))]),
                   e.w[:NB_CORPS][coins], t, fm).compact()
     dit("peau", len(M_p.t), "triangles")
-    m = _poils(e) + poil.sourcils_meches(vis, e.champ_tete, **{k: x for k, x in (r.get("sourcils") or {}).items() if k != "teinte"}, graine=g % 89)
-    tt = triangles(m.f)
-    c = np.column_stack([m.nuance, poil.lumiere(m), np.ones(len(m.x)), np.ones(len(m.x))])
-    M_c = Morceau(m.x, m.n, np.column_stack([m.uv[:, 0], 1 - m.uv[:, 1]]), np.column_stack([m.bout, m.bout * 0]), c, _poids_cheveux(e, m.x), tt, visage.mimique(e, m.x, formes_v))
-    M_c = M_c + visage.cils(e, formes_v)
+    M_c = chevelure(e, formes_v)
     M_y, boules = _yeux(e, formes_v)
     dit("poils", len(M_c.t), "yeux", len(M_y.t))
     h = Habitant(r["id"], e.car, dict(etoffe=M_et, peau=M_p, poils=M_c, yeux=M_y, **({"garnitures": M_ga} if M_ga is not None else {})), dict(etoffe=A_et, peau=A_p), POILS[(r.get("cheveux") or {}).get("teinte", "brun")],
