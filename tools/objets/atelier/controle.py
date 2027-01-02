@@ -9,8 +9,10 @@ import numpy as np
 
 from . import formes as F
 
-BUDGETS = {"weapon": 3000, "armor": 5000, "consumable": 3000, "resource": 2000, "feed": 2000, "material": 2000, "tool": 3000, "quest": 2500, "relic": 5000}
+BUDGETS = {"weapon": 6000, "armor": 8000, "consumable": 3000, "resource": 2000, "feed": 2000, "material": 2000, "tool": 3000, "quest": 2500, "relic": 5000}
 TOLERANCE = 0.026           # part de la taille : au-delà, l'œil voit une pièce déplacée ou oubliée
+ECART_MAX = 0.9             # la même limite en centimètres : sur une longue arme, 2,6 % cacheraient une branche entière
+ECART_MIN = 0.02            # inutile de suivre la sculpture de plus près : la texture s'en charge
 RATES = 0.12                # part des texels sans sculpture en face ; un modèle sain reste sous 5 %
 
 
@@ -49,7 +51,7 @@ def pieces_infideles(haut, bas, tolerance=0.012, n=1500):
         x, y = points(p.m, n), np.concatenate([points(q.m, n) for q in propre])
         trop = float(np.percentile(cKDTree(h).query(x)[0], 98))
         manque = float(np.percentile(cKDTree(np.concatenate([points(p.m, 12000), p.m.v])).query(y)[0], 98))
-        if max(trop, manque) > tolerance * taille:
+        if max(trop, manque) > min(tolerance * taille, ECART_MAX):
             r.append((p.nom, round(trop, 2), round(manque, 2)))
     return r
 
@@ -64,11 +66,16 @@ def bilan(id):
                 sculpture_seule=sorted({p.nom for p in haut.pieces} - noms), jeu_seul=sorted(noms - {p.nom for p in haut.pieces}))
 
 
-def au_budget(id, budget=None, essais=(1.0, 1.4, 2.0, 2.8, 4.0, 5.6, 8.0)):
-    """Version du jeu la plus fine qui tient dans le budget de triangles. Renvoie (objet, souplesse retenue)."""
+def au_budget(id, budget=None, essais=(0.1, 0.15, 0.22, 0.32, 0.45, 0.65, 1.0, 1.4, 2.0, 2.8, 4.0, 5.6, 8.0)):
+    """Version du jeu la plus fine qui tient dans le budget de triangles. Renvoie (objet, souplesse retenue).
+
+    Les essais partent du plus fin et s'arrêtent au premier qui tient. Un petit objet saute ceux qui suivraient la sculpture
+    de plus près que `ECART_MIN`."""
     from ..recettes import RECETTES, fabrique
     n = budget or RECETTES[id]["vue"].get("budget") or 3000
-    for k in essais:
+    plancher = ECART_MIN / (F.NIVEAUX["L0"].ecart * RECETTES[id]["taille"])
+    utiles = [k for k in essais if k >= plancher] or [essais[-1]]
+    for k in utiles:
         o = fabrique(id, "L0", k)
         if o.triangles <= n:
             break

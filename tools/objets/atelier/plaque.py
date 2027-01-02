@@ -50,8 +50,10 @@ def aire(b):
 
 
 def use(b, graine=0, force=0.05, coups=6, creux=(0.10, 0.45), zone=None, ech=1.6):
-    """Bord vécu : un tremblement léger et quelques entailles. `zone(x, z)` dit où elles ont le droit de tomber."""
-    if not F.fin():
+    """Bord vécu : un tremblement léger et quelques entailles. `zone(x, z)` dit où elles ont le droit de tomber.
+
+    Au jeu, les niveaux fins gardent les mêmes entailles ; la simplification du contour n'en laisse que les profondes."""
+    if not F.fin() and F.ecart() > 0.06:
         return b
     g = np.random.default_rng(graine)
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(np.concatenate([b, b[:1]]), axis=0), axis=1))])

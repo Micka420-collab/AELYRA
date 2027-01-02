@@ -13,7 +13,7 @@ from ..atelier import sculpte as Q
 from ..atelier.bruits import cretes, fbm, lisse
 from ..atelier.motifs import lit
 from .communs import TAU
-from .forge import ACIER, AMBRE, BRAISE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, CUIR_ROUX, FER, IV, VIOLET, agrafe, ambre_clair, brise, cabochon, cordon_noue, coulee, finit, frappe, fusee, lum, nacre_mat, ovale, queue, reperes, virole
+from .forge import ACIER, AMBRE, BRAISE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, CUIR_ROUX, FER, IV, VIOLET, agrafe, ambre_clair, brise, cabochon, cordon_croise, coulee, finit, frappe, fusee, lum, nacre_mat, ovale, queue, reperes, virole
 
 PENCHE = ((0.940, 0.342, 0.0), -20)      # la lame se couche un peu, pour que son plat prenne la lumière
 VUE = dict(az=-70, el=10, pose=[("y", 45), PENCHE], trapu=0.37, force=1.25)
@@ -101,11 +101,11 @@ LAITON = ("laiton_arme", M.laiton, dict(graine=3, oxy=0.55))
 VERMILLON = ("fil_vermillon", M.corde, dict(clair=(0.560, 0.085, 0.036), sombre=(0.175, 0.018, 0.010), graine=4))
 
 
-@recette("iron_suture", 108.0, **VUE)
+@recette("iron_suture", 108.0, budget=8000, **VUE)
 def iron_suture(o):
     """Lame de Suture : commune, l'arme du Bretteur des Plis. Large et droite, cassée net puis recousue : cinq points de laiton
     tordu traversent la gorge de biais, le feu du forgeron a bleui la cassure. Un quillon se recourbe en crochet, l'autre est
-    resté court. Douze nœuds sur la poignée, et la place du treizième."""
+    resté court. Douze croisements de cordon de nacre sur la poignée, et la place vide du treizième."""
     ep, fil, gorge = 0.80, 1.25, (0.0, 0.92, 14.5, 86, 0.19)
     H = hauteur(100)
     b = P.trace([(p[0], H(p[1])) + tuple(p[2:]) for p in [(-2.45, 12, 1), (-2.62, 30), (-2.60, 62), (-2.35, 83), (-1.35, 93.5), (0.35, 100, 1), (1.75, 92.5), (2.60, 82), (2.78, 60), (2.72, 30), (2.55, 12, 1)]], 0.10)
@@ -194,18 +194,16 @@ def iron_suture(o):
         dedans = lisse(np.abs(q[..., 0]), 2.55, 2.25) * lisse(np.abs(q[..., 2] - 11.45), 1.25, 0.95)
         r = r - (0.17 * pli - 0.10) * dedans * lisse(np.abs(q[..., 1]), 0.7, 1.0)
         return r
-    m = Q.volume(g_, (-6.6, -1.6, 8.9), (8.4, 1.6, 18.9), 0.075, relief=lambda v: P.battu(3, 0.9, 0.035, 0.010)(v[:, 0], v[:, 2], np.ones(len(v)), np.sign(v[:, 1])), lissage=2, erreur=0.05)
+    m = Q.volume(g_, (-6.6, -1.6, 8.9), (8.4, 1.6, 18.9), 0.075, relief=lambda v: P.battu(3, 0.9, 0.035, 0.010)(v[:, 0], v[:, 2], np.ones(len(v)), np.sign(v[:, 1])), lissage=2, erreur=max(0.028, 1.2 * F.ecart()))
     o.ajoute("garde", m, LAITON, vif=45)
     o.ajoute("rivet_garde", F.reunit([F.tour([(0, 0), (0.30, 0, "v"), (0.26, 0.12), (0, 0.19)]).matrice(F.vers((0, f, 0)), (0.0, f * 0.91, 14.1)) for f in (-1, 1)]), FER, vif=40)
-    cordon_noue(o, -8.5, 10.35, 1.42, 0.82, graine=3)
+    cordon_croise(o, -8.5, 10.35, 1.42, 0.82, graine=3)
     # fil vermillon, à la naissance de la prise
     t = np.linspace(0, TAU * 4, 300 if F.fin() else 30)
     se = ovale(0.84)
-    if F.fin():
-        o.ajoute("fil_rouge", F.corde(np.stack([1.60 * se(t) * np.cos(t), 1.60 * se(t) * np.sin(t), 9.25 + 0.98 * t / t[-1]], 1), 0.155, 3, poils=0.03), VERMILLON, vif=70)
-        o.ajoute("fil_rouge_bouts", F.reunit([F.corde(F.courbe(c, 40), 0.14, 3, poils=0.06, graine=n) for n, c in enumerate(([(0.5, -1.35, 9.6), (1.0, -1.72, 9.0), (0.9, -1.66, 7.8), (1.25, -1.60, 6.8)], [(0.5, -1.35, 9.6), (0.1, -1.75, 8.8), (0.35, -1.70, 8.0), (0.05, -1.68, 7.4)]))]), VERMILLON, vif=70)
-    else:
-        o.ajoute("fil_rouge", F.tour([(1.40, 9.1, "v"), (1.72, 9.2), (1.72, 10.3), (1.40, 10.4, "v")], section=se, ferme=True), VERMILLON, vif=50)
+    o.ajoute("fil_rouge", F.corde(np.stack([1.60 * se(t) * np.cos(t), 1.60 * se(t) * np.sin(t), 9.25 + 0.98 * t / t[-1]], 1), 0.155, 3, poils=0.03) if F.fin() else
+             F.tour([(1.40, 9.1, "v"), (1.72, 9.2), (1.72, 10.3), (1.40, 10.4, "v")], section=se, ferme=True), VERMILLON, vif=70)
+    o.ajoute("fil_rouge_bouts", F.reunit([F.corde(F.courbe(c, 40), 0.14, 3, poils=0.06 if F.fin() else 0, graine=n) for n, c in enumerate(([(0.5, -1.35, 9.6), (1.0, -1.72, 9.0), (0.9, -1.72, 7.8), (1.25, -1.66, 6.8)], [(0.5, -1.35, 9.6), (0.1, -1.78, 8.8), (0.35, -1.76, 8.0), (0.05, -1.74, 7.4)]))]), VERMILLON, vif=70)
     o.ajoute("rondelle", F.tour([(0.4, -9.0, "v"), (1.72, -9.0), (1.80, -8.75), (1.72, -8.5), (0.4, -8.5, "v")], section=ovale(0.86), ferme=True), LAITON, vif=40)
     o.ajoute("pommeau", F.tour([(0, -12.55), (0.95, -12.45), (1.80, -11.85), (2.12, -10.85), (1.86, -9.75), (1.25, -9.0, "v"), (0, -9.0)], section=ovale(0.94), relief=frappe(8, 0.95, 0.055, 0.014)), ("fer_pommeau", M.fer, dict(graine=8, rouille=0.16, use=0.7)), vif=50)
     o.ajoute("soie", F.tour([(0, -12.95), (0.34, -12.90), (0.46, -12.70), (0.50, -12.42, "v"), (0, -12.40)], relief=lambda t, s, r, z: 0.03 * np.sin(t * 5)), LAITON, vif=40)

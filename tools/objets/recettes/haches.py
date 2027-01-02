@@ -15,7 +15,7 @@ from ..atelier.bruits import cellules, cretes, fbm, lisse
 from ..atelier.motifs import lit
 from .communs import TAU
 from .epees import PENCHE, _loin
-from .forge import ACIER, AMBRE, BLEU, BRAISE, CORDE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, CUIR_ROUX, FER, IV, acier, braise, collier, cordon_noue, frappe, fusee, ligature, lum, ovale, pierre, queue, raccourci, reperes, rivets
+from .forge import ACIER, AMBRE, BLEU, BRAISE, CORDE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, CUIR_ROUX, FER, IV, acier, braise, collier, cordon_croise, frappe, fusee, ligature, lum, ovale, pierre, queue, raccourci, reperes, rivets
 from .forge import manche as manche_
 
 VUE = dict(az=-66, el=10, pose=[("y", 38), PENCHE], trapu=0.24, force=1.0)
@@ -60,7 +60,7 @@ def oeil(r, k, plat, c=1.0):
     return f
 
 
-@recette("tide_axe", 158.0, **VUE)
+@recette("tide_axe", 158.0, budget=8000, **VUE)
 def tide_axe(o):
     """Hache des marées : commune, l'arme du Brise-Strate. Un seul grand fer corroyé, dont les couches dessinent des lignes de
     niveau ; son bec se relève comme une vague. Talon court, manche de bois flotté où la mer a laissé trois lignes de sel,
@@ -92,7 +92,7 @@ def tide_axe(o):
     m = P.plaque(P.Contour(use), demi, aretes=[c for c in [np.array([(2.72, 70.2), (2.72, 84.2)]), np.array([(-2.72, 71.8), (-2.72, 83.9)]), np.array([(0.0, 71.0), (0.0, 84.1)])]] + [c for c in P.Contour(b).niveau(fil, 0.15 if F.fin() else 0.35) if len(c) > 8 and not F.fin()],
                  relief=rel, tranche=0.024, pas=0.13)
     m.att["d"] = _loin(tr, m.v[:, 0], m.v[:, 2])
-    o.ajoute("fer", m, ("acier_marees", acier, dict(graine=41, fil=fil, rouille=0.20, use=0.5, feuillete=1.0, tache=0.45)), vif=30)
+    o.ajoute("fer", m, ("acier_marees", acier, dict(graine=41, fil=fil, rouille=0.20, use=0.5, feuillete=1.0, tache=0.45, couches=(13.0, 1.15, 0.62))), vif=30)
     ha = lambda x, z: demi(None, np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(z, float)))
 
     # manche : une branche roulée par la mer
@@ -132,7 +132,7 @@ def tide_axe(o):
                 br.append(F.corde(F.courbe(np.stack([x, y, z], 1), 80 if F.fin() else 9), 0.27, 3, poils=0.05 if F.fin() else 0, graine=e))
     o.ajoute("corde_croix", F.reunit(br), OCRE, vif=70)
     # prise du haut nouée de nacre, prise du bas en chanvre
-    cordon_noue(o, Z(-9.6), Z(9.6), 1.40, 0.82, graine=5)
+    cordon_croise(o, Z(-9.6), Z(9.6), 1.40, 0.82, graine=5)
     fusee(o, Z(-49.0), Z(-32.0), 1.46, "corde", CORDE, graine=6, nom="prise_basse")
     queue(o, bas - 3.6, bas + 1.3, 2.10, 0.86, FER, "pied", relief=frappe(5, 0.9, 0.05, 0.012), profil=[(0, 0), (0.55, 0.02), (0.95, 0.20), (1.0, 0.55), (0.90, 0.74, "v"), (0.90, 1.0, "v"), (0, 1.0)])
     reperes(o, lame_talon=(24, 0, 56), lame_pointe=(24, 0, 98), main_gauche=(0, 0, -40))
