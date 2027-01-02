@@ -37,6 +37,8 @@ def world(rules):
         hunt = hunts.setdefault(row["id"], row)
         hunt["level"] = max(hunt["level"], c["level"])
         hunt["beasts"].append({"name": c["name"], "gold": [t.get("gold_min", 0), t.get("gold_max", 0)], "rolls": [[r["chance"], [[x["item_id"], x["weight"], x["min_qty"], x["max_qty"]] for x in r["entries"]]] for r in t["rolls"]]})
-    return {"npcs": {i: {"name": npcs[i]["name"], "role": npcs[i]["role"]} for i in sorted(people)}, "hunts": sorted(hunts.values(), key=lambda h: (h["boss"], h["level"], h["name"])), "fights": FIGHTS, "trades": TRADES,
+    t = rules.crafts["temper"]
+    return {"shop": {k: rules.economy["shop"][k] for k in ("rarities", "categories", "price_mult")}, "keep": ["loose_thread", *(x["component"] for x in t["tiers"]), *(b["item"] for b in t["beats"])],
+            "npcs": {i: {"name": npcs[i]["name"], "role": npcs[i]["role"]} for i in sorted(people)}, "hunts": sorted(hunts.values(), key=lambda h: (h["boss"], h["level"], h["name"])), "fights": FIGHTS, "trades": TRADES,
             "rarities": {"common": "commun", "uncommon": "peu commun", "rare": "rare", "epic": "épique", "legendary": "légendaire", "mythic": "mythique"},
             "classes": {"blade": "Bretteur des Plis", "axe": "Brise-Strate", "staff": "Tisse-Écho", "necromancer": "Nécromancien des Noms", "bow": "Archer des Courants"}}

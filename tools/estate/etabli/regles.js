@@ -367,4 +367,4 @@ class Atelier {
   cancel(oid, courier = 0) { return this._close(oid, this._own(oid, courier)); }
 }
 
-if (typeof module !== "undefined") module.exports = { Atelier, Refused, COMMANDS, gesture, split, named };
+if (typeof module !== "undefined") module.exports = { Atelier, Refused, COMMANDS, gesture, split, named, need, sum };
