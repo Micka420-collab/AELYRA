@@ -81,15 +81,15 @@ class Ateliers(unittest.TestCase):
         self.assertEqual([s for s in sorted(said) if not any(s.startswith(text) for text in refusals())], [], "un refus inconnu")
         gear = {e["id"] for e in self.rules.equipment["records"] if e["id"] in self.rules.items}
         most = {i: temper.most(self.rules.equipment["temper"], self.rules.items[i]) for i in gear}
-        self.assertEqual({recipe for recipe, _ in self.won("craft")}, set(self.rules.recipes))
-        self.assertGreaterEqual({item for _, item in self.won("temper")}, {"%s_t%d" % (i, t) for i in gear for t in range(1, most[i] + 1)})
+        self.assertEqual({recipe for recipe, _ in self.won("craft.make")}, set(self.rules.recipes))
+        self.assertGreaterEqual({item for _, item in self.won("forge.temper")}, {"%s_t%d" % (i, t) for i in gear for t in range(1, most[i] + 1)})
         starters = {i for c in self.ref.classes for i in self.ref.starter_gear(c).values()}
-        self.assertGreaterEqual({temper.split(item)[0] for item, _ in self.won("undo")}, gear - starters)
+        self.assertGreaterEqual({temper.split(item)[0] for item, _ in self.won("forge.undo")}, gear - starters)
         trades = set(self.rules.crafts["work"]["signatures"])
-        self.assertEqual({self.rules.recipes[r]["profession"] for r, _ in self.won("work")}, trades)
-        answers = {answer for ask, answer in self.played if ask[3] in ("gesture", "finish")}
+        self.assertEqual({self.rules.recipes[r]["profession"] for r, _ in self.won("work.start")}, trades)
+        answers = {answer for ask, answer in self.played if ask[3] in ("work.play", "work.finish")}
         self.assertGreaterEqual(answers, {g["id"] for g in self.rules.crafts["work"]["grades"]})
-        self.assertGreaterEqual({ask[4] for ask, _ in self.played if ask[3] == "gesture"}, set(careful.GESTURES))
+        self.assertGreaterEqual({ask[4] for ask, _ in self.played if ask[3] == "work.play"}, set(careful.GESTURES))
         self.assertEqual({ask[2] for ask, _ in self.played}, set(range(len(self.data["towns"]))), "chaque ville")
 
 

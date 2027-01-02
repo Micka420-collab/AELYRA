@@ -154,7 +154,7 @@ size_t play_workshop(const Library& lib, const Json& towns, const Json& c) {
         realm.epoch = a[0].num() * 3600;
         realm.steer(me, {100.0 * double(town), 0, 0}, 1, 0, 0, 0);
         RealmProbe::heroes(realm).at(me).tokens = lib.rules.requests_burst;  // une longue partie sans une minute qui passe
-        accepted(realm.request(me, "use", {towns.items[town].items[0].str() + (verb == "temper" ? "_npc" : "_bench")}), "s'installer");
+        accepted(realm.request(me, "use", {towns.items[town].items[0].str() + (verb == "forge.temper" ? "_npc" : "_bench")}), "s'installer");
         const Reply got = realm.request(me, verb, args);
         follow.answer((got.ok ? got.what : "!" + got.why) + " " + stamp(workshop(realm, people)));
         check(realm.ledger.audit().empty(), "grand livre faux après la demande " + std::to_string(follow.at));

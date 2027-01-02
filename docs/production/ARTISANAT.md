@@ -198,16 +198,16 @@ Rien n'est sauvegardé d'un lancement du serveur à l'autre, comme décidé pour
 
 ## Dans le moteur du jeu
 
-`native/zone`, le moteur en C++ que le jeu utilise dans Unreal, sait fabriquer, défaire, tremper et mener un ouvrage soigné. Les comptoirs, les commandes, les enseignes et les procédés perdus n'y sont pas encore.
+`native/zone`, le moteur en C++ que le jeu utilise dans Unreal, sait fabriquer, défaire, tremper et mener un ouvrage soigné. Les comptoirs, les commandes, les enseignes et les procédés perdus n'y sont pas encore. Ses demandes portent les mêmes noms qu'au serveur de référence, pour qu'un seul écran parle aux deux.
 
 | Demande | Devant qui | Ce qu'elle porte |
 |---|---|---|
-| `craft` | un établi | recette, fournées |
-| `undo` | un établi | pièce du sac, combien |
-| `temper` | la personne qui fait cette trempe | pièce, prix annoncé, et `worn` si on la porte |
-| `work` | un établi | recette, fournées |
-| `gesture` | un établi | `shape`, `polish`, `rest` ou `sign` |
-| `finish` | un établi | rien |
+| `craft.make` | un établi | recette, fournées |
+| `forge.undo` | un établi | pièce du sac, combien |
+| `forge.temper` | la personne qui fait cette trempe | pièce, prix annoncé, et `worn` si on la porte |
+| `work.start` | un établi | recette, fournées |
+| `work.play` | un établi | `shape`, `polish`, `rest` ou `sign` |
+| `work.finish` | un établi | rien |
 
 - **Il faut être là** : à portée, debout, et pas en plein combat. Un établi est un objet posé du genre `bench`, qui sert à tous les métiers.
 - **Une pièce portée se trempe sans l'enlever.** Elle reste en main, et le personnage est refait aussitôt avec sa nouvelle force.

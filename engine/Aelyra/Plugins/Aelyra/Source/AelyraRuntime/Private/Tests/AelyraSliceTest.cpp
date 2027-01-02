@@ -587,7 +587,7 @@ bool FAelyraCraftTest::RunTest(const FString&)
 	if (!TestTrue(TEXT("de quoi travailler"), const_cast<aelyra::Realm*>(Scene.Zone->GetRealm())->ledger.apply(Gifts, Why))) return false;
 
 	// Fabriquer.
-	Profile->Request(TEXT("craft"), {TEXT("r_tide_axe"), TEXT("1")});
+	Profile->Request(TEXT("craft.make"), {TEXT("r_tide_axe"), TEXT("1")});
 	Scene.Pass(.1f);
 	TestEqual(TEXT("sans établi devant soi, rien"), Has(TEXT("tide_axe")), int64(0));
 	TestTrue(TEXT("marcher jusqu'à l'établi"), Scene.Walk(Bench->GetActorLocation(), 150));
@@ -596,22 +596,22 @@ bool FAelyraCraftTest::RunTest(const FString&)
 	Scene.Player->Interact();
 	Scene.Pass(.1f);
 	TestEqual(TEXT("à l'établi"), Profile->With, FName(TEXT("bench_refuge")));
-	Profile->Request(TEXT("craft"), {TEXT("r_tide_axe"), TEXT("1")});
+	Profile->Request(TEXT("craft.make"), {TEXT("r_tide_axe"), TEXT("1")});
 	Scene.Pass(.1f);
 	TestEqual(TEXT("une hache"), Has(TEXT("tide_axe")), int64(1));
 	TestTrue(TEXT("et une recette de plus à la forge"), Profile->Trades.ContainsByPredicate([](const FAelyraTrade& T) { return T.Trade == TEXT("forge") && T.Made == 1; }));
 
 	// L'ouvrage soigné : on voit l'humeur et la suivante, et la dernière main le termine.
-	Profile->Request(TEXT("work"), {TEXT("r_tide_axe"), TEXT("1")});
+	Profile->Request(TEXT("work.start"), {TEXT("r_tide_axe"), TEXT("1")});
 	Scene.Pass(.1f);
 	TestTrue(TEXT("un ouvrage sur la table"), Profile->Work.Recipe == TEXT("r_tide_axe") && Profile->Work.Hold > 0 && !Profile->Work.Mood.IsNone() && !Profile->Work.Next.IsNone() && Profile->WorksLeft == Free - 1);
 	const int32 Hold = Profile->Work.Hold;
-	Profile->Request(TEXT("gesture"), {TEXT("shape")});
+	Profile->Request(TEXT("work.play"), {TEXT("shape")});
 	Scene.Pass(.1f);
 	TestTrue(TEXT("un geste : moins de tenue, plus de forme"), Profile->Work.Hold == Hold - 1 && Profile->Work.Form > 0 && Profile->Work.Last == TEXT("shape"));
 	for (int32 Left = 1; Left < Hold; ++Left)
 	{
-		Profile->Request(TEXT("gesture"), {TEXT("rest")});
+		Profile->Request(TEXT("work.play"), {TEXT("rest")});
 		Scene.Pass(.3f);
 	}
 	TestTrue(TEXT("à bout de gestes, l'ouvrage se pose tout seul"), Profile->Work.Recipe.IsNone() && Has(TEXT("tide_axe")) == 2);
@@ -628,7 +628,7 @@ bool FAelyraCraftTest::RunTest(const FString&)
 	Scene.Pass(.1f);
 	TestEqual(TEXT("devant Faufiline"), Profile->With, FName(TEXT("npc_faufiline")));
 	const double Power = Scene.Unit()->stats.power;
-	Profile->Request(TEXT("temper"), {TEXT("tide_axe"), FString::Printf(TEXT("%lld"), int64(Step.fee)), TEXT("worn")});
+	Profile->Request(TEXT("forge.temper"), {TEXT("tide_axe"), FString::Printf(TEXT("%lld"), int64(Step.fee)), TEXT("worn")});
 	Scene.Pass(.1f);
 	TestTrue(TEXT("la hache trempée est restée en main"), Profile->Worn.ContainsByPredicate([](const FAelyraWorn& W) { return W.Item == TEXT("tide_axe_t1"); }));
 	TestTrue(*FString::Printf(TEXT("elle frappe plus fort (%.2f puis %.2f)"), Power, Scene.Unit()->stats.power), Scene.Unit()->stats.power > Power);

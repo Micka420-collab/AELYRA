@@ -53,7 +53,7 @@ class Bench:
         self.shop = Workshop(self.w)
         self.forge = Forge(self.w, self.street, self.street, self.shop, {i for c in ref.classes for i in ref.starter_gear(c).values()})
         self.work = Careful(self.w, self.shop, self.street, self.street, self.forge)
-        self.verbs = {"craft": self.shop.craft, "undo": self.forge.undo, "temper": self.forge.temper, "work": self.work.start, "gesture": self.work.play, "finish": self.work.finish}
+        self.verbs = {"craft.make": self.shop.craft, "forge.undo": self.forge.undo, "forge.temper": self.forge.temper, "work.start": self.work.start, "work.play": self.work.play, "work.finish": self.work.finish}
         for who, start in zip(WHO, case["people"]):
             self.w.levels[who] = start["level"]
             self.shop.made.update({(who, trade): n for trade, n in start["made"].items()})
@@ -118,14 +118,14 @@ def everything(ref, rules, towns):
     case = dict(id="tout", seed=3, people=[person(rules, 24, 5, 10 ** 7, {**plenty(rules, 5000), **dict.fromkeys(gear, 1)})], asks=[])
     bench, asks, at = Bench(ref, rules, case), case["asks"], {t[0]: n for n, t in enumerate(towns)}
     for recipe_id in sorted(rules.recipes):
-        asks.append([0, 0, 0, "craft", recipe_id, 1])
+        asks.append([0, 0, 0, "craft.make", recipe_id, 1])
     for base in gear:
         item = base
         for _ in range(temper.most(rules.equipment["temper"], rules.items[base])):
             step = bench.forge.step(WHO[0], item)
-            asks.append([0, 0, at[step["city"]], "temper", item, step["fee"]])
+            asks.append([0, 0, at[step["city"]], "forge.temper", item, step["fee"]])
             item = step["item"]
-        asks.append([0, 0, 0, "undo", item, 1])
+        asks.append([0, 0, 0, "forge.undo", item, 1])
     return case
 
 
@@ -144,12 +144,12 @@ def refusals(ref, rules, towns):
     here = next(n for n, t in enumerate(towns) if t[0] == step["city"])
     there = (here + 1) % len(towns)
     for who, town, *ask in (
-            (0, 0, "craft", "r_nobody", 1), (0, 0, "craft", pile, 0), (2, 0, "craft", hard, 1), (0, 0, "craft", high, 1), (0, 0, "craft", pile, BATCH_MAX),
-            (0, here, "temper", "loose_thread", 1), (1, here, "temper", last, 1), (0, there, "temper", axe, step["fee"]), (0, here, "temper", axe, step["fee"] - 1), (0, here, "temper", axe, step["fee"]),
-            (1, 0, "undo", "loose_thread", 1), (1, 0, "undo", kept, 1), (1, 0, "undo", axe, 2),
-            (1, 0, "gesture", "shape"), (1, 0, "finish"), (1, 0, "work", piece, 2), (1, 0, "work", piece, 1), (1, 0, "work", pile, 1),
-            (1, 0, "gesture", "dance"), (1, 0, "gesture", "sign"), (1, 0, "gesture", "sign"), (1, 0, "finish"),
-            *((1, 0, *ask) for _ in range(rules.crafts["work"]["per_day"] - 1) for ask in (("work", pile, 1), ("finish",))), (1, 0, "work", pile, 1)):
+            (0, 0, "craft.make", "r_nobody", 1), (0, 0, "craft.make", pile, 0), (2, 0, "craft.make", hard, 1), (0, 0, "craft.make", high, 1), (0, 0, "craft.make", pile, BATCH_MAX),
+            (0, here, "forge.temper", "loose_thread", 1), (1, here, "forge.temper", last, 1), (0, there, "forge.temper", axe, step["fee"]), (0, here, "forge.temper", axe, step["fee"] - 1), (0, here, "forge.temper", axe, step["fee"]),
+            (1, 0, "forge.undo", "loose_thread", 1), (1, 0, "forge.undo", kept, 1), (1, 0, "forge.undo", axe, 2),
+            (1, 0, "work.play", "shape"), (1, 0, "work.finish"), (1, 0, "work.start", piece, 2), (1, 0, "work.start", piece, 1), (1, 0, "work.start", pile, 1),
+            (1, 0, "work.play", "dance"), (1, 0, "work.play", "sign"), (1, 0, "work.play", "sign"), (1, 0, "work.finish"),
+            *((1, 0, *ask) for _ in range(rules.crafts["work"]["per_day"] - 1) for ask in (("work.start", pile, 1), ("work.finish",))), (1, 0, "work.start", pile, 1)):
         asks.append([0, who, town, *ask])
     return case
 
@@ -194,18 +194,18 @@ class Visitor:
         rng, o = self.rng, self.bench.work.open.get(WHO[who])
         town = rng.randrange(len(self.at))
         if o and rng.random() < .88:
-            return (town, "finish") if rng.random() < .03 else (town, "gesture", self.hand(o))
-        verb = rng.choices(("craft", "undo", "temper", "work", "gesture", "finish"), (20, 12, 28, 34, 3, 3))[0]
+            return (town, "work.finish") if rng.random() < .03 else (town, "work.play", self.hand(o))
+        verb = rng.choices(("craft.make", "forge.undo", "forge.temper", "work.start", "work.play", "work.finish"), (20, 12, 28, 34, 3, 3))[0]
         count = rng.choice((1, 1, 1, 2, 3, 5, 10)) if rng.random() < .9 else rng.choice((0, -1, 11, BATCH_MAX, BATCH_MAX + 1, 10 ** 9))
-        if verb == "craft":
+        if verb == "craft.make":
             return town, verb, self.recipe(who), count
-        if verb == "undo":
+        if verb == "forge.undo":
             return town, verb, self.piece(who), rng.choice((1, 1, 1, count))
-        if verb == "work":
+        if verb == "work.start":
             return town, verb, self.recipe(who), rng.choice((1, 1, count))
-        if verb == "gesture":
+        if verb == "work.play":
             return town, verb, rng.choice(GESTURES)
-        if verb == "finish":
+        if verb == "work.finish":
             return town, verb
         item = self.piece(who)
         try:

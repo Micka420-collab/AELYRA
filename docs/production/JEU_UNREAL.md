@@ -85,7 +85,7 @@ Pour un autre projet : `python -m tools.unreal.pack_plugin <dossier du projet>` 
 - Pas encore de groupes, de duels, de montures, d'usure ni de ramassage dans la zone. La fatigue de chasse et la bourse y sont.
 - Le remède n'a pas encore de touche : sa ligne manque dans la table des réglages. Il se boit par `DrinkRemedy()`.
 - De la ceinture, il manque les objets de route, le retour au refuge, les repas, et la règle qui n'accepte que l'Infusion entre joueurs.
-- L'atelier n'a pas encore d'écran. Ses demandes (`craft`, `undo`, `temper`, `work`, `gesture`, `finish`) passent par `UAelyraProfileComponent::Request`, et leur effet se lit dans `Trades`, `Work` et `WorksLeft`. Les règles sont celles d'[ARTISANAT.md](ARTISANAT.md).
+- L'atelier n'a pas encore d'écran. Ses demandes (`craft.make`, `forge.undo`, `forge.temper`, `work.start`, `work.play`, `work.finish`) passent par `UAelyraProfileComponent::Request`, et leur effet se lit dans `Trades`, `Work` et `WorksLeft`. Les règles sont celles d'[ARTISANAT.md](ARTISANAT.md).
 - Un joueur qui quitte en plein combat disparaît aussitôt.
 - Une même personne n'a qu'un corps : sa dernière connexion remplace la précédente. Cela suppose un service en ligne qui vérifie les identités ; sans lui, un client modifié peut se faire passer pour un autre. Celui qui tient la partie sur sa propre machine garde son personnage : une seconde connexion avec son identité est refusée.
 - Un joueur coupé retrouve son nom et sa place, même si la partie est pleine.

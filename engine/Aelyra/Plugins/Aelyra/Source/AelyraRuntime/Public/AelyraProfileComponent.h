@@ -51,7 +51,8 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraReplySignature OnReply;
 
 	// Demande nommée au serveur : « use », « accept », « answer », « deposit », « withdraw », « equip », « unequip », « voie », « rank »,
-	// « mutate », « respec », « rise », « close », et à l'atelier « craft », « undo », « temper », « work », « gesture », « finish ». La réponse arrive par OnReply, le nouvel état par OnChanged.
+	// « mutate », « respec », « rise », « close », et à l'atelier « craft.make », « forge.undo », « forge.temper », « work.start », « work.play », « work.finish ».
+	// La réponse arrive par OnReply, le nouvel état par OnChanged.
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") void Request(const FString& Verb, const TArray<FString>& Args);
 
 	// -- écrans, calculés chez le client

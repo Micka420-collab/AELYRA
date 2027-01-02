@@ -154,8 +154,8 @@ Reply Realm::begin(Hero& hero, const std::vector<std::string>& args) {
     c.begun = (c.day == day ? c.begun : 0) + 1;
     c.day = day;
     c.work = library.crafts.open(c, *recipe, count, bench->zone);
-    c.work.mood = library.crafts.draw(rng_).id;
-    c.work.next = library.crafts.draw(rng_).id;
+    c.work.mood = library.crafts.draw(rng_.next()).id;
+    c.work.next = library.crafts.draw(rng_.next()).id;
     ++r.revision;
     note("work", bodies_[hero.id]).what = recipe->trade;
     return yes("work");
@@ -172,8 +172,8 @@ Reply Realm::gesture(Hero& hero, const std::vector<std::string>& args) {
     const bool over = turn.work.hold < 1;
     CraftBook::Pile made;
     if (over && !lift(r, turn.work, made, why)) return no(why);  // le dernier geste compte avec ce qu'il termine, ou pas du tout
-    turn.work.mood = turn.fresh ? library.crafts.draw(rng_, true).id : work.next;
-    turn.work.next = library.crafts.draw(rng_, turn.good).id;  // personne ne connaît l'humeur d'après la suivante : elle n'est pas encore tirée
+    turn.work.mood = turn.fresh ? library.crafts.draw(rng_.next(), true).id : work.next;
+    turn.work.next = library.crafts.draw(rng_.next(), turn.good).id;  // personne ne connaît l'humeur d'après la suivante : elle n'est pas encore tirée
     work = turn.work;
     ++r.revision;
     Note& n = note("gesture", bodies_[hero.id]);

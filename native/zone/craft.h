@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-#include "combat/combat.h"
+#include "combat/json.h"
 #include "zone/ledger.h"
 
 namespace aelyra {
@@ -65,8 +65,11 @@ public:
     const Recipe* recipe(const std::string& id) const;
     const std::map<std::string, Recipe>& recipes() const { return recipes_; }
     const std::map<std::string, Signature>& trades() const { return signatures_; }
+    const std::vector<Mood>& moods() const { return moods_; }
+    const std::vector<Grade>& grades() const { return grades_; }  // du plus simple au plus beau
     std::vector<std::string> names() const;                    // tous les identifiants propres au livre
     const City* city(const std::string& zone) const;           // nul hors des villes
+    const Mood* mood(const std::string& id) const;             // nul si elle n'existe pas
 
     // Niveau de métier : 1 au départ, puis un niveau à 5, 20, 45, 80 recettes.
     static int skill(const Craft& craft, const std::string& trade);
@@ -81,7 +84,7 @@ public:
     Work open(const Craft& craft, const Recipe& recipe, int64_t count, const std::string& zone) const;  // sans ses humeurs
     // Un geste, hasard mis à part. Faux si ce geste n'existe pas ou ne se fait plus.
     bool gesture(const Work& work, const std::string& act, Turn& out, std::string& error) const;
-    const Mood& draw(Rng& rng, bool restful = false) const;
+    const Mood& draw(double roll, bool restful = false) const;  // roll : au hasard, de 0 à 1 exclu
     const Grade& grade(const Work& work) const;
     bool master(const Grade& grade) const { return &grade == &grades_.back(); }
     // Ce que l'ouvrage rend : l'objet, déjà trempé une fois si c'est une pièce de maître, et les matières gardées.
@@ -103,8 +106,6 @@ private:
     std::map<std::string, std::string> town_;                  // zone -> ville
     int per_day_ = 0, hold_ = 0, hold_max_ = 0, again_ = 0;
     int64_t batch_ = 0;
-
-    const Mood* mood(const std::string& id) const;
 };
 
 }  // namespace aelyra

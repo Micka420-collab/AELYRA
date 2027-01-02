@@ -197,11 +197,11 @@ const CraftBook::Mood* CraftBook::mood(const std::string& id) const {
     return nullptr;
 }
 
-const CraftBook::Mood& CraftBook::draw(Rng& rng, bool restful) const {
+const CraftBook::Mood& CraftBook::draw(double roll, bool restful) const {
     double total = 0;
     const Mood* last = nullptr;
     for (auto& m : moods_) if (!restful || m.restful) { total += m.weight; last = &m; }
-    double mark = rng.next() * total;
+    double mark = roll * total;
     for (auto& m : moods_) {
         if (restful && !m.restful) continue;
         mark -= m.weight;
