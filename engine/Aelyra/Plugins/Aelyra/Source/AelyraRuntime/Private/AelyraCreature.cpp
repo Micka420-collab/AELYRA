@@ -42,7 +42,11 @@ void AAelyraCreature::SetBuild(float Radius, bool bFriend)
 void AAelyraCreature::OnRep_Build()
 {
 	const float Radius = FMath::Clamp(Build, 20.f, 400.f);
-	GetCapsuleComponent()->SetCapsuleSize(Radius, FMath::Max(Radius, 60.f));
+	const float Before = GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight(), Half = FMath::Max(Radius, 60.f);
+	GetCapsuleComponent()->SetCapsuleSize(Radius, Half);
+	// La capsule change de taille, pas le modèle : ses pieds restent au sol.
+	GetMesh()->AddRelativeLocation(FVector(0, 0, Before - Half));
+	CacheInitialMeshOffset(GetMesh()->GetRelativeLocation(), GetMesh()->GetRelativeRotation());
 	if (HasActorBegunPlay()) Settle();
 }
 

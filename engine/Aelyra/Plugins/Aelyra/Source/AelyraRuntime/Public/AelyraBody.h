@@ -20,10 +20,14 @@ public:
 	FVector Feet() const;
 	virtual void Jump() override;
 
-
 	// Fait à montrer, chez tous ceux qui voient ce corps. Le réglage « Présentation » s'en charge ; un Blueprint peut y ajouter.
 	virtual void Show(const FAelyraCue& Cue);
 	UFUNCTION(BlueprintImplementableEvent, Category = "Aelyra") void OnShown(const FAelyraCue& Cue);
+
+	// Le corps vient de recevoir son modèle : il prend ses gestes, et le volume d'attente disparaît. Fait tout seul au départ.
+	UFUNCTION(BlueprintCallable, Category = "Aelyra") void Dressed();
+	// Secondes pendant lesquelles un corps vaincu s'affaisse avant de tomber selon son poids. Sans volumes physiques, il s'étend simplement.
+	UPROPERTY(EditDefaultsOnly, Category = "Aelyra", meta = (Units = "s")) float FallAfter = .4f;
 
 protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Aelyra") TObjectPtr<UAelyraCombatComponent> Combat;
@@ -33,4 +37,11 @@ protected:
 	virtual void BeginPlay() override;
 	virtual bool CanJumpWhileFalling() const override;
 	UFUNCTION() void Settle();
+
+private:
+	FTimerHandle Fall;
+	FName Solid;                          // collisions du modèle avant la chute
+	bool bFallen = false;
+	void Collapse();                      // le corps vaincu suit son poids, chez ceux qui le voient seulement
+	void Stir(const FAelyraCue& Cue);     // le corps accuse le coup
 };

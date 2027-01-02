@@ -1,0 +1,11 @@
+{
+  "nom": "Chute, à bout de vie",
+  "sens": "Les genoux cèdent, le corps tombe à genoux puis s'étend face contre terre, l'arme lâchée sur le côté.",
+  "reperes": {"genoux": 0.5, "sol": 0.98},
+  "cles": [
+    {"t": 0.16, "bassin": [-0.05, 0, 0.84], "tour": [6, 6, -4], "buste": [0, 22, -5], "tete": [0, 30, 0], "main": [70, -62, 0.58], "gauche": [-50, -50, 0.5], "prise": 0},
+    {"t": 0.5, "bassin": [-0.06, 0, 0.47], "tour": [8, 8, -4], "buste": [2, 26, -6], "tete": [0, 40, 8], "main": [86, -60, 0.62], "arme": [95, -10], "gauche": [-80, -58, 0.6], "pied_d": [-0.42, 0.13, 0.02, 8, 62], "pied_g": [-0.4, -0.13, 0.02, -8, 62], "bascule": [0, 0]},
+    {"t": 0.98, "bassin": [0.28, 0, 0.15], "tour": [4, 0, 0], "buste": [6, 2, 0], "tete": [30, 2, 0], "main": [78, 22, 0.5], "arme": [84, 30], "gauche": [-76, -12, 0.52], "coude_d": [120, -30], "coude_g": [-120, -60], "pied_d": [0.36, 0.14, -0.74, 14, 55], "pied_g": [0.38, -0.12, -0.75, -18, 55], "bascule": [86, 0]},
+    {"t": 1.12, "bassin": [0.28, 0, 0.135], "bascule": [88, 0]}
+  ]
+}

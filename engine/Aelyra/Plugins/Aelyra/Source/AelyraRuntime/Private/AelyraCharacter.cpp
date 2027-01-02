@@ -5,6 +5,7 @@
 #include "AelyraRealmSubsystem.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "GameFramework/Controller.h"
 #include "GameFramework/PlayerState.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -12,6 +13,7 @@
 AAelyraCharacter::AAelyraCharacter(const FObjectInitializer& Init) : Super(Init)
 {
 	GetCapsuleComponent()->InitCapsuleSize(35, 90);
+	GetMesh()->SetRelativeLocation(FVector(0, 0, -90));
 	Arm = CreateDefaultSubobject<USpringArmComponent>(TEXT("Arm"));
 	Arm->SetupAttachment(RootComponent);
 	Arm->TargetArmLength = 420;

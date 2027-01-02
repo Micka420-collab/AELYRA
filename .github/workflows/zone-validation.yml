@@ -45,7 +45,7 @@ jobs:
           FLAGS: -Wall -Wextra -Wshadow -Werror -fno-exceptions -ffp-contract=off -Inative ${{ matrix.flags }}
         run: |
           mkdir -p "$RUNNER_TEMP/o"
-          printf '%s\n' native/combat/combat.cpp native/combat/reference.cpp native/story/story.cpp native/zone/*.cpp native/aim/*.cpp |
+          printf '%s\n' native/combat/combat.cpp native/combat/reference.cpp native/story/story.cpp native/zone/*.cpp native/aim/*.cpp native/body/*.cpp native/gesture/*.cpp |
             xargs -P "$(nproc)" -I{} sh -c '$CXX $FLAGS -c "$1" -o "$RUNNER_TEMP/o/$(basename "$1" .cpp).o"' sh {}
           cd "$RUNNER_TEMP/o"
           for main in realm_test guard_test rules_test promises_test belt_test techniques_test trace_test bench; do
@@ -53,6 +53,9 @@ jobs:
           done
           $CXX $FLAGS beats_test.o -o "$RUNNER_TEMP/beats_test"
           $CXX $FLAGS combat.o reference.o story.o loot.o library.o aim.o aim_test.o -o "$RUNNER_TEMP/aim_test"
+          $CXX $FLAGS body.o body_test.o -o "$RUNNER_TEMP/body_test"
+          $CXX $FLAGS gesture.o gait.o gesture_test.o -o "$RUNNER_TEMP/gesture_test"
+          $CXX $FLAGS body.o gesture.o gait.o performer.o performer_test.o -o "$RUNNER_TEMP/performer_test"
       - name: La tranche complète, avec les cinq classes
         run: '"$RUNNER_TEMP/realm_test" design/data'
       - name: Triche, quêtes, bourse, données abîmées
@@ -69,6 +72,12 @@ jobs:
         run: '"$RUNNER_TEMP/beats_test"'
       - name: Ce que vise un joueur
         run: '"$RUNNER_TEMP/aim_test" design/data'
+      - name: Appuis, jambes, poids et coups reçus
+        run: '"$RUNNER_TEMP/body_test"'
+      - name: Fiches de gestes et marche
+        run: '"$RUNNER_TEMP/gesture_test" design/vfx'
+      - name: Le corps entier sur pentes, escaliers, sauts et esquives
+        run: '"$RUNNER_TEMP/performer_test" design/vfx'
       - name: Butin, échanges et bourse comme en Python
         run: '"$RUNNER_TEMP/trace_test" design/data tests/zone/traces.json'
       - name: Cent joueurs et trois cents créatures
