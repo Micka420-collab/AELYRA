@@ -2,23 +2,25 @@
   "mission": "La musique et les ambiances",
   "priorite": 4,
   "responsable": "Créer la musique et les ambiances",
-  "etat": "En développement",
+  "etat": "Implémenté mais non testé",
   "visible": true,
+  "preuves": [
+    {
+      "controle": "Musique et sons"
+    }
+  ],
   "limites": [
-    "Personne n'a écouté 28 des 30 musiques.",
+    "Personne n'a encore écouté 39 des 41 musiques.",
     "Rien ne joue encore dans Unreal : il manque le chef d'orchestre qui ouvre les couches selon la situation."
   ],
-  "branche": "claude/project-thread-kehcsz",
-  "annonce": [
-    "30 musiques, dont l'arrivée à Oréa et le premier donjon, avec leur moteur, 57 essais et une fiche de licence par son."
-  ],
   "suite": [
-    "Faire relire la PR 56.",
-    "Faire écouter l'arrivée à Oréa, puis jouer les couches dans Unreal."
+    "Faire écouter l'arrivée à Oréa, puis jouer les couches dans Unreal.",
+    "Refaire les 45 pièces de la première manière avant qu'elles n'entrent dans le jeu."
   ],
   "dossiers": [
     "tools/audio",
     "tests/audio",
-    "design/audio"
+    "design/audio",
+    "docs/production/MUSIQUE.md"
   ]
 }

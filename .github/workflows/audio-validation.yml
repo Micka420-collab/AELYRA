@@ -1,6 +1,7 @@
 name: Musique et sons
 on:
   push:
+    branches: [main]
     paths: ['design/audio/**', 'design/data/**', 'tools/audio/**', 'tests/audio/**', 'assets/library/**', '.github/workflows/audio-validation.yml']
   pull_request:
     paths: ['design/audio/**', 'design/data/**', 'tools/audio/**', 'tests/audio/**', 'assets/library/**', '.github/workflows/audio-validation.yml']
