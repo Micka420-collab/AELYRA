@@ -8,7 +8,7 @@ import numpy as np
 
 from .gestes import IPS, Clip, quaternion
 from .habitant import Habitant
-from .maille import Morceau
+from .maille import Morceau, _composantes
 from .squelette import NOMS, PARENTS, RANG, quatre
 
 MATIERES = {"etoffe": "M_Habitant_Etoffe", "peau": "M_Habitant_Peau", "poils": "M_Habitant_Poils", "yeux": "M_Habitant_Yeux"}
@@ -54,6 +54,13 @@ def _exporte(bpy, chemin, **k):
     return Path(chemin)
 
 
+def _ramene(uv, t):
+    """Le carreau d'étoffe se répète : chaque pièce est ramenée près de zéro, où les coordonnées à seize bits du jeu sont fines."""
+    il = _composantes(len(uv), t)
+    n = np.maximum(np.bincount(il), 1)
+    return uv - np.round(np.column_stack([np.bincount(il, uv[:, k]) / n for k in (0, 1)]))[il]
+
+
 def ecrit_personne(h: Habitant, chemin, nom=None, morceaux=None, formes=True) -> Path:
     """Maillage, peau, expressions et quatre matières."""
     bpy, sc = _scene()
@@ -71,7 +78,7 @@ def ecrit_personne(h: Habitant, chemin, nom=None, morceaux=None, formes=True) ->
     if len(me.polygons) != len(M.t):
         raise RuntimeError("Blender a modifié les triangles")
     coins = M.t.ravel()
-    for c, uv in (("UVMap", M.uv), ("UVTissu", M.uv1)):
+    for c, uv in (("UVMap", M.uv), ("UVTissu", _ramene(M.uv1, M.t))):
         me.uv_layers.new(name=c).data.foreach_set("uv", uv[coins].astype(np.float32).ravel())
     me.color_attributes.new("Col", "FLOAT_COLOR", "CORNER").data.foreach_set("color", M.c[coins].astype(np.float32).ravel())
     for k in ordre:
