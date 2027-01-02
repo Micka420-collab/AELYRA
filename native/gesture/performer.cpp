@@ -414,9 +414,9 @@ void Performer::stand(const Build& build, const Scene& s, const Look& look, doub
             const int f = thigh[i] + 2, b = f + 1;
             const Vec tip = stance.foot[i].ankle + stance.foot[i].tilt * (turned * (old.turn[f] * ((build.at[b] - build.at[f]) * 100))), sole{0, 0, build.at[b].z * 100};
             double need = 0;
-            if (s.grounded && steady > 0) {
+            if (s.grounded && !pace.dashing) {
                 const body::Ground under = look({tip + Vec{0, 0, 30}, tip - sole});
-                if (under.hit && body::sane(under.point)) need = clamp(under.point.z + sole.z - tip.z, 0, 20) * steady;
+                if (under.hit && body::sane(under.point)) need = clamp(under.point.z + sole.z - tip.z, 0, 20);
             }
             toe_[i].step(need, need > toe_[i].at ? .015 : .05, dt);
             stance.foot[i].ankle.z += std::max(toe_[i].at, 0.);
