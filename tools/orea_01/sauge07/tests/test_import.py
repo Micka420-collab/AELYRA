@@ -1,5 +1,6 @@
 """L'entrée dans Unreal, rejouée sur un moteur feint : chaque étape court jusqu'au bout, et rien ne se règle dans le vide. Sans Blender ni Unreal."""
 import hashlib
+import importlib
 import json
 import shutil
 import subprocess
@@ -7,6 +8,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 ICI = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ICI), str(ICI / "tests")]
@@ -137,28 +139,30 @@ class Flammes(unittest.TestCase):
 @unittest.skipUnless(shutil.which("glslangValidator"), "glslangValidator absent")
 class Nuances(unittest.TestCase):
     def test_chaque_nuance_se_compile(self):
-        vieux, refus = mat.Graphe.code, []
+        vieux, vues, refus = mat.Graphe.code, [], []
 
-        def code(g, texte, titre, **e):
+        def code(g, texte, titre, *sortie, **e):
             def sorte(k):
                 if titre == "Volutes" and k == "V":
                     return "float3"
                 return "float2" if k == "UV" else "float3" if k in TROIS and (titre, k) not in SEULES else "float"
-            source = "float3 f(" + ", ".join(f"{sorte(k)} {k}" for k in e) + ") {\n" + texte + "\n}\nfloat4 main(float4 p : SV_Position) : SV_Target { return 0; }\n"
+            source = f"float{sortie[0][-1] if sortie else 3} f(" + ", ".join(f"{sorte(k)} {k}" for k in e) + ") {\n" + texte + "\n}\nfloat4 main(float4 p : SV_Position) : SV_Target { return 0; }\n"
             f = Path(d) / "n.frag.hlsl"
             f.write_text(source, "utf-8")
             r = subprocess.run(["glslangValidator", "-D", "-V", "-S", "frag", "-e", "main", "-o", str(Path(d) / "n.spv"), str(f)], capture_output=True, text=True)
+            vues.append(titre)
             if r.returncode:
                 refus.append(f"{g.nom}, {titre} : {r.stdout[:600]}")
-            return vieux(g, texte, titre, **e)
+            return vieux(g, texte, titre, *sortie, **e)
 
         with tempfile.TemporaryDirectory() as d:
             src, k = kit(d)
             u.table_rase(k, d)
-            mat.Graphe.code = code
-            self.addCleanup(setattr, mat.Graphe, "code", vieux)
-            m.main(str(src), ("textures", "matieres"))
+            # `main` relit le module des matières : sans ce frein, il reviendrait au vrai `code` et rien ne serait compilé.
+            with mock.patch.object(mat.Graphe, "code", code), mock.patch.object(importlib, "reload", lambda module: module):
+                m.main(str(src), ("textures", "matieres"))
         self.assertEqual(refus, [])
+        self.assertGreater(len(vues), 25)
 
 
 if __name__ == "__main__":
