@@ -14,6 +14,9 @@ void inventory(const Case& c) {
     check(!v.feed("etat", Json()) && !v.feed("heros", Json()), "état illisible refusé");
     v.clock(static_cast<long long>(c.data["heure"].num()));
     verify(v, sheet, "inventaire ouvert");
+    const ItemInfo &plain = c.catalog.item("tide_axe"), &warm = c.catalog.item("tide_axe_t2");
+    check(icon(warm.id) == icon(plain.id) && warm.slot == plain.slot && warm.price > plain.price && warm.facts.size() == plain.facts.size() + 1 && c.data["etat"]["sac"]["tide_axe_t2"].num() == 1,
+          "une pièce trempée garde l'image et l'emplacement de la pièce, et dit ce qu'elle a gagné");
     const size_t all = c.data["etat"]["sac"].fields.size();
     check(v.listed().size() == all && all > 40, "tout le sac est rangé");
 

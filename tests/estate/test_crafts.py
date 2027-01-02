@@ -539,6 +539,38 @@ class OrderTest(Crafts):
         self.assertEqual(len(self.g.market.traded[(A, B)]), 1)
 
 
+    def test_a_delivered_order_feeds_the_going_price(self):
+        """Ce que les gens paient vraiment se lit aussi dans les commandes, et se commander à soi-même ne dit rien."""
+        people = ["c:crieur%d" % i for i in range(2 * RULES.economy["course"]["min_pairs"])]
+        for who in people:
+            self.at(who, "city_orea")
+            self.w.levels[who] = 20
+            self.w.grant(who, 500, [(self.ITEM, 1)])
+        self.assertIsNone(self.g.market.course(self.ITEM))
+        for buyer, seller in zip(people[::2], people[1::2]):
+            self.do(seller, "order.fill", self.do(buyer, "order.seek", self.ITEM, 1, 17), 1, 17)
+        self.assertEqual(self.g.market.course(self.ITEM)["gold"], 17)
+        self.assertEqual(len(self.g.market.prices[self.ITEM]), len(people) // 2)
+        self.g.market.quote(self.ITEM, 900, ("p:un", "p:un"))
+        self.assertEqual(len(self.g.market.prices[self.ITEM]), len(people) // 2)
+
+    def test_a_rare_piece_follows_the_rule_of_first_sales(self):
+        """Comme au marché : deux pièces rares par semaine valent ce qu'elles valent, la troisième compte en entier."""
+        hold = RULES.economy["market_hold"]
+        rare = [i for i, r in RULES.items.items() if r["rarity"] == "legendary" and r["tradable"] and r["category"] in ("weapon", "armor") and not r["npc_reference_gold"] and not r.get("tier")][:hold["pair_first_sales"] + 1]
+        self.w.grant(A, 200000)
+        for n, item in enumerate(rare):
+            self.give(B, item)
+            price = self.orders.dearest(item)
+            oid = self.do(A, "order.seek", item, 1, price)
+            over = price - price // hold["reference_mult"]
+            if n < hold["pair_first_sales"] or over <= hold["pair_free_gold"]:
+                self.do(B, "order.fill", oid, 1, price)
+                self.assertEqual(self.g.market.traded[(A, B)][-1][2], 0 if n < hold["pair_first_sales"] else over)
+            else:
+                self.no(B, "order.fill", oid, 1, price, text="beaucoup échangé")
+
+
 class LostTest(Crafts):
     PID = "lost_tide"
 

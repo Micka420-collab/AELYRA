@@ -100,6 +100,17 @@ class Marche(unittest.TestCase):
             with self.subTest(seed=seed):
                 self.assertGreater(parite.compare(self, "marche", random_day(seed, 260), state, facts=EVENTS), 60)
 
+    def test_a_tempered_piece_is_worth_what_the_masters_received(self):
+        """Une arme sans prix de référence, trempée : la page et le serveur laissent passer la même somme avant de retenir l'or."""
+        market, items = partie.shared().game.market, partie.shared().game.world.rules.items
+        pieces = [max((i for i, r in items.items() if r.get("tier") == tier and not r["npc_reference_gold"] and r["min_level"] <= 14 and r["tradable"]), key=lambda i: items[i]["tempered_gold"]) for tier in (1, 4)]
+        prices = [int(market.usual({"item": i, "qty": 1})) for i in pieces]
+        self.assertGreater(prices[1], prices[0] + 100)
+        steps = [["market.sell_item", i, "1", str(price + more)] for i, price in zip(pieces, prices) for more in (0, 37)]
+        parite.compare(self, "marche", steps, state, setup=lambda p: p.give("Yin", 0, [(i, 2) for i in pieces]), facts=EVENTS)
+        held = [row[-1] for row in parite.replay("marche", steps, setup=lambda p: p.give("Yin", 0, [(i, 2) for i in pieces]))[-1]["etat"]["ventes"][-4:]]
+        self.assertEqual(held, [0, 37, 0, 37])
+
     def test_every_refusal_is_met(self):
         """Les trente ventes de la semaine, les vingt ventes ouvertes et la bourse vide sont vraiment atteintes."""
         many = [["market.sell_item", "ore_fragment", "1", "9"]] * 21

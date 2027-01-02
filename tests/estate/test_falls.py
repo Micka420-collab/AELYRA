@@ -77,12 +77,12 @@ class FallTest(FallBase):
 
     def test_what_never_falls(self):
         starter = REF.starter_gear("blade")["weapon"]
-        safe = [starter, "first_absent_house", "quay_map", next(i for i, r in RULES.items.items() if r["category"] == "mount_skin" and r["risk_policy"] != "carried_at_risk")]
+        safe = [starter, starter + "_t2", "first_absent_house", "quay_map", next(i for i, r in RULES.items.items() if r["category"] == "mount_skin" and r["risk_policy"] != "carried_at_risk")]
         won = next(i for i, r in RULES.items.items() if r["category"] == "mount_skin" and r["risk_policy"] == "carried_at_risk")
         self.give(A, *safe, won)
         self.go(WILD)
         self.die()
-        self.assertEqual([self.have(A, i) for i in safe], [1] * 4)
+        self.assertEqual([self.have(A, i) for i in safe], [1] * 5)       # la tenue du premier jour reste, même trempée
         self.assertEqual(self.have(A, won), 0)                     # une apparence gagnée en jeu se perd, décision du 30 décembre
         self.assertFalse(any(RULES.items[i]["risk_policy"] == "protected" and self.f.falls(i) for i in RULES.items))
 
