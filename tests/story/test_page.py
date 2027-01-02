@@ -21,6 +21,7 @@ from tools.story.ruins import explore, notebook
 DATA = checks.load()
 CLOSING = closing_weeks(DATA["choices"], DATA["events"])
 RUNS = 24
+LATE = max(len(row["outcomes"]) for row in DATA["choices"].values())  # autant de retardataires que d'issues : chaque fin d'un vote est lue par quelqu'un
 FRIENDS = ("toi", "ami 1", "ami 2", "ami 3")  # les mêmes à chaque fois : le lecteur se joue seul, son équipe a vécu la même année
 NODE = shutil.which("node")
 
@@ -47,13 +48,19 @@ class Player:
         self.dice = random.Random(seed)
         self.picks, self.out, self.heard, self.honors = [], [], (set(), set()), set()
         self.voie, self.seed = VOIES[seed % 3], f"graine d'essai {seed}"
-        self.results = self.dice.choice(checks.histories(DATA["choices"]))
+        self.results, self.late = self.dice.choice(checks.histories(DATA["choices"])), seed < LATE
+        if self.late:
+            self.results = {c: row["outcomes"][seed % len(row["outcomes"])]["id"] for c, row in DATA["choices"].items()}
         ruins = self.dice.sample(sorted(DATA["ruins"]), len(DATA["ruins"]))
         self.finds = [ruins[week:week + 1] for week in range(52)]
 
     def pick(self):
         self.picks.append(self.dice.randrange(12))
         return self.picks[-1]
+
+    def ready(self, story, state, world):
+        """Quêtes à jouer maintenant. Qui est en retard ne prend la quête d'un vote qu'une fois la ville décidée."""
+        return [q for q in story.available(state, world) if not (self.late and story.polls[q]) or story.chronicle(q, world)]
 
     def status(self, state):
         return f'{state.gold} {len(state.items)} {state.lean} {",".join(sorted(state.flags))} {compact([list(x) for x in state.contributions])}'
@@ -63,7 +70,7 @@ class Player:
         state, desk, found, note = State(voie=self.voie, level=60), Desk(tables), set(), self.out.append
         for week in range(1, 53):
             world = world_at(self.results, CLOSING, week)
-            while quests := story.available(state, world):
+            while quests := self.ready(story, state, world):
                 quest_id = quests[0]
                 state = story.start(state, quest_id, world)
                 while quest_id not in state.done:
@@ -133,7 +140,7 @@ class Lecteur(unittest.TestCase):
     @unittest.skipUnless(NODE, "Node.js absent")
     def test_les_deux_moteurs_racontent_la_meme_annee(self):
         players = [Player(n).year() for n in range(RUNS)]
-        runs = [{"voie": p.voie, "results": p.results, "picks": p.picks, "seed": p.seed, "finds": p.finds} for p in players]
+        runs = [{"voie": p.voie, "results": p.results, "picks": p.picks, "seed": p.seed, "finds": p.finds, "late": p.late} for p in players]
         done = subprocess.run([NODE, str(Path(__file__).with_name("replay.js"))], input=json.dumps({"data": self.page, "runs": runs}),
                               capture_output=True, text=True, encoding="utf-8", check=False, timeout=120)
         self.assertEqual(done.returncode, 0, done.stderr)
@@ -141,8 +148,13 @@ class Lecteur(unittest.TestCase):
             for mine, theirs in zip(player.out, trace):
                 self.assertEqual(mine, theirs, player.voie)
             self.assertEqual(len(player.out), len(trace))
-        # L'essai ne vaut que s'il passe partout : quelqu'un a suivi deux villes jusqu'à leur dernière scène.
+        # L'essai ne vaut que s'il passe partout : quelqu'un a suivi deux villes jusqu'à leur dernière scène,
+        # et chaque issue de chaque vote a été racontée à quelqu'un qui arrivait après.
         self.assertTrue(set().union(*(p.honors for p in players)))
+        told = "\n".join(line for p in players if p.late for line in p.out)
+        for choice in DATA["choices"].values():
+            for note in DATA["scripts"][choice["ballot"]["quest_id"]]["summary_after"]:
+                self.assertEqual(note["text"] in told, "outcome" in (note["when"] or {}), note["text"])
 
     @unittest.skipUnless(NODE, "Node.js absent")
     def test_une_annee_se_joue_clic_par_clic(self):

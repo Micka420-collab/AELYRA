@@ -188,7 +188,7 @@ const Engine = (() => {
     return [...hash].map(x => x.toString(16).padStart(8, '0')).join('');
   }
 
-  return { matches, here, newState, worldAt, available, nextStep, choose, paid, rewards, finish, journal, playQuest, draw, played,
+  return { matches, here, newState, worldAt, available, chronicle, nextStep, choose, paid, rewards, finish, journal, playQuest, draw, played,
     missionRefusal, offer, scene, finishMission, dungeonOpen, visit, explore, notebook, card, walk, walkers, heardKey, crossingScene, honor, sha256 };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
