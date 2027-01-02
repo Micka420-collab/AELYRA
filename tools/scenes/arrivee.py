@@ -117,6 +117,7 @@ class Scene:
         c = self.f["voile"]["coins"]
         self.coins = {k: [(q[0], U(q[1:], self.f["sol"])) for q in v] for k, v in c.items()}
         self.coups = [self.f["coups"]["premier"] + self.f["coups"]["ecart"] * i for i in range(self.f["coups"]["nombre"])] + [self.fin]
+        self.ecrans = [(self.r[e["repere"]] * [1, 1, 0] + np.array(e["place"]) * [1, -1, 1], e["cap"], e["taille"]) for e in self.f["disparus"].get("ecrans", ())]      # ce qui cache une place au moment où elle se vide
         self.roles = distribution(self)
 
     # -- ce que tout le monde partage

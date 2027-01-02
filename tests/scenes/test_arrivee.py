@@ -58,6 +58,17 @@ class Histoire(unittest.TestCase):
                 if {a, noms[i + 1 + b]} != {"héros", "Vadrille"}:
                     self.fail(f"{a} et {noms[i + 1 + b]} sont à {d[k, b]:.2f} m à {self.t[k]:.1f} s")
 
+    def test_personne_n_entre_dans_ce_qui_cache(self):
+        """Les caisses posées devant la marmite sont pleines : aucun corps n'y passe, à vingt centimètres près."""
+        self.assertTrue(self.sc.ecrans)
+        for ou, cap, (e, l, _) in self.sc.ecrans:
+            a = np.radians(cap)
+            for n, x in self.x.items():
+                d = x[:, :2] - ou[:2]
+                u, v = d @ [np.cos(a), np.sin(a)], d @ [-np.sin(a), np.cos(a)]
+                k = np.flatnonzero((abs(u) < e / 2 + .20) & (abs(v) < l / 2 + .20))
+                self.assertFalse(len(k), f"{n} est dans les caisses à {self.t[k[0]] if len(k) else 0:.1f} s")
+
     def test_personne_ne_traverse_une_corde(self):
         """Une corde est à hauteur de ceinture : qui marche passe par son bout."""
         cordes = {v: (c.e[:2], c.a[:2]) for v, c in self.sc.cordes.items()}

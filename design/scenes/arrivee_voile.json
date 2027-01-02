@@ -136,7 +136,10 @@
   ],
   "disparus": {
     "instant": 80.0,
-    "sens": "Sept personnes, pas une de plus. Aucune n'est dans le cadre à cet instant : elles cessent d'être dessinées, sans effet.",
+    "ecrans": [
+      {"nom": "deux caisses de bols", "repere": "marmite", "place": [1.45, -0.62, 0.0], "cap": 12.7, "taille": [0.46, 0.90, 1.20], "sens": "Entre le héros et la marmite : avec deux dos, elles cachent Écuelline tout entière. Place en mètres (est, nord, haut) depuis le repère ; cap 0 est, 90 sud."}
+    ],
+    "sens": "Sept personnes, pas une de plus. Aucune ne se voit à cet instant : hors du cadre, ou cachée tout entière. Elles cessent d'être dessinées, sans effet.",
     "qui": [
       {"nom": "Vadrille", "reste": "la lanterne-graine dans la main gauche, et le pli de quatre doigts sur la manche"},
       {"nom": "Tardemain", "reste": "un tabouret, un violon posé dessus, et une place gardée au bord de l'eau"},

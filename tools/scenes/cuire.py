@@ -218,24 +218,87 @@ def cuire_cameras(sc):
     return plans
 
 
-def presents(sc, cams, roles):
-    """Qui s'en va à l'arrêt doit être hors du cadre à cet instant-là : rend les fautes."""
+def chair(nom, t):
+    """Le corps d'un rôle à un instant donné : sommets [n, 3] en mètres, triangles."""
+    sc = _etat["sc"]
+    co, jeu, fin = sc.roles[nom]
+    a = acteur(co)
+    z = np.load(_etat["corps"] / f"{co.replace(' ', '_')}.npz", allow_pickle=False)
+    r, x, _ = a.jouer(jeu(min(t, fin - 1 / IPS) if fin else t)[0])
+    v, i, w = z["l_v"].astype(float), z["l_i"].astype(int), z["l_w"].astype(float)
+    R, J, X = (np.stack([d[q] for q in a.noms]) for d in (r, a.j, x))
+    return (w[..., None] * (np.einsum("nkab,nkb->nka", R[i], v[:, None] - J[i]) + X[i])).sum(1), z["l_t"].astype(int)
+
+
+def semis(v, f, pas):
+    """Des points serrés sur toute une peau : ce qu'il faut pour savoir ce qu'elle cache."""
+    a, b, c = v[f[:, 0]], v[f[:, 1]], v[f[:, 2]]
+    n = int(min(np.ceil(np.percentile(np.linalg.norm(np.stack([b - a, c - b, a - c]), axis=-1).max(0), 99) / pas), 24))
+    u = [(i / n, j / n) for i in range(n + 1) for j in range(n + 1 - i)]
+    return np.concatenate([a + (b - a) * i + (c - a) * j for i, j in u])
+
+
+def pave(taille, pas):
+    """Des points serrés sur les faces d'une boîte posée au sol."""
+    e, l, h = taille
+    a, b, z = (np.linspace(0, 1, int(d / pas) + 2) for d in taille)
+    f = [np.stack(np.meshgrid([s * e / 2], (b - .5) * l, z * h, indexing="ij"), -1) for s in (-1, 1)] + [np.stack(np.meshgrid((a - .5) * e, [s * l / 2], z * h, indexing="ij"), -1) for s in (-1, 1)]
+    return np.concatenate([q.reshape(-1, 3) for q in f])
+
+
+LARGE = 1920               # largeur de l'image où l'on cherche ce qui dépasse
+
+
+def presents(sc, cams, noms):
+    """Qui s'en va à l'arrêt ne doit pas se voir à cet instant : hors du cadre, ou caché tout entier. Rend les fautes."""
     k = int(sc.fin * IPS)
-    c = next(p for p in cams if p["de"] <= k < p["a"])
-    x, y, z, tangage, lacet, focale, _ = c["cles"][k - c["de"]]
+    plan = next(p for p in cams if p["de"] <= k < p["a"])
+    x, y, z, tangage, lacet, focale, _ = plan["cles"][k - plan["de"]]
     o = np.array([x, y, z]) / CM
     cy, sy, cp, sp = (f(math.radians(v)) for v in (lacet, tangage) for f in (math.cos, math.sin))
     av, dr = np.array([cy * cp, sy * cp, sp]), np.array([-sy, cy, 0])
     ha = np.cross(av, dr)
-    fautes = []
-    for nom, q in roles.items():
-        if q["fin"]:
-            for h in (.1, 1., 1.7):
-                d = q["places"]["root"][k - 1] + [0, 0, h] - o
-                p = d @ av
-                if p > 0 and abs(d @ dr / p) < CAPTEUR / 2 / focale and abs(d @ ha / p) < CAPTEUR / 2 / focale / FORMAT:
-                    fautes.append(f"{nom} est dans le cadre à l'arrêt")
-                    break
+    pixels = LARGE * focale / CAPTEUR
+
+    def vue(v):
+        d = v - o
+        p = d @ av
+        return d @ dr / np.maximum(p, .05) * pixels, d @ ha / np.maximum(p, .05) * pixels, p
+
+    def dedans(v, marge=0):
+        a, b, p = vue(v)
+        return (p > .05) & (abs(a) < LARGE / 2 + marge) & (abs(b) < LARGE / 2 / FORMAT + marge)
+    t, fautes = (k - 1) / IPS, []
+    partants = [q for q in noms if sc.roles[q][2]]
+    for nom in partants:
+        v, _ = chair(nom, t)
+        vus = dedans(v)
+        if not vus.any():
+            continue
+        v = v[vus]
+        a, b, p = vue(v)
+        g, h = int(a.min()) - 3, int(b.min()) - 3
+        fond = np.full((int(a.max()) - g + 4, int(b.max()) - h + 4), np.inf)
+        pas = float(p.min()) / pixels * .7
+        devant = [ou + pave(taille, pas) @ rz(cap).T for ou, cap, taille in sc.ecrans]
+        for autre in noms:
+            if autre in partants:
+                continue
+            ici = np.asarray(sc.roles[autre][1](t)[0]["ici"], float)
+            if not 0 < (ici - o) @ av < p.max() + 1 or not dedans(ici + np.array([[0, 0, .9]]), 400)[0]:
+                continue
+            devant.append(semis(*chair(autre, t), pas))
+        for q in devant:
+            c, e, prof = vue(q)
+            i, j = np.round(c - g).astype(int), np.round(e - h).astype(int)
+            bon = (prof > .05) & (i >= 0) & (j >= 0) & (i < fond.shape[0]) & (j < fond.shape[1])
+            np.minimum.at(fond, (i[bon], j[bon]), prof[bon])
+        # un point n'est caché que si ses huit voisins le sont aussi : un pixel de marge, à pleine largeur d'écran
+        w = np.pad(fond, 1, constant_values=np.inf)
+        pire = np.max([w[1 + i:w.shape[0] - 1 + i, 1 + j:w.shape[1] - 1 + j] for i in (-1, 0, 1) for j in (-1, 0, 1)], 0)
+        nu = pire[np.round(a - g).astype(int), np.round(b - h).astype(int)] > p - .01
+        if nu.any():
+            fautes.append(f"{nom} se voit encore à l'arrêt : {nu.mean():.1%} du corps, de {v[nu, 2].min():.2f} à {v[nu, 2].max():.2f} m de haut")
     return fautes
 
 
@@ -368,7 +431,7 @@ def cuire(fiche, corps, voile, sortie, suivi="kwang", parts=4, seulement=None):
         maillages["objets"] = {"genre": "objets", "modeles": {c: m_ for c, (m_, _) in o.items()}, "os": [["root", None, [0, 0, 0]]] + [[c, "root", (repos[i] * CM).round(4).tolist()] for i, c in enumerate(o)]}
     cams = cuire_cameras(sc)
     if not seulement:
-        fautes += presents(sc, cams, roles)
+        fautes += presents(sc, cams, [q for q in sc.roles if q in roles])
     r = {"schema_version": 1, "scene": sc.f["id"], "ips": IPS, "images": n - 1, "origine": [0, 0, sc.f["sol"] * CM], "capteur": [CAPTEUR, round(CAPTEUR / FORMAT, 3)], "suivi": suivi, "maillages": maillages, "gestes": gestes, "cameras": cams, "lumieres": lumieres(sc, vo, roles, n), "fautes": fautes,
          "mains": {nom: round(float(r["manque"]), 3) for nom, r in roles.items() if r["manque"] > .05}}
     (sortie / "cuisson.json").write_text(json.dumps(r, ensure_ascii=False, separators=(",", ":")) + "\n", "utf-8")

@@ -438,6 +438,15 @@ def _quai(sc):
     f += [tube([m + [math.cos(a) * .25, math.sin(a) * .25, .45], m + [math.cos(a) * .33, math.sin(a) * .33, 0]], .018, FER, METAL, 6) for a in (.3, 2.4, 4.5)]
     f += [placer(tourne([(0, -.05), (.05, -.02), (.055, .01), (.03, .045), (0, .05)], AMBRE * [1, .55, .3] * g.uniform(.3, 1.), PAPIER, 6), m + [g.uniform(-.17, .17), g.uniform(-.17, .17), .06]) for _ in range(16)]
     L.append([*(m + [0, 0, .20]), 4.0, 1.5, .42, .08, .16])
+    bol = tourne([(0, .006), (.03, .006), (.032, 0), (.04, .004), (.072, .05), (.078, .078), (.073, .078), (.066, .052), (.03, .016), (0, .014)], (.30, .24, .17), FAIENCE, 20)
+    for ou, cap, (e, l, h) in sc.ecrans:                      # deux caisses de bols empilées : elles cachent la cuisinière au moment où sa place se vide
+        caisse = []
+        for k in range(2):
+            z, haut, biais = k * h / 2, h / 2, (0., 2.5)[k]
+            caisse += [placer(coller(boite((0, 0, z + haut / 2), (e - .05, l - .05, haut - .012), B3), *[boite((0, 0, z + haut * (.09 + .205 * i)), (e, l, haut * .165), (B2, B1)[(i + k) % 2], pas=.5) for i in range(5)],
+                                     *[boite((sx * (e / 2 - .01), sy * (l / 2 - .01), z + haut / 2), (.05, .05, haut - .01), B1) for sx in (-1, 1) for sy in (-1, 1)]), cap=biais)]
+        caisse += [placer(bol, (x, y, h + .030 * i), cap=40. * i) for x, y, n in ((-.10, -.20, 6), (-.11, .0, 4), (-.08, .20, 7), (.10, -.11, 5), (.10, .12, 3)) for i in range(n)]
+        f += [placer(q, ou, cap) for q in caisse]
     # le registre
     bornes["registre"] = len(f)
     q = r["registre"]

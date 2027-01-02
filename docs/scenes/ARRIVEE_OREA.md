@@ -55,7 +55,7 @@ Les textes sont ceux des données de l'histoire, étape `halt`. Chaque phrase pa
 
 ## Qui s'en va
 
-Sept personnes, pas une de plus. Aucune n'est dans le cadre à cet instant : elles cessent d'être dessinées, sans effet.
+Sept personnes, pas une de plus. Aucune ne se voit à cet instant : hors du cadre, ou cachée tout entière. Elles cessent d'être dessinées, sans effet.
 
 | Personne | Ce qui reste |
 |---|---|
