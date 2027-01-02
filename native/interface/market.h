@@ -75,7 +75,7 @@ public:
     const std::vector<std::string>& listed(const std::string& zone) const;       // ce que montre un groupe, dans l'ordre
     std::string chosen() const;                                                  // vente, objet, animal ou recette que décrit la colonne de droite
     long long courier(const Sale& sale) const;
-    long long fee(long long price) const;                                        // part du port sur une vente conclue maintenant
+    long long fee(long long price) const { return share(price, bps()); }         // part du port sur une vente conclue maintenant
     long long price() const { return price_; }
     long long quantity() const { return count_; }
 
@@ -92,6 +92,7 @@ protected:
     void confirmed(const std::string& tag, long long value) override;
     std::string dialog_note(const std::string& tag, long long value) override;
     void tick() override;
+    void rest() override { Board::rest(); draft_ = {}; }
 
 private:
     enum class Order : uint8_t { Name, Each, Price, Gap, Age, End };
@@ -136,6 +137,8 @@ private:
     Can can(const Recipe& recipe) const;
     std::vector<const Sale*> peers(const std::string& item, const std::string& family) const;   // ventes des autres, la moins chère à l'unité d'abord
     long long advice(int index) const;                                           // prix du lot conseillé, 0 si rien ne permet d'en donner un
+    static long long share(long long price, long long bps) { return (price * bps + 9999) / 10000; }
+    std::string tired(long long price, long long open) const;                    // ce que rendra cette vente si les autres partent avant, vide si le tarif ne peut pas changer
     long long bps() const { return sold_ < rules_.tired_after ? rules_.fee_bps : rules_.tired_bps; }
     std::string name_of(const Sale& sale) const;
     bool gap(const Sale& sale, long long& percent) const;                        // écart avec la valeur de référence
@@ -151,7 +154,7 @@ private:
     void draw_choice();
     void draw_times();
     void draw_thing(const std::string& widget, const std::string& item);
-    void draw_line(const std::string& zone, int slot, const char* list);
+    void draw_mark(const std::string& widget, const std::string& zone, int slot, bool chosen = false);
     void account(const std::vector<Fact>& lines, const std::string& total, const std::string& value);
     Detail certificate(const Beast& beast) const;
     Detail describe(const std::string& item) const;
@@ -182,6 +185,7 @@ private:
     std::string posed_;                                                          // objet ou animal auquel se rapportent quantité et prix
     long long count_ = 0, price_ = 0;
     double each_ = 0;                                                            // prix à l'unité voulu, gardé quand la quantité change
+    std::pair<std::string, std::string> draft_;                                  // champ où l'on écrit et ce qu'on y a tapé, montré tel quel jusqu'au geste suivant
     std::vector<std::string> order_args_;                                        // demande qui attend la confirmation, telle qu'elle a été montrée
     std::string subject_, offered_;                                                // objet de la question ; ce que l'on dira si le serveur accepte
 };

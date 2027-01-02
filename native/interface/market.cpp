@@ -252,7 +252,10 @@ long long Market::courier(const Sale& s) const {
     if (it != met_.end() && it->second > now_) return 0;
     return s.animal() ? rules_.animal_way : rules_.item_way;
 }
-long long Market::fee(long long price) const { return (price * bps() + 9999) / 10000; }
+std::string Market::tired(long long price, long long open) const {
+    if (sold_ >= rules_.tired_after || sold_ + open <= rules_.tired_after) return "";
+    return coins(price - share(price, rules_.tired_bps)) + " si tes autres ventes partent avant (" + percent(rules_.tired_bps) + " pour le port).";
+}
 
 bool Market::gap(const Sale& s, long long& by) const {
     const long long value = s.animal() ? 0 : catalog_.item(s.item).price;
@@ -478,7 +481,7 @@ void Market::list() {
 
 // Premier groupe utile de l'onglet.
 void Market::home() {
-    for (const char* zone : {"Ville", "Vente", "Etal", "Rachat", "Mien", "Bete", "Mienne", "Recette", "Rayon", "Genre", "Metier"}) if (focus_.go(zone)) return;
+    for (const char* zone : {"Ville", "Vente", "Etal", "Rachat", "Mien", "Bete", "Mienne", "Recette", "Rayon", "Genre", "Metier"}) if (focus_.go(zone)) { moved(zone, focus_.zone(zone).at); return; }
 }
 
 void Market::settle() {
@@ -489,7 +492,7 @@ void Market::settle() {
     if (tab_ == Tab::Sell && chosen() != posed_) {                              // un autre objet : tout le lot, au prix le plus bas du moment
         posed_ = chosen();
         count_ = animals_ ? 1 : std::min(held(posed_), kDeal);
-        each_ = 0; price_ = 0;
+        each_ = 0; price_ = 0; draft_ = {};
         for (int i : {0, 2}) if (!price_ && advice(i)) advise(i);
     }
     if (form && !animals_ && count_ > held(posed_)) set_count(held(posed_));
@@ -561,10 +564,12 @@ void Market::seek(const std::string& item) {
 void Market::set_price(long long price) {
     price_ = std::max(0LL, std::min(std::max(1LL, rules_.amount_max), price));
     each_ = count_ ? double(price_) / double(count_) : 0;
+    draft_ = {};
 }
 void Market::set_count(long long count) {
     count_ = std::max(0LL, std::min(animals_ ? 1LL : std::min(held(posed_), kDeal), count));
     if (count_ && each_ > 0) price_ = std::max(1LL, std::min(std::max(1LL, rules_.amount_max), std::llround(each_ * double(count_))));
+    draft_ = {};
 }
 void Market::advise(int index) {
     const long long price = advice(index);
@@ -625,7 +630,7 @@ void Market::ask_shop(const Shelf& row) {
     subject_ = row.item;
     Dialog d;
     d.tag = "port"; d.title = catalog_.item(row.item).name; d.yes = "Acheter";
-    d.text = "Le port en demande " + coins(row.price) + (row.price > 1 ? " pièce." : " l’unité.") + " Combien en veux-tu\u00A0?";
+    d.text = "À " + coins(row.price) + (row.price > 1 ? " pièce" : " l’unité") + ", combien en veux-tu\u00A0?";
     d.low = 1; d.high = std::min(rules_.shop_max, gold_ / row.price); d.value = 1;
     confirm(d);
 }
@@ -635,7 +640,7 @@ void Market::ask_buyback(const std::string& item) {
     const auto [low, high] = buyback_range(item);
     Dialog d;
     d.tag = "rachat"; d.title = catalog_.item(item).name; d.yes = "Vendre au port";
-    d.text = "Le port en donne " + percent(std::llround(rules_.buyback * 10000)) + " de la valeur, et ne rend pas ce qu’il a pris.";
+    d.text = "Le port en donne " + percent(std::llround(rules_.buyback * 10000)) + ", sans retour possible.";
     d.low = low; d.high = high; d.value = low;
     d.danger = catalog_.item(item).rarity != "common";
     confirm(d);
@@ -646,7 +651,8 @@ void Market::ask_sell() {
     const std::string name = b ? b->called() : times(catalog_.item(posed_).name, count_);
     order_args_ = b ? std::vector<std::string>{"market.sell_animal", posed_, std::to_string(price_)} : std::vector<std::string>{"market.sell_item", posed_, std::to_string(count_), std::to_string(price_)};
     const long long part = fee(price_);
-    subject_ = "À la vente : " + coins(price_ - part) + " pour toi, " + coins(part) + " pour le port.";
+    const std::string later = tired(price_, own_ + 1);                           // celle-ci n'est pas encore comptée
+    subject_ = "À la vente : " + coins(price_ - part) + " pour toi, " + (later.empty() ? coins(part) + " pour le port." : "ou " + later);
     offered_ = "En vente à " + city_name(city_) + " : " + name + ".";
     Dialog d;
     d.tag = "pose"; d.title = "Vendre pour " + coins(price_) + "\u00A0?"; d.yes = "Mettre en vente";
@@ -709,6 +715,7 @@ void Market::confirmed(const std::string& tag, long long value) {
 // ---------------------------------------------------------------- Gestes
 
 bool Market::press(const std::string& zone, int index) {
+    draft_ = {};
     if (zone == "Onglet") { turn(Tab(index)); return true; }
     if (zone == "Action") { act_on(); return true; }
     if (zone == "Ville") { ask("ouvrir_ecran", {"Carte"}); return true; }
@@ -761,7 +768,7 @@ bool Market::click(const std::string& widget) {
 }
 
 bool Market::back() {
-    if (in_form() || (tab_ == Tab::Sell && focus_.on("Action"))) { focus_.go(animals_ ? "Bete" : "Mien"); return true; }
+    if (in_form() || (tab_ == Tab::Sell && focus_.on("Action"))) { draft_ = {}; focus_.go(animals_ ? "Bete" : "Mien"); return true; }
     if (search_.empty()) { close(); return true; }
     search_.clear();
     list();
@@ -769,6 +776,7 @@ bool Market::back() {
 }
 
 void Market::moved(const std::string& zone, int) {
+    draft_ = {};
     if (zone == "Etal" || zone == "Rachat") to_port_ = zone == "Rachat";
 }
 
@@ -783,7 +791,9 @@ void Market::wrote(const std::string& field, const std::string& text) {
     if (tab_ != Tab::Sell || posed_.empty() || (field != "Vente_Nombre" && field != "Vente_Prix")) return;
     long long v = 0;
     for (char c : cut(text, 48)) if (c >= '0' && c <= '9' && v < 1000000000000LL) v = v * 10 + (c - '0');
-    if (field == "Vente_Prix") set_price(v); else if (!animals_) set_count(v);
+    const bool price = field == "Vente_Prix";
+    if (price) set_price(v); else if (!animals_) set_count(v);
+    if (v == (price ? price_ : count_)) draft_ = {field, text};                  // au-delà du maximum, le champ montre le maximum
 }
 
 std::string Market::grab(const std::string& widget) {

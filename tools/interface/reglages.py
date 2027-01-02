@@ -93,6 +93,8 @@ def check(t):
             need(not key or key not in used, f"{kind} {key} donnée à {a['id']} et à {used.get(key)}")
             need(not (kind == "bouton" and key and "bouton_fixe" in a), f"action {a['id']} : bouton fixe et bouton choisi")
             used[key] = a["id"]
+    azerty, board = t["touches"]["azerty"], t["touches"]["clavier"]
+    need(sorted(board[k] for k in azerty.values() if k in board) == list("0123456789") and not set(azerty) & set(keys(t, "touche")), "azerty : chaque chiffre une fois, sous un autre nom")
     need(not set(t["touches"]["annuler"]) & (set(keys(t, "touche")) | set(keys(t, "bouton"))), "une touche qui annule ne peut pas servir")
     for tab in tabs.values():
         for column, limit in zip(layout(t, tab["id"]), ROWS[tab["forme"]]):
@@ -100,6 +102,12 @@ def check(t):
             need(1 <= count <= limit, f"onglet {tab['id']} : {count} lignes dans une colonne de {limit}")
             need(tab["forme"] == "commandes" or len(column) == 1, f"onglet {tab['id']} : un groupe par colonne")
     need(t["exemple"]["personnage"] in records("npcs"), "personnage de l'exemple inconnu")
+
+
+def owner(t, key):
+    """Action dont c'est la touche de départ. Un « & » d'AZERTY est le chiffre 1."""
+    name = t["touches"]["azerty"].get(key, key)
+    return next((a["id"] for a in t["actions"] if name and a["touche"] == name), "")
 
 
 def defaults(t, machine):
@@ -121,12 +129,19 @@ class Refus(Exception):
 
 
 class Hote:
-    """Ce que fait le jeu d'une demande : appliquer, garder, ou essayer sans garder."""
+    """Ce que fait le jeu d'une demande : appliquer, garder, ou essayer sans garder. Une raison donnée à la valeur vide ferme tout le réglage."""
 
-    def __init__(self, t, machine):
+    def __init__(self, t, machine, saved=()):
         self.t, self.machine = t, machine
-        self.live = defaults(t, machine)                       # en vigueur
-        self.kept = dict(self.live)                            # écrit sur le disque
+        self.kept = defaults(t, machine)                       # écrit sur le disque
+        for key, value in dict(saved).items():                 # un fichier abîmé laisse les valeurs de départ
+            if self.possible(key, value) and not self.reason(key, value):
+                self.kept[key] = value
+        self.live = dict(self.kept)                            # en vigueur
+
+    def reason(self, key, value):
+        banned = self.machine["impossible"].get(key, {})
+        return banned.get("") or banned.get(value)
 
     def possible(self, key, value):
         kind, _, action = key.partition(".")
@@ -141,7 +156,7 @@ class Hote:
     def do(self, verb, key, value):
         if not self.possible(key, value):
             raise Refus(self.machine["inconnu"])
-        if reason := self.machine["impossible"].get(key, {}).get(value):
+        if reason := self.reason(key, value):
             raise Refus(reason)
         self.live[key] = value
         if verb == "regler":
