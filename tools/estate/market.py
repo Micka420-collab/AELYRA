@@ -67,6 +67,7 @@ class Market:
             need(target.startswith("g:") or self.herd._room(target) >= self.herd.family(a)["places"], "Ton écurie est pleine")
             self.w.touch(a)
             a.owner, a.listed, a.at = target, None, self.w.now      # le temps s'est arrêté pendant la vente
+            self.herd.gained(target, a.family)
         self.w.assign(self.open, lid, None)
         self.w.assign(self.listed, row["owner"], self.listed[row["owner"]] - 1 or None)
 
@@ -154,10 +155,12 @@ class Market:
             self.quote(rows[0]["item"], price / rows[0]["qty"], pair)
 
     def quote(self, item_id, unit, pair):
-        """Retient le prix payé pour un exemplaire, à une vente ou à une commande livrée."""
+        """Retient le prix payé pour un exemplaire, à une vente ou à une commande livrée.
+
+        Deux mêmes personnes n'ont qu'une ligne, la dernière : à deux, on ne chasse pas les prix de tous les autres."""
         if pair[0] != pair[1]:
-            since = self.w.now - 24 * self.r["course"]["days"]
-            self.w.assign(self.prices, item_id, (*(x for x in self.prices.get(item_id, ()) if x[0] > since), (self.w.now, unit, *pair))[-self.r["course"]["keep"]:])
+            others = (x for x in self.prices.get(item_id, ()) if {*x[2:]} != {*pair})
+            self.w.assign(self.prices, item_id, (*others, (self.w.now, unit, *pair))[-self.r["course"]["keep"]:])
 
     def course(self, item_id):
         """Ce que les gens paient vraiment pour un exemplaire, ou None s'il n'y a pas assez de ventes pour le dire.

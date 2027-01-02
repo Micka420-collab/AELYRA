@@ -161,10 +161,12 @@ class Makers:
 
     def answer(self, p):
         """Une personne de métier livre d'abord ce qui rapporte le plus, parmi ce qu'elle sait faire."""
-        wanted = {}
-        for row in self.g.orders.board(p.id):
-            if "item" in row and not row["why"]:
-                wanted.setdefault(row["item"], []).append((-row["price"], row["id"]))
+        wanted, page = {}, 0
+        while rows := self.g.orders.board(p.id, None, page):
+            page += 1
+            for row in rows:
+                if "item" in row and not row["why"]:
+                    wanted.setdefault(row["item"], []).append((-row["price"], row["id"]))
         gain = {i: -min(rows)[0] - self.cost(p, self.recipe[i]) for i, rows in wanted.items() if self.knows(p, self.recipe[i])}
         for item in sorted((i for i in gain if gain[i] > 0), key=lambda i: (-gain[i], i)):
             recipe, rows = self.recipe[item], sorted(wanted[item])
@@ -184,7 +186,7 @@ class Makers:
     def collect(self, p):
         for oid in self.g.orders.mine.get(self.g.orders.account(p.id), ()):
             row = self.g.orders.open[oid]
-            if self.w.count("o:" + oid, row["item"]) or row["qty"] == 0 or self.w.now >= row["until"]:
+            if self.w.count("m:" + oid, row["item"]) or row["qty"] == 0 or self.w.now >= row["until"]:
                 if row["qty"] and self.w.now >= row["until"]:      # personne n'est venu : la prochaine fois, on offre un peu plus
                     self.y.ask[row["item"]] = min(self.most(row["item"]), self.y.price(row["item"]) * 1.05)
                 self.y.do(p, "order.take", oid, self.g.cities.courier(p.id, row))

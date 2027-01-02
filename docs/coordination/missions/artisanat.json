@@ -25,8 +25,7 @@
   ],
   "suite": [
     "Brancher les écrans dans Unreal, avec la mission des écrans.",
-    "Mesurer la trempe avec l'arbre de compétences, une fois la PR 62 dans main.",
-    "Une fois la PR 33 dans main, refuser dans les trempes, les procédés et les commandes l'or venu d'une apparence achetée en euros."
+    "Mesurer la trempe avec l'arbre de compétences, une fois la PR 62 dans main."
   ],
   "dossiers": [
     "design/data/crafts.json",
@@ -35,6 +34,8 @@
     "tests/combat/test_temper.py",
     "tests/estate/test_crafts.py",
     "tests/estate/test_etabli.py",
+    "tests/estate/test_holders.py",
+    "tests/shop/test_craft.py",
     "tools/combat/temper.py",
     "tools/estate/careful.py",
     "tools/estate/craft_check.py",

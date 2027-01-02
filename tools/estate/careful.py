@@ -6,7 +6,7 @@ de forme : l'objet tient. Assez de soin : il reste de la matière, ou l'arme sor
 déjà trempée une fois. Jamais de perte : au pire, on obtient l'objet ordinaire.
 
 Tout est en nombres entiers et le hasard vient du serveur. Les matières attendent
-chez « o:id » pendant l'ouvrage : elles ne sont ni dans le sac, ni détruites.
+chez « m:id » pendant l'ouvrage : elles ne sont ni dans le sac, ni détruites.
 """
 from ..combat import temper
 from .world import need
@@ -72,7 +72,7 @@ class Careful:
         need(self.left(actor) > 0, "Tes mains ont assez travaillé aujourd’hui. L’établi ordinaire, lui, reste ouvert")
         wid = self.w.serial("o")
         for row in recipe["inputs"]:
-            self.w.move(actor, "o:" + wid, row["item_id"], row["qty"] * count, "work")
+            self.w.move(actor, "m:" + wid, row["item_id"], row["qty"] * count, "work")
         self.w.pay(actor, None, recipe["fee_gold"] * count, "craft_fee")
         day, n = self.days.get(self.account(actor), (None, 0))
         self.w.assign(self.days, self.account(actor), (today := int(self.w.now // 24), (n if day == today else 0) + 1))
@@ -111,7 +111,7 @@ class Careful:
 
     def _end(self, actor, o):
         recipe, rank = self.w.rules.recipes[o["recipe"]], self.grade(o)
-        holder, out, trade, count, g = "o:" + o["id"], recipe["output_item"], recipe["profession"], o["count"], self.r["grades"][rank]
+        holder, out, trade, count, g = "m:" + o["id"], recipe["output_item"], recipe["profession"], o["count"], self.r["grades"][rank]
         best = rank == len(self.r["grades"]) - 1
         # Une arme ou une armure de maître sort déjà trempée : elle ne rend pas de matière en plus.
         dipped = best and out in self.forge.gear and temper.most(self.forge.law, self.w.rules.items[out]) > 0
@@ -126,7 +126,7 @@ class Careful:
         given = temper.name(out, 1) if dipped else out
         qty = self.workshop.yields(actor, recipe) * count
         self.w.move(None, actor, given, qty, "craft")
-        self.workshop.practise(actor, trade, count + g["practice"])
+        self.workshop.practise(actor, recipe, count + g["practice"])
         if best:
             self.w.assign(self.fame, (actor, trade), self.fame.get((actor, trade), 0) + 1)
         first = best and self.workshop.engrave("master:" + o["recipe"], actor)

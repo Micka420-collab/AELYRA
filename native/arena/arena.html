@@ -288,6 +288,7 @@ function event(e){
   else if(e.k==='phase')announce(e.id);else if(e.k==='enrage')announce(e.id||'Le combat s’emballe');
   else if(e.k==='death'&&me)announce('Tu es tombé');
   if(e.k==='ability'){const a=(u.role==='player'?ABI[e.id]:FIGHT[u.key]?.attacks.find(x=>x.id===e.id));if(me&&a?.power>0)G.struck=cur.t;if(a)bursts.push({u:{x:u.x,y:u.y,fx:u.fx,fy:u.fy},s:a.shape,r:a.range_m,c:u.team?'#ff7350':u.role==='player'?TINT[u.key]:'#b9a6ef',a:0,to:u.team?null:near(u)})}
+  if(e.k==='land')bursts.push({u:{x:u.x,y:u.y},s:{type:'around',radius_m:ABI[e.id]?.shape.radius_m||2},c:TINT[u.key]||'#ff7350',a:0});
   if(e.k==='burst')bursts.push({u,s:{type:'around',radius_m:e.n},c:'#b9a6ef',a:0})}
 const near=u=>{const t=U(target);return u.uid===G.me&&t?{x:t.x,y:t.y}:(f=>f&&{x:f.x,y:f.y})(foes().sort((a,b)=>gap(a,u)-gap(b,u))[0])};
 const announce=t=>{$('say').textContent=t;$('say').style.opacity=1;say=performance.now()+2600};

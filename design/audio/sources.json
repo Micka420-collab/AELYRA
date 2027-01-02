@@ -1,0 +1,748 @@
+{
+ "schema_version": 1,
+ "licences": {
+  "CC0-1.0": {
+   "nom": "CC0 1.0",
+   "url": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "PDM-1.0": {
+   "nom": "domaine public",
+   "url": "https://creativecommons.org/publicdomain/mark/1.0/"
+  },
+  "Domaine-public-NPS": {
+   "nom": "domaine public, National Park Service",
+   "url": "https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm"
+  },
+  "Permission-Iowa-MIS": {
+   "nom": "usage libre dans tout projet, sans restriction",
+   "url": "https://theremin.music.uiowa.edu/MIS.html"
+  },
+  "MIT": {
+   "nom": "MIT",
+   "url": "https://opensource.org/license/mit"
+  },
+  "CC-BY-3.0": {
+   "nom": "CC BY 3.0",
+   "url": "https://creativecommons.org/licenses/by/3.0/"
+  },
+  "CC-BY-4.0": {
+   "nom": "CC BY 4.0",
+   "url": "https://creativecommons.org/licenses/by/4.0/"
+  }
+ },
+ "banques": {
+  "chapelle": {
+   "titre": "Room acoustic measurement and decay analysis data of the St. Nicholas Chapel, Aachen Cathedral",
+   "auteur": "Martin Zerwas et Selin Kayku",
+   "licence": "CC-BY-4.0",
+   "page": "https://doi.org/10.5281/zenodo.20428705",
+   "lue_le": "2026-12-30"
+  },
+  "iowa": {
+   "titre": "Musical Instrument Samples",
+   "auteur": "University of Iowa Electronic Music Studios, Lawrence Fritts",
+   "licence": "Permission-Iowa-MIS",
+   "page": "https://theremin.music.uiowa.edu/MIS.html",
+   "lue_le": "2026-12-30"
+  },
+  "mini": {
+   "titre": "VSCO 2 Community Edition, extraits préparés",
+   "auteur": "Versilian Studios, Samuel Gossner et contributeurs",
+   "licence": "CC0-1.0",
+   "page": "https://github.com/sgossner/VSCO-2-CE",
+   "archives": [
+    {
+     "paquet": "npm tiny-orchestra 0.2.0",
+     "octets": 6295960,
+     "sha256": "18707b7b2c635bd45b2562ddb7704f5db5ef7136d66e45c04fd63272454334d2"
+    }
+   ],
+   "lue_le": "2026-12-30"
+  },
+  "musescore": {
+   "titre": "MuseScore General et Fluid (R3) GM SoundFont",
+   "auteur": "S. Christian Collins, Frank Wen, Michael Cowgill et contributeurs",
+   "licence": "MIT",
+   "page": "https://packages.ubuntu.com/source/noble/musescore-general-soundfont",
+   "avis": "MuseScore_General : Copyright (c) 2018-2021 S. Christian Collins. Fluid (R3) Mono : Copyright (c) 2014-2017 Michael Cowgill, (c) 2002 Ethan Winer, (c) 2016 Michael Schorsch. Fluid (R3) GM SoundFont : Copyright (c) 2000-2002, 2008 Frank Wen. Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND.",
+   "archives": [
+    {
+     "paquet": "Ubuntu musescore-general-soundfont-lossless 0.2.1-1",
+     "octets": 362187114,
+     "sha256": "f2e9a166533f6e9ee5e357c2378f100cfe5032c1a7eeffa0d230da9fc353220a"
+    }
+   ],
+   "lue_le": "2026-12-30"
+  },
+  "vcsl": {
+   "titre": "Versilian Community Sample Library : tambour sur cadre, darbouka, mains, flûtes à bec",
+   "auteur": "Versilian Studios, Samuel Gossner et contributeurs",
+   "licence": "CC0-1.0",
+   "page": "https://github.com/sgossner/VCSL",
+   "lue_le": "2027-01-02"
+  },
+  "vocalset": {
+   "titre": "VocalSet : A Singing Voice Dataset",
+   "auteur": "Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo",
+   "licence": "CC-BY-4.0",
+   "page": "https://zenodo.org/records/1193957",
+   "lue_le": "2026-12-30"
+  },
+  "vsco": {
+   "titre": "VSCO 2 Community Edition et VCSL",
+   "auteur": "Versilian Studios, Samuel Gossner et contributeurs",
+   "licence": "CC0-1.0",
+   "page": "https://github.com/sgossner/VSCO-2-CE",
+   "archives": [
+    {
+     "paquet": "npm @minicut/music-samples-1 1.0.0",
+     "octets": 147608782,
+     "sha256": "1cbd12e01267bde0057499d23e5824f755049ac85402bcfa25502d93bd1d9ea6"
+    },
+    {
+     "paquet": "npm @minicut/music-samples-2 1.0.0",
+     "octets": 145327784,
+     "sha256": "b9d780fa8885726fb5b1d642d89bc48c94c2763b092a438bb368ec3bf13c0486"
+    }
+   ],
+   "lue_le": "2026-12-30"
+  }
+ },
+ "enregistrements": {
+  "prises/coup_de_vent_03_pins.flac": {
+   "titre": "Soundscape - Lower Geyser Basin (Strong Wind)",
+   "auteur": "NPS/Peter Comley",
+   "licence": "Domaine-public-NPS",
+   "page": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-soundscapes.htm",
+   "traitement": "extrait 212,5-226,5 s, coupe-bas 45 Hz, fondus",
+   "lue_le": "2026-12-30"
+  },
+  "prises/geant/cerf_lointain.flac": {
+   "titre": "Opatje selo - Lokvica, 5291 Miren, Slovenia - Elk rut",
+   "auteur": "Bojan Marusic",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_51101_58332",
+   "sha256_original": "5a0f32a5832f1c9c926af998a83bec560754a2ee1d559ba5a2abae24db9c8889",
+   "traitement": "appel lointain, bruit de fond retiré",
+   "lue_le": "2026-12-30"
+  },
+  "prises/geant/cerf_long.flac": {
+   "titre": "Opatje selo - Lokvica, 5291 Miren, Slovenia - Elk rut",
+   "auteur": "Bojan Marusic",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_51101_58332",
+   "sha256_original": "5a0f32a5832f1c9c926af998a83bec560754a2ee1d559ba5a2abae24db9c8889",
+   "traitement": "long brame, bruit de fond retiré",
+   "lue_le": "2026-12-30"
+  },
+  "prises/geant/cerf_plainte.flac": {
+   "titre": "Opatje selo - Lokvica, 5291 Miren, Slovenia - Elk rut",
+   "auteur": "Bojan Marusic",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_51101_58332",
+   "sha256_original": "5a0f32a5832f1c9c926af998a83bec560754a2ee1d559ba5a2abae24db9c8889",
+   "traitement": "plainte, bruit de fond retiré",
+   "lue_le": "2026-12-30"
+  },
+  "prises/geant/cerf_second.flac": {
+   "titre": "Opatje selo - Lokvica, 5291 Miren, Slovenia - Elk rut",
+   "auteur": "Bojan Marusic",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_51101_58332",
+   "sha256_original": "5a0f32a5832f1c9c926af998a83bec560754a2ee1d559ba5a2abae24db9c8889",
+   "traitement": "second appel, bruit de fond retiré",
+   "lue_le": "2026-12-30"
+  },
+  "prises/geant/tonnerre_roule.flac": {
+   "titre": "Un seul coup de tonnerre qui roule 45 secondes",
+   "auteur": "National Park Service",
+   "licence": "Domaine-public-NPS",
+   "page": "https://www.nps.gov/subjects/sound/sounds-thunder.htm",
+   "sha256_original": "54d6a7fc85b5c7b0c65dd36ff3c5f398d698c37e733bfc98a234a6724c2d0a49",
+   "traitement": "un seul coup qui roule, fondus",
+   "lue_le": "2026-12-30"
+  },
+  "prises/geant/tronc_chante_1.flac": {
+   "titre": "Creaking tree 1 internal and external, Vogelsang, 16792 Zehdenick, Germany - Same recording; external atmosphere sounds alone",
+   "auteur": "Peter Cusack",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_54309_62138",
+   "sha256_original": "8a619a7a451239d06392844f95e889a278d4e1dfcf9a7194ea61fd415503cc2d",
+   "traitement": "gémissement tenu, ralenti",
+   "lue_le": "2026-12-30"
+  },
+  "prises/geant/tronc_chante_2.flac": {
+   "titre": "Creaking tree 1 internal and external, Vogelsang, 16792 Zehdenick, Germany - Same recording; external atmosphere sounds alone",
+   "auteur": "Peter Cusack",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_54309_62138",
+   "sha256_original": "8a619a7a451239d06392844f95e889a278d4e1dfcf9a7194ea61fd415503cc2d",
+   "traitement": "gémissement tenu, ralenti",
+   "lue_le": "2026-12-30"
+  },
+  "prises/geant/tronc_long.flac": {
+   "titre": "Creaking tree 1 internal and external, Vogelsang, 16792 Zehdenick, Germany - Same recording; external atmosphere sounds alone",
+   "auteur": "Peter Cusack",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_54309_62138",
+   "sha256_original": "8a619a7a451239d06392844f95e889a278d4e1dfcf9a7194ea61fd415503cc2d",
+   "traitement": "longue plainte, ralentie",
+   "lue_le": "2026-12-30"
+  },
+  "prises/gouttes_feuilles_planche.flac": {
+   "titre": "Unnamed Road, 5296 Kostanjevica na Krasu, Slovenia - Droplest in a cave",
+   "auteur": "Bojan Marusic",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_51905_59274",
+   "traitement": "gouttes les plus détachées, coupe-bas 700 Hz, fondus, niveaux rapprochés",
+   "lue_le": "2026-12-30"
+  },
+  "prises/nuit/plongeon_bray_la_re.flac": {
+   "titre": "Loons on Bray Lake, Machar, Ontario",
+   "auteur": "NAISA",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_72653_84825",
+   "traitement": "appel de plongeon huard, la5 (890 Hz) puis ré6 (1180 Hz), lointain, fond retiré",
+   "lue_le": "2026-12-30"
+  },
+  "prises/tonnerre_02_court_moins4.flac": {
+   "titre": "Thunder (and American robin)",
+   "auteur": "NPS/Jennifer Jerrett",
+   "licence": "Domaine-public-NPS",
+   "page": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-thunder.htm",
+   "traitement": "extrait 75,6-84,2 s, coupe-bas 28 Hz, coupe-haut 1 kHz, fondus, vitesse 0.794 (−4 demi-tons)",
+   "lue_le": "2026-12-30"
+  },
+  "sons/effets/arc_lache_01.wav": {
+   "titre": "Longbow Release 1.wav",
+   "auteur": "saturdaysoundguy",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/394178/",
+   "sha256_original": "03a2b8e2e2482bdca08f787b854b22b4ce3826b0dee3870f33b55c121da0e835",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 60 Hz, souffle réduit de 8 dB au plus, fondus 1 et 90 ms"
+  },
+  "sons/effets/armure_chute_01.wav": {
+   "titre": "Steel - Combination drop",
+   "auteur": "Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries)",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/sow-blacksmith-ed1",
+   "sha256_original": "0217ab9584e283a196c1288ec5df17a02a8de1fba6ed5f6c1068fd6787f7c26b",
+   "traitement": "coupe-bas 40 Hz, fondus 1 et 80 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/effets/armure_chute_02.wav": {
+   "titre": "Steel - Combination drop short",
+   "auteur": "Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries)",
+   "licence": "CC0-1.0",
+   "page": "https://archive.org/details/sow-blacksmith-ed1",
+   "sha256_original": "8d9e776895099a35505410be724847999964eb7200e3f45b908102b369de4e23",
+   "traitement": "coupe-bas 40 Hz, fondus 1 et 80 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/effets/armure_chute_03.wav": {
+   "titre": "Steel - Angle iron drop small",
+   "auteur": "Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries)",
+   "licence": "CC0-1.0",
+   "page": "https://archive.org/details/sow-blacksmith-ed1",
+   "sha256_original": "e539d0168d5f8cd99b078af8ce3e37271b01026c29d8a0271ff898654629bb85",
+   "traitement": "coupe-bas 40 Hz, fondus 1 et 80 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/effets/armure_chute_04.wav": {
+   "titre": "Steel - Angle iron drop big",
+   "auteur": "Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries)",
+   "licence": "CC0-1.0",
+   "page": "https://archive.org/details/sow-blacksmith-ed1",
+   "sha256_original": "fbe869e1da003daba2fab5662fbf1628714209a1dcb99f535f4f698ba17452ea",
+   "traitement": "coupe-bas 40 Hz, fondus 1 et 80 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/effets/bois_fend_01.wav": {
+   "titre": "Wood - Chopping 4",
+   "auteur": "Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries)",
+   "licence": "CC0-1.0",
+   "page": "https://archive.org/details/sow-blacksmith-ed1",
+   "sha256_original": "261146948e90f287b0732fae1199db6b7fb59d297a68be61ae46ad9d41558fa2",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 35 Hz, fondus 1 et 70 ms"
+  },
+  "sons/effets/bois_tord_02.wav": {
+   "titre": "Wood Crack 5",
+   "auteur": "corkscr3w",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/183450/",
+   "sha256_original": "83d7490810dbfd84af74812050bf1678b44c664ea219f9c4b5a91ea70e3092f7",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 60 Hz, fondus 5 et 80 ms"
+  },
+  "sons/effets/enclume_01.wav": {
+   "titre": "Anvil - Lokomo A 100 kg - Hammer on back 1 time and bright",
+   "auteur": "Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries)",
+   "licence": "CC0-1.0",
+   "page": "https://archive.org/details/sow-blacksmith-ed1",
+   "sha256_original": "7854d180179c6939ee40385e3387815d2082a34567c99c9199ea81bc94903918",
+   "traitement": "coupe-bas 30 Hz, fondus 0.2 et 300 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/effets/enclume_02.wav": {
+   "titre": "Anvil - Lokomo A 100 kg - Hammer on horn 1 time",
+   "auteur": "Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries)",
+   "licence": "CC0-1.0",
+   "page": "https://archive.org/details/sow-blacksmith-ed1",
+   "sha256_original": "1e51f1eb5ed7e6dbe2ede8bdf53c5a2d52bf2161049c16eaa2e98967c55d4eab",
+   "traitement": "coupe-bas 30 Hz, fondus 0.2 et 300 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/effets/enclume_03.wav": {
+   "titre": "Anvil - Lokomo 125 kg - Hammer on 6mm steel 1 time",
+   "auteur": "Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries)",
+   "licence": "CC0-1.0",
+   "page": "https://archive.org/details/sow-blacksmith-ed1",
+   "sha256_original": "462a985c83b8c6cc0a441a362d4b9c45628461dc9079bd421a805d836672abca",
+   "traitement": "coupe-bas 30 Hz, fondus 0.2 et 300 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/effets/fleche_touche_01.wav": {
+   "titre": "CompoundBow_CloseTarget.wav",
+   "auteur": "MHockett",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/249160/",
+   "sha256_original": "623a33cdf71ea7e067768cec324eb02a491e5d8903d05ae0af9e98718a310c6e",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 60 Hz, fondus 1 et 150 ms"
+  },
+  "sons/effets/grave_03.wav": {
+   "titre": "Langel, Köln, Deutschland - Fällung einer Pappel / Cut down of a poplar",
+   "auteur": "Matthes",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_21933_25483",
+   "sha256_original": "e25b4e63545db00e1d9e66bc6c5f464ba93b23f80be0657f4ccd0c12ce13af3d",
+   "traitement": "coupe-bas 26 Hz, fondus 15 et 600 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/effets/grave_04.wav": {
+   "titre": "Stone dropping to ground_northern87",
+   "auteur": "northern87",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/369981/",
+   "sha256_original": "e766b4f6e3e656b6ed5d383be0645f9c8e1c01ba31cc04b02f8b39949427d5f7",
+   "traitement": "coupe-bas 26 Hz, aigus retirés après 0.03 s au-dessus de 200 Hz, fondus 1 et 500 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/effets/gravier_01.wav": {
+   "titre": "Orzechowo, at the beach - rocks and pebbles",
+   "auteur": "maciej janasik",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_29474_33918",
+   "sha256_original": "db6f86d7b6857daef156c9d1a8d206a51fff851dcb4f772f69b09c6ff8987f8f",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 250 Hz, souffle réduit de 12 dB au plus, fondus 5 et 120 ms"
+  },
+  "sons/effets/maille_01.wav": {
+   "titre": "chain drop",
+   "auteur": "satanicupsman",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/147589/",
+   "sha256_original": "da8549eeb4c08380c4d3c8c6efd11972e0aa1406a6042bc135019e56142b16b8",
+   "traitement": "coupe-bas 60 Hz, fondus 4 et 50 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/effets/maille_02.wav": {
+   "titre": "chain drop",
+   "auteur": "satanicupsman",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/147589/",
+   "sha256_original": "da8549eeb4c08380c4d3c8c6efd11972e0aa1406a6042bc135019e56142b16b8",
+   "traitement": "coupe-bas 60 Hz, fondus 4 et 50 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/effets/maille_03.wav": {
+   "titre": "chain drop",
+   "auteur": "satanicupsman",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/147589/",
+   "sha256_original": "da8549eeb4c08380c4d3c8c6efd11972e0aa1406a6042bc135019e56142b16b8",
+   "traitement": "coupe-bas 60 Hz, fondus 4 et 50 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/effets/maille_04.wav": {
+   "titre": "chain drop",
+   "auteur": "satanicupsman",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/147589/",
+   "sha256_original": "da8549eeb4c08380c4d3c8c6efd11972e0aa1406a6042bc135019e56142b16b8",
+   "traitement": "coupe-bas 60 Hz, fondus 4 et 50 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/effets/maille_05.wav": {
+   "titre": "chain drop",
+   "auteur": "satanicupsman",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/147589/",
+   "sha256_original": "da8549eeb4c08380c4d3c8c6efd11972e0aa1406a6042bc135019e56142b16b8",
+   "traitement": "coupe-bas 60 Hz, fondus 4 et 50 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/effets/maille_06.wav": {
+   "titre": "chain drop",
+   "auteur": "satanicupsman",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/147589/",
+   "sha256_original": "da8549eeb4c08380c4d3c8c6efd11972e0aa1406a6042bc135019e56142b16b8",
+   "traitement": "coupe-bas 60 Hz, fondus 4 et 50 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/effets/pierre_chute_01.wav": {
+   "titre": "Stone dropping to ground_northern87",
+   "auteur": "northern87",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/369981/",
+   "sha256_original": "e766b4f6e3e656b6ed5d383be0645f9c8e1c01ba31cc04b02f8b39949427d5f7",
+   "traitement": "coupe-bas 38 Hz, fondus 1 et 120 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/effets/pierre_chute_04.wav": {
+   "titre": "Stone dropping to ground_northern87",
+   "auteur": "northern87",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/369981/",
+   "sha256_original": "e766b4f6e3e656b6ed5d383be0645f9c8e1c01ba31cc04b02f8b39949427d5f7",
+   "traitement": "coupe-bas 38 Hz, fondus 1 et 120 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/effets/pierre_chute_06.wav": {
+   "titre": "Stone dropping to ground_northern87",
+   "auteur": "northern87",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/369981/",
+   "sha256_original": "e766b4f6e3e656b6ed5d383be0645f9c8e1c01ba31cc04b02f8b39949427d5f7",
+   "traitement": "coupe-bas 38 Hz, fondus 1 et 120 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/effets/pierre_chute_08.wav": {
+   "titre": "Stone dropping to ground_northern87",
+   "auteur": "northern87",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/369981/",
+   "sha256_original": "e766b4f6e3e656b6ed5d383be0645f9c8e1c01ba31cc04b02f8b39949427d5f7",
+   "traitement": "coupe-bas 38 Hz, fondus 1 et 120 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/effets/roche_casse_01.wav": {
+   "titre": "Stone dropping to ground_northern87",
+   "auteur": "northern87",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/369981/",
+   "sha256_original": "e766b4f6e3e656b6ed5d383be0645f9c8e1c01ba31cc04b02f8b39949427d5f7",
+   "traitement": "coupe-bas 32 Hz, fondus 1 et 250 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/effets/roche_casse_02.wav": {
+   "titre": "Stone dropping to ground_northern87",
+   "auteur": "northern87",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/369981/",
+   "sha256_original": "e766b4f6e3e656b6ed5d383be0645f9c8e1c01ba31cc04b02f8b39949427d5f7",
+   "traitement": "coupe-bas 32 Hz, fondus 1 et 250 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/effets/roche_casse_03.wav": {
+   "titre": "Stone dropping to ground_northern87",
+   "auteur": "northern87",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/369981/",
+   "sha256_original": "e766b4f6e3e656b6ed5d383be0645f9c8e1c01ba31cc04b02f8b39949427d5f7",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 32 Hz, fondus 1 et 250 ms"
+  },
+  "sons/effets/roche_casse_07.wav": {
+   "titre": "Sveio, Norwegen - Norway, Sveio, stone quarry",
+   "auteur": "Frank Schulte",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_14776_17234",
+   "sha256_original": "2fcf17107a5aa12e70f4a951a08806365a7adcd0dcadf34f2b83e6149bd7a42d",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 35 Hz, souffle réduit de 16 dB au plus, fondus 1 et 650 ms"
+  },
+  "sons/interface/equiper_metal_01.wav": {
+   "titre": "UIMvmt_Equip Item, Weapon or Armor, Metallic Selection x4",
+   "auteur": "harrisonlace",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/829499/",
+   "sha256_original": "c698b74e14ec9e1110b04ee3cb7e272ab512a6dbb9b9ca6714bbf77180f4cf6b",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 60 Hz, fondus 1 et 45 ms"
+  },
+  "sons/interface/etoffe_claque_01.wav": {
+   "titre": "SWSH-Samsung Galaxy Smartphone, MCU_Cloth, Swoosh_Nicholas Judy_TDC",
+   "auteur": "designerschoice",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/817062/",
+   "sha256_original": "c17f945dbff656a6e91445e79649d04b0b6e015d359c53a979eb2cecc328b45e",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 70 Hz, souffle réduit de 6 dB au plus, fondus 1 et 80 ms"
+  },
+  "sons/interface/parchemin_02.wav": {
+   "titre": "Old Heavy Parchment.wav",
+   "auteur": "Dredile",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/112579/",
+   "sha256_original": "f37f6a4c8069baa157b3935eaf4f3f2c41cf54bf7537437c66c0cf64830a5de4",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 90 Hz, fondus 1 et 45 ms"
+  },
+  "sons/port/S_Astra_Pas_Bois_01.wav": {
+   "titre": "wood_17c_boots_run.wav",
+   "auteur": "sturmankin",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/273399/",
+   "sha256_original": "0981a2ec19dc1ff185a2b012c0248e51afa5f2d61f614c9fd0993da34d6f1b04",
+   "traitement": "coupe-bas 45 Hz, fondus 2 et 55 ms",
+   "lue_le": "2027-01-02"
+  },
+  "sons/port/S_Astra_Pas_Bois_02.wav": {
+   "titre": "wood_17c_boots_run.wav",
+   "auteur": "sturmankin",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/273399/",
+   "sha256_original": "0981a2ec19dc1ff185a2b012c0248e51afa5f2d61f614c9fd0993da34d6f1b04",
+   "traitement": "coupe-bas 45 Hz, fondus 2 et 55 ms",
+   "lue_le": "2027-01-02"
+  },
+  "sons/port/S_Astra_Pas_Bois_03.wav": {
+   "titre": "wood_17c_boots_run.wav",
+   "auteur": "sturmankin",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/273399/",
+   "sha256_original": "0981a2ec19dc1ff185a2b012c0248e51afa5f2d61f614c9fd0993da34d6f1b04",
+   "traitement": "coupe-bas 45 Hz, fondus 2 et 55 ms",
+   "lue_le": "2027-01-02"
+  },
+  "sons/port/S_Astra_Pas_Bois_04.wav": {
+   "titre": "wood_17c_boots_run.wav",
+   "auteur": "sturmankin",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/273399/",
+   "sha256_original": "0981a2ec19dc1ff185a2b012c0248e51afa5f2d61f614c9fd0993da34d6f1b04",
+   "traitement": "coupe-bas 45 Hz, fondus 2 et 55 ms",
+   "lue_le": "2027-01-02"
+  },
+  "sons/port/S_Astra_Pas_Bois_05.wav": {
+   "titre": "wood_17c_boots_run.wav",
+   "auteur": "sturmankin",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/273399/",
+   "sha256_original": "0981a2ec19dc1ff185a2b012c0248e51afa5f2d61f614c9fd0993da34d6f1b04",
+   "traitement": "coupe-bas 45 Hz, fondus 2 et 55 ms",
+   "lue_le": "2027-01-02"
+  },
+  "sons/port/S_Astra_Pas_Bois_06.wav": {
+   "titre": "wood_17c_boots_run.wav",
+   "auteur": "sturmankin",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/273399/",
+   "sha256_original": "0981a2ec19dc1ff185a2b012c0248e51afa5f2d61f614c9fd0993da34d6f1b04",
+   "traitement": "coupe-bas 45 Hz, fondus 2 et 55 ms",
+   "lue_le": "2027-01-02"
+  },
+  "sons/port/S_Astra_Pas_Bois_07.wav": {
+   "titre": "wood_17c_boots_run.wav",
+   "auteur": "sturmankin",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/273399/",
+   "sha256_original": "0981a2ec19dc1ff185a2b012c0248e51afa5f2d61f614c9fd0993da34d6f1b04",
+   "traitement": "coupe-bas 45 Hz, fondus 2 et 55 ms",
+   "lue_le": "2027-01-02"
+  },
+  "sons/port/S_Astra_Pas_Bois_08.wav": {
+   "titre": "wood_17c_boots_run.wav",
+   "auteur": "sturmankin",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/273399/",
+   "sha256_original": "0981a2ec19dc1ff185a2b012c0248e51afa5f2d61f614c9fd0993da34d6f1b04",
+   "traitement": "coupe-bas 45 Hz, fondus 2 et 55 ms",
+   "lue_le": "2027-01-02"
+  },
+  "sons/port/S_Astra_Pas_Bois_09.wav": {
+   "titre": "wood_17c_boots_run.wav",
+   "auteur": "sturmankin",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/273399/",
+   "sha256_original": "0981a2ec19dc1ff185a2b012c0248e51afa5f2d61f614c9fd0993da34d6f1b04",
+   "traitement": "coupe-bas 45 Hz, fondus 2 et 55 ms",
+   "lue_le": "2027-01-02"
+  },
+  "sons/port/S_Astra_Pas_Bois_10.wav": {
+   "titre": "wood_17c_boots_run.wav",
+   "auteur": "sturmankin",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/273399/",
+   "sha256_original": "0981a2ec19dc1ff185a2b012c0248e51afa5f2d61f614c9fd0993da34d6f1b04",
+   "traitement": "coupe-bas 45 Hz, fondus 2 et 55 ms",
+   "lue_le": "2027-01-02"
+  },
+  "sons/port/S_Astra_Pas_Bois_11.wav": {
+   "titre": "wood_17c_boots_run.wav",
+   "auteur": "sturmankin",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/273399/",
+   "sha256_original": "0981a2ec19dc1ff185a2b012c0248e51afa5f2d61f614c9fd0993da34d6f1b04",
+   "traitement": "coupe-bas 45 Hz, fondus 2 et 55 ms",
+   "lue_le": "2027-01-02"
+  },
+  "sons/port/S_Astra_Pas_Bois_12.wav": {
+   "titre": "wood_17c_boots_run.wav",
+   "auteur": "sturmankin",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/273399/",
+   "sha256_original": "0981a2ec19dc1ff185a2b012c0248e51afa5f2d61f614c9fd0993da34d6f1b04",
+   "traitement": "coupe-bas 45 Hz, fondus 2 et 55 ms",
+   "lue_le": "2027-01-02"
+  },
+  "sons/port/S_Astra_Reception_Bois_01.wav": {
+   "titre": "wood_17c_boots_run.wav",
+   "auteur": "sturmankin",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/273399/",
+   "sha256_original": "0981a2ec19dc1ff185a2b012c0248e51afa5f2d61f614c9fd0993da34d6f1b04",
+   "traitement": "3 vraies prises superposées, premier pied : wood_17c_boots_run.wav, sturmankin, CC0-1.0, 2.926 à 3.287 s, 0 dB, second pied : wood_17c_boots_run.wav, sturmankin, CC0-1.0, 10.722 à 11.062 s, -1.5 dB, poids du corps : Two thumps, Mafon2, CC0-1.0, 0.355 à 0.52 s, 0 dB",
+   "lue_le": "2027-01-02"
+  },
+  "sons/port/S_Astra_Reception_Bois_02.wav": {
+   "titre": "wood_17c_boots_run.wav",
+   "auteur": "sturmankin",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/273399/",
+   "sha256_original": "0981a2ec19dc1ff185a2b012c0248e51afa5f2d61f614c9fd0993da34d6f1b04",
+   "traitement": "3 vraies prises superposées, premier pied : wood_17c_boots_run.wav, sturmankin, CC0-1.0, 12.682 à 13.051 s, 0 dB, second pied : wood_17c_boots_run.wav, sturmankin, CC0-1.0, 3.669 à 4.032 s, -1.5 dB, poids du corps : Two thumps, Mafon2, CC0-1.0, 1.43 à 1.6 s, 0 dB",
+   "lue_le": "2027-01-02"
+  },
+  "sons/port/S_Astra_Reception_Bois_03.wav": {
+   "titre": "wood_17c_boots_run.wav",
+   "auteur": "sturmankin",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/273399/",
+   "sha256_original": "0981a2ec19dc1ff185a2b012c0248e51afa5f2d61f614c9fd0993da34d6f1b04",
+   "traitement": "3 vraies prises superposées, premier pied : wood_17c_boots_run.wav, sturmankin, CC0-1.0, 15.009 à 15.32 s, 0 dB, second pied : wood_17c_boots_run.wav, sturmankin, CC0-1.0, 18.215 à 18.538 s, -1.5 dB, poids du corps : Two thumps, Mafon2, CC0-1.0, 0.355 à 0.52 s, 0 dB",
+   "lue_le": "2027-01-02"
+  },
+  "sons/scenes/baton_pierre_01.wav": {
+   "titre": "Opava, Czech Republic - Walking Stick Piece for John Cage in Opava",
+   "auteur": "milos",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_14739_17195",
+   "sha256_original": "7bbbed5ac875ebd25507f7921672177ea4b00b25e1c9ce9d9fe1835545fa5c9a",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 330 Hz, souffle réduit de 16 dB au plus, fondus 1 et 160 ms"
+  },
+  "sons/scenes/bourdon_01.wav": {
+   "titre": "16 Rue Sainte-Catherine, 42000 Saint-Étienne, France - Grand'église Le bourdon - volée",
+   "auteur": "Jean-François CAVRO",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_59437_68217",
+   "sha256_original": "431cb26cadab7bad852c6740d34e18202935be4378c827e06a8f98aca32f982f",
+   "traitement": "coupe-bas 25 Hz, fondus 2 et 5000 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/scenes/coeur_battement_01.wav": {
+   "titre": "Pont des Demoiselles, Toulouse, France - Hearth",
+   "auteur": "c.ruetsch",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_22213_25786",
+   "sha256_original": "26af5155509046bb6e8d88d15aeed4a8f2e3748b6ceca510e23fc21e2b1bb514",
+   "traitement": "coupe-bas 25 Hz, fondus 5 et 120 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/scenes/coeur_battement_02.wav": {
+   "titre": "Pont des Demoiselles, Toulouse, France - Hearth",
+   "auteur": "c.ruetsch",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_22213_25786",
+   "sha256_original": "26af5155509046bb6e8d88d15aeed4a8f2e3748b6ceca510e23fc21e2b1bb514",
+   "traitement": "coupe-bas 25 Hz, fondus 5 et 120 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/scenes/coeur_battement_03.wav": {
+   "titre": "Pont des Demoiselles, Toulouse, France - Hearth",
+   "auteur": "c.ruetsch",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_22213_25786",
+   "sha256_original": "26af5155509046bb6e8d88d15aeed4a8f2e3748b6ceca510e23fc21e2b1bb514",
+   "traitement": "coupe-bas 25 Hz, fondus 5 et 120 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/scenes/masse_gemit_01.wav": {
+   "titre": "Utena, Lithuania, breathing singing tree",
+   "auteur": "alas23/sala",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_54877_62741",
+   "sha256_original": "431b4e6272d61eabff0ecc09e336a5d47d707c8fa790d6de85ca5ef68137773b",
+   "traitement": "coupe-bas 35 Hz, fondus 80 et 350 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/scenes/masse_gemit_02.wav": {
+   "titre": "Utena, Lithuania, breathing singing tree",
+   "auteur": "alas23/sala",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_54877_62741",
+   "sha256_original": "431b4e6272d61eabff0ecc09e336a5d47d707c8fa790d6de85ca5ef68137773b",
+   "traitement": "coupe-bas 35 Hz, fondus 80 et 350 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/scenes/masse_gemit_03.wav": {
+   "titre": "Grybeliai, Lithuania, singing tree(study)",
+   "auteur": "alas23/sala",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_47540_54018",
+   "sha256_original": "a5bb3cf71370d14c81c84b2a8574501cf7511d5a20d0f14b70dd7535a82548b7",
+   "traitement": "coupe-bas 30 Hz, fondus 20 et 250 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/scenes/masse_gemit_04.wav": {
+   "titre": "Utena, Lithuania, sound of ice on frozen lake",
+   "auteur": "alas23/sala",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_51771_59136",
+   "sha256_original": "f6e7f6062b2de69333c88a0eaed9b77b60c1fdb59061619ed0b44537602d22af",
+   "traitement": "coupe-bas 26 Hz, fondus 400 et 1500 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/scenes/masse_gemit_05.wav": {
+   "titre": "Klondike Park Lake Ice Booms, Augusta, Missouri, USA - Ice Booms",
+   "auteur": "Pierrot Desperes",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_51900_59267",
+   "sha256_original": "efc1a95090f3b9c923e9a8fde8dcc4830bc51d70a9026ea0da7958306a64fa92",
+   "traitement": "coupe-bas 26 Hz, fondus 1 et 1200 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/scenes/masse_gemit_06.wav": {
+   "titre": "Klondike Park Lake Ice Booms, Augusta, Missouri, USA - Ice Booms",
+   "auteur": "Pierrot Desperes",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_51900_59267",
+   "sha256_original": "efc1a95090f3b9c923e9a8fde8dcc4830bc51d70a9026ea0da7958306a64fa92",
+   "traitement": "coupe-bas 26 Hz, fondus 1 et 1200 ms",
+   "lue_le": "2026-12-30"
+  },
+  "sons/scenes/souffle_expire_01.wav": {
+   "titre": "HMNBrth-Blue Snowball Microphone_Breathing, Deep, Inhale, Exhale_Nicholas Judy_TDC",
+   "auteur": "Nicholas A. Judy",
+   "licence": "CC0-1.0",
+   "page": "https://archive.org/details/Designers-Choice-Collection-Human",
+   "sha256_original": "48de1968f9e7feef7067087ba18ab4674e41053aaceea5066b74d38a06f0220c",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 130 Hz, souffle réduit de 10 dB au plus, fondus 30 et 300 ms"
+  },
+  "sons/scenes/souffle_inspire_01.wav": {
+   "titre": "HMNBrth-Blue Snowball Microphone_Breathing, Deep, Inhale, Exhale_Nicholas Judy_TDC",
+   "auteur": "Nicholas A. Judy",
+   "licence": "CC0-1.0",
+   "page": "https://archive.org/details/Designers-Choice-Collection-Human",
+   "sha256_original": "48de1968f9e7feef7067087ba18ab4674e41053aaceea5066b74d38a06f0220c",
+   "traitement": "coupe-bas 130 Hz, souffle réduit de 10 dB au plus, fondus 60 et 120 ms",
+   "lue_le": "2026-12-30"
+  }
+ }
+}

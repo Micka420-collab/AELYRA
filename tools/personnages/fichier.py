@@ -16,7 +16,7 @@ from .squelette import MIROIR, Squelette
 
 
 def _soude(a: Assemblage):
-    """Un point par place, pièce et jeu de poids : les coutures d'UV et de normales restent portées par les coins."""
+    """Un point par place, pièce et jeu de poids : les coutures d'UV, de normales et de couleur restent portées par les coins."""
     piece = np.zeros(len(a.v), np.int64)
     piece[a.t.ravel()] = np.repeat(a.piece, 3)
     cle = np.column_stack([piece, np.round(a.v / 0.001).astype(np.int64), a.os, np.round(a.w * 1000).astype(np.int64)])
@@ -65,8 +65,11 @@ def ecrit_fbx(a: Assemblage, sq: Squelette, chemin: str | Path, nom: str, matier
     me.from_pydata(v.tolist(), [], t.tolist())
     if len(me.polygons) != len(a.t) or not (np.array([p.vertices[:] for p in me.polygons]) == t).all():
         raise RuntimeError("Blender a modifié les triangles")
-    c = me.uv_layers.new(name="UVMap")
-    c.data.foreach_set("uv", a.uv[a.t.ravel()].astype(np.float32).ravel())
+    # deux couches, dans cet ordre : Unreal les numérote 0 et 1, et la matière lit le micro-relief sur la 1
+    for nom_uv, uv in (("UVMap", a.uv), ("UVDetail", a.uv2)):
+        me.uv_layers.new(name=nom_uv, do_init=False).data.foreach_set("uv", uv[a.t.ravel()].astype(np.float32).ravel())
+    c = me.color_attributes.new("Matiere", "FLOAT_COLOR", "CORNER")
+    c.data.foreach_set("color", a.couleur[a.t.ravel()].astype(np.float32).ravel())
     utiles = np.unique(a.matiere)
     for k in utiles:
         me.materials.append(bpy.data.materials.new(matieres[k]))
@@ -94,7 +97,7 @@ def ecrit_fbx(a: Assemblage, sq: Squelette, chemin: str | Path, nom: str, matier
         filepath=str(chemin), use_selection=False, object_types={"ARMATURE", "MESH"}, global_scale=1.0, apply_unit_scale=True,
         apply_scale_options="FBX_SCALE_NONE", axis_forward="Y", axis_up="Z", bake_space_transform=False, use_mesh_modifiers=False,
         mesh_smooth_type="FACE", use_tspace=False, add_leaf_bones=False, primary_bone_axis="Y", secondary_bone_axis="X",
-        use_armature_deform_only=False, bake_anim=False, path_mode="STRIP", embed_textures=False)
+        use_armature_deform_only=False, bake_anim=False, path_mode="STRIP", embed_textures=False, colors_type="LINEAR")
     return chemin
 
 
@@ -168,7 +171,8 @@ def lit_fbx(chemin: str | Path) -> dict:
         i = _enfants(e, indices)
         return x[np.array(i[0].props[0])] if i else x
     normales = couche(_un(geo, b"LayerElementNormal"), b"Normals", b"NormalsIndex", 3)
-    uv = couche(_un(geo, b"LayerElementUV"), b"UV", b"UVIndex", 2)
+    uv = {e.props[0]: couche(e, b"UV", b"UVIndex", 2).reshape(-1, 3, 2) for e in _enfants(geo, b"LayerElementUV")}
+    couleur = {e.props[0]: couche(e, b"Colors", b"ColorIndex", 4).reshape(-1, 3, 4) for e in _enfants(geo, b"LayerElementColor")}
     mat = np.array(_un(_un(geo, b"LayerElementMaterial"), b"Materials").props[0])
     poids, lien = {}, {}
     for o in objets.elems:
@@ -183,7 +187,8 @@ def lit_fbx(chemin: str | Path) -> dict:
         version=version, reglages={k: x[-1] for k, x in g.items() if x},
         os={nom(o): (nom(modeles[parent[i]]) if parent[i] else None, globale(i)) for i, o in modeles.items() if o.props[2] in (b"LimbNode", b"Root")},
         noeuds={nom(o): (o.props[2].decode(), globale(i)) for i, o in modeles.items() if o.props[2] not in (b"LimbNode", b"Root")},
-        v=v, t=t, n=normales.reshape(-1, 3, 3), uv=uv.reshape(-1, 3, 2), matiere=mat, matieres=[noms_mat[a] for a in ordre], poids=poids, lien=lien)
+        v=v, t=t, n=normales.reshape(-1, 3, 3), uv=uv[0], uv2=uv.get(1), couleur=couleur.get(0), matiere=mat,
+        matieres=[noms_mat[a] for a in ordre], poids=poids, lien=lien)
 
 
 def controle(chemin: str | Path, a: Assemblage, sq: Squelette, matieres: list[str]) -> dict:
@@ -217,9 +222,13 @@ def controle(chemin: str | Path, a: Assemblage, sq: Squelette, matieres: list[st
     for n, (_, m) in f["noeuds"].items():
         exige(np.abs(m - np.eye(4)).max() < 1e-6, f"le noeud {n} n'est pas neutre")
     exige(len(f["t"]) == len(a.t), f"{len(f['t'])} triangles au lieu de {len(a.t)}")
-    if len(f["t"]) == len(a.t):
+    complet = f["uv2"] is not None and f["couleur"] is not None
+    exige(complet, "micro-relief absent : il faut deux couches d'UV et des couleurs de sommet")
+    if complet and len(f["t"]) == len(a.t):
         exige(np.abs(f["v"][f["t"]] - a.v[a.t]).max() < 1e-3, "des sommets ont bougé")
         exige(np.abs(f["uv"] - a.uv[a.t]).max() < 1e-4, "des UV ont changé")
+        exige(np.abs(f["uv2"] - a.uv2[a.t]).max() < 1e-4, "des UV de micro-relief ont changé")
+        exige(np.abs(f["couleur"] - a.couleur[a.t]).max() < 1e-3, "des couleurs de sommet ont changé")
         angle = np.degrees(np.arccos(np.clip((f["n"] * a.n[a.t]).sum(-1), -1, 1)))
         exige(np.percentile(angle, 99.9) < 1.0, f"normales déviées de {np.percentile(angle, 99.9):.2f} degrés")
         exige([f["matieres"][k] for k in f["matiere"][:1]] == [matieres[a.matiere[0]]] and

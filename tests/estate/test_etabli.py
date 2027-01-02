@@ -239,6 +239,7 @@ class Played:
         """`grid` : des tirages arrondis à 1/grid : à 10, ils tombent souvent pile entre deux humeurs."""
         self.rng, self.g, self.steps, self.want = Random(seed), Game(RULES, seed=seed), [], []
         self.w, self.n, self.mine, self.done, self.edges = self.g.world, 0, {}, Counter(), Counter()
+        self.w.fact = lambda who, kind, what: None     # l'expérience se joue ailleurs : cette page n'a que l'établi, et son niveau ne bouge pas tout seul
         draw = self.w.rng.next
         self.draws = []
         self.w.rng.next = lambda: self.draws.append(int(draw() * grid) / grid if grid else draw()) or self.draws[-1]
@@ -375,7 +376,7 @@ class Played:
             "gold": w.gold[ME], "bag": dict(sorted((i, n) for (who, i), n in w.items.items() if who == ME and n)), "made": mine(g.workshop.made), "open": row and {k: v for k, v in row.items() if k != "id"}, "works": g.careful.left(ME),
             "fame": mine(g.careful.fame), "firsts": sorted(f for f, (who, _) in g.workshop.firsts.items() if who == ME), "esteem": mine(g.stalls.esteem), "swaps": self.city and g.stalls.left(ME, self.city),
             "known": sorted(mine(g.lost.known)), "tries": g.lost.left(ME), "notes": mine(g.lost.notes), "people": g.signs.people.get(ME, 0), "hung": g.signs.hung.get(ME), "fee": g.market.fee_bps(ME), "sold": g.market.sales(ME), "views": views,
-            "board": {oid: [r["qty"], self.why(r)] for oid, r in g.orders.open.items() if r["owner"] != ME}, "mine": {k: [r["qty"], w.gold["o:" + oid], w.count("o:" + oid, self.out(r))] for k, oid in self.mine.items() if (r := g.orders.open.get(oid))}}))
+            "board": {oid: [r["qty"], self.why(r)] for oid, r in g.orders.open.items() if r["owner"] != ME}, "mine": {k: [r["qty"], w.gold["m:" + oid], w.count("m:" + oid, self.out(r))] for k, oid in self.mine.items() if (r := g.orders.open.get(oid))}}))
 
     def why(self, row):
         return self.seen(self.g.orders._allowed, ME, row) or ""

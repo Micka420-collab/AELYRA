@@ -438,7 +438,7 @@ class OrderTest(Crafts):
     def test_an_item_order_waits_at_the_counter(self):
         gold = self.w.gold[A]
         oid = self.do(A, "order.seek", self.ITEM, 5, 14)
-        self.assertEqual((self.w.gold[A], self.w.gold["o:" + oid]), (gold - 5 * 14 - 1, 70))
+        self.assertEqual((self.w.gold[A], self.w.gold["m:" + oid]), (gold - 5 * 14 - 1, 70))
         self.assertEqual(self.g.bank.fortune(A), gold - 1, "l'or d'une commande compte toujours dans sa fortune")
         self.no(B, "order.fill", oid, 2, 14, text="Il manque")
         self.give(B, (self.ITEM, 9))
@@ -449,12 +449,12 @@ class OrderTest(Crafts):
         sold = self.w.gold[B]
         self.do(B, "order.fill", oid, 2, 14)
         self.assertEqual(self.w.gold[B] - sold, 28 - 1, "la part du port, arrondie au-dessus")
-        self.assertEqual((self.w.count(A, self.ITEM), self.w.count("o:" + oid, self.ITEM)), (0, 2), "rien ne tombe tout seul dans un sac")
+        self.assertEqual((self.w.count(A, self.ITEM), self.w.count("m:" + oid, self.ITEM)), (0, 2), "rien ne tombe tout seul dans un sac")
         self.assertEqual(self.do(A, "order.take", oid), {self.ITEM: 2})
         self.do(B, "order.fill", oid, 3, 14)
         self.no(B, "order.fill", oid, 1, 14, text="terminée")
         self.assertEqual(self.do(A, "order.take", oid), {self.ITEM: 3})
-        self.assertEqual((self.orders.open, self.orders.mine, self.w.gold["o:" + oid]), ({}, {}, 0))
+        self.assertEqual((self.orders.open, self.orders.mine, self.w.gold["m:" + oid]), ({}, {}, 0))
         self.no(A, "order.take", oid, text="terminée")
 
     def test_giving_up_or_waiting_too_long_returns_everything(self):
@@ -470,7 +470,7 @@ class OrderTest(Crafts):
                 self.no(B, "order.fill", oid, 1, 10, text="terminée")
             self.do(A, "order.take" if late else "order.cancel", oid)
             self.assertEqual(self.w.gold[A], gold - 10 - 1)
-            self.assertEqual(self.w.gold["o:" + oid], 0)
+            self.assertEqual(self.w.gold["m:" + oid], 0)
         self.assertEqual(self.w.count(A, self.ITEM), 2)
 
     def test_a_commission_uses_the_customers_materials(self):
@@ -605,6 +605,53 @@ class OrderTest(Crafts):
         self.assertEqual([x["id"] for x in self.orders.board(B)], [item], "une commande passée ne s'affiche plus")
         self.assertEqual(len(self.orders.ours(A)), 2, "mais elle attend toujours qu'on vienne la refermer")
 
+    def test_the_board_turns_page_by_page(self):
+        """Cent personnes peuvent commander le même jour : on lit une page, et on ne vérifie que ce qu'elle montre."""
+        rows, each = RULES.crafts["orders"]["board_rows"], RULES.crafts["orders"]["open_max"]
+        people, asked = ["c:client%d" % i for i in range(rows // each + 2)], ("tide_bath", "ore_fragment", "iron_suture_t1", "twin_knot", "noon_wax")
+        for who in people:
+            self.at(who, "city_orea")
+            self.w.levels[who] = 20
+            self.w.grant(who, 5000)
+            for item in asked:
+                self.w.advance(.5)
+                self.do(who, "order.seek", item, 1, 1)
+        seen, real = [], self.orders._allowed
+        self.orders._allowed = lambda who, row: seen.append(row) or real(who, row)
+        pages = [self.orders.board(B, None, n) for n in range(3)]
+        self.assertEqual([len(x) for x in pages], [rows, 2 * each, 0])
+        self.assertEqual(len(seen), rows + 2 * each, "une ligne montrée, une vérification")
+        ids = [x["id"] for page in pages for x in page]
+        self.assertEqual(ids, sorted(self.orders.open, key=lambda oid: (self.orders.open[oid]["until"], oid)), "tout, une seule fois, le plus pressé d'abord")
+        trades = {item: self.orders.trade({"item": item}) for item in asked}
+        self.assertEqual(trades, {"tide_bath": "alchemy", "ore_fragment": "goods", "iron_suture_t1": "forge", "twin_knot": "woodwork", "noon_wax": "cooking"})
+        for trade in {*trades.values()}:
+            mine = self.orders.board(B, trade) + self.orders.board(B, trade, 1)
+            self.assertEqual({x["item"] for x in mine}, {i for i in asked if trades[i] == trade})
+            self.assertEqual(len(mine), len(people) * sum(t == trade for t in trades.values()))
+        self.assertEqual(self.orders.board(B, "rien"), [])
+        first = {x["id"] for n in range(2) for x in self.orders.board(people[0], None, n)}
+        self.assertEqual({*ids} - first, {*self.orders.mine[people[0]]}, "ses propres commandes se lisent ailleurs")
+        for page in (-1, 1.0, "1", True):
+            with self.assertRaises(ValueError):
+                self.orders.board(B, None, page)
+        r = RULES.recipes["r_twin_knot"]
+        self.give(A, *((i["item_id"], i["qty"]) for i in r["inputs"]))
+        made = self.do(A, "order.make", "r_twin_knot", 1, 40)
+        self.assertIn(made, [x["id"] for x in self.orders.board(B, "woodwork")], "une façon se range avec les pièces de ce métier")
+
+    def test_a_named_order_finds_every_character(self):
+        """La personne choisie livre avec le personnage qu'elle veut : chacun voit que la commande l'attend, et personne d'autre n'apprend rien."""
+        self.orders.account = lambda who: "p:deux" if who in (B, "c:bob2") else who
+        self.at("c:bob2", "city_orea")
+        self.w.levels["c:bob2"] = 20
+        oid = self.do(A, "order.seek", self.ITEM, 1, 14, B)
+        for who, yours in ((B, True), ("c:bob2", True), (C, False)):
+            row = self.orders.board(who)[0]
+            self.assertEqual((row["yours"], row["why"]), (yours, "" if yours else "Cette commande attend quelqu’un d’autre"), who)
+        self.give("c:bob2", (self.ITEM, 1))
+        self.do("c:bob2", "order.fill", oid, 1, 14)
+
     def test_a_delivered_order_feeds_the_going_price(self):
         """Ce que les gens paient vraiment se lit aussi dans les commandes, et se commander à soi-même ne dit rien."""
         people = ["c:crieur%d" % i for i in range(2 * RULES.economy["course"]["min_pairs"])]
@@ -619,6 +666,38 @@ class OrderTest(Crafts):
         self.assertEqual(len(self.g.market.prices[self.ITEM]), len(people) // 2)
         self.g.market.quote(self.ITEM, 900, ("p:un", "p:un"))
         self.assertEqual(len(self.g.market.prices[self.ITEM]), len(people) // 2)
+
+    def test_two_people_cannot_erase_the_prices_of_others(self):
+        """Une ligne par paire de personnes : livrer pièce par pièce, ou se revendre la même dans les deux sens, ne chasse personne."""
+        self.test_a_delivered_order_feeds_the_going_price()
+        course, pairs, many = self.g.market.course(self.ITEM), len(self.g.market.prices[self.ITEM]), RULES.economy["course"]["keep"] + 5
+        self.w.grant(A, 5000)
+        self.give(B, (self.ITEM, many + 5))
+        oid = self.do(A, "order.seek", self.ITEM, many, 15)
+        for _ in range(many):
+            self.do(B, "order.fill", oid, 1, 15)
+        sale = self.do(B, "market.sell_item", self.ITEM, 1, 16)
+        self.do(A, "market.buy", sale, 16)
+        sale = self.do(A, "market.sell_item", self.ITEM, 1, 17)
+        self.do(B, "market.buy", sale, 17)
+        rows = self.g.market.prices[self.ITEM]
+        self.assertEqual((len(rows), rows[-1][1:]), (pairs + 1, (17, B, A)), "leur dernier prix, et un seul")
+        self.assertEqual((self.g.market.course(self.ITEM)["gold"], self.g.market.course(self.ITEM)["sales"]), (course["gold"], course["sales"] + 1))
+        for n in range(many):
+            self.w.apply(self.g.market.quote, self.ITEM, 20, ("p:%d" % n, "p:autre%d" % n))
+        self.assertEqual(len(self.g.market.prices[self.ITEM]), RULES.economy["course"]["keep"], "et la liste ne grossit pas sans fin")
+
+    def test_a_big_order_is_watched_like_a_big_sale(self):
+        """Toujours le même client pour de grosses sommes : la banque le signale, que l'on passe par une vente ou par une commande."""
+        item, ref = "ore_fragment", RULES.items["ore_fragment"]["npc_reference_gold"]
+        most, often = RULES.crafts["orders"]["qty_max"], RULES.economy["bank"]["watch"]["dear_sales"]
+        self.assertGreater(most * ref, RULES.economy["bank"]["transfer"]["long_above_gold"])
+        self.w.grant(A, 20000)
+        self.give(B, (item, most * often))
+        for n in range(often):
+            self.assertEqual(self.g.bank.signals(), [], "deux fois, ce peut être un bon client")
+            self.do(B, "order.fill", self.do(A, "order.seek", item, most, ref), most, ref)
+        self.assertEqual(self.g.bank.signals(), [{"who": B, "why": ["same_buyer"]}])
 
     def test_a_rare_piece_follows_the_rule_of_first_sales(self):
         """Comme au marché : deux pièces rares par semaine valent ce qu'elles valent, la troisième compte en entier."""
@@ -888,6 +967,7 @@ class CheckTest(unittest.TestCase):
             "s’achèterait au marchand": lambda raw: raw["crafts"]["stalls"]["cities"]["city_orea"]["requests"][0].update(ask={"heal_draught": 9}),
             "qui tient ce comptoir": lambda raw: raw["crafts"]["stalls"]["cities"]["city_orea"].update(npc="basile"),
             "gardent au moins la moitié du temps": lambda raw: raw["crafts"]["orders"].update(first_look_h=120),
+            "un tableau qui se lit": lambda raw: raw["crafts"]["orders"].update(board_rows=5000),
             "jamais pour deux complices": lambda raw: raw["crafts"]["signs"]["ranks"][0].update(people=2),
             "des journées qui restent courtes": lambda raw: raw["crafts"]["signs"]["ranks"][1].update(works=5),
             "créé à l’instant ne prouve rien": lambda raw: raw["crafts"]["signs"].update(customer_level=1),

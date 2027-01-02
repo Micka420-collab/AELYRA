@@ -240,6 +240,52 @@
   "tests": []
  },
  {
+  "id": "aelyra_armes_des_joueurs",
+  "name": "Armes des joueurs",
+  "category": "Weapons & Armor",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/docs/production/OBJETS.md",
+  "download": "https://github.com/Micka420-collab/AELYRA/tree/main/tools/objets",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": false,
+   "verified_at": null,
+   "proof": null,
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "FBX, un fichier par pièce qui bouge ; PNG ; JSON",
+  "resolution": "2048 px, couture des trempes 512 px",
+  "bytes": null,
+  "triangles": [
+   8000
+  ],
+  "materials": [
+   "Objet",
+   "Verre",
+   "Liquide"
+  ],
+  "engine": "UE 5.9, niveaux légers et collisions à créer à l’import",
+  "deps": [],
+  "use": "Les 42 armes de design/data/items.json, dix épées et sabres, huit haches, huit bâtons, huit cloches, huit arcs",
+  "notes": "Formes et matières calculées par les scripts de tools/objets, écrits avec l’aide de Claude. Aucune image ni aucun modèle généré, aucune texture de tiers. Les fichiers produits ne sont pas publiés.",
+  "budget": "6 000 triangles au plus, 8 000 pour les armes des cinq héros. Au-dessus de la cible provisoire de 3 000, pour les gros plans de la création du personnage, à confirmer après mesure.",
+  "validation": {
+   "status": "mesh_draft",
+   "note": "La Lame de Suture est finie. Les 41 autres se refabriquent avec les nouvelles matières. Ni importées ni vues en jeu ; revue humaine de ressemblance à faire."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "antique_katana_01",
   "name": "Antique Katana 01",
   "category": "Weapons & Armor",

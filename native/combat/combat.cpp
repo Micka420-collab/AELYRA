@@ -97,7 +97,7 @@ void Combat::withdraw(int uid) {
     if (!gone || gone->gone) return;
     gone->gone = true;
     if (!gone->alive) return;  // tombée avant de sortir : plus personne ne la relève
-    gone->alive = gone->acting = gone->dashing = false;
+    gone->alive = gone->acting = gone->dashing = gone->landing = false;
     gone->statuses.clear();
     gone->echoes.clear();
     gone->wounds.clear();
@@ -118,7 +118,7 @@ bool Combat::release(int uid) {
     for (auto& z : zones) if (z.source == uid) return false;
     for (auto& o : units) {
         if (!o->alive) continue;
-        if (o->owner == uid || (o->acting && o->action.target == uid)) return false;
+        if (o->owner == uid || ((o->acting || o->landing) && o->action.target == uid)) return false;
         for (auto& s : o->statuses) if (s.source == uid) return false;
         for (auto& r : o->echoes) if (r.uid == uid) return false;
         for (auto& w : o->wounds) if (w.source == uid) return false;
@@ -291,7 +291,7 @@ void Combat::stand(Unit& u, Unit& t, double ratio) {
     t.alive = true;
     t.hp = t.hp_max * ratio;
     t.statuses.clear();
-    t.acting = t.dashing = false;
+    t.acting = t.dashing = t.landing = false;
     t.busy_until = now();
     emit("revive", t.uid).by = u.uid;
 }
@@ -313,6 +313,7 @@ const char* Combat::ready(const Unit& u, const std::string& id) const {
     if (u.endurance < ab->cost) return "endurance";
     if (u.gauge < ab->gauge_cost) return "jauge";
     if (ab->needs_guard && now() - u.guarded_at > c_.guard_recent) return "garde nécessaire";
+    if (ab->needs_echo && echoes(u).empty()) return "aucun écho";
     if (u.has(St::Root)) for (auto& e : ab->effects) if (e.type == Fx::Dash || e.type == Fx::Leap) return "entravé";
     return nullptr;
 }
@@ -347,7 +348,11 @@ Result Combat::begin(Unit& u, const std::string& id, int target_uid, const Vec* 
             if (line_of_sight && !line_of_sight(u, *target)) return {false, "cible masquée"};
         }
         face(u, target->x - u.x, target->y - u.y);
-        if (!a.has_point) { a.has_point = true; a.px = target->x; a.py = target->y; }
+        if (!a.has_point || ab->shape == Shape::Line) {  // une ligne vise la cible choisie, d'où que soit venu le lieu
+            a.has_point = true;
+            a.px = target->x;
+            a.py = target->y;
+        }
     } else if (a.has_point) {
         face(u, a.px - u.x, a.py - u.y);
     }
@@ -398,9 +403,27 @@ void Combat::cancel(Unit& u, bool lock) {
         cd = std::max(cd, now() + wait);
     }
     u.acting = false;
+    u.landing = false;  // étourdi, ébranlé ou projeté en l'air : on retombe sans frapper
 }
 
 // ---------------------------------------------------------------- résolution
+
+std::vector<Unit*> Combat::echoes(const Unit& u) const {
+    std::vector<Unit*> out;
+    for (auto& o : units) if (o->alive && o->owner == u.uid) out.push_back(o.get());
+    return out;
+}
+
+// La ligne d'un joueur part de là où il est, vers le lieu choisi au début du geste. Celle d'une créature est une marque au
+// sol : elle ne tourne jamais après l'annonce.
+void Combat::aim(const Unit& u, Action& a) const {
+    if (u.role != Role::Player || a.ability->shape != Shape::Line || !a.has_point) return;
+    const double vx = a.px - u.x, vy = a.py - u.y;
+    if (std::sqrt(vx * vx + vy * vy) <= u.stats.radius) return;  // arrivé sur le lieu visé, il garde la direction du départ
+    const Vec d = unit_vector(vx, vy);
+    a.dx = d.first;
+    a.dy = d.second;
+}
 
 std::vector<Unit*> Combat::reach(Unit& u, const Action& a) {
     const Ability& ab = *a.ability;
@@ -452,10 +475,15 @@ std::vector<Unit*> Combat::reach(Unit& u, const Action& a) {
     return hit;
 }
 
-void Combat::resolve(Unit& u, const Action& a) {
+void Combat::resolve(Unit& u, Action a) {
     const Ability& ab = *a.ability;
-    std::vector<Unit*> targets = reach(u, a);
-    if (targets.empty() && ab.shape == Shape::Target && u.role == Role::Player) {
+    aim(u, a);
+    const Effect* leap = nullptr;
+    for (auto& e : ab.effects) if (e.lands && !leap) leap = &e;
+    std::vector<Unit*> targets;
+    if (!leap) targets = reach(u, a);
+    const bool idle = (ab.shape == Shape::Target && targets.empty()) || (ab.needs_echo && echoes(u).empty());
+    if (idle && u.role == Role::Player) {
         u.busy_until = now() + .2;
         emit("fizzle", u.uid).id = ab.id;
         return;
@@ -469,6 +497,27 @@ void Combat::resolve(Unit& u, const Action& a) {
     ev.amount = double(targets.size());
     ev.flag = a.chained;
     u.history[ab.id] = now();
+    if (!leap) return blow(u, a, targets);
+    effect(u, a, *leap, targets, 0, true);  // le coup attend la fin du bond
+    u.action = std::move(a);
+    u.landing = true;
+}
+
+// Le bond est fini : le coup part de là où il finit vraiment, même raccourci par un mur ou le bord de l'arène.
+void Combat::land(Unit& u) {
+    u.landing = u.dashing = false;
+    Action a = u.action;
+    a.px = u.x;
+    a.py = u.y;
+    std::vector<Unit*> targets = reach(u, a);
+    Event& ev = emit("land", u.uid);
+    ev.id = a.ability->id;
+    ev.amount = double(targets.size());
+    blow(u, a, targets);
+}
+
+void Combat::blow(Unit& u, const Action& a, const std::vector<Unit*>& targets) {
+    const Ability& ab = *a.ability;
     bool hostile = ab.shape != Shape::Ally && ab.shape != Shape::AlliesAround && ab.shape != Shape::Self;
     double dealt = 0;
     Unit* first = nullptr;
@@ -497,7 +546,7 @@ void Combat::resolve(Unit& u, const Action& a) {
         u.gauge += ab.gauge_gain;
     }
     u.gauge = std::min(u.stats.gauge_max, u.gauge);
-    for (auto& e : ab.effects) effect(u, a, e, targets, dealt, hostile);
+    for (auto& e : ab.effects) if (!e.lands) effect(u, a, e, targets, dealt, hostile);
     after(u, a, first ? first : targets.empty() ? nullptr : targets[0], dealt);
 }
 
@@ -540,8 +589,11 @@ void Combat::effect(Unit& u, const Action& a, const Effect& e, const std::vector
             break;
         }
         case Fx::Leap: {
-            Vec d = unit_vector(a.px - u.x, a.py - u.y);
-            dash(u, d.first, d.second, std::max(0.0, distance(a.px, a.py, u.x, u.y) - 1), .25);
+            // Sur une cible, on retombe à son contact, jamais dedans. Sur un lieu, on retombe dessus.
+            const Vec d = unit_vector(a.px - u.x, a.py - u.y);
+            const Unit* target = find(a.target);
+            const double stop = target ? u.stats.radius + target->stats.radius + .3 : 0;
+            dash(u, d.first, d.second, std::max(0.0, distance(a.px, a.py, u.x, u.y) - stop), .25, e.lands);
             break;
         }
         case Fx::Zone: {
@@ -551,11 +603,9 @@ void Combat::effect(Unit& u, const Action& a, const Effect& e, const std::vector
         }
         case Fx::Summon: summon(u, e); break;
         case Fx::Detonate: {
-            std::vector<Unit*> echoes;
-            for (auto& o : units) if (o->alive && o->owner == u.uid) echoes.push_back(o.get());
-            for (Unit* echo : echoes) {
+            for (Unit* echo : echoes(u)) {
                 emit("burst", echo->uid).amount = e.radius;
-                for (Unit* f : foes(u)) if (gap(*echo, *f) - f->stats.radius <= e.radius) damage(u, *f, u.power * e.pct / 100, "echo", false, a.ability->id);
+                for (Unit* f : foes(u)) if (gap(*echo, *f) - f->stats.radius <= e.radius && clear(echo->x, echo->y, *echo, *f)) damage(u, *f, u.power * e.pct / 100, "echo", false, a.ability->id);
                 die(*echo, nullptr);
             }
             break;
@@ -565,9 +615,9 @@ void Combat::effect(Unit& u, const Action& a, const Effect& e, const std::vector
 }
 
 void Combat::summon(Unit& u, const Effect& e) {
-    std::vector<Unit*> mine;
-    for (auto& o : units) if (o->alive && o->owner == u.uid) mine.push_back(o.get());
-    if (int(mine.size()) >= e.max && !mine.empty()) die(*mine[0], nullptr);
+    std::vector<Unit*> mine = echoes(u);
+    if (int(mine.size()) >= e.max && !mine.empty())  // le plus près de sa fin s'en va ; à égalité, le plus ancien
+        die(**std::min_element(mine.begin(), mine.end(), [](const Unit* a, const Unit* b) { return a->expires < b->expires; }), nullptr);
     double bonus = 1;
     for (size_t i = 0; i < corpses_.size(); ++i) {
         if (distance(corpses_[i].x, corpses_[i].y, u.x, u.y) <= e.corpse_range) {
@@ -868,19 +918,21 @@ void Combat::add_status(Unit& u, Unit& t, St kind, double value, double duration
     t.statuses.push_back(row);
 }
 
-void Combat::dash(Unit& u, double dx, double dy, double dist, double duration) {
-    if (dist <= 0 || (dx == 0 && dy == 0)) return;
+// `still` : un bond de longueur nulle dure autant qu'un autre.
+void Combat::dash(Unit& u, double dx, double dy, double dist, double duration, bool still) {
+    if (!still && (dist <= 0 || (dx == 0 && dy == 0))) return;
     u.dashing = true;
     u.dash_x = dx * dist / duration;
     u.dash_y = dy * dist / duration;
     u.dash_until = now() + duration;
+    u.dash_left = duration;
 }
 
 void Combat::die(Unit& t, Unit* killer) {
     if (!t.alive) return;
     t.alive = false;
     t.hp = 0;
-    t.acting = t.dashing = false;
+    t.acting = t.dashing = t.landing = false;
     t.statuses.clear();
     t.wounds.clear();
     t.shield = 0;
@@ -1004,15 +1056,20 @@ void Combat::think(Unit& u) {
 // ---------------------------------------------------------------- pas de simulation
 
 void Combat::advance(Unit& u) {
-    if (u.driven) {
-        if (u.dashing && now() + dt_ >= u.dash_until - 1e-9) u.dashing = false;
-        return;
+    // On compte le trajet, pas l'heure : un élan demandé entre deux pas dure autant qu'un élan né pendant un pas.
+    const bool rushing = u.dashing;
+    if (rushing) {
+        if (u.dash_left > 1e-9) {
+            if (!u.driven) {
+                u.x += u.dash_x * dt_;
+                u.y += u.dash_y * dt_;
+            }
+            u.dash_left -= dt_;
+        }
+        if (u.dash_left <= 1e-9 && !u.landing) u.dashing = false;
     }
-    if (u.dashing) {
-        u.x += u.dash_x * dt_;
-        u.y += u.dash_y * dt_;
-        if (now() + dt_ >= u.dash_until - 1e-9) u.dashing = false;
-    } else if (!(u.has(St::Stun) || u.has(St::Root) || now() < u.staggered_until)) {
+    if (u.driven) return;
+    if (!rushing && !(u.has(St::Stun) || u.has(St::Root) || now() < u.staggered_until)) {
         double speed = u.stats.speed * (1 - std::min(c_.cap_slow, u.value(St::Slow))) * (1 + u.value(St::Speed));
         if (u.acting) speed *= c_.cast_move;
         if (u.wx != 0 || u.wy != 0) {
@@ -1105,7 +1162,7 @@ void Combat::tick_zones() {
                 if (friendly(source, u) && (e.heal_pct != 0 || !hurts(source, u))) {
                     // Un sol qui soigne les siens ne les blesse jamais, même dégâts alliés activés.
                     if (e.heal_pct != 0 && u.role == Role::Player) heal(source, u, source.power * e.heal_pct / 100);
-                } else if (hurts(source, u) && !u.has(St::Invulnerable)) {
+                } else if (hurts(source, u) && !u.has(St::Invulnerable) && !u.has(St::Airborne)) {
                     if (e.damage_pct != 0) damage(source, u, source.power * e.damage_pct / 100, z.affinity, false, "zone");
                     if (e.status != St::None) add_status(source, u, e.status, e.status_value, e.status_duration);
                 }
@@ -1122,6 +1179,7 @@ void Combat::tick_zones() {
 void Combat::step() {
     ++tick;
     size_t n = units.size();
+    for (size_t i = 0; i < n; ++i) if (units[i]->landing && units[i]->dash_left <= 1e-9) land(*units[i]);  // avant que les créatures agissent
     for (size_t i = 0; i < n; ++i) if (units[i]->alive && units[i]->role != Role::Player) think(*units[i]);
     n = units.size();
     for (size_t i = 0; i < n; ++i) {

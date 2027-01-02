@@ -892,6 +892,40 @@ class WholeTest(unittest.TestCase):
         self.assertTrue(p.alive)
         self.assertEqual((p.trame, p.cooldowns, p.hp_max), (woven, kept, sheet["hp"]))
 
+    def test_a_leap_wakes_its_point_where_it_lands(self):
+        """« Le Pas du Titan » enracine autour de l'endroit où l'on se pose, à cet instant, et jamais si le bond est coupé en l'air."""
+        for cut in (False, True):
+            f, p, c = stage("axe", level=24, at=7, talents=traces.DEEP[2])
+            near = f.add_creature(REF.creature("ash_maw"), 7, 3)        # à portée de l'arrivée, et loin du départ
+            behind = f.add_creature(REF.creature("ash_maw"), -2, 0)     # à portée du départ seulement
+            for beast in (near, behind):
+                beast.stats["abilities"], beast.stats["speed"] = {}, 0
+            self.assertEqual(f.cast(p.uid, "ab_axe_4", c.uid), (True, "ok"))
+            while not p.landing:
+                f.step()
+            self.assertEqual((kinds(f.events, "stitch"), c.has("root"), p.shield), ([], False, 0), "rien avant d'être retombé")
+            if cut:
+                f._status(c, p, "stun", 1, 1)
+            out = run(f, .5)
+            woken = [e["node"] for e in kinds(out, "stitch")]
+            self.assertEqual("axe_slide_10" in woken, not cut)
+            self.assertEqual([b.has("root") for b in (c, near, behind)], [not cut, not cut, False])
+            self.assertEqual(p.shield > 0, not cut)
+            self.assertEqual("axe_slide_10" in p.cooldowns, not cut, "un bond coupé ne met pas le point en attente")
+
+    def test_an_offering_without_an_echo_heals_nobody(self):
+        """« Veillée » soigne quand on offre ses échos : sans écho, la technique est refusée, et le point se tait."""
+        f, p, c = stage("necromancer", level=24, at=9, talents=traces.DEEP[2])
+        p.hp = 1.0
+        self.assertEqual(f.cast(p.uid, "ab_bell_7"), (False, "aucun écho"))
+        run(f, 1)
+        self.assertEqual((p.hp, kinds(f.events, "stitch")), (1.0, []))
+        f._summon(p, next(e for a in p.stats["abilities"].values() for e in a["effects"] if e["type"] == "summon"))
+        self.assertEqual(f.cast(p.uid, "ab_bell_7"), (True, "ok"))
+        out = run(f, 1)
+        self.assertIn("necromancer_seam_3", [e["node"] for e in kinds(out, "stitch")])
+        self.assertGreater(p.hp, 1)
+
     def test_disorderly_clients_with_random_trees(self):
         """Chaque arbre tiré au hasard tient dans un combat en désordre : ni erreur, ni nombre impossible."""
         rows = traces.drawn(REF, 8, 12)

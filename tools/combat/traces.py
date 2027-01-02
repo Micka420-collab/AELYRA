@@ -74,15 +74,15 @@ DEEP = ("3312121211211100000000000000001", "00000000003312121211211100000001", "
 FIVE = ("blade", "axe", "staff", "necromancer", "bow")
 # Ensemble, ces combats réveillent chaque point qui attend un moment, et chaque condition des deux côtés : test_talents.py le vérifie.
 CASES += [
-    dict(id="sewn_fog", seed=1177, arena=14, seconds=25, skill=.2, versus="all", sewn=(2, 0, 1, 2, 0),
+    dict(id="sewn_fog", seed=19, arena=14, seconds=25, skill=.2, versus="all", sewn=(2, 0, 1, 2, 0),
          party=[(c, 24, "common") for c in FIVE], spawn=[("hard_fog", 4)]),
     dict(id="sewn_brawl", seed=910, arena=14, seconds=25, skill=.2, versus="all", sewn=(0, 1, 2, 0, 1),
          party=[(c, 24, "epic") for c in FIVE], spawn=[("plate_breaker", 1), ("scab_crawler", 1), ("wrath_mask", 2)]),
-    dict(id="sewn_scribes", seed=2, arena=14, seconds=25, skill=.2, versus="all", sewn=(1, 2, 0, 1, 2),
+    dict(id="sewn_scribes", seed=32, arena=14, seconds=25, skill=.2, versus="all", sewn=(1, 2, 0, 1, 2),
          party=[(c, 24, "common") for c in FIVE], spawn=[("plate_breaker", 1), ("pod_spitter", 1), ("erased_scribe", 4)]),
     dict(id="sewn_door", seed=989, arena=17, seconds=35, skill=.6, sewn=(1, 1, 1),
          party=[(c, 24, "common") for c in ("staff", "necromancer", "axe")], spawn=[("first_knock", 1), ("hard_fog", 1), ("stray_mask", 2)]),
-    dict(id="sewn_echo", seed=15, arena=14, seconds=25, skill=.6, sewn=(2, 2, 2),
+    dict(id="sewn_echo", seed=27, arena=14, seconds=25, skill=.6, sewn=(2, 2, 2),
          party=[(c, 24, "rare") for c in ("axe", "bow", "necromancer")], spawn=[("beacon_echo", 1), ("ash_maw", 3), ("borrowed_voice", 2)]),
 ]
 OPS = ("move", "cast", "dodge", "potion")

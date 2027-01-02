@@ -196,6 +196,6 @@ class Montage:
 
     def assemble(self):
         from personnages.assemblage import assemble
-        a = assemble(self.poses, [self.jeu], self.sq.noms)
+        a = assemble(self.poses, [self.jeu], self.sq.noms, sans_micro={p.nom for p in self.poses})
         # les passagers sont posés à des tailles différentes : leurs normales reprennent leur longueur
         return replace(a, n=unitaire(a.n))

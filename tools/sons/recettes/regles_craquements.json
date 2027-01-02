@@ -1,0 +1,79 @@
+{
+ "craquement_plancher": {
+  "n": 11,
+  "duree": [
+   0.2,
+   1.15
+  ],
+  "attendu": [
+   "animal"
+  ],
+  "depart_ms": 250
+ },
+ "craquement_bois": {
+  "n": 7,
+  "duree": [
+   0.5,
+   1.15
+  ],
+  "attendu": [
+   "animal"
+  ],
+  "depart_ms": 250
+ },
+ "craquement_charpente": {
+  "n": 5,
+  "duree": [
+   0.6,
+   2.4
+  ],
+  "attendu": [
+   "animal"
+  ],
+  "depart_ms": 500
+ },
+ "tension": {
+  "n": 5,
+  "duree": [
+   0.9,
+   1.7
+  ],
+  "attendu": [
+   "animal"
+  ],
+  "depart_ms": 500
+ },
+ "chaise_grince": {
+  "n": 3,
+  "duree": [
+   0.2,
+   0.65
+  ],
+  "attendu": [
+   "animal"
+  ],
+  "depart_ms": 250
+ },
+ "porte_grince": {
+  "n": 5,
+  "duree": [
+   0.85,
+   2.0
+  ],
+  "attendu": [
+   "animal"
+  ],
+  "depart_ms": 1200
+ },
+ "arbre": {
+  "n": 3,
+  "duree": [
+   0.3,
+   0.8
+  ],
+  "attendu": [
+   "animal"
+  ],
+  "depart_ms": 250
+ }
+}

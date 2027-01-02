@@ -136,9 +136,9 @@ def reporte(a: Assemblage, source, t, gonfle=0.0) -> tuple[Assemblage, dict]:
     """
     s = a.t[source]
     morceau = _morceaux(a, source)
-    pv, pn, pu = a.v[s], a.n[s], a.uv[s]
+    pv, pn, pu, pf = a.v[s], a.n[s], a.uv[s], a.uv2[s]
     qui, b = _seme(a, s, 0.6)
-    sp, sn, su = ((x[qui] * b[..., None]).sum(1) for x in (pv, pn, pu))
+    sp, sn, su, sf = ((x[qui] * b[..., None]).sum(1) for x in (pv, pn, pu, pf))
     sn = unitaire(sn)
     fn = np.cross(a.v[t[:, 1]] - a.v[t[:, 0]], a.v[t[:, 2]] - a.v[t[:, 0]])
     aire = np.linalg.norm(fn, axis=1)
@@ -158,12 +158,12 @@ def reporte(a: Assemblage, source, t, gonfle=0.0) -> tuple[Assemblage, dict]:
     sort = np.maximum(compte(creux * aire), 0) / np.maximum(compte(aire), 1e-12)
     # un sens et une densité par morceau : une pièce reflétée a ses textures à l'envers, c'est voulu
     au, a3 = np.bincount(morceau, _sens(pu)), np.bincount(morceau, _aire2(pv))
-    uv = np.empty((len(t), 3, 2))
+    uv, fin, dessous = np.empty((len(t), 3, 2)), np.empty((len(t), 3, 2)), np.empty((len(t), 3), int)
     for m in np.unique(choix):
         ici = np.nonzero(choix == m)[0]
         g = np.nonzero(morceau[qui] == m)[0]
         _, k = cKDTree(sp[g]).query(a.v[t[ici]].reshape(-1, 3))
-        uv[ici] = su[g[k]].reshape(-1, 3, 2)
+        uv[ici], fin[ici], dessous[ici] = su[g[k]].reshape(-1, 3, 2), sf[g[k]].reshape(-1, 3, 2), qui[g[k]].reshape(-1, 3)
     densite = _sens(uv) / np.maximum(_aire2(a.v[t]), 1e-12) / (au / np.maximum(a3, 1e-12))[choix]
     mous = np.nonzero(densite < MOLLE)[0]
     for i in mous:
@@ -175,20 +175,22 @@ def reporte(a: Assemblage, source, t, gonfle=0.0) -> tuple[Assemblage, dict]:
             c = np.array([(-1, -1), (1, 0), (0, 1)]) / 3
         c = np.column_stack([-c.sum(1), c])
         c = 1 / 3 + c * min(0.25, 0.3 / max(float(-c.min()), 1e-9))
-        uv[i] = c @ pu[q]
+        uv[i], fin[i], dessous[i] = c @ pu[q], c @ pf[q], q
     uv = np.clip(uv, 0, 1)
     cle = np.column_stack([t.ravel(), np.round(uv.reshape(-1, 2) * 1e6).astype(np.int64)])
     _, premier, inv = np.unique(cle, axis=0, return_index=True, return_inverse=True)
     o = t.ravel()[premier]
     p = a.piece[source[0]], a.matiere[source[0]], a.zone[source[0]]
     plein = lambda x: np.full(len(t), x)
-    return replace(a, v=a.v[o] + a.n[o] * np.minimum(sort[o], gonfle)[:, None], n=a.n[o], uv=uv.reshape(-1, 2)[premier], os=a.os[o], w=a.w[o], t=inv.reshape(-1, 3), piece=plein(p[0]), matiere=plein(p[1]), zone=plein(p[2])), \
+    # la couleur vient d'un seul sommet de la face du dessous : juste tant qu'elle est la même sur toute une pièce
+    return replace(a, v=a.v[o] + a.n[o] * np.minimum(sort[o], gonfle)[:, None], n=a.n[o], uv=uv.reshape(-1, 2)[premier], os=a.os[o], w=a.w[o], t=inv.reshape(-1, 3), piece=plein(p[0]), matiere=plein(p[1]), zone=plein(p[2]),
+                   uv2=fin.reshape(-1, 2)[premier], couleur=a.couleur[s[dessous.ravel()[premier], 0]]), \
         dict(triangles=len(t), ecrases=len(mous), morceaux=int(vote.shape[1]))
 
 
 def _colle(l: list[Assemblage]) -> Assemblage:
     dec = np.cumsum([0] + [len(x.v) for x in l])
-    c = {k: np.concatenate([getattr(x, k) for x in l]) for k in ("v", "n", "uv", "os", "w", "piece", "matiere", "zone")}
+    c = {k: np.concatenate([getattr(x, k) for x in l]) for k in ("v", "n", "uv", "uv2", "couleur", "os", "w", "piece", "matiere", "zone")}
     return replace(l[0], t=np.concatenate([x.t + d for x, d in zip(l, dec)]), **c)
 
 

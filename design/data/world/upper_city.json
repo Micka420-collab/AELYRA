@@ -22,7 +22,7 @@
       ]},
     {"id": "north_terraces", "name": "Les Terrasses du Large", "zone": "orea_heights", "p": ["rim", 250, 110], "r_m": 200,
       "pieces": [
-        {"part": "palace", "at": ["rim", 385, 190], "face": "sea", "size_m": [62, 26, 36], "z": 388}
+        {"part": "palace", "at": ["rim", 385, 172], "face": "sea", "size_m": [62, 26, 58], "z": 412.5}
       ],
       "terraces": [
         {"s": [171, 304], "access_s": 262, "levels": [
@@ -36,16 +36,15 @@
           {"d": 130, "depth": 44, "stair_s": 110, "rows": [{"at": 9, "style": "noble"}, {"at": 27, "style": "noble"}]}
         ]},
         {"s": [334, 425], "access_s": 344, "levels": [
-          {"d": 88, "depth": 34, "rows": [{"at": 7, "style": "merchant"}]},
-          {"d": 122, "depth": 46, "stair_s": 380, "rows": [{"at": 8, "style": "noble"}]},
-          {"d": 168, "depth": 37, "z": 388, "stair_s": 405, "rows": []}
+          {"d": 66, "depth": 28, "rows": [{"at": 7, "style": "merchant"}]},
+          {"d": 97, "depth": 34, "stair_s": 380, "rows": [{"at": 8, "style": "noble"}]}
         ]}
       ]},
     {"id": "rim_halls", "name": "Les Halles du Rebord", "zone": "orea_heights", "p": ["rim", 285, 14], "r_m": 180,
       "pieces": [
-        {"part": "hall", "at": ["rim", 288, 17], "face": "sea", "size_m": [108, 32, 50], "variant": 2, "z": 195.5},
-        {"part": "hall", "at": ["rim", 398, 15], "face": "sea", "size_m": [66, 26, 32], "variant": 2, "z": 197.5},
-        {"part": "hall", "at": ["rim", 118, 14], "face": "sea", "size_m": [60, 24, 30], "variant": 2, "z": 186}
+        {"part": "hall", "at": ["rim", 288, 17], "face": "sea", "size_m": [108, 32, 50], "variant": 2, "z": 231},
+        {"part": "hall", "at": ["rim", 398, 15], "face": "sea", "size_m": [66, 26, 32], "variant": 2, "z": 254},
+        {"part": "hall", "at": ["rim", 118, 14], "face": "sea", "size_m": [60, 24, 30], "variant": 2, "z": 195.5}
       ],
       "trees": [
         {"plant": "tide_maple", "at": ["rim", 222, 9], "scale": 2.0},

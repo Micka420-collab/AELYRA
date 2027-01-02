@@ -12,7 +12,7 @@ ROAD = "star_ridge"
 
 def state(p):
     g, now = p.game, marche.state(p.game)
-    return {**{k: now[k] for k in ("or", "sac", "ville", "conclues", "bourse", "ecurie", "etal", "metiers", "envoi")}, "attendues": partie.purse(p)["ventes"], "animaux": sorted(a["id"] for a in now["animaux"]),
+    return {**{k: now[k] for k in ("or", "niveau", "sac", "ville", "conclues", "bourse", "ecurie", "etal", "metiers", "envoi")}, "attendues": partie.purse(p)["ventes"], "animaux": sorted(a["id"] for a in now["animaux"]),
             "ventes": [[lid, r.get("item") or r["animal"], r.get("qty", 1), r["price"], r["owner"][2:], r["city"], g.cities.courier(partie.ME, r) if now["ville"] else None, g.market.held(lid) if r["owner"] == partie.ME else g.market.held(lid, partie.ME)] for lid, r in g.market.open.items()]}
 
 
@@ -158,6 +158,7 @@ class Marche(unittest.TestCase):
         def beginner():
             p = real()
             p.game.world.levels[me] = 1
+            p.game.evolution.points.pop(me, None)          # sans ses points, sinon la première recette lui rend son niveau
             free, *held = [a for a in p.game.herd.animals.values() if a.owner == me and a.listed is None]
             held[0].pregnancy, held[1].gear, held[2].bound = {}, {r["slot"]: k for k, r in list(p.game.world.rules.gear.items())[:1]}, True
             return p
@@ -167,7 +168,10 @@ class Marche(unittest.TestCase):
         world = beginner()
         with mock.patch.object(partie, "shared", lambda: world), mock.patch.object(partie, "build", beginner):
             parite.compare(self, "marche", steps, state, facts=EVENTS)
-            met = {a["raison"] for a in parite.replay("marche", steps)}
+            answers = parite.replay("marche", steps)
+        met = {a["raison"] for a in answers}
+        self.assertEqual(answers[0]["etat"]["niveau"], 1)
+        self.assertGreater(answers[-1]["etat"]["niveau"], 1, "chaque première recette rapporte des points, et la page suit le serveur")
         for reason in ("Attends d’abord la naissance", "Retire d’abord son équipement et son apparence", "Il t’a suivi dans l’histoire : il ne se vend pas", "Cet animal est en vente",
                        "Cette vente est terminée", "Recette inconnue", "Niveau insuffisant pour cette recette", "Ton métier n’est pas assez avancé"):
             self.assertIn(reason, met)

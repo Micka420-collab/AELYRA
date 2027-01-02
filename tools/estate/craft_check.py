@@ -173,7 +173,7 @@ def problems(rules):
 
     # Les commandes, les enseignes et les procédés perdus
     o, signs = c["orders"], c["signs"]
-    ok(1 <= o["open_max"] <= 20 and 1 <= o["days"] <= 30, "commandes : peu, et pas pour toujours")
+    ok(1 <= o["open_max"] <= 20 and 1 <= o["days"] <= 30 and 10 <= o["board_rows"] <= 100, "commandes : peu, pas pour toujours, et un tableau qui se lit")
     ok(0 < o["first_look_h"] <= 12 * o["days"], "commandes : la personne choisie a de l’avance, et les autres gardent au moins la moitié du temps")
     ok([r["people"] for r in signs["ranks"]] == sorted({r["people"] for r in signs["ranks"]}) and signs["ranks"][0]["people"] >= 3, "enseignes : des rangs dans l’ordre, et jamais pour deux complices")
     ok(len({r["name"] for r in signs["ranks"]}) == len(signs["ranks"]) and w["per_day"] + sum(r.get("works", 0) for r in signs["ranks"]) <= 12, "enseignes : des noms différents, et des journées qui restent courtes")

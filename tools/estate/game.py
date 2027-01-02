@@ -15,6 +15,7 @@ from .barter import Barter
 from .belt import Belt
 from .careful import Careful
 from .cities import Cities
+from .evolution import Evolution
 from .expedition import Expeditions
 from .falls import Falls
 from .feast import Feast
@@ -24,11 +25,13 @@ from .guild import Guilds
 from .herd import Herd
 from .housing import Estates
 from .hunt import Hunt
+from .keepsakes import Keepsakes
 from .kitchen import Kitchen
 from .lost import Lost
 from .market import Market
 from .missions import Missions
 from .orders import Orders
+from .outfits import Outfits
 from .rarity import Tides, Trails, Wardrobe
 from .signs import Signs
 from .stalls import Stalls
@@ -49,6 +52,8 @@ COMMANDS = {
     "estate.buy": ("estates", "buy", "s/n"), "estate.upgrade": ("estates", "upgrade", "s/n"), "estate.room": ("estates", "add_room", "ss"),
     "estate.sell": ("estates", "sell", "s"), "estate.style": ("estates", "style", "ssss"), "estate.furnish": ("estates", "furnish", "ssl"),
     "estate.access": ("estates", "set_access", "ss"), "estate.friend": ("estates", "set_friend", "ssb"),
+    "home.show": ("keepsakes", "show", "ssl"), "home.name": ("keepsakes", "rename", "so"), "home.sign": ("keepsakes", "sign", "ss"),
+    "home.erase": ("keepsakes", "erase", "ss"), "home.notch": ("keepsakes", "notch", "s"),
     "guild.create": ("guilds", "create", "s"), "guild.invite": ("guilds", "invite", "s"), "guild.accept": ("guilds", "accept", "s"),
     "guild.leave": ("guilds", "leave", ""), "guild.kick": ("guilds", "kick", "s"), "guild.promote": ("guilds", "promote", "ss"),
     "guild.disband": ("guilds", "disband", ""), "guild.deposit_gold": ("guilds", "deposit_gold", "i"), "guild.deposit_item": ("guilds", "deposit_item", "si"),
@@ -83,6 +88,9 @@ COMMANDS = {
     "trail.claim": ("trails", "claim", "s"),
     "voice.set": ("voice", "set_voice", "bb"), "voice.mute": ("voice", "set_mute", "sb"), "voice.block": ("voice", "set_block", "sb"),
     "voice.talk": ("voice", "talk", "s"), "voice.hush": ("voice", "hush", ""), "voice.report": ("voice", "report", "s"),
+    "outfit.wear": ("outfits", "wear", "ss"), "outfit.remove": ("outfits", "remove", ""), "outfit.open": ("outfits", "open", "s"),
+    "outfit.sew": ("outfits", "sew", "si"), "outfit.mend": ("outfits", "mend", "si"), "outfit.tier": ("evolution", "wear_tier", "s"),
+    "title.wear": ("evolution", "wear_title", "o"), "look.show": ("evolution", "show", "sb"),
 }
 CHECKS = {
     "s": lambda v: type(v) is str and 0 < len(v) <= 80, "i": lambda v: type(v) is int and abs(v) <= MAX_AMOUNT, "b": lambda v: type(v) is bool,
@@ -139,21 +147,27 @@ class Game:
         self.wardrobe = Wardrobe(self.world, self.herd)
         self.trails = Trails(self.world, self.herd, secret)
         self.voice = Voice(self.world, self.truces)
+        self.keepsakes = Keepsakes(self.world, self.estates, self.expeditions, self.trails)
         self.bank = Bank(self.world, self.guilds, self.cities)
+        self.evolution = Evolution(self.world, self.truces, self.guilds, self.expeditions.ref)
+        self.outfits = Outfits(self.world, self.truces, self.cities, self.evolution)
+        self.world.fact, self.evolution.heard, self.evolution.dressed = self.evolution.fact, self.outfits.heard, self.outfits.seen
+        self.expeditions.ended, self.hunt.beaten = self.evolution.run, self.evolution.creature
         self.market.bank, self.bank.market = self.bank, self.market
         self.barter = self.bank.barter = Barter(self.world, self.cities, self.market)
         self.expeditions.entering = self.barter.crossed
+        self.falls.outfits = self.outfits
         self.falls.worth = self.barter.worth
         self.falls.gift = lambda a, b, worth: self.barter._gift(a, b, worth, 0)
         # Un seul branchement donne le compte d'un personnage : celui des pistes. Tout ce qui se limite par personne passe par lui.
         account = lambda who: self.trails.account(who)
-        for part in (self.tides, self.works, self.voice, self.flares, self.forge, self.careful, self.stalls, self.lost, self.signs, self.orders):
+        for part in (self.tides, self.works, self.voice, self.flares, self.forge, self.careful, self.stalls, self.lost, self.signs, self.orders, self.keepsakes, self.evolution):
             part.account = account
         self.bank.account_of = self.expeditions.firsts.account = account
         self.expeditions.firsts.guild_of = self.guilds.of.get
         self.bank.elsewhere = self.orders.gold_of
         self.tides.busy = self.cities.busy = lambda who: who in self.expeditions.inside
-        self.bank.blocked = self.barter.blocked = self.flares.blocked = self.orders.blocked = lambda a, b: a in self.voice.blocked.get(b, ()) or b in self.voice.blocked.get(a, ())
+        self.bank.blocked = self.barter.blocked = self.flares.blocked = self.orders.blocked = self.estates.blocked = lambda a, b: a in self.voice.blocked.get(b, ()) or b in self.voice.blocked.get(a, ())
 
     def _crossed(self, who, zone_id):
         self.expeditions.moved(who, zone_id)
@@ -161,6 +175,7 @@ class Game:
         self.barter.crossed(who)
         self.falls.stirred(who)
         self.flares.crossed(who, zone_id)
+        self.keepsakes.crossed(who, zone_id)
 
     def absent(self, who):
         """Déconnexion. Rend les heures pendant lesquelles le personnage doit rester dans le monde."""
@@ -175,6 +190,7 @@ class Game:
         self.barter.sweep()
         self.falls.sweep()
         self.flares.sweep()
+        self.evolution.turn()
 
     def prepare(self, who, stats):
         """Statistiques de Reference.character avec le repas et la garde du moment. À appeler une fois, à l'entrée du combat."""
