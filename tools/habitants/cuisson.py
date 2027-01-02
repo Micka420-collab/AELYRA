@@ -1,0 +1,371 @@
+"""Textures d'un habitant : plis, coutures, teintures, boue, usure et peau, cuits dans deux atlas."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import cv2
+import numpy as np
+from scipy.ndimage import gaussian_filter
+
+from .champ import normales
+from .maille import Couche, Morceau, aretes_libres, balaye, interpole, leger, proche, range_rectangles, replie, tangentes
+from .squelette import unitaire
+from .tissus import ETOFFES
+
+BOUE = np.array([0.105, 0.080, 0.058])
+
+
+def srgb(x):
+    x = np.clip(x, 0, 1)
+    return np.where(x <= 0.0031308, 12.92 * x, 1.055 * x ** (1 / 2.4) - 0.055)
+
+
+def lineaire(x):
+    x = np.asarray(x, float)
+    return np.where(x <= 0.04045, x / 12.92, ((x + 0.055) / 1.055) ** 2.4)
+
+
+def hexa(c: str) -> tuple:
+    """Couleur « #rrggbb » → valeurs linéaires."""
+    c = c.lstrip("#")
+    return tuple(float(x) for x in lineaire(np.array([int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)])))
+
+
+@dataclass
+class Atlas:
+    """Images de H × W pixels, ligne 0 en haut. Couleur linéaire, normale DirectX de -1 à 1."""
+    couleur: np.ndarray
+    normale: np.ndarray
+    orm: np.ndarray
+    echelle: float                # pixels par centimètre
+
+    def ecrit(self, chemin):
+        """Trois PNG : _BC (sRGB), _N (DirectX), _ORM."""
+        o = lambda x: (np.clip(x, 0, 1) * 255 + 0.5).astype(np.uint8)
+        cv2.imwrite(f"{chemin}_BC.png", o(srgb(self.couleur))[..., ::-1])
+        cv2.imwrite(f"{chemin}_N.png", o(self.normale * 0.5 + 0.5)[..., ::-1])
+        cv2.imwrite(f"{chemin}_ORM.png", o(self.orm)[..., ::-1])
+
+
+def _bruit(g, forme, s, amp=1.0):
+    """Bruit lisse, calculé petit puis agrandi."""
+    k = max(int(s / 2), 1)
+    b = gaussian_filter(g.normal(size=(forme[0] // k + 3, forme[1] // k + 3)), s / k)
+    b = cv2.resize(b.astype(np.float32), (forme[1], forme[0]), interpolation=cv2.INTER_CUBIC)
+    return amp * b / (b.std() + 1e-9)
+
+
+def _etale(img, plein, tours=14):
+    """Prolonge les îlots pour que les petites mips ne bavent pas."""
+    img, m = img.copy(), plein.astype(np.float32)
+    for _ in range(tours):
+        if m.all():
+            break
+        den = cv2.blur(m, (3, 3))
+        num = cv2.blur(img * m[..., None], (3, 3))
+        nouveau = (m < 0.5) & (den > 1e-4)
+        img[nouveau] = num[nouveau] / den[nouveau][:, None]
+        m[nouveau] = 1
+    vide = m < 0.5
+    if vide.any():
+        img[vide] = img[~vide].mean(0)
+    return img
+
+
+# ---- motifs d'Oréa ------------------------------------------------------------------------------------------------
+def motif(nom: str, u, v, ourlet):
+    """Part de la seconde teinte (0 à 1) en un point du patron (cm). `ourlet` : distance au bord libre (cm)."""
+    d = lambda x, w=0.06: np.clip(0.5 - x / w, 0, 1)            # bord net, adouci sur un demi-millimètre
+    bande = lambda x, p, l: d(np.abs((x + p / 2) % p - p / 2) - l / 2)
+    if nom == "":
+        return np.zeros_like(u)
+    if nom == "rayures":
+        return bande(u, 5.2, 2.0)
+    if nom == "fines":
+        return np.maximum(bande(u, 3.0, 0.35), bande(u + 0.7, 3.0, 0.15))
+    if nom == "travers":
+        return bande(v, 4.4, 1.7)
+    if nom == "carreaux":
+        return np.clip(0.55 * bande(u, 6.0, 2.2) + 0.55 * bande(v, 6.0, 2.2), 0, 1)
+    if nom == "galon":                                          # la vague d'Oréa : un pas, un creux
+        o = ourlet
+        t = (u + 0.35 * v) if False else u
+        vague = d(np.abs(o - 3.0 - 0.75 * np.sin(2 * np.pi * t / 3.6)) - 0.26)
+        points = d(np.hypot((t + 0.9) % 3.6 - 1.8, o - 3.0) - 0.30)
+        return np.maximum.reduce([d(np.abs(o - 1.5) - 0.18), d(np.abs(o - 4.5) - 0.18), vague, points])
+    if nom == "bord":
+        return np.maximum(d(o := np.abs(ourlet - 1.9) - 1.0), 0)
+    if nom == "marin":                                          # trois raies au bas
+        return np.maximum.reduce([d(np.abs(ourlet - k) - w) for k, w in ((3.0, 0.9), (5.6, 0.45), (7.3, 0.25))])
+    raise KeyError(nom)
+
+
+def _bords(c: Couche):
+    """Arêtes de patron au bord : (cousues, libres), indices de patron."""
+    e = aretes_libres(c.t)
+    libres = {tuple(x) for x in np.sort(aretes_libres(c.ts), 1).tolist()}
+    s = np.sort(c.soude[e], 1)
+    lib = np.array([tuple(x) in libres for x in s.tolist()], bool) if len(s) else np.zeros(0, bool)
+    return e[~lib], e[lib]
+
+
+def _distance(forme, pts, aretes, ech):
+    """Distance (cm) aux arêtes et abscisse le long du bord, dans une petite image."""
+    H, W = forme
+    if not len(aretes):
+        return np.full(forme, 1e3, np.float32), np.zeros(forme, np.float32)
+    im = np.full(forme, 255, np.uint8)
+    abs_ = np.zeros(forme, np.float32)
+    a, b = pts[aretes[:, 0]], pts[aretes[:, 1]]
+    lg = np.linalg.norm(b - a, axis=1)
+    # abscisse : les arêtes se suivent, on les enchaîne
+    suite = {int(i): k for k, i in enumerate(aretes[:, 0])}
+    s0, fait = np.zeros(len(aretes)), np.zeros(len(aretes), bool)
+    for k in range(len(aretes)):
+        if fait[k]:
+            continue
+        s, j = 0.0, k
+        while j is not None and not fait[j]:
+            s0[j], fait[j] = s, True
+            s += lg[j]
+            j = suite.get(int(aretes[j, 1]))
+    for k in range(len(aretes)):
+        m = max(int(lg[k] * 1.5), 2)
+        w = np.linspace(0, 1, m)
+        q = a[k] * (1 - w)[:, None] + b[k] * w[:, None]
+        i, j = np.clip(q[:, 1].astype(int), 0, H - 1), np.clip(q[:, 0].astype(int), 0, W - 1)
+        im[i, j] = 0
+        abs_[i, j] = s0[k] + lg[k] * w
+    d, lab = cv2.distanceTransformWithLabels(im, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+    z = np.argwhere(im == 0)
+    table = np.zeros(lab.max() + 1, np.float32)
+    table[lab[z[:, 0], z[:, 1]]] = abs_[z[:, 0], z[:, 1]]
+    return d / ech, table[lab] / ech
+
+
+# ---- étoffes ----------------------------------------------------------------------------------------------------------
+def cuit_etoffes(couches: list[Couche], T=2048, erreur=0.10, normale=0.55, marge_vue=3.5, graine=0, salissure=1.0):
+    """Allège, range et cuit toutes les pièces portées. Renvoie (Morceau, Atlas)."""
+    g = np.random.default_rng(graine)
+    pieces = []
+    for c in couches:
+        n = normales(c.x, c.ts)
+        vu = proche(c.x, c.vu, marge_vue) if c.vu is not None else np.ones(len(c.x), bool)
+        tri = vu[c.ts].any(1)
+        if not tri.any():
+            continue
+        pieces.append((c, n, tri, leger(c, n, erreur, normale, tri)))
+    # îlots et rangement
+    ilots = []
+    for k, (c, n, tri, tl) in enumerate(pieces):
+        for i in np.unique(c.ilot[c.t[tri]]):
+            s = np.unique(c.t[tri][c.ilot[c.t[tri][:, 0]] == i])
+            ilots.append((k, i, c.p[s].min(0), c.p[s].max(0)))
+    tailles = np.array([b - a for _, _, a, b in ilots]) + 0.05
+    ech, pos, tour = range_rectangles(tailles, T, T)
+    PX = [np.zeros((len(c.p), 2)) for c, *_ in pieces]
+    boites = []
+    for (k, i, a, b), q, r in zip(ilots, pos, tour):
+        c = pieces[k][0]
+        m = c.ilot == i
+        u, v = c.p[m, 0] - a[0], c.p[m, 1] - a[1]
+        PX[k][m] = (np.column_stack([v, u]) if r else np.column_stack([u, (b[1] - a[1]) - v])) * ech + q
+        boites.append((q - 5, q + (tailles[len(boites)][::-1] if r else tailles[len(boites)]) * ech + 5))
+    # balayage du dense et du léger
+    dec = np.cumsum([0] + [len(c.p) for c, *_ in pieces])
+    uvpx = np.concatenate(PX)
+    td = np.concatenate([c.t[tri] + d for (c, _, tri, _), d in zip(pieces, dec)])
+    tl = np.concatenate([t + d for (*_, t), d in zip(pieces, dec)])
+    X = np.concatenate([c.x[c.soude] for c, *_ in pieces])
+    N = np.concatenate([n[c.soude] for c, n, *_ in pieces])
+    J = np.concatenate([(c.jour if c.jour is not None else np.ones(len(c.x)))[c.soude] for c, *_ in pieces])
+    K = np.concatenate([np.full(len(c.p), k) for k, (c, *_) in enumerate(pieces)])
+    P = np.concatenate([c.p for c, *_ in pieces])
+    uv = np.column_stack([uvpx[:, 0] / T, 1 - uvpx[:, 1] / T])
+    TG = tangentes(X, N, uv, tl)
+    tri_d, bar_d = balaye(uvpx, td, T, T, 2.0)
+    tri_l, bar_l = balaye(uvpx, tl, T, T, 2.0)
+    plein = tri_d >= 0
+    piece = np.zeros((T, T), np.int32)
+    piece[plein] = K[td[tri_d[plein], 0]]
+    nd = np.zeros((T, T, 3))
+    nd[plein] = unitaire(interpole(N, td, tri_d, bar_d, plein))
+    jour, haut_ = np.ones((T, T)), np.full((T, T), 200.0)
+    jour[plein] = interpole(J, td, tri_d, bar_d, plein)
+    haut_[plein] = interpole(X[:, 2], td, tri_d, bar_d, plein)
+    uu, vv = np.zeros((T, T)), np.zeros((T, T))
+    uu[plein], vv[plein] = interpole(P[:, 0], td, tri_d, bar_d, plein), interpole(P[:, 1], td, tri_d, bar_d, plein)
+    # coutures et ourlets
+    relief, libre_d = np.zeros((T, T)), np.full((T, T), 1e3)
+    couture_d = np.full((T, T), 1e3)
+    bords = [_bords(c) for c, *_ in pieces]
+    for (k, i, a, b), (q0, q1) in zip(ilots, boites):
+        c = pieces[k][0]
+        x0, y0 = np.maximum(np.floor(q0).astype(int), 0)
+        x1, y1 = np.minimum(np.ceil(q1).astype(int), T)
+        loc = PX[k] - [x0, y0]
+        cousu, lib = (e[c.ilot[e[:, 0]] == i] for e in bords[k])
+        dc, sc = _distance((y1 - y0, x1 - x0), loc, cousu, ech)
+        dl, sl = _distance((y1 - y0, x1 - x0), loc, lib, ech)
+        r = np.zeros_like(dc)
+        if c.ourlet:
+            e_ = c.epais
+            point = lambda s: np.clip(np.cos(2 * np.pi * s / 0.62) * 1.6 + 0.3, 0, 1)
+            r += -0.16 * np.exp(-(dc / 0.13) ** 2) + 0.05 * np.clip((0.75 - dc) / 0.15, 0, 1)
+            r += -0.05 * np.exp(-((dc - 0.55) / 0.10) ** 2) * (1 - point(sc)) - 0.02 * np.exp(-((dc - 0.55) / 0.10) ** 2)
+            r += 0.035 * np.sin(2 * np.pi * (sc / 1.7 + 0.3 * np.sin(sc / 5))) * np.exp(-dc / 0.9) * np.clip(dc / 0.3, 0, 1)
+            r += 0.06 * e_ / 0.18 * np.clip((1.65 - dl) / 0.14, 0, 1) - 0.06 * np.exp(-((dl - 1.35) / 0.11) ** 2) * (1 - 0.7 * point(sl))
+            r += 0.045 * np.sin(2 * np.pi * (sl / 2.1 + 0.25 * np.sin(sl / 4))) * np.exp(-((dl - 1.6) / 0.8) ** 2)
+        z = (slice(y0, y1), slice(x0, x1))
+        ici = (piece[z] == k) & plein[z]
+        relief[z] = np.where(ici, r, relief[z])
+        libre_d[z] = np.where(ici, dl if c.ourlet else 1e3, libre_d[z])
+        couture_d[z] = np.where(ici, dc if c.ourlet else 1e3, couture_d[z])
+    # normales : plis vus par le maillage léger, plus le relief des coutures
+    couvert = plein & (tri_l >= 0)
+    nl = unitaire(interpole(N, tl, tri_l, bar_l, couvert))
+    tg = interpole(TG[:, :3], tl, tri_l, bar_l, couvert)
+    tg = unitaire(tg - (tg * nl).sum(1, keepdims=True) * nl)
+    sg = np.sign(interpole(TG[:, 3], tl, tri_l, bar_l, couvert) + 1e-9)
+    bi = np.cross(nl, tg) * sg[:, None]
+    w = nd[couvert]
+    ts = np.column_stack([(w * tg).sum(1), (w * bi).sum(1), np.maximum((w * nl).sum(1), 0.15)])
+    nt = np.zeros((T, T, 3))
+    nt[..., 2] = 1
+    nt[couvert] = unitaire(ts)
+    gy, gx = np.gradient(gaussian_filter(relief, 0.6))
+    nt[..., 0] -= gx * ech * nt[..., 2]
+    nt[..., 1] += gy * ech * nt[..., 2]                        # v monte quand la ligne descend
+    nt = unitaire(nt)
+    # couleur
+    coul, rug, met = np.zeros((T, T, 3)), np.ones((T, T)), np.zeros((T, T))
+    large, moyen, fin = _bruit(g, (T, T), 7 * ech), _bruit(g, (T, T), 2.0 * ech), _bruit(g, (T, T), 0.35 * ech)
+    for k, (c, n, tri, _) in enumerate(pieces):
+        m = plein & (piece == k)
+        if not m.any():
+            continue
+        t1 = np.array(c.teinte)
+        o = libre_d[m]
+        q = motif(c.motif, uu[m], vv[m], o) if c.motif else np.zeros(m.sum())
+        t2 = np.array(c.teinte2 if c.teinte2 is not None else t1)
+        b = t1 * (1 - q[:, None]) + t2 * q[:, None]
+        e = ETOFFES[c.etoffe]
+        usage = 0.055 * large[m] + 0.045 * moyen[m] + 0.02 * fin[m]
+        b = b * np.clip(1 + usage, 0.6, 1.5)[:, None]
+        gris = b.mean(1, keepdims=True)
+        pale = np.clip(0.55 * np.exp(-o / 0.5) + 0.35 * np.exp(-np.abs(couture_d[m] - 0.55) / 0.3), 0, 1) * 0.35
+        b = b + pale[:, None] * (0.55 * gris + 0.45 * b + 0.05 - b)            # bords et coutures usés
+        cr = np.exp(-(couture_d[m] / 0.12) ** 2) * 0.5
+        b = b * (1 - cr)[:, None]
+        s = np.clip((52 - haut_[m]) / 52, 0, 1) ** 1.6 * np.clip(0.55 + 0.35 * moyen[m] + 0.25 * large[m], 0, 1.2) * salissure
+        s = np.clip(s * (1.25 if c.etoffe == "cuir" else 0.9), 0, 0.78)
+        b = b * (1 - s)[:, None] + BOUE * s[:, None]
+        b = b * (0.70 + 0.30 * jour[m])[:, None]
+        r = e.rugosite + 0.05 * moyen[m] + 0.10 * s
+        metal = np.isin(np.zeros(1), 1)
+        if c.metal:
+            im_ = np.zeros((T, T), bool)
+            ids = np.zeros(len(P), np.int32)
+            ids[dec[k]:dec[k + 1]] = c.ilot
+            im_[plein] = np.isin(ids[td[tri_d[plein], 0]], c.metal)
+            metal = im_[m]
+            b = np.where(metal[:, None], np.array([0.60, 0.42, 0.18]) * np.clip(1 + 0.15 * moyen[m], 0.5, 1.3)[:, None], b)
+            r = np.where(metal, 0.38 + 0.10 * np.clip(moyen[m], -1, 2), r)
+            met[m] = metal * 1.0
+        coul[m], rug[m] = b, r
+    orm = np.dstack([jour, np.clip(rug, 0.05, 1), met])
+    atlas = Atlas(_etale(np.clip(coul, 0, 1), plein), unitaire(_etale(nt, plein)), _etale(orm, plein), ech)
+    # maillage
+    M = None
+    for k, (c, n, tri, t) in enumerate(pieces):
+        e = ETOFFES[c.etoffe]
+        v, nn, src, tt = c.x[c.soude], n[c.soude], np.arange(len(c.p)), t
+        if c.ourlet:
+            h = replie(c, n, t)
+            if h is not None:
+                v2, n2, s2, t2 = h
+                tt = np.concatenate([t, t2 + len(v)])
+                v, nn, src = np.concatenate([v, v2]), np.concatenate([nn, n2]), np.concatenate([src, s2])
+        uvk = uv[dec[k]:dec[k + 1]][src]
+        col = np.column_stack([np.full(len(v), (e.rang * 16 + 8) / 255), np.full(len(v), (c.fente * 64 + 32) / 255), np.ones(len(v)), np.ones(len(v))])
+        W_ = c.os[c.soude][src]
+        m = Morceau(v, nn, uvk, c.p[src] / e.cote, col, W_, tt).compact()
+        M = m if M is None else M + m
+    return M, atlas
+
+
+# ---- peau ---------------------------------------------------------------------------------------------------------------
+@dataclass
+class Peinture:
+    """Ce qu'on ajoute à la peau : ombre des cheveux, de la barbe, rougeurs, saleté. Par sommet du corps."""
+    cheveux: np.ndarray
+    barbe: np.ndarray
+    teinte: tuple
+    force_barbe: float = 0.0
+    hale: float = 0.0             # peau tannée par le vent
+    sale: float = 0.0
+
+
+def cuit_peau(v, n, f, fuv, vt, garde, source, peinture: Peinture, jour, W=1024, H=2048, graine=0, rouge=None):
+    """Découpe, range et repeint la peau visible. `garde` : quadrilatères gardés. Renvoie (coins, uv, triangles, Atlas).
+
+    `coins` : sommet du corps pour chaque sommet du maillage ; les triangles ne sont pas encore allégés.
+    """
+    f, fuv = f[garde], fuv[garde]
+    q = np.stack([f, fuv], -1).reshape(-1, 2)
+    u, inv = np.unique(q, axis=0, return_inverse=True)
+    inv = inv.reshape(-1, 4)
+    t = np.concatenate([inv[:, [0, 1, 2]], inv[:, [0, 2, 3]]])
+    t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 2] != t[:, 0])]
+    coins, s_uv = u[:, 0], vt[u[:, 1]]
+    S = source.shape[0]
+    spx = np.column_stack([s_uv[:, 0] * S, (1 - s_uv[:, 1]) * S])
+    from .maille import _composantes
+    il = _composantes(len(u), t)
+    ids = np.unique(il)
+    boite = [(spx[il == i].min(0), spx[il == i].max(0)) for i in ids]
+    ech, pos, tour = range_rectangles(np.array([b - a for a, b in boite]), W, H, marge=5)
+    px = np.zeros_like(spx)
+    for i, (a, b), p, r in zip(ids, boite, pos, tour):
+        m = il == i
+        d = spx[m] - a
+        px[m] = (np.column_stack([(b - a)[1] - d[:, 1], d[:, 0]]) if r else d) * ech + p
+    tri, bar = balaye(px, t, W, H, 2.0)
+    plein = tri >= 0
+    sm = np.zeros((H, W, 2), np.float32)
+    sm[plein] = interpole(spx, t, tri, bar, plein)
+    img = cv2.remap(source, sm[..., 0] - 0.5, sm[..., 1] - 0.5, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
+    c = lineaire(np.clip(img, 0, 1))
+    c = _etale(c, plein)
+    lit = lambda x: (lambda r: (r.__setitem__(plein, interpole(np.asarray(x, float)[coins], t, tri, bar, plein)), r)[1])(np.zeros((H, W)))
+    g = np.random.default_rng(graine)
+    lum = c.mean(-1)
+    fin, moyen = _bruit(g, (H, W), 2.0), _bruit(g, (H, W), 14)
+    # grain de peau : les petits creux de la photo deviennent du relief
+    rel = gaussian_filter(lum, 0.7) - gaussian_filter(lum, 6.0)
+    rel = np.clip(rel / (gaussian_filter(lum, 20) + 1e-3), -0.16, 0.16)
+    che, bar_ = lit(peinture.cheveux), lit(peinture.barbe)
+    masque = np.clip(che + bar_, 0, 1)
+    gy, gx = np.gradient(rel * (1 - 0.7 * masque) * 2.4 + 0.012 * fin)
+    nt = np.dstack([-gx, gy, np.ones((H, W))])
+    nt = unitaire(nt)
+    pt = np.array(peinture.teinte)
+    k = np.clip(che * (0.62 + 0.10 * fin + 0.05 * moyen), 0, 0.86)[..., None]
+    c = c * (1 - k) + (0.30 * c + 0.55 * pt) * k
+    if peinture.force_barbe > 0:
+        k = np.clip(bar_ * peinture.force_barbe * (0.75 + 0.28 * fin), 0, 0.85)[..., None]
+        c = c * (1 - k) + (0.35 * c + 0.45 * pt) * k
+    if peinture.hale:
+        c = c * (1 - peinture.hale * np.array([0.10, 0.22, 0.34]))
+    if rouge is not None:
+        k = np.clip(lit(rouge), 0, 1)[..., None]
+        c = c * (1 - k * np.array([0.00, 0.22, 0.20]))
+    if peinture.sale:
+        k = np.clip(peinture.sale * (0.5 + 0.5 * moyen), 0, 0.5)[..., None]
+        c = c * (1 - k) + BOUE * 1.4 * k
+    jr = lit(jour)
+    jr[~plein] = 1
+    c = c * (0.72 + 0.28 * jr)[..., None]
+    rug = np.clip(0.50 - 0.5 * rel + 0.04 * moyen + 0.12 * masque, 0.3, 0.9)
+    atlas = Atlas(np.clip(c, 0, 1), _etale(nt, plein), _etale(np.dstack([jr, rug, np.zeros((H, W))]), plein), ech)
+    return coins, np.column_stack([px[:, 0] / W, 1 - px[:, 1] / H]), t, atlas

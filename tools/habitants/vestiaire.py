@@ -161,7 +161,7 @@ def haut(m: Mesures, champ: Champ, nom="chemise", matiere=LIN, pas=1.0, aisance=
         h_cap = 5.0
         w_haut = 2 * np.sqrt(max(cap ** 2 - h_cap ** 2, 25.0)) * 0.99
         r_bas = r_poignet if manche > 0.75 else r_coude
-        w_bas = max(2 * np.pi * (r_bas + 1.0) + large_manche, poignet if manche > 0.75 else 0)
+        w_bas = max(2 * np.pi * (r_bas + 1.0) + large_manche, (poignet or 0.0) if manche > 0.75 else 0.0)
 
         def larg(v):
             return np.interp(v, [-l_manche, -h_cap, 0], [w_bas, w_haut, w_haut])
@@ -471,3 +471,38 @@ def coiffe(tete: np.ndarray, champ: Champ, nom="fichu", matiere=LIN, pas=0.8, ra
     tour = float(np.linalg.norm(anneau - np.roll(anneau, -1, axis=0), axis=1).sum())
     etapes = (Etape(40, gravite=100.0, amorti=0.93, flexion=3.0, serre=0.9), Etape(50, gravite=700.0, amorti=0.99), Etape(40, amorti=0.96))
     return coud(o, nom, matiere, champ, [(chaine, serre or tour + 0.4, 0.0, True)], etapes, fronce=2.0)
+
+
+def pelerine(m: Mesures, champ: Champ, nom="pelerine", matiere=LAINE, pas=1.2, longueur_=34.0, ouvre=0.35, etapes=None) -> Vetement:
+    """Courte cape ronde posée sur les épaules, fermée au cou, ouverte devant. `ouvre` : angle libre devant (radians)."""
+    cou = m.os("neck_01")
+    c0 = np.array([0.0, cou[1] + 0.5, cou[2] + 1.0])
+    r0 = 9.0
+    R = r0 + longueur_
+    a0 = ouvre / 2
+    part = 0.80                                                  # cône : moins d'un tour complet de patron
+
+    def pose(p):
+        r, t = np.hypot(p[:, 0], p[:, 1]), np.arctan2(p[:, 0], -p[:, 1]) / part
+        # t = 0 dans le dos
+        d = np.column_stack([-np.sin(t), np.cos(t) * 0.8, np.zeros(len(t))])
+        s = r - r0
+        larg = 15.0 * np.abs(np.sin(t)) + 7.0
+        plat = np.minimum(s, larg)
+        q = c0 + (r0 * 0.75 + plat)[:, None] * d
+        q[:, 2] -= 0.38 * plat + np.maximum(s - larg, 0)
+        for _ in range(60):
+            e = champ.lit(q) < matiere.epaisseur + 0.3
+            if not e.any():
+                break
+            q[e] += 0.5 * d[e] + [0, 0, 0.12]
+        return q
+
+    o = Ouvrage(pas)
+    t = np.linspace(-np.pi + a0, np.pi - a0, 90) * part
+    ext = np.column_stack([R * np.sin(t), -R * np.cos(t)])
+    col = np.column_stack([r0 * np.sin(t), -r0 * np.cos(t)])
+    o.piece("pelerine", [("ourlet", ext), ("p", [ext[-1], col[-1]]), ("cou", col[::-1]), ("n", [col[0], ext[0]])], pose)
+    tour = 2 * np.pi * r0 * 0.78
+    etapes = etapes or (Etape(40, gravite=250.0, amorti=0.95, flexion=3.0), Etape(90, amorti=0.994), Etape(40, amorti=0.97))
+    return coud(o, nom, matiere, champ, [(lambda o: o.bord("pelerine", "cou"), tour, 0.0, True)], etapes)
