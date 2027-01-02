@@ -4,6 +4,7 @@
 """
 from .engine import ALLY_SHAPES, ILLS
 from .reference import Reference, RuleError, apply_mods
+from .trame import check as check_trame
 
 EFFECTS = {
     "status": {"status", "value", "duration_s", "on"}, "shield": {"pct", "duration_s", "on"}, "heal": {"pct"},
@@ -280,6 +281,11 @@ def check(ref):
             gain = price * r["output_qty"] * eco["supply"]["npc_buyback_max_fraction"]
             need(gain <= sum(p * q for p, q in inputs) + r["fee_gold"], r["id"] + " : or infini par rachat")
     need(caps["damage_reduction"] < 1 and caps["slow"] < 1, "plafonds")
+
+    answer = ref.combat["answer"]
+    need(set(answer) == {"after_level", "hp_per_level", "power_per_level"} and 1 <= answer["after_level"] <= 10
+         and 0 <= answer["hp_per_level"] <= .02 and 0 <= answer["power_per_level"] <= .012, "réponse des créatures à la Trame hors bornes")
+    check_trame(ref, out, check_ability)
     return out
 
 
@@ -290,8 +296,8 @@ def main():
         print("ERREUR", p)
     if problems:
         raise SystemExit(1)
-    print("OK : %d classes, %d techniques, %d mutations, %d équipements, %d fiches de combat, %d tables de butin, %d donjons."
-          % (len(ref.classes), len(ref.abilities), sum(len(a["mutations"]) for a in ref.abilities.values()),
+    print("OK : %d classes, %d techniques, %d mutations, %d points de Trame, %d équipements, %d fiches de combat, %d tables de butin, %d donjons."
+          % (len(ref.classes), len(ref.abilities), sum(len(a["mutations"]) for a in ref.abilities.values()), sum(len(t["nodes"]) for t in ref.trame.trees.values()),
              len(ref.equipment), len(ref.creature_combat), len(ref.loot_tables), len(ref.dungeons)))
 
 

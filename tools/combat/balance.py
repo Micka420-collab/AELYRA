@@ -5,6 +5,7 @@
     python -m tools.combat.balance equipe --runs 40      # boss seulement : ensemble, ou chacun pour soi
     python -m tools.combat.balance ajuster --runs 40     # propose un réglage par classe
     python -m tools.combat.balance duels --parfaits      # anciens robots, sans hésitation
+    python -m tools.combat.balance donjons --sans-arbre  # personnages qui n'ont placé aucun point
 
 Les réglages mesurés ici se changent dans les données, sans toucher au code :
 `combat.json` (versus) pour les duels, `dungeons.json` (scaling) pour les groupes.
@@ -40,12 +41,33 @@ RAID_TEAMS = [("ensemble", RAID, True), ("chacun pour soi", RAID, False), ("sans
               ("sans soigneur", ("blade", "axe", "axe", "bow", "bow", "necromancer"), True)]
 
 
+# Arbres conseillés : le premier de chaque métier tient son rôle, le suivant prend l'autre place. Seul, on mêle défense et dégâts.
+PLACES = {"blade": ("blade_ward", "blade_edge"), "axe": ("axe_husk", "axe_rift"), "staff": ("staff_sap", "staff_veil"),
+          "necromancer": ("necromancer_called", "necromancer_knell"), "bow": ("bow_shaft", "bow_volley")}
+ALONE = {"blade": "blade_ward_edge", "axe": "axe_husk_rift", "staff": "staff_veil_echo", "necromancer": "necromancer_called_knell", "bow": "bow_shaft_drift"}
+SEWN = True
+
+
+def sewn(classes):
+    """Un arbre par personne, ou aucun avec --sans-arbre."""
+    if not SEWN:
+        return [None] * len(classes)
+    if len(classes) == 1:
+        return [ALONE[classes[0]]]
+    out, held = [], set()
+    for c in classes:
+        role = "protection" if c in ("blade", "axe") else c
+        out.append(PLACES[c][role in held])
+        held.add(role)
+    return out
+
+
 def boss_run(args):
     dungeon, classes, team, skill, seed, human = args
     dungeon, _, outcome = dungeon.partition("/")
     d, room = ref().dungeons[dungeon], ref().encounters(dungeon, outcome or None)[-1]
     level, rarity = LEVELS[args[0]][:2]
-    out = fight([(c, level, rarity, skill) for c in classes], [(s["creature_id"], s["count"]) for s in room["spawn"]], seed, d["arena_radius_m"],
+    out = fight([(c, level, rarity, skill, tree) for c, tree in zip(classes, sewn(classes))], [(s["creature_id"], s["count"]) for s in room["spawn"]], seed, d["arena_radius_m"],
                 *ref().group_scaling(dungeon, len(classes)), human=human, team=team)
     return out["win"], out["time"]
 
@@ -73,7 +95,9 @@ def duel(args):
     f.versus = lambda x, y: True
     side = 5 if seed % 2 else -5                       # aucun camp n'est favorisé
     first, second = (a, b) if seed % 2 else (b, a)     # ni l'ordre d'entrée
-    units = [f.add_player(make(r, first, level, rarity), -5, 0), f.add_player(make(r, second, level, rarity), 5, 0)]
+    trees = [[p["id"] for p in r.trame.trees[c]["patterns"]] if SEWN else [None] for c in (first, second)]
+    units = [f.add_player(make(r, first, level, rarity, trees[0][seed // 2 % len(trees[0])]), -5, 0),
+             f.add_player(make(r, second, level, rarity, trees[1][seed // 12 % len(trees[1])]), 5, 0)]     # chaque arbre conseillé contre chaque autre
     # Deux personnes n'ont jamais la même adresse : chacune s'écarte un peu de la valeur demandée.
     draw = Rng(seed * 7919 + 17)
     bots = [Bot(f, u, min(1, max(0, skill + human * SPREAD * (2 * draw.next() - 1))), seed + i * 9, duel=True, human=human) for i, u in enumerate(units)]
@@ -140,12 +164,18 @@ def dungeons(pool, runs, human, only=None, groups=None, tries=1):
             if groups and name not in groups:
                 continue
             lv, gear = (strong, best) if "fort" in name else (level, rarity)
-            jobs = [([(c, lv, gear, skill) for c in classes or (CLASSES[s % 5],)], d, s + 1, human, tries) for s in range(runs)]
+            sides = [classes or (CLASSES[s % 5],) for s in range(runs)]
+            jobs = [([(c, lv, gear, skill, tree) for c, tree in zip(side, sewn(side))], d, s + 1, human, tries) for s, side in enumerate(sides)]
             rows = list(pool.map(dungeon_run, jobs, chunksize=1))
             won = [r for r in rows if r["clear"]]
             out[d, name] = mean(r["clear"] for r in rows), round(median(r["time"] for r in won) / 60, 1) if won else None
             print("%-30s %-20s %4.0f %%  %s" % (d[3:], name, 100 * out[d, name][0], "" if not won else "%.1f min" % out[d, name][1]), flush=True)
     return out
+
+
+def start(trees):
+    global SEWN
+    SEWN = trees
 
 
 def main():
@@ -158,10 +188,12 @@ def main():
     p.add_argument("--parfaits", action="store_true", help="robots sans hésitation ni malentendu")
     p.add_argument("--adresse", type=float, default=.75, help="adresse des robots en duel, de 0 à 1")
     p.add_argument("--graine", type=int, default=0, help="première graine des duels")
+    p.add_argument("--sans-arbre", action="store_true", help="personnages sans aucun point de Trame")
     p.add_argument("--json")
     a = p.parse_args()
     human = 0.0 if a.parfaits else 1.0
-    with ProcessPoolExecutor() as pool:
+    start(not a.sans_arbre)
+    with ProcessPoolExecutor(initializer=start, initargs=(SEWN,)) as pool:
         if a.what == "ajuster":
             return fit(pool, a.runs, human)
         if a.what == "duels":
