@@ -356,7 +356,7 @@ void UAelyraCombatComponent::Guess(const aelyra::Ability& Ability, AActor* Targe
 	const float Trip = Ping(), Now = ServerTime();
 	AActor* Me = GetOwner();
 	AActor* Goal = Target == Me ? nullptr : Target;
-	if (!CanUse(Ability, Trip)) return;
+	if (!CanUse(Ability, Trip) || Ability.needs_echo) return;  // le serveur seul sait quels échos répondent à qui
 	const FVector Here = Me->GetActorLocation(), To = bPoint ? Point : Goal ? Goal->GetActorLocation() : Here;
 	const AAelyraBody* Foe = Cast<AAelyraBody>(Goal);
 	if (Ability.shape == aelyra::Shape::Target && !Foe) return;
@@ -377,8 +377,8 @@ void UAelyraCombatComponent::Guess(const aelyra::Ability& Ability, AActor* Targe
 		}
 	// La demande voyage, puis la réponse : le coup se verra ici un aller-retour après sa durée. L'élan du geste couvre ce temps.
 	Soon.Start = Now;
-	Soon.Strike = Now + Trip + float(Ability.cast);
-	Soon.End = Soon.Strike + float(Ability.recover);
+	Soon.Strike = Now + Trip + float(aelyra::windup(Ability));
+	Soon.End = FMath::Max(Soon.Strike, Now + Trip + float(Ability.cast + Ability.recover));
 	Soon.Goal = Goal;
 	Soon.bTurned = bPoint || Goal;
 	const FVector Way = (To - Here).GetSafeNormal2D();

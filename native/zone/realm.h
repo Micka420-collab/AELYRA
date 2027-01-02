@@ -52,6 +52,9 @@ struct Gesture {
 // Rayon de ce qu'une technique couvre au sol : sa forme, ou le sol qu'elle pose s'il est plus large.
 double spread(const Ability& ability);
 
+// De l'appui au coup, sans compter le réseau : la préparation, puis le vol d'un bond qui frappe en retombant.
+double windup(const Ability& ability);
+
 // Fait à montrer : coups, morts, élans, portes, butin. Les genres de Combat::events passent tels quels, avec des Id.
 struct Note {
     std::string kind;

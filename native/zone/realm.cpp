@@ -614,6 +614,11 @@ double spread(const Ability& ab) {
     return out;
 }
 
+double windup(const Ability& ab) {
+    for (auto& e : ab.effects) if (e.lands) return ab.cast + kLeap;
+    return ab.cast;
+}
+
 // Un cône, une ligne ou un tourbillon part même sans toucher : c'est voulu sans cible, et sans gravité pour un coup de base.
 // Avec une cible choisie, perdre sa jauge et trente secondes dans le vide ne l'est pas.
 const char* Realm::vain(Unit& u, const Ability& ab, const Unit& goal) {

@@ -131,6 +131,7 @@ static int forms(const Library& lib, const std::map<std::string, std::string>& t
             check(g.serial == before + 1 && g.ability == id && g.mutation == way.first && g.rank == way.second, "geste annoncé avec son rang et sa mutation");
             same(g.start, start, 1e-9, "début du geste");
             same(g.strike, start + w.cast + leap, 1e-9, "coup prévu");
+            check(g.strike >= start + windup(*ab) - 1e-9 && g.strike <= start + windup(*ab) + kTick + 1e-9, "le joueur devine ce coup au pas près");
             same(g.end, start + w.cast + std::max(w.recover, leap), 1e-9, "retour prévu");
             check(g.beat == (w.cast + leap > 0 ? Beat::Ready : Beat::Strike), "une technique sans préparation frappe aussitôt");
             check(g.shape == ab->shape && g.range == ab->range && g.radius == spread(*ab) && g.width == ab->width && g.cos_half == ab->cos_half, "zone du coup");
