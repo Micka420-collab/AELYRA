@@ -1,0 +1,33 @@
+{
+  "mission": "La carte d'Oréa, des terres et des Titans",
+  "priorite": 1,
+  "responsable": "Agrandir la carte d'AELYRA",
+  "etat": "Implémenté mais non testé",
+  "visible": true,
+  "preuves": [
+    {
+      "controle": "World validation"
+    },
+    {
+      "page": "docs/production/CARTE.md",
+      "dit": "g++, clang++ et WebAssembly rendent la même empreinte"
+    }
+  ],
+  "limites": [
+    "Pas encore importée dans Unreal, et aucune image par seconde n'y est mesurée.",
+    "Seule la graine 813 passe toutes les preuves : les autres sont refusées.",
+    "Il reste des creux dans le relief, jusqu'à 40 m."
+  ],
+  "suite": [
+    "Importer dans Unreal la peau du Titan, son sol et ses chutes, et déposer le journal de l'essai dans le dépôt.",
+    "Combler les creux du relief.",
+    "Tracer sur la carte les boucles des meutes de nuit."
+  ],
+  "dossiers": [
+    "native/world",
+    "tools/world",
+    "tests/world",
+    "design/data/world",
+    "docs/production/CARTE.md"
+  ]
+}

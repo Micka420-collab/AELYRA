@@ -17,7 +17,7 @@ Oréa, les terres autour d'elle, les quatre Titans qui marchent et leurs villes 
 | Les plantes et ce qu'elles aiment ; le chêne du Pont coupé | Les forêts |
 | L'arche du Pont coupé, dans l'axe du pont | Les autres moitiés d'arches, près du lieu demandé |
 
-Une graine qui rate une preuve est refusée avec le nom de la preuve et l'endroit. La graine du jeu est 813, d'empreinte `87ee363ea5f5752f` pour Oréa et `0f03b1798276d7b6` pour les terres autour. Un essai compare ces deux nombres : la carte ne change jamais sans qu'on le veuille. Quand on le veut, l'empreinte se change ici et dans `tests/world/test_scene.py`, et les fils qui s'appuient sur la carte sont prévenus.
+Une graine qui rate une preuve est refusée avec le nom de la preuve et l'endroit. La graine du jeu est 813, d'empreinte `b513d17f7898ff19` pour Oréa et `0f03b1798276d7b6` pour les terres autour. Un essai compare ces deux nombres : la carte ne change jamais sans qu'on le veuille. Quand on le veut, l'empreinte se change ici et dans `tests/world/test_scene.py`, et les fils qui s'appuient sur la carte sont prévenus.
 
 ## La vue de l'image du README
 
@@ -65,6 +65,19 @@ Une grille ne porte qu'une altitude par point : elle ne sait pas dessiner une t�
 | La nappe du dessus | Le sol où l'on marche sur le Titan : rues, terrasses, herbe des bords. Elle se rompt au bord d'un surplomb, et plonge sous la peau là où personne ne passe, pour que leur rencontre soit une ligne douce |
 
 On marche toujours à l'altitude `World::height`, jamais sur la peau : `tests/world` vérifie qu'aucune rue du Titan ne manque de sol et que la peau n'y fait pas de bosse. L'eau suit la même règle. Un ruisseau qui passe sous l'épaule coule sur la nappe du dessous au lieu de trancher le Titan, et chaque cascade suit une vraie courbe de chute (`falls[].path`), jusqu'au sol, à la mer ou à l'épaule.
+
+Sa forme s'écrit à la main dans `orea.json`, en mètres. Le moteur refuse une ligne trop courte ou un nombre démesuré, avec le nom de la clé :
+
+| Clé | Une ligne se lit |
+|---|---|
+| `bust.head` | Une coupe de la tête : recul depuis le bout du bec, dessus, dessous, demi-largeur, hauteur de l'endroit le plus large. Tout est multiplié par `scale`, puis tourné de `yaw_deg` et `pitch_deg` autour de `nose` |
+| `bust.eye`, `bust.nostril` | `[recul, côté, haut, rayon]` et `[recul, côté, haut]`, dans la même tête |
+| `bust.mouth` | La fente du bec : une suite de `[recul, haut]`, du bec vers la commissure, quatre points au moins |
+| `bust.neck` | Une coupe du cou : `[x, y, axe, demi-largeur, dessus, dessous]`, de la tête vers la carapace |
+| `bust.limbs` | L'épaule et la patte : des points `[x, y, z, rayon]` |
+| `rim.line` | Un point de la lèvre de la carapace : `[x, y, altitude, avancée au-dessus du vide, longueur de la côte derrière elle]` |
+
+Sur la tête et le cou, le sol d'une ruine reste de la peau : la mousse n'y tient que par plaques, et un essai le vérifie.
 
 ## Ce que `--out` écrit
 

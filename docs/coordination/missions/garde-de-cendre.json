@@ -1,0 +1,27 @@
+{
+  "mission": "L'atelier des personnages et le garde de cendre",
+  "priorite": 2,
+  "responsable": "Modeler les personnages et créatures",
+  "etat": "Implémenté mais non testé",
+  "visible": true,
+  "preuves": [
+    {
+      "controle": "Personnages"
+    }
+  ],
+  "limites": [
+    "Jamais vu dans Unreal : les images existantes sont des rendus Blender.",
+    "Le visage est un masque et le tabard suit les os, sans étoffe simulée."
+  ],
+  "branche": "claude/project-thread-whth43",
+  "annonce": [
+    "Matières nettes à 60 cm et sangles tendues."
+  ],
+  "suite": [
+    "Faire relire la PR 46, puis finir les mains, le bord du casque et le dos de la cuirasse."
+  ],
+  "dossiers": [
+    "tools/personnages",
+    "docs/production/PERSONNAGES.md"
+  ]
+}

@@ -1,0 +1,271 @@
+{
+  "sens": "Brise-Strate : la hache ouvre la terre et montre ses couches. Des écailles de pierre se dressent, restent suspendues, puis retombent l'une après l'autre ; une lumière d'ambre dort entre elles. Chaque coup au sol fait jaillir de la vraie terre.",
+  "palette": "axe",
+  "effets": {
+    "ab_axe_1": {
+      "nom": "Coup de Strate",
+      "incantation": 0.15,
+      "note": "Un seul grand fauchage. La terre jaillit sous la lame dans l'ordre du coup ; la crête d'écailles qui reste en l'air dit où la hache est passée, puis elle s'écroule.",
+      "geste": {
+        "formules": {"apres": "max(t-.16,0)", "aa": "ca+co*(i+.5)/8", "tc": ".34+.42*(i+.5)/8+.35"},
+        "couches": [
+          {"note": "la terre s'ouvre en couches : la plus haute suit le tranchant", "forme": "arc", "matiere": "strate", "couleurs": "ambre", "ou": "coupe", "copies": 2, "depart": "ca", "ouverture": "co", "vrille": 0, "couche": 0.115, "masque": 0.97, "clarte": 1.0, "ordre": 6, "de": ".067+.012*i", "vie": 0.4, "decale": [0, 0, ".03-.10*i"], "creux": "1.10+.08*i", "tranchant": "2.16-.14*i", "queue": 0, "tete": "ct", "bombe": "-.20-.30*i", "ecart": "rampe(.10,.30,t)", "usure": "rampe(.17,.42,t)", "eclat": "si(i,.4,3.0)*exp(-6*apres)", "lumiere": ".25+1.0*exp(-9*apres)", "cassure": "rampe(.14,.26,t)", "graine": ".31+.27*i"},
+          {"note": "souffle : la poussière dorée que la lame emporte", "forme": "arc", "matiere": "lame", "couleurs": "ambre", "role": "detail", "ou": "coupe", "decale": [0, 0, 0.04], "de": 0.067, "vie": 0.24, "creux": 1.62, "tranchant": 2.46, "depart": "ca", "ouverture": "co*.985", "queue": ".8*lisse(.10,.26,t)", "tete": "ct", "bombe": 0.16, "vrille": 0.1, "usure": "rampe(.10,.28,t)", "filet": 0.55, "corps": 0.5, "masque": 0.1, "gain": "1.7*(1-rampe(.14,.28,t))", "graine": 0.44, "ordre": 5},
+          {"note": "écailles de pierre : dressées derrière la lame, puis lâchées une à une", "forme": "feuillets", "matiere": "feuilletee", "couleurs": "ardoise", "ou": "coupe", "de": 0.067, "vie": 1.7, "rayon": 2.0, "bande": 0.62, "depart": "ca", "ouverture": "co", "taille": 0.33, "leve": ".06+.16*sortir(t/.4)", "ecaille": 1.05, "desordre": 0.8, "tete": "ct", "temps": "t", "attente": 0.3, "etale": 0.42, "sol_z": 0.8, "total": 26, "sortie": 0.9, "fin": 1.6, "nombre": 26, "gain": "2.0*exp(-6*apres)+.03", "graine": 0.12},
+          {"note": "la terre jaillit sous la lame, dans l'ordre du coup", "forme": "jet", "matiere": "terre", "role": "forme", "temps": "a", "vie_jet": 1.0, "etale": 0.13, "desordre": 0.75, "penche": 0.62, "densite": 0.78, "doux": 0.18, "ordre": 5, "coeur": [0, 0, 0], "teinte": [0.34, 0.3, 0.258], "ou": "sol", "suit": 0, "decale": [0.45, -0.34, 0], "de": 0.105, "vie": 1.25, "rayon": 1.8, "depart": 1.45, "ouverture": -3.0, "large": 0.55, "haut": 1.3, "total": 12, "nombre": 12, "graine": 0.35},
+          {"forme": "arc", "matiere": "sillage", "role": "detail", "ou": "coupe", "de": 0.067, "vie": 0.34, "creux": 0.8, "tranchant": 2.15, "depart": "ca", "ouverture": "co", "queue": "ct*lisse(.12,.38,t)", "tete": "ct", "bombe": 0.2, "vrille": 0.12, "usure": "rampe(.12,.38,t)", "gain": 0.045, "graine": 0.1, "ordre": 1},
+          {"note": "limaille et grains arrachés au tranchant", "forme": "gerbe_arc", "matiere": "etincelle", "couleurs": "ambre", "role": "detail", "ou": "coupe", "de": 0.075, "vie": 0.7, "creux": 1.6, "tranchant": 1.92, "depart": "ca+co*.12", "ouverture": "co*.86", "vitesse": 8.5, "poids": 10, "taille": 0.0066, "etire": 0.024, "vie_grain": 0.5, "etale": 0.1, "nombre": 64, "gain": 6, "graine": 0.21, "ordre": 9},
+          {"note": "cailloux chassés vers le dehors", "forme": "eclats", "matiere": "feuilletee", "couleurs": "ardoise", "role": "detail", "ou": "sol", "suit": 0, "copies": 5, "decale": [".45+1.75*cos(1.1-.55*i)", "-.34+1.75*sin(1.1-.55*i)", 0], "de": ".125+.024*i", "vie": 1.6, "gain": 0, "vitesse_min": 1.5, "vitesse_max": 5.5, "cone": 0.8, "rayon_depart": 0.25, "poids": 12, "taille": 0.095, "vie_grain": 1.6, "etale": 0.03, "nombre": 5, "graine": "i*.17+.3"},
+          {"note": "chaque écaille qui touche le sol soulève sa poussière", "forme": "bouffee", "matiere": "fumee", "role": "ambiance", "ou": "coupe", "copies": 8, "decale": ["1.75*cos(aa)", "1.75*sin(aa)", 0], "au_sol": true, "de": "tc", "vie": 0.8, "ecarte": 0.36, "monte": 0.08, "taille_debut": 0.08, "taille_fin": 0.36, "vie_grain": 0.75, "etale": 0.03, "aplati": 0.5, "densite": 0.22, "nombre": 4, "graine": ".17*i+.4", "doux": 0.3, "ordre": 3, "coeur": [0, 0, 0], "teinte": [0.38, 0.345, 0.305]}
+        ],
+        "lampes": [
+          {"ou": "coupe", "decale": ["1.75*cos(ca+co*max(ct-.05,0))", "1.75*sin(ca+co*max(ct-.05,0))", 0.05], "de": 0.067, "vie": 0.36, "rayon": 3.6, "force": "4.5*exp(-10*apres)", "couleur": "#ffc98a"}
+        ],
+        "corps": [
+          {"effet": "lame", "de": 0.03, "vie": 1.0, "force": "6*exp(-7*max(t-.18,0))"},
+          {"effet": "remanence", "de": 0.06, "vie": 0.22, "force": ".22*rampe(.06,.10,t)*(1-rampe(.16,.28,t))"}
+        ],
+        "sons": [
+          {"son": "ab_axe_1_geste", "ou": "pointe", "force": 0.36},
+          {"note": "les écailles se posent dans l'ordre du coup", "son": "ab_axe_1_retombe", "ou": "sol", "suit": 0, "force": 0.26}
+        ],
+        "arrets": [
+          {"de": 0.155, "duree": 0.075, "rattrapage": 0.22}
+        ]
+      },
+      "impact": {
+        "couches": [
+          {"modele": "impact_pierre", "avec": {"force": 1.1, "grain": 0.2, "ex": 0.45, "ey": -0.9, "angle": 1.25}}
+        ],
+        "corps": [
+          {"effet": "eclair", "qui": "cible", "vie": 0.2, "force": ".45*exp(-24*t)"},
+          {"effet": "pierre", "qui": "cible", "vie": 0.55, "force": ".9*(1-lisse(.12,.55,t))", "couleurs": "pierre"}
+        ],
+        "sons": [
+          {"son": "ab_axe_1_impact", "ou": "cible", "force": 0.46},
+          {"son": "corps_recule_lourd", "ou": "pieds", "force": 0.21}
+        ],
+        "secousses": [
+          {"note": "la caméra part dans le sens du coup", "force": 0.04, "usure": 11, "pousse": [0.05, -0.13, 0], "serre": 0.028}
+        ]
+      }
+    },
+    "ab_axe_4": {
+      "nom": "Bond de faille",
+      "contact": 0.15,
+      "note": "Le serveur porte le corps en 0,25 s. Le sol se cabre au départ, puis une couronne d'ardoise et de terre jaillit là où la hache tombe : elle montre la zone touchée.",
+      "geste": {
+        "formules": {"apres": "max(t-.25,0)"},
+        "couches": [
+          {"note": "la hache tombe : couches serrées dans un plan vertical, qui s'ouvrent en éventail", "forme": "arc", "matiere": "strate", "couleurs": "ambre", "ou": "coupe", "copies": 2, "depart": "ca", "ouverture": "co", "vrille": 0, "couche": 0.115, "masque": 0.97, "clarte": 1.0, "ordre": 6, "de": ".158+.008*i", "vie": 0.32, "decale": [0, 0, ".10*(i-.5)"], "creux": "1.22+.07*i", "tranchant": "2.10-.07*i", "queue": "ct*lisse(.27,.42,t)*.8", "tete": "ct", "bombe": ".5*(i-.5)", "ecart": "rampe(.20,.36,t)", "usure": "rampe(.26,.44,t)", "eclat": "si(i,.7,2.6)*exp(-9*apres)", "lumiere": "1.2*exp(-9*apres)", "cassure": 1, "graine": ".62+.21*i"},
+          {"forme": "arc", "matiere": "sillage", "role": "detail", "ou": "coupe", "de": 0.158, "vie": 0.28, "creux": 1.0, "tranchant": 2.3, "depart": "ca", "ouverture": "co", "queue": 0, "tete": "ct", "bombe": 0.1, "vrille": 0.05, "usure": "rampe(.24,.43,t)", "gain": 0.05, "graine": 0.4, "ordre": 1}
+        ],
+        "lampes": [
+          {"ou": "pointe", "de": 0.12, "vie": 0.2, "rayon": 3.4, "force": "4*rampe(.12,.24,t)", "couleur": "#ffc98a"}
+        ],
+        "corps": [
+          {"effet": "lame", "de": 0.05, "vie": 1.3, "force": "7*rampe(.05,.22,t)*exp(-4*apres)"},
+          {"effet": "remanence", "de": 0.02, "vie": 0.3, "force": ".26*(1-rampe(.20,.31,t))"}
+        ],
+        "sons": [
+          {"son": "ab_axe_4_geste", "ou": "sol", "force": 0.4}
+        ],
+        "arrets": [
+          {"de": 0.254, "duree": 0.085, "rattrapage": 0.24}
+        ]
+      },
+      "coup": {
+        "formules": {"z": "t-.25", "chaud": "exp(-5*max(z,0))"},
+        "couches": [
+          {"note": "la terre part derrière le talon", "forme": "jet", "matiere": "terre", "role": "forme", "temps": "a", "vie_jet": 0.9, "etale": 0.03, "desordre": 0.75, "penche": 1.1, "densite": 0.62, "doux": 0.18, "ordre": 5, "coeur": [0, 0, 0], "teinte": [0.34, 0.3, 0.258], "ou": "sol", "tour": [180, 0, 0], "vie": 0.95, "rayon": 0.32, "depart": -1.1, "ouverture": 2.2, "large": 0.42, "haut": 0.85, "total": 5, "nombre": 5, "graine": 0.61},
+          {"note": "étoile de fentes sous le pied d'appel", "forme": "plaque", "matiere": "brisure", "couleurs": "ambre", "ou": "sol", "decale": [0, 0, 0.012], "vie": 1.5, "demi_x": 1.25, "demi_y": 1.25, "atteint": "sortir(t/.10)*.8", "chaleur": "1.3*exp(-6*t)*(1-lisse(.6,1.4,t))", "fente": 0.016, "suie": ".5*(1-lisse(.7,1.45,t))", "joints": 0.6, "deboite": "1-lisse(.6,1.4,t)", "graine": 0.4, "doux": 0.004, "ordre": 1},
+          {"forme": "eclats", "matiere": "feuilletee", "couleurs": "ardoise", "role": "detail", "ou": "sol", "vie": 1.5, "gain": 0, "vitesse_min": 2, "vitesse_max": 6, "cone": 0.9, "rayon_depart": 0.3, "poids": 12, "taille": 0.12, "vie_grain": 1.5, "etale": 0.03, "nombre": 14, "graine": 0.7},
+          {"note": "la couronne d'ardoise : elle a la taille de la zone touchée", "forme": "schistes", "matiere": "feuilletee", "couleurs": "ardoise", "ou": "zone", "de": 0.245, "vie": 1.85, "longueur": "R*.22", "large": 0, "motif": 2, "recul": "R*.70", "hauteur": 0.98, "cote": 0.6, "penche": 0.78, "desordre": 0.65, "temps": "z", "tenue": 0.42, "etale": 0.05, "total": 16, "nombre": 16, "gain": "2.2*chaud+.04", "graine": 0.18},
+          {"note": "cœur éclaté, plus bas", "forme": "schistes", "matiere": "feuilletee", "couleurs": "ardoise", "role": "detail", "ou": "zone", "de": 0.245, "vie": 1.6, "longueur": 0.55, "large": 0, "motif": 2, "recul": 0.5, "hauteur": 0.46, "cote": 0.4, "penche": 1.0, "desordre": 0.8, "temps": "z", "tenue": 0.3, "etale": 0.04, "total": 10, "nombre": 10, "gain": "2.2*chaud+.04", "graine": 0.52},
+          {"note": "le sol cabossé : les dalles s'enfoncent d'une main, puis se remettent", "forme": "dallage", "matiere": "effondrement", "couleurs": "pierre", "niveau": 2, "ou": "zone", "decale": [0, 0, 0.006], "de": 0.25, "vie": 1.75, "demi_x": "R*1.16", "demi_y": "R*1.16", "atteint": "R*1.3*sortir(z/.12)", "profond": 0.2, "referme": "rampe(.75,1.6,z)", "lumiere": "(.30+2.2*chaud)*(1-lisse(.8,1.5,z))", "centre": 0.05, "bord": "R*1.04", "bascule": 0.5, "pas": "4+2*q", "gain": 1.2, "graine": 0.2},
+          {"note": "fentes d'ambre jusqu'au bord de la zone", "forme": "plaque", "matiere": "brisure", "couleurs": "ambre", "ou": "zone", "decale": [0, 0, 0.014], "de": 0.245, "vie": 2.0, "demi_x": "R*1.16", "demi_y": "R*1.16", "atteint": "sortir(z/.14)*.95", "chaleur": "(.22+1.9*chaud)*(1-lisse(.7,1.7,z))", "fente": 0.02, "suie": ".6*(1-lisse(1.0,1.9,z))", "joints": 0.7, "deboite": "(1-lisse(.9,1.8,z))*si(q-1.5,.2,1)", "graine": 0.2, "doux": 0.004, "ordre": 1},
+          {"note": "la terre jaillit tout autour, au bord de la zone", "forme": "jet", "matiere": "terre", "role": "forme", "temps": "a", "vie_jet": 1.2, "etale": 0.05, "desordre": 0.75, "penche": 0.8, "densite": 0.62, "doux": 0.18, "ordre": 5, "coeur": [0, 0, 0], "teinte": [0.34, 0.3, 0.258], "ou": "zone", "de": 0.25, "vie": 1.45, "rayon": "R*.86", "ouverture": 6.2832, "large": 0.62, "haut": 1.35, "total": 15, "nombre": 15, "graine": 0.27},
+          {"note": "et au centre, plus haut", "forme": "jet", "matiere": "terre", "role": "forme", "temps": "a", "vie_jet": 1.0, "etale": 0.02, "desordre": 0.75, "penche": 0.25, "densite": 0.62, "doux": 0.18, "ordre": 5, "coeur": [0, 0, 0], "teinte": [0.34, 0.3, 0.258], "ou": "zone", "de": 0.25, "vie": 1.2, "rayon": 0.35, "ouverture": 6.2832, "large": 0.62, "haut": 1.75, "total": 4, "nombre": 4, "graine": 0.83},
+          {"note": "anneau de choc", "forme": "plaque", "matiere": "onde", "couleurs": "ambre", "ou": "zone", "decale": [0, 0, 0.025], "de": 0.25, "vie": 0.3, "demi_x": "R*1.35", "demi_y": "R*1.35", "front": ".10+.84*sortir(u)", "epaisseur": ".08-.05*u", "usure": ".30+.70*u", "lambeaux": 5, "gain": "1.6*(1-u)^1.4", "graine": 0.4, "doux": 0.004, "ordre": 4},
+          {"forme": "panneau", "matiere": "tordre", "role": "detail", "ou": "zone", "decale": [0, 0, 0.4], "de": 0.25, "vie": 0.3, "large": 3, "haut": 3, "avancee": 0, "front": ".20+.72*sortir(u)", "epaisseur": 0.13, "gain": ".022*(1-u)", "ordre": 1},
+          {"forme": "panneau", "matiere": "lueur", "role": "eclat", "ou": "zone", "decale": [0, 0, 0.2], "de": 0.25, "vie": 0.11, "large": 1.3, "haut": 1.3, "avancee": 0.3, "durete": 7, "traits": 2.4, "finesse": 0.007, "branches": 0, "gain": "7*exp(-34*a)", "ordre": 14},
+          {"forme": "eclats", "matiere": "feuilletee", "couleurs": "ardoise", "ou": "zone", "de": 0.25, "vie": 2.2, "gain": 0, "vitesse_min": 2, "vitesse_max": 8, "cone": 1.05, "rayon_depart": 0.9, "poids": 12, "taille": 0.15, "vie_grain": 2.2, "etale": 0.04, "nombre": 30, "graine": 0.6},
+          {"forme": "gerbe", "matiere": "etincelle", "couleurs": "ambre", "role": "detail", "ou": "zone", "repere": "haut", "decale": [0.05, 0, 0], "de": 0.25, "vie": 0.85, "vitesse_min": 3, "vitesse_max": 13, "cone": 1.25, "rayon_depart": 0.3, "poids": 11, "frein": 1.9, "taille": 0.007, "etire": 0.025, "vie_grain": 0.7, "etale": 0.05, "sol_z": -0.05, "nombre": 70, "gain": 6, "graine": 0.5, "ordre": 11}
+        ],
+        "lampes": [
+          {"ou": "zone", "decale": [0, 0.1, 0.6], "de": 0.25, "vie": 0.4, "rayon": 6.5, "force": "20*exp(-15*a)", "couleur": "feu.coeur"},
+          {"ou": "zone", "decale": [0, 0.1, 0.25], "de": 0.27, "vie": 1.2, "rayon": 4, "force": "3*exp(-3*a)", "couleur": "#ffae48"}
+        ],
+        "sons": [
+          {"son": "ab_axe_4_sol", "ou": "zone", "de": 0.25, "force": 0.56},
+          {"son": "ab_axe_4_retombe", "ou": "zone", "de": 0.25, "force": 0.26}
+        ],
+        "secousses": [
+          {"note": "la caméra encaisse la chute", "de": 0.25, "force": 0.075, "usure": 9, "pousse": [0, 0, -0.17], "serre": 0.045}
+        ]
+      },
+      "impact": {
+        "note": "le contact est affiché à 0,15 s, le reste attend que le corps touche terre",
+        "couches": [
+          {"modele": "impact_pierre", "de": 0.1, "avec": {"force": 0.75, "grain": 0.6, "ex": 0.2, "ey": 0.1, "angle": 1.35}}
+        ],
+        "corps": [
+          {"effet": "eclair", "qui": "cible", "de": 0.1, "vie": 0.2, "force": ".4*exp(-24*a)"}
+        ],
+        "sons": [
+          {"note": "l'onde les atteint l'un après l'autre", "son": "ab_axe_4_impact", "ou": "cible", "de": ".10+.012*dist", "force": 0.24},
+          {"son": "corps_recule_leger", "ou": "pieds", "de": ".10+.012*dist", "force": 0.16}
+        ]
+      }
+    },
+    "ab_axe_6": {
+      "nom": "Éboulement",
+      "incantation": 0.6,
+      "note": "La hache racle le sol, puis le soulève : une tranchée s'ouvre devant le héros sur toute la portée et la largeur de la règle. L'ardoise se dresse des deux côtés, de plus en plus haute ; au milieu, la cible reste visible, éclairée par l'ambre.",
+      "geste": {
+        "formules": {"apres": "max(t-.6,0)", "racle": "rampe(.44,.60,t)"},
+        "couches": [
+          {"note": "le fer laboure la pierre : gerbe d'or", "forme": "gerbe", "matiere": "etincelle", "couleurs": "ambre", "ou": "pointe", "au_sol": true, "repere": "haut", "suit": true, "decale": [0.03, 0, 0], "tour": [0, 28, 0], "de": 0.46, "vie": 0.55, "vitesse_min": 2, "vitesse_max": 10, "cone": 0.55, "rayon_depart": 0.05, "poids": 10, "frein": 2, "taille": 0.007, "etire": 0.028, "vie_grain": 0.4, "etale": 0.14, "sol_z": -0.02, "nombre": 120, "gain": 9, "graine": 0.4, "ordre": 11},
+          {"note": "et la terre qui sort derrière lui", "forme": "jet", "matiere": "terre", "role": "forme", "temps": "a", "vie_jet": 0.85, "etale": 0.11, "desordre": 0.75, "penche": 0.8, "densite": 0.62, "doux": 0.18, "ordre": 5, "coeur": [0, 0, 0], "teinte": [0.34, 0.3, 0.258], "ou": "sol", "suit": 0, "tour": [-62, 0, 0], "decale": [0.35, 0.55, 0], "de": 0.47, "vie": 1.0, "rayon": 1.15, "depart": 0, "ouverture": 0.9, "large": 0.34, "haut": 0.75, "total": 5, "nombre": 5, "graine": 0.44},
+          {"note": "la terre suit le fer", "forme": "arc", "matiere": "strate", "couleurs": "ambre", "ou": "coupe", "copies": 2, "depart": "ca", "ouverture": "co", "vrille": 0, "couche": 0.115, "masque": 0.97, "clarte": 1.0, "ordre": 6, "de": ".50+.012*i", "vie": 0.42, "decale": [0, 0, ".10*(i-.5)"], "creux": "1.14+.08*i", "tranchant": "2.02-.08*i", "queue": "ct*lisse(.66,.86,t)*.7", "tete": "ct", "bombe": ".5*(i-.5)", "ecart": "rampe(.58,.76,t)", "usure": "rampe(.66,.90,t)", "eclat": "si(i,.6,2.2)*exp(-7*apres)", "lumiere": "1.1*exp(-7*apres)", "cassure": 1, "graine": ".77+.19*i"},
+          {"forme": "arc", "matiere": "sillage", "role": "detail", "ou": "coupe", "de": 0.5, "vie": 0.36, "creux": 0.9, "tranchant": 2.2, "depart": "ca", "ouverture": "co", "queue": 0, "tete": "ct", "bombe": 0.1, "vrille": 0.1, "usure": "rampe(.62,.86,t)", "gain": 0.045, "graine": 0.3, "ordre": 1},
+          {"note": "sous les pieds, le sol tremble déjà : grains qui sautent", "forme": "gerbe", "matiere": "etincelle", "couleurs": "poussiere", "role": "ambiance", "ou": "sol", "repere": "haut", "de": 0.1, "vie": 0.55, "vitesse_min": 0.4, "vitesse_max": 1.6, "cone": 0.5, "rayon_depart": 1.5, "poids": 7, "frein": 1, "taille": 0.007, "etire": 0.012, "vie_grain": 0.35, "etale": 0.3, "sol_z": 0, "nombre": 70, "gain": 1.4, "graine": 0.8, "ordre": 5},
+          {"note": "le sol se fend là où la tranchée va s'ouvrir", "forme": "plaque", "matiere": "brisure", "couleurs": "ambre", "ou": "sol", "decale": [1.5, 0, 0.012], "de": 0.12, "vie": 0.5, "demi_x": 1.7, "demi_y": 1.7, "atteint": ".9*lisse(.1,.6,t)", "chaleur": ".8*lisse(.2,.6,t)", "fente": 0.01, "suie": 0.35, "joints": 0.55, "deboite": ".5*lisse(.2,.6,t)", "graine": 0.1, "doux": 0.004, "ordre": 1}
+        ],
+        "lampes": [
+          {"ou": "pointe", "de": 0.44, "vie": 0.45, "rayon": 3.4, "force": "5*racle*exp(-7*apres)", "couleur": "#ffc98a"}
+        ],
+        "corps": [
+          {"effet": "lame", "de": 0.3, "vie": 1.3, "force": "7*rampe(.35,.6,t)*exp(-4*apres)"},
+          {"effet": "remanence", "de": 0.52, "vie": 0.24, "force": ".22*rampe(.52,.57,t)*(1-rampe(.64,.76,t))"}
+        ],
+        "sons": [
+          {"son": "ab_axe_6_geste", "ou": "pointe", "force": 0.42}
+        ],
+        "arrets": [
+          {"de": 0.602, "duree": 0.06, "rattrapage": 0.2}
+        ]
+      },
+      "coup": {
+        "formules": {"x4": "1.35+(L-1.6)*(i+.4)/4.3", "onde_x": "1+(L-1)*sat(t/.20)"},
+        "couches": [
+          {"note": "les deux rives : lames d'ardoise ouvertes vers le dehors, de plus en plus hautes", "forme": "schistes", "matiere": "feuilletee", "couleurs": "ardoise", "ou": "sol", "vie": 2.4, "longueur": "L-1.7", "large": "W*1.02", "motif": 4, "recul": 1.45, "hauteur": 1.55, "cote": 0.66, "penche": 0.6, "desordre": 0.55, "temps": "t", "tenue": 0.62, "etale": 0.24, "total": 24, "nombre": 24, "gain": "2.4*exp(-4.5*t)+.04", "graine": 0.21},
+          {"note": "éclats plus bas, au pied des rives", "forme": "schistes", "matiere": "feuilletee", "couleurs": "ardoise", "role": "detail", "ou": "sol", "vie": 2.0, "longueur": "L-1.4", "large": "W*1.42", "motif": 4, "recul": 1.1, "hauteur": 0.58, "cote": 0.44, "penche": 1.0, "desordre": 1.0, "temps": "t", "tenue": 0.42, "etale": 0.24, "total": 24, "nombre": 24, "gain": "1.6*exp(-4.5*t)+.03", "graine": 0.64},
+          {"note": "la tranchée : fentes d'ambre tout du long", "forme": "plaque", "matiere": "brisure", "couleurs": "ambre", "ou": "sol", "copies": 4, "decale": ["x4", "0", 0.012], "tour": ["90*(i-2*ent(i/2))", 0, 0], "de": ".045*i", "vie": "2.6-.045*i", "demi_x": "W*.80", "demi_y": "W*.80", "atteint": "sortir(a/.12)*.9", "chaleur": "(.30+2.0*exp(-3.5*a))*(1-lisse(.8,2.0,a))", "fente": 0.034, "suie": ".6*(1-lisse(1.2,2.3,a))", "joints": 0.72, "deboite": "1-lisse(1.4,2.5,a)", "graine": "i*.27+.1", "doux": 0.004, "ordre": 1},
+          {"note": "la terre jaillit des deux côtés, d'un bout à l'autre", "forme": "jet", "matiere": "terre", "role": "forme", "temps": "a", "vie_jet": 1.15, "etale": 0.24, "desordre": 0.75, "penche": 0.55, "densite": 0.62, "doux": 0.18, "ordre": 5, "coeur": [0, 0, 0], "teinte": [0.34, 0.3, 0.258], "ou": "sol", "vie": 1.55, "rayon": "L-1.6", "depart": 0, "ouverture": 0, "ecart": "W*.56", "decale": [1.35, 0, 0], "large": 0.62, "haut": 1.3, "total": 20, "nombre": 20, "graine": 0.38},
+          {"forme": "eclats", "matiere": "feuilletee", "couleurs": "ardoise", "ou": "sol", "copies": 5, "decale": ["1.3+(L-1.4)*(i+.5)/5", 0, 0], "de": ".02+.040*i", "vie": 2.3, "gain": 0, "vitesse_min": 2, "vitesse_max": 8.5, "cone": 0.95, "rayon_depart": 0.8, "poids": 12, "taille": 0.16, "vie_grain": 2.3, "etale": 0.04, "nombre": 10, "graine": "i*.19+.05"},
+          {"forme": "gerbe", "matiere": "etincelle", "couleurs": "ambre", "role": "detail", "ou": "sol", "repere": "haut", "copies": 5, "decale": [0.05, 0, "-(1.3+(L-1.4)*(i+.5)/5)"], "de": ".02+.040*i", "vie": 0.8, "vitesse_min": 2.5, "vitesse_max": 10, "cone": 0.95, "rayon_depart": 0.4, "poids": 10, "frein": 1.8, "taille": 0.0068, "etire": 0.025, "vie_grain": 0.65, "etale": 0.05, "sol_z": -0.05, "nombre": 24, "gain": 6, "graine": "i*.23+.4", "ordre": 11},
+          {"forme": "panneau", "matiere": "tordre", "role": "detail", "ou": "sol", "decale": ["onde_x", 0, 0.6], "vie": 0.3, "large": 2.2, "haut": 2.2, "avancee": 0, "front": ".25+.65*sortir(u)", "epaisseur": 0.16, "gain": ".018*(1-u)", "ordre": 1}
+        ],
+        "lampes": [
+          {"note": "la lumière court avec la tranchée", "ou": "sol", "decale": ["onde_x", 0.1, 0.35], "vie": 0.45, "rayon": 5, "force": "12*exp(-7*t)", "couleur": "#ffbe74"},
+          {"ou": "sol", "decale": ["L*.35", 0.1, 0.2], "de": 0.05, "vie": 1.5, "rayon": 4, "force": "3.4*exp(-2.2*a)", "couleur": "#ffa53c"},
+          {"ou": "sol", "decale": ["L*.72", 0.1, 0.2], "de": 0.12, "vie": 1.5, "rayon": 4, "force": "3.4*exp(-2.2*a)", "couleur": "#ffa53c"}
+        ],
+        "sons": [
+          {"son": "ab_axe_6_tranchee", "ou": "sol", "force": 0.64},
+          {"son": "ab_axe_6_retombe", "ou": "sol", "force": 0.28}
+        ],
+        "secousses": [
+          {"note": "la caméra est tirée vers l'avant", "force": 0.06, "usure": 5.5, "pousse": [0.15, 0, 0.05], "serre": 0.035}
+        ]
+      },
+      "impact": {
+        "couches": [
+          {"modele": "impact_pierre", "de": "si(dist-4,.16,.04)", "avec": {"force": 1.15, "grain": 0.8, "ex": 0.9, "ey": 0.2, "angle": 1.5}}
+        ],
+        "corps": [
+          {"effet": "eclair", "qui": "cible", "de": 0.05, "vie": 0.2, "force": ".45*exp(-24*a)"}
+        ],
+        "sons": [
+          {"son": "ab_axe_6_impact", "ou": "cible", "de": "si(dist-4,.16,.04)", "force": 0.38},
+          {"son": "corps_recule_lourd", "ou": "pieds", "de": "si(dist-4,.16,.04)", "force": 0.21}
+        ]
+      }
+    },
+    "ab_axe_8": {
+      "nom": "Éclat de la Fracture",
+      "incantation": 1.0,
+      "note": "Le tour de hache arrache une couronne d'écailles au sol. Elles montent autour du héros pendant qu'il monte ; le monde se tait. Puis tout retombe : le sol cède sur cinq mètres, on voit les couches de la terre et la lumière qui dort dessous, et l'ardoise retombe lame après lame.",
+      "geste": {
+        "formules": {"monte": "lisse(.50,.92,t)", "apres": "max(t-1,0)", "tremble": ".010*rampe(.3,.95,t)*sin(t*95+i*2)"},
+        "couches": [
+          {"note": "premier rang d'écailles, levé par le tour de hache", "forme": "feuillets", "matiere": "feuilletee", "couleurs": "ardoise", "ou": "coupe", "de": 0.27, "vie": 2.2, "rayon": "2.10+.25*monte", "bande": 0.35, "depart": "ca", "ouverture": "co", "taille": 0.44, "leve": ".20+1.15*monte", "ecaille": "1.0+.35*monte", "desordre": 0.55, "tete": "ct", "temps": "t", "attente": 1.0, "etale": 0.02, "sol_z": 1.02, "total": 24, "sortie": 7.5, "fin": 2.3, "nombre": 24, "gain": ".15+1.8*exp(-9*max(t-.6,0))+1.2*monte", "graine": 0.27},
+          {"note": "second rang, plus loin et plus bas, arraché au sol par la rotation", "forme": "feuillets", "matiere": "feuilletee", "couleurs": "ardoise", "role": "detail", "ou": "sol", "de": 0.4, "vie": 2.0, "rayon": "3.15-.15*monte", "bande": 0.5, "depart": "2.4-1.2*t", "ouverture": -6.0, "taille": 0.36, "leve": ".15+.85*monte", "ecaille": 0.7, "desordre": 0.9, "tete": "rampe(.40,.72,t)", "temps": "t", "attente": 1.0, "etale": 0.03, "sol_z": 0.02, "total": 24, "sortie": 6, "fin": 2.2, "nombre": 24, "gain": ".15+1.0*monte", "graine": 0.71},
+          {"note": "la hache fend l'air en tour complet", "forme": "arc", "matiere": "strate", "couleurs": "ambre", "ou": "coupe", "copies": 2, "depart": "ca", "ouverture": "co", "vrille": 0.45, "couche": 0.115, "masque": 0.97, "clarte": 1.0, "ordre": 6, "coupe": "tour", "de": ".27+.014*i", "vie": 0.52, "decale": [0, 0, ".05-.11*i"], "creux": "1.24+.08*i", "tranchant": "2.10-.10*i", "queue": "max(ct-.55,0)+.45*lisse(.60,.78,t)", "tete": "ct", "bombe": "-.10-.28*i", "ecart": "rampe(.40,.70,t)", "usure": "rampe(.54,.78,t)", "eclat": "si(i,.5,2.2)*(1-rampe(.58,.72,t))", "lumiere": 1.0, "cassure": "rampe(.42,.60,t)", "graine": ".44+.23*i"},
+          {"forme": "arc", "matiere": "sillage", "role": "detail", "ou": "coupe", "de": 0.27, "vie": 0.48, "creux": 1.0, "tranchant": 2.3, "depart": "ca", "ouverture": "co", "queue": "max(ct-.4,0)", "tete": "ct", "bombe": 0.2, "vrille": 0.45, "usure": "rampe(.54,.75,t)", "gain": 0.045, "graine": 0.2, "ordre": 1},
+          {"note": "la terre se lève sous le passage de la hache", "forme": "jet", "matiere": "terre", "role": "forme", "temps": "a", "vie_jet": 0.85, "etale": 0.24, "desordre": 0.75, "penche": 0.45, "densite": 0.5, "doux": 0.18, "ordre": 5, "coeur": [0, 0, 0], "teinte": [0.34, 0.3, 0.258], "ou": "sol", "suit": 0, "de": 0.32, "vie": 1.1, "rayon": 1.95, "depart": 1.2, "ouverture": -6.0, "large": 0.4, "haut": 0.75, "total": 14, "nombre": 14, "graine": 0.15},
+          {"note": "le sol se fendille : on voit d'avance jusqu'où il va céder, dalle par dalle", "forme": "plaque", "matiere": "brisure", "couleurs": "ambre", "ou": "sol", "decale": [0, 0, 0.01], "de": 0.22, "vie": 0.8, "demi_x": "R*1.22", "demi_y": "R*1.22", "atteint": ".10+.72*lisse(.25,.98,t)", "chaleur": ".35+.75*monte+.12*sin(t*40)*monte", "fente": ".010+.016*monte", "suie": 0.45, "joints": ".50+.45*monte", "deboite": "monte*.8", "graine": 0.2, "doux": 0.004, "ordre": 1},
+          {"note": "gravier qui se soulève sans bruit", "forme": "eclats", "matiere": "feuilletee", "couleurs": "ardoise", "role": "detail", "ou": "sol", "copies": 22, "decale": ["(1.3+3.2*frac(i*.618))*cos(i*2.4)", "(1.3+3.2*frac(i*.618))*sin(i*2.4)", "(.25+1.1*frac(i*.37))*lisse(.42+.012*i,.98,t)+tremble"], "tour": ["i*57+t*60", "t*80+i*31", 0], "de": ".35+.012*i", "vie": ".65-.012*i", "gain": 0.1, "vitesse_min": 0, "vitesse_max": 0, "cone": 0, "rayon_depart": 0, "poids": 12, "taille": ".10+.10*frac(i*.73)", "vie_grain": 9, "etale": 0, "nombre": 1, "graine": "i*.11"},
+          {"note": "poudre d'or qui monte le long du corps", "forme": "gerbe", "matiere": "etincelle", "couleurs": "ambre", "role": "ambiance", "ou": "sol", "repere": "haut", "de": 0.3, "vie": 0.75, "vitesse_min": 0.6, "vitesse_max": 3.4, "cone": 0.25, "rayon_depart": 2.2, "poids": -3, "frein": 0.8, "taille": 0.0056, "etire": 0.03, "vie_grain": 0.6, "etale": 0.5, "sol_z": 0, "nombre": 130, "gain": "3.2*rampe(.3,.6,t)", "graine": 0.35, "ordre": 9},
+          {"note": "la hache tombe", "forme": "arc", "matiere": "strate", "couleurs": "ambre", "ou": "coupe", "copies": 2, "depart": "ca", "ouverture": "co", "vrille": 0, "couche": 0.115, "masque": 0.97, "clarte": 1.2, "ordre": 6, "coupe": "chute", "de": ".89+.006*i", "vie": 0.24, "decale": [0, 0, ".10*(i-.5)"], "creux": "1.10+.07*i", "tranchant": "2.15-.07*i", "queue": 0, "tete": "ct", "bombe": ".5*(i-.5)", "ecart": "rampe(.96,1.08,t)", "usure": "rampe(1.0,1.13,t)", "eclat": "si(i,.9,3.2)*exp(-10*apres)", "lumiere": 1.5, "cassure": 1, "graine": ".9+.17*i"}
+        ],
+        "lampes": [
+          {"ou": "coupe", "decale": ["1.8*cos(ca+co*max(ct-.04,0))", "1.8*sin(ca+co*max(ct-.04,0))", 0.05], "de": 0.27, "vie": 0.42, "rayon": 4, "force": "6*(1-rampe(.56,.69,t))", "couleur": "#ffc98a"},
+          {"note": "l'ambre éclaire par en dessous", "ou": "sol", "decale": [0.2, 0.1, 0.25], "de": 0.3, "vie": 0.72, "rayon": 5.5, "force": "4.5*monte+.6", "couleur": "#ffa53c"},
+          {"ou": "pointe", "de": 0.6, "vie": 0.42, "rayon": 3.4, "force": "6*rampe(.62,.95,t)", "couleur": "#ffc070"}
+        ],
+        "corps": [
+          {"effet": "lame", "de": 0.2, "vie": 3.6, "force": "si(1-t,9*lisse(.25,.95,t),11*exp(-1.3*apres))"},
+          {"effet": "remanence", "de": 0.28, "vie": 0.36, "force": ".24*rampe(.28,.34,t)*(1-rampe(.54,.64,t))"},
+          {"effet": "remanence", "de": 0.88, "vie": 0.18, "force": ".34*rampe(.88,.92,t)*(1-rampe(.99,1.06,t))"}
+        ],
+        "sons": [
+          {"son": "ab_axe_8_appel", "ou": "sol", "force": 0.4}
+        ],
+        "arrets": [
+          {"de": 1.004, "duree": 0.11, "rattrapage": 0.36}
+        ],
+        "ecran": {"note": "silence avant le coup", "ou": "sol", "decale": [0, 0, 1], "nuit": ".62*lisse(.22,.90,t)*(1-lisse(1.05,1.75,t))"}
+      },
+      "coup": {
+        "formules": {"referme": "rampe(1.15,2.35,t)"},
+        "couches": [
+          {"note": "le sol cède : dalles qui descendent, couches de la terre à nu, ambre au fond", "forme": "dallage", "matiere": "effondrement", "couleurs": "pierre", "ou": "sol", "decale": [0, 0, 0.008], "vie": 2.6, "demi_x": "R*1.22", "demi_y": "R*1.22", "atteint": "R*1.35*sortir(t/.24)", "profond": 0.72, "referme": "referme", "lumiere": "(.9+3.0*exp(-4*t))*(1-lisse(1.5,2.5,t))", "centre": 0.95, "bord": "R*1.12", "bascule": 0.42, "pas": "6+4.5*q", "gain": 1.5, "graine": 0.2},
+          {"note": "première couronne : elle éclate au ras du héros", "forme": "schistes", "matiere": "feuilletee", "couleurs": "ardoise", "ou": "sol", "vie": 1.9, "longueur": 0.5, "large": 0, "motif": 2, "recul": 1.3, "hauteur": 0.72, "cote": 0.46, "penche": 0.9, "desordre": 0.6, "temps": "t", "tenue": 0.55, "etale": 0.05, "total": 12, "nombre": 12, "gain": "2.6*exp(-5*t)+.05", "graine": 0.15},
+          {"note": "deuxième couronne", "forme": "schistes", "matiere": "feuilletee", "couleurs": "ardoise", "ou": "sol", "de": 0.06, "vie": 2.3, "longueur": 0.7, "large": 0, "motif": 2, "recul": "R*.52", "hauteur": 1.25, "cote": 0.7, "penche": 0.74, "desordre": 0.6, "temps": "t-.06", "tenue": 0.75, "etale": 0.06, "total": 15, "nombre": 15, "gain": "2.6*exp(-5*t)+.05", "graine": 0.48},
+          {"note": "la grande couronne, sur le bord exact de la zone", "forme": "schistes", "matiere": "feuilletee", "couleurs": "ardoise", "ou": "sol", "de": 0.12, "vie": 2.9, "longueur": 0.5, "large": 0, "motif": 2, "recul": "R*.90", "hauteur": 2.15, "cote": 1.05, "penche": 0.58, "desordre": 0.5, "temps": "t-.12", "tenue": 1.0, "etale": 0.07, "total": 20, "nombre": 20, "gain": "2.6*exp(-4.5*t)+.05", "graine": 0.83},
+          {"note": "murs de terre au bord de la zone", "forme": "jet", "matiere": "terre", "role": "forme", "temps": "a", "vie_jet": 1.7, "etale": 0.09, "desordre": 0.75, "penche": 0.55, "densite": 0.62, "doux": 0.18, "ordre": 5, "coeur": [0, 0, 0], "teinte": [0.34, 0.3, 0.258], "ou": "sol", "de": 0.1, "vie": 2.0, "rayon": "R*.96", "ouverture": 6.2832, "large": 1.05, "haut": 2.4, "total": 22, "nombre": 22, "graine": 0.33},
+          {"note": "et sous la hache", "forme": "jet", "matiere": "terre", "role": "forme", "temps": "a", "vie_jet": 1.3, "etale": 0.03, "desordre": 0.75, "penche": 0.35, "densite": 0.62, "doux": 0.18, "ordre": 5, "coeur": [0, 0, 0], "teinte": [0.34, 0.3, 0.258], "ou": "sol", "decale": [1.3, 0, 0], "vie": 1.5, "rayon": 0.5, "ouverture": 6.2832, "large": 0.9, "haut": 2.5, "total": 6, "nombre": 6, "graine": 0.71},
+          {"forme": "panneau", "matiere": "lueur", "role": "eclat", "ou": "sol", "decale": [0.6, 0, 0.25], "vie": 0.15, "large": 2.8, "haut": 2.8, "avancee": 0.4, "durete": 7, "traits": 2.2, "finesse": 0.006, "branches": 0, "gain": "11*exp(-30*t)", "ordre": 15},
+          {"forme": "plaque", "matiere": "onde", "couleurs": "ambre", "ou": "sol", "decale": [0, 0, 0.03], "vie": 0.4, "demi_x": "R*1.5", "demi_y": "R*1.5", "front": ".08+.86*sortir(u)", "epaisseur": ".08-.05*u", "usure": ".25+.75*u", "lambeaux": 6, "gain": "2.2*(1-u)^1.4", "graine": 0.2, "doux": 0.004, "ordre": 4},
+          {"forme": "panneau", "matiere": "tordre", "role": "detail", "ou": "sol", "decale": [0, 0, 0.6], "vie": 0.5, "large": 6, "haut": 6, "avancee": 0, "front": ".14+.78*sortir(u)", "epaisseur": 0.12, "gain": ".045*(1-u)", "ordre": 1},
+          {"forme": "eclats", "matiere": "feuilletee", "couleurs": "ardoise", "ou": "sol", "vie": 3.4, "gain": 0, "vitesse_min": 3, "vitesse_max": 11, "cone": 1.05, "rayon_depart": 2.6, "poids": 12, "taille": 0.2, "vie_grain": 3.4, "etale": 0.12, "nombre": 40, "graine": 0.6},
+          {"forme": "eclats", "matiere": "feuilletee", "couleurs": "ardoise", "ou": "sol", "vie": 3.4, "gain": 0, "vitesse_min": 2.5, "vitesse_max": 7, "cone": 0.8, "rayon_depart": 3.6, "poids": 11, "taille": 0.44, "vie_grain": 3.4, "etale": 0.14, "nombre": 14, "graine": 0.15},
+          {"forme": "gerbe", "matiere": "etincelle", "couleurs": "ambre", "ou": "sol", "repere": "haut", "decale": [0.08, 0, 0], "vie": 1.2, "vitesse_min": 4, "vitesse_max": 20, "cone": 1.1, "rayon_depart": 1.6, "poids": 11, "frein": 1.8, "taille": 0.0085, "etire": 0.026, "vie_grain": 1.0, "etale": 0.12, "sol_z": -0.08, "nombre": 150, "gain": 8, "graine": 0.5, "ordre": 11},
+          {"note": "braises d'ambre qui montent du fond", "forme": "gerbe", "matiere": "etincelle", "couleurs": "ambre", "role": "ambiance", "ou": "sol", "repere": "haut", "decale": [0.05, 0, 0], "de": 0.15, "vie": 3.0, "vitesse_min": 0.3, "vitesse_max": 2.2, "cone": 0.6, "rayon_depart": 3.6, "poids": -0.5, "frein": 0.9, "taille": 0.0048, "etire": 0.03, "vie_grain": 2.3, "etale": 0.8, "sol_z": -5, "nombre": 140, "gain": 5, "graine": 0.33, "ordre": 9},
+          {"note": "chaque grande lame qui retombe soulève un voile", "forme": "bouffee", "matiere": "fumee", "role": "detail", "ou": "sol", "copies": 9, "decale": ["R*.98*cos(i*.698+.3)", "R*.98*sin(i*.698+.3)", 0.05], "de": "1.18+.10*frac(i*.618)", "vie": 1.3, "ecarte": 0.8, "monte": 0.16, "taille_debut": 0.25, "taille_fin": 0.85, "vie_grain": 1.2, "etale": 0.06, "aplati": 0.55, "densite": 0.2, "nombre": 6, "graine": "i*.11", "doux": 0.5, "ordre": 3, "coeur": [0, 0, 0], "teinte": [0.38, 0.345, 0.305]}
+        ],
+        "lampes": [
+          {"note": "éclair", "ou": "sol", "decale": [0.7, 0.1, 0.9], "vie": 0.4, "rayon": 11, "force": "52*exp(-16*t)", "couleur": "feu.coeur"},
+          {"note": "l'ambre du fond", "ou": "sol", "decale": [1.9, 0.1, 0.12], "de": 0.05, "vie": 2.4, "rayon": 5, "force": "8*exp(-1.5*t)", "couleur": "#ffa53c"},
+          {"ou": "sol", "decale": [-1.5, 1.7, 0.12], "de": 0.05, "vie": 2.2, "rayon": 5, "force": "7*exp(-1.6*t)", "couleur": "#ffa53c"},
+          {"ou": "sol", "decale": [-1.0, -2.0, 0.12], "de": 0.05, "vie": 2.2, "rayon": 5, "force": "7*exp(-1.6*t)", "couleur": "#ffa53c"}
+        ],
+        "sons": [
+          {"son": "ab_axe_8_impact", "ou": "sol", "force": 1.0},
+          {"son": "ab_axe_8_effondrement", "ou": "sol", "force": 0.44},
+          {"son": "ab_axe_8_gravats", "ou": "sol", "force": 0.32},
+          {"son": "ab_axe_8_retombe", "ou": "sol", "force": 0.4}
+        ],
+        "secousses": [
+          {"note": "tout le monde tombe d'un cran avec le sol", "force": 0.16, "usure": 5.5, "pousse": [0.06, 0, -0.28], "serre": 0.09},
+          {"note": "les grandes lames retombent", "de": 1.22, "force": 0.04, "usure": 7, "pousse": [0, 0, -0.05]}
+        ],
+        "ecran": {"ou": "sol", "decale": [0, 0, 0.4], "flou": ".11*(1-rampe(0,.20,t))^1.5", "aberration": ".0036*(1-rampe(0,.24,t))", "choc": "si(.042-t,1,0)"}
+      },
+      "impact": {
+        "couches": [
+          {"modele": "impact_pierre", "de": 0.03, "avec": {"force": 1.5, "grain": 0.35, "ex": 0.5, "ey": 0, "angle": 1.5}}
+        ],
+        "corps": [
+          {"effet": "eclair", "qui": "cible", "vie": 0.25, "force": ".9*exp(-18*t)"},
+          {"effet": "pierre", "qui": "cible", "vie": 1.6, "force": "1-lisse(.8,1.6,t)", "couleurs": "pierre"}
+        ],
+        "sons": [
+          {"note": "là où le corps retombe vraiment", "son": "corps_chute", "ou": "cible", "suit": true, "au_sol": true, "force": 0.3}
+        ]
+      }
+    }
+  }
+}

@@ -23,6 +23,11 @@ KILLS_H, GATHER_H = 45, 60
 GATHERED = (("ore_fragment", 6), ("living_fiber", 6), ("amber_sap", 5), ("clean_water", 4), ("ash_salt", 2), ("wind_seed", 2))
 BASKET = {"ore_fragment": 10, "living_fiber": 10, "amber_sap": 6, "molt_plate": 2, "ash_salt": 2, "bell_bronze": 1}
 RANK_GOLD = (10, 20, 45, 80)
+# Tomber : suppositions, à remplacer par des mesures dès que de vraies personnes joueront.
+FALLS_H = {"flâneuse": .12, "régulière": .08, "passionnée": .05, "économe": .05}      # chutes par heure de chasse en frontière
+FETCH = {"flâneuse": .7, "régulière": .85, "passionnée": .95, "économe": .95}         # va rechercher son baluchon dans les temps
+DELVE_LOST = .15                                                                      # trois défaites dans un donjon
+DUEL_DAYS, DUEL_FALL, DUEL_TAKEN = .10, .30, .60                                      # jours passés en zone de combat, chute, baluchon pris par quelqu'un d'autre
 
 
 def gini(values):
@@ -40,7 +45,7 @@ class Person:
 
 
 class Year:
-    def __init__(self, people=100, seed=5, rules=None):
+    def __init__(self, people=100, seed=5, rules=None, falls=1.0):
         self.rules = rules or Rules.load()
         self.g, self.rng, self.n = Game(self.rules, seed, b"simulation-economie-secret-public"), Random(seed), 0
         self.w = self.g.world
@@ -64,6 +69,8 @@ class Year:
         self.guild = {}                            # fondateur -> quartier général
         self.homes = {c: [i for i, r in self.rules.plots.items() if self.g.cities.of_zone.get(r["zone_id"]) == c and self.rules.offers[r["offer"]]["kind"] == "house" and r["offer"] != "nook"] for c in self.g.cities.r}
         self.houses = Counter()
+        self.hard, self.fell, self.before = falls, Counter(), {}     # falls : 0 sans chute, 1 ordinaire, 3 très dur
+        self.g.falls.carried, self.g.falls.near = self.on_them, lambda *a: True
 
     def do(self, p, command, *args):
         """Demande de client ; un refus est une réponse normale, pas une panne."""
@@ -181,6 +188,59 @@ class Year:
         for item_id, qty in sorted(found.items()):
             self.w.apply(self.g.hunt.gather, p.id, item_id, qty)
 
+    # -- tomber -------------------------------------------------------------------
+    def on_them(self, who):
+        """Une personne prudente ne porte que son arme, son armure et ce qu'elle a trouvé aujourd'hui. Le reste dort au coffre."""
+        falls, order, out = self.g.falls.falls, ("common", "uncommon", "rare", "epic", "legendary", "mythic"), Counter()
+        mine = {i: q for i in self.rules.items if (q := self.w.items.get((who, i), 0)) and falls(i)}
+        for item_id, qty in mine.items():
+            if qty > self.before.get(item_id, 0):
+                out[item_id] = qty - self.before.get(item_id, 0)
+        for kind in ("weapon", "armor"):
+            best = [i for i in mine if self.rules.items[i]["category"] == kind and self.rules.items[i]["min_level"] <= self.w.levels[who]]
+            if best:
+                out[max(best, key=lambda i: (order.index(self.rules.items[i]["rarity"]), i))] = 1
+        return tuple(out.items())
+
+    def fall(self, p, zone, others=False):
+        """Tombe dans cette zone, puis y retourne, ou non."""
+        f, self.n = self.g.falls, self.n + 1
+        back = self.g.truces.entered.get(p.id, ("orea_refuge",))[0]
+        self.g.truces.enter(p.id, zone, confirmed=True)
+        out = f.fallen("chute %d" % self.n, p.id, (0, 0))
+        self.fell["deaths"] += 1
+        self.fell["seals"] += out["sealed"]
+        if out["bundle"]:
+            self.fell["bundles"] += 1
+            self.fell["worth"] += self.g.barter.worth(f.bundles[out["bundle"]]["goods"])
+            luck, taker = self.rng.random(), None
+            if others and luck < DUEL_TAKEN:
+                taker = self.rng.choice([q for q in self.people if not q.robot and q is not p])
+            elif (luck - DUEL_TAKEN) / (1 - DUEL_TAKEN) < FETCH[p.kind] if others else luck < FETCH[p.kind]:
+                taker = p
+            if taker:
+                there = self.g.truces.entered.get(taker.id, ("orea_refuge",))[0]
+                self.g.truces.enter(taker.id, zone, confirmed=True)
+                self.do(taker, "fall.reach", out["bundle"])
+                self.w.now += f.r["untie_s"] / 3600
+                ok = self.do(taker, "fall.untie", out["bundle"]) is not None
+                self.fell["back" if taker is p else "taken"] += ok
+                self.g.truces.enter(taker.id, there, confirmed=True)
+        self.g.truces.enter(p.id, back, confirmed=True)
+
+    def dangers(self, p, hours, delved):
+        """Les chutes de la journée."""
+        if p.robot or not self.hard:
+            return
+        lands = [z["id"] for z in self.rules.zones.values() if z["risk"] == "frontier_pve"]
+        for _ in range(3):
+            if self.rng.random() < FALLS_H[p.kind] * self.hard * hours / 3:
+                self.fall(p, self.rng.choice(lands))
+        if delved and self.rng.random() < DELVE_LOST * self.hard:
+            self.fall(p, self.rng.choice(lands))
+        if self.w.levels[p.id] >= 10 and self.rng.random() < DUEL_DAYS and self.rng.random() < DUEL_FALL * self.hard:
+            self.fall(p, self.rng.choice([z["id"] for z in self.rules.zones.values() if z["risk"] == "opt_in_pvp"]), True)
+
     # -- marché -------------------------------------------------------------------
     def price(self, item_id):
         return self.ask.setdefault(item_id, self.rules.items[item_id]["npc_reference_gold"] or {"rare": 60, "epic": 350, "legendary": 1500}.get(self.rules.items[item_id]["rarity"], 20))
@@ -205,6 +265,24 @@ class Year:
                 n = min(qty - 100, int(left / (value * .25)))
                 if n > 0:
                     self.do(p, "market.buyback", item_id, n)
+
+    def swap(self, p):
+        """Le tableau de troc : prendre ce qui arrange, ou proposer une trouvaille en double contre ce qui manque."""
+        b, me = self.g.barter, p.id
+        gear = lambda who: [i for i in self.tradable if self.rules.items[i]["rarity"] in ("rare", "epic", "legendary") and self.w.items.get((who, i), 0)]
+        mine = gear(me)
+        for lid, row in list(b.board.items()):
+            (give, _), (want, qty) = row["give"], row["want"]
+            if row["owner"] != me and self.w.items.get((me, want), 0) >= qty and give not in mine and self.rng.random() < .5:
+                if self.do(p, "barter.take", lid, self.rules.economy["courier"]["item_gold"]) is None and lid not in b.board:
+                    self.volume["swaps"] += 1
+                    return
+        spare = [i for i in mine if self.w.items[me, i] > 1]
+        if spare:
+            give = self.rng.choice(spare)
+            same = [i for i in self.tradable if self.rules.items[i]["rarity"] == self.rules.items[give]["rarity"] and i not in mine and self.w.made.get(i, 0) > 0]
+            if same:
+                self.do(p, "barter.post", give, 1, self.rng.choice(same), 1)
 
     def shop(self, p, item_id, qty, limit):
         """Achète au meilleur prix, coursier compris, sans dépasser ce que l'objet vaut pour cette personne."""
@@ -396,6 +474,7 @@ class Year:
                 self.purse(p)
                 hours = p.hours * self.rng.uniform(.6, 1.4) if not p.robot else p.hours
                 p.played += min(hours, 5)
+                self.before = {i: q for i in self.rules.items if (q := self.w.items.get((p.id, i), 0))}
                 self.w.levels[p.id] = self.level(p)
                 if p.kind == "machine déguisée" and day % 14 == 0:   # imite une personne : une petite mission par quinzaine
                     self.w.apply(self.g.missions.finish, p.id, "m_left_shoes", 1)
@@ -409,14 +488,19 @@ class Year:
                 if not p.robot:
                     self.quest(p, day)
                     self.mission(p, day)
-                if self.rng.random() < p.delve:
+                delved = self.rng.random() < p.delve
+                if delved:
                     self.delve(p)
+                self.dangers(p, hours, delved)
                 self.spend(p, day)
+                if not p.robot and self.rng.random() < .3:
+                    self.swap(p)
                 self.sell(p)
                 if self.w.gold[p.id] > 600:
                     self.do(p, "bank.deposit", self.w.gold[p.id] - 300)
             if (day + 1 - self.g.tides.r["first_day"]) % self.g.tides.r["every_days"] == 0:
                 self.tides()
+            self.g.hourly()
             if day % 7 == 6:
                 self.together(day)
             self.w.seal()
@@ -457,11 +541,11 @@ class Year:
         first = sorted(p.house_day + 1 for p in humans if p.house_day is not None)
         rare = Counter(i for (o, i), q in self.w.items.items() if q > 0 and o.startswith("c:") and self.rules.items[i]["rarity"] == "legendary" for _ in range(q))
         return {"people": len(self.people), "days": days, "gold_created": dict(made.most_common()), "gold_removed": dict(gone.most_common()), "minted": self.w.minted, "burned": self.w.burned,
-                "sink_ratio": round(self.w.burned / max(1, self.w.minted), 3), "median_basket_price": [m["basket"] for m in self.months], "trade_volume": dict(self.volume),
+                "sink_ratio": round(self.w.burned / max(1, self.w.minted), 3), "median_basket_price": [m["basket"] for m in self.months], "trade_volume": dict(self.volume), "falls": dict(self.fell), "gear_lost": sum(r[5] for r in self.w.log if r[1] == "item" and r[6] == "fall_lost" and self.rules.items[r[4]]["category"] in ("weapon", "armor")),
                 "wealth_concentration": {"gini": round(gini(rows), 3), "top_10_percent": round(sum(rows[:max(1, len(rows) // 10)]) / max(1, sum(rows)), 3)},
                 "median_gold_by_kind": by_kind, "wild_and_merchant_gold_per_day": per_day, "robot_against_richest": round(max([self.money(p) for p in self.people if p.robot] or [0]) / max(1, rows[0] if rows else 1), 2),
                 "boats": sum(n == len(self.g.feast.steps) for n in self.g.feast.boats.values()), "lanterns": self.g.feast.harbour()["lanterns"], "time_to_first_house": median(first) if first else None, "houses": len(first), "homes_owned": sum(self.houses.values()), "guild_gold": [self.w.gold[g.holder] for g in self.g.guilds.guilds.values()], "signals": len(self.g.bank.signals()),
-                "rare_item_ownership": dict(rare.most_common()), "pearls_found": self.g.tides.found, "pearls_planned": sum(self.g.tides.opened.values()), "works_finished": sum(map(self.g.works.finished, self.g.works.goal)), "guild_halls": sum(e is not None for e in self.guild.values()), "months": self.months,
+                "rare_item_ownership": dict(rare.most_common()), "pearls_found": self.g.tides.found, "pearls_planned": sum(self.g.tides.opened.values()), "courses": {i: c["gold"] for i in self.tradable if (c := self.g.market.course(i)) and self.rules.items[i]["rarity"] != "common"}, "works_finished": sum(map(self.g.works.finished, self.g.works.goal)), "guild_halls": sum(e is not None for e in self.guild.values()), "months": self.months,
                 "audit": self.w.audit() + self.g.tides.audit()}
 
 
@@ -470,13 +554,15 @@ def main():
     a.add_argument("people", type=int, nargs="?", default=100)
     a.add_argument("days", type=int, nargs="?", default=365)
     a.add_argument("--json")
+    a.add_argument("--chutes", type=float, default=1.0, help="0 : personne ne tombe ; 1 : ordinaire ; 3 : très dur")
+    a.add_argument("--graine", type=int, default=5)
     args = a.parse_args()
-    out = Year(args.people).run(args.days)
+    out = Year(args.people, args.graine, falls=args.chutes).run(args.days)
     if args.json:
         with open(args.json, "w", encoding="utf-8") as h:
             json.dump(out, h, ensure_ascii=False, indent=2)
-    for key in ("gold_created", "gold_removed", "minted", "burned", "sink_ratio", "median_basket_price", "trade_volume", "wealth_concentration", "median_gold_by_kind",
-                "wild_and_merchant_gold_per_day", "robot_against_richest", "boats", "lanterns", "time_to_first_house", "houses", "homes_owned", "guild_gold", "signals", "rare_item_ownership", "pearls_found", "pearls_planned", "works_finished", "guild_halls", "audit"):
+    for key in ("gold_created", "gold_removed", "minted", "burned", "sink_ratio", "median_basket_price", "trade_volume", "falls", "gear_lost", "wealth_concentration", "median_gold_by_kind",
+                "wild_and_merchant_gold_per_day", "robot_against_richest", "boats", "lanterns", "time_to_first_house", "houses", "homes_owned", "guild_gold", "signals", "rare_item_ownership", "pearls_found", "pearls_planned", "courses", "works_finished", "guild_halls", "audit"):
         print("%-32s %s" % (key, out[key]))
     for m in out["months"]:
         print(m)

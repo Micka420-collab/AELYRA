@@ -109,6 +109,34 @@
     "pair_first_sales": 2,
     "text": "Un prix très au-dessus de la valeur habituelle reste permis, mais ce qui dépasse compte comme un envoi : même niveau, même limite, et l’or de la vente arrive au compte le lendemain. Entre deux mêmes personnes, tout ce qui a été payé au-dessus de la valeur s’additionne sur une semaine."
   },
+  "barter": {
+    "fee_bps": 300,
+    "lines_max": 8,
+    "invite_min": 5,
+    "idle_min": 10,
+    "board_max": 10,
+    "board_days": 14,
+    "gift_days": 7,
+    "gift_signal": 1500,
+    "text": "On s’échange des objets face à face, ou l’on laisse au tableau ce que l’on donne et ce que l’on cherche. Si une offre change, les deux accords tombent. Rien ne part tant que tout n’est pas prêt à partir."
+  },
+  "course": {
+    "days": 30,
+    "recent_days": 7,
+    "keep": 60,
+    "min_pairs": 5,
+    "min_sellers": 3,
+    "trend_pairs": 3,
+    "text": "Le cours d’un objet est ce que les gens le paient vraiment. Deux mêmes personnes ne comptent qu’une fois, et sans assez de ventes, le tableau ne dit rien."
+  },
+  "port_swing": {
+    "rise_max": 0.25,
+    "fall_max": 0.3,
+    "recover_h": 168,
+    "person_worth": 160,
+    "active_min": 20,
+    "text": "Plus le port vend d’une chose, plus il la fait payer. Plus on lui en apporte, moins il en donne. En une semaine, il oublie."
+  },
   "feast": {
     "opens_day": 270,
     "lantern_gold": 30,

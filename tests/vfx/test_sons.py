@@ -20,7 +20,7 @@ sys.path.insert(0, str(RACINE / "tools/vfx"))
 import numpy as np  # noqa: E402
 import sons  # noqa: E402
 
-LIBRES = {"CC0-1.0", "PDM-1.0", "CC-BY-3.0", "CC-BY-4.0"}
+LIBRES = {"CC0-1.0", "PDM-1.0", "CC-BY-3.0", "CC-BY-4.0", "Permission-Iowa-MIS"}  # la dernière : une permission écrite, citée avec sa page
 FICHES = [json.loads(f.read_text("utf-8")) for f in (RACINE / "design/vfx/fiches").glob("*.json")]
 
 
@@ -49,7 +49,7 @@ class Sons(unittest.TestCase):
                 self.assertTrue(np.isfinite(x).all())
                 self.assertTrue(.6 < np.abs(x).max() <= .895, "la crête, mesurée entre les échantillons, vise 0,89")
                 self.assertLess(abs(x.mean()), .01, "courant continu")
-                self.assertAlmostEqual(len(x) / sons.SR, f["duree"], delta=.5 * f["duree"] + .05)
+                self.assertTrue(sons.tient(len(x) / sons.SR, f["duree"]), f"{len(x) / sons.SR:.2f} s de couches calculées pour {f['duree']} s")
         self.assertTrue(np.array_equal(sons.fabriquer("ab_sword_1_impact"), sons.fabriquer("ab_sword_1_impact")))
 
     def test_chaque_prise_dit_d_ou_elle_vient(self):
@@ -59,9 +59,22 @@ class Sons(unittest.TestCase):
                 self.assertIn(p.get("licence_actuelle", p["licence"]), LIBRES)
                 if p["licence"] == "CC0-1.0" and "archive.org" in p["page"] and "sow-blacksmith" in p["page"]:
                     self.assertTrue(p["preuve_cc0"].startswith("https://"), "l'archive dit « domaine public » : le CC0 se prouve sur une autre page")
+                if p["licence"].startswith("Permission-"):
+                    self.assertTrue(p["permission"] and p["preuve_permission"].startswith("https://"), "une permission se cite mot pour mot, avec sa page")
                 self.assertTrue(p["auteur"] and p["titre"] and p["page"].startswith("https://"))
                 self.assertRegex(p["empreinte"], re.compile(r"^[0-9a-f]{64}$"))
                 self.assertIsInstance(p["ecoutee"], bool)
+
+    def test_chaque_auteur_a_son_credit(self):
+        """CC BY demande le nom, la page et la licence ; la permission de l'Iowa n'oblige à rien, on la cite quand même."""
+        page = (RACINE / "docs/production/EFFETS.md").read_text("utf-8")
+        for nom, p in json.loads(sons.PRISES.read_text("utf-8"))["prises"].items():
+            if p["licence"].startswith(("CC-BY", "Permission-")):
+                with self.subTest(nom):
+                    self.assertIn(p["auteur"], page)
+                    self.assertIn(re.sub(r"_\d+$", "", nom), page)
+                    if p["licence"].startswith("CC-BY"):
+                        self.assertIn(p["licence"].replace("CC-BY-", "CC BY "), page)
 
     def test_une_prise_echangee_est_refusee(self):
         with tempfile.TemporaryDirectory() as d:

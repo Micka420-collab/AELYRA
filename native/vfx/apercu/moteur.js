@@ -36,12 +36,12 @@ function regard(oeil, cible, roulis = 0) {
   const f = V.unit(V.moins(cible, oeil));
   let d = V.unit(V.croix([0, 0, 1], f)), h = V.croix(f, d);
   if (roulis) { const c = Math.cos(roulis), s = Math.sin(roulis), d2 = V.plus(V.fois(d, c), V.fois(h, s)); h = V.plus(V.fois(h, c), V.fois(d, -s)); d = d2; }
-  return { oeil, f, d, h, m: M.vue(oeil, d, h, f) };
+  return { oeil, f, d, h, m: M.vue(oeil, d, h, f), pixel: 0 };
 }
 
 // ---- les matières partagées avec Unreal : du HLSL vers le GLSL
 function traduire(hlsl) {
-  return hlsl.replace(/^#define VFX_.*$/gm, '').replace(/VFX_TEX\((\w+)\)/g, 'sampler2D $1').replace(/VFX_PASSE\((\w+)\)/g, '$1').replace(/VFX_LIRE\(/g, 'texture(')
+  return hlsl.replace(/^#define VFX_.*$/gm, '').replace(/VFX_TEX\((\w+)\)/g, 'sampler2D $1').replace(/VFX_PASSE\((\w+)\)/g, '$1').replace(/VFX_LIRE_NIVEAU\(/g, 'textureLod(').replace(/VFX_LIRE_PENTES\(/g, 'textureGrad(').replace(/VFX_LIRE\(/g, 'texture(')
     .replace(/\bstatic const\b/g, 'const').replace(/\bfloat([234])\b/g, 'vec$1').replace(/\blerp\b/g, 'mix').replace(/\bfrac\b/g, 'fract')
     .replace(/\bsaturate\b/g, 'vfx_sature').replace(/\batan2\b/g, 'atan').replace(/\bddx\b/g, 'dFdx').replace(/\bddy\b/g, 'dFdy');
 }
@@ -131,6 +131,8 @@ void main() {
   gl_Position = uVP * vec4(vP, 1.);
 }`;
 const OMBRE_FS = ENTETE + 'void main(){}';
+// Image de choc : deux tons par corps, la lumière vient du point d'impact. r : au jour ; g : corps ; b : arme.
+const CHOC_FS = ENTETE + 'in vec3 vP, vN, vR, vNR; flat in int vM; in float vAO; out vec4 sortie; uniform vec3 uFoyer, uOeil; uniform float uArme; void main() { vec3 n = normalize(vN), v = normalize(uOeil - vP), l = normalize(uFoyer - vP); if (dot(n, v) < 0.) n = -n; sortie = vec4(step(.10, dot(n, l) + .35 * vAO - .30), 1., uArme, 1.); }';
 
 const CORPS_FS = ENTETE + `
 in vec3 vP, vN, vR, vNR; flat in int vM; in float vAO; out vec4 sortie;
@@ -194,37 +196,43 @@ void main() {
   n = normalize(mix(n, vec3(0., 0., 1.), mouille * .55 * (1. - usure)));
   s0 = vec4(sqrt(c), rug); s1 = vec4(n.xy * .5 + .5, mix(.35, 1., smoothstep(.15, .62, h)), h);
 }`;
+// Le sol du lieu, lu n'importe où : le sol lui-même s'en sert, et les dalles qu'une attaque arrache gardent la même pierre.
+const SOL_LU = `uniform sampler2D uSol0, uSol1, uBruits; uniform float uCote;
+vec4 sol_lu(vec2 p, vec2 dx, vec2 dy, out vec3 n, out float ao) {
+  vec4 a = textureGrad(uSol0, p / uCote + .5, dx / uCote, dy / uCote), b = textureGrad(uSol1, p / uCote + .5, dx / uCote, dy / uCote);
+  n.xy = b.xy * 2. - 1.; n.z = sqrt(max(1. - dot(n.xy, n.xy), .05)); n = normalize(n); vec3 alb = a.rgb * a.rgb;
+  float hors = smoothstep(uCote * .40, uCote * .48, length(p) + (textureGrad(uBruits, p * .11, dx * .11, dy * .11).r - .5) * 1.6); vec4 tb = textureGrad(uBruits, p * .23, dx * .23, dy * .23), tc = textureGrad(uBruits, p * 1.1, dx * 1.1, dy * 1.1);
+  alb = mix(alb, vec3(.060, .050, .050) * (.5 + tb.r * .7 + tc.r * .4), hors); n = normalize(mix(n, vec3((tc.rg - .5) * .5, 1.), hors)); ao = mix(b.z, 1., hors); return vec4(alb, mix(a.a, .92, hors));
+}
+`;
 const SOL_FS = ENTETE + `
-in vec3 vP; out vec4 sortie; uniform sampler2D uSol0, uSol1; uniform float uCote; uniform vec4 uImpact; uniform sampler2D uBruits;
-${LUMIERE}
+in vec3 vP; out vec4 sortie;
+${LUMIERE}${SOL_LU}
 void main() {
-  vec2 q = vP.xy / uCote + .5; vec4 a = texture(uSol0, q), b = texture(uSol1, q); vec3 v = normalize(uOeil - vP);
-  vec3 n; n.xy = b.xy * 2. - 1.; n.z = sqrt(max(1. - dot(n.xy, n.xy), .05)); n = normalize(n);
-  vec3 alb = a.rgb * a.rgb; float loin = length(vP.xy), hors = smoothstep(uCote * .40, uCote * .48, loin + (texture(uBruits, vP.xy * .11).r - .5) * 1.6); vec4 tb = texture(uBruits, vP.xy * .23), tc = texture(uBruits, vP.xy * 1.1); alb = mix(alb, vec3(.060, .050, .050) * (.5 + tb.r * .7 + tc.r * .4), hors); n = normalize(mix(n, vec3((tc.rg - .5) * .5, 1.), hors)); a.a = mix(a.a, .92, hors); b.z = mix(b.z, 1., hors);
-  float ao = b.z * creux(vP, n);
-  sortie = vec4(brumer(eclairer(vP, n, v, alb, a.a, 0., ao, true), vP), 1.);
+  vec3 n; float ao; vec4 a = sol_lu(vP.xy, dFdx(vP.xy), dFdy(vP.xy), n, ao);
+  sortie = vec4(brumer(eclairer(vP, n, normalize(uOeil - vP), a.rgb, a.a, 0., ao * creux(vP, n), true), vP), 1.);
 }`;
 const FOND_FS = ENTETE + `in vec2 uv; out vec4 sortie; uniform mat4 uInv; ${LUMIERE}
 void main() { vec4 a = uInv * vec4(uv * 2. - 1., 1., 1.); vec3 d = normalize(a.xyz / a.w - uOeil); vec3 c = ciel(d, 0.); float f = exp(-max(d.z, 0.) * 9.); sortie = vec4(mix(c, uBrume + uSoleilC * .035 * pow(max(dot(d, uSoleil), 0.), 5.), f * .8) * uNoir, 1.); }`;
 
 // ---- couches d'effets : design/vfx/couches.json dit quelle fonction appeler, sur quel maillage, avec quelles images
-const NOMS_VS = 'vec2 uv = aUV.xy; vec3 p = aP; float grain = aUV.z, age = uAge, graine = uGraine; vec4 A = uA, B = uB, C = uC, D = uD; vec3 oeil = uOeilL, droite = uDroiteL, haut = uHautL, bas = uBasL;';
+const NOMS_VS = 'vec2 uv = aUV.xy; vec3 p = aP; float grain = aUV.z, age = uAge, graine = uGraine; vec4 A = uA, B = uB, C = uC, D = uD; vec3 oeil = uOeilL, droite = uDroiteL, haut = uHautL, bas = uBasL; float pixel = uPixel, fin = 1.;';
 const COUCHE_VS = `
 layout(location=0) in vec4 aUV; layout(location=1) in vec3 aP;
-uniform mat4 uVP; uniform vec3 uP, uOeilL, uDroiteL, uHautL, uBasL; uniform vec4 uQ, uA, uB, uC, uD; uniform float uGraine, uAge;
-out vec2 vUV; out vec3 vP, vR; out float vReste, vGrain;
+uniform mat4 uVP; uniform vec3 uP, uOeilL, uDroiteL, uHautL, uBasL; uniform vec4 uQ, uA, uB, uC, uD; uniform float uGraine, uAge, uPixel;
+out vec2 vUV; out vec3 vP, vR; out float vReste, vGrain, vFin;
 vec3 quat_t(vec4 q, vec3 v) { vec3 t = 2. * cross(q.xyz, v); return v + q.w * t + cross(q.xyz, t); }
 `;
 const NOMS_FS = 'vec2 uv = vUV; float reste = vReste, grain = vGrain, age = uAge, graine = uGraine; vec4 A = uA, B = uB, C = uC, D = uD; vec3 coeur = uCoeur, teinte = uTeinte, encre = uEncre, vue = uVue;';
 const COUCHE_FS = `
-in vec2 vUV; in vec3 vP; in float vReste, vGrain; out vec4 sortie;
+in vec2 vUV; in vec3 vP; in float vReste, vGrain, vFin; out vec4 sortie;
 uniform vec4 uA, uB, uC, uD; uniform vec3 uCoeur, uTeinte, uEncre, uVue; uniform float uGraine, uAge, uGain, uOpacite, uDoux; uniform vec2 uPlans; uniform sampler2D uProf;
 float loin(float z) { return uPlans.x * uPlans.y / (uPlans.y + z * (uPlans.x - uPlans.y)); }
 float fondu() { float s = loin(texelFetch(uProf, ivec2(gl_FragCoord.xy), 0).r), f = loin(gl_FragCoord.z); return s < f - .004 ? 0. : clamp((s - f + .004) / uDoux, 0., 1.); }
 `;
 // La fumée est la seule matière éclairée dans l'aperçu : six lumières reçues, comme dans le jeu.
-const FUMEE_FS = `${LUMIERE}
-uniform vec3 uDroite, uHaut, uFace; uniform sampler2D u_fumee_a, u_fumee_b;
+const FUMEE_FS = m => `${LUMIERE}
+uniform vec3 uDroite, uHaut, uFace; ${m.images.map(i => `uniform sampler2D u_${i};`).join(' ')}
 void ajoute(vec3 d, vec3 c, inout vec3 r, inout vec3 h, inout vec3 f, inout vec3 g, inout vec3 b, inout vec3 k) { float x = dot(d, uDroite), y = dot(d, uHaut), z = -dot(d, uFace); r += c * max(x, 0.); g += c * max(-x, 0.); h += c * max(y, 0.); b += c * max(-y, 0.); f += c * max(z, 0.); k += c * max(-z, 0.); }
 vec4 fumee() {
   vec3 r = vec3(0.), h = r, f = r, g = r, b = r, k = r;
@@ -233,7 +241,7 @@ vec4 fumee() {
   vec2 c = vUV * .5 + .5; if (fract(vGrain * .37) > .5) c.x = 1. - c.x;
   float x = clamp(vReste, 0., .999) * 62., i = floor(x); vec2 u0 = (vec2(mod(i, 8.), floor(i / 8.)) + vec2(c.x, 1. - c.y)) / 8., u1 = (vec2(mod(i + 1., 8.), floor((i + 1.) / 8.)) + vec2(c.x, 1. - c.y)) / 8.;
   if (fract(vGrain * .37) > .5) { vec3 t = r; r = g; g = t; }
-  vec3 alb = uTeinte; return matiere_fumee(u0, u1, x - i, uC, r * alb, h * alb, f * alb, g * alb, b * alb, k * alb, uCoeur, vReste, u_fumee_a, u_fumee_b);
+  vec3 alb = uTeinte; return matiere_fumee(u0, u1, x - i, uC, r * alb, h * alb, f * alb, g * alb, b * alb, k * alb, uCoeur, vReste, ${m.images.map(i => 'u_' + i).join(', ')});
 }`;
 // Solides : éclairés comme le décor, normales de facette tirées de la géométrie elle-même.
 const SOLIDE_FS = matiere => `
@@ -247,6 +255,29 @@ void main() {
   n = vfx_bosse(vP, n, ${matiere}_relief(p, nr, uBruits));
   sortie = vec4(brumer(eclairer(vP, n, v, m.rgb, m.a, 0., 1., false) + feu, vP), 1.);
 }`;
+// Un solide qui lit ses propres images : il rend sa couleur, la pente de son relief et sa lumière d'un seul coup.
+const RELEVE_FS = m => `
+in vec3 vP, vR; in float vReste, vGrain; out vec4 sortie; ${m.images.map(i => `uniform sampler2D u_${i};`).join(' ')} uniform vec3 uCoeur, uTeinte, uEncre; uniform float uGain;
+${LUMIERE}
+void main() {
+  if (vReste <= .0005) discard;
+  vec3 n = normalize(cross(dFdx(vP), dFdy(vP))), v = normalize(uOeil - vP), nr = normalize(cross(dFdx(vR), dFdy(vR)) + vec3(0., 0., 1e-9)); if (dot(n, v) < 0.) n = -n;
+  vec3 pente, feu; vec4 c = ${m.appel}(vR + vGrain * vec3(1.7, 2.3, .31), nr, uGain, uCoeur, uTeinte, uEncre, ${m.images.map(i => 'u_' + i).join(', ')}, pente, feu);
+  n = normalize(n - vfx_vers_monde(pente - nr * dot(pente, nr), vR, vP));
+  sortie = vec4(brumer(eclairer(vP, n, v, c.rgb, c.a, 0., 1., false) + feu, vP), 1.);
+}`;
+// Un solide creux : la surface est plate, la matière cherche elle-même ce qu'on voit dessous, avec sa normale et sa lumière.
+const CREUX_FS = m => `
+in vec2 vUV; in vec3 vP; out vec4 sortie; ${m.images.map(i => `uniform sampler2D u_${i};`).join(' ')} uniform vec3 uCoeur, uTeinte, uEncre, uOeilL; uniform vec4 uA, uC, uD, uQ; uniform float uGain, uGraine;
+${LUMIERE}${SOL_LU}
+vec3 monde(vec3 v) { vec3 t = 2. * cross(uQ.xyz, v); return v + uQ.w * t + cross(uQ.xyz, t); }
+void main() {
+  vec2 dx = dFdx(vP.xy), dy = dFdy(vP.xy); vec3 n, feu, lieu; float jour, ao; vec4 c = ${m.appel}(vUV, uA.xy, uC, uD, uOeilL, uCoeur, uTeinte, uEncre, uGain, uGraine, 1., ${m.images.map(i => 'u_' + i).join(', ')}, n, feu, jour, lieu);
+  if (jour < 0.) discard;
+  vec3 g; vec4 s = sol_lu(vP.xy + monde(vec3(lieu.xy, 0.)).xy, dx, dy, g, ao);
+  n = monde(n); n = normalize(n + vec3(g.xy / g.z, 0.) * lieu.z); c = mix(c, s, lieu.z); ao = mix(1., ao, lieu.z) * creux(vP, n);
+  sortie = vec4(brumer(eclairer(vP, n, normalize(uOeil - vP), c.rgb, c.a, 0., jour * ao, true) * jour + feu, vP), 1.);
+}`;
 // Une fine couche posée sur un corps : états, éclair du coup, corps d'un instant plus tôt.
 const ETAT_FS = `
 in vec3 vP, vN, vR, vNR; flat in int vM; in float vAO; out vec4 sortie; uniform vec3 uOeil, uCoeur, uTeinte, uEncre; uniform float uMode, uForce, uAge; uniform sampler2D uProf, uBruits; uniform vec2 uPlans;
@@ -257,6 +288,7 @@ void main() {
   sortie = corps_etat(uMode, vR, nr, nr * c + cote * sqrt(1. - c * c), uForce, uAge, uCoeur, uTeinte, uEncre, uBruits);
 }`;
 
+const REPETE = { bruits: 1, strates: 1, clivage: 1 }; // les images qui se répètent sans raccord
 const MAX_LAMPES = 6, MAX_CAPS = 44, MAX_AMAS = 4;
 
 function moteur(toile, donnees, reglages = {}) {
@@ -317,7 +349,7 @@ function moteur(toile, donnees, reglages = {}) {
   const mesh = { bande: grille(96, 8), carre: grille(1, 1), globe: grille(48, 24), nappe: grille(64, 24), essaim: essaim(256), bouffees: essaim(48, true) };
   mesh.essaim.par = mesh.bouffees.par = 6;
   for (const k in donnees.corps) if (donnees.corps[k] && donnees.corps[k].sommets) mesh[k] = sculpte(donnees.corps[k]);
-  for (const k of ['eclats', 'cristaux']) { const e = donnees.corps[k]; if (e) { mesh[k] = maillage([[0, new Float32Array(e.uv), 4, gl.FLOAT, false], [1, new Float32Array(e.p), 3, gl.FLOAT, false], [2, new Float32Array(e.n), 3, gl.FLOAT, false]], new Uint32Array(e.t)); mesh[k].par = e.par; } }
+  for (const k of ['eclats', 'cristaux', 'piles', 'schistes', 'feuillets']) { const e = donnees.corps[k]; if (e) { mesh[k] = maillage([[0, new Float32Array(e.uv), 4, gl.FLOAT, false], [1, new Float32Array(e.p), 3, gl.FLOAT, false], [2, new Float32Array(e.n), 3, gl.FLOAT, false]], new Uint32Array(e.t)); mesh[k].par = e.par; } }
 
   // ---- images
   function texture(w, h, interne, format, type, o = {}) {
@@ -329,7 +361,7 @@ function moteur(toile, donnees, reglages = {}) {
     return Object.assign(t, { w, h });
   }
   gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-  const tex = {}; for (const k in donnees.images) tex[k] = texture(0, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, { image: donnees.images[k], mip: true, repete: k === 'bruits' });
+  const tex = {}; for (const k in donnees.images) tex[k] = texture(0, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, { image: donnees.images[k], mip: true, repete: !!REPETE[k] });
   tex.motif = tex.fissure; // les fiches de couches nomment l'image par son rôle
   const cible = (...ts) => { const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); ts.forEach((t, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0)); if (ts.length > 1) gl.drawBuffers(ts.map((_, i) => gl.COLOR_ATTACHMENT0 + i)); return f; };
   const demi = (w, h, o) => texture(w, h, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, o);
@@ -358,17 +390,22 @@ function moteur(toile, donnees, reglages = {}) {
 void main() { vec3 a = g(-2., -2.) + g(2., -2.) + g(-2., 2.) + g(2., 2.), b = g(0., -2.) + g(-2., 0.) + g(2., 0.) + g(0., 2.), c = g(-1., -1.) + g(1., -1.) + g(-1., 1.) + g(1., 1.); s = vec4(a * .03125 + b * .0625 + c * .125 + g(0., 0.) * .125, 1.); }`;
   const MONTE = ENTETE + `in vec2 uv; out vec4 s; uniform sampler2D uT, uD; uniform vec2 uPx; uniform float uPart; vec3 g(float x, float y) { return texture(uT, uv + vec2(x, y) * uPx).rgb; }
 void main() { vec3 c = (g(-1., -1.) + g(1., -1.) + g(-1., 1.) + g(1., 1.)) * .0625 + (g(0., -1.) + g(-1., 0.) + g(1., 0.) + g(0., 1.)) * .125 + g(0., 0.) * .25; s = vec4(mix(texture(uD, uv).rgb, c, uPart), 1.); }`;
-  const FINAL = ENTETE + `in vec2 uv; out vec4 s; uniform sampler2D uT, uB, uBruits; uniform vec2 uCentre, uPx; uniform vec4 uChoc; /* flou radial, aberration, image de choc, bloom */ uniform float uExpo, uGrain, uSature; uniform vec3 uChocA, uChocB, uVoile;
+  // Flou radial en deux passes de huit lectures : 64 pas réguliers, donc aucun barreau sur les fils fins. uFlou : longueur, pas (1/8 puis 1).
+  const RADIAL = ENTETE + `in vec2 uv; out vec4 s; uniform sampler2D uT; uniform vec2 uCentre, uPx, uFlou;
+void main() { vec2 d = uv - uCentre; float l = uFlou.x * smoothstep(.04, .55, length(d * vec2(uPx.y / uPx.x, 1.))), n = 0.; vec3 c = vec3(0.); for (int i = 0; i < 8; i++) { float k = float(i) / 8. * uFlou.y, p = 1. - k * .5; c += texture(uT, uCentre + d * (1. - l * k)).rgb * p; n += p; } s = vec4(c / n, 1.); }`;
+  const FINAL = ENTETE + `in vec2 uv; out vec4 s; uniform sampler2D uT, uB, uBruits, uSil; uniform vec2 uCentre, uPx; uniform vec3 uChoc; /* aberration, image de choc, bloom */ uniform float uExpo, uGrain, uSature; uniform vec3 uChocA, uChocB, uChocC, uVoile;
 vec3 aces(vec3 v) { v = mat3(.59719, .07600, .02840, .35458, .90834, .13383, .04823, .01566, .83777) * v; vec3 a = v * (v + .0245786) - .000090537, b = v * (.983729 * v + .4329510) + .238081; return clamp(mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602) * (a / b), 0., 1.); }
 void main() {
-  vec2 q = uv; vec2 d = q - uCentre; float r = length(d * vec2(uPx.y / uPx.x, 1.)); vec3 c = vec3(0.);
-  if (uChoc.x > .001) { float n = 0.; float g = fract(52.9829 * fract(dot(gl_FragCoord.xy, vec2(.06711, .00584)))); for (int i = 0; i < 14; i++) { float k = (float(i) + g) / 14., p = 1. - k * .5; vec2 u = uCentre + d * (1. - uChoc.x * k * smoothstep(.04, .55, r)); c += vec3(texture(uT, u - d * uChoc.y).r, texture(uT, u).g, texture(uT, u + d * uChoc.y).b) * p; n += p; } c /= n; }
-  else { vec2 a = d * uChoc.y; c = uChoc.y > .0001 ? vec3(texture(uT, q - a).r, texture(uT, q).g, texture(uT, q + a).b) : texture(uT, q).rgb; }
-  vec3 b = texture(uB, q).rgb; c = mix(c, b, uChoc.w) + b * uChoc.w * .55; c *= uExpo;
+  vec2 q = uv; vec2 d = q - uCentre; vec2 a = d * uChoc.x; vec3 c = uChoc.x > .0001 ? vec3(texture(uT, q - a).r, texture(uT, q).g, texture(uT, q + a).b) : texture(uT, q).rgb;
+  vec3 b = texture(uB, q).rgb; c = mix(c, b, uChoc.z) + b * uChoc.z * .55; c *= uExpo;
   float vig = 1. - .42 * smoothstep(.25, 1.05, length((uv - .5) * vec2(1.25, 1.))); c *= vig;
   vec3 l = aces(c * 1.05); float y = dot(l, vec3(.2126, .7152, .0722)); l = mix(vec3(y), l, uSature); l = mix(l * l * (3. - 2. * l), l, .72);
   l = pow(l, vec3(1. / 2.2));
-  if (uChoc.z > .001) { float e = dot(c, vec3(.3, .5, .2)); float g2 = texture(uBruits, vec2(atan(d.y, d.x * uPx.y / uPx.x) * .9, r * .05)).b; float t = smoothstep(1.5, 2.6, e * (.65 + .7 * g2)) + .16 * smoothstep(.25, .8, e); l = mix(l, mix(uChocA, uChocB, t), uChoc.z); }
+  if (uChoc.y > .001) { // image de choc : les combattants en deux tons, des traits qui fuient le point d'impact, rien d'autre
+    vec2 e = d * vec2(uPx.y / uPx.x, 1.); float r = length(e), t = atan(e.y, e.x) / 6.2831853 * 118., i = floor(t), h = fract(sin(i * 12.99) * 43758.5), k = fract(sin(i * 78.23) * 24634.6), net = .16 / max(r * 6., .4);
+    float trait = step(.60, h) * smoothstep(net, -net, abs(fract(t) - .5) - mix(.10, .40, k) * smoothstep(mix(.16, .42, k), 1.05, r));
+    vec4 z = texture(uSil, uv); vec3 fond = mix(uChocA * .8, uChocC * .62, trait);
+    l = mix(l, mix(fond, mix(uChocC * .50, uChocB, max(z.r, z.b)), z.g), uChoc.y); }
   l += uVoile; l += (texture(uBruits, gl_FragCoord.xy / 512. + uGrain * vec2(.754, .569)).a - .5) * .022; s = vec4(l, dot(l, vec3(.299, .587, .114)));
 }`;
   const LISSE = ENTETE + `in vec2 uv; out vec4 s; uniform sampler2D uT; uniform vec2 uPx;
@@ -383,10 +420,10 @@ void main() { vec4 m = texture(uT, uv); float a = texture(uT, uv + vec2(-1., -1.
     const ca = new Float32Array(MAX_CAPS * 4), cb = new Float32Array(MAX_CAPS * 4), caps = e.capsules.slice(0, MAX_CAPS), am = new Float32Array(MAX_AMAS * 4), amas = (e.amas || (caps[0] ? [caps[0][0]] : [])).slice(0, MAX_AMAS); amas.forEach((p, i) => am.set(p, i * 4)); caps.forEach((c, i) => { ca.set([...c[0], c[2]], i * 4); cb.set([...c[1], 0], i * 4); });
     return { uVP: vp, uOeil: cam.oeil, uLampeP: lp, uLampeC: lc, uLampes: L.length, uCapA: ca, uCapB: cb, uCaps: caps.length, uAmas: am, uNAmas: amas.length, uOmbre: ombreT, uBruits: tex.bruits, uNoir: e.jour ?? 1, ...e.lumiere };
   }
-  function corps(e, prog, u, ombre) {
+  function corps(e, prog, u, ombre, choc) {
     utilise(prog); poses(u);
     for (const c of e.corps) {
-      if (ombre && c.sansOmbre) continue; poses({ uOs: c.os || IDENT, uFixe: !!c.fixe, uCouleur: c.couleurs, uCoeur: c.coeur || [0, 0, 0, 0], uEclair: c.eclair || 0, uEclairC: c.eclairC || [1, 1, 1] });
+      if (ombre && c.sansOmbre || choc && c.decor) continue; if (choc) pose('uArme', c.fixe && c.mesh !== 'etoffe' ? 1 : 0); poses({ uOs: c.os || IDENT, uFixe: !!c.fixe, uCouleur: c.couleurs, uCoeur: c.coeur || [0, 0, 0, 0], uEclair: c.eclair || 0, uEclairC: c.eclairC || [1, 1, 1] });
       const m = mesh[c.mesh]; gl.bindVertexArray(m.v); gl.drawElements(gl.TRIANGLES, m.n, gl.UNSIGNED_INT, 0);
     }
   }
@@ -402,21 +439,21 @@ void main() { vec4 m = texture(uT, uv); float a = texture(uT, uv + vec2(-1., -1.
   gl.vertexAttribI4ui(3, 0, 0, 0, 0); // l'étoffe n'a pas d'os : valeurs fixes, du bon type
   const conj = q => [-q[0], -q[1], -q[2], q[3]];
   const ZERO = new Float32Array(4);
-  function rangs(c, cam) { const i = conj(c.q); return { uP: c.p, uQ: c.q, uOeilL: tourne(i, V.moins(cam.oeil, c.p)), uDroiteL: tourne(i, cam.d), uHautL: tourne(i, cam.h), uBasL: tourne(i, [0, 0, -1]), uA: c.A || ZERO, uB: c.B || ZERO, uC: c.C || ZERO, uD: c.D || ZERO, uGraine: c.graine || 0, uAge: c.age || 0 }; }
+  function rangs(c, cam) { const i = conj(c.q); return { uP: c.p, uQ: c.q, uOeilL: tourne(i, V.moins(cam.oeil, c.p)), uDroiteL: tourne(i, cam.d), uHautL: tourne(i, cam.h), uBasL: tourne(i, [0, 0, -1]), uA: c.A || ZERO, uB: c.B || ZERO, uC: c.C || ZERO, uD: c.D || ZERO, uGraine: c.graine || 0, uAge: c.age || 0, uPixel: cam.pixel }; }
   const appel = texte => traduire(texte.replace(/VFX_PASSE\((\w+)\)/g, 'u_$1'));
-  const sommets = forme => { const f = TABLE.formes[forme]; return ENTETE + commun + formes + COUCHE_VS + `void main() { ${NOMS_VS} vec4 r = ${f.reste ? appel(f.appel) : `vec4(${appel(f.appel)}, 1.)`}; vUV = uv; vGrain = grain; vReste = r.w; vR = p${f.solide && f.reste ? ' * max(r.w, .02)' : ''}; vP = uP + quat_t(uQ, r.xyz); gl_Position = uVP * vec4(vP, 1.); }`; };
+  const sommets = forme => { const f = TABLE.formes[forme]; return ENTETE + commun + formes + COUCHE_VS + `void main() { ${NOMS_VS} vec4 r = ${f.reste ? appel(f.appel) : `vec4(${appel(f.appel)}, 1.)`}; vUV = uv; vGrain = grain; vReste = r.w; vFin = fin; vR = (p${f.echelle ? ' * ' + appel(f.echelle) : f.solide && f.reste ? ' * max(r.w, .02)' : ''})${f.tourne ? '.' + f.tourne : ''}; vP = uP + quat_t(uQ, r.xyz); gl_Position = uVP * vec4(vP, 1.); }`; };
   function progCouche(forme, matiere) {
     const nom = forme + '/' + matiere; if (programmes[nom]) return programmes[nom];
-    const m = TABLE.matieres[matiere], libre = m.appel === 'fumee', fond = libre ? FUMEE_FS : m.images.map(i => `uniform sampler2D u_${i};\n`).join('');
-    return programme(nom, sommets(forme), ENTETE + commun + COUCHE_FS + matieres + fond + `void main() { float o = fondu(); if (o <= 0.) discard; ${NOMS_FS} vec4 c = ${libre ? 'fumee()' : appel(m.appel)}; sortie = ${m.tord ? 'c * uGain * o' : 'vec4(c.rgb * uGain, c.a) * uOpacite * o'}; }`);
+    const m = TABLE.matieres[matiere], libre = m.appel === 'fumee', fond = libre ? FUMEE_FS(m) : m.images.map(i => `uniform sampler2D u_${i};\n`).join('');
+    return programme(nom, sommets(forme), ENTETE + commun + COUCHE_FS + matieres + fond + `void main() { float o = fondu(); if (o <= 0.) discard; ${NOMS_FS} vec4 c = ${libre ? 'fumee()' : appel(m.appel)}; sortie = ${m.tord ? 'c * uGain * o' : 'vec4(c.rgb * uGain, c.a) * uOpacite * o * vFin'}; }`);
   }
-  const progSolide = (forme, matiere) => programmes[forme + '/' + matiere] || programme(forme + '/' + matiere, sommets(forme), ENTETE + commun + solides + SOLIDE_FS(TABLE.matieres[matiere].appel));
+  const progSolide = (forme, matiere) => programmes[forme + '/' + matiere] || programme(forme + '/' + matiere, sommets(forme), ENTETE + commun + solides + (TABLE.matieres[matiere].creux ? CREUX_FS : TABLE.matieres[matiere].releve ? RELEVE_FS : m => SOLIDE_FS(m.appel))(TABLE.matieres[matiere]));
   const progOmbre = forme => programmes[forme + '/ombre'] || programme(forme + '/ombre', sommets(forme), OMBRE_FS);
   // Compile d'avance tout ce qu'une scène peut demander, et dit ce qui est refusé au lieu de s'arrêter à la première erreur.
   function verifier(paires) { const e = []; for (const [f, m] of paires) try { TABLE.formes[f].solide ? progSolide(f, m) : progCouche(f, m); } catch (x) { e.push(x.message); } return e; }
 
   function dessine(e, w, h) {
-    tailler(w, h); const cam = e.camera, n = .08, f = 60, vue = regard(cam.oeil, cam.cible, cam.roulis || 0), vp = M.mul(M.persp(cam.fov, w / h, n, f), vue.m);
+    tailler(w, h); const cam = e.camera, n = .08, f = 60, vue = Object.assign(regard(cam.oeil, cam.cible, cam.roulis || 0), { pixel: 2 * Math.tan(cam.fov / 2) / h }), vp = M.mul(M.persp(cam.fov, w / h, n, f), vue.m);
     if (e.etoffe) etoffe(e.etoffe);
     const S = e.lumiere.uSoleil, sc = regard(V.plus(e.centre || [0, 0, 1], V.fois(S, 14)), e.centre || [0, 0, 1]), om = M.mul(M.ortho(5.2, 5.2, 1, 30), sc.m);
     gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
@@ -424,8 +461,8 @@ void main() { vec4 m = texture(uT, uv); float a = texture(uT, uv + vec2(-1., -1.
     gl.bindFramebuffer(gl.FRAMEBUFFER, ombreF); gl.viewport(0, 0, LO, LO); gl.clear(gl.DEPTH_BUFFER_BIT); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2);
     corps(e, programme('ombre', CORPS_VS, OMBRE_FS), { uVP: om }, true);
     const solidesE = e.couches.filter(c => TABLE.formes[c.forme].solide);
-    const tire = (c, p, u) => { utilise(p); poses(u); poses({ ...rangs(c, vue), uCoeur: c.coeur, uTeinte: c.teinte, uEncre: c.encre, uGain: c.gain ?? 0 }); const m = mesh[TABLE.formes[c.forme].maillage]; gl.bindVertexArray(m.v); gl.drawElements(gl.TRIANGLES, Math.min((c.nombre || 24) * m.par, m.n), gl.UNSIGNED_INT, 0); };
-    for (const c of solidesE) tire(c, progOmbre(c.forme), { uVP: om }); gl.disable(gl.POLYGON_OFFSET_FILL);
+    const tire = (c, p, u) => { utilise(p); poses(u); if (TABLE.matieres[c.matiere].creux) poses({ uSol0: sol[0], uSol1: sol[1], uCote: COTE }); poses({ ...rangs(c, vue), uCoeur: c.coeur, uTeinte: c.teinte, uEncre: c.encre, uGain: c.gain ?? 0 }); if (TABLE.matieres[c.matiere].creux || TABLE.matieres[c.matiere].releve) for (const i of TABLE.matieres[c.matiere].images) pose('u_' + i, tex[i]); const m = mesh[TABLE.formes[c.forme].maillage]; gl.bindVertexArray(m.v); gl.drawElements(gl.TRIANGLES, m.par ? Math.min((c.nombre || 24) * m.par, m.n) : m.n, gl.UNSIGNED_INT, 0); };
+    for (const c of solidesE) if (!TABLE.formes[c.forme].sans_ombre) tire(c, progOmbre(c.forme), { uVP: om }); gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. corps, sol, ciel
     const u = { ...commune(e, vue, vp), uOmbreM: om };
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.msaa); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -447,7 +484,7 @@ void main() { vec4 m = texture(uT, uv); float a = texture(uT, uv + vec2(-1., -1.
     const tordues = couches.filter(tord);
     if (tordues.length) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, T.tordF); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); for (const c of tordues) trace(c); gl.disable(gl.BLEND);
-      passe(T.avantF, w, h, programme('tordre', TRI, ENTETE + 'in vec2 uv; out vec4 s; uniform sampler2D uT, uD; uniform vec2 uPx; void main() { vec2 d = texture(uD, uv).rg * vec2(1., uPx.x / uPx.y); s = vec4(texture(uT, uv + d * .98).r, texture(uT, uv + d).g, texture(uT, uv + d * 1.02).b, 1.); }'), { uT: T.hdr, uD: T.tord, uPx: [1 / w, 1 / h] });
+      passe(T.avantF, w, h, programme('tordre', TRI, ENTETE + 'in vec2 uv; out vec4 s; uniform sampler2D uT, uD; uniform vec2 uPx; vec2 miroir(vec2 p) { return 1. - abs(1. - abs(p)); } void main() { vec2 d = texture(uD, uv).rg * vec2(1., uPx.x / uPx.y); s = vec4(texture(uT, miroir(uv + d * .98)).r, texture(uT, miroir(uv + d)).g, texture(uT, miroir(uv + d * 1.02)).b, 1.); }'), { uT: T.hdr, uD: T.tord, uPx: [1 / w, 1 / h] });
       passe(T.coucheF, w, h, programme('copie', TRI, ENTETE + 'in vec2 uv; out vec4 s; uniform sampler2D uT; void main() { s = texture(uT, uv); }'), { uT: T.avant });
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, T.coucheF); gl.viewport(0, 0, w, h); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -457,13 +494,19 @@ void main() { vec4 m = texture(uT, uv); float a = texture(uT, uv + vec2(-1., -1.
     }
     for (const c of couches) if (!tord(c)) trace(c);
     gl.disable(gl.BLEND);
-    // 4. halo
+    // 4. flou radial, puis halo
+    const x = e.post, pc = projette(vp, x.centre || cam.cible);
+    if (x.radial > .001) for (const [vers, de, pas] of [[T.avantF, T.hdr, 1 / 8], [T.coucheF, T.avant, 1]]) passe(vers, w, h, programme('radial', TRI, RADIAL), { uT: de, uCentre: pc, uPx: [1 / w, 1 / h], uFlou: [x.radial, pas] });
     const d = programme('descend', TRI, DESC), m = programme('monte', TRI, MONTE); let src = T.hdr;
     T.bloom.forEach((b, i) => { passe(b.f, b.w, b.h, d, { uT: src, uPx: [1 / src.w, 1 / src.h], uPremier: i ? 0 : 1 }); src = b.t; });
     for (let i = NIV - 2; i >= 0; i--) { const a = T.haut[i]; passe(a.f, a.w, a.h, m, { uT: src, uD: T.bloom[i].t, uPx: [1 / src.w, 1 / src.h], uPart: .62 }); src = a.t; }
     // 5. image finale
-    const x = e.post, pc = projette(vp, x.centre || cam.cible);
-    passe(T.ldrF, w, h, programme('final', TRI, FINAL), { uT: T.hdr, uB: src, uBruits: tex.bruits, uCentre: pc, uPx: [1 / w, 1 / h], uChoc: [x.radial || 0, x.aberration || 0, x.choc || 0, x.halo ?? .10], uExpo: x.expo ?? 1, uGrain: e.temps * 60 % 1024, uSature: x.sature ?? 1.12, uChocA: x.chocA || [0, 0, 0], uChocB: x.chocB || [1, 1, 1], uVoile: x.voile || [0, 0, 0] });
+    if (x.choc > .001) { // les combattants seuls, sans effet ni flou
+      gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.bindFramebuffer(gl.FRAMEBUFFER, T.msaa); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      corps(e, programme('choc', CORPS_VS, CHOC_FS), { uVP: vp, uOeil: vue.oeil, uFoyer: x.centre || cam.cible }, false, true);
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, T.msaa); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, T.avantF); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.disable(gl.DEPTH_TEST);
+    }
+    passe(T.ldrF, w, h, programme('final', TRI, FINAL), { uT: T.hdr, uB: src, uBruits: tex.bruits, uSil: T.avant, uCentre: pc, uPx: [1 / w, 1 / h], uChoc: [x.aberration || 0, x.choc || 0, x.halo ?? .10], uExpo: x.expo ?? 1, uGrain: e.temps * 60 % 1024, uSature: x.sature ?? 1.12, uChocA: x.chocA || [0, 0, 0], uChocB: x.chocB || [1, 1, 1], uChocC: x.chocC || [.5, .5, .5], uVoile: x.voile || [0, 0, 0] });
     passe(null, w, h, programme('lisse', TRI, LISSE), { uT: T.ldr, uPx: [1 / w, 1 / h] });
   }
   return { gl, dessine, mesh, V, verifier };

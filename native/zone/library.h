@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "combat/combat.h"
+#include "night/night.h"
 #include "story/story.h"
 #include "zone/ledger.h"
 #include "zone/loot.h"
@@ -30,6 +31,7 @@ struct RealmRules {
     double requests_per_s = 0, requests_burst = 0;
     int args_max = 0, arg_bytes_max = 0;
     int64_t chest_stacks = 0;
+    int flasks = 0;                         // fioles permises par combat
 
     double sprint_of(const std::string& class_id) const;
     // Une pente se franchit, un étage non : `rise` mètres de haut pour `flat` mètres à plat.
@@ -42,6 +44,15 @@ struct HuntRules {
     int64_t kills = 0;                      // créatures par jour avant la fatigue
     double known_days = 0, stranger = 1;    // qui n'a rendu aucun service depuis `known_days` n'a droit qu'à la part `stranger`
     int known_below = 0;                    // sauf en dessous de ce niveau
+};
+
+// Ce qui se porte à la ceinture et se boit sur la route (combat.json, « potion »). Les effets, eux, vivent dans Combat.
+struct BeltRules {
+    std::map<std::string, bool> remedy;     // objet de ceinture -> vrai pour un remède, faux pour une fiole
+    std::map<std::string, double> every;    // fiole rare -> secondes avant qu'une même personne puisse en reboire
+    std::set<std::string> dungeon;          // ne se boit que dans un donjon
+    std::map<std::string, std::string> wards;  // garde -> affinité qu'elle adoucit
+    double ward_s = 0, ward_taken = 1;      // durée d'une garde, part des dégâts qui passe encore
 };
 
 // Objet posé dans une zone. `key` est son nom stable, le même pour tous les joueurs.
@@ -57,6 +68,13 @@ struct Camp {
     std::string key, creature, zone;
     double x = 0, y = 0, z = 0, radius = 0, respawn = 0;  // respawn 0 : celui des règles
     int count = 1, level = 0;               // level 0 : celui de la créature
+    std::vector<std::string> members = {};  // espèce de chaque bête ; vide : `count` fois `creature`
+    // Meute de nuit : elle sort quand la veille l'appelle et marche le long de cette boucle, au lieu de garder un lieu. Sans
+    // `members`, elle prend la meute de sa zone dans night.json, dans l'ordre où ses bêtes la rejoignent.
+    std::vector<night::Point> loop = {};
+
+    bool prowls() const { return !loop.empty(); }
+    const std::string& member(size_t den) const { return den < members.size() ? members[den] : creature; }
 };
 
 struct Place {
@@ -68,7 +86,12 @@ struct Place {
 
 struct Folk { std::string id, name, zone, role; };
 struct Area { std::string id, name, risk; };
-struct Species { std::string id, name, zone, disposition; int level = 1; };
+struct Species {
+    std::string id, name, zone, disposition;
+    int level = 1;
+    bool boss = false;
+    bool hunts() const { return !boss && disposition != "neutral"; }  // la nuit ne change ni les bêtes paisibles ni les boss
+};
 
 class Library {
 public:
@@ -79,8 +102,10 @@ public:
     Reference reference;
     StoryBook story;
     LootBook loot;
+    night::Night nights;
     RealmRules rules;
     HuntRules hunt;
+    BeltRules belt;
     std::map<std::string, Item> items;
     std::map<std::string, Folk> folk;
     std::map<std::string, Area> zones;
@@ -91,7 +116,7 @@ public:
     std::map<std::string, std::string> voies;                         // nom de l'histoire (« Kwang ») -> identifiant du combat (« kwang »)
     std::vector<Place> places;
     std::set<std::string> innate;                                     // techniques des voies : ni rang ni mutation
-    std::string potion;                                               // objet bu par la potion
+    std::string potion;                                               // fiole de qui n'a rien choisi
     int64_t starting_gold = 0, respec_gold = 0;                      // respec_gold : par niveau
     std::vector<int64_t> rank_gold;                                   // prix pour atteindre chaque rang
 
@@ -99,6 +124,7 @@ public:
     // Vérifie un objet posé par une carte : mêmes contrôles que pour places.json.
     bool valid(const Fixture& f, std::string& error) const;
     bool valid(const Camp& c, std::string& error) const;
+    Camp whole(Camp c) const;                                         // la même, avec les valeurs que les règles complètent
     double radius(const Fixture& f) const;
 };
 

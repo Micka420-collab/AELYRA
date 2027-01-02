@@ -35,41 +35,9 @@ Deux points par niveau, cinq rangs par technique, 6 % de puissance par rang. Au 
 
 Onze donjons s'ouvrent d'un à quatre joueurs et ne sont jamais adoucis pour un joueur seul. Le douzième est un raid de quatre à huit, refusé en dessous de quatre.
 
-Taux de réussite au premier essai, 20 parties par case. « Seul, niveau conseillé » : équipement ordinaire du niveau. « Seul, très fort » : environ deux niveaux de plus, équipement légendaire, 95 % d'adresse.
+Les taux de réussite, seul, à deux, à trois et en raid, sont dans [la page des donjons](DONJONS_ET_TROC.md#le-donjon-entier), avec les portes, la première victoire et les coups d'équipe.
 
-| Donjon | Niveau | Boss | Seul, niveau conseillé | Seul, très fort | À deux | Trio débutant |
-|---|---:|---|---:|---:|---:|---:|
-| Les Maillons d'Oréa | 4 | Le Casque rouge | 5 % | 100 % | 65 % | 60 % |
-| Galerie des Murmures | 8 | Le Veilleur d'Oubli | 0 % | 90 % | 85 % | 5 % |
-| Sous les Vannes-Basses | 10 | quatre boss, selon la ville | 0 % | 20 à 55 % | 95 à 100 % | 70 à 100 % |
-| La Maison de l'hôte | 11 | L'hôte sans visage | 0 % | 75 % | 100 % | 95 % |
-| Le Greffe des Serments | 13 | Le Greffier | 0 % | 10 % | 85 % | 85 % |
-| L'Ancre rouillée | 15 | Le Nœud de rouille | 10 % | 20 % | 100 % | 100 % |
-| Le Haut-Fourneau muet | 16 | Contremaître Coulefonte | 0 % | 10 % | 100 % | 80 % |
-| Le Couloir des veilles | 18 | La Dernière Veilleuse | 0 % | 10 % | 100 % | 95 % |
-| Le Pont qui crie | 18 | Le Gardien du pont | 0 % | 20 % | 85 % | 60 % |
-| Le Phare mort | 18 | L'Écho de la balise | 0 % | 20 % | 95 % | 10 % |
-| Le Couloir d'en face | 20 | Le Premier Coup | 35 % | 60 % | 100 % | 40 % |
-
-### Groupes : avant et après
-
-Les anciens joueurs artificiels se coordonnaient sans jamais se tromper. Ils hésitent maintenant, tardent à réagir, et leur adresse varie d'une partie à l'autre. Moyenne des donjons, premier essai :
-
-| Groupe | Avant | Après |
-|---|---:|---:|
-| Seul, niveau conseillé | 8 % | 4 % |
-| Seul, très fort | 59 % | 39 % |
-| Duo | 100 % | 94 % |
-| Trio débutant (50 % d'adresse) | 100 % | 70 % |
-| Trio (75 %) | 100 % | 96 % |
-| Trio expert (95 %) | 100 % | 100 % |
-| Trio sans soigneur | 96 % | 32 % |
-| Quatuor | 100 % | 94 % |
-| Quatuor débutant | non mesuré | 59 % |
-| Raid à quatre, six, huit | 70, 100, 100 % | 0, 45, 30 % |
-| Raid, six débutants, six experts | 65, 100 % | 0, 90 % |
-
-La table `group_scaling` renforce les ennemis avec la taille du groupe, sans rien changer pour une personne seule. Un groupe qui échoue reprend au dernier point de passage : avec trois essais, un trio débutant dépassait déjà 80 %.
+La table `group_scaling` renforce les ennemis avec la taille du groupe, sans rien changer pour une personne seule. Un groupe qui échoue reprend au dernier point de passage.
 
 Ces joueurs ne sont pas des personnes. Les chiffres comparent des réglages ; ils ne prédisent pas une réussite réelle.
 
@@ -117,7 +85,8 @@ python -m tools.combat.traces       # la référence n'a pas changé
 python -m unittest discover -s tests/combat -t .
 python -m tools.combat.simulate --runs 40
 python -m tools.combat.balance duels --runs 60
-python -m tools.combat.balance donjons --runs 20
+python -m tools.combat.balance donjons --runs 30
+python -m tools.combat.balance equipe --runs 60       # boss seulement : ensemble, ou chacun pour soi
 
 python -m tools.combat.traces --draw 60 --seed 1 --out au_hasard.json   # combats tirés au hasard, à rejouer en C++
 
@@ -125,7 +94,7 @@ g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off native/combat/*.c
 ./trace_test design/data tests/combat/traces.json
 ```
 
-`tests/combat/traces.json` enregistre onze combats complets, dont un duel entre coéquipiers et six boss à règle particulière. Le C++ les rejoue et compare positions, points de vie, jauge et suite aléatoire à chaque seconde. La CI rejoue aussi des combats tirés au hasard, y compris des sorties en plein combat, puis les mêmes avec les détecteurs d'erreurs mémoire. Le C++ refuse de se compiler avec les calculs approchés (`-ffast-math`), qui feraient diverger les deux moteurs. Après un changement de règle voulu, `python -m tools.combat.traces --write` les régénère, puis le C++ doit suivre.
+`tests/combat/traces.json` enregistre treize combats complets, dont un duel entre coéquipiers et huit boss à règle particulière. Le C++ les rejoue et compare positions, points de vie, jauge et suite aléatoire à chaque seconde. La CI rejoue aussi des combats tirés au hasard, y compris des sorties en plein combat, puis les mêmes avec les détecteurs d'erreurs mémoire. Le C++ refuse de se compiler avec les calculs approchés (`-ffast-math`), qui feraient diverger les deux moteurs. Après un changement de règle voulu, `python -m tools.combat.traces --write` les régénère, puis le C++ doit suivre.
 
 ## L'arène dans le navigateur
 

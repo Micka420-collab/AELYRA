@@ -96,7 +96,7 @@ Le jeu commence comme ça, le soir de ton arrivée. Il y a trois réponses. Ouvr
 <img src="docs/readme/objet-craft-bench.webp" width="80" alt=""> <img src="docs/readme/objet-rib-chest.webp" width="80" alt=""> <img src="docs/readme/objet-lineage-pollen.webp" width="80" alt=""> <img src="docs/readme/objet-hearth-feast.webp" width="80" alt="">
 
 - **Une maison à ton nom**, dans l’une des cinq villes, un enclos pour tes bêtes et un quartier général pour ta guilde.
-- **84 recettes**, de la lame au festin d’étable.
+- **118 recettes**, de la lame au festin d’étable.
 - **21 robes par espèce.** Certaines n’existent pas à l’état sauvage : il faut un éleveur pour les faire naître. Un souvenir vécu avec toi marque ta bête, et peut passer à ses petits. Aucune ne meurt, jamais.
 
 </details>
