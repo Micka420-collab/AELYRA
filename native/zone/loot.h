@@ -14,7 +14,7 @@ struct Loot { int64_t gold = 0; std::vector<std::pair<std::string, int64_t>> ite
 
 struct Variant { std::string id; double weight = 0, loot_mult = 1; };
 
-struct Age { std::string id; double weight = 0, loot_mult = 1, gold_mult = 1; int hostile_from = 1; };
+struct Age { std::string id; double weight = 0, power_mult = 1, loot_mult = 1, gold_mult = 1; int hostile_from = 1; };
 
 class LootBook {
 public:

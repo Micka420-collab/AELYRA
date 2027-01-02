@@ -225,16 +225,19 @@ static void sheet(const Library& lib) {
         check(t.realm.record("lune")->mutations.at("axe").empty() && poise() == plain, "mutation oubliée avec les rangs");
     }
     chapter = "potions";
-    {   // Le combattant porte ce que contient le sac, à l'aller comme au retour du coffre.
+    {   // La ceinture suit le sac, à l'aller comme au retour du coffre ; le combattant n'en porte qu'une par combat.
         Table t(lib, 1, {}, nullptr);
         put(t, thing("coffre", "chest", "orea_refuge", {}));
         const Id me = t.join("lune");
         give(t, "lune", lib.potion, 3);
         accepted(t.realm.request(me, "use", {"coffre"}), "coffre");
         accepted(t.realm.request(me, "deposit", {lib.potion, "2"}), "deux potions au coffre");
-        check(raw(t, me).potions == 1, "potions après le dépôt : " + std::to_string(raw(t, me).potions));
+        check(t.realm.belt(me).flasks == 1 && raw(t, me).potions == 1, "potions après le dépôt : " + std::to_string(t.realm.belt(me).flasks));
+        accepted(t.realm.request(me, "deposit", {lib.potion}), "la dernière aussi");
+        check(t.realm.belt(me).flasks == 0 && raw(t, me).potions == 0 && !t.realm.belt(me).flask_left, "plus rien à boire");
+        accepted(t.realm.request(me, "withdraw", {lib.potion, "1"}), "en reprendre une");
         accepted(t.realm.request(me, "withdraw", {lib.potion, "2"}), "les reprendre");
-        check(raw(t, me).potions == 3, "potions après le retrait : " + std::to_string(raw(t, me).potions));
+        check(t.realm.belt(me).flasks == 3 && raw(t, me).potions == lib.rules.flasks, "potions après le retrait : " + std::to_string(t.realm.belt(me).flasks));
     }
     chapter = "fiche à renvoyer";
     {   // L'hôte ne renvoie la fiche que si son numéro change : chaque geste qui la touche doit le changer.
@@ -379,7 +382,9 @@ static void bodies(const Library& lib) {
         check(!t.realm.add(c, t.error) && t.error.find("déjà posé") != std::string::npos, "camp");
         t.join("lune");
         t.turn();
-        check(t.realm.unit(only(t))->stats.level == 15, "niveau écrit pour le camp : " + std::to_string(t.realm.unit(only(t))->stats.level));
+        Stats fifteen;  // le niveau du camp, et ce que l'âge tiré y ajoute ou en retire
+        check(lib.reference.creature(c.creature, "base", 15, 1, 1, fifteen, t.error, t.realm.beast(only(t))->age) && std::abs(fifteen.level - 15) <= 2, t.error);
+        check(t.realm.unit(only(t))->stats.level == fifteen.level, "niveau écrit pour le camp : " + std::to_string(t.realm.unit(only(t))->stats.level));
         put(t, thing("porte", "door", "orea_refuge", {}));
         check(!t.realm.add(thing("porte", "door", "orea_refuge", {9, 0, 0}), t.error) && t.realm.fixtures().at("porte").x == 0, "objet");
     }
