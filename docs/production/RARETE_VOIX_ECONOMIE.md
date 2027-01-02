@@ -9,7 +9,7 @@ Une matière que l'on ne peut obtenir que pendant la première année.
 - Treize marées, une tous les 28 jours, du jour 28 au jour 364. Quatre basses eaux de deux heures par marée, réparties sur la journée pour tous les fuseaux horaires.
 - Sur les Toits de Halmyre, zone où l'on se bat entre joueurs. Le nombre de perles suit la population : 12, plus une pour dix personnes actives.
 - Trois perles par compte et par marée au plus, quel que soit le nombre de personnages. Une perle ramassée reste en danger jusqu'à la rive.
-- 35 % des perles sont réservées à la barque : quarante minutes de rame, sans combat, depuis Halmyre, sa Porte ou ses Toits. Une personne qui ne veut pas se battre peut donc en gagner.
+- 35 % des perles sont réservées à la barque : quarante minutes de rame, sans combat, depuis le quai d'Oréa, Halmyre, sa Porte ou ses Toits. Une personne qui ne veut pas se battre peut donc en gagner.
 - Les emplacements sont tirés avec un secret du serveur. Le jeu ne les envoie qu'à 25 mètres, ce qui bloque les cartes toutes faites et les logiciels de triche qui lisent la mémoire.
 - L'histoire garde ses propres perles, liées à la quête : personne ne perd le scénario pour avoir manqué une marée.
 
@@ -17,7 +17,7 @@ Une matière que l'on ne peut obtenir que pendant la première année.
 
 - 25 apparences : trois en nacre, dix sur des boss (1,5 % par victoire, 3 % au raid), huit d'événement, quatre de piste. Aucune ne change les statistiques, aucune ne s'achète en argent réel.
 - Les pièces payantes sont à part, dans `paid_shop.json` ([Boutique](BOUTIQUE.md)). Elles ne reprennent jamais une de ces apparences.
-- Quatre montures uniques par an : Vieille-Marée, Premier-Bourgeon, Celui-qui-ne-sonne-pas, Demi-Tour. Une piste de sept lieux reste ouverte quatorze jours. Toutes les personnes qui la finissent gardent une apparence, et une seule reçoit la monture.
+- Quatre montures uniques par an : Vieille-Marée, Premier-Bourgeon, Celui-qui-ne-sonne-pas, Demi-Tour. Une piste de sept lieux reste ouverte quatorze jours, et ne passe que par des lieux que l'histoire a déjà ouverts. Toutes les personnes qui la finissent gardent une apparence, et une seule reçoit la monture.
 - Le tirage est vérifiable : le serveur affiche l'empreinte de son secret avant la piste, puis le secret après. N'importe qui peut refaire le calcul.
 - Quatre montures d'histoire, ordinaires de leur espèce, liées à la personne.
 
