@@ -28,6 +28,8 @@ GENDERED = re.compile(
     rf"|t’(?:{AVOIR}) {ENTRE}(?:{OBJETS})|tu (?:ne )?t’(?:es|étais) {ENTRE}(?:{REFLECHIS})){FIN}", re.I)
 JE = re.compile(rf"\b(?:(?:je (?:n’)?(?:y |en )?suis|j’(?:y |en )suis|(?:je n’|j’)étais|je (?:serai|reste|me sens|me suis|m’étais)) {ENTRE}(?:{ACCORDS}|{REFLECHIS})"
                 rf"|m’(?:{AVOIR}) {ENTRE}(?:{OBJETS})){FIN}", re.I)
+# Une note de travail n'est pas un objectif : ces mots-là parlent du jeu, pas du monde.
+NOTE = re.compile(r";|\b(?:fictifs?|pvp|pve|solo|duo|joueurs?|démonstration|permissions?|optionnel|repli|événement|chronique ou|attribution unique)\b", re.I)
 NEUTRAL_SEEN = re.compile(rf"\b{NEUTRAL} (?:est|était|reste|semble|a l’air)? ?{ENTRE}(?:{ACCORDS}){FIN}", re.I)
 
 
@@ -99,6 +101,18 @@ def check_scripts(scripts, tokens):
         for key, line in lines(script):
             check_voice(key, line["text"], line["speaker"], heard)
     return heard
+
+
+def check_quests(rows, tokens):
+    """Titre et objectif d'une quête : ce que le journal montre avant même de l'ouvrir. Rend le nombre de textes lus."""
+    for row in rows.values():
+        for field in ("title", "objective"):
+            key = f'{row["id"]}.{field}'
+            check_text(key, row[field], tokens, LIMITS[field])
+            check_voice(key, row[field])
+        if hit := NOTE.search(row["objective"]):
+            raise StoryError(f'{row["id"]}.objective : une note de travail, « {hit.group(0)} », là où le joueur lit une phrase')
+    return 2 * len(rows)
 
 
 def written(value, key):

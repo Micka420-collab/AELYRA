@@ -288,7 +288,7 @@ def run(data):
     check(set(lexicon["tokens"]) == set(lexicon["alternatives"]), "Lexique incomplet")
     for tokens in (lexicon["tokens"], lexicon["alternatives"]):
         heard = texts.check_scripts(data["scripts"], tokens)
-        extra = sum(texts.check_table(data[name], tokens, heard) for name in WRITTEN)
+        extra = sum(texts.check_table(data[name], tokens, heard) for name in WRITTEN) + texts.check_quests(data["quests"], tokens)
     check_structure(data)
     graph = Graph(Story(data["quests"], data["scripts"]), data["choices"])
     check_world(data)
