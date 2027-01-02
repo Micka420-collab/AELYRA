@@ -112,7 +112,7 @@ Sept écrans n'ont pas encore de données dans le jeu. La vitrine les montre qua
 2. Dans une partie lancée depuis l'éditeur ou un jeu de développement, `Aelyra.Vitrine DOSSIER [Écran…] [quitter]` rejoue ces données dans les mêmes écrans. Exemple, sans toucher au clavier : `-game -windowed -ResX=1920 -ResY=1080 -ExecCmds="r.VSync 0, t.MaxFPS 0, Aelyra.Vitrine C:/vitrine quitter"`.
 3. `Saved/Vitrine` reçoit une photo par écran et `mesures.json` : durée d'une image du monde seul, puis avec chaque écran (valeur du milieu sur 120 images), nombre d'images chargées et leur mémoire. Les deux photos d'un écran, page et moteur, se comparent alors une à une.
 
-Une photo de vitrine montre le vrai affichage avec de fausses données : le dire sous l'image. Aucune demande ne part vers le serveur, le profil et les réglages de la personne ne sont ni lus ni changés, et la commande n'existe pas dans le jeu publié.
+Une photo de vitrine montre le vrai affichage avec de fausses données : le dire sous l'image. Aucune demande ne part vers le serveur, le profil du joueur n'est ni lu ni changé, ses réglages gardent leur effet (taille du texte, contraste) sans bouger, et la commande n'existe pas dans le jeu publié.
 
 ## Vérifier
 
