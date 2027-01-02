@@ -36,8 +36,8 @@
   "Volet": {"jeu": "wood_peeling_paint_weathered", "teinte": [90, 104, 86], "use": [126, 104, 80], "sale": [38, 32, 26], "force": 0.55, "variation": 0.14, "rugosite": [0.5, 0.9], "metal": 0, "relief": 1.0, "genre": "opaque", "peinture": [128, 100, 74]},
   "Osier": {"jeu": "oak_veneer_01", "teinte": [142, 114, 78], "use": [186, 150, 104], "sale": [38, 32, 26], "force": 0.8, "variation": 0.45, "rugosite": [0.5, 0.85], "metal": 0, "relief": 1.0, "genre": "opaque"},
   "Buche": {"jeu": "rough_wood", "teinte": [92, 70, 52], "use": [60, 46, 36], "sale": [38, 32, 26], "force": 1.0, "variation": 0.4, "rugosite": [0.55, 0.95], "metal": 0, "relief": 1.0, "genre": "opaque"},
-  "Calcaire": {"jeu": "worn_rock_natural_01", "teinte": [130, 119, 102], "use": [172, 160, 142], "sale": [74, 72, 48], "force": 1.0, "variation": 0.34, "rugosite": [0.7, 0.98], "metal": 0, "relief": 1.3, "genre": "opaque"},
-  "CalcaireUse": {"jeu": "worn_rock_natural_01", "teinte": [120, 110, 95], "use": [164, 153, 136], "sale": [68, 67, 46], "force": 0.7, "variation": 0.22, "rugosite": [0.5, 0.88], "metal": 0, "relief": 1.3, "genre": "opaque"},
+  "Calcaire": {"jeu": "worn_rock_natural_01", "teinte": [134, 126, 114], "use": [174, 165, 151], "sale": [70, 69, 52], "force": 1.0, "variation": 0.34, "rugosite": [0.7, 0.98], "metal": 0, "relief": 1.3, "genre": "opaque"},
+  "CalcaireUse": {"jeu": "worn_rock_natural_01", "teinte": [124, 117, 106], "use": [166, 158, 145], "sale": [64, 64, 48], "force": 0.7, "variation": 0.22, "rugosite": [0.5, 0.88], "metal": 0, "relief": 1.3, "genre": "opaque"},
   "PierreFoyer": {"jeu": "worn_rock_natural_01", "teinte": [148, 128, 104], "use": [186, 168, 142], "sale": [22, 18, 15], "force": 0.9, "variation": 0.3, "rugosite": [0.7, 0.98], "metal": 0, "relief": 1.3, "genre": "opaque"},
   "Mortier": {"jeu": "clay_plaster", "teinte": [112, 104, 90], "use": [128, 120, 106], "sale": [58, 60, 40], "force": 0.8, "variation": 0.1, "rugosite": [0.8, 1.0], "metal": 0, "relief": 1.2, "genre": "opaque"},
   "Enduit": {"jeu": "clay_plaster", "teinte": [212, 200, 176], "use": [228, 218, 196], "sale": [112, 92, 70], "force": 0.95, "variation": 0.05, "rugosite": [0.72, 0.98], "metal": 0, "relief": 1.8, "genre": "opaque", "macro": 0.15},
@@ -89,7 +89,7 @@
  },
  "finitions": {
   "Aurore": {
-   "Volet": {"teinte": [142, 74, 58], "use": [150, 112, 84]},
+   "Volet": {"teinte": [124, 76, 60], "use": [150, 112, 84]},
    "Croisee": {"teinte": [176, 150, 112], "use": [112, 86, 60]},
    "LinIndigo": {"teinte": [126, 54, 50], "use": [170, 98, 86], "sale": [60, 26, 26]},
    "LinSauge": {"teinte": [196, 150, 128], "use": [220, 182, 160], "sale": [104, 70, 56]},

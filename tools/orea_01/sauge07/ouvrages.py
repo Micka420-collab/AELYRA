@@ -101,15 +101,40 @@ def _traverse(t, mur, a, b, l, e, d, matiere="Croisee", **k):
     return poutre(t, mur(*a, d), mur(*b, d), l, e, matiere, mur.n, .006, .5, fente=False, pas=.35, **{"use": .5, "sale": .1, **k})
 
 
-def _vantail(t, mur, x0, x1, z0, z1, d, charniere):
-    """Ouvrant : cadre assemblé à onglets chevillés, jet d'eau, vitrail, paumelles et crémone."""
+def _ogives(t, mur, x0, x1, z0, z1, d, colonnes=3, rangs=4):
+    """Croisée à petits bois : des verres clairs en bas, et des plombs qui montent, se croisent et finissent en ogives entrelacées."""
+    X, Z = np.linspace(x0, x1, colonnes + 1), np.linspace(z0, z1, rangs + 1)
+    w = X[1] - X[0]
+    for a, b in zip(X[:-1], X[1:]):
+        for p, q in zip(Z[:-1], Z[1:]):
+            carreau(t, mur, [(a, p), (b, p), (b, q), (a, q)], d, "VerreNacre" if t.h() < .05 else "Verre")
+    pied = Z[-3] + .42 * (Z[-2] - Z[-3])                                                          # les ogives naissent dans l'avant-dernier rang
+    for k, x in enumerate(X):
+        if 0 < k < colonnes:
+            plomb(t, mur, (x, z0), (x, pied), d, .010, .014)
+        for s in (-1, 1):
+            if 0 <= k + s <= colonnes:
+                h = np.linspace(0, 1, 17)
+                tube(t, [mur(x + s * w * (1 - cos(pi * v)) / 2, pied + v * (z1 - pied), d + s * .0012) for v in h], 1, "Plomb", plat=(.010, .013), haut=mur.n, use=.25, sale=.25)
+    for z in Z[1:-1]:
+        _traverse(t, mur, (x0 - .004, z), (x1 + .004, z), .020, .034, d)
+    for a, b in (((x0, z0), (x1, z0)), ((x1, z0), (x1, z1)), ((x1, z1), (x0, z1)), ((x0, z1), (x0, z0))):
+        plomb(t, mur, a, b, d, .012, .012)
+
+
+def _vantail(t, mur, x0, x1, z0, z1, d, charniere, ogives=False):
+    """Ouvrant : cadre assemblé à onglets chevillés, jet d'eau, vitrage, paumelles et crémone."""
     l, e = .058, .046
     for x in (x0 + l / 2, x1 - l / 2):
         _traverse(t, mur, (x, z0), (x, z1), l, e, d)
     for z in (z0 + l / 2, z1 - l / 2):
         _traverse(t, mur, (x0 + l, z), (x1 - l, z), l, e, d)
     _traverse(t, mur, (x0 + .01, z0 + .03), (x1 - .01, z0 + .03), .035, .035, d + e / 2 + .012)
-    losanges(t, mur, x0 + l - .006, x1 - l + .006, z0 + l - .006, z1 - l + .006, d, teintes=(("Verre", .93), ("VerreNacre", 1.)))
+    jour = (x0 + l - .006, x1 - l + .006, z0 + l - .006, z1 - l + .006, d)
+    if ogives:
+        _ogives(t, mur, *jour)
+    else:
+        losanges(t, mur, *jour, teintes=(("Verre", .93), ("VerreNacre", 1.)))
     for x in (x0 + l / 2, x1 - l / 2):
         for z in (z0 + l / 2, z1 - l / 2):
             for f in (-1, 1):
@@ -124,8 +149,8 @@ def _vantail(t, mur, x0, x1, z0, z1, d, charniere):
         clou(t, mur(x - charniere * .06, z, d + e / 2 + .007), mur.n, .006)
 
 
-def _baie(t, mur, c, larg, z0, z1, vantaux=2, imposte=.42, dedans=True):
-    """Croisée complète : dormant, meneau, imposte de verres teintés, deux ouvrants, appui et tablettes."""
+def _baie(t, mur, c, larg, z0, z1, vantaux=2, imposte=.42, dedans=True, ogives=False):
+    """Croisée complète : dormant, meneau, imposte de verres teintés ou non, deux ouvrants, appui et tablettes."""
     x0, x1 = c - larg / 2, c + larg / 2
     d = .045
     l = .07
@@ -154,7 +179,7 @@ def _baie(t, mur, c, larg, z0, z1, vantaux=2, imposte=.42, dedans=True):
                 plomb(t, mur, p_, q_, d, .012, .012)
     bas, haut = z0 + l, zi - (.03 if imposte else 0)
     if vantaux == 2:
-        _vantail(t, mur, x0 + l + .002, c - .001, bas + .002, haut - .002, d, -1), _vantail(t, mur, c + .001, x1 - l - .002, bas + .002, haut - .002, d, 1)
+        _vantail(t, mur, x0 + l + .002, c - .001, bas + .002, haut - .002, d, -1, ogives), _vantail(t, mur, c + .001, x1 - l - .002, bas + .002, haut - .002, d, 1, ogives)
         _traverse(t, mur, (c, bas + .01), (c, haut - .01), .045, .016, d + .030)                    # battement
         p = mur(c, (bas + haut) / 2 - .1, d - .036)                                                 # crémone du côté de la pièce
         tube(t, [p - vec(0, 0, haut - bas) * .0 + vec(0, 0, -(haut - bas) * .36), p + vec(0, 0, (haut - bas) * .46)], .006, "Fer", 8)
@@ -182,7 +207,7 @@ def _baie(t, mur, c, larg, z0, z1, vantaux=2, imposte=.42, dedans=True):
 def Fenetres():
     t = Toile("Fenetres", 31)
     for mur, c in BAIES:
-        _baie(t, mur, c * (1 if mur is FACADE else -1), BAIE[0], BAIE[1], BAIE[2])
+        _baie(t, mur, c * (1 if mur is FACADE else -1), BAIE[0], BAIE[1], BAIE[2], 2, 0, ogives=True)
     for mur, c in FENESTRONS:
         _baie(t, mur, c, FENESTRON[0], FENESTRON[1], FENESTRON[2], 1, 0)
     _baie(t, DOS, COMBLE[0], COMBLE[1], COMBLE[2], COMBLE[3], 1, 0), _baie(t, DROITE, *VIGIE, 2, 0)

@@ -1362,18 +1362,31 @@ def JarreFleurs():
 
 
 def LierrePoteau():
-    """Lierre taillé en colonne, pour un poteau : le même plant, ramené au cordeau entre le volet et le coin."""
-    t = Lierre(3)
-    t.nom = "LierrePoteau"
-    serre = lambda x: .30 * np.tanh(x / .36)
-    k = 0
-    for i, (p, f) in enumerate(zip(t.P, t.F)):
-        if set(t.M[k:k + len(f)]) <= {"Lierre", "LierreJeune"}:
-            x = p[:, 0].mean()
-            p[:, 0] += serre(x) - x                                          # une feuille glisse sans se déformer
+    """Lierre mené en colonne le long d'un poteau : le même plant, resserré, avec moins de feuilles mais larges comme la main."""
+    source = Lierre(3)
+    t = Toile("LierrePoteau", 923)
+    h = t.h
+    serre = lambda x: .29 * np.tanh(x / .52)
+    k = depart = 0
+    for p, f, l, c, g in zip(source.P, source.F, source.T, source.C, source.G):
+        mats = source.M[k:k + len(f)]
+        k, depart, debut = k + len(f), depart + len(p), depart
+        if set(mats) & {"Lierre", "LierreJeune", "FeuilleMorte"}:
+            if h() < .60:
+                continue
+            if h() < .5:
+                mats = ["LierreJeune" if q == "Lierre" else q for q in mats]
+            m = p.mean(0)
+            p = m + (p - m) * h(1.45, 2.05)                              # la feuille grandit et glisse, sans se déformer
+            p[:, 0] += serre(m[0]) - m[0]
+            p[:, 1] = np.minimum(p[:, 1] - h(0, .035), -.004)
         else:
+            p = p.copy()
             p[:, 0] = serre(p[:, 0])
-        k += len(f)
+        t.P.append(p), t.F.append(np.where(f >= 0, f - debut + t.n, -1)), t.T.append(l), t.C.append(c), t.G.append(g)
+        t.M += mats
+        t.n += len(p)
+    t.creux, t.ancres = source.creux, source.ancres
     return t
 
 
