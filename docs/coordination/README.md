@@ -45,9 +45,12 @@ GitHub juge une pull request réunie au `main` du jour de sa dernière poussée,
 ```
 python -m tools.coordination.repetition                  ton dernier commit réuni à main
 python -m tools.coordination.repetition --avec 57 62     réuni en plus à ces pull requests, dans cet ordre
+python -m tools.coordination.prive                       rien de privé, ni dans le dossier, ni dans tes commits
 ```
 
 [`repetition.py`](../../tools/coordination/repetition.py) lit les séries dans `.github/workflows` et les rejoue sur place : compilations, contrôles de mémoire, paquets aux versions demandées. Rien n'est poussé, aucune branche ne bouge. Elle ne joue que les séries que le changement regarde ; `--tout` les joue toutes. « À voir sur GitHub » veut dire qu'il manque ici un outil du système : pour cette étape, seul GitHub répond.
+
+[`prive.py`](../../tools/coordination/prive.py) cherche les clés, les jetons, les adresses de machines et les courriels personnels. Le dépôt est public : pousser, c'est déjà publier, et ce qu'un commit suivant retire reste lisible dans l'historique. GitHub le rejoue sur chaque pull request, mais il arrive alors après coup : le lancer avant. Un mot de passe n'a pas de forme, rien ne le reconnaîtra à ta place. Pour une adresse d'exemple, prendre 192.0.2.0/24, réservé à cet usage.
 
 ## La protection de `main`
 
