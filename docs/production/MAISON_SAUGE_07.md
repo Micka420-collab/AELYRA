@@ -9,7 +9,8 @@ La maison à colombages du quai, refaite d'après l'image donnée par Micka le 2
 | Groupe | Pièces | Rôle |
 |---|---|---|
 | Bâti | murs, soubassement, marches, colombages, charpente, rives, ardoises, cheminée, poêle de pierre, fenêtres, rosace, porche, gouttières, foyer, planchers, lambris | la maison nue, celle qu'on achète |
-| Mezzanine | plancher haut, escalier, garde-corps | l'agrandissement « Mezzanine » déjà vendu par les règles du logement |
+| Vie | feux, rideaux et bougies des fenêtres, lanterne du poêle, coffre, pupitre et journal | ce qui reste à l'achat : une maison vide n'est jamais éteinte |
+| Mezzanine | plancher haut, escalier, garde-corps, deux lanternes | l'agrandissement « Mezzanine » déjà vendu par les règles du logement |
 | Jardin | jardinières, jarres, pots, tonneaux, caisses, mousses, feuilles mortes | le décor du seuil |
 | Lierre | lierre du poteau, rosier blanc de la rive | la plante qui grandit avec l'âge de la maison |
 | Exemple | une décoration complète du rez-de-chaussée et de l'étage | montre ce qu'un joueur peut composer ; chaque meuble est une pièce séparée |
@@ -49,8 +50,10 @@ blender -b --factory-startup -P tools/orea_01/sauge07/fabrique.py -- DOSSIER
 ## Ce que le jeu lit
 
 - **Porte** : l'acteur porte `Porte_<maison>` et `Battant=96,0`, soit l'angle d'ouverture et la distance de la charnière au pivot, en centimètres. Sans l'étiquette `Battant`, `orea_play.py` garde la porte des trois premières maisons.
-- **Maison vendue** : l'acteur `BP_MaisonSauge07` porte `Maison_MaisonSauge`, et `BP_Sauge07_Interieur` porte `Exemple_MaisonSauge`. À l'achat, le décor d'exemple s'efface ; les meubles du joueur prennent sa place.
+- **Maison vendue** : l'acteur `BP_MaisonSauge07` porte `Maison_MaisonSauge`, et `BP_Sauge07_Interieur` porte `Exemple_MaisonSauge`. À l'achat, le décor d'exemple s'efface et les meubles du joueur prennent sa place ; le bâti et le groupe Vie restent.
 - **Atelier** : `orea_mobilier.py` connaît les deux bâtis. Le jour où la nouvelle maison entre sur le quai, `BATI['MaisonSauge']` passe à `'sauge07'`, dans la même fusion que la carte. Un plan dessiné avant garde tout ce que les nouveaux murs laissent en place ; le reste retourne à l'atelier. Si la carte et ce réglage ne disent pas la même chose, le journal d'Unreal le signale.
+- **Finitions** : Origine, Aurore et Crépuscule changent la peinture des volets et des croisées, et les étoffes des rideaux. `matieres.json` décrit chaque habit ; l'import fabrique `MI_Sauge07_<matière>_Aurore` et `_Crepuscule`, et pose l'étiquette `Finitions=Volet+Croisee` sur les pièces concernées. `orea_finitions.py` les échange sur place, sans rien enregistrer.
+- **Lumière du logis** : Éteinte, Ambre ou Clair de lune règlent les lampes du dedans. Les lanternes de la rue (étiquette `Bati`) ne changent pas, et un feu baisse sans jamais s'éteindre.
 - **Groupes** : chaque composant porte le nom de son groupe en étiquette. Un groupe s'allume ou s'éteint d'un bloc.
 - **Pluie** : le paramètre `Averse`, de 0 à 1, mouille ce qui est dehors et laisse l'intérieur sec.
 - **Ancres** : flammes, trophées, rayons, lanternes et fumée sont dans `kit.json`, en mètres, dans le repère de leur pièce.

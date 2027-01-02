@@ -312,7 +312,10 @@ class Commandes(unittest.TestCase):
         mur,volet,rideau=Piece('Enduit_Bati'),Piece('Volet_Dehors','Fer_Dehors',tags=['Finitions=Volet']),Piece('Lin_Vent','LinSauge_Vent',tags=['Finitions=LinSauge'])
         rue,lampe,feu=Lampe('rue','Lumiere','Bati'),Lampe('lampe','Lumiere','Vie'),Lampe('feu','Lumiere','Vie','Feu')
         mesh=object()
-        self.a.__class__.__init__.__globals__['orea_finitions'].u.StaticMeshComponent=mesh
+        deco=self.a.__class__.__init__.__globals__                             # le même faux moteur pour les deux modules, quel que soit l'ordre des essais
+        moteur=SimpleNamespace(StaticMeshComponent=mesh,PointLightComponent=object(),LinearColor=lambda *k:k,load_asset=Mesh,log_warning=self.fail)
+        remplace=patch.object(deco['orea_finitions'],'u',moteur)
+        remplace.start();self.addCleanup(remplace.stop)
         house=self.pool['Maison_'+BRAISE]=SimpleNamespace(get_components_by_class=lambda k:[mur,volet,rideau] if k is mesh else [rue,lampe,feu])
         with patch.dict(orea_mobilier.BATI,{BRAISE:'sauge07'}):
             self.key('E','K')
