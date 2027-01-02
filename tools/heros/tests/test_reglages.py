@@ -48,6 +48,9 @@ class Contrat(unittest.TestCase):
             "teinte d'une autre école": lambda d: d["heroes"]["blade"]["default"].update(cloth="mousse"),
             "réglage de départ inconnu": lambda d: d["heroes"]["blade"]["default"].update(aile=1),
             "permission inventée": lambda d: d["heroes"]["blade"]["only"].update(hair=["casque"]),
+            "lien vers rien": lambda d: d["settings"][r["eye_left"]].update(like="iris"),
+            "lien vers un autre genre": lambda d: d["settings"][r["eye_left"]].update(like="ears"),
+            "lien vers d'autres valeurs": lambda d: d["settings"][r["eye_left"]]["values"].pop(),
             "sauvegarde activée": lambda d: d["rules"].update(persistent_save=True),
         }
         for nom, casse in fautes.items():

@@ -7,6 +7,7 @@
     "persistent_save": false,
     "zero": "comme le fondateur pour les pages « founder », comme la tenue d'origine de l'école portée pour les pages « school »",
     "school_change": "les octets des pages « school » reviennent à 0, les autres ne bougent pas",
+    "like": "sans choix (octet 0), ce réglage suit la valeur de l'autre ; l'écran montre le lien",
     "ready": "false : le modèle n'existe pas encore, l'écran ne propose pas le réglage",
     "slide": "valeur = min + (cran - 1) * (max - min) / (steps - 1), crans de 1 à steps"
   },
@@ -67,18 +68,18 @@
     {"place": 35, "id": "ears", "page": "visage", "name": "Oreilles", "kind": "slide", "low": "Plaquées", "high": "Décollées", "steps": 41, "does": {"morph": "ears", "min": -1.0, "max": 1.0}, "group": "Forme", "shot": "profil", "ready": false},
     {"place": 36, "id": "asymmetry", "page": "visage", "name": "Asymétrie", "kind": "slide", "low": "À gauche", "high": "À droite", "steps": 41, "does": {"morph": "asymmetry", "min": -1.0, "max": 1.0}, "group": "Forme", "ready": false},
     {"place": 37, "id": "skin", "page": "peau", "name": "Teinte de peau", "kind": "tint", "does": {"material": "skin", "tint": "SkinTone"}, "ready": false, "values": [
-      {"id": "ivoire", "name": "Ivoire", "color": "#f0d3c2"},
-      {"id": "lait", "name": "Lait", "color": "#e8c2ab"},
-      {"id": "sable", "name": "Sable", "color": "#dcae90"},
-      {"id": "miel", "name": "Miel", "color": "#cf9c79"},
-      {"id": "olive", "name": "Olive", "color": "#bd8a66"},
-      {"id": "ambre", "name": "Ambre", "color": "#a97453"},
-      {"id": "chataigne", "name": "Châtaigne", "color": "#935f42"},
-      {"id": "noisette", "name": "Noisette", "color": "#7c4d35"},
-      {"id": "terre", "name": "Terre", "color": "#633b29"},
-      {"id": "cacao", "name": "Cacao", "color": "#4d2d20"},
-      {"id": "ebene", "name": "Ébène", "color": "#392119"},
-      {"id": "encre", "name": "Encre brune", "color": "#281712"}
+      {"id": "ivoire", "name": "Ivoire", "color": "#d8bcad"},
+      {"id": "lait", "name": "Lait", "color": "#d3b4a4"},
+      {"id": "sable", "name": "Sable", "color": "#cbac98"},
+      {"id": "miel", "name": "Miel", "color": "#c09f86"},
+      {"id": "olive", "name": "Olive", "color": "#af8e74"},
+      {"id": "ambre", "name": "Ambre", "color": "#a38065"},
+      {"id": "chataigne", "name": "Châtaigne", "color": "#936f58"},
+      {"id": "noisette", "name": "Noisette", "color": "#82614d"},
+      {"id": "terre", "name": "Terre", "color": "#715443"},
+      {"id": "cacao", "name": "Cacao", "color": "#5f463a"},
+      {"id": "ebene", "name": "Ébène", "color": "#4f3b32"},
+      {"id": "encre", "name": "Encre brune", "color": "#40312b"}
     ]},
     {"place": 38, "id": "sun", "page": "peau", "name": "Hâle", "kind": "slide", "low": "À l'ombre", "high": "Au soleil", "steps": 21, "does": {"material": "skin", "scalar": "Sun", "min": 0.0, "max": 1.0}, "ready": false},
     {"place": 39, "id": "freckles", "page": "peau", "name": "Taches de rousseur", "kind": "slide", "low": "Aucune", "high": "Nombreuses", "steps": 21, "does": {"material": "skin", "scalar": "Freckles", "min": 0.0, "max": 1.0}, "ready": false},
@@ -96,7 +97,7 @@
       {"id": "noir", "name": "Noir", "color": "#1c1310"},
       {"id": "perle", "name": "Perle", "color": "#c9cfc8"}
     ]},
-    {"place": 41, "id": "eye_left", "page": "yeux", "name": "Œil gauche différent", "kind": "tint", "does": {"material": "eye_left", "tint": "Iris"}, "ready": false, "values": [
+    {"place": 41, "id": "eye_left", "page": "yeux", "name": "Œil gauche différent", "kind": "tint", "does": {"material": "eye_left", "tint": "Iris"}, "like": "eyes", "ready": false, "values": [
       {"id": "noisette", "name": "Noisette", "color": "#7a5a2e"},
       {"id": "brun", "name": "Brun sombre", "color": "#3b2415"},
       {"id": "ambre", "name": "Ambre", "color": "#a8692a"},

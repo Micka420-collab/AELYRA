@@ -17,12 +17,15 @@ G = 981.0
 
 # ---- champ de distance ------------------------------------------------------------------------------------
 class Obstacle:
-    """Distance signée à des maillages fermés, positive dehors, sur une grille régulière."""
+    """Distance signée à des maillages, positive dehors, sur une grille régulière.
 
-    def __init__(self, morceaux, pas=.9, marge=6.0, bas=None, haut=None, workers=-1):
+    `ouvert` : une étoffe a un bord. Ce qui est au-delà du bord est dehors, même un peu plus bas que l'étoffe.
+    """
+
+    def __init__(self, morceaux, pas=.9, marge=6.0, bas=None, haut=None, workers=-1, ouvert=False):
         from personnages.maillage import normales_sommets
 
-        P, N = [], []
+        P, N, B = [], [], []
         for v, f in morceaux:
             f = np.asarray(f)
             t = f if f.shape[1] == 3 else np.concatenate([f[:, [0, 1, 2]], f[f[:, 3] >= 0][:, [0, 2, 3]]])
@@ -30,10 +33,14 @@ class Obstacle:
             u = np.unique(t)
             P.append(np.asarray(v)[u]), N.append(n[u])
             # milieux des grandes arêtes : la distance reste juste entre deux sommets éloignés
-            e = np.unique(np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1), axis=0)
+            e, fois = np.unique(np.sort(np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]), 1), axis=0, return_counts=True)
+            bord = np.zeros(len(v), bool)
+            bord[e[fois == 1].ravel()] = True
+            B.append(bord[u])
             L = np.linalg.norm(v[e[:, 0]] - v[e[:, 1]], axis=1)
-            e = e[L > 1.2 * pas]
+            fois, e = fois[L > 1.2 * pas], e[L > 1.2 * pas]
             if len(e):
+                B.append(fois == 1)
                 P.append(.5 * (v[e[:, 0]] + v[e[:, 1]]))
                 m = n[e[:, 0]] + n[e[:, 1]]
                 N.append(m / np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-9))
@@ -51,7 +58,10 @@ class Obstacle:
         # près de la surface, la distance au plan est plus juste que la distance au sommet
         proche = np.clip(1 - d[:, 0] / (1.6 * pas), 0, 1)
         loin = np.where(s >= 0, d[:, 0], -d[:, 0])
-        self.d = (loin * (1 - proche) + s * proche).reshape(self.n).astype(np.float32)
+        r = loin * (1 - proche) + s * proche
+        if ouvert:
+            r = np.where(np.concatenate(B)[i[:, 0]], d[:, 0], r)
+        self.d = r.reshape(self.n).astype(np.float32)
 
     def union(self, autre):
         if (self.n != autre.n).any() or np.abs(self.bas - autre.bas).max() > 1e-6:
@@ -341,8 +351,12 @@ class Vetement:
                 if (u, v) in L:
                     r[q] = .5 * L[u, v]
 
-    def simule(self, obstacle, secondes=2.0, sous_pas=18, images_s=60, gravite=(0, 0, -G), vent=None, soi=True, pousse=None, suit=None, garde=None):
-        """Fait tomber le vêtement. `vent(t, x)` et `pousse(t)` changent les forces et les attaches au fil du temps."""
+    def simule(self, obstacle, secondes=2.0, sous_pas=18, images_s=60, gravite=(0, 0, -G), vent=None, soi=True, pousse=None, suit=None, garde=None, murit=0.0):
+        """Fait tomber le vêtement. `vent(t, x)` et `pousse(t)` changent les forces et les attaches au fil du temps.
+
+        `murit` : durée pendant laquelle les longueurs passent de celles de la pose à celles du patron. Une étoffe posée
+        loin de sa forme ne claque pas et ne s'emmêle pas.
+        """
         et, n = self.etoffe, len(self.x)
         dt = 1 / images_s / sous_pas
         if not hasattr(self, "v"):
@@ -357,6 +371,9 @@ class Vetement:
                 w[i] = 0
         ea, el, ed = colorie(self.aretes, self.repos, n)
         pa, pl, pd = colorie(self.plis, self.repos_plis, n)
+        fin, debut = (el, pl), None
+        if murit > 0:
+            debut = tuple(np.linalg.norm(self.x[c[:, 0]] - self.x[c[:, 1]], axis=1) for c in (ea, pa))
         h = self.pas
         af, ap = et.fil / dt ** 2, et.pli / dt ** 2
         d0 = obstacle.d if obstacle is not None else np.full((2, 2, 2), 1e3, np.float32)
@@ -370,6 +387,9 @@ class Vetement:
             if pousse is not None:
                 i, c = pousse(t)
                 cible[i] = c
+            if debut is not None:
+                k = min(t / murit, 1.0)
+                el, pl = (a + (b - a) * k for a, b in zip(debut, fin))
             g = np.asarray(gravite, float)
             acc = np.zeros((n, 3)) if vent is None else np.asarray(vent(t, self.x), float)
             if suit is not None:

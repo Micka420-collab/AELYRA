@@ -103,6 +103,13 @@ def controle(d: dict, classes: list[str]) -> list[str]:
     if list(d["heroes"]) != classes:
         dit("les héros doivent être les écoles de classes.json, dans le même ordre")
     par_id = {s["id"]: s for s in d["settings"]}
+    for s in d["settings"]:
+        if "like" in s:
+            autre = par_id.get(s["like"])
+            if autre is None or autre is s or "like" in autre or autre["kind"] != s["kind"]:
+                dit(f"{s['id']} : suit {s['like']!r}, qui n'est pas un réglage du même genre")
+            elif [v["id"] for v in autre.get("values", [])] != [v["id"] for v in s.get("values", [])]:
+                dit(f"{s['id']} : suit {s['like']} sans offrir les mêmes valeurs")
     for h, x in d["heroes"].items():
         e += [f"{h} : {k} n'existe pas" for k in [*x["default"], *x["without"], *x["only"]] if k not in par_id]
         for k, permis in x["only"].items():
