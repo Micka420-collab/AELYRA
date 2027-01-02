@@ -82,7 +82,7 @@ struct Builder {
         d.start = room(RoomKind::Entrance, 3, 3);
         spine.push_back({d.start, -1});
         int at = d.start, hub = d.start;
-        const int arena = int(std::floor(rules.arena_radius / kDungeonCell)) * 2 + 1;
+        const int arena = arena_cells(rules.arena_radius);
         int last_pattern = -1;
         for (int e = 0; e < rules.encounters; ++e) {
             // Le tout premier tronçon reste simple : on apprend le lieu avant ses serrures.
@@ -420,6 +420,7 @@ bool check_scenes(const Dungeon& d) {
         if (where[size_t(s)] >= 0) return false;
         where[size_t(s)] = int(i);
     }
+    if (where.size() != d.rules.scenes.size()) return false;  // une scène oubliée ne se voit pas dans les salles
     for (int r : where) if (r < 0 || r == d.boss) return false;
     for (size_t s = 0; s < where.size(); ++s) {
         if (where[s] == d.start) continue;
@@ -459,6 +460,7 @@ bool check_geometry(const Dungeon& d) {
             else return false;
         }
     }
+    for (auto& r : d.rooms) if (r.encounter >= 0 && 0.5 * std::min(r.w, r.h) * kDungeonCell - kDungeonWall < d.rules.arena_radius) return false;  // le combat ne tient pas entre les murs
     for (size_t i = 0; i < d.links.size(); ++i) {
         const Link& l = d.links[i];
         if (l.kind == LinkKind::Lift) { if (!l.path.empty() || ends[i]) return false; continue; }

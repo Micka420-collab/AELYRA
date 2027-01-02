@@ -1,0 +1,59 @@
+{
+ "classes": {
+  "personnage_principal": {
+   "nom": "Personnages principaux",
+   "min_k": 4,
+   "max_k": 8
+  },
+  "pnj_secondaire": {
+   "nom": "PNJ secondaires",
+   "min_k": 2,
+   "max_k": 4
+  },
+  "arme_legendaire": {
+   "nom": "Armes légendaires",
+   "min_k": 4,
+   "max_k": 4
+  },
+  "objet_ordinaire": {
+   "nom": "Objets ordinaires",
+   "min_k": 1,
+   "max_k": 2
+  },
+  "batiment": {
+   "nom": "Maisons et châteaux",
+   "min_k": 2,
+   "max_k": 4
+  }
+ },
+ "categories": {
+  "Textures & Materials": null,
+  "Characters & NPCs": "pnj_secondaire",
+  "Animals & Creatures": null,
+  "Weapons & Armor": "objet_ordinaire",
+  "Buildings & Architecture": "batiment",
+  "Housing & Furniture": "objet_ordinaire",
+  "Nature & Vegetation": null,
+  "Animations": null,
+  "Magic & VFX": null,
+  "Audio & Music": null,
+  "Plugins & Tools": null
+ },
+ "ressources": {
+  "clay_plaster": "batiment",
+  "coral_fort_wall_01": "batiment",
+  "coral_stone_wall": "batiment",
+  "epic_metahuman_creator": "personnage_principal",
+  "grey_roof_tiles": "batiment",
+  "grey_roof_tiles_02": "batiment",
+  "medieval_wall_01": "batiment",
+  "medieval_wood": "batiment",
+  "plastered_stone_wall": "batiment",
+  "rustic_stone_wall_02": "batiment",
+  "seaworn_sandstone_brick": "batiment",
+  "slate_floor_02": "batiment",
+  "stone_wall_04": "batiment",
+  "weathered_brown_planks": "batiment",
+  "worn_mossy_plasterwall": "batiment"
+ }
+}
