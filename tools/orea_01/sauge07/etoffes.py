@@ -114,9 +114,11 @@ def froisse(q, echelle, graine, finesse=6.):
     return np.clip(1 - np.abs(nuage(q, echelle, graine, 2)) * finesse, 0, 1) ** 1.5 * np.clip(.5 + 1.6 * nuage(q, echelle * .6, graine + 50, 2), 0, 1)
 
 
-def nappe(t, G, matiere, ep=.003, u=None, v=None, use=.08, sale=0., relief=None, dos=None, alea=None, N=None, raccord=None):
+def nappe(t, G, matiere, ep=.003, u=None, v=None, use=.08, sale=0., relief=None, dos=None, alea=None, N=None, raccord=None, biais=None):
     """Coud une étoffe épaisse : endroit du côté `du × dv`, envers, chant. `matiere` : nom, ou tableau de noms par case (rangs, colonnes).
 
+    `matiere` à trois axes (rangs, colonnes, 2) : chaque case de l'endroit est coupée en deux triangles, chacun de sa matière. `biais` dit
+    où passe la coupe : vrai, du début de la ligne suivante à la fin de celle-ci ; faux, l'autre diagonale.
     `raccord` : points du bord où l'étoffe continue dans une autre nappe ; ni chant ni usure à cet endroit."""
     ny, nx = G.shape[:2]
     N = normales(G) if N is None else N
@@ -135,15 +137,22 @@ def nappe(t, G, matiere, ep=.003, u=None, v=None, use=.08, sale=0., relief=None,
     if raccord is not None:
         libre = ~(raccord.ravel()[bord] & raccord.ravel()[suite])
         bord, suite = bord[libre], suite[libre]
-    F = np.concatenate([f, f[:, ::-1] + n, np.stack([bord, bord + n, suite + n, suite], 1)])
-    m = np.broadcast_to(np.asarray(matiere, object), (ny - 1, nx - 1))
+    m = np.asarray(matiere, object)
+    dessus, noms = f, None
+    if m.ndim == 3:
+        a, b, c, d, o = *f.T, np.full(len(f), -1)
+        k = np.broadcast_to(biais, (ny - 1, nx - 1)).ravel()
+        dessus = np.concatenate([np.stack([a, b, np.where(k, d, c), o], 1), np.stack([np.where(k, b, a), c, d, o], 1)])
+        noms, m = list(m[..., 0].ravel()) + list(m[..., 1].ravel()), m[..., 0]
+    F = np.concatenate([dessus, f[:, ::-1] + n, np.stack([bord, bord + n, suite + n, suite], 1)])
+    m = np.broadcast_to(m, (ny - 1, nx - 1))
     case = lambda a, b: m[np.minimum(np.minimum(a // nx, b // nx), ny - 2), np.minimum(np.minimum(a % nx, b % nx), nx - 2)]
-    M = list(m.ravel()) + (list(m.ravel()) if dos is None else [dos] * len(f)) + list(case(bord, suite))
+    M = (noms or list(m.ravel())) + (list(m.ravel()) if dos is None else [dos] * len(f)) + list(case(bord, suite))
     T = np.concatenate([U, U])
     plein = lambda x: np.tile(np.broadcast_to(x, (ny, nx)).ravel(), 2)
     usure = plein(use).copy()
     usure[bord] += .25
-    return t.pose(np.concatenate([(G + N * (e + h)).reshape(-1, 3), (G - N * e).reshape(-1, 3)]), F, T[F], M, usure, plein(sale), alea)
+    return t.pose(np.concatenate([(G + N * (e + h)).reshape(-1, 3), (G - N * e).reshape(-1, 3)]), F, T[np.maximum(F, 0)], M, usure, plein(sale), alea if alea is None else plein(alea))
 
 
 def tirets(t, A, B, N, large=.0016, haut=.0009, matiere="Lin", use=.2):
@@ -488,8 +497,38 @@ def _hors_bloc(centre, taille, marge, r=.03):
     return pousse
 
 
+def _courtepointe(x, k):
+    """Dessin de la courtepointe, compté en carrés depuis l'axe (x) et depuis la planche de pied (k) : une étoile de quatre carrés au milieu,
+    un damier calme autour. Rend, par case, les deux étoffes, le sens du biais et le ton du morceau."""
+    i, j = np.floor(x).astype(int), np.floor(k).astype(int)
+    a, b = x - i, k - j
+    forme = np.broadcast(x, k).shape
+    i, j, a, b = (np.broadcast_to(q, forme) for q in (i, j, a, b))
+    h = np.sin(i * 12.9898 + j * 78.233 + 4.7) * 43758.5453
+    h = h - np.floor(h)
+    fond = np.where((i + j) % 2 == 0, "LinSauge", "Lin").astype(object)
+    loin = (i < -3) | (i > 2) | (j < 1) | (j > 6)                # les couleurs vives restent hors de la couronne de l'étoile
+    fond = np.where(loin & ((i + j) % 2 == 1) & (h > .70), "LinAmbre", fond)
+    fond = np.where(loin & ((i + j) % 2 == 1) & (h < .24), "LinIndigo", fond)
+    etoffe = np.stack([fond, fond], -1)
+    biais = np.abs(a + b - 1) < np.abs(a - b)                    # la coupe suit la piqûre la plus proche, sinon elle ferait un pont au-dessus du creux
+    si, sj = i + 2, j - 2                                        # place dans le carré de quatre
+    bloc4 = (si >= 0) & (si < 4) & (sj >= 0) & (sj < 4)
+    etoffe[bloc4] = "LinSauge"
+    etoffe[bloc4 & (si >= 1) & (si < 3) & (sj >= 1) & (sj < 3)] = "Lin"
+    # Huit pointes : sur chaque côté, deux carrés coupés en biais, la pointe indigo vers le coin du milieu.
+    for c, r_, sens, cote in ((1, 0, 0, 1), (2, 0, 1, 1), (1, 3, 1, 0), (2, 3, 0, 0), (0, 1, 0, 0), (0, 2, 1, 1), (3, 1, 1, 0), (3, 2, 0, 1)):
+        la = bloc4 & (si == c) & (sj == r_)
+        haut = (a + b > 1) if sens else (b > a)                  # au-dessus de la coupe
+        coupe = np.abs(a + b - 1) < 1e-6 if sens else np.abs(a - b) < 1e-6
+        pointe = la & (haut if cote else ~haut) & ~coupe
+        etoffe[pointe] = "LinIndigo"
+        etoffe[la & coupe, 0 if cote else 1] = "LinIndigo"
+    return etoffe, biais, .18 + .7 * h
+
+
 def Couette():
-    """Couverture piquée, posée sur le matelas et sur le lit de la maison : elle passe par-dessus la planche de pied et s'ouvre aux deux poteaux."""
+    """Courtepointe de carrés cousus, posée sur le matelas et sur le lit de la maison : elle passe par-dessus la planche de pied et s'ouvre aux deux poteaux."""
     t = Toile("Couette", 121)
     tete, pend, c0 = .47, .26, .712                              # bord de tête, tombée, demi-largeur du pan de pied (entre les poteaux)
     w, l, v0 = M_X + 2 * (pend + .035), tete + M_Y / 2 + .085 + pend, tete + .972
@@ -520,14 +559,22 @@ def Couette():
     for k in range(1, j0 + 1):
         Gb[i0 + 1:, j0 - k] = G[i0 + 1:, j0] + k * (G[i0 + 1:, j0] - G[i0 + 1:, j0 + 1])
         Gb[i0 + 1:, j1 + k] = G[i0 + 1:, j1] + k * (G[i0 + 1:, j1] - G[i0 + 1:, j1 - 1])
-    o = .03
-    u, _ = crans(w, .0240, o, [(w / 2 - c0, w / 2 - c0 + o), (w / 2 + c0 - o, w / 2 + c0)])
-    v, _ = crans(l, .0240, o, [(v0 - o, v0)])
+    o, p = .03, c0 / 4                                           # ourlet ; côté d'un carré : quatre de l'axe à la fente
+    maille = p / 10                                              # la maille passe par les coins des carrés : coutures et biais tombent sur ses nœuds
+
+    def rangs_(long, zero, *bandes):
+        nets = crans(long, 10., o, bandes)[0]
+        q = zero + maille * np.arange(-int(zero / maille), int((long - zero) / maille) + 1)
+        q = q[(q > o + .004) & (q < long - o - .004) & (np.abs(q[:, None] - nets).min(1) > .004)]
+        return np.sort(np.concatenate([q, nets]))
+    u, v = rangs_(w, w / 2, (w / 2 - c0, w / 2 - c0 + o), (w / 2 + c0 - o, w / 2 + c0)), rangs_(l, v0, (v0 - o, v0))
     lu, lv = np.interp(u - w / 2, xs, np.linspace(0, 1, len(xs))), np.interp(v, vs, np.linspace(0, 1, len(vs)))
     U, V = np.meshgrid(w - u, v)                                 # relu de droite à gauche : l'endroit est vers le haut
     X, Y = U - w / 2, tete - V
-    p = .17                                                      # piqûre en losanges, garnie de laine
-    bombe = np.sqrt(np.abs(np.sin(pi * (U + V) / p) * np.sin(pi * (U - V) / p)))
+    # Chaque carré est cousu sur ses quatre bords, puis piqué en croix : la ouate gonfle entre les coutures.
+    fa, fb = X / p - np.floor(X / p + 1e-6), (v0 - V) / p - np.floor((v0 - V) / p + 1e-6)
+    creux = np.minimum.reduce([fa, 1 - fa, fb, 1 - fb, np.abs(fa - fb) / 2 ** .5, np.abs(fa + fb - 1) / 2 ** .5])
+    bombe = np.clip(creux / .2, 0, 1) ** .62
     # Plis du dormeur : il s'est levé du côté droit, l'étoffe garde la trace ; aux bords tombants, des godets.
     pli_ = 0
     for x0, y0, x1, y1, haut, large in ((.30, .10, -.42, -.30, .020, .034), (.28, .02, -.20, -.55, .017, .030), (.34, -.12, .05, -.78, .016, .032), (-.05, .30, -.62, .06, .014, .030), (.10, -.45, -.50, -.72, .012, .028), (.50, -.30, .42, -.86, .013, .030), (-.66, -.1, -.25, -.16, .010, .026)):
@@ -552,7 +599,11 @@ def Couette():
     for f, N, rangs, colonnes, ourle in ((F, Na, slice(0, i0 + 1), slice(None), (np.abs(X) > w / 2 - o) | (V < o) | fente), (F2, Nb, slice(i0, None), pan, lisiere | (V > l - o))):
         c = lambda a: a[rangs][:, colonnes]
         dedans = ~ourle
-        nappe(t, c(f), "LinSauge", ep, c(U), c(V), use=c(.05 + .25 * bombe * dedans + .2 * ourle), sale=c(np.where(dedans, .55 * (1 - bombe) ** 3, .1)), relief=c(np.where(dedans, .010 * bombe - .002, .003)), dos="Laine", alea=.45, N=c(N), raccord=c((np.abs(V - v0) < 1e-6) & (np.abs(X) < c0 + 1e-6)))
+        mi = lambda a: (a[:-1, :-1] + a[1:, 1:]) / 2
+        etoffe, biais, ton = _courtepointe(mi(c(X)) / p, mi(c(v0 - V)) / p)
+        etoffe[mi(c(ourle * 1.)) > .6] = "LinIndigo"             # le biais qui borde l'ouvrage
+        ton = np.pad(ton, ((0, 1), (0, 1)), mode="edge")
+        nappe(t, c(f), etoffe, ep, c(U), c(V), use=c(.05 + .28 * bombe * dedans + .2 * ourle), sale=c(np.where(dedans, .6 * (1 - bombe) ** 3, .1)), relief=c(np.where(dedans, .0125 * bombe - .003, .003)), dos="Laine", alea=ton, N=c(N), raccord=c((np.abs(V - v0) < 1e-6) & (np.abs(X) < c0 + 1e-6)), biais=biais)
     index = lambda a, b: (np.interp(a, v, np.linspace(0, 1, len(v))), np.interp(w / 2 - np.asarray(b), u, np.linspace(0, 1, len(u))))
 
     def sur_(a, b, f=None):                                      # lire la couverture en mètres : a depuis la tête, b depuis l'axe
@@ -563,6 +614,37 @@ def Couette():
         a, b = index(np.linspace(a0, a1, m), np.linspace(b0, b1, m))
         couture(t, f, np.stack([a, b], 1), pas, plein, leve, **k)
     k = dict(matiere="Lin", large=.0026, haut=.0012)
+    # Le point de piqûre, en croix dans chaque carré. On s'arrête à l'ourlet et au drap rabattu.
+    bm = w / 2 - o - .006
+    for f, k0, k1, demi in ((F, 0, int(np.ceil((v0 - .26) / p)), bm), (F2, int(np.floor((v0 - l) / p)), 0, c0 - o - .006)):
+        for j in range(k0, k1):
+            for i in range(-int(np.ceil(demi / p)), int(np.ceil(demi / p))):
+                for s_ in (0, 1):
+                    q = np.linspace(.05, .95, 12)
+                    b = (i + q) * p
+                    a = v0 - (j + (1 - q if s_ else q)) * p
+                    bon = (np.abs(b) < demi) & (a > .262) & (a < (v0 - o if k1 else l - o) - .006)
+                    if bon.sum() > 2:
+                        point(f, a[bon][0], b[bon][0], a[bon][-1], b[bon][-1], .0155, .52, ep / 2 - .0022, **dict(k, large=.0021, haut=.0011))
+    # Une étoile de compas brodée au milieu du carré clair.
+    def milieu(x, y):
+        P, n_ = sur_(v0 - 4 * p - y, -np.asarray(x))
+        return P + n_ * (ep / 2 + .0085), n_
+    etoile(t, milieu, .125, ("LinAmbre", "LinSauge"), .0026, 9)
+    # Un accroc reprisé à la main, sur la tombée de droite : neuf fils dans un sens, neuf dans l'autre, et un carré recousu à gros points.
+    P, n_ = sur_([v0 - 2.45 * p] * 2, [c0 - .5 * p] * 2)
+    dv, du = unit(sur_(v0 - 2.35 * p, c0 - .5 * p)[0] - P[0]), unit(sur_(v0 - 2.45 * p, c0 - .4 * p)[0] - P[0])
+    for m in range(9):
+        q = (m - 4) * .0031
+        z = n_[0] * (ep / 2 + .0095)
+        for d1, d2, haut in ((du, dv, .0012), (dv, du, .0017)):
+            long = .0165 + .002 * sin(m * 2.3)
+            tirets(t, P[0] + z + d1 * q - d2 * long, P[0] + z + d1 * q + d2 * long, n_[0], .0021, haut, "LinAmbre", .35)
+    for a0, b0, a1, b1 in ((1, -3, 1, -2), (1, -2, 2, -2), (2, -2, 2, -3), (2, -3, 1, -3)):
+        m = np.linspace(.04, .96, 9)
+        A_ = sur_(v0 - (a0 + (a1 - a0) * m) * p + .006 * (a0 == a1), (b0 + (b1 - b0) * m) * p + .006 * (b0 == b1))
+        B_ = sur_(v0 - (a0 + (a1 - a0) * m) * p - .006 * (a0 == a1), (b0 + (b1 - b0) * m) * p - .006 * (b0 == b1))
+        tirets(t, A_[0] + A_[1] * (ep / 2 + .0005), B_[0] + B_[1] * (ep / 2 + .0005), A_[1], .0024, .002, "LinAmbre", .3)
     g, h = o - .009, w / 2 - o + .009                            # au milieu de l’ourlet, là où il est plat
     for a0, b0, a1, b1 in ((g, h, v0 - g, h), (g, -h, v0 - g, -h), (v0 - g, h, v0 - g, c0 + .004), (v0 - g, -h, v0 - g, -c0 - .004)):
         point(F, a0, b0, a1, b1, **k)

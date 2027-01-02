@@ -1219,6 +1219,30 @@ def Bibliotheque():
 
 
 # -- livres ---------------------------------------------------------------------------------
+def _dorure(t, O, U, V, N, rects, matiere, use, sale, saute=.10, large=.0011, leve=.00055):
+    """Filets poussés au fer sur un plat de livre : la feuille d'or a sauté par endroits, surtout près des bords qu'on tient."""
+    P, F, T = [], [], []
+    for a0, b0, a1, b1 in rects:
+        for (xa, ya), (xb, yb) in (((a0, b0), (a1, b0)), ((a1, b0), (a1, b1)), ((a1, b1), (a0, b1)), ((a0, b1), (a0, b0))):
+            lg = np.hypot(xb - xa, yb - ya)
+            n = max(2, int(lg / .0055))
+            d = ((xb - xa) / lg, (yb - ya) / lg)
+            for i in range(n):
+                if t.h() < saute * (2.6 if min(i, n - 1 - i) < 2 else 1):
+                    continue
+                k = len(P)
+                for q, c in ((i / n, -1), (i / n, 1), ((i + 1) / n, 1), ((i + 1) / n, -1)):
+                    x, y = xa + (xb - xa) * q - d[1] * c * large / 2, ya + (yb - ya) * q + d[0] * c * large / 2
+                    P.append(O + U * x + V * y + N * leve)
+                    T.append((c * large / 2, q * lg))
+                F.append([k, k + 1, k + 2, k + 3])
+    P, F, T = np.array(P), np.array(F), np.array(T)
+    a, b, c = P[F[0, 0]], P[F[0, 1]], P[F[0, 2]]
+    if np.cross(b - a, c - a) @ N < 0:
+        F = F[:, ::-1]
+    return t.pose(P, F, T[F], matiere, use, sale, None, False)
+
+
 def _livre(t, L, p, e, plat="Cuir", dos="Cuir", ton=(.1, 0.), nerfs=4, coins=None, titre=None, dore=True, fermoir=None, signet=None, motif=False, R=None, a=(0, 0, 0)):
     """Livre relié : plats biseautés, mors, dos rond à nerfs, tranchefile, tranche de pages gauchie. Debout, dos vers -Y."""
     b = Toile("livre", 1)
@@ -1265,6 +1289,18 @@ def _livre(t, L, p, e, plat="Cuir", dos="Cuir", ton=(.1, 0.), nerfs=4, coins=Non
         nrm = np.cross(P_[f[3][1]] - P_[f[3][0]], P_[f[3][2]] - P_[f[3][0]])
         if nrm[2] * sens < 0:
             b.F[-1], b.T[-1] = b.F[-1][:, ::-1], b.T[-1][:, ::-1]
+    # Plats : un double filet, un cadre intérieur et un fleuron aux fers, dorés ou à froid.
+    cuir = plat == "Cuir"
+    or_ = ("Laiton", .55, .1) if dore else (dos if cuir else "Cuir", .0, .9)
+    ya, yb = yd + .011, p / 2 - .006
+    hy, hz, ym = (yb - ya) / 2, L / 2 - .007, (ya + yb) / 2
+    for c in (-1, 1):
+        O, N = vec(c * hx, ym, L / 2), X * c
+        _dorure(b, O, Y, Z, N, [(-hy, -hz, hy, hz), (-hy + .0026, -hz + .0026, hy - .0026, hz - .0026)][:2 if cuir else 1], *or_, .1 if dore else 0)
+        if cuir:
+            _dorure(b, O, Y, Z, N, [(-hy * .58, -hz * .62, hy * .58, hz * .62)], *or_, .2 if dore else 0, .0009)
+        if motif:
+            etoile(b, O + N * .0004, Y, Z, p * .15, .0011, or_[0], or_[0], jonc=False, use=or_[1])
     # Pages
     px, y0, y1, z0, z1 = hx - ep - .0002, yd - .001, p / 2 - .0038, .0035, L - .0035
     n = int(np.clip(px * 2 / .0013, 12, 34))

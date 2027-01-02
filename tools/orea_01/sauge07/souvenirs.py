@@ -8,6 +8,7 @@ import numpy as np
 
 from formes import bloc, cheville, clou, corde, courbe, etoffe, feuille, hors_boite, planche, poutre, spirale, toile_de, tube
 from toile import TAU, Toile, nuage, tourne, unit, vec
+from traces import Peau
 
 # Repères en lignes (droite, haut, vers soi) : un dessin à plat devient une pièce posée, pendue au mur, ou tournée de côté.
 SOL = np.eye(3)
@@ -1714,6 +1715,13 @@ def Theiere():
     N = unit(Q - (0, 0, .113))
     for p in (0, pi):
         tube(t, Q + N * (np.cos(c * TAU * 15 + p) * .0048)[:, None] + np.outer(np.sin(c * TAU * 15 + p) * .0056, (0, 1, 0)), .0017, "Osier", 5, use=.4)
+    # Le thé qui goutte du bec, deux éclats jusqu'à la terre, le talon noirci par le trépied.
+    peau = Peau(t, lambda m: m == "Gres")
+    for x, y, z, long, large, f, g in ((-.0735, -.012, .066, .052, .009, .75, 3), (-.0700, .018, .060, .038, .006, .55, 8), (.030, -.070, .078, .040, .005, .40, 5)):
+        n = unit(vec(x, y, 0))
+        peau.coulure((x, y, z), n, long, large, force=f, graine=g, portee=.05)
+    for c, n, l, g in (((.0262, -.0262, .1213), (.5, -.5, .7), .0042, 2), ((-.030, -.0715, .070), (-.38, -.92, .1), .0036, 6), ((.0520, -.0610, .046), (.62, -.78, 0), .0026, 9)):
+        peau.tache(c, n, l, .9, .9, 0., g, .75, 3, 12, matiere="TerreCuite")
     return t
 
 

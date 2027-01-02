@@ -142,7 +142,7 @@ class Peau:
         G = vec(c) + (np.cos(g)[:, None] * u + np.sin(g)[:, None] * v)[None] * (r + q[:, :1] * large * .5)[..., None]
         return self.grille(G, n, q[:, 1:] * k, use, sale, ferme=True, matiere=matiere)
 
-    def tache(self, c, n, r, force=.8, use=None, sale=1., graine=0, dur=.5, rangs=4, cotes=18, etire=(1, 1), haut=None):
+    def tache(self, c, n, r, force=.8, use=None, sale=1., graine=0, dur=.5, rangs=4, cotes=18, etire=(1, 1), haut=None, **k):
         """Une tache au bord irrégulier : halo de clou, brûlure, goutte d'huile, poli de la main (use et sale ensemble)."""
         n = unit(n)
         v = unit(vec(haut) - n * np.dot(haut, n)) if haut is not None else unit(np.cross(n, (1, 0, 0) if abs(n[0]) < .9 else (0, 1, 0)))
@@ -151,9 +151,9 @@ class Peau:
         bord = 1 + .30 * nuage(np.stack([np.cos(g), np.sin(g), 0 * g + graine], 1), 1.3, graine + 5, 3)
         G = vec(c) + ((np.cos(g) * etire[0] * bord)[:, None] * u + (np.sin(g) * etire[1] * bord)[:, None] * v)[None] * (s * r)[:, None, None]
         x = np.clip((1 - s) / (1 - dur), 0, 1)
-        return self.grille(G, n, np.tile((force * x * x * (3 - 2 * x))[:, None], (1, cotes)), use, sale, ferme=True)
+        return self.grille(G, n, np.tile((force * x * x * (3 - 2 * x))[:, None], (1, cotes)), use, sale, ferme=True, **k)
 
-    def coulure(self, p, n, long, large=.012, bas=(0, 0, -1), force=.8, use=None, sale=1., graine=0):
+    def coulure(self, p, n, long, large=.012, bas=(0, 0, -1), force=.8, use=None, sale=1., graine=0, **k):
         """L'eau qui a coulé sous un clou, un appui, une ferrure : large en haut, effilée et pâlie en bas."""
         s = np.linspace(0, 1, 9)
         n, bas = unit(n), unit(bas)
@@ -161,7 +161,7 @@ class Peau:
         L = vec(p) + bas * (s * long)[:, None] + cote * (large * .35 * nuage(s[:, None] * 2.2, 1., graine, 2) * s)[:, None]
         q = np.array([-1, -.4, .4, 1])
         w = force * (1 - s) ** .7 * np.clip(s * 14 + .2, 0, 1)
-        return self.grille(L[:, None] + cote * (large * (1 - .55 * s))[:, None, None] * .5 * q[None, :, None], n, w[:, None] * np.array([0, 1, 1, 0]), use, sale)
+        return self.grille(L[:, None] + cote * (large * (1 - .55 * s))[:, None, None] * .5 * q[None, :, None], n, w[:, None] * np.array([0, 1, 1, 0]), use, sale, **k)
 
 
 def peint(t, loin, pas, use=None, sale=None, fond=.0, garde=None, vers=None):
