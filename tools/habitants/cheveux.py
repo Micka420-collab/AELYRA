@@ -34,6 +34,12 @@ class Meches:
         return Meches(np.concatenate([self.x, o.x]), np.concatenate([self.f, o.f + len(self.x)]), np.concatenate([self.uv, o.uv]),
                       np.concatenate([self.n, o.n]), np.concatenate([self.nuance, o.nuance]), np.concatenate([self.bout, o.bout]))
 
+    def garde(self, lesquels) -> "Meches":
+        """Ne garde que certaines facettes et les points qu'elles touchent."""
+        f = self.f[lesquels]
+        u, i = np.unique(f, return_inverse=True)
+        return Meches(self.x[u], i.reshape(-1, 4), self.uv[u], self.n[u], self.nuance[u], self.bout[u])
+
 
 # ---- l'atlas --------------------------------------------------------------------------------------------
 def atlas(taille=2048, graine=11) -> np.ndarray:
@@ -259,7 +265,7 @@ def _deux(tr, largeur, genre, bord, champ, centre, graine, **k) -> Meches:
     return r
 
 
-def cartes(tr, largeur, genre, champ: Champ | None, centre, graine=5, racine=0.75, pointe=0.55, penche=0.25, trois=True, vmax=1.0) -> Meches:
+def cartes(tr, largeur, genre, champ: Champ | None, centre, graine=5, racine=0.75, pointe=0.55, penche=0.25, trois=True, vmax=1.0, nuance=1.0) -> Meches:
     """Trajets → bandes. La normale d'éclairage suit le volume de la coiffure, pas la bande : la lumière coule d'une mèche à l'autre."""
     g = np.random.default_rng(graine)
     m, k = tr.shape[:2]
@@ -269,7 +275,9 @@ def cartes(tr, largeur, genre, champ: Champ | None, centre, graine=5, racine=0.7
     vol = unitaire(plat - np.asarray(centre, float))
     nn = champ.pente(plat) if champ is not None else vol
     nn = np.where((champ.lit(plat) > 100)[:, None], vol, nn) if champ is not None else nn
-    nv = unitaire(0.55 * nn + 0.45 * vol).reshape(tr.shape)
+    nv = 0.55 * nn + 0.45 * vol
+    nv[:, 2] *= np.where(nv[:, 2] < 0, 0.35, 1.0)               # un cheveu qui pend reçoit la lumière de côté, pas celle du sol
+    nv = unitaire(nv).reshape(tr.shape)
     b = unitaire(np.cross(t, nv))
     a = g.normal(0, penche, m)[:, None, None]
     o = np.cross(b, t)
@@ -291,13 +299,16 @@ def cartes(tr, largeur, genre, champ: Champ | None, centre, graine=5, racine=0.7
     uv[..., 1] = (s * V_MECHES * 0.995 * vmax)[None, :, None]
     i = np.arange(m * k * nc).reshape(m, k, nc)
     f = np.stack([i[:, :-1, :-1], i[:, :-1, 1:], i[:, 1:, 1:], i[:, 1:, :-1]], -1).reshape(-1, 4)
-    nu = np.broadcast_to(g.random(m)[:, None, None], (m, k, nc))
+    nu = np.broadcast_to((0.5 + nuance * (g.random(m) - 0.5))[:, None, None], (m, k, nc))
     return Meches(x.reshape(-1, 3), f, uv.reshape(-1, 2), nrm.reshape(-1, 3), nu.reshape(-1).copy(), np.broadcast_to(s[None, :, None], (m, k, nc)).reshape(-1).copy())
 
 
 # ---- coiffures --------------------------------------------------------------------------------------------
-def court(v, t, vis: Visage, champ, nombre=620, longueur=(3.2, 5.5), cote=1.0, volume=1.0, genre="dense", clair=0.0, graine=1) -> Meches:
-    """Cheveux courts, épi au sommet, devant balayé sur le côté. `clair` : 1 = crâne dégarni."""
+def court(v, t, vis: Visage, champ, nombre=None, longueur=(3.2, 5.5), cote=1.0, volume=1.0, genre="dense", clair=0.0, graine=1) -> Meches:
+    """Cheveux courts, épi au sommet, devant balayé sur le côté. `clair` : 1 = crâne dégarni.
+
+    Beaucoup de mèches étroites aux pointes ouvertes et de tons voisins : larges et pointues, elles font des feuilles."""
+    nombre = nombre or int(1150 * (1 - 0.5 * clair))
     dens = vis.crane.copy()
     c = vis.centre
     epi = np.array([0.8 * cote, c[1] + 4.0, v[vis.crane > 0.5][:, 2].max()])
@@ -316,9 +327,9 @@ def court(v, t, vis: Visage, champ, nombre=620, longueur=(3.2, 5.5), cote=1.0, v
     g = np.random.default_rng(graine)
     haut = np.clip((p[:, 2] - c[2]) / 9.0, 0, 1)
     L = longueur[0] + (longueur[1] - longueur[0]) * haut ** 1.2
-    L = L * g.uniform(0.8, 1.15, len(p))
-    tr = pousse(p, n, champ, d, L, 5, lambda s: 0.25 + volume * 0.95 * np.sin(np.pi * min(s, 0.75) / 1.5), raideur=0.62, poids=0.10, bruit=0.20, graine=graine, colle=0.35)
-    return _deux(tr, 1.18 * g.uniform(0.7, 1.25, len(p)), genre, np.where(g.random(len(p)) < 0.34, 1.0, lis), champ, c, graine, penche=0.30)
+    L = L * g.uniform(0.66, 1.18, len(p))
+    tr = pousse(p, n, champ, d, L, 4, lambda s: 0.25 + volume * 0.95 * np.sin(np.pi * min(s, 0.75) / 1.5), raideur=0.62, poids=0.10, bruit=0.20, graine=graine, colle=0.35)
+    return _deux(tr, 0.86 * g.uniform(0.7, 1.3, len(p)), genre, np.where(g.random(len(p)) < 0.45, 1.0, lis), champ, c, graine, racine=0.85, pointe=1.05, penche=0.24, trois=False, nuance=0.55)
 
 
 def tire(v, t, vis: Visage, champ, noeud, nombre=380, genre="dense", ecart_=0.45, graine=2, garde=None) -> Meches:
@@ -373,7 +384,6 @@ def pend(noeud, champ, longueur=26.0, nombre=40, genre="dense", ecarte=1.3, grai
     seg = 11
     q, d, tr = p.copy(), d0, [p.copy()]
     for i in range(1, seg + 1):
-        s = i / seg
         d = unitaire(d * 0.62 + np.array([0, 0, -1.0]) * 0.55 + g.normal(0, 0.03 * ecarte, (nombre, 3)))
         q = q + d * (L / seg)[:, None]
         e = np.where(champ.lit(q) > 100, 9, champ.lit(q))
@@ -462,12 +472,10 @@ def tresses(v, t, vis: Visage, champ, noeud, rangs=11, rayon=0.42) -> Meches:
         r = rayon_libre(champ, c, d, rayon * 0.45, 25.0)
         ch = c + r[:, None] * d
         from .formes import tube
-        s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(ch, axis=0), axis=1))])
         T = tube("t", ch, rayon * np.interp(w, [0, 0.1, 1], [0.6, 1, 1]), 7, profil=lambda psi, q: 0.82 + 0.22 * np.abs(np.sin(np.pi * q / 0.95 + 0.5 * np.sin(psi))))
         tri = triangles(T.f)
         nrm = normales(T.x, tri)
-        uv = np.column_stack([(17 + 3 * (0.2 + 0.6 * np.random.default_rng(k).random(len(T.x)) * 0 + 0.3)) / NB_COL + 0 * T.x[:, 0], 0.05 + 0.2 * np.abs((T.uv[:, 1] / 6) % 2 - 1)])
-        uv[:, 0] = (18 + 1.2 * (T.uv[:, 0] - T.uv[:, 0].min()) / max(np.ptp(T.uv[:, 0]), 1e-6)) / NB_COL
+        uv = np.column_stack([(18 + 1.2 * (T.uv[:, 0] - T.uv[:, 0].min()) / max(np.ptp(T.uv[:, 0]), 1e-6)) / NB_COL, 0.05 + 0.2 * np.abs((T.uv[:, 1] / 6) % 2 - 1)])
         M = M + Meches(T.x, T.f, uv, nrm, np.full(len(T.x), 0.4), np.full(len(T.x), 0.2))
     return M
 

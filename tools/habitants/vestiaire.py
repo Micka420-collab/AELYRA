@@ -5,13 +5,13 @@ tronc, v est directement la hauteur au-dessus du sol.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 
 from .champ import Champ
-from .etoffe import CALME, CUIR, LAINE, LIN, TOILE_CIREE, TRICOT, Drape, Etape, Matiere
+from .etoffe import CALME, LAINE, LIN, Drape, Etape, Matiere
 from .mesures import Mesures
 from .patrons import Ouvrage, courbe, longueur
 from .squelette import unitaire
@@ -386,7 +386,7 @@ def chale(m: Mesures, champ: Champ, nom="chale", matiere=LAINE, pas=1.1, demi=72
 
     `demi` : demi-longueur du bord qui suit le cou ; `large` : hauteur de la pointe ; `croise` : hauteur du nœud sous le cou.
     """
-    cou, ep = m.os("neck_01"), m.os("upperarm_l")
+    cou = m.os("neck_01")
     zc = cou[2] - 1.0
     _, yf, _ = m.section(zc + croise)
     # chemin du bord haut, de la nuque au nœud
@@ -458,7 +458,6 @@ def coiffe(tete: np.ndarray, champ: Champ, nom="fichu", matiere=LIN, pas=0.8, ra
     bord = np.column_stack([r * np.sin(ph), -r * np.cos(ph)])
     o = Ouvrage(pas)
     o.piece("coiffe", [("a", bord[: n // 2 + 1]), ("b", np.concatenate([bord[n // 2:], bord[:1]]))], pose)
-    cercle = np.column_stack([lien * np.sin(ph), -lien * np.cos(ph)])
 
     def chaine(o):
         from scipy.spatial import cKDTree

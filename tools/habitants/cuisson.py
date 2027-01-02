@@ -396,6 +396,19 @@ class Peinture:
     taches: tuple = ()            # (par sommet 0-1, teinte, force) : fusain, farine, encre
 
 
+def _teint(c, plein):
+    """Ramène un teint trop rouge vers celui d'une vraie peau. Mesuré en lumière linéaire, une peau claire renvoie environ
+    1,9 fois plus de rouge que de vert, une peau sombre 2,2 fois ; certaines photos libres de droits vont jusqu'à 5."""
+    med = np.median(c[plein], axis=0) + 1e-5
+    lum = float(med @ [0.2126, 0.7152, 0.0722])
+    rv, vb = np.interp(lum, [0.04, 0.25], [2.2, 1.9]), 1.55
+    g = max(med[0] / med[1] / rv, 1.0) ** 0.9
+    b = g * max(med[1] / med[2] / vb, 1.0) ** 0.7
+    k = np.array([1.0, g, b])
+    apres = float((med * k) @ [0.2126, 0.7152, 0.0722])
+    return c * k * (max(lum, 0.048) / apres)                      # aucune peau ne renvoie moins de 4 à 5 % de la lumière
+
+
 def cuit_peau(v, n, f, fuv, vt, garde, source, peinture: Peinture, jour, W=1024, H=2048, graine=0, rouge=None):
     """Découpe, range et repeint la peau visible. `garde` : quadrilatères gardés. Renvoie (coins, uv, triangles, Atlas).
 
@@ -426,7 +439,7 @@ def cuit_peau(v, n, f, fuv, vt, garde, source, peinture: Peinture, jour, W=1024,
     sm[plein] = interpole(spx, t, tri, bar, plein)
     img = cv2.remap(source, sm[..., 0] - 0.5, sm[..., 1] - 0.5, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
     c = lineaire(np.clip(img, 0, 1))
-    c = _etale(c, plein)
+    c = _teint(_etale(c, plein), plein)
     lit = lambda x: (lambda r: (r.__setitem__(plein, interpole(np.asarray(x, float)[coins], t, tri, bar, plein)), r)[1])(np.zeros((H, W)))
     g = np.random.default_rng(graine)
     lum = c.mean(-1)

@@ -47,7 +47,7 @@ def charnieres(t: np.ndarray, p2: np.ndarray, coins: np.ndarray | None = None):
     idx, poids = [], []
     for k in range(len(t)):
         for a in range(3):
-            i, j, o = a, (a + 1) % 3, (a + 2) % 3
+            i, j = a, (a + 1) % 3
             cle = (min(t[k, i], t[k, j]), max(t[k, i], t[k, j]))
             if cle in cote:
                 k2, a2 = cote.pop(cle)

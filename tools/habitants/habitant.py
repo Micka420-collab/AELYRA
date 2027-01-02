@@ -4,7 +4,6 @@ Une recette (`habitants.json`) tient en quelques lignes ; la même recette redon
 """
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -227,7 +226,7 @@ class Essayage:
         self.peseur = Peseur(self.vb, self.w[:NB_CORPS], self.repos)
         self.tete = self.vb[self.w[:NB_CORPS, RANG["head"]] > 0.5]
         self.couches: list[Couche] = []
-        self.coiffe, self.pied_cache = False, -1.0
+        self.coiffe, self.pied_cache, self.chapeau = False, -1.0, None
         vis = poil.reperes_visage(self.corps)
         t = self.w[:NB_CORPS, RANG["head"]] > 0.9
         d = (self.vb[t] - self.corps.v[:NB_CORPS][t]).mean(0)
@@ -384,6 +383,7 @@ class Essayage:
 
     def _chapeau(self, p):
         st = self._style(p, "paille", "chaume")
+        self.chapeau = dict(p)
         self._tete(formes.chapeau(self.tete, self.champ, **p), st)
 
     def _echarpe(self, p):
@@ -404,7 +404,7 @@ class Essayage:
 
     def _boussole(self, p):
         """Boussole de laiton au bout d'un cordon de cuir, sur la poitrine."""
-        m, yc = self.m, self.m.milieu(self.z("spine_03"))[1]
+        yc = self.m.milieu(self.z("spine_03"))[1]
         ph = np.linspace(0, 2 * np.pi, 64, endpoint=False)
         face = np.clip((np.cos(ph - np.pi) - 0.42) / 0.58, 0, 1)
         haut, bas = self.z("neck_01", 1.5), self.z("spine_03", p.pop("z", -4.0))
@@ -416,7 +416,6 @@ class Essayage:
         st = self._style(p, "cuir", "suie")
         self._coque(formes.corde("cordon", x, 0.16, seg=6, ferme=True), st, zone="tronc", lisse=2, feuille=False)
         o = x[i] + [0, -0.75, -2.6]
-        u = np.linspace(0, 1, 9)
         profil = np.column_stack([np.array([0.01, 1.6, 2.05, 2.15, 2.15, 2.05, 1.85, 1.75, 0.01]), np.array([-.55, -.55, -.42, -.15, .25, .45, .50, .34, .34])])
         q = formes.tourne("boitier", profil, seg=28)
         q.x = o + q.x[:, [0, 2, 1]] * [1, -1, 1]
@@ -466,7 +465,7 @@ class Essayage:
 
 # ---- cheveux, sourcils, cils -------------------------------------------------------------------------------------------------
 def _poils(e: Essayage) -> poil.Meches:
-    r, at, vis, v, t = e.r, e.at, e.vis, e.vb, e.at.t
+    r, vis, v, t = e.r, e.vis, e.vb, e.at.t
     ch = e.champ
     M = poil.Meches()
     c = dict(r.get("cheveux") or {})
@@ -499,6 +498,9 @@ def _poils(e: Essayage) -> poil.Meches:
             M = poil.crepu(v, t, vis, ch, **c)
         else:
             raise KeyError(style)
+    if e.chapeau is not None and len(M.f):
+        M.x, cache = formes.sous_chapeau(M.x, e.tete, ch, **e.chapeau)
+        M = M.garde(~cache[M.f].all(1))
     b = dict(r.get("barbe") or {})
     if b:
         M = M + poil.barbe(v, t, vis, ch, **b)
@@ -606,7 +608,7 @@ def image_yeux(mh, T=1024) -> np.ndarray:
         g = np.random.default_rng(60 + k)
         fib = sum(g.normal() * np.sin(a * f + g.uniform(0, 6.3) + 1.6 * np.sin(r * 9 + g.uniform(0, 6))) for f in g.integers(18, 95, 26))
         fib = fib / (np.abs(fib).max() + 1e-6)
-        R, P = 0.43, 0.128                                    # bord de l'iris, pupille
+        R, P = 0.335, 0.095                                  # bord de l'iris (30° de part et d'autre de l'axe), pupille
         u = np.clip((r - P) / (R - P), 0, 1)
         m = np.clip(0.52 + 0.62 * fib * np.sin(np.pi * np.clip(u * 1.05, 0, 1)) + 0.38 * np.exp(-((u - 0.22) / 0.12) ** 2) - 0.25 * u, 0, 1)[..., None]
         iris = np.array(c0) * (1 - m) + np.array(c1) * m

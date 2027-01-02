@@ -467,7 +467,6 @@ def boucle(R, b, duree=None, fondu=12, avance=False, marge=1.0):
     if avance:
         v[:2] = (b[e, :2] - b[i, :2]) / (e - i)
     R2, b2 = R[i:e].copy(), b[i:e] - np.arange(e - i)[:, None] * v
-    derive = 0 if avance else (b[e] - b[i])
     for k in range(fondu):                                      # les dernières images glissent vers celles d'avant le début
         w = (k + 1) / (fondu + 1)
         w = w * w * (3 - 2 * w)

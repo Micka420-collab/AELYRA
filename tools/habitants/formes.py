@@ -364,19 +364,35 @@ def bonnet(tete, champ, hauteur=2.5, bord=4.5, incline=25.0, cotes=46, graine=1,
     return nappe("bonnet", np.concatenate([q, np.stack(rab, 1)], 1), ferme_u=True, retourne=False)
 
 
-def chapeau(tete, champ, bord=11.0, calotte=9.5, plat=0.55, incline=6.0, onde=0.9, releve=0.10, graine=2, nom="chapeau") -> Coque:
-    """Chapeau de paille ou de feutre : calotte, puis aile qui ondule un peu. Un seul tenant, dessus et dessous."""
+def _forme(tete, champ, calotte=9.5, incline=6.0):
+    """Le creux d'un chapeau : pied, repère, rayon du tour de tête par angle, hauteur."""
+    from .vestiaire import rayon_libre
     c, av, ga, ha = crane(tete, incline)
-    d = np.zeros((96, 3))
     ph = np.linspace(0, 2 * np.pi, 96, endpoint=False)
     d = np.cos(ph)[:, None] * av + np.sin(ph)[:, None] * ga
-    from .vestiaire import rayon_libre
     pied = c + 1.5 * ha
     r0 = gaussian_filter1d(rayon_libre(champ, pied, d, 0.5, 30.0), 3, mode="wrap")
+    return pied, av, ga, ha, ph, d, r0, max(calotte, (tete @ ha).max() - pied @ ha + 1.0)
+
+
+def sous_chapeau(x, tete, champ, calotte=9.5, plat=0.55, incline=6.0, **_):
+    """Range des points de cheveux sous la calotte. Renvoie (points, lesquels sont cachés)."""
+    pied, av, ga, ha, ph, _, r0, hmax = _forme(tete, champ, calotte, incline)
+    q = x - pied
+    h, a, b = q @ ha, q @ av, q @ ga
+    r = np.hypot(a, b)
+    an = np.mod(np.arctan2(b, a), 2 * np.pi)
+    lim = np.interp(an, np.r_[ph, 2 * np.pi], np.r_[r0, r0[0]]) * np.clip(1 - np.clip(h / hmax, 0, 1) ** (2 / plat), 0, 1) ** (plat / 2) - 0.35
+    k = np.where((h > -0.4) & (r > lim), np.maximum(lim, 0.1) / np.maximum(r, 1e-6), 1.0)
+    return pied + h[:, None] * ha + (a * k)[:, None] * av + (b * k)[:, None] * ga, h > 1.4
+
+
+def chapeau(tete, champ, bord=11.0, calotte=9.5, plat=0.55, incline=6.0, onde=0.9, releve=0.10, graine=2, nom="chapeau") -> Coque:
+    """Chapeau de paille ou de feutre : calotte, puis aile qui ondule un peu. Un seul tenant, dessus et dessous."""
+    pied, _, _, ha, ph, d, r0, hmax = _forme(tete, champ, calotte, incline)
     g = np.random.default_rng(graine)
     vague = sum(g.normal() * np.cos(k * ph + g.uniform(0, 6.3)) / k for k in (1, 2, 3, 4))
     vague *= onde / (np.abs(vague).max() + 1e-9)
-    hmax = max(calotte, (tete @ ha).max() - pied @ ha + 1.0)
     rangs = []
     for t in np.linspace(0, 1, 14):                             # calotte : superellipse
         a = t * np.pi / 2

@@ -4,7 +4,7 @@ Chaque `Couche` garde son patron : il sert de dépliage, donc le fil du tissu su
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 
 import numpy as np
 from numba import njit
