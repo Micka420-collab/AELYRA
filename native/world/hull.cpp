@@ -763,53 +763,12 @@ std::vector<uint8_t> solids(const Field& f) {
     return s;
 }
 
-}  // namespace
-
-Net weave(const Hull& hull, Field f, const Cover& cover, std::vector<uint8_t>& buried) {
-    Net out;
-    buried.clear();
+// Tisse la surface d'un volume ; rend les endroits où la peau reste repliée, trop étroits pour la maille.
+template <class Dist>
+std::vector<V3> stitch(const Field& f, const Dist& dist, Net& out) {
+    out.v.clear(); out.idx.clear();
     const int* n = f.n;
-    if (f.d.empty()) return out;
     const size_t row = size_t(n[0]), slab = row * size_t(n[1]);
-    // Le volume tel que le sol le laisse voir : la matière monte sous une terrasse et ne dépasse jamais du plafond. Une colonne ne
-    // compte que près de sa propre nappe : sous un surplomb ou au-dessus d'un autre volume, elle n'a rien à dire.
-    struct Press { double top = 0, lid = 0, rise = 0, sheet = 0; bool on = false; };
-    auto press = [&](V3 p) {
-        Press q;
-        const double x = (p.x - f.lo.x) / f.cell, y = (p.y - f.lo.y) / f.cell;
-        if (cover.top.size() != slab || !(x >= 0 && y >= 0 && x < n[0] - 1 && y < n[1] - 1)) return q;
-        const int i = int(x), j = int(y);
-        double all = 0;
-        for (int c = 0; c < 4; ++c) {
-            const size_t k = size_t(j + (c >> 1)) * row + size_t(i + (c & 1));
-            const double w = ((c & 1) ? x - i : 1 - x + i) * ((c >> 1) ? y - j : 1 - y + j), top = cover.top[k];
-            if (w <= 0 || p.z > top + 28 || p.z < dmin(top, cover.lid[k]) - 28) continue;
-            q.top += w * top; q.lid += w * double(cover.lid[k]); q.rise += w * double(cover.rise[k]); q.sheet += w * cover.sheet[k]; all += w;
-        }
-        if (all < 1e-9) return q;
-        q.top /= all; q.lid /= all; q.rise /= all; q.sheet /= all; q.on = true;
-        return q;
-    };
-    auto sunk = [](const Press& q, double z) { return z - q.rise * smooth(q.top - dmax(6, 2 * q.rise), q.top, z); };
-    auto dist = [&](V3 p) {
-        const Press q = press(p);
-        return q.on ? dmax(hull.dist({p.x, p.y, sunk(q, p.z)}), p.z - q.lid) : hull.dist(p);
-    };
-    if (cover.top.size() == slab) {
-        std::vector<double> column(size_t(n[2]), 0.0);
-        for (size_t c = 0; c < slab; ++c) {
-            const double top = cover.top[c], lid = cover.lid[c], rise = cover.rise[c];
-            if (top < -1e5) continue;
-            for (int k = 0; k < n[2]; ++k) column[size_t(k)] = double(f.d[size_t(k) * slab + c]);
-            for (int k = 0; k < n[2]; ++k) {
-                const double z = f.lo.z + k * f.cell;
-                if (z > top + 28 || z < dmin(top, lid) - 28) continue;
-                const double u = clamp((sunk({top, lid, rise, 0, true}, z) - f.lo.z) / f.cell, 0, n[2] - 1.001);
-                const size_t o = size_t(u);
-                f.d[size_t(k) * slab + c] = float(dmax(rise > 0 ? mix(column[o], column[o + 1], u - double(o)) : column[size_t(k)], z - lid));
-            }
-        }
-    }
     const std::vector<uint8_t> solid = solids(f);
     struct Crossed { uint32_t node = 0, first = 0; int parts = 0; uint8_t inside = 0, flipped = 0; int8_t who[12] = {}; };
     std::vector<int32_t> id(f.d.size(), -1);
@@ -947,6 +906,8 @@ Net weave(const Hull& hull, Field f, const Cover& cover, std::vector<uint8_t>& b
             for (uint32_t k : touched) if (split(k) < 0.10) mark(k);
         }
     }
+    std::vector<V3> tight;
+    for (uint32_t i : rough) tight.push_back(out.v[i].p);
     // Une miette de quelques facettes, détachée du corps par le tissage, n'est pas de la peau.
     std::vector<uint32_t> root(out.v.size()), size(out.v.size(), 0);
     for (size_t i = 0; i < root.size(); ++i) root[i] = uint32_t(i);
@@ -958,6 +919,77 @@ Net weave(const Hull& hull, Field f, const Cover& cover, std::vector<uint8_t>& b
     for (size_t i = 0; i < out.v.size(); ++i) if (size[whole(uint32_t(i))] >= 100) { to[i] = uint32_t(kept); out.v[kept++] = out.v[i]; }
     for (size_t k = 0; k < quads.size(); ++k) if (size[whole(quads[k].v[0])] >= 100) for (size_t c = 0; c < 6; ++c) out.idx[used++] = to[out.idx[k * 6 + c]];
     out.v.resize(kept); out.idx.resize(used);
+    return tight;
+}
+
+}  // namespace
+
+Net weave(const Hull& hull, Field f, const Cover& cover, std::vector<uint8_t>& buried) {
+    Net out;
+    buried.clear();
+    const int* n = f.n;
+    if (f.d.empty()) return out;
+    const size_t row = size_t(n[0]), slab = row * size_t(n[1]);
+    // Le volume tel que le sol le laisse voir : la matière monte sous une terrasse et ne dépasse jamais du plafond. Une colonne ne
+    // compte que près de sa propre nappe : sous un surplomb ou au-dessus d'un autre volume, elle n'a rien à dire.
+    struct Press { double top = 0, lid = 0, rise = 0, sheet = 0; bool on = false; };
+    auto press = [&](V3 p) {
+        Press q;
+        const double x = (p.x - f.lo.x) / f.cell, y = (p.y - f.lo.y) / f.cell;
+        if (cover.top.size() != slab || !(x >= 0 && y >= 0 && x < n[0] - 1 && y < n[1] - 1)) return q;
+        const int i = int(x), j = int(y);
+        double all = 0;
+        for (int c = 0; c < 4; ++c) {
+            const size_t k = size_t(j + (c >> 1)) * row + size_t(i + (c & 1));
+            const double w = ((c & 1) ? x - i : 1 - x + i) * ((c >> 1) ? y - j : 1 - y + j), top = cover.top[k];
+            if (w <= 0 || p.z > top + 28 || p.z < dmin(top, cover.lid[k]) - 28) continue;
+            q.top += w * top; q.lid += w * double(cover.lid[k]); q.rise += w * double(cover.rise[k]); q.sheet += w * cover.sheet[k]; all += w;
+        }
+        if (all < 1e-9) return q;
+        q.top /= all; q.lid /= all; q.rise /= all; q.sheet /= all; q.on = true;
+        return q;
+    };
+    auto sunk = [](const Press& q, double z) { return z - q.rise * smooth(q.top - dmax(6, 2 * q.rise), q.top, z); };
+    auto dist = [&](V3 p) {
+        const Press q = press(p);
+        return q.on ? dmax(hull.dist({p.x, p.y, sunk(q, p.z)}), p.z - q.lid) : hull.dist(p);
+    };
+    if (cover.top.size() == slab) {
+        std::vector<double> column(size_t(n[2]), 0.0);
+        for (size_t c = 0; c < slab; ++c) {
+            const double top = cover.top[c], lid = cover.lid[c], rise = cover.rise[c];
+            if (top < -1e5) continue;
+            for (int k = 0; k < n[2]; ++k) column[size_t(k)] = double(f.d[size_t(k) * slab + c]);
+            for (int k = 0; k < n[2]; ++k) {
+                const double z = f.lo.z + k * f.cell;
+                if (z > top + 28 || z < dmin(top, lid) - 28) continue;
+                const double u = clamp((sunk({top, lid, rise, 0, true}, z) - f.lo.z) / f.cell, 0, n[2] - 1.001);
+                const size_t o = size_t(u);
+                f.d[size_t(k) * slab + c] = float(dmax(rise > 0 ? mix(column[o], column[o + 1], u - double(o)) : column[size_t(k)], z - lid));
+            }
+        }
+    }
+    // Un pli plus étroit que la maille ne se défroisse pas : on le bouche, et l'on retisse.
+    std::vector<V3> plugs;
+    const double wide = 1.6 * f.cell;
+    auto filled = [&](V3 p) {
+        double d = dist(p);
+        for (auto& q : plugs) d = dmin(d, len3(p - q) - wide);
+        return d;
+    };
+    for (int go = 0; go < 6; ++go) {
+        const std::vector<V3> tight = stitch(f, filled, out);
+        for (V3 q : tight) {
+            plugs.push_back(q);
+            const V3 o = (q - f.lo) * (1 / f.cell);
+            for (int k = int(o.z) - 2; k <= int(o.z) + 3; ++k) for (int j = int(o.y) - 2; j <= int(o.y) + 3; ++j) for (int i = int(o.x) - 2; i <= int(o.x) + 3; ++i) {
+                if (i < 0 || j < 0 || k < 0 || i >= n[0] || j >= n[1] || k >= n[2]) continue;
+                float& d = f.d[size_t(k) * slab + size_t(j) * row + size_t(i)];
+                d = float(dmin(double(d), len3(f.node(i, j, k) - q) - wide));
+            }
+        }
+        if (tight.empty()) break;
+    }
     buried.assign(out.v.size(), 0);
     for (size_t i = 0; i < out.v.size(); ++i) {
         NetVertex& q = out.v[i];
