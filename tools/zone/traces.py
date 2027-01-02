@@ -17,8 +17,10 @@ from types import SimpleNamespace
 from ..combat.dice import Dice
 from ..combat.engine import Rng
 from ..combat.loot import LootLedger, pick_age, pick_variant
+from ..combat import temper
 from ..combat.reference import Reference, RuleError
 from ..estate.evolution import Evolution
+from ..estate.falls import SECOND, Falls
 from ..estate.hunt import Hunt
 from ..estate.world import MAX_AMOUNT, Refused, Rules, World
 
@@ -195,6 +197,60 @@ def growth_cases(ref, rules, rng):
             dict(id="vie", level=1, facts=life((quests, beasts, beasts, runs, firsts), 420)), dict(id="arrivee au niveau 20", level=20, facts=life((beasts, runs, firsts), 260))]
 
 
+# -- chutes -----------------------------------------------------------------------
+
+def play_falls(ref, rules, case):
+    """Deux personnes qui reçoivent, tombent, dénouent et attendent. Rend, après chaque fait, les baluchons à terre et l'empreinte de tout ce qu'elles ont."""
+    world = World(rules, Dice(SECRET, "traces de zone"))
+    truces = SimpleNamespace(entered={}, fighting={}, calm=lambda who, seconds: True)
+    falls, out = Falls(world, truces, SimpleNamespace(refuge={})), []
+    falls.near = lambda who, place, metres: True
+    starters = {i for c in ref.classes for i in ref.starter_gear(c).values()}
+    falls.kept = {i for i in rules.items if temper.split(i)[0] in starters}
+    for n, (kind, who, what, count) in enumerate(case["facts"]):
+        said = ""
+        if kind == "give":
+            world.within(world.move, None, who, what, count, "trace")
+        elif kind == "level":
+            world.levels[who] = count
+        elif kind == "fall":
+            truces.entered[who] = (what,)
+            falls.fallen("mort %d" % n, who, "là")
+        elif kind == "wait":
+            world.now += count
+            falls.sweep()
+        elif falls.bundles:
+            bid = list(falls.bundles)[count % len(falls.bundles)]
+            truces.entered[who] = (falls.bundles[bid]["place"][1],)
+            try:
+                world.within(falls.reach, who, bid)
+                world.now += falls.r["untie_s"] * SECOND
+                world.within(falls.untie, who, bid)
+            except Refused:
+                said = "!"
+        bags = [",".join("%s*%d" % (i, q) for i in sorted(rules.items) if (q := world.count(p, i))) for p in WHO[:2]]
+        left = [",".join("%s*%d" % row for row in sorted(b["goods"])) for b in falls.bundles.values()]
+        out.append("%s%d %08x" % (said, len(left), zlib.crc32(("%s|%s" % ("|".join(bags), ";".join(left))).encode())))
+    assert not world.audit()
+    return out
+
+
+def falls_cases(rules, rng):
+    zones = {}
+    for z in rules.zones.values():
+        zones.setdefault(z["risk"], z["id"])
+    seal, rare = rules.falls["fall"]["seal_item"], [i for i, r in sorted(rules.items.items()) if r["rarity"] in rules.falls["fall"]["returns_when_lost"]]
+
+    def life(level, steps):
+        facts = [["level", who, "", level] for who in WHO[:2]]
+        for _ in range(steps):
+            kind, who = rng.choice(("give", "give", "give", "fall", "fall", "untie", "wait")), rng.choice(WHO[:2])
+            what = {"give": rng.choice([rng.choice(sorted(rules.items))] * 5 + [rng.choice(rare)] * 2 + [seal]), "fall": rng.choice(sorted(zones.values()))}.get(kind, "")
+            facts.append([kind, who, what, {"wait": rng.choice((1, 23, 47, 80))}.get(kind, 1 if what == seal else rng.randint(1, 3))])
+        return facts
+    return [dict(id="avant le niveau 8", level=7, facts=life(7, 120)), dict(id="aguerris", level=20, facts=life(20, 400))]
+
+
 # -- ensemble ----------------------------------------------------------------------
 
 def play(ref, rules, data):
@@ -206,12 +262,14 @@ def play(ref, rules, data):
         case["expect"] = play_purse(rules, case)
     for case in data["growth"]:
         case["expect"] = play_growth(ref, rules, case)
+    for case in data["falls"]:
+        case["expect"] = play_falls(ref, rules, case)
     return data
 
 
 def record(ref, rules, seed=1):
     rng = random.Random(seed)
-    return play(ref, rules, dict(loot=loot_cases(ref, rng), ledger=ledger_cases(rules, rng), purse=purse_cases(rng), growth=growth_cases(ref, rules, rng)))
+    return play(ref, rules, dict(loot=loot_cases(ref, rng), ledger=ledger_cases(rules, rng), purse=purse_cases(rng), growth=growth_cases(ref, rules, rng), falls=falls_cases(rules, random.Random(seed + 1))))
 
 
 def verify(ref, rules, data):
@@ -232,7 +290,7 @@ def main():
     data = json.loads(FILE.read_text(encoding="utf-8"))
     if bad := verify(ref, rules, data):
         raise SystemExit("Traces différentes : %s. Après un changement voulu : python -m tools.zone.traces --write" % " ; ".join(bad))
-    print("OK : %d butins, %d échanges, %d chasses et %d faits rejoués à l'identique." % tuple(sum(len(c["expect"]) for c in data[k]) for k in ("loot", "ledger", "purse", "growth")))
+    print("OK : %d butins, %d échanges, %d chasses, %d faits et %d chutes rejoués à l'identique." % tuple(sum(len(c["expect"]) for c in data[k]) for k in ("loot", "ledger", "purse", "growth", "falls")))
 
 
 if __name__ == "__main__":

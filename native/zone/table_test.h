@@ -24,6 +24,7 @@ struct RealmProbe {
     static void send_home(Realm& r, Id id) { r.go_home(r.beasts_.at(id), r.bodies_.at(id)); }
     static Beast& beast(Realm& r, Id id) { return r.beasts_.at(id); }
     static Remains& remains(Realm& r, Id id) { return r.remains_.at(id); }
+    static std::map<Id, Bundle>& bundles(Realm& r) { return r.bundles_; }
     static size_t claims(const Realm& r) { return r.loot_.size(); }
     static size_t grounds(const Realm& r) { return r.grounds_.size(); }
     static int64_t& gold(Ledger& l, const std::string& holder) { return l.gold_[holder]; }
@@ -101,7 +102,7 @@ struct Table {
         }
         return false;
     }
-    int64_t bag(const char* key, const char* item) { return realm.ledger.count(std::string("c:") + key, item); }
+    int64_t bag(const char* key, const std::string& item) { return realm.ledger.count(std::string("c:") + key, item); }
     int64_t gold(const char* key) { return realm.ledger.gold(std::string("c:") + key); }
     int count(const char* kind) const { int n = 0; for (auto& x : seen) n += x.kind == kind; return n; }
     const Note* last(const char* kind) const { for (size_t i = seen.size(); i-- > 0;) if (seen[i].kind == kind) return &seen[i]; return nullptr; }

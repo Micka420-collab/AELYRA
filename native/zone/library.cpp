@@ -81,7 +81,7 @@ double RealmRules::sprint_of(const std::string& class_id) const {
 const std::vector<const char*>& Library::files() {
     static const std::vector<const char*> names = {"items", "abilities", "creatures", "classes", "equipment", "creature_combat", "combat", "loot_tables",
                                                    "quests", "lexicon", "npcs", "zones", "economy", "realm", "places", "night",
-                                                   "recipes", "crafts", "estate", "experience"};
+                                                   "recipes", "crafts", "estate", "experience", "falls"};
     return names;
 }
 
@@ -175,6 +175,7 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
         i.min_level = int(j["min_level"].num(1));
         i.stack = int64_t(j["stack_limit"].num(1));
         i.tradable = j["tradable"].truthy();
+        i.falls = i.tradable && j["risk_policy"].str() == data["falls"]["fall"]["risk_policy"].str();   // « protected » : acheté en argent réel
         if (i.stack < 1) { error = "items : pile invalide, " + i.id; return false; }
         items.emplace(i.id, i);
     }
@@ -219,6 +220,25 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
         kit["feet"] = "woven_boots";
         for (auto& piece : kit) if (!slots.count(piece.second) || slots[piece.second] != piece.first || !items.count(piece.second)) { error = "Équipement de départ invalide : " + piece.second; return false; }
     }
+    for (auto& kit : starters) for (auto& piece : kit.second) for (auto& i : items) if (untemper(i.first).first == piece.second) i.second.falls = false;   // trempée ou non, elle reste
+    const Json& fall = data["falls"]["fall"];
+    falls = {};
+    for (auto& z : fall["zones"].fields) {
+        falls.dangers.insert(z.first);
+        if (z.second.kind == Json::Null) continue;
+        const FallRules::Stake s = {int(z.second["from_level"].num()), z.second["keep_h"].num() * 3600, z.second["others"].truthy()};
+        if (s.from_level < 1 || !positive(s.keep)) { error = "chute : danger mal réglé, " + z.first; return false; }
+        falls.risks[z.first] = s;
+    }
+    for (auto& z : zones) if (!falls.dangers.count(z.second.risk)) { error = "chute : danger sans règle, " + z.second.risk; return false; }
+    for (auto& r : fall["returns_when_lost"].items) falls.back.insert(r.str());
+    falls.seal = fall["seal_item"].str();
+    falls.open = int(fall["open_max"].num());
+    falls.untie = fall["untie_s"].num();
+    falls.calm = fall["calm_s"].num();
+    falls.near = fall["near_m"].num();
+    falls.linger = fall["linger_s"].num();
+    if (!items.count(falls.seal) || falls.open < 1 || !positive(falls.untie) || !positive(falls.calm) || !positive(falls.near) || !positive(falls.linger)) { error = "chute : réglage absent ou invalide"; return false; }
     std::set<std::string> first_day;
     for (auto& kit : starters) for (auto& piece : kit.second) first_day.insert(piece.second);
     if (!crafts.load(data, items, first_day, error)) return false;

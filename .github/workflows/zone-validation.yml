@@ -51,8 +51,8 @@ jobs:
           printf '%s\n' native/combat/combat.cpp native/combat/reference.cpp native/story/story.cpp native/zone/*.cpp native/aim/*.cpp native/body/*.cpp native/gesture/*.cpp native/camera/*.cpp |
             xargs -P "$(nproc)" -I{} sh -c '$CXX $FLAGS -c "$1" -o "$RUNNER_TEMP/o/$(basename "$1" .cpp).o"' sh {}
           cd "$RUNNER_TEMP/o"
-          for main in realm_test guard_test rules_test promises_test belt_test techniques_test craft_test night_test trace_test bench; do
-            $CXX $FLAGS combat.o reference.o story.o ledger.o loot.o craft.o library.o realm.o workshop.o $main.o -o "$RUNNER_TEMP/$main"
+          for main in realm_test guard_test rules_test promises_test belt_test falls_test techniques_test craft_test night_test trace_test bench; do
+            $CXX $FLAGS combat.o reference.o story.o ledger.o loot.o craft.o library.o realm.o workshop.o falls.o $main.o -o "$RUNNER_TEMP/$main"
           done
           $CXX $FLAGS beats_test.o -o "$RUNNER_TEMP/beats_test"
           $CXX $FLAGS combat.o reference.o story.o loot.o craft.o library.o aim.o aim_test.o -o "$RUNNER_TEMP/aim_test"
@@ -73,6 +73,8 @@ jobs:
         run: '"$RUNNER_TEMP/promises_test" design/data'
       - name: Ceinture, fioles, remèdes et gardes
         run: '"$RUNNER_TEMP/belt_test" design/data'
+      - name: Chutes, baluchons, et rester là quand on se déconnecte
+        run: '"$RUNNER_TEMP/falls_test" design/data'
       - name: Les quarante techniques, leurs mutations et leurs gestes
         run: '"$RUNNER_TEMP/techniques_test" design/data'
       - name: Suite d'un geste sur un réseau qui saute ou retarde

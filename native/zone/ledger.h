@@ -21,6 +21,7 @@ struct Item {
     int min_level = 1;
     int64_t stack = 1;
     bool tradable = true;
+    bool falls = false;                     // quitte qui tombe en zone dangereuse : voir FallRules
 };
 
 // `item` vide : de l'or.

@@ -60,6 +60,17 @@ struct BeltRules {
     double ward_s = 0, ward_taken = 1;      // durée d'une garde, part des dégâts qui passe encore
 };
 
+// Tomber (falls.json) : ce qu'on portait reste là-bas, noué dans son manteau. Jamais le niveau, une technique ou l'or.
+struct FallRules {
+    struct Stake { int from_level = 1; double keep = 0; bool others = false; };   // `keep` : secondes ; `others` : au premier qui le dénoue
+    std::map<std::string, Stake> risks;     // danger d'une zone -> ce qu'on y risque ; absent : rien
+    std::set<std::string> dangers;          // tous les dangers connus, même sans risque
+    std::set<std::string> back;             // raretés qui reviennent à leur propriétaire quand le temps est passé
+    std::string seal;                       // objet qui se brise à la place du reste
+    int open = 0;                           // baluchons qui attendent une même personne, au plus
+    double untie = 0, calm = 0, near = 0, linger = 0;
+};
+
 // Objet posé dans une zone. `key` est son nom stable, le même pour tous les joueurs.
 struct Fixture {
     std::string key, kind, npc, zone;
@@ -113,6 +124,7 @@ public:
     HuntRules hunt;
     GrowthBook growth;
     BeltRules belt;
+    FallRules falls;
     std::map<std::string, Item> items;
     std::map<std::string, Folk> folk;
     std::map<std::string, Area> zones;
