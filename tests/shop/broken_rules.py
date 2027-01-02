@@ -10,6 +10,11 @@ Rien n'est écrit sur le disque : chaque essai tourne dans un processus à part,
 seul fichier de `tools/shop` a changé. Une règle `need(...)` ou `ok(...)`, ou un
 invariant de l'audit, y devient « toujours vrai » ; une raison de refuser, dans une
 fonction `..._bar`, n'arrive plus jamais.
+
+Un témoin passe d'abord, sans rien casser. Il donne aussi la vitesse de la machine :
+un essai n'est dit « sans fin » qu'après trois fois le temps du témoin le plus lent.
+Avec un délai fixe, une machine lente échouerait dès le témoin, ou compterait comme
+remarquée une règle que personne n'a vue.
 """
 import ast
 import importlib.abc
@@ -18,6 +23,7 @@ import os
 from pathlib import Path
 import signal
 import sys
+import time
 import unittest
 
 import tools.estate.game                   # noqa: F401  chargé une fois pour tous les essais
@@ -25,6 +31,7 @@ import tools.estate.game                   # noqa: F401  chargé une fois pour t
 SHOP = Path(__file__).resolve().parents[2] / "tools" / "shop"
 SUITES = {"catalog": ("catalog", "attacks", "store", "resale"), "check": ("catalog",), "resale": ("resale", "style", "random"), "till": ("style", "resale", "random")}
 SERVER = ("payment", "attacks", "resale", "store", "style", "random")              # les plus rapides d'abord ; aucun ne regarde le contrôle du catalogue
+WITNESS = 300                                                                     # secondes laissées au témoin, sur la machine la plus lente
 SWAPS = {ast.Lt: "<=", ast.LtE: "<", ast.Gt: ">=", ast.GtE: ">", ast.Eq: "!=", ast.NotEq: "==", ast.In: "not in", ast.NotIn: "in", ast.Is: "is not", ast.IsNot: "is"}
 NAMES = dict(zip(SWAPS, ("<", "<=", ">", ">=", "==", "!=", "in", "not in", "is", "is not")))
 
@@ -94,10 +101,10 @@ class Swap(importlib.abc.MetaPathFinder, importlib.abc.SourceLoader):
         return self.source.encode()
 
 
-def trial(file, source):
+def trial(file, source, limit):
     """Contrôle puis tests, dans l'état cassé. Rend ce qui s'en est aperçu, ou rien."""
     sys.meta_path.insert(0, Swap("tools.shop." + file.stem, file, source))
-    signal.alarm(50)
+    signal.alarm(limit)
     try:
         if file.stem in SUITES:
             from tools.shop.catalog import Catalog
@@ -113,8 +120,8 @@ def trial(file, source):
     return ""
 
 
-def together(rows, jobs):
-    """Un processus par essai, plusieurs à la fois : rien ne passe de l'un à l'autre. Rend chaque règle et ce qui s'en est aperçu, dès qu'on le sait."""
+def together(rows, jobs, limit):
+    """Un processus par essai, plusieurs à la fois : rien ne passe de l'un à l'autre. Rend chaque règle, ce qui s'en est aperçu et en combien de secondes."""
     left, running = list(rows), {}
     while left or running:
         while left and len(running) < jobs:
@@ -123,14 +130,14 @@ def together(rows, jobs):
             child = os.fork()
             if not child:
                 os.close(read)
-                os.write(write, trial(row[0], row[3]).encode()[:500])
+                os.write(write, trial(row[0], row[3], limit).encode()[:500])
                 os._exit(0)
             os.close(write)
-            running[child] = row, read
+            running[child] = row, read, time.monotonic()
         child, failed = os.wait()
-        row, read = running.pop(child)
+        row, read, start = running.pop(child)
         with os.fdopen(read, "rb") as pipe:
-            yield row, "sans fin" if failed else pipe.read().decode(errors="replace")
+            yield row, "sans fin" if failed else pipe.read().decode(errors="replace"), time.monotonic() - start
 
 
 def main(args):
@@ -139,11 +146,14 @@ def main(args):
     rows = [(file, *row) for file in sorted(SHOP.glob("*.py")) if not names or file.name in names for row in breaks(file, fine)]
     rows, missed, jobs = rows[part - 1::parts], [], os.cpu_count() or 1
     # Témoin : sans rien casser, tout doit passer. Sinon chaque règle paraîtrait remarquée.
-    wrong = ["%s : %s" % (row[0].name, seen) for row, seen in together([(file, 0, "", file.read_text("utf-8")) for file in sorted({row[0] for row in rows})], jobs) if seen]
+    control = list(together([(file, 0, "", file.read_text("utf-8")) for file in sorted({row[0] for row in rows})], jobs, WITNESS))
+    wrong = ["%s : %s" % (row[0].name, seen) for row, seen, _ in control if seen]
     if wrong:
         print("Les essais échouent déjà sans rien casser :\n" + "\n".join(wrong))
         return 2
-    for (file, line, what, _), seen in together(rows, jobs):
+    limit = max(30, int(3 * max((spent for _, _, spent in control), default=0)) + 1)
+    print("Témoin passé ; un essai est dit sans fin après %d s." % limit, flush=True)
+    for (file, line, what, _), seen, _ in together(rows, jobs, limit):
         if not seen:
             missed.append((file.name, line, what))
             print("NON VU  %s:%d  %s" % missed[-1], flush=True)
