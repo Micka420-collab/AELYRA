@@ -4,8 +4,18 @@
   "responsable": "Relire et sublimer l'histoire d'AELYRA",
   "etat": "En développement",
   "visible": false,
-  "ailleurs": "pas encore sur GitHub",
+  "limites": [
+    "Les corrections partent de main : elles se rejouent par identifiants sur les branches de l'histoire qui ne sont pas encore entrées, et devront l'être à chaque entrée.",
+    "L'accueil du scénario a été estimé avec cinq lecteurs simulés, pas avec de vrais joueurs."
+  ],
+  "branche": "claude/project-thread-iee6su",
+  "annonce": [
+    "Toute l'année relue : 428 corrections de textes dans les quêtes, les missions, les ruines, les Titans, les rencontres et les donjons, accordées aux règles du jeu (gant, mode récit, marées).",
+    "Des fils de l'histoire refermés et des détails cachés ajoutés dans les répliques."
+  ],
   "suite": [
-    "Envoyer au fil de l'histoire les scènes à réécrire."
+    "Faire relire la pull request par une autre mission.",
+    "Rejouer les corrections sur main après chaque pull request de l'histoire, puis refaire livrets et traces.",
+    "Suivre avec le fil de l'histoire les six points qui lui reviennent."
   ]
 }
