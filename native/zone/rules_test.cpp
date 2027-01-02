@@ -781,6 +781,159 @@ static void posed(const Library& lib) {
     for (int level : {-1, lib.reference.rules.level_max + 1}) { Camp c = good; c.level = level; check(!lib.valid(c, error) && error.find("nombre ou niveau") != std::string::npos, "niveau " + std::to_string(level) + " : « " + error + " »"); }
 }
 
+// ---------------------------------------------------------------- noms de cibles et quantités écrits de travers
+
+static void spelling(const Library& lib) {
+    chapter = "cibles et quantités mal écrites";
+    Table t(lib, 1, puppets(), nullptr);
+    put(t, Camp{"garde", "ash_guard", "orea_underways", 0, 0, 0, 0, 500, 1, 0});
+    put(t, thing("coffre", "chest", "orea_underways", {-1.5, 0, 0}));
+    const Id me = t.join("lune", "blade", "Kwang", {-1.5, 0, 0}, true, 12);
+    t.turn();
+    const Id beast = only(t);
+    finish(raw(t, beast));
+    fresh(t, me);
+    accepted(t.realm.cast(me, "ab_sword_1", beast), "un coup");
+    t.turn();
+    check(t.realm.remains().count(beast) == 1, "un butin attend");
+    // Chacun de ces noms retomberait sur le vrai butin si sa forme n'était pas lue de près.
+    for (const std::string& name : {"r:" + std::string(1, char('0' + 10 + beast % 10)), "r:" + std::to_string(uint64_t(1) << 32), "r: " + std::to_string(beast), "s:" + std::to_string(beast), "r:" + std::to_string(beast) + " ",
+                                    "r:+" + std::to_string(beast), "r:1844674407370955161" + std::to_string(6 + beast), std::string("r:")})
+        refused(t.realm.request(me, "use", {name}), "Cible inconnue", "« " + name + " »");
+    if (beast >= 10 && beast < 78) refused(t.realm.request(me, "use", {"r:" + std::string(1, char('0' + beast))}), "Cible inconnue", "une lettre pour un nombre");
+    check(t.realm.remains().count(beast) == 1, "et le butin attend toujours");
+    accepted(t.realm.request(me, "use", {"r:" + std::to_string(beast)}), "le vrai nom");
+
+    // Une quantité vide ou trop longue ne devient ni « tout », ni un petit nombre après avoir fait le tour des entiers.
+    accepted(t.realm.request(me, "use", {"coffre"}), "coffre");
+    give(t, "lune", "keel_plate", 9);
+    const int64_t purse = t.gold("lune");
+    for (const char* qty : {"", "18446744073709551617", "00000000001", "1 ", " 1", "+1", "-1", "1e1", "1.0"}) {
+        fresh(t, me);
+        t.wait(.5);
+        for (const char* what : {"or", "keel_plate"}) refused(t.realm.request(me, "deposit", {what, qty}), "Quantité invalide", std::string("déposer « ") + qty + " » " + what);
+    }
+    check(t.gold("lune") == purse && t.bag("lune", "keel_plate") == 9, "rien n'a bougé");
+    accepted(t.realm.request(me, "deposit", {"keel_plate", "0000000004"}), "dix chiffres au plus");
+    check(t.bag("lune", "keel_plate") == 5, "quatre déposées");
+}
+
+// ---------------------------------------------------------------- corps, sols retenus et annonces
+
+static void stances(const Library& lib) {
+    chapter = "corps";
+    {   // Le combat connaît la direction demandée, ramenée à un ; un corps presque immobile n'en demande aucune.
+        Table t(lib, 4, puppets(), nullptr);
+        const Id me = t.join("lune", "staff", "Yin", {}, true, 12);
+        t.realm.steer(me, {}, 1, 0, 3, -4);
+        t.turn();
+        same(raw(t, me).wx, .6, 1e-12, "direction demandée, x");
+        same(raw(t, me).wy, -.8, 1e-12, "direction demandée, y");
+        t.realm.steer(me, {}, 1, 0, .05, 0);
+        t.turn();
+        check(raw(t, me).wx == 0 && raw(t, me).wy == 0, "presque immobile, aucune direction");
+        // Un corps que l'hôte porte n'obéit pas à la marche, et personne ne fait marcher une créature.
+        t.realm.walk(me, 1, 0);
+        check(raw(t, me).wx == 0 && raw(t, me).wy == 0, "marcher, porté par l'hôte");
+        same(t.realm.pace(99999), 0, 0, "vitesse de personne");
+        t.realm.walk(99999, 1, 0);
+        t.realm.steer(99999, {}, 1, 0, 0, 0);
+        check(t.realm.body(99999) == nullptr, "aucun corps créé par une demande");
+    }
+    {
+        Table t(lib, 4, {}, nullptr);
+        put(t, Camp{"garde", "ash_guard", "orea_underways", 30, 0, 0, 0, 500, 1, 0});
+        const Id me = t.join("lune", "axe", "Kwang", {});
+        t.turn();
+        const Id beast = only(t);
+        raw(t, beast).wx = raw(t, beast).wy = 0;
+        t.realm.walk(beast, 0, 1);
+        check(raw(t, beast).wx == 0 && raw(t, beast).wy == 0, "une créature n'obéit à personne");
+        for (double bad : {kNan, kInf, -kInf}) for (int side = 0; side < 2; ++side) {
+            t.realm.walk(me, side ? bad : 0, side ? 0 : bad);
+            check(std::isfinite(raw(t, me).wx) && std::isfinite(raw(t, me).wy), "direction absurde");
+        }
+        t.realm.walk(me, 3, 4);
+        t.turn();
+        check(t.realm.body(me)->at.x > 0 && t.realm.body(me)->at.y > 0, "un joueur que la zone porte marche");
+    }
+    chapter = "arrivée";
+    {   // Un corps regarde dès l'arrivée où regarde son combattant.
+        Table t(lib, 4, puppets(), nullptr);
+        put(t, Camp{"garde", "ash_guard", "orea_underways", 2, 0, 0, 0, 500, 1, 0});
+        const Id me = t.join("lune", "axe", "Kwang", {}, true);
+        t.turn();
+        for (Id id : {me, only(t)}) {
+            same(t.realm.body(id)->fx, raw(t, id).fx, 1e-12, "regard, x");
+            same(t.realm.body(id)->fy, raw(t, id).fy, 1e-12, "regard, y");
+        }
+    }
+    chapter = "annonces";
+    {   // Une annonce dit où et quand, pour que l'hôte la joue au bon endroit et sans décalage.
+        Table t(lib, 4, {}, nullptr);
+        t.wait(1);
+        const Id me = t.join("lune", "axe", "Kwang", {7, -3, 2});
+        const Note& n = t.realm.notes.back();
+        check(n.kind == "join" && n.who == me, "arrivée annoncée");
+        same(n.t, t.realm.now(), 1e-12, "à l'heure");
+        check(t.realm.now() > .9, "et l'heure avance");
+        check(n.at.x == t.realm.body(me)->at.x && n.at.y == t.realm.body(me)->at.y && n.at.z == t.realm.body(me)->at.z && n.at.x != 0, "à sa place");
+    }
+    chapter = "lieu où l'on se relève";
+    {   // C'est celui du lieu posé, pas l'origine du monde.
+        Library moved = lib;
+        for (auto& p : moved.places) if (p.id == "first_steps") { p.x = 12; p.y = -7; p.z = 3; }
+        Table t(moved, 4);
+        check(t.realm.shrine.x == 12 && t.realm.shrine.y == -7 && t.realm.shrine.z == 3, "au lieu posé");
+    }
+    chapter = "poser un objet refusé";
+    {   // La porte d'entrée vérifie elle-même : un objet ou un camp faux n'entre pas dans la zone.
+        Table t(lib, 4, {}, nullptr);
+        std::string e;
+        check(!t.realm.add(thing("objet", "tapis", "orea_refuge", {}), e) && !e.empty(), "sorte d'objet inconnue");
+        check(!t.realm.add(Camp{"rien", "licorne", "orea_quay", 0, 0, 0, 5, 5, 1, 0}, e) && e.find("licorne") != std::string::npos, "créature inconnue : « " + e + " »");
+        check(!t.realm.add(Camp{"foule", "keel_crab", "orea_quay", 0, 0, 0, 5, 5, 5000, 0}, e), "cinq mille crabes");
+        t.wait(2);
+        check(t.realm.bodies().empty(), "et personne n'apparaît");
+    }
+    chapter = "sols retenus";
+    {   // Un cercle garde la hauteur où il est né ; un cercle à ses pieds suit son auteur et ne retient rien.
+        bool open = false;
+        Host h = puppets();
+        h.clear = [&](const Spot&, const Spot&) { return open; };
+        Table t(lib, 4, h, nullptr);
+        put(t, Camp{"garde", "ash_guard", "orea_underways", 4, 0, 0, 0, 500, 1, 0});
+        const Id me = t.join("lune", "staff", "Yin", {}, true, 12);
+        t.turn();
+        const Id beast = only(t);
+        Combat& fight = RealmProbe::fight(t.realm);
+        Unit &from = raw(t, me), &to = raw(t, beast);
+        to.statuses = {{St::Stun, 1, t.realm.now() + 1000, 0, 0, 0}};  // il ne pose aucun sol à lui
+        // Contrairement à une créature, un joueur dont la cible reparaît la vise tout de suite.
+        check(!fight.line_of_sight(from, to), "cible cachée");
+        open = true;
+        check(fight.line_of_sight(from, to), "cible reparue, visée aussitôt");
+        t.realm.steer(beast, {4, 0, 9}, -1, 0, 0, 0);
+        t.turn();
+        check(!fight.line_of_sight(from, to), "un étage plus haut, hors de vue");
+
+        t.realm.steer(beast, {.5, 0, 0}, -1, 0, 0, 0);
+        t.turn();
+        check(fight.reaches(from.x, from.y, from, to) && RealmProbe::grounds(t.realm) == 0, "cercle à ses pieds : rien à retenir");
+        check(fight.reaches(2, 0, from, to) && RealmProbe::grounds(t.realm) == 1, "cercle posé plus loin : sa hauteur est retenue");
+        for (int i = 0; i < 8; ++i) { t.wait(1); fight.reaches(2, 0, from, to); }
+        check(RealmProbe::grounds(t.realm) == 1, "retenue tant qu'il sert");
+        t.wait(6);
+        check(RealmProbe::grounds(t.realm) == 0, "puis oubliée");
+        // Tout près de son auteur, il est à la hauteur de l'auteur, même si la cible au même endroit est au-dessus.
+        const double above = lib.rules.reach_height + .5;
+        t.realm.steer(beast, {.3, 0, above}, -1, 0, 0, 0);
+        t.turn();
+        from.focus = to.uid;
+        check(!fight.reaches(from.x + .005, from.y, from, to), "au sol, il n'atteint pas l'étage");
+    }
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) return 2;
     Library lib;
@@ -797,7 +950,9 @@ int main(int argc, char** argv) {
     downs(lib);
     tales(lib);
     posed(lib);
+    spelling(lib);
+    stances(lib);
     if (failures) { std::printf("%d echec(s)\n", failures); return 1; }
-    std::printf("OK regles : argent, grand livre, demandes, ecoles, vitesse, visee, camps, parts, a terre, etapes, objets poses\n");
+    std::printf("OK regles : argent, grand livre, demandes, ecoles, vitesse, visee, camps, parts, a terre, etapes, objets poses, noms de travers, corps\n");
     return 0;
 }
