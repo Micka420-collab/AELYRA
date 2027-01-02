@@ -48,7 +48,7 @@ void Headset::close() {
 }
 
 void Headset::press(net::VoiceChannel channel, net::VoiceMode mode, bool hold) {
-    order([=](uint64_t now) {
+    order([this, channel, mode, hold](uint64_t now) {
         if (!hold && voice_.mouth.talking() && voice_.mouth.channel() == channel) return voice_.release();
         if (!voice_.mouth.open()) forget_mic();                   // rien de ce qui s'est dit avant la touche ne part
         hold_ = hold;
@@ -57,15 +57,15 @@ void Headset::press(net::VoiceChannel channel, net::VoiceMode mode, bool hold) {
 }
 
 void Headset::release(net::VoiceChannel channel) {
-    order([=](uint64_t) { if (hold_ && voice_.mouth.channel() == channel) voice_.release(); });
+    order([this, channel](uint64_t) { if (hold_ && voice_.mouth.channel() == channel) voice_.release(); });
 }
 
 void Headset::cut() { order([this](uint64_t now) { voice_.cut(now); }); }
-void Headset::listen(uint8_t channels) { order([=](uint64_t now) { voice_.listen(now, channels); }); }
-void Headset::gain(float mine) { order([=](uint64_t) { voice_.mouth.gain(mine); }); }
-void Headset::volume(float all) { order([=](uint64_t) { voice_.ears.volume(all); }); }
-void Headset::adjust(const std::string& who, float volume) { order([=](uint64_t) { voice_.ears.adjust(who, volume); }); }
-void Headset::meter(bool on) { order([=](uint64_t) { meter_ = on; }); }
+void Headset::listen(uint8_t channels) { order([this, channels](uint64_t now) { voice_.listen(now, channels); }); }
+void Headset::gain(float mine) { order([this, mine](uint64_t) { voice_.mouth.gain(mine); }); }
+void Headset::volume(float all) { order([this, all](uint64_t) { voice_.ears.volume(all); }); }
+void Headset::adjust(const std::string& who, float volume) { order([this, who, volume](uint64_t) { voice_.ears.adjust(who, volume); }); }
+void Headset::meter(bool on) { order([this, on](uint64_t) { meter_ = on; }); }
 
 void Headset::aim(const std::string& who, float pan) {
     std::lock_guard<std::mutex> lock(door_);
@@ -89,7 +89,7 @@ void Headset::sound(const float* pcm, size_t frames, size_t channels, int rate) 
 }
 
 void Headset::opened(Mic state) {
-    order([=](uint64_t now) {
+    order([this, state](uint64_t now) {
         mic_state_ = state;
         if (state == Mic::Fine) return;
         voice_.cut(now);
