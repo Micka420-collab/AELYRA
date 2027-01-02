@@ -273,10 +273,14 @@ void guild(const Case& c) {
     for (int i = 0; i < Guild::kTabs; ++i) { v.show(i); v.refresh(); v.act(Act::NextTab); check(v.tab() == (i + 1) % Guild::kTabs, "onglet suivant"); v.act(Act::PrevTab); check(v.tab() == i, "onglet précédent"); }
 
     // ---------------------------------------------------------------- Le choix se voit et l'aide nomme le geste, sur chaque groupe
+    b.reset(); v.show(Guild::Members); v.refresh();
+    int me = 0;
+    while (me < 3 && text(v, Focus::name("Ligne", me) + "_Nom").find(data["heros"]["nom"].str()) != 0) ++me;
+    const int other = me == 1 ? 2 : 1;                                                           // ma propre ligne n'a pas de gestes à montrer
     struct Spot { int tab; std::string zone; int index; std::string mark, state, does; };
     for (auto& s : std::vector<Spot>{
              {Guild::Team, "Proche", 1, "Proche_01_Fond", "Choisi", "Régler sa voix"}, {Guild::Team, "Treve", 1, "Treve_01_Fond", "Survol", "Changer"},
-             {Guild::Members, "Ligne", 1, "Ligne_01_Fond", "Choisi", "Ses gestes"}, {Guild::Members, "Nommer", 0, "Nommer_00_Fond", "Vif", "Inviter"}, {Guild::Members, "Partir", 0, "Partir_00_Fond", "Vif", "Quitter"},
+             {Guild::Members, "Ligne", other, Focus::name("Ligne", other) + "_Fond", "Choisi", "Ses gestes"}, {Guild::Members, "Ligne", me, Focus::name("Ligne", me) + "_Fond", "Choisi", ""}, {Guild::Members, "Nommer", 0, "Nommer_00_Fond", "Vif", "Inviter"}, {Guild::Members, "Partir", 0, "Partir_00_Fond", "Vif", "Quitter"},
              {Guild::Members, "Action", 1, "Action_01_Fond", "EteintVif", "Rétrograder"}, {Guild::Members, "Action", 3, "Action_03_Fond", "EteintVif", "Transmettre"},
              {Guild::Treasury, "Caisse", 0, "Caisse_00_Fond", "Vif", "Déposer"}, {Guild::Treasury, "Caisse", 2, "Caisse_02_Fond", "Vif", "Demander"}, {Guild::Treasury, "Demande", 1, "Demande_01_Fond", "Choisi", "Ses gestes"},
              {Guild::Treasury, "Rayon", 0, "Rayon_00_Halo", "Vif", "Choisir"}, {Guild::Treasury, "Rayon", 1, "Rayon_01_Halo", "Vif", "Choisir"}, {Guild::Treasury, "Case", 1, "Case_01_Fond", "Choisie", "Prendre"},
