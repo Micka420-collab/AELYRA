@@ -235,5 +235,46 @@
    "Voix d’enfants : des groupes anonymes seulement. Aucun prénom, aucun enfant isolé ; à garder ainsi dans le montage.",
    "Le rire de Vadrille reste haltes/rire_02, sauf si Micka en choisit un autre sur la page d’écoute."
   ]
+ },
+ {
+  "lot": "histoire",
+  "titre": "Histoire : les bruits des 35 grandes scènes de l’année, du premier soir au second voile",
+  "pour": "Écrire l'histoire et les quêtes d'AELYRA",
+  "catalogues": [
+   "prets/histoire.json"
+  ],
+  "sons": [
+   "prets/histoire"
+  ],
+  "notes": [
+   "La table « quel son, dans quelle scène » est dans liste/TABLE-SCENES.md, et liste/TABLE-SCENES.json pour le moteur : les 66 légendes du livret, chacune avec son fichier, sa façon d’être jouée, ou le fil qui la fournit.",
+   "Crédit obligatoire : CGEffex (toutes les dalles, siege_pierre_racle, siege_pierre_fin, coup_qui_grandit, titans_s_appuient), luiiiiiiii (vaisselle_tremble, ville_tinte), johnaudiotech (vitres_tremblent, ville_tinte), RICHERlandTV (cindre_toux, cindre_quinte_rue), AmeAngelofSin (cri_passe, cri_releve), MLCommons d’après Mozilla Common Voice (quai_compte, quai_compte_monte, pardon_tout_bas). Le reste est CC0 ou domaine public.",
+   "Trois sons reviennent d’une scène à l’autre, et c’est toujours le même fichier : deux_cles_01 (semaines 1 et 27), chaise_recule_01 (la chaise de l’année : elle est aussi la première de salle_se_leve), et le rire de Vadrille, qui est haltes/rire_02 et que l’on retrouve dans rire_fond_coque.",
+   "petit_coup_porte n’a rien de commun avec les treize coups de la mer : léger, tout près du sol, et il attend. petit_coup_douce_main est une autre main, plus douce encore.",
+   "Les Titans : chaque souffle est un vrai rocher qui respire (le trou souffleur d’Islay, en Écosse, ou les falaises de Royan), et une vraie poitrine humaine ralentie. Inspiration et expiration sont séparées pour que l’animation les commande.",
+   "dalle_pleine donne la note de la cité : Oréa ré, Ostrelle sol, Tessane mi, Cindre la, Vesperine do, Iléane si, Aumelin ré. verre_vibre_01 à 07 suit l’ordre des voix : ré, sol, mi, la, do, si, ré. ecole_loin sonne un mi. cloche_felee est un sol un peu bas, 384 Hz au lieu de 392, exprès. Aucun son ne donne de fa dièse, la note de Halmyre.",
+   "Les lieux sont vrais aussi : les rires de la rue, la salle qui se lève, la salle qui tousse, la foule qui se tait et le coup qui grandit passent par l’écho d’une place, d’une église, d’un salon, d’un tunnel et d’un passage souterrain, mesurés sur place et offerts en CC0 (Sadiquecat, modusmogulus).",
+   "Les voix du quai sont celles de dix-sept adultes, douze hommes et cinq femmes, qui ont donné leur voix à Mozilla Common Voice. Chacun dit lui-même « deux » et « trois » ; le « un » vient d’« ainsi » ou d’« aucun », dit par la même personne ou par une voix de même hauteur, car ce recueil n’a pas de mot si court. La règle du recueil vaut pour tout le monde : ne jamais chercher à savoir qui parle.",
+   "cri_releve laisse la place de la première voix, celle de Voltebrise, que l’on enregistrera ; cri_passe est le même moment avec un premier cri d’homme, pour essayer la scène d’ici là. salle_au_matin : les voix basses parlent une langue inventée, aucun mot reconnu.",
+   "foule_se_tait : le vrai silence d’une cathédrale pleine, à Clermont-Ferrand, après l’orgue, et les souffles de vingt-trois autres personnes. Aucun mot reconnu par l’outil de transcription.",
+   "Ces sons ont été contrôlés par des mesures, par des images et par trois modèles qui reconnaissent les sons ; personne ne les a encore écoutés. Les moins sûrs pour ces modèles : chaise_recule, vaisselle_tremble, bougie_soufflee, braise_rebond, ballon_roule_mur."
+  ]
+ },
+ {
+  "lot": "recit",
+  "titre": "Récit : huit courtes scènes de l’histoire, à écouter les yeux fermés",
+  "pour": "Écouter et choisir : ces montages ne vont pas dans le jeu",
+  "catalogues": [
+   "prets/recit.json"
+  ],
+  "sons": [
+   "prets/recit"
+  ],
+  "notes": [
+   "Ce sont des montages pour l’oreille, pas des sons du jeu : dans le jeu, c’est le moteur qui joue chaque son, à l’instant que donne la scène. Ils servent à juger si un moment tient debout.",
+   "Tout vient des dossiers de sons déjà rangés, sauf les pas d’Oréa, montés par le fil de la musique à partir de ces mêmes sons. La liste de chaque montage dit quel son part à quel instant.",
+   "Pour que les passages doux s’entendent sur un téléphone, les chocs les plus forts sont retenus de 6 dB au plus. Dans le jeu, l’écart entre le silence et le choc sera plus grand.",
+   "Les crédits obligatoires sont ceux des sons employés : voir CREDITS.md. Personne n’a encore écouté ces montages."
+  ]
  }
 ]

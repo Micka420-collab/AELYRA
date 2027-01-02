@@ -5,17 +5,21 @@ Ceux du dossier originaux sont tels que leurs auteurs les ont publiés.
 
 ## Crédit obligatoire, CC BY 3.0
 
-- « Grunts.wav », bennychico11, https://freesound.org/s/80438/, licence https://creativecommons.org/licenses/by/3.0/. Sert à : arrivee/hisser_03.wav, arrivee/hisser_04.wav, arrivee/hisser_05.wav
-- « Grunts », ckvoiceover, https://freesound.org/s/401340/, licence https://creativecommons.org/licenses/by/3.0/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_02.wav, arrivee/hisser_03.wav
+- « Grunts.wav », bennychico11, https://freesound.org/s/80438/, licence https://creativecommons.org/licenses/by/3.0/. Sert à : arrivee/hisser_03.wav, arrivee/hisser_04.wav, arrivee/hisser_05.wav, recit/recit_quai_compte.wav
+- « Concrete block hitting the ground.flac », CGEffex, https://freesound.org/s/93959/, licence https://creativecommons.org/licenses/by/3.0/. Sert à : histoire/siege_pierre_racle_01.wav, histoire/siege_pierre_fin_01.wav, histoire/dalle_pleine_orea_01.wav, histoire/dalle_pleine_ostrelle_01.wav, histoire/dalle_pleine_tessane_01.wav, histoire/dalle_pleine_cindre_01.wav, histoire/dalle_pleine_vesperine_01.wav, histoire/dalle_pleine_ileane_01.wav, histoire/dalle_pleine_aumelin_01.wav, histoire/dalle_creuse_01.wav, histoire/dalle_creuse_02.wav, histoire/dalle_creuse_03.wav, histoire/coup_qui_grandit_01.wav, histoire/titans_s_appuient_01.wav, recit/recit_sept_sieges.wav, recit/recit_derriere_la_porte.wav
+- « Grunts », ckvoiceover, https://freesound.org/s/401340/, licence https://creativecommons.org/licenses/by/3.0/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_02.wav, arrivee/hisser_03.wav, recit/recit_quai_compte.wav
 - « UoA_120217_KcqWell.wav », clt008, https://freesound.org/s/146947/, licence https://creativecommons.org/licenses/by/3.0/. Sert à : haltes/puits_01.wav
 - « cheer 01.wav », Corsica_S, https://freesound.org/s/337000/, licence https://creativecommons.org/licenses/by/3.0/. Sert à : arrivee/acclamation_01.wav
 - « Effect-LeatherSqueak-003.wav », D W (aujourd'hui DWOBoyle), https://freesound.org/s/145032/, licence https://creativecommons.org/licenses/by/3.0/ au moment de la collecte, https://creativecommons.org/licenses/by/4.0/ sur la page lue le 2026-12-30. Sert à : effets/cuir_tord_02.wav, effets/cuir_tord_03.wav
 - « Effect-LeatherSqueak-004.wav », D W (aujourd'hui DWOBoyle), https://freesound.org/s/145031/, licence https://creativecommons.org/licenses/by/3.0/ au moment de la collecte, https://creativecommons.org/licenses/by/4.0/ sur la page lue le 2026-12-30. Sert à : effets/cuir_tord_01.wav
 - « 20151025_reverb.08.wav », dobroide, https://freesound.org/s/326128/, licence https://creativecommons.org/licenses/by/3.0/. Sert à : haltes/puits_03.wav
-- « 86-Murmur Of Effort.wav », Leoctiurs, https://freesound.org/s/428259/, licence https://creativecommons.org/licenses/by/3.0/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_02.wav, arrivee/hisser_03.wav, arrivee/hisser_04.wav, arrivee/hisser_05.wav, arrivee/hisser_06.wav
+- « Window tap with loose glass », johnaudiotech, https://freesound.org/s/346715/, licence https://creativecommons.org/licenses/by/3.0/. Sert à : histoire/vitres_tremblent_01.wav, histoire/ville_tinte_01.wav, recit/recit_premier_pas.wav
+- « 86-Murmur Of Effort.wav », Leoctiurs, https://freesound.org/s/428259/, licence https://creativecommons.org/licenses/by/3.0/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_02.wav, arrivee/hisser_03.wav, arrivee/hisser_04.wav, arrivee/hisser_05.wav, arrivee/hisser_06.wav, recit/recit_quai_compte.wav
+- « cups dishes kitchen close rattling shaking tinkling earthquake vari M.wav », luiiiiiiii, https://freesound.org/s/329557/, licence https://creativecommons.org/licenses/by/3.0/. Sert à : histoire/vaisselle_tremble_01.wav, histoire/vaisselle_tremble_02.wav, histoire/ville_tinte_01.wav, recit/recit_premier_pas.wav
 - « Quarry, Wolfe Island, Ontario - Rocks vs. crumbling cliffs », Matt Rogalsky, https://archive.org/details/aporee_50020_57052, licence https://creativecommons.org/licenses/by/3.0/. Sert à : effets/roche_casse_04.wav, effets/roche_casse_05.wav, effets/roche_casse_06.wav, effets/eboulis_01.wav, effets/eboulis_02.wav, effets/eboulis_03.wav, effets/eboulis_04.wav
 - « kids screaming 2.wav », mrbriandesign, https://freesound.org/s/145801/, licence https://creativecommons.org/licenses/by/3.0/. Sert à : arrivee/enfants_cris_01.wav, arrivee/enfants_cri_bref_01.wav, arrivee/enfants_cri_bref_02.wav, arrivee/enfants_cri_bref_03.wav
 - « Kid running down the stairs », pfranzen, https://freesound.org/s/378727/, licence https://creativecommons.org/licenses/by/3.0/. Sert à : arrivee/enfants_courent_01.wav, arrivee/enfants_courent_02.wav, arrivee/enfants_courent_03.wav
+- « Heavy Impacts », RICHERlandTV, https://freesound.org/s/232358/, licence https://creativecommons.org/licenses/by/3.0/. Sert à : histoire/cindre_toux_01.wav, histoire/cindre_toux_02.wav, histoire/cindre_toux_03.wav, histoire/cindre_quinte_rue_01.wav, histoire/cindre_quinte_rue_02.wav, recit/recit_deux_titans.wav, recit/recit_ville_tousse.wav
 - « Group of people - Cheering - Outside - 04.wav », Sirderf, https://freesound.org/s/332300/, licence https://creativecommons.org/licenses/by/3.0/. Sert à : arrivee/acclamation_02.wav
 - « small crowd cheering and clapping.wav », Tomlija, https://freesound.org/s/99634/, licence https://creativecommons.org/licenses/by/3.0/. Sert à : arrivee/acclamation_01.wav, arrivee/acclamation_02.wav, arrivee/acclamation_03.wav
 - « 83136 Mazaugues, France - Exploding dynamite », Vincent Duseigne, https://archive.org/details/aporee_34293_39423, licence https://creativecommons.org/licenses/by/3.0/. Sert à : effets/grave_01.wav
@@ -23,7 +27,8 @@ Ceux du dossier originaux sont tels que leurs auteurs les ont publiés.
 
 ## Crédit obligatoire, CC BY 4.0
 
-- « Henchman #1 Fight Vocalizations », beyercreative, https://freesound.org/s/812324/, licence https://creativecommons.org/licenses/by/4.0/. Sert à : arrivee/hisser_02.wav, arrivee/hisser_04.wav, arrivee/hisser_06.wav
+- « batlle shouts: Come over, this way, hey, over here », AmeAngelofSin, https://freesound.org/s/362665/, licence https://creativecommons.org/licenses/by/4.0/. Sert à : histoire/cri_passe_01.wav, histoire/cri_passe_02.wav, histoire/cri_releve_01.wav, histoire/cri_releve_02.wav
+- « Henchman #1 Fight Vocalizations », beyercreative, https://freesound.org/s/812324/, licence https://creativecommons.org/licenses/by/4.0/. Sert à : arrivee/hisser_02.wav, arrivee/hisser_04.wav, arrivee/hisser_06.wav, recit/recit_quai_compte.wav
 - « ROCKMvmt_Handling smooth garden pebbles », dhi67540, https://freesound.org/s/822739/, licence https://creativecommons.org/licenses/by/4.0/. Sert à : haltes/cailloux_01.wav, haltes/cailloux_02.wav, haltes/cailloux_03.wav, haltes/cailloux_04.wav, haltes/cailloux_05.wav, haltes/cailloux_06.wav, haltes/cailloux_07.wav
 - « f5_long_pp_a », Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo, https://zenodo.org/records/1193957, licence https://creativecommons.org/licenses/by/4.0/. Sert à : voix/voix2_a_do4_vibree.wav, voix/voix2_a_do5_vibree.wav, voix/voix2_a_fa5_vibree.wav
 - « f5_long_pp_u », Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo, https://zenodo.org/records/1193957, licence https://creativecommons.org/licenses/by/4.0/. Sert à : voix/voix2_ou_do4_vibree.wav, voix/voix2_ou_do5_vibree.wav, voix/voix2_ou_fa5_vibree.wav
@@ -34,17 +39,29 @@ Ceux du dossier originaux sont tels que leurs auteurs les ont publiés.
 - « f8_long_straight_a », Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo, https://zenodo.org/records/1193957, licence https://creativecommons.org/licenses/by/4.0/. Sert à : voix/voix1_a_do4_droite.wav, voix/voix1_a_do5_droite.wav, voix/voix1_a_fa5_droite.wav
 - « f8_long_straight_u », Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo, https://zenodo.org/records/1193957, licence https://creativecommons.org/licenses/by/4.0/. Sert à : voix/voix1_ou_do4_droite.wav, voix/voix1_ou_do5_droite.wav, voix/voix1_ou_fa5_droite.wav
 - « Fire intensified with bellows / Fuego avivado con fuelle », lebosqui, https://freesound.org/s/157735/, licence https://creativecommons.org/licenses/by/4.0/. Sert à : forge/soufflet_souffle_01.wav, forge/soufflet_souffle_02.wav, forge/soufflet_souffle_03.wav, forge/soufflet_souffle_04.wav, forge/soufflet_souffle_05.wav, forge/soufflet_souffle_06.wav, forge/soufflet_aspire_01.wav, forge/soufflet_aspire_02.wav, forge/soufflet_aspire_03.wav, forge/soufflet_aspire_04.wav, forge/soufflet_aspire_05.wav
-- « Random Vocals », RICHERlandTV, https://freesound.org/s/815831/, licence https://creativecommons.org/licenses/by/4.0/. Sert à : arrivee/hisser_03.wav, arrivee/hisser_05.wav, arrivee/hisser_06.wav
+- « Multilingual Spoken Words Corpus : « ainsi » », MLCommons, d’après Mozilla Common Voice, https://huggingface.co/datasets/MLCommons/ml_spoken_words, licence https://creativecommons.org/licenses/by/4.0/. Sert à : histoire/quai_compte_01.wav, histoire/quai_compte_02.wav, histoire/quai_compte_03.wav, histoire/quai_compte_04.wav, histoire/quai_compte_monte_01.wav, recit/recit_quai_compte.wav
+- « Multilingual Spoken Words Corpus : « aucun » », MLCommons, d’après Mozilla Common Voice, https://huggingface.co/datasets/MLCommons/ml_spoken_words, licence https://creativecommons.org/licenses/by/4.0/. Sert à : histoire/quai_compte_01.wav, histoire/quai_compte_02.wav, histoire/quai_compte_03.wav, histoire/quai_compte_04.wav, histoire/quai_compte_monte_01.wav, recit/recit_quai_compte.wav
+- « Multilingual Spoken Words Corpus : « chacun » », MLCommons, d’après Mozilla Common Voice, https://huggingface.co/datasets/MLCommons/ml_spoken_words, licence https://creativecommons.org/licenses/by/4.0/. Sert à : histoire/quai_compte_01.wav, histoire/quai_compte_02.wav, histoire/quai_compte_03.wav, histoire/quai_compte_04.wav, histoire/quai_compte_monte_01.wav, recit/recit_quai_compte.wav
+- « Multilingual Spoken Words Corpus : « deux » », MLCommons, d’après Mozilla Common Voice, https://huggingface.co/datasets/MLCommons/ml_spoken_words, licence https://creativecommons.org/licenses/by/4.0/. Sert à : histoire/quai_compte_01.wav, histoire/quai_compte_02.wav, histoire/quai_compte_03.wav, histoire/quai_compte_04.wav, histoire/quai_compte_monte_01.wav, recit/recit_quai_compte.wav
+- « Multilingual Spoken Words Corpus : « pardon » », MLCommons, d’après Mozilla Common Voice, https://huggingface.co/datasets/MLCommons/ml_spoken_words, licence https://creativecommons.org/licenses/by/4.0/. Sert à : histoire/pardon_tout_bas_01.wav, histoire/pardon_tout_bas_02.wav, histoire/pardon_tout_bas_03.wav
+- « Multilingual Spoken Words Corpus : « trois » », MLCommons, d’après Mozilla Common Voice, https://huggingface.co/datasets/MLCommons/ml_spoken_words, licence https://creativecommons.org/licenses/by/4.0/. Sert à : histoire/quai_compte_01.wav, histoire/quai_compte_02.wav, histoire/quai_compte_03.wav, histoire/quai_compte_04.wav, histoire/quai_compte_monte_01.wav, recit/recit_quai_compte.wav
+- « Random Vocals », RICHERlandTV, https://freesound.org/s/815831/, licence https://creativecommons.org/licenses/by/4.0/. Sert à : arrivee/hisser_03.wav, arrivee/hisser_05.wav, arrivee/hisser_06.wav, recit/recit_quai_compte.wav
 
 ## Crédit de courtoisie, CC0 1.0
 
-- « Grunts.wav », AbuNijmeh, https://freesound.org/s/319104/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_02.wav, arrivee/hisser_03.wav, arrivee/hisser_05.wav, arrivee/hisser_06.wav
+- « Grunts.wav », AbuNijmeh, https://freesound.org/s/319104/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_02.wav, arrivee/hisser_03.wav, arrivee/hisser_05.wav, arrivee/hisser_06.wav, recit/recit_quai_compte.wav
+- « Bird Flap B 01.wav », Adam_N, https://freesound.org/s/330966/. Sert à : histoire/nuee_envol_01.wav, recit/recit_premier_pas.wav
+- « Bird Flap B 02.wav », Adam_N, https://freesound.org/s/330965/. Sert à : histoire/nuee_envol_01.wav, recit/recit_premier_pas.wav
+- « Bird Flap B 03.wav », Adam_N, https://freesound.org/s/330964/. Sert à : histoire/nuee_envol_01.wav, recit/recit_premier_pas.wav
+- « Bird Flap B 05.wav », Adam_N, https://freesound.org/s/330967/. Sert à : histoire/nuee_envol_01.wav, recit/recit_premier_pas.wav
+- « Lock rattle 1.wav », Adam_N, https://freesound.org/s/164649/. Sert à : histoire/serrure_verifie_01.wav, histoire/serrure_verifie_02.wav
 - « Fabric Flap.wav », akennedybrewer, https://freesound.org/s/389170/. Sert à : effets/cape_06.wav, interface/etoffe_claque_03.wav
 - « wooden door creak10 », Alpaca_Audio, https://freesound.org/s/806581/. Sert à : craquements/porte_grince_05.wav
 - « wooden door creak2 », Alpaca_Audio, https://freesound.org/s/806582/. Sert à : craquements/porte_grince_01.wav
 - « wooden door creak7 », Alpaca_Audio, https://freesound.org/s/806586/. Sert à : craquements/porte_grince_03.wav
 - « wooden door creak8 », Alpaca_Audio, https://freesound.org/s/806587/. Sert à : craquements/porte_grince_04.wav
 - « wooden door creak9 », Alpaca_Audio, https://freesound.org/s/806584/. Sert à : craquements/porte_grince_02.wav
+- « short - female - laugh - chuckle - giggle -  AIFF 24 bits », amoyssiadis, https://freesound.org/s/397673/. Sert à : histoire/rires_de_rue_en_rue_01.wav
 - « coins - in cloth 01.wav », Anthousai, https://freesound.org/s/336575/. Sert à : interface/pieces_etouffees_01.wav
 - « coins - in cloth 02.wav », Anthousai, https://freesound.org/s/336574/. Sert à : interface/pieces_etouffees_02.wav
 - « coins - in cloth 03.wav », Anthousai, https://freesound.org/s/336573/. Sert à : interface/pieces_etouffees_03.wav
@@ -74,33 +91,62 @@ Ceux du dossier originaux sont tels que leurs auteurs les ont publiés.
 - « keys 08.wav », Anthousai, https://freesound.org/s/336199/. Sert à : interface/cles_08.wav
 - « keys 09.wav », Anthousai, https://freesound.org/s/336204/. Sert à : interface/cles_09.wav
 - « keys 10.wav », Anthousai, https://freesound.org/s/336203/. Sert à : interface/cles_10.wav
-- « Tiny Effort of a Person », Artistic_Dragonborn, https://freesound.org/s/838819/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_02.wav, arrivee/hisser_03.wav, arrivee/hisser_05.wav, arrivee/hisser_06.wav
+- « writing - chalk - center 01.wav », Anthousai, https://freesound.org/s/398491/. Sert à : histoire/cour_se_tait_01.wav, recit/recit_cour_ecole.wav
+- « writing - chalk - left to right 01.wav », Anthousai, https://freesound.org/s/398490/. Sert à : histoire/cour_se_tait_01.wav, recit/recit_cour_ecole.wav
+- « Blanket », Artistic_Dragonborn, https://freesound.org/s/831454/. Sert à : histoire/laine_deplie_01.wav, histoire/laine_deplie_02.wav, histoire/laine_deplie_03.wav
+- « Keys Clinking and Jingling », Artistic_Dragonborn, https://freesound.org/s/831456/. Sert à : histoire/deux_cles_01.wav
+- « Tiny Effort of a Person », Artistic_Dragonborn, https://freesound.org/s/838819/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_02.wav, arrivee/hisser_03.wav, arrivee/hisser_05.wav, arrivee/hisser_06.wav, recit/recit_quai_compte.wav
+- « Male_Slow_Breathing_01 », Artmasterrich, https://freesound.org/s/345459/. Sert à : histoire/orea_inspire_02.wav, histoire/orea_inspire_03.wav, histoire/orea_expire_02.wav, histoire/orea_expire_03.wav, histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/salle_au_matin_01.wav, histoire/escalier_dort_01.wav, histoire/cindre_inspiration_longue_01.wav, recit/recit_deux_titans.wav, recit/recit_ville_tousse.wav
+- « Creaky Door — Dry Metal Hinges (Open & Close, Indoor) », Bakstad, https://freesound.org/s/824249/. Sert à : histoire/volet_crie_01.wav, histoire/volet_crie_02.wav
+- « Wet feet walking on the floor », bassimat, https://freesound.org/s/823843/. Sert à : histoire/pas_nu_mouille_01.wav, histoire/pas_nu_mouille_02.wav, histoire/pas_nu_mouille_03.wav, histoire/pas_nu_mouille_04.wav, histoire/pas_nu_mouille_05.wav, histoire/pas_nu_mouille_06.wav, histoire/pieds_nus_courent_01.wav, histoire/pieds_nus_courent_02.wav, recit/recit_quai_compte.wav
+- « Rain Gutter Parking Garage Part 2 », BenHarmSound, https://freesound.org/s/808490/. Sert à : histoire/mer_retombe_01.wav, recit/recit_premier_pas.wav
+- « Rain Gutter in Parking Garage Part 1 », BenHarmSound, https://freesound.org/s/808488/. Sert à : histoire/mer_retombe_01.wav, recit/recit_premier_pas.wav
 - « BerlinGameScene.com Crowd Cheer 2 », BerlinGameScene, https://freesound.org/s/267248/. Sert à : arrivee/acclamation_01.wav, arrivee/acclamation_03.wav
 - « BerlinGameScene.com Crowd Cheer 3 », BerlinGameScene, https://freesound.org/s/267247/. Sert à : arrivee/acclamation_02.wav
 - « water drop 1.aif », beskhu, https://freesound.org/s/273870/. Sert à : haltes/goutte_citerne_04.wav, port/S_Astra_Goutte_09.wav
 - « water drop 2.aif », beskhu, https://freesound.org/s/273869/. Sert à : port/S_Astra_Goutte_10.wav
+- « deepbreath.wav », billipo, https://freesound.org/s/21983/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/salle_au_matin_01.wav, recit/recit_ville_tousse.wav
 - « Water drop / Splash », bxyorna, https://freesound.org/s/410335/. Sert à : haltes/goutte_citerne_01.wav
 - « Small Gong_Soft Hit_RAW », cabled_mess, https://freesound.org/s/369428/. Sert à : effets/bronze_03.wav
+- « Unprocessed_Cough_Rode_NT2000.flac », cabled_mess, https://freesound.org/s/341086/. Sert à : histoire/salle_tousse_01.wav, recit/recit_ville_tousse.wav
+- « sigh.mp3 », Camo1018, https://freesound.org/s/425681/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/salle_au_matin_01.wav, histoire/escalier_dort_01.wav, recit/recit_ville_tousse.wav
+- « breathe in, breathe out », chestnutjam, https://freesound.org/s/399291/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/salle_au_matin_01.wav, histoire/escalier_dort_01.wav, recit/recit_ville_tousse.wav
+- « Sigh 2, male », chrillz3r, https://freesound.org/s/336540/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/escalier_dort_01.wav, recit/recit_ville_tousse.wav
+- « Sigh, male », chrillz3r, https://freesound.org/s/336539/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/salle_au_matin_01.wav, histoire/escalier_dort_01.wav, recit/recit_ville_tousse.wav
 - « creaky hinge on the USS North Carolina », ChrisReierson, https://freesound.org/s/433749/. Sert à : port/S_Astra_Lanterne_01.wav
 - « UoA_kcqWell_120224.wav », clt008, https://freesound.org/s/147644/. Sert à : haltes/puits_02.wav
+- « cough_female.m4a », Clurky, https://freesound.org/s/426271/. Sert à : histoire/toux_seule_04.wav, histoire/salle_tousse_01.wav, recit/recit_ville_tousse.wav
+- « Comiendo manzana/biting into an apple », compoargentino, https://freesound.org/s/798675/. Sert à : histoire/pomme_croque_02.wav
 - « Wood Crack 4 », corkscr3w, https://freesound.org/s/183451/. Sert à : effets/bois_tord_01.wav
 - « Wood Crack 5 », corkscr3w, https://freesound.org/s/183450/. Sert à : effets/bois_tord_02.wav
+- « Knocking once on wood, single footstep », CuboRodante, https://freesound.org/s/812363/. Sert à : histoire/petit_coup_porte_01.wav, histoire/petit_coup_douce_main_02.wav, recit/recit_derriere_la_porte.wav
 - « Object Drops In Water.wav », danhelbling, https://freesound.org/s/272392/. Sert à : haltes/goutte_citerne_03.wav
 - « Hahaha », danielsilveira321, https://freesound.org/s/190627/. Sert à : haltes/rire_03.wav, haltes/rire_puits_03.wav
+- « hey_give_it_back.wav », dauser, https://freesound.org/s/328842/. Sert à : histoire/cri_passe_01.wav, histoire/cri_passe_02.wav, histoire/cri_releve_01.wav, histoire/cri_releve_02.wav
+- « sizzle2-water-into-hot-pan.wav », davidh4976, https://freesound.org/s/405755/. Sert à : histoire/braise_rebond_01.wav, histoire/braise_rebond_02.wav, histoire/braise_rebond_03.wav, histoire/braises_tole_01.wav, recit/recit_ville_tousse.wav
+- « sizzle4-water-into-hot-pan.wav », davidh4976, https://freesound.org/s/405753/. Sert à : histoire/braise_rebond_04.wav, histoire/braise_rebond_05.wav, histoire/braise_rebond_06.wav, histoire/braises_tole_01.wav, recit/recit_ville_tousse.wav
 - « corriendo y saltando.wav », davilcol, https://freesound.org/s/404092/. Sert à : arrivee/enfants_courent_01.wav, arrivee/enfants_courent_02.wav, arrivee/enfants_courent_03.wav
 - « tree_creak_06.wav », Department64, https://freesound.org/s/95264/. Sert à : craquements/arbre_01.wav
 - « Human jumping down to gravel w/ impact », DeqstersLab, https://freesound.org/s/819656/. Sert à : port/S_Astra_Reception_Terre_01.wav
+- « CERMImpt-Samsung Galaxy Smartphone, CU_Brick, Drop_Nicholas Judy_TDC », designerschoice, https://freesound.org/s/834352/. Sert à : histoire/siege_pierre_racle_01.wav, histoire/siege_pierre_fin_01.wav, histoire/dalle_pleine_orea_01.wav, histoire/dalle_pleine_ostrelle_01.wav, histoire/dalle_pleine_tessane_01.wav, histoire/dalle_pleine_cindre_01.wav, histoire/dalle_pleine_vesperine_01.wav, histoire/dalle_pleine_ileane_01.wav, histoire/dalle_pleine_aumelin_01.wav, histoire/dalle_creuse_01.wav, histoire/dalle_creuse_02.wav, histoire/dalle_creuse_03.wav, recit/recit_sept_sieges.wav
 - « EQUIPRec-Blue Snowball Microphone, CU_Luminar Outdoor Lantern, Lift Open, Close_Nicholas Judy_TDC », designerschoice, https://freesound.org/s/813358/. Sert à : port/S_Astra_Lanterne_01.wav, port/S_Astra_Lanterne_02.wav, port/S_Astra_Lanterne_03.wav, port/S_Astra_Lanterne_04.wav, port/S_Astra_Lanterne_05.wav, port/S_Astra_Lanterne_06.wav, port/S_Astra_Lanterne_07.wav, port/S_Astra_Lanterne_08.wav
 - « FOLYProp_Money Bag, Drop, Pick Up, Shaking_Nicholas Judy_TDC », designerschoice, https://freesound.org/s/807645/. Sert à : interface/bourse_prise_01.wav, interface/bourse_prise_02.wav, interface/bourse_prise_03.wav, interface/bourse_prise_04.wav, interface/bourse_prise_05.wav, interface/bourse_prise_06.wav, interface/bourse_posee_01.wav, interface/bourse_posee_02.wav, interface/bourse_posee_03.wav, interface/bourse_posee_04.wav, interface/bourse_posee_05.wav, interface/bourse_posee_06.wav, interface/bourse_secouee_01.wav, interface/bourse_secouee_02.wav, interface/bourse_secouee_03.wav
 - « GAMEMisc-Blue Snowball Microphone, CU_Dice Rolls On Wooden Surface_Nicholas Judy_TDC », designerschoice, https://freesound.org/s/808134/. Sert à : interface/des_06.wav
 - « SWSH-Samsung Galaxy Smartphone, MCU_Cloth, Swoosh_Nicholas Judy_TDC », designerschoice, https://freesound.org/s/817062/. Sert à : interface/etoffe_claque_01.wav, interface/etoffe_claque_02.wav
-- « VOXEfrt-Blue Snowball Microphone, CU_Grunts, Efforts_Nicholas Judy_TDC », designerschoice, https://freesound.org/s/811258/. Sert à : arrivee/hisser_03.wav, arrivee/hisser_04.wav, arrivee/hisser_06.wav
+- « VOXEfrt-Blue Snowball Microphone, CU_Grunts, Efforts_Nicholas Judy_TDC », designerschoice, https://freesound.org/s/811258/. Sert à : arrivee/hisser_03.wav, arrivee/hisser_04.wav, arrivee/hisser_06.wav, recit/recit_quai_compte.wav
 - « WHSTHmn-Blue Snowball Microphone, CU_Tune, Generic 01_Nicholas Judy_TDC », designerschoice, https://freesound.org/s/811503/. Sert à : haltes/siffle_01.wav, haltes/siffle_02.wav, haltes/siffle_03.wav
 - « WHSTHmn-Blue Snowball Microphone, CU_Tune, Generic 02_Nicholas Judy_TDC », designerschoice, https://freesound.org/s/811504/. Sert à : haltes/siffle_04.wav, haltes/siffle_05.wav
 - « Arrows Fly By.mp3 », DigPro120, https://freesound.org/s/394004/. Sert à : effets/fleche_passe_01.wav, effets/fleche_passe_02.wav
+- « Screws falling on metal roof », DigPro120, https://freesound.org/s/811946/. Sert à : histoire/braise_rebond_01.wav, histoire/braise_rebond_02.wav, histoire/braise_rebond_03.wav, histoire/braise_rebond_04.wav, histoire/braise_rebond_05.wav, histoire/braise_rebond_06.wav, histoire/braises_tole_01.wav, recit/recit_ville_tousse.wav
 - « crowd_cheering_and_clapping.wav », djnicke, https://freesound.org/s/410868/. Sert à : arrivee/acclamation_03.wav
 - « arrow hitting target.wav », dleigh, https://freesound.org/s/321129/. Sert à : effets/fleche_touche_03.wav
-- « Old Heavy Parchment.wav », Dredile, https://freesound.org/s/112579/. Sert à : interface/parchemin_01.wav, interface/parchemin_02.wav, interface/parchemin_03.wav, interface/parchemin_04.wav, interface/parchemin_05.wav, interface/parchemin_06.wav, interface/parchemin_07.wav
+- « Falling into sand with knees 48000 », Dreadman247, https://freesound.org/s/841852/. Sert à : histoire/assise_veilleuse_01.wav, recit/recit_derriere_la_porte.wav
+- « Old Heavy Parchment.wav », Dredile, https://freesound.org/s/112579/. Sert à : histoire/plume_s_arrete_01.wav, interface/parchemin_01.wav, interface/parchemin_02.wav, interface/parchemin_03.wav, interface/parchemin_04.wav, interface/parchemin_05.wav, interface/parchemin_06.wav, interface/parchemin_07.wav
+- « Sigh_1_Female », Drkvixn91, https://freesound.org/s/318084/. Sert à : histoire/souffle_repris_02.wav
+- « Sigh_3_Male », Drkvixn91, https://freesound.org/s/318088/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/salle_au_matin_01.wav, recit/recit_ville_tousse.wav
+- « Sigh_5_Female », Drkvixn91, https://freesound.org/s/318086/. Sert à : histoire/souffle_repris_02.wav
+- « Sigh_5_Male_Deep », Drkvixn91, https://freesound.org/s/318090/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/escalier_dort_01.wav, recit/recit_ville_tousse.wav
+- « Creaking Metal - With Metallic Reverb », EagleStealthTeam, https://freesound.org/s/172407/. Sert à : histoire/ancre_grince_01.wav, histoire/ancre_grince_02.wav, histoire/ancre_grince_03.wav, histoire/ancre_grince_04.wav
 - « paper flutter », edgardomoreno, https://freesound.org/s/811719/. Sert à : haltes/volette_01.wav, haltes/volette_02.wav, haltes/volette_03.wav, haltes/volette_04.wav
 - « Anvil - Lokomo 125 kg - Hammer on 16mm steel 1 time », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1, même prise publiée sous CC0 1.0 par ses auteurs : https://freesound.org/s/386108/. Sert à : forge/enclume_nue_02.wav
 - « Anvil - Lokomo 125 kg - Hammer on 3mm steel 1 time », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1, même prise publiée sous CC0 1.0 par ses auteurs : https://freesound.org/s/386111/. Sert à : forge/enclume_nue_03.wav
@@ -112,6 +158,9 @@ Ceux du dossier originaux sont tels que leurs auteurs les ont publiés.
 - « Steel - Combination drop short », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1, même prise publiée sous CC0 1.0 par ses auteurs : https://freesound.org/s/386218/. Sert à : effets/armure_chute_02.wav
 - « Steel - Drop to forge », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1, même prise publiée sous CC0 1.0 par ses auteurs : https://freesound.org/s/386219/. Sert à : forge/fer_au_feu_01.wav
 - « Wood - Chopping 4 », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1, même prise publiée sous CC0 1.0 par ses auteurs : https://freesound.org/s/386222/. Sert à : effets/bois_fend_01.wav, effets/bois_fend_02.wav, effets/bois_fend_03.wav, effets/bois_fend_04.wav
+- « Singing bowl, high and very quiet », eliasheuninck, https://freesound.org/s/170669/. Sert à : histoire/cloches_effleurees_01.wav, histoire/cloches_effleurees_02.wav, histoire/ville_tinte_01.wav, recit/recit_premier_pas.wav
+- « Cottage Door Handles - Assorted Opening, Rattling and Closing », EpicWizard, https://freesound.org/s/345312/. Sert à : histoire/serrure_verifie_01.wav, histoire/serrure_verifie_02.wav
+- « kbock-knock-knock », felixilefelix, https://freesound.org/s/802232/. Sert à : histoire/petit_coup_porte_03.wav
 - « RippingCloth1.wav », FrogPrince79 (aujourd'hui klangkonserve), https://freesound.org/s/172625/. Sert à : effets/etoffe_dechire_05.wav, effets/etoffe_dechire_06.wav
 - « RippingCloth3.wav », FrogPrince79 (aujourd'hui klangkonserve), https://freesound.org/s/172623/. Sert à : effets/etoffe_dechire_03.wav
 - « RippingCloth4.wav », FrogPrince79 (aujourd'hui klangkonserve), https://freesound.org/s/172622/. Sert à : effets/etoffe_dechire_01.wav
@@ -119,29 +168,53 @@ Ceux du dossier originaux sont tels que leurs auteurs les ont publiés.
 - « RippingCloth7.wav », FrogPrince79 (aujourd'hui klangkonserve), https://freesound.org/s/172627/. Sert à : effets/etoffe_dechire_04.wav
 - « Laugh Group of Children.wav », FunWithSound, https://freesound.org/s/416703/. Sert à : arrivee/enfants_rires_01.wav, arrivee/enfants_rires_02.wav, arrivee/enfants_rires_03.wav
 - « Knife throw.mp3 », Gingie, https://freesound.org/s/181679/. Sert à : effets/fleche_touche_06.wav
-- « human grunts 2 », Halgrimm, https://freesound.org/s/218894/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_02.wav, arrivee/hisser_04.wav, arrivee/hisser_05.wav, arrivee/hisser_06.wav
+- « human grunts 2 », Halgrimm, https://freesound.org/s/218894/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_02.wav, arrivee/hisser_04.wav, arrivee/hisser_05.wav, arrivee/hisser_06.wav, recit/recit_quai_compte.wav
+- « Candle_Burn_3_Crackle », hanasmusic, https://freesound.org/s/841394/. Sert à : histoire/meches_brulent_01.wav, recit/recit_quai_compte.wav
 - « UIMvmt_Equip Item, Weapon or Armor, Metallic Selection x4 », harrisonlace, https://freesound.org/s/829499/. Sert à : interface/equiper_metal_01.wav, interface/equiper_metal_02.wav, interface/equiper_metal_03.wav, interface/equiper_metal_04.wav
+- « Wheezy Cough 24-96 Stereo.wav », higginsdj, https://freesound.org/s/93031/. Sert à : histoire/salle_tousse_01.wav, recit/recit_ville_tousse.wav
+- « cough and throat clearing », ibrizie, https://freesound.org/s/814799/. Sert à : histoire/salle_tousse_01.wav, recit/recit_ville_tousse.wav
 - « Medium Crowd Yelling At Street Fight », IENBA, https://freesound.org/s/834338/. Sert à : arrivee/acclamation_01.wav, arrivee/acclamation_02.wav, arrivee/acclamation_03.wav
 - « Creaking Stool », izzylikesnoise, https://freesound.org/s/824667/. Sert à : craquements/tension_01.wav, craquements/tension_02.wav, craquements/tension_03.wav, craquements/tension_04.wav, craquements/tension_05.wav
-- « leather_belt », j1987, https://freesound.org/s/829198/. Sert à : interface/cuir_pose_01.wav, interface/cuir_pose_02.wav, interface/cuir_pose_03.wav, interface/cuir_pose_04.wav, interface/cuir_pose_05.wav, interface/cuir_pose_06.wav, interface/cuir_pose_07.wav, interface/cuir_pose_08.wav, interface/cuir_pris_01.wav, interface/cuir_pris_02.wav
+- « leather_belt », j1987, https://freesound.org/s/829198/. Sert à : histoire/assise_veilleuse_01.wav, interface/cuir_pose_01.wav, interface/cuir_pose_02.wav, interface/cuir_pose_03.wav, interface/cuir_pose_04.wav, interface/cuir_pose_05.wav, interface/cuir_pose_06.wav, interface/cuir_pose_07.wav, interface/cuir_pose_08.wav, interface/cuir_pris_01.wav, interface/cuir_pris_02.wav, recit/recit_derriere_la_porte.wav
 - « gate_1.wav », jaava73, https://freesound.org/s/54269/. Sert à : port/S_Astra_Lanterne_06.wav
-- « Random Grunting », jlaclare, https://freesound.org/s/329908/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_02.wav, arrivee/hisser_04.wav, arrivee/hisser_06.wav
+- « Door Knock », jjohnsharpp, https://freesound.org/s/808949/. Sert à : histoire/petit_coup_porte_02.wav, histoire/petit_coup_douce_main_01.wav, histoire/coup_qui_grandit_01.wav, histoire/battement_velours_01.wav, histoire/battement_velours_02.wav, recit/recit_derriere_la_porte.wav
+- « Random Grunting », jlaclare, https://freesound.org/s/329908/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_02.wav, arrivee/hisser_04.wav, arrivee/hisser_06.wav, recit/recit_quai_compte.wav
 - « book pages », joliestarr, https://freesound.org/s/827488/. Sert à : interface/page_07.wav
 - « Paper Crinkle », josepharaoh99, https://freesound.org/s/371897/. Sert à : interface/papier_01.wav
+- « Woman laugh », Kalibrk, https://freesound.org/s/433921/. Sert à : histoire/rires_de_rue_en_rue_01.wav
 - « Coin Dropped », kermite607, https://freesound.org/s/368203/. Sert à : interface/piece_gagnee_07.wav
 - « Landing_Forest_1.wav », KieranKeegan, https://freesound.org/s/422751/. Sert à : port/S_Astra_Reception_Terre_02.wav
 - « Whoosh #1 », Kinoton, https://freesound.org/s/427823/. Sert à : effets/souffle_05.wav
-- « Male Grunts », Kodack, https://freesound.org/s/256603/. Sert à : arrivee/hisser_03.wav, arrivee/hisser_05.wav
+- « apple crunch eat sound », kirikkola, https://freesound.org/s/822335/. Sert à : histoire/pomme_croque_03.wav
+- « KleAudio_CoughTriple_msST.wav », kleanthism, https://freesound.org/s/145364/. Sert à : histoire/salle_tousse_01.wav, recit/recit_ville_tousse.wav
+- « Male Grunts », Kodack, https://freesound.org/s/256603/. Sert à : arrivee/hisser_03.wav, arrivee/hisser_05.wav, recit/recit_quai_compte.wav
+- « Mask Breathing Sound  », Kodack, https://freesound.org/s/256519/. Sert à : histoire/souffle_masque_inspire_01.wav, histoire/souffle_masque_inspire_02.wav, histoire/souffle_masque_inspire_03.wav, histoire/souffle_masque_expire_01.wav, histoire/souffle_masque_expire_02.wav, histoire/souffle_masque_expire_03.wav
 - « Rolling 4 dice wooden floor », Kollim, https://freesound.org/s/832754/. Sert à : interface/des_05.wav
 - « Rolling die », Kollim, https://freesound.org/s/829639/. Sert à : interface/des_01.wav, interface/des_02.wav, interface/des_03.wav, interface/des_04.wav
 - « Knife throw 1.aif », kylepyke, https://freesound.org/s/196562/. Sert à : effets/fleche_touche_04.wav
 - « Money Pickup 2 », LeMudCrab, https://freesound.org/s/163452/. Sert à : interface/piece_gagnee_06.wav
-- « male grunt.wav », lipalearning, https://freesound.org/s/427972/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_03.wav, arrivee/hisser_05.wav, arrivee/hisser_06.wav
+- « Spring Loaded Metal Door Creak Open Close 02 », leonelmail, https://freesound.org/s/429130/. Sert à : histoire/ancre_grince_01.wav, histoire/ancre_grince_02.wav
+- « SFX BREATHING », LindaBarrans, https://freesound.org/s/800927/. Sert à : histoire/halmyre_inspire_01.wav, histoire/halmyre_inspire_02.wav, histoire/halmyre_expire_01.wav, histoire/halmyre_expire_02.wav, histoire/souffle_masque_autre_01.wav, histoire/souffle_repris_01.wav, histoire/souvenirs_respirent_01.wav, histoire/souffles_derriere_porte_01.wav, histoire/foule_se_tait_01.wav, histoire/assise_veilleuse_01.wav, histoire/salle_au_matin_01.wav, histoire/escalier_dort_01.wav, histoire/cindre_inspiration_longue_01.wav, recit/recit_halmyre.wav, recit/recit_derriere_la_porte.wav, recit/recit_ville_tousse.wav
+- « male grunt.wav », lipalearning, https://freesound.org/s/427972/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_03.wav, arrivee/hisser_05.wav, arrivee/hisser_06.wav, recit/recit_quai_compte.wav
+- « FXLM cups dishes shelf kitchen close rattling shaking tinkling earthquake dishes vari XY.wav », LudwigMueller, https://freesound.org/s/329555/. Sert à : histoire/vaisselle_tremble_01.wav, histoire/vaisselle_tremble_02.wav, histoire/ville_tinte_01.wav, recit/recit_premier_pas.wav
+- « Evil Exhale », Mafon2, https://freesound.org/s/414693/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/escalier_dort_01.wav, recit/recit_ville_tousse.wav
 - « Two thumps », Mafon2, https://freesound.org/s/203086/. Sert à : port/S_Astra_Reception_Pierre_01.wav, port/S_Astra_Reception_Pierre_02.wav, port/S_Astra_Reception_Pierre_03.wav, port/S_Astra_Reception_Bois_01.wav, port/S_Astra_Reception_Bois_02.wav, port/S_Astra_Reception_Bois_03.wav, port/S_Astra_Reception_Terre_03.wav
+- « Jacket Clothing movements », MainQND, https://freesound.org/s/837948/. Sert à : histoire/assise_veilleuse_01.wav, histoire/battement_velours_01.wav, histoire/battement_velours_02.wav, histoire/limes_vide_01.wav, histoire/planche_assise_01.wav, histoire/planche_assise_02.wav, recit/recit_derriere_la_porte.wav
+- « respiraciones.wav », manimato2, https://freesound.org/s/429999/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/salle_au_matin_01.wav, recit/recit_ville_tousse.wav
+- « Apple Crunch », Manuel291998, https://freesound.org/s/808019/. Sert à : histoire/pomme_croque_01.wav, recit/recit_cour_ecole.wav
+- « GIRL LAUGHING IRONIC.wav », marceltavars, https://freesound.org/s/433960/. Sert à : histoire/rires_de_rue_en_rue_01.wav
+- « cough (2).mp3 », mariiao2, https://freesound.org/s/240373/. Sert à : histoire/toux_seule_02.wav, histoire/salle_tousse_01.wav, recit/recit_ville_tousse.wav
+- « cough.mp3 », mariiao2, https://freesound.org/s/240375/. Sert à : histoire/salle_tousse_01.wav, recit/recit_ville_tousse.wav
 - « CompoundBow_CloseTarget.wav », MHockett, https://freesound.org/s/249160/. Sert à : effets/arc_lache_04.wav, effets/fleche_touche_01.wav
 - « creeks.wav », Mihacappy, https://freesound.org/s/826144/. Sert à : craquements/craquement_charpente_01.wav, craquements/craquement_charpente_02.wav, craquements/craquement_charpente_03.wav, craquements/craquement_charpente_04.wav, craquements/craquement_charpente_05.wav
 - « two drops.WAV », Millavsb, https://freesound.org/s/197900/. Sert à : haltes/goutte_citerne_02.wav
+- « facet kaszle - guy coughs 01.wav », monosfera, https://freesound.org/s/319363/. Sert à : histoire/toux_seule_05.wav, histoire/salle_tousse_01.wav, recit/recit_ville_tousse.wav
+- « smiech kobiety - laughing women 01.wav », monosfera, https://freesound.org/s/319365/. Sert à : histoire/rires_de_rue_en_rue_01.wav
 - « Footsteps_6_Dirt_shoe.wav », monte32, https://freesound.org/s/353799/. Sert à : port/S_Astra_Pas_Terre_01.wav, port/S_Astra_Pas_Terre_02.wav, port/S_Astra_Pas_Terre_03.wav, port/S_Astra_Pas_Terre_04.wav, port/S_Astra_Pas_Terre_05.wav, port/S_Astra_Pas_Terre_06.wav, scenes/pas_terre_01.wav, scenes/pas_terre_02.wav, scenes/pas_terre_03.wav, scenes/pas_terre_04.wav
+- « female sigh- medium distance », morganveilleux, https://freesound.org/s/389992/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/salle_au_matin_01.wav, histoire/escalier_dort_01.wav, recit/recit_ville_tousse.wav
+- « male long sigh- close », morganveilleux, https://freesound.org/s/389998/. Sert à : histoire/titans_s_appuient_01.wav
+- « Breathing, Coughing Sounds (Male, 39) », neilraouf, https://freesound.org/s/835646/. Sert à : histoire/cindre_toux_01.wav, histoire/cindre_toux_02.wav, histoire/cindre_toux_03.wav, histoire/cindre_quinte_rue_01.wav, histoire/cindre_quinte_rue_02.wav, recit/recit_deux_titans.wav, recit/recit_ville_tousse.wav
+- « Sigh.mp3 », nekomimi07, https://freesound.org/s/411022/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, recit/recit_ville_tousse.wav
 - « brushing leaves_with hand », newtad1, https://freesound.org/s/836390/. Sert à : haltes/feuilles_01.wav, haltes/feuilles_02.wav, haltes/feuilles_03.wav, haltes/feuilles_04.wav, haltes/feuilles_05.wav
 - « CLOTHFlp-Blue Snowball Microphone, CU_Flag, Large, Flapping_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Cloth. Sert à : effets/cape_01.wav, effets/cape_02.wav, effets/cape_03.wav, effets/cape_04.wav, effets/cape_05.wav
 - « DRWRWood-Samsung Galaxy Smartphone_Drawer, Antique, Open, Close_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Drawers. Sert à : interface/tiroir_ouvre_01.wav, interface/tiroir_ouvre_02.wav, interface/tiroir_ferme_01.wav, interface/tiroir_ferme_02.wav
@@ -151,7 +224,7 @@ Ceux du dossier originaux sont tels que leurs auteurs les ont publiés.
 - « OBJBook-Blue Snowball Microphone_Book, Page, Turn 02_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Objects. Sert à : interface/page_02.wav
 - « OBJBook-Blue Snowball Microphone_Book, Page, Turn 05_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Objects. Sert à : interface/page_03.wav
 - « OBJBook-Blue Snowball Microphone_Book, Page, Turn 06_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Objects. Sert à : interface/page_04.wav
-- « OBJWrite-Blue Snowball Microphone, MCU_Quill, Pen, Writing_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Objects. Sert à : interface/plume_01.wav, interface/plume_02.wav, interface/plume_03.wav
+- « OBJWrite-Blue Snowball Microphone, MCU_Quill, Pen, Writing_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Objects. Sert à : histoire/plume_s_arrete_01.wav, interface/plume_01.wav, interface/plume_02.wav, interface/plume_03.wav
 - « SWSH-Blue Snowball Microphone, CU_Stick, Small, Swishes, X4_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Swooshes. Sert à : effets/fleche_passe_04.wav
 - « SWSH-Blue Snowball Microphone, CU_Swishes, Big, Low_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Swooshes. Sert à : effets/souffle_01.wav, effets/souffle_02.wav, effets/souffle_03.wav
 - « SWSH-Blue Snowball Microphone, MCU_Swishes, Medium Low_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Swooshes. Sert à : effets/souffle_06.wav, effets/souffle_07.wav, effets/souffle_08.wav
@@ -159,61 +232,123 @@ Ceux du dossier originaux sont tels que leurs auteurs les ont publiés.
 - « WOODImpt-CU_Sticks, Small, Dropping_Nicholas Judy_TDC », Nicholas A. Judy, https://archive.org/details/Designers-Choice-Collection-Wood. Sert à : interface/petit_bois_tombe_02.wav
 - « knife stabs.wav », nicktermer, https://freesound.org/s/259559/. Sert à : effets/fleche_touche_05.wav
 - « PageTurn », NicolasLikesThisWebsite496, https://freesound.org/s/811255/. Sert à : interface/page_06.wav
-- « Stone dropping to ground_northern87 », northern87, https://freesound.org/s/369981/. Sert à : effets/pierre_chute_01.wav, effets/pierre_chute_02.wav, effets/pierre_chute_03.wav, effets/pierre_chute_04.wav, effets/pierre_chute_05.wav, effets/pierre_chute_06.wav, effets/pierre_chute_07.wav, effets/pierre_chute_08.wav, effets/roche_casse_01.wav, effets/roche_casse_02.wav, effets/roche_casse_03.wav, effets/grave_04.wav
-- « Foley_Creak_Wood_Floor_Sequence_Stereo », Nox_Sound, https://freesound.org/s/822745/. Sert à : craquements/craquement_bois_01.wav, craquements/craquement_bois_02.wav, craquements/craquement_bois_03.wav, craquements/craquement_bois_04.wav, craquements/craquement_bois_05.wav, craquements/craquement_bois_06.wav, craquements/craquement_bois_07.wav
+- « Chesty Cough (.mp3) », nigelnix, https://freesound.org/s/207829/. Sert à : histoire/salle_tousse_01.wav, recit/recit_ville_tousse.wav
+- « sonidos para el final_stems_Respirar suave.wav », nitsuga94, https://freesound.org/s/363654/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/escalier_dort_01.wav, recit/recit_ville_tousse.wav
+- « Stone dropping to ground_northern87 », northern87, https://freesound.org/s/369981/. Sert à : effets/pierre_chute_01.wav, effets/pierre_chute_02.wav, effets/pierre_chute_03.wav, effets/pierre_chute_04.wav, effets/pierre_chute_05.wav, effets/pierre_chute_06.wav, effets/pierre_chute_07.wav, effets/pierre_chute_08.wav, effets/roche_casse_01.wav, effets/roche_casse_02.wav, effets/roche_casse_03.wav, effets/grave_04.wav, recit/recit_premier_pas.wav, recit/recit_quai_compte.wav
+- « Breathing - Male », NotSoCoolCatDog, https://freesound.org/s/812528/. Sert à : histoire/souffle_masque_inspire_01.wav, histoire/souffle_masque_inspire_02.wav, histoire/souffle_masque_inspire_03.wav, histoire/souffle_masque_expire_01.wav, histoire/souffle_masque_expire_02.wav, histoire/souffle_masque_expire_03.wav, histoire/souffles_derriere_porte_01.wav, histoire/escalier_dort_01.wav, recit/recit_derriere_la_porte.wav
+- « Foley_Creak_Wood_Floor_Sequence_Stereo », Nox_Sound, https://freesound.org/s/822745/. Sert à : craquements/craquement_bois_01.wav, craquements/craquement_bois_02.wav, craquements/craquement_bois_03.wav, craquements/craquement_bois_04.wav, craquements/craquement_bois_05.wav, craquements/craquement_bois_06.wav, craquements/craquement_bois_07.wav, histoire/escalier_dort_01.wav
+- « sleeping snoring breathing », ondondvo, https://freesound.org/s/195794/. Sert à : histoire/escalier_dort_01.wav
 - « Paper Page Flip », OnlyOz, https://freesound.org/s/828802/. Sert à : interface/page_05.wav
 - « swing.mp3 », orangesheepdog, https://freesound.org/s/367182/. Sert à : effets/souffle_04.wav
-- « WATR_DRIPPING FAUCET », Patricio_San, https://freesound.org/s/807590/. Sert à : port/S_Astra_Goutte_01.wav, port/S_Astra_Goutte_02.wav, port/S_Astra_Goutte_03.wav, port/S_Astra_Goutte_04.wav, port/S_Astra_Goutte_05.wav, port/S_Astra_Goutte_06.wav, port/S_Astra_Goutte_07.wav, port/S_Astra_Goutte_08.wav
+- « Exhale_10115a.wav », otherthings, https://freesound.org/s/65619/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/escalier_dort_01.wav, recit/recit_ville_tousse.wav
+- « Klangschale2.wav », oworm, https://freesound.org/s/82901/. Sert à : histoire/cloches_effleurees_01.wav, histoire/cloches_effleurees_02.wav, histoire/ville_tinte_01.wav, recit/recit_premier_pas.wav
+- « Particle Mask Breath Through Nose.wav », PapercutterJohn, https://freesound.org/s/325888/. Sert à : histoire/souffles_derriere_porte_01.wav, recit/recit_derriere_la_porte.wav
+- « WATR_DRIPPING FAUCET », Patricio_San, https://freesound.org/s/807590/. Sert à : histoire/salle_au_matin_01.wav, port/S_Astra_Goutte_01.wav, port/S_Astra_Goutte_02.wav, port/S_Astra_Goutte_03.wav, port/S_Astra_Goutte_04.wav, port/S_Astra_Goutte_05.wav, port/S_Astra_Goutte_06.wav, port/S_Astra_Goutte_07.wav, port/S_Astra_Goutte_08.wav
 - « Gong1.wav », pfeifferc, https://freesound.org/s/71507/. Sert à : effets/bronze_02.wav
+- « smallShoeTap.mp3 », Pguzzell, https://freesound.org/s/370314/. Sert à : histoire/enfant_saute_pierres_01.wav, recit/recit_cour_ecole.wav
 - « Money Collect 1 », Pogmog, https://freesound.org/s/393777/. Sert à : interface/piece_gagnee_01.wav
 - « Money Collect 2 », Pogmog, https://freesound.org/s/393911/. Sert à : interface/piece_gagnee_05.wav
 - « Money Collect 3 », Pogmog, https://freesound.org/s/393910/. Sert à : interface/piece_gagnee_04.wav
 - « Money Collect 4 », Pogmog, https://freesound.org/s/393909/. Sert à : interface/piece_gagnee_03.wav
 - « Money Collect 5 », Pogmog, https://freesound.org/s/393908/. Sert à : interface/piece_gagnee_02.wav
+- « Cough! », qubodup, https://freesound.org/s/169726/. Sert à : histoire/salle_tousse_01.wav, recit/recit_ville_tousse.wav
 - « Creaking Floorboards », qubodup, https://freesound.org/s/802573/. Sert à : craquements/craquement_plancher_01.wav
-- « Creaking Floorboards 02 », qubodup, https://freesound.org/s/802574/. Sert à : craquements/craquement_plancher_02.wav
+- « Creaking Floorboards 02 », qubodup, https://freesound.org/s/802574/. Sert à : craquements/craquement_plancher_02.wav, histoire/planche_assise_02.wav
 - « Creaking Floorboards 03 », qubodup, https://freesound.org/s/802575/. Sert à : craquements/craquement_plancher_03.wav
 - « Creaking Floorboards 05 », qubodup, https://freesound.org/s/802577/. Sert à : craquements/craquement_plancher_04.wav
 - « Creaking Floorboards 08 », qubodup, https://freesound.org/s/802580/. Sert à : craquements/craquement_plancher_05.wav
-- « Creaking Floorboards 10 », qubodup, https://freesound.org/s/802582/. Sert à : craquements/craquement_plancher_06.wav
+- « Creaking Floorboards 10 », qubodup, https://freesound.org/s/802582/. Sert à : craquements/craquement_plancher_06.wav, histoire/planche_assise_01.wav
 - « Creaking Floorboards 12 », qubodup, https://freesound.org/s/802594/. Sert à : craquements/craquement_plancher_07.wav
-- « Creaking Floorboards 13 Long Slow », qubodup, https://freesound.org/s/802595/. Sert à : port/S_Astra_Bois_Corde_01.wav
+- « Creaking Floorboards 13 Long Slow », qubodup, https://freesound.org/s/802595/. Sert à : port/S_Astra_Bois_Corde_01.wav, recit/recit_quai_compte.wav
 - « Creaking Floorboards 14 », qubodup, https://freesound.org/s/802596/. Sert à : craquements/craquement_plancher_08.wav
 - « Creaking Floorboards 15 », qubodup, https://freesound.org/s/802597/. Sert à : craquements/craquement_plancher_09.wav
 - « Creaking Floorboards 16 », qubodup, https://freesound.org/s/802598/. Sert à : craquements/craquement_plancher_10.wav
 - « Creaking Floorboards 17 Quick Fast Swift », qubodup, https://freesound.org/s/802599/. Sert à : craquements/craquement_plancher_11.wav
+- « Keychain Movement.flac », qubodup, https://freesound.org/s/182713/. Sert à : histoire/trousseau_marche_01.wav, histoire/trousseau_marche_02.wav, histoire/trousseau_marche_03.wav, histoire/trousseau_marche_04.wav, histoire/trousseau_marche_05.wav, histoire/trousseau_marche_06.wav
+- « Sick Man Coughing », qubodup, https://freesound.org/s/812007/. Sert à : histoire/toux_seule_03.wav, histoire/salle_tousse_01.wav, recit/recit_ville_tousse.wav
 - « newspaper_open_point.wav », rambler52, https://freesound.org/s/332112/. Sert à : interface/papier_02.wav
-- « Character damage and other physical exertion », randbsoundbites, https://freesound.org/s/797850/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_02.wav, arrivee/hisser_04.wav, arrivee/hisser_05.wav, arrivee/hisser_06.wav
-- « Pushing or dragging a heavy object », randbsoundbites, https://freesound.org/s/798753/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_02.wav, arrivee/hisser_04.wav
-- « grunt.wav », Reitanna, https://freesound.org/s/242623/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_02.wav, arrivee/hisser_04.wav, arrivee/hisser_05.wav, arrivee/hisser_06.wav
-- « grunt2.wav », Reitanna, https://freesound.org/s/242622/. Sert à : arrivee/hisser_03.wav, arrivee/hisser_04.wav
+- « Character damage and other physical exertion », randbsoundbites, https://freesound.org/s/797850/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_02.wav, arrivee/hisser_04.wav, arrivee/hisser_05.wav, arrivee/hisser_06.wav, recit/recit_quai_compte.wav
+- « Cough 2 », randbsoundbites, https://freesound.org/s/804885/. Sert à : histoire/salle_tousse_01.wav, recit/recit_ville_tousse.wav
+- « Cough 3 », randbsoundbites, https://freesound.org/s/804884/. Sert à : histoire/toux_seule_01.wav, histoire/salle_tousse_01.wav, recit/recit_ville_tousse.wav
+- « Pushing or dragging a heavy object », randbsoundbites, https://freesound.org/s/798753/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_02.wav, arrivee/hisser_04.wav, recit/recit_quai_compte.wav
+- « Female Laugh.wav », rdneubauer, https://freesound.org/s/93775/. Sert à : histoire/rires_de_rue_en_rue_01.wav
+- « defeated sigh.wav », Reitanna, https://freesound.org/s/252224/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/salle_au_matin_01.wav, recit/recit_ville_tousse.wav
+- « four coughs.wav », Reitanna, https://freesound.org/s/343986/. Sert à : histoire/salle_tousse_01.wav, recit/recit_ville_tousse.wav
+- « grunt.wav », Reitanna, https://freesound.org/s/242623/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_02.wav, arrivee/hisser_04.wav, arrivee/hisser_05.wav, arrivee/hisser_06.wav, recit/recit_quai_compte.wav
+- « grunt2.wav », Reitanna, https://freesound.org/s/242622/. Sert à : arrivee/hisser_03.wav, arrivee/hisser_04.wav, recit/recit_quai_compte.wav
 - « laugh5.wav », Reitanna, https://freesound.org/s/235099/. Sert à : haltes/rire_01.wav, haltes/rire_puits_01.wav
-- « laugh5.wav », Reitanna, https://freesound.org/s/241500/. Sert à : haltes/rire_02.wav, haltes/rire_puits_02.wav
+- « laugh5.wav », Reitanna, https://freesound.org/s/241500/. Sert à : haltes/rire_02.wav, haltes/rire_puits_02.wav, histoire/rire_fond_coque_01.wav
+- « two coughs.wav », Reitanna, https://freesound.org/s/343880/. Sert à : histoire/toux_seule_06.wav, histoire/salle_tousse_01.wav, recit/recit_ville_tousse.wav
 - « Rusty Gate », RICHERlandTV, https://freesound.org/s/824572/. Sert à : port/S_Astra_Lanterne_04.wav, port/S_Astra_Lanterne_05.wav
 - « CHAIR,_WOODEN_SQUEAKS2.wav », rightpurdy, https://freesound.org/s/159645/. Sert à : craquements/chaise_grince_01.wav, craquements/chaise_grince_02.wav, craquements/chaise_grince_03.wav, effets/bois_tord_03.wav
 - « Leather.wav », romulofs, https://freesound.org/s/127555/. Sert à : effets/cuir_tord_04.wav, interface/cuir_craque_01.wav, interface/cuir_craque_02.wav, interface/cuir_craque_03.wav, interface/cuir_craque_04.wav, interface/cuir_craque_05.wav
+- « 11 respiro.wav », rosmerypillcofarfan, https://freesound.org/s/409125/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/salle_au_matin_01.wav, histoire/escalier_dort_01.wav, recit/recit_ville_tousse.wav
+- « 17 suspiro.wav », rosmerypillcofarfan, https://freesound.org/s/409131/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, recit/recit_ville_tousse.wav
+- « 9 agitada.wav », rosmerypillcofarfan, https://freesound.org/s/409192/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/escalier_dort_01.wav, recit/recit_ville_tousse.wav
 - « Ruffling Clothing Foley », rosshutton, https://freesound.org/s/806646/. Sert à : interface/tissu_01.wav, interface/tissu_02.wav, interface/tissu_03.wav, interface/tissu_04.wav, interface/tissu_05.wav, interface/tissu_06.wav, interface/tissu_07.wav, interface/tissu_08.wav
-- « Soft Male Vocal, Short Pained/Exhertion Groans - Vocal Efforts », salemaudio, https://freesound.org/s/803168/. Sert à : arrivee/hisser_03.wav, arrivee/hisser_05.wav, arrivee/hisser_06.wav
+- « Soft Sheet Metal Impacts », rosshutton, https://freesound.org/s/806647/. Sert à : histoire/braise_rebond_01.wav, histoire/braise_rebond_02.wav, histoire/braise_rebond_03.wav, histoire/braise_rebond_04.wav, histoire/braise_rebond_05.wav, histoire/braise_rebond_06.wav, histoire/braises_tole_01.wav, recit/recit_ville_tousse.wav
+- « Squeaking Metal Closet Door in Basement 1.aif », RutgerMuller, https://freesound.org/s/104367/. Sert à : histoire/ancre_grince_03.wav, histoire/ancre_grince_04.wav
+- « DOORMet_metal door rusty creak high-pitched long creaking rumbling », sabrinaaiuijijiji, https://freesound.org/s/828392/. Sert à : histoire/volet_crie_03.wav
+- « 250712_01h02 Esperaza Church bell - MKE600 », Sadiquecat, https://freesound.org/s/816273/. Sert à : histoire/cloches_effleurees_01.wav, histoire/cloches_effleurees_02.wav, histoire/ville_tinte_01.wav, recit/recit_premier_pas.wav
+- « Blowing - Dji-Mic3 », Sadiquecat, https://freesound.org/s/831946/. Sert à : histoire/bougie_soufflee_01.wav, recit/recit_derriere_la_porte.wav
+- « Cowbell multi hit », Sadiquecat, https://freesound.org/s/801800/. Sert à : histoire/cloche_felee_secouee_01.wav, histoire/cloche_felee_secouee_02.wav, histoire/cloche_felee_secouee_03.wav
+- « Dam from Pontvieux Bridge - 250607_05h36 ish Albi Pont Vieux half way », Sadiquecat, https://freesound.org/s/811347/. Sert à : histoire/mer_retombe_01.wav, recit/recit_premier_pas.wav
+- « Mumbo Jumbo 1 », Sadiquecat, https://freesound.org/s/806682/. Sert à : histoire/salle_au_matin_01.wav
+- « Mumbo Jumbo 2 », Sadiquecat, https://freesound.org/s/806688/. Sert à : histoire/salle_au_matin_01.wav
+- « Swiss cowbell 14Wx11Hcm - 7cm away », Sadiquecat, https://freesound.org/s/801793/. Sert à : histoire/cloche_felee_01.wav
+- « Swiss cowbell 14Wx11Hcm - Close rim mic », Sadiquecat, https://freesound.org/s/801796/. Sert à : histoire/cloche_felee_05.wav
+- « Swiss cowbell 14Wx11Hcm - Close rim mic 2 », Sadiquecat, https://freesound.org/s/801794/. Sert à : histoire/cloche_felee_03.wav
+- « Swiss cowbell 14Wx11Hcm - Under mic 2 », Sadiquecat, https://freesound.org/s/801797/. Sert à : histoire/cloche_felee_02.wav
+- « Swiss cowbell 14wx11hcm », Sadiquecat, https://freesound.org/s/801799/. Sert à : histoire/cloche_felee_04.wav
+- « Soft Male Vocal, Short Pained/Exhertion Groans - Vocal Efforts », salemaudio, https://freesound.org/s/803168/. Sert à : arrivee/hisser_03.wav, arrivee/hisser_05.wav, arrivee/hisser_06.wav, recit/recit_quai_compte.wav
+- « Respiracion_Fuerte_s.wav », Samusasi, https://freesound.org/s/364483/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/salle_au_matin_01.wav, histoire/escalier_dort_01.wav, recit/recit_ville_tousse.wav
 - « chain drop », satanicupsman, https://freesound.org/s/147589/. Sert à : effets/maille_01.wav, effets/maille_02.wav, effets/maille_03.wav, effets/maille_04.wav, effets/maille_05.wav, effets/maille_06.wav
 - « Arrow  Loose.wav », saturdaysoundguy, https://freesound.org/s/394185/. Sert à : effets/arc_lache_02.wav, effets/fleche_touche_02.wav
 - « Arrow Loose and Flyby », saturdaysoundguy, https://freesound.org/s/394180/. Sert à : effets/arc_lache_03.wav
 - « Longbow Release 1.wav », saturdaysoundguy, https://freesound.org/s/394178/. Sert à : effets/arc_lache_01.wav
-- « WOODFric-XY Zoom H4e_Creaks of planks_SoAM_Sound of Solid and Gaseous Pt 1_Construction site », SoAM_Sound_of_Any_Motion, https://freesound.org/s/812588/. Sert à : port/S_Astra_Bois_Corde_03.wav, port/S_Astra_Bois_Corde_04.wav, port/S_Astra_Bois_Corde_05.wav, port/S_Astra_Bois_Corde_09.wav, port/S_Astra_Bois_Corde_10.wav
+- « Human_Male_Laughing_1.wav », SilentStrikeZ, https://freesound.org/s/389640/. Sert à : histoire/rires_de_rue_en_rue_01.wav
+- « pigeon_take_off », sinewave1kHz, https://freesound.org/s/207387/. Sert à : histoire/nuee_envol_01.wav, recit/recit_premier_pas.wav
+- « CrowdWhisper.aiff », sketchygio, https://freesound.org/s/144904/. Sert à : histoire/salle_au_matin_01.wav
+- « cough1.flac », skxr, https://freesound.org/s/148225/. Sert à : histoire/salle_tousse_01.wav, recit/recit_ville_tousse.wav
+- « WOODFric-XY Zoom H4e_Creaks of planks_SoAM_Sound of Solid and Gaseous Pt 1_Construction site », SoAM_Sound_of_Any_Motion, https://freesound.org/s/812588/. Sert à : port/S_Astra_Bois_Corde_03.wav, port/S_Astra_Bois_Corde_04.wav, port/S_Astra_Bois_Corde_05.wav, port/S_Astra_Bois_Corde_09.wav, port/S_Astra_Bois_Corde_10.wav, recit/recit_quai_compte.wav
 - « Ship Bell Single Ring », Sojan, https://freesound.org/s/353233/. Sert à : port/S_Astra_Cloche_01.wav
 - « Ship Bell Two Chimes », Sojan, https://freesound.org/s/353232/. Sert à : port/S_Astra_Cloche_02.wav, port/S_Astra_Cloche_03.wav
-- « Old-Timey Saloon Sign », SoundsCoolio, https://freesound.org/s/820118/. Sert à : port/S_Astra_Bois_Corde_07.wav, port/S_Astra_Lanterne_02.wav, port/S_Astra_Lanterne_03.wav
+- « Exhale », SoundsAreGr8, https://freesound.org/s/340984/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/escalier_dort_01.wav, recit/recit_ville_tousse.wav
+- « Old-Timey Saloon Sign », SoundsCoolio, https://freesound.org/s/820118/. Sert à : port/S_Astra_Bois_Corde_07.wav, port/S_Astra_Lanterne_02.wav, port/S_Astra_Lanterne_03.wav, recit/recit_quai_compte.wav
+- « Sigh #1.MP3 », SoundsForHim, https://freesound.org/s/399642/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, recit/recit_ville_tousse.wav
+- « Sigh #2.MP3 », SoundsForHim, https://freesound.org/s/399641/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/salle_au_matin_01.wav, recit/recit_ville_tousse.wav
+- « Hailstorm in Riverdale », SoundsLikeYukon, https://freesound.org/s/819793/. Sert à : histoire/braises_tole_01.wav, recit/recit_ville_tousse.wav
 - « Wine Glass Sustained Note Bb3 », spectral9, https://freesound.org/s/256222/. Sert à : effets/bol_chante_04.wav
-- « 01-29 Footsteps, Wood, Barefoot, Running 1.wav », SpliceSound, https://freesound.org/s/369639/. Sert à : arrivee/enfants_courent_01.wav, arrivee/enfants_courent_02.wav, arrivee/enfants_courent_03.wav
+- « Tall Wine glass hits.wav », speedygonzo, https://freesound.org/s/235724/. Sert à : histoire/reponse_verre_01.wav, histoire/verres_entre_deux_coups_01.wav, recit/recit_quai_compte.wav
+- « 01-29 Footsteps, Wood, Barefoot, Running 1.wav », SpliceSound, https://freesound.org/s/369639/. Sert à : arrivee/enfants_courent_01.wav, arrivee/enfants_courent_02.wav, arrivee/enfants_courent_03.wav, histoire/pas_nu_mouille_01.wav, histoire/pas_nu_mouille_02.wav, histoire/pas_nu_mouille_03.wav, histoire/pas_nu_mouille_04.wav, histoire/pas_nu_mouille_05.wav, histoire/pas_nu_mouille_06.wav, histoire/pieds_nus_courent_01.wav, histoire/pieds_nus_courent_02.wav, recit/recit_quai_compte.wav
+- « Woman, female, coughing, sniffing.wav », SpliceSound, https://freesound.org/s/218306/. Sert à : histoire/salle_tousse_01.wav, recit/recit_ville_tousse.wav
 - « timp_superball_mallet_3.flac », spt3125, https://freesound.org/s/24800/. Sert à : effets/bol_chante_05.wav
+- « Bright Tibetan Bell Ding B Note - cleaner », steaq, https://freesound.org/s/346328/. Sert à : histoire/cloches_effleurees_01.wav, histoire/cloches_effleurees_02.wav, histoire/ville_tinte_01.wav, recit/recit_premier_pas.wav
+- « Stomp 2 », stewadosan, https://freesound.org/s/841140/. Sert à : histoire/foule_frappe_pied_01.wav, histoire/foule_frappe_pied_02.wav, histoire/foule_frappe_pied_03.wav, histoire/pas_nu_mouille_01.wav, histoire/pas_nu_mouille_02.wav, histoire/pieds_nus_courent_01.wav, histoire/pieds_nus_courent_02.wav, recit/recit_quai_compte.wav
+- « Stomp 4 », stewadosan, https://freesound.org/s/841141/. Sert à : histoire/foule_frappe_pied_01.wav, histoire/foule_frappe_pied_02.wav, histoire/foule_frappe_pied_03.wav, histoire/pas_nu_mouille_03.wav, histoire/pas_nu_mouille_04.wav, histoire/pas_nu_mouille_05.wav, histoire/pas_nu_mouille_06.wav, histoire/pieds_nus_courent_01.wav, histoire/pieds_nus_courent_02.wav, recit/recit_quai_compte.wav
 - « floorboards creaking », stondi, https://freesound.org/s/248258/. Sert à : effets/bois_tord_04.wav
-- « paving_17c_boots_run.wav », sturmankin, https://freesound.org/s/273116/. Sert à : port/S_Astra_Pas_Pierre_01.wav, port/S_Astra_Pas_Pierre_02.wav, port/S_Astra_Pas_Pierre_03.wav, port/S_Astra_Pas_Pierre_04.wav, port/S_Astra_Pas_Pierre_05.wav, port/S_Astra_Pas_Pierre_06.wav, port/S_Astra_Pas_Pierre_07.wav, port/S_Astra_Pas_Pierre_08.wav, port/S_Astra_Pas_Pierre_09.wav, port/S_Astra_Pas_Pierre_10.wav, port/S_Astra_Pas_Pierre_11.wav, port/S_Astra_Pas_Pierre_12.wav, port/S_Astra_Reception_Pierre_01.wav, port/S_Astra_Reception_Pierre_02.wav, port/S_Astra_Reception_Pierre_03.wav
+- « paving_17c_boots_run.wav », sturmankin, https://freesound.org/s/273116/. Sert à : port/S_Astra_Pas_Pierre_01.wav, port/S_Astra_Pas_Pierre_02.wav, port/S_Astra_Pas_Pierre_03.wav, port/S_Astra_Pas_Pierre_04.wav, port/S_Astra_Pas_Pierre_05.wav, port/S_Astra_Pas_Pierre_06.wav, port/S_Astra_Pas_Pierre_07.wav, port/S_Astra_Pas_Pierre_08.wav, port/S_Astra_Pas_Pierre_09.wav, port/S_Astra_Pas_Pierre_10.wav, port/S_Astra_Pas_Pierre_11.wav, port/S_Astra_Pas_Pierre_12.wav, port/S_Astra_Reception_Pierre_01.wav, port/S_Astra_Reception_Pierre_02.wav, port/S_Astra_Reception_Pierre_03.wav, recit/recit_halmyre.wav
 - « soil_17c_boots_run.wav », sturmankin, https://freesound.org/s/278930/. Sert à : port/S_Astra_Reception_Terre_03.wav
 - « wood_10c_startassneakers_run.wav », sturmankin, https://freesound.org/s/273407/. Sert à : arrivee/enfants_courent_01.wav, arrivee/enfants_courent_02.wav, arrivee/enfants_courent_03.wav
 - « wood_17c_boots_run.wav », sturmankin, https://freesound.org/s/273399/. Sert à : port/S_Astra_Pas_Bois_01.wav, port/S_Astra_Pas_Bois_02.wav, port/S_Astra_Pas_Bois_03.wav, port/S_Astra_Pas_Bois_04.wav, port/S_Astra_Pas_Bois_05.wav, port/S_Astra_Pas_Bois_06.wav, port/S_Astra_Pas_Bois_07.wav, port/S_Astra_Pas_Bois_08.wav, port/S_Astra_Pas_Bois_09.wav, port/S_Astra_Pas_Bois_10.wav, port/S_Astra_Pas_Bois_11.wav, port/S_Astra_Pas_Bois_12.wav, port/S_Astra_Reception_Bois_01.wav, port/S_Astra_Reception_Bois_02.wav, port/S_Astra_Reception_Bois_03.wav
-- « strenuous_grunts », takareads, https://freesound.org/s/841313/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_02.wav, arrivee/hisser_04.wav, arrivee/hisser_05.wav
-- « Guy - frustrated.wav », TheAtomicBrain, https://freesound.org/s/238820/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_02.wav, arrivee/hisser_03.wav, arrivee/hisser_04.wav
+- « Singing bowl », SuzyFox, https://freesound.org/s/280206/. Sert à : histoire/cloches_effleurees_01.wav, histoire/cloches_effleurees_02.wav, histoire/ville_tinte_01.wav, recit/recit_premier_pas.wav
+- « strenuous_grunts », takareads, https://freesound.org/s/841313/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_02.wav, arrivee/hisser_04.wav, arrivee/hisser_05.wav, recit/recit_quai_compte.wav
+- « Male sick cough », tgfcoder, https://freesound.org/s/146873/. Sert à : histoire/salle_tousse_01.wav, recit/recit_ville_tousse.wav
+- « Sigh1.wav », tgfcoder, https://freesound.org/s/146769/. Sert à : histoire/orea_inspire_01.wav, histoire/orea_expire_01.wav, histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/salle_au_matin_01.wav, histoire/escalier_dort_01.wav, histoire/titans_s_appuient_01.wav, recit/recit_deux_titans.wav, recit/recit_ville_tousse.wav
+- « Guy - frustrated.wav », TheAtomicBrain, https://freesound.org/s/238820/. Sert à : arrivee/hisser_01.wav, arrivee/hisser_02.wav, arrivee/hisser_03.wav, arrivee/hisser_04.wav, recit/recit_quai_compte.wav
 - « Large creaky door », Throndronis, https://freesound.org/s/799523/. Sert à : port/S_Astra_Bois_Corde_08.wav
+- « Blowing Out Candle_bigger breath.wav », tlcolbe, https://freesound.org/s/406645/. Sert à : histoire/bougie_soufflee_03.wav
+- « Blowing Out Candle_harsh.wav », tlcolbe, https://freesound.org/s/406643/. Sert à : histoire/bougie_soufflee_02.wav
+- « Tea Cups Clinking_hearty.wav », tlcolbe, https://freesound.org/s/406719/. Sert à : histoire/tasses_ensemble_01.wav, recit/recit_deux_titans.wav
+- « Tea Cups Clinking_loud.wav », tlcolbe, https://freesound.org/s/406718/. Sert à : histoire/tasses_ensemble_01.wav, recit/recit_deux_titans.wav
+- « Tea Cups Clinking_medium.wav », tlcolbe, https://freesound.org/s/406717/. Sert à : histoire/tasses_ensemble_01.wav, recit/recit_deux_titans.wav
+- « Tea Cups Clinking_quiet and soft.wav », tlcolbe, https://freesound.org/s/406716/. Sert à : histoire/tasses_ensemble_01.wav, recit/recit_deux_titans.wav
+- « Bird Wings.aif », TOC1, https://freesound.org/s/120107/. Sert à : histoire/nuee_envol_01.wav, recit/recit_premier_pas.wav
+- « AbandonedFacilityBreathing.mp3 », Topschool, https://freesound.org/s/360424/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/salle_au_matin_01.wav, recit/recit_ville_tousse.wav
+- « Inhalacion.wav », Trancox, https://freesound.org/s/391910/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/salle_au_matin_01.wav, recit/recit_ville_tousse.wav
 - « Wine Glasses », Ultra-Edward, https://freesound.org/s/799584/. Sert à : haltes/verre_bref_01.wav, haltes/verre_bref_02.wav, haltes/verre_bref_03.wav, haltes/verre_bref_04.wav, haltes/verre_bref_05.wav, haltes/verre_bref_06.wav
+- « breathing.wav », Unstoppable0, https://freesound.org/s/361869/. Sert à : histoire/cindre_inspire_01.wav, histoire/cindre_inspire_02.wav, histoire/cindre_inspire_03.wav, histoire/cindre_expire_01.wav, histoire/cindre_expire_02.wav, histoire/cindre_expire_03.wav, histoire/souvenirs_respirent_01.wav, histoire/souffles_derriere_porte_01.wav, histoire/foule_se_tait_01.wav, histoire/escalier_dort_01.wav, histoire/cindre_inspiration_longue_01.wav, recit/recit_deux_titans.wav, recit/recit_derriere_la_porte.wav, recit/recit_ville_tousse.wav
+- « Hail Shower », Urkki69, https://freesound.org/s/822760/. Sert à : histoire/braises_tole_01.wav, recit/recit_ville_tousse.wav
 - « TubeSqueak03_NTG3.wav », uwesoundboiz, https://freesound.org/s/109825/. Sert à : port/S_Astra_Lanterne_07.wav
 - « TubeSqueak04_NTG3.wav », uwesoundboiz, https://freesound.org/s/109826/. Sert à : port/S_Astra_Lanterne_08.wav
 - « Anvil : Anvil_Hit1_v1_rr1_Mid », Versilian Studios et contributeurs, https://github.com/sgossner/VCSL/tree/7f9e4b50cf48d03092cbcb8091c77bc67cd81409. Sert à : forge/enclume_doux_01.wav
@@ -226,38 +361,49 @@ Ceux du dossier originaux sont tels que leurs auteurs les ont publiés.
 - « Anvil : Anvil_Hit3_v2_rr1_Mid », Versilian Studios et contributeurs, https://github.com/sgossner/VCSL/tree/7f9e4b50cf48d03092cbcb8091c77bc67cd81409. Sert à : forge/enclume_moyen_03.wav
 - « Anvil : Anvil_Hit3_v3_rr1_Mid », Versilian Studios et contributeurs, https://github.com/sgossner/VCSL/tree/7f9e4b50cf48d03092cbcb8091c77bc67cd81409. Sert à : forge/enclume_fort_03.wav
 - « Instrument_gong_soft.aif », vrodge, https://freesound.org/s/119545/. Sert à : effets/bronze_01.wav
-- « Glass - Cheers Cristal », Vrymaa, https://freesound.org/s/797577/. Sert à : haltes/verre_01.wav, haltes/verre_02.wav, haltes/verre_03.wav, haltes/verre_04.wav, haltes/verre_05.wav, haltes/verre_06.wav
+- « Barrel rolling - Havoc Bazaar », Vrymaa, https://freesound.org/s/810894/. Sert à : histoire/ballon_roule_mur_01.wav, recit/recit_cour_ecole.wav
+- « Chair or Wood - Dragged on the floor », Vrymaa, https://freesound.org/s/802694/. Sert à : histoire/chaise_recule_01.wav, histoire/chaise_recule_02.wav, histoire/chaise_recule_03.wav, histoire/chaise_recule_04.wav, histoire/chaise_recule_05.wav, histoire/chaise_recule_06.wav, histoire/salle_se_leve_01.wav
+- « Glass - Cheers Cristal », Vrymaa, https://freesound.org/s/797577/. Sert à : haltes/verre_01.wav, haltes/verre_02.wav, haltes/verre_03.wav, haltes/verre_04.wav, haltes/verre_05.wav, haltes/verre_06.wav, histoire/verres_entre_deux_coups_01.wav, recit/recit_quai_compte.wav
+- « Glass Harp - Singing Vibration », Vrymaa, https://freesound.org/s/797583/. Sert à : histoire/verre_vibre_01.wav, histoire/verre_vibre_02.wav, histoire/verre_vibre_03.wav, histoire/verre_vibre_04.wav, histoire/verre_vibre_05.wav, histoire/verre_vibre_06.wav, histoire/verre_vibre_07.wav, histoire/verres_entre_deux_coups_01.wav, recit/recit_quai_compte.wav
 - « Harness Armour straps - Baldric or military equipment », Vrymaa, https://freesound.org/s/805470/. Sert à : port/S_Astra_Pas_Armure_01.wav, port/S_Astra_Pas_Armure_02.wav, port/S_Astra_Pas_Armure_03.wav, port/S_Astra_Pas_Armure_04.wav, port/S_Astra_Pas_Armure_05.wav, port/S_Astra_Pas_Armure_06.wav, port/S_Astra_Pas_Armure_07.wav, port/S_Astra_Pas_Armure_08.wav, port/S_Astra_Pas_Armure_09.wav, port/S_Astra_Pas_Armure_10.wav
+- « Stone - Gritty scraping 01 », Vrymaa, https://freesound.org/s/802689/. Sert à : histoire/siege_pierre_racle_01.wav, histoire/siege_pierre_debut_01.wav, histoire/siege_pierre_boucle_01.wav, recit/recit_sept_sieges.wav
+- « Stone heavy - Scraping concrete », Vrymaa, https://freesound.org/s/802691/. Sert à : histoire/siege_pierre_racle_01.wav, histoire/siege_pierre_debut_01.wav, histoire/siege_pierre_boucle_01.wav, histoire/siege_pierre_fin_01.wav, histoire/cindre_toux_01.wav, histoire/cindre_toux_02.wav, histoire/cindre_toux_03.wav, histoire/titans_s_appuient_01.wav, recit/recit_deux_titans.wav, recit/recit_sept_sieges.wav
+- « Stone muted - Scraping with grass », Vrymaa, https://freesound.org/s/802692/. Sert à : histoire/siege_pierre_racle_01.wav, histoire/siege_pierre_boucle_01.wav, recit/recit_sept_sieges.wav
 - « The creaking of pine trees in the wind », Walking.With.Microphones, https://freesound.org/s/798280/. Sert à : craquements/arbre_02.wav, craquements/arbre_03.wav
+- « female deep breathing.aif », Walter_Odington, https://freesound.org/s/18631/. Sert à : histoire/escalier_dort_01.wav
 - « Running », WarcakeStudios, https://freesound.org/s/173596/. Sert à : port/S_Astra_Pas_Mouille_01.wav, port/S_Astra_Pas_Mouille_02.wav, port/S_Astra_Pas_Mouille_03.wav, port/S_Astra_Pas_Mouille_04.wav, port/S_Astra_Pas_Mouille_05.wav, port/S_Astra_Pas_Mouille_06.wav, port/S_Astra_Pas_Mouille_07.wav, port/S_Astra_Pas_Mouille_08.wav, port/S_Astra_Pas_Mouille_09.wav, port/S_Astra_Pas_Mouille_10.wav
+- « glass panels vibrating », wifienabledsandwich, https://freesound.org/s/831672/. Sert à : histoire/vitres_tremblent_01.wav, histoire/ville_tinte_01.wav, recit/recit_premier_pas.wav
 - « ahaha.wav », yacou, https://freesound.org/s/36938/. Sert à : arrivee/enfants_rires_04.wav, arrivee/enfants_rires_05.wav, arrivee/enfants_rires_06.wav
+- « Male breathing », zogmachine, https://freesound.org/s/202606/. Sert à : histoire/souvenirs_respirent_01.wav, histoire/foule_se_tait_01.wav, histoire/salle_au_matin_01.wav, histoire/escalier_dort_01.wav, recit/recit_ville_tousse.wav
 
 ## Crédit de courtoisie, domaine public (Public Domain Mark 1.0)
 
 - « Midnight at the canoe pontoon », abyssence, https://archive.org/details/aporee_40403_46142. Sert à : port/S_Astra_Amarre_01.wav, port/S_Astra_Amarre_02.wav, port/S_Astra_Amarre_03.wav, port/S_Astra_Amarre_04.wav, port/S_Astra_Amarre_05.wav, port/S_Astra_Amarre_06.wav, port/S_Astra_Amarre_07.wav, port/S_Astra_Amarre_08.wav
 - « Grybeliai, Lithuania, singing tree(study) », alas23/sala, https://archive.org/details/aporee_47540_54018. Sert à : scenes/masse_gemit_03.wav
-- « Utena, Lithuania, breathing singing tree », alas23/sala, https://archive.org/details/aporee_54877_62741. Sert à : scenes/masse_gemit_01.wav, scenes/masse_gemit_02.wav
+- « Kissamos, Crete, breathing sea », alas23/sala, https://archive.org/details/aporee_44451_50540. Sert à : histoire/halmyre_inspire_01.wav, histoire/halmyre_inspire_02.wav, recit/recit_halmyre.wav
+- « Utena, Lithuania, breathing singing tree », alas23/sala, https://archive.org/details/aporee_54877_62741. Sert à : histoire/titans_s_appuient_01.wav, recit/recit_premier_pas.wav, recit/recit_quai_compte.wav, scenes/masse_gemit_01.wav, scenes/masse_gemit_02.wav
 - « Utena, Lithuania, rain sewer well », alas23/sala, https://archive.org/details/aporee_55095_62977. Sert à : ambiances/grotte_gouttes_02.wav
 - « Utena, Lithuania, sound of ice on frozen lake », alas23/sala, https://archive.org/details/aporee_51771_59136. Sert à : scenes/masse_gemit_04.wav
 - « Zakopane, Poland, Siklawica waterfall », alas23/sala, https://archive.org/details/aporee_70170_81768. Sert à : scenes/cascade_loin_02.wav
 - « aspen tree, Vyzuonos, Lithuania », alas23/sala, https://archive.org/details/aporee_46337_52637. Sert à : ambiances/feuillages_02.wav
 - « Jetty in Harbour, Sjøgata 41, 9008 Tromsø / Romsa, North Norway / Sápmi - Creaking Jetty », anguscarlyle, https://archive.org/details/aporee_64136_73985. Sert à : port/S_Astra_Bois_Corde_02.wav, port/S_Astra_Bois_Corde_06.wav, port/S_Astra_Amarre_08.wav
 - « Tromsø / Romsa Harbour, North Norway / Sápmi - Pontoon Creaking », anguscarlyle, https://archive.org/details/aporee_65563_75724. Sert à : port/S_Astra_Amarre_01.wav, port/S_Astra_Amarre_02.wav, port/S_Astra_Amarre_03.wav, port/S_Astra_Amarre_04.wav, port/S_Astra_Amarre_05.wav, port/S_Astra_Amarre_06.wav, port/S_Astra_Amarre_07.wav
+- « Kapellenweg 11, 83730 Fischbachau, Deutschland - das Knistern der Opferkerzen - das Plätschern des Weihwassers / the crackling of the sacrificial candles - Small Soundwalk », Beat Oettinger, https://archive.org/details/aporee_51459_58716. Sert à : histoire/meches_brulent_01.wav, recit/recit_quai_compte.wav
 - « Unnamed Road, 5296 Kostanjevica na Krasu, Slovenia - Droplest in a cave », Bojan Marusic, https://archive.org/details/aporee_51905_59274. Sert à : ambiances/grotte_gouttes_01.wav
-- « Pont des Demoiselles, Toulouse, France - Hearth », c.ruetsch, https://archive.org/details/aporee_22213_25786. Sert à : scenes/coeur_battement_01.wav, scenes/coeur_battement_02.wav, scenes/coeur_battement_03.wav, scenes/coeur_suite_01.wav
+- « Pont des Demoiselles, Toulouse, France - Hearth », c.ruetsch, https://archive.org/details/aporee_22213_25786. Sert à : histoire/battement_velours_01.wav, histoire/battement_velours_02.wav, scenes/coeur_battement_01.wav, scenes/coeur_battement_02.wav, scenes/coeur_battement_03.wav, scenes/coeur_suite_01.wav
 - « CISTERN R. do Castelo 18, 7330 Marvão, Portugal - Cistern », Carlos Santos, https://archive.org/details/aporee_44865_50983. Sert à : haltes/goutte_citerne_01.wav, haltes/goutte_citerne_02.wav, haltes/goutte_citerne_03.wav, haltes/goutte_citerne_04.wav, haltes/rire_puits_01.wav, haltes/rire_puits_02.wav, haltes/rire_puits_03.wav, haltes/reponse_citerne_01.wav
 - « Campo de Geres, Portugal - Stream - Stream - Campo Geres », Carlos Santos, https://archive.org/details/aporee_41612_47444. Sert à : ambiances/eau_ruisseau.wav
 - « Burning Laurel Leaves, Bredenbury, Herefordshire, UK - Bonfire », david.j.pitt, https://archive.org/details/aporee_52843_60375. Sert à : ambiances/feu_grand.wav
 - « Troon, Camborne, Cornwall TR14, UK - Howling Wind », djake, https://archive.org/details/aporee_30717_35328. Sert à : ambiances/vent_hurlant.wav
-- « CWR7+C2 Lone Pine, CA, USA - Aspen and Cottonwood Trees Blowing in Wind », dlee, https://archive.org/details/aporee_58287_66859. Sert à : ambiances/feuillages_01.wav
-- « Piazza delle Vettovaglie, 56126 Pisa PI, Italien - Piazza delle Vettovaglie (22:00) », Dorian Grosch, https://archive.org/details/aporee_41452_47282. Sert à : arrivee/foule_fete_01.wav
+- « CWR7+C2 Lone Pine, CA, USA - Aspen and Cottonwood Trees Blowing in Wind », dlee, https://archive.org/details/aporee_58287_66859. Sert à : ambiances/feuillages_01.wav, recit/recit_cour_ecole.wav
+- « Piazza delle Vettovaglie, 56126 Pisa PI, Italien - Piazza delle Vettovaglie (22:00) », Dorian Grosch, https://archive.org/details/aporee_41452_47282. Sert à : arrivee/foule_fete_01.wav, histoire/rire_fond_coque_01.wav
 - « Anvil - Lokomo 125 kg - Hammer on 3mm steel 1 time v2 », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/enclume_nue_04.wav
 - « Anvil - Lokomo A 100 kg - Forging extremely hot steel 4 times », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/marteau_blanc_01.wav, forge/marteau_blanc_02.wav, forge/marteau_blanc_03.wav, forge/marteau_blanc_04.wav
 - « Anvil - Lokomo A 100 kg - Forging hot steel 4 times », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/marteau_rouge_01.wav, forge/marteau_rouge_02.wav, forge/marteau_rouge_03.wav, forge/marteau_rouge_04.wav
 - « Anvil - Lokomo A 100 kg - Forging very hot steel 4 times », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/marteau_jaune_01.wav, forge/marteau_jaune_02.wav, forge/marteau_jaune_03.wav, forge/marteau_jaune_04.wav
 - « Anvil - Lokomo A 100 kg - Hammer on back 1 time », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/enclume_nue_01.wav
 - « Chain pulley 750kg - Pulled up and down 4 », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/palan_01.wav, forge/palan_02.wav, forge/palan_03.wav, forge/palan_04.wav, forge/palan_05.wav, forge/palan_06.wav
-- « Forge - Adding coal », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/charbon_01.wav
+- « Forge - Adding coal », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/charbon_01.wav, histoire/cindre_expire_01.wav, histoire/cindre_expire_02.wav, histoire/cindre_expire_03.wav, histoire/cindre_toux_01.wav, histoire/cindre_toux_02.wav, histoire/cindre_toux_03.wav, recit/recit_deux_titans.wav
 - « Forge - Coal burning », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/foyer_forge_01.wav
 - « Leg vise - Turn fast », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/etau_01.wav
 - « Leg vise - Turn slow », Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries), https://archive.org/details/sow-blacksmith-ed1. Sert à : forge/etau_02.wav
@@ -268,27 +414,34 @@ Ceux du dossier originaux sont tels que leurs auteurs les ont publiés.
 - « Sveio, Norwegen - Norway, Sveio, stone quarry », Frank Schulte, https://archive.org/details/aporee_14776_17234. Sert à : effets/roche_casse_07.wav, effets/roche_casse_08.wav
 - « rue d'Erlangen, 35700 Rennes, France - Enfants dans la cour de l'école des Gantelles », geraldinelassalle, https://archive.org/details/aporee_59518_68332. Sert à : arrivee/enfants_cris_02.wav, arrivee/enfants_cris_03.wav, arrivee/enfants_cris_04.wav, arrivee/enfants_courent_01.wav, arrivee/enfants_courent_02.wav, arrivee/enfants_courent_03.wav, arrivee/enfants_cri_bref_01.wav, arrivee/enfants_cri_bref_02.wav, arrivee/enfants_cri_bref_03.wav
 - « Muhlenberg College Hillel, 2400 West Chew Street, Allentown, PA 18104, USA - Inside the Liberty Street Tavern », Humberto Garcia, https://archive.org/details/aporee_26430_30520. Sert à : ambiances/foule_taverne.wav
+- « Royan, France - Rock breathing like an asleep dragon [Royan] », ironsloth, https://archive.org/details/aporee_28417_32754. Sert à : histoire/cindre_inspire_01.wav, histoire/cindre_inspire_02.wav, histoire/cindre_inspire_03.wav, histoire/cindre_expire_01.wav, histoire/cindre_expire_02.wav, histoire/cindre_expire_03.wav, histoire/cindre_inspiration_longue_01.wav, recit/recit_deux_titans.wav
 - « 16 Rue Sainte-Catherine, 42000 Saint-Étienne, France - Grand'église Le bourdon - volée », Jean-François CAVRO, https://archive.org/details/aporee_59437_68217. Sert à : scenes/bourdon_01.wav
+- « 400 Rue Jules Marmottan, 62700 Bruay-la-Buissière, France - Bruay-la-Buissière - École Jules Ferry - La cloche manuelle et la récréation », Jean-François CAVRO, https://archive.org/details/aporee_58797_67462. Sert à : histoire/ecole_loin_01.wav, recit/recit_cour_ecole.wav
 - « WPF4+F2 Escalles, France - Plage de Cap Blanc-Nez », Jean-François CAVRO, https://archive.org/details/aporee_60137_69073. Sert à : haltes/mouettes_ressac_01.wav
 - « Buis-les-Baronnies, Auvergne-Rhône-Alpes, Frankrijk - Crickets at night near Le Derboux », Jillis Molenaar, https://archive.org/details/aporee_70552_82256. Sert à : ambiances/insectes_01.wav
+- « Clermont-Ferrand, Auvergne-Rhône-Alpes, Frankrijk - ClermontF_NotreDame de L Assomption_Mass_Organ_Silence_Binaural », Jillis Molenaar, https://archive.org/details/aporee_70974_82767. Sert à : histoire/souffles_derriere_porte_01.wav, histoire/foule_se_tait_01.wav, histoire/salle_au_matin_01.wav, recit/recit_derriere_la_porte.wav, recit/recit_ville_tousse.wav
 - « 1 Parking Poste de Secours, 19380 Albussac, France - Albussac grande cascade_ », kaoss012, https://archive.org/details/aporee_61406_70626. Sert à : scenes/cascade_pres_01.wav, scenes/cascade_loin_01.wav
 - « Aarau, Laurenztorgasse, Night before Maienzug, Schweiz - Party atmosphere Aarau », LIGNA, https://archive.org/details/aporee_32570_37448. Sert à : arrivee/foule_fete_02.wav
+- « Dluga 88, 63-100 Zbrudzewo, Poland - bunch of birds », maciej janasik, https://archive.org/details/aporee_66904_77412. Sert à : histoire/nuee_envol_01.wav, recit/recit_premier_pas.wav
 - « Orzechowo, at the beach - rocks and pebbles », maciej janasik, https://archive.org/details/aporee_29474_33918. Sert à : effets/gravier_01.wav, effets/gravier_02.wav, effets/gravier_03.wav, effets/gravier_04.wav
 - « Rome, Janiculum - cannon fire at Gianicolo hill », maciej janasik, https://archive.org/details/aporee_24933_28927. Sert à : effets/grave_02.wav
 - « Vytauto pr. 23, Kaunas, Lithuania - Dry leaves rustling along pavement », Marius Paulikas, https://archive.org/details/aporee_53005_60573. Sert à : scenes/rafale_feuilles_01.wav, scenes/rafale_feuilles_02.wav, scenes/rafale_feuilles_03.wav
-- « Langel, Köln, Deutschland - Fällung einer Pappel / Cut down of a poplar », Matthes, https://archive.org/details/aporee_21933_25483. Sert à : effets/grave_03.wav
+- « Langel, Köln, Deutschland - Fällung einer Pappel / Cut down of a poplar », Matthes, https://archive.org/details/aporee_21933_25483. Sert à : effets/grave_03.wav, recit/recit_premier_pas.wav, recit/recit_quai_compte.wav
 - « Opava, Czech Republic - Walking Stick Piece for John Cage in Opava », milos, https://archive.org/details/aporee_14739_17195. Sert à : scenes/baton_pierre_01.wav, scenes/baton_pierre_02.wav, scenes/baton_pierre_03.wav, scenes/baton_pierre_04.wav
 - « Gdynia, Pomeranian Voivodeship, Poland - Orlowo Pier night », Milos Vojtěchovsky, https://archive.org/details/aporee_73483_85886. Sert à : port/S_Astra_Ressac_Quai.wav
 - « Bunkilleen, Co. Leitrim, Ireland - The Sunken Hum Broadcast 161 - Becky's Sizzling Campfire - 10 June 2013 », Natalia Beylis, https://archive.org/details/aporee_18263_21216. Sert à : ambiances/feu_camp.wav
+- « Unnamed Road, Isle of Islay PA48 7UB, UK - Islay blow hole », Peter Annear, https://archive.org/details/aporee_40277_45995. Sert à : histoire/orea_inspire_01.wav, histoire/orea_inspire_02.wav, histoire/orea_inspire_03.wav, histoire/orea_expire_01.wav, histoire/orea_expire_02.wav, histoire/orea_expire_03.wav, histoire/cindre_inspire_01.wav, histoire/cindre_inspire_02.wav, histoire/cindre_inspire_03.wav, histoire/cindre_expire_01.wav, histoire/cindre_expire_02.wav, histoire/cindre_expire_03.wav, histoire/halmyre_expire_01.wav, histoire/halmyre_expire_02.wav, histoire/cindre_inspiration_longue_01.wav, histoire/titans_s_appuient_01.wav, histoire/mer_retombe_01.wav, recit/recit_premier_pas.wav, recit/recit_deux_titans.wav, recit/recit_halmyre.wav
+- « Starlings in an oak tree, Spreewald village atmosphere, Leiper Dorfstraße 43, 03222 Lübbenau/Spreewald, Germany - Starlings in an oak tree, quiet village, suddenly they leave », Peter Cusack, https://archive.org/details/aporee_58066_66568. Sert à : histoire/nuee_envol_01.wav, recit/recit_premier_pas.wav
 - « aspen, Šturmovci, Slovenia - slow steps », Petra Kapš, https://archive.org/details/aporee_14926_17397. Sert à : scenes/pas_feuilles_01.wav, scenes/pas_feuilles_02.wav, scenes/pas_feuilles_03.wav
-- « Klondike Park Lake Ice Booms, Augusta, Missouri, USA - Ice Booms », Pierrot Desperes, https://archive.org/details/aporee_51900_59267. Sert à : scenes/masse_gemit_05.wav, scenes/masse_gemit_06.wav
+- « Klondike Park Lake Ice Booms, Augusta, Missouri, USA - Ice Booms », Pierrot Desperes, https://archive.org/details/aporee_51900_59267. Sert à : histoire/titans_s_appuient_01.wav, recit/recit_premier_pas.wav, recit/recit_quai_compte.wav, scenes/masse_gemit_05.wav, scenes/masse_gemit_06.wav
 - « Colonel's House (fireplace), Kłodzko, Poland - 945 fireplace close-up (hiss) », Piotrek Zyla, https://archive.org/details/aporee_60408_69386. Sert à : port/S_Astra_Foyer.wav
 - « Dekerta 2, Kraków, Poland - (834 AB) Night crickets only », Piotrek Zyla, https://archive.org/details/aporee_51783_62256. Sert à : ambiances/insectes_02.wav
 - « Targoszów, Poland - (878) Mountain brook », Piotrek Zyla, https://archive.org/details/aporee_55335_63233. Sert à : ambiances/eau_canal.wav
-- « Dalyan Belediyesi, 48600 Dalyan/Ortaca/Muğla Province, Turkey - Dalyan market chatter », RorySmith, https://archive.org/details/aporee_32850_37750. Sert à : ambiances/foule_marche_01.wav
+- « Bourg-l'Évêque - La Touche - Moulin du Comte, Rennes, France - Ecluse du canal », ronanmancec, https://archive.org/details/aporee_28970_33359. Sert à : histoire/mer_retombe_01.wav, recit/recit_premier_pas.wav
+- « Dalyan Belediyesi, 48600 Dalyan/Ortaca/Muğla Province, Turkey - Dalyan market chatter », RorySmith, https://archive.org/details/aporee_32850_37750. Sert à : ambiances/foule_marche_01.wav, recit/recit_ville_tousse.wav
 - « La Cancha, Cochabamba, Bolivia - La Cancha mercado / La Cancha market », RorySmith, https://archive.org/details/aporee_36223_41553. Sert à : ambiances/foule_marche_02.wav
-- « 210 Prom. Louis Vaille dit le Mouton, 34200 Sète, France - Ressac de l'eau », xenoportique, https://archive.org/details/aporee_65316_75435. Sert à : port/S_Astra_Ressac_Ponton.wav
-- « Ploumanach, France - Heavy wind into trees branchs », Yponomeutaneko, https://archive.org/details/aporee_34703_39899. Sert à : ambiances/vent_cimes.wav
+- « 210 Prom. Louis Vaille dit le Mouton, 34200 Sète, France - Ressac de l'eau », xenoportique, https://archive.org/details/aporee_65316_75435. Sert à : port/S_Astra_Ressac_Ponton.wav, recit/recit_premier_pas.wav, recit/recit_quai_compte.wav
+- « Ploumanach, France - Heavy wind into trees branchs », Yponomeutaneko, https://archive.org/details/aporee_34703_39899. Sert à : ambiances/vent_cimes.wav, recit/recit_deux_titans.wav, recit/recit_sept_sieges.wav, recit/recit_derriere_la_porte.wav
 
 ## Crédit de courtoisie, permission écrite de l'université de l'Iowa : usage libre dans tout projet
 
@@ -299,6 +452,7 @@ Ceux du dossier originaux sont tels que leurs auteurs les ont publiés.
 
 ## Crédit de courtoisie, domaine public des États-Unis (National Park Service)
 
+- « Orage de montagne, camp Sunrise, 44 minutes », Jacob Job (Colorado State University et NPS), https://www.nps.gov/romo/learn/photosmultimedia/sounds-ambient-soundscapes.htm. Sert à : histoire/tonnerre_devant_01.wav, histoire/tonnerre_devant_02.wav, histoire/cindre_toux_01.wav, histoire/cindre_toux_02.wav, histoire/cindre_toux_03.wav, histoire/cindre_quinte_rue_01.wav, histoire/cindre_quinte_rue_02.wav, recit/recit_deux_titans.wav, recit/recit_sept_sieges.wav, recit/recit_ville_tousse.wav
 - « Bison (bellow) », NPS/Shan Burson, https://www.nps.gov/yell/learn/photosmultimedia/sounds-bison.htm. Sert à : scenes/souffle_geant_01.wav, scenes/souffle_geant_02.wav, scenes/souffle_geant_03.wav, scenes/souffle_geant_04.wav, scenes/souffle_geant_05.wav
 
 ## Enregistrements d'origine (dossier originaux)

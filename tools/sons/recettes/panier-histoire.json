@@ -1,0 +1,86 @@
+[
+ {
+  "besoin": "souffle_siffle",
+  "objet": "aporee_28417_32754"
+ },
+ {
+  "besoin": "souffle_siffle",
+  "objet": "aporee_40277_45995"
+ },
+ {
+  "besoin": "souffle_siffle",
+  "objet": "aporee_42532_48511"
+ },
+ {
+  "besoin": "souffle_titan",
+  "objet": "aporee_44451_50540"
+ },
+ {
+  "besoin": "souffle_titan",
+  "objet": "aporee_47808_54326"
+ },
+ {
+  "besoin": "nuee",
+  "objet": "aporee_58066_66568"
+ },
+ {
+  "besoin": "nuee",
+  "objet": "aporee_66904_77412"
+ },
+ {
+  "besoin": "nuee",
+  "objet": "aporee_16766_19508"
+ },
+ {
+  "besoin": "nuee",
+  "objet": "aporee_31111_35775"
+ },
+ {
+  "besoin": "nuee",
+  "objet": "aporee_17476_20353"
+ },
+ {
+  "besoin": "nuee",
+  "objet": "aporee_73261_85584"
+ },
+ {
+  "besoin": "cloche_ecole",
+  "objet": "aporee_58433_67051"
+ },
+ {
+  "besoin": "cloche_ecole",
+  "objet": "aporee_58797_67462"
+ },
+ {
+  "besoin": "cloche_ecole",
+  "objet": "aporee_58992_67695"
+ },
+ {
+  "besoin": "meches",
+  "objet": "aporee_51459_58716"
+ },
+ {
+  "besoin": "chaises",
+  "objet": "aporee_74118_86710"
+ },
+ {
+  "besoin": "metal_grince",
+  "objet": "aporee_64545_74489"
+ },
+ {
+  "besoin": "vitre",
+  "objet": "aporee_16345_18950"
+ },
+ {
+  "besoin": "mer_retombe",
+  "objet": "aporee_28970_33359"
+ },
+ {
+  "besoin": "mer_retombe",
+  "objet": "aporee_59214_67951"
+ },
+ {
+  "besoin": "foule_silence",
+  "objet": "aporee_70974_82767"
+ }
+]
