@@ -1,6 +1,7 @@
 """Les cinq haltes de la route d'Oréa : ce qu'on entend autour de chaque héros, et ce qui répond au pas du Titan.
 
-Toutes vivent sur l'horloge de la musique du choix : douze pas de huit secondes, et la boucle se referme sans couture. Rien n'y
+Toutes vivent sur l'horloge de la musique du choix : douze pas de huit secondes, le premier une seconde après le début, et la boucle se
+referme sans couture. Rien n'y
 souffle sans arrêt : chaque lieu a son silence, trois ou quatre choses rares, et une seule chose qui répond au pas.
 
 Ce qui répond est accordé : le bois d'un flotteur, un caillou, une goutte, un verre tombent sur ré, mi, sol ou la. Ces quatre notes vont avec
@@ -22,19 +23,20 @@ from ..moteur.base import SR, filtre, filtrer
 from ..moteur.mixage import limiter
 from ..partition import DESCEND, MONTE, PLAT, SOUFFLET
 from ..scene import Scene, charger, fort
+from .choix import PIED
 from .matiere import charnu, le_pas, le_pas_dorea, melanger, normer, son
 from .outils import Cadre
 
 PAS, TOURS = 8.0, 12
 DUREE, TRAINE = PAS * TOURS, 12.0
-PIEDS = tuple(PAS * k for k in range(TOURS))
+PIEDS = tuple(PIED + PAS * k for k in range(TOURS))      # les mêmes que dans la musique : une note, puis le pied dans le blanc
 
 # Les huit verres de la table, du plus proche au plus lointain. Le deuxième ne tinte jamais.
 VERRES = (587.33, None, 783.99, 659.26, 880.00, 1046.50, 987.77, 1174.66)
 MUET = 2
-AU_DESSUS = 48.0          # aux Éboulis, le pied de ce pas-là passe juste au-dessus
-RIRE = 61.3               # aux Puits, cinq secondes après le huitième pas
-CORNE = 66.0              # au Col, une corne répond de très loin
+AU_DESSUS = PIEDS[6]        # aux Éboulis, le pied de ce pas-là passe juste au-dessus
+RIRE = PIEDS[7] + 5.3     # aux Puits, longtemps après le huitième pas
+CORNE = PIEDS[8] + 2.0    # au Col, une corne répond de très loin, une fois le blanc de la musique refermé
 
 
 def tapis(x: np.ndarray, *cellules: np.ndarray, raccord: float = 4.0) -> np.ndarray:
@@ -253,41 +255,44 @@ def une_reponse(hero: str, variante: int) -> Scene:
 
 # -- L'entrée : la route, deux personnes qui marchent, et quelqu'un qui siffle faux ------------------------------------------------
 
+ENTREE = 2 * PAS - PIED   # la musique du choix part là ; son premier pied est le troisième pas de la route
+
+
 def le_sifflet() -> Cadre:
     """L'air de la fête de ce soir, sifflé de mémoire. Une mesure dure une seconde : la route avance au pas d'Oréa, et qui siffle le sait.
 
-    La première fois, il perd la fin et attend. Il repart juste quand le pied se pose, et l'orchestre, tout bas, part avec lui. Seize secondes :
-    la musique du choix commence sur le troisième pas, et le dernier accord la porte."""
-    m = Cadre('haltes_sifflet', 'Quelqu’un siffle en marchant', 180, 'C | C | C | C | Am7 | Am7 | Am7 | Am7 | C | C | Am7 | Am7 | G | Dsus4 | Asus4 | Asus4', mesure=3, boucle=False, salle='vallee', sonie=-28.0)
+    La première fois, il perd la fin et attend. Il repart juste quand le pied se pose, et l'orchestre, tout bas, part avec lui. La musique du
+    choix commence à la quinzième seconde, une seconde avant le troisième pas ; le dernier accord de la route a déjà toutes ses notes."""
+    m = Cadre('haltes_sifflet', 'Quelqu’un siffle en marchant', 180, 'C | C | C | C | Am7 | Am7 | Am7 | Am7 | C | C | Am7 | Am7 | G | Dsus4 | Asus4', mesure=3, boucle=False, salle='vallee', sonie=-28.0)
     v = m.voix('quelqu’un siffle', 'siffleur', 'siffle', 'chant', place=(-4.5, 6.0), envoi=1)
     v.chante(3, 'E5:1.5> D5:.5_ C5:.5 D5:.5_ | E5:1> G5:1 E5:1 | A4:1> C5:.5 B4:.5_ A4:1 | A4:1.5_ -:1.5 |', 0.52, octave=1, phrase=0.10)
     v.chante(9, 'E5:1.5> D5:.5_ C5:.5 D5:.5_ | E5:1> G5:1.5> E5:.5_ | A4:1> C5:.5 B4:.5_ A4:1 | E5:1> G5:1 A5:1 |', 0.60, octave=1, phrase=0.10)
     v.chante(13, 'D5:1> E5:.5 D5:.5_ B4:.5 A4:.5_ | D5:2.5> -:.5 |', 0.56, octave=1, phrase=0.10)
     c = m.voix('contrebasses', 'contrebasses', 'orchestre', 'basse', effectif=2, envoi=2)
-    c.tient(9, 6, ['C3'], 0.30, forme=MONTE).tient(11, 6, ['A2'], 0.36, forme=PLAT).tient(13, 3, ['G2'], 0.48, forme=PLAT).tient(14, 3, ['D3'], 0.48, forme=PLAT).tient(15, 8, ['A2'], 0.52, forme=DESCEND)
+    c.tient(9, 6, ['C3'], 0.30, forme=MONTE).tient(11, 6, ['A2'], 0.36, forme=PLAT).tient(13, 3, ['G2'], 0.48, forme=PLAT).tient(14, 3, ['D3'], 0.48, forme=PLAT).tient(15, 4, ['A2'], 0.52, forme=DESCEND)
     for nom, instrument, centre, voix, nuance in (('violoncelles', 'violoncelles', 50, 2, 0.42), ('altos', 'altos', 61, 2, 0.42), ('hommes, bouche fermée', 'hommes_ou', 53, 2, 0.44)):
         p = m.voix(nom, instrument, 'orchestre', 'nappe', effectif=2, envoi=2)
-        p.nuances((9, 0.45), (11, 0.65), (13, 0.95), (15, 1.15), (16, 1.0))
-        m.nappe(p, nuance, voix=voix, centre=centre, mesures=(9, 16), forme=SOUFFLET)
+        p.nuances((9, 0.45), (11, 0.65), (13, 0.95), (15, 1.15))
+        m.nappe(p, nuance, voix=voix, centre=centre, mesures=(9, 15), forme=SOUFFLET)
     ciel = m.voix('violons, le ciel', 'violons', 'orchestre', 'lueur', effectif=2, envoi=3)
-    ciel.tient(11, 11, ['E5', 'A5'], 0.34, forme=MONTE).tient(15, 7, ['D5', 'A5'], 0.38, forme=SOUFFLET)
+    ciel.tient(11, 11, ['E5', 'A5'], 0.34, forme=MONTE).tient(15, 5, ['D5', 'A5'], 0.38, forme=DESCEND)
     return m
 
 
 def l_entree(processus: int = 2) -> Scene:
     """Deux jours de marche, deux sacs. Celui qui siffle est à gauche, hors du cadre ; c'est la première voix du jeu."""
     rng = np.random.default_rng(13)
-    s = Scene('haltes_entree', 'Deux jours de marche', 17.5, traine=3.0)
+    s = Scene('haltes_entree', 'Deux jours de marche', ENTREE + 1.5, traine=2.0)
     s.musique(le_sifflet(), 0.0, -30.0, processus=processus)
     # À gauche, on marche exactement sur l'air. Le héros, lui, a son propre pas.
     for qui, x, dist, cadence, retard, v, niveau in (('le héros', 0.6, 2.2, 0.535, 0.31, 0.94, -44.0), ('à gauche', -4.0, 5.5, 0.500, 0.0, 1.06, -47.0)):
-        for i in range(int((16.8 - retard) / cadence)):
+        for i in range(int((ENTREE + 0.9 - retard) / cadence)):
             t = retard + i * cadence + 0.012 * rng.standard_normal() + 0.02
             s.prise('marche', son(_au_hasard(rng, 'scenes/pas_terre', 4)), t, niveau + rng.uniform(-1.5, 1.0), vitesse=v * (0.95 + 0.1 * rng.random()), place=(x + (0.12 if i % 2 else -0.12), dist), envoi=-3, fondus=(0.001, 0.08),
                     egal=(('haut', 70, 0.7, 0), ('bas', 3200, 0.7, 0)), note=f'les pas, {qui}')
             if i % 4 == 0:
                 s.prise('marche', son(_au_hasard(rng, 'interface/cuir_craque', 5)), t + 0.08, niveau - 8.0 + rng.uniform(-2, 1), vitesse=0.85, place=(x, dist), envoi=-4, egal=(('haut', 200, 0.7, 0), ('bas', 3600, 0.7, 0)), note='les sacs')
-    for t in (0.0, 8.0, 16.0):
+    for t in (0.0, PAS):        # le troisième pas est celui de la musique
         s.poser('pas', pas_lointain(rng, 380.0), t, -36.0, place=(2.0, 50.0), envoi=3, fondus=(0.001, 0.8), note='le pas d’Oréa')
     return s
 
@@ -295,10 +300,10 @@ def l_entree(processus: int = 2) -> Scene:
 def reperes() -> dict:
     """Ce que l'écran doit savoir pour caler une image sur un son."""
     return {
-        'horloge': {'pas_s': PAS, 'duree_boucle_s': DUREE, 'pieds_s': list(PIEDS), 'zero': 'un pas ; la même origine que la musique du choix : lancer les deux ensemble'},
+        'horloge': {'pas_s': PAS, 'premier_pas_s': PIED, 'duree_boucle_s': DUREE, 'pieds_s': list(PIEDS), 'lancer': 'avec les couches de la musique du choix, au même instant : une seconde avant que le pied se pose'},
         'haltes': {h.hero: {'stop_id': h.stop, 'titre': h.titre, 'repond': h.repond, **h.rares} for h in HALTES.values()},
-        'entree': {'duree_s': 16.0, 'pieds_s': [0.0, 8.0, 16.0], 'siffle_s': [[2.0, 5.5], [8.0, 14.0]], 'la_musique_du_choix_part_a_s': 16.0,
-                   'regle': 'ouvrir l’écran sur un pas ; qui siffle est à gauche, hors du cadre, jamais montré ; si le joueur passe, lancer la musique du choix au pas suivant'},
+        'entree': {'pieds_s': [0.0, PAS], 'siffle_s': [[2.0, 5.5], [8.0, 14.0]], 'la_musique_du_choix_part_a_s': ENTREE, 'troisieme_pas_s': 2 * PAS,
+                   'regle': 'ouvrir l’écran sur un pas ; qui siffle est à gauche, hors du cadre, jamais montré ; si le joueur passe, lancer la musique du choix une seconde avant le pas suivant'},
         'rire': {'prise': 'haltes/rire_02.wav', 'regle': 'la même prise que le rire de la semaine 16, jamais une autre'},
         'verres': {'notes_hz': list(VERRES), 'regle': 'le deuxième verre ne tinte jamais ; ne pas l’animer non plus'},
     }

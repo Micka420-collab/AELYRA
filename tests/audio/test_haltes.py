@@ -15,7 +15,7 @@ from audio import droits, scene  # noqa: E402
 from audio.moteur.base import SR  # noqa: E402
 from audio.moteur.mesure import crete_vraie, raccord  # noqa: E402
 from audio.oeuvres import choix, haltes, matiere  # noqa: E402
-from audio.theorie import SERMENT, hauteur  # noqa: E402
+from audio.theorie import SERMENT, accord, hauteur  # noqa: E402
 
 JUSTES = (2, 4, 7, 9)                                    # ré, mi, sol, la
 
@@ -64,7 +64,8 @@ class Horloge(unittest.TestCase):
     def test_la_meme_horloge_que_la_musique(self):
         m = choix.ecoles()
         self.assertAlmostEqual(haltes.DUREE, m.duree, places=9)
-        self.assertEqual(haltes.PIEDS, tuple(8.0 * k for k in range(12)))
+        pieds = [e.debut * 60 / m.tempo[0][1] for p in m.pupitres if p.nom == 'le pas' for e in p.evenements]
+        self.assertEqual(list(haltes.PIEDS), [round(t, 6) for t in sorted(pieds)], 'le lieu répond au pied qu’on entend dans la musique')
 
     def test_un_fond_referme_sans_couture(self):
         t = np.arange(37 * SR) / SR
@@ -124,7 +125,7 @@ class Lieux(unittest.TestCase):
     def test_le_rire_ne_vient_qu_une_fois(self):
         rires = [x['t'] for x in self.scenes['staff'].sources if x['bus'] == 'rire']
         self.assertEqual(rires, [haltes.RIRE])
-        self.assertGreater(haltes.RIRE % 8.0, 4.0, 'longtemps après le pas')
+        self.assertGreater((haltes.RIRE - haltes.PIEDS[0]) % 8.0, 4.0, 'longtemps après le pas')
         self.assertFalse([h for h, s in self.scenes.items() if h != 'staff' and 'rire' in s.bus])
 
 
@@ -162,8 +163,12 @@ class Entree(unittest.TestCase):
         seconde = 3.0                                     # trois temps par seconde
         self.assertIn(8.0 * seconde, [round(d, 6) for d in siffle])
         self.assertEqual(round(min(orchestre), 6), 8.0 * seconde)
-        self.assertLess(max(siffle + orchestre), 16.0 * seconde)
-        self.assertEqual(haltes.reperes()['entree']['la_musique_du_choix_part_a_s'], 16.0)
+        depart = haltes.reperes()['entree']['la_musique_du_choix_part_a_s']
+        self.assertLess(max(siffle + orchestre), depart * seconde)
+        self.assertEqual(depart + haltes.PIEDS[0], 16.0, 'le premier pied de la musique est le troisième pas de la route')
+
+    def test_la_route_finit_sur_l_accord_qui_ouvre_la_musique(self):
+        self.assertEqual(set(accord('Asus4')[0]), set(accord(choix.GRILLE.split()[0])[0]))
 
     def test_les_reperes_ne_disent_pas_qui_siffle(self):
         texte = json.dumps(haltes.reperes(), ensure_ascii=False).lower()
