@@ -561,7 +561,7 @@
           "wants": "Que personne ne se lève de table.",
           "tell": "Il grandit à chaque assiette refusée, il guérit à chaque assiette vidée. Le battre demande de partager, donc de se faire confiance.",
           "enter": [
-            {"id": "l01", "speaker": "narrator", "text": "L’habit se redresse, boutonne ses manches et tire une chaise. La tienne. « On allait commencer sans vous », dit-il. Il ment."}
+            {"id": "l01", "speaker": "narrator", "text": "L’habit se redresse, boutonne ses manches et tire une chaise. La tienne. « On vous a gardé votre place », dit-il. C’est vrai. C’est bien le problème."}
           ],
           "half": [
             {"id": "l01", "speaker": "host", "text": "Pardon. Pardon, je ne sais pas comment on l’arrête. Dites-lui que vous revenez dimanche. Ça marche, avec moi."}

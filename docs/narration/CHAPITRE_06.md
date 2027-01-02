@@ -725,7 +725,7 @@ Au dispensaire de Cindre, l’aide aux flacons n’oublie rien. Quand un malade 
 **3. S’asseoir à côté d’elle**
 
 - **Rémanelle** : Tu connais ma chambre. Ça se voit. Tu as regardé le caillou.
-- **Rémanelle** : Je lui apportais son dîner. J’étais dans l’escalier quand il a serré le premier cran. Il a levé la tête, et il m’a demandé qui j’étais.
+- **Rémanelle** : Je lui apportais son dîner. J’étais dans l’escalier quand il a serré le dernier cran. Il a levé la tête, et il m’a demandé qui j’étais.
 - **Rémanelle** : Gentiment. C’est ça, le pire. Il m’a donné son dessert. Et il a noté dans son registre : « Aucun effet. »
 
 **4. Lui demander pourquoi elle est venue ici**

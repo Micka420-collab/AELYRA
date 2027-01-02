@@ -1058,25 +1058,25 @@ Au retour :
 ### Apprendre à dire au revoir
 
 - **Escorte** : Raccompagner trois invités jusqu’à la porte de Tessane (× 3)
-- **Confiée par** : Tessane, Cité sans Mémoire, semaines 18 à 52, niveau 10
+- **Confiée par** : L’hôte, Cité sans Mémoire, semaines 18 à 52, niveau 10
 - **Récompense** : 12 or, Bouillon d’Ambre
 - **Après la quête** : La maison de l’hôte
 - **Risque annoncé au tableau** : perte possible en cas de défaite
 
-- **Tessane** : Bonjour. Vous avez mangé ? … Pardon. Trois personnes partent ce soir. Je voudrais les raccompagner sans rien leur offrir. Vous me surveillerez ?
+- **L’hôte** : Bonjour. Vous avez mangé ? … Pardon. Trois personnes partent ce soir. Je voudrais les raccompagner sans rien leur offrir. Vous me surveillerez ?
 
 **L’imprévu.** Au troisième invité, Tessane cache derrière son dos un paquet gros comme une valise. « Ce n’est rien, dit l’habit. Un en-cas. Pour quatre jours. »
 
 - ➤ **Laisser passer, pour cette fois**
   - *Récit* : Le paquet change de mains. L’invité pleure. L’habit aussi, à sa façon : un bouton tombe.
-  - La fois suivante, **Tessane** : J’ai réduit le paquet. Il ne nourrit plus que deux jours. Cela se voit, que je progresse ? Non, ne dites rien. Dites que oui.
+  - La fois suivante, **L’hôte** : J’ai réduit le paquet. Il ne nourrit plus que deux jours. Cela se voit, que je progresse ? Non, ne dites rien. Dites que oui.
 - ➤ **Couper l’en-cas en deux**
-  - **Tessane** : La moitié. Je vois. C’est très cruel, et très bien coupé. Je garde l’autre pour… Non. Mangez-la. Mangez-la tout de suite.
-  - La fois suivante, **Tessane** : J’ai appris à couper en deux. Je coupe tout en deux. Hier, une chaise. Je crois que je n’ai pas complètement compris.
+  - **L’hôte** : La moitié. Je vois. C’est très cruel, et très bien coupé. Je garde l’autre pour… Non. Mangez-la. Mangez-la tout de suite.
+  - La fois suivante, **L’hôte** : J’ai appris à couper en deux. Je coupe tout en deux. Hier, une chaise. Je crois que je n’ai pas complètement compris.
 
 Au retour :
 
-- **Tessane** : Ils ont tourné au coin de la rue, et ils ont fait signe. Personne ne m’avait jamais fait signe. C’est donc à ça que ça sert, une porte.
+- **L’hôte** : Ils ont tourné au coin de la rue, et ils ont fait signe. Personne ne m’avait jamais fait signe. C’est donc à ça que ça sert, une porte.
 
 ### Treizième fournée
 

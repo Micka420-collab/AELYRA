@@ -28,6 +28,8 @@ Sermendois a invité une voix de chaque cité devant les sept sièges. Il conna�
 - **Matinille** : Ostrelle a juré de descendre. Chez nous, c’est une chanson à boire. Descendre où ? Après deux verres, personne ne demande.
 - **Enclumine** : Cindre a juré d’attendre son tour. Huit cents ans qu’on attend en forgeant. Si on m’avait dit que c’était une file, j’aurais poussé.
 - **Désastride** : Vesperine a juré de tenir. Tenir quoi, ce n’est pas écrit. Mais dans la marge, quelqu’un a dessiné une porte.
+- **Tasselise** : Aumelin a juré d’y aller avec quelqu’un. Avec qui, on ne sait plus. Alors on vient à deux, partout, au cas où ce serait l’autre.
+- *Récit* : Devant le siège d’Iléane, une bougie neuve, la mèche encore blanche. Personne n’est jamais venu du large pour l’allumer.
 - *Récit* : Devant le siège de Tessane, personne. La bougie s’allume toute seule, puis s’éteint, comme si quelqu’un avait failli venir.
 
 **3. Repousser les masques errants** (× 2)
@@ -37,7 +39,7 @@ Sermendois a invité une voix de chaque cité devant les sept sièges. Il conna�
 **4. Remettre les sièges dans l’ordre de la marche**
 
 - *Récit* : Oréa, Ostrelle, Tessane, Cindre, Vesperine, Iléane, Aumelin. Cela fait un cercle. Et un trou, juste après Oréa.
-- *Récit* : Sous la poussière, au centre, une dalle ronde. Les cités tournent autour de quelque chose, et ce quelque chose est en dessous.
+- *Récit* : Sous la table, sous la poussière, une dalle ronde. Les cités tournent autour de quelque chose, et ce quelque chose est en dessous.
 
 **5. Entendre ce que Sermendois a compris**
 
@@ -90,7 +92,7 @@ La tempête sera là dans une semaine. La ville ne votera pas les mains vides : 
 - *Récit* : Le deuxième sonne juste. On le pend à côté des anciens, et l’on voit à quel point ils sont fatigués.
 - *Récit* : Le troisième porte tes empreintes. Le cuivre les a gardées.
 
-**5. Desserrer trois tendons** (× 3, après « Soulager les tendons avec les Affranchis », risque annoncé)
+**5. Desserrer trois colliers de cuivre** (× 3, après « Soulager les tendons avec les Affranchis », risque annoncé)
 
 - *Récit* : Un quart de tour. La paroi tiédit sous ta paume, comme une joue.
 - *Récit* : Un demi-tour. Quelque part au-dessus, une porte qui coinçait depuis l’arrêt s’ouvre toute seule.
@@ -104,7 +106,7 @@ La tempête sera là dans une semaine. La ville ne votera pas les mains vides : 
 
 **7. Déménager trois maisons** (× 3, après « Vider les maisons basses avec Relisène »)
 
-- *Récit* : Première maison. Une armoire normande, un étage, un escalier trop étroit. On sort l’armoire par la fenêtre, et la fenêtre avec.
+- *Récit* : Première maison. Une armoire de noces, un étage, un escalier trop étroit. On sort l’armoire par la fenêtre, et la fenêtre avec.
 - *Récit* : Deuxième maison. La grand-mère descend seule, en robe du dimanche. « Si je dois être inondée, que ce soit propre. »
 - *Récit* : Troisième maison. Plus rien à porter. Une petite est revenue dire au revoir au robinet.
 
@@ -177,7 +179,7 @@ Le matin d’après, Oréa fait un pas. Un seul, le premier depuis trois mois. E
 
 **1. Sortir avec Relisène le matin d’après** (Aube)
 
-- **Relisène** *(si « Les Vannes tiennent »)* : L’Ancre a tenu, et il a marché quand même. Il l’a traînée avec lui. Un pas, un seul. On entendait le cuivre.
+- **Relisène** *(si « Les Vannes tiennent »)* : L’Ancre a tenu. Toute la nuit, on a entendu le cuivre travailler. Viens voir ce que ça donne, au jour.
 - **Relisène** *(si « Le quartier marche »)* : On lui a parlé, et il s’est penché pour écouter. Les Vannes-Basses ont glissé vers le haut, terrasse après terrasse.
 - **Relisène** *(si « Le port des profondeurs »)* : On a ouvert. La mer est entrée dans les Vannes-Basses, poliment, par la porte. Il y a des lampes au fond.
 - **Relisène** *(si « Les rues noyées »)* : On n’était pas prêts. Les Vannes-Basses sont sous l’eau jusqu’aux toits. Personne n’est mort. J’ai vérifié trois fois.
@@ -193,14 +195,16 @@ Le matin d’après, Oréa fait un pas. Un seul, le premier depuis trois mois. E
 
 - *Récit* : Le sol se soulève, très doucement. Toutes les tasses de la ville tintent ensemble.
 - *Récit* : Personne ne crie. On écoute. Le pied cherche, hésite, puis se pose.
+- *Récit* *(si « Les Vannes tiennent »)* : Le cuivre crie. L’Ancre vient avec lui, doublée, brillante, comme une laisse qu’on emporte.
 
 **4. Regarder où le pied s’est posé**
 
 - *Récit* : À côté. Le pied s’est posé à côté de Lauze. L’empreinte contourne le village, et la balançoire se balance encore.
 - **Dimancelle** *(après « Lui dire toute la vérité »)* : On était en haut de la colline, avec les malles. On l’a vu hésiter. Il cherchait où nous étions.
 - **Dimancelle** *(après « Organiser un départ, sans dire pourquoi »)* : Votre exercice nous avait tous mis dehors. On l’a vu passer au-dessus de nous. Je vous en veux encore, et je ne l’oublierai jamais.
-- **Dimancelle** *(après « Les laisser danser, et chercher une autre solution »)* : On dansait encore. L’ombre est passée, et le soleil est revenu. On n’a compris qu’après.
-- **Scellérac** : Il a fait attention. Il aurait toujours fait attention. Il suffisait de… Je n’ai jamais pensé à demander.
+- **Dimancelle** *(après « Les laisser danser, et chercher une autre solution »)* : On dansait encore. L’ombre est passée, et le soleil est revenu. On n’a voulu comprendre qu’après.
+- **Scellérac** *(sauf après « Qu’il aille vivre à Lauze, sous l’ombre. »)* : Il a fait attention. Il aurait toujours fait attention. Il suffisait de… Je n’ai jamais pensé à demander.
+- **Scellérac** *(après « Qu’il aille vivre à Lauze, sous l’ombre. »)* : Je suis remonté de Lauze ce matin. J’étais dessous. Il a fait attention. Je n’ai jamais pensé à demander.
 
 **5. Rester jusqu’à la nuit** (Nuit)
 
@@ -530,15 +534,15 @@ Au fond de la Galerie, quelque chose garde tous les visages perdus. Il faut êtr
 
 ### La maison des victoires
 
-Au bout du refuge, une grande salle porte cent clous et aucun cadre. Gîtelain cherche une guilde pour l’habiter, ou quelqu’un qui en aura une un jour.
+Au bout du refuge, une salle haute porte cent clous et aucun cadre. Gîtelain cherche une guilde pour l’habiter, ou quelqu’un qui en aura une un jour.
 
 - **Donnée par** : Gîtelain, Refuge des Nervures, dès la semaine 13
 - **Conditions** : niveau 6, quête précédente : Un lieu à soi
 - **Récompenses** : 26 or, Socle des Chroniques
-- **Secours** : La salle se visite sans guilde. Le bail attend, sans frais, qu’une équipe existe.
+- **Secours** : La salle se visite sans guilde. Elle attend, sans frais, qu’une équipe existe.
 - **En cas d’échec** : Aucun échec possible.
 
-**1. Visiter la grande salle avec Gîtelain**
+**1. Visiter la salle aux cent clous avec Gîtelain**
 
 - **Gîtelain** : Une guilde vivait ici. Des gens bruyants, d’après le parquet. Il reste cent clous, et pas un seul cadre.
 - **Gîtelain** : Une maison garde tes affaires. Une salle comme celle-ci garde ce que vous avez fait ensemble. Ça prend plus de place.

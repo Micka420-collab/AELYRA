@@ -477,11 +477,11 @@ La tempête a changé les Vannes-Basses, et le changement a creusé un trou. Au 
 
 À l’entrée :
 
-- *Récit* : L’habit se redresse, boutonne ses manches et tire une chaise. La tienne. « On allait commencer sans vous », dit-il. Il ment.
+- *Récit* : L’habit se redresse, boutonne ses manches et tire une chaise. La tienne. « On vous a gardé votre place », dit-il. C’est vrai. C’est bien le problème.
 
 À mi-combat :
 
-- **Tessane** : Pardon. Pardon, je ne sais pas comment on l’arrête. Dites-lui que vous revenez dimanche. Ça marche, avec moi.
+- **L’hôte** : Pardon. Pardon, je ne sais pas comment on l’arrête. Dites-lui que vous revenez dimanche. Ça marche, avec moi.
 
 À la fin :
 

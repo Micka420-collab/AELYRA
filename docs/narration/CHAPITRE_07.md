@@ -411,7 +411,7 @@ Cindre s’est couchée. La ville est vide, et elle penche. Enclumine est revenu
 
 ### Deux toises
 
-Avant de revenir par la mer, Ricochel a passé un hiver à Halmyre, chez une dame qui lui donnait la plus grosse part. Il veut la présenter à sa mère. Ardoiselle a mis son manteau à l’envers.
+Avant de revenir par la mer, Ricochel a passé le début de l’hiver à Halmyre, chez une dame qui lui donnait la plus grosse part. Il veut la présenter à sa mère. Ardoiselle a mis son manteau à l’envers.
 
 - **Donnée par** : Ardoiselle, Halmyre, dès la semaine 36
 - **Conditions** : niveau 17, quête précédente : Vous êtes la relève ?, Un enfant de trop

@@ -484,7 +484,7 @@ Mailleroc ne demande aucun serment. Il a une lime, un vieux plan des Dessous, et
 **1. Retrouver Mailleroc derrière l’atelier**
 
 - **Mailleroc** : Un serment, c’est une chaîne avec de la grammaire. Ici on ne jure rien. On vient, on aide, on repart quand on veut.
-- **Mailleroc** : Sous la ville, il reste des colliers de cuivre serrés sur les tendons du Titan. Ils ne retiennent plus rien. Ils font juste mal.
+- **Mailleroc** : Sous la ville, il reste des colliers de cuivre serrés sur les tendons du Titan. On dit qu’ils ne retiennent plus rien. Moi, je sais qu’ils font mal.
 
 **2. Descendre par la trappe des ancriers** (risque annoncé)
 
@@ -570,7 +570,7 @@ Perluise a trouvé une anomalie dans les comptes de la chancellerie : Scellérac
 **3. Retourner le cadre posé contre le mur**
 
 - *Récit* : Une petite fille au front buté. Au dos, de la main de Scellérac : « Rémanelle, sept ans, refuse de sourire. »
-- *Récit* : Le premier cran de la chaîne date du lendemain du dernier trait. L’Ancre avait bien pris son prix. Elle a commencé par le plus cher.
+- *Récit* : Le premier cran de la chaîne date du lendemain du dernier trait. Treize crans plus tard, l’Ancre a pris son prix. Elle a commencé par le plus cher.
 
 **4. Décider quoi faire du portrait**
 
@@ -622,7 +622,7 @@ La sonde de Toisefond a remonté une nacre qui n’a rien à faire dans la rade.
 
 ### Un enclos sans porte
 
-Crinolande loue des enclos sur les Pâtures du Flanc, seul ou à plusieurs. Le sien n’a pas de porte. Elle dit que c’est la bête qui signe le bail.
+Crinolande vend des enclos sur les Pâtures du Flanc, seul ou à plusieurs. Le sien n’a pas de porte. Elle dit que c’est la bête qui signe.
 
 - **Donnée par** : Crinolande, Pâtures du Flanc, dès la semaine 8
 - **Conditions** : niveau 3, quête précédente : Le Sylvarque blessé
@@ -632,7 +632,7 @@ Crinolande loue des enclos sur les Pâtures du Flanc, seul ou à plusieurs. Le s
 
 **1. Rencontrer Crinolande aux Pâtures du Flanc**
 
-- **Crinolande** : Un enclos, ça se loue au mois. Le mien n’a pas de porte. Si la bête reste, c’est qu’elle est d’accord.
+- **Crinolande** : Un enclos, ça s’achète une fois, et ça se mérite tous les matins. Le mien n’a pas de porte. Si la bête reste, c’est qu’elle est d’accord.
 - **Crinolande** *(après « Le laisser repartir »)* : Sanlaisse m’a raconté, pour le Sylvarque. Tu l’as laissé partir. Il est passé hier, il a bu, il m’a regardée, il est reparti. Poli.
 - **Crinolande** *(après « L’observer quelques jours »)* : Sanlaisse m’a raconté, pour le Sylvarque. Six jours sans corde, et il est parti quand il a voulu. C’est le bon ordre.
 
@@ -676,7 +676,7 @@ Crinolande loue des enclos sur les Pâtures du Flanc, seul ou à plusieurs. Le s
 **1. Suivre la guide**
 
 - **Façadine** : Bienvenue à Vesperine. Tout va bien. À gauche, une fontaine. À droite, un mur. Le mur n’est pas au programme.
-- **Façadine** : Nous marchons les derniers. C’est un honneur. Il faut bien que quelqu’un ferme la porte derrière les autres.
+- **Façadine** : Nous marchons presque les derniers. C’est un honneur. Il faut bien que quelqu’un tienne la porte aux autres.
 
 **2. Regarder de plus près une rue parfaite** (× 3)
 
@@ -707,7 +707,7 @@ Cavalettre a du courrier pour toi, et nulle part où le porter. Quatre villes te
 **1. Écouter la demande du facteur**
 
 - **Cavalettre** : J’ai une lettre pour toi, et pas d’adresse. C’est une facture, je crois. Ça ne fait rien. Tout le monde a le droit de recevoir une facture.
-- **Cavalettre** : Va dormir chez les quatre. Une nuit chacune. On ne connaît pas une ville tant qu’on n’y a pas mal dormi.
+- **Cavalettre** : Le refuge ne compte pas, Gîtelain refuse le courrier. Va dormir chez les quatre, une nuit chacune. On ne connaît pas une ville tant qu’on n’y a pas mal dormi.
 
 **2. Dormir à Ostrelle** (Nuit)
 

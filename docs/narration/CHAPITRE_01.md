@@ -115,7 +115,7 @@ D’étranges rumeurs circulent sur le quai d’Oréa : des caisses disparues, d
 
 - *Récit* : Un phare entre deux vagues. Le même poinçon que le sceau du guet, avec treize traits dessous.
 
-**4. Rapporter le maillon à Digueval** (absent du journal)
+**4. Décrire le maillon à Digueval** (absent du journal)
 
 - **Digueval** : Un maillon neuf. Donc une chaîne. Donc quelqu’un qui l’entretient.
 - **Digueval** : Garde ce plan du quai. J’y ai marqué les trappes que je ne suis pas censé connaître.
@@ -348,7 +348,7 @@ La ville entière est sur le quai. Tu as la preuve qu’Oréa est tenue en laiss
 - **En plus, après « On frappe. Il faut ouvrir. »** : Bannière des Abysses
 - **En plus, après « On ne tient personne en laisse. Ni eux, ni lui. »** : Bannière des Affranchis
 - **En plus, après « Je n’en sais pas assez pour choisir. »** : Bannière sans marque
-- **Secours** : La veillée se rejoue en chronique. Le choix reste modifiable jusqu’au chapitre trois.
+- **Secours** : La veillée se rejoue en chronique. La conviction se redit une dernière fois au retour de Tessane.
 - **En cas d’échec** : Aucun échec possible.
 
 **1. Retrouver Relisène devant la foule** (Nuit)
@@ -697,7 +697,7 @@ Cousemur n’a pas besoin d’aide, dit-il. Il a surtout besoin que quelqu’un 
 
 ### Un lieu à soi
 
-Gîtelain a un logement libre. Il n’a pas trouvé de locataire, et il ne sait plus depuis quand il est vide.
+Gîtelain a un logement libre. Il n’a pas trouvé preneur, et il ne sait plus depuis quand il est vide.
 
 - **Donnée par** : Gîtelain, Refuge des Nervures, dès la semaine 3
 - **Conditions** : niveau 1, quête précédente : Premiers pas sur Oréa
@@ -876,7 +876,7 @@ Nordévie dessine les Sentiers d’Ambre, qui changent de place chaque semaine. 
 
 ### L’autre moitié
 
-Derrière le refuge se dresse la moitié d’une plaque de mue, haute comme une porte. L’autre moitié est quelque part sur les Routes d’Ambre. L’écaille, elle, s’en souvient.
+Derrière le refuge se dresse la moitié d’une plaque de mue, haute comme une porte. L’autre moitié est quelque part sur les Sentiers d’Ambre. L’écaille, elle, s’en souvient.
 
 - **Donnée par** : Nordévie, Refuge des Nervures, dès la semaine 2
 - **Conditions** : niveau 1, quête précédente : Les plis du chemin
@@ -891,7 +891,7 @@ Derrière le refuge se dresse la moitié d’une plaque de mue, haute comme une 
 **2. Lire le mot gravé dessous**
 
 - *Récit* : Sept lettres : « halmyre ». Partout sur Oréa, on dit que c’est la marque du fabricant.
-- **Nordévie** : Un fabricant bien vaniteux. Il a signé toutes les arches de l’île. Toutes, et toujours par deux.
+- **Nordévie** : Un fabricant bien vaniteux. Il a signé toutes les arches du pays. Toutes, et toujours par deux.
 
 **3. Chercher l’autre moitié à pied** (× 2)
 
@@ -932,7 +932,7 @@ Quatre villes marchent autour d’Oréa. Deux par deux, à heure fixe, elles s�
 
 - *Récit* : Une montagne arrive, avec des balcons. Elle ne fait pas plus de bruit qu’une charrette. Les mouettes s’écartent, et se plaignent.
 - *Récit* : En face, une seconde montagne s’arrête, plus basse, plus lourde. Un pont se pose entre les deux. Toute la jetée crie, sans y penser : « La main est tendue ! »
-- **Cavalettre** : Vesperine, et Aumelin. La nôtre, c’est celle qui a ralenti la première. Elle n’aime pas faire attendre. Elle préfère attendre.
+- **Cavalettre** : Vesperine, et Aumelin. La nôtre, c’est Aumelin, celle qui a ralenti la première. Elle n’aime pas faire attendre. Elle préfère attendre.
 
 **3. Monter pendant que le Titan reprend son souffle**
 

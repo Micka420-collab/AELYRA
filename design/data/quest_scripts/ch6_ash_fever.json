@@ -1489,7 +1489,7 @@
           "objective": "S’asseoir à côté d’elle",
           "dialogue": [
             {"id": "l01", "speaker": "aldine", "text": "Tu connais ma chambre. Ça se voit. Tu as regardé le caillou."},
-            {"id": "l02", "speaker": "aldine", "text": "Je lui apportais son dîner. J’étais dans l’escalier quand il a serré le premier cran. Il a levé la tête, et il m’a demandé qui j’étais."},
+            {"id": "l02", "speaker": "aldine", "text": "Je lui apportais son dîner. J’étais dans l’escalier quand il a serré le dernier cran. Il a levé la tête, et il m’a demandé qui j’étais."},
             {"id": "l03", "speaker": "aldine", "text": "Gentiment. C’est ça, le pire. Il m’a donné son dessert. Et il a noté dans son registre : « Aucun effet. »"}
           ]
         },
