@@ -1,9 +1,9 @@
 name: Effets d'attaque
 on:
   push:
-    paths: ['design/vfx/**', 'design/data/abilities.json', 'design/data/classes.json', 'native/vfx/**', 'native/gesture/**', 'native/body/math.h', 'native/combat/json.h', 'tools/vfx/**', 'tests/vfx/**', '.github/workflows/vfx-validation.yml']
+    paths: ['design/vfx/**', 'design/data/abilities.json', 'design/data/classes.json', 'native/vfx/**', 'native/gesture/**', 'native/body/math.h', 'native/combat/json.h', 'tools/vfx/**', 'tests/vfx/**', 'docs/production/EFFETS.md', '.github/workflows/vfx-validation.yml']
   pull_request:
-    paths: ['design/vfx/**', 'design/data/abilities.json', 'design/data/classes.json', 'native/vfx/**', 'native/gesture/**', 'native/body/math.h', 'native/combat/json.h', 'tools/vfx/**', 'tests/vfx/**', '.github/workflows/vfx-validation.yml']
+    paths: ['design/vfx/**', 'design/data/abilities.json', 'design/data/classes.json', 'native/vfx/**', 'native/gesture/**', 'native/body/math.h', 'native/combat/json.h', 'tools/vfx/**', 'tests/vfx/**', 'docs/production/EFFETS.md', '.github/workflows/vfx-validation.yml']
 permissions:
   contents: read
 concurrency:

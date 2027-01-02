@@ -1,0 +1,18 @@
+{
+  "mission": "La lumière, la mer et les matières photoréalistes du quai",
+  "priorite": 1,
+  "responsable": "Faire évoluer Oréa dans Unreal",
+  "etat": "En développement",
+  "visible": true,
+  "limites": [
+    "Le quai actuel reste loin des références photoréalistes : voir le rapport de qualité."
+  ],
+  "ailleurs": "sur le poste de développement, copie de travail d'Unreal",
+  "annonce": [
+    "Soleil bas et doré, vraie mer à marée basse, jetée, Titan au large et matières remplacées : en préparation."
+  ],
+  "suite": [
+    "Poser la mer, la jetée, la lumière et les matières, puis déposer les captures brutes pour la relecture de l'image.",
+    "Réserver la place de l'entrée du premier donjon au bout du quai."
+  ]
+}

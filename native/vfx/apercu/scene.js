@@ -2,7 +2,7 @@
 // Décor et mise en scène de l'aperçu. Une scène (design/vfx/scenes) dit qui agit et quand ; le moteur C++ dit quoi montrer.
 const lin = h => [1, 3, 5].map(i => { const c = parseInt(h.substr(i, 2), 16) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
 const LUMIERE_SOIR = { uSoleil: V.unit([.42, -.80, .40]), uSoleilC: [1.95, 1.12, .70], uCielH: [.050, .062, .125], uCielB: [.15, .095, .10], uSolC: [.060, .046, .040], uBrume: [.070, .056, .078] };
-const PIERRE = lin('#8d8272'), PALETTE = { joueur: [lin('#2a2530'), lin('#cfc3ab'), lin('#b88a4a'), lin('#d9dce4'), lin('#5d4430'), [0, 0, 0], lin('#4a3026'), [0, 0, 0]].flat(), cible: [lin('#23262b'), lin('#5c6266'), lin('#6d5a3c'), lin('#9a9da6'), lin('#5d4430'), [0, 0, 0], lin('#2a2522'), [0, 0, 0]].flat(), pierre: Array(8).fill(PIERRE).flat() };
+const PIERRE = lin('#8d8272'), PALETTE = { joueur: [lin('#2a2530'), lin('#cfc3ab'), lin('#b88a4a'), lin('#d9dce4'), lin('#5d4430'), [0, 0, 0], lin('#4a3026'), [0, 0, 0]].flat(), hache: [lin('#262a2c'), lin('#cfc3a8'), lin('#a9743a'), lin('#c9c6bd'), lin('#4d3a29'), [0, 0, 0], lin('#54361f'), [0, 0, 0]].flat(), arme_hache: [lin('#262a2c'), lin('#7d7266'), lin('#a9743a'), lin('#dcd8ce'), lin('#4d3a29'), [0, 0, 0], lin('#54361f'), [0, 0, 0]].flat(), cible: [lin('#23262b'), lin('#5c6266'), lin('#6d5a3c'), lin('#9a9da6'), lin('#5d4430'), [0, 0, 0], lin('#2a2522'), [0, 0, 0]].flat(), pierre: Array(8).fill(PIERRE).flat() };
 const rigide = (p, a = 0, s = 1) => { const c = Math.cos(a) * s, d = Math.sin(a) * s; return new Float32Array([c, -d, 0, p[0], d, c, 0, p[1], 0, 0, s, p[2]]); };
 const DECOR = [[-5.2, -5.6, .3, 1.05, 0], [-1.6, -7.9, 1.5, .9, 1], [2.3, -7.2, .1, 1.12, 0], [6.2, -6.1, -.6, .95, 1], [8.8, -2.6, 1.3, 1.1, 0], [9.6, 2.4, 1.8, .8, 1], [-8.8, -1.8, 1.4, 1.15, 0], [4.4, -10.5, .4, 1.35, 0], [-4.6, -10.8, -.3, 1.25, 1], [11.6, -6.6, .8, 1.3, 0]]
   .map(([x, y, a, s, k]) => ({ mesh: k ? 'pierre2' : 'pierre', fixe: true, os: rigide([x, y, -.06], a, s), couleurs: PALETTE.pierre, sansOmbre: Math.hypot(x, y) > 5 }));
@@ -33,12 +33,12 @@ function placer(m, p, a = 0) {
 }
 
 // ---- étoffe : deux pans accrochés à la ceinture, calculés une fois au départ (décor de l'aperçu, hors du jeu)
-function pans(p, duree, souffles, depart = [0, 0, 0], angle = 0) {
+function pans(p, duree, souffles, lieu = () => [0, 0, 0], angle = 0) {
   const PAS = 1 / 240, N = 13, L = .078, H = 120, attaches = [[-.10, .085, 1.02], [-.115, -.055, 1.02]], nb = Math.ceil(duree * H) + 1, trace = new Float32Array(nb * 2 * N * 3);
-  const os = OS.indexOf('pelvis'), brins = attaches.map(a => { const m = placer(p.lire(0), depart, angle), h = point(m, os, a); return Array.from({ length: N }, (_, i) => { const q = [h[0] - .02 * i, h[1], h[2] - L * i * .98]; return { q, v: q.slice() }; }); });
+  const os = OS.indexOf('pelvis'), brins = attaches.map(a => { const m = placer(p.lire(0), lieu(0), angle), h = point(m, os, a); return Array.from({ length: N }, (_, i) => { const q = [h[0] - .02 * i, h[1], h[2] - L * i * .98]; return { q, v: q.slice() }; }); });
   let k = 0;
   for (let s = 0; s <= nb * 2; s++) {
-    const t = s * PAS, m = placer(p.lire(t), depart, angle), caps = capsules(m).filter((_, i) => i < 2 || i % 4 >= 1);
+    const t = s * PAS, m = placer(p.lire(t), lieu(t), angle), caps = capsules(m).filter((_, i) => i < 2 || i % 4 >= 1);
     brins.forEach((b, j) => {
       const h = point(m, os, attaches[j]);
       for (let i = 1; i < N; i++) {
@@ -70,6 +70,8 @@ function partition(moteur) {
     const incantation = x.incantation ?? f.incantation ?? 0, source = qui(x.qui), cibles = (x.cibles || []).map(qui);
     return { ...x, f, i, k, source, cibles, incantation, coup: x.t + incantation, touche: x.t + incantation + (incantation > 0 ? 0 : i.contact), graine: x.graine ?? 97 * (k + 1) };
   });
+  // Bonds et percées : le serveur déplace le corps à vitesse constante (0,25 s), le geste reste sur place.
+  const lieu = (acteur, t) => actions.reduce((p, a) => a.source === acteur && a.elan ? V.plus(p, V.fois([...a.elan, 0], serre((t - a.coup) / (a.elan_duree ?? .25)))) : p, acteur.place);
   const demande = (a, phase, t, cible, ancres) => ({ effet: a.technique, phase, t, incantation: a.incantation, rayon: a.f.rayon, portee: a.f.portee, largeur: a.f.largeur, angle: a.f.angle, puissance: a.f.puissance, taille: a.source.taille ?? 1, tailleCible: (cible && cible.taille) ?? 1, element: a.f.element, lien: a.lien || 'moi', graine: a.graine, ancres });
 
   // Le temps du corps vient du moteur : il s'arrête un instant à chaque impact, pour celui qui frappe comme pour celui qui reçoit.
@@ -77,13 +79,13 @@ function partition(moteur) {
   let gestes = new Map(); const lancerGestes = t => { gestes = new Map(); for (const a of actions) if (a.t <= t) { const id = N.jouer(demande(a, 'geste', a.t, a.cibles[0], a.depart || NEUTRE)); gestes.set(a.k, id); if (a.cibles.length && t >= a.touche && x_touche(a)) N.toucher(id); } };
   const x_touche = a => a.touche_cible !== false;
   const horloge = (acteur, t) => { const a = enCours(acteur, t); if (!a) return t; const id = gestes.get(a.k), g = id ? N.temps(id, t) : -1; return g < 0 ? t : a.t + g; };
-  const pose = (acteur, t) => placer(acteur.os.lire(horloge(acteur, t)), acteur.place, acteur.angle);
+  const pose = (acteur, t) => placer(acteur.os.lire(horloge(acteur, t)), lieu(acteur, t), acteur.angle);
   const os = m => m.slice(0, NBOS), arme = m => m.slice(NBOS, NBOS + 12), surArme = (m, l) => { const w = arme(m); return [0, 1, 2].map(i => w[i * 4] * l[0] + w[i * 4 + 1] * l[1] + w[i * 4 + 2] * l[2] + w[i * 4 + 3]); };
   const colonne = (w, i) => V.unit([w[i], w[4 + i], w[8 + i]]);
   function ancres(a, cible, t, m = pose(a.source, t)) {
-    const s = a.source, d = DONNEES.corps.armes[s.arme || 'aucune'], w = arme(m), j = n => point(m, RANG[n], REPOS[n]), r = { sol: s.place, buste: j('spine_03'), tete: j('head'), main: j('hand_r'), gauche: j('hand_l'), talon: surArme(m, d.talon), pointe: surArme(m, d.pointe), arme: quat(colonne(w, 0), colonne(w, 1), colonne(w, 2)), sens: s.sens };
-    if (cible) { const c = pose(cible, t), k = n => point(c, RANG[n], REPOS[n]); Object.assign(r, { cible: k('spine_03'), pieds: cible.place, front: k('head') }); const v = [cible.place[0] - s.place[0], cible.place[1] - s.place[1]], l = Math.hypot(...v); if (l > .01) r.sens = [v[0] / l, v[1] / l]; }
-    else { const v = V.plus(s.place, [s.sens[0] * (a.f.portee || 2), s.sens[1] * (a.f.portee || 2), 0]); Object.assign(r, { cible: V.plus(v, [0, 0, 1.2]), pieds: v, front: V.plus(v, [0, 0, 1.6]) }); }
+    const s = a.source, d = DONNEES.corps.armes[s.arme || 'aucune'], w = arme(m), j = n => point(m, RANG[n], REPOS[n]), ici = lieu(s, t), r = { sol: ici, buste: j('spine_03'), tete: j('head'), main: j('hand_r'), gauche: j('hand_l'), talon: surArme(m, d.talon), pointe: surArme(m, d.pointe), arme: quat(colonne(w, 0), colonne(w, 1), colonne(w, 2)), sens: s.sens };
+    if (cible) { const c = pose(cible, t), k = n => point(c, RANG[n], REPOS[n]); Object.assign(r, { cible: k('spine_03'), pieds: lieu(cible, t), front: k('head') }); const v = [cible.place[0] - ici[0], cible.place[1] - ici[1]], l = Math.hypot(...v); if (l > .01) r.sens = [v[0] / l, v[1] / l]; }
+    else { const v = V.plus(ici, [s.sens[0] * (a.f.portee || 2), s.sens[1] * (a.f.portee || 2), 0]); Object.assign(r, { cible: V.plus(v, [0, 0, 1.2]), pieds: v, front: V.plus(v, [0, 0, 1.6]) }); }
     r.zone = a.zone || r.pieds; return r;
   }
   // Ancres du départ de chaque phase, calculées une seule fois.
@@ -107,14 +109,14 @@ function partition(moteur) {
   }
 
   const souffles = actions.filter(a => a.souffle).map(a => { N.vider(); lancerGestes(a.touche + .02); const p = surArme(pose(a.source, a.touche + .02), DONNEES.corps.armes[a.source.arme || 'aucune'].pointe); return { t: a.touche, p: [p[0], 0, 0], f: a.souffle }; }); N.vider();
-  const drape = acteurs.find(a => a.etoffe), etoffes = drape && pans(drape.os, DUREE, souffles, drape.place, drape.angle);
+  const drape = acteurs.find(a => a.etoffe), etoffes = drape && pans(drape.os, DUREE, souffles, t => lieu(drape, t), drape.angle);
   const cameras = Object.fromEntries(Object.entries(SC.plans).map(([k, p]) => [k, N.calculer(p)]));
   const RALENTI = [.022, .046, .072], FANTOME = [1, 2 / 3, 1 / 3];
 
   function etat(t, plan = 'jeu', o = {}) {
     const g = { ...REGL, ...o }, cam = { roulis: 0, ...cameras[plan](t) }, { poses, roles } = rejouer(t), lu = N.lire(cam.oeil, t, g), e = lu.ecran, jour = 1 - e.nuit;
-    const r = { temps: t, couches: o.couches === false ? [] : lu.couches, laissees: lu.laissees, lampes: lu.lampes, etats: [], corps: [], capsules: [], amas: [], jour, lumiere: { ...LUMIERE_SOIR, uSoleilC: V.fois(LUMIERE_SOIR.uSoleilC, 1 - .968 * e.nuit) }, centre: SC.centre || [1, 0, .9],
-      post: { halo: .13, expo: 1.3, radial: e.flou, aberration: e.aberration, choc: e.choc, chocA: e.encre, chocB: V.mel(e.coeur, [1, 1, 1], .2), centre: e.centre } };
+    const r = { temps: t, couches: o.couches === false ? [] : lu.couches, laissees: lu.laissees, lampes: lu.lampes, etats: [], corps: [], capsules: [], amas: [], jour, lumiere: { ...LUMIERE_SOIR, uSoleilC: V.fois(LUMIERE_SOIR.uSoleilC, 1 - .968 * e.nuit) }, centre: cam.centre || SC.centre || [1, 0, .9],
+      post: { halo: .13, expo: 1.3, radial: e.flou, aberration: e.aberration, choc: e.choc, chocA: e.encre, chocB: V.mel(e.coeur, [1, 1, 1], .2), chocC: e.teinte, centre: e.centre } };
     const chaleur = new Map();
     for (const c of lu.corps) {
       const a = (c.cible ? roles.get(c.id)?.cible : roles.get(c.id)?.source); if (!a) continue; const m = poses.get(a), pinceau = { mode: c.mode, age: c.age, coeur: c.coeur, teinte: c.teinte, encre: c.encre };
@@ -127,13 +129,13 @@ function partition(moteur) {
       const m = poses.get(a), feu = 2.2 + (chaleur.get(a) || 0), k = a.teintes, couleurs = PALETTE[a.couleurs || 'joueur'], os_ = os(m), caps = capsules(m); r.capsules.push(...caps); r.amas.push(caps[0][0]);
       if (a.cache === t) continue;
       r.corps.push({ mesh: a.mesh, couleurs, coeur: k ? [...k.teinte, 4 + feu * .5] : [...lin('#ff7350'), 5], os: os_ });
-      if (a.arme) r.corps.push({ mesh: a.arme, couleurs, coeur: k ? [...V.mel(k.teinte, k.coeur, serre(feu / 22)), feu] : [...lin('#ff7350'), 5], fixe: true, os: arme(m) });
+      if (a.arme) r.corps.push({ mesh: a.arme, couleurs: PALETTE['arme_' + a.arme] || couleurs, coeur: k ? [...V.mel(k.teinte, k.coeur, serre(feu / 22)), feu] : [...lin('#ff7350'), 5], fixe: true, os: arme(m) });
       if (a === drape) { r.corps.push({ mesh: 'etoffe', couleurs, fixe: true, os: rigide([0, 0, 0]) }); r.etoffe = etoffes.lire(horloge(a, t)); }
     }
-    r.corps.push(...DECOR);
+    r.corps.push(...DECOR.map(d => ({ ...d, decor: true })));
     // poussière dans la lumière du soir : décor de l'aperçu, pas un effet d'attaque
     if (g.poussiere !== false) { r.couches.push({ forme: 'gerbe', matiere: 'etincelle', p: [.8, -1.2, .1], q: versAxe([0, .2, 1]), A: [.05, .35, 1.5, 4.5], B: [-.02, .15, .0045, 0], C: [t + 6, 14, 12, -9], D: [0, 0, 0, 0], nombre: 170, coeur: lin('#ffe2b8'), teinte: lin('#d9a066'), encre: lin('#3a2614'), gain: 1.1 * jour, graine: .61, ordre: 2 }); r.couches.sort((x, y) => (x.ordre || 0) - (y.ordre || 0)); }
-    const s = lu.secousse; r.camera = { oeil: V.plus(cam.oeil, s.oeil), cible: V.plus(cam.cible, s.vise), fov: cam.fov, roulis: cam.roulis + s.roulis };
+    const s = lu.secousse; r.camera = { oeil: V.plus(cam.oeil, s.oeil), cible: V.plus(cam.cible, s.vise), fov: cam.fov * (1 - s.serre), roulis: cam.roulis + s.roulis };
     return r;
   }
   // Tous les sons déclenchés, dans l'ordre : [nom, instant, force, position]. Lus une seule fois, à la cadence du jeu.
@@ -151,6 +153,7 @@ function partition(moteur) {
   }
   // Ce qu'il faut au mélange des sons : qui frappe, d'où, et l'oreille, placée à la caméra de chaque plan.
   const net = v => v.map(x => Math.round(x * 1e4) / 1e4), oreille = (plan, t) => { const c = cameras[plan](t); return [net(c.oeil), net(c.cible)]; };
-  const roles = { acteurs: Object.fromEntries(Object.entries(SC.acteurs).map(([k, a]) => [k, [...(a.place || [0, 0, 0]), a.angle || 0]])), actions: SC.actions.map(a => ({ t: a.t, qui: a.qui, technique: a.technique, cible: a.cibles?.[0] })) };
+  const trajet = a => { const r = []; for (const x of actions) if (x.source === a && x.elan) for (let i = 0; i <= 10; i++) { const t = x.coup + (x.elan_duree ?? .25) * i / 10; r.push([net([t])[0], ...net(lieu(a, t))]); } return r; };
+  const roles = { trajets: Object.fromEntries(acteurs.map(a => [a.nom, trajet(a)]).filter(([, r]) => r.length)), acteurs: Object.fromEntries(Object.entries(SC.acteurs).map(([k, a]) => [k, [...(a.place || [0, 0, 0]), a.angle || 0]])), actions: SC.actions.map(a => ({ t: a.t, qui: a.qui, technique: a.technique, cible: a.cibles?.[0] })) };
   return { etat, sons, oreille, roles, DUREE, acteurs, actions, titres: SC.titres || [], nom: SC.nom };
 }

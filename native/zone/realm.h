@@ -7,6 +7,7 @@
 // Un corps porte un Id jamais réutilisé tant que la zone vit. Sa place dans Combat, elle, est recyclée : ne jamais la
 // montrer à un client.
 #pragma once
+#include <cmath>
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -90,7 +91,12 @@ struct Beast {
     std::set<std::string> helpers;  // personnages qui l'ont combattue, ou qui ont soigné l'un d'eux
     Spot anchor;                    // où elle était quand elle a bougé ou frappé pour la dernière fois
     double stirred = 0;
+    int moons = 0;                  // niveau de nuit qui fait sa force, de 0 à 3 : il ne change jamais pendant un combat
+    double strayed = -1;            // meute : depuis quand elle traîne loin de sa place
 };
+
+// Une meute dehors, éveillée ou non : pour la carte, les habitants et l'affichage.
+struct Pack { std::string key, zone; Spot at; int moons = 0, alive = 0; bool fighting = false; };
 
 // Sol posé par une technique et encore actif. À relire à chaque pas : qui arrive en cours de route doit le voir aussi.
 struct Pool { Id by = 0; Spot at; double radius = 0, until = 0; bool follows = false, heals = false; std::string affinity; };
@@ -194,7 +200,9 @@ public:
     void remove(const std::string& fixture);
     Spot shrine;                                               // où l'on se relève
     StoryWorld world;                                          // semaine et choix tranchés, tenus par le serveur
-    double epoch = 0;                                          // heure du calendrier à l'ouverture, en secondes : le jour des bourses de chasse
+    double epoch = 0;                                          // heure du calendrier à l'ouverture, en secondes : le jour des bourses de chasse, et la nuit ; 0 : sans calendrier, il fait jour
+    uint64_t world_seed;                                       // graine de la carte : les habitants et l'affichage posent les mêmes questions à la nuit
+    bool sky = true;                                           // faux dans un donjon ou sous un toit : la nuit n'y entre pas
 
     // -- personnages. Rend 0 en cas de refus.
     Id join(const Sheet& sheet, const Spot& at, bool driven, std::string& error);
@@ -242,6 +250,10 @@ public:
     const std::map<Id, Remains>& remains() const { return remains_; }
     std::vector<Pool> pools() const;                           // sols qui agissent en ce moment
     std::vector<Spot> marks(Id body) const;                    // où tombera le geste en cours, pour prévenir ceux qui s'y tiennent
+    life::Ms clock() const { return life::Ms(std::floor((epoch + now()) * 1000)); }  // heure du serveur, en millisecondes UTC
+    night::Watch watch() const { return epoch > 0 && sky ? library.nights.watch(clock()) : night::Watch::Day; }
+    int prowling(const std::string& zone) const;               // ce qui rôde dans cette zone : 0 rien, puis une, deux ou trois lunes
+    std::vector<Pack> packs() const;                           // meutes dehors en ce moment
     Id id_of(int uid) const { return uid > 0 && size_t(uid) < ids_.size() ? ids_[size_t(uid)] : 0; }
     bool fighting(Id hero) const;
     bool open(const std::string& door) const;
@@ -256,7 +268,16 @@ public:
 private:
     friend struct RealmProbe;                                  // essais seulement
     struct Den { Id beast = 0; double ready = 0; std::string variant; };  // la variante reste tirée tant qu'on ne l'a pas vaincue
-    struct Lair { Camp camp; bool awake = false; std::vector<Den> dens; };
+    struct Lair {
+        Camp camp;
+        bool awake = false;
+        std::vector<Den> dens;
+        // Meute de nuit. `lag` : temps passé à se battre ou à attendre, que la marche n'a pas vu. `called` : premier cri de ce combat.
+        night::Loop loop = {};
+        int rank = 0, peers = 1;                               // sa place parmi les meutes de sa zone, cette nuit
+        double lag = 0, called = -1;
+        bool spent = false;                                    // toutes ses bêtes sont tombées : plus rien avant la nuit suivante
+    };
     struct Door { bool open = false; double until = 0; };
 
     const RealmRules& rules_;
@@ -276,6 +297,10 @@ private:
     std::map<std::string, Door> doors_;
     std::set<std::string> placed_;                             // étapes qui ont un lieu à elles
     std::vector<Lair> lairs_;
+    std::map<std::string, int> moons_;                         // zones où l'on rôde, relevées à chaque passage de scan()
+    night::Watch watch_ = night::Watch::Day;
+    int64_t night_ = INT64_MIN;
+    bool ranked_ = false;
     std::vector<int> leaving_;                                 // places à rendre dès que Combat l'accepte
     struct Ground { double z, seen; };
     std::map<std::pair<int, std::pair<double, double>>, Ground> grounds_;  // hauteur des points visés et des sols posés
@@ -285,6 +310,7 @@ private:
     std::map<std::pair<int, int>, double> masked_;             // créature et cible qui se cachent, jusqu'à quand
 
     Note& note(const char* kind, const Body& body);
+    Note& note(const char* kind, const Spot& at);              // fait de la zone entière, sans corps
     Body& embody(Id id, Kin kin, Unit& unit, const Spot& at, bool driven);
     void drop(Id id);
     void dismiss(int uid);
@@ -312,6 +338,15 @@ private:
 
     bool spawn(size_t lair, Den& den);
     bool enlist(Beast& beast, Body& body);
+    // Le seul endroit où se combinent la variante rare et la nuit.
+    night::Vigor vigor(const Beast& beast) const;
+    bool mold(Beast& beast, Stats& stats) const;
+    int moons(const Beast& beast) const;
+    void vigil();                                              // l'heure tourne : humeurs, rangs et force des bêtes au repos
+    void prowl();                                              // les meutes marchent, et s'appellent
+    size_t wanted(const Lair& lair) const;                     // bêtes qu'une meute met dehors à cette heure
+    night::Step path(const Lair& lair) const;
+    bool alone(const Spot& at, double radius) const;           // personne à moins de `radius`
     void go_home(Beast& beast, Body& body);
     void adopt(int uid);
     void fallen(int uid);

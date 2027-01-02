@@ -78,7 +78,7 @@ double RealmRules::sprint_of(const std::string& class_id) const {
 
 const std::vector<const char*>& Library::files() {
     static const std::vector<const char*> names = {"items", "abilities", "creatures", "classes", "equipment", "creature_combat", "combat", "loot_tables",
-                                                   "quests", "lexicon", "npcs", "zones", "economy", "realm", "places"};
+                                                   "quests", "lexicon", "npcs", "zones", "economy", "realm", "places", "night"};
     return names;
 }
 
@@ -116,16 +116,37 @@ bool Library::valid(const Fixture& f, std::string& error) const {
     return true;
 }
 
-bool Library::valid(const Camp& c, std::string& error) const {
+Camp Library::whole(Camp c) const {
+    if (c.respawn == 0) c.respawn = rules.respawn;
+    const night::Wild* wild = c.prowls() ? nights.wild(c.zone) : nullptr;
+    if (wild && c.members.empty()) c.members = wild->pack;
+    if (!c.members.empty()) {
+        c.creature = c.members[0];
+        c.count = int(c.members.size());
+    }
+    return c;
+}
+
+bool Library::valid(const Camp& given, std::string& error) const {
+    const Camp c = whole(given);
     auto fail = [&](const std::string& why) { error = "Camp « " + c.key + " » : " + why; return false; };
     if (!plain(c.key)) return fail("le nom s'écrit en minuscules, chiffres et « _ »");
-    auto beast = creatures.find(c.creature);
-    if (beast == creatures.end()) return fail("créature inconnue : " + c.creature);
     if (!zones.count(c.zone)) return fail("zone inconnue : " + c.zone);
     if (!finite(c.x) || !finite(c.y) || !finite(c.z) || !finite(c.radius) || c.radius < 0 || !finite(c.respawn) || c.respawn < 0) return fail("position ou délai invalide");
     if (c.count < 1 || c.count > 50 || c.level < 0 || c.level > reference.rules.level_max) return fail("nombre ou niveau invalide");
-    Stats probe;
-    if (!reference.creature(c.creature, "base", c.level, 1, 1, probe, error)) return fail(std::string(error));
+    for (size_t den = 0; den < std::max<size_t>(1, c.members.size()); ++den) {
+        const std::string& id = c.member(den);
+        Stats probe;
+        if (!creatures.count(id)) return fail("créature inconnue : " + id);
+        if (!reference.creature(id, "base", c.level, 1, 1, probe, error)) return fail(std::string(error));
+        if (c.prowls() && (!creatures.at(id).hunts() || probe.speed <= 0)) return fail("une meute de nuit ne prend ni boss, ni bête paisible, ni bête enracinée : " + id);
+    }
+    if (!c.prowls()) return true;
+    if (!nights.wild(c.zone)) return fail("aucune meute ne sort dans cette zone : " + c.zone);
+    if (c.members.size() > nights.formation.size()) return fail("meute trop nombreuse");
+    for (auto& p : c.loop) if (!finite(p.x) || !finite(p.y) || !finite(p.z)) return fail("boucle invalide");
+    const double round = night::Loop(c.loop).length();
+    if (c.loop.size() > 512 || round < 20 || round > 20000) return fail("boucle trop courte, trop longue ou trop détaillée");
     return true;
 }
 
@@ -165,7 +186,8 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
     rows.clear();
     if (!index(data["creatures"], "creatures", rows, error)) return false;
     creatures.clear();
-    for (auto& r : rows) creatures[r.first] = {r.first, (*r.second)["name"].str(), (*r.second)["zone_id"].str(), (*r.second)["disposition"].str(), int((*r.second)["level"].num(1))};
+    for (auto& r : rows) creatures[r.first] = {r.first, (*r.second)["name"].str(), (*r.second)["zone_id"].str(), (*r.second)["disposition"].str(), int((*r.second)["level"].num(1)), false};
+    for (auto& r : data["creature_combat"]["records"].items) if (creatures.count(r["id"].str())) creatures[r["id"].str()].boss = r["boss"].truthy();
     rows.clear();
     if (!index(data["equipment"], "equipment", rows, error)) return false;
     slots.clear();
@@ -307,6 +329,22 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
     if (!sound) { error = "realm ou economy : réglage absent ou invalide :" + missing; return false; }
     for (const char* kind : {"loot", "remains", "door", "chest", "npc", "clue", "area"}) if (!rules.kinds.count(kind)) { error = std::string("realm : genre absent, ") + kind; return false; }
     if (rules.sleep <= rules.wake || rules.scan <= 0 || rules.requests_per_s <= 0 || rules.requests_burst < 1 || rules.args_max < 3 || rules.arg_bytes_max < 16 || rules.chest_stacks < 1 || rules.flasks < 1 || rules.stuck <= 0 || rules.buffer > 1 || rules.turn > 1 || rules.rise_ratio <= 0 || rules.rise_ratio > 1) { error = "realm : réglage incohérent"; return false; }
+
+    if (!nights.read(data["night"], error)) return false;
+    // Chaque zone dangereuse dit si la nuit y entre, et aucune zone sûre ne peut la laisser entrer.
+    for (auto& z : zones) {
+        const bool risky = z.second.risk == "frontier_pve" || z.second.risk == "opt_in_pvp";
+        const bool listed = nights.wild(z.first) || std::count(nights.sheltered.begin(), nights.sheltered.end(), z.first);
+        if (risky != listed) { error = "night : " + z.first + (risky ? ", zone dangereuse oubliée" : ", zone sûre où la nuit n'entre pas"); return false; }
+    }
+    for (auto& z : nights.zones) {
+        if (!zones.count(z.id)) { error = "night : zone inconnue, " + z.id; return false; }
+        Camp pack;
+        pack.key = z.id;
+        pack.zone = z.id;
+        pack.loop = {{0, 0, 0}, {20, 0, 0}, {0, 20, 0}};
+        if (!z.pack.empty() && !valid(pack, error)) { error = "night : " + error; return false; }
+    }
 
     places.clear();
     for (auto& p : data["places"]["records"].items) {
