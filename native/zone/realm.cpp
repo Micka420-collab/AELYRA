@@ -19,6 +19,9 @@ bool sane(double v) { return std::isfinite(v) && std::fabs(v) < kFar; }
 bool sane(const Spot& s) { return sane(s.x) && sane(s.y) && sane(s.z); }
 double flat(const Spot& a, const Spot& b) { return std::hypot(a.x - b.x, a.y - b.y); }
 
+// Seul un cercle se pose quelque part ; pour les autres formes, un point visé ne donne qu'une direction.
+bool falls(const Ability& ab) { return ab.shape == Shape::Circle || (ab.combo && ab.combo->shape == Shape::Circle); }
+
 // Un nom de personnage finit dans des clés du grand livre : ni séparateur, ni caractère de contrôle.
 bool sound_key(const std::string& key) {
     if (key.empty() || key.size() > 64) return false;
@@ -539,8 +542,7 @@ Reply Realm::cast(Id id, const std::string& ability, Id target, const Spot* poin
     const Unit* u = fighter(it->second);
     if (!u || !u->alive) return no("Tu es à terre");
     const Ability* ab = u->stats.ability(ability);
-    // Seul un cercle se pose quelque part ; pour les autres formes, le point ne donne qu'une direction.
-    const bool placed = ab && (ab->shape == Shape::Circle || (ab->combo && ab->combo->shape == Shape::Circle));
+    const bool placed = ab && falls(*ab);
     // Un rayon coûte cher : tout ce qui se refuse sans lui passe d'abord, et un personnage n'en obtient qu'un par pas.
     Spot fall = point ? *point : target ? bodies_[target].at : it->second.at;
     std::pair<double, double> aim{fall.x, fall.y};
@@ -560,6 +562,7 @@ Reply Realm::cast(Id id, const std::string& ability, Id target, const Spot* poin
         fresh = grounds_.size() > before;
     }
     const bool aimed = point || (placed && target);
+    const size_t said = fight_.events.size();
     Result r = fight_.cast(it->second.uid, ability, uid, aimed ? &aim : nullptr);
     if (!r.ok && fresh) grounds_.erase({it->second.uid, aim});
     if (!r.ok) return no(r.why);
@@ -572,8 +575,132 @@ Reply Realm::cast(Id id, const std::string& ability, Id target, const Spot* poin
         n.what = ability;
         n.at = fall;
     }
+    // Un geste sans préparation a déjà frappé ; un autre ne fait que commencer.
+    const Event* struck = nullptr;
+    for (size_t i = said; i < fight_.events.size(); ++i) if (const Event& e = fight_.events[i]; e.uid == u->uid && e.kind == "ability") struck = &e;
+    const bool chained = struck ? struck->flag : u->action.chained;
+    const Ability& done = chained && ab->combo ? *ab->combo : *ab;
+    Gesture& g = begin(it->second, done, u->fx, u->fy, target);
+    g.chained = chained;
+    if ((g.placed = done.shape == Shape::Circle)) g.at = fall;
+    if (struck) blow(it->second, int(struck->amount));
     lunge(it->second, "ability");
     return yes(ability);
+}
+
+// Le temps qu'il reste à ce qui l'occupe : geste, élan, retour en garde, recharge. Zéro ou moins : plus rien.
+double Realm::wait(const Unit& u, const std::string& ability) const {
+    auto ready = u.cooldowns.find(ability);
+    double free = std::max(u.busy_until, ready == u.cooldowns.end() ? 0 : ready->second);
+    if (u.dashing) free = std::max(free, u.dash_until);
+    if (u.acting) {
+        const Ability& now_doing = *u.action.ability;
+        const double speed = now_doing.cast > 0 ? (u.action.end - u.action.start) / now_doing.cast : 1;
+        free = std::max(free, u.action.end + (now_doing.id == ability ? std::max(now_doing.cooldown, now_doing.recover * speed) : now_doing.recover * speed));
+    }
+    return free - now();
+}
+
+Reply Realm::ask(Id id, const std::string& ability, Id target, const Spot* point) {
+    auto it = heroes_.find(id);
+    if (it == heroes_.end()) return no("Personnage absent");
+    Wish& wish = it->second.wish;
+    wish.until = -1;
+    const Body& b = bodies_.at(id);
+    const Unit* u = fighter(b);
+    const bool able = u && u->alive && !u->has(St::Stun) && now() >= u->staggered_until && u->stats.ability(ability) && (!point || sane(*point));
+    const double left = able ? wait(*u, ability) : 0;
+    if (!able || !(left > 0) || left > rules_.buffer) return cast(id, ability, target, point);
+    wish.ability = ability;
+    wish.target = target;
+    wish.aimed = point != nullptr;
+    if (point) wish.point = *point;
+    wish.from = b.at;
+    wish.until = now() + rules_.buffer;
+    return yes("kept");
+}
+
+// Les techniques en attente partent ici, avant que les créatures n'agissent : au premier pas où leur joueur aurait pu les lancer.
+void Realm::grant() {
+    for (auto& row : heroes_) {
+        Wish& wish = row.second.wish;
+        if (wish.until < 0) continue;
+        const Body& b = bodies_.at(row.first);
+        const Unit* u = fighter(b);
+        const Ability* ab = u ? u->stats.ability(wish.ability) : nullptr;
+        const Unit* goal = wish.target ? unit(wish.target) : nullptr;
+        // Tombé, étourdi, ou cible morte entre-temps : plus personne ne l'attend. Une aide peut viser quelqu'un à terre.
+        const bool lost = wish.target && (!goal || (!goal->alive && ab && ab->shape != Shape::Ally));
+        if (!ab || !u->alive || u->has(St::Stun) || now() < u->staggered_until || lost) { wish.until = -1; continue; }
+        if (wait(*u, wish.ability) > 0) {
+            if (now() >= wish.until) wish.until = -1;
+            continue;
+        }
+        const Wish kept = wish;
+        wish.until = -1;
+        Spot point = kept.point;
+        if (!falls(*ab)) {
+            point.x += b.at.x - kept.from.x;
+            point.y += b.at.y - kept.from.y;
+            point.z += b.at.z - kept.from.z;
+        }
+        if (Reply r = cast(row.first, kept.ability, kept.target, kept.aimed ? &point : nullptr); !r.ok) {
+            Note& n = note("denied", b);
+            n.what = kept.ability;
+            n.why = r.why;
+        }
+    }
+}
+
+// ---------------------------------------------------------------- gestes
+
+Gesture& Realm::begin(Body& b, const Ability& ab, double dx, double dy, Id target) {
+    const Unit& u = *fighter(b);
+    Gesture g;
+    g.serial = b.gesture.serial + 1;
+    g.beat = Beat::Ready;
+    g.ability = ab.id;
+    g.dx = dx;
+    g.dy = dy;
+    g.target = target;
+    g.shape = ab.shape;
+    g.range = ab.range;
+    g.cos_half = ab.cos_half;
+    g.width = ab.width;
+    g.radius = ab.radius;
+    g.start = now();
+    // La hâte raccourcit la préparation et le retour dans la même proportion.
+    const bool slow = u.acting && ab.cast > 0;
+    g.strike = slow ? u.action.end : now();
+    g.end = slow ? g.strike + ab.recover * (u.action.end - u.action.start) / ab.cast : u.busy_until;
+    if (auto hero = heroes_.find(b.id); hero != heroes_.end()) {
+        const Record& r = *hero->second.record;
+        if (auto ranks = r.ranks.find(r.class_id); ranks != r.ranks.end()) if (auto one = ranks->second.find(ab.id); one != ranks->second.end()) g.rank = one->second;
+        if (auto forms = r.mutations.find(r.class_id); forms != r.mutations.end()) if (auto one = forms->second.find(ab.id); one != forms->second.end()) g.mutation = one->second;
+    }
+    return b.gesture = g;
+}
+
+void Realm::blow(Body& b, int touched) {
+    Gesture& g = b.gesture;
+    g.beat = Beat::Strike;
+    g.strike = now();
+    g.end = std::max(now(), fighter(b)->busy_until);
+    g.touched = touched;
+}
+
+// Un geste finit quand le corps est de nouveau libre. S'il s'arrête avant le coup, c'est qu'on l'a interrompu ou esquivé.
+void Realm::settle(Body& b) {
+    Gesture& g = b.gesture;
+    const Unit* u = fighter(b);
+    const bool gone = !u || !u->alive;
+    if (g.beat == Beat::Ready && (gone || !u->acting)) {
+        g.beat = Beat::Broken;
+        g.strike = g.end = now();
+    } else if (g.beat == Beat::Strike && (gone || now() >= g.end || u->has(St::Stun) || now() < u->staggered_until)) {
+        g.beat = Beat::Done;
+        g.end = std::min(g.end, now());
+    }
 }
 
 Reply Realm::dodge(Id id, double dx, double dy) {
@@ -582,6 +709,12 @@ Reply Realm::dodge(Id id, double dx, double dy) {
     if (const Unit* u = fighter(it->second); !u || !u->alive) return no("Tu es à terre");
     push(it->second);
     Result r = fight_.dodge(it->second.uid, dx, dy);
+    if (r.ok) {
+        heroes_.at(id).wish.until = -1;
+        Gesture& g = it->second.gesture;
+        settle(it->second);  // ce qui se préparait est abandonné ; un coup déjà parti n'a plus de retour à montrer
+        if (g.beat == Beat::Strike) { g.beat = Beat::Done; g.end = now(); }
+    }
     lunge(it->second, "dodge");
     return {r.ok, r.ok ? "" : r.why, "dodge"};
 }
@@ -858,10 +991,21 @@ void Realm::translate() {
                     for (auto& o : bodies_) if (o.second.uid && (!under || flat(o.second.at, {m.first, m.second, 0}) < flat(under->at, {m.first, m.second, 0}))) under = &o.second;
                     if (under) mark(e.uid, m.first, m.second, under->at.z);
                 }
+                Gesture& g = begin(b, *u->action.ability, u->action.dx, u->action.dy, id_of(u->action.target));
+                const std::vector<Spot> falling = marks(who);
+                if ((g.placed = g.shape == Shape::Circle && !falling.empty())) g.at = falling.front();
             }
         } else if (e.kind == "ability") {
             if (auto beast = beasts_.find(who); beast != beasts_.end()) beast->second.stirred = now();
             plant(e.uid);
+            const Gesture& g = b.gesture;
+            const Unit* u = fight_.find(e.uid);
+            const Ability* ab = u ? u->stats.ability(e.id) : nullptr;
+            if (g.beat == Beat::Ready && g.ability == e.id) blow(b, int(e.amount));
+            else if (b.kin != Kin::Hero && ab) {  // une créature frappe parfois sans se préparer ; un personnage l'a déjà dit dans cast()
+                begin(b, *ab, n.dx, n.dy, id_of(u->focus));
+                blow(b, int(e.amount));
+            }
         } else if (e.kind == "death") {
             fallen(e.uid);
         } else if (e.kind == "revive") {
@@ -1054,10 +1198,12 @@ void Realm::step() {
         scan();
         next_scan_ = now() + rules_.scan;
     }
+    grant();
     fight_.step();
     translate();
     for (auto& row : bodies_) {
         Body& b = row.second;
+        settle(b);
         const Unit* u = fighter(b);
         if (!u) continue;
         lunge(b, "ability");

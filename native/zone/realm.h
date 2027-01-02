@@ -27,6 +27,25 @@ struct Spot { double x = 0, y = 0, z = 0; };
 // Réponse à une demande. `why` peut être montré au joueur ; `what` dit ce qui s'est ouvert ou ce qui a changé.
 struct Reply { bool ok = false; std::string why, what; };
 
+// Le geste d'un corps, de la préparation au retour en garde : de quoi animer un coup sans rien deviner. Un corps n'en garde qu'un.
+enum class Beat { None, Ready, Strike, Done, Broken };     // « Broken » : il s'arrête sans avoir frappé
+
+struct Gesture {
+    uint32_t serial = 0;            // change à chaque geste ; 0 : aucun encore
+    Beat beat = Beat::None;
+    std::string ability, mutation;
+    int rank = 1;
+    double start = 0, strike = 0, end = 0;  // début, coup, retour en garde ; tant que le coup n'est pas parti, les deux derniers sont prévus
+    double dx = 1, dy = 0;          // direction du coup, figée au départ
+    Id target = 0;
+    Spot at;                        // point frappé, si `placed`
+    bool placed = false, chained = false;
+    int touched = 0;                // combien le coup en a touché
+    // Ce qu'il couvre, mutation et enchaînement compris.
+    Shape shape = Shape::Target;
+    double range = 0, cos_half = 0, width = 0, radius = 0;
+};
+
 // Fait à montrer : coups, morts, élans, portes, butin. Les genres de Combat::events passent tels quels, avec des Id.
 struct Note {
     std::string kind;
@@ -37,6 +56,7 @@ struct Note {
     bool flag = false;
     Spot at;
     double dx = 0, dy = 0;          // « cast » et « ability » : direction du coup, figée au début du geste ; le corps peut avoir tourné depuis
+    std::string why;                // « denied » : pourquoi une technique gardée un instant n'est finalement pas partie
 };
 
 enum class Kin { Hero, Beast, Summon };
@@ -50,6 +70,7 @@ struct Body {
     Spot at;
     double fx = 1, fy = 0, vx = 0, vy = 0;
     double lunge = -1, lunge_x = 0, lunge_y = 0;  // dernier élan annoncé : sa fin et sa vitesse
+    Gesture gesture;
 };
 
 enum class Life { Up, Returning, Down };
@@ -104,6 +125,15 @@ struct Record {
     std::string account() const { return "b:c:" + key; }
 };
 
+// Technique demandée un peu trop tôt, gardée jusqu'à ce qu'elle puisse partir.
+struct Wish {
+    std::string ability;
+    Id target = 0;
+    bool aimed = false;
+    Spot point, from;               // point visé, et où était le personnage : une direction reste la même s'il a marché entre-temps
+    double until = -1;              // négatif : rien en attente
+};
+
 struct Hero {
     Id id = 0;
     Record* record = nullptr;
@@ -111,6 +141,7 @@ struct Hero {
     double fought = -99, fell = -1, tokens = 0, refilled = 0, aimed = -1;
     double dx = 1, dy = 0;          // direction de son dernier geste
     bool stale = false;             // niveau changé : valeurs à recalculer dès la fin du geste en cours
+    Wish wish;
 };
 
 // Ce qu'une personne porte à la ceinture en ce moment, pour l'écran.
@@ -166,6 +197,9 @@ public:
 
     // -- intentions de combat
     Reply cast(Id hero, const std::string& ability, Id target = 0, const Spot* point = nullptr);
+    // Comme `cast`, pour une touche : pressée juste avant la fin d'un geste, d'un élan ou d'une recharge, elle attend et part au
+    // premier pas possible. La plus récente remplace l'autre. `what` vaut alors « kept ».
+    Reply ask(Id hero, const std::string& ability, Id target = 0, const Spot* point = nullptr);
     Reply dodge(Id hero, double dx, double dy);
     // Boit la fiole de la ceinture, ou le remède si on le nomme. `target` : qui relever, pour la fiole qui relève.
     Reply potion(Id hero, const std::string& item = {}, Id target = 0);
@@ -239,6 +273,11 @@ private:
     void retire(int uid);
     void push(Body& body);
     void lunge(Body& body, const char* what);
+    double wait(const Unit& unit, const std::string& ability) const;  // secondes avant que plus rien d'autre n'occupe ce combattant
+    void grant();
+    Gesture& begin(Body& body, const Ability& ability, double dx, double dy, Id target);
+    void blow(Body& body, int touched);
+    void settle(Body& body);
     Unit* fighter(const Body& body) { return body.uid ? fight_.find(body.uid) : nullptr; }
     const Unit* fighter(const Body& body) const { return body.uid ? const_cast<Combat&>(fight_).find(body.uid) : nullptr; }
     bool across(const Spot& from, const Spot& to) const { return !host_.clear || host_.clear(from, to); }
