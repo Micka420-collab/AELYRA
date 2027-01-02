@@ -7,6 +7,7 @@ Un rendu Blender n'est pas une capture du jeu.
 """
 import json
 import math
+import os
 import sys
 
 import numpy as np
@@ -32,14 +33,14 @@ def lots(quoi=("peau", "oeil", "mousse")):
         if nom in quoi:
             z = np.load(D + nom + ".npz")
             out.append({"nom": nom, "P": z["P"], "T": z["T"], "N": z["N"], "UV": z["UV"], "cartes": [D + f"{f}_{c}.png" for c in ("BC", "N", "ORM")],
-                        **({"clair": z["C"][:, 0], "translucide": .45} if nom == "mousse" else {})})
+                        **({"clair": z["C"][:, 0], "translucide": .45} if nom == "mousse" else {"eclat": D + "Oeil_eclat.png", "force": .55})})
     if "vie" in quoi:
         z = np.load(D + "vie.npz")
         out.append({"nom": "vie", "P": z["P"], "T": z["T"], "N": z["N"], "UV": z["UV"], "cartes": [D + f"Vie_{c}.png" for c in ("BC", "N", "ORM")], "clair": z["C"][:, 0], "translucide": .25})
     if "sol" in quoi:
         out.append(sol())
     for f in sys.argv[5:]:                                               # pièces de plus : npz qui portent le nom de leurs cartes
-        if f in ("vie", "sol"):
+        if f in ("vie", "sol", "nu"):
             continue
         z = np.load(f, allow_pickle=True)
         out.append({"nom": f, **{k: z[k] for k in ("P", "T", "N", "UV")}, "cartes": [str(c) for c in z["cartes"]]})
@@ -78,7 +79,8 @@ if __name__ == "__main__":
     v = vers((a + b * 0 + c) / 2, (b + d) / 2)
     larg = 2 * math.tan(math.acos(np.clip(vers(a, (b + d) / 2) @ vers(c, (b + d) / 2), -1, 1)) / 2) * 1.02
     taille = {"tete": (1290, 870), "large": (1500, 532), "oeil": (900, 630)}[cadre]
-    coul, lieu, o, s = R.rendre(lots(("peau", "oeil", "mousse") + tuple(a for a in sys.argv[5:] if a in ("vie", "sol"))), "/tmp/_r", OEIL, OEIL + 1000 * v, 36 / larg, taille, soleil, ech, force_ciel=.60, force_soleil=5.0)
+    taille = tuple(int(v * float(os.environ.get("TAILLE", "1"))) for v in taille)
+    coul, lieu, o, s = R.rendre(lots((("peau", "oeil", "mousse") if "nu" not in sys.argv[5:] else ("peau", "oeil")) + tuple(a for a in sys.argv[5:] if a in ("vie", "sol"))), "/tmp/_r", OEIL, OEIL + 1000 * v, 36 / larg, taille, soleil, ech, force_ciel=.60, force_soleil=5.0)
     np.savez(sortie + ".npz", c=coul.astype(np.float16), lieu=lieu.astype(np.float32), o=o, vers=s)
     im = R.developper(R.brumer(coul, lieu, o, vers=s, pres=1 / 9000, sol=1 / 2600, epaisseur=26.0, clair=.75), exposition=-.75, chaleur=.10, contraste=1.12)
     Image.fromarray(im).save(sortie + ".png")

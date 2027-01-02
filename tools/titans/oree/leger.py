@@ -9,13 +9,16 @@ import sys
 from pathlib import Path
 
 import numpy as np
+from numba import njit, prange
 from PIL import Image
 from scipy.interpolate import CubicSpline
+from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 from scipy.spatial import cKDTree
 
 from . import cuire as K
 from . import habiller as H
 from . import livrer as LI
+from . import mousse as MO
 from . import tete as T
 from tools.titans.corps import lointain as LO
 from tools.titans.corps import patine as PA
@@ -84,9 +87,19 @@ def relever(haut, bas, carte, cote=2048):
     return ((r * .5 + .5) * 255 + .5).astype(np.uint8).reshape(cote, cote, 3)
 
 
+def coin_sombre(UV):
+    """Les triangles enfouis (bouche, narines, orbites) lisent tous le même petit carré sombre : (lesquels, leur coin de planche à trois points)."""
+    a, n = np.unique(np.round(UV.reshape(-1, 6) * 65536).astype(np.int64), axis=0, return_counts=True)
+    c = a[n.argmax()]
+    return (np.round(UV.reshape(-1, 6) * 65536).astype(np.int64) == c).all(1) & (n.max() > 50), c.reshape(3, 2) / 65536
+
+
 def peau(nom, p, z, sortie):
     q = z["pl"] == p
-    fin = fendre(z["M"].astype(float), z["F"][q], np.nan_to_num(z["N"].astype(float)), z["UV"][q].astype(float), z["col"])
+    U = z["UV"][q].astype(float)
+    noir, coin = coin_sombre(U)
+    U[noir] = coin.mean(0)                                               # un seul point : sinon chaque triangle enfoui est une île, et l'allègement ne peut pas y toucher
+    fin = fendre(z["M"].astype(float), z["F"][q], np.nan_to_num(z["N"].astype(float)), U, z["col"])
     M = pose(fin[0])
     F = fin[1][(M[fin[1]][:, :, 2] > MER - 9).any(1)]                    # le fond de la mer ne se voit pas
     k, G = np.unique(F, return_inverse=True)
@@ -97,13 +110,66 @@ def peau(nom, p, z, sortie):
         im = Image.open(f"{D}{nom}_{s}.png")
         im.reduce(im.size[0] // (2048 if s == "BC" else 1024)).save(sortie / f"T_Oree_Arrivee_{nom}_{s}.png")
     P, N = pose(bas[0], bas[2])
-    return P, bas[1], N[bas[1]], bas[3][bas[1]], bas[4], nom
+    U = bas[3][bas[1]].copy()
+    if noir.any():
+        U[(np.abs(U - coin.mean(0)) < 2e-5).all((1, 2))] = coin
+    return P, bas[1], N[bas[1]], U, bas[4], nom
 
 
 # ================================================================ la paupière
-def paupiere(cote=1):
+REGARDS = np.array([[-35, -101.3, 75.], [-117, -57.3, 75.8]])            # d'où la scène d'arrivée regarde l'œil, dans le repère du quai
+
+
+def retour(P):
+    """L'inverse de la pose, pour la tête seule : du quai à la carte."""
+    g = np.radians(CAP - CARTE_CAP)
+    R = np.array([[np.cos(g), -np.sin(g), 0], [np.sin(g), np.cos(g), 0], [0, 0, 1]])
+    return (np.asarray(P, float) - CENTRE) @ R + CARTE_C
+
+
+@njit(parallel=True, cache=True)
+def _masque(O, d, A, E1, E2):
+    """Pour chaque rayon, un triangle le coupe-t-il ?"""
+    vu = np.zeros(len(O), np.bool_)
+    for i in prange(len(O)):
+        for k in range(len(A)):
+            h = np.cross(d[i], E2[k])
+            a = (E1[k] * h).sum()
+            if abs(a) < 1e-12:
+                continue
+            s = O[i] - A[k]
+            u = (s * h).sum() / a
+            if u < 0 or u > 1:
+                continue
+            q = np.cross(s, E1[k])
+            v = (d[i] * q).sum() / a
+            if v < 0 or u + v > 1 or (E2[k] * q).sum() / a <= 1e-6:
+                continue
+            vu[i] = True
+            break
+    return vu
+
+
+def ouverture(tete, C, ax, A, B, th, regards=REGARDS):
+    """Jusqu'où l'œil se voit vraiment entre les paupières sculptées, méridien par méridien : l'angle le plus haut, en radians (-9 si rien ne se voit).
+    `tete` est la peau posée devant le quai ; C, ax, A, B sont le centre et les axes de l'œil dans l'atelier."""
+    P = T.depuis_carte(retour(tete[0]))
+    t = P[tete[1]]
+    t = t[np.linalg.norm(t.mean(1) - C, axis=1) < 3 * T.OEIL_R]
+    ph = np.radians(np.arange(-25, 25.1, .5))
+    q = np.cos(th)[:, None, None] * (np.cos(ph)[:, None] * ax + np.sin(ph)[:, None] * B) + np.sin(th)[:, None, None] * A
+    O = (C + q * (T.OEIL_R + .32)).reshape(-1, 3)                        # la cornée, pas le globe
+    haut = np.full(len(th), -9.)
+    for r in T.depuis_carte(retour(regards)):
+        d = T.normer(r - O)
+        cache = _masque(O, d, t[:, 0], t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]).reshape(len(th), -1)
+        haut = np.maximum(haut, np.where(cache.all(1), -9., np.where(cache, -9., ph).max(1)))
+    return haut
+
+
+def paupiere(cote=1, tete=None):
     """La paupière du bas, celle qui monte chez les tortues : une calotte mince, cachée sous le bord quand l'œil est ouvert.
-    Rend (P autour du centre de l'œil, F, N, centre, axe, angle fermé en degrés), dans le repère de la carte."""
+    Rend (P autour du centre de l'œil, F, N, centre, axe, angle fermé en degrés), dans le repère de la carte. Avec `tete`, son bord se règle sur l'ouverture sculptée."""
     V, _, _, C, ax = T.oeil(T.echine(), cote)
     C = np.reshape(C, 3)
     g = np.linspace(-9, 9, len(T.FENTE))
@@ -111,21 +177,25 @@ def paupiere(cote=1):
     B = T.normer((haut - (haut @ ax) * ax)[None])[0]
     A = np.cross(B, ax) * cote                                           # vers l'avant du Titan
     A = A * np.sign(A @ T.tourne(T.OEIL_A[None] * [1, cote, 1], T.OEIL_C[:1], T.echine())[0])
-    r0, r1 = T.OEIL_R + .42, T.OEIL_R + .78
+    r0, r1 = T.OEIL_R + .33, T.OEIL_R + .44                                # entre la cornée (+0,30) et la peau la plus proche (+0,59) : plus épaisse, elle crevait le coin de l'œil
     th = np.radians(np.linspace(-74, 74, 61))                            # le long de la fente
     a = r1 * np.sin(th)
     arc = lambda c: np.arcsin(np.clip(np.interp(a, g, T.FENTE[:, c]) / (r1 * np.cos(th)), -.97, .97))
     fh, fb = arc(0), arc(1)
     bord = fh + np.radians(2.5)
+    if tete is not None:                                                 # un degré et demi au-dessus de ce qui se voit, adouci pour rester une courbe
+        vu = ouverture(tete, C, ax, A, B, th)
+        vu = np.where(vu > -5, vu + np.radians(1.5), bord)
+        bord = np.maximum(bord, gaussian_filter1d(maximum_filter1d(np.maximum(bord, vu), 5), 1.5))
     ouvre = float((bord - fb).max() + np.radians(5))                     # de combien elle redescend pour disparaître
     ph = np.concatenate([[0], np.cumsum(np.r_[.02, .03, .05, np.linspace(.06, .09, 15)])])
     ph = ph / ph[-1] * np.radians(84)
-    pli = .085 * np.sin(ph / np.radians(84) * 2 * np.pi * 7) * np.exp(-ph / .9) * (ph > .05)     # des plis fins, parallèles au bord
+    pli = .05 * np.sin(ph / np.radians(84) * 2 * np.pi * 7) * np.exp(-ph / .9) * (ph > .05)     # des plis fins, parallèles au bord
     def nappe(r, plis):
         phi = bord[None, :] - ph[:, None] - ouvre
         q = np.cos(th)[None, :, None] * (np.cos(phi)[..., None] * ax + np.sin(phi)[..., None] * B) + np.sin(th)[None, :, None] * A
         return q * (r + plis[:, None, None])
-    dehors, dedans = nappe(r1, pli + .05 * np.exp(-(ph / .06) ** 2)), nappe(r0, 0 * ph)
+    dehors, dedans = nappe(r1, pli + .03 * np.exp(-(ph / .06) ** 2)), nappe(r0, 0 * ph)
     n, m = dehors.shape[:2]
     P = np.concatenate([dehors.reshape(-1, 3), dedans[:4].reshape(-1, 3)])
     i, j = np.mgrid[0:n - 1, 0:m - 1]
@@ -144,36 +214,47 @@ def paupiere(cote=1):
     return dans(P), F, T.vers_carte(C[None])[0], T.normer(dans(A[None]))[0], ouvre, (B, ax, np.column_stack([np.tile(th, n + 4), np.r_[np.repeat(ph, m), np.repeat(ph[:4], m)]]))
 
 
+PROMIS = np.array([-.73171, -.68162, 0]), np.radians(38.1)               # l'axe et l'angle que la scène d'arrivée a déjà dans ses clés : ils ne bougent plus
+
+
+def tourner(P, axe, angle):
+    return P * np.cos(angle) + np.cross(axe, P) * np.sin(angle) + np.outer(P @ axe, axe) * (1 - np.cos(angle))
+
+
+def tenir(P, axe, angle, promis=PROMIS):
+    """La même paupière fermée, mais ouverte par l'axe et l'angle promis : rend ses points une fois ouverte. Elle doit disparaître au moins aussi bas."""
+    k, a = promis[0] / np.linalg.norm(promis[0]), promis[1]
+    assert k @ axe > .97 and a >= angle, "la nouvelle fente demande une autre charnière : prévenir le fil des scènes (%.3f, %.1f degrés)" % (k @ axe, np.degrees(angle))
+    return tourner(tourner(P, axe, angle), k, -a), k, a
+
+
 def sens(P, axe, angle, vise):
     """Le signe de rotation qui fait monter la paupière."""
-    k, c, s = axe, np.cos(angle), np.sin(angle)
-    tourne = lambda s: P * c + np.cross(k, P) * s + np.outer(P @ k, k) * (1 - c)
-    return 1 if (tourne(s).mean(0) @ vise) > (tourne(-s).mean(0) @ vise) else -1
+    return 1 if (tourner(P, axe, angle).mean(0) @ vise) > (tourner(P, axe, -angle).mean(0) @ vise) else -1
 
 
 # ================================================================ la mousse
 def mousse(z, z0, menton):
     """Une lame sur quelques-unes, élargie d'autant : à un kilomètre, la mèche garde sa masse."""
-    P, C, UV = z["P"].astype(float).reshape(-1, 4, 3), z["C"].reshape(-1, 4, 4), np.zeros((len(z["P"]), 2))
-    UV[z["T"].ravel()] = z["UV"].reshape(-1, 2)
+    lame = MO.lames_de(z)
+    P, C, UV, Nv = z["P"].astype(float)[lame], z["C"][lame], np.zeros((len(z["P"]), 2)), np.zeros((len(z["P"]), 3))
+    UV[z["T"].ravel()], Nv[z["T"].ravel()] = z["UV"].reshape(-1, 2), z["N"].reshape(-1, 3)
     h = T.depuis_carte(P.mean(1))
     bas = (h[:, 2] < T.CENTRE_TETE[2] - 3.5) & (h[:, 0] > -32)
     seule = cKDTree(z0["M"][np.unique(z0["F"])][::4]).query(P.mean(1), workers=T.FILS)[0] > np.where(h[:, 0] < -40, 5.0, 170.0)          # ce qui pend du rebord, absent d'ici
     q = np.flatnonzero(~seule & (h[:, 0] > -90) & (bas if menton else ~bas) & (pose(P.mean(1))[:, 2] > MER - 3) & (C[:, :, 3].max(1) > (.0 if menton else .10)))
-    n = BUDGET["MousseMenton" if menton else "MousseNuque"] // 2
+    n = BUDGET["MousseMenton" if menton else "MousseNuque"]
     k = np.sort(np.random.default_rng(5).choice(q, min(n, len(q)), replace=False))
     m = P[k].mean(1, keepdims=True)
-    bout = T.normer(P[k][:, 2] - P[k][:, 0])[:, None]                    # de l'attache à la pointe
+    bout = T.normer(P[k][:, 2] - P[k][:, :2].mean(1))[:, None]           # de l'attache à la pointe
     pend = PA.pas(.02, .25, C[k][:, 0, 3])[:, None, None]                # les longues mèches s'allongent surtout, le duvet couché s'élargit
-    a = min(len(q) / len(k), 11.0)
+    a = min(len(q) / len(k), 26.0)
     fl = a ** (.5 + .20 * pend)
     d = P[k] - m
     l = (d * bout).sum(2, keepdims=True) * bout
     G = m + l * fl + (d - l) * (a / fl)
-    F = (np.arange(len(k))[:, None, None] * 4 + np.array([[0, 1, 2], [0, 2, 3]])[None]).reshape(-1, 3).astype(np.int32)
-    Nv = np.zeros((len(z["P"]), 3))
-    Nv[z["T"].ravel()] = z["N"].reshape(-1, 3)
-    i = (k[:, None] * 4 + np.arange(4)).ravel()
+    F = np.arange(3 * len(k), dtype=np.int32).reshape(-1, 3)
+    i = lame[k].ravel()
     M, N = pose(G.reshape(-1, 3), T.normer(Nv[i]))
     return M, F, N[F], UV[i][F], C[k].reshape(-1, 4), "Mousse"
 
@@ -266,11 +347,12 @@ def principal(sortie: Path):
     o = reduire(*fendre(P, e["T"], n0, e["UV"].astype(float), np.tile(np.float32([1, 0, 0, 0]), (len(P), 1))), BUDGET["Yeux"])
     M, N = pose(o[0], o[2])
     lots["Yeux"] = (M, o[1], N[o[1]], o[3][o[1]], o[4], "Oeil")
-    Q, F, c, axe, angle, (B, ax, coord) = paupiere()
+    Q, F, c, axe, angle, (B, ax, coord) = paupiere(tete=lots["Tete"])
     g = np.radians(CAP - CARTE_CAP)
     R = np.array([[np.cos(g), -np.sin(g), 0], [np.sin(g), np.cos(g), 0], [0, 0, 1]])
     Q, axe = Q @ R.T, R @ axe
     angle *= sens(Q, axe, angle, (T.vers_carte(B[None]) - T.vers_carte(np.zeros((1, 3))))[0] @ R.T)
+    Q, axe, angle = tenir(Q, axe, angle)
     c = pose(c[None])[0]
     uv = np.column_stack([.5 + coord[:, 0] / 3.2, .98 - coord[:, 1] / 1.6])
     lots["Paupiere"] = (Q, F, T.normales(Q, F)[F], uv[F], np.tile(np.float32([.85, 0, 0, 0]), (len(Q), 1)), "Paupiere")

@@ -13,6 +13,8 @@ import numpy as np
 from PIL import Image
 from scipy.spatial import cKDTree
 
+from . import corps as CO
+from . import mousse as MO
 from . import socle
 from . import tete as T
 from .sol import Sol
@@ -250,8 +252,8 @@ def filets(M, N, mousse, jt, rebord, rng):
     L = Lot()
     lignes = []
     z = mousse
-    bouts = z["P"].reshape(-1, 4, 3)[:, 2]
-    c = z["C"].reshape(-1, 4, 4)[:, 0]
+    lame = MO.lames_de(z)
+    bouts, c = z["P"][lame[:, 2]], z["C"][lame[:, 0]]
     q = np.flatnonzero((c[:, 2] > .86) & (c[:, 3] > .22) & (bouts[:, 2] > 25))
     for j in rng.permutation(q):
         p = bouts[j]
@@ -364,9 +366,13 @@ def principal():
         genre.append(g)
         hauts.append(rng.uniform(4.0, 10.5) * (1.1 if g == "pin" else .9))
         arbre(L, M[j], N[j], hauts[-1], g, vent * rng.uniform(.6, 1.3), rng)
-    jb = choisir(M, w * (1 + 2 * (T.Fbm(M / 4.9, T.ech3(5.0), 811, 2) > .1)), 190, 3.6, rng)
+    bosquets = 1 + 2 * (T.Fbm(M / 4.9, T.ech3(5.0), 811, 2) > .1)
+    # le front et la nuque en portent le plus : à côté d'eux, l'œil du Titan retrouve sa taille
+    front = tete & (Q[:, 2] > 12) & (Q[:, 0] > -12) & (Q[:, 0] < 31)
+    wb = libre * pas(.10, .45, N[:, 2]) * (pas(.45, .8, mou) * (1 + 1.5 * nuq) + 2.2 * front * pas(.12, .5, mou + .25 * (T.Fbm(M / 4.9, T.ech3(2.5), 813, 2) > .12))) * bosquets
+    jb = choisir(M, wb, 420, 2.4, rng)
     for j in jb:
-        arbre(L, M[j], N[j], rng.uniform(1.3, 3.0), "buis", vent, rng)
+        arbre(L, M[j], N[j], rng.uniform(.9, 2.9) * (.8 if front[j] else 1.0), "buis", vent, rng)
     nb, nm = rivage(L, M[vue], N[vue], rng)
     # nids : replats de l'arcade, de la joue, du front ; l'un des deux oiseaux est posé à côté
     arc = tete & (Q[:, 2] > 10) & (Q[:, 0] > -20) & (Q[:, 0] < 30)
@@ -392,9 +398,9 @@ def principal():
         "arbres": [{"lieu": place(j), "essence": g, "hauteur": round(float(h), 1)} for j, g, h in zip(ja, genre, hauts)],
         "arbustes": [place(j) for j in jb], "nids": [place(j) for j in jn], "oiseaux": [place(j) for j in jo]}, ensure_ascii=False, indent=0))
     _, reb = socle.donnees()
-    jt = np.cumsum(np.random.default_rng(47).uniform(42, 68, 40)) - 30
+    jt = CO.fentes_du_rebord()[0]                                        # l'eau suinte par les fentes de la tranche
     mz = np.load(ici("mousse.npz"))
-    f, a, b = filets(M, N, {k: mz[k] for k in ("P", "C")}, jt, reb, rng)
+    f, a, b = filets(M, N, {k: mz[k] for k in ("P", "T", "C")}, jt, reb, rng)
     np.savez(ici("filets.npz"), **{k: v.astype(np.float32) if k != "T" else v for k, v in f.items()})
     for k, im in zip(("BC", "N", "ORM"), planche()):
         Image.fromarray(im).save(ici(f"Vie_{k}.png"))

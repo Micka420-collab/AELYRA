@@ -21,6 +21,8 @@ from .lieux import ici
 pas, nuage, teinte, _vers = PA.pas, PA.nuage, PA.teinte, K._vers
 t0 = time.time()
 CORPS = ("Epaule", "Levre", "PatteSud")
+BANDE = .014                                                             # part de la planche laissée libre, à droite et en haut ; son coin est sombre
+COIN = np.array([1 - .5 * BANDE, 1 - .5 * BANDE])                        # centre du carré que lisent les triangles de la doublure (fond.py)
 TAILLE = {"Epaule": 4096, "Levre": 4096, "PatteSud": 2048, "Ecus": 4096}
 
 
@@ -165,6 +167,13 @@ def patiner(P, N, C, Z):
     x = -26 - 20 * (.5 - np.sin(np.arcsin(np.clip(1 - 2 * cou, -1, 1)) / 3))               # l'inverse de la marche douce
     corne = np.clip(np.maximum(lev, ecu), 0, 1)
     c, h, rug, ao, vert, croute = K.patiner(P, N, np.stack([C[:, 0], C[:, 1], C[:, 2], 0 * x], 1), np.stack([x, 0 * x, 0 * x], 1))
+    # relevé sur l'image : écailles gris ardoise, plaques du genou gris bleu, plis du flanc vert sombre ; l'ocre ne reste que sur les arêtes
+    nu, lum = (1 - vert) * (1 - croute), np.clip(c.mean(1, keepdims=True) / .50, .4, 1.5)
+    genou, large_ = pas(112., 66., dk), nuage(P, (55., 55., 55.), 3, 351)
+    arete = pas(.72, .95, C[:, 0])
+    c = _vers(c, np.clip(teinte("#77756F") * lum, .02, .92), .58 * dome * nu * (1 - genou) * (1 - .65 * arete))
+    c = _vers(c, np.clip(teinte("#58707A") * lum, .02, .92), (.60 + .22 * large_) * dome * nu * genou * (1 - .55 * arete))
+    c = _vers(c, np.clip(teinte("#565E54") * lum, .02, .92), (.50 + .25 * large_) * np.maximum(peau, .6 * sud) * (1 - dome) * nu * (1 - .6 * arete))
     if corne.max() > .01:
         expo = C[:, 0]
         grand, moyen, petit, grain = nuage(P, (70., 70., 70.), 3, 311), nuage(P, (22., 22., 22.), 4, 313), nuage(P, (5., 5., 5.), 4, 317), nuage(P, (1.4, 1.4, 1.4), 3, 319)
@@ -232,6 +241,7 @@ def cuire(nom, brouillon=False):
         adj = T.voisinage(F, len(V))
         N0 = T.normer(T.lissage(N0.copy(), *adj, .6, 30))
     UV, metres, n = derouler(V, F, N0)
+    UV, metres = UV * (1 - BANDE), metres / (1 - BANDE)
     dire(nom, len(F), "triangles,", n, "îlots, %.3f m par texel" % (metres / cote))
     im, plein = PA.etaler(UV, np.concatenate([V[F], N[F]], 2), cote)
     vu = ndimage.binary_dilation(plein, iterations=6).ravel()
@@ -274,8 +284,12 @@ def cuire(nom, brouillon=False):
     Nm[i] = T.normer(nt)
     ou = ndimage.distance_transform_edt(~vu.reshape(cote, cote), return_distances=False, return_indices=True)
     o8 = lambda c: (np.clip(c.reshape(cote, cote, -1)[ou[0], ou[1]], 0, 1) * 255 + .5).astype(np.uint8)
+    b = int(BANDE * cote)
+    fond = {"BC": (34, 25, 19), "N": (128, 128, 255), "ORM": (40, 210, 0)}
     for s, c in (("BC", BC), ("N", Nm * .5 + .5), ("ORM", ORM)):
-        Image.fromarray(o8(c)).save(ici(f"{nom}_{s}.png"), compress_level=1)
+        c = o8(c)
+        c[:b, -b:] = fond[s]                                             # le coin sombre
+        Image.fromarray(c).save(ici(f"{nom}_{s}.png"), compress_level=1)
     np.savez(ici(f"piece_{nom}.npz"), P=V, T=F, N=N[F], UV=UV, C=col, cartes=np.array([ici(f"{nom}_{s}.png") for s in ("BC", "N", "ORM")]), metres=metres / cote)
     dire(nom, "fini")
 

@@ -13,7 +13,7 @@ from .lieux import ici
 pas, teinte = PA.pas, PA.teinte
 COTE = 1024
 IRIS = .5 * T.IRIS_R / T.OEIL_R                                          # rayon de l'iris dans la planche
-PUPILLE = (.22, .26)                                                     # demi-largeur et demi-hauteur, en parts de l'iris
+PUPILLE = (.185, .205)                                                     # demi-largeur et demi-hauteur, en parts de l'iris
 
 
 def planche(cote=COTE, graine=7):
@@ -30,15 +30,16 @@ def planche(cote=COTE, graine=7):
     fib = bruit(.055, 3, graine, c2, s2, r * .09)
     gros = bruit(.20, 3, graine + 1, c2, s2, r * .22)
     cryptes = pas(.18, .55, bruit(.16, 2, graine + 2, c2, s2, r * .55)) * pas(.42, .55, r) * pas(.95, .75, r)
-    c = np.ones((cote, cote, 3), np.float32) * teinte("#D9780F")
+    c = np.ones((cote, cote, 3), np.float32) * teinte("#C8690C")
     f = lambda c, t, k: c * (1 - k[..., None]) + teinte(t) * k[..., None]
-    c = f(c, "#F5A11E", .85 * pas(.78, .36, r + .10 * gros))               # le tour de la pupille, doré
-    c = f(c, "#FFD27A", .55 * pas(.10, .55, fib) * pas(.95, .45, r))
-    c = f(c, "#8E3F0B", .62 * pas(.05, .55, -fib + .4 * gros))
+    c = f(c, "#F0971A", .70 * pas(.74, .34, r + .10 * gros))               # le tour de la pupille, doré
+    c = f(c, "#F8B44A", .40 * pas(.10, .55, fib) * pas(.95, .45, r))
+    c = f(c, "#843A0A", .66 * pas(.05, .55, -fib + .4 * gros))
     c = f(c, "#6B2C08", .70 * cryptes)
     collerette = np.exp(-((r - .50 - .05 * gros) / .035) ** 2)
-    c = f(c, "#FFE0A0", .38 * collerette)
+    c = f(c, "#FFD083", .26 * collerette)
     c = f(c, "#5A2208", .80 * pas(.74, .97, r + .05 * gros))               # l'iris s'assombrit vers son bord
+    c = f(c, "#3A1606", .62 * pas(.10, .95, y / IRIS + .08 * gros))          # la paupière haute fait de l'ombre : le bas de l'iris reste le plus vif
     limbe = pas(.86, .98, r) * pas(1.16, 1.02, r)
     c = f(c, "#150804", .94 * limbe)
     # blanc de l'œil : brun ambré, veiné, plus sombre vers les angles

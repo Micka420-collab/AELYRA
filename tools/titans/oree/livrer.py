@@ -19,6 +19,7 @@ from tools.titans.corps import lointain as LO
 from .lieux import ici
 
 D = ici("")
+ICI = Path(LO.__file__).resolve().parents[1] / "unreal"                  # les modes d'emploi et l'importateur
 MATIERES = {"Tete": "M_AEL_ORE_Peau", "Cou": "M_AEL_ORE_Peau", "Epaule": "M_AEL_ORE_Peau", "PatteSud": "M_AEL_ORE_Peau", "Levre": "M_AEL_ORE_Carapace",
             "Ecus": "M_AEL_ORE_Carapace", "Yeux": "M_AEL_ORE_Oeil", "Mousse": "M_AEL_ORE_Mousse", "Vie": "M_AEL_ORE_Vie", "Filets": "M_AEL_ORE_Eau"}
 PRES = {"Peau": 4.0, "Corne": 4.0, "Carapace": 6.0, "Mousse": 3.0}
@@ -83,9 +84,25 @@ def sans_doubles(T):
     return garde
 
 
+def notice(sortie):
+    """Le mode d'emploi, rempli avec les vrais chiffres du manifeste, et ce que le fil d'Unreal doit trouver à côté."""
+    m = json.loads((sortie / "pont-coupe.json").read_text(encoding="utf-8"))
+    fbx, images = [f for f in m["fichiers"] if f["fichier"].endswith(".fbx")], [f for f in m["fichiers"] if "cote" in f]
+    nombre = lambda n: f"{n:,}".replace(",", " ")
+    ligne = lambda f: f"| `{f['fichier']}` | {nombre(f['triangles'])} | `{f['matieres'][0]}` | " + (f"`{f['textures']}_*` |" if f.get("textures") else "aucune |")
+    memoire = lambda plafond: str(round(sum(min(f["cote"] / 4096, plafond) ** 2 * 22.4 for f in images)))
+    t = (ICI / "LISEZ-MOI-oree-pont-coupe.md").read_text(encoding="utf-8")
+    for a, b in (("@TRIANGLES@", nombre(m["triangles"])), ("@TABLE@", "\n".join(["| Fichier | Triangles | Matière | Images |", "|---|---|---|---|", *map(ligne, fbx)])), ("@MEMOIRE4K@", memoire(1)), ("@MEMOIRE2K@", memoire(.5))):
+        assert a in t, a
+        t = t.replace(a, b)
+    (sortie / "LISEZ-MOI.md").write_text(t, encoding="utf-8")
+    shutil.copy(ICI / "importe_lointain.py", sortie / "importe_lointain.py")
+    shutil.copy(D + "places.json", sortie / "places.json")
+
+
 def principal(sortie: Path):
     sortie.mkdir(parents=True, exist_ok=True)
-    fiches, total, metres, lignes = [], 0, {}, []
+    fiches, total, metres = [], 0, {}
     fabrique = ProcessPoolExecutor(3, mp_context=get_context("spawn"))   # les images se compressent pendant que Blender écrit les maillages
     images = {}
     for nom in ("Tete", "Cou", "Epaule", "Levre", "PatteSud", "Ecus", "Oeil", "Mousse", "Vie"):
@@ -124,7 +141,6 @@ def principal(sortie: Path):
             n += 1
         for f, p, t in faits:
             fiches.append(LO.fiche(f, p, t, [MATIERES[nom]], **({"textures": f"T_Oree_{cartes}"} if cartes else {})))
-            lignes.append(f"| `{f.name}` | {len(t):,} | `{MATIERES[nom]}` | {f'`T_Oree_{cartes}_*`' if cartes else 'aucune'} |".replace(",", " "))
             total += len(t)
             print("%-26s %8d triangles  %5.1f Mo" % (f.name, len(t), f.stat().st_size / 1e6), flush=True)
     for (nom, _), x in images.items():
@@ -133,15 +149,7 @@ def principal(sortie: Path):
     (sortie / "pont-coupe.json").write_text(json.dumps({"titan": "Oree", "vue": "PontCoupe", "repere": "mètres de la carte, x est, y nord, z haut, mer à 0 ; poser à l'origine", "triangles": total,
                                                         "masques": "R exposition, V mousse, B lichen turquoise, A corne (linéaires)", "fichiers": fiches}, ensure_ascii=False, indent=1))
     if not seuls:
-        ICI = Path(LO.__file__).resolve().parents[1] / "unreal"
-        m4 = sum((x["cote"] / 4096) ** 2 * 22.4 for x in fiches if "cote" in x)
-        t = (ICI / "LISEZ-MOI-oree-pont-coupe.md").read_text(encoding="utf-8")
-        for a, b in (("@TRIANGLES@", f"{total:,}".replace(",", " ")), ("@TABLE@", "| Fichier | Triangles | Matière | Images |\n|---|---|---|---|\n" + "\n".join(lignes)),
-                     ("@MEMOIRE4K@", str(round(m4))), ("@MEMOIRE2K@", str(round(sum(min(x["cote"] / 4096, .5) ** 2 * 22.4 for x in fiches if "cote" in x))))):
-            t = t.replace(a, b)
-        (sortie / "LISEZ-MOI.md").write_text(t, encoding="utf-8")
-        shutil.copy(ICI / "importe_lointain.py", sortie / "importe_lointain.py")
-        shutil.copy(D + "places.json", sortie / "places.json")
+        notice(sortie)
     print(total, "triangles,", round(sum(x["octets"] for x in fiches) / 1e6), "Mo")
 
 

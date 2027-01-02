@@ -1,17 +1,18 @@
-# Le Titan d'Oréa pour la scène d'arrivée (version 1, légère)
+# Le Titan d'Oréa pour la scène d'arrivée (version 2, légère)
 
 Modèle original d'AELYRA, tiré du Titan du Pont coupé par programme (branche `claude/project-thread-n0m73q`, `tools/titans/oree/leger.py`). Aucune ressource tierce.
-État : chaque FBX relu dans Blender et vu dans les caméras de la scène. **Jamais encore ouvert dans Unreal.** `vue-0-48.jpg` et `paupiere.jpg` sont des rendus Blender.
+État : chaque FBX relu dans Blender et vu dans les caméras de la scène. **Jamais encore ouvert dans Unreal.** `vue-0-48.jpg` et `paupiere.jpg` sont des rendus Blender, pas des captures du jeu.
+Version 2 : la tête refaite du Pont coupé (iris, sourcil, bec, mousse en chapelets). **Mêmes noms, même pivot, même axe, mêmes angles** : aucune clé d'animation à reprendre, remplacer les fichiers suffit.
 
 ## Repère
 Celui du quai, en mètres : x est, y nord, z haut, planches à 78, **mer à 71,2**. Tout se pose à l'origine, sans rotation ni échelle (Unreal inverse y tout seul), sauf la paupière.
 Tête à taille réelle, centre (−1447 ; 111 ; 250), museau au cap 236°.
 
-## Maillages (145 245 triangles)
+## Maillages (145 237 triangles)
 | Fichier | Triangles | Matière | Images |
 |---|---|---|---|
-| `SM_Oree_Arrivee_Tete` | 45 751 | `M_AEL_ORE_Peau` | `T_Oree_Arrivee_Tete_*` |
-| `SM_Oree_Arrivee_Cou` | 21 854 | `M_AEL_ORE_Peau` | `T_Oree_Arrivee_Cou_*` |
+| `SM_Oree_Arrivee_Tete` | 45 721 | `M_AEL_ORE_Peau` | `T_Oree_Arrivee_Tete_*` |
+| `SM_Oree_Arrivee_Cou` | 21 876 | `M_AEL_ORE_Peau` | `T_Oree_Arrivee_Cou_*` |
 | `SM_Oree_Arrivee_Yeux` | 5 000 | `M_AEL_ORE_Oeil` | `T_Oree_Arrivee_Oeil_*` |
 | `SM_Oree_Arrivee_Paupiere` | 2 640 | `M_AEL_ORE_Peau` | `T_Oree_Arrivee_Paupiere_*` |
 | `SM_Oree_Arrivee_MousseMenton` | 22 000 | `M_AEL_ORE_Mousse` | `T_Oree_Arrivee_Mousse_*` |
@@ -23,6 +24,7 @@ Sept pièces au lieu de cinq : le cou et la mousse de la nuque sont à part, pou
 
 ## La paupière
 Son pivot est le centre de l'œil : la placer en (−1422,899 ; 36,362 ; 293,99) m. Elle monte du bas vers le haut. Ouverte 0°, fermée 38,1°.
+Son bord suit l'ouverture sculptée : fermée, plus un pixel d'œil ne se voit depuis le quai ; ouverte, elle disparaît sous la peau sans la crever.
 Dans Unreal, y est inversé, donc l'axe et l'angle aussi : `Rotator from Axis and Angle`, axe (−0,73171 ; 0,68162 ; 0), angle **−38,1 × fermeture**.
 L'œil ne bouge pas. Pour un réveil lourd : 38° en 1,2 s, arrêt 0,3 s à mi-course, et un dernier frisson de 2°.
 

@@ -4,8 +4,8 @@
                           et build/titans/oree/Mousse_{BC,N,ORM}.png
 
 Une guirlande a une âme qui tombe droit, suit la peau tant qu'elle avance sous elle, puis pend dans le vide. Autour, des brins serrés en haut
-s'écartent puis se rejoignent à la pointe ; chacun porte des lames plates qui se recouvrent vers le bas, comme des tuiles. La mousse couchée
-reçoit le même duvet, plus court : sa silhouette n'est jamais lisse.
+s'écartent puis se rejoignent à la pointe ; chacun porte des lames d'un mètre à peine, serrées comme un poil mouillé, autour d'un cœur sombre qui
+ferme la masse. La mousse couchée reçoit le même duvet, plus court : sa silhouette n'est jamais lisse.
 """
 import math
 import sys
@@ -25,8 +25,8 @@ L_TETE = 62.0                                                            # longu
 # zone : touffes, brins par touffe, longueur courante et longueur des plus longues (unités), écart entre touffes, étalement d'une touffe
 ZONES = {
     "pointe":  (7, (3, 6), 3.0, 10.0, 1.1, .45),
-    "menton":  (58, (4, 9), 4.6, 19.0, 1.35, .70),
-    "gorge":   (52, (4, 9), 4.0, 16.0, 2.4, .90),
+    "menton":  (72, (4, 9), 4.6, 19.0, 1.35, .70),
+    "gorge":   (58, (4, 9), 4.0, 16.0, 2.4, .90),
     "machoire": (16, (3, 6), 1.6, 6.0, 2.6, .55),
     "joue":    (26, (3, 6), 1.2, 4.0, 1.8, .45),
     "arcade":  (8, (2, 5), .9, 2.4, 1.6, .35),
@@ -120,17 +120,17 @@ def bord_de_levre(c, rng):
     return {"p": W[j], "n": N[j], "l": np.array([l for _, l in P]), "zone": np.array(["levre"] * len(P))}, (W, N)
 
 
-def duvet(W, N, V, rng, pas_u=.26):
+def duvet(W, N, V, rng, pas_u=.17):
     """Lames courtes sur la mousse couchée : (place, normale, longueur)."""
     q = np.flatnonzero(V > .55)
     n = min(len(q), int(len(q) * .5))
     j = rng.choice(q, n, replace=False)
     _, k = np.unique(np.floor(W[j] / pas_u).astype(np.int64), axis=0, return_index=True)
     j = j[k]
-    return W[j], N[j], .22 + .30 * rng.random(len(j)) ** 1.5
+    return W[j], N[j], .11 + .17 * rng.random(len(j)) ** 1.5
 
 
-def guirlandes(a, peau, rng, n=26, serre=17.0):
+def guirlandes(a, peau, rng, n=26, serre=40.0):
     """Toutes les guirlandes d'une surface, en unités : lames (P, T, N, UV, C)."""
     W, Nw = peau
     arbre = cKDTree(W)
@@ -141,56 +141,85 @@ def guirlandes(a, peau, rng, n=26, serre=17.0):
     tg = np.where(np.linalg.norm(tg, axis=1, keepdims=True) > .1, tg, [1.0, 0, 0])
     tg /= np.linalg.norm(tg, axis=1, keepdims=True)
     ph = rng.uniform(0, 100, k)
-    R0 = (.20 + .155 * L ** .62) * rng.uniform(.75, 1.25, k)              # une guirlande de 150 m a 9 m de large en haut
+    R0 = (.22 + .18 * L ** .62) * rng.uniform(.75, 1.25, k)               # une guirlande de 150 m a 10 m de large en haut
     derive = lambda u: (tg * np.cos(2.3 * u + ph)[:, None] + a["n"] * .55 * np.sin(1.7 * u + 2 * ph)[:, None]) * (.0013 * L)[:, None]
     A = T.chute(O, L, (arbre, W, Nw), n, .10 + .55 * R0, derive)          # l'âme : (guirlandes, n, 3)
     s = np.linspace(0, 1, n)
-    nb = np.maximum((3 + 5.5 * R0 / .6 * rng.uniform(.8, 1.2, k)).astype(int), 3)
+    nb = np.maximum((3 + 6.5 * R0 / .6 * rng.uniform(.8, 1.2, k)).astype(int), 3)
     g = np.repeat(np.arange(k), nb)
     m = len(g)
-    fin = np.clip(1 - .72 * rng.random(m) ** 1.5, .15, 1)                # les brins finissent à des hauteurs différentes
+    fin = np.clip(.16 + .84 * rng.random(m) ** 1.7, .16, 1)             # une touffe serrée en haut, puis quelques ficelles : peu de brins vont au bout
     fin[np.r_[0, np.cumsum(nb)[:-1]]] = 1.0
     th, rho = rng.uniform(0, 2 * np.pi, m), np.sqrt(rng.random(m)) * .95
-    prof = np.clip(s / .06, .35, 1)[None] * (1 - s[None]) ** .62 * (1 + .30 * np.sin(s[None] * L[g, None] * .9 + ph[g, None]))
+    prof = np.clip(s / .05, .35, 1)[None] * (.34 + .66 * np.exp(-s[None] * (1.6 + .22 * L[g, None]))) * (1 + .30 * np.sin(s[None] * L[g, None] * .9 + ph[g, None]))
     ray = R0[g, None] * prof * rho[:, None] + .03
     tour = th[:, None] + 1.1 * s[None] + .35 * np.sin(5 * s[None] + ph[g, None] + th[:, None])
     u, v = tg[g][:, None], np.cross(tg[g], [0, 0, 1.0])[:, None]
     dehors = np.cos(tour)[..., None] * u + np.sin(tour)[..., None] * v
     X = A[g] + ray[..., None] * dehors * [1, 1, .15]
-    nl = np.maximum((L[g] * fin * serre * (.8 + .5 * (L[g] < 4))).astype(int), 5)
+    nl = np.maximum((L[g] * fin * serre * (2.1 + .5 * (L[g] < 4))).astype(int), 12)
     q = np.repeat(np.arange(m), nl)
     t = rng.random(len(q)) ** 1.08 * fin[q]
+    tour_ = rng.uniform(.7, 1.9, m)                                      # un chapelet : des petits paquets de feuilles enfilés sur un brin, tous les trois à neuf mètres
+    perle = (.5 + .5 * np.sin(2 * np.pi * (t * L[g[q]] / tour_[q] + ph[g[q]] + 7.3 * q))) ** 1.6
+    garde = rng.random(len(q)) < np.clip(.36 + .80 * perle + 1.2 * (.10 - t), 0, 1)
+    q, t, perle = q[garde], t[garde], perle[garde]
     x = t * (n - 1)
     i0 = np.minimum(x.astype(int), n - 2)
     f = (x - i0)[:, None]
     B = X[q, i0] * (1 - f) + X[q, i0 + 1] * f
     D = dehors[q, i0]
     c = len(q)
-    lon = (rng.uniform(.30, .74, c) * (1 - .50 * t) * (1 + .18 * (L[g[q]] > 10)))[:, None]
+    lon = (rng.uniform(.13, .33, c) * (1 - .35 * t / fin[q]) * (.80 + .45 * perle))[:, None]
     jit = rng.normal(0, 1, (c, 3))
     d = np.array([0, 0, -1.0]) + D * rng.uniform(.10, .75, c)[:, None] * (1 - .6 * t[:, None]) + .18 * jit
     d /= np.linalg.norm(d, axis=1, keepdims=True)
     e = np.cross(d, D + .35 * rng.normal(0, 1, (c, 3)))
     e /= np.maximum(np.linalg.norm(e, axis=1, keepdims=True), 1e-9)
-    ton = np.clip(rng.uniform(.62, 1.0, k)[g[q]] * (1.0 - .45 * t) + rng.normal(0, .08, c), .12, 1)
-    col = np.clip(rng.integers(0, 2, c) + 2 * (rng.random(c) < .15 + .75 * t), 0, 3)        # clair en haut, sombre et mouillé vers la pointe
-    return lames(B, d, e, lon, .17 + .10 * rng.random((c, 1)), D, ton, t ** 2, np.clip(L[g[q]] / 33, 0, 1), col, rng)
+    ton = np.clip(rng.uniform(.70, 1.0, k)[g[q]] * (.72 + .34 * perle) * (1.0 - .18 * t) + rng.normal(0, .08, c), .12, 1)
+    col = np.clip(rng.integers(0, 2, c) + 2 * (rng.random(c) < .12 + .40 * t), 0, 3)        # les paquets prennent la lumière, les brins nus restent sombres
+    brins = lames(B, d, e, lon, .20 + .12 * rng.random((c, 1)), D, ton, t ** 2, np.clip(L[g[q]] / 33, 0, 1), col, rng)
+    return joindre([brins, coeurs(A, R0, L, ph, rng)])
+
+
+def coeurs(A, R0, L, ph, rng, cotes=5):
+    """Le dedans d'une guirlande : un fuseau sombre et bosselé sous l'attache, là où la masse est épaisse ; plus bas, une ficelle de dix centimètres."""
+    A = A[:, ::2]
+    k, n = A.shape[:2]
+    s = np.linspace(0, 1, n)[None]
+    r = (.42 * R0[:, None] * np.clip(s / .06, .35, 1) * np.exp(-s * (2.2 + .30 * L[:, None])) * (1 + .25 * np.sin(s * L[:, None] * 1.3 + ph[:, None])) + .020 * (1 - .6 * s))[:, :, None]
+    an = np.arange(cotes) * 2 * np.pi / cotes + ph[:, None, None] + .9 * s[:, :, None]
+    dehors = np.stack([np.cos(an), np.sin(an), 0 * an], 3)
+    P = A[:, :, None] + dehors * (r * rng.uniform(.75, 1.2, an.shape))[..., None]
+    i = (np.arange(k)[:, None, None] * n * cotes + np.arange(n - 1)[None, :, None] * cotes + np.arange(cotes)[None, None]).ravel()
+    j = i - i % cotes + (i + 1) % cotes
+    F = np.concatenate([np.stack([i, j, j + cotes], 1), np.stack([i, j + cotes, i + cotes], 1)])[:, ::-1]
+    uv = np.stack([np.broadcast_to(.02 + .08 * np.abs(np.arange(cotes) / cotes * 2 - 1), an.shape), np.broadcast_to((s[:, :, None] * 3) % 1 * .9 + .05, an.shape)], 3)
+    ton = np.broadcast_to(.42 - .22 * s[:, :, None], an.shape)
+    C = np.stack([ton, np.ones_like(ton), np.broadcast_to(s[:, :, None] ** 2, an.shape), np.broadcast_to(np.clip(L / 33, 0, 1)[:, None, None], an.shape)], 3)
+    return P.reshape(-1, 3), F, dehors.reshape(-1, 3), uv.reshape(-1, 2), C.reshape(-1, 4)
 
 
 def lames(B, d, e, lon, larg, D, ton, mouille, longueur, col, rng):
-    """Des lames à quatre coins : pointe en bas, la plus grande largeur au tiers. La normale regarde dehors et un peu vers le haut : la masse
-    s'éclaire d'un seul tenant, pas lame par lame."""
+    """Des lames à trois coins, pointe en bas : du pont, une lame fait moins d'un pixel et un quatrième coin ne se verrait pas. La normale regarde
+    dehors et un peu vers le haut : la masse s'éclaire d'un seul tenant, pas lame par lame."""
     c = len(B)
-    P = np.stack([B, B + d * lon * .36 + e * lon * larg, B + d * lon, B + d * lon * .36 - e * lon * larg], 1)
     nn = np.cross(d, e)
-    nn = nn * np.where((nn * D).sum(1) < 0, -1, 1)[:, None]
+    cote = np.where((nn * D).sum(1) < 0, -1, 1)[:, None]                 # l'ordre des coins suit la normale : sinon la lame sort noire
+    nn, e = nn * cote, e * cote
+    P = np.stack([B + e * lon * larg, B - e * lon * larg, B + d * lon], 1)
     doux = .55 * nn + .9 * D + np.array([0, 0, .30])
     doux /= np.linalg.norm(doux, axis=1, keepdims=True)
     u0, v0 = .125 + .2125 * col, rng.uniform(.02, .78, c)
-    uv = np.stack([np.stack([u0 + .10, v0 + .20], 1), np.stack([u0 + .19, v0 + .13], 1), np.stack([u0 + .10, v0], 1), np.stack([u0 + .01, v0 + .13], 1)], 1)
+    uv = np.stack([np.stack([u0 + .17, v0 + .17], 1), np.stack([u0 + .04, v0 + .17], 1), np.stack([u0 + .105, v0], 1)], 1)
     C = np.stack([ton, np.ones(c), mouille, longueur], 1)
-    F = (np.arange(c)[:, None, None] * 4 + np.array([[0, 1, 2], [0, 2, 3]])[None]).reshape(-1, 3)
-    return P.reshape(-1, 3), F, np.repeat(doux, 4, 0), uv.reshape(-1, 2), np.repeat(C, 4, 0)
+    return P.reshape(-1, 3), np.arange(3 * c).reshape(-1, 3), np.repeat(doux, 3, 0), uv.reshape(-1, 2), np.repeat(C, 3, 0)
+
+
+def lames_de(z):
+    """Les lames seules, sans les cœurs, d'une mousse finie : les trois coins de chacune (flanc, flanc, pointe). Une lame ne partage ses coins avec personne."""
+    n = np.bincount(z["T"].ravel(), minlength=len(z["P"]))
+    return z["T"][(n[z["T"]] == 1).all(1)]
 
 
 def coucher(W, N, l, rng):
@@ -202,7 +231,7 @@ def coucher(W, N, l, rng):
     e = np.cross(d, N)
     e /= np.maximum(np.linalg.norm(e, axis=1, keepdims=True), 1e-9)
     ton = rng.uniform(.55, 1.0, len(W))
-    return lames(W - N * .03, d, e, l[:, None], .20 + .12 * rng.random((len(W), 1)), N, ton, 0 * ton, 0 * ton, rng.choice(4, len(W), p=[.42, .36, .12, .10]), rng)
+    return lames(W - N * .03, d, e, l[:, None], .24 + .14 * rng.random((len(W), 1)), N, ton, 0 * ton, 0 * ton, rng.choice(4, len(W), p=[.42, .36, .12, .10]), rng)
 
 
 def joindre(lots):
@@ -228,14 +257,15 @@ def pendre(z, corps=None, graine=11):
     if corps is not None:
         a, peau = bord_de_levre(corps, rng)
         q = corps["V"][:, 1] > 130
-        d = duvet(peau[0][q], peau[1][q], corps["col"][q, 1], rng, .34)
+        d = duvet(peau[0][q], peau[1][q], corps["col"][q, 1], rng, .22)
         P, F, N, U, C = joindre([guirlandes(a, peau, rng), coucher(*d, rng)])
         lots.append((P * T.ECHELLE, F, N, U, C))
         zones["levre"], lon = len(a["l"]), np.r_[lon, a["l"]]
     P, F, N, U, C = joindre(lots)
-    c = P.reshape(-1, 4, 3).mean(1)
-    hors = np.repeat((c[:, 2] > -2.5) & Sol().loin(c, 1.0), 4)           # rien sous la mer, rien en travers des rues
-    F = F[hors[F[:, 0]]]
+    hors = (P[:, 2] > -2.5) & Sol().loin(P, 1.0)                         # rien sous la mer, rien en travers des rues
+    F = F[hors[F].all(1)]
+    hors = np.zeros(len(P), bool)
+    hors[F.ravel()] = True
     k = np.flatnonzero(hors)
     P, N, U, C, F = P[k], N[k], U[k], C[k], np.searchsorted(k, F)
     return {"P": P, "T": F.astype(np.int32), "N": N[F], "UV": U[F], "C": C, "zones": zones, "longueurs": lon}
@@ -246,11 +276,11 @@ def planche(cote=512, graine=3):
     v, u = np.mgrid[0:cote, 0:cote].astype(np.float64) / cote
     P = np.stack([u.ravel(), v.ravel(), 0 * u.ravel()], 1)
     n1, n2 = PA.nuage(P, (.035, .035, 1.), 4, graine).reshape(cote, cote), PA.nuage(P, (.012, .05, 1.), 3, graine + 1).reshape(cote, cote)
-    c = np.ones((cote, cote, 3), np.float32) * teinte("#7E8432")
+    c = np.ones((cote, cote, 3), np.float32) * teinte("#857F34")
     col = np.clip(((u - .125) / .2125).astype(int), 0, 3)
-    for k, t in enumerate(("#8A8C36", "#A09A42", "#5F6E2A", "#4E5A26")):
+    for k, t in enumerate(("#9A923E", "#B7A551", "#767935", "#5B612E")):
         c[(col == k) & (u >= .125)] = teinte(t)
-    c[u < .125] = teinte("#55502C")
+    c[u < .125] = teinte("#665F35")
     c = c * (1 + .28 * n1 + .22 * n2)[..., None]
     h = n1 * .6 + n2 * .5
     gy, gx = np.gradient(h)

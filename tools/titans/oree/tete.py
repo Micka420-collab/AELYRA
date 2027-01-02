@@ -273,8 +273,8 @@ def _table_corps():
     return gaussian_filter1d(T, 10, axis=0, mode="nearest")
 
 # profil avant (ligne mediane) : abscisse du front selon la hauteur ; la pointe du bec est vers z = -12.5
-_PF = np.array([[-40, 17], [-30, 23], [-27, 27.6], [-24.5, 33.6], [-22, 37.4], [-20, 39.2], [-17, 40.6], [-13, 41.2], [-9, 41.4], [-4, 40.7], [2, 38.5],
-                [8, 37.8], [12.5, 36.1], [16, 35.7], [18.5, 34.5], [21, 30.5], [30, 19], [40, 14]], float)
+_PF = np.array([[-40, 17], [-30, 23], [-27, 27.6], [-24.5, 33.6], [-22, 37.6], [-20, 39.8], [-17, 41.8], [-13, 42.8], [-9, 42.8], [-4, 41.9], [2, 39.5],
+                [8, 38.2], [12.5, 36.2], [16, 35.7], [18.5, 34.5], [21, 30.5], [30, 19], [40, 14]], float)
 # carrure du front vu de dessus : pointe ronde en bas (2,6), face presque plate a hauteur des narines (4,4)
 _CF = np.array([[-40, 2.5], [-12, 2.5], [-6, 2.6], [-2, 3.0], [2, 3.8], [6, 4.4], [40, 4.4]], float)
 _zf = np.arange(-40, 40.01, 0.25)
@@ -283,8 +283,8 @@ TAB_FRONT = np.stack([gaussian_filter1d(PchipInterpolator(T_[:, 0], T_[:, 1])(_z
 # --- bouche : hauteur de la fente selon l'angle autour du pivot (10, 0), 0 = devant, 90 = flanc
 PIVOT = 10.0
 _um = np.arange(0, 180.01, 0.5)
-_LB = np.array([[0, -12.3], [2, -12.0], [4, -11.0], [6, -9.3], [8.5, -7.0], [11, -5.1], [14, -3.5], [17, -2.4], [20, -1.5], [23, -0.80], [27, -0.42],
-                [30, -0.95], [34.5, -1.99], [42, -3.45], [48.4, -4.35], [55.7, -5.33], [69, -7.70], [77, -8.95], [87, -10.45], [96, -11.75], [104.7, -12.85],
+_LB = np.array([[0, -13.4], [2, -13.1], [3.5, -12.0], [5, -9.6], [6.5, -6.7], [8, -4.3], [9.5, -2.8], [11.5, -1.95], [14, -1.65], [17, -1.45], [20, -0.95], [23.5, -0.45], [27, -0.75],
+                [30, -1.35], [34.5, -2.6], [42, -4.15], [48.4, -5.3], [55.7, -6.4], [69, -8.45], [77, -9.35], [87, -10.6], [96, -11.75], [104.7, -12.85],
                 [113, -13.55], [118, -13.9], [124, -15.2], [140, -15.4], [180, -15.4]], float)
 
 def _table_bouche(corps_T):
@@ -305,8 +305,8 @@ def _table_bouche(corps_T):
     zl = PchipInterpolator([0, 6, 12, 19.4, 24.6, 29.8, 35.2, 41.4, 48.3, 56.4, 65.8, 76.7, 87.4, 93.5, 101, 108, 114, 119.5, 124.6, 129.5, 134, 140, 180],
                            [-21.5, -18.2, -15.4, -13.7, -13.1, -12.95, -13.25, -13.95, -14.9, -15.9, -16.85, -17.8, -18.7, -19.3, -20.05, -20.75, -21.3, -21.75, -21.95, -21.9, -21.6, -21.2, -21.0])(_um)
     bande = gaussian_filter1d(np.maximum((zb - zl) * cosb / 1.2, 4.5), 4, mode="nearest")
-    ventre = I([0, 8, 16, 28, 50, 90, 112, 135, 180], [0.05, 0.15, 0.55, 1.1, 1.7, 1.9, 1.5, 0.3, 0])         # saillie de la mandibule
-    levre = I([0, 6, 14, 30, 60, 90, 118, 128, 180], [0.22, 0.24, 0.34, 0.75, 0.95, 1.0, 0.7, 0, 0])         # surplomb de la levre haute
+    ventre = I([0, 8, 16, 28, 50, 90, 112, 135, 180], [0.60, 0.60, 0.75, 1.1, 1.7, 1.9, 1.5, 0.3, 0])         # saillie de la mandibule
+    levre = I([0, 6, 14, 30, 60, 90, 118, 128, 180], [1.00, 0.85, 0.58, 0.74, 0.95, 1.0, 0.7, 0, 0])         # surplomb de la levre haute
     fente = I([0, 6, 15, 30, 90, 108, 117, 120, 121, 180], [0.11, 0.12, 0.13, 0.13, 0.13, 0.12, 0.08, -0.2, -0.4, -1], 2)      # demi ouverture : deux mailles au moins
     return np.stack([zb, cosb, bande, ventre, levre, fente, ray], 1)
 
@@ -316,7 +316,7 @@ def _capsules(pts, k, n=14):
     q = CubicSpline(s, pts)(np.linspace(0, s[-1], n))
     return np.array([list(q[i]) + list(q[i + 1]) + [k] for i in range(n - 1)])
 
-ARCADE = _capsules([[22, 11.4, 12.2, 1.2], [17, 14.8, 13.9, 2.3], [9.5, 18.2, 14.6, 3.1], [1, 20.4, 12.9, 3.1],
+ARCADE = _capsules([[22, 11.4, 12.2, 1.2], [17, 15.2, 13.5, 2.4], [9.5, 18.9, 14.3, 3.3], [1, 20.9, 12.5, 3.2],
                     [-8, 21.2, 9.6, 2.4], [-18, 20.4, 6.4, 0.8]], 4.0)
 MACHOIRE = _capsules([[27, 11.0, -11.4, 0.4], [18, 13.6, -14.0, 1.2], [9, 17.0, -17.2, 1.8], [0, 19.8, -19.4, 2.4], [-8, 21.4, -19.8, 3.0], [-15, 22.2, -18.0, 3.2], [-20, 22.8, -13.6, 2.9],
                       [-22.6, 22.6, -8, 2.0], [-23.5, 21.6, -2, 0.8]], 4.5)
@@ -328,19 +328,19 @@ MASSES = np.array([
 ], float)
 
 # --- oeil : centre, rayon du globe, epaisseur des paupieres, reperes (axe, horizontal, vertical)
-OEIL_C = np.array([9.7, 12.6, 9.2]); OEIL_R = 6.6; PAUPIERE = 1.15
+OEIL_C = np.array([9.7, 12.6, 9.2]); OEIL_R = 6.6; PAUPIERE = 0.85
 _az = math.radians(9.0)
 OEIL_N = normer(np.array([[math.sin(_az), math.cos(_az), 0.02]]))[0]
 OEIL_A = np.array([math.cos(_az), -math.sin(_az), 0.0])                      # vers l'avant
 OEIL_B = np.cross(OEIL_A, OEIL_N); OEIL_B *= np.sign(OEIL_B[2])              # vers le haut
 _pa = np.arange(-9, 9.01, 0.1)
-_FH = np.array([[-9, -1.0], [-6.6, 0.1], [-5.6, 0.85], [-4.4, 1.36], [-3.2, 1.58], [-1.2, 1.56], [0.4, 1.24], [1.6, 0.72], [2.85, -0.27], [3.7, -1.05], [4.5, -1.72], [5.3, -1.80], [6.6, -1.90], [9, -4.0]])
-_FB = np.array([[-9, 1.8], [-6.6, 0.55], [-5.6, -0.35], [-4.1, -1.36], [-2.2, -2.02], [-0.3, -2.40], [2.6, -2.30], [3.7, -2.05], [4.5, -1.84], [5.3, -1.88], [6.6, -1.30], [9, 0.5]])
-_pr = np.where(_pa > -0.5, -0.5 + (_pa + 0.5) / 0.66, _pa)                  # l'angle avant se rapproche de l'iris : la fente perd un cinquieme de sa longueur
-FENTE = np.stack([gaussian_filter1d(PchipInterpolator(T_[:, 0], T_[:, 1])(np.clip(_pr, -9, 9)), 3) for T_ in (_FH, _FB)], 1)
+# bords de l'ouverture, releves sur l'image et ramenes dans le plan de l'oeil (avant, haut) : paupiere haute presque droite, iris d'un coin a l'autre
+_FH = np.array([[-9, -4.6], [-5.2, -1.15], [-3.95, -0.30], [-3.0, 0.30], [-2.0, 0.66], [-1.0, 0.82], [0.0, 0.86], [1.0, 0.80], [2.0, 0.58], [2.8, 0.20], [3.5, -0.48], [4.3, -1.62], [5.2, -2.25], [6.0, -2.7], [9, -4.2]])
+_FB = np.array([[-9, 2.6], [-5.2, 0.55], [-3.95, -0.30], [-3.2, -0.92], [-2.4, -1.50], [-1.2, -2.15], [0.0, -2.48], [1.2, -2.60], [2.6, -2.44], [3.5, -2.20], [4.3, -1.98], [5.2, -2.02], [6.0, -1.9], [9, -0.4]])
+FENTE = np.stack([gaussian_filter1d(PchipInterpolator(T_[:, 0], T_[:, 1])(_pa), 2) for T_ in (_FH, _FB)], 1)
 OEIL_P = np.concatenate([OEIL_C, [OEIL_R, PAUPIERE], OEIL_N, OEIL_A, OEIL_B])
 # --- narines : par cote, deux capsules (ouverture oblique, puis fond) ; la droite est un peu plus pres du milieu
-NARINE = np.array([[35.5, 10.4, 11.6, 0.50], [34.0, 12.0, 13.3, 1.00], [34.7, 11.3, 12.5, 0.95], [30.4, 7.6, 11.0, 1.0],
+NARINE = np.array([[35.9, 9.8, 10.7, 0.55], [33.7, 12.4, 13.5, 1.05], [34.7, 11.3, 12.5, 0.95], [30.4, 7.6, 11.0, 1.0],
                    [36.2, 7.6, 11.3, 0.55], [35.6, 8.9, 13.7, 1.00], [35.9, 8.3, 12.6, 0.95], [31.0, 6.0, 11.0, 1.0]])
 # --- concretion ancienne sur l'arete droite du bec (sur l'image, c'est elle qui dessine le bord bossele du nez) : x, y, z, rayon
 CROUTE = np.array([[32.6, -12.6, 16.2, 1.2], [33.6, -13.4, 14.5, 1.6], [34.6, -14.0, 11.4, 2.3], [34.7, -14.2, 9.2, 1.4], [35.3, -14.1, 7.1, 0.9], [35.8, -14.0, 4.9, 1.8], [36.2, -13.8, 2.8, 1.3],
@@ -410,7 +410,8 @@ def tete(x, y, z, T, TF, TB, ARC, MAC, MAS, OE, FE, NA, CR):
         q = pas(0.60, 0.86, rho / lin2(TB, 6, u, 0.0, 0.5))          # seulement sur le pourtour, pas dessous
         b = lin2(TB, 2, u, 0.0, 0.5); xi = -delta / b; t = lin2(TB, 3, u, 0.0, 0.5); w = pas(-0.22, 0.22, delta)
         f -= q * w * lin2(TB, 4, u, 0.0, 0.5) * np.exp(-(delta / 2.6) ** 2)
-        f -= q * (1.0 - w) * t * (pas(-0.02, 0.36, xi) * (1.0 - pas(0.82, 1.10, xi)) - 0.22 * np.exp(-(delta / 0.8) ** 2)) * pas(-26.0, -18.0, x)
+        pres = min(t, lin2(TB, 4, u, 0.0, 0.5) * (0.35 + 0.47 * pas(10.0, 28.0, u)))     # au ras de la fente, la levre basse affleure presque la haute
+        f -= q * (1.0 - w) * ((pres * pas(0.02, 0.30, -delta) + (t - pres) * pas(-0.02, 0.36, xi)) * (1.0 - pas(0.82, 1.10, xi)) - 0.08 * t * np.exp(-(delta / 0.35) ** 2)) * pas(-26.0, -18.0, x)
         # la gorge rentre sous le bord de la machoire : marche nette en haut, puis raccord doux vers le bas
         s = pas(0.98, 1.20, xi) * np.exp(-(max(xi - 1.20, 0.0) / 0.62) ** 1.6)
         f += 1.35 * s * pas(0.30, 0.60, rho / lin2(TB, 6, u, 0.0, 0.5)) * pas(10.0, 34.0, u) * (1.0 - pas(122.0, 142.0, u)) * pas(-26.0, -18.0, x)
@@ -425,13 +426,13 @@ def tete(x, y, z, T, TF, TB, ARC, MAC, MAS, OE, FE, NA, CR):
     if r < 24.0:
         n = dx * OE[5] + dy * OE[6] + dz * OE[7]; a = dx * OE[8] + dy * OE[9] + dz * OE[10]; b = dx * OE[11] + dy * OE[12] + dz * OE[13]
         R = OE[3]
-        k0 = np.sqrt(((a - 0.9) / 8.4) ** 2 + ((b + 0.5) / (4.1 if b > -0.5 else 5.2)) ** 2 + ((n - R - 2.0) / 3.1) ** 2)
+        k0 = np.sqrt(((a - 0.5) / 8.0) ** 2 + ((b + 0.5) / (2.55 if b > -0.5 else 4.9)) ** 2 + ((n - R - 2.0) / 3.0) ** 2)
         f = smax(f, -(k0 - 1.0) * 3.1, 1.8)
         h = lin2(FE, 0, a, -9.0, 0.1); l = lin2(FE, 1, a, -9.0, 0.1)
         fente = max(max(b - h, l - b) * 0.85, -n)
-        ourlet = 0.42 * np.exp(-((fente - 0.75) / 0.62) ** 2)
-        f = smin(f, r - (R + OE[4] + ourlet + 0.55 * pas(-0.6, 1.6, b)), 1.2)               # paupiere haute plus lourde
-        f = smax(f, -fente, 0.6)
+        ourlet = 0.34 * np.exp(-((fente - 0.42) / 0.36) ** 2)                            # bord de paupiere, epais et rond
+        f = smin(f, r - (R + OE[4] + ourlet + 0.45 * pas(-0.6, 1.4, b)), 1.0)               # paupiere haute plus lourde
+        f = smax(f, -fente, 0.34)
         f = smax(f, -(r - (R + 0.10)), 0.15)
     # narine et son ourlet
     if x > 25.0 and y < -4.0 and z > -4.0:
@@ -440,7 +441,7 @@ def tete(x, y, z, T, TF, TB, ARC, MAC, MAS, OE, FE, NA, CR):
         j = 4 if y < 0 else 0
         d = capsule(x, ay, z, NA[j, 0], NA[j, 1], NA[j, 2], NA[j, 3], NA[j + 1, 0], NA[j + 1, 1], NA[j + 1, 2], NA[j + 1, 3])
         d = smin(d, capsule(x, ay, z, NA[j + 2, 0], NA[j + 2, 1], NA[j + 2, 2], NA[j + 2, 3], NA[j + 3, 0], NA[j + 3, 1], NA[j + 3, 2], NA[j + 3, 3]), 1.0)
-        f -= 0.62 * np.exp(-((d - 0.70) / 0.7) ** 2)
+        f -= 0.80 * np.exp(-((d - 0.80) / 0.8) ** 2)
         f = smax(f, -d, 0.6)
     if devant:                                                        # fente de la bouche, profonde de 3,2 m
         g = lin2(TB, 5, u, 0.0, 0.5)
@@ -704,26 +705,70 @@ PLIS = [
     ([(258, 88), (267, 102), (271, 120), (275, 138), (283, 156), (295, 174), (309, 190), (327, 204), (347, 215), (370, 225), (394, 235), (414, 246), (430, 261), (448, 277), (470, 292), (497, 305), (524, 317), (548, 329), (572, 342), (595, 355), (614, 369), (628, 383), (638, 396)], 0.85, 0.95),
     # second pli, cote peau
     ([(296, 100), (300, 122), (308, 142), (322, 160), (340, 176), (362, 191), (386, 203), (410, 216), (432, 232), (452, 250), (476, 268), (502, 284), (528, 299), (552, 314), (575, 331)], 0.65, 0.55),
-    # --- sillon palpebral superieur, sous l'arcade
-    ([(388, 184), (402, 182), (417, 176), (431, 166), (446, 153), (461, 142), (476, 134), (491, 130), (506, 130), (521, 134), (536, 141), (551, 150), (566, 159), (582, 166), (600, 170)], 0.75, 0.95),
-    # replis de l'arcade
-    ([(398, 168), (410, 152), (424, 140), (440, 131), (456, 124), (472, 118), (488, 115)], 0.55, 0.38),
-    ([(392, 150), (404, 134), (420, 122), (438, 113), (456, 104), (478, 99), (504, 100), (530, 104), (556, 112), (580, 123), (604, 134), (630, 145), (655, 153)], 0.7, 0.55),
-    ([(470, 118), (484, 106)], 0.4, 0.4), ([(520, 106), (530, 121), (538, 133)], 0.4, 0.35), ([(425, 121), (431, 136)], 0.4, 0.4),
-    # --- paupiere inferieure : replis concentriques
-    ([(404, 186), (420, 194), (440, 199), (462, 202), (484, 203), (505, 200), (523, 193), (537, 183), (547, 172)], 0.5, 0.62),
-    ([(410, 194), (430, 205), (452, 212), (476, 215), (500, 214), (521, 207), (538, 196), (551, 183), (560, 172)], 0.5, 0.62),
-    ([(424, 208), (444, 219), (466, 226), (488, 229), (510, 226), (529, 218), (545, 206), (558, 193)], 0.5, 0.6),
-    ([(440, 222), (460, 235), (482, 241), (504, 240), (522, 234)], 0.45, 0.5),
+    # --- sillon palpebral superieur, sous l'arcade : le pli le plus noir du visage, juste au-dessus de la paupiere
+    ([(374, 184), (386, 194), (399, 199), (409, 195), (420, 181), (431, 167), (443, 156), (457, 150), (475, 147), (494, 149), (511, 155), (527, 163), (543, 171), (560, 177), (580, 181)], 0.62, 1.15),
+    # replis de l'arcade, l'un sur l'autre
+    ([(404, 180), (414, 166), (427, 152), (442, 141), (459, 135), (478, 133), (498, 135), (518, 141), (538, 149), (560, 158), (584, 166), (608, 171), (632, 174)], 0.55, 0.62),
+    ([(398, 168), (408, 151), (421, 137), (437, 126), (456, 119), (478, 116), (502, 117), (526, 122), (550, 130), (575, 140), (600, 149), (628, 156), (652, 160)], 0.60, 0.70),
+    ([(392, 148), (404, 131), (420, 118), (438, 109), (458, 103), (480, 99), (506, 100), (532, 105), (558, 113), (582, 123)], 0.60, 0.50),
+    ([(470, 117), (481, 104)], 0.4, 0.4), ([(520, 104), (529, 119), (536, 131)], 0.4, 0.35), ([(425, 119), (431, 134)], 0.4, 0.4), ([(566, 134), (578, 121)], 0.4, 0.32),
+    # --- paupiere inferieure : replis concentriques, serres sous l'oeil, qui se rejoignent derriere lui
+    ([(416, 196), (430, 201), (447, 205), (466, 207), (486, 205), (503, 198), (518, 188), (533, 181)], 0.42, 0.62),
+    ([(404, 200), (419, 208), (438, 214), (460, 218), (484, 217), (506, 210), (524, 199), (540, 189), (556, 183)], 0.48, 0.70),
+    ([(410, 213), (430, 222), (453, 228), (478, 230), (502, 226), (523, 216), (541, 203), (557, 192)], 0.48, 0.62),
+    ([(432, 230), (458, 239), (485, 242), (509, 238), (531, 227), (549, 213), (563, 200)], 0.45, 0.52),
     # --- bord bas de la mandibule, rouleaux de peau sous la machoire
     ([(590, 495), (622, 500), (655, 500), (688, 496), (722, 483), (750, 463), (770, 436), (781, 408), (787, 380)], 0.95, 1.05),
     ([(425, 467), (470, 492), (512, 518), (550, 537), (590, 550), (640, 553), (690, 549), (730, 538), (762, 519), (790, 493), (806, 466)], 1.15, 1.25),
     ([(560, 545), (618, 567), (660, 591), (700, 624), (740, 655)], 1.2, 1.15), ([(700, 560), (740, 585), (790, 610), (840, 634), (880, 650)], 1.1, 1.1),
     # contours des plaques de la joue
-    (_PA, 0.34, 0.42), (_PB, 0.34, 0.42), (_PC, 0.34, 0.34),
+    (_PA, 0.25, 0.40), (_PB, 0.25, 0.40), (_PC, 0.24, 0.32),
+    # la derniere plaque de la levre haute, qui finit en rond au coin de la bouche
+    ([(447, 296), (468, 305), (492, 317), (517, 332), (543, 348), (566, 365), (585, 383), (598, 402), (597, 419), (581, 430)], 0.28, 0.52),
     # long pli oblique du canthus interne vers la joue
     ([(376, 168), (390, 177), (403, 187), (418, 201), (431, 215), (442, 230)], 0.55, 0.65),
+    # plis fins des paupieres, entre les grands, et rides en travers
+    ([(406, 177), (421, 170), (435, 159), (451, 152), (466, 145), (484, 142), (502, 143), (520, 148), (537, 155), (553, 164), (570, 171)], 0.20, 0.34),
+    ([(431, 140), (450, 133), (469, 131), (488, 128), (508, 128), (527, 133), (546, 140), (564, 149), (582, 156)], 0.20, 0.28),
+    ([(403, 149), (414, 135), (428, 123), (445, 115), (463, 110), (481, 109), (499, 110), (517, 112)], 0.20, 0.24),
+    ([(420, 202), (430, 207), (440, 209), (451, 210), (462, 211), (472, 212), (483, 211), (493, 208), (503, 204), (513, 199), (522, 193)], 0.20, 0.32),
+    ([(422, 213), (434, 216), (445, 220), (456, 224), (469, 224), (481, 222), (492, 220), (504, 217), (515, 211), (525, 205), (535, 198), (546, 193)], 0.20, 0.32),
+    ([(428, 226), (438, 229), (450, 232), (461, 234), (472, 235), (484, 235), (495, 234), (506, 231), (516, 226), (527, 221), (536, 215)], 0.20, 0.30),
+    ([(445, 243), (455, 248), (466, 251), (477, 252), (488, 252), (498, 248), (509, 245), (519, 242), (529, 238), (538, 233), (547, 226)], 0.20, 0.28),
+    ([(440, 203), (441, 210), (442, 215)], 0.16, 0.20),
+    ([(471, 207), (478, 212), (482, 217)], 0.16, 0.20),
+    ([(500, 199), (501, 206), (502, 211)], 0.16, 0.20),
+    ([(454, 217), (462, 221), (471, 229)], 0.16, 0.20),
+    ([(494, 214), (491, 223), (487, 228)], 0.16, 0.20),
+    ([(530, 195), (533, 204), (534, 208)], 0.16, 0.20),
+    ([(440, 225), (448, 231), (456, 238)], 0.16, 0.20),
+    ([(483, 229), (498, 234), (506, 238)], 0.16, 0.20),
+    ([(510, 222), (514, 228), (516, 234)], 0.16, 0.20),
+    ([(456, 136), (446, 130), (435, 127)], 0.16, 0.20),
+    ([(511, 139), (516, 129), (518, 120)], 0.16, 0.20),
+    ([(570, 161), (566, 149), (564, 136)], 0.16, 0.20),
+    ([(490, 116), (474, 109), (460, 103)], 0.16, 0.20),
+    ([(558, 133), (544, 119), (527, 104)], 0.16, 0.20),
 ]
+# Gerces du bec : (points, largeur, profondeur). Chacune part du bord de la levre, la ou la corne fatigue, et s'amincit en montant ;
+# entre deux gerces, une plaque. Relevees une a une sur l'image.
+GERCES = [
+    # levre haute : la couture sous la narine, les deux plis du devant, puis les fentes
+    ([(203, 156), (204, 172), (203, 195), (204, 220), (203, 245), (203, 266)], 0.20, 0.62), ([(158, 112), (150, 135), (144, 165), (141, 195), (142, 225), (146, 250), (151, 284)], 0.32, 0.34),
+    ([(118, 150), (108, 180), (103, 215), (102, 250), (106, 285)], 0.36, 0.34), ([(128, 205), (118, 228), (116, 250), (124, 268), (136, 284)], 0.26, 0.46), ([(228, 232), (225, 250), (227, 276)], 0.11, 0.26),
+    ([(262, 244), (258, 264), (252, 288)], 0.16, 0.50), ([(253, 253), (268, 251)], 0.12, 0.32), ([(292, 244), (297, 268), (299, 302)], 0.14, 0.42), ([(322, 270), (325, 290), (322, 316)], 0.11, 0.28),
+    ([(349, 254), (357, 276), (361, 298), (360, 330)], 0.19, 0.66), ([(390, 296), (393, 318), (391, 344)], 0.13, 0.40), ([(418, 316), (421, 336), (419, 358)], 0.11, 0.28), ([(447, 314), (449, 340), (448, 370)], 0.17, 0.50),
+    # levre basse
+    ([(238, 282), (225, 298), (222, 312), (228, 328), (233, 342)], 0.18, 0.58), ([(273, 294), (270, 322), (269, 345), (266, 364), (276, 384), (291, 400)], 0.19, 0.66), ([(266, 364), (262, 380), (276, 396)], 0.12, 0.40),
+    ([(262, 316), (271, 322), (283, 318)], 0.11, 0.30), ([(318, 312), (324, 334), (325, 356)], 0.14, 0.42), ([(296, 322), (304, 350), (303, 374)], 0.11, 0.26), ([(371, 334), (381, 354), (379, 378), (376, 402), (380, 432)], 0.21, 0.74),
+    ([(381, 354), (393, 350)], 0.12, 0.34), ([(441, 366), (448, 392), (444, 420), (448, 450)], 0.18, 0.58), ([(412, 356), (415, 376), (411, 398)], 0.11, 0.28), ([(496, 396), (498, 428), (490, 452)], 0.18, 0.54),
+    ([(470, 428), (491, 443)], 0.11, 0.30), ([(546, 420), (558, 450), (555, 476)], 0.15, 0.46), ([(588, 452), (626, 464), (633, 486)], 0.15, 0.46),
+    # le devant de la mandibule, en longs plis courbes
+    ([(170, 292), (174, 330), (183, 368), (200, 398)], 0.34, 0.38), ([(135, 300), (128, 335), (134, 372), (150, 404)], 0.36, 0.40), ([(108, 345), (114, 380), (130, 420), (150, 450)], 0.32, 0.36),
+]
+
+HAUTES = 13                                                              # les premieres sont sur la levre haute, ecrites de haut en bas
+
 # Traits fins : fissures de la corne, joints des plaques, plis de la machoire et de la gorge. Chaque trait s'ecrit
 # « demi largeur (dixiemes de pixel) force (centiemes) x y x y ... » avec des coordonnees en demi pixels de la vue.
 RELEVE = """
@@ -907,7 +952,7 @@ def _deux_flancs(P, L, H, T, B):
     f = 0.85 + 0.55 * Fbm(P, ech3(9.0), 47, 2)
     return np.concatenate([np.c_[P, T, L, H, B], np.c_[P * [1, -1, 1] + _deviation(P), T * [1, -1, 1], L, H * f, B]])
 
-def echantillonne_plis(traits, A, rng, pas_m=0.16, mou=0.10):
+def echantillonne_plis(traits, A, rng, pas_m=0.16, mou=0.10, franc=0.0, effile=False):
     """plis structurants : (points, largeur, profondeur) -> echantillons sur la surface"""
     P_, T_, L_, H_ = [], [], [], []
     for px, larg, prof in traits:
@@ -918,9 +963,23 @@ def echantillonne_plis(traits, A, rng, pas_m=0.16, mou=0.10):
         Q, N, face = _pose(c, A); g = face > 0.05
         if g.sum() < 3: continue
         tt = t / s[-1]; bout = np.minimum(1, np.minimum(tt, 1 - tt) / 0.14) ** 0.7
+        if effile and larg < 0.3: larg = larg * (1.15 - 0.75 * tt); bout = np.minimum(1, tt / 0.05 + 0.5) * (1 - tt) ** 0.75 * (0.85 + 0.30 * Fbm(np.stack([t / 9.4, tt * 0 + ph[1], tt * 0 + 7], 1), ech3(1.1), 13, 2))      # ouverte au bord de la levre, puis un cheveu
         grain = 0.82 + 0.36 * Fbm(np.stack([t / 9.4, tt * 0 + ph[0], tt * 0 + 3], 1), ech3(3.0), 11, 3)
-        P_.append(Q[g]); T_.append(normer(np.gradient(Q[g], axis=0))); L_.append(np.full(g.sum(), larg)); H_.append((prof * bout * grain * face)[g])
-    P = np.concatenate(P_); return _deux_flancs(P, np.concatenate(L_), np.concatenate(H_), np.concatenate(T_), 0 * P[:, 0])
+        P_.append(Q[g]); T_.append(normer(np.gradient(Q[g], axis=0))); L_.append(np.broadcast_to(larg, len(t))[g]); H_.append((prof * bout * grain * face)[g])
+    P = np.concatenate(P_); return _deux_flancs(P, np.concatenate(L_), np.concatenate(H_), np.concatenate(T_), 0 * P[:, 0] + franc)
+
+def ramifier(traits, graine=29):
+    """Une corne ne se fend pas d'un trait de regle : de chaque longue gerce partent une ou deux fourches plus fines, du cote ou elle tourne."""
+    rng = np.random.default_rng(graine); out = []
+    for i, (px, larg, prof) in enumerate(traits):
+        if i < HAUTES: px = px[::-1]                                      # toutes partent du bord de la levre
+        out.append((px, larg, prof)); p = np.array(px, float); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
+        if s[-1] < 42 or larg > 0.3: continue
+        for a in ([rng.uniform(0.28, 0.42), rng.uniform(0.55, 0.72)] if s[-1] > 70 else [rng.uniform(0.35, 0.6)]):
+            o = np.array([np.interp(a * s[-1], s, p[:, k]) for k in range(2)]); v = np.array([np.interp(min(a + 0.12, 1) * s[-1], s, p[:, k]) for k in range(2)]) - o; v /= np.linalg.norm(v)
+            c = rng.choice((-1, 1)) * rng.uniform(0.5, 0.95); l = s[-1] * rng.uniform(0.18, 0.34); d = lambda q: np.array([v[0] * math.cos(q) - v[1] * math.sin(q), v[0] * math.sin(q) + v[1] * math.cos(q)])
+            out.append(([tuple(o), tuple(o + 0.45 * l * d(c)), tuple(o + 0.45 * l * d(c) + 0.55 * l * d(0.45 * c))], 0.62 * larg, 0.60 * prof))
+    return out
 
 def _retrait(p):
     """masque de l'interieur d'une plaque, bord exclu"""
@@ -945,7 +1004,7 @@ def echantillonne_releve(A, rng, pas_px=1.4):
     Q, N, T, w, g, face = Q[ok], N[ok], normer(d[ok]), w[ok], g[ok], face[ok]
     Z = zones(Q, N, A); corne = np.clip(np.maximum(Z["bec"], Z["mand"]), 0, 1); joue = np.clip(Z["joue"] * 1.3, 0, 1) * (1 - corne)
     dans = np.maximum.reduce([_lit_vue(_retrait(p), Q, N, False) for p in (_PA, _PB, _PC, _PD)])     # a l'interieur des plaques : a peine griffe
-    B = np.clip(corne + 0.8 * joue, 0, 1); fort = np.clip(g, 0, 1)
+    B = np.clip(0.40 + corne + 0.8 * joue, 0, 1); fort = np.clip(g, 0, 1)
     L = ((0.28 + 0.06 * w) * (1 - B) + (0.15 + 0.045 * w) * B) * (0.65 + 0.35 * fort)
     H = np.minimum(g, 1.3) * face * (0.62 * corne + 1.05 * joue + 0.95 * (1 - corne - joue)) * (1 - 0.35 * Z["oeil"]) * (1 - 0.75 * dans)
     H *= 1 - 0.45 * corne * Pas(0.72, 0.95, N[:, 0])
@@ -988,7 +1047,7 @@ def mosaique(rng):
     from skimage.segmentation import watershed
     from scipy.ndimage import maximum_filter, label
     im = Image.new("L", (1480, 1120)); trait = ImageDraw.Draw(im)
-    for px in [t[0] for t in lire_releve()] + [np.array(t[0], float) for t in PLIS]: trait.line([tuple(v) for v in px], fill=255)
+    for px in [t[0] for t in lire_releve()] + [np.array(t[0], float) for t in PLIS + GERCES]: trait.line([tuple(v) for v in px], fill=255)
     M = np.asarray(im); d = _loin(M == 0); m, n = label((d == maximum_filter(d, 19)) & (d > 3)); C = watershed(-d, m) - 1
     y, x = np.mgrid[0:1120, 0:1480].astype(np.float32); c = C.ravel(); eff = np.bincount(c, minlength=n) + 1e-6
     cx, cy = np.bincount(c, x.ravel(), n) / eff, np.bincount(c, y.ravel(), n) / eff; r = np.sqrt(eff) * 0.6
@@ -1261,10 +1320,15 @@ def zones(Q, Nc, An):
     Zn["gorge"] = np.maximum(Zn["gorge"], Zn["cou"] * Pas(-0.15, -0.55, Nc[:, 2]))
     return Zn
 
+def fente_oeil(Q):
+    """distance au bord de l'ouverture de l'oeil, comptee dans le plan de l'oeil (negative dans l'ouverture), et cote le long de son axe"""
+    d = Q * [1, 1, 1]; d[:, 1] = np.abs(Q[:, 1]); d = d - OEIL_C; a, b = d @ OEIL_A, d @ OEIL_B
+    return np.maximum(b - np.interp(a, _pa, FENTE[:, 0]), np.interp(a, _pa, FENTE[:, 1]) - b) * 0.85, d @ OEIL_N, np.linalg.norm(d, axis=1)
+
 def garde_oeil(Q):
-    """0 au bord des paupieres et dans la loge du globe, 1 ailleurs : protege la fente palpebrale"""
-    d = Q * [1, 1, 1]; d[:, 1] = np.abs(Q[:, 1]); d = d - OEIL_C; r = np.linalg.norm(d, axis=1); n = d @ OEIL_N
-    return np.where(n > -1.5, Pas(OEIL_R + 0.75, OEIL_R + 3.1, r), Pas(OEIL_R + 0.2, OEIL_R + 0.6, r))
+    """0 au bord des paupieres et dans la loge du globe, 1 ailleurs : protege la fente palpebrale sans lisser les plis qui l'entourent"""
+    f, n, r = fente_oeil(Q)
+    return np.where(n > 1.0, np.where(r < 14, Pas(0.45, 1.35, f), 1.0) * Pas(OEIL_R + 0.15, OEIL_R + 0.55, r), Pas(OEIL_R + 0.2, OEIL_R + 0.6, r))
 
 def sculpte(s, An, rng, d, a, fin=True, journal=True):
     """applique les trois passes de relief ; renvoie positions et champs utiles aux couleurs"""
@@ -1276,7 +1340,9 @@ def sculpte(s, An, rng, d, a, fin=True, journal=True):
     # ---------------------------------------------------------------- passe 1 : grandes formes
     creux, bombe = creuse(Q, echantillonne_plis(PLIS, An, rng))
     trait, epaule = creuse(Q, echantillonne_releve(An, rng), rayon=1.9, k=16)
-    trait, epaule = trait * (1 - 0.55 * lisse_corne), epaule * (1 - 0.55 * lisse_corne)             # la corne se gerce à peine
+    trait, epaule = trait * (1 - 0.30 * lisse_corne), epaule * (1 - 0.40 * lisse_corne)
+    gerce, levre_g = creuse(Q, echantillonne_plis(ramifier(GERCES), An, rng, mou=0.07, franc=0.9, effile=True), rayon=2.2, k=18)                             # les fentes du bec, franches, aux bords uses
+    garde_g = garde_oeil(Q) * (1 - 0.45 * bouche)                                                     # elles entament la levre
     mos, dens = mosaique(rng); mos, dens = _lit_vue(mos, Q, Nc), _lit_vue(dens, Q, Nc)
     plq = champ_plaques(Q, Nc, PLAQUES); tendu = 1 - np.maximum(0.72 * masque_vue(Q, Nc, [_PA, _PB, _PC], 3.0), 0.55 * masque_vue(Q, Nc, [_PD], 3.0))
     rec = np.interp(z, _ZC, _XC) - x
@@ -1296,12 +1362,15 @@ def sculpte(s, An, rng, d, a, fin=True, journal=True):
     if journal: dire("  passe 1", "%.2f %.2f" % (h1.min(), h1.max()))
     W1 = s.W + s.N * h1[:, None]; N1 = normales(W1, s.F)
     # ---------------------------------------------------------------- passe 2 : plaques et rides
+    frotte = np.clip(0.9 * Z["gorge"] * (1 - Z["cou"]) + 0.8 * Pas(-58, -72, x) + 0.6 * Z["cou"] * Pas(-0.1, -0.5, Nc[:, 2]), 0, 1)           # sous la machoire, au ras de la carapace, sous le cou
+    plage = Pas(0.02, 0.26, Fbm(s.W, ech3(13.0), 405, 3)) * (1 - 0.9 * frotte)
+    plage2 = Pas(0.06, 0.30, Fbm(s.W, ech3(9.0), 407, 3)) * (1 - frotte)
     def taille(q, nn):
         zz = zones(q, nn, An)
-        t = 3.3 + 3.4 * zz["crane"] - 1.0 * zz["arcade"] - 1.2 * zz["oeil"] + 2.0 * zz["cou"] + 0.5 * zz["joue"] + 0.9 * zz["gorge"] * (1 - zz["cou"]) + 2.6 * Pas(-44, -76, q[:, 0])
+        t = 3.3 + 2.0 * zz["crane"] - 1.0 * zz["arcade"] - 1.2 * zz["oeil"] + 2.0 * zz["cou"] + 0.5 * zz["joue"] + 0.9 * zz["gorge"] * (1 - zz["cou"]) + 2.6 * Pas(-44, -76, q[:, 0])
         return t * (1 + (0.5 + 0.5 * zz["cou"]) * Fbm(q, ech3(14.0), 351, 2)).clip(0.5, 1.6)
     def allonge(q, nn):
-        zz = zones(q, nn, An); return 1.3 + 1.1 * zz["cou"] + 1.9 * zz["gorge"] * (1 - zz["cou"]) + 0.15 * zz["crane"] + 0.8 * zz["flanc"]
+        zz = zones(q, nn, An); return 1.3 + 1.1 * zz["cou"] + 1.9 * zz["gorge"] * (1 - zz["cou"]) + 1.5 * zz["crane"] + 0.8 * zz["flanc"]
     v1 = plaques_voronoi(s, taille, allonge, rng, 401, gondole=0.42)
     if journal: dire("  plaques :", v1["n"])
     force = np.clip(0.62 + 1.1 * Fbm(s.W, ech3(5.5), 411, 3), 0.08, 1.2)
@@ -1316,33 +1385,37 @@ def sculpte(s, An, rng, d, a, fin=True, journal=True):
     # traits fins et cases qu'ils delimitent
     cote = np.maximum(Z["arcade"], Z["crane"])
     trait = trait * (1 + 0.55 * np.maximum(Z["arcade"], 0.7 * Z["oeil"] * (1 - Z["paupiere"])))                  # l'arcade porte trois ou quatre plis lourds
-    h2 += -trait + 0.7 * epaule + mos * np.maximum(dens, 0.45) * (0.19 * Z["joue"] + 0.17 * lisse_corne + 0.17 * cote + 0.12 * Z["flanc"] + 0.12 * Z["gorge"]) * (1 - Z["oeil"])
+    h2 += -trait + 0.38 * epaule + mos * np.maximum(dens, 0.45) * (0.19 * Z["joue"] + 0.20 * lisse_corne + 0.17 * cote + 0.12 * Z["flanc"] + 0.12 * Z["gorge"]) * (1 - Z["oeil"])
     # sous-plaques, a l'interieur des grandes
     v1b = plaques_voronoi(s, lambda q, nn: (1.75 - 0.5 * zones(q, nn, An)["oeil"]) * (1 + 0.4 * Fbm(q, ech3(9.0), 451, 2)), lambda q, nn: 1.35 + 1.4 * zones(q, nn, An)["cou"] + 0.8 * zones(q, nn, An)["gorge"], rng, 461, gondole=0.45)
     fb = np.clip(0.42 + 1.4 * Fbm(s.W, ech3(4.0), 471, 3), 0, 1.1)
-    h2 += -(0.27 - 0.13 * Z["cou"] - 0.17 * Z["crane"]) * np.clip(a2 * 1.5, 0, 1) * fb * np.exp(-v1b["bord"] / (0.26 + 0.06 * Z["cou"])) + (0.045 + 0.02 * Z["cou"]) * a2 * v1b["decal"]
+    h2 += -(0.27 - 0.13 * Z["cou"] - 0.17 * Z["crane"]) * np.clip(a2 * 1.5, 0, 1) * (0.12 + 0.88 * plage) * fb * np.exp(-v1b["bord"] / (0.26 + 0.06 * Z["cou"])) + (0.045 + 0.02 * Z["cou"]) * a2 * v1b["decal"]
     # rides fines dans le fil : paupieres, arcade, front, joue
     onde3 = lambda q, nn: 1.55 - 0.45 * zones(q, nn, An)["oeil"] + 0.5 * zones(q, nn, An)["cou"]
     f3, c3, _ = plis_orientes(s, onde3, rng, 431, tours=10, gondole=0.25)
     f4, c4, _ = plis_orientes(s, lambda q, nn: 2.9 * (1 + 1.2 * Fbm(q, ech3(22.0), 433, 2)).clip(0.6, 1.6), rng, 435, tours=12, gondole=0.3, drape=0.7)
     h2 += 0.15 * np.maximum(0.45 * Z["cou"], 1.0 * Z["gorge"] * (1 - 0.8 * Pas(14, 26, x))) * f4 * Pas(0.05, 0.45, c4) * inegal(9.0, 437)
-    a3 = (0.17 * Z["oeil"] * (1 - Z["paupiere"]) + 0.17 * Z["arcade"] + 0.045 * Z["crane"] + 0.045 * Z["flanc"] + 0.05 * Z["cou"] + 0.08 * Z["gorge"] * (1 - Z["cou"]) + 0.05 * Z["joue"]) * (1 - lisse_corne)
+    a3 = (0.09 * Z["oeil"] * (1 - Z["paupiere"]) + 0.07 * Z["arcade"] + 0.045 * Z["crane"] + 0.045 * Z["flanc"] + 0.05 * Z["cou"] + 0.08 * Z["gorge"] * (1 - Z["cou"]) + 0.05 * Z["joue"]) * (1 - lisse_corne)
     h2 += a3 * f3 * Pas(0.05, 0.5, c3) * (0.5 + 0.9 * Pas(-0.3, 0.3, Fbm(s.W, ech3(6.0), 441, 2)))
-    h2 = (h2 + trait - 0.7 * epaule) * tendu - trait + 0.7 * epaule
-    h2 *= garde
+    h2 = (h2 + trait - 0.38 * epaule) * tendu - trait + 0.38 * epaule
+    # la corne : longues cannelures molles de haut en bas, et la marche d'une plaque a l'autre de part et d'autre de chaque gerce
+    arc = np.radians(Z["u"]) * Z["rho"] + np.where(y < 0, 37.0, 0.0)
+    cannel = Crete(np.stack([arc + 1.1 * Fbm(s.W, ech3(9.0), 481, 2), z, 0 * z], 1), ech3(3.6, 30.0, 1.0), 483, 2, gain=0.45) * np.clip(0.4 + 1.5 * Fbm(s.W, ech3(10.0), 485, 2), 0, 1.1)
+    h2 -= 0.06 * lisse_corne * cannel
+    h2 = h2 * garde - (gerce - 0.30 * levre_g) * garde_g
     if journal: dire("  passe 2", "%.2f %.2f" % (h2.min(), h2.max()))
     W2 = W1 + N1 * h2[:, None]; N2 = normales(W2, s.F)
     # ---------------------------------------------------------------- passe 3 : fissures, grain, usure
-    h3 = (0.046 - 0.006 * Z["cou"] - 0.012 * Z["paupiere"] - 0.036 * lisse_corne - 0.014 * Z["joue"]) * fibres(s, lisse_corne, d, a, rng) * np.clip(0.75 + 1.2 * Fbm(s.W, ech3(7.0), 503, 2), 0.2, 1.4)
+    h3 = (0.046 - 0.006 * Z["cou"] - 0.012 * Z["paupiere"] - 0.036 * lisse_corne - 0.014 * Z["joue"]) * 1.35 * fibres(s, lisse_corne, d, a, rng) * np.clip(0.75 + 1.2 * Fbm(s.W, ech3(7.0), 503, 2), 0.2, 1.4)
     v2 = plaques_voronoi(s, lambda q, nn: 0.85 + 0.35 * zones(q, nn, An)["cou"], lambda q, nn: 1.3 + 0 * q[:, 0], rng, 501, gondole=0.4) if fin else None
     if v2 is not None:
-        f = np.clip(0.35 + 1.5 * Fbm(s.W, ech3(3.2), 511, 3), 0, 1)
-        h3 -= (0.085 - 0.015 * Z["cou"]) * (1 - 0.75 * lisse_corne) * (1 - 0.7 * Z["paupiere"]) * f * np.exp(-v2["bord"] / 0.13)
+        f = np.clip(0.35 + 1.5 * Fbm(s.W, ech3(3.2), 511, 3), 0, 1) * plage2
+        h3 -= (0.085 - 0.015 * Z["cou"]) * (1 - 0.92 * lisse_corne) * (1 - 0.7 * Z["paupiere"]) * f * np.exp(-v2["bord"] / 0.13)
     h3 += (0.13 - 0.05 * Z["cou"] - 0.05 * lisse_corne) * Fbm(s.W, ech3(2.4), 521, 5) + (0.05 - 0.025 * lisse_corne) * Fbm(s.W, ech3(0.8), 523, 3)
     # pierre taillee par le temps : meplats inclines, eclats le long des aretes
     v4 = plaques_voronoi(s, lambda q, nn: 2.6 * (1 + 0.5 * Fbm(q, ech3(11.0), 551, 2)), lambda q, nn: 1.4 + 0 * q[:, 0], rng, 561, gondole=0.5)
     plat = (1 - 0.6 * Z["crane"]) * (v4["decal"] * 0.05 + 0.12 * np.clip(v4["long"], -1, 1) * np.sign(np.sin(v4["graine"] * 12.9898)) - 0.05 * np.exp(-v4["bord"] / 0.20))
-    h3 += plat * (0.35 + 0.45 * lisse_corne) * (1 - Z["paupiere"]) * np.clip(0.5 + 1.4 * Fbm(s.W, ech3(8.0), 571, 2), 0, 1)
+    h3 += plat * (0.35 + 0.05 * lisse_corne) * (1 - Z["paupiere"]) * np.clip(0.5 + 1.4 * Fbm(s.W, ech3(8.0), 571, 2), 0, 1)
     ecl = np.clip(Fbm(s.W, ech3(1.6, 1.6, 1.1), 581, 4) - 0.10, 0, 0.35)
     arete = np.exp(-((Z["delta"] - 0.35) / 0.55) ** 2) + 0.8 * np.exp(-((Z["delta"] + 0.55) / 0.5) ** 2)
     h3 -= 1.1 * ecl * arete * Pas(-8, 0, x)
@@ -1351,14 +1424,14 @@ def sculpte(s, An, rng, d, a, fin=True, journal=True):
     ond = 0.9 * Fbm(s.W, ech3(6.0), 535, 3)
     stries = Crete(np.stack([arc + cote + ond, z, 0 * z], 1), ech3(2.1, 13.0, 1.0), 531, 4, gain=0.6) * np.clip(0.45 + 1.6 * Fbm(s.W, ech3(7.0), 537, 3), 0, 1.2)
     croiss = Fbm(np.stack([Z["delta"], arc + cote, 0 * z], 1), ech3(1.1, 26.0, 1.0), 541, 3)
-    h3 += lisse_corne * (-0.030 * stries + 0.06 * croiss + 0.20 * Fbm(s.W, ech3(5.0, 5.0, 8.0), 543, 3))
+    h3 += lisse_corne * (-0.055 * stries + 0.06 * croiss + 0.10 * Fbm(s.W, ech3(5.0, 5.0, 8.0), 543, 3))
     # croute de la concretion, sur l'arete droite du bec
     cr = Pas(27, 31, x) * Pas(-2.0, 0.5, z) * (1 - Pas(16.0, 18.5, z)) * Pas(-10.6, -12.6, y) * np.clip(0.45 + 1.7 * Fbm(s.W, ech3(4.0), 545, 2), 0, 1)
     h3 += cr * (.45 * (1 - np.exp(-(v4["bord"] / 0.55) ** 1.4)) * (0.65 + 0.3 * v4["decal"]) + 0.25 * Fbm(s.W, ech3(1.6), 547, 3))
     h3 *= (0.3 + 0.7 * garde) * (0.35 + 0.65 * tendu)
     if journal: dire("  passe 3", "%.2f %.2f" % (h3.min(), h3.max()))
     W3 = W2 + N2 * h3[:, None]
-    return W3, dict(Z=Z, garde=garde, creux=creux, v1=v1, force=force, a2=a2, trait=trait, h=(h1, h2, h3))
+    return W3, dict(Z=Z, garde=garde, creux=creux, v1=v1, force=force, a2=a2, trait=trait, h=(h1, h2, h3), gerce=gerce, mos=mos)
 
 # =====================================================================================================
 # 8. OCCLUSION, MOUSSE, LICHEN, CORNE
@@ -1417,14 +1490,14 @@ def pousse_mousse(s, W, N, C, d, a, rng):
     m *= (1 - Z["mand"]) * (1 - Z["paupiere"]) * (1 - 0.95 * Z["oeil"]) * Pas(-0.75, -0.30, haut_monde)
     m = Pas(0.30, 0.70, m + 0.22 * Fbm(s.W, ech3(1.1), 665, 3))                                          # bord net mais dechiquete
     # relief : buttes, coussins de tailles melees, touffes ; sur les pentes, meches qui tombent
-    v3 = plaques_voronoi(s, lambda q, nn: 1.35 * (1 + 0.9 * Fbm(q, ech3(5.0), 671, 2)).clip(0.5, 1.7), lambda q, nn: 1.0 + 0 * q[:, 0], rng, 681, gondole=0.5)
-    cous = 1 - np.exp(-(v3["bord"] / 0.42) ** 1.5); pente = 1 - Pas(0.40, 0.80, haut_monde)
+    v3 = plaques_voronoi(s, lambda q, nn: 0.50 * (1 + 0.9 * Fbm(q, ech3(4.0), 671, 2)).clip(0.6, 1.8), lambda q, nn: 1.4 + 0 * q[:, 0], rng, 681, gondole=0.55)     # une feuille de mousse ne fait jamais dix metres
+    cous = 1 - np.exp(-(v3["bord"] / 0.17) ** 1.5); pente = 1 - Pas(0.40, 0.80, haut_monde)
     aval = Surface(s.W, s.F, s.N, Q, s.E, lambda q, nn, corne=None: normer(np.stack([nn[:, 0] * nn[:, 2], nn[:, 1] * nn[:, 2], nn[:, 2] ** 2 - 1], 1)))       # fil = ligne de pente
-    v5 = plaques_voronoi(aval, lambda q, nn: 1.45 * (1 + 0.9 * Fbm(q, ech3(7.0), 673, 2)).clip(0.6, 1.6), lambda q, nn: 2.5 + 0 * q[:, 0], rng, 683, gondole=0.6)   # meches qui se recouvrent
-    meche = Crete(np.stack([x + g + 0.7 * Fbm(s.W, ech3(2.5), 691, 2), arc, 0 * x], 1), ech3(1.35, 9.0, 1.0), 693, 3)
-    brins = Crete(np.stack([x + g + 0.35 * Fbm(s.W, ech3(1.6), 695, 2), arc, 0 * x], 1), ech3(0.62, 4.5, 1.0), 701, 2)      # fils serres
+    v5 = plaques_voronoi(aval, lambda q, nn: 0.58 * (1 + 0.9 * Fbm(q, ech3(5.0), 673, 2)).clip(0.6, 1.7), lambda q, nn: 3.0 + 0 * q[:, 0], rng, 683, gondole=0.6)   # meches qui se recouvrent
+    meche = Crete(np.stack([x + g + 0.7 * Fbm(s.W, ech3(2.5), 691, 2), arc, 0 * x], 1), ech3(0.95, 8.0, 1.0), 693, 3)
+    brins = Crete(np.stack([x + g + 0.35 * Fbm(s.W, ech3(1.6), 695, 2), arc, 0 * x], 1), ech3(0.40, 3.6, 1.0), 701, 2)      # fils serres
     bourgeon = 1 - 1.9 * np.abs(Fbm(s.W, ech3(5.2), 697, 5, gain=0.62)); touffe = Fbm(s.W, ech3(0.95), 699, 3, gain=0.7)
-    e = 0.30 + 0.60 * bourgeon.clip(0, 1) ** 1.3 + 0.25 * ret.clip(0, 1) + (1 - pente) * (0.10 * cous + 0.34 * touffe) + pente * (0.30 * meche + 0.28 * brins + 0.30 * touffe + 0.42 * v5["long"].clip(-1, 1) - 0.32 * np.exp(-(v5["bord"] / 0.35) ** 1.5))
+    e = 0.30 + 0.60 * bourgeon.clip(0, 1) ** 1.3 + 0.25 * ret.clip(0, 1) + (1 - pente) * (0.10 * cous + 0.34 * touffe) + pente * (0.30 * meche + 0.17 * brins + 0.30 * touffe + 0.20 * v5["long"].clip(-1, 1) - 0.15 * np.exp(-(v5["bord"] / 0.14) ** 1.5))
     dedans = lissage(m[:, None].copy(), d, a, 0.6, 40)[:, 0]                                            # l'epaisseur monte en s'eloignant du bord
     e = (np.clip(e, 0.10, 1.9) + 0.45 * ech_) * Pas(0.10, 0.90, m) * (0.25 + 0.75 * Pas(0.35, 0.95, dedans))
     e *= 1 - 0.45 * Pas(-20, 5, x)                                                                      # plus fine sur le crane
@@ -1438,7 +1511,7 @@ def lichen(s, C, m):
     n = Fbm(P, ech3(5.0), 711, 5, gain=0.58) + 0.55 * Fbm(P, ech3(1.5, 1.5, 4.0), 715, 4, gain=0.6); fin = Fbm(s.W, ech3(1.2), 713, 4)
     zone = np.maximum(np.maximum(A, B), D)
     cou = 0.34 * Z["cou"] * Pas(-0.2, 0.3, Nc[:, 1] * np.sign(y)) * Pas(-105, -50, x) + 0.16 * Z["joue"] + 0.22 * Z["arcade"] + 0.10 * Z["crane"]
-    l = Pas(0.00, 0.30, 1.15 * n + 0.35 * fin + 0.46 * zone - 0.36) * Pas(0.05, 0.3, zone)
+    l = Pas(0.00, 0.30, 1.15 * n + 0.35 * fin + 0.46 * zone - 0.24) * Pas(0.05, 0.3, zone)
     l = np.maximum(l, 0.85 * Pas(0.10, 0.30, n + 0.4 * fin + cou - 0.30) * Pas(0.0, 0.2, cou))
     return np.clip(l * (1 - 0.9 * m) * (1 - 0.92 * Z["bec"]) * (1 - 0.75 * Z["mand"]) * (1 - Z["oeil"] * 0.8), 0, 1)
 
@@ -1449,8 +1522,10 @@ def couleurs(s, W, F, C, m, l, d, a, A):
     cav = 0.55 * np.clip(c[0] / 0.05, -0.6, 1) + 0.75 * np.clip(c[1] / 0.16, -0.5, 1) + 0.6 * np.clip(c[2] / 0.45, -0.4, 1)
     R = np.clip(0.80 - 0.42 * cav, 0, 1) * np.clip(1.04 - 0.95 * occ, 0.02, 1)
     traits = np.clip(C["creux"] / 0.95, 0, 1) ** 1.5 * 0.55 + np.clip(C["trait"] / 0.55, 0, 1) ** 1.2 * 0.55 + np.clip(C["a2"], 0, 1) * C["force"] * np.exp(-(C["v1"]["bord"] / 0.22) ** 2) * (0.55 - 0.25 * C["Z"]["cou"])
-    R *= 1 - np.clip(traits, 0, 0.85) * (1 - m)
-    Z = C["Z"]; corne = np.maximum(Z["bec"], Z["mand"] * (1 - 0.55 * np.clip(Z["xi"], 0, 1)) * Pas(-6, 12, s.Q[:, 0]))
+    traits = traits + 0.75 * np.clip(C["gerce"] / 0.34, 0, 1) ** 1.2
+    R *= 1 - np.clip(traits, 0, 0.88) * (1 - m)
+    Z = C["Z"]; corne = np.maximum(Z["bec"], Z["mand"] * (1 - 0.18 * np.clip(Z["xi"], 0, 1)) * Pas(-22, -8, s.Q[:, 0]))
+    R *= 1 + 0.16 * np.clip(C["mos"], -1, 1) * corne
     bord = np.exp(-(Z["delta"] / 1.6) ** 2) * Pas(-6, 0, s.Q[:, 0]) * Pas(0.6, 0.8, Z["rho"] / np.interp(Z["u"], _um, A[6][:, 6]))
     corne = np.maximum(corne, 0.9 * bord) * (1 - m)
     return np.clip(np.stack([R, m, l, corne], 1), 0, 1), N
@@ -1458,8 +1533,8 @@ def couleurs(s, W, F, C, m, l, d, a, A):
 # =====================================================================================================
 # 9. YEUX
 # =====================================================================================================
-REGARD_AVANT, REGARD_BAS = 13.0, -1.5        # degres : vers le bec depuis le flanc, et vers le bas (negatif : vers le haut)
-IRIS_R = 3.55                               # rayon de l'iris (m) ; en UV : 0,5 * 3,45 / 6,6 = 0,261
+REGARD_AVANT, REGARD_BAS = 18.0, 2.5        # degres : vers le bec depuis le flanc, et vers le bas (negatif : vers le haut)
+IRIS_R = 4.00                               # rayon de l'iris (m) ; en UV : 0,5 * 3,45 / 6,6 = 0,261
 
 def oeil(E, cote):
     """globe ferme : sphere en anneaux autour de l'axe du regard, cornee bombee, UV de face centrees sur la pupille"""
@@ -1470,7 +1545,7 @@ def oeil(E, cote):
     nt, nf = 72, 128                                                  # anneaux, meridiens
     th = np.concatenate([np.linspace(0, 40, 41)[1:], np.linspace(40, 180, nt - 40 + 1)[1:-1]]) * math.pi / 180
     ph = np.arange(nf) * 2 * math.pi / nf
-    r = OEIL_R + 0.34 * np.clip(1 - (th / math.radians(31)) ** 2, 0, None) ** 1.6
+    r = OEIL_R + 0.34 * np.clip(1 - (th / math.radians(38)) ** 2, 0, None) ** 1.6
     P = (np.cos(th)[:, None, None] * ax + np.sin(th)[:, None, None] * (np.cos(ph)[None, :, None] * d + np.sin(ph)[None, :, None] * h)) * r[:, None, None]
     V = np.concatenate([[ax * (OEIL_R + 0.34)], P.reshape(-1, 3), [-ax * OEIL_R]])
     ruv = np.where(th <= math.pi / 2, 0.5 * np.sin(th), 1 - 0.5 * np.sin(th))

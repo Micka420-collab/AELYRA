@@ -21,6 +21,7 @@ U = T.ECHELLE
 Pas, Fbm, Crete, ech3, normer = T.Pas, T.Fbm, T.Crete, T.ech3, T.normer
 E0 = dict(x=np.arange(2.0), P=np.zeros((2, 3)), T=np.array([[1., 0, 0]] * 2), G=np.array([[0, 1., 0]] * 2), U=np.array([[0, 0, 1.]] * 2))      # pas de courbe porteuse
 GENOU = np.array([908., 542., 44.])                                      # le devant du grand dôme : les écailles grandissent vers lui
+TAILLES, LARGES = [5.6, 4.3, 2.4, 1.75, 1.60], [1.05, 1.6, 2.3, 2.6]           # écailles du grand dôme, du genou vers la paupière : longueur (unités), largeur relative
 PIECES = ("Epaule", "Levre", "PatteSud")
 t0 = time.time()
 
@@ -132,7 +133,7 @@ def ecailles(W, F, N, fil, taille, large, rng, graine, gondole=.25, ondul=1.3, p
     return dict(bord=out[:, 0], al=np.clip(al, -1, 1), dec=out[:, 3], R=R[i], id=i, n=len(S))
 
 
-def relief_ecailles(e, k=1.0, creux=1.0):
+def relief_ecailles(e, k=1.0, creux=1.0, calme=0.0):
     """Hauteur (unités) : chaque écaille est bombée, son bord libre se soulève et couvre la suivante, le joint est étroit."""
     R, b = e["R"], e["bord"]
     Rj = np.minimum(R, 2.0 + .25 * R)                                    # les très grandes plaques gardent un joint fin et un plateau presque plat
@@ -141,7 +142,79 @@ def relief_ecailles(e, k=1.0, creux=1.0):
     joint = np.exp(-(b / (.055 * Rj)) ** 1.1)
     ourlet = np.exp(-((b / Rj - .22) / .10) ** 2)
     stries = np.sin(b / (.052 * R) * 2 * np.pi * .5 + 1.7 * e["dec"]) * np.exp(-b / (.30 * R)) * .012
-    return k * (Rj * (.10 * bombe - .075 * creux * joint + .030 * ourlet) + R * (.028 * e["dec"] * Pas(0, .1, b / R) + stries) + (.55 * R + .45 * Rj) * .23 * rampe)
+    return k * (Rj * (.10 * bombe - .075 * creux * joint + .030 * ourlet) + R * (.028 * (1 - .35 * calme) * e["dec"] * Pas(0, .1, b / R) + stries) + (.55 * R + .45 * Rj) * .23 * (1 - .40 * calme) * rampe)
+
+
+def couches(c, epais, graine, n=90):
+    """Des couches d'épaisseurs inégales empilées le long de `c` (mètres, zéro au milieu de la pile) : place dans la couche (0 à 1), son épaisseur, un tirage."""
+    rng = np.random.default_rng(graine)
+    e = np.cumsum(rng.uniform(*epais, n))
+    e -= e[n // 2]
+    i = np.searchsorted(e, c).clip(1, n - 1)
+    return np.clip((c - e[i - 1]) / (e[i] - e[i - 1]), 0, 1), e[i] - e[i - 1], rng.random(n + 1)[i]
+
+
+def feuillet(f, vif=.10):
+    """Profil d'une couche usée : un long dos rond, puis une lèvre qui retombe d'un coup dans le joint."""
+    return np.where(f < 1 - vif, (f / (1 - vif)) ** .75, 1 - np.clip((f - 1 + vif) / vif, 0, 1) ** 1.6)
+
+
+def fentes_du_rebord(n=24):
+    """Où la tranche de la carapace est fendue : abscisse le long du bord (m), pente, profondeur (0 à 1), décalage d'un bord à l'autre."""
+    rng = np.random.default_rng(52)
+    return np.cumsum(rng.uniform(62, 165, n)) - 40, rng.uniform(-.75, .75, n), rng.uniform(.35, 1.0, n), rng.random(n) - .3
+
+
+def rebord(p, W):
+    """La tranche de la carapace (unités) : une seule lèvre courbe qui passe comme un capuchon, un creux d'ombre dessous, puis des couches de plus en
+    plus minces, toutes couchées le long du bord. Rend le relief, les fentes et la part de lèvre."""
+    t = p.zr - p.M[:, 2]                                                 # mètres sous l'arête
+    le_long = lambda a, b, g, o=3: Fbm(np.stack([p.sr / U, t / U, 0 * t], 1), ech3(a, b, 1.0), g, o)
+    lent, moyen = le_long(26., 9., 45), le_long(9., 4., 46)
+    tv = t + 5.5 * lent + 2.2 * moyen + .035 * (p.M[:, 0] - 900) * Pas(0, 30, t)          # les couches montent et descendent, aucune n'est une règle
+    epais = 15 + 4.5 * le_long(34., 60., 47, 2)                          # la lèvre : 10 à 20 m de haut
+    u = tv / epais
+    rouleau = np.where(u < .62, np.sqrt(np.clip(1 - ((u - .62) / .95) ** 2, 0, 1)), np.clip(1 - ((u - .62) / .40) ** 2, -.2, 1))
+    creux = np.exp(-((u - 1.24) / .24) ** 2)                             # l'ombre sous la lèvre
+    h = .92 * (rouleau * Pas(-.6, .1, u) * Pas(1.15, .95, u)) - .95 * creux
+    f, e, r = couches(tv - 1.5 * epais, (4.5, 15.0), 48)
+    vive = np.clip(.40 + 1.9 * le_long(13., 6., 49, 2), 0, 1.15)         # une couche s'efface, une autre prend le relais
+    h += (.085 * e / U * feuillet(f, .16) * vive + .22 * (r - .5)) * Pas(1.2, 1.7, u)
+    f2, e2, _ = couches(tv + 1.1 * moyen, (1.1, 2.8), 50, 240)           # lignes de croissance, fines, sur la lèvre aussi
+    h += .036 * feuillet(f2, .3) * np.clip(.1 + 1.8 * le_long(7., 3., 51, 2), 0, 1)
+    # les fentes : rares, penchées, ouvertes à l'arête et refermées plus bas ; d'un bord à l'autre la plaque n'est pas au même niveau
+    c, pente, prof, saut = fentes_du_rebord()
+    sr = p.sr + 3.2 * moyen + 1.2 * le_long(2.2, 2.2, 53)
+    d = (sr[:, None] - c[None] - t[:, None] * pente[None])
+    i = np.abs(d).argmin(1)
+    dd, bas = np.take_along_axis(d, i[:, None], 1)[:, 0], 12 + 34 * prof[i]
+    ouvre = Pas(bas, .35 * bas, t) * Pas(-9, -2, t)
+    fente = np.exp(-(np.abs(dd) / (.5 + 1.1 * ouvre)) ** 1.3) * ouvre
+    h += -.62 * prof[i] * fente + .20 * np.sign(dd) * np.exp(-np.abs(dd) / 17) * ouvre * saut[i]
+    # l'arête est ébréchée par endroits : éclats en coquille, pas une dentelure
+    ecl = np.clip(le_long(2.6, 2.0, 54, 2) - .16, 0, .5) * np.exp(-((u - .55) / .5) ** 2)
+    h += -1.5 * ecl * np.clip(.2 + 1.4 * le_long(16., 30., 55, 2), 0, 1)
+    return h, fente * prof[i], Pas(1.2, .8, u)
+
+
+def capuchon(p, W):
+    """La paupière de peau qui coiffe le grand dôme : trois ou quatre longs plis épais, couchés le long de son bord, qui se rejoignent et se séparent."""
+    lat = np.cross(p.bord, [0, 0, 1.0])
+    lat = normer(lat * [1, 1, 0] + 1e-9)
+    d = p.M - p.axe
+    lat = lat * np.where((lat * (GENOU - p.axe)).sum(1) < 0, -1, 1)[:, None]
+    c = (d * (.72 * lat + [0, 0, .70])).sum(1)                           # mètres, de l'attache vers la pointe du pli
+    s_ = (p.axe * [-.80, .60, 0]).sum(1)                                 # mètres le long du bord
+    le_long = lambda a, b, g, o=3: Fbm(np.stack([s_ / U, c / U, 0 * c], 1), ech3(a, b, 1.0), g, o)
+    cv = c + 6.5 * le_long(15., 11., 56) + 2.0 * le_long(5., 4., 57) + .05 * s_
+    f, e, r = couches(cv, (7.0, 20.0), 58)
+    vive = np.clip(.55 + 1.7 * le_long(15., 7., 59, 2), 0, 1.15)
+    rond = np.clip(1 - (2 * f - 1.10) ** 2 / 1.21, 0, 1) ** .55          # un boudin, pas une marche
+    joint = np.exp(-(np.minimum(f, 1 - f) * e / 1.15) ** 1.2)
+    h = (.35 + .65 * vive) * (.30 + .034 * e) * rond - .36 * vive * joint + .22 * (r - .5)
+    f2, e2, _ = couches(cv + 1.6 * le_long(4., 2.5, 60), (1.8, 5.0), 61, 200)
+    h += .065 * np.clip(1 - (2 * f2 - 1) ** 2, 0, 1) ** .6 * np.clip(.35 + 1.5 * le_long(8., 4., 62, 2), 0, 1)
+    return h, joint * np.clip(vive, 0, 1)
 
 
 def sculpter(p, rng):
@@ -168,22 +241,14 @@ def sculpter(p, rng):
     S.flux = sens(fil)
     f1, c1, _ = T.plis_orientes(S, lambda q, nn: 3.4 * (1 + .9 * Fbm(q, ech3(20.0), 31, 2)).clip(.6, 1.6), rng, 33, tours=12, gondole=.3, drape=.8)
     f2, c2, _ = T.plis_orientes(S, lambda q, nn: 1.5 * (1 + .7 * Fbm(q, ech3(9.0), 35, 2)).clip(.6, 1.6), rng, 37, tours=12, gondole=.3, drape=.5)
-    h = peau * (.95 * f1 * Pas(.05, .5, c1) + .26 * f2 * Pas(.05, .5, c2))
+    h = peau * ((.72 + .5 * Fbm(W, ech3(15.0), 34, 2)) * f1 * Pas(.05, .5, c1) + .20 * f2 * Pas(.05, .5, c2))
     paup = lev * (1 - Pas(-.1, .1, p.dlid - p.drim) * p.rebord)          # la paupière de peau au-dessus du dôme
     marg = lev - paup                                                    # le rebord de la carapace
-    h += paup * (.62 * f1 * Pas(.05, .5, c1) * np.clip(.55 + 1.3 * Fbm(W, ech3(14.0), 39, 2), 0, 1.3) + .7 * Fbm(W, ech3(11.0), 41, 3))
-    # le rebord est une file d'écailles marginales, comme chez toute tortue : chacune bombée, un joint profond, des lignes de croissance
-    jt = np.cumsum(np.random.default_rng(47).uniform(42, 68, 40)) - 30
-    sr = p.sr + 7 * Fbm(W, ech3(9.0), 45, 3) + .22 * (M[:, 2] - p.zr)
-    i = np.searchsorted(jt, sr).clip(1, len(jt) - 1)
-    q = np.minimum(sr - jt[i - 1], jt[i] - sr)
-    c = np.clip(q / (.5 * (jt[i] - jt[i - 1])), 0, 1)
-    contour = socle.smin(q, (M[:, 2] - p.zr + 37 + 4 * Fbm(W, ech3(8.0), 46, 2)) * 1.1, 6.0)           # distance au bord de l'écaille : joint ou arête basse
-    libre = .15 + .85 * Pas(12, 20, p.chute)
-    h += marg * (libre * (1.15 * (1 - (1 - c) ** 3) - .30) - .85 * np.exp(-(q / 2.3) ** 2) + .55 * Fbm(W, ech3(11.0), 41, 3))
-    onde = contour / 3.6 + .8 * Fbm(W, ech3(8.0), 48, 3)
-    dents = (onde % 1.0) ** 2.2 * np.clip(.45 + 1.5 * Fbm(W, ech3(7.0), 49, 2), 0, 1.1)
-    h += marg * .17 * dents * Pas(-1, 2, contour)
+    hc, jc = capuchon(p, W)
+    libre = .12 + .88 * Pas(12, 20, p.chute)                             # rien ne déborde dans le passage de l'eau
+    hr, fr, lip = rebord(p, W)
+    h += paup * (hc + .12 * f2 * Pas(.05, .5, c2) + .35 * Fbm(W, ech3(13.0), 41, 2))
+    h += marg * (np.where(hr > 0, hr * libre, hr) + .45 * Fbm(W, ech3(15.0), 42, 2))
     h += .55 * Fbm(W, ech3(16.0), 43, 2) * (dome + sud)
     h *= garde
     W1 = W + N * h[:, None]
@@ -191,8 +256,8 @@ def sculpter(p, rng):
     dire("plis")
 
     # ---- passe 2 : écailles du dôme et de la patte, blocs et strates de la lèvre
-    t_dome = np.interp(dk + 16 * Fbm(W, ech3(12.0), 51, 2), [38, 62, 84, 112, 220], [5.6, 4.0, 1.9, 1.35, 1.25])
-    large = np.interp(dk, [50, 90, 130, 200], [1.05, 1.5, 2.1, 2.3])
+    t_dome = np.interp(dk + 16 * Fbm(W, ech3(12.0), 51, 2), [38, 62, 84, 112, 220], TAILLES)
+    large = np.interp(dk, [50, 90, 130, 200], LARGES)
     t_sud = np.interp(M[:, 2] + 14 * Fbm(W, ech3(10.0), 53, 2), [-10, 60, 130], [4.2, 3.2, 2.3])
     zone = dome + sud > .02
     taille = np.where(dome >= sud, t_dome, t_sud)
@@ -201,8 +266,8 @@ def sculpter(p, rng):
     k = np.unique(Fz)
     pos = np.full(len(W), -1)
     pos[k] = np.arange(len(k))
-    fd = lambda x: np.interp(x, [38, 62, 84, 112, 220], [5.6, 4.0, 1.9, 1.35, 1.25])
-    fl = lambda x: np.interp(x, [50, 90, 130, 200], [1.05, 1.5, 2.1, 2.3])
+    fd = lambda x: np.interp(x, [38, 62, 84, 112, 220], TAILLES)
+    fl = lambda x: np.interp(x, [50, 90, 130, 200], LARGES)
     en_rang = (dome[k] > .5) & (dk[k] > 76)
     kr = np.flatnonzero(en_rang)
     place = kr[rangs(M[k[kr]] * 1.0, N1[k[kr]], GENOU, (80, 260), fd, fl, rng)]
@@ -210,7 +275,7 @@ def sculpter(p, rng):
     dire("écailles : %d" % e["n"])
     he, bord, al, dec = np.zeros(len(W)), np.full(len(W), 9.0), np.zeros(len(W)), np.zeros(len(W))
     gros = Pas(130, 60, dk[k])
-    he[k] = relief_ecailles(e, 1.0 - .28 * gros, 1.0 + .5 * gros)
+    he[k] = relief_ecailles(e, .74 - .02 * gros, .85 + .65 * gros, calme=(1 - gros) * np.clip(1.6 * dome[k], 0, 1))
     bord[k], al[k], dec[k] = e["bord"] / e["R"], e["al"], e["dec"]
     h2 = he * np.clip(dome + sud, 0, 1)
     S1 = T.Surface(W1, F, N1, W1, E0, S.flux)
@@ -218,7 +283,8 @@ def sculpter(p, rng):
     f3, c3, _ = T.plis_orientes(S1, lambda q, nn: .85 + 0 * q[:, 0], rng, 67, tours=8, gondole=.35)
     bloc = .34 * v["long"] + .15 * v["decal"] - .30 * np.exp(-v["bord"] / .20)
     dos = 1 - np.exp(-(v["bord"] / .5) ** 1.4)
-    h2 += marg * .16 * bloc + (paup + peau) * (.62 * bloc + .17 * dos + .05 * f3 * Pas(.05, .5, c3))
+    casse = Pas(.10, .34, Fbm(W, ech3(17.0), 69, 2))                     # la peau ne se fend en blocs que par plages, là où elle a séché
+    h2 += marg * .10 * bloc * casse + (paup + peau) * ((.10 + .26 * casse) * bloc + .10 * dos * casse + .07 * f3 * Pas(.05, .5, c3))
     h2 *= garde
     W2 = W1 + N1 * h2[:, None]
     N2 = T.normales(W2, F)
@@ -233,7 +299,7 @@ def sculpter(p, rng):
     h3 *= garde
     M3 = (W2 + N2 * h3[:, None]) * U
     dire("usure")
-    return M3, dict(dome=dome, sud=sud, lev=lev, peau=peau, marg=marg, paup=paup, joint=np.exp(-(q / 2.3) ** 2) * marg, bord=bord, al=al, dec=dec, dk=dk, h=(h, h2, h3), strate=v, d=d, a=a, dessus=dessus, taille=taille)
+    return M3, dict(dome=dome, sud=sud, lev=lev, peau=peau, marg=marg, paup=paup, joint=np.clip(marg * fr + .75 * paup * jc, 0, 1), lip=lip * marg, casse=casse, bord=bord, al=al, dec=dec, dk=dk, h=(h, h2, h3), strate=v, d=d, a=a, dessus=dessus, taille=taille)
 
 
 def exposition(M, F, C, champ):
@@ -245,7 +311,7 @@ def exposition(M, F, C, champ):
         occ += w * np.clip(1 - lire_champ(G, o, pg, M + N * dd) / (.8 * dd), 0, 1.3)
     c = T.creux_multi(M / U, N, C["d"], C["a"], (3, 12, 45))
     cav = .55 * np.clip(c[0] / .05, -.6, 1) + .75 * np.clip(c[1] / .16, -.5, 1) + .6 * np.clip(c[2] / .45, -.4, 1)
-    joint = np.exp(-(C["bord"] / .06) ** 1.2) * np.clip(C["dome"] + C["sud"], 0, 1) + .8 * np.exp(-C["strate"]["bord"] / .2) * (.15 * C["marg"] + .55 * C["paup"] + .55 * C["peau"]) + .9 * C["joint"]
+    joint = np.exp(-(C["bord"] / .06) ** 1.2) * np.clip(C["dome"] + C["sud"], 0, 1) + .8 * np.exp(-C["strate"]["bord"] / .2) * C["casse"] * (.12 * C["marg"] + .40 * C["paup"] + .40 * C["peau"]) + .9 * C["joint"]
     return np.clip(.80 - .42 * cav, 0, 1) * np.clip(1.04 - .95 * occ, .02, 1) * (1 - .55 * np.clip(joint, 0, 1)), N, np.clip(c[1] / .2, -1, 1)
 
 
@@ -260,8 +326,8 @@ def couleurs(M, F, C, champ):
     lev = C["lev"] * Pas(.05, .50, nz + .28 * brod + .38 * langue - .05)
     dk = C["dk"] + 13 * Fbm(W, ech3(14.0), 87, 3)
     haut = M[:, 2] - GENOU[2]
-    arc1 = np.exp(-((dk - 84) / 11) ** 2) * Pas(6, 34, haut) * Pas(-.10, .14, Fbm(W, ech3(9.0), 89, 3) + .10)
-    arc2 = np.exp(-((dk - 60) / 9) ** 2) * Pas(20, -10, haut) * Pas(-25, 10, M[:, 0] - GENOU[0]) * Pas(-.05, .18, Fbm(W, ech3(8.0), 91, 3) + .06)
+    arc1 = np.exp(-((dk - 86) / 13) ** 2) * Pas(-34, 8, haut) * Pas(-.10, .14, Fbm(W, ech3(9.0), 89, 3) + .17)
+    arc2 = np.exp(-((dk - 64) / 10) ** 2) * Pas(26, -6, haut) * Pas(-25, 10, M[:, 0] - GENOU[0]) * Pas(-.05, .18, Fbm(W, ech3(8.0), 91, 3) + .12)
     arc = np.maximum(arc1, arc2)
     dom = C["dome"] * Pas(.34, .60, arc * (1 + .55 * Fbm(W, ech3(4.0), 95, 4)) + .34 * brod * Pas(.05, .5, arc) + .10 * np.exp(-C["bord"] / .12) * Pas(.2, .7, nz))
     sud = C["sud"] * Pas(.45, .80, nz + .35 * brod + .25 * np.exp(-C["bord"] / .1))
@@ -280,8 +346,8 @@ def coussins(M, F, C, col, garde, rng):
     W = M / U
     S = T.Surface(W, F, N, W, E0, None)
     S.flux = lambda q, nn: tangente(np.tile([0, 0, -1.0], (len(q), 1)) + 1e-3, nn)
-    v = T.plaques_voronoi(S, lambda q, nn: 1.15 * (1 + .9 * Fbm(q, ech3(5.0), 141, 2)).clip(.5, 1.8), lambda q, nn: 1.25 + 0 * q[:, 0], rng, 143, gondole=.55)
-    h = .14 + .30 * (1 - np.exp(-(v["bord"] / .40) ** 1.5)) * (.7 + .3 * v["decal"]) + .22 * Fbm(W, ech3(2.0), 145, 4)
+    v = T.plaques_voronoi(S, lambda q, nn: .45 * (1 + .9 * Fbm(q, ech3(4.0), 141, 2)).clip(.6, 1.8), lambda q, nn: 1.6 + 0 * q[:, 0], rng, 143, gondole=.55)
+    h = .16 + .14 * (1 - np.exp(-(v["bord"] / .16) ** 1.5)) * (.7 + .3 * v["decal"]) + .30 * Fbm(W, ech3(2.4), 145, 4)
     m = col[:, 1]
     return M + N * (np.clip(h, .03, .8) * m * garde * U)[:, None]
 
@@ -327,26 +393,35 @@ def base(fin):
 
 # ================================================================ les grandes écailles nues de la carapace, derrière la tête
 def ecus(fin):
-    """Quatre dalles bombées entre le rebord et la ville. Leur forme vient de la hauteur du sol que donne la carte ; les sillons gardent la mousse."""
+    """Les dalles bombées entre le rebord et la ville, et le dôme nu qui les prolonge à l'ouest jusque sous les terrasses. Leur forme vient de la hauteur
+    du sol que donne la carte ; les sillons gardent la mousse. Rien sous les bâtis ni sur les rues : ces sols-là sont à la carte."""
     import json
     c = json.load(open(socle.CARTE + "cou.json"))
     r = c["rebord"]["tous_les_5_m"]
     s, B = np.array([q["s"] for q in r]), np.array([[q["x_est"], q["y_nord"]] for q in r])
     face = np.array([q["face_rad"] for q in r])
-    sill = sorted({v for q in c["grandes_ecailles"]["entre_les_sillons_s_m"] for v in q[:2]})
-    h = np.load(socle.CARTE + "sol-ou-l-on-marche.npz")
-    H, o = h["hauteur_m"].astype(np.float32), h["origine"]
+    g = c["grandes_ecailles"]
+    vieux = sorted({v for q in g["entre_les_sillons_s_m"] for v in q[:2]})
+    sill = sorted(set(vieux) | set(g["a_prolonger"]["sillons_s_m"]))
+    D = np.load(socle.CARTE + "dome.npz")
+    H, o = D["hauteur_m"].astype(np.float32), D["origine"]
     y, x = np.mgrid[0:H.shape[0], 0:H.shape[1]].astype(float)
     xy = np.stack([x + o[0], y + o[1]], 2).reshape(-1, 2)
     d, i = cKDTree(B).query(xy, workers=T.FILS)
     dedans = -((xy[:, 0] - B[i, 0]) * np.cos(face[i]) + (xy[:, 1] - B[i, 1]) * np.sin(face[i]))
-    sm = ndimage.gaussian_filter(H, 2.4)
-    ok = ((dedans > 1) & (d < 172) & (s[i] > sill[0] - 12) & (s[i] < sill[-1] + 12)).reshape(H.shape)
+    sm = ndimage.gaussian_filter(H, 4.0)                                 # le champ de la carte a des marches de 3 m : elles se liraient comme des empreintes de doigt
+    est = (d < 172) & (s[i] > vieux[0] - 12) & (s[i] < vieux[-1] + 12)
+    vu = ndimage.binary_dilation(D["vu_du_pont_px_par_m2"] > 0, iterations=12).ravel()
+    ok = ((dedans > 1) & (est | (vu & (s[i] <= vieux[0]) & (d < 235) & (xy[:, 0] > 545)))).reshape(H.shape)
+    ok &= ~ndimage.binary_erosion(D["bati"], iterations=6)               # la dalle passe un peu sous les murs, pas plus
+    ok = ndimage.binary_closing(ndimage.binary_opening(ok, iterations=3), iterations=2)
+    loin = np.minimum(ndimage.distance_transform_edt(ok), 40)            # mètres jusqu'au bord de la dalle
+    rue = ndimage.distance_transform_edt(~D["rue"])                      # et jusqu'à la rue la plus proche
     n = np.arange(H.size).reshape(H.shape)
     q = ok[:-1, :-1] & ok[:-1, 1:] & ok[1:, 1:] & ok[1:, :-1]
     a, b, cc, e = (k[q] for k in (n[:-1, :-1], n[:-1, 1:], n[1:, 1:], n[1:, :-1]))
     F = np.concatenate([np.stack([a, b, cc], 1), np.stack([a, cc, e], 1)])
-    F = sans_miettes(F, H.size, 20000)
+    F = sans_miettes(F, H.size, 2500)
     k = np.unique(F)
     M, F = np.column_stack([xy, sm.ravel()])[k], np.searchsorted(k, F).astype(np.int32)
     # les pentes raides étirent la grille : on recoupe les triangles trop longs, puis on détend
@@ -357,13 +432,14 @@ def ecus(fin):
     N = T.normales(M, F)
     bord = np.zeros(len(M), bool)
     T._relache(M, N, *adj, bord, .5)
-    M = T.lissage(M, *adj, .5, 14 if fin else 7)
+    M = T.lissage(M, *adj, .5, 40 if fin else 16)
     N = T.normales(M, F)
     if N[:, 2].mean() < 0:
         F, N = F[:, ::-1].copy(), -N
     dr, i = cKDTree(B).query(M[:, :2], workers=T.FILS)
     sv = s[i] + ((M[:, 0] - B[i, 0]) * -np.sin(face[i]) + (M[:, 1] - B[i, 1]) * np.cos(face[i])) * np.sign(np.interp(1, [0, 1], [0, 1]))
-    dj = np.abs(sv[:, None] - np.array(sill)[None]).min(1)
+    ecart = sv + 9.0 * Fbm(M / U, ech3(11.0), 101, 3) + .16 * (M[:, 2] - 300)            # un sillon serpente et penche, il n'est pas tracé à la règle
+    dj = np.abs(ecart[:, None] - np.array(sill)[None]).min(1) * (1 + .8 * Fbm(M / U, ech3(9.0), 102, 2)).clip(.55, 1.8)
     dalle = np.searchsorted(sill, sv)
     W = M / U
     rng = np.random.default_rng(31)
@@ -389,12 +465,13 @@ def ecus(fin):
     mous = Pas(.30, .85, creux + .45 * brod + .30 * Pas(16, 4, dj))
     plaque = Pas(.22, .40, Fbm(W, ech3(8.0), 127, 4) + .12 * np.clip(creux, -1, 1)) * Pas(.30, .65, N[:, 2])
     mous = np.clip(np.maximum(mous, .9 * plaque), 0, 1)
-    co = T.plaques_voronoi(S, lambda q, nn: 1.3 * (1 + .9 * Fbm(q, ech3(5.0), 129, 2)).clip(.5, 1.7), lambda q, nn: 1.0 + 0 * q[:, 0], rng, 131, gondole=.5)
-    h1 = h1 * (1 - .6 * mous) + mous * (.20 + .34 * (1 - np.exp(-(co["bord"] / .42) ** 1.5)) + .18 * brod)
+    co = T.plaques_voronoi(S, lambda q, nn: .50 * (1 + .9 * Fbm(q, ech3(4.0), 129, 2)).clip(.6, 1.8), lambda q, nn: 1.5 + 0 * q[:, 0], rng, 131, gondole=.55)
+    h1 = h1 * (1 - .6 * mous) + mous * (.16 + .15 * (1 - np.exp(-(co["bord"] / .17) ** 1.5)) + .26 * Fbm(W, ech3(2.2), 130, 3) + .14 * brod)
     # la peau sort juste au-dessus du sol de la carte, et rentre dessous à ses bords : pas de marche ni de scintillement
-    b = Pas(2, 12, dr) * Pas(170, 150, dr) * Pas(-11, -3, sv - sill[0]) * Pas(11, 3, sv - sill[-1])
-    M3 = M + N * ((np.maximum(h1, -.12) + .22) * U * b - .5 * (1 - b))[:, None]
-    C = dict(d=adj[0], a=adj[1], bord=np.full(len(M), 9.0), dome=np.zeros(len(M)), sud=np.zeros(len(M)), lev=np.zeros(len(M)), peau=np.zeros(len(M)), marg=np.zeros(len(M)), paup=np.zeros(len(M)), joint=np.zeros(len(M)), strate=v)
+    lu = lambda A: ndimage.map_coordinates(A.astype(np.float32), [M[:, 1] - o[1], M[:, 0] - o[0]], order=1, mode="nearest")
+    b = Pas(2, 12, dr) * Pas(1.0, 11.0, lu(loin)) * Pas(.8, 6.0, lu(rue))
+    M3 = M + N * ((np.maximum(h1, -.12) + .22) * U * b - .35 * (1 - b))[:, None]
+    C = dict(d=adj[0], a=adj[1], bord=np.full(len(M), 9.0), dome=np.zeros(len(M)), sud=np.zeros(len(M)), lev=np.zeros(len(M)), peau=np.zeros(len(M)), marg=np.zeros(len(M)), paup=np.zeros(len(M)), joint=np.zeros(len(M)), strate=v, casse=np.ones(len(M)))
     N3 = T.normales(M3, F)
     c3 = T.creux_multi(M3 / U, N3, *adj, (3, 12, 45))
     cav = .55 * np.clip(c3[0] / .05, -.6, 1) + .75 * np.clip(c3[1] / .16, -.5, 1) + .6 * np.clip(c3[2] / .45, -.4, 1)
