@@ -68,7 +68,8 @@ def table() -> dict:
         else:                                           # un salut, un signal, le thème : un seul fichier, tout de suite
             m = p.relire()[0]
             lignes.append(_ligne(p, m.duree, {'tout': p.id}, coup_s=0.0))
-    return {'schema_version': 1, 'note': 'Écrit par « python tools/audio/aelyra_son.py tables » d’après les partitions. Ne rien y changer à la main.', 'pieces': lignes}
+    return {'schema_version': 1, 'note': 'Écrit par « python tools/audio/aelyra_son.py tables » d’après les partitions. Ne rien y changer à la main.',
+            'echantillons_par_seconde': SR, 'pieces': lignes}
 
 
 def texte() -> str:

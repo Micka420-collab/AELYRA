@@ -1,6 +1,7 @@
 {
  "schema_version": 1,
  "note": "Écrit par « python tools/audio/aelyra_son.py tables » d’après les partitions. Ne rien y changer à la main.",
+ "echantillons_par_seconde": 48000,
  "pieces": [
   {"id": "le_serment", "genre": "theme", "duree_s": 190.3299, "coup_s": 0.0, "couches": {"tout": "le_serment"}},
   {"id": "orea_quai_calme", "genre": "exploration", "duree_s": 96.0, "echantillons": 4608000, "temps": 144, "temps_par_mesure": 3, "couches": {"fond": "orea_quai_calme_fond", "vie": "orea_quai_calme_vie", "chant": "orea_quai_calme_chant", "nuit": "orea_quai_calme_nuit", "ombre": "orea_quai_calme_ombre", "tierce": "orea_quai_calme_tierce"}},

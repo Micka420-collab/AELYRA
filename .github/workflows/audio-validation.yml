@@ -2,9 +2,9 @@ name: Musique et sons
 on:
   push:
     branches: [main]
-    paths: ['design/audio/**', 'design/data/**', 'tools/audio/**', 'tests/audio/**', 'assets/library/**', '.github/workflows/audio-validation.yml']
+    paths: ['design/audio/**', 'design/data/**', 'native/audio/**', 'native/world/**', 'native/combat/json.h', 'native/life/**', 'tools/audio/**', 'tests/audio/**', 'assets/library/**', '.github/workflows/audio-validation.yml']
   pull_request:
-    paths: ['design/audio/**', 'design/data/**', 'tools/audio/**', 'tests/audio/**', 'assets/library/**', '.github/workflows/audio-validation.yml']
+    paths: ['design/audio/**', 'design/data/**', 'native/audio/**', 'native/world/**', 'native/combat/json.h', 'native/life/**', 'tools/audio/**', 'tests/audio/**', 'assets/library/**', '.github/workflows/audio-validation.yml']
 permissions:
   contents: read
 concurrency:
@@ -25,3 +25,25 @@ jobs:
       - run: python -m pip install --disable-pip-version-check numpy==2.5.5 scipy==1.18.1 numba==0.68.1 soundfile==0.14.0
       - name: Chaque partition relue, l'arrivée à l'heure, les droits de chaque son, les réglages d'Unreal, un vrai rendu sans banque
         run: python -m unittest discover -s tests/audio -v
+  chef:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      FLAGS: -std=c++17 -Wall -Wextra -Werror -fno-exceptions -fno-rtti -ffp-contract=off
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Le chef d'orchestre, avec deux compilateurs et la mémoire surveillée
+        run: |
+          g++ $FLAGS -O2 native/audio/*.cpp native/world/ronde.cpp -o "$RUNNER_TEMP/gcc" &
+          clang++ $FLAGS -O2 native/audio/*.cpp native/world/ronde.cpp -o "$RUNNER_TEMP/clang" &
+          g++ $FLAGS -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all native/audio/*.cpp native/world/ronde.cpp -o "$RUNNER_TEMP/surveille" &
+          wait -n && wait -n && wait -n
+      - name: Six heures de jeu, la même partition avec les deux compilateurs
+        run: |
+          "$RUNNER_TEMP/gcc" design empreinte | tee "$RUNNER_TEMP/gcc.txt"
+          "$RUNNER_TEMP/clang" design empreinte | diff "$RUNNER_TEMP/gcc.txt" -
+          "$RUNNER_TEMP/gcc" design vitesse
+      - name: Toutes les preuves, mémoire et calculs surveillés
+        run: '"$RUNNER_TEMP/surveille" design verifier'
