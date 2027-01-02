@@ -839,7 +839,7 @@ class Combat:
 
     def _dash(self, unit, d, distance, duration):
         if distance > 0 and d != (0.0, 0.0):
-            unit.dash = {"dx": d[0] * distance / duration, "dy": d[1] * distance / duration, "until": self.now + duration}
+            unit.dash = {"dx": d[0] * distance / duration, "dy": d[1] * distance / duration, "until": self.now + duration, "left": duration}
 
     def _die(self, t, killer):
         if not t.alive:
@@ -968,9 +968,11 @@ class Combat:
     def _advance(self, unit):
         dt = self.dt
         if unit.dash:
+            # On compte le trajet, pas l'heure : un élan demandé entre deux pas dure autant qu'un élan né pendant un pas.
             unit.x += unit.dash["dx"] * dt
             unit.y += unit.dash["dy"] * dt
-            if self.now + dt >= unit.dash["until"] - 1e-9:
+            unit.dash["left"] -= dt
+            if unit.dash["left"] <= 1e-9:
                 unit.dash = None
         elif not (unit.has("stun") or unit.has("root") or self.now < unit.staggered_until):
             speed = unit.stats["speed"] * (1 - min(self.c["caps"]["slow"], unit.value("slow"))) * (1 + unit.value("speed"))

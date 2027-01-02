@@ -851,6 +851,7 @@ void Combat::dash(Unit& u, double dx, double dy, double dist, double duration) {
     u.dash_x = dx * dist / duration;
     u.dash_y = dy * dist / duration;
     u.dash_until = now() + duration;
+    u.dash_left = duration;
 }
 
 void Combat::die(Unit& t, Unit* killer) {
@@ -980,15 +981,18 @@ void Combat::think(Unit& u) {
 // ---------------------------------------------------------------- pas de simulation
 
 void Combat::advance(Unit& u) {
-    if (u.driven) {
-        if (u.dashing && now() + dt_ >= u.dash_until - 1e-9) u.dashing = false;
-        return;
+    // On compte le trajet, pas l'heure : un élan demandé entre deux pas dure autant qu'un élan né pendant un pas.
+    const bool rushing = u.dashing;
+    if (rushing) {
+        if (!u.driven) {
+            u.x += u.dash_x * dt_;
+            u.y += u.dash_y * dt_;
+        }
+        u.dash_left -= dt_;
+        if (u.dash_left <= 1e-9) u.dashing = false;
     }
-    if (u.dashing) {
-        u.x += u.dash_x * dt_;
-        u.y += u.dash_y * dt_;
-        if (now() + dt_ >= u.dash_until - 1e-9) u.dashing = false;
-    } else if (!(u.has(St::Stun) || u.has(St::Root) || now() < u.staggered_until)) {
+    if (u.driven) return;
+    if (!rushing && !(u.has(St::Stun) || u.has(St::Root) || now() < u.staggered_until)) {
         double speed = u.stats.speed * (1 - std::min(c_.cap_slow, u.value(St::Slow))) * (1 + u.value(St::Speed));
         if (u.acting) speed *= c_.cast_move;
         if (u.wx != 0 || u.wy != 0) {

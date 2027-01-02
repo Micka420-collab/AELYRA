@@ -20,6 +20,7 @@ Chaque classe a huit techniques, apprises du niveau 1 au niveau 10. Les techniqu
 
 - **Cible et mouvement.** On vise une cible, on se déplace librement. Incanter ralentit sans immobiliser.
 - **Attaques annoncées.** Chaque attaque ennemie dessine sa zone avant de frapper. On esquive (0,35 s d'invulnérabilité), on sort de la zone, ou on interrompt quand c'est possible.
+- **Élans.** Une esquive fait quatre mètres et « Pas cousu » cinq, quel que soit l'instant de la demande. Le moteur compte le trajet et non l'heure : une demande arrivée entre deux pas ne perd plus le premier.
 - **Garde parfaite.** Parer au dernier instant annule le coup, ébranle l'attaquant et ouvre la Riposte des Plis.
 - **Posture.** Les coups lourds et les interruptions remplissent une barre. Pleine, l'ennemi est ouvert quelques secondes.
 - **Accords.** Certaines techniques réagissent à l'état posé par un autre joueur. Jouer à plusieurs apporte plus que l'addition des dégâts.
@@ -72,6 +73,8 @@ Un duel dure environ une minute, et presque tous finissent. Trois changements : 
 **Les échos du nécromancien ne frappent jamais un autre joueur.** C'est un choix : l'équilibre ci-dessus est mesuré ainsi. S'il change, les duels se remesurent, et les coups d'un écho devront compter comme ceux de son maître.
 
 **Ce qui reste.** Les moyennes sont égales, pas les paires : la hache bat l'épée neuf fois sur dix, et l'épée bat le bâton neuf fois sur dix. Avec des débutants, l'épée gagne encore 71 à 76 % de ses duels. À revoir avec de vraies personnes.
+
+**À régler de nouveau.** Ces taux datent d'un moteur où chaque élan demandé par un joueur perdait son premier pas. Avec des élans entiers, 200 duels par paire donnent 52 / 47 % à l'épée, 50 / 44 % à la hache, 40 / 47 % au bâton, 55 / 56 % à la cloche et 52 / 56 % à l'arc : qui recule s'échappe mieux. Les nombres de `versus.classes` ne changent pas ici.
 
 ## Butin
 
