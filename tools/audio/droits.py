@@ -6,6 +6,7 @@ librement, mais aucun fichier livré ne peut en contenir : la fabrication s'arr�
 from __future__ import annotations
 
 import argparse
+from datetime import date
 from functools import lru_cache
 import json
 import os
@@ -119,16 +120,20 @@ def relever(sons: Path, prises: Path) -> dict[str, dict]:
     sortie = {}
     for lot in ('effets', 'scenes', 'ambiances', 'voix', 'port'):
         d = json.loads((sons / lot / 'catalogue.json').read_text(encoding='utf-8'))
-        for e in d['sons'] if isinstance(d, dict) else d:
-            sortie[f'sons/{lot}/{e["fichier"]}'] = _fiche(e, traitement=', '.join(e['traitement']) if isinstance(e.get('traitement'), list) else e.get('traitement', ''))
+        for e in d['sons']:
+            sortie[f'sons/{lot}/{e["fichier"]}'] = _fiche(e, lue_le=e.get('credit_lu_le') or d['prepare_le'], traitement=', '.join(e['traitement']) if isinstance(e.get('traitement'), list) else e.get('traitement', ''))
     for lot in ('betes', 'nature', 'scenes', 'parcs-americains', 'yellowstone'):
-        for e in json.loads((sons / 'originaux' / lot / 'fiches.json').read_text(encoding='utf-8'))['fiches']:
-            sortie[f'sons/originaux/{lot}/{e["fichier"]}'] = _fiche(e)
+        fiches = sons / 'originaux' / lot / 'fiches.json'
+        for e in json.loads(fiches.read_text(encoding='utf-8'))['fiches']:
+            sortie[f'sons/originaux/{lot}/{e["fichier"]}'] = _fiche(e, lue_le=date.fromtimestamp(fiches.stat().st_mtime).isoformat())
+    lues = {f['page']: f['lue_le'] for f in sortie.values()}       # une prise nettoyée vient d'une page déjà lue
     for e in json.loads((prises / 'prises.json').read_text(encoding='utf-8'))['prises']:
         sortie[f'prises/{e["fichier"]}'] = _fiche(e['source'], traitement=e['traitement'])
     for sous in sorted(p.parent for p in prises.glob('*/prises.json')):
         for e in json.loads((sous / 'prises.json').read_text(encoding='utf-8')):
             sortie[f'prises/{e["fichier"]}'] = _fiche(e['source'], traitement=e.get('traitement', e.get('description', '')))
+    for f in sortie.values():
+        f.setdefault('lue_le', lues.get(f['page'], ''))
     return sortie
 
 

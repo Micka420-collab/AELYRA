@@ -121,7 +121,9 @@ def pistes(m: Morceau, processus: int | None = None, seulement: set[str] | None 
         if processus == 1:
             chemins = list(map(_tache, taches))
         else:
-            with ProcessPoolExecutor(processus, mp_context=multiprocessing.get_context('fork')) as bassin:
+            # Sous Windows, « fork » n'existe pas : chaque processus relit alors le moteur, un peu plus lentement.
+            facon = 'fork' if 'fork' in multiprocessing.get_all_start_methods() else 'spawn'
+            with ProcessPoolExecutor(processus, mp_context=multiprocessing.get_context(facon)) as bassin:
                 chemins = list(bassin.map(_tache, taches))
         for (p, _, _), chemin in zip(taches, chemins):
             sortie[p.nom] = _voix(m, np.load(chemin)).astype(np.float32)

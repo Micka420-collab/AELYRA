@@ -99,6 +99,8 @@ def equilibrer(en: dict[str, np.ndarray], roles: dict[str, str | float], tours: 
     """
     gains = {k: 0.0 for k in en}
     noms = [k for k in roles if k in en]
+    if not noms:
+        return gains        # personne n'a de place à tenir : les niveaux restent ceux de la partition
     cible = {k: (ROLES[roles[k]] if isinstance(roles[k], str) else float(roles[k])) for k in noms}
     for t in range(tours):
         a, w = _par_trame(en, gains)
