@@ -33,6 +33,17 @@ Une icône demande de 20 à 60 secondes, un modèle une à deux minutes. `--part
 
 Une arme a son origine au centre de la prise, +Z vers la pointe et +X vers le tranchant. Un objet posé a son origine au sol.
 
+Dans `<id>.json`, chaque pièce qui bouge porte son `mouvement` : un `centre`, un `axe`, une durée `tour_s` en secondes et un `genre`. Les mêmes points sont donnés pour Unreal (`centre_unreal`, `axe_unreal`), où le même angle fait le même geste.
+
+| `genre` | Ce que fait la pièce |
+|---|---|
+| `tourne` | Un tour complet autour de l'axe |
+| `balance` | Pend et oscille autour de l'axe, entre `angle_min` et `angle_max` en degrés. Au-delà, elle traverserait l'objet |
+| `flotte` | Monte et descend doucement, sans tourner |
+| `bat` | S'écarte puis revient, comme un cœur |
+| `flamme`, `suit`, `frappe` | Vacille ; suit l'anneau ; frappe une fois par tour |
+| `corde` | Corde d'arc : tous les points avancent ensemble, sauf les deux bouts |
+
 ## Ajouter un objet
 
 Une fonction dans le module de sa famille, sous l'identifiant des données du jeu :
@@ -52,7 +63,7 @@ La même fonction sert à la sculpture (`F.fin()` vrai) et au modèle léger. Le
 python -m unittest discover -t . -s tools/objets/tests
 ```
 
-Trois minutes sur un cœur. Ils ne font aucune image et ne disent rien du rendu dans Unreal.
+Deux minutes sur un cœur. Ils ne font aucune image et ne disent rien du rendu dans Unreal.
 
 ## Les modules
 

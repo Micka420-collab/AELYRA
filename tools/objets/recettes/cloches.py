@@ -223,6 +223,16 @@ def lin_raye_mat(g, graine=0):
     return r
 
 
+def _sur_la_robe(a, r=2.95, z=7.15):
+    """Point d'attache d'un ruban, à l'angle `a` autour de la cloche."""
+    return [float(r * math.cos(a)), float(r * math.sin(a)), z]
+
+
+def _tangente(a):
+    """Axe qui fait le tour de la robe : autour de lui, un angle positif écarte le ruban du bronze."""
+    return [float(-math.sin(a)), float(math.cos(a)), 0.0]
+
+
 def _ruban(a0, z1, larg, phase, graine):
     """Un pan de lin qui descend du nœud, passe l'épaule et suit la robe sans la toucher. Il finit effrangé."""
     zs = np.array([7.15, 7.6, 8.5, 9.9, 11.6, 14.0, 17.0, 20.0, 24.0])
@@ -308,8 +318,8 @@ def name_bell(o):
     o.ajoute("ruban_court", _ruban(DEVANT - 1.60, 14.8, 2.2, 2.3, 22), lin, vif=60, flotte=True)
     fin_cloche(o, foyer=tuple(bb), axe_flottant=dict(pieces=[
         dict(piece="battant", avec=["tige", "collet"], centre=[0, 0, 10.2], axe=[0, 1, 0], genre="balance"),
-        dict(piece="ruban_long", avec=[], centre=[float(x) for x in n_], axe=[0, 1, 0], genre="balance", angle_max=14.0),
-        dict(piece="ruban_court", avec=[], centre=[float(x) for x in n_], axe=[0, 1, 0], genre="balance", angle_max=14.0)]))
+        dict(piece="ruban_long", avec=[], centre=_sur_la_robe(DEVANT - 0.80), axe=_tangente(DEVANT - 0.80), genre="balance", angle_max=14.0),
+        dict(piece="ruban_court", avec=[], centre=_sur_la_robe(DEVANT - 1.60), axe=_tangente(DEVANT - 1.60), genre="balance", angle_max=14.0)]))
 
 
 # ---- peu commun ------------------------------------------------------------------------------------------------------

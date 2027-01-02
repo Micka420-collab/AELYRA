@@ -14,7 +14,7 @@ from ..atelier.bruits import cellules, cretes, fbm, lisse
 from .batons import NOIR, OR
 from .communs import TAU
 from .epees import PENCHE
-from .forge import ACIER, AMBRE, BLEU, BRAISE, CORDE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, CUIR_ROUX, IV, NACRE_FIL, VERT, cordon_croise, fusee, lum, ovale, reperes, surliure, virole
+from .forge import ACIER, AMBRE, BLEU, BRAISE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, CUIR_ROUX, IV, NACRE_FIL, VERT, cordon_croise, fusee, lum, ovale, reperes, surliure, virole
 
 VUE = dict(az=-72, el=8, pose=[("y", -43), PENCHE], trapu=0.60, force=1.05)
 XC = -22.0                      # la corde au repos
@@ -234,7 +234,6 @@ def rib_bow(o):
         # la poupée de corne : elle coiffe la pointe, et la corde se loge dans sa rainure
         x = np.linspace(b.L * 0.930, b.L * 1.0, 60)
         c = np.concatenate([b.centre(x), b.centre(np.array([b.L])) + np.linspace(0.05, 1, 12)[:, None] * (b.centre(np.array([b.L])) - b.centre(np.array([b.L - 1.2]))) * 0.9])
-        lg = F.longueur(c)
         k = G(1.25)
         m = F.tube(c, lambda t: k * np.interp(t, [0, 0.05, 0.28, 0.44, 0.50, 0.56, 0.75, 1.0], [0.40, 0.58, 0.64, 0.60, 0.46, 0.60, 0.44, 0.07]), n=None if F.fin() else 8, haut=(0, 1, 0), tol=0.05)
         m.v[:, 1] *= 1.22
@@ -300,8 +299,8 @@ def rib_bow(o):
     b = br[1]
     xn = b.L * 0.585
     _lien(o, b, xn - 0.32, xn + 0.32, "noeud_vent", graine=4)
-    p0 = b.centre(np.array([xn]))[0] + b.dos(np.array([xn]))[0] * (b.demi(0.585) + 0.10)
-    c = F.courbe([p0, p0 + (1.5, 0.1, -0.5), p0 + (2.5, 0.3, -3.0), p0 + (2.9, 0.0, -7.0), p0 + (3.0, 0.2, -10.5)], 80)
+    p0 = b.centre(np.array([xn]))[0] - b.dos(np.array([xn]))[0] * (b.demi(0.585) + 0.10)      # côté corde : sous lui, la branche s'écarte et le fil pend dans le vide
+    c = F.courbe([p0, p0 + (-0.9, 0.1, -0.7), p0 + (-1.3, 0.3, -3.2), p0 + (-1.5, 0.0, -7.0), p0 + (-1.5, 0.2, -10.5)], 80)
     o.ajoute("fil_vent", F.corde(c, 0.055 * G(1.9), 2) if F.fin() else F.tube(c, 0.065 * G(1.9), n=3, tol=0.08), MOUSSE, vif=70, flotte=True)
     o.ajoute("samare", _samare().taille(G(1.35)).tourne("z", -35).tourne("y", 14).bouge(*(c[-1] + (0, 0, -0.35))), ("samare", samare_mat, dict(graine=2)), vif=60, flotte=True)
     fin_arc(o, axe_flottant=dict(pieces=[dict(piece="fil_vent", avec=["samare"], centre=[float(x) for x in p0], axe=[0, 1, 0], genre="balance")]))

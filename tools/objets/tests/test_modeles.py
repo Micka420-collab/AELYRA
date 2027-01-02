@@ -5,6 +5,7 @@ import numpy as np
 
 from tools.objets import images
 from tools.objets.atelier import controle as K
+from tools.objets.atelier.export import axe_unreal, parties
 from tools.objets.recettes import RECETTES, fabrique
 
 # Origine au centre de la prise, +Z vers la pointe, +X vers le tranchant ou la cible : design/vfx/squelette.json. En centimètres.
@@ -25,6 +26,12 @@ first_low_sluices first_underways forge_skewers glider_harness grilled_sardines 
 keel_pie kelp_cake kelp_ribbon lauze_turnip lichen_bale memory_thread mountain_sleep oath_needle ore_fragment
 quay_sardine quay_stew rib_bread rust_crust skyline_thread sluice_onion stone_egg thaw_drops thirteenth_tide_pearl
 unpaid_watch vigil_feast
+""".split())
+
+# Une de leurs pièces passe à travers l'objet quand elle tourne. Cette liste ne doit que raccourcir.
+TOURNE_A_TRAVERS = set("""
+eight_centuries first_cut_bridge first_dead_beacon first_halmyre_gate first_low_sluices first_rusted_anchor
+first_thousand_names first_underways mountain_sleep rebirth_seal thirteenth_tide_pearl
 """.split())
 
 
@@ -95,6 +102,38 @@ class Modeles(unittest.TestCase):
                 s.assertTrue(2.1 <= np.ptp(main[:, 1]) <= 3.4, f"prise épaisse de {np.ptp(main[:, 1]):.1f} cm à {z:+.0f}")
                 s.assertLess(abs(main[:, 1].max() + main[:, 1].min()), 0.3, "prise décalée")
         s.chaque(essai)
+
+    def test_ce_qui_pend_balance_sans_rien_traverser(s):
+        """Ruban, battant ou graine au bout d'un fil : la fiche du modèle dit jusqu'où il va, des deux côtés. Un débattement nul
+        veut dire que la pièce est déjà prise dans l'objet."""
+        vus = 0
+        def essai(i, o):
+            nonlocal vus
+            for nom, _, m in parties(o)[1:]:
+                if m["genre"] == "balance":
+                    vus += 1
+                    a, b = m["angle_min"], m["angle_max"]
+                    s.assertTrue(-30 <= a <= 0 <= b <= 30 and b - a >= 8, f"{nom} : de {a:.0f} à {b:.0f} degrés")
+        s.chaque(essai)
+        s.assertGreaterEqual(vus, 9)
+
+    def test_ce_qui_tourne_ne_traverse_rien(s):
+        """Un anneau qui fait le tour d'un objet ne doit pas y entrer en chemin."""
+        def essai(i, o):
+            tours = [(nom, K.debattement(o, g, m["centre"], m["axe"], 360.0, 3.0)[1]) for nom, g, m in parties(o)[1:] if m["genre"] == "tourne"]
+            pris = [f"{nom} à {a:.0f} degrés" for nom, a in tours if a < 357]
+            if i in TOURNE_A_TRAVERS:
+                s.assertTrue(pris, "réparé : à retirer de TOURNE_A_TRAVERS")
+            else:
+                s.assertEqual(pris, [])
+        s.chaque(essai)
+
+    def test_le_meme_angle_dans_unreal(s):
+        """Le repère d'Unreal est un miroir du nôtre : le même angle autour de l'axe de la fiche doit y faire le même geste."""
+        g, miroir = np.random.default_rng(5), np.diag([1.0, -1.0, 1.0])
+        for a in g.normal(size=(20, 3)):
+            a, t = a / np.linalg.norm(a), float(g.uniform(-180, 180))
+            np.testing.assert_allclose(miroir @ K.tourne(a, t) @ miroir, K.tourne(axe_unreal(a), t), atol=2e-3)
 
     def test_rien_ne_flotte(s):
         """Un morceau que rien ne tient se voit tout de suite. Ceux de la liste sont connus et restent à reprendre."""

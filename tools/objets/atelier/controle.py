@@ -132,6 +132,49 @@ def flottants(o, sol=True):
     return sorted(r, key=lambda x: -x[1])
 
 
+def tourne(axe, angle):
+    """Rotation de `angle` degrés autour de `axe`, pour des points rangés en lignes : `x @ tourne(axe, angle).T`."""
+    u = np.asarray(axe, float) / np.linalg.norm(axe)
+    k = np.array([[0, -u[2], u[1]], [u[2], 0, -u[0]], [-u[1], u[0], 0]])
+    a = np.radians(angle)
+    return np.eye(3) + np.sin(a) * k + (1 - np.cos(a)) * k @ k
+
+
+def debattement(o, groupe, centre, axe, maxi=30.0, pas=1.0):
+    """Jusqu'où une pièce suspendue balance sans traverser le reste : (angle le plus négatif, angle le plus positif), en degrés.
+
+    Chaque point de la pièce suit son arc par petits pas, et un rayon tiré d'un pas au suivant dit s'il passe à travers une
+    surface. L'attache et ce qui touche déjà au repos ne comptent pas."""
+    from embreex.mesh_construction import TriangleMesh
+    from embreex.rtcore_scene import EmbreeScene
+    from scipy.spatial import cKDTree
+    sc, autour, x = EmbreeScene(), [], []
+    for p in o.pieces:
+        if p.nom in groupe:
+            x += [p.m.v, points(p.m, 3000)]
+        else:
+            TriangleMesh(sc, p.m.v.astype(np.float32), p.m.tri().astype(np.int32))
+            autour += [p.m.v, points(p.m, 20000)]
+    x = np.concatenate(x)
+    jeu = max(0.05, 0.0015 * float(np.ptp(np.concatenate([x, *autour]), axis=0).max()))
+    loin = np.linalg.norm(x - np.asarray(centre, float), axis=1)
+    x = x[(cKDTree(np.concatenate(autour)).query(x)[0] > jeu) & (loin > 0.12 * loin.max())] - np.asarray(centre, float)
+    r = []
+    for sens in (-1.0, 1.0):
+        libre, avant = 0.0, x
+        while len(x) and libre + pas <= maxi:
+            y = x @ tourne(axe, sens * (libre + pas)).T
+            d = y - avant
+            n = np.maximum(np.linalg.norm(d, axis=1), 1e-6)
+            port = (n + jeu).astype(np.float32)                     # s'arrête un peu avant de toucher
+            h = sc.run(np.ascontiguousarray((avant + centre).astype(np.float32)), np.ascontiguousarray((d / n[:, None]).astype(np.float32)), port.copy(), query="DISTANCE")
+            if (h < port * 0.999).any():
+                break
+            libre, avant = libre + pas, y
+        r.append(sens * libre)
+    return tuple(r)
+
+
 def bilan(id):
     """Tout ce qu'on sait dire d'un objet sans l'image : triangles par niveau, pièces infidèles, pièces oubliées."""
     from ..recettes import fabrique

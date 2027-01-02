@@ -13,6 +13,8 @@ from pathlib import Path
 
 import numpy as np
 
+from .controle import debattement
+
 EMPLACEMENTS = {"opaque": "Objet", "verre": "Verre", "liquide": "Liquide"}
 POINTS = ("lame_talon", "lame_pointe", "main_gauche", "foyer", "pied_bas", "corde_haut", "corde_bas", "corde_milieu", "fleche")
 
@@ -46,7 +48,10 @@ def parties(o):
         groupe = [n for n in [x["piece"], *x.get("avec", [])] if n in noms]
         if not groupe or not set(groupe) <= libres:
             continue                                    # une pièce qui porte le reste ne se détache pas
-        r.append((x["piece"], groupe, dict(centre=[float(v) for v in x["centre"]], axe=[float(v) for v in x["axe"]], genre=x.get("genre", "tourne"), tour_s=x.get("tour_s", 8.0))))
+        mouvement = dict(centre=[float(v) for v in x["centre"]], axe=[float(v) for v in x["axe"]], genre=x.get("genre", "tourne"), tour_s=x.get("tour_s", 8.0))
+        if mouvement["genre"] == "balance":              # une pièce pendue s'arrête avant de traverser l'objet
+            mouvement["angle_min"], mouvement["angle_max"] = debattement(o, groupe, x["centre"], x["axe"], x.get("angle_max", 30.0))
+        r.append((x["piece"], groupe, mouvement))
         pris |= set(groupe)
     if "corde" in noms and any(k.startswith("corde_") for k in getattr(o, "reperes", {})):
         g = [n for n in ("corde", "fourreau") if n in noms]
@@ -137,6 +142,12 @@ def vers_unreal(p):
     return [round(float(x), 3) + 0.0 for x in (p[0], -p[1], p[2])]
 
 
+def axe_unreal(a):
+    """Le même axe pour Unreal, tourné de sorte que le même angle y fasse le même mouvement. Le repère d'Unreal est un miroir
+    du nôtre : sans ce changement de sens, une pièce qui doit s'écarter de l'objet y entrerait."""
+    return [round(float(x), 4) + 0.0 for x in (-a[0], a[1], -a[2])]
+
+
 def ecrit(id, donnees, b, tex, o, infos, dossier):
     """Range tout dans `dossier/id`. `donnees` : nom, catégorie et rareté lus dans les données du jeu."""
     from PIL import Image
@@ -160,7 +171,7 @@ def ecrit(id, donnees, b, tex, o, infos, dossier):
         x = dict(nom=nom, fichier=f"{nom}.fbx", triangles=int(choix.sum()), sommets=sommets, matieres=places,
                  bornes_cm=[[round(float(v), 2) for v in q.min(0)], [round(float(v), 2) for v in q.max(0)]])
         if mouvement:
-            x["mouvement"] = dict(mouvement, centre_unreal=vers_unreal(centre), axe_unreal=vers_unreal(mouvement["axe"]))
+            x["mouvement"] = dict(mouvement, centre_unreal=vers_unreal(centre), axe_unreal=axe_unreal(mouvement["axe"]))
         maillages.append(x)
         fichiers.append(x["fichier"])
     for k, a in tex.items():
