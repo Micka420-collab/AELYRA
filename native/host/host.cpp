@@ -462,7 +462,7 @@ void Host::delve(uint64_t now, uint64_t scene, Field& f) {
             else if (f.foes <= 0 || !standing) {
                 f.won = f.foes <= 0;
                 f.teller = here[0];
-                f.fact = fact(now, f.teller, "settle", {Value::of(f.run), Value::of(f.fight), Value::of(f.won), Value::of(double(now - f.at) / 1000), texts(here)});
+                f.fact = fact(now, f.teller, "settle", {Value::of(f.run), Value::of(f.fight), Value::of(f.won), Value::of(double(now - f.at) / 1000), texts(here), Value::map({})});  // ici, personne ne boit de sa ceinture
                 f.stage = Field::Settling;
             } else return;
             clear(f);

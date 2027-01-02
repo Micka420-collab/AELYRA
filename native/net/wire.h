@@ -33,6 +33,7 @@ struct Value {
     static Value of(std::string v) { Value x; x.kind = Text; x.text = std::move(v); return x; }
     static Value of(const char* v) { return of(std::string(v)); }
     static Value list(std::vector<Value> v) { Value x; x.kind = List; x.items = std::move(v); return x; }
+    static Value map(std::vector<std::pair<std::string, Value>> v) { Value x; x.kind = Map; x.fields = std::move(v); return x; }
     const Value* find(std::string_view key) const {
         for (auto& f : fields) if (f.first == key) return &f.second;
         return nullptr;

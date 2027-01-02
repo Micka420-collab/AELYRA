@@ -380,7 +380,7 @@ impl Gate {
         if peer.kind == Kind::Players
             && let Ok(bytes) = (ClientDown::Closed { why, text: text.into() }).encode()
         {
-            peer.outbox.push(bytes.into(), false);
+            peer.outbox.last(bytes.into());
         }
     }
 
