@@ -63,11 +63,12 @@ void brawl(Table& t, Id beast, Id foe) {
 // Une zone la nuit, et quelqu'un qui suit la meute à bonne distance pour la garder éveillée.
 struct Vigil : Table {
     Id hero = 0;
-    Vigil(const Library& lib, double epoch, Host host = {}, int level = 7, const char* zone = kWild, double side = 200) : Table(lib, 5, std::move(host), nullptr) {
+    Vigil(const Library& lib, double epoch, Host host, const Camp& camp) : Table(lib, 5, std::move(host), nullptr) {
         realm.epoch = epoch;
-        put(*this, pack("meute", zone, level, side));
-        hero = join("guetteur", "axe", "Kwang", {1000, 1000, 0}, true, level);
+        put(*this, camp);
+        hero = join("guetteur", "axe", "Kwang", {1000, 1000, 0}, true, camp.level);
     }
+    Vigil(const Library& lib, double epoch, Host host = {}, int level = 7, const char* zone = kWild, double side = 200) : Vigil(lib, epoch, std::move(host), pack("meute", zone, level, side)) {}
     Spot center() const { const auto all = realm.packs(); return all.empty() ? Spot{} : all[0].at; }
     void stand(double away) {
         const Spot c = center();
@@ -106,9 +107,16 @@ void hours(const Library& lib) {
     {
         Table t(lib, 1, {}, nullptr);
         t.realm.epoch = when(lib, kWild, 1, 21) - 1.5 * kSky;  // 19 h 30
+        t.realm.shrine = {12, 34, 5};
         t.wait(11 * kSky);
         std::string told;
-        for (auto& n : t.seen) if (n.kind == "watch") { told += n.what + " "; check(!n.who, "l'annonce parle à toute la zone"); }
+        for (auto& n : t.seen) if (n.kind == "watch") {
+            check(!n.who && n.at.x == 12 && n.at.y == 34 && n.at.z == 5, "l'annonce parle à toute la zone, depuis son lieu de départ");
+            const life::Ms at = std::llround((t.realm.epoch + n.t) * 1000);
+            const auto moment = [&](life::Ms ms) { return lib.nights.hours[size_t(lib.nights.watch(ms))].id; };
+            check(moment(at) == n.what && (told.empty() || moment(at - 1100) != n.what), "« " + n.what + " » s'annonce à l'heure où il commence");
+            told += n.what + " ";
+        }
         check(told == "dusk first heart last dawn day ", "les moments s'annoncent dans l'ordre, une fois chacun : " + told);
     }
 }
@@ -168,6 +176,30 @@ void strength(const Library& lib) {
         t.turn();
         const Stats& now = raw(t, only(t)).stats;
         check(now.aggro >= stats.aggro && (now.aggro == stats.aggro || now.aggro <= now.leash - lib.nights.leash_keep + 1e-9), s.first + " ne flaire pas plus loin que sa laisse");
+    }
+}
+
+// Le flair grandit la nuit, sans jamais atteindre le bout de la laisse. Aucune bête d'aujourd'hui n'y arrive : l'essai en fabrique.
+void nose(const Library&) {
+    chapter = "flair et laisse";
+    for (const double day : {11.0, 24.0, 29.0}) {
+        auto tables = read_tables("design/data");
+        std::string& text = tables["creature_combat"];
+        const size_t row = text.find("\"id\": \"ash_maw\""), at = text.find("\"aggro_m\": 11", row);
+        check(row != std::string::npos && at != std::string::npos && at - row < 300, "fiche de la bête introuvable");
+        if (at == std::string::npos) return;
+        text.replace(at, 13, "\"aggro_m\": " + std::to_string(int(day)));
+        Library lib;
+        std::string error;
+        check(lib.load(tables, error), error);
+        Table t(lib, 2, {}, nullptr);
+        t.realm.epoch = when(lib, kWild, 3, 23);
+        put(t, Camp{"gueules", "ash_maw", kWild, 0, 0, 0, 0, 0, 1, 0});
+        t.join("passant", "axe", "Kwang", {50, 0, 0});
+        t.turn();
+        const Stats& now = raw(t, only(t)).stats;
+        const double end = now.leash - lib.nights.leash_keep;
+        same(now.aggro, std::max(day, std::min(day * lib.nights.vigor(3).senses, end)), 1e-9, "flair de nuit pour " + std::to_string(int(day)) + " m de jour, laisse de " + std::to_string(int(now.leash)) + " m");
     }
 }
 
@@ -240,6 +272,40 @@ void turning(const Library& lib) {
     check(t.realm.beast(angry)->moons == 3, "rentrée chez elle, elle prend la force de l'heure");
 }
 
+// La force ne change jamais au milieu d'un combat. Trois signes le disent, et chacun suffit : une menace, même sonnée avant d'avoir pu
+// répondre ; un combat à peine fini ; un geste en cours.
+void steady(const Library& lib) {
+    chapter = "force fixe au combat";
+    for (const std::string sign : {"sonnée par le premier coup", "à peine sortie d'un combat", "en plein geste"}) {
+        const bool stunned = sign[0] == 's', gesture = sign[0] == 'e', engaged = !stunned && !gesture;
+        Table t(lib, 2, puppets(), nullptr);
+        t.realm.epoch = when(lib, "suture_border", 2, 22) + .92 * kSky;
+        put(t, Camp{"veuve", "stitch_widow", "suture_border", 0, 0, 0, 0, 0, 1, 0});
+        const Id foe = t.join("guetteur", "axe", "Kwang", {gesture ? 1.5 : 40.0, 0, 0}, true, 12);
+        t.turn();
+        const Id widow = only(t);
+        const double full = raw(t, widow).hp_max;
+        if (gesture) {
+            for (int n = 0; n < 60 && !raw(t, widow).acting; ++n) t.turn();
+            check(raw(t, widow).acting, "elle attaque qui la touche");
+            raw(t, widow).action.end = t.realm.now() + 9;
+            t.realm.steer(foe, {40, 0, 0}, -1, 0, 0, 0);
+        }
+        raw(t, widow).threat.clear();
+        raw(t, widow).engaged = engaged ? t.realm.now() : -1;
+        if (stunned) { raw(t, widow).threat[raw(t, foe).uid] = 1; raw(t, widow).staggered_until = t.realm.now() + 9; }
+        t.wait(5.5);
+        const Unit& u = raw(t, widow);
+        check(t.realm.watch() == night::Watch::Heart && u.threat.empty() != stunned && u.acting == gesture && (u.engaged >= 0) == engaged, "23 h ont sonné, " + sign);
+        check(t.realm.beast(widow)->moons == 2 && u.hp_max == full, sign + ", elle garde sa force");
+        raw(t, widow).action.end = raw(t, widow).staggered_until = t.realm.now();
+        raw(t, widow).engaged = -1;
+        raw(t, widow).threat.clear();
+        t.wait(1.2);
+        check(t.realm.beast(widow)->moons == 3 && raw(t, widow).hp_max > full, sign + ", puis elle prend la force de l'heure");
+    }
+}
+
 void sizes(const Library& lib) {
     chapter = "taille des meutes";
     for (int level = 1; level <= 3; ++level) {
@@ -264,7 +330,35 @@ void sizes(const Library& lib) {
         z.turn();
         const int want = (7 * lib.nights.levels[level].packs + 99) / 100;
         check(int(z.realm.packs().size()) == want, "meutes dehors au niveau " + std::to_string(level) + " : " + std::to_string(z.realm.packs().size()) + " au lieu de " + std::to_string(want));
+        // Un lieu chargé en pleine nuit entre dans le même tirage que ceux qui étaient déjà là.
+        Table late(lib, 5, {}, nullptr);
+        late.realm.epoch = z.realm.epoch;
+        const auto names = [](const Table& o) { std::string out; for (auto& p : o.realm.packs()) out += p.key + " "; return out; };
+        for (int i = 0; i < 7; ++i) { if (i == 3) late.turn(); put(late, pack(("meute_" + std::to_string(i)).c_str())); }
+        late.wait(1.2);
+        check(names(late) == names(z), "mêmes meutes, ajoutées avant ou après la tombée de la nuit : " + names(late) + "au lieu de " + names(z));
     }
+}
+
+// Deux nuits de suite devant le même témoin : au matin la veille retire ses bêtes sans rien laisser, et le soir toutes les places se remplissent.
+void twice(const Library& lib) {
+    chapter = "deux nuits de suite";
+    const char* const zone = "suture_border";
+    const size_t want = size_t(lib.nights.levels[2].beasts);
+    Vigil t(lib, when(lib, zone, 2, 21), {}, 12, zone, 40);
+    t.realm.steer(t.hero, {20, -50, 0}, 0, 1, 0, 0);                                  // jamais à moins de 50 m du chemin, jamais à plus de 92
+    t.wait(3);
+    const std::vector<Id> first = beasts(t);
+    check(first.size() == want, "la première nuit, une meute entière : " + std::to_string(first.size()));
+    t.realm.epoch = when(lib, zone, 0, 12) - t.realm.now();
+    t.wait(3);
+    check(t.realm.watch() == night::Watch::Day && beasts(t).empty() && t.realm.bodies().size() == 1, "à midi, plus une bête ni un corps oublié : " + std::to_string(t.realm.bodies().size()));
+    for (Id b : first) check(!t.realm.beast(b), "aucune ne reste au registre");
+    check(t.count("vanish") == int(want) && !t.count("pack"), "elles se sont éclipsées, personne ne les a vaincues");
+    t.realm.epoch = when(lib, zone, 2, 21, 1001) - t.realm.now();
+    t.wait(3);
+    check(beasts(t).size() == want && t.realm.bodies().size() == 1 + want, "la seconde nuit, la meute est entière : " + std::to_string(beasts(t).size()));
+    for (Id b : beasts(t)) check(std::count(first.begin(), first.end(), b) == 0, "ce sont d'autres bêtes");
 }
 
 void walk(const Library& lib) {
@@ -299,6 +393,48 @@ void walk(const Library& lib) {
     other.turn();
     check(!twin.realm.packs().empty() && gap(twin.center(), t.center()) < .2, "même heure, même meute, même endroit");
     check(other.realm.packs().empty() || gap(other.center(), t.center()) > 1, "un autre monde a d'autres nuits");
+}
+
+// En marche, la bête regarde où elle va et annonce sa vitesse : sans cela, elle glisserait de côté à l'écran.
+void gait(const Library& lib) {
+    chapter = "allure et regard";
+    const double dt = 1.0 / lib.reference.rules.tick_hz;
+    Camp slant = pack();                                                              // de biais : une erreur sur un seul des deux axes se voit
+    slant.loop = {{0, 0, 0}, {120, 160, 4}, {-40, 280, 8}, {-160, 120, 4}};
+    Vigil t(lib, when(lib, kWild, 1, 21) + 5, {}, slant);
+    t.turn();
+    t.follow(4);
+    int strides = 0;
+    for (int n = 0; n < 60; ++n) {
+        std::map<Id, Spot> from;
+        for (Id b : beasts(t)) from[b] = t.realm.body(b)->at;
+        t.stand(50);
+        t.turn();
+        for (auto& was : from) {
+            const Body& b = *t.realm.body(was.first);
+            const double dx = b.at.x - was.second.x, dy = b.at.y - was.second.y, moved = std::hypot(dx, dy);
+            if (moved < 1e-6) continue;
+            ++strides;
+            check(std::hypot(b.fx - dx / moved, b.fy - dy / moved) < 1e-6, "elle regarde où elle va");
+            check(std::hypot(b.vx - dx / dt, b.vy - dy / dt) < 1e-6, "elle annonce sa vraie vitesse");
+            check(raw(t, was.first).fx == b.fx && raw(t, was.first).fy == b.fy && raw(t, was.first).x == b.at.x && raw(t, was.first).y == b.at.y, "le combat la voit au même endroit, tournée pareil");
+        }
+    }
+    check(strides > 200, "de vrais pas : " + std::to_string(strides));
+    // Menée par l'hôte, qui connaît les murs : la zone dit seulement où aller, puis de s'arrêter.
+    Vigil led(lib, when(lib, kWild, 1, 21) + 5, puppets(), slant);
+    led.turn();
+    led.follow(4);
+    const std::vector<Id> four = beasts(led);
+    check(four.size() == 4, "quatre bêtes à mener");
+    for (Id b : four) {
+        const Spot at = led.realm.body(b)->at, home = led.realm.beast(b)->home;
+        const double left = gap(at, home);
+        check(left > 1 && std::hypot(raw(led, b).wx - (home.x - at.x) / left, raw(led, b).wy - (home.y - at.y) / left) < 1e-6, "l'hôte sait vers où la mener : " + std::to_string(left) + " m");
+        led.realm.steer(b, home, 1, 0, 0, 0);
+    }
+    led.turn();
+    for (Id b : four) check(raw(led, b).wx == 0 && raw(led, b).wy == 0, "arrivée à sa place, elle s'arrête");
 }
 
 // Un tour complet d'un petit chemin à angles droits : chaque bête prend le virage à sa place dans la file, aucune ne le coupe.
@@ -419,6 +555,27 @@ void pause(const Library& lib) {
     check(stuck.count("return") == 1 && stuck.last("return")->who == four[2], "puis elle la fait rentrer");
     led(20);
     check(stuck.count("home") >= 1 && stuck.last("home")->flag, "et l'hôte la pose à sa place");
+
+    // S'il n'y arrive toujours pas, elle a chaque fois le même délai pour s'en sortir : elle ne repart pas à peine posée.
+    Vigil again(lib, when(lib, kWild, 1, 21) + 20, puppets());
+    again.turn();
+    again.follow(1);
+    const std::vector<Id> crew = beasts(again);
+    const Spot pit = again.realm.body(crew[2])->at;
+    for (int n = 0; n < 70 * 20; ++n) {
+        for (Id b : crew) if (again.realm.beast(b)) again.realm.steer(b, b == crew[2] ? pit : again.realm.beast(b)->home, 1, 0, 0, 0);
+        again.stand(50);
+        again.turn();
+    }
+    double posed = -1;
+    int returns = 0;
+    for (auto& n : again.seen) {
+        if (n.who != crew[2]) continue;
+        if (n.kind == "home") posed = n.t;
+        if (n.kind != "return") continue;
+        check(!returns++ || (posed > 0 && n.t - posed > lib.rules.stuck - .1), "à peine posée, elle repart : " + std::to_string(n.t - posed) + " s");
+    }
+    check(returns >= 2, "elle renonce plus d'une fois : " + std::to_string(returns));
 }
 
 void fallen(const Library& lib) {
@@ -463,6 +620,15 @@ void dawn(const Library& lib) {
     check(t.realm.watch() == night::Watch::Dawn, "encore l'aube");
     for (int n = 0; n < 12 * 20; ++n) { brawl(t, fighter, t.hero); t.stand(25); t.turn(); }
     check(t.realm.watch() == night::Watch::Day && beasts(t).size() == 1 && beasts(t)[0] == fighter, "au grand jour, seules restent celles qui se battent : " + std::to_string(beasts(t).size()));
+    for (int n = 0; n < 4 * 20; ++n) {  // sonnée par un coup, puis à peine sortie du combat : elle est encore là
+        Unit& u = raw(t, fighter);
+        u.threat.clear();
+        if (n < 40) { u.threat[raw(t, t.hero).uid] = 1; u.staggered_until = t.realm.now() + 1; }
+        u.engaged = n < 40 ? -1 : t.realm.now();
+        t.stand(50);
+        t.turn();
+        if (!t.realm.unit(fighter)) { check(false, "personne ne s'éclipse au milieu d'un combat : " + std::to_string(n)); return; }
+    }
     raw(t, fighter).threat.clear();
     for (int n = 0; n < 20 * 20; ++n) { t.realm.steer(t.hero, t.realm.body(fighter) ? t.realm.body(fighter)->at : Spot{}, 1, 0, 0, 0); t.turn(); if (t.realm.unit(fighter)) raw(t, fighter).threat.clear(); }
     check(beasts(t).empty(), "et elles partent ensuite");
@@ -543,6 +709,7 @@ void refusals(const Library& lib) {
     { Camp c = pack(); c.members.assign(lib.nights.formation.size() + 1, "ash_maw"); worse(c, "trop nombreuse"); }
     { Camp c = pack("meute", "titan_furrow"); worse(c, "créature inconnue"); }
     { Camp c = pack("meute", "nulle_part"); worse(c, "zone inconnue"); }
+    for (const char* calm : {"orea_quay", "orea_underways", "oath_registry", "cindre_forges", "halmyre_gate"}) { Camp c = pack("meute", calm); c.members = {"ash_maw", "ash_maw"}; worse(c, "aucune meute ne sort dans cette zone"); }
     { Camp c = pack(); c.level = 999; worse(c, "niveau invalide"); }
     Table t(lib, 1, {}, nullptr);
     put(t, pack());
@@ -561,6 +728,7 @@ void refusals(const Library& lib) {
     spoiled("\"zone_id\": \"ash_ravine\"", "\"zone_id\": \"orea_quay\"", "zone");
     spoiled("\"orea_underways\", ", "", "zone dangereuse oubliée");
     spoiled("\"zone_id\": \"titan_furrow\"", "\"zone_id\": \"titan_furow\"", "titan_furrow");
+    spoiled("{\"zone_id\": \"titan_furrow\", \"pack\": []}", "{\"zone_id\": \"titan_furrow\", \"pack\": []}, {\"zone_id\": \"nulle_part\", \"pack\": []}", "zone inconnue, nulle_part");
     spoiled("[\"ash_maw\", ", "[\"nobody\", ", "créature inconnue");
     spoiled("[\"ash_maw\", ", "[\"plate_breaker\", ", "ni boss");
     spoiled("\"power\": 1.9", "\"power\": 2.5", "power");
@@ -616,9 +784,9 @@ int main(int argc, char** argv) {
     Library lib;
     std::string error;
     if (argc != 2 || !lib.load(read_tables(argv[1]), error)) { std::printf("données refusées : %s\n", error.c_str()); return 2; }
-    for (auto run : {hours, safe, strength, spared, summoned, turning, sizes, walk, bends, seen, shy, call, pause, fallen, dawn, loot, slumber, untouched, refusals}) run(lib);
+    for (auto run : {hours, safe, strength, nose, spared, summoned, turning, steady, sizes, twice, walk, gait, bends, seen, shy, call, pause, fallen, dawn, loot, slumber, untouched, refusals}) run(lib);
     for (int level : {1, 3}) whole_night(lib, level);
     if (failures) { std::printf("%d echec(s)\n", failures); return 1; }
-    std::printf("OK nuit : heures, zones sûres, force, renforts, taille, marche, virages, vue de loin, apparition, appel, attente, vaincues, aube, butin, sommeil, refus, nuit entière\n");
+    std::printf("OK nuit : heures, zones sûres, force, flair, renforts, taille, deux nuits, marche, regard, virages, vue de loin, apparition, appel, attente, vaincues, aube, butin, sommeil, refus, nuit entière\n");
     return 0;
 }
