@@ -1080,6 +1080,1646 @@
   "tests": []
  },
  {
+  "id": "musique_arrivee_fete",
+  "name": "La fête des trois cents lanternes",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Le quai d'Oréa, la première fois qu'on y met le pied.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_arrivee_scene",
+  "name": "La voile, les douze coups, et le treizième",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "La première arrivée à Oréa, sur la mise en scène.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_butin_rare",
+  "name": "Tiens donc",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Un objet rare",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_butin_tres_rare",
+  "name": "Il n'y en a qu'un",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Un objet très rare, celui des premiers vainqueurs compris",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_choix_axe_depart",
+  "name": "Brise-Strate",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Le joueur choisit ce héros et part pour Oréa.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_choix_axe_salut",
+  "name": "Brise-Strate",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Le joueur s'arrête sur ce héros.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_choix_blade_depart",
+  "name": "Bretteur des Plis",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Le joueur choisit ce héros et part pour Oréa.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_choix_blade_salut",
+  "name": "Bretteur des Plis",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Le joueur s'arrête sur ce héros.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_choix_bow_depart",
+  "name": "Archer des Courants",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Le joueur choisit ce héros et part pour Oréa.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_choix_bow_salut",
+  "name": "Archer des Courants",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Le joueur s'arrête sur ce héros.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_choix_du_heros",
+  "name": "Les cinq écoles",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "La sélection du personnage : la couche du héros regardé s'ouvre sur le fond.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_choix_necromancer_depart",
+  "name": "Nécromancien des Noms",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Le joueur choisit ce héros et part pour Oréa.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_choix_necromancer_salut",
+  "name": "Nécromancien des Noms",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Le joueur s'arrête sur ce héros.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_choix_staff_depart",
+  "name": "Tisse-Écho",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Le joueur choisit ce héros et part pour Oréa.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_choix_staff_salut",
+  "name": "Tisse-Écho",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Le joueur s'arrête sur ce héros.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_combat_terre",
+  "name": "Combat, terres et forêts",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Combat.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_defaite",
+  "name": "On reviendra",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Toute l'équipe est tombée",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_dessous_orea_calme",
+  "name": "Dessous d'Oréa, le calme",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Sous le port, avant d'entrer dans le premier donjon.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_duel_annonce",
+  "name": "Saluez",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Un duel est accepté",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_evenement_du_monde",
+  "name": "Quelque chose arrive",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Un événement mondial commence",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_groupe_forme",
+  "name": "Ensemble",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Un groupe se forme",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_heaume_rouge",
+  "name": "Le Casque rouge",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Le Casque rouge, Les Maillons d'Oréa.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_le_serment",
+  "name": "Le Serment",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Écran titre, et toute la musique du jeu en descend.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Écoutée et choisie par Micka."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_maillons_entree",
+  "name": "Les Maillons d'Oréa",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "L'annonce d'entrée ; le nom s'écrit à 2 s.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_maillons_fin",
+  "name": "Les Maillons d'Oréa",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Le Casque rouge tombe.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_maillons_leve",
+  "name": "Les Maillons d'Oréa",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Le Casque rouge se lève ; sa musique entre à la dernière seconde.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_maillons_mue",
+  "name": "Les Maillons d'Oréa",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Le Casque rouge change de phase.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_monture_obtenue",
+  "name": "Elle a choisi",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Une monture rejoint le joueur",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_mort",
+  "name": "La lampe baisse",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Le joueur tombe",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_niveau_gagne",
+  "name": "Plus grand",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Un niveau est gagné",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_premiere_victoire",
+  "name": "Les premiers",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Pour l'équipe qui finit un donjon avant tout le serveur",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_premiere_victoire_au_loin",
+  "name": "On les a entendus",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Tout le serveur, quand une équipe finit un donjon la première",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_quete_acceptee",
+  "name": "Promis",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Une quête est acceptée",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_quete_terminee",
+  "name": "Tenu",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Une quête est rendue",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_releve",
+  "name": "Quelqu'un te relève",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Le joueur est relevé",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_sentiers_ambre_calme",
+  "name": "Sentiers d'Ambre",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "En boucle, par moments, dans amber_paths.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_sentiers_ambre_passage",
+  "name": "Sentiers d'Ambre",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Le grand moment : un Titan passe au-dessus des pins, et son pied tombe dans le silence.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Écoutée et choisie par Micka."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_victoire_boss",
+  "name": "Le gardien est vaincu",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Fin d'un combat de boss gagné",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_vote_clos",
+  "name": "La ville a répondu",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Le résultat du vote",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_vote_ouvert",
+  "name": "La ville demande",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Un vote de ville commence",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_zone_decouverte",
+  "name": "On ne connaissait pas",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Un lieu apparaît pour la première fois",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "oga_creature_sfx_80",
   "name": "80 CC0 creature SFX",
   "category": "Audio & Music",
@@ -1232,6 +2872,1366 @@
   "validation": {
    "status": "licence_verifiee",
    "note": "CC0 lue sur la fiche. Aucun fichier acquis ni essayé."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_aporee_14739_17195",
+  "name": "Opava, Czech Republic - Walking Stick Piece for John Cage in Opava",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "milos",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_14739_17195",
+  "download": "https://archive.org/details/aporee_14739_17195",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://archive.org/details/aporee_14739_17195",
+   "attribution": "milos · Opava, Czech Republic - Walking Stick Piece for John Cage in Opava · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : scenes/baton_pierre_01.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_aporee_14776_17234",
+  "name": "Sveio, Norwegen - Norway, Sveio, stone quarry",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Frank Schulte",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_14776_17234",
+  "download": "https://archive.org/details/aporee_14776_17234",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://archive.org/details/aporee_14776_17234",
+   "attribution": "Frank Schulte · Sveio, Norwegen - Norway, Sveio, stone quarry · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : effets/roche_casse_07.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_aporee_21933_25483",
+  "name": "Langel, Köln, Deutschland - Fällung einer Pappel / Cut down of a poplar",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Matthes",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_21933_25483",
+  "download": "https://archive.org/details/aporee_21933_25483",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://archive.org/details/aporee_21933_25483",
+   "attribution": "Matthes · Langel, Köln, Deutschland - Fällung einer Pappel / Cut down of a poplar · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : effets/grave_03.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_aporee_22213_25786",
+  "name": "Pont des Demoiselles, Toulouse, France - Hearth",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "c.ruetsch",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_22213_25786",
+  "download": "https://archive.org/details/aporee_22213_25786",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://archive.org/details/aporee_22213_25786",
+   "attribution": "c.ruetsch · Pont des Demoiselles, Toulouse, France - Hearth · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : scenes/coeur_battement_01.wav, scenes/coeur_battement_02.wav, scenes/coeur_battement_03.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_aporee_29474_33918",
+  "name": "Orzechowo, at the beach - rocks and pebbles",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "maciej janasik",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_29474_33918",
+  "download": "https://archive.org/details/aporee_29474_33918",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://archive.org/details/aporee_29474_33918",
+   "attribution": "maciej janasik · Orzechowo, at the beach - rocks and pebbles · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : effets/gravier_01.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_aporee_47540_54018",
+  "name": "Grybeliai, Lithuania, singing tree(study)",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "alas23/sala",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_47540_54018",
+  "download": "https://archive.org/details/aporee_47540_54018",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://archive.org/details/aporee_47540_54018",
+   "attribution": "alas23/sala · Grybeliai, Lithuania, singing tree(study) · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : scenes/masse_gemit_03.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_aporee_51101_58332",
+  "name": "Opatje selo - Lokvica, 5291 Miren, Slovenia - Elk rut",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Bojan Marusic",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_51101_58332",
+  "download": "https://archive.org/details/aporee_51101_58332",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://archive.org/details/aporee_51101_58332",
+   "attribution": "Bojan Marusic · Opatje selo - Lokvica, 5291 Miren, Slovenia - Elk rut · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : geant/cerf_lointain.flac, geant/cerf_long.flac, geant/cerf_plainte.flac, geant/cerf_second.flac",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_aporee_51771_59136",
+  "name": "Utena, Lithuania, sound of ice on frozen lake",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "alas23/sala",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_51771_59136",
+  "download": "https://archive.org/details/aporee_51771_59136",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://archive.org/details/aporee_51771_59136",
+   "attribution": "alas23/sala · Utena, Lithuania, sound of ice on frozen lake · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : scenes/masse_gemit_04.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_aporee_51900_59267",
+  "name": "Klondike Park Lake Ice Booms, Augusta, Missouri, USA - Ice Booms",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Pierrot Desperes",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_51900_59267",
+  "download": "https://archive.org/details/aporee_51900_59267",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://archive.org/details/aporee_51900_59267",
+   "attribution": "Pierrot Desperes · Klondike Park Lake Ice Booms, Augusta, Missouri, USA - Ice Booms · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : scenes/masse_gemit_05.wav, scenes/masse_gemit_06.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_aporee_51905_59274",
+  "name": "Unnamed Road, 5296 Kostanjevica na Krasu, Slovenia - Droplest in a cave",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Bojan Marusic",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_51905_59274",
+  "download": "https://archive.org/details/aporee_51905_59274",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://archive.org/details/aporee_51905_59274",
+   "attribution": "Bojan Marusic · Unnamed Road, 5296 Kostanjevica na Krasu, Slovenia - Droplest in a cave · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : gouttes_feuilles_planche.flac",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_aporee_54309_62138",
+  "name": "Creaking tree 1 internal and external, Vogelsang, 16792 Zehdenick, Germany - Same recording; external atmosphere sounds alone",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Peter Cusack",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_54309_62138",
+  "download": "https://archive.org/details/aporee_54309_62138",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://archive.org/details/aporee_54309_62138",
+   "attribution": "Peter Cusack · Creaking tree 1 internal and external, Vogelsang, 16792 Zehdenick, Germany - Same recording; external atmosphere sounds alone · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : geant/tronc_chante_1.flac, geant/tronc_chante_2.flac, geant/tronc_long.flac",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_aporee_54877_62741",
+  "name": "Utena, Lithuania, breathing singing tree",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "alas23/sala",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_54877_62741",
+  "download": "https://archive.org/details/aporee_54877_62741",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://archive.org/details/aporee_54877_62741",
+   "attribution": "alas23/sala · Utena, Lithuania, breathing singing tree · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : scenes/masse_gemit_01.wav, scenes/masse_gemit_02.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_aporee_59437_68217",
+  "name": "16 Rue Sainte-Catherine, 42000 Saint-Étienne, France - Grand'église Le bourdon - volée",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Jean-François CAVRO",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_59437_68217",
+  "download": "https://archive.org/details/aporee_59437_68217",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://archive.org/details/aporee_59437_68217",
+   "attribution": "Jean-François CAVRO · 16 Rue Sainte-Catherine, 42000 Saint-Étienne, France - Grand'église Le bourdon - volée · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : scenes/bourdon_01.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_aporee_72653_84825",
+  "name": "Loons on Bray Lake, Machar, Ontario",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "NAISA",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_72653_84825",
+  "download": "https://archive.org/details/aporee_72653_84825",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://archive.org/details/aporee_72653_84825",
+   "attribution": "NAISA · Loons on Bray Lake, Machar, Ontario · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : nuit/plongeon_bray_la_re.flac",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_archive_designers_choice_collection_human",
+  "name": "HMNBrth-Blue Snowball Microphone_Breathing, Deep, Inhale, Exhale_Nicholas Judy_TDC",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Nicholas A. Judy",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/Designers-Choice-Collection-Human",
+  "download": "https://archive.org/details/Designers-Choice-Collection-Human",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://archive.org/details/Designers-Choice-Collection-Human",
+   "attribution": "Nicholas A. Judy · HMNBrth-Blue Snowball Microphone_Breathing, Deep, Inhale, Exhale_Nicholas Judy_TDC · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : scenes/souffle_expire_01.wav, scenes/souffle_inspire_01.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_archive_sow_blacksmith_ed1",
+  "name": "Steel - Combination drop",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries)",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/sow-blacksmith-ed1",
+  "download": "https://archive.org/details/sow-blacksmith-ed1",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://archive.org/details/sow-blacksmith-ed1",
+   "attribution": "Eero Yli-Vakkuri et Jesse Sipola (Ore.e Refineries) · Steel - Combination drop · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : effets/armure_chute_01.wav, effets/armure_chute_02.wav, effets/armure_chute_03.wav, effets/armure_chute_04.wav et 4 autres",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_doi_zenodo_20428705",
+  "name": "Room acoustic measurement and decay analysis data of the St. Nicholas Chapel, Aachen Cathedral",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Martin Zerwas et Selin Kayku",
+  "provider": "Zenodo",
+  "source": "https://doi.org/10.5281/zenodo.20428705",
+  "download": "https://doi.org/10.5281/zenodo.20428705",
+  "license": {
+   "id": "CC-BY-4.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://doi.org/10.5281/zenodo.20428705",
+   "attribution": "Martin Zerwas et Selin Kayku · Room acoustic measurement and decay analysis data of the St. Nicholas Chapel, Aachen Cathedral · CC BY 4.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Instruments de la musique : banque chapelle",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_112579",
+  "name": "Old Heavy Parchment.wav",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Dredile",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/112579/",
+  "download": "https://freesound.org/s/112579/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/112579/",
+   "attribution": "Dredile · Old Heavy Parchment.wav · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : interface/parchemin_02.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_147589",
+  "name": "chain drop",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "satanicupsman",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/147589/",
+  "download": "https://freesound.org/s/147589/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://freesound.org/s/147589/",
+   "attribution": "satanicupsman · chain drop · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : effets/maille_01.wav, effets/maille_02.wav, effets/maille_03.wav, effets/maille_04.wav et 2 autres",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_183450",
+  "name": "Wood Crack 5",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "corkscr3w",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/183450/",
+  "download": "https://freesound.org/s/183450/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://freesound.org/s/183450/",
+   "attribution": "corkscr3w · Wood Crack 5 · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : effets/bois_tord_02.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_249160",
+  "name": "CompoundBow_CloseTarget.wav",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "MHockett",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/249160/",
+  "download": "https://freesound.org/s/249160/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://freesound.org/s/249160/",
+   "attribution": "MHockett · CompoundBow_CloseTarget.wav · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : effets/fleche_touche_01.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_273399",
+  "name": "wood_17c_boots_run.wav",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "sturmankin",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/273399/",
+  "download": "https://freesound.org/s/273399/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/273399/",
+   "attribution": "sturmankin · wood_17c_boots_run.wav · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : port/S_Astra_Pas_Bois_01.wav, port/S_Astra_Pas_Bois_02.wav, port/S_Astra_Pas_Bois_03.wav, port/S_Astra_Pas_Bois_04.wav et 11 autres",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_369981",
+  "name": "Stone dropping to ground_northern87",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "northern87",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/369981/",
+  "download": "https://freesound.org/s/369981/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://freesound.org/s/369981/",
+   "attribution": "northern87 · Stone dropping to ground_northern87 · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : effets/grave_04.wav, effets/pierre_chute_01.wav, effets/pierre_chute_04.wav, effets/pierre_chute_06.wav et 4 autres",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_394178",
+  "name": "Longbow Release 1.wav",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "saturdaysoundguy",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/394178/",
+  "download": "https://freesound.org/s/394178/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://freesound.org/s/394178/",
+   "attribution": "saturdaysoundguy · Longbow Release 1.wav · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : effets/arc_lache_01.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_817062",
+  "name": "SWSH-Samsung Galaxy Smartphone, MCU_Cloth, Swoosh_Nicholas Judy_TDC",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "designerschoice",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/817062/",
+  "download": "https://freesound.org/s/817062/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/817062/",
+   "attribution": "designerschoice · SWSH-Samsung Galaxy Smartphone, MCU_Cloth, Swoosh_Nicholas Judy_TDC · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : interface/etoffe_claque_01.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_829499",
+  "name": "UIMvmt_Equip Item, Weapon or Armor, Metallic Selection x4",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "harrisonlace",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/829499/",
+  "download": "https://freesound.org/s/829499/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/829499/",
+   "attribution": "harrisonlace · UIMvmt_Equip Item, Weapon or Armor, Metallic Selection x4 · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : interface/equiper_metal_01.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_github_vcsl",
+  "name": "Versilian Community Sample Library : tambour sur cadre, darbouka, mains, flûtes à bec",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Versilian Studios, Samuel Gossner et contributeurs",
+  "provider": "GitHub",
+  "source": "https://github.com/sgossner/VCSL",
+  "download": "https://github.com/sgossner/VCSL",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/sgossner/VCSL",
+   "attribution": "Versilian Studios, Samuel Gossner et contributeurs · Versilian Community Sample Library : tambour sur cadre, darbouka, mains, flûtes à bec · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Instruments de la musique : banque vcsl",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_github_vsco_2_ce",
+  "name": "VSCO 2 Community Edition, extraits préparés",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Versilian Studios, Samuel Gossner et contributeurs",
+  "provider": "GitHub",
+  "source": "https://github.com/sgossner/VSCO-2-CE",
+  "download": "https://github.com/sgossner/VSCO-2-CE",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://github.com/sgossner/VSCO-2-CE",
+   "attribution": "Versilian Studios, Samuel Gossner et contributeurs · VSCO 2 Community Edition, extraits préparés · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Instruments de la musique : banques mini, vsco",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_nps_subjects_sounds_thunder",
+  "name": "Un seul coup de tonnerre qui roule 45 secondes",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "National Park Service",
+  "provider": "National Park Service",
+  "source": "https://www.nps.gov/subjects/sound/sounds-thunder.htm",
+  "download": "https://www.nps.gov/subjects/sound/sounds-thunder.htm",
+  "license": {
+   "id": "LicenseRef-NPS-Domaine-Public",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.nps.gov/subjects/sound/sounds-thunder.htm",
+   "attribution": "National Park Service · Un seul coup de tonnerre qui roule 45 secondes · domaine public, National Park Service"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : geant/tonnerre_roule.flac",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_nps_yell_sounds_soundscapes",
+  "name": "Soundscape - Lower Geyser Basin (Strong Wind)",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "NPS/Peter Comley",
+  "provider": "National Park Service",
+  "source": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-soundscapes.htm",
+  "download": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-soundscapes.htm",
+  "license": {
+   "id": "LicenseRef-NPS-Domaine-Public",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-soundscapes.htm",
+   "attribution": "NPS/Peter Comley · Soundscape - Lower Geyser Basin (Strong Wind) · domaine public, National Park Service"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : coup_de_vent_03_pins.flac",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_nps_yell_sounds_thunder",
+  "name": "Thunder (and American robin)",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "NPS/Jennifer Jerrett",
+  "provider": "National Park Service",
+  "source": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-thunder.htm",
+  "download": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-thunder.htm",
+  "license": {
+   "id": "LicenseRef-NPS-Domaine-Public",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-thunder.htm",
+   "attribution": "NPS/Jennifer Jerrett · Thunder (and American robin) · domaine public, National Park Service"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : tonnerre_02_court_moins4.flac",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_ubuntu_musescore_general_soundfont",
+  "name": "MuseScore General et Fluid (R3) GM SoundFont",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "S. Christian Collins, Frank Wen, Michael Cowgill et contributeurs",
+  "provider": "Ubuntu",
+  "source": "https://packages.ubuntu.com/source/noble/musescore-general-soundfont",
+  "download": "https://packages.ubuntu.com/source/noble/musescore-general-soundfont",
+  "license": {
+   "id": "MIT",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://packages.ubuntu.com/source/noble/musescore-general-soundfont",
+   "attribution": "S. Christian Collins, Frank Wen, Michael Cowgill et contributeurs · MuseScore General et Fluid (R3) GM SoundFont · MIT"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Instruments de la musique : banque musescore",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_uiowa_mis",
+  "name": "Musical Instrument Samples",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "University of Iowa Electronic Music Studios, Lawrence Fritts",
+  "provider": "University of Iowa",
+  "source": "https://theremin.music.uiowa.edu/MIS.html",
+  "download": "https://theremin.music.uiowa.edu/MIS.html",
+  "license": {
+   "id": "LicenseRef-Iowa-MIS",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://theremin.music.uiowa.edu/MIS.html",
+   "attribution": "University of Iowa Electronic Music Studios, Lawrence Fritts · Musical Instrument Samples · usage libre dans tout projet, sans restriction"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Instruments de la musique : banque iowa",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_zenodo_1193957",
+  "name": "VocalSet : A Singing Voice Dataset",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo",
+  "provider": "Zenodo",
+  "source": "https://zenodo.org/records/1193957",
+  "download": "https://zenodo.org/records/1193957",
+  "license": {
+   "id": "CC-BY-4.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://zenodo.org/records/1193957",
+   "attribution": "Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo · VocalSet : A Singing Voice Dataset · CC BY 4.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Instruments de la musique : banque vocalset",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
   },
   "integration": {
    "status": "non_integre",
