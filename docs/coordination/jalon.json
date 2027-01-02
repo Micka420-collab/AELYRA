@@ -1,0 +1,98 @@
+{
+  "titre": "Ce qui est attendu au prochain lancement",
+  "attendus": [
+    {
+      "attendu": "Choisir et personnaliser l'un des cinq personnages",
+      "missions": [
+        "heros",
+        "creation-du-personnage"
+      ]
+    },
+    {
+      "attendu": "Arriver sur le quai d'Oréa",
+      "missions": [
+        "quai",
+        "scenes-animees"
+      ]
+    },
+    {
+      "attendu": "Entrer dans des maisons détaillées",
+      "missions": [
+        "maison-sauge"
+      ]
+    },
+    {
+      "attendu": "Voir une végétation que le vent fait bouger",
+      "missions": [
+        "objets-de-la-carte"
+      ]
+    },
+    {
+      "attendu": "Une lumière photoréaliste",
+      "missions": [
+        "quai-photorealiste"
+      ]
+    },
+    {
+      "attendu": "Une ville vivante",
+      "missions": [
+        "habitants",
+        "animaux",
+        "port-vivant",
+        "sons"
+      ]
+    },
+    {
+      "attendu": "Le Titan et la ville haute à l'horizon",
+      "missions": [
+        "titans",
+        "carte"
+      ]
+    },
+    {
+      "attendu": "Des déplacements fluides",
+      "missions": [
+        "jeu-en-cpp",
+        "port-vivant"
+      ]
+    },
+    {
+      "attendu": "Des combats impressionnants",
+      "missions": [
+        "effets-d-attaque",
+        "jeu-en-cpp",
+        "combat"
+      ]
+    },
+    {
+      "attendu": "Une première scène de l'histoire",
+      "missions": [
+        "scenes-animees",
+        "musique",
+        "histoire"
+      ]
+    },
+    {
+      "attendu": "Un premier donjon jouable en entier, avec son boss et ses récompenses",
+      "missions": [
+        "premier-donjon",
+        "monstres",
+        "economie"
+      ]
+    },
+    {
+      "attendu": "Des écrans propres à AELYRA",
+      "missions": [
+        "ecrans"
+      ]
+    },
+    {
+      "attendu": "Une physique crédible, où ni cape, ni équipement, ni décor ne se traversent",
+      "missions": [
+        "heros",
+        "jeu-en-cpp",
+        "premier-donjon"
+      ]
+    }
+  ]
+}

@@ -313,6 +313,7 @@ class Pannes(Banc):
         pannes=s.game.pannes
         self.touche(*touches[:-1])
         self.remplacer_service(code)
+        lignes=len(u.journal)
         self.plus_long=0.
         # Des images serrées, sans jamais laisser d'avance au service.
         self.image(1,{touches[-1]},attendre=False)
@@ -327,7 +328,8 @@ class Pannes(Banc):
         self.assertEqual(s.game.pannes,pannes+1)
         self.assertEqual(self.data,avant)
         self.assertFalse(faite())
-        self.assertIn('OREA service relancé',u.journal[-1][1])
+        # D'autres modules écrivent au journal pendant la panne : l'annonce peut ne pas être la dernière ligne.
+        self.assertTrue(any('OREA service relancé' in l[1] for l in u.journal[lignes:]),u.journal[lignes:])
         # Le même geste réussit ensuite, avec l'état d'avant la panne.
         self.touche(*touches)
         self.assertTrue(faite(),s.notice)

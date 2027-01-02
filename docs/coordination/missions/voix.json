@@ -1,0 +1,22 @@
+{
+  "mission": "Le chat vocal de proximité",
+  "priorite": 6,
+  "responsable": "Ajouter le chat vocal de proximité",
+  "etat": "En développement",
+  "visible": true,
+  "limites": [
+    "La PR 48 contient aussi le serveur multijoueur, qui doit entrer avant elle."
+  ],
+  "branche": "claude/project-thread-apgghx",
+  "annonce": [
+    "Relais, chiffrement et écoute essayés de la touche au casque, hors d'Unreal."
+  ],
+  "suite": [
+    "Brancher la voix dans Unreal, puis demander une relecture indépendante de la PR 48."
+  ],
+  "dossiers": [
+    "native/voice",
+    "tests/voice",
+    "docs/production/VOIX.md"
+  ]
+}

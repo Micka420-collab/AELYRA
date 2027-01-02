@@ -1,0 +1,18 @@
+{
+  "mission": "Les sons du jeu",
+  "priorite": 4,
+  "responsable": "Télécharger les sons d'AELYRA",
+  "etat": "En développement",
+  "visible": true,
+  "branche": "claude/project-thread-awm1ke",
+  "annonce": [
+    "885 vrais enregistrements, avec leur recette, leurs essais et leur provenance."
+  ],
+  "suite": [
+    "Ouvrir la pull request.",
+    "Finir le ressac, le foyer et le gréement, puis l'interface et la forge."
+  ],
+  "dossiers": [
+    "tools/sons"
+  ]
+}
