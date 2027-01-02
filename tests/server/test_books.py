@@ -55,7 +55,7 @@ class Once(unittest.TestCase):
         for n in range(200):
             d.act(B, "bank.withdraw", 9, key="0:%d" % n)
         self.assertEqual((len(d.b.turned[B]), d.w.gold["b:" + A]), (64, 250))
-        d.tell("place", who=B, region="", run="")
+        d.place(B)
         d.wait(hours=25)
         self.assertNotIn(B, d.b.turned)
 
@@ -100,7 +100,7 @@ class Once(unittest.TestCase):
 
     def test_autre_version_du_contrat(self):
         with self.assertRaises(Bad):
-            self.d.tell("hello", contract=CONTRACT.hash ^ 1, server_ms=OPENED, opened_ms=OPENED)
+            self.d.tell("hello", contract=CONTRACT.hash ^ 1, server_ms=OPENED, opened_ms=OPENED, birth=1)
 
     def test_ce_qui_ne_passe_que_par_une_zone(self):
         """Le Royaume refuse déjà ces commandes à un joueur ; la zone les transmet avec le fait « do »."""
@@ -179,7 +179,8 @@ class Pay(unittest.TestCase):
 
     def test_personne_ne_joue_sans_fiche(self):
         d = Desk()
-        d.tell("online", who=D, name="Dino", account="x")
+        d.known(D)
+        d.tell("online", who=D)
         self.assertEqual(d.fact(D, "slain", "ash_maw", "0:z1:abc:1")[2], "La zone n’a pas encore présenté ce personnage")
 
 
@@ -195,7 +196,7 @@ class Dungeon(unittest.TestCase):
         self.run_ = d.good(d.fact(A, "do", "dungeon.enter", [self.ROOM, False]))
         self.run = d.b.x.runs[self.run_]
         for who in (A, B, C):
-            d.tell("place", who=who, region="dungeon", run=self.run_)
+            d.place(who, "dungeon", self.run_)
 
     def fight(self, who=A):
         return self.d.good(self.d.fact(who, "fight", self.run_))
@@ -232,15 +233,15 @@ class Dungeon(unittest.TestCase):
 
     def test_sortie_a_pied_pendant_un_combat(self):
         d, f = self.d, self.fight()["fight"]
-        d.tell("place", who=C, region="orea", run="")
+        d.place(C, "orea", out=True)
         self.assertNotIn(C, self.run.present, "les autres se battent encore, sans lui")
         self.assertGreater(d.game.hunt.worn[C], 0, "partir en plein combat s'use comme une défaite")
         got = d.good(self.settle(f, True, (A, B)))
         self.assertEqual((set(got["loot"]), self.run.present, d.b.x.inside.get(C)), ({A, B}, frozenset((A, B)), None))
         f = self.fight()["fight"]
         for who in (A, B):
-            d.tell("place", who=who, region="orea", run="")
-        self.assertEqual((self.run.over, d.b.x.inside, d.b.live), ("left", {}, set()))
+            d.place(who, "orea", out=True)
+        self.assertEqual((self.run.over, d.b.x.inside, d.b.member), ("left", {}, {}))
         self.assertFalse(self.settle(f, True, (A, B))[0])
         self.assertEqual([m for name, m in d.seen if name == "over"], [{"run": self.run_}])
 
@@ -251,17 +252,18 @@ class Dungeon(unittest.TestCase):
             self.assertFalse(any(name == "over" for name, _ in d.seen))
             d.good(d.fact(who, "zone", "orea_quay", True))
         self.assertEqual([m for name, m in d.seen if name == "over"], [{"run": self.run_}])
-        self.assertEqual((self.run.over, d.b.live), ("left", set()))
+        self.assertEqual((self.run.over, d.b.member), ("left", {}))
 
     def test_panne_du_serveur_de_zone(self):
         """La personne n'est plus nulle part, puis revient : elle est toujours de l'expédition, et le combat recommence."""
         d, f = self.d, self.fight()["fight"]
         for who in (A, B, C):
-            d.tell("place", who=who, region="", run="")
-        self.assertEqual(self.run.present, frozenset((A, B, C)))
+            d.place(who)
+            d.place(who, "orea")                   # aucune salle de libre : replacée dehors, sans avoir rien quitté
+        self.assertEqual((self.run.over, self.run.present), (None, frozenset((A, B, C))))
         for who in (A, B, C):
-            d.tell("place", who=who, region="dungeon", run=self.run_)
-        again = self.fight(B)
+            d.place(who, "dungeon", self.run_)
+        again = d.good(d.fact(B, "fight", self.run_, id=d.id(boot="def")))
         self.assertNotEqual(again["fight"], f)
         self.assertFalse(self.settle(f, True, (A, B, C))[0], "l'issue du combat perdu arrive trop tard")
         self.assertTrue(self.settle(again["fight"], True, (A, B, C))[0])
@@ -290,11 +292,49 @@ class Dungeon(unittest.TestCase):
         d.hello()
         self.assertIn(("run", {"run": self.run_, "dungeon": self.ROOM, "members": [A, B, C], "fresh": False}), d.seen)
         for who in (A, B, C):
-            d.tell("place", who=who, region="dungeon", run=self.run_)
-            d.tell("place", who=who, region="orea", run="")
+            d.place(who, "dungeon", self.run_)
+            d.place(who, "orea", out=True)
         d.seen.clear()
         d.hello()
-        self.assertEqual([m for name, m in d.seen if name in ("run", "over")], [{"run": self.run_}], "la fin est redite")
+        self.assertEqual([m for name, m in d.seen if name in ("run", "over")], [{"run": self.run_, "dungeon": self.ROOM, "members": [], "fresh": False}, {"run": self.run_}], "la fin est redite")
+
+    def told(self):
+        """Équipes annoncées au Royaume depuis la dernière fois."""
+        out = [m["members"] for name, m in self.d.seen if name == "run"]
+        self.d.seen.clear()
+        return out
+
+    def test_le_royaume_sait_qui_est_encore_de_l_expedition(self):
+        d = self.d
+        self.told()
+        d.good(d.act(A, "dungeon.leave"))          # par la commande, sans prendre la porte
+        self.assertEqual(self.told(), [[B, C]])
+        self.assertFalse(d.fact(A, "fight", self.run_)[0], "un combat ne se demande plus à son nom")
+        f = self.fight(B)["fight"]
+        d.good(d.fact(B, "zone", "orea_quay", True))                 # quitte la zone de l'entrée, en plein combat
+        self.assertEqual(self.told(), [[C]])
+        self.assertEqual(self.fight(C)["players"], [C], "le même combat, sans ceux qui sont partis")
+        d.good(self.settle(f, True, (C,), who=C))
+        self.assertEqual(self.told(), [], "rien de neuf, rien à redire")
+        d.good(d.act(C, "dungeon.leave"))
+        self.assertEqual(([m for name, m in d.seen if name == "over"], self.told()), ([{"run": self.run_}], [[]]))
+
+    def test_une_salle_jamais_ouverte_est_redemandee(self):
+        """Lien coupé juste après l'entrée : l'annonce s'est perdue. Tant que personne n'est entré, la salle reste à ouvrir."""
+        d = Desk()
+        d.join(A, level=40, zone="memory_gallery")
+        d.good(d.fact(A, "do", "dungeon.enter", [self.ROOM, False]))
+        for fresh in (True, True):
+            d.seen.clear()
+            d.hello()
+            self.assertEqual([m["fresh"] for name, m in d.seen if name == "run"], [fresh])
+
+    def test_un_combat_redemande_est_le_meme(self):
+        """Deux voix de la même salle, ou une réponse perdue : le combat ouvert ne s'efface pas, et sa victoire se paie."""
+        d, first = self.d, self.fight()
+        self.assertEqual(self.fight(B), first)
+        d.good(self.settle(first["fight"], True, (A, B, C)))
+        self.assertNotEqual(self.fight(C)["fight"], first["fight"])
 
 
 class Drinks(unittest.TestCase):
@@ -441,8 +481,8 @@ class City(unittest.TestCase):
         row = RULES.uniques[uid]
         d.wait(24 * (row["open_day"] - 1))
         for who, account in ((A, "un"), (B, "un"), (C, "deux")):
+            d.known(who, account)
             d.join(who)
-            d.tell("online", who=who, name=who[2:].title(), account=account)
         for zone in row["trail_zone_ids"]:
             for who in (A, C):
                 d.good(d.fact(who, "trail", uid, zone))
@@ -479,7 +519,8 @@ class Read(unittest.TestCase):
         eid = d.good(d.act(A, "estate.buy", next(p for p, r in RULES.plots.items() if r["offer"] == "nook")))
         room = next(iter(d.game.estates.owned[eid].rooms))
         vid = d.good(d.act(A, "coffer.open", "me", "Le mien"))
-        args = {"coffer": [vid], "market": ["ore_fragment"], "hall": [d.game.guilds.of[A]], "house": [eid, room]}
+        d.game.trails.published[(uid := next(iter(RULES.uniques)))] = {"commitment": "00"}
+        args = {"coffer": [vid], "market": ["ore_fragment"], "hall": [d.game.guilds.of[A]], "house": [eid, room], "trail": [uid]}
         for name in VIEWS:
             ok, result, why = d.ask(A, name, *args.get(name, ()))
             self.assertTrue(ok and result is not None, (name, why))
@@ -505,6 +546,7 @@ class Read(unittest.TestCase):
         self.assertFalse(d.act(B, "coffer.take", vid, "ore_fragment", 1)[0])
         d.good(d.act(A, "coffer.share", vid, B, None))
         self.assertFalse(d.ask(B, "coffer", vid)[0])
+        d.wait()
         work = d.game.works.current()["id"]
         d.good(d.act(A, "works.give", work, d.game.works.share(work)))
         text = repr(d.good(d.ask(B, "town")))

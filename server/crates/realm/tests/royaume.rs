@@ -458,6 +458,9 @@ fn une_salle_n_accueille_que_son_groupe() {
     });
     assert_eq!(w.door("c:p2", "run"), None);
     assert_eq!(w.region("c:p2"), "dungeon");
+    // Elle quitte l'expédition par la commande, sans prendre la porte : la salle la reconduit, les autres continuent.
+    w.event(Event::FromLedger { link: ledger, msg: run("r1", &["c:p1"], false) });
+    assert_eq!((w.region("c:p1"), w.region("c:p2")), ("dungeon".into(), "orea".into()));
 }
 
 // -- discussion et groupes ----------------------------------------------------------------------------------

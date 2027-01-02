@@ -8,7 +8,7 @@ from collections import defaultdict, deque
 
 from tools.estate.world import need
 
-PAGE = 20                                          # lignes par page
+PAGE, NAMES = 20, 200                              # lignes par page ; noms par page d'un tirage
 
 
 class Follower:
@@ -85,10 +85,10 @@ def bank(b, who):
     """Compte, envois en route, coffres à soi, de sa guilde et partagés."""
     k = b.game.bank
     b.follower.catch_up()
-    coffers = [{"id": c.id, "name": c.name, "stacks": c.stacks, "right": right, "owner": "me" if c.owner == who else "guild" if c.owner.startswith("g:") else b.names.get(c.owner, "")}
+    coffers = [{"id": c.id, "name": c.name, "stacks": c.stacks, "right": right, "owner": "me" if c.owner == who else "guild" if c.owner.startswith("g:") else b.roster.name(c.owner)}
                for c in k.coffers.values() if (right := k.right(who, c)) is not None]
     return {"gold": b.w.gold.get(k.account(who), 0), "left": k.left(who), "locked": k.locked(who), "opens_ms": 0 if k.locked(who) else b._ms(k.guarded.get(who)), "custody": k.custody_due(who),
-            "sent": [{"id": sid, **{f: k.pending[sid][f] for f in ("gold", "fee", "motive")}, "to": b.names.get(k.pending[sid]["to"], ""), "due_ms": b._ms(k.pending[sid]["due"])} for sid in k.routes.get(who, ())],
+            "sent": [{"id": sid, **{f: k.pending[sid][f] for f in ("gold", "fee", "motive")}, "to": b.roster.name(k.pending[sid]["to"]), "due_ms": b._ms(k.pending[sid]["due"])} for sid in k.routes.get(who, ())],
             "moves": [{"at_ms": b._ms(at), "gold": gold, "why": why} for at, _, _, gold, why in reversed(b.follower.rows.get(k.account(who), ()))], "coffers": coffers}
 
 
@@ -97,12 +97,12 @@ def coffer(b, who, vid):
     k = b.game.bank
     content = k.content(who, vid)                  # refuse qui n'a pas le droit de regarder
     b.follower.catch_up()
-    return {"items": content, "moves": [{"at_ms": b._ms(at), "who": b.names.get(other, ""), "item": item, "qty": qty} for at, other, item, qty, _ in reversed(b.follower.rows.get("v:" + vid, ())) if item]}
+    return {"items": content, "moves": [{"at_ms": b._ms(at), "who": b.roster.name(other), "item": item, "qty": qty} for at, other, item, qty, _ in reversed(b.follower.rows.get("v:" + vid, ())) if item]}
 
 
 def _listing(b, who, lid):
     m, row = b.game.market, b.game.market.open[lid]
-    out = {"id": lid, "price": row["price"], "city": row["city"], "seller": b.names.get(row["owner"], ""), "mine": row["owner"] == who, "since_ms": b._ms(row["since"])}
+    out = {"id": lid, "price": row["price"], "city": row["city"], "seller": b.roster.name(row["owner"]), "mine": row["owner"] == who, "since_ms": b._ms(row["since"])}
     if b.game.cities.of(who) is not None:
         out["courier"] = b.game.cities.courier(who, row)
     return {**out, "item": row["item"], "qty": row["qty"]} if "item" in row else {**out, "animal": m.herd.certificate(row["animal"])}
@@ -130,8 +130,8 @@ def guild(b, who):
     need(g is not None, "Tu n’as pas de guilde")
     signs = gs.allowed(who, "withdraw")
     return {"id": g.id, "name": g.name, "rank": g.ranks[who], "rights": gs.rank(who)["permissions"], "capacity": gs.capacity(g), "gold": b.w.gold.get(g.holder, 0), "items": _bag(b, g.holder),
-            "members": [{"who": p, "name": b.names.get(p, ""), "rank": rank, "here": p in b.present} for p, rank in g.ranks.items()],
-            "asks": [{"id": rid, "by": b.names.get(a["by"], ""), "gold": a["gold"], "until_ms": b._ms(a["until"])} for rid, a in g.asked.items() if a["until"] >= b.w.now] if signs else [],
+            "members": [{"who": p, "name": b.roster.name(p), "rank": rank, "here": p in b.present} for p, rank in g.ranks.items()],
+            "asks": [{"id": rid, "by": b.roster.name(a["by"]), "gold": a["gold"], "until_ms": b._ms(a["until"])} for rid, a in g.asked.items() if a["until"] >= b.w.now] if signs else [],
             "victories": sorted(g.victories), "display": list(g.display)}
 
 
@@ -139,17 +139,17 @@ def guild(b, who):
 def hall(b, who, gid):
     """Salle des victoires d'une guilde : elle est faite pour être visitée."""
     need(gid in b.game.guilds.guilds, "Guilde inconnue")
-    return [{**row, "first": b._ms(row["first"]), "party": [b.names.get(p, "") for p in row["party"]]} for row in b.game.guilds.hall(gid)]
+    return [{**row, "first": b._ms(row["first"]), "party": [b.roster.name(p) for p in row["party"]]} for row in b.game.guilds.hall(gid)]
 
 
 @view("animals", "/i")
 def animals(b, who, page=0):
-    """Animaux à soi et de sa guilde. La liste complète se relit au plus une fois par seconde."""
+    """Animaux à soi et de sa guilde. `waiting` : montures gagnées dans l'histoire, qui attendent une place à l'écurie."""
     need(0 <= page < 1000, "Page inconnue")
     h, guild = b.game.herd, b.game.guilds.of.get(who)
-    ids = b.lately(("animals", who, guild), 1, lambda: [a.id for a in h.animals.values() if a.owner == who or (guild and a.owner == "g:" + guild)])
-    rows = [h.animals[i] for i in ids[page * PAGE:(page + 1) * PAGE] if i in h.animals]
-    return {"total": len(ids), "page": page, "rows": [{**h.certificate(a.id), "name": a.name, "pen": a.pen, "gear": dict(a.gear), "guild": a.owner != who, "listed": a.listed} for a in rows]}
+    mine = h.of(who) + (h.of("g:" + guild) if guild else [])
+    return {"total": len(mine), "page": page, "waiting": list(b.gifts.get(who, ())),
+            "rows": [{**h.certificate(a.id), "name": a.name, "pen": a.pen, "gear": dict(a.gear), "guild": a.owner != who, "listed": a.listed} for a in mine[page * PAGE:(page + 1) * PAGE]]}
 
 
 @view("estates")
@@ -174,5 +174,13 @@ def town(b, who):
     now = {"story": b.town.public(), "harbour": {"mine": f.steps[:f.boats.get(who, 0)], "left": f.left(who), "lanterns": b.lately("lanterns", 10, lambda: f.harbour()["lanterns"])}}
     if p is not None and p["id"] in g.works.goal:
         now["works"] = {"id": p["id"], "goal": g.works.goal[p["id"]], "raised": g.works.raised.get(p["id"], 0), "mine": g.works.gifts.get((p["id"], who), 0),
-                        "share": g.works.share(p["id"]), "wall": b.lately("wall", 60, lambda: [b.names.get(x, "") for x in g.works.wall(p["id"])[:200]])}
+                        "share": g.works.share(p["id"]), "wall": b.lately("wall", 60, lambda: [b.roster.name(x) for x in g.works.wall(p["id"])[:200]])}
     return now
+
+
+@view("trail", "s/i")
+def trail(b, who, uid, page=0):
+    """Une piste et son tirage, avec la liste de ceux qui l'ont finie : de quoi refaire le tirage chez soi."""
+    t = b.game.trails
+    need(uid in t.published and 0 <= page < 1000, "Page inconnue")
+    return {**b.trail(uid), "page": page, "entrants": list(t.published[uid].get("entrants", ())[page * NAMES:(page + 1) * NAMES])}

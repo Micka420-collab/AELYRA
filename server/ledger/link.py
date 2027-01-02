@@ -7,16 +7,17 @@ from base64 import b64encode
 from hashlib import sha1
 import hmac
 from ipaddress import ip_address
+import json
 import os
 from pathlib import Path
 import socket
 import ssl
 import struct
 
-from ..wire import Bad
+from ..wire import SOURCE, Bad
 
 SILENCE_S = 15                                     # le Royaume donne l'heure chaque seconde : au-delà, il est parti
-MESSAGE = 1 << 20
+MESSAGE = json.loads(SOURCE.read_text("utf-8"))["bounds"]["service_message"]
 SERVICE, REALM = b"aelyra/1 service\0", b"aelyra/1 realm..\0"
 
 
@@ -25,9 +26,11 @@ class Lost(ConnectionError):
 
 
 def read_secret(path):
-    """Clé en hexadécimal. Comme SSH, refuse un fichier que d'autres comptes de la machine peuvent lire."""
-    path = Path(path)
-    if path.stat().st_mode & 0o077:
+    """Clé en hexadécimal. Comme SSH, refuse un fichier que d'autres comptes de la machine peuvent lire. Un secret remis par systemd
+    (LoadCredential) est lisible par le groupe du service, et par lui seul : son dossier est à nous."""
+    path, lent = Path(path), os.environ.get("CREDENTIALS_DIRECTORY")
+    mine = lent and Path(os.path.realpath(path)).is_relative_to(os.path.realpath(lent))
+    if path.stat().st_mode & (0o037 if mine else 0o077):
         raise PermissionError("%s : lisible par d’autres comptes. Fais « chmod 600 »" % path)
     try:
         key = bytes.fromhex(path.read_text("ascii").strip())

@@ -107,9 +107,19 @@ impl Realm {
             buckets: rates.map(|r| Bucket::full(&r, now)),
         });
         (a.link, a.seen) = (Some(link), now);
+        let account_name = account.clone();
         self.links.insert(link, Peer::Client(account));
         self.arm(self.rules.times.silence, Timer::Silence { link });
         self.send(link, &ClientDown::Welcome { server_ms: now, opened_ms: self.opened }, false);
+        // Ses personnages que les zones nous ont cités avant lui : leur compte a enfin un nom. Le grand livre l'apprend tout de suite,
+        // pour que la liste que son écran va demander soit déjà juste.
+        for who in self.owners.get(&owner).into_iter().flatten().cloned().collect::<Vec<_>>() {
+            let Some(p) = self.people.get_mut(&who).filter(|p| p.account.is_empty()) else { continue };
+            p.account = account_name.clone();
+            if let Some(ledger) = self.ledger {
+                self.tell_known(ledger, &who);
+            }
+        }
     }
 
     pub(crate) fn client_down(&mut self, account: &str, link: Link) {

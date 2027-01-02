@@ -665,6 +665,27 @@ fn un_compte_ne_garde_qu_un_heros_apres_un_redemarrage() {
     }
 }
 
+/// Royaume et grand livre repartis de rien, seule la zone se souvient du personnage, et elle ne connaît pas son compte. Dès que ce
+/// compte se connecte, avant même qu'il demande sa liste, le grand livre apprend que ce personnage est à lui.
+#[test]
+fn un_compte_retrouve_ses_personnages_avant_d_en_demander_la_liste() {
+    let (mut w, _, _) = World::open();
+    let _ = (w.enter(1), w.enter(2));
+    let (dead, hosts) = (w.book, w.reborn(w.now + 1000));
+    let ledger = w.ledger_born(None, vec![dead]);
+    hosts.into_iter().for_each(|h| _ = w.plug(h));
+    let known = |w: &mut World| -> Vec<(String, String)> {
+        let all = w.hear::<LedgerDown>(ledger).into_iter();
+        all.filter_map(|m| if let LedgerDown::Known { who, account, .. } = m { Some((who, account)) } else { None }).collect()
+    };
+    known(&mut w);
+    let me = w.client(1);
+    assert_eq!(known(&mut w), [("c:p1".to_owned(), "compte 1".to_owned())], "le sien, et lui seul");
+    w.leave(me);
+    w.client(1);
+    assert_eq!(known(&mut w), [], "une fois suffit");
+}
+
 /// Le plus récent des deux grands livres est mort pour de bon. L'ancien a gardé ses livres : mieux vaut lui qu'une banque fermée,
 /// mais pas avant la fin d'un bail.
 #[test]
@@ -722,7 +743,7 @@ fn les_dossiers_sont_lus_avant_que_personne_ne_bouge() {
     (row.stage, row.dossier) = (Stage::Parked, Dossier { epoch, rev: 7, state: b"sept pas".to_vec() });
     w.hear::<ZoneDown>(z2);
     w.plug(host);
-    let sent = w.hear::<ZoneDown>(z2).into_iter().find_map(|m| if let ZoneDown::Expect { who, dossier, .. } = m { Some(dossier.state).filter(|_| who == "c:p1") } else { None });
+    let sent = w.hear::<ZoneDown>(z2).into_iter().find_map(|m| if let ZoneDown::Expect { who, dossier, .. } = m { (who == "c:p1").then_some(dossier.state) } else { None });
     assert_eq!(sent.as_deref(), Some(&b"sept pas"[..]));
 }
 

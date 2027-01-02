@@ -179,9 +179,9 @@ class Chaos:
             d.wait(r.random() * 5)
             d.tell("party", who=who, party=r.randrange(3))
             if r.random() < .2:
-                d.tell("place", who=who, region="orea", run="")
+                d.place(who, "orea", out=True)
             elif who in d.b.x.inside:
-                d.tell("place", who=who, region="dungeon", run=d.b.x.inside[who])
+                d.place(who, "dungeon", d.b.x.inside[who])
         if n % 300 == 0:                           # jusqu'à la prochaine basse mer, ou au prochain vote
             tide, day = RULES.rarities["tide"], d.w.now / 24
             tides = [tide["first_day"] - 1 + k * tide["every_days"] + tide["waters_h"][0] / 24 + .001 for k in range(tide["tides"])]

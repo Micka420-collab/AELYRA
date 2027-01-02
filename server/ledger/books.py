@@ -1,7 +1,8 @@
 """Ce que le grand livre fait de chaque message du Royaume, sans réseau ni horloge : on lui dit l'heure et on lit ses réponses.
 
 Trois sortes de messages changent quelque chose :
-- `act`, la demande d'un joueur : `Game.do`, donc la liste fermée de `COMMANDS`, une seule fois par clé ;
+- `act`, la demande d'un joueur : `Game.do`, donc la liste fermée de `COMMANDS`, une seule fois par clé. Ce qui touche aux
+  personnages eux-mêmes se demande au nom du compte : la liste fermée `DEEDS`, dans la même sorte de transaction ;
 - `fact`, ce qu'un serveur de zone a vu : la liste fermée `FACTS` ci-dessous, une seule fois par numéro ;
 - `clock`, l'heure : envois de la banque, marées, votes, sceaux.
 
@@ -13,7 +14,6 @@ import hmac
 import json
 import math
 import re
-import time
 
 from tools.combat.reference import RuleError
 from tools.estate.game import CHECKS, COMMANDS, Game
@@ -21,6 +21,7 @@ from tools.estate.world import DATA, Refused, World, need
 from tools.world.ronde import Ronde
 
 from ..wire import Bad, Contract
+from .roster import Roster, Turned
 from .town import Town
 from .views import VIEWS, Board, Follower
 
@@ -28,11 +29,17 @@ HOUR = 3_600_000                                   # une heure du monde, en mill
 SEAL_H, SUMS_H = 1 / 12, 1 / 60                    # un sceau toutes les cinq minutes, un compte des soldes chaque minute
 KEEP_DAYS = 3                                      # au-delà, une demande ou un fait renvoyé est refusé, jamais rejoué
 REFUSALS = 64                                      # derniers refus gardés par personne : bien plus qu'un jeu n'en a en route à la fois
+ORIGINS = 64                                       # serveurs de zone dont on retient le dernier fait, par personne
+TOO_OLD = "Cette demande est trop ancienne pour être retrouvée. Vérifie ton sac et ton or."
 PERSON = re.compile(r"c:[A-Za-z0-9_-]{1,22}")      # comme `keys::good_who` du Royaume
 LETTERS = {**CHECKS, "f": lambda v: type(v) in (int, float) and math.isfinite(v) and 0 <= v < 1e6,
            "w": lambda v: type(v) is str and PERSON.fullmatch(v) is not None, "p": lambda v: type(v) is list and len(v) <= 100 and all(LETTERS["w"](x) for x in v),
            "t": lambda v: type(v) is list and len(v) <= 40 and all(CHECKS["s"](x) for x in v), "v": lambda v: type(v) is list and len(v) <= 8,
-           "m": lambda v: type(v) is dict and len(v) <= 100 and all(LETTERS["w"](p) and LETTERS["t"](items) for p, items in v.items())}
+           "m": lambda v: type(v) is dict and len(v) <= 100 and all(LETTERS["w"](p) and LETTERS["t"](items) for p, items in v.items()),
+           "x": lambda v: type(v) is str and len(v) <= 128}              # texte libre, vide compris : la fiche dira ce qui ne va pas
+# Ce qu'un compte demande pour lui-même, hors de tout personnage : (lettres, méthode de la fiche).
+DEEDS = {"hero.create": ("xxxx", Roster.create), "hero.delete": ("xx", Roster.delete)}
+PAGES = {"heroes": ("", Roster.list), "hero.name": ("x", lambda roster, account, text: {"name": roster.judge(account, text)})}
 FACTS = {}                                         # genre -> (lettres, méthode, clé d'une vie ou None)
 
 
@@ -69,8 +76,11 @@ def plain(v, depth=6):
 
 
 class Books:
-    def __init__(self, contract=None, rules=None, seed=None, secret=None, folder=DATA, log=None):
-        """`seed` rend une partie rejouable : pour les essais. Un vrai serveur donne seulement `secret`, ses 32 octets à lui."""
+    def __init__(self, contract=None, rules=None, seed=None, secret=None, folder=DATA, log=None, past=(), born=None, refused=()):
+        """`seed` rend une partie rejouable : pour les essais. Un vrai serveur donne seulement `secret`, ses 32 octets à lui.
+
+        `past` : naissances des livres morts qui ont tenu le même verrou. `born` note la nôtre avant que nous la disions.
+        `refused` : lignes du fichier des noms refusés."""
         self.c = contract or Contract()
         self.game = g = Game(rules, seed, secret)
         self.w, self.x = g.world, g.expeditions
@@ -79,24 +89,30 @@ class Books:
         self.secret = secret or b""
         self.log = log or (lambda kind, **row: None)
         self.attested = frozenset(json.loads((folder / "network.json").read_text("utf-8"))["attested"])
-        self.boot = self.w._serial = int(time.time() * 1000)   # une vente ou un donjon ne reprend jamais le nom d'un d'avant l'arrêt
+        self.boot, self.past, self.born = None, list(past), born or (lambda birth: None)    # le Royaume donne le numéro de naissance
+        self.trusted = False                       # le Royaume nous a déjà confié la banque : ce que nous savons compte
         self.opened = None                         # heure d'ouverture du monde, donnée par le Royaume
         self.stopped = ""                          # raison pour laquelle plus rien ne s'écrit
         self.away = ""                             # raison pour laquelle le Royaume ne veut pas de ce livre-ci
         self.out = []                              # messages pour le Royaume, déjà écrits, dans l'ordre
 
+        self.roster = r = Roster(self.w, folder, sha256(b"personnages|" + self.secret).digest(), refused)
+        r.zone = lambda who: g.truces.entered.get(who, ("",))[0]
+        r.busy, r.farewell = self._busy, self._farewell
         self.sheets = {}                           # personnage -> {"class_id", "level"}, dit par la zone
-        self.names, self.accounts = {}, {}         # ce que le Royaume sait d'un passeport
         self.days = {}                             # personnage -> dernier jour où on l'a vu
         self.present = set()                       # personnages dans le monde en ce moment
         self.told = {}                             # personnage -> derniers liens envoyés au Royaume
         self.noted = {}                            # personnage -> origine d'un fait -> (numéro, jour, réponse)
         self.turned = {}                           # personnage -> clé -> réponse, pour ses derniers refus
-        self.within = {}                           # personnage -> donjon où on l'a vu
-        self.live, self.ended = set(), set()       # donjons annoncés ; ceux dont la fin a été dite
+        self.origin = ""                           # serveur de zone dont on traite un fait
+        self.fights = {}                           # expédition -> (serveur qui joue le combat ouvert, ce qu'il doit y créer)
+        self.gifts = {}                            # personnage -> montures de l'histoire qui attendent une place à l'écurie
+        self.shown, self.member = {}, {}           # expédition -> équipiers annoncés ; personnage -> son expédition annoncée
+        self.visited, self.ended = set(), set()    # expéditions où quelqu'un est entré ; celles dont la fin a été dite
         self.board, self.follower, self.kept = Board(g.market), Follower(self.w), {}
         self.near = None                           # équipiers proches, dits par la zone pendant une commande faite sur place
-        self.topics = {}                           # sujet -> dernière valeur diffusée
+        self.topics, self.unsaid = {}, {}          # sujet -> dernière valeur diffusée ; dernière valeur impossible à écrire
         self.count = dict.fromkeys(("acts", "facts", "asks", "refused", "errors", "again"), 0)
         self.day, self.sealed_h, self.summed_h, self.proved = -1, 0.0, 0.0, 0
 
@@ -107,7 +123,9 @@ class Books:
 
     # -- messages --------------------------------------------------------------------
     def hear(self, name, m):
-        """Traite un message du Royaume. Les réponses s'ajoutent à `out`."""
+        """Traite un message du Royaume. Les réponses s'ajoutent à `out`. L'heure se donne à tous les livres qui attendent ; le
+        reste, seulement à celui qui tient la banque."""
+        self.trusted = self.trusted or name not in ("hello", "away", "clock")
         getattr(self, "_" + name)(**m)
 
     def drain(self):
@@ -124,32 +142,50 @@ class Books:
             self.log("message impossible", name=name, why=str(e))
             return False
 
-    def _hello(self, contract, server_ms, opened_ms):
+    def _hello(self, contract, server_ms, opened_ms, birth):
         if contract != self.c.hash:
             raise Bad("le Royaume parle une autre version du contrat")
+        if self.trusted and self.opened != opened_ms:
+            raise Bad("ce Royaume tient un autre monde que le nôtre : arrête ce grand livre pour qu’il reparte avec lui")
         self.opened = opened_ms
-        self._advance(server_ms)
-        self.say("here", contract=self.c.hash, boot=self.boot)
-        self.present.clear()
-        self.told.clear()
-        self.ended.clear()                         # la dernière annonce s'est peut-être perdue avec le lien
+        if not self.trusted:
+            self.w.now = 0.0                       # rien n'y est encore écrit : seule l'heure de ce Royaume-ci compte
+        if self.boot is None:
+            self.boot = birth
+            self.born(birth)                       # noté avant d'être dit : le prochain livre saura que celui-ci est mort
+            self.past.append(birth)
+        # L'heure du Royaume ne recule jamais, même d'une de ses vies à l'autre : une vente ou un donjon ne reprend donc pas le nom
+        # d'un autre, même d'avant l'arrêt du livre précédent.
+        self.w._serial = max(self.w._serial, server_ms)
+        self.say("here", contract=self.c.hash, boot=self.boot, past=[b for b in self.past if b != self.boot][-16:])
+        for table in (self.present, self.told, self.shown, self.ended):
+            table.clear()                          # la dernière annonce s'est peut-être perdue avec le lien
+        for who in list(self.game.truces.party_of):
+            self.game.truces.set_party(who, None)  # le Royaume tient les groupes : il redit ceux qui existent encore
         for run in self.x.runs.values():
-            self._tell_run(run, False)
+            self._tell_run(run)
         for topic, value in self.topics.items():
             self.say("world", topic=topic, value=value)
-        self._work(server_ms)
+        self._advance(server_ms)
 
     def _away(self, why):
+        """Un autre livre tient la banque. Si le nôtre n'a jamais servi, un numéro plus récent lui donnera sa chance plus tard."""
         self.away = why
+        if not self.trusted:
+            self.boot = None
 
     def _act(self, n, who, key, command, args, recall):
         """Une réponse ne change plus. Une demande faite le redit, même quand rien de neuf n'est permis. Une demande refusée le
         reste : sa copie, partie avant que la personne lise « refusé », pourrait sinon passer un instant plus tard."""
         self.count["acts"] += 1
-        known = key in self.w.done.get(World.day_of(key), {}).get(who, {})
-        turned = self.turned.setdefault(who, {})
-        if known or not (recall or self.stopped or key in turned):
-            answer = self._try(command, lambda: self.game.do(key, who, command, *args))
+        actor, job = self._deed(who, key, command, args)
+        day = World.day_of(key)
+        known = key in self.w.done.get(day, {}).get(actor, {})
+        turned = self.turned.setdefault(actor, {})
+        if not known and key not in turned and day is not None and day < self.w.oldest_day:
+            answer = (False, None, TOO_OLD)        # faite ou non, plus personne ne le sait
+        elif known or not (recall or self.stopped or key in turned):
+            answer = self._try(command, job)
             self._after(command, who, args, answer)
         else:
             answer = turned.get(key) or (False, None, "Entre d’abord dans le monde." if recall else "Le comptoir est fermé un moment, pour vérification.")
@@ -159,13 +195,26 @@ class Books:
                 del turned[next(iter(turned))]
         self._did(n, answer)
 
+    def _deed(self, who, key, command, args):
+        """Qui agit, et comment. « @compte » ne touche qu'à ses personnages ; un personnage, à tout le reste."""
+        if not who.startswith("@"):
+            return who, lambda: self.game.do(key, who, command, *args)
+        account, actor = who[1:], "c:@" + sha256(who[1:].encode()).hexdigest()[:20]
+
+        def job():
+            form, method = DEEDS.get(command) or need(False, "Action inconnue")
+            need(fits(form, args) and World.day_of(key) is not None, "Demande mal formée")
+            return self.w.run(key, actor, method.__get__(self.roster), account, *args)
+        return actor, job
+
     def _ask(self, n, who, view, args):
         self.count["asks"] += 1
+        table, one, subject = (PAGES, self.roster, who[1:]) if who.startswith("@") else (VIEWS, self, who)
 
         def read():
-            form, method = VIEWS.get(view) or need(False, "Page inconnue")
+            form, method = table.get(view) or need(False, "Page inconnue")
             need(fits(form, args), "Demande mal formée")
-            return method(self, who, *args)
+            return method(one, subject, *args)
         self._did(n, self._try(view, read))
 
     def _fact(self, n, id, who, kind, args):
@@ -183,10 +232,15 @@ class Books:
         else:
             self.count["facts"] += 1
             errors = self.count["errors"]
+            self.origin = origin
             answer = self._try("fait " + kind, lambda: self._apply(id, who, kind, args))
             if self.count["errors"] > errors:
                 self.log("fait perdu", id=id, who=who, fact=kind, args=args)     # la zone ne le renverra pas : à reprendre à la main
-            self.noted.setdefault(who, {})[origin] = (number, day, answer)
+            rows = self.noted.setdefault(who, {})
+            rows.pop(origin, None)                 # le plus ancien d'abord : c'est lui qu'on oublie
+            rows[origin] = (number, day, answer)
+            if len(rows) > ORIGINS:
+                del rows[next(iter(rows))]
             self._after(kind, who, args, answer)
         self._did(n, answer)
 
@@ -213,32 +267,61 @@ class Books:
     def _party(self, who, party):
         self.game.truces.set_party(who, party or None)
 
-    def _online(self, who, name, account):
-        self.names[who], self.accounts[who] = name, account
+    def _known(self, who, account, hero):
+        """Un personnage que le Royaume connaît. Notre fiche fait foi ; s'il n'y en a pas, la sienne devient la nôtre : ce livre
+        vient de naître, et personne ne doit prendre ce nom entre-temps."""
+        r = self.roster
+        if who in r.gone:
+            self.say("erased", who=who)
+        elif who not in r.cards:
+            twin = self.w.apply(r.learn, who, account, hero)
+            if twin:
+                self.say("alarm", text=clip("Deux personnages portent le nom « %s » : %s garde le sien, à trancher" % (hero["name"], who), 400))
+        else:
+            if account and not r.owner.get(who):
+                self.w.apply(r.claim, who, account)
+            elif account and r.owner[who] != account:
+                self.log("compte différent", who=who)
+            if r.cards[who] != hero:
+                self._tell_hero(who)
+
+    def _pick(self, n, account, who):
+        ok = bool(account) and self.roster.owner.get(who) == account
+        if ok:
+            self._tell_hero(who)
+        self._did(n, (ok, None, "" if ok else "Ce personnage n’existe plus."))
+
+    def _online(self, who):
         self.w.levels.setdefault(who, 1)
         self.days[who] = int(self.w.now // 24)
         guild = self.game.guilds.of.get(who)
         for holder in (who, guild and "g:" + guild):
             if holder:
                 self._try("garde", lambda holder=holder: self.w.apply(self.game.bank.keep, holder))
+        self._gift(who)
         self.told.pop(who, None)
         self._tell_ties(who)
         self._tell_shut(who)
 
-    def _place(self, who, region, run):
-        """Où se trouve cette personne, vu du Royaume. Sortir d'un donjon à pied termine l'expédition pour elle ; une panne, non."""
+    def _place(self, who, region, run, out):
+        """Où se trouve cette personne, vu du Royaume. `out` : elle vient de sortir de son donjon à pied, l'expédition est finie pour
+        elle. Une panne, non."""
         if region:
             self.present.add(who)
-            if run:
-                self.within[who] = run
-            elif self.within.pop(who, None):
-                self._try("sortie", lambda: self.w.apply(self._walk_out, who))
         else:
             self.present.discard(who)
+        if run:
+            self.visited.add(run)
+        if out and who in self.x.inside:
+            self._try("sortie", lambda: self.w.apply(self.x.moved, who, None))      # aucune zone : dehors, même si les autres se battent encore
+            self._tell_team(who)
 
     def _clock(self, server_ms):
+        """`beat` d'abord : il dit que nous vivons, même si la suite prend du temps, et même si nous ne faisons qu'attendre."""
+        self.say("beat")
         self._advance(server_ms)
-        self._work(server_ms)
+        if self.trusted:
+            self._work(server_ms)
 
     # -- réponses ----------------------------------------------------------------------
     def _did(self, n, answer):
@@ -255,7 +338,7 @@ class Books:
             return True, plain(job()), ""
         except (Refused, RuleError) as e:
             self.count["refused"] += 1
-            return False, None, clip(str(e), 240)
+            return False, {"code": e.code} if isinstance(e, Turned) else None, clip(str(e), 240)
         except Exception as e:                     # une panne : la transaction est défaite, la suite continue
             self.count["errors"] += 1
             self.log("panne", what=what, error=type(e).__name__, text=clip(str(e), 400))
@@ -272,19 +355,25 @@ class Books:
             what, args = args[0], args[1]
         g = self.game
         if what.startswith("guild.") or what == "truce.damage":
-            for p in {who, *(a for a in args if type(a) is str and a in self.names)}:
+            for p in {who, *(a for a in args if type(a) is str and a in self.roster.cards)}:
                 self._tell_ties(p)
         elif what in ("voice.mute", "voice.block"):
             self._tell_shut(who)
         elif what.startswith("market.sell_"):
             self.board.touch(result)
+            self._gift(who)                        # un animal en vente a quitté l'écurie
         elif what in ("market.buy", "market.cancel"):
             self.board.touch(args[0])
         elif what == "dungeon.enter":
-            self._tell_run(self.x.runs[result], True)
+            self._tell_run(self.x.runs[result])
         elif what in ("dungeon.leave", "settle", "zone"):      # quitter la zone de l'entrée fait aussi quitter le donjon
-            for rid in [rid for rid in self.live if self.x.runs[rid].over is not None]:
-                self._tell_run(self.x.runs[rid], False)
+            self._tell_team(who)
+        elif what in ("animal.move", "animal.release"):
+            self._gift(who)
+        elif what == "sheet" and who in self.roster.cards and result:
+            self._tell_hero(who)
+        elif what == "hero.delete":
+            self.say("erased", who=args[0])
         elif what.startswith("tide."):
             self._topic("tide", self._nests())
         elif what in ("works.give", "quest"):
@@ -314,33 +403,118 @@ class Books:
         v = self.game.voice
         self.say("shut", who=who, **{name: sorted(p for p in table.get(who, ()) if PERSON.fullmatch(p)) for name, table in (("muted", v.muted), ("blocked", v.blocked))})
 
-    def _tell_run(self, run, fresh):
-        if run.over is None or fresh:
-            self.live.add(run.id)
-            self.say("run", run=run.id, dungeon=run.dungeon, members=sorted(run.present), fresh=fresh)
-        elif run.id not in self.ended:
-            self.live.discard(run.id)
+    def _tell_hero(self, who):
+        account = self.roster.owner.get(who)
+        if account:                                # sans compte, le Royaume ne saurait pas à qui le donner
+            self.say("hero", who=who, account=account, hero=self.roster.cards[who])
+
+    def _tell_run(self, run):
+        """Dit une expédition quand elle s'ouvre, quand quelqu'un la quitte, puis quand elle finit. `fresh` : personne n'y est encore
+        entré, la salle est à ouvrir et tout le monde à y conduire. Quittée sans la finir, elle n'a plus personne : qui s'y trouve
+        encore est reconduit dehors ; finie, on s'y attarde autant qu'on veut."""
+        team = [] if run.over == "left" else sorted(run.present)
+        if run.id not in self.ended and self.shown.get(run.id) != team:
+            for who in self.shown.get(run.id, ()):
+                self.member.pop(who, None)
+            self.shown[run.id] = team
+            if run.over is None:
+                self.member.update(dict.fromkeys(team, run.id))
+            self.say("run", run=run.id, dungeon=run.dungeon, members=team, fresh=run.over is None and run.id not in self.visited)
+        if run.over is not None and run.id not in self.ended:
             self.ended.add(run.id)
             self.say("over", run=run.id)
 
+    def _tell_team(self, who):
+        """L'expédition de cette personne a peut-être perdu quelqu'un, ou fini."""
+        run = self.x.runs.get(self.member.get(who))
+        if run is not None:
+            self._tell_run(run)
+
     def _topic(self, topic, value):
         value = plain(value)
-        if self.topics.get(topic) != value:
-            self.topics[topic] = value
-            self.say("world", topic=topic, value=value)
+        if value != self.topics.get(topic) and value != self.unsaid.get(topic):
+            if self.say("world", topic=topic, value=value):
+                self.topics[topic] = value
+            else:
+                self.unsaid[topic] = value         # inutile de réessayer chaque seconde : il faut qu'elle change
 
     def pseudonym(self, who):
         """Compte d'un personnage, sans le nommer : la preuve d'un tirage est publique, le compte de quelqu'un ne l'est pas."""
-        account = self.accounts.get(who, who)
+        account = self.roster.owner.get(who) or who
         return "a:" + hmac.new(self.secret, b"compte|" + account.encode(), sha256).hexdigest()[:20]
+
+    # -- supprimer un personnage -----------------------------------------------------------------
+    def _busy(self, who):
+        """Ce qui lie encore ce personnage à d'autres, ou à un bien qui se vend. À régler en jeu avant de le supprimer."""
+        g = self.game
+        guild = g.guilds.guild_of(who)
+        if guild is not None:
+            return "Donne d’abord la tête de ta guilde à quelqu’un, ou dissous-la." if guild.ranks[who] == "founder" else "Quitte d’abord ta guilde."
+        if who in self.present:
+            return "Ce personnage est encore dans le monde. Réessaie dans un instant."
+        if any(e.owner == who and e.offer != "nook" for e in g.estates.owned.values()):
+            return "Vends d’abord ses maisons et ses enclos."
+        if g.market.listed.get(who):
+            return "Retire d’abord ses ventes du marché."
+        if any(who in (row["from"], row["to"]) for row in g.bank.pending.values()):
+            return "De l’or est encore en route par la banque. Attends qu’il arrive."
+        if any(a.unique for a in g.herd.of(who)):
+            return "Il n’y a qu’une monture comme la sienne au monde : elle reste avec lui."
+        return ""
+
+    def _farewell(self, who):
+        """Tout ce qui n'était qu'à lui disparaît avec lui. Le journal garde chaque pièce et chaque objet, donc les comptes tombent juste."""
+        g, w = self.game, self.w
+        if who in self.x.inside:
+            self.x.moved(who, None)
+        coffers, herd = g.bank.of(who), g.herd
+        for holder in (who, g.bank.account(who), *(c.holder for c in coffers)):
+            w.pay(holder, None, w.gold.get(holder, 0), "farewell")
+            for item_id in w.rules.items:
+                if qty := w.count(holder, item_id):
+                    w.move(holder, None, item_id, qty, "farewell")
+        for c in coffers:
+            w.assign(g.bank.coffers, c.id, None)
+        for a in herd.of(who):
+            w.touch(a)
+            herd.settle(a)
+            a.pen = None
+            herd.book.write(a, "owner", a.owner, None)     # comme `Herd.release` : une annulation rétablit ses deux lignes
+            w.assign(herd.animals, a.id, None)
+        for eid in [eid for eid, e in g.estates.owned.items() if e.owner == who]:
+            w.assign(g.estates.owned, eid, None)
+            w.assign(herd.pens, eid, None)
+        for table in (w.levels, self.sheets, self.days, self.gifts):
+            w.assign(table, who, None)             # sans niveau, plus personne ne peut lui envoyer d'or ni l'inviter
+
+    def _gift(self, who):
+        """Les montures de l'histoire qui attendaient une place rejoignent l'écurie."""
+        if who in self.gifts:
+            self._try("cadeau", lambda: self.w.apply(self._welcome, who))
+
+    def _welcome(self, who):
+        """Chacune entre si elle a la place ; les autres attendent encore."""
+        left = tuple(gift for gift in self.gifts[who] if self._mount(who, gift) is None)
+        self.w.assign(self.gifts, who, left or None)
+
+    def _mount(self, who, gift):
+        family = self.w.rules.story_mounts[gift]["family"]
+        if self.game.herd._room(who) < self.w.rules.families[family]["places"]:
+            return None
+        return self.game.wardrobe.story_mount(who, gift)
 
     # -- faits d'un serveur de zone -----------------------------------------------------------
     @fact("si")
     def on_sheet(self, who, class_id, level):
-        """Classe et niveau, présentés à chaque arrivée et à chaque progrès."""
+        """École et niveau, présentés à chaque arrivée, à chaque progrès et à chaque changement d'arme. Rend vrai si l'école de sa
+        fiche vient de changer : la zone n'en laisse changer que hors combat."""
         need(class_id in self.x.ref.classes and 1 <= level <= 100, "Fiche invalide")
         self.w.assign(self.sheets, who, {"class_id": class_id, "level": level})
         self.w.assign(self.w.levels, who, level)
+        changed = who in self.roster.cards and self.roster.cards[who]["school"] != class_id
+        if changed:
+            self.roster.reschool(who, class_id)
+        return changed
 
     @fact("sb")
     def on_zone(self, who, zone_id, confirmed):
@@ -377,7 +551,10 @@ class Books:
         self.game.hunt.served(who)
         gift = self.town.quests[quest_id]["special_reward"]
         if gift in self.w.rules.story_mounts:
-            found["mount"] = self.game.wardrobe.story_mount(who, gift)
+            need((who, gift) not in self.game.wardrobe.mounts and gift not in self.gifts.get(who, ()), "Il t’a déjà suivi")
+            found["mount"] = self._mount(who, gift)
+            if found["mount"] is None:             # écurie pleine : la quête est payée, la monture attend
+                self.w.assign(self.gifts, who, (*self.gifts.get(who, ()), gift))
         if quest_id == self.game.tides.r["story_quest_id"] and self.w.now < 365 * 24:
             self.game.tides.lisane(who)
         return found
@@ -463,16 +640,23 @@ class Books:
 
     @fact("s")
     def on_fight(self, who, rid):
-        """Le combat suivant : ce que la zone doit créer. Si le précédent est resté sans issue, son serveur est mort : il n'a pas eu
-        lieu, et rien de ce qu'on y portait n'a été bu. `effects` : ce que le repas et la garde changent à chacun."""
+        """Le combat suivant : ce que la zone doit créer. Redemandé par le même serveur, c'est le même combat. Demandé par un autre, le
+        premier est mort : son combat n'a pas eu lieu, et rien de ce qu'on y portait n'a été bu. `effects` : ce que le repas et la
+        garde changent à chacun."""
         run = self._run(who, rid)
         if run.fight is not None:
+            origin, found = self.fights.get(rid, ("", {}))
+            if origin == self.origin:
+                here = [p for p in found["players"] if p in run.present]       # qui a quitté l'expédition depuis n'y est plus
+                return {**found, "players": here, "belts": {p: b for p, b in found["belts"].items() if p in here}}
             self.w.touch(run)
             for p, items in sorted(run.belts.items()):
                 self.x.belt.unpack(self.x.holder(run), p, items, ())
             run.fight, run.belts = None, {}
         found = self.x.begin(rid, True)
-        return {**found, "effects": {p: self._effects(p) for p in found["players"]}}
+        found["effects"] = {p: self._effects(p) for p in found["players"]}
+        self.w.assign(self.fights, rid, (self.origin, found))
+        return found
 
     @fact("ssbfp/m")
     def on_settle(self, who, rid, fight_id, won, seconds, present, drunk=None):
@@ -489,17 +673,12 @@ class Books:
             run.present = here | away
         for p in away if run.over else ():
             self.w.assign(self.x.inside, p, None)
+        self.w.assign(self.fights, rid, None)
         for creature_id in boss if won and seconds > 0 else ():
             if self.w.rules.creatures[creature_id]["disposition"] in ("boss", "raid"):
                 self.game.guilds.record_victory("%s:%s" % (rid, fight_id), creature_id, sorted(here), seconds)
                 break
         return {"over": run.over, "next": run.index, "loot": {p: {"gold": g, "items": i} for p, (g, i) in found.items()}}
-
-    def _walk_out(self, who):
-        run = self.x.runs.get(self.x.inside.get(who))
-        if run is not None:
-            self.x.moved(who, None)                # aucune zone : dehors, même si les autres se battent encore
-            self._tell_run(run, False)
 
     # -- horloge --------------------------------------------------------------------------------
     def _advance(self, server_ms):
@@ -558,8 +737,15 @@ class Books:
                 self.w.apply(t.announce, uid)
             elif after and uid in t.published and "winner" not in t.published[uid]:
                 self.w.apply(t.draw, uid)
-        if t.published:
-            self._topic("trails", t.published)
+        for uid, proof in t.published.items():
+            self._topic("trails:" + uid, self.trail(uid))
+
+    def trail(self, uid):
+        """Ce que tout le monde peut savoir d'une piste. La liste complète se lit page par page, et son empreinte est dans le tirage."""
+        proof = self.game.trails.published[uid]
+        names = proof.get("entrants")
+        return {**{k: v for k, v in proof.items() if k != "entrants"}, "count": len(self.game.trails.entrants.get(uid, {})),
+                "entrants_sha256": None if names is None else sha256("\n".join(names).encode()).hexdigest()}
 
     def _works(self):
         p = self.game.works.current()
@@ -586,12 +772,17 @@ class Books:
             self.noted[who] = rows = {o: r for o, r in rows.items() if r[1] >= old}
             if not rows:
                 del self.noted[who]
-        claims = self.x.ledger.claims
-        for key in [k for k in claims if k[0].startswith("w:") and (World.day_of(k[0][2:]) or 0) < old]:
-            del claims[key]
         for rid in [r for r, run in self.x.runs.items() if run.over is not None and w.now - run.at > 24 * KEEP_DAYS]:
             del self.x.runs[rid]
             self.ended.discard(rid)
+            self.shown.pop(rid, None)
+        self.visited &= self.x.runs.keys()
+        self.member = {who: rid for who, rid in self.member.items() if rid in self.x.runs}
+        # Prises de butin : « w:jour:… » pour une créature du monde, « donjon:salle:place » pour une d'expédition.
+        claims = self.x.ledger.claims
+        for key in [k for k in claims if ((World.day_of(k[0][2:]) or 0) < old if k[0].startswith("w:") else k[0].partition(":")[0] not in self.x.runs)]:
+            del claims[key]
+        self.roster.tidy(KEEP_DAYS)
         watched = self.game.bank.signals()
         if watched:
             self.log("à regarder", accounts=watched)    # reste ici : ni les zones ni les joueurs ne doivent le savoir

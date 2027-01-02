@@ -1,9 +1,12 @@
 """`python3 -m server.ledger réglages.json` : tient le grand livre jusqu'à ce qu'on lui dise d'arrêter.
 
 Réglages : {"realm": "127.0.0.1:7102", "id": "livre", "keys": "keys"}, et pour un Royaume sur une autre machine « ca »
-(certificat qui signe le sien) et « name » (nom écrit dans ce certificat). Les chemins partent du dossier du fichier.
+(certificat qui signe le sien) et « name » (nom écrit dans ce certificat). « words » : fichier des noms refusés aux joueurs, à
+garder hors du dépôt. Les chemins partent du dossier du fichier.
 """
+import fcntl
 import gc
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -16,7 +19,8 @@ from ..wire import Bad, Contract
 from .books import DATA, Books
 from .link import dial, read_secret
 
-ALLOWED = {"realm", "id", "keys", "ca", "name", "design"}
+ALLOWED = {"realm", "id", "keys", "ca", "name", "design", "words"}
+PAST = 16                                          # naissances gardées : le contrat n'en porte pas plus
 
 
 def settings(path):
@@ -26,7 +30,7 @@ def settings(path):
         raise ValueError("%s : il faut realm, id et keys ; permis : %s" % (path, ", ".join(sorted(ALLOWED))))
     host, _, port = raw["realm"].rpartition(":")
     return {"host": host.strip("[]"), "port": int(port), "id": raw["id"], "keys": path.parent / raw["keys"], "ca": raw.get("ca") and path.parent / raw["ca"],
-            "name": raw.get("name"), "design": path.parent / raw["design"] if "design" in raw else DATA}
+            "name": raw.get("name"), "design": path.parent / raw["design"] if "design" in raw else DATA, "words": raw.get("words") and path.parent / raw["words"]}
 
 
 def draw_secret(folder):
@@ -38,6 +42,41 @@ def draw_secret(folder):
     except FileExistsError:
         pass
     return read_secret(path)
+
+
+def machine():
+    """Ce qui distingue cette machine d'une autre, copie comprise : un clone garde l'identifiant du système, pas l'adresse de sa carte réseau."""
+    cards = sorted(p.read_text("ascii").strip() for p in Path("/sys/class/net").glob("*/address") if p.parent.name != "lo")
+    try:
+        system = Path("/etc/machine-id").read_text("ascii").strip()
+    except OSError:
+        system = ""
+    # Sans identifiant, aucune machine ne se reconnaît, pas même celle-ci : le Royaume attendra que l'ancien livre se taise assez longtemps.
+    return sha256("|".join(("aelyra", system or os.urandom(16).hex(), *cards)).encode()).hexdigest()[:32]
+
+
+class Births:
+    """Un seul grand livre par dossier de clés. Chaque naissance se note à côté du verrou : qui le tient sait que les précédents sont
+    morts, et le Royaume peut lui confier la banque sans attendre. Une note venue d'une autre machine ne prouve rien."""
+
+    def __init__(self, folder):
+        self.file = os.fdopen(os.open(folder / "books.births", os.O_RDWR | os.O_CREAT, 0o600), "r+", encoding="ascii")
+        try:
+            fcntl.flock(self.file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            self.file.close()
+            raise SystemExit("%s : un autre grand livre tourne déjà avec ces clés" % folder) from None
+        mark, _, rows = self.file.read().partition("\n")
+        self.mark = machine()
+        self.past = [int(row) for row in rows.split() if row.isdigit()][-PAST:] if mark == self.mark else []
+
+    def note(self, birth):
+        self.past = [*self.past, birth][-PAST:]
+        self.file.seek(0)
+        self.file.truncate()
+        self.file.write("\n".join((self.mark, *map(str, self.past))) + "\n")
+        self.file.flush()
+        os.fsync(self.file.fileno())
 
 
 def log(kind, **row):
@@ -80,11 +119,16 @@ def main(path):
     s, stop = settings(path), []
     for sign in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sign, lambda *_: stop.append(True))
-    books = Books(Contract(), secret=draw_secret(s["keys"]), folder=s["design"], log=log)
+    births = Births(s["keys"])
+    refused = s["words"].read_text("utf-8").splitlines() if s["words"] else ()
+    books = Books(Contract(), secret=draw_secret(s["keys"]), folder=s["design"], log=log, past=births.past, born=births.note, refused=refused)
     gc.collect()
     gc.freeze()                                    # les règles ne bougent plus : inutile de les reparcourir à chaque ménage
     gc.set_threshold(50_000, 20, 50)
-    log("prêt", boot=books.boot)
+    words = books.roster.words
+    log("prêt", reserved=len(words.names) + len(words.words), refused=len(words.whole) + len(words.parts))
+    if not refused:
+        log("attention", why="aucun fichier de noms refusés (« words ») : seuls les noms réservés le sont")
     wait, meter = 0.25, Meter(books)
     while not stop:
         born = time.monotonic()
@@ -101,8 +145,8 @@ def main(path):
                 why = e
             line.close()
             books.drain()                          # ces réponses n'ont plus de destinataire : le Royaume redemandera
-            if books.away:                         # un livre plus récent tient la banque : celui-ci reste de côté, sans insister
-                what, why, books.away, wait, born = "renvoyé", books.away, "", 60, time.monotonic()
+            if books.away:                         # un autre livre tient la banque. S'il n'a jamais servi, le nôtre attend sa chance
+                what, why, books.away, wait, born = "renvoyé", books.away, "", 60 if books.trusted else 5, time.monotonic()
         if stop:
             break
         # Un lien qui n'a pas tenu ne remet pas l'attente à zéro : un contrat différent, ou un grand livre plus récent

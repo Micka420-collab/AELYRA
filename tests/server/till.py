@@ -8,10 +8,10 @@ GIFT = 1000
 
 
 class Till(Books):
-    def _online(self, who, name, account):
-        if who not in self.names:
+    def _online(self, who):
+        if who not in self.days:
             self.w.grant(who, GIFT)
-        super()._online(who, name, account)
+        super()._online(who)
 
 
 if __name__ == "__main__":

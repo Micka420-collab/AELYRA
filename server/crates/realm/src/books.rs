@@ -52,10 +52,9 @@ impl Realm {
         }
         let Some(a) = self.accounts.get(account) else { return };
         let who = if of_account(&command) { Some(format!("@{account}")) } else { a.who.clone() };
-        // Avant le réveil, nous ne savons pas encore qui est dans le monde. Sans personnage choisi, c'est peut-être la suite d'une
-        // demande faite avant une coupure. Dans les deux cas, elle redemandera.
-        let soon = self.awake() || command == "hero.create";
-        let (Some(ledger), Some(who), true) = (self.ledger, who, soon && a.in_flight < self.rules.in_flight) else {
+        // Avant le réveil, nous ne savons pas encore qui est dans le monde, ni quels noms y sont portés. Sans personnage choisi, c'est
+        // peut-être la suite d'une demande faite avant une coupure. Dans les deux cas, elle redemandera.
+        let (Some(ledger), Some(who), true) = (self.ledger, who, self.awake() && a.in_flight < self.rules.in_flight) else {
             self.again(account, key, self.rules.resend_ms());
             return;
         };
@@ -267,6 +266,7 @@ impl Realm {
                 let r = self.runs.entry(run.clone()).or_insert_with(|| Run { dungeon, members: Default::default(), scene: None, fetch: fresh, over: false });
                 r.members = members.into_iter().collect();
                 r.over = false;
+                self.usher(&run);
                 // Avant le réveil, on attend : un serveur encore muet a peut-être déjà cette salle.
                 if fresh && self.awake() && !self.open_run(&run) {
                     for who in self.runs[&run].members.clone() {
@@ -286,6 +286,18 @@ impl Realm {
             self.to_zone(&zone, &ZoneDown::World { topic: topic.clone(), value: value.clone() });
         }
         self.world.insert(topic, value);
+    }
+
+    /// Qui a quitté l'expédition sans prendre la porte est encore dans sa salle : il en sort, et le combat continue sans lui.
+    fn usher(&mut self, run: &str) {
+        let Some(r) = self.runs.get(run) else { return };
+        let Some(scene) = r.scene.and_then(|s| self.scenes.get(&s)) else { return };
+        let strangers: Vec<String> = scene.people.iter().filter(|w| !r.members.contains(*w)).cloned().collect();
+        let zone = scene.zone.clone();
+        for who in strangers {
+            let Some(epoch) = self.people.get(&who).map(|p| p.epoch) else { continue };
+            self.door(&zone, &who, epoch, "exit");
+        }
     }
 
     /// L'expédition est finie : sa salle se fermera quand elle sera vide.
