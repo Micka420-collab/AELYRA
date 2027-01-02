@@ -31,7 +31,7 @@ THREE.ShaderChunk.fog_fragment = "#ifdef USE_FOG\n gl_FragColor.rgb = withHaze(g
 export { HAZE };
 
 // Donne à une matière les réglages partagés et, au besoin, du code à elle.
-export function dress(material, { uniforms = {}, vertexPars = "", vertex = "", normal = "", fragmentPars = "", color = "", emissive = "", key }) {
+export function dress(material, { uniforms = {}, vertexPars = "", vertex = "", normal = "", fragmentPars = "", color = "", emissive = "", ao = "", key }) {
   material.onBeforeCompile = s => {
     Object.assign(s.uniforms, shared, uniforms);
     s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nuniform float time, wind;\n${vertexPars}`)
@@ -39,7 +39,8 @@ export function dress(material, { uniforms = {}, vertexPars = "", vertex = "", n
     if (normal) s.vertexShader = s.vertexShader.replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>\n${normal}`);
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nuniform float time, night, season, dryness, day; uniform sampler2D noise, relief;\n${fragmentPars}`)
       .replace("#include <color_fragment>", `#include <color_fragment>\n${color}`)
-      .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\n${emissive}`);
+      .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\n${emissive}`)
+      .replace("#include <aomap_fragment>", `#include <aomap_fragment>\n${ao}`);
   };
   material.customProgramCacheKey = () => key;
   return material;

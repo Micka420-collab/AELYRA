@@ -8,7 +8,7 @@ namespace aelyra::world {
 namespace {
 
 constexpr double kFar = 1e6;
-constexpr double kRiftHalf = 17;      // demi-largeur moyenne d'un gouffre
+
 constexpr double kMainGrade = 0.58;   // pente maximale d'une grande route
 constexpr double kTrailGrade = 0.85;  // un sentier peut grimper en escalier, mais il le paie cher
 
@@ -149,6 +149,7 @@ void World::stage_relief(int level) {
 void World::raise_hull() {
     low = Grid<float>();
     torn = Grid<uint8_t>();
+    hide = Grid<float>();
     field = Field();
     if (recipe.hull.empty()) return;
     recipe.hull.seed = s32(1);
@@ -174,6 +175,28 @@ void World::raise_hull() {
         for (int q : {1, -1, kN, -kN}) drop = dmax(drop, dabs(double(base.v[k]) - double(base.v[size_t(int64_t(k) + q)])));
         if (drop > 6.5 && (base.v[k] - low.v[k] > 1 || base.v[k + 1] - low.v[k + 1] > 1 || base.v[k - 1] - low.v[k - 1] > 1 || base.v[k + kN] - low.v[k + kN] > 1 || base.v[k - kN] - low.v[k - kN] > 1)) cliff.push_back(uint32_t(k));
     }
+    // La peau, nœud par nœud ; un nœud voisin d'un surplomb prend la valeur du plus proche, pour que la lecture tienne jusqu'au bord.
+    hide = Grid<float>(kN, kCell, 0);
+    std::vector<uint8_t> known(base.v.size(), 0);
+    for (int j = 0; j < field.n[1] && j0 + j < kN; ++j) for (int i = 0; i < field.n[0] && i0 + i < kN; ++i) {
+        const size_t k = size_t(j0 + j) * kN + size_t(i0 + i);
+        if (base.v[k] - low.v[k] <= 1) continue;
+        Skin s;
+        const V2 p = base.node(k);
+        recipe.hull.dist({p.x, p.y, double(base.v[k])}, &s);
+        hide.v[k] = float(1 - s.shell); known[k] = 1;
+    }
+    for (int pass = 0; pass < 2; ++pass) {
+        std::vector<uint8_t> grown = known;
+        for (int j = dmax(1, j0 - 2) > 1 ? j0 - 2 : 1; j < kN - 1 && j <= j0 + field.n[1] + 2; ++j) for (int i = i0 - 2 > 1 ? i0 - 2 : 1; i < kN - 1 && i <= i0 + field.n[0] + 2; ++i) {
+            const size_t k = size_t(j) * kN + size_t(i);
+            if (known[k]) continue;
+            double sum = 0; int n = 0;
+            for (int q : {1, -1, kN, -kN, kN + 1, kN - 1, 1 - kN, -kN - 1}) { const size_t o = size_t(int64_t(k) + q); if (known[o]) { sum += double(hide.v[o]); ++n; } }
+            if (n) { hide.v[k] = float(sum / n); grown[k] = 1; }
+        }
+        known.swap(grown);
+    }
     if (!cliff.empty()) torn = Grid<uint8_t>(kN, kCell, 0);
     for (uint32_t k : cliff) for (int v = -2; v <= 2; ++v) for (int u = -2; u <= 2; ++u) {
         const int i = int(k % kN) + u, j = int(k / kN) + v;
@@ -181,11 +204,148 @@ void World::raise_hull() {
     }
 }
 
+// Là où le sol fin se dessine sur un volume, la peau passe 35 cm dessous. Une rue, une terrasse ou un ruisseau s'y creusent
+// donc avant le tissage : la maille suit la tranchée sans se froisser. Le plafond d'une colonne tient compte de l'entaille la
+// plus profonde à une maille et demie autour, pour qu'une facette tendue entre deux colonnes ne barre jamais le passage.
+// Sur la tête et le cou, la peau est le sol : elle le suit, à dix centimètres près.
+Cover World::ground_over(const Field& f) const {
+    constexpr double kUnder = 0.35, kOver = 0.10;
+    Cover c;
+    const size_t row = size_t(f.n[0]), all = row * size_t(f.n[1]);
+    c.top.assign(all, -1e6f); c.lid.assign(all, 1e6f); c.rise.assign(all, 0); c.sheet.assign(all, 0);
+    const int fine = 2, m = f.n[0] * fine, h = f.n[1] * fine, reach = 3;
+    std::vector<float> cut(size_t(m) * size_t(h), -1e6f), wide;   // tous les demi-pas : de combien le sol passe sous la nappe du haut
+    for (int j = 0; j < h; ++j) for (int i = 0; i < m; ++i) {
+        const double x = f.lo.x + i * f.cell / fine, y = f.lo.y + j * f.cell / fine, top = f.lift(x, y);
+        if (top < -1e5 || dabs(x) > 2016 || dabs(y) > 2016) continue;
+        // Une entaille profonde compte si le sol passe dans la matière ; s'il passe dessous, à l'air libre, le volume reste entier.
+        const double z = height(x, y);
+        if (dabs(top - z) > 22 && !(z < top && f.at({x, y, z + 1.5}) < 0)) continue;
+        const bool skin = on_skin(x, y) && beyond(x, y) > 4;
+        if (!skin) cut[size_t(j) * size_t(m) + size_t(i)] = float(top - z);
+        if (i % fine || j % fine) continue;
+        const size_t k = size_t(j / fine) * row + size_t(i / fine);
+        c.top[k] = float(top);
+        c.sheet[k] = !skin;
+        if (skin) c.lid[k] = float(z + kOver);
+        if (skin || hangs(x, y)) c.rise[k] = float(clamp(z + (skin ? kOver : -kUnder) - top, 0, 14));
+    }
+    wide = cut;
+    for (int pass = 0; pass < 2; ++pass) {   // le maximum glissant, une direction puis l'autre
+        std::vector<float> to(wide.size(), -1e6f);
+        for (int j = 0; j < h; ++j) for (int i = 0; i < m; ++i) for (int q = -reach; q <= reach; ++q) {
+            const int a = pass ? i : i + q, b = pass ? j + q : j;
+            float& best = to[size_t(j) * size_t(m) + size_t(i)];
+            if (a >= 0 && b >= 0 && a < m && b < h) best = std::max(best, wide[size_t(b) * size_t(m) + size_t(a)]);
+        }
+        wide.swap(to);
+    }
+    for (int j = 0; j < f.n[1]; ++j) for (int i = 0; i < f.n[0]; ++i) {
+        const size_t k = size_t(j) * row + size_t(i);
+        if (c.sheet[k]) c.lid[k] = float(double(c.top[k]) - wide[size_t(j * fine) * size_t(m) + size_t(i * fine)] - kUnder);
+    }
+    return c;
+}
+World::Peel World::peel(double cell) const {
+    Peel out;
+    if (field.empty()) return out;
+    Field own;
+    if (dabs(cell - field.cell) > 1e-6) own.sample(recipe.hull, cell, -16); else own = field;
+    const Cover over = ground_over(own);
+    out.net = weave(recipe.hull, std::move(own), over, out.walk);
+    out.foot.reserve(out.net.v.size());
+    for (const NetVertex& q : out.net.v) {
+        const double x = q.p.x, y = q.p.y;
+        double foot = 0;
+        if (dabs(q.p.z - base.linear(x, y)) < 8) foot = (1 - smooth(0.6, 3.4, dabs(q.p.z - height(x, y)))) * (on_skin(x, y) ? 1 - smooth(2, 7, beyond(x, y)) : 1);
+        if (hangs(x, y) && dabs(q.p.z - low.linear(x, y)) < 8) foot = dmax(foot, 1 - smooth(0.6, 3.4, dabs(q.p.z - under(x, y))));
+        out.foot.push_back(uint8_t(255 * foot * smooth(0.5, 2.5, q.p.z)));  // ni dans l'eau, ni à son bord
+    }
+    return out;
+}
+World::Crust World::crust(double step) const {
+    Crust out;
+    if (low.v.empty()) return out;
+    // Les mailles de 4 m où les deux nappes s'écartent : ailleurs, le relief suffit.
+    std::vector<uint8_t> apart(base.v.size(), 0);
+    int i0 = kN, j0 = kN, i1 = 0, j1 = 0;
+    for (int j = 0; j + 1 < kN; ++j) for (int i = 0; i + 1 < kN; ++i) {
+        const size_t k = size_t(j) * kN + size_t(i);
+        bool gap = false;
+        for (int v = -1; v <= 2; ++v) for (int u = -1; u <= 2; ++u) if (base.in(i + u, j + v)) { const size_t m = size_t(j + v) * kN + size_t(i + u); gap = gap || base.v[m] - low.v[m] > 0.02f; }
+        if (!gap) continue;
+        apart[k] = 1; i0 = std::min(i0, i); j0 = std::min(j0, j); i1 = std::max(i1, i + 1); j1 = std::max(j1, j + 1);
+    }
+    if (i1 <= i0) return out;
+    struct Spot { double z = 0, gap = 0, sunk = 0; bool known = false, torn = false; int32_t id = -1; };
+    const double steep = curtain(step);
+    const int a0 = int(i0 * kCell / step), b0 = int(j0 * kCell / step), w = int(std::ceil(i1 * kCell / step)) - a0 + 1, h = int(std::ceil(j1 * kCell / step)) - b0 + 1;
+    std::vector<Spot> spots(size_t(w) * size_t(h));
+    const auto at = [&](int i, int j) { return V2{-2016 + (a0 + i) * step, -2016 + (b0 + j) * step}; };
+    for (int j = 0; j < h; ++j) for (int i = 0; i < w; ++i) {
+        const V2 p = at(i, j);
+        const int ci = int((p.x + 2016) / kCell), cj = int((p.y + 2016) / kCell);
+        if (ci < 0 || cj < 0 || ci >= kN || cj >= kN || !apart[size_t(cj) * kN + size_t(ci)]) continue;
+        Spot& s = spots[size_t(j) * size_t(w) + size_t(i)];
+        s.known = true; s.z = height(p.x, p.y); s.gap = s.z - under(p.x, p.y);
+        if (s.gap > 1) s.sunk = sunk(p.x, p.y);
+        s.torn = !torn.v.empty() && torn.linear(p.x, p.y) > 0.5;
+    }
+    const auto keep = [&](int i, int j) {
+        Spot& s = spots[size_t(j) * size_t(w) + size_t(i)];
+        if (s.id < 0) {
+            const V2 p = at(i, j);
+            const double dx = (height(p.x + step, p.y) - height(p.x - step, p.y)) / (2 * step), dy = (height(p.x, p.y + step) - height(p.x, p.y - step)) / (2 * step);
+            s.id = int32_t(out.p.size());
+            out.p.push_back({p.x, p.y, s.z - s.sunk}); out.n.push_back(norm3({-dx, -dy, 1}));
+            out.matter.resize(out.matter.size() + kLayers);
+            surface(p.x, p.y, hypot2(dx, dy), &out.matter[out.matter.size() - kLayers]);
+        }
+        return uint32_t(s.id);
+    };
+    for (int j = 0; j + 1 < h; ++j) for (int i = 0; i + 1 < w; ++i) for (int half = 0; half < 2; ++half) {
+        const int u[3] = {i, i + 1, half ? i : i + 1}, v[3] = {j, half ? j + 1 : j, j + 1};
+        // Rien là où les deux nappes se confondent, rien dans le rideau qui pendrait du bord d'un surplomb, rien là où le sol a
+        // plongé tout entier sous la peau. Au fond de la mer, personne ne marche dessus.
+        bool known = true, same = true, rip = false, hidden = true, drowned = true;
+        V3 q[3];
+        for (int c = 0; c < 3; ++c) {
+            const Spot& s = spots[size_t(v[c]) * size_t(w) + size_t(u[c])];
+            const V2 p = at(u[c], v[c]);
+            q[c] = {p.x, p.y, s.z};
+            known = known && s.known; same = same && s.gap <= kSame; rip = rip || s.torn;
+            hidden = hidden && s.sunk > 0.98 * kSunk; drowned = drowned && s.z < -6;
+        }
+        if (!known || same || hidden || drowned || (rip && norm3(cross3(q[1] - q[0], q[2] - q[0])).z < steep)) continue;
+        for (int c = 0; c < 3; ++c) out.idx.push_back(keep(u[c], v[c]));
+    }
+    return out;
+}
+bool World::on_skin(double x, double y) const { return !hide.v.empty() && hide.linear(x, y) > 0.5 && hangs(x, y); }
+double World::beyond(double x, double y) const {
+    double best = 1e9, d = 0, level = 0, width = 0;
+    if (river_strips_.nearest(x, y, d, level, width)) best = dmin(best, d - 0.62 * width);
+    for (const StripIndex* s : {&road_strips_, &street_strips_}) if (s->nearest(x, y, d, level, width)) best = dmin(best, d - 0.5 * width);
+    for (auto& p : pads) best = dmin(best, dist({x, y}, p.p) - (p.w > 0 ? 0.5 * hypot2(p.w, p.d) : p.r));
+    return best;
+}
+double World::curtain(double step) const { const double drop = 1.3 + 3.5 / step; return 1 / std::sqrt(1 + drop * drop); }
+double World::sunk(double x, double y) const {
+    double bottom = 0;
+    const double top = field.lift(x, y, &bottom);
+    if (top < -1e5) return 0;
+    // Au cœur d'une couche, la surface la plus proche est à une demi-épaisseur ; elle se rapproche quand le bord arrive.
+    const double past = beyond(x, y), half = clamp(0.5 * (top - bottom), 0.5, 6), core = -recipe.hull.dist({x, y, top - half}) / half;
+    const double lip = (1 - smooth(0.25, 0.70, core)) * smooth(1, 3.5, past);
+    const double skin = smooth(0.40, 0.60, hide.linear(x, y)) * smooth(2.2, 6, past + 0.9 * noise(x / 6, y / 6, s32(411)));
+    return kSunk * dmax(lip, skin);
+}
 bool World::hangs(double x, double y) const { return !low.v.empty() && base.linear(x, y) - low.linear(x, y) > 2; }
 double World::under(double x, double y) const {
     if (low.v.empty()) return height(x, y);
-    const double gap = base.cubic(x, y) - low.cubic(x, y);
-    return gap < 0.05 ? height(x, y) : low.cubic(x, y);
+    // Une route creusée plus bas que la peau du dessous l'emporte : la nappe du dessous ne la recouvre jamais.
+    const double beneath = low.cubic(x, y), top = height(x, y);
+    return base.cubic(x, y) - beneath < 0.05 ? top : dmin(top, beneath);
 }
 
 // ---------------------------------------------------------------------------------------------- zones
@@ -528,7 +688,11 @@ double World::shaped(double x, double y, bool with_roads) const {
                 if (p.r > 15 && r > 1) d += 0.15 * p.r * noise(q.x / r * 1.7 + p.p.x, q.y / r * 1.7 + p.p.y, s32(409));
             }
             if (d <= 0) level = p.z;
-            else if (d < p.blend) z = mix(p.z, z, smooth(0, p.blend, d));
+            else if (d < p.blend) {
+                // Au bord d'un surplomb, un talus trop raide pour tenir ne se verse pas : il flotterait dans le vide.
+                if (p.z - z > 1.3 * p.blend && !torn.v.empty() && torn.linear(x, y) > 0.5 && field.lift(x, y) < -1e5) continue;
+                z = mix(p.z, z, smooth(0, p.blend, d));
+            }
             lip = dmin(lip, smooth(8, 20, d));
         }
         if (level > -1e8) z = level;
@@ -542,7 +706,11 @@ double World::shaped(double x, double y, bool with_roads) const {
         z = mix(floor_z, z, smooth(half - 5, half + 2.5, r));
     }
     double wet_d = 1e9, wet_z = 0, wet_w = 0;
-    if (river_strips_.nearest(x, y, wet_d, wet_z, wet_w)) z = mix(dmin(z, wet_z - 0.35 - 0.16 * wet_w), z, smooth(0.36 * wet_w, 0.62 * wet_w + 1.5, wet_d));
+    // Un ruisseau qui passe sous un surplomb ne creuse pas la nappe d'au-dessus.
+    if (river_strips_.nearest(x, y, wet_d, wet_z, wet_w)) {
+        if (hangs(x, y) && wet_z < 0.5 * (base.linear(x, y) + low.linear(x, y))) wet_d = 1e9;
+        else z = mix(dmin(z, wet_z - 0.35 - 0.16 * wet_w), z, smooth(0.36 * wet_w, 0.62 * wet_w + 1.5, wet_d));
+    }
     double d = 0, level = 0, width = 0;
     if (with_roads && road_strips_.nearest(x, y, d, level, width)) {
         // La route entaille la berge, mais ne remblaie jamais le lit : une passerelle franchit le vide.
@@ -569,13 +737,19 @@ double World::slope(double x, double y) const {
 
 void World::stage_water() {
     ground = Grid<float>(kN, kCell);
+    const auto hung = [&](size_t k) { return !low.v.empty() && base.v[k] - low.v[k] > 2; };
     std::vector<uint8_t> sink(ground.v.size());
     for (size_t k = 0; k < ground.v.size(); ++k) {
         const V2 p = ground.node(k);
         ground.v[k] = float(shaped(p.x, p.y, false));
-        sink[k] = ground.v[k] <= 0 || rift.v[k] < kRiftHalf - 6;
     }
-    route_flow(ground, sink, s32(500), flow);
+    // L'eau suit le sol : sous un surplomb, c'est la nappe du dessous, et le Titan ne lui barre pas la route.
+    Grid<float> bed = ground;
+    for (size_t k = 0; k < bed.v.size(); ++k) {
+        if (hung(k)) bed.v[k] = low.v[k];
+        sink[k] = bed.v[k] <= 0 || rift.v[k] < kRiftHalf - 6;
+    }
+    route_flow(bed, sink, s32(500), flow);
     // Lacs : cuvettes voulues par la recette, remplies jusqu'à leur seuil.
     for (auto& b : recipe.anatomy.basins) {
         Lake l;
@@ -585,12 +759,43 @@ void World::stage_water() {
             if (keep_[k] && flow.filled[k] - ground.v[k] > 0.25f && dist(ground.node(k), b.p) < b.r * 1.5) l.area += kCell * kCell;
         if (l.area > 300) lakes.push_back(l);
     }
-    // Rivières : on descend depuis chaque source jusqu'à la mer, un lac, un gouffre ou une autre rivière.
+    // Rivières : on descend depuis chaque source jusqu'à la mer, un gouffre ou une autre rivière.
     constexpr float kSpring = 52000;
     river_d = Grid<float>(kN, kCell, float(kFar));
     river_z = Grid<float>(kN, kCell);
     river_w = Grid<float>(kN, kCell);
     std::vector<uint8_t> seen(ground.v.size(), 0), fed(ground.v.size(), 0);
+    // Pose un ruisseau le long d'une suite de nœuds, dont les `back` premiers sont sur le dos d'un volume. Il descend toujours,
+    // garde le niveau des lacs, et se glisse sous les surplombs. `pool` : longueur du bassin qu'une chute se creuse.
+    const auto lay = [&](const std::vector<V2>& line, size_t back, double z, double pool, auto&& width) {
+        River r;
+        const std::vector<V2> soft = resample(chaikin(line, 2), 5);
+        const V2 shore = back && back < line.size() ? line[back] : V2{1e9, 1e9};   // le premier point au sol
+        bool landed = !back;
+        for (size_t i = 0; i < soft.size(); ++i) {
+            const V2 p = soft[i];
+            const size_t g = ground.near(p);
+            landed = landed || dist(p, shore) < 6;
+            const bool beneath = landed && hangs(p.x, p.y);
+            double floor = beneath ? low.cubic(p.x, p.y) : ground.linear(p.x, p.y);
+            if (keep_[g]) floor = dmax(floor, double(flow.filled[g]) + 0.10);
+            z = dmin(z, dmax(floor - 0.15, -0.2));
+            if (double(i) * 5 >= pool) r.dug = dmax(r.dug, floor - z);
+            r.pts.push_back({p.x, p.y, z});
+            r.width.push_back(float(width(double(i) / double(soft.size()))));
+            r.beneath.push_back(beneath);
+        }
+        return r;
+    };
+    // Suit la pente depuis le nœud `k` jusqu'à ce qu'une autre eau ou un exutoire l'absorbe.
+    const auto follow = [&](int32_t k, std::vector<V2>& line, std::vector<float>* area) {
+        for (; k >= 0; k = flow.down[size_t(k)]) {
+            line.push_back(ground.node(size_t(k)));
+            if (area) area->push_back(flow.area[size_t(k)]);
+            if (seen[size_t(k)] || sink[size_t(k)]) break;
+            seen[size_t(k)] = 1;
+        }
+    };
     // Les cascades voulues d'abord : elles suivent un sillon de la carapace, sautent du rebord, puis descendent où l'eau descend.
     for (auto& s : recipe.hull.rim.streams) {
         const Rim& rim = recipe.hull.rim;
@@ -600,7 +805,9 @@ void World::stage_water() {
         double z = 1e9;
         for (double d = s.from; ; d = dmax(edge, d - 4)) {
             const V2 p = rim.gully(s.notch, d, rs);
-            z = dmin(z - 0.03, shaped(p.x, p.y, false) - 0.1);
+            const double floor = shaped(p.x, p.y, false);
+            z = dmin(z - 0.03, floor - 0.1);
+            r.dug = dmax(r.dug, floor - z);
             r.pts.push_back({p.x, p.y, z});
             r.width.push_back(float(s.width * mix(0.5, 1, smooth(0, 0.6, (s.from - d) / (s.from - edge)))));
             seen[ground.near(p)] = 1;
@@ -609,68 +816,75 @@ void World::stage_water() {
         Fall f;
         f.id = s.id; f.name = s.name; f.width = s.fall; f.top = r.pts.back();
         f.dir = unit_of(rim.gully(s.notch, edge - 3, rs) - rim.gully(s.notch, edge + 5, rs));
-        const V2 hit = V2{f.top.x, f.top.y} + f.dir * 7;
-        f.foot = dmax(0, shaped(hit.x, hit.y, false));
+        // L'eau quitte le bord à trois mètres par seconde. Une paroi plus raide que 50 degrés ne l'arrête pas : elle y ruisselle.
+        const double dt = 0.04;
+        double x = 0, fall_z = f.top.z, across = 3.2, down = 0;
+        const auto floor_at = [&](double d) { return dmax(0, shaped(f.top.x + f.dir.x * d, f.top.y + f.dir.y * d, false)); };
+        f.path.push_back(f.top);
+        for (;;) {
+            x += across * dt; down += 9.81 * dt; fall_z -= down * dt;
+            const double floor = floor_at(x);
+            const bool touch = x > 3 && fall_z <= floor;
+            const double steep = touch ? (floor - floor_at(x + 2)) / 2 : 9;
+            if (touch) { fall_z = floor; down = steep * across; }
+            const bool ends = steep < 1.2 || fall_z <= 0;
+            if (ends || f.path.back().z - fall_z > 4) f.path.push_back({f.top.x + f.dir.x * x, f.top.y + f.dir.y * x, fall_z});
+            if (ends) break;
+        }
+        f.foot = f.path.back().z;
         f.sea = f.foot < 0.6;
         rivers.push_back(r);
         if (!f.sea) {
-            River out;
             std::vector<V2> line;
-            for (int32_t k = int32_t(ground.near(hit)); k >= 0; k = flow.down[size_t(k)]) {
+            int32_t k = int32_t(ground.near({f.path.back().x, f.path.back().y}));
+            // L'eau tombe parfois sur l'épaule du Titan : elle en dévale le dos par la plus grande pente, jusqu'au sol.
+            while (hung(size_t(k))) {
                 line.push_back(ground.node(size_t(k)));
-                if (seen[size_t(k)] || sink[size_t(k)]) break;
-                seen[size_t(k)] = 1;
+                int32_t next = -1;
+                double best = 0;
+                const int i = int(k % kN), j = int(k / kN);
+                for (int d = 0; d < 8; ++d) if (ground.in(i + kDx[d], j + kDy[d])) {
+                    const int32_t m = int32_t((j + kDy[d]) * kN + i + kDx[d]);
+                    const double fall = (double(ground.v[size_t(k)]) - ground.v[size_t(m)]) / kDl[d];
+                    if (fall > best) { best = fall; next = m; }
+                }
+                if (next < 0) { error += "la cascade " + s.id + " tombe dans un creux du Titan\n"; break; }
+                k = next;
             }
-            double low = f.foot;
-            for (auto& p : resample(chaikin(line, 2), 5)) {
-                low = dmin(low, dmax(shaped(p.x, p.y, false) - 0.15, -0.2));
-                out.pts.push_back({p.x, p.y, low});
-                out.width.push_back(float(0.8 * s.width));
-            }
+            const size_t back = line.size();
+            follow(k, line, nullptr);
+            const River out = lay(line, back, f.foot, 40, [&](double) { return 0.8 * s.width; });
             if (out.pts.size() > 3) rivers.push_back(out);
         }
         falls.push_back(f);
     }
+    for (size_t k = 0; k < ground.v.size(); ++k) if (flow.area[k] >= kSpring && flow.down[k] >= 0) fed[size_t(flow.down[k])] = 1;
+    for (int32_t start : flow.order) {
+        if (flow.area[size_t(start)] < kSpring || fed[size_t(start)] || bed.v[size_t(start)] <= 0) continue;
+        std::vector<V2> line;
+        std::vector<float> area;
+        follow(start, line, &area);
+        if (line.size() < 14) continue;
+        rivers.push_back(lay(line, 0, 1e9, 0, [&](double t) { return clamp(1.6 + 2.1 * std::sqrt(area[size_t(t * double(area.size() - 1))] / kSpring), 2, 9); }));
+    }
+    // Sous un surplomb, le lit se creuse dans la nappe du dessous ; au-dessus, rien ne change.
+    for (auto& r : rivers) for (size_t i = 0; i < r.beneath.size(); ++i) if (r.beneath[i]) {
+        const V3 p = r.pts[i];
+        const double half = 0.5 * r.width[i];
+        const int ci = int((p.x + 2016) / kCell), cj = int((p.y + 2016) / kCell);
+        for (int j = cj - 3; j <= cj + 4; ++j) for (int q = ci - 3; q <= ci + 4; ++q) if (low.in(q, j)) {
+            const size_t m = size_t(j) * kN + size_t(q);
+            const V2 at = low.node(m);
+            if (hung(m)) low.v[m] = float(dmin(low.v[m], mix(p.z - 0.8, double(low.v[m]), smooth(half + 1, half + 7, dist(at, {p.x, p.y})))));
+        }
+    }
     for (auto& r : rivers) for (size_t i = 0; i + 1 < r.pts.size(); ++i) {
+        if (!r.beneath.empty() && r.beneath[i] && r.beneath[i + 1]) continue;
         const V3 a = r.pts[i], b = r.pts[i + 1];
         stamp_segment(river_d, {a.x, a.y}, {b.x, b.y}, 26, [&](size_t m, double t) { river_z.v[m] = float(mix(a.z, b.z, t)); river_w.v[m] = float(mix(r.width[i], r.width[i + 1], t)); });
     }
-    for (size_t k = 0; k < ground.v.size(); ++k) if (flow.area[k] >= kSpring && flow.down[k] >= 0) fed[size_t(flow.down[k])] = 1;
-    for (int32_t start : flow.order) {
-        if (flow.area[size_t(start)] < kSpring || fed[size_t(start)] || ground.v[size_t(start)] <= 0) continue;
-        std::vector<V2> line;
-        std::vector<float> area;
-        int32_t k = start;
-        while (k >= 0) {
-            line.push_back(ground.node(size_t(k)));
-            area.push_back(flow.area[size_t(k)]);
-            if (seen[size_t(k)] || sink[size_t(k)]) break;
-            seen[size_t(k)] = 1;
-            k = flow.down[size_t(k)];
-        }
-        if (line.size() < 14) continue;
-        River r;
-        const std::vector<V2> soft = resample(chaikin(line, 2), 5);
-        double z = 1e9;
-        for (size_t i = 0; i < soft.size(); ++i) {
-            const double a = area[size_t(double(i) / double(soft.size()) * double(area.size() - 1))];
-            double low = base.cubic(soft[i].x, soft[i].y);
-            low = dmin(low, ground.linear(soft[i].x, soft[i].y));
-            z = dmin(z, dmax(low - 0.15, -0.2));
-            r.pts.push_back({soft[i].x, soft[i].y, z});
-            r.width.push_back(float(clamp(1.6 + 2.1 * std::sqrt(a / kSpring), 2, 9)));
-        }
-        for (size_t i = 0; i + 1 < r.pts.size(); ++i) {
-            const V3 a = r.pts[i], b = r.pts[i + 1];
-            stamp_segment(river_d, {a.x, a.y}, {b.x, b.y}, 26, [&](size_t m, double t) {
-                river_z.v[m] = float(mix(a.z, b.z, t));
-                river_w.v[m] = float(mix(r.width[i], r.width[i + 1], t));
-            });
-        }
-        rivers.push_back(r);
-    }
     std::vector<Strip> strips;
-    for (auto& r : rivers) for (size_t i = 0; i + 1 < r.pts.size(); ++i) strips.push_back({r.pts[i], r.pts[i + 1], r.width[i], r.width[i + 1]});
+    for (auto& r : rivers) for (size_t i = 0; i + 1 < r.pts.size(); ++i) if (r.beneath.empty() || !r.beneath[i] || !r.beneath[i + 1]) strips.push_back({r.pts[i], r.pts[i + 1], r.width[i], r.width[i + 1]});
     river_strips_.build(strips, 12);
     // Humidité : rives, lacs, creux et embruns.
     wet = Grid<float>(kN, kCell);
