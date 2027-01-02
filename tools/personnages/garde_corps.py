@@ -8,7 +8,7 @@ import numpy as np
 
 from .bruits import craquelures, cretes, fbm, lisse
 from .corps import DOIGTS, CorpsRecale
-from .maillage import Contour, Maillage, Surface, SurfaceGrille, courbe, interpole, normales_sommets, unitaire
+from .maillage import Contour, Maillage, Surface, courbe, interpole, normales_sommets, unitaire
 from .organiques import (Organique, bords, extrait, lisse_laplace, oublie, pose_main, reduit, subdivise,
                          vers_blender)
 from .pieces import Plaque
