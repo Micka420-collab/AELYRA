@@ -87,7 +87,7 @@ COMMANDS = {
     "feast.fit": ("feast", "fit", "s"), "feast.light": ("feast", "light", "i"),
     "trail.claim": ("trails", "claim", "s"),
     "voice.set": ("voice", "set_voice", "bb"), "voice.mute": ("voice", "set_mute", "sb"), "voice.block": ("voice", "set_block", "sb"),
-    "voice.talk": ("voice", "talk", "s"), "voice.hush": ("voice", "hush", ""), "voice.report": ("voice", "report", "s"),
+    "voice.talk": ("voice", "talk", "s/s"), "voice.hush": ("voice", "hush", ""), "voice.report": ("voice", "report", "s"),
     "outfit.wear": ("outfits", "wear", "ss"), "outfit.remove": ("outfits", "remove", ""), "outfit.open": ("outfits", "open", "s"),
     "outfit.sew": ("outfits", "sew", "si"), "outfit.mend": ("outfits", "mend", "si"), "outfit.tier": ("evolution", "wear_tier", "s"),
     "title.wear": ("evolution", "wear_title", "o"), "look.show": ("evolution", "show", "sb"),
@@ -167,7 +167,7 @@ class Game:
         self.expeditions.firsts.guild_of = self.guilds.of.get
         self.bank.elsewhere = self.orders.gold_of
         self.tides.busy = self.cities.busy = lambda who: who in self.expeditions.inside
-        self.bank.blocked = self.barter.blocked = self.flares.blocked = self.orders.blocked = self.estates.blocked = lambda a, b: a in self.voice.blocked.get(b, ()) or b in self.voice.blocked.get(a, ())
+        self.bank.blocked = self.barter.blocked = self.flares.blocked = self.orders.blocked = self.estates.blocked = self.voice.blocks
 
     def _crossed(self, who, zone_id):
         self.expeditions.moved(who, zone_id)

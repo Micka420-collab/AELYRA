@@ -38,7 +38,7 @@ FORMES = {
 }
 FICHIER = r"(?i)(\.env(\.(local|production))?|id_(rsa|dsa|ecdsa|ed25519)|\.(pem|key|p12|pfx|ppk|kdbx|jks|keystore))$"     # son nom suffit : chiffré ou non, il n'a rien à faire ici
 # Adresses inventées, dans des essais et des exemples. Une nouvelle se prend dans 192.0.2.0/24, réservé à cet usage ; déjà poussée, elle s'ajoute ici et la relecture juge.
-EXEMPLES = {"10.0.0.2", "10.0.0.4", "10.0.0.5", "10.0.0.12", "100.64.0.10", "100.101.2.3", "192.168.1.4", "192.168.1.20", "192.168.50.10", "100.128.0.1",
+EXEMPLES = {"10.0.0.2", "10.0.0.3", "10.0.0.4", "10.0.0.5", "10.0.0.12", "100.64.0.10", "100.101.2.3", "192.168.1.4", "192.168.1.20", "192.168.50.10", "100.128.0.1",
             "fe80::1", "fd7a:115c:a1e0::1", "fd7a:115c:a1e0::10", "fd7a:115c:a1e1::10", "vm.abc.ts.net", "NOM_DE_LA_VM.exemple.ts.net"}
 LIBRES = [ipaddress.ip_network(r) for r in ("0.0.0.0/8", "127.0.0.0/8", "169.254.0.0/16", "192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24", "224.0.0.0/3", "2001:db8::/32")]
 

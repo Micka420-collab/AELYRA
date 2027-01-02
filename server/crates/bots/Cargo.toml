@@ -1,0 +1,21 @@
+[package]
+name = "aelyra-bots"
+description = "Joueurs simulés : le même chemin qu'un vrai jeu, du passeport au serveur de zone, avec la mesure de chaque attente."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+aelyra-link = { path = "../link" }
+aelyra-realmd = { path = "../realmd" }
+aelyra-wire = { path = "../wire" }
+aws-lc-rs = { version = "1.18", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
+hdrhistogram = { version = "7.6", default-features = false }
+rustls = { version = "0.23", default-features = false, features = ["std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "sync", "time"] }
+
+[lints]
+workspace = true

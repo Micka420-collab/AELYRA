@@ -58,6 +58,8 @@ Les commandes exactes de la CI sont dans [`.github/workflows`](../.github/workfl
 
 **Règles et moteurs.** [Classes et combat](production/COMBAT.md), [arbre de compétences](production/COMPETENCES.md), [élevage, domaines et guildes](production/ELEVAGE_ET_DOMAINES.md), [banque](production/BANQUE.md), [artisanat et trempe des armes](production/ARTISANAT.md), [données](production/DATA_V03.md), [jeu en C++](production/JEU_UNREAL.md), [interfaces](production/INTERFACES.md).
 
+**Voix.** [Chat vocal de proximité, de groupe et de guilde](production/VOIX.md), [ce qui est gardé et ce qui ne l'est pas](production/VOIX_VIE_PRIVEE.md).
+
 **Monnaies.** [Diamants](production/DIAMANTS.md).
 
 **Images et 3D.** [Personnages et créatures](production/PERSONNAGES.md), [chaîne 3D](production/ASSET_PIPELINE.md), [décors du quai](production/LOT-QUAI-01.md), [feuillages et façades](production/LOT-FEUILLAGES-01.md), [Asset Library](production/ASSET_LIBRARY.md), [import des fichiers binaires](PUBLICATION.md).

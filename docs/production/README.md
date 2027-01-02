@@ -14,6 +14,7 @@ Le GDD v0.1 reste intact. Ce lot propose des règles de création originales, un
 - [Modèles proxy OBJ](../../assets/prototypes/README.md)
 - [La Trame, l'arbre de compétences](COMPETENCES.md)
 - [Jeu en C++ dans Unreal](JEU_UNREAL.md)
+- [La voix : proximité, groupe et guilde](VOIX.md), et [la vie privée](VOIX_VIE_PRIVEE.md)
 - [La Maison Sauge 07](MAISON_SAUGE_07.md)
 - [Effets, gestes et sons d'attaque](EFFETS.md)
 - [Musique et ambiances](MUSIQUE.md)

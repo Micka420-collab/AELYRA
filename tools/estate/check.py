@@ -6,6 +6,7 @@ import sys
 
 from . import craft_check
 from .housing import corners, overlap, way_in
+from .voice import opened
 from .world import Refused, Rules
 
 ELEMENTS = ("sap", "stone", "frost", "fire", "storm", "echo")
@@ -208,6 +209,12 @@ def rare_problems(rules, ok):
     ok(v["default_on"] is False and v["recording"] == "never" and v["opponents"] == "both_opt_in", "la voix demande un accord et ne s’enregistre pas")
     ok(all(0 < m["full_m"] < m["range_m"] <= 40 for m in v["modes"]) and all(0 < x <= 1 for x in v["zone_mult"].values()), "portée de voix invalide")
     ok({z["risk"] for z in rules.zones.values()} <= set(v["zone_mult"]) and "safe" not in v["shout_zones"], "zone sans règle de voix")
+    ok(v["channels"] == ["near", "party", "guild"] and 1 <= v["near_min"] < v["speakers_max"] <= 12 and v["hysteresis"] >= 1 and 1 <= v["update_hz"] <= 20
+       and 0 < v["wall_mult"] < 1 and v["wall_mult"] ** 4 <= v["faintest"] < v["wall_mult"] ** 2, "réglages du relais vocal")
+    young = v["minors"]
+    ok(type(young["open_from"]) is int and young["open_from"] >= 15 and (young["below"], young["unknown"]) == ("parent", "closed"),
+       "la voix demande l’accord d’un parent avant quinze ans, et un âge inconnu la ferme")
+    ok(not opened(v) and not opened(v, young["open_from"] - 1) and opened(v, young["open_from"]) == tuple(v["channels"]), "l’âge n’ouvre pas la voix comme prévu")
 
     e = rules.economy
     works, wild, shop = e["works"], e["wild"], e["shop"]

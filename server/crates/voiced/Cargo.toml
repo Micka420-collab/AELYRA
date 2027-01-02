@@ -1,0 +1,27 @@
+[package]
+name = "aelyra-voiced"
+description = "Le relais vocal sur le réseau : paquets scellés, adresses vérifiées, lien avec le Royaume. Les règles vivent dans aelyra-voice."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+aelyra-realmd = { path = "../realmd" }
+aelyra-voice = { path = "../voice" }
+aelyra-wire = { path = "../wire" }
+aws-lc-rs = { version = "1.18", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+socket2 = "0.6"
+tokio = { version = "1", features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+rustix = { version = "1", default-features = false, features = ["process", "std"] }
+
+[dev-dependencies]
+rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs", "pem"] }
+
+[lints]
+workspace = true

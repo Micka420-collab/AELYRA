@@ -1,12 +1,28 @@
 {
   "schema_version": 1,
   "status": "proposal_not_playtested",
-  "codec_note": "Opus 24 kb/s par voix : hypothèse de budget, pas une mesure.",
+  "codec": {
+    "name": "opus",
+    "kbps": 24,
+    "slice_ms": 20,
+    "note": "Débit demandé au codec. Avec une voix de synthèse, native/voice en produit 21,7 kb/s en moyenne ; à mesurer avec de vraies voix."
+  },
   "rules": {
     "default_on": false,
     "push_to_talk": true,
     "recording": "never",
     "transcription": "opt_in_on_listener_device_only",
+    "channels": [
+      "near",
+      "party",
+      "guild"
+    ],
+    "minors": {
+      "open_from": 15,
+      "below": "parent",
+      "unknown": "closed",
+      "note": "Décision du projet, 2026-12-30. L’âge ne se règle qu’ici : le service des comptes en tire un permis, et le reste du jeu ne connaît jamais l’âge."
+    },
     "modes": [
       {
         "id": "whisper",
@@ -41,13 +57,16 @@
       "arena"
     ],
     "wall_mult": 0.35,
+    "faintest": 0.02,
     "speakers_max": 12,
+    "near_min": 4,
     "opponents": "both_opt_in",
     "new_character_level": 5,
     "report_window_s": 120,
     "reports_to_silence": 5,
     "reports_window_h": 24,
     "silence_h": 1,
+    "team_silence_max_h": 720,
     "reports_per_day": 5,
     "update_hz": 4,
     "hysteresis": 1.15,

@@ -8,7 +8,7 @@ from ..reglages import ROWS, layout, load
 
 TABS, PROFILES, CARDS = 5, 5, 3
 X, W, TOP, BODY = (124, 556, 988), 408, 202, 236              # trois colonnes de même largeur : une par page sur un téléphone tenu droit
-ROW, CARD, ACT = 40, 176, 32
+ROW, CARD, ACT = 40, 176, 29
 DIM = dict(color="#93A5A8")
 CORAL = "#FFB39E"
 
@@ -108,7 +108,7 @@ def commands():
             out += [title(group["nom"], x + 10, y, 178), image("UI/Filet").at(x, y + 26, W, 9)]
             if k == 0:
                 out += [text("Vignette", "Touche", justify="center", color=BRUME).at(x + 190, y + 6, 106, 20), text("Vignette", "Manette", justify="center", color=BRUME).at(x + 302, y + 6, 106, 20)]
-            y += 35
+            y += 33
             for _ in rows:
                 out += [text("Corps", name=f"Nom{zone}_{i:02}", shadow=True).at(x + 10, y + 2, 178, 26).states(Normal=dict(color=BRUME), Choisi=dict(color="#FFFFFF")),
                         key_cell(f"{zone}_{2 * i:02}", x + 190, y), key_cell(f"{zone}_{2 * i + 1:02}", x + 302, y)]

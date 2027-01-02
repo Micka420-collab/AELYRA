@@ -143,6 +143,11 @@ class Guilde(unittest.TestCase):
             return dice.choice(mine if dice.random() < .6 else theirs)
         self.assertGreater(self.play([one() for _ in range(260)]), 40)
 
+    def test_a_voice_at_the_end_of_its_reach(self):
+        """Presque rien vaut rien : la page cesse de montrer une voix au même pas que la règle."""
+        near = [["@Nérissane marcher", "0", "0"], ["@Ondine voice.set", "true", "false"], ["voice.set", "true", "false"], ["@Ondine voice.talk", "speech"]]
+        self.play(near + [["@Ondine marcher", str(x / 10), "0"] for x in range(95, 125)])
+
     def test_real_blows(self):
         """À la frontière, chaque coup dépend des deux choix, du temps d'arrivée, du dernier coup et des liens."""
         dice = random.Random(23)
@@ -157,6 +162,15 @@ class Guilde(unittest.TestCase):
         state = lambda p: hurt.append(sum(m["blesse"] for m in guilde.team(p.game, partie.ME)["membres"])) or guilde.view(p)
         parite.compare(self, "guilde", start + [one() for _ in range(220)] + [["guild.leave"], ["temps", 7], ["temps", 70]], state, typed=typed, setup=others)
         self.assertGreater(sum(n > 0 for n in hurt), 10)
+
+    def test_a_shout_stops_at_the_door_of_a_safe_place(self):
+        """Entendu dehors, le même cri se tait dès que la personne entre dans un lieu sûr, sans attendre sa fin."""
+        both = lambda zone: [[f"@{name} arriver", zone] for name in ("Nérissane", "Ondine")]
+        heard = []
+        state = lambda p: heard.append("c:Ondine" in dict(p.game.voice.mix(partie.ME))) or guilde.view(p)
+        parite.compare(self, "guilde", [["voice.set", "true", "true"], ["@Ondine voice.set", "true", "true"], *both("suture_border"), ["temps", 1], ["@Ondine voice.talk", "shout"], ["temps", 1], *both("orea_quay")],
+                       state, typed=typed, setup=others)
+        self.assertEqual(heard[-4:], [True, True, True, False])
 
     def test_reasons_are_the_server_s(self):
         """Chaque raison de refus de la page existe, mot pour mot, dans tools/estate."""

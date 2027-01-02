@@ -1,0 +1,16 @@
+[package]
+name = "aelyra-realm"
+description = "Le Royaume : qui est où, qui passe où, qui parle à qui. Noyau déterministe, sans réseau ni horloge."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+aelyra-voice = { path = "../voice" }
+aelyra-wire = { path = "../wire" }
+aws-lc-rs = { version = "1.18", default-features = false, features = ["aws-lc-sys", "prebuilt-nasm"] }
+serde_json = "1"
+
+[lints]
+workspace = true

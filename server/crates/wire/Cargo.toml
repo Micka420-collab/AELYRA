@@ -1,0 +1,10 @@
+[package]
+name = "aelyra-wire"
+description = "Messages entre services d'AELYRA : lecture et écriture strictes."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

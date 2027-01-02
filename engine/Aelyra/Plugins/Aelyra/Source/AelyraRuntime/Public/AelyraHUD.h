@@ -11,6 +11,7 @@ public:
 	virtual void DrawHUD() override;
 
 private:
+	void DrawVoice();
 	void Bar(float X, float Y, float Width, float Height, float Share, const FLinearColor& Color, const FString& Label);
 	void Line(const FString& Text, float X, float& Y, const FLinearColor& Color = FLinearColor::White, float Size = 1);
 };

@@ -116,7 +116,8 @@ class TransferTest(City):
 
     def test_refusals_never_reveal_a_block(self):
         texts = set()
-        self.do(B, "voice.block", A, True)
+        self.g.trails.account = lambda who: "ana" if who in (A, "c:a2") else who
+        self.do(B, "voice.block", "c:a2", True)                       # un blocage vaut pour tous les personnages du compte
         for target in (B, "c:personne", A, "g:1", "b:" + C):
             with self.assertRaises(Refused) as caught:
                 self.do(A, "bank.send", target, 10, 1, "gift")

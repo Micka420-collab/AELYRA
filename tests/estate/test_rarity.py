@@ -522,7 +522,7 @@ class VoiceTest(Rare):
         self.open(A, B)
         self.do(A, "voice.talk", "speech")
         last = 1.1
-        for x in (1, 5, 9, 13, 15.9):
+        for x in (1, 5, 9, 13, 14):
             self.v.place[B] = ("seed_fold", float(x), 0.0)
             now = self.v.gain(A, B)
             self.assertTrue(0 < now <= last, x)

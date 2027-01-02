@@ -32,6 +32,7 @@
 #include "NavigationSystem.h"
 #include "Sound/SoundBase.h"
 #include "Styling/CoreStyle.h"
+#include "Voice/AelyraVoiceSubsystem.h"
 
 THIRD_PARTY_INCLUDES_START
 #include "interface/host/host.h"
@@ -234,6 +235,7 @@ bool UAelyraEcrans::Open(FName Screen)
 	if (!Current.IsNone()) return false;                         // quelqu'un a ouvert un autre écran en apprenant cette fermeture
 	Current = Screen;
 	Body->bWalked = false;
+	if (UAelyraVoiceSubsystem* Voice = UAelyraVoiceSubsystem::Get(Now)) Voice->Cut();    // l'écran couvre le signe du micro : il ne reste pas ouvert dessous
 	if (bOwn) Reglages->Enter();
 	if (!Fill())
 	{

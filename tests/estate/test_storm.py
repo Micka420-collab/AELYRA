@@ -210,7 +210,7 @@ class StormTest(Rare):
             "outfit.wear": lambda: (outfit, any_(x["id"] for x in g.outfits.rows[outfit]["looks"]) if outfit in g.outfits.rows else "rien"), "outfit.open": lambda: (outfit,),
             "outfit.sew": lambda: ("outfit_lit_window", rng.choice((200, 200, 150))), "outfit.mend": lambda: (torn, mend(torn)), "outfit.tier": lambda: (rng.choice(g.evolution.r["plates"])["id"],),
             "title.wear": lambda: (rng.choice((None, *g.evolution.titles)),), "look.show": lambda: (rng.choice(("title", "seniority", "guild", "level")), rng.random() < .5),
-            "voice.talk": lambda: (rng.choice(("speech", "whisper", "shout")),), "voice.report": lambda: (any_(g.voice.heard.get(who, ()), mate),),
+            "voice.talk": lambda: (rng.choice(("speech", "whisper", "shout")), *rng.choice(((), ("near",), ("party",), ("guild",)))), "voice.report": lambda: (any_(g.voice.heard.get(who, ()), mate),),
         }.get(command)
         if args is None:
             letters = COMMANDS[command][2]

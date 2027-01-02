@@ -1,0 +1,12 @@
+{
+ "schema_version": 1,
+ "status": "proposal_not_playtested",
+ "notes": "Les personnages d’un compte : combien, à quel rythme, et quels noms sont gardés pour l’histoire et pour l’équipe. Le pseudo lui-même se juge dans tools/look/name.py, l’apparence dans tools/look/codec.py.",
+ "rules": {"max": 5, "created_per_day": 8, "kept_days": 7, "persistent_save": false},
+ "reserved_notes": "« words » : refusés comme mot entier, et au début ou à la fin du pseudo à partir de cinq lettres. « phrases » : refusées telles quelles. « tables » : chaque nom de ces fichiers, et chaque mot de six lettres ou plus des noms inventés de name_origins.json.",
+ "reserved": {
+  "words": ["admin", "administrateur", "administratrice", "administrator", "aelyra", "annonce", "assistance", "console", "dev", "developer", "développeur", "développeuse", "équipe", "gamemaster", "gm", "maintenance", "mj", "modo", "modérateur", "modératrice", "moderator", "modération", "null", "officiel", "officielle", "official", "root", "serveur", "server", "staff", "support", "système", "system", "team"],
+  "phrases": ["game master", "maître du jeu", "maître de jeu", "maîtresse du jeu"],
+  "tables": ["name_origins.json", "npcs.json", "titans.json", "classes.json", "factions.json", "creatures.json", "dungeons.json", "zones.json", "places.json", "mounts.json"]
+ }
+}

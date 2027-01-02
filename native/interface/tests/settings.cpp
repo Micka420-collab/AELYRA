@@ -63,11 +63,11 @@ void reach(const Case& c) {
     const std::vector<Page> pages = {
         {"profil", "images_max", {{"Profil", 5}, {"Detail", 6}, {"Ecran", 5}}},
         {"son_general", "sous_titres", {{"OptionG", 3}, {"OptionD", 3}}},
-        {"touche.avancer", "touche.parler", {{"ActeG", 28}, {"ActeD", 28}}},
+        {"touche.avancer", "touche.parler_guilde", {{"ActeG", 28}, {"ActeD", 32}}},
         {"taille_texte", "effets_secousse", {{"OptionG", 3}, {"OptionD", 3}}},
         {"langue", "effets_allies", {{"OptionG", 3}, {"OptionD", 3}}}};
     Host h(c, "reference");
-    h.live["images_max"] = "60"; h.live["sous_titres"] = "non"; h.live["touche.parler"] = "M"; h.live["sous_titres_grands"] = "oui"; h.live["aide_touches"] = "non"; h.live["effets_secousse"] = "50"; h.live["effets_allies"] = "discrets";
+    h.live["images_max"] = "60"; h.live["sous_titres"] = "non"; h.live["touche.parler_guilde"] = "M"; h.live["sous_titres_grands"] = "oui"; h.live["aide_touches"] = "non"; h.live["effets_secousse"] = "50"; h.live["effets_allies"] = "discrets";
     h.s.values(h.live);
     h.s.refresh();
     const Values before = h.live;
@@ -294,6 +294,8 @@ void keys(const Case& c) {
     check(h.kept["touche.sauter"] == "J" && h.kept["touche.journal"] == "K", "les deux actions échangent leurs touches");
 
     // Sans touche à donner en échange, l'autre action perd la sienne, et la question part de « Annuler ».
+    h.kept["touche.parler"] = "";
+    h.s.values(h.kept);
     h.show("touche.parler");
     check(text(h.s, "Fiche_Alerte").find("Aucune touche") != std::string::npos, "une action sans touche le dit");
     h.act(Act::Accept);
@@ -459,7 +461,7 @@ void refusals(const Case& c) {
 
 void settings(const Case& c) {
     check(c.pool("Profil") == Settings::kProfiles && c.pool("Detail") == Settings::kDetail && c.pool("Ecran") == Settings::kScreen && c.pool("OptionG") == Settings::kCards && c.pool("OptionD") == Settings::kCards
-              && c.pool("ActeG") == Settings::kActs * 2 && c.pool("ActeD") == Settings::kActs * 2 && c.pool("Onglet") == Settings::kTabs,
+              && c.pool("ActeG") == Settings::kActs * 2 && c.pool("ActeD") == Settings::kMoreActs * 2 && c.pool("Onglet") == Settings::kTabs,
           "réglages : mêmes nombres de cases dans la fiche et le C++");
     reach(c);
     profiles(c);
