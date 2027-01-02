@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .journee import DEBUT, DT, JOUR, Acte, Journee, ecart
+from .portees import PAS, Portees
 
 # un geste qui n'est pas encore fabriqué est remplacé par son plus proche parent
 SECOURS = {"s_assoit": None, "se_leve": None, "ramasse": None, "depose": None, "louche": "attend", "tape_mains": "attend_b", "flute": "attend_b", "violon": "assis", "luth": "attend", "cadre": "attend_b", "caisse": "attend",
@@ -20,6 +21,10 @@ SECOURS = {"s_assoit": None, "se_leve": None, "ramasse": None, "depose": None, "
 REPOS = ["attend", "attend_b", "calme", "hanches", "bras_croises", "mains_dos"]
 PARLE = {"parle": 5, "explique": 2, "raconte": 2, "mime": 1}
 ASSIS = ("assis", "assis_songe", "assis_boit", "assis_parle", "assis_ramende")
+# ce qu'on fait à la place d'un geste trop ample pour la place qu'on a ; le premier qui ne touche personne est pris
+CALME = {**{g: ("ecoute", "hanches", "calme", "mains_dos") for g in ("parle", "explique", "raconte", "mime", "rit", "montre", "s_etire", "salue", "salue_b", "leve_tete", "tape_mains", "gambade", "sautille")},
+         **{g: ("hanches", "mains_dos", "bras_croises", "calme", "ecoute") for g in ("attend", "attend_b", "ecoute", "hanches", "bras_croises", "mains_dos", "calme")},
+         "vieux": ("calme", "mains_dos", "hanches"), "parle_assis": ("assis",), "assis_songe": ("assis", "assis_parle"), "assis_parle": ("assis_parle", "assis"), "assis_boit": ("assis",), "assis": ("assis",)}
 
 
 @dataclass
@@ -111,7 +116,110 @@ class Gestuelle:
         for i, L in enumerate(self.jeux):
             for j in L:
                 self._nettoie(i, j)
+        self.contacts = self._ecarte_les_bras()
         return self
+
+    # ---- la place qu'il faut à chaque geste
+    def _ecarte_les_bras(self, tours=10, marge=0.03):
+        """Aucun bras n'entre dans le voisin : de deux gestes trop proches, le plus ample cède la place à un plus calme.
+
+        Renvoie ce qui reste serré : (heure, qui, qui, geste, geste, mètres en trop)."""
+        pt, n = Portees(), len(self.gens)
+        T = np.arange(DEBUT, DEBUT + JOUR, PAS)
+        pos = self.J.pos[np.minimum(np.rint((T - DEBUT) / DT).astype(int), self.J.N - 1), :n]
+        cap = np.full((len(T), n), np.nan)
+        lignes, seg = np.full((len(T), n), -1), np.full((len(T), n), -1)
+        taille, liste = np.array([p.taille for p in self.gens]), []
+
+        def rangee(i, nom, allure, depart, t):
+            m = self.J.mes[self.gens[i].carrure][nom]
+            return pt.rangees(self.gens[i].carrure, nom, depart * m["duree"] + (t - t[0] if len(t) else t) * allure, m["boucle"])
+
+        for i, L in enumerate(self.jeux):
+            for j in L:
+                a = j.acte
+                k0, k1 = np.searchsorted(T, [a.t0, a.t1])
+                if a.quoi == "marche":
+                    M = a.trace
+                    cap[k0:k1, i] = np.degrees(np.interp(T[k0:k1], M[:, 0], np.unwrap(np.radians(M[:, 3]))))
+                else:
+                    cap[k0:k1, i] = a.place.cap
+                for g, (t, nom, allure, depart) in enumerate(j.gestes):
+                    q0, q1 = np.searchsorted(T, [t, j.gestes[g + 1][0] if g + 1 < len(j.gestes) else a.t1])
+                    if q1 > q0:
+                        lignes[q0:q1, i], seg[q0:q1, i] = rangee(i, nom, allure, depart, T[q0:q1]), len(liste)
+                        liste.append((i, j, g, q0, q1))
+        K, A, B = [], [], []
+        for i in range(n):
+            for j in range(i + 1, n):
+                k = np.flatnonzero((np.hypot(pos[:, i, 0] - pos[:, j, 0], pos[:, i, 1] - pos[:, j, 1]) < 2.4) & (lignes[:, i] >= 0) & (lignes[:, j] >= 0))
+                K.append(k), A.append(np.full(len(k), i)), B.append(np.full(len(k), j))
+        if not K or not sum(map(len, K)):
+            return []
+        K, A, B = map(np.concatenate, (K, A, B))
+        v = pos[K, B] - pos[K, A]
+        d, th = np.hypot(v[:, 0], v[:, 1]), np.degrees(np.arctan2(v[:, 1], v[:, 0]))
+        va, vb = th - cap[K, A], th + 180 - cap[K, B]
+        ordre = np.argsort(K, kind="stable")
+        K, A, B, d, va, vb = (x[ordre] for x in (K, A, B, d, va, vb))
+        debuts = np.searchsorted(K, np.arange(len(T) + 1))
+
+        def serre(z):
+            """Mètres en trop pour ces rencontres, et la portée de chacun."""
+            ra, rb = pt.vers(lignes[K[z], A[z]], va[z]) * taille[A[z]], pt.vers(lignes[K[z], B[z]], vb[z]) * taille[B[z]]
+            return ra + rb + marge - d[z], ra, rb
+
+        tout, fige = np.arange(len(K)), set()
+        for _ in range(tours):
+            e, ra, rb = serre(tout)
+            z = np.flatnonzero(e > 0)
+            pire = {}
+            for q in z[np.argsort(-e[z])]:
+                paire = [(ra[q], A[q]), (rb[q], B[q])]
+                for _, i in sorted(paire, key=lambda x: (-x[0], x[1])):           # le plus ample d'abord
+                    s = int(seg[K[q], i])
+                    _, j, g, _, _ = liste[s]
+                    if s not in fige and j.gestes[g][1] in CALME:
+                        pire.setdefault(s, float(e[q]))
+                        break
+            if not pire:
+                break
+            for s in sorted(pire, key=lambda s: (-pire[s], s)):
+                i, j, g, q0, q1 = liste[s]
+                t, nom, allure, depart = j.gestes[g]
+                z = np.arange(debuts[q0], debuts[q1])
+                z = z[(A[z] == i) | (B[z] == i)]
+                avant = lignes[q0:q1, i].copy()
+                mieux, choix = float(np.clip(serre(z)[0], 0, None).sum()), None
+                if mieux <= 0:
+                    continue
+                for c in CALME[nom]:
+                    c = self._nom(i, c)
+                    if c is None or (self.gens[i].carrure, c) not in pt:
+                        continue
+                    for dep in (0.0, 0.35, 0.7):
+                        lignes[q0:q1, i] = rangee(i, c, 1.0, dep, T[q0:q1])
+                        x = float(np.clip(serre(z)[0], 0, None).sum())
+                        if x < mieux - 1e-6:
+                            mieux, choix = x, (t, c, 1.0, dep)
+                        if mieux <= 0:
+                            break
+                    if mieux <= 0:
+                        break
+                if choix is None:
+                    lignes[q0:q1, i] = avant
+                    fige.add(s)
+                else:
+                    j.gestes[g] = choix
+                    lignes[q0:q1, i] = rangee(i, *choix[1:], T[q0:q1])
+        e, _, _ = serre(tout)
+        reste = {}
+        for q in np.flatnonzero(e > 0):
+            c = (int(seg[K[q], A[q]]), int(seg[K[q], B[q]]))
+            if e[q] > reste.get(c, (0,))[0]:
+                reste[c] = (float(e[q]), float(T[K[q]]))
+        nom = lambda s: liste[s][1].gestes[liste[s][2]][1]
+        return sorted(((round(t, 1), self.gens[liste[a][0]].id, self.gens[liste[b][0]].id, nom(a), nom(b), round(x, 2)) for (a, b), (x, t) in reste.items()), key=lambda r: -r[-1])
 
     def _nettoie(self, i, j: Jeu):
         """Rien avant ni après l'acte, aucun geste avorté, et jamais quelqu'un de figé au bout d'un geste qui ne boucle pas."""

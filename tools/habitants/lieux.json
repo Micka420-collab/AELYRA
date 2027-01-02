@@ -15,16 +15,16 @@
     "derriere": {"places": [[-149.0, -15.2, 90], [-160.8, -13.4, 90]], "dit": "à l'abri des boutiques, pour la nuit"}
   },
   "etals": {
-    "maree": {"ancre": "Vigie_Salines0", "tient": [-147.6, -3.1, 90], "clients": [[-148.7, -0.95, -90], [-146.6, -1.1, -90]], "ouvre": [6.0, 21.5]},
-    "etoffes": {"ancre": "Vigie_Salines1", "tient": [-157.9, -4.3, 90], "clients": [[-159.3, -1.75, -90], [-156.9, -1.75, -90]], "ouvre": [7.0, 20.5]},
-    "beignets": {"ancre": "Vigie_Salines2", "tient": [-166.7, -3.4, 90], "clients": [[-167.8, -1.35, -90], [-165.8, -1.35, -90]], "ouvre": [8.0, 24.0]},
-    "lanternes": {"ancre": "Vigie_Salines3", "tient": [-175.0, -5.0, 90], "clients": [[-176.0, -2.75, -90], [-174.2, -2.75, -90]], "ouvre": [9.0, 18.0]}
+    "maree": {"ancre": "Vigie_Salines0", "tient": [-147.6, -3.3, 88], "clients": [[-147.9, -1.2, -90], [-146.4, -1.2, -90]], "ouvre": [6.0, 21.5]},
+    "etoffes": {"ancre": "Vigie_Salines1", "tient": [-158.9, -4.6, 98], "clients": [[-160.2, -2.15, -85], [-158.6, -2.25, -85]], "ouvre": [7.0, 20.5]},
+    "beignets": {"ancre": "Vigie_Salines2", "tient": [-166.0, -3.6, 90], "clients": [[-166.35, -1.3, -90], [-165.05, -1.3, -95]], "ouvre": [8.0, 24.0]},
+    "lanternes": {"ancre": "Vigie_Salines3", "tient": [-175.5, -5.1, 96], "clients": [[-176.0, -2.75, -90], [-174.2, -2.75, -90]], "ouvre": [9.0, 18.0]}
   },
   "cercles": {
-    "parvis_ouest": {"ancre": "BanqueDesMarees", "centre": [-142.9, 5.3], "rayon": 0.80, "places": 4},
-    "parvis_est": {"ancre": "BanqueDesMarees", "centre": [-134.9, 5.6], "rayon": 0.78, "places": 3},
-    "puits": {"ancre": "JardinRive_Margelle", "centre": [-154.0, 7.4], "rayon": 0.78, "places": 3},
-    "sauge": {"ancre": "MaisonSauge", "centre": [-127.2, 6.6], "rayon": 0.80, "places": 4},
+    "parvis_ouest": {"ancre": "BanqueDesMarees", "centre": [-144.1, 7.35], "rayon": 0.80, "places": 4},
+    "parvis_est": {"ancre": "BanqueDesMarees", "centre": [-130.6, 4.35], "rayon": 0.78, "places": 3},
+    "puits": {"ancre": "JardinRive_Margelle", "centre": [-152.6, 8.75], "rayon": 0.78, "places": 3},
+    "sauge": {"ancre": "MaisonSauge", "centre": [-126.2, 6.3], "rayon": 0.80, "places": 4},
     "pont_milieu": {"centre": [-139.6, -6.4], "rayon": 0.82, "places": 4},
     "pont_ouest": {"centre": [-161.4, -9.4], "rayon": 0.80, "places": 4},
     "pont_est": {"centre": [-138.4, -1.1], "rayon": 0.80, "places": 4},
@@ -37,41 +37,47 @@
   },
   "sieges": {
     "margelle": {"ancre": "JardinRive_Margelle", "hauteur": 62, "places": [[-157.0, 7.62, -90], [-155.95, 8.3, -18]]},
-    "banc_parvis": {"ancre": "BanqueDesMarees", "hauteur": 44, "places": [[-135.6, 6.9, -90], [-134.8, 6.9, -90]], "objet": "SM_Hab_Banc"},
+    "banc_parvis": {"ancre": "BanqueDesMarees", "hauteur": 44, "places": [[-135.1, 8.4, -90], [-134.3, 8.4, -90]], "objet": "SM_Hab_Banc"},
     "banc_mer": {"hauteur": 44, "places": [[-143.4, -14.9, -90], [-142.6, -14.9, -90]], "objet": "SM_Hab_Banc"},
     "tabouret_pecheur": {"hauteur": 44, "places": [[-164.0, -12.9, -60]], "objet": "SM_Hab_Tabouret"},
-    "tabouret_registre": {"ancre": "BanqueDesMarees", "hauteur": 44, "places": [[-140.6, 6.2, -90]], "objet": "SM_Hab_Tabouret"},
+    "tabouret_registre": {"ancre": "BanqueDesMarees", "hauteur": 44, "places": [[-140.45, 5.6, -70]], "objet": "SM_Hab_Tabouret"},
     "tabouret_violon": {"hauteur": 44, "places": [[-128.5, -8.4, 180]], "objet": "SM_Hab_Tabouret"}
   },
   "postes": {
     "registre": {"ancre": "BanqueDesMarees", "places": [[-139.5, 5.9, -90]]},
     "registre_demande": {"ancre": "BanqueDesMarees", "places": [[-139.5, 4.35, 90], [-138.5, 4.45, 100]]},
-    "garde_gauche": {"ancre": "BanqueDesMarees", "places": [[-141.6, 6.6, -90]]},
-    "garde_droite": {"ancre": "BanqueDesMarees", "places": [[-137.0, 6.6, -90]]},
+    "garde_gauche": {"ancre": "BanqueDesMarees", "places": [[-140.42, 6.7, -90]]},
+    "garde_droite": {"ancre": "BanqueDesMarees", "places": [[-137.68, 6.7, -90]]},
     "marmite": {"places": [[-146.5, -11.0, 90]]},
     "comptoir_chope": {"places": [[-122.6, -9.0, 180]]},
     "comptoir_client": {"places": [[-124.1, -9.0, 0], [-124.0, -10.1, 20]]},
-    "voile": {"places": [[-151.6, -11.9, 60]]},
-    "phare": {"ancre": "Vigie_MaisonDuPhare0", "places": [[-168.9, 0.0, 0], [-169.6, -1.0, 20], [-168.6, 1.2, -25]]},
+    "voile": {"places": [[-164.7, -7.3, 40]]},
+    "phare": {"ancre": "Vigie_MaisonDuPhare0", "places": [[-170.9, 2.75, 5], [-168.8, 4.1, -40], [-168.15, 2.95, -12]]},
     "quart": {"places": [[-131.0, -14.2, -140], [-133.0, -13.9, -60]]},
-    "cordages": {"places": [[-126.9, -14.1, -100], [-134.8, -11.2, 150], [-163.2, -14.3, -70]]},
-    "jardin": {"ancre": "JardinRive_Margelle", "places": [[-154.9, 8.4, 130], [-158.6, 6.4, 60]]},
+    "cordages": {"places": [[-125.6, -13.15, 90], [-136.2, -14.2, -80], [-163.2, -14.3, -70]]},
+    "jardin": {"places": [[-145.5, 6.25, -85], [-150.6, 5.6, -95], [-134.2, -13.05, 90]]},
     "musique_flute": {"places": [[-128.5, -4.9, 180]]},
     "musique_luth": {"places": [[-128.5, -3.7, 180]]},
     "musique_cadre": {"places": [[-128.5, -6.1, 180]]},
     "musique_caisse": {"places": [[-128.5, -7.25, 180]]},
-    "vitrine": {"places": [[-150.2, 8.9, 90], [-161.0, 8.7, 90], [-131.2, 8.9, 90], [-124.2, 8.9, 90], [-154.9, -10.5, -90], [-140.0, -10.0, -90]]},
-    "flanerie": {"places": [[-143.0, -3.4, 120], [-153.2, -8.2, 20], [-171.0, -7.8, -30], [-160.4, -7.7, -60], [-137.0, -3.6, 30], [-146.0, 4.9, -70], [-128.6, 3.9, 200], [-123.9, 4.4, 180], [-133.0, 0.1, 150], [-138.2, -12.9, -60]]}
+    "vitrine": {"places": [[-152.9, 10.35, 85], [-161.0, 8.7, 90], [-131.2, 8.9, 90], [-124.2, 8.9, 90], [-154.9, -10.5, -90], [-140.0, -10.0, -90]]},
+    "flanerie": {"places": [[-143.0, -3.4, 120], [-153.2, -8.2, 20], [-171.0, -7.8, -30], [-160.4, -7.7, -60], [-137.0, -3.6, 30], [-147.9, 5.5, -50], [-127.7, 3.9, 200], [-123.9, 4.4, 180], [-133.0, 0.1, 150], [-136.9, -13.7, -50]]}
   },
-  "pistes": {"places": [[[-132.6, -6.9, 10], [-131.45, -6.7, 190]], [[-132.5, -4.0, -35], [-131.55, -4.65, 145]], [[-132.9, -9.3, 30], [-131.9, -8.7, 210]]]},
+  "meubles": {
+    "dit": "Ce que les habitants apportent et ce que le fil des décors a annoncé : [x, y, cap, longueur, largeur], en mètres. Rien de tout cela n'est dans le relevé.",
+    "a_nous": {"banc_parvis": [-134.7, 8.4, 0, 1.5, 0.38], "banc_mer": [-143.0, -14.9, 0, 1.5, 0.38], "tabouret_pecheur": [-164.0, -12.9, 0, 0.36, 0.36], "tabouret_registre": [-140.45, 5.6, 0, 0.36, 0.36],
+      "tabouret_violon": [-128.5, -8.4, 0, 0.36, 0.36], "registre": [-139.5, 5.2, 0, 1.2, 0.55], "marmite": [-146.5, -10.3, 0, 0.7, 0.7]},
+    "annonces": {"treuil": [-127.5, -10.6, -18, 2.0, 1.9], "bitte": [-130.0, -12.5, 0, 0.9, 0.9], "nasse": [-129.05, -9.05, 0, 0.72, 0.72], "glene_en_tas": [-125.6, -12.15, 0, 0.75, 0.6], "glene_a_plat": [-126.2, -9.25, 0, 1.0, 0.6]}
+  },
+  "pistes": {"places": [[[-132.87, -6.95, 10], [-131.13, -6.65, 190]], [[-132.74, -3.84, -35], [-131.31, -4.82, 145]], [[-133.15, -9.45, 30], [-131.65, -8.55, 210]]]},
   "arcs": {
-    "musique": {"centre": [-128.5, -6.0], "rangs": [[5.9, 133, 226], [6.9, 138, 222], [3.0, 100, 122]], "pas": 0.95}
+    "musique": {"centre": [-128.5, -6.0], "rangs": [[5.9, 133, 215], [6.9, 138, 211], [3.0, 100, 122]], "pas": 0.95}
   },
   "piles": {
-    "treuil": {"places": [[-131.4, -11.6, -40], [-130.9, -10.5, -20]], "reserve": [[-129.9, -12.3], [-129.0, -11.6]], "hauteur": 3},
+    "treuil": {"places": [[-130.85, -10.95, 0], [-130.85, -10.1, 0]], "reserve": [[-130.05, -10.95], [-130.05, -10.1]], "hauteur": 3},
     "maree": {"ancre": "Vigie_Salines0", "places": [[-151.2, -6.2, 75]], "reserve": [[-151.1, -5.2]], "hauteur": 2},
-    "etoffes": {"ancre": "Vigie_Salines1", "places": [[-155.1, -7.0, 110]], "reserve": [[-155.4, -6.1]], "hauteur": 2},
-    "beignets": {"ancre": "Vigie_Salines2", "places": [[-164.2, -6.4, 100]], "reserve": [[-164.35, -5.5]], "hauteur": 2},
+    "etoffes": {"ancre": "Vigie_Salines1", "places": [[-157.2, -8.5, 90]], "reserve": [[-157.2, -7.7]], "hauteur": 2},
+    "beignets": {"ancre": "Vigie_Salines2", "places": [[-165.5, -6.65, 90]], "reserve": [[-165.5, -5.85]], "hauteur": 2},
     "boulanger": {"ancre": "Boutique_Boulanger", "places": [[-152.3, -9.7, -110]], "reserve": [[-152.6, -10.6]], "hauteur": 2},
     "chope": {"places": [[-124.5, -12.2, -20]], "reserve": [[-123.6, -12.5]], "hauteur": 2}
   },
@@ -79,8 +85,8 @@
     "soupe": {"places": [[-146.5, -9.35, -90], [-145.95, -8.68, -128], [-145.28, -8.14, -140], [-144.58, -7.66, -146], [-143.84, -7.24, -150], [-143.08, -6.86, -153]], "sert": 11.0}
   },
   "rondes": {
-    "quai": [[-170.5, -8.6], [-161.5, -11.8], [-150.0, -7.0], [-137.0, -9.0], [-127.0, -12.4], [-133.6, 4.2]],
-    "lanternes": [[-166.9, 0.9], [-159.8, 0.9], [-152.6, 0.9], [-146.5, 4.9], [-130.0, 3.9], [-124.6, -2.6]]
+    "quai": [[-170.5, -8.6], [-161.5, -11.8], [-150.0, -7.0], [-137.0, -9.0], [-127.0, -12.4], [-131.6, 3.6]],
+    "lanternes": [[-166.9, 0.9], [-158.9, 3.6], [-152.6, 0.9], [-146.5, 4.9], [-130.0, 3.9], [-124.6, -2.6]]
   },
-  "cour_de_jeu": [[-142.6, -5.2], [-135.4, -3.6], [-133.2, -10.4], [-138.4, -12.6], [-147.2, -7.4], [-152.8, -7.3], [-160.0, -11.2], [-169.0, -10.4], [-163.4, -7.6], [-136.6, -7.4]]
+  "cour_de_jeu": [[-142.6, -5.2], [-135.4, -3.6], [-133.6, -9.3], [-136.9, -12.9], [-147.2, -7.4], [-152.8, -7.3], [-160.0, -11.2], [-169.0, -10.4], [-163.4, -7.6], [-136.6, -7.4]]
 }

@@ -29,6 +29,7 @@ MARGE = 130.0                           # au-delà de minuit passé, de quoi fin
 ASSEOIR = 0.9                           # le temps de s'asseoir ou de se lever
 MUSIQUE = ((11.95, 12.85), (15.05, 16.45), (19.97, 24.0))
 AISE = 0.05                              # ce qu'on laisse en plus entre deux épaules qui se croisent
+AMPLE = {"danser": 0.40, "conte": 0.10, "causer": 0.06}   # en mètres : on passe plus au large de qui danse, mime ou raconte
 ACCUEIL = (700.0, 790.0, 2.7)           # à midi, le héros apparaît au milieu de la rue : personne ne s'y tient
 
 
@@ -83,7 +84,7 @@ def _avance(P, cap0, cap1, v, dt):
 
 
 @njit(cache=True)
-def _premier(Q, x, y, seuil, marge, passe):
+def _premier(Q, ampleur, x, y, seuil, marge, passe):
     """La première image où quelqu'un s'approche trop du marcheur, et qui. Entre deux images chacun avance tout droit :
     un enfant qui court fait un demi-mètre, et l'on se toucherait sans qu'aucune image ne le dise."""
     for k in range(len(x)):
@@ -101,7 +102,7 @@ def _premier(Q, x, y, seuil, marge, passe):
                     s = -(ax * bx + ay * by) / n
                     if 0 < s < 1:
                         d = min(d, (ax + s * bx) ** 2 + (ay + s * by) ** 2)
-            if d < (seuil[q] + marge[k]) ** 2:
+            if d < (seuil[q] + ampleur[k, q] + marge[k]) ** 2:
                 return k, q
     return -1, -1
 
@@ -196,6 +197,8 @@ class Lieux:
         self.pistes = [[Place(*q, f"piste:{k}", j) for j, q in enumerate(p)] for k, p in enumerate(d["pistes"]["places"])]
         self.sorties = {n: [Place(*p, f"sortie:{n}", k) for k, p in enumerate(e["places"])] for n, e in d["sorties"].items()}
         self.rondes = d["rondes"]
+        m = d.get("meubles", {})
+        self.meubles = [tuple(v) for g in ("a_nous", "annonces") for v in m.get(g, {}).values()]
         self.cour = [tuple(p) for p in d["cour_de_jeu"]]
         a = d["arcs"]["musique"]
         self.arc = []
@@ -218,11 +221,11 @@ class Lieux:
 
 class Journee:
     def __init__(self, terrain: Terrain, ids=None, graine=1301, lieux=None, programmes=None, fiches=None, mesures=None):
-        self.terrain = terrain
         self.hasard = random.Random(graine)
         self.prog = programmes or charge("programmes.json")
         self.mes = mesures or charge("mesures_gestes.json")
         self.lieux = Lieux(lieux or charge("lieux.json"), getattr(terrain, "objets", None))
+        self.terrain = terrain.encombre(self.lieux.meubles)
         H = {h["id"]: h for h in (fiches or charge("habitants.json"))["habitants"]}
         ids = [i for i in self.prog["profils"]["rang"] if ids is None or i in ids]
         self.gens = [self._personne(k, H[i]) for k, i in enumerate(ids)]
@@ -230,6 +233,7 @@ class Journee:
         self.rang = {p.id: k for k, p in enumerate(self.gens)}
         self.N = int((JOUR + MARGE) / DT) + 1
         self.pos = np.full((self.N, self.n + 1, 2), np.nan)     # la dernière colonne est le héros qui arrive
+        self.ampleur = np.zeros((self.N, self.n + 1), np.float32)   # la place que prennent les bras de qui danse, en plus de ses épaules
         self.rayons = np.array([p.rayon for p in self.gens] + [ACCUEIL[2]])
         hx, hy = self.lieux.d["depart_du_heros"]["pos"]
         self.pos[self._k(ACCUEIL[0]):self._k(ACCUEIL[1]), self.n] = hx, hy
@@ -283,7 +287,7 @@ class Journee:
             return None
         passe = np.zeros(self.n + 1, bool)
         passe[[i, *sauf]] = True
-        k, _ = _premier(self.pos[k0:k1], np.full(n, float(x)), np.full(n, float(y)), self.rayons + self.gens[i].rayon, np.full(n, float(marge)), passe)
+        k, _ = _premier(self.pos[k0:k1], self.ampleur[k0:k1], np.full(n, float(x)), np.full(n, float(y)), self.rayons + self.gens[i].rayon, np.full(n, float(marge)), passe)
         return None if k < 0 else DEBUT + (k0 + k) * DT
 
     def _heurt(self, i, t, M, sauf=(), large=0.0):
@@ -294,8 +298,8 @@ class Journee:
         passe = np.zeros(self.n + 1, bool)
         passe[[i, *sauf]] = True
         bout = np.minimum(np.arange(len(x)), np.arange(len(x))[::-1]) * DT       # en chemin, une main de plus ; au départ et à l'arrivée, l'épaule suffit
-        k, q = _premier(self.pos[k0:k1 + 1], x, y, self.rayons + self.gens[i].rayon, np.maximum(large, AISE * np.clip(bout - 0.5, 0, 1)), passe)
-        return None if k < 0 else (float(self.pos[k0 + k, q, 0]), float(self.pos[k0 + k, q, 1]), q)
+        k, q = _premier(self.pos[k0:k1 + 1], self.ampleur[k0:k1 + 1], x, y, self.rayons + self.gens[i].rayon, np.maximum(large, AISE * np.clip(bout - 0.5, 0, 1)), passe)
+        return None if k < 0 else (float(self.pos[k0 + k, q, 0]), float(self.pos[k0 + k, q, 1]), q, float(self.ampleur[k0 + k, q]))
 
     def _tranquille(self, i, t1, sauf=()):
         """Personne ne traversera la place occupée d'ici à t1."""
@@ -316,7 +320,7 @@ class Journee:
                 continue
             c = c[la]
             if np.ptp(c[:, 0]) < 0.05 and np.ptp(c[:, 1]) < 0.05:
-                r.append((c[0, 0], c[0, 1], self.rayons[q] + self.gens[i].rayon + 0.05))
+                r.append((c[0, 0], c[0, 1], self.rayons[q] + float(self.ampleur[k0:k1, q].max()) + self.gens[i].rayon + 0.05))
         return r
 
     # ---- aller quelque part
@@ -370,7 +374,7 @@ class Journee:
                 h = self._heurt(i, t0, M, sauf, large)
                 if h is None:
                     return t0, M
-                murs.append((h[0], h[1], self.rayons[h[2]] + p.rayon + 0.12, math.inf if math.hypot(h[0] - p.x, h[1] - p.y) > 0.8 else 4.0))
+                murs.append((h[0], h[1], self.rayons[h[2]] + h[3] + p.rayon + 0.12, math.inf if math.hypot(h[0] - p.x, h[1] - p.y) > 0.8 else 4.0))
         return None
 
     def _entre(self, i, t):
@@ -418,6 +422,8 @@ class Journee:
         p.hors = False
         p.x, p.y, p.cap, p.place = px, py, place.cap, place
         self._tient(i, arrivee, px, py)
+        self.ampleur[self._k(arrivee):, i] = 0.0
+        self.ampleur[self._k(arrivee):self._k(fin), i] = AMPLE.get(envie, 0.0)
         self.actes[i].append(Acte("reste", arrivee, fin, place, None, envie, groupe, role, objet=objet_la))
         p.libre = fin
         p.derniere = envie
@@ -430,16 +436,18 @@ class Journee:
 
     def _prolonge(self, i, t1):
         """Repousse la fin du séjour en cours."""
-        self.actes[i][-1].t1 = t1
-        self.gens[i].libre = t1
+        a = self.actes[i][-1]
+        a.t1 = self.gens[i].libre = t1
+        self.ampleur[self._k(a.t0):, i] = 0.0
+        self.ampleur[self._k(a.t0):self._k(t1), i] = AMPLE.get(a.envie, 0.0)
 
     # ---- se souvenir, pour défaire ce qui n'aboutit pas
     def _photo(self, L):
-        return [(j, self.pos[:, j].copy(), {k: v for k, v in self.gens[j].__dict__.items() if k != "ronde"}, dict(self.gens[j].ronde), len(self.actes[j]), self.actes[j][-1].t1 if self.actes[j] else None) for j in L]
+        return [(j, self.pos[:, j].copy(), self.ampleur[:, j].copy(), {k: v for k, v in self.gens[j].__dict__.items() if k != "ronde"}, dict(self.gens[j].ronde), len(self.actes[j]), self.actes[j][-1].t1 if self.actes[j] else None) for j in L]
 
     def _defait(self, photo):
-        for j, q, d, r, m, t1 in photo:
-            self.pos[:, j] = q
+        for j, q, a, d, r, m, t1 in photo:
+            self.pos[:, j], self.ampleur[:, j] = q, a
             self.gens[j].__dict__.update(d)
             self.gens[j].ronde = r
             del self.actes[j][m:]
@@ -841,7 +849,7 @@ class Journee:
             W, t0 = _avance(np.ascontiguousarray(Q), q.cap, cap, v, FIN), t + 0.95 * k
             h = self._heurt(j, t0, W, M, 0.04)
             if h is not None:
-                return h[0], h[1], self.rayons[h[2]] + q.rayon + 0.25
+                return h[0], h[1], self.rayons[h[2]] + h[3] + q.rayon + 0.25
             R.append((j, t0, W))
         return R
 

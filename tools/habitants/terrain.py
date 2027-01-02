@@ -19,7 +19,11 @@ GENE = 0.45                     # en deçà de cette distance d'un mur, on s'éc
 DEBOUT = 0.62                   # entre les centres de deux personnes : épaules et un peu d'air
 TRONC = 0.40
 # ce que la boîte d'un acteur ne dit pas : on passe sous une arche, un érable ou un auvent
-ARBRES = ("Jardins_Sapin", "Passage_Erable", "Sylve_")
+ARBRES = ("Passage_Erable", "Sylve_")
+SAPINS = ("Jardins_Sapin",)     # leurs branches descendent jusqu'au sol : tout le rond est pris
+PARTENT = ("Emprise_", "Veille_")  # les deux gardes d'avant : nos habitants prennent leur place
+FLEURS = ("Jardins_Lavande",)   # on ne se tient pas debout dans un massif
+RUE = 0.34                      # en mètres : plus haut que ça au-dessus de la rue, c'est le dessus d'un meuble, pas un sol
 ARCHES = ("Passage_Arc",)
 SANS_CORPS = ("Passage_Petales", "Passage_Pierres", "Guirlande", "Lueur", "Blason_", "Vie_", "Veille_", "Hab_", "Jardins_Lavande", "Artisan_", "Intendante")
 
@@ -140,8 +144,32 @@ class Terrain:
         d = json.loads(Path(chemin).read_text(encoding="utf-8"))
         sol = np.array([[np.nan if v is None else v for v in l] for l in d["sol"]], float)
         ouvert = np.array([[c == "1" for c in l] for l in d["libre"]]) & np.isfinite(sol)
-        t = cls(d["zone"][0], d["zone"][1], d["pas"], ouvert, sol)
+        rue = float(np.median(sol[ouvert]))
+        x0, y0, pas = d["zone"][0], d["zone"][1], d["pas"]
+        X, Y = np.meshgrid(x0 + np.arange(ouvert.shape[1]) * pas, y0 + np.arange(ouvert.shape[0]) * pas)
+        for o in d["objets"]:
+            if o["nom"].startswith(PARTENT):
+                la = np.hypot(X - o["centre"][0], Y - o["centre"][1]) < 0.6 * max(min(o["dimensions"][:2]), 0.6) + EPAULES
+                pres = la & ouvert & (np.abs(sol - rue) < RUE)
+                if la.sum() < 60 and pres.any():
+                    sol[la], ouvert[la] = float(np.median(sol[pres])), True
+        ouvert &= np.abs(sol - rue) < RUE
+        if "feuillage" in d:                             # la tranche à hauteur d'homme, quand le relevé l'a photographiée
+            ouvert &= np.array([[c == "0" for c in l] for l in d["feuillage"]])
+        for o in d["objets"]:                            # les plantes n'arrêtent pas un tracé : leur contour vient de leur boîte
+            n, (x, y), (a, b) = o["nom"], o["centre"][:2], o["dimensions"][:2]
+            if n.startswith(SAPINS):
+                ouvert[np.hypot(X - x, Y - y) < 0.48 * max(a, b) + 0.5 * EPAULES] = False
+            elif n.startswith(FLEURS):
+                ouvert[np.hypot(X - x, Y - y) < 0.40 * max(a, b) + 0.5 * EPAULES] = False
+            elif n.startswith(ARBRES):
+                ouvert[np.hypot(X - o["position"][0], Y - o["position"][1]) < TRONC + EPAULES] = False
+        quartiers, _ = label(ouvert, np.ones((3, 3)))    # ce qu'on ne peut pas rejoindre à pied depuis la rue n'est à personne
+        tailles = np.bincount(quartiers.ravel())
+        tailles[0] = 0
+        t = cls(x0, y0, pas, quartiers == int(tailles.argmax()), sol)
         t.objets = {o["nom"]: o for o in d["objets"]}
+        t.brut = ouvert
         return t
 
     @classmethod
@@ -161,7 +189,9 @@ class Terrain:
             objets[nom] = {"nom": nom, "position": a["position"], "cap": a["cap"], "centre": c, "dimensions": s}
             if nom.startswith(SANS_CORPS) or max(s[0], s[1]) > 40 or c[2] + s[2] / 2 < 78.3 or c[2] - s[2] / 2 > 79.9:
                 continue
-            if nom.startswith(ARBRES):
+            if nom.startswith(SAPINS):
+                boite(c[0], c[0], c[1], c[1], 0.48 * max(s[0], s[1]) + 0.5 * EPAULES)
+            elif nom.startswith(ARBRES):
                 boite(c[0], c[0], c[1], c[1], EPAULES + TRONC)
             elif nom.startswith(ARCHES):
                 for y in (c[1] - s[1] / 2 + 0.25, c[1] + s[1] / 2 - 0.25):
@@ -172,6 +202,18 @@ class Terrain:
             boite(x0, x1, y0, y1)
         t = cls(zone[0], zone[1], pas, ouvert)
         t.objets = objets
+        return t
+
+    def encombre(self, meubles):
+        """Le même quai avec des meubles en plus : (x, y, cap, longueur, largeur). On les contourne, on ne les traverse pas."""
+        X, Y = np.meshgrid(self.x0 + np.arange(self.w) * self.pas, self.y0 + np.arange(self.h) * self.pas)
+        ouvert = self.ouvert.copy()
+        for x, y, cap, a, b in meubles:
+            c, s = math.cos(math.radians(cap)), math.sin(math.radians(cap))
+            u, v = np.abs((X - x) * c + (Y - y) * s) - a / 2, np.abs(-(X - x) * s + (Y - y) * c) - b / 2
+            ouvert[np.hypot(np.maximum(u, 0), np.maximum(v, 0)) < 0.8 * EPAULES] = False
+        t = Terrain(self.x0, self.y0, self.pas, ouvert, self.sol)
+        t.objets, t.brut = getattr(self, "objets", {}), getattr(self, "brut", self.ouvert)
         return t
 
     # ---- questions simples
