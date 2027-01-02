@@ -56,6 +56,8 @@ def controles() -> dict:
         if not p or flux["state"] != "active":
             continue
         for travail in gh(f"actions/runs/{p['id']}/jobs?per_page=100")["jobs"]:
+            if travail["conclusion"] == "skipped":
+                continue        # un travail sauté n'a pas de journal
             for cle, (joues, sautes) in essais(gh(f"actions/jobs/{travail['id']}/logs")).items():
                 comptes[cle] = max(comptes.get(cle, (0, 0)), (joues, sautes))
         joues, sautes = additionne(comptes)

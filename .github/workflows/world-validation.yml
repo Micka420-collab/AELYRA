@@ -1,8 +1,10 @@
 name: World validation
 on:
   push:
+    branches: [main]
   pull_request:
 permissions:
+  actions: read
   contents: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
@@ -65,3 +67,24 @@ jobs:
           "$RUNNER_TEMP/api-bounds" "$RUNNER_TEMP/tables.json" & door=$!
           AELYRA_WORLD="$RUNNER_TEMP/world-san" AELYRA_WORLD_LIMIT=60 AELYRA_WORLD_CASES=40 python -m unittest discover -s tests/world -t .
           wait "$door"
+  # Le seul contrôle qu'exige la protection de main : il attend toutes les autres séries du commit, et n'est vert que si elles le sont.
+  # Il vit au bout de la série la plus longue : il n'occupe une machine qu'à la fin. Une autre série devient la plus longue ? Le déplacer.
+  garde:
+    name: Tout est vert
+    needs: [tables, native, memory]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      # Dépôt au format SHA-256 : checkout v6.0.3 est la première version qui le prend en charge.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m tools.coordination.garde "$COMMIT" $ICI
+        env:
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+          ICI: ${{ join(needs.*.result, ' ') }}
+          GH_TOKEN: ${{ github.token }}

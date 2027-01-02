@@ -25,7 +25,7 @@ PRIORITES = {
     3: "Animations, déplacements et combats",
     4: "Histoire, scènes animées et monde vivant",
     5: "Donjons, monstres, objets et économie",
-    6: "Multijoueur, écrans et infrastructure",
+    6: "Multijoueur, infrastructure et optimisation",
 }
 
 CHAMPS = {  # nom : (type, obligatoire)

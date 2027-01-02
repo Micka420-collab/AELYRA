@@ -2,19 +2,18 @@ name: Coordination
 # Seulement quand l'état de production change : une preuve qui vieillit ne bloque jamais la pull request d'une autre mission.
 on:
   push:
+    branches: [main]
     paths:
       - docs/coordination/**
       - tools/coordination/**
       - tests/coordination/**
       - .github/workflows/coordination.yml
-      - .github/workflows/garde.yml
   pull_request:
     paths:
       - docs/coordination/**
       - tools/coordination/**
       - tests/coordination/**
       - .github/workflows/coordination.yml
-      - .github/workflows/garde.yml
 permissions:
   contents: read
 concurrency:

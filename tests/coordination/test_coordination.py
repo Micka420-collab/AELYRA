@@ -182,7 +182,7 @@ class Releve(unittest.TestCase):
         reponses = {"actions/workflows?per_page=100": {"workflows": [{"id": 1, "name": "Vif", "state": "active"}, {"id": 2, "name": "Éteint", "state": "disabled_manually"}]},
                     "actions/workflows/1/runs?branch=main&event=push&status=completed&per_page=20": {"workflow_runs": [passage(9, "cancelled"), passage(8, "success")]},
                     "actions/workflows/2/runs?branch=main&event=push&status=completed&per_page=20": {"workflow_runs": [passage(7, "success")]},
-                    "actions/runs/8/jobs?per_page=100": {"jobs": [{"id": 80}]}, "actions/jobs/80/logs": "rien"}
+                    "actions/runs/8/jobs?per_page=100": {"jobs": [{"id": 80, "conclusion": "success"}, {"id": 81, "conclusion": "skipped"}]}, "actions/jobs/80/logs": "rien"}
         with mock.patch.object(releve, "gh", reponses.__getitem__):
             self.assertEqual({nom: c["lien"] for nom, c in releve.controles().items()}, {"Vif": "8"})
 
@@ -193,11 +193,11 @@ def passage(serie, evenement="pull_request", conclusion="success", numero=1, ess
 
 
 class Garde(unittest.TestCase):
-    ATTENDUES = {".github/workflows/combat.yml", ".github/workflows/zone.yml"}
+    ICI, ATTENDUES = ".github/workflows/monde.yml", {".github/workflows/combat.yml", ".github/workflows/zone.yml"}
     VERTS = [passage("combat"), passage("combat", "push"), passage("zone"), passage("zone", "push"), passage("vfx", conclusion="skipped")]
 
     def couleur(self, *passages):
-        return garde.verdict(list(passages), self.ATTENDUES)[0]
+        return garde.verdict(list(passages), self.ICI, self.ATTENDUES)[0]
 
     def test_les_series_lancees_pour_toute_pull_request(self):
         for texte, attendu in {
@@ -214,9 +214,17 @@ class Garde(unittest.TestCase):
         }.items():
             with self.subTest(texte):
                 self.assertEqual(garde.sans_filtre(texte), attendu)
-        noms = {Path(c).name for c in garde.attendues()}
-        self.assertLessEqual({"combat-validation.yml", "zone-validation.yml"}, noms)
-        self.assertFalse({"garde.yml", "coordination.yml"} & noms)
+        ici, autres = garde.series()
+        self.assertLessEqual({".github/workflows/combat-validation.yml", ".github/workflows/zone-validation.yml"}, autres)
+        self.assertFalse({ici, ".github/workflows/coordination.yml"} & autres)
+
+    def test_il_vient_apres_tous_les_travaux_de_sa_serie(self):
+        texte = (RACINE / garde.series()[0]).read_text(encoding="utf-8")
+        travaux = re.findall(r"^  ([\w-]+):$", texte[texte.index("\njobs:\n"):], re.M)
+        lui = texte[texte.index(f"\n  {travaux[-1]}:\n"):]
+        self.assertIn(f"\n    name: {garde.NOM}\n", lui)
+        self.assertIn(f"\n    needs: [{', '.join(travaux[:-1])}]\n", lui)
+        self.assertIn("\n    if: ${{ !cancelled() && github.event_name == 'pull_request' }}\n", lui)     # même après un échec
 
     def test_vert_seulement_si_tout_est_vert(self):
         self.assertEqual(self.couleur(*self.VERTS), "vert")
@@ -236,8 +244,18 @@ class Garde(unittest.TestCase):
         self.assertEqual(self.couleur(*self.VERTS[:2], passage("zone", numero=7, essai=2), casse), "vert")
         self.assertEqual(self.couleur(*self.VERTS[:2], passage("zone", numero=6, essai=9), casse), "rouge")
 
-    def test_ne_se_regarde_pas_et_ignore_les_autres_lancements(self):
-        self.assertEqual(self.couleur(*self.VERTS, passage("garde", conclusion=None), passage("nuit", "schedule", "failure")), "vert")
+    def test_ne_s_attend_pas_lui_meme_et_ignore_les_autres_lancements(self):
+        self.assertEqual(self.couleur(*self.VERTS, passage("monde", conclusion=None), passage("nuit", "schedule", "failure")), "vert")
+        self.assertEqual(self.couleur(*self.VERTS, passage("monde", "push", "failure")), "rouge")
+
+    def test_le_code_de_sortie_dit_la_couleur(self):
+        commit = "a" * 64
+        for suite, reponse, code in (([commit], "vert", 0), ([commit, "success", "skipped"], "vert", 0), ([commit], "rouge", 1),
+                                     ([commit, "success", "failure"], "vert", 1), ([commit, "cancelled"], "vert", 1),
+                                     ([], "vert", 2), (["main"], "vert", 2), ([commit + "; echo"], "vert", 2)):
+            with self.subTest(suite=suite, reponse=reponse), mock.patch.object(garde.sys, "argv", ["garde", *suite]), \
+                    mock.patch.object(garde, "surveille", return_value=(reponse, ["ligne"])), mock.patch("builtins.print"):
+                self.assertEqual(garde.main(), code)
 
     def test_la_patience_a_une_fin(self):
         en_cours = {"workflow_runs": [passage("combat", conclusion=None)]}
@@ -246,13 +264,12 @@ class Garde(unittest.TestCase):
                                             ([subprocess.TimeoutExpired("gh", 1)] * 3, 2, "rouge")):
             with self.subTest(attendu), mock.patch.object(garde, "gh", side_effect=reponses), mock.patch.object(garde.time, "sleep"), \
                     mock.patch.object(garde.time, "monotonic", side_effect=range(20)), mock.patch("builtins.print"):
-                self.assertEqual(garde.surveille("a" * 64, self.ATTENDUES, patience)[0], attendu)
+                self.assertEqual(garde.surveille("a" * 64, self.ICI, self.ATTENDUES, patience)[0], attendu)
 
     def test_la_regle_de_main_exige_ce_controle_sans_exception(self):
         regle = json.loads((fiches.DOSSIER / "protection-main.json").read_text(encoding="utf-8"))
         regles = {r["type"]: r.get("parameters") for r in regle["rules"]}
-        nom = re.search(r"^    name: (.+)$", (RACINE / garde.SOI).read_text(encoding="utf-8"), re.M)[1]
-        self.assertEqual([c["context"] for c in regles["required_status_checks"]["required_status_checks"]], [nom])
+        self.assertEqual([c["context"] for c in regles["required_status_checks"]["required_status_checks"]], [garde.NOM])
         self.assertLessEqual({"deletion", "non_fast_forward"}, set(regles))
         self.assertEqual((regle["enforcement"], regle["bypass_actors"], regle["conditions"]["ref_name"]["include"]), ("active", [], ["~DEFAULT_BRANCH"]))
 

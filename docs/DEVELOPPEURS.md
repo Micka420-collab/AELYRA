@@ -41,7 +41,7 @@ Depuis la racine du dépôt, avec Python 3.12. Ceux des écrans et de l'histoire
 | Page d'accueil | `python -m tools.readme`<br>`python -m unittest discover -s tests/readme -t .` |
 | État de production | `python -m tools.coordination`<br>`python -m unittest discover -s tests/coordination -t .` |
 
-Les commandes exactes de la CI sont dans [`.github/workflows`](../.github/workflows).
+Les commandes exactes de la CI sont dans [`.github/workflows`](../.github/workflows). Chaque série se lance sur `pull_request`, et sur `push` seulement pour `main` : sinon tout est joué deux fois, et chacun attend deux fois plus longtemps.
 
 ## Contribuer
 
