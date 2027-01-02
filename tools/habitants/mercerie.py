@@ -26,7 +26,7 @@ CASES = {"bouton_os": (2.0, 2.0), "bouton_bois": (2.0, 2.0), "bouton_corne": (2.
          "oeillet_fil": (1.2, 1.2), "oeillet_laiton": (1.2, 1.2), "trou": (.8, .8), "boutonniere": (2.4, 1.0), "croisillon": (2.4, 2.4),
          "reprise0": (4.0, 4.0), "reprise1": (4.0, 4.0), "reprise2": (4.0, 4.0), "bouts0": (3.0, 3.0), "bouts1": (3.0, 3.0), "bouts2": (3.0, 3.0),
          "cire0": (2.0, 3.0), "cire1": (2.0, 3.0), "ecailles0": (3.0, 3.0), "ecailles1": (3.0, 3.0),
-         "insigne": (4.4, 4.4), "etiquette": (3.0, 4.4), "plume": (13.0, 2.4), "feuille": (3.2, 1.6), "fleur": (2.4, 2.4), "epi": (6.0, 1.6)}
+         "insigne": (4.4, 4.4), "etiquette": (3.0, 4.4), "plume": (13.0, 2.4), "feuille": (3.2, 1.6), "fleur": (2.4, 2.4), "epi": (6.0, 1.6), "cadran": (4.0, 4.0), "patte_cuir": (3.2, 2.2)}
 
 
 @dataclass(frozen=True)
@@ -487,6 +487,60 @@ def case(nom: str) -> Dessin:
         d.z = np.where(r < 2.1, d.z + .11 * o, -9.0).astype(np.float32)
         d.c *= (.50 + .72 * np.clip(o, 0, 1))[..., None].astype(np.float32)
         d.r += (.14 * (1 - np.clip(o, 0, 1))).astype(np.float32)
+    elif nom == "cadran":                                        # la boussole d'Arpemonde : émail jauni, trente-deux vents, le large en haut, le refuge en bas
+        y, x = np.mgrid[0:d.H_, 0:d.W] / d.e - 2.0
+        r, a = np.hypot(x, y), np.arctan2(x, -y)
+        trait = lambda q, e: np.clip((e - np.abs(q)) / .012 + .5, 0, 1)
+        encre = np.maximum(trait(r - 1.86, .018), trait(r - 1.58, .010))
+        for n_, r0, e in ((128, 1.76, .008), (32, 1.70, .012), (8, 1.62, .020)):
+            q = (np.mod(a * n_ / (2 * np.pi) + .5, 1) - .5) * 2 * np.pi / n_ * r
+            encre = np.maximum(encre, trait(q, e) * (r > r0) * (r < 1.86))
+        clair = np.zeros_like(x)
+        for n_, L, l0 in ((4, 1.02, .24), (4, 1.42, .30)):       # la rose : chaque branche a une face à l'ombre
+            t = a + (np.pi / 4 if L < 1.2 else 0)
+            b = np.mod(t * 4 / (2 * np.pi) + .5, 1) - .5
+            b = b * 2 * np.pi / 4
+            long_, cote = r * np.cos(b), r * np.sin(b)
+            l_ = np.where(long_ < l0, long_, l0 * np.clip((L - long_) / (L - l0), 0, 1))
+            dedans = (np.abs(cote) < l_) & (long_ > 0)
+            encre = np.where(dedans, (cote > 0) * 1.0, encre)
+            clair = np.where(dedans, (cote <= 0) * 1.0, clair)
+            encre = np.maximum(encre, trait(np.abs(cote) - l_, .008) * (long_ > 0) * (long_ < L))
+        for k, v in enumerate((-.055, .0, .055)):                # trois vagues du côté du large
+            encre = np.maximum(encre, trait(y + 1.50 - v - .020 * np.sin(x * 26 + k), .010) * (np.abs(x) < .20 - .03 * k))
+        arche = np.where(y < 1.48, np.abs(np.hypot(x, y - 1.48) - .085), np.abs(np.abs(x) - .085))
+        encre = np.maximum(encre, trait(arche, .016) * (y > 1.36) * (y < 1.57) * (np.abs(x) < .13))
+        vieux = .5 + .5 * _nuage(g, x.shape, 40)
+        email = np.array([.80, .72, .54]) * (1 - .10 * vieux - .22 * np.clip((r - 1.1) / .8, 0, 1) ** 2)[..., None]
+        email = email * (1 - clair[..., None] * (1 - np.array([.95, .52, .20])))
+        fente = np.abs(y - .55 + .34 * x + .07 * np.sin(5 * x) + .03 * np.sin(17 * x)) / 1.06        # le verre fendu : il l'était déjà à l'achat
+        fente = np.minimum(fente, np.where(x > .35, np.abs(x - .35 - .55 * (y - .42) - .04 * np.sin(13 * y)), 9) + 9 * (y > .44))
+        casse = np.clip((.026 - fente) / .012, 0, 1)
+        coul = email * (1 - .93 * encre[..., None]) * (1 - .55 * np.clip((.060 - fente) / .03, 0, 1))[..., None] + casse[..., None] * .75
+        d.z = np.where(r < 1.985, .02 - .012 * casse, -9.0).astype(np.float32)
+        d.c = np.clip(coul, 0, 1).astype(np.float32)
+        d.r = (.07 + .35 * casse).astype(np.float32)             # lisse comme le verre qui le couvre
+    elif nom == "patte_cuir":                                    # la patte cousue où s'accroche la bûchette d'un manteau : la pointe vers le dehors
+        m = matiere("cuir", l, h)
+        coin = [(.14, .34), (.20, .18), (.36, .12), (2.05, .12), (2.90, .86), (3.03, 1.0), (3.06, 1.1)]
+        coin = np.array(coin + [(x_, h - y_) for x_, y_ in coin[-2::-1]])
+        masque = np.zeros((d.H_, d.W), np.uint8)
+        cv2.fillPoly(masque, [np.round(coin * d.e).astype(np.int32)], 1, lineType=cv2.LINE_8)
+        bord = cv2.distanceTransform(masque, cv2.DIST_L2, 5) / d.e
+        bombe = np.clip(bord / .16, 0, 1) ** .6
+        d.z = np.where(masque > 0, m.z + .09 * bombe - .018 * np.exp(-((bord - .24) / .055) ** 2), -9.0).astype(np.float32)
+        d.c = (m.c * (.42 + .58 * np.clip(bord / .15, 0, 1))[..., None]).astype(np.float32)          # tranche brunie à l'os
+        d.r = (m.r - .16 * np.clip(1 - bord / .12, 0, 1)).astype(np.float32)
+        ligne = coin + .24 * (c - coin) / np.maximum(np.linalg.norm(c - coin, axis=1, keepdims=True), 1e-6) * [1.15, 1.15]
+        ligne = np.concatenate([ligne, ligne[:1]])
+        s_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(ligne, axis=0), axis=1))])
+        k = int(round(s_[-1] / .30))
+        au = lambda v: np.array([np.interp(v, s_, ligne[:, j]) for j in (0, 1)])
+        for i in range(k):
+            d.fil(au((i + .16) / k * s_[-1]), au((i + .84) / k * s_[-1]), .042, 1.35, h0=.075)
+        for y_ in (h / 2 - .44, h / 2 + .44):                    # les deux trous du cordon
+            d.disque((.72, y_), .20, lambda q, x, y: 1.0 + .10 * np.clip((q - .11) / .05, 0, 1) + .04 * np.exp(-((q - .17) / .025) ** 2), lambda q, x, y: (.05 + .40 * np.clip((q - .13) / .05, 0, 1))[..., None] * np.array([1, .93, .86]), .6)
+        d.z[d.z > .9] -= 1.0
     elif nom == "etiquette":                                     # le compte du jour, marqué au fer
         m = matiere("cuir", l, h)
         y, x = np.mgrid[0:d.H_, 0:d.W] / d.e

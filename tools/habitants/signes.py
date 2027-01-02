@@ -355,6 +355,37 @@ def sifflet(e, bas=17.0):
     _accroche(e, pt, [(corps, "laiton", NEUTRE), (boule, "laiton", NEUTRE), (_rond((0, 0.2, -0.45), 0.42, 0.09, seg=10, tour=5), "laiton", NEUTRE, False)], pivot=0.3)
 
 
+def boussole(e, bas=16.0, cap=-34.0, R=2.35):
+    """La boussole d'Arpemonde : boîtier de laiton, lunette cannelée, cadran d'émail sous un verre fendu, aiguille de deux métaux."""
+    x = _rang_pose(e, bas, 0.28)
+    w = _au_cou(e, x, 0.17, "cordon", (0.13, 0.085, 0.05), seg=6)
+    i = int(np.argmin(x[:, 2]))
+    pt = Point(-1, x[i], np.column_stack([[-1.0, 0, 0], [0, -1.0, 0], Z]), w[i])
+    o = np.array([0.0, 0.62, -R - 1.02])
+    dos = np.array([(0.01, -0.60), (1.25, -0.58), (1.92, -0.47), (2.22, -0.28), (2.30, -0.10), (2.30, 0.10), (2.20, 0.15)]) * [R / 2.35, 1]
+    lunette = np.array([(2.20, 0.13), (2.35, 0.17), (2.37, 0.24), (2.37, 0.36), (2.33, 0.43), (2.18, 0.47), (2.02, 0.43), (1.95, 0.30), (1.94, 0.20)]) * [R / 2.35, 1]
+    boite, cercle = formes.tourne("boitier", dos, seg=28), formes.tourne("lunette", lunette, seg=56)
+    a = np.arctan2(cercle.x[:, 1], cercle.x[:, 0])
+    flanc = np.hypot(cercle.x[:, 0], cercle.x[:, 1]) > 2.30 * R / 2.35
+    cercle.x[:, :2] *= (1 + 0.016 * np.where(np.round(a * 28 / np.pi).astype(int) % 2 == 0, 1, -1) * flanc)[:, None]        # cannelée : on la tourne du pouce
+    for q in (boite, cercle):
+        q.x = o + q.x[:, [0, 2, 1]] * [1, 1, -1]
+    ph = np.linspace(0, 2 * np.pi, 33)[:-1]
+    cadran = _plaque(np.column_stack([np.cos(ph), np.sin(ph)]) * 1.97 * R / 2.35, 0.05, "cadran")
+    cadran.uv = cadran.uv * [-1, 1]                             # vu de face, sa gauche est à notre droite
+    cadran.x = cadran.x + o + [0, 0.20, 0]
+    pointe = lambda s: _tourne_vers(_plaque([(-0.20, 0.0), (0.0, s * 1.30), (0.20, 0.0)], 0.05, "aiguille"), cap)
+    nord, sud = pointe(1.0), pointe(-1.0)
+    for q in (nord, sud):
+        q.x = q.x + o + [0, 0.31, 0]
+    pivot = formes.tourne("pivot", [(0.01, 0.0), (0.15, 0.0), (0.13, 0.07), (0.01, 0.10)], seg=10)
+    pivot.x = o + [0, 0.32, 0] + pivot.x[:, [0, 2, 1]] * [1, 1, -1]
+    patte = _tige(o + [0, 0, R - 0.06], o + [0, 0, R + 0.40], 0.20, seg=8, n=3)
+    anneau = _rond(o + [0, 0, R + 0.72], 0.40, 0.085, (0, 1.0, 0), (0, 0, 1.0), seg=14, tour=6)
+    _accroche(e, pt, [(boite, "laiton", (0.86, 0.80, 0.70)), (cercle, "laiton", NEUTRE), (cadran, "cadran", NEUTRE), (nord, "fer", (0.20, 0.26, 0.42)), (sud, "laiton", NEUTRE),
+                      (pivot, "laiton", NEUTRE, False), (patte, "laiton", NEUTRE), (anneau, "laiton", NEUTRE)], pivot=0.3)
+
+
 def mesure(e, bouts=(33.0, 27.0), large=1.5):
     """Le ruban à mesurer des tailleurs, jeté autour du cou."""
     m, cou = e.m, e.m.os("neck_01")
@@ -621,7 +652,7 @@ def aiguilles(e, cote="r", sur=("gilet", "robe", "tunique", "chemise"), fil=ROUI
 def eclabousses(e, dessin="ecailles", nombre=12, sur=("tablier",), zone=(13.0, 4.0, 40.0), graine=3, teinte=None, taille=None):
     """Écailles de poisson ou gouttes de cire restées sur l'étoffe. `zone` : demi-largeur, bas et haut sous la taille (cm)."""
     cire = dessin == "cire"
-    teinte, taille = teinte or (NEUTRE if cire else (0.70, 0.72, 0.72)), taille or ((0.6, 1.1) if cire else (0.34, 0.72))
+    teinte, taille = teinte or (NEUTRE if cire else (0.70, 0.72, 0.72)), taille or ((0.42, 1.0) if cire else (0.34, 0.72))
     a = _assise(e, *sur)
     g = np.random.default_rng(graine)
     L, b, h = zone
@@ -632,7 +663,7 @@ def eclabousses(e, dessin="ecailles", nombre=12, sur=("tablier",), zone=(13.0, 4
         for k in range(nombre):
             u = float(np.clip(g.normal(0, 0.5), -1, 1)) * L
             n = next((x for x in noms if x.endswith("_l" if u > 0 else "_r")), noms[0])
-            M.case(a, n, np.array([u, z - b - (h - b) * g.beta(1.2, 2.0)]), f"{dessin}{k % 2}", teinte, angle=0.0 if cire else g.uniform(0, 360), taille=g.uniform(*taille), h=0.03)
+            M.case(a, n, np.array([u, z - b - (h - b) * g.beta(1.2, 2.0)]), f"{dessin}{k % 2}", teinte, angle=0.0 if cire else g.uniform(0, 360), taille=taille[0] + (taille[1] - taille[0]) * g.random() ** (2 if cire else 1), h=0.03)
 
     e.apres.append(coudre)
 
@@ -646,7 +677,7 @@ def rapieces(e, sur, points, teinte, fil=LIN, graine=0):
         facons.rapiece(e, a, st, n, (u, v), l, h, fil, graine=graine + k)
 
 
-SIGNES = {f.__name__: f for f in (cles, crochet, couteau, ciseaux, marteau, cuillere, navette, compte, collier, sifflet, mesure, crayon, plume, boucles, couronne, brin,
+SIGNES = {f.__name__: f for f in (cles, crochet, couteau, ciseaux, marteau, cuillere, navette, compte, collier, sifflet, boussole, mesure, crayon, plume, boucles, couronne, brin,
                                   insigne, aiguilles, eclabousses, rapieces)}
 
 

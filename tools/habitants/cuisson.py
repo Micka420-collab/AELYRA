@@ -176,8 +176,8 @@ def _distance(forme, pts, aretes, ech):
 
 
 # ---- étoffes ----------------------------------------------------------------------------------------------------------
-def allege(couches: list[Couche], erreur=0.10, normale=0.55, marge_vue=3.5) -> dict:
-    """Ce qui se voit de chaque couche : rang → (couche, normales, triangles vus, triangles allégés)."""
+def allege(couches: list[Couche], erreur=0.10, normale=0.55, marge_vue=3.5, plie=None) -> dict:
+    """Ce qui se voit de chaque couche : rang → (couche, normales, triangles vus, triangles allégés). `plie(c)` : la même pièce sur quelqu'un d'assis."""
     pieces = {}
     for i, c in enumerate(couches):
         n = normales(c.x, c.ts)
@@ -187,7 +187,7 @@ def allege(couches: list[Couche], erreur=0.10, normale=0.55, marge_vue=3.5) -> d
         tri = vu[c.ts].any(1)
         if not tri.any():
             continue
-        pieces[i] = (c, n, tri, leger(c, n, erreur, normale, tri))
+        pieces[i] = (c, n, tri, leger(c, n, erreur, normale, tri, plie(c) if plie and c.os is not None and not c.rigide else None))
     return pieces
 
 

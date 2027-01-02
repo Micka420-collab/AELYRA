@@ -6,10 +6,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+from zlib import crc32
 
 import cv2
 import numpy as np
-from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates, maximum_filter1d
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates
 from scipy.sparse import coo_matrix
 from scipy.spatial import cKDTree
 
@@ -22,9 +23,9 @@ from .cuisson import Atlas, Peinture, Traits, allege, cuit_etoffes, cuit_peau, h
 from .dessous import ROBES, cache
 from .etoffe import CUIR, LAINE, LIN, TOILE_CIREE, TRICOT
 from .garnitures import Assise, Mercier
-from .maille import Couche, Morceau, de_coque, de_vetement, eclaire, proche, simplifie
+from .maille import PLI, Couche, Morceau, de_coque, de_vetement, eclaire, proche, simplifie
 from .mesures import Mesures
-from .squelette import ETOFFE, NOMS, RANG, Carrure, poids_pans, unitaire
+from .squelette import ETOFFE, NOMS, RANG, Carrure, poids_pans, ramasse, unitaire
 from .usure import Usure
 
 MATIERES = {"lin": LIN, "toile": LIN, "sergé": LIN, "laine": LAINE, "tricot": TRICOT, "cuir": CUIR, "ciré": TOILE_CIREE}
@@ -710,28 +711,6 @@ class Essayage:
         # les bouts qui pendent suivent les os d'étoffe : ils balancent avec la marche, jamais dans la jambe
         c.os = _lisse_poids(c.ts, self.peseur.pans(c.x, c.os), 30)
 
-    def _boussole(self, p):
-        """Boussole de laiton au bout d'un cordon de cuir, sur la poitrine."""
-        yc = self.m.milieu(self.z("spine_03"))[1]
-        ph = np.linspace(0, 2 * np.pi, 150, endpoint=False)
-        face = np.clip((np.cos(ph - np.pi) - 0.42) / 0.58, 0, 1)
-        haut, bas = self.z("neck_01", 1.5), self.z("spine_03", p.pop("z", -4.0))
-        c = np.column_stack([0 * ph, np.full(len(ph), yc), haut + (bas - haut) * face ** 1.25])
-        d = np.column_stack([np.sin(ph), np.cos(ph), 0 * ph])
-        r = vestiaire.rayon_libre(self.champ, c, d, 0.40, 30.0)
-        r = gaussian_filter1d(maximum_filter1d(r, 9, mode="wrap"), 2.0, mode="wrap")          # un cordon tendu saute les creux du tissu
-        x = c + np.maximum(r, vestiaire.rayon_libre(self.champ, c, d, 0.34, 30.0))[:, None] * d
-        i = int(np.argmin(x[:, 2]))
-        st = self._style(p, "cuir", "suie")
-        self._coque(formes.corde("cordon", x, 0.16, seg=6, ferme=True), st, zone="tronc", lisse=2, feuille=False)
-        o = x[i] + [0, -0.75, -2.6]
-        profil = np.column_stack([np.array([0.01, 1.6, 2.05, 2.15, 2.15, 2.05, 1.85, 1.75, 0.01]), np.array([-.55, -.55, -.42, -.15, .25, .45, .50, .34, .34])])
-        q = formes.tourne("boitier", profil, seg=28)
-        q.x = o + q.x[:, [0, 2, 1]] * [1, -1, 1]
-        st2 = dict(st, etoffe="cuir", teinte=(0.42, 0.27, 0.09))
-        k = self._coque(q, st2, zone="tronc", lisse=0, feuille=False, metal=(0,))
-        k.os[:] = k.os.mean(0)
-
     def _rubans(self, p):
         """Rubans noués aux poignets et aux chevilles : ils disent d'où vient le vent."""
         st = self._style(p, "lin", "guede")
@@ -882,7 +861,7 @@ def _traits(e: Essayage, g) -> tuple:
     col = np.array(POILS[nom])
     s = np.array(POILS[r.get("sourcils", {}).get("teinte", nom)]) if r.get("sourcils") else col
     fonce = s * (0.55 if nom in ("blond", "roux", "chatain") else 0.85)
-    L = [Traits(*poil.sourcils(vis, e.champ_tete, **{k: x for k, x in (r.get("sourcils") or {}).items() if k != "teinte"}, graine=g % 97, nombre=420), tuple(fonce), 0.034, 0.62)]
+    L = [Traits(*poil.sourcils(vis, e.champ_tete, **sourcils_de(r), graine=g % 97, nombre=420), tuple(fonce), 0.034, 0.62)]
     bas = lambda p, n: np.column_stack([-0.03 * p[:, 0], np.full(len(p), -0.1), np.full(len(p), -1.0)])
     if b or pr.get("ombre_barbe"):
         k = pr.get("ombre_barbe", 1.0) if not b else 1.0
@@ -1019,7 +998,15 @@ def _finesse(e: Essayage) -> np.ndarray:
 
 # ---- tout ensemble ----------------------------------------------------------------------------------------------------------------
 def graine_de(r: dict) -> int:
-    return int.from_bytes(r["id"].encode()[:4].ljust(4, b"x"), "little") % 100000
+    return crc32(r["id"].encode()) % 100000
+
+
+def sourcils_de(r: dict) -> dict:
+    """Les sourcils d'une personne : épais et droits chez les hommes, fins et arqués chez les femmes, broussailleux avec l'âge, jamais deux paires pareilles."""
+    g, c = np.random.default_rng(graine_de(r) + 7), r["corps"]
+    s, vieux = (0.25 if r["carrure"] == "enfant" else c.get("sexe", 0.5)), max(0.0, c.get("age", 0.5) - 0.65) / 0.35
+    libre = dict(epais=(0.92 + 0.42 * s) * g.uniform(0.88, 1.18) * (1 + 0.28 * vieux * s), arc=0.60 - 0.34 * s + g.uniform(-0.13, 0.13), long_=g.uniform(0.94, 1.06))
+    return {**libre, **{k: x for k, x in (r.get("sourcils") or {}).items() if k != "teinte"}}
 
 
 def expressions(e: Essayage) -> dict:
@@ -1040,10 +1027,9 @@ def expressions(e: Essayage) -> dict:
 
 def chevelure(e: Essayage, formes_v: dict) -> Morceau:
     """Cheveux, barbe, sourcils et cils. `e.jour_vu` et `e.champ_tete` doivent être prêts."""
-    traits = {k: x for k, x in (e.r.get("sourcils") or {}).items() if k != "teinte"}
-    m = _poils(e) + poil.sourcils_meches(e.vis, e.champ_tete, **traits, graine=graine_de(e.r) % 89)
+    m = _poils(e) + poil.sourcils_meches(e.vis, e.champ_tete, **sourcils_de(e.r), graine=graine_de(e.r) % 89)
     c = np.column_stack([m.nuance, poil.lumiere(m), np.ones(len(m.x)), np.ones(len(m.x))])
-    M = Morceau(m.x, m.n, np.column_stack([m.uv[:, 0], 1 - m.uv[:, 1]]), np.column_stack([m.bout, m.bout * 0]), c, _poids_cheveux(e, m.x), triangles(m.f), visage.mimique(e, m.x, formes_v))
+    M = Morceau(m.x, m.n, np.column_stack([m.uv[:, 0], 1 - m.uv[:, 1]]), np.column_stack([m.bout, m.bout * 0]), c, _poids_cheveux(e, m.x), triangles(m.utiles()), visage.mimique(e, m.x, formes_v)).compact()
     return M + visage.cils(e, formes_v)
 
 
@@ -1060,7 +1046,7 @@ def fabrique(at: Atelier, r: dict, T=2048, journal=None) -> Habitant:
     e.champ_tete = Champ(e.tete.min(0) - 3, e.tete.max(0) + 3, 0.35).solide(e.vb, at.f)
     dit("éclairé")
     formes_v = expressions(e)
-    vues = allege(e.couches)
+    vues = allege(e.couches, plie=lambda c: ramasse(e.repos, c.x, c.os))
     M_et, A_et = cuit_etoffes(vues, T=T, graine=g, salissure=r.get("salissure", 1.0), usure=Usure(e, g))
     dit("étoffes", len(M_et.t), "triangles,", round(A_et.echelle, 1), "px/cm")
     M_ga = e.mercier.morceau(e.couches, {i: p[3] for i, p in vues.items()})
@@ -1079,7 +1065,7 @@ def fabrique(at: Atelier, r: dict, T=2048, journal=None) -> Habitant:
     b = r.get("barbe") or {}
     joue = np.exp(-(((np.abs(e.vb[:, 0]) - 4.4) / 2.0) ** 2 + ((e.vb[:, 2] - vis.nez[2] - 0.4) / 1.9) ** 2)) * (e.vb[:, 1] < vis.centre[1] - 3)
     nez = np.exp(-((e.vb - (vis.nez + [0, 0, 1.0])) ** 2).sum(1) / 2.6)
-    rouge = (0.75 * joue + 0.9 * nez) * r.get("rougeur", 0.45)
+    rouge = (0.75 * joue + 0.62 * nez) * r.get("rougeur", 0.45)
     pr = r.get("peau", {})
     pe = Peinture(vis.crane * (0.0 if (r.get("cheveux") or {}).get("style") == "tresses" else 1.0) * (0.35 if (r.get("cheveux") or {}).get("clair") else 1.0), np.clip(vis.barbe + vis.moustache, 0, 1),
                   POILS[(r.get("cheveux") or {}).get("teinte", "brun")], force_barbe=min(0.62, 0.25 + 0.2 * b.get("longueur", 0)) if b else 0.6 * pr.get("ombre_barbe", 0.0), traits=_traits(e, g), taches=_taches(e),
@@ -1091,7 +1077,7 @@ def fabrique(at: Atelier, r: dict, T=2048, journal=None) -> Habitant:
     grain = 3.2 * float(np.median(np.linalg.norm(px[a] - px[b2], axis=1) / np.maximum(np.linalg.norm(e.vb[coins[a]] - e.vb[coins[b2]], axis=1), 1e-3)))    # pixels par carreau de pores
     face = e.w[coins, RANG["head"]] > 0.6
     t1 = simplifie(e.vb[coins], n[coins], np.full(3, 0.35), t[face[t].all(1)], 0.012)
-    t2 = simplifie(e.vb[coins], n[coins], np.full(3, 0.35), t[~face[t].all(1)], 0.05)
+    t2 = simplifie(e.vb[coins], np.column_stack([n, ramasse(e.repos, e.vb, e.w[:NB_CORPS])])[coins], np.repeat([0.35, PLI], 3), t[~face[t].all(1)], 0.05)
     t = np.concatenate([t1, t2])
     fm = {nom: (w[:NB_CORPS] - e.vb)[coins] for nom, w in formes_v.items()}
     M_p = Morceau(vb[coins], n[coins], uv, uv * [1024 / grain, 2048 / grain], np.column_stack([np.ones(len(coins)), jour[coins], np.zeros(len(coins)), np.ones(len(coins))]),

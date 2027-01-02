@@ -17,7 +17,7 @@ from scipy.ndimage import gaussian_filter1d
 from .contacts import Contacts
 from .drape import Drape
 from .gabarits import lit_gabarits
-from .squelette import DOIGTS, ETOFFE, NOMS, PARENTS, RANG, Carrure, Ossature, rot_axe, rot_entre, rots_axe, rots_entre, unitaire
+from .squelette import DOIGTS, ETOFFE, NOMS, PARENTS, RANG, Carrure, Ossature, paumes, rot_axe, rot_entre, rots_axe, rots_entre, unitaire
 
 IPS = 30
 GABARITS = lit_gabarits()
@@ -176,22 +176,7 @@ class Reprise:
         self.os = Ossature(car.repos)
         p = self.p
         self.hanche = 0.5 * (p[RANG["thigh_l"]] + p[RANG["thigh_r"]]) - p[RANG["pelvis"]]
-        self.paume, self.axes = {}, {}
-        for c in "lr":
-            m = p[RANG[f"hand_{c}"]]
-            d = unitaire(p[RANG[f"middle_01_{c}"]] - m)
-            lat = p[RANG[f"index_01_{c}"]] - p[RANG[f"pinky_01_{c}"]]
-            n = unitaire(np.cross(d, lat))
-            courbe = p[RANG[f"middle_03_{c}"]] - p[RANG[f"middle_01_{c}"]]
-            pouce = p[RANG[f"thumb_03_{c}"]] - m
-            if (courbe @ n) + 0.5 * (pouce @ n) < 0:
-                n = -n
-            self.paume[c] = (d, unitaire(lat - (lat @ d) * d), n)
-            for f in DOIGTS:
-                a, b = p[RANG[f"{f}_01_{c}"]], p[RANG[f"{f}_03_{c}"]]
-                df = unitaire(b - a)
-                cible = n if f != "thumb" else unitaire(0.35 * n - 0.95 * self.paume[c][1])
-                self.axes[f"{f}_{c}"] = unitaire(np.cross(df, cible))
+        self.paume, self.axes = paumes(p)
         # points de la semelle dans le repère du pied : talon, pointe, deux bords
         self.semelle = {}
         for c in "lr":

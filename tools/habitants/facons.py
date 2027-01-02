@@ -277,11 +277,11 @@ def brandebourgs(e, a: Assise, vs, teinte=BRUN, bois="bois"):
     def coudre(M):
         for z in vs:
             for s, p in ((1, "devant_l"), (-1, "devant_r")):
-                M.case(a, p, np.array([s * 4.6, z]), "noeud_cuir", teinte, taille=1.25, h=0.07)
+                M.case(a, p, np.array([s * 4.55, z]), "patte_cuir", teinte, angle=0.0 if s > 0 else 180.0, taille=1.1, h=0.06, gros=True)
             M.olive(a, "devant_l", np.array([2.1, z]), long_=3.4, r=0.52, matiere=bois, h=0.10, angle=90 + M.g.normal(0, 7), pointu=0.55)
             for d in (0.42, -0.42):                             # la boucle fait le tour de la bûchette
-                M.lacet(a, [("devant_r", np.array([-4.4, z + d * 0.8])), ("devant_r", np.array([-1.2, z + d])), ("devant_l", np.array([1.5, z + d * 1.1])), ("devant_l", np.array([2.75, z + d * 0.45]))], 0.15, fonce(teinte, 0.9), h=0.22)
-            M.lacet(a, [("devant_l", np.array([2.1, z])), ("devant_l", np.array([4.4, z]))], 0.15, fonce(teinte, 0.9), h=0.15)
+                M.lacet(a, [("devant_r", np.array([-3.6, z + d * 1.14])), ("devant_r", np.array([-1.2, z + d])), ("devant_l", np.array([1.5, z + d * 1.1])), ("devant_l", np.array([2.75, z + d * 0.45]))], 0.15, fonce(teinte, 0.9), h=0.22)
+                M.lacet(a, [("devant_l", np.array([2.1, z + d * 0.25])), ("devant_l", np.array([3.6, z + d * 1.14]))], 0.15, fonce(teinte, 0.9), h=0.15)
 
     e.apres.append(coudre)
 

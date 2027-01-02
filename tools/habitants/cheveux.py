@@ -5,7 +5,7 @@ la tête grâce au champ de distance. Elle porte un morceau de l'atlas `atlas()`
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
@@ -30,16 +30,49 @@ class Meches:
     n: np.ndarray = field(default_factory=lambda: np.zeros((0, 3)))
     nuance: np.ndarray = field(default_factory=lambda: np.zeros(0))
     bout: np.ndarray = field(default_factory=lambda: np.zeros(0))       # 0 à la racine, 1 à la pointe
+    saute: np.ndarray | None = None                                     # de combien avancer pour trouver le prochain rang utile ; 0 : ce rang l'est
+
+    def __post_init__(self):
+        if self.saute is None:
+            self.saute = np.zeros(len(self.x), np.int64)
 
     def __add__(self, o: "Meches") -> "Meches":
         return Meches(np.concatenate([self.x, o.x]), np.concatenate([self.f, o.f + len(self.x)]), np.concatenate([self.uv, o.uv]),
-                      np.concatenate([self.n, o.n]), np.concatenate([self.nuance, o.nuance]), np.concatenate([self.bout, o.bout]))
+                      np.concatenate([self.n, o.n]), np.concatenate([self.nuance, o.nuance]), np.concatenate([self.bout, o.bout]), np.concatenate([self.saute, o.saute]))
 
     def garde(self, lesquels) -> "Meches":
-        """Ne garde que certaines facettes et les points qu'elles touchent."""
-        f = self.f[lesquels]
-        u, i = np.unique(f, return_inverse=True)
-        return Meches(self.x[u], i.reshape(-1, 4), self.uv[u], self.n[u], self.nuance[u], self.bout[u])
+        """Ne garde que certaines facettes ; un rang qui devient le premier d'un reste de mèche redevient utile."""
+        f, s = self.f[lesquels], self.saute.copy()
+        s[np.setdiff1d(f[:, :2], f[:, 2:])] = 0
+        return replace(self, f=f, saute=s)
+
+    def utiles(self) -> np.ndarray:
+        """Facettes sans les rangs qui ne dessinent rien : une mèche presque droite n'en a pas besoin de neuf."""
+        f = self.f[self.saute[self.f[:, 0]] == 0].copy()
+        f[:, 2:] += self.saute[f[:, 2:]]
+        return f
+
+
+def _sauts(q, tol=0.05) -> np.ndarray:
+    """q (m, k, d) : trajets. Rend (m, k), la distance de chaque rang au prochain rang utile ; passer par les seuls rangs utiles s'écarte de moins de `tol`."""
+    m, k = q.shape[:2]
+    j = np.arange(k)
+    s = np.concatenate([np.zeros((m, 1)), np.cumsum(np.linalg.norm(np.diff(q[..., :3], axis=1), axis=2), axis=1)], 1)
+    utile = np.zeros((m, k), bool)
+    utile[:, [0, -1]] = True
+    for _ in range(k - 2):
+        a = np.maximum.accumulate(np.where(utile, j, 0), 1)
+        b = np.minimum.accumulate(np.where(utile, j, k - 1)[:, ::-1], 1)[:, ::-1]
+        sa, sb = np.take_along_axis(s, a, 1), np.take_along_axis(s, b, 1)
+        u = ((s - sa) / np.maximum(sb - sa, 1e-9))[..., None]
+        e = np.linalg.norm(np.take_along_axis(q, a[..., None], 1) * (1 - u) + np.take_along_axis(q, b[..., None], 1) * u - q, axis=2)
+        e[utile] = 0
+        pire = e.argmax(1)
+        ici = np.flatnonzero(e[np.arange(m), pire] > tol)
+        if not len(ici):
+            break
+        utile[ici, pire[ici]] = True
+    return np.minimum.accumulate(np.where(utile, j, k - 1)[:, ::-1], 1)[:, ::-1] - j
 
 
 # ---- l'atlas --------------------------------------------------------------------------------------------
@@ -389,7 +422,8 @@ def cartes(tr, largeur, genre, champ: Champ | None, centre, graine=5, racine=0.7
     f = np.stack([i[:, :-1, :-1], i[:, :-1, 1:], i[:, 1:, 1:], i[:, 1:, :-1]], -1).reshape(-1, 4)
     h = tr[:, 0] @ g.normal(0, 1.5, (3, 5)) + g.uniform(0, 6.3, 5)       # la nuance change par plaques de quelques centimètres, pas d'une mèche à sa voisine
     nu = np.broadcast_to((0.5 + nuance * (0.30 * np.sin(h).sum(1) / np.sqrt(2.5) + 0.45 * (g.random(m) - 0.5))).clip(0, 1)[:, None, None], (m, k, nc))
-    return Meches(x.reshape(-1, 3), f, uv.reshape(-1, 2), nrm.reshape(-1, 3), nu.reshape(-1).copy(), np.broadcast_to(s[..., None], (m, k, nc)).reshape(-1).copy())
+    return Meches(x.reshape(-1, 3), f, uv.reshape(-1, 2), nrm.reshape(-1, 3), nu.reshape(-1).copy(), np.broadcast_to(s[..., None], (m, k, nc)).reshape(-1).copy(),
+                  np.repeat(_sauts(np.concatenate([tr, 0.2 * nv], 2)) * nc, nc))
 
 
 def lumiere(M: Meches, rayon=0.75, opacite=0.75) -> np.ndarray:
@@ -464,7 +498,7 @@ def tire(v, t, vis: Visage, champ, noeud, nombre=380, genre="dense", ecart_=0.45
         q = q + champ.pente(q) * (np.maximum(voulu - e, 0) - 0.6 * np.clip(e - voulu, 0, 1.5) * (1 - s ** 3))[:, None]
         tr.append(q.copy())
     tr = np.stack(tr, 1)
-    return _deux(tr, 2.0 * g.uniform(0.8, 1.2, len(p)), genre, lis, champ, vis.centre, graine, racine=0.9, pointe=0.45, penche=0.12)
+    return _deux(tr, 2.0 * g.uniform(0.8, 1.2, len(p)), genre, lis, champ, vis.centre, graine, racine=0.9, pointe=0.45, penche=0.12, trois=False, galbe=0.35)
 
 
 def chignon(noeud, axe, rayon=3.1, nombre=34, graine=4, genre="dense", aplati=0.8) -> Meches:
@@ -657,10 +691,10 @@ def sourcils(vis: Visage, champ, epais=1.0, long_=1.0, arc=0.35, nombre=340, gra
     for sg in (1.0, -1.0):
         u = (np.arange(nombre) + g.uniform(0.0, 1.0, nombre)) / nombre
         u = u ** 0.92
-        x = (1.00 + 4.1 * long_ * u) * ech
+        x = (0.92 + 4.15 * long_ * u) * ech + g.normal(0, 0.10, nombre) * (u < 0.12)
         z = o[2] + ech * (1.62 + 0.55 * np.sin(np.pi * np.clip(u * 0.72, 0, 1)) * (0.6 + arc) - 0.55 * np.clip(u - 0.72, 0, 1) / 0.28)
-        ep = 0.36 * epais * ech * np.interp(u, [0, 0.15, 0.6, 1], [0.75, 1.0, 0.72, 0.10])
-        z = z + np.clip(g.normal(-0.1, 0.5, nombre), -1, 1) * ep
+        ep = 0.40 * epais * ech * np.interp(u, [0, 0.10, 0.28, 0.62, 1], [0.45, 0.80, 1.0, 0.70, 0.10])
+        z = z + np.clip(g.normal(-0.1, 0.5, nombre), -1, 1) * ep + sg * g.uniform(0, 0.05)       # jamais tout à fait à la même hauteur
         q = np.column_stack([sg * x, np.full(nombre, vis.nez[1] - 4.0), z])
         for _ in range(60):                                     # avance jusqu'à la peau
             e = champ.lit(q)
@@ -674,16 +708,16 @@ def sourcils(vis: Visage, champ, epais=1.0, long_=1.0, arc=0.35, nombre=340, gra
     return tuple(np.concatenate([a, b]) for a, b in zip(*r))
 
 
-def sourcils_meches(vis: Visage, champ, epais=1.0, long_=1.0, arc=0.35, nombre=58, graine=12) -> Meches:
+def sourcils_meches(vis: Visage, champ, epais=1.0, long_=1.0, arc=0.35, nombre=120, graine=12) -> Meches:
     """Les mêmes sourcils en relief : de petites mèches de poils séparés, couchées sur ceux qui sont peints."""
     p, d, l = sourcils(vis, champ, epais * 0.86, long_ * 0.94, arc, nombre, graine)
     n = champ.pente(p)
     s = np.linspace(0, 1, 4)
-    tr = p[:, None] - 0.03 * n[:, None] + (l[:, None] * 1.12 * s)[..., None] * d[:, None]
+    tr = p[:, None] - 0.03 * n[:, None] + (l[:, None] * 1.22 * s)[..., None] * d[:, None]
     for k in range(4):
         e = champ.lit(tr[:, k])
         tr[:, k] += champ.pente(tr[:, k]) * (0.02 + 0.055 * np.sin(np.pi * s[k] * 0.8) - np.where(e > 100, 0, e))[:, None] * (k > 0)
-    return cartes(tr, 0.26 * np.sqrt(epais), "poil", champ, vis.centre, graine, racine=0.85, pointe=0.9, penche=0.18, trois=False, nuance=0.5)
+    return cartes(tr, 0.15 * np.sqrt(epais), "poil", champ, vis.centre, graine, racine=0.85, pointe=0.9, penche=0.18, trois=False, nuance=0.5)
 
 
 def duvet(v, t, densite, nombre, longueur, sens, graine=13):

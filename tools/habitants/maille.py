@@ -230,10 +230,16 @@ def redresse(p, x, t, mini=0.06, tours=4) -> np.ndarray:
     return t
 
 
-def leger(c: Couche, n, erreur: float, normale: float, garde_tri=None) -> np.ndarray:
-    """Triangles de patron allégés de la couche."""
+PLI = 1.0                                                       # ce que pèse la forme pliée face à la forme droite
+
+
+def leger(c: Couche, n, erreur: float, normale: float, garde_tri=None, plie=None) -> np.ndarray:
+    """Triangles de patron allégés de la couche. `plie` : place de chaque point genoux et coudes pliés, à respecter aussi."""
     t = c.t if garde_tri is None else c.t[garde_tri]
-    return redresse(c.p, c.x[c.soude], simplifie(c.x[c.soude], n[c.soude], np.full(3, normale), t, erreur)) if len(t) else t
+    if not len(t):
+        return t
+    a, p = (n, np.full(3, normale)) if plie is None else (np.column_stack([n, plie]), np.repeat([normale, PLI], 3))
+    return redresse(c.p, c.x[c.soude], simplifie(c.x[c.soude], a[c.soude], p, t, erreur))
 
 
 def replie(c: Couche, n, t, profond=1.1, plans=()):

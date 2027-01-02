@@ -184,6 +184,45 @@ def quatre(w: np.ndarray, n: int = 4):
     return i, p / np.where(s < 1e-6, 1.0, s)
 
 
+def paumes(p: np.ndarray):
+    """Par main : (vers les doigts, vers l'index, vers l'intérieur de la paume) ; et l'axe sur lequel chaque doigt se ferme."""
+    paume, axes = {}, {}
+    for c in "lr":
+        m = p[RANG[f"hand_{c}"]]
+        d = unitaire(p[RANG[f"middle_01_{c}"]] - m)
+        lat = p[RANG[f"index_01_{c}"]] - p[RANG[f"pinky_01_{c}"]]
+        n = unitaire(np.cross(d, lat))
+        courbe = p[RANG[f"middle_03_{c}"]] - p[RANG[f"middle_01_{c}"]]
+        pouce = p[RANG[f"thumb_03_{c}"]] - m
+        if (courbe @ n) + 0.5 * (pouce @ n) < 0:
+            n = -n
+        paume[c] = (d, unitaire(lat - (lat @ d) * d), n)
+        for f in DOIGTS:
+            df = unitaire(p[RANG[f"{f}_03_{c}"]] - p[RANG[f"{f}_01_{c}"]])
+            axes[f"{f}_{c}"] = unitaire(np.cross(df, n if f != "thumb" else unitaire(0.35 * n - 0.95 * paume[c][1])))
+    return paume, axes
+
+
+def ramasse(repos, v, w) -> np.ndarray:
+    """Place de chaque point (cm) sur quelqu'un de ramassé : assis, dos rond, coudes pliés, doigts fermés, orteils levés, étoffe au vent.
+
+    Un maillage qu'on allège doit garder sa forme ici aussi : une jambe de pantalon, droite au repos, se réduisait à des planches de la cuisse au mollet."""
+    x = np.array([1.0, 0.0, 0.0])
+    r = {f"spine_0{k}": rot_axe(x, 0.2) for k in (1, 2, 3)}
+    for c in "lr":
+        r |= {f"{n}_{c}": rot_axe(x, a) for n, a in (("thigh", -1.45), ("calf", 1.5), ("ball", -0.6), ("upperarm", -0.9), ("lowerarm", -1.4), ("hand", 0.5))}
+    for k in range(ETOFFE_TOURS):
+        t = 2 * np.pi * k / ETOFFE_TOURS
+        r |= {f"etoffe_{k}_{j}": rot_axe([-np.cos(t), -np.sin(t), 0.0], a) for j, a in enumerate((0.7, 0.4, -1.0))}
+    r, o = herite(r), Ossature(repos)
+    for cle, ax in paumes(o.repos)[1].items():
+        f, c = cle.split("_")
+        for j in (1, 2, 3):
+            r[RANG[f"{f}_0{j}_{c}"]] = r[RANG[f"hand_{c}"]] @ rot_axe(ax, (0.45 if f == "thumb" else 1.0) * j)
+    i, p = quatre(w)
+    return o.peau(np.asarray(v, float), i, p, r, o.place(r))
+
+
 # ---- pose de repos ---------------------------------------------------------------------------------
 def _articulations(corps: Corps) -> np.ndarray:
     """Une position par os, dans la pose d'origine du corps CC0 (bras écartés, coudes pliés)."""

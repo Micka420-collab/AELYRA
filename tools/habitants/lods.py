@@ -10,8 +10,8 @@ from dataclasses import dataclass
 import numpy as np
 
 from .habitant import Habitant
-from .maille import Morceau, _composantes, redresse, simplifie
-from .squelette import NOMS, RANG
+from .maille import PLI, Morceau, _composantes, redresse, simplifie
+from .squelette import NOMS, RANG, ramasse
 
 
 @dataclass(frozen=True)
@@ -61,10 +61,14 @@ def _soude(m: Morceau, t) -> np.ndarray:
     return prem[inv.reshape(-1)][t]
 
 
-def _allege(m: Morceau, erreur: float, poids_n: float) -> Morceau:
+def _allege(m: Morceau, erreur: float, poids_n: float, repos=None) -> Morceau:
+    """`repos` : articulations au repos ; donné, le morceau garde aussi sa forme une fois plié."""
     if erreur <= 0 or not len(m.t):
         return m
-    t = simplifie(m.v, np.column_stack([m.n, m.uv * 6.0]), np.array([poids_n] * 3 + [poids_n] * 2), _soude(m, m.t), erreur)
+    a, p = np.column_stack([m.n, m.uv * 6.0]), [poids_n] * 5
+    if repos is not None:
+        a, p = np.column_stack([a, ramasse(repos, m.v, m.w)]), p + [PLI] * 3
+    t = simplifie(m.v, a, np.array(p), _soude(m, m.t), erreur)
     return Morceau(m.v, m.n, m.uv, m.uv1, m.c, m.w, redresse(m.uv, m.v, t), m.forme).compact() if len(t) else m
 
 
@@ -129,9 +133,9 @@ def niveau(h: Habitant, k: int) -> dict[str, Morceau]:
     graine = int.from_bytes(h.id.encode()[:4].ljust(4, b"x"), "little") % 99991
     for nom, m in h.morceaux.items():
         if nom == "etoffe":
-            m = _allege(m, z.etoffe, 0.45 if k < 3 else 0.9)
+            m = _allege(m, z.etoffe, 0.45 if k < 3 else 0.9, h.carrure.repos)
         elif nom == "peau":
-            m = _allege(m, z.peau, 0.35)
+            m = _allege(m, z.peau, 0.35, h.carrure.repos)
         elif nom == "yeux":
             dents = m.c[:, 2] > 0.5
             t = m.t if z.dents else m.t[~dents[m.t].any(1)]
