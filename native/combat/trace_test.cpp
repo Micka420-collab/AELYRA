@@ -5,7 +5,7 @@
 #include <fstream>
 #include <iterator>
 
-#include "combat.h"
+#include "talents.h"
 
 using namespace aelyra;
 
@@ -27,7 +27,50 @@ static Build read_build(const Json& j) {
     for (auto& g : j["gear"].fields) b.gear[g.first] = g.second.str();
     for (auto& r : j["ranks"].fields) b.ranks[r.first] = int(r.second.num());
     for (auto& m : j["mutations"].fields) b.mutations[m.first] = m.second.str();
+    b.talents = j["talents"].str();
     return b;
+}
+
+// Un seul nombre pour toute une technique, comme weigh() dans tools/combat/traces.py.
+static double weigh(const Ability& a) {
+    double out = 0;
+    auto add = [&](std::initializer_list<double> row) { int i = 0; for (double v : row) out += ++i * v; };
+    add({a.range, a.cast, a.cooldown, a.cost, a.power, a.recover, a.poise});
+    add({a.width, a.radius});
+    for (auto& e : a.effects) {
+        const bool echo = e.type == Fx::Summon, rises = e.type == Fx::Revive;
+        add({echo ? 0 : e.value, e.duration, e.pct, echo || rises ? 0 : e.ratio, echo || rises ? e.ratio : 0, echo ? e.value : 0,
+             e.radius, e.distance, e.tick, e.damage_pct, e.heal_pct, double(e.max)});
+    }
+    return out;
+}
+
+// Patrons tirés au hasard, la moitié trafiqués : même fiche ou même refus que la référence Python.
+static void patterns(const Reference& ref, const Json& rows) {
+    const int before = failures;
+    int accepted = 0;
+    expect(rows.items.size() >= 100, "patrons absents");
+    for (auto& row : rows.items) {
+        const std::string id = "patron " + row["class_id"].str() + " " + std::to_string(int(row["level"].num())) + " « " + row["talents"].str() + " »";
+        Stats s;
+        std::string error;
+        const bool ok = ref.character(read_build(row), s, error);
+        if (row["sheet"].kind != Json::Array) {
+            expect(!ok && error == row["why"].str(), id + " : « " + (ok ? "accepté" : error) + " » au lieu de « " + row["why"].str() + " »");
+            continue;
+        }
+        expect(ok, id + " : " + error);
+        if (!ok) continue;
+        ++accepted;
+        std::vector<double> got = {s.hp, s.power, s.armor, s.speed, s.endurance_max};
+        for (auto& a : s.abilities) got.push_back(weigh(a));
+        for (auto& a : s.abilities) if (a.combo) got.push_back(weigh(*a.combo));
+        const auto& want = row["sheet"].items;
+        bool same = got.size() == want.size();
+        for (size_t i = 0; same && i < got.size(); ++i) same = std::fabs(got[i] - want[i].num()) <= 1e-9 * std::max(1.0, std::fabs(got[i])) + 1e-8;
+        expect(same, id + " : fiche différente");
+    }
+    if (failures == before) std::printf("OK %zu patrons, %d permis\n", rows.items.size(), accepted);
 }
 
 static void replay(const Reference& ref, const Json& trace, double tolerance) {
@@ -411,20 +454,427 @@ static void regressions(const Reference& ref) {
     if (failures == before) std::printf("OK défauts corrigés\n");
 }
 
+// La Trame : ce que les traces et les patrons ne montrent pas.
+static void sewing(const Reference& ref, std::map<std::string, std::string> tables) {
+    const int before = failures;
+    std::string error;
+    Stats staff, blade, crab, s;
+    expect(ref.character({"staff", "", 20, {}, {}, {}}, staff, error) && ref.character({"blade", "", 20, {}, {}, {}}, blade, error) &&
+           ref.creature("keel_crab", "base", 0, 1, 1, crab, error), error);
+    crab.speed = 0;
+    crab.hp = 1e9;
+    crab.abilities.clear();
+    expect(!staff.talents && !crab.talents && staff.endurance_max == ref.rules.endurance_max, "une Trame sans point posé");
+
+    // Les quinze départs, chacun avec un arbre plein : chaque voie garde ses deux gestes, et la vie ne change que par l'arbre.
+    for (const char* cls : {"blade", "axe", "staff", "necromancer", "bow"}) for (const char* voie : {"kwang", "yin", "voyageur"}) {
+        Stats bare, full;
+        const std::string code = "3312121211211100000000000000001";
+        expect(ref.character({cls, voie, 24, {}, {}, {}}, bare, error) && ref.character({cls, voie, 24, {}, {}, {}, code}, full, error), std::string(cls) + " " + voie + " : " + error);
+        expect(full.talents && full.abilities.size() == bare.abilities.size() && full.abilities.size() == 10, std::string(cls) + " " + voie + " : techniques perdues");
+        expect(!ref.character({cls, voie, 23, {}, {}, {}, code}, s, error) && error == "Points insuffisants", std::string(cls) + " " + voie + " : un point de trop");
+    }
+    expect(ref.trame->points(1) == 0 && ref.trame->points(24) == 23 && !ref.trame->tree("paladin"), "points par niveau");
+    expect(Trame::tidy("3300") == "33" && Trame::tidy("000").empty() && Trame::tidy("").empty() && Trame::tidy("01") == "01", "zéros de la fin");
+
+    // Un point fait pour l'essai, posé sur une fiche sans passer par un arbre.
+    auto point = [](const char* id, double every, std::vector<Deed> deeds) { Trigger t; t.id = id; t.every = every; t.deeds = std::move(deeds); return t; };
+    Deed gauge, burst, ground;
+    gauge.effect.value = 1;
+    burst.type = Do::Damage;
+    burst.effect.pct = 1e9;
+    ground.type = Do::Zone;
+    ground.to = Whom::Other;
+    ground.effect.radius = 2; ground.effect.duration = 3; ground.effect.tick = .5; ground.effect.damage_pct = 1;
+
+    // Un sol dont les coups en posent d'autres : la liste grandit pendant qu'on la parcourt.
+    {
+        auto woven = std::make_shared<Woven>();
+        woven->stats[size_t(Stat::CritChance)] = 1;
+        woven->on[size_t(Moment::Crit)] = {point("sol", 1.0 / ref.rules.tick_hz, {ground})};
+        staff.talents = woven;
+        Combat f(ref, 9);
+        const int a = f.add_player(staff, 0, 0).uid;
+        f.add_creature(crab, 3, 0);
+        f.zones.push_back({3, 0, 10, .5, a, false, ground.effect, ""});
+        size_t stitches = 0;
+        while (f.now() < 5 - 1e-9) { f.events.clear(); f.step(); for (auto& e : f.events) stitches += e.kind == "stitch" && e.id == "sol" && e.uid == a; }
+        bool sound = f.zones.size() == 7 && stitches == 10;  // le premier, et un tous les demi-tours de seconde qui dure trois secondes
+        for (auto& z : f.zones) sound = sound && z.x == 3 && z.y == 0 && z.source == a && z.effect.radius == 2 && z.effect.damage_pct == 1 && !z.follow;
+        expect(sound, "sols posés pendant que les sols agissent : " + std::to_string(f.zones.size()) + " sols, " + std::to_string(stitches) + " éveils");
+    }
+    // Un point qui fait tomber son auteur s'arrête là ; une personne tombée n'éveille plus rien ; l'attente et le compte survivent à la chute.
+    {
+        auto woven = std::make_shared<Woven>();
+        burst.to = Whom::Self;
+        woven->on[size_t(Moment::Dodge)] = {point("chute", 60, {burst, gauge})};
+        blade.talents = woven;
+        Combat f(ref, 9);
+        Unit& u = f.add_player(blade, 0, 0);
+        expect(f.dodge(u.uid, 0, 1).ok && !u.alive && u.gauge == 0, "un point continue après la chute");
+        expect(u.cooldowns.at("chute") == 60 && u.stats.talents == woven, "la chute efface l'attente ou l'arbre");
+        u.alive = true;
+        u.hp = u.hp_max;
+        u.dashing = false;
+        u.statuses.clear();
+        for (int i = 0; i < 3 * ref.rules.tick_hz; ++i) f.step();
+        expect(f.dodge(u.uid, 0, 1).ok && u.alive, "une attente raccourcie par la chute");
+    }
+    // Aucun point n'en réveille un autre, et la place d'une unité sortie repart de zéro.
+    {
+        auto woven = std::make_shared<Woven>();
+        burst.to = Whom::Other;
+        burst.effect.pct = 1;
+        woven->stats[size_t(Stat::CritChance)] = 1;
+        for (Moment m : {Moment::Strike, Moment::Crit, Moment::Use}) woven->on[size_t(m)] = {point(m == Moment::Crit ? "crit" : m == Moment::Use ? "use" : "strike", .05, {burst})};
+        woven->on[size_t(Moment::Use)][0].each = 2;
+        blade.talents = woven;
+        Combat f(ref, 9);
+        const int a = f.add_player(blade, 0, 0).uid, c = f.add_creature(crab, 1.5, 0).uid;
+        std::string heard;
+        for (int i = 0; i < 400 && f.find(a)->history.size() < 2; ++i) {
+            f.events.clear();
+            f.cast(a, f.find(a)->history.empty() ? "ab_sword_1" : "ab_sword_5", c);
+            f.step();
+            for (auto& e : f.events) if (e.kind == "stitch") heard += e.id + " ";
+        }
+        expect(heard == "crit strike crit strike use ", "éveils en chaîne : " + heard);
+        f.withdraw(a);
+        for (int i = 0; i < 400 && !f.release(a); ++i) f.step();
+        const Unit& fresh = f.add_player(blade, 0, 0);
+        expect(fresh.uid == a && fresh.counts.empty() && fresh.cooldowns.empty() && fresh.gauge == 0, "une place rendue garde des points");
+    }
+    // Un fichier d'arbres abîmé arrête le serveur au démarrage, avec la raison : jamais un point sans effet pendant une partie.
+    const std::string sound = tables["talents"];
+    Reference other;
+    expect(other.load(tables, error), error);
+    const std::vector<std::array<std::string, 3>> faults = {{
+        {"\"stat\": \"hp\"", "\"stat\": \"life\"", "gain inconnu"}, {"\"type\": \"stat\"", "\"type\": \"stats\"", "effet inconnu"},
+        {"\"kind\": \"stitch\"", "\"kind\": \"thread\"", "sorte de point inconnue"}, {"\"stratum\": 1", "\"stratum\": 7", "branche ou étage inconnu"},
+        {"\"stratum\": 1", "\"stratum\": 0", "branche ou étage inconnu"}, {"\"branch\": \"ward\"", "\"branch\": \"none\"", "branche ou étage inconnu"},
+        {"\"between\": [\"ward\", \"edge\"]", "\"between\": [\"ward\"]", "couture sans ses deux branches"},
+        {"\"between\": [\"ward\", \"edge\"]", "\"between\": [\"ward\", \"none\"]", "couture sans ses deux branches"},
+        {"\"between\": [\"ward\", \"edge\"]", "\"between\": [\"none\", \"edge\"]", "couture sans ses deux branches"},
+        {"\"moments\": [\"perfect\"]", "\"moments\": [\"luck\"]", "moment inconnu"}, {"\"moments\": [\"perfect\"]", "\"moments\": []", "point sans moment"},
+        {"\"every_s\": 2", "\"every_s\": 0", "point sans moment"}, {"\"do\": [{\"type\": \"endurance\", \"value\": 15}]", "\"do\": []", "point sans moment"},
+        {"{\"type\": \"endurance\", \"value\": 15}", "{\"type\": \"gold\", \"value\": 15}", "action inconnue"}, {"\"to\": \"self\"", "\"to\": \"nobody\"", "destinataire inconnu"},
+        {"\"status\": \"empower\"", "\"status\": \"luck\"", "état inconnu"}, {"\"when\": \"shielded\"", "\"when\": \"lucky\"", "condition inconnue"},
+        {"\"tick_s\": 0.5", "\"tick_s\": 0", "zone sans cadence"}, {"\"class_id\": \"axe\"", "\"class_id\": \"blade\"", "deux arbres pour une même classe"},
+        {"\"stitch\": 3", "\"stitch\": 10", "un rang tient en un chiffre"}, {"\"motif\": 1", "\"motif\": 0", "un rang tient en un chiffre"},
+        {"\"points_per_level\": 1", "\"points_per_level\": 0", "règles absentes"}, {"\"masters_max\": 1", "\"masters_max\": 0", "règles absentes"},
+        {"\"strata\"", "\"steps\"", "règles absentes"}, {"\"seam\": {\"level\": 13", "\"seam\": {\"level\": 0", "règles absentes"}, {"\"records\"", "\"rows\"", "aucun arbre"}}};
+    for (auto& fault : faults) {
+        const size_t at = sound.find(fault[0]);
+        expect(at != std::string::npos, "défaut d'essai introuvable : " + fault[0]);
+        if (at == std::string::npos) continue;
+        tables["talents"] = std::string(sound).replace(at, fault[0].size(), fault[1]);
+        expect(!other.load(tables, error) && error.find(fault[2]) != std::string::npos, "arbre abîmé accepté : " + fault[1] + " (" + error + ")");
+    }
+    tables.erase("talents");
+    expect(!other.load(tables, error) && error == "Table absente : talents", "table absente acceptée");
+    if (failures == before) std::printf("OK Trame : quinze départs, sols en chaîne, chute, places rendues, %zu fichiers abîmés refusés\n", faults.size() + 1);
+}
+
+// Chaque action d'un point, au nombre près et à sa limite. Une esquive l'éveille, et rien d'autre ne bouge.
+static void deeds(const Reference& ref, std::map<std::string, std::string> tables) {
+    const int before = failures;
+    std::string error;
+    Stats staff, blade, bow, crab;
+    expect(ref.character({"staff", "", 20, {}, {}, {}}, staff, error) && ref.character({"blade", "", 20, {}, {}, {}}, blade, error) &&
+           ref.character({"bow", "", 20, {}, {}, {}}, bow, error) && ref.creature("keel_crab", "base", 0, 1, 1, crab, error), error);
+    for (Stats* s : {&staff, &blade, &bow, &crab}) { s->hp = 1000; s->power = 100; s->armor = 0; }
+    crab.speed = 0;
+    crab.abilities.clear();
+    const Rules& r = ref.rules;
+    const double share = r.loom.versus_share;
+
+    auto near = [](double a, double b) { return std::fabs(a - b) <= 1e-9 * std::max(1.0, std::fabs(b)); };
+    auto give = [](Do type, Whom to, double amount, double duration = 0, double radius = 0) {
+        Deed d;
+        d.type = type;
+        d.to = to;
+        d.effect.pct = d.effect.value = amount;
+        d.effect.duration = duration;
+        d.effect.radius = radius;
+        return d;
+    };
+    auto point = [](const std::string& id, std::vector<Deed> row) { Trigger t; t.id = id; t.every = .05; t.deeds = std::move(row); return t; };
+    auto sew = [](Unit& u, Moment m, Trigger row) {
+        auto woven = std::make_shared<Woven>(u.stats.talents ? *u.stats.talents : Woven());
+        u.cooldowns.erase(row.id);
+        woven->on[size_t(m)] = {std::move(row)};
+        u.stats.talents = woven;
+    };
+    auto heard = [](Combat& f) { std::string out; for (auto& e : f.events) if (e.kind == "stitch") out += e.id + " "; f.events.clear(); return out; };
+    // Esquive pour éveiller un point, puis dit lesquels ont répondu.
+    auto roll = [&](Combat& f, Unit& u, Trigger row) {
+        sew(u, Moment::Dodge, std::move(row));
+        u.cooldowns.erase("dodge");
+        f.events.clear();
+        expect(f.dodge(u.uid, 0, 1).ok, "esquive d'essai refusée");
+        u.dashing = false;
+        return heard(f);
+    };
+    auto act = [&](Combat& f, Unit& u, Deed d) { expect(roll(f, u, point("essai", {std::move(d)})) == "essai ", "point d'essai muet"); };
+
+    // Jauge et endurance s'arrêtent à leur maximum, celui de la fiche ; les recharges reculent, jamais avant maintenant.
+    {
+        Combat f(ref, 1);
+        Unit& u = f.add_player(staff, 0, 0);
+        act(f, u, give(Do::Gauge, Whom::Self, 2));
+        expect(u.gauge == 2, "jauge donnée");
+        act(f, u, give(Do::Gauge, Whom::Self, 99));
+        expect(u.gauge == u.stats.gauge_max, "jauge au-delà du maximum");
+        u.endurance = r.dodge_cost + 50;
+        act(f, u, give(Do::Endurance, Whom::Self, 20));
+        expect(u.endurance == 70, "endurance donnée");
+        u.stats.endurance_max = 80;
+        u.endurance = r.dodge_cost + 70;
+        act(f, u, give(Do::Endurance, Whom::Self, 20));
+        expect(u.endurance == 80, "endurance au-delà de la fiche");
+
+        f.tick = 5 * r.tick_hz;
+        Deed ready = give(Do::Cooldown, Whom::Self, 0);
+        auto left = [&](double a, double b) { return u.cooldowns.at("ab_staff_1") == a && u.cooldowns.at("ab_staff_2") == b && u.cooldowns.at("ab_staff_3") == 4 && u.cooldowns.at("autre") == 9; };
+        u.endurance = 80;
+        u.cooldowns = {{"ab_staff_1", 5.5}, {"ab_staff_2", 9}, {"ab_staff_3", 4}, {"autre", 9}};
+        ready.seconds = 1;
+        act(f, u, ready);
+        expect(left(5, 8) && u.cooldowns.size() == 6, "toutes les recharges, d'une seconde");
+        u.cooldowns["ab_staff_1"] = 5.5;
+        ready.seconds = 99;
+        ready.ability = "ab_staff_2";
+        act(f, u, ready);
+        expect(left(5.5, 5) && u.cooldowns.size() == 6, "une seule recharge, aussitôt prête");
+    }
+    // Qui reçoit : à la distance juste comprise, la première personne à égalité, et jamais quelqu'un qui n'y est pas.
+    {
+        Combat f(ref, 1);
+        f.add_player(blade, 0, 5);
+        Unit &u = f.add_player(staff, 0, 0), &away = f.add_player(bow, 0, -5.01);
+        Unit &echo = f.add_creature(crab, 1, 0, u.team), &foe = f.add_creature(crab, 3, 0);
+        auto shields = [&] { std::string out; for (auto& o : f.units) { out += o->shield > 0 ? '1' : '0'; o->shield = o->shield_until = 0; } return out; };
+        act(f, u, give(Do::Shield, Whom::Allies, 10, 5, 5));
+        expect(shields() == "11000", "alliés à portée");
+        act(f, u, give(Do::Shield, Whom::Weakest, 10, 5, 5));
+        expect(shields() == "10000", "à égalité, la première personne");
+        u.hp = 999;
+        act(f, u, give(Do::Shield, Whom::Weakest, 10, 5, 5));
+        expect(shields() == "01000" && away.alive && echo.alive, "la plus blessée");
+        u.endurance = u.stats.endurance_max;
+        act(f, u, give(Do::Poise, Whom::Foes, 7, 0, 3 - crab.radius));
+        act(f, u, give(Do::Poise, Whom::Foes, 7, 0, 3 - crab.radius - .01));
+        expect(foe.poise == 7 && echo.poise == 0, "ennemis à portée");
+        act(f, u, give(Do::Damage, Whom::Other, 50));
+        expect(foe.hp == foe.hp_max && echo.hp == echo.hp_max, "un coup pour personne");
+    }
+    // Un bouclier plus faible ne remplace ni ne prolonge le plus fort ; le même se renouvelle ; une fois fini, il ne gêne plus.
+    {
+        Combat f(ref, 1);
+        Unit& u = f.add_player(staff, 0, 0);
+        auto cover = [&](double pct, double seconds, double amount, double until) {
+            u.endurance = u.stats.endurance_max;
+            act(f, u, give(Do::Shield, Whom::Self, pct, seconds));
+            expect(near(u.shield, amount) && near(u.shield_until, until), "bouclier de " + std::to_string(pct) + " : " + std::to_string(u.shield) + " jusqu'à " + std::to_string(u.shield_until));
+        };
+        cover(50, 4, 50, 4);
+        cover(20, 9, 50, 4);
+        cover(60, 1, 60, 1);
+        cover(60, 2, 60, 2);
+        f.tick = 2 * r.tick_hz;
+        cover(20, 9, 20, 11);
+    }
+    // Soin en trop : une part devient un bouclier, sous un plafond, pour les personnes seulement.
+    for (double ratio : {0., .4}) for (double over : {0., .5, 10., 1e6}) {
+        Combat f(ref, 1);
+        Unit& u = f.add_player(staff, 0, 0);
+        auto woven = std::make_shared<Woven>();
+        woven->stats[size_t(Stat::Overflow)] = ratio;
+        u.stats.talents = woven;
+        u.hp = 995;
+        act(f, u, give(Do::Heal, Whom::Self, 5 + over));
+        const double want = std::min(r.loom.overflow_cap * 1000, over * ratio);
+        expect(u.hp == 1000 && near(u.shield, want) && u.shield_until == (want > 0 ? r.loom.overflow_duration : 0), "soin en trop de " + std::to_string(over) + " : bouclier de " + std::to_string(u.shield));
+    }
+    {
+        Combat f(ref, 1);
+        Unit &u = f.add_player(staff, 0, 0), &echo = f.add_creature(crab, 0, 1, u.team);
+        auto woven = std::make_shared<Woven>();
+        woven->stats[size_t(Stat::Overflow)] = .4;
+        u.stats.talents = woven;
+        expect(f.cast(u.uid, "ab_staff_7").ok, "chœur refusé");
+        for (int i = 0; i < 20; ++i) f.step();
+        expect(near(u.shield, .4 * 140) && echo.shield == 0 && echo.shield_until == 0, "un écho garde le soin en trop");
+    }
+    // Entre joueurs, ce que donne un point compte pour une part, et baisse encore quand l'affrontement dure.
+    for (double last : {-r.duel_forget - .01, -r.duel_forget, 0.}) for (double since : {-1., -r.duel_recovery_after - 20}) {
+        Combat f(ref, 1);
+        Unit& u = f.add_player(staff, 0, 0);
+        u.duel_last = last;
+        u.duel_since = std::min(last, since);
+        const bool duel = last >= -r.duel_forget;
+        const double tired = duel ? std::max(r.duel_recovery_min, 1 - r.duel_recovery_loss * std::max(0.0, -u.duel_since - r.duel_recovery_after)) : 1, part = duel ? share : 1;
+        u.hp = 1;
+        act(f, u, give(Do::Heal, Whom::Self, 10));
+        act(f, u, give(Do::Shield, Whom::Self, 10, 5));
+        Deed state = give(Do::Status, Whom::Self, .4, 5);
+        state.effect.status = St::Empower;
+        act(f, u, state);
+        expect(near(u.hp, 1 + 10 * part * tired) && near(u.shield, 10 * part * tired) && near(u.value(St::Empower), .4 * part) && (tired < 1) == (duel && since < -2), "part donnée dans un duel");
+    }
+    // Conditions, chacune à sa limite. « Marque du vent » ne blesse pas : la cible reste comme on l'a mise.
+    {
+        Combat f(ref, 1);
+        Unit &u = f.add_player(bow, 0, 0), &foe = f.add_creature(crab, r.loom.far, 0);
+        auto holds = [&](When when, St status = St::None) {
+            Trigger row = point("essai", {give(Do::Gauge, Whom::Self, 1)});
+            row.when = when;
+            row.status = status;
+            sew(u, Moment::Use, row);
+            u.cooldowns.clear();
+            u.endurance = u.stats.endurance_max;
+            u.busy_until = 0;
+            u.intents = 0;
+            f.events.clear();
+            expect(f.cast(u.uid, "ab_bow_6", foe.uid).ok, "marque refusée");
+            const bool near_it = heard(f) == "essai ";
+            if (when == When::OtherLow || when == When::OtherFar || when == When::OtherStatus) expect(roll(f, u, row).empty(), "une condition sur personne");
+            return near_it;
+        };
+        expect(holds(When::Always), "sans condition");
+        expect(holds(When::OtherFar), "loin, à huit mètres juste");
+        foe.x = r.loom.far - .01;
+        expect(!holds(When::OtherFar), "loin de trop près");
+        foe.hp = r.loom.low * foe.hp_max;
+        expect(holds(When::OtherLow), "presque à terre, à la limite juste");
+        foe.hp += .01;
+        expect(!holds(When::OtherLow), "presque à terre trop tôt");
+        expect(holds(When::OtherStatus, St::Vulnerable) && !holds(When::OtherStatus, St::Rot), "état de la cible");
+        u.shield = 5;
+        u.shield_until = f.now();
+        expect(!holds(When::Shielded), "un bouclier fini couvre encore");
+        u.shield_until = f.now() + .05;
+        expect(holds(When::Shielded), "un bouclier ne couvre pas");
+    }
+    // Le coup le plus léger compte : frapper, être blessé, perdre un reste de bouclier. Une plaie fait tomber « bas », pas « blessé ».
+    {
+        Combat f(ref, 1);
+        f.versus = [](int, int) { return true; };
+        blade.power = .001;
+        Unit &a = f.add_player(blade, 0, 0), &b = f.add_player(staff, 1, 0), &c = f.add_creature(crab, 9, 9);
+        sew(a, Moment::Strike, point("frappe", {give(Do::Gauge, Whom::Self, 0)}));
+        sew(b, Moment::Struck, point("blessure", {give(Do::Gauge, Whom::Self, 1)}));
+        sew(b, Moment::Low, point("bas", {give(Do::Gauge, Whom::Self, 1)}));
+        sew(b, Moment::Broken, point("brisé", {give(Do::Gauge, Whom::Self, 1)}));
+        b.shield = 1e-6;
+        b.shield_until = 99;
+        expect(f.cast(a.uid, "ab_sword_1", b.uid).ok && b.hp < 1000 && b.hp > 999, "coup léger");
+        std::string said = heard(f);
+        expect(said == "brisé blessure frappe ", "coup léger : " + said);
+        b.hp = r.loom.low * b.hp_max + 64;
+        b.statuses.push_back({St::Bleed, 64, 9, c.uid, 0, .05});
+        f.step();
+        said = heard(f);
+        expect(b.hp == r.loom.low * b.hp_max && said == "bas ", "plaie à la limite : " + said);
+    }
+    // Un coup venu d'un point peut être critique, briser, blesser et achever : il ne réveille personne. Qui vient de tomber ne reçoit rien.
+    {
+        Combat f(ref, 9);
+        f.versus = [](int, int) { return true; };
+        Unit &a = f.add_player(staff, 0, 0), &b = f.add_player(bow, 1, 0), &c = f.add_creature(crab, 0, 1);
+        auto woven = std::make_shared<Woven>();
+        woven->stats[size_t(Stat::CritChance)] = 1;
+        for (auto& m : {std::make_pair(Moment::Crit, "critique"), std::make_pair(Moment::Kill, "victoire"), std::make_pair(Moment::Struck, "blessure"), std::make_pair(Moment::Low, "bas"), std::make_pair(Moment::Broken, "brisé")})
+            woven->on[size_t(m.first)] = {point(m.second, {give(Do::Shield, Whom::Other, 10, 5)})};
+        a.stats.talents = b.stats.talents = woven;
+        b.shield = 5;
+        b.shield_until = 99;
+        const std::string said = roll(f, a, point("essai", {give(Do::Damage, Whom::Foes, 1e6, 0, 3)}));
+        expect(said == "essai " && !b.alive && !c.alive, "éveils en chaîne : " + said);
+        Unit& d = f.add_creature(crab, 2, 0);
+        d.hp = 1;
+        a.busy_until = 0;
+        expect(f.cast(a.uid, "ab_staff_5", d.uid).ok && !d.alive, "dernier coup");
+        expect(heard(f).find("victoire ") != std::string::npos && d.shield == 0, "un présent pour qui vient de tomber");
+    }
+    // Une couture demande cinq points de chaque côté ; un patron vide ou rempli de zéros ne pose rien.
+    {
+        Stats s;
+        auto takes = [&](int level, const std::string& code) { error.clear(); return ref.character({"blade", "", level, {}, {}, {}, code}, s, error); };
+        const std::string five = "3200000000", four = "3100000000", none = "0000000000";
+        const std::vector<std::array<std::string, 3>> seams = {{{five, five, none}, {none, five, five}, {five, none, five}}};
+        for (size_t i = 0; i < seams.size(); ++i) {
+            const std::string last = std::string(i, '0') + "1", why = "Il faut d’abord 5 points dans chacune des deux branches";
+            expect(takes(13, seams[i][0] + seams[i][1] + seams[i][2] + last), "couture permise refusée : " + error);
+            expect(!takes(12, seams[i][0] + seams[i][1] + seams[i][2] + last) && error == "Ce point s’ouvre au niveau 13", "couture trop tôt : " + error);
+            for (size_t side = 0; side < 3; ++side) {
+                if (seams[i][side] == none) continue;
+                std::array<std::string, 3> short_of = seams[i];
+                short_of[side] = four;
+                expect(!takes(24, short_of[0] + short_of[1] + short_of[2] + last) && error == why, "couture avec quatre points : " + error);
+            }
+        }
+        expect(takes(24, "") && !s.talents && takes(24, "000") && !s.talents && takes(24, "1") && s.talents, "un patron vide pose un point");
+    }
+    // Le fichier et l'arbre chargé disent la même chose de chaque action.
+    {
+        Json file;
+        size_t seen = 0;
+        expect(JsonReader::parse(tables["talents"], file), "lecture des arbres");
+        for (auto& row : file["records"].items) {
+            const Trame::Tree& tree = *ref.trame->tree(row["class_id"].str());
+            for (size_t i = 0; i < tree.nodes.size(); ++i) {
+                size_t at = 0;
+                for (auto& e : row["nodes"].items[i]["effects"].items) {
+                    if (e["type"].str() != "on") continue;
+                    const auto& on = tree.nodes[i].on[at++];
+                    const auto& rows = e["do"].items;
+                    bool same = on.first.size() == e["moments"].items.size() && on.second.ability == e["ability"].str() && on.second.every == e["every_s"].num() &&
+                                on.second.each == int(e["each"].num(1)) && on.second.deeds.size() == rows.size();
+                    for (size_t k = 0; same && k < rows.size(); ++k) {
+                        const Deed& d = on.second.deeds[k];
+                        same = d.ability == rows[k]["ability"].str() && d.affinity == rows[k]["affinity"].str() && d.seconds == rows[k]["seconds"].num() && d.effect.radius == rows[k]["radius_m"].num();
+                    }
+                    expect(same, "point mal lu : " + tree.nodes[i].id);
+                    ++seen;
+                }
+            }
+        }
+        expect(seen == 61, "points qui attendent un moment : " + std::to_string(seen));
+    }
+    // Des règles différentes mais permises se chargent ; un état inconnu dans une condition arrête tout.
+    const std::string sound = tables["talents"];
+    Reference other;
+    for (auto& change : std::vector<std::array<std::string, 3>>{{{"\"stitch\": 3", "\"stitch\": 9", ""}, {"\"seam\": {\"level\": 13", "\"seam\": {\"level\": 1", ""},
+             {"\"between\": [\"ward\", \"edge\"]", "\"between\": [\"edge\", \"ward\"]", ""}, {"\"status\": \"bleed\"", "\"status\": \"luck\"", "condition inconnue"}}}) {
+        const size_t at = sound.find(change[0]);
+        expect(at != std::string::npos, "changement d'essai introuvable : " + change[0]);
+        if (at == std::string::npos) continue;
+        tables["talents"] = std::string(sound).replace(at, change[0].size(), change[1]);
+        error.clear();
+        const bool ok = other.load(tables, error);
+        expect(ok == change[2].empty() && error.find(change[2]) != std::string::npos, "changement " + change[1] + " : " + (ok ? "accepté" : error));
+    }
+    if (failures == before) std::printf("OK points : chaque action, chaque condition et chaque couture à sa limite\n");
+}
+
 int main(int argc, char** argv) {
     if (argc != 3) { std::printf("usage : trace_test <design/data> <traces.json>\n"); return 2; }
     std::map<std::string, std::string> tables;
-    for (const char* n : {"items", "abilities", "creatures", "classes", "equipment", "creature_combat", "combat"}) tables[n] = slurp(std::string(argv[1]) + "/" + n + ".json");
+    for (const char* n : {"items", "abilities", "creatures", "classes", "equipment", "creature_combat", "talents", "combat"}) tables[n] = slurp(std::string(argv[1]) + "/" + n + ".json");
     Reference ref;
     std::string error;
     if (!ref.load(tables, error)) { std::printf("ECHEC %s\n", error.c_str()); return 1; }
     Json traces;
     if (!JsonReader::parse(slurp(argv[2]), traces) || traces["traces"].items.empty()) { std::printf("ECHEC lecture des traces\n"); return 1; }
     for (auto& t : traces["traces"].items) replay(ref, t, traces["tolerance"].num());
+    patterns(ref, traces["patterns"]);
     refusals(ref);
     hooks(ref);
     limits(ref);
     regressions(ref);
+    sewing(ref, tables);
+    deeds(ref, tables);
     if (failures) { std::printf("%d échec(s)\n", failures); return 1; }
     return 0;
 }

@@ -24,6 +24,15 @@ enum class St { Slow, Root, Stun, Bleed, Rot, Burn, Weaken, Vulnerable, Fracture
 enum class On { Hit, Self, Ally, Target, Follow };
 enum class Role { Player, Creature, Summon };
 
+// La Trame, l'arbre de compétences : tout est dans talents.h.
+enum class Stat : int;
+enum class When : int;
+enum class Moment : int;
+enum class Side : int;
+struct Deed;
+struct Woven;
+class Trame;
+
 struct Effect {
     Fx type = Fx::Status;
     St status = St::None;
@@ -59,7 +68,7 @@ struct Phase {
 struct Stats {
     std::string key, name, variant;  // classe ou créature
     int level = 1, gauge_max = 0;
-    double hp = 0, power = 0, armor = 0, speed = 0, radius = .4, poise_max = 0, aggro = 0, leash = 0;
+    double hp = 0, power = 0, armor = 0, speed = 0, radius = .4, poise_max = 0, aggro = 0, leash = 0, endurance_max = 100;
     double rage_after = -1, rage_every = 0, rage_mult = 1;
     std::string rage_text;
     std::string trait;                     // « echo » rend ce qu'on répète, « door » ne cède qu'aux réponses, « links » se couvre, « canon » reprend
@@ -72,6 +81,7 @@ struct Stats {
     std::map<std::string, double> affinity_taken;
     std::vector<Ability> abilities;  // créatures : triées par priorité puis identifiant
     std::vector<Phase> phases;
+    std::shared_ptr<const Woven> talents;  // ce que la Trame change pendant un combat ; vide sans aucun point posé
 
     const Ability* ability(const std::string& id) const;
 };
@@ -81,6 +91,7 @@ struct Build {
     int level = 1;
     std::map<std::string, std::string> gear, mutations;
     std::map<std::string, int> ranks;
+    std::string talents = {};  // patron de la Trame : un chiffre par point de l'arbre
 };
 
 enum class Sip { Heal, Regen, Share, Shield, Status, Cleanse, Revive };
@@ -97,6 +108,14 @@ struct Flask {
     std::string id;
     bool remedy = false;
     std::vector<Gulp> effects;
+};
+
+// Règles de la Trame lues pendant un combat.
+struct Loom {
+    double low = 0, far = 0;               // « presque à terre » et « loin »
+    double overflow_cap = 0, overflow_duration = 0;
+    double caps[3] = {};                   // plafond des gains, dans l'ordre de Side
+    double versus_share = 1;               // entre joueurs, part des gains qui compte
 };
 
 struct Rules {
@@ -121,6 +140,9 @@ struct Rules {
     int rank_max, points_per_level, mutation_rank;
     double power_per_rank;
     std::vector<int> point_cost;
+    int answer_after = 0;                  // ce que les créatures gagnent par niveau parce que les personnages ont une Trame
+    double answer_hp = 0, answer_power = 0;
+    Loom loom;
 };
 
 struct Accord {
@@ -140,6 +162,7 @@ public:
 
     Rules rules{};
     std::vector<Accord> accords;
+    std::shared_ptr<const Trame> trame;
 
 private:
     std::map<std::string, Json> data_;
@@ -187,7 +210,8 @@ struct Unit {
     int focus = 0;
     Action action;
     std::vector<StatusRow> statuses;
-    std::map<std::string, double> cooldowns, history, accords;
+    std::map<std::string, double> cooldowns, history, accords;  // `cooldowns` : techniques, esquive et points de la Trame
+    std::map<std::string, int> counts;                           // points qui comptent jusqu'à tant avant d'agir
     std::map<St, std::pair<int, double>> controls;
     std::map<int, double> threat;
     std::vector<std::string> phases;
@@ -214,7 +238,7 @@ struct Event {
     bool flag = false;  // critique, garde parfaite ou enchaînement selon `kind`
 };
 
-struct Zone { double x, y, until, next; int source; bool follow; Effect effect; std::string affinity; };
+struct Zone { double x, y, until, next; int source; bool follow; Effect effect; std::string affinity; int under = 0; };  // under : qui s'y tenait quand un point de la Trame l'a ouvert
 
 struct Result { bool ok; const char* why; };
 
@@ -268,6 +292,9 @@ private:
     double dt_, arena_;
     std::vector<Corpse> corpses_;
     std::set<int> free_;  // places rendues, la plus petite d'abord
+    bool sewing_ = false;     // un point de la Trame agit : il n'en réveille pas d'autre
+    bool ticking_ = false;    // les sols agissent : un sol posé maintenant attend dans `sown_`
+    std::vector<Zone> sown_;
 
     Event& emit(const char* kind, int uid);
     Unit& add(int team, Role role, const Stats& stats, double x, double y);
@@ -295,7 +322,7 @@ private:
     double damage(Unit& u, Unit& t, double raw, const std::string& affinity, bool dot, const std::string& via);
     void heal(Unit& u, Unit& t, double amount);
     double recovery(const Unit& t) const;
-    void add_poise(Unit& t, double amount);
+    void add_poise(Unit& t, double amount, Unit* by = nullptr);
     void react(Unit& u, Unit& t, const Ability& ab, double amount);
     bool answer(Unit& u, Unit& t);
     void canon(Unit& u);
@@ -310,6 +337,21 @@ private:
     void mend(Unit& u);                    // plaies ouvertes : refermées par les soins, ou payées à l'heure dite
     int party(const Unit& u) const;        // joueurs entrés contre `u`, debout ou à terre
     void tick_zones();
+
+    // La Trame, dans talents.cpp. Une unité sans aucun point posé ne passe par aucune de ces règles.
+    double stat(const Unit& u, Stat which) const;
+    bool holds(const Unit& u, const Unit* other, When when, St status) const;
+    double sum(const Unit& u, const Unit& other, Side side) const;
+    double woven(const Unit& u, const Unit& t, bool pair) const;
+    void fire(Unit* u, Moment moment, Unit* other = nullptr, const std::string& ability = {});
+    std::vector<Unit*> whom(Unit& u, Unit* other, const Deed& d);
+    void deed(Unit& u, Unit* other, const Deed& d, const std::string& node);
+    double fair(const Unit& t) const;
+    void ward(Unit& t, double amount, double duration);
+    void after(Unit& u, const Action& a, Unit* other, double dealt);
+    void felt(Unit& u, Unit& t, double lost, double absorbed, bool crit, bool dot);
+    void fell(Unit& t, Unit* killer);
+    void spill(Unit& u, Unit& t, double over);
 };
 
 }  // namespace aelyra

@@ -3,7 +3,7 @@
 #include <cmath>
 #include <set>
 
-#include "combat.h"
+#include "talents.h"
 
 namespace aelyra {
 namespace {
@@ -116,25 +116,9 @@ bool parse_ability(const Json& j, Ability& a, std::string& error, bool with_comb
     a.team_min = int(j["team_min"].num());
     for (auto& e : j["effects"].items) {
         Effect fx;
+        std::string why;
         if (!pick(e["type"].str(), kFx, fx.type)) { error = a.id + " : effet inconnu"; return false; }
-        if (e.find("status") && !pick(e["status"].str(), kStatuses, fx.status)) { error = a.id + " : état inconnu"; return false; }
-        const Json* on = e.find("on") ? e.find("on") : e.find("at");
-        if (on && !pick(on->str(), kOn, fx.on)) { error = a.id + " : cible d'effet inconnue"; return false; }
-        fx.value = fx.type == Fx::Wound ? e["close_at"].num() : e["value"].num();
-        fx.duration = e["duration_s"].num();
-        fx.pct = e["pct"].num();
-        fx.ratio = e.find("hp_ratio") ? e["hp_ratio"].num() : e["ratio"].num();
-        fx.radius = e["radius_m"].num();
-        fx.distance = e["distance_m"].num();
-        fx.tick = e["tick_s"].num();
-        fx.damage_pct = e["damage_pct"].num();
-        fx.heal_pct = e["heal_pct"].num();
-        fx.status_value = e["status_value"].num();
-        fx.status_duration = e["status_duration_s"].num();
-        fx.corpse_range = e["corpse_range_m"].num();
-        fx.corpse_bonus = e["corpse_bonus"].num();
-        fx.max = int(e["max"].num());
-        fx.creature = e["creature_id"].str();
+        if (!read_fields(e, fx, why)) { error = a.id + " : " + why; return false; }
         if (fx.type == Fx::Zone && fx.tick <= 0) { error = a.id + " : zone sans cadence"; return false; }
         a.effects.push_back(fx);
     }
@@ -153,6 +137,31 @@ bool parse_ability(const Json& j, Ability& a, std::string& error, bool with_comb
 
 }  // namespace
 
+bool read_status(const std::string& name, St& out) { return pick(name, kStatuses, out); }
+
+// Champs d'un effet de technique ou d'un point de la Trame, une fois sa sorte connue.
+bool read_fields(const Json& e, Effect& fx, std::string& error) {
+    if (e.find("status") && !read_status(e["status"].str(), fx.status)) { error = "état inconnu"; return false; }
+    const Json* on = e.find("on") ? e.find("on") : e.find("at");
+    if (on && !pick(on->str(), kOn, fx.on)) { error = "cible d'effet inconnue"; return false; }
+    fx.value = fx.type == Fx::Wound ? e["close_at"].num() : fx.type == Fx::Summon ? e["power_ratio"].num(.8) : e["value"].num();
+    fx.duration = e["duration_s"].num();
+    fx.pct = e["pct"].num();
+    fx.ratio = fx.type == Fx::Summon ? e["hp_ratio"].num(.5) : e.find("hp_ratio") ? e["hp_ratio"].num() : e["ratio"].num();
+    fx.radius = e["radius_m"].num();
+    fx.distance = e["distance_m"].num();
+    fx.tick = e["tick_s"].num();
+    fx.damage_pct = e["damage_pct"].num();
+    fx.heal_pct = e["heal_pct"].num();
+    fx.status_value = e["status_value"].num();
+    fx.status_duration = e["status_duration_s"].num();
+    fx.corpse_range = e["corpse_range_m"].num();
+    fx.corpse_bonus = e["corpse_bonus"].num();
+    fx.max = int(e["max"].num());
+    fx.creature = e["creature_id"].str();
+    return true;
+}
+
 const Ability* Stats::ability(const std::string& id) const {
     for (auto& a : abilities) if (a.id == id) return &a;
     return nullptr;
@@ -169,7 +178,7 @@ bool Reference::load(const std::map<std::string, std::string>& tables, std::stri
     data_.clear();
     index_.clear();
     accords.clear();
-    for (const char* name : {"items", "abilities", "creatures", "classes", "equipment", "creature_combat", "combat"}) {
+    for (const char* name : {"items", "abilities", "creatures", "classes", "equipment", "creature_combat", "talents", "combat"}) {
         auto source = tables.find(name);
         if (source == tables.end()) { error = std::string("Table absente : ") + name; return false; }
         if (!JsonReader::parse(source->second, data_[name])) { error = std::string("JSON invalide : ") + name; return false; }
@@ -245,6 +254,15 @@ bool Reference::load(const std::map<std::string, std::string>& tables, std::stri
     r.point_cost.clear();
     for (auto& p : ranks["point_cost"].items) r.point_cost.push_back(int(p.num()));
     if (int(r.point_cost.size()) < r.rank_max) { error = "Coût des rangs incomplet"; return false; }
+    const Json &growth = c["answer"], &weft = data_["talents"]["rules"];
+    r.answer_after = int(growth["after_level"].num()); r.answer_hp = growth["hp_per_level"].num(); r.answer_power = growth["power_per_level"].num();
+    r.loom.low = weft["low"].num(); r.loom.far = weft["far_m"].num(); r.loom.versus_share = weft["versus_share"].num(1);
+    r.loom.overflow_cap = weft["overflow"]["cap"].num(); r.loom.overflow_duration = weft["overflow"]["duration_s"].num();
+    for (auto& side : {std::make_pair(Side::Dealt, "dealt"), std::make_pair(Side::Taken, "taken"), std::make_pair(Side::Mended, "mended")})
+        r.loom.caps[size_t(side.first)] = weft["caps"][side.second].num();
+    auto trees = std::make_shared<Trame>();
+    if (!trees->load(data_["talents"], error)) return false;
+    trame = trees;
     for (auto& a : c["accords"].items) {
         Accord out;
         out.id = a["id"].str(); out.affinity = a["affinity"].str(); out.effect = a["effect"].str();
@@ -293,6 +311,15 @@ bool Reference::character(const Build& b, Stats& out, std::string& error) const 
     }
     for (auto& m : b.mutations) if (!known.count(m.first)) return fail("Technique d'une autre classe");
     if (spent > rules.points_per_level * (b.level - 1)) return fail("Points de technique insuffisants");
+    std::shared_ptr<const Woven> woven;
+    std::map<std::string, Json> sewn;  // ce que la Trame change dans chaque technique
+    if (!b.talents.empty()) {
+        const Trame::Tree* tree = trame->tree(b.class_id);
+        std::vector<int> knots;
+        if (!tree) return fail("Classe sans Trame");
+        if (!trame->decode(*tree, b.talents, knots, error) || !trame->check(*tree, b.level, knots, error)) return false;
+        woven = trame->weave(*tree, knots, sewn);
+    }
 
     out = Stats();
     for (auto& ref_id : (*cls)["abilities"].items) {
@@ -317,6 +344,11 @@ bool Reference::character(const Build& b, Stats& out, std::string& error) const 
         }
         auto legend = extra.find(id);
         if (legend != extra.end() && !apply_mods(j, *legend->second, error)) return false;
+        if (woven) {  // ses rangs, sa mutation et son arme d'abord, la Trame ensuite
+            auto mine = sewn.find(id);
+            if (mine != sewn.end() && !apply_mods(j, mine->second, error)) return false;
+            craft(j, *woven);
+        }
         Ability a;
         if (!parse_ability(j, a, error)) return false;
         out.abilities.push_back(std::move(a));
@@ -345,6 +377,8 @@ bool Reference::character(const Build& b, Stats& out, std::string& error) const 
     out.protection = !roles.items.empty() && roles.items[0].str() == "protection";
     out.sturdy = false;
     for (auto& role : roles.items) out.sturdy |= role.str() == "protection";
+    out.endurance_max = rules.endurance_max;
+    if (woven) dress(out, woven);
     return true;
 }
 
@@ -360,8 +394,10 @@ bool Reference::creature(const std::string& id, const std::string& variant, int 
     out.name = v ? (*v)["name"].str() : (*look)["name"].str();
     out.level = level > 0 ? level : int((*look)["level"].num(1));
     double grow = curve(out.level);
-    out.hp = (*fight)["hp"].num() * grow * (v ? (*v)["hp_mult"].num(1) : 1) * hp_mult;
-    out.power = (*fight)["power"].num() * grow * (v ? (*v)["power_mult"].num(1) : 1) * power_mult;
+    // Les créatures répondent à la Trame : rien au début, puis un peu par niveau.
+    const int more = std::max(0, out.level - rules.answer_after);
+    out.hp = (*fight)["hp"].num() * grow * (v ? (*v)["hp_mult"].num(1) : 1) * hp_mult * (1 + rules.answer_hp * more);
+    out.power = (*fight)["power"].num() * grow * (v ? (*v)["power_mult"].num(1) : 1) * power_mult * (1 + rules.answer_power * more);
     out.speed = (*fight)["speed_mps"].num() * (v ? (*v)["speed_mult"].num(1) : 1);
     out.armor = (*fight)["armor"].num();
     out.radius = (*fight)["radius_m"].num();
