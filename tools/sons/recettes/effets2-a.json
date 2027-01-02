@@ -1,0 +1,264 @@
+[
+ {
+  "nom": "roche_casse_01",
+  "source": "brut/fsd50k/369981.wav",
+  "debut": 24.46,
+  "fin": 25.25,
+  "geste": "gros bloc de pierre lâché sur le sol : claquement sec, puis coup sourd vers 40 Hz",
+  "coupe_bas": 32,
+  "sortie_ms": 250
+ },
+ {
+  "nom": "roche_casse_02",
+  "source": "brut/fsd50k/369981.wav",
+  "debut": 13.12,
+  "fin": 13.95,
+  "geste": "gros bloc de pierre lâché sur le sol : claquement sec, puis coup sourd vers 40 Hz",
+  "coupe_bas": 32,
+  "sortie_ms": 250
+ },
+ {
+  "nom": "roche_casse_03",
+  "source": "brut/fsd50k/369981.wav",
+  "debut": 18.76,
+  "fin": 19.5,
+  "geste": "gros bloc de pierre lâché sur le sol : claquement sec, puis coup sourd vers 40 Hz",
+  "coupe_bas": 32,
+  "sortie_ms": 250
+ },
+ {
+  "nom": "roche_casse_04",
+  "source": "brut/radio-aporee/effets2/roche/aporee_50020_57052/WIQuarryrocksvscrumblingcliffsSept72019.mp3",
+  "debut": 32.08,
+  "fin": 32.6,
+  "geste": "pierre qui frappe la paroi d'une carrière et éclate",
+  "coupe_bas": 35,
+  "sortie_ms": 180,
+  "canaux": 1
+ },
+ {
+  "nom": "roche_casse_05",
+  "source": "brut/radio-aporee/effets2/roche/aporee_50020_57052/WIQuarryrocksvscrumblingcliffsSept72019.mp3",
+  "debut": 122.73,
+  "fin": 123.3,
+  "geste": "pierre qui frappe la paroi d'une carrière et éclate",
+  "coupe_bas": 35,
+  "sortie_ms": 200,
+  "canaux": 1
+ },
+ {
+  "nom": "roche_casse_06",
+  "source": "brut/radio-aporee/effets2/roche/aporee_50020_57052/WIQuarryrocksvscrumblingcliffsSept72019.mp3",
+  "debut": 40.16,
+  "fin": 40.65,
+  "geste": "pierre qui frappe la paroi d'une carrière et éclate",
+  "coupe_bas": 35,
+  "sortie_ms": 180,
+  "canaux": 1
+ },
+ {
+  "nom": "roche_casse_07",
+  "source": "brut/radio-aporee/effets2/roche/aporee_14776_17234/NorwegenKeksjeGrubeNatursteinbruch.mp3",
+  "debut": 105.13,
+  "fin": 106.35,
+  "geste": "gros bloc de carrière qui tombe et se brise, plus sourd et plus long ; fond de moteur réduit",
+  "coupe_bas": 35,
+  "souffle": 16,
+  "sortie_ms": 650,
+  "canaux": 1
+ },
+ {
+  "nom": "roche_casse_08",
+  "source": "brut/radio-aporee/effets2/roche/aporee_14776_17234/NorwegenKeksjeGrubeNatursteinbruch.mp3",
+  "debut": 124.25,
+  "fin": 125.5,
+  "geste": "gros bloc de carrière qui tombe et se brise, plus sourd et plus long ; fond de moteur réduit",
+  "coupe_bas": 35,
+  "souffle": 16,
+  "sortie_ms": 700,
+  "canaux": 1
+ },
+ {
+  "nom": "eboulis_01",
+  "source": "brut/radio-aporee/effets2/roche/aporee_50020_57052/WIQuarryrocksvscrumblingcliffsSept72019.mp3",
+  "debut": 74.18,
+  "fin": 78.6,
+  "geste": "pierres qui dévalent le bord d'une carrière",
+  "coupe_bas": 35,
+  "sortie_ms": 900
+ },
+ {
+  "nom": "eboulis_02",
+  "source": "brut/radio-aporee/effets2/roche/aporee_50020_57052/WIQuarryrocksvscrumblingcliffsSept72019.mp3",
+  "debut": 30.15,
+  "fin": 33.6,
+  "geste": "pierres qui dévalent le bord d'une carrière",
+  "coupe_bas": 35,
+  "sortie_ms": 500
+ },
+ {
+  "nom": "eboulis_03",
+  "source": "brut/radio-aporee/effets2/roche/aporee_50020_57052/WIQuarryrocksvscrumblingcliffsSept72019.mp3",
+  "debut": 121.05,
+  "fin": 124.9,
+  "geste": "pierres qui dévalent le bord d'une carrière",
+  "coupe_bas": 35,
+  "sortie_ms": 700
+ },
+ {
+  "nom": "eboulis_04",
+  "source": "brut/radio-aporee/effets2/roche/aporee_50020_57052/WIQuarryrocksvscrumblingcliffsSept72019.mp3",
+  "debut": 26.02,
+  "fin": 29.1,
+  "geste": "pierres qui dévalent le bord d'une carrière",
+  "coupe_bas": 35,
+  "sortie_ms": 400
+ },
+ {
+  "nom": "grave_01",
+  "source": "brut/radio-aporee/effets2/grave/aporee_34293_39423/mazaugues23051411h55.mp3",
+  "debut": 174.72,
+  "fin": 177.7,
+  "geste": "tir de dynamite dans une ancienne mine de bauxite, pression vers 40 Hz et longue traîne",
+  "coupe_bas": 26,
+  "queue_grave": [
+   0,
+   400
+  ],
+  "entree_ms": 4,
+  "sortie_ms": 2000,
+  "norme": "grave",
+  "canaux": 1
+ },
+ {
+  "nom": "grave_02",
+  "source": "brut/radio-aporee/effets2/grave/aporee_24933_28927/cannin.mp3",
+  "debut": 164.0,
+  "fin": 165.7,
+  "geste": "coup de canon du Janicule, à Rome",
+  "coupe_bas": 26,
+  "queue_grave": [
+   0.12,
+   260,
+   0.3
+  ],
+  "sortie_ms": 900,
+  "norme": "grave",
+  "canaux": 1
+ },
+ {
+  "nom": "grave_03",
+  "source": "brut/radio-aporee/effets2/grave/aporee_21933_25483/Baumfllung.wav",
+  "debut": 139.32,
+  "fin": 140.75,
+  "geste": "grand peuplier abattu qui touche le sol, à 70 mètres",
+  "coupe_bas": 26,
+  "entree_ms": 15,
+  "sortie_ms": 600,
+  "norme": "grave",
+  "canaux": 1
+ },
+ {
+  "nom": "grave_04",
+  "source": "brut/fsd50k/369981.wav",
+  "debut": 7.0,
+  "fin": 8.4,
+  "geste": "très gros bloc de pierre lâché, coup sourd vers 40 Hz",
+  "coupe_bas": 26,
+  "queue_grave": [
+   0.03,
+   200
+  ],
+  "sortie_ms": 500,
+  "norme": "grave",
+  "canaux": 1
+ },
+ {
+  "nom": "souffle_01",
+  "source": "brut/designers-choice2/souffle/Designers-Choice-Collection-Swooshes/SWSH-Blue_Snowball_Microphone_CU_Swishes_Big_Low_Nicholas_Judy_TDC.wav",
+  "debut": 14.29,
+  "fin": 14.67,
+  "geste": "gros bâton qui fend l'air tout près du micro, grave",
+  "coupe_bas": 45,
+  "entree_ms": 12,
+  "sortie_ms": 60,
+  "seuil_db": 30
+ },
+ {
+  "nom": "souffle_02",
+  "source": "brut/designers-choice2/souffle/Designers-Choice-Collection-Swooshes/SWSH-Blue_Snowball_Microphone_CU_Swishes_Big_Low_Nicholas_Judy_TDC.wav",
+  "debut": 8.66,
+  "fin": 8.94,
+  "geste": "gros bâton qui fend l'air tout près du micro, grave",
+  "coupe_bas": 45,
+  "entree_ms": 12,
+  "sortie_ms": 60,
+  "seuil_db": 30
+ },
+ {
+  "nom": "souffle_03",
+  "source": "brut/designers-choice2/souffle/Designers-Choice-Collection-Swooshes/SWSH-Blue_Snowball_Microphone_CU_Swishes_Big_Low_Nicholas_Judy_TDC.wav",
+  "debut": 12.455,
+  "fin": 12.735,
+  "geste": "gros bâton qui fend l'air tout près du micro, grave",
+  "coupe_bas": 45,
+  "entree_ms": 12,
+  "sortie_ms": 60,
+  "seuil_db": 30
+ },
+ {
+  "nom": "souffle_04",
+  "source": "brut/fsd50k/367182.wav",
+  "debut": 0.08,
+  "fin": 0.48,
+  "geste": "épée d'entraînement en mousse, souffle très rond vers 127 Hz",
+  "coupe_bas": 45,
+  "entree_ms": 12,
+  "sortie_ms": 60,
+  "seuil_db": 30
+ },
+ {
+  "nom": "souffle_05",
+  "source": "brut/fsd50k/427823.wav",
+  "debut": 0.08,
+  "fin": 0.58,
+  "geste": "long bambou qui fend l'air",
+  "coupe_bas": 60,
+  "entree_ms": 12,
+  "sortie_ms": 70,
+  "seuil_db": 30
+ },
+ {
+  "nom": "souffle_06",
+  "source": "brut/designers-choice2/souffle/Designers-Choice-Collection-Swooshes/SWSH-Blue_Snowball_Microphone_MCU_Swishes_Medium_Low_Nicholas_Judy_TDC.wav",
+  "debut": 20.12,
+  "fin": 20.53,
+  "geste": "bâton moyen qui fend l'air près du micro",
+  "coupe_bas": 60,
+  "entree_ms": 12,
+  "sortie_ms": 60,
+  "seuil_db": 30
+ },
+ {
+  "nom": "souffle_07",
+  "source": "brut/designers-choice2/souffle/Designers-Choice-Collection-Swooshes/SWSH-Blue_Snowball_Microphone_MCU_Swishes_Medium_Low_Nicholas_Judy_TDC.wav",
+  "debut": 17.495,
+  "fin": 17.88,
+  "geste": "bâton moyen qui fend l'air près du micro",
+  "coupe_bas": 60,
+  "entree_ms": 12,
+  "sortie_ms": 60,
+  "seuil_db": 30
+ },
+ {
+  "nom": "souffle_08",
+  "source": "brut/designers-choice2/souffle/Designers-Choice-Collection-Swooshes/SWSH-Blue_Snowball_Microphone_MCU_Swishes_Medium_Low_Nicholas_Judy_TDC.wav",
+  "debut": 18.91,
+  "fin": 19.28,
+  "geste": "bâton moyen qui fend l'air près du micro",
+  "coupe_bas": 60,
+  "entree_ms": 12,
+  "sortie_ms": 60,
+  "seuil_db": 30
+ }
+]

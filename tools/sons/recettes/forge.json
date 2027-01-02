@@ -1,0 +1,478 @@
+[
+ {
+  "nom": "marteau_rouge_01",
+  "source": "brut/forge/16_lokomo-a-100kg_1-red-glow4_4bar.wav",
+  "debut": 0.0,
+  "fin": 1.45,
+  "geste": "un coup de marteau sur une barre, fer rouge, enclume de 100 kg",
+  "entree_ms": 0.3,
+  "sortie_ms": 250
+ },
+ {
+  "nom": "marteau_rouge_02",
+  "source": "brut/forge/16_lokomo-a-100kg_1-red-glow4_4bar.wav",
+  "debut": 2.965,
+  "fin": 4.415,
+  "geste": "un coup de marteau sur une barre, fer rouge, enclume de 100 kg",
+  "entree_ms": 0.3,
+  "sortie_ms": 250
+ },
+ {
+  "nom": "marteau_rouge_03",
+  "source": "brut/forge/16_lokomo-a-100kg_1-red-glow4_4bar.wav",
+  "debut": 5.975,
+  "fin": 7.425,
+  "geste": "un coup de marteau sur une barre, fer rouge, enclume de 100 kg",
+  "entree_ms": 0.3,
+  "sortie_ms": 250
+ },
+ {
+  "nom": "marteau_rouge_04",
+  "source": "brut/forge/16_lokomo-a-100kg_1-red-glow4_4bar.wav",
+  "debut": 8.983,
+  "fin": 10.433,
+  "geste": "un coup de marteau sur une barre, fer rouge, enclume de 100 kg",
+  "entree_ms": 0.3,
+  "sortie_ms": 250
+ },
+ {
+  "nom": "marteau_jaune_01",
+  "source": "brut/forge/17_lokomo-a-100kg_1-yellow-glow4_4bar.wav",
+  "debut": 0.0,
+  "fin": 1.45,
+  "geste": "un coup de marteau sur une barre, fer jaune, enclume de 100 kg",
+  "entree_ms": 0.3,
+  "sortie_ms": 250
+ },
+ {
+  "nom": "marteau_jaune_02",
+  "source": "brut/forge/17_lokomo-a-100kg_1-yellow-glow4_4bar.wav",
+  "debut": 2.978,
+  "fin": 4.428,
+  "geste": "un coup de marteau sur une barre, fer jaune, enclume de 100 kg",
+  "entree_ms": 0.3,
+  "sortie_ms": 250
+ },
+ {
+  "nom": "marteau_jaune_03",
+  "source": "brut/forge/17_lokomo-a-100kg_1-yellow-glow4_4bar.wav",
+  "debut": 5.97,
+  "fin": 7.42,
+  "geste": "un coup de marteau sur une barre, fer jaune, enclume de 100 kg",
+  "entree_ms": 0.3,
+  "sortie_ms": 250
+ },
+ {
+  "nom": "marteau_jaune_04",
+  "source": "brut/forge/17_lokomo-a-100kg_1-yellow-glow4_4bar.wav",
+  "debut": 8.928,
+  "fin": 10.378,
+  "geste": "un coup de marteau sur une barre, fer jaune, enclume de 100 kg",
+  "entree_ms": 0.3,
+  "sortie_ms": 250
+ },
+ {
+  "nom": "marteau_blanc_01",
+  "source": "brut/forge/18_lokomo-a-100kg_1-white-glow4_4bar.wav",
+  "debut": 0.0,
+  "fin": 1.45,
+  "geste": "un coup de marteau sur une barre, fer blanc, presque mou, enclume de 100 kg",
+  "entree_ms": 0.3,
+  "sortie_ms": 250
+ },
+ {
+  "nom": "marteau_blanc_02",
+  "source": "brut/forge/18_lokomo-a-100kg_1-white-glow4_4bar.wav",
+  "debut": 2.956,
+  "fin": 4.406,
+  "geste": "un coup de marteau sur une barre, fer blanc, presque mou, enclume de 100 kg",
+  "entree_ms": 0.3,
+  "sortie_ms": 250
+ },
+ {
+  "nom": "marteau_blanc_03",
+  "source": "brut/forge/18_lokomo-a-100kg_1-white-glow4_4bar.wav",
+  "debut": 5.97,
+  "fin": 7.42,
+  "geste": "un coup de marteau sur une barre, fer blanc, presque mou, enclume de 100 kg",
+  "entree_ms": 0.3,
+  "sortie_ms": 250
+ },
+ {
+  "nom": "marteau_blanc_04",
+  "source": "brut/forge/18_lokomo-a-100kg_1-white-glow4_4bar.wav",
+  "debut": 8.97,
+  "fin": 10.42,
+  "geste": "un coup de marteau sur une barre, fer blanc, presque mou, enclume de 100 kg",
+  "entree_ms": 0.3,
+  "sortie_ms": 250
+ },
+ {
+  "nom": "enclume_nue_01",
+  "source": "brut/forge/01_lokomo-a-100kg-cold_2-on-back1_1bar.wav",
+  "debut": 0.0,
+  "fin": 1.93,
+  "geste": "le marteau sonne sur la table de l’enclume de 100 kg",
+  "entree_ms": 0.2,
+  "sortie_ms": 250
+ },
+ {
+  "nom": "enclume_nue_02",
+  "source": "brut/forge/10_lokomo-125kg-cold_2-16mm-steel1_1bar.wav",
+  "debut": 0.0,
+  "fin": 2.16,
+  "geste": "coup sur une barre froide de 16 mm, enclume de 125 kg",
+  "entree_ms": 0.2,
+  "sortie_ms": 250
+ },
+ {
+  "nom": "enclume_nue_03",
+  "source": "brut/forge/13_lokomo-125kg-cold_2-3mm-steel1_1bar.wav",
+  "debut": 0.0,
+  "fin": 1.2,
+  "geste": "coup sur une tôle froide de 3 mm",
+  "entree_ms": 0.2,
+  "sortie_ms": 250
+ },
+ {
+  "nom": "enclume_nue_04",
+  "source": "brut/forge/13_lokomo-125kg-cold_2b-3mm-steel1_1bar.wav",
+  "debut": 0.0,
+  "fin": 1.27,
+  "geste": "même tôle, second coup",
+  "entree_ms": 0.2,
+  "sortie_ms": 250
+ },
+ {
+  "nom": "enclume_doux_01",
+  "source": "brut/vcsl/Idiophones/Struck Idiophones/Anvil/Anvil_Hit1_v1_rr1_Mid.wav",
+  "debut": 0.0,
+  "fin": 1.25,
+  "geste": "enclume qui chante, frappe doux, place 1",
+  "entree_ms": 0.3,
+  "sortie_ms": 200,
+  "coupe_bas": 60
+ },
+ {
+  "nom": "enclume_doux_02",
+  "source": "brut/vcsl/Idiophones/Struck Idiophones/Anvil/Anvil_Hit2_v1_rr1_Mid.wav",
+  "debut": 0.0,
+  "fin": 1.2,
+  "geste": "enclume qui chante, frappe doux, place 2",
+  "entree_ms": 0.3,
+  "sortie_ms": 200,
+  "coupe_bas": 60
+ },
+ {
+  "nom": "enclume_doux_03",
+  "source": "brut/vcsl/Idiophones/Struck Idiophones/Anvil/Anvil_Hit3_v1_rr1_Mid.wav",
+  "debut": 0.0,
+  "fin": 1.05,
+  "geste": "enclume qui chante, frappe doux, place 3",
+  "entree_ms": 0.3,
+  "sortie_ms": 200,
+  "coupe_bas": 60
+ },
+ {
+  "nom": "enclume_moyen_01",
+  "source": "brut/vcsl/Idiophones/Struck Idiophones/Anvil/Anvil_Hit1_v2_rr1_Mid.wav",
+  "debut": 0.0,
+  "fin": 1.3,
+  "geste": "enclume qui chante, frappe moyen, place 1",
+  "entree_ms": 0.3,
+  "sortie_ms": 200,
+  "coupe_bas": 60
+ },
+ {
+  "nom": "enclume_moyen_02",
+  "source": "brut/vcsl/Idiophones/Struck Idiophones/Anvil/Anvil_Hit2_v2_rr1_Mid.wav",
+  "debut": 0.0,
+  "fin": 1.6,
+  "geste": "enclume qui chante, frappe moyen, place 2",
+  "entree_ms": 0.3,
+  "sortie_ms": 200,
+  "coupe_bas": 60
+ },
+ {
+  "nom": "enclume_moyen_03",
+  "source": "brut/vcsl/Idiophones/Struck Idiophones/Anvil/Anvil_Hit3_v2_rr1_Mid.wav",
+  "debut": 0.0,
+  "fin": 1.1,
+  "geste": "enclume qui chante, frappe moyen, place 3",
+  "entree_ms": 0.3,
+  "sortie_ms": 200,
+  "coupe_bas": 60
+ },
+ {
+  "nom": "enclume_fort_01",
+  "source": "brut/vcsl/Idiophones/Struck Idiophones/Anvil/Anvil_Hit1_v3_rr1_Mid.wav",
+  "debut": 0.0,
+  "fin": 1.85,
+  "geste": "enclume qui chante, frappe fort, place 1",
+  "entree_ms": 0.3,
+  "sortie_ms": 200,
+  "coupe_bas": 60
+ },
+ {
+  "nom": "enclume_fort_02",
+  "source": "brut/vcsl/Idiophones/Struck Idiophones/Anvil/Anvil_Hit2_v3_rr1_Mid.wav",
+  "debut": 0.0,
+  "fin": 1.6,
+  "geste": "enclume qui chante, frappe fort, place 2",
+  "entree_ms": 0.3,
+  "sortie_ms": 200,
+  "coupe_bas": 60
+ },
+ {
+  "nom": "enclume_fort_03",
+  "source": "brut/vcsl/Idiophones/Struck Idiophones/Anvil/Anvil_Hit3_v3_rr1_Mid.wav",
+  "debut": 0.0,
+  "fin": 1.45,
+  "geste": "enclume qui chante, frappe fort, place 3",
+  "entree_ms": 0.3,
+  "sortie_ms": 200,
+  "coupe_bas": 60
+ },
+ {
+  "nom": "soufflet_souffle_01",
+  "source": "brut/bsd/157735.wav",
+  "debut": 0.03,
+  "fin": 0.68,
+  "geste": "le soufflet se ferme : l’air entre dans la braise, le feu gronde",
+  "entree_ms": 45,
+  "sortie_ms": 120,
+  "coupe_bas": 45,
+  "seuil_db": 34,
+  "caler": false
+ },
+ {
+  "nom": "soufflet_souffle_02",
+  "source": "brut/bsd/157735.wav",
+  "debut": 2.38,
+  "fin": 3.14,
+  "geste": "le soufflet se ferme : l’air entre dans la braise, le feu gronde",
+  "entree_ms": 45,
+  "sortie_ms": 120,
+  "coupe_bas": 45,
+  "seuil_db": 34,
+  "caler": false
+ },
+ {
+  "nom": "soufflet_souffle_03",
+  "source": "brut/bsd/157735.wav",
+  "debut": 4.72,
+  "fin": 5.55,
+  "geste": "le soufflet se ferme : l’air entre dans la braise, le feu gronde",
+  "entree_ms": 45,
+  "sortie_ms": 120,
+  "coupe_bas": 45,
+  "seuil_db": 34,
+  "caler": false
+ },
+ {
+  "nom": "soufflet_souffle_04",
+  "source": "brut/bsd/157735.wav",
+  "debut": 19.86,
+  "fin": 20.62,
+  "geste": "le soufflet se ferme : l’air entre dans la braise, le feu gronde",
+  "entree_ms": 45,
+  "sortie_ms": 120,
+  "coupe_bas": 45,
+  "seuil_db": 34,
+  "caler": false
+ },
+ {
+  "nom": "soufflet_souffle_05",
+  "source": "brut/bsd/157735.wav",
+  "debut": 22.04,
+  "fin": 22.82,
+  "geste": "le soufflet se ferme : l’air entre dans la braise, le feu gronde",
+  "entree_ms": 45,
+  "sortie_ms": 120,
+  "coupe_bas": 45,
+  "seuil_db": 34,
+  "caler": false
+ },
+ {
+  "nom": "soufflet_souffle_06",
+  "source": "brut/bsd/157735.wav",
+  "debut": 24.18,
+  "fin": 25.05,
+  "geste": "le soufflet se ferme : l’air entre dans la braise, le feu gronde",
+  "entree_ms": 45,
+  "sortie_ms": 120,
+  "coupe_bas": 45,
+  "seuil_db": 34,
+  "caler": false
+ },
+ {
+  "nom": "soufflet_aspire_01",
+  "source": "brut/bsd/157735.wav",
+  "debut": 1.2,
+  "fin": 1.9,
+  "geste": "le soufflet s’ouvre et reprend de l’air",
+  "entree_ms": 30,
+  "sortie_ms": 90,
+  "coupe_bas": 150,
+  "seuil_db": 34,
+  "caler": false
+ },
+ {
+  "nom": "soufflet_aspire_02",
+  "source": "brut/bsd/157735.wav",
+  "debut": 3.62,
+  "fin": 4.27,
+  "geste": "le soufflet s’ouvre et reprend de l’air",
+  "entree_ms": 30,
+  "sortie_ms": 90,
+  "coupe_bas": 150,
+  "seuil_db": 34,
+  "caler": false
+ },
+ {
+  "nom": "soufflet_aspire_03",
+  "source": "brut/bsd/157735.wav",
+  "debut": 18.775,
+  "fin": 19.38,
+  "geste": "le soufflet s’ouvre et reprend de l’air",
+  "entree_ms": 30,
+  "sortie_ms": 90,
+  "coupe_bas": 150,
+  "seuil_db": 34,
+  "caler": false
+ },
+ {
+  "nom": "soufflet_aspire_04",
+  "source": "brut/bsd/157735.wav",
+  "debut": 21.04,
+  "fin": 21.64,
+  "geste": "le soufflet s’ouvre et reprend de l’air",
+  "entree_ms": 30,
+  "sortie_ms": 90,
+  "coupe_bas": 150,
+  "seuil_db": 34,
+  "caler": false
+ },
+ {
+  "nom": "soufflet_aspire_05",
+  "source": "brut/bsd/157735.wav",
+  "debut": 23.28,
+  "fin": 23.94,
+  "geste": "le soufflet s’ouvre et reprend de l’air",
+  "entree_ms": 30,
+  "sortie_ms": 90,
+  "coupe_bas": 150,
+  "seuil_db": 34,
+  "caler": false
+ },
+ {
+  "nom": "trempe_entiere_01",
+  "source": "brut/forge/110_steel_hot-to-water_4bar.wav",
+  "debut": 0.125,
+  "fin": 8.6,
+  "geste": "acier rouge plongé dans l’eau, de l’entrée jusqu’aux dernières bulles",
+  "entree_ms": 2,
+  "sortie_ms": 900,
+  "coupe_bas": 40
+ },
+ {
+  "nom": "charbon_01",
+  "source": "brut/forge/55_forge_1-adding-coal_1bar.wav",
+  "debut": 0.0,
+  "fin": 2.53,
+  "geste": "une pelletée de charbon versée sur le feu",
+  "entree_ms": 2,
+  "sortie_ms": 150,
+  "coupe_bas": 40
+ },
+ {
+  "nom": "etau_01",
+  "source": "brut/forge/216_leg-vise_1-turn_1bar.wav",
+  "debut": 0.0,
+  "fin": 2.2,
+  "geste": "on serre l’étau à pied, premier tour",
+  "entree_ms": 3,
+  "sortie_ms": 120,
+  "coupe_bas": 50
+ },
+ {
+  "nom": "etau_02",
+  "source": "brut/forge/216_leg-vise_2-turn_1bar.wav",
+  "debut": 0.09,
+  "fin": 2.18,
+  "geste": "on serre l’étau à pied, second tour",
+  "entree_ms": 3,
+  "sortie_ms": 120,
+  "coupe_bas": 50
+ },
+ {
+  "nom": "palan_01",
+  "source": "brut/forge/198_chain-pulley-750kg_up-down_4bar.wav",
+  "debut": 0.0,
+  "fin": 0.8,
+  "geste": "la chaîne du palan court dans sa poulie",
+  "entree_ms": 3,
+  "sortie_ms": 120,
+  "coupe_bas": 80
+ },
+ {
+  "nom": "palan_02",
+  "source": "brut/forge/198_chain-pulley-750kg_up-down_4bar.wav",
+  "debut": 2.92,
+  "fin": 3.85,
+  "geste": "la chaîne du palan court dans sa poulie",
+  "entree_ms": 3,
+  "sortie_ms": 120,
+  "coupe_bas": 80
+ },
+ {
+  "nom": "palan_03",
+  "source": "brut/forge/198_chain-pulley-750kg_up-down_4bar.wav",
+  "debut": 4.44,
+  "fin": 5.22,
+  "geste": "la chaîne du palan court dans sa poulie",
+  "entree_ms": 3,
+  "sortie_ms": 120,
+  "coupe_bas": 80
+ },
+ {
+  "nom": "palan_04",
+  "source": "brut/forge/198_chain-pulley-750kg_up-down_4bar.wav",
+  "debut": 5.84,
+  "fin": 6.84,
+  "geste": "la chaîne du palan court dans sa poulie",
+  "entree_ms": 3,
+  "sortie_ms": 120,
+  "coupe_bas": 80
+ },
+ {
+  "nom": "palan_05",
+  "source": "brut/forge/198_chain-pulley-750kg_up-down_4bar.wav",
+  "debut": 7.35,
+  "fin": 8.32,
+  "geste": "la chaîne du palan court dans sa poulie",
+  "entree_ms": 3,
+  "sortie_ms": 120,
+  "coupe_bas": 80
+ },
+ {
+  "nom": "palan_06",
+  "source": "brut/forge/198_chain-pulley-750kg_up-down_4bar.wav",
+  "debut": 8.94,
+  "fin": 9.95,
+  "geste": "la chaîne du palan court dans sa poulie",
+  "entree_ms": 3,
+  "sortie_ms": 120,
+  "coupe_bas": 80
+ },
+ {
+  "nom": "fer_au_feu_01",
+  "source": "brut/forge/217_steel_drop-to-forge_1beat.wav",
+  "debut": 0.0,
+  "fin": 0.41,
+  "geste": "le fer posé dans la braise",
+  "entree_ms": 0.5,
+  "sortie_ms": 90,
+  "coupe_bas": 40
+ }
+]
