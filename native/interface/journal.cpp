@@ -285,7 +285,7 @@ void Journal::draw_list() {
     view_.typed("Recherche", search_);
     view_.shown("Liste_Vide", lines_.empty());
     view_.text("Liste_Vide", search_.empty() ? "Aucune quête pour l’instant. Parle aux habitants d’Oréa." : "Aucune quête ne correspond à cette recherche.");
-    view_.style("Historique", history_ ? "Actif" : "Normal");
+    view_.style("Historique_Fond", history_ ? "Actif" : hover_ == "Historique" ? "Vif" : "Normal");
     view_.shown("Rail", z.scrolls());
     view_.shown("Curseur", z.scrolls());
     if (z.scrolls()) view_.place("Curseur", 0, std::floor(kRailH * z.top / (z.lines() - z.rows) + 0.5));
@@ -325,6 +325,7 @@ void Journal::draw_page(const QuestRow* q) {
     view_.shown("Page_Vide", q == nullptr);
     view_.text("Avis", notice_);
     view_.shown("Avis", !notice_.empty());
+    view_.shown("Avis_Bloc", !notice_.empty());
     if (!q) { view_.text("Page_Vide", "Choisis une quête dans le sommaire."); return; }
     view_.text("Page_Titre", q->title);
     std::string where = catalog_.zone(q->zone);
@@ -338,9 +339,9 @@ void Journal::draw_page(const QuestRow* q) {
 
     std::string note, style = "Calme";
     if (q->state == QuestState::Paused) { note = q->reason.empty() ? "En pause : cette quête suit une autre voie." : q->reason; }
-    else if (q->state == QuestState::Active && q->risk) { note = "Zone dangereuse : ton sac est en jeu."; style = "Danger"; }
+    else if (can_track(*q) && q->risk) { note = "Passage en zone dangereuse : ton sac et l’équipement porté sont en jeu."; style = "Danger"; }
     view_.shown("Page_Note", !note.empty());
-    if (!note.empty()) { view_.text("Page_Note", note); view_.style("Page_Note", style); }
+    if (!note.empty()) { view_.text("Page_Note_Texte", note); view_.style("Page_Note_Texte", style); view_.style("Page_Note_Icone", style); }
 
     const bool track = can_track(*q), on = tracked_ == q->id, aimed = focus_.on("Suivre") || hover_ == "Suivre";
     view_.enabled("Suivre", track);
@@ -352,14 +353,15 @@ void Journal::draw_steps(const QuestRow* q) {
     const int total = q ? int(q->steps.size()) : 0;
     view_.shown("Etapes", total > 0);
     if (q) view_.text("Etapes_Nom", q->state == QuestState::Open ? "Pour commencer" : "Objectifs");
-    // Au-delà de six lignes, les premières étapes franchies se résument en une seule.
-    const int folded = total > kSteps ? total - kSteps + 1 : 0;
+    // Au-delà de six lignes, les premières étapes franchies se résument en une seule. Ce qui reste à faire vient en tête :
+    // sous un long texte, la dernière ligne de la page serait hors de vue.
+    const int folded = total > kSteps ? total - kSteps + 1 : 0, lines = std::min(total, kSteps);
+    const bool live = total > 0 && !q->steps.back().done;
     for (int i = 0; i < kSteps; ++i) {
         const std::string w = Focus::name("Etape", i);
-        const int at = folded ? (i ? folded + i - 1 : -1) : i;
-        const bool on = at < total && total > 0;
-        view_.shown(w, on);
-        if (!on) continue;
+        view_.shown(w, i < lines);
+        if (i >= lines) continue;
+        const int line = live ? (i ? i - 1 : lines - 1) : i, at = folded ? (line ? folded + line - 1 : -1) : line;
         if (at < 0) {
             view_.text(w + "_Texte", plural(folded, "étape franchie", "étapes franchies"));
             view_.style(w + "_Texte", "Faite");
@@ -389,7 +391,7 @@ std::vector<QuestReward> Journal::tiles(const QuestRow& q) const {
 void Journal::draw_rewards(const QuestRow* q) {
     const std::vector<QuestReward> list = q ? tiles(*q) : std::vector<QuestReward>();
     view_.shown("Butins", !list.empty());
-    if (q) view_.text("Butins_Nom", q->state == QuestState::Done ? "Récompenses reçues" : "Récompenses");
+    if (q) view_.text("Butins_Nom", q->state == QuestState::Done && !q->unsure ? "Récompenses reçues" : "Récompenses");
     int open = -1;
     for (int i = 0; i < kTiles; ++i) {
         const std::string w = Focus::name("Butin", i);
@@ -412,7 +414,7 @@ void Journal::draw_rewards(const QuestRow* q) {
     view_.shown("Bulle", open >= 0);
     if (open < 0) return;
     const ItemInfo& item = catalog_.item(list[size_t(open)].item);
-    view_.place("Bulle", 98.0 * open, 0);
+    view_.place("Bulle", 200 + 98 * (open - (std::min(int(list.size()), kTiles) - 1) / 2.0), 110);   // les tuiles sont centrées sur la page
     view_.text("Bulle_Nom", item.name);
     std::string kind = catalog_.rarity(item.rarity);
     if (item.min_level > 1) kind += " · niveau " + number(item.min_level);
@@ -521,7 +523,7 @@ bool read_quest(const Json& row, QuestRow& out) {
     for (auto& r : row["rewards"].items) out.rewards.push_back({r["item"].str(), int(r["count"].num(1))});
     out.gold = static_cast<long long>(row["gold"].num());
     out.level = int(row["level"].num(1)); out.group = int(row["group"].num(1)); out.order = int(row["order"].num());
-    out.risk = row["risk"].truthy();
+    out.risk = row["risk"].truthy(); out.unsure = row["unsure"].truthy();
     const Json& at = row["at"];
     out.located = at.items.size() == 2;
     if (out.located) { out.x = at.items[0].num(); out.y = at.items[1].num(); }
