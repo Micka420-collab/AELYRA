@@ -1,9 +1,9 @@
 name: Personnages
 on:
   push:
-    paths: ['tools/personnages/**', 'tools/creatures/**', '.github/workflows/personnages.yml']
+    paths: ['tools/personnages/**', 'tools/heros/**', 'tools/creatures/**', 'design/data/looks.json', 'design/data/classes.json', '.github/workflows/personnages.yml']
   pull_request:
-    paths: ['tools/personnages/**', 'tools/creatures/**', '.github/workflows/personnages.yml']
+    paths: ['tools/personnages/**', 'tools/heros/**', 'tools/creatures/**', 'design/data/looks.json', 'design/data/classes.json', '.github/workflows/personnages.yml']
 permissions:
   contents: read
 concurrency:
@@ -22,6 +22,9 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m unittest tools/personnages/tests/test_import_unreal.py
+      # réglages d'apparence des héros : bibliothèque standard seulement
+      - run: python tools/heros/reglages.py
+      - run: python -m unittest tools/heros/tests/test_reglages.py
   atelier:
     # Python 3.13, imposé par le module Blender 5.3.
     runs-on: ubuntu-24.04
