@@ -3,12 +3,17 @@
 La difficulté, les combats et le butin vivent dans `dungeons.json`, sur les mêmes identifiants `dg_`.
 Chaque rencontre de cette table porte un champ `room`, l'identifiant de la salle où elle se joue.
 """
+import re
+
 from .data import StoryError
 from .engine import matches
 from .explore import check, check_replayed, revisits
 
 PHASES = ("enter", "half", "end")
 ECHOES = 4
+NUMBERS = {"une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5}
+FALLS = re.compile(rf"\b({'|'.join(NUMBERS)}) (?:chutes?|défaites?|échecs?|fois)\b")
+BESIDE = re.compile(r"avec toi|t’accompagne|avec l’aide de")
 
 
 def here(rows, state, world):
@@ -33,6 +38,16 @@ def visit(dungeon, state, world, party=1):
             **{phase: [x["text"] for x in here(boss[phase], state, world)] for phase in PHASES}}
 
 
+def check_rescue(data, quest_id, dungeon_id):
+    """Ce que la ligne de secours promet, le mode récit de `dungeons.json` le fait : même compagnon, après autant de défaites."""
+    text, rule = data["scripts"][quest_id]["fallback"], data["fights"][dungeon_id]["story_mode"]
+    after, beside = {NUMBERS[n] for n in FALLS.findall(text)}, BESIDE.search(text)
+    check(rule or not after and not beside, f"{quest_id} : promet un secours que {dungeon_id} n'a pas")
+    check(not after or after == {rule["after_failures"]}, f'{quest_id} : secours promis après {sorted(after)} défaites, le mode récit s\'ouvre après {rule and rule["after_failures"]}')
+    name = rule and data["npcs"][rule["companion_npc_id"]]["name"]
+    check(not beside or name.split()[0] in text, f"{quest_id} : le mode récit vient avec {name}, pas avec quelqu'un d'autre")
+
+
 def check_dungeons(data, graph, closing):
     scripts = data["scripts"]
     played = {s["dungeon_id"]: (q, s) for q, script in scripts.items() for s in script["steps"] if s["dungeon_id"]}
@@ -42,6 +57,8 @@ def check_dungeons(data, graph, closing):
         check(quests and set(quests) <= set(scripts), f"{name} : quête d'histoire inconnue")
         check(any(s["dungeon_id"] == name for q in quests for s in scripts[q]["steps"]), f"{name} : sa quête n'y mène pas")
         check({scripts[q]["opens_week"] for q in quests} == {dungeon["opens_week"]}, f"{name} : ne s'ouvre pas avec sa quête")
+        for quest_id in quests:
+            check_rescue(data, quest_id, name)
         check(name.startswith("dg_") and dungeon["zone_id"] in data["zones"], f"{name} : identifiant ou zone")
         check(dungeon["npc_id"] in data["npcs"], f"{name} : PNJ inconnu")
         check(name in data["fights"] and data["fights"][name]["name"] == dungeon["title"], f"{name} : absent de dungeons.json, ou sous un autre nom")

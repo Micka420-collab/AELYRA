@@ -72,6 +72,8 @@ Un donjon porte le même nom dans l'histoire et dans `dungeons.json`, avec un so
 - `name` est le nom de chaque semaine ensuite, où l'on affronte ce qui en est resté.
 - Quand `quest_name` est absent, `name` sert toujours. Le contrôle refuse tout autre écart.
 
+La ligne de secours d'une quête de donjon (`fallback`) ne promet que ce que fait le mode récit de `dungeons.json` : le même compagnon, après autant de défaites. Le contrôle compare les deux.
+
 `tell` dit comment le boss se bat. Pour le Casque rouge, le Gardien de la chaîne, le Chœur noyé, l'Écho de la balise et le Premier Coup, le combat joue déjà cette règle. Pour les dix autres, il en reprend les mots et les gestes annoncés, mais pas la règle. Une proposition simple pour chacun, à écrire dans le champ `trait` de `creature_combat.json` et à régler en combat :
 
 | Boss | Ce que le récit annonce | Règle proposée |
