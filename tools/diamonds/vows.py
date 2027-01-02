@@ -9,13 +9,15 @@ Ce qui rend une parole difficile sans la rendre injuste :
 - une parole par jour, gardée trois jours : elle a du poids, et aucun robot ne peut
   essayer jusqu'à ce que cela passe. Tant qu'aucun combat n'a commencé, sortir la reprend ;
 - une parole tenue ne se donne plus deux fois au même endroit ;
-- on se bat avec la force du lieu : ni l'équipement ni l'or n'aident ;
+- on se bat avec la force du lieu : ni l'équipement ni l'or n'aident, et les points
+  de compétence comptent comme pour une personne du lieu ;
 - la moitié du groupe au moins doit avoir quelque chose à gagner : une équipe
   d'experts ne peut pas porter un acheteur ;
 - on ne vient pas plus nombreux que prévu : une quatrième personne rendait
   certaines paroles deux fois plus faciles ;
 - on entre ensemble, on finit ensemble.
 """
+from ..combat.talents import SHEET, dress, technique
 from ..estate.world import Refused, need
 
 WEEK_H = 168
@@ -25,30 +27,35 @@ PARTS = ("no_defeat", "no_fall", "no_drink", "one_less", "alone", "in_time")
 def tempered(ref, stats, level, weight=1.0):
     """La force du lieu : sous une parole, personne n'est plus fort qu'une personne du niveau conseillé à l'équipement ordinaire.
 
-    Ni une arme rare et son effet, ni un plat, ni une garde n'y changent rien : ce qui s'achète avec de l'or n'aide pas. Restent
-    les techniques que l'on connaît à ce niveau, avec leurs rangs et leurs mutations : ce que l'on a appris compte encore.
-    `weight` : part de cette force que la parole laisse.
+    Ni une arme rare et son effet, ni un plat, ni une garde n'y changent rien : ce qui s'achète avec de l'or n'aide pas. Reste
+    ce que l'on a appris : les techniques connues à ce niveau, avec leurs rangs et leurs mutations, et autant de points de la
+    Trame qu'une personne du lieu. `weight` : part de cette force que la parole laisse.
 
-    La fiche part d'une personne ordinaire de ce niveau, telle que le moteur l'attend, et ne prend de la vraie que ce qui est écrit
-    ici, jamais au-dessus. Une statistique inventée demain ne manquera donc pas au combat, et ne passera pas en douce non plus."""
-    base, cls, grown = ref.combat["base"], ref.classes[stats["class_id"]], ref.curve(level) * weight
-    plain = ref.character(stats["class_id"], stats["voie"], min(stats["level"], level))
-    most = {**plain, "hp": base["hp"] * cls["hp_mult"] * grown, "power": base["power"] * cls["power_mult"] * grown}
-    return {**plain, **{k: min(stats[k], most[k]) for k in ("hp", "power", "armor", "speed", "gauge_max")},
-            "abilities": {a: bare(ref, a, stats["abilities"][a]) if a in ref.abilities and a in stats["abilities"] else x for a, x in plain["abilities"].items()}}
+    La fiche est refaite à partir de ce que l'on a appris, jamais recopiée, et reste au plus celle de la personne. Une
+    statistique inventée demain ne manquera donc pas au combat, et ne passera pas en douce non plus."""
+    class_id, here, learned = stats["class_id"], min(stats["level"], level), stats["learned"]
+    base, cls, grown = ref.combat["base"], ref.classes[class_id], ref.curve(level) * weight
+    sheet = ref.character(class_id, stats["voie"], here)
+    sheet.update(hp=base["hp"] * cls["hp_mult"] * grown, power=base["power"] * cls["power_mult"] * grown)
+    woven = ref.trame.weave(class_id, awake(ref.trame, class_id, stats.get("talents", {}).get("code", ""), here))
+    for a in sheet["abilities"]:
+        if a in ref.abilities:
+            known = ref.ability(a, learned["ranks"].get(a, 1), learned["mutations"].get(a))
+            sheet["abilities"][a] = technique(known, woven) if woven else known
+    if woven:
+        dress(sheet, woven)
+    return {**sheet, **{k: min(sheet[k], stats[k]) for k in (*SHEET, "gauge_max")}}
 
 
-def bare(ref, ability_id, ability):
-    """La même technique, au même rang et avec la même mutation, sans rien de ce qu'une arme y ajoute.
-
-    Ce que les rangs et les mutations n'expliquent pas n'est pas admis : la technique redevient celle du premier jour."""
-    rules, effects = ref.combat["ranks"], [e["mods"] for e in (row.get("legendary_effect") for row in ref.equipment.values()) if e and e["ability_id"] == ability_id]
-    for mods in ((), *effects):
-        for rank in range(1, rules["max"] + 1):
-            for mutation in (None, *(m["id"] for m in ref.abilities[ability_id]["mutations"] if rank >= rules["mutation_ranks"][0])):
-                if ref.ability(ability_id, rank, mutation, mods) == ability:
-                    return ref.ability(ability_id, rank, mutation)
-    return ref.ability(ability_id)
+def awake(trame, class_id, code, level):
+    """Les points d'une personne qui comptent à ce niveau : autant qu'une personne du lieu en a. Les étages les plus hauts dorment les premiers."""
+    rules, nodes, ranks = trame.rules, trame.tree(class_id)["nodes"], trame.decode(class_id, code)
+    opens = [(rules["seam"] if n["kind"] == "seam" else rules["strata"][n["stratum"] - 1])["level"] for n in nodes]
+    extra = sum(ranks) - trame.points(level)
+    for i in sorted(range(len(nodes)), key=lambda i: (opens[i], nodes[i]["kind"] == "seam", i), reverse=True):
+        off = ranks[i] if opens[i] > level else min(ranks[i], max(0, extra))
+        ranks[i], extra = ranks[i] - off, extra - off
+    return ranks
 
 
 class Vows:

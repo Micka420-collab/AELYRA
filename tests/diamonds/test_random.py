@@ -86,7 +86,7 @@ class RandomTest(Diamonds):
             fight = self.w.apply(self.x.begin, rid, True)["fight"] if run.fight is None else run.fight
             clean = self.r.random() < .9
             tally = {p: (0, 0) if clean else (self.r.randint(0, 1), self.r.randint(0, 2)) for p in run.present} if self.r.random() < .97 else None
-            self.w.apply(self.x.settle, rid, fight, self.r.random() < .93, self.r.choice((20, 50, 90, 200)), {}, tally)
+            self.w.apply(self.x.settle, rid, fight, self.r.random() < .93, self.r.choice((20, 50, 90, 200)), {}, tally, run.oath)
             self.born()
 
     def a_flight(self):

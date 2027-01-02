@@ -100,11 +100,34 @@ class ServerTest(Diamonds):
         fight = self.w.apply(self.x.begin, rid, True)["fight"]
         rows = {p: (0, 0) for p in (A, B, C)}
         for args in ((fight + "0", True, 60, {}, rows), (fight, 1, 60, {}, rows), (fight, True, -1, {}, rows), (fight, True, 60, {}, {A: (0, 0)}), (fight, True, 60, {}, {**rows, D: (0, 0)})):
-            self.refused("Issue invalide", self.x.settle, rid, *args)
-        self.w.apply(self.x.settle, rid, fight, True, 60, {}, rows)
-        self.refused("", self.x.settle, rid, fight, True, 60, {}, rows)      # une issue ne sert qu'une fois
+            self.refused("Issue invalide", self.x.settle, rid, *args, "all_standing")
+        self.w.apply(self.x.settle, rid, fight, True, 60, {}, rows, self.x.runs[rid].oath)
+        self.refused("", self.x.settle, rid, fight, True, 60, {}, rows, self.x.runs[rid].oath)      # une issue ne sert qu'une fois
         self.finish(rid)
         self.assertEqual(self.gems(A)[2], 3)
+
+    def test_a_zone_server_cannot_forget_the_word(self):
+        """Il reçoit des fiches déjà ramenées à la force du lieu, et doit rendre la parole : l'oublier se voit au premier combat."""
+        rid = self.swear("all_standing", A, B, C)
+        got, rows = self.w.apply(self.x.begin, rid, True), {p: (0, 0) for p in (A, B, C)}
+        self.assertEqual((got["oath"], list(got["sheets"])), ("all_standing", [A, B, C]))
+        for who, sheet in got["sheets"].items():
+            self.assertEqual(sheet, self.d.temper(self.x.runs[rid], self.x.sheet(who)))
+            self.assertLess(sheet["hp"], self.x.sheet(who)["hp"])
+        self.refused("sans la parole", self.x.settle, rid, got["fight"], True, 60, {}, rows)
+        self.refused("pas la parole", self.x.settle, rid, got["fight"], True, 60, {}, rows, "one_breath")
+        self.assertEqual(self.x.runs[rid].index, 0)
+        self.w.apply(self.x.settle, rid, got["fight"], True, 60, {}, rows, "all_standing")
+        self.assertEqual(self.x.runs[rid].index, 1)
+
+    def test_without_a_word_a_zone_server_has_nothing_to_give_back(self):
+        self.group(A)
+        rid = self.do(A, "dungeon.enter", HOUSE, False)
+        got = self.w.apply(self.x.begin, rid, True)
+        self.assertEqual((got["oath"], got["sheets"]), (None, {A: self.x.sheet(A)}))
+        self.refused("pas la parole", self.x.settle, rid, got["fight"], True, 60, {}, None, "all_standing")
+        self.w.apply(self.x.settle, rid, got["fight"], True, 60, {})
+        self.assertEqual(self.x.runs[rid].index, 1)
 
     def test_the_end_of_a_dungeon_is_told_once(self):
         rid = self.swear("all_standing", A, B, C)
@@ -126,10 +149,10 @@ class ServerTest(Diamonds):
         before = plain()
         rows = {p: (0, 0) for p in (A, B, C)}
         with self.assertRaises(ZeroDivisionError):
-            self.w.apply(self.x.settle, rid, fight, True, 60, {}, rows)
+            self.w.apply(self.x.settle, rid, fight, True, 60, {}, rows, self.x.runs[rid].oath)
         self.assertEqual(plain(), before)
         self.p.earn = keep
-        self.w.apply(self.x.settle, rid, fight, True, 60, {}, rows)
+        self.w.apply(self.x.settle, rid, fight, True, 60, {}, rows, self.x.runs[rid].oath)
         self.assertEqual(self.gems(A)[2], 2)
 
     def test_story_mode_gives_no_word(self):

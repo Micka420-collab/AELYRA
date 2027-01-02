@@ -26,7 +26,7 @@ Un diamant gagné garde la gravure de son exploit, « Tous debout · La Maison d
 | Règle | Pourquoi |
 |---|---|
 | Une parole par jour, trois gardées en réserve | Elle a du poids, et un robot ne peut pas essayer jusqu'à ce que cela passe. Qui ne joue que le week-end en a d'avance |
-| On se bat avec **la force du lieu** | Un équipement légendaire, un plat ou de l'or n'aident pas. Restent les techniques que l'on a apprises, et la façon de jouer |
+| On se bat avec **la force du lieu** | Un équipement légendaire, un plat ou de l'or n'aident pas. Restent les techniques que l'on a apprises, autant de points de compétence qu'une personne du lieu, et la façon de jouer |
 | On a déjà fini ce donjon une fois | Personne ne promet ce qu'il ne connaît pas |
 | Une parole tenue ne paie qu'une fois par donjon | Refaire le même exploit cent fois ne rapporte rien : il faut en tenter un autre |
 | On ne vient pas plus nombreux que prévu : trois au plus, six pour La Nuit des Mille Noms | À quatre, des joueurs ordinaires tenaient « D'un seul souffle » 83 fois sur 100 au Couloir d'en face, contre 33 à trois (trente donjons joués). Venir moins nombreux reste permis |
@@ -195,6 +195,8 @@ Joueurs artificiels : ces chiffres comparent des réglages, ils ne prédisent pa
 
 La force du lieu fait son travail : ancien ou nouveau, on a presque les mêmes chances. Seule la toute première porte est nettement plus dure au niveau 4, où l'on n'a encore que six points de technique. On peut y revenir plus tard, la parole attend.
 
+Les points de compétence comptent, parce qu'ils s'apprennent et ne s'achètent pas. Mais au niveau 24 on en a vingt-trois, et au niveau 8 sept : sous une parole, chacun garde autant de points qu'une personne du lieu, et les étages les plus hauts de son arbre dorment. S'ils comptaient tous, des joueurs ordinaires de niveau 24 tiendraient « D'un seul souffle » 68 fois sur cent à la Galerie des Murmures au lieu de 18, et 85 fois au lieu de 30 dans La Maison de l’hôte (40 donjons par case, mesuré le 2 janvier 2027 avec les arbres de compétences).
+
 ## Ce que le serveur appelle
 
 `Desk(game)` se pose par-dessus un `Game` : il ajoute ses règles à l'entrée et à la fin d'un donjon, sans rien changer à ce que le jeu faisait déjà.
@@ -202,7 +204,7 @@ La force du lieu fait son travail : ancien ou nouveau, on a presque les mêmes c
 | Fait | Appel |
 |---|---|
 | Donner sa parole | Les demandes du donjon : `dungeon.ready(donjon, parole)` pour chacun, puis `dungeon.enter(donjon, False, parole)` |
-| Combat joué par un serveur de zone | Il applique lui-même `desk.temper(expédition, statistiques)` avant de créer le combat, puis donne la durée, les chutes et les fioles à `Expeditions.settle` |
+| Combat joué par un serveur de zone | `Expeditions.begin` lui rend `sheets`, chaque fiche déjà ramenée à la force du lieu, et `oath`, la parole donnée. Il crée chacun avec sa fiche, puis rend `oath` à `settle` avec la durée, les chutes et les fioles. Un serveur qui ignore la parole est refusé : jamais un diamant gagné à pleine force par oubli |
 | Chaque heure | `desk.hourly()` range les expéditions abandonnées |
 | Commande payée, remboursée ou contestée | `desk.purse` : `credit`, `left`, `held`, `recall`, `void`, avec le numéro de commande. Un bon rejoué ne change rien |
 | Triche établie par une personne | `desk.vows.annul(exploit, raison)`, et `restore` si elle est contestée |
@@ -224,7 +226,7 @@ Deux détails pour qui joue sous une parole : les remèdes et les gardes de la c
 | Ouvrir la vitrine | `open` et `status`, et au moins un objet `approved` |
 | Une règle qui protège les joueurs | `RULES_THAT_PROTECT` dans `catalog.py` : elle se voit à la relecture |
 
-**Quand un donjon ou une classe change, ses mesures ne valent plus.** C'est déjà prévu : les prochains lots de combat donnent une règle à chaque salle, allongent les salles sans boss, et ajoutent des points de compétence face à des créatures plus fortes. On remesurera une seule fois, quand ils seront dans `main`. D'ici là, ces points ne comptent pas sous une parole : ce que la force du lieu ne connaît pas n'y entre pas. Un témoin le dit en dix secondes, et la CI l'affiche sans bloquer personne :
+**Quand un donjon ou une classe change, ses mesures ne valent plus.** C'est le cas aujourd'hui : les chiffres de cette page datent d'avant les arbres de compétences, entrés dans `main` le 2 janvier 2027 avec des créatures plus fortes au-delà du niveau 5. Le prochain lot de combat donne une règle à chaque salle et allonge les salles sans boss. On remesurera une seule fois, quand il y sera aussi. Un témoin le dit en dix secondes, et la CI l'affiche sans bloquer personne :
 
 ```
 python -m tools.diamonds.measure --temoins

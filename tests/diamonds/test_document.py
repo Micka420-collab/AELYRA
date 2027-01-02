@@ -43,9 +43,11 @@ class DocumentTest(unittest.TestCase):
 
     def test_every_name_it_gives_exists(self):
         names = {**{c: 1 for c in COMMANDS}, **{"%s" % n: 1 for cls in (Desk, Purse, Vows) for n in dir(cls)}}
-        for said in ("gem.buy", "gem.return", "temper", "hourly", "credit", "left", "held", "recall", "void", "annul", "restore", "watch", "audit", "bourse", "window", "words", "door", "watching"):
+        for said in ("gem.buy", "gem.return", "hourly", "credit", "left", "held", "recall", "void", "annul", "restore", "watch", "audit", "bourse", "window", "words", "door", "watching"):
             self.assertIn("`%s" % said, self.text.replace("`desk.vows.", "`").replace("`desk.", "`"))
             self.assertIn(said, names)
+        for said in ("sheets", "oath"):                              # ce que `begin` rend à un serveur de zone
+            self.assertIn("`%s`" % said, self.text)
         for path in re.findall(r"\]\((?!https?:|#)([^)#]+)", self.text):
             self.assertTrue((pages.PAGE.parent / path).exists(), path)
         for path in re.findall(r"`((?:tools|design|tests)/[\w./]+)`", self.text):

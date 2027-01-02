@@ -136,9 +136,9 @@ class Year:
         while run.over is None:
             fight = self.w.apply(self.x.begin, rid, True)["fight"]
             if good:
-                self.w.apply(self.x.settle, rid, fight, True, self.d.vows.limit(run) / len(run.rooms) - 1, {}, {p.id: [0, 0] for p in team})
+                self.w.apply(self.x.settle, rid, fight, True, self.d.vows.limit(run) / len(run.rooms) - 1, {}, {p.id: [0, 0] for p in team}, word)
             else:                                  # un seul faux pas suffit ; le groupe rentre et réessaiera un autre jour
-                self.w.apply(self.x.settle, rid, fight, False, 90, {}, {p.id: [1, 1] for p in team})
+                self.w.apply(self.x.settle, rid, fight, False, 90, {}, {p.id: [1, 1] for p in team}, word)
                 for p in team:
                     self.ask(self.g, p.id, "dungeon.leave")
         self.kept[door, word] += good

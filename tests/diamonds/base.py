@@ -100,7 +100,7 @@ class Diamonds(Rare):
         got = self.w.apply(self.x.begin, rid, True)
         said = {"c:" + k[2:]: v for k, v in tally.items()}
         rows = {p: said.get(p, (0, 0)) for p in self.x.runs[rid].present}
-        return self.w.apply(lambda: self.x.settle(rid, got["fight"], won, seconds, {}, None if None in said.values() else rows))
+        return self.w.apply(lambda: self.x.settle(rid, got["fight"], won, seconds, {}, None if None in said.values() else rows, got["oath"]))
 
     def finish(self, rid, **kw):
         while self.x.runs[rid].over is None:

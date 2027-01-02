@@ -218,14 +218,15 @@ class Expeditions:
         run.begun += 1
         run.fighters = run.present
         run.belts = self.belt.pack(self.holder(run), sorted(run.present), run.dosed)
+        sheets = {p: self.temper(run, self.sheet(p)) for p in sorted(run.present)}      # un seul endroit décide avec quelle force on se bat, ici comme dehors
         if outside:
             run.fight, run.uids = self.w.serial("f"), {}
-            return {"fight": run.fight, "encounter": run.rooms[run.index]["id"], "arena": d["arena_radius_m"], "potions": d["potions_per_encounter"], "players": sorted(run.present), "belts": {p: dict(b) for p, b in run.belts.items()},
+            return {"fight": run.fight, "encounter": run.rooms[run.index]["id"], "arena": d["arena_radius_m"], "potions": d["potions_per_encounter"], "players": sorted(run.present), "sheets": sheets, "oath": run.oath, "belts": {p: dict(b) for p, b in run.belts.items()},
                     "spawn": [(row["creature_id"], row["count"]) for row in spawn], "hp_mult": hp, "power_mult": power}
         fight = Combat(self.ref, self.w.rng.seed(), arena=d["arena_radius_m"])
         run.uids = {}
-        for i, who in enumerate(sorted(run.present)):
-            u = fight.add_player(self.temper(run, self.sheet(who)), -9, (i - (len(run.present) - 1) / 2) * 2, potions=1 if "flask" in run.belts.get(who, {}) else d["potions_per_encounter"], **run.belts.get(who, {}))
+        for i, who in enumerate(sheets):
+            u = fight.add_player(sheets[who], -9, (i - (len(run.present) - 1) / 2) * 2, potions=1 if "flask" in run.belts.get(who, {}) else d["potions_per_encounter"], **run.belts.get(who, {}))
             run.uids[u.uid] = who
         n = 0
         for row in spawn:
@@ -246,7 +247,7 @@ class Expeditions:
         run.fight, run.uids, run.belts = None, {}, {}
         run.fallen = run.drunk = run.fought = None
 
-    def settle(self, rid, fight=None, won=None, seconds=None, drunk=None, tally=None):
+    def settle(self, rid, fight=None, won=None, seconds=None, drunk=None, tally=None, oath=None):
         """Lit l'issue dans le moteur, puis avance, recule ou récompense.
 
         Pour un combat joué dehors, le serveur de zone donne l'identifiant reçu de `begin`, l'issue et la durée.
@@ -254,11 +255,13 @@ class Expeditions:
         ceinture, {personnage: [objets]}. Obligatoire dès que quelqu'un portait quelque chose, même vide.
         `tally` : {personnage: [chutes, fioles bues]} pour chaque personne encore là, Infusion comprise. Facultatif ; sans lui,
         l'expédition ne sait plus dire que personne n'est tombé ou n'a bu.
-        Qui est parti pendant le combat peut y figurer : ses chutes comptent, et sa ceinture a déjà été réglée à son départ."""
+        Qui est parti pendant le combat peut y figurer : ses chutes comptent, et sa ceinture a déjà été réglée à son départ.
+        `oath` : le serment rendu par `begin`. Un serveur de zone qui l'ignore est refusé : il n'aurait pas joué avec ses règles."""
         run = self.runs[rid]
         need(run.fight is not None, "Aucun combat en cours")
         if type(run.fight) is str:
             need(fight == run.fight and type(won) is bool and type(seconds) in (int, float) and 0 <= seconds < 86400, "Issue invalide")
+            need(oath == run.oath, "Ce combat a été joué sans la parole donnée à la porte" if oath is None else "Ce n’est pas la parole donnée à la porte")
             need(drunk is not None or not run.belts, "Il manque ce qui a été bu")
             drunk = {} if drunk is None else drunk
             need(tally is None or type(tally) is dict and run.present <= set(tally) <= run.fighters and all(type(row) in (list, tuple) and len(row) == 2 and all(type(n) is int and 0 <= n < 10000 for n in row) for row in tally.values()), "Issue invalide")
@@ -267,7 +270,7 @@ class Expeditions:
             need(all(p in run.belts and set(items) <= set(run.belts[p].values()) for p, items in drunk.items()), "Issue invalide")
             need(tally is None or all(tally[p][1] >= len(items) for p, items in drunk.items() if p in tally), "Issue invalide")
         else:
-            need(fight is won is seconds is drunk is tally is None and run.fight.outcome() is not None, "Le combat n’est pas fini")
+            need(fight is won is seconds is drunk is tally is oath is None and run.fight.outcome() is not None, "Le combat n’est pas fini")
             won, seconds = run.fight.outcome() == "victory", run.fight.now
             units = {who: run.fight.units[uid] for uid, who in run.uids.items() if who in run.belts}
             tally = {who: (run.fight.units[uid].falls, run.fight.units[uid].drinks) for uid, who in run.uids.items()}

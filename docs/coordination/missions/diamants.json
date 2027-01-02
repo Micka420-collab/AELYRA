@@ -16,10 +16,11 @@
   "limites": [
     "Rien n'est dans Unreal ni dans le serveur multijoueur.",
     "Aucun des quatorze objets n'est modélisé, et rien n'est en vente.",
-    "Difficulté et gains mesurés avec des joueurs artificiels, jamais avec de vraies personnes."
+    "Difficulté et gains mesurés avec des joueurs artificiels, jamais avec de vraies personnes.",
+    "Ces mesures datent d'avant les arbres de compétences : elles seront refaites une seule fois, après les règles des salles."
   ],
   "suite": [
-    "Faire compter les compétences sous une parole, avec une nouvelle mesure, une fois la PR 62 dans main.",
+    "Remesurer les paroles, une seule fois, quand les règles des salles (PR 88) seront dans main.",
     "Brancher les paroles et la vitrine au serveur du jeu, puis aux écrans.",
     "Modéliser les quatorze objets."
   ],
