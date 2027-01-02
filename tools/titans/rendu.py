@@ -224,7 +224,20 @@ def _exr(sc, chemin):
     return t.reshape(h, l, 4)[::-1]
 
 
-def brumer(couleur, lieu, oeil, teinte=None, pres=1 / 14000, sol=1 / 1400, epaisseur=48.0, vers=None, chaud=None, clair=.80):
+def rayons(oeil, visee, focale, forme):
+    """La direction de chaque pixel, pour une image (h, l)."""
+    h, l = forme
+    f = np.asarray(visee, float) - np.asarray(oeil, float)
+    f /= np.linalg.norm(f)
+    d = np.cross(f, (0, 0, 1.0))
+    d /= np.linalg.norm(d)
+    u = np.cross(d, f)
+    x, y = (np.arange(l) + .5 - l / 2) * 36.0 / focale / l, (h / 2 - np.arange(h) - .5) * 36.0 / focale / l
+    r = f + x[None, :, None] * d + y[:, None, None] * u
+    return r / np.linalg.norm(r, axis=-1, keepdims=True)
+
+
+def brumer(couleur, lieu, oeil, teinte=None, pres=1 / 14000, sol=1 / 1400, epaisseur=48.0, vers=None, chaud=None, clair=.80, vue=None, horizon=1.6):
     """Brume exponentielle en hauteur, intégrée le long de chaque rayon, dorée du côté du soleil. Sans teinte, elle prend celle de l'horizon."""
     touche = np.abs(lieu).sum(-1) > 0
     if teinte is None:                                                   # le ciel juste au-dessus de la mer
@@ -243,7 +256,15 @@ def brumer(couleur, lieu, oeil, teinte=None, pres=1 / 14000, sol=1 / 1400, epais
     if vers is not None:
         c = np.clip((v / np.maximum(d, 1e-6)[..., None]) @ np.asarray(vers), 0, 1)[..., None] ** 4
         t = t * (1 - .75 * c) + np.asarray(chaud, np.float32) * 1.25 * .75 * c
-    return np.where(touche[..., None], couleur * (1 - a) + t * a, couleur)
+    if vue is None:
+        return np.where(touche[..., None], couleur * (1 - a) + t * a, couleur)
+    r = rayons(oeil, *vue, couleur.shape[:2])                            # le ciel se fond dans la même brume au ras de l'horizon
+    b = np.exp(-np.maximum(np.degrees(np.arcsin(r[..., 2])), 0) / horizon)[..., None]
+    fond = np.asarray(teinte, np.float32) * np.ones_like(couleur)
+    if vers is not None:
+        c = np.clip(r @ np.asarray(vers), 0, 1)[..., None] ** 4
+        fond = fond * (1 - .75 * c) + np.asarray(chaud, np.float32) * 1.25 * .75 * c
+    return np.where(touche[..., None], couleur * (1 - a) + t * a, couleur * (1 - b) + fond * b)
 
 
 def developper(couleur, exposition=0.0, chaleur=0.0, contraste=1.0):

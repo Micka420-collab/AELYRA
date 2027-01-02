@@ -102,10 +102,14 @@ def masques(tr: dict) -> np.ndarray:
 
 
 def souder(P):
-    """(sommets, indices) : les coins au même millimètre ne font qu'un."""
+    """(sommets, indices) : les coins au même millimètre ne font qu'un, sauf au dos d'une face déjà là, qu'un importateur jetterait."""
     q = np.round(P.reshape(-1, 3) * 1000).astype(np.int64)
     _, i, inv = np.unique(q, axis=0, return_index=True, return_inverse=True)
-    return P.reshape(-1, 3)[i], inv.reshape(-1, 3)
+    V, T = P.reshape(-1, 3)[i], inv.reshape(-1, 3)
+    _, premier = np.unique(np.sort(T, 1), axis=0, return_index=True)
+    dos = np.setdiff1d(np.arange(len(T)), premier)
+    T[dos] = len(V) + np.arange(3 * len(dos)).reshape(-1, 3)
+    return np.concatenate([V, P[dos].reshape(-1, 3)]), T
 
 
 def main():
