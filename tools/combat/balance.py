@@ -125,7 +125,9 @@ def duels(pool, runs, human, levels=((10, "rare"), (20, "epic")), skill=.75, cla
 
 
 def ages(pool, runs, human, skill=.75, only=None):
-    """Chaque créature sauvage, à chaque âge : une personne de son niveau, puis deux. Rend la part de victoires et la durée."""
+    """Chaque créature sauvage, à chaque âge : une personne de son niveau, puis deux. Rend la part de victoires et la durée.
+
+    Dix minutes au plus : les bêtes d'avant les villes se battent plus de quatre minutes contre deux personnes."""
     r, out = ref(), {}
     wild = [c for c in only or sorted(r.creature_combat) if not r.creature_combat[c]["boss"]]
     for age in r.ages:
@@ -134,7 +136,9 @@ def ages(pool, runs, human, skill=.75, only=None):
             for c in wild:
                 lv = r.creatures[c]["level"]
                 gear = "common" if lv < 3 else "uncommon" if lv < 8 else "rare" if lv < 14 else "epic"
-                jobs += [([(k, lv, gear, skill) for k in classes or (CLASSES[s % 5],)], [(c + "/" + age, 1)], s + 1, 16, 1.0, 1.0, 240, human) for s in range(runs)]
+                for s in range(runs):
+                    who = classes or (CLASSES[s % 5],)
+                    jobs.append(([(k, lv, gear, skill, tree) for k, tree in zip(who, sewn(who))], [(c + "/" + age, 1)], s + 1, 16, 1.0, 1.0, 600, human))
             rows = list(pool.map(spar, jobs, chunksize=4))
             for i, c in enumerate(wild):
                 mine = rows[i * runs:(i + 1) * runs]

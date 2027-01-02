@@ -37,6 +37,10 @@ async function souris(p) {
   let s = await etat(p);
   voir(s.niveau === 14 && s.poses === 13 && s.libres === 0, "la page s'ouvre au niveau 14, treize points posés");
   voir((await p.$$(".node")).length === 33, "33 points à l'écran");
+  for (const b of (await p.$$("#classes button")).reverse()) {
+    await b.click();
+    voir(await p.$eval("#weapon", e => e.complete && e.naturalWidth > 0), "une arme porte l'arbre : " + await b.textContent());
+  }
   await p.click("#n-blade_feint_1");
   voir(/Tous tes points sont cousus/.test(await texte(p, "why")) && (await etat(p)).poses === 13, "un point de trop est refusé avec des mots : " + await texte(p, "why"));
   await p.click("#clear"); s = await etat(p);
@@ -130,6 +134,7 @@ async function arene(p) {
 async function doigt() {
   const p = await ouvrir({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const poses = async () => (await etat(p)).poses;
+  voir(await p.$eval("#card", e => e.getBoundingClientRect().height < 60) && /Touche un point/.test(await texte(p, "text")), "à l'ouverture, la fiche tient sur une ligne et laisse voir l'arbre");
   await p.tap("#clear");
   await p.evaluate(() => scrollTo(0, 200));
   await p.tap("#n-blade_edge_1");
@@ -141,6 +146,14 @@ async function doigt() {
   voir(await poses() === 2, "bouton coudre");
   await p.tap("#sub");
   voir(await poses() === 1, "bouton reprendre");
+  // La fiche se pose sur l'arbre : chaque point touché, même le plus bas, reste en vue au-dessus d'elle.
+  const q = await ouvrir({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+  for (const id of await q.$$eval(".node", l => l.map(e => e.id))) {
+    await q.tap("#" + id);
+    voir(await q.evaluate(id => { const [n, c] = [id, "card"].map(x => document.getElementById(x).getBoundingClientRect()); return n.top >= 0 && n.bottom <= c.top && c.bottom <= innerHeight; }, id), id + " caché par sa fiche");
+  }
+  await q.tap("#loom", { position: { x: 187, y: 6 } });
+  voir(await q.$eval("#card", e => e.getBoundingClientRect().height < 60), "toucher à côté referme la fiche");
 }
 
 async function tailles() {

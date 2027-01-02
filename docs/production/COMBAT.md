@@ -102,14 +102,14 @@ Quand un camp se remplit, chaque créature tire un âge. Il se lit de loin à sa
 - Un boss, et toute créature placée dans un donjon, reste adulte : leur combat est mesuré ainsi.
 - Aucun doyen hostile sous le niveau 3. Une créature paisible peut en être un à tout niveau.
 
-Mesure sur les 43 créatures, joueurs artificiels de leur niveau, 20 essais chacun (`python -m tools.combat.balance ages --runs 20`) :
+Mesure sur les 43 créatures, joueurs artificiels de leur niveau avec leurs arbres conseillés, 20 essais chacun (`python -m tools.combat.balance ages --runs 20`) :
 
 | | Seul | À deux | Durée à deux |
 |---|---:|---:|---:|
 | Jeune | 100 % | 100 % | 2 s |
-| Adulte | 100 % | 100 % | 5 s |
-| De longue date | 100 % | 100 % | 9 s |
-| D'avant les villes | 42 % | 100 % | 73 s |
+| Adulte | 100 % | 100 % | 6 s |
+| De longue date | 100 % | 100 % | 10 s |
+| D'avant les villes | 47 % | 100 % | 82 s |
 
 La zone C++ (`native/zone/realm.cpp`) tire l'âge en même temps que l'apparence, et s'endormir puis se réveiller ne retire rien au sort : seule une victoire le fait.
 

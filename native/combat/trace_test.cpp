@@ -984,6 +984,39 @@ static void deeds(const Reference& ref, std::map<std::string, std::string> table
         said = heard(f);
         expect(b.hp == r.loom.low * b.hp_max && said == "bas ", "plaie à la limite : " + said);
     }
+    // Un coup que le bouclier prend en entier ne blesse pas, même qui est presque à terre. Le même coup sans bouclier, si.
+    for (bool covered : {true, false}) {
+        Combat f(ref, 1);
+        f.versus = [](int, int) { return true; };
+        Unit &a = f.add_player(bow, 0, 0), &b = f.add_player(staff, 1, 0);
+        sew(a, Moment::Strike, point("frappe", {give(Do::Gauge, Whom::Self, 0)}));
+        for (auto& m : {std::make_pair(Moment::Struck, "blessure"), std::make_pair(Moment::Low, "bas"), std::make_pair(Moment::Broken, "brisé")}) sew(b, m.first, point(m.second, {give(Do::Gauge, Whom::Self, 0)}));
+        b.hp = r.loom.low * b.hp_max;
+        b.shield = covered ? 500 : 0;
+        b.shield_until = 99;
+        const double hp = b.hp;
+        expect(f.cast(a.uid, "ab_bow_5", b.uid).ok && (b.hp < hp) == !covered && (b.shield < 500), "un coup sur un bouclier");
+        const std::string said = heard(f);
+        expect(said == (covered ? "frappe " : "blessure bas frappe "), std::string(covered ? "coup pris par le bouclier : " : "coup reçu : ") + said);
+    }
+    // Ce qui immobilise tient moins longtemps sur qui s'en garde, après la lassitude et la part entre joueurs. Un ralentissement n'immobilise pas.
+    for (double less : {0., .24}) for (St kind : {St::Stun, St::Root, St::Slow}) {
+        Combat f(ref, 1);
+        f.versus = [](int, int) { return true; };
+        Unit &u = f.add_player(bow, 0, 0), &t = f.add_player(staff, 1, 0);
+        auto woven = std::make_shared<Woven>();
+        woven->stats[size_t(Stat::ControlTaken)] = less;
+        t.stats.talents = woven;
+        Deed hold = give(Do::Status, Whom::Foes, .3, 2, 5);
+        hold.effect.status = kind;
+        for (double tired : {r.diminish[0], r.diminish[1]}) {
+            t.clear(kind);
+            u.endurance = u.stats.endurance_max;
+            act(f, u, hold);
+            const StatusRow* row = t.status(kind);
+            expect(row && near(row->until - f.now(), kind == St::Slow ? 2 : 2 * tired * r.versus_control * (1 - less)), "durée d'une entrave : " + std::to_string(row ? row->until - f.now() : 0));
+        }
+    }
     // Un coup venu d'un point peut être critique, briser, blesser et achever : il ne réveille personne. Qui vient de tomber ne reçoit rien.
     {
         Combat f(ref, 9);

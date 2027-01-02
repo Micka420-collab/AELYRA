@@ -34,6 +34,13 @@ class TramePageTest(unittest.TestCase):
             self.assertIn(first, {p["id"] for p in tree["patterns"]})
             self.assertEqual(len(tree["branches"]), 3, "la page tend trois cordes")
 
+    def test_every_class_shows_a_weapon_without_any_other_folder(self):
+        rows = build.presets(self.ref)
+        pictures = build.icons(self.ref, rows, None)
+        for cls, kit in self.ref.classes.items():
+            own = {kit["starter_weapon"], *(r["gear"].get("weapon") for r in rows[cls])}
+            self.assertTrue(own & set(pictures), f"{cls} : aucune image dans docs/readme")
+
     def test_every_point_has_a_drawing(self):
         drawn = set(re.findall(r"(\w+):'", block("BYSTAT")))
         status = set(re.findall(r"(\w+):'", block("BYSTATUS")))

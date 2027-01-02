@@ -479,21 +479,49 @@ static void worn(const Library& lib) {
 
 // ---------------------------------------------------------------- hasard
 
-// Un arbre permis, tiré au sort : des points posés un à un tant que la règle accepte.
+// Un arbre permis, tiré au sort : des points posés un à un tant que la règle accepte. Trois fois sur quatre, une branche
+// passe d'abord : sans elle, les points s'éparpillent et presque aucun arbre n'atteint un maître-point.
 static std::string grow(const Library& lib, const std::string& cls, int level, Rng& rng) {
     const Trame& trame = *lib.reference.trame;
     const Trame::Tree& tree = *trame.tree(cls);
-    std::vector<int> ranks(tree.nodes.size());
+    std::vector<int> ranks(tree.nodes.size()), read;
     std::string error, code;
-    for (int tries = trame.points(level) * 12; tries > 0; --tries) {
-        int& rank = ranks[size_t(rng.next() * double(ranks.size()))];
-        ++rank;
-        if (rank > 3 || !trame.check(tree, level, ranks, error)) --rank;
+    const int first = int(rng.next() * 4), tries = trame.points(level) * 12;
+    for (int i = 0; i < tries; ++i) {
+        const size_t at = size_t(rng.next() * double(ranks.size()));
+        const Trame::Node& node = tree.nodes[at];
+        if (first < tree.branches && node.branch != first && i < tries * 3 / 4) continue;
+        ++ranks[at];
+        if (ranks[at] > (node.kind == Knot::Stitch ? 3 : 1) || !trame.check(tree, level, ranks, error)) --ranks[at];
     }
     for (int r : ranks) code += char('0' + r);
-    std::vector<int> read;
-    return trame.decode(tree, code, read, error) ? code : "";
+    check(trame.decode(tree, code, read, error) && read == ranks, cls + " : arbre tiré « " + code + " » : " + error);
+    return code;
 }
+
+// Ce que le registre d'un essai sait d'une personne, sans rien demander à la zone.
+struct Known { Id id = 0; std::string cls; int level = 1; std::map<std::string, std::string> trees; };
+
+static std::set<std::string> used;  // les points cousus au moins une fois pendant les parties au hasard
+
+// Coudre `code` dans l'arbre de `cls`, et dire si la zone a répondu comme elle le devait d'après le registre.
+static bool sewn(const Library& lib, Table& t, Known& who, const std::string& key, const std::string& cls, const std::string& code) {
+    const Unit& u = raw(t, who.id);
+    const Trame& trame = *lib.reference.trame;
+    const Trame::Tree& tree = *trame.tree(who.cls);
+    std::vector<int> ranks;
+    std::string why;
+    const bool calm = u.alive && !t.realm.fighting(who.id) && !u.acting && !u.dashing && t.realm.now() >= u.busy_until;
+    const bool right = cls == who.cls && calm && !t.realm.sealed && Trame::tidy(code) != who.trees[who.cls] && trame.decode(tree, code, ranks, why) && trame.check(tree, who.level, ranks, why);
+    const Reply r = weave(t, who.id, cls, code);
+    check(r.ok == right || r.why == "Trop de demandes", key + " « " + code + " » : " + (r.ok ? "accepté à tort" : "refusé à tort, " + r.why));
+    if (!r.ok) return false;
+    who.trees[who.cls] = Trame::tidy(code);
+    for (size_t i = 0; i < ranks.size(); ++i) if (ranks[i]) used.insert(tree.nodes[i].id);
+    return true;
+}
+
+static const std::vector<std::string> kNasty = {"x", "4", "-1", "1111111111111111111111111111111111", "0000000001", "3333333333", "00000000000000000000000000000000001", "1\xff", "33131313131"};
 
 // Des milliers de demandes, bonnes et mauvaises, au calme et en plein combat, avec des fioles, des gardes qui s'éteignent, des morts,
 // des départs, des armes trempées et des changements d'école. Une partie sur deux dure une nuit de chasse entière, et une meute y passe.
@@ -506,8 +534,8 @@ static void storm(const Library& known, uint32_t seed, std::array<int, 10>& tall
     Table t(lib, seed, dark ? Host{} : puppets(), nullptr);
     Rng rng(seed * 2654435761u + 7);
     const auto pick = [&](const auto& v) { return v[size_t(rng.next() * double(v.size()))]; };
-    struct Known { Id id = 0; std::string cls; int level = 1; std::map<std::string, std::string> trees; bool near = false; std::string ward; double warded = 0; };
-    std::map<std::string, Known> crowd;
+    struct Guest : Known { bool near = false; std::string ward; double warded = 0; };
+    std::map<std::string, Guest> crowd;
     std::vector<std::string> classes, voies;
     for (auto& c : lib.starters) classes.push_back(c.first);
     for (auto& v : lib.voies) voies.push_back(v.first);
@@ -534,10 +562,9 @@ static void storm(const Library& known, uint32_t seed, std::array<int, 10>& tall
     int moves = 0;
     t.realm.ledger.journal = [&](double, const Transfer&) { ++moves; };
     const std::vector<const char*> tempers = {"", "_t1", "_t2"};  // l'arme de départ, puis la même trempée
-    const std::vector<std::string> nasty = {"x", "4", "-1", "1111111111111111111111111111111111", "0000000001", "3333333333", "00000000000000000000000000000000001", "1\xff", "33131313131"};
     for (int step = 0; step < 12000 && failures < 20; ++step) {
         const char* key = pick(std::vector<const char*>{"lune", "brume", "sel"});
-        Known& who = crowd[key];
+        Guest& who = crowd[key];
         const double dice = rng.next();
         if (!who.id) {
             const bool first = who.cls.empty();
@@ -549,21 +576,11 @@ static void storm(const Library& known, uint32_t seed, std::array<int, 10>& tall
             if (first) for (auto& f : lib.reference.rules.belt) give(t, key, f.id, 200);
             if (first) give(t, key, "", 100000);
         } else if (dice < .2) {
-            const Unit& u = raw(t, who.id);
             const std::string cls = rng.next() < .9 ? who.cls : pick(classes);
-            const std::string code = rng.next() < .7 ? grow(lib, who.cls, who.level, rng) : pick(nasty);
-            std::vector<int> ranks;
-            std::string why;
-            const Trame::Tree& tree = *lib.reference.trame->tree(who.cls);
-            const bool calm = u.alive && !t.realm.fighting(who.id) && !u.acting && !u.dashing && t.realm.now() >= u.busy_until;
-            const bool right = cls == who.cls && calm && !t.realm.sealed && Trame::tidy(code) != who.trees[who.cls] && lib.reference.trame->decode(tree, code, ranks, why) &&
-                               lib.reference.trame->check(tree, who.level, ranks, why);
+            const std::string code = rng.next() < .7 ? grow(lib, who.cls, who.level, rng) : pick(kNasty);
             const int paid = moves;
-            const Reply r = weave(t, who.id, cls, code);
-            check(r.ok == right || r.why == "Trop de demandes", std::string(key) + " « " + code + " » : " + (r.ok ? "accepté à tort" : "refusé à tort, " + r.why));
+            ++tally[sewn(lib, t, who, key, cls, code) ? 0 : 1];
             check(moves == paid, "un arbre a coûté quelque chose");
-            if (r.ok) who.trees[who.cls] = Trame::tidy(code);
-            ++tally[r.ok ? 0 : 1];
         } else if (dice < .23) {
             const std::string cls = pick(classes);
             const std::string tier = pick(tempers);
@@ -640,6 +657,157 @@ static void storm(const Library& known, uint32_t seed, std::array<int, 10>& tall
     for (auto& e : t.realm.ledger.audit()) check(false, e);
 }
 
+// ---------------------------------------------------------------- d'une zone à l'autre
+
+// Passer d'une zone à l'autre, comme le fait l'hôte. Ce qu'on redonne à l'entrée ne compte pas : la fiche qui voyage l'emporte.
+static Id cross(Table& from, Table& to, const char* key, Id id) {
+    Passage trip;
+    from.realm.leave(id);
+    check(from.realm.depart(key, trip, from.error) && !from.realm.record(key), std::string(key) + " : départ, " + from.error);
+    check(to.realm.settle(trip, to.error), std::string(key) + " : arrivée, " + to.error);
+    return to.join(key, "blade", "Kwang", {100, 0, 0}, true, 1);
+}
+
+// Ce qu'il reste à attendre, technique par technique et point par point. Une attente finie ne compte plus.
+static std::map<std::string, double> waits(Table& t, Id id) {
+    std::map<std::string, double> out;
+    for (auto& c : raw(t, id).cooldowns) if (c.second - t.realm.now() > 1e-9) out[c.first] = c.second - t.realm.now();
+    return out;
+}
+
+static void abroad(const Library& lib) {
+    chapter = "arbre en voyage";
+    const std::string bow = lib.starters.at("bow").at("weapon"), axe = lib.starters.at("axe").at("weapon"), code = "3311000000" "0000000000" "3311000000" "001";
+    Table a(lib, 3, {}, nullptr), b(lib, 4, {}, nullptr);
+    b.wait(41.3);  // les deux horloges ne disent pas la même heure
+    Id me = a.join("lune", "bow", "Voyageur", {}, false, 24);
+    give(a, "lune", axe, 1);
+    accepted(weave(a, me, "bow", code), "l'arbre de l'arc");
+    accepted(a.realm.request(me, "equip", {axe}), "prendre la hache");
+    accepted(weave(a, me, "axe", kDeep[2]), "l'arbre de la hache");
+    accepted(a.realm.request(me, "equip", {bow}), "reprendre l'arc");
+    a.wait(1);
+
+    // Un point éveillé ici attend cinq secondes : il en manque autant de l'autre côté, et il s'y éveille à l'heure.
+    const auto leap = [](Table& t, Id id) {
+        fresh(t, id).cooldowns.erase("dodge");
+        accepted(t.realm.dodge(id, 1, 0), "esquive");
+        const int before = t.count("stitch");
+        t.wait(.6);
+        return t.count("stitch") - before;
+    };
+    check(leap(a, me) == 1, "un point éveillé avant de partir");
+    const auto left = waits(a, me);
+    me = cross(a, b, "lune", me);
+    check(left.count("bow_seam_3") == 1 && waits(b, me).size() == left.size(), "des attentes perdues ou données en route");
+    for (auto& w : left) same(waits(b, me)[w.first], w.second, 1e-9, w.first + " : attente changée en route");
+    const Record& there = *b.realm.record("lune");
+    check(there.level == 24 && there.class_id == "bow" && there.talents.size() == 2 && there.talents.at("bow") == code && there.talents.at("axe") == kDeep[2], "les arbres des deux écoles arrivent entiers");
+    check(matches(raw(b, me), sheet(lib, b, "lune", code)), "la fiche suit l'arbre de l'autre côté");
+    const auto hop = [&] {  // sans rien effacer d'autre que l'attente de l'esquive
+        raw(b, me).cooldowns.erase("dodge");
+        raw(b, me).endurance = 100;
+        accepted(b.realm.dodge(me, 1, 0), "esquive là-bas");
+        const int before = b.count("stitch");
+        b.wait(.6);
+        return b.count("stitch") - before;
+    };
+    check(hop() == 0, "éveillé trop tôt de l'autre côté");
+    b.wait(left.at("bow_seam_3") - .6);
+    check(hop() == 1, "éveillé à l'heure de l'autre côté");
+    accepted(b.realm.request(me, "equip", {axe}), "reprendre la hache là-bas");
+    check(matches(raw(b, me), sheet(lib, b, "lune", kDeep[2])), "l'autre école retrouve son arbre");
+
+    // Un passage trafiqué : personne n'entre avec un arbre impossible, et l'école qui en porterait un reste fermée.
+    b.realm.leave(me);
+    Passage trip;
+    check(b.realm.depart("lune", trip, b.error), b.error);
+    const std::vector<std::string> forged = {std::string(33, '3'), "4", "x", "0000000001", std::string(33, '0') + "1", "33131313131"};
+    for (const std::string& impossible : forged) for (const char* cls : {"axe", "bow"}) {
+        Table c(lib, 5, {}, nullptr);
+        Passage wrong = trip;
+        wrong.record.talents[cls] = impossible;
+        const bool worn = wrong.record.class_id == cls;
+        check(c.realm.settle(wrong, c.error), c.error);
+        const Id in = c.realm.join({"lune", "", "axe", "Kwang", 1}, {}, false, c.error);
+        check(!in == worn, std::string(cls) + " « " + impossible + " » : " + (in ? "entré avec" : "refusé, " + c.error));
+        if (!in) continue;
+        check(!c.realm.request(in, "equip", {bow}).ok && c.realm.record("lune")->class_id == "axe" && matches(raw(c, in), sheet(lib, c, "lune", kDeep[2])), "une école ouverte avec un arbre impossible");
+    }
+    check(a.realm.settle(trip, a.error) && a.join("lune") && tree_of(a, "lune", "bow") == code && tree_of(a, "lune", "axe") == kDeep[2], "de retour, rien n'a bougé");
+}
+
+// Trois zones, trois personnes qui cousent, se battent, tombent, changent d'école, gagnent des niveaux et passent sans cesse
+// d'une zone à l'autre. Chacun n'est jamais qu'à un endroit, et y retrouve tout ce que le registre a noté.
+static void journeys(const Library& lib, uint32_t seed, std::array<int, 6>& tally) {
+    chapter = "voyages";
+    Rng rng(seed * 2654435761u + 11);
+    const auto pick = [&](const auto& v) { return v[size_t(rng.next() * double(v.size()))]; };
+    std::vector<std::unique_ptr<Table>> zones;
+    for (uint32_t i = 0; i < 3; ++i) {
+        zones.push_back(std::make_unique<Table>(lib, seed + i, puppets(), nullptr));
+        zones.back()->realm.shrine = {200, 0, 0};
+        put(*zones.back(), kGuard);
+        zones.back()->wait(.3 + 41 * i);
+    }
+    struct Traveller : Known { size_t at = 0; };
+    std::map<std::string, Traveller> crowd;
+    std::vector<std::string> classes, voies;
+    for (auto& c : lib.starters) classes.push_back(c.first);
+    for (auto& v : lib.voies) voies.push_back(v.first);
+    for (int step = 0; step < 4000 && failures < 20; ++step) {
+        const char* key = pick(std::vector<const char*>{"lune", "brume", "sel"});
+        Traveller& who = crowd[key];
+        const double dice = rng.next();
+        if (!who.id) {
+            who.cls = pick(classes);
+            who.level = 1 + int(rng.next() * 20);
+            who.id = zones[0]->join(key, who.cls.c_str(), pick(voies).c_str(), {100, 0, 0}, true, who.level);
+            for (auto& kit : lib.starters) if (kit.first != who.cls) give(*zones[0], key, kit.second.at("weapon"), 1);
+        }
+        Table& t = *zones[who.at];
+        if (dice < .3) {
+            const std::string cls = rng.next() < .9 ? who.cls : pick(classes);
+            tally[0] += sewn(lib, t, who, key, cls, rng.next() < .8 ? grow(lib, who.cls, who.level, rng) : pick(kNasty));
+        } else if (dice < .4) {
+            const std::string cls = pick(classes);
+            if (t.realm.request(who.id, "equip", {lib.starters.at(cls).at("weapon")}).ok) { tally[1] += who.cls != cls; who.cls = cls; }
+        } else if (dice < .42) {
+            const int level = std::min(24, who.level + 1);
+            if (t.realm.raise(key, level, t.error)) { tally[2] += level > who.level; who.level = level; }
+        } else if (dice < .44) {
+            if (raw(t, who.id).alive) { t.realm.steer(who.id, {1.5, 0, 0}, -1, 0, 0, 0); slain(t, who.id); ++tally[3]; }
+        } else if (dice < .8) {
+            const auto& list = raw(t, who.id).stats.abilities;
+            const Spot ground{101, 0, 0};
+            const double x = rng.next() - .5, y = rng.next() - .5;
+            const std::string id = pick(list).id;
+            if (rng.next() < .5) t.realm.dodge(who.id, x, y);
+            else t.realm.cast(who.id, id, rng.next() < .5 ? who.id : 0, &ground);
+        } else {
+            Table& next = *zones[(who.at + 1 + size_t(rng.next() * 2)) % 3];
+            const auto before = waits(t, who.id);
+            who.id = cross(t, next, key, who.id);
+            who.at = size_t(std::find_if(zones.begin(), zones.end(), [&](const auto& z) { return z.get() == &next; }) - zones.begin());
+            const auto after = waits(next, who.id);
+            check(after.size() == before.size(), std::string(key) + " : attentes perdues ou données en route");
+            for (auto& w : before) check(after.count(w.first) && std::fabs(after.at(w.first) - w.second) < 1e-9, std::string(key) + " : " + w.first + " changé en route");
+            check(matches(raw(next, who.id), sheet(lib, next, key, who.trees[who.cls])), std::string(key) + " : la fiche ne suit plus l'arbre après un voyage");
+            ++tally[4];
+            for (auto& w : before) tally[5] += w.first.compare(0, 3, "ab_") != 0 && w.first != "dodge";
+        }
+        for (auto& z : zones) z->turn();
+        for (auto& row : crowd) for (size_t i = 0; i < zones.size(); ++i) {
+            const Record* r = zones[i]->realm.record(row.first);
+            check(!r == (i != row.second.at), row.first + " : à deux endroits, ou nulle part");
+            if (!r) continue;
+            check(r->level == row.second.level && r->class_id == row.second.cls, row.first + " : niveau ou école changés en voyage");
+            for (auto& cls : classes) check(tree_of(*zones[i], row.first.c_str(), cls) == row.second.trees[cls], row.first + " " + cls + " : arbre perdu ou changé en voyage");
+        }
+    }
+    for (auto& z : zones) for (auto& e : z->realm.ledger.audit()) check(false, e);
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) return 2;
     const auto texts = read_tables(argv[1]);
@@ -653,12 +821,21 @@ int main(int argc, char** argv) {
     swapped(lib);
     grounds(lib);
     worn(lib);
+    abroad(lib);
+    std::array<int, 6> trips{};
     std::array<int, 10> tally{};
-    for (uint32_t s = seed; s < seed + 4; ++s) storm(lib, s, tally);
+    for (uint32_t i = 0; i < 3; ++i) journeys(lib, seed + i, trips);
+    for (uint32_t i = 0; i < 6; ++i) storm(lib, seed + i, tally);
+    const auto enough = [](int n, int least, const std::string& what) { check(n > least, "trop calme pour prouver quelque chose, " + what + " : " + std::to_string(n)); };
+    for (size_t i = 0; i < trips.size(); ++i) enough(trips[i], 20, "compte de voyage " + std::to_string(i));
     // Les meutes, elles, ne croisent pas quelqu'un à chaque graine : on ne l'exige que de celle que tout le monde rejoue.
-    for (size_t i = 0; i < tally.size(); ++i) check(tally[i] > (i != 8 ? 20 : argc > 2 ? -1 : 2), "tempête trop calme pour prouver quelque chose, compte " + std::to_string(i) + " : " + std::to_string(tally[i]));
+    for (size_t i = 0; i < tally.size(); ++i) enough(tally[i], i != 8 ? 30 : argc > 2 ? -1 : 2, "compte de tempête " + std::to_string(i));
+    size_t every = 0;
+    for (auto& kit : lib.starters) every += lib.reference.trame->tree(kit.first)->nodes.size();
+    check(used.size() == every, "des points que le hasard n'a jamais cousus : " + std::to_string(every - used.size()) + " sur " + std::to_string(every));
     if (failures) { std::printf("%d echec(s)\n", failures); return 1; }
-    std::printf("OK Trame en zone : quinze départs, cinq écoles, points gagnés, refus, échanges, sols, ceinture ; au hasard %d arbres acceptés, %d refusés, %d écoles, %d départs, %d chutes, %d éveils, "
-                "%d fioles, %d gardes, %d meutes de nuit, %d armes trempées\n", tally[0], tally[1], tally[2], tally[3], tally[4], tally[5], tally[6], tally[7], tally[8], tally[9]);
+    std::printf("OK Trame en zone : quinze départs, cinq écoles, points gagnés, refus, échanges, sols, ceinture, passages ; au hasard %d arbres acceptés, %d refusés, %d écoles, %d départs, %d chutes, "
+                "%d éveils, %d fioles, %d gardes, %d meutes de nuit, %d armes trempées ; entre trois zones %d voyages, %d arbres, %d écoles, %d niveaux, %d chutes, %d attentes de point ; %d points différents cousus\n",
+                tally[0], tally[1], tally[2], tally[3], tally[4], tally[5], tally[6], tally[7], tally[8], tally[9], trips[4], trips[0], trips[1], trips[2], trips[3], trips[5], int(used.size()));
     return 0;
 }

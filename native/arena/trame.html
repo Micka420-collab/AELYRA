@@ -101,7 +101,8 @@ select,input[type=text]{min-height:46px;padding:6px 12px;border-radius:12px;bord
 #arena{position:fixed;inset:0;z-index:9;background:var(--deep)}#arena iframe{width:100%;height:100%;border:0;display:block}
 #arena button{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(60px,env(safe-area-inset-top));background:var(--deep);z-index:2}
 footer{background:#051b1e}
-@media(max-width:1020px){#first{grid-template:auto auto/repeat(2,minmax(0,1fr))}#loom{grid-column:1/3;grid-row:1}#card{position:sticky;bottom:10px;z-index:3;min-height:0;box-shadow:0 -10px 26px #0007}}
+@media(max-width:1020px){#first{grid-template:auto auto/repeat(2,minmax(0,1fr))}#loom{grid-column:1/3;grid-row:1}#card{position:sticky;bottom:10px;z-index:3;min-height:0;box-shadow:0 -10px 26px #0007}#why:empty,#mark:empty{display:none}
+#card.rest{padding:14px 20px;text-align:center}#card.rest :not(#text){display:none}}
 @media(max-width:700px){.two,#first,#play .in{grid-template-columns:minmax(0,1fr)}#first{grid-template-rows:none}#loom{grid-column:1;height:690px;margin-inline:-8px}header p{font-size:17px}#card{padding:15px 18px 12px;gap:5px}#card h3{font-size:24px}#text,#mark{line-height:1.25}#card .btn{min-height:44px}
 .tag{font-size:16px;padding:4px 7px 5px}.tag small{font-size:13px}.weft span{font-size:13px}.weft:first-of-type span{display:none}.tech p{grid-template-columns:minmax(0,1fr);gap:0}
 #classes{margin-inline:-16px;padding-inline:16px;width:100vw}#hang li{width:calc(50% - 7px)}#hang li.sew{width:100%}}
@@ -165,7 +166,7 @@ const by=t=>Object.fromEntries(D[t].records.map(r=>[r.id,r]));
 const ABI=by('abilities'), CLS=by('classes'), ITEM=by('items'), TREE=Object.fromEntries(D.talents.records.map(t=>[t.class_id,t]));
 const TINT={blade:'#e5654c',axe:'#dd9a45',staff:'#47b8ae',necromancer:'#a08ade',bow:'#9fc45e'};
 const CORD={blade:['#e9c47c','#ec6a50','#e79abb'],axe:['#c3b9a4','#e6a13f','#d9764a'],staff:['#93d184','#a5cfe8','#4bc7bb'],necromancer:['#b49cf0','#7f9be6','#dda863'],bow:['#a9cc62','#e6d27e','#74c8b5']};
-const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,hover=matchMedia('(hover:hover)').matches,narrow=matchMedia('(max-width:1020px)');
 const nf=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}), n1=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:1});
 const MAX=24, LAST=D.talents.rules.strata.at(-1);
 
@@ -217,6 +218,8 @@ function glyph(n){const e=n.effects[0];
 // Par classe : angle, taille, centre de l'image, puis où les trois cordes s'attachent (x, y et demi-épaisseur, en parts de l'image).
 const POSE={blade:[45,1,0,.1,[-.37,.015,.05],[0,-.005,.085],[.36,-.01,.085]],axe:[54.600,.9,0,.1,[-.34,-.128,.03],[.02,-.1,0],[.3,-.128,.035]],
  staff:[52,1.080,0,.09,[-.31,.036,.032],[-.03,0,.036],[.27,.07,.022]],necromancer:[-114,.78,0,.13,[-.34,-.07,.04],[-.17,-.09,.045],[.36,.03,0]],bow:[-45,.82,0,.135,[-.36,.042,.014],[0,.045,.014],[.36,.047,.014]]};
+// L'arme qui porte l'arbre : celle du départ, ou à défaut d'image une autre de la même école.
+const ARM={};for(const c in TREE)ARM[c]=[CLS[c].starter_weapon,...D.presets[c].map(p=>p.gear.weapon)].map(i=>ICONS[i]).find(Boolean);
 let P={},SEGS=[];
 function place(){
   const w=$('loom').clientWidth,h=$('loom').clientHeight,t=tree(),d=Math.min(w*.083,78),X=[.168,.5,.832].map(v=>v*w),Y=[.155,.3,.41,.52,.63,.8,.925].map(v=>v*h),names=t.branches.map(b=>b.id);
@@ -244,7 +247,7 @@ function bead(n){
   const pips=max>1?Array.from({length:max},(_,i)=>`<circle class="pip" cx="${32+(i-1)*11}" cy="${58-(i===1?0:3)}" r="4"/>`).join(''):'';
   return`<svg viewBox="0 0 64 64"><circle class="halo" cx="32" cy="32" r="${n.kind==='master'?36:30}"/>${shape}${g}${pips}</svg>`}
 function stage(){ // tout redessiner : nouvelle classe ou nouvelle taille
-  place();const t=tree(),{w,h,X,Y,box}=P,size=w<560?48:56,ico=ICONS[CLS[S.cls].starter_weapon];
+  place();const t=tree(),{w,h,X,Y,box}=P,size=w<560?48:56,ico=ARM[S.cls];
   document.documentElement.style.setProperty('--tint',TINT[S.cls]);
   const rules=D.talents.rules.strata;
   $('loom').innerHTML='<svg id="cords" aria-hidden="true"></svg>'+(ico?`<img id="weapon" alt="" src="${ico}" width="${box}" height="${box}" style="left:${P.cx-box/2}px;top:${P.cy-box/2}px;transform:rotate(${P.turn}deg)">`:'')+'<svg id="knots" aria-hidden="true"></svg>'
@@ -280,8 +283,8 @@ function paint(fresh){
   $('classes').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===S.cls));
   $('who').textContent=mate()?'Le Tisse-Écho soigne : un Bretteur sans arbre l’accompagne, dans les deux combats. ':'';card();numbers();fallen();save()}
 function card(why=''){
-  const n=tree().nodes.find(n=>n.id===(peek||S.sel));$('acts').hidden=!n;$('why').textContent=why;
-  if(!n){$('where').textContent=CLS[S.cls].name;$('name').textContent='Ton arbre est vide';$('text').textContent='Touche un point pour lire ce qu’il fait, puis couds-le.';$('mark').textContent='';$('card').style.setProperty('--c',TINT[S.cls]);return}
+  const n=tree().nodes.find(n=>n.id===(peek||S.sel));$('acts').hidden=!n;$('why').textContent=why;$('card').classList.toggle('rest',!n);
+  if(!n){$('where').textContent=CLS[S.cls].name;$('name').textContent=now.used.length?'Ton arbre':'Ton arbre est vide';$('text').textContent='Touche un point pour lire ce qu’il fait'+(now.free?', puis couds-le.':'.');$('mark').textContent='';$('card').style.setProperty('--c',TINT[S.cls]);return}
   const r=now.ranks[n.id]||0,max=D.talents.rules.ranks[n.kind],c=n.between?TINT[S.cls]:CORD[S.cls][tree().branches.findIndex(b=>b.id===n.branch)];
   $('card').style.setProperty('--c',c);$('where').textContent=`${roleOf(n)}, ${KIND[n.kind]}, niveau ${levelOf(n)}`;$('name').textContent=n.name;$('text').innerHTML=words(n,r);
   $('mark').textContent=(max>1?`Rang ${r} sur ${max}. `:r?'Cousu. ':'')+(n.mark?'Se voit sur toi : '+n.mark:'');
@@ -409,16 +412,18 @@ function verdict(sum){const n=sum[0].length,win=s=>s.filter(x=>x.win).length,hp=
 const save=()=>{try{localStorage.setItem('aelyra-trame',JSON.stringify(S))}catch{}};
 const stop=()=>{token++;films=[null,null];$('duel').disabled=!ready;$('duel').textContent='Lancer';$('busy').textContent='';$('v0').innerHTML=$('v1').innerHTML=$('found').textContent='';for(const k of[0,1])scene($('c'+k),null,0)};
 const change=f=>{f();down=false;stop();paint()};
-$('classes').innerHTML=Object.keys(TREE).map(c=>`<button data-c="${c}" aria-pressed="false">${ICONS[CLS[c].starter_weapon]?`<img alt="" src="${ICONS[CLS[c].starter_weapon]}">`:''}${esc(CLS[c].name)}</button>`).join('');
-const last=()=>S.sel=worn().used.at(-1)||null;
+$('classes').innerHTML=Object.keys(TREE).map(c=>`<button data-c="${c}" aria-pressed="false">${ARM[c]?`<img alt="" src="${ARM[c]}">`:''}${esc(CLS[c].name)}</button>`).join('');
+// Sur un petit écran, la fiche se pose sur l'arbre : elle attend qu'on touche un point, et le point touché remonte s'il se trouve dessous.
+const last=()=>S.sel=narrow.matches?null:worn().used.at(-1)||null;
+const lift=id=>{const gap=narrow.matches?$('n-'+id).getBoundingClientRect().bottom+14-$('card').getBoundingClientRect().top:0;if(gap>0)scrollBy({top:gap,behavior:calm?'auto':'smooth'})};
 $('classes').onclick=e=>{const b=e.target.closest('button');if(!b||!ready)return;S.cls=b.dataset.c;last();down=false;stop();stage()};
-$('loom').onclick=e=>{const b=e.target.closest('.node');if(!b||!ready)return;const id=b.dataset.id;if(S.sel===id||matchMedia('(hover:hover)').matches)sew(id);else{S.sel=id;paint()}};
+$('loom').onclick=e=>{const b=e.target.closest('.node');if(!ready)return;if(!b){if(narrow.matches&&S.sel){S.sel=null;paint()}return}const id=b.dataset.id;if(S.sel===id||hover)sew(id);else{S.sel=id;paint()}lift(id)};
 $('loom').oncontextmenu=e=>{const b=e.target.closest('.node');if(b&&ready){e.preventDefault();unsew(b.dataset.id)}};
 const look=id=>{if(peek===id)return;peek=id;for(const x of document.querySelectorAll('.node'))x.setAttribute('aria-current',x.dataset.id===(id||S.sel));card()};
 $('loom').addEventListener('pointerover',e=>{if(e.pointerType==='mouse'&&ready)look(e.target.closest('.node')?.dataset.id||null)});
 $('loom').addEventListener('pointerleave',()=>ready&&look(null));
-$('loom').addEventListener('focusin',e=>{const b=e.target.closest('.node');if(b&&ready&&b.matches(':focus-visible')&&S.sel!==b.dataset.id){S.sel=b.dataset.id;peek=null;look(null);card()}});
-if(matchMedia('(hover:hover)').matches)$('how').textContent='Clic : coudre. Clic droit : reprendre.';
+$('loom').addEventListener('focusin',e=>{const b=e.target.closest('.node');if(b&&ready&&b.matches(':focus-visible')&&S.sel!==b.dataset.id){S.sel=b.dataset.id;peek=null;look(null);card();lift(S.sel)}});
+$('how').textContent=hover?'Clic : coudre. Clic droit : reprendre.':'Touche un point pour le lire, touche-le encore pour le coudre.';
 $('loom').onkeydown=e=>{const b=e.target.closest('.node');if(b&&ready&&(e.key==='Backspace'||e.key==='-'||e.key==='Delete')){e.preventDefault();unsew(b.dataset.id);$('n-'+b.dataset.id).focus()}};
 $('add').onclick=()=>{stop();sew(S.sel)};$('sub').onclick=()=>{stop();unsew(S.sel)};
 $('level').oninput=e=>change(()=>{S.level=+e.target.value;last()});

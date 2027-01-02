@@ -69,7 +69,8 @@ def beast(creature, level, moons, elder=(1, 1)):
 def heaviest(zone, moons):
     """Le pire coup d'une bête de cette zone contre quelqu'un debout, du niveau du lieu : sa part d'une vie entière, puis d'où il vient.
 
-    C'est le calcul du moteur au tirage le plus haut, à chaque niveau de la zone et pour chaque classe. Aucune partie n'est jouée."""
+    C'est le calcul du moteur au tirage le plus haut, à chaque niveau de la zone et pour chaque classe. Aucune partie n'est jouée.
+    Ces personnes n'ont posé aucun point : un arbre ne fait que les rendre plus solides."""
     worst = (0.0,)
     for level in range(zones()[zone]["min_level"], zones()[zone]["max_level"] + 1):
         people = [(cls, make(ref(), cls, level, gear(level))) for cls in CLASSES]
