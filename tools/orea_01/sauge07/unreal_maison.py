@@ -204,23 +204,37 @@ def signes(kit):
     raise RuntimeError("Les boîtes importées ne correspondent pas au kit")
 
 
+def importe_fbx(src, kit, noms):
+    """Par l'ancien importateur : le nouveau (Interchange) lit autrement les couleurs de sommet."""
+    avant = u.SystemLibrary.get_console_variable_bool_value(INTERCHANGE)
+    u.SystemLibrary.execute_console_command(None, INTERCHANGE + " 0")
+    try:
+        importe([(src / kit["modeles"][nom]["fbx"], MODELES, "SM_Sauge07_" + nom, options_fbx()) for nom in noms])
+    finally:
+        u.SystemLibrary.execute_console_command(None, f"{INTERCHANGE} {int(avant)}")
+
+
+def fentes_de(maille):
+    return [str(x.material_slot_name).removeprefix("M_Sauge07_") for x in maille.static_materials]
+
+
 def modeles(src, kit, mat, suite=False):
     """Importe puis règle chaque modèle. « suite » reprend un import interrompu dans le même éditeur : seuls les modèles pas encore enregistrés sont réglés."""
     table = json.loads((ICI / "matieres.json").read_text("utf-8"))
-    avant = u.SystemLibrary.get_console_variable_bool_value(INTERCHANGE)
-    u.SystemLibrary.execute_console_command(None, INTERCHANGE + " 0")
     sales = {str(p.get_name()) for p in u.EditorLoadingAndSavingUtils.get_dirty_content_packages()}
-    try:
-        if not suite:
-            importe([(src / m["fbx"], MODELES, "SM_Sauge07_" + nom, options_fbx()) for nom, m in kit["modeles"].items()])
-    finally:
-        u.SystemLibrary.execute_console_command(None, f"{INTERCHANGE} {int(avant)}")
+    if not suite:
+        importe_fbx(src, kit, kit["modeles"])
     sms = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
     total = 0
     for nom, m in kit["modeles"].items():
         maille = u.load_asset(f"{MODELES}/SM_Sauge07_{nom}")
         if maille is None:
             raise RuntimeError(f"{nom} : modèle absent")
+        if fentes_de(maille) != m["matieres"]:                           # un réimport garde les noms des anciennes matières : la pièce qui en change repart de zéro
+            maille = None
+            lib.delete_asset(f"{MODELES}/SM_Sauge07_{nom}")
+            importe_fbx(src, kit, [nom])
+            maille, sales = u.load_asset(f"{MODELES}/SM_Sauge07_{nom}"), sales | {f"{MODELES}/SM_Sauge07_{nom}"}
         if suite and f"{MODELES}/SM_Sauge07_{nom}" not in sales:
             total += m["triangles"]
             continue
@@ -228,7 +242,7 @@ def modeles(src, kit, mat, suite=False):
         if abs(tri - m["triangles"]) > max(4, m["triangles"] * .005):    # le kit est déjà sans face pincée (Toile.epure) ; Nanite fond aussi les feuillets plus minces qu'un centième de millimètre
             raise RuntimeError(f"{nom} : {tri} triangles au lieu de {m['triangles']}")
         total += tri
-        fentes = [str(x.material_slot_name).removeprefix("M_Sauge07_") for x in maille.static_materials]
+        fentes = fentes_de(maille)
         if sorted(fentes) != sorted(m["matieres"]):
             raise RuntimeError(f"{nom} : matières {fentes}")
         for i, f in enumerate(fentes):
