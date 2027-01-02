@@ -189,6 +189,48 @@ static void hooks(const Reference& ref) {
         while (a.dashing && g.now() < end + 1) g.step();
         expect(!a.dashing && std::fabs(g.now() - end) <= .051 && a.y == 0, "l'élan ne finit pas à l'heure");
     }
+    // Salle dont l'hôte garde les murs : rien ne se pose sans leur rayon, et personne n'est déplacé à sa place.
+    {
+        Json j;
+        RoomRule tide, wall, run, call, bad;
+        auto read = [&](const char* text, RoomRule& out) { return JsonReader::parse(text, j = Json()) && read_room(j, out, error); };
+        expect(read(R"({"type":"tide","slack_s":1,"flow_s":9,"speed_mps":3,"angles_deg":[0],"brace":0.2,"edge_m":1.5,"edge_hp":0.1})", tide), error);
+        expect(read(R"({"type":"shrink","feeders":["keel_crab"],"to_m":6,"rate_mps":1,"wake_s":3,"pinch_hp":0.05})", wall), error);
+        expect(read(R"({"type":"chase","at":[0,0],"speed_mps":3,"radius_m":2,"player_hp":0.1,"creature_hp":0})", run), error);
+        expect(read(R"({"type":"call","first_s":2,"period_s":30,"warn_s":1,"who":"other","sleep":true,"player_hp":0.1,"heal_hp":0})", call), error);
+        for (const char* text : {R"({"type":"tide"})", R"({"type":"shrink","to_m":6,"rate_mps":1})", R"({"type":"tremor"})", R"({"type":"chase","at":[1]})", R"({"type":"refrain","times":1})", R"({"type":"lava"})",
+                                 R"({"type":"haven","first_s":3,"period_s":5,"warn_s":1,"radius_m":2,"open":1,"holds":1,"spots":[[1]]})", R"({"type":"gather","first_s":3,"period_s":5,"warn_s":1,"radius_m":2})",
+                                 R"({"type":"call","first_s":3,"period_s":1,"warn_s":2})"}) expect(!read(text, bad), std::string("règle de salle acceptée : ") + text);
+        for (const RoomRule* rule : {&tide, &wall}) {
+            Combat g(ref, 9);
+            expect(!g.set_room(*rule) && !g.room() && g.set_room(*rule, 1, 1, 12) && g.room(), "salle sans murs connus");
+            Unit& a = g.add_player(hero, 11.5, 0);
+            Unit& c = g.add_creature(crab, 0, 0);
+            a.driven = c.driven = true;
+            a.hp = a.hp_max = 1e9;
+            for (int i = 0; i < 80; ++i) g.step();
+            expect(a.x == 11.5 && c.x == 0 && a.hp < a.hp_max, "une unité tenue par l'hôte est emportée, ou le mur l'épargne");
+            expect(rule == &tide ? g.room()->flowing && g.room()->angle == 0 : std::fabs(g.room()->radius - 8) < 1e-6, "l'hôte ne peut pas lire l'état de la salle");
+        }
+        Combat g(ref, 10);
+        g.set_room(run);
+        int a = g.add_player(hero, 9, 0).uid, b = g.add_player(hero, 9, 3).uid;
+        g.dodge(a, 1, 0);
+        expect(g.room()->runner == a, "la coulée ne suit personne");
+        g.withdraw(a);
+        for (int i = 0; i < 400 && !g.release(a); ++i) g.step();
+        expect(!g.room()->runner, "la coulée suit une place rendue");
+        Combat h(ref, 11);
+        h.set_room(call);
+        a = h.add_player(hero, 0, 0).uid;
+        b = h.add_player(hero, 3, 0).uid;
+        while (h.now() < 1.2) h.step();
+        expect(h.room()->named == a && h.find(a)->has(St::Stun), "personne n'est nommé");
+        h.withdraw(a);
+        expect(!h.release(a), "la place d'une personne nommée est rendue trop tôt");
+        while (h.now() < 2.1) h.step();
+        expect(!h.room()->named && h.find(b)->hp == h.find(b)->hp_max, "le nom d'une personne partie frappe quelqu'un");
+    }
     // Sortir sans mourir : aucun événement de mort, aucune menace laissée, invocations parties, place réutilisable.
     {
         Stats bell;

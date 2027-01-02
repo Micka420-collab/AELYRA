@@ -1065,7 +1065,8 @@ class YearOneTest(Rare):
         self.w.apply(self.x.settle, full, second["fight"], False, 10)
         self.do(A, "dungeon.leave")
         told = self.w.apply(self.x.begin, self.do(A, "dungeon.enter", "dg_absent_house", True), True)
-        self.assertEqual((first["hp_mult"], told["hp_mult"], told["power_mult"]), (1, mode["hp_mult"], mode["power_mult"]))
+        room = REF.encounters("dg_absent_house")[0]["hp_mult"]
+        self.assertEqual((first["hp_mult"], told["hp_mult"], told["power_mult"]), (room, room * mode["hp_mult"], mode["power_mult"]))
 
     def test_the_hunting_purse_has_a_week(self):
         purse, days = self.g.hunt.purse(A), RULES.economy["wild"]["purse_days_per_week"]

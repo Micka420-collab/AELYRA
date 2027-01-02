@@ -213,6 +213,7 @@ class Expeditions:
         else:
             hp, power = self.ref.group_scaling(run.dungeon, len(run.members))    # compté à l'entrée : partir n'allège rien
         spawn = run.rooms[run.index]["spawn"]
+        hp *= run.rooms[run.index].get("hp_mult", 1)
         self.w.touch(run)
         run.began = self.w.now
         run.fighters = run.present

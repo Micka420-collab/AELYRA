@@ -180,6 +180,42 @@ bool read_room(const Json& j, RoomRule& out, std::string& error) {
         out.player_hp = j["player_hp"].num(); out.creature_hp = j["creature_hp"].num(); out.boss_poise = j["boss_poise"].num();
         for (auto& a : j["angles_deg"].items) out.angles.push_back(a.num());
         if (out.angles.empty() || out.warn <= 0 || out.period <= out.warn) { error = "Salle : chaîne mal définie"; return false; }
+    } else if (type == "haven" || type == "gather" || type == "posts" || type == "call" || type == "replay") {
+        out.first = j["first_s"].num(); out.period = j["period_s"].num(); out.warn = j["warn_s"].num(); out.player_hp = j["player_hp"].num();
+        if (out.warn <= 0 || out.period <= out.warn) { error = "Salle : rendez-vous mal défini"; return false; }
+        for (auto& at : j["spots"].items) if (at.items.size() == 2) out.spots.emplace_back(at.items[0].num(), at.items[1].num());
+        out.radius = j["radius_m"].num(); out.boss_poise = j["boss_poise"].num();
+        out.holds = int(j["holds"].num()); out.open = int(j["open"].num());
+        for (auto& m : j["modes"].items) out.near.push_back(m.str() == "near");
+        out.self = j["who"].str() == "self"; out.sleep = j["sleep"].truthy(); out.heal = j["heal_hp"].num(); out.ago = j["ago_s"].num();
+        out.type = type == "haven" ? RoomRule::Haven : type == "gather" ? RoomRule::Gather : type == "posts" ? RoomRule::Posts : type == "call" ? RoomRule::Call : RoomRule::Replay;
+        if (((type == "haven" || type == "posts") && (out.spots.empty() || out.spots.size() != j["spots"].items.size())) || (type == "haven" && (out.open < 1 || out.holds < 1)) ||
+            (type == "gather" && out.near.empty()) || (type != "call" && out.radius <= 0)) { error = "Salle : " + type + " mal défini"; return false; }
+    } else if (type == "tide") {
+        out.type = RoomRule::Tide;
+        out.slack = j["slack_s"].num(); out.flow = j["flow_s"].num(); out.speed = j["speed_mps"].num(); out.brace = j["brace"].num();
+        out.edge = j["edge_m"].num(); out.edge_hp = j["edge_hp"].num();
+        for (auto& a : j["angles_deg"].items) out.angles.push_back(a.num());
+        if (out.angles.empty() || out.slack <= 0 || out.flow <= 0) { error = "Salle : courant mal défini"; return false; }
+    } else if (type == "shrink") {
+        out.type = RoomRule::Shrink;
+        for (auto& f : j["feeders"].items) out.feeders.push_back(f.str());
+        out.to = j["to_m"].num(); out.rate = j["rate_mps"].num(); out.wake = j["wake_s"].num(); out.pinch = j["pinch_hp"].num();
+        if (out.feeders.empty() || out.to <= 0 || out.rate <= 0) { error = "Salle : murs mal définis"; return false; }
+    } else if (type == "tremor") {
+        out.type = RoomRule::Tremor;
+        out.calm_for = j["calm_s"].num(); out.breath = j["breath_s"].num(); out.blows = int(j["blows"].num()); out.player_hp = j["player_hp"].num();
+        if (out.calm_for <= 0 || out.breath <= 0 || out.blows < 1) { error = "Salle : respiration mal définie"; return false; }
+    } else if (type == "chase") {
+        out.type = RoomRule::Chase;
+        const Json& at = j["at"];
+        out.speed = j["speed_mps"].num(); out.radius = j["radius_m"].num(); out.player_hp = j["player_hp"].num(); out.creature_hp = j["creature_hp"].num();
+        if (at.items.size() != 2 || out.speed <= 0 || out.radius <= 0) { error = "Salle : coulée mal définie"; return false; }
+        out.x = at.items[0].num(); out.y = at.items[1].num();
+    } else if (type == "refrain") {
+        out.type = RoomRule::Refrain;
+        out.times = int(j["times"].num()); out.rest = j["rest_s"].num(); out.ratio = j["ratio"].num(); out.most_hp = j["most_hp"].num();
+        if (out.times < 2 || out.rest <= 0) { error = "Salle : refrain mal défini"; return false; }
     } else {
         error = "Salle : règle inconnue";
         return false;

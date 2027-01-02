@@ -130,14 +130,26 @@ struct Rules {
 
 // Règle propre à une salle : `rule` d'une rencontre dans dungeons.json.
 struct RoomRule {
-    enum Kind { None, Hush, Lamp, Sweep } type = None;
+    enum Kind { None, Hush, Lamp, Sweep, Haven, Gather, Posts, Call, Replay, Tide, Shrink, Tremor, Chase, Refrain } type = None;
     double loud = 0, quiet = 0, grace = 0, steps = 0;   // Hush : le lieu fait du bruit, puis se tait et écoute
     std::string calls;
     int calls_max = 0;
     double x = 0, y = 0;                                // où arrive le renfort, ou bien où attend la lampe
     double reach = 0, calm = 0, wake = 0, soften = 0, burn = 0;
-    double first = 0, period = 0, warn = 0, width = 0, player_hp = 0, creature_hp = 0, boss_poise = 0;  // Sweep : la chaîne
+    double first = 0, period = 0, warn = 0, width = 0, player_hp = 0, creature_hp = 0, boss_poise = 0;  // rendez-vous ; Sweep : la chaîne
     std::vector<double> angles;
+    std::vector<std::pair<double, double>> spots;       // Haven : les abris ; Posts : les places à tenir
+    double radius = 0;
+    int holds = 0, open = 0;                            // Haven : personnes par abri, abris ouverts à la fois
+    std::vector<bool> near;                             // Gather : tour à tour, près de quelqu'un (vrai) ou loin de tous
+    bool self = false, sleep = false;                   // Call : la personne nommée répond elle-même ; elle s'endort
+    double heal = 0, ago = 0;                           // Call : vie rendue par la réponse ; Replay : âge du souvenir
+    double slack = 0, flow = 0, speed = 0, brace = 0, edge = 0, edge_hp = 0;  // Tide ; `speed` sert aussi à Chase
+    std::vector<std::string> feeders;                   // Shrink : qui fait avancer les murs
+    double to = 0, rate = 0, pinch = 0;
+    double calm_for = 0, breath = 0;                    // Tremor
+    int blows = 0, times = 0;                           // Tremor : coups permis par personne ; Refrain : répétitions
+    double rest = 0, ratio = 0, most_hp = 0;
 };
 // Lit la règle d'une rencontre. Un objet absent donne une salle sans règle. Faux si elle est mal écrite.
 bool read_room(const Json& j, RoomRule& out, std::string& error);
@@ -243,15 +255,26 @@ struct Result { bool ok; const char* why; };
 struct Room {
     RoomRule rule;
     double hp = 1, power = 1;
-    int round = 0;                         // tours de chaîne déjà annoncés
+    double hall = 0;                       // rayon de la salle
+    int round = 0;                         // rendez-vous déjà annoncés
     bool quiet = false, told = false;      // le lieu écoute ; quelqu'un s'est déjà fait entendre dans ce silence
     int calls = 0;
     std::map<int, double> steps;
     std::map<int, std::pair<double, double>> was;
     int carrier = 0;                       // qui tient la lampe, sinon 0
     double x = 0, y = 0, left = 0;         // où est la lampe, et combien de secondes elle peut encore brûler
-    bool taut = false;                     // la chaîne est annoncée
-    double at = 0, angle = 0;
+    bool taut = false;                     // un rendez-vous est annoncé, pour l'heure `at`
+    double at = 0, angle = 0;              // `angle` : axe de la chaîne, ou sens du courant
+    std::vector<std::pair<double, double>> marks;  // abris, places ou souvenirs du rendez-vous en cours
+    bool near = false, answered = false;
+    int named = 0, runner = 0;             // qui est appelé ; qui la coulée suit, en (x, y)
+    std::vector<std::pair<double, std::vector<std::pair<double, double>>>> seen;
+    bool flowing = false, deep = false, shook = false;
+    int blows = 0;
+    double radius = 0;                     // Shrink : ce qu'il reste de la salle
+    std::string wall = "open";
+    struct Last { std::string ability; double at = -99; int times = 0; };
+    std::map<int, Last> last;
     Unit place;                            // ce qui frappe : uid 0, sans camp
     bool lit(const Unit& u) const;         // cette bête est-elle dans la lumière ?
     bool inside(const Unit& u) const;      // cette unité dépasse-t-elle dans la bande que la chaîne va faucher ?
@@ -271,11 +294,15 @@ public:
     // Boit la fiole de la ceinture, ou le remède si on le nomme. Rien n'est perdu quand l'effet serait nul.
     Result potion(int uid, const std::string& item = {}, int target = 0);
     Result cast(int uid, const std::string& ability, int target = 0, const std::pair<double, double>* point = nullptr);
-    // Salue une créature. `why` : « held » son geste attend, « relieved » elle l'abandonne, « none » simple politesse.
+    // Salue une créature, ou une personne dans une salle qui appelle des noms. `why` : « held » son geste attend, « relieved »
+    // elle l'abandonne, « answered » la salle attendait cette réponse, « none » simple politesse.
     Result salute(int uid, int target);
     Result carry(int uid, bool on);        // prend ou pose la lampe de la salle
     // Donne sa règle à la salle, avant le premier pas. `hp` et `power` : mêmes réglages de groupe que les créatures.
-    void set_room(const RoomRule& rule, double hp = 1, double power = 1);
+    // `hall` : rayon de la salle, quand l'hôte garde lui-même les murs et que le combat n'a pas d'arène. Faux, et rien n'est
+    // posé, pour un courant ou une salle qui rétrécit sans murs connus. L'hôte applique lui-même aux unités `driven` le
+    // courant (flowing, angle, rule.speed, rule.brace) et les murs (radius).
+    bool set_room(const RoomRule& rule, double hp = 1, double power = 1, double hall = 0);
     const Room* room() const { return room_.get(); }
 
     void step();
@@ -362,6 +389,26 @@ private:
     void step_hush();
     void step_lamp();
     void step_sweep();
+    std::vector<Unit*> present() const;    // joueurs debout
+    enum class Hour { Wait, Announce, Strike };
+    Hour appointment(int& turn, double& at);       // rendez-vous de la salle : rien, l'annonce du tour `turn`, ou l'heure dite
+    void announce(const char* kind, double amount, double at);  // événement : `amount` détail de l'annonce, `absorbed` l'heure
+    void harm(Unit& u, double part);
+    void out(const std::vector<Unit*>& hit);
+    void step_haven();
+    void step_gather();
+    void step_posts();
+    void step_call();
+    void step_replay();
+    void step_tide();
+    void step_shrink();
+    void step_tremor();
+    void step_chase();
+    int most() const;
+    const char* hailed(Unit& u, Unit& target);
+    void landed(Unit& u, const std::string& ability, double amount);
+    void ran(const Unit& u);
+    void keep(Unit& u);
 };
 
 }  // namespace aelyra

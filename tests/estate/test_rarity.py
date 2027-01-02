@@ -67,7 +67,8 @@ class DungeonTest(Rare):
     def test_a_fight_played_by_a_zone_server(self):
         rid = self.do(A, "dungeon.enter", "dg_absent_house", False)
         first = self.w.apply(self.x.begin, rid, True)
-        self.assertEqual((first["players"], first["hp_mult"], bool(first["spawn"])), ([A], 1, True))
+        room = self.x.ref.encounters("dg_absent_house")[0]
+        self.assertEqual((first["players"], first["hp_mult"], bool(first["spawn"])), ([A], room["hp_mult"], True))
         for bad in ((), ("autre", True, 60), (first["fight"], 1, 60), (first["fight"], True, -1), (first["fight"], None, None)):
             with self.assertRaises(Refused):
                 self.w.apply(self.x.settle, rid, *bad)

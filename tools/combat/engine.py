@@ -136,10 +136,16 @@ class Combat:
         self._uid = 0
         self._combos = {}
 
-    def set_room(self, rule, hp=1.0, power=1.0):
-        """Donne sa règle à la salle, avant le premier pas. `rule` : `rule` d'une rencontre, ou None."""
-        from .room import Room
-        self.room = Room(self, rule, hp, power) if rule else None
+    def set_room(self, rule, hp=1.0, power=1.0, hall=None):
+        """Donne sa règle à la salle, avant le premier pas. `rule` : `rule` d'une rencontre, ou None.
+
+        `hall` : rayon de la salle quand l'hôte garde lui-même les murs et que le combat n'a pas d'arène.
+        Rend faux, et ne pose rien, pour un courant ou une salle qui rétrécit sans murs connus."""
+        from .room import NEEDS_WALLS, Room
+        hall = hall or self.arena
+        fits = not rule or bool(hall) or rule["type"] not in NEEDS_WALLS
+        self.room = Room(self, rule, hp, power, hall) if rule and fits else None
+        return fits
 
     @property
     def now(self):
@@ -239,13 +245,15 @@ class Combat:
         self._dash(unit, d, rule["distance_m"], rule["duration_s"])
         self._status(unit, unit, "invulnerable", 1, rule["invulnerable_s"])
         self.emit("dodge", uid=unit.uid)
+        if self.room:
+            self.room.ran(unit)
         return True, "ok"
 
     def salute(self, uid, target):
         """Salue une créature. Certaines rendent un salut donné à temps, d'autres attendent une réponse : voir `salute` d'une attaque."""
         unit = self._accept(uid)
         foe = self.units.get(target) if type(target) is int else None
-        if unit is None or foe is None or not foe.alive or foe.kind != "creature":
+        if unit is None or foe is None or not foe.alive or not (foe.kind == "creature" or foe.kind == "player" and self.room and self.room.type == "call"):
             return False, "refusé"
         rule = self.c["salute"]
         if unit.has("stun") or self.now < unit.staggered_until:
@@ -258,7 +266,7 @@ class Combat:
             return False, "hors de portée"
         unit.cooldowns["salute"], unit.busy_until = self.now + rule["cooldown_s"], self.now + rule["busy_s"]
         self._face(unit, foe.x - unit.x, foe.y - unit.y)
-        answer = self._returned(unit, foe)
+        answer = self._returned(unit, foe) if foe.kind == "creature" else self.room.hailed(unit, foe)
         self.emit("salute", uid=foe.uid, by=unit.uid, answer=answer)
         return True, answer
 
@@ -604,10 +612,14 @@ class Combat:
             if unit.kind != "player" and target:  # une bête s'arrête au contact
                 dist = min(dist, max(0, gap(unit, target) - unit.radius - target.radius - .3))
             self._dash(unit, d, abs(dist), .25)
+            if self.room:
+                self.room.ran(unit)
         elif kind == "leap":
             px, py = action["point"]
             dist = math.sqrt((px - unit.x) ** 2 + (py - unit.y) ** 2)
             self._dash(unit, unit_vector(px - unit.x, py - unit.y), max(0, dist - 1), .25)
+            if self.room:
+                self.room.ran(unit)
         elif kind == "zone":
             px, py = action["point"] if e["at"] == "target" else (unit.x, unit.y)
             self.zones.append({"x": px, "y": py, "r": e["radius_m"], "until": self.now + e["duration_s"], "next": self.now + e["tick_s"],
@@ -672,6 +684,8 @@ class Combat:
         amount = self._damage(unit, t, unit.power * ab["power_pct"] / 100 * boost * soften, ab.get("affinity"), via=ab["id"])
         self._poise(t, ab.get("poise", 0))
         self._trait(unit, t, ab, amount)
+        if self.room and t.kind == "creature":
+            self.room.landed(unit, ab["id"], amount)
         return True, amount
 
     def _trait(self, unit, t, ab, amount):
@@ -1046,10 +1060,15 @@ class Combat:
                 unit.y += unit.wish[1] * speed * dt
                 if not unit.action:
                     self._face(unit, *unit.wish)
-        if self.arena:
+        self._keep(unit)
+
+    def _keep(self, unit):
+        """Personne ne sort de l'arène, ni de ce qu'il en reste."""
+        edge = self.room.edge() if self.room else self.arena
+        if edge:
             n = math.sqrt(unit.x ** 2 + unit.y ** 2)
-            if n > self.arena:
-                unit.x, unit.y = unit.x * self.arena / n, unit.y * self.arena / n
+            if n > edge:
+                unit.x, unit.y = unit.x * edge / n, unit.y * edge / n
 
     def _separate(self):
         crowd = [u for u in self.units.values() if u.alive and u.kind != "player"]

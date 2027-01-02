@@ -66,13 +66,39 @@ CASES = [
          party=[("axe", 1, "common"), ("staff", 1, "common"), ("necromancer", 1, "common")], spawn=[("link_crawler", 5), ("ash_guard", 1)]),
     dict(id="room_chain", seed=12, arena=16, seconds=75, skill=.75, rule="enc_under_counter",
          party=[("blade", 4, "uncommon"), ("staff", 4, "uncommon"), ("bow", 4, "uncommon")], spawn=[("red_helm", 1)]),
+    # Les dix règles des autres donjons. Adresse moyenne : elles sont tantôt tenues, tantôt manquées.
+    dict(id="room_haven", seed=3, arena=16, seconds=40, skill=.6, rule="enc_house_kitchen",
+         party=[("blade", 11, "epic"), ("staff", 11, "epic"), ("bow", 11, "epic")], spawn=[("empty_apron", 5), ("borrowed_voice", 3)]),
+    dict(id="room_gather", seed=4, arena=15, seconds=40, skill=.6, rule="enc_reg_copies",
+         party=[("axe", 13, "epic"), ("staff", 13, "epic"), ("necromancer", 13, "epic")], spawn=[("ink_usher", 4), ("struck_word", 3)]),
+    dict(id="room_posts", seed=5, arena=17, seconds=45, skill=.65, rule="enc_furnace_pipes",
+         party=[("blade", 16, "rare"), ("staff", 16, "rare"), ("bow", 16, "rare")], spawn=[("bellows_hand", 4), ("cast_hound", 3)]),
+    dict(id="room_call", seed=6, arena=16, seconds=40, skill=.6, rule="enc_house_rooms",
+         party=[("axe", 11, "epic"), ("staff", 11, "epic"), ("necromancer", 11, "epic")], spawn=[("borrowed_voice", 5), ("empty_apron", 2)]),
+    dict(id="room_replay", seed=7, arena=18, seconds=40, skill=.5, rule="enc_beacon_ramp",
+         party=[("blade", 18, "epic"), ("staff", 18, "epic"), ("bow", 18, "epic")], spawn=[("unlit_keeper", 7)]),
+    dict(id="room_tide", seed=8, arena=14, seconds=40, skill=.5, rule="enc_sluice_throat",
+         party=[("axe", 10, "epic"), ("bow", 10, "epic"), ("necromancer", 10, "epic")], spawn=[("sluice_eel", 4), ("half_name", 3)]),
+    dict(id="room_shrink", seed=9, arena=16, seconds=40, skill=.5, rule="enc_copyists",
+         party=[("blade", 8, "rare"), ("staff", 8, "rare"), ("bow", 8, "rare")], spawn=[("stray_mask", 5), ("erased_scribe", 3)]),
+    dict(id="room_tremor", seed=6, arena=16, seconds=40, skill=.35, rule="enc_anchor_scab",
+         party=[("blade", 15, "rare"), ("staff", 15, "rare"), ("bow", 15, "rare")], spawn=[("scab_crawler", 7)]),
+    dict(id="room_chase", seed=11, arena=17, seconds=40, skill=.5, rule="enc_furnace_moulds",
+         party=[("axe", 16, "rare"), ("staff", 16, "rare"), ("bow", 16, "rare")], spawn=[("cast_hound", 8)]),
+    dict(id="room_refrain", seed=13, arena=18, seconds=40, skill=.5, rule="enc_beacon_stairs",
+         party=[("blade", 18, "epic"), ("staff", 18, "epic"), ("necromancer", 18, "epic")], spawn=[("unlit_keeper", 7)]),
 ]
 OPS = ("move", "cast", "dodge", "potion", "salute", "carry")
 
 
 def rule_of(ref, name):
     """Règle d'une rencontre, par son identifiant."""
-    return next(e["rule"] for d in ref.dungeons.values() for e in d["encounters"] if e["id"] == name)
+    return next(e["rule"] for e in every_room(ref) if e["id"] == name)
+
+
+def every_room(ref):
+    """Toutes les rencontres, avec celles des donjons qui changent selon un vote de la ville."""
+    return [e for d in ref.dungeons.values() for v in ref.versions(d["id"]).values() for e in v["encounters"]]
 
 
 def setup(ref, case):
@@ -119,11 +145,27 @@ class Noise:
                 f.cast(u.uid, rng.choice(sorted(u.stats["abilities"])), rng.randint(1, len(f.units) + 1) if rng.random() < .8 else None, point)
 
 
-def odd(rng, rule):
+def odd(rng, rule, here=()):
     """La même règle, plus serrée : elle doit jouer plusieurs fois en vingt secondes, et la lampe être à portée."""
     out = dict(rule)
     if "first_s" in out:
-        out.update(first_s=rng.randint(2, 6), period_s=rng.randint(3, 6), warn_s=rng.choice((.5, 1.25, 2.5)), width_m=rng.choice((1, 3, 6)))
+        out.update(first_s=rng.randint(2, 6), period_s=rng.randint(3, 6), warn_s=rng.choice((.5, 1.25, 2.5)))
+        if "width_m" in out:
+            out.update(width_m=rng.choice((1, 3, 6)))
+        if "radius_m" in out:
+            out.update(radius_m=rng.choice((2, 4, 9)))
+        if "ago_s" in out:
+            out.update(ago_s=rng.choice((1, 3)))
+    elif "slack_s" in out:
+        out.update(slack_s=rng.randint(1, 3), flow_s=rng.randint(2, 6), angles_deg=[rng.randint(-180, 180), 90], edge_m=rng.choice((1, 4)))
+    elif "feeders" in out:
+        out.update(feeders=out["feeders"] + list(here), rate_mps=rng.choice((.6, 2)), wake_s=rng.choice((.5, 3)))
+    elif "breath_s" in out:
+        out.update(calm_s=rng.randint(1, 3), breath_s=rng.randint(2, 5), blows=rng.choice((1, 2)))
+    elif "speed_mps" in out:
+        out.update(at=[rng.randint(-8, 2), rng.randint(-4, 6)], speed_mps=rng.choice((3, 6)))
+    elif "times" in out:
+        out.update(times=rng.choice((2, 3)), rest_s=rng.choice((2, 9)))
     elif "loud_s" in out:
         out.update(loud_s=rng.randint(1, 5), quiet_s=rng.randint(2, 4), steps_m=rng.choice((.5, 3)))
     elif "burn_s" in out:
@@ -134,7 +176,10 @@ def odd(rng, rule):
 def drawn(ref, n, seed):
     """Combats tirés au hasard : équipe, niveau, rareté, créatures, arène ou plein air, coups entre alliés."""
     rng, out = Random(seed), []
-    rules = [e["rule"] for d in ref.dungeons.values() for e in d["encounters"] if e.get("rule")]
+    rules = {}
+    for e in every_room(ref):
+        if e.get("rule"):
+            rules.setdefault(e["rule"]["type"], []).append(e["rule"])
     beasts = sorted(c for c, row in ref.creature_combat.items() if ref.creatures[c]["disposition"] != "summon")
     for i in range(n):
         case = dict(id="drawn_%d_%d" % (seed, i), seed=rng.randint(1, 2 ** 31), arena=rng.choice((None, 9, 16)), seconds=20, skill=.6,
@@ -145,7 +190,7 @@ def drawn(ref, n, seed):
         if rng.random() < .3:
             case["versus"] = "all"
         if rng.random() < .5:
-            case["rule"] = odd(rng, rng.choice(rules))
+            case["rule"] = odd(rng, rng.choice(rules[rng.choice(sorted(rules))]), [c.partition("/")[0] for c, _ in case["spawn"]])
         if rng.random() < .7:
             flasks, remedies = ([r["id"] for r in ref.combat["potion"]["belt"] if r["slot"] == s] for s in ("flask", "remedy"))
             case["belts"] = [{"flask": rng.choice(flasks), "remedy": rng.choice(remedies)} for _ in case["party"]]

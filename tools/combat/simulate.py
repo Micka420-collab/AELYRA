@@ -58,7 +58,7 @@ def dungeon_run(args):
         if enc["checkpoint"]:
             start = i
         out = fight(party, [(s["creature_id"], s["count"]) for s in enc["spawn"]], seed * 101 + i + lost * 7001, d["arena_radius_m"],
-                    hp, power, human=human, team=team, rule=enc.get("rule"))
+                    hp * enc.get("hp_mult", 1), power, human=human, team=team, rule=enc.get("rule"))
         total += out["time"]
         if not out["win"] and lost + 1 < tries:
             lost, i = lost + 1, start

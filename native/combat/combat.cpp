@@ -18,6 +18,7 @@ namespace {
 constexpr int kMaxIntents = 8;
 constexpr double kFar = 1e6;
 constexpr double kRadian = 3.14159265358979323846 / 180;
+constexpr int kBite = 10;  // en pas : un mal continu de la salle mord deux fois par seconde
 using Vec = std::pair<double, double>;
 
 Vec unit_vector(double dx, double dy) {
@@ -114,7 +115,7 @@ void Combat::withdraw(int uid) {
 
 bool Combat::release(int uid) {
     Unit* gone = find(uid);
-    if (!gone || gone->alive || free_.count(uid) || (room_ && room_->carrier == uid)) return false;
+    if (!gone || gone->alive || free_.count(uid) || (room_ && (room_->carrier == uid || room_->named == uid))) return false;
     for (auto& z : zones) if (z.source == uid) return false;
     for (auto& o : units) {
         if (!o->alive) continue;
@@ -129,7 +130,11 @@ bool Combat::release(int uid) {
         if (o->caller == uid) o->caller = 0;
         if (o->focus == uid) o->focus = 0;
     }
-    if (room_) room_->was.erase(uid);
+    if (room_) {
+        room_->was.erase(uid);
+        room_->last.erase(uid);
+        if (room_->runner == uid) room_->runner = 0;
+    }
     gone->gone = true;  // sa place peut resservir à tout moment : personne ne la rappelle plus
     free_.insert(uid);
     return true;
@@ -214,6 +219,7 @@ Result Combat::dodge(int uid, double dx, double dy) {
     dash(*u, d.first, d.second, c_.dodge_distance, c_.dodge_duration);
     add_status(*u, *u, St::Invulnerable, 1, c_.dodge_invulnerable);
     emit("dodge", u->uid);
+    ran(*u);
     return {true, "ok"};
 }
 
@@ -296,7 +302,8 @@ void Combat::stand(Unit& u, Unit& t, double ratio) {
 Result Combat::salute(int uid, int target) {
     Unit* u = accept(uid);
     Unit* foe = find(target);
-    if (!u || !foe || !foe->alive || foe->role != Role::Creature) return {false, "refusé"};
+    const bool person = foe && foe->role == Role::Player && room_ && room_->rule.type == RoomRule::Call;
+    if (!u || !foe || !foe->alive || !(foe->role == Role::Creature || person)) return {false, "refusé"};
     if (u->has(St::Stun) || now() < u->staggered_until) return {false, "entravé"};
     if (u->acting || now() < u->busy_until || u->dashing) return {false, "occupé"};
     if (now() < lookup(u->cooldowns, "salute", 0)) return {false, "recharge"};
@@ -304,7 +311,7 @@ Result Combat::salute(int uid, int target) {
     u->cooldowns["salute"] = now() + c_.salute_cooldown;
     u->busy_until = now() + c_.salute_busy;
     face(*u, foe->x - u->x, foe->y - u->y);
-    const char* answer = returned(*u, *foe);
+    const char* answer = person ? hailed(*u, *foe) : returned(*u, *foe);
     Event& e = emit("salute", foe->uid);
     e.by = u->uid;
     e.id = answer;
@@ -582,11 +589,13 @@ void Combat::effect(Unit& u, const Action& a, const Effect& e, const std::vector
             Unit* target = find(a.target);
             if (u.role != Role::Player && target) dist = std::min(dist, std::max(0.0, gap(u, *target) - u.stats.radius - target->stats.radius - .3));
             dash(u, d.first, d.second, std::fabs(dist), .25);
+            ran(u);
             break;
         }
         case Fx::Leap: {
             Vec d = unit_vector(a.px - u.x, a.py - u.y);
             dash(u, d.first, d.second, std::max(0.0, distance(a.px, a.py, u.x, u.y) - 1), .25);
+            ran(u);
             break;
         }
         case Fx::Zone: {
@@ -662,6 +671,7 @@ bool Combat::strike(Unit& u, Unit& t, const Ability& ab, double boost, double& a
     amount = damage(u, t, u.power * ab.power / 100 * boost * soften, ab.affinity, false, ab.id);
     add_poise(t, ab.poise);
     react(u, t, ab, amount);
+    if (t.role == Role::Creature) landed(u, ab.id, amount);
     return true;
 }
 
@@ -1063,10 +1073,15 @@ void Combat::advance(Unit& u) {
             if (!u.acting) face(u, u.wx, u.wy);
         }
     }
-    if (arena_ > 0) {
-        double n = std::sqrt(u.x * u.x + u.y * u.y);
-        if (n > arena_) { u.x = u.x * arena_ / n; u.y = u.y * arena_ / n; }
-    }
+    keep(u);
+}
+
+// Personne ne sort de l'arène, ni de ce qu'il en reste. Une unité conduite par l'hôte ne bouge pas : il applique lui-même `radius`.
+void Combat::keep(Unit& u) {
+    const double edge = room_ && room_->rule.type == RoomRule::Shrink ? room_->radius : arena_;
+    if (edge <= 0 || u.driven) return;
+    double n = std::sqrt(u.x * u.x + u.y * u.y);
+    if (n > edge) { u.x = u.x * edge / n; u.y = u.y * edge / n; }
 }
 
 void Combat::separate() {
@@ -1168,9 +1183,11 @@ bool Room::inside(const Unit& u) const {
     return std::fabs(u.x * std::sin(a) - u.y * std::cos(a)) <= rule.width / 2 + u.stats.radius;
 }
 
-void Combat::set_room(const RoomRule& rule, double hp, double power) {
+bool Combat::set_room(const RoomRule& rule, double hp, double power, double hall) {
     room_.reset();
-    if (rule.type == RoomRule::None) return;
+    if (hall <= 0) hall = arena_;
+    if (rule.type == RoomRule::None) return true;
+    if (hall <= 0 && (rule.type == RoomRule::Tide || rule.type == RoomRule::Shrink)) return false;
     room_ = std::make_unique<Room>();
     room_->rule = rule;
     room_->hp = hp;
@@ -1180,6 +1197,8 @@ void Combat::set_room(const RoomRule& rule, double hp, double power) {
     room_->left = rule.burn;
     room_->place.team = -1;
     room_->place.role = Role::Place;
+    room_->hall = room_->radius = hall;
+    return true;
 }
 
 void Combat::drop_lamp(const char* state) {
@@ -1194,6 +1213,16 @@ void Combat::step_room() {
         case RoomRule::Hush: return step_hush();
         case RoomRule::Lamp: return step_lamp();
         case RoomRule::Sweep: return step_sweep();
+        case RoomRule::Haven: return step_haven();
+        case RoomRule::Gather: return step_gather();
+        case RoomRule::Posts: return step_posts();
+        case RoomRule::Call: return step_call();
+        case RoomRule::Replay: return step_replay();
+        case RoomRule::Tide: return step_tide();
+        case RoomRule::Shrink: return step_shrink();
+        case RoomRule::Tremor: return step_tremor();
+        case RoomRule::Chase: return step_chase();
+        case RoomRule::Refrain:  // tout se joue dans landed
         case RoomRule::None: return;
     }
 }
@@ -1252,20 +1281,14 @@ void Combat::step_lamp() {
 void Combat::step_sweep() {
     Room& r = *room_;
     const RoomRule& rule = r.rule;
-    if (!r.taut) {
-        double due = rule.first + r.round * rule.period;
-        if (now() < due - rule.warn - 1e-9) return;
-        r.taut = true;
-        r.at = due;
-        r.angle = rule.angles[size_t(r.round) % rule.angles.size()];
-        ++r.round;
-        Event& e = emit("chain", 0);  // `amount` l'axe en degrés, `absorbed` l'heure du coup
-        e.amount = r.angle;
-        e.absorbed = due;
-        return;
+    int turn = 0;
+    double at = 0;
+    const Hour hour = appointment(turn, at);
+    if (hour == Hour::Announce) {
+        r.angle = rule.angles[size_t(turn) % rule.angles.size()];
+        announce("chain", r.angle, at);  // `amount` : l'axe en degrés
     }
-    if (now() < r.at - 1e-9) return;
-    r.taut = false;
+    if (hour != Hour::Strike) return;
     std::vector<int> hit;
     for (auto& u : units) if (u->alive && r.inside(*u) && !u->has(St::Invulnerable)) hit.push_back(u->uid);
     Event& e = emit("sweep", 0);
@@ -1279,6 +1302,308 @@ void Combat::step_sweep() {
         }
         damage(r.place, u, (u.role == Role::Player ? rule.player_hp * r.power : rule.creature_hp) * u.hp_max, {}, true, "room");
         u.threat.erase(0);
+    }
+}
+
+// -- rendez-vous : annoncés `warn` secondes avant, tenus à l'heure. Un tour sans personne pour le tenir n'est pas annoncé.
+
+Combat::Hour Combat::appointment(int& turn, double& at) {
+    Room& r = *room_;
+    if (!r.taut) {
+        at = r.rule.first + r.round * r.rule.period;
+        if (now() < at - r.rule.warn - 1e-9) return Hour::Wait;
+        turn = r.round++;
+        return Hour::Announce;
+    }
+    if (now() < r.at - 1e-9) return Hour::Wait;
+    r.taut = false;
+    return Hour::Strike;
+}
+
+void Combat::announce(const char* kind, double amount, double at) {
+    room_->taut = true;
+    room_->at = at;
+    Event& e = emit(kind, 0);
+    e.amount = amount;
+    e.absorbed = at;
+}
+
+std::vector<Unit*> Combat::present() const {
+    std::vector<Unit*> out;
+    for (auto& u : units) if (u->alive && u->role == Role::Player) out.push_back(u.get());
+    return out;
+}
+
+// Le lieu touche cette personne d'une part de sa vie, sans jamais devenir une cible.
+void Combat::harm(Unit& u, double part) {
+    if (u.alive && !u.has(St::Invulnerable)) damage(room_->place, u, part * room_->power * u.hp_max, {}, true, "room");
+}
+
+void Combat::out(const std::vector<Unit*>& hit) {
+    emit("struck", 0).amount = double(hit.size());
+    for (Unit* u : hit) harm(*u, room_->rule.player_hp);
+}
+
+void Combat::step_haven() {
+    Room& r = *room_;
+    const RoomRule& rule = r.rule;
+    int turn = 0;
+    double at = 0;
+    const Hour hour = appointment(turn, at);
+    if (hour == Hour::Announce) {
+        r.marks.clear();
+        for (int i = 0; i < rule.open; ++i) r.marks.push_back(rule.spots[size_t(turn + i) % rule.spots.size()]);
+        announce("haven", rule.open, at);
+    }
+    if (hour != Hour::Strike) return;
+    std::vector<Unit*> people = present(), outside;
+    std::set<int> safe;
+    for (const Vec& m : r.marks) {
+        std::vector<std::pair<double, int>> near;
+        for (Unit* u : people) if (!safe.count(u->uid)) near.emplace_back(distance(u->x, u->y, m.first, m.second), u->uid);
+        std::sort(near.begin(), near.end());
+        for (size_t i = 0; i < near.size() && i < size_t(rule.holds); ++i) if (near[i].first <= rule.radius) safe.insert(near[i].second);
+    }
+    r.marks.clear();
+    for (Unit* u : people) if (!safe.count(u->uid)) outside.push_back(u);
+    out(outside);
+}
+
+void Combat::step_gather() {
+    Room& r = *room_;
+    const RoomRule& rule = r.rule;
+    int turn = 0;
+    double at = 0;
+    const Hour hour = appointment(turn, at);
+    if (hour == Hour::Announce) {
+        int entered = 0;
+        for (auto& u : units) entered += u->role == Role::Player && !u->gone;
+        if (entered < 2) return;  // entrée seule : rien à rejoindre, personne à fuir
+        r.near = rule.near[size_t(turn) % rule.near.size()];
+        announce("gather", r.near ? 1 : 0, at);
+    }
+    if (hour != Hour::Strike) return;
+    std::vector<Unit*> hit;
+    for (Unit* u : present()) {
+        bool close = false;
+        // Rester près d'une personne tombée compte : on ne punit pas qui a perdu les siens.
+        for (auto& o : units) close |= o.get() != u && o->role == Role::Player && (r.near ? !o->gone : o->alive) && gap(*u, *o) <= rule.radius;
+        if (close != r.near) hit.push_back(u);
+    }
+    out(hit);
+}
+
+void Combat::step_posts() {
+    Room& r = *room_;
+    const RoomRule& rule = r.rule;
+    int turn = 0;
+    double at = 0;
+    const Hour hour = appointment(turn, at);
+    if (hour == Hour::Announce) {
+        size_t n = std::max(size_t(1), std::min(rule.spots.size(), present().size()));
+        r.marks.assign(rule.spots.begin(), rule.spots.begin() + long(n));
+        announce("posts", double(n), at);
+    }
+    if (hour != Hour::Strike) return;
+    std::vector<Unit*> people = present();
+    size_t kept = 0;
+    for (const Vec& m : r.marks) kept += std::any_of(people.begin(), people.end(), [&](Unit* u) { return distance(u->x, u->y, m.first, m.second) <= rule.radius; });
+    const bool done = kept == r.marks.size();
+    r.marks.clear();
+    if (!done) return out(people);
+    emit("kept", 0);
+    for (size_t i = 0, n = units.size(); i < n; ++i) {
+        Unit& u = *units[i];
+        if (u.alive && u.role == Role::Creature) add_poise(u, u.stats.boss ? rule.boss_poise : u.stats.poise_max);
+    }
+}
+
+void Combat::step_call() {
+    Room& r = *room_;
+    const RoomRule& rule = r.rule;
+    int turn = 0;
+    double at = 0;
+    const Hour hour = appointment(turn, at);
+    if (hour == Hour::Announce) {
+        std::vector<Unit*> people = present();
+        if (people.size() < (rule.self ? 1u : 2u)) return;  // sans personne pour répondre, aucun nom n'est appelé
+        Unit& u = *people[size_t(turn) % people.size()];
+        r.named = u.uid;
+        r.answered = false;
+        announce("named", 0, at);
+        events.back().uid = u.uid;
+        if (rule.sleep) {
+            cancel(u, false);
+            add_status(r.place, u, St::Stun, 1, rule.warn);
+        }
+    }
+    if (hour != Hour::Strike) return;
+    Unit* u = find(r.named);
+    r.named = 0;
+    if (u && u->alive && !r.answered) out({u});
+}
+
+const char* Combat::hailed(Unit& u, Unit& target) {
+    Room& r = *room_;
+    if (r.named != target.uid || r.answered || (&u == &target) != r.rule.self) return "none";
+    r.answered = true;
+    target.clear(St::Stun);
+    heal(u, target, r.rule.heal * target.hp_max);
+    return "answered";
+}
+
+void Combat::step_replay() {
+    Room& r = *room_;
+    const RoomRule& rule = r.rule;
+    if (tick % kBite == 0) {  // le lieu regarde deux fois par seconde
+        r.seen.erase(std::remove_if(r.seen.begin(), r.seen.end(), [&](const auto& row) { return !(row.first > now() - rule.ago - 1); }), r.seen.end());
+        std::vector<Vec> spots;
+        for (Unit* u : present()) spots.emplace_back(u->x, u->y);
+        r.seen.emplace_back(now(), std::move(spots));
+    }
+    int turn = 0;
+    double at = 0;
+    const Hour hour = appointment(turn, at);
+    if (hour == Hour::Announce) {
+        r.marks.clear();
+        for (auto row = r.seen.rbegin(); row != r.seen.rend(); ++row)
+            if (row->first <= now() - rule.ago + 1e-9) { r.marks = row->second; break; }
+        if (r.marks.empty()) return;
+        announce("replay", double(r.marks.size()), at);
+    }
+    if (hour != Hour::Strike) return;
+    std::vector<Unit*> hit;
+    for (Unit* u : present())
+        if (std::any_of(r.marks.begin(), r.marks.end(), [&](const Vec& m) { return distance(u->x, u->y, m.first, m.second) <= rule.radius; })) hit.push_back(u);
+    r.marks.clear();
+    out(hit);
+}
+
+// -- règles qui durent tout le combat
+
+void Combat::step_tide() {
+    Room& r = *room_;
+    const RoomRule& rule = r.rule;
+    const double turn = rule.slack + rule.flow, n = std::floor(now() / turn + 1e-9);
+    const bool flow = now() - turn * n >= rule.slack - 1e-9;
+    if (flow != r.flowing) {
+        r.flowing = flow;
+        r.angle = rule.angles[size_t(n) % rule.angles.size()];
+        Event& e = emit(flow ? "flow" : "slack", 0);  // `amount` la durée, `absorbed` le sens en degrés
+        e.amount = flow ? rule.flow : rule.slack;
+        e.absorbed = r.angle;
+    }
+    if (!flow) return;
+    const double dx = std::cos(r.angle * kRadian), dy = std::sin(r.angle * kRadian);
+    for (size_t i = 0, count = units.size(); i < count; ++i) {
+        Unit& u = *units[i];
+        if (!u.alive || u.stats.boss) continue;
+        if (!u.driven) {  // qui ne marche pas s'ancre
+            const bool still = u.role == Role::Player && u.wx == 0 && u.wy == 0 && !u.dashing;
+            const double pull = rule.speed * (still ? rule.brace : 1) * dt_;
+            u.x += dx * pull;
+            u.y += dy * pull;
+            keep(u);
+        }
+        if (u.role == Role::Player && tick % kBite == 0 && u.x * dx + u.y * dy >= r.hall - rule.edge) harm(u, rule.edge_hp / 2);
+    }
+}
+
+void Combat::step_shrink() {
+    Room& r = *room_;
+    const RoomRule& rule = r.rule;
+    bool writer = false, loose = false;
+    for (auto& u : units) {
+        if (!u->alive || u->role != Role::Creature || std::find(rule.feeders.begin(), rule.feeders.end(), u->stats.key) == rule.feeders.end()) continue;
+        writer = true;
+        loose |= now() - u->hurt_at >= rule.wake;
+    }
+    const char* wall = !writer ? "open" : loose ? "closing" : "held";
+    if (r.wall != wall) {
+        r.wall = wall;
+        Event& e = emit("wall", 0);
+        e.id = wall;
+        e.amount = r.radius;
+    }
+    const bool closing = writer && loose;
+    if (closing) r.radius = std::max(rule.to, r.radius - rule.rate * dt_);
+    else if (!writer) r.radius = std::min(r.hall, r.radius + 2 * rule.rate * dt_);
+    for (size_t i = 0, count = units.size(); i < count; ++i) {
+        Unit& u = *units[i];
+        if (!u.alive || std::sqrt(u.x * u.x + u.y * u.y) <= r.radius) continue;
+        keep(u);
+        if (u.role == Role::Player && closing && tick % kBite == 0) harm(u, rule.pinch / 2);
+    }
+}
+
+// Coups que le lieu supporte pendant une respiration.
+int Combat::most() const {
+    int entered = 0;
+    for (auto& u : units) entered += u->role == Role::Player && !u->gone;
+    return room_->rule.blows * entered;
+}
+
+void Combat::step_tremor() {
+    Room& r = *room_;
+    const RoomRule& rule = r.rule;
+    const double turn = rule.calm_for + rule.breath;
+    const bool deep = now() - turn * std::floor(now() / turn + 1e-9) >= rule.calm_for - 1e-9;
+    if (deep == r.deep) return;
+    r.deep = deep;
+    r.shook = false;
+    r.blows = 0;
+    Event& e = emit(deep ? "breath" : "calm", 0);  // `amount` la durée, `absorbed` les coups permis
+    e.amount = deep ? rule.breath : rule.calm_for;
+    e.absorbed = most();
+}
+
+// Une personne vient de toucher une créature.
+void Combat::landed(Unit& u, const std::string& ability, double amount) {
+    if (!room_ || u.role != Role::Player || (room_->rule.type != RoomRule::Tremor && room_->rule.type != RoomRule::Refrain)) return;
+    Room& r = *room_;
+    Room::Last& last = r.last[u.uid];
+    if (last.at == now()) return;  // un même geste peut toucher plusieurs cibles
+    const int times = last.ability == ability && now() - last.at < r.rule.rest - 1e-9 ? last.times + 1 : 1;
+    last = {ability, now(), times};
+    if (r.rule.type == RoomRule::Refrain) {
+        if (times < r.rule.times || amount <= 0) return;
+        emit("refrain", u.uid).id = ability;
+        damage(r.place, u, std::min(amount * r.rule.ratio, r.rule.most_hp * u.hp_max), {}, true, "room");
+    } else if (r.deep && !r.shook && ++r.blows > most()) {
+        r.shook = true;  // une seule secousse par respiration
+        emit("quake", 0);
+        out(present());
+    }
+}
+
+// Une personne vient de courir ou de bondir : la coulée la suit.
+void Combat::ran(const Unit& u) {
+    if (!room_ || room_->rule.type != RoomRule::Chase || u.role != Role::Player || room_->runner == u.uid) return;
+    room_->runner = u.uid;
+    emit("chase", u.uid);
+}
+
+void Combat::step_chase() {
+    Room& r = *room_;
+    const RoomRule& rule = r.rule;
+    Unit* prey = find(r.runner);
+    if (prey && prey->alive) {
+        const double far = distance(prey->x, prey->y, r.x, r.y), pace = std::min(far, rule.speed * dt_);
+        if (far > 1e-9) {
+            r.x += (prey->x - r.x) * pace / far;
+            r.y += (prey->y - r.y) * pace / far;
+        }
+    }
+    if (tick % kBite) return;
+    for (size_t i = 0, count = units.size(); i < count; ++i) {
+        Unit& u = *units[i];
+        if (!u.alive || u.stats.boss || u.role == Role::Summon || distance(u.x, u.y, r.x, r.y) - u.stats.radius > rule.radius) continue;
+        if (u.role == Role::Player) {
+            harm(u, rule.player_hp / 2);
+        } else {
+            damage(r.place, u, rule.creature_hp / 2 * u.hp_max, {}, true, "room");
+            u.threat.erase(0);
+        }
     }
 }
 
