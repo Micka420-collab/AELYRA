@@ -1,0 +1,250 @@
+[
+ {
+  "nom": "S_Astra_Lanterne_01",
+  "geste": "la lanterne se balance : la charnière rouillée grince, la cage touche",
+  "duree_s": 0.896,
+  "entree_ms": 3,
+  "sortie_ms": 70,
+  "couches": [
+   {
+    "source": "brut/fsd50k/433749.wav",
+    "debut": 0.0,
+    "fin": 0.8,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "charnière",
+    "seuil_db": 20,
+    "coupe_bas": 350,
+    "souffle": 8,
+    "sortie_ms": 60
+   },
+   {
+    "source": "brut/bsd/813358.wav",
+    "debut": 2.4,
+    "fin": 2.62,
+    "niveau_db": -10,
+    "retard_ms": 688,
+    "role": "cage de la lanterne",
+    "seuil_db": 14,
+    "coupe_bas": 700
+   }
+  ]
+ },
+ {
+  "nom": "S_Astra_Lanterne_02",
+  "geste": "la lanterne se balance : la charnière rouillée grince, la cage touche",
+  "duree_s": 1.133,
+  "entree_ms": 3,
+  "sortie_ms": 70,
+  "couches": [
+   {
+    "source": "brut/bsd/820118.wav",
+    "debut": 9.06,
+    "fin": 10.16,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "charnière",
+    "seuil_db": 20,
+    "coupe_bas": 350,
+    "souffle": 8,
+    "sortie_ms": 60
+   },
+   {
+    "source": "brut/bsd/813358.wav",
+    "debut": 5.84,
+    "fin": 6.04,
+    "niveau_db": -10,
+    "retard_ms": 945,
+    "role": "cage de la lanterne",
+    "seuil_db": 14,
+    "coupe_bas": 700
+   }
+  ]
+ },
+ {
+  "nom": "S_Astra_Lanterne_03",
+  "geste": "la lanterne se balance : la charnière rouillée grince, la cage touche",
+  "duree_s": 1.052,
+  "entree_ms": 3,
+  "sortie_ms": 70,
+  "couches": [
+   {
+    "source": "brut/bsd/820118.wav",
+    "debut": 14.76,
+    "fin": 15.8,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "charnière",
+    "seuil_db": 20,
+    "coupe_bas": 350,
+    "souffle": 8,
+    "sortie_ms": 60
+   },
+   {
+    "source": "brut/bsd/813358.wav",
+    "debut": 9.69,
+    "fin": 9.86,
+    "niveau_db": -10,
+    "retard_ms": 894,
+    "role": "cage de la lanterne",
+    "seuil_db": 14,
+    "coupe_bas": 700
+   }
+  ]
+ },
+ {
+  "nom": "S_Astra_Lanterne_04",
+  "geste": "la lanterne se balance : la charnière rouillée grince, la cage touche",
+  "duree_s": 1.116,
+  "entree_ms": 3,
+  "sortie_ms": 70,
+  "couches": [
+   {
+    "source": "brut/bsd/824572.wav",
+    "debut": 7.87,
+    "fin": 8.95,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "charnière",
+    "seuil_db": 20,
+    "coupe_bas": 350,
+    "souffle": 8,
+    "sortie_ms": 60
+   },
+   {
+    "source": "brut/bsd/813358.wav",
+    "debut": 13.58,
+    "fin": 13.78,
+    "niveau_db": -10,
+    "retard_ms": 928,
+    "role": "cage de la lanterne",
+    "seuil_db": 14,
+    "coupe_bas": 700
+   }
+  ]
+ },
+ {
+  "nom": "S_Astra_Lanterne_05",
+  "geste": "la lanterne se balance : la charnière rouillée grince, la cage touche",
+  "duree_s": 1.008,
+  "entree_ms": 3,
+  "sortie_ms": 70,
+  "couches": [
+   {
+    "source": "brut/bsd/824572.wav",
+    "debut": 17.95,
+    "fin": 18.95,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "charnière",
+    "seuil_db": 20,
+    "coupe_bas": 350,
+    "souffle": 8,
+    "sortie_ms": 60
+   },
+   {
+    "source": "brut/bsd/813358.wav",
+    "debut": 17.45,
+    "fin": 17.61,
+    "niveau_db": -10,
+    "retard_ms": 860,
+    "role": "cage de la lanterne",
+    "seuil_db": 14,
+    "coupe_bas": 700
+   }
+  ]
+ },
+ {
+  "nom": "S_Astra_Lanterne_06",
+  "geste": "la lanterne se balance : la charnière rouillée grince, la cage touche",
+  "duree_s": 1.038,
+  "entree_ms": 3,
+  "sortie_ms": 70,
+  "couches": [
+   {
+    "source": "brut/fsd50k/54269.wav",
+    "debut": 0.62,
+    "fin": 1.62,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "charnière",
+    "seuil_db": 20,
+    "coupe_bas": 350,
+    "souffle": 8,
+    "sortie_ms": 60
+   },
+   {
+    "source": "brut/bsd/813358.wav",
+    "debut": 25.51,
+    "fin": 25.7,
+    "niveau_db": -10,
+    "retard_ms": 860,
+    "role": "cage de la lanterne",
+    "seuil_db": 14,
+    "coupe_bas": 700
+   }
+  ]
+ },
+ {
+  "nom": "S_Astra_Lanterne_07",
+  "geste": "la lanterne se balance : la charnière rouillée grince, la cage touche",
+  "duree_s": 0.479,
+  "entree_ms": 3,
+  "sortie_ms": 70,
+  "couches": [
+   {
+    "source": "brut/fsd50k/109825.wav",
+    "debut": 0.0,
+    "fin": 0.42,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "charnière",
+    "seuil_db": 20,
+    "coupe_bas": 350,
+    "souffle": 8,
+    "sortie_ms": 60
+   },
+   {
+    "source": "brut/bsd/813358.wav",
+    "debut": 28.73,
+    "fin": 28.86,
+    "niveau_db": -10,
+    "retard_ms": 361,
+    "role": "cage de la lanterne",
+    "seuil_db": 14,
+    "coupe_bas": 700
+   }
+  ]
+ },
+ {
+  "nom": "S_Astra_Lanterne_08",
+  "geste": "la lanterne se balance : la charnière rouillée grince, la cage touche",
+  "duree_s": 0.48,
+  "entree_ms": 3,
+  "sortie_ms": 70,
+  "couches": [
+   {
+    "source": "brut/fsd50k/109826.wav",
+    "debut": 0.06,
+    "fin": 0.4,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "charnière",
+    "seuil_db": 20,
+    "coupe_bas": 350,
+    "souffle": 8,
+    "sortie_ms": 60
+   },
+   {
+    "source": "brut/bsd/813358.wav",
+    "debut": 13.58,
+    "fin": 13.78,
+    "niveau_db": -10,
+    "retard_ms": 292,
+    "role": "cage de la lanterne",
+    "seuil_db": 14,
+    "coupe_bas": 700
+   }
+  ]
+ }
+]

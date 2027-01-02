@@ -33,7 +33,7 @@ export default {
   // -- ce qui se vend très au-dessus de sa valeur : usual, between, over et held de Market
   habituel(v) {
     const h = this.r.habituel, i = v.objet && this.valeur.get(v.objet);
-    return i ? v.nombre * (i.price ? i.price * h.fois : h.rarete[i.rarity]) : Math.min(h.animal_max, h.animal + h.generation * (v.animal.generation - 1));
+    return i ? v.nombre * (i.price ? i.price * h.fois : h.rarete[i.rarity] + (i.tempered_gold || 0) * h.fois) : Math.min(h.animal_max, h.animal + h.generation * (v.animal.generation - 1));
   },
   echanges(jeu, paire) { return (this.s.echanges[paire] || []).filter(([a]) => a > jeu.heure() - this.r.habituel.jours * JOUR); },
   paire(v, acheteur) { return `c:${acheteur}|${this.s.personnes[v.id]}`; },
@@ -145,8 +145,8 @@ export default {
       this.fermer(jeu, v);
     } else if (verbe === "market.shop") {
       const i = this.valeur.get(args[0]);
-      if (!this.vendu(i)) return "Le marchand n’en a pas";
       if (!monde.ville) return "Il faut être dans une ville";
+      if (!this.vendu(i)) return "Le marchand n’en a pas";
       if (!entier(n(1), 1, r.achat_max)) return "Quantité invalide";
       const total = this.etalage(jeu).find(e => e.objet === i.id).prix * n(1);
       if (monde.or < total) return "Or insuffisant";

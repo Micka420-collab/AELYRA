@@ -1,0 +1,31 @@
+{
+  "mission": "L'élevage, les domaines, les guildes, la banque et le marché",
+  "priorite": 5,
+  "responsable": "Concevoir combat, élevage et guildes",
+  "etat": "Testé avec limitations",
+  "visible": false,
+  "preuves": [
+    {
+      "controle": "Estate validation"
+    },
+    {
+      "page": "docs/production/BANQUE.md",
+      "dit": "24 000 demandes au hasard"
+    }
+  ],
+  "limites": [
+    "Modèle en mémoire, en Python : rien n'est branché dans Unreal ni sauvegardé.",
+    "Économie simulée avec des personnes artificielles."
+  ],
+  "branche": "claude/project-thread-pkxqmx",
+  "suite": [
+    "Brancher les tenues gagnées, les diamants et la boutique quand leurs PR arrivent."
+  ],
+  "dossiers": [
+    "tools/estate",
+    "tests/estate",
+    "docs/production/ELEVAGE_ET_DOMAINES.md",
+    "docs/production/BANQUE.md",
+    "docs/production/RARETE_VOIX_ECONOMIE.md"
+  ]
+}

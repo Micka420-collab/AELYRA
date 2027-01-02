@@ -1,0 +1,24 @@
+{
+  "mission": "Les potions, les plats, les armes et les armures",
+  "priorite": 5,
+  "responsable": "Dessiner potions, nourriture et objets",
+  "etat": "En développement",
+  "visible": true,
+  "limites": [
+    "Jamais vus dans Unreal : les images existantes sont des rendus Blender.",
+    "44 objets ont un morceau qui ne touche rien."
+  ],
+  "branche": "claude/project-thread-s09ixt",
+  "annonce": [
+    "161 objets dessinés, 160 icônes, et la Lame de Suture finie."
+  ],
+  "suite": [
+    "Faire relire la PR 54.",
+    "Refaire les 41 autres armes avec les nouvelles matières, puis les armures et les bottes."
+  ],
+  "dossiers": [
+    "tools/objets",
+    "design/objets",
+    "docs/production/OBJETS.md"
+  ]
+}

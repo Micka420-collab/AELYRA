@@ -196,7 +196,12 @@ class Partie(Banc):
     def test_un_double_appui_ne_compte_qu_une_fois(self):
         self.entrer()
         self.aller(-139.05,11.)
-        for tenues in ({'E'},(),{'F'},()):self.image(1,tenues,attendre=False)
+        # La réponse est retenue : sur une machine chargée, elle arrivait parfois avant le second appui, qui comptait alors pour de bon.
+        service,lien=self.s.game,self.s.game._lien
+        with unittest.mock.patch.object(service,'relever'),unittest.mock.patch.object(lien,'demandes',unittest.mock.Mock(wraps=lien.demandes)) as demandes:
+            for tenues in ({'E'},(),{'F'},()):self.image(1,tenues,attendre=False)
+        # Le second appui n'est jamais parti. Le solde seul ne le dirait pas : il est lu avant la réponse à un second ordre.
+        demandes.put.assert_called_once()
         self.attendre_reponse()
         self.image()
         self.assertEqual((self.data['banque']['or'],self.data['sac']['or']),(35,0))
@@ -313,6 +318,7 @@ class Pannes(Banc):
         pannes=s.game.pannes
         self.touche(*touches[:-1])
         self.remplacer_service(code)
+        lignes=len(u.journal)
         self.plus_long=0.
         # Des images serrées, sans jamais laisser d'avance au service.
         self.image(1,{touches[-1]},attendre=False)
@@ -327,7 +333,8 @@ class Pannes(Banc):
         self.assertEqual(s.game.pannes,pannes+1)
         self.assertEqual(self.data,avant)
         self.assertFalse(faite())
-        self.assertIn('OREA service relancé',u.journal[-1][1])
+        # D'autres modules écrivent au journal pendant la panne : l'annonce peut ne pas être la dernière ligne.
+        self.assertTrue(any('OREA service relancé' in l[1] for l in u.journal[lignes:]),u.journal[lignes:])
         # Le même geste réussit ensuite, avec l'état d'avant la panne.
         self.touche(*touches)
         self.assertTrue(faite(),s.notice)

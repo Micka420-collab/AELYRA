@@ -51,6 +51,14 @@ CASES = [
     dict(id="belts_bridge", seed=41, arena=17, seconds=60, skill=.55,
          party=[("blade", 16, "rare"), ("bow", 16, "rare"), ("necromancer", 16, "rare"), ("axe", 16, "rare")], spawn=[("bridge_keeper", 1), ("rust_filer", 2)],
          belts=[{"flask": "twin_draught", "remedy": "suture_powder"}, {"flask": "live_current", "remedy": "thaw_drops"}, {"flask": "sela_dose", "remedy": "mute_water"}, {"flask": "shell_brew", "remedy": "ash_antidote"}]),
+    # Coups d'équipe : se rejoindre, encaisser, soigner la plaie, briser le rempart. Avec, puis sans, de quoi y répondre.
+    dict(id="team_king", seed=6, arena=18, seconds=90, skill=.85,
+         party=[("blade", 20, "legendary"), ("staff", 20, "legendary"), ("bow", 20, "legendary"), ("necromancer", 20, "legendary")], spawn=[("thousand_faces", 1)]),
+    dict(id="team_clerk", seed=17, arena=16, seconds=70, skill=.45,
+         party=[("axe", 14, "epic"), ("staff", 14, "epic"), ("bow", 14, "epic")], spawn=[("oath_clerk", 1)]),
+    # Des pièces trempées, chacune jusqu'où sa rareté le permet.
+    dict(id="tempered_duo", seed=53, arena=16, seconds=30, skill=.7,
+         party=[("blade", 9, "epic+5"), ("staff", 9, "rare+4"), ("bow", 3, "uncommon+3"), ("axe", 2, "common+1")], spawn=[("chain_warden", 1), ("half_name", 2)]),
 ]
 OPS = ("move", "cast", "dodge", "potion")
 
@@ -97,7 +105,7 @@ def drawn(ref, n, seed):
     beasts = sorted(c for c, row in ref.creature_combat.items() if ref.creatures[c]["disposition"] != "summon")
     for i in range(n):
         case = dict(id="drawn_%d_%d" % (seed, i), seed=rng.randint(1, 2 ** 31), arena=rng.choice((None, 9, 16)), seconds=20, skill=.6,
-                    party=[(rng.choice(sorted(ref.classes)), *rng.choice(((rng.randint(1, 24), "common"), (rng.randint(5, 24), "rare"), (rng.randint(12, 24), "legendary")))) for _ in range(rng.randint(1, 4))],
+                    party=[(rng.choice(sorted(ref.classes)), *rng.choice(((rng.randint(1, 24), "common"), (rng.randint(5, 24), "rare+%d" % rng.randint(0, 5)), (rng.randint(12, 24), "legendary+%d" % rng.randint(0, 5))))) for _ in range(rng.randint(1, 4))],
                     spawn=[(rng.choice(beasts), rng.randint(1, 2)) for _ in range(rng.randint(1, 3))])
         if rng.random() < .3:
             case["versus"] = "all"

@@ -2487,6 +2487,129 @@
       "fee_gold": 10,
       "min_skill": 2,
       "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_tide_bath",
+      "profession": "alchemy",
+      "output_item": "tide_bath",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "clean_water",
+          "qty": 4
+        },
+        {
+          "item_id": "ash_salt",
+          "qty": 2
+        },
+        {
+          "item_id": "kelp_ribbon",
+          "qty": 2
+        }
+      ],
+      "fee_gold": 3,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_noon_wax",
+      "profession": "cooking",
+      "output_item": "noon_wax",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "bell_honey",
+          "qty": 3
+        },
+        {
+          "item_id": "amber_sap",
+          "qty": 2
+        },
+        {
+          "item_id": "lamp_petals",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 4,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_hold_cord",
+      "profession": "woodwork",
+      "output_item": "hold_cord",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "living_fiber",
+          "qty": 10
+        },
+        {
+          "item_id": "caravan_hide_tuft",
+          "qty": 3
+        },
+        {
+          "item_id": "glider_down",
+          "qty": 2
+        }
+      ],
+      "fee_gold": 6,
+      "min_skill": 3,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_tight_ember",
+      "profession": "forge",
+      "output_item": "tight_ember",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "cinder_core",
+          "qty": 4
+        },
+        {
+          "item_id": "furnace_glass",
+          "qty": 2
+        },
+        {
+          "item_id": "ore_fragment",
+          "qty": 6
+        },
+        {
+          "item_id": "echo_shard",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 12,
+      "min_skill": 4,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_twin_knot",
+      "profession": "woodwork",
+      "output_item": "twin_knot",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "hold_cord",
+          "qty": 4
+        },
+        {
+          "item_id": "tide_bath",
+          "qty": 2
+        },
+        {
+          "item_id": "noon_wax",
+          "qty": 2
+        },
+        {
+          "item_id": "tight_ember",
+          "qty": 2
+        }
+      ],
+      "fee_gold": 36,
+      "min_skill": 5,
+      "transaction": "atomic_consume_create_charge"
     }
   ]
 }

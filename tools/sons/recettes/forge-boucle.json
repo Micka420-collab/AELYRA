@@ -1,0 +1,11 @@
+[
+ {
+  "nom": "foyer_forge_01",
+  "source": "brut/forge/58_forge_1-coal-burning_8bar.wav",
+  "debut": 0.4,
+  "longueur": 20,
+  "fondu": 3,
+  "coupe_bas": 35,
+  "usage": "foyer de forge au charbon, braise qui craque"
+ }
+]
