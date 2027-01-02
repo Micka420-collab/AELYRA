@@ -69,6 +69,8 @@ Tant que la souris ou le doigt tient un meuble, la caméra ne le suit pas : le s
 
 `Loom` (`loom.h`) montre l'arbre décrit dans [COMPETENCES.md](COMPETENCES.md). Touche C.
 
+![L'écran des compétences de quatre écoles : une branche finie à la hache, un brouillon de treize points au bâton, une branche finie à la cloche, le premier point à l'épée. Captures de la page d'essai dans un navigateur, pas du jeu compilé.](images/ecran-competences.jpg)
+
 | Où | Quoi |
 |---|---|
 | `native/combat/pattern.h` | les règles d'un arbre, partagées par le serveur et l'écran : lire un patron, savoir pourquoi un point est fermé, avec la même phrase |
