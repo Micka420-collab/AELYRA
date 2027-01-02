@@ -25,7 +25,7 @@
     },
     {
       "id": "r_footprint_lesson",
-      "places": ["road"],
+      "places": ["furrow"],
       "twist": "Dans une empreinte pleine d’eau, un maître nageur fait la leçon à douze enfants. Très loin, une cloche sonne.",
       "answers": [
         {
@@ -88,7 +88,7 @@
     },
     {
       "id": "r_moving_window",
-      "places": ["walking"],
+      "places": ["neighbours"],
       "twist": "Au balcon, une dame étend son linge. Derrière elle, une forêt passe. Puis une falaise. Puis un village, qui fait signe.",
       "answers": [
         {
@@ -166,7 +166,7 @@
           "id": "clap",
           "label": "Battre la mesure",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "Ils te suivent, de mauvaise grâce. À la fin, ils jouent ensemble. On dirait deux personnes à qui l’on a pris quelque chose, et rendu mieux."}
+            {"id": "l01", "speaker": "narrator", "text": "Ils te suivent, de mauvaise grâce. À la fin, ils jouent ensemble. On dirait deux personnes à qui l’on avait pris quelque chose, et qui le retrouvent en mieux."}
           ]
         }
       ]
@@ -369,7 +369,7 @@
           "id": "thank",
           "label": "Dire « de rien »",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "La flamme se redresse. C’est sûrement un courant d’air. Il n’y a pas d’air, ici."}
+            {"id": "l01", "speaker": "narrator", "text": "La flamme se redresse. C’est sûrement un courant d’air. Il n’y en a jamais eu, ici."}
           ]
         },
         {
@@ -489,6 +489,7 @@
     {
       "id": "r_humming_anchor",
       "places": ["harbour"],
+      "weeks": [13, 47],
       "when": {"outcome": ["district_saved"]},
       "twist": "L’Ancre doublée ronronne sous les pavés. Une dame a posé sa chaise juste au-dessus. « Ça masse », dit-elle.",
       "answers": [
@@ -533,6 +534,7 @@
     {
       "id": "r_polite_lamp",
       "places": ["harbour"],
+      "weeks": [14, 52],
       "when": {"outcome": ["district_deep_port"]},
       "twist": "Un habitant de Halmyre s’est perdu. Il tient son plan à l’envers, et il salue chaque réverbère, très bas, avec respect.",
       "answers": [
@@ -725,7 +727,7 @@
     },
     {
       "id": "r_toll_child",
-      "places": ["road", "wild"],
+      "places": ["road"],
       "twist": "Une corde en travers du chemin. Au bout, trois enfants et un péage : « Une histoire, ou demi-tour. »",
       "answers": [
         {
@@ -872,7 +874,7 @@
     },
     {
       "id": "r_cabbage_step",
-      "places": ["road", "wild"],
+      "places": ["furrow"],
       "twist": "Une empreinte de pas, grande comme une place de village. Quelqu’un y a planté des choux.",
       "answers": [
         {
@@ -968,7 +970,7 @@
         },
         {
           "id": "ask_time",
-          "label": "Et si les poissons sont en retard ?",
+          "label": "« Et si les poissons sont en retard ? »",
           "reply": [
             {"id": "l01", "speaker": "narrator", "text": "On se regarde. Personne n’y avait pensé. Dans le doute, on goûte deux fois."}
           ]
@@ -1006,7 +1008,7 @@
           "id": "whisper_why",
           "label": "Chuchoter la question",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "« La garde dort, souffle-t-elle. C’est la première fois. On ne veut pas rater ça. »"}
+            {"id": "l01", "speaker": "narrator", "text": "« La garde dort, souffle-t-elle. On n’a pas encore l’habitude. On ne veut pas rater ça. »"}
           ]
         },
         {
@@ -1020,7 +1022,7 @@
     },
     {
       "id": "r_ready_bag",
-      "places": ["city"],
+      "places": ["orea"],
       "weeks": [1, 48],
       "twist": "Derrière une porte ouverte, un sac tout prêt. « Vous partez ? » La dame rit. « Non ! On en a toujours un. On change les tartines le lundi. »",
       "answers": [
@@ -1042,7 +1044,7 @@
     },
     {
       "id": "r_bag_gone",
-      "places": ["city"],
+      "places": ["orea"],
       "weeks": [50, 52],
       "twist": "Derrière une porte, un clou, et plus de sac. « Mon fils est descendu prendre son tour, dit la dame. Avec les deux tartines. »",
       "answers": [

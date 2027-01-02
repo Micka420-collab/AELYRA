@@ -40,6 +40,8 @@ void UAelyraProfileComponent::GetLifetimeReplicatedProps(TArray<FLifetimePropert
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Voie, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Lean, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Level, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Points, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, PointsNext, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Flags, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Done, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Active, Mine);
@@ -125,6 +127,11 @@ void UAelyraProfileComponent::Mirror(const aelyra::Realm& Realm)
 		AELYRA_SET(Voie, ToName(Record.story.voie));
 		AELYRA_SET(Lean, ToName(Record.story.lean));
 		AELYRA_SET(Level, int32(Record.level));
+		const aelyra::GrowthBook& Growth = Realm.library.growth;
+		const bool bLast = Record.level >= Growth.cap();
+		const int64 From = Growth.needed(Record.level);
+		AELYRA_SET(Points, bLast ? 0 : int32(Growth.held(Record.growth, Record.level) - From));
+		AELYRA_SET(PointsNext, bLast ? 0 : int32(Growth.needed(Record.level + 1) - From));
 		AELYRA_SET(Flags, Names(Record.story.flags));
 		AELYRA_SET(Done, Names(Record.story.done));
 		AELYRA_SET(Taken, Names(Record.taken));

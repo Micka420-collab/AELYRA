@@ -10,18 +10,18 @@ Ce livret est produit par `python -m tools.story.render` depuis `design/data`. C
 
 ### On t’attendait
 
-Une caravane revient de Tessane, la cité couchée. Des gens d’Oréa y vivent, et ils vont très bien. L’un d’eux demande de tes nouvelles, par ton prénom.
+Une caravane revient de Tessane, la cité couchée. Des gens d’Oréa y vivent, et ils vont très bien. Quelqu’un, là-bas, demande de tes nouvelles, par ton prénom.
 
 - **Donnée par** : Matinille Aubepile, Quai des Marées, dès la semaine 14
 - **Conditions** : niveau 10, quête précédente : Le Premier Pas, La nuit des trois cordes, La Nuit immobile
 - **Récompenses** : 60 or, Fil de Mémoire
 - **Secours** : Matinille repasse chaque semaine et propose le trajet.
-- **En cas d’échec** : Une chute ramène à l’entrée de Tessane. Vadrille garde le banc.
+- **En cas d’échec** : Une chute ramène à l’entrée de Tessane. Le banc reste occupé.
 
 **1. Écouter Matinille, meneuse de caravanes d’Ostrelle**
 
 - **Matinille** : Je rapporte des dattes, du sel, et une question. À Tessane, on m’a demandé comment tu allais. Par ton prénom.
-- **Matinille** : J’ai répondu que je ne te connaissais pas. On m’a dit : « Ça ne m’étonne pas. »
+- **Matinille** : J’ai répondu que je te connaissais à peine. On m’a dit : « Ça ne m’étonne pas. »
 
 **2. Traverser la cité couchée** (× 3, risque annoncé)
 
@@ -43,7 +43,7 @@ Une caravane revient de Tessane, la cité couchée. Des gens d’Oréa y vivent,
 
 - **Vadrille** : Ne fais pas semblant. Tu fais cette tête quand tu as oublié l’anniversaire de ta mère. Alors ? Je suis qui ?
 - ➤ **« Je ne sais pas. Pardon. »**
-  - **Vadrille** : Voilà. Ça, c’est toi tout craché. Finis ton beignet. Il est mauvais, je l’avais dit.
+  - **Vadrille** : Voilà. Ça, c’est bien toi. Finis ton beignet. Il est mauvais, je l’avais dit.
 - ➤ **« Dis-le-moi. »**
   - **Vadrille** : Non. Si je te le dis, ce sera mon histoire. Je voudrais que ce soit la tienne. Reviens demain.
 - ➤ **Manger le beignet sans rien dire**
@@ -57,7 +57,7 @@ Une caravane revient de Tessane, la cité couchée. Des gens d’Oréa y vivent,
 - **Conditions** : niveau 10, quête précédente : On t’attendait
 - **Récompenses** : 60 or, Éclat d’Écho
 - **Secours** : La table est dressée chaque soir. Dorméline t’y conduit si les rues te fatiguent.
-- **En cas d’échec** : Une chute ramène au banc de Vadrille.
+- **En cas d’échec** : Une chute ramène au dernier banc.
 
 **1. Demander son chemin à Dorméline** (risque annoncé)
 
@@ -74,8 +74,8 @@ Une caravane revient de Tessane, la cité couchée. Des gens d’Oréa y vivent,
 - **Indélébelle** : Cette table a un registre, et il est tenu n’importe comment. Des sept sans barre ! On les prend pour des uns. Qui forme ces gens ?
 - **Versatout** : Assieds-toi, c’est moi qui offre. Je ne sais ni avec quel argent, ni pour qui. Mais c’est moi qui offre.
 - **Écuelline** : Mange. On dirait une corde à linge. Et tu me rapportes ton bol.
-- **Indélébelle** *(après « Que personne ne s’y assoie. »)* : Personne ne s’assoit sur mon tabouret ? Elle non plus ? Mais enfin, je l’avais scié pour elle.
-- **Indélébelle** *(après « Assieds-toi dessus, toi. »)* : Elle s’est assise dessus ? Alors elle a trouvé. J’ai scié ces pieds un dimanche, en cachette.
+- **Indélébelle** *(après « Que personne ne s’y assoie. »)* : Personne ne s’assoit sur mon tabouret ? La petite du guichet non plus ? Mais enfin, je l’avais scié pour elle.
+- **Indélébelle** *(après « Assieds-toi dessus, toi. »)* : La petite du guichet s’est assise dessus ? Alors elle a trouvé. J’ai scié ces pieds un dimanche, en cachette.
 - **Versatout** *(après « Lire l’ardoise à voix haute »)* : Lue tout haut ? Toute mon ardoise ? Mais c’était privé ! … Il y en a qui ont pleuré ?
 - **Versatout** *(après « Faire payer une tournée à toute la salle, en son nom »)* : Ils ont payé ? Tous ? À mon nom ? Quelle honte. Il faut leur rendre l’argent.
 - **Écuelline** *(après « La servir dehors, dans la rue »)* : Ma soupe, dehors, sous la pluie ? Bien. Une soupe, ça se mérite les pieds mouillés.
@@ -84,19 +84,19 @@ Une caravane revient de Tessane, la cité couchée. Des gens d’Oréa y vivent,
 **4. Écouter l’hôte**
 
 - *Récit* : Au bout de la table, un habit vide, très bien repassé. Une voix douce en sort.
-- **Tessane** : Je ne retiens personne. Dehors, on les a oubliés. Ici, on leur garde une chaise. Laquelle de ces deux choses est cruelle ?
+- **L’hôte** : Je ne retiens personne. Dehors, on les a oubliés. Ici, on leur garde une chaise. Laquelle de ces deux choses est cruelle ?
 
 **5. Répondre à l’hôte**
 
-- **Tessane** : Et toi ? Dis-moi. Qui, exactement, t’attend ?
+- **L’hôte** : Et toi ? Dis-moi. Qui, exactement, t’attend ?
 - ➤ **Dire un nom**
-  - **Tessane** : Voilà un nom bien net. On l’a beaucoup répété. Garde-le dans ta bouche en mangeant, sinon il fond.
+  - **L’hôte** : Voilà un nom bien net. On l’a beaucoup répété. Garde-le dans ta bouche en mangeant, sinon il fond.
 - ➤ **« Je ne sais plus. »**
-  - **Tessane** : Alors c’est ta chaise. … Tu restes debout ? C’est la première fois. Comme c’est intéressant.
+  - **L’hôte** : Alors c’est ta chaise. … Tu restes debout ? C’est la première fois. Comme c’est intéressant.
 - ➤ **« Et toi, qui t’attend ? »**
   - *Récit* : La nappe se froisse. Plus personne ne parle. Quelque part dans la ville, trois horloges s’arrêtent.
 
-**6. Sortir de table avec Vadrille**
+**6. Sortir de table avec la personne du banc**
 
 - **Vadrille** : Ne prends jamais de dessert. C’est au dessert qu’on oublie la porte. Viens, j’ai un endroit à te montrer.
 
@@ -124,16 +124,17 @@ Vadrille dit que vous vous connaissez depuis toujours. Tu n’as que sa parole, 
 
 **3. Comparer les deux clés de Gîtelain**
 
+- *Récit* : Pas de dessert : les rues te laissent sortir. Tu rentres à Oréa par le premier bateau. Vadrille reste au bord du canal : « Va vérifier. Je ne bouge pas. »
 - **Gîtelain** : J’avais préparé deux clés. J’ai cru à une erreur. Je n’en fais jamais, ça aurait dû me mettre la puce à l’oreille.
 - *Récit* : Les deux clés viennent du même morceau de métal, coupé d’un trait. Elles ont le même défaut, au même endroit.
 
 **4. Relire la voile de la fête**
 
 - **Lampyrelle** *(après « Écrire ton propre nom »)* : Ton nom est là. Et juste à côté, des lettres énormes, effacées. Quelqu’un voulait vraiment que le Titan les voie.
-- **Lampyrelle** *(après « Écrire le nom de quelqu’un que tu as perdu »)* : Voilà le nom que tu avais perdu. Et à côté, un autre, énorme, effacé. Tu en as perdu deux, ce soir-là.
+- **Lampyrelle** *(après « Écrire le nom de quelqu’un que tu as perdu »)* : Voilà le nom que tu avais perdu. Et à côté, un autre, énorme, effacé. Ce soir-là, tu en as perdu un deuxième.
 - **Lampyrelle** *(après « Laisser un blanc »)* : Tu avais laissé un blanc. Regarde qui écrivait à côté : des lettres énormes. Elles débordent dans ton blanc.
 - **Lampyrelle** *(après « Le ramener au phare dès ce soir »)* : Parle moins fort. Luciolin dort à l’étage. Il ronfle au pas cadencé.
-- **Lampyrelle** *(après « Lui faire une chambre à mi-hauteur »)* : Luciolin en est à la vingtième marche. Il m’a fait passer un mot : « La vue s’améliore. »
+- **Lampyrelle** *(après « Lui faire une chambre à mi-hauteur »)* : Luciolin monte toujours sa marche par jour. Hier, il m’a dit : « La vue s’améliore. »
 
 **5. Rallumer la deuxième lanterne**
 
@@ -151,17 +152,17 @@ Vadrille dit que vous vous connaissez depuis toujours. Tu n’as que sa parole, 
 
 **7. Dire son prénom**
 
-- *Récit* : « Vadrille. » Il ne s’efface pas.
+- *Récit* : « Vadrille. » Le prénom ne s’efface pas.
 - **Vadrille** : Encore. … Moins fort. On va croire que c’est important.
 
 ### La maison de l’hôte
 
-Pour que chacun puisse choisir de partir, il faut parler à l’hôte. Sa maison a trois chambres d’amis. La troisième est la tienne.
+Pour que chacun puisse choisir de partir, il faut parler à l’hôte. Sa maison a mille chambres d’amis. Tu en traverses trois. La troisième est la tienne.
 
 - **Donnée par** : Vadrille, Cité sans Mémoire, dès la semaine 17
 - **Conditions** : niveau 11, quête précédente : La deuxième clé
 - **Récompenses** : 65 or, Fil de Mémoire
-- **Secours** : La maison s’adapte à une seule personne. Vadrille tient la porte à chaque essai.
+- **Secours** : Après deux chutes, Vadrille entre avec toi, et la maison se fait à la mesure d’une seule personne.
 - **En cas d’échec** : Une chute ramène sur le seuil. Les chambres traversées restent ouvertes.
 
 **1. Entrer dans la maison avec Vadrille** (risque annoncé)
@@ -182,15 +183,15 @@ Pour que chacun puisse choisir de partir, il faut parler à l’hôte. Sa maison
 
 **4. Décider du sort de la table**
 
-- **Tessane** : Ils arrivaient sans savoir où aller. J’ai mis une chaise. Puis deux. On ne m’a jamais dit quand m’arrêter.
+- **L’hôte** : Ils arrivaient sans savoir où aller. J’ai mis une chaise. Puis deux. On ne m’a jamais dit quand m’arrêter.
 - ➤ **La casser, pour que les rues mènent ailleurs**
-  - **Tessane** : Alors qu’ils emportent le bois. Que chacun ait son morceau de chaise. C’est à eux, après tout.
+  - **L’hôte** : Alors qu’ils emportent le bois. Que chacun ait son morceau de table. C’est à eux, après tout.
 - ➤ **Ouvrir les portes, et laisser la table mise**
-  - **Tessane** : Des gens qui viennent, et qui repartent ? … Et qui reviennent ? On peut faire ça, avec une table ?
+  - **L’hôte** : Des gens qui viennent, et qui repartent ? … Et qui reviennent ? On peut faire ça, avec une table ?
 
 **5. Lui demander son nom**
 
-- **Tessane** : Trois cents ans qu’on ne me l’a pas demandé. Tessane. Je m’appelle Tessane. J’étais une ville où l’on riait fort.
+- **L’hôte** : Trois cents ans qu’on ne me l’a pas demandé. Tessane. Je m’appelle Tessane. J’étais une ville où l’on riait fort.
 
 ### Le chemin du retour
 
@@ -210,7 +211,7 @@ Tessane a rouvert ses rues. Certains rentrent, d’autres restent. Il faut escor
 
 **2. Escorter le convoi** (× 3)
 
-- *Récit* : Des Maçons creux rebouchent la route, pierre à pierre. Trois cents ans qu’ils le font. Personne ne leur a dit d’arrêter.
+- *Récit* : Des Maçons Creux rebouchent la route, pierre à pierre. Trois cents ans qu’ils le font. Personne ne leur a dit d’arrêter.
 - *Récit* : À chaque halte, Indélébelle compte les marcheurs. Soixante-trois. Soixante-trois. Soixante-trois. Elle a l’air très heureuse.
 - *Récit* : La nuit, quelqu’un récite tous les prénoms à voix basse. Chacun fait semblant de dormir, et attend le sien.
 
@@ -224,7 +225,8 @@ Tessane a rouvert ses rues. Certains rentrent, d’autres restent. Il faut escor
 **4. Rester pour les retrouvailles** (× 3)
 
 - *Récit* : « Vous ne me reconnaissez pas. » « Non. Mais asseyez-vous, c’est chaud. » On entend cela dix fois, vingt fois, tout le long du quai.
-- *Récit* : Un vieil homme frappe à sa propre porte. On lui ouvre. Il hésite, puis s’essuie les pieds, exactement au bon endroit.
+- *Récit* *(si « Les Vannes tiennent » ou si « Le quartier marche »)* : Un vieil homme frappe à sa propre porte. On lui ouvre. Il hésite, puis s’essuie les pieds, exactement au bon endroit.
+- *Récit* *(si « Le port des profondeurs » ou si « Les rues noyées »)* : Un vieil homme cherche sa porte. On lui montre où elle était. Il s’essuie les pieds quand même, exactement au bon endroit.
 - *Récit* : Une petite garde la main de sa tante dans la sienne, et la regarde comme un tour de magie.
 - **Perluise** *(« Article trois » terminée)* : Elle est entrée, elle a ouvert le registre, et elle a dit : « C’est un canard. » J’ai répondu : « C’est une faute. »
 - **Renversine** *(« La tournée est déjà payée » terminée)* : Il a posé la main sur le comptoir. « C’est moi qui offre. » Toute la salle a crié non.
@@ -290,7 +292,7 @@ Les Vannes-Basses ont tenu. Depuis, chaque lundi, quelqu’un trouve une croix d
 - **Réservée** : si « Les Vannes tiennent »
 - **Conditions** : niveau 10, quête précédente : Le Premier Pas
 - **Récompenses** : 40 or, Fragment de Strate, Éclat de jade
-- **Secours** : Digueval refait la tournée des portes chaque matin.
+- **Secours** : Digueval refait la tournée des portes chaque matin. Après deux chutes sous les vannes, il descend avec toi.
 - **En cas d’échec** : Une chute ramène à la place. Les portes déjà lues le restent.
 
 **1. Faire la tournée des portes avec Digueval** (risque annoncé)
@@ -306,7 +308,7 @@ Les Vannes-Basses ont tenu. Depuis, chaque lundi, quelqu’un trouve une croix d
 
 **3. Observer l’Ancre au milieu de la place**
 
-- *Récit* : Doublée, elle brille comme un sou neuf. À chaque coup venu du fond, elle avale un prénom. On verrait presque sa gorge.
+- *Récit* : Doublée, elle brille comme un sou neuf. Chaque lundi, au premier coup venu du fond, elle avale un prénom. On verrait presque sa gorge.
 
 **4. Trouver comment garder les noms**
 
@@ -329,7 +331,7 @@ Le quartier a grimpé en une nuit. Des rues finissent dans le vide, les voisins 
 - **Réservée** : si « Le quartier marche »
 - **Conditions** : niveau 10, quête précédente : Le Premier Pas
 - **Récompenses** : 40 or, Fragment de Strate, Éclat de jade
-- **Secours** : Gîtelain fournit planches et cordes sans compter.
+- **Secours** : Gîtelain fournit planches et cordes sans compter. Après deux chutes sous les vannes, le quartier ne te laisse plus descendre sans escorte.
 - **En cas d’échec** : Une chute ramène à la terrasse la plus basse. Les passerelles posées restent en place.
 
 **1. Retrouver Gîtelain sur la première terrasse** (risque annoncé)
@@ -368,12 +370,12 @@ Le port des profondeurs a deux étages. Perluise tamponne les arrivées d’en h
 - **Réservée** : si « Le port des profondeurs »
 - **Conditions** : niveau 10, quête précédente : Le Premier Pas
 - **Récompenses** : 40 or, Fragment de Strate, Éclat de jade
-- **Secours** : Perluise traduit les formulaires avec le lexique d’Ysonée.
+- **Secours** : Perluise traduit les formulaires avec le lexique d’Ysonée. Après deux chutes sous les vannes, le port ne te laisse plus descendre sans escorte.
 - **En cas d’échec** : Une chute ramène au sas. Les formulaires traduits le restent.
 
 **1. Prendre son tour au guichet** (risque annoncé)
 
-- **Perluise** : Arrivées d’en haut, tampon rouge. Arrivées d’en bas, tampon bleu. Et celui-ci, mouillé, avec une main. Cinq doigts. Trop longs.
+- **Perluise** : Arrivées d’en haut, tampon rouge. Arrivées d’en bas, tampon bleu, valable une marée. Et celui-ci, mouillé, avec une main. Cinq doigts. Trop longs.
 
 **2. Traduire trois formulaires venus d’en bas** (× 3)
 
@@ -385,6 +387,7 @@ Le port des profondeurs a deux étages. Perluise tamponne les arrivées d’en h
 
 - *Récit* : Autre chose a senti la porte. Cela gratte derrière le sas, patiemment, et ne remplit aucun formulaire.
 - *Récit* : Les gens d’en bas se placent entre la chose et la porte. Ils ont l’habitude. Ils ont presque l’air de s’excuser.
+- *Récit* : Derrière toi, la ville monte une digue de sacs, de portes et d’armoires. L’eau hésite au seuil de la troisième rue.
 
 **4. Fixer la règle du guichet**
 
@@ -407,8 +410,8 @@ Les Vannes-Basses sont sous l’eau. Sur le toit du lavoir, Renversine a déjà 
 - **Réservée** : si « Les rues noyées »
 - **Conditions** : niveau 10, quête précédente : Le Premier Pas
 - **Récompenses** : 40 or, Fragment de Strate, Éclat de jade
-- **Secours** : Renversine garde les objets repêchés sous une bâche.
-- **En cas d’échec** : Une chute ramène au toit du lavoir. L’eau est froide, rien de plus.
+- **Secours** : Renversine garde les objets repêchés sous une bâche. Après deux chutes sous les vannes, les toits ne te laissent plus descendre sans escorte.
+- **En cas d’échec** : Une chute ramène au toit du lavoir. On en sort trempé, rien de plus.
 
 **1. S’asseoir au Café du Lavoir** (risque annoncé)
 
@@ -436,7 +439,7 @@ Les Vannes-Basses sont sous l’eau. Sur le toit du lavoir, Renversine a déjà 
 **5. Voir la première rue sortir de l’eau** (Aube, donjon `dg_low_sluices`)
 
 - *Récit* : On a pompé toute la semaine. Au matin, une rue émerge, luisante. Quelqu’un la balaie déjà, par principe.
-- *Récit* : Sous la rue, le clocher continue de chanter tout seul. Trois personnes descendent voir. Elles remontent vite, les yeux brillants, sans pouvoir expliquer.
+- *Récit* : Au bout de la rue, le clocher continue de chanter tout seul. Trois personnes descendent voir. Elles remontent vite, les yeux brillants, sans pouvoir expliquer.
 
 ### Il attend quelqu’un
 
@@ -450,9 +453,9 @@ Un Grimpe-Roche est descendu de la crête après la tempête. Il porte une selle
 
 **1. Rejoindre Crinolande devant l’enclos**
 
-- **Crinolande** : Il est arrivé sellé, brossé, ferré. Il refuse mon foin et il refuse mes caresses. Il attend quelqu’un, et ce n’est pas moi.
-- **Crinolande** *(après « Écrire ton nom »)* : Il s’est couché devant ton enclos, sous ton nom. Il ne sait pas lire. Je dis ça, je ne dis rien.
-- **Crinolande** *(après « Écrire « Ouvert aux amis »)* : Il s’est couché devant ton enclos, sous le mot « amis ». Il a mieux compris le panneau que le livreur de foin.
+- **Crinolande** : Il est arrivé sellé, brossé, les coussinets cirés. Il refuse mon foin et il refuse mes caresses. Il attend quelqu’un, et ce n’est pas moi.
+- **Crinolande** *(après « Écrire ton nom »)* : Il s’est couché devant l’enclos, sous ton nom. Il ne sait pas lire. Je dis ça, je ne dis rien.
+- **Crinolande** *(après « Écrire « Ouvert aux amis »)* : Il s’est couché devant l’enclos, sous le mot « amis ». Il a mieux compris le panneau que le livreur de foin.
 
 **2. Examiner la selle**
 
@@ -506,10 +509,11 @@ Dans une auberge de Tessane, une femme prépare le thé pour deux, avec de la s�
 - **Contrelise** : Installez-vous. Le thé est pour deux, je ne sais pas le faire autrement. On me dit que c’est du gaspillage.
 - **Bastingale** : … Deux mesures de rosée ?
 - **Contrelise** : Toujours deux. Sinon, ça a un goût de dimanche.
+- **Contrelise** : Je ne prends jamais le dessert. Je ne sais pas pourquoi. J’attends toujours quelqu’un pour le partager.
 
 **4. Aider Bastingale, qui a perdu tous ses mots**
 
-- *Récit* : Bastingale commande douze marins par vent debout. Là, elle regarde ses chaussures.
+- *Récit* : Bastingale tient tête à la houle, seule à la barre, par vent debout. Là, elle regarde ses chaussures.
 - ➤ **Les présenter l’une à l’autre**
   - **Contrelise** : Capitaine Fendécume. … Bastingale. J’ai très envie de vous contredire, et je ne contredis que les gens que j’aime.
 - ➤ **Poser la tasse ébréchée sur la table, et se taire**
@@ -573,16 +577,16 @@ Ardoiselle compte sa classe chaque matin. Elle trouve toujours un enfant de trop
 **1. Rejoindre Ardoiselle après la classe**
 
 - **Ardoiselle** : Trente-deux inscrits. Trente-trois manteaux. Je recommence, trente-trois. Je n’ai jamais su mal compter.
-- **Ardoiselle** *(après « Le confier à Sermendois, qui connaît les vieux serments »)* : Sermendois le garde derrière sept portes. Le petit s’échappe tous les matins pour venir en classe. Par la sixième.
-- **Ardoiselle** *(après « Le confier à Ysonée, qui comprend sa langue »)* : Ysonée dit qu’il rêve en deux langues. Dans celle d’ici, il appelle toujours la même personne.
-- **Ardoiselle** *(après « Le confier à Mailleroc, qui ne lui posera aucune question »)* : Mailleroc lui a appris les nœuds. Chaque matin, il attache son lacet au pied de ma chaise.
-- **Ardoiselle** *(après « Le garder au refuge, sans choisir de camp »)* : Relisène dit qu’il dort avec un bout de craie dans le poing. C’est de la mienne.
+- **Ardoiselle** *(après « Le confier à Sermendois, qui connaît les vieux serments »)* : Sermendois garde le petit derrière sept portes. Il s’échappe tous les matins pour venir en classe. Par la sixième.
+- **Ardoiselle** *(après « Le confier à Ysonée, qui comprend sa langue »)* : Ysonée dit que le petit rêve en deux langues. Dans celle d’ici, il appelle toujours la même personne.
+- **Ardoiselle** *(après « Le confier à Mailleroc, qui ne lui posera aucune question »)* : Mailleroc a appris les nœuds au petit. Chaque matin, il attache son lacet au pied de ma chaise.
+- **Ardoiselle** *(après « Le garder au refuge, sans choisir de camp »)* : Relisène dit que le petit dort avec un bout de craie dans le poing. C’est de la mienne.
 
 **2. Chercher chez Ardoiselle ce qu’elle n’ose pas regarder** (× 3)
 
 - *Récit* : La toise, sur le mur. Huit années de traits, aucun nom. Le dernier arrive à ton coude.
 - *Récit* : Une boîte de dessins, rangée trop haut. Des villes sous la mer, datées d’avant son départ. On l’appelait déjà.
-- *Récit* : Une étiquette à coudre, jamais posée. Huit lettres. Le fil est encore dans l’aiguille.
+- *Récit* : Une autre étiquette à coudre, jamais posée. Huit lettres. Le fil est encore dans l’aiguille.
 
 **3. L’aider à franchir le dernier pas**
 

@@ -68,7 +68,7 @@ On ne les joue pas. La voie du joueur dit lequel des trois tient sa corde ; les 
 | **Enclumine Trempelame** | Brune Fauvel | maîtresse de forge de Cindre | L’enclume, et tremper la lame. |
 | **Contremaître Coulefonte** | Grièche | chef du Haut-Fourneau muet | Il coule la fonte. |
 | **Marésonée** | Ilévane | voix de Halmyre | La marée a sonné. Même finale qu’Ysonée, sa sœur. |
-| **Bercelaine** | Ovelle | mère d’Ysonée et de Marésonée, qui a gardé Ricochel tout un hiver | Bercer, et la porcelaine : elle berce les enfants des autres et ne laisse rien se casser. |
+| **Bercelaine** | Ovelle | mère d’Ysonée et de Marésonée, qui a gardé Ricochel au début de l’hiver | Bercer, et la porcelaine : elle berce les enfants des autres et ne laisse rien se casser. |
 | **Enjamonde** | Ysoline | ancêtre d’Arpemonde, connue par son journal | Enjamber le monde : elle a refusé de couper le dernier pont. |
 | **Tiendebout** | Aurèle | capitaine du pont de Vesperine | Il tient debout, et un mur avec lui. |
 | **Cavalettre** | Barnabé | facteur du Sillon, pour quatre villes qui marchent | Il cavale avec ses lettres après des villes qui marchent. |
@@ -114,7 +114,7 @@ Une finale est réservée à chaque tradition. Le contrôle refuse un nom qui la
 - **-monde**, les voyageurs : Arpemonde et Enjamonde.
 - **-sonée**, deux sœurs séparées par la mer : Ysonée et Marésonée.
 
-Cartemond, qui n’a jamais quitté son bureau, porte un « monde » sans son « e ». Les noms des huit Titans, lus dans l’ordre, forment une phrase dans la langue ancienne : aucun ne change. Restent aussi les noms de fonction ou de ville : Le Casque rouge, Le Greffier, La Dernière Veilleuse, Le Gardien du pont, Tessane.
+Cartemond, qui n’a jamais quitté son bureau, porte un « monde » sans son « e ». Les noms des huit Titans, lus dans l’ordre, forment une phrase dans la langue ancienne : aucun ne change. Restent aussi les noms de fonction ou de ville : Le Casque rouge, Le Greffier, La Dernière Veilleuse, Le Gardien du pont, L’hôte.
 
 ## Ce qui a été cherché, et ce qui ne l’a pas été
 

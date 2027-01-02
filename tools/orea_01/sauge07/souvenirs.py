@@ -8,6 +8,7 @@ import numpy as np
 
 from formes import bloc, cheville, clou, corde, courbe, etoffe, feuille, hors_boite, planche, poutre, spirale, toile_de, tube
 from toile import TAU, Toile, nuage, tourne, unit, vec
+from traces import Peau
 
 # Repères en lignes (droite, haut, vers soi) : un dessin à plat devient une pièce posée, pendue au mur, ou tournée de côté.
 SOL = np.eye(3)
@@ -1038,30 +1039,36 @@ def TropheePince():
     t = Toile("TropheePince", 711)
     h0 = _socle(t, .082, .036)
     galbe(t, profil([(.034, h0 - .002), (.034, h0 + .003)], [(.034, h0 + .003), (.024, h0 + .009), (.0205, h0 + .020)], [(.0235, h0 + .022), (.0260, h0 + .026), (.0235, h0 + .030)], [(.0215, h0 + .031), (.0228, h0 + .040), (.0200, h0 + .041)], n=3), (0, 0, 0), "Laiton", 24, use=.45, sale=lambda a, s, z: .5 * (np.abs(z - h0 - .0205) < .001))
-    bosses = lambda a, s, g, f=30.: np.clip(nuage(np.stack(np.broadcast_arrays(np.cos(a) * .9, np.sin(a) * .9, s * 4.5), -1), f / 9, g, 2) - .18, 0, 1)
-    rides = lambda a, s, n: np.sin(s * n * TAU + .7 * np.sin(a * 2)) * np.clip(1 - s * 1.1, 0, 1)
+    rond = lambda a, s: np.stack(np.broadcast_arrays(np.cos(a) * .9, np.sin(a) * .9, s * 5.5), -1)
+    grains = lambda a, s, g: np.clip(nuage(rond(a, s), 5.2, g, 1) - .30, 0, 1) ** .7 + .6 * np.clip(nuage(rond(a, s), 11., g + 4, 1) - .34, 0, 1) ** .7   # tubercules, gros et petits mêlés
+    marbre = lambda a, s, g: np.clip(.5 + 1.5 * nuage(rond(a, s), 1.9, g, 4), 0, 1)
+    ventre = lambda a, s: np.clip(.5 - 1.3 * np.sin(a) + .5 * nuage(rond(a, s), 1.4, 21, 2), 0, 1)                                                    # clair dessous, sombre dessus
+    plis = lambda s, n, fin: np.sin(s * n * TAU) * np.clip(1 - s / fin, 0, 1)                                                                          # le cou annelé, au poignet seulement
     entaille = lambda a, s, a0, s0, pente, l: np.exp(-((s - s0 - pente * (a - a0)) / .008) ** 2) * (np.abs(a - a0) < l)
     cic = lambda a, s: entaille(a, s, 4.55, .42, .050, .55) + entaille(a, s, 4.75, .47, .055, .45) + entaille(a, s, 4.35, .36, .045, .38)
-    L = courbe([(0, 0, h0 + .024), (.002, 0, h0 + .052), (-.002, -.002, h0 + .092), (-.014, -.006, h0 + .140), (-.038, -.010, h0 + .188), (-.056, -.014, h0 + .240), (-.050, -.018, h0 + .290), (-.022, -.020, h0 + .330)], 9)
+    L = courbe([(0, 0, h0 + .024), (.002, 0, h0 + .052), (-.002, -.002, h0 + .092), (-.014, -.006, h0 + .140), (-.038, -.010, h0 + .188), (-.056, -.014, h0 + .240), (-.050, -.018, h0 + .290), (-.022, -.020, h0 + .330)], 16)
     s = np.linspace(0, 1, len(L))
-    w = np.interp(s, [0, .10, .24, .40, .55, .70, .85, .95, 1], [.0175, .026, .050, .060, .040, .0265, .0180, .0095, .0015])
-    h = np.interp(s, [0, .10, .24, .40, .55, .70, .85, .95, 1], [.0155, .022, .036, .040, .030, .0220, .0150, .0080, .0015])
+    w = np.interp(s, [0, .06, .10, .15, .24, .40, .55, .70, .85, .95, 1], [.0175, .0225, .0190, .031, .050, .060, .040, .0265, .0180, .0095, .0015])
+    h = np.interp(s, [0, .06, .10, .15, .24, .40, .55, .70, .85, .95, 1], [.0155, .0200, .0165, .026, .036, .040, .030, .0220, .0150, .0080, .0015])
     k = np.array([.25, .5, .25])
     lisse = lambda q: np.r_[q[0], np.convolve(q, k, "valid"), q[-1]]
     w, h = lisse(lisse(w)), lisse(lisse(h))
-    ivoire = lambda lim: lambda a, s: ["Faience" if x > lim else "Cuir" if x > lim - .035 else "Gres" for x in s]
-    membre(t, L, w, h, ivoire(.87), 44, (0, -1, 0), carre=2.25,
-           dr=lambda a, s: .0062 * bosses(a, s, 3) * (s < .8) + .0019 * rides(a, s, 15) + .0030 * np.maximum(0, np.cos(a * 7)) ** 6 * np.clip(s * 3, 0, 1) * (s < .86) - .0068 * cic(a, s),
-           use=lambda a, s: .12 + 1.4 * bosses(a, s, 3) + .6 * np.maximum(0, np.cos(a * 7)) ** 6 + .6 * (np.abs(cic(a, s) - .3) < .15), sale=lambda a, s: .75 * (cic(a, s) > .55) + .5 * np.clip(.10 - s, 0, 1) * 10 + .35 * (rides(a, s, 15) < -.5))
-    # Doigt mobile : rotule, puis la mâchoire qui se referme.
+    ivoire = lambda lim: lambda a, s: ["Faience" if x > lim else "Chitine" for x in s + .012 * np.sin(a * 3 + 1)]
+    bout = lambda s, lim: np.clip((s - lim + .13) / .11, 0, 1) * (s < lim + .02)                                                                       # la corne brunit avant l'ivoire
+    membre(t, L, w, h, ivoire(.87), 72, (0, -1, 0), carre=2.25,
+           dr=lambda a, s: .0034 * grains(a, s, 3) * (s < .84) * np.clip(s * 9 - .9, 0, 1) + .0042 * nuage(rond(a, s), .9, 5, 2) * (s < .8) + .0012 * plis(s, 34, .12) - .0062 * cic(a, s),
+           use=lambda a, s: np.clip(.62 * ventre(a, s) * marbre(a, s, 2) + .9 * grains(a, s, 3) + .55 * (np.abs(cic(a, s) - .3) < .15) - .5 * bout(s, .87), 0, 1),
+           sale=lambda a, s: .85 * (cic(a, s) > .55) + .55 * (1 - ventre(a, s)) * marbre(a, s, 8) * (1 - grains(a, s, 3)) + .85 * bout(s, .87) + .6 * (plis(s, 34, .12) < -.25) + .7 * np.exp(-((s - .10) / .016) ** 2))
+    # Doigt mobile : la rotule dans sa membrane, puis la mâchoire qui se referme.
     q = vec(.040, -.006, h0 + .134)
-    boule(t, q, .0215, "TerreCuite", 20, 9, use=.3, sale=.35)
-    D = courbe([(.033, -.006, h0 + .122), (.052, -.007, h0 + .150), (.075, -.010, h0 + .192), (.083, -.014, h0 + .240), (.066, -.018, h0 + .290), (.022, -.021, h0 + .338)], 10)
+    boule(t, q, .0215, "Cuir", 24, 11, use=.15, sale=.55)
+    D = courbe([(.033, -.006, h0 + .122), (.052, -.007, h0 + .150), (.075, -.010, h0 + .192), (.083, -.014, h0 + .240), (.066, -.018, h0 + .290), (.022, -.021, h0 + .338)], 16)
     s = np.linspace(0, 1, len(D))
-    w = lisse(lisse(np.interp(s, [0, .12, .35, .6, .85, .95, 1], [.014, .023, .0250, .0210, .0140, .0080, .0012])))
-    h = lisse(lisse(np.interp(s, [0, .12, .35, .6, .85, .95, 1], [.015, .020, .0215, .0180, .0120, .0070, .0012])))
-    membre(t, D, w, h, ivoire(.84), 36, (0, -1, 0), carre=2.2, dr=lambda a, s: .0052 * bosses(a, s, 9) * (s < .78) + .0015 * rides(a, s, 11) + .0027 * np.maximum(0, np.cos(a * 6)) ** 6 * (s < .8) - .0030 * entaille(a, s, 4.6, .36, .05, .5),
-           use=lambda a, s: .12 + .9 * bosses(a, s, 9) + .35 * np.maximum(0, np.cos(a * 6)) ** 6, sale=lambda a, s: .7 * (entaille(a, s, 4.6, .36, .05, .5) > .5) + .5 * (s < .06))
+    w = lisse(lisse(np.interp(s, [0, .05, .12, .35, .6, .85, .95, 1], [.013, .021, .0235, .0250, .0210, .0140, .0080, .0012])))
+    h = lisse(lisse(np.interp(s, [0, .05, .12, .35, .6, .85, .95, 1], [.014, .019, .0205, .0215, .0180, .0120, .0070, .0012])))
+    membre(t, D, w, h, ivoire(.84), 60, (0, -1, 0), carre=2.2, dr=lambda a, s: .0030 * grains(a, s, 9) * (s < .80) * np.clip(s * 9, 0, 1) + .0026 * nuage(rond(a, s), .9, 15, 2) * (s < .78) - .0030 * entaille(a, s, 4.6, .36, .05, .5),
+           use=lambda a, s: np.clip(.62 * ventre(a, s) * marbre(a, s, 12) + .9 * grains(a, s, 9) - .5 * bout(s, .84), 0, 1),
+           sale=lambda a, s: .8 * (entaille(a, s, 4.6, .36, .05, .5) > .5) + .5 * (1 - ventre(a, s)) * marbre(a, s, 18) * (1 - grains(a, s, 9)) + .85 * bout(s, .84) + .7 * np.clip(1 - s / .06, 0, 1))
     # Dents : deux rangées face à face, usées, une manque.
     for ligne, sens, xs in ((L, 1, (.60, .66, .715, .77, .82, .865)), (D, -1, (.38, .47, .56, .72, .80))):
         for i, x in enumerate(xs):
@@ -1080,7 +1087,7 @@ def TropheePince():
         n = unit(np.cross((0, 1, 0), T)) * c
         p = L[j] + n * (np.interp(x, [.10, .24, .40, .55], [.026, .050, .060, .040]) - .004)
         q = p + n * l + T * l * .6
-        membre(t, courbe([p, p + n * l * .6 + T * l * .1, q], 4), np.linspace(.0062, .0006, 9), np.linspace(.0062, .0006, 9), "Gres", 9, (0, 1, 0), use=lambda a, s: .2 + .8 * s)
+        membre(t, courbe([p, p + n * l * .6 + T * l * .1, q], 4), np.linspace(.0062, .0006, 9), np.linspace(.0062, .0006, 9), "Chitine", 9, (0, 1, 0), use=lambda a, s: .2 + .8 * s)
     return t
 
 
@@ -1125,7 +1132,7 @@ def TropheeBrume():
 
 
 def TropheePlume():
-    """Longue plume d'ambre et de laiton : barbes une à une, œil de nacre, pince et galet."""
+    """Longue plume d'un oiseau de marée : barbes une à une, barrées de brun, deux accrocs, duvet au pied, œil de nacre cerclé."""
     t = Toile("TropheePlume", 713)
     h0 = _socle(t, .070, .030)
     galbe(t, profil([(.020, h0 - .002), (.020, h0 + .002)], [(.020, h0 + .002), (.011, h0 + .006), (.0078, h0 + .016)], [(.0098, h0 + .018), (.0104, h0 + .022), (.0092, h0 + .026)], [(.0070, h0 + .027), (.0068, h0 + .034), (.0052, h0 + .036)], n=3), (0, 0, 0), "Laiton", 20, use=.5)
@@ -1133,42 +1140,47 @@ def TropheePlume():
     n = len(L)
     s = np.linspace(0, 1, n)
     K, T = _reperes(L, (0, -1, 0)), unit(np.gradient(L, axis=0))
-    membre(t, L, .0044 * (1 - .80 * s) + .0003, .0036 * (1 - .80 * s) + .0003, "Laiton", 10, (0, -1, 0), dr=lambda a, q: -.0006 * np.exp(-((a - pi / 2) / .5) ** 2) * (1 - q), use=.55)
+    membre(t, L, .0044 * (1 - .80 * s) + .0003, .0036 * (1 - .80 * s) + .0003, "Cire", 12, (0, -1, 0), dr=lambda a, q: -.0006 * np.exp(-((a - pi / 2) / .5) ** 2) * (1 - q), use=.35, sale=lambda a, q: .5 * (q < .1) + .25 * q)
     lu = lambda A, q: np.array([np.interp(q, s, A[:, i]) for i in range(3)])
-    N = 64
+    N, f = 92, np.linspace(0, 1, 9)
     for c in (-1, 1):
+        fentes = {27: .07, 28: .11, 29: .05, 59: .10, 60: .06} if c < 0 else {41: .09, 42: .12, 43: .05, 74: .08}                       # barbes décrochées : la plume a servi
+        derive = 0.
         for k in range(N):
             x = k / (N - 1)
             q = .17 + .815 * x
-            l = .078 * (sin(pi * min(1, (x * .87 + .13)) ** .95) ** .62) * (1. if c < 0 else .74) * t.h(.93, 1.04) * (.55 + min(.45, 3.4 * x))
-            fente = k in (19, 20, 41) if c < 0 else k in (29, 30)
-            if fente:
-                l *= .80
+            l = .078 * (sin(pi * min(1, (x * .87 + .13)) ** .95) ** .62) * (1. if c < 0 else .74) * t.h(.955, 1.03) * (.55 + min(.45, 3.4 * x))
+            ecart = fentes.get(k, 0.)
+            l *= 1 - 1.6 * ecart
+            derive = .7 * derive + .3 * t.h(-.05, .05)
             p, a, cote, nor = lu(L, q), unit(lu(T, q)), lu(K[:, 0], q), lu(K[:, 1], q)
-            ang = 1.02 - .62 * x + (.10 if fente else 0)
+            ang = 1.02 - .62 * x + derive + ecart
             B = []
-            for f in np.linspace(0, 1, 7):
-                an = ang * (1 - .42 * f)
-                B.append(p + (cote * c * sin(an) + a * cos(an)) * l * f + nor * (.011 * f * (1 - f) * 4 * (l / .07) - .016 * f * f * (l / .07) + .0009 * (k % 2)))
-            f = np.linspace(0, 1, 7)
-            or_ = k % 8 == 3 or fente
-            e = .0046 * (1 - .35 * x) * (1 - .82 * f ** 2.5)
-            membre(t, np.array(B), .0011 * (1 - .6 * f) + (.0004 if or_ else 0), e * (.55 if or_ else 1), "Laiton" if or_ else "VerreAmbre", 6, a, use=.5)
+            for g in f:
+                an = ang * (1 - .42 * g) - .5 * ecart * g
+                B.append(p + (cote * c * sin(an) + a * cos(an)) * l * g + nor * (.011 * g * (1 - g) * 4 * (l / .07) * (1 - .92 * np.exp(-((q + .09 * g - .80) / .052) ** 2)) - .016 * g * g * (l / .07) + .0008 * (k % 2) + .0005 * sin(k * 1.7)))   # couchées sous l'œil
+            e = .0036 * (1 - .35 * x) * (1 - .85 * f ** 2.5)
+            barre = lambda g: np.clip(1.5 * np.sin((x * 9.5 - .55 * g) * TAU) - .35, 0, 1)                                          # bandes brunes en chevron
+            ocelle = lambda g: np.exp(-(((q - .80) / .085) ** 2 + ((g - .18) / .42) ** 2))
+            membre(t, np.array(B), .0010 * (1 - .6 * f), e, "Plumage", 6, a,
+                   use=lambda a_, g: np.clip(.18 + .75 * g ** 3 + .25 * np.sin(k * 2.4) * (1 - g) - .6 * barre(g), 0, 1) * (1 - ocelle(g)),
+                   sale=lambda a_, g: np.clip(.85 * barre(g) * (1 - .5 * g) + .9 * ocelle(g) + .35 * np.clip(.06 - x, 0, 1) * 16, 0, 1))
     # L'œil : nacre cerclée, près du bout.
     p, a, cote, nor = lu(L, .80), unit(lu(T, .80)), lu(K[:, 0], .80), lu(K[:, 1], .80)
     M = np.array([cote, a, np.cross(cote, a)])
     M = M if M[2] @ nor > 0 else M * vec(-1, 1, -1)[:, None]
     ovale = lambda A: A * vec(.72, 1.15, 1)
-    galbe(t, [(.0215, -.0006), (.0225, .0016), (.0205, .0032), (.0182, .0028), (.0178, .0012), (.0170, -.0006)], p + nor * .0024, "Laiton", 30, M, use=.6, forme=ovale)
-    galbe(t, [(.0180, .0000), (.0165, .0026), (.0105, .0044), (0, .0052)], p + nor * .0024, "VerreIndigo", 26, M, forme=ovale, use=0.)
-    galbe(t, [(.0092, .0030), (.0080, .0066), (.0045, .0082), (0, .0088)], p + nor * .0024 + a * .002, "Faience", 18, M, forme=ovale, use=0.)
-    # Duvet de fil de laiton au pied, ruban indigo noué.
-    for k in range(9):
-        q = .115 + .006 * k
+    galbe(t, [(.0215, -.0006), (.0225, .0016), (.0205, .0032), (.0182, .0028), (.0178, .0012), (.0170, -.0006)], p + nor * .0036, "Laiton", 30, M, use=.6, forme=ovale)
+    galbe(t, [(.0180, .0000), (.0165, .0026), (.0105, .0044), (0, .0052)], p + nor * .0036, "VerreIndigo", 26, M, forme=ovale, use=0.)
+    galbe(t, [(.0092, .0030), (.0080, .0066), (.0045, .0082), (0, .0088)], p + nor * .0036 + a * .002, "Faience", 18, M, forme=ovale, use=0.)
+    # Duvet au pied : des brins courts, courbés chacun à sa façon ; ruban indigo noué dessous.
+    for k in range(46):
+        q = .108 + .075 * k / 45
         c = -1 if k % 2 else 1
-        p, a, cote = lu(L, q), unit(lu(T, q)), lu(K[:, 0], q)
-        u = cote * c * (.016 + .0022 * k)
-        tube(t, courbe([p, p + u * .6 + a * .004, p + u + a * .014, p + u * .85 + a * .022], 4), np.linspace(.0008, .0004, 13), "Laiton", 5, use=.5)
+        p, a, cote, nor = lu(L, q), unit(lu(T, q)), lu(K[:, 0], q), lu(K[:, 1], q)
+        v = unit(cote * c * t.h(.5, 1.) + nor * t.h(-.7, .7))
+        l = t.h(.014, .027) * (.7 + 4. * (q - .108))
+        tube(t, courbe([p, p + v * l * .5 + a * l * .12, p + v * l * .9 + a * l * t.h(.3, .7), p + v * l * t.h(.75, 1.05) + a * l * t.h(.7, 1.2)], 3), np.linspace(.00085, .0003, 10), "Plumage", 4, use=.85)
     q = lu(L, .075)
     r = np.arange(31) * TAU / 10
     corde(t, q + np.stack([.0052 * np.cos(r), .0048 * np.sin(r), (np.arange(31) - 15) * .00033], 1), .0013, "LinIndigo", 2, 36, 3)
@@ -1699,7 +1711,7 @@ def Theiere():
     L = courbe([(-.066, 0, .040), (-.088, 0, .050), (-.106, 0, .072), (-.116, 0, .096), (-.128, 0, .112), (-.134, 0, .114)], 7)
     s = np.linspace(0, 1, len(L))
     membre(t, L, np.interp(s, [0, .15, .5, .85, 1], [.0250, .0195, .0125, .0082, .0092]), np.interp(s, [0, .15, .5, .85, 1], [.0260, .0200, .0125, .0078, .0084]), "Gres", 24, (0, 1, 0), bouts=(True, False), use=.25, dr=lambda a, q: .0006 * np.cos(a * 8) * (q < .7))
-    galbe(t, [(.0092, -.001), (.0082, -.0025), (.0055, -.006), (0, -.007)][::-1], L[-1], "Suie", 16, np.array([_reperes(L[-2:], (0, 1, 0))[0][0], (0, 1, 0), unit(L[-1] - L[-2])]), use=0.)
+    galbe(t, [(.0092, -.001), (.0082, -.0025), (.0055, -.006), (0, -.007)], L[-1], "Suie", 16, np.array([_reperes(L[-2:], (0, 1, 0))[0][0], (0, 1, 0), unit(L[-1] - L[-2])]), use=0.)
     galbe(t, [(.0100, -.0045), (.0106, -.002), (.0102, .0006), (.0086, .0008)], L[-1], "Laiton", 20, np.array([_reperes(L[-2:], (0, 1, 0))[0][0], (0, 1, 0), unit(L[-1] - L[-2])]), use=.7)
     # Anse haute : laiton, osier tressé au milieu.
     for s_ in (-1, 1):
@@ -1714,6 +1726,13 @@ def Theiere():
     N = unit(Q - (0, 0, .113))
     for p in (0, pi):
         tube(t, Q + N * (np.cos(c * TAU * 15 + p) * .0048)[:, None] + np.outer(np.sin(c * TAU * 15 + p) * .0056, (0, 1, 0)), .0017, "Osier", 5, use=.4)
+    # Le thé qui goutte du bec, deux éclats jusqu'à la terre, le talon noirci par le trépied.
+    peau = Peau(t, lambda m: m == "Gres")
+    for x, y, z, long, large, f, g in ((-.0735, -.012, .066, .052, .009, .75, 3), (-.0700, .018, .060, .038, .006, .55, 8), (.030, -.070, .078, .040, .005, .40, 5)):
+        n = unit(vec(x, y, 0))
+        peau.coulure((x, y, z), n, long, large, force=f, graine=g, portee=.05)
+    for c, n, l, g in (((.0262, -.0262, .1213), (.5, -.5, .7), .0042, 2), ((-.030, -.0715, .070), (-.38, -.92, .1), .0036, 6), ((.0520, -.0610, .046), (.62, -.78, 0), .0026, 9)):
+        peau.tache(c, n, l, .9, .9, 0., g, .75, 3, 12, matiere="TerreCuite")
     return t
 
 
@@ -1739,6 +1758,12 @@ def Tasse():
     galbe(t, [(0, -.0035), (.007, -.0025), (.0098, .0008), (.0095, .0012), (.0066, -.0012), (0, -.0020)], place((-.0180, -.0540, .0172), R=K), "Laiton", 22, M, forme=lambda A: A * vec(1.5, 1, 1), use=.6)
     t.ancre("vapeur", (0, 0, .062))
     return t
+
+
+def a_plat(t, u, v):
+    """Relit la dernière peau à plat, selon deux axes : une tranche coupée n'a pas de centre."""
+    F = np.where(t.F[-1] < 0, t.F[-1][:, :1], t.F[-1])
+    t.T[-1] = np.concatenate(t.P)[F][..., [u, v]].astype(t.T[-1].dtype)
 
 
 def Pain():
@@ -1774,7 +1799,7 @@ def Pain():
     bosse = nuage(A, 26, 5, 4)
     A += .0022 * bosse[..., None] * np.stack([0 * bosse, np.broadcast_to(py, bosse.shape), np.broadcast_to(np.maximum(sa, 0), bosse.shape)], -1)
     farine = np.clip(.25 + .9 * nuage(A, 30, 9, 3) + .4 * sa - 1.2 * gr, 0, 1)
-    t.peau(A + vec(-.012, .012, z0), "TerreCuite", bouts=(True, False), use=(.50 * farine ** 2).ravel(), sale=(np.clip(.30 + .30 * gr + .45 * np.clip(1 - sa, 0, 1) * (sa < .2) + .18 * (bosse > .15), 0, 1)).ravel())
+    t.peau(A + vec(-.012, .012, z0), "Croute", bouts=(True, False), use=(.50 * farine ** 2).ravel(), sale=(np.clip(.30 + .30 * gr + .45 * np.clip(1 - sa, 0, 1) * (sa < .2) + .18 * (bosse > .15), 0, 1)).ravel())
 
     def mie(contour, x, dx, g):
         """Tranche vue de face : croûte mince, mie à trous."""
@@ -1788,7 +1813,8 @@ def Pain():
         return np.array(R), trou
     M, _ = mie(A[-1], A[-1][0, 0], 1, 1)
     trous = np.clip((A[-1][0, 0] - M[..., 0]) * 130, 0, 1)
-    t.peau(M + vec(-.012, .012, z0), "EnduitChaud", bouts=(False, False), use=.1, sale=(.1 + .6 * trous + .35 * (np.arange(15) < 1)[:, None]).clip(0, 1).ravel())
+    t.peau(M + vec(-.012, .012, z0), "Mie", bouts=(False, False), use=.1, sale=(.1 + .6 * trous + .35 * (np.arange(15) < 1)[:, None]).clip(0, 1).ravel())
+    a_plat(t, 1, 2)
     # Deux tranches couchées l'une sur l'autre.
     for k, (o, lac, inc, e) in enumerate(((vec(.060, -.028, z0), .35, 0., .0135), (vec(.082, -.038, z0 + .0122), -.25, .10, .0120))):
         c = A[-6 + k] * vec(0, 1, 1) * (1, .93, .90)
@@ -1798,20 +1824,22 @@ def Pain():
         K = np.array([[0, 0, 1.], [0, 1, 0], [-1, 0, 0]]) @ tourne((0, 0, 1), lac).T @ tourne((1, .3, 0), inc).T
         p = o + vec(0, 0, e / 2)
         m = vec(0, 0, c[:, 2].max() / 2)
-        t.peau((np.array([c + (-e / 2, 0, 0), (c - m) * 1.012 + m + (-e / 6, 0, 0), (c - m) * 1.012 + m + (e / 6, 0, 0), c + (e / 2, 0, 0)]) - m) @ K + p, "TerreCuite", bouts=(False, False), use=.1, sale=.45)
-        t.peau((D - m) @ K + p, "EnduitChaud", bouts=(False, False), use=.1, sale=.12)
-        t.peau((E - m)[:, ::-1] @ K + p, "EnduitChaud", bouts=(False, False), use=.1, sale=.12)
+        t.peau((np.array([c + (-e / 2, 0, 0), (c - m) * 1.012 + m + (-e / 6, 0, 0), (c - m) * 1.012 + m + (e / 6, 0, 0), c + (e / 2, 0, 0)]) - m) @ K + p, "Croute", bouts=(False, False), use=.1, sale=.45)
+        t.peau((D - m) @ K + p, "Mie", bouts=(False, False), use=.1, sale=.12)
+        a_plat(t, 0, 1)
+        t.peau((E - m)[:, ::-1] @ K + p, "Mie", bouts=(False, False), use=.1, sale=.12)
+        a_plat(t, 0, 1)
     # Couteau de boulanger.
     o, K = vec(.020, -.078, .0200), incline(SOL, (0, 0, 1), .10)
     C = np.concatenate([[(0, -.0095)], np.stack([np.linspace(.004, .118, 20), -.0110 + .0012 * (np.arange(20) % 2)], 1), [(.140, -.0060), (.150, .0030), (.146, .0075), (.120, .0098), (0, .0098)]])
-    plaque(t, C, .0018, "Plomb", o + (0, 0, .0055), K, .0007, use=.8)
+    plaque(t, C, .0018, "Acier", o + (0, 0, .0055), K, .0007, use=.5)
     membre(t, place(courbe([(.004, 0, .0064), (-.020, 0, .0066), (-.060, .001, .0078), (-.098, -.002, .0066)], 6), o, K), np.interp(np.linspace(0, 1, 19), [0, .2, .55, .9, 1], [.0098, .0088, .0106, .0118, .0080]), np.interp(np.linspace(0, 1, 19), [0, .2, .55, .9, 1], [.0068, .0064, .0076, .0070, .0050]), "Chene", 16, (0, 0, 1), bout="BoisBout", use=.5)
     galbe(t, [(.0066, -.003), (.0074, -.0025), (.0074, .0025), (.0066, .003)], place((.002, 0, .0064), o, K), "Laiton", 18, np.array([K[1], K[2], K[0]]), forme=lambda A: A * vec(1.42, 1, 1), use=.6)
     for x in (-.028, -.060):
         vis(t, place((x, .0005, .0145 if x < -.05 else .0132), o, K), (0, 0, 1), .0028)
     for _ in range(34):                                                                        # miettes
         r = t.h(.0012, .0036)
-        bloc(t, (t.h(.012, .150), t.h(-.060, .070), .0200 + r * .35), (r * 1.6, r * 1.2, r), t.h.parmi(("EnduitChaud", "EnduitChaud", "TerreCuite")), tourne((0, 0, 1), t.h(0, 3)), arrondi=r * .4, eclat=r * .3, relief=r * .2, maille=.02, use=.2)
+        bloc(t, (t.h(.012, .150), t.h(-.060, .070), .0200 + r * .35), (r * 1.6, r * 1.2, r), t.h.parmi(("Mie", "Mie", "Croute")), tourne((0, 0, 1), t.h(0, 3)), arrondi=r * .4, eclat=r * .3, relief=r * .2, maille=.02, use=.2)
     return t
 
 

@@ -16,6 +16,7 @@ from toile import tourne
 FIXES = {
     "corps": ["Murs", "Fondation", "Marches", "Colombages", "Charpente", "Rives", "Ardoises", "Cheminee"],
     "ouvrages": ["Fenetres", "Rosace", "Marquise", "Gouttieres", "Foyer", "Poele", "Plancher", "Lambris"],
+    "jardin": ["MoussesToit", "MoussesPierre"],
 }
 ETAGE = {"ouvrages": ["Mezzanine", "Escalier", "GardeCorps"]}
 MODULES = ("corps", "ouvrages", "mobilier", "etoffes", "jardin", "souvenirs")
@@ -45,9 +46,11 @@ def toile(nom):
 def climat(nom):
     """Ce que la pluie et le vent font à une pièce : suffixe de ses matières dans Unreal."""
     m = _module(nom)[0]
-    if nom in ("Volet", "VoletMiroir", "Ponton", "EnseignePanneau", "EnseignePotence", "Girouette", "GirouetteAxe") or m == "jardin" and nom not in ("HerbesSechees", "Buches", "Balai"):
+    if nom in ("EnseignePanneau", "Girouette"):
+        return "_Pendu"
+    if nom in ("Volet", "VoletMiroir", "Ponton", "EnseignePotence", "GirouetteAxe") or m == "jardin" and nom not in ("HerbesSechees", "Buches", "Balai"):
         return "_Dehors"
-    if nom in ("Rideau", "RideauMiroir", "RideauTire"):
+    if nom in ("Rideau", "RideauMiroir", "RideauTire", "Cantonniere"):
         return "_Vent"
     return "_Bati" if m in ("corps", "ouvrages") and nom != "Porte" else ""
 
@@ -181,6 +184,8 @@ def _dedans(p):
     for c, y, a in ((-3.216, .15, 180), (3.216, .15, 180), (3.216, P - .15, 0)):              # au fond à gauche, la cheminée prend la place
         R = tourne((0, 0, 1), radians(a))
         p.pose(v, "Tringle", c, y, 2.42, a)
+        if a:                                                                                     # côté rue, un voile de dentelle dans l'embrasure
+            p.pose(v, "Cantonniere", c, .035, 2.455)
         for s, n in ((-1, "Rideau"), (1, "RideauMiroir")) if a else ((-1, "RideauTire"), (1, "RideauTire")):       # ouverts sur la rue, tirés côté chambre
             d = R @ np.array([s * (.98 if a else .3857), 0, 0])
             p.pose(v, n, c + d[0], y + d[1], 2.42, a)

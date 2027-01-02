@@ -37,7 +37,7 @@
           "npc_id": "ysmee",
           "objective": "Montrer à Ysonée le mot gravé sous les arches",
           "dialogue": [
-            {"id": "l01", "speaker": "ysmee", "text": "« Halmyre ». Vous croyez que c’est un fabricant. … En bas, c’est un mot de maison. On appelle comme ça sa sœur."},
+            {"id": "l01", "speaker": "ysmee", "text": "« Halmyre ». Vous avez cru que c’était un fabricant. … En bas, c’est un mot de maison. On appelle comme ça sa sœur."},
             {"id": "l02", "speaker": "nyra", "text": "Tu m’avais dit : « comme si on me tenait la main ». Et moi, j’ai ouvert une colonne pour les unités de mesure.", "when": {"flag": ["arch_held"]}},
             {"id": "l03", "speaker": "nyra", "text": "Tu m’avais dit : « comme si quelqu’un manquait ». Je l’avais classé dans les défauts de l’écaille.", "when": {"flag": ["arch_missed"]}}
           ]
@@ -68,7 +68,8 @@
             {"id": "l02", "speaker": "narrator", "text": "Une cour d’école, un trait de craie. Huit siècles que des enfants le répètent, à cloche-pied, sans que personne écoute."},
             {"id": "l03", "speaker": "sylve", "text": "Tu avais chanté à la place de l’absente. Je crois qu’elle a entendu. Je crois qu’elles ont toutes entendu.", "when": {"flag": ["song_sung"]}},
             {"id": "l04", "speaker": "sylve", "text": "Tu avais frappé du pied sur le blanc. Sans le savoir, tu avais dit « présente » pour elle.", "when": {"flag": ["song_tapped"]}},
-            {"id": "l05", "speaker": "sylve", "text": "Tu avais laissé le silence à sa place. C’était la place d’une sœur. Tu avais raison d’attendre.", "when": {"flag": ["song_silent"]}}
+            {"id": "l05", "speaker": "sylve", "text": "Tu avais laissé le silence à sa place. C’était la place d’une sœur. Tu avais raison d’attendre.", "when": {"flag": ["song_silent"]}},
+            {"id": "l06", "speaker": "hedra", "text": "Pas un mot hors de cette cour. Pas encore. Une phrase pareille, on ne la lâche pas sur un quai sans prévenir."}
           ]
         },
         {
@@ -80,7 +81,9 @@
           "scene_moment": "Crépuscule",
           "dialogue": [
             {"id": "l01", "speaker": "ysmee", "text": "Je suis née en bas. On m’a fait remonter à neuf ans, pour vous rappeler la promesse. J’ai frappé à toutes les portes."},
-            {"id": "l02", "speaker": "ysmee", "text": "On m’a donné un manteau, une école, et on m’a corrigé mon accent. En trente ans, personne n’a demandé d’où il venait."}
+            {"id": "l03", "speaker": "ysmee", "text": "Toi, tu le savais depuis les bouées. « J’avais une mère, en bas. » Ce soir, je le dis aux autres.", "when": {"flag": ["buoy_question"]}},
+            {"id": "l02", "speaker": "ysmee", "text": "On m’a donné un manteau, une école, et on m’a corrigé mon accent. En trente ans, personne n’a demandé d’où il venait."},
+            {"id": "l04", "speaker": "ysmee", "text": "Depuis la fête, on m’écoute. J’aurais pu vous dire ce que veulent dire vos noms. J’ai attendu qu’un enfant d’ici le dise. Lui, on le croit."}
           ],
           "options": [
             {
@@ -108,9 +111,9 @@
       "journal": "side",
       "chapter": "ch5_rewritten_oath",
       "opens_week": 19,
-      "summary": "À la Frontière des Sutures, on ne se bat entre voyageurs que si les deux l’ont voulu. Estocandre y envoie ses élèves apprendre à ne pas poser leur gant.",
+      "summary": "Passé la Frontière des Sutures, les voyageurs se battent entre eux, et l’on y perd ce qu’on porte. Nul n’y entre par surprise : on pose son gant au pied du pont. Estocandre apprend à ses élèves quand ne pas le poser.",
       "fallback": "Estocandre refait la leçon dans la cour du refuge, sans passer la Frontière.",
-      "failure": "Tant que le gant n’est pas posé, personne ne peut t’attaquer.",
+      "failure": "De ce côté du pont, personne ne peut t’attaquer. De l’autre, une défaite coûte ce qu’on porte.",
       "steps": [
         {
           "id": "ondree",
@@ -120,7 +123,8 @@
           "objective": "Recevoir la règle d’Estocandre",
           "dialogue": [
             {"id": "l01", "speaker": "ondree", "text": "Passé la Frontière, des gens se battent entre eux. Pour un filon, pour l’honneur, pour tuer le temps. On y perd ce qu’on porte."},
-            {"id": "l02", "speaker": "ondree", "text": "Une seule règle, et le terrain la fait respecter : tant que tu n’as pas posé ton gant, personne ne peut te toucher."}
+            {"id": "l02", "speaker": "ondree", "text": "Une seule règle, et le pont la fait respecter : on n’entre qu’en posant son gant. Tant qu’il pend à ta ceinture, personne ne peut te toucher."},
+            {"id": "l03", "speaker": "ondree", "text": "Une fois le gant posé, tu as le temps de reprendre ton souffle. Pas davantage. Ce que tu veux garder, laisse-le au coffre avant de venir."}
           ]
         },
         {
@@ -131,8 +135,8 @@
           "count": 2,
           "risk_notice": true,
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Premier duel. Deux gants par terre, dix secondes, une poignée de main. Rendez-vous est pris pour le lendemain."},
-            {"id": "l02", "speaker": "narrator", "text": "Deuxième duel. Un seul gant. L’autre secoue la tête, salue et s’en va. Personne ne se moque."},
+            {"id": "l01", "speaker": "narrator", "text": "Premier duel. Deux gants au pied du pont, dix secondes, une poignée de main. Rendez-vous est pris pour le lendemain."},
+            {"id": "l02", "speaker": "narrator", "text": "Deuxième duel. Un seul gant au pied du pont. L’autre regarde en face, secoue la tête, salue et s’en va. Personne ne se moque."},
             {"id": "l03", "speaker": "ondree", "text": "Tu viens de voir un combat gagné. Le deuxième."}
           ]
         },
@@ -181,7 +185,7 @@
           "npc_id": "ondree",
           "objective": "Rendre le gant",
           "dialogue": [
-            {"id": "l01", "speaker": "ondree", "text": "Propre. Tu ne l’as pas posé de la journée. C’est la seule note que je donne, et tu viens de l’avoir."}
+            {"id": "l01", "speaker": "ondree", "text": "Propre. Tu l’as posé une fois, en sachant pourquoi, et tu l’as repris. C’est la seule note que je donne, et tu viens de l’avoir."}
           ]
         }
       ]
@@ -191,7 +195,7 @@
       "journal": "main",
       "chapter": "ch5_rewritten_oath",
       "opens_week": 20,
-      "summary": "À Ostrelle, le Greffe garde la copie d’origine du serment. Sa porte ne s’ouvre qu’à la phrase entière. Et chaque cité n’en connaît que son mot.",
+      "summary": "À Ostrelle, le Greffe garde la copie d’origine du serment. Sa porte ne s’ouvre qu’à la phrase entière. Et chaque cité n’en porte qu’un mot : son nom.",
       "fallback": "Les huit voix attendent devant la porte, avec un pique-nique.",
       "failure": "Une chute ramène à la halte d’Ostrelle. Les voix réunies ne repartent pas.",
       "steps": [
@@ -251,7 +255,7 @@
           "npc_id": "ysmee",
           "objective": "Choisir qui parlera pour Halmyre",
           "dialogue": [
-            {"id": "l01", "speaker": "ysmee", "text": "J’ai le mot. J’ai trente ans d’attente et une gorge qui se ferme. Ricochel l’a aussi. Lui, il n’a jamais eu honte de le dire."}
+            {"id": "l01", "speaker": "ysmee", "text": "J’ai le mot, et l’accent qu’il lui faut. J’ai trente ans d’attente et une gorge qui se ferme. Ricochel l’a aussi. Lui, il n’a jamais eu honte de le dire."}
           ],
           "options": [
             {
@@ -368,9 +372,9 @@
       "journal": "main",
       "chapter": "ch5_rewritten_oath",
       "opens_week": 21,
-      "summary": "Derrière la porte, quelqu’un recopie le serment chaque nuit depuis six cents ans. Chaque nuit, il lui manque un mot de plus.",
-      "group_target": 2,
-      "fallback": "Le Greffe se parcourt seul, avec l’aide de Matinille. Les copies lues restent ouvertes.",
+      "summary": "Derrière la porte, quelqu’un recopie tous les serments du Greffe, chaque nuit, depuis six cents ans. Chaque nuit, quelque part dans ses pages, il manque un mot de plus.",
+      "group_target": 3,
+      "fallback": "Après deux chutes, Matinille entre avec toi. Les copies lues restent ouvertes.",
       "failure": "Une chute ramène à la porte. Le Greffier attend. Il a l’habitude.",
       "steps": [
         {
@@ -381,7 +385,8 @@
           "objective": "Entrer dans le Greffe",
           "risk_notice": true,
           "dialogue": [
-            {"id": "l01", "speaker": "zelie", "text": "Six cents ans de papier. Et pas un grain de poussière. Il y a quelqu’un qui travaille ici, et il est très soigneux."}
+            {"id": "l01", "speaker": "zelie", "text": "Huit cents ans de papier. Et pas un grain de poussière. Il y a quelqu’un qui travaille ici, et il est très soigneux."},
+            {"id": "l02", "speaker": "zelie", "text": "Huit voix ont dit la phrase. Aucune ne la répète avant qu’Oréa ait choisi ce qu’on en fait. C’est elle qui l’a retrouvée. J’ai noté l’heure."}
           ]
         },
         {
@@ -392,7 +397,7 @@
           "count": 3,
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "L’an sept cent : « Attends. Tenir la porte. » Quatre mots. Cela ressemble à un ordre."},
-            {"id": "l02", "speaker": "narrator", "text": "L’an trois cent : « Attends. Nous descendrons tenir la porte. » Il manque « sœur ». Il manque « à son tour ». Le papier a été gratté avec douceur."},
+            {"id": "l02", "speaker": "narrator", "text": "L’an trois cent : « Attends. Nous descendrons tenir la porte. » Plus de « sœur ». Plus de « chacune à son tour ». Plus de « avec toi ». Le papier a été gratté avec douceur."},
             {"id": "l03", "speaker": "narrator", "text": "L’an un. Huit écritures différentes. Et, tout en bas, une neuvième, d’enfant : « Dépêchez-vous. »"}
           ]
         },
@@ -491,8 +496,10 @@
           "objective": "Fouiller le poste de l’éclusier",
           "risk_notice": true,
           "dialogue": [
+            {"id": "l03", "speaker": "narrator", "text": "Le poste de l’éclusier est sous l’eau. Quelqu’un a repêché son registre et l’a mis à sécher sur un toit.", "when": {"outcome": ["district_flooded"]}},
             {"id": "l01", "speaker": "narrator", "text": "Le registre s’arrête la nuit de la fête. « Entendu treize coups. Suis allé fermer la grande porte. » La ligne d’après est vide."},
-            {"id": "l02", "speaker": "narrator", "text": "La grande porte est fermée. Le verrou est poussé, à fond. Il y a encore la trace de sa paume."}
+            {"id": "l02", "speaker": "narrator", "text": "La grande porte est fermée. Le verrou est poussé, à fond. Il y a encore la trace de sa paume.", "when": {"outcome": ["district_saved", "district_moved", "district_deep_port"]}},
+            {"id": "l04", "speaker": "narrator", "text": "À marée basse, on voit la grande porte d’en haut. Elle est fermée. Le verrou est poussé, à fond.", "when": {"outcome": ["district_flooded"]}}
           ]
         },
         {
@@ -746,7 +753,9 @@
           "objective": "Parler à Fermoirel devant les bidons",
           "risk_notice": true,
           "dialogue": [
-            {"id": "l01", "speaker": "severin", "text": "Mon frère a trouvé la phrase avant vous, il y a sept ans. Dans un livre mal fermé. Il a lu « nous descendrons ». Il est descendu."},
+            {"id": "l03", "speaker": "narrator", "text": "Trente bidons alignés devant la porte. Derrière, une plume gratte : le Greffier recopie des noms. Il n’a pas levé la tête.", "when": {"flag": ["clerk_names"]}},
+            {"id": "l04", "speaker": "narrator", "text": "Trente bidons alignés devant la porte. Derrière, le Greffier range ses plumes par taille, les mains vides. Il n’a pas levé la tête.", "when": {"flag": ["clerk_stopped"]}},
+            {"id": "l01", "speaker": "severin", "text": "Mon frère a trouvé la phrase avant vous, il y a sept ans. Dans un livre mal fermé, chez les Gardiens. Il a lu « nous descendrons ». Il est descendu."},
             {"id": "l02", "speaker": "severin", "text": "Seul, avec une corde et des bottes neuves. Il avait dix-sept ans. Alors ne me parlez pas de vérité. Je sais combien elle pèse."}
           ]
         },
@@ -797,7 +806,7 @@
           "npc_id": "caspar",
           "objective": "Lire la facture avec Quittebert",
           "dialogue": [
-            {"id": "l01", "speaker": "caspar", "text": "Quarante mille gardes. Deux cent mille nuits. Au tarif de Seuillan, qui est le plus bas du port. J’ai été honnête."},
+            {"id": "l01", "speaker": "caspar", "text": "Quarante mille gardes. Près de trois cent mille nuits. Au tarif de Seuillan, qui est le plus bas du port. J’ai été honnête."},
             {"id": "l02", "speaker": "caspar", "text": "Ysonée veut qu’on pleure ensemble. Très bien. Après. D’abord, on règle."}
           ]
         },
@@ -885,7 +894,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "On cherche la nervure pour poser le premier mur. Il n’y en a pas. Il n’y a que de la terre. On pose quand même."},
             {"id": "l02", "speaker": "narrator", "text": "Le mur est droit. Personne n’y croit. On appelle Dimancelle, qui hausse les épaules : « Bah oui. C’est un mur. »"},
-            {"id": "l03", "speaker": "narrator", "text": "Au premier repas, trois Bâtisseurs ont le mal de mer. Le sol ne bouge pas, et cela leur retourne l’estomac."}
+            {"id": "l03", "speaker": "narrator", "text": "Au premier repas, trois Bâtisseurs ont le mal de mer. Le sol ne respire pas, et cela leur retourne l’estomac."}
           ]
         },
         {
@@ -897,7 +906,7 @@
           "scene_moment": "Nuit",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Personne ne dort. Il manque quelque chose. Vers trois heures, Posaterre se lève et balance un berceau vide, du bout du pied."},
-            {"id": "l02", "speaker": "josse", "text": "Il manque son pas. Je me bats depuis dix ans pour qu’on le laisse partir, et je n’arrive pas à dormir sans lui. Ne le répète pas."}
+            {"id": "l02", "speaker": "josse", "text": "Il manque son souffle. Je me bats depuis dix ans pour qu’on le laisse partir, et je n’arrive pas à dormir sans lui. Ne le répète pas."}
           ]
         },
         {
@@ -1010,6 +1019,24 @@
       "chapter": "ch5_rewritten_oath",
       "opens_week": 24,
       "summary": "Les lanternes sont éteintes. La ville a décidé ce qu’elle faisait de la phrase. Ce matin, il faut vivre avec.",
+      "summary_after": [
+        {
+          "text": "La phrase a été lue sur le quai. Trois cents personnes, pas un bruit, puis une question : « Et c’est quand, notre tour ? »",
+          "when": {"outcome": ["oath_public"]}
+        },
+        {
+          "text": "La phrase est dans un tiroir, et Relisène en porte la clé. Toute la ville parle du temps. Elle en parle beaucoup trop.",
+          "when": {"outcome": ["oath_sealed"]}
+        },
+        {
+          "text": "Les lanternes sont descendues vers Halmyre pendant la nuit. Une seule est remontée. Au dos, on avait écrit : « Reçu. »",
+          "when": {"outcome": ["oath_sent"]}
+        },
+        {
+          "text": "Une moitié de phrase s’est échappée. Trois versions se vendent au marché. Celle qui parle d’amour se vend le mieux.",
+          "when": {"outcome": ["oath_leaked"]}
+        }
+      ],
       "requires_choice": ["lantern_reading"],
       "fallback": "Cette matinée se revoit en chronique.",
       "failure": "Aucun échec possible.",
@@ -1025,7 +1052,7 @@
             {"id": "l01", "speaker": "maelys", "text": "On l’a lue. Trois cents personnes, pas un bruit. Puis quelqu’un a demandé : « Et c’est quand, notre tour ? » Je n’ai pas su répondre.", "when": {"outcome": ["oath_public"]}},
             {"id": "l02", "speaker": "maelys", "text": "Elle est dans un tiroir. J’ai la clé autour du cou. Depuis, je me lave les mains sans arrêt. Va voir dehors si ça se voit.", "when": {"outcome": ["oath_sealed"]}},
             {"id": "l03", "speaker": "maelys", "text": "Elles sont descendues toute la nuit, une par une. Au matin, une est remontée. On avait écrit au dos : « Reçu. »", "when": {"outcome": ["oath_sent"]}},
-            {"id": "l04", "speaker": "maelys", "text": "Quelqu’un a copié la moitié d’une lanterne. Ce matin, on vend la promesse au marché. En trois versions. Il y en a une avec des rimes.", "when": {"outcome": ["oath_leaked"]}}
+            {"id": "l04", "speaker": "maelys", "text": "Quelqu’un a copié la moitié des lanternes. Ce matin, on vend la promesse au marché. En trois versions. Il y en a une qui parle d’amour.", "when": {"outcome": ["oath_leaked"]}}
           ]
         },
         {
@@ -1039,7 +1066,7 @@
             {"id": "l02", "speaker": "narrator", "text": "Tout est ouvert, tout est propre. Les gens parlent du temps. Ils en parlent beaucoup trop.", "when": {"outcome": ["oath_sealed"]}},
             {"id": "l03", "speaker": "narrator", "text": "Un pêcheur a vu les lumières couler. Il raconte à qui veut l’entendre que l’on noie nos propres lanternes.", "when": {"outcome": ["oath_sent"]}},
             {"id": "l04", "speaker": "narrator", "text": "« Attends, sueur ! Nous descendrons, chacun son amour, tenir la morte avec toi ! » Le crieur a l’air très ému par son texte.", "when": {"outcome": ["oath_leaked"]}},
-            {"id": "l05", "speaker": "fantin", "text": "Moi, on m’a oublié trois mois. Je peux te dire une chose : ce qui fait mal, ce n’est pas la nouvelle. C’est de l’apprendre le dernier."},
+            {"id": "l05", "speaker": "fantin", "text": "Moi, on m’a oublié des mois. Je peux te dire une chose : ce qui fait mal, ce n’est pas la nouvelle. C’est de l’apprendre le dernier."},
             {"id": "l06", "speaker": "fantin", "text": "Et dimanche, je retourne dîner chez Tessane. Douze couverts. On ne parlera que de ça.", "when": {"flag": ["table_open"]}}
           ]
         },
@@ -1051,6 +1078,7 @@
           "scene_moment": "Crépuscule",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Ce soir, tout le quai écoute, debout. Au treizième coup, trois cents pieds répondent, tous ensemble.", "when": {"outcome": ["oath_public"]}},
+            {"id": "l05", "speaker": "narrator", "text": "Au premier rang, une petite remue les lèvres à chaque coup. Au treizième, elle a fini sa phrase. Elle regarde la mer, très étonnée.", "when": {"outcome": ["oath_public"]}},
             {"id": "l02", "speaker": "narrator", "text": "Treize coups. Les passants accélèrent un peu. Personne ne se regarde.", "when": {"outcome": ["oath_sealed"]}},
             {"id": "l03", "speaker": "narrator", "text": "Onze coups. Un silence. Puis deux, tout légers, comme on toque chez un voisin.", "when": {"outcome": ["oath_sent"]}},
             {"id": "l04", "speaker": "narrator", "text": "Treize coups. Au bout du quai, quelqu’un crie la mauvaise version. En dessous, il y a comme un rire.", "when": {"outcome": ["oath_leaked"]}}
@@ -1061,14 +1089,14 @@
           "kind": "choice",
           "zone_id": "orea_quay",
           "npc_id": "maelys",
-          "objective": "Décider quoi faire de cette matinée",
+          "objective": "Décider quoi donner à faire à la ville",
           "dialogue": [
             {"id": "l01", "speaker": "maelys", "text": "Une ville entière qui a quelque chose sur le cœur. Il faut lui donner quelque chose à faire de ses mains. Quoi ?"}
           ],
           "options": [
             {
               "id": "invite_council",
-              "label": "Mettre une grande table sur le quai, et répondre aux questions",
+              "label": "Mettre une grande table sur le quai, et écouter toutes les questions",
               "sets": ["morning_council"],
               "reply": [
                 {"id": "r01", "speaker": "maelys", "text": "Toutes les questions ? Même celles de Toisefond ? … Bon. J’apporte la patience, tu apportes les chaises."}
@@ -1084,7 +1112,7 @@
             },
             {
               "id": "hold_trade",
-              "label": "Ouvrir le marché, et envoyer du pain en bas",
+              "label": "Rallumer les fours, et envoyer du pain en bas",
               "sets": ["morning_trade"],
               "reply": [
                 {"id": "r01", "speaker": "maelys", "text": "Du pain. Avant les discours. Écuelline va pleurer dans la pâte, il sera trop salé, et ce sera très bien."}
@@ -1114,18 +1142,17 @@
             {"id": "l01", "speaker": "orsane", "text": "Elle a refait toutes mes cartes en une semaine. Elles étaient justes. Maintenant, elles sont lisibles. C’est très vexant."},
             {"id": "l02", "speaker": "lisane", "text": "On nous a présentées, il paraît. Depuis, on se dispute sur tout. Je n’ai jamais été aussi reposée.", "when": {"flag": ["cup_introduced"]}},
             {"id": "l03", "speaker": "lisane", "text": "Tu avais posé une tasse sur une table, sans rien dire. C’est le plus long discours qu’on m’ait fait.", "when": {"flag": ["cup_shared"]}},
-            {"id": "l04", "speaker": "brisequille", "text": "Une nacre par barque, on frappe avant de plonger. J’ai peint la règle. Tout le port la respecte. Même moi, une fois sur deux.", "when": {"flag": ["pearl_shared"]}},
+            {"id": "l04", "speaker": "brisequille", "text": "Trois nacres par barque, on frappe avant de plonger. J’ai peint la règle. Tout le port la respecte. Même moi, une fois sur deux.", "when": {"flag": ["pearl_shared"]}},
             {"id": "l05", "speaker": "brisequille", "text": "On avait dit qu’on ne dirait rien. Je n’ai rien dit. J’ai seulement beaucoup regardé la mer en soupirant.", "when": {"flag": ["pearl_secret"]}}
           ]
         },
         {
           "id": "rule",
           "kind": "observe",
-          "zone_id": "halmyre_roofs",
+          "zone_id": "orea_quay",
           "objective": "Observer les toits découverts par la marée",
-          "risk_notice": true,
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Des tuiles, des cheminées, une girouette en forme de {titan}. Sous chaque nacre, trois coups, une pause. Elles battent toutes ensemble."},
+            {"id": "l01", "speaker": "narrator", "text": "Des tuiles, des cheminées, une girouette en forme de {titan}. Sous chaque nacre, treize coups, une pause. Elles battent toutes ensemble."},
             {"id": "l02", "speaker": "lisane", "text": "On prend celles qui se décrochent sans tirer. Si elle résiste, c’est qu’elle tient quelque chose. On la laisse."}
           ]
         },
@@ -1136,7 +1163,7 @@
           "npc_id": "orsane",
           "objective": "Choisir où récolter",
           "dialogue": [
-            {"id": "l01", "speaker": "orsane", "text": "Sur les toits, d’autres équipes viennent aussi, et certaines ont posé leur gant. Depuis le bateau, c’est plus long, mais personne ne te fera d’ennuis."}
+            {"id": "l01", "speaker": "orsane", "text": "Sur les toits, on ne monte qu’en posant son gant, et les autres équipes ont posé le leur. Depuis le bateau, c’est plus long, mais personne ne te fera d’ennuis."}
           ],
           "options": [
             {
@@ -1152,7 +1179,7 @@
               "label": "Sur les toits, au milieu des autres équipes",
               "sets": ["hunt_roofs"],
               "reply": [
-                {"id": "r01", "speaker": "orsane", "text": "Garde ton gant à la ceinture, et personne n’a le droit de te toucher. Si tu le poses, c’est toi qui l’as voulu."}
+                {"id": "r01", "speaker": "orsane", "text": "Alors pose ton gant sur le plat-bord. Là-haut, ce que tu portes est à qui te le prend. Ne monte qu’avec ce que tu peux perdre."}
               ]
             }
           ]
@@ -1191,7 +1218,7 @@
           "npc_id": "orsane",
           "objective": "Rentrer avant que la mer ne remonte",
           "dialogue": [
-            {"id": "l01", "speaker": "orsane", "text": "Trois. On en laisse trente. C’est comme ça qu’il y en aura l’an prochain. … Non. C’est vrai. L’an prochain, la porte sera fermée."},
+            {"id": "l01", "speaker": "orsane", "text": "Trois. On en laisse trente. C’est comme ça qu’il y en aura l’an prochain. … Non. C’est vrai. L’an prochain, la porte n’hésitera plus."},
             {"id": "l02", "speaker": "lisane", "text": "Alors c’est maintenant ou jamais. Garde-les bien. On n’en reverra pas."}
           ]
         }
@@ -1239,7 +1266,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "« Départ : le lendemain de la fête des marées. » C’est ton écriture."},
             {"id": "l02", "speaker": "mahe", "text": "On devait partir le lendemain, toi et moi. Trois ans que tu repoussais. Et regarde-moi cette carte. Tu es en train de le faire, notre voyage."},
-            {"id": "l03", "speaker": "mahe", "text": "Tessane, Ostrelle. Tu l’as commencé dans l’ordre. Sans moi. Tu ne m’attends même pas."}
+            {"id": "l03", "speaker": "mahe", "text": "Ostrelle, Tessane. Les deux premières épingles. Tu l’as commencé sans moi. Tu ne m’attends même pas."}
           ]
         },
         {
@@ -1313,7 +1340,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Huit cents anneaux, minces comme des cheveux. Elle n’a pas manqué une seule année."},
             {"id": "l02", "speaker": "narrator", "text": "Tout au bord, le dernier est rugueux. C’est la chaîne, depuis la fête. Il y a comme des plis de douleur."},
-            {"id": "l03", "speaker": "narrator", "text": "Au centre, l’anneau épais. Elle n’a pas grandi, cette année-là. Elle est restée debout, immobile, au même endroit."}
+            {"id": "l03", "speaker": "narrator", "text": "Au centre, l’anneau épais. Après lui, elle n’a plus jamais grandi. Cette année-là, elle est restée debout, immobile, au même endroit."}
           ]
         },
         {
@@ -1363,7 +1390,7 @@
       "chapter": "ch5_rewritten_oath",
       "opens_week": 26,
       "summary": "Cindre s’arrête au Môle depuis toujours, sans rien demander. Cette nuit, elle s’est appuyée contre notre jetée. Son {titan} respire mal, et toute la ville a appris à ne plus l’entendre.",
-      "fallback": "L’expédition attend tout le monde. Les retardataires partent avec Tardemain.",
+      "fallback": "L’expédition attend tout le monde. Les retardataires partent à la marée suivante.",
       "failure": "Une chute ramène au bout de la jetée, avec tout son bagage.",
       "steps": [
         {
@@ -1385,7 +1412,7 @@
           "objective": "Écouter Enclumine Trempelame",
           "dialogue": [
             {"id": "l01", "speaker": "brune", "text": "Cindre a besoin… Non. Cindre propose… Non plus. Bon. Je vais le dire mal : venez."},
-            {"id": "l02", "speaker": "brune", "text": "Chez nous, on ne demande pas. On attend son tour. C’est notre mot, il paraît : « à son tour ». Je crois que c’est le nôtre, maintenant."}
+            {"id": "l02", "speaker": "brune", "text": "Chez nous, on ne demande pas. On attend son tour. C’est notre mot, il paraît : « à son tour ». Je crois que le nôtre est venu."}
           ]
         },
         {
@@ -1442,7 +1469,8 @@
           "npc_id": "brune",
           "objective": "Passer sur Cindre",
           "dialogue": [
-            {"id": "l01", "speaker": "brune", "text": "Attention à la marche, il a un hoquet. … Voilà. Bienvenue. Ne touchez à rien de rouge. Tout est rouge."}
+            {"id": "l01", "speaker": "brune", "text": "Attention à la marche, il a un hoquet. … Voilà. Bienvenue. Ne touchez à rien de rouge. Tout est rouge."},
+            {"id": "l02", "speaker": "mahe", "text": "Deux secondes. … Voilà. J’ai touché. C’est chaud."}
           ]
         }
       ]
@@ -1465,7 +1493,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "garance", "text": "Une naissance, ça ne se commande pas. Deux bêtes en bonne santé, un enclos au calme, et du temps. Surtout du temps."},
             {"id": "l02", "speaker": "garance", "text": "C’est à cause de ton panneau, « Ouvert aux amis ». Le voisin l’a pris pour lui. Il a apporté son foin.", "when": {"flag": ["pen_shared"]}},
-            {"id": "l03", "speaker": "garance", "text": "Ton nom est écrit sur le panneau, en grand. Le voisin s’est assis dessous et n’a plus bougé. Il attend que tu lises.", "when": {"flag": ["pen_alone"]}}
+            {"id": "l03", "speaker": "garance", "text": "Ton nom est écrit sur le panneau, en grand. Le voisin s’est assis dessous et n’a plus bougé. Il attend que tu l’invites.", "when": {"flag": ["pen_alone"]}}
           ]
         },
         {

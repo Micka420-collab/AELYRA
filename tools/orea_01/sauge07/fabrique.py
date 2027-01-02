@@ -17,15 +17,18 @@ import numpy as np
 
 import atelier
 import controle
+import corps
 import maison
 import peint
+import plan
 import textures
 from toile import tourne
 
 GENRES = {n: m["genre"] for n, m in atelier.TABLE["matieres"].items()}
 VERRE = ("verre", "fumee")
 # Feux et lampes : ancre -> (candelas, portée en cm, rayon en cm, ombre portée, teinte linéaire)
-FEUX = {"feu": (34, 620, 16, True, (1., .40, .13)), "flamme": (7, 330, 2, False, (1., .46, .16)), "couronne": (26, 620, 30, True, (1., .47, .17))}
+FEUX = {"feu": (30, 620, 16, True, (1., .46, .18)), "lanterne": (4.2, 330, 4, False, (1., .62, .34)), "bougie": (1.7, 240, 4, False, (1., .60, .31)), "couronne": (19, 620, 30, True, (1., .64, .37)),
+        "jour": (2.4, 430, 42, False, (.56, .74, 1.))}
 
 
 def empreinte(chemin):
@@ -33,21 +36,33 @@ def empreinte(chemin):
 
 
 def lumieres(poses):
-    """Une lumière par flamme posée ; les huit bougies du lustre n'en font qu'une."""
+    """Une lumière par flamme posée ; les huit bougies du lustre n'en font qu'une.
+
+    `vers` : la bougie posée sur la tablette d'une croisée n'éclaire que la pièce. Sans cela, elle traversait la vitre et brûlait les fleurs du dehors."""
     out = []
     for nom, x, y, z, a, groupe in poses:
         t = maison.toile(nom)
         R, place = tourne((0, 0, 1), radians(a)), np.array([x, y, z])
         bougies = [p for k, (p, _) in t.ancres.items() if k.startswith("flamme_")]
-        sources = [("feu" if k == "feu" else "flamme", p) for k, (p, _) in t.ancres.items() if k in ("feu", "flamme")]
+        petite = "lanterne" if "anterne" in nom else "bougie"
+        sources = [("feu" if k == "feu" else petite, p) for k, (p, _) in t.ancres.items() if k in ("feu", "flamme")]
         if len(bougies) > 3:
             sources.append(("couronne", np.mean(bougies, 0) + np.array([0, 0, .10])))
         elif bougies:
-            sources.append(("flamme", np.mean(bougies, 0)))
+            sources.append((petite, np.mean(bougies, 0)))
         for genre, p in sources:
             cd, portee, rayon, ombre, teinte = FEUX[genre]
-            out.append({"nom": f"{nom}_{len(out)}", "groupe": groupe, "position_m": (R @ np.array(p) + place + np.array([0, 0, .03])).round(4).tolist(),
+            ou = R @ np.array(p) + place + np.array([0, 0, .03])
+            out.append({"nom": f"{nom}_{len(out)}", "groupe": groupe, "position_m": ou.round(4).tolist(),
                         "candelas": cd, "portee_cm": portee, "rayon_cm": rayon, "ombre": ombre, "teinte": list(teinte)})
+            if genre == "bougie" and -.14 < ou[1] < .10:
+                out[-1]["vers"] = [0, 1, 0]
+    # Le ciel, ou la lune, entre par chaque croisée : une nappe froide et faible, tournée vers la pièce. Elle répond à l'orange des feux.
+    cd, portee, rayon, ombre, teinte = FEUX["jour"]
+    for mur, c, (l, bas, haut) in [(m, c, corps.BAIE) for m, c in corps.BAIES] + [(m, c, corps.FENESTRON) for m, c in corps.FENESTRONS]:
+        n, k = np.asarray(mur.n, float), l * (haut - bas) / 2.2
+        out.append({"nom": f"Jour_{len(out)}", "groupe": "Bati", "position_m": np.asarray(mur(c, (bas + haut) / 2, -corps.E - .10)).round(4).tolist(),
+                    "candelas": round(cd * k, 2), "portee_cm": portee, "rayon_cm": rayon, "ombre": ombre, "teinte": list(teinte), "vers": (-n).round(6).tolist()})
     return out
 
 
@@ -59,7 +74,8 @@ def main(sortie, choix=()):
     fbx, tex = sortie / "FBX", sortie / "Textures"
     fbx.mkdir(parents=True, exist_ok=True)
     textures.assure(tex)
-    if not all((tex / f"T_Sauge07_{n}_ORM.png").exists() for n in atelier.TABLE["peints"]):
+    dessines = [f"{n}_ORM" for n in atelier.TABLE["peints"]] + ["patine_Usure"] + [f"{n}_Menu" for n in atelier.TABLE["menus"]]
+    if not peint.a_jour(tex) or not all((tex / f"T_Sauge07_{n}.png").exists() for n in dessines):
         peint.peins(tex)
     fixes = [(n, 0, 0, 0, 0, "Bati") for l in maison.FIXES.values() for n in l] + [(n, 0, 0, 0, 0, "Mezzanine") for l in maison.ETAGE.values() for n in l]
     poses = fixes + [tuple(p) for p in maison.POSES]
@@ -70,14 +86,14 @@ def main(sortie, choix=()):
     M = atelier.Matieres(tex)
     # L'ombre de contact du bâti se lit sur la maison montée ; celle des meubles, sur la pièce seule.
     monte = [n for n in noms if n in {f[0] for f in fixes}]
-    ombre = dict(zip(monte, atelier.ombres([(maison.toile(n), np.eye(3), (0, 0, 0)) for n in monte], .06))) if monte else {}
-    kit = {"modeles": {}, "poses": [list(p) for p in poses], "lumieres": lumieres(maison.POSES), "ancres": {}}
+    ombre = dict(zip(monte, atelier.ombres([(maison.toile(n).dos_a_dos(), np.eye(3), (0, 0, 0)) for n in monte], .06))) if monte else {}
+    kit = {"modeles": {}, "poses": [list(p) for p in poses], "lumieres": lumieres(maison.POSES), "ancres": {}, "marche": plan.parcours(plan.boites())}
     for nom in noms:
         t = maison.toile(nom)
         d = controle.verifie(t, flotte=False)
         if d:
             raise SystemExit(nom + " : " + " ; ".join(d))
-        souffle(t)
+        souffle(t.dos_a_dos())
         o = ombre.get(nom)
         if o is None:
             P = t.tout()[0]
@@ -91,6 +107,8 @@ def main(sortie, choix=()):
             m.epure()
             m.creux = t.creux if (suffixe == "" or plein is None) else []
             ob = atelier.objet(m, M, ombre=om)
+            if len(ob.data.polygons) != sum(map(len, m.F)):
+                raise RuntimeError(f"{m.nom} : Blender a jeté {sum(map(len, m.F)) - len(ob.data.polygons)} faces")
             slots = [x.name.removeprefix("M_Sauge07_") for x in ob.data.materials]
             f = atelier.exporte(ob, m, fbx)
             P = m.tout()[0]

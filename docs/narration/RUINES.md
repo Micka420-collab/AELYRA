@@ -151,14 +151,14 @@ Titre pour qui remplit tout le carnet : « Le quarante et unième jour ».
 
 - **Lieu** : Vannes-Basses, niveau 6 `ruin_sluices_02`
 - **Stèle** : Jour 20. Au lavoir, plus personne ne parle de repartir. On parle d’en bas. On se demande ce qu’ils mangent, et s’ils ont froid aux pieds.
-- **Au cœur** : Sous la pierre à laver, une liste de pointures, de la plus petite à la plus grande. En tête : « Pour en bas. On ne sait pas. On tricote tout. »
+- **Au cœur** : Gravée au fronton du lavoir, une liste de pointures, de la plus petite à la plus grande. En tête : « Pour en bas. On ne sait pas. On tricote tout. »
 - **Ce qu’en dit Perluise** : Une liste de pointures, sans un nom. C’est le seul registre de la ville que je n’ai pas osé corriger.
 
 ## Jour 21 : Écluse mère
 
 - **Lieu** : Vannes-Basses, niveau 6 `ruin_sluices_01`
 - **Stèle** : Jour 21. On a descendu une corde par la grande vanne. Elle est remontée avec un nœud en plus. Un nœud en escargot. C’est notre père qui l’a inventé.
-- **Au cœur** : Sur la vanne, le sillon de la corde. À côté, quelqu’un a gravé le nœud, étape par étape, pour être sûr de ne jamais l’oublier.
+- **Au cœur** : Tout en haut de la vanne, le sillon de la corde. À côté, quelqu’un a gravé le nœud, étape par étape, pour être sûr de ne jamais l’oublier.
 - **Ce qu’en dit Digueval** : Ce nœud n’est pas au règlement. J’ai voulu le défaire, pour voir. J’ai fini par ajouter un article.
 - **Seulement avec Arpemonde** : C’est le nœud d’Arpemonde, celui dont personne ne sait plus rien. Il dit deux choses à la fois : « Je suis là », et « Ne tire pas ».
 
@@ -223,7 +223,7 @@ Titre pour qui remplit tout le carnet : « Le quarante et unième jour ».
 ## Jour 30 : Paupière de Pierre
 
 - **Lieu** : Observatoire d’Oréa, niveau 1 `ruin_observatory_01`
-- **Stèle** : Jour 30. Plus de grain. Un veilleur répète un signal que je ne connais pas. Je lui ai demandé si c’était vrai. Il a dit : « Pas encore. »
+- **Stèle** : Jour 30. Plus de grain. Un veilleur s’exerce à annoncer une bonne nouvelle. Je lui ai demandé si elle était vraie. Il a dit : « Pas encore. »
 - **Au cœur** : La paupière se soulève à deux mains. Dessous, un miroir de cuivre, poli d’un seul côté : celui qui regarde vers le bas.
 - **Ce qu’en dit Désastride** : Les nuits de grand vent, les vieux volets battent tout seuls. Toujours la même phrase. Un veilleur l’a tant répétée que le bois s’en souvient.
 
@@ -275,7 +275,7 @@ Titre pour qui remplit tout le carnet : « Le quarante et unième jour ».
 ## Les jours rendus par « Le sac derrière la porte »
 
 - Jour 36. J’ai raconté la bulle. La capitaine m’a crue. Elle a demandé, tout haut, qui voulait descendre. J’ai gravé mon nom la première.
-- Jour 37. Cent quarante noms. Le vieux Partancel a signé deux fois, pour être sûr.
+- Jour 37. Cent quarante noms. Le vieux Partancel a voulu signer deux fois, pour être sûr.
 - Jour 38. Neuf cents. On prépare des sacs. Une corde, une bougie, des chaussettes. Deux tartines : une pour soi, une pour la personne qu’on relève.
 - Jour 39. Il n’y a plus de pain, sauf dans les sacs. Personne n’y a touché. Même les petits.
 - Jour 40. Mille neuf cent quatre-vingt-dix-neuf noms. On descend à l’aube. Il ne manque que la capitaine. Elle nous regarde dormir.

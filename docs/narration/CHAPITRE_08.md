@@ -10,25 +10,26 @@ Huit cités, une porte, une année à raconter. La voile remonte, avec treize la
 
 ### Les étoiles qui ne bougent pas
 
-Dans le ciel d’Oréa, huit étoiles ne se lèvent pas, ne se couchent pas et n’éclairent plus. Désastride les étudie depuis trente ans. Puis des gens de Halmyre sont montés prendre l’air. Ils ont levé la tête, et ils les ont appelées par leur nom.
+Dans le ciel d’Oréa, huit étoiles ne se lèvent pas, ne se couchent pas et n’éclairent plus. Désastride les étudie depuis trente ans. Puis des gens de Halmyre ont passé leur première nuit en haut. Ils ont levé la tête, et ils les ont appelées par leur nom.
 
 - **Donnée par** : Désastride, Observatoire d’Oréa, dès la semaine 40
 - **Conditions** : niveau 18, quête précédente : La première garde
 - **Récompenses** : 86 or, Éclat d’Écho, Fil de Mémoire
 - **Secours** : Désastride observe toutes les nuits. Le ciel se rallume une deuxième fois pour qui arrive après.
 - **En cas d’échec** : Une chute ramène à l’Observatoire. Les balises rallumées le restent.
-- **Le journal se réécrit ensuite** : Les étoiles mortes sont huit balises, une par cité. Elles servaient à se retrouver dans le noir, et à se dire bonsoir. Sept se sont rallumées. Celle d’Oréa résiste.
+- **Le journal se réécrit ensuite** : Les étoiles mortes sont huit balises, une par cité. Elles servaient à se retrouver dans le noir, et à se dire bonsoir. Ce soir-là, sept se sont rallumées. Celle d’Oréa a résisté.
 
 **1. Retrouver Désastride à sa lunette**
 
 - **Désastride** : Huit étoiles immobiles et éteintes. J’ai écrit onze livres dessus. Onze. Et depuis ce matin, je sais qu’ils sont tous faux.
+- **Désastride** : Immobiles, tant qu’on marchait du même pas. Depuis l’arrêt, quatre d’entre elles tournent. J’ai noté : « dérive de la lunette ». C’était nous, la dérive.
 - **Désastride** *(après « À Désastride, pour sa lunette »)* : J’avais monté ta vitre de Cindre sur ma lunette. La bulle fait voir un peu à côté. Et à côté, c’est évident : ce sont des lampes.
 - **Désastride** *(après « Devant la porte »)* : Tu as tenu la première garde, devant la porte. Alors tu sais ce que vaut une petite lumière, vers trois heures du matin.
 - **Désastride** *(après « Sur le quai, à ne laisser aucune place vide »)* : Tu as tenu la liste toute une nuit, pour qu’il n’y ait pas de trou. J’ai une liste, moi aussi. Huit lignes. Que des trous.
 
 **2. Écouter Bercelaine lire le ciel**
 
-- **Bercelaine** : Oh, vous les avez gardées ! Là, c’est la lampe d’Ostrelle. Là, Cindre. Et celle-ci, c’est la vôtre. Elle est éteinte. Vous êtes brouillés avec tout le monde ?
+- **Bercelaine** : Oh, vous les avez gardées ! Là, c’est la lampe d’Ostrelle. Là, Cindre. Et celle-ci, c’est la vôtre. Toutes éteintes. Vous êtes brouillés avec tout le monde ?
 - *Récit* : Chaque cité avait planté une balise sur le dos de son Titan. Pour se retrouver dans le noir. Pour se dire bonsoir.
 
 **3. Lire les réponses des autres cités** (× 5)
@@ -37,7 +38,7 @@ Dans le ciel d’Oréa, huit étoiles ne se lèvent pas, ne se couchent pas et n
 - *Récit* : Cindre : « C’était donc ça. On l’avait prise pour une cheminée. Elle n’a jamais voulu tirer. »
 - *Récit* : Tessane : « Elle est au milieu de la table depuis toujours. On posait le sel dessus. »
 - *Récit* : Iléane s’en servait pour caler une porte. Aumelin s’en servait de banc, pour deux.
-- *Récit* : Vesperine : « La nôtre ? Elle est allumée. On l’allume tous les soirs. Personne ne nous a dit que la vitre était sale. »
+- *Récit* : Vesperine : « L’éteindre ? On n’a jamais su lâcher quoi que ce soit. On l’allume tous les soirs. Personne ne nous a dit que la vitre était sale. »
 
 **4. Choisir le premier message**
 
@@ -103,7 +104,7 @@ Chaque fois qu’on allume la balise d’Oréa, quelque chose la souffle. Dans l
 
 **6. Attendre la première réponse** (Nuit)
 
-- *Récit* : Une heure de noir. Puis Vesperine, la dernière du cercle, répond la première. Un éclat long, deux brefs. Désastride cherche dans le vieux cahier.
+- *Récit* : Une heure de noir. Puis Vesperine, qui ferme la marche, répond la première. Un éclat long, deux brefs. Désastride cherche dans le vieux cahier.
 - **Désastride** : C’est « bonsoir ». … C’est tout. C’est juste « bonsoir ».
 
 ### Huit chaises
@@ -121,11 +122,12 @@ Les huit cités vont s’asseoir ensemble pour la première fois depuis le serme
 
 - **Sermendois** : Le huitième siège était tourné vers le mur. Je l’ai retourné moi-même. Il n’a même pas grincé. C’est ce qui m’a fait le plus de peine.
 - **Sermendois** *(après « C’est son choix. Donne-lui la plume. »)* : Cindre envoie l’ancien garde qui a signé la millième ligne. Il ne sait plus pourquoi il a signé. Il dit qu’il devait avoir une bonne raison.
-- **Sermendois** *(après « Signer à sa place, et lui offrir une chaise »)* : Au registre de Cindre, la millième ligne est la tienne. Je raconte ton souvenir à qui le demande. On me le demande souvent.
+- **Sermendois** *(après « Signer à sa place, et lui offrir une chaise »)* : Au registre de Cindre, la millième ligne est la tienne. Ton souvenir, je le garde au chaud. Tu me le redemandes quand tu veux. Je ne l’embellis presque pas.
 
 **2. Accueillir les envoyés** (× 5)
 
 - *Récit* : Iléane envoie son portier, qui vérifie les gonds. Aumelin envoie deux personnes, qui se tiennent la main et demandent une seule chaise.
+- *Récit* : Ostrelle arrive à l’heure. Tessane apporte sa vaisselle. Vesperine tient la porte à tout le monde. Cindre pose une marmite au milieu de la table.
 - **Tasselise** *(après « La boire, avant qu’elle ne refroidisse »)* : Vous aviez bu la tasse de trop, un matin. Alors maintenant, on en pose deux de trop. On ne sait jamais. Vous aviez l’air d’avoir soif.
 - **Soucoupin** *(après « La laisser pleine, pour quelqu’un »)* : Vous aviez laissé une tasse pleine, pour quelqu’un. On la refait tous les matins. Elle est encore chaude. Tasselise l’a apportée.
 - **Matinille** *(après « Le rouvrir, avec Rappeloin pour annoncer les passages »)* : Je viens à pied, par le pont. Il y avait un pont ! Trois cents ans qu’on fait le détour, et un monsieur a crié mon nom à l’arrivée.
@@ -181,6 +183,7 @@ Chaque soir, les huit cités se disent bonsoir. Ce soir, Désastride a compté l
 - **Désastride** *(après « T’asseoir, et attendre qu’il revienne »)* : Ton lynx était revenu les pattes trempées d’eau de mer. Il était allé voir de près. Les chats ne préviennent jamais.
 - **Désastride** *(après « Celui qui ne change jamais »)* : Le deuxième signal, celui qui hésitait, celui qu’on n’a pas consigné ? C’était elle. J’ai barré « poussière » dans onze livres.
 - **Désastride** *(après « Celui qui hésite »)* : Le signal qui hésitait. Tu lui avais donné ma dernière page. C’était elle. Elle nous parlait depuis le début, et tu l’avais entendue.
+- **Vadrille** *(après « Pardon d’avoir commencé sans toi. » ou après « Alors choisis la prochaine épingle. »)* : Neuf lumières, et je n’ai que huit épingles. Non, je n’en rachète pas. Pas avant de savoir où on la plante.
 
 **2. Traduire ce qu’elle répond**
 
@@ -280,7 +283,7 @@ Depuis qu’on parle à la neuvième lumière, la belle voix ne dort plus. Elle 
 - **Donnée par** : La Dernière Veilleuse, Lisière de la Fracture, dès la semaine 50
 - **Conditions** : niveau 20, quête précédente : Que garde-t-on ?
 - **Récompenses** : 98 or, Éclat d’Écho, Fil de Mémoire
-- **Secours** : La rencontre s’adapte à une seule personne. Les huit cités tiennent le couloir.
+- **Secours** : Marésonée t’accompagne après deux chutes. Les huit cités tiennent le couloir.
 - **En cas d’échec** : Une chute ramène au couloir des veilles. Quelqu’un a gardé ta place, et te la rend.
 - **Le journal se réécrit ensuite** : La belle voix était un coup frappé à une porte, il y a huit cents ans, et resté sans réponse. On lui a répondu. Au bout du couloir, il y a une deuxième porte, et des gens derrière, qui la tiennent fermée.
 
@@ -290,10 +293,10 @@ Depuis qu’on parle à la neuvième lumière, la belle voix ne dort plus. Elle 
 - **Marésonée** *(après « Oréa. » Attends. »)* : Tu lui avais dit : « Attends. » Elle attend. Elle rallume sa lampe toutes les heures, pour qu’on sache qu’elle n’est pas partie.
 - **Marésonée** *(après « Toum ilé. » On arrive. »)* : Tu lui avais dit : « On arrive. » Elle a répondu ce matin : « On a rangé. »
 - **Marésonée** *(après « Pardon. »)* : Tu lui avais dit : « Pardon. » Depuis, sa lampe est posée contre la porte. On voit la lumière passer dessous.
-- **Matinille** *(après « Une année par cité »)* : C’est l’année d’Ostrelle. Quatre mille personnes, en rang, à l’heure. J’ai prévu trois pauses, et un deuxième mur, au cas où.
+- **Matinille** *(après « Une année par cité »)* : C’est l’année d’Ostrelle, alors c’est moi qui range les huit cités. Quatre mille personnes, en rang, à l’heure. J’ai prévu trois pauses, et un deuxième mur.
 - **Tiendebout** *(après « Chaque nuit, une personne de chaque cité »)* : Huit par garde, une personne de chaque ville. Cette nuit, toutes les gardes sont venues d’un coup. Personne ne se connaît, et tout le monde se tutoie.
 - **Vantaume** *(après « La porte était fermée. J’ai vu le verrou. »)* : Un verrou, ça se ferme en deux fois. Tu l’avais vérifié pour moi, à l’écluse. Celui-ci, je vais l’ouvrir pareil. En deux fois.
-- **Vantaume** *(après « Les lampes tiennent toujours. Tous les vingt pas. »)* : J’ai pendu une lampe tous les vingt pas. De l’autre côté du seuil aussi. On retrouve toujours le chemin, avec vingt pas.
+- **Vantaume** *(après « Les lampes tiennent toujours. Tous les vingt pas. »)* : J’ai pendu une lampe tous les vingt pas, jusqu’au seuil. J’en ai gardé pour l’autre côté. On retrouve toujours le chemin, avec vingt pas.
 - **Finijour** *(après « Sonner la fin de la journée »)* : J’ai apporté la cloche. Quand ce sera fini, je sonne. Un coup, et tout le monde rentre manger. Pas avant.
 - **Finijour** *(après « Prendre une lime, finir avec lui, puis sonner »)* : On avait fini mon travail à trois, tu te rappelles ? Là, on est quatre mille. On sera rentrés pour la soupe.
 - **Allumain** *(après « Y graver ton nom » ou après « La garder pour celle qui n’a pas signé »)* : J’ai pris le sac qui était derrière la porte. Cette fois, j’ai demandé la permission. On m’a répondu : « Enfin ! »
@@ -322,6 +325,7 @@ Depuis qu’on parle à la neuvième lumière, la belle voix ne dort plus. Elle 
 - *Récit* : La fente se resserre, jusqu’à n’être plus qu’un trait. Au bout du couloir, il y a une deuxième porte. Fermée. De la lumière passe dessous.
 - *Récit* : Un coup, tout petit, à hauteur d’enfant. Et des souffles, derrière, beaucoup de souffles. Des gens poussent sur cette porte, pour qu’elle ne s’ouvre pas.
 - **Marésonée** : Ils la tiennent. Comme nous. Depuis aussi longtemps que nous. … Contre nous.
+- **La Dernière Veilleuse** : Les grands poussent. Et tout en bas, on frappe quand même, un petit coup. Soixante et un ans que j’entends quelqu’un désobéir, et j’écrivais : « Rien à signaler. »
 - *Récit* : On ne force pas une porte derrière laquelle des gens ont peur. Mais le bois est vieux. On y perce un trou, tout juste assez large pour une lettre.
 
 ### La deuxième voile
@@ -511,7 +515,7 @@ Au-dessus de la Crête des Astres, trois signaux reviennent chaque nuit dans le 
 - **Donnée par** : Désastride, Crête des Astres, dès la semaine 40
 - **Conditions** : niveau 15, quête précédente : Le Premier Pas
 - **Récompenses** : 80 or, Charme des Courants
-- **Secours** : Désastride décrit les trois signaux à qui arrive par temps couvert.
+- **Secours** : Désastride décrit les trois signaux à qui arrive par temps couvert, ou trop tard pour le premier.
 - **En cas d’échec** : Une chute ramène au camp de Désastride.
 
 **1. Rejoindre Désastride sur la crête** (risque annoncé)
@@ -795,7 +799,7 @@ Les Gardiens ont gardé une chaîne pendant huit cents ans. Personne n’a plus 
 **2. Demander des nouvelles des Scellés**
 
 - **Fermoirel** *(après « Prends la garde avec lui. »)* : Je monte la garde avec Allumain. Il parle en dormant. « Ils arrivent, ils arrivent. » Je lui réponds : « Je suis là. » Et il se tait.
-- **Fermoirel** *(après « Lis-leur le livre, ici, à voix haute. Avec lui. »)* : J’ai lu le livre aux petits de Halmyre. Ils connaissaient la fin mieux que moi. Ils ont corrigé ma prononciation.
+- **Fermoirel** *(après « Raconte-leur le livre, ici, à voix haute. Avec lui. »)* : Les petits de Halmyre ont eu tout le livre, à voix haute. Ils connaissaient la fin mieux que moi. Ils ont corrigé ma prononciation.
 - **Fermoirel** : Les Scellés, c’est terminé. Nous étions cinq, et deux dormaient pendant les réunions. Le sceau noir tient une pile de papiers.
 
 **3. Ouvrir les portes de la Galerie** (× 3, risque annoncé)
@@ -876,7 +880,7 @@ Il reste un maillon au cou d’Oréa. Un seul. Il n’est attaché à rien, il n
 
 **4. Décider de ce que deviendra le métal**
 
-- **Mailleroc** : Huit cents ans de cuivre, et plus personne à attacher. J’en fais quoi ? Et ne me dis pas : un souvenir. J’ai déjà le dos.
+- **Mailleroc** : Huit cents ans de cuivre, et plus personne à attacher. J’en fais quoi ? Et ne me dis pas : un souvenir. Comme souvenir, j’ai déjà mon dos.
 - ➤ **Une cloche, pour sonner la fin de la journée**
   - **Mailleroc** : Tous les soirs, à six heures. Et si quelqu’un travaille encore après, il aura affaire à moi. … Même toi. Surtout toi.
 - ➤ **Un banc, sur les hauteurs, face à sa tête**
@@ -950,7 +954,7 @@ Dans la Galerie, une main a laissé sur un mur une trace sans nom. C’est le d�
 - *Récit* : Elle se bat comme on enseigne, une leçon à la fois, sans colère. Il faut être quatre pour tout retenir.
 - *Récit* : Elle met un genou à terre. Sa main cherche le mur, et se pose exactement dans la trace.
 
-**5. Ouvrir le coffret et faire valider l’attribution**
+**5. Ouvrir le coffret de la première garde**
 
 - *Récit* : « Quand j’ai planté la chaîne, une écaille est tombée. Une seule, de l’intérieur. Elle bat encore. Je n’ai jamais osé la lui rendre. »
 - *Récit* : Il n’existe qu’un Cœur. S’il est encore là, il bat au fond du coffret. S’il a déjà trouvé quelqu’un, le velours en garde la forme, et il est tiède.
@@ -961,7 +965,7 @@ Dans la Galerie, une main a laissé sur un mur une trace sans nom. C’est le d�
 
 ### Le deuxième clou
 
-Dans la grande salle, un seul clou sert, sur cent. Gîtelain a retrouvé la liste de l’ancienne guilde : neuf noms, et une dixième ligne laissée libre. Le neuvième nom lui dit quelque chose.
+Dans la grande salle, un seul clou sert, sur cent. Gîtelain a ressorti la liste de l’ancienne guilde : neuf noms, et une dixième ligne laissée libre. Depuis peu, sous la dixième, une vieille encre remonte.
 
 - **Donnée par** : Gîtelain, Refuge des Nervures, dès la semaine 47
 - **Conditions** : niveau 19, quête précédente : La maison des victoires, Il attend quelqu’un
@@ -973,7 +977,7 @@ Dans la grande salle, un seul clou sert, sur cent. Gîtelain a retrouvé la list
 
 - **Gîtelain** *(après « La corne : une victoire »)* : On n’a toujours que la corne au mur. Ça impressionne. Les gens entrent, ils saluent, ils ressortent. Personne ne s’assoit.
 - **Gîtelain** *(après « La chope : une belle défaite »)* : On n’a toujours que la chope tordue au mur. Tout le monde veut s’asseoir dessous. Il va falloir racheter des bancs.
-- **Gîtelain** : Neuvième nom : « Missivelle, courrière. Chante fort. » Je me suis dit qu’il ne devait pas y en avoir deux.
+- **Gîtelain** : Dixième ligne. Sous « place pour qui arrivera », une encre remonte : « Missivelle, courrière. Chante fort. » Il ne doit pas y en avoir deux.
 
 **2. Accueillir Missivelle**
 
@@ -1003,9 +1007,9 @@ Dans la grande salle, un seul clou sert, sur cent. Gîtelain a retrouvé la list
 
 ### La dernière treizième marée
 
-Depuis la relève, la porte n’hésite plus. Sur les toits de Halmyre, les nacres se décrochent et ne repoussent pas. Bastingale arme le Passe-Houle une dernière fois. Après cette marée, il n’y en aura plus jamais.
+Depuis la relève, la porte n’hésite plus. Sur les toits de Halmyre, les nacres battent plus lentement à chaque marée. Bastingale arme le Passe-Houle une dernière fois : après celle-ci, il n’y en aura plus jamais.
 
-- **Donnée par** : Bastingale Fendécume, Quai des Marées, dès la semaine 49
+- **Donnée par** : Bastingale Fendécume, Quai des Marées, dès la semaine 52
 - **Conditions** : niveau 20, quête précédente : La treizième marée, Huit dans le ciel, neuf dans l’eau
 - **Récompenses** : 52 or, Éclat de jade × 2
 - **Secours** : Le Passe-Houle reste à quai jusqu’à la fin de l’année. La marée se rejoue en chronique.
@@ -1031,7 +1035,7 @@ Depuis la relève, la porte n’hésite plus. Sur les toits de Halmyre, les nacr
 - ➤ **La poser au phare, où chacun pourra l’écouter**
   - **Bastingale** : Lampyrelle va râler, puis elle lui fera une place sous la lampe. Et tous les gosses du port viendront y coller l’oreille.
 - ➤ **La rendre à la mer**
-  - **Contrelise** : Elle descend. … Elle bat encore. Dix brasses. Vingt. Trente. Voilà. Quelqu’un l’a prise dans ses mains.
+  - **Contrelise** : Elle descend. … Tiens. Elle s’est remise à battre. Dix brasses. Vingt. Trente. Voilà. Quelqu’un l’a prise dans ses mains.
 
 ### La main, pas la clé
 
@@ -1164,7 +1168,7 @@ La voile de la première fête est trop usée pour remonter. Faufiline refuse de
 
 **2. Choisir les morceaux de toile** (× 3)
 
-- *Récit* : Un carré taché de cire. La lanterne qui avait une tête à tomber dans l’eau est restée accrochée là toute la nuit.
+- *Récit* : Un carré taché de cire. La lanterne qui avait une tête à tomber dans l’eau a goutté là, deux secondes avant le treizième coup.
 - *Récit* : Un ourlet plein de sel. C’est la tempête. La voile avait claqué jusqu’au matin, toute seule, comme si elle appelait quelqu’un.
 - *Récit* *(après « Écrire ton propre nom »)* : Le morceau où tu avais écrit ton nom. Il y manquait une lettre. Elle est revenue.
 - *Récit* *(après « Écrire le nom de quelqu’un que tu as perdu »)* : Le morceau où tu avais écrit le nom de quelqu’un. Dans le noir, l’encre brille encore un peu.
@@ -1275,7 +1279,7 @@ Nordévie refait sa carte. Cette fois, elle ne veut pas des routes. Elle veut le
 **3. Lire l’anneau de cette année**
 
 - *Récit* : Sur la Grève des Mues, la plaque de l’année vient de tomber. Au bord, un anneau tout froissé. Puis un autre, large, clair, régulier.
-- **Nordévie** : Large comme ma main. Elle n’en avait jamais fait un pareil. Elle a grandi. Huit cents ans qu’elle ne grandissait plus, et cette année, elle a grandi.
+- **Nordévie** : Large comme ma main. Elle n’en avait pas fait un pareil depuis le tout premier. Elle a grandi. Huit cents ans qu’elle ne grandissait plus, et cette année, elle a grandi.
 
 **4. Accrocher la carte au mur**
 
@@ -1309,16 +1313,17 @@ Ardoiselle a demandé à sa classe ce qu’il y a derrière la porte, à la mais
 **4. Lire les cinq jours qui manquaient** (× 5)
 
 - *Récit* : « Jour 36. J’ai raconté la bulle. La capitaine m’a crue. Elle a demandé, tout haut, qui voulait descendre. J’ai gravé mon nom la première. »
-- *Récit* : « Jour 37. Cent quarante noms. Le vieux Partancel a signé deux fois, pour être sûr. »
+- *Récit* : « Jour 37. Cent quarante noms. Le vieux Partancel a voulu signer deux fois, pour être sûr. »
 - *Récit* : « Jour 38. Neuf cents. On prépare des sacs. Une corde, une bougie, des chaussettes. Deux tartines : une pour soi, une pour la personne qu’on relève. »
 - *Récit* : « Jour 39. Il n’y a plus de pain, sauf dans les sacs. Personne n’y a touché. Même les petits. »
 - *Récit* : « Jour 40. Mille neuf cent quatre-vingt-dix-neuf noms. On descend à l’aube. Il ne manque que la capitaine. Elle nous regarde dormir. »
 
 **5. Comprendre pourquoi il n’y a pas de jour 41**
 
-- *Récit* : À l’aube, la chaîne était plantée, et l’Ancre avait faim. Elle a commencé par ça. Deux mille personnes se sont réveillées avec un sac fait, sans savoir pour où.
+- *Récit* : À l’aube, la chaîne était plantée, et l’Ancre avait faim. Elle a commencé par ça. Toute une ville s’est réveillée avec un sac fait, sans savoir pour où.
 - **Ardoiselle** : Elles les ont posés derrière la porte. Au cas où cela leur reviendrait. … Et elles ont appris à leurs enfants à changer les tartines.
 - **Ardoiselle** : Mon livre dit, page quatre : « Nos ancêtres les ont oubliés. » Ils avaient tous dit oui. Tous. Il me faut une autre page quatre.
+- *Récit* *(« La Trace sans Nom » terminée)* : Celle qui les regardait dormir, tu sais où elle a fini sa garde : sous Oréa, la main dans une trace sans nom. Sermendois lui a dit : « Repos, madame. »
 - **Toumandre** *(avec Toumandre)* : Une lettre, dans l’angle, à la pointe de l’épée. C’est elle. Elle a commencé à signer. Puis elle a dû regarder les petits dormir.
 - **Voltebrise** *(avec Voltebrise)* : Deux mille personnes ont oublié la même chose, le même matin. Et pas une n’a crié. J’entends encore le silence que ça a fait.
 - **Arpemonde** *(avec Arpemonde)* : Deux mille sacs, et pas une seule carte. Ma grand-mère disait : un sac sans carte, c’est qu’on sait très bien où l’on va.
@@ -1335,6 +1340,7 @@ Ardoiselle a demandé à sa classe ce qu’il y a derrière la porte, à la mais
   - *Récit* : Deux mille. Le compte est bon, avec huit cents ans de retard. Devant la pierre, une bulle monte, et éclate. Dedans, une voix en colère dit merci.
 - ➤ **La garder pour celle qui n’a pas signé**
   - **Ardoiselle** : « Pour la capitaine, si elle change d’avis. » C’est un petit qui a trouvé la phrase. On laisse le ciseau au pied de la pierre. Le plus petit.
+  - *Récit* *(« La Trace sans Nom » terminée)* : Tu ne dis rien. Elle avait changé d’avis depuis longtemps : il y a une entaille de scie sur le centième maillon, et sa main juste à côté.
 
 **8. Refaire ton sac**
 
@@ -1349,7 +1355,7 @@ Toute l’année, des équipes ont remonté un mot du fond de chaque donjon. Une
 - **Récompenses** : 46 or, Fil de Mémoire
 - **Secours** : Les mots restent épinglés à la porte du phare. Ricochel les recompte tous les soirs.
 - **En cas d’échec** : Aucun échec possible. Un mot tombé se ramasse. L’encre, elle, reste sur les doigts.
-- **Le journal se réécrit ensuite** : Les douze mots venaient d’en face. Partout où l’on descendait assez bas, des enfants, de l’autre côté, nous entendaient marcher. Ils ont écrit aussi petit qu’ils pouvaient, et ils ont poussé.
+- **Le journal se réécrit ensuite** : Les douze mots venaient d’en face. Partout où l’on s’enfonçait assez loin, des enfants, de l’autre côté, nous entendaient marcher. Ils ont écrit aussi petit qu’ils pouvaient, et ils ont poussé.
 
 **1. Rejoindre Ricochel devant ses douze papiers**
 
@@ -1363,7 +1369,7 @@ Toute l’année, des équipes ont remonté un mot du fond de chaque donjon. Une
 
 **3. Demander à Marésonée d’où ils viennent** (risque annoncé)
 
-- **Marésonée** : Ils vous entendaient marcher. Chaque fois que quelqu’un descendait assez bas, ils glissaient un mot. Un seul, le plus petit possible. Pour ne pas faire peur.
+- **Marésonée** : Ils vous entendaient marcher. Chaque fois que quelqu’un allait assez loin, ils laissaient un mot. Un seul, le plus petit possible. Pour ne pas faire peur.
 - **Marésonée** : Je sais ce que c’est, d’entendre marcher au-dessus. Nous, nous mettions les beaux habits. Eux, ils ont taillé un crayon.
 
 **4. Écrire le treizième mot**

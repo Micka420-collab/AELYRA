@@ -273,7 +273,7 @@
           "kind": "return",
           "zone_id": "orea_quay",
           "npc_id": "soren",
-          "objective": "Rapporter le maillon à Digueval",
+          "objective": "Décrire le maillon à Digueval",
           "journal_hidden": true,
           "dialogue": [
             {"id": "l01", "speaker": "soren", "text": "Un maillon neuf. Donc une chaîne. Donc quelqu’un qui l’entretient."},
@@ -615,7 +615,7 @@
       "chapter": "ch1_still_night",
       "opens_week": 4,
       "summary": "Sous les trappes du quai, il y a la carapace. Et dans la carapace, quelque chose qu’on a planté.",
-      "group_target": 2,
+      "group_target": 3,
       "spawn_budget": 4,
       "fallback": "Version en solitaire toujours ouverte. Après deux chutes, Toisefond descend avec toi et ouvre la porte.",
       "failure": "Une chute ramène au quai. La progression de l’étape est gardée, le matériel porté suit la règle des zones de frontière.",
@@ -770,7 +770,7 @@
       "chapter": "ch1_still_night",
       "opens_week": 4,
       "summary": "La ville entière est sur le quai. Tu as la preuve qu’Oréa est tenue en laisse depuis chez elle. Reste à dire ce que tu en penses.",
-      "fallback": "La veillée se rejoue en chronique. Le choix reste modifiable jusqu’au chapitre trois.",
+      "fallback": "La veillée se rejoue en chronique. La conviction se redit une dernière fois au retour de Tessane.",
       "failure": "Aucun échec possible.",
       "reward_variants": [
         {"when": {"flag": ["spoke_oath"]}, "items": ["banner_oath"]},
@@ -1698,7 +1698,7 @@
       "journal": "side",
       "chapter": "ch1_still_night",
       "opens_week": 3,
-      "summary": "Gîtelain a un logement libre. Il n’a pas trouvé de locataire, et il ne sait plus depuis quand il est vide.",
+      "summary": "Gîtelain a un logement libre. Il n’a pas trouvé preneur, et il ne sait plus depuis quand il est vide.",
       "fallback": "Gîtelain refait la visite à toute heure.",
       "failure": "Aucun échec possible. L’emplacement se change gratuitement la première semaine.",
       "steps": [
@@ -1801,7 +1801,7 @@
       "journal": "exploration",
       "chapter": "ch1_still_night",
       "opens_week": 2,
-      "summary": "Derrière le refuge se dresse la moitié d’une plaque de mue, haute comme une porte. L’autre moitié est quelque part sur les Routes d’Ambre. L’écaille, elle, s’en souvient.",
+      "summary": "Derrière le refuge se dresse la moitié d’une plaque de mue, haute comme une porte. L’autre moitié est quelque part sur les Sentiers d’Ambre. L’écaille, elle, s’en souvient.",
       "fallback": "Une arche déjà trouvée reste ouverte. Le trajet à pied reste toujours possible.",
       "failure": "Aucun échec possible. Une arche refusée te laisse exactement où tu es.",
       "steps": [
@@ -1822,7 +1822,7 @@
           "objective": "Lire le mot gravé dessous",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Sept lettres : « halmyre ». Partout sur Oréa, on dit que c’est la marque du fabricant."},
-            {"id": "l02", "speaker": "nyra", "text": "Un fabricant bien vaniteux. Il a signé toutes les arches de l’île. Toutes, et toujours par deux."}
+            {"id": "l02", "speaker": "nyra", "text": "Un fabricant bien vaniteux. Il a signé toutes les arches du pays. Toutes, et toujours par deux."}
           ]
         },
         {
@@ -1999,7 +1999,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Une montagne arrive, avec des balcons. Elle ne fait pas plus de bruit qu’une charrette. Les mouettes s’écartent, et se plaignent."},
             {"id": "l02", "speaker": "narrator", "text": "En face, une seconde montagne s’arrête, plus basse, plus lourde. Un pont se pose entre les deux. Toute la jetée crie, sans y penser : « La main est tendue ! »"},
-            {"id": "l03", "speaker": "barnabe", "text": "Vesperine, et Aumelin. La nôtre, c’est celle qui a ralenti la première. Elle n’aime pas faire attendre. Elle préfère attendre."}
+            {"id": "l03", "speaker": "barnabe", "text": "Vesperine, et Aumelin. La nôtre, c’est Aumelin, celle qui a ralenti la première. Elle n’aime pas faire attendre. Elle préfère attendre."}
           ]
         },
         {

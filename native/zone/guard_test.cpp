@@ -235,6 +235,7 @@ static void purse(const Library& lib) {
         const Purse& p = RealmProbe::record(t.realm, "lune").purse;
         for (int64_t i = 0, done = 0, last = p.kills; i < 200000 && done < wanted; done += p.kills >= last ? p.kills - last : p.kills, last = p.kills, ++i) {
             for (auto& b : t.realm.bodies()) if (b.second.kin == Kin::Beast && t.realm.unit(b.first)) finish(raw(t, b.first));
+            RealmProbe::record(t.realm, "lune").growth.points = 0;  // la bourse grandit avec le niveau : ici il ne bouge pas
             raw(t, me).cooldowns.clear();
             raw(t, me).endurance = 100;
             raw(t, me).hp = raw(t, me).hp_max;

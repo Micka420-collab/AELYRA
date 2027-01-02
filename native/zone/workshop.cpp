@@ -74,6 +74,7 @@ Reply Realm::make(Hero& hero, const std::vector<std::string>& args) {
     Note& n = note("craft", bodies_[hero.id]);
     n.what = recipe->item;
     n.amount = double(recipe->qty * count);
+    grow(r, "recipe", recipe->id);
     return yes(recipe->item);
 }
 
@@ -225,6 +226,7 @@ Reply Realm::deliver(Hero& hero, const CraftBook::Pile& made) {
         ++c.fame[recipe.trade];
         engrave("master:" + recipe.id, hero, made.first);
     }
+    grow(r, "recipe", recipe.id);
     return yes(grade.id);
 }
 

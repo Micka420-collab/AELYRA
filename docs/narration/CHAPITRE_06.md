@@ -18,9 +18,10 @@ Cindre travaille, Cindre tousse, Cindre dit que tout va bien. Quand le Titan a u
 - **Secours** : Enclumine refait la visite, en marchant plus vite.
 - **En cas d’échec** : Aucun échec possible. Une averse de braises se laisse passer sous un porche.
 
-**1. Visiter Cindre avec Enclumine Trempelame**
+**1. Refaire le tour de Cindre avec Enclumine Trempelame**
 
-- **Enclumine** : Voilà les forges. Voilà l’hôpital. Voilà les forges de l’hôpital. Ici, on naît avec de la fièvre. On appelle ça la vigueur.
+- **Enclumine** : Voilà les forges. Voilà le dispensaire. Voilà les forges du dispensaire. Ici, on naît avec de la fièvre. On appelle ça la vigueur.
+- **Enclumine** *(après « À Cindre, où l’on n’a jamais froid »)* : Toi, tu habites ici. Tu sais déjà tout ça. Regarde quand même : aujourd’hui, je ne fais pas semblant.
 - **Enclumine** *(après « Les remèdes et les lits »)* : Vos lits sont montés. Personne n’ose s’y allonger. Ils croient que c’est réservé aux malades.
 - **Enclumine** *(après « Les outils et les cordes »)* : Vos outils sont arrivés. Mes forgerons les ont examinés, critiqués, insultés. Puis ils les ont tous empruntés.
 - **Enclumine** *(après « Les danseuses et leurs flûtes »)* : Vos danseuses sont montées sur les cheminées. Elles disent que ça sonne creux, en dessous. Depuis, je n’ai pas dormi.
@@ -35,6 +36,8 @@ Cindre travaille, Cindre tousse, Cindre dit que tout va bien. Quand le Titan a u
 
 - *Récit* : Une cheminée penche. Dix personnes la retiennent, une main chacune, et finissent leurs courses de l’autre.
 - *Récit* : Une averse de braises. On sort les parapluies de tôle. Il y en a un de trop. On te le tend, sans rien dire.
+- **Vadrille** : Le pain est noir, il pleut des braises, et tout le monde me jure que ça va. On dirait toi quand tu as de la fièvre.
+- **Vadrille** *(après « Alors choisis la prochaine épingle. »)* : Oui, c’est moi qui ai choisi Cindre. Non, je ne tousse pas. C’est la ville qui tousse. Moi, je l’accompagne.
 
 **4. Retrouver Soignerude au dispensaire**
 
@@ -53,17 +56,19 @@ Cindre travaille, Cindre tousse, Cindre dit que tout va bien. Quand le Titan a u
 
 ### Idem
 
-Au milieu de la ville, il y a un puits de cendre que l’on contourne sans en parler. Au fond, une Ancre a rouillé dans la chair du Titan. Elle y est depuis trois cents ans.
+Au milieu de la ville, il y a un puits de cendre que l’on contourne sans en parler. Enclumine n’y est jamais descendue. Aujourd’hui, elle y va, et pas seule.
 
 - **Donnée par** : Enclumine Trempelame, Plaie de Cindre, dès la semaine 28
 - **Conditions** : niveau 15, quête précédente : La ville qui tousse
 - **Récompenses** : 70 or, Fil de Mémoire
-- **Secours** : Enclumine descend avec toi si la descente échoue deux fois.
+- **Secours** : Enclumine passe devant toi si la descente échoue deux fois.
 - **En cas d’échec** : Une chute ramène au bord du puits. Le nœud ne repousse pas en une nuit.
+- **Le journal se réécrit ensuite** : Au fond du puits de cendre, une Ancre a rouillé dans la chair du Titan. Elle y est depuis trois cents ans.
 
 **1. Descendre dans le puits avec Enclumine** (risque annoncé)
 
 - **Enclumine** : Chez vous, l’Ancre était un secret. Chez nous, on l’a votée. Tout le monde a levé la main. Il y a même eu un banquet.
+- **Vadrille** : Je reste en haut, avec la corde et le pain noir. Remonte vite. Sinon je te renie, et je mange ta part.
 
 **2. Lire le mur des tours de garde**
 
@@ -89,6 +94,7 @@ Au milieu de la ville, il y a un puits de cendre que l’on contourne sans en pa
   - **Enclumine** : Doucement. … Regarde ses doigts. Il lime l’air. Quelqu’un lui a dit de limer, et personne ne lui a dit d’arrêter.
 - ➤ **Prendre leur place, un quart d’heure chacun**
   - *Récit* : Enclumine prend la première lime. Avant, elle va au mur et elle barre « idem ». Elle écrit son nom en entier. Cela lui prend longtemps.
+  - *Récit* : Le garde qu’elle relève s’assoit contre le mur. Il regarde ses mains. Pour un quart d’heure, elles sont à lui.
 
 ### Trois doses
 
@@ -97,12 +103,12 @@ Soignerude a un remède. Un vrai. Elle a de quoi préparer trois doses, et une v
 - **Donnée par** : Soignerude, Cindre, dès la semaine 30
 - **Conditions** : niveau 15, quête précédente : Idem
 - **Récompenses** : 70 or, Antidote des Cendres × 2
-- **Secours** : Soignerude refait trois doses par semaine. Tout le monde finit par être soigné.
+- **Secours** : Soignerude refait des doses chaque semaine. Personne n’est oublié dans la file.
 - **En cas d’échec** : Aucun échec possible. Une dose donnée n’est jamais perdue.
 
 **1. Rejoindre Soignerude au dispensaire**
 
-- **Soignerude** : Fil de mémoire, sel de cendre, une goutte d’eau de Halmyre. La fièvre recule. J’ai trois doses. Regarde la file, moi, je n’y arrive plus.
+- **Soignerude** : Fil de mémoire, sel de cendre, une goutte d’eau de Halmyre, remontée sur une bouée. La fièvre recule. J’ai trois doses. Regarde la file, moi, je n’y arrive plus.
 - **Soignerude** *(après « Prendre leur place, un quart d’heure chacun »)* : Ceux qui ont pris leur tour au fond toussent moins que les autres. Je ne me l’explique pas. Je l’écris quand même.
 - **Soignerude** *(après « Leur retirer les limes des mains, une par une »)* : Les gardes à qui tu as retiré les limes dorment. Pour la première fois. L’un d’eux ronfle. C’est un très beau bruit.
 
@@ -124,18 +130,20 @@ Soignerude a un remède. Un vrai. Elle a de quoi préparer trois doses, et une v
 
 **4. Veiller jusqu’au matin** (Nuit)
 
+- *Récit* : Vadrille veille avec toi, sur la chaise d’à côté. À minuit, sa tête tombe sur ton épaule. « Je ne dors pas. Je réfléchis très fort. »
 - *Récit* : Vers quatre heures, la fièvre revient. Moins haute. Mais elle revient, chez tout le monde à la fois.
 - **Soignerude** : Évidemment. Je soigne la brûlure, et la main est toujours sur le poêle. Il faut trouver qui tient le poêle.
 
 ### Zéro sac
 
-Cindre a les meilleures forges des huit cités, et n’achète plus un sac de charbon depuis vingt ans. Soignerude a refait le calcul trois fois. La chaleur vient du Titan.
+Cindre a les meilleures forges des huit cités, et n’achète plus un sac de charbon depuis vingt ans. Soignerude a refait le calcul trois fois.
 
 - **Donnée par** : Enclumine Trempelame, Haut-Fourneau muet, dès la semaine 31
 - **Conditions** : niveau 16, quête précédente : Trois doses
 - **Récompenses** : 72 or, Fragment de Strate × 2
-- **Secours** : Enclumine garde l’entrée du Haut-Fourneau. On y revient quand on veut.
+- **Secours** : Enclumine garde l’entrée du Haut-Fourneau, et descend avec toi après deux chutes. On y revient quand on veut.
 - **En cas d’échec** : Une chute ramène à la grille. Les tuyaux fermés le restent.
+- **Le journal se réécrit ensuite** : Cindre se chauffait à la fièvre de son Titan. Le Haut-Fourneau muet est éteint.
 
 **1. Relire les comptes du charbon**
 
@@ -145,10 +153,11 @@ Cindre a les meilleures forges des huit cités, et n’achète plus un sac de ch
 **2. Entrer dans le Haut-Fourneau muet** (risque annoncé)
 
 - *Récit* : Pas un bruit. C’est pour cela qu’on l’appelle muet. De grands tuyaux s’enfoncent dans la peau du Titan, là où elle est la plus chaude.
+- **Vadrille** : Je n’aime pas quand c’est calme. Chez nous, quand tu es calme comme ça, c’est que tu as cassé quelque chose.
 
 **3. Écouter le contremaître Coulefonte**
 
-- **Contremaître** : Cinq mille familles se chauffent avec ça. Quand le feu s’éteint, vous savez qui ils viennent voir ? Pas le Titan. Moi.
+- **Contremaître** : Mille familles se chauffent avec ça. Quand le feu s’éteint, vous savez qui ils viennent voir ? Pas le Titan. Moi.
 - **Contremaître** : Plus il a de fièvre, plus on travaille. Alors non, je n’ai pas hâte qu’il guérisse. Voilà. Je l’ai dit. Ça vous avance ?
 
 **4. Arrêter la machine à fièvre** (donjon `dg_mute_furnace`)
@@ -237,7 +246,7 @@ Le Haut-Fourneau est éteint, et la fièvre monte encore. L’Ancre de Cindre do
 
 ### Le Refuge des Cendres
 
-À chaque tour, Cindre s’appuie contre notre jetée, et sa cendre tombe aussi sur nos toits. Au refuge, on tousse en mesure. Soignerude a une recette, et pas assez de mains.
+Depuis qu’elle s’est appuyée contre notre jetée, la cendre de Cindre tombe aussi sur nos toits. Au refuge, on tousse en mesure. Soignerude a une recette, et pas assez de mains.
 
 - **Donnée par** : Soignerude, Refuge des Nervures, dès la semaine 27
 - **Conditions** : niveau 10, quête précédente : Le Premier Pas
@@ -264,7 +273,7 @@ Le Haut-Fourneau est éteint, et la fièvre monte encore. L’Ancre de Cindre do
 **4. Donner la dernière dose au garde**
 
 - *Récit* : Il boit. Il repose le bol. Il essaie de dire quelque chose. C’est long. C’est « merci ».
-- **Soignerude** : Un mot. Il a dit un mot. Donc on peut les ramener. … Ne me parle pas pendant une heure, je vais réfléchir très fort.
+- **Soignerude** : Un mot. Il a dit un mot. Donc le remède aussi peut les ramener. … Ne me parle pas pendant une heure, je vais réfléchir très fort.
 
 ### Mille volontaires, une échelle
 
@@ -319,21 +328,21 @@ Dix témoins connaissent la phrase. Chacun a le droit de la confier à une perso
 **2. Suivre le secret pendant quatre jours** (× 4)
 
 - *Récit* : Lundi. Cartemond l’a dit à sa sœur. Elle ne l’a répété à personne, sauf au boulanger, parce qu’il avait l’air triste.
-- *Récit* : Mardi. Toute la rue des Voiliers parle très fort de la pluie. Il fait grand soleil.
+- *Récit* : Mardi. Tout le quai parle très fort de la pluie. Il fait grand soleil.
 - *Récit* : Mercredi. Un enfant demande pourquoi les gens pleurent en achetant du pain. On lui répond que ce sont les oignons.
 - *Récit* : Jeudi. Perluise ouvre un registre intitulé « Rien de particulier ». Il contient déjà deux cents volontaires.
 
 **3. Choisir à qui tu le confies**
 
 - **Relisène** : Et toi ? Tu as droit à une personne. D’après mes flèches, il reste une seule fuite qui n’a pas fui : la tienne.
-- ➤ **À Ardoiselle, qui fait sauter les enfants dessus**
-  - **Ardoiselle** : Je le sais depuis mardi. Vingt-huit élèves sont venus me le confier, un par un, en me faisant jurer. J’ai juré vingt-huit fois.
+- ➤ **À Ardoiselle, qui fait sauter les enfants sur la phrase**
+  - **Ardoiselle** : Je le sais depuis la marelle. Et vingt-huit élèves sont venus me le confier, un par un, en me faisant jurer. J’ai juré vingt-huit fois.
 - ➤ **À Scellérac, qui a l’habitude de porter tout seul**
   - **Scellérac** : Vous me le dites parce que je sais me taire ? … Non. Parce que je ne devrais plus. Merci. Asseyez-vous donc.
 
 **4. Retrouver Relisène, qui a décidé de tout dire** (Crépuscule)
 
-- *Récit* : Elle monte sur un tonneau. Trois cents personnes prennent un air surpris. Personne ne joue bien.
+- *Récit* : Elle monte sur un tonneau. Toute la place prend un air surpris. Personne ne joue bien.
 - **Relisène** : Vous le savez tous. … Depuis mardi ? Formidable. J’avais fait des flèches de couleur, moi.
 
 ### Doit-on ranger ?
@@ -364,7 +373,7 @@ Halmyre a reçu les lanternes. Depuis, elles remontent une par une, avec des que
 
 **4. Décider par quoi commencer**
 
-- **Ysonée** : Trois cents questions d’en bas, autant d’en haut. J’ai deux mains, et une langue de trop. Par où on commence ?
+- **Ysonée** : Des centaines de questions d’en bas, autant d’en haut. J’ai deux mains, et une langue de trop. Par où on commence ?
 - ➤ **Lire les questions d’en bas devant tout le port**
   - *Récit* : « Doit-on ranger ? » Digueval enlève sa casquette. Toisefond cherche un crayon. « Pour les chevaux, je m’en occupe. »
 - ➤ **Répondre au port, jusqu’à la dernière question**
@@ -383,7 +392,7 @@ Trois fausses versions de la promesse se vendent au marché. Des gens ont juré 
 
 **1. Étudier les trois versions avec Perluise**
 
-- **Perluise** : Dans la première, il manque la fin. Dans la deuxième, le début. Dans la troisième, il manque tout, mais ça rime. C’est celle qui se vend.
+- **Perluise** : Dans la première, il manque la fin. Dans la deuxième, le début. Dans la troisième, les deux bouts, mais ça parle d’amour. C’est celle qui se vend.
 
 **2. Retrouver ceux qui ont juré** (× 3)
 
@@ -416,11 +425,13 @@ Parmi les gardes prêtés par Oréa, l’un tient sa lime le coude levé. Maille
 **1. Rejoindre Mailleroc au fond du puits** (risque annoncé)
 
 - **Mailleroc** : Regarde son coude. Personne ne lime comme ça. Il se l’est cassé en tombant d’un érable. Je connais l’histoire par cœur. Pas le nom.
+- **Mailleroc** *(après « Leur retirer les limes des mains, une par une »)* : Tu lui avais retiré sa lime. Il en a ramassé une autre. Sans cloche, il ne sait pas s’arrêter.
 
 **2. Retourner chercher ce qu’il a laissé sous Oréa** (× 2)
 
 - *Récit* : Un banc, deux creux dans le bois. L’un est à la taille de Mailleroc. L’autre est plus large. Il devait prendre toute la place.
-- *Récit* : Une vieille rame, qui servait de levier, polie par une seule main. Au bout, huit lettres au couteau : « Finijour ».
+- *Récit* *(sauf « Treize noms » terminée)* : Une vieille rame, qui servait de levier, polie par une seule main. Au bout, huit lettres au couteau : « Finijour ».
+- *Récit* *(« Treize noms » terminée)* : Une vieille rame, qui servait de levier. La sœur de celle du quai, polie par la même main. Au bout, les mêmes lettres au couteau : « Finijour ».
 
 **3. Lui rendre un souvenir** (× 3, risque annoncé)
 
@@ -481,20 +492,20 @@ Sermendois veut prouver qu’une Ancre peut tenir sans voler personne. Il lui fa
 
 ### Beaucoup de haut
 
-Trois guérisseuses de Halmyre remontent pour aider Soignerude. Elles n’ont jamais vu le jour. Ysonée a prévu des chapeaux, des lunettes fumées, et une chaise, au cas où.
+Trois guérisseuses de Halmyre remontent aider Soignerude, dans une cloche qui ne sait que monter. Elles n’ont jamais vu le jour. Ysonée a prévu des chapeaux, des lunettes fumées, et une chaise, au cas où.
 
 - **Donnée par** : Ysonée, Quai des Marées, dès la semaine 30
 - **Réservée** : proche des Héritiers
 - **Conditions** : niveau 15, quête précédente : Idem
 - **Récompenses** : 42 or, Fragment de Strate, Sel des Cendres
-- **Secours** : Les guérisseuses connaissent le chemin, maintenant. Elles t’attendent à Cindre.
+- **Secours** : Les guérisseuses t’attendent à Cindre. Elles ont gardé leur chapeau.
 - **En cas d’échec** : Aucun échec possible. On s’assoit autant de fois qu’il faut.
 
-**1. Attendre la cloche de plongée avec Ysonée**
+**1. Attendre la cloche de Halmyre avec Ysonée**
 
 - **Ysonée** : Ne leur parle pas du ciel. N’en fais pas une histoire. C’est juste… du haut. Beaucoup de haut.
 - **Ysonée** *(après « Nous ne le savons pas encore. »)* : Tu leur avais gravé : « Nous ne le savons pas encore. » Il paraît que c’est la première lettre honnête en huit siècles.
-- **Ysonée** *(après « Rien ce soir. Aller d’abord compter les volontaires. »)* : Tu m’avais envoyée compter les volontaires. On en est à quatre-vingt-douze. Et en voilà trois d’en bas.
+- **Ysonée** *(après « Rien ce soir. Aller d’abord compter les volontaires. »)* : Tu m’avais envoyée compter les volontaires. Sur ma liste à moi, on est quatre-vingt-douze. Et en voilà trois d’en bas.
 
 **2. Les accompagner sur le quai** (× 2)
 
@@ -529,14 +540,14 @@ Pour ouvrir une Ancre, il faut une pince. Mailleroc a dessiné la sienne sur le 
 **1. Étudier le dessin de Mailleroc**
 
 - **Mailleroc** : Une pince, ça ne tire pas. Ça demande à la chose si elle veut bien lâcher. Avec insistance.
-- **Mailleroc** *(après « Les ouvrir tous, ce soir »)* : Sous Oréa, tu avais ouvert tous les colliers d’un coup. Il n’a renversé personne. J’y pense tous les soirs avant de dormir.
+- **Mailleroc** *(après « Les ouvrir tous, ce soir »)* : Sous Oréa, tu avais ouvert tous les colliers d’un coup. Le Titan n’a renversé personne. J’y pense tous les soirs avant de dormir.
 - **Mailleroc** *(après « En garder deux, le temps que les maisons soient vides »)* : Sous Oréa, tu avais laissé deux colliers, le temps que les gens sortent. Ici aussi, il faudra du temps. Autant le savoir d’avance.
 - **Mailleroc** *(après « S’arrêter, et lui laisser le temps de sentir ses jambes »)* : Sous Oréa, tu lui avais laissé une minute pour sentir ses jambes. Celui-ci, ça fait trois cents ans qu’il attend la sienne.
 
 **2. Forger la pince** (× 3)
 
 - *Récit* : Premier bras. Trente forgerons, un seul rythme. Personne ne compte. On écoute le Titan respirer, et l’on frappe entre deux souffles.
-- *Récit* : Deuxième bras. Il manque une main de métal. La grand-mère d’Enclumine jette sa bague dans la fonte, puis son chaudron.
+- *Récit* : Deuxième bras. Il manque une poignée de métal. La grand-mère d’Enclumine jette sa bague dans la fonte, puis son chaudron.
 - *Récit* : L’axe. Il doit tourner sans grincer. Mailleroc y met sa dernière graisse, celle de l’Ancre d’Oréa. « Pour une fois, elle servira à ouvrir. »
 
 **3. Essayer la pince**
@@ -568,7 +579,7 @@ Les gardes de cendre n’ont plus de nom. Relisène refuse d’écrire « garde 
 - **Relisène** : Une ligne par personne. Pas ce qu’ils ont fait. Ce qu’ils étaient.
 - **Relisène** *(après « La caisse des archives »)* : Dans la caisse que tu as sauvée, il y avait les registres d’embauche des ancriers. Fanal, lui, m’a pardonné. Je crois.
 - **Relisène** *(après « Le chien »)* : On avait choisi le chien plutôt que les registres. Eh bien, Fanal vient d’en reconnaître deux, à l’odeur. Aucun registre ne fait ça.
-- **Relisène** *(après « Les deux, et céder ta propre place »)* : On était parties à pied, toi et moi, pour sauver la caisse et le chien. Aujourd’hui, les deux servent. J’ai encore l’ampoule.
+- **Relisène** *(après « Les deux, et céder ta propre place »)* : On avait fini à pied, toi et moi, pour sauver la caisse et le chien. Aujourd’hui, les deux servent. J’ai encore l’ampoule.
 
 **2. Chercher une ligne vraie pour chacun** (× 4)
 
@@ -579,7 +590,7 @@ Les gardes de cendre n’ont plus de nom. Relisène refuse d’écrire « garde 
 
 **3. Donner un titre au cahier**
 
-- **Relisène** : Trente lignes, et pas de titre. « Registre des victimes », je refuse. Aide-moi.
+- **Relisène** : Trente lignes : les douze du puits, et ceux des Dessous d’Oréa. Pas de titre. « Registre des victimes », je refuse. Aide-moi.
 - ➤ **« Présents »**
   - **Relisène** : Comme à l’école. On fait l’appel, et l’on répond pour ceux qui n’y arrivent pas encore. … Oui. « Présents. »
 - ➤ **« En retard, mais attendus »**
@@ -612,7 +623,7 @@ Dans le Haut-Fourneau éteint, quelque chose remue encore. C’est un agneau des
 
 **4. Choisir où il dormira**
 
-- **Enclumine** : Je l’appelle Bêletison. Il te suit partout, on ne le changera pas. Reste à savoir où il dort, et ce qu’il brûle.
+- **Enclumine** : Je l’appelle Bêletison. Demain, ce sera un bélier. Il te suit partout, on ne le changera pas. Reste à savoir où il dort, et ce qu’il brûle.
 - ➤ **À la forge, entre deux voyages**
   - **Enclumine** : Un feu qui ne rend personne malade, et qui vient quand on l’appelle. J’en connais un que ça va faire pleurer. Il s’appelle Coulefonte.
 - ➤ **À la belle étoile, près de toi**
@@ -751,7 +762,7 @@ Au dispensaire de Cindre, l’aide aux flacons n’oublie rien. Quand un malade 
 
 **1. Écouter Soignerude parler de son aide**
 
-- **Soignerude** : Elle dit que les souvenirs se rangent comme des flacons. Elle ne dort pas. Elle a treize ans, et je l’ai entendue refuser un dessert.
+- **Soignerude** : Elle dit que les souvenirs se rangent comme des flacons. Elle dort à peine. Elle a treize ans, et je l’ai entendue refuser un dessert.
 
 **2. Regarder le coin où elle dort**
 
@@ -760,13 +771,13 @@ Au dispensaire de Cindre, l’aide aux flacons n’oublie rien. Quand un malade 
 **3. S’asseoir à côté d’elle**
 
 - **Rémanelle** : Tu connais ma chambre. Ça se voit. Tu as regardé le caillou.
-- **Rémanelle** : Je lui apportais son dîner. J’étais dans l’escalier quand il a serré le premier cran. Il a levé la tête, et il m’a demandé qui j’étais.
+- **Rémanelle** : Je lui apportais son dîner. J’étais dans l’escalier quand il a serré le dernier cran. Il a levé la tête, et il m’a demandé qui j’étais.
 - **Rémanelle** : Gentiment. C’est ça, le pire. Il m’a donné son dessert. Et il a noté dans son registre : « Aucun effet. »
 
 **4. Lui demander pourquoi elle est venue ici**
 
 - **Rémanelle** : À Tessane, on te donne une chaise et on t’aime tout de suite. Je ne voulais pas qu’on m’aime tout de suite. Je voulais servir à quelque chose.
-- **Rémanelle** : Les autres ont oublié d’où ils venaient. Pas moi. L’Ancre a dû se tromper. Je me rappelle tout le monde, et personne ne se rappelle moi.
+- **Rémanelle** : Les autres ont oublié d’où ils venaient. Pas moi. L’Ancre a dû se tromper. Je me souviens de tout le monde, et personne ne se souvient de moi.
 
 **5. Décider avec elle**
 
@@ -778,7 +789,7 @@ Au dispensaire de Cindre, l’aide aux flacons n’oublie rien. Quand un malade 
 
 **6. Attendre Scellérac au pied du phare** (Crépuscule)
 
-- *Récit* *(après « Viens le lui dire toi-même. »)* : Elle marche droit sur lui. Il la regarde longtemps. « Vous avez l’air têtue », dit-il. « Tu disais toujours ça », répond-elle.
+- *Récit* *(après « Viens le lui dire toi-même. »)* : Elle marche droit sur lui. « Bonsoir », dit-elle. Il la regarde longtemps. « Vous avez l’air têtue », dit-il. « Tu disais toujours ça. »
 - *Récit* *(après « Écris-lui, sans signer. »)* : Il lit la lettre debout, sous la lanterne. Au milieu, il sort son crayon et corrige un accord, sans y penser. Puis il regarde son crayon.
 - **Scellérac** *(après « Lui montrer le portrait »)* : Le portrait que vous m’aviez montré est sous ma lampe. J’ai racheté de l’encre, pour le deuxième encrier. Je ne savais pas pour qui.
 - **Scellérac** *(après « Garder le portrait à l’abri, le temps de la retrouver »)* : Hier, Perluise a posé un cadre sur mon bureau. « Objet trouvé », a-t-elle dit. Et elle est sortie en se mouchant.

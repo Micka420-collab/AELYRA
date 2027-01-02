@@ -29,7 +29,7 @@ Ricochel a crié un mot à une petite qui allait traverser devant une charrette.
 
 **2. Montrer à Ysonée le mot gravé sous les arches**
 
-- **Ysonée** : « Halmyre ». Vous croyez que c’est un fabricant. … En bas, c’est un mot de maison. On appelle comme ça sa sœur.
+- **Ysonée** : « Halmyre ». Vous avez cru que c’était un fabricant. … En bas, c’est un mot de maison. On appelle comme ça sa sœur.
 - **Nordévie** *(après « Comme si on me tenait la main. »)* : Tu m’avais dit : « comme si on me tenait la main ». Et moi, j’ai ouvert une colonne pour les unités de mesure.
 - **Nordévie** *(après « Comme si quelqu’un manquait. »)* : Tu m’avais dit : « comme si quelqu’un manquait ». Je l’avais classé dans les défauts de l’écaille.
 
@@ -48,11 +48,14 @@ Ricochel a crié un mot à une petite qui allait traverser devant une charrette.
 - **Racinore** *(après « Chanter la note qui manque »)* : Tu avais chanté à la place de l’absente. Je crois qu’elle a entendu. Je crois qu’elles ont toutes entendu.
 - **Racinore** *(après « Frapper du pied à sa place »)* : Tu avais frappé du pied sur le blanc. Sans le savoir, tu avais dit « présente » pour elle.
 - **Racinore** *(après « Laisser le silence à qui il appartient »)* : Tu avais laissé le silence à sa place. C’était la place d’une sœur. Tu avais raison d’attendre.
+- **Ardoiselle** : Pas un mot hors de cette cour. Pas encore. Une phrase pareille, on ne la lâche pas sur un quai sans prévenir.
 
 **5. Retrouver Ysonée au bout du quai** (Crépuscule)
 
 - **Ysonée** : Je suis née en bas. On m’a fait remonter à neuf ans, pour vous rappeler la promesse. J’ai frappé à toutes les portes.
+- **Ysonée** *(après « Et vous, combien êtes-vous encore ? »)* : Toi, tu le savais depuis les bouées. « J’avais une mère, en bas. » Ce soir, je le dis aux autres.
 - **Ysonée** : On m’a donné un manteau, une école, et on m’a corrigé mon accent. En trente ans, personne n’a demandé d’où il venait.
+- **Ysonée** : Depuis la fête, on m’écoute. J’aurais pu vous dire ce que veulent dire vos noms. J’ai attendu qu’un enfant d’ici le dise. Lui, on le croit.
 - ➤ **« Pardon. J’aurais dû demander. »**
   - **Ysonée** : Tu viens de le faire. Il était temps, il me reste à peine assez d’accent pour répondre.
 - ➤ **« Pourquoi l’avoir caché ? »**
@@ -60,7 +63,7 @@ Ricochel a crié un mot à une petite qui allait traverser devant une charrette.
 
 ### La porte qui veut tout
 
-À Ostrelle, le Greffe garde la copie d’origine du serment. Sa porte ne s’ouvre qu’à la phrase entière. Et chaque cité n’en connaît que son mot.
+À Ostrelle, le Greffe garde la copie d’origine du serment. Sa porte ne s’ouvre qu’à la phrase entière. Et chaque cité n’en porte qu’un mot : son nom.
 
 - **Donnée par** : Matinille Aubepile, Ostrelle, dès la semaine 20
 - **Conditions** : niveau 12, quête précédente : Huit cases
@@ -94,7 +97,7 @@ Ricochel a crié un mot à une petite qui allait traverser devant une charrette.
 
 **5. Choisir qui parlera pour Halmyre**
 
-- **Ysonée** : J’ai le mot. J’ai trente ans d’attente et une gorge qui se ferme. Ricochel l’a aussi. Lui, il n’a jamais eu honte de le dire.
+- **Ysonée** : J’ai le mot, et l’accent qu’il lui faut. J’ai trente ans d’attente et une gorge qui se ferme. Ricochel l’a aussi. Lui, il n’a jamais eu honte de le dire.
 - ➤ **« C’est à vous, Ysonée. »**
   - *Récit* : Elle pose la main sur le plâtre. « Halmyre. » Sans corriger son accent. La porte s’ouvre comme on lâche un soupir.
 - ➤ **« Ricochel. À toi. »**
@@ -102,22 +105,23 @@ Ricochel a crié un mot à une petite qui allait traverser devant une charrette.
 
 ### Un mot par nuit
 
-Derrière la porte, quelqu’un recopie le serment chaque nuit depuis six cents ans. Chaque nuit, il lui manque un mot de plus.
+Derrière la porte, quelqu’un recopie tous les serments du Greffe, chaque nuit, depuis six cents ans. Chaque nuit, quelque part dans ses pages, il manque un mot de plus.
 
 - **Donnée par** : Matinille Aubepile, Greffe des Serments, dès la semaine 21
 - **Conditions** : niveau 13, quête précédente : La porte qui veut tout
 - **Récompenses** : 66 or, Copie intacte du serment
-- **Secours** : Le Greffe se parcourt seul, avec l’aide de Matinille. Les copies lues restent ouvertes.
+- **Secours** : Après deux chutes, Matinille entre avec toi. Les copies lues restent ouvertes.
 - **En cas d’échec** : Une chute ramène à la porte. Le Greffier attend. Il a l’habitude.
 
 **1. Entrer dans le Greffe** (risque annoncé)
 
-- **Matinille** : Six cents ans de papier. Et pas un grain de poussière. Il y a quelqu’un qui travaille ici, et il est très soigneux.
+- **Matinille** : Huit cents ans de papier. Et pas un grain de poussière. Il y a quelqu’un qui travaille ici, et il est très soigneux.
+- **Matinille** : Huit voix ont dit la phrase. Aucune ne la répète avant qu’Oréa ait choisi ce qu’on en fait. C’est elle qui l’a retrouvée. J’ai noté l’heure.
 
 **2. Comparer trois copies du serment** (× 3)
 
 - *Récit* : L’an sept cent : « Attends. Tenir la porte. » Quatre mots. Cela ressemble à un ordre.
-- *Récit* : L’an trois cent : « Attends. Nous descendrons tenir la porte. » Il manque « sœur ». Il manque « à son tour ». Le papier a été gratté avec douceur.
+- *Récit* : L’an trois cent : « Attends. Nous descendrons tenir la porte. » Plus de « sœur ». Plus de « chacune à son tour ». Plus de « avec toi ». Le papier a été gratté avec douceur.
 - *Récit* : L’an un. Huit écritures différentes. Et, tout en bas, une neuvième, d’enfant : « Dépêchez-vous. »
 
 **3. Affronter le Greffier au milieu des ratures** (donjon `dg_oath_registry`)
@@ -218,13 +222,17 @@ Les lanternes sont éteintes. La ville a décidé ce qu’elle faisait de la phr
 - **Récompenses** : 66 or, Coffre de Strates
 - **Secours** : Cette matinée se revoit en chronique.
 - **En cas d’échec** : Aucun échec possible.
+- **Le journal se réécrit ensuite** (si « Tout le monde sait ») : La phrase a été lue sur le quai. Trois cents personnes, pas un bruit, puis une question : « Et c’est quand, notre tour ? »
+- **Le journal se réécrit ensuite** (si « Le tiroir fermé ») : La phrase est dans un tiroir, et Relisène en porte la clé. Toute la ville parle du temps. Elle en parle beaucoup trop.
+- **Le journal se réécrit ensuite** (si « La réponse envoyée ») : Les lanternes sont descendues vers Halmyre pendant la nuit. Une seule est remontée. Au dos, on avait écrit : « Reçu. »
+- **Le journal se réécrit ensuite** (si « La phrase volée ») : Une moitié de phrase s’est échappée. Trois versions se vendent au marché. Celle qui parle d’amour se vend le mieux.
 
 **1. Rejoindre Relisène sur les marches du refuge** (Aube)
 
 - **Relisène** *(si « Tout le monde sait »)* : On l’a lue. Trois cents personnes, pas un bruit. Puis quelqu’un a demandé : « Et c’est quand, notre tour ? » Je n’ai pas su répondre.
 - **Relisène** *(si « Le tiroir fermé »)* : Elle est dans un tiroir. J’ai la clé autour du cou. Depuis, je me lave les mains sans arrêt. Va voir dehors si ça se voit.
 - **Relisène** *(si « La réponse envoyée »)* : Elles sont descendues toute la nuit, une par une. Au matin, une est remontée. On avait écrit au dos : « Reçu. »
-- **Relisène** *(si « La phrase volée »)* : Quelqu’un a copié la moitié d’une lanterne. Ce matin, on vend la promesse au marché. En trois versions. Il y en a une avec des rimes.
+- **Relisène** *(si « La phrase volée »)* : Quelqu’un a copié la moitié des lanternes. Ce matin, on vend la promesse au marché. En trois versions. Il y en a une qui parle d’amour.
 
 **2. Traverser la ville** (× 3)
 
@@ -232,24 +240,25 @@ Les lanternes sont éteintes. La ville a décidé ce qu’elle faisait de la phr
 - *Récit* *(si « Le tiroir fermé »)* : Tout est ouvert, tout est propre. Les gens parlent du temps. Ils en parlent beaucoup trop.
 - *Récit* *(si « La réponse envoyée »)* : Un pêcheur a vu les lumières couler. Il raconte à qui veut l’entendre que l’on noie nos propres lanternes.
 - *Récit* *(si « La phrase volée »)* : « Attends, sueur ! Nous descendrons, chacun son amour, tenir la morte avec toi ! » Le crieur a l’air très ému par son texte.
-- **Versatout** : Moi, on m’a oublié trois mois. Je peux te dire une chose : ce qui fait mal, ce n’est pas la nouvelle. C’est de l’apprendre le dernier.
+- **Versatout** : Moi, on m’a oublié des mois. Je peux te dire une chose : ce qui fait mal, ce n’est pas la nouvelle. C’est de l’apprendre le dernier.
 - **Versatout** *(après « Ouvrir les portes, et laisser la table mise »)* : Et dimanche, je retourne dîner chez Tessane. Douze couverts. On ne parlera que de ça.
 
 **3. Écouter les treize coups** (Crépuscule)
 
 - *Récit* *(si « Tout le monde sait »)* : Ce soir, tout le quai écoute, debout. Au treizième coup, trois cents pieds répondent, tous ensemble.
+- *Récit* *(si « Tout le monde sait »)* : Au premier rang, une petite remue les lèvres à chaque coup. Au treizième, elle a fini sa phrase. Elle regarde la mer, très étonnée.
 - *Récit* *(si « Le tiroir fermé »)* : Treize coups. Les passants accélèrent un peu. Personne ne se regarde.
 - *Récit* *(si « La réponse envoyée »)* : Onze coups. Un silence. Puis deux, tout légers, comme on toque chez un voisin.
 - *Récit* *(si « La phrase volée »)* : Treize coups. Au bout du quai, quelqu’un crie la mauvaise version. En dessous, il y a comme un rire.
 
-**4. Décider quoi faire de cette matinée**
+**4. Décider quoi donner à faire à la ville**
 
 - **Relisène** : Une ville entière qui a quelque chose sur le cœur. Il faut lui donner quelque chose à faire de ses mains. Quoi ?
-- ➤ **Mettre une grande table sur le quai, et répondre aux questions**
+- ➤ **Mettre une grande table sur le quai, et écouter toutes les questions**
   - **Relisène** : Toutes les questions ? Même celles de Toisefond ? … Bon. J’apporte la patience, tu apportes les chaises.
 - ➤ **Ouvrir une liste de volontaires, avec une date**
   - **Relisène** : Une date. C’est ce qui a manqué la première fois. On n’avait pas mis de date. Écris-la en gros.
-- ➤ **Ouvrir le marché, et envoyer du pain en bas**
+- ➤ **Rallumer les fours, et envoyer du pain en bas**
   - **Relisène** : Du pain. Avant les discours. Écuelline va pleurer dans la pâte, il sera trop salé, et ce sera très bien.
 
 ### Un Titan tousse
@@ -259,7 +268,7 @@ Cindre s’arrête au Môle depuis toujours, sans rien demander. Cette nuit, ell
 - **Donnée par** : Enclumine Trempelame, Quai des Marées, dès la semaine 26
 - **Conditions** : niveau 14, quête précédente : Ce que la ville en a fait
 - **Récompenses** : 68 or, Ration des Veilleurs, Sel des Cendres
-- **Secours** : L’expédition attend tout le monde. Les retardataires partent avec Tardemain.
+- **Secours** : L’expédition attend tout le monde. Les retardataires partent à la marée suivante.
 - **En cas d’échec** : Une chute ramène au bout de la jetée, avec tout son bagage.
 
 **1. Regarder deux Titans face à face** (Aube)
@@ -270,7 +279,7 @@ Cindre s’arrête au Môle depuis toujours, sans rien demander. Cette nuit, ell
 **2. Écouter Enclumine Trempelame**
 
 - **Enclumine** : Cindre a besoin… Non. Cindre propose… Non plus. Bon. Je vais le dire mal : venez.
-- **Enclumine** : Chez nous, on ne demande pas. On attend son tour. C’est notre mot, il paraît : « à son tour ». Je crois que c’est le nôtre, maintenant.
+- **Enclumine** : Chez nous, on ne demande pas. On attend son tour. C’est notre mot, il paraît : « à son tour ». Je crois que le nôtre est venu.
 
 **3. Tendre une passerelle entre les deux villes** (× 2)
 
@@ -290,28 +299,30 @@ Cindre s’arrête au Môle depuis toujours, sans rien demander. Cette nuit, ell
 **5. Passer sur Cindre**
 
 - **Enclumine** : Attention à la marche, il a un hoquet. … Voilà. Bienvenue. Ne touchez à rien de rouge. Tout est rouge.
+- **Vadrille** : Deux secondes. … Voilà. J’ai touché. C’est chaud.
 
 ## Quêtes secondaires
 
 ### Le gant par terre
 
-À la Frontière des Sutures, on ne se bat entre voyageurs que si les deux l’ont voulu. Estocandre y envoie ses élèves apprendre à ne pas poser leur gant.
+Passé la Frontière des Sutures, les voyageurs se battent entre eux, et l’on y perd ce qu’on porte. Nul n’y entre par surprise : on pose son gant au pied du pont. Estocandre apprend à ses élèves quand ne pas le poser.
 
 - **Donnée par** : Estocandre, Refuge des Nervures, dès la semaine 19
 - **Conditions** : niveau 12, quête précédente : Le serment du refuge, Le Premier Pas
 - **Récompenses** : 38 or, Trousse de Suture
 - **Secours** : Estocandre refait la leçon dans la cour du refuge, sans passer la Frontière.
-- **En cas d’échec** : Tant que le gant n’est pas posé, personne ne peut t’attaquer.
+- **En cas d’échec** : De ce côté du pont, personne ne peut t’attaquer. De l’autre, une défaite coûte ce qu’on porte.
 
 **1. Recevoir la règle d’Estocandre**
 
 - **Estocandre** : Passé la Frontière, des gens se battent entre eux. Pour un filon, pour l’honneur, pour tuer le temps. On y perd ce qu’on porte.
-- **Estocandre** : Une seule règle, et le terrain la fait respecter : tant que tu n’as pas posé ton gant, personne ne peut te toucher.
+- **Estocandre** : Une seule règle, et le pont la fait respecter : on n’entre qu’en posant son gant. Tant qu’il pend à ta ceinture, personne ne peut te toucher.
+- **Estocandre** : Une fois le gant posé, tu as le temps de reprendre ton souffle. Pas davantage. Ce que tu veux garder, laisse-le au coffre avant de venir.
 
 **2. Regarder deux duels sans intervenir** (× 2, risque annoncé)
 
-- *Récit* : Premier duel. Deux gants par terre, dix secondes, une poignée de main. Rendez-vous est pris pour le lendemain.
-- *Récit* : Deuxième duel. Un seul gant. L’autre secoue la tête, salue et s’en va. Personne ne se moque.
+- *Récit* : Premier duel. Deux gants au pied du pont, dix secondes, une poignée de main. Rendez-vous est pris pour le lendemain.
+- *Récit* : Deuxième duel. Un seul gant au pied du pont. L’autre regarde en face, secoue la tête, salue et s’en va. Personne ne se moque.
 - **Estocandre** : Tu viens de voir un combat gagné. Le deuxième.
 
 **3. Croiser le fer avec Estocandre et son élève**
@@ -328,7 +339,7 @@ Cindre s’arrête au Môle depuis toujours, sans rien demander. Cette nuit, ell
 
 **5. Rendre le gant**
 
-- **Estocandre** : Propre. Tu ne l’as pas posé de la journée. C’est la seule note que je donne, et tu viens de l’avoir.
+- **Estocandre** : Propre. Tu l’as posé une fois, en sachant pourquoi, et tu l’as repris. C’est la seule note que je donne, et tu viens de l’avoir.
 
 ### C’est libre ?
 
@@ -393,8 +404,10 @@ Un perroquet crie « Ferme la porte, Vantaume ! » depuis la tempête. Pépielle
 
 **3. Fouiller le poste de l’éclusier** (risque annoncé)
 
+- *Récit* *(si « Les rues noyées »)* : Le poste de l’éclusier est sous l’eau. Quelqu’un a repêché son registre et l’a mis à sécher sur un toit.
 - *Récit* : Le registre s’arrête la nuit de la fête. « Entendu treize coups. Suis allé fermer la grande porte. » La ligne d’après est vide.
-- *Récit* : La grande porte est fermée. Le verrou est poussé, à fond. Il y a encore la trace de sa paume.
+- *Récit* *(si « Les Vannes tiennent » ou si « Le quartier marche » ou si « Le port des profondeurs »)* : La grande porte est fermée. Le verrou est poussé, à fond. Il y a encore la trace de sa paume.
+- *Récit* *(si « Les rues noyées »)* : À marée basse, on voit la grande porte d’en haut. Elle est fermée. Le verrou est poussé, à fond.
 
 **4. Retrouver Vantaume à Tessane** (risque annoncé)
 
@@ -437,7 +450,9 @@ Chez les Gardiens, un petit groupe s’est mis à porter des gants. Fermoirel le
 
 **3. Parler à Fermoirel devant les bidons** (risque annoncé)
 
-- **Fermoirel** : Mon frère a trouvé la phrase avant vous, il y a sept ans. Dans un livre mal fermé. Il a lu « nous descendrons ». Il est descendu.
+- *Récit* *(après « Lui donner autre chose à recopier : les noms des oubliés »)* : Trente bidons alignés devant la porte. Derrière, une plume gratte : le Greffier recopie des noms. Il n’a pas levé la tête.
+- *Récit* *(après « Lui prendre sa plume »)* : Trente bidons alignés devant la porte. Derrière, le Greffier range ses plumes par taille, les mains vides. Il n’a pas levé la tête.
+- **Fermoirel** : Mon frère a trouvé la phrase avant vous, il y a sept ans. Dans un livre mal fermé, chez les Gardiens. Il a lu « nous descendrons ». Il est descendu.
 - **Fermoirel** : Seul, avec une corde et des bottes neuves. Il avait dix-sept ans. Alors ne me parlez pas de vérité. Je sais combien elle pèse.
 
 **4. Répondre à Fermoirel**
@@ -461,7 +476,7 @@ Quittebert Soldenuit a fait le calcul. Huit cents ans de garde, de nuit, sans re
 
 **1. Lire la facture avec Quittebert**
 
-- **Quittebert** : Quarante mille gardes. Deux cent mille nuits. Au tarif de Seuillan, qui est le plus bas du port. J’ai été honnête.
+- **Quittebert** : Quarante mille gardes. Près de trois cent mille nuits. Au tarif de Seuillan, qui est le plus bas du port. J’ai été honnête.
 - **Quittebert** : Ysonée veut qu’on pleure ensemble. Très bien. Après. D’abord, on règle.
 
 **2. Vérifier les lignes de la facture** (× 3)
@@ -504,12 +519,12 @@ Posaterre mène les Bâtisseurs. Elle veut descendre du Titan et poser la ville 
 
 - *Récit* : On cherche la nervure pour poser le premier mur. Il n’y en a pas. Il n’y a que de la terre. On pose quand même.
 - *Récit* : Le mur est droit. Personne n’y croit. On appelle Dimancelle, qui hausse les épaules : « Bah oui. C’est un mur. »
-- *Récit* : Au premier repas, trois Bâtisseurs ont le mal de mer. Le sol ne bouge pas, et cela leur retourne l’estomac.
+- *Récit* : Au premier repas, trois Bâtisseurs ont le mal de mer. Le sol ne respire pas, et cela leur retourne l’estomac.
 
 **3. Passer la première nuit dans la maison** (Nuit)
 
 - *Récit* : Personne ne dort. Il manque quelque chose. Vers trois heures, Posaterre se lève et balance un berceau vide, du bout du pied.
-- **Posaterre** : Il manque son pas. Je me bats depuis dix ans pour qu’on le laisse partir, et je n’arrive pas à dormir sans lui. Ne le répète pas.
+- **Posaterre** : Il manque son souffle. Je me bats depuis dix ans pour qu’on le laisse partir, et je n’arrive pas à dormir sans lui. Ne le répète pas.
 
 **4. Décider ce que devient la maison** (Aube)
 
@@ -568,21 +583,21 @@ Une fois par lune, la mer descend plus bas que d’habitude. C’est la treiziè
 - **Bastingale** : Elle a refait toutes mes cartes en une semaine. Elles étaient justes. Maintenant, elles sont lisibles. C’est très vexant.
 - **Contrelise** *(après « Les présenter l’une à l’autre »)* : On nous a présentées, il paraît. Depuis, on se dispute sur tout. Je n’ai jamais été aussi reposée.
 - **Contrelise** *(après « Poser la tasse ébréchée sur la table, et se taire »)* : Tu avais posé une tasse sur une table, sans rien dire. C’est le plus long discours qu’on m’ait fait.
-- **Toisefond** *(après « Prévenir les pêcheurs, et fixer des règles »)* : Une nacre par barque, on frappe avant de plonger. J’ai peint la règle. Tout le port la respecte. Même moi, une fois sur deux.
+- **Toisefond** *(après « Prévenir les pêcheurs, et fixer des règles »)* : Trois nacres par barque, on frappe avant de plonger. J’ai peint la règle. Tout le port la respecte. Même moi, une fois sur deux.
 - **Toisefond** *(après « Garder le secret, le temps de comprendre »)* : On avait dit qu’on ne dirait rien. Je n’ai rien dit. J’ai seulement beaucoup regardé la mer en soupirant.
 
-**2. Observer les toits découverts par la marée** (risque annoncé)
+**2. Observer les toits découverts par la marée**
 
-- *Récit* : Des tuiles, des cheminées, une girouette en forme de Titan. Sous chaque nacre, trois coups, une pause. Elles battent toutes ensemble.
+- *Récit* : Des tuiles, des cheminées, une girouette en forme de Titan. Sous chaque nacre, treize coups, une pause. Elles battent toutes ensemble.
 - **Contrelise** : On prend celles qui se décrochent sans tirer. Si elle résiste, c’est qu’elle tient quelque chose. On la laisse.
 
 **3. Choisir où récolter**
 
-- **Bastingale** : Sur les toits, d’autres équipes viennent aussi, et certaines ont posé leur gant. Depuis le bateau, c’est plus long, mais personne ne te fera d’ennuis.
+- **Bastingale** : Sur les toits, on ne monte qu’en posant son gant, et les autres équipes ont posé le leur. Depuis le bateau, c’est plus long, mais personne ne te fera d’ennuis.
 - ➤ **Depuis le bateau, à la perche**
   - **Contrelise** : La patience. J’aime beaucoup. Prends la grande perche, et raconte-moi ta vie, on en a pour deux heures.
 - ➤ **Sur les toits, au milieu des autres équipes**
-  - **Bastingale** : Garde ton gant à la ceinture, et personne n’a le droit de te toucher. Si tu le poses, c’est toi qui l’as voulu.
+  - **Bastingale** : Alors pose ton gant sur le plat-bord. Là-haut, ce que tu portes est à qui te le prend. Ne monte qu’avec ce que tu peux perdre.
 
 **4. Récolter trois nacres à la perche** (× 3, après « Depuis le bateau, à la perche »)
 
@@ -598,7 +613,7 @@ Une fois par lune, la mer descend plus bas que d’habitude. C’est la treiziè
 
 **6. Rentrer avant que la mer ne remonte**
 
-- **Bastingale** : Trois. On en laisse trente. C’est comme ça qu’il y en aura l’an prochain. … Non. C’est vrai. L’an prochain, la porte sera fermée.
+- **Bastingale** : Trois. On en laisse trente. C’est comme ça qu’il y en aura l’an prochain. … Non. C’est vrai. L’an prochain, la porte n’hésitera plus.
 - **Contrelise** : Alors c’est maintenant ou jamais. Garde-les bien. On n’en reverra pas.
 
 ### Huit épingles
@@ -627,7 +642,7 @@ Vadrille a retrouvé une malle chez Gîtelain. Elle s’ouvre avec la deuxième 
 
 - *Récit* : « Départ : le lendemain de la fête des marées. » C’est ton écriture.
 - **Vadrille** : On devait partir le lendemain, toi et moi. Trois ans que tu repoussais. Et regarde-moi cette carte. Tu es en train de le faire, notre voyage.
-- **Vadrille** : Tessane, Ostrelle. Tu l’as commencé dans l’ordre. Sans moi. Tu ne m’attends même pas.
+- **Vadrille** : Ostrelle, Tessane. Les deux premières épingles. Tu l’as commencé sans moi. Tu ne m’attends même pas.
 
 **4. Répondre à Vadrille**
 
@@ -657,7 +672,7 @@ Aux Pâtures du Flanc, deux montures ont mis leurs nids l’un contre l’autre,
 
 - **Crinolande** : Une naissance, ça ne se commande pas. Deux bêtes en bonne santé, un enclos au calme, et du temps. Surtout du temps.
 - **Crinolande** *(après « Écrire « Ouvert aux amis »)* : C’est à cause de ton panneau, « Ouvert aux amis ». Le voisin l’a pris pour lui. Il a apporté son foin.
-- **Crinolande** *(après « Écrire ton nom »)* : Ton nom est écrit sur le panneau, en grand. Le voisin s’est assis dessous et n’a plus bougé. Il attend que tu lises.
+- **Crinolande** *(après « Écrire ton nom »)* : Ton nom est écrit sur le panneau, en grand. Le voisin s’est assis dessous et n’a plus bougé. Il attend que tu l’invites.
 
 **2. Préparer la litière** (× 3)
 
@@ -702,7 +717,7 @@ Chaque année, Oréa perd une peau. Sur la Grève des Mues, on lit les plus viei
 
 - *Récit* : Huit cents anneaux, minces comme des cheveux. Elle n’a pas manqué une seule année.
 - *Récit* : Tout au bord, le dernier est rugueux. C’est la chaîne, depuis la fête. Il y a comme des plis de douleur.
-- *Récit* : Au centre, l’anneau épais. Elle n’a pas grandi, cette année-là. Elle est restée debout, immobile, au même endroit.
+- *Récit* : Au centre, l’anneau épais. Après lui, elle n’a plus jamais grandi. Cette année-là, elle est restée debout, immobile, au même endroit.
 
 **3. Mesurer combien de temps elle a attendu**
 

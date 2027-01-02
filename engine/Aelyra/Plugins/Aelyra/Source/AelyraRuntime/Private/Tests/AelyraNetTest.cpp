@@ -5,12 +5,14 @@
 #include "AelyraCreature.h"
 #include "AelyraData.h"
 #include "AelyraGameMode.h"
+#include "AelyraGameState.h"
 #include "AelyraInteractableComponent.h"
 #include "AelyraMovementComponent.h"
 #include "AelyraNative.h"
 #include "AelyraPlayerController.h"
 #include "AelyraProfileComponent.h"
 #include "AelyraRealmSubsystem.h"
+#include "AelyraSettings.h"
 #include "Engine/NetDriver.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -244,6 +246,58 @@ bool FAelyraNetTest::RunTest(const FString&)
 		Again->Destroy();
 	}
 	return !HasAnyErrors();
+}
+
+// L'heure du monde et la place de la carte : la même chez le serveur, dans sa zone et chez chaque joueur.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraClockTest, "Aelyra.Reseau.Heure", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraClockTest::RunTest(const FString&)
+{
+	UAelyraSettings* Settings = GetMutableDefault<UAelyraSettings>();
+	TGuardValue<TMap<FName, FAelyraMap>> Before(Settings->Maps, {});
+	FAelyraMap& Chart = Settings->Maps.Add(TEXT("Entry"));
+	Chart.Origin = FVector(1280, -1290, 107);
+	Chart.Yaw = 90;
+	Chart.Zone = TEXT("orea_quay");
+
+	UE::Net::FScopedTestSettings Scoped;
+	UE::Net::FTestWorlds Worlds(Map, Mode);
+	Worlds.SetTickInSeconds(1.f / 60);
+	FPair One;
+	if (!Join(*this, Worlds, One)) return false;
+	const AAelyraGameState* Theirs = AAelyraGameState::Get(Worlds.Server.GetWorld());
+	const AAelyraGameState* Ours = AAelyraGameState::Get(Worlds.Clients[0].GetWorld());
+	if (!TestTrue(TEXT("chacun a son état du monde"), Theirs && Ours && Theirs != Ours)) return false;
+	auto Real = [] { return double((FDateTime::UtcNow() - FDateTime(1970, 1, 1)).GetTotalSeconds()); };
+	Worlds.TickAll(60);
+
+	// Un essai fait passer les images plus vite que l'horloge du PC : le monde prend de l'avance, et personne ne doit l'en ramener.
+	const double Ahead = Theirs->ServerUtc() - Real();
+	TestTrue(TEXT("heure du serveur, au plus en avance du temps joué"), Ahead > -.3 && Ahead < Worlds.Server.GetWorld()->GetTimeSeconds() + .3);
+	TestTrue(FString::Printf(TEXT("même heure chez le joueur, à %.3f s près"), Ours->ServerUtc() - Theirs->ServerUtc()), FMath::Abs(Ours->ServerUtc() - Theirs->ServerUtc()) < .1);
+	const aelyra::Realm* Zone = UAelyraRealmSubsystem::Get(Worlds.Server.GetWorld())->GetRealm();
+	TestTrue(TEXT("même heure dans la zone, à un pas près"), FMath::Abs(Zone->epoch + Zone->now() - Theirs->ServerUtc()) < .11);
+
+	// Le PC a mis du temps à rendre la main : le monde a pris du retard, l'heure non.
+	if (Ahead < 8)
+	{
+		const double Last = Theirs->ServerUtc();
+		FPlatformProcess::Sleep(float(FMath::Max(0., Ahead) + 1.5));
+		Worlds.TickAll(30);
+		TestTrue(TEXT("l'heure a rattrapé le retard"), Theirs->ServerUtc() > Last + 1 && FMath::Abs(Theirs->ServerUtc() - Real()) < 1);
+		TestTrue(TEXT("et le joueur l'a reçue"), FMath::Abs(Ours->ServerUtc() - Theirs->ServerUtc()) < .1);
+		TestTrue(TEXT("la zone aussi"), FMath::Abs(Zone->epoch + Zone->now() - Theirs->ServerUtc()) < .11);
+	}
+	else AddError(TEXT("l'arrivée du joueur a pris trop d'images pour essayer le rattrapage"));
+
+	// Dix mètres devant, sur une carte tournée d'un quart de tour : dix mètres vers le sud.
+	const FVector Point(1000, 200, 50);
+	TestTrue(TEXT("place dans le monde"), Ours->ToWorld(Point).Equals(FVector(1278, -1280, 107.5), .001));
+	TestTrue(TEXT("et retour"), Ours->FromWorld(Ours->ToWorld(Point)).Equals(Point, .01));
+	TestEqual(TEXT("zone de la carte"), Ours->ZoneAt(Point), FName(TEXT("orea_quay")));
+	Settings->Maps.Reset();
+	TestEqual(TEXT("carte non déclarée : aucune zone"), Ours->ZoneAt(Point), FName());
+	TestTrue(TEXT("et des mètres tout simples"), Ours->ToWorld(Point).Equals(Point / 100, .001));
+	return true;
 }
 
 // Un sort posé au sol : annoncé pendant l'incantation, visible de tous, et de qui arrive après coup.

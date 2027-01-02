@@ -45,7 +45,7 @@ Une version qui ne répond pas est remplacée d'elle-même par la précédente. 
 Avec `"reseau_local": "192.0.2.0/24"` (le réseau de la maison) dans `machines.json`, rien ne passe par Tailscale et `connecter` ne sert plus. Relancer `preparer` sur chaque machine, puis `parefeu`.
 
 - La bibliothèque s'ouvre à ce seul réseau, sur `\\ADRESSE\aelyra-assets`, avec le compte `aelyra-publication` et son mot de passe. SMB3 chiffré reste obligatoire, et quatre barrages vérifient l'origine : Proxmox, la machine, systemd et Samba.
-- La page de surveillance se lit sur `\\ADRESSE\aelyra-etat\\index.html`.
+- La page de surveillance se lit sur `\\ADRESSE\aelyra-etat\index.html`.
 - La machine des ressources lit les mesures des autres sur le port 9100. Les autres ne peuvent rien lui demander.
 - Hors de la maison, rien ne répond : c'est voulu. Ne pas rediriger ces ports sur la box.
 
