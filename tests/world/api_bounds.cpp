@@ -10,6 +10,8 @@
 #include <string>
 #include <vector>
 
+#include "../../native/world/world.h"
+
 extern "C" {
 int aw_begin(const char*, uint32_t, uint32_t, uint32_t, uint32_t);
 const char* aw_error(); const char* aw_stage_name(int); int aw_stage(int); const char* aw_describe(); uint32_t aw_text_size();
@@ -107,8 +109,33 @@ static double slit(int n, int sheet) {
     return worst;
 }
 
+// Six ruisseaux dessinés à la main : la vraie carte n'en a que des bons, et le refus de chaque défaut doit pourtant être essayé.
+static void streams() {
+    using namespace aelyra::world;
+    const auto river = [](std::vector<V3> pts, double dug = 1) { River r; r.width.assign(pts.size(), 3); r.pts = std::move(pts); r.dug = dug; return r; };
+    Fall leap; leap.top = {500, 0, 200};
+    const std::vector<Fall> falls{leap};
+    const std::vector<River> all{
+        river({{0, 0, 40}, {50, 0, 20}, {100, 0, 0.1}}),          // 0 : jusqu'à la mer
+        river({{40, 60, 60}, {45, 30, 35}, {50, 5, 20.5}}),       // 1 : dans le ruisseau 0
+        river({{0, 900, 40}, {50, 900, 30}, {100, 900, 25}}),     // 2 : au milieu d'un pré
+        river({{0, 700, 40}, {50, 700, 30}, {100, 700, 31}, {150, 700, 0}}),   // 3 : il remonte
+        river({{0, 500, 40}, {50, 500, 20}, {100, 500, 0}}, 9),   // 4 : neuf mètres sous la berge
+        river({{400, 0, 210}, {500, 0, 200}}, 12),                // 5 : il saute ; son entaille perce le rebord
+    };
+    const char* said[] = {nullptr, nullptr, "ne mène nulle part", "remonte", "creuse une tranchée", nullptr};
+    for (size_t i = 0; i < all.size(); ++i) {
+        bool above = false;
+        const char* fault = stream_fault(i, all, falls, false, &above);
+        expect(std::string(fault ? fault : "") == (said[i] ? said[i] : "") && above == (i == 5), "un ruisseau est jugé sur son cours", (long long)i);
+    }
+    expect(!stream_fault(2, all, falls, true), "un gouffre avale le ruisseau du pré");
+    expect(stream_fault(0, {River()}, {}, false), "un ruisseau sans eau est refusé");
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) { puts("usage : api_bounds tables.json"); return 2; }
+    streams();
     expect(storm() == 0, "sans monde, tout est vide");
     expect(aw_begin(nullptr, 0, 0, 0, 0) == 0, "tables absentes refusées");
     expect(aw_begin("{", 1, 0, 0, 0) == 0, "tables illisibles refusées");

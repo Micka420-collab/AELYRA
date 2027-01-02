@@ -58,6 +58,8 @@ struct River { std::vector<V3> pts; std::vector<float> width; bool lake_fed = fa
 // Une chute : l'eau quitte `top` vers `dir`, tombe en parabole, glisse sur une paroi trop raide et s'arrête à l'altitude `foot`.
 // `path` : son chemin, du bord au bassin.
 struct Fall { std::string id, name; V3 top; V2 dir; double width = 10, foot = 0; bool sea = false; std::vector<V3> path; };
+// Ce qui cloche dans le ruisseau `i`, ou nullptr. `chasm` : il finit dans un gouffre. `above` reçoit vrai s'il finit en cascade.
+const char* stream_fault(size_t i, const std::vector<River>& rivers, const std::vector<Fall>& falls, bool chasm, bool* above = nullptr);
 struct Lake { V2 p; double z = 0, area = 0; std::string id; };
 struct Rail { double from = 0, to = 0; int side = 1; };  // garde-corps : un tronçon, en mètres depuis a
 // Passerelle : tablier de a à b, au-dessus de l'eau ou du vide. En pierre, elle porte des arches ; `piers` donne le pied de chaque pile.
@@ -338,6 +340,7 @@ private:
     uint32_t s32(uint32_t salt) const { return uint32_t(mix64(seed ^ (uint64_t(salt) << 32))); }
     void stage_relief(int level);
     void raise_hull();
+    void resurface(size_t k, double z);                  // change un nœud du relief ; les deux nappes bougent ensemble là où rien ne surplombe
     void stage_zones();
     void stage_rifts();
     void stage_pads();

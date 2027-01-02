@@ -9,9 +9,11 @@
 from __future__ import annotations
 
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -57,15 +59,21 @@ def write_tables(target: Path) -> None:
 
 
 def compile_all(command: list[str], sources: list[Path], products: dict[Path, set[str]], link: list[str]) -> None:
-    """Compile chaque fichier une seule fois, en parallèle, puis assemble chaque programme sans les fichiers qu'il écarte."""
+    """Compile chaque fichier une seule fois, sans jamais lancer plus de compilateurs que la machine n'a de cœurs, puis assemble chaque
+    programme sans les fichiers qu'il écarte."""
     with tempfile.TemporaryDirectory() as tmp:
-        jobs = [(source, Path(tmp) / (source.stem + ".o")) for source in sources]
-        jobs = [(source, obj, subprocess.Popen([*command, "-c", str(source), "-o", str(obj)])) for source, obj in jobs]
-        failed = [source.name for source, _, job in jobs if job.wait()]
+        objects = {source: Path(tmp) / (source.stem + ".o") for source in sources}
+
+        def refused(source: Path) -> bool:
+            return subprocess.run([*command, "-c", str(source), "-o", str(objects[source])]).returncode != 0
+
+        with ThreadPoolExecutor(os.cpu_count() or 2) as pool:      # les plus gros d'abord : aucun ne finit seul pendant que les cœurs attendent
+            verdicts = {source: pool.submit(refused, source) for source in sorted(sources, key=lambda s: -s.stat().st_size)}
+        failed = [source.name for source in sources if verdicts[source].result()]
         if failed:
             raise SystemExit("compilation refusée : " + ", ".join(failed))
         for target, without in products.items():
-            subprocess.run([*link, *(str(obj) for source, obj, _ in jobs if source.stem not in without), "-o", str(target)], check=True)
+            subprocess.run([*link, *(str(objects[source]) for source in sources if source.stem not in without), "-o", str(target)], check=True)
 
 
 def native(target: Path, sanitize: bool = False, compiler: str = "c++", bounds: Path | None = None) -> None:

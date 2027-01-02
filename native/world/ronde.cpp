@@ -177,13 +177,15 @@ bool Ronde::load(const Json& j, const Json& zones) {
         for (auto& z : zones["records"].items) if (z["id"].str() == w.zone) w.name = z["name"].str();
         const Fields g{"ronde.json : " + (w.id.empty() ? std::string("Titan sans identifiant") : w.id), error};
         if (w.id.empty() || w.city.empty() || w.zone.empty()) return g.refuse("id, city et zone sont attendus");
-        if (!g.only(o, {"id", "city", "zone", "lane", "quarter", "gait", "stride_m", "jitter", "ramp_s", "meet_ramp_s", "bob_m", "roll_deg", "cough", "tracks", "hips", "deck_m", "length_m", "half_width_m", "note"}) || !g.flag(o, "cough", w.coughs)) return false;
+        if (!g.only(o, {"id", "city", "zone", "lane", "quarter", "gait", "stride_m", "jitter", "ramp_s", "meet_ramp_s", "bob_m", "roll_deg", "cough", "tracks", "hips", "deck_m", "length_m", "half_width_m", "reach_m", "broad_m", "tip_m", "note"}) || !g.flag(o, "cough", w.coughs)) return false;
         const std::string& side = o["lane"].str();
         if (side != "outer" && side != "inner") return g.refuse("piste inconnue");
         w.lane = side == "inner";
         if (!g.whole(o, "quarter", 0, 3, w.quarter) || !g.number(o, "stride_m", 40, 1000, w.stride) || !g.number(o, "jitter", 0, 0.1, w.jitter) || !g.number(o, "ramp_s", 5, 600, w.ramp) ||
             !g.number(o, "meet_ramp_s", 5, 600, w.meet_ramp) || !g.number(o, "bob_m", 0, 10, w.bob) || !g.number(o, "roll_deg", 0, 5, w.roll) || !g.number(o, "deck_m", 50, 1000, w.deck) ||
-            !g.number(o, "length_m", 100, 3000, w.length) || !g.number(o, "half_width_m", 20, 400, w.half_width)) return false;
+            !g.number(o, "length_m", 100, 3000, w.length) || !g.number(o, "half_width_m", 20, 400, w.half_width) || !g.pair(o, "reach_m", 20, 400, w.reach[0], w.reach[1]) || !g.number(o, "broad_m", 50, 3000, w.broad) || !g.number(o, "tip_m", 5, 400, w.tip)) return false;
+        if (w.reach[0] < w.half_width || w.reach[1] < dmax(w.half_width, pier_reach)) return g.refuse("reach_m est plus étroit que la carapace ou que son ponton");
+        if (w.broad >= w.length || w.tip > dmin(w.reach[0], w.reach[1])) return g.refuse("broad_m dépasse la longueur, ou tip_m la largeur");
         for (auto& v : walkers) {
             if (v.id == w.id || v.city == w.city || v.zone == w.zone) return g.refuse("Titan, ville ou zone en double");
             if (v.lane == w.lane && v.quarter == w.quarter) return g.refuse("deux Titans au même endroit à la même heure");
@@ -481,11 +483,37 @@ std::vector<Footprint> Ronde::footprints() const {
     return out;
 }
 
+// L'écart entre les contours de deux cités, dans le plan. Zéro si elles se mordent.
+static double apart(const Pose& at, const Walker& a, const Pose& to, const Walker& b) {
+    V2 c[2][8];
+    for (int k = 0; k < 2; ++k) {
+        const Pose& p = k ? to : at;
+        const Walker& w = k ? b : a;
+        const V2 along = polar(p.yaw, 1), side = {-along.y, along.x};
+        const double x[8] = {w.length / 2, w.broad / 2, -w.broad / 2, -w.length / 2, -w.length / 2, -w.broad / 2, w.broad / 2, w.length / 2};
+        const double y[8] = {w.tip, w.reach[1], w.reach[1], w.tip, -w.tip, -w.reach[0], -w.reach[0], -w.tip};
+        for (int i = 0; i < 8; ++i) c[k][i] = V2{p.p.x, p.p.y} + along * x[i] + side * y[i];
+    }
+    double best = 1e9;
+    bool split = false;   // deux contours sans creux, s'ils sont disjoints, ont toujours un côté qui les sépare
+    for (int k = 0; k < 2; ++k) for (int i = 0; i < 8; ++i) {
+        const V2 from = c[k][i], edge = c[k][(i + 1) % 8] - from;
+        const double inner = cross(edge, c[k][(i + 4) % 8] - from);
+        bool beyond = true;
+        for (const V2& q : c[1 - k]) {
+            beyond = beyond && cross(edge, q - from) * inner < 0;
+            best = dmin(best, seg_dist(q, from, from + edge));
+        }
+        split = split || beyond;
+    }
+    return split ? best : 0;
+}
+
 std::vector<Check> Ronde::prove() const {
     std::vector<Check> out;
     const auto say = [&](const char* id, const std::string& text, bool ok, double value) { out.push_back({id, text, ok, value}); };
     const size_t n = walkers.size();
-    double seam = 0, late = 0, fast = 0, back = 0, long_leg = 0, short_leg = 1, clash = 1e9, corridor = 1e9, slide = 0, outside = 0;
+    double seam = 0, late = 0, fast = 0, back = 0, long_leg = 0, short_leg = 1, clash = 1e9, real = 1e9, corridor = 1e9, slide = 0, outside = 0;
     int airborne = 0, wrong_print = 0;
     // La ligne médiane autour de chaque croisement, tous les 10 m.
     std::vector<V2> middle;
@@ -547,6 +575,7 @@ std::vector<Check> Ronde::prove() const {
             const V2 pa{p[i].p.x, p[i].p.y}, pb{p[k].p.x, p[k].p.y};
             const double d = dmin(dmin(seg_dist(pa - da, pb - db, pb + db), seg_dist(pa + da, pb - db, pb + db)), dmin(seg_dist(pb - db, pa - da, pa + da), seg_dist(pb + db, pa - da, pa + da)));
             clash = dmin(clash, d - a.half_width - b.half_width);
+            real = dmin(real, apart(p[i], a, p[k], b));
         }
     }
     // Chaque paire qui doit se croiser le fait, et les deux pontons se font face.
@@ -581,6 +610,7 @@ std::vector<Check> Ronde::prove() const {
     say("ronde_meetings", words("%d croisements par tour ; entre deux pontons, %.0f à %.0f m", crossings, hand_min, hand_max),
         crossings == 8 && hand_min > 40 && hand_max < 130 && skew < 0.08, crossings);
     say("ronde_no_clash", words("Deux Titans ne passent jamais à moins de %.0f m l'un de l'autre", clash), clash >= 120, clash);
+    say("ronde_real_width", words("Terrasses, toits et pontons compris, il reste toujours %.0f m entre deux cités", real), real >= 25, real);
     say("ronde_free_middle", words("Aucun pied n'approche à moins de %.0f m du milieu d'un croisement", corridor), corridor >= 55, corridor);
     say("ronde_planted", "Pendant une halte, tous les pieds sont au sol", airborne == 0, airborne);
     say("ronde_legs", words("Aucune patte trop courte : de %.0f à %.0f %% de sa longueur", short_leg * 100, long_leg * 100), long_leg < 0.995 && short_leg > 0.45, long_leg);

@@ -40,7 +40,7 @@
  ],
  "halts": {
   "outer": [
-   {"id": "stop_salt", "name": "Halte du Sel"},
+   {"id": "stop_reeds", "name": "Halte des Roseaux"},
    {"id": "stop_nets", "name": "Halte des Filets"},
    {"id": "stop_pines", "name": "Halte des Pins couchés"},
    {"id": "stop_wedding", "name": "Halte de la Noce"}
@@ -48,7 +48,7 @@
   "inner": [
    {"id": "stop_scree", "name": "Halte des Éboulis"},
    {"id": "stop_ferry", "name": "Halte du Bac"},
-   {"id": "stop_reeds", "name": "Halte des Roseaux"},
+   {"id": "stop_salt", "name": "Halte du Sel"},
    {"id": "stop_wells", "name": "Halte des Puits"}
   ]
  },
@@ -57,7 +57,7 @@
    "id": "titan_ostrelle",
    "city": "city_ostrelle",
    "zone": "ostrelle",
-   "lane": "outer",
+   "lane": "inner",
    "quarter": 0,
    "gait": "Un métronome : six pattes, un pas toutes les dix secondes, toujours la même longueur.",
    "stride_m": 236,
@@ -68,8 +68,8 @@
    "roll_deg": 0.25,
    "cough": false,
    "tracks": [
-    {"lateral_m": -170, "radius_m": 41, "depth_m": 10, "offset": 0, "lead": 0, "stance": 0.8},
-    {"lateral_m": 170, "radius_m": 41, "depth_m": 10, "offset": 0.5, "lead": 0, "stance": 0.8}
+    {"lateral_m": -170, "radius_m": 60, "depth_m": 10, "offset": 0, "lead": 0, "stance": 0.8},
+    {"lateral_m": 170, "radius_m": 60, "depth_m": 10, "offset": 0.5, "lead": 0, "stance": 0.8}
    ],
    "hips": [
     {"strides": 1.8333333333333333, "y_m": 138, "z_m": 292, "thigh_m": 152, "shank_m": 152, "ankle_m": 36, "knee": -1},
@@ -78,13 +78,14 @@
    ],
    "deck_m": 410,
    "length_m": 1560,
-   "half_width_m": 180
+   "half_width_m": 180,
+   "reach_m": [274, 274], "broad_m": 1200, "tip_m": 120
   },
   {
    "id": "titan_vesperine",
    "city": "city_vesperine",
    "zone": "vesperine",
-   "lane": "outer",
+   "lane": "inner",
    "quarter": 2,
    "gait": "Elle boite : un pas profond à gauche, un pas léger à droite. Elle ferme la marche.",
    "stride_m": 320,
@@ -104,13 +105,14 @@
    ],
    "deck_m": 424,
    "length_m": 1420,
-   "half_width_m": 170
+   "half_width_m": 170,
+   "reach_m": [245, 245], "broad_m": 1000, "tip_m": 110
   },
   {
    "id": "titan_cindre",
    "city": "city_cindre",
    "zone": "cindre",
-   "lane": "inner",
+   "lane": "outer",
    "quarter": 0,
    "gait": "Elle tousse et elle a le hoquet : aucun pas n'a la longueur du précédent.",
    "stride_m": 250,
@@ -130,13 +132,14 @@
    ],
    "deck_m": 402,
    "length_m": 1300,
-   "half_width_m": 200
+   "half_width_m": 200,
+   "reach_m": [245, 245], "broad_m": 800, "tip_m": 110
   },
   {
    "id": "titan_aumelin",
    "city": "city_aumelin",
    "zone": "aumelin",
-   "lane": "inner",
+   "lane": "outer",
    "quarter": 2,
    "gait": "Elle pose un pied, puis l'autre juste à côté. Elle ralentit longtemps avant de croiser quelqu'un.",
    "stride_m": 256,
@@ -156,7 +159,8 @@
    ],
    "deck_m": 405,
    "length_m": 1380,
-   "half_width_m": 205
+   "half_width_m": 205,
+   "reach_m": [245, 245], "broad_m": 1000, "tip_m": 110
   }
  ],
  "pier": {

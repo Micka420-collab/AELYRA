@@ -23,6 +23,7 @@ struct RimSpot {
     double groove = 0;  // 0 à 1 : sillon entre deux côtes, où l'eau descend
     double belly = 0;   // 0 à 1 : bombé de la côte
     double reach = 1;   // longueur de la côte, du bord à la crête : courte, elle est raide
+    int rib = -1;       // côte : numéro du sillon qui la borde à gauche
 };
 
 // L'avant de la carapace : un dôme de grandes côtes lisses, bordé d'écailles qui débordent sur le vide.
@@ -53,6 +54,7 @@ private:
     size_t find(double s) const;
     std::vector<Point> line_;
     std::vector<double> notch_;
+    std::vector<double> swell_;  // par côte : ce que l'écaille gagne en hauteur à mi-pente
     std::vector<V2> crest_;  // x : distance le long de l'axe, y : altitude
     double groove_ = 0, skirt_ = 0;
     V2 join_a_, join_b_, axis_o_, axis_;
@@ -114,7 +116,7 @@ public:
 struct Cover { std::vector<float> top, lid, rise; std::vector<uint8_t> sheet; };  // sheet : 1 là où le sol se dessine
 
 struct NetVertex { V3 p, n; Skin skin; double ao = 1; };
-struct Net { std::vector<NetVertex> v; std::vector<uint32_t> idx; };
+struct Net { std::vector<NetVertex> v; std::vector<uint32_t> idx; size_t folds = 0; };   // folds : plis que le tissage n'a pas su défaire, zéro attendu
 // Filets de surface : un sommet par case traversée, une facette par arête franchie. `buried` : 255 là où le sol passe dessus.
 Net weave(const Hull& hull, Field field, const Cover& cover, std::vector<uint8_t>& buried);
 // Une barbe de mousse : elle pend de `p`, contre la peau qui regarde vers `out`.
