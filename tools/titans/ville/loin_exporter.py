@@ -104,6 +104,17 @@ def souder(P):
     return np.concatenate([V, P[dos].reshape(-1, 3)]), T
 
 
+def eparpiller(r: np.ndarray, n: int) -> np.ndarray:
+    """Au plus n repères, les plus éloignés les uns des autres ; le plus haut d'abord."""
+    if len(r) <= n:
+        return r
+    pris, d = [int(np.argmax(r[:, 3]))], np.full(len(r), np.inf)
+    while len(pris) < n:
+        d = np.minimum(d, np.linalg.norm(r[:, 1:4] - r[pris[-1], 1:4], axis=1))
+        pris.append(int(np.argmax(d)))
+    return r[pris]
+
+
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--vers", default=str(LP.SORTIE))
@@ -127,17 +138,18 @@ def main():
         f = lointain.ecrire_fbx(sortie / f"SM_AEL_OST_Loin_Ville_{nom}.fbx", f"SM_AEL_OST_Loin_Ville_{nom}", P, T[libre], tr["N"][i], tr["UV"][i], C[i], MATIERES, M)
         fiches.append(lointain.fiche(f, P, T[libre], MATIERES))
         print(f"  {f.name} : {int(libre.sum())} triangles, {f.stat().st_size / 1e6:.1f} Mo")
-    m = mousse_pendante.pendre(corps)
-    f = lointain.ecrire_fbx(sortie / "SM_AEL_OST_Loin_Mousse.fbx", "SM_AEL_OST_Loin_Mousse", m["P"], m["T"], m["N"], m["UV"], m["C"], MATIERES[:1])
-    fiches.append(lointain.fiche(f, m["P"], m["T"], MATIERES[:1]))
-    print(f"  {f.name} : {len(m['T'])} triangles, {f.stat().st_size / 1e6:.1f} Mo")
+    for pose, (_, fin) in lointain.POSES.items():                        # la mousse pend des pattes : une par pose
+        m, nom = mousse_pendante.pendre(corps if pose == "arret" else lointain.corps_pose(pose=pose)[0]), f"SM_AEL_OST_Loin_Mousse{fin}"
+        f = lointain.ecrire_fbx(sortie / f"{nom}.fbx", nom, m["P"], m["T"], m["N"], m["UV"], m["C"], MATIERES[:1])
+        fiches.append(lointain.fiche(f, m["P"], m["T"], MATIERES[:1]))
+        print(f"  {f.name} : {len(m['T'])} triangles, {f.stat().st_size / 1e6:.1f} Mo")
     for k in ("BC", "N", "ORM", "eclat"):
         s, d = LP.SORTIE / f"T_AEL_Loin_Ville_{k}.png", sortie / f"T_AEL_Loin_Ville_{k}.png"
         if s != d:
             d.write_bytes(s.read_bytes())
         fiches.append({"fichier": d.name, "octets": d.stat().st_size, "sha256": lointain.empreinte(d), "cote": LP.COTE, "srvb": k == "BC", "normale": k == "N"})
     r = tr["R"]
-    reperes = {g: [{"m": [round(float(x), 2) for x in q[1:4]], "vers": [round(float(x), 3) for x in q[4:7]], "rayon_m": round(float(q[7]), 2)} for q in r[r[:, 0] == i]] for i, g in enumerate(L.REPERES)}
+    reperes = {g: [{"m": [round(float(x), 2) for x in q[1:4]], "vers": [round(float(x), 3) for x in q[4:7]], "rayon_m": round(float(q[7]), 2)} for q in (eparpiller(r[r[:, 0] == i], 16) if g == "fumee" else r[r[:, 0] == i])] for i, g in enumerate(L.REPERES)}
     (sortie / "ville.json").write_text(json.dumps({"titan": "ostrelle", "pont_m": PONT, "graine": o.graine, "triangles_batis": int(tr["batis"]), "fichiers": fiches, "reperes": reperes}, ensure_ascii=False, indent=1))
     print({g: len(v) for g, v in reperes.items()})
 

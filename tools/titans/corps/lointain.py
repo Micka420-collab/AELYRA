@@ -1,10 +1,11 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Un Titan vu du quai : le corps dans sa pose d'arrêt, les pieds dans l'eau, prêt pour Nanite.
 
-    python -m tools.titans.corps.lointain [--vers DOSSIER]
+    python -m tools.titans.corps.lointain [--vers DOSSIER] [--pose arret|pas]
 
 Sorties : SM_AEL_OST_Loin_Carapace.fbx, _Peau.fbx, _Plaques.fbx et deux jeux d'images de 2048 (couleur, relief, ORM), plus un
-manifeste. Mètres ; tête vers +x, bâbord vers +y, z vers le haut ; origine sous le milieu du corps, au niveau de la mer.
+manifeste. `--pose pas` : les pattes ouvertes comme au milieu d'un pas ; seules la peau et les plaques changent, leurs fichiers finissent
+par _Pas. Mètres ; tête vers +x, bâbord vers +y, z vers le haut ; origine sous le milieu du corps, au niveau de la mer.
 La couleur des sommets porte les masques, écrits tels quels : R creux (0) et arêtes (1), 0,5 au repos ; V mousse ; B mer
 (mouillé, algues, coquillages) ; A lumière propre (sève, œil).
 """
@@ -139,9 +140,12 @@ def fiche(chemin, P, T, matieres, **plus):
             "matieres": list(matieres), "min_cm": [round(float(a[0]), 1), round(float(-b[1]), 1), round(float(a[2]), 1)], "max_cm": [round(float(b[0]), 1), round(float(-a[1]), 1), round(float(b[2]), 1)], **plus}
 
 
-def corps_pose(vers=1.0):
-    """Le corps d'Ostrelle à l'arrêt du Môle : ({piece: maillage}, images, instant). z = 0 est la mer."""
-    pose, i = allure.au_mole("ostrelle", vers=vers)
+POSES = {"arret": (allure.au_mole, ""), "pas": (allure.en_plein_pas, "_Pas")}
+
+
+def corps_pose(vers=1.0, pose="arret"):
+    """Le corps d'Ostrelle au Môle : ({piece: maillage}, images, instant). z = 0 est la mer. pose : "arret" ou "pas"."""
+    pose, i = POSES[pose][0]("ostrelle", vers=vers)
     bas = round(i.corps[2], 1)                                           # le fond, sous la mer
     images = vieillir(mer=-bas)
     z = O.charger(0)
@@ -158,23 +162,26 @@ def corps_pose(vers=1.0):
 def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--vers", default=str(SORTIE))
+    a.add_argument("--pose", choices=tuple(POSES), default="arret")
     o = a.parse_args()
     from PIL import Image
     sortie = Path(o.vers)
     sortie.mkdir(parents=True, exist_ok=True)
-    corps, images, i = corps_pose()
-    fiches = []
+    corps, images, i = corps_pose(pose=o.pose)
+    fiches, fin = [], POSES[o.pose][1]
     for n, m in corps.items():
-        suffixe, matiere = PIECES[n]
+        suffixe, matiere = PIECES[n][0] + fin, PIECES[n][1]
+        if fin and n == "dos":                                           # la carapace ne bouge pas
+            continue
         f = ecrire_fbx(sortie / f"SM_AEL_OST_Loin_{suffixe}.fbx", f"SM_AEL_OST_Loin_{suffixe}", m["P"], m["T"], m["N"], m["UV"], m["masques"], [matiere])
         fiches.append(fiche(f, m["P"], m["T"], [matiere]))
         print(f"  {f.name} : {len(m['T'])} triangles, {f.stat().st_size / 1e6:.1f} Mo")
-    for image, r in images.items():
+    for image, r in images.items() if not fin else ():
         for k in ("BC", "N", "ORM"):
             f = sortie / f"T_AEL_OST_Loin_{image}_{k}.png"
             Image.fromarray(r[k]).save(f, compress_level=9)
             fiches.append({"fichier": f.name, "octets": f.stat().st_size, "sha256": empreinte(f), "cote": int(r[k].shape[0]), "srvb": k == "BC", "normale": k == "N"})
-    (sortie / "corps.json").write_text(json.dumps({"titan": "ostrelle", "pose": "arrêt au Môle", "cap_carte_deg": round(float(np.degrees(i.cap)), 2), "corps_carte_m": [round(x, 2) for x in i.corps], "fichiers": fiches}, ensure_ascii=False, indent=1))
+    (sortie / f"corps{fin.lower()}.json").write_text(json.dumps({"titan": "ostrelle", "pose": {"arret": "arrêt au Môle", "pas": "au Môle, en plein pas"}[o.pose], "cap_carte_deg": round(float(np.degrees(i.cap)), 2), "corps_carte_m": [round(x, 2) for x in i.corps], "fichiers": fiches}, ensure_ascii=False, indent=1))
 
 
 if __name__ == "__main__":

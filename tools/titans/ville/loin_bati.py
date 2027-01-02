@@ -191,11 +191,11 @@ class Face:
 
 
 # ================================================================ toits
-def toit(b: Bati, w, d, z, h, debord=0.8, genre="croupe", case=0, mur=("colombage", 0), ep=0.3, faitage=True):
+def toit(b: Bati, w, d, z, h, debord=0.8, genre="croupe", case=0, mur=("colombage", 0), ep=0.3, faitage=True, rive="bois"):
     """Un toit d'ardoise sur un rectangle centré. croupe : quatre pans ; batiere : faîte selon x, deux pignons ; proue : faîte selon y."""
     if genre == "proue":
         c = Bati()
-        toit(c, d, w, z, h, debord, "batiere", case, mur, ep, faitage)
+        toit(c, d, w, z, h, debord, "batiere", case, mur, ep, faitage, rive)
         b.poser(c, lacet=90)
         return
     W, D, zb = w / 2 + debord, d / 2 + debord, z - 0.35
@@ -226,16 +226,25 @@ def toit(b: Bati, w, d, z, h, debord=0.8, genre="croupe", case=0, mur=("colombag
             if y > yc:
                 b.quad([P(x, -y, zp), P(x, y, zp), P(x, yc, zc), P(x, -yc, zc)], [(g, 0), (g + 2 * y, 0), (g + y + yc, zc - zp), (g + y - yc, zc - zp)], m)
             for q0, q1 in (((-D, zb), (-yc, zc)), ((-yc, zc), (0, zf)), ((0, zf), (yc, zc)), ((yc, zc), (D, zb))):      # planche de rive
-                b.quad([P(W, q0[0], q0[1] - ep), P(W, q1[0], q1[1] - ep), P(W, q1[0], q1[1]), P(W, q0[0], q0[1])], [(1, 0), (4, 0), (4, ep), (1, ep)], "bois")
+                b.quad([P(W, q0[0], q0[1] - ep), P(W, q1[0], q1[1] - ep), P(W, q1[0], q1[1]), P(W, q0[0], q0[1])], [(1, 0), (4, 0), (4, ep), (1, ep)], rive)
                 if q0[0] < 0:
-                    b.quad([P(W, q0[0], q0[1] - ep), P(w / 2, q0[0], q0[1] - ep), P(w / 2, q1[0], q1[1] - ep), P(W, q1[0], q1[1] - ep)], [(1, 0), (2, 0), (2, 3), (1, 3)], "bois")
+                    b.quad([P(W, q0[0], q0[1] - ep), P(w / 2, q0[0], q0[1] - ep), P(w / 2, q1[0], q1[1] - ep), P(W, q1[0], q1[1] - ep)], [(1, 0), (2, 0), (2, 3), (1, 3)], rive)
                 else:
-                    b.quad([P(W, q1[0], q1[1] - ep), P(W, q0[0], q0[1] - ep), P(w / 2, q0[0], q0[1] - ep), P(w / 2, q1[0], q1[1] - ep)], [(1, 0), (2, 0), (2, 3), (1, 3)], "bois")
+                    b.quad([P(W, q1[0], q1[1] - ep), P(W, q0[0], q0[1] - ep), P(w / 2, q0[0], q0[1] - ep), P(w / 2, q1[0], q1[1] - ep)], [(1, 0), (2, 0), (2, 3), (1, 3)], rive)
     b.pave(-W, W, -D, D, zb - ep, zb, "bois", 1, "nsewb" if genre == "croupe" else "nsb")
     if faitage:
         b.pave(-r - .05, r + .05, -.16, .16, zf - .15, zf + .22, "ardoise", 3, "nsewh")
         for x in (-r, r):
             fleuron(b, x, 0, zf, 1.5)
+
+
+def pinacle(b: Bati, x, y, z, e=1.3, h=3.0, pointe=3.6):
+    """Un dé de pierre et sa pointe : ce que le ciel découpe aux angles d'un pignon."""
+    b.pave(x - e, x + e, y - e, y + e, z - 2, z + h, "pierre", 1, "nsew")
+    c, p = CASE + 1, e * 1.25
+    coin = [(x + p, y - p, z + h), (x + p, y + p, z + h), (x - p, y + p, z + h), (x - p, y - p, z + h)]
+    for k in range(4):
+        b.quad([coin[k], coin[(k + 1) % 4], (x, y, z + h + pointe)], [(c, 0), (c + 2 * p, 0), (c + p, pointe)], "pierre")
 
 
 def fleuron(b: Bati, x, y, z, h=1.6, e=0.16):
@@ -567,7 +576,7 @@ def escalier(b: Bati, o, u, l, z0, z1, large=3.2, pied=None, baie=6.2):
         g = Face(b, (*f.pt(a, 0, large)[:2], 0.0), f.u)
         naissance = bas - .5 - (m - 1.5) * .80
         if naissance > zb + 1.2:
-            g.arc(0, m, zb, bas + .2, m - 1.5, naissance, large - .2, "muraille", fond="muraille", n=5)
+            g.arc(0, m, zb, bas + .2, m - 1.5, naissance, large - .2, "muraille", fond="bois", n=5)
             g.poly([(0, bas + .2), (m, bas + .2), (m, zc + 1), (0, za + 1)], "muraille")
         else:
             g.poly([(0, zb), (m, zb), (m, zc + 1), (0, za + 1)], "muraille")
@@ -653,22 +662,29 @@ def halle(w, d, h, ht, r, graine=0, zc=None, portail=True, case=0, pied=-3.0, to
             lp = min(w * .42, 11)
             hp = min(lp * 1.25, (zc_ - r * 1.3) * .8)
             if portail and hp > 4:
-                f.pan(0, (w - lp - 3) / 2, pied, h, "muraille", zt=0), f.pan((w + lp + 3) / 2, w, pied, h, "muraille", zt=0)
-                sup = f.arc((w - lp - 3) / 2, (w + lp + 3) / 2, 0, h, lp, hp * .55, 2.2, "muraille", lum=.95 if k == 0 else .5, genre="verriere", pointe=.3)
+                aile, hb = (w - lp - 3) / 2, min(h * .42, 15.0)
+                for a in (0, w - aile):
+                    if aile < 9:
+                        f.pan(a, a + aile, pied, h, "muraille", zt=0)
+                        continue
+                    n = max(1, round((aile - 3) / 9.5))                  # de hautes arches aveugles au pied, le mur nu au-dessus
+                    m, x = (aile - 3.0) / n, a + (3.0 if a == 0 else 0)
+                    f.pan(a if a == 0 else w - 3, a + 3 if a == 0 else w, pied, h, "muraille", zt=0), f.pan(x, x + n * m, pied, 0, "muraille", zt=0), f.pan(x, x + n * m, hb, h, "muraille", zt=hb)
+                    for i in range(n):
+                        f.arc(x + i * m, x + (i + 1) * m, 0, hb, m - 3.6, hb * .55, 2.6, "muraille", lum=float(al.uniform(.5, .9)) if al.random() < .4 else 0, genre="haute", fond="bois", pointe=.25)
+                    f.bloc(x, x + n * m, hb, hb + .9, 0, .9, "pierre", 1, "fgdhb")
+                f.arc((w - lp - 3) / 2, (w + lp + 3) / 2, 0, h, lp, hp * .55, 2.2, "muraille", lum=.95 if k == 0 else .5, genre="verriere", pointe=.3)
                 f.pan((w - lp - 3) / 2, (w + lp + 3) / 2, pied, 0, "muraille", zt=0)
-                for i in range(7):
-                    f.fenetre(w / 2 + (i - 3) * lp / 6, sup + 1.0, .85, 2.2, "haute", float(al.uniform(.6, 1)), 0, 3, False)
             else:
                 f.pan(0, w, pied, h, "muraille", zt=0)
             cadran(f, w / 2, zc_, r, 0.05, 1.0)
-            for s in (w * .12, w * .88):
-                for z in np.arange(4, h - 5, 6.5):
-                    f.fenetre(s, z, 1.1, 3.4, "haute", float(al.uniform(.4, 1)) if al.random() < .7 else 0, 0, 3)
+            for s in (0, w - 3.4):                                       # deux piles d'angle, franches
+                f.bloc(s, s + 3.4, pied, h - .7, 0, 1.5, "muraille", 0, "fgdh")
         else:
             t = travees or max(2, round(l / 9))
             for i in range(t):
                 a, m = l * i / t, l / t
-                f.arc(a, a + m, h * .18, h, m - 3.0, h * .62, 1.0, "muraille", lum=float(al.uniform(.35, .9)) if al.random() < .75 else .0001, genre="haute", pointe=.5)
+                f.arc(a, a + m, h * .18, h, m - 3.0, h * .62, 1.0, "muraille", lum=float(al.uniform(.35, .9)) if al.random() < .38 else .0001, genre="haute", pointe=.5)
                 f.pan(a, a + m, pied, h * .18, "muraille", zt=0)
                 f.bloc(a - 1.2, a + 1.2, pied, h * .86, 0, 2.0, "muraille", 0, "fgdh")
         for z, e, q in ((h * .18, .35, .45), (h - .7, .6, .7)):
@@ -676,7 +692,12 @@ def halle(w, d, h, ht, r, graine=0, zc=None, portail=True, case=0, pied=-3.0, to
                 f.bloc(-.3, w / 2 - r * 1.19, z, z + q, 0, e, "pierre", 1, "fgdhb"), f.bloc(w / 2 + r * 1.19, l + .3, z, z + q, 0, e, "pierre", 1, "fgdhb")
             else:
                 f.bloc(-.3, l + .3, z, z + q, 0, e, "pierre", 1, "fgdhb")
-    toit(b, w, d, h, ht, .9, "proue", case, ("muraille", 0), ep=.5)
+    toit(b, w, d, h, ht, 1.5, "proue", case, ("muraille", 0), ep=1.3, rive="pierre")
+    for sy in (-1, 1):
+        for sx in (-1, 1):
+            if not tourelles:
+                pinacle(b, sx * (w / 2 - .6), sy * (d / 2 - .4), h, w * .030, w * .05, w * .075)
+        pinacle(b, 0, sy * (d / 2 + .6), h + ht, w * .022, w * .045, w * .085)
     if tourelles:
         for sx in (-1, 1):
             for sy in (-1, 1):
@@ -726,11 +747,12 @@ def boule(b: Bati, c, r, graine, case, n=8, m=5, aplati=.8, centre=None, relief=
                    c[2] - r * aplati * k[j, i % n] * math.cos(math.pi * j / m)) for i in range(n + 1)] for j in range(m + 1)])
     N = P - centre + (0, 0, r * .25)
     N /= np.maximum(np.linalg.norm(N, axis=-1, keepdims=True), 1e-9)
+    e = min(r * .9, 2.9)                                                 # la touffe la plus grosse reste dans sa case
     u0, v0 = CASE * case + 1 + float(al.uniform(0, 5)), float(al.uniform(0, 5))
     for j in range(m):
         for i in range(n):
             q = ((j, i), (j, i + 1), (j + 1, i + 1), (j + 1, i))
-            b.quad([tuple(P[x]) for x in q], [(u0 + r * .9 * (x[1] / n) * 3, v0 + r * .9 * (x[0] / m) * 1.6) for x in q], "sol", 0, .0, [tuple(N[x]) for x in q])
+            b.quad([tuple(P[x]) for x in q], [(u0 + e * (x[1] / n) * 3, v0 + e * (x[0] / m) * 1.6) for x in q], "sol", 0, .0, [tuple(N[x]) for x in q])
 
 
 def _branche(b: Bati, p, q, r0, r1, n=5):

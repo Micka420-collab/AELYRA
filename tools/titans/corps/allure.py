@@ -2,13 +2,14 @@
 
     poses("ostrelle", [360.0])        -> [{os: (R, t)}, ...] dans le repère de Blender, prêt pour ostrelle.deformer
     au_mole("ostrelle")               -> la pose d'arrêt face au quai d'Oréa, l'encolure tournée vers ceux qui regardent
+    en_plein_pas("ostrelle")          -> au même endroit, les pattes ouvertes comme au milieu d'un grand pas (image fixe seulement)
 
 Rien n'est deviné : native/titans/pas.cpp interroge native/world/ronde.cpp, le même code que le jeu. Le repère du moteur a son
 y vers tribord ; c'est ici qu'on retourne le signe, et les angles de lacet avec lui.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import json
 import math
 from pathlib import Path
@@ -16,7 +17,7 @@ import subprocess
 
 import numpy as np
 
-from .squelette import RACINE, jambes, squelette
+from .squelette import RACINE, jambes, plier, squelette
 
 BINAIRE, TABLES = RACINE / "build/titans/pas", RACINE / "build/titans/tables.json"
 SOURCES = [RACINE / "native/titans/pas.cpp", RACINE / "native/world/ronde.cpp"]
@@ -93,13 +94,12 @@ def os_des_pattes(ident: str, i: Instant) -> dict:
 
 def poses(ident: str, heures, allure=None) -> list[dict]:
     """Les os de tout le corps à chaque heure. `allure(instant)` ajoute l'encolure, la tête et la queue, en degrés (voir ostrelle.poser)."""
+    return [_entier(ident, i, allure(i) if allure else {}) for i in instants(ident, heures)]
+
+
+def _entier(ident, i: Instant, angles) -> dict:
     from .ostrelle import poser
-    out = []
-    for i in instants(ident, heures):
-        corps = poser(allure(i) if allure else {})
-        corps.update(os_des_pattes(ident, i))
-        out.append(corps)
-    return out
+    return {**poser(angles), **os_des_pattes(ident, i)}
 
 
 def regard(vers=1.0, tete=11.0):
@@ -115,7 +115,26 @@ def au_mole(ident="ostrelle", heure=360.0, vers=1.0):
     i = instants(ident, [heure])[0]
     if not (i.arret and i.lieu == "stop_mole"):
         raise ValueError(f"{ident} n'est pas au Môle à {heure} s : {i.lieu}")
-    return poses(ident, [heure], lambda _: regard(vers))[0], i
+    return _entier(ident, i, regard(vers)), i
+
+
+# De combien chaque cheville passe devant sa hanche, en mètres : trois pattes devant, trois derrière, comme marche un animal à six pattes.
+# Plus long que la foulée du jeu (94 m de part et d'autre) : c'est une pose d'image, pas un instant de la Ronde.
+PAS = {"ostrelle": {"avant_g": 133.0, "milieu_d": 112.0, "arriere_g": 112.0, "avant_d": -104.0, "milieu_g": -76.0, "arriere_d": -112.0}}
+
+
+def en_plein_pas(ident="ostrelle", heure=360.0, vers=1.0):
+    """La place, le cap et le regard de l'arrêt, les pattes au milieu d'un grand pas : (pose, instant). Les soles restent à plat sur le fond."""
+    _, i = au_mole(ident, heure, vers)
+    pattes = []
+    for j, p in zip(jambes(ident), i.pattes):
+        d = np.array([p["hanche"][0] + PAS[ident][j.nom] - p["cheville"][0], 0.0, 0.0])
+        c = p["cheville"] + d
+        if np.linalg.norm(c - p["hanche"]) > .999 * (j.cuisse + j.tibia):
+            raise ValueError(f"{ident} {j.nom} : {PAS[ident][j.nom]:.0f} m devant la hanche, la patte n'y arrive pas")
+        pattes.append({**p, "cheville": c, "sole": p["sole"] + d, "genou": plier(p["hanche"], c, j.cuisse, j.tibia, (j.genou, 0, 0))})
+    i = replace(i, arret=False, pattes=tuple(pattes))
+    return _entier(ident, i, regard(vers)), i
 
 
 if __name__ == "__main__":

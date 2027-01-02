@@ -40,7 +40,7 @@ def relire(dossier: Path, f: dict) -> str:
 
 if __name__ == "__main__":
     d = Path(sys.argv[1])
-    fiches = [f for n in ("corps.json", "ville.json") if (d / n).exists() for f in json.loads((d / n).read_text())["fichiers"] if f["fichier"].endswith(".fbx")]
+    fiches = [f for n in ("corps.json", "corps_pas.json", "ville.json") if (d / n).exists() for f in json.loads((d / n).read_text())["fichiers"] if f["fichier"].endswith(".fbx")]
     for f in fiches:
         if len(sys.argv) < 3 or any(n in f["fichier"] for n in sys.argv[2:]):
             print(relire(d, f))

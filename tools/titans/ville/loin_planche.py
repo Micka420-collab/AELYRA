@@ -17,14 +17,14 @@ RACINE = Path(__file__).resolve().parents[3]
 SOURCES, SORTIE = RACINE / "build/titans/textures", RACINE / "build/titans/lointain/ville"
 COTE, TEXELS, CASE, LONG = 2048, 16, 16.0, 128.0                         # texels, texels par mètre, mètres, mètres
 BANDES = {n: k for k, n in enumerate(("muraille", "pierre", "crepi", "colombage", "ardoise", "bois", "sol", "lumiere"))}
-SOLS = {n: k for k, n in enumerate(("pave", "mousse", "terre", "erable", "erable_or", "pin", "liane", "toile"))}
+SOLS = {n: k for k, n in enumerate(("pave", "mousse", "ecaille", "erable", "erable_or", "pin", "liane", "toile"))}
 AIGUILLES = ((0.50, 0.052), (0.76, 0.034))                                # longueur et demi-largeur, en parts du rayon : heures, minutes
 LUMIERES = {n: k for k, n in enumerate(("carreaux", "vantaux", "haute", "verriere", "cadran", "eteinte", "lanterne", "laiton"))}
 TEINTES = {"pierre": ("#8A8478", "#827D72", "#948D7F", "#78756E", "#8B8171", "#7E7B74", "#989184", "#74716A"),
            "crepi": ("#B9AE95", "#B5A17C", "#A59E91", "#B2967B", "#8F9088", "#A19D85", "#BFB6A2", "#AB9B7F"),
            "colombage": ("#BBAF96", "#B39E7A", "#ABA395", "#B0947A", "#A1A198", "#BEB4A0", "#AA9A7E", "#9F9A84"),
            "ardoise": ("#485462", "#515D6B", "#404C5A", "#505862", "#495663", "#3D4857", "#5A6571", "#4B5660"),
-           "bois": ("#54402F", "#46362A", "#604A36", "#3A2D26", "#665340", "#50443A", "#5B402D", "#483E36")}
+           "bois": ("#4A3E33", "#3F342B", "#524538", "#362C27", "#5A4D40", "#484039", "#4E3D31", "#423A34")}
 
 
 def _periodique(h, l, mailles, graine, octaves=4):
@@ -107,6 +107,32 @@ def _cadran(c, heure=None):
     im = np.asarray(im.resize((c, c), Image.LANCZOS), np.float32) / 255
     y, x = np.mgrid[:c, :c] + 0.5 - c / 2
     return im, pas(0.45, 0.42, np.hypot(x, y) / c) * (0.55 + 0.45 * im.mean(-1))
+
+
+def _ecaille(c, graine=77):
+    """Une écaille entière de la vieille carapace, du pied au sommet : anneaux de pousse usés, fentes, coulures, mousse aux bords déchirés
+    qui déborde des deux sillons et descend du haut. Couleur, relief et ORM d'une case."""
+    y, x = np.mgrid[:c, :c] + 0.5
+    u, v = np.clip((x / c * CASE - .6) / 14.8, 0, 1), np.clip(((1 - y / c) * CASE - 1) / 14, 0, 1)
+    large, moyen, menu = (_periodique(c, c, (m, m), graine + i, 4) for i, m in enumerate((64, 21, 6)))
+    creux = np.minimum(u, 1 - u) * 2                                     # 0 au sillon, 1 au milieu de l'écaille
+    s = ((np.abs(u - .5) * 2) ** 2.6 + (np.abs(v - .40) / .60) ** 2.6) ** (1 / 2.6) + .050 * large + .012 * moyen
+    marche = (s * 8.5) % 1                                               # chaque anneau monte doucement puis casse net
+    casse = pas(.80, .97, marche) * pas(1.0, .985, marche) * pas(-1.2, .5, moyen)
+    fente = pas(.045, .0, np.abs(_periodique(c, c, (90, 26), graine + 7, 4)) / 2) * pas(-.2, .7, large)
+    coule = np.clip(_periodique(c, c, (120, 8), graine + 9, 3), 0, 2) * pas(.05, .45, v)
+    herbe = pas(-.06, .10, .13 - creux * (.62 + .5 * v) + .075 * large + .060 * moyen + .035 * menu + 6.0 * np.clip(v - .82, 0, 1))
+    haut = .55 * marche ** 2 + .30 * large + .16 * moyen + .07 * menu - .8 * fente + herbe * (.5 + .22 * menu)
+    dy, dx = np.gradient(haut)
+    n = np.stack([-dx, -dy, np.full_like(dx, .22)], -1)                  # relief à la façon de DirectX
+    roche = teinte("#7C7568") * (1 - pas(-1, 1.2, large)[..., None]) + teinte("#9B927F") * pas(-1, 1.2, large)[..., None]
+    roche = roche * (1 + .10 * moyen + .07 * menu - .16 * np.clip(coule, 0, 1.4) - .30 * casse - .42 * fente + .17 * pas(.45, .80, marche) * (1 - casse))[..., None]
+    vert = (teinte("#454E31") * (1 + .20 * menu + .16 * moyen)[..., None]) + np.clip(menu, 0, 2)[..., None] * (.030, .032, .008)
+    couleur = np.clip(roche * (1 - herbe[..., None]) + vert * herbe[..., None], 0, 1)
+    ocre = pas(.9, 1.7, _periodique(c, c, (17, 17), graine + 11, 3))[..., None] * .35 * (1 - herbe[..., None])
+    couleur = couleur * (1 - ocre) + teinte("#A59A72") * ocre
+    orm = np.stack([np.clip(1 - .45 * fente - .30 * casse - .18 * pas(.25, 0, creux), 0, 1), np.clip(.80 + .14 * herbe + .05 * menu, 0, 1), np.zeros_like(u)], -1)
+    return couleur, n / np.linalg.norm(n, axis=-1, keepdims=True) * .5 + .5, orm
 
 
 def _vitrage(l, h, colonnes, rangs, ogive, couleur=(255, 190, 112), graine=0, plomb=0.07):
@@ -198,9 +224,12 @@ def construire(heure=None) -> dict:
     # 6 sols et feuillages
     for nom, k in SOLS.items():
         s = slice(k * h, (k + 1) * h)
-        a, na, oa = _source({"pave": "pave", "mousse": "herbe", "terre": "terre", "toile": "toile"}.get(nom, "herbe"), 4, l=COTE)
+        if nom == "ecaille":
+            BC[lin(6), s], N[lin(6), s], ORM[lin(6), s] = _ecaille(h)
+            continue
+        a, na, oa = _source({"pave": "pave", "toile": "toile"}.get(nom, "herbe"), 4, l=COTE)
         a, na, oa = a[:, s], na[:, s], oa[:, s]
-        cible = {"pave": "#8C8474", "mousse": "#4C5435", "terre": "#6E5A42", "erable": "#6E2A20", "erable_or": "#8A4A28", "pin": "#323E2B", "liane": "#3F4E2C", "toile": "#8A352B"}[nom]
+        cible = {"pave": "#8C8474", "mousse": "#4C5435", "erable": "#98392A", "erable_or": "#A85C30", "pin": "#323E2B", "liane": "#3F4E2C", "toile": "#8A352B"}[nom]
         c = _peindre(a, teinte(cible), 1.0)
         if nom in ("erable", "erable_or", "pin", "liane"):               # des paquets de feuilles : clairs au soleil, sombres dedans
             g = _periodique(h, h, (9, 8), 70 + k, 3)

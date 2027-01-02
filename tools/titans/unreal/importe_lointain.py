@@ -106,7 +106,7 @@ def principal(dossier):
     faits = []
     try:
         fiches, titan = [], None
-        for nom in ("corps.json", "ville.json"):
+        for nom in ("corps.json", "corps_pas.json", "ville.json"):
             if os.path.exists(os.path.join(dossier, nom)):
                 with open(os.path.join(dossier, nom), encoding="utf-8") as f:
                     m = json.load(f)
