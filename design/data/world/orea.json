@@ -77,6 +77,13 @@
       {"id": "fall_quay", "name": "Chute du Quai", "notch": 7, "from_m": 150, "width_m": 9, "fall_m": 20}
     ]
   },
+  "vistas": [
+    {
+      "id": "vista_cut_bridge", "name": "Le Pont coupé, face à la tête d’Oréa", "eye": [1280, -1290, 107], "look_at": [1466.3, -308.8, 157.6], "hfov_deg": 95,
+      "sees": ["titan_eye", "bell_crown", "fall_shoulder", "fall_nape", "lantern_harbour"],
+      "keep_fine": [[470, -520, 1230, 260], [1480, -1250, 1990, -300]]
+    }
+  ],
   "zones": [
     {"id": "orea_quay", "biome": "quay", "anchors": [[1035, 330, 60], [958, -846, 50]], "reach_m": 250, "alt_m": [-3, 40], "tidal": true},
     {"id": "orea_heights", "biome": "heights", "anchors": [[835, 178, 140], [960, 150, 80], [700, -130, 160], [860, -200, 100], [850, -440, 60]], "reach_m": 420, "alt_m": [20, 440]},
@@ -191,7 +198,7 @@
     {"id": "arch_molt", "a": {"zone": "orea_quay", "near": "quay_square"}, "b": {"zone": "molt_shore", "near": "molt_camp"}},
     {"id": "arch_tail", "a": {"zone": "orea_refuge", "near": "refuge_hall"}, "b": {"zone": "molt_shore", "near": "tail_landing"}},
     {"id": "arch_ridge", "a": {"zone": "orea_observatory", "near": "crown_terrace"}, "b": {"zone": "star_ridge", "near": "ridge_foot"}},
-    {"id": "arch_bridge", "a": {"zone": "orea_heights", "near": "mast_arch"}, "b": {"zone": "cut_bridge", "near": "bridge_abutment"}},
+    {"id": "arch_bridge", "a": {"zone": "orea_heights", "near": "mast_arch"}, "b": {"zone": "cut_bridge", "near": "bridge_abutment", "at": [1284, -1311], "yaw_deg": 86, "z": 104.1}},
     {"id": "arch_strand", "a": {"zone": "flank_pastures", "near": "pasture_hamlet"}, "b": {"zone": "low_sluices", "near": "sluice_strand"}}
   ],
   "ruins": [

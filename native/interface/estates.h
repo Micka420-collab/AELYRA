@@ -66,6 +66,7 @@ public:
 
 protected:
     void answered(const Demand& sent, bool ok, const std::string& reason) override;
+    void rest() override;
     void settle() override;
     void draw() override;
     bool press(const std::string& zone, int index) override;
@@ -116,7 +117,12 @@ private:
     bool refuse(const std::string& why);
     bool send(const Deal& deal);
     void pay(const Deal& d);
-    void gather();                                                // amis, puis connaissances, puis le nom écrit
+    void gather();                                                // le nom écrit, les amis, puis les connaissances
+    int seat(const std::string& name) const;                      // rang d'une personne dans la liste montrée, −1 si absente
+    void befriend(const std::string& place, const std::string& name, bool on);
+    void unfilter(const std::string& name);
+    const char* mark(const std::string& zone, int slot) const;
+    void draw_choice(const std::string& zone, int slot, const char* name, const char* icon, bool chosen);
     void draw_towns();
     void draw_town();
     void draw_rows();
@@ -125,7 +131,7 @@ private:
     void draw_visits(const Holding& held);
     void draw_help();
 
-    static constexpr double kRailRun = 406, kPeopleRun = 98;      // courses des curseurs, comme dans la fiche
+    static constexpr double kRailRun = 388, kPeopleRun = 86;      // courses des curseurs, comme dans la fiche
 
     EstateRegistry book_;
     std::vector<Holding> held_;
@@ -134,6 +140,8 @@ private:
     std::vector<Person> people_;
     EstateGuild guild_;
     std::string name_, here_, typed_, pick_plot_, pick_held_;
+    std::string scope_;                                           // lieu et filtre de people_
+    std::map<std::string, std::string> written_;                  // personne demandée → ce que montrait le champ à ce moment
     long long gold_ = 0;
     bool met_ = false;                                            // les lieux possédés sont arrivés au moins une fois
     int town_ = 0, panel_ = 0;                                    // town_ : 0 pour « Mes lieux » ; panel_ : 0 le lieu, 1 qui entre

@@ -43,7 +43,7 @@ namespace
 	struct FPart
 	{
 		bool bShown = true, bEnabled = true;
-		std::string Image;
+		std::string Image, Style;
 		FLinearColor Color = FLinearColor::White, Tint = FLinearColor::White;
 		float Zoom = 1;
 	};
@@ -52,6 +52,13 @@ namespace
 	{
 		auto Byte = [](float V) { return uint8(FMath::RoundToInt(FMath::Clamp(V, 0.0f, 1.0f) * 255)); };
 		return FLinearColor::FromSRGBColor(FColor(Byte(P.r), Byte(P.g), Byte(P.b), Byte(P.a)));
+	}
+	// Plus clair ou plus sombre comme à l'œil, donc sur les valeurs sRGB : ce que fait « brightness » dans la page d'essai.
+	FLinearColor Tone(const FLinearColor& From, float Times)
+	{
+		auto Byte = [Times](uint8 V) { return uint8(FMath::Clamp(FMath::RoundToInt(V * Times), 0, 255)); };
+		const FColor Now = From.ToFColor(true);
+		return FLinearColor::FromSRGBColor(FColor(Byte(Now.R), Byte(Now.G), Byte(Now.B), Now.A));
 	}
 	FText Say(const std::string& S) { return FText::AsCultureInvariant(ToString(S)); }
 	EHorizontalAlignment Across(ui::Side S) { return S == ui::Side::Start ? HAlign_Left : S == ui::Side::Center ? HAlign_Center : S == ui::Side::End ? HAlign_Right : HAlign_Fill; }
@@ -99,9 +106,10 @@ struct FAelyraEcranBody
 	ui::Layout Sheet;
 	TArray<FPart> Parts;
 	int32 Stick = INDEX_NONE;                                    // texte que le manche droit fait défiler
+	int32 Map = INDEX_NONE;                                      // carte que la main, la molette et le manche droit parcourent
 
 	int32 Over = INDEX_NONE, Pressed = INDEX_NONE;
-	bool bSliding = false, bCarrying = false, bSpent = false, bFinger = false;   // bSpent : l'appui a déjà servi, pas de clic à la fin
+	bool bSliding = false, bCarrying = false, bSpent = false, bFinger = false, bTouring = false;   // bSpent : l'appui a déjà servi, pas de clic à la fin
 	FVector2D From = FVector2D::ZeroVector;
 	std::string Load;                                            // image de ce que la pièce pressée laisse emporter
 
@@ -111,11 +119,18 @@ struct FAelyraEcranBody
 	bool bLeaving = false;                                       // fermé pour le joueur ; le jeu attend que la touche se relève
 	double Since = 0;
 	FKey Down, Wish;                                             // touche tenue ; la même si elle ouvre ou ferme un écran
+	FKey Asked;                                                  // touche qui a ouvert la question affichée : tenue, elle n'y répond pas
+	FString Hearing;                                             // « clavier » ou « manette » : l'écran attend une touche
+	FKey Lead;                                                   // LT ou RT tenu pendant cette attente
+	bool bLed = false;                                           // il a déjà servi à une combinaison
+	int32 Style = 0;
 
 	bool IsBlind() const { return bWaiting || bLeaving; }
+	bool IsAsking() const { const ui::Change* Shown = Screen->view().find("Dialogue", ui::Prop::Shown); return Shown && Shown->a; }
 	~FAelyraEcranBody() { for (auto* Handle : {&Holding, &Turning, &Fading, &Writing}) FTSTicker::RemoveTicker(*Handle); }
 	const std::string& Name(int32 Part) const { return Sheet.nodes[size_t(Part)].name; }
 	const ui::Node& Node(int32 Part) const { return Sheet.nodes[size_t(Part)]; }
+	const ui::Font* Letter(int32 Part) const { const auto Found = Sheet.fonts.find(Node(Part).font); return Found == Sheet.fonts.end() ? nullptr : &Found->second; }
 };
 
 // ---------------------------------------------------------------- Construction
@@ -158,16 +173,21 @@ void UAelyraEcran::Build()
 		FPart& State = Body->Parts[Part];
 		State.bShown = N.shown;
 		State.Image = N.image;
-		State.Color = N.has_color ? Linear(N.color) : FLinearColor::White;
+		const ui::Font* Letter = Body->Letter(Part);
+		State.Color = N.has_color ? Linear(N.color) : Letter ? Linear(Letter->color) : FLinearColor::White;
 		State.Tint = N.has_tint ? Linear(N.tint) : FLinearColor::White;
 		if (N.stick && Body->Stick == INDEX_NONE) Body->Stick = Part;
+		if (N.explore && Body->Map == INDEX_NONE) Body->Map = Part;
 		Inner[Part] = Outer[Part] = Make(Part);
 		Attach(Part);
+		if (N.clip) Inner[Part]->SetClipping(EWidgetClipping::ClipToBounds);
+		Dress(Part);
 		if (N.opacity < 1) Inner[Part]->SetRenderOpacity(N.opacity);
 		Paint(Part);
 		if (!N.start.empty()) Look(Part, N.start);
 		Show(Part);
 	}
+	Body->Style = Host->GetStyle();
 	// Au-dessus de tout : l'image emportée par la souris.
 	if (UOverlay* Root = Cast<UOverlay>(Inner[0]))
 	{
@@ -186,8 +206,6 @@ UWidget* UAelyraEcran::Make(int32 Part)
 {
 	const ui::Node& N = Body->Node(Part);
 	const FName Name = N.name.empty() ? FName() : FName(*ToString(N.name));
-	const ui::Font* Letter = nullptr;
-	if (const auto Found = Body->Sheet.fonts.find(N.font); Found != Body->Sheet.fonts.end()) Letter = &Found->second;
 	switch (N.kind)
 	{
 	case ui::Kind::Canvas: return WidgetTree->ConstructWidget<UCanvasPanel>(UCanvasPanel::StaticClass(), Name);
@@ -218,32 +236,17 @@ UWidget* UAelyraEcran::Make(int32 Part)
 	case ui::Kind::Text:
 	{
 		UTextBlock* Text = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass(), Name);
-		if (Letter)
-		{
-			Text->SetFont(Host->Font(*Letter));
-			Body->Parts[Part].Color = N.has_color ? Linear(N.color) : Linear(Letter->color);
-		}
-		Text->SetColorAndOpacity(FSlateColor(Body->Parts[Part].Color));
 		Text->SetJustification(N.justify == ui::Side::Center ? ETextJustify::Center : N.justify == ui::Side::End ? ETextJustify::Right : ETextJustify::Left);
 		if (N.wrap > 0) Text->SetWrapTextAt(N.wrap);
 		if (N.lines > 0) Text->SetTextOverflowPolicy(ETextOverflowPolicy::MultilineEllipsis);
 		else if (N.ellipsis) Text->SetTextOverflowPolicy(ETextOverflowPolicy::Ellipsis);
-		if (N.shadow)
-		{
-			Text->SetShadowOffset(FVector2D(0, 1.5));
-			Text->SetShadowColorAndOpacity(Linear({0.008f, 0.024f, 0.039f, 0.85f}));
-		}
+		Text->SetShadowOffset(FVector2D(0, 1.5));
 		Text->SetText(Say(N.text));
 		return Text;
 	}
 	case ui::Kind::Field:
 	{
 		UAelyraEcranField* Field = WidgetTree->ConstructWidget<UAelyraEcranField>(UAelyraEcranField::StaticClass(), Name);
-		if (Letter)
-		{
-			Field->Font = Host->Font(*Letter);
-			Field->Color = N.has_color ? Linear(N.color) : Linear(Letter->color);
-		}
 		Field->Hint = Say(N.hint);
 		Field->Most = N.max > 0 ? N.max : 64;
 		Field->bCentered = N.justify == ui::Side::Center;
@@ -273,17 +276,14 @@ void UAelyraEcran::Attach(int32 Part)
 	const ui::Node& Over = Body->Node(N.parent);
 	const bool bOnCanvas = Over.kind == ui::Kind::Canvas, bOwnSize = N.kind == ui::Kind::Size || N.kind == ui::Kind::Image || N.kind == ui::Kind::Bar;
 	const float Width = bOnCanvas && N.slot.sized_w ? N.slot.w : N.w, Height = bOnCanvas && N.slot.sized_h ? N.slot.h : N.h;
-	const ui::Font* Letter = nullptr;
-	if (const auto Found = Body->Sheet.fonts.find(N.font); Found != Body->Sheet.fonts.end()) Letter = &Found->second;
-	const float Tallest = N.lines > 0 && Letter ? FMath::CeilToFloat(N.lines * Letter->size * Line) : 0;
+	const bool bLimited = N.lines > 0 && Body->Letter(Part);     // hauteur bornée par Dress
 	const bool bWhole = bOnCanvas && Width > 0 && Height > 0;
 
-	if (!bWhole && (Tallest > 0 || (!bOwnSize && (Width > 0 || Height > 0)) || (bOnCanvas && bOwnSize && N.kind != ui::Kind::Size && (Width > 0 || Height > 0))))
+	if (!bWhole && (bLimited || (!bOwnSize && (Width > 0 || Height > 0)) || (bOnCanvas && bOwnSize && N.kind != ui::Kind::Size && (Width > 0 || Height > 0))))
 	{
 		USizeBox* Box = WidgetTree->ConstructWidget<USizeBox>();
 		if (Width > 0) Box->SetWidthOverride(Width);
 		if (Height > 0) Box->SetHeightOverride(Height);
-		if (Tallest > 0) Box->SetMaxDesiredHeight(Tallest);
 		Box->AddChild(Outer[Part]);
 		Outer[Part] = Box;
 	}
@@ -296,7 +296,7 @@ void UAelyraEcran::Attach(int32 Part)
 		UCanvasPanelSlot* Seat = CastChecked<UCanvasPanel>(Parent)->AddChildToCanvas(Child);
 		Seat->SetPosition(FVector2D(N.slot.x, N.slot.y));
 		Seat->SetAlignment(FVector2D(N.slot.pivot_x, N.slot.pivot_y));
-		if (bWhole) Seat->SetSize(FVector2D(Width, Tallest > 0 ? FMath::Min(Height, Tallest) : Height));
+		if (bWhole) Seat->SetSize(FVector2D(Width, Height));
 		else Seat->SetAutoSize(true);
 		Seat->SetZOrder(N.slot.z);
 		break;
@@ -331,9 +331,50 @@ void UAelyraEcran::Attach(int32 Part)
 
 // ---------------------------------------------------------------- Affichage
 
+void UAelyraEcran::Dress(int32 Part)
+{
+	const ui::Font* Letter = Body->Letter(Part);
+	UTextBlock* Text = Cast<UTextBlock>(Inner[Part]);
+	UAelyraEcranField* Field = Cast<UAelyraEcranField>(Inner[Part]);
+	if (!Text && !Field) return;
+	if (Text && Letter) Text->SetFont(Host->Font(*Letter));
+	if (Field && Letter) Field->SetFont(Host->Font(*Letter));
+	Ink(Part);
+	const ui::Node& N = Body->Node(Part);
+	if (N.lines <= 0 || !Letter) return;
+	const float Tallest = FMath::CeilToFloat(N.lines * Host->Grown(Letter->size) * Line);
+	if (Outer[Part] != Inner[Part]) CastChecked<USizeBox>(Outer[Part])->SetMaxDesiredHeight(Tallest);
+	else if (UCanvasPanelSlot* Seat = Cast<UCanvasPanelSlot>(Outer[Part]->Slot))
+	{
+		const float Height = N.slot.sized_h ? N.slot.h : N.h;
+		Seat->SetSize(FVector2D(N.slot.sized_w ? N.slot.w : N.w, FMath::Min(Height, Tallest)));
+	}
+}
+
+// En contraste renforcé, un texte clair s'éclaircit sur une ombre noire ; l'encre posée sur une plaque claire noircit.
+void UAelyraEcran::Ink(int32 Part)
+{
+	const ui::Node& N = Body->Node(Part);
+	const ui::Font* Letter = Body->Letter(Part);
+	const bool bStrong = Host.IsValid() && Host->IsContrasted(), bDark = Letter && !N.has_color && Letter->color.r < 0.5f;
+	const FLinearColor Color = bStrong ? Tone(Body->Parts[Part].Color, bDark ? 0.3f : 1.35f) : Body->Parts[Part].Color;
+	if (UAelyraEcranField* Field = Cast<UAelyraEcranField>(Inner[Part])) Field->SetColor(Color);
+	UTextBlock* Text = Cast<UTextBlock>(Inner[Part]);
+	if (!Text) return;
+	Text->SetColorAndOpacity(FSlateColor(Color));
+	Text->SetShadowColorAndOpacity(bStrong ? (bDark ? FLinearColor::Transparent : FLinearColor::Black) : N.shadow ? Linear({0.008f, 0.024f, 0.039f, 0.85f}) : FLinearColor::Transparent);
+}
+
+void UAelyraEcran::Restyle()
+{
+	if (!Body.IsValid() || !Host.IsValid() || Body->Style == Host->GetStyle()) return;
+	Body->Style = Host->GetStyle();
+	for (int32 Part = 0; Part < Body->Parts.Num(); ++Part) { Dress(Part); Paint(Part); Show(Part); }
+}
+
 void UAelyraEcran::Show(int32 Part)
 {
-	const bool bShown = Body->Parts[Part].bShown;
+	const bool bShown = Body->Parts[Part].bShown && (Body->Name(Part) != "Aide" || Host->IsHelpful());
 	auto Seen = [bShown](UWidget* Widget, ui::Kind Kind, bool bPanel)
 	{
 		// Seuls le champ et le texte à faire défiler reçoivent la souris eux-mêmes ; le reste passe par l'écran.
@@ -357,6 +398,15 @@ void UAelyraEcran::Paint(int32 Part)
 	Image->Texture = nullptr;
 	To.bDraw = false;
 	To.Tint = State.Tint;
+	To.Ring = 0;
+	if (Host.IsValid() && Host->IsContrasted())
+	{
+		const ui::Node& N = Body->Node(Part);
+		const std::string& Now = State.Style;
+		if (To.bCover) To.Tint = Tone(To.Tint, 0.3f);            // le décor s'efface derrière le texte
+		else if (Now == "Vif" || Now == "Vive" || Now == "Choisi" || Now == "Choisie" || Now == "ChoisiVif") To.Ring = 5;
+		else if (N.looks.empty() && N.name.size() > 6 && N.name.compare(N.name.size() - 6, 6, "_Lueur") == 0) To.Ring = 10;
+	}
 	if (State.Image.empty())
 	{
 		To.bDraw = Body->Node(Part).has_color;
@@ -382,12 +432,13 @@ void UAelyraEcran::Look(int32 Part, const std::string& Name)
 	}
 	const ui::Look& To = Found->second;
 	FPart& State = Body->Parts[Part];
+	const bool bRing = Host.IsValid() && Host->IsContrasted() && State.Style != Name;
+	State.Style = Name;
 	if (To.has_image) State.Image = To.image;
 	if (To.has_tint) State.Tint = Linear(To.tint);
 	if (To.has_color) State.Color = Linear(To.color);
-	if (To.has_color && N.kind == ui::Kind::Text) CastChecked<UTextBlock>(Inner[Part])->SetColorAndOpacity(FSlateColor(State.Color));
-	else if (To.has_color && N.kind == ui::Kind::Field) CastChecked<UAelyraEcranField>(Inner[Part])->SetColor(State.Color);
-	if (To.has_image || To.has_tint || To.has_color) Paint(Part);
+	if (To.has_color) Ink(Part);
+	if (To.has_image || To.has_tint || To.has_color || bRing) Paint(Part);
 	if (To.has_opacity) Inner[Part]->SetRenderOpacity(To.opacity);
 	const float Zoom = To.has_scale ? To.scale : 1;
 	if (Zoom != State.Zoom)
@@ -425,6 +476,10 @@ void UAelyraEcran::Apply()
 		case ui::Prop::Enabled: State.bEnabled = C.a != 0; break;
 		case ui::Prop::Place:
 			if (UCanvasPanelSlot* Seat = Cast<UCanvasPanelSlot>(Outer[Part]->Slot)) Seat->SetPosition(FVector2D(C.a, C.b));
+			break;
+		case ui::Prop::Size:
+			if (UCanvasPanelSlot* Seat = Cast<UCanvasPanelSlot>(Outer[Part]->Slot)) { Seat->SetAutoSize(false); Seat->SetSize(FVector2D(C.a, C.b)); }
+			else UE_LOG(LogAelyra, Warning, TEXT("Écran %s : « %s » change de taille hors d'un canevas"), *Id.ToString(), *ToString(C.widget));
 			break;
 		case ui::Prop::Value:
 			if (Body->Node(Part).kind == ui::Kind::Bar)
@@ -500,11 +555,13 @@ bool UAelyraEcran::IsStuck() const { return Body.IsValid() && Body->bLeaving && 
 void UAelyraEcran::Reveal()
 {
 	SetRenderOpacity(0);                                         // paraît d'un bloc, quand ses images sont là
+	Restyle();
 	for (int32 Part = 0; Part < Body->Parts.Num(); ++Part) Paint(Part);
 	Body->Screen->opened();
 	Body->Screen->reopen();
 	Body->bLeaving = false;
 	Body->Down = Body->Wish = FKey();
+	Listen(FString());
 	Body->bWaiting = true;
 	Flush();
 	if (Host.IsValid() && !Host->IsLoading()) FadeIn();
@@ -516,6 +573,7 @@ void UAelyraEcran::Conceal()
 {
 	Let(false, FVector2D::ZeroVector);
 	Hover(INDEX_NONE);
+	Listen(FString());
 	Body->bWaiting = Body->bLeaving = false;
 	FTSTicker::RemoveTicker(Body->Fading);
 	FTSTicker::RemoveTicker(Body->Writing);
@@ -566,7 +624,10 @@ int32 UAelyraEcran::HitAt(const FVector2D& Point) const
 		if (!Inner[Part]->GetCachedGeometry().IsUnderLocation(Point)) continue;
 		bool bLive = true;
 		for (int32 At = Part; bLive && At >= 0; At = Body->Node(At).parent)
-			bLive = Body->Parts[At].bShown && Body->Parts[At].bEnabled && (Body->Node(At).kind != ui::Kind::Scroll || Inner[At]->GetCachedGeometry().IsUnderLocation(Point));
+		{
+			const ui::Node& N = Body->Node(At);                  // ce qui dépasse d'un cadre coupé ne se touche pas non plus
+			bLive = Body->Parts[At].bShown && Body->Parts[At].bEnabled && ((N.kind != ui::Kind::Scroll && !N.clip) || Inner[At]->GetCachedGeometry().IsUnderLocation(Point));
+		}
 		if (bLive) return Part;
 	}
 	return INDEX_NONE;
@@ -598,6 +659,22 @@ void UAelyraEcran::Slide(const FVector2D& Point)
 	Flush();
 }
 
+// Une carte se parcourt au point près : l'écran reçoit la place du pointeur, le glissement et l'agrandissement, en points de maquette.
+bool UAelyraEcran::Explore(const FVector2D& Point, const FVector2D& Way, double Zoom)
+{
+	const FGeometry& Box = Inner[Body->Map]->GetCachedGeometry();
+	const FVector2D Here(Box.AbsoluteToLocal(Point)), Gone = Here - FVector2D(Box.AbsoluteToLocal(Point - Way));
+	const bool bMoved = Body->Screen->explore(Body->Name(Body->Map), Here.X, Here.Y, Gone.X, Gone.Y, Zoom);
+	Flush();
+	return bMoved;
+}
+
+bool UAelyraEcran::IsOnMap(int32 Part) const
+{
+	while (Part != INDEX_NONE && Part != Body->Map) Part = Body->Node(Part).parent;
+	return Part != INDEX_NONE;
+}
+
 void UAelyraEcran::Carry(const FVector2D& Point)
 {
 	UAelyraEcranImage* Image = Cast<UAelyraEcranImage>(Ghost);
@@ -625,7 +702,7 @@ void UAelyraEcran::Let(bool bDrop, const FVector2D& Point)
 	const int32 Part = Body->Pressed;
 	const bool bCarried = Body->bCarrying, bClick = bDrop && !Body->bSpent && !Body->bSliding;
 	Body->Pressed = INDEX_NONE;
-	Body->bCarrying = Body->bSliding = Body->bSpent = false;
+	Body->bCarrying = Body->bSliding = Body->bSpent = Body->bTouring = false;
 	if (Ghost) Ghost->SetVisibility(ESlateVisibility::Collapsed);
 	if (Part == INDEX_NONE) return;
 	const int32 Under = bDrop ? HitAt(Point) : Part;            // appui interrompu : la pièce revient à sa place
@@ -634,7 +711,11 @@ void UAelyraEcran::Let(bool bDrop, const FVector2D& Point)
 		Body->Screen->drop(Body->Name(Part), Under == INDEX_NONE ? std::string() : Body->Name(Under));
 		Flush();
 	}
-	else if (bClick && Under == Part) Send(uint8(ui::Mouse::Click), Part);
+	else if (bClick && Under == Part)
+	{
+		if (IsOnMap(Part)) Explore(Point, FVector2D::ZeroVector, 1);
+		Send(uint8(ui::Mouse::Click), Part);
+	}
 }
 
 FReply UAelyraEcran::NativeOnMouseButtonDown(const FGeometry&, const FPointerEvent& Event)
@@ -644,8 +725,20 @@ FReply UAelyraEcran::NativeOnMouseButtonDown(const FGeometry&, const FPointerEve
 	Body->Screen->device(Body->bFinger ? ui::Device::Touch : ui::Device::Keyboard);
 	const int32 Part = HitAt(Point);
 	const FReply Taken = FReply::Handled().SetUserFocus(TakeWidget(), EFocusCause::Mouse);   // rien ne passe au jeu derrière l'écran
+	if (!Body->Hearing.IsEmpty() && !Body->bFinger)
+	{
+		// Un clic sur les deux boutons du cadre leur appartient ; tout autre bouton de souris est la réponse attendue.
+		const bool bAnswer = Part != INDEX_NONE && (Body->Name(Part) == "Capture_Annuler" || Body->Name(Part) == "Capture_Vider");
+		if (!bAnswer || Event.GetEffectingButton() != EKeys::LeftMouseButton) { Hear(Event.GetEffectingButton(), 0); return Taken; }
+	}
 	if (Part == INDEX_NONE) { Flush(); return Taken; }
-	if (Event.GetEffectingButton() == EKeys::RightMouseButton) { Send(uint8(ui::Mouse::Second), Part); return Taken; }
+	if (Event.GetEffectingButton() == EKeys::RightMouseButton)
+	{
+		const bool bMap = IsOnMap(Part);
+		if (bMap) Explore(Point, FVector2D::ZeroVector, 1);
+		Send(uint8(ui::Mouse::Second), bMap ? Body->Map : Part);
+		return Taken;
+	}
 	if (Event.GetEffectingButton() != EKeys::LeftMouseButton && !Body->bFinger) return Taken;
 	Body->Pressed = Part;
 	Body->From = Point;
@@ -659,9 +752,15 @@ FReply UAelyraEcran::NativeOnMouseButtonDown(const FGeometry&, const FPointerEve
 		if (Body->bFinger)
 		{
 			FTSTicker::RemoveTicker(Body->Holding);
-			Body->Holding = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this, Part](float)
+			Body->Holding = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateWeakLambda(this, [this, Part, Point](float)
 			{
-				if (Body.IsValid() && Body->Pressed == Part && !Body->bSpent) { Body->bSpent = true; Send(uint8(ui::Mouse::Second), Part); }
+				if (Body.IsValid() && Body->Pressed == Part && !Body->bSpent)
+				{
+					const bool bMap = IsOnMap(Part);
+					Body->bSpent = true;
+					if (bMap) Explore(Point, FVector2D::ZeroVector, 1);
+					Send(uint8(ui::Mouse::Second), bMap ? Body->Map : Part);
+				}
 				return false;
 			}), Held);
 		}
@@ -689,6 +788,14 @@ FReply UAelyraEcran::NativeOnMouseMove(const FGeometry& Geometry, const FPointer
 	if (Body->bCarrying) { Carry(Point); return FReply::Handled(); }
 	const FVector2D Way = Point - Body->From;
 	if (Way.Size() > FarEnough * Scale) FTSTicker::RemoveTicker(Body->Holding);
+	if (IsOnMap(Body->Pressed))                                  // la carte suit la main ; un petit tremblement reste un clic
+	{
+		if (!Body->bTouring && Way.Size() <= FarEnough * Scale) return FReply::Handled();
+		Body->bTouring = Body->bSpent = true;
+		Body->From = Point;
+		Explore(Point, Way, 1);
+		return FReply::Handled();
+	}
 	if (Body->bFinger)
 	{
 		// Le doigt fait défiler la liste rangée par rangée.
@@ -712,8 +819,10 @@ FReply UAelyraEcran::NativeOnMouseButtonUp(const FGeometry&, const FPointerEvent
 
 FReply UAelyraEcran::NativeOnMouseWheel(const FGeometry&, const FPointerEvent& Event)
 {
-	const int32 Part = HitAt(FVector2D(Event.GetScreenSpacePosition()));
-	if (Part != INDEX_NONE && Event.GetWheelDelta() != 0) Send(uint8(Event.GetWheelDelta() > 0 ? ui::Mouse::WheelUp : ui::Mouse::WheelDown), Part);
+	const FVector2D Point(Event.GetScreenSpacePosition());
+	const int32 Part = HitAt(Point);
+	if (IsOnMap(Part)) Explore(Point, FVector2D::ZeroVector, FMath::Exp(FMath::Clamp(double(Event.GetWheelDelta()), -2.0, 2.0) * 0.25));
+	else if (Part != INDEX_NONE && Event.GetWheelDelta() != 0) Send(uint8(Event.GetWheelDelta() > 0 ? ui::Mouse::WheelUp : ui::Mouse::WheelDown), Part);
 	return FReply::Handled();
 }
 
@@ -749,6 +858,25 @@ void UAelyraEcran::Do(uint8 Gesture)
 	Flush();
 }
 
+void UAelyraEcran::Listen(const FString& Kind)
+{
+	Body->Hearing = Kind;
+	Body->Lead = FKey();
+	Body->bLed = false;
+}
+
+// Rien d'autre ne voit cette touche : ni le jeu, ni l'écran. LT et RT attendent la suite ; seuls, ils comptent en se relevant.
+void UAelyraEcran::Hear(const FKey& Key, uint32 Code)
+{
+	if (!Host.IsValid()) return;
+	Body->Screen->device(Key.IsGamepadKey() ? ui::Device::Gamepad : ui::Device::Keyboard);
+	if (Key == EKeys::Gamepad_FaceButton_Right && Body->Hearing == TEXT("clavier")) { Do(uint8(ui::Act::Back)); return; }
+	if (Host->IsLead(Key) && !Body->Lead.IsValid()) { Body->Lead = Key; Body->bLed = false; Flush(); return; }
+	Body->bLed = true;
+	Host->Heard(*this, Body->Lead, Key, Code);
+	Flush();
+}
+
 FReply UAelyraEcran::Typed(int32 Part, const FKeyEvent& Event)
 {
 	const FKey Key = Event.GetKey();
@@ -770,14 +898,22 @@ FReply UAelyraEcran::NativeOnKeyDown(const FGeometry& Geometry, const FKeyEvent&
 {
 	const FKey Key = Event.GetKey();
 	if (Body.IsValid() && Body->bLeaving) return FReply::Handled();
+	if (Body.IsValid() && !Body->Hearing.IsEmpty())
+	{
+		if (!Event.IsRepeat()) { Body->Down = Key; Hear(Key, Event.GetKeyCode()); }     // la touche qui a ouvert l'attente se répète
+		return FReply::Handled();
+	}
 	if (!Body.IsValid() || IsTyping() || Event.IsControlDown() || Event.IsAltDown() || Event.IsCommandDown()) return Super::NativeOnKeyDown(Geometry, Event);
 	if (const ui::Act* Act = Gestures().Find(Key))
 	{
-		if (Event.IsRepeat() && !Repeats(*Act)) return FReply::Handled();
+		if (!Event.IsRepeat()) Body->Asked = FKey();
+		else if (!Repeats(*Act) || Key == Body->Asked || Key != Body->Down) return FReply::Handled();   // celle qui a ouvert l'écran n'y agit pas
 		if (Body->bWaiting && *Act != ui::Act::Back) return FReply::Handled();
 		Body->Down = Key;
 		Body->Screen->device(Key.IsGamepadKey() ? ui::Device::Gamepad : ui::Device::Keyboard);
+		const bool bAsking = Body->IsAsking();
 		Do(uint8(*Act));
+		if (!bAsking && Body->IsAsking()) Body->Asked = Key;
 		return FReply::Handled();
 	}
 	if (Host.IsValid() && Host->IsScreenKey(Key))
@@ -791,6 +927,11 @@ FReply UAelyraEcran::NativeOnKeyDown(const FGeometry& Geometry, const FKeyEvent&
 FReply UAelyraEcran::NativeOnKeyUp(const FGeometry& Geometry, const FKeyEvent& Event)
 {
 	const FKey Key = Event.GetKey();
+	if (Body.IsValid() && Host.IsValid() && Body->Lead.IsValid() && Key == Body->Lead)
+	{
+		Body->Lead = FKey();
+		if (!Body->bLed) { Host->Heard(*this, FKey(), Key, Event.GetKeyCode()); Flush(); }
+	}
 	if (!Body.IsValid() || !Host.IsValid() || Key != Body->Down) return Super::NativeOnKeyUp(Geometry, Event);
 	const bool bLeave = Body->bLeaving, bWish = Body->Wish == Key;
 	Body->Down = Body->Wish = FKey();
@@ -804,6 +945,20 @@ FNavigationReply UAelyraEcran::NativeOnNavigation(const FGeometry&, const FNavig
 
 FReply UAelyraEcran::NativeOnAnalogValueChanged(const FGeometry& Geometry, const FAnalogInputEvent& Event)
 {
+	if (Body.IsValid() && Body->Map != INDEX_NONE && !Body->IsBlind() && (Event.GetKey() == EKeys::Gamepad_RightX || Event.GetKey() == EKeys::Gamepad_RightY))
+	{
+		// Le manche droit déplace la carte, à la vitesse où on le penche ; vers le haut, sa valeur est positive.
+		const FGeometry& Box = Inner[Body->Map]->GetCachedGeometry();
+		const FVector2D Size(Box.GetAbsoluteSize());
+		const float Push = Event.GetAnalogValue(), Far = FMath::Max(0.0f, FMath::Abs(Push) - 0.2f) / 0.8f;
+		if (Far > 0)
+		{
+			const double Step = -FMath::Sign(Push) * Far * Size.X * 0.72 * FMath::Min(FApp::GetDeltaTime(), 0.1);
+			Body->Screen->device(ui::Device::Gamepad);
+			Explore(FVector2D(Box.LocalToAbsolute(Box.GetLocalSize() * 0.5)), Event.GetKey() == EKeys::Gamepad_RightX ? FVector2D(Step, 0) : FVector2D(0, -Step), 1);
+		}
+		return FReply::Handled();
+	}
 	if (Body.IsValid() && Body->Stick != INDEX_NONE && Event.GetKey() == EKeys::Gamepad_RightY)
 	{
 		if (UScrollBox* Page = Cast<UScrollBox>(Inner[Body->Stick]); Page && FMath::Abs(Event.GetAnalogValue()) > 0.2f)
