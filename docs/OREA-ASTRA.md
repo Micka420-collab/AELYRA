@@ -12,8 +12,8 @@ Tout ce qui suit a été construit et joué dans Unreal 5.9, dans la copie `Aely
 |---|---|---|
 | 1 · déplacement | deux Blueprints d'animation, foulées calibrées sur la pointe du pied, corps attaché à la capsule, pied tenu au sol | passer sous 3 cm au pire appui, mesurer les marches et les pentes |
 | 2 · place aux attaques | gestes joués à l'arrêt, en course, en tournant et en sautant, pour les trois héros, sans que les jambes s'arrêtent | les attaques elles-mêmes, dans un autre lot |
-| 3 · sons | 110 sons importés, dont 63 vrais enregistrements : pas, harnais et réceptions ; ils se déclenchent et s'éteignent avec le quai | une écoute par une personne ; les 47 sons du port et du Primordial sont encore calculés |
-| 3 · effets | brume basse, embruns, braises, poussière et gouttes : 13 acteurs posés, tous retirés à la fermeture | réglage à l'œil avec le décor du quai |
+| 3 · sons | 109 sons, dont 105 vrais enregistrements : pas, harnais, réceptions et port ; ils se déclenchent et s'éteignent avec le quai | importer les 42 sons du port, reçus après la séance ; une écoute par une personne ; les 4 du Primordial sont calculés |
+| 3 · effets | brume basse, embruns, braises, poussière et gouttes : 13 acteurs posés, tous retirés à la fermeture | construire et régler la pluie fine et ses éclaboussures, écrites ensuite et jamais encore vues dans Unreal |
 | 4 · habitants | gestes de Seuillan et de Perluise branchés sur le service, le temps et l'approche | choix des gestes à l'œil |
 
 ### Pieds au sol
@@ -67,14 +67,30 @@ Le 2 janvier, avec le code de cette page et une vue plus petite, 1518 × 699 : 1
 
 ### Bruits de pas
 
-Les 44 pas sur la pierre, le bois, la pierre mouillée et la terre, les 10 bruits de harnais et les 9 réceptions sont de vrais enregistrements en CC0, sans crédit obligatoire : sturmankin, WarcakeStudios, monte32, Anthousai, Vrymaa, Mafon2, DeqstersLab et KieranKeegan, sur Freesound. Sept réceptions superposent plusieurs prises : `sources.json` cite chacune d'elles. Ils sont mesurés et contrôlés, personne ne les a encore écoutés dans le jeu. Le port et le Primordial restent calculés ; `astra_synthese.py --recus` remplace chaque famille dès qu'un enregistrement arrive.
+Les 44 pas sur la pierre, le bois, la pierre mouillée et la terre, les 10 bruits de harnais et les 9 réceptions sont de vrais enregistrements en CC0, sans crédit obligatoire : sturmankin, WarcakeStudios, monte32, Anthousai, Vrymaa, Mafon2, DeqstersLab et KieranKeegan, sur Freesound. Sept réceptions superposent plusieurs prises : `sources.json` cite chacune d'elles. Ils sont mesurés et contrôlés, personne ne les a encore écoutés dans le jeu. 
+
+### Sons du port
+
+Les 42 sons du port sont aussi de vrais enregistrements, en CC0 ou dans le domaine public : ressac sous le ponton et contre le quai, foyer, gréement, bois et cordes, amarres, lanternes, gouttes et cloche. `sources.json` donne l'auteur et la page de chacun, et de chaque prise quand deux sont superposées. Les quatre boucles durent 37 à 53 secondes ; l'écart entre la dernière et la première valeur y est de 0,003 au plus, bien en dessous des pas ordinaires du son. La cloche n'a plus que deux variantes : la troisième prise reçue frappe deux coups, alors que le jeu compte lui-même deux coups pour la brume qui entre et trois pour la brume qui sort. Seul le Primordial reste calculé.
+
+Ces 42 sons sont mesurés, pas écoutés, et pas encore importés dans Unreal.
+
+### Pluie, sol mouillé et brume
+
+Écrit le 2 janvier après relecture des captures. Essayé sans Unreal ; chaque formule passe dans un compilateur HLSL (`glslangValidator -D`), mais l'image reste à voir dans le jeu.
+
+- **Ce qui tombe et ce qui reste.** `Ciel.wet` est la pluie, qui s'arrête en deux secondes. `Ciel.mouille` est l'eau au sol : trempé en sept secondes, sec en deux minutes. Les matériaux reçoivent deux paramètres, de 0,19 à 1 : `Averse` pour les ronds de gouttes, `Mouille` pour le film brillant. Avec un seul, des ronds apparaîtraient deux minutes sans pluie.
+- **Quels matériaux.** Tout acteur dont l'étiquette commence par `Averse_Sol`, et dans chacun tout matériau qui porte l'un des deux paramètres. Les pavés actuels les lisent après un nouveau passage de `maree.py`.
+- **Les filets.** Un à deux pixels de large, au plus, quelle que soit la distance : plus loin, ils pâlissent au lieu de grossir. 1 000 filets proches et 1 000 nappes de quatorze, autour de la caméra. Ceux de la carte (`Averse_Pluie`) s'effacent tant que ceux-ci marchent, et reviennent s'ils manquent.
+- **Les toits.** `construire()` relève la première surface sous le ciel tous les 12,5 cm, soit 213 120 tracés, et la range dans la texture `T_Astra_Abri`. La pluie s'y arrête et les éclaboussures en partent, sauf au bord d'un objet, où elles flotteraient. À relancer quand le décor change. Un relevé presque vide arrête la construction.
+- **La brume.** Nappes deux fois plus plates et plus larges, fondues sur 200 cm contre le décor au lieu de 85. Celle d'après la pluie est deux fois et demie plus faible : elle blanchissait les pavés.
 
 ### Comment le jeu s'en sert
 
 - `orea_port.py` tient l'air du quai (vent, sol mouillé, gouttières), les sons (`orea_sons.py`) et les effets (`orea_ambiance.py`). `Session` le crée en dernier, l'avance à chaque image et le ferme. Une partie absente ou en panne est retirée seule, avec une ligne de journal, et le quai continue.
 - `orea_choix.py` appelle `orea_mouvement.suivre` avant le lecteur de base, qui reprend la main si quelque chose manque. Le raccord qui attendait dans `raccords/astra.patch` est maintenant dans le fichier, et le patch est retiré.
 - `orea_veille.py` confie les gestes à `orea_habitants.py`. Sans les Blueprints d'animation, chaque habitant garde sa boucle.
-- `orea_ciel.py` reste seul maître de la pluie et de son volume.
+- `orea_ciel.py` reste seul maître du temps qu'il fait, de l'eau au sol et du volume de la pluie. `orea_ambiance.py` la dessine.
 - `Sons.primordial(arret=False)` joue le pas du Primordial, et `arret=True` celui après lequel il ne repart pas. Rien ne l'appelle : ce moment appartient à l'histoire.
 
 Tant que les assets de `/Game/Orea/Astra/` n'existent pas dans une copie du jeu, le quai se comporte comme avant, avec au plus quelques avertissements au journal.
@@ -88,7 +104,7 @@ Copie `AelyraOrea-Claude` (carte `/Game/Orea/L_Quai`) ou copie d'Astra, hors jeu
 3. `astra_animation.construire()` : les deux Blueprints et leurs foulées.
    Après un changement de calibration seul, `astra_animation.recalibrer()` met les foulées à jour sans toucher aux Blueprints.
 4. `astra_sons.construire(dossier)` : import des sons du dossier et de leurs atténuations.
-5. `astra_ambiance.construire()`, lire `Saved/Astra/Ambiance/releve.json`, puis `astra_ambiance.poser()`. `retirer()` annule.
+5. `astra_ambiance.construire()`, après tout changement de toit ou de sol, lire `Saved/Astra/Ambiance/releve.json`, puis `astra_ambiance.poser()`. `retirer()` annule.
 6. `essai_maree.py`, `astra_releve.appuis(voie)` pour les trois voies, puis `astra_mesures.mesurer('apres')` et `comparer()`.
 
 ### Essais

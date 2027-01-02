@@ -16,7 +16,7 @@ BANQUE={
     'Pas_Pierre':12,'Pas_Bois':12,'Pas_Terre':10,'Pas_Mouille':10,'Pas_Armure':10,
     'Reception_Pierre':3,'Reception_Bois':3,'Reception_Terre':3,
     'Ressac_Ponton':1,'Ressac_Quai':1,'Foyer':1,'Greement':1,
-    'Bois_Corde':10,'Amarre':8,'Lanterne':8,'Goutte':10,'Cloche':3,
+    'Bois_Corde':10,'Amarre':8,'Lanterne':8,'Goutte':10,'Cloche':2,
     'Primordial_Pas':3,'Primordial_Arret':1,
 }
 BOUCLES=('Ressac_Ponton','Ressac_Quai','Foyer','Greement')

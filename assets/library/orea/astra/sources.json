@@ -1194,476 +1194,635 @@
     },
     {
       "id": "S_Astra_Ressac_Ponton",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "xenoportique",
+      "url": "https://archive.org/details/aporee_65316_75435",
+      "license": "PDM-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, boucle",
-      "method": "houle, bulles de Minnaert et chocs sous le tablier, bouclés. Calcul seul, sans modèle génératif.",
+      "method": "enregistrement reçu, mis en mono, au niveau et en boucle",
+      "original_sha256": "b7cfa3160502a8487ed58063d818fb692032d85b29c589725e31e8661a6e0414",
       "duration_s": 47.0,
-      "sha256_son": "e6c6cedf70430a337164a79b9f70cd6f4f6838bcd41cf2bfa7341af69837fa6a"
+      "sha256_son": "93cf649a81828caa0118b7f0e8210353521673ace8e39f685bd85cafdc794c71"
     },
     {
       "id": "S_Astra_Ressac_Quai",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "Milos Vojtěchovsky",
+      "url": "https://archive.org/details/aporee_73483_85886",
+      "license": "PDM-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, boucle",
-      "method": "houle, bulles de Minnaert et chocs sous le tablier, bouclés. Calcul seul, sans modèle génératif.",
+      "method": "enregistrement reçu, mis en mono, au niveau et en boucle",
+      "original_sha256": "1b2cd20f88e7fe07a0cad834041c07f2dbb47fdc45e0dc1de8c21575a90a4647",
       "duration_s": 53.0,
-      "sha256_son": "f1bb26667aeb0f8a2b317978e49394da235a7b8198cb037c3d65df883fea3dfa"
+      "sha256_son": "727c0095f699a1b0bf0e948793ba7e7a09eb1be700695d20a5914f9e2adb6a08"
     },
     {
       "id": "S_Astra_Foyer",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "Piotrek Zyla",
+      "url": "https://archive.org/details/aporee_60408_69386",
+      "license": "PDM-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, boucle",
-      "method": "craquements semés, souffle grave et sifflement de sève, bouclés. Calcul seul, sans modèle génératif.",
+      "method": "enregistrement reçu, mis en mono, au niveau et en boucle",
+      "original_sha256": "5c93fb2d85d598f7e8a328b9ebe1335ae901251000643f952f9dd34af4841436",
       "duration_s": 37.0,
-      "sha256_son": "8f5bbd6a24fc7e7c19831c89a58d002abe937c46e2f4caabe7fd2fb630d09813"
+      "sha256_son": "5adec71b09eb5bc183f723107756073036e296aa16d29e2ecc47cec3b0b979d8"
     },
     {
       "id": "S_Astra_Greement",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "florian.dangelo11",
+      "url": "https://archive.org/details/aporee_67739_78414",
+      "license": "PDM-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, boucle",
-      "method": "vent et cordages accordés, drisses qui battent, bouclés. Calcul seul, sans modèle génératif.",
+      "method": "enregistrement reçu, mis en mono, au niveau et en boucle",
+      "original_sha256": "8c1748b38ca1971b4bc8c3751cb9c61ff6b7db484da2df5f1ce1f6df6a33fe9d",
       "duration_s": 41.0,
-      "sha256_son": "866266ac594ccc78bffc2ea12c77b562c0475a4f3844b3994d08481b014ff525"
+      "sha256_son": "c37bc9e4ce8e0d7a10baab502e8c4888249a0784b7a7c93d89387c51f9279ee7"
     },
     {
       "id": "S_Astra_Bois_Corde_01",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "qubodup",
+      "url": "https://freesound.org/s/802595/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "frottement par à-coups dans des résonances de bois ou de corde, puis le bois qui lâche. Calcul seul, sans modèle génératif.",
-      "duration_s": 1.014,
-      "sha256_son": "5da71451f4acdb4f9a0fb4404c70356278f8feb340295e75ea30b2de63321cf8"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "a507a63364b033dcf79f6fb1e9accad5b466b7c485c08731f47f26992e1aae5f",
+      "duration_s": 1.309,
+      "sha256_son": "fb1779b0953d710df3af0f3e364722df9443e10f43dd0c0b1e99ec69ad7a4f49"
     },
     {
       "id": "S_Astra_Bois_Corde_02",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "anguscarlyle",
+      "url": "https://archive.org/details/aporee_64136_73985",
+      "license": "PDM-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "frottement par à-coups dans des résonances de bois ou de corde, puis le bois qui lâche. Calcul seul, sans modèle génératif.",
-      "duration_s": 1.316,
-      "sha256_son": "19b6e242efddd0043823a85f814af07cad7da727fe580eac03a3744a28df5984"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "b9b28c5b67b81cb1e2bee189bdfb01560c50c3d5a32ccef4ca10f17de24f0b77",
+      "duration_s": 1.179,
+      "sha256_son": "8ff2551ca3b4a9c05139c0cefa8c6530e6d3e6867edb7f18d967140751d5b321"
     },
     {
       "id": "S_Astra_Bois_Corde_03",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "SoAM_Sound_of_Any_Motion",
+      "url": "https://freesound.org/s/812588/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "frottement par à-coups dans des résonances de bois ou de corde, puis le bois qui lâche. Calcul seul, sans modèle génératif.",
-      "duration_s": 0.65,
-      "sha256_son": "4a6cb1f447c0a1407c488900af8da41f197b43300563fd7412ce64c3d9e7db59"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "2e1697435c0138d2e49ccabaf504af976e941587dcc9cbdecf0c11916771fa79",
+      "duration_s": 0.843,
+      "sha256_son": "66dd28dba0361925c7ddb1904c49f7f489ab1e03c73b926fc76d03bcb773b737"
     },
     {
       "id": "S_Astra_Bois_Corde_04",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "SoAM_Sound_of_Any_Motion",
+      "url": "https://freesound.org/s/812588/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "frottement par à-coups dans des résonances de bois ou de corde, puis le bois qui lâche. Calcul seul, sans modèle génératif.",
-      "duration_s": 1.806,
-      "sha256_son": "a3f600664d260e36b39ca79c479e3c7f8de1f40881d8eea61f8048c5606753f3"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "2e1697435c0138d2e49ccabaf504af976e941587dcc9cbdecf0c11916771fa79",
+      "duration_s": 1.064,
+      "sha256_son": "e7322fb61a396dd3a41234b7ea1a68f2c4da7a2a843d240140159a8f61074fa4"
     },
     {
       "id": "S_Astra_Bois_Corde_05",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "SoAM_Sound_of_Any_Motion",
+      "url": "https://freesound.org/s/812588/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "frottement par à-coups dans des résonances de bois ou de corde, puis le bois qui lâche. Calcul seul, sans modèle génératif.",
-      "duration_s": 1.083,
-      "sha256_son": "d151c5e8d4cf372e7c04dc1bc9a8bccd47c5b042b80b25429808d159fd1a7cbf"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "2e1697435c0138d2e49ccabaf504af976e941587dcc9cbdecf0c11916771fa79",
+      "duration_s": 0.949,
+      "sha256_son": "d223132dcdfc6b2fe0b1a088bd5f9628ff86f6e66a3ba8cf1e9e6ad4fec9413c"
     },
     {
       "id": "S_Astra_Bois_Corde_06",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "anguscarlyle",
+      "url": "https://archive.org/details/aporee_64136_73985",
+      "license": "PDM-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "frottement par à-coups dans des résonances de bois ou de corde, puis le bois qui lâche. Calcul seul, sans modèle génératif.",
-      "duration_s": 0.988,
-      "sha256_son": "3fe517ccc057839b7f5dcd83dcf44be376e690ee0ddca421ae9deafaf5ce23a2"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "b9b28c5b67b81cb1e2bee189bdfb01560c50c3d5a32ccef4ca10f17de24f0b77",
+      "duration_s": 1.135,
+      "sha256_son": "62ca0e2791276d03cef3cf5df57326de512b44862cffc70d3f4a13536228a440"
     },
     {
       "id": "S_Astra_Bois_Corde_07",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "SoundsCoolio",
+      "url": "https://freesound.org/s/820118/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "frottement par à-coups dans des résonances de bois ou de corde, puis le bois qui lâche. Calcul seul, sans modèle génératif.",
-      "duration_s": 1.519,
-      "sha256_son": "f32ef1363f44c3f098340f18af97ff6b7ac15cc9a827869046c2f5c628cc671c"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "eeedeeceb93c7bd47a49f84febf1bb261cf539f317bcb98ce0ba0f1353f12f24",
+      "duration_s": 1.33,
+      "sha256_son": "2a125d2021cf4c5a969b92145c05c0ad5993c0be9621d0fb7e7ca45ce4fb6abf"
     },
     {
       "id": "S_Astra_Bois_Corde_08",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "Throndronis",
+      "url": "https://freesound.org/s/799523/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "frottement par à-coups dans des résonances de bois ou de corde, puis le bois qui lâche. Calcul seul, sans modèle génératif.",
-      "duration_s": 0.621,
-      "sha256_son": "9f4aba8f55997187dde17b899abedeec4d001b6bf4036a45228147c5646d8937"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "bc804d77ff4ed0fedcb62b96fc9b021787536b89fd61561784cba85820c8e6c1",
+      "duration_s": 1.265,
+      "sha256_son": "a9fca220f1220d4cfe03d96244d68ff761cbb911de8d9e04a16685586fabbb92"
     },
     {
       "id": "S_Astra_Bois_Corde_09",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "SoAM_Sound_of_Any_Motion",
+      "url": "https://freesound.org/s/812588/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "frottement par à-coups dans des résonances de bois ou de corde, puis le bois qui lâche. Calcul seul, sans modèle génératif.",
-      "duration_s": 2.038,
-      "sha256_son": "134d961e53639031a62f78a9f3b33a8a2ffdac1ba0aa1869d3b344d4cb533679"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "2e1697435c0138d2e49ccabaf504af976e941587dcc9cbdecf0c11916771fa79",
+      "duration_s": 0.706,
+      "sha256_son": "0a003916ae9cd6f4790cb92ee91941d2ab0f8c697aadb2f0c84485ffc33b89b1"
     },
     {
       "id": "S_Astra_Bois_Corde_10",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "SoAM_Sound_of_Any_Motion",
+      "url": "https://freesound.org/s/812588/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "frottement par à-coups dans des résonances de bois ou de corde, puis le bois qui lâche. Calcul seul, sans modèle génératif.",
-      "duration_s": 1.237,
-      "sha256_son": "d47f443157b4150dcb11593169d7572077b897a1453b303fc8a0b670fb02ce7c"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "2e1697435c0138d2e49ccabaf504af976e941587dcc9cbdecf0c11916771fa79",
+      "duration_s": 0.637,
+      "sha256_son": "17fdbdea565c54f77e286358447cb332f2b9f30675ab3d8949bb64da3f1578dd"
     },
     {
       "id": "S_Astra_Amarre_01",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "anguscarlyle",
+      "url": "https://archive.org/details/aporee_65563_75724",
+      "license": "PDM-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "corde qui se tend, coque qui touche, poulie. Calcul seul, sans modèle génératif.",
-      "duration_s": 2.733,
-      "sha256_son": "fb1f0e6a77bda4b840c22f1617dcfc547a4d1451e4dbc073db85addf5d090cdd"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "9fd7a4dcc5b21c65c8dea65e95572408369c232186e8ed25efa4a372d7feabe7",
+      "layers": [
+        {
+          "author": "abyssence",
+          "url": "https://archive.org/details/aporee_40403_46142",
+          "license": "PDM-1.0",
+          "original_sha256": "a47afd3105645a1ac232dbb07ec528a9f332a6d27d057f545dfc025d9e4cc5ce"
+        }
+      ],
+      "duration_s": 2.907,
+      "sha256_son": "1f78fdff1920f0073ac6372bc011cdff41a07124f7f04a9a806a92b3cfa5026f"
     },
     {
       "id": "S_Astra_Amarre_02",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "anguscarlyle",
+      "url": "https://archive.org/details/aporee_65563_75724",
+      "license": "PDM-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "corde qui se tend, coque qui touche, poulie. Calcul seul, sans modèle génératif.",
-      "duration_s": 2.71,
-      "sha256_son": "79a6ea141fb4ab893518dcbf4abcb253edcf11582b5f633657332b344e347999"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "9fd7a4dcc5b21c65c8dea65e95572408369c232186e8ed25efa4a372d7feabe7",
+      "layers": [
+        {
+          "author": "abyssence",
+          "url": "https://archive.org/details/aporee_40403_46142",
+          "license": "PDM-1.0",
+          "original_sha256": "a47afd3105645a1ac232dbb07ec528a9f332a6d27d057f545dfc025d9e4cc5ce"
+        }
+      ],
+      "duration_s": 1.362,
+      "sha256_son": "5b4b91d79f919a5e144a434336969fa0693380f4f819e61981470f37507b8ecc"
     },
     {
       "id": "S_Astra_Amarre_03",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "anguscarlyle",
+      "url": "https://archive.org/details/aporee_65563_75724",
+      "license": "PDM-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "corde qui se tend, coque qui touche, poulie. Calcul seul, sans modèle génératif.",
-      "duration_s": 2.722,
-      "sha256_son": "09afd0371be23a7c4caa5bfeb5115fbf98f8cc70dc1a1466fbc8a9b18f470854"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "9fd7a4dcc5b21c65c8dea65e95572408369c232186e8ed25efa4a372d7feabe7",
+      "layers": [
+        {
+          "author": "abyssence",
+          "url": "https://archive.org/details/aporee_40403_46142",
+          "license": "PDM-1.0",
+          "original_sha256": "a47afd3105645a1ac232dbb07ec528a9f332a6d27d057f545dfc025d9e4cc5ce"
+        }
+      ],
+      "duration_s": 2.177,
+      "sha256_son": "1a8270c8cd82a10e756778bdc9046e5303a678b36a43aadef75663067ed809ca"
     },
     {
       "id": "S_Astra_Amarre_04",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "anguscarlyle",
+      "url": "https://archive.org/details/aporee_65563_75724",
+      "license": "PDM-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "corde qui se tend, coque qui touche, poulie. Calcul seul, sans modèle génératif.",
-      "duration_s": 2.74,
-      "sha256_son": "b792164b89bb27b645a7fef84fe643a5d59e72448f18f4e46d360e170a0f0beb"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "9fd7a4dcc5b21c65c8dea65e95572408369c232186e8ed25efa4a372d7feabe7",
+      "layers": [
+        {
+          "author": "abyssence",
+          "url": "https://archive.org/details/aporee_40403_46142",
+          "license": "PDM-1.0",
+          "original_sha256": "a47afd3105645a1ac232dbb07ec528a9f332a6d27d057f545dfc025d9e4cc5ce"
+        }
+      ],
+      "duration_s": 2.119,
+      "sha256_son": "bd1e30a166b03e1d7941449bb5c16e3e1fa6ba28fae63b4f45a67cd1a0bb2edf"
     },
     {
       "id": "S_Astra_Amarre_05",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "anguscarlyle",
+      "url": "https://archive.org/details/aporee_65563_75724",
+      "license": "PDM-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "corde qui se tend, coque qui touche, poulie. Calcul seul, sans modèle génératif.",
-      "duration_s": 2.658,
-      "sha256_son": "e9561e27d0dd39b6c954b53e82f8e6aa1a16db21435942c53383ff39dec0bfaf"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "9fd7a4dcc5b21c65c8dea65e95572408369c232186e8ed25efa4a372d7feabe7",
+      "layers": [
+        {
+          "author": "abyssence",
+          "url": "https://archive.org/details/aporee_40403_46142",
+          "license": "PDM-1.0",
+          "original_sha256": "a47afd3105645a1ac232dbb07ec528a9f332a6d27d057f545dfc025d9e4cc5ce"
+        }
+      ],
+      "duration_s": 2.204,
+      "sha256_son": "781e158320edec892d86f4b524b451c8b2593964deb4e03719d6f1196c86e0e2"
     },
     {
       "id": "S_Astra_Amarre_06",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "anguscarlyle",
+      "url": "https://archive.org/details/aporee_65563_75724",
+      "license": "PDM-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "corde qui se tend, coque qui touche, poulie. Calcul seul, sans modèle génératif.",
-      "duration_s": 2.73,
-      "sha256_son": "b9572efa777ee98f37ddca053cdafcdfa9622155e700c0125c46e5118ca12803"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "9fd7a4dcc5b21c65c8dea65e95572408369c232186e8ed25efa4a372d7feabe7",
+      "layers": [
+        {
+          "author": "abyssence",
+          "url": "https://archive.org/details/aporee_40403_46142",
+          "license": "PDM-1.0",
+          "original_sha256": "a47afd3105645a1ac232dbb07ec528a9f332a6d27d057f545dfc025d9e4cc5ce"
+        }
+      ],
+      "duration_s": 1.516,
+      "sha256_son": "2d85983538d0c9837a45d9f4d7226e510544dff991f0a4bd8c9fc93ef12a1b26"
     },
     {
       "id": "S_Astra_Amarre_07",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "anguscarlyle",
+      "url": "https://archive.org/details/aporee_65563_75724",
+      "license": "PDM-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "corde qui se tend, coque qui touche, poulie. Calcul seul, sans modèle génératif.",
-      "duration_s": 2.738,
-      "sha256_son": "2a4e36802f6fa017ca5e03752f544aa06bfa5b35f1dfa0041416add8d98f9304"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "9fd7a4dcc5b21c65c8dea65e95572408369c232186e8ed25efa4a372d7feabe7",
+      "layers": [
+        {
+          "author": "abyssence",
+          "url": "https://archive.org/details/aporee_40403_46142",
+          "license": "PDM-1.0",
+          "original_sha256": "a47afd3105645a1ac232dbb07ec528a9f332a6d27d057f545dfc025d9e4cc5ce"
+        }
+      ],
+      "duration_s": 3.321,
+      "sha256_son": "a80c1141dc69166534ffaf06fd8882f2ff25e3bf232242c70a71eb84eb098f01"
     },
     {
       "id": "S_Astra_Amarre_08",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "anguscarlyle",
+      "url": "https://archive.org/details/aporee_64136_73985",
+      "license": "PDM-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "corde qui se tend, coque qui touche, poulie. Calcul seul, sans modèle génératif.",
-      "duration_s": 2.734,
-      "sha256_son": "16f717b8b25e3a8a33ed975fa25bf2f357122877866941a8fe483f7f87e16917"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "b9b28c5b67b81cb1e2bee189bdfb01560c50c3d5a32ccef4ca10f17de24f0b77",
+      "layers": [
+        {
+          "author": "abyssence",
+          "url": "https://archive.org/details/aporee_40403_46142",
+          "license": "PDM-1.0",
+          "original_sha256": "a47afd3105645a1ac232dbb07ec528a9f332a6d27d057f545dfc025d9e4cc5ce"
+        }
+      ],
+      "duration_s": 1.411,
+      "sha256_son": "4215c34ef3108897327c3c24f7f15ed2d7dd7c0bc183a33377df832d11e45bec"
     },
     {
       "id": "S_Astra_Lanterne_01",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "ChrisReierson",
+      "url": "https://freesound.org/s/433749/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "charnière sèche qui chante et petit choc de cage. Calcul seul, sans modèle génératif.",
-      "duration_s": 0.304,
-      "sha256_son": "3419039c039f7a62074d32541f1726474852dfed5b87d0747b7dc138b6588775"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "a7add0c4f19684fbdbb87619fbb94e2263fde4d11c387616351208db67973526",
+      "layers": [
+        {
+          "author": "designerschoice",
+          "url": "https://freesound.org/s/813358/",
+          "license": "CC0-1.0",
+          "original_sha256": "4be694cdca040acbc014c55b938fbf590b1052ca4644e007737b13c93efd8566"
+        }
+      ],
+      "duration_s": 0.876,
+      "sha256_son": "bf1404d1e4f87d51f9407262eec754b8f8478402ce67aa12a564397ff3483b1f"
     },
     {
       "id": "S_Astra_Lanterne_02",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "SoundsCoolio",
+      "url": "https://freesound.org/s/820118/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "charnière sèche qui chante et petit choc de cage. Calcul seul, sans modèle génératif.",
-      "duration_s": 0.622,
-      "sha256_son": "13175b8bac3878d2f0172a1a8056e103b2fc19bc36aa4f70f6ac1eb9c46120c3"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "eeedeeceb93c7bd47a49f84febf1bb261cf539f317bcb98ce0ba0f1353f12f24",
+      "layers": [
+        {
+          "author": "designerschoice",
+          "url": "https://freesound.org/s/813358/",
+          "license": "CC0-1.0",
+          "original_sha256": "4be694cdca040acbc014c55b938fbf590b1052ca4644e007737b13c93efd8566"
+        }
+      ],
+      "duration_s": 1.116,
+      "sha256_son": "403d76569b15d85a12f87929b9a324b2be6d8af165c5bcf35c3d235977b05c0e"
     },
     {
       "id": "S_Astra_Lanterne_03",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "SoundsCoolio",
+      "url": "https://freesound.org/s/820118/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "charnière sèche qui chante et petit choc de cage. Calcul seul, sans modèle génératif.",
-      "duration_s": 1.152,
-      "sha256_son": "acfceddcdd4c9cc5b06ef5478d9482bec4ffdbd1cfa911ffb53daeb6308edc80"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "eeedeeceb93c7bd47a49f84febf1bb261cf539f317bcb98ce0ba0f1353f12f24",
+      "layers": [
+        {
+          "author": "designerschoice",
+          "url": "https://freesound.org/s/813358/",
+          "license": "CC0-1.0",
+          "original_sha256": "4be694cdca040acbc014c55b938fbf590b1052ca4644e007737b13c93efd8566"
+        }
+      ],
+      "duration_s": 1.052,
+      "sha256_son": "d567e77ee0966edce35a858a14a36160df55c67416f2c35278d1839be27e7d10"
     },
     {
       "id": "S_Astra_Lanterne_04",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "RICHERlandTV",
+      "url": "https://freesound.org/s/824572/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "charnière sèche qui chante et petit choc de cage. Calcul seul, sans modèle génératif.",
-      "duration_s": 0.469,
-      "sha256_son": "c84afe3e0a205096d45da86fd98d2a554a8a3cdd4a7624cab68abd4c4cc0ba51"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "469596bd4903c5e4c4b6edb47ad12d4a53c4fe9d5739cd9ae1ca1f995e90afc2",
+      "layers": [
+        {
+          "author": "designerschoice",
+          "url": "https://freesound.org/s/813358/",
+          "license": "CC0-1.0",
+          "original_sha256": "4be694cdca040acbc014c55b938fbf590b1052ca4644e007737b13c93efd8566"
+        }
+      ],
+      "duration_s": 1.112,
+      "sha256_son": "45a2d2d47ef094de3d36699e7fc0419cc0c2996850e758ac6f906da77edf9e1c"
     },
     {
       "id": "S_Astra_Lanterne_05",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "RICHERlandTV",
+      "url": "https://freesound.org/s/824572/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "charnière sèche qui chante et petit choc de cage. Calcul seul, sans modèle génératif.",
-      "duration_s": 0.625,
-      "sha256_son": "f6f173b44809070cd22a834057756fc36621d04316f97ceb5353252dde462e69"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "469596bd4903c5e4c4b6edb47ad12d4a53c4fe9d5739cd9ae1ca1f995e90afc2",
+      "layers": [
+        {
+          "author": "designerschoice",
+          "url": "https://freesound.org/s/813358/",
+          "license": "CC0-1.0",
+          "original_sha256": "4be694cdca040acbc014c55b938fbf590b1052ca4644e007737b13c93efd8566"
+        }
+      ],
+      "duration_s": 1.008,
+      "sha256_son": "c7d7c94517ca26cb9a64c0d079831c78257ed402571a305a17edd039a7b6aac1"
     },
     {
       "id": "S_Astra_Lanterne_06",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "jaava73",
+      "url": "https://freesound.org/s/54269/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "charnière sèche qui chante et petit choc de cage. Calcul seul, sans modèle génératif.",
-      "duration_s": 1.014,
-      "sha256_son": "4e3d7b61d1ff67ccba0ba8fbcf9796f49088f4098a29cdd921766913ae675d6c"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "6aab728742e94516c4924d1b05abba32b4262a33b228ff8fb86573f67e11e0b4",
+      "layers": [
+        {
+          "author": "designerschoice",
+          "url": "https://freesound.org/s/813358/",
+          "license": "CC0-1.0",
+          "original_sha256": "4be694cdca040acbc014c55b938fbf590b1052ca4644e007737b13c93efd8566"
+        }
+      ],
+      "duration_s": 1.038,
+      "sha256_son": "5d7b5878bb96b80049329f7eb69ff98f9e4ec817b1a5887b176f958e4d28596a"
     },
     {
       "id": "S_Astra_Lanterne_07",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "uwesoundboiz",
+      "url": "https://freesound.org/s/109825/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "charnière sèche qui chante et petit choc de cage. Calcul seul, sans modèle génératif.",
-      "duration_s": 0.196,
-      "sha256_son": "79844a66fe27b57d3bdcd017ff425373a8caf9a0614df342462e86d0183f8267"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "fd6a3729c7ccf3363337cd2629b14c90dffc493ead8d9db7b0b1b8b2689bbb30",
+      "layers": [
+        {
+          "author": "designerschoice",
+          "url": "https://freesound.org/s/813358/",
+          "license": "CC0-1.0",
+          "original_sha256": "4be694cdca040acbc014c55b938fbf590b1052ca4644e007737b13c93efd8566"
+        }
+      ],
+      "duration_s": 0.479,
+      "sha256_son": "c02c6e2b329a6c572feb4005240ea80f29b2dcb3a69fe5adbf7c1ed19d195c7d"
     },
     {
       "id": "S_Astra_Lanterne_08",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "uwesoundboiz",
+      "url": "https://freesound.org/s/109826/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "charnière sèche qui chante et petit choc de cage. Calcul seul, sans modèle génératif.",
-      "duration_s": 0.78,
-      "sha256_son": "b8a5dafd7c7a52cd03b1d5682c0dfde49ab4f7c7884aedacc24ed1e298941403"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "7edf2ea939a41efb5ba50da695b01a1c6dc6fbaaec98f0394d682d6df22beca8",
+      "layers": [
+        {
+          "author": "designerschoice",
+          "url": "https://freesound.org/s/813358/",
+          "license": "CC0-1.0",
+          "original_sha256": "4be694cdca040acbc014c55b938fbf590b1052ca4644e007737b13c93efd8566"
+        }
+      ],
+      "duration_s": 0.475,
+      "sha256_son": "f712d4349f46bb468da1e5aed3720d41a49b2c4fe53eaa60bc896960c5cf8576"
     },
     {
       "id": "S_Astra_Goutte_01",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "Patricio_San",
+      "url": "https://freesound.org/s/807590/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "choc, puis bulle qui chante. Calcul seul, sans modèle génératif.",
-      "duration_s": 0.4,
-      "sha256_son": "cf6f1585ab48499bddd652556fcbdf9310e0a899f8c753a32f85b6ef8183d38c"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "ae824490713f3a71aa173a643010a57357bd1dcc84ae6fb3f58de5ee0ccb41ed",
+      "duration_s": 0.605,
+      "sha256_son": "5e446699973e2a7d85e28b4e7018a93bb5ab80b9c9dbbfd7ee226c65c9865d0e"
     },
     {
       "id": "S_Astra_Goutte_02",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "Patricio_San",
+      "url": "https://freesound.org/s/807590/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "choc, puis bulle qui chante. Calcul seul, sans modèle génératif.",
-      "duration_s": 0.4,
-      "sha256_son": "b86a4ebb0aa3bf778e19a124c1816c0eb060658390f64d92e7a83a4e5b99efa8"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "ae824490713f3a71aa173a643010a57357bd1dcc84ae6fb3f58de5ee0ccb41ed",
+      "duration_s": 0.376,
+      "sha256_son": "97cccb08e4de977bcdf0bbd313033998fab6bc7335ceefa4a498f031a156df80"
     },
     {
       "id": "S_Astra_Goutte_03",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "Patricio_San",
+      "url": "https://freesound.org/s/807590/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "choc, puis bulle qui chante. Calcul seul, sans modèle génératif.",
-      "duration_s": 0.322,
-      "sha256_son": "e8503eb549b3d78cae67d6656d082aff109c1cefc94698a04add658a8fb47042"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "ae824490713f3a71aa173a643010a57357bd1dcc84ae6fb3f58de5ee0ccb41ed",
+      "duration_s": 0.699,
+      "sha256_son": "1d7f9a761c52496165d11f6892ff56bbb720318d1353bf4686e9e2f044f8b13e"
     },
     {
       "id": "S_Astra_Goutte_04",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "Patricio_San",
+      "url": "https://freesound.org/s/807590/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "choc, puis bulle qui chante. Calcul seul, sans modèle génératif.",
-      "duration_s": 0.38,
-      "sha256_son": "0dd5855a0779db6beb3e63bd56d0d70e006ee5cd86df412490d524b2b7fe5a0d"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "ae824490713f3a71aa173a643010a57357bd1dcc84ae6fb3f58de5ee0ccb41ed",
+      "duration_s": 0.694,
+      "sha256_son": "e298685010cf08db99f521cd93c1a3ff08b712354e4f160885a1fa7b4ffa2a50"
     },
     {
       "id": "S_Astra_Goutte_05",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "Patricio_San",
+      "url": "https://freesound.org/s/807590/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "choc, puis bulle qui chante. Calcul seul, sans modèle génératif.",
-      "duration_s": 0.4,
-      "sha256_son": "c9bec91f126927c236e5d2832fc6d389292d12549776616a00e5d4d904354a75"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "ae824490713f3a71aa173a643010a57357bd1dcc84ae6fb3f58de5ee0ccb41ed",
+      "duration_s": 0.727,
+      "sha256_son": "d2ebc58e41f003ee51a0a9ade506bca8bc8e883937fae6fd56a199f10b150e88"
     },
     {
       "id": "S_Astra_Goutte_06",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "Patricio_San",
+      "url": "https://freesound.org/s/807590/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "choc, puis bulle qui chante. Calcul seul, sans modèle génératif.",
-      "duration_s": 0.302,
-      "sha256_son": "8a6dd8aa4c3baa3c543ef330ef9c37ca018324211e6a2bce972dae4911792777"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "ae824490713f3a71aa173a643010a57357bd1dcc84ae6fb3f58de5ee0ccb41ed",
+      "duration_s": 0.758,
+      "sha256_son": "dfc0f6e310a26f4041fcb752277e32586c86e3c105957850803e9c564acf4b9f"
     },
     {
       "id": "S_Astra_Goutte_07",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "Patricio_San",
+      "url": "https://freesound.org/s/807590/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "choc, puis bulle qui chante. Calcul seul, sans modèle génératif.",
-      "duration_s": 0.363,
-      "sha256_son": "8d9ef92cd2098dcd4b368eeb6e64c85113a90c7ff26c5fe9191337a9ad078a91"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "ae824490713f3a71aa173a643010a57357bd1dcc84ae6fb3f58de5ee0ccb41ed",
+      "duration_s": 0.332,
+      "sha256_son": "dc50097f5b0dffa919837c4a3401c076b44f1d8dffa8ca1abfa93d3082648dce"
     },
     {
       "id": "S_Astra_Goutte_08",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "Patricio_San",
+      "url": "https://freesound.org/s/807590/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "choc, puis bulle qui chante. Calcul seul, sans modèle génératif.",
-      "duration_s": 0.38,
-      "sha256_son": "7d5f10bf9875296bb3fac8ed35a795ad9c3faf154076b4a0722a15ccf4c5ac61"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "ae824490713f3a71aa173a643010a57357bd1dcc84ae6fb3f58de5ee0ccb41ed",
+      "duration_s": 0.456,
+      "sha256_son": "ccd99779bcbec9c863628b961e6c39c4d192cae878e6f7c6f3bf60fdd93fb969"
     },
     {
       "id": "S_Astra_Goutte_09",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "beskhu",
+      "url": "https://freesound.org/s/273870/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "choc, puis bulle qui chante. Calcul seul, sans modèle génératif.",
-      "duration_s": 0.346,
-      "sha256_son": "9a626608642ad5728f44ad638e545aacdd957b8b7306c0bc4eef40a5822a96a2"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "ca1a03273ea3c37da316f982916dbd75486769d1dda6d686b2e299494f24d004",
+      "duration_s": 0.3,
+      "sha256_son": "54f7b16c6463b1a439f4ff3d7bd3eeb9a567d7bf0fe90bd16f616defb7b06881"
     },
     {
       "id": "S_Astra_Goutte_10",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "beskhu",
+      "url": "https://freesound.org/s/273869/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "choc, puis bulle qui chante. Calcul seul, sans modèle génératif.",
-      "duration_s": 0.384,
-      "sha256_son": "a4ff4fa04d949c46e2d7ec7a20d6c54cb3e9c6b7a1d736d0b0562645ffaa2a17"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "595701624b558dbab5ceadcbfd57dee5ebdabb9af3e23574c9d5e8791df99de9",
+      "duration_s": 0.549,
+      "sha256_son": "b8baee879f035a08546fe24dbf544a24414d63a6a6dbc08f36f805492f01664f"
     },
     {
       "id": "S_Astra_Cloche_01",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "Sojan",
+      "url": "https://freesound.org/s/353233/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "modes de bronze doublés, sans tierce. Calcul seul, sans modèle génératif.",
-      "duration_s": 10.293,
-      "sha256_son": "f25eb3b0f7a4b5caca5f6617222899e8a1f15b78b27f76a64b8c7af4f536bc91"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "6934c63370490c8a707d7d24c93e782b041ce8dcba493302a9b847fe10df29a8",
+      "duration_s": 3.886,
+      "sha256_son": "dfb242fbc7685ee5f6ba74708b95d96f3ec138716c159126ca9b43cb3377c1d3"
     },
     {
       "id": "S_Astra_Cloche_02",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
+      "author": "Sojan",
+      "url": "https://freesound.org/s/353232/",
+      "license": "CC0-1.0",
+      "date": "2027-01-02",
       "usage": "son du jeu, coup isolé",
-      "method": "modes de bronze doublés, sans tierce. Calcul seul, sans modèle génératif.",
-      "duration_s": 10.344,
-      "sha256_son": "181ec065cebe752721128d8aa72987c62662945e22bb096648ae2fe0f70b17f5"
-    },
-    {
-      "id": "S_Astra_Cloche_03",
-      "author": "AELYRA",
-      "url": "tools/orea_01/editor/astra_synthese.py",
-      "license": "Tous droits réservés, projet AELYRA. Aucun enregistrement ni contenu tiers.",
-      "date": "2026-12-30",
-      "usage": "son du jeu, coup isolé",
-      "method": "modes de bronze doublés, sans tierce. Calcul seul, sans modèle génératif.",
-      "duration_s": 11.089,
-      "sha256_son": "8105e0d3f704cc25d9faf779b6456fa2954266a6bb5a0f620caa5c6d627faf80"
+      "method": "enregistrement reçu, mis en mono, au niveau",
+      "original_sha256": "d2e488da991df436a69eee75754da1271bdba9921acf892a9fccbd5c836009e2",
+      "duration_s": 2.082,
+      "sha256_son": "40a4b2e450764281a90da8fa26b4ec5740c7a040be86bcf7cff45ef39772008d"
     },
     {
       "id": "S_Astra_Primordial_Pas_01",
