@@ -264,7 +264,7 @@ impl Player {
                 }
                 Got::Said(None) => self.hung_up(w),
                 Got::Dialed(Ok(d)) => {
-                    (self.dial, self.dialing) = (Some(d), None);
+                    (self.dial, self.dialing) = (Some(*d), None);
                     self.link.connected(ms(w));
                 }
                 Got::Dialed(Err(why)) => {
