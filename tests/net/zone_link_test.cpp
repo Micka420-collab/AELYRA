@@ -520,6 +520,30 @@ static void presentation() {
     check(!ZoneLink("z", 1, std::string(65, 'h'), 1, 1, {}).broken.empty() && ZoneLink("z", 1, "h", 1, 1, {"orea"}).broken.empty(), "une adresse aussi");
 }
 
+// -- un séjour, plusieurs tickets -----------------------------------------------------------
+static void one_stay() {
+    story = "même séjour";
+    Bench b;
+    b.start(2);
+    b.expect("c:x", 5, 1, {3, 1, "ici"});
+    b.expect("c:x", 5, 0, {4, 1, "plus loin"});
+    check(b.body("c:x")->dossier.state == "plus loin", "une copie plus récente passe");
+    b.expect("c:x", 4, 7);
+    check(b.seen.gone.size() == 1 && b.seen.gone[0].epoch == 4 && b.body("c:x")->epoch == 5, "une annonce périmée est rendue et ne touche à rien");
+    check(b.login(1, 11), "des zéros ne remplacent pas le ticket déjà donné");
+    b.expect("c:x", 5, 3);
+    b.expect("c:x", 5, 0);
+    check(!b.login(0, 12) && b.login(3, 13), "ni le suivant, et n'en sont jamais un");
+
+    story = "une place ailleurs pour qui doit encore un fait";
+    check(b.fact("c:x") == 1, "le fait part, la banque se tait");
+    b.say(zone_down::Close{1});
+    b.run(1000);
+    check(b.seen.closed.empty() && b.body("c:x")->life == Body::Frozen, "la scène attend son dernier dossier");
+    b.expect("c:x", 6, 2, {5, 1, "là-bas"}, 2);
+    check(b.seen.closed == std::vector<uint64_t>{1} && b.login(2, 12), "la personne attendue ailleurs la libère");
+}
+
 static void silence() {
     story = "Royaume muet";
     Bench b;
@@ -578,6 +602,7 @@ int main() {
     no_lease();
     far_clock();
     presentation();
+    one_stay();
     silence();
     hero_and_ties();
     if (failed) std::printf("lien de zone : %d échecs sur %d contrôles\n", failed, checked);
