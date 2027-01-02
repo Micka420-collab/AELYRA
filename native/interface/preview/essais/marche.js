@@ -1,19 +1,19 @@
-// Essai du marché : tools/estate/market.py, cities.py et workshop.py rejoués ici, mêmes calculs et mêmes raisons de refus.
+// Essai du marché : tools/estate/market.py et cities.py rejoués ici, mêmes calculs et mêmes raisons de refus.
 // tests/interface/test_marche.py compare chaque réponse à celle du serveur de référence.
-import { compterEnvoi, premiereRecette, resteAEnvoyer } from "../serveur.js";
+import { compterEnvoi, resteAEnvoyer } from "../serveur.js";
 const JOUR = 86400, SEMAINE = 7 * JOUR, MAX = 1e9;
 const entier = (v, bas = 1, haut = MAX) => Number.isInteger(v) && v >= bas && v <= haut;
 
 export default {
   ecran: "Marche", nom: "Marché", touche: "KeyM",
   pages: [["Choix", 112], ["Liste", 316], ["Suite", 596], ["Fiche", 1056]],
-  suite: nom => nom === "Onglet_00" ? 1 : /^Onglet_\d+$/.test(nom) ? 0 : /^(Vente|Etal|Rachat|Mienne|Matiere)_\d+$/.test(nom) ? 3 : /^(Mien|Bete|Recette)_\d+$/.test(nom) ? 2 : /^Rayon_\d+$/.test(nom) ? 1 : -1,
+  suite: nom => nom === "Onglet_00" ? 1 : /^Onglet_\d+$/.test(nom) ? 0 : /^(Vente|Etal|Rachat|Mienne)_\d+$/.test(nom) ? 3 : /^(Mien|Bete)_\d+$/.test(nom) ? 2 : /^Rayon_\d+$/.test(nom) ? 1 : -1,
   aide: "Les ventes viennent d’une partie d’essai jouée avec les règles du jeu. Les autres joueurs n’y réagissent pas.",
 
   demarrer(jeu, d) {
     this.d = d; this.r = d.regles; this.s = structuredClone(d.serveur);
     this.ventes = new Map(d.ventes.map(v => [v.id, structuredClone(v)]));
-    this.animaux = structuredClone(d.etat.animaux); this.metiers = structuredClone(d.etat.metiers); this.croisements = { ...d.etat.croisements };
+    this.animaux = structuredClone(d.etat.animaux); this.croisements = { ...d.etat.croisements };
     this.places = d.etat.ecurie + this.animaux.reduce((n, a) => n + (a.enclos ? 0 : a.places), 0);
     this.valeur = new Map(jeu.catalogue.items.map(i => [i.id, i]));
     jeu.feed("regles", d.regles); jeu.feed("ventes", d.ventes); this.revenir(jeu);
@@ -22,6 +22,8 @@ export default {
     this.heure = Math.floor(jeu.heure() / 3600);
     for (const v of this.ventes.values()) { const retenu = this.retenu(jeu, v, v.a_moi ? null : jeu.monde.nom); if (retenu !== v.retenu) { v.retenu = retenu; jeu.feed("vente", v); } }
     jeu.feed("etat", this.etat(jeu)); this.dire?.();
+    const [onglet, objet = ""] = jeu.vise || [];            // un autre écran demande où trouver un objet, ou comment le vendre
+    if (onglet) jeu.feed("montrer", { onglet, objet });
   },
   temps(jeu) {
     const dues = jeu.monde.ventes.filter(v => v.arrivee <= jeu.heure()).sort((a, b) => a.arrivee - b.arrivee || (a.id < b.id ? -1 : 1));   // Bank.deliver : l'or d'une vente très chère
@@ -75,10 +77,10 @@ export default {
   coursier(jeu, v) { return v.ville === jeu.monde.ville || this.croisements[v.ville] > jeu.heure() ? 0 : v.animal ? this.r.coursier.animal : this.r.coursier.objet; },
   etat(jeu) {
     return { or: jeu.monde.or, niveau: jeu.monde.niveau, sac: jeu.monde.sac, ville: jeu.monde.ville, croisements: this.croisements, conclues: this.conclues(jeu), bourse: this.bourse(jeu),
-      ecurie: this.libre(), etal: this.etalage(jeu), metiers: this.metiers, animaux: this.animaux, envoi: resteAEnvoyer(jeu, this.r.envoi), relais: this.d.etat.relais };
+      ecurie: this.libre(), etal: this.etalage(jeu), animaux: this.animaux, envoi: resteAEnvoyer(jeu, this.r.envoi), relais: this.d.etat.relais };
   },
   releve(jeu) {
-    return { or: jeu.monde.or, niveau: jeu.monde.niveau, sac: jeu.monde.sac, ville: jeu.monde.ville, conclues: this.conclues(jeu), bourse: this.bourse(jeu), ecurie: this.libre(), etal: this.etalage(jeu), metiers: this.metiers, animaux: this.animaux.map(a => a.id).sort(),
+    return { or: jeu.monde.or, niveau: jeu.monde.niveau, sac: jeu.monde.sac, ville: jeu.monde.ville, conclues: this.conclues(jeu), bourse: this.bourse(jeu), ecurie: this.libre(), etal: this.etalage(jeu), animaux: this.animaux.map(a => a.id).sort(),
       envoi: resteAEnvoyer(jeu, this.r.envoi), attendues: jeu.monde.ventes,
       ventes: [...this.ventes.values()].map(v => [v.id, v.objet || v.animal.id, v.nombre || 1, v.prix, v.vendeur, v.ville, this.coursier_ou(jeu, v), v.retenu]) };
   },
@@ -163,19 +165,6 @@ export default {
       if (a_du(i.id) < n(1)) return `Il manque : ${i.name}`;
       const [jour, donne, semaine, deja] = this.s.rachete, j = Math.floor(h / JOUR), s = Math.floor(h / SEMAINE);
       this.s.rachete = [j, (jour === j ? donne : 0) + total, s, (semaine === s ? deja : 0) + total]; prendre(i.id, n(1)); monde.or += total;
-    } else if (verbe === "craft.make") {
-      const k = r.recettes.find(x => x.id === args[0]);
-      if (!k) return "Recette inconnue";
-      if (!entier(n(1), 1, r.fabrique_max)) return "Quantité invalide";
-      const metier = this.metiers[k.metier];
-      if (metier.niveau < k.metier_min) return "Ton métier n’est pas assez avancé";
-      if (monde.niveau < this.valeur.get(k.objet).min_level) return "Niveau insuffisant pour cette recette";
-      for (const [id, q] of k.matieres) if (a_du(id) < q * n(1)) return `Il manque : ${this.valeur.get(id).name}`;
-      if (monde.or < k.or * n(1)) return "Or insuffisant";
-      for (const [id, q] of k.matieres) prendre(id, q * n(1));
-      monde.or -= k.or * n(1); donner(k.objet, k.nombre * n(1));
-      metier.faites += n(1); metier.niveau = 1 + Math.trunc(Math.sqrt(metier.faites / 5)); metier.palier = 5 * metier.niveau ** 2;
-      premiereRecette(jeu, k.id);
     } else return undefined;
     this.revenir(jeu);
     return "";

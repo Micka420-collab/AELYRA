@@ -8,6 +8,7 @@ import re
 import unittest
 from unittest import mock
 
+from tools.combat import temper
 from tools.estate import check
 from tools.interface import catalogue, partie
 from tools.interface.essais import marche
@@ -117,6 +118,22 @@ class Catalogue(unittest.TestCase):
                     self.assertIn(item_id, {r["output_item"] for r in RECIPES.values()})
             self.assertEqual("Se vend au port de chaque ville." in lines, bool(row.get("origin")) and item_id in sold, item_id)
         self.assertGreater(met, 40)
+
+    def test_every_item_knows_its_recipe_and_its_uses(self):
+        """De quoi passer de n'importe quel écran à l'atelier : la recette d'un objet, ce que l'on fabrique avec une matière."""
+        self.assertEqual(len({r["output_item"] for r in RECIPES.values()}), len(RECIPES), "deux recettes pour un même objet : `made` n'en montrerait qu'une")
+        for r in RECIPES.values():
+            self.assertEqual(ITEMS[r["output_item"]]["made"], r["id"])
+            for need in r["inputs"]:
+                self.assertIn(r["output_item"], ITEMS[need["item_id"]]["serves"], r["id"])
+        for item_id, row in ITEMS.items():
+            if "made" in row:
+                self.assertEqual(RECIPES[row["made"]]["output_item"], temper.split(item_id)[0], "une pièce trempée mène à la recette de la pièce")
+            else:
+                self.assertNotIn(temper.split(item_id)[0], {r["output_item"] for r in RECIPES.values()}, item_id)
+            uses = [ITEMS[i] for i in row.get("serves", ())]
+            self.assertEqual(len(uses), sum(any(need["item_id"] == item_id for need in r["inputs"]) for r in RECIPES.values()), item_id)
+            self.assertEqual(uses, sorted(uses, key=lambda u: (RECIPES[u["made"]]["min_skill"], u["name"])), "du plus facile au plus difficile")
 
     def test_sentences_are_finished(self):
         for item_id, row in ITEMS.items():

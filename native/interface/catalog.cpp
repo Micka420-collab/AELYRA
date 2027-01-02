@@ -17,12 +17,14 @@ bool Catalog::load(const Json& data, std::string& error) {
         i.id = row["id"].str(); i.name = row["name"].str(); i.category = row["category"].str(); i.rarity = row["rarity"].str();
         i.slot = row["slot"].str(); i.class_id = row["class"].str(); i.item_level = int(row["item_level"].num());
         for (auto& f : row["facts"].items) if (f.items.size() == 2) i.facts.push_back({f.items[0].str(), f.items[1].str()});
-        i.text = row["text"].str(); i.origin = row["origin"].str();
+        i.text = row["text"].str(); i.origin = row["origin"].str(); i.made = row["made"].str();
+        for (auto& id : row["serves"].items) i.serves.push_back(id.str());
         i.min_level = int(row["min_level"].num(1)); i.stack = int(row["stack"].num(1));
         i.price = static_cast<long long>(row["price"].num()); i.tempered = static_cast<long long>(row["tempered_gold"].num()); i.tradable = row["tradable"].truthy(); i.at_risk = row["at_risk"].truthy(); i.meal = row["meal"].truthy();
         if (i.id.empty() || i.name.empty()) { error = "objet sans nom : " + i.id; return false; }
         if (!items.emplace(i.id, i).second) { error = "objet en double : " + i.id; return false; }
     }
+    for (auto& [id, i] : items) for (auto& other : i.serves) if (!items.count(other)) { error = "objet inconnu fabriqué avec " + id + " : " + other; return false; }
     for (auto [table, name] : {std::make_pair(&zones, "zones"), std::make_pair(&npcs, "npcs"), std::make_pair(&rarities, "rarities"),
                                std::make_pair(&categories, "categories"), std::make_pair(&classes, "classes")})
         for (auto& f : data[name].fields) (*table)[f.first] = f.second.str();

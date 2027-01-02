@@ -2,6 +2,7 @@
 
 `facts` contient des lignes toutes prêtes, « Durée » et « 20 min » par exemple : le C++ ne connaît aucune règle d'objet.
 `text` dit en une phrase ce que fait l'objet quand des lignes ne suffisent pas, `origin` où l'on trouve une matière, une source par ligne.
+`made` nomme la recette qui en fabrique, `serves` ce que l'on fabrique avec lui : de quoi passer de n'importe quel écran à l'atelier.
 """
 from collections import defaultdict
 
@@ -216,11 +217,22 @@ def origins(things):
     return out
 
 
+def plans(things):
+    """Objet -> la recette qui en fabrique ; objet -> ce que l'on fabrique avec lui, du plus facile au plus difficile."""
+    made, serves = {}, defaultdict(list)
+    for r in sorted(table("recipes").values(), key=lambda r: (r["min_skill"], things[r["output_item"]]["name"], r["id"])):
+        made.setdefault(r["output_item"], r["id"])
+        for need in r["inputs"]:
+            serves[need["item_id"]].append(r["output_item"])
+    return made, serves
+
+
 def build(maps=None):
     equipment, things = read(DATA / "equipment.json"), table("items")
     gear, law = {r["id"]: r for r in equipment["records"]}, equipment["temper"]
     known, meals = facts(), {r["id"] for r in read(DATA / "food.json")["meals"]}
     told, found = {**{i: ([], said) for i, said in WAITING.items()}, **belongings(), **drinks(things)}, origins(things)
+    made, serves = plans(things)
 
     def row(r):
         base, tier = temper.split(r["id"])
@@ -231,7 +243,8 @@ def build(maps=None):
         return {"id": r["id"], "name": r["name"], "category": r["category"], "rarity": r["rarity"], "min_level": r["min_level"], "stack": r["stack_limit"],
                 "price": r["npc_reference_gold"], "tradable": r["tradable"], "at_risk": r["risk_policy"] == "carried_at_risk",
                 "slot": g.get("slot", ""), "class": g.get("class_id") or "", "item_level": g.get("item_level", 0), "meal": r["id"] in meals, "facts": lines,
-                **({"text": text} if text else {}), **({"origin": found[base]} if base in found else {}), **({"tempered_gold": r["tempered_gold"]} if tier else {})}
+                **({"text": text} if text else {}), **({"origin": found[base]} if base in found else {}), **({"tempered_gold": r["tempered_gold"]} if tier else {}),
+                **({"made": made[base]} if base in made else {}), **({"serves": serves[r["id"]]} if serves[r["id"]] else {})}
 
     # Les pièces trempées ne sont dans aucune table : elles se déduisent, et suivent toutes les autres.
     return {"items": [row(r) for r in [*things.values(), *temper.records(equipment, things).values()]],

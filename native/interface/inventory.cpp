@@ -208,6 +208,7 @@ Inventory::Offer Inventory::offer(const std::string& id, int slot) const {
     if (item.category == "consumable" && item.meal) return {"Manger", "meal.eat", {id}, can("meal.eat") ? "" : kLater};
     if (item.category == "housing") return {"Aller à la demeure", "ouvrir_ecran", {"Demeure"}, ""};
     if (pocket(item.category) == 4) return {"Aller aux montures", "ouvrir_ecran", {"Montures"}, ""};
+    if (const Way way = to_workshop(item); !way.args.empty()) return {way.text, "ouvrir_ecran", way.args, ""};
     return {};
 }
 

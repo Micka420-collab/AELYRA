@@ -221,7 +221,7 @@ void Workbench::draw_make() {
         view_.text(w + "_Nom", catalog_.item(item).name);
         view_.text(w + "_Sous", have >= qty ? "Dans ton sac : " + number(have) : have ? "Il en manque " + number(qty - have) : "Tu n’en as pas");
         view_.text(w + "_Compte", part(have, qty)); view_.style(w + "_Compte", have >= qty ? "Assez" : "Manque");
-        view_.text(w + "_Etat", can_make ? "Tu peux en faire" : from ? "Voir sa recette" : ""); view_.style(w + "_Etat", can_make && have < qty ? "Bon" : "Normal");
+        view_.text(w + "_Etat", can_make ? "Tu peux en faire" : from ? "Voir sa recette" : catalog_.item(item).tradable ? "Au marché" : ""); view_.style(w + "_Etat", can_make && have < qty ? "Bon" : "Normal");
     }
     const int skill = desk_.skill(plan->trade);
     const Fact lines[kCosts] = {{"Or demandé", plan->fee ? gold(plan->fee) : "rien", b.gold < plan->fee ? -1 : 0},
@@ -262,13 +262,7 @@ void Workbench::draw_sheet(const Recipe& plan) {
     } else for (auto& [asked, qty] : plan.inputs) if (asked == id) d.facts.push_back({"Il en faut", number(qty), have < qty ? -1 : 0});
     if (item.price > 0) d.facts.push_back({"Valeur", gold(item.price), 0});
 
-    std::vector<std::pair<int, std::string>> uses;                // les recettes les plus faciles d'abord
-    for (auto& [key, r] : desk_.book().recipes()) for (auto& need : r.inputs) if (need.first == id && key != plan.id) uses.push_back({r.skill, catalog_.item(r.item).name});
-    std::sort(uses.begin(), uses.end());
-    std::vector<std::string> names;
-    for (auto& u : uses) names.push_back(u.second);
-    const std::string serves = names.empty() ? "" : (made ? "Sert à fabriquer : " : "Sert aussi à fabriquer : ") + several(names) + ".";
-    for (const std::string& line : {item.text, made ? std::string() : item.origin, serves}) if (!line.empty()) d.text += (d.text.empty() ? "" : "\n") + line;
+    for (const std::string& line : {item.text, made ? std::string() : item.origin, uses(catalog_, id, made ? "" : plan.item)}) if (!line.empty()) d.text += (d.text.empty() ? "" : "\n") + line;
     draw_detail(view_, "Fiche", catalog_, &d);
 }
 
@@ -575,7 +569,7 @@ void Workbench::draw_help() {
     const std::string& z = focus_.current();
     std::vector<std::pair<Act, std::string>> help;
     const auto filled = [&] { const auto l = laid(); const size_t at = size_t(focus_.zone("Place").at); return at < l.size() && !l[at].empty(); };
-    const std::string verb = over_ ? (focus_.zone("Suite").at ? "Recommencer" : "Continuer") : z == "Ligne" ? "Voir" : z == "Metier" ? "Choisir" : z == "Faisable" ? "Faisables" : z == "Retour" ? "Revenir" : z == "Matiere" || z == "Demande" ? (desk_.maker(asked(z, focus_.zone(z).at)) ? "Sa recette" : "")
+    const std::string verb = over_ ? (focus_.zone("Suite").at ? "Recommencer" : "Continuer") : z == "Ligne" ? "Voir" : z == "Metier" ? "Choisir" : z == "Faisable" ? "Faisables" : z == "Retour" ? "Revenir" : z == "Matiere" || z == "Demande" ? (desk_.maker(asked(z, focus_.zone(z).at)) ? "Sa recette" : catalog_.item(asked(z, focus_.zone(z).at)).tradable ? "Au marché" : "")
                            : z == "Faire" ? (focus_.zone("Faire").at ? "Soigner" : "Fabriquer") : z == "Choisir" ? "Choisir" : z == "Geste" ? "Faire ce geste" : z == "Finir" ? "Poser" : z == "Etape" ? "Vers la trempe" : z == "Forger" ? (focus_.zone("Forger").at ? "Tremper" : "Défaire")
                            : z == "Parmi" ? "Poser" : z == "Place" ? (filled() ? "Retirer" : "") : z == "Chercher" ? (focus_.zone("Chercher").at ? "Apprendre" : "Essayer") : "";
     if (!verb.empty() && focus_.zone(z).count) help.push_back({Act::Accept, verb});

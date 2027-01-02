@@ -71,11 +71,30 @@ void draw_detail(View& view, const std::string& w, const Catalog& catalog, const
     std::vector<Fact> facts = d->facts;
     for (auto& f : item.facts) facts.push_back({f.first, f.second, 0});
     for (int i = 0; i < kFacts; ++i) draw_fact(view, Focus::name(w + "Ligne", i), i < int(facts.size()) ? &facts[size_t(i)] : nullptr);
-    const std::string text = d->text.empty() ? told(item) : d->text;
+    const std::string text = d->text.empty() ? about(catalog, d->item) : d->text;
     view.shown(w + "_Texte", !text.empty());
     if (!text.empty()) view.text(w + "_Texte", text);
     view.shown(w + "_Alerte", !d->warning.empty());
     if (!d->warning.empty()) view.text(w + "_Alerte", d->warning);
+}
+
+std::string uses(const Catalog& catalog, const std::string& item, const std::string& but) {
+    std::vector<std::string> names;
+    for (auto& made : catalog.item(item).serves) if (made != but) names.push_back(catalog.item(made).name);
+    return names.empty() ? "" : (but.empty() ? "Sert à fabriquer : " : "Sert aussi à fabriquer : ") + several(names) + ".";
+}
+
+std::string about(const Catalog& catalog, const std::string& item) {
+    const ItemInfo& i = catalog.item(item);
+    std::string out;
+    for (const std::string& line : {i.text, uses(catalog, item), i.origin}) if (!line.empty()) out += (out.empty() ? "" : "\n") + line;
+    return out;
+}
+
+Way to_workshop(const ItemInfo& item) {
+    if (!item.made.empty()) return {"Voir sa recette", {"Atelier", "recette", item.made}};
+    if (!item.serves.empty()) return {"Voir ce qu’on en fait", {"Atelier", "matiere", item.id}};
+    return {};
 }
 
 // ---------------------------------------------------------------- Écran à cases

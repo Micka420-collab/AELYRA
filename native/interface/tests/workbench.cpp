@@ -321,13 +321,22 @@ void making(Table& t) {
     check(sent > 150 && blocked > 200 && several > 20, "des fabrications permises et refusées : " + std::to_string(sent) + ", " + std::to_string(blocked) + ", " + std::to_string(several));
 }
 
+// Une matière qui ne se fabrique pas s'achète au marché ; la seule qui ne se vend pas renvoie à sa fiche.
+bool bought(Table& t, const std::vector<Request>& sent, const std::string& item) {
+    const ItemInfo& raw = t.c.catalog.item(item);
+    if (!raw.tradable) return sent.empty() && t.told(raw.name + " ne s’achète pas : sa fiche dit où en trouver");
+    const bool good = is(sent, "ouvrir_ecran", {"Marche", "acheter", item});
+    t.v.answer("ouvrir_ecran", true, "");
+    return good;
+}
+
 // D'une matière à sa recette, aussi loin qu'il le faut, et retour.
 void visits(Table& t) {
     Workbench& v = t.v;
     const CraftDesk& d = t.desk();
     t.enter(t.c.data["etat"]);
     size_t deepest = 0;
-    int raw = 0;
+    int raw = 0, kept = 0;
     for (auto& [id, r] : d.book().recipes()) {
         v.show_recipe(id);
         check(!on(v, "Retour_00"), "une recette montrée par ailleurs n'a pas de retour");
@@ -336,9 +345,16 @@ void visits(Table& t) {
             going = false;
             const Recipe& now = *d.book().recipe(path.back());
             for (size_t i = 0; i < now.inputs.size() && !going; ++i) {
-                const Recipe* next = d.maker(now.inputs[i].first);
+                const std::string& item = now.inputs[i].first;
+                const Recipe* next = d.maker(item);
+                if (!next) {
+                    const bool sold = t.c.catalog.item(item).tradable;
+                    ++raw; kept += !sold;
+                    check((text(v, Focus::name("Matiere", int(i)) + "_Etat") == "Au marché") == sold, "une matière brute dit où elle se trouve : " + item);
+                    check(bought(t, t.click("Matiere", int(i)), item) && v.focus().on("Matiere", int(i)) && v.chosen().id == now.id, "une matière brute mène au marché : " + item);
+                    continue;
+                }
                 check(t.click("Matiere", int(i)).empty(), "regarder une matière ne demande rien");
-                if (!next) { ++raw; check(t.told(t.c.catalog.item(now.inputs[i].first).name + " ne se fabrique pas : sa fiche dit où en trouver") && v.focus().on("Matiere", int(i)), "une matière brute le dit"); continue; }
                 check(v.chosen().id == next->id && on(v, "Retour_00") && text(v, "Besoin_Sous").find(spaced(t.c.catalog.item(now.item).name)) != std::string::npos, "la recette de " + now.inputs[i].first);
                 path.push_back(next->id);
                 going = true;
@@ -353,15 +369,19 @@ void visits(Table& t) {
         }
         check(!on(v, "Retour_00"), "revenu au départ");
     }
-    check(deepest > 1 && raw > 100, "des recettes faites d'autres recettes : " + std::to_string(deepest));
+    check(deepest > 1 && raw > 100 && kept > 0, "des recettes faites d'autres recettes : " + std::to_string(deepest));
     // Un composant de trempe se fabrique aussi : de la pièce à la recette, puis retour à la même couture.
     t.enter(t.rich(t.world("à Oréa")));
     v.turn(Workbench::kTemper);
     const Workbench::Row piece = v.chosen();
     const int step = v.step();
+    Tempering next;
+    check(d.stage(piece.id, step + 1, next), "la couture regardée a ses composants");
     for (int i = 0; i < v.focus().zone("Demande").count; ++i) {
-        t.click("Demande", i);
-        if (v.page() == Workbench::kTemper) { check(text(v, "Avis").find("sa fiche dit où en trouver") != std::string::npos && text(v, "Etape_Texte").size() > 40, "un composant qui ne se fabrique pas dit d'où il vient : " + text(v, "Etape_Texte")); continue; }
+        const auto sent = t.click("Demande", i);
+        const std::string& item = next.asks[size_t(i)].first;
+        if (!d.maker(item)) { check(bought(t, sent, item) && v.page() == Workbench::kTemper && text(v, "Etape_Texte").size() > 40, "un composant qui ne se fabrique pas s'achète, et dit d'où il vient : " + text(v, "Etape_Texte")); continue; }
+        check(sent.empty(), "regarder une recette ne demande rien");
         check(v.page() == Workbench::kMake && on(v, "Retour_00"), "la recette du composant");
         v.act(Act::Back);
         check(v.page() == Workbench::kTemper && v.chosen() == piece && v.step() == step && v.focus().on("Demande"), "et retour à la trempe");
@@ -444,17 +464,79 @@ void sheets(Table& t) {
         shows(r.item, "revenue à la liste");
     }
     check(explained > 100 && found > 250, "des fiches qui disent quelque chose : " + std::to_string(explained) + ", " + std::to_string(found));
-    // Au doigt, rien ne survole : toucher une matière suffit, et elle reste marquée.
+    // Au doigt, rien ne survole : toucher une matière ouvre sa fiche et la marque, la toucher encore mène au marché.
     v.device(Device::Touch);
-    v.show_recipe("r_tide_bath");
-    const Recipe& bath = *d.book().recipe("r_tide_bath");
-    for (size_t i = 0; i < bath.inputs.size(); ++i) if (!d.maker(bath.inputs[i].first)) {
-        t.click("Matiere", int(i));
-        shows(bath.inputs[i].first, "touchée");
-        check(style(v, Focus::name("Matiere", int(i)) + "_Fond") == "Choisi", "la matière touchée reste marquée");
-        t.look("matière touchée");
+    int touched = 0;
+    for (auto& [id, r] : d.book().recipes()) {
+        v.show_recipe(id);
+        const size_t last = r.inputs.size() - 1;                  // la dernière d'abord : la première pourrait être déjà choisie
+        for (size_t k = 0; k <= last; ++k) if (const size_t i = last - k; !d.maker(r.inputs[i].first)) {
+            check(t.click("Matiere", int(i)).empty() && !on(v, "Avis"), id + " : au doigt, toucher une matière ne demande rien");
+            shows(r.inputs[i].first, "touchée");
+            check(style(v, Focus::name("Matiere", int(i)) + "_Fond") == "Choisi", "la matière touchée reste marquée");
+            if (!touched++) t.look("matière touchée");
+            check(bought(t, t.click("Matiere", int(i)), r.inputs[i].first), id + " : la toucher encore mène au marché, " + r.inputs[i].first);
+        }
     }
+    check(touched > 100, "des matières touchées : " + std::to_string(touched));
     v.device(Device::Keyboard);
+}
+
+// « Le suivant dans 4 recettes » : une de moins ne suffit pas, le compte y est à la dernière.
+void skills(Table& t) {
+    Workbench& v = t.v;
+    const auto hands = [&](long long done) { Json s = t.world("à Oréa"); for (auto& f : s.find("metiers")->fields) f.second.set("faites", amount(double(done))); return s; };
+    t.enter(hands(0));
+    v.turn(Workbench::kMake);
+    for (int i = 1; i < Workbench::kTrades; ++i) {
+        t.click("Metier", i);
+        const std::string trade = t.desk().book().recipe(v.rows()[0].id)->trade;
+        for (const long long done : {0LL, 4LL, 5LL, 19LL, 20LL, 44LL, 45LL, 80LL, 333LL}) {
+            t.enter(hands(done));
+            const std::string said = text(v, "Metier_Texte");
+            const size_t at = said.find("Le suivant dans ");
+            const int level = t.desk().skill(trade);
+            check(at != std::string::npos && said.find("niveau\u00A0" + number(level) + ".") != std::string::npos, "le métier dit son niveau : " + said);
+            if (at == std::string::npos) continue;
+            const long long left = std::atoll(said.c_str() + at + 16);
+            t.enter(hands(done + left - 1)); check(left > 0 && t.desk().skill(trade) == level, trade + " : une recette de moins ne suffit pas, " + said);
+            t.enter(hands(done + left)); check(t.desk().skill(trade) == level + 1, trade + " : le niveau suivant s'ouvre à la dernière, " + said);
+        }
+    }
+    t.click("Metier", 0);
+}
+
+// Depuis le sac ou le marché : tout ce que l'on fait d'une matière, et rien qui cache une recette.
+void materials(Table& t) {
+    Workbench& v = t.v;
+    const CraftDesk& d = t.desk();
+    t.enter(t.world("à Oréa"));
+    const size_t all = d.book().recipes().size();
+    int told = 0;
+    for (auto& [id, item] : t.c.catalog.items) {
+        std::set<std::string> wanted;                             // relu dans le livre des recettes, pas dans le catalogue
+        for (auto& [key, r] : d.book().recipes()) for (auto& p : r.inputs) if (p.first == id) wanted.insert(key);
+        check(wanted.size() == item.serves.size(), id + " : le catalogue compte les mêmes recettes que l'atelier, " + std::to_string(item.serves.size()));
+        v.turn(told % 2 ? Workbench::kTemper : Workbench::kMake);
+        if (v.page() == Workbench::kMake) { t.click("Metier", 1 + told % (Workbench::kTrades - 1)); t.click("Faisable", 0); }
+        const auto before = v.rows();
+        if (!v.show_uses(id)) { check(wanted.empty() && v.rows() == before, id + " : rien à montrer, rien ne bouge"); if (v.page() == Workbench::kMake) t.click("Faisable", 0); continue; }
+        ++told;
+        check(!wanted.empty() && v.page() == Workbench::kMake && v.focus().on("Ligne", 0) && text(v, "Recherche") == item.name, id + " : la recherche dit ce que l'on regarde");
+        std::set<std::string> rows;
+        for (auto& row : v.rows()) rows.insert(row.id);
+        check(std::includes(rows.begin(), rows.end(), wanted.begin(), wanted.end()), id + " : toutes les recettes qui en demandent");
+        for (auto& key : rows) if (!wanted.count(key)) {          // le reste porte ce nom : « Fragment de minerai » trouve aussi « Gros fragment de minerai »
+            const Recipe& r = *d.book().recipe(key);
+            bool named = contains(fold(t.c.catalog.item(r.item).name), fold(item.name));
+            for (auto& p : r.inputs) named = named || contains(fold(t.c.catalog.item(p.first).name), fold(item.name));
+            check(named, id + " : ce que la recherche ajoute porte son nom, " + key);
+        }
+        t.look("ce que l'on fait d'une matière");
+        v.act(Act::Back);
+        check(v.rows().size() == all && !v.closing(), id + " : Retour rend toutes les recettes");
+    }
+    check(told > 50, "des matières qui servent : " + std::to_string(told));
 }
 
 void filters(Table& t) {
@@ -875,7 +957,7 @@ void inputs(Table& t) {
     const auto show = [&](const char* key, const Json& value) { Json o = thing(); o.set(key, value); return v.feed("montrer", o); };
     check(show("recette", word("r_tide_bath")) && v.chosen().id == "r_tide_bath" && show("page", amount(2)) && v.page() == 2, "montrer une recette, une page");
     check(show("objet", word("tide_axe")) && v.chosen().id == "tide_axe", "montrer une pièce");
-    check(!show("recette", word("r_rien")) && !show("objet", word("clean_water")) && !show("objet", word("rien_de_tel")) && !show("page", amount(4)) && !show("page", amount(.5)) && !show("page", word("deux")) && v.chosen().id == "tide_axe", "le reste ne change rien");
+    check(!show("matiere", word("tide_axe")) && !show("matiere", word("rien_de_tel")) && !show("recette", word("r_rien")) && !show("objet", word("clean_water")) && !show("objet", word("rien_de_tel")) && !show("page", amount(4)) && !show("page", amount(.5)) && !show("page", word("deux")) && v.chosen().id == "tide_axe", "le reste ne change rien");
 
     // Un serveur sans procédés perdus n'en montre pas l'onglet.
     Workbench early(t.c.catalog);
@@ -910,7 +992,8 @@ void wild(Table& t) {
             t.look("geste au hasard");
             for (auto& r : v.requests()) {
                 ++sent;
-                check(t.desk().why(r.verb, r.args).empty(), "rien ne part que les règles refuseraient : " + r.verb + said(r.args));
+                if (r.verb == "ouvrir_ecran") check(r.args.size() == 3 && r.args[0] == "Marche" && r.args[1] == "acheter" && t.c.catalog.item(r.args[2]).tradable, "le marché s'ouvre sur ce qui s'y vend :" + said(r.args));
+                else check(t.desk().why(r.verb, r.args).empty(), "rien ne part que les règles refuseraient : " + r.verb + said(r.args));
                 if (dice() % 3) v.answer(r.verb, dice() % 4 > 0, "Une raison du serveur");
             }
             if (dice() % 40 == 0) { const Json& next = worlds[dice() % worlds.size()]["etat"]; check(v.feed("etat", dice() % 2 ? t.able(next) : next), "un autre monde, sans prévenir"); }
@@ -930,6 +1013,8 @@ void workbench(const Case& c) {
     making(t);
     visits(t);
     sheets(t); asked_sheets(t);
+    materials(t);
+    skills(t);
     filters(t);
     working(t);
     tempering(t);

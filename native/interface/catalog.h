@@ -17,6 +17,8 @@ struct ItemInfo {
     bool tradable = false, at_risk = false, meal = false;
     std::vector<std::pair<std::string, std::string>> facts;   // lignes toutes prêtes : « Durée », « 20 min »
     std::string text, origin;                                 // ce qu'il fait, en une phrase ; où trouver cette matière, une phrase par ligne
+    std::string made;                                         // la recette qui en fabrique, vide si aucune
+    std::vector<std::string> serves;                          // ce que l'on fabrique avec lui, du plus facile au plus difficile
 };
 
 // Relevé d'une carte : passe des mètres du monde aux points de l'image affichée.
@@ -50,6 +52,6 @@ private:
 };
 
 std::string icon(const std::string& item);     // « Icones/jade_shard »
-std::string told(const ItemInfo& item);        // sa phrase, puis d'où il vient : ce que dit une fiche quand l'écran n'a rien à ajouter
+std::string told(const ItemInfo& item);        // sa phrase, puis d'où il vient
 
 }  // namespace aelyra::ui

@@ -31,6 +31,7 @@ public:
     bool state(const Json& data);
     bool show_recipe(const std::string& recipe);
     bool show_piece(const std::string& item);
+    bool show_uses(const std::string& material);                 // les recettes qui en demandent
     void turn(int page);
 
     int page() const { return tab_; }

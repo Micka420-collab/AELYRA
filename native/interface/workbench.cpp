@@ -82,6 +82,7 @@ bool Workbench::feed(const std::string& what, const Json& data) {
     if (what != "montrer") return false;
     if (const Json* r = data.find("recette")) return show_recipe(r->str());
     if (const Json* i = data.find("objet")) return show_piece(i->str());
+    if (const Json* m = data.find("matiere")) return show_uses(m->str());
     const double page = data["page"].num(-1);
     if (!(page >= 0 && page < pages()) || page != int(page)) return false;
     turn(int(page));
@@ -229,6 +230,20 @@ bool Workbench::show_piece(const std::string& item) {
     tab_ = kTemper;
     pick(kTemper, {item, desk_.wears(item)});
     list(false);
+    settle();
+    focus_.go("Ligne");
+    refresh();
+    return true;
+}
+
+bool Workbench::show_uses(const std::string& material) {
+    const ItemInfo& item = catalog_.item(material);
+    if (item.serves.empty()) return false;
+    shut(); trail_.clear();
+    tab_ = kMake;
+    trade_ = 0; doable_ = false; search_ = item.name;             // comme une recherche : elle se voit, et s'efface
+    at_[kMake] = {};
+    list(true);
     settle();
     focus_.go("Ligne");
     refresh();
@@ -493,8 +508,10 @@ bool Workbench::press(const std::string& zone, int index) {
         const std::string item = asked(zone, index);
         const Recipe* r = desk_.maker(item);
         const ItemInfo& raw = catalog_.item(item);
-        if (!r) return refuse(raw.name + " ne se fabrique pas" + (raw.origin.empty() ? "" : " : sa fiche dit où en trouver"));
-        visit(r->id);
+        if (r) { visit(r->id); return true; }
+        if (device_ == Device::Touch && !again()) return false;   // au doigt, toucher une première fois ouvre la fiche
+        if (!raw.tradable) return refuse(raw.name + " ne s’achète pas : sa fiche dit où en trouver");
+        ask("ouvrir_ecran", {"Marche", "acheter", item});
         return true;
     }
     if (zone == "Faire") { if (!index) return make(); if (desk_.work()) { leaf(kWork); return true; } return begin(*recipe()); }
