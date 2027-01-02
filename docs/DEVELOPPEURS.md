@@ -52,7 +52,7 @@ Les commandes exactes de la CI sont dans [`.github/workflows`](../.github/workfl
 
 **Conception.** [Game Design Document](GDD.md), [backlog](BACKLOG.md), [préproduction](production/README.md), [premier sprint](production/SPRINT_01.md), [bible d'identité](production/ORIGINALITE.md), [rareté, voix et économie](production/RARETE_VOIX_ECONOMIE.md).
 
-**Règles et moteurs.** [Classes et combat](production/COMBAT.md), [élevage, domaines et guildes](production/ELEVAGE_ET_DOMAINES.md), [banque](production/BANQUE.md), [données](production/DATA_V03.md), [jeu en C++](production/JEU_UNREAL.md), [interfaces](production/INTERFACES.md).
+**Règles et moteurs.** [Classes et combat](production/COMBAT.md), [élevage, domaines et guildes](production/ELEVAGE_ET_DOMAINES.md), [banque](production/BANQUE.md), [artisanat et trempe des armes](production/ARTISANAT.md), [données](production/DATA_V03.md), [jeu en C++](production/JEU_UNREAL.md), [interfaces](production/INTERFACES.md).
 
 **Images et 3D.** [Personnages et créatures](production/PERSONNAGES.md), [chaîne 3D](production/ASSET_PIPELINE.md), [décors du quai](production/LOT-QUAI-01.md), [feuillages et façades](production/LOT-FEUILLAGES-01.md), [Asset Library](production/ASSET_LIBRARY.md), [import des fichiers binaires](PUBLICATION.md).
 
