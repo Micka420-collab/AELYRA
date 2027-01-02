@@ -33,6 +33,9 @@ Fichier produit par `tools/asset_library/aelyra_assets.py credits`. Ne pas le mo
 | InventoryPluginUE5 | Copyright (c) 2025 Alessandro Belli. Conserver intégralement la notice et le texte de la licence MIT avec le code redistribué. | [Licence MIT](https://opensource.org/license/mit) | [fiche](https://github.com/alessandrobelli/InventoryPluginUE5) |
 | KHS - Billemotdonggul Lava Tube Pack | Korea Heritage Service · Billemotdonggul Lava Tube Pack · CC BY 4.0 | [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) | [fiche](https://www.fab.com/listings/dd5161df-b9b5-424c-85c3-af7527ce301c) |
 | meshoptimizer · gltfpack | Copyright (c) 2016-2026 Arseny Kapoulkine. Conserver la notice et le texte MIT en cas de redistribution du code. | [Licence MIT](https://opensource.org/license/mit) | [fiche](https://github.com/zeux/meshoptimizer) |
+| MuseScore General et Fluid (R3) GM SoundFont | S. Christian Collins, Frank Wen, Michael Cowgill et contributeurs · MuseScore General et Fluid (R3) GM SoundFont · MIT | [Licence MIT](https://opensource.org/license/mit) | [fiche](https://packages.ubuntu.com/source/noble/musescore-general-soundfont) |
+| Room acoustic measurement and decay analysis data of the St. Nicholas Chapel, Aachen Cathedral | Martin Zerwas et Selin Kayku · Room acoustic measurement and decay analysis data of the St. Nicholas Chapel, Aachen Cathedral · CC BY 4.0 | [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) | [fiche](https://doi.org/10.5281/zenodo.20428705) |
+| VocalSet : A Singing Voice Dataset | Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo · VocalSet : A Singing Voice Dataset · CC BY 4.0 | [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) | [fiche](https://zenodo.org/records/1193957) |
 
 ## Conditions à respecter
 
