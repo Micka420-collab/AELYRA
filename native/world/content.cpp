@@ -156,6 +156,18 @@ V2 World::toward_road(V2 p) const {
     return len(g) > 1e-6 ? unit_of(g * -1) : V2{1, 0};
 }
 
+V2 World::nearest_road(V2 p) const {
+    double best = 1e18;
+    V2 out = p;
+    for (auto& path : paths) for (size_t i = 0; i + 1 < path.pts.size(); ++i) {
+        const V2 a{path.pts[i].x, path.pts[i].y}, b{path.pts[i + 1].x, path.pts[i + 1].y};
+        double t;
+        const double d = seg_dist(p, a, b, &t);
+        if (d < best) { best = d; out = a + (b - a) * t; }
+    }
+    return out;
+}
+
 // ---------------------------------------------------------------------------------------------- choisir un emplacement
 
 // Le meilleur nœud de la zone qui respecte tous les écarts demandés. Les seuils se relâchent un peu si rien ne convient,
@@ -241,6 +253,7 @@ void World::stage_sites() {
     taken_.clear();
     for (auto& q : places) taken_.push_back({q.p, q.r + 12});
     for (auto& g : gates) { taken_.push_back({g.a, 30}); taken_.push_back({g.b, 30}); }
+    reserve_quarters();
     const size_t first_pad = pads.size();
     const double dry = recipe.tide_high + 0.5;  // au-dessus des grandes marées
     // Les plus grands terrains choisissent d'abord : les petits trouvent toujours une place.
@@ -979,6 +992,8 @@ uint64_t World::fingerprint() const {
     for (auto& q : plots) { p.text(q.id.c_str()); v2(q.p); p.cm(q.yaw); }
     for (auto& r : ruins) { p.text(r.id.c_str()); v2(r.p); for (auto& q : r.pieces) part(q); }
     for (auto& t : towns) { p.text(t.id.c_str()); for (auto& q : t.pieces) part(q); }
+    for (auto& t : planted) { p.text(t.plant.c_str()); v3(t.p); p.cm(t.yaw); p.cm(t.scale); }
+    for (auto& f : falls) { p.text(f.id.c_str()); v3(f.top); p.cm(f.width); p.cm(f.foot); }
     for (auto& d : doors) { p.text(d.id.c_str()); v2(d.p); p.cm(d.z); p.cm(d.yaw); }
     auto beasts = [&](const std::vector<Beast>& l) { for (auto& b : l) { v2(b.p); p.i(b.species); p.byte(b.variant); p.i(b.strain_a); p.i(b.strain_b); } };
     for (auto& h : herds) { p.text(h.id.c_str()); v2(h.drink); v2(h.rest); beasts(h.beasts); }

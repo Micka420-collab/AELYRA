@@ -141,9 +141,9 @@ class Galerie:
             active=k==key
             b.set_brush_color(u.LinearColor(*((.036,.15,.176,.99) if active else NUIT)))
             t.set_color_and_opacity(u.SlateColor(specified_color=u.LinearColor(*(OR if active else IVOIRE))))
-            self.label(k,f'0{j+1}     {k}'+('   ◆' if active else '')+'\n         '+VOIES[k].classe)
+            self.label(k,f'0{j+1}     {VOIES[k].nom}'+('   ◆' if active else '')+'\n         '+VOIES[k].classe)
         self.label('left',f'V O I E S      /      0{self.index+1}   ·   03')
-        self.label('name',key)
+        self.label('name',v.nom)
         self.label('top','A R T S    D E    C O M B A T')
         self.label('spec',v.style)
         self.label('x',f'X    {v.technique}    ·    {v.delai} s\n\n{v.effet}')
@@ -262,7 +262,7 @@ class Galerie:
         s.refresh=0.
         self.bind()
         self.follow()
-        s.tell(k+'    •    '+VOIES[k].classe,2.4)
+        s.tell(VOIES[k].nom+'    •    '+VOIES[k].classe,2.4)
 
     def rendre_souris(self):
         """Étapes séparées : pendant une panne, chacune est tentée même si la précédente échoue."""

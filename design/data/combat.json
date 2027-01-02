@@ -65,7 +65,26 @@
   "potion": {
     "item_id": "heal_draught",
     "heal_ratio": 0.3,
-    "cooldown_s": 45
+    "cooldown_s": 45,
+    "remedies_per_encounter": 1,
+    "belt": [
+      {"id": "heal_draught", "slot": "flask", "effects": [{"type": "heal", "ratio": 0.3}]},
+      {"id": "sap_balm", "slot": "flask", "effects": [{"type": "regen", "ratio": 0.36, "duration_s": 12}]},
+      {"id": "twin_draught", "slot": "flask", "effects": [{"type": "share", "ratio": 0.25, "alone": 0.15, "radius_m": 6}]},
+      {"id": "spring_tide", "slot": "flask", "effects": [{"type": "status", "status": "empower", "value": 1.0, "duration_s": 15}]},
+      {"id": "live_current", "slot": "flask", "effects": [{"type": "status", "status": "haste", "value": 0.15, "duration_s": 15}, {"type": "status", "status": "speed", "value": 0.15, "duration_s": 15}]},
+      {"id": "shell_brew", "slot": "flask", "effects": [{"type": "shield", "ratio": 0.25, "duration_s": 15}]},
+      {"id": "titan_tear", "slot": "flask", "effects": [{"type": "cleanse"}, {"type": "heal", "ratio": 0.6}]},
+      {"id": "sela_dose", "slot": "flask", "effects": [{"type": "revive", "ratio": 0.4, "range_m": 3}]},
+      {"id": "ash_antidote", "slot": "remedy", "effects": [{"type": "cleanse", "statuses": ["rot", "burn"]}]},
+      {"id": "suture_powder", "slot": "remedy", "effects": [{"type": "cleanse", "statuses": ["bleed", "fracture"]}]},
+      {"id": "thaw_drops", "slot": "remedy", "effects": [{"type": "cleanse", "statuses": ["slow", "root"]}]},
+      {"id": "mute_water", "slot": "remedy", "effects": [{"type": "cleanse", "statuses": ["weaken", "vulnerable"]}]}
+    ],
+    "wards": {"minutes": 20, "taken": 0.92, "items": {"ward_sap": "sap", "ward_stone": "stone", "ward_frost": "frost", "ward_fire": "fire", "ward_storm": "storm", "ward_echo": "echo"}},
+    "once": {"titan_tear": {"per": "person", "every_h": 24}, "sela_dose": {"per": "run", "gift_every_h": 168, "after_chapter": 6}},
+    "travel": {"lamp_drops": {"minutes": 10}, "finder_ink": {"minutes": 10, "sectors": 8}, "way_back": {"channel_s": 10, "every_h": 1}},
+    "text": "Une fiole et un remède par combat, une garde à la fois. Contre un joueur, seule l’Infusion de Sève marche."
   },
   "versus": {
     "damage": 0.55,

@@ -17,7 +17,7 @@ sys.modules.pop('orea_interface',None)
 import orea_interface as oi
 
 RACINE=Path(__file__).resolve().parents[1]
-RUE=(TETE,BARRE,'Rue des Marées    /    Aube','I   Inventaire','','Yin     10 / 10 PV',1.,'','')
+RUE=(TETE,BARRE,'Rue des Marées    /    Aube','I   Inventaire','','Voltebrise     10 / 10 PV',1.,'','')
 
 
 def noms(arbre):return [n['nom'] for n,_ in mq.parcourir(arbre)]
@@ -138,7 +138,7 @@ class VueTest(unittest.TestCase):
 
     def test_vie_portrait_et_techniques_suivent_la_voie(self):
         self.s.galerie.active='Kwang'
-        self.vivre(1.,(*RUE[:5],'Kwang     2 / 10 PV',.2,'',''))
+        self.vivre(1.,(*RUE[:5],'Toumandre     2 / 10 PV',.2,'',''))
         v=self.v.jeu.valeurs
         self.assertEqual((v['JoueurVie','Vie'],v['JoueurVie','Alerte']>.5,v['JoueurPortrait','image'],v['TechXIcone','image']),
                          (.2,True,'Portrait_Kwang','Sort_Kwang_X'))
@@ -160,7 +160,7 @@ class VueTest(unittest.TestCase):
         self.vivre(1.,())
         self.assertTrue(self.v.jeu.vide)
         self.assertEqual((self.el('PanneauNom').vu['set_text'],self.el('Carte0Choisie').vu['set_render_opacity'],
-                          self.el('Titre').vu['set_visibility']),('Kwang',1.,'visible'))
+                          self.el('Titre').vu['set_visibility']),('Toumandre',1.,'visible'))
         m.survoler('valider')
         self.vivre(1.)
         self.assertAlmostEqual(self.el('EntrerFond').vu['set_render_scale'][0],1.028,places=3)

@@ -2,26 +2,6 @@
 //   guard_test <design/data>
 #include "zone/table_test.h"
 
-static StoryState& story(Table& t, const char* key) { return RealmProbe::record(t.realm, key).story; }
-static Unit& raw(Table& t, Id id) { return RealmProbe::unit(t.realm, id); }
-
-static Fixture thing(const char* key, const char* kind, const char* zone, Spot at, std::vector<std::string> steps = {}, const char* npc = "") {
-    Fixture f;
-    f.key = key;
-    f.kind = kind;
-    f.zone = zone;
-    f.npc = npc;
-    f.steps = std::move(steps);
-    f.x = at.x;
-    f.y = at.y;
-    f.z = at.z;
-    return f;
-}
-
-static void put(Table& t, const Fixture& f) { std::string e; check(t.realm.add(f, e), e); }
-static void put(Table& t, const Camp& c) { std::string e; check(t.realm.add(c, e), e); }
-static void finish(Unit& u) { u.hp = u.hp_max = 1e-3; }
-
 // ---------------------------------------------------------------- quêtes
 
 static void quests(const Library& lib) {
@@ -129,13 +109,11 @@ static void quests(const Library& lib) {
     for (int i = 0; i < 400 && !archer.acting; ++i) { for (auto& ab : archer.stats.abilities) if (ab.cast > 0 && r.realm.cast(me, ab.id, crab).ok) break; if (!archer.acting) { r.realm.walk(me, 1, 0); r.turn(); } }
     r.realm.walk(me, 0, 0);
     if (archer.acting) {
-        const void* before = archer.stats.abilities.data();
-        RealmProbe::record(r.realm, "lune").level = 11;
-        check(r.realm.raise("lune", 12, error), error);
+        check(r.realm.raise("lune", 13, error), error);
         r.turn();
-        check(!archer.acting || archer.stats.abilities.data() == before, "geste en cours intact");
+        check(archer.acting && archer.stats.level == 12, "geste en cours intact");
         r.wait(3);
-        check(!RealmProbe::heroes(r.realm).at(me).stale, "valeurs appliquées ensuite");
+        check(!RealmProbe::heroes(r.realm).at(me).stale && archer.stats.level == 13, "valeurs appliquées ensuite");
     } else {
         check(false, "un geste avec incantation");
     }
@@ -742,6 +720,16 @@ static void broken(const std::map<std::string, std::string>& tables) {
         {"places", "\"door_refuge\"", "\"Door_Refuge\"", "minuscules"},
         {"economy", "\"purse_base_gold\": 8", "\"purse_base_gold\": null", "purse_base_gold"},
         {"quest_scripts/orea", "\"npc_id\": \"tovan\"", "\"npc_id\": \"tovann\"", "tovann"},
+        {"realm", "\"hp_ratio\": 0.5", "\"hp_ratio\": 0", "incohérent"},
+        {"realm", "\"hp_ratio\": 0.5", "\"hp_ratio\": 1.5", "incohérent"},
+        {"realm", "\"sleep_m\": 80", "\"sleep_m\": 60", "incohérent"},
+        {"combat", "      45,\n      80\n", "      45\n", "prix des rangs"},
+        {"quests", "\"molt_canteen\"", "\"molt_canteenn\"", "récompense inconnue"},
+        {"places", "\"door_refuge\"", "\"chest_refuge\"", "clé en double"},
+        {"quest_scripts/orea", "\"id\": \"guard\"", "\"id\": \"Guard\"", "minuscules"},
+        {"quest_scripts/orea", "\"foe_id\": \"ash_guard\"", "\"foe_id\": \"ash_gard\"", "ash_gard"},
+        {"items", "\"stack_limit\": 1,", "\"stack_limit\": 0,", "pile invalide"},
+        {"loot_tables", "\"gold_min\": 1", "\"gold_min\": 1000", "or invalide"},
     };
     for (auto& c : cases) {
         auto copy = tables;

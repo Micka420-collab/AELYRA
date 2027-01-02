@@ -425,13 +425,13 @@
     {
       "id": "r_boot_plant",
       "places": ["below"],
-      "twist": "Une botte, dans le couloir, avec une plante dedans. Elle pousse dans le noir complet. Elle a une étiquette : « Gérard. »",
+      "twist": "Une botte, dans le couloir, avec une plante dedans. Elle pousse dans le noir complet. Elle a une étiquette : « Godillaume. »",
       "answers": [
         {
           "id": "water",
-          "label": "Donner à boire à Gérard",
+          "label": "Donner à boire à Godillaume",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "Gérard se redresse. L’étiquette tourne sur sa ficelle. De l’autre côté : « Merci. Passez demain, si vous pouvez. »"}
+            {"id": "l01", "speaker": "narrator", "text": "Godillaume se redresse. L’étiquette tourne sur sa ficelle. De l’autre côté : « Merci. Passez demain, si vous pouvez. »"}
           ]
         },
         {

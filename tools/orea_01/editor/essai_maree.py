@@ -82,7 +82,7 @@ def run():
                     require(a.get_actor_enable_collision() and str(a.static_mesh_component.get_collision_profile_name())=='BlockAll','Collision • '+nom)
             elif op=='garde':
                 require(s.galerie.active=='Kwang' and p.current_hp==p.max_hp and u.SystemLibrary.is_valid(s.arm),
-                        'Kwang conserve sa santé et sa caméra')
+                        'Toumandre conserve sa santé et sa caméra')
                 state['speed']=s.base_speed
                 p.apply_damage(4.,p,p.get_actor_location(),u.Vector(0,0,0))
             elif op=='soin':
@@ -90,9 +90,9 @@ def run():
                 state['recharge']=s.galerie.actions['X']
             elif op=='vent':
                 require(s.galerie.active=='Yin' and p.current_hp==9. and abs(s.base_speed-state['speed']*1.15)<.01,
-                        'Yin conserve les PV et gagne 15 % de vitesse')
+                        'Voltebrise conserve les PV et gagne 15 % de vitesse')
                 require(s.galerie.actor.skeletal_mesh_component.is_playing() and not s.galerie.actor.get_editor_property('hidden'),
-                        'Animation de Yin à la sortie du menu')
+                        'Animation de Voltebrise à la sortie du menu')
             elif op=='delai':
                 require(s.galerie.actions['X']==state['recharge'] and s.notice=='Technique en recharge',
                         'Changer de voie conserve le délai de X')
@@ -100,11 +100,11 @@ def run():
                 heros,epee=s.galerie.actor,s.galerie.lame
                 require(p.current_hp==9. and abs(s.base_speed-state['speed']*1.05)<.01 and heros==s.objects['Avatar_Voyageur'] and
                         not heros.get_editor_property('hidden') and p.mesh.get_editor_property('hidden_in_game'),
-                        'Voyageur visible sans cumul de vitesse ni soin gratuit')
-                require(s.galerie.active=='Voyageur' and not s.galerie.opened,'Entrée avec le Voyageur')
+                        'Arpemonde visible sans cumul de vitesse ni soin gratuit')
+                require(s.galerie.active=='Voyageur' and not s.galerie.opened,'Entrée avec Arpemonde')
                 require(epee and not epee.get_editor_property('hidden') and epee.get_attach_parent_actor()==heros and
-                        epee.static_mesh_component.static_mesh.get_name()==s.collection.modele(data['arme']),'Arme équipée dans la main du Voyageur')
-                require(all(not a.get_editor_property('hidden') for a in s.galerie.gardes),'Kaël et Néria de retour à leur poste')
+                        epee.static_mesh_component.static_mesh.get_name()==s.collection.modele(data['arme']),'Arme équipée dans la main d’Arpemonde')
+                require(all(not a.get_editor_property('hidden') for a in s.galerie.gardes),'Seuillan et Perluise de retour à leur poste')
             elif op=='initial':
                 require(s.current==('loot','escale'),'Cœur du quai à portée')
                 require(s.game.path is None and data['sac']['or']==35 and not data['prises'],'Session neuve en mémoire')
@@ -130,9 +130,9 @@ def run():
                 require(s.guet.piste and s.guet.cible()[0]=='Sceau du guet','Piste du sceau')
                 require(data['prises']==['escale'] and data['sac']['or']==145,'Examen répété sans gain')
             elif op=='sceau':
-                require(data['sac']['Sceau']==1 and data['sac']['or']==240 and s.guet.cible()[0]=='Alva','Sceau obtenu et renvoi au phare')
+                require(data['sac']['Sceau']==1 and data['sac']['or']==240 and s.guet.cible()[0]=='Lampyrelle','Sceau obtenu et renvoi au phare')
             elif op=='phare':
-                require(s.guet.cible()[0]=='Gardes de cendre' and s.guet.dernier=='Phare','Alva reconnaît le sceau')
+                require(s.guet.cible()[0]=='Gardes de cendre' and s.guet.dernier=='Phare','Lampyrelle reconnaît le sceau')
             elif op=='maison':
                 require('MaisonBraise' in data['maisons'] and data['sac']['or']==105,'Achat à 135 pièces')
             elif op=='atelier':

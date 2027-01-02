@@ -442,6 +442,7 @@ void build_piece(Builder& b, const Piece& p, V3 origin, int detail) {
             b.pen = kWood; for (int s = -1; s <= 1; s += 2) { b.tube({{0, s * sy * 0.46, -4.4}, {0, s * sy * 0.46, 1.1}}, {0.16, 0.1}, 5); b.block({0, s * sy * 0.46, 1.0}, sx, 0.08, 0.1); }
             break;
         }
+        default: city_piece(b, p, r, detail); break;  // la ville haute a son propre fichier
     }
 }
 
@@ -458,6 +459,7 @@ Mesh crossing_mesh(const Crossing& c, V3 origin, int detail) {
     const V3 a = c.a - origin, e = c.b - origin, d = e - a;
     const double l = dmax(0.5, hypot2(d.x, d.y)), w = c.width;
     b.place(a, datan2(d.y, d.x));
+    if (c.stone) { stone_span(b, c, {l, 0, d.z}, detail); return m; }
     auto deck = [&](double x) { return d.z * x / l; };
     const int planks = detail ? std::max(1, int(l / 8)) : std::max(2, int(l / 0.8));
     Rng r(key(91, uint64_t(planks), int64_t(c.a.x * 4), int64_t(c.a.y * 4)));

@@ -4,7 +4,7 @@
   "records": [
     {
       "id": "maelys",
-      "name": "Maëlys",
+      "name": "Relisène",
       "zone_id": "orea_refuge",
       "role": "archiviste",
       "motive": "Retrouver les noms effacés sans condamner les habitants.",
@@ -12,7 +12,7 @@
     },
     {
       "id": "orven",
-      "name": "Orven",
+      "name": "Scellérac",
       "zone_id": "orea_refuge",
       "role": "chancelier",
       "motive": "Préserver la vallée, même au prix d'un secret.",
@@ -20,7 +20,7 @@
     },
     {
       "id": "idran",
-      "name": "Idran",
+      "name": "Sermendois",
       "zone_id": "memory_gallery",
       "role": "veilleur",
       "motive": "Empêcher la rupture des sept serments.",
@@ -28,7 +28,7 @@
     },
     {
       "id": "nyra",
-      "name": "Nyra",
+      "name": "Nordévie",
       "zone_id": "amber_paths",
       "role": "cartographe",
       "motive": "Cartographier les passages qui changent.",
@@ -36,7 +36,7 @@
     },
     {
       "id": "draven",
-      "name": "Draven",
+      "name": "Cousemur",
       "zone_id": "seed_fold",
       "role": "artisan",
       "motive": "Comprendre les matériaux qui se souviennent.",
@@ -44,7 +44,7 @@
     },
     {
       "id": "elyon",
-      "name": "Elyon",
+      "name": "Sanlaisse",
       "zone_id": "orea_refuge",
       "role": "chercheur",
       "motive": "Relier les indices sans exploiter les Titans.",
@@ -52,7 +52,7 @@
     },
     {
       "id": "sela",
-      "name": "Séla",
+      "name": "Soignerude",
       "zone_id": "orea_refuge",
       "role": "alchimiste",
       "motive": "Rendre les soins fictifs accessibles à tous.",
@@ -60,7 +60,7 @@
     },
     {
       "id": "tovan",
-      "name": "Tovan",
+      "name": "Gîtelain",
       "zone_id": "orea_refuge",
       "role": "intendant",
       "motive": "Garantir la sécurité des maisons et des échanges.",
@@ -68,7 +68,7 @@
     },
     {
       "id": "veyra",
-      "name": "Veyra",
+      "name": "Dorméline",
       "zone_id": "silent_city",
       "role": "gardienne",
       "motive": "Restituer les archives oubliées.",
@@ -76,7 +76,7 @@
     },
     {
       "id": "nacre",
-      "name": "Nacre",
+      "name": "Désastride",
       "zone_id": "star_ridge",
       "role": "observatrice",
       "motive": "Déchiffrer les signaux des astres.",
@@ -84,7 +84,7 @@
     },
     {
       "id": "soren",
-      "name": "Soren",
+      "name": "Digueval",
       "zone_id": "orea_quay",
       "role": "gardien du quai et veilleur des écluses",
       "motive": "Tenir les vannes fermées, même contre ce qu’il ne comprend pas.",
@@ -92,7 +92,7 @@
     },
     {
       "id": "alva",
-      "name": "Alva",
+      "name": "Lampyrelle",
       "zone_id": "orea_quay",
       "role": "gardienne du feu",
       "motive": "Retrouver le frère que tout le monde, elle comprise, a oublié.",
@@ -100,7 +100,7 @@
     },
     {
       "id": "sylve",
-      "name": "Sylve des Hauts-Fonds",
+      "name": "Racinore des Hauts-Fonds",
       "zone_id": "orea_quay",
       "role": "écoutante des racines",
       "motive": "Traduire ce que le Titan ressent sans parler à sa place.",
@@ -108,7 +108,7 @@
     },
     {
       "id": "brisequille",
-      "name": "Brisequille",
+      "name": "Toisefond",
       "zone_id": "orea_quay",
       "role": "sondeur de la rade",
       "motive": "Savoir enfin ce que sa sonde accroche depuis des années.",
@@ -116,7 +116,7 @@
     },
     {
       "id": "kael",
-      "name": "Kaël",
+      "name": "Seuillan",
       "zone_id": "orea_quay",
       "role": "garde du seuil",
       "motive": "Retrouver le nom du binôme dont il porte encore le manteau.",
@@ -124,7 +124,7 @@
     },
     {
       "id": "neria",
-      "name": "Néria",
+      "name": "Perluise",
       "zone_id": "orea_quay",
       "role": "garde du registre",
       "motive": "Expliquer la ligne qui manque à ses comptes.",
@@ -132,7 +132,7 @@
     },
     {
       "id": "mirel",
-      "name": "Mirel",
+      "name": "Ricochel",
       "zone_id": "orea_quay",
       "role": "enfant revenu de la mer",
       "motive": "Rentrer chez lui et transmettre la question qu’on lui a confiée.",
@@ -140,7 +140,7 @@
     },
     {
       "id": "hedra",
-      "name": "Hédra",
+      "name": "Ardoiselle",
       "zone_id": "orea_quay",
       "role": "institutrice",
       "motive": "Comprendre pourquoi elle compte toujours un enfant de trop.",
@@ -148,7 +148,7 @@
     },
     {
       "id": "orsane",
-      "name": "Orsane Vell",
+      "name": "Bastingale Fendécume",
       "zone_id": "orea_quay",
       "role": "capitaine du Passe-Houle",
       "motive": "Attendre quelqu’un dont elle a perdu le nom, pas l’habitude.",
@@ -156,7 +156,7 @@
     },
     {
       "id": "tiberon",
-      "name": "Tiberon Lasc",
+      "name": "Cartemond Jamaipli",
       "zone_id": "orea_quay",
       "role": "collectionneur de cartes",
       "motive": "Finir son mur avant que la mer ne le contredise.",
@@ -164,7 +164,7 @@
     },
     {
       "id": "ysmee",
-      "name": "Ysmée",
+      "name": "Ysonée",
       "zone_id": "orea_quay",
       "role": "interprète, voix des Héritiers des Abysses",
       "motive": "Répondre à ceux qui frappent, parce qu’elle les comprend.",
@@ -172,7 +172,7 @@
     },
     {
       "id": "maro",
-      "name": "Maro",
+      "name": "Mailleroc",
       "zone_id": "orea_underways",
       "role": "ancrier en rupture, voix des Affranchis",
       "motive": "Réparer neuf ans passés à graisser une chaîne.",
@@ -180,7 +180,7 @@
     },
     {
       "id": "estran",
-      "name": "Estran",
+      "name": "Le Casque rouge",
       "zone_id": "orea_underways",
       "role": "garde de cendre au casque rouge",
       "motive": "Attendre la relève qu’on lui a promise.",
@@ -188,7 +188,7 @@
     },
     {
       "id": "mahe",
-      "name": "Mahé",
+      "name": "Vadrille",
       "zone_id": "orea_refuge",
       "role": "partage la route du personnage depuis l’enfance",
       "motive": "Finir les beignets de la fête, et savoir qui devait l’accompagner.",
@@ -196,7 +196,7 @@
     },
     {
       "id": "perrine",
-      "name": "Perrine",
+      "name": "Renversine",
       "zone_id": "orea_quay",
       "role": "serveuse de la Treizième Chope",
       "motive": "Savoir qui est le patron, depuis que plus personne ne la paie.",
@@ -204,7 +204,7 @@
     },
     {
       "id": "plume",
-      "name": "Plume",
+      "name": "Pépielle",
       "zone_id": "orea_quay",
       "role": "enfant du quai, neuf ans",
       "motive": "Savoir qui lui a appris à siffler.",
@@ -212,7 +212,7 @@
     },
     {
       "id": "celeste",
-      "name": "Céleste",
+      "name": "Faufiline",
       "zone_id": "orea_quay",
       "role": "voilière du port",
       "motive": "Savoir pour qui elle garde une place près de l’eau.",
@@ -220,7 +220,7 @@
     },
     {
       "id": "alizee",
-      "name": "Alizée",
+      "name": "Taisebrise",
       "zone_id": "orea_heights",
       "role": "doyenne des danseuses du vent",
       "motive": "Avouer aux élèves ce qu’elle leur a appris à taire.",
@@ -228,7 +228,7 @@
     },
     {
       "id": "ondree",
-      "name": "Ondrée",
+      "name": "Estocandre",
       "zone_id": "orea_refuge",
       "role": "maîtresse d’armes de l’Ordre de la Foudre",
       "motive": "Garder l’Ordre debout sans garder son mensonge.",
@@ -236,7 +236,7 @@
     },
     {
       "id": "remonde",
-      "name": "Rémonde",
+      "name": "Dimancelle",
       "zone_id": "lauze_valley",
       "role": "doyenne de la vallée de Lauze",
       "motive": "Marier sa petite-fille dimanche, quoi qu’il arrive.",
@@ -244,7 +244,7 @@
     },
     {
       "id": "garance",
-      "name": "Garance",
+      "name": "Crinolande",
       "zone_id": "flank_pastures",
       "role": "éleveuse du Flanc",
       "motive": "Prouver qu’une monture se choisit à deux.",
@@ -252,7 +252,7 @@
     },
     {
       "id": "briac",
-      "name": "Briac",
+      "name": "Fournaubin",
       "zone_id": "silent_city",
       "role": "boulanger, autrefois garde du seuil",
       "motive": "Ne plus jamais se lever pour une ronde.",
@@ -260,7 +260,7 @@
     },
     {
       "id": "fantin",
-      "name": "Fantin",
+      "name": "Versatout",
       "zone_id": "silent_city",
       "role": "patron de la Treizième Chope, mauvais commerçant",
       "motive": "Offrir une tournée à des gens dont il a oublié le nom.",
@@ -268,7 +268,7 @@
     },
     {
       "id": "ilda",
-      "name": "Ilda Marche",
+      "name": "Indélébelle Malencre",
       "zone_id": "silent_city",
       "role": "première garde du registre d’Oréa",
       "motive": "Finir la ligne qu’elle avait commencée.",
@@ -276,7 +276,7 @@
     },
     {
       "id": "mahaut",
-      "name": "Mahaut",
+      "name": "Écuelline",
       "zone_id": "silent_city",
       "role": "cantinière des Vannes-Basses",
       "motive": "Récupérer ses bols.",
@@ -284,7 +284,7 @@
     },
     {
       "id": "lisane",
-      "name": "Lisane",
+      "name": "Contrelise",
       "zone_id": "silent_city",
       "role": "seconde du Passe-Houle",
       "motive": "Comprendre pourquoi elle rêve d’un bateau qui boit du thé.",
@@ -292,7 +292,7 @@
     },
     {
       "id": "honorine",
-      "name": "Honorine",
+      "name": "Missivelle",
       "zone_id": "silent_city",
       "role": "courrière à la retraite, oubliée il y a quarante ans",
       "motive": "Lire enfin les lettres au lieu de les porter.",
@@ -300,7 +300,7 @@
     },
     {
       "id": "cassien",
-      "name": "Cassien",
+      "name": "Tardemain",
       "zone_id": "silent_city",
       "role": "charpentier de marine",
       "motive": "Arriver à l’heure, une fois dans sa vie.",
@@ -308,25 +308,25 @@
     },
     {
       "id": "anselme",
-      "name": "Anselme",
+      "name": "Vantaume",
       "zone_id": "silent_city",
-      "role": "éclusier, père de Plume",
+      "role": "éclusier, père de Pépielle",
       "motive": "Fermer une porte qu’il croit avoir laissée ouverte.",
       "asset_status": "brief"
     },
     {
       "id": "aldine",
-      "name": "Aldine",
+      "name": "Rémanelle",
       "zone_id": "cindre",
-      "role": "aide au dispensaire, treize ans, fille d’Orven",
+      "role": "aide au dispensaire, treize ans, fille de Scellérac",
       "motive": "Être la seule à se souvenir de tout, et ne plus la seule à le porter.",
       "asset_status": "brief"
     },
     {
       "id": "odrel",
-      "name": "Odrel",
+      "name": "Finijour",
       "zone_id": "cindre_wound",
-      "role": "ancrier devenu garde de cendre, ami de Maro",
+      "role": "ancrier devenu garde de cendre, ami de Mailleroc",
       "motive": "Finir sa journée de travail.",
       "asset_status": "brief"
     },
@@ -340,7 +340,7 @@
     },
     {
       "id": "zelie",
-      "name": "Zélie Aubrun",
+      "name": "Matinille Aubepile",
       "zone_id": "ostrelle",
       "role": "meneuse de caravanes d’Ostrelle",
       "motive": "Tenir ses horaires, donc ses promesses.",
@@ -356,7 +356,7 @@
     },
     {
       "id": "severin",
-      "name": "Séverin",
+      "name": "Fermoirel",
       "zone_id": "oath_registry",
       "role": "meneur des Scellés",
       "motive": "Brûler les archives avant qu’elles ne brûlent quelqu’un.",
@@ -364,7 +364,7 @@
     },
     {
       "id": "caspar",
-      "name": "Caspar Dru",
+      "name": "Quittebert Soldenuit",
       "zone_id": "orea_quay",
       "role": "meneur des Créanciers",
       "motive": "Faire payer huit cents ans de loyer.",
@@ -372,7 +372,7 @@
     },
     {
       "id": "josse",
-      "name": "Josse",
+      "name": "Posaterre",
       "zone_id": "orea_quay",
       "role": "meneuse des Bâtisseurs",
       "motive": "Poser une ville par terre et voir si elle tient.",
@@ -380,7 +380,7 @@
     },
     {
       "id": "brune",
-      "name": "Brune Fauvel",
+      "name": "Enclumine Trempelame",
       "zone_id": "cindre",
       "role": "maîtresse de forge de Cindre",
       "motive": "Demander de l’aide, ce que personne ne lui a appris.",
@@ -388,7 +388,7 @@
     },
     {
       "id": "foreman",
-      "name": "Contremaître Grièche",
+      "name": "Contremaître Coulefonte",
       "zone_id": "cindre_forges",
       "role": "chef du Haut-Fourneau muet",
       "motive": "Que les feux ne s’arrêtent pas, même pour une bonne raison.",
@@ -396,7 +396,7 @@
     },
     {
       "id": "ilevane",
-      "name": "Ilévane",
+      "name": "Marésonée",
       "zone_id": "halmyre",
       "role": "voix de Halmyre",
       "motive": "Annoncer la relève à celles et ceux qui n’y croient plus.",
@@ -404,17 +404,17 @@
     },
     {
       "id": "ovelle",
-      "name": "Ovelle",
+      "name": "Bercelaine",
       "zone_id": "halmyre",
-      "role": "mère d’Ysmée et d’Ilévane, qui a gardé Mirel tout un hiver",
+      "role": "mère d’Ysonée et de Marésonée, qui a gardé Ricochel tout un hiver",
       "motive": "Compter ses enfants, et tomber juste.",
       "asset_status": "brief"
     },
     {
       "id": "lubin",
-      "name": "Lubin",
+      "name": "Allumain",
       "zone_id": "halmyre",
-      "role": "frère de Séverin, seule relève venue en huit siècles",
+      "role": "frère de Fermoirel, seule relève venue en huit siècles",
       "motive": "Pouvoir dire « ils arrivent » sans mentir.",
       "asset_status": "brief"
     },
@@ -436,15 +436,15 @@
     },
     {
       "id": "ysoline",
-      "name": "Ysoline",
+      "name": "Enjamonde",
       "zone_id": "cut_bridge",
-      "role": "ancêtre du Voyageur, connue par son journal",
+      "role": "ancêtre d’Arpemonde, connue par son journal",
       "motive": "Que quelqu’un finisse la phrase qu’elle a laissée ouverte.",
       "asset_status": "brief"
     },
     {
       "id": "aurele",
-      "name": "Aurèle",
+      "name": "Tiendebout",
       "zone_id": "vesperine",
       "role": "capitaine du pont de Vesperine",
       "motive": "Tenir. C’est tout ce que Vesperine a promis.",
@@ -452,7 +452,7 @@
     },
     {
       "id": "barnabe",
-      "name": "Barnabé",
+      "name": "Cavalettre",
       "zone_id": "orea_quay",
       "role": "facteur du Sillon, pour quatre villes qui marchent",
       "motive": "Arriver une fois avant l’adresse.",
@@ -460,7 +460,7 @@
     },
     {
       "id": "suzon",
-      "name": "Suzon",
+      "name": "Tasselise",
       "zone_id": "aumelin",
       "role": "tient la poignée de gauche à la porte d’Aumelin",
       "motive": "Savoir pour qui l’on pose une tasse de trop.",
@@ -468,7 +468,7 @@
     },
     {
       "id": "basile",
-      "name": "Basile",
+      "name": "Soucoupin",
       "zone_id": "aumelin",
       "role": "tient la poignée de droite à la porte d’Aumelin",
       "motive": "Que personne n’entre sans quelqu’un.",
@@ -476,7 +476,7 @@
     },
     {
       "id": "anatole",
-      "name": "Anatole",
+      "name": "Horodatin",
       "zone_id": "ostrelle",
       "role": "conducteur du six heures douze",
       "motive": "Avoir quelqu’un à bord avant la retraite.",
@@ -484,7 +484,7 @@
     },
     {
       "id": "olympe",
-      "name": "Olympe",
+      "name": "Attentine",
       "zone_id": "cindre",
       "role": "première de la file de Cindre",
       "motive": "Être debout quand on appellera son numéro.",
@@ -492,7 +492,7 @@
     },
     {
       "id": "rosalie",
-      "name": "Rosalie",
+      "name": "Façadine",
       "zone_id": "vesperine",
       "role": "guide de la rue des visiteurs",
       "motive": "Montrer toute la ville, sauf le mur.",

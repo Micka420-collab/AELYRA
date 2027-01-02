@@ -11,6 +11,7 @@ from .dungeons import check_dungeons
 from .engine import CONDITIONS, Story, resolve_choice
 from .explore import Graph, check, closing_weeks, explore_quest, play_year, structural, week_of
 from .missions import check_missions
+from .names import check_origins, everything
 from .ruins import check_ruins
 from .titans import check_round, check_titans
 
@@ -38,7 +39,9 @@ def load():
                 titans=load_rows("titans", TITAN), titan_rules=read(DATA / "titans.json")["rules"],
                 crossings=load_rows("crossings", CROSSING), round=read(ROUND) if ROUND.exists() else None,
                 risk={z["id"]: z for z in read(ROOT / "design" / "world_rules.json")["zones"]},
-                lexicon=read(DATA / "lexicon.json"))
+                lexicon=read(DATA / "lexicon.json"), origins=read(DATA / "name_origins.json"), shown=everything(),
+                heroes={v["quai_key"]: v["hero_name"] for v in read(DATA / "classes.json")["voies"]},
+                classes={v["quai_key"]: v["name"] for v in read(DATA / "classes.json")["voies"]})
     return data
 
 
@@ -300,6 +303,7 @@ def run(data):
     check_ruins(data)
     boards = check_missions(data, graph, closing)
     check_requests(data)
+    named = check_origins(data)
     scenes = check_titans(data, graph, closing, histories(data["choices"]))
     if data["round"]:
         check_round(data, data["round"])
@@ -307,7 +311,7 @@ def run(data):
     return {"quêtes": len(data["scripts"]), "donjons": len(data["dungeons"]), "missions": len(data["missions"]),
             "rencontres": len(data["meetings"]), "tableaux affichés": boards, "ruines": len(data["ruins"]),
             "Titans": len(data["titans"]), "scènes de croisement par joueur": scenes, "textes": len(texts.strings(data["scripts"])) + extra,
-            "fins explorées": endings, "semaines couvertes": last_week, "années simulées": years, "quêtes par joueur": played, "or par joueur": gold,
+            "fins explorées": endings, "semaines couvertes": last_week, "noms inventés": named, "années simulées": years, "quêtes par joueur": played, "or par joueur": gold,
             "marqueurs jamais relus": len(unread(graph))}
 
 

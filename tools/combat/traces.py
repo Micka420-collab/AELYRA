@@ -47,6 +47,10 @@ CASES = [
          party=[("blade", 11, "epic"), ("staff", 11, "epic"), ("bow", 11, "epic")], spawn=[("chain_warden", 1), ("half_name", 1)]),
     dict(id="choir_hush", seed=27, arena=16, seconds=50, skill=.8,
          party=[("axe", 11, "epic"), ("staff", 11, "epic"), ("necromancer", 11, "epic")], spawn=[("drowned_choir", 1), ("stray_verse", 1)]),
+    # Fioles et remèdes choisis : partage, bouclier, élan, puis une personne relevée.
+    dict(id="belts_bridge", seed=41, arena=17, seconds=60, skill=.55,
+         party=[("blade", 16, "rare"), ("bow", 16, "rare"), ("necromancer", 16, "rare"), ("axe", 16, "rare")], spawn=[("bridge_keeper", 1), ("rust_filer", 2)],
+         belts=[{"flask": "twin_draught", "remedy": "suture_powder"}, {"flask": "live_current", "remedy": "thaw_drops"}, {"flask": "sela_dose", "remedy": "mute_water"}, {"flask": "shell_brew", "remedy": "ash_antidote"}]),
 ]
 OPS = ("move", "cast", "dodge", "potion")
 
@@ -56,7 +60,8 @@ def setup(ref, case):
     fight = Combat(ref, case["seed"], arena=case["arena"])
     if case.get("versus") == "all":
         fight.versus = lambda a, b: True
-    units = [fight.add_player(ref.character(**b), -6, i * 2) for i, b in enumerate(builds)]
+    belts = case.get("belts") or [{}] * len(builds)
+    units = [fight.add_player(ref.character(**b), -6, i * 2, **belt) for i, (b, belt) in enumerate(zip(builds, belts))]
     n = 0
     for creature_id, count in case["spawn"]:
         for _ in range(count):
@@ -80,7 +85,7 @@ class Noise:
             elif act < .38:
                 f.dodge(u.uid, round(rng.uniform(-1, 1), 3), round(rng.uniform(-1, 1), 3))
             elif act < .48:
-                f.potion(u.uid)
+                f.potion(u.uid, rng.choice((None, u.flask, u.remedy, "sela_dose", "rien")), rng.choice((None, rng.randint(0, len(f.units) + 1))))
             else:
                 point = (round(u.x + rng.uniform(-30, 30), 3), round(u.y + rng.uniform(-30, 30), 3)) if rng.random() < .3 else None
                 f.cast(u.uid, rng.choice(sorted(u.stats["abilities"])), rng.randint(1, len(f.units) + 1) if rng.random() < .8 else None, point)
@@ -96,6 +101,9 @@ def drawn(ref, n, seed):
                     spawn=[(rng.choice(beasts), rng.randint(1, 2)) for _ in range(rng.randint(1, 3))])
         if rng.random() < .3:
             case["versus"] = "all"
+        if rng.random() < .7:
+            flasks, remedies = ([r["id"] for r in ref.combat["potion"]["belt"] if r["slot"] == s] for s in ("flask", "remedy"))
+            case["belts"] = [{"flask": rng.choice(flasks), "remedy": rng.choice(remedies)} for _ in case["party"]]
         out.append(record(ref, case, lambda fight, unit: Noise(fight, unit, rng) if rng.random() < .6 else Bot(fight, unit, .8, rng.randint(1, 999), duel="versus" in case)))
     return out
 
