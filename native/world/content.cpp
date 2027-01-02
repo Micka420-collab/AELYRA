@@ -292,12 +292,21 @@ void World::stage_sites() {
     for (size_t i = 0; i < recipe.arches.size(); ++i) {
         const Recipe::ArchWish& w = recipe.arches[i];
         Arch a;
-        a.id = w.id; a.quest = w.quest; a.zone_a = w.zone[0]; a.zone_b = w.zone[1];
+        a.id = w.id; a.quest = w.quest; a.zone_a = w.side[0].zone; a.zone_b = w.side[1].zone;
         bool ok = true;
         for (int s = 0; s < 2 && ok; ++s) {
-            const Place& near = places[size_t(w.near[s])];
+            const Recipe::ArchSide& side = w.side[s];
+            if (side.set) {
+                Pad pad;
+                pad.p = side.at; pad.r = 6; pad.z = side.z;
+                add_pad(pad, 3, 5);  // juste sous ses deux pieds : la falaise d'à côté reste une falaise
+                taken_.push_back({side.at, 14});
+                (s ? a.b : a.a) = side.at; (s ? a.zb : a.za) = side.z; (s ? a.yaw_b : a.yaw_a) = side.yaw;
+                continue;
+            }
+            const Place& near = places[size_t(side.near)];
             Wish k;
-            k.zone = w.zone[s]; k.near = near.p; k.near_r = near.r + 170; k.r = 9; k.rough = 3.5;
+            k.zone = side.zone; k.near = near.p; k.near_r = near.r + 170; k.r = 9; k.rough = 3.5;
             k.road_lo = 12; k.road_hi = 80; k.spread = 30; k.gate_away = recipe.arch_gate_distance; k.floor = dry;
             V2 p;
             ok = find_spot(k, key(seed, 700, int64_t(i), s), p);
@@ -887,10 +896,12 @@ void World::stage_proofs() {
     int bad = 0;
     for (auto& a : arches) for (int s = 0; s < 2; ++s) {
         const V2 p = s ? a.b : a.a;
-        bad += !reached(p, 9) || risk_at(p) == Risk::Pvp || risk_at(p) == Risk::Arena;
+        const double z = s ? a.zb : a.za, yaw = s ? a.yaw_b : a.yaw_a;
+        bad += !reached(p, 9) || risk_at(p) == Risk::Pvp || risk_at(p) == Risk::Arena || zone_at(p.x, p.y) != (s ? a.zone_b : a.zone_a);
+        for (int foot = -1; foot <= 1; foot += 2) { const V2 q = local_to(p, yaw, 0, foot * 4.15); bad += dabs(height(q.x, q.y) - z) > 0.8; }  // ses deux pieds portent
         for (auto& g : gates) gap = dmin(gap, dmin(dist(g.a, p), dist(g.b, p)));
     }
-    add("arches", "Chaque portail s'atteint à pied, hors des zones entre joueurs et loin de leurs seuils", bad == 0 && gap >= recipe.arch_gate_distance && arches.size() == recipe.arches.size(), gap);
+    add("arches", "Chaque portail s'atteint à pied, les deux pieds au sol, hors des zones entre joueurs et loin de leurs seuils", bad == 0 && gap >= recipe.arch_gate_distance && arches.size() == recipe.arches.size(), gap);
 
     bad = 0;
     for (auto& r : ruins) bad += !r.open;
@@ -967,8 +978,30 @@ void World::stage_proofs() {
     add("main_roads_slope", "Les grandes routes restent sous 35 degrés", steepest < 0.70, steepest);
     add("paths_carried", "Chaque mètre de chemin est porté par le sol ou par une passerelle", bad == 0, bad);
 
-    const size_t falls = stumbles();
-    add("paths_walked", "Un corps suit chaque chemin, chaque pont et chaque gué sans tomber ni buter", falls == 0, double(falls));
+    const size_t trips = stumbles();
+    add("paths_walked", "Un corps suit chaque chemin, chaque pont et chaque gué sans tomber ni buter", trips == 0, double(trips));
+
+    const std::vector<std::string> gaps = unbuilt();
+    for (auto& g : gaps) error += "ville haute, " + g + "\n";
+    add("upper_city_whole", "Rien ne manque à la ville haute : ses rues ont des maisons, ses quais se rejoignent, ses arbres sont plantés", gaps.empty(), double(gaps.size()));
+    bad = 0;
+    for (auto& v : recipe.vistas) for (auto& h : hidden(v)) { ++bad; error += "belvédère, " + h + "\n"; }
+    add("vistas_open", "De chaque belvédère, on voit ce qu'il promet : rien ne s'est mis devant", bad == 0, bad);
+
+    bad = 0;
+    double trench = 0;
+    for (auto& r : rivers) {
+        const V3 e = r.pts.back();
+        bool rises = false, leaps = false, ends = e.z < 0.3 || rift.nearest({e.x, e.y}) < kRiftHalf;
+        for (size_t k = 1; k < r.pts.size(); ++k) rises = rises || r.pts[k].z > r.pts[k - 1].z + 1e-6;
+        for (auto& f : falls) leaps = leaps || len3(f.top - e) < 0.01;
+        for (auto& o : rivers) if (&o != &r) for (auto& q : o.pts) ends = ends || (hypot2(q.x - e.x, q.y - e.y) < 14 && dabs(q.z - e.z) < 1.5);
+        // Au-dessus d'une chute, l'eau perce le rebord de la carapace : cette entaille-là est voulue.
+        const char* fault = rises ? " remonte\n" : !leaps && !ends ? " ne mène nulle part\n" : r.dug >= (leaps ? 14 : 8) ? " creuse une tranchée\n" : nullptr;
+        if (!leaps) trench = dmax(trench, r.dug);
+        if (fault) { ++bad; error += "le ruisseau né en " + std::to_string(int(r.pts[0].x)) + " " + std::to_string(int(r.pts[0].y)) + fault; }
+    }
+    add("streams_run", "Chaque ruisseau descend jusqu'à la mer, un gouffre ou un autre ruisseau, sans creuser de tranchée (8 m au plus)", bad == 0, trench);
 
     bad = 0;
     for (auto& d : dungeons) bad += !d.proof.ok();
@@ -993,7 +1026,7 @@ uint64_t World::fingerprint() const {
     for (auto& r : ruins) { p.text(r.id.c_str()); v2(r.p); for (auto& q : r.pieces) part(q); }
     for (auto& t : towns) { p.text(t.id.c_str()); for (auto& q : t.pieces) part(q); }
     for (auto& t : planted) { p.text(t.plant.c_str()); v3(t.p); p.cm(t.yaw); p.cm(t.scale); }
-    for (auto& f : falls) { p.text(f.id.c_str()); v3(f.top); p.cm(f.width); p.cm(f.foot); }
+    for (auto& f : falls) { p.text(f.id.c_str()); p.cm(f.width); for (auto& q : f.path) v3(q); }
     for (auto& d : doors) { p.text(d.id.c_str()); v2(d.p); p.cm(d.z); p.cm(d.yaw); }
     auto beasts = [&](const std::vector<Beast>& l) { for (auto& b : l) { v2(b.p); p.i(b.species); p.byte(b.variant); p.i(b.strain_a); p.i(b.strain_b); } };
     for (auto& h : herds) { p.text(h.id.c_str()); v2(h.drink); v2(h.rest); beasts(h.beasts); }

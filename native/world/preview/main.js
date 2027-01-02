@@ -4,6 +4,7 @@ import { Link } from "./link.js";
 import { shared, noiseTextures, pavingTexture } from "./look.js";
 import { Sky } from "./sky.js";
 import { Terrain } from "./terrain.js";
+import { Titan } from "./titan.js";
 import { Water } from "./water.js";
 import { Flora } from "./flora.js";
 import { Grass, Drift } from "./grass.js";
@@ -20,11 +21,11 @@ const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0)).buffer;
 
 // Cinq profils, les mêmes noms que ceux prévus pour le jeu.
 const PROFILES = {
-  faible: { detail: 0, quads: 24, depth: 6, split: 1.0, trees: [16, 55, 130], under: 70, share: 0.35, grass: 0, grassReach: 24, shadow: 0, reach: 0.55, pixels: 1, drift: 0, life: 130 },
-  moyen: { detail: 0, quads: 32, depth: 6, split: 1.15, trees: [26, 85, 200], under: 100, share: 0.6, grass: 4, grassReach: 28, shadow: 1024, reach: 0.8, pixels: 1.25, drift: 90, life: 180 },
-  "élevé": { detail: 1, quads: 32, depth: 7, split: 1.35, trees: [42, 130, 300], under: 140, share: 0.85, grass: 8, grassReach: 38, shadow: 2048, reach: 1, pixels: 1.5, drift: 180, life: 240 },
-  ultra: { detail: 1, quads: 32, depth: 8, split: 1.6, trees: [60, 190, 420], under: 190, share: 1, grass: 12, grassReach: 48, shadow: 4096, reach: 1.3, pixels: 2, drift: 260, life: 320 },
-  "cinématique": { detail: 1, quads: 40, depth: 8, split: 2.0, trees: [95, 280, 700], under: 260, share: 1, grass: 16, grassReach: 60, shadow: 4096, reach: 2, pixels: 2, drift: 320, life: 420 },
+  faible: { skin: 4, dear: 1.5, detail: 0, quads: 24, depth: 6, split: 1.0, trees: [16, 55, 130], under: 70, share: 0.35, grass: 0, grassReach: 24, shadow: 0, reach: 0.55, pixels: 1, drift: 0, life: 130 },
+  moyen: { skin: 4, dear: 2, detail: 0, quads: 32, depth: 6, split: 1.15, trees: [26, 85, 200], under: 100, share: 0.6, grass: 4, grassReach: 28, shadow: 1024, reach: 0.8, pixels: 1.25, drift: 90, life: 180 },
+  "élevé": { skin: 4, dear: 3, detail: 1, quads: 32, depth: 7, split: 1.35, trees: [42, 130, 300], under: 140, share: 0.85, grass: 8, grassReach: 38, shadow: 2048, reach: 1, pixels: 1.5, drift: 180, life: 240 },
+  ultra: { skin: 3, dear: 4, detail: 1, quads: 32, depth: 8, split: 1.6, trees: [60, 190, 420], under: 190, share: 1, grass: 12, grassReach: 48, shadow: 4096, reach: 1.3, pixels: 2, drift: 260, life: 320 },
+  "cinématique": { skin: 2.5, dear: 6, detail: 1, quads: 40, depth: 8, split: 2.0, trees: [95, 280, 700], under: 260, share: 1, grass: 16, grassReach: 60, shadow: 4096, reach: 2, pixels: 2, drift: 320, life: 420 },
 };
 const state = { seed: 813, face: 0, quality: touch ? "moyen" : "élevé", hour: 9.4, flow: true, season: 1, tide: -2.2, cloud: 0.42, tour: true, found: [], at: null };
 const keep = () => { if (S) state.at = [S.v.pos.x, S.v.pos.z, S.v.yaw]; return { carte: state }; };
@@ -37,14 +38,16 @@ renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 
 renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.info.autoReset = false;
 const camera = new THREE.PerspectiveCamera(58, 1, 0.3, 14000), clock = { last: 0, frames: 0, slow: 0, ratio: 1, fps: 0 };
 [shared.noise.value, shared.relief.value] = noiseTextures(); shared.paving.value = pavingTexture();
-const link = new Link(({ stage, stages, name }) => { $("stage-name").textContent = name; $("bar").style.width = `${Math.round((stage + 1) / (stages + 1) * 100)}%`; });
+const worlds = new Link(({ stage, stages, name }) => { $("stage-name").textContent = name; $("bar").style.width = `${Math.round((stage + 1) / (stages + 1) * 100)}%`; });
+// Une demande d'un monde quitté n'est pas une panne : elle s'arrête là, sans bruit.
+addEventListener("unhandledrejection", e => { if (e.reason?.stale) e.preventDefault(); });
 let S = null, sheet = null, wasm = bytes(engine), mode = "walk", building = false;
 
 async function build() {
   building = true;
   $("loading").classList.remove("gone"); $("loading").hidden = false; $("bar").style.width = "0";
   const q = { ...PROFILES[state.quality] };
-  const start = await link.ask("start", { wasm, tables, seed: state.seed, faces: state.face });
+  const link = worlds.world(), start = await link.ask("start", { wasm, tables, seed: state.seed, faces: state.face });
   const world = start.world, table = T.biomes.biomes;
   world.zonesGrid = start.zones; world.zoneById = new Map(world.zones.map(z => [z.id, z]));
   // Même règle que le générateur en ligne de commande : une île qui rate un contrôle ne s'ouvre pas.
@@ -54,8 +57,10 @@ async function build() {
   S?.dispose();
   const scene = new THREE.Scene(); shared.tide.value = state.tide;
   const sky = new Sky(scene, table, q.shadow), terrain = new Terrain(scene, link, world, table, q), water = new Water(scene, start, terrain);
-  const flora = new Flora(scene, link, T.flora, q, renderer), grass = new Grass(scene, link, terrain.palette, q), drift = q.drift ? new Drift(scene, q.drift) : null, builds = new Builds(scene, link, world, q);
-  const [bodies] = await Promise.all([link.ask("bodies"), flora.load(), builds.load()]);
+  // Ce qu'un belvédère regarde garde un sol fin de loin.
+  terrain.dear = world.vistas.flatMap(v => v.keep_fine);
+  const titan = new Titan(scene, link, terrain, q), flora = new Flora(scene, link, T.flora, q, renderer), grass = new Grass(scene, link, terrain.palette, q), drift = q.drift ? new Drift(scene, q.drift) : null, builds = new Builds(scene, link, world, q);
+  const [bodies] = await Promise.all([link.ask("bodies"), flora.load(), builds.load(), titan.load()]);
   const coarse = (x, y) => { const u = Math.min(1007.999, Math.max(0, (x + HALF) / 4)), v = Math.min(1007.999, Math.max(0, (y + HALF) / 4)), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, g = start.ground, k = j * 1009 + i; return (g[k] * (1 - a) + g[k + 1] * a) * (1 - b) + (g[k + 1009] * (1 - a) + g[k + 1010] * a) * b; };
   const ground = (x, y) => Math.max(Math.abs(x), Math.abs(y)) > HALF ? -60 : terrain.heightAt(x, y) || coarse(x, y);
   const zoneAt = (x, y) => { const i = Math.round((x + HALF) / 8), j = Math.round((y + HALF) / 8); return i < 0 || j < 0 || i > 504 || j > 504 ? null : world.zones[start.zones[j * 505 + i]] || null; };
@@ -63,8 +68,8 @@ async function build() {
   v.forest(flora.trees, flora.treeCount, T.flora.species.map(s => s.shape?.trunk_m || 0));
   const map = new Atlas($("map-canvas"), $("mini-canvas"), start, table, flora.trees, flora.treeCount);
   map.onPick = m => { const c = $("map-card"); c.hidden = !m; if (!m) return; c.querySelector("h3").textContent = m.name; c.querySelector("p").textContent = m.note; };
-  S = { q, start, world, scene, sky, terrain, water, flora, grass, drift, builds, life, v, map, zoneAt, ground, moods: new Map(table.map(b => [b.id, b.mood])), found: new Set(state.found), cooldown: 0, taken: 0, season: state.season,
-    dispose() { for (const o of [terrain, water, flora, grass, drift, builds, life, v]) o?.dispose(); } };
+  S = { q, link, start, world, scene, sky, terrain, titan, water, flora, grass, drift, builds, life, v, map, zoneAt, ground, moods: new Map(table.map(b => [b.id, b.mood])), found: new Set(state.found), cooldown: 0, taken: 0, season: state.season,
+    dispose() { for (const o of [terrain, titan, water, flora, grass, drift, builds, life, v]) o?.dispose(); } };
   renderer.shadowMap.enabled = q.shadow > 0; clock.ratio = 1; resize();
   await builds.finds(Math.floor(state.hour / 6));
   flora.season(state.season);
@@ -124,7 +129,7 @@ function frame(now) {
   if (clock.slow > 1.5) { clock.fps = clock.frames / clock.slow; if (!building) { if (clock.fps < 26 && clock.ratio > 0.55) { clock.ratio *= 0.85; clock.redo = true; } else if (clock.fps > 55 && clock.ratio < 1) { clock.ratio = Math.min(1, clock.ratio * 1.1); clock.redo = true; } } clock.frames = clock.slow = 0; }
 }
 function step(dt, now) {
-  const { v, sky, terrain, water, flora, grass, drift, builds, life } = S;
+  const { v, sky, terrain, titan, water, flora, grass, drift, builds, life } = S;
   shared.time.value = (now / 1000) % 3600; life.now = shared.time.value;
   if (state.flow && !building) state.hour = (state.hour + dt / 60) % 24;
   const zone = S.zoneAt(v.pos.x, v.pos.z), calm = zone?.biome || "molt";
@@ -134,7 +139,7 @@ function step(dt, now) {
   if (S.landing > now && !v.flying) { const f = v.floor(v.pos.x, v.pos.z, 1e9); if (Math.abs(f - v.pos.y) < 6) v.pos.y = Math.max(f, v.pos.y); }
   sky.update(state.hour, calm, camera.position, v.pos, dt, state.cloud);
   terrain.update(camera.position); water.update(camera.position); builds.update(camera.position); flora.update(camera, camera.position); grass.update(camera.position, v.pos); drift?.update(camera.position, S.season, calm);
-  life.update(dt, state.hour, v.pos, v.flying, S.q.life);
+  life.update(dt, state.hour, v.pos, v.flying, S.q.life); titan.update(dt);
   // La saison choisie arrive en quelques secondes, en passant par les autres : on voit les feuilles tourner, puis tomber.
   if (S.season !== state.season) { const left = (state.season - S.season + 4) % 4; S.season = left <= dt * 0.45 ? state.season : (S.season + dt * 0.45) % 4; flora.season(S.season); flora.last.x = 1e9; }
   S.cooldown = Math.max(0, S.cooldown - dt);
@@ -222,7 +227,7 @@ function close() { if (!sheet) return; $(sheet).hidden = true; sheet = null; if 
 let maquette = null, rule = 0;
 const wet = { cle_et_saut: "clé et saut", herse_et_levier: "herse et levier", deux_routes: "deux routes" };
 async function dungeon(i, seed = 0) {
-  rule = Math.max(0, i); maquette ||= new Maquette(link);
+  rule = Math.max(0, i); maquette ||= new Maquette(); maquette.link = S.link;
   $("dungeon-pick").value = rule;
   const p = await maquette.show(rule, seed), n = p.rooms.length;
   $("dungeon-proof").textContent = `${n} pièces, ${p.encounters} combats, ${p.keys} clé${p.keys > 1 ? "s" : ""}, ${p.levers} levier${p.levers > 1 ? "s" : ""}. ${p.proof.ok ? `Prouvé terminable : ${p.proof.states} situations explorées, aucune impasse.` : "Refusé par le contrôle."} La lumière suit le chemin jusqu'au gardien.`;

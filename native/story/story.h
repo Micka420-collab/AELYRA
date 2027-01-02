@@ -92,12 +92,12 @@ struct StoryRow {
     StoryStatus status = StoryStatus::Refused;
     std::string reason;               // Refused et Paused : pourquoi
     std::string text;                 // texte du journal
-    std::vector<std::string> passed;  // objectifs des étapes franchies
+    std::vector<std::string> passed;  // objectifs des étapes franchies, sauf ceux qui dépendaient de la voie ou de la conviction : l'état ne garde pas le trajet
     std::string step, objective;      // étape courante, vide si la quête n'est pas en cours
     int count = 0, total = 0;
     std::string zone, npc;            // ceux de l'étape courante, sinon ceux de la quête
     bool risk_notice = false;
-    std::vector<std::string> reward_items, bonus_items;  // bonus : variantes qui s'appliqueraient maintenant
+    std::vector<std::string> reward_items, bonus_items;  // bonus : variantes qui s'appliqueraient maintenant ; une quête finie tait celles qui dépendaient de la voie
     int64_t reward_gold = 0;
 };
 

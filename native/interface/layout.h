@@ -41,7 +41,7 @@ struct Node {
     float w = 0, h = 0, wrap = 0, opacity = 1;
     int lines = 0, max = 0, parent = -1;
     Side justify = Side::Start;
-    bool shown = true, hit = false, turns = false, slider = false, stick = false, shadow = false, ellipsis = false, has_color = false, has_tint = false;
+    bool shown = true, hit = false, turns = false, slider = false, stick = false, clip = false, explore = false, shadow = false, ellipsis = false, has_color = false, has_tint = false;
     Paint color, tint;
     std::map<std::string, Look> looks;
     std::vector<int> children;

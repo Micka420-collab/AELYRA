@@ -3,10 +3,14 @@
 
     python livre.py --kit DOSSIER_DU_KIT --travail DOSSIER --sortie DOSSIER \\
                     [--echelle 1] [--echantillons 160] [--etapes livre,ombre,avant,fond,composer]
+                    [--fils 3] [--bandes 1] [--detail "x,y,l,h;…"] [--cible maquette.png]
 
 Rend T_UI_Livre.png (4096 × 2048, ombre comprise dans l'alpha), T_UI_Table.png (3840 × 2160)
 et leurs versions 2K. Les deux scènes partagent la même caméra, la même table et les mêmes
-lumières. `--echelle .3 --echantillons 24` suffit pour un essai. Le kit d'orfèvrerie
+lumières. `--echelle .3 --echantillons 24` suffit pour un essai ; `--bandes 8` rend en bandes que
+l'on peut reprendre, `--detail` ne rend que quelques cadres du livre, `--cible` compose les deux
+images à côté de la maquette. Les images livrées ont été rendues avec 36 échantillons par pixel,
+débruités, en 8 bandes. Le kit d'orfèvrerie
 (`orfevre.py`, `traces.py`, `composer.py`) est lu dans `--kit` ou dans la variable AELYRA_KIT.
 
 Dépendances de fabrication seulement (jamais dans le jeu) : bpy 5.3, numpy, Pillow.
@@ -139,14 +143,14 @@ def aplats(contours,taille,echelle,sur=2):
 # ================================================================ Vagues : tracés communs
 # Chaque vague est la nappe tendue entre son dos (O) et sa lèvre (I), de la base à la pointe.
 VAGUES=dict(
-    grande=('M196 746 C 224 738 240 717 256 692 C 273 665 297 642 327 643 C 357 645 376 666 381 694',
+    grande=('M200 744.6 C 225 738 240 717 256 692 C 273 665 297 642 327 643 C 357 645 376 666 381 694',
             'M362 747 C 328 744 303 728 301 705 C 300 684 315 667 335 667 C 355 667 371 679 381 694'),
     moyenne=('M330 747 C 360 744 376 726 393 712 C 409 700 428 695 441 703 C 452 710 455 722 449 731',
              'M436 747 C 422 743 417 732 423 723 C 429 715 443 717 449 731'),
     volute=('M398 747 C 430 744 444 714 466 699 C 487 685 509 690 513 709 C 516 723 506 733 497 731 C 491 729 490 722 495 720',
             'M496 748 C 478 746 471 733 476 720 C 481 709 496 707 502 715 C 505 722 500 726 495 720'),
 )
-RIDES=('M198 738 C 228 728 262 732 292 739 C 318 744 350 743 380 737 C 412 731 452 733 511 740',)
+RIDES=('M198 738 C 228 728 262 732 292 739 C 318 744 350 743 380 737 C 412 731 456 733 520.5 740',)
 
 
 # ================================================================ Textures
@@ -162,14 +166,14 @@ def tex_parchemin(l,h,graine,e=4,vague=False):
     fin=fbm(H,W,.7,graine+2,30.)
     d=np.minimum(np.minimum(x,l-x),np.minimum(y,h-y))
     # Distance au bord, rongée par le bruit : la patine n'a pas de contour droit.
-    dn=d+(moyen-.5)*46+(grand-.5)*40
-    dedans=lisse(dn,8.,120.)
-    c=melange(rvb(216,178,128),rvb(238,212,170),np.clip(grand*1.5-.25,0,1)[...,None])
-    c=melange(c,rvb(243,223,188),(dedans*.70)[...,None])
+    dn=d+(moyen-.5)*34+(grand-.5)*30
+    dedans=lisse(dn,3.,84.)
+    c=melange(rvb(219,189,150),rvb(238,217,186),np.clip(grand*1.5-.25,0,1)[...,None])
+    c=melange(c,rvb(243,224,198),(dedans*.84)[...,None])
     c=c*(1+(moyen-.5)*.17*(1-.45*dedans)+(fin-.5)*.060)[...,None]
     # Nuages roussis, forts au bord et presque absents au centre.
-    roux=lisse(fbm(H,W,1.7,graine+3,2.),.50,.82)*(1-.80*dedans)
-    c=melange(c,rvb(178,126,80),(roux*.42)[...,None])
+    roux=lisse(fbm(H,W,1.7,graine+3,2.),.50,.82)*(1-.92*dedans)
+    c=melange(c,rvb(188,142,100),(roux*.36)[...,None])
     # Fibres de la peau.
     fibres=[];ombres=[]
     for i in range(int(l*h/75)):
@@ -202,8 +206,8 @@ def tex_parchemin(l,h,graine,e=4,vague=False):
         c=c*melange(np.ones(3,np.float32),rvb(240,226,206),lisse(r-dd,0,14)[...,None])
         c=c*melange(np.ones(3,np.float32),rvb(222,190,156),(np.exp(-((dd-r)/2.)**2)*(1-.8*dedans))[...,None])
     # Bord brûlé, puis arête presque noire.
-    b1=np.exp(-np.maximum(dn,0)/26.);b2=np.exp(-np.maximum(d+(fin-.5)*9+(moyen-.5)*22,0)/5.0)
-    c=c*melange(np.ones(3,np.float32),rvb(196,156,116),(b1*.90)[...,None])
+    b1=np.exp(-np.maximum(dn,0)/19.);b2=np.exp(-np.maximum(d+(fin-.5)*9+(moyen-.5)*22,0)/5.0)
+    c=c*melange(np.ones(3,np.float32),rvb(200,160,122),(b1*.85)[...,None])
     c=c*melange(np.ones(3,np.float32),rvb(120,76,44),(np.clip(b2,0,1)*.95)[...,None])
     # Fentes qui partent du bord.
     fentes=[];ep=[]
@@ -319,7 +323,7 @@ def tex_laque(X0_,Y0_,l,h,e=4,graine=31):
     W,H=int(l*e),int(h*e)
     y,x=np.mgrid[0:H,0:W].astype(np.float32)/e
     n=fbm(H,W,1.9,graine,1.5);m=fbm(H,W,1.2,graine+1,8.)
-    c=melange(rvb(4,17,26),rvb(8,33,41),lisse(y,h*.1,h*1.02)[...,None])
+    c=melange(rvb(3,19,31),rvb(7,36,46),lisse(y,h*.1,h*1.02)[...,None])
     c=c*(.80+.42*n+(m-.5)*.16)[...,None]
     lignes=houle((0,0,l,h),graine)
     v=flou(traits(lignes,(W,H),e,.55),1.4)
@@ -340,8 +344,8 @@ def tex_bois(l=2200,h=1700,e=2,graine=41):
     y,x=np.mgrid[0:H,0:W].astype(np.float32)/e
     c=np.zeros((H,W,3),np.float32);relief=np.zeros((H,W),np.float32)
     ondul=fbm(H,W,1.9,graine,1.,None,(1.,.5))
-    fil=fbm(H,W,1.15,graine+1,2.,None,(8.,.55))
-    fil2=fbm(H,W,.80,graine+2,8.,None,(9.,.7))
+    fil=fbm(H,W,1.20,graine+1,2.,None,(5.5,1.4))
+    fil2=fbm(H,W,.90,graine+2,8.,None,(7.,1.6))
     usure=fbm(H,W,1.7,graine+3,2.,None,(1.6,1.))
     y0=0.;i=0;bords=[]
     while y0<h:
@@ -356,10 +360,10 @@ def tex_bois(l=2200,h=1700,e=2,graine=41):
             kx,ky=alea.uniform(0,l),alea.uniform(.2,.8)*larg
             r=np.hypot((xx-kx)*.24,yy-ky)
             champ=champ+34*np.exp(-r/11.)
-        cernes=.5+.5*np.sin(champ*.62+f1*5.)
+        cernes=.5+.5*np.sin(champ*.34+f1*6.)
         ton=alea.uniform(.80,1.16)
-        t=np.clip(.10+.50*cernes**1.6+(f1-.5)*1.1+(f2-.5)*.8,0,1)
-        p=melange(rvb(30,16,13),rvb(108,62,42),t[...,None])*ton
+        t=np.clip(.12+.52*cernes**1.4+(f1-.5)*1.5+(f2-.5)*1.2,0,1)
+        p=melange(rvb(17,8,7),rvb(128,66,41),(t**1.25)[...,None])*ton
         p=melange(p,rvb(140,86,58),(lisse(usure[a:b],.56,.80)*.40)[...,None])
         p=melange(p,rvb(22,11,8),(lisse(f2,.60,.78)*.55)[...,None])
         rel=.55+(f1-.5)*.5+(f2-.5)*.5-lisse(f2,.62,.8)*.25
@@ -378,14 +382,17 @@ def tex_bois(l=2200,h=1700,e=2,graine=41):
 
 # ================================================================ Blender : outils
 def cache(travail,nom,f):
-    """Garde une peinture sur le disque : elle ne dépend que de ce fichier."""
+    """Garde une peinture sur le disque tant que le code qui la peint ne change pas."""
+    import hashlib,inspect
     d=Path(travail)/'peintures';d.mkdir(parents=True,exist_ok=True)
-    p=d/(nom+'.npz')
-    if p.exists() and p.stat().st_mtime>Path(__file__).stat().st_mtime-CACHE_MARGE:
+    t=Path(__file__).read_text(encoding='utf-8');t=t[t.index('# '+'='*64+' Peinture'):t.index('# '+'='*64+' Blender : outils')]
+    c=hashlib.sha1((t+inspect.getsource(f)+(inspect.getsource(matieres) if nom in ('page','carte','laque') else '')).encode()).hexdigest()[:10]
+    p=d/(nom+'-'+c+'.npz')
+    if p.exists():
         z=np.load(p);return [z[k] for k in z.files]
+    for v in d.glob(nom+'-*.npz'):v.unlink()
     r=f();r=r if isinstance(r,tuple) else (r,)
     np.savez(p,*r);return list(r)
-CACHE_MARGE=0.
 
 
 def image(nom,pixels,couleur=True):
@@ -446,7 +453,7 @@ class Noeuds:
     def bruit(self,echelle,detail=4.,rugosite=.55,vecteur=None):
         if vecteur is None:vecteur=self.n('NewGeometry').outputs['Position']
         return self.n('TexNoise',{'Vector':vecteur,'Scale':echelle,'Detail':detail,'Roughness':rugosite}).outputs[0]
-    def ao(self,distance,echantillons=5):
+    def ao(self,distance,echantillons=3):
         x=self.n('AmbientOcclusion',{'Distance':distance});x.samples=echantillons
         return x.outputs['AO']
 
@@ -529,9 +536,9 @@ def scene_neuve(cadre,pixels,echantillons,transparent=True,fils=3):
     x,y,l,h=cadre
     s.render.engine='CYCLES'
     k=s.cycles
-    k.samples=echantillons;k.use_adaptive_sampling=True;k.adaptive_threshold=.015;k.adaptive_min_samples=min(24,echantillons)
+    k.samples=echantillons;k.use_adaptive_sampling=True;k.adaptive_threshold=.025;k.adaptive_min_samples=min(24,echantillons)
     k.use_denoising=True;k.denoiser='OPENIMAGEDENOISE';k.denoising_input_passes='RGB_ALBEDO_NORMAL';k.denoising_prefilter='ACCURATE'
-    k.max_bounces=5;k.diffuse_bounces=2;k.glossy_bounces=3;k.transmission_bounces=3;k.transparent_max_bounces=8
+    k.max_bounces=4;k.diffuse_bounces=2;k.glossy_bounces=2;k.transmission_bounces=0;k.transparent_max_bounces=2
     k.sample_clamp_indirect=6.;k.filter_width=1.25;k.caustics_reflective=False;k.caustics_refractive=False
     s.render.threads_mode='FIXED';s.render.threads=fils
     s.render.film_transparent=transparent
@@ -556,7 +563,7 @@ def salle_x(xe,avant):
     return CX+(xe-CX)*(D-(Y1-CY)*SP+COUV_EP*CP-avant*math.cos(TANGAGE))/D
 
 
-LANTERNE=(salle_x(43.,-10.),-10.)   # x et avancée du pied de la lanterne dans la salle
+LANTERNE=(salle_x(38.,-10.),-10.)   # x et avancée du pied de la lanterne dans la salle
 
 
 def eclairer(s,pour_livre=True):
@@ -584,15 +591,15 @@ def eclairer(s,pour_livre=True):
         s.collection.objects.link(o);return o
     milieu=np.array((768.,-440.,0.))
     # Clef douce et chaude, haut gauche, côté lecteur : les pages restent égales et lisibles.
-    panneau('Clef',milieu+np.array((-1500,1150,1450)),milieu,(1100,700),40.,(1.,.875,.70))
-    panneau('Bas',milieu+np.array((-500,-1500,900)),milieu+np.array((0,-200,0)),(1500,260),16.,(1.,.72,.48))
+    panneau('Clef',milieu+np.array((-1500,1150,1450)),milieu,(1100,700),35.,(1.,.89,.755))
+    panneau('Bas',salle(560,1500,230),salle(700,0,60),(1700,240),20.,(1.,.74,.50))
     # Lampe du plafond, étroite : elle fait courir un trait clair sur les métaux et le cuir.
     panneau('Trait',milieu+np.array((-300,1500,420)),milieu+np.array((0,200,0)),(1700,120),5.,(1.,.80,.55))
     # Contre-jour froid : derrière à droite, au ras du livre.
-    panneau('Froid',milieu+np.array((1500,420,260)),milieu+np.array((300,0,0)),(260,1300),9.,(.38,.60,1.))
-    panneau('FroidHaut',milieu+np.array((500,1500,-420)),milieu+np.array((100,250,0)),(1500,200),5.,(.42,.62,1.))
+    panneau('Froid',milieu+np.array((1500,420,260)),milieu+np.array((300,0,0)),(260,1300),9. if pour_livre else 2.2,(.38,.60,1.))
+    panneau('FroidHaut',milieu+np.array((500,1500,-420)),milieu+np.array((100,250,0)),(1500,200),5. if pour_livre else 1.6,(.42,.62,1.))
     # La lanterne posée à gauche.
-    p=bpy.data.lights.new('Lanterne','POINT');p.energy=1.9e6;p.color=(1.,.56,.24);p.shadow_soft_size=30.
+    p=bpy.data.lights.new('Lanterne','POINT');p.energy=1.9e6 if pour_livre else 1.5e7;p.color=(1.,.56,.24) if pour_livre else (1.,.50,.19);p.shadow_soft_size=30.
     o=bpy.data.objects.new('Lanterne',p)
     o.location=salle(LANTERNE[0]-4,LANTERNE[1]+150,150) if pour_livre else salle(LANTERNE[0],LANTERNE[1],112)
     o.visible_camera=False;s.collection.objects.link(o)
@@ -604,6 +611,32 @@ def rendre(s,fichier):
     s.render.filepath=str(fichier);t=time.time()
     bpy.ops.render.render(write_still=True)
     print('rendu',Path(fichier).name,'%d s'%(time.time()-t),flush=True)
+
+
+def rendre_bandes(s,cadre,pixels,fichier,bandes=1,marge=24):
+    """Rend l'image en bandes horizontales qui se recouvrent, reprises là où elles s'étaient arrêtées."""
+    fichier=Path(fichier);x,y,l,h=cadre;H=int(round(pixels*h/l));e=pixels/l
+    if bandes<=1:cadrer(s,cadre,pixels);rendre(s,fichier);return
+    T=np.zeros((H,pixels,4),np.float32);P=np.zeros((H,1,1),np.float32);morceaux=[]
+    for i in range(bandes):
+        a=max(0,H*i//bandes-marge);b=min(H,H*(i+1)//bandes+marge)
+        f=fichier.with_name('%s_%d_%d.exr'%(fichier.stem,bandes,i));morceaux.append(f)
+        if not f.exists():
+            cadrer(s,(x,y+a/e,l,(b-a)/e),pixels);s.render.resolution_y=b-a;rendre(s,f.with_name('en_cours.exr'));f.with_name('en_cours.exr').rename(f)
+        m=np.ones(b-a,np.float32)
+        if a>0:m[:2*marge]=np.linspace(0,1,2*marge+2)[1:-1]
+        if b<H:m[-2*marge:]=np.linspace(1,0,2*marge+2)[1:-1]
+        T[a:b]+=lire(f)[...,:4]*m[:,None,None];P[a:b]+=m[:,None,None]
+    ecrire(T/P,fichier)
+    for f in morceaux:f.unlink()
+
+
+def ecrire(a,fichier):
+    """Enregistre un tableau linéaire en EXR."""
+    import bpy
+    h,w=a.shape[:2];im=bpy.data.images.new('sortie',w,h,alpha=True,float_buffer=True);im.colorspace_settings.name='Linear Rec.709'
+    im.alpha_mode='PREMUL';im.pixels.foreach_set(np.ascontiguousarray(a[::-1],np.float32).ravel());im.update()
+    im.filepath_raw=str(fichier);im.file_format='OPEN_EXR';im.save();bpy.data.images.remove(im)
 
 
 def lire(fichier):
@@ -629,8 +662,6 @@ def matieres(travail):
         return q
     encre=[(page('M716 764 C 758 758 790 734 814 714 C 840 692 874 682 900 692 C 920 700 928 718 922 734'),
             page('M890 766 C 858 764 842 746 846 728 C 851 710 874 702 892 708 C 908 714 912 728 922 734')),
-           (page('M846 766 C 884 760 900 740 922 726 C 942 713 966 711 984 720'),
-            page('M984 766 L 984 760 L 984 752 L 984 744 L 984 736 L 984 728 L 984 720')),
            (page('M536 764 C 566 758 586 742 606 728 C 628 713 654 712 666 726 C 674 736 670 748 662 752'),
             page('M654 766 C 636 764 626 752 632 740 C 638 730 652 730 657 737 C 660 744 660 750 662 752'))]
     a,b=cache(travail,'page',lambda:tex_parchemin(lB,hB,5,4,encre));ia,ib=image('page',a),image('page_h',b,False)
@@ -684,7 +715,7 @@ def matieres(travail):
     # Laque et chair des vagues.
     a,b=cache(travail,'laque',lambda:tex_laque(0,0,G1-LAQUE_X,hB));ia=image('laque',a)
     k=Noeuds('Laque',Roughness=.42);k.p.inputs['Specular IOR Level'].default_value=.05
-    k.p.inputs['Coat Weight'].default_value=.10;k.p.inputs['Coat Roughness'].default_value=.14
+    k.p.inputs['Coat Weight'].default_value=.05;k.p.inputs['Coat Roughness'].default_value=.14
     k.lie(k.tex(ia,etendre='EXTEND'),'Base Color');k.lie(k.bosse(k.bruit(.03,3.),3.,.25),'Normal');M['laque']=k.m
     a,b=cache(travail,'ecume',tex_ecume);ia,ib=image('ecume',a),image('ecume_h',b,False)
     k=Noeuds('Jade',Roughness=.36);k.p.inputs['Specular Tint'].default_value=(.30,.95,.82,1.);k.p.inputs['Specular IOR Level'].default_value=.30
@@ -693,7 +724,7 @@ def matieres(travail):
     # Soie rouge.
     k=Noeuds('Soie',Roughness=.46);k.p.inputs['Sheen Weight'].default_value=.6;k.p.inputs['Sheen Roughness'].default_value=.35
     k.p.inputs['Sheen Tint'].default_value=(1.,.45,.30,1.);k.p.inputs['Specular IOR Level'].default_value=.45
-    c=k.mix(k.bruit(.12,4.),lin(120,14,12),lin(196,40,28));c=k.mix(k.math('POWER',k.ao(3.5),1.4),lin(34,2,3),c)
+    c=k.mix(k.bruit(.12,4.),lin(100,9,10),lin(168,27,21));c=k.mix(k.math('POWER',k.ao(3.5),1.4),lin(34,2,3),c)
     k.lie(c,'Base Color');M['soie']=k.m
     k=Noeuds('FilCouture',Roughness=.7);k.p.inputs['Base Color'].default_value=(*lin(196,150,92),1.);M['fil']=k.m
     k=Noeuds('Nuit',Roughness=.4);k.p.inputs['Specular IOR Level'].default_value=.3;k.p.inputs['Coat Weight'].default_value=.25;k.p.inputs['Coat Roughness'].default_value=.08
@@ -717,8 +748,8 @@ def hauteur(bloc,X):
     """Hauteur du dessus du bloc de pages, à l'abscisse X."""
     X=np.asarray(X,float);b=5.
     if bloc=='A':return b+(Z_PAGE-b)*quart(G1-X,9.)
-    if bloc=='B':return b+(Z_PAGE-b)*np.minimum(quart(X-G1,40.),quart(G2-X,62.))+1.5*np.sin(np.clip((X-G1)/(G2-G1),0,1)*math.pi)
-    u=X-G2;return b+(Z_PAGE-b)*quart(u,66.)-6.*lisse(u,60.,450.)
+    if bloc=='B':return b+(Z_PAGE-b)*np.minimum(quart(X-G1,84.,2.),quart(G2-X,128.,1.95))+1.5*np.sin(np.clip((X-G1)/(G2-G1),0,1)*math.pi)
+    u=X-G2;return b+(Z_PAGE-b)*quart(u,128.,1.95)-6.*lisse(u,100.,450.)
 
 
 def feuille(nom,bloc,i,n,x0,x1,y0,y1,mat,mat_tranche,graine,uvf=None,nx=150,ny=190,dessus=False):
@@ -754,11 +785,11 @@ def feuille(nom,bloc,i,n,x0,x1,y0,y1,mat,mat_tranche,graine,uvf=None,nx=150,ny=1
     if libre_g:pres=np.maximum(pres,np.exp(-U*lg/45.))
     if libre_d:pres=np.maximum(pres,np.exp(-(1-U)*lg/45.))
     galbe=quart(np.minimum(X-G1 if bloc!='C' else X-G2,9e9) if bloc!='A' else G1-X,80.)
-    Z=Z+pres*galbe*(.45*bruit1(X,graine+50,150.)+.45*bruit1(Y,graine+51,170.)+.9*bruit1(X,900+i//6,190.)+.9*bruit1(Y,950+i//6,210.))*(1. if not dessus else 1.3)
+    Z=Z+pres*galbe*(f*(1.1*bruit1(X,900,190.)+1.1*bruit1(Y,950,210.))+(1.2 if dessus else .22*bruit1(X,graine+50,150.)+.22*bruit1(Y,graine+51,170.)))
     if dessus and bloc=='C':
         cx=np.exp(-((1-U)*lg/80)**2)*np.exp(-((1-V)*ht/70)**2);Z=Z+7.*cx
         cx=np.exp(-((1-U)*lg/60)**2)*np.exp(-(V*ht/60)**2);Z=Z+3.*cx
-    if dessus and bloc=='B':Z=Z+1.6*np.exp(-((1-V)*ht/40)**2)*bruit1(X,77,190.)
+    if dessus and bloc=='B':Z=Z+1.1*galbe*np.exp(-((1-V)*ht/40)**2)*(1+bruit1(X,77,190.))
     P=np.stack([X,-Y,Z],-1).reshape(-1,3)
     F=quads(ny,nx)[:,::-1]
     bord=np.minimum(np.minimum((Y-y0),(y1-Y)),np.where(libre_g,X-x0,np.where(libre_d,x1-X,99.)) if (libre_g or libre_d) else 99.)
@@ -888,7 +919,7 @@ def couverture(M):
     C=Contour(X0,Y0,X1,Y1,24.)
     # Plat intérieur.
     nx,ny=60,60
-    X,Y=np.meshgrid(np.linspace(X0+5,X1-5,nx),np.linspace(Y0+5,Y1-3,ny))
+    X,Y=np.meshgrid(np.linspace(X0+10,X1-10,nx),np.linspace(Y0+10,Y1-10,ny))
     maillage('Plat',np.stack([X,-Y,0*X-.4],-1).reshape(-1,3),quads(ny,nx),M['cuir'],np.stack([X/230,Y/230],-1).reshape(-1,2),{'usure':np.full(nx*ny,.05)})
     # Bourrelet : profil adouci, de l'intérieur vers le dos.
     prof=adoucir([(-19,-.6),(-15,-.5),(-13.5,-.9),(-12.6,1.2),(-11,4.6),(-7,6.6),(-2.6,5.2),(0,1.),(.4,-5),(0,-11),(-2,-COUV_EP),(-9,-COUV_EP)],4)
@@ -967,21 +998,24 @@ def page_laquee(M,a):
     x0,x1,y0,y1=LAQUE_X,G1-1.,PAGE_HAUT,PAGE_BAS
     z=Z_PAGE+1.6
     nx,ny=160,90
-    U,V=np.meshgrid(np.linspace(0,1,nx),np.linspace(0,1,ny))
-    X=x0+(x1-x0)*U;Y=y0+(y1-y0)*V
+    # Les coins de gauche suivent l'arrondi du cadre : rangées serrées en haut et en bas.
+    rc=12.;c=rc*(1-np.cos(np.linspace(0,math.pi/2,14)));rang=np.concatenate([c,np.linspace(rc,y1-y0-rc,ny)[1:-1],(y1-y0-c)[::-1]]);ny=len(rang)
+    U,V=np.meshgrid(np.linspace(0,1,nx),rang)
+    d=np.minimum(np.minimum(V,y1-y0-V),rc);g=x0+rc-np.sqrt(np.maximum(rc*rc-(rc-d)**2,0))
+    X=g+(x1-g)*U;Y=y0+V;U=(X-x0)/(x1-x0)
     dh=lambda X:(Z_PAGE-5.)*(quart(G1-np.asarray(X,float),9.)-1.)
     Z=z+dh(X)+1.6*np.sin(np.clip(U*1.06,0,1)*math.pi)-1.6
     P=np.stack([X,-Y,Z],-1).reshape(-1,3)
     lh=PAGE_BAS-PAGE_HAUT+8
     maillage('Laque',P,quads(ny,nx),M['laque'],np.stack([(X-x0)/(G1-x0),1-(Y-y0+4)/lh],-1).reshape(-1,2))
     # Chant de la plaque.
-    fr=x1-6.                                  # le cadre s'arrête avant la pliure
+    fr=x1-3.                                  # le cadre s'arrête avant la pliure
     K=Contour(x0,y0,fr,y1,11.,1.2)
     bande=adoucir([(1.2,-5.),(1.4,-1.),(.6,1.6),(-1.4,2.5),(-2.6,1.6),(-3.2,.9),(-8.6,.9),(-9.2,1.7),(-10.2,2.1),(-11.2,1.3),(-11.4,-.6)],3)+np.array((0,z))
     ruban('Cadre',K,np.arange(K.n),bande,M['or_frise'],(round(K.total/20.)/K.total,1.),True,.12*bruit1(K.s/K.total*900,8,50.),vv=np.clip((-bande[:,0]-2.4)/7.,.01,.99))
     # Filet intérieur, entaillé en haut par des quarts de vague ; en bas, la houle prend la place.
     m=15.5;r=20.
-    ix0,iy0,ix1,iy1=x0+m,y0+m,fr-m,y1-10.
+    ix0,iy0,ix1,iy1=x0+m,y0+m,fr-13.8,y1-12.
     q=[(ix1,iy1),(ix1,iy0+r)]
     q+=[(ix1+r*math.cos(math.radians(90+k*90/24)),iy0+r*math.sin(math.radians(90+k*90/24))) for k in range(25)]
     q+=[(ix0+r*math.cos(math.radians(k*90/24)),iy0+r*math.sin(math.radians(k*90/24))) for k in range(25)]
@@ -1029,9 +1063,9 @@ def cordon(M,a):
     """Cordon tressé, anneau, médaillon de jade à la vague et pompon."""
     from traces import chemin,cercle
     # Ligne moyenne en points de maquette, puis hauteur : il vient de derrière et passe le bord.
-    q=np.array(chemin('M246 118 C 236 122 220 122 206 128 C 188 136 180 152 176 178 C 171 206 172 226 168 250 C 164 276 160 300 156 328',30))
+    q=np.array(chemin('M240 150 C 238 134 232 119 216 119 C 194 120 181 146 176 178 C 171 206 172 226 168 250 C 164 276 160 300 156 328',30))
     t=np.linspace(0,1,len(q))
-    h=np.interp(np.arange(len(q)),(0,8,16,24,34,48,len(q)-1),(-26,6,16,15,11.,8.5,11.))
+    h=np.interp(np.arange(len(q)),(0,10,20,28,38,52,len(q)-1),(-34,-30,-4,14,17,10.,11.))
     L3=ligne3(q,h,.7)
     k=np.ones(9)/9
     for i in (1,2):L3[4:-4,i]=np.convolve(L3[:,i],k,'valid')
@@ -1044,10 +1078,10 @@ def cordon(M,a):
         p=adoucir([(r*.80,-l/2),(r*1.05,-l/2),(r*1.12,-l*.36),(r*.98,-l*.27),(r*1.04,-l*.12),(r*1.10,0),(r*1.04,l*.12),(r*.98,l*.27),(r*1.12,l*.36),(r*1.05,l/2),(r*.80,l/2)],3)
         tour('Bague',p,mat,72,c,d,(6.,1/14.))
     bague(247,10.6,17.,M['or_grave']);bague(236.5,9.4,3.6,M['or_fin']);bague(257.5,9.4,3.6,M['or_fin'])
-    bague(148,8.2,7.,M['or_fin'])
+    bague(160,8.2,7.,M['or_fin'])
     # Médaillon.
     zc=9.;cx,cy=plan(151.,357.,zc)
-    c=(cx,-cy,0);ax=(0,0,1);R=27.
+    c=(cx,-cy,0);ax=(0,0,1);R=28.
     tour('MedaillonOr',adoucir([(R*.98,1.),(R,4.),(R*.985,zc+1.5),(R*.93,zc+3.4),(R*.87,zc+2.8),(R*.845,zc+1.2),(R*.825,zc+1.8),(R*.80,zc+1.6),(R*.785,zc-.5)],4),M['or'],120,c,ax)
     tour('MedaillonJade',[(R*.80*u,zc-.6+2.4*(1-u*u)) for u in np.linspace(1,0,16)],M['email'],96,c,ax)
     perles=[]
@@ -1127,10 +1161,10 @@ def pave(mx,centre,dims,mat,biseau=1.,segments=2,conique=None):
 def tex_papier(w=256,h=384):
     """Papier huilé éclairé par la flamme : cœur clair, bords ambrés, fibres."""
     y,x=np.mgrid[0:h,0:w].astype(np.float32);u=(x/w-.5)*2;v=y/h
-    f=np.exp(-((u/.62)**2+((v-.62)/.40)**2));coeur=np.exp(-((u/.24)**2+((v-.64)/.17)**2))
+    f=np.exp(-((u/.90)**2+((v-.58)/.58)**2));coeur=np.exp(-((u/.24)**2+((v-.64)/.17)**2))
     n=fbm(h,w,1.5,3,2.);fi=fbm(h,w,.9,5,10.,None,(.5,3.))
-    e=(.34+1.5*f+3.2*coeur)*(.78+.44*n)*(.92+.16*fi)
-    c=melange(np.array((1.,.36,.085),np.float32),np.array((1.,.74,.36),np.float32),np.clip(f*1.1,0,1)[...,None])
+    e=(.12+.95*f+3.2*coeur)*(.72+.56*n)*(.92+.16*fi)
+    c=melange(np.array((1.,.30,.055),np.float32),np.array((1.,.58,.20),np.float32),np.clip(f*1.05,0,1)[...,None])
     return c*e[...,None]
 
 
@@ -1139,14 +1173,14 @@ def avant_plan(travail,echantillons,pixels):
     import bpy
     s=scene_neuve(CADRE_TABLE,pixels,echantillons)
     eclairer(s,False)
-    k=s.camera.data;k.dof.use_dof=True;k.dof.focus_distance=D-40.;k.dof.aperture_fstop=k.lens*1e-3/(2*26.);k.dof.aperture_blades=8
+    k=s.camera.data;k.dof.use_dof=True;k.dof.focus_distance=D-290.;k.dof.aperture_fstop=k.lens*1e-3/(2*17.);k.dof.aperture_blades=8
     # Plateau de planches.
     a,b,u_=cache(travail,'bois',tex_bois);ia,ib=image('bois',a),image('bois_h',b,False)
     iu=image('bois_u',u_[::4,::4],False)
     k=Noeuds('Bois');co=k.tex(ia);he=k.tex(ib);us=k.tex(iu)
     k.lie(k.mix(k.math('POWER',k.ao(26.,6),1.1),lin(8,4,4),co),'Base Color')
     k.lie(k.borne(k.math('ADD',k.math('MULTIPLY',us,.7),k.math('MULTIPLY',he,.3)),.30,.72,.24,.50),'Roughness')
-    k.p.inputs['Specular IOR Level'].default_value=.5
+    k.p.inputs['Specular IOR Level'].default_value=.34
     k.lie(k.bosse(he,3.4,.75,k.bosse(k.bruit(.012,3.,.5),16.,.55)),'Normal');bois=k.m
     arriere,devant=-1080.,620.
     nx=(-420.,1780.);na=26
@@ -1155,24 +1189,27 @@ def avant_plan(travail,echantillons,pixels):
     P=[];U=[]
     for av,h in prof:
         for x in nx:P.append(salle(x,av,h));U.append(((x-nx[0])/2200.,(av-arriere+ -h*.6)/1700.))
-    maillage('Table',P,quads(len(prof),2),bois,U)
+    table=maillage('Table',P,quads(len(prof),2),bois,U)
+    # La flamme éclaire la table et la tasse ; la cage, elle, se découpe sur le papier lumineux.
+    eclaires=bpy.data.collections.new('Eclaires');eclaires.objects.link(table)
+    bpy.data.objects['Lanterne'].light_linking.receiver_collection=eclaires
     M=dict()
     def cuivre(nom,clair,sombre,rug):
         k=Noeuds(nom,Metallic=1.);n=k.bruit(.05,6.,.62);f=k.bruit(.6,4.)
         c=k.mix(k.borne(n,.36,.64),tuple(v*.45 for v in clair),clair);c=k.mix(k.math('POWER',k.ao(8.),1.4),sombre,c)
         k.lie(c,'Base Color');k.lie(k.borne(k.math('ADD',n,k.math('MULTIPLY',k.math('SUBTRACT',f,.5),.6)),.3,.7,rug[1],rug[0]),'Roughness')
         k.lie(k.bosse(f,.6,.35),'Normal');return k.m
-    M['cuivre']=cuivre('Cuivre',(.86,.43,.20),(.05,.018,.008),(.24,.50));M['laiton']=cuivre('Laiton',(1.,.68,.34),(.08,.035,.012),(.20,.42))
+    M['cuivre']=cuivre('Cuivre',(.52,.25,.115),(.05,.018,.008),(.24,.50));M['sombre']=cuivre('Bronze',(.17,.080,.038),(.02,.008,.004),(.30,.55));M['laiton']=cuivre('Laiton',(1.,.68,.34),(.08,.035,.012),(.20,.42))
     # Lanterne.
     mx=repere_salle(LANTERNE[0],LANTERNE[1],math.radians(24.));B=lambda c,d,m='cuivre',e=1.2,co=None:pave(mx,c,d,M[m],e,2,co)
     B((0,0,4),(90,90,8));B((0,0,11),(80,80,7),'laiton');B((0,0,16),(74,74,5))
     for sx in (-1,1):
         for sy in (-1,1):
-            B((sx*33,sy*33,84),(6.4,6.4,134),'cuivre',1.4)
+            B((sx*33,sy*33,84),(6.4,6.4,134),'sombre',1.4)
             for h in (24,144):B((sx*33,sy*33,h),(9,9,6),'laiton',1.6)
             p=mx@__import__('mathutils').Vector((sx*41,sy*41,-1.));tour('Pied',adoucir([(5,0),(6,2),(4,5),(5,8)],3),M['laiton'],24,p,HAUT)
     for sx,sy in ((1,0),(-1,0),(0,1),(0,-1)):
-        L=lambda t,h,lt,lh,e=1.8,m='cuivre':B((sx*32+(0 if sx else t),sy*32+(0 if sy else t),h),((e if sx else lt),(e if sy else lt),lh),m,.5)
+        L=lambda t,h,lt,lh,e=1.8,m='sombre':B((sx*32+(0 if sx else t),sy*32+(0 if sy else t),h),((e if sx else lt),(e if sy else lt),lh),m,.5)
         L(0,27,62,4.);L(0,141,62,4.);L(0,120,60,2.2);L(0,46,60,2.2)
         for t in (-16,16):L(t,84,2.2,114)
         for t in (-24,-8,8,24):L(t,130.5,2.,19,1.6)
@@ -1195,8 +1232,8 @@ def avant_plan(travail,echantillons,pixels):
     fils('Anse',[(ce+np.outer(np.cos(an)*13.5*.94,(1,0,0))+np.outer(np.cos(an)*13.5*.34,AVANT)+np.outer(np.sin(an)*13.5,HAUT),1.9)],M['laiton'],5)
     # Papier lumineux : quatre panneaux qui n'arrêtent pas la lumière de la flamme.
     pi=cache(travail,'papier',tex_papier)[0]
-    im=image('papier',pi,False);k=Noeuds('Papier',Roughness=.8);k.p.inputs['Base Color'].default_value=(.35,.20,.09,1.)
-    k.lie(k.tex(im,etendre='EXTEND'),'Emission Color');k.p.inputs['Emission Strength'].default_value=1.25
+    im=image('papier',pi,False);k=Noeuds('Papier',Roughness=.8);k.p.inputs['Base Color'].default_value=(.10,.05,.02,1.)
+    k.lie(k.tex(im,etendre='EXTEND'),'Emission Color');k.p.inputs['Emission Strength'].default_value=2.1
     for sx,sy in ((1,0),(-1,0),(0,1),(0,-1)):
         q=[(sx*30+(0 if sx else t),sy*30+(0 if sy else t),h) for h in (22,146) for t in (-31,31)]
         o=maillage('PanneauPapier',np.array([tuple(mx@__import__('mathutils').Vector(p)) for p in q]),[(0,1,3,2)],k.m,[(0,0),(1,0),(0,1),(1,1)],lisse_=False)
@@ -1205,13 +1242,15 @@ def avant_plan(travail,echantillons,pixels):
     k=Noeuds('Plateau',Roughness=.30);n=k.bruit(.03,5.)
     k.lie(k.mix(n,lin(40,15,11),lin(92,42,28)),'Base Color');k.p.inputs['Coat Weight'].default_value=.5;k.lie(k.bosse(k.bruit(.4,4.),.5,.3),'Normal')
     cp=salle(salle_x(84.,440.),440.,0)
-    tour('PlateauRond',adoucir([(0.1,4),(100,4),(118,4.4),(124,6),(127,13),(130,15.5),(133.5,14),(134,8),(128,2),(122,0)],3),k.m,160,cp,HAUT)
-    tour('PlateauFilet',[(130.2+1.5*math.cos(t),15.+1.4*math.sin(t)) for t in np.linspace(0,math.pi,8)],M['laiton'],160,cp,HAUT)
+    pl=tour('PlateauRond',adoucir([(0.1,4),(100,4),(118,4.4),(124,6),(127,13),(130,15.5),(133.5,14),(134,8),(128,2),(122,0)],3),k.m,160,cp,HAUT)
+    eclaires.objects.link(pl)
+    pf=tour('PlateauFilet',[(130.2+1.5*math.cos(t),15.+1.4*math.sin(t)) for t in np.linspace(0,math.pi,8)],M['laiton'],160,cp,HAUT)
+    eclaires.objects.link(pf)
     def ceramique():
         k=Noeuds('Celadon',Roughness=.16);k.p.inputs['Coat Weight'].default_value=.8;k.p.inputs['Coat Roughness'].default_value=.05
         g=k.n('NewGeometry').outputs['Position']
         n=k.bruit(.035,6.,.6);m_=k.bruit(.22,5.,.65)
-        c=k.mix(k.borne(n,.34,.66),lin(24,66,70),lin(92,148,138));c=k.mix(k.borne(m_,.56,.74,0.,.65),c,lin(38,46,40))
+        c=k.mix(k.borne(n,.34,.66),lin(26,76,80),lin(108,166,154));c=k.mix(k.borne(m_,.56,.74,0.,.65),c,lin(38,46,40))
         h=k.attribut('levre');c=k.mix(h,c,lin(112,72,42))
         v=k.n('TexVoronoi',{'Vector':g,'Scale':.13},feature='DISTANCE_TO_EDGE').outputs[0]
         c=k.mix(k.borne(v,0.,.035,.45,0.),c,lin(20,34,34))
@@ -1220,7 +1259,7 @@ def avant_plan(travail,echantillons,pixels):
     def tasse(x,av,r,hz):
         c=salle(x,av,hz);q=r/36.
         p=adoucir([(17,0),(19.5,.5),(20,4.5),(23,7),(31,17),(35,31),(35.6,46),(36.4,53),(35.6,55),(33.6,54),(32.4,46),(31,30),(24,13),(10,8),(.1,7.5)],3)*q
-        o=tour('Tasse',p,cer,120,c,HAUT)
+        o=tour('Tasse',p,cer,120,c,HAUT);eclaires.objects.link(o)
         lv=np.repeat(np.exp(-((p[:,1]-54.*q)/(2.2*q))**2)*.95+np.exp(-((p[:,1])/(3.*q))**2)*.8*(p[:,0]>12*q),120)
         o.data.attributes.new('levre','FLOAT','POINT').data.foreach_set('value',lv.astype(np.float32))
         k=Noeuds('The',Roughness=.05);k.p.inputs['Base Color'].default_value=(*lin(74,38,12),1.)
@@ -1229,10 +1268,10 @@ def avant_plan(travail,echantillons,pixels):
     # Reflets de la taverne sur le bois : une carte lumineuse que seule la table voit.
     W,H=1024,256;y,x=np.mgrid[0:H,0:W].astype(np.float32);x/=W;y=1-y/H
     c=np.zeros((H,W,3),np.float32)+np.array((.030,.018,.014),np.float32)
-    for px,py,sx,sy,co,f in ((.12,.45,.030,.30,(1.,.45,.14),2.6),(.27,.55,.020,.22,(1.,.5,.18),2.0),(.36,.50,.030,.30,(.35,.50,1.),.42),(.47,.60,.022,.25,(1.,.5,.2),1.5),(.60,.45,.020,.22,(1.,.48,.17),2.0),(.71,.50,.030,.30,(.35,.50,1.),.42),(.79,.60,.022,.22,(1.,.5,.18),2.2),(.90,.45,.026,.26,(1.,.46,.15),2.0),(.97,.5,.03,.3,(.4,.55,1.),.5)):
+    for px,py,sx,sy,co,f in ((.12,.45,.030,.30,(1.,.45,.14),2.6),(.27,.55,.020,.22,(1.,.5,.18),2.0),(.36,.50,.045,.30,(.35,.50,1.),.16),(.47,.60,.022,.25,(1.,.5,.2),1.5),(.60,.45,.020,.22,(1.,.48,.17),2.0),(.71,.50,.045,.30,(.35,.50,1.),.16),(.79,.60,.022,.22,(1.,.5,.18),2.2),(.90,.45,.026,.26,(1.,.46,.15),2.0),(.97,.5,.03,.3,(.4,.55,1.),.3)):
         c+=np.exp(-((x-px)/sx)**2-((y-py)/sy)**2)[...,None]*np.array(co,np.float32)*f
     k=Noeuds('Reflets');k.p.inputs['Base Color'].default_value=(0,0,0,1);k.p.inputs['Specular IOR Level'].default_value=0
-    k.lie(k.tex(image('reflets',c,False),etendre='EXTEND'),'Emission Color');k.p.inputs['Emission Strength'].default_value=1.6
+    k.lie(k.tex(image('reflets',c,False),etendre='EXTEND'),'Emission Color');k.p.inputs['Emission Strength'].default_value=1.15
     o=maillage('Reflets',[salle(-500,-1500,0),salle(2000,-1500,0),salle(2000,-1500,520),salle(-500,-1500,520)],[(0,1,2,3)],k.m,[(0,0),(1,0),(1,1),(0,1)],lisse_=False)
     o.visible_camera=False;o.visible_diffuse=False;o.visible_shadow=False
     return s
@@ -1249,7 +1288,7 @@ def taverne(travail,echantillons,pixels):
     c.data.shift_y=(HZ-432.)/1536.
     ici=lambda x,y,p:((x-768)*p/F,p,1.65-(y-HZ)*p/F)
     m=bpy.data.worlds.new('Nuit');s.world=m;m.use_nodes=True
-    m.node_tree.nodes['Background'].inputs[0].default_value=(.050,.040,.050,1.);m.node_tree.nodes['Background'].inputs[1].default_value=1.
+    m.node_tree.nodes['Background'].inputs[0].default_value=(.042,.040,.062,1.);m.node_tree.nodes['Background'].inputs[1].default_value=1.
     def bois(nom,a,b,e=3.):
         k=Noeuds(nom,Roughness=.5);g=k.n('NewGeometry').outputs['Position']
         mp=k.n('Mapping',{'Vector':g,'Scale':(6.,6.,.8)});n=k.n('TexNoise',{'Vector':mp.outputs[0],'Scale':e,'Detail':5.}).outputs[0]
@@ -1268,25 +1307,25 @@ def taverne(travail,echantillons,pixels):
     cie=melange(cie,np.array((.50,.33,.38),np.float32),(np.exp(-((v-.66)/.10)**2)*.7)[...,None])*(.75+.5*fbm(H,W,1.9,5,1.))[...,None]
     toits=[[(cx-l,512),(cx-l,512*h),(cx-l*1.45,512*h),(cx-l*.7,512*(h-.05)),(cx,512*(h-.11)),(cx+l*.7,512*(h-.05)),(cx+l*1.45,512*h),(cx+l,512*h),(cx+l,512)] for cx,l,h in ((60,46,.80),(168,60,.72),(290,44,.83),(392,70,.74),(500,40,.80))]
     cie=melange(cie,np.array((.022,.030,.075),np.float32),(aplats(toits,(W,H),1.)*.9)[...,None])
-    k=Noeuds('Crepuscule');k.p.inputs['Base Color'].default_value=(0,0,0,1);k.lie(k.tex(image('crepuscule',cie,False),etendre='EXTEND'),'Emission Color');k.p.inputs['Emission Strength'].default_value=1.05;ciel=k.m
-    for x,l in ((-8.9,1.7),(-5.0,1.5),(5.2,1.5),(9.2,1.7)):
-        maillage('Fenetre',[(x-l/2,16.4,1.1),(x+l/2,16.4,1.1),(x+l/2,16.4,4.5),(x-l/2,16.4,4.5)],[(0,1,2,3)],ciel,[(0,0),(1,0),(1,1),(0,1)],lisse_=False)
-        for i in range(5):B((x-l/2+l*i/4,16.3,2.8),(.07,.09,3.5),char)
-        for h in (1.1,1.7,2.4,3.1,3.8,4.5):B((x,16.3,h),(l+.1,.09,.07),char)
+    k=Noeuds('Crepuscule');k.p.inputs['Base Color'].default_value=(0,0,0,1);k.lie(k.tex(image('crepuscule',cie,False),etendre='EXTEND'),'Emission Color');k.p.inputs['Emission Strength'].default_value=1.2;ciel=k.m
+    for x,l in ((-8.7,1.9),(-4.7,1.9),(4.9,1.9),(9.1,1.9)):
+        maillage('Fenetre',[(x-l/2,16.4,1.1),(x+l/2,16.4,1.1),(x+l/2,16.4,5.7),(x-l/2,16.4,5.7)],[(0,1,2,3)],ciel,[(0,0),(1,0),(1,1),(0,1)],lisse_=False)
+        for i in range(5):B((x-l/2+l*i/4,16.3,3.4),(.07,.09,4.7),char)
+        for h in (1.1,1.8,2.6,3.4,4.2,5.0,5.7):B((x,16.3,h),(l+.1,.09,.07),char)
         l_=bpy.data.lights.new('Froid','AREA');l_.size=1.8;l_.energy=70;l_.color=(.35,.52,1.);o=bpy.data.objects.new('Froid',l_);o.location=(x,16.1,2.8);o.rotation_euler=(math.radians(90),0,0);o.visible_camera=False;s.collection.objects.link(o)
     # Grande fenêtre ronde au centre.
-    an=np.linspace(0,2*math.pi,73)[:-1];R_=1.75;P=np.stack([R_*np.cos(an),0*an+16.4,2.9+R_*np.sin(an)],-1)
-    maillage('Lune',np.concatenate([P,[(0,16.4,2.9)]]),[(i,(i+1)%72,72) for i in range(72)],ciel,np.concatenate([np.stack([.5+.5*np.cos(an),.5+.5*np.sin(an)],-1),[(.5,.5)]]),lisse_=False)
+    an=np.linspace(0,2*math.pi,73)[:-1];R_=2.0;P=np.stack([R_*np.cos(an),0*an+16.4,3.65+R_*np.sin(an)],-1)
+    maillage('Lune',np.concatenate([P,[(0,16.4,3.65)]]),[(i,(i+1)%72,72) for i in range(72)],ciel,np.concatenate([np.stack([.5+.5*np.cos(an),.5+.5*np.sin(an)],-1),[(.5,.5)]]),lisse_=False)
     fils('LuneCadre',[(np.concatenate([P,P[:1]])-np.array((0,.12,0)),.12)],char,4)
     for d in (-1.2,-.6,0,.6,1.2):
-        g=math.sqrt(R_**2-d*d);B((d,16.3,2.9),(.06,.07,2*g),char);B((0,16.3,2.9+d),(2*g,.07,.06),char)
+        g=math.sqrt(R_**2-d*d);B((d,16.3,3.65),(.06,.07,2*g),char);B((0,16.3,3.65+d),(2*g,.07,.06),char)
     # Charpente : poteaux, arcs de coque de navire, pannes.
     def arc(p,q,fl,e):
         t=np.linspace(0,1,40);p,q=np.array(p),np.array(q)
         L=p+(q-p)*t[:,None]+np.array((0,0,1.))*(fl*np.sin(t*math.pi/2)**1.4*(1-t*0))[:,None]*0
         L[:,2]=p[2]+(q[2]-p[2])*np.sin(t*math.pi/2)**.8;L[:,0]=p[0]+(q[0]-p[0])*(1-np.cos(t*math.pi/2))**.9
         fils('Arc',[(L,e)],char,3)
-    for prof,xs,z0,z1,e in ((5.6,(-3.05,3.2),2.0,4.6,.15),(9.,(-5.6,-2.1,2.3,5.8),2.3,4.5,.17),(13.,(-7.4,-3.3,3.4,7.6),2.5,5.2,.19)):
+    for prof,xs,z0,z1,e in ((5.6,(-2.50,2.62),2.0,4.6,.15),(9.,(-6.2,-2.1,2.3,6.3),2.3,4.5,.17),(13.,(-7.4,-3.3,3.4,7.6),2.5,5.2,.19)):
         for x in xs:
             B((x,prof,2.9),(e*2.1,e*2.1,5.8),char,.04)
             for h in (.5,z0-.15):B((x,prof,h),(e*2.7,e*2.7,.16),char,.04)
@@ -1307,7 +1346,7 @@ def taverne(travail,echantillons,pixels):
     alea=random.Random(3)
     chaud=(1.,.50,.17)
     def flamme(p,r,f,en):
-        fils('Flamme',[(np.array([(p[0],p[1],p[2]-r),(p[0],p[1],p[2]),(p[0],p[1],p[2]+r)]),(r*.8,r,r*.5))],emis('F%d'%alea.randrange(10**6),(1.,.62,.26),f),3)
+        fils('Flamme',[(np.array([(p[0],p[1],p[2]-r),(p[0],p[1],p[2]),(p[0],p[1],p[2]+r)]),(r*.8,r,r*.5))],emis('F%d'%alea.randrange(10**6),(1.,.56,.22),f*.6),3)
         l=bpy.data.lights.new('L','POINT');l.energy=en;l.color=chaud;l.shadow_soft_size=.08;o=bpy.data.objects.new('L',l);o.location=(p[0],p[1]-.12,p[2]);o.visible_camera=False;s.collection.objects.link(o)
     for x,y in ((-4.7,8.2),(4.9,8.4),(-7.6,11.6),(7.4,11.2),(-1.6,12.),(2.6,10.6)):
         B((x,y,.78),(1.7,.95,.08),char);B((x,y,.4),(.25,.25,.76),char)
@@ -1319,7 +1358,7 @@ def taverne(travail,echantillons,pixels):
             B((x if abs(x)>4 else x,16.1,h),(1.5,.35,.05),char)
             for k in range(8):tour('Flacon',[(.05,0),(.07,.12),(.03,.2),(.03,.27)],cer_simple(alea),12,(x-.65+k*.18,15.95,h+.02),(0,0,1))
     # Lanternes suspendues, placées par la maquette.
-    papier=emis('PapierLoin',(1.,.52,.17),6.)
+    papier=emis('PapierLoin',(1.,.43,.125),2.7)
     for x,y,p,t in ((60,196,6.0,1.),(1500,206,6.2,1.),(300,96,9.2,1.),(452,64,12.4,1.),(618,112,14.5,1.),(770,58,11.,1.),(906,96,13.2,1.),(1072,120,15.,1.),(1196,62,11.2,1.),(1330,108,9.4,1.),(196,250,14.,1.),(1404,262,14.4,1.),(556,300,15.,.9),(1000,310,15.,.9)):
         X,Y,Z=ici(x,y,p)
         B((X,Y,Z),(.24*t,.24*t,.34*t),papier,.03);B((X,Y,Z+.20*t),(.32*t,.32*t,.05),char);B((X,Y,Z-.19*t),(.30*t,.30*t,.04),char)
@@ -1328,8 +1367,8 @@ def taverne(travail,echantillons,pixels):
         B((X,Y,Z+1.6),(.015,.015,2.8),char,0)
         l=bpy.data.lights.new('L','POINT');l.energy=62;l.color=chaud;l.shadow_soft_size=.2;o=bpy.data.objects.new('L',l);o.location=(X,Y-.35,Z);o.visible_camera=False;s.collection.objects.link(o)
     # Érable rouge en pot, tache de couleur à droite, et tenture jade à gauche.
-    feu=Noeuds('Erable',Roughness=.6);feu.p.inputs['Base Color'].default_value=(*lin(190,38,42),1.);feu.p.inputs['Emission Color'].default_value=(*lin(150,24,30),1.);feu.p.inputs['Emission Strength'].default_value=.18
-    X,Y,Z=ici(1452,350,10.4);pts=[]
+    feu=Noeuds('Erable',Roughness=.6);feu.p.inputs['Base Color'].default_value=(*lin(140,30,36),1.);feu.p.inputs['Emission Color'].default_value=(*lin(150,24,30),1.);feu.p.inputs['Emission Strength'].default_value=.07
+    X,Y,Z=ici(1486,352,10.4);pts=[]
     for i in range(420):
         a,b,r=alea.uniform(0,6.28),alea.uniform(-1,1),alea.random()**.4
         pts.append((np.array([(X+r*.95*math.cos(a)*math.sqrt(1-b*b),Y+r*.7*math.sin(a),Z+r*.62*b+d) for d in (-.035,0,.035)]),(.02,.06,.02)))
@@ -1337,9 +1376,10 @@ def taverne(travail,echantillons,pixels):
     # Lampes hors champ, qui dessinent les poteaux du premier plan.
     for x,y,z_,en in ((-1.2,3.4,2.6,55),(1.4,3.6,2.6,55),(-4.4,4.6,2.2,30),(4.6,4.8,2.2,30)):
         l=bpy.data.lights.new('L','POINT');l.energy=en;l.color=(1.,.56,.26);l.shadow_soft_size=.3;o=bpy.data.objects.new('L',l);o.location=(x,y,z_);o.visible_camera=False;s.collection.objects.link(o)
-    tis=Noeuds('Tenture',Roughness=.7);tis.p.inputs['Base Color'].default_value=(*lin(24,92,98),1.)
-    X,Y,Z=ici(214,300,12.);B((X,Y,Z),(.9,.05,2.2),tis.m,0)
-    X,Y,Z=ici(1290,290,12.);B((X,Y,Z),(.9,.05,2.2),tis.m,0)
+    tis=Noeuds('Tenture',Roughness=.7);tis.p.inputs['Base Color'].default_value=(*lin(16,78,110),1.)
+    bord=Noeuds('Galon',Roughness=.4,Metallic=.8);bord.p.inputs['Base Color'].default_value=(*lin(214,160,84),1.)
+    for x in (300,1262):
+        X,Y,Z=ici(x,292,12.);B((X,Y,Z),(.84,.04,2.1),tis.m,0);B((X,Y+.03,Z),(.98,.03,2.24),bord.m,0)
     return s
 
 
@@ -1370,6 +1410,7 @@ def principal():
     q.add_argument('--echantillons',type=int,default=160)
     q.add_argument('--etapes',default='livre,ombre,avant,fond,composer')
     q.add_argument('--fils',type=int,default=3)
+    q.add_argument('--bandes',type=int,default=1,help='découpe les grands rendus en bandes, que l\'on peut reprendre')
     q.add_argument('--cible',default='',help='image de référence, pour la comparaison côte à côte')
     q.add_argument('--detail',default='',help='x,y,l,h;… : ne rend que ces cadres de la maquette, pour un essai')
     o=q.parse_args()
@@ -1384,7 +1425,8 @@ def principal():
         for i,d in enumerate(o.detail.split(';')):
             if d:
                 c=tuple(float(v) for v in d.split(','));cadrer(s,c,int(round(4096*c[2]/CADRE_LIVRE[2]*o.echelle)))
-            rendre(s,t/('detail%d.exr'%i if d else 'livre.exr'))
+                rendre(s,t/('detail%d.exr'%i))
+            else:rendre_bandes(s,CADRE_LIVRE,int(round(4096*o.echelle)),t/'livre.exr',o.bandes)
             if d:enregistrer(developper(lire(t/('detail%d.exr'%i))),t/('detail%d.png'%i),(70,70,74))
     if 'ombre' in et:
         import bpy
@@ -1396,7 +1438,7 @@ def principal():
     if 'fond' in et:
         s=taverne(t,max(32,o.echantillons//2),int(round(1536*min(1.,o.echelle*1.5))));s.render.threads=o.fils;rendre(s,t/'fond.exr')
     if 'avant' in et:
-        s=avant_plan(t,o.echantillons,int(round(3840*o.echelle)));s.render.threads=o.fils;rendre(s,t/'avant.exr')
+        s=avant_plan(t,o.echantillons,int(round(3840*o.echelle)));s.render.threads=o.fils;rendre_bandes(s,CADRE_TABLE,int(round(3840*o.echelle)),t/'avant.exr',o.bandes)
     if 'composer' in et:
         d=Path(o.sortie or t);d.mkdir(parents=True,exist_ok=True)
         if (t/'livre.exr').exists() and (t/'ombre.exr').exists():composer_livre(t,d)
@@ -1450,7 +1492,7 @@ def composer_livre(t,sortie,w=4096):
     S=np.clip(taille(flou(S,.5*eo),w0,h,Image.BICUBIC),0,1)
     y,x=np.mgrid[0:h,0:w0].astype(np.float32)/e
     S=1-(1-S)**1.25
-    S=S*lisse(CADRE_LIVRE[3]-y,.3,9.)*lisse(y,.5,26.)*lisse(x,.5,22.)*lisse(CADRE_LIVRE[2]-x,.3,5.)
+    S=S*lisse(CADRE_LIVRE[3]-y,.3,9.)*lisse(y,.5,26.)*lisse(x,.5,22.)*lisse(CADRE_LIVRE[2]-x,.3,13.)
     f=np.zeros((h,w0,4),np.float32)
     poser(f,np.broadcast_to(np.array((7,4,5),np.float32)/255.,(h,w0,3)),np.clip(S,0,.93))
     poser(f,L[...,:3],L[...,3]);dilater(f)
@@ -1462,16 +1504,28 @@ def composer_table(t,sortie):
     """Taverne floue, table et lanterne au premier plan, halo de la flamme."""
     from composer import flou
     A=lire(t/'avant.exr');h,w=A.shape[:2];e=w/1536.
+    # Le débruitage laisse trop de couleur là où l'objet couvre à peine le pixel : liseré orangé.
+    # Sur ces bords, la couleur est celle de la matière pleine voisine, à hauteur de l'alpha.
+    a=np.clip(A[...,3],0,1);plein=(a>.98).astype(np.float32);k=flou(plein,1.4)
+    q=np.stack([flou(A[...,i]*plein,1.4) for i in range(3)],-1)/np.maximum(k,1e-4)[...,None]
+    bord=((a<=.98)&(k>5e-4))[...,None];A[...,:3]=np.where(bord,np.minimum(q*a[...,None],A[...,:3]),A[...,:3])
+    # L'arête arrière de la table fond dans le flou de la salle ; la lanterne reste nette et hors du calcul.
+    y,x=np.mgrid[0:h,0:w].astype(np.float32)/e
+    seule=((x>101.)|((y>621.5)&(x>90.))|((y>631.)&(x>84.2))).astype(np.float32);k=np.maximum(flou(seule,2.6*e),1e-3)
+    q=np.stack([flou(A[...,i]*seule,2.6*e)/k for i in range(4)],-1)
+    haut=np.where(x>101.,lisse(y,612.,628.),np.where(x>90.,lisse(y,621.5,628.),lisse(y,631.,633.)))
+    m=(haut*(1-lisse(y,644.,690.))*lisse(x,84.2,85.5))[...,None];A=A*(1-m)+q*m
     F=lire(t/'fond.exr')[...,:3];ef=F.shape[1]/1536.
-    F=bokeh(np.minimum(F,30.),RAYON_BOKEH*ef)
+    F=bokeh(np.minimum(F,30.),RAYON_BOKEH*ef)*.72
     F=np.maximum(taille(F,w,h,Image.BICUBIC),0)
     a=np.clip(A[...,3:4],0,1);c=A[...,:3]+F*(1-a)
     # Halo : la lumière des papiers et des lanternes déborde dans l'air chaud.
     p=np.maximum(taille(c,w//4,h//4,Image.BOX)-.55,0);p=np.minimum(p,6.)
-    halo=sum(np.stack([flou(p[...,i],r*e/4) for i in range(3)],-1)*k for r,k in ((7.,.10),(26.,.09),(80.,.07)))
+    halo=sum(np.stack([flou(p[...,i],r*e/4) for i in range(3)],-1)*k for r,k in ((7.,.10),(26.,.07),(80.,.05)))
     c=c+np.maximum(taille(halo,w,h,Image.BICUBIC),0)
     y,x=np.mgrid[0:h,0:w].astype(np.float32);x=x/w-.5;y=y/h-.5
     c=c*(1-.42*lisse(np.hypot(x*1.05,y*1.25),.38,.86))[...,None]
+    c=c+np.array((.0030,.0024,.0052),np.float32)         # ombres légèrement violettes, comme un soir de port
     im=developper(np.concatenate([c,np.ones((h,w,1),np.float32)],-1),EXPO_TABLE)[...,:3]
     im=relever(im,None,10*e,.12,.25)
     # Grain d'une fraction de niveau : pas de bandes dans les dégradés sombres.
