@@ -6,7 +6,7 @@ from dataclasses import replace
 import numpy as np
 
 from .formes import AO, MATIERES, MOUSSE, Maille, unit
-from .usure import marque
+from .usure import classes, feuillage, marque
 
 
 def _sphere(n, graine):
@@ -22,8 +22,8 @@ def occlusion(m: Maille, rayons=72, portee=0.7, sol=0.0, graine=0) -> np.ndarray
     """Part du ciel que chaque sommet voit, de 0 à 1. `sol` : hauteur du sol, ou None pour un objet pendu."""
     from embreex.mesh_construction import TriangleMesh
     from embreex.rtcore_scene import EmbreeScene
-    opaque = m.t[_pleins(m)]
-    v, t = m.v, opaque
+    plante = feuillage(m)
+    v, t = m.v, m.t[_pleins(m) | plante]
     if sol is not None:
         c, g = 0.5 * (v.min(0) + v.max(0)), 4 + np.ptp(v, axis=0).max()
         q = np.array([(c[0] - g, c[1] - g, sol), (c[0] + g, c[1] - g, sol), (c[0] + g, c[1] + g, sol), (c[0] - g, c[1] + g, sol)])
@@ -32,7 +32,18 @@ def occlusion(m: Maille, rayons=72, portee=0.7, sol=0.0, graine=0) -> np.ndarray
     sc = EmbreeScene()
     _garde = TriangleMesh(sc, v.astype(np.float32), t.astype(np.int32))
     d = _sphere(rayons, graine)
-    n = m.n
+    def cote(ou, n):
+        return _voile(sc, m.v[ou], n, d, portee)
+    r = cote(slice(None), m.n)
+    if plante.any():                                          # une feuille se voit des deux côtés, et laisse filer un peu de jour
+        k = np.unique(m.t[plante])
+        r[k] = 0.72 * 0.5 * (r[k] + cote(k, -m.n[k]))
+    return np.clip(1 - r, 0, 1)
+
+
+def _voile(sc, v, n, d, portee):
+    """Part du ciel cachée à chaque point : ce qui est tout près compte plus que ce qui est au bout de la portée."""
+    rayons = len(d)
     a = np.where(np.abs(n[:, 2:]) < 0.9, [[0.0, 0, 1]], [[1.0, 0, 0]])
     x = unit(np.cross(a, n))
     y = np.cross(n, x)
@@ -41,18 +52,18 @@ def occlusion(m: Maille, rayons=72, portee=0.7, sol=0.0, graine=0) -> np.ndarray
     for i in range(0, rayons, lot):
         e = d[i:i + lot]
         D = (e[:, None, :1] * x + e[:, None, 1:2] * y + e[:, None, 2:] * n).reshape(-1, 3).astype(np.float32)
-        O = np.tile(m.v + 0.0025 * n, (len(e), 1)).astype(np.float32)
+        O = np.tile(v + 0.0025 * n, (len(e), 1)).astype(np.float32)
         q = sc.run(np.ascontiguousarray(O), np.ascontiguousarray(D), np.full(len(O), portee, np.float32), output=True)
         f = np.where(q["primID"] >= 0, 1 - np.clip(q["tfar"] / portee, 0, 1) ** 0.7, 0.0)
         r += f.reshape(len(e), -1).sum(0)
-    return np.clip(1 - r / rayons, 0, 1)
+    return r / rayons
 
 
 def _pleins(m: Maille):
     """Un filet, une feuille ou une algue laissent passer la lumière : ils ne font pas d'ombre franche."""
     from .matieres import planches
     vif = m.m == MATIERES.index("Vivant")
-    vif |= luit(m)
+    vif |= luit(m) | feuillage(m)
     e = m.m == MATIERES.index("Etoffe")
     if not e.any():
         return ~vif
@@ -103,4 +114,6 @@ def cuit(m: Maille, humide=0.0, sol=0.0, rayons=72, portee=0.7, graine=0) -> Mai
     m = replace(m, c=c)
     c = c.copy()
     c[:, MOUSSE] = np.maximum(c[:, MOUSSE], mousse(m, humide, graine))
+    terre = (m.m == MATIERES.index("Jardin")) & (classes(m) < 0)
+    c[np.unique(m.t[terre]), MOUSSE] = 0.0                    # ni une feuille, ni la terre, ni la mousse elle-même
     return replace(m, c=c)

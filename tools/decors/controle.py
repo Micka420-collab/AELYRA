@@ -4,6 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 from .formes import MATIERES, VENT, Maille
+from .usure import feuillage
 
 
 def sain(m: Maille) -> list[str]:
@@ -61,7 +62,7 @@ def decroches(m: Maille, jeu=0.004, permis=0.05, graine=1) -> list[tuple]:
     w = np.concatenate([np.einsum("ij,ij->i", b, m.c[m.t[k], VENT]), m.c[m.t, VENT].ravel()])
     p = np.concatenate([m.p[k], np.repeat(m.p, 3)])
     vif = np.zeros(int(m.p.max()) + 1, bool)
-    vif[m.p[m.m == MATIERES.index("Vivant")]] = True
+    vif[m.p[(m.m == MATIERES.index("Vivant")) | feuillage(m)]] = True
     a = cKDTree(x)
     pire = {}
     for i, j in _voisins(a, w, jeu):

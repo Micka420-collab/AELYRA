@@ -54,7 +54,7 @@ def caisse_nue(A, L, P, H, couvercle=True, sorte="brut", lames=3, poignees=True,
 
 @objet("caisse_quai", "Caisse de quai", "stockage", "Marchandise en transit ; se grimpe, se pousse, cache un passage.",
        ("patins et poignées de corde : on la porte à deux", "équerres de cuivre seulement devant, côté regard des douaniers", "une planche refaite et recollée à la sève"),
-       ("planches horizontales et montants dehors, gardée", "croix de Saint-André, écartée : vue dans trop de jeux"), ("large", "haute", "indigo", "ouverte", "pas_touche"), 5000, 0.18,
+       ("planches horizontales et montants dehors, gardée", "croix de Saint-André, écartée : vue dans trop de jeux"), ("large", "haute", "indigo", "ouverte", "pas_touche"), 33000, 0.18,
        recit="chapitre 2 : une caisse « pas touche », deux écritures d'enfants")
 def caisse(A, v):
     L, P, H = {"large": (0.78, 0.54, 0.46), "haute": (0.56, 0.52, 0.70), "indigo": (0.66, 0.50, 0.42), "ouverte": (0.74, 0.52, 0.42), "pas_touche": (0.50, 0.38, 0.32)}[v]
@@ -78,7 +78,7 @@ def caisse(A, v):
 
 @objet("casier_crabes", "Casier à crabes", "stockage", "Matériel de pêche ; s'empile au bord des pontons.",
        ("trois arceaux en côtes", "entrée en entonnoir, côté terre", "plombs en écailles de cuivre, comptés par paires"),
-       ("demi-rond à trois arceaux, gardée", "cage carrée, écartée : silhouette de prison"), ("pose", "pile"), 9800, 0.35)
+       ("demi-rond à trois arceaux, gardée", "cage carrée, écartée : silhouette de prison"), ("pose", "pile"), 12000, 0.35)
 def casier(A, v):
     def un():
         L, P, H = 0.74, 0.50, 0.37
@@ -120,7 +120,7 @@ def casier(A, v):
 
 @objet("jarre", "Jarre vernissée", "stockage", "Eau douce, huile ou saumure ; se casse, donc se recolle.",
        ("émail versé en deux fois, qui s'arrête avant le pied", "cassée puis recollée à la sève : la couture luit", "couvercle en écaille de mue"),
-       ("galbe haut à épaule, gardée", "amphore à pointe, écartée : elle ne tient pas sur un sol qui marche"), ("bleue", "recollee", "terre", "bassine"), 4100, 0.12)
+       ("galbe haut à épaule, gardée", "amphore à pointe, écartée : elle ne tient pas sur un sol qui marche"), ("bleue", "recollee", "terre", "bassine"), 5100, 0.12)
 def jarre(A, v):
     r, z = [], {"bleue": "Terre:vernis_bleu", "recollee": "Terre:vernis_vert", "terre": "Terre:terre_cuite", "bassine": "Terre:vernis_vert"}[v]
     if v == "bassine":
@@ -186,7 +186,7 @@ def etiquette_nouee(A, o, n, l=0.080, penche=0.0):
 
 @objet("sac_sel", "Sac de sel", "stockage", "Sel de quai, grain ou sable ; amortit, bloque une porte, s'empile.",
        ("jute raidi par le sel, plissé sous la ficelle", "deux oreilles cousues : on le porte à deux", "raccommodé avec un bout de voile"),
-       ("sac lié, sac entamé avec sa pelle, sac vide plié, gardés", "tonnelet, écartée : trop proche des tonneaux du quai"), ("debout", "couche", "pile", "entame", "vide"), 7800, 0.10)
+       ("sac lié, sac entamé avec sa pelle, sac vide plié, gardés", "tonnelet, écartée : trop proche des tonneaux du quai"), ("debout", "couche", "pile", "entame", "vide"), 13000, 0.10)
 def sac(A, v):
     g = int(A.r.integers(1 << 30))
     if v == "debout":
@@ -339,8 +339,9 @@ def panier(A, v):
 
 @objet("cargaison_bachee", "Cargaison sous bâche", "stockage", "Gros volume du quai : couvert, contournable, on y grimpe.",
        ("bâche indigo raccommodée d'un lé ivoire", "cordes croisées, jamais au milieu", "un coin relevé laisse voir la caisse et ce qu'on n'a pas déclaré"),
-       ("bâche tombée sur caisses, gardée", "filet de cargaison, gardée pour la potence"), ("a",), 11500, 0.10)
+       ("bâche tombée sur caisses, gardée", "filet de cargaison, gardée pour la potence"), ("a",), 41000, 0.10)
 def cargaison(A, v):
+    A.finesse = 0.7
     r = []
     for (L, P, H), o, cap in (((0.86, 0.62, 0.56), (-0.36, -0.02, 0), 2), ((0.70, 0.60, 0.44), (0.46, 0.03, 0), -3), ((0.62, 0.48, 0.38), (-0.26, 0.02, 0.575), 6)):
         r.append(joint(caisse_nue(A, L, P, H, poignees=False, ferrures=False, clous=False)).rz(cap).deplace(*o))

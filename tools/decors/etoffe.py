@@ -37,14 +37,16 @@ def corde(t: Toile, graine: int, tours: int, torons=4, brins=6, ton=1.0, gris=0.
     ident = np.sin(12.9898 * (np.floor(f) % 64) + 78.233 * num) * 43758.5453
     ident = (ident - np.floor(ident)).astype(np.float32)
     fibre = t.fbm((0.020, 0.0009), 3, 3, 0.6, y=t.y + 0.30 * t.x)
-    relief = creuse * dome + 0.0080 * t.h * fil * (0.35 + 0.65 * dome) * (0.70 + 0.6 * ident) + 0.00012 * fibre
+    ouvert = lisse(t.fbm((0.045, 0.010), 3, 21), -0.20, 0.50) * (0.4 + 0.6 * ident)        # le trait entre deux fils s'ouvre et se referme
+    fil = 1 - (1 - fil) * (0.30 + 0.70 * ouvert)
+    relief = creuse * dome + 0.0056 * t.h * fil * (0.35 + 0.65 * dome) * (0.70 + 0.6 * ident) + 0.00014 * fibre
     ecrase = lisse(t.fbm((0.16, 0.08), 4, 4), 0.15, 0.65) * use               # là où la corde a frotté, les fils sont rasés
     relief -= 0.0035 * t.h * ecrase * fil
     o = creux(relief, t.densite, (0.0010, 0.0028, 0.0070), True)
-    c = mele(CORDE_S, CORDE_C, np.clip(0.24 + 0.36 * fil + 0.24 * fibre + 0.46 * (ident - 0.5) + 0.10 * dome + 0.06 * (num - 1.5), 0, 1))
+    c = mele(CORDE_S, CORDE_C, np.clip(0.40 + 0.14 * fil + 0.32 * fibre + 0.30 * (ident - 0.5) + 0.12 * dome + 0.06 * (num - 1.5), 0, 1))
     c = c * (1 + 0.26 * t.fbm((0.35, 0.10), 3, 5))[..., None]
     c = mele(c, coul(0.265, 0.236, 0.190) * (0.74 + 0.36 * fil)[..., None], 0.8 * lisse(t.fbm((0.30, 0.09), 4, 6) + 0.3 * dome, 0.65 - 1.0 * gris, 1.2 - 0.9 * gris))
-    c = mele(c, coul(0.430, 0.330, 0.200), 0.45 * ecrase * dome)
+    c = mele(c, coul(0.520, 0.400, 0.260), 0.50 * ecrase * dome ** 2)
     rug = 0.90 - 0.05 * fil
     if vert:
         a = lisse(t.fbm((0.12, 0.06), 4, 7) + 0.5 * (1 - o), 0.7 - 1.2 * vert, 1.1 - 1.1 * vert)
@@ -54,7 +56,7 @@ def corde(t: Toile, graine: int, tours: int, torons=4, brins=6, ton=1.0, gris=0.
         a = lisse(t.fbm((0.22, 0.08), 4, 8), 0.7 - 1.7 * goudron, 1.0 - 1.4 * goudron)
         c = mele(c, coul(0.022, 0.016, 0.012) * (0.7 + 0.6 * fil)[..., None], 0.94 * a)
         rug = mele(rug, 0.42, a)
-    ombre = np.clip(0.55 * (1 - o) + 0.80 * (1 - lisse(dome, 0.0, 0.80)) + 0.26 * (1 - fil), 0, 1)
+    ombre = np.clip(0.55 * (1 - o) + 0.66 * (1 - lisse(dome, 0.0, 0.62)) + 0.10 * (1 - fil), 0, 1)
     c = c * (1 - 0.86 * ombre)[..., None] + SILLON * (0.30 * ombre)[..., None]
     # fibres échappées : de courts poils clairs, dans tous les sens, posés sur les torons
     for k, (a, b) in enumerate((((0.018, 0.012), 0.5), ((0.014, 0.016), -0.9), ((0.022, 0.009), 1.6))):
@@ -64,34 +66,42 @@ def corde(t: Toile, graine: int, tours: int, torons=4, brins=6, ton=1.0, gris=0.
     return Champs(relief, c * ton, np.clip(rug, 0.3, 0.98), 0.0, 1.0, np.minimum(o, 1 - 0.55 * ombre))
 
 
-def toron(t: Toile, graine: int, tours=7, brins=13, ton=1.0) -> Champs:
+def toron(t: Toile, graine: int, tours=7, brins=12, ton=1.0) -> Champs:
     """Peau d'un seul toron, pour les gros cordages dont les torons sont modelés : des fils de chanvre presque en long.
 
-    Chaque fil a son teint et sa grosseur, quelques-uns sont cassés et se relèvent, et la peau est lustrée par plaques.
+    Les fils se touchent presque partout : le trait qui les sépare s'ouvre et se referme, il ne court jamais d'un bout à
+    l'autre. La bande fait le tour du toron, v = 0 vers le dehors de la corde : ce côté-là est poli, l'autre garde la crasse.
     """
     u, v = t.x / t.l, t.y / t.h
-    p = brins * (v - u * tours) + 0.34 * t.fbm((0.16, 0.05), 3, 1) + 0.10 * t.fbm((0.030, 0.012), 2, 2)
+    pente = t.y - t.x * tours * t.h / t.l                                                  # en travers des fils
+    p = brins * (v - u * tours) + 0.85 * t.fbm((0.19, 0.040), 3, 1) + 0.22 * t.fbm((0.045, 0.012), 3, 2)
     num = np.floor(p) % brins
     s = (p - np.floor(p)) * 2 - 1
     ident = np.sin(12.9898 * num + 4.1) * 43758.5453
     ident = (ident - np.floor(ident)).astype(np.float32)
-    fil = np.sqrt(np.clip(1 - (s / (0.90 + 0.10 * ident)) ** 2, 0, 1))
-    brin = t.fbm((0.016, 0.0007), 3, 3, 0.6, y=t.y - t.x * tours * t.h / t.l)        # la fibre, dans le sens du fil
-    fin = t.fbm((0.0060, 0.0005), 2, 4, 0.6, y=t.y - t.x * (tours * t.h / t.l + 0.35))  # torsion du fil sur lui-même
-    use = lisse(t.fbm((0.11, 0.05), 4, 5), 0.10, 0.55)
-    relief = 0.00095 * fil * (0.75 + 0.5 * ident) * (1 - 0.35 * use) + 0.00016 * brin + 0.00010 * fin
+    bord = lisse(np.abs(s) / (0.84 + 0.22 * ident), 0.52, 1.0)                              # 1 au joint de deux fils
+    ouvert = lisse(t.fbm((0.034, 0.0060), 3, 12, y=pente) + 0.35 * (ident - 0.5), 0.02, 0.42)   # un joint sur trois bâille, sur deux à cinq centimètres
+    voile = sum(lisse(np.abs(t.fbm((0.030, 0.0045), 2, 40 + k, y=t.y + b * t.x)), 0.060, 0.010) for k, b in enumerate((0.10, -0.16, 0.34, -0.40))) / 2   # fibres fines couchées en travers
+    brin = t.fbm((0.024, 0.00085), 4, 3, 0.66, y=pente + 0.0007 * t.fbm((0.020, 0.006), 2, 13))
+    fin = t.fbm((0.0085, 0.00042), 2, 4, 0.6, y=pente - 0.20 * t.x)                         # torsion du fil sur lui-même
+    meche = t.fbm((0.060, 0.0030), 3, 14, 0.6, y=pente)                                    # paquets de fibres plus clairs ou plus sombres
+    dehors = 0.5 + 0.5 * np.cos(2 * np.pi * v)
+    use = lisse(dehors + 0.42 * t.fbm((0.085, 0.040), 4, 5), 0.62, 1.20)
+    creuse = bord ** 2 * (0.22 + 0.78 * ouvert)
+    relief = 0.00046 * (1 - creuse) * (0.8 + 0.4 * ident) * (1 - 0.40 * use) + 0.00021 * brin + 0.00010 * fin + 0.00018 * meche - 0.00022 * bord * ouvert + 0.00010 * voile
     o = creux(relief, t.densite, (0.0008, 0.0022, 0.0050), True)
-    c = mele(CORDE_S, CORDE_C, np.clip(0.36 + 0.26 * fil + 0.34 * brin + 0.16 * fin + 0.44 * (ident - 0.5), 0, 1))
-    c = c * (1 + 0.22 * t.fbm((0.30, 0.10), 3, 6))[..., None]
-    c = mele(c, coul(0.300, 0.262, 0.208) * (0.76 + 0.34 * fil)[..., None], 0.55 * lisse(t.fbm((0.26, 0.08), 4, 7), 0.35, 0.95))     # grisé par le sel
-    c = mele(c, coul(0.085, 0.052, 0.030), 0.45 * lisse(t.fbm((0.20, 0.07), 4, 8), 0.45, 1.0))                                       # mains, goudron, vase
-    c = mele(c, coul(0.500, 0.375, 0.240), 0.38 * use * fil)
-    c = c * (1 - 0.62 * np.clip(0.9 * (1 - o) + 0.45 * (1 - fil), 0, 1))[..., None]
+    c = mele(CORDE_S, CORDE_C, np.clip(0.50 + 0.30 * brin + 0.15 * fin + 0.24 * meche + 0.24 * (ident - 0.5) + 0.20 * (dehors - 0.5), 0, 1))
+    c = c * (1 + 0.20 * t.fbm((0.30, 0.10), 3, 6))[..., None]
+    c = mele(c, coul(0.300, 0.262, 0.208) * (0.90 + 0.22 * brin)[..., None], 0.50 * lisse(t.fbm((0.26, 0.08), 4, 7), 0.35, 0.95))     # grisé par le sel
+    c = mele(c, coul(0.085, 0.052, 0.030), 0.45 * lisse(t.fbm((0.20, 0.07), 4, 8) + 0.35 * (0.5 - dehors), 0.45, 1.0))                # mains, goudron, vase
+    c = mele(c, coul(0.560, 0.430, 0.285) * (0.94 + 0.16 * brin)[..., None], 0.46 * use)                                              # la crête, polie par les mains et le bois
+    c = mele(c, CORDE_C * 1.12, 0.22 * voile)
+    c = c * (1 - 0.20 * bord * ouvert - 0.15 * np.clip(1 - o, 0, 1))[..., None]
     for k, (a, b) in enumerate((((0.016, 0.010), 0.55), ((0.020, 0.008), -0.35), ((0.012, 0.014), 1.3))):
         poil = lisse(np.abs(t.fbm(a, 2, 9 + 20 * k, y=t.y + b * 0.3 * t.x)), 0.018, 0.004) * lisse(t.fbm(0.022, 2, 10 + 20 * k), 0.10, 0.28)
-        c = mele(c, CORDE_C * 1.35, 0.45 * poil)
-        relief += 0.00022 * poil
-    return Champs(relief, c * ton, np.clip(0.92 - 0.10 * use * fil, 0.3, 0.98), 0.0, 1.0, o)
+        c = mele(c, CORDE_C * 1.35, 0.34 * poil)
+        relief += 0.00018 * poil
+    return Champs(relief, c * ton, np.clip(0.92 - 0.14 * use + 0.03 * brin, 0.3, 0.98), 0.0, 1.0, 1 - 0.6 * (1 - o))
 
 
 def bout(t: Toile, graine: int, torons=4, ton=1.0) -> Champs:

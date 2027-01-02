@@ -124,7 +124,7 @@ def poteau(A, v):
 
 @objet("banniere", "Bannière d'Oréa", "signes", "Marquer une porte, une guilde ou une fête ; suit le vent.",
        ("anneau rompu brodé sur trois lignes de marée", "bas découpé en deux vagues inégales", "barre taillée dans une côte, pendue par deux cordes de longueurs différentes"),
-       ("grande bannière verticale, gardée", "fanion triangulaire sur corde, gardée en guirlande"), ("garance", "indigo", "fanions"), 3300, 0.0)
+       ("grande bannière verticale, gardée", "fanion triangulaire sur corde, gardée en guirlande"), ("garance", "indigo", "fanions"), 3900, 0.0)
 def banniere(A, v):
     r = []
     if v == "fanions":
@@ -197,7 +197,7 @@ def echelle_marees(A, v):
 
 @objet("panneau_avis", "Panneau d'avis", "signes", "Quêtes, avis de la ville, objets perdus : on s'y arrête.",
        ("toit d'écailles qui se chevauchent", "papiers cloués les uns sur les autres, jamais arrachés", "un clou sans papier : l'avis a été pris par quelqu'un"),
-       ("panneau couvert à deux montants, gardée", "colonne ronde, écartée : elle cache le passage"), ("a",), 6400, 0.35)
+       ("panneau couvert à deux montants, gardée", "colonne ronde, écartée : elle cache le passage"), ("a",), 15000, 0.35)
 def panneau_avis(A, v):
     L, r = 1.36, []
     for s in (-1, 1):
@@ -239,7 +239,7 @@ def panneau_avis(A, v):
 
 @objet("cloche_quai", "Cloche au battant emmailloté", "signes", "Appel des barques. Son battant est emmailloté : elle ne sonne plus.",
        ("portique en deux côtes qui se touchent", "bronze coulé en trois strates décalées", "battant emmailloté de toile ivoire, noué par une main pressée"),
-       ("portique à deux côtes, gardée", "cloche au mur, gardée pour les maisons"), ("a",), 5900, 0.45, recit="chapitre 1 : le battant de la cloche est emmailloté")
+       ("portique à deux côtes, gardée", "cloche au mur, gardée pour les maisons"), ("a",), 9200, 0.45, recit="chapitre 1 : le battant de la cloche est emmailloté")
 def cloche(A, v):
     r = []
     for s in (-1, 1):
@@ -267,7 +267,7 @@ def cloche(A, v):
 
 @objet("bouee_phrase", "Bouée à phrase", "signes", "Balise du chenal : treize en tout, chacune porte un morceau de phrase et autant de clous que son rang.",
        ("flotteur de liège gainé d'écailles de cuivre", "autant de clous que son rang : 1, 5 ou 13", "goutte de sève en tête, qui bat avec les lampes du quai"),
-       ("flotteur galbé à mât court, gardée", "baril peint, écartée : confusion avec un tonneau"), ("un", "cinq", "treize"), 4300, 0.55, recit="Ysmée et ses treize bouées")
+       ("flotteur galbé à mât court, gardée", "baril peint, écartée : confusion avec un tonneau"), ("un", "cinq", "treize"), 7100, 0.55, recit="Ysmée et ses treize bouées")
 def bouee(A, v):
     n = {"un": 1, "cinq": 5, "treize": 13}[v]
     r = [A.tour(galbe([(0.055, -0.350), (0.24, -0.22), (0.335, -0.02), (0.345, 0.09), (0.290, 0.235), (0.165, 0.330)], 0.055), "Terre:ecaille1", 30, v=(0.96, 0.04), repete=6)]
@@ -298,7 +298,7 @@ def bouee(A, v):
 
 @objet("mat_pavois", "Mât de pavois", "signes", "Porte une bannière ; se voit de loin et guide vers l'entrée du quai.",
        ("mât en côte, planté dans une vertèbre de pierre", "vergue ligaturée, qu'on abaisse pour changer la toile", "coiffe d'écaille, visible par-dessus les toits"),
-       ("mât seul et bannière séparée, gardé : la toile bouge, le mât non", "mât et bannière d'un bloc, écarté"), ("a",), 2600, 0.30)
+       ("mât seul et bannière séparée, gardé : la toile bouge, le mât non", "mât et bannière d'un bloc, écarté"), ("a",), 5100, 0.30)
 def mat_pavois(A, v):
     H = 4.9
     ch = [(0, 0, 0.16), (0, 0.030, 1.6), (0, 0.020, 3.3), (0, -0.030, H)]

@@ -19,7 +19,8 @@ from .bruits import Toile, lisse
 from .peinture import creux, fentes, flou, normale, octets
 
 # nom : (planche, côté de la tuile en mètres) ; la planche en contient un nombre entier
-TUILES = {"Fibre": ("Bois", 0.25), "Fer": ("Metal", 0.125), "Trame": ("Etoffe", 0.125), "Chanvre": ("Etoffe", 0.125), "Pierre": ("Terre", 0.24)}
+TUILES = {"Fibre": ("Bois", 0.50), "Fer": ("Metal", 0.125), "Trame": ("Etoffe", 0.125), "Chanvre": ("Etoffe", 0.125), "Pierre": ("Terre", 0.24)}
+DOUBLE = ("Fibre",)                      # deux fois plus de pixels : ses sillons sont longs, et le bois est partout
 
 
 def _centre(a, k=1.0):
@@ -28,17 +29,24 @@ def _centre(a, k=1.0):
 
 
 def fibre(t: Toile):
-    """Bois sec : fibres soulevées, vaisseaux ouverts, quelques fils de fente."""
-    derive = 0.0011 * t.fbm(0.085, 2, 1)
-    y = t.y + derive
+    """Bois que la mer a lavé : le tendre est parti, le dur reste en côtes ; vaisseaux ouverts, échardes, fils de fente."""
+    y = t.y + 0.0016 * t.fbm(0.17, 3, 1) + 0.00022 * t.fbm((0.012, 0.0016), 2, 9)                       # le bord d'un sillon est fait de fibres cassées, jamais d'un trait
     fil = 0.55 * t.fbm((0.125, 0.00100), 3, 2, y=y) + 0.45 * t.fbm((0.050, 0.00055), 2, 3, y=y)
     veine = t.cretes((0.25, 0.0062), 2, 4, y=y)
-    r = (0.000045 * _centre(fil) + 0.000035 * _centre(veine)).astype(np.float32)
-    pore = fentes(r, t, 1500, 11, longueur=(0.0025, 0.016), demi=(0.00009, 0.00019), prof=(0.00006, 0.00022), derive=0.0003, haut=t.h, onde=(0.00001, 0.00006))
-    fente = fentes(r, t, 15, 12, longueur=(0.03, 0.17), demi=(0.00014, 0.00042), prof=(0.0002, 0.0007), derive=0.0022, haut=t.h, onde=(0.00004, 0.00022))
+    def sillons(motif, k, part):
+        """Creux longs, par nappes : ici le bois est mangé, là il est resté lisse."""
+        c = t.cretes(motif, 2, k, 0.55, y=y)
+        a, b = np.quantile(c[::4, ::4], (1 - part, 1 - 0.30 * part))
+        return lisse(c, a, b) * lisse(t.fbm((0.17, 0.05), 3, k + 20), -0.50, 0.35)
+    large, fin, tenu = sillons((0.25, 0.0083), 6, 0.20), sillons((0.125, 0.0038), 7, 0.34), sillons((0.10, 0.0017), 8, 0.36)
+    r = (0.000045 * _centre(fil) + 0.000040 * _centre(veine) - 0.00055 * large - 0.00034 * fin - 0.00016 * tenu).astype(np.float32)
+    pore = fentes(r, t, 5200, 11, longueur=(0.0025, 0.016), demi=(0.00010, 0.00022), prof=(0.00006, 0.00024), derive=0.0003, haut=t.h, onde=(0.00001, 0.00006))
+    fente = fentes(r, t, 42, 12, longueur=(0.03, 0.22), demi=(0.00016, 0.00052), prof=(0.0003, 0.0009), derive=0.0028, haut=t.h, onde=(0.00006, 0.00030))
+    echarde = fentes(np.zeros_like(r), t, 700, 13, longueur=(0.003, 0.026), demi=(0.00010, 0.00024), prof=(0.0001, 0.0001), derive=0.0016, haut=t.h, onde=(0.00002, 0.00012))
+    r += 0.00010 * echarde
     duvet = t.fbm((0.0045, 0.00045), 2, 5)
-    clair = 0.5 + 0.085 * _centre(fil) + 0.040 * _centre(veine) + 0.025 * _centre(duvet) - 0.17 * pore - 0.34 * fente
-    rug = 0.5 + 0.050 * _centre(fil) + 0.16 * np.maximum(pore, fente) - 0.05 * _centre(veine)
+    clair = 0.5 + 0.080 * _centre(fil) + 0.045 * _centre(veine) + 0.030 * _centre(duvet) + 0.15 * echarde - 0.15 * pore - 0.36 * fente - 0.28 * large - 0.26 * fin - 0.17 * tenu
+    rug = 0.5 + 0.055 * _centre(fil) - 0.06 * _centre(veine) + 0.16 * np.maximum(pore, fente) + 0.20 * np.maximum(large, 0.7 * fin) + 0.08 * tenu
     return r, clair, rug
 
 
@@ -130,7 +138,7 @@ def pierre(t: Toile):
 
 def tuile(nom: str, taille: int = 1024) -> np.ndarray:
     """Une tuile RGBA, 8 bits, qui se referme dans les deux sens."""
-    cote = TUILES[nom][1]
+    cote, taille = TUILES[nom][1], taille * (2 if nom in DOUBLE else 1)
     t = Toile(cote, cote, taille / cote, True, 300 + 7 * list(TUILES).index(nom))
     r, clair, rug = globals()[nom.lower()](t)
     n = normale(r, t.densite, True)

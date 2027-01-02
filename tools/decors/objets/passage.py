@@ -149,9 +149,10 @@ def lampe_cardan(A, o, h=0.34, R=0.102, chaine=0.24, tourne=0.0):
 
 @objet("echoppe", "Échoppe sous coque", "marché", "Boutique du passage : comptoir garni, rayons, auvent de toile. Remplace les anciennes salines du quai.",
        ("toit fait d'une vieille gabare retournée, quille au ciel, encore marquée de sa ligne de peinture", "lanternes montées sur cardan et rayons à rebord : la ville a marché huit cents ans", "auvent cousu lé par lé, posé sur trois barres, plombé d'écailles de cuivre"),
-       ("coque retournée sur des côtes, gardée : silhouette lisible de loin", "cabane à toit de planches, écartée : c'était l'ancienne"), ("drapier", "saline", "potier", "cordier"), 62000, 0.30,
+       ("coque retournée sur des côtes, gardée : silhouette lisible de loin", "cabane à toit de planches, écartée : c'était l'ancienne"), ("drapier", "saline", "potier", "cordier"), 610000, 0.30,
        recit="Oréa marchait : tout est calé, sanglé, bordé ; depuis l'arrêt, une cale traîne à côté de sa jarre")
 def echoppe(A, v):
+    A.finesse = 0.35 if v == "cordier" else 0.5
     zones, peinture, signe = METIERS[v]
     L, zc = 4.90, 0.955
     r, feux = [], []
@@ -611,9 +612,10 @@ def poulie(A):
 
 @objet("arche_levant", "Arche du Levant", "passage", "Rythme le passage des érables et porte sa lumière. Remplace les anciennes arches à poteaux.",
        ("deux côtes jumelles par pied, qui se rejoignent comme une cage", "à la clé, une goutte de sève dans deux anneaux croisés : elle bat avec la ville", "un pied de pierre où les vagues sont taillées"),
-       ("quatre côtes en ogive ronde, gardée", "deux poteaux et une poutre cintrée, écartée : c'était l'ancienne, elle bouchait la vue"), ("fanions", "coquilles"), 24000, 0.35,
+       ("quatre côtes en ogive ronde, gardée", "deux poteaux et une poutre cintrée, écartée : c'était l'ancienne, elle bouchait la vue"), ("fanions", "coquilles"), 60000, 0.35,
        recit="chapitre 2 : la sève bat treize fois, puis une pause")
 def arche(A, v):
+    A.finesse = 0.6
     r, feux = [], []
     f = [(1.99, 0.40), (2.05, 1.20), (2.035, 2.10), (1.86, 2.95), (1.46, 3.63), (0.88, 4.10), (0.30, 4.315), (0.0, 4.345)]
     for s in (-1, 1):

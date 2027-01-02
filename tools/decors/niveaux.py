@@ -22,6 +22,7 @@ import numba
 import numpy as np
 
 from .formes import AO, BORD, MATIERES, MOUSSE, Maille, joint, nettoie, unit
+from .usure import feuillage
 
 ERREUR_ABSOLUE, ELAGUE = 1 << 2, 1 << 3
 PIXEL = 2.0 / 1920          # largeur d'un pixel à un mètre : écran 1080p, champ de 90 degrés
@@ -95,7 +96,7 @@ def expose(m: Maille, rayons=56, graine=3) -> np.ndarray:
     d = _sphere(rayons, graine)
     libre = np.zeros(len(m.t))
     points = np.concatenate([c[:, None], c[:, None] + 0.80 * (q - c[:, None])], 1)            # le milieu et trois points près des coins
-    double = np.isin(m.m, [MATIERES.index("Etoffe"), VIF])
+    double = np.isin(m.m, [MATIERES.index("Etoffe"), VIF]) | feuillage(m)
     for sens in (1.0, -1.0):
         qui = np.arange(len(m.t)) if sens > 0 else np.nonzero(double)[0]
         if not len(qui):
@@ -252,9 +253,15 @@ def eclaircit(m: Maille, part: float, graine=0) -> Maille:
     reste = np.sort(np.random.default_rng(graine).permutation(n)[:max(6, round(n * part))])
     f = min(1.9, (n / len(reste)) ** 0.5)
     v = m.v.copy()
+    plante = feuillage(m)
     for i in reste:
         s = np.unique(m.t[k == i])
         p = v[s]
+        if plante[np.argmax(k == i)]:            # une feuille garde sa courbe : elle s'élargit autour de sa nervure, rang par rang
+            _, rang = np.unique(np.round(m.uv[s, 0], 5), return_inverse=True)
+            milieu = np.stack([np.bincount(rang, p[:, a]) for a in range(3)], 1) / np.bincount(rang)[:, None]
+            v[s] = milieu[rang] + (p - milieu[rang]) * f
+            continue
         haut, large = np.ptp(p[:, 2]), np.ptp(p[:, :2], axis=0).max()
         if haut < 0.35 * large:                  # couché au sol : il grandit autour de son milieu
             v[s] = p.mean(0) + (p - p.mean(0)) * f
@@ -272,7 +279,7 @@ def decline(m: Maille, graine=0, details=None) -> list[Maille]:
     vu = expose(base)
     for n in NIVEAUX[1:]:
         px = n.metres * PIXEL
-        vif = base.m == VIF
+        vif = (base.m == VIF) | feuillage(base)
         solide, brins = base.garde(~vif & (vu >= n.vue)), base.garde(vif)
         cadre = base.boite()
         erreur, e = n.erreur, 0.0

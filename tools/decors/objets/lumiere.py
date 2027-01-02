@@ -14,7 +14,7 @@ BATTEMENT = "treize battements puis une pause"
 
 @objet("lampadaire_nervure", "Lampadaire nervure", "lumière", "Éclairer l'allée ; repère de nuit, un tous les vingt pas de Plume.",
        ("une côte plantée debout, qui se penche sur le passant", "fissure recollée à la sève, qui luit comme la lampe", "treize clous de cuivre le long du fût : on compte les battements"),
-       ("côte unique courbée, gardée", "deux côtes en ogive, gardée pour les portes"), ("simple", "corde", "fete"), 14500, 0.30,
+       ("côte unique courbée, gardée", "deux côtes en ogive, gardée pour les portes"), ("simple", "corde", "fete"), 29000, 0.30,
        recit="chapitre 5 : une lampe tous les vingt pas ; chapitre 2 : treize, une pause, puis treize ; fête des marées")
 def lampadaire(A, v):
     ch = [(0, 0.02, 0.30), (0, 0.055, 0.95), (0, 0.080, 1.75), (0, 0.030, 2.50), (0, -0.150, 3.02), (0, -0.440, 3.34), (0, -0.760, 3.43), (0, -1.00, 3.36)]
@@ -105,7 +105,7 @@ def lampadaire(A, v):
 
 @objet("lanterne_seve", "Lanterne de sève", "lumière", "Lumière à pendre partout : auvents, mâts, portes.",
        ("vitres de mue amincie, chacune avec ses anneaux", "chapeau d'écaille battue", "six côtes de cuivre galbées comme une cage"),
-       ("cage à six côtes, gardée", "bocal de verre soufflé, écartée : le verre est rare à Oréa"), ("grande", "petite"), 1300, 0.0)
+       ("cage à six côtes, gardée", "bocal de verre soufflé, écartée : le verre est rare à Oréa"), ("grande", "petite"), 13000, 0.0)
 def lanterne(A, v):
     h, R = (0.50, 0.150) if v == "grande" else (0.30, 0.088)
     return Produit(A.lanterne(h, R), [c_cylindre(0, 0, -h, 1.05 * R, 0.93 * h)], [feu((0, 0, -0.62 * h), 1.0 if v == "grande" else 0.5, 8.0 if v == "grande" else 5.0)], pendu=True)
@@ -113,7 +113,7 @@ def lanterne(A, v):
 
 @objet("applique_seve", "Applique de sève", "lumière", "Lanterne de mur, à côté des portes et des escaliers.",
        ("bras en corne courbe", "platine en écaille à cinq pans", "la flamme éclaire d'abord le mur"),
-       ("bras courbe, gardée", "torchère droite, écartée : trop près d'un château"), ("a",), 2200, 0.0)
+       ("bras courbe, gardée", "torchère droite, écartée : trop près d'un château"), ("a",), 14000, 0.0)
 def applique(A, v):
     r = [A.ecaille(0.110, "Metal:ecaille_c1", bombe=0.20, ep=0.09, segments=18, lobes=5).rx(90).deplace(0, -0.004, 0.0)]
     r += [A.clou([0.080 * math.cos(a), -0.020, 0.080 * math.sin(a)], [0, -1, 0], 0.0085, "c") for a in (0.7, 2.4, 3.9, 5.5)]
@@ -129,7 +129,7 @@ def applique(A, v):
 
 @objet("guirlande_lanternes", "Guirlande de lanternes", "lumière", "Relier deux façades au-dessus d'une ruelle, les soirs de fête.",
        ("cinq lanternes, jamais à égale distance", "la corde garde les nœuds des autres années", "une lanterne sur cinq n'est pas allumée : celle de ceux qui sont en mer"),
-       ("cinq petites lanternes sur corde, gardée", "fanions de toile, gardée en bannière"), ("a",), 5200, 0.0, recit="fête des marées")
+       ("cinq petites lanternes sur corde, gardée", "fanions de toile, gardée en bannière"), ("a",), 52000, 0.0, recit="fête des marées")
 def guirlande(A, v):
     L, f = 6.0, 0.62
     y = lambda x: -4 * f * (0.25 - (x / L) ** 2)
@@ -148,7 +148,7 @@ def guirlande(A, v):
 
 @objet("brasero", "Brasero du quai", "lumière", "Se chauffer pendant la garde ; point de rencontre des dockers.",
        ("vasque d'écaille battue, noire dedans", "trois pieds en côtes, liés par un cercle rompu", "on y brûle des éclats de sève, pas du charbon"),
-       ("vasque sur trois côtes, gardée", "tonneau percé, écartée : trop moderne"), ("a",), 3600, 0.0)
+       ("vasque sur trois côtes, gardée", "tonneau percé, écartée : trop moderne"), ("a",), 5300, 0.0)
 def brasero(A, v):
     r = []
     ext = [(0.0, 0.50), (0.10, 0.505)] + galbe([(0.17, 0.525), (0.27, 0.590), (0.335, 0.685), (0.350, 0.760)], 0.04) + [(0.368, 0.772), (0.366, 0.790)]

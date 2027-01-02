@@ -9,7 +9,7 @@ import math
 import numpy as np
 from scipy.spatial import cKDTree
 
-from .. import drape
+from .. import drape, usages
 from ..catalogue import Produit, c_boite, objet
 from ..formes import VENT, Maille, courbe, joint, masques, nettoie, unit
 from ..pieces import rect
@@ -91,8 +91,12 @@ def filet_tombe(A, plat, e, rang, P, volumes, tenus=None, lache=False, bords=(0,
     corde = np.vstack([np.column_stack([t[:-1], t[1:]]) for t in tours])                                  # la ralingue ne s'allonge pas, et se courbe sans se casser
     liens = np.vstack([np.column_stack([e[:, 0], k]), np.column_stack([k, e[:, 1]]), corde])
     lache = np.r_[np.tile(np.broadcast_to(lache, len(e)), 2), np.ones(len(corde), bool)]
+    poses = np.linspace(3, len(tours[-1]) - 4, flotteurs).astype(int) + A.r.integers(-1, 2, flotteurs)     # un flotteur pèse plus que tous les noeuds voisins : il tire ses mailles en losanges
+    masses = np.ones(len(Q))
+    masses[np.concatenate(tours)] = 1.6
+    masses[tours[-1][poses]] = 4.0
     Q = drape.maille(Q, liens, np.r_[np.full(2 * len(e), c / 2), np.full(len(corde), large)], tenus, volumes, pas=pas, epais=epais, frott=frott, amorti=0.975, lache=lache,
-                     cordes=(np.vstack([np.column_stack([t[:-2], t[2:]]) for t in tours]), 1.85 * large), tenue=1.5)
+                     cordes=(np.vstack([np.column_stack([t[:-2], t[2:]]) for t in tours]), 1.85 * large), tenue=1.5, masses=masses)
     Q += A.r.normal(0, 0.0011, Q.shape)                                                                  # deux fils ne sont jamais exactement au même endroit
     libre = souffle * np.clip((drape.ecart(Q, volumes) - 0.02) / 0.15, 0, 1) ** 1.2
     if tenus is not None:
@@ -111,9 +115,9 @@ def filet_tombe(A, plat, e, rang, P, volumes, tenus=None, lache=False, bords=(0,
     place[garde] = np.arange(len(garde))
     fils = np.vstack([e[droit], np.column_stack([e[~droit, 0], k[~droit]]), np.column_stack([k[~droit], e[~droit, 1]])])
     r = [noue(A, Q[garde], place[fils], vent=vent, noeuds=n)]
-    r += [A.tube(Q[t], 0.0042, "Etoffe:toron1", 6, bouts=True, tour=0.25, teinte=0.6).masque(VENT, vent) for t in tours]
+    r += [A.cable(Q[t], 0.0050, cotes=5, pas=1.0, bouts=("net", "net"), teinte=0.6, poils=30).masque(VENT, vent) for t in tours]
     t = tours[-1]
-    for i in np.linspace(3, len(t) - 4, flotteurs).astype(int) + A.r.integers(-1, 2, flotteurs):
+    for i in poses:
         x = unit(Q[t[i + 1]] - Q[t[i - 1]])
         y = unit(np.cross([0, 0, 1.0], x))
         m = liege(A)
@@ -152,7 +156,7 @@ def filet_pose(A, x, l, h, haute, basse) -> Maille:
 
 @objet("filet_jete", "Filet jeté", "peche", "Filet mis à sécher là où il y avait de la place ; se pose au pied du tonneau, sur le même point.",
        ("mailles nouées une à une, chaque nœud et chaque pli du fil modelés", "ralingue de chanvre au bord, flotteurs de liège usés par l'eau", "tombé de son vrai poids : il garde les paquets du jet"),
-       ("jeté sur un tonneau, gardée : on devine les douves dessous", "pendu au mur : c'est filet_mural"), ("tonneau",), 60000, 0.0)
+       ("jeté sur un tonneau, gardée : on devine les douves dessous", "pendu au mur : c'est filet_mural"), ("tonneau",), 96000, 0.0)
 def filet_jete(A, v):
     haut, bout, ventre, creux, R = 0.900, 0.252, 0.306, 0.100, A.r                                       # le tonneau de la Maison Sauge
     plat, e, rang = reseau(2.05, 1.95, 0.050, 0.80)
@@ -173,13 +177,24 @@ def filet_jete(A, v):
 
 @objet("table_ramendeur", "Table de ramendeur", "peche", "Réparer les filets : le filet pend de la planche, la navette attend dans la maille.",
        ("chêne équarri, madriers du plateau creusés par l'usage", "filet noué à la planche de tête, qui passe le bord et finit par terre", "navette chargée, pelote et jauge laissées en plein travail"),
-       ("table et planche de tête, gardée : elle suit la droite de la maison de référence", "simple banc, écarté : le filet n'y pend pas"), ("a",), 90000, 0.15)
+       ("table et planche de tête, gardée : elle suit la droite de la maison de référence", "simple banc, écarté : le filet n'y pend pas"), ("a",), 110000, 0.15)
 def table_ramendeur(A, v):
     L, P, H, R, r = 1.30, 0.500, 0.745, A.r, []
     y = -P / 2
     for l in (0.182, 0.150, 0.168):                                                                      # trois madriers, jamais tout à fait au même niveau
         r.append(A.planche(L + A.u(-0.025, 0.02), l - 0.005, 0.056, "brut", ebreche=2.0, pas=0.16, teinte=A.u(0.15, 0.7)).deplace(A.u(-0.008, 0.008), y + l / 2, H - 0.028 + A.u(-0.002, 0.0015)))
         y += l
+    # il coupe toujours au même endroit, devant lui ; la navette pique un peu plus loin, et ses manches ont arrondi le chant
+    traits = []
+    for k in range(38):
+        a, l = math.radians(A.u(58, 118) if k % 6 else A.u(-25, 35)), A.u(0.018, 0.070) * (1.5 if k % 7 == 3 else 1.0)                  # le tranchant vers lui, en travers du fil
+        o, d = np.array([-0.365 + 0.058 * R.normal(), -0.190 + 0.021 * R.normal(), H]), np.array([math.cos(a), math.sin(a), 0]) * l / 2
+        traits.append((o - d, o + d, A.u(0.0010, 0.0019), A.u(0.0010, 0.0028)))
+    for k in range(40):
+        o = np.array([-0.415 + 0.045 * R.normal(), -0.125 + 0.030 * R.normal(), H])
+        traits.append((o, o + [0.0014, 0, 0], A.u(0.0011, 0.0017), A.u(0.0016, 0.0032)))
+    plateau = usages.arrondi(joint(r), (-0.64, -P / 2 + 0.0025, H), (0.08, -P / 2 + 0.0025, H), (0, 0, 1.0), (0, -1.0, 0), 0.017, graine=4)
+    r = [usages.main(usages.entailles(plateau, traits), [(-0.50, -0.222, H), (-0.14, -0.222, H)], 0.060, 1.0, graine=9)]
     X, Y = L / 2 - 0.085, P / 2 - 0.060
     for sx in (-1, 1):
         for sy in (-1, 1):
@@ -203,23 +218,37 @@ def table_ramendeur(A, v):
     r.append(A.plaque(c, 0.056, "Bois:large2", 0.009, teinte=0.35, sens=1).rx(90).deplace(xt, yt, 0))
     o = np.array([xt + 0.010, yt - 0.028, 1.285])
     r.append(A.tube([o + [0, 0.02, -0.004], o + [0, -0.060, 0.012], o + [0, -0.118, 0.030]], np.array([0.0150, 0.0145, 0.0165]), "Bois:fut1", 10, bouts=0.5, tour=0.3, teinte=0.9))
-    # le filet : froncé sur la cheville, il descend jusqu'au bord de la table et s'étale
-    plat, e, rang = reseau(1.75, 1.90, 0.050, 0.80)
-    s, t, ph = plat[:, 0] / 1.75, plat[:, 1] / 1.90 + 0.5, R.uniform(0, 6.28, 6)
-    bt = np.array([0.0, 0.18, 0.40, 0.52, 0.62, 1.0])
-    chemin = np.array([o + [0.0, -0.062, -0.012], (-0.34, 0.02, 1.08), (-0.02, -0.10, 0.90), (0.16, -0.24, 0.85), (0.24, -0.38, 0.72), (0.33, -0.46, 0.10)])
-    C = np.column_stack([np.interp(t, bt, chemin[:, i]) for i in range(3)])
-    large = np.interp(t, bt, [0.030, 0.26, 0.58, 0.78, 0.86, 0.98])
+    # le filet : froncé sur la cheville, il traverse la table en plis, passe le bord en quatre paquets et pend de travers
+    haut_ = 1.66
+    plat, e, rang = reseau(1.75, haut_, 0.050, 0.80)
+    s, t, ph = plat[:, 0] / 1.75, plat[:, 1] / haut_ + 0.5, R.uniform(0, 6.28, 6)
+    bord = 0.600 + 0.17 * (s + 0.5) + 0.022 * np.sin(9 * s + ph[2])                                      # il pend plus bas à gauche qu'à droite
+    fronces, serre = np.array([-0.40, -0.135, 0.165, 0.43]), 0.046                                       # où le bord le retient, en part de sa largeur
+    grille_ = np.linspace(-0.5, 0.5, 400)
+    dense = 1 - 0.90 * np.exp(-((grille_[:, None] - fronces) / (1.25 * serre)) ** 2).max(1)              # en paquets là, étalé entre
+    place = np.cumsum(dense) / dense.sum()
+    x_bord = np.interp(s, grille_, -0.190 + 0.770 * place)
+    u = np.clip(t / bord, 0, 1)
+    bt = np.array([0.0, 0.30, 0.70, 1.0])
+    chemin = np.array([o + [0.0, -0.062, -0.012], (-0.34, 0.02, 1.08), (-0.02, -0.07, 0.88), (0.195, -P / 2 - 0.004, H + 0.010)])
+    C = np.column_stack([np.interp(u, bt, chemin[:, i]) for i in range(3)])
+    large = np.interp(u, bt, [0.030, 0.26, 0.56, 0.770])
     plis = 2 * math.pi * s * 4.5 + ph[0] + 0.8 * np.sin(4 * t + ph[1])
-    Q = C + np.column_stack([large * s, -0.20 * large * s, 0 * s]) + (0.045 * np.sin(plis) * np.interp(t, [0, 0.15, 0.5, 1], [0.15, 1, 1, 1.2]))[:, None] * np.array([0.1, -0.75, 0.66])
+    Q = C + np.column_stack([large * s, -0.20 * large * s * (1 - u), 0 * s]) + (0.045 * np.sin(plis) * np.interp(u, [0, 0.15, 0.7, 1], [0.15, 1, 1, 0.2]))[:, None] * np.array([0.1, -0.75, 0.66])
+    Q[:, 0] += (x_bord - chemin[-1, 0] - large * s) * np.clip((u - 0.70) / 0.30, 0, 1)
+    sous = np.clip(t - bord, 0, None) * haut_                                                            # ce qui a passé le bord : chaque paquet fait un pli rond en descendant
+    creux = np.abs(s[:, None] - fronces).min(1)
+    Q[:, 1] -= 0.030 * np.clip(sous / 0.06, 0, 1) + (0.10 * np.clip(creux / 0.14, 0, 1) + 0.022 * np.sin(2.1 * plis)) * np.clip(sous / 0.30, 0, 1)
+    Q[:, 2] -= 0.98 * sous + 0.045 * np.clip(sous / 0.05, 0, 1)
     Q += R.normal(0, 0.002, Q.shape)
     tenus = np.flatnonzero(t < 0.035)
-    prises = np.flatnonzero(rang == round(0.555 * rang.max()))[2:-1:3]                                   # accrochées aux échardes du bord : entre elles, le filet fait des plis
-    Q[prises] = np.column_stack([np.linspace(-0.150, 0.560, len(prises)) + R.normal(0, 0.016, len(prises)), np.full(len(prises), -P / 2 - 0.002), np.full(len(prises), H + 0.0035)])
+    pas_ = 1.0 / rang.max()
+    prises = np.flatnonzero((np.abs(t - bord) < 0.62 * pas_) & (creux < serre))                          # accrochées aux échardes du bord ; entre elles, il pend en guirlande
+    Q[prises, 1], Q[prises, 2] = -P / 2 - 0.0035 - 0.009 * R.random(len(prises)), H + 0.0035 + 0.010 * R.random(len(prises))
     Q[tenus] = o + np.column_stack([0.021 * np.sin(7 * s[tenus]), -0.060 - 0.012 * t[tenus] / 0.035 + 0.004 * np.cos(11 * s[tenus]), 0.004 + 0.021 * np.cos(7 * s[tenus])])
     bois = [drape.boite((0, 0, H - 0.028), (L / 2, P / 2, 0.028), 0.006), drape.boite((0, -Y, H - 0.112), (L / 2, 0.022, 0.054), 0.006), drape.boite((0, -Y, 0.190), (L / 2, 0.022, 0.036), 0.006),
             drape.boite((X, -Y, H / 2), (0.046, 0.046, H / 2), 0.008), drape.boite((xt, yt, zt / 2), (b, 0.028, zt / 2), 0.008), drape.plan(0.0)]
-    r.append(filet_tombe(A, plat, e, rang, Q, bois, np.r_[tenus, prises], lache=t[e[:, 0]] < 0.34, bords=(-1,), flotteurs=6, souffle=0.16, pas=1500))
+    r.append(filet_tombe(A, plat, e, rang, Q, bois, np.r_[tenus, prises], lache=(t < bord)[e[:, 0]], bords=(-1,), flotteurs=6, souffle=0.16, pas=1500))
     r.append(A.surliure(o + [0.004, -0.072, -0.004], (0.10, -0.25, -1.0), 0.0235, 0.034, segments=14, teinte=0.3))
     # en plein travail : la navette est restée dans la maille, son fil court à la pelote
     z = H + 0.003

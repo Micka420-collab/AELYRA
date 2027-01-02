@@ -200,23 +200,28 @@ class Orneur(Artisan):
             q.append(self.tube([o - 0.5 * L * d - 0.6 * r * n, o - 0.30 * L * d + 0.75 * r * n, o + 0.30 * L * d + 0.75 * r * n, o + 0.5 * L * d - 0.6 * r * n], r, zone, 4, haut=n, tour=0.35, teinte=t))
         return joint(q, False) if q else Maille.vide()
 
-    def surliure(self, o, axe, R, L, zone="Etoffe:filin1", segments=10, teinte=None) -> Maille:
-        """Ficelle serrée autour d'une corde ou d'un manche : un manchon dont les tours se lisent."""
+    def surliure(self, o, axe, R, L, zone="Etoffe:filin1", segments=10, teinte=None, ronde=0.0) -> Maille:
+        """Ficelle serrée autour d'une corde ou d'un manche : un manchon dont les tours se lisent. `ronde` : ventre du manchon."""
         t = unit(axe)
         d = unit(np.cross(t, [0.2, 0.3, 0.9] if abs(t[2]) < 0.9 else [1.0, 0.1, 0]))
         h = np.cross(t, d)
         a = np.linspace(0, 2 * math.pi, segments + 1)
         e = np.cos(a)[:, None] * d + np.sin(a)[:, None] * h
         prof = [(-L / 2, 1.0), (-0.44 * L, 1.0 + 0.0016 / R), (0.44 * L, 1.0 + 0.0016 / R), (L / 2, 1.0)]
+        pn, pv = (-0.8, -0.15, 0.15, 0.8), (0.0, 0.06, 0.94, 1.0)
+        if ronde:                                                            # les tours du bout serrent plus que ceux du milieu
+            x = np.array([-0.5, -0.46, -0.30, 0.0, 0.30, 0.46, 0.5])
+            prof = [(q * L, 1.0 + 0.0016 / R + ronde * (1 - (2 * q) ** 2) - 1.1 * ronde * max(0.0, abs(q) - 0.42) / 0.08) for q in x]
+            pn, pv = tuple(1.6 * ronde * q * 2 + (0.9 * np.sign(q) if abs(q) > 0.45 else 0) for q in x), tuple(x + 0.5)
         pl, z, mat = self.zone(zone)
         P = np.stack([np.asarray(o, float) + x * t + q * R * e for x, q in prof], 1)
-        N = np.stack([unit(e + k * t) for k in (-0.8, -0.15, 0.15, 0.8)], 1)
+        N = np.stack([unit(e + k * t) for k in pn], 1)
         n = max(1, round(L / z.h))
         u0 = self.u(0, z.l - 2 * math.pi * R * 1.1) if z.l > 7.0 * R else 0.0
-        v = np.array([0.0, 0.06, 0.94, 1.0]) * min(1.0, L / z.h) * z.h
+        v = np.array(pv) * min(1.0, L / z.h) * z.h
         uv = pl.uv(z.nom, np.broadcast_to((u0 + a * R)[:, None], P.shape[:2]), np.broadcast_to(v[None], P.shape[:2]))
         tr = grille(*P.shape[:2])
-        return nettoie(Maille(P.reshape(-1, 3), N.reshape(-1, 3), uv.reshape(-1, 2), masques(P.shape[0] * 4, self.u() if teinte is None else teinte), tr, np.full(len(tr), mat), np.zeros(len(tr), int)))
+        return nettoie(Maille(P.reshape(-1, 3), N.reshape(-1, 3), uv.reshape(-1, 2), masques(P.shape[0] * P.shape[1], self.u() if teinte is None else teinte), tr, np.full(len(tr), mat), np.zeros(len(tr), int)))
 
     def oeil(self, o, axe, r, D=0.05, normale=(0, 1, 0), zone="Etoffe:corde1", cotes=8) -> Maille:
         """Œil épissé au bout d'un cordage : la boucle, puis deux surliures. `o` : gorge de l'œil ; `axe` : direction où il s'ouvre."""

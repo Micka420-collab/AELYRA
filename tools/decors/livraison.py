@@ -28,11 +28,11 @@ from .formes import MATIERES, VENT
 
 ICI = Path(__file__).parent
 SCHEMA, LOT = 2, "orea_quay"
-PLANCHES = ("Bois", "Metal", "Etoffe", "Terre", "Vivant")
-PEINTRES = ("bruits", "planche", "peinture", "bois", "metal", "etoffe", "pierre", "dessins", "vivant", "matieres", "grain")
+PLANCHES = MATIERES
+PEINTRES = ("bruits", "planche", "peinture", "bois", "metal", "etoffe", "pierre", "dessins", "vivant", "vegetal", "matieres", "grain")
 ECRAN = 16 / 9                              # largeur du point de vue de référence : champ de 90 degrés, image 16/9
 BRUIT = 256                                 # pixels de côté de la texture de bruit
-FINS = ("filin1", "osier1", "filet1")        # zones des filets et des vanneries
+FINS = ("filin1", "osier1", "filet1")        # zones des filets et des vanneries ; les feuilles s'y ajoutent
 SECOURS = 15000                             # triangles gardés au plus dans le maillage de secours, quand Nanite est coupé
 REGLAGES = {"Couleur": (True, "TC_BC7", "TEXTUREGROUP_WORLD"), "Normale": (False, "TC_NORMALMAP", "TEXTUREGROUP_WORLD_NORMAL_MAP"),
             "ORM": (False, "TC_MASKS", "TEXTUREGROUP_WORLD_SPECULAR"), "Grain": (False, "TC_BC7", "TEXTUREGROUP_WORLD"), "Bruit": (False, "TC_VECTOR_DISPLACEMENTMAP", "TEXTUREGROUP_WORLD")}
@@ -132,7 +132,8 @@ def boite(points) -> list:
 
 def mince(m) -> float:
     """Part de la surface faite de fils et de brins : de loin, Nanite les ferait disparaître si rien ne lui demande de garder leur surface."""
-    fins = np.array([z in FINS for _, z in usure.noms_zones()])[usure.zones(m)]
+    z = usure.zones(m)
+    fins = np.array([n in FINS for _, n in usure.noms_zones()])[z] | usure.feuillage(m, z)
     a = m.v[m.t]
     aire = np.linalg.norm(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]), axis=1)
     return float(aire[fins].sum() / aire.sum())
@@ -231,7 +232,7 @@ def manifeste(dossier: Path, liste: list, taille: int) -> dict:
     return {
         "schema": SCHEMA, "lot": LOT, "sources": sources(),
         "repere": "Unreal : X vers la droite, Y vers l'avant de l'objet, Z vers le haut, en centimètres ; pivot au sol, ou à l'attache si « pendu »",
-        "textures": tx, "planches": {p: {"cote_m": pl[p].cote, "alpha": "opacite" if p in ("Etoffe", "Vivant") else "lueur"} for p in PLANCHES}, "matiere": matiere.description(),
+        "textures": tx, "planches": {p: {"cote_m": pl[p].cote, "alpha": {"Etoffe": "opacite", "Vivant": "opacite", "Jardin": "lumiere_traverse"}.get(p, "lueur")} for p in PLANCHES}, "matiere": matiere.description(),
         "mire": {"fichier": "essai/SM_Decor_Mire.glb", "bornes_cm": [[0, 0, 0], [89, 24, 9]], "collisions": 1, "uv1": marches},
         "modeles": liste, "traces": traces.registre(), "vignettes": [v for v in _vignettes() if {o["modele"] for o in v["objets"]} <= {m["id"] for m in liste}],
         "sha256": {f: empreinte(dossier / f) for f in sorted(fichiers)},

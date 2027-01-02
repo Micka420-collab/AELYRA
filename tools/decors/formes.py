@@ -11,8 +11,26 @@ from dataclasses import dataclass, replace
 
 import numpy as np
 
-MATIERES = ("Bois", "Metal", "Etoffe", "Terre", "Vivant")
-AO, MOUSSE, TEINTE, VENT, BORD, NEUF = range(6)
+MATIERES = ("Bois", "Metal", "Etoffe", "Terre", "Vivant", "Jardin")
+AO, MOUSSE, TEINTE, VENT, BORD, NEUF, HASARD, BAT, DEPOT = range(9)   # HASARD et BAT ne servent qu'aux plantes ; DEPOT : ce que l'usage a laissé, de −1 (graisse noire) à 1 (sel blanc), −0,35 pour le poli des mains
+
+
+def resserre(m: "Maille", centres, rayons, pas, tours=6) -> "Maille":
+    """Coupe les arêtes plus longues que `pas` autour de chaque centre ; `rayons` : (x, y, z) de chaque zone. Plus loin, les mailles s'élargissent."""
+    from .usure import cotes, coupe
+    q, r = np.asarray(centres, float).reshape(-1, 3), np.asarray(rayons, float).reshape(-1, 3)
+    for _ in range(tours):
+        i, j = cotes(m)
+        x = np.linspace(0, 1, 7)[:, None, None]
+        p = m.v[i] * (1 - x) + m.v[j] * x                                        # le long de l'arête : elle peut passer sur un centre sans s'y arrêter
+        loin = np.full(len(i), np.inf)
+        for o, s in zip(q, r):
+            loin = np.minimum(loin, (np.abs((p - o) / s)).max(-1).min(0))
+        c = np.linalg.norm(m.v[i] - m.v[j], axis=1) > pas * np.where(loin < 1, 1.0, np.where(loin < 2.2, 2.6, 1e9))
+        if not c.any():
+            break
+        m = coupe(m, i[c], j[c])
+    return m
 
 
 def unit(a, axe=-1):
@@ -25,7 +43,7 @@ class Maille:
     v: np.ndarray            # sommets (n, 3)
     n: np.ndarray            # normales (n, 3)
     uv: np.ndarray           # (n, 2)
-    c: np.ndarray            # masques (n, 6)
+    c: np.ndarray            # masques (n, 9)
     t: np.ndarray            # triangles (m, 3)
     m: np.ndarray            # matière de chaque triangle
     p: np.ndarray            # pièce de chaque triangle : sert aux niveaux de détail et aux collisions
@@ -33,7 +51,7 @@ class Maille:
     @staticmethod
     def vide():
         z = lambda *f: np.zeros(f)
-        return Maille(z(0, 3), z(0, 3), z(0, 2), z(0, 6), np.zeros((0, 3), int), np.zeros(0, int), np.zeros(0, int))
+        return Maille(z(0, 3), z(0, 3), z(0, 2), z(0, 9), np.zeros((0, 3), int), np.zeros(0, int), np.zeros(0, int))
 
     def __add__(self, b: "Maille") -> "Maille":
         return joint([self, b])
@@ -115,7 +133,7 @@ def rotation(axe, degres):
 
 
 def masques(n, teinte=0.5):
-    return np.tile([1.0, 0.0, teinte, 0.0, 1.0, 0.0], (n, 1))
+    return np.tile([1.0, 0.0, teinte, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0], (n, 1))
 
 
 def nettoie(m: Maille, aire=1e-10) -> Maille:
@@ -203,6 +221,7 @@ class Atelier:
     def __init__(self, planches: dict, graine: int, fin=False):
         """`fin` : garder toute la finesse des étoffes calculées, pour la version haute. Les tirages restent les mêmes."""
         self.pl, self.r, self.fin = planches, np.random.default_rng(graine), fin
+        self.finesse = 1.0                                                       # moins de 1 pour une échoppe entière : mêmes formes, des mailles plus larges
 
     def zone(self, nom):
         """« Bois:moyen1 » → (planche, zone, indice de matière)."""
@@ -255,10 +274,9 @@ class Atelier:
         c = min(arete if arete is not None else 0.0045 + 0.03 * e, 0.42 * e, 0.3 * l)
         xs = list(np.linspace(-L / 2 + c, L / 2 - c, max(2, round(L / pas) + 1)))
         coups = []
-        for _ in range(int(R.poisson(ebreche * L)) if ebreche else 0):
+        for _ in range(round(R.poisson(ebreche * L) * min(1.0, 0.25 + 0.75 * self.finesse)) if ebreche else 0):
             x0, lar = R.uniform(-0.46, 0.46) * L, R.uniform(0.012, 0.035)
             coups.append((x0, lar, R.choice([-1, 1]), R.choice([-1, 1]), R.uniform(0.35, 1.0) * min(0.016, 0.35 * e)))
-            xs += [x0 - lar, x0 - 0.2 * lar, x0 + 0.5 * lar, x0 + 1.3 * lar]
         xs = np.unique(np.clip(np.round(xs, 5), -L / 2 + c, L / 2 - c))
         xs = xs[np.concatenate([[True], np.diff(xs) > 0.004])]
         xs[-1] = L / 2 - c
@@ -284,20 +302,25 @@ class Atelier:
         pans = [pan(zf, True), cote(z1, 1), cote(z2, -1)] + ([pan(zd, False)] if dessous else [])
         u = (xs + L / 2) * (1 if R.random() < 0.5 else -1)
         m = self.loft(pans, O, D, H, T, u)
+        ph = R.uniform(0, 6.28, 8)
+        if coups:                                                                # le bois ne cède qu'autour du coup : il faut assez de points pour le montrer là, et là seulement
+            m = resserre(m, [(x0, sy * a, sz * b) for x0, _, sy, sz, _ in coups], [(1.9 * lar, 3.0 * p + c, 3.0 * p + c) for _, lar, _, _, p in coups], 0.0075 / self.finesse)
+        m = replace(m, uv=m.uv + [ph[6] / 6.28, 0])                              # débitée ailleurs dans le tronc : deux planches n'ont jamais leurs noeuds au même endroit
         if bouts:
             m = joint([m, *(self._bout_rect(a, b, c, L, s) for s in (-1, 1))], False)
         # ondulations du bord, vrille et creux : aucune planche du port n'est droite
-        ph = R.uniform(0, 6.28, 8)
         g = ondule
         def f(q):
             x, y, z = q.T
             k = 1 + g * (0.0035 / max(a, 0.03)) * (np.sin(5.1 * x + ph[0]) + 0.6 * np.sin(13 * x + ph[1])) * 0.5
             ep = 1 + g * 0.030 * np.sin(4.3 * x + ph[2])
             y2, z2 = y * k, z * ep
-            for x0, lar, sy, sz, p in coups:
-                w = np.exp(-((x - x0) / lar) ** 2) * np.clip(1 - np.abs(np.abs(y) - a) / (2.2 * p + c), 0, 1) * (np.sign(y) == sy)
-                y2 = y2 - sy * p * w * (0.35 + 0.65 * (np.sign(z) == sz))
-                z2 = z2 - sz * 0.55 * p * w * (np.sign(z) == sz)
+            for i, (x0, lar, sy, sz, p) in enumerate(coups):                     # éclat : franc d'un côté, filant dans le fil de l'autre ; son fond est fait de fibres arrachées
+                q = (x - x0) / (lar * np.where((x > x0) == (i % 2 == 0), 1.5, 0.62))
+                fond = 1 + 0.22 * np.sin(310 * y + ph[i % 6]) * np.sin(240 * z + ph[(i + 1) % 6]) + 0.16 * np.sin(620 * y + 190 * x + ph[(i + 2) % 6])
+                w = np.exp(-q ** 4) * np.clip(1 - np.abs(y - sy * a) / (2.2 * p + c), 0, 1) * np.clip(1 - np.abs(z - sz * b) / (1.6 * p + c), 0, 1) ** 0.7 * fond
+                y2 = y2 - sy * p * w
+                z2 = z2 - sz * 0.60 * p * w
             vr = g * 0.020 * (x / max(L, 0.4)) * math.sin(ph[3])
             z2 = z2 + vr * y2 + g * 0.0016 * np.sin(2.2 * x + ph[4]) * min(1.0, L) + g * 0.05 * math.sin(ph[5]) * (y ** 2 - a * a / 3)
             return np.stack([x, y2, z2], 1)

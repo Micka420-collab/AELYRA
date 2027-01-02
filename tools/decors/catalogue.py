@@ -74,6 +74,7 @@ def fabrique(cle, v=None, cuit=True, rayons=72, fin=False) -> Produit:
     from .cuisson import cuit as cuisson
     from .matieres import planches
     from .ornements import Orneur
+    from .usages import clous
     global _PLANCHES
     _PLANCHES = _PLANCHES or planches()
     f = charge()[cle]
@@ -82,7 +83,7 @@ def fabrique(cle, v=None, cuit=True, rayons=72, fin=False) -> Produit:
         raise KeyError(f"{cle} n'a pas de variante {v}")
     g = f.graine(v)
     p = f.fabrique(Orneur(_PLANCHES, g, fin), v)
-    p.m = assainit(p.m)
+    p.m = clous(assainit(p.m), g % 9973)
     if cuit:
         p.m = cuisson(p.m, f.humide if p.humide is None else p.humide, None if p.pendu else 0.0, rayons, graine=g % 1000)
     return p

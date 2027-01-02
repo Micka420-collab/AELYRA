@@ -28,7 +28,7 @@ def flotteurs(A, pts, n, r=0.040, zone=None):
 
 @objet("sechoir_filet", "Filet à sécher", "travail", "Grand filet tendu entre deux mâts : filtre la vue sans la fermer.",
        ("mâts en côtes qui se penchent l'un vers l'autre", "une déchirure ravaudée au fil bleu", "flotteurs de liège et plombs de cuivre alternés"),
-       ("filet en deux guirlandes entre deux mâts, gardée", "tambour à filet, gardée pour le chantier"), ("a",), 5600, 0.25)
+       ("filet en deux guirlandes entre deux mâts, gardée", "tambour à filet, gardée pour le chantier"), ("a",), 9700, 0.25)
 def sechoir_filet(A, v):
     L, r = 3.6, []
     for s in (-1, 1):
@@ -59,7 +59,7 @@ def sechoir_filet(A, v):
 
 @objet("filet_tas", "Filet en tas", "travail", "Filet fraîchement débarqué, encore mouillé.",
        ("trois épaisseurs de mailles, jamais une bosse pleine", "flotteurs qui ressortent du tas", "une patte de crabe oubliée dedans"),
-       ("tas drapé, gardée", "rouleau ficelé, gardée pour la barque"), ("a",), 4200, 0.0)
+       ("tas drapé, gardée", "rouleau ficelé, gardée pour la barque"), ("a",), 5300, 0.0)
 def filet_tas(A, v):
     r, n = [], 17
     a, t = np.linspace(0, 2 * math.pi, 2 * n + 1), np.linspace(0.02, 1, 9)
@@ -132,7 +132,7 @@ def grappe(A, v):
 
 @objet("etabli_calfat", "Établi de calfat", "travail", "Réparer les coques : maillet, fers, étoupe et sève chaude.",
        ("plateau taillé dans un vieux gouvernail", "sève tenue au chaud dans une écaille", "chaque outil a son ombre dessinée sur le bois"),
-       ("établi et outils, gardée", "simple billot, écartée : on ne lit pas le métier"), ("a",), 7200, 0.15)
+       ("établi et outils, gardée", "simple billot, écartée : on ne lit pas le métier"), ("a",), 26000, 0.15)
 def etabli(A, v):
     L, P, H, r = 1.55, 0.62, 0.82, []
     r.append(A.planche(L, 0.34, 0.065, "equarri", ebreche=2.5, pas=0.2).deplace(0, -0.135, H - 0.032))
@@ -170,7 +170,7 @@ def etabli(A, v):
 
 @objet("pot_goudron", "Pot de goudron", "travail", "Goudron de calfatage, chaud ou froid ; glisse sous les pieds.",
        ("coulures noires qui ont durci en strates", "brosse plantée dedans, prise pour toujours", "anse de corde brûlée d'un côté"),
-       ("chaudron ventru, gardée", "seau de bois, gardée pour l'eau"), ("a",), 1700, 0.0)
+       ("chaudron ventru, gardée", "seau de bois, gardée pour l'eau"), ("a",), 2000, 0.0)
 def pot(A, v):
     r = [A.tour([(0.0, 0.040)] + galbe([(0.080, 0.042), (0.145, 0.080), (0.165, 0.150), (0.150, 0.225), (0.132, 0.250)], 0.03) + [(0.146, 0.262), (0.144, 0.276), (0.126, 0.272), (0.128, 0.235)], "Metal:tole_f1", 22, "miroir")]
     r.append(A.disque(0.130, "Etoffe:cuir1", 16, teinte=0.0).masque(0, 0.18).deplace(z=0.234))
@@ -213,7 +213,7 @@ def rames(A, v):
 
 @objet("cabestan", "Cabestan", "travail", "Haler les barques et lever les herses ; se manœuvre à plusieurs.",
        ("tambour en vertèbre, six côtes en relief", "six barres, dont une plus neuve que les autres", "cliquet de cuivre qui ne revient jamais en arrière"),
-       ("tambour vertical à six barres, gardée", "treuil horizontal, gardée pour la potence"), ("a",), 7600, 0.30)
+       ("tambour vertical à six barres, gardée", "treuil horizontal, gardée pour la potence"), ("a",), 12000, 0.30)
 def cabestan(A, v):
     r = [A.tour([(0.62, 0.0), (0.64, 0.02), (0.64, 0.10), (0.61, 0.13), (0.0, 0.135)], "Terre:bloc2", 26, v=(0.0, 1.0))]
     r.append(A.tour([(0.44, 0.13), (0.455, 0.145), (0.455, 0.175), (0.43, 0.19), (0.0, 0.195)], "Metal:fonte_c1", 26, "miroir"))
@@ -253,7 +253,7 @@ def cabestan(A, v):
 
 @objet("potence", "Potence de levage", "travail", "Décharger les navires ; silhouette haute au bord de l'eau.",
        ("fût et flèche taillés dans deux côtes", "palan à deux poulies en écaille", "filet de charge et sa caisse, qui tournent un peu dans le vent"),
-       ("flèche courbe sur fût pivotant, gardée", "grue à roue, gardée pour l'arsenal"), ("a",), 12500, 0.25)
+       ("flèche courbe sur fût pivotant, gardée", "grue à roue, gardée pour l'arsenal"), ("a",), 27000, 0.25)
 def potence(A, v):
     from .stockage import caisse_nue
     r = [A.bloc(1.02, 1.02, 0.24, 0.026), A.tour([(0.40, 0.24), (0.42, 0.26), (0.42, 0.31), (0.38, 0.335), (0.0, 0.34)], "Metal:fonte_c1", 24, "miroir")]
@@ -298,7 +298,7 @@ def potence(A, v):
 
 @objet("echelle", "Échelle de quai", "travail", "Descendre du quai aux barques ; vraie échelle de jeu.",
        ("montants en côtes, plus larges en bas", "barreaux ligaturés, jamais cloués", "les trois derniers barreaux sont verts"),
-       ("montants courbes et ligatures, gardée", "échelle de corde, gardée pour les navires"), ("a",), 4200, 0.75)
+       ("montants courbes et ligatures, gardée", "échelle de corde, gardée pour les navires"), ("a",), 9900, 0.75)
 def echelle(A, v):
     H, r = 3.0, []
     for s in (-1, 1):
@@ -336,7 +336,7 @@ def garde_corps(A, v):
 
 @objet("charrette", "Charrette à bras", "travail", "Transporter la pêche ; bloque une ruelle.",
        ("roues à huit rais dont un remplacé, plus clair", "ridelles en côtes", "moyeux en écaille de cuivre"),
-       ("deux roues et brancards, gardée", "brouette à une roue, gardée en variante plus tard"), ("a",), 9800, 0.20)
+       ("deux roues et brancards, gardée", "brouette à une roue, gardée en variante plus tard"), ("a",), 44000, 0.20)
 def charrette(A, v):
     L, P, z0, r = 1.45, 0.82, 0.62, []
     r.append(A.panneau(L, P, 0.026, "brut", 0.15, 0.005, 0.01).deplace(z=z0))

@@ -167,12 +167,12 @@ def lueur(t: Toile, graine: int) -> Champs:
     x, y = t.x / t.longueur - 0.5, t.y / t.largeur                     # y descend : 1 au ras du brûleur
     n1, n2, stries, bulles, cadre = _verre(t)
     tache = np.exp(-1.30 * np.hypot(x / 0.72, (y - 0.66) / 0.50) ** 2)
-    clair = np.clip(0.86 + 0.13 * n1 + 0.05 * n2 + 0.035 * stries + 0.12 * bulles, 0.3, 1.25)
+    clair = np.clip(0.86 + 0.13 * n1 + 0.05 * n2 + 0.035 * stries + 0.030 * bulles, 0.3, 1.25)
     suie = np.clip(lisse(y + 0.11 * n1 + 0.02 * stries, 0.42, -0.04), 0, 1)
-    c = mele(coul(0.430, 0.172, 0.062), coul(1.0, 0.505, 0.190), np.clip(0.10 + 1.00 * tache, 0, 1))
-    c = mele(c, coul(1.0, 0.640, 0.320), 0.55 * tache ** 2)
+    c = mele(coul(0.400, 0.145, 0.046), coul(1.0, 0.440, 0.140), np.clip(0.10 + 1.00 * tache, 0, 1))
+    c = mele(c, coul(1.0, 0.560, 0.235), 0.50 * tache ** 2)
     c = c * clair[..., None] * (0.42 + 0.58 * cadre)[..., None] * (1 - 0.66 * suie)[..., None]
-    al = (0.085 + 0.42 * tache) * (0.45 + 0.55 * clair) * (0.35 + 0.65 * cadre) * (1 - 0.72 * suie)
+    al = (0.065 + 0.30 * tache) * (0.45 + 0.55 * clair) * (0.35 + 0.65 * cadre) * (1 - 0.72 * suie)
     return Champs(0.00006 * stries + 0.0001 * n2, c, np.clip(0.20 + 0.10 * n2 + 0.45 * suie, 0.12, 0.9), 0.0, np.clip(al, 0, 1), np.ones_like(al))
 
 
@@ -191,8 +191,8 @@ def flamme(t: Toile, graine: int) -> Champs:
     y = t.y / t.largeur
     n = t.fbm((0.050, 0.20), 3, 1)
     y = y + 0.055 * n
-    arrets = ((0.00, (1.0, 0.300, 0.030), 0.46), (0.20, (1.0, 0.460, 0.075), 0.64), (0.42, (1.0, 0.640, 0.190), 0.82), (0.62, (1.0, 0.780, 0.380), 0.92),
-              (0.80, (1.0, 0.760, 0.360), 0.88), (0.90, (0.95, 0.500, 0.150), 0.58), (0.965, (0.20, 0.160, 0.300), 0.28), (1.10, (0.05, 0.060, 0.180), 0.20))
+    arrets = ((0.00, (1.0, 0.420, 0.070), 0.66), (0.16, (1.0, 0.500, 0.105), 0.74), (0.36, (1.0, 0.660, 0.230), 0.86), (0.56, (1.0, 0.800, 0.430), 0.95),
+              (0.72, (1.0, 0.790, 0.420), 0.90), (0.84, (1.0, 0.640, 0.300), 0.72), (0.92, (0.46, 0.420, 0.640), 0.50), (0.98, (0.12, 0.230, 0.760), 0.44), (1.10, (0.06, 0.120, 0.640), 0.36))
     xs = np.array([a for a, *_ in arrets])
     c = np.dstack([np.interp(y, xs, [k[i] for _, k, _ in arrets]) for i in range(3)]).astype(np.float32)
     al = np.interp(y, xs, [a for *_, a in arrets])

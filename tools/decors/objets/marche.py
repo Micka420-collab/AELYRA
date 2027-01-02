@@ -134,8 +134,9 @@ def velum_lourd(A, L, dos, barre, avant, appuis, zones, tombant=0.36, n_par=6, m
 
 @objet("etal_marche", "Étal du marché", "marché", "Étal d'artisan ou de marchand : comptoir, tablette et auvent. Les denrées se posent dessus.",
        ("quatre montants en côtes, qui s'écartent vers le haut", "auvent à lés alternés cousus main, plombé d'écailles de cuivre", "treize encoches sur le montant de caisse : les dettes de la semaine"),
-       ("auvent en pente vers le client, gardée", "tente ronde, écartée pour le quai : trop de prise au vent"), ("indigo", "garance", "ivoire"), 11500, 0.20)
+       ("auvent en pente vers le client, gardée", "tente ronde, écartée pour le quai : trop de prise au vent"), ("indigo", "garance", "ivoire"), 60000, 0.20)
 def etal(A, v):
+    A.finesse = 0.75
     L, P, zc = 2.30, 0.86, 0.90
     r = []
     mont = []
@@ -196,7 +197,7 @@ def etal(A, v):
 
 @objet("etal_poisson", "Étal à poisson", "marché", "Vendre la pêche du jour ; le sel remplace la glace.",
        ("bac de cuivre battu, incliné pour que l'eau s'écoule", "lit de gros sel de quai", "rigole qui rend l'eau à la mer par un bec d'écaille"),
-       ("bac de cuivre sur tréteaux, gardée", "charrette à poisson, gardée pour la charrette à bras"), ("a",), 4200, 0.30)
+       ("bac de cuivre sur tréteaux, gardée", "charrette à poisson, gardée pour la charrette à bras"), ("a",), 11000, 0.30)
 def etal_poisson(A, v):
     L, P = 1.72, 0.82
     r, inc = [], 11.0
@@ -231,7 +232,7 @@ def etal_poisson(A, v):
 
 @objet("presentoir", "Présentoir à gradins", "marché", "Trois marches pour fruits, pots et flacons.",
        ("gradins en écailles empilées", "bords relevés : le sol marche, rien ne doit rouler", "dos peint à l'indigo"),
-       ("trois gradins à bords, gardée", "étagère verticale, gardée pour les boutiques"), ("a",), 3000, 0.0)
+       ("trois gradins à bords, gardée", "étagère verticale, gardée pour les boutiques"), ("a",), 34000, 0.0)
 def presentoir(A, v):
     L, r = 1.05, []
     for k in range(3):
@@ -269,7 +270,7 @@ def balance(A, v):
 
 @objet("ardoise_etal", "Ardoise d'étal", "marché", "Prix du jour à la craie, effacés vingt fois.",
        ("cadre lié à la corde, sans un clou", "le dessin compte plus que le mot : on vend à des gens de partout", "l'éponge pend au bout d'une ficelle"),
-       ("chevalet et ardoise pendue, gardées", "panneau peint, écartée : le prix change trop vite"), ("chevalet", "pendue"), 1500, 0.0)
+       ("chevalet et ardoise pendue, gardées", "panneau peint, écartée : le prix change trop vite"), ("chevalet", "pendue"), 2000, 0.0)
 def ardoise_etal(A, v):
     def cadre(zone, l=0.46, h=0.34):
         r = [A.plaque([(-l / 2, -h / 2), (l / 2, -h / 2), (l / 2, h / 2), (-l / 2, h / 2)], 0.012, zone, 0.002)]
@@ -295,7 +296,7 @@ def ardoise_etal(A, v):
 
 @objet("sechoir_poisson", "Séchoir à poissons", "marché", "Faire sécher la pêche au vent ; les poissons viennent du fil des objets.",
        ("deux chevalets en côtes croisées", "perches lisses, sans clou", "fils de lin déjà prêts, treize par perche"),
-       ("deux chevalets et trois perches, gardée", "cadre fermé, écartée"), ("a",), 4600, 0.18)
+       ("deux chevalets et trois perches, gardée", "cadre fermé, écartée"), ("a",), 5900, 0.18)
 def sechoir_poisson(A, v):
     L, r = 2.0, []
     for x in (-L / 2 + 0.15, L / 2 - 0.15):

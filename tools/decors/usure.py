@@ -55,11 +55,16 @@ TEMPS = (
     Temps("étoffe neuve", 0.0050, (0.300, 0.270, 0.220), 0.85, 0.92, 0.0, 0.25, 0.02, (0.070, 0.060, 0.047), (0.150, 0.130, 0.100), 0.12, 0.96),
     Temps("bronze noirci", 0.0028, (0.290, 0.205, 0.132), 0.00, 0.36, 1.0, 0.52, 0.20, (0.026, 0.027, 0.023), (0.088, 0.096, 0.080), 0.42, 0.86),
     Temps("cuir", 0.0042, (0.240, 0.130, 0.068), 0.20, 0.58, 0.0, 0.78, 0.28, (0.024, 0.013, 0.008), (0.120, 0.082, 0.052), 0.50, 0.80),
+    Temps("bois de bout", 0.0050, (0.150, 0.087, 0.047), 0.55, 0.80, 0.0, 0.45, 0.32, (0.031, 0.020, 0.013), (0.112, 0.082, 0.057), 0.46, 0.92),   # il boit l'eau : il grise par taches, jamais le long d'un fil
 )
-BOIS, PEINT, FER, CUIVRE, PIERRE, EMAIL, ECAILLE, ETOFFE, ORNE, NEUVE, NOIRCI, CUIR = range(12)
+BOIS, PEINT, FER, CUIVRE, PIERRE, EMAIL, ECAILLE, ETOFFE, ORNE, NEUVE, NOIRCI, CUIR, BOUT = range(13)
 # force du grain fin (`grain.py`) : l'émail et le cuir poli n'en montrent presque pas
-GRAIN = (1.00, 0.75, 1.00, 0.90, 1.00, 0.12, 0.35, 1.00, 0.45, 0.85, 0.80, 0.10)
-GRAIN_SANS = {"Cordage": 1.0, "Filet": 0.6, "Etoffe": 0.0, "Bois": 0.5, "Metal": 0.5, "Terre": 0.08, "Vivant": 0.0}   # par emplacement, pour ce qui ne s'use pas
+GRAIN = (1.00, 0.75, 1.00, 0.90, 1.00, 0.12, 0.35, 1.00, 0.45, 0.85, 0.80, 0.10, 0.00)
+GRAIN_SANS = {"Cordage": 1.0, "Filet": 0.6, "Etoffe": 0.0, "Bois": 0.5, "Metal": 0.5, "Terre": 0.08, "Vivant": 0.0, "Jardin": 0.35, "Feuillage": 0.0}   # par emplacement, pour ce qui ne s'use pas
+FLOU = (0.04, 0.66)                      # bord d'une flamme : cosinus où elle apparaît, où elle est pleine
+PIED, POINTE = (0.22, 3.6), (0.50, 1.02, 0.88)   # elle naît presque transparente : ce qu'on en voit au pied, à quelle vitesse elle s'épaissit ; où sa pointe se dissipe, et combien
+GRAS, SEL = (0.0, 0.90), (0.08, 1.05)    # masque DEPOT : où le gras et le sel commencent à se voir, où ils couvrent tout
+GRAS_TON, GRAS_GARDE, SEL_TON, SEL_COUVRE = (0.0035, 0.0026, 0.0018), 0.34, (0.400, 0.382, 0.340), 0.58
 BIAIS = 0.50                             # regard le plus rasant que compte une vitre ou une flamme (cosinus)
 ECART = 0.0725                           # écart type des bruits, autour de 0,5 ; la matière les ramène à un écart type de un
 
@@ -67,7 +72,7 @@ ECART = 0.0725                           # écart type des bruits, autour de 0,5
 def classe(planche: str, zone: str) -> int:
     """Ce que l'usure découvre sous une bande de matière ; -1 si elle ne s'use pas."""
     if planche == "Bois":
-        return PEINT if zone.startswith(("peint", "frise")) else BOIS
+        return PEINT if zone.startswith(("peint", "frise")) else BOUT if zone.startswith("bout_") else BOIS
     if planche == "Metal":
         if zone.startswith(("frise", "medaillon", "plaque", "embleme")):
             return ORNE
@@ -80,14 +85,34 @@ def classe(planche: str, zone: str) -> int:
         if zone.startswith(("vernis", "terre", "carreau")):
             return EMAIL
         return ECAILLE if zone.startswith(("ecaille", "osier", "liege")) else -1
+    if planche == "Jardin":
+        return PIERRE if zone.startswith("granit") else BOIS if zone.startswith("baguette") else -1
     return -1
+
+
+PLEIN_JARDIN = ("humus", "mousse", "granit", "baguette")      # le reste de la planche Jardin est fait de feuilles et de pétales
+
+
+def feuillage(m: Maille, z=None) -> np.ndarray:
+    """Triangles d'une plante : deux faces, lumière qui traverse, vent."""
+    r = m.m == MATIERES.index("Jardin")
+    if r.any():
+        r &= np.array([p == "Jardin" and not n.startswith(PLEIN_JARDIN) for p, n in noms_zones()])[zones(m) if z is None else z]
+    return r
+
+
+def feu(m: Maille, z=None) -> np.ndarray:
+    """Triangles d'une flamme : elle a sa propre matière, sans ombre, au bord qui se fond."""
+    r = m.m == MATIERES.index("Terre")
+    if r.any():
+        r &= np.array([p == "Terre" and n.startswith("flamme") for p, n in noms_zones()])[zones(m) if z is None else z]
+    return r
 
 
 _CARTES = {}
 
 
-def zones(m: Maille) -> np.ndarray:
-    """Zone de matière de chaque triangle : numéro dans `noms_zones()`."""
+def _cartes():
     from .matieres import planches
     if not _CARTES:
         k = 0
@@ -95,6 +120,12 @@ def zones(m: Maille) -> np.ndarray:
             pl = planches()[p]
             _CARTES[p] = (k, np.array([(z.x if not z.file else -1e9, z.y, z.l if not z.file else 2e9, z.h) for z in pl.zones.values()]), pl.cote, list(pl.zones))
             k += len(pl.zones)
+    return _CARTES
+
+
+def zones(m: Maille) -> np.ndarray:
+    """Zone de matière de chaque triangle : numéro dans `noms_zones()`."""
+    _cartes()
     r = np.zeros(len(m.t), int)
     q = m.uv[m.t].mean(1)
     for i, p in enumerate(MATIERES):
@@ -276,5 +307,5 @@ def marque(m: Maille, r: Aretes | None = None, tours=5, gain=0.009, mini=0.013) 
             break
         m = coupe(m, i[casse], j[casse])
     c = m.c.copy()
-    c[:, BORD] = np.minimum(c[:, BORD], distance(m.v, pieces(m), r))
+    c[:, BORD] = np.where((c[:, NEUF] > 0.5) & (m.c[:, BORD] >= LOIN), LOIN, np.minimum(c[:, BORD], distance(m.v, pieces(m), r)))     # « neuf » : rien ne frotte cette pièce, ses arêtes gardent leur patine
     return replace(m, c=c)

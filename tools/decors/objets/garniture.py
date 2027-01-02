@@ -20,7 +20,7 @@ def bol(A, R, h, zone, ep=0.006, dedans=True):
 
 @objet("vaisselle", "Vaisselle du port", "garniture", "Garnir étals, tables et rebords de fenêtre.",
        ("émail vert ou bleu qui s'arrête avant le pied", "un bol du dessous est toujours recollé à la sève", "les tasses se comptent par treize"),
-       ("piles et vases séparés, gardés", "vaisselier complet, gardé pour les maisons"), ("bols", "vases", "service"), 3400, 0.0)
+       ("piles et vases séparés, gardés", "vaisselier complet, gardé pour les maisons"), ("bols", "vases", "service"), 4800, 0.0)
 def vaisselle(A, v):
     r = []
     if v == "bols":
@@ -48,7 +48,7 @@ def vaisselle(A, v):
 
 @objet("etoffes", "Étoffes à vendre", "garniture", "Couleur franche sur les étals ; les rouleaux annoncent le marchand de loin.",
        ("indigo, garance et écru : les trois teintures du port", "roulées sur une côte de poisson-lanterne", "un bout pend toujours, pour qu'on touche"),
-       ("rouleaux et piles pliées, gardés", "mannequins habillés, laissés au lot des équipements"), ("rouleaux", "pliees", "coupon"), 9800, 0.0)
+       ("rouleaux et piles pliées, gardés", "mannequins habillés, laissés au lot des équipements"), ("rouleaux", "pliees", "coupon"), 20000, 0.0)
 def etoffes(A, v):
     r = []
     T = {"i": "Etoffe:indigo1", "g": "Etoffe:garance1", "e": "Etoffe:ivoire1"}

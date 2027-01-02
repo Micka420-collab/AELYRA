@@ -165,14 +165,14 @@ def bout(t: Toile, graine: int, rond=True, ton=1.0, gris=0.5) -> Champs:
     dur = _cernes(d / (espace * (1 + 0.35 * np.cos(a - graine))) + 0.4 * t.fbm(0.05, 2, 2))
     relief = 0.00035 * dur + 0.00022 * t.fbm(0.0016, 2, 3) + 0.0004 * t.fbm((0.4, 0.004), 2, 4)
     m_f = np.zeros_like(d)
-    n = 9 if rond else 5
+    n = 5
     for k in range(n):
         ang = 2 * np.pi * (k + r.uniform(-0.3, 0.3)) / n
         lon = (0.98 if k == 0 else r.uniform(0.25, 0.75)) * max(lx, ly) * 0.62
         u, v = dx * np.cos(ang) + dy * np.sin(ang), -dx * np.sin(ang) + dy * np.cos(ang)
-        v = v + 0.0016 * np.sin(u * 160 + k) + 0.0012 * t.fbm(0.02, 2, 9 + k)
-        w = (0.0030 if k == 0 else r.uniform(0.0006, 0.0014)) * np.clip(u / lon, 0, 1) * lisse(u, lon, lon * 0.82)
-        m_f = np.maximum(m_f, (u > 0) * (1 - lisse(np.abs(v), w * 0.7 + 1e-5, w * 1.2 + 4e-4)) * (w > 1e-5))
+        v = v + 0.0016 * np.sin(u * 47 + k) + 0.0022 * t.fbm(0.06, 2, 9 + k)
+        w = (0.0030 if k == 0 and not rond else r.uniform(0.0011, 0.0018)) * np.clip(u / lon, 0, 1) * lisse(u, lon, lon * 0.82)
+        m_f = np.maximum(m_f, (u > 0) * (1 - lisse(np.abs(v), w * 0.5 + 1e-5, w * 1.2 + 9e-4)) * (w > 1e-5))
     relief -= 0.005 * m_f
     relief -= 0.0012 * lisse(0.004 - bord + 0.003 * t.fbm(0.012, 3, 5), 0, 0.004)
     o = creux(relief, t.densite)

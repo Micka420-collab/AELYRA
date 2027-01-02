@@ -59,15 +59,23 @@ def planches() -> dict:
                     ("caisse_disparue", 0.26, 0.19), ("toile_araignee", 0.16, 0.16), ("graisse", 0.24, 0.12), ("feuille4", 0.10, 0.10), ("feuille5", 0.10, 0.10), ("plume", 0.045, 0.17), ("fiente", 0.10, 0.12),
                     ("pattes", 0.12, 0.07), ("cire_gouttes", 0.12, 0.07), ("rond_tasse", 0.085, 0.085), ("pied_nu", 0.075, 0.16)):
         w.piece(n, l, h)
-    return {p.nom: p for p in (b, m, e, t, w)}
+    j = Planche("Jardin", 1.6)
+    for n, h in (("humus1", 0.320), ("mousse1", 0.180), ("granit1", 0.200), ("tige1", 0.024), ("tige2", 0.020), ("baguette1", 0.060), ("baguette2", 0.060)):
+        j.bande(n, h)
+    for n, l, h in (("lame1", 0.62, 0.045), ("lame2", 0.62, 0.045), ("spathe1", 0.16, 0.045), ("etamine1", 0.14, 0.010),
+                    ("lame3", 0.62, 0.045), ("lame4", 0.62, 0.045), ("bouton1", 0.15, 0.045), ("bouton2", 0.15, 0.045),
+                    ("lis1", 0.62, 0.030), ("lis2", 0.62, 0.030), ("crete1", 0.10, 0.030), ("paille1", 0.62, 0.028), ("brin1", 0.62, 0.014), ("brin2", 0.62, 0.014),
+                    ("sepale1", 0.20, 0.160), ("sepale2", 0.20, 0.160), ("petale1", 0.18, 0.150), ("petale2", 0.18, 0.150), ("tepale1", 0.20, 0.080), ("tepale2", 0.20, 0.080), ("tepale3", 0.20, 0.080), ("fane1", 0.18, 0.090), ("fane2", 0.18, 0.090)):
+        j.piece(n, l, h)
+    return {p.nom: p for p in (b, m, e, t, w, j)}
 
 
-FERMES = {"bloc1", "bloc2", "fut1", "jonc_c1", "jonc_f1", "corde1", "corde2", "corde3", "toron1", "filin1", "jute1", "filet1"}   # zones qui font un tour complet
+FERMES = {"humus1", "mousse1", "granit1", "tige1", "tige2", "baguette1", "baguette2", "bloc1", "bloc2", "fut1", "jonc_c1", "jonc_f1", "corde1", "corde2", "corde3", "toron1", "filin1", "jute1", "filet1"}   # zones qui font un tour complet
 
 
 def peintre(nom):
     """Pour chaque zone : la fonction qui la peint et ses réglages."""
-    from . import bois as B, dessins as D, etoffe as E, metal as M, pierre as P, vivant as V
+    from . import bois as B, dessins as D, etoffe as E, metal as M, pierre as P, vegetal as G, vivant as V
     from .peinture import coul
     f = {
         "large1": (B.face, 11, dict(coeur=0.45, gris=0.45, noeuds=3)), "large2": (B.face, 12, dict(coeur=1.25, gris=0.62, noeuds=2)),
@@ -115,6 +123,12 @@ def peintre(nom):
         "papier1": (P.papier, 97, dict(encre=lambda t: D.avis(t, 1))), "papier2": (P.papier, 98, dict(encre=lambda t: D.avis(t, 2))),
         "papier3": (P.papier, 133, dict(peint=D.affiche_fete)), "papier4": (P.papier, 134, dict(encre=D.avis_grave, cachet=(0.100, 0.155, 0.017), rature=0.85)), "etiquette1": (P.papier, 135, dict(encre=D.etiquette, ton=0.9)),
         **{f"carreau{k + 1}": (P.carreau, 136 + k, dict(trace=lambda t, k=k: D.faience(t, k))) for k in range(4)}, "cire1": (P.cire, 141, {}), "ecorce1": (P.ecorce, 142, {}),
+        "baguette1": (G.baguette, 175, {}), "baguette2": (G.baguette, 176, dict(sombre=G.BRUN_S, clair=G.BRUN_C, ecorce=0.34)),
+        "humus1": (G.humus, 170, {}), "mousse1": (G.mousse, 171, {}), "granit1": (G.granit, 172, {}), "tige1": (G.tige, 173, dict(rouge=0.35)), "tige2": (G.tige, 174, dict(sombre=G.LIS_S, clair=G.LIS_C)),
+        **{f"lame{k + 1}": (G.lame, 175 + k, G.cire_de_feuille(a)) for k, a in enumerate((0.10, 0.45, 0.80, 0.28))}, "lis1": (G.lame, 179, G.LIS | dict(age=0.25)), "lis2": (G.lame, 180, G.LIS | dict(age=0.70)),
+        "paille1": (G.paille, 181, {}), "brin1": (G.lame, 182, G.DUNE | dict(age=0.35)), "brin2": (G.lame, 183, G.DUNE | dict(age=0.95)), "spathe1": (G.spathe, 184, {}), "etamine1": (G.etamine, 185, {}),
+        "bouton1": (G.bouton, 186, {}), "bouton2": (G.bouton, 187, G.OCRE), "crete1": (G.crete, 188, {}), "sepale1": (G.sepale, 189, {}), "sepale2": (G.sepale, 190, dict(ton=0.16)), "petale1": (G.petale, 191, {}), "petale2": (G.petale, 192, dict(ton=0.14)),
+        "tepale1": (G.tepale, 193, {}), "tepale2": (G.tepale, 194, dict(ton=0.12, gorge=0.8)), "tepale3": (G.tepale, 195, dict(ton=-0.12)), "fane1": (G.fane, 196, {}), "fane2": (G.fane, 197, G.OCRE_FANE),
     }
     return f[nom]
 
@@ -190,7 +204,7 @@ def main(argv=None):
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("--sortie", type=Path, required=True)
     a.add_argument("--taille", type=int, default=2048, choices=(512, 1024, 2048, 4096))
-    a.add_argument("--planche", action="append", choices=("Bois", "Metal", "Etoffe", "Terre", "Vivant"))
+    a.add_argument("--planche", action="append", choices=tuple(planches()))
     a.add_argument("--zone", action="append")
     q = a.parse_args(argv)
     produit(q.sortie, q.taille, q.planche, zones=q.zone)

@@ -13,20 +13,41 @@ from pathlib import Path
 import numpy as np
 
 from .. import rendu as R
-from ..catalogue import fabrique
+from ..catalogue import charge, fabrique
 from ..matieres import planches
 from ..ornements import Orneur
 from . import doublures as D
 
 
+def lames_du_pont(xs, ys, r, pas=0.279, solive=0.60):
+    """Places des lames : des rangs le long de X, coupés droit sur les solives, jamais deux joints voisins l'un à côté de l'autre.
+
+    Rend (variante, rang, x, y, cap)."""
+    longues, n = {6: [f"longue_{c}" for c in "abcde"], 4: ["moyenne_a", "moyenne_b"], 2: ["courte"]}, round((xs[1] - xs[0]) / solive)
+    places, avant = [], set()
+    for j, y in enumerate(np.arange(ys[1] - pas / 2, ys[0], -pas)):
+        for _ in range(60):                                                     # un tirage, refait tant qu'un joint tombe à côté d'un joint du rang d'avant
+            k, suite = 0, []
+            while k < n:
+                c = [q for q in (6, 6, 6, 4, 2) if q <= n - k and n - k - q != 1]
+                q = int(r.choice(c)) if c else n - k
+                suite.append((k, q))
+                k += q
+            joints = {a for a, _ in suite if a}
+            if not joints & avant:
+                break
+        avant = joints
+        places += [(str(r.choice(longues[q])), j, xs[0] + solive * (a + q / 2), float(y), 180 * int(r.integers(2))) for a, q in suite]
+    return places
+
+
 def sol(A, mats, graine=4):
     """Le pont du quai jusqu'à la bordure, puis la rue pavée."""
     r = np.random.default_rng(graine)
-    p = [A.planche(3.4, 0.272, 0.05, "brut", pas=0.5, dessous=False) for _ in range(7)]
-    for j, y in enumerate(np.arange(2.9, -2.2, -0.279)):
-        for x in np.arange(-9.5 + 1.3 * (j % 3), 9.5, 3.41):
-            o = R.objet(f"pont_{int(r.integers(7))}", p[int(r.integers(7))], mats, (x, y - 0.139, -0.025 + r.normal(0, 0.0012)), 180 * int(r.integers(2)))
-            o.rotation_euler[0] = r.normal(0, 0.004)
+    lames = {v: fabrique("lame_pont", v).m for v in charge()["lame_pont"].variantes}
+    for v, k, x, y, cap in lames_du_pont((-9.6, 9.6), (-2.17, 2.9), r):
+        o = R.objet(f"lame_{v}", lames[v], mats, (x, y, r.normal(0, 0.0012)), cap, pose=False)
+        o.rotation_euler[0] = r.normal(0, 0.004)
     b = [A.bloc(0.94, 0.34, 0.30, 0.028, teinte=A.u(), bossue=1.3).masque(1, A.u(0, 0.25)) for _ in range(5)]
     for x in np.arange(-9.6, 9.6, 0.955):
         R.objet("bordure", b[int(r.integers(5))], mats, (x, -2.345 + r.normal(0, 0.005), -0.225 + r.normal(0, 0.006)), 180 * int(r.integers(2)))
@@ -64,6 +85,7 @@ def main(argv=None):
     a.add_argument("--brume", type=float, default=0.0)
     a.add_argument("--fils", type=int, default=4)
     a.add_argument("--nu", action="store_true", help="sans sol")
+    a.add_argument("--gris", action="store_true", help="tout en argile grise : on ne juge plus que la forme")
     a.add_argument("--vue", action="append", default=[], help="nom|œil|vers|focale[|exposition] : plusieurs images d'une même scène, nommées <sortie>-<nom>.png")
     q = a.parse_args(argv)
     v3 = lambda s: tuple(float(x) for x in s.split(","))
@@ -90,6 +112,8 @@ def main(argv=None):
     if not q.nu:
         sol(Orneur(planches(), 7), mats)
     lumiere(*v3(q.soleil))
+    if q.gris:
+        bpy.context.view_layer.material_override = D.matiere("argile", (0.30, 0.30, 0.30), 0.75)
     l, h = map(int, q.taille.split("x"))
     vues = [(x + "|||")[:len(x) + 3].split("|") for x in q.vue] or [["", q.oeil, q.vers, str(q.focale), ""]]
     for nom, oeil, vers, focale, expo, *_ in vues:

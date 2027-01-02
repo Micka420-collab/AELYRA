@@ -8,6 +8,7 @@ from __future__ import annotations
 import math
 
 import numpy as np
+from scipy.interpolate import PchipInterpolator, make_interp_spline
 
 from . import drape
 from .formes import AO, MATIERES, MOUSSE, TEINTE, VENT, Atelier, Maille, courbe, grille, joint, masques, nettoie, reperes, rotation, unit
@@ -432,15 +433,19 @@ class Artisan(Atelier):
             return self.tube(p, r, zone, max(cotes, 12), ferme=ferme, bouts=bouts, bosse=0.075, torsion=11, teinte=teinte)
         return self.tube(p, r, zone, cotes, ferme=ferme, bouts=bouts, teinte=teinte)
 
-    def cable(self, pts, r=0.026, zone="Etoffe:toron1", torons=3, cotes=7, pas=0.56, bouts=("net", "effiloche"), tour=4.5, teinte=None) -> Maille:
+    def cable(self, pts, r=0.026, zone="Etoffe:toron1", torons=3, cotes=8, pas=0.34, bouts=("net", "effiloche"), tour=4.5, teinte=None, poils=55) -> Maille:
         """Gros cordage à torons modelés : chaque toron a sa propre forme, et le creux entre eux est un vrai creux.
 
-        `tour` : longueur d'un tour de toron, en rayons ; `bouts` : « net », « effiloche » ou None pour chaque extrémité.
+        `tour` : longueur d'un tour de toron, en rayons ; `bouts` : « net », « effiloche » ou None pour chaque extrémité ;
+        `poils` : fibres échappées par mètre.
         """
         p = np.asarray(pts, float)
         d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
+        garde = np.concatenate([[True], np.diff(d) > 1e-6])
+        d, p = d[garde], p[garde]
+        pas, cotes, poils = pas / self.finesse ** 0.6, max(5, round(cotes * self.finesse ** 0.4)), poils * self.finesse
         x = np.linspace(0, d[-1], max(6, round(d[-1] / (pas * r)) + 1))
-        p = np.stack([np.interp(x, d, p[:, k]) for k in range(3)], 1)
+        p = PchipInterpolator(d, p)(x) if len(d) < 4 else make_interp_spline(d, p, 3)(x)          # une corde n'a pas de coins
         D, H, T, s = reperes(p)
         pl, z, mat = self.zone(zone)
         teinte = self.u(0.25, 0.8) if teinte is None else teinte
@@ -470,19 +475,47 @@ class Artisan(Atelier):
                 r_.append(Maille(P.reshape(-1, 3), N.reshape(-1, 3), uv.reshape(-1, 2), masques(P.shape[0] * P.shape[1], teinte), tr, np.full(len(tr), mat), np.zeros(len(tr), int)))
         corps = joint(r_, False)
         r_ = [nettoie(corps)]
+        if poils:
+            r_.append(self._poils(p, D, H, T, r, s, round(poils * s[-1]), zone))
         for fin, o, sg, j in ((bouts[0], p[0], -1, 0), (bouts[1], p[-1], 1, -1)):
             if fin:
                 r_.append(self._fin_cable(o, sg * T[j], D[j], H[j], r, rs, ec, [phase + 2 * math.pi * (i / torons + s[j] / (tour * r)) for i in range(torons)], fin == "effiloche", teinte))
         return joint(r_, False)
 
+    def _poils(self, p, D, H, T, r, s, n, zone) -> Maille:
+        """Fibres de chanvre échappées : un à trois centimètres, couchées dans le sens de la corde, la pointe qui se relève."""
+        R = self.r
+        if n <= 0:
+            return Maille.vide()
+        pl, z, mat = self.zone(zone)
+        x = R.uniform(0, s[-1], n)
+        o, d, h, t = (np.stack([np.interp(x, s, q[:, k]) for k in range(3)], 1) for q in (p, D, H, T))
+        a = R.uniform(0, 2 * math.pi, n)[:, None]
+        e, f = np.cos(a) * d + np.sin(a) * h, -np.sin(a) * d + np.cos(a) * h
+        L = np.where(R.random(n) < 0.8, R.uniform(0.008, 0.019, n), R.uniform(0.019, 0.032, n))[:, None]
+        sens = unit(R.choice([-1, 1], n)[:, None] * t + R.normal(0, 0.55, n)[:, None] * f + R.uniform(0.25, 1.05, n)[:, None] * e)
+        plie = R.normal(0, 0.45, (n, 1)) * f + R.uniform(-0.25, 0.60, (n, 1)) * e + [0, 0, -0.22]
+        u = np.array([0.0, 0.36, 0.72, 1.0])
+        Q = (o + 0.93 * r * e)[:, None] + L[:, None] * (u[None, :, None] * sens[:, None] + 0.5 * (u ** 2)[None, :, None] * plie[:, None])
+        larg = unit(np.cross(sens, e))
+        w = R.uniform(0.00022, 0.00040, n)[:, None] * np.array([1.0, 0.9, 0.65, 0.18])[None]
+        P = np.stack([Q - w[..., None] * larg[:, None], Q + w[..., None] * larg[:, None]], 2)
+        N = np.broadcast_to(unit(np.cross(larg, sens))[:, None, None], P.shape)
+        N = np.where(np.einsum("ijkl,il->ijk", N, e)[..., None] < 0, -N, N)
+        v0, u0 = R.uniform(0.004, z.h - 0.004, n), R.uniform(0, z.l, n)
+        uv = pl.uv(z.nom, u0[:, None, None] + (L * u[None])[..., None] * np.ones(2), v0[:, None, None] + np.array([-0.0006, 0.0006]) * np.ones((1, 4, 1)))
+        tr = np.array([(2 * k, 2 * k + 1, 2 * k + 3) for k in range(3)] + [(2 * k, 2 * k + 3, 2 * k + 2) for k in range(3)])
+        tr = (tr[None] + 8 * np.arange(n)[:, None, None]).reshape(-1, 3)
+        return nettoie(Maille(P.reshape(-1, 3), N.reshape(-1, 3), uv.reshape(-1, 2), masques(8 * n, 0.95), tr, np.full(len(tr), mat), np.zeros(len(tr), int)), 1e-12)
+
     def _fin_cable(self, o, t, d, h, r, rs, ec, angles, effiloche, teinte) -> Maille:
         """Bout d'un gros cordage : une surliure de ficelle, puis les torons coupés net, ou leurs fils qui s'ouvrent."""
-        r_ = [self.surliure(o - 0.9 * r * t, t, 1.035 * r, 1.5 * r, segments=14, teinte=teinte)]
+        r_ = [self.surliure(o - 0.9 * r * t, t, 1.035 * r, 1.5 * r, segments=18, teinte=teinte, ronde=0.10)]
         for b in angles:
             e = math.cos(b) * d + math.sin(b) * h
             q = o + ec * e
             if not effiloche:
-                r_.append(self.disque(rs * 1.02, "Etoffe:bout_corde1", 9, bombe=0.30 * rs, rangs=[0.0, 0.7, 1.0], teinte=teinte).pose(np.column_stack([*self._plan(t), t, q])))
+                r_.append(self.disque(rs * 1.04, "Etoffe:bout_corde1", 14, bombe=0.72 * rs, rangs=[0.0, 0.35, 0.65, 0.88, 1.0], teinte=teinte).pose(np.column_stack([*self._plan(t), t, q - 0.10 * rs * t])))
                 continue
             for k in range(6):                                                           # les fils se séparent, sèchent et se tordent
                 a = self.u(0, 6.28)
@@ -608,7 +641,7 @@ class Artisan(Atelier):
         t = unit(p[-1] - p[-2])
         o = unit(p[-1] * [1, 1, 0])
         fin = courbe([p[-1], p[-1] + 0.35 * queue * t + 0.03 * queue * o, p[-1] + 0.70 * queue * t + 0.30 * queue * o, p[-1] + 0.85 * queue * t + 0.62 * queue * o], 0.035)
-        return self.cable(np.concatenate([p, fin[1:]]), r, cotes=cotes, pas=0.85, bouts=("net", "effiloche"))
+        return self.cable(np.concatenate([p, fin[1:]]), r, cotes=cotes, pas=0.46, bouts=("net", "effiloche"))
 
     def couronne(self, R, n, r, queue=0.42) -> np.ndarray:
         """Cordage jeté en couronne sur le pont : des lits qui vont vers le centre puis en reviennent, chacun un peu de travers."""
@@ -830,11 +863,11 @@ class Artisan(Atelier):
             r.append(self.anneau(0.052 * h, 0.0035 + 0.007 * h, fer, segments=14, cotes=6).deplace(z=-0.036 * h))
         return joint(r)
 
-    def flamme(self, h=0.075, l=0.040, langues=3) -> Maille:
+    def flamme(self, h=0.075, l=0.040, langues=2) -> Maille:
         """Une flamme de mèche : une grande langue qui ondule, d'autres plus courtes qui s'en arrachent, fondues en une seule peau."""
-        a0, tiges, pas = self.u(0, 2 * math.pi), [], 0.032 * l
+        a0, tiges, pas = self.u(0, 2 * math.pi), [], 0.046 * l
         profil = np.array([(0.0, 0.42), (0.09, 0.84), (0.20, 1.0), (0.33, 0.88), (0.47, 0.62), (0.62, 0.40), (0.78, 0.22), (0.91, 0.09), (1.0, 0.015)])
-        for haut, large, part, cap in ((1.0, 0.33, 0.02, 0.0), (0.70, 0.215, 0.235, 2.2), (0.50, 0.190, 0.270, 4.3), (0.60, 0.165, 0.250, 5.5))[:langues]:
+        for haut, large, part, cap in ((1.0, 0.37, 0.02, 0.0), (0.62, 0.225, 0.190, 2.2), (0.50, 0.190, 0.270, 4.3), (0.60, 0.165, 0.250, 5.5))[:langues]:
             s = np.linspace(0, 1, 17)
             cap, ph = a0 + cap + self.u(-0.25, 0.25), self.u(0, 6.28)
             e, t = np.array([math.cos(cap), math.sin(cap)]), np.array([-math.sin(cap), math.cos(cap)])

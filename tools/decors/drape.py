@@ -180,15 +180,15 @@ def tombe(P, tenus=None, longueurs=None, volumes=(), pas=500, dt=0.008, vent=(0,
     return r.reshape(nl, nc, 3)
 
 
-def maille(P, aretes, longueurs, tenus=None, volumes=(), pas=600, dt=0.008, vent=(0, 0, 0), amorti=0.985, epais=0.003, frott=0.5, g=-9.81, raideur=0.0, cordes=None, tenue=0.25, lache=False):
+def maille(P, aretes, longueurs, tenus=None, volumes=(), pas=600, dt=0.008, vent=(0, 0, 0), amorti=0.985, epais=0.003, frott=0.5, g=-9.81, raideur=0.0, cordes=None, tenue=0.25, lache=False, masses=None):
     """Laisse tomber un réseau de fils quelconque, comme un filet de pêche : `P` (n, 3), `aretes` (k, 2).
 
     `cordes` : (paires, longueurs) de points d'un même cordage un peu écartés ; ils refusent de se rapprocher, donc la corde
     se courbe au lieu de se casser. Plus `tenue` est petit, plus la corde est raide. `lache` : ces fils (tous, ou un booléen par côté) peuvent se
-    détendre, là où le filet est froncé.
+    détendre, là où le filet est froncé. `masses` : ce que pèse chaque point, 1 pour un noeud ; un flotteur tend les mailles au-dessus de lui.
     """
     a = np.asarray(aretes, np.int64)
-    w = np.ones(len(P))
+    w = np.ones(len(P)) if masses is None else 1.0 / np.asarray(masses, float)
     if tenus is not None:
         w[np.asarray(tenus).reshape(-1)] = 0.0
     L = np.broadcast_to(np.asarray(longueurs, float), len(a)).copy()

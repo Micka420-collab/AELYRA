@@ -11,9 +11,9 @@ from __future__ import annotations
 
 from .grain import TUILES
 from .sortie import AMPLITUDE_VENT, EMPLACEMENTS, MARGE, SANS_SOL, SANS_USURE, SEUIL
-from .usure import BIAIS, GRAIN, GRAIN_SANS, TEMPS
+from .usure import BIAIS, BOUT, FLOU, GRAIN, GRAIN_SANS, GRAS, GRAS_GARDE, GRAS_TON, PIED, POINTE, SEL, SEL_COUVRE, SEL_TON, TEMPS
 
-TUILE = {"Bois": "Fibre", "Metal": "Fer", "Terre": "Pierre", "Cordage": "Chanvre", "Etoffe": "Trame", "Filet": "Chanvre"}
+TUILE = {"Bois": "Fibre", "Metal": "Fer", "Terre": "Pierre", "Cordage": "Chanvre", "Etoffe": "Trame", "Filet": "Chanvre", "Jardin": "Pierre"}
 LUEUR = 9.0                              # à régler une fois sur l'exposition de la carte, pour tout le lot
 LOIN = (700.0, 1400.0)                   # centimètres : entre les deux, l'usure des arêtes s'efface avant de scintiller
 
@@ -59,8 +59,14 @@ float d = max(D, 20.0) * 0.01;
 }
 return e;"""
 
+# ce que l'usage a laissé : sous zéro, le gras des mains puis la graisse noire ; au-dessus, le sel, qui cristallise dans les creux
+DEPOT = "float j = A * 2.0 - 1.0; return abs(j) < 0.02 ? 0.0 : j;"
+DEPOTS = f"""float gras = smoothstep({_n(GRAS[0])}, {_n(GRAS[1])}, -J);
+float sel = J > 0.0 ? smoothstep({_n(SEL[0])}, {_n(SEL[1])}, J * (1.0 + 0.30 * E.y + 0.22 * E.z) + 0.38 * (0.5 - G.b)) : 0.0;
+"""
+
 FACTEURS = _table("T", _classes(lambda t: (t.largeur, t.force, t.patine, t.couvre if t.patine else 0.0), (1.0, 0.0, 0.5, 0.0))) + CLASSE + f"""float4 q = T[k];
-float x = lerp(0.62 * E.x + 0.40 * E.y + 0.20 * E.z, 0.66 * ((F - 0.5) / 0.18125) + 0.24 * E.x + 0.12 * E.y + 0.10 * E.z, B);
+float x = lerp(0.62 * E.x + 0.40 * E.y + 0.20 * E.z, 0.66 * ((F - 0.5) / 0.18125) + 0.24 * E.x + 0.12 * E.y + 0.10 * E.z, k == {BOUT} ? 0.0 : B); // le bois grise le long du fil, jamais sur son bout
 x += 2.0 * (0.80 - M.r) + 1.4 * (1.0 - R.r) - 3.2 * (0.5 - q.z);
 float patine = smoothstep(-0.30, 0.80, x) * q.w;
 float a = 1.10 - W.y / (q.x * (0.6 + 0.8 * t)) + 0.42 * E.y + 0.26 * E.z + 0.22 * E.x;
@@ -78,21 +84,24 @@ float maree = saturate((H + 9.5 + 2.0 * E.y + 2.0 * E.x - Z.z) / 3.5);
 return max(pluie, maree) * (1.0 - 0.6 * X.w);"""
 
 TEINTE = (_table("U", _classes(lambda t: (*t.couleur, t.garde), (0, 0, 0, 0))) + _table("F", _classes(lambda t: t.sombre, (0, 0, 0)))
-          + _table("C", _classes(lambda t: t.clair, (0, 0, 0))) + CLASSE + """float3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);
+          + _table("C", _classes(lambda t: t.clair, (0, 0, 0))) + CLASSE + DEPOTS + """float3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);
 c *= 1.0 + S * (G.b - 0.5) * 1.5;
 c = lerp(c, float3(0.020, 0.014, 0.010), 1.4 * X.x * (1.0 - X.x));
 c = lerp(c, lerp(F[k], C[k], saturate(0.40 + 0.16 * E.z + 0.5 * (R.r - 0.6))), X.x);
 c = lerp(c, lerp(U[k].rgb * (1.0 + 0.10 * E.z), c * 1.5, U[k].a), X.y);
-c *= 0.45 + 0.55 * M.r;
+""" + f"""c = lerp(c, c * {_n(GRAS_GARDE)} + float3({', '.join(map(_n, GRAS_TON))}), gras);
+c = lerp(c, float3({', '.join(map(_n, SEL_TON))}), {_n(SEL_COUVRE)} * sel);
+""" + """c *= 0.45 + 0.55 * M.r;
 c = lerp(c, lerp(float3(0.026, 0.020, 0.014), float3(0.085, 0.070, 0.050), saturate(0.5 + 0.2 * E.z)), X.z);
 c = lerp(c, lerp(float3(0.012, 0.016, 0.005), float3(0.070, 0.078, 0.022), saturate(0.5 + 0.0725 * E.z)), X.w);
 c *= 1.0 - 0.46 * Q * (1.0 - K);
 return max(c, 0.0) * (1.0 - saturate(40.0 * L));""")
 
-METAL = _table("U", _classes(lambda t: (t.metal,), (0,))) + CLASSE + "return lerp(R.b * (1.0 - X.x), U[k], X.y) * (1.0 - X.z) * (1.0 - X.w);"
+METAL = _table("U", _classes(lambda t: (t.metal,), (0,))) + CLASSE + DEPOTS + "return lerp(R.b * (1.0 - X.x), U[k], X.y) * (1.0 - X.z) * (1.0 - X.w) * (1.0 - 0.85 * gras) * (1.0 - sel);"
 
-RUGOSITE = _table("U", _classes(lambda t: (t.rugosite, t.mat), (0.8, 0.8))) + CLASSE + """float r = saturate(R.g + S * (G.a - 0.5) * 0.8);
+RUGOSITE = _table("U", _classes(lambda t: (t.rugosite, t.mat), (0.8, 0.8))) + CLASSE + DEPOTS + """float r = saturate(R.g + S * (G.a - 0.5) * 0.8);
 r = lerp(lerp(r, U[k].y, X.x), U[k].x, X.y);
+r = lerp(lerp(r, 0.30, 0.9 * gras), 0.93, 0.8 * sel);
 r = lerp(r, 0.95, max(X.z, X.w));
 return lerp(r, 0.07 + 0.10 * R.g, Q);"""
 
@@ -116,6 +125,29 @@ float s = dot(W.xy, d) * 0.010;
 float g = 0.55 + 0.45 * sin(0.9 * T - 0.35 * s + 1.7 * sin(0.23 * T));
 float b = 0.25 * sin(3.1 * T - 2.4 * s + 0.02 * W.z);
 return float3(d * (g + b), -0.12 * abs(g + b)) * F * A * M;"""
+
+# une plante fléchit depuis son pied : chaque point tourne autour du sol, et rien ne s'étire. La même rafale que les toiles,
+# mais chaque tige y ajoute son propre balancement, et le bord des feuilles frémit plus vite que leur milieu.
+FLEXION = """float2 d = normalize(V.xy + float2(1e-4, 0.0));
+float s = dot(W.xy, d) * 0.010, h = 6.2831853 * M.g;
+float g = 0.55 + 0.45 * sin(0.9 * T - 0.35 * s + 1.7 * sin(0.23 * T));
+float k = 0.28 * sin(2.6 * T - 1.9 * s + h) + 0.16 * sin(5.3 * T + 2.7 * h);
+float a = A * M.r * (g + k) * F, z = max(L.z, 0.0);
+float3 o = float3(d * sin(a), cos(a) - 1.0) * z;
+return o + N * (M.b * 0.6 * F * (0.4 + 0.6 * g) * sin(17.0 * T + 5.0 * h + 0.35 * L.x));"""
+VERT = """float3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);
+return c * (0.45 + 0.55 * M) * (1.0 - 0.24 * Q);"""
+SEVE_VERTE = "return C * T.a * float3(1.45, 1.30, 0.80) * F;"     # ce que la feuille laisse passer, comme `rendu.TRAVERSE`
+
+# le bord d'une flamme se fond : des points tirés au sort à chaque image, que l'anticrénelage temporel du jeu moyenne
+HAUTEUR = "float h = saturate((BAS - U.y) / HAUT);\n"
+FONDU = HAUTEUR + f"""float o = smoothstep({_n(FLOU[0])}, {_n(FLOU[1])}, abs(dot(normalize(N), V))) * saturate({_n(PIED[0])} + {_n(PIED[1])} * h) * (1.0 - {_n(POINTE[2])} * smoothstep({_n(POINTE[0])}, {_n(POINTE[1])}, h));
+float2 q = Parameters.SvPosition.xy + 5.588238 * (float)View.StateFrameIndexMod8;
+return o + 0.5 - frac(52.9829189 * frac(dot(q, float2(0.06711056, 0.00583715))));"""
+# elle penche, s'étire et se tord ; le pied reste sur la mèche
+DANSE = HAUTEUR + """float p = dot(O, float3(0.013, 0.017, 0.011));
+float2 b = float2(sin(3.7 * T + p) + 0.45 * sin(11.3 * T + 2.1 * p - 2.5 * h), sin(4.6 * T + 1.3 * p) + 0.45 * sin(9.1 * T + p - 2.5 * h));
+return float3(b * 0.55 * h * h, 0.50 * h * (0.6 * sin(7.9 * T + 1.7 * p) + 0.4 * sin(17.3 * T + p))) + S;"""
 
 
 class _Graphe:
@@ -191,13 +223,17 @@ def _maitre(vieillit=True, metal=True, souple=False, ajoure=False, deux_faces=Fa
         g.code("bruits", "Taches, plaques et grain", BRUITS, 3, P="lieu", O="objet", D="loin", Bruit="bruit")
         g.code("facteurs", "Patine, usure, terre, mousse", FACTEURS, 4, M="masques", W="code", R="ORM", E="bruits", F="fibre.R", B="bois", P="lieu", S="sol", D="loin")
         g.code("eau", "Pluie et marée", EAU, 1, A="averse", N="face", E="bruits", H="mer", Z="monde", X="facteurs")
+        if vent:                                       # l'alpha des sommets dit alors la souplesse
+            g.noeud("depot", "Constant", r=0.0)
+        else:
+            g.code("depot", "Graisse, mains, sel", DEPOT, 1, A="sommet.A")
         if metal:
-            g.code("metal", "Métal", METAL, 1, R="ORM", W="code", X="facteurs")
+            g.code("metal", "Métal", METAL, 1, R="ORM", W="code", X="facteurs", J="depot", E="bruits", G="Grain.RGBA")
         else:
             g.noeud("zero", "Constant", r=0.0)
         g.code("teinte", "Couleur", TEINTE, 3, T="Couleur", L="Couleur.A" if metal else "zero", W="code", G="Grain.RGBA", S="force", E="bruits", R="ORM", M="masques", X="facteurs", Q="eau",
-               K="metal" if metal else "zero")
-        g.code("rugosite", "Rugosité", RUGOSITE, 1, R="ORM", G="Grain.RGBA", S="force", W="code", X="facteurs", Q="eau")
+               K="metal" if metal else "zero", J="depot")
+        g.code("rugosite", "Rugosité", RUGOSITE, 1, R="ORM", G="Grain.RGBA", S="force", W="code", X="facteurs", Q="eau", J="depot", E="bruits")
         g.code("relief", "Relief", RELIEF, 3, N="Normale", G="Grain.RGBA", S="force", X="facteurs", Q="eau")
     else:
         g.noeud("zero", "Constant4Vector", constant="couleur:0,0,0,0")
@@ -237,6 +273,75 @@ def _maitre(vieillit=True, metal=True, souple=False, ajoure=False, deux_faces=Fa
     return g.d
 
 
+def _vent(g, **entrees):
+    """Ce que toute matière au vent lit : l'heure, la force et la direction de la rafale."""
+    g.noeud("temps", "Time")
+    g.noeud("force_vent", "CollectionParameter", collection="collection:MPC_Decor", parameter_name="Vent")
+    g.noeud("sens_vent", "CollectionParameter", collection="collection:MPC_Decor", parameter_name="Vent_Direction")
+
+
+def _feuillage() -> dict:
+    """Feuilles, tiges et pétales en vraie forme : opaques, deux faces, la lumière les traverse. Ici la couleur des sommets n'a pas
+    de témoin : rouge, souplesse ; vert, hasard de la tige ; bleu, battement ; alpha, ombre des creux."""
+    g = _Graphe(two_sided=True, used_with_nanite=True, used_with_instanced_static_meshes=True, shading_model="enum:MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE", max_world_position_offset_displacement=45.0)
+    g.noeud("uv", "TextureCoordinate", coordinate_index=0)
+    g.noeud("code", "TextureCoordinate", coordinate_index=1)
+    g.noeud("sommet", "VertexColor")
+    for nom, genre, defaut in (("Couleur", "COLOR", "T_Decor_Jardin_Couleur"), ("Normale", "NORMAL", "T_Decor_Jardin_Normale"), ("ORM", "MASKS", "T_Decor_Jardin_ORM")):
+        g.noeud(nom, "TextureSampleParameter2D", {"UVs": "uv"}, parameter_name=nom, texture=f"texture:{defaut}", sampler_type=_genre(genre))
+    g.noeud("averse", "CollectionParameter", collection="collection:MPC_Decor", parameter_name="Averse")
+    g.code("teinte", "Couleur", CLASSE + VERT, 3, T="Couleur", W="code", M="sommet.A", Q="averse")
+    g.code("rugosite", "Rugosité", "return lerp(R.g, 0.20, 0.75 * smoothstep(0.03, 0.91, Q));", 1, R="ORM", Q="averse")
+    g.noeud("traverse", "ScalarParameter", parameter_name="Lumiere_Traverse", default_value=0.62)
+    g.code("dos", "Lumière qui traverse", SEVE_VERTE, 3, C="teinte", T="Couleur.RGBA", F="traverse")
+    g.noeud("lieu", "LocalPosition", included_offsets="enum:PositionIncludedOffsets.EXCLUDE_OFFSETS", local_origin="enum:LocalPositionOrigin.INSTANCE")
+    g.noeud("monde", "WorldPosition")
+    g.noeud("face", "VertexNormalWS")
+    _vent(g)
+    g.noeud("course", "ScalarParameter", parameter_name="Flexion", default_value=0.34)
+    g.code("souffle", "Vent", FLEXION, 3, V="sens_vent", W="monde", L="lieu", N="face", T="temps", F="force_vent", A="course", M="sommet")
+    for de, vers in (("teinte", "BASE_COLOR"), ("rugosite", "ROUGHNESS"), ("Normale", "NORMAL"), ("ORM.R", "AMBIENT_OCCLUSION"), ("dos", "SUBSURFACE_COLOR"), ("souffle", "WORLD_POSITION_OFFSET")):
+        g.sort(de, "MP_" + vers)
+    return g.d
+
+
+def etendue_flamme():
+    """Où `pieces.flamme` pose la flamme sur la planche Terre : ordonnée du pied et hauteur, comptées depuis le haut de l'image."""
+    from .matieres import planches
+    p = planches()["Terre"]
+    z = p.zones["flamme1"]
+    return (z.y + 0.985 * z.h) / p.cote, 0.97 * z.h / p.cote
+
+
+def _flamme() -> dict:
+    """Une flamme n'est éclairée par rien : elle luit, son bord se fond, elle danse sur sa mèche. Accrochée à une lanterne que le
+    vent balance, elle la suit."""
+    bas, haut = etendue_flamme()
+    situe = lambda texte: texte.replace("BAS", _n(bas)).replace("HAUT", _n(haut))
+    g = _Graphe(two_sided=False, used_with_nanite=True, used_with_instanced_static_meshes=True, shading_model="enum:MaterialShadingModel.MSM_UNLIT",
+                blend_mode="enum:BlendMode.BLEND_MASKED", opacity_mask_clip_value=0.5, max_world_position_offset_displacement=round(130 * AMPLITUDE_VENT, 1))
+    g.noeud("uv", "TextureCoordinate", coordinate_index=0)
+    g.noeud("sommet", "VertexColor")
+    g.noeud("Couleur", "TextureSampleParameter2D", {"UVs": "uv"}, parameter_name="Couleur", texture="texture:T_Decor_Terre_Couleur", sampler_type=_genre("COLOR"))
+    g.noeud("objet", "ObjectPositionWS")
+    g.noeud("monde", "WorldPosition")
+    g.noeud("face", "VertexNormalWS")
+    g.noeud("regard", "CameraVectorWS")
+    g.noeud("lueur", "ScalarParameter", parameter_name="Lueur", default_value=LUEUR)
+    g.noeud("nuit", "CollectionParameter", collection="collection:MPC_Decor", parameter_name="Lueur_Nuit")
+    g.noeud("vive", "Multiply", {"A": "lueur", "B": "nuit"})
+    g.noeud("un", "Constant3Vector", constant="couleur:1,1,1,0")
+    _vent(g)
+    g.code("braise", "Lumière de la flamme", BRAISE, 3, C="Couleur", A="Couleur.A", M="un", L="vive", N="face", V="regard", O="objet", T="temps")
+    g.code("fondu", "Bord qui se fond", situe(FONDU), 1, U="uv", N="face", V="regard")
+    g.noeud("course", "ScalarParameter", parameter_name="Amplitude_Vent", default_value=100 * AMPLITUDE_VENT)
+    g.code("souffle", "Vent", VENT, 3, V="sens_vent", W="monde", T="temps", F="force_vent", A="course", M="sommet.A")
+    g.code("danse", "La flamme danse", situe(DANSE), 3, U="uv", O="objet", T="temps", S="souffle")
+    for de, vers in (("braise", "EMISSIVE_COLOR"), ("fondu", "OPACITY_MASK"), ("danse", "WORLD_POSITION_OFFSET")):
+        g.sort(de, "MP_" + vers)
+    return g.d
+
+
 MAITRES = {"Plein": dict(), "Suspendu": dict(vent=True), "Cordage": dict(metal=False, deux_faces=True), "Cordage_Vent": dict(metal=False, deux_faces=True, vent=True),
            "Souple": dict(metal=False, souple=True, vent=True), "Ajoure": dict(vieillit=False, metal=False, ajoure=True, vent=True)}
 AU_VENT = {"Plein": "Suspendu", "Cordage": "Cordage_Vent"}        # matière maîtresse d'un emplacement dont une partie bouge
@@ -251,9 +356,15 @@ def instance(emplacement: str, vent=False) -> str:
 def description() -> dict:
     from .matieres import planches
     pl = planches()
-    r = {"maitres": {f"M_Decor_{n}": _maitre(**k) for n, k in MAITRES.items()}, "collection": {"nom": "MPC_Decor", **COLLECTION}, "instances": {}}
+    r = {"maitres": {f"M_Decor_{n}": _maitre(**k) for n, k in MAITRES.items()} | {"M_Decor_Feuillage": _feuillage(), "M_Decor_Flamme": _flamme()}, "collection": {"nom": "MPC_Decor", **COLLECTION}, "instances": {}}
     for e, (planche, maitre) in EMPLACEMENTS.items():
         tuile = TUILE.get(e)
+        if maitre == "Flamme":
+            r["instances"][instance(e)] = {"parent": "M_Decor_Flamme", "textures": {"Couleur": f"T_Decor_{planche}_Couleur"}, "scalaires": {}}
+            continue
+        if maitre == "Feuillage":
+            r["instances"][instance(e)] = {"parent": "M_Decor_Feuillage", "textures": {k: f"T_Decor_{planche}_{k}" for k in ("Couleur", "Normale", "ORM")}, "scalaires": {}}
+            continue
         scal = {"Grain_Sans": GRAIN_SANS[e], "Grain_Repete": float(round(pl[planche].cote / TUILES[tuile][1])) if tuile else 1.0}
         if EMPLACEMENTS[e][1] in ("Plein", "Cordage"):
             scal["Bois"] = float(planche == "Bois")

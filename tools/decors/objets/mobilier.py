@@ -13,7 +13,7 @@ from .signes import lisse
 
 @objet("banc_quai", "Banc du quai", "mobilier", "S'asseoir face à la mer ; point d'attente des quêtes.",
        ("deux piètements en côtes qui se croisent", "assise faite d'un bordé de barque, encore courbe", "le dessus est poli à deux places, pas trois"),
-       ("assise en bordé de barque, gardée", "banc de pierre, gardée pour la place haute"), ("dossier", "simple"), 4800, 0.22,
+       ("assise en bordé de barque, gardée", "banc de pierre, gardée pour la place haute"), ("dossier", "simple"), 44000, 0.22,
        recit="chapitre 1 : sous un banc, « Lisane et moi » ; chapitre 2 : K et B gravés sur le banc du poste")
 def banc(A, v):
     L, r = 1.70, []
@@ -59,7 +59,7 @@ def tabouret(A, v):
 
 @objet("table_damier", "Table au damier", "mobilier", "On y joue sans se parler ; jeu de table possible plus tard.",
        ("damier cloué sur un fût debout", "pions en rondelles de mue et en galets", "partie arrêtée au cinquième pion"),
-       ("fût et damier, gardée", "table basse carrée, gardée pour les intérieurs"), ("a",), 5400, 0.15, recit="chapitre 8 : un damier cloué à un tonneau, cinq pions")
+       ("fût et damier, gardée", "table basse carrée, gardée pour les intérieurs"), ("a",), 14000, 0.15, recit="chapitre 8 : un damier cloué à un tonneau, cinq pions")
 def table_damier(A, v):
     R, H, r = 0.275, 0.74, []
     n = 14
@@ -95,7 +95,7 @@ def table_damier(A, v):
 
 @objet("rechaud", "Réchaud aux deux tasses", "mobilier", "Boisson chaude des gardes de nuit.",
        ("deux tasses pendues, l'une ébréchée à gauche", "foyer de terre cuite cerclé de cuivre rompu", "couvercle en écaille, noirci d'un seul côté"),
-       ("foyer bas et bouilloire, gardée", "samovar, écartée : trop reconnaissable"), ("a",), 4300, 0.0, recit="chapitre 1 : deux tasses pendues au réchaud, l'une ébréchée à gauche")
+       ("foyer bas et bouilloire, gardée", "samovar, écartée : trop reconnaissable"), ("a",), 4900, 0.0, recit="chapitre 1 : deux tasses pendues au réchaud, l'une ébréchée à gauche")
 def rechaud(A, v):
     r = []
     g = galbe([(0.120, 0.045), (0.165, 0.085), (0.180, 0.165), (0.165, 0.245), (0.150, 0.275)], 0.03)
@@ -166,7 +166,7 @@ def fauteuil(A, v):
 
 @objet("bottes", "Bottes au sec", "vie", "Quelqu'un est rentré ; ou n'est pas revenu.",
        ("cuir gras, blanchi de sel jusqu'à la cheville", "l'une tient droite, l'autre s'est couchée", "un lacet remplacé par du filin"),
-       ("paire dépareillée, gardée", "sabots, écartée"), ("a",), 1900, 0.0)
+       ("paire dépareillée, gardée", "sabots, écartée"), ("a",), 2400, 0.0)
 def bottes(A, v):
     def une(droite):
         prof = [(0.036, 0.0), (0.050, 0.004), (0.052, 0.030), (0.048, 0.060), (0.050, 0.10), (0.052, 0.17), (0.062, 0.25), (0.070, 0.31)]
@@ -222,7 +222,7 @@ def bateau_jouet(A, v):
 
 @objet("canne_peche", "Canne à pêche posée", "vie", "Un pêcheur s'est levé ; sa place est encore chaude.",
        ("canne en côte fine, ligaturée au filin", "flotteur en deux moitiés de coquille", "calée dans une fourche de cuivre"),
-       ("canne posée au bord, gardée", "canne debout dans un seau, gardée en vignette"), ("a",), 1500, 0.0)
+       ("canne posée au bord, gardée", "canne debout dans un seau, gardée en vignette"), ("a",), 2000, 0.0)
 def canne(A, v):
     p = courbe([(0, 0.55, 0.012), (0, 0.10, 0.24), (0, -0.90, 0.74), (0, -1.65, 0.98), (0, -2.05, 1.00)], 0.17)
     x = np.linspace(0, 1, len(p))

@@ -12,7 +12,7 @@ from ..pieces import galbe, nervure_section, rond
 
 @objet("bitte_vertebre", "Bitte vertèbre", "amarrage", "Amarrer un navire ; borne visible de loin au bord du quai.",
        ("vertèbre coulée d'un bloc : deux apophyses servent de cornes", "bronze noir au creux, poli par les aussières", "socle de calcaire feuilleté, un coin mangé"),
-       ("vertèbre à deux cornes, gardée", "crochet simple en fer, écartée : on la trouve dans tous les ports"), ("nue", "amarree"), 6000, 0.45)
+       ("vertèbre à deux cornes, gardée", "crochet simple en fer, écartée : on la trouve dans tous les ports"), ("nue", "amarree"), 9100, 0.45)
 def bitte(A, v):
     z0 = 0.13
     pr = [(0.255, 0.0), (0.268, 0.010), (0.268, 0.034), (0.256, 0.046)] + galbe([(0.205, 0.058), (0.150, 0.098), (0.122, 0.180), (0.113, 0.265), (0.124, 0.350), (0.158, 0.425), (0.182, 0.470), (0.176, 0.512), (0.128, 0.540), (0.0, 0.556)], 0.028)
@@ -48,7 +48,7 @@ def bitte(A, v):
 
 @objet("pieu_amarrage", "Pieu d'amarrage", "amarrage", "Tenir le bord des pontons ; les barques s'y nouent.",
        ("coiffe d'écaille battue en cuivre contre la pluie", "ligne de marée : vert en bas, gris en haut", "cinq tours de corde jamais défaits, le dernier effiloché"),
-       ("pieu coiffé de cuivre, gardée", "pieu nu avec anneau, écartée : rien ne dit Oréa"), ("simple", "grappe"), 4600, 0.60)
+       ("pieu coiffé de cuivre, gardée", "pieu nu avec anneau, écartée : rien ne dit Oréa"), ("simple", "grappe"), 5600, 0.60)
 def pieu(A, v):
     r, corps = [], []
     if v == "simple":
@@ -76,7 +76,7 @@ def pieu(A, v):
 
 @objet("glene", "Glène de cordage", "cordages", "Cordage rangé : dit qu'un équipage travaille ici.",
        ("trois torons d'agave de mer, blonds, grisés par le sel", "le bout libre part toujours vers la mer", "lovée dans le sens où marche la bête"),
-       ("spirale à plat, couronne jetée et écheveau pendu, gardées", "rouleau de cordage neuf sur touret, écartée pour ce lot"), ("plate", "tas", "goudronnee", "pendue"), 24000, 0.0)
+       ("spirale à plat, couronne jetée et écheveau pendu, gardées", "rouleau de cordage neuf sur touret, écartée pour ce lot"), ("plate", "tas", "goudronnee", "pendue"), 70000, 0.0)
 def glene(A, v):
     if v == "plate":
         m = A.glene_plate(0.050, 5.4, 0.0205, cotes=5, queue=0.55, segments=26)
@@ -84,7 +84,7 @@ def glene(A, v):
     if v in ("tas", "goudronnee"):
         r = 0.0215 if v == "tas" else 0.0185
         p = A.couronne(0.29 if v == "tas" else 0.25, 7.3 if v == "tas" else 8.2, r)
-        m = A.cable(p, r, cotes=5, pas=0.85, bouts=("net", "effiloche"), teinte=0.6 if v == "tas" else 0.0)
+        m = A.cable(p, r, cotes=7, pas=0.46, bouts=("net", "effiloche"), teinte=0.6 if v == "tas" else 0.0)
         if v == "goudronnee":                                       # chanvre passé au goudron : brun noir, il ne boit plus l'eau
             m = m.masque(AO, 0.30)
         return Produit(m, [c_cylindre(0, 0, 0, 0.32, float(np.quantile(m.v[:, 2], 0.98)))])
@@ -94,7 +94,7 @@ def glene(A, v):
 
 @objet("ancre", "Ancre à deux becs", "amarrage", "Ancre au repos contre un mur ou posée au bord du quai.",
        ("deux bras en côtes, jas de bois cerclé de cuivre", "fer noir, rouille aux jointures seulement", "l'anneau est rompu, et tient quand même : l'emblème de la ville"),
-       ("ancre à jas de bois et bras en côtes, gardée", "grappin à quatre dents, écartée : confusion avec un outil de pillard"), ("a",), 3500, 0.10)
+       ("ancre à jas de bois et bras en côtes, gardée", "grappin à quatre dents, écartée : confusion avec un outil de pillard"), ("a",), 4400, 0.10)
 def ancre(A, v):
     r = []
     verge = np.array([(0, 0, 0.10), (0, 0, 0.60), (0, 0, 1.18)])
@@ -142,7 +142,7 @@ def anneau_quai(A, v):
 
 @objet("defense_corde", "Défense en corde", "amarrage", "Coussin tressé pendu au quai : il amortit les coques.",
        ("tressée autour d'un cœur de liège", "coiffe de cuivre en écaille", "écrasée du côté où viennent les bateaux"),
-       ("poire tressée, gardée", "pneu, écartée : aucun sens ici"), ("a",), 3700, 0.30)
+       ("poire tressée, gardée", "pneu, écartée : aucun sens ici"), ("a",), 4400, 0.30)
 def defense(A, v):
     n, k = 13, 14
     a = np.linspace(0, 2 * math.pi * n, n * k)

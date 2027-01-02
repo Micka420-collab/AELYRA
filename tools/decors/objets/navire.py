@@ -117,7 +117,7 @@ def coque(A, C, interieur=True):
 
 @objet("barque", "Barque de quai", "navires", "Traverser le bassin, décharger un navire ; se loue au passeur.",
        ("deux pointes et une étrave qui s'enroule comme une côte", "une écaille de mue clouée à la proue : l'œil de la barque", "une fente du bordé recollée à la sève"),
-       ("barque à clin à deux pointes, gardée", "bac plat, gardé pour les bassins d'écluse"), ("a", "retournee"), 15500, 0.30, recit="chapitre 1 : une rame porte le nom « Odrel »")
+       ("barque à clin à deux pointes, gardée", "bac plat, gardé pour les bassins d'écluse"), ("a", "retournee"), 49000, 0.30, recit="chapitre 1 : une rame porte le nom « Odrel »")
 def barque(A, v):
     C = Coque()
     r = coque(A, C)

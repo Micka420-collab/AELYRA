@@ -7,14 +7,16 @@ from pathlib import Path
 
 import numpy as np
 
-from .formes import BORD, MATIERES, Maille
+from .formes import BORD, DEPOT, MATIERES, Maille
 from .cuisson import luit
 from .grain import TUILES
 from .matieres import planches
-from .usure import BIAIS, ECART, GRAIN, GRAIN_SANS, TEMPS, classes, noms_zones, zones
+from .usure import (BIAIS, BOUT, ECART, FLOU, GRAIN, GRAIN_SANS, GRAS, GRAS_GARDE, GRAS_TON, PIED, PLEIN_JARDIN, POINTE, SEL, SEL_COUVRE, SEL_TON, TEMPS,
+                    classes, feu, noms_zones, zones)
 
 MENTION = "rendu Blender, pas une capture du jeu"
 GRAIN_CLAIR, GRAIN_RUG = 1.5, 0.8        # ce que le grain fin change au plus à la couleur (facteur) et à la rugosité
+TRAVERSE = (1.45, 1.30, 0.80)            # la lumière qui sort d'une feuille, à côté de celle qu'elle renvoie
 FIBRE = (12.0, 84.0)                     # cellules de bruit par tour de la planche de bois, le long du fil et en travers
 
 
@@ -78,7 +80,7 @@ def materiau(nom, dossier, lueur=1.35, prefixe="T_Decor_", mouille=0.0, trace=Fa
     F = lambda n: N("ShaderNodeAttribute", attribute_name=n).outputs["Fac"]
     C = lambda n: N("ShaderNodeAttribute", attribute_name=n).outputs["Color"]
     # le grain fin : la même UV, répétée un nombre entier de fois sur la planche
-    fins = [k for k, (p, _) in TUILES.items() if p == nom and (d / f"{prefixe}Grain_{k}.png").exists()] if not trace else []
+    fins = [k for k, (p, _) in TUILES.items() if p == {"Jardin": "Terre"}.get(nom, nom) and (d / f"{prefixe}Grain_{k}.png").exists()] if not trace else []
     force_grain = pente_x = pente_y = grain_c = grain_r = None
     if fins:
         uv0 = N("ShaderNodeUVMap", uv_map="UV")
@@ -127,7 +129,8 @@ def materiau(nom, dossier, lueur=1.35, prefixe="T_Decor_", mouille=0.0, trace=Fa
             uvb, etire, bf = N("ShaderNodeUVMap", uv_map="UV"), N("ShaderNodeVectorMath", operation="MULTIPLY"), N("ShaderNodeTexNoise")
             L(uvb.outputs[0], etire.inputs[0]); etire.inputs[1].default_value = (*FIBRE, 1.0)
             L(etire.outputs[0], bf.inputs["Vector"]); bf.inputs["Scale"].default_value = 1.0; bf.inputs["Detail"].default_value = 5.0
-            tache = ((calc("DIVIDE", calc("SUBTRACT", bf.outputs[0], 0.5), ECART), 0.66), (e0, 0.24), (e1, 0.12), (e2, 0.10))
+            fil = somme((calc("DIVIDE", calc("SUBTRACT", bf.outputs[0], 0.5), ECART), 0.66), (e0, 0.24), (e1, 0.12), (e2, 0.10))
+            tache = ((glisse(calc, F("debout"), fil, somme(*tache)), 1.0),)                                        # le bout d'un tronc n'a pas de fil
         x = somme(*tache, (calc("SUBTRACT", 0.80, ao), 2.0), (calc("SUBTRACT", 1.0, so.outputs[0]), 1.4))
         x = calc("SUBTRACT", x, calc("MULTIPLY", calc("SUBTRACT", 0.5, F("patine")), 3.2))
         p = calc("MULTIPLY", pas(x, -0.30, 0.80), F("couvre"))
@@ -144,6 +147,16 @@ def materiau(nom, dossier, lueur=1.35, prefixe="T_Decor_", mouille=0.0, trace=Fa
         nu = mele(F("garde"), nu, mele(1.0, c, (1.5, 1.5, 1.5), "MULTIPLY"))
         c = mele(w, c, nu)
         rug, met = glisse(calc, w, rug, F("usure_rug")), glisse(calc, w, met, F("usure_metal"))
+        # ce que l'usage a laissé : gras des mains et graisse noire, ou sel dans les creux (`matiere.DEPOTS`)
+        j = F("depot")
+        gras = pas(calc("MULTIPLY", j, -1.0), *GRAS)
+        creuse = calc("MULTIPLY", calc("SUBTRACT", 0.5, grain_c), 0.38) if fins else 0.0
+        sel = calc("MULTIPLY", pas(calc("ADD", calc("MULTIPLY", j, somme((1.0, 1.0), (e1, 0.30), (e2, 0.22))), creuse), *SEL), calc("GREATER_THAN", j, 0.02))
+        sale = mele(1.0, c, (GRAS_GARDE,) * 3, "MULTIPLY")
+        c = mele(gras, c, mele(1.0, sale, GRAS_TON, "ADD"))
+        c = mele(calc("MULTIPLY", sel, SEL_COUVRE), c, SEL_TON)
+        rug = glisse(calc, calc("MULTIPLY", sel, 0.8), glisse(calc, calc("MULTIPLY", gras, 0.9), rug, 0.30), 0.93)
+        met = calc("MULTIPLY", met, calc("MULTIPLY", calc("MULTIPLY_ADD", gras, -0.85, 1.0), calc("SUBTRACT", 1.0, sel)))
     ombre = calc("MULTIPLY_ADD", ao, 0.55, 0.45)
     c = mele(1.0, c, clarte(N, L, ombre), "MULTIPLY")
     if not trace:
@@ -185,6 +198,10 @@ def materiau(nom, dossier, lueur=1.35, prefixe="T_Decor_", mouille=0.0, trace=Fa
         L(bsdf.outputs[0], m1.inputs[1]); L(tl.outputs[0], m1.inputs[2])
         L(calc("GREATER_THAN", bc.outputs[1], 0.33), m2.inputs[0]); L(tr.outputs[0], m2.inputs[1]); L(m1.outputs[0], m2.inputs[2])
         L(m2.outputs[0], sortie.inputs[0])
+    elif nom == "Jardin":                                  # une feuille à contre-jour s'allume : l'alpha dit ce qu'elle laisse passer
+        tl, me = N("ShaderNodeBsdfTranslucent"), N("ShaderNodeMixShader")
+        L(mele(1.0, c, TRAVERSE, "MULTIPLY"), tl.inputs[0]); L(bo.outputs[0], tl.inputs["Normal"])
+        L(calc("MULTIPLY", bc.outputs[1], 0.62), me.inputs[0]); L(bsdf.outputs[0], me.inputs[1]); L(tl.outputs[0], me.inputs[2]); L(me.outputs[0], sortie.inputs[0])
     else:
         # ce qui luit ne reçoit presque plus la lumière des autres : sinon la flamme délave sa propre vitre
         braise = calc("MULTIPLY", bc.outputs[1], 40.0, borne=True)
@@ -202,7 +219,15 @@ def materiau(nom, dossier, lueur=1.35, prefixe="T_Decor_", mouille=0.0, trace=Fa
             # une vitre ne montre que sa face du dedans, comme dans le jeu, et ce qui luit n'arrête pas la lumière
             vu, passe = N("ShaderNodeNewGeometry").outputs["Backfacing"], N("ShaderNodeLightPath").outputs["Is Shadow Ray"]
             tr, me = N("ShaderNodeBsdfTransparent"), N("ShaderNodeMixShader")
-            L(calc("MULTIPLY", F("feu"), calc("MAXIMUM", vu, passe)), me.inputs[0]); L(bsdf.outputs[0], me.inputs[1]); L(tr.outputs[0], me.inputs[2])
+            # le bord d'une flamme se fond dans l'air, son pied bleu se devine à peine
+            from .matiere import etendue_flamme
+            bas, haut = etendue_flamme()
+            uvf = N("ShaderNodeSeparateXYZ"); L(N("ShaderNodeUVMap", uv_map="UV").outputs[0], uvf.inputs[0])
+            monte = calc("DIVIDE", calc("SUBTRACT", uvf.outputs[1], 1.0 - bas), haut, borne=True)
+            fondu = calc("MULTIPLY", pas(calc("ABSOLUTE", face.outputs["Value"]), *FLOU), calc("MULTIPLY_ADD", monte, PIED[1], PIED[0], borne=True))
+            fondu = calc("MULTIPLY", fondu, calc("SUBTRACT", 1.0, calc("MULTIPLY", pas(monte, POINTE[0], POINTE[1]), POINTE[2])))
+            creux = calc("MULTIPLY", F("flamme"), calc("SUBTRACT", 1.0, fondu))
+            L(calc("MAXIMUM", calc("MULTIPLY", F("feu"), calc("MAXIMUM", vu, passe)), creux), me.inputs[0]); L(bsdf.outputs[0], me.inputs[1]); L(tr.outputs[0], me.inputs[2])
             L(me.outputs[0], sortie.inputs[0])
         else:
             L(bsdf.outputs[0], sortie.inputs[0])
@@ -242,7 +267,8 @@ def _temps(me, m: Maille, pose):
     k[m.t.ravel()] = np.repeat(classes(m, z), 3)
     noms = noms_zones()
     corde = np.array([p == "Etoffe" and n.startswith(("corde", "filin", "bout_corde", "filet")) for p, n in noms])
-    fort = np.array([GRAIN_SANS["Filet" if n == "filet1" else "Cordage" if c else p] for (p, n), c in zip(noms, corde)])
+    plante = np.array([p == "Jardin" and not n.startswith(PLEIN_JARDIN) for p, n in noms])
+    fort = np.array([GRAIN_SANS["Filet" if n == "filet1" else "Cordage" if c else "Feuillage" if f else p] for (p, n), c, f in zip(noms, corde, plante)])
     gr, tr = np.zeros(len(m.v), np.float32), np.zeros(len(m.v), np.float32)
     gr[m.t.ravel()], tr[m.t.ravel()] = np.repeat(fort[z], 3), np.repeat(corde[z], 3)
     gr = np.where(k >= 0, np.array(GRAIN, np.float32)[np.maximum(k, 0)], gr)
@@ -258,9 +284,14 @@ def _temps(me, m: Maille, pose):
     nombre("patine", lambda t: t.patine); nombre("couvre", lambda t: t.couvre if t.patine else 0.0); nombre("patine_mat", lambda t: t.mat)
     teinte("usure", lambda t: t.couleur); teinte("patine_s", lambda t: t.sombre); teinte("patine_c", lambda t: t.clair)
     me.attributes.new("bord", "FLOAT", "POINT").data.foreach_set("value", m.c[:, BORD].astype(np.float32))
+    me.attributes.new("depot", "FLOAT", "POINT").data.foreach_set("value", m.c[:, DEPOT].astype(np.float32))
+    me.attributes.new("debout", "FLOAT", "POINT").data.foreach_set("value", (k == BOUT).astype(np.float32))
     vif = np.zeros(len(m.v), np.float32)
     vif[m.t[luit(m)]] = 1.0
     me.attributes.new("feu", "FLOAT", "POINT").data.foreach_set("value", vif)
+    vif = np.zeros(len(m.v), np.float32)
+    vif[m.t[feu(m, z)]] = 1.0
+    me.attributes.new("flamme", "FLOAT", "POINT").data.foreach_set("value", vif)
     me.attributes.new("sol", "FLOAT", "POINT").data.foreach_set("value", np.where((k >= 0) & pose, 1.0, 0.0).astype(np.float32))
 
 

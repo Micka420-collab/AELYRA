@@ -8,7 +8,9 @@ Masques des sommets. Selon sa version, Unreal garde la couleur d'un glTF telle q
 (0,5 ressort alors à 0,73). Plutôt que de parier, chaque sommet porte un témoin : le bleu vaut 0,5 partout. La matière
 regarde ce qu'il est devenu et défait la même courbe sur les autres. L'alpha ne passe par aucune courbe.
 
-    COLOR_0    rouge : ombre des creux ; vert : mousse ; bleu : témoin ; alpha : souplesse au vent
+    COLOR_0    rouge : ombre des creux ; vert : mousse ; bleu : témoin ; alpha : souplesse au vent, ou, si rien ne bouge, dépôt d'usage (0,5 : aucun)
+               sur une plante (emplacement Feuillage), en linéaire : rouge, souplesse de 0 au pied à 1 à la pointe ;
+               vert, décalage au hasard de la tige ; bleu, battement de la feuille ou du pétale ; alpha, ombre des creux
     TEXCOORD_1 u : classe d'usure (partie entière, table de `usure.py`) et teinte de la pièce (partie décimale) ;
                v : distance à l'arête usée la plus proche, en mètres (1 : rien ne s'use ici)
 """
@@ -20,14 +22,15 @@ from pathlib import Path
 
 import numpy as np
 
-from .formes import AO, BORD, MATIERES, MOUSSE, TEINTE, VENT, Maille
-from .usure import TEMPS, classes
+from .formes import AO, BAT, BORD, DEPOT, HASARD, MATIERES, MOUSSE, TEINTE, VENT, Maille
+from .usure import TEMPS, classes, feu, feuillage
 
 TEMOIN = 0.5
 SEUIL = 0.33                             # opacité au-dessus de laquelle une toile découpée se voit
 # emplacement de matière : (planche peinte, matière maîtresse). Une corde n'a ni trou ni vent : opaque, elle coûte bien moins.
 EMPLACEMENTS = {"Bois": ("Bois", "Plein"), "Metal": ("Metal", "Plein"), "Terre": ("Terre", "Plein"), "Cordage": ("Etoffe", "Cordage"),
-                "Etoffe": ("Etoffe", "Souple"), "Filet": ("Etoffe", "Ajoure"), "Vivant": ("Vivant", "Ajoure")}
+                "Etoffe": ("Etoffe", "Souple"), "Filet": ("Etoffe", "Ajoure"), "Vivant": ("Vivant", "Ajoure"),
+                "Jardin": ("Jardin", "Plein"), "Feuillage": ("Jardin", "Feuillage"), "Flamme": ("Terre", "Flamme")}      # terre, mousse, osier et pierre d'un côté, plantes de l'autre
 TOILES = ("indigo1", "ivoire1", "garance1", "jute1", "broderie1")      # ce que la lumière traverse ; une corde, même au vent, reste opaque
 OPAQUES = ("Bois", "Metal", "Terre", "Cordage")
 AMPLITUDE_VENT = 0.20                    # mètres parcourus par un point tout à fait souple, par vent plein
@@ -47,6 +50,8 @@ def emplacements(m: Maille) -> np.ndarray:
         bouge[m.p[(m.c[m.t][:, :, VENT] > 0).any(1)]] = True            # toute la pièce suit le vent, ou aucun triangle
         r[e & bouge[m.p] & np.any([dans(n) for n in TOILES], axis=0)] = noms.index("Etoffe")
         r[e & dans("filet1")] = noms.index("Filet")
+    r[feuillage(m)] = noms.index("Feuillage")
+    r[feu(m)] = noms.index("Flamme")
     return r
 
 
@@ -94,7 +99,7 @@ class _Glb:
         m = {"name": f"M_Decor_{nom}", "pbrMetallicRoughness": {"metallicFactor": 0.0, "roughnessFactor": 0.8}}
         if EMPLACEMENTS[nom][1] == "Ajoure":
             m |= {"alphaMode": "MASK", "alphaCutoff": SEUIL}
-        if EMPLACEMENTS[nom][1] != "Plein":
+        if EMPLACEMENTS[nom][1] not in ("Plein", "Flamme"):
             m["doubleSided"] = True
         self.d["materials"].append(m)
         return len(self.d["materials"]) - 1
@@ -151,7 +156,7 @@ def glb(nom: str, m: Maille, corps=(), pose=True) -> bytes:
             continue
         q = m.garde(lieu == k)
         c = np.clip(q.c, 0, 1)
-        couleur = np.column_stack([c[:, AO], c[:, MOUSSE], np.full(len(c), TEMOIN), c[:, VENT]])
+        couleur = c[:, [VENT, HASARD, BAT, AO]] if matiere == "Feuillage" else np.column_stack([c[:, AO], c[:, MOUSSE], np.full(len(c), TEMOIN), c[:, VENT] if c[:, VENT].max() > 0 else 0.5 + 0.5 * np.clip(q.c[:, DEPOT], -1, 1)])
         n = q.n / np.maximum(np.linalg.norm(q.n, axis=1, keepdims=True), 1e-9)
         prims.append({"attributes": {
             "POSITION": g.acces(gltf(q.v).astype(np.float32), "VEC3", 34962, bornes=True),
@@ -176,7 +181,7 @@ def mire() -> bytes:
     for i, x in enumerate(np.linspace(0, 1, 9)):
         k = 4 * i
         v += [(0.1 * i, -0.03 * i, 0), (0.1 * i + 0.09, -0.03 * i, 0), (0.1 * i + 0.09, -0.03 * i, 0.09), (0.1 * i, -0.03 * i, 0.09)]
-        ligne = [0.0] * 6
+        ligne = [0.0] * 9
         ligne[AO], ligne[MOUSSE], ligne[TEINTE], ligne[VENT], ligne[BORD] = x, 1 - x, x, 0.0, 0.02 * i
         c += [ligne] * 4
         t += [(k, k + 1, k + 2), (k, k + 2, k + 3)]
