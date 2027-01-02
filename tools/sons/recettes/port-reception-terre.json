@@ -1,0 +1,26 @@
+[
+ {
+  "nom": "S_Astra_Reception_Terre_01",
+  "source": "brut/bsd/819656.wav",
+  "debut": 0.372,
+  "fin": 1.02,
+  "geste": "un homme saute d'une charrette sur du gravier",
+  "coupe_bas": 45,
+  "entree_ms": 2,
+  "sortie_ms": 240,
+  "seuil_db": 12,
+  "canaux": 1
+ },
+ {
+  "nom": "S_Astra_Reception_Terre_02",
+  "source": "brut/fsd50k/422751.wav",
+  "debut": 0.108,
+  "fin": 0.42,
+  "geste": "réception sur un sol de forêt",
+  "coupe_bas": 45,
+  "entree_ms": 2,
+  "sortie_ms": 150,
+  "seuil_db": 12,
+  "canaux": 1
+ }
+]

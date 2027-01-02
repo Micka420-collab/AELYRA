@@ -1,0 +1,275 @@
+[
+ {
+  "nom": "S_Astra_Reception_Pierre_01",
+  "geste": "réception sur des dalles : les deux bottes touchent presque ensemble",
+  "duree_s": 0.285,
+  "sortie_ms": 90,
+  "couches": [
+   {
+    "source": "brut/fsd50k/273116.wav",
+    "debut": 10.996,
+    "fin": 11.245,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "premier pied",
+    "seuil_db": 14,
+    "coupe_bas": 40
+   },
+   {
+    "source": "brut/fsd50k/273116.wav",
+    "debut": 4.233,
+    "fin": 4.496,
+    "niveau_db": -1.5,
+    "retard_ms": 24,
+    "role": "second pied",
+    "seuil_db": 14,
+    "coupe_bas": 40
+   },
+   {
+    "source": "brut/fsd50k/203086.wav",
+    "debut": 0.355,
+    "fin": 0.52,
+    "niveau_db": 1.5,
+    "retard_ms": 3,
+    "role": "poids du corps",
+    "seuil_db": 14,
+    "coupe_bas": 30,
+    "coupe_haut": 500
+   }
+  ]
+ },
+ {
+  "nom": "S_Astra_Reception_Pierre_02",
+  "geste": "réception sur des dalles : les deux bottes touchent presque ensemble",
+  "duree_s": 0.285,
+  "sortie_ms": 90,
+  "couches": [
+   {
+    "source": "brut/fsd50k/273116.wav",
+    "debut": 17.307,
+    "fin": 17.546,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "premier pied",
+    "seuil_db": 14,
+    "coupe_bas": 40
+   },
+   {
+    "source": "brut/fsd50k/273116.wav",
+    "debut": 6.625,
+    "fin": 6.869,
+    "niveau_db": -1.5,
+    "retard_ms": 19,
+    "role": "second pied",
+    "seuil_db": 14,
+    "coupe_bas": 40
+   },
+   {
+    "source": "brut/fsd50k/203086.wav",
+    "debut": 1.43,
+    "fin": 1.6,
+    "niveau_db": 1.5,
+    "retard_ms": 3,
+    "role": "poids du corps",
+    "seuil_db": 14,
+    "coupe_bas": 30,
+    "coupe_haut": 500
+   }
+  ]
+ },
+ {
+  "nom": "S_Astra_Reception_Pierre_03",
+  "geste": "réception sur des dalles : les deux bottes touchent presque ensemble",
+  "duree_s": 0.285,
+  "sortie_ms": 90,
+  "couches": [
+   {
+    "source": "brut/fsd50k/273116.wav",
+    "debut": 23.347,
+    "fin": 23.517,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "premier pied",
+    "seuil_db": 14,
+    "coupe_bas": 40
+   },
+   {
+    "source": "brut/fsd50k/273116.wav",
+    "debut": 10.996,
+    "fin": 11.245,
+    "niveau_db": -1.5,
+    "retard_ms": 28,
+    "role": "second pied",
+    "seuil_db": 14,
+    "coupe_bas": 40
+   },
+   {
+    "source": "brut/fsd50k/203086.wav",
+    "debut": 0.355,
+    "fin": 0.52,
+    "niveau_db": 1.5,
+    "retard_ms": 3,
+    "role": "poids du corps",
+    "seuil_db": 14,
+    "coupe_bas": 30,
+    "coupe_haut": 500
+   }
+  ]
+ },
+ {
+  "nom": "S_Astra_Reception_Bois_01",
+  "geste": "réception sur des planches creuses : les deux bottes touchent presque ensemble",
+  "duree_s": 0.35,
+  "sortie_ms": 90,
+  "couches": [
+   {
+    "source": "brut/fsd50k/273399.wav",
+    "debut": 2.926,
+    "fin": 3.287,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "premier pied",
+    "seuil_db": 14,
+    "coupe_bas": 40
+   },
+   {
+    "source": "brut/fsd50k/273399.wav",
+    "debut": 10.722,
+    "fin": 11.062,
+    "niveau_db": -1.5,
+    "retard_ms": 24,
+    "role": "second pied",
+    "seuil_db": 14,
+    "coupe_bas": 40
+   },
+   {
+    "source": "brut/fsd50k/203086.wav",
+    "debut": 0.355,
+    "fin": 0.52,
+    "niveau_db": 0,
+    "retard_ms": 3,
+    "role": "poids du corps",
+    "seuil_db": 14,
+    "coupe_bas": 30,
+    "coupe_haut": 400
+   }
+  ]
+ },
+ {
+  "nom": "S_Astra_Reception_Bois_02",
+  "geste": "réception sur des planches creuses : les deux bottes touchent presque ensemble",
+  "duree_s": 0.375,
+  "sortie_ms": 90,
+  "couches": [
+   {
+    "source": "brut/fsd50k/273399.wav",
+    "debut": 12.682,
+    "fin": 13.051,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "premier pied",
+    "seuil_db": 14,
+    "coupe_bas": 40
+   },
+   {
+    "source": "brut/fsd50k/273399.wav",
+    "debut": 3.669,
+    "fin": 4.032,
+    "niveau_db": -1.5,
+    "retard_ms": 31,
+    "role": "second pied",
+    "seuil_db": 14,
+    "coupe_bas": 40
+   },
+   {
+    "source": "brut/fsd50k/203086.wav",
+    "debut": 1.43,
+    "fin": 1.6,
+    "niveau_db": 0,
+    "retard_ms": 3,
+    "role": "poids du corps",
+    "seuil_db": 14,
+    "coupe_bas": 30,
+    "coupe_haut": 400
+   }
+  ]
+ },
+ {
+  "nom": "S_Astra_Reception_Bois_03",
+  "geste": "réception sur des planches creuses : les deux bottes touchent presque ensemble",
+  "duree_s": 0.325,
+  "sortie_ms": 90,
+  "couches": [
+   {
+    "source": "brut/fsd50k/273399.wav",
+    "debut": 15.009,
+    "fin": 15.32,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "premier pied",
+    "seuil_db": 14,
+    "coupe_bas": 40
+   },
+   {
+    "source": "brut/fsd50k/273399.wav",
+    "debut": 18.215,
+    "fin": 18.538,
+    "niveau_db": -1.5,
+    "retard_ms": 18,
+    "role": "second pied",
+    "seuil_db": 14,
+    "coupe_bas": 40
+   },
+   {
+    "source": "brut/fsd50k/203086.wav",
+    "debut": 0.355,
+    "fin": 0.52,
+    "niveau_db": 0,
+    "retard_ms": 3,
+    "role": "poids du corps",
+    "seuil_db": 14,
+    "coupe_bas": 30,
+    "coupe_haut": 400
+   }
+  ]
+ },
+ {
+  "nom": "S_Astra_Reception_Terre_03",
+  "geste": "réception sur de la terre : les deux bottes touchent presque ensemble",
+  "duree_s": 0.36,
+  "sortie_ms": 110,
+  "couches": [
+   {
+    "source": "brut/fsd50k/278930.wav",
+    "debut": 2.39,
+    "fin": 2.66,
+    "niveau_db": 0,
+    "retard_ms": 0,
+    "role": "premier pied",
+    "seuil_db": 14,
+    "coupe_bas": 45
+   },
+   {
+    "source": "brut/fsd50k/278930.wav",
+    "debut": 6.468,
+    "fin": 6.74,
+    "niveau_db": -1.5,
+    "retard_ms": 26,
+    "role": "second pied",
+    "seuil_db": 14,
+    "coupe_bas": 45
+   },
+   {
+    "source": "brut/fsd50k/203086.wav",
+    "debut": 1.43,
+    "fin": 1.6,
+    "niveau_db": 0,
+    "retard_ms": 3,
+    "role": "poids du corps",
+    "seuil_db": 14,
+    "coupe_bas": 30,
+    "coupe_haut": 350
+   }
+  ]
+ }
+]

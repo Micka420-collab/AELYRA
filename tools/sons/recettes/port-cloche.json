@@ -1,0 +1,38 @@
+[
+ {
+  "nom": "S_Astra_Cloche_01",
+  "source": "brut/fsd50k/353233.wav",
+  "debut": 0.09,
+  "fin": 4.37,
+  "geste": "cloche de navire frappée une fois, avec toute sa résonance",
+  "canaux": 1,
+  "coupe_bas": 120,
+  "seuil_db": 26,
+  "entree_ms": 1,
+  "sortie_ms": 700
+ },
+ {
+  "nom": "S_Astra_Cloche_02",
+  "source": "brut/fsd50k/353232.wav",
+  "debut": 0.665,
+  "fin": 2.92,
+  "geste": "la même cloche de navire, frappée plus doucement",
+  "canaux": 1,
+  "coupe_bas": 120,
+  "seuil_db": 14,
+  "entree_ms": 1,
+  "sortie_ms": 700
+ },
+ {
+  "nom": "S_Astra_Cloche_03",
+  "source": "brut/fsd50k/353232.wav",
+  "debut": 0.36,
+  "fin": 2.92,
+  "geste": "la même cloche de navire, deux coups rapprochés, comme on pique l'heure à bord",
+  "canaux": 1,
+  "coupe_bas": 120,
+  "seuil_db": 20,
+  "entree_ms": 1,
+  "sortie_ms": 700
+ }
+]

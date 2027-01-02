@@ -1,0 +1,55 @@
+[
+ {
+  "nom": "S_Astra_Ressac_Ponton",
+  "source": "brut/radio-aporee/port/aporee_65316_75435/pointecourteressacdeleau.wav",
+  "debut": 4.5,
+  "longueur": 51,
+  "fondu": 4,
+  "canal": 0,
+  "coupe_bas": 140,
+  "lisser": 0.5,
+  "sonie": -23,
+  "usage": "clapotis sous le ponton de bois",
+  "claques": [
+   0.5,
+   10
+  ]
+ },
+ {
+  "nom": "S_Astra_Ressac_Quai",
+  "source": "brut/radio-aporee/port/aporee_73483_85886/orlowopier.wav",
+  "debut": 125,
+  "longueur": 57,
+  "fondu": 4,
+  "canal": 0,
+  "coupe_bas": 60,
+  "sonie": -23,
+  "usage": "ressac contre le quai de pierre"
+ },
+ {
+  "nom": "S_Astra_Foyer",
+  "source": "brut/radio-aporee/07_feu/aporee_60408_69386/945ABWOJCIECHOWICEfireplacecloserecordingat2127221201004.wav",
+  "debut": 5,
+  "longueur": 41,
+  "fondu": 4,
+  "canal": 0,
+  "coupe_bas": 45,
+  "sonie": -23,
+  "usage": "brasero qui crépite, prise proche d'un vrai foyer"
+ },
+ {
+  "nom": "S_Astra_Greement",
+  "source": "brut/radio-aporee/06_vent/aporee_67739_78414/150525barcheavelaormeggiatealmolo0730.wav",
+  "debut": 90.5,
+  "longueur": 45,
+  "fondu": 4,
+  "canal": 0,
+  "coupe_bas": 110,
+  "claques": [
+   0.35,
+   14
+  ],
+  "sonie": -23,
+  "usage": "drisses qui battent contre les mâts, vent dans les cordages"
+ }
+]
