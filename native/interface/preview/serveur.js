@@ -37,9 +37,9 @@ const ALPHABETS = Object.entries({ LATIN: "Latin", EST: "Han Hiragana Katakana H
 const alphabet = c => { const nom = ALPHABETS.find(([, forme]) => forme.test(c))?.[0]; return nom === "LATIN" && !/[\0-\u017f\u1e00-\u1effƠơƯưȘșȚț]/u.test(c) ? undefined : nom; };   // le latin des phonéticiens ne passe pas
 
 export const plie = nom => nom.normalize("NFKD").toLowerCase().replaceAll("ß", "ss").replaceAll("ς", "σ").replace(/[^\p{L}\p{N}]/gu, "").replace(/./gu, c => JUMELLES[c] ?? c);
-export function refusDeNom(nom, court, long) {                    // la raison du refus, ou ""
+export function refusDeNom(nom, court, long) {                    // la raison du refus, ou "" ; les deux remplissages hangul sont des lettres sans dessin
   const n = [...nom].length, alphabets = new Set((nom.match(/\p{L}/gu) || []).map(alphabet));
-  if (n < court || n > long || !/^[\p{L}0-9’'-]+( [\p{L}0-9’'-]+)*$/u.test(nom) || nom.normalize("NFKC") !== nom) return "Nom invalide";
+  if (n < court || n > long || /[\u115f\u1160]/.test(nom) || !/^[\p{L}0-9’'-]+( [\p{L}0-9’'-]+)*$/u.test(nom) || nom.normalize("NFKC") !== nom) return "Nom invalide";
   return alphabets.size === 1 && !alphabets.has(undefined) ? "" : "Nom invalide : un seul alphabet par nom";
 }
 

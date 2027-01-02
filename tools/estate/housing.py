@@ -14,11 +14,21 @@ WALKER, GRID = .25, .2           # demi-largeur d'une personne et pas du quadril
 
 
 class Estate:
-    def __init__(self, eid, plot, offer, owner, paid):
+    def __init__(self, eid, plot, offer, owner, paid, now):
         self.id, self.plot, self.offer, self.owner, self.paid = eid, plot, offer, owner, paid
         self.access = "private"
         self.friends = frozenset()
         self.rooms = {}             # pièce -> {"walls", "floors", "layout"}
+        # Ce que la maison garde, tenu par Keepsakes : nom, emménagement, souvenirs exposés, livre d'or, encoches et journal.
+        self.name, self.at, self.shown, self.book, self.notches = None, now, {}, (), ()
+        self.journal, self.firsts = (("settled", now, None, None),), ()      # firsts : premières fois déjà passées, même effacées du journal
+
+
+def angle(yaw):
+    """Entre 0 et 360, au millième. Un angle déjà normalisé revient identique : l'écran renvoie ceux qu'il a lus.
+
+    L'arrondi passe avant le tour, comme dans l'écran (furnish.cpp) et dans la page d'essai : sinon un angle négatif au demi-millième donne deux plans."""
+    return round(round(yaw, 3) % 360, 3) % 360
 
 
 def corners(x, z, w, d, yaw):
@@ -68,6 +78,8 @@ class Estates:
         self.w, self.guilds, self.herd, self.cities, self.r = world, guilds, herd, cities, world.rules.estate
         self.owned = {}
         self.spend = world.pay                     # posé par la caisse de la boutique : une finition se paie aussi en or de style
+        self.keepsakes = None                      # posé par Keepsakes
+        self.blocked = lambda a, b: False          # posé par Game : l'une de ces deux personnes a bloqué l'autre
         guilds.estates = herd.estates = self
 
     # -- droits ---------------------------------------------------------------
@@ -82,11 +94,17 @@ class Estates:
         return e
 
     def can_enter(self, who, eid):
-        """Décidé par le serveur à la porte, selon le choix du propriétaire."""
+        """Décidé par le serveur à la porte, selon le choix du propriétaire.
+
+        Un blocage ferme la porte, dans un sens comme dans l'autre : lire, signer et graver passent tous par ici, donc rien ne le trahit."""
         e = self.owned.get(eid)
         if e is None:
             return False
-        if self.may(who, e, "enter") or e.access == "public":
+        if self.may(who, e, "enter"):
+            return True
+        if any(self.blocked(who, k) for k in self._keepers(e)):
+            return False
+        if e.access == "public":
             return True
         if e.access == "friends":
             return who in e.friends
@@ -94,6 +112,13 @@ class Estates:
             gid = self.guilds.of.get(who)
             return gid is not None and gid == (e.owner[2:] if e.owner.startswith("g:") else self.guilds.of.get(e.owner))
         return False
+
+    def _keepers(self, e):
+        """Qui tient la porte : le propriétaire ou, pour une guilde, les personnes qui bâtissent."""
+        if not e.owner.startswith("g:"):
+            return (e.owner,)
+        gid = e.owner[2:]
+        return [p for p in self.guilds.guilds[gid].ranks if self.guilds.allowed(p, "build", gid)]
 
     def set_access(self, actor, eid, access):
         need(access in self.r["access"], "Choix inconnu")
@@ -131,7 +156,7 @@ class Estates:
         need(len(same) < limit, "Tu possèdes déjà ce type de domaine")
         need(seen in (None, price), "Le prix a changé")
         self._pay(actor, owner, price, "estate_buy")
-        e = Estate(self.w.serial("e"), plot_id, offer["id"], owner, price)
+        e = Estate(self.w.serial("e"), plot_id, offer["id"], owner, price, self.w.now)
         for room in offer.get("rooms", ()):
             if room["price_gold"] == 0:
                 e.rooms[room["id"]] = self._bare()
@@ -179,6 +204,7 @@ class Estates:
         self._pay(actor, e.owner, room["price_gold"], "estate_room")
         e.paid += room["price_gold"]
         e.rooms[room_id] = self._bare()
+        self.keepsakes.built(e, room_id)
 
     def _room(self, e, room_id):
         room = next((r for r in self.w.rules.offers[e.offer].get("rooms", ()) if r["id"] == room_id), None)
@@ -220,21 +246,24 @@ class Estates:
         need(type(layout) in (list, tuple) and len(layout) <= min(LAYOUT_MAX, room["furniture_max"]), "Trop de meubles pour cette pièce")
         half_w, half_d, door = room["width_m"] / 2, room["depth_m"] / 2, self.r["door"]
         doorway = corners(0, -half_d + door["clear_m"] / 2, door["width_m"], door["clear_m"], 0)
+        built = [(name, corners(x, z, w, d, 0)) for name, x, z, w, d in room.get("fixed", ())]      # ce que les murs tiennent : cheminée, escalier
         out, solid, rugs = [], [], []
         for row in layout:
             need(type(row) in (list, tuple) and len(row) == 4 and type(row[0]) is str and
                  all(type(v) in (int, float) and abs(v) <= 1000 for v in row[1:]), "Aménagement illisible")
-            item_id, x, z, yaw = row[0], *(round(float(v), 3) for v in row[1:])
+            item_id, x, z, yaw = row[0], *(round(float(v), 3) for v in row[1:3]), angle(float(row[3]))
             piece = self.w.rules.furniture.get(item_id)
             need(piece is not None, "Ce n’est pas un meuble")
             name, box = self.w.rules.items[item_id]["name"], corners(x, z, piece["w"], piece["d"], yaw)
             need(all(abs(px) <= half_w + 1e-6 and abs(pz) <= half_d + 1e-6 for px, pz in box), name + " dépasse du mur")
+            hit = next((what for what, other in built if overlap(box, other)), None)                # même un tapis : on n'en pose pas dans le feu
+            need(hit is None, f"{name} touche {hit}")
             layer = rugs if piece["rug"] else solid
             need(not any(overlap(box, other) for other in layer), name + " touche un autre meuble")
             need(piece["rug"] or not overlap(box, doorway), name + " bloque la porte")
             layer.append(box)
-            out.append((item_id, x, z, yaw % 360))
-        need(way_in(half_w, half_d, door, solid), "On ne pourrait plus entrer dans la pièce")
+            out.append((item_id, x, z, yaw))
+        need(way_in(half_w, half_d, door, [*solid, *(other for _, other in built)]), "On ne pourrait plus entrer dans la pièce")
         return tuple(out)
 
     def furnish(self, actor, eid, room_id, layout):
@@ -253,4 +282,5 @@ class Estates:
         for item_id, n in sorted(change.items()):
             if n:
                 self.w.move(*((e.owner, None) if n > 0 else (None, e.owner)), item_id, abs(n), "furnish")
+        self.keepsakes.refurnished(e, room_id, new)
         e.rooms[room_id] = {**e.rooms[room_id], "layout": new}

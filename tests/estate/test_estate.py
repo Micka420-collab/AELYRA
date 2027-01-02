@@ -511,6 +511,54 @@ class EstateTest(Base):
         self.no(A, "estate.furnish", e, "loft", [], text="construite")
         self.do(A, "estate.furnish", e, "main", [["sun_rug", 0, -3.1, 0]])     # un tapis peut couvrir l'entrée
 
+    def test_what_the_walls_hold(self):
+        """On ne pose rien dans la cheminée, le poêle ni l'escalier, pas même un tapis ; ils ne comptent pas dans la limite."""
+        e = self.do(A, "estate.buy", "plot_orea_quay_house_02")
+        self.give(A, ("table_coral", 30), ("sun_rug", 5))
+        room = next(r for r in RULES.offers["sage"]["rooms"] if r["id"] == "main")
+        for name, x, z, w, d in room["fixed"]:
+            for item in ("table_coral", "sun_rug"):
+                self.no(A, "estate.furnish", e, "main", [[item, max(-3.9, min(3.9, x)), max(-3.2, min(3.2, z)), 0]], text="touche " + name)
+        name, x, z, w, d = room["fixed"][1]
+        self.do(A, "estate.furnish", e, "main", [["table_coral", round(x + w / 2 + .52, 3), z, 0]])      # au ras du poêle
+        self.no(A, "estate.furnish", e, "main", [["table_coral", round(x + w / 2 + .51, 3), z, 0]], text="touche le poêle")
+        self.assertEqual(room["furniture_max"], 12)
+
+    def test_a_bad_fixed_volume_is_seen(self):
+        for row, text in ((["cheminée", 0, 0, 1, 1], "illisible"), (["la cheminée", 0, 0, 0, 1], "illisible"), (["la cheminée", 4.5, 0, 1, 1], "sort de la pièce"), (["la cheminée", 0, -3.3, 1, 1], "bouche la porte"),
+                          (["le comptoir", 0, -2, 9.6, .5], "on n’y entre pas")):
+            raw = copy.deepcopy(RULES.raw)
+            next(r for h in raw["estate"]["houses"] if h["id"] == "sage" for r in h["rooms"] if r["id"] == "main")["fixed"] = [row]
+            said = check.problems(Rules(raw))
+            self.assertTrue(any(text in line for line in said), (row, said))
+
+    def test_no_more_fixed_volumes_than_the_screen_takes(self):
+        raw = copy.deepcopy(RULES.raw)
+        room = next(r for h in raw["estate"]["houses"] if h["id"] == "sage" for r in h["rooms"] if r["id"] == "main")
+        room["fixed"] = [["la cheminée", -4, 3, .1, .1]] * 16
+        self.assertFalse([p for p in check.problems(Rules(raw)) if "volumes fixes" in p])
+        room["fixed"] *= 2
+        self.assertTrue([p for p in check.problems(Rules(raw)) if "trop de volumes fixes" in p])
+
+    def test_growing_a_house_never_drops_a_wall_on_the_furniture(self):
+        raw = copy.deepcopy(RULES.raw)
+        rows = [o for kind in raw["estate"].values() if isinstance(kind, list) for o in kind if isinstance(o, dict) and o.get("rooms")]
+        after = next(o for o in rows if o.get("upgrade_from"))
+        before = next(o for o in rows if o["id"] == after["upgrade_from"])
+        room = after["rooms"][0]
+        room["fixed"] = [["la cheminée", -room["width_m"] / 2 + 1, room["depth_m"] / 2 - 1, .5, .5]]
+        said = [p for p in check.problems(Rules(raw)) if "agrandir poserait" in p]
+        self.assertEqual(len(said), 1, said)
+        next(r for r in before["rooms"] if r["id"] == room["id"])["fixed"] = room["fixed"]
+        self.assertFalse([p for p in check.problems(Rules(raw)) if "agrandir poserait" in p])
+
+    def test_an_angle_rounds_the_same_everywhere(self):
+        """Arrondi d'abord, tour ensuite : c'est l'ordre de l'écran."""
+        from tools.estate.housing import angle
+        for yaw, want in ((-88.4515, 271.549 if round(-88.4515, 3) == -88.451 else 271.548), (-.0004, 0), (360, 0), (359.9996, 0), (-90, 270), (725.25, 5.25)):
+            self.assertEqual(angle(yaw), want, yaw)
+            self.assertEqual(angle(angle(yaw)), angle(yaw))
+
     def test_rooms_styles_and_access(self):
         e = self.do(A, "estate.buy", "plot_orea_quay_house_03")
         self.do(A, "estate.room", e, "garden")

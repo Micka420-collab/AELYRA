@@ -67,6 +67,7 @@ class Market:
             need(target.startswith("g:") or self.herd._room(target) >= self.herd.family(a)["places"], "Ton écurie est pleine")
             self.w.touch(a)
             a.owner, a.listed, a.at = target, None, self.w.now      # le temps s'est arrêté pendant la vente
+            self.herd.gained(target, a.family)
         self.w.assign(self.open, lid, None)
         self.w.assign(self.listed, row["owner"], self.listed[row["owner"]] - 1 or None)
 

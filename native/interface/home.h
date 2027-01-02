@@ -37,7 +37,7 @@ struct HomeCamera { int quarter = 0, zoom = 1; bool above = false; };   // quart
 
 class Home final : public Board {
 public:
-    static constexpr int kCases = 10, kTabs = 5, kRooms = 4, kTools = 6, kActs = 3, kHistory = 32, kZooms = 3;
+    static constexpr int kCases = 10, kTabs = 5, kRooms = 4, kFixed = 16, kTools = 6, kActs = 3, kHistory = 32, kZooms = 3;
 
     explicit Home(const Catalog& catalog);
     const char* id() const override { return "Demeure"; }
