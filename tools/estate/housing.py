@@ -67,6 +67,7 @@ class Estates:
     def __init__(self, world, guilds, herd, cities):
         self.w, self.guilds, self.herd, self.cities, self.r = world, guilds, herd, cities, world.rules.estate
         self.owned = {}
+        self.spend = world.pay                     # posé par la caisse de la boutique : une finition se paie aussi en or de style
         guilds.estates = herd.estates = self
 
     # -- droits ---------------------------------------------------------------
@@ -207,7 +208,7 @@ class Estates:
         row = next((s for s in self.r["styles"][part] if s["id"] == style_id), None)
         need(row is not None, "Finition inconnue")
         if e.rooms[room_id][part] != style_id:
-            self.w.pay(actor, None, row["price_gold"], "estate_style")
+            self.spend(actor, None, row["price_gold"], "estate_style")
             e.rooms[room_id] = {**e.rooms[room_id], part: style_id}
 
     def check_layout(self, room, layout):
