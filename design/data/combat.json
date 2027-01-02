@@ -23,6 +23,11 @@
     "duration_s": 0.3,
     "invulnerable_s": 0.35
   },
+  "salute": {
+    "range_m": 8,
+    "busy_s": 0.3,
+    "cooldown_s": 3
+  },
   "guard": {
     "front_angle_deg": 160,
     "perfect_window_s": 0.3,

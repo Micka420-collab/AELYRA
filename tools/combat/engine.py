@@ -1,7 +1,7 @@
 """Combat autoritaire à pas fixe, sans moteur graphique.
 
 Spécification exécutable du combat d'AELYRA. Les clients envoient des intentions
-(`move`, `cast`, `dodge`, `potion`) ; seul `step` change le monde. À graine et
+(`move`, `cast`, `dodge`, `potion`, `salute`, `carry`) ; seul `step` change le monde. À graine et
 intentions égales, le résultat est identique. Le module n'emploie ni horloge
 système ni hasard du langage. Les cosinus ne servent qu'aux angles fixes des
 données. Le module peut ainsi être porté en C++ et comparé trace à trace.
@@ -87,6 +87,7 @@ class Unit:
         self.poise, self.poise_hit = 0.0, -99.0
         self.falls = self.drinks = 0       # chutes et fioles bues dans ce combat, relevé ou non
         self.staggered_until = 0.0
+        self.shoved_until = self.hurt_at = -99.0    # projeté par un autre ; dernier coup reçu
         self.controls = {}
         self.accords = {}
         self.threat = {}
@@ -132,8 +133,20 @@ class Combat:
         self.versus = None
         # friends(uid, uid) -> bool : liés par une équipe ou une guilde, même avec les dégâts alliés activés.
         self.friends = None
+        self.room = None                           # règle de la salle, posée par `set_room`
         self._uid = 0
         self._combos = {}
+
+    def set_room(self, rule, hp=1.0, power=1.0, hall=None):
+        """Donne sa règle à la salle, avant le premier pas. `rule` : `rule` d'une rencontre, ou None.
+
+        `hall` : rayon de la salle quand l'hôte garde lui-même les murs et que le combat n'a pas d'arène.
+        Rend faux, et ne pose rien, pour un courant ou une salle qui rétrécit sans murs connus."""
+        from .room import NEEDS_WALLS, Room
+        hall = hall or self.arena
+        fits = not rule or bool(hall) or rule["type"] not in NEEDS_WALLS
+        self.room = Room(self, rule, hp, power, hall) if rule and fits else None
+        return fits
 
     @property
     def now(self):
@@ -233,7 +246,58 @@ class Combat:
         self._dash(unit, d, rule["distance_m"], rule["duration_s"])
         self._status(unit, unit, "invulnerable", 1, rule["invulnerable_s"])
         self.emit("dodge", uid=unit.uid)
+        if self.room:
+            self.room.ran(unit)
         return True, "ok"
+
+    def salute(self, uid, target):
+        """Salue une créature. Certaines rendent un salut donné à temps, d'autres attendent une réponse : voir `salute` d'une attaque."""
+        unit = self._accept(uid)
+        foe = self.units.get(target) if type(target) is int else None
+        if unit is None or foe is None or not foe.alive or not (foe.kind == "creature" or foe.kind == "player" and self.room and self.room.type == "call"):
+            return False, "refusé"
+        rule = self.c["salute"]
+        if unit.has("stun") or self.now < unit.staggered_until:
+            return False, "entravé"
+        if unit.action or self.now < unit.busy_until or unit.dash:
+            return False, "occupé"
+        if self.now < unit.cooldowns.get("salute", 0):
+            return False, "recharge"
+        if gap(unit, foe) - foe.radius > rule["range_m"]:
+            return False, "hors de portée"
+        unit.cooldowns["salute"], unit.busy_until = self.now + rule["cooldown_s"], self.now + rule["busy_s"]
+        self._face(unit, foe.x - unit.x, foe.y - unit.y)
+        answer = self._returned(unit, foe) if foe.kind == "creature" else self.room.hailed(unit, foe)
+        self.emit("salute", uid=foe.uid, by=unit.uid, answer=answer)
+        return True, answer
+
+    def _returned(self, unit, foe):
+        """Ce que le salut change : « held » retient le geste, « relieved » le fait abandonner, « none » n'est que de la politesse."""
+        act = foe.action
+        want = act["ability"].get("salute") if act else None
+        if want is None:
+            return "none"
+        if "beside_m" in want:                     # à son côté, comme pour la relève : ni devant, ni dans son dos
+            if not self._beside(unit, foe, act, want):
+                return "none"
+            self._cancel(foe, lock=True)
+            return "relieved"
+        if act.get("held") or self.now - act["start"] > want["window_s"] + 1e-9:
+            return "none"
+        act["held"], act["end"] = True, act["end"] + want["hold_s"]
+        return "held"
+
+    def _beside(self, unit, foe, act, want):
+        vx, vy = unit.x - foe.x, unit.y - foe.y
+        dist = math.sqrt(vx * vx + vy * vy)
+        return dist - foe.radius - unit.radius <= want["beside_m"] and abs(vx * act["dir"][0] + vy * act["dir"][1]) <= .5 * dist
+
+    def carry(self, uid, on=True):
+        """Prend ou pose l'objet de la salle, quand elle en a un."""
+        unit = self._accept(uid)
+        if unit is None or type(on) is not bool:
+            return False, "refusé"
+        return self.room.carry(unit, on) if self.room else (False, "rien à prendre")
 
     def potion(self, uid, item_id=None, target=None):
         """Boit la fiole de la ceinture, ou le remède si on le nomme. Rien n'est perdu quand l'effet serait nul."""
@@ -350,6 +414,8 @@ class Combat:
             return "aucun écho"
         if unit.has("root") and any(e["type"] in ("dash", "leap") for e in ab["effects"]):
             return "entravé"
+        if self.room and self.room.busy(unit) and ab["shape"]["type"] not in ALLY_SHAPES:
+            return "mains prises"
         return None
 
     def _begin(self, unit, ability_id, target_uid, point):
@@ -582,12 +648,16 @@ class Combat:
             if unit.kind != "player" and target:  # une bête s'arrête au contact
                 dist = min(dist, max(0, gap(unit, target) - unit.radius - target.radius - .3))
             self._dash(unit, d, abs(dist), .25)
+            if self.room:
+                self.room.ran(unit)
         elif kind == "leap":
             # Sur une cible, on retombe à son contact, jamais dedans. Sur un lieu, on retombe dessus.
             px, py = action["point"]
             dist, target = math.sqrt((px - unit.x) ** 2 + (py - unit.y) ** 2), self.units.get(action["target"])
             stop = unit.radius + target.radius + .3 if target else 0
             self._dash(unit, unit_vector(px - unit.x, py - unit.y), max(0, dist - stop), .25, still=e.get("lands", False))
+            if self.room:
+                self.room.ran(unit)
         elif kind == "zone":
             px, py = action["point"] if e["at"] == "target" else (unit.x, unit.y)
             self.zones.append({"x": px, "y": py, "r": e["radius_m"], "until": self.now + e["duration_s"], "next": self.now + e["tick_s"],
@@ -652,6 +722,8 @@ class Combat:
         amount = self._damage(unit, t, unit.power * ab["power_pct"] / 100 * boost * soften, ab.get("affinity"), via=ab["id"])
         self._poise(t, ab.get("poise", 0))
         self._trait(unit, t, ab, amount)
+        if self.room and t.kind == "creature":
+            self.room.landed(unit, ab["id"], amount)
         return True, amount
 
     def _trait(self, unit, t, ab, amount):
@@ -732,6 +804,7 @@ class Combat:
                 else:
                     self._cancel(t)
                     self._dash(t, unit_vector(t.x - unit.x, t.y - unit.y), e["distance_m"], .2)
+                    t.shoved_until = self.now + .25
         self._accord(unit, t, ab)
 
     def _accord(self, unit, t, ab):
@@ -769,6 +842,8 @@ class Combat:
             if crit:
                 amount *= self.c["crit"]["mult"]
         amount *= 1 - min(caps["weaken"], unit.value("weaken"))
+        if self.room and self.room.lit(unit):
+            amount *= 1 - self.room.rule["soften"]
         armor = t.stats["armor"] * (1 - min(1, t.value("fracture")))
         amount *= max(1 - caps["damage_reduction"], 100 / (100 + armor))
         amount *= 1 + min(caps["vulnerable"], t.value("vulnerable"))
@@ -797,6 +872,7 @@ class Combat:
         lost = min(t.hp, amount - absorbed)
         t.hp -= lost
         t.taken += lost
+        t.hurt_at = self.now
         owner = self.units.get(unit.owner) or unit
         owner.dealt += lost + absorbed
         self.emit("damage", uid=t.uid, source=unit.uid, amount=round(amount, 2), absorbed=round(absorbed, 2), crit=crit, dot=dot, via=via)
@@ -973,6 +1049,9 @@ class Combat:
                     self.withdraw(u.uid)
             return
         target = self._choose_target(unit)
+        if target is not None and self.room and self.room.calm(unit):
+            unit.wish = (0.0, 0.0)
+            return
         if target is None:
             owner = self.units.get(unit.owner)
             unit.wish = (0.0, 0.0)
@@ -1023,10 +1102,15 @@ class Combat:
                 unit.y += unit.wish[1] * speed * dt
                 if not unit.action:
                     self._face(unit, *unit.wish)
-        if self.arena:
+        self._keep(unit)
+
+    def _keep(self, unit):
+        """Personne ne sort de l'arène, ni de ce qu'il en reste."""
+        edge = self.room.edge() if self.room else self.arena
+        if edge:
             n = math.sqrt(unit.x ** 2 + unit.y ** 2)
-            if n > self.arena:
-                unit.x, unit.y = unit.x * self.arena / n, unit.y * self.arena / n
+            if n > edge:
+                unit.x, unit.y = unit.x * edge / n, unit.y * edge / n
 
     def _separate(self):
         crowd = [u for u in self.units.values() if u.alive and u.kind != "player"]
@@ -1132,6 +1216,8 @@ class Combat:
                 self._wounds(unit)
         self._separate()
         self._tick_zones()
+        if self.room:
+            self.room.step()
         for unit in self.units.values():
             unit.intents = 0
         self.corpses = [c for c in self.corpses if self.now - c[2] < 30]

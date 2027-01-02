@@ -48,6 +48,46 @@ class BeltBase(Rare):
         return self.w.count(who, item_id)
 
 
+class RoomRuleTest(BeltBase):
+    """La règle d'une salle arrive dans le combat, qu'il se joue ici ou sur un serveur de zone."""
+
+    def begin(self, outside):
+        first, zone = REF.dungeons["dg_underways"], REF.dungeons["dg_underways"]["zone_id"]
+        for who in (A, B):
+            self.g.truces.enter(who, zone)
+            self.g.truces.set_party(who, "duo")
+        self.do(B, "dungeon.ready", first["id"])
+        rid = self.do(A, "dungeon.enter", first["id"], False)
+        return first["encounters"][0]["rule"], self.w.apply(self.x.begin, rid, outside), self.x.runs[rid]
+
+    def test_inside(self):
+        rule, fight, run = self.begin(False)
+        hp, power = REF.group_scaling("dg_underways", 2)
+        self.assertEqual((fight.room.rule, fight.room.hp, fight.room.power), (rule, hp * run.rooms[0]["hp_mult"], power))
+        beasts = [u for u in fight.units.values() if u.kind == "creature"]
+        self.assertEqual({u.hp_max for u in beasts}, {REF.creature("ash_guard", hp_mult=hp * run.rooms[0]["hp_mult"])["hp"]})
+
+    def test_outside_and_nobody_can_rewrite_it(self):
+        rule, asked, run = self.begin(True)
+        self.assertEqual(asked["rule"], rule)
+        self.assertEqual(asked["hp_mult"], REF.group_scaling("dg_underways", 2)[0] * run.rooms[0]["hp_mult"])
+        asked["rule"]["calls"]["max"] = 99
+        self.assertEqual(run.rooms[0]["rule"]["calls"]["max"], 2)
+        for w in run.rooms:
+            self.assertEqual("rule" in w, w["id"] != "enc_under_ringers")
+
+    def test_a_guard_called_by_noise_pays_nothing_more(self):
+        rule, fight, run = self.begin(False)
+        for _ in range(2):
+            fight.add_creature(REF.creature("ash_guard"), 0, 0)
+        for u in fight.units.values():
+            if u.kind == "creature":
+                u.hp, u.alive = 0, False
+        with patch.object(type(self.x.ledger), "claim", autospec=True, side_effect=type(self.x.ledger).claim) as claim:
+            self.w.apply(self.x.settle, run.id)
+        self.assertEqual((run.index, claim.call_count), (1, 2 * sum(s["count"] for s in run.rooms[0]["spawn"])))
+
+
 class DungeonBeltTest(BeltBase):
     def test_nothing_chosen_nothing_paid(self):
         self.give(A, ("heal_draught", 3))

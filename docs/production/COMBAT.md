@@ -34,7 +34,7 @@ Chaque classe a huit techniques, apprises du niveau 1 au niveau 10. Les techniqu
 
 ## Améliorer ses techniques
 
-Deux points par niveau, cinq rangs par technique, 6 % de puissance par rang. Au rang 3, on choisit une mutation parmi deux, qui change la façon de jouer la technique. Il y a 80 mutations. Les pièces légendaires modifient aussi une technique.
+Deux points par niveau, cinq rangs par technique. Chaque rang ajoute 6 % de la puissance de départ. Une technique sans dégâts ni soins, comme une garde, un bond ou une marque, revient plus vite à la place : sa recharge est divisée par le même nombre, soit 19 % d'attente en moins au rang 5. Au rang 3, on choisit une mutation parmi deux, qui change la façon de jouer la technique. Il y a 80 mutations. Les pièces légendaires modifient aussi une technique.
 
 **Ses pièces aussi.** Une arme ou une armure se trempe jusqu'à cinq fois, une ville de titan après l'autre, pour 2 % chaque fois : voir [l'artisanat](ARTISANAT.md#la-trempe).
 
@@ -136,7 +136,7 @@ g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off native/combat/*.c
 ./trace_test design/data tests/combat/traces.json
 ```
 
-`tests/combat/traces.json` enregistre treize combats complets, dont un duel entre coéquipiers et huit boss à règle particulière. Le C++ les rejoue et compare positions, points de vie, jauge et suite aléatoire à chaque seconde. La CI rejoue aussi des combats tirés au hasard, y compris des sorties en plein combat, puis les mêmes avec les détecteurs d'erreurs mémoire. Le C++ refuse de se compiler avec les calculs approchés (`-ffast-math`), qui feraient diverger les deux moteurs. Après un changement de règle voulu, `python -m tools.combat.traces --write` les régénère, puis le C++ doit suivre.
+`tests/combat/traces.json` enregistre des combats complets, dont un duel entre coéquipiers et huit boss à règle particulière. Le C++ les rejoue et compare positions, points de vie, jauge et suite aléatoire à chaque seconde, la réponse à chaque demande, ce que la salle annonce et l'empreinte de tous les événements. La CI rejoue aussi des combats tirés au hasard, y compris des sorties en plein combat, puis les mêmes avec les détecteurs d'erreurs mémoire. Le C++ refuse de se compiler avec les calculs approchés (`-ffast-math`), qui feraient diverger les deux moteurs. Après un changement de règle voulu, `python -m tools.combat.traces --write` les régénère, puis le C++ doit suivre. Il porte aussi la fiche de chaque créature, sous chaque apparence et à chaque âge, avec les demandes à refuser : nom, niveau, vie, force, vitesse, rayon, et pour chaque coup sa portée, sa largeur et sa préparation.
 
 ## L'arène dans le navigateur
 

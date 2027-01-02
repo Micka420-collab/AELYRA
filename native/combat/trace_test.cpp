@@ -1,8 +1,10 @@
 // Vérifie que le portage C++ rejoue les traces de la référence Python.
 //   trace_test <design/data> <tests/combat/traces.json>
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
+#include <functional>
 #include <iterator>
 
 #include "combat.h"
@@ -30,11 +32,23 @@ static Build read_build(const Json& j) {
     return b;
 }
 
+// Événements comparés en entier ; les autres ne le sont que par leur empreinte, seconde par seconde.
+static bool said_by_room(const std::string& kind) {
+    static const std::set<std::string> known{"hush", "loud", "heard", "lamp", "chain", "sweep", "haven", "posts", "replay", "gather", "named", "struck",
+                                             "kept", "flow", "slack", "wall", "breath", "calm", "quake", "chase", "refrain", "salute"};
+    return known.count(kind) > 0;
+}
+
 static void replay(const Reference& ref, const Json& trace, double tolerance) {
     const std::string id = trace["id"].str();
     std::string error;
     Combat fight(ref, uint32_t(trace["seed"].num()), trace["arena"].num());
     if (trace["versus"].str() == "all") fight.versus = [](int, int) { return true; };
+    RoomRule rule;
+    if (!read_room(trace["rule"], rule, error)) return expect(false, id + " " + error);
+    const auto& scale = trace["scale"].items;
+    const bool walls = rule.type == RoomRule::Tide || rule.type == RoomRule::Shrink;   // en plein air, ces deux règles n'existent pas
+    expect(fight.set_room(rule, scale.empty() ? 1 : scale[0].num(), scale.empty() ? 1 : scale[1].num()) == (!walls || trace["arena"].num() > 0), id + " : salle refusée ou acceptée à tort");
     int i = 0;
     for (auto& b : trace["builds"].items) {
         Stats s;
@@ -54,27 +68,50 @@ static void replay(const Reference& ref, const Json& trace, double tolerance) {
     }
     const auto& log = trace["intents"].items;
     const auto& states = trace["states"].items;
-    size_t at = 0;
+    const auto& told = trace["told"].items;
+    const auto& heard = trace["heard"].items;
+    size_t at = 0, line = 0;
+    uint32_t mark = 2166136261u;
     double worst = 0;
     int before = failures;
+    expect(!heard.empty(), id + " : aucune empreinte des événements");
     for (int n = 0; n < int(trace["seconds"].num()) * ref.rules.tick_hz && failures == before; ++n) {
         for (; at < log.size() && int(log[at].items[0].num()) == fight.tick; ++at) {
             const std::string& op = log[at].items[1].str();
             const auto& a = log[at].items[2].items;
             int uid = int(a[0].num());
-            if (op == "move") fight.move(uid, a[1].num(), a[2].num());
-            else if (op == "dodge") fight.dodge(uid, a[1].num(), a[2].num());
-            else if (op == "potion") fight.potion(uid, a.size() > 1 ? a[1].str() : std::string(), a.size() > 2 ? int(a[2].num()) : 0);
+            Result got{true, "ok"};
+            if (op == "move") got = fight.move(uid, a[1].num(), a[2].num());
+            else if (op == "dodge") got = fight.dodge(uid, a[1].num(), a[2].num());
+            else if (op == "potion") got = fight.potion(uid, a.size() > 1 ? a[1].str() : std::string(), a.size() > 2 ? int(a[2].num()) : 0);
+            else if (op == "salute") got = fight.salute(uid, int(a[1].num()));
+            else if (op == "carry") got = fight.carry(uid, a[1].truthy());
             else {
                 std::pair<double, double> p;
                 bool has = a.size() > 3 && a[3].kind == Json::Array;
                 if (has) p = {a[3].items[0].num(), a[3].items[1].num()};
-                fight.cast(uid, a[1].str(), a.size() > 2 ? int(a[2].num()) : 0, has ? &p : nullptr);
+                got = fight.cast(uid, a[1].str(), a.size() > 2 ? int(a[2].num()) : 0, has ? &p : nullptr);
             }
+            const std::string reply = (got.ok ? "" : "!") + std::string(got.why), want = log[at].items.size() > 3 ? log[at].items[3].str() : "ok";
+            expect(reply == want, id + " au pas " + std::to_string(fight.tick) + " : " + op + " répond « " + reply + " » au lieu de « " + want + " »");
         }
         fight.step();
+        for (auto& e : fight.events) {
+            if (said_by_room(e.kind)) {
+                const std::string where = id + " au pas " + std::to_string(fight.tick) + " : « " + e.kind + " »";
+                if (line >= told.size()) { expect(false, where + " en trop"); continue; }
+                const auto& w = told[line++].items;
+                expect(int(w[0].num()) == fight.tick && w[1].str() == e.kind && int(w[2].num()) == e.uid && w[3].str() == e.id && std::fabs(w[4].num() - e.amount) <= .006 && std::fabs(w[5].num() - e.absorbed) <= .006,
+                       where + " au lieu de « " + w[1].str() + " », ou avec un autre détail");
+            }
+            if (e.kind == "burst" || e.kind == "spawn") continue;  // dits autrement par la référence
+            for (char c : e.kind + ":" + std::to_string(e.uid) + ";") mark = (mark ^ uint8_t(c)) * 16777619u;
+        }
         fight.events.clear();
         if (fight.tick % 20) continue;
+        const size_t second = size_t(fight.tick / 20 - 1);
+        expect(second < heard.size() && uint32_t(heard[second].num()) == mark, id + " à " + std::to_string(second + 1) + " s : d'autres événements");
+        mark = 2166136261u;
         const auto& want = states[size_t(fight.tick / 20 - 1)].items;
         std::string when = id + " à " + std::to_string(fight.tick / 20) + " s";
         expect(want.size() == fight.units.size() + 1, when + " : nombre d'unités");
@@ -88,7 +125,45 @@ static void replay(const Reference& ref, const Json& trace, double tolerance) {
         }
         expect(fight.rng.state == uint32_t(want.back().num()), when + " : suite aléatoire");
     }
+    expect(line == told.size() || failures != before, id + " : la salle n'a pas tout annoncé");
     if (failures == before) std::printf("OK %s, %zu intentions, écart maximal %.5f\n", id.c_str(), log.size(), worst);
+}
+
+// Chaque créature, sous chaque apparence et à chaque âge : la même fiche que la référence, ou le même refus.
+static void sheets(const Reference& ref, const Json& rows) {
+    const int before = failures;
+    size_t refused = 0;
+    expect(!rows.items.empty(), "aucune fiche de créature à comparer");
+    for (auto& row : rows.items) {
+        const auto& r = row.items;
+        const std::string who = r[0].str() + "/" + r[1].str() + "/" + r[5].str();
+        const bool known = r[6].kind == Json::Array;
+        Stats s;
+        std::string error;
+        const bool ok = ref.creature(r[0].str(), r[1].str(), int(r[2].num()), r[3].num(), r[4].num(), s, error, r[5].str());
+        expect(ok == known, who + (known ? " refusée : " + error : " acceptée"));
+        refused += !known;
+        if (!ok || !known) continue;
+        const auto& want = r[6].items;
+        auto close = [&](const std::string& what, const std::vector<Json>& w, size_t from, const std::vector<double>& mine) {
+            expect(w.size() == from + mine.size(), who + " : " + what + " incomplet");
+            for (size_t i = 0; i < mine.size() && from + i < w.size(); ++i) {
+                const double x = w[from + i].num();
+                expect(std::fabs(mine[i] - x) <= 1e-7 * std::max(1.0, std::fabs(x)), who + " : " + what + ", valeur " + std::to_string(i) + " : " + std::to_string(mine[i]) + " au lieu de " + std::to_string(x));
+            }
+        };
+        expect(s.key == r[0].str() && s.variant == r[1].str() && s.age == r[5].str(), who + " : identité");
+        expect(s.name == want[0].str(), who + " : nom « " + s.name + " »");
+        expect(s.level == int(want[1].num()), who + " : niveau " + std::to_string(s.level));
+        close("corps", want[2].items, 0, {s.size, s.hp, s.power, s.speed, s.armor, s.radius, s.poise_max, s.aggro, s.leash, s.echo_ratio});
+        expect(s.abilities.size() == want[3].items.size(), who + " : nombre de coups");
+        for (size_t i = 0; i < s.abilities.size() && i < want[3].items.size(); ++i) {
+            const Ability& a = s.abilities[i];
+            expect(a.id == want[3].items[i].items[0].str(), who + " : coup " + a.id);
+            close(a.id, want[3].items[i].items, 1, {a.range, a.cast, a.cooldown, a.power, a.width, a.radius});
+        }
+    }
+    if (failures == before) std::printf("OK %zu fiches de créatures, dont %zu refus\n", rows.items.size(), refused);
 }
 
 static void refusals(const Reference& ref) {
@@ -187,6 +262,48 @@ static void hooks(const Reference& ref) {
         double end = a.dash_until;
         while (a.dashing && g.now() < end + 1) g.step();
         expect(!a.dashing && std::fabs(g.now() - end) <= .051 && a.y == 0, "l'élan ne finit pas à l'heure");
+    }
+    // Salle dont l'hôte garde les murs : rien ne se pose sans leur rayon, et personne n'est déplacé à sa place.
+    {
+        Json j;
+        RoomRule tide, wall, run, call, bad;
+        auto read = [&](const char* text, RoomRule& out) { return JsonReader::parse(text, j = Json()) && read_room(j, out, error); };
+        expect(read(R"({"type":"tide","slack_s":1,"flow_s":9,"speed_mps":3,"angles_deg":[0],"brace":0.2,"edge_m":1.5,"edge_hp":0.1})", tide), error);
+        expect(read(R"({"type":"shrink","feeders":["keel_crab"],"to_m":6,"rate_mps":1,"wake_s":3,"pinch_hp":0.05})", wall), error);
+        expect(read(R"({"type":"chase","at":[0,0],"speed_mps":3,"radius_m":2,"player_hp":0.1,"creature_hp":0})", run), error);
+        expect(read(R"({"type":"call","first_s":2,"period_s":30,"warn_s":1,"who":"other","sleep":true,"player_hp":0.1,"heal_hp":0})", call), error);
+        for (const char* text : {R"({"type":"tide"})", R"({"type":"shrink","to_m":6,"rate_mps":1})", R"({"type":"tremor"})", R"({"type":"chase","at":[1]})", R"({"type":"refrain","times":1})", R"({"type":"lava"})",
+                                 R"({"type":"haven","first_s":3,"period_s":5,"warn_s":1,"radius_m":2,"open":1,"holds":1,"spots":[[1]]})", R"({"type":"gather","first_s":3,"period_s":5,"warn_s":1,"radius_m":2})",
+                                 R"({"type":"call","first_s":3,"period_s":1,"warn_s":2})"}) expect(!read(text, bad), std::string("règle de salle acceptée : ") + text);
+        for (const RoomRule* rule : {&tide, &wall}) {
+            Combat g(ref, 9);
+            expect(!g.set_room(*rule) && !g.room() && g.set_room(*rule, 1, 1, 12) && g.room(), "salle sans murs connus");
+            Unit& a = g.add_player(hero, 11.5, 0);
+            Unit& c = g.add_creature(crab, 0, 0);
+            a.driven = c.driven = true;
+            a.hp = a.hp_max = 1e9;
+            for (int i = 0; i < 80; ++i) g.step();
+            expect(a.x == 11.5 && c.x == 0 && a.hp < a.hp_max, "une unité tenue par l'hôte est emportée, ou le mur l'épargne");
+            expect(rule == &tide ? g.room()->flowing && g.room()->angle == 0 : std::fabs(g.room()->radius - 8) < 1e-6, "l'hôte ne peut pas lire l'état de la salle");
+        }
+        Combat g(ref, 10);
+        g.set_room(run);
+        int a = g.add_player(hero, 9, 0).uid, b = g.add_player(hero, 9, 3).uid;
+        g.dodge(a, 1, 0);
+        expect(g.room()->runner == a, "la coulée ne suit personne");
+        g.withdraw(a);
+        for (int i = 0; i < 400 && !g.release(a); ++i) g.step();
+        expect(!g.room()->runner, "la coulée suit une place rendue");
+        Combat h(ref, 11);
+        h.set_room(call);
+        a = h.add_player(hero, 0, 0).uid;
+        b = h.add_player(hero, 3, 0).uid;
+        while (h.now() < 1.2) h.step();
+        expect(h.room()->named == a && h.find(a)->has(St::Stun), "personne n'est nommé");
+        h.withdraw(a);
+        expect(!h.release(a), "la place d'une personne nommée est rendue trop tôt");
+        while (h.now() < 2.1) h.step();
+        expect(!h.room()->named && h.find(b)->hp == h.find(b)->hp_max, "le nom d'une personne partie frappe quelqu'un");
     }
     // Sortir sans mourir : aucun événement de mort, aucune menace laissée, invocations parties, place réutilisable.
     {
@@ -334,6 +451,13 @@ static void limits(const Reference& ref) {
     expect(takes(20, {{"ab_sword_1", 3}}, {{"ab_sword_1", "ab_sword_1_a"}}), "construction permise refusée : " + error);
     expect(!takes(20, {{"ab_sword_1", 2}}, {{"ab_sword_1", "ab_sword_1_a"}}), "mutation sans le rang");
     for (int rank : {-3, 0, 6, 99}) expect(!takes(20, {{"ab_sword_1", rank}}, {}), "rang accepté : " + std::to_string(rank));
+    // Un rang rend plus fort ce qui frappe, et plus fréquent ce qui ne frappe pas.
+    auto find = [&](const char* id) { for (auto& a : s.abilities) if (a.id == id) return a; return Ability(); };
+    takes(20, {}, {});
+    const Ability cut = find("ab_sword_1"), guard = find("ab_sword_3");
+    takes(20, {{"ab_sword_1", 5}, {"ab_sword_3", 5}}, {});
+    expect(std::abs(find("ab_sword_1").power - cut.power * 1.24) < 1e-9 && find("ab_sword_1").cooldown == cut.cooldown, "rang d'une technique qui frappe");
+    expect(guard.cooldown > 0 && std::abs(find("ab_sword_3").cooldown - guard.cooldown / 1.24) < 1e-9, "rang d'une technique sans dégâts");
     expect(!takes(2, {{"ab_sword_1", 5}}, {}), "plus de points que le niveau n'en donne");
     expect(!takes(0, {}, {}) && !takes(9999, {}, {}), "niveau impossible");
 
@@ -610,6 +734,207 @@ static void regressions(const Reference& ref) {
     if (failures == before) std::printf("OK défauts corrigés\n");
 }
 
+// Règles de salle, une par une : ce que les combats enregistrés ne montrent pas, ou ne montrent que par hasard.
+static void rooms(const Reference& ref) {
+    const int before = failures;
+    std::string error;
+    Stats blade, staff, bell, crab, guard, boss;
+    expect(ref.character({"blade", "", 20, {}, {}, {}}, blade, error) && ref.character({"staff", "", 20, {}, {}, {}}, staff, error) &&
+           ref.character({"necromancer", "", 20, {}, {}, {}}, bell, error) && ref.creature("keel_crab", "base", 0, 1, 1, crab, error) &&
+           ref.creature("ash_guard", "base", 0, 1, 1, guard, error) && ref.creature("plate_breaker", "base", 0, 1, 1, boss, error), error);
+    for (Stats* s : {&crab, &guard, &boss}) { s->speed = 0; s->abilities.clear(); s->hp = 1e6; }
+    auto rule = [&](const char* text) {
+        Json j;
+        RoomRule out;
+        expect(JsonReader::parse(text, j) && read_room(j, out, error), std::string("règle illisible : ") + text);
+        return out;
+    };
+    using Seen = std::map<std::string, int>;
+    // Avance, puis rend le compte des événements. `each` agit avant chaque pas.
+    auto run = [](Combat& f, double seconds, const std::function<void()>& each = {}) {
+        Seen seen;
+        f.events.clear();
+        for (double end = f.now() + seconds - 1e-6; f.now() < end;) {
+            if (each) each();
+            f.step();
+        }
+        for (auto& e : f.events) ++seen[e.kind + (e.kind == "lamp" ? " " + e.id : e.kind == "damage" ? " " + e.id + " " + std::to_string(e.uid) : "")];
+        f.events.clear();
+        return seen;
+    };
+
+    // Une salle sans règle rend la précédente.
+    {
+        Combat f(ref, 1, 12);
+        expect(f.set_room(rule(R"({"type":"shrink","feeders":["ash_guard"],"to_m":6,"rate_mps":0.5,"wake_s":1,"pinch_hp":0.05})")) && f.room(), "règle refusée");
+        expect(f.set_room(RoomRule()) && !f.room(), "l'ancienne règle reste");
+    }
+    // Les murs : ils avancent tant qu'on écrit, tiennent si l'on frappe, se rouvrent deux fois plus vite, jamais plus loin que la salle.
+    {
+        Combat f(ref, 1, 12);
+        f.set_room(rule(R"({"type":"shrink","feeders":["ash_guard"],"to_m":9,"rate_mps":0.5,"wake_s":1,"pinch_hp":0.05})"));
+        const int p = f.add_player(blade, 0, 0).uid, w = f.add_creature(guard, 4, 0).uid;
+        f.add_creature(crab, -4, 0);
+        auto radius = [&] { return f.room()->radius; };
+        run(f, 4);
+        expect(std::fabs(radius() - 10) < .06 && f.room()->wall == "closing", "les murs n'avancent pas comme prévu : " + std::to_string(radius()));
+        run(f, 4);
+        expect(radius() == 9, "les murs dépassent leur limite");
+        run(f, 2, [&] { f.find(w)->hurt_at = f.now(); });
+        expect(radius() == 9 && f.room()->wall == "held", "les murs avancent pendant qu'on frappe");
+        f.find(w)->alive = false;
+        run(f, 1);
+        expect(std::fabs(radius() - 10) < .06 && f.room()->wall == "open", "les murs ne se rouvrent pas : " + std::to_string(radius()));
+        run(f, 5);
+        expect(radius() == 12 && f.find(p)->hp == f.find(p)->hp_max, "les murs se rouvrent trop loin");
+    }
+    // Se rejoindre n'a pas de sens pour une personne entrée seule, même entourée de bêtes.
+    for (bool two : {false, true}) {
+        Combat f(ref, 1);
+        f.set_room(rule(R"({"type":"gather","first_s":2,"period_s":4,"warn_s":1,"radius_m":3,"modes":["near"],"player_hp":0.1})"));
+        f.add_player(blade, 0, 0);
+        f.add_creature(crab, 20, 0);
+        if (two) f.add_player(blade, 9, 0);
+        Seen seen = run(f, 3);
+        expect(seen["gather"] == two && seen["struck"] == two, two ? "deux personnes ne sont pas appelées à se rejoindre" : "une personne seule est appelée à rejoindre quelqu'un");
+    }
+    // Un nom : saluer quelqu'un d'autre est poli, répondre une fois suffit, et qui s'endort lâche son geste sans le payer.
+    {
+        Combat f(ref, 1);
+        f.set_room(rule(R"({"type":"call","first_s":2,"period_s":30,"warn_s":1.5,"who":"other","sleep":true,"player_hp":0.1,"heal_hp":0.1})"));
+        const int a = f.add_player(staff, 0, 0).uid, b = f.add_player(blade, 2, 0).uid, c = f.add_player(blade, 0, 2).uid;
+        f.add_creature(crab, 8, 0);
+        auto word = [&](int who, int whom) { f.find(who)->cooldowns.erase("salute"); f.find(who)->busy_until = 0; return std::string(f.salute(who, whom).why); };
+        expect(word(b, c) == "none", "un salut répond avant tout appel");
+        run(f, .45);
+        f.find(a)->gauge = 5;
+        f.find(a)->busy_until = 0;
+        expect(f.cast(a, "ab_staff_6", 0, nullptr).ok || f.cast(a, "ab_staff_1", 4).ok, "geste refusé");
+        f.find(a)->action.end = 99;
+        const std::string spell = f.find(a)->action.ability->id;
+        f.find(a)->cooldowns.erase(spell);
+        run(f, .1);
+        expect(f.room()->named == a && f.find(a)->has(St::Stun) && !f.find(a)->acting && !f.find(a)->cooldowns.count(spell), "qui s'endort garde son geste, ou le paie");
+        f.find(a)->hp = 1;
+        expect(word(b, c) == "none" && word(a, b) != "answered" && f.find(a)->has(St::Stun), "un salut à quelqu'un d'autre réveille la personne nommée");
+        expect(word(b, a) == "answered" && !f.find(a)->has(St::Stun) && f.find(a)->hp > 1, "le bon salut ne réveille pas");
+        const double hp = f.find(a)->hp;
+        expect(word(c, a) == "none" && f.find(a)->hp == hp, "on soigne deux fois la même personne nommée");
+        Seen seen = run(f, 2);
+        expect(!seen["struck"] && !f.room()->named, "le lieu frappe malgré la réponse");
+        expect(word(b, a) == "none", "on répond à un nom qui n'est plus appelé");
+    }
+    // Le lieu qui respire : une secousse par respiration, et une autre à la suivante. Les coups d'un écho ne comptent pas.
+    {
+        Combat f(ref, 1);
+        f.set_room(rule(R"({"type":"tremor","calm_s":1,"breath_s":4,"blows":2,"player_hp":0.01})"));
+        const int p = f.add_player(blade, 0, 0).uid, c = f.add_creature(crab, 1.5, 0).uid;
+        auto hit = [&] { f.cast(p, "ab_sword_1", c); };
+        expect(run(f, 5, hit)["quake"] == 1 && run(f, 5, hit)["quake"] == 1, "pas une secousse à chaque respiration");
+        Combat g(ref, 1);
+        g.set_room(rule(R"({"type":"tremor","calm_s":0.1,"breath_s":60,"blows":1,"player_hp":0.01})"));
+        const int n = g.add_player(bell, 0, 0).uid, t = g.add_creature(crab, 5, 0).uid;
+        int bites = 0;
+        for (int i = 0; i < 600 && !g.room()->deep; ++i) g.step();
+        g.find(n)->gauge = 5;
+        for (int i = 0; i < 1200 && !std::any_of(g.units.begin(), g.units.end(), [](auto& u) { return u->role == Role::Summon; }); ++i) {
+            g.find(n)->gauge = 5;
+            g.cast(n, "ab_bell_3", t);
+            g.step();
+        }
+        g.events.clear();
+        const int blows = g.room()->blows;
+        for (int i = 0; i < 200; ++i) g.step();
+        for (auto& e : g.events) bites += e.kind == "damage" && e.by != n && e.by != 0 && e.uid == t;
+        expect(bites > 1 && g.room()->blows == blows, "les coups d'un écho comptent dans la respiration, ou il n'a pas frappé : " + std::to_string(bites));
+    }
+    // La coulée brûle les personnes et les bêtes debout ; ni les boss, ni les corps, ni les échos. Et elle ne devient pas une cible.
+    {
+        Combat f(ref, 1);
+        f.set_room(rule(R"({"type":"chase","at":[0,0],"speed_mps":1,"radius_m":6,"player_hp":0.02,"creature_hp":0.02})"));
+        f.add_player(blade, 2, 0);
+        const int c = f.add_creature(crab, 0, 2).uid;
+        f.add_creature(boss, 0, -3);
+        f.add_creature(crab, -2, 0).alive = false;
+        Unit& echo = f.add_creature(crab, -2, 2);
+        echo.role = Role::Summon;
+        echo.team = 0;
+        Seen seen = run(f, 2);
+        expect(seen["damage room 1"] == 4 && seen["damage room 2"] == 4, "la coulée ne brûle pas deux fois par seconde");
+        expect(!seen["damage room 3"] && !seen["damage room 4"] && !seen["damage room 5"], "la coulée brûle un boss, un corps ou un écho");
+        expect(!f.find(c)->threat.count(0), "une bête en veut au lieu");
+    }
+    // La chaîne non plus ne devient pas une cible.
+    {
+        Combat f(ref, 1);
+        f.set_room(rule(R"({"type":"sweep","first_s":2,"period_s":9,"warn_s":1,"width_m":4,"angles_deg":[0],"player_hp":0.1,"creature_hp":0.1,"boss_poise":5})"));
+        f.add_player(blade, 2, 9);
+        const int c = f.add_creature(crab, 2, 0).uid;
+        expect(run(f, 2.2)["damage room 2"] == 1 && !f.find(c)->threat.count(0), "la chaîne ne fauche pas, ou une bête lui en veut");
+    }
+    // La lampe : qui la tient soigne et protège, ne frappe pas, la lâche s'il est étourdi, et elle finit par s'éteindre.
+    {
+        Combat f(ref, 1);
+        f.set_room(rule(R"({"type":"lamp","at":[0,0],"reach_m":3,"calm_m":8,"wake_s":2.5,"soften":0.5,"burn_s":4})"));
+        const int a = f.add_player(staff, 0, 0).uid, b = f.add_player(blade, 2, 0).uid, c = f.add_creature(crab, 5, 0).uid;
+        expect(f.carry(a, true).ok && f.room()->carrier == a, "lampe refusée");
+        auto why = [&](const std::string& id, int target) {
+            f.find(a)->gauge = 5;
+            f.find(a)->cooldowns.clear();
+            f.find(a)->busy_until = 0;
+            f.find(a)->acting = f.find(a)->dashing = false;
+            f.find(a)->endurance = 1000;
+            return std::string(f.cast(a, id, target).why);
+        };
+        int mine = 0, others = 0;
+        for (auto& ab : f.find(a)->stats.abilities) {
+            const bool gentle = ab.shape == Shape::Ally || ab.shape == Shape::AlliesAround || ab.shape == Shape::Self;
+            (gentle ? mine : others)++;
+            f.find(a)->intents = 0;
+            expect((why(ab.id, gentle ? b : c) == "mains prises") != gentle, ab.id + (gentle ? " refusée" : " permise") + " lampe en main");
+        }
+        expect(mine > 1 && others > 1, "le bâton n'a pas les deux sortes de techniques");
+        f.find(a)->acting = f.find(a)->dashing = false;
+        f.find(b)->intents = 0;
+        expect(std::string(f.cast(b, "ab_sword_1", c).why) != "mains prises", "les mains prises de quelqu'un d'autre");
+        run(f, 1);
+        f.find(a)->statuses.push_back({St::Stun, 1, f.now() + .5, c, f.now(), 0});
+        Seen seen = run(f, 1);
+        expect(seen["lamp dropped"] == 1 && !f.room()->carrier, "un étourdi garde la lampe");
+        f.find(a)->busy_until = 0;
+        expect(std::fabs(f.room()->left - 3) < .06 && f.carry(b, true).ok, "la lampe brûle seule, ou ne se reprend pas");
+        seen = run(f, 4);
+        expect(seen["lamp out"] == 1 && !f.room()->carrier && f.room()->left == 0 && std::string(f.carry(a, true).why) == "éteinte", "la lampe ne s'éteint pas");
+    }
+    // Le silence : être projeté n'est pas marcher.
+    for (bool shoved : {false, true}) {
+        Combat f(ref, 1);
+        f.set_room(rule(R"({"type":"hush","loud_s":1,"quiet_s":4,"grace_s":0.5,"steps_m":2,"calls":{"creature_id":"ash_guard","max":0,"at":[9,0]}})"));
+        const int p = f.add_player(blade, 0, 0).uid;
+        f.add_creature(crab, 30, 0);
+        run(f, 2);
+        Seen seen = run(f, .5, [&] {
+            if (shoved) f.find(p)->shoved_until = f.now() + 1;
+            f.find(p)->x += .5;
+        });
+        expect(seen["heard"] == !shoved, shoved ? "être projeté s'entend" : "marcher dans le silence ne s'entend pas");
+    }
+    // Ce que l'hôte affiche s'efface une fois l'heure passée.
+    for (const char* text : {R"({"type":"haven","first_s":3,"period_s":9,"warn_s":1,"radius_m":2,"open":1,"holds":1,"spots":[[0,0]],"player_hp":0})",
+                             R"({"type":"posts","first_s":3,"period_s":9,"warn_s":1,"radius_m":2,"spots":[[0,0]],"player_hp":0,"boss_poise":1})",
+                             R"({"type":"replay","first_s":3,"period_s":9,"warn_s":1,"radius_m":2,"ago_s":1,"player_hp":0})"}) {
+        Combat f(ref, 1);
+        f.set_room(rule(text));
+        f.add_player(blade, 0, 0);
+        f.add_creature(crab, 20, 0);
+        run(f, 2.5);
+        expect(f.room()->marks.size() == 1, std::string("rien à afficher pendant l'annonce : ") + text);
+        run(f, 1);
+        expect(f.room()->marks.empty() && f.room()->seen.size() < 6, std::string("l'annonce reste affichée, ou la mémoire grossit : ") + text);
+    }
+    if (failures == before) std::printf("OK règles de salle, une par une\n");
+}
+
 int main(int argc, char** argv) {
     if (argc != 3) { std::printf("usage : trace_test <design/data> <traces.json>\n"); return 2; }
     std::map<std::string, std::string> tables;
@@ -620,11 +945,13 @@ int main(int argc, char** argv) {
     Json traces;
     if (!JsonReader::parse(slurp(argv[2]), traces) || traces["traces"].items.empty()) { std::printf("ECHEC lecture des traces\n"); return 1; }
     for (auto& t : traces["traces"].items) replay(ref, t, traces["tolerance"].num());
+    sheets(ref, traces["sheets"]);
     refusals(ref);
     hooks(ref);
     limits(ref);
     aims(ref);
     regressions(ref);
+    rooms(ref);
     if (failures) { std::printf("%d échec(s)\n", failures); return 1; }
     return 0;
 }

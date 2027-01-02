@@ -23,10 +23,11 @@ def ref():
     return REF
 
 
-def fight(party, spawns, seed, arena=16, hp_mult=1.0, power_mult=1.0, limit=LIMIT_S, human=0.0, team=True):
+def fight(party, spawns, seed, arena=16, hp_mult=1.0, power_mult=1.0, limit=LIMIT_S, human=0.0, team=True, rule=None):
     """party : liste de (classe, niveau, rareté, adresse)."""
     r = ref()
     f = Combat(r, seed, arena=arena)
+    f.set_room(rule, hp_mult, power_mult)
     bots = []
     for i, (cls, level, rarity, skill) in enumerate(party):
         u = f.add_player(make(r, cls, level, rarity), -9, (i - (len(party) - 1) / 2) * 2)
@@ -57,7 +58,7 @@ def dungeon_run(args):
         if enc["checkpoint"]:
             start = i
         out = fight(party, [(s["creature_id"], s["count"]) for s in enc["spawn"]], seed * 101 + i + lost * 7001, d["arena_radius_m"],
-                    hp, power, human=human, team=team)
+                    hp * enc.get("hp_mult", 1), power, human=human, team=team, rule=enc.get("rule"))
         total += out["time"]
         if not out["win"] and lost + 1 < tries:
             lost, i = lost + 1, start

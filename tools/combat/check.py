@@ -91,6 +91,91 @@ def check_belt(ref, need):
     need(all(k in ref.items for k in p["travel"]), "objet de route inconnu")
 
 
+def check_salute(a, label, need):
+    """Un salut retient un geste simple, ou répond à un boss qui le demande. Il ne remplace jamais un coup d'équipe."""
+    want = a.get("salute")
+    if want is None:
+        return
+    need("team_min" not in a and "ward" not in a, label + " : un salut ne défait pas un coup d'équipe")
+    if "beside_m" in want:
+        need(set(want) == {"beside_m"} and a["interruptible"] and a["cast_s"] >= 2 and 1 <= want["beside_m"] <= 5, label + " : relève hors bornes")
+    else:
+        need(set(want) == {"window_s", "hold_s"} and .3 <= want["window_s"] <= a["cast_s"] and 0 < want["hold_s"] <= 1.5, label + " : salut hors bornes")
+
+
+WHEN = {"type", "first_s", "period_s", "warn_s"}
+ROOMS = {"hush": {"type", "loud_s", "quiet_s", "grace_s", "steps_m", "calls"}, "lamp": {"type", "at", "reach_m", "calm_m", "wake_s", "soften", "burn_s"},
+         "sweep": WHEN | {"width_m", "angles_deg", "player_hp", "creature_hp", "boss_poise"},
+         "haven": WHEN | {"spots", "radius_m", "holds", "open", "player_hp"}, "gather": WHEN | {"modes", "radius_m", "player_hp"},
+         "posts": WHEN | {"spots", "radius_m", "player_hp", "boss_poise"}, "call": WHEN | {"who", "sleep", "player_hp", "heal_hp"},
+         "replay": WHEN | {"ago_s", "radius_m", "player_hp"}, "tide": {"type", "slack_s", "flow_s", "speed_mps", "angles_deg", "brace", "edge_m", "edge_hp"},
+         "shrink": {"type", "feeders", "to_m", "rate_mps", "wake_s", "pinch_hp"}, "tremor": {"type", "calm_s", "breath_s", "blows", "player_hp"},
+         "chase": {"type", "at", "speed_mps", "radius_m", "player_hp", "creature_hp"}, "refrain": {"type", "times", "rest_s", "ratio", "most_hp"}}
+
+
+def check_room(ref, d, e, need):
+    """Règle de salle : lisible, évitable, et jamais mortelle d'un seul coup."""
+    r, label, edge = e.get("rule"), e["id"] + " : ", d["arena_radius_m"]
+    foes = [s["creature_id"] for s in e["spawn"]]
+    beasts = [c for c in foes if c in ref.creature_combat and not ref.creature_combat[c]["boss"]]
+    need(e.get("hp_mult", 1) == 1 or beasts == foes and 1 < e["hp_mult"] <= 6, label + "vie des créatures hors bornes, ou boss retouché")
+    if r is None:
+        return
+    need(type(r) is dict and set(r) == ROOMS.get(r.get("type")), label + "règle de salle inconnue ou incomplète")
+    if type(r) is not dict or set(r) != ROOMS.get(r.get("type")):
+        return
+    kind, far = r["type"], lambda at: (at[0] ** 2 + at[1] ** 2) ** .5
+    slowest = min(c["speed_mps"] for c in ref.classes.values())
+    if "player_hp" in r:
+        need(0 < r["player_hp"] <= (.15 if kind == "chase" else .4), label + "le lieu frappe trop fort")
+    if "warn_s" in r:
+        need(r["warn_s"] >= 1.5 and r["first_s"] >= r["warn_s"] + 1 and r["period_s"] >= r["warn_s"] + 2, label + "rendez-vous annoncé trop tard")
+    if "spots" in r:
+        spots = r["spots"]
+        need(spots and all(len(at) == 2 and far(at) + r["radius_m"] <= edge for at in spots), label + "place hors de la salle")
+        need(all(far((a[0] - b[0], a[1] - b[1])) > 2 * r["radius_m"] for i, a in enumerate(spots) for b in spots[:i]), label + "deux places se touchent")
+        # Marcher sans courir jusqu'à la place la plus proche doit suffire, d'où qu'on parte près du centre.
+        need(min(map(far, spots), default=0) - r["radius_m"] <= slowest * (r["warn_s"] - .5), label + "place trop loin pour le temps donné")
+    if kind == "hush":
+        need(3 <= r["loud_s"] <= 20 and .5 <= r["grace_s"] and r["grace_s"] + 1 <= r["quiet_s"] <= 6 and 1 <= r["steps_m"] <= 6, label + "silence hors bornes")
+        calls = r["calls"]
+        need(calls["creature_id"] in beasts and 1 <= calls["max"] <= 3, label + "renfort hors bornes")
+        need(len(calls["at"]) == 2 and far(calls["at"]) <= edge, label + "renfort hors de la salle")
+    elif kind == "lamp":
+        need(len(r["at"]) == 2 and far(r["at"]) <= edge + r["reach_m"] - .8 and 1.5 <= r["reach_m"] <= 3, label + "lampe hors d'atteinte")
+        need(4 <= r["calm_m"] <= 10 and 1 <= r["wake_s"] <= 6 and 0 < r["soften"] <= .6 and 10 <= r["burn_s"] <= 60, label + "lampe hors bornes")
+        need(bool(beasts), label + "personne que la lampe puisse calmer")
+    elif kind == "sweep":
+        need(2 <= r["width_m"] <= edge / 2 and len(r["angles_deg"]) >= 1 and 0 < r["creature_hp"] <= .5 and 0 < r["boss_poise"] <= 120, label + "chaîne trop forte")
+    elif kind == "haven":
+        need(1 <= r["open"] <= len(r["spots"]) and r["holds"] >= 1 and 1.5 <= r["radius_m"] <= 4, label + "abris hors bornes")
+        need(r["open"] * r["holds"] >= d["group_max"], label + "pas assez d'abris pour un groupe complet")
+    elif kind == "gather":
+        need(r["modes"] and set(r["modes"]) <= {"near", "apart"} and 2 <= r["radius_m"] <= 7, label + "rassemblement hors bornes")
+        # Chacun au bord de la salle, écarté des autres : la place ne doit pas manquer.
+        need("apart" not in r["modes"] or 2 * 3.1416 * (edge - 2) >= d["group_max"] * (r["radius_m"] + 1.5), label + "pas la place de s'écarter")
+    elif kind == "posts":
+        need(1 <= len(r["spots"]) <= max(3, d["group_target"]) and 1 <= r["radius_m"] <= 3 and 0 < r["boss_poise"] <= 120, label + "places à tenir hors bornes")
+    elif kind == "call":
+        need(r["who"] in ("other", "self") and type(r["sleep"]) is bool and not (r["sleep"] and r["who"] == "self") and 0 <= r["heal_hp"] <= .15, label + "appel hors bornes")
+        need(r["warn_s"] >= 2.5 and r["period_s"] >= ref.combat["salute"]["cooldown_s"], label + "personne n'aurait le temps de répondre")
+    elif kind == "replay":
+        need(3 <= r["ago_s"] <= 8 and r["first_s"] - r["warn_s"] >= r["ago_s"] and 1.5 <= r["radius_m"] <= 4, label + "souvenir hors bornes")
+        need(slowest * (r["warn_s"] - .5) >= r["radius_m"], label + "pas le temps de sortir d'un souvenir")
+    elif kind == "tide":
+        need(r["slack_s"] >= 4 and 2 <= r["flow_s"] <= 8 and r["angles_deg"] and .5 <= r["edge_m"] <= 3 and 0 < r["edge_hp"] <= .15, label + "courant hors bornes")
+        need(0 < r["speed_mps"] < .8 * slowest and 0 <= r["brace"] < 1, label + "un courant qu'on ne peut pas remonter")
+    elif kind == "shrink":
+        need(r["feeders"] and set(r["feeders"]) <= set(beasts), label + "qui écrit doit être là, et ne pas être un boss")
+        need(6 <= r["to_m"] < edge and .1 <= r["rate_mps"] <= 1 and 1 <= r["wake_s"] <= 6 and 0 < r["pinch_hp"] <= .15, label + "murs hors bornes")
+    elif kind == "tremor":
+        need(r["calm_s"] >= 4 and 2 <= r["breath_s"] <= 6 and 1 <= r["blows"] <= 6, label + "respiration hors bornes")
+    elif kind == "chase":
+        need(len(r["at"]) == 2 and far(r["at"]) <= edge and 0 < r["speed_mps"] < .8 * slowest and 1 <= r["radius_m"] <= 3 and 0 <= r["creature_hp"] <= .1, label + "coulée hors bornes")
+    elif kind == "refrain":
+        need(type(r["times"]) is int and 3 <= r["times"] <= 6 and 1 <= r["rest_s"] <= 4 and 0 < r["ratio"] <= 1 and 0 < r["most_hp"] <= .2, label + "refrain hors bornes")
+
+
 # Une pièce trempée à fond ne vaut jamais plus d'un dixième de plus : les donjons sont réglés sur le butin, pas sur la forge.
 TEMPER_MOST = .1
 
@@ -214,6 +299,7 @@ def check(ref):
             check_ability(ref, out, a, a["id"])
             need(bool(a["telegraph"]), a["id"] + " : annonce absente")
             need(a["cast_s"] >= .4, a["id"] + " : annonce trop brève")
+            check_salute(a, a["id"], need)
             need(a["power_pct"] < 150 or a["cast_s"] >= .9, a["id"] + " : coup lourd annoncé trop tard")
             ward, team = a.get("ward"), a["shape"]["type"] in TEAM or "ward" in a
             need(a["shape"]["type"] != "everyone" or (a["interruptible"] and a["cast_s"] >= 2) or (ward and a["cast_s"] >= 5), a["id"] + " : inévitable sans parade")
@@ -276,6 +362,9 @@ def check(ref):
             need(t["pity"]["roll_id"] in {r["id"] for r in t["rolls"]} and t["pity"]["after_failures"] > 0, t["id"] + " : garantie")
         need(set(ref.creatures[t["creature_id"]]["loot_ids"]) <= seen, t["id"] + " : loot_ids absent de la table")
 
+    hail = ref.combat["salute"]
+    need(2 <= hail["range_m"] <= 15 and hail["busy_s"] >= 0 and hail["cooldown_s"] >= 2, "salut hors bornes")
+
     for d in ref.dungeons.values():
         need(1 <= d["group_min"] <= d["group_target"] <= d["group_max"], d["id"] + " : taille du groupe")
         raid = d["group_min"] > 1
@@ -300,6 +389,7 @@ def check(ref):
             need(ref.creature_combat[last]["boss"], d["id"] + " : le dernier combat n'est pas un boss")
             need(v["boss_outcome"] in ("falls", "yields") and (v["boss_outcome"] == "falls" or bool(v["boss_outcome_text"])), d["id"] + " : fin du boss")
             for e in v["encounters"]:
+                check_room(ref, d, e, need)
                 for s in e["spawn"]:
                     need(s["count"] > 0 and s["creature_id"] in ref.creature_combat, e["id"] + " : apparition")
                     need(ref.creatures[s["creature_id"]]["zone_id"] == d["zone_id"], e["id"] + " : créature d'une autre zone")

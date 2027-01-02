@@ -4,6 +4,8 @@ Le client demande seulement d'entrer ou de sortir. Le combat appartient au
 moteur : le serveur le crée, le fait tourner et lit lui-même son issue. Aucun
 message de client ne peut donc annoncer une victoire.
 """
+from copy import deepcopy
+
 from ..combat.engine import Combat
 from ..combat.loot import LootLedger
 from .firsts import Firsts
@@ -68,6 +70,15 @@ class Expeditions:
         if by and by["choice_id"] not in self.outcomes:
             return None
         return self.ref.encounters(dungeon_id, by and self.outcomes[by["choice_id"]])
+
+    def companion(self, dungeon_id):
+        """Qui accompagne une personne seule en mode récit, dans le donjon tel que la ville l'a rendu. None : personne, ou rien n'est décidé."""
+        d = self.ref.dungeons[dungeon_id]
+        if d["story_mode"] is None or self.rooms(dungeon_id) is None:
+            return None
+        by = d.get("versions")
+        version = by["others"].get(self.outcomes[by["choice_id"]], {}) if by else {}
+        return version.get("companion_npc_id", d["story_mode"]["companion_npc_id"])
 
     # -- demandes du client -----------------------------------------------------
     def ready(self, actor, dungeon_id, oath=None):
@@ -213,6 +224,7 @@ class Expeditions:
         else:
             hp, power = self.ref.group_scaling(run.dungeon, len(run.members))    # compté à l'entrée : partir n'allège rien
         spawn = run.rooms[run.index]["spawn"]
+        hp *= run.rooms[run.index].get("hp_mult", 1)
         self.w.touch(run)
         run.began = self.w.now
         run.begun += 1
@@ -221,8 +233,9 @@ class Expeditions:
         if outside:
             run.fight, run.uids = self.w.serial("f"), {}
             return {"fight": run.fight, "encounter": run.rooms[run.index]["id"], "arena": d["arena_radius_m"], "potions": d["potions_per_encounter"], "players": sorted(run.present), "belts": {p: dict(b) for p, b in run.belts.items()},
-                    "spawn": [(row["creature_id"], row["count"]) for row in spawn], "hp_mult": hp, "power_mult": power}
+                    "spawn": [(row["creature_id"], row["count"]) for row in spawn], "hp_mult": hp, "power_mult": power, "rule": deepcopy(run.rooms[run.index].get("rule"))}
         fight = Combat(self.ref, self.w.rng.seed(), arena=d["arena_radius_m"])
+        fight.set_room(run.rooms[run.index].get("rule"), hp, power)
         run.uids = {}
         for i, who in enumerate(sorted(run.present)):
             u = fight.add_player(self.temper(run, self.sheet(who)), -9, (i - (len(run.present) - 1) / 2) * 2, potions=1 if "flask" in run.belts.get(who, {}) else d["potions_per_encounter"], **run.belts.get(who, {}))

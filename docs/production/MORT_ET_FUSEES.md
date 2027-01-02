@@ -64,7 +64,7 @@ Joueurs artificiels : ces chiffres comparent des réglages, ils ne prédisent pa
 
 | Donjon | Seul | Seul très fort | Duo | Trio débutant | Trio | Trio sans soigneur |
 |---|---|---|---|---|---|---|
-| Les Maillons d’Oréa | 4 % | 100 % | 58 % | 83 % | 100 % | 100 % |
+| Les Maillons d’Oréa | 29 % | 100 % | 100 % | 85 % | 100 % | 100 % |
 | Galerie des Murmures | 0 % | 100 % | 79 % | 38 % | 88 % | 4 % |
 | La Maison de l’hôte | 0 % | 96 % | 62 % | 29 % | 83 % | 0 % |
 | Sous les Vannes-Basses (district_saved) | 0 % | 67 % | 88 % | 54 % | 96 % | 0 % |

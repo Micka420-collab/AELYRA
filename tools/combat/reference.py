@@ -58,14 +58,20 @@ def apply_mods(ability, mods):
 
 
 def scale(ability, factor):
+    """Ce que le rang change : les dégâts et les soins. Une technique qui n'en a pas revient plus vite."""
     out = copy.deepcopy(ability)
+    grows = out["power_pct"] > 0
     out["power_pct"] = out["power_pct"] * factor
     for row in out["effects"]:
         for field in SCALED:
             if field in row:
+                grows = grows or row[field] > 0
                 row[field] = row[field] * factor
         if row["type"] == "status" and row["status"] in SCALED_STATUS:
+            grows = grows or row["value"] > 0
             row["value"] = row["value"] * factor
+    if not grows:
+        out["cooldown_s"] = out["cooldown_s"] / factor
     return out
 
 

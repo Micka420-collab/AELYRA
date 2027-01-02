@@ -62,7 +62,7 @@
         "reward": "quest_only",
         "max_players": 1
       },
-      "intent": "On peut entrer seul, sans aide ni réduction. À niveau conseillé, un joueur seul échoue ; un joueur très équipé et adroit peut réussir.",
+      "intent": "On peut entrer seul, sans aide ni réduction ; le mode récit ne s’ouvre qu’après deux échecs. À niveau conseillé, un joueur seul échoue ; un joueur très équipé et adroit peut réussir.",
       "encounters": [
         {
           "id": "enc_threshold",
@@ -74,7 +74,20 @@
               "count": 3
             }
           ],
-          "checkpoint": false
+          "checkpoint": false,
+          "rule": {
+            "type": "lamp",
+            "at": [
+              8,
+              8
+            ],
+            "reach_m": 2,
+            "calm_m": 8,
+            "wake_s": 2.5,
+            "soften": 0.5,
+            "burn_s": 30
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_copyists",
@@ -90,7 +103,18 @@
               "count": 2
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "shrink",
+            "feeders": [
+              "erased_scribe"
+            ],
+            "to_m": 7,
+            "rate_mps": 0.6,
+            "wake_s": 3,
+            "pinch_hp": 0.06
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_archivist",
@@ -102,7 +126,18 @@
               "count": 1
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "gather",
+            "first_s": 6,
+            "period_s": 14,
+            "warn_s": 3.5,
+            "modes": [
+              "apart"
+            ],
+            "radius_m": 6,
+            "player_hp": 0.2
+          }
         },
         {
           "id": "enc_echoing_hall",
@@ -118,7 +153,18 @@
               "count": 2
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "call",
+            "first_s": 5,
+            "period_s": 8,
+            "warn_s": 4,
+            "who": "other",
+            "sleep": false,
+            "player_hp": 0.28,
+            "heal_hp": 0.08
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_watcher",
@@ -180,7 +226,7 @@
         "reward": "quest_only",
         "max_players": 1
       },
-      "intent": "On peut entrer seul, sans aide ni réduction. Premier donjon : il apprend à lire les annonces et à couper une attaque.",
+      "intent": "On peut entrer seul, sans aide ni réduction ; le mode récit ne s’ouvre qu’après deux échecs. Premier donjon : il apprend à lire les annonces et à couper une attaque.",
       "encounters": [
         {
           "id": "enc_under_stairs",
@@ -189,10 +235,26 @@
           "spawn": [
             {
               "creature_id": "ash_guard",
-              "count": 3
+              "count": 4
             }
           ],
-          "checkpoint": false
+          "checkpoint": false,
+          "rule": {
+            "type": "hush",
+            "loud_s": 5,
+            "quiet_s": 3,
+            "grace_s": 0.8,
+            "steps_m": 3,
+            "calls": {
+              "creature_id": "ash_guard",
+              "max": 2,
+              "at": [
+                -10,
+                11
+              ]
+            }
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_under_ringers",
@@ -204,11 +266,12 @@
               "count": 2
             },
             {
-              "creature_id": "link_crawler",
+              "creature_id": "ash_guard",
               "count": 1
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "hp_mult": 2.5
         },
         {
           "id": "enc_under_links",
@@ -217,10 +280,23 @@
           "spawn": [
             {
               "creature_id": "link_crawler",
-              "count": 3
+              "count": 4
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "lamp",
+            "at": [
+              12.4,
+              11.26
+            ],
+            "reach_m": 2,
+            "calm_m": 8,
+            "wake_s": 2.5,
+            "soften": 0.5,
+            "burn_s": 30
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_under_counter",
@@ -232,7 +308,20 @@
               "count": 1
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "sweep",
+            "first_s": 13,
+            "period_s": 13,
+            "warn_s": 2.5,
+            "width_m": 3,
+            "angles_deg": [
+              -31
+            ],
+            "player_hp": 0.25,
+            "creature_hp": 0.25,
+            "boss_poise": 90
+          }
         }
       ],
       "boss_outcome": "falls",
@@ -293,7 +382,18 @@
               "count": 3
             }
           ],
-          "checkpoint": false
+          "checkpoint": false,
+          "rule": {
+            "type": "call",
+            "first_s": 5,
+            "period_s": 8,
+            "warn_s": 4,
+            "who": "other",
+            "sleep": false,
+            "player_hp": 0.28,
+            "heal_hp": 0.08
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_sluice_links",
@@ -309,7 +409,27 @@
               "count": 1
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "posts",
+            "first_s": 7,
+            "period_s": 12,
+            "warn_s": 5,
+            "spots": [
+              [
+                0,
+                7
+              ],
+              [
+                0,
+                -7
+              ]
+            ],
+            "radius_m": 2,
+            "player_hp": 0.22,
+            "boss_poise": 90
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_sluice_throat",
@@ -325,7 +445,21 @@
               "count": 2
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "tide",
+            "slack_s": 7,
+            "flow_s": 5,
+            "speed_mps": 3,
+            "angles_deg": [
+              0,
+              180
+            ],
+            "brace": 0.25,
+            "edge_m": 1.5,
+            "edge_hp": 0.1
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_sluice_warden",
@@ -347,6 +481,7 @@
         "default": "district_saved",
         "others": {
           "district_moved": {
+            "companion_npc_id": "tovan",
             "encounters": [
               {
                 "id": "enc_sluice_market",
@@ -358,7 +493,36 @@
                     "count": 3
                   }
                 ],
-                "checkpoint": false
+                "checkpoint": false,
+                "rule": {
+                  "type": "haven",
+                  "first_s": 6,
+                  "period_s": 10,
+                  "warn_s": 4,
+                  "spots": [
+                    [
+                      9,
+                      0
+                    ],
+                    [
+                      0,
+                      9
+                    ],
+                    [
+                      -9,
+                      0
+                    ],
+                    [
+                      0,
+                      -9
+                    ]
+                  ],
+                  "radius_m": 2.5,
+                  "holds": 2,
+                  "open": 2,
+                  "player_hp": 0.25
+                },
+                "hp_mult": 2.5
               },
               {
                 "id": "enc_sluice_stairs",
@@ -374,7 +538,21 @@
                     "count": 1
                   }
                 ],
-                "checkpoint": true
+                "checkpoint": true,
+                "rule": {
+                  "type": "tide",
+                  "slack_s": 7,
+                  "flow_s": 5,
+                  "speed_mps": 3,
+                  "angles_deg": [
+                    90,
+                    -90
+                  ],
+                  "brace": 0.25,
+                  "edge_m": 1.5,
+                  "edge_hp": 0.1
+                },
+                "hp_mult": 2.5
               },
               {
                 "id": "enc_sluice_nest",
@@ -386,7 +564,31 @@
                     "count": 3
                   }
                 ],
-                "checkpoint": true
+                "checkpoint": true,
+                "rule": {
+                  "type": "posts",
+                  "first_s": 7,
+                  "period_s": 12,
+                  "warn_s": 5,
+                  "spots": [
+                    [
+                      6,
+                      6
+                    ],
+                    [
+                      6,
+                      -6
+                    ],
+                    [
+                      -7,
+                      0
+                    ]
+                  ],
+                  "radius_m": 2,
+                  "player_hp": 0.22,
+                  "boss_poise": 90
+                },
+                "hp_mult": 2.5
               },
               {
                 "id": "enc_sluice_mother",
@@ -405,6 +607,7 @@
             "boss_outcome_text": "Le nid est calé. Elle se couche autour, et le quartier cesse de trembler."
           },
           "district_deep_port": {
+            "companion_npc_id": "neria",
             "encounters": [
               {
                 "id": "enc_sluice_desks",
@@ -416,7 +619,27 @@
                     "count": 3
                   }
                 ],
-                "checkpoint": false
+                "checkpoint": false,
+                "rule": {
+                  "type": "posts",
+                  "first_s": 7,
+                  "period_s": 12,
+                  "warn_s": 5,
+                  "spots": [
+                    [
+                      9,
+                      0
+                    ],
+                    [
+                      -9,
+                      0
+                    ]
+                  ],
+                  "radius_m": 2,
+                  "player_hp": 0.22,
+                  "boss_poise": 90
+                },
+                "hp_mult": 2.5
               },
               {
                 "id": "enc_sluice_airlock",
@@ -432,7 +655,27 @@
                     "count": 1
                   }
                 ],
-                "checkpoint": true
+                "checkpoint": true,
+                "rule": {
+                  "type": "posts",
+                  "first_s": 7,
+                  "period_s": 12,
+                  "warn_s": 5,
+                  "spots": [
+                    [
+                      8,
+                      4
+                    ],
+                    [
+                      -8,
+                      -4
+                    ]
+                  ],
+                  "radius_m": 2,
+                  "player_hp": 0.22,
+                  "boss_poise": 90
+                },
+                "hp_mult": 2.5
               },
               {
                 "id": "enc_sluice_lock",
@@ -448,7 +691,18 @@
                     "count": 2
                   }
                 ],
-                "checkpoint": true
+                "checkpoint": true,
+                "rule": {
+                  "type": "shrink",
+                  "feeders": [
+                    "gnawed_form"
+                  ],
+                  "to_m": 8,
+                  "rate_mps": 0.6,
+                  "wake_s": 3,
+                  "pinch_hp": 0.06
+                },
+                "hp_mult": 2.5
               },
               {
                 "id": "enc_sluice_porter",
@@ -467,6 +721,7 @@
             "boss_outcome_text": "Il tamponne le nouveau règlement et se vide de toute son eau."
           },
           "district_flooded": {
+            "companion_npc_id": "perrine",
             "encounters": [
               {
                 "id": "enc_sluice_belfry",
@@ -482,7 +737,32 @@
                     "count": 1
                   }
                 ],
-                "checkpoint": false
+                "checkpoint": false,
+                "rule": {
+                  "type": "haven",
+                  "first_s": 6,
+                  "period_s": 10,
+                  "warn_s": 4,
+                  "spots": [
+                    [
+                      7,
+                      7
+                    ],
+                    [
+                      -7,
+                      7
+                    ],
+                    [
+                      0,
+                      -9
+                    ]
+                  ],
+                  "radius_m": 3,
+                  "holds": 2,
+                  "open": 2,
+                  "player_hp": 0.25
+                },
+                "hp_mult": 2.5
               },
               {
                 "id": "enc_sluice_pews",
@@ -498,7 +778,20 @@
                     "count": 1
                   }
                 ],
-                "checkpoint": true
+                "checkpoint": true,
+                "rule": {
+                  "type": "tide",
+                  "slack_s": 7,
+                  "flow_s": 5,
+                  "speed_mps": 3,
+                  "angles_deg": [
+                    0
+                  ],
+                  "brace": 0.25,
+                  "edge_m": 1.5,
+                  "edge_hp": 0.1
+                },
+                "hp_mult": 2.5
               },
               {
                 "id": "enc_sluice_window",
@@ -514,7 +807,23 @@
                     "count": 2
                   }
                 ],
-                "checkpoint": true
+                "checkpoint": true,
+                "rule": {
+                  "type": "hush",
+                  "loud_s": 6,
+                  "quiet_s": 3,
+                  "grace_s": 0.8,
+                  "steps_m": 3,
+                  "calls": {
+                    "creature_id": "stray_verse",
+                    "max": 1,
+                    "at": [
+                      11,
+                      0
+                    ]
+                  }
+                },
+                "hp_mult": 2
               },
               {
                 "id": "enc_sluice_choir",
@@ -579,7 +888,7 @@
         "reward": "quest_only",
         "max_players": 1
       },
-      "intent": "On peut entrer seul, sans aide ni réduction. Chaque salle retient quelqu’un : il faut couper les voix avant qu’elles ne soignent.",
+      "intent": "On peut entrer seul, sans aide ni réduction ; le mode récit ne s’ouvre qu’après deux échecs. Chaque salle retient quelqu’un : il faut couper les voix avant qu’elles ne soignent.",
       "encounters": [
         {
           "id": "enc_house_hall",
@@ -591,7 +900,18 @@
               "count": 3
             }
           ],
-          "checkpoint": false
+          "checkpoint": false,
+          "rule": {
+            "type": "call",
+            "first_s": 5,
+            "period_s": 8,
+            "warn_s": 3,
+            "who": "self",
+            "sleep": false,
+            "player_hp": 0.2,
+            "heal_hp": 0.08
+          },
+          "hp_mult": 3.5
         },
         {
           "id": "enc_house_rooms",
@@ -607,7 +927,18 @@
               "count": 2
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "call",
+            "first_s": 5,
+            "period_s": 8,
+            "warn_s": 4,
+            "who": "other",
+            "sleep": true,
+            "player_hp": 0.2,
+            "heal_hp": 0.08
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_house_kitchen",
@@ -623,7 +954,36 @@
               "count": 1
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "haven",
+            "first_s": 6,
+            "period_s": 10,
+            "warn_s": 4,
+            "spots": [
+              [
+                8,
+                5
+              ],
+              [
+                -4,
+                9
+              ],
+              [
+                -8,
+                -5
+              ],
+              [
+                4,
+                -9
+              ]
+            ],
+            "radius_m": 2.5,
+            "holds": 2,
+            "open": 2,
+            "player_hp": 0.25
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_house_host",
@@ -684,7 +1044,7 @@
         "reward": "quest_only",
         "max_players": 1
       },
-      "intent": "On peut entrer seul, sans aide ni réduction. On se bat dans une phrase qui rétrécit : la place manque à chaque salle.",
+      "intent": "On peut entrer seul, sans aide ni réduction ; le mode récit ne s’ouvre qu’après deux échecs. On se bat dans une phrase qui rétrécit : la place manque à chaque salle.",
       "encounters": [
         {
           "id": "enc_reg_door",
@@ -696,7 +1056,36 @@
               "count": 4
             }
           ],
-          "checkpoint": false
+          "checkpoint": false,
+          "rule": {
+            "type": "haven",
+            "first_s": 6,
+            "period_s": 10,
+            "warn_s": 4,
+            "spots": [
+              [
+                -8,
+                0
+              ],
+              [
+                -3,
+                7
+              ],
+              [
+                3,
+                -7
+              ],
+              [
+                8,
+                0
+              ]
+            ],
+            "radius_m": 2.5,
+            "holds": 2,
+            "open": 2,
+            "player_hp": 0.25
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_reg_copies",
@@ -712,7 +1101,20 @@
               "count": 1
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "gather",
+            "first_s": 6,
+            "period_s": 9,
+            "warn_s": 3.5,
+            "modes": [
+              "near",
+              "apart"
+            ],
+            "radius_m": 5,
+            "player_hp": 0.22
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_reg_margin",
@@ -728,7 +1130,18 @@
               "count": 1
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "shrink",
+            "feeders": [
+              "ink_usher"
+            ],
+            "to_m": 7,
+            "rate_mps": 0.6,
+            "wake_s": 3,
+            "pinch_hp": 0.06
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_reg_clerk",
@@ -790,7 +1203,7 @@
         "reward": "quest_only",
         "max_players": 1
       },
-      "intent": "On peut entrer seul, sans aide ni réduction. Le Nœud se soigne : sans quelqu’un pour couper sa repousse, le combat ne finit pas.",
+      "intent": "On peut entrer seul, sans aide ni réduction ; le mode récit ne s’ouvre qu’après deux échecs. Le Nœud se soigne : sans quelqu’un pour couper sa repousse, le combat ne finit pas.",
       "encounters": [
         {
           "id": "enc_anchor_well",
@@ -802,7 +1215,19 @@
               "count": 3
             }
           ],
-          "checkpoint": false
+          "checkpoint": false,
+          "rule": {
+            "type": "gather",
+            "first_s": 6,
+            "period_s": 9,
+            "warn_s": 3.5,
+            "modes": [
+              "near"
+            ],
+            "radius_m": 4,
+            "player_hp": 0.22
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_anchor_wall",
@@ -818,7 +1243,19 @@
               "count": 2
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "gather",
+            "first_s": 6,
+            "period_s": 9,
+            "warn_s": 3.5,
+            "modes": [
+              "near"
+            ],
+            "radius_m": 4,
+            "player_hp": 0.22
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_anchor_scab",
@@ -830,7 +1267,15 @@
               "count": 3
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "tremor",
+            "calm_s": 6,
+            "breath_s": 4,
+            "blows": 2,
+            "player_hp": 0.22
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_anchor_knot",
@@ -891,7 +1336,7 @@
         "reward": "quest_only",
         "max_players": 1
       },
-      "intent": "On peut entrer seul, sans aide ni réduction. Le sol reste brûlant : se déplacer compte autant que frapper.",
+      "intent": "On peut entrer seul, sans aide ni réduction ; le mode récit ne s’ouvre qu’après deux échecs. Le sol reste brûlant : se déplacer compte autant que frapper.",
       "encounters": [
         {
           "id": "enc_furnace_gate",
@@ -903,7 +1348,36 @@
               "count": 3
             }
           ],
-          "checkpoint": false
+          "checkpoint": false,
+          "rule": {
+            "type": "haven",
+            "first_s": 6,
+            "period_s": 10,
+            "warn_s": 4,
+            "spots": [
+              [
+                9,
+                0
+              ],
+              [
+                0,
+                9
+              ],
+              [
+                -9,
+                0
+              ],
+              [
+                0,
+                -9
+              ]
+            ],
+            "radius_m": 2.5,
+            "holds": 2,
+            "open": 2,
+            "player_hp": 0.25
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_furnace_pipes",
@@ -919,7 +1393,31 @@
               "count": 1
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "posts",
+            "first_s": 7,
+            "period_s": 12,
+            "warn_s": 5,
+            "spots": [
+              [
+                10,
+                0
+              ],
+              [
+                -5,
+                9
+              ],
+              [
+                -5,
+                -9
+              ]
+            ],
+            "radius_m": 2,
+            "player_hp": 0.22,
+            "boss_poise": 90
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_furnace_moulds",
@@ -931,7 +1429,19 @@
               "count": 4
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "chase",
+            "at": [
+              0,
+              0
+            ],
+            "speed_mps": 3,
+            "radius_m": 2.2,
+            "player_hp": 0.1,
+            "creature_hp": 0.03
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_furnace_pit",
@@ -994,7 +1504,7 @@
         "reward": "quest_only",
         "max_players": 1
       },
-      "intent": "On peut entrer seul, sans aide ni réduction. La Veilleuse ne quitte pas sa place : c’est à toi de choisir la distance.",
+      "intent": "On peut entrer seul, sans aide ni réduction ; le mode récit ne s’ouvre qu’après deux échecs. La Veilleuse ne quitte pas sa place : c’est à toi de choisir la distance.",
       "encounters": [
         {
           "id": "enc_gate_beds",
@@ -1006,7 +1516,44 @@
               "count": 3
             }
           ],
-          "checkpoint": false
+          "checkpoint": false,
+          "rule": {
+            "type": "haven",
+            "first_s": 6,
+            "period_s": 10,
+            "warn_s": 4,
+            "spots": [
+              [
+                9,
+                3
+              ],
+              [
+                9,
+                -3
+              ],
+              [
+                3,
+                9
+              ],
+              [
+                3,
+                -9
+              ],
+              [
+                -7,
+                5
+              ],
+              [
+                -7,
+                -5
+              ]
+            ],
+            "radius_m": 1.8,
+            "holds": 1,
+            "open": 4,
+            "player_hp": 0.25
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_gate_corridor",
@@ -1018,7 +1565,19 @@
               "count": 4
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "gather",
+            "first_s": 6,
+            "period_s": 9,
+            "warn_s": 3.5,
+            "modes": [
+              "near"
+            ],
+            "radius_m": 4,
+            "player_hp": 0.22
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_gate_voices",
@@ -1034,7 +1593,18 @@
               "count": 1
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "call",
+            "first_s": 5,
+            "period_s": 8,
+            "warn_s": 4,
+            "who": "other",
+            "sleep": false,
+            "player_hp": 0.28,
+            "heal_hp": 0.08
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_gate_vigil",
@@ -1095,7 +1665,7 @@
         "reward": "quest_only",
         "max_players": 1
       },
-      "intent": "On peut entrer seul, sans aide ni réduction. Un pont large d’un mètre : avec les dégâts entre équipiers activés, on se gêne.",
+      "intent": "On peut entrer seul, sans aide ni réduction ; le mode récit ne s’ouvre qu’après deux échecs. Un pont large d’un mètre : avec les dégâts entre équipiers activés, on se gêne.",
       "encounters": [
         {
           "id": "enc_bridge_fog",
@@ -1107,7 +1677,23 @@
               "count": 3
             }
           ],
-          "checkpoint": false
+          "checkpoint": false,
+          "rule": {
+            "type": "hush",
+            "loud_s": 7,
+            "quiet_s": 3,
+            "grace_s": 0.8,
+            "steps_m": 3,
+            "calls": {
+              "creature_id": "hard_fog",
+              "max": 2,
+              "at": [
+                10,
+                0
+              ]
+            }
+          },
+          "hp_mult": 2
         },
         {
           "id": "enc_bridge_yard",
@@ -1123,7 +1709,40 @@
               "count": 1
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "haven",
+            "first_s": 6,
+            "period_s": 10,
+            "warn_s": 4,
+            "spots": [
+              [
+                7,
+                0
+              ],
+              [
+                2,
+                7
+              ],
+              [
+                -5,
+                5
+              ],
+              [
+                -5,
+                -5
+              ],
+              [
+                2,
+                -7
+              ]
+            ],
+            "radius_m": 2.5,
+            "holds": 2,
+            "open": 2,
+            "player_hp": 0.25
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_bridge_planks",
@@ -1135,7 +1754,27 @@
               "count": 4
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "posts",
+            "first_s": 7,
+            "period_s": 12,
+            "warn_s": 5,
+            "spots": [
+              [
+                6,
+                0
+              ],
+              [
+                -6,
+                0
+              ]
+            ],
+            "radius_m": 2,
+            "player_hp": 0.22,
+            "boss_poise": 90
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_bridge_keeper",
@@ -1197,7 +1836,7 @@
         "reward": "quest_only",
         "max_players": 1
       },
-      "intent": "On peut entrer seul, sans aide ni réduction. L’Écho rend ce qu’on répète : il faut changer de technique à chaque coup.",
+      "intent": "On peut entrer seul, sans aide ni réduction ; le mode récit ne s’ouvre qu’après deux échecs. L’Écho rend ce qu’on répète : il faut changer de technique à chaque coup.",
       "encounters": [
         {
           "id": "enc_beacon_ramp",
@@ -1209,7 +1848,17 @@
               "count": 3
             }
           ],
-          "checkpoint": false
+          "checkpoint": false,
+          "rule": {
+            "type": "replay",
+            "first_s": 8,
+            "period_s": 7,
+            "warn_s": 2.5,
+            "ago_s": 5,
+            "radius_m": 3,
+            "player_hp": 0.25
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_beacon_nest",
@@ -1221,7 +1870,24 @@
               "count": 2
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "sweep",
+            "first_s": 5,
+            "period_s": 6,
+            "warn_s": 2.5,
+            "width_m": 3,
+            "angles_deg": [
+              0,
+              60,
+              -60,
+              90
+            ],
+            "player_hp": 0.22,
+            "creature_hp": 0.15,
+            "boss_poise": 60
+          },
+          "hp_mult": 5
         },
         {
           "id": "enc_beacon_stairs",
@@ -1233,7 +1899,15 @@
               "count": 4
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "refrain",
+            "times": 4,
+            "rest_s": 2,
+            "ratio": 0.5,
+            "most_hp": 0.15
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_beacon_lens",
@@ -1294,7 +1968,7 @@
         "reward": "quest_only",
         "max_players": 1
       },
-      "intent": "On peut entrer seul, sans aide ni réduction. On ne bat pas le Premier Coup : on lui répond, en coupant son appel. Le frapper le rend plus fort.",
+      "intent": "On peut entrer seul, sans aide ni réduction ; le mode récit ne s’ouvre qu’après deux échecs. On ne bat pas le Premier Coup : on lui répond, en coupant son appel. Le frapper le rend plus fort.",
       "encounters": [
         {
           "id": "enc_breach_doors",
@@ -1306,7 +1980,23 @@
               "count": 3
             }
           ],
-          "checkpoint": false
+          "checkpoint": false,
+          "rule": {
+            "type": "posts",
+            "first_s": 7,
+            "period_s": 11,
+            "warn_s": 5,
+            "spots": [
+              [
+                -14,
+                0
+              ]
+            ],
+            "radius_m": 2,
+            "player_hp": 0.22,
+            "boss_poise": 90
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_breach_breath",
@@ -1322,7 +2012,21 @@
               "count": 1
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "tide",
+            "slack_s": 7,
+            "flow_s": 5,
+            "speed_mps": 3,
+            "angles_deg": [
+              0,
+              180
+            ],
+            "brace": 0.25,
+            "edge_m": 1.5,
+            "edge_hp": 0.1
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_breach_eight",
@@ -1334,7 +2038,18 @@
               "count": 4
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "call",
+            "first_s": 5,
+            "period_s": 8,
+            "warn_s": 3,
+            "who": "self",
+            "sleep": false,
+            "player_hp": 0.2,
+            "heal_hp": 0.08
+          },
+          "hp_mult": 2.5
         },
         {
           "id": "enc_breach_knock",
@@ -1401,7 +2116,18 @@
               "count": 4
             }
           ],
-          "checkpoint": false
+          "checkpoint": false,
+          "rule": {
+            "type": "call",
+            "first_s": 4,
+            "period_s": 5,
+            "warn_s": 3,
+            "who": "other",
+            "sleep": false,
+            "player_hp": 0.28,
+            "heal_hp": 0.08
+          },
+          "hp_mult": 3.5
         },
         {
           "id": "enc_names_hall",
@@ -1417,7 +2143,20 @@
               "count": 3
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "gather",
+            "first_s": 6,
+            "period_s": 9,
+            "warn_s": 3.5,
+            "modes": [
+              "apart",
+              "near"
+            ],
+            "radius_m": 4,
+            "player_hp": 0.22
+          },
+          "hp_mult": 3.5
         },
         {
           "id": "enc_names_keeper",

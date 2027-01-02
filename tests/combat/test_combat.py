@@ -66,6 +66,15 @@ class DataTest(unittest.TestCase):
                 self.assertIn(d["story_mode"]["companion_npc_id"], people, d["id"])
         self.assertEqual([REF.dungeons[d]["story_mode"]["companion_npc_id"] for d in ("dg_underways", "dg_halmyre_gate")], ["brisequille", "ilevane"])
 
+    def test_each_version_is_told_by_who_leads_its_quest(self):
+        """Une ville qui a choisi autrement ne retrouve pas le compagnon d'une autre histoire."""
+        here = Path(__file__).resolve().parents[2] / "design/data"
+        quests = {q["id"]: q["npc_id"] for q in json.loads((here / "quests.json").read_text("utf-8"))["records"]}
+        d = REF.dungeons["dg_low_sluices"]
+        led = {"district_saved": d["story_mode"]["companion_npc_id"], **{k: v.get("companion_npc_id") for k, v in d["versions"]["others"].items()}}
+        self.assertEqual(led, {"district_saved": quests["q_sluice_standing"], "district_moved": quests["q_sluice_terraces"],
+                               "district_deep_port": quests["q_sluice_port"], "district_flooded": quests["q_sluice_roofs"]})
+
     def test_the_lightest_class_badly_equipped_ends_the_told_version(self):
         for dungeon, level in (("dg_underways", 3), ("dg_mute_furnace", 16), ("dg_halmyre_gate", 18)):
             d = REF.dungeons[dungeon]
@@ -137,6 +146,22 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(REF.ability("ab_sword_1", 3, "ab_sword_1_b")["resource_cost"], plain["resource_cost"] - 4)
         self.assertEqual(REF.abilities["ab_sword_1"]["power_pct"], 100)
 
+    def test_every_rank_of_every_ability_is_worth_its_points(self):
+        def strength(a):
+            return [a["power_pct"], -a["cooldown_s"]] + [e.get(k, 0) for e in a["effects"] for k in ("pct", "damage_pct", "heal_pct", "value")]
+
+        quicker = set()
+        for key, raw in REF.abilities.items():
+            rows = [REF.ability(key, rank) for rank in range(1, REF.combat["ranks"]["max"] + 1)]
+            for low, high in zip(rows, rows[1:]):
+                a, b = strength(low), strength(high)
+                self.assertTrue(all(y >= x for x, y in zip(a, b)) and a != b, key)
+            if rows[-1]["cooldown_s"] != raw["cooldown_s"]:
+                quicker.add(key)
+                self.assertAlmostEqual(rows[-1]["cooldown_s"], raw["cooldown_s"] / 1.24)
+                self.assertEqual(rows[-1]["effects"], raw["effects"])
+        self.assertEqual(quicker, {"ab_sword_3", "ab_axe_7", "ab_staff_4", "ab_bell_3", "ab_bell_4", "ab_bow_6"})
+
     def test_power_is_bounded(self):
         for cls in REF.classes:
             starter, best = make(REF, cls, 12, "common"), make(REF, cls, 12, "legendary")
@@ -160,7 +185,7 @@ class EngineTest(unittest.TestCase):
         data = json.loads(traces.FILE.read_text(encoding="utf-8"))
         self.assertEqual({t["id"] for t in data["traces"]}, {c["id"] for c in traces.CASES})
         for t in data["traces"]:
-            self.assertTrue(traces.same(traces.replay(REF, t), t["states"], data["tolerance"]), t["id"])
+            self.assertTrue(traces.same(traces.replay(REF, t), traces.expected(t), data["tolerance"]), t["id"])
 
     def test_rng_known_values(self):
         """xorshift32 à graine 1 : suite publiée par Marsaglia, à retrouver en C++."""

@@ -15,6 +15,8 @@ ci-dessous sont des hypothèses, à recaler sur de vraies parties.
 encaisser à la place des autres, soigner une plaie, briser un rempart. À faux, chacun
 joue pour soi : même adresse, même équipement, aucune entraide.
 """
+import math
+
 from . import temper
 from .engine import SURE_SHAPES, Rng, gap, unit_vector
 
@@ -246,6 +248,8 @@ class Bot:
             return
         if self.defend(foes):
             return
+        if not self.duel and self.manners(foes):
+            return
         if self.human and self.duel and self.cls not in MELEE and self.escape(foes):
             return
         everyone = [x for x in f.units.values() if x.kind == "player" and x.team == u.team]
@@ -258,17 +262,24 @@ class Bot:
             return
         # Les renforts d'abord, sauf hors de portée de mêlée.
         small = [x for x in foes if not x.boss]
+        if f.room and f.room.type == "shrink" and self.hears(("pens", 0)):      # qui écrit, d'abord
+            small = [x for x in small if x.stats.get("creature_id") in f.room.rule["feeders"]] or small
         target = min(small, key=lambda x: (x.hp + 25 * gap(u, x), x.uid)) if small else foes[0]
         target = first or target
         if self.human and self.duel:            # en duel, on vise la personne plutôt que ses échos
             target = min((x for x in foes if x.kind == "player"), key=lambda x: gap(u, x), default=target)
         dist = gap(u, target)
         self.walk(target, dist, foes)
+        if f.room and self.place(friends, foes):
+            return
         if (target.stats.get("trait") or {}).get("type") == "door":
             return                  # on ne le frappe pas : on attend son appel pour y répondre
         if (target.stats.get("trait") or {}).get("type") == "canon" and self.skill > .6 and target.sung_at >= 0 and f.now >= target.hush_ready:
             return                  # toute l'équipe se tait, le temps qu'il perde sa voix
         again = target.last_hit.get(u.uid, (None,))[0] if (target.stats.get("trait") or {}).get("type") == "echo" and self.skill > .6 else None
+        if f.room and f.room.type == "refrain" and self.skill > .6:
+            last, at, times = f.room.last.get(u.uid, (None, 0, 0))
+            again = last if times + 1 >= f.room.rule["times"] and f.now - at < f.room.rule["rest_s"] else None
         for ability_id in ROTATION[self.cls]:
             ab = u.stats["abilities"].get(ability_id)
             if ab is None or ability_id == again or not self.can(ability_id):
@@ -289,6 +300,102 @@ class Bot:
                 continue                    # on garde son bond pour rattraper un tireur
             if self.use(ability_id, None if shape == "self" else target):
                 return
+
+    def manners(self, foes):
+        """Rend le salut du garde qui le vise, et répond au boss qui attend la relève."""
+        f, u = self.f, self.u
+        if f.now < u.cooldowns.get("salute", 0):
+            return False
+        for foe in foes:
+            act = foe.action
+            want = act["ability"].get("salute") if act else None
+            if want is None or not self.reads(foe):
+                continue
+            if "beside_m" in want:
+                if f._beside(u, foe, act, want):
+                    return f.salute(u.uid, foe.uid)[0]
+                if gap(u, foe) < 8 and not u.action:       # il contourne pour se mettre à côté
+                    side = (-act["dir"][1], act["dir"][0])
+                    way = 1 if (u.x - foe.x) * side[0] + (u.y - foe.y) * side[1] >= 0 else -1
+                    spot = foe.radius + u.radius + 1.5
+                    f.move(u.uid, *unit_vector(foe.x + side[0] * way * spot - u.x, foe.y + side[1] * way * spot - u.y))
+                    return True
+            elif act["target"] == u.uid and not act.get("held") and f.now - act["start"] <= want["window_s"]:
+                return f.salute(u.uid, foe.uid)[0]
+        return False
+
+    def place(self, friends, foes):
+        """Suit la règle de la salle, quand il l'a comprise. Vrai si elle l'occupe tout entier."""
+        f, u, room = self.f, self.u, self.f.room
+        if room.type == "hush" and room.quiet:
+            if self.hears(("hush", math.floor(f.now / (room.rule["loud_s"] + room.rule["quiet_s"])))):
+                f.move(u.uid, 0, 0)
+        elif room.type == "sweep" and room.at is not None:
+            if self.hears(("chain", room.round)) and room.inside(u, .4):
+                a = math.radians(room.angle)
+                side = 1 if u.x * math.sin(a) - u.y * math.cos(a) >= 0 else -1
+                f.move(u.uid, side * math.sin(a), -side * math.cos(a))
+        elif room.type == "lamp" and self.team and len(friends) > 1:
+            awake = sum(x.kind == "creature" and not x.boss for x in foes)
+            mine = "staff" if any(x.stats["class_id"] == "staff" for x in friends) else min(x.stats["class_id"] for x in friends)
+            if room.carrier == u.uid:
+                if awake < 2:
+                    f.carry(u.uid, False)
+                    return False
+                x, y = sum(z.x for z in foes) / len(foes), sum(z.y for z in foes) / len(foes)
+                f.move(u.uid, *(unit_vector(x - u.x, y - u.y) if abs(x - u.x) + abs(y - u.y) > 2.5 else (0, 0)))       # au milieu des bêtes
+                return True
+            if room.carrier is None and room.left > 2 and awake >= 2 and self.cls == mine and self.hears(("lamp", 0)):
+                if gap(u, room) <= room.rule["reach_m"] - .3:
+                    return f.carry(u.uid, True)[0]
+                f.move(u.uid, *unit_vector(room.x - u.x, room.y - u.y))
+        elif room.type in ("haven", "gather", "posts", "call", "replay") and room.at is not None:
+            return self.keep_date(friends, room)
+        elif room.type == "tide" and room.flow:
+            a = math.radians(room.angle)
+            down = u.x * math.cos(a) + u.y * math.sin(a)
+            if self.hears(("flow", math.floor(f.now / (room.rule["slack_s"] + room.rule["flow_s"])))):       # s'ancrer, ou remonter quand le mur approche
+                f.move(u.uid, *((-math.cos(a), -math.sin(a)) if down > room.hall - 3 * room.rule["edge_m"] else (0, 0)))
+        elif room.type == "tremor" and room.deep and not room.shook:
+            turn = math.floor(f.now / (room.rule["calm_s"] + room.rule["breath_s"]))
+            return room.blows >= room.most() - len(friends) and self.hears(("breath", turn))
+        elif room.type == "chase" and gap(u, room) < room.rule["radius_m"] + 1.5 and self.hears(("chase", math.floor(f.now / 5))):
+            f.move(u.uid, *unit_vector(u.x - room.x, u.y - room.y))
+        return False
+
+    def keep_date(self, friends, room):
+        """Un rendez-vous de la salle : chacun va où il faut, s'il a compris."""
+        f, u, r = self.f, self.u, room.rule
+        if not self.hears((room.type, room.round)):
+            return False
+        rank = [x.uid for x in sorted(friends, key=lambda x: x.uid)].index(u.uid)
+        goal, near = None, .6 * r.get("radius_m", 1)
+        if room.type == "haven" and rank // r["holds"] < len(room.marks):
+            goal = room.marks[rank // r["holds"]]
+        elif room.type == "posts" and rank < len(room.marks):
+            goal = room.marks[rank]
+        elif room.type == "gather" and len(friends) > 1:
+            other = friends[0] if room.mode == "near" and friends[0] is not u else min((x for x in friends if x is not u), key=lambda x: (gap(u, x), x.uid))
+            if room.mode == "near":
+                goal = None if friends[0] is u else (other.x, other.y)
+            elif gap(u, other) < r["radius_m"] + 1:
+                f.move(u.uid, *(unit_vector(u.x - other.x, u.y - other.y) if gap(u, other) > .1 else (math.cos(rank * 2.1), math.sin(rank * 2.1))))
+        elif room.type == "replay":
+            for x, y in room.marks:
+                if math.sqrt((u.x - x) ** 2 + (u.y - y) ** 2) < r["radius_m"] + .5:
+                    away = unit_vector(u.x - x, u.y - y)
+                    f.move(u.uid, *(away if away != (0.0, 0.0) else (math.cos(rank * 2.1), math.sin(rank * 2.1))))
+                    break
+        elif room.type == "call" and not room.answered and f.now >= u.cooldowns.get("salute", 0):
+            named = f.units[room.named]
+            if (named is u) == (r["who"] == "self"):
+                if gap(u, named) < 7:
+                    return f.salute(u.uid, named.uid)[0]
+                goal = (named.x, named.y)
+        if goal:
+            far = math.sqrt((u.x - goal[0]) ** 2 + (u.y - goal[1]) ** 2) > near
+            f.move(u.uid, *(unit_vector(goal[0] - u.x, goal[1] - u.y) if far else (0, 0)))
+        return False
 
     def walk(self, target, dist, foes):
         f, u = self.f, self.u
