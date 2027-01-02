@@ -9,15 +9,18 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const num = n => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(n);
 const plural = (n, one, many = one + "s") => `${num(n)} ${n < 2 ? one : many}`;
 const cap = s => s[0].toUpperCase() + s.slice(1);
-const KEY = "aelyra-etabli";
+const KEY = "aelyra-etabli", TABS = ["trempe", "etabli", "halles", "commandes", "chasse"];
 const TIMES = ["Pas encore trempée", "Trempée une fois", "Trempée deux fois", "Trempée trois fois", "Trempée quatre fois", "Trempée cinq fois"];
 const OF = { forge: "de la forge", woodwork: "du bois", alchemy: "de l’alchimie", cooking: "de la cuisine" };
+const WORDS = ["zéro", "une", "deux", "trois", "quatre", "cinq"];                                            // des coutures, des villes, des fois
+const she = s => s.replace(/un$/, "une");                                                                 // « commun » pour un objet, « commune » pour une pièce
+const of = name => /^[aeiouyhàâäéèêëîïôöùûüœæ]/i.test(name) ? `d’${name}` : `de ${name}`;
 const SEAM = { marine: "#3fb6d9", noon_gold: "#ffd35a", pale_hemp: "#e9dcb4", ember: "#ff7a2e", twin_pearl: "#e6a8e8" };
 
 class Ecran {
   constructor(facts, saved) {
     this.f = facts; this.d = facts.rules; this.p = facts.places; this.ui = { tab: "trempe", trade: "alchemy", kind: "blade", times: 1, sure: null, guess: [], last: null, most: 8 };
-    try { this.load(saved); } catch (e) { console.error(e); this.load(null); }                        // une partie d'une ancienne version ne bloque pas la page
+    this.load(saved);
     this.sons = new Sons(facts.sounds, this.ui.quiet);
     this.scene = new Scene($("#toile"), facts.images, id => this.sign(id));
     this.scene.ring = (...x) => this.sons.play(...x);
@@ -26,10 +29,18 @@ class Ecran {
     this.render();
     this.scene.start();
   }
+  /* Reprend une partie gardée, ou en ouvre une neuve. Une partie trop vieille ou abîmée ne bloque jamais la page : on repart à neuf. */
   load(saved) {
-    this.m = new Monde(this.d, this.p, saved && saved.k === 1 ? saved : null); this.a = this.m.a;
-    if (saved && saved.ui) Object.assign(this.ui, saved.ui, { sure: null });
-    if (this.m.v.main) this.a.step; if (this.m.v.main && !this.a.item(this.m.v.main)) throw Error("arme inconnue");
+    if (saved && saved.k === 1) try { return this._load(saved); } catch (e) { console.error(e); }
+    this._load(null);
+  }
+  _load(saved) {
+    this.m = new Monde(this.d, this.p, saved); this.a = this.m.a;
+    if (!saved) return;
+    const was = saved.ui || {}, fits = { tab: TABS.includes(was.tab), trade: was.trade in OF, kind: was.kind in this.p.classes, most: was.most > 0, quiet: was.quiet === true };
+    this.need = this.begun ? this.wanted() : new Set();
+    if (this.begun) for (const tab of TABS) this[tab]();                                                // les cinq pages, composées une fois à blanc : ce qui manque se voit ici
+    for (const k of Object.keys(fits)) if (fits[k]) this.ui[k] = was[k];
   }
   state() { return { ...this.m.save(), ui: { tab: this.ui.tab, trade: this.ui.trade, kind: this.ui.kind, most: this.ui.most, quiet: this.ui.quiet } }; }
   keep() { try { localStorage.setItem(KEY, JSON.stringify(this.state())); } catch (e) { /* pas de place ou pas le droit : on joue quand même */ } }
@@ -124,7 +135,7 @@ class Ecran {
   suite() {
     const n = this.m.next();
     if (this.a.s.open && this.ui.tab === "etabli") return "";
-    if (!n) return `<div><h2>Et maintenant ?</h2><p>Cinq coutures, cinq villes. Elle bat cinq fois, puis elle se tait.</p></div>${this.btn("Une autre arme", "ouvre", ["encore"])}`;
+    if (!n) { const k = WORDS[split(this.m.v.main)[1]]; return `<div><h2>Et maintenant ?</h2><p>${cap(k)} coutures, ${k} villes. Elle bat ${k} fois, puis elle se tait.</p></div>${this.btn("Une autre arme", "ouvre", ["encore"])}`; }
     const label = { temper: "Tremper", fight: "Y aller", travel: "Partir", sleep: "Dormir", buy: "Acheter", swap: "Troquer", fill: "Livrer", seek: "Commander", collect: "Prendre", undo: "Démonter", craft: "Voir" }[n.act && n.act[0]] || "Voir";
     return `<div><h2>Et maintenant ?</h2><p>${esc(n.text)}.</p></div>${n.act || n.tab !== this.ui.tab ? this.btn(label, "suite") : ""}`;
   }
@@ -148,19 +159,19 @@ class Ecran {
       return `<li class="${done ? "fait" : now ? "la" : ""}" style="--fil:${SEAM[x.seam]}"><span class="point" aria-hidden="true"></span><div><h3>${esc(x.name)}<small>${this.city(x.city)}, ${this.who(x.npc)}</small></h3>${now ? this.etape(id, x) : done ? "" : `<p class="petit">${esc(d.items[x.component].name)}, ${plural(x.threads, "fil")}${x.beats ? `, ${plural(x.beats, "battement")}` : ""}</p>`}</div></li>`;
     }).join("");
     const others = Object.keys(a.s.bag).filter(i => d.gear[split(i)[0]] && i !== id).sort((x, y) => a.threads(y) - a.threads(x));
-    return `<section><h2>${esc(it.name)}</h2><p class="sous">${TIMES[tier]}${tier ? `, ${num(tier * d.equipment.temper.per_tier * 100)} % plus forte` : ""}. ${tier >= most ? "Elle a toutes ses coutures." : most < 5 ? `Une pièce ${esc(this.p.rarities[it.rarity])} s’arrête à ${num(most)}.` : "Elle peut l’être cinq fois."}</p>
+    return `<section><h2>${esc(it.name)}</h2><p class="sous">${TIMES[tier]}${tier ? `, ${num(tier * d.equipment.temper.per_tier * 100)} % plus forte` : ""}. ${tier >= most ? "Elle a toutes ses coutures." : most < 5 ? `Une pièce ${esc(she(this.p.rarities[it.rarity]))} s’arrête à ${num(most)}.` : "Elle peut l’être cinq fois."}</p>
       <ol class="trempes">${rows}</ol>${tier >= most ? `<p class="carte">Plus une couture à poser. ${mine && mine[0] === "moi" ? "Ton nom est gravé à côté du sien." : ""}</p>` : ""}</section>
       ${others.length ? `<section><h2>Tes autres pièces</h2><p class="sous">${esc(d.crafts.undo.text)}</p><ul class="liste">${others.map(i => this.piece(i)).join("")}</ul></section>` : ""}
       ${m.v.filled || tier >= most ? "" : `<section class="carte"><h3>Pressé ?</h3><p>De quoi faire les cinq trempes tout de suite, et deux mille pièces d’or. Ce n’est pas le jeu, c’est l’essai.</p>${this.btn("Remplir le sac", "remplir")}</section>`}`;
   }
   etape(id, x) {
-    const { a } = this, s = a.step(id), lacks = Object.entries(s.asks).filter(([i, n]) => a.count(i) < n), here = a.s.city === s.city, poor = a.s.gold < s.fee;
+    const { a, d } = this, s = a.step(id), lacks = Object.entries(s.asks).filter(([i, n]) => a.count(i) < n), here = a.s.city === s.city, poor = a.s.gold < s.fee;
     const go = here ? this.btn(`Tremper, ${num(s.fee)} or`, "tremper", [], { kind: "jade", why: lacks.length ? `Il te manque : ${lacks.map(([i, n]) => `${num(n - a.count(i))} ${a.item(i).name}`).join(", ")}` : poor ? `Il te manque ${num(s.fee - a.s.gold)} or` : "" }) : this.btn(`Aller ${AT[s.city]}`, "va", [s.city], { kind: lacks.length || poor ? "" : "jade" });
-    return `<p>${esc(x.text)}</p>${this.cells(s.asks)}<p class="petit">${lacks.length ? "Touche ce qui manque pour savoir où le trouver." : poor ? `Il te manque ${num(s.fee - a.s.gold)} or.` : here ? `${this.who(x.npc)} est prêt${/^(celeste|brune|suzon)$/.test(x.npc) ? "e" : ""}.` : `Tout est prêt. ${this.who(x.npc)} t’attend ${AT[s.city]}, pour ${num(s.fee)} or.`}${x.tier === 5 && here ? ` ${this.btn(a.s.together ? "Vous êtes deux : moitié prix" : "Venir avec quelqu’un : moitié prix", "ensemble", [], { kind: "lien" })}` : ""}</p>${go}`;
+    return `<p>${esc(x.text)}</p>${this.cells(s.asks)}<p class="petit">${lacks.length ? "Touche ce qui manque pour savoir où le trouver." : poor ? `Il te manque ${num(s.fee - a.s.gold)} or.` : here ? `${this.who(x.npc)} t’attend.` : `Tout est prêt. ${this.who(x.npc)} t’attend ${AT[s.city]}, pour ${num(s.fee)} or.`}${x.tier === d.crafts.temper.together.tier && here ? ` ${this.btn(a.s.together ? "Vous êtes deux : moitié prix" : "Venir avec quelqu’un : moitié prix", "ensemble", [], { kind: "lien" })}` : ""}</p>${go}`;
   }
   piece(id) {
     const { a, d } = this, [base, tier] = split(id), i = a.item(id), n = a.count(id), old = d.starters.includes(base), sure = this.ui.sure === id, got = a.threads(id);
-    return this.row(this.cell(id, n), esc(i.name), old ? "Elle t’a vu commencer : elle ne se démonte pas." : `${esc(cap(this.p.rarities[i.rarity]))}${tier ? ", " + TIMES[tier].toLowerCase() : ""}${d.gear[base].class_id ? `. ${esc(this.p.classes[d.gear[base].class_id] || "")}` : ""}`,
+    return this.row(this.cell(id, n), esc(i.name), old ? "Elle t’a vu commencer : elle ne se démonte pas." : `${esc(cap(she(this.p.rarities[i.rarity])))}${tier ? ", " + TIMES[tier].toLowerCase() : ""}${d.gear[base].class_id ? `. ${esc(this.p.classes[d.gear[base].class_id] || "")}` : ""}`,
       this.btn("Choisir", "prend", [id]) + (old ? "" : this.btn(sure ? `Oui, pour ${plural(got, "fil")}` : `Démonter, ${plural(got, "fil")}`, "demonte", [id], { kind: sure ? "vif" : "" })), "piece");
   }
 
@@ -180,7 +191,7 @@ class Ecran {
   }
   recette(r, k) {
     const { a } = this, i = a.item(r.output_item), lacks = r.inputs.filter(x => a.count(x.item_id) < x.qty), n = a.yields(r);
-    return `<li class="ligne ouvre ${k === 0 ? "pret" : ""}"><button ${this.does("ouvre", ["recette", r.id])}><span class="case r-${i.rarity}">${this.ic(r.output_item)}${n > 1 ? `<b>${n}</b>` : ""}${this.need.has(r.output_item) ? '<i class="etoile"></i>' : ""}</span><span><b>${esc(i.name)}</b><small>${k === 3 ? `${esc(this.p.trades[r.profession])} ${r.min_skill} demandé` : k === 0 ? "Tu as tout ce qu’il faut" : `Il manque ${lacks.slice(0, 2).map(x => esc(a.item(x.item_id).name)).join(", ")}${lacks.length > 2 ? "…" : ""}`}</small></span></button></li>`;
+    return `<li class="ligne ouvre ${k === 0 ? "pret" : ""}"><button ${this.does("ouvre", ["recette", r.id])}><span class="case r-${i.rarity}">${this.ic(r.output_item)}${n > 1 ? `<b>${n}</b>` : ""}${this.need.has(r.output_item) ? '<i class="etoile"></i>' : ""}</span><span><b>${esc(i.name)}</b><small>${k === 3 ? `Il faut ${esc(this.p.trades[r.profession])} ${r.min_skill}` : k === 0 ? "Tu as tout ce qu’il faut" : `Il manque ${lacks.slice(0, 2).map(x => esc(a.item(x.item_id).name)).join(", ")}${lacks.length > 2 ? "…" : ""}`}</small></span></button></li>`;
   }
   job(o) { const r = this.d.recipes[o.recipe]; return { trade: r.profession, mood: o.mood, item: r.output_item, form: o.form, care: o.care, need: o.need, hold: o.hold, most: Math.max(this.ui.most, o.hold), ghost: null, marks: this.d.crafts.work.grades.slice(1).map(g => [g.care, g.name]) }; }
   ouvrage(o) {
@@ -193,7 +204,7 @@ class Ecran {
       <p class="humeur"><b>La matière est ${esc(mood.name)}.</b> ${esc(mood.text)} <span>Ensuite, elle sera ${esc(next.name)}.</span></p>
       <div class="gestes4">${gestures}</div>
       <div class="nombre"><span>Encore ${plural(o.hold, "geste")}</span>${this.btn(`Finir : ${esc(w.grades[rank].name)}`, "finit", [], { kind: rank ? "vif2" : "" })}</div>
-      <p class="petit">Après le dernier geste, la matière refroidit et l’ouvrage se finit tout seul. Le même geste deux fois de suite perd un point.</p></section>`;
+      <p class="petit">Après le dernier geste, la matière refroidit et l’ouvrage se finit tout seul. Le même geste deux fois de suite perd ${plural(w.again, "point")}.</p></section>`;
   }
   /* Le résultat du dernier ouvrage soigné. */
   fini(x) {
@@ -210,7 +221,7 @@ class Ecran {
       return `<li class="troc ${favour ? "service" : ""}"><p>${favour ? `<b>Un service, ${r.esteem} d’estime. </b>` : ""}${esc(r.text)}</p><div class="balance">${this.cells(r.ask)}<span class="signe-troc">${this.sg("Troc")}</span>${this.cells(r.give, 1, false)}<div class="gestes">${this.btn(favour ? "Offrir" : "Troquer", "troque", [r.id, 1], { why })}${most > 1 ? this.btn(`× ${most}`, "troque", [r.id, most]) : ""}</div></div></li>`;
     }).join("");
     const shop = Object.keys(d.items).filter(i => this.m.price(i) && ["consumable", "ingredient", "feed", "tool"].includes(d.items[i].category)).sort((x, y) => this.need.has(y) - this.need.has(x) || (d.items[x].category === "ingredient" ? 0 : 1) - (d.items[y].category === "ingredient" ? 0 : 1) || this.m.price(x) - this.m.price(y));
-    return `<section><h2>Le comptoir de ${this.who(keeper)}</h2><p class="sous">${esc(c.text)}</p>
+    return `<section><h2>Le comptoir ${esc(of(this.p.npcs[keeper].name))}</h2><p class="sous">${esc(c.text)}</p>
       <div class="jauge" style="--part:${next ? have / next.esteem : 1}"><b>${rank ? esc(c.ranks[rank - 1].name) : "On ne te connaît pas encore"}</b><span>${next ? `${num(have)} sur ${num(next.esteem)} d’estime` : `${num(have)} d’estime`}</span></div>
       ${rank ? `<p class="petit">${esc(c.ranks[rank - 1].text)}</p>` : ""}${a._best(city, "gift", false) ? this.btn("Prendre la pièce de la semaine", "cadeau", [], { kind: "jade", why: a.s.gifts[city] === a.week ? "Reviens la semaine prochaine" : "" }) : ""}
       <p class="petit">${left ? `Tu peux encore troquer ${num(left)} fois ici aujourd’hui.` : "Assez troqué pour aujourd’hui. Les étals changent chaque matin."}</p><ul class="liste">${rows}</ul></section>
@@ -235,7 +246,7 @@ class Ecran {
   }
   mienne(oid, r) {
     const { a } = this, made = a.out(r), came = a.arrived(r), here = r.city === a.s.city, way = a.way(r.city), over = a.s.now >= r.until, c = CRAFTERS.find(x => x.id === r.to);
-    return this.row(this.cell(made, came || 1), esc(a.item(made).name), `${came ? `${num(came)} t’attendent ${esc(AT[r.city])}.` : over ? "Personne n’a répondu." : `${c && a.s.now < r.alone ? esc(c.name) + " y travaille" : "On y travaille"}, ${esc(AT[r.city])}.`} ${r.qty ? `Encore ${num(r.qty)} à venir.` : ""}`,
+    return this.row(this.cell(made, came || 1), esc(a.item(made).name), `${came ? `${num(came)} t’attend${came > 1 ? "ent" : ""} ${esc(AT[r.city])}.` : over ? "Personne n’a répondu." : `${c && a.s.now < r.alone ? esc(c.name) + " y travaille" : "On y travaille"}, ${esc(AT[r.city])}.`} ${r.qty ? `Encore ${num(r.qty)} à venir.` : ""}`,
       came || over ? this.btn(here ? "Prendre" : `Par coursier, ${way} or`, "recoit", [oid], { kind: here ? "jade" : "" }) : this.btn("Annuler", "annule", [oid]));
   }
 
@@ -249,7 +260,7 @@ class Ecran {
     const sort = rows => rows.sort((x, y) => (want(y) > 0) - (want(x) > 0) || x.level - y.level), last = ui.last && m.hunt(ui.last.id);
     return `${last ? `<section class="carte"><h3>${esc(last.name)}</h3><p>${Object.entries(ui.last.beasts).map(([n, k]) => last.boss ? "Tombé. Il reviendra demain" : `${k > 1 ? num(k) + " × " : ""}${esc(n)}`).join(", ")}. ${num(ui.last.gold)} or.</p>${ui.last.gear ? `<p>${esc(ui.last.gear)}</p>` : ""}${last.boss ? "" : this.btn("Encore une heure", "chasse", [last.id])}</section>` : ""}
       <section><h2>Une heure de chasse</h2><p class="sous">Ici, tu gagnes d’avance : on vient pour le butin. Dans le jeu, il faudra se battre. L’étoile marque ce qu’il te faut.</p><ul class="liste">${sort(this.p.hunts.filter(h => !h.boss)).map(card).join("")}</ul></section>
-      <section><h2>Les boss</h2><p class="sous">Chacun laisse un battement, une fois par jour. C’est le cœur des trois dernières trempes.</p><ul class="liste">${sort(this.p.hunts.filter(h => h.boss)).map(card).join("")}</ul></section>`;
+      <section><h2>Les boss</h2><p class="sous">Chacun laisse un battement, une fois par jour. C’est le cœur des ${WORDS[this.d.crafts.temper.tiers.filter(t => t.beats).length]} dernières trempes.</p><ul class="liste">${sort(this.p.hunts.filter(h => h.boss)).map(card).join("")}</ul></section>`;
   }
 
   // -- les feuilles ---------------------------------------------------------------------------------------------------------------
@@ -264,23 +275,23 @@ class Ecran {
   }
   /* La fiche d'un objet : où le trouver, comment l'avoir, à quoi il sert. */
   f_objet(id) {
-    const { a, d, m } = this, [base, tier] = split(id), i = a.item(id), r = tier ? null : a.recipeOf[id], price = tier ? 0 : m.price(id), zones = m.zones(id).slice(0, 4), offers = m.offers(id), uses = Object.values(d.recipes).filter(x => x.inputs.some(y => y.item_id === id)).slice(0, 8), n = this.ui.times, temper = d.crafts.temper.tiers.find(t => t.component === id), beat = d.crafts.temper.beats.find(b => b.item === id);
+    const { a, d, m } = this, [base, tier] = split(id), i = a.item(id), r = tier ? null : a.recipeOf[id], price = tier ? 0 : m.price(id), zones = m.zones(id).slice(0, 4), offers = m.offers(id), uses = Object.values(d.recipes).filter(x => x.inputs.some(y => y.item_id === id)).slice(0, 8), n = this.ui.times, temper = d.crafts.temper.tiers.find(t => t.component === id), beats = d.crafts.temper.beats, beat = beats.findIndex(b => b.item === id);
     const rows = [
       r && this.row(this.sg("Enclume", "gros"), "À fabriquer", `${esc(this.p.trades[r.profession])} ${r.min_skill}, tu es au niveau ${a.skill(r.profession)}`, this.btn("Voir", "ouvre", ["recette", r.id])),
       ...zones.map(z => { const wait = z.hunt.boss ? m.wait(z.hunt.id) : 0; return this.row(this.sg(z.hunt.boss ? "Titan" : "Patte", "gros"), esc(z.hunt.name), z.hunt.boss ? `boss, niveau ${z.hunt.level}` : `${id === "loose_thread" ? "en démontant ce qu’on y trouve, " : ""}environ ${num(Math.max(.1, Math.round(z.per * 10) / 10))} par heure`, this.btn(wait ? `Dans ${num(Math.ceil(wait))} h` : "Y aller", "chasse", [z.hunt.id], { why: wait ? "Il n’est pas encore revenu" : "" })); }),
       price && this.row(this.sg("Pieces", "gros"), "Au port", `${num(price)} or pièce`, `${this.steps(n, 1, 50, "nombre")}${this.btn(`${num(price * n)} or`, "achete", [id], { kind: "jade", why: a.s.gold < price * n ? "Or insuffisant" : "" })}`),
       ...offers.slice(0, 2).map(o => this.row(this.sg("Troc", "gros"), `Au comptoir, ${esc(AT[o.city])}`, `contre ${this.pile(o.row.ask)}`, o.city === a.s.city ? this.btn("Voir", "onglet", ["halles"]) : this.btn("Partir", "va", [o.city]))),
-      id === "loose_thread" && this.row(this.sg("Epee", "gros"), "Démonter une pièce", "De 1 fil pour une pièce commune à 30 pour une légendaire", this.btn("Voir", "onglet", ["trempe"])),
+      id === "loose_thread" && this.row(this.sg("Epee", "gros"), "Démonter une pièce", `De ${plural(d.crafts.undo.threads.common, "fil")} pour une pièce commune à ${num(d.crafts.undo.threads.legendary)} pour une légendaire`, this.btn("Voir", "onglet", ["trempe"])),
       i.tradable && !tier && this.row(this.sg("Plume", "gros"), "Passer commande", "Quelqu’un le fera pour toi", this.btn("Demander", "ouvre", ["commande", null, id])),
     ].filter(Boolean);
     return `<div class="fiche"><span class="case grande r-${i.rarity}">${this.ic(id)}</span><div>${this.head(esc(i.name), `${esc(cap(this.p.rarities[i.rarity]))}. Tu en as ${num(a.count(id))}.`)}</div></div>
-      ${temper ? `<p>C’est la pièce de la ${["première", "deuxième", "troisième", "quatrième", "cinquième"][temper.tier - 1]} trempe, ${esc(AT[temper.city])}.</p>` : beat ? `<p>Il bat pour les pièces de niveau ${beat.item_level > 90 ? "17 et plus" : beat.item_level > 12 ? "13 à 16" : "12 et moins"}.</p>` : ""}
+      ${temper ? `<p>C’est la pièce de la ${["première", "deuxième", "troisième", "quatrième", "cinquième"][temper.tier - 1]} trempe, ${esc(AT[temper.city])}.</p>` : beat >= 0 ? `<p>Il bat pour les pièces de niveau ${!beat ? `${beats[0].item_level} et moins` : beats[beat + 1] ? `${beats[beat - 1].item_level + 1} à ${beats[beat].item_level}` : `${beats[beat - 1].item_level + 1} et plus`}.</p>` : ""}
       ${d.gear[base] && a.count(id) ? `<p>${this.btn("Choisir cette pièce", "prend", [id])}</p>` : ""}${rows.length ? `<h3>Où le trouver</h3><ul class="liste">${rows.join("")}</ul>` : "<p>On n’en trouve plus. Garde celui que tu as.</p>"}
       ${uses.length ? `<h3>Sert à fabriquer</h3><span class="cases">${uses.map(x => this.cell(x.output_item, 1)).join("")}</span>` : ""}`;
   }
   f_recette(id) {
     const { a, d, ui } = this, r = d.recipes[id], i = a.item(r.output_item), can = Math.min(50, ...r.inputs.map(x => Math.floor(a.count(x.item_id) / x.qty))), n = Math.max(1, Math.min(ui.times, can)), w = d.crafts.work, one = i.stack_limit < 2, care = one ? 1 : Math.min(n, w.batch_max), low = a.skill(r.profession) < r.min_skill, lack = r.inputs.find(x => a.count(x.item_id) < x.qty * n);
-    const why = low ? `${this.p.trades[r.profession]} ${r.min_skill} demandé` : lack ? `Il te manque : ${a.item(lack.item_id).name}` : a.s.gold < r.fee_gold * n ? "Or insuffisant" : "";
+    const why = low ? `Il faut ${this.p.trades[r.profession]} ${r.min_skill}` : lack ? `Il te manque : ${a.item(lack.item_id).name}` : a.s.gold < r.fee_gold * n ? "Or insuffisant" : "";
     return `<div class="fiche"><span class="case grande r-${i.rarity}">${this.ic(r.output_item)}</span><div>${this.head(esc(i.name), `${esc(this.p.trades[r.profession])} ${r.min_skill}. ${plural(a.yields(r), "pièce")} par fournée, ${num(r.fee_gold)} or.`)}</div></div>
       ${this.cells(Object.fromEntries(r.inputs.map(x => [x.item_id, x.qty])), n)}
       <div class="nombre"><span>${plural(n, "fournée")}, ${plural(n * a.yields(r), "pièce")}</span>${this.steps(n, 1, Math.max(1, can), "nombre")}</div>
@@ -296,12 +307,12 @@ class Ecran {
       <div class="deux"><label>${o.lend ? "Fournées" : "Combien"}<input name="qty" type="number" inputmode="numeric" min="1" max="${o.lend ? 50 : 200}" value="${o.qty}"></label><label>${o.lend ? "Or par fournée" : "Or pièce"}<input name="price" type="number" inputmode="numeric" min="0" value="${price}"></label></div>
       <p class="petit">Un prix juste tourne autour de ${num(worth)} or. Plus bas, personne ne se presse.</p>
       <label>Pour qui<select name="to"><option value="">N’importe qui du métier</option>${CRAFTERS.map(c => `<option value="${c.id}" ${c.id === o.to ? "selected" : ""}>${esc(c.name)}, ${esc(this.p.trades[c.trade].toLowerCase())} ${c.skill}</option>`).join("")}</select></label>
-      ${o.to && trade && CRAFTERS.find(c => c.id === o.to).trade !== trade ? '<p class="petit">Ce n’est pas son métier : ta commande attendra deux jours avant que d’autres la voient.</p>' : ""}
+      ${o.to && trade && CRAFTERS.find(c => c.id === o.to).trade !== trade ? `<p class="petit">Ce n’est pas son métier : ta commande attendra ${plural(d.crafts.orders.first_look_h / 24, "jour")} avant que d’autres la voient.</p>` : ""}
       ${this.btn(`Mettre ${num(total + d.economy.market_listing_fee_gold)} or de côté`, "commande", [], { kind: "jade" })}</form>`;
   }
   /* Quatre matières sur huit, dans l'ordre : le procédé perdu de la ville. */
   f_procede() {
-    const { a, d, ui } = this, p = a.lostIn(a.s.city), r = a.recipeOf[a.tierOf[a.s.city].component], notes = a.s.notes[p.id] || [], known = a.s.known[p.id] !== undefined, first = a.s.firsts["lost:" + p.id], low = Math.max(d.crafts.lost.min_skill, r.min_skill), why = a.skill(r.profession) < low ? `${this.p.trades[r.profession]} ${low} demandé` : a.triesLeft() <= 0 ? "Laisse reposer : tu y verras plus clair demain" : ui.guess.length < 4 ? "Choisis quatre matières" : "", lack = ui.guess.find(i => a.count(i) < 1);
+    const { a, d, ui } = this, p = a.lostIn(a.s.city), r = a.recipeOf[a.tierOf[a.s.city].component], notes = a.s.notes[p.id] || [], known = a.s.known[p.id] !== undefined, first = a.s.firsts["lost:" + p.id], low = Math.max(d.crafts.lost.min_skill, r.min_skill), why = a.skill(r.profession) < low ? `Il faut ${this.p.trades[r.profession]} ${low}` : a.triesLeft() <= 0 ? "Laisse reposer : tu y verras plus clair demain" : ui.guess.length < 4 ? "Choisis quatre matières" : "", lack = ui.guess.find(i => a.count(i) < 1);
     return `${this.head(esc(p.name), esc(p.text))}${first ? `<p>${first[0] === "moi" ? "Ton nom est gravé dessous." : `${esc(first[0])} l’a retrouvé avant toi.`}</p>` : ""}
       ${known ? "<p>Tu le connais. Chaque fournée donne une pièce de plus.</p>" : `<p class="petit">${esc(d.crafts.lost.text)}</p>
       <ol class="essai">${[0, 1, 2, 3].map(k => ui.guess[k] ? `<li><button class="case" ${this.does("retire", [k])} aria-label="Retirer ${esc(d.items[ui.guess[k]].name)}">${this.ic(ui.guess[k])}</button></li>` : '<li><span class="case vide"></span></li>').join("")}</ol>
@@ -400,7 +411,7 @@ class Ecran {
     this.sons.hush(t.tier === 4 ? 7 : 5);
     await this.play(`<p class="recit">${esc(t.text)}</p>`, () => this.scene.temper(t.tier));
     const mine = step.last && a.s.firsts["temper:" + base];
-    this.done(`${TIMES[t.tier]}. Elle bat ${["une", "deux", "trois", "quatre", "cinq"][tier]} fois, puis se tait.${mine && mine[0] === "moi" ? " Ton nom est gravé." : ""}`);
+    this.done(`${TIMES[t.tier]}. Elle bat ${WORDS[t.tier]} fois, puis se tait.${mine && mine[0] === "moi" ? " Ton nom est gravé." : ""}`);
   }
   on_prend(id) { this.m.v.main = id; this.keep(); this.on_ferme(); this.ui.tab = "trempe"; this.render(); this.top(); this.sons.play("maille2"); }
   on_demonte(id) { if (this.ui.sure !== id) { this.ui.sure = id; return this.render(); } this._undo(id); }

@@ -847,6 +847,28 @@ class CheckTest(unittest.TestCase):
     def test_data_is_clean(self):
         self.assertEqual(craft_check.problems(RULES), [])
 
+    def test_words_and_numbers_agree(self):
+        """Un texte dit « deux jours » : si le réglage change, le texte doit changer aussi."""
+        law, c, hand = RULES.equipment["temper"], RULES.crafts, W["signatures"]
+        for text, words, true in (
+                (law["text"], "Deux pour cent de plus par trempe, dix au plus", (law["per_tier"], max(law["max_tier"].values())) == (.02, 5)),
+                (T["text"], "Cinq trempes, cinq villes", len(T["tiers"]) == len(RULES.estate["cities"]) == 5),
+                (T["tiers"][T["together"]["tier"] - 1]["text"], "le nœud coûte la moitié", T["together"]["fee_pct"] == 50),
+                (hand["forge"]["text"], "Cinq de forme", hand["forge"]["form"] == 5),
+                (hand["woodwork"]["text"], "de l’humeur à la fois, plus un de forme", hand["woodwork"]["mood"] and (hand["woodwork"]["form"], hand["woodwork"]["care"]) == (1, 0)),
+                (hand["alchemy"]["text"], "Trois de forme, deux de soin", (hand["alchemy"]["form"], hand["alchemy"]["care"]) == (3, 2)),
+                (hand["cooking"]["text"], "deviennent bonnes, sans perdre de temps", hand["cooking"]["fresh"] and hand["cooking"]["hold"] == 0),
+                (S["text"], "Trois trocs par jour et une demande", (S["offers_per_day"], S["requests_per_day"]) == (3, 1)),
+                (S["ranks"][0]["text"], "Deux trocs de plus par jour", S["ranks"][0]["swaps"] == 2),
+                (S["ranks"][1]["text"], "un dixième de moins", S["ranks"][1]["fee_pct"] == 90),
+                (c["orders"]["text"], "deux jours d’avance", c["orders"]["first_look_h"] == 48),
+                (c["signs"]["ranks"][1]["text"], "un ouvrage soigné de plus par jour", c["signs"]["ranks"][1]["works"] == 1),
+                (L["text"], "Quatre gestes, dans l’ordre, avec quatre matières sur huit", L["slots"] == 4 and {len(p["among"]) for p in L["records"]} == {8}),
+                ("chaque fournée donne une pièce de plus", "une pièce de plus", L["extra"] == 1)):      # dit par la page jouable et par le guide
+            with self.subTest(words):
+                self.assertIn(words, text)
+                self.assertTrue(true)
+
     def test_it_sees_each_mistake(self):
         def swap(raw, qty):
             raw["crafts"]["stalls"]["cities"]["city_orea"]["offers"][1]["give"]["keel_plate"] = qty

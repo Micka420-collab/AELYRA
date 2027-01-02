@@ -16,7 +16,7 @@ import unittest
 from tests.estate.test_estate import RULES
 from tools.combat import temper
 from tools.estate.careful import GESTURES, gesture
-from tools.estate.etabli.build import AIRS, PAGE, SIGNS, SOUNDS
+from tools.estate.etabli.build import AIRS, PAGE, SIGNS, SOUNDS, lent
 from tools.estate.etabli.donnees import rules_for_js, world
 from tools.estate.game import Game
 from tools.estate.world import Refused
@@ -80,12 +80,14 @@ const { Ecran } = require(process.argv[1] + "/ecran.js"), { Monde } = require(pr
 const { data, places, signs } = JSON.parse(require("fs").readFileSync(0, "utf8"));
 const images = { small: { wide: 12, rows: 9, side: 128, at: { tide_bath: [128, 0] } }, signs: { wide: 5, rows: 5, side: 96, at: Object.fromEntries(signs.map((n, i) => [n, [i % 5 * 96, 0]])) } };
 const bad = [], used = new Set(), mute = { play() {}, hush() {} }, plain = s => s.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+const ends = {};
 let drawn = 0;
 function look(where, html) {
   drawn++;
   const open = [], words = html.replace(/<[^>]*>/g, " ");
   const hole = /undefined|NaN|\[object|\bnull\b|Infinity|\$\{/.exec(html.replace(/data-a='[^']*'/g, "")); if (hole) bad.push([where, html.slice(Math.max(0, hole.index - 60), hole.index + 40)]);
   if (/ {2}[a-zà-ÿ]|\.\.(?!\.)|,\s*[,.]/.test(words.replace(/\s*\n\s*/g, "\n").replace(/(?<=\s) +/g, ""))) bad.push([where, "ponctuation : " + words.slice(0, 200)]);
+  const slip = /(?<![\p{L}’-])(?:de|le|la|que|se|ne|je|te|me) (?=[aeiouyàâäéèêëîïôöùûüœ](?!nz))|(?<![\d,\u202f])1 t’\S*ent(?!\p{L})|pièce (?:peu )?commun(?!\p{L})/iu.exec(words); if (slip) bad.push([where, "français : " + words.slice(Math.max(0, slip.index - 40), slip.index + 60)]);
   for (const [, close, tag, rest] of html.matchAll(/<(\/?)([a-z][a-z0-9]*)([^>]*)>/g)) {
     if (["img", "input", "br"].includes(tag)) continue;
     if (!close) open.push(tag); else if (open.pop() !== tag) { bad.push([where, "balise " + tag + " mal fermée"]); break; }
@@ -118,6 +120,11 @@ for (const kind of kinds) {
   if (kind !== kinds[0]) continue;
   for (const i of Object.keys(data.items)) { look("objet " + i, page.f_objet(i)); if (data.gear[i]) look("objet trempé " + i, page.f_objet(i + "_t2")); }
   for (const r of Object.keys(data.recipes)) { look("recette " + r, page.f_recette(r)); }
+  for (const [rarity, most] of Object.entries(data.equipment.temper.max_tier)) {                           // une pièce de chaque rareté, choisie nue, puis cousue jusqu'au bout
+    const base = Object.keys(data.gear).find(i => data.items[i].rarity === rarity && !data.starters.includes(i)), was = m.v.main;
+    for (let tier = 0; tier <= most; tier++) { m.v.main = tier ? base + "_t" + tier : base; m.a.put(m.v.main, 1); page.need = page.wanted(); look("trempe " + m.v.main, page.trempe()); look("suite " + m.v.main, page.suite()); m.a.put(m.v.main, -1); }
+    ends[rarity] = /<p>([^<]*)</.exec(page.suite())[1]; m.v.main = was;
+  }
   m.a.s.made = { forge: 500, woodwork: 500, alchemy: 500, cooking: 500 }; m.a.s.gold = 9999;
   for (const [city, p] of Object.keys(data.cities).map(c => [c, m.a.lostIn(c)])) {                         // chaque ville, chaque métier à l'ouvrage, puis les notes d'un procédé
     m.a.s.now += 24; m.a.s.city = city; for (const i of p.among) m.a.put(i, 9); page.ui.guess = p.among.slice(0, 4); m.a.do("lost.try", p.id, p.among.slice(0, 4)); m.a.s.esteem[city] = 400;
@@ -129,7 +136,99 @@ for (const kind of kinds) {
   for (const oid of Object.keys(m.a.s.mine)) m.a.arrive(oid, 1); all(page, []); m.a.s.now += 24 * 9; all(page, []);
 }
 const never = Object.getOwnPropertyNames(Ecran.prototype).filter(k => k.startsWith("on_")).map(k => k.slice(3)).filter(k => !used.has(k) && !["passer", "son"].includes(k)).sort();
-process.stdout.write(JSON.stringify({ bad, drawn, never }));
+process.stdout.write(JSON.stringify({ bad, drawn, never, ends }));
+"""
+
+
+KEPT = r"""
+/* Une partie gardée par une page plus ancienne, ou abîmée : on la reprend si l'on peut, on repart à neuf sinon, et la page s'ouvre toujours. */
+const { Ecran } = require(process.argv[1] + "/ecran.js"), { Monde } = require(process.argv[1] + "/monde.js");
+const { data, places, signs } = JSON.parse(require("fs").readFileSync(0, "utf8")), copy = x => JSON.parse(JSON.stringify(x));
+const images = { small: { wide: 12, rows: 9, side: 128, at: {} }, signs: { wide: 5, rows: 5, side: 96, at: Object.fromEntries(signs.map((n, i) => [n, [i % 5 * 96, 0]])) } };
+let told = 0; console.error = () => told++;
+const open = saved => { const page = Object.create(Ecran.prototype); told = 0; Object.assign(page, { f: { rules: data, places, images }, d: data, p: places, ui: { tab: "trempe", trade: "alchemy", kind: "blade", times: 1, sure: null, guess: [], last: null, most: 8 } }); page.load(saved); return page; };
+const first = new Monde(data, places); first.v.seed = 11; first.begin("bow");
+for (let n = 0; n < 25; n++) first.run(...first.next().act);
+first.a.do("order.seek", "noon_wax", 1, 20, null);
+const good = { ...copy(first.save()), ui: { tab: "halles", trade: "forge", kind: "bow", most: 9, quiet: true } }, out = {};
+const say = (name, saved) => { const page = open(saved), m = page.m; let n = 0, todo; const begun = page.begun, kept = m.v.seed === 11, ui = { ...page.ui }, mine = Object.keys(m.a.s.mine).length, bag = Object.keys(m.a.s.bag).filter(i => !m.a.item(i));
+  if (!begun) m.begin("blade"); while (n < 200 && (todo = m.next())) { m.run(...todo.act); n++; } out[name] = { kept, begun, told, tab: ui.tab, trade: ui.trade, most: ui.most, quiet: ui.quiet === true, mine, bag, ends: m.v.main.endsWith("_t5") }; };
+const with_ = f => { const x = copy(good); f(x); return x; };
+say("la même", good);
+say("sans les champs récents", with_(x => { for (const k of ["met", "people", "hung", "sales", "traded", "notes", "tries"]) delete x.s[k]; delete x.v.filled; delete x.v.news; }));
+say("objets, recettes et villes disparus", with_(x => { Object.assign(x.s.bag, { objet_disparu: 3, last_name_t9: 1 }); x.s.open = { recipe: "r_disparue" }; for (const [k, r] of Object.entries({ a: { item: "objet_disparu" }, b: { recipe: "r_disparue" }, c: { item: "noon_wax", city: "city_disparue" } })) x.s.mine[k] = { ...Object.values(x.s.mine)[0], recipe: null, ...r }; }));
+say("un écran disparu", with_(x => { x.ui = { tab: "disparu", trade: "couture", kind: "lance", most: null, quiet: "oui" }; }));
+say("une arme disparue", with_(x => { x.v.main = "arme_disparue"; x.s.bag = {}; }));
+say("une arme disparue, une autre au sac", with_(x => { x.v.main = "arme_disparue"; delete x.s.bag[good.v.main]; x.s.bag[Object.keys(data.gear).find(i => data.items[i].rarity === "legendary")] = 1; }));
+say("des comptes illisibles", with_(x => { x.s.bag = 3; }));
+say("une liste à la place du sac", with_(x => { x.s.bag = []; }));
+for (const [name, saved] of Object.entries({ rien: null, "une autre page": { k: 2, v: good.v, s: good.s }, vide: { k: 1 }, "des trous": { k: 1, v: null, s: null, ui: null }, "n'importe quoi": { k: 1, v: { main: 7, seed: 11 }, s: { bag: 3, mine: "x", orders: 1 }, ui: 4 } })) say(name, saved);
+process.stdout.write(JSON.stringify(out));
+"""
+
+SCENE = r"""
+/* La scène, jouée sans navigateur : un canevas qui refuse ce qu'un vrai refuserait, et une horloge que l'essai avance. */
+const { data, places, signs, lent } = JSON.parse(require("fs").readFileSync(0, "utf8")), source = require("fs").readFileSync(process.argv[1] + "/scene.js", "utf8");
+let seed = 7, loaded = true, wide = 390, high = 300, breaks = 0, painted = 0, frame = null, glance = null, calm = false;
+Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const bad = new Set(), note = (...x) => { if (bad.size < 20) bad.add(x.join(" ")); }, number = x => typeof x === "number" && Number.isFinite(x);
+const color = c => typeof c === "object" && c !== null || /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c) || (/^rgba?\(([^)]*)\)$/.exec(c) || ["", ""])[1].split(",").filter(x => x.trim() && Number.isFinite(+x)).length >= 3;
+const shade = () => ({ addColorStop(at, c) { if (!(at >= 0 && at <= 1) || !color(c)) note("dégradé", at, c); } });
+function context(c) {
+  const fresh = () => ({ globalAlpha: 1, globalCompositeOperation: "source-over", fillStyle: "#000", strokeStyle: "#000", lineWidth: 1, shadowBlur: 0, shadowOffsetY: 0, shadowColor: "#000", font: "", textAlign: "", textBaseline: "", lineCap: "", lineJoin: "" });
+  const own = { now: fresh(), pile: [], masks: 0 };
+  const calls = {
+    save() { own.pile.push([{ ...own.now }, own.masks]); }, restore() { if (!own.pile.length) return note("restore de trop"); [own.now, own.masks] = own.pile.pop(); }, clip() { own.masks++; }, setLineDash() {},
+    createRadialGradient(...a) { if (!a.every(number) || a[2] < 0 || a[5] < 0) note("rond", a); return shade(); }, createLinearGradient(...a) { if (!a.every(number)) note("ligne", a); return shade(); },
+    arc(x, y, r, ...a) { if (![x, y, r, a[0], a[1]].every(number) || r < 0) note("arc", x, y, r); }, ellipse(x, y, a, b, ...k) { if (![x, y, a, b, k[0], k[1], k[2]].every(number) || a < 0 || b < 0) note("ellipse", x, y, a, b); },
+    drawImage(im, ...a) { if (!im || !(im.width > 0) || !a.every(number)) note("image", im && im.width, a); painted++; }, fillText(text, ...a) { if (typeof text !== "string" || !a.every(number)) note("texte", text, a); },
+    fillRect(...a) { if (breaks > 0 && c.main) { breaks--; throw Error("le dessin casse"); } if (!a.every(number)) note("fillRect", a); painted++; },
+  };
+  for (const k of ["beginPath", "closePath", "fill", "stroke", "moveTo", "lineTo", "quadraticCurveTo", "bezierCurveTo", "rect", "roundRect", "clearRect", "translate", "rotate", "scale", "setTransform"]) calls[k] = (...a) => { if (!a.every(number)) note(k, a); };
+  return new Proxy(own, { get: (_, k) => k in own ? own[k] : k in calls ? calls[k] : k in own.now ? own.now[k] : note("inconnu", String(k)),
+    set(_, k, v) { if (k === "reset") { own.now = fresh(); own.pile = []; own.masks = 0; return true; } if (!(k in own.now)) note("inconnu", String(k)); if (/Style$/.test(k) && !color(v) || k === "globalAlpha" && !(v >= 0 && v <= 1) || k === "lineWidth" && !(v > 0) || k === "shadowBlur" && !(v >= 0)) note(k, v); own.now[k] = v; return true; } });
+}
+function canvas(main) { const size = { width: 300, height: 150 }, c = { main, get clientWidth() { return wide; }, get clientHeight() { return high; }, getContext() { return c.brush ||= context(c); } }; for (const k of ["width", "height"]) Object.defineProperty(c, k, { get: () => size[k], set(v) { if (!(v >= 0)) note(k, v); size[k] = Math.floor(v); c.getContext().reset = true; } }); return c; }
+class Image { get complete() { return loaded; } get naturalWidth() { return loaded ? 1600 : 0; } get width() { return 1600; } }
+const make = new Function("document", "window", "matchMedia", "ResizeObserver", "IntersectionObserver", "Image", "requestAnimationFrame", source + "\nreturn { Scene, TEMPERS, SEW };");
+const { Scene, TEMPERS, SEW } = make({ createElement: () => canvas(false) }, { devicePixelRatio: 2 }, () => ({ matches: calm }), class { observe() {} }, class { constructor(f) { glance = on => f([{ isIntersecting: on }]); } observe() {} }, Image, f => { frame = f; });
+const at = n => Object.fromEntries(n.map((k, i) => [k, [i % 12 * 128, 0]]));
+const facts = { big: Object.fromEntries(lent.map(i => [i, [i, 0, 0, 512]])), small: { at: at(["noon_wax", "tide_bath", "ore_fragment"]), side: 128 }, signs: { at: at(signs), side: 96 }, lamps: Object.fromEntries(Object.keys(data.cities).map(c => [c, [[.4, .5], [.6, .55], [.3, .7]]])), seams: Object.fromEntries(lent.map((i, n) => [i, [[.2, .85, .02], [.35, .6 - .03 * n, .05], [.8, .15, .03]]])) };
+let logs = 0; console.error = e => { logs++; if (!/le dessin casse/.test(e.message)) note("erreur", e.stack); };
+const stage = () => new Scene(canvas(true), facts, () => "Epee"), tidy = (s, where) => { const g = s.g; if (g.pile.length || g.masks) note("canevas laissé ouvert", where, g.pile.length, g.masks); };
+let frames = 0;
+const run = (s, seconds, dt = 1 / 30, where = "") => { for (let t = 0; t < seconds; t += dt) { s.tick(dt); frames++; tidy(s, where); } };
+/* Joue une scène attendue jusqu'à son dernier mot. Rend le temps qu'elle a pris. */
+async function until(s, scene, most, where, dt = 1 / 30) { let over = false, t = 0; scene.then(() => { over = true; }); await null; while (!over && t < most) { s.tick(dt); frames++; tidy(s, where); t += dt; await null; await null; await null; } if (!over) note("sans fin", where); return t; }
+const job = (trade, mood) => ({ trade, mood, item: "noon_wax", form: 9, care: 4, need: 18, hold: 5, most: 9, ghost: { form: 14, care: 6 }, marks: [[8, "belle"], [14, "fine"], [19, "chef-d’œuvre"]] });
+(async () => {
+  for (const [w, h, ready] of [[390, 300, true], [1440, 430, true], [320, 210, false]]) {
+    [wide, high, loaded] = [w, h, ready]; const s = stage();
+    for (const city of Object.keys(data.cities)) { const took = await until(s, s.go(city, 21), 3, "route " + city); if (s.city !== city || took < 1.4) note("route", city, took); for (const hour of [1, 5, 8, 12, 18, 20, 23]) { s.at(city, hour); run(s, .6, 1 / 20, city); } }
+    for (const gear of lent) {
+      s.wear(gear, 0, 5); s.show("arme"); run(s, .5, 1 / 30, gear);
+      for (let tier = 1; tier <= 5; tier++) { const took = await until(s, s.temper(tier), 9, gear + " " + tier, tier % 2 ? 1 / 30 : .05); if (s.gear.tiers !== tier || s.dark || Math.abs(took - TEMPERS[tier].length - SEW) > .2) note("trempe", gear, tier, took, s.dark); run(s, 2, 1 / 30, "repos " + tier); s.feel(); }
+    }
+    s.wear("arme_sans_couture", 2, 3); run(s, .5); await until(s, s.temper(3), 9, "arme sans couture");
+    for (const trade of ["forge", "woodwork", "alchemy", "cooking"]) for (const [k, mood] of ["calm", "supple", "bright", "sulky"].entries()) {
+      s.work(job(trade, mood)); run(s, .4, 1 / 30, trade + mood); s.gesture(["shape", "polish", "sign", "rest"][k]); run(s, 1.2, 1 / 30, trade + mood);
+      const took = await until(s, s.reveal(k, "belle"), 4, "fin " + trade); if (took < 2) note("fin trop courte", trade, took); run(s, 1, 1 / 30, "après " + trade);
+    }
+    for (const n of [1, 6, 14]) { s.loot(Array.from({ length: n }, (_, i) => ({ id: i % 3 ? "noon_wax" : lent[i % 5], n: 1 + i, rarity: ["common", "uncommon", "rare", "epic", "legendary", "mythic"][i % 6] })), 120); run(s, 4, 1 / 30, "butin " + n); }
+  }
+  [wide, high, loaded] = [390, 300, true];
+  const whole = frames, skipped = [], saved = [];
+  for (const [name, scene, ok] of [["route", s => s.go("city_cindre", 9), s => s.city === "city_cindre"], ["trempe", s => s.temper(4), s => s.gear.tiers === 4 && !s.dark], ["ouvrage", s => { s.work(job("forge", "calm")); return s.reveal(3, "belle"); }, () => true]]) {
+    const one = stage(); one.wear(lent[0], 3, 5); let end = scene(one); run(one, .7); one.skip(); skipped.push([name, await until(one, end, 1, "passer " + name), ok(one)]);      // « Passer » finit la scène tout de suite
+    const two = stage(); two.wear(lent[0], 3, 5); end = scene(two); run(two, .7); breaks = 1; logs = 0; saved.push([name, await until(two, end, 1, "panne " + name), ok(two), logs]); run(two, 1, 1 / 30, "après la panne");      // un dessin qui casse aussi
+  }
+  const s = stage(), turn = n => { for (let i = 0; i < n; i++) { ms += 16; frame(ms); } }; let ms = 0; s.wear(lent[1], 1, 5); s.show("arme"); s.start(); turn(20);
+  const still = []; glance(false); painted = 0; turn(20); still.push(painted);                                                  // hors de l'écran, rien ne se dessine
+  let over = false; s.temper(2).then(() => { over = true; }); turn(Math.ceil((TEMPERS[2].length + SEW) / .016) + 5); await null; await null; still.push(over); painted = 0; turn(20); still.push(painted);      // mais une scène attendue va au bout
+  over = false; s.work(job("alchemy", "supple")); s.reveal(1, "belle").then(() => { over = true; }); turn(150); await null; await null; still.push(over); painted = 0; turn(20); still.push(painted);
+  calm = true; const quiet = stage(); quiet.wear(lent[0], 1, 5); const before = frames; await Promise.all([quiet.go("city_aumelin", 7), quiet.temper(2)]); quiet.work(job("cooking", "bright")); await quiet.reveal(2, "fine"); run(quiet, .5);
+  process.stdout.write(JSON.stringify({ bad: [...bad], whole, skipped, saved, still, quiet: [quiet.city, quiet.gear.tiers, quiet.t] }));
+})();
 """
 
 
@@ -562,6 +661,36 @@ class EtabliTest(unittest.TestCase):
         self.assertEqual(got["bad"][:5], [])
         self.assertGreater(got["drawn"], 3000)
         self.assertEqual(got["never"], [])
+        for rarity, most in RULES.equipment["temper"]["max_tier"].items():
+            n = ("zéro", "une", "deux", "trois", "quatre", "cinq")[most]
+            self.assertEqual(got["ends"][rarity], "%s coutures, %s villes. Elle bat %s fois, puis elle se tait." % (n.capitalize(), n, n))
+
+    def test_an_old_or_broken_game_never_locks_the_page(self):
+        got = self.node(KEPT, places=world(RULES), signs=SIGNS)
+        for name, x in got.items():
+            with self.subTest(name):
+                self.assertTrue(x["ends"])                               # quoi qu'on ait gardé, la partie va jusqu'à la cinquième trempe
+                self.assertEqual(x["bag"], [])
+        same = {"kept": True, "begun": True, "told": 0, "tab": "halles", "trade": "forge", "most": 9, "quiet": True, "mine": 1, "bag": [], "ends": True}
+        for name in ("la même", "sans les champs récents", "objets, recettes et villes disparus"):
+            self.assertEqual(got[name], same, name)
+        self.assertEqual(got["un écran disparu"], {**same, "tab": "trempe", "trade": "alchemy", "most": 8, "quiet": False})
+        self.assertEqual(got["une arme disparue, une autre au sac"], same)
+        for name in ("une arme disparue", "des comptes illisibles", "une liste à la place du sac", "rien", "une autre page", "des trous", "n'importe quoi"):
+            self.assertEqual((got[name]["begun"], got[name]["mine"]), (False, 0), name)
+        self.assertEqual([got[n]["told"] for n in ("une arme disparue", "des comptes illisibles", "une liste à la place du sac", "rien", "une autre page")], [1, 1, 1, 0, 0])      # une panne se note, une page neuve non
+
+    def test_no_scene_ever_holds_the_game_back(self):
+        """Trois écrans, toutes les scènes : aucune mesure impossible, aucun masque oublié, et la page reprend toujours la main."""
+        got = self.node(SCENE, signs=SIGNS, lent=lent(RULES))
+        self.assertEqual(got["bad"], [])
+        self.assertGreater(got["whole"], 10000)
+        for name, took, ok in got["skipped"]:
+            self.assertTrue(ok and took < .1, (name, took))
+        for name, took, ok, told in got["saved"]:
+            self.assertTrue(ok and took < .1 and told == 1, (name, took, told))
+        self.assertEqual(got["still"], [0, True, 0, True, 0])
+        self.assertEqual(got["quiet"], ["city_aumelin", 2, 0])
 
     def test_the_page_holds_together(self):
         page, screen = (JS / "index.html").read_text("utf-8"), (JS / "ecran.js").read_text("utf-8")

@@ -34,7 +34,7 @@ const BOSS_H = 20, ROAD_H = 1, WAKE = 7;                                        
 class Monde {
   constructor(data, places, saved) {
     this.d = data; this.p = places;
-    this.v = saved ? saved.v : { seed: Math.floor(Math.random() * 2 ** 31), n: 0, main: null, boss: {}, dawn: -1, news: [], filled: false };
+    this.v = { seed: Math.floor(Math.random() * 2 ** 31), n: 0, main: null, boss: {}, dawn: -1, news: [], filled: false, ...saved && saved.v };
     const v = this.v, stalls = data.crafts.stalls, lost = data.crafts.lost;
     this.a = new Atelier(data, {
       next: () => unit(v.seed, "geste", v.n++),
@@ -43,6 +43,16 @@ class Monde {
       takes: who => CRAFTERS.some(c => c.id === who),
     }, saved && saved.s);
     this.yieldOf = Object.fromEntries(places.hunts.map(h => [h.id, this._yield(h)]));
+    if (saved) this._mend();
+  }
+  /* Une partie gardée d'avant une mise à jour peut parler de choses qui n'existent plus : elles s'en vont, la partie reste. Des comptes illisibles ou un sac sans arme ne se rattrapent pas. */
+  _mend() {
+    const { a, d } = this, s = a.s, kind = x => Array.isArray(x) ? "liste" : x === null ? "rien" : typeof x;
+    for (const [k, was] of Object.entries(Atelier.fresh())) if (was !== null && kind(s[k]) !== kind(was)) throw Error("partie abîmée : " + k);
+    for (const i of Object.keys(s.bag)) if (!a.item(i)) delete s.bag[i];
+    for (const box of [s.orders, s.mine]) for (const [id, r] of Object.entries(box)) if (!d.cities[r.city] || !(r.recipe ? d.recipes[r.recipe] : a.item(r.item))) delete box[id];
+    if (s.open && !d.recipes[s.open.recipe]) s.open = null;
+    if (this.v.main) { this._keep(); if (!a.count(this.v.main)) throw Error("partie sans arme"); }
   }
   save() { return { k: 1, v: this.v, s: this.a.s }; }
 
@@ -83,7 +93,7 @@ class Monde {
     for (const city of Object.keys(FROM)) for (let k = 0; k < 3; k++) this._post(city, day, k);
     for (const [tier, [who, when]] of Object.entries(FINDERS)) {
       const p = this.d.crafts.lost.records.find(x => x.tier === +tier);
-      if (day >= when && !s.firsts["lost:" + p.id]) { s.firsts["lost:" + p.id] = [who, s.now]; this.say(`${who} a retrouvé « ${p.name} ». Son nom est gravé. On l’enseignera dans trente jours.`); }
+      if (day >= when && !s.firsts["lost:" + p.id]) { s.firsts["lost:" + p.id] = [who, s.now]; this.say(`${who} a retrouvé « ${p.name} ». Son nom est gravé. On l’enseignera dans ${this.d.crafts.lost.teach_after_days} jours.`); }
     }
   }
 
@@ -193,7 +203,7 @@ class Monde {
     }
     const price = Math.ceil(this.worth({ item: id })), fee = this.d.economy.market_listing_fee_gold, maker = r && CRAFTERS.find(c => c.trade === r.profession && c.skill >= r.min_skill);
     if (a.s.gold < price * n + fee) return this.earn(price * n + fee);
-    if (Object.keys(a.s.mine).length >= this.d.crafts.orders.open_max) return { act: ["sleep"], tab: "commandes", text: "Cinq commandes en cours : dors, elles avancent" };
+    if (Object.keys(a.s.mine).length >= this.d.crafts.orders.open_max) return { act: ["sleep"], tab: "commandes", text: `${this.d.crafts.orders.open_max} commandes en cours : dors, elles avancent` };
     return { act: ["seek", id, n, price, maker ? maker.id : null], tab: "commandes", text: maker ? `Commande ${this.name(id, n)} à ${maker.name}, ${price * n} or` : `Passe commande : ${this.name(id, n)}, ${price * n} or` };
   }
   /* Une commande du comptoir que le sac peut livrer tout de suite. */

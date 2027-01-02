@@ -28,6 +28,7 @@ const TEMPERS = [null,
   { draw: "blow", length: 4.5, cues: [[.1, "souffle", { gain: .5, rate: .8 }], [.95, "souffle", { gain: .6, rate: .9 }], [2.05, "enclume1", { gain: 1.25 }]] },
   { draw: "twins", length: 4.9, cues: [[.1, "verre", { gain: .5 }], [1.6, "verre", { gain: .35, rate: 1.5 }], [3.4, "cloche", { gain: .6 }]] },
 ];
+const PLAIN = [[.19, .83, .037], [.41, .59, .064], [.52, .47, .075], [.84, .12, .053]];                  // une pièce sans couture mesurée : du manche à la pointe
 const SEW = 2.1, CYCLE = 8, GAP = .74;                                                                 // coudre, puis battre : autant de fois que de trempes toutes les huit secondes
 
 /* L'humeur de la matière, en mouvement. */
@@ -67,15 +68,24 @@ class Scene {
     let last = 0;
     const turn = ms => {
       requestAnimationFrame(turn);
-      if (!this.seen && !this.act && !this.trip || this.calm && ms - last < 250) return;
+      if (!this.seen && !this.awaited || this.calm && ms - last < 250) return;                          // une scène que la page attend se joue même si l'on a fait défiler l'écran
       const gone = ms - last, dt = Math.min(.05, gone / 1000); last = ms;
       if (!this.calm && gone < 250) { this.pace += (gone - this.pace) * .04; if (this.pace > 30 && this.dpr > 1) { this.fine = Math.max(1, this.dpr * .75); this.pace = 16; this.fit(); } }      // un appareil qui peine dessine moins fin, sans saccade
       this.tick(dt);
     };
     requestAnimationFrame(turn);
   }
+  get awaited() { return Boolean(this.act || this.trip || this.job && this.job.end && this.job.end.done); }
   /* Une image. Si le dessin casse, la scène en cours se termine quand même : la partie ne s'arrête jamais pour un dessin. */
-  tick(dt) { try { this.draw(dt); } catch (e) { console.error(e); this._end(); this.trip = null; } }
+  tick(dt) {
+    try { this.draw(dt); } catch (e) {
+      console.error(e);
+      const trip = this.trip, end = this.job && this.job.end, told = end && end.done;
+      this.fit(); this.trip = null; this._end();                                                       // fit() rend aussi un canevas neuf : ni masque ni voile oubliés
+      if (trip) { this.city = trip.city; trip.done(); }
+      if (told) { end.done = null; told(); }
+    }
+  }
 
   // -- images -------------------------------------------------------------------------
   art(name) { const im = this.pics[name] ||= Object.assign(new Image(), { src: `images/${name}.webp` }); return im.complete && im.naturalWidth ? im : null; }
@@ -101,7 +111,6 @@ class Scene {
   }
   /* Un rayon aux bords doux, de (x, y) vers (x2, y2). */
   beam(x, y, x2, y2, wide, rgb, a) {
-    this.glow(0, 0, 0, rgb, 0);
     const g = this.g, l = Math.hypot(x2 - x, y2 - y); g.save(); g.translate(x, y); g.rotate(Math.atan2(y2 - y, x2 - x)); g.scale(l / 100, wide / 100); g.beginPath(); g.rect(0, -100, 100, 200); g.clip(); this.glow(0, 0, 100, rgb, a); g.restore();
   }
   light(paint) { const g = this.g; g.save(); g.globalCompositeOperation = "lighter"; paint(g); g.restore(); }
@@ -210,7 +219,7 @@ class Scene {
   _hold() { this.g.translate(this.cx, this.cy); this.g.rotate(this.tilt); }
   /* Un point de la couture : u va du manche à la pointe. Dans le repère de l'arme. */
   _at(u) {
-    const id = this.gear.id, path = this.d.seams[id] || this.d.seams.iron_suture, k = this.known[id] ||= path.reduce((a, p, i) => (a.push(i ? a[i - 1] + Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]) : 0), a), []);
+    const id = this.gear.id, path = this.d.seams[id] || PLAIN, k = this.known[id] ||= path.reduce((a, p, i) => (a.push(i ? a[i - 1] + Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1]) : 0), a), []);
     const far = clamp(u) * k.at(-1); let i = 1;
     while (i < k.length - 1 && k[i] < far) i++;
     const a = path[i - 1], b = path[i], f = (far - k[i - 1]) / (k[i] - k[i - 1] || 1), S = this.S, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, tx = (b[0] - a[0]) / l, ty = (b[1] - a[1]) / l;

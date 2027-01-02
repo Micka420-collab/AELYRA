@@ -37,7 +37,7 @@ class Atelier {
     this.stallOf = Object.fromEntries(Object.entries(this.c.stalls.cities).flatMap(([city, v]) => [...v.offers, ...v.requests].map(x => [x.id, city])));
     this.tierOf = Object.fromEntries(this.c.temper.tiers.map(t => [t.city, t]));
     this.derived = new Map();
-    this.s = state || Atelier.fresh();
+    this.s = { ...Atelier.fresh(), ...state };
   }
 
   static fresh() {
