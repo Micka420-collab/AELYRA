@@ -22,7 +22,7 @@ CH = {"noir": (.045, .035, .03), "brun": (.12, .07, .04), "roux": (.34, .13, .05
 # nom : taille, sexe (0 femme, 1 homme), âge, muscle, poids, teint (afrique, asie, europe), peau, tenue
 GENS = {
     "héros": dict(h=1.76, s=.5, a=27, m=.62, p=.42, t=(.25, .3, .45), peau=MAT, haut=(LIN, TOILE, 1.95), jupe=.40, bas=ARDOISE, ceinture=BRUN, cheveux=("courts", CH["brun"]), echarpe=SAUGE),
-    "Vadrille": dict(h=1.69, s=.5, a=25, m=.45, p=.40, t=(.3, .2, .5), peau=HALE, haut=(INDIGO, LAINE, 1.9), jupe=.43, bas=BRUN, ceinture=AMBRE, cheveux=("courts", CH["chatain"]), echarpe=AMBRE, traits={"mouth/mouth-angles-up": .5, "nose/nose-base-up": .5}),
+    "Vadrille": dict(h=1.69, s=.5, a=25, m=.45, p=.40, t=(.3, .2, .5), peau=HALE, haut=(INDIGO, LAINE, 1.9), jupe=.43, bas=BRUN, ceinture=BRUN, cheveux=("courts", CH["chatain"]), echarpe=AMBRE, traits={"mouth/mouth-angles-up": .5, "nose/nose-base-up": .5}),
     "Toumandre": dict(h=2.03, s=.92, a=52, m=.85, p=.62, t=(.55, .1, .35), peau=FONCE, haut=(CREME, TOILE, .95), jupe=.44, bas=NUIT, ceinture=BRUN, cheveux=("courts", CH["gris"]), bras=1.15, traits={"chin/chin-jaw-drop-incr": .3, "head/head-rectangular": .6}),
     "Voltebrise": dict(h=1.68, s=.25, a=31, m=.35, p=.18, t=(.1, .75, .15), peau=CLAIR, haut=(SAUGE, TOILE, .8), jupe=.36, bas=CREME, ceinture=IVOIRE, cheveux=("longs", CH["noir"]), nus=True, bras=1.3),
     "Arpemonde": dict(h=1.80, s=.7, a=61, m=.4, p=.45, t=(.2, .2, .6), peau=MAT, haut=(AMBRE, CUIR, 2.), jupe=.17, fente=16, bas=BRUN, ceinture=BRUN, cheveux=("courts", CH["blanc"]), echarpe=ROUILLE, traits={"nose/nose-hump-incr": .8}),
@@ -30,7 +30,7 @@ GENS = {
     "Seuillan": dict(h=1.78, s=.9, a=41, m=.66, p=.45, t=(.1, .1, .8), peau=MAT, haut=(ARDOISE, LAINE, 2.), jupe=.30, fente=10, bas=NUIT, ceinture=BRUN, cheveux=("courts", CH["brun"]), echarpe=ROUILLE),
     "Tardemain": dict(h=1.74, s=.9, a=47, m=.6, p=.4, t=(.1, .05, .85), peau=HALE, haut=(CREME, TOILE, 1.4), jupe=.46, gilet=BRUN, bas=SAUGE, ceinture=BRUN, cheveux=("bonnet", ROUILLE)),
     "Faufiline": dict(h=1.62, s=.06, a=44, m=.4, p=.62, t=(.6, .1, .3), peau=FONCE, haut=(AMBRE, TOILE, 1.5), jupe=.09, ceinture=IVOIRE, cheveux=("foulard", CREME)),
-    "Versatout": dict(h=1.71, s=.9, a=55, m=.5, p=.93, t=(.2, .1, .7), peau=CLAIR, haut=(ROUILLE, TOILE, 1.2), jupe=.46, bas=ARDOISE, tablier=CREME, ceinture=BRUN, cheveux=("courts", CH["gris"]), bras=.8, traits={"mouth/mouth-angles-up": .7}),
+    "Versatout": dict(h=1.71, s=.9, a=55, m=.5, p=.93, t=(.2, .1, .7), peau=CLAIR, haut=(ROUILLE, TOILE, 1.2), jupe=.46, bas=ARDOISE, tablier=CREME, ceinture=BRUN, cheveux=("courts", CH["gris"]), bras=.72, traits={"mouth/mouth-angles-up": .7}),
     "Renversine": dict(h=1.66, s=.05, a=29, m=.45, p=.5, t=(.05, .1, .85), peau=CLAIR, haut=(SAUGE, TOILE, 1.0), jupe=.12, tablier=CREME, ceinture=CREME, cheveux=("longs", CH["blond"]), bras=.9),
     "Écuelline": dict(h=1.60, s=.04, a=58, m=.55, p=.85, t=(.15, .1, .75), peau=HALE, haut=(ROUILLE, LAINE, 1.05), jupe=.10, tablier=LIN, ceinture=BRUN, cheveux=("foulard", INDIGO), bras=.95),
     "Indélébelle": dict(h=1.58, s=.03, a=73, m=.25, p=.30, t=(.1, .1, .8), peau=CLAIR, haut=(NUIT, LAINE, 2.), jupe=.08, ceinture=ARDOISE, cheveux=("courts", CH["blanc"]), echarpe=CREME),

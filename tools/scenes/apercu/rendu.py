@@ -425,13 +425,20 @@ def nuancer(W, H, IZ, TR, B, T, P, V0, V1, s, N, C, R, M, o, Rc, kx, gx, gy, lam
                 # un pas fait partir le rond du bord, un coup le fait partir du milieu
                 ra = math.sqrt(r0 * r0 + r1 * r1) + 1e-5
                 g = 0.
+                pl = 150. if r2 < .2 else 62.             # une coupe a des rides plus serrées qu'une marmite
                 ag = glob[0]
                 if ag < 2.2:
-                    g += math.sin(ra * 62 - ag * 19) * math.exp(-ag * 1.6) * (ra * 62 < ag * 19 + 1)
+                    g += math.sin(ra * pl - ag * 19) * math.exp(-ag * 1.6) * (ra * pl < ag * 19 + 1)
                 ag = glob[1]
                 if ag < 2.6:
-                    g += .7 * math.sin(ra * 55 + ag * 15) * math.exp(-ag * 1.3)
+                    g += .7 * math.sin(ra * pl * .9 + ag * 15) * math.exp(-ag * 1.3)
                 nx, ny = nx + r0 / ra * g * .38, ny + r1 / ra * g * .38
+                # les lanternes au-dessus s'y reflètent : la pente du rond les attrape
+                f = 1 / math.sqrt(nx * nx + ny * ny + nz * nz)
+                d2 = max((nx * vx + ny * vy + nz * vz) * f, 0.)
+                f = min(max((2 * d2 * nz * f - vz - .34) / .22, 0.), 1.)
+                f = f * f * (3 - 2 * f) * (.05 + .95 * (1 - d2) ** 5) * .75
+                e0, e1, e2 = f, f * .60, f * .26
                 rug, f0 = .06, .05
             elif mat == FEUILLE:
                 f = .5 + 1. * _hache(int(r0 * 50), int(r1 * 50), int(r2 * 50))

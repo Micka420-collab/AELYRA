@@ -149,6 +149,20 @@ class Scene:
         p["bouche"] = max(b, cri * (.82 + .12 * math.sin(t * 9 + g) * (t < self.fin)))
         return p
 
+    def parle(self, p, t, ligne):
+        """La bouche suit la réplique : des syllabes tant que la phrase est à l'écran, un silence entre deux phrases."""
+        for l in self.f["lignes"]:
+            if l["ligne"] != ligne:
+                continue
+            debuts = [a for a, _ in l["phrases"]] + [max(b for _, b in l["phrases"])]
+            for a, b in zip(debuts, debuts[1:]):
+                fin = min(b, a + 3.4) - .35
+                if a + .05 < t < fin:
+                    u = t - a
+                    k = min(1, (u - .05) / .12, (fin - t) / .15)
+                    p["bouche"] = max(p.get("bouche", 0.), k * (.10 + .34 * abs(math.sin(u * 7.3 + .6 * math.sin(u * 3.1))) * (.65 + .35 * math.sin(u * 2.3 + 1))))
+        return p
+
     def pieds(self, p, ecart=0., avance=0., ouvre=9.):
         """Pose les deux pieds au sol sous la personne. avance : le droit devant, le gauche derrière."""
         c = rz(p["cap"])
@@ -273,6 +287,8 @@ def tireur(sc, t, g, voie, s, rang, cote, oreen=True, taille=1., libre=None, dou
                     k = doux((x - a) / (b - a))
                     decal[c] = -.38 * (1 - k)
                     leve[c] = math.sin(math.pi * k)
+    if rang > 2:
+        sc.compte(p, t, g, 5 + rang % 3)
     f = sc.fin
     mou = rampe(t, f + .02, f + .9)
     tient = rampe(t, 33, 36)
@@ -416,6 +432,8 @@ def musicien(sc, t, g, lieu, cap, quoi):
     if quoi != "violon":
         sc.trebuche(p, t, g, .7, mains=False)
         sc.pieds(p, .04, .06)
+        if quoi != "flute":
+            sc.compte(p, t, g, 7)
     u = p["ici"]
     doigte = lambda n, q: .5 + .5 * math.sin(n * q) if n is not None else .3
     if quoi == "violon":
@@ -490,15 +508,16 @@ def seuillan(sc, t, g, lieu, cap):
     for nom, s in (("d", 1), ("g", -1)):
         p[nom] = {"p": u + r @ np.array([.27, s * .09, 1.15]), "doigts": r @ np.array([.25, -s * .9, .1]), "paume": r @ np.array([-.25, 0, .95]), "coude": r @ np.array([-.3, s, -.6])}
         p["main_" + nom] = "paume"
+    sc.parle(p, t, "l04")
     ami = sc.cordes["kwang"].a_(5.7) + HAUT * .55
     droite = u + r @ np.array([.55, 1.3, 1.55])
     non = 7 * math.sin(2 * math.pi * 1.5 * (t - 20.5)) * cloche(t, 20.4, 20.7, 21.4, 21.9)
     p["tete"] = np.array([non, 0, 3 * cloche(t, 20.3, 20.8, 21.8, 22.4)])
     if t > sc.fin:
         # « Pourquoi personne ne bouge ? » : il le demande à la place qu'il garde à sa droite
-        k = cloche(t, 93.2, 93.8, 98.5, 99.5)
+        k = cloche(t, 94.6, 95.2, 100.2, 101.2)
         p["buste"] = p["buste"] + np.array([16 * k, 0, 0])
-    sc.voir(p, t, [(-9, droite), (3, sc.voile(8)), (9, ami), (14, sc.voile(18)), (19.9, ami), (22.6, sc.voile(25)), (31, sc.voile(33)), (37, ami), (46, sc.voile(48)), (56.3, sc.r["cloche_refuge"]), (60, sc.voile(60)), (65.6, ami), (69, sc.voile(60)), (76, ami), (80.2, lieu + OUEST * 1.2), (82.1, sc.voile(82, .2)), (86, lieu + OUEST * 2 + HAUT * .6), (92.6, lieu + OUEST * 6 + HAUT * 1.4), (94.9, droite), (98.8, lieu + r @ np.array([.3, .2, 1.0]))])
+    sc.voir(p, t, [(-9, droite), (3, sc.voile(8)), (9, ami), (14, sc.voile(18)), (19.9, ami), (22.6, sc.voile(25)), (31, sc.voile(33)), (37, ami), (46, sc.voile(48)), (56.3, sc.r["cloche_refuge"]), (60, sc.voile(60)), (65.6, ami), (69, sc.voile(60)), (76, ami), (80.2, lieu + OUEST * 1.2), (82.1, sc.voile(82, .2)), (86, lieu + OUEST * 2 + HAUT * .6), (93.8, lieu + OUEST * 6 + HAUT * 1.4), (96.3, droite), (100.4, lieu + r @ np.array([.3, .2, 1.0]))])
     return p, {"manteau": ("monde", "manteau", np.column_stack([r, u + r @ np.array([.27, 0, 1.17])]))}
 
 
@@ -522,6 +541,7 @@ def versatout(sc, t, g, lieu, cap):
     r = rz(cap)
     sc.trebuche(p, t, g, .6)
     sc.pieds(p, .03)
+    sc.compte(p, t, g, 3)
     k = rampe(t, 55.4, 56.2) * (1 - rampe(t, 58.3, 59))
     pousse = doux((t - 56.5) / .8) * (1 - rampe(t, 58.3, 59))
     piece = lieu + r @ np.array([.62 + .17 * pousse, .13, 1.018])
@@ -531,10 +551,12 @@ def versatout(sc, t, g, lieu, cap):
     p["main_d"] = ("plate", "pointe", k)
     p["g"] = {"p": u + r @ np.array([.40, -.36, 1.045]), "doigts": r @ np.array([.9, .3, 0]), "paume": -HAUT, "coude": r @ np.array([-.3, -1, .1])}
     p["main_g"] = "plate"
-    p["buste"] = p["buste"] + np.array([0, 9, 0])
+    accoude = rampe(t, 54.6, 55.9) * (1 - rampe(t, 58.4, 59.6))
+    p["buste"] = p["buste"] + np.array([0, 9 + 31 * accoude, 0])
+    p["bassin"] = p["bassin"] + r @ np.array([-.17, 0, -.05]) * accoude
     client = lieu + r @ np.array([1.35, -.35, 1.45])
     p["tete"] = np.array([6 * math.sin(2 * math.pi * 1.3 * t) * cloche(t, 57.1, 57.4, 58.2, 58.6), 0, 4 * k])
-    sc.voir(p, t, [(-9, client), (9, sc.voile(14)), (20, client), (32, sc.voile(33)), (40, client), (56.1, piece), (57.0, client), (62, sc.voile(60)), (70, client)])
+    sc.voir(p, t, [(-9, client), (9, sc.voile(14)), (20, client), (32, sc.voile(33)), (40, client), (55.0, piece), (55.9, client), (62, sc.voile(60)), (70, client)])
     return p, {"piece": ("monde", "piece", np.column_stack([r, piece]))}
 
 
@@ -544,6 +566,7 @@ def client(sc, t, g, lieu, cap, i):
     r = rz(cap)
     sc.trebuche(p, t, g, .7, mains=False)
     sc.pieds(p, .02)
+    sc.compte(p, t, g, 4 + i)
     u = p["ici"]
     k = rampe(t, 54 + i * .6, 55 + i * .6) * (1 - .55 * rampe(t, 94 + i * 1.3, 98 + i * 1.3))
     bas = {"p": u + r @ np.array([.10, .24, .82]), "doigts": r @ np.array([.3, 0, -1]), "paume": r @ np.array([0, -1, 0])}
@@ -586,6 +609,7 @@ def bol_tendu(sc, t, g, lieu, cap, i):
     r = rz(cap)
     sc.trebuche(p, t, g, .55, mains=False)
     sc.pieds(p, .02)
+    sc.compte(p, t, g, 5 + i % 3)
     u = p["ici"]
     bas = .30 * rampe(t, 95 + i * 1.1, 99 + i * 1.1)
     c = u + r @ np.array([.43 - .10 * bas, 0, 1.00 - .35 * bas])
@@ -661,6 +685,7 @@ def lampyrelle(sc, t, g, lieu, cap):
     for nom, s in (("d", 1), ("g", -1)):
         p[nom] = {"p": u + r @ np.array([.34, s * .07 + .03, 1.06 + .11 * s]), "pouce": r @ np.array([.1, 0, 1]), "paume": r @ np.array([-.2, -s, .1]), "coude": r @ np.array([-.4, s * .9, -.6])}
         p["main_" + nom] = "corde"
+    sc.parle(p, t, "l09")
     phare, mer = np.array([-175.2, -2.7, 15.]), np.array([-150, 60., -2])
     sc.voir(p, t, [(-9, sc.r["pile"] + [0, 0, .6]), (7, sc.cordes["kwang"].e + HAUT * 1.5), (9, sc.voile(13)), (24, sc.voile(30)), (44, sc.cordes["kwang"].e + HAUT * 1.5), (56.4, sc.r["cloche_refuge"]), (64, sc.voile(60)), (80.3, lieu + OUEST), (82, sc.voile(82)), (88, phare), (96, sc.voile(96)), (107, u + r @ np.array([.34, 0, 1.0])), (110.7, phare), (113.3, mer)])
     return p, {"corde": ("monde", "corde_morte", np.column_stack([r, u + r @ np.array([.36, .03, 1.06])]))}
@@ -690,6 +715,7 @@ def guide(sc, t, g, voie, s, cote, taille):
         p["tete"] = np.array([0, -8 * k, 5 * k])
     if t <= f:
         return p, objets
+    sc.parle(p, t, {"kwang": "l06", "yin": "l07", "voyageur": "l08"}[voie])
     if voie == "kwang":                # il s'agenouille, la main à plat sur les planches : il écoute dessous
         k = rampe(t, f + 2.6, f + 5.0)
         if k > 0:
@@ -708,7 +734,7 @@ def guide(sc, t, g, voie, s, cote, taille):
             p["main_d"] = ("corde", "plate", k)
             p["g"] = fondre(p["g"], {"p": m + d * .27 + r[:, 1] * -.13 + HAUT * .53 * taille, "doigts": d + HAUT * -.35, "paume": -HAUT - d * .2, "coude": r @ np.array([-.2, -1, 0])}, k)
             p["main_g"] = ("corde", "paume", k)
-            sc.voir(p, t, [(f + .15, co.a_(s + 2)), (f + 2.4, m + d * .6), (f + 9, sol + d * .1), (f + 25.2, sol + d * .2), (f + 27.4, m + d * 4 + HAUT * 1.2), (f + 28.9, sol)])
+            sc.voir(p, t, [(f + .15, co.a_(s + 2)), (f + 2.4, m + d * .6), (f + 9, sol + d * .1), (f + 25.2, sol + d * .2), (f + 27.4, m + d * 4 + HAUT * 1.2), (f + 30.4, sol)])
     elif voie == "yin":                # ses rubans ne montrent plus rien
         k = rampe(t, f + 3, f + 4.6)
         p["g" if cote > 0 else "d"] = fondre(p["g" if cote > 0 else "d"], {"p": u + r @ np.array([.34, -.12 * cote, 1.22]), "doigts": r @ np.array([.5, 0, .8]), "paume": r @ np.array([-.8, 0, .4]), "coude": r @ np.array([-.3, -cote, -.6])}, k)
@@ -902,6 +928,7 @@ def vadrille(sc, t, g, s, cote):
     visage = h + HAUT * 1.55
     sc.voir(p, t, [(0, visage), (48.3, paume_h), (51.2, visage), (52.5, bar), (55.3, sc.voile(56, .6)), (61, visage), (63, sc.voile(60, .7)), (71.8, visage), (73.6, sc.voile(60, .5))])
     p["sourire"] = .7
+    sc.parle(p, t, "l10")
     o = {"papier": ("g", "papier")}
     if 47.8 < t <= 49.6:
         o["graine"] = ("d", "lanterne_graine")
@@ -942,9 +969,9 @@ def distribution(sc):
         role(f"client {i + 1}", f"foule {(3 * i + 1) % 12}", client, next(graine), c + [x, y, 0], lacet(np.array([1.3, -y * .8, 0])), i)
     m = r["marmite"]
     role("Écuelline", "Écuelline", ecuelline, next(graine), m + [-.49, .30, 0], lacet(np.array([.60, -.36, 0])))
-    for i, az in enumerate((-150, -100, -48, 5, 52, 96)):
+    for i, az in enumerate((-152, -104, -42, 25, 50, 98)):      # vue du héros, Écuelline est cachée par deux dos : sa place se vide sans qu'on le voie
         d = np.array([math.cos(math.radians(az)), math.sin(math.radians(az)), 0])
-        role(f"bol {i + 1}", f"foule {(5 * i + 3) % 12}", bol_tendu, next(graine), m + d * 1.02, az + 180, i)
+        role(f"bol {i + 1}", f"foule {(3, 8, 1, 0, 11, 4)[i]}", bol_tendu, next(graine), m + d * 1.02, az + 180, i)
     q = r["registre"]
     role("Perluise", "Perluise", perluise, next(graine), q + [-.22, -.52, 0], 90)
     role("Indélébelle", "Indélébelle", indelebelle, next(graine), q + [.42, -.62, 0], 112)

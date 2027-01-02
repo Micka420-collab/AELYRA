@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "id": "arrivee_sons",
+  "scene": "arrivee_voile",
+  "duree": 122.0,
+  "graine": 813,
+  "sans_annonce": 1.5,
+  "lire": "Chaque geste qui sonne, sans la musique ni les voix. « quand » et « rythme » sont en secondes depuis l'instant zéro ; un pas d'Oréa tombe toutes les 8 s. « niveau » : les 100 ms les plus fortes, à un mètre. Une volée répartit « nombre » sons dans « dans » secondes.",
+  "regles": [
+    "Rien n'annonce le treizième coup : aucun bruit ne se retire ni n'arrive avant 80 s.",
+    "Après 80 s, tout s'éteint parce que le sol ne bouge plus : lanternes, verres, amarre, eau. De 86 à 88 s et de 88,6 à 92 s, on n'entend que l'air.",
+    "À 88 s, un enfant saute le pas qui manque. C'est le seul bruit du quai, et personne ne lui répond.",
+    "Les verres et la vaisselle tremblent sourdement à chaque pas ; jamais de tintement clair."
+  ],
+  "musique": {"coups": [[0, 0], [82.5, 0], [86.5, -26], [122, -40]]},
+  "silences": [[86.2, 87.9, []], [89.2, 91.5, []]],
+  "pistes": {
+    "eau":       {"lieu": "sous le ponton", "attenuation": "ATT_Lieu", "quai": null},
+    "foule":     {"lieu": "autour du héros", "attenuation": "stéréo", "quai": -20, "voir": "la foule sans paroles attend un enregistrement de fête"},
+    "cordages":  {"lieu": "les trois files", "attenuation": "ATT_Lieu", "quai": -16},
+    "toile":     {"lieu": "la voile", "attenuation": "ATT_Horizon", "quai": -14},
+    "vaisselle": {"lieu": "comptoir et tables", "attenuation": "ATT_Proche", "quai": -20},
+    "lanternes": {"lieu": "au-dessus du quai", "attenuation": "ATT_Lieu", "quai": -18},
+    "amarre":    {"lieu": "le Passe-Houle", "attenuation": "ATT_Lieu", "quai": -18},
+    "planches":  {"lieu": "sous les pieds", "attenuation": "ATT_Lieu", "quai": -12},
+    "mains":     {"lieu": "ce que la caméra regarde", "attenuation": "ATT_Proche", "quai": -24}
+  },
+  "fonds": [
+    {"piste": "eau", "son": "port/S_Astra_Ressac_Ponton", "niveau": [[0, -42], [31.9, -42], [32.1, -60], [47.9, -60], [48.1, -41], [80, -41], [81, -43], [84, -58], [87, -78], [122, -90]]},
+    {"piste": "eau", "son": "port/S_Astra_Ressac_Quai", "debut": 11, "niveau": [[0, -90], [31.9, -90], [32.05, -37], [47.9, -37], [48.1, -90], [122, -90]], "pourquoi": "la caméra est sur l'eau : on entend la mer de près. Le même cadre revient à 115 s, et la mer se tait."},
+    {"piste": "foule", "son": "ambiances/foule_marche_01", "vitesse": 0.94, "grave": 3200, "aigu": 130, "niveau": [[0, -39], [8, -37], [24, -35], [31.9, -34], [32.1, -50], [47.9, -50], [48.1, -37], [56, -37], [66, -36], [74, -33], [78, -30], [79.9, -27], [80.15, -31], [80.9, -48], [81.7, -66], [82.5, -90], [122, -90]]},
+    {"piste": "foule", "son": "ambiances/foule_taverne", "vitesse": 0.9, "debut": 23, "grave": 2600, "aigu": 160, "niveau": [[0, -44], [24, -40], [31.9, -39], [32.1, -56], [47.9, -56], [48.1, -41], [66, -40], [76, -35], [79.9, -30], [80.1, -35], [80.8, -52], [81.6, -90], [122, -90]]},
+    {"piste": "toile", "son": "port/S_Astra_Greement", "niveau": [[0, -52], [8, -47], [13, -45], [29, -42], [31.9, -40], [32.1, -50], [47.9, -50], [48.2, -41], [80, -41], [80.6, -44], [83, -60], [86, -90], [122, -90]]},
+    {"piste": "lanternes", "son": "ambiances/feu_camp", "debut": 31, "niveau": [[0, -90], [109.9, -90], [110.3, -44], [114.6, -44], [115, -90], [122, -90]], "pourquoi": "Lampyrelle est la gardienne du feu : près d'elle, lui seul vit encore"}
+  ],
+  "gestes": [
+    {"piste": "mains", "son": "forge/soufflet_souffle", "quand": [0.05], "niveau": -42, "vitesse": 0.8, "grave": 900, "lieu": "corde@1.86", "voit": "trois mains se ferment sur la corde"},
+    {"piste": "mains", "son": "interface/cuir_pris", "quand": [0.35, 1.3, 2.35], "niveau": -36, "vitesse": 0.82, "lieu": "corde@1.86"},
+    {"piste": "mains", "son": "craquements/tension", "quand": [1.05, 3.2, 5.9], "niveau": -33, "vitesse": [0.8, 0.95], "lieu": "corde@1.86"},
+
+    {"piste": "cordages", "son": "craquements/tension", "rythme": [8.08, 12.2, 1.0], "niveau": -26, "vitesse": [0.72, 0.88], "flou": 0.06, "lieu": "bout_kwang", "voit": "les trois files tirent, un coup par seconde"},
+    {"piste": "cordages", "son": "port/S_Astra_Bois_Corde", "rythme": [8.28, 12.3, 1.0], "niveau": -30, "vitesse": [0.8, 1.0], "flou": 0.12, "lieu": "poulie_voyageur"},
+    {"piste": "cordages", "son": "effets/cuir_tord", "rythme": [8.5, 12.6, 1.0], "niveau": -32, "vitesse": [0.7, 0.9], "flou": 0.1, "lieu": "poulie_kwang"},
+    {"piste": "cordages", "son": "craquements/tension", "rythme": [16.08, 20.2, 1.0], "niveau": -25, "vitesse": [0.72, 0.88], "flou": 0.06, "lieu": "bout_kwang"},
+    {"piste": "cordages", "son": "port/S_Astra_Bois_Corde", "rythme": [16.28, 20.3, 1.0], "niveau": -29, "vitesse": [0.8, 1.0], "flou": 0.12, "lieu": "poulie_voyageur"},
+    {"piste": "cordages", "son": "effets/cuir_tord", "rythme": [16.5, 20.6, 1.0], "niveau": -31, "vitesse": [0.7, 0.9], "flou": 0.1, "lieu": "poulie_kwang"},
+    {"piste": "cordages", "son": "craquements/tension", "rythme": [24.08, 28.2, 1.0], "niveau": -24, "vitesse": [0.68, 0.84], "flou": 0.06, "lieu": "bout_kwang"},
+    {"piste": "cordages", "son": "port/S_Astra_Bois_Corde", "rythme": [24.28, 28.3, 1.0], "niveau": -28, "vitesse": [0.8, 1.0], "flou": 0.12, "lieu": "poulie_voyageur"},
+    {"piste": "cordages", "son": "craquements/craquement_charpente", "quand": [8.6, 16.4, 24.3, 29.2, 32.5], "niveau": -28, "vitesse": 0.75, "lieu": "mat", "voit": "le mât prend la charge"},
+    {"piste": "cordages", "son": "port/S_Astra_Bois_Corde", "quand": [48.5, 56.4, 64.5, 72.4], "niveau": -32, "vitesse": 0.85, "lieu": "bout_kwang", "voit": "à chaque pas la corde tire sur les mains"},
+
+    {"piste": "toile", "son": "interface/tissu", "quand": [8.3, 16.2, 24.2], "nombre": 14, "dans": 4.8, "niveau": -22, "vitesse": [0.5, 0.75], "lieu": "voile", "autour": 5, "voit": "la toile se déplie"},
+    {"piste": "toile", "son": "effets/cape", "quand": [10.2, 11.9, 17.6, 19.3, 20.9, 25.1, 26.4, 27.9, 29.3, 30.4], "niveau": -18, "vitesse": [0.42, 0.6], "jeu": 4, "lieu": "voile", "autour": 6},
+    {"piste": "toile", "son": "effets/cape", "quand": [32.0], "nombre": 5, "dans": 0.5, "loi": "debut", "niveau": -9, "vitesse": [0.28, 0.42], "lieu": "voile", "autour": 3, "voit": "l'écoute se borde, la voile claque et s'ouvre"},
+    {"piste": "toile", "son": "interface/etoffe_claque", "quand": [32.05, 32.22], "niveau": -10, "vitesse": 0.35, "lieu": "voile"},
+    {"piste": "toile", "son": "effets/cape", "quand": [48.1], "nombre": 3, "dans": 0.5, "niveau": -14, "vitesse": [0.22, 0.3], "lieu": "voile"},
+    {"piste": "toile", "son": "interface/tissu", "quand": [56.5, 64.6, 72.5], "nombre": 4, "dans": 1.6, "niveau": -26, "vitesse": [0.45, 0.6], "lieu": "voile", "autour": 5},
+
+    {"piste": "vaisselle", "son": "interface/bois_pose", "rythme": [0.07, 72.07, 8.0], "nombre": 11, "dans": 0.62, "loi": "debut", "niveau": -37, "pente": -9, "vitesse": [1.5, 2.1], "grave": 4200, "aigu": 240, "garde": 0.05, "tombe": 0.06, "lieu": "comptoir", "autour": 3.5, "voit": "les verres et les bols tremblent au pas d'Oréa"},
+    {"piste": "vaisselle", "son": "interface/des", "rythme": [0.10, 72.10, 8.0], "niveau": -43, "vitesse": 0.8, "grave": 2600, "garde": 0.3, "tombe": 0.3, "lieu": "marmite"},
+    {"piste": "vaisselle", "son": "interface/bois_pose", "rythme": [56.05, 78.05, 2.0], "nombre": 6, "dans": 0.3, "loi": "debut", "niveau": -38, "pente": -8, "vitesse": [1.5, 2.0], "grave": 4000, "aigu": 240, "garde": 0.05, "tombe": 0.06, "lieu": "comptoir", "autour": 3},
+
+    {"piste": "lanternes", "son": "port/S_Astra_Lanterne", "rythme": [0.35, 72.35, 8.0], "nombre": 7, "dans": 3.0, "loi": "debut", "niveau": -38, "pente": -6, "vitesse": [0.72, 1.0], "grave": 5200, "lieu": "musiciens", "autour": 9, "voit": "le pas balance les lanternes"},
+    {"piste": "lanternes", "son": "port/S_Astra_Lanterne", "quand": [80.4], "nombre": 15, "dans": 5.6, "loi": "debut", "niveau": -32, "pente": -14, "vitesse": [0.66, 0.95], "grave": 5000, "lieu": "musiciens", "autour": 9, "voit": "elles se balancent de moins en moins"},
+
+    {"piste": "amarre", "son": "port/S_Astra_Amarre", "rythme": [1.1, 41.1, 8.0], "niveau": -33, "lieu": "lisse"},
+    {"piste": "amarre", "son": "port/S_Astra_Amarre", "quand": [49.0, 57.0, 64.15, 73.0], "niveau": -31, "lieu": "lisse"},
+    {"piste": "amarre", "son": "port/S_Astra_Amarre", "quand": [81.1], "prise": 3, "niveau": -33, "vitesse": 0.8, "lieu": "lisse", "voit": "la coque touche le quai une dernière fois"},
+
+    {"piste": "planches", "son": "port/S_Astra_Pas_Bois", "rythme": [0.9, 55, 2.3], "nombre": 3, "dans": 2.2, "niveau": -36, "vitesse": [0.85, 1.1], "lieu": "musiciens", "autour": 8, "voit": "la foule va et vient"},
+    {"piste": "planches", "son": "port/S_Astra_Pas_Bois", "quand": [24.0, 32.0, 40.0, 48.0, 56.0, 64.0, 72.0], "nombre": 18, "dans": 0.12, "niveau": -29, "vitesse": [0.7, 0.95], "lieu": "musiciens", "autour": 7, "voit": "le quai frappe du pied avec le Titan"},
+    {"piste": "planches", "son": "port/S_Astra_Reception_Bois", "quand": [32.02, 40.02], "nombre": 2, "dans": 0.06, "niveau": -24, "vitesse": [1.15, 1.3], "lieu": "enfant 1.ball_r"},
+    {"piste": "planches", "son": "port/S_Astra_Reception_Bois", "quand": [70.0], "nombre": 8, "dans": 0.07, "niveau": -15, "vitesse": [1.05, 1.35], "lieu": "enfant 1.ball_r", "autour": 0.8, "voit": "huit pieds d'enfants ensemble"},
+    {"piste": "planches", "son": "port/S_Astra_Pas_Bois", "quand": [80.08], "nombre": 46, "dans": 0.75, "loi": "debut", "niveau": -19, "pente": -8, "vitesse": [0.75, 1.1], "lieu": "musiciens", "autour": 7, "voit": "tout le monde trébuche dans le même sens"},
+    {"piste": "planches", "son": "port/S_Astra_Reception_Bois", "quand": [80.12], "nombre": 5, "dans": 0.4, "niveau": -20, "vitesse": [0.75, 0.95], "lieu": "musiciens", "autour": 5},
+    {"piste": "planches", "son": "craquements/craquement_plancher", "quand": [80.3], "nombre": 9, "dans": 1.6, "loi": "debut", "niveau": -28, "pente": -8, "vitesse": [0.7, 1.0], "lieu": "musiciens", "autour": 7},
+    {"piste": "planches", "son": "port/S_Astra_Reception_Bois", "quand": [88.0], "prise": 2, "niveau": -13, "vitesse": 1.25, "lieu": "enfant 1.ball_r", "voit": "l'enfant saute le pas qui manque"},
+    {"piste": "planches", "son": "port/S_Astra_Pas_Bois", "quand": [88.07], "niveau": -22, "vitesse": 1.3, "lieu": "enfant 1.ball_r"},
+
+    {"piste": "foule", "son": "scenes/souffle_inspire", "quand": [80.16], "nombre": 22, "dans": 0.5, "loi": "debut", "niveau": -33, "vitesse": [0.8, 1.35], "garde": 0.7, "tombe": 0.3, "lieu": "musiciens", "autour": 6, "voit": "tout le quai retient son souffle"},
+
+    {"piste": "toile", "son": "effets/cape", "quand": [80.35], "nombre": 6, "dans": 1.5, "loi": "debut", "niveau": -15, "pente": -6, "vitesse": [0.25, 0.4], "lieu": "voile", "autour": 5, "voit": "la voile se vide et retombe"},
+    {"piste": "toile", "son": "interface/tissu", "quand": [80.5], "nombre": 34, "dans": 4.6, "loi": "debut", "niveau": -20, "pente": -16, "vitesse": [0.4, 0.6], "lieu": "voile", "autour": 6},
+    {"piste": "cordages", "son": "port/S_Astra_Bois_Corde", "quand": [80.45, 81.3, 82.6], "niveau": -29, "vitesse": 0.75, "lieu": "bout_kwang", "voit": "les cordes molles pendent dans les mains"},
+
+    {"piste": "planches", "son": "craquements/craquement_plancher", "quand": [50.2, 52.7, 53.3], "niveau": -30, "vitesse": [0.85, 1.0], "lieu": "rambarde_haut", "voit": "Vadrille grimpe sur la rambarde"},
+    {"piste": "mains", "son": "interface/papier", "quand": [49.4, 51.3], "niveau": -36, "lieu": "rambarde_haut", "voit": "le papier du beignet dans la main"},
+    {"piste": "mains", "son": "interface/cuir_pris", "quand": [52.55], "niveau": -34, "vitesse": 0.8, "lieu": "rambarde_haut", "voit": "quatre doigts se ferment sur la manche"},
+
+    {"piste": "mains", "son": "interface/pieces_etouffees", "quand": [56.55], "niveau": -32, "vitesse": 0.8, "garde": 0.18, "tombe": 0.1, "lieu": "comptoir", "voit": "Versatout repousse la pièce"},
+    {"piste": "mains", "son": "interface/plume", "quand": [62.05, 62.55], "niveau": -32, "lieu": "registre", "voit": "Indélébelle finit sa ligne"},
+    {"piste": "mains", "son": "scenes/souffle_expire", "quand": [63.05], "niveau": -36, "vitesse": 1.15, "garde": 0.4, "tombe": 0.3, "aigu": 300, "lieu": "registre", "voit": "elle souffle sur l'encre"},
+    {"piste": "mains", "son": "ambiances/eau_ruisseau", "quand": [60.35, 61.35], "niveau": -33, "vitesse": 0.8, "debut": 12, "garde": 0.35, "monte": 0.08, "tombe": 0.35, "lieu": "marmite", "voit": "la louche remonte et sert"},
+    {"piste": "mains", "son": "interface/bois_pose", "quand": [60.9], "niveau": -33, "vitesse": 0.8, "grave": 2500, "lieu": "marmite"},
+    {"piste": "mains", "son": "interface/bois_pose", "quand": [65.3], "niveau": -32, "vitesse": 1.2, "grave": 3000, "lieu": "lisse", "voit": "une tasse reposée sur la lisse"},
+    {"piste": "mains", "son": "interface/tissu", "quand": [66.6, 67.4], "niveau": -34, "vitesse": 0.8, "lieu": "seuillan", "voit": "le manteau serré dans les bras"},
+
+    {"piste": "mains", "son": "interface/tissu", "quand": [94.0, 95.3], "niveau": -36, "vitesse": 0.85, "lieu": "seuillan", "voit": "Seuillan se tourne vers la place vide"},
+    {"piste": "mains", "son": "interface/tissu", "quand": [99.3, 101.1], "niveau": -35, "vitesse": 0.9, "lieu": "héros.hand_l", "voit": "la manche se défroisse"},
+    {"piste": "mains", "son": "port/S_Astra_Lanterne", "quand": [101.9], "prise": 2, "niveau": -33, "vitesse": 0.85, "grave": 4000, "lieu": "héros.hand_r", "voit": "l'anse de la lanterne de Perluise"},
+    {"piste": "mains", "son": "interface/papier", "quand": [103.5], "niveau": -36, "vitesse": 0.6, "grave": 2600, "garde": 0.9, "tombe": 0.5, "lieu": "héros.hand_l", "voit": "la lanterne-graine se referme"},
+    {"piste": "mains", "son": "scenes/souffle_expire", "quand": [104.35], "niveau": -40, "vitesse": 0.8, "grave": 1600, "garde": 0.5, "tombe": 0.4, "lieu": "héros.hand_l", "voit": "et s'éteint"},
+    {"piste": "planches", "son": "craquements/craquement_plancher", "quand": [106.4], "prise": 4, "niveau": -34, "vitesse": 0.75, "lieu": "guide.hand_r", "voit": "la paume appuie sur les planches, rien ne répond"}
+  ]
+}

@@ -27,13 +27,17 @@ def _pentes(t, v):
     return m
 
 
-def lire(cles, t):
-    """Interpolation d'Hermite sans dépassement. cles : [[instant, valeurs…], …]."""
+def lire(cles, t, net=None):
+    """Interpolation d'Hermite sans dépassement. cles : [[instant, valeurs…], …]. À « net », la caméra s'arrête d'un coup : elle arrive lancée, et repart de zéro."""
     k = np.array(cles, float)
+    if net is not None:
+        k = k[k[:, 0] <= net + 1e-9] if t < net else k[k[:, 0] >= net - 1e-9]
     x, v = k[:, 0], k[:, 1:]
     if len(x) == 1:
         return v[0]
     m = _pentes(x, v)
+    if net is not None and t < net:
+        m[-1] = (v[-1] - v[-2]) / (x[-1] - x[-2])
     i = int(np.clip(np.searchsorted(x, t, "right") - 1, 0, len(x) - 2))
     h = x[i + 1] - x[i]
     s = float(np.clip((t - x[i]) / h, 0, 1))
@@ -78,7 +82,7 @@ class Cadreur:
         sc, p = self.sc, plan or self.plan(t)
         quand = p.get("pose", (p["de"] + p["a"]) / 2)
         m, axes = self.ancre(p["repere"], quand)
-        q = lire(p["camera"], t)
+        q = lire(p["camera"], t, p.get("arret_net"))
         if p.get("tour"):
             ang, dist, haut, devant, droite, h, champ = q
             av, dr = np.array([-1., 0, 0]), np.array([0, -1., 0])       # le héros regarde l'ouest
@@ -88,7 +92,10 @@ class Cadreur:
         else:
             m2, axes2 = self.ancre(p["vers"], quand) if "vers" in p else (m, axes)
             oeil, vise, champ = m + axes @ q[:3], m2 + axes2 @ q[3:6], q[6]
-        if p.get("tient_a") != "mer":    # à l'épaule : un souffle, et le pas d'Oréa avalé un peu tard
+        if p.get("tient_a") == "mer":    # posée sur l'eau : c'est la ville qui monte et descend
+            b = HAUT * float(sc.m.hauteur(t))
+            oeil, vise = oeil - b, vise - b
+        else:                            # à l'épaule : un souffle, et le pas d'Oréa avalé un peu tard
             f = sc.fin
             vie = 1. if t < f else max(0., 1 - (t - f) / .8) + .25 * min(1, max(0, (t - f - 9) / 6))
             loin = np.linalg.norm(vise - oeil)

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "source": "Copie pour l'aperçu. Le texte qui fait foi est celui de l'histoire : q_veil_orea, étape halt (docs/narration, design/data/quest_scripts).",
+  "textes": {
+    "l01": {"phrases": ["La voile monte. Trois cents lanternes, et sous les pieds, le pas lent que plus personne n'entend."]},
+    "l10": {"nom": "Vadrille", "phrases": ["Tiens-moi ça.", "Deux secondes."]},
+    "l02": {"phrases": ["Une cloche sonne.", "Douze coups pour la marée haute.", "Puis un treizième."]},
+    "l03": {"phrases": ["Le sol cesse de bouger.", "Les verres se taisent sur les tables.", "Oréa vient de s'arrêter."]},
+    "l04": {"nom": "Seuillan", "phrases": ["Personne ne bouge.", "Personne ne…", "Pourquoi personne ne bouge ?"]},
+    "l05": {"phrases": ["Tu as une lanterne dans chaque main.", "Tu ne sais plus pour qui était la deuxième."]},
+    "l06": {"nom": "Toumandre", "phrases": ["On m'a décrit ce silence le jour de mon serment. Comme une chose impossible."]},
+    "l07": {"nom": "Voltebrise", "phrases": ["Tais-toi. Écoute. … En dessous. Quelqu'un appelle."]},
+    "l08": {"nom": "Arpemonde", "phrases": ["Il n'y a rien, par là. Ma famille a toujours beaucoup insisté là-dessus."]},
+    "l09": {"nom": "Lampyrelle", "phrases": ["Huit cents ans. Il n'a pas manqué un seul pas en huit cents ans."]}
+  },
+  "titre": "La Nuit immobile",
+  "titre_a": [116.8, 121.4],
+  "generique": [
+    "AELYRA, l'arrivée à Oréa",
+    "Aperçu de mise en scène, calculé hors d'Unreal. Les corps, le décor et la lumière sont d'essai.",
+    "",
+    "Voix chantées : VocalSet, Wilkins, Seetharaman, Wahl et Pardo, CC BY 4.0, son transformé.",
+    "Orchestre : MuseScore General et Fluid (R3), Collins, Wen, Cowgill et contributeurs, MIT.",
+    "Corps d'essai : MakeHuman et MPFB2, CC0. Matières : Poly Haven, CC0.",
+    "Lettres : Alegreya et Caveat, licence OFL.",
+    "Instruments et bruits : enregistrements du domaine public ou CC0."
+  ]
+}
