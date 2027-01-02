@@ -86,6 +86,12 @@ void rank_me(GuildState& g, const std::string& rank) {
     for (auto& m : g.members) if (m.id == "c:Nérissane") m.rank = rank; else if (rank == "founder" && m.rank == "founder") m.rank = "officer";
 }
 
+// Ce qu'un officier sort du trésor par jour : la règle de l'essai, pas un nombre recopié ici.
+long long officer_gold(const Case& c) {
+    for (auto& r : c.data["regles"]["rangs"].items) if (r["id"].str() == "officer") return static_cast<long long>(r["par_jour"].num());
+    return 0;
+}
+
 // Ce que l'écran dit des nouvelles règles, avant tout refus : quand un rang signe, qui signe, et ce qui retient l'or.
 void treasury_rules(Bench& b, const GuildState& real) {
     Guild& v = b.v;
@@ -94,11 +100,12 @@ void treasury_rules(Bench& b, const GuildState& real) {
     auto show = [&](const GuildState& g, const std::string& when) { v.guild(g); v.show(Guild::Treasury); b.settle(when); };
     auto note = [&](const std::string& w, const std::string& want, const std::string& when) { check(text(v, w + "_Note") == spaced(want), when + " : « " + text(v, w + "_Note") + " »"); };
     v.clock(morning);
+    const std::string cap = number(officer_gold(b.c));
 
     GuildState g = real;
     at(g, "c:Nérissane").signs = morning + day - 600;
     show(g, "rang neuf");
-    note("Caisse_01", "Jusqu’à 300\u00A0or", "un rang neuf retire sa limite du jour");
+    note("Caisse_01", "Jusqu’à " + cap + "\u00A0or", "un rang neuf retire sa limite du jour");
     note("Caisse_02", "Ton rang signera demain vers 9\u00A0h", "un rang neuf ne demande pas");
     v.mouse(Mouse::Click, "Caisse_02"); b.refused("Ton rang est trop récent pour une telle somme. Tu pourras demander et signer demain vers 9\u00A0h.", "demander avec un rang neuf");
     v.clock(morning + day - 601); check(text(v, "Caisse_02_Note").find("aujourd’hui") != std::string::npos, "le jour venu : " + text(v, "Caisse_02_Note"));
@@ -141,7 +148,7 @@ void treasury_rules(Bench& b, const GuildState& real) {
     g.opens = morning + 5 * hour; show(g, "verrou qui s'ouvre");
     v.mouse(Mouse::Click, "Caisse_01"); b.refused(spaced("Ton compte est verrouillé : il s’ouvre aujourd’hui vers 14\u00A0h."), "verrou qui s'ouvre");
     note("Banque_00", "Verrou ouvert aujourd’hui vers 14\u00A0h", "quand il s'ouvre");
-    v.clock(morning + 5 * hour); note("Caisse_01", "Jusqu’à 300\u00A0or sans signature", "le verrou s'ouvre à l'heure"); v.clock(morning);
+    v.clock(morning + 5 * hour); note("Caisse_01", "Jusqu’à " + cap + "\u00A0or sans signature", "le verrou s'ouvre à l'heure"); v.clock(morning);
 
     g = real; g.coming = 1280; show(g, "vente en route"); check(text(v, "Tresor_Route") == "1\u202F280\u00A0or en chemin", "l'or en chemin se voit");
     v.guild(real); b.settle("rien en route"); check(text(v, "Tresor_Route").empty(), "rien en route");
@@ -347,13 +354,15 @@ void guild(const Case& c) {
     v.mouse(Mouse::Click, "Nommer_00"); check(v.editing() == "Nom" && v.requests().empty(), "sans nom, le bouton ouvre le champ");
     b.walk("Partir", 0); v.act(Act::Accept); b.asked({"Quitter " + real.name}, "quitter"); check(v.dialog().danger, "quitter part de Annuler"); b.yes(); b.sent("guild.leave", {}, "quitter");
 
+    const long long most = officer_gold(c);
+    const std::string cap = number(most);
     GuildState g = real;
     rank_me(g, "founder"); v.guild(g); v.show(Guild::Members); b.settle("fondateur");
-    for (auto& [who, can] : std::vector<std::pair<std::string, std::string>>{{"c:Halcyon", "Peut retirer 300\u00A0or par jour et tout faire, sauf changer les rangs."}, {"c:Taro", "Peut décorer, soigner les animaux, déposer et entrer dans les domaines."}})
+    for (auto& [who, can] : std::vector<std::pair<std::string, std::string>>{{"c:Halcyon", "Peut retirer " + cap + "\u00A0or par jour et tout faire, sauf changer les rangs."}, {"c:Taro", "Peut décorer, soigner les animaux, déposer et entrer dans les domaines."}})
         check(v.show_person(who) && text(v, "Carte_Texte") == can, who + " : « " + text(v, "Carte_Texte") + " »");
     v.show(Guild::Members); b.walk("Ligne", 0); check(text(v, "Carte_Texte") == "Tu peux tout faire et retirer l’or sans limite.", "mes droits : « " + text(v, "Carte_Texte") + " »");
     struct Step { std::string who; int button; Args words, args; };
-    for (auto& s : std::vector<Step>{{"c:Taro", 0, {"Taro passe Officier", "exclure", "300\u00A0or par jour"}, {"guild.promote", "c:Taro", "officer"}}, {"c:Taro", 1, {"Taro redescend Recrue"}, {"guild.promote", "c:Taro", "recruit"}},
+    for (auto& s : std::vector<Step>{{"c:Taro", 0, {"Taro passe Officier", "exclure", cap + "\u00A0or par jour"}, {"guild.promote", "c:Taro", "officer"}}, {"c:Taro", 1, {"Taro redescend Recrue"}, {"guild.promote", "c:Taro", "recruit"}},
                                      {"c:Bastorin", 0, {"Bastorin passe Membre"}, {"guild.promote", "c:Bastorin", "member"}}, {"c:Halcyon", 1, {"Halcyon redescend Membre"}, {"guild.promote", "c:Halcyon", "member"}},
                                      {"c:Halcyon", 2, {"Exclure Halcyon"}, {"guild.kick", "c:Halcyon"}}, {"c:Taro", 3, {"Transmettre la guilde à Taro", "tu passeras Officier", "Tu ne pourras pas revenir en arrière sans son accord"}, {"guild.promote", "c:Taro", "founder"}}}) {
         v.show_person(s.who); v.act(Act::Accept);
@@ -381,14 +390,14 @@ void guild(const Case& c) {
     v.act(Act::Accept); b.asked({"appartient à la guilde", "Il te restera " + number(gold - 1) + "\u00A0or"}, "déposer");
     v.type("Dialogue_Nombre", "250"); b.asked({"Il te restera " + number(gold - 250) + "\u00A0or"}, "déposer 250"); v.act(Act::Accept); b.sent("guild.deposit_gold", {"250"}, "déposer 250");
     v.act(Act::Accept); v.type("Dialogue_Nombre", "99999999"); v.act(Act::Accept); b.sent("guild.deposit_gold", {std::to_string(gold)}, "déposer au plus sa bourse");
-    v.act(Act::Down); v.act(Act::Accept); b.asked({"300\u00A0or", number(real.gold - 300)}, "retirer"); v.act(Act::Accept); b.sent("guild.withdraw", {"300"}, "retirer la limite du rang");
-    v.act(Act::Accept); v.type("Dialogue_Nombre", "5000"); check(v.dialog().value == 300, "jamais plus que la limite"); v.act(Act::Back);
-    v.act(Act::Down); v.act(Act::Accept); b.asked({"Ondine peut signer", number(real.gold - 301)}, "demander"); v.type("Dialogue_Nombre", "2000"); v.act(Act::Accept); b.sent("guild.ask", {"2000"}, "demander au-delà");
-    g = real; g.taken_day = b.now / 86400; g.taken = 180; v.guild(g); b.settle("déjà 180 retirés"); check(text(v, "Caisse_01_Note") == "Jusqu’à 120\u00A0or sans signature", "reste du jour : " + text(v, "Caisse_01_Note"));
-    g.taken = 300; v.guild(g); b.settle("limite atteinte"); check(text(v, "Caisse_01_Note") == "Limite du jour atteinte", "limite atteinte : " + text(v, "Caisse_01_Note"));
-    v.mouse(Mouse::Click, "Caisse_01"); b.refused(spaced("Limite de retrait du jour atteinte : 300\u00A0or, retraits et travaux compris. Elle repart à minuit."), "retirer, limite atteinte");
-    v.clock((b.now / 86400 + 1) * 86400); check(text(v, "Caisse_01_Note") == "Jusqu’à 300\u00A0or sans signature", "la limite repart à minuit, sans autre rafraîchissement");
-    v.clock(b.now); g = real; g.taken_day = b.now / 86400; g.taken = 100; g.built = 150; v.guild(g); b.settle("retirer et bâtir"); check(text(v, "Caisse_01_Note") == "Jusqu’à 50\u00A0or sans signature", "bâtir entame la même limite : " + text(v, "Caisse_01_Note"));
+    v.act(Act::Down); v.act(Act::Accept); b.asked({cap + "\u00A0or", number(real.gold - most)}, "retirer"); v.act(Act::Accept); b.sent("guild.withdraw", {std::to_string(most)}, "retirer la limite du rang");
+    v.act(Act::Accept); v.type("Dialogue_Nombre", "5000"); check(v.dialog().value == most, "jamais plus que la limite"); v.act(Act::Back);
+    v.act(Act::Down); v.act(Act::Accept); b.asked({"Ondine peut signer", number(real.gold - most - 1)}, "demander"); v.type("Dialogue_Nombre", "2000"); v.act(Act::Accept); b.sent("guild.ask", {"2000"}, "demander au-delà");
+    g = real; g.taken_day = b.now / 86400; g.taken = 180; v.guild(g); b.settle("déjà 180 retirés"); check(text(v, "Caisse_01_Note") == "Jusqu’à " + number(most - 180) + "\u00A0or sans signature", "reste du jour : " + text(v, "Caisse_01_Note"));
+    g.taken = most; v.guild(g); b.settle("limite atteinte"); check(text(v, "Caisse_01_Note") == "Limite du jour atteinte", "limite atteinte : " + text(v, "Caisse_01_Note"));
+    v.mouse(Mouse::Click, "Caisse_01"); b.refused(spaced("Limite de retrait du jour atteinte : " + cap + "\u00A0or, retraits et travaux compris. Elle repart à minuit."), "retirer, limite atteinte");
+    v.clock((b.now / 86400 + 1) * 86400); check(text(v, "Caisse_01_Note") == "Jusqu’à " + cap + "\u00A0or sans signature", "la limite repart à minuit, sans autre rafraîchissement");
+    v.clock(b.now); g = real; g.taken_day = b.now / 86400; g.taken = most - 200; g.built = 150; v.guild(g); b.settle("retirer et bâtir"); check(text(v, "Caisse_01_Note") == "Jusqu’à 50\u00A0or sans signature", "bâtir entame la même limite : " + text(v, "Caisse_01_Note"));
     v.mouse(Mouse::Click, "Caisse_01"); b.asked({"retraits et travaux compris", "Il t’en reste 50\u00A0or"}, "retirer le reste"); check(v.dialog().high == 50, "pas plus que le reste"); v.act(Act::Back);
     treasury_rules(b, real);
     b.reset();
