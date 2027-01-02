@@ -111,6 +111,23 @@ class Pieces(unittest.TestCase):
             self.assertLessEqual(t.triangles, avant)
             self.assertEqual(controle.retournes(t), aire)
 
+    def test_deux_faces_dos_a_dos(self):
+        """Blender efface une face posée sur les mêmes points qu'une autre : chacune doit avoir les siens, sans que l'objet change."""
+        q, uv = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)], np.zeros((2, 4, 2))
+        t = Toile("essai").pose(q, [(0, 1, 2, 3), (3, 2, 1, 0)], uv, "Lin").pose(q, [(0, 1, 2, -1), (0, 2, 3, -1)], uv, "Fer", use=.7).dos_a_dos()
+        P, F, _, M, C, _ = t.tout()
+        self.assertEqual(len({frozenset(f[f >= 0]) for f in F}), 4)
+        self.assertEqual((len(P), list(M)), (12, ["Lin", "Lin", "Fer", "Fer"]))
+        np.testing.assert_allclose(P[F[1]], np.array(q, float)[::-1]), np.testing.assert_allclose(P[F[3][:3]], np.array(q, float)[[0, 2, 3]])
+        np.testing.assert_allclose(C[F[2][:3], 0], .7)
+        for nom in ("Rosace", "Caisse"):
+            t = maison._module(nom)[1]()
+            avant, n = [np.concatenate(t.P)[f[f >= 0]].sum(0) for f in np.concatenate(t.F)], t.triangles
+            t.dos_a_dos()
+            F = np.concatenate(t.F)
+            self.assertEqual((t.triangles, len(np.unique(np.sort(F, 1), axis=0))), (n, len(F)))
+            np.testing.assert_allclose([np.concatenate(t.P)[f[f >= 0]].sum(0) for f in F], avant)
+
 
 class TracesDeVie(unittest.TestCase):
     """Une trace ne change que l'usure : ni la matière, ni la lecture, ni la forme de ce qu'elle marque."""

@@ -225,7 +225,7 @@ def modeles(src, kit, mat, suite=False):
             total += m["triangles"]
             continue
         tri = maille.get_num_triangles(0) if not maille.get_editor_property("nanite_settings").get_editor_property("enabled") else maille.get_num_nanite_triangles()
-        if abs(tri - m["triangles"]) > max(4, m["triangles"] * .002):    # le kit est déjà sans face pincée (Toile.epure)
+        if abs(tri - m["triangles"]) > max(4, m["triangles"] * .005):    # le kit est déjà sans face pincée (Toile.epure) ; Nanite fond aussi les feuillets plus minces qu'un centième de millimètre
             raise RuntimeError(f"{nom} : {tri} triangles au lieu de {m['triangles']}")
         total += tri
         fentes = [str(x.material_slot_name).removeprefix("M_Sauge07_") for x in maille.static_materials]

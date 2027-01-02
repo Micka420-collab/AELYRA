@@ -86,14 +86,14 @@ def main(sortie, choix=()):
     M = atelier.Matieres(tex)
     # L'ombre de contact du bâti se lit sur la maison montée ; celle des meubles, sur la pièce seule.
     monte = [n for n in noms if n in {f[0] for f in fixes}]
-    ombre = dict(zip(monte, atelier.ombres([(maison.toile(n), np.eye(3), (0, 0, 0)) for n in monte], .06))) if monte else {}
+    ombre = dict(zip(monte, atelier.ombres([(maison.toile(n).dos_a_dos(), np.eye(3), (0, 0, 0)) for n in monte], .06))) if monte else {}
     kit = {"modeles": {}, "poses": [list(p) for p in poses], "lumieres": lumieres(maison.POSES), "ancres": {}, "marche": plan.parcours(plan.boites())}
     for nom in noms:
         t = maison.toile(nom)
         d = controle.verifie(t, flotte=False)
         if d:
             raise SystemExit(nom + " : " + " ; ".join(d))
-        souffle(t)
+        souffle(t.dos_a_dos())
         o = ombre.get(nom)
         if o is None:
             P = t.tout()[0]
@@ -107,6 +107,8 @@ def main(sortie, choix=()):
             m.epure()
             m.creux = t.creux if (suffixe == "" or plein is None) else []
             ob = atelier.objet(m, M, ombre=om)
+            if len(ob.data.polygons) != sum(map(len, m.F)):
+                raise RuntimeError(f"{m.nom} : Blender a jeté {sum(map(len, m.F)) - len(ob.data.polygons)} faces")
             slots = [x.name.removeprefix("M_Sauge07_") for x in ob.data.materials]
             f = atelier.exporte(ob, m, fbx)
             P = m.tout()[0]
