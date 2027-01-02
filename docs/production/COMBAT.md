@@ -98,7 +98,13 @@ Mesure sur les 43 créatures, joueurs artificiels de leur niveau, 20 essais chac
 | De longue date | 100 % | 100 % | 9 s |
 | D'avant les villes | 41 % | 100 % | 73 s |
 
-Le moteur de combat et le butin C++ suivent ces règles. **Il reste à les brancher dans la zone** (`native/zone/realm.cpp` ne tire pas encore d'âge) et dans le serveur.
+La zone C++ (`native/zone/realm.cpp`) tire l'âge en même temps que l'apparence, et s'endormir puis se réveiller ne retire rien au sort : seule une victoire le fait.
+
+- **La nuit.** Jeunes, adultes et anciens y gagnent de la force comme les autres, mais l'âge et la nuit ensemble ne dépassent jamais `fair.power_max` de `night.json`. Une bête d'avant les villes est déjà plus forte que la nuit la plus dure : elle n'y change pas, et ne rapporte pas plus.
+- **Les meutes de nuit** sortent adultes : c'est ainsi que leur force est mesurée.
+- **L'or.** Une vieille bête en laisse plus, mais la bourse du jour plafonne toujours ce qu'une personne reçoit.
+
+L'hôte lit la taille dans `stats.size` et l'âge dans `Beast::age`. Reste à faire : l'échelle des modèles dans Unreal, et le tirage dans le serveur multijoueur.
 
 ## Butin
 
