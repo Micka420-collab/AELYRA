@@ -135,6 +135,7 @@ static void purse(const Library& lib) {
         const Purse& p = RealmProbe::record(t.realm, "lune").purse;
         for (int64_t i = 0, done = 0, last = p.kills; i < 200000 && done < wanted; done += p.kills >= last ? p.kills - last : p.kills, last = p.kills, ++i) {
             for (auto& b : t.realm.bodies()) if (b.second.kin == Kin::Beast && t.realm.unit(b.first)) finish(raw(t, b.first));
+            RealmProbe::record(t.realm, "lune").growth.points = 0;  // la bourse grandit avec le niveau : ici il ne bouge pas
             raw(t, me).cooldowns.clear();
             raw(t, me).endurance = 100;
             raw(t, me).hp = raw(t, me).hp_max;
@@ -752,6 +753,9 @@ static void broken(const std::map<std::string, std::string>& tables) {
     const Case cases[] = {
         {"realm", "\"hp_ratio_per_s\": 0.04", "\"hp_ratio_per_s\": -0.04", "hp_ratio_per_s"},
         {"realm", "\"args_max\": 4", "\"args_max\": 0", "incohérent"},
+        {"realm", "\"scan_s\": 1,", "\"scan_s\": 0,", "incohérent"},
+        {"realm", "{\"per_s\": 10,", "{\"per_s\": 0,", "incohérent"},
+        {"realm", "\"burst\": 20", "\"burst\": 0.5", "incohérent"},
         {"realm", "\"axe\": 1.62", "\"axe\": \"vite\"", "axe"},
         {"realm", "\"default\": 1.55, ", "", "default"},
         {"realm", "\"stuck_s\": 10", "\"stuck_s\": 0", "incohérent"},

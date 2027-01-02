@@ -298,7 +298,7 @@ long long Market::usual(const std::string& item, long long count, int generation
     if (!u.known()) return 0;
     if (item.empty()) return std::min(u.animal_max, u.animal + u.generation * (generation - 1));
     const ItemInfo& i = catalog_.item(item);
-    return count * (i.price ? i.price * u.times : u.rarity[size_t(rank(i.rarity))]);
+    return count * (i.price ? i.price * u.times : u.rarity[size_t(rank(i.rarity))] + i.tempered * u.times);      // sans prix, une pièce vaut sa rareté, plus l'or de ses trempes
 }
 bool Market::repeated(const Sale& s) const {
     const long long most = usual(s.item, s.count, s.beast.generation);

@@ -33,7 +33,15 @@ class LootLedger:
         row = self.ref.equipment.get(item_id)
         return row is None or row["class_id"] in (None, class_id)
 
-    def claim(self, instance, character, creature_id, class_id, loot_mult=1.0):
+    def bonus(self, creature_id, variant="base", age="adult"):
+        """Ce que l'apparence et l'âge changent au butin et à l'or, ou None si cette créature n'existe pas."""
+        fight, old = self.ref.creature_combat.get(creature_id), self.ref.ages.get(age)
+        if fight is None or old is None or fight["boss"] and age != "adult":
+            return None
+        look = next((v["loot_mult"] for v in fight["variants"] if v["id"] == variant), 1 if variant == "base" else None)
+        return None if look is None else (look * old["loot_mult"], old["gold_mult"])
+
+    def claim(self, instance, character, creature_id, class_id, loot_mult=1.0, gold_mult=1.0):
         """Rend (or, [(objet, quantité)]). Rejouer la même demande rend le même butin."""
         if class_id not in self.ref.classes:
             raise RuleError("Classe inconnue")
@@ -46,7 +54,7 @@ class LootLedger:
                 raise RuleError("Instance déjà réclamée pour une autre créature")
             return self.claims[key][1]
         rng = self.rng.at("loot|%r" % (key,)) if isinstance(self.rng, Dice) else self.rng
-        gold = table["gold_min"] + int(rng.next() * (table["gold_max"] - table["gold_min"] + 1))
+        gold = int((table["gold_min"] + int(rng.next() * (table["gold_max"] - table["gold_min"] + 1))) * gold_mult + .5)
         found, pity = [], table.get("pity")
         smart = self.ref.raw["loot_tables"]["rules"]["smart_loot_own_class"]
         for roll in table["rolls"]:
@@ -78,3 +86,20 @@ def pick_variant(ref, rng, creature_id):
         if mark < 0:
             return v["id"]
     return rows[0]["id"]
+
+
+def pick_age(ref, rng, creature_id, level=None, weights=None):
+    """Âge d'une créature sauvage. Un boss est toujours adulte, et rien de trop gros n'attaque une personne qui débute.
+    `weights` : {âge: poids}, pour la nuit ou un lieu ; un âge absent garde le sien, et un poids nul l'écarte."""
+    row, fight = ref.creatures[creature_id], ref.creature_combat.get(creature_id)
+    if row["disposition"] == "boss" or fight and fight["boss"]:
+        return "adult"
+    shy = row["disposition"] != "hostile"
+    rows = [a for a in ref.ages.values() if shy or (level or row["level"]) >= a["hostile_from_level"]]
+    part = [(weights or {}).get(a["id"], a["weight"]) for a in rows]
+    mark = rng.next() * sum(part)
+    for a, weight in zip(rows, part):
+        mark -= weight
+        if mark < 0:
+            return a["id"]
+    return "adult"

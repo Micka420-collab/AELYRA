@@ -184,5 +184,56 @@
    "Le cuir est une ceinture et une chaussure ; le tissu, un gros coton. Les vestes modernes essayées d'abord sonnaient comme du plastique et sont écartées.",
    "Mesurés et contrôlés, pas encore écoutés par une personne."
   ]
+ },
+ {
+  "lot": "haltes",
+  "titre": "Écran de choix des héros : verres, sifflement, rire, cailloux, puits, feuilles, mouettes",
+  "pour": "Créer la musique et les ambiances",
+  "catalogues": [
+   "prets/haltes.json",
+   "prets/haltes-boucles.json"
+  ],
+  "sons": [
+   "prets/haltes",
+   "prets/haltes-boucles"
+  ],
+  "notes": [
+   "Un geste par fichier, même niveau perçu dans une famille, crête vraie à -1 dBTP au plus. Crédit obligatoire pour trois sources : dhi67540 (cailloux), clt008 (puits_01), dobroide (puits_03).",
+   "verre : du vrai cristal, six coups qui sonnent deux secondes. verre_bref : six tintements courts, pris sur d’autres verres à vin.",
+   "siffle : des airs au hasard, justes à un quart de ton près ; aucun air connu reconnu dans les notes relevées. Pour la marche, poser dessus port/S_Astra_Pas_Terre.",
+   "rire : trois prises au choix. De vrais rires, pas joués. rire_01 et rire_02 viennent de la même voix (hauteur mesurée 356 et 368 Hz), une femme selon sa page ; rire_03 d’une autre (245 Hz), un homme selon la sienne. Choisir une fois, garder partout.",
+   "rire_puits_01 à 03 : les mêmes rires placés dans l’écho mesuré de la citerne du château de Marvão. C’est un montage de deux vraies prises, et le catalogue le dit.",
+   "puits : une pierre et une petite pièce dans le puits de King’s College à Aberdeen, puis un caillou dans la vieille citerne du château de Reina, en Espagne. goutte_citerne : quatre vraies gouttes dans l’écho de la même citerne, en stéréo.",
+   "reponse_citerne_01 : l’écho seul, à charger dans un effet de convolution pour faire sonner n’importe quel son dans cette citerne. Ce n’est pas un son à jouer.",
+   "feuilles : de petites feuilles sèches frôlées de la main. volette : un papier très léger, dix à douze battements par seconde. Aucune vraie samare trouvée en vol.",
+   "mouettes_ressac_01 : boucle de 72 s, plage du Cap Blanc-Nez. Le ressac est régulier, pas tout à fait calme. Le juge automatique y entend parfois une voix : ce sont les mouettes, leurs harmoniques sont espacés de 600 Hz, et aucun mot n’y a été trouvé.",
+   "Mesurés et contrôlés, pas encore écoutés par une personne."
+  ]
+ },
+ {
+  "lot": "arrivee",
+  "titre": "Arrivée à Oréa : foule de fête, acclamations, enfants sur le ponton, voix qui tirent la corde",
+  "pour": "Créer les scènes animées du jeu",
+  "catalogues": [
+   "prets/arrivee.json",
+   "prets/arrivee-couches.json",
+   "prets/arrivee-boucles.json"
+  ],
+  "sons": [
+   "prets/arrivee",
+   "prets/arrivee-couches",
+   "prets/arrivee-boucles"
+  ],
+  "notes": [
+   "Crédit obligatoire : Corsica_S, Tomlija et Sirderf (acclamation) ; Leoctiurs, bennychico11, ckvoiceover, beyercreative et RICHERlandTV (hisser) ; mrbriandesign (enfants_cris_01, enfants_cri_bref) ; pfranzen (enfants_courent). Le reste est CC0 ou domaine public.",
+   "foule_fete_01 : une place de Pise un samedi soir d’octobre, 132 s, très régulière. foule_fete_02 : une rue d’Aarau, en Suisse, la nuit qui précède la fête de la ville, 168 s ; un moteur passe au loin vers 92 et 104 s. Ni musique, ni mot reconnu par l’outil de transcription.",
+   "acclamation : trois ou quatre vrais groupes réunis, en stéréo. Le son part d’un coup, reste plein deux secondes, et a perdu 20 dB vers trois secondes.",
+   "hisser : douze personnes enregistrées seules puis réunies, trois proches et neuf plus loin, toutes parties dans le même dixième de seconde. Dix-sept personnes différentes en tout, deux femmes seulement. La seule vraie équipe trouvée, des pêcheurs du Kerala qui tirent leur filet, chante des paroles : elle n’a pas été gardée.",
+   "enfants_jeu_01 : une dizaine d’enfants jouent dans une grande construction de bois, à Hakone, au Japon ; prise faite avec deux micros dans les oreilles, donc très large au casque. Aucune phrase reconnue.",
+   "enfants_courent : un vrai groupe court dans sa cour d’école, à Rennes ; dessous, à -9 dB et moins, de petits pas sur du bois. C’est un assemblage, et le catalogue le dit.",
+   "enfants_cri_bref : pour le compte tapé des pieds. Aucun enregistrement libre d’enfants qui comptent « huit » en français n’a été trouvé : c’est un cri de groupe de 0,7 s, sans mot.",
+   "Voix d’enfants : des groupes anonymes seulement. Aucun prénom, aucun enfant isolé ; à garder ainsi dans le montage.",
+   "Le rire de Vadrille reste haltes/rire_02, sauf si Micka en choisit un autre sur la page d’écoute."
+  ]
  }
 ]

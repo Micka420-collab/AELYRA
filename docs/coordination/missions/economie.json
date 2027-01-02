@@ -17,10 +17,8 @@
     "Modèle en mémoire, en Python : rien n'est branché dans Unreal ni sauvegardé.",
     "Économie simulée avec des personnes artificielles."
   ],
-  "branche": "claude/project-thread-pkxqmx",
   "suite": [
-    "Faire relire la PR 42.",
-    "Écrire les règles des quatre salles des Maillons d'Oréa."
+    "Brancher les diamants et la boutique au serveur du jeu : les tenues gagnées le sont."
   ],
   "dossiers": [
     "tools/estate",

@@ -5,12 +5,14 @@
 #include "AelyraCreature.h"
 #include "AelyraData.h"
 #include "AelyraGameMode.h"
+#include "AelyraGameState.h"
 #include "AelyraInteractableComponent.h"
 #include "AelyraMovementComponent.h"
 #include "AelyraNative.h"
 #include "AelyraPlayerController.h"
 #include "AelyraProfileComponent.h"
 #include "AelyraRealmSubsystem.h"
+#include "AelyraSettings.h"
 #include "Engine/NetDriver.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -244,6 +246,58 @@ bool FAelyraNetTest::RunTest(const FString&)
 		Again->Destroy();
 	}
 	return !HasAnyErrors();
+}
+
+// L'heure du monde et la place de la carte : la même chez le serveur, dans sa zone et chez chaque joueur.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraClockTest, "Aelyra.Reseau.Heure", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraClockTest::RunTest(const FString&)
+{
+	UAelyraSettings* Settings = GetMutableDefault<UAelyraSettings>();
+	TGuardValue<TMap<FName, FAelyraMap>> Before(Settings->Maps, {});
+	FAelyraMap& Chart = Settings->Maps.Add(TEXT("Entry"));
+	Chart.Origin = FVector(1280, -1290, 107);
+	Chart.Yaw = 90;
+	Chart.Zone = TEXT("orea_quay");
+
+	UE::Net::FScopedTestSettings Scoped;
+	UE::Net::FTestWorlds Worlds(Map, Mode);
+	Worlds.SetTickInSeconds(1.f / 60);
+	FPair One;
+	if (!Join(*this, Worlds, One)) return false;
+	const AAelyraGameState* Theirs = AAelyraGameState::Get(Worlds.Server.GetWorld());
+	const AAelyraGameState* Ours = AAelyraGameState::Get(Worlds.Clients[0].GetWorld());
+	if (!TestTrue(TEXT("chacun a son état du monde"), Theirs && Ours && Theirs != Ours)) return false;
+	auto Real = [] { return double((FDateTime::UtcNow() - FDateTime(1970, 1, 1)).GetTotalSeconds()); };
+	Worlds.TickAll(60);
+
+	// Un essai fait passer les images plus vite que l'horloge du PC : le monde prend de l'avance, et personne ne doit l'en ramener.
+	const double Ahead = Theirs->ServerUtc() - Real();
+	TestTrue(TEXT("heure du serveur, au plus en avance du temps joué"), Ahead > -.3 && Ahead < Worlds.Server.GetWorld()->GetTimeSeconds() + .3);
+	TestTrue(FString::Printf(TEXT("même heure chez le joueur, à %.3f s près"), Ours->ServerUtc() - Theirs->ServerUtc()), FMath::Abs(Ours->ServerUtc() - Theirs->ServerUtc()) < .1);
+	const aelyra::Realm* Zone = UAelyraRealmSubsystem::Get(Worlds.Server.GetWorld())->GetRealm();
+	TestTrue(TEXT("même heure dans la zone, à un pas près"), FMath::Abs(Zone->epoch + Zone->now() - Theirs->ServerUtc()) < .11);
+
+	// Le PC a mis du temps à rendre la main : le monde a pris du retard, l'heure non.
+	if (Ahead < 8)
+	{
+		const double Last = Theirs->ServerUtc();
+		FPlatformProcess::Sleep(float(FMath::Max(0., Ahead) + 1.5));
+		Worlds.TickAll(30);
+		TestTrue(TEXT("l'heure a rattrapé le retard"), Theirs->ServerUtc() > Last + 1 && FMath::Abs(Theirs->ServerUtc() - Real()) < 1);
+		TestTrue(TEXT("et le joueur l'a reçue"), FMath::Abs(Ours->ServerUtc() - Theirs->ServerUtc()) < .1);
+		TestTrue(TEXT("la zone aussi"), FMath::Abs(Zone->epoch + Zone->now() - Theirs->ServerUtc()) < .11);
+	}
+	else AddError(TEXT("l'arrivée du joueur a pris trop d'images pour essayer le rattrapage"));
+
+	// Dix mètres devant, sur une carte tournée d'un quart de tour : dix mètres vers le sud.
+	const FVector Point(1000, 200, 50);
+	TestTrue(TEXT("place dans le monde"), Ours->ToWorld(Point).Equals(FVector(1278, -1280, 107.5), .001));
+	TestTrue(TEXT("et retour"), Ours->FromWorld(Ours->ToWorld(Point)).Equals(Point, .01));
+	TestEqual(TEXT("zone de la carte"), Ours->ZoneAt(Point), FName(TEXT("orea_quay")));
+	Settings->Maps.Reset();
+	TestEqual(TEXT("carte non déclarée : aucune zone"), Ours->ZoneAt(Point), FName());
+	TestTrue(TEXT("et des mètres tout simples"), Ours->ToWorld(Point).Equals(Point / 100, .001));
+	return true;
 }
 
 // Un sort posé au sol : annoncé pendant l'incantation, visible de tous, et de qui arrive après coup.
@@ -728,6 +782,88 @@ bool FAelyraRateTest::RunTest(const FString&)
 			TestTrue(*FString::Printf(TEXT("%d images par seconde, cas %d : %d corrections, écart %.1f cm"), Rate.Fps, Case, Move->GetCorrections() - Count, Gap()), Move->GetCorrections() == Count && Gap() < 3);
 		}
 	}
+	return !HasAnyErrors();
+}
+
+// Choisir son héros, sa voie et son nom avant de recevoir un corps, puis garder ce corps quand l'arme change d'école.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraEnterTest, "Aelyra.Reseau.Entrer", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraEnterTest::RunTest(const FString&)
+{
+	const TGuardValue<bool> Asks(GetMutableDefault<AAelyraGameMode>()->bChoose, true);
+	UE::Net::FScopedTestSettings Settings;
+	UE::Net::FTestWorlds Worlds(Map, Mode);
+	Worlds.SetTickInSeconds(1.f / 60);
+	if (!TestTrue(TEXT("deux clients se connectent"), Worlds.CreateAndConnectClient() && Worlds.CreateAndConnectClient())) return false;
+	auto Mine = [&](int32 Row) { return Cast<AAelyraPlayerController>(Worlds.Clients[Row].GetWorld()->GetFirstPlayerController()); };
+	auto Theirs = [&](int32 Row) { return Cast<AAelyraPlayerController>(Worlds.GetServerPlayerControllerOfClient(uint32(Row))); };
+	if (!TestTrue(TEXT("chacun sait qu'il doit choisir"), Worlds.TickAllUntil([&] { return Mine(0) && Mine(1) && Mine(0)->GetProfile()->bChoosing && Mine(1)->GetProfile()->bChoosing; }, 1.f / 60, 600))) return false;
+	AAelyraPlayerController* Player = Theirs(0);
+	AAelyraGameMode* Rules = Worlds.Server.GetWorld()->GetAuthGameMode<AAelyraGameMode>();
+	const UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(Worlds.Server.GetWorld());
+	if (!TestTrue(TEXT("le serveur les attend"), Player && Theirs(1) && Rules && Zone && Zone->GetRealm())) return false;
+
+	// Sans corps, pas moyen de forcer l'entrée, ni de regarder ailleurs, ni par les yeux d'un autre.
+	Mine(0)->ServerRestartPlayer();
+	Mine(0)->ServerSetSpectatorLocation(FVector(90000, 0, 0), FRotator::ZeroRotator);
+	Mine(0)->ServerViewNextPlayer();
+	Worlds.TickAll(20);
+	FVector Eyes;
+	FRotator Turn;
+	Player->GetPlayerViewPoint(Eyes, Turn);
+	TestTrue(TEXT("pas de corps sans choix"), !Player->GetPawn() && !Theirs(1)->GetPawn());
+	TestTrue(*FString::Printf(TEXT("le serveur ne regarde pas où il prétend être (%s)"), *Eyes.ToCompactString()), Eyes.Size() < 50000);
+	TestFalse(TEXT("ni par les yeux d'un autre"), Rules->CanSpectate(Player, Theirs(1)->PlayerState));
+
+	FString Why;
+	FName What;
+	auto Try = [&](AAelyraPlayerController* Who, FName Founder, FName Voie, const FString& Name, const TArray<uint8>& Look = {})
+	{
+		Worlds.TickAll(30);  // une demi-seconde : au-delà du délai entre deux essais
+		Why.Reset();
+		What = NAME_None;
+		return Rules->Admit(Who, Founder, Voie, Name, Look, Why, What);
+	};
+	struct FRefusal { FName Founder, Voie; FString Name; TArray<uint8> Look; FName Code; };
+	const FRefusal Refusals[] = {{TEXT("dragon"), TEXT("Yin"), TEXT("Ilane"), {}, TEXT("class")}, {NAME_None, TEXT("Yin"), TEXT("Ilane"), {}, TEXT("class")}, {TEXT("bow"), TEXT("neige"), TEXT("Ilane"), {}, TEXT("voie")},
+		{TEXT("bow"), TEXT("Yin"), TEXT("Ilane"), {1, 2, 3}, TEXT("look")}, {TEXT("bow"), TEXT("Yin"), TEXT(" a "), {}, TEXT("short")}, {TEXT("bow"), TEXT("Yin"), FString::ChrN(21, TEXT('a')), {}, TEXT("long")},
+		{TEXT("bow"), TEXT("Yin"), FString(TEXT("Ila")) + TCHAR(0x202E) + TEXT("ne"), {}, TEXT("letters")}, {TEXT("bow"), TEXT("Yin"), TEXT("relisène"), {}, TEXT("reserved")}};
+	for (const FRefusal& Row : Refusals)
+		TestTrue(*FString::Printf(TEXT("refusé, code %s, reçu %s : %s"), *Row.Code.ToString(), *What.ToString(), *Why), !Try(Player, Row.Founder, Row.Voie, Row.Name, Row.Look) && What == Row.Code && !Why.IsEmpty() && !Player->GetPawn() && Player->GetProfile()->bChoosing);
+	TestTrue(TEXT("deux essais coup sur coup : le second attend"), !Rules->Admit(Player, TEXT("bow"), TEXT("Yin"), TEXT("Ilane"), {}, Why, What) && What == TEXT("slow"));
+
+	// Le choix, tel qu'un client l'envoie.
+	Worlds.TickAll(30);
+	Mine(0)->GetProfile()->Enter(TEXT("bow"), TEXT("Yin"), TEXT("  ilane  d\u2019Oréa "), {});
+	const bool bIn = Worlds.TickAllUntil([&]
+	{
+		const AAelyraCharacter* Body = Cast<AAelyraCharacter>(Mine(0)->GetPawn());
+		return Body && Body->GetCombat()->Id && !Body->Guise.School.IsNone() && !Mine(0)->GetProfile()->bChoosing;
+	}, 1.f / 60, 600);
+	AAelyraCharacter* Body = Cast<AAelyraCharacter>(Player->GetPawn());
+	if (!TestTrue(TEXT("il entre"), bIn && Body)) return false;
+	const FAelyraGuise& Shown = Cast<AAelyraCharacter>(Mine(0)->GetPawn())->Guise;
+	TestTrue(TEXT("avec le héros et l'école choisis"), Shown.Hero == TEXT("bow") && Shown.School == TEXT("bow") && Shown.Look.IsEmpty());
+	TestEqual(TEXT("sous un nom mis au propre"), Player->PlayerState->GetPlayerName(), FString(TEXT("Ilane d'Oréa")));
+	TestTrue(TEXT("et sur sa voie"), Worlds.TickAllUntil([&] { return Mine(0)->GetProfile()->Voie == TEXT("Yin"); }, 1.f / 60, 120));
+	TestTrue(TEXT("on n'entre pas deux fois"), !Try(Player, TEXT("axe"), TEXT("Kwang"), TEXT("Autre")) && What == TEXT("busy"));
+	TestTrue(TEXT("un nom trop proche est pris"), !Try(Theirs(1), TEXT("axe"), TEXT("Kwang"), TEXT("llane d'Oréa")) && What == TEXT("taken"));
+	TestTrue(*FString::Printf(TEXT("l'autre entre (%s)"), *Why), Try(Theirs(1), TEXT("axe"), TEXT("Kwang"), TEXT("Sorane")));
+
+	// L'arme change d'école, le corps reste. L'autre joueur voit les deux ensemble.
+	const aelyra::Library* Data = FAelyraData::Get();
+	aelyra::Realm* Realm = const_cast<aelyra::Realm*>(Zone->GetRealm());
+	const std::string& Staff = Data->starters.at("staff").at("weapon");
+	std::string Error;
+	TestTrue(TEXT("un bâton dans le sac"), Realm->ledger.apply({{"", Realm->hero(Body->GetCombat()->Id)->record->bag(), Staff, 1, "essai"}}, Error));
+	Mine(0)->GetProfile()->Request(TEXT("equip"), {AelyraNative::ToString(Staff)});
+	const uint32 Id = Body->GetCombat()->Id;
+	auto Seen = [&]() -> const AAelyraCharacter*
+	{
+		for (TActorIterator<AAelyraCharacter> It(Worlds.Clients[1].GetWorld()); It; ++It) if (It->GetCombat()->Id == Id) return *It;
+		return nullptr;
+	};
+	TestTrue(TEXT("l'école suit l'arme, chez l'autre aussi"), Worlds.TickAllUntil([&] { return Seen() && Seen()->Guise.School == TEXT("staff"); }, 1.f / 60, 300));
+	TestTrue(TEXT("le héros reste le même"), Body->Guise.Hero == TEXT("bow") && Seen() && Seen()->Guise.Hero == TEXT("bow") && Seen()->Shape() == TEXT("bow"));
 	return !HasAnyErrors();
 }
 #endif

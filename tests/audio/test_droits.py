@@ -40,6 +40,20 @@ class Registre(unittest.TestCase):
                     self.assertRegex(a['sha256'], r'^[0-9a-f]{64}$')
                     self.assertGreater(a['octets'], 0)
 
+    def test_une_page_qui_annonce_deux_licences_ne_suffit_pas(self):
+        """Une page ne dit qu'une licence. Le son qui en porte une autre cite, à part, la page qui la prouve."""
+        pages = {}
+        for k, f in droits.sources()['enregistrements'].items():
+            pages.setdefault(f['page'], {}).setdefault(f['licence'], []).append((k, f.get('preuve')))
+        for page, licences in pages.items():
+            if len(licences) > 1:
+                with self.subTest(page):
+                    sans = [nom for nom, sons in licences.items() if not all(preuve for _, preuve in sons)]
+                    self.assertEqual(len(sans), 1, f'{page} : {sorted(licences)}')
+                    for nom, sons in licences.items():
+                        if nom not in sans:
+                            self.assertTrue(all(preuve.startswith('https://') and preuve != page for _, preuve in sons))
+
     def test_chaque_prise_nommee_dans_les_partitions_a_sa_fiche(self):
         """Le contrôle se fait sans ouvrir les prises : leurs noms sont écrits dans le code, parfois avec un numéro variable."""
         connues, noms = droits.sources()['enregistrements'], set()
@@ -81,6 +95,15 @@ class Credits(unittest.TestCase):
         self.assertTrue(any('VocalSet' in f['titre'] for f in obligatoires))
         self.assertIn('Crédit obligatoire', droits.texte(obligatoires))
 
+    def test_un_credit_obligatoire_dit_tout_ce_que_sa_licence_demande(self):
+        s = droits.sources()
+        for k, f in {**s['banques'], **s['enregistrements']}.items():
+            if droits.PERMISES[f['licence']]:
+                with self.subTest(k):
+                    ligne = droits.texte(droits.credits([k]))
+                    for demande in (f['titre'], f['auteur'], f['page'], s['licences'][f['licence']]['url'], 'transformé'):
+                        self.assertIn(demande, ligne)
+
     def test_un_son_sans_fiche_arrete_la_fabrication(self):
         with self.assertRaisesRegex(droits.SansDroits, 'inconnu.wav'):
             droits.credits({'sons/effets/inconnu.wav'})
@@ -113,9 +136,9 @@ class Fiches(unittest.TestCase):
         publiees = {f['id']: f for f in json.loads(fiches.FICHES.read_text('utf-8'))}
         for p in pieces().values():
             with self.subTest(p.id):
-                self.assertEqual(f'musique_{p.id}' in publiees, p.etat != 'a_refaire')
+                self.assertEqual(fiches.nom_de_fiche(p) in publiees, p.etat != 'a_refaire')
                 if p.etat != 'a_refaire':
-                    self.assertTrue(publiees[f'musique_{p.id}']['ai']['generated'], 'partition écrite par une IA : le dire')
+                    self.assertTrue(publiees[fiches.nom_de_fiche(p)]['ai']['generated'], 'partition écrite par une IA : le dire')
 
     def test_les_fiches_des_autres_restent_intactes(self):
         autre = {'id': 'bigsoundbank_0001', 'name': 'à quelqu\'un d\'autre'}

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>L’Établi des titans</title>
+<meta name="claude:search" content="Jeu d’artisanat à essayer dans le navigateur, tiré d’AELYRA, un MMORPG de fantasy en français. On chasse, on fabrique, on démonte, on troque et on passe commande pour faire tremper une arme cinq fois, une fois dans chaque ville de titan. Interface sombre, or et jade, scènes animées et vrais sons. Les règles sont celles du serveur du jeu ; la chasse, le port et les autres joueurs sont inventés pour l’essai.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="debut">
+<header id="haut">
+  <button id="lieu" data-do="ouvre" data-a='["voyage"]'><span class="signe" data-signe="Carte"></span><span><b id="ville">AELYRA</b><small id="heure">L’établi des titans</small></span></button>
+  <p id="or"></p>
+  <button id="sac" class="rond" data-do="ouvre" data-a='["sac"]' aria-label="Ton sac"><span class="signe" data-signe="SacOrne"></span></button>
+  <button id="son" class="rond" data-do="son" aria-pressed="true" aria-label="Le son"><span class="signe" data-signe="Oreille"></span></button>
+</header>
+<section id="vue" aria-label="La scène">
+  <canvas id="toile" role="img" aria-label="La salle où l’on travaille"></canvas>
+  <p id="titre" aria-hidden="true"></p>
+  <button id="passer" data-do="passer" hidden>Passer</button>
+</section>
+<section id="suite" aria-label="Et maintenant ?"></section>
+<nav id="onglets" aria-label="Les écrans">
+  <button data-do="onglet" data-a='["trempe"]'><span class="signe" data-signe="Epee"></span>Tremper</button>
+  <button data-do="onglet" data-a='["etabli"]'><span class="signe" data-signe="Enclume"></span>Établi</button>
+  <button data-do="onglet" data-a='["halles"]'><span class="signe" data-signe="Troc"></span>Halles</button>
+  <button data-do="onglet" data-a='["commandes"]'><span class="signe" data-signe="Plume"></span>Commandes</button>
+  <button data-do="onglet" data-a='["chasse"]'><span class="signe" data-signe="Patte"></span>Chasse</button>
+</nav>
+<main id="page"><p class="attente">On allume les lanternes…</p></main>
+<dialog id="feuille" aria-labelledby="titre-feuille"><div id="contenu"></div></dialog>
+<p id="dit" role="status" aria-live="polite"></p>
+<noscript><p class="attente">Cette page a besoin de JavaScript pour jouer.</p></noscript>
+<script src="regles.js"></script>
+<script src="monde.js"></script>
+<script src="sons.js"></script>
+<script src="scene.js"></script>
+<script src="ecran.js"></script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 name: Sons
 on:
   push:
+    branches: [main]
     paths: ['tools/sons/**', '.github/workflows/sons.yml']
   pull_request:
     paths: ['tools/sons/**', '.github/workflows/sons.yml']

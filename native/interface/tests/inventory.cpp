@@ -33,6 +33,9 @@ void inventory(const Case& c) {
     v.refresh(); check(text(v, "StatLigne_03_Valeur") == speed && speed != "0,0\u00A0m/s", "un refus ne change rien");
     v.clock(static_cast<long long>(c.data["heure"].num()));
     verify(v, sheet, "inventaire ouvert");
+    const ItemInfo &plain = c.catalog.item("tide_axe"), &warm = c.catalog.item("tide_axe_t2");
+    check(icon(warm.id) == icon(plain.id) && warm.slot == plain.slot && warm.price > plain.price && warm.facts.size() == plain.facts.size() + 1 && c.data["etat"]["sac"]["tide_axe_t2"].num() == 1,
+          "une pièce trempée garde l'image et l'emplacement de la pièce, et dit ce qu'elle a gagné");
     const size_t all = c.data["etat"]["sac"].fields.size();
     check(v.listed().size() == all && all > 40, "tout le sac est rangé");
 
@@ -128,9 +131,9 @@ void inventory(const Case& c) {
     for (bool gear_first : {true, false}) {
         Inventory w(c.catalog);
         w.hero("c:Nérissane", "Nérissane", "blade", 14);
-        const auto give = [&](const std::map<std::string, std::string>& gear, const std::map<std::string, long long>& bag) {
+        const auto give = [&](const std::map<std::string, std::string>& gear, const std::map<std::string, long long>& stack) {
             if (gear_first) w.worn(gear);
-            w.bag(bag);
+            w.bag(stack);
             if (!gear_first) w.worn(gear);
             w.refresh();
         };

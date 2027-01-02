@@ -5,6 +5,8 @@ viennent de design/data et ne sont jamais modifiées après lecture.
 """
 import copy
 
+from . import temper
+
 # Champs qui grandissent avec le rang d'une technique.
 SCALED = ("pct", "damage_pct", "heal_pct")
 SCALED_STATUS = ("bleed", "rot", "burn", "regen")
@@ -78,6 +80,7 @@ class Reference:
                 raise RuleError(name + " : identifiant en double")
             setattr(self, name, index)
         self.voies = {v["id"]: v for v in tables["classes"]["voies"]}
+        self.ages = {a["id"]: a for a in tables["creature_combat"]["ages"]["records"]}
         self.loot_by_creature = {r["creature_id"]: r for r in self.loot_tables.values()}
 
     @classmethod
@@ -156,15 +159,16 @@ class Reference:
         eq = self.raw["equipment"]
         weapon_part, armor_part, extra = 0.0, 0.0, {}
         for slot, item_id in gear.items():
-            row = self.equipment.get(item_id)
-            if slot not in SLOTS or row is None or row["slot"] != slot:
+            base_id, tier = temper.split(item_id)
+            row = self.equipment.get(base_id)
+            if slot not in SLOTS or row is None or row["slot"] != slot or tier > temper.most(eq["temper"], self.items[base_id]):
                 raise RuleError("Emplacement invalide : " + str(item_id))
             if row["class_id"] not in (None, class_id):
                 raise RuleError("Cette pièce appartient à une autre classe")
-            item = self.items[item_id]
+            item = self.items[base_id]
             if item["min_level"] > level:
                 raise RuleError("Niveau insuffisant pour " + item["name"])
-            value = self.curve(row["item_level"]) * eq["rarity_mult"][item["rarity"]] * eq["slot_weight"][slot]
+            value = self.curve(row["item_level"]) * eq["rarity_mult"][item["rarity"]] * eq["slot_weight"][slot] * temper.gain(eq["temper"], tier)
             if slot == "weapon":
                 weapon_part = value
             else:
@@ -200,25 +204,40 @@ class Reference:
             "protection": cls["roles"][0] == "protection", "sturdy": "protection" in cls["roles"], "abilities": abilities,
         }
 
-    def creature(self, creature_id, variant="base", level=None, hp_mult=1.0, power_mult=1.0):
+    def creature(self, creature_id, variant="base", level=None, hp_mult=1.0, power_mult=1.0, age="adult"):
         row, fight = self.creatures[creature_id], self.creature_combat.get(creature_id)
         if fight is None:
             raise RuleError("Créature sans fiche de combat")
         found = next((v for v in fight["variants"] if v["id"] == variant), None)
         if found is None and variant != "base":
             raise RuleError("Variante inconnue")
+        old = self.ages.get(age)
+        if old is None or fight["boss"] and age != "adult":
+            raise RuleError("Âge inconnu")
+        size, level = old["size"], max(1, (level or row["level"]) + old["level"])
         v = found or {"hp_mult": 1, "power_mult": 1, "speed_mult": 1, "name": row["name"]}
-        grow = self.curve(level or row["level"])
+        grow = self.curve(level)
         trait = fight.get("trait")
         if trait and "ratio" in trait:
             trait = {**trait, "ratio": trait["ratio"] * power_mult}      # le mode récit adoucit aussi l'écho
         return {
-            "creature_id": creature_id, "variant": variant, "name": v["name"], "level": level or row["level"],
-            "hp": fight["hp"] * grow * v["hp_mult"] * hp_mult,
-            "power": fight["power"] * grow * v["power_mult"] * power_mult,
-            "armor": fight["armor"], "speed": fight["speed_mps"] * v["speed_mult"], "radius": fight["radius_m"],
-            "poise_max": fight["poise_max"], "aggro": fight["aggro_m"], "leash": fight["leash_m"],
+            "creature_id": creature_id, "variant": variant, "age": age, "size": size, "name": old["name"].format(name=v["name"]), "level": level,
+            "hp": fight["hp"] * grow * v["hp_mult"] * old["hp_mult"] * hp_mult,
+            "power": fight["power"] * grow * v["power_mult"] * old["power_mult"] * power_mult,
+            "armor": fight["armor"], "speed": fight["speed_mps"] * v["speed_mult"] * old["speed_mult"], "radius": fight["radius_m"] * size,
+            "poise_max": fight["poise_max"] * old["poise_mult"], "aggro": fight["aggro_m"], "leash": fight["leash_m"],
             "boss": fight["boss"], "enrage": fight["enrage"], "affinity_taken": fight["affinity_taken"], "phases": fight["phases"], "trait": trait,
             "neutral": row["disposition"] == "neutral",
-            "abilities": {a["id"]: copy.deepcopy(a) for a in fight["attacks"]},
+            "abilities": {a["id"]: self._sized(a, size, old["cast_mult"]) for a in fight["attacks"]},
         }
+
+    def _sized(self, attack, size, cast):
+        """Un coup à la mesure de la créature : portée de corps à corps, largeur et rayon au sol, temps de préparation."""
+        out = copy.deepcopy(attack)
+        out["cast_s"] *= cast
+        if out["range_m"] <= self.raw["creature_combat"]["ages"]["melee_m"]:
+            out["range_m"] *= size
+        for key in ("width_m", "radius_m"):
+            if key in out["shape"]:
+                out["shape"][key] *= size
+        return out

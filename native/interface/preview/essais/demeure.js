@@ -37,17 +37,18 @@ function entre(w, p, porte, pleins) {                             // way_in : pa
 }
 function juger(regles, noms, salle, lignes) {                     // rend { raison } ou { range }
   if (lignes.length > Math.min(regles.maximum, salle.maximum)) return { raison: "Trop de meubles pour cette pièce" };
-  const w = salle.largeur / 2, p = salle.profondeur / 2, seuil = coins(0, -p + regles.porte.degagement / 2, regles.porte.largeur, regles.porte.degagement, 0), range = [], pleins = [], tapis = [];
+  const w = salle.largeur / 2, p = salle.profondeur / 2, seuil = coins(0, -p + regles.porte.degagement / 2, regles.porte.largeur, regles.porte.degagement, 0), range = [], pleins = [], tapis = [], bati = (salle.fixes || []).map(([nom, x, z, l, d]) => [nom, coins(x, z, l, d, 0)]);
   for (const l of lignes) {
     if (!Array.isArray(l) || l.length !== 4 || typeof l[0] !== "string" || !l.slice(1).every(v => typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= 1000)) return { raison: "Aménagement illisible" };
     const id = l[0], [x, z, cap] = l.slice(1).map(arrondi), m = regles.meubles.find(f => f.id === id); if (!m) return { raison: "Ce n’est pas un meuble" };
     const boite = coins(x, z, m.w, m.d, cap), couche = m.tapis ? tapis : pleins;
     if (!boite.every(([a, b]) => Math.abs(a) <= w + 1e-6 && Math.abs(b) <= p + 1e-6)) return { raison: noms[id] + " dépasse du mur" };
+    const contre = bati.find(([, b]) => touche(boite, b)); if (contre) return { raison: noms[id] + " touche " + contre[0] };
     if (couche.some(b => touche(boite, b))) return { raison: noms[id] + " touche un autre meuble" };
     if (!m.tapis && touche(boite, seuil)) return { raison: noms[id] + " bloque la porte" };
-    let tour = cap % 360; if (tour < 0) tour += 360; couche.push(boite); range.push([id, x, z, tour]);
+    let tour = cap % 360; if (tour < 0) tour += 360; tour = arrondi(tour) % 360; couche.push(boite); range.push([id, x, z, tour]);
   }
-  return entre(w, p, regles.porte, pleins) ? { range } : { raison: "On ne pourrait plus entrer dans la pièce" };
+  return entre(w, p, regles.porte, [...pleins, ...bati.map(([, b]) => b)]) ? { range } : { raison: "On ne pourrait plus entrer dans la pièce" };
 }
 
 export default {

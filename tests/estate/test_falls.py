@@ -77,12 +77,12 @@ class FallTest(FallBase):
 
     def test_what_never_falls(self):
         starter = REF.starter_gear("blade")["weapon"]
-        safe = [starter, "first_absent_house", "quay_map", next(i for i, r in RULES.items.items() if r["category"] == "mount_skin" and r["risk_policy"] != "carried_at_risk")]
+        safe = [starter, starter + "_t2", "first_absent_house", "quay_map", next(i for i, r in RULES.items.items() if r["category"] == "mount_skin" and r["risk_policy"] != "carried_at_risk")]
         won = next(i for i, r in RULES.items.items() if r["category"] == "mount_skin" and r["risk_policy"] == "carried_at_risk")
         self.give(A, *safe, won)
         self.go(WILD)
         self.die()
-        self.assertEqual([self.have(A, i) for i in safe], [1] * 4)
+        self.assertEqual([self.have(A, i) for i in safe], [1] * 5)       # la tenue du premier jour reste, même trempée
         self.assertEqual(self.have(A, won), 0)                     # une apparence gagnée en jeu se perd, décision du 30 décembre
         self.assertFalse(any(RULES.items[i]["risk_policy"] == "protected" and self.f.falls(i) for i in RULES.items))
 
@@ -365,6 +365,51 @@ class OutfitTest(FallBase):
         self.assertEqual((self.on, self.calls), ({A: "tenue"}, []))
 
 
+class WardrobeTest(FallBase):
+    """Les mêmes chutes avec la vraie armoire : ce que tient le baluchon et ce que dit l'armoire vont toujours ensemble."""
+    OUTFIT = "outfit_thousand"
+
+    def setUp(self):
+        super().setUp()
+        self.o = self.g.outfits
+        self.w.within(self.o._give, A, self.OUTFIT)
+        self.do(A, "outfit.wear", self.OUTFIT, "inside")
+
+    def where(self):
+        """Ce que porte A, l'état de sa tenue, et à qui sont les tenues que tiennent les baluchons."""
+        return self.o.worn(A), self.o.state(A, self.OUTFIT), [(b["owner"], b["outfit"]) for b in self.f.bundles.values()]
+
+    def test_ones_own_bundle_gives_it_back_whole(self):
+        self.go(WILD)
+        bid = self.die()["bundle"]
+        self.assertEqual(self.where(), (None, "fallen", [(A, self.OUTFIT)]))
+        self.no(A, "outfit.wear", self.OUTFIT, "inside")
+        self.untie(A, bid)
+        self.assertEqual(self.where(), (None, None, []))
+        self.w.advance(1)
+        self.do(A, "outfit.wear", self.OUTFIT, "inside")
+        self.assertEqual(self.where(), (self.OUTFIT, None, []))
+
+    def test_another_hand_leaves_it_to_be_sewn_and_wins_nothing(self):
+        self.go(DUEL, A, B)
+        self.untie(B, self.die()["bundle"])
+        self.assertEqual(self.where(), (None, "lost", []))
+        self.assertEqual([who for who, outfit in self.o.owned], [A])
+
+    def test_time_leaves_it_to_be_sewn(self):
+        self.go(WILD)
+        self.die()
+        self.w.advance(RULES.falls["fall"]["zones"]["frontier_pve"]["keep_h"] + 1)
+        self.f.sweep()
+        self.assertEqual(self.where(), (None, "lost", []))
+
+    def test_a_seal_keeps_it_on(self):
+        self.go(WILD)
+        self.give(A, SEAL)
+        self.assertTrue(self.die()["sealed"])
+        self.assertEqual(self.where(), (self.OUTFIT, None, []))
+
+
 class HookTest(FallBase):
     """Les deux accroches de l'expérience : une fois par victoire, et tout revient si la suite échoue."""
     def test_a_creature_counts_once(self):
@@ -373,6 +418,18 @@ class HookTest(FallBase):
         for _ in range(2):
             self.w.apply(self.g.hunt.slain, A, "blade", "ash_guard", "camp 1")
         self.assertEqual(seen, [(A, "ash_guard")])
+
+    def test_the_age_and_the_look_change_the_pay(self):
+        slain = lambda n, **kw: self.w.apply(self.g.hunt.slain, A, "blade", kw.get("creature", "ash_maw"), n, None, kw.get("variant", "base"), kw.get("age", "adult"))
+        gold = {}
+        for age in ("young", "adult", "doyen"):
+            self.w.advance(24 * 7)                         # la bourse se remplit : on repart à neuf
+            self.w.apply(self.g.hunt.served, A)
+            gold[age] = sum(slain("%s %d" % (age, i), age=age)[0] for i in range(2))
+        self.assertTrue(gold["young"] < gold["adult"] < gold["doyen"], gold)
+        for wrong in ({"age": "?"}, {"variant": "?"}, {"age": None}, {"creature": "oath_clerk", "age": "doyen"}):
+            with self.assertRaises(Refused):
+                slain("faux", **wrong)
 
     def test_a_dungeon_ends_once_or_not_at_all(self):
         self.go(WILD)
@@ -438,6 +495,48 @@ class TallyTest(FallBase):
         with self.assertRaises(Refused):                          # un objet bu, mais aucune fiole au compte
             self.w.apply(self.x.settle, self.rid, got["fight"], True, 60, {A: ["thaw_drops"]}, {A: [0, 0]})
         self.w.apply(self.x.settle, self.rid, got["fight"], True, 60, {A: ["thaw_drops"]}, {A: [0, 1]})
+
+    def test_the_length_of_the_fights_is_exact_or_unknown(self):
+        def fight(won, seconds):
+            got = self.w.apply(self.x.begin, self.rid, True)
+            return self.w.apply(self.x.settle, self.rid, got["fight"], won, seconds, {})
+        fight(True, 40)
+        fight(False, 25.5)                                        # une défaite a duré, elle aussi
+        self.assertEqual((self.run_.fought, self.run_.defeats), (65.5, 1))
+        got = self.w.apply(self.x.begin, self.rid, True)
+        for bad in (-1, 86400, "60", None):                       # une issue refusée ne compte pas
+            with self.assertRaises(Refused):
+                self.w.apply(self.x.settle, self.rid, got["fight"], True, bad, {})
+        self.assertEqual(self.run_.fought, 65.5)
+        self.w.apply(self.x.broken, self.rid, got["fight"])       # une panne, et personne ne le sait plus jusqu'à la sortie
+        self.assertIsNone(self.run_.fought)
+        fight(True, 30)
+        self.assertIsNone(self.run_.fought)
+        self.do(A, "dungeon.leave")
+        self.assertEqual(self.x.runs[self.do(A, "dungeon.enter", HOUSE, False)].fought, 0)
+
+    def test_a_fight_counts_as_soon_as_it_begins(self):
+        """Fuir ou perdre le serveur ne l'efface pas : on sait toujours si quelqu'un s'est déjà battu ici."""
+        self.assertEqual(self.run_.begun, 0)
+        self.outside()
+        got = self.w.apply(self.x.begin, self.rid, True)
+        with self.assertRaises(Refused):                          # déjà un combat en cours
+            self.w.apply(self.x.begin, self.rid, True)
+        self.assertEqual(self.run_.begun, 2)
+        self.w.apply(self.x.broken, self.rid, got["fight"])
+        self.w.apply(self.x.begin, self.rid)
+        self.g.truces.enter(A, "orea_refuge")
+        self.assertEqual((self.run_.begun, self.run_.over, self.run_.index), (3, "left", 1))
+
+    def test_the_engine_clock_is_the_length_of_the_fight(self):
+        f = self.w.apply(self.x.begin, self.rid)
+        for _ in range(50):
+            f.step()
+        for u in self.run_.uids:
+            f.units[u].hp, f.units[u].alive = 0, False
+        self.w.apply(self.x.settle, self.rid)
+        self.assertEqual(self.run_.fought, f.now)
+        self.assertGreater(f.now, 2)
 
     def test_who_leaves_during_the_fight_does_not_hold_the_others(self):
         self.do(A, "dungeon.leave")

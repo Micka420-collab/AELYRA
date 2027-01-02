@@ -50,6 +50,20 @@ class Provenance(unittest.TestCase):
                     self.assertTrue(lignes, 'crédit absent')
                     self.assertTrue(any(auteur in x for x in lignes), 'auteur absent')
 
+    def test_un_cc0_que_sa_page_n_affiche_pas_a_sa_preuve(self):
+        """La page du recueil « Sound of Work » dit Public Domain Mark : le CC0 d'une de ses prises se lit ailleurs."""
+        prouves = 0
+        for dossier, s in self.sons:
+            for titre, auteur, licence, page, debut, fin, *preuve in s['prises']:
+                due = licence == 'CC0-1.0' and page.endswith('/sow-blacksmith-ed1')
+                with self.subTest(dossier=dossier, son=s['fichier'], titre=titre):
+                    self.assertEqual(len(preuve), int(due))
+                    if due:
+                        self.assertRegex(preuve[0], r'^https://freesound\.org/s/\d+/$')
+                        self.assertTrue([x for x in self.credits.splitlines() if preuve[0] in x and f"{dossier}/{s['fichier']}" in x])
+                        prouves += 1
+        self.assertGreater(prouves, 0)
+
     def test_ni_adresse_ni_telephone_recopie(self):
         for dossier, s in self.sons:
             for _, auteur, *_ in s['prises']:

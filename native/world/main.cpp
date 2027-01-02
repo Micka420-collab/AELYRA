@@ -41,6 +41,7 @@ int usage() {
         "  --kit DOSSIER     écrit les modules, arbres et mannequins en GLB\n"
         "  --dungeons N      prouve N donjons supplémentaires\n"
         "  --ronde-trace N   écrit N positions de chaque Titan, à comparer avec tools/world/ronde.py, et s'arrête\n"
+        "  --nuit-trace N    écrit les bêtes de meute dehors à N instants, à comparer avec tools/night/rules.py\n"
         "  --tables          lit et contrôle toutes les tables, sans rien construire\n"
         "  --titans          ne vérifie que les tables, la Ronde et les villes, sans construire l'île ni les terres\n"
         "  --quiet           n'affiche que l'empreinte\n");
@@ -148,6 +149,14 @@ void trace(const Ronde& r, int count) {
     }
 }
 
+// Une ligne par bête de meute dehors, d'une nuit à l'autre et de 20 h 30 à 5 h 30 : tests/world/test_night.py rejoue la même suite.
+void trace(const World& w, int count) {
+    for (int i = 0; i < count; ++i) {
+        const night::Ms t = (20000 + i) * life::kDay + 1230000 + night::Ms(i) * 7919 % 540 * 1000;
+        for (auto& b : w.prowlers(t)) std::printf("%lld %s %d %d %.6f %.6f %.6f %.9f %.9f\n", (long long)t, w.packs[size_t(b.pack)].id.c_str(), b.den, b.moons, b.step.at.x, b.step.at.y, b.step.at.z, b.step.dx, b.step.dy);
+    }
+}
+
 // Affiche les contrôles et dit si tous passent. Un refus va toujours sur la sortie d'erreur.
 bool report(const std::vector<Check>& checks, bool quiet) {
     bool good = true;
@@ -164,7 +173,7 @@ int main(int argc, char** argv) {
     if (argc < 2 || argv[1][0] == '-') return usage();
     std::string source, out, kit_dir, error;
     uint64_t seed = 0;
-    int search = 1, extra = 0, instants = 0;
+    int search = 1, extra = 0, instants = 0, evenings = 0;
     double step = 1;
     bool quiet = false, titans_only = false, tables_only = false;
     std::vector<std::pair<std::string, std::string>> faces;
@@ -182,6 +191,7 @@ int main(int argc, char** argv) {
         else if (a == "--step") step = std::atof(v.c_str());
         else if (a == "--dungeons") extra = std::atoi(v.c_str());
         else if (a == "--ronde-trace") instants = std::atoi(v.c_str());
+        else if (a == "--nuit-trace") evenings = std::atoi(v.c_str());
         else if (a == "--face" && v.find('=') != std::string::npos) faces.push_back({v.substr(0, v.find('=')), v.substr(v.find('=') + 1)});
         else return usage();
     }
@@ -247,7 +257,9 @@ int main(int argc, char** argv) {
             std::fprintf(stderr, "graine %llu refusée\n", (unsigned long long)seed);
             continue;
         }
+        trace(*w, evenings);
         std::printf("graine %llu empreinte %016llx\n", (unsigned long long)seed, (unsigned long long)w->fingerprint());
+        std::printf("nuit empreinte %016llx\n", (unsigned long long)w->night_fingerprint());
         const std::unique_ptr<Land> land(new Land);
         if (!land->begin(tables, *w)) { std::fprintf(stderr, "%s\n", land->error.c_str()); return 2; }
         land->run();

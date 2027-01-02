@@ -11,6 +11,8 @@
 #include "combat/combat.h"
 #include "night/night.h"
 #include "story/story.h"
+#include "zone/craft.h"
+#include "zone/growth.h"
 #include "zone/ledger.h"
 #include "zone/loot.h"
 
@@ -30,6 +32,9 @@ struct RealmRules {
     double corpse = 0, remains_hold = 0, share = 0, respawn = 0, wake = 0, sleep = 0, scan = 1, stuck = 0;
     double requests_per_s = 0, requests_burst = 0;
     int args_max = 0, arg_bytes_max = 0;
+    double buffer = 0;                      // avance permise à une technique, en secondes ; 0 : aucune
+    double turn = 0;                        // après un coup, temps pendant lequel il garde sa direction quoi que fasse le corps
+    double spare = 0;                       // recharge à partir de laquelle un coup qui ne toucherait pas sa cible est refusé
     int64_t chest_stacks = 0;
     int flasks = 0;                         // fioles permises par combat
 
@@ -102,9 +107,11 @@ public:
     Reference reference;
     StoryBook story;
     LootBook loot;
+    CraftBook crafts;
     night::Night nights;
     RealmRules rules;
     HuntRules hunt;
+    GrowthBook growth;
     BeltRules belt;
     std::map<std::string, Item> items;
     std::map<std::string, Folk> folk;

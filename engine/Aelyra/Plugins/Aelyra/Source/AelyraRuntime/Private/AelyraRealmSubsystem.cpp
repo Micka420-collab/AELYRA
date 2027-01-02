@@ -5,6 +5,7 @@
 #include "AelyraCreature.h"
 #include "AelyraData.h"
 #include "AelyraFixture.h"
+#include "AelyraGameState.h"
 #include "AelyraInteractableComponent.h"
 #include "AelyraMovementComponent.h"
 #include "AelyraNative.h"
@@ -210,7 +211,8 @@ bool UAelyraRealmSubsystem::Join(AAelyraBody* Body, const FAelyraSheet& Sheet, U
 	if (!GetDefault<UAelyraSettings>()->Place.IsNone()) Teleport(Body, Shrine);
 	std::string Reason;
 	Realm->shrine = ToSpot(Shrine);
-	const aelyra::Id Id = Realm->join({ToStd(Sheet.Key), ToStd(Sheet.Name), ToStd(Sheet.Class), ToStd(Sheet.Voie), Sheet.Level}, ToSpot(Body->Feet()), true, Reason);
+	const aelyra::Id Id = Realm->join({ToStd(Sheet.Key), ToStd(Sheet.Name), ToStd(Sheet.Class), ToStd(Sheet.Voie), Sheet.Level, ToStd(Sheet.Hero),
+		std::string(reinterpret_cast<const char*>(Sheet.Look.GetData()), size_t(Sheet.Look.Num()))}, ToSpot(Body->Feet()), true, Reason);
 	if (!Id) { Why = ToString(Reason); return false; }
 	Body->GetCombat()->SetId(Id);
 	Bodies.Add(Id, Body);
@@ -248,7 +250,7 @@ bool UAelyraRealmSubsystem::UseAbility(AAelyraBody* Body, FName Ability, AAelyra
 	if (!Realm || !Body) return false;
 	aelyra::Spot At;
 	if (Point) At = ToSpot(*Point);
-	const aelyra::Reply Reply = Realm->cast(Body->GetCombat()->Id, ToStd(Ability), Target ? Target->GetCombat()->Id : 0, Point ? &At : nullptr);
+	const aelyra::Reply Reply = Realm->ask(Body->GetCombat()->Id, ToStd(Ability), Target ? Target->GetCombat()->Id : 0, Point ? &At : nullptr);
 	Why = ToString(Reply.why);
 	return Reply.ok;
 }
@@ -308,10 +310,10 @@ bool UAelyraRealmSubsystem::Sees(const aelyra::Spot& From, const FVector& To, co
 	return !GetWorldRef().LineTraceTestByChannel(ToVector(From) + Up, To + Up, ECC_Visibility, Query);
 }
 
-bool UAelyraRealmSubsystem::Reaches(const FVector& From, const FVector& To) const
+bool UAelyraRealmSubsystem::Reaches(const FVector& From, const FVector& To, double Shot) const
 {
 	const aelyra::Library* Data = FAelyraData::Get();
-	return Data && Data->rules.level((From.Z - To.Z) / Meter, FVector::Dist2D(From, To) / Meter) && Sees(ToSpot(From), To, nullptr);
+	return Data && (FVector::Dist(From, To) <= Shot || Data->rules.level((From.Z - To.Z) / Meter, FVector::Dist2D(From, To) / Meter)) && Sees(ToSpot(From), To, nullptr);
 }
 
 aelyra::Spot UAelyraRealmSubsystem::Ground(const aelyra::Spot& Near) const
@@ -354,6 +356,8 @@ void UAelyraRealmSubsystem::Tick(float DeltaTime)
 	Push();
 	for (; Accumulator >= Step; Accumulator -= Step) Realm->step();
 	Offset = GetWorldRef().GetTimeSeconds() - Accumulator - Realm->now();
+	// La nuit du serveur et le ciel des joueurs lisent la même heure, même après un long chargement qui a fait perdre des pas à la zone.
+	if (const AAelyraGameState* State = AAelyraGameState::Get(this)) if (const double Utc = State->ServerUtc(); Utc > 0) Realm->epoch = Utc - Accumulator - Realm->now();
 	Play();
 	Mirror();
 	LastStepMs = (FPlatformTime::Seconds() - Start) * 1000;
@@ -428,6 +432,7 @@ void UAelyraRealmSubsystem::Show(const aelyra::Note& Note)
 		return;
 	}
 	if (!Body) return;
+	if (Note.kind == "denied") return Body->GetCombat()->Refuse(What, ToString(Note.why));  // une touche gardée un instant, et finalement sans effet
 	if (Note.kind == "refit" || Note.kind == "join") Body->GetCombat()->Refit();
 	if (Note.kind == "rise" || (Note.kind == "home" && Note.flag)) Teleport(Body, ToVector(Note.at));
 	// L'esquive est déjà partie dans le flux de déplacement ; les autres élans naissent ici.

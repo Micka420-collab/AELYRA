@@ -327,6 +327,7 @@ void Journal::draw_page(const QuestRow* q) {
     view_.shown("Avis", !notice_.empty());
     view_.shown("Avis_Bloc", !notice_.empty());
     if (!q) { view_.text("Page_Vide", "Choisis une quête dans le sommaire."); return; }
+    view_.about("Page", q->id);
     view_.text("Page_Titre", q->title);
     std::string where = catalog_.zone(q->zone);
     const std::string who = catalog_.npc(q->npc);

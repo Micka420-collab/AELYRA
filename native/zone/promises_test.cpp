@@ -26,6 +26,80 @@ static Id beaten(Table& t, Id me, double mult = 0) {
     return beast;
 }
 
+// ---------------------------------------------------------------- expérience
+
+static void growth(const Library& lib) {
+    chapter = "expérience";
+    const int64_t side = lib.growth.needed(2) * 3 / 4;
+    {   // Une bête vaincue rapporte à qui l'a combattue, et le premier niveau change le corps.
+        Table t(lib, 1, {}, nullptr);
+        put(t, {"garde", "ash_guard", "orea_underways", 0, 0, 0, 0, 500, 1, 0});
+        const Id me = t.join("lune", "blade", "Kwang", {-1.5, 0, 0}), far = t.join("loin", "blade", "Kwang", {400, 0, 0});
+        t.turn();
+        RealmProbe::record(t.realm, "lune").growth.points = lib.growth.needed(2) - 1;
+        const double hp = raw(t, me).hp_max;
+        const uint32_t before = t.realm.record("lune")->revision;
+        beaten(t, me);
+        check(t.realm.record("lune")->level == 2 && story(t, "lune").level == 2 && t.realm.record("lune")->growth.points == lib.growth.needed(2), "niveau 2 au dernier point");
+        check(t.realm.record("lune")->revision != before, "la fiche repart vers son joueur");
+        check(t.realm.record("loin")->growth.points == 0 && raw(t, far).stats.level == 1, "rien pour qui n'a pas combattu");
+        size_t told = 0;
+        for (auto& n : t.seen) if (n.kind == "level") { ++told; check(n.who == me && n.amount == 2 && n.what == "blade", "annonce du niveau"); }
+        check(told == 1, "annoncé une fois");
+        t.wait(3);
+        check(raw(t, me).stats.level == 2 && raw(t, me).hp_max > hp, "forces du niveau 2");
+    }
+    {   // Trop facile : plus rien au-delà de l'écart permis. Le niveau de la bête est celui de son camp.
+        for (const int level : {0, 12}) {
+            Table t(lib, 1, {}, nullptr);
+            put(t, {"garde", "ash_guard", "orea_underways", 0, 0, 0, 0, 500, 1, level});
+            const Id me = t.join("lune", "blade", "Kwang", {-1.5, 0, 0}, true, 12);
+            t.turn();
+            beaten(t, me);
+            check((t.realm.record("lune")->growth.points > lib.growth.needed(12)) == (level == 12), "écart de niveau, camp " + num(level));
+        }
+    }
+    {   // Une quête ne se paie qu'une fois, et l'histoire porte au niveau de la suite.
+        Table t(lib, 1, {}, nullptr);
+        const Id me = t.join("lune");
+        for (int again = 0; again < 2; ++again) {
+            story(t, "lune").active["q_late_caravan"] = step("escort");
+            t.realm.witness(me, "q_late_caravan", "escort");
+            check(t.realm.record("lune")->growth.points == side, "quête annexe : " + num(double(t.realm.record("lune")->growth.points)));
+        }
+    }
+    {   // Ce que l'hôte constate : seulement des faits connus, pour quelqu'un de connu, et une première fois ne se rejoue pas.
+        Table t(lib, 1, {}, nullptr);
+        t.join("lune");
+        std::string error;
+        check(!t.realm.learn("personne", "ruin", "r_1", 0, error) && error == "Personnage inconnu", "personne");
+        check(!t.realm.learn("lune", "or", "r_1", 0, error) && !t.realm.learn("lune", "ruin", "", 0, error) && error == "Fait inconnu", "fait inventé");
+        check(t.realm.learn("lune", "ruin", "r_1", 0, error) && t.realm.learn("lune", "ruin", "r_1", 0, error), error);
+        const int64_t one = t.realm.record("lune")->growth.points;
+        check(one > 0 && t.realm.learn("lune", "ruin", "r_2", 0, error) && t.realm.record("lune")->growth.points == 2 * one, "une stèle se lit une fois");
+        // Le dernier niveau ne déborde pas, et un niveau donné par le serveur ne se perd pas.
+        check(t.realm.raise("lune", lib.growth.cap(), error), error);
+        check(t.realm.learn("lune", "ruin", "r_3", 0, error) && t.realm.record("lune")->growth.points == lib.growth.needed(lib.growth.cap()) && t.realm.record("lune")->level == lib.growth.cap(), "plafond");
+    }
+    {   // En plein bond : le niveau attend que le coup soit tombé, et la zone continue.
+        Table t(lib, 3, {}, nullptr);
+        put(t, {"garde", "ash_guard", "orea_underways", 0, 0, 0, 0, 500, 1, 12});
+        const Id me = t.join("lune", "axe", "Kwang", {-5, 0, 0}, false, 12);
+        t.turn();
+        const Id foe = only(t);
+        fresh(t, me);
+        accepted(t.realm.cast(me, "ab_axe_4", foe), "bond");
+        for (int i = 0; i < 60 && !raw(t, me).landing; ++i) t.turn();
+        check(raw(t, me).landing, "en l'air");
+        check(t.realm.raise("lune", 13, t.error), t.error);
+        t.turn();
+        check(raw(t, me).stats.level == 12, "le bond garde ses forces");
+        const double hp = raw(t, foe).hp;
+        t.wait(2);
+        check(raw(t, me).stats.level == 13 && raw(t, foe).hp < hp, "le coup est tombé, puis le niveau est monté : niveau " + num(raw(t, me).stats.level) + ", vie " + num(raw(t, foe).hp) + " après " + num(hp));
+    }
+}
+
 // ---------------------------------------------------------------- quêtes
 
 static void quests(const Library& lib) {
@@ -342,7 +416,7 @@ static void bodies(const Library& lib) {
         t.realm.steer(beast, {30, 0, 0}, 1, 0, 0, 0);
         RealmProbe::send_home(t.realm, beast);
         fresh(t, me);
-        refused(t.realm.cast(me, "ab_sword_1", beast), "cible invalide", "viser une créature qui rentre");
+        refused(t.realm.cast(me, "ab_sword_5", beast), "cible invalide", "viser une créature qui rentre");
         t.wait(lib.rules.return_timeout + .1);
         check(t.last("home") && t.last("home")->flag, "coincée : l'hôte doit la replacer");
         RealmProbe::send_home(t.realm, beast);
@@ -382,7 +456,9 @@ static void bodies(const Library& lib) {
         check(!t.realm.add(c, t.error) && t.error.find("déjà posé") != std::string::npos, "camp");
         t.join("lune");
         t.turn();
-        check(t.realm.unit(only(t))->stats.level == 15, "niveau écrit pour le camp : " + std::to_string(t.realm.unit(only(t))->stats.level));
+        Stats fifteen;  // le niveau du camp, et ce que l'âge tiré y ajoute ou en retire
+        check(lib.reference.creature(c.creature, "base", 15, 1, 1, fifteen, t.error, t.realm.beast(only(t))->age) && std::abs(fifteen.level - 15) <= 2, t.error);
+        check(t.realm.unit(only(t))->stats.level == fifteen.level, "niveau écrit pour le camp : " + std::to_string(t.realm.unit(only(t))->stats.level));
         put(t, thing("porte", "door", "orea_refuge", {}));
         check(!t.realm.add(thing("porte", "door", "orea_refuge", {9, 0, 0}), t.error) && t.realm.fixtures().at("porte").x == 0, "objet");
     }
@@ -616,20 +692,133 @@ static void tables(const Library& lib, const std::map<std::string, std::string>&
     }
 }
 
+// ---------------------------------------------------------------- d'une zone à l'autre
+
+static void passage(const Library& lib) {
+    chapter = "passage";
+    Table a(lib, 5, {}, nullptr), b(lib, 6, {}, nullptr);
+    a.realm.epoch = 1.8e9;
+    std::string error;
+    // Le corps est celui du fondateur : changer d'arme change l'école, pas lui.
+    Id me = a.realm.join({"lune", "Lune", "blade", "Yin", 12, "bow", std::string("\x01\x00\x7f", 3)}, {}, true, error);
+    check(me != 0, "arrivée : " + error);
+    check(a.realm.record("lune")->hero == "bow" && a.realm.record("lune")->look.size() == 3 && a.realm.record("lune")->class_id == "blade", "fondateur, école et apparence gardés");
+    const std::string axe = lib.starters.at("axe").at("weapon");
+    a.realm.ledger.apply({{"", "c:lune", axe, 1, "essai"}}, error);
+    accepted(a.realm.request(me, "equip", {axe}), "prendre la hache");
+    check(a.realm.record("lune")->class_id == "axe" && a.realm.record("lune")->hero == "bow" && a.realm.record("lune")->look.size() == 3, "autre école, même corps");
+    check(!a.realm.join({"ami", "Ami", "axe", "Yin", 1, "dragon"}, {}, true, error) && error == "Héros inconnu", "héros inventé");
+    check(!a.realm.join({"ami", "Ami", "axe", "Yin", 1, "", std::string(kLookBytes + 1, 'x')}, {}, true, error) && error == "Apparence invalide", "apparence trop longue");
+    check(!a.realm.record("ami"), "rien ne reste d'un refus");
+
+    give(a, "lune", lib.potion, 4);
+    a.realm.ledger.apply({{"", "b:c:lune", "", 321, "essai"}, {"", "v:lune", lib.potion, 2, "essai"}}, error);
+    a.wait(50);
+    raw(a, me).hp = raw(a, me).hp_max * .4;
+    accepted(a.realm.potion(me), "une fiole");
+    check(a.realm.learn("lune", "ruin", "r_1", 0, error), error);
+    const int64_t learned = a.realm.record("lune")->growth.points;
+    raw(a, me).hp = raw(a, me).hp_max * .4;
+    raw(a, me).cooldowns["ab_axe_3"] = a.realm.now() + 17;
+    raw(a, me).remedy_ready = a.realm.now() + 33;
+    const double ready = a.realm.belt(me).flask_ready - a.realm.now(), fought = a.realm.now() - hero(a, me).fought, refilled = a.realm.now() - hero(a, me).refilled;
+    Passage trip;
+    check(!a.realm.depart("lune", trip, error) && error == "Personnage encore en jeu", "on sort d'abord");
+    check(!a.realm.depart("personne", trip, error) && error == "Personnage inconnu", "ni quelqu'un d'inconnu");
+    a.realm.leave(me);
+    const int64_t gold = a.gold("lune"), flasks = a.bag("lune", lib.potion.c_str());
+    const auto worn = a.realm.ledger.content("w:lune");
+    check(a.realm.depart("lune", trip, error), "départ : " + error);
+    check(!a.realm.record("lune") && !a.gold("lune") && !a.realm.ledger.gold("b:c:lune") && a.realm.ledger.content("c:lune").empty() && a.realm.ledger.content("v:lune").empty() && a.realm.ledger.content("w:lune").empty(), "plus rien de lui ici");
+    check(a.realm.ledger.audit().empty(), "livre juste au départ");
+
+    b.realm.epoch = a.realm.epoch + a.realm.now();
+    b.wait(7);
+    Passage twin = trip, thief = trip;
+    thief.gold["c:voisin"] = 5;
+    check(!b.realm.settle(thief, error) && error == "Passage invalide", "ni de l'or pour un autre");
+    thief = trip;
+    thief.items["v:voisin"][lib.potion] = 1;
+    check(!b.realm.settle(thief, error) && error == "Passage invalide" && b.realm.ledger.audit().empty(), "ni un objet");
+    check(b.realm.settle(trip, error), "arrivée : " + error);
+    check(trip.record.key.empty() && !a.realm.settle(trip, error) && error == "Passage invalide", "un passage ne sert qu'une fois");
+    check(!b.realm.settle(twin, error) && error == "Personnage déjà dans cette zone", "jamais deux fois ici");
+    check(b.gold("lune") == gold && b.bag("lune", lib.potion.c_str()) == flasks && b.realm.ledger.gold("b:c:lune") == 321 && b.realm.ledger.count("v:lune", lib.potion) == 2 && b.realm.ledger.content("w:lune") == worn, "tout l'a suivi, en un seul exemplaire");
+    check(b.realm.ledger.audit().empty(), "livre juste à l'arrivée");
+    me = b.join("lune", "staff", "Kwang");
+    const Record& r = *b.realm.record("lune");
+    check(r.growth.points == learned && r.growth.deeds.count("ruin:r_1"), "l'expérience et les premières fois voyagent");
+    check(r.class_id == "axe" && r.hero == "bow" && r.story.voie == "Yin" && r.level == 12 && r.look.size() == 3, "sa fiche l'emporte sur celle qu'on redonne");
+    same(raw(b, me).hp / raw(b, me).hp_max, .4, 1e-9, "ni soigné ni blessé");
+    same(raw(b, me).cooldowns["ab_axe_3"] - b.realm.now(), 17, 1e-9, "la recharge garde ce qu'il lui restait");
+    same(b.realm.belt(me).flask_ready - b.realm.now(), ready, 1e-9, "celle de la fiole aussi");
+    same(raw(b, me).remedy_ready - b.realm.now(), 33, 1e-9, "celle du remède");
+    same(b.realm.now() - hero(b, me).fought, fought, 1e-9, "et le temps depuis son dernier combat");
+    same(b.realm.now() - hero(b, me).refilled, refilled, 1e-9, "sans rester muet en attendant ses demandes");
+
+    // Refusé là-bas, il revient d'où il vient.
+    b.realm.leave(me);
+    check(b.realm.depart("lune", trip, error), "repart : " + error);
+    Passage wrong = trip;
+    wrong.gold["c:lune"] = -5;
+    check(!a.realm.settle(wrong, error) && !a.realm.record("lune") && a.realm.ledger.audit().empty() && wrong.record.key == "lune", "un passage faux ne laisse rien, et se garde");
+    wrong = trip;
+    wrong.record.key = "";
+    check(!a.realm.settle(wrong, error) && error == "Passage invalide", "ni un passage sans nom");
+    check(a.realm.settle(trip, error) && a.join("lune") != 0 && a.gold("lune") == gold, "rendu à sa première zone : " + error);
+}
+
+// Changer de zone pendant qu'une bête que l'on a combattue vit encore, ou gît avec sa part : rien ne se perd, et l'on peut revenir.
+static void unfinished(const Library& lib) {
+    chapter = "départ en plein combat";
+    std::string error;
+    for (const bool fallen : {false, true}) {
+        Table t(lib, 5);
+        const Id me = t.join("lune", "blade", "Yin", {24, 0, 0}, false, 12), friendly = t.join("ami", "axe", "Kwang", {24, 1, 0}, false, 12);
+        t.wait(2);
+        const Id beast = t.prey(friendly);
+        check(beast != 0, "une créature attendue");
+        if (!beast) return;
+        RealmProbe::beast(t.realm, beast).helpers = {"ami", "lune"};
+        Loot share;
+        share.gold = 9;
+        share.items = {{lib.potion, 2}};
+        if (fallen) {
+            check(t.slay(friendly, beast), "bête vaincue");
+            RealmProbe::remains(t.realm, beast).shares["lune"] = share;
+        }
+        const int64_t gold = t.gold("lune"), flasks = t.bag("lune", lib.potion.c_str());
+        t.realm.leave(me);
+        Passage trip;
+        check(t.realm.depart("lune", trip, error), "départ : " + error);
+        check(trip.gold["c:lune"] == gold + (fallen ? 9 : 0) && (trip.items["c:lune"].count(lib.potion) ? trip.items["c:lune"][lib.potion] : 0) == flasks + (fallen ? 2 : 0), "sa part est partie avec son sac");
+        if (!fallen) check(t.slay(friendly, beast), "bête vaincue");
+        t.wait(lib.rules.remains_hold + 5);
+        check(!t.realm.record("lune"), "aucune fiche vide ne prend sa place");
+        check(!t.realm.record("") && !t.realm.ledger.gold("c:") && t.realm.ledger.content("c:").empty(), "rien chez une personne sans nom");
+        const bool back = t.realm.settle(trip, error);
+        check(back && t.join("lune") != 0, std::string("elle peut revenir, bête ") + (fallen ? "tombée avant" : "tombée après") + " son départ : " + error);
+        check(t.realm.ledger.audit().empty(), "livre juste");
+    }
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) return 2;
     const auto texts = read_tables(argv[1]);
     Library lib;
     std::string error;
     if (!lib.load(texts, error)) { std::printf("ECHEC lecture : %s\n", error.c_str()); return 1; }
+    growth(lib);
     quests(lib);
     spoils(lib);
     sheet(lib);
     bodies(lib);
     floors(lib);
     news(lib);
+    passage(lib);
+    unfinished(lib);
     tables(lib, texts);
     if (failures) { std::printf("%d echec(s)\n", failures); return 1; }
-    std::printf("OK promesses : quetes, butin, fiche, corps de l'hote, etages et murs, annonces, donnees\n");
+    std::printf("OK promesses : quetes, butin, fiche, corps de l'hote, etages et murs, annonces, passage entre zones, donnees\n");
     return 0;
 }

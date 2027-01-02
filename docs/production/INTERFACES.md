@@ -48,7 +48,7 @@ Règles qui tiennent les performances et la sécurité :
 | Chercher (`Alt2`) | R | Y |
 | Troisième action (`Alt3`) | Suppr | R3 |
 
-Tout doit pouvoir se faire au clavier seul, à la manette seule, à la souris et au doigt. Le stick droit fait défiler le texte marqué `stick`.
+Tout doit pouvoir se faire au clavier seul, à la manette seule, à la souris et au doigt. Le stick droit fait défiler le texte marqué `stick`. Un texte qui défile dit de quoi il parle (`view.about("Fiche", id)`) : quand le sujet change, il remonte en haut. `draw_detail` le fait pour toutes les fiches d'objet.
 
 ### Surface à explorer
 
@@ -101,7 +101,7 @@ Une annonce passe au-dessus du jeu sans prendre la main. `fiche.overlay_screen` 
 - **Réglages** : `UAelyraReglages` (sous-système du joueur local) lit la table, applique à Unreal et garde les choix dans `GameUserSettings.ini`, section `Aelyra.Reglages`. Il n'écrit qu'à la fermeture de l'écran ou du jeu, et seulement ce qui vient d'être réglé ; il relit ces lignes à chaque ouverture, car deux joueurs locaux les partagent. Une ligne abîmée rend la valeur de départ. Les règles sont dans `native/interface/host/preferences`, comparées à `reglages.py` par `host_test.cpp`. L'écran s'ouvre par Échap, Menu ou P (P seule dans l'éditeur, où Échap arrête l'essai), et par `Open("Reglages")` depuis un Blueprint.
 - **Niveaux d'image** : `engine/Aelyra/Config/DefaultScalability.ini` tient ce que promettent les textes de la table (herbe clairsemée, ombre simple…), là où les niveaux d'Epic feraient autre chose. Aucune valeur n'est mesurée. `pack_plugin.py` ne le copie pas : un autre projet doit le reprendre dans son propre dossier `Config`.
 - **Rendre un réglage actif** : dans `AelyraReglages.cpp`, l'appliquer et le passer de `Later` à `Applied`. Tant qu'il est dans `Later`, il se voit fermé, avec sa raison. Le reste du jeu lit une valeur avec `GetValue` ou `IsOn`, et s'abonne à `OnApplied`.
-- **Touches** : le jeu déclare chaque geste avec la touche de départ de la table ; `UAelyraReglages` le reconnaît à cette touche, puis récrit le contexte avec celle que la personne a choisie. Un nouveau geste devient donc réglable sans autre code, s'il est dans le contexte `Keys` du contrôleur. Les signes de la rangée des chiffres d'un AZERTY (`touches.azerty`) valent le chiffre : les deux dispositions marchent ensemble. Un texte qui nomme une touche la demande à `GetKeyLabel("interagir")`, comme le fait `AelyraHUD` : écrite en dur, elle serait fausse au premier changement.
+- **Touches** : le jeu déclare chaque geste avec la touche de départ de la table ; `UAelyraReglages` le reconnaît à cette touche, puis récrit le contexte avec celle que la personne a choisie. Un nouveau geste devient donc réglable sans autre code : `AAelyraPlayerController` confie son contexte aux réglages dès qu'il l'a rempli. Les signes de la rangée des chiffres d'un AZERTY (`touches.azerty`) valent le chiffre : les deux dispositions marchent ensemble. Un texte qui nomme une touche la demande à `GetKeyLabel("interagir", bPad)`, comme le fait `AelyraHUD` avec l'appareil qui a servi en dernier (`UsesPad`) : écrite en dur, elle serait fausse au premier changement.
 - **Noms** : `FName` oublie la casse dans un jeu empaqueté. Les identifiants passent par `AelyraNative::ToStd` et `Spelled`, jamais par `ToString()`.
 
 ## Vérifier

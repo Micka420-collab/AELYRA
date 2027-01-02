@@ -39,6 +39,8 @@ IPV6 = ('fe80::/10', 'fc00::/7', '2000::/3', 'ff00::/8')
 # Ports vus des joueurs, par rôle. Tout le reste est fermé, dans la machine et devant elle.
 PORTS_JOUEURS = {'ressources': (), 'jeu': (), 'voix': (('udp', 7100),)}
 PORT_SERVICES = 7102  # porte « services » du Royaume, ouverte à la seule machine de la voix
+PORT_SANTE = 9100  # mesures d'une machine, lues par la seule machine des ressources
+PORT_PARTAGE = 445  # bibliothèque, chiffrée par SMB3 et protégée par mot de passe
 TAILSCALE = 41641
 MAX_STDIN = 3 << 18  # « qm guest exec --pass-stdin » accepte 1 Mio au plus ; on reste nettement dessous
 VERSION_MIN = (8, 0)
@@ -101,6 +103,7 @@ def lire_reglages(chemin: Path) -> dict:
 
 def controle_reglages(r: dict) -> None:
     modele = json.loads((ICI / 'machines.exemple.json').read_text('utf-8'))
+    r.setdefault('reseau_local', '')  # réglages d'avant cette clé
     if set(r) != set(modele):
         raise Refus(f'réglages : clés attendues {sorted(modele)}')
     for cle in ('stockage', 'stockage_sauvegarde', 'stockage_extraits', 'pont'):
@@ -108,6 +111,14 @@ def controle_reglages(r: dict) -> None:
             raise Refus(f'réglages : « {cle} » invalide')
     if r['passerelle']:
         ipaddress.ip_address(r['passerelle'])
+    if r['reseau_local']:
+        try:
+            maison = ipaddress.IPv4Network(r['reseau_local'])
+        except ValueError:
+            maison = None
+        # Ni Internet, ni un masque trop large : ce réseau pourra demander la bibliothèque.
+        if not maison or str(maison) != r['reseau_local'] or not maison.is_private or maison.prefixlen < 16:
+            raise Refus('réglages : « reseau_local » est vide, ou le réseau de la maison avec son masque, comme 192.0.2.0/24')
     if not r['image'].startswith('https://cloud.debian.org/images/cloud/') or not r['image'].endswith('.qcow2'):
         raise Refus('réglages : « image » doit être une image officielle de cloud.debian.org')
     if not isinstance(r['ram_libre_min_mo'], int) or r['ram_libre_min_mo'] < 1024:
@@ -416,7 +427,7 @@ def creer_une(h: Hote, reglages: dict, role: str, source: Path, extrait: str) ->
            '--scsihw', 'virtio-scsi-single', '--scsi0', f'{st}:0,import-from={source},{options}',
            '--ide2', f'{st}:cloudinit', '--boot', 'order=scsi0', '--serial0', 'socket', '--agent', 'enabled=1,fstrim_cloned_disks=1',
            '--net0', f'virtio,bridge={reglages["pont"]},firewall=1', '--ciuser', 'aelyra', '--ciupgrade', '1',
-           '--cicustom', f'vendor={extrait}', '--ipconfig0', 'ip=dhcp' if m['ip'] == 'dhcp' else f'ip={m["ip"]},gw={reglages["passerelle"]}',
+           '--cicustom', f'vendor={extrait}', '--ipconfig0', config_ip(reglages, role),
            '--onboot', '1', '--startup', f'order={20 + ROLES.index(role)},up=30,down=120']
     if m['donnees_go']:
         cmd += ['--scsi1', f'{st}:{m["donnees_go"]},{options},serial=aelyra-donnees']
@@ -430,7 +441,43 @@ def creer_une(h: Hote, reglages: dict, role: str, source: Path, extrait: str) ->
         raise Refus(f'{role} : {e}\nRien d’autre n’a été touché. « creer {role} --effacer-ebauche --appliquer » reprend proprement') from None
     if h.appliquer:
         attend_agent(h, int(vmid))
+        attend_adresse(h, reglages, role)
         print(f'{role} : prête')
+
+
+SANS_IPV4 = ('pas d’adresse IPv4 : la box ne lui en a pas donné. Choisir une adresse libre, la mettre avec la « passerelle » dans machines.json, '
+             'puis lancer « adresse {role} --appliquer »')
+
+
+def attend_adresse(h: Hote, reglages: dict, role: str) -> None:
+    """Sans IPv4, tout a l'air de marcher par l'IPv6 de la box, jusqu'au jour où le pare-feu la ferme."""
+    for _ in range(12):
+        if adresse_reelle(h, reglages, role):
+            return
+        time.sleep(float(os.environ.get('AELYRA_PAUSE', 5)))
+    raise Refus(f'{role} : ' + SANS_IPV4.format(role=role))
+
+
+def change_adresse(h: Hote, reglages: dict, role: str) -> None:
+    """Donne à une machine créée par l'outil l'adresse écrite dans les réglages. Elle redémarre."""
+    vmid, voulue = la_notre(h, reglages, role), config_ip(reglages, role)
+    f = fiche(h, vmid)
+    if adoptee(f, role):
+        raise Refus(f'{role} : machine adoptée, son adresse se règle dedans')
+    if f.get('ipconfig0') == voulue and (not h.appliquer or adresse_reelle(h, reglages, role)):
+        print(f'{role} : son adresse est déjà celle des réglages')
+        return
+    h.faire('qm', 'set', str(vmid), '--ipconfig0', voulue)
+    h.faire('qm', 'reboot', str(vmid), '--timeout', '120', delai=300)
+    if h.appliquer:
+        attend_agent(h, vmid)
+        attend_adresse(h, reglages, role)
+        print(f'{role} : reliée. Relancer « parefeu » si le jeu ou la voix a changé d’adresse')
+
+
+def config_ip(reglages: dict, role: str) -> str:
+    ip = reglages['machines'][role]['ip']
+    return 'ip=dhcp' if ip == 'dhcp' else f'ip={ip},gw={reglages["passerelle"]}'
 
 
 def attend_agent(h: Hote, vmid: int, delai: float = 900) -> None:
@@ -516,6 +563,13 @@ def paquet() -> bytes:
 def preparer(h: Hote, reglages: dict, role: str) -> None:
     vmid = la_notre(h, reglages, role)
     garde = ['--garder-ssh'] if adoptee(fiche(h, vmid), role) else []
+    if reglages['reseau_local']:
+        garde.append(f'--reseau-local={reglages["reseau_local"]}')
+        for r in voisines(role, True):
+            if r in reglages['machines'] and (ip := adresse(h, reglages, r)):
+                garde.append(f'--voisin={r}:{ip}')
+            else:
+                print(f'  {r} n’a pas encore d’adresse : relancer « preparer {role} » quand elle en aura une, pour la surveillance')
     envoi = paquet()
     empreinte = hashlib.sha256(envoi).hexdigest()
     dossier = f'/opt/aelyra/installation/{empreinte[:16]}'
@@ -540,6 +594,8 @@ def simulation_invite(role: str, *options: str) -> str:
 
 def connecter(h: Hote, reglages: dict, role: str) -> None:
     """Relie la machine au réseau Tailscale. Aucune clé à copier : Micka ouvre un lien et accepte."""
+    if reglages['reseau_local']:
+        raise Refus('« reseau_local » est réglé : ces machines se joignent depuis la maison, sans Tailscale')
     vmid = la_notre(h, reglages, role)
     if not h.appliquer:
         print(f'{role} : demander à Tailscale un lien de connexion, avec l’étiquette tag:aelyra-{"assets" if role == "ressources" else role}')
@@ -658,6 +714,12 @@ def adresse(h: Hote, reglages: dict, role: str) -> str | None:
         return None
     if m['ip'] != 'dhcp':
         return str(ipaddress.ip_interface(m['ip']).ip)
+    return adresse_reelle(h, reglages, role)
+
+
+def adresse_reelle(h: Hote, reglages: dict, role: str) -> str | None:
+    """L'IPv4 que la machine porte vraiment, dite par son agent."""
+    m = reglages['machines'][role]
     try:
         cartes = json.loads(h.lire('qm', 'guest', 'cmd', str(m['vmid']), 'network-get-interfaces', delai=20))
     except (Refus, ValueError):
@@ -670,24 +732,40 @@ def adresse(h: Hote, reglages: dict, role: str) -> str | None:
     return None
 
 
-def regles(role: str, voisins: dict[str, str | None]) -> str:
+def passages(role: str, local: bool) -> list[tuple[str, str, str, int]]:
+    """Ce qu'une machine AELYRA peut échanger avec une autre : sens, voisine, protocole, port. Rien d'autre ne passe entre elles."""
+    l = {'jeu': [('IN', 'voix', 'tcp', PORT_SERVICES), ('OUT', 'voix', 'udp', 7100)], 'voix': [('OUT', 'jeu', 'tcp', PORT_SERVICES)], 'ressources': []}[role]
+    if local:  # avec Tailscale, les mesures passent par lui
+        l += [('OUT', r, 'tcp', PORT_SANTE) for r in ('jeu', 'voix')] if role == 'ressources' else [('IN', 'ressources', 'tcp', PORT_SANTE)]
+    return l
+
+
+def voisines(role: str, local: bool) -> list[str]:
+    return list(dict.fromkeys(r for _, r, _, _ in passages(role, local)))
+
+
+def debut_regle(sens: str, ip: str, proto: str, port: int) -> str:
+    return f'{sens} ACCEPT {"-source" if sens == "IN" else "-dest"} {ip} -p {proto} -dport {port} '
+
+
+def regles(role: str, voisins: dict[str, str | None], reseau_local: str = '') -> str:
     """Règles posées devant la machine, hors de sa portée : même prise par un intrus, elle ne voit pas la maison."""
     l = [MARQUE, '[OPTIONS]', '', 'enable: 1', 'policy_in: DROP', 'policy_out: ACCEPT', 'dhcp: 1', 'ndp: 1', 'radv: 0', 'macfilter: 1',
-         'layer2_protocols: ARP,IPv4,IPv6',  # sans elle, une trame marquée VLAN 0 passe à côté des règles
+         # Sans elle, une trame marquée VLAN 0 passe à côté des règles. L'IPv6 ne peut pas y figurer : Proxmox 9.2 ne lit que les numéros
+         # sans lettre de /etc/ethertypes, rejette « IPv6 » (86DD) et oublie alors toute la ligne. Ces machines vivent donc en IPv4.
+         'layer2_protocols: ARP,IPv4',
          'log_level_in: nolog', 'log_level_out: nolog', '', '[RULES]', '']
     for proto, port in PORTS_JOUEURS[role]:
         l.append(f'IN ACCEPT -p {proto} -dport {port} -log nolog')
-    for reseau in PRIVES[:3]:  # un poste de la maison peut joindre Tailscale en direct, sans détour par Internet
+    if reseau_local and role == 'ressources':
+        l.append(debut_regle('IN', reseau_local, 'tcp', PORT_PARTAGE) + '-log nolog')
+    for reseau in () if reseau_local else PRIVES[:3]:  # un poste de la maison peut joindre Tailscale en direct, sans détour par Internet
         l.append(f'IN ACCEPT -source {reseau} -p udp -dport {TAILSCALE} -log nolog')
-    if role == 'jeu' and voisins.get('voix'):
-        l.append(f'IN ACCEPT -source {voisins["voix"]} -p tcp -dport {PORT_SERVICES} -log nolog')
-        l.append(f'OUT ACCEPT -dest {voisins["voix"]} -p udp -dport 7100 -log nolog')
-    if role == 'voix' and voisins.get('jeu'):
-        l.append(f'OUT ACCEPT -dest {voisins["jeu"]} -p tcp -dport {PORT_SERVICES} -log nolog')
+    l += [debut_regle(sens, voisins[r], proto, port) + '-log nolog' for sens, r, proto, port in passages(role, bool(reseau_local)) if voisins.get(r)]
     for proto, port in (('udp', 53), ('tcp', 53), ('udp', 67), ('udp', 123)):  # noms, adresse, heure : souvent donnés par la box
         l += [f'OUT ACCEPT -dest {reseau} -p {proto} -dport {port} -log nolog' for reseau in PRIVES[:3]]
     l += [f'OUT DROP -dest {reseau} -log nolog' for reseau in PRIVES]
-    # REJECT : les programmes passent aussitôt en IPv4. Les réponses aux joueurs venus en IPv6, déjà connues du pare-feu, passent toujours.
+    # Second barrage contre l'IPv6, si la liste des trames permises venait à manquer. REJECT : les programmes passent aussitôt en IPv4.
     l += [f'OUT REJECT -dest {reseau} -log nolog' for reseau in IPV6]
     return '\n'.join(l) + '\n'
 
@@ -695,17 +773,19 @@ def regles(role: str, voisins: dict[str, str | None]) -> str:
 def ecrire_parefeu(h: Hote, reglages: dict, role: str) -> None:
     vmid = reglages['machines'][role]['vmid']
     chemin = PAREFEU / f'{vmid}.fw'
-    voisins = {r: adresse(h, reglages, r) for r in ('jeu', 'voix') if r != role}
-    if role != 'ressources':
-        for r, ip in voisins.items():
-            if ip is None and r in reglages['machines']:
-                # Éteinte : son adresse d'avant reste la bonne jusqu'à preuve du contraire.
-                sens = 'IN ACCEPT -source' if role == 'jeu' else 'OUT ACCEPT -dest'
-                avant = re.search(rf'^{sens} (\S+) -p tcp -dport {PORT_SERVICES} ', chemin.read_text('utf-8'), re.M) if chemin.exists() else None
-                voisins[r] = avant[1] if avant else None
-                print(f'  {r} ne donne pas son adresse : ' + ('je garde le passage déjà ouvert' if avant else
-                      f'pas de passage entre {role} et {r} pour l’instant. Relancer « parefeu » quand elle sera allumée'))
-    voulu = regles(role, voisins)
+    local = reglages['reseau_local']
+    voisins = {r: adresse(h, reglages, r) for r in voisines(role, bool(local))}
+    for r, ip in voisins.items():
+        if ip is None and r in reglages['machines']:
+            # Éteinte : son adresse d'avant reste la bonne jusqu'à preuve du contraire.
+            sens, _, proto, port = next(x for x in passages(role, bool(local)) if x[1] == r)
+            avant = re.search('^' + debut_regle(sens, r'(\S+)', proto, port), chemin.read_text('utf-8'), re.M) if chemin.exists() else None
+            # Deux machines surveillées ont la même règle, à l'adresse près : impossible de dire laquelle était laquelle.
+            avant = None if role == 'ressources' else avant
+            voisins[r] = avant[1] if avant else None
+            print(f'  {r} ne donne pas son adresse : ' + ('je garde le passage déjà ouvert' if avant else
+                  f'pas de passage entre {role} et {r} pour l’instant. Relancer « parefeu » quand elle sera allumée'))
+    voulu = regles(role, voisins, local)
     if chemin.exists():
         actuel = chemin.read_text('utf-8')
         if actuel == voulu:
@@ -914,6 +994,8 @@ def etat(h: Hote, reglages: dict) -> bool:
             va = allumee
         except Refus as e:
             va, detail = False, str(e)
+        if va and not adresse_reelle(h, reglages, role):
+            va, detail = False, SANS_IPV4.format(role=role)
         tout_va &= va
         print(f'{"OK    " if va else "ERREUR"} {role} ({m["vmid"]}) : ' + detail.replace('\n', '\n         '))
         if role != 'ressources' and (vieux := perimes(h, m['vmid'])):
@@ -946,6 +1028,7 @@ def principal(arguments: list[str] | None = None) -> int:
     commande('reglages', 'écrit des réglages adaptés à ce serveur')
     commande('creer', 'crée les machines absentes', role='*').add_argument('--effacer-ebauche', action='store_true', help='retirer une création interrompue')
     commande('adopter', 'confie à l’outil une machine Debian qui existe déjà', role='1').add_argument('vmid', type=int)
+    commande('adresse', 'donne à une machine l’adresse écrite dans les réglages, et la redémarre', role='1')
     commande('preparer', 'installe ce qu’il faut dans une machine', role='1')
     commande('connecter', 'relie une machine à Tailscale', role='1')
     commande('mot-de-passe', 'choisit le mot de passe pour déposer des ressources')
@@ -1010,7 +1093,7 @@ def principal(arguments: list[str] | None = None) -> int:
             elif a.commande == 'etat':
                 return 0 if etat(h, r) else 1
             else:
-                {'preparer': preparer, 'connecter': connecter, 'avant': avant}[a.commande](h, r, a.role)
+                {'adresse': change_adresse, 'preparer': preparer, 'connecter': connecter, 'avant': avant}[a.commande](h, r, a.role)
         if not h.appliquer:
             print('\nSimulation : rien n’a été modifié. Ajouter --appliquer pour le faire vraiment.')
         return 0

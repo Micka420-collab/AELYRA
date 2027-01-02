@@ -7,11 +7,11 @@
       "journal": "main",
       "chapter": "ch1_still_night",
       "opens_week": 1,
-      "summary": "Vadrille et toi arrivez à Oréa le soir de la fête des marées. Gîtelain vous ouvre le refuge. Range tes affaires, puis dis-lui d’où tu viens.",
+      "summary": "Fin d’automne. Vadrille et toi arrivez à Oréa le soir de la fête des marées. Gîtelain vous ouvre le refuge. Range tes affaires, puis dis-lui d’où tu viens.",
       "summary_after": [
         {
           "text": "Gîtelain t’a ouvert le refuge le soir de la fête des marées. Il avait préparé deux clés. Une erreur, a-t-il dit.",
-          "when": {"not_flag": ["name_mahe"]}
+          "when": {"flag": ["orea_stopped"], "not_flag": ["name_mahe"]}
         }
       ],
       "fallback": "Gîtelain reste au refuge à toute heure et répète la question.",
@@ -25,6 +25,7 @@
           "objective": "Ouvrir ton coffre au refuge",
           "dialogue": [
             {"id": "l01", "speaker": "tovan", "text": "Vous voilà. Deux lits, deux clés, un seul règlement : on ne court pas sur les passerelles."},
+            {"id": "l04", "speaker": "mahe", "text": "Garde la mienne, tu veux ? Je perds tout."},
             {"id": "l02", "speaker": "mahe", "text": "Deux jours de marche pour une fête. Si les beignets sont mauvais, je te renie."},
             {"id": "l03", "speaker": "tovan", "text": "Ce coffre s’ouvre à ta main et à aucune autre. Ce que tu y ranges reste à toi, même quand la route te prend le reste."}
           ]
@@ -82,7 +83,20 @@
       ],
       "fallback": "La fête se rejoue en chronique au phare pour qui arrive après la première semaine.",
       "failure": "Aucun échec possible. Une lanterne perdue réapparaît chez son marchand.",
+      "sets": ["orea_stopped"],
       "steps": [
+        {
+          "id": "doughnuts",
+          "kind": "talk",
+          "zone_id": "orea_quay",
+          "npc_id": "mahe",
+          "objective": "Goûter les beignets de la fête avec Vadrille",
+          "dialogue": [
+            {"id": "l01", "speaker": "mahe", "text": "Deux. Celui de gauche est pour toi. C’est le moins beau, autant te le dire."},
+            {"id": "l02", "speaker": "narrator", "text": "Une bouchée dans le tien. Une bouchée dans l’autre. Vadrille mâche très lentement, les yeux au ciel."},
+            {"id": "l03", "speaker": "mahe", "text": "Mauvais. Je l’avais dit. Je te renie après la voile."}
+          ]
+        },
         {
           "id": "alva",
           "kind": "talk",
@@ -91,10 +105,11 @@
           "objective": "Rejoindre Lampyrelle au pied du phare",
           "dialogue": [
             {"id": "l01", "speaker": "alva", "text": "Tu arrives au bon moment. La voile doit monter avant la marée, et il me manque des bras."},
-            {"id": "l02", "speaker": "alva", "text": "Trois lanternes traînent encore chez les marchands. Ils font semblant d’avoir oublié, c’est la tradition."},
-            {"id": "l03", "speaker": "alva", "text": "Un protecteur des {titans} qui porte des lanternes. Ton ordre se détend.", "when": {"voie": ["Kwang"]}},
-            {"id": "l04", "speaker": "alva", "text": "Tu frissonnes. Il n’y a pourtant pas de vent ce soir.", "when": {"voie": ["Yin"]}},
-            {"id": "l05", "speaker": "alva", "text": "Ton manteau a vu des côtes que je ne connais pas. Tu me raconteras.", "when": {"voie": ["Voyageur"]}}
+            {"id": "l06", "speaker": "mahe", "text": "J’ai écrit à quelqu’un d’ici, pour qu’on nous fasse visiter. Tu vas voir, tu vas m’adorer."},
+            {"id": "l03", "speaker": "alva", "text": "Toumandre te cherche. À la première corde, là. Il la tient comme si elle allait se sauver.", "when": {"voie": ["Kwang"]}},
+            {"id": "l04", "speaker": "alva", "text": "Voltebrise te cherche. Suis les seuls rubans qui bougent. Il n’y a pourtant pas de vent ce soir.", "when": {"voie": ["Yin"]}},
+            {"id": "l05", "speaker": "alva", "text": "Arpemonde te cherche. Il a demandé son chemin à trois personnes, et à un mât.", "when": {"voie": ["Voyageur"]}},
+            {"id": "l02", "speaker": "alva", "text": "Avant la corde, il me manque trois lanternes. Trois têtes en l’air les gardent, et font semblant d’avoir oublié. C’est la tradition."}
           ]
         },
         {
@@ -102,13 +117,49 @@
           "kind": "collect",
           "zone_id": "orea_quay",
           "npc_id": "neria",
-          "objective": "Réclamer trois lanternes aux marchands",
+          "objective": "Réclamer trois lanternes aux têtes en l’air",
           "count": 3,
           "dialogue": [
             {"id": "l01", "speaker": "neria", "text": "Une lanterne ? Quelle lanterne ? Ah, celle-ci. Signe là, le registre n’aime pas la fête."},
             {"id": "l02", "speaker": "kael", "text": "Prends la mienne. Une nuit par an, je monte la garde dans le noir, et j’aime ça."},
             {"id": "l03", "speaker": "sylve", "text": "La mienne est une graine. Elle s’allume quand on lui parle doucement."},
             {"id": "l04", "speaker": "mahe", "text": "Je prends celle-là. Elle a une tête à tomber dans l’eau."}
+          ]
+        },
+        {
+          "id": "rope_storm",
+          "kind": "interact",
+          "zone_id": "orea_quay",
+          "npc_id": "toumandre",
+          "objective": "Poser la main sur la corde de Toumandre",
+          "when": {"voie": ["Kwang"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "toumandre", "text": "Mets ta main là, sous la mienne. On ne tire pas. On attend qu’Oréa respire, et on tire avec elle."},
+            {"id": "l02", "speaker": "toumandre", "text": "Tant que tu vis ici, c’est moi qui tiens ta corde. Si tu tombes, tu tombes sur moi. Je suis large."}
+          ]
+        },
+        {
+          "id": "rope_wind",
+          "kind": "interact",
+          "zone_id": "orea_quay",
+          "npc_id": "voltebrise",
+          "objective": "Prendre la corde de Voltebrise",
+          "when": {"voie": ["Yin"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "voltebrise", "text": "Ne retiens rien. Quand la toile part, pars avec elle. C’est tout ce qu’on m’a appris. Le reste, on m’a appris à le taire."},
+            {"id": "l02", "speaker": "voltebrise", "text": "Ta corde, c’est moi qui la tiens. Tant que tu ne la sens pas, c’est que je la tiens bien."}
+          ]
+        },
+        {
+          "id": "rope_tide",
+          "kind": "interact",
+          "zone_id": "orea_quay",
+          "npc_id": "arpemonde",
+          "objective": "Nouer la corde avec Arpemonde",
+          "when": {"voie": ["Voyageur"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "arpemonde", "text": "Ce nœud est de ma famille. Personne ne sait plus d’où il vient. Il tient. C’est déjà une preuve."},
+            {"id": "l02", "speaker": "arpemonde", "text": "À partir de ce soir, je tiens ta corde. Si tu te perds, tire. J’arriverai. Peut-être pas par le bon côté."}
           ]
         },
         {
@@ -120,6 +171,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "alva", "text": "Chacun écrit un nom sur la toile. Le {titan} ne lit pas, mais il sent le poids de l’encre."},
             {"id": "l02", "speaker": "mahe", "text": "Moi, j’écris le mien en énorme. Qu’il le voie, le {titan}."},
+            {"id": "l04", "speaker": "mahe", "text": "Et demain, on part. Tu as promis. Ça, je ne l’écris pas : il ne me croirait pas."},
             {"id": "l03", "speaker": "alva", "text": "Et toi, lequel tu lui confies ?"}
           ],
           "options": [
@@ -157,13 +209,14 @@
           "scene_moment": "Nuit",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "La voile monte. Trois cents lanternes, et sous les pieds, le pas lent que plus personne n’entend."},
+            {"id": "l10", "speaker": "mahe", "text": "Tiens-moi ça. Deux secondes."},
             {"id": "l02", "speaker": "narrator", "text": "Une cloche sonne. Douze coups pour la marée haute. Puis un treizième."},
             {"id": "l03", "speaker": "narrator", "text": "Le sol cesse de bouger. Les verres se taisent sur les tables. Oréa vient de s’arrêter."},
             {"id": "l04", "speaker": "kael", "text": "Personne ne bouge. Personne ne… Pourquoi personne ne bouge ?"},
             {"id": "l05", "speaker": "narrator", "text": "Tu as une lanterne dans chaque main. Tu ne sais plus pour qui était la deuxième."},
-            {"id": "l06", "speaker": "narrator", "text": "Tu connais ce silence. On te l’a décrit le jour de ton serment, comme une chose impossible.", "when": {"voie": ["Kwang"]}},
-            {"id": "l07", "speaker": "narrator", "text": "Le vent tombe d’un coup. Dessous, très bas, quelque chose appelle.", "when": {"voie": ["Yin"]}},
-            {"id": "l08", "speaker": "narrator", "text": "L’aiguille de ta boussole fait un tour complet, puis pointe vers le large.", "when": {"voie": ["Voyageur"]}},
+            {"id": "l06", "speaker": "toumandre", "text": "On m’a décrit ce silence le jour de mon serment. Comme une chose impossible.", "when": {"voie": ["Kwang"]}},
+            {"id": "l07", "speaker": "voltebrise", "text": "Tais-toi. Écoute. … En dessous. Quelqu’un appelle.", "when": {"voie": ["Yin"]}},
+            {"id": "l08", "speaker": "arpemonde", "text": "Il n’y a rien, par là. Ma famille a toujours beaucoup insisté là-dessus.", "when": {"voie": ["Voyageur"]}},
             {"id": "l09", "speaker": "alva", "text": "Huit cents ans. Il n’a pas manqué un seul pas en huit cents ans."}
           ]
         }
@@ -219,7 +272,7 @@
           "kind": "return",
           "zone_id": "orea_quay",
           "npc_id": "soren",
-          "objective": "Rapporter le maillon à Digueval",
+          "objective": "Décrire le maillon à Digueval",
           "journal_hidden": true,
           "dialogue": [
             {"id": "l01", "speaker": "soren", "text": "Un maillon neuf. Donc une chaîne. Donc quelqu’un qui l’entretient."},
@@ -343,9 +396,9 @@
           "dialogue": [
             {"id": "l01", "speaker": "mirel", "text": "Toum ilé. Toum ilé, Oréa."},
             {"id": "l02", "speaker": "narrator", "text": "Il montre le sol, puis pose deux doigts sur ses lèvres. En dessous, quelqu’un dort. Ou fait semblant."},
-            {"id": "l03", "speaker": "narrator", "text": "Le vent répète ses mots un souffle avant lui.", "when": {"voie": ["Yin"]}},
-            {"id": "l04", "speaker": "narrator", "text": "Tu as déjà vu cette écriture, sur la page que ton maître a refermée trop vite.", "when": {"voie": ["Kwang"]}},
-            {"id": "l05", "speaker": "narrator", "text": "Ta grand-mère comptait les marées avec ces mots-là.", "when": {"voie": ["Voyageur"]}}
+            {"id": "l03", "speaker": "voltebrise", "text": "Le vent vient de dire ça. Juste avant lui. … Non. Rien. J’ai dû mal entendre.", "when": {"voie": ["Yin"]}},
+            {"id": "l04", "speaker": "toumandre", "text": "Sermendois dit ces mots-là, quand il s’endort à la garde. Au réveil, il jure qu’il ronflait.", "when": {"voie": ["Kwang"]}},
+            {"id": "l05", "speaker": "arpemonde", "text": "Ma grand-mère comptait les marées comme ça. Toum, ilé. Toum, ilé. Je croyais que c’étaient des nombres.", "when": {"voie": ["Voyageur"]}}
           ]
         },
         {
@@ -429,7 +482,7 @@
       "journal": "main",
       "chapter": "ch1_still_night",
       "opens_week": 4,
-      "summary": "Les dessins de Ricochel contredisent ce qu’on t’a appris. Chaque voie a sa version de l’histoire. Il est temps de vérifier la tienne.",
+      "summary": "Les dessins de Ricochel contredisent tout ce qu’on enseigne. L’Ordre, les danseuses et les voyageurs ont chacun leur version. Va vérifier la première avec qui tient ta corde.",
       "fallback": "Relisène possède une copie des trois preuves. Changer de voie rouvre l’étape de la nouvelle voie.",
       "failure": "Aucune étape chronométrée.",
       "world": {"chain_evidence": 1},
@@ -447,19 +500,21 @@
           "objective": "Comparer les dessins avec Relisène",
           "dialogue": [
             {"id": "l01", "speaker": "maelys", "text": "Sept bêtes en cercle, et une huitième. On enseigne sept {titans} aux enfants. Jamais huit."},
-            {"id": "l02", "speaker": "maelys", "text": "Quelqu’un t’a menti. Pas forcément par méchanceté. Commence par les tiens."}
+            {"id": "l02", "speaker": "maelys", "text": "Quelqu’un a menti. Pas forcément par méchanceté. Commence par qui tient ta corde. On ment surtout à ceux qu’on veut garder."}
           ]
         },
         {
           "id": "order_vault",
           "kind": "search",
           "zone_id": "orea_refuge",
-          "objective": "Ouvrir l’armoire scellée de ton ordre",
+          "npc_id": "toumandre",
+          "objective": "Ouvrir l’armoire scellée de l’Ordre avec Toumandre",
           "when": {"voie": ["Kwang"]},
           "dialogue": [
+            {"id": "l04", "speaker": "toumandre", "text": "J’ai lavé ce couloir pendant un an. On m’a toujours dit que l’armoire était vide. On ne scelle pas une armoire vide."},
             {"id": "l01", "speaker": "narrator", "text": "Le registre de l’Ordre de la Foudre saute une année. La reliure, elle, ne ment pas : on a retiré un cahier."},
             {"id": "l02", "speaker": "narrator", "text": "Il en reste le talon. « Oréa s’est arrêtée au-dessus d’eux. Nous l’avons fait repartir. Que nul ne le sache. »"},
-            {"id": "l03", "speaker": "narrator", "text": "C’était il y a huit cents ans. Ton ordre n’a pas protégé un {titan}. Il lui a mis un mors."}
+            {"id": "l03", "speaker": "toumandre", "text": "« Nous gardons les {titans}. » De quoi ? J’ai ma réponse. Nous n’avons rien gardé. Nous lui avons mis un mors."}
           ]
         },
         {
@@ -470,20 +525,24 @@
           "objective": "Demander des comptes à Sermendois",
           "when": {"voie": ["Kwang"]},
           "dialogue": [
+            {"id": "l03", "speaker": "toumandre", "text": "J’avais demandé de quoi nous les gardions. Vous m’avez fait laver l’escalier. Je redemande. Cette fois, nous sommes deux."},
             {"id": "l01", "speaker": "idran", "text": "J’ai appris cette page par cœur avant de la brûler. C’est ainsi qu’on fait, chez nous."},
-            {"id": "l02", "speaker": "idran", "text": "On ne t’a pas menti sur ton devoir. On t’a menti sur son prix."}
+            {"id": "l02", "speaker": "idran", "text": "On ne t’a pas menti sur ton devoir. On t’a menti sur son prix."},
+            {"id": "l04", "speaker": "idran", "text": "L’escalier, c’était pour que tu aies le temps d’y penser. Il a cent douze marches."}
           ]
         },
         {
           "id": "wind_post",
           "kind": "listen",
           "zone_id": "orea_heights",
-          "objective": "Écouter le vent en haut des mâts",
+          "npc_id": "voltebrise",
+          "objective": "Monter écouter le vent avec Voltebrise",
           "when": {"voie": ["Yin"]},
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "On t’a appris que le vent porte la voix des morts, et qu’il ne faut pas répondre."},
-            {"id": "l02", "speaker": "narrator", "text": "Ce n’est pas la voix des morts. C’est une seule voix, immense, qui répète la même note depuis des siècles."},
-            {"id": "l03", "speaker": "narrator", "text": "Le {titan} appelle. Toutes les danseuses l’ont entendu. Toutes ont reçu l’ordre de se taire."}
+            {"id": "l01", "speaker": "voltebrise", "text": "On nous apprend que le vent porte la voix des morts, et qu’il ne faut pas répondre. Bon. Redescendons."},
+            {"id": "l04", "speaker": "narrator", "text": "Voltebrise a déjà un pied sur l’échelle. Elle a entendu quelque chose, et elle se tait. Tu ne bouges pas."},
+            {"id": "l02", "speaker": "voltebrise", "text": "D’accord. Ce n’est pas la voix des morts. C’est une seule voix, immense. Elle répète la même note depuis des siècles."},
+            {"id": "l03", "speaker": "voltebrise", "text": "C’est le {titan} qui appelle. Nous l’entendons toutes. Et nous avons toutes reçu l’ordre de nous taire. … Voilà. C’est dit."}
           ]
         },
         {
@@ -494,7 +553,8 @@
           "objective": "Répondre au vent avec Racinore",
           "when": {"voie": ["Yin"]},
           "dialogue": [
-            {"id": "l01", "speaker": "sylve", "text": "Il a cessé d’appeler. Il t’écoute."},
+            {"id": "l03", "speaker": "voltebrise", "text": "Une danseuse ne répond pas. C’est la première règle. … Donne ta main."},
+            {"id": "l01", "speaker": "sylve", "text": "Il a cessé d’appeler. Il vous écoute."},
             {"id": "l02", "speaker": "sylve", "text": "Mes racines disent qu’il n’est pas malade. Il tire sur quelque chose, et il est fatigué de tirer."}
           ]
         },
@@ -502,12 +562,14 @@
           "id": "linked_charts",
           "kind": "decipher",
           "zone_id": "orea_quay",
-          "objective": "Superposer les cartes de ta famille",
+          "npc_id": "arpemonde",
+          "objective": "Étaler par terre le manteau d’Arpemonde",
           "when": {"voie": ["Voyageur"]},
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Une carte seule montre des ruines. Deux cartes l’une sur l’autre montrent des routes."},
+            {"id": "l04", "speaker": "arpemonde", "text": "Ma grand-mère me l’a cousu quand j’avais dix ans. Tous les hivers, elle rallongeait les manches, avec une autre carte. Elle disait : « Ne l’étale jamais. »"},
+            {"id": "l01", "speaker": "narrator", "text": "Étalé sur le plancher, le manteau n’est plus un manteau. Les côtes se suivent, d’une manche à l’autre. C’est une seule carte."},
             {"id": "l02", "speaker": "narrator", "text": "Les cités perdues n’étaient pas seules sur la mer. Des ponts allaient d’un {titan} à l’autre."},
-            {"id": "l03", "speaker": "narrator", "text": "Tes ancêtres n’ont pas perdu ces terres. Ils ont coupé les ponts, et gardé les plans."}
+            {"id": "l03", "speaker": "arpemonde", "text": "Nous n’avons pas perdu ces terres. Nous avons coupé les ponts, et gardé les plans. … Au chaud. Sur mon dos."}
           ]
         },
         {
@@ -518,7 +580,8 @@
           "objective": "Faire vérifier le huitième port par Toisefond",
           "when": {"voie": ["Voyageur"]},
           "dialogue": [
-            {"id": "l01", "speaker": "brisequille", "text": "Ton huitième port tombe pile sous ma sonde. Là où j’accroche toujours."},
+            {"id": "l03", "speaker": "arpemonde", "text": "Tous les ponts finissent là, au milieu du dos. À l’endroit où quelqu’un a écrit « rien ». On ne bâtit pas sept ponts pour aller nulle part."},
+            {"id": "l01", "speaker": "brisequille", "text": "Votre « rien » tombe pile sous ma sonde. Là où j’accroche toujours."},
             {"id": "l02", "speaker": "brisequille", "text": "Je croyais à un rocher. Un rocher avec des marches, donc."}
           ]
         },
@@ -527,12 +590,15 @@
           "kind": "listen",
           "zone_id": "orea_refuge",
           "npc_id": "maelys",
-          "objective": "Croiser ta découverte avec les deux autres voies",
+          "objective": "Croiser votre découverte avec les deux autres",
           "dialogue": [
-            {"id": "l01", "speaker": "maelys", "text": "Assieds-toi. Deux autres sont venus avant toi, avec la même tête."},
-            {"id": "l02", "speaker": "maelys", "text": "À l’Ordre de la Foudre, on a découpé une page. Oréa s’était déjà arrêtée, il y a huit cents ans.", "when": {"voie": ["Yin", "Voyageur"]}},
-            {"id": "l03", "speaker": "maelys", "text": "Les danseuses du vent entendent le {titan} appeler. On leur a appris à ne pas en parler.", "when": {"voie": ["Kwang", "Voyageur"]}},
-            {"id": "l04", "speaker": "maelys", "text": "Les éclaireurs ont des cartes où les cités se touchent. Il y en a huit.", "when": {"voie": ["Kwang", "Yin"]}},
+            {"id": "l01", "speaker": "maelys", "text": "Asseyez-vous. Deux autres attendent déjà, avec la même tête."},
+            {"id": "l10", "speaker": "toumandre", "text": "Nous ne les avons jamais gardés. Nous avons mis un mors à celui-ci. Voilà. Qui d’autre a honte ?", "when": {"voie": ["Kwang"]}},
+            {"id": "l02", "speaker": "toumandre", "text": "Mon Ordre a découpé une page. Oréa s’était déjà arrêtée, il y a huit cents ans. Nous l’avons fait repartir. De force.", "when": {"voie": ["Yin", "Voyageur"]}},
+            {"id": "l11", "speaker": "voltebrise", "text": "Il appelle. Depuis des siècles. On nous a appris à ne pas le dire. … Je viens de le dire.", "when": {"voie": ["Yin"]}},
+            {"id": "l03", "speaker": "voltebrise", "text": "Le vent ne porte pas la voix des morts. C’est le {titan} qui appelle. Toutes les danseuses le savent. Aucune n’a le droit de le dire.", "when": {"voie": ["Kwang", "Voyageur"]}},
+            {"id": "l12", "speaker": "arpemonde", "text": "Mes ancêtres n’ont rien perdu. Ils ont coupé les ponts, et gardé les plans. Je me disais bien que nous rangions trop.", "when": {"voie": ["Voyageur"]}},
+            {"id": "l04", "speaker": "arpemonde", "text": "Mes cartes montrent des ponts entre les cités. Il y a huit cités. Ma famille m’a toujours dit sept, en parlant plus fort.", "when": {"voie": ["Kwang", "Yin"]}},
             {"id": "l05", "speaker": "maelys", "text": "Une page coupée, un appel caché, un pont effacé. Trois mensonges qui cachent la même chose."},
             {"id": "l06", "speaker": "idran", "text": "Tu m’as confié l’enfant. Je te dois donc ceci : il existe un passage sous la ville.", "when": {"lean": ["oathkeepers"]}},
             {"id": "l07", "speaker": "ysmee", "text": "Ricochel m’a dit un mot nouveau ce matin. « Chaîne ». Et il a montré le sol.", "when": {"lean": ["abyss_heirs"]}},
@@ -548,9 +614,9 @@
       "chapter": "ch1_still_night",
       "opens_week": 4,
       "summary": "Sous les trappes du quai, il y a la carapace. Et dans la carapace, quelque chose qu’on a planté.",
-      "group_target": 2,
+      "group_target": 3,
       "spawn_budget": 4,
-      "fallback": "Version en solitaire toujours ouverte. Après trois chutes, Toisefond descend avec toi et ouvre la porte.",
+      "fallback": "Version en solitaire toujours ouverte. Après deux chutes, Toisefond descend avec toi et ouvre la porte.",
       "failure": "Une chute ramène au quai. La progression de l’étape est gardée, le matériel porté suit la règle des zones de frontière.",
       "world": {"chain_evidence": 1},
       "steps": [
@@ -703,7 +769,7 @@
       "chapter": "ch1_still_night",
       "opens_week": 4,
       "summary": "La ville entière est sur le quai. Tu as la preuve qu’Oréa est tenue en laisse depuis chez elle. Reste à dire ce que tu en penses.",
-      "fallback": "La veillée se rejoue en chronique. Le choix reste modifiable jusqu’au chapitre trois.",
+      "fallback": "La veillée se rejoue en chronique. La conviction se redit une dernière fois au retour de Tessane.",
       "failure": "Aucun échec possible.",
       "reward_variants": [
         {"when": {"flag": ["spoke_oath"]}, "items": ["banner_oath"]},
@@ -916,7 +982,9 @@
           "dialogue": [
             {"id": "l01", "speaker": "tiberon", "text": "Ne touchez à rien. Regardez, mais avec les mains dans le dos."},
             {"id": "l02", "speaker": "tiberon", "text": "Trois feuilles, une par gardien distrait. Le sondeur, le registre, et une girouette là-haut."},
-            {"id": "l03", "speaker": "tiberon", "text": "Un manteau de voyageur ! Dites-moi que vous n’avez pas plié les vôtres.", "when": {"voie": ["Voyageur"]}}
+            {"id": "l03", "speaker": "tiberon", "text": "Arpemonde attend dehors. Son manteau est taillé dans la côte sud. Avec des poches. Je ne peux pas en parler.", "when": {"voie": ["Voyageur"]}},
+            {"id": "l04", "speaker": "tiberon", "text": "Dites à Toumandre de ne pas s’appuyer. C’est la mer, derrière lui. Elle vient de sécher.", "when": {"voie": ["Kwang"]}},
+            {"id": "l05", "speaker": "tiberon", "text": "Et Voltebrise, qu’elle ferme la porte. Un courant d’air, et je perds un continent.", "when": {"voie": ["Yin"]}}
           ]
         },
         {
@@ -1418,7 +1486,7 @@
             {"id": "l02", "speaker": "narrator", "text": "« … non, c’est moi qui offre, tu paieras l’an prochain… »"},
             {"id": "l03", "speaker": "narrator", "text": "« … dis, il est où, papa ? Quel papa ? »"},
             {"id": "l04", "speaker": "narrator", "text": "« … relève de la garde. Qui est de relève ? »"},
-            {"id": "l05", "speaker": "narrator", "text": "La cinquième rit. « Si les beignets sont mauvais, je te renie. » Tu ne connais pas cette voix. Elle te fait sourire quand même."}
+            {"id": "l05", "speaker": "narrator", "text": "La cinquième rit. « Mauvais. Je l’avais dit. Je te renie après la voile. » Tu ne connais pas cette voix. Elle te fait sourire quand même."}
           ]
         },
         {
@@ -1471,7 +1539,9 @@
           "dialogue": [
             {"id": "l01", "speaker": "nyra", "text": "Un chemin, ici, c’est un pli dans la peau d’un géant. Quand il respire, le pli bouge. Ma carte est donc fausse. Toujours."},
             {"id": "l02", "speaker": "nyra", "text": "Je ne cherche pas quelqu’un qui sait lire une carte. Je cherche quelqu’un qui sait la corriger."},
-            {"id": "l03", "speaker": "nyra", "text": "Ta famille faisait ça. On dit qu’ils dessinaient au crayon, et qu’ils avaient honte de l’encre.", "when": {"voie": ["Voyageur"]}}
+            {"id": "l03", "speaker": "nyra", "text": "C’est Arpemonde qui tient ta corde ? Sa famille faisait ça. On dit qu’ils dessinaient au crayon, et qu’ils avaient honte de l’encre.", "when": {"voie": ["Voyageur"], "flag": ["orea_stopped"]}},
+            {"id": "l04", "speaker": "nyra", "text": "C’est Toumandre qui tient ta corde ? Alors tu sais corriger : il se cogne à tout ce que j’ai oublié de dessiner.", "when": {"voie": ["Kwang"], "flag": ["orea_stopped"]}},
+            {"id": "l05", "speaker": "nyra", "text": "C’est Voltebrise qui tient ta corde ? Elle passe ici sans laisser une empreinte. C’est poli. Pour une cartographe, c’est un cauchemar.", "when": {"voie": ["Yin"], "flag": ["orea_stopped"]}}
           ]
         },
         {
@@ -1627,7 +1697,7 @@
       "journal": "side",
       "chapter": "ch1_still_night",
       "opens_week": 3,
-      "summary": "Gîtelain a un logement libre. Il n’a pas trouvé de locataire, et il ne sait plus depuis quand il est vide.",
+      "summary": "Gîtelain a un logement libre. Il n’a pas trouvé preneur, et il ne sait plus depuis quand il est vide.",
       "fallback": "Gîtelain refait la visite à toute heure.",
       "failure": "Aucun échec possible. L’emplacement se change gratuitement la première semaine.",
       "steps": [
@@ -1730,7 +1800,7 @@
       "journal": "exploration",
       "chapter": "ch1_still_night",
       "opens_week": 2,
-      "summary": "Derrière le refuge se dresse la moitié d’une plaque de mue, haute comme une porte. L’autre moitié est quelque part sur les Routes d’Ambre. L’écaille, elle, s’en souvient.",
+      "summary": "Derrière le refuge se dresse la moitié d’une plaque de mue, haute comme une porte. L’autre moitié est quelque part sur les Sentiers d’Ambre. L’écaille, elle, s’en souvient.",
       "fallback": "Une arche déjà trouvée reste ouverte. Le trajet à pied reste toujours possible.",
       "failure": "Aucun échec possible. Une arche refusée te laisse exactement où tu es.",
       "steps": [
@@ -1751,7 +1821,7 @@
           "objective": "Lire le mot gravé dessous",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Sept lettres : « halmyre ». Partout sur Oréa, on dit que c’est la marque du fabricant."},
-            {"id": "l02", "speaker": "nyra", "text": "Un fabricant bien vaniteux. Il a signé toutes les arches de l’île. Toutes, et toujours par deux."}
+            {"id": "l02", "speaker": "nyra", "text": "Un fabricant bien vaniteux. Il a signé toutes les arches du pays. Toutes, et toujours par deux."}
           ]
         },
         {
@@ -1928,7 +1998,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Une montagne arrive, avec des balcons. Elle ne fait pas plus de bruit qu’une charrette. Les mouettes s’écartent, et se plaignent."},
             {"id": "l02", "speaker": "narrator", "text": "En face, une seconde montagne s’arrête, plus basse, plus lourde. Un pont se pose entre les deux. Toute la jetée crie, sans y penser : « La main est tendue ! »"},
-            {"id": "l03", "speaker": "barnabe", "text": "Vesperine, et Aumelin. La nôtre, c’est celle qui a ralenti la première. Elle n’aime pas faire attendre. Elle préfère attendre."}
+            {"id": "l03", "speaker": "barnabe", "text": "Vesperine, et Aumelin. La nôtre, c’est Aumelin, celle qui a ralenti la première. Elle n’aime pas faire attendre. Elle préfère attendre."}
           ]
         },
         {
@@ -1939,9 +2009,9 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Le {titan} expire, la nacelle descend. Il inspire, elle remonte. On monte sur le souffle. Cavalettre hésite, et fait les deux."},
             {"id": "l02", "speaker": "narrator", "text": "À bord, rien ne bouge. C’est le reste du monde qui s’en va. Oréa recule, toute petite, avec son phare et ses lessives."},
-            {"id": "l03", "speaker": "narrator", "text": "On t’a appris à marcher devant un {titan}, derrière, et à côté. Personne ne t’avait dit qu’on voyait si loin, d’en haut.", "when": {"voie": ["Kwang"]}},
-            {"id": "l04", "speaker": "narrator", "text": "Ici, le vent fredonne un ton plus bas. C’est la même chanson qu’à Oréa, avec le même trou au milieu.", "when": {"voie": ["Yin"]}},
-            {"id": "l05", "speaker": "narrator", "text": "Vue d’ici, la côte a une forme que tu connais. Elle est sur la carte de ta famille, sous un nom rayé.", "when": {"voie": ["Voyageur"]}}
+            {"id": "l03", "speaker": "toumandre", "text": "Dix ans que je garde Oréa. … C’est la première fois que je la vois.", "when": {"voie": ["Kwang"]}},
+            {"id": "l04", "speaker": "voltebrise", "text": "Le vent, ici, fredonne un ton plus bas. La même chanson qu’à Oréa. Et le même trou au milieu. Là. … Et là.", "when": {"voie": ["Yin"]}},
+            {"id": "l05", "speaker": "arpemonde", "text": "Cette côte, je la connais. Elle est dans mon manteau, sous le bras gauche. Son nom est rayé. Je croyais à une tache.", "when": {"voie": ["Voyageur"]}}
           ]
         },
         {

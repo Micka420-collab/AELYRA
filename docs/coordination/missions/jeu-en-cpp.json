@@ -2,7 +2,7 @@
   "mission": "Les déplacements et les combats en C++ dans Unreal",
   "priorite": 3,
   "responsable": "Programmer mouvements et combats en C++",
-  "etat": "Implémenté mais non testé",
+  "etat": "Testé avec limitations",
   "visible": true,
   "preuves": [
     {
@@ -11,23 +11,23 @@
     {
       "page": "docs/production/JEU_UNREAL.md",
       "dit": "100 joueurs et 300 créatures demandent 0,8 ms par pas en médiane"
+    },
+    {
+      "moteur": "logs/orea/Plugin-Aelyra.json",
+      "le": "2027-01-02"
     }
   ],
   "limites": [
-    "Aucune animation, aucun effet et aucun son ne sont branchés.",
-    "Le module n'est pas encore chargé dans la copie du jeu qui contient le quai.",
-    "Ses essais dans Unreal tournent sur un sol d'essai, et leur journal n'est pas dans le dépôt.",
+    "Les 46 gestes sont calculés et joués sur un vrai squelette d'Unreal, mais sur le mannequin d'essai du moteur : aucun des cinq héros n'y est encore.",
+    "Aucun effet, aucun son et aucune cape ne sont branchés.",
+    "Près d'un mur, une arme longue y entre encore sur 2 images sur 100 pendant un coup, contre 21 sans la règle.",
+    "L'outil qui branche le module dans la copie du jeu est prêt, mais n'a pas encore été joué sur le quai : les essais tournent sur un sol d'essai.",
     "Rien n'est enregistré sur disque, comme décidé."
   ],
-  "branche": "claude/project-thread-b6iare",
-  "annonce": [
-    "14 essais sur 14 dans Unreal le 30 décembre 2026, avec la manette et les écrans de la PR 37."
-  ],
   "suite": [
-    "Déposer dans le dépôt le journal des essais joués dans Unreal.",
-    "Faire relire la PR 44 (ceinture de fioles).",
-    "Porter les 40 techniques, puis la manette après la PR 37.",
-    "Donner du poids aux corps : élan, chutes, appuis, réactions aux coups."
+    "Jouer les combats sur le vrai quai d'Oréa, avec des captures du jeu et des mesures.",
+    "Animer les capes avec le tissu des modèles, sans qu'elles traversent les jambes.",
+    "Brancher l'arbre de compétences quand il sera dans main."
   ],
   "dossiers": [
     "native/zone",

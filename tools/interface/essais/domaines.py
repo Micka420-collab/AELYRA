@@ -97,7 +97,7 @@ def trials(count=TRIALS):
             offer = rules.plots[plot]["offer"]
             if dice.random() < .3 and offer in larger:
                 offer = larger[offer]["id"]
-            e = Estate(f"e{n + 900}", plot, offer, team.holder if guild(rules.offers[offer]) else me, 100)
+            e = Estate(f"e{n + 900}", plot, offer, team.holder if guild(rules.offers[offer]) else me, 100, w.now)
             game.estates.owned[e.id] = e
             if rules.offers[offer]["kind"] == "pen":
                 game.herd.pens[e.id] = Pen(e.id, w.now)

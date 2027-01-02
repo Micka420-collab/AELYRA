@@ -201,6 +201,7 @@ static void limits(const Library& lib) {
     accepted(t.realm.potion(me, "mute_water"), "remède");
     const double flask = t.realm.belt(me).flask_ready, remedy = t.realm.belt(me).remedy_ready;
     same(flask, t.realm.now() + pause, 1e-9, "recharge de la fiole");
+    same(remedy, t.realm.now() + pause, 1e-9, "recharge du remède");
     t.realm.leave(me);
     me = t.join("lune");
     check(t.realm.belt(me).flask_ready == flask && t.realm.belt(me).remedy_ready == remedy, "recharges gardées");
@@ -244,6 +245,25 @@ static void rare(const Library& lib) {
     accepted(t.realm.potion(me, "titan_tear"), "le lendemain");
     check(t.bag("lune", "titan_tear") == 1, "deux bues sur trois");
 
+    // Une zone qui redémarre repart de zéro ; la personne, elle, garde l'heure du calendrier.
+    t.realm.leave(me);
+    Table later(lib, 2, {}, nullptr);
+    later.realm.epoch = t.realm.epoch + t.realm.now() + 60;
+    Record known = *t.realm.record("lune");
+    known.potion_ready = known.remedy_ready = 0;   // ces heures-là sont celles de la première zone
+    known.fought = -99;
+    RealmProbe::remember(later.realm, "lune", known);
+    give(later, "lune", "titan_tear", 1);
+    const Id back = later.join("lune");
+    raw(later, back).hp = 5;
+    refused(later.realm.potion(back, "titan_tear"), "Trop tôt pour en reboire", "une zone redémarrée n'en fait pas boire deux");
+    later.realm.epoch += day - 61;
+    refused(later.realm.potion(back, "titan_tear"), "Trop tôt pour en reboire", "encore une seconde");
+    later.wait(1.1);
+    raw(later, back).hp = 5;
+    accepted(later.realm.potion(back, "titan_tear"), "vingt-quatre heures après, dans l'autre zone");
+    me = t.join("lune");
+
     // La dose qui relève se garde pour un donjon : on peut la choisir, elle n'est jamais bue ici.
     calm(t);
     give(t, "lune", "sela_dose", 1);
@@ -265,7 +285,22 @@ static void rare(const Library& lib) {
     refused(w.realm.potion(one, "", 777), "cible invalide", "cible inventée");
     wall = true;
     refused(w.realm.potion(one, "", two), "cible invalide", "derrière un mur");
-    check(w.bag("lune", lib.potion.c_str()) == 3, "rien de bu");
+    wall = false;
+    RealmProbe::body(w.realm, two).at.z = 6;
+    refused(w.realm.potion(one, "", two), "cible invalide", "un étage plus haut");
+    RealmProbe::body(w.realm, two).at.z = 0;
+    Table town(lib, 1);
+    const Id guest = town.join("lune", "bow", "Kwang", {20, 0, 0});
+    give(town, "lune", lib.potion, 1);
+    raw(town, guest).hp = 1;
+    town.wait(1);
+    const Id beast = town.prey(guest);
+    check(beast != 0, "une créature debout");
+    if (beast) RealmProbe::send_home(town.realm, beast);
+    refused(town.realm.potion(guest, "", beast), "cible invalide", "une créature qui a quitté le combat");
+    check(town.bag("lune", lib.potion.c_str()) == 1, "rien de bu pour elle");
+    check(w.bag("lune", lib.potion.c_str()) == 3 && raw(w, one).hp == 1, "rien de bu");
+    wall = true;
     accepted(w.realm.potion(one), "pour soi, un mur ne gêne pas");
 }
 
@@ -300,6 +335,21 @@ static void wards(const Library& lib) {
     same(taken(cold), lib.belt.ward_taken, 1e-12, "jamais deux fois");
     accepted(t.realm.request(me, "drink", {second}), "une autre");
     check(t.realm.belt(me).ward == loud && taken(cold) == 1 && std::fabs(taken(loud) - lib.belt.ward_taken) < 1e-12, "une seule à la fois");
+
+    // Refusée en plein combat, une autre garde ne touche ni à celle qui court, ni à sa durée, ni au sac.
+    give(t, "lune", first, 1);
+    give(t, "lune", second, 1);
+    const double until = t.realm.belt(me).ward_until, kept = t.realm.record("lune")->ward_until;
+    fight(t, me);
+    t.wait(1);
+    for (const std::string& again : {first, second}) {
+        refused(t.realm.request(me, "drink", {again}), "Impossible en combat", "remplacer en combat");
+        check(t.realm.belt(me).ward == loud && std::fabs(t.realm.belt(me).ward_until - until) < 1e-3 && t.realm.record("lune")->ward == loud && t.realm.record("lune")->ward_until == kept, "la garde en cours reste, avec sa durée");
+        check(t.bag("lune", again.c_str()) == 1, "et l'objet reste au sac");
+    }
+    t.turn();
+    check(taken(cold) == 1 && std::fabs(taken(loud) - lib.belt.ward_taken) < 1e-12, "les dégâts reçus non plus ne changent pas");
+    calm(t);
 
     // Ni la tenue, ni le niveau, ni un aller-retour ne l'effacent.
     accepted(t.realm.request(me, "unequip", {"feet"}), "changer de tenue");
@@ -396,6 +446,19 @@ static void tables(const std::map<std::string, std::string>& texts) {
         std::string error;
         check(!lib.load(copy, error) && error.find(c.says) != std::string::npos, std::string(c.to) + " : « " + error + " »");
     }
+
+    // Relue à chaud, la ceinture est celle des nouvelles tables, sans rien de l'ancienne.
+    auto fewer = texts;
+    Library lib;
+    std::string error;
+    check(lib.load(texts, error) && lib.load(texts, error), "relire les mêmes tables : " + error);
+    const std::string own = "\"ward_sap\": \"sap\"";
+    const size_t at = fewer["combat"].find(own), all = lib.belt.wards.size();
+    size_t end = fewer["combat"].find_first_of(",}", at + own.size()), from = at;
+    if (at != std::string::npos && fewer["combat"][end] == ',') ++end;
+    else from = fewer["combat"].rfind(',', at);
+    if (at != std::string::npos) fewer["combat"].erase(from, end - from);
+    check(lib.load(fewer, error) && lib.belt.wards.size() + 1 == all && !lib.belt.wards.count("ward_sap"), "une garde retirée des tables ne reste pas : " + error);
 }
 
 int main(int argc, char** argv) {

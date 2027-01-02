@@ -102,7 +102,7 @@ class Demeure(unittest.TestCase):
         rows = demeure.trials(partie.shared())
         self.assertGreaterEqual(len(rows), 300)
         said = " | ".join(r.get("raison", "") for r in rows)
-        for words in ("Trop de meubles", "illisible", "dépasse du mur", "touche un autre meuble", "bloque la porte", "On ne pourrait plus entrer dans la pièce"):
+        for words in ("Trop de meubles", "illisible", "dépasse du mur", "touche un autre meuble", "touche la cheminée", "touche le poêle", "touche l’escalier", "bloque la porte", "On ne pourrait plus entrer dans la pièce"):
             self.assertIn(words, said)
         self.assertGreater(sum("range" in r for r in rows), 150)
 

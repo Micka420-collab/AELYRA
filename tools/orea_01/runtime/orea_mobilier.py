@@ -39,6 +39,9 @@ MAX_ITEMS = 12
 ROOM = {'MaisonBraise': (9.077,7.535,2.68,1.51),
         'MaisonBrume': (10.632,8.107,3.15,1.52),
         'MaisonSauge': (9.648,7.628,2.85,1.48)}
+# Le bâti de chaque maison décide des obstacles, des lustres et du tapis de salon. La Maison de la Sauge
+# passera à 'sauge07' (tools/orea_01/sauge07) dans la même fusion que sa nouvelle carte : le jeu et le service lisent ceci.
+BATI = {'MaisonBraise':'origine','MaisonBrume':'origine','MaisonSauge':'origine'}
 SUPPORT = ('table','bahut')
 SMALL = ('bougie','repas','atlas','trophee','iris')
 EPS = .00001
@@ -94,9 +97,38 @@ def _contains(outer,inner,margin=.009):
             return False
     return True
 
+def _sauge07(w,d,cx,cy):
+    """La Maison Sauge 07 : deux foyers, l'escalier de la mezzanine et un pupitre. Le reste du sol est libre."""
+    return (('entrée',Box(0,1.28,2.38,2.56,0,0,2.8)),
+            ('accès au coffre',Box(cx*.5,1.62,cx,1.04,0,0,2.1)),
+            ('coffre',Box(cx,cy,1.42,1.19,0,0,1.45)),
+            ('cheminée',Box(-1.86,6.82,2.34,1.61)),
+            ('poêle',Box(-3.2,1.78,1.24,1.03)),
+            ('escalier',Box(-4.347,3.11,.954,2.98)),
+            ('escalier',Box(-2.56,4.125,2.62,.95)),
+            ('poteau',Box(1.45,4.71,.28,.28)),
+            ('pupitre',Box(-2.35,2.72,.66,.56,0,0,1.3)),
+            ('accès au pupitre',Box(-1.55,2.72,.90,.90,0,0,1.9)),
+            ('poutre',Box(0,2.62,w,.29,0,2.57,.29)),
+            ('lanterne',Box(1.45,4.50,.30,.30,0,1.55,.95)),               # au poteau, puis au coude du poêle : elles restent après l'achat
+            ('lanterne',Box(-3.54,1.03,.30,.30,0,1.58,.95)),
+            ('mezzanine',Box(0,(4.6+d)/2,w,d-4.6,0,2.49,1.1)),
+            *(('fenêtre',Box(s*w/3,.2,1.344,.40,0,.84,1.65)) for s in (-1,1)))
+
+def _murs(key):
+    """Retraits d'une maison : (cloison de côté, rue, fond) pour accrocher, puis (largeur, profondeur) gardées libres le long des murs.
+
+    Les maisons d'origine ont des murs épais en dedans de leur mesure ; la Sauge 07 se mesure à la face même de l'enduit, et ses poutres en sortent de 6 cm."""
+    return ((.11,.11,.11),(.12,.12)) if BATI[key]=='sauge07' else ((.38,.26,.26),(.66,.40))
+
+def plafond(key,y):
+    """Hauteur libre au-dessus d'un point du sol, pour la caméra de l'atelier : sous les solives, ou sous le plancher de la mezzanine."""
+    return 2.30 if BATI[key]=='sauge07' and y>4.35 else 3.41
+
 def fixed(key):
     """Décors déjà sculptés et dégagements de la porte, du coffre et du bureau."""
     w,d,cx,cy=ROOM[key]
+    if BATI[key]=='sauge07':return _sauge07(w,d,cx,cy)
     return (('entrée',Box(0,1.28,2.38,2.56,0,0,2.8)),
             ('accès au coffre',Box(cx*.5,1.62,cx,1.04,0,0,2.1)),
             ('coffre',Box(cx,cy,1.42,1.19,0,0,1.45)),
@@ -117,10 +149,11 @@ def child_of(child, parent):
 
 def _wall(key,x,y):
     w,d,*_=ROOM[key]
-    side,back=w*.5-.38,d-.26
+    (cote,rue,fond),_=_murs(key)
+    side,back=w*.5-cote,d-fond
     # Face +Y orientée vers la pièce. La hauteur suit la cimaise au-dessus des boiseries.
     wall=min(((abs(-side-x),-side,y,90),(abs(side-x),side,y,270),
-              (abs(y-.26),x,.26,0),(abs(back-y),x,back,180)),key=lambda a:a[0])
+              (abs(y-rue),x,rue,0),(abs(back-y),x,back,180)),key=lambda a:a[0])
     return tuple(round(v,4) for v in wall[1:])
 
 def candidate(key,kind,x,y,yaw,items=(),grid=True):
@@ -135,6 +168,8 @@ def candidate(key,kind,x,y,yaw,items=(),grid=True):
         step=ROOM[key][0]/9
         x=round(x/step)*step
         z=2.935
+        if BATI[key]=='sauge07':            # pendu à l'entrait, la seule poutre au milieu du volume
+            y,z=2.62,1.97
     elif grid:
         for i in items:
             if abs(x-i['x'])<.08:x=i['x']
@@ -167,19 +202,39 @@ def revised(items,idx,draft):
         new[j]={**obj,'x':round(draft['x']+a,6),'y':round(draft['y']+b,6),'yaw':(obj['yaw']+angle)%360}
     return new
 
-def lift(item,items):
+def lift(item,items,key='MaisonBraise'):
     """Compense les reliefs du tapis fixe du salon et des tapis ajoutés."""
     if item['z'] and item['kind'] in SMALL:
         parent=next((i for i in items if child_of(item,i)),None)
-        if parent:return lift(parent,items)
+        if parent:return lift(parent,items,key)
     if item['z']:return 0.
     shape=box(item)
-    cm=.043 if overlaps(shape,Box(0,3.57,3.68,4.42),0) else 0.
-    if overlaps(shape,Box(0,3.55,.91,.91,45),0):cm=.081
+    cm=0.
+    if BATI[key]=='origine' and overlaps(shape,Box(0,3.57,3.68,4.42),0):
+        cm=.081 if overlaps(shape,Box(0,3.55,.91,.91,45),0) else .043
     for i in items:
         if i['kind']=='tapis' and item['kind']!='tapis' and overlaps(shape,box(i),0):
-            return max(cm,lift(i,items)+CATALOG['tapis'].hauteur)
+            return max(cm,lift(i,items,key)+CATALOG['tapis'].hauteur)
     return cm
+
+def reprise(config,key):
+    """Un plan dessiné pour d'anciens murs : chaque meuble que les nouveaux gênent retourne à l'atelier, les autres ne bougent pas.
+
+    Les murs d'origine rendent le plan tel quel : une sauvegarde abîmée reste refusée."""
+    if BATI.get(key)=='origine' or type(config) is not dict or type(config.get('items')) is not list or len(config['items'])>MAX_ITEMS:
+        return config
+    gardes=[]
+    for item in sorted(config['items'],key=lambda i:bool(type(i) is dict and i.get('z'))):       # les supports avant ce qu'ils portent
+        try:validate({**config,'items':gardes+[item]},key)
+        except ValueError as e:
+            if str(e) in ('Plan non valide','Meuble inconnu'):return config                          # abîmé, et non mal placé
+            if type(item) is dict and item.get('kind') in ('banniere','lustre'):
+                item=candidate(key,item['kind'],item['x'],item['y'],item['yaw'],grid=False)           # un lustre reprend la poutre d'ici
+                try:validate({**config,'items':gardes+[item]},key)
+                except ValueError:continue
+            else:continue
+        gardes.append(item)
+    return config if len(gardes)==len(config['items']) and all(i in config['items'] for i in gardes) else {**config,'items':gardes}
 
 def validate(config,key='MaisonBraise'):
     """Refuse une configuration entière en cas d'erreur, sans la modifier."""
@@ -202,7 +257,8 @@ def validate(config,key='MaisonBraise'):
                  for p in ('x','y','z','yaw')))
         need(0<=item['yaw']<360 and 0<=item['z']<3.6)
     w,d,*_=ROOM[key]
-    room=Box(0,d/2,w-.66,d-.40)
+    _,(large,long)=_murs(key)
+    room=Box(0,d/2,w-large,d-long)
     obstacles=fixed(key)
     for n,item in enumerate(items):
         k=item['kind']

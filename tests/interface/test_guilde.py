@@ -87,7 +87,7 @@ class Guilde(unittest.TestCase):
                 p.give(who, 5000)
         own, ask, seen = f"guild{start + 1}", lambda n: f"ask{start + n}", set()
         self.play([
-            ["guild.leave"], *[["guild.create", name] for name in ("Lantеrnes", "Лантерны двa", "ʟanternes", "Les ①", "١٢٣", "Les Ianternes du Quai", "Les Voiles")],
+            ["guild.leave"], *[["guild.create", name] for name in ("Lantеrnes", "Лантерны двa", "ʟanternes", "Les ①", "١٢٣", "Les Ianternes du Quai", "\u115f\u1160\u115f", "한글\u1160", "Les Voiles")],
             ["guild.deposit_gold", "2400"], *[row for name in ("Écume", "Jorne") for row in (["guild.invite", f"c:{name}"], [f"@{name} guild.accept", own])],
             ["@Écume guild.withdraw", "10"], ["guild.promote", "c:Écume", "officer"], ["guild.promote", "c:Jorne", "officer"],
             ["@Écume guild.ask", "300"], ["@Écume guild.withdraw", "200"], ["@Écume guild.withdraw", "101"], ["guild.withdraw", "501"], ["temps", 2 * day], ["@Écume guild.ask", "300"], ["guild.ask", "501"], ["temps", day - 1], ["@Écume guild.ask", "300"], ["temps", 1],

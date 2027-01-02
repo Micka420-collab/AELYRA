@@ -17,10 +17,13 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 - Il reste des creux dans le relief, jusqu'à 40 m.
 
 **La Maison Sauge et le logement** (Perfectionner la Maison Sauge et le logement)
-- Jamais vue dans Unreal : les images existantes sont des rendus Blender.
-- Environ 2,7 millions de triangles, prévus pour Nanite ; aucune version allégée.
+- La rampe arrêtait le héros au palier : l'escalier est refait, pas encore rejoué dans Unreal.
+- Vu dans Unreal et pas encore corrigé : du jour passe par le toit, les ombres sont trop noires et les lanternes trop jaunes.
+- Environ 3 millions de triangles, prévus pour Nanite ; aucune version allégée.
+- Aucun écran n'est branché sur les souvenirs de la maison.
 
 **Le port vivant : mouvement, sons, météo et habitants** (Reprendre et finir le travail d'Astra)
+- Joué dans l'éditeur le 2 janvier 2027, mais aucun journal d'Unreal n'est dans le dépôt.
 - Un pied glisse encore de 4,9 cm au pire appui ; marches, pentes, esquives et attaques en déplacement ne sont pas mesurées.
 - Après la pluie, le sol reprend trop vite son aspect sec, et la brume est trop blanche.
 - Personne n'a encore écouté les sons.
@@ -39,9 +42,12 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 **L'atelier des personnages et le garde de cendre** (Modeler les personnages et créatures)
 - Jamais vu dans Unreal : les images existantes sont des rendus Blender.
 - Le visage est un masque et le tabard suit les os, sans étoffe simulée.
+- La boucle de cheville dépasse du bord de la jambière ; les mains, le bord du casque, les cordages et le dos de la cuirasse restent à corriger.
 
 **Les cinq héros de l'Arène** (Modeler les personnages et créatures)
-- Aucun modèle n'est terminé.
+- Aucun modèle n'est terminé, et aucun n'est dans Unreal.
+- Le Bretteur est habillé et essayé à l'arrêt, dans Blender seulement.
+- Les quatre autres héros ne sont pas commencés.
 
 ## Animations, déplacements et combats
 
@@ -51,37 +57,55 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 
 **Les effets, les gestes et les sons d'attaque** (Créer les effets et animations d'attaque)
 - Jamais vus dans Unreal, ni mesurés sur une vraie carte graphique.
-- Trois techniques d'épée sur huit ont leurs effets ; les autres armes n'ont que leurs gestes.
+- Sept techniques ont leurs effets, trois d'épée et quatre de hache ; les autres n'ont que leurs gestes.
+- L'épée est encore rose, alors que Micka a choisi le vermillon.
 - Les sons ont été mesurés, jamais écoutés par une personne.
 
 **Les déplacements et les combats en C++ dans Unreal** (Programmer mouvements et combats en C++)
-- Aucune animation, aucun effet et aucun son ne sont branchés.
-- Le module n'est pas encore chargé dans la copie du jeu qui contient le quai.
-- Ses essais dans Unreal tournent sur un sol d'essai, et leur journal n'est pas dans le dépôt.
+- Les 46 gestes sont calculés et joués sur un vrai squelette d'Unreal, mais sur le mannequin d'essai du moteur : aucun des cinq héros n'y est encore.
+- Aucun effet, aucun son et aucune cape ne sont branchés.
+- Le module n'est pas encore chargé dans la copie du jeu qui contient le quai : ses essais tournent sur un sol d'essai.
 - Rien n'est enregistré sur disque, comme décidé.
 
 ## Histoire, scènes animées et monde vivant
 
+**L'évolution visible, les tenues et l'expérience : les règles** (Écrire l'histoire et les quêtes d'AELYRA)
+- Aucune plaque, aucun fil et aucune tenue n'est modélisé, et rien n'est dans Unreal.
+- Le niveau ne monte pas encore dans le serveur de zone en C++.
+- Une année simulée avec des joueurs artificiels, jamais avec de vraies personnes.
+
 **L'histoire, les quêtes et les noms** (Écrire l'histoire et les quêtes d'AELYRA)
-- Des corrections demandées par la relecture du code restent à faire.
+- L'année est jouée par des joueurs artificiels et par la page de lecture, pas encore par de vraies personnes.
+- Des corrections demandées par la relecture du code sont écrites et essayées, mais pas encore dans main.
 - Le quai d'Unreal joue encore ses propres dialogues de prototype, pas ces quêtes.
 
 **La musique et les ambiances** (Créer la musique et les ambiances)
-- Personne n'a écouté 28 des 30 musiques.
+- Personne n'a encore écouté 39 des 41 musiques.
 - Rien ne joue encore dans Unreal : il manque le chef d'orchestre qui ouvre les couches selon la situation.
+
+**Les sons du jeu** (Télécharger les sons d'AELYRA)
+- Personne n'a encore écouté ces sons, et ils ne sont pas branchés dans Unreal.
+- Les fichiers audio vivent hors du dépôt : ici entrent les outils, les recettes, les licences et l'origine de chaque son.
 
 ## Donjons, monstres, objets et économie
 
 **L'artisanat et l'amélioration des armes** (Créer l'artisanat et l'amélioration d'armes)
-- À deux, un équipement trempé à fond rend les donjons nettement plus faciles.
-- Aucun écran n'est encore branché.
+- Dans le moteur C++ du jeu, on fabrique, on démonte, on trempe et on soigne un ouvrage ; personne ne l'a encore compilé ni essayé dans Unreal, et aucun écran du jeu ne le montre.
+- Dans ce moteur, le ramassage n'existe pas encore : les matières n'y viennent que du butin, et les commandes, les comptoirs et les procédés perdus n'y sont pas.
+- À deux, un équipement trempé à fond fait passer la réussite des donjons de 75 à 93 %.
+- La trempe et l'arbre de compétences n'ont pas encore été mesurés ensemble.
+- Équilibre et économie mesurés avec des joueurs artificiels, jamais avec de vraies personnes.
+- Un objet fabriqué ne porte pas le nom de son auteur.
 
 **La boutique d'apparences** (Créer la boutique de skins payants)
-- Rien n'est branché au jeu, ni à un vrai paiement.
+- Modèle en Python, en mémoire : rien n'est branché au jeu, à un vrai paiement ni à une sauvegarde.
+- Les prix en euros et les bornes en or sont des propositions, tirées d'une année simulée avec des personnes artificielles.
+- La boutique est fermée : onze conditions restent à remplir avant de l'ouvrir.
 
 **Les diamants** (Créer les diamants pour objets rares)
 - Rien n'est dans Unreal ni dans le serveur multijoueur.
 - Aucun des quatorze objets n'est modélisé, et rien n'est en vente.
+- Difficulté et gains mesurés avec des joueurs artificiels, jamais avec de vraies personnes.
 
 **L'élevage, les domaines, les guildes, la banque et le marché** (Concevoir combat, élevage et guildes)
 - Modèle en mémoire, en Python : rien n'est branché dans Unreal ni sauvegardé.
@@ -89,15 +113,15 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 
 **Les monstres et les boss** (Modeler les monstres et les boss)
 - Jamais vus dans Unreal : les images existantes sont des rendus Blender.
-- La version corrigée du crabe n'est pas encore dans main.
 
 **Les monstres de la nuit** (Faire apparaître des monstres plus durs la nuit)
 - Dureté réglée avec des joueurs artificiels, jamais avec de vraies personnes.
 - Aucune meute ne sort encore en jeu : la carte ne leur donne pas de chemin.
 
 **Les potions, les plats, les armes et les armures** (Dessiner potions, nourriture et objets)
-- Jamais vus dans Unreal : les images existantes sont des rendus Blender.
-- 44 objets ont un morceau qui ne touche rien.
+- Jamais vus dans Unreal : les images existantes sont des rendus Blender, et le script d'import reste à écrire.
+- 95 des 161 objets ont un défaut connu, compté et nommé dans les essais.
+- Seules les armes des cinq héros sont finies ; quatre ont encore des creux trop propres dans leurs textures.
 
 ## Multijoueur, infrastructure et optimisation
 

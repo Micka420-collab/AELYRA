@@ -88,9 +88,9 @@ void journal(const Case& c) {
     for (int i = 1; i <= 8; ++i) {
         q.steps.push_back({"Étape " + std::to_string(i), 0, 1, false});
         show(QuestState::Active);
-        const std::string last = Focus::name("Etape", std::min(i, Journal::kSteps) - 1);
+        const std::string bottom = Focus::name("Etape", std::min(i, Journal::kSteps) - 1);
         check(text(p, "Etape_00_Texte") == "Étape " + std::to_string(i) && style(p, "Etape_00_Case") == "Normal", "l'objectif en tête");
-        check(on(p, last) && (i == 1 || (text(p, last + "_Texte") == "Étape " + std::to_string(i - 1) && style(p, last + "_Case") == "Faite")), "puis ce qui est fait");
+        check(on(p, bottom) && (i == 1 || (text(p, bottom + "_Texte") == "Étape " + std::to_string(i - 1) && style(p, bottom + "_Case") == "Faite")), "puis ce qui est fait");
         q.steps.back().done = true;
     }
     check(text(p, "Etape_01_Texte") == "3\u00A0étapes franchies", "les premières étapes en une ligne : " + text(p, "Etape_01_Texte"));

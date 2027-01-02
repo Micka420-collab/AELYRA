@@ -1,0 +1,26 @@
+name: Rien de privé
+# Le dépôt est public : une clé, un jeton, l'adresse d'une machine ou un courriel personnel s'y lisent dès qu'ils sont poussés.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, reopened, synchronize, edited]        # edited : un titre ou une description se changent sans commit, et se lisent aussi
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  prive:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # Dépôt au format SHA-256 : checkout v6.0.3 est la première version qui le prend en charge.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0        # chaque commit de la pull request, et pas seulement ce qu'il en reste à la fin
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m tools.coordination.prive

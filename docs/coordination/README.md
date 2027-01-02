@@ -38,6 +38,20 @@ Chaque mission a un fichier dans [`missions`](missions). **Une pull request qui 
 - `limites`, `suite` : ce qui ne va pas, et la suite dans l'ordre. `annonce` : ce qui est fait mais pas encore prouvé dans `main`.
 - `branche`, ou `ailleurs` quand le travail n'est pas encore sur GitHub. `dossiers` : ce que la mission tient.
 
+## Avant de pousser, avant de fusionner
+
+GitHub juge une pull request réunie au `main` du jour de sa dernière poussée, pas à celui du jour où elle entre. Deux pull requests vertes peuvent donc casser `main` ensemble : le 2 janvier 2027, l'atelier des personnages (46) et les monstres (49) cassaient neuf essais une fois réunis, et aucun avant.
+
+```
+python -m tools.coordination.repetition                  ton dernier commit réuni à main
+python -m tools.coordination.repetition --avec 57 62     réuni en plus à ces pull requests, dans cet ordre
+python -m tools.coordination.prive                       rien de privé, ni dans le dossier, ni dans tes commits
+```
+
+[`repetition.py`](../../tools/coordination/repetition.py) lit les séries dans `.github/workflows` et les rejoue sur place : compilations, contrôles de mémoire, paquets aux versions demandées. Rien n'est poussé, aucune branche ne bouge. Elle ne joue que les séries que le changement regarde ; `--tout` les joue toutes. « À voir sur GitHub » veut dire qu'il manque ici un outil du système : pour cette étape, seul GitHub répond.
+
+[`prive.py`](../../tools/coordination/prive.py) cherche les clés, les jetons, les adresses de machines, les dossiers personnels d'un PC, les courriels personnels et les mots de passe écrits à côté de leur nom ou dans une commande. Il lit aussi ce qu'écrit « > » dans PowerShell, les jetons cachés dans une image, le message des étiquettes et, sur GitHub, le titre et la description de la pull request. Le dépôt est public : pousser, c'est déjà publier, et ce qu'un commit suivant retire reste lisible dans l'historique. GitHub le rejoue sur chaque pull request, mais il arrive alors après coup : le lancer avant. Un mot de passe seul n'a pas de forme, rien ne le reconnaîtra à ta place. Pour un exemple, prendre une adresse dans 192.0.2.0/24, réservé à cet usage, et « nom » à la place du nom d'une personne.
+
 ## La protection de `main`
 
 Décision de Micka, le 2 janvier 2027 : une pull request n'entre que contrôles au vert, même depuis son compte, et `main` ne peut être ni effacée ni réécrite.

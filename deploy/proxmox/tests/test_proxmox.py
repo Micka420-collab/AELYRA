@@ -245,6 +245,10 @@ class Outil(Base):
         self.lance('adopter', 'ressources', '100', '--appliquer')
         vm = self.etat()['vms']['100']
         self.assertEqual((vm['name'], vm['tags']), ('perso', 'aelyra;aelyra-adoptee-ressources;maison'))
+        self.appels()
+        self.assertIn('son adresse se règle dedans', self.lance('adresse', 'ressources', '--appliquer', code=2))
+        self.assertEqual(self.etat()['vms']['100'], vm)
+        self.assertFalse([a for a in self.appels() if 'reboot' in a or a.startswith('qm set')])
         self.assertIn('SSH gardé', self.lance('preparer', 'ressources'))
         self.lance('preparer', 'ressources', '--appliquer')
         self.assertIn('--garder-ssh', (self.d / 'invites.txt').read_text())
@@ -267,7 +271,8 @@ class Outil(Base):
         for chemin, valeur in ((('stockage',), 'a;reboot'), (('pont',), '-x'), (('image',), 'http://cloud.debian.org/images/cloud/x.qcow2'),
                                (('image',), 'https://exemple.fr/x.qcow2'), (('machines', 'jeu', 'vmid'), 210), (('machines', 'jeu', 'vmid'), 12),
                                (('machines', 'jeu', 'ram_mo'), '4096'), (('machines', 'jeu', 'ip'), '192.0.2.4'), (('machines', 'jeu', 'ip'), '192.0.2.4/24'),
-                               (('ram_libre_min_mo',), 0), (('inconnu',), 1), (('machines', 'autre'), {})):
+                               (('ram_libre_min_mo',), 0), (('reseau_local',), '0.0.0.0/0'), (('reseau_local',), '192.0.2.7/24'), (('reseau_local',), '8.8.8.0/24'),
+                               (('reseau_local',), '10.0.0.0/8'), (('reseau_local',), 'fd00::/64'), (('reseau_local',), '192.0.2.0/24; reboot'), (('reseau_local',), 7), (('inconnu',), 1), (('machines', 'autre'), {})):
             r = json.loads(json.dumps(bon))
             cible = r
             for c in chemin[:-1]:
@@ -287,10 +292,12 @@ class Outil(Base):
         voix, jeu = ((self.racine / f'etc/pve/firewall/{v}.fw').read_text() for v in ('212', '211'))
         self.assertIn('IN ACCEPT -p udp -dport 7100 ', voix)
         self.assertIn('IN ACCEPT -source 192.0.2.212 -p tcp -dport 7102', jeu)
+        for reseau in self.p.PRIVES[:3]:  # sans « reseau_local », un poste de la maison joint Tailscale en direct
+            self.assertIn(f'IN ACCEPT -source {reseau} -p udp -dport 41641 ', jeu)
         self.assertNotIn('IN ACCEPT -p', jeu)  # rien d'ouvert à Internet pour le jeu
         for t in (voix, jeu):
             self.assertIn('policy_in: DROP', t)
-            self.assertIn('layer2_protocols: ARP,IPv4,IPv6', t)  # ferme les trames marquées VLAN 0
+            self.assertIn('layer2_protocols: ARP,IPv4\n', t)  # avec IPv6, Proxmox oublie la ligne
             regles = [l for l in t.splitlines() if l.startswith('OUT')]
             fin = len(self.p.PRIVES) + len(self.p.IPV6)
             self.assertTrue(all('DROP' in l or 'REJECT' in l for l in regles[-fin:]))
@@ -307,6 +314,43 @@ class Outil(Base):
         (self.racine / 'etc/pve/firewall/212.fw').write_text('[RULES]\nà moi\n')
         self.lance('parefeu', '--appliquer', code=2)
         self.assertIn('à moi', (self.racine / 'etc/pve/firewall/212.fw').read_text())
+
+    def test_reseau_local(self):
+        """Sans Tailscale : la bibliothèque s'ouvre à la maison, la surveillance passe entre nos machines, et rien d'autre."""
+        self.monte()
+        f = self.p.REGLAGES
+        r = json.loads(f.read_text())
+        del r['reseau_local']  # un fichier écrit avant cette clé reste lisible
+        f.write_text(json.dumps(r))
+        self.assertEqual(self.p.lire_reglages(f)['reseau_local'], '')
+        f.write_text(json.dumps({**r, 'reseau_local': '192.0.2.0/24'}))
+        self.lance('parefeu', '--appliquer')
+        res, jeu, voix = ((self.racine / f'etc/pve/firewall/{v}.fw').read_text().splitlines() for v in ('210', '211', '212'))
+        def entrees(t):
+            return [l.removesuffix(' -log nolog') for l in t if l.startswith('IN ')]
+        def voisines(t):
+            return [l.removesuffix(' -log nolog') for l in t if l.startswith('OUT ACCEPT -dest 192.0.2.')]
+        self.assertEqual(entrees(res), ['IN ACCEPT -source 192.0.2.0/24 -p tcp -dport 445'])
+        self.assertEqual(voisines(res), [f'OUT ACCEPT -dest 192.0.2.{v} -p tcp -dport 9100' for v in (211, 212)])
+        self.assertEqual(entrees(jeu), ['IN ACCEPT -source 192.0.2.212 -p tcp -dport 7102', 'IN ACCEPT -source 192.0.2.210 -p tcp -dport 9100'])
+        self.assertEqual(entrees(voix), ['IN ACCEPT -p udp -dport 7100', 'IN ACCEPT -source 192.0.2.210 -p tcp -dport 9100'])
+        for t in (jeu, voix):
+            self.assertFalse([l for l in voisines(t) if '.210' in l])  # une machine exposée ne remonte pas vers la bibliothèque
+        (self.d / 'invites.txt').unlink(missing_ok=True)
+        self.lance('preparer', 'ressources', '--appliquer')
+        lu = (self.d / 'invites.txt').read_text()
+        for option in ('--reseau-local=192.0.2.0/24', '--voisin=jeu:192.0.2.211', '--voisin=voix:192.0.2.212'):
+            self.assertIn(option, lu)
+        self.assertIn('sans Tailscale', self.lance('connecter', 'ressources', code=2))
+        for v, reste in (('211', '212'), ('212', '211')):  # l'une s'éteint : son passage se ferme, sans prendre l'adresse de l'autre
+            e = self.etat()
+            for x in ('211', '212'):
+                e['vms'][x]['_etat'] = 'stopped' if x == v else 'running'
+            self.ecrit(e)
+            sortie = self.lance('preparer', 'ressources')
+            self.assertIn('relancer « preparer ressources »', sortie)
+            self.p.ecrire_parefeu(self.p.Hote(True), self.p.lire_reglages(f), 'ressources')
+            self.assertEqual(voisines((self.racine / 'etc/pve/firewall/210.fw').read_text().splitlines()), [f'OUT ACCEPT -dest 192.0.2.{reste} -p tcp -dport 9100'])
 
     def test_parefeu_a_l_essai(self):
         self.monte()
@@ -516,6 +560,46 @@ class Outil(Base):
         (self.d / 'reponses.json').write_text(json.dumps({'suivi /run/aelyra/preparer': {'out-data': '1\nplus de place'}}))
         self.assertIn('plus de place', self.lance('preparer', 'jeu', '--appliquer', code=2))
 
+    def test_box_sans_adresse(self):
+        # Vu sur le vrai serveur : la machine s'installe par l'IPv6, puis le pare-feu la coupe de tout.
+        self.lance('reglages', '--appliquer')
+        (self.d / 'sans-dhcp').touch()
+        self.assertIn('pas d’adresse IPv4', self.lance('creer', 'jeu', '--appliquer', code=2))
+        self.assertEqual(self.etat()['vms']['211']['tags'], 'aelyra')  # créée pour de bon : il ne manque que l'adresse
+        self.assertRegex(self.lance('etat', code=1), 'ERREUR jeu .*pas d’adresse IPv4')
+        f = next((self.racine / 'etc/aelyra-proxmox').glob('*.json'))
+        r = json.loads(f.read_text())
+        r['passerelle'], r['machines']['jeu']['ip'] = '192.0.2.1', '192.0.2.50/24'
+        f.write_text(json.dumps(r))
+        photo = self.etat()
+        self.lance('adresse', 'jeu')
+        self.assertEqual(self.etat(), photo)
+        self.appels()
+        self.lance('adresse', 'jeu', '--appliquer')
+        self.assertEqual(self.etat()['vms']['211']['ipconfig0'], 'ip=192.0.2.50/24,gw=192.0.2.1')
+        self.assertTrue(any(a.startswith('qm reboot 211') for a in self.appels()))
+        photo = self.etat()
+        self.assertIn('déjà', self.lance('adresse', 'jeu', '--appliquer'))
+        self.assertFalse([a for a in self.appels() if CHANGE.match(a) or 'reboot' in a])  # pas de redémarrage pour rien
+        self.assertEqual(self.etat(), photo)
+
+    def test_adresse_attend_la_machine(self):
+        """Redémarrée mais muette ou sans IPv4 : l'outil le dit, au lieu d'annoncer qu'elle est reliée."""
+        self.monte()
+        r = json.loads(self.p.REGLAGES.read_text())
+        r['passerelle'], r['machines']['jeu']['ip'] = '192.0.2.1', '192.0.2.50/24'
+        self.p.REGLAGES.write_text(json.dumps(r))
+        for fonction in ('attend_agent', 'attend_adresse'):
+            e = self.etat()
+            e['vms']['211']['ipconfig0'] = 'ip=dhcp'
+            self.ecrit(e)
+            def muette(*a, **k):
+                raise self.p.Refus('ne répond pas')
+            with self.subTest(fonction), mock.patch.object(self.p, fonction, muette):
+                sortie = self.lance('adresse', 'jeu', '--appliquer', code=2)
+                self.assertIn('ne répond pas', sortie)
+                self.assertNotIn('reliée', sortie)
+
     def test_etat(self):
         self.monte()
         self.assertIn('aucune', self.lance('etat', code=1))
@@ -532,7 +616,7 @@ class Outil(Base):
 class Fichiers(unittest.TestCase):
     def test_rien_de_prive(self):
         """Ni clé, ni adresse de la maison, ni jeton dans ce dossier public."""
-        permises = {'10.0.0.0', '172.16.0.0', '192.168.0.0', '169.254.0.0', '100.64.0.0', '127.0.0.1', '0.0.0.0', '10.0.0.12'}
+        permises = {'10.0.0.0', '172.16.0.0', '192.168.0.0', '169.254.0.0', '100.64.0.0', '127.0.0.1', '0.0.0.0', '10.0.0.12', '8.8.8.0'}
         for f in PROXMOX.rglob('*'):
             if f.is_file() and '__pycache__' not in f.parts and f != Path(__file__):
                 t = f.read_text('utf-8')
@@ -547,6 +631,33 @@ class Fichiers(unittest.TestCase):
         for f in PROXMOX.rglob('*'):
             if f.is_file() and f.read_bytes().startswith(b'#!') and f.suffix != '.nft':
                 self.assertTrue(f.stat().st_mode & stat.S_IXUSR, f.name)
+
+    def simule(self, role, *options, code=0):
+        r = subprocess.run(['bash', '-x', PROXMOX / 'invites/preparer.sh', role, *options], capture_output=True, text=True, env={**os.environ, 'AELYRA_SIMULATION': '1'})
+        self.assertEqual(r.returncode, code, r.stderr[-800:])
+        return r.stdout, r.stderr
+
+    def test_invite_reseau_local(self):
+        """Ce que la machine écrirait : on relit le vrai texte des fichiers dans la trace du script."""
+        maison = '--reseau-local=192.0.2.0/24'
+        dit, res = self.simule('ressources', maison, '--voisin=jeu:192.0.2.11')
+        regles = re.search(r'table inet aelyra.*?\n  \}\n\}', res, re.S)[0]
+        self.assertIn('ip saddr 192.0.2.0/24 tcp dport 445 accept', regles)
+        self.assertNotIn('tailscale0', regles)
+        self.assertNotIn('41641', regles)
+        self.assertNotIn('install -yq --no-install-recommends tailscale', dit)
+        cibles = res[res.index('scrape_configs'):]
+        self.assertIn("'192.0.2.11:9100'", cibles)
+        self.assertNotIn("['aelyra-voix:9100']", cibles)
+        _, jeu = self.simule('jeu', maison, '--voisin=ressources:192.0.2.10')
+        self.assertIn('ip saddr 192.0.2.10 tcp dport 9100 accept', jeu)
+        self.assertNotIn('dport 445 accept', jeu)
+        dit, avant = self.simule('ressources')
+        self.assertIn('iifname "tailscale0" tcp dport { 443, 445 } accept', avant)
+        self.assertIn('no-install-recommends tailscale', dit)
+        for faux in ('--reseau-local=0.0.0.0/0', '--reseau-local=10.0.0.0/8', '--reseau-local=', '--voisin=jeu:x;y', '--voisin=box:192.0.2.1'):
+            with self.subTest(faux):
+                self.simule('ressources', faux, code=2)
 
     def test_ports_accordes(self):
         """Le même port des deux côtés : pare-feu de Proxmox, pare-feu de la machine, réglages, contrôles."""

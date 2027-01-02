@@ -52,6 +52,7 @@ void draw_detail(View& view, const std::string& w, const Catalog& catalog, const
     view.shown(w, d != nullptr);
     if (!d) return;
     const ItemInfo& item = catalog.item(d->item);
+    view.about(w, d->item + "/" + d->title);                     // une autre ligne choisie : la fiche remonte en haut
     view.text(w + "_Nom", d->title.empty() ? item.name : d->title);
     std::string kind = d->kind;
     if (kind.empty()) {

@@ -16,6 +16,10 @@ def rules(estate):
                for name, part, image in (("murs", "walls", "Mur"), ("sols", "floors", "Sol"))}}
 
 
+def fixed(room):
+    return [list(f) for f in room.get("fixed", ())]
+
+
 def home(p, e, bag=None):
     """Ce que la personne voit d'une demeure où elle peut entrer. `bag` : son sac, s'il est déjà connu."""
     g, w = p.game, p.game.world
@@ -24,7 +28,7 @@ def home(p, e, bag=None):
     rooms = []
     for r in offer["rooms"]:
         built = e.rooms.get(r["id"])
-        rooms.append({"id": r["id"], "nom": r["name"], "largeur": r["width_m"], "profondeur": r["depth_m"], "maximum": r["furniture_max"], "prix": r["price_gold"], "batie": built is not None,
+        rooms.append({"id": r["id"], "nom": r["name"], "largeur": r["width_m"], "profondeur": r["depth_m"], "maximum": r["furniture_max"], "prix": r["price_gold"], "fixes": fixed(r), "batie": built is not None,
                       "murs": built["walls"] if built else "", "sols": built["floors"] if built else "", "disposition": [list(row) for row in built["layout"]] if built else []})
     treasury = {}
     if guild:                                                   # bâtir prend dans le trésor, sous la limite du jour de cette personne (Guilds.spend)
@@ -70,7 +74,7 @@ def trials(p, count=TRIALS):
             row.pop(dice.randrange(len(row)))
         return row
     while len(out) < count:
-        offer, room = dice.choice(plans)
+        offer, room = dice.choice(plans if len(out) % 4 else [p for p in plans if p[1].get("fixed")] or plans)
         full = room["furniture_max"] if room["furniture_max"] <= 13 or dice.random() < .08 else 5
         size, layout = dice.choice((0, 1, 2, 3, 4, 6, 8, 10, full, full + 1)), []
         for _ in range(size):                                    # de proche en proche : sinon presque tout se refuse au deuxième meuble
@@ -93,13 +97,19 @@ def trials(p, count=TRIALS):
             layout.append([dice.choice(kinds), round(dice.uniform(-1, 1), 6), round(-room["depth_m"] / 2 + dice.uniform(.3, 1.4), 6), dice.choice((0, 30, 90))])
         if dice.random() < .12:                                  # une rangée d'un mur à l'autre, serrée ou avec un passage
             layout = across(room)
+        if room.get("fixed") and dice.random() < .5:             # contre ce que les murs tiennent : dedans, au ras, ou juste à côté
+            what, x, z, w, d = dice.choice(room["fixed"])
+            kind, turn = dice.choice(kinds), dice.choice((0, 90))
+            piece, side = rules_.furniture[kind], dice.choice((-1, 1))
+            reach = (w + (piece["w"] if turn == 0 else piece["d"])) / 2 + dice.choice((-.3, -.02, 0, 5e-7, .001, .05))
+            layout.insert(dice.randint(0, len(layout)), [kind, round(x + side * reach, 7), round(z + dice.uniform(-.3, .3) * d, 6), turn])
         if dice.random() < .06 and layout:
             dice.choice(layout)[dice.randint(0, 3)] = dice.choice((None, True, 1001, "nulle part", -2000.5))
         try:
             answer = {"range": [list(r) for r in estates.check_layout(room, layout)]}
         except Refused as e:
             answer = {"raison": str(e)}
-        out.append({"offre": offer, "salle": {"largeur": room["width_m"], "profondeur": room["depth_m"], "maximum": room["furniture_max"]}, "lignes": layout, **answer})
+        out.append({"offre": offer, "salle": {"largeur": room["width_m"], "profondeur": room["depth_m"], "maximum": room["furniture_max"], "fixes": fixed(room)}, "lignes": layout, **answer})
     return out
 
 

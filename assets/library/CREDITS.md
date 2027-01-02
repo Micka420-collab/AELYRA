@@ -29,11 +29,14 @@ Fichier produit par `tools/asset_library/aelyra_assets.py credits`. Ne pas le mo
 | Fantasy Music Starter Pack v 2.0 | Cinematsic · Fantasy Music Starter Pack · CC BY 4.0 | [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) | [fiche](https://www.fab.com/listings/09bdff8c-c268-41af-b55b-c1879faf9f21) |
 | Free City & Nature Sounds | Gregor Quendel · Free City & Nature Sounds · CC BY 4.0 | [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) | [fiche](https://www.fab.com/listings/15f8225f-057b-4536-af62-7a43ec328632) |
 | Free Fantasy Music Pack | Donát Baracsi · Free Fantasy Music Pack · CC BY 4.0 | [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) | [fiche](https://www.fab.com/listings/2423c639-983b-4378-903c-d4b1428924e8) |
+| ICT Face Model Light (ICT-FaceKit) | Copyright (c) 2020 USC Institute for Creative Technologies. Faire figurer la notice et le texte de la licence MIT dans les crédits du jeu (docs/production/avis/ICT-FACEKIT-MIT.txt). | [Licence MIT](https://opensource.org/license/mit) | [fiche](https://github.com/ICT-VGL/ICT-FaceKit) |
 | InventoryPluginUE5 | Copyright (c) 2025 Alessandro Belli. Conserver intégralement la notice et le texte de la licence MIT avec le code redistribué. | [Licence MIT](https://opensource.org/license/mit) | [fiche](https://github.com/alessandrobelli/InventoryPluginUE5) |
 | KHS - Billemotdonggul Lava Tube Pack | Korea Heritage Service · Billemotdonggul Lava Tube Pack · CC BY 4.0 | [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) | [fiche](https://www.fab.com/listings/dd5161df-b9b5-424c-85c3-af7527ce301c) |
 | meshoptimizer · gltfpack | Copyright (c) 2016-2026 Arseny Kapoulkine. Conserver la notice et le texte MIT en cas de redistribution du code. | [Licence MIT](https://opensource.org/license/mit) | [fiche](https://github.com/zeux/meshoptimizer) |
 | MuseScore General et Fluid (R3) GM SoundFont | S. Christian Collins, Frank Wen, Michael Cowgill et contributeurs · MuseScore General et Fluid (R3) GM SoundFont · MIT | [Licence MIT](https://opensource.org/license/mit) | [fiche](https://packages.ubuntu.com/source/noble/musescore-general-soundfont) |
+| ROCKMvmt_Handling smooth garden pebbles | dhi67540 · ROCKMvmt_Handling smooth garden pebbles · CC BY 4.0 | [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) | [fiche](https://freesound.org/s/822739/) |
 | Room acoustic measurement and decay analysis data of the St. Nicholas Chapel, Aachen Cathedral | Martin Zerwas et Selin Kayku · Room acoustic measurement and decay analysis data of the St. Nicholas Chapel, Aachen Cathedral · CC BY 4.0 | [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) | [fiche](https://doi.org/10.5281/zenodo.20428705) |
+| Seahouses breakwater, NE68 7RW, UK - Foghorn ... Seahouses ... | david m · Seahouses breakwater, NE68 7RW, UK - Foghorn ... Seahouses ... · CC BY 3.0 | [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/) | [fiche](https://archive.org/details/aporee_38137_43620) |
 | VocalSet : A Singing Voice Dataset | Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo · VocalSet : A Singing Voice Dataset · CC BY 4.0 | [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) | [fiche](https://zenodo.org/records/1193957) |
 
 ## Conditions à respecter
@@ -41,6 +44,14 @@ Fichier produit par `tools/asset_library/aelyra_assets.py credits`. Ne pas le mo
 ### Licence Apache 2.0
 
 - Livrer la licence et le fichier NOTICE éventuel, signaler les modifications.
+
+### Creative Commons Attribution 3.0
+
+- Créditer l'auteur, le titre et l'adresse de l'œuvre, avec le lien vers la licence, dans chaque copie du jeu.
+- Dire que l'œuvre est transformée, et ne jamais laisser croire que l'auteur soutient le jeu.
+- N'ajouter ni condition ni mesure technique qui retire ces droits à qui reçoit la ressource : à examiner avant tout chiffrement des fichiers du jeu.
+- Un manquement met fin aux droits aussitôt : cette version n'a pas le délai de 30 jours de la 4.0.
+- Partage limité au projet par prudence : la liste LIBRES de l'outil ne comprend pas cette version.
 
 ### Creative Commons Attribution 4.0
 

@@ -254,8 +254,8 @@
         "id": "work_roofs",
         "month": 7,
         "zone_id": "low_sluices",
-        "name": "Des toits aux Vannes-Basses",
-        "unlocks": "Le quartier passe la saison au sec.",
+        "name": "Des toits pour les gens des Vannes-Basses",
+        "unlocks": "Les familles des Vannes passent la saison au sec, où que le vote les ait menées.",
         "goal_mult": 0.8
       },
       {

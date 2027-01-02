@@ -96,7 +96,7 @@ def later(g, animals, hours):
     def one(a):
         g.world.touch(a)
         g.herd.settle(a)
-    return {a.id: dry(g, hours, one, a, then=lambda a=a: [*(a.gauges[k] for k in g.herd.r["gauges"]), a.growth, a.product]) for a in animals}
+    return {a.id: dry(g, hours, one, a, then=lambda a=a: [*(a.gauges[k] for k in g.herd.r["gauges"]), a.growth, a.product]) for a in animals if a.listed is None}      # en vente, le temps s'arrête : voir Market
 
 
 def coats(g, mother, father, pollen):
@@ -158,11 +158,39 @@ def shelter(g, ask):
             a.pen, a.away = pen, away
 
 
+def progress(g, a):
+    """Part du niveau en cours : le niveau n commence à xp_square × n² points, et le premier à zéro."""
+    square, n = g.herd.m["xp_square"], g.herd.level(a)
+    low, high = square * n ** 2 if n > 1 else 0, square * (n + 1) ** 2
+    return 1 if n == g.herd.m["level_max"] else (a.xp - low) / (high - low)
+
+
+def verbs(h):
+    return {"animal.care": h.care, "animal.feed": h.feed, "animal.collect": h.collect, "animal.move": h.stable, "animal.evolve": h.evolve, "animal.revert": h.revert, "animal.equip": h.equip,
+            "animal.dress": h.dress, "animal.release": h.release, "animal.birth": h.birth, "animal.breed": h.breed, "animal.stud": h.offer_stud, "pen.object": h.place_object}
+
+
+def couple(g, m, f, pollen, price, hours, law):
+    return {"mother": m.id, "father": f.id, "pollen": pollen, "price": price, "kinship": g.herd.kinship(m.id, f.id),
+            "why": [dry(g, t, g.herd.breed, ME, m.id, f.id, pollen, price) or "" for t in hours], "robes": coats(g, m, f, pollen) if law and m.family == f.family else None}
+
+
+def figures(g, hours):
+    """Ce que le serveur calcule pour chaque animal : ses jauges plus tard, ses voyages sous chaque forme, son niveau."""
+    h, mine, rides = g.herd, yours(g), []
+    for a in mine:
+        was = a.form
+        for form in (None, *(f["id"] for f in h.family(a)["forms"])):
+            a.form = form
+            if stats := h.ride_stats(a):
+                rides.append([a.id, form or "", stats["speed_mult"], stats["breath_s"], stats["cargo_slots"], stats["calm"]])
+        a.form = was
+    return {"plus_tard": {str(t): later(g, mine + studs(g), t) for t in hours}, "voyages": rides, "niveaux": {a.id: [h.level(a), progress(g, a)] for a in mine}}
+
+
 def trials(g):
     h, w = g.herd, g.world
-    mine, males = yours(g), studs(g)
-    ask = {"animal.care": h.care, "animal.feed": h.feed, "animal.collect": h.collect, "animal.move": h.stable, "animal.evolve": h.evolve, "animal.revert": h.revert, "animal.equip": h.equip,
-           "animal.dress": h.dress, "animal.release": h.release, "animal.birth": h.birth, "animal.breed": h.breed, "pen.object": h.place_object}
+    mine, males, ask = yours(g), studs(g), verbs(g.herd)
     skins = [r for r in w.rules.skins if w.count(ME, r)][:2] + ["skin_links"]
     refuge = shelter(g, ask)
     choices = {"animal.care": [()], "animal.feed": [(i,) for i in w.rules.feeds], "animal.collect": [()], "animal.move": [(p,) for p in h.pens if h.pens[p] and g.estates.owned[p].owner == ME],
@@ -172,21 +200,89 @@ def trials(g):
         gestures += [[hours, verb, [a.id, *more], dry(g, hours, ask[verb], ME, a.id, *more) or ""] for a in mine for verb, rows in choices.items() for more in rows]
         gestures += [[hours, "animal.move", [a.id, ""], dry(g, hours, h.stable, ME, a.id, None) or ""] for a in mine if a.pen]
         gestures += [[hours, "pen.object", [p, i], dry(g, hours, h.place_object, ME, p, i) or ""] for (p,) in choices["animal.move"] for i in (*w.rules.objects, "ore_fragment")]
-    couples = []
-    for m, f in product(mine, [a for a in mine + males if a.sex == "M"]):
-        for pollen in ((False, True) if m.family == f.family else (False,)):
-            price = f.stud if f in males else None
-            couples.append({"mother": m.id, "father": f.id, "pollen": pollen, "price": price, "kinship": h.kinship(m.id, f.id),
-                            "why": [dry(g, hours, h.breed, ME, m.id, f.id, pollen, price) or "" for hours in (0, 60)], "robes": coats(g, m, f, pollen) if m.family == f.family else None})
-    rides = []
-    for a in mine:
-        was = a.form
-        for form in (None, *(f["id"] for f in h.family(a)["forms"])):
-            a.form = form
-            if stats := h.ride_stats(a):
-                rides.append([a.id, form or "", stats["speed_mult"], stats["breath_s"], stats["cargo_slots"], stats["calm"]])
-        a.form = was
-    return {"plus_tard": {str(hours): later(g, mine + males, hours) for hours in (2.5, 60, 900)}, "gestes": gestures, "couples": couples, "voyages": rides, "niveaux": {a.id: h.level(a) for a in mine}, "relais": refuge}
+    couples = [couple(g, m, f, pollen, f.stud if f in males else None, (0, 60), True)
+               for m, f in product(mine, [a for a in mine + males if a.sex == "M"]) for pollen in ((False, True) if m.family == f.family else (False,))]
+    return {"gestes": gestures, "couples": couples, **figures(g, (2.5, 60, 900)), "relais": refuge, "situations": [situation(*s) for s in SITUATIONS]}
+
+
+# ---------------------------------------------------------------- Situations que la partie commune ne montre pas
+#
+# Chacune part d'une partie neuve, change quelques faits, puis note ce que le serveur répond à tout : demandes justes et demandes absurdes.
+
+def at_the_limits(g, by_name):
+    """Tout ce qui est plein, fini, lié, en vente ou trop jeune."""
+    h, w = g.herd, g.world
+    house, yard = by_name["Ressac"].pen, by_name["Cannelle"].pen
+    by_name["Cannelle"].listed, by_name["Cannelle"].pen = "l1", None                                     # comme le fait le marché
+    by_name["Virgule"].cared = (int(w.now // 24), h.r["care"]["per_day"])
+    by_name["Praline"].gauges["satiety"], by_name["Praline"].at = FIXED["fed_max"] + 1.0, w.now
+    by_name["Ressac"].form, by_name["Ressac"].unique = h.family(by_name["Ressac"])["forms"][1]["id"], "première"
+    by_name["Tison"].growth = 10.0
+    by_name["Mousse"].bound = True
+    by_name["Zénith"].owner = g.estates.owned[yard].owner = "g:" + g.guilds.of[ME]
+    by_name["Vieux-Port"].pen, by_name["Orage"].pen = yard, house                                       # plus une place, ni ici ni là
+    mother = by_name["Brindille"]
+    mother.pregnancy = (w.now - 1, mother.pregnancy[1])
+    h.pens[house].objects = {f"o{n}": (i, 50.0) for n, i in enumerate(w.rules.objects)}
+
+
+def ready_to_breed(g, by_name):
+    """Tous en forme et réunis : ne restent que les refus qui tiennent au couple, au repos ou au prix."""
+    w = g.world
+    for a in by_name.values():
+        a.gauges = dict.fromkeys(a.gauges, 100.0)
+    by_name["Mousse"].pen = by_name["Ressac"].pen
+    by_name["Orage"].pen = by_name["Vieux-Port"].pen = by_name["Cannelle"].pen
+    by_name["Cannelle"].litters = g.herd.family(by_name["Cannelle"])["litters_max"]
+    by_name["Vieux-Port"].ready = w.now + 10
+
+
+def one_coin_short(g, by_name):
+    """Assez pour la saillie que rien d'autre n'empêche, mais pas pour les frais en plus."""
+    ready_to_breed(g, by_name)
+    g.world.gold[ME] = next(a.stud for a in studs(g) if a.family == by_name["Orage"].family) + g.herd.r["breed"]["fee_gold"] - 1
+
+
+def blood_and_breath(g, by_name):
+    """Des animaux au sommet, harnachés, marqués ; et des ancêtres communs juste avant et juste après la limite du registre."""
+    h, rules = g.herd, g.world.rules
+    for a, mark, xp in zip(by_name.values(), (m for _ in by_name for m in rules.marks), (0, 3, 15, 16, 35, 36, 37, 4 * 49 ** 2, 4 * 50 ** 2 - 1, 4 * 50 ** 2, 10 ** 6)):
+        a.genes, a.xp, a.marks = {k: (h.r["allele_max"], h.r["allele_max"] - 1) for k in a.genes}, xp, {mark: "lived"}
+        a.gear = {"saddle": "saddle_wind", "bags": "bags_archive", "charm": "charm_lineage"} if h.family(a)["ride"] else {}
+    for name in ("Virgule", "Mousse"):                                                                 # là où un parcours entretient l'étincelle
+        by_name[name].marks, by_name[name].gauges["spark"] = {"mk_gallery": "ancestral"}, 20.0
+    depth = h.r["breed"]["pedigree_depth"]
+    for (x, up), (y, over) in ((("Orage", depth), ("Vieux-Port", depth)), (("Cannelle", depth), ("Virgule", depth + 1)), (("Brindille", depth + 1), ("Ressac", depth + 1))):
+        shared = f"z{x}"
+        h.pedigree[shared] = (None, None, -1000)
+        for name, steps in ((x, up), (y, over)):
+            child = by_name[name].id
+            for k in range(1, steps):
+                h.pedigree[child] = (f"{child}-{k}", None, h.pedigree[child][2] if k == 1 else -k)
+                child = f"{child}-{k}"
+            h.pedigree[child] = (shared, None, h.pedigree[child][2] if child in h.pedigree else -steps)
+
+
+SITUATIONS = (("au bout des règles", at_the_limits), ("prêts à s'unir", ready_to_breed), ("une pièce de moins", one_coin_short), ("le sang et le souffle", blood_and_breath))
+
+
+def situation(name, change):
+    p = partie.build()
+    g = p.game
+    change(g, {a.name: a for a in yours(g)})
+    h, w, mine, males, ask = g.herd, g.world, yours(g), studs(g), verbs(g.herd)
+    fathers = [a for a in mine + males if a.sex == "M"]
+    strange = ["a99999", males[0].id]                                                                  # un animal que personne ne connaît, et celui d'une autre personne
+    wanted = [(verb, [aid, *more]) for aid in [*(a.id for a in mine), *strange] for verb, rows in {
+        "animal.care": [()], "animal.feed": [(i,) for i in (*w.rules.feeds, "ore_fragment")], "animal.collect": [()], "animal.move": [(None,), ("e999",), *((e["id"],) for e in places(g) if e["id"])],
+        "animal.evolve": [("a",), ("b",)], "animal.revert": [()], "animal.equip": [("saddle_woven",), ("ore_fragment",)], "animal.dress": [(s,) for s in w.rules.skins][:4], "animal.release": [()],
+        "animal.birth": [()], "animal.stud": [(40,)]}.items() for more in rows]
+    wanted += [("pen.object", [pid, i]) for pid in [*(e["id"] for e in places(g) if e["id"]), "e999"] for i in (*w.rules.objects, "ore_fragment")]
+    wanted += [("animal.breed", [aid, f, False, price]) for aid in [a.id for a in mine if a.sex == "F"] for f, price in ((strange[0], None), (strange[1], None), (strange[1], males[0].stud + 1), (next(a.id for a in fathers if a.stud is None), 7))]
+    tell = lambda v: "" if v is None else str(v).lower() if type(v) is bool else str(v)
+    return {"nom": name, "etat": state(p), "gestes": [[0, verb, [tell(v) for v in args], dry(g, 0, ask[verb], ME, *args) or ""] for verb, args in wanted],
+            "couples": [couple(g, m, f, pollen, f.stud if f in males else None, (0, 60), False) for m, f in product(mine, fathers) if m.family == f.family or f is fathers[0] for pollen in (False, True)],
+            **figures(g, (2.5, 60))}
 
 
 def draws(w, count):
@@ -195,12 +291,19 @@ def draws(w, count):
     return [ahead.next() for _ in range(count)]
 
 
+def state(p):
+    """Tout ce que l'écran reçoit sur les animaux de Nérissane."""
+    g, common = p.game, partie.purse(p)
+    mine, males = yours(g), studs(g)
+    return {"or": common["or"], "sac": common["sac"], "betes": [row(g, a) for a in mine], "saillies": [row(g, a) for a in males], "lieux": places(g), "lignees": kin(g, mine + males)}
+
+
 def build(where, voie):
     p = partie.shared()
     g, w = p.game, p.game.world
-    common, mine, males = partie.purse(p), yours(g), studs(g)
+    mine = yours(g)
     unborn = {a.id: [{**y, "coat": list(y["coat"]), "genes": {k: list(v) for k, v in y["genes"].items()}, "parents": list(y["parents"])} for y in a.pregnancy[1]] for a in mine if a.pregnancy}
-    return {"regles": rules(w), "etat": {"or": common["or"], "sac": common["sac"], "betes": [row(g, a) for a in mine], "saillies": [row(g, a) for a in males], "lieux": places(g), "lignees": kin(g, mine + males)},
+    return {"regles": rules(w), "etat": state(p),
             # Ce que seul le serveur sait : la page d'essai en a besoin pour jouer son rôle, l'écran ne le reçoit jamais.
             "serveur": {"maintenant": w.now, "tirage": w.rng.state, "tirages": draws(w, 3000), "serie": w._serial, "rang": len(g.herd.pedigree), "a_naitre": unborn},
-            "epreuves": trials(g), "heure": common["heure"]}
+            "epreuves": trials(g), "heure": partie.purse(p)["heure"]}

@@ -522,7 +522,7 @@ void guild(const Case& c) {
 
     // ---------------------------------------------------------------- Sans guilde
     b.reset(); v.purse(1000, {});
-    { Json none; none.kind = Json::Object; check(v.feed("guilde", none), "sans guilde, l'état est vide"); }
+    { Json empty; empty.kind = Json::Object; check(v.feed("guilde", empty), "sans guilde, l'état est vide"); }
     for (int tab : {int(Guild::Members), int(Guild::Treasury), int(Guild::Trophies)}) {
         v.show(tab); b.settle("sans guilde");
         check(on(v, "VueFonder") && on(v, "Gens_Vide") && !on(v, "VueTable") && !on(v, "VueTresor") && text(v, "Entete_Nom") == "Sans guilde", "sans guilde : fonder ou être invité");

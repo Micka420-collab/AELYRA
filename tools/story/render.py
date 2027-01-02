@@ -18,7 +18,7 @@ SECTIONS = (("main", "Quêtes principales"), ("side", "Quêtes secondaires"), ("
 LEAN = {"none": "sans camp", "oathkeepers": "proche des Gardiens", "abyss_heirs": "proche des Héritiers",
         "unbound": "proche des Affranchis"}
 PLACES = {"city": "en ville", "walking": "sur un Titan en marche", "harbour": "au port", "road": "sur les routes", "wild": "en terre sauvage", "below": "sous terre",
-          "deep": "à Halmyre"}
+          "deep": "à Halmyre", "furrow": "dans le Sillon", "orea": "à Oréa", "neighbours": "dans une ville qui croise Cindre"}
 KNOWN = {"far": "De loin", "gait": "Sa démarche", "people": "Ses habitants", "custom": "Sa coutume", "market": "Son marché", "home": "Y habiter",
          "ferry": "Pour la rejoindre"}
 MEETS = {"mole": "s'arrête au bout de la jetée d'Oréa", "hand": "s'arrêtent face à face et ouvrent une passerelle",
@@ -32,7 +32,7 @@ class Reader:
 
     def __init__(self, data):
         self.data = data
-        self.tokens, self.heroes = data["lexicon"]["tokens"], data["heroes"]
+        self.tokens, self.guides = data["lexicon"]["tokens"], {voie: data["npcs"][row["npc_id"]]["name"] for voie, row in data["voies"].items()}
         self.outcomes = {o["id"]: self.say(o["name"]) for c in data["choices"].values() for o in c["outcomes"]}
         self.votes = {frozenset(o["id"] for o in c["outcomes"]): c["title"] for c in data["choices"].values()}
         self.marks = {}
@@ -52,7 +52,7 @@ class Reader:
     def when(self, cond):
         if not cond:
             return ""
-        parts = [" ou ".join(self.heroes[x] for x in cond["voie"])] if "voie" in cond else []
+        parts = ["avec " + " ou ".join(self.guides[x] for x in cond["voie"])] if "voie" in cond else []
         parts += [" ou ".join(LEAN[x] for x in cond["lean"])] if "lean" in cond else []
         if vote := self.votes.get(frozenset(cond.get("outcome", ()))):
             parts.append(f"une fois le vote « {vote} » tranché")
@@ -251,7 +251,7 @@ def ruin_booklet(reader):
            f"quête « {quest} ».", "",
            f'Aucune ruine ne prononce le mot « {rules["unsaid"]} » : les pierres qui le disaient ont été effacées. Chaque stèle est signée d\'un escargot '
            "à demi-coquille. Deux sœurs se partagent la même marque, et la seconde moitié ne se trouve que sur les toits sortis de l'eau. "
-           f'{", ".join([*reader.heroes.values()][:-1])} et {[*reader.heroes.values()][-1]} remarquent chacun quatre détails que les autres ne voient pas.', "",
+           f'{", ".join([*reader.guides.values()][:-1])} et {[*reader.guides.values()][-1]} apprennent chacun à lire quatre détails que les autres ne voient pas.', "",
            f'Titre pour qui remplit tout le carnet : « {rules["honor"]} ».', ""]
     for r in rows:
         zone = data["zones"][r["zone_id"]]
@@ -346,13 +346,16 @@ def names_booklet(reader):
     data, origins = reader.data, reader.data["origins"]
     rules, rows = origins["rules"], origins["records"]
 
-    def table(kind, who):
+    def table(kind, who, chosen=None):
         return ["| Nom | Remplace | Qui | Ce qu'on y entend |", "|---|---|---|---|",
-                *(f'| **{r["name"]}** | {r["was"]} | {who(r)} | {r["meaning"]} |' for r in rows if r["kind"] == kind), ""]
+                *(f'| **{r["name"]}** | {r["was"]} | {who(r)} | {r["meaning"]} |' for r in rows if r["kind"] == kind and (chosen is None or r["id"] in chosen)), ""]
+    guides = {row["npc_id"] for row in data["voies"].values()}
+    others = set(data["npcs"]) - guides
     titles = [data["npcs"][i]["name"] for i in rules["titles"]]
     out = ["# Les noms", "", NOTICE, "", f"{rules['decision']} Les identifiants techniques gardent les anciens noms : ils ne s'affichent jamais.", "",
-           "Ce livret sert à la traduction, qui doit refaire chaque jeu de mots dans sa langue. Il dévoile tout.", "", "## Les trois héros", "",
-           *table("hero", lambda r: data["classes"][r["id"]]), "## Les habitants", "", *table("npc", lambda r: data["npcs"][r["id"]]["role"]),
+           "Ce livret sert à la traduction, qui doit refaire chaque jeu de mots dans sa langue. Il dévoile tout.", "", "## Les trois que l'on suit", "",
+           "On ne les joue pas. La voie du joueur dit lequel des trois tient sa corde ; les clés `Kwang`, `Yin` et `Voyageur` restent dans le code.", "",
+           *table("npc", lambda r: data["npcs"][r["id"]]["role"], guides), "## Les habitants", "", *table("npc", lambda r: data["npcs"][r["id"]]["role"], others),
            "## Ceux dont on parle", "", *table("mention", lambda r: r["who"]), "## Les montures de l'histoire", "", *table("mount", lambda r: "monture"),
            "## Les familles de noms", "", "Une finale est réservée à chaque tradition. Le contrôle refuse un nom qui la prend sans en être.", ""]
     for family in rules["families"]:

@@ -28,6 +28,8 @@ GENDERED = re.compile(
     rf"|t’(?:{AVOIR}) {ENTRE}(?:{OBJETS})|tu (?:ne )?t’(?:es|étais) {ENTRE}(?:{REFLECHIS})){FIN}", re.I)
 JE = re.compile(rf"\b(?:(?:je (?:n’)?(?:y |en )?suis|j’(?:y |en )suis|(?:je n’|j’)étais|je (?:serai|reste|me sens|me suis|m’étais)) {ENTRE}(?:{ACCORDS}|{REFLECHIS})"
                 rf"|m’(?:{AVOIR}) {ENTRE}(?:{OBJETS})){FIN}", re.I)
+# Une note de travail n'est pas un objectif : ces mots-là parlent du jeu, pas du monde.
+NOTE = re.compile(r";|\b(?:fictifs?|pvp|pve|solo|duo|joueurs?|démonstration|permissions?|optionnel|repli|événement|chronique ou|attribution unique)\b", re.I)
 NEUTRAL_SEEN = re.compile(rf"\b{NEUTRAL} (?:est|était|reste|semble|a l’air)? ?{ENTRE}(?:{ACCORDS}){FIN}", re.I)
 
 
@@ -77,9 +79,9 @@ def check_text(key, text, tokens, limit=MAX_LINE):
     check(len(shown) <= limit, f"{len(shown)} caractères, maximum {limit}")
 
 
-def check_voice(key, text, speaker=None, yin=False, heard=None):
+def check_voice(key, text, speaker=None, heard=None):
     """Règles d'une phrase dite ou lue en jeu : aucun genre imposé, et jamais deux fois la même."""
-    if not yin and (hit := GENDERED.search(text)):
+    if hit := GENDERED.search(text):
         raise StoryError(f"{key} : accord qui suppose le genre du personnage, « {hit.group(0)} »")
     if hit := NEUTRAL_SEEN.search(text) or ((speaker == "mahe" or key.endswith(".label")) and JE.search(text)):
         raise StoryError(f"{key} : accord qui suppose un genre, « {hit.group(0)} »")
@@ -97,9 +99,20 @@ def check_scripts(scripts, tokens):
     heard = {}
     for script in scripts.values():
         for key, line in lines(script):
-            yin = ["Yin"] in [(x["when"] or {}).get("voie") for x in (script, line)]
-            check_voice(key, line["text"], line["speaker"], yin, heard)
+            check_voice(key, line["text"], line["speaker"], heard)
     return heard
+
+
+def check_quests(rows, tokens):
+    """Titre et objectif d'une quête : ce que le journal montre avant même de l'ouvrir. Rend le nombre de textes lus."""
+    for row in rows.values():
+        for field in ("title", "objective"):
+            key = f'{row["id"]}.{field}'
+            check_text(key, row[field], tokens, LIMITS[field])
+            check_voice(key, row[field])
+        if hit := NOTE.search(row["objective"]):
+            raise StoryError(f'{row["id"]}.objective : une note de travail, « {hit.group(0)} », là où le joueur lit une phrase')
+    return 2 * len(rows)
 
 
 def written(value, key):

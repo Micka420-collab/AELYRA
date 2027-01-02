@@ -1116,6 +1116,7 @@ void Atlas::draw_sheet() {
 
     view_.shown("Fiche", p || s);
     if (p || s) {
+        view_.about("Fiche", p ? p->id : s->id);
         view_.text("Fiche_Nom", p ? p->name : s->zone.empty() ? s->name : catalog_.zone(s->zone));
         view_.image("Fiche_Icone", p ? icon_of(*p) : r ? sign_of(*r, z->risk) : "UI/ICO_Carte");
         view_.text("Fiche_Genre", t ? "Cité en marche" : p ? (p->kind == Spot::Zone && r ? r->name : sort_of(*p)) : r ? r->name : "Cité arrêtée");

@@ -71,7 +71,7 @@ def ecrire(dst, texte):
 def ranger(lot, R):
     d = R / lot['lot']; C = []; n = 0
     for cat, dos in zip(lot['catalogues'], lot['sons'], strict=True):  # strict : un dossier oublié arrête tout, au lieu de perdre des sons en silence
-        for x in json.load(open(ATELIER / cat, encoding='utf-8')):
+        for x in json.loads((ATELIER / cat).read_text(encoding='utf-8')):
             f = ATELIER / dos / x['nom']; x = nommer(dict(x))
             if x.get('couches'): x['couches'] = [nommer(dict(k)) for k in x['couches']]
             e = collections.OrderedDict(fichier=x.pop('nom'), usage=x.pop('usage', None) or x.pop('geste', None), sha256_son=sha_son(f), ecoute_humaine=False, ia_generative=False); x.pop('geste', None); e.update(x); C.append(e); n += poser(f, d / e['fichier'])
@@ -82,7 +82,7 @@ def sources(R):
     """Un dossier par source : originaux légers, fiches, texte de licence, empreintes."""
     S = collections.defaultdict(dict)
     for c in sorted(R.glob('*/catalogue.json')):
-        for e in json.load(open(c))['sons']:
+        for e in json.loads(c.read_text(encoding='utf-8'))['sons']:
             for p in prises(e):
                 f = S[p['source']].setdefault(p['original'], {k: p.get(k) for k in ('titre', 'auteur', 'licence', 'licence_url', 'preuve_cc0', 'page', 'archive', 'url', 'fichier_source', 'date', 'sha256_original') if p.get(k)} | {'sert_a': []})
                 f['sert_a'].append({'fichier': f"{c.parent.name}/{e['fichier']}", 'extrait_s': p.get('extrait_s')})
@@ -104,21 +104,21 @@ def credits(R):
     """CREDITS.md : une phrase par source, d'abord les crédits obligatoires, puis les crédits de courtoisie."""
     G = collections.defaultdict(lambda: collections.defaultdict(list))
     for c in sorted(R.glob('*/catalogue.json')):
-        for s in json.load(open(c))['sons']:
+        for s in json.loads(c.read_text(encoding='utf-8'))['sons']:
             for e in prises(s):
                 a = e['auteur'] + (f" (aujourd'hui {e['auteur_actuel']})" if e.get('auteur_actuel') else ''); u = e['licence_url'] + (f" au moment de la collecte, {e['licence_actuelle_url']} sur la page lue le {e['credit_lu_le']}" if e.get('licence_actuelle') else '')
-                n = f"{c.parent.name}/{s['fichier']}"; L = G[e['licence']][(e['source'], a, e['titre'], e['page'], u)]
+                n = f"{c.parent.name}/{s['fichier']}"; L = G[e['licence']][(e['source'], a, e['titre'], e['page'], u, e.get('preuve_cc0', ''))]
                 if n not in L: L.append(n)
-    t = "# Crédits des sons\n\nLes sons des dossiers effets, ambiances, voix, port, forge, craquements et interface ont été modifiés : coupés, nettoyés, mis à niveau, parfois mis en boucle.\nCeux du dossier originaux sont tels que leurs auteurs les ont publiés.\n"
+    t = "# Crédits des sons\n\nSauf ceux du dossier originaux, tous les sons ont été modifiés : coupés, nettoyés, mis à niveau, parfois mis en boucle ou placés dans l'écho d'un vrai lieu.\nCeux du dossier originaux sont tels que leurs auteurs les ont publiés.\n"
     for l, titre in (('CC-BY-3.0', 'Crédit obligatoire, CC BY 3.0'), ('CC-BY-4.0', 'Crédit obligatoire, CC BY 4.0'), ('CC0-1.0', 'Crédit de courtoisie, CC0 1.0'), ('PDM-1.0', 'Crédit de courtoisie, domaine public (Public Domain Mark 1.0)'), ('Permission-Iowa-MIS', "Crédit de courtoisie, permission écrite de l'université de l'Iowa : usage libre dans tout projet"), ('Domaine-public-NPS', 'Crédit de courtoisie, domaine public des États-Unis (National Park Service)')):
         if l not in G: continue
         t += f"\n## {titre}\n\n"
-        for (s, a, ti, p, u), F in sorted(G[l].items(), key=lambda z: (z[0][1].lower(), z[0][2])):
-            t += f"- « {ti} », {a}, {p}" + (f", licence {u}" if l.startswith('CC-BY') else '') + f". Sert à : {', '.join(F)}\n"
+        for (s, a, ti, p, u, v), F in sorted(G[l].items(), key=lambda z: (z[0][1].lower(), z[0][2])):
+            t += f"- « {ti} », {a}, {p}" + (f", licence {u}" if l.startswith('CC-BY') else '') + (f", même prise publiée sous CC0 1.0 par ses auteurs : {v}" if v else '') + f". Sert à : {', '.join(F)}\n"
     O = sorted(R.glob('originaux/*/fiches.json'))
     if O: t += "\n## Enregistrements d'origine (dossier originaux)\n"
     for c in O:
-        J = json.load(open(c)); K = collections.defaultdict(list)
+        J = json.loads(c.read_text(encoding='utf-8')); K = collections.defaultdict(list)
         for f in J['fiches']: K[(identifiant(f['licence_url']), f['auteur'], f['page'], f['licence_url'], f.get('credit'))].append(f)
         t += f"\n### {J['lot']} (originaux/{c.parent.name}/)\n\n"
         for (l, a, p, u, cr), F in sorted(K.items(), key=lambda z: (not z[0][0].startswith('CC-BY'), str(z[0]))):
@@ -126,6 +126,6 @@ def credits(R):
     ecrire(R / 'CREDITS.md', t); print('CREDITS.md', {l: len(v) for l, v in G.items()}, 'originaux', [c.parent.name for c in O])
 
 if __name__ == '__main__':
-    lots = {l['lot']: l for l in json.load(open(sys.argv[1]))}; R = pathlib.Path(sys.argv[2])
+    lots = {l['lot']: l for l in json.loads(pathlib.Path(sys.argv[1]).read_text(encoding='utf-8'))}; R = pathlib.Path(sys.argv[2])
     for n in sys.argv[3:]: ranger(lots[n], R)
     sources(R); credits(R)
