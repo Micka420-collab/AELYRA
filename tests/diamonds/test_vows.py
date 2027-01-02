@@ -1,12 +1,14 @@
 """Donner sa parole devant une porte : ce qui la tient, ce qui la rompt, et ce que personne ne peut contourner."""
 import copy
+import random
 import unittest
 
 from tests.diamonds.base import A, B, BREACH, C, D, E, F, HOUSE, REF, S, Diamonds, raw
 from tools.combat.bots import build, make
+from tools.combat.reference import RuleError
 from tools.diamonds.catalog import Catalog
 from tools.diamonds.desk import Desk
-from tools.diamonds.vows import bare, clock, tempered
+from tools.diamonds.vows import awake, clock, tempered
 
 DAY = 24
 
@@ -380,6 +382,18 @@ class ReserveTest(Diamonds):
 
 
 class WeekTest(Diamonds):
+    def test_the_page_of_words_tidies_first(self):
+        """Une expédition quittée ne prévient personne. La page « Paroles » ne montre pourtant jamais une parole en cours pour rien."""
+        for p in (A, B, C):
+            self.assertEqual(self.d.words(p)["reserve"], 3)
+        self.swear("one_breath", A, B, C)
+        self.assertEqual((self.d.words(A)["reserve"], self.d.words(A)["given"]), (2, 1))
+        for p in (A, B, C):
+            self.do(p, "dungeon.leave")
+        self.assertEqual(len(self.v_.given), 1)                   # personne ne l'a encore rangée
+        seen = self.d.words(A)
+        self.assertEqual((seen["reserve"], seen["given"], self.v_.given), (3, 0, {}))      # aucun combat commencé : elle est rendue
+
     def test_a_word_of_the_week_opens_and_never_leaves(self):
         door, word = self.d.c.weeks[0]
         self.assertIn(word, self.v_.offered(door))
@@ -424,24 +438,71 @@ class StrengthTest(Diamonds):
 
     def test_only_legendary_effects_are_lifted(self):
         """Chaque arme légendaire, à chaque rang, avec chaque mutation : on garde ce que l'on a appris, on perd ce que l'arme ajoute."""
-        rows = [r["legendary_effect"] for r in REF.equipment.values() if "legendary_effect" in r]
+        rows = [(i, r["class_id"], r["legendary_effect"]["ability_id"]) for i, r in REF.equipment.items() if "legendary_effect" in r and r["slot"] == "weapon"]
         self.assertGreater(len(rows), 4)
-        for a, mods in ((e["ability_id"], e["mods"]) for e in rows):
+        for weapon, class_id, a in rows:
             for rank in range(1, REF.combat["ranks"]["max"] + 1):
                 for mutation in (None, *(m["id"] for m in REF.abilities[a]["mutations"] if rank >= REF.combat["ranks"]["mutation_ranks"][0])):
-                    self.assertEqual(bare(REF, a, REF.ability(a, rank, mutation, mods)), REF.ability(a, rank, mutation))
-                    self.assertEqual(bare(REF, a, REF.ability(a, rank, mutation)), REF.ability(a, rank, mutation))
+                    known = {"class_id": class_id, "level": 24, "ranks": {a: rank}, "mutations": {a: mutation} if mutation else {}}
+                    armed, plain = REF.character(**known, gear={"weapon": weapon}), REF.character(**known)
+                    self.assertNotEqual(armed["abilities"][a], plain["abilities"][a])
+                    self.assertEqual(tempered(REF, armed, 24)["abilities"], plain["abilities"])
 
     def test_what_nobody_knows_yet_does_not_pass(self):
         """Un effet inventé demain, sur la personne ou sur une technique : il ne compte pas, et rien ne manque au combat."""
         for class_id in REF.classes:
-            sheet = make(REF, class_id, 24, "legendary")
-            a = next(iter(REF.classes[class_id]["abilities"]))
-            odd = {**sheet, "talents": {"stats": {"power": 9}}, "abilities": {**sheet["abilities"], a: {**sheet["abilities"][a], "poise": 999}, "ab_invented": {}}}
-            out = tempered(REF, odd, 18)
-            self.assertEqual(out["abilities"][a], REF.ability(a))
-            self.assertEqual({k: v for k, v in out.items() if k != "abilities"}, {k: v for k, v in tempered(REF, sheet, 18).items() if k != "abilities"})
-            self.assertEqual((set(out), set(out["abilities"])), (set(REF.character(class_id, sheet["voie"], 18)), set(REF.character(class_id, sheet["voie"], 18)["abilities"])))
+            for pattern in (None, REF.trame.tree(class_id)["patterns"][0]["id"]):
+                sheet = make(REF, class_id, 24, "legendary", pattern)
+                a = next(iter(REF.classes[class_id]["abilities"]))
+                odd = {**sheet, "critical": 1, "abilities": {**sheet["abilities"], a: {**sheet["abilities"][a], "poise": 999}, "ab_invented": {}}}
+                if pattern:
+                    odd["talents"] = {**sheet["talents"], "stats": {"power": 9}, "dealt": [{"when": None, "status": None, "value": 9}]}
+                self.assertEqual(tempered(REF, odd, 18), tempered(REF, sheet, 18))
+
+    def test_points_count_as_for_a_person_of_the_place(self):
+        """Trente arbres conseillés, douze niveaux : la même fiche pour qui a le niveau du lieu et pour qui l'a dépassé, à arbre égal."""
+        levels = sorted({d["recommended_level"] for d in REF.dungeons.values()} | {1, 2})
+        for class_id in REF.classes:
+            for row in REF.trame.tree(class_id)["patterns"]:
+                veteran = make(REF, class_id, 24, "legendary", row["id"])
+                for level in levels:
+                    with self.subTest(row["id"], level=level):
+                        ranks = awake(REF.trame, class_id, veteran["talents"]["code"], level)
+                        REF.trame.check(class_id, level, ranks)               # un arbre permis à ce niveau
+                        self.assertEqual(sum(ranks), REF.trame.points(level))
+                        out, code = tempered(REF, veteran, level), REF.trame.encode(class_id, ranks)
+                        here = REF.character(**{**build(REF, class_id, 24, "legendary"), "talents": code})
+                        self.assertEqual(out, tempered(REF, here, level))
+                        self.assertEqual(out.get("talents", {}).get("code", ""), code)
+                        if level > 2:
+                            self.assertNotEqual(out, tempered(REF, make(REF, class_id, 24, "legendary"), level))
+
+    def test_whatever_the_tree_its_highest_points_sleep_first(self):
+        rng = random.Random(58)
+        for _ in range(150):
+            class_id = rng.choice(sorted(REF.classes))
+            nodes, most = REF.trame.tree(class_id)["nodes"], REF.trame.rules["ranks"]
+            ranks = [0] * len(nodes)
+            for _ in range(rng.randrange(24)):
+                free = []
+                for i, n in enumerate(nodes):
+                    if ranks[i] < most[n["kind"]]:
+                        ranks[i] += 1
+                        try:
+                            REF.trame.check(class_id, 24, ranks)
+                            free.append(i)
+                        except RuleError:
+                            pass
+                        ranks[i] -= 1
+                if free:
+                    ranks[rng.choice(free)] += 1
+            code, before = REF.trame.encode(class_id, ranks), None
+            for level in range(24, 0, -1):
+                now = awake(REF.trame, class_id, code, level)
+                REF.trame.check(class_id, level, now)
+                self.assertTrue(all(a <= b for a, b in zip(now, before or ranks)))      # descendre n'en réveille aucun
+                self.assertLessEqual(sum(now), REF.trame.points(level))
+                before = now
 
     def test_the_fight_is_really_played_with_that_strength(self):
         rid = self.swear("one_breath", A, B, C)

@@ -23,7 +23,7 @@ from pathlib import Path
 from statistics import mean
 import time
 
-from ..combat.balance import LEVELS, RAID
+from ..combat.balance import LEVELS, RAID, sewn
 from ..combat.bots import Bot, make
 from ..combat.engine import Combat
 from ..combat.simulate import LIMIT_S, ref
@@ -45,7 +45,7 @@ def expedition(job):
     dungeon_id, _, outcome = door.partition("/")
     d, rooms = r.dungeons[dungeon_id], r.encounters(dungeon_id, outcome or None)
     hp, power = r.group_scaling(dungeon_id, len(classes))
-    sheets = [tempered(r, make(r, c, *people), d["recommended_level"], weight) for c in classes]
+    sheets = [tempered(r, make(r, c, *people, tree), d["recommended_level"], weight) for c, tree in zip(classes, sewn(classes))]
     i = start = defeats = falls = drinks = 0
     seconds = 0.0
     while i < len(rooms) and defeats < TRIES:

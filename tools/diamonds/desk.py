@@ -35,7 +35,7 @@ class Desk:
         x.entering, x.ended, x.temper = then(x.entering, self.vows.entering), then(x.ended, self.vows.ended), self.temper
 
     def temper(self, run, stats):
-        """Statistiques de combat sous une parole. Un serveur de zone l'appelle lui-même avant de créer le combat."""
+        """Statistiques de combat sous une parole. `Expeditions.begin` l'appelle pour chacun, que le combat se joue ici ou sur un serveur de zone."""
         return stats if run.oath is None else tempered(self.x.ref, stats, self.x.ref.dungeons[run.dungeon]["recommended_level"], self.c.doors[run.dungeon]["strength_percent"] / 100)
 
     def hourly(self):

@@ -571,6 +571,9 @@ class TallyTest(FallBase):
         self.x.temper = lambda run, stats: {**stats, "hp": 7} if run is self.run_ else stats
         f = self.w.apply(self.x.begin, self.rid)
         self.assertEqual([f.units[u].hp_max for u in self.run_.uids], [7])
+        self.w.apply(self.x.broken, self.rid)
+        got = self.w.apply(self.x.begin, self.rid, True)           # un serveur de zone reçoit les mêmes fiches, et le serment à rendre
+        self.assertEqual(([s["hp"] for s in got["sheets"].values()], got["oath"]), ([7], None))
 
 
 class BrokenTest(FallBase):
