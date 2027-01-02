@@ -104,6 +104,26 @@ def vent(famille: str, dossier: str, qui: str, *, base: Path | None = None, moti
     return tenues
 
 
+SIFFLEES = (('siffle_01', 1.96, 2.40, 'C6'), ('siffle_01', 3.14, 3.46, 'E6'), ('siffle_02', 0.02, 0.39, 'E6'), ('siffle_02', 1.00, 1.50, 'G#6'), ('siffle_02', 2.00, 2.66, 'D#6'),
+            ('siffle_03', 2.26, 2.69, 'F#6'), ('siffle_03', 2.82, 3.22, 'G#6'), ('siffle_05', 3.47, 3.95, 'G6'))
+
+
+def siffle() -> list[dict]:
+    """Une vraie personne qui siffle : ses notes tenues, prises dans des airs au hasard (catalogue des haltes)."""
+    import soundfile as sf
+    tenues = []
+    for i, (prise, debut, fin, note) in enumerate(SIFFLEES):
+        x, sr = sf.read(str(dossier_sons() / 'haltes' / f'{prise}.wav'), always_2d=True)
+        son, h, sur = _propre(x[int(debut * sr):int(fin * sr)], sr, _note_de_nom(note, 0))
+        if sur < 0.94:
+            continue
+        nom = f'siffle_{i}_{note.replace("#", "d")}.wav'
+        _ecrire(banques() / 'siffle', nom, son)
+        tenues.append({'fichier': nom, 'qui': 'siffle', 'couleur': 'droit', 'midi': round(h, 3), 'coeur': [0.03, 0.03], 'source': f'haltes/{prise}.wav', 'nettete': round(sur, 4)})
+    _liste('siffle', tenues)
+    return tenues
+
+
 def _liste(famille: str, tenues: list[dict]) -> None:
     if not tenues:
         raise FileNotFoundError(f'{famille} : aucune note utilisable')
@@ -114,11 +134,12 @@ FAMILLES = {
     'viele': lambda: corde_iowa('viele', 'alto', 'alto_iowa', motif='sulG', frequence=96000),
     'flute': lambda: vent('flute', 'mini/samples/flute', 'flute'),
     'bec': lambda: vent('bec', 'originaux/instruments-de-rue/flute_alto', 'bec_alto', base=dossier_sons(), motif='*.wav', octaves=1),
+    'siffle': siffle,
 }
 
 
 def main() -> int:
-    lecteur = argparse.ArgumentParser(description='Prépare les notes tenues des lignes (viele, flute, bec).')
+    lecteur = argparse.ArgumentParser(description='Prépare les notes tenues des lignes (viele, flute, bec, siffle).')
     lecteur.add_argument('familles', nargs='*', metavar='famille', help='toutes si rien n\'est nommé : ' + ', '.join(FAMILLES))
     demandees = lecteur.parse_args().familles or list(FAMILLES)
     if inconnues := sorted(set(demandees) - set(FAMILLES)):

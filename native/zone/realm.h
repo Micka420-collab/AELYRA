@@ -97,6 +97,7 @@ struct Beast {
     double stirred = 0;
     int moons = 0;                  // niveau de nuit qui fait sa force, de 0 à 3 : il ne change jamais pendant un combat
     double strayed = -1;            // meute : depuis quand elle traîne loin de sa place
+    bool gave_up = false;           // meute : elle a renoncé à la proie que les autres poursuivent encore
 };
 
 // Une meute dehors, éveillée ou non : pour la carte, les habitants et l'affichage.
@@ -290,6 +291,7 @@ private:
         std::vector<Den> dens;
         // Meute de nuit. `lag` : temps passé à se battre ou à attendre, que la marche n'a pas vu. `called` : premier cri de ce combat.
         night::Loop loop = {};
+        night::Way way = {};
         int rank = 0, peers = 1;                               // sa place parmi les meutes de sa zone, cette nuit
         double lag = 0, called = -1;
         bool spent = false;                                    // toutes ses bêtes sont tombées : plus rien avant la nuit suivante
@@ -361,7 +363,9 @@ private:
     void vigil();                                              // l'heure tourne : humeurs, rangs et force des bêtes au repos
     void prowl();                                              // les meutes marchent, et s'appellent
     size_t wanted(const Lair& lair) const;                     // bêtes qu'une meute met dehors à cette heure
-    night::Step path(const Lair& lair) const;
+    double strolled(const Lair& lair) const;                   // secondes de marche depuis la tombée de la nuit
+    Spot lead(const Lair& lair) const;                         // où passe une meute à cet instant
+    Spot berth(const Lair& lair, size_t den) const;            // la place d'une de ses bêtes, derrière
     bool alone(const Spot& at, double radius) const;           // personne à moins de `radius`
     void go_home(Beast& beast, Body& body);
     void adopt(int uid);

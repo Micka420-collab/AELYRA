@@ -68,6 +68,9 @@ def banque(instrument: str) -> tuple[str, ...]:
     from .moteur.instruments import CATALOGUE
     from .moteur.manieres import MANIERES
     from .moteur.synthese import CALCULES
+    if instrument == 'siffleur':
+        from .preparer import SIFFLEES
+        return tuple(sorted({f'sons/haltes/{prise}.wav' for prise, *_ in SIFFLEES}))
     if instrument in MANIERES:
         return (FAMILLES[MANIERES[instrument].famille],)
     if instrument in CATALOGUE:
@@ -90,20 +93,32 @@ def credits(cles) -> list[dict]:
     s, lignes, manquent = sources(), {}, []
     for k in sorted(set(cles)):
         f = s['banques'].get(k) or s['enregistrements'].get(k)
-        if f is None or f['licence'] not in PERMISES:
+        # Un montage a plusieurs sources (un rire, et l'écho d'un vrai puits) : chacune garde ses droits.
+        oeuvres = [f, *f.get('couches', ())] if f else []
+        if not oeuvres or any(o['licence'] not in PERMISES for o in oeuvres):
             manquent.append(k)
             continue
-        ligne = {'titre': f['titre'], 'auteur': f['auteur'], 'licence': f['licence'], 'page': f['page'], 'obligatoire': PERMISES[f['licence']]}
-        lignes.setdefault((f['page'], f['titre']), ligne | {'sert': []})['sert'].append(k)
+        for o in oeuvres:
+            ligne = {'titre': o['titre'], 'auteur': o['auteur'], 'licence': o['licence'], 'page': o['page'], 'obligatoire': PERMISES[o['licence']]}
+            lignes.setdefault((o['page'], o['titre']), ligne | {'sert': []})['sert'].append(k)
     if manquent:
         raise SansDroits('sans fiche de droits dans sources.json : ' + ', '.join(manquent))
     return sorted(lignes.values(), key=lambda f: (not f['obligatoire'], f['auteur'], f['titre']))
 
 
 def texte(lignes) -> str:
-    """Le même crédit, à lire par quelqu'un : titre, auteur, licence, adresse, et le fait qu'on a transformé le son."""
-    noms = sources()['licences']
-    return '\n'.join(f"- « {f['titre']} », {f['auteur']}, {noms[f['licence']]['nom']}, {f['page']}" + ('. Crédit obligatoire ; son transformé (coupé, ralenti, accordé, mixé).' if f['obligatoire'] else '.') for f in lignes) + '\n'
+    """Le même crédit, à lire par quelqu'un. Un crédit obligatoire donne aussi l'adresse de sa licence et dit que le son est transformé : CC BY le demande."""
+    noms, sortie = sources()['licences'], []
+    for f in lignes:
+        licence = noms[f['licence']]
+        ligne = f"- « {f['titre']} », {f['auteur']}, {licence['nom']}"
+        if f['obligatoire']:
+            ligne += f" ({licence['url']}), {f['page']}. Crédit obligatoire ; son transformé (coupé, ralenti, accordé, mixé)"
+            ligne += " ; joindre l'avis de licence entier" if f['licence'] == 'MIT' else ''
+        else:
+            ligne += f", {f['page']}"
+        sortie.append(ligne + '.')
+    return '\n'.join(sortie)
 
 
 # -- Remplir la liste depuis les catalogues du projet --------------------------------------------------------------------------
@@ -112,13 +127,15 @@ def _fiche(e: dict, **plus) -> dict:
     licence = VARIANTES.get(e['licence'], e['licence'])
     f = {'titre': e.get('titre_origine') or e['titre'], 'auteur': e.get('auteur_actuel') or e['auteur'], 'licence': licence, 'page': e['page'].replace('http://', 'https://')}
     empreinte = e.get('sha256_original') or e.get('sha256_origine')
-    return f | ({'sha256_original': empreinte} if empreinte else {}) | plus
+    # Quand la page d'origine annonce une licence et le fichier une autre, la page qui prouve la sienne est citée à part.
+    autres = [{'titre': c['titre'], 'auteur': c['auteur'], 'licence': VARIANTES.get(c['licence'], c['licence']), 'page': c['page'].replace('http://', 'https://')} for c in e.get('couches', ())[1:]]
+    return f | ({'couches': autres} if autres else {}) | ({'preuve': e['preuve_cc0']} if e.get('preuve_cc0') else {}) | ({'sha256_original': empreinte} if empreinte else {}) | plus
 
 
 def relever(sons: Path, prises: Path) -> dict[str, dict]:
     """Toutes les fiches connues, lues dans les catalogues des sons et dans celui des prises nettoyées."""
     sortie = {}
-    for lot in ('effets', 'scenes', 'ambiances', 'voix', 'port', 'interface', 'forge', 'craquements'):
+    for lot in ('effets', 'scenes', 'ambiances', 'voix', 'port', 'interface', 'forge', 'craquements', 'haltes'):
         d = json.loads((sons / lot / 'catalogue.json').read_text(encoding='utf-8'))
         for e in d['sons']:
             sortie[f'sons/{lot}/{e["fichier"]}'] = _fiche(e, lue_le=e.get('credit_lu_le') or d['prepare_le'], traitement=', '.join(e['traitement']) if isinstance(e.get('traitement'), list) else e.get('traitement', ''))
