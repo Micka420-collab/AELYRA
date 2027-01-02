@@ -24,6 +24,8 @@ enum class St { Slow, Root, Stun, Bleed, Rot, Burn, Weaken, Vulnerable, Fracture
 enum class On { Hit, Self, Ally, Target, Follow };
 enum class Role { Player, Creature, Summon };
 
+constexpr double kLeap = .25;  // durée d'un bond, en secondes
+
 // La Trame, l'arbre de compétences : tout est dans talents.h.
 enum class Stat : int;
 enum class When : int;
@@ -68,6 +70,8 @@ struct Phase {
 
 struct Stats {
     std::string key, name, variant;  // classe ou créature
+    std::string age;                 // créature : young, adult, elder ou doyen
+    double size = 1;                 // taille du corps par rapport à l'adulte
     int level = 1, gauge_max = 0;
     double hp = 0, power = 0, armor = 0, speed = 0, radius = .4, poise_max = 0, aggro = 0, leash = 0, endurance_max = 100;
     double rage_after = -1, rage_every = 0, rage_mult = 1;
@@ -159,7 +163,8 @@ public:
     bool load(const std::map<std::string, std::string>& tables, std::string& error);
     // Refuse toute construction qui ne respecte pas les règles.
     bool character(const Build& build, Stats& out, std::string& error) const;
-    bool creature(const std::string& id, const std::string& variant, int level, double hp_mult, double power_mult, Stats& out, std::string& error) const;
+    bool creature(const std::string& id, const std::string& variant, int level, double hp_mult, double power_mult, Stats& out, std::string& error,
+                  const std::string& age = "adult") const;
 
     Rules rules{};
     std::vector<Accord> accords;
@@ -286,6 +291,8 @@ public:
     std::function<bool(int, int)> friends;
     bool hurts(const Unit& a, const Unit& b);
     bool friendly(const Unit& a, const Unit& b);
+    // Ce coup, parti maintenant dans cette direction, toucherait-il quelqu'un ? `slack` élargit sa zone : la cible peut encore approcher.
+    bool would_touch(Unit& u, const Ability& ab, double dx, double dy, double slack = 0);
 
 private:
     bool clear(double x, double y, const Unit& a, const Unit& b) const { return !reaches || reaches(x, y, a, b); }

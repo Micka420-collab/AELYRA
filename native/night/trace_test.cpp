@@ -59,7 +59,7 @@ int main(int argc, char** argv) {
     if (!night.read(table, error)) { std::printf("table refusée : %s\n", error.c_str()); return 1; }
     const Json &ask = traces["ask"], &answer = traces["answer"];
     auto rows = [&](const char* name) { return std::min(ask[name].items.size(), answer[name].items.size()); };
-    for (const char* name : {"times", "prowling", "ranks", "loops", "loot", "spoiled"}) check(rows(name) > 0 && ask[name].items.size() == answer[name].items.size(), name, 0);
+    for (const char* name : {"times", "prowling", "ranks", "loops", "loot", "sight", "spoiled"}) check(rows(name) > 0 && ask[name].items.size() == answer[name].items.size(), name, 0);
 
     for (size_t i = 0; i < rows("times"); ++i) {
         const Ms t = ms(ask["times"].items[i]);
@@ -94,9 +94,10 @@ int main(int argc, char** argv) {
         const Loop loop(points);
         check(near_to(loop.length(), want[0].num()), "longueur d'une boucle", i);
         for (size_t k = 0; k < q[4].items.size(); ++k) {
-            const Step s = night.pack_at(uint64_t(q[0].num()), ms(q[1]), q[2].str(), loop, q[4].items[k].num());
-            const Point a = night.station(s, 1), b = night.station(s, 7);
-            const double got[] = {s.at.x, s.at.y, s.at.z, s.dx, s.dy, a.x, a.y, a.z, b.x, b.y, b.z};
+            const double seconds = q[4].items[k].num();
+            const Way way = Night::way(uint64_t(q[0].num()), ms(q[1]), q[2].str(), loop.length());
+            const Step s = night.pack_at(uint64_t(q[0].num()), ms(q[1]), q[2].str(), loop, seconds), a = night.station(loop, way, seconds, 1), b = night.station(loop, way, seconds, 11);
+            const double got[] = {s.at.x, s.at.y, s.at.z, s.dx, s.dy, a.at.x, a.at.y, a.at.z, a.dx, a.dy, b.at.x, b.at.y, b.at.z, b.dx, b.dy};
             bool same = want[1].items[k].items.size() == sizeof got / sizeof *got;
             for (size_t n = 0; same && n < sizeof got / sizeof *got; ++n) same = near_to(got[n], want[1].items[k].items[n].num());
             check(same, "place d'une meute", i);
@@ -105,6 +106,10 @@ int main(int argc, char** argv) {
     for (size_t i = 0; i < rows("loot"); ++i) {
         const auto& q = ask["loot"].items[i].items;
         check(near_to(night.loot(q[0].num(), int(q[1].num())), answer["loot"].items[i].num()), "butin", i);
+    }
+    for (size_t i = 0; i < rows("sight"); ++i) {
+        const auto& q = ask["sight"].items[i].items;
+        check(near_to(night.sight(q[0].num(), q[1].num(), int(q[2].num())), answer["sight"].items[i].num()), "flair", i);
     }
     for (size_t i = 0; i < rows("spoiled"); ++i) {
         const auto& q = ask["spoiled"].items[i].items;

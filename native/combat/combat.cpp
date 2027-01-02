@@ -475,6 +475,18 @@ std::vector<Unit*> Combat::reach(Unit& u, const Action& a) {
     return hit;
 }
 
+bool Combat::would_touch(Unit& u, const Ability& ab, double dx, double dy, double slack) {
+    Ability wide = ab;
+    wide.range += slack;
+    wide.radius += slack;
+    Action a;
+    a.ability = std::shared_ptr<const Ability>(std::shared_ptr<const Ability>(), &wide);
+    const Vec way = unit_vector(dx, dy);
+    a.dx = way.first;
+    a.dy = way.second;
+    return !reach(u, a).empty();
+}
+
 void Combat::resolve(Unit& u, Action a) {
     const Ability& ab = *a.ability;
     aim(u, a);
@@ -593,7 +605,7 @@ void Combat::effect(Unit& u, const Action& a, const Effect& e, const std::vector
             const Vec d = unit_vector(a.px - u.x, a.py - u.y);
             const Unit* target = find(a.target);
             const double stop = target ? u.stats.radius + target->stats.radius + .3 : 0;
-            dash(u, d.first, d.second, std::max(0.0, distance(a.px, a.py, u.x, u.y) - stop), .25, e.lands);
+            dash(u, d.first, d.second, std::max(0.0, distance(a.px, a.py, u.x, u.y) - stop), kLeap, e.lands);
             break;
         }
         case Fx::Zone: {

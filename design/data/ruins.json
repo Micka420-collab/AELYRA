@@ -121,7 +121,7 @@
         {"id": "l01", "speaker": "ondree", "text": "Deux mille traits, et pas une erreur. Voilà quelqu’un qui savait tenir une garde. J’aurais aimé lui serrer la main."}
       ],
       "sense": [
-        {"id": "l01", "speaker": "narrator", "text": "Au bas du mur, une entaille d’épée, à hauteur de hanche. Ton ordre t’a appris à la faire. Elle veut dire : « Tout le monde est rentré. »", "when": {"voie": ["Kwang"]}}
+        {"id": "l01", "speaker": "narrator", "text": "Au bas du mur, une entaille d’épée, à hauteur de hanche. Toumandre t’a appris à la faire. Elle veut dire : « Tout le monde est rentré. »", "when": {"voie": ["Kwang"]}}
       ]
     },
     {
@@ -148,7 +148,7 @@
         {"id": "l01", "speaker": "maro", "text": "Ça fait huit cents ans que ce provisoire tient. Moi, je n’ai jamais rien fait d’aussi définitif."}
       ],
       "sense": [
-        {"id": "l01", "speaker": "narrator", "text": "Sous la pancarte, un signe de ta route : « Eau bonne. Ne pas s’attarder. » La deuxième phrase a été barrée, et bien barrée.", "when": {"voie": ["Voyageur"]}}
+        {"id": "l01", "speaker": "narrator", "text": "Sous la pancarte, un signe de craie qu’Arpemonde t’a appris : « Eau bonne. Ne pas s’attarder. » La deuxième phrase a été barrée, et bien barrée.", "when": {"voie": ["Voyageur"]}}
       ]
     },
     {
@@ -175,7 +175,7 @@
         {"id": "l01", "speaker": "sylve", "text": "Quand on me demande ce qu’on y entend, je réponds : « De l’eau. » Ce n’est pas un mensonge. C’est juste très incomplet."}
       ],
       "sense": [
-        {"id": "l01", "speaker": "narrator", "text": "Colle ton oreille. Tout en bas, quelque chose respire en même temps que le {titan}. Avec une seconde de retard.", "when": {"voie": ["Yin"]}}
+        {"id": "l01", "speaker": "narrator", "text": "Colle ton oreille, comme Voltebrise te l’a montré. Tout en bas, quelque chose respire en même temps que le {titan}. Avec une seconde de retard.", "when": {"voie": ["Yin"]}}
       ]
     },
     {
@@ -217,7 +217,7 @@
         {"id": "l01", "speaker": "soren", "text": "Les meurtrières donnent vers l’intérieur. Ce bastion ne protégeait pas des gens du dehors. Il protégeait du voisin."}
       ],
       "sense": [
-        {"id": "l01", "speaker": "narrator", "text": "Cinq pans, cinq gardes tournées vers le centre. Tu connais ces pas. À l’Ordre, on t’a dit que c’était une danse.", "when": {"voie": ["Kwang"]}}
+        {"id": "l01", "speaker": "narrator", "text": "Cinq pans, cinq gardes tournées vers le centre. Toumandre t’a appris ces pas. On lui avait dit que c’était une danse.", "when": {"voie": ["Kwang"]}}
       ]
     },
     {
@@ -280,7 +280,7 @@
         {"id": "l01", "speaker": "soren", "text": "Ce nœud n’est pas au règlement. J’ai voulu le défaire, pour voir. J’ai fini par ajouter un article."}
       ],
       "sense": [
-        {"id": "l01", "speaker": "narrator", "text": "Tu défais des nœuds depuis l’enfance. Celui-là dit deux choses à la fois : « Je suis là », et « Ne tire pas ».", "when": {"voie": ["Voyageur"]}}
+        {"id": "l01", "speaker": "narrator", "text": "C’est le nœud d’Arpemonde, celui dont personne ne sait plus rien. Il dit deux choses à la fois : « Je suis là », et « Ne tire pas ».", "when": {"voie": ["Voyageur"]}}
       ]
     },
     {
@@ -307,7 +307,7 @@
         {"id": "l01", "speaker": "tiberon", "text": "Ce pont, ce sont les miens qui l’ont coupé. La scie est au musée, avec une belle étiquette. Personne ne m’avait parlé des mains."}
       ],
       "sense": [
-        {"id": "l01", "speaker": "narrator", "text": "Sous l’arche, la craie de ta route : « Passage sûr, on vous attend. » Elle s’efface à la première pluie. Quelqu’un la repasse encore.", "when": {"voie": ["Voyageur"]}}
+        {"id": "l01", "speaker": "narrator", "text": "Sous l’arche, un signe de craie. Arpemonde te l’a appris : « Passage sûr, on vous attend. » Il s’efface à la première pluie. Quelqu’un le repasse encore.", "when": {"voie": ["Voyageur"]}}
       ]
     },
     {
@@ -470,7 +470,7 @@
       "sense": [
         {"id": "l01", "speaker": "narrator", "text": "Dans un angle, une lettre commencée à la pointe de l’épée. Une seule. Elle n’a pas été effacée. Elle a été abandonnée.", "when": {"voie": ["Kwang"]}},
         {"id": "l02", "speaker": "narrator", "text": "Pose la joue. Deux mille souffles, tout bas, disent le même mot, chacun son tour : « Moi. »", "when": {"voie": ["Yin"]}},
-        {"id": "l03", "speaker": "narrator", "text": "La pierre est tournée vers l’eau, pas vers la route. Chez toi, on marque ainsi les départs. Jamais les arrivées.", "when": {"voie": ["Voyageur"]}}
+        {"id": "l03", "speaker": "narrator", "text": "La pierre est tournée vers l’eau, pas vers la route. Arpemonde te l’a dit : on marque ainsi les départs. Jamais les arrivées.", "when": {"voie": ["Voyageur"]}}
       ]
     }
   ]

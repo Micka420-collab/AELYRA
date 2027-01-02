@@ -3,7 +3,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "AelyraGameMode.generated.h"
 
-UCLASS()
+UCLASS(Config = Game)
 class AELYRARUNTIME_API AAelyraGameMode : public AGameModeBase
 {
 	GENERATED_BODY()
@@ -15,6 +15,15 @@ public:
 	virtual void ChangeName(AController* Who, const FString& Wanted, bool bNameChange) override;
 	virtual int32 GetNumPlayers() override;
 	virtual bool PlayerCanRestart_Implementation(APlayerController* Player) override;
+	virtual bool CanSpectate_Implementation(APlayerController* Viewer, APlayerState* ViewTarget) override { return false; }
+
+	// Vrai : chacun choisit son personnage avant de recevoir un corps (UAelyraProfileComponent::Enter). Faux : tous entrent avec la
+	// fiche d'essai. Hors d'un jeu livré, ?Class= dans l'adresse passe ce choix.
+	UPROPERTY(EditDefaultsOnly, Config, Category = "Aelyra") bool bChoose = false;
+	// Fait entrer ce joueur, ou dit pourquoi non : une phrase à montrer et un code. Le serveur refuse un choix, il ne le corrige pas.
+	bool Admit(APlayerController* Who, FName Founder, FName Voie, const FString& Wanted, const TArray<uint8>& Look, FString& Why, FName& What);
+	// Met un nom au propre : espaces, apostrophe, première majuscule. Rend « short », « long » ou « letters » s'il ne convient pas.
+	static FName CheckName(const FString& Wanted, FString& Clean);
 
 	// Nom montrable : lettres latines, chiffres, espace, apostrophe et trait d'union, vingt signes au plus.
 	static FString CleanName(const FString& Wanted);

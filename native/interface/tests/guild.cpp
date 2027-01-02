@@ -73,7 +73,7 @@ struct Bench {
 GuildState guild_of(const Json& j, const Case& c) {              // même état que les données, par les fonctions typées
     GuildState g;
     g.id = j["id"].str(); g.name = j["nom"].str(); g.gold = static_cast<long long>(j["or"].num()); g.seats = int(j["places"].num());
-    for (auto& m : j["membres"].items) { GuildMember x; x.id = m["id"].str(); x.rank = m["rang"].str(); x.level = int(m["niveau"].num()); x.since = static_cast<long long>(m["depuis"].num()); g.members.push_back(x); }
+    for (auto& m : j["membres"].items) { GuildMember x; x.id = m["id"].str(); x.rank = m["rang"].str(); x.level = int(m["niveau"].num()); x.since = static_cast<long long>(m["depuis"].num()); x.signs = static_cast<long long>(m["signe"].num()); g.members.push_back(x); }
     for (auto& q : j["demandes"].items) g.requests.push_back({q["id"].str(), q["qui"].str(), static_cast<long long>(q["or"].num()), static_cast<long long>(q["fin"].num())});
     for (auto& [id, n] : j["coffre"].fields) if (c.catalog.items.count(id)) g.chest[id] = static_cast<long long>(n.num());
     for (auto& v : j["victoires"].items) { Victory x; x.boss = v["boss"].str(); x.first = static_cast<long long>(v["premiere"].num()); x.count = 1; x.best = v["meilleur"].num(); x.party = {"c:Nérissane"}; g.victories.push_back(x); }
@@ -86,9 +86,163 @@ void rank_me(GuildState& g, const std::string& rank) {
     for (auto& m : g.members) if (m.id == "c:Nérissane") m.rank = rank; else if (rank == "founder" && m.rank == "founder") m.rank = "officer";
 }
 
+// Ce que l'écran dit des nouvelles règles, avant tout refus : quand un rang signe, qui signe, et ce qui retient l'or.
+void treasury_rules(Bench& b, const GuildState& real) {
+    Guild& v = b.v;
+    const long long hour = 3600, day = 24 * hour, morning = b.now / day * day + 9 * hour;       // neuf heures, aujourd'hui
+    auto at = [&](GuildState& g, const std::string& who) -> GuildMember& { return *std::find_if(g.members.begin(), g.members.end(), [&](const GuildMember& m) { return m.id == who; }); };
+    auto show = [&](const GuildState& g, const std::string& when) { v.guild(g); v.show(Guild::Treasury); b.settle(when); };
+    auto note = [&](const std::string& w, const std::string& want, const std::string& when) { check(text(v, w + "_Note") == spaced(want), when + " : « " + text(v, w + "_Note") + " »"); };
+    v.clock(morning);
+
+    GuildState g = real;
+    at(g, "c:Nérissane").signs = morning + day - 600;
+    show(g, "rang neuf");
+    note("Caisse_01", "Jusqu’à 300\u00A0or", "un rang neuf retire sa limite du jour");
+    note("Caisse_02", "Ton rang signera demain vers 9\u00A0h", "un rang neuf ne demande pas");
+    v.mouse(Mouse::Click, "Caisse_02"); b.refused("Ton rang est trop récent pour une telle somme. Tu pourras demander et signer demain vers 9\u00A0h.", "demander avec un rang neuf");
+    v.clock(morning + day - 601); check(text(v, "Caisse_02_Note").find("aujourd’hui") != std::string::npos, "le jour venu : " + text(v, "Caisse_02_Note"));
+    v.clock(morning + day - 600); note("Caisse_02", "Ondine peut signer", "à l'heure dite, sans autre nouvelle"); verify(v, b.c.sheet, "rang mûr");
+    v.clock(morning);
+
+    g = real; rank_me(g, "founder");
+    at(g, "c:Nérissane").signs = 0; at(g, "c:Ondine").signs = morning + 2 * day; at(g, "c:Halcyon").signs = morning + 3 * day + 60;
+    show(g, "personne ne signe encore");
+    note("Caisse_02", "Accord possible après-demain vers 9\u00A0h", "la première signature possible");
+    v.mouse(Mouse::Click, "Caisse_02"); b.refused("Personne d’autre ne peut signer pour l’instant. Ondine pourra signer après-demain vers 9\u00A0h.", "demander trop tôt");
+    note("Caisse_01", "Jusqu’à 8\u202F015\u00A0or", "seul à signer, sans départ récent : tout le trésor");
+    g.watched = morning + day; show(g, "surveillance");
+    note("Caisse_01", "Jusqu’à 500\u00A0or", "après un départ, la règle tient encore");
+    v.mouse(Mouse::Click, "Caisse_01"); b.asked({"Une personne qui signait vient de partir", "possible demain vers 9\u00A0h"}, "retirer sous surveillance"); check(v.dialog().high == 500, "la limite des deux personnes"); v.act(Act::Back);
+    g.taken_day = morning / day; g.taken = 500; show(g, "surveillance, limite atteinte");
+    note("Caisse_01", "Limite du jour atteinte", "plus rien aujourd'hui");
+    v.mouse(Mouse::Click, "Caisse_01"); b.refused("Une personne qui signait vient de partir\u00A0: au-delà de cette somme, attends trois jours. Ce sera possible demain vers 9\u00A0h.", "retirer sous surveillance");
+    v.clock(morning + day); note("Caisse_01", "Jusqu’à 8\u202F015\u00A0or", "la surveillance finit seule"); v.clock(morning);
+
+    at(g, "c:Ondine").signs = 0; g.taken = 0; g.watched = 0; show(g, "une signature, une autre bientôt");
+    note("Caisse_02", "Ondine peut signer", "une seule signature possible");
+    v.mouse(Mouse::Click, "Caisse_02"); b.asked({"Il faut une signature. Ondine peut signer maintenant, Halcyon dans 3\u00A0jours vers 10\u00A0h."}, "qui signe, et quand"); v.act(Act::Back);
+    at(g, "c:Halcyon").signs = 0; show(g, "deux signatures"); note("Caisse_02", "2 signatures possibles", "à deux près");
+    v.mouse(Mouse::Click, "Caisse_02"); b.asked({"Halcyon", "Ondine", " peuvent signer."}, "deux signatures possibles"); v.act(Act::Back); at(g, "c:Halcyon").signs = morning + 3 * day + 60; show(g, "une signature, une autre bientôt");
+    v.mouse(Mouse::Click, "Caisse_01"); b.asked({"Sans signature, 500\u00A0or par jour au plus."}, "retirer sans signature"); v.act(Act::Back);
+    for (auto& [who, says] : std::vector<std::pair<std::string, std::string>>{{"c:Ondine", "oui"}, {"c:Halcyon", "dans 3\u00A0jours vers 10\u00A0h"}, {"c:Taro", ""}}) {
+        v.show_person(who);
+        std::string found;
+        for (int i = 0; i < kFacts; ++i) if (on(v, "CarteLigne_" + two(i)) && text(v, "CarteLigne_" + two(i) + "_Nom") == "Peut signer") found = text(v, "CarteLigne_" + two(i) + "_Valeur");
+        check(found == says, "fiche de " + who + " : « " + found + " »");
+    }
+
+    g = real; g.locked = true; show(g, "compte verrouillé");
+    for (const char* w : {"Caisse_01", "Caisse_02", "Signer_00", "Objet_00"}) {
+        note(w, std::string(w) == "Caisse_02" ? "" : "Ton compte est verrouillé", w);                 // dite une fois, juste au-dessus
+        v.mouse(Mouse::Click, w); b.refused("Ton compte est verrouillé. Son verrou s’ouvre à la banque.", std::string("verrouillé, ") + w);
+    }
+    note("Banque_00", "Pour ouvrir ton verrou", "où l'ouvrir");
+    g.opens = morning + 5 * hour; show(g, "verrou qui s'ouvre");
+    v.mouse(Mouse::Click, "Caisse_01"); b.refused(spaced("Ton compte est verrouillé : il s’ouvre aujourd’hui vers 14\u00A0h."), "verrou qui s'ouvre");
+    note("Banque_00", "Verrou ouvert aujourd’hui vers 14\u00A0h", "quand il s'ouvre");
+    v.clock(morning + 5 * hour); note("Caisse_01", "Jusqu’à 300\u00A0or sans signature", "le verrou s'ouvre à l'heure"); v.clock(morning);
+
+    g = real; g.coming = 1280; show(g, "vente en route"); check(text(v, "Tresor_Route") == "1\u202F280\u00A0or en chemin", "l'or en chemin se voit");
+    v.guild(real); b.settle("rien en route"); check(text(v, "Tresor_Route").empty(), "rien en route");
+
+    g = real; g.piles_day = morning / day; g.piles = 18; g.chest = {{"ore_fragment", 5000}};
+    const long long stack = b.c.catalog.item("ore_fragment").stack;
+    show(g, "dix-huit piles prises");
+    note("Objet_00", "Encore 2\u00A0piles aujourd’hui", "ce qui reste à prendre");
+    v.mouse(Mouse::Click, "Objet_00"); check(v.dialog().high == 2 * stack, "pas plus que les piles permises"); v.type("Dialogue_Nombre", std::to_string(stack + 1));
+    b.asked({"2\u00A0piles sur les 2 encore permises aujourd’hui."}, "prendre deux piles"); v.act(Act::Back);
+    g.piles = 20; show(g, "vingt piles prises"); v.mouse(Mouse::Click, "Objet_00");
+    b.refused(spaced("Tu as assez pris dans ce coffre aujourd’hui : 20\u00A0piles par jour. Tu pourras en reprendre à minuit."), "prendre une pile de trop");
+    v.clock(b.now / day * day + day); note("Objet_00", "Encore 20\u00A0piles aujourd’hui", "à minuit, tout repart"); v.clock(morning);
+    rank_me(g, "founder"); show(g, "fondateur"); note("Objet_00", "Ira dans ton sac", "qui dirige n'a pas de limite de piles");
+
+    // Changer un rang : ce que la signature devient, dit dans la question.
+    g = real; rank_me(g, "founder"); g.members.erase(std::remove_if(g.members.begin(), g.members.end(), [](const GuildMember& m) { return m.id == "c:Ondine"; }), g.members.end());
+    v.guild(g); v.show_person("c:Taro"); b.settle("fondateur, un seul officier");
+    v.mouse(Mouse::Click, "Action_00"); b.asked({"Taro passe Officier", "Sa signature comptera dans 3\u00A0jours vers 9\u00A0h."}, "promouvoir"); v.act(Act::Back);
+    v.show_person("c:Halcyon"); v.refresh(); v.mouse(Mouse::Click, "Action_02"); b.asked({"Plus personne d’autre ne signera", "500\u00A0or par jour pendant 3\u00A0jours"}, "exclure la dernière signature"); v.act(Act::Back);
+    v.show_person("c:Taro"); v.refresh(); v.mouse(Mouse::Click, "Action_02"); b.asked({"Exclure Taro"}, "exclure un membre"); check(!on(v, "Dialogue_Note"), "exclure un membre ne change aucune signature"); v.act(Act::Back);
+
+    // Seul dans la guilde
+    g.members = {{"c:Nérissane", "founder", 14, 0, -1, ""}}; g.guests.clear(); g.estates = g.animals = g.coffers = 0; g.coming = 40; g.watched = morning + day;
+    v.guild(g); v.show(Guild::Members); b.settle("seul, sous surveillance");
+    note("Partir_00", "Possible demain vers 9\u00A0h", "dissoudre plus tard"); v.mouse(Mouse::Click, "Partir_00"); b.refused("Une personne qui signait vient de partir\u00A0: attends trois jours. Ce sera possible demain vers 9\u00A0h.", "dissoudre trop tôt");
+    v.clock(morning + day); note("Partir_00", "L’or d’une vente est encore en route", "dissoudre avec une vente en route"); v.clock(b.now);
+
+    // Une donnée absente : l'écran ne devine pas, la demande part.
+    Json bare = b.c.data["vue"]["guilde"];
+    for (auto& [key, value] : bare.fields) {
+        if (key == "veille" || key == "verrou" || key == "ouverture" || key == "pris" || key == "en_route") value = Json();
+        if (key == "membres") for (auto& m : value.items) for (auto& [k, x] : m.fields) if (k == "signe") x = Json();
+    }
+    check(v.feed("guilde", bare), "un état sans les nouvelles règles se lit"); v.show(Guild::Treasury); b.settle("données absentes");
+    v.mouse(Mouse::Click, "Caisse_02"); b.asked({"Ondine"}, "demander sans savoir"); v.type("Dialogue_Nombre", "900"); v.act(Act::Accept); b.sent("guild.ask", {"900"}, "demander sans savoir");
+    v.answer("guild.ask", false, "Ton rang est trop récent pour une telle somme"); b.settle("le serveur juge"); check(text(v, "Avis") == "Ton rang est trop récent pour une telle somme", "la raison du serveur, telle quelle");
+}
+
+// Des guildes au hasard, jugées par tools/estate/guild.py : mêmes signataires, mêmes sommes, mêmes boutons éteints, avec sa raison.
+void judged(const Case& c) {
+    Guild v(c.catalog);
+    check(v.feed("regles", c.data["regles"]) && v.feed("heros", c.data["heros"]), "règles et héros des jugements");
+    const std::string me = c.data["heros"]["id"].str();
+    auto whole = [](const Json& j) { return static_cast<long long>(j.num()); };
+    // Appuyer : une question si le serveur accepterait, sinon sa raison d'abord. `other` : ce que l'écran dit à sa place, plus précis.
+    auto press = [&](const std::string& button, const std::string& reason, const std::map<std::string, std::string>& other, const std::string& when) {
+        const Change* lit = v.view().find(button, Prop::Enabled);
+        check(lit && (lit->a > 0) == reason.empty(), when + " : bouton " + (reason.empty() ? "éteint à tort" : "allumé malgré « " + reason + " »"));
+        v.mouse(Mouse::Click, button);
+        check(v.requests().empty() && v.dialog().open == reason.empty(), when + " : une question, ou un refus");
+        const auto said = other.find(reason);
+        check(reason.empty() || text(v, "Avis").find(spaced(said == other.end() ? reason : said->second)) == 0, when + " : « " + text(v, "Avis") + " » pour « " + reason + " »");
+        const long long high = v.dialog().open ? std::max(1LL, v.dialog().high) : 0;
+        if (v.dialog().open) v.act(Act::Back);
+        return high;
+    };
+    const std::map<std::string, std::string> usual{{"Ton rang ne le permet pas", "Il faut être "}, {"Or insuffisant", "Le trésor est vide"}};
+    std::map<std::string, std::string> signing = usual;
+    signing["Or insuffisant"] = "Il manque ";
+    signing["Il faut l’accord d’une autre personne, dont une sans limite de retrait"] = "";
+    int n = 0;
+    for (auto& j : c.data["jugements"].items) {
+        const std::string when = "guilde jugée " + std::to_string(n++);
+        const Json& said = j["reponses"];
+        GuildState g;
+        g.id = "essai"; g.name = "Essai"; g.gold = whole(j["or"]); g.seats = 20;
+        for (auto& m : j["membres"].items) { GuildMember x; x.id = m.items[0].str(); x.rank = m.items[1].str(); x.signs = whole(m.items[2]); x.twin = m.items[3].truthy(); g.members.push_back(x); }
+        g.taken_day = whole(j["retire"].items[0]); g.taken = whole(j["retire"].items[1]); g.built = whole(j["retire"].items[2]);
+        g.piles_day = whole(j["pris"].items[0]); g.piles = whole(j["pris"].items[1]);
+        g.watched = whole(j["veille"]); g.coming = whole(j["en_route"]); g.locked = j["verrou"].truthy(); g.opens = whole(j["ouverture"]);
+        for (auto& q : j["demandes"].items) g.requests.push_back({q.items[0].str(), q.items[1].str(), whole(q.items[2]), whole(q.items[3])});
+        const std::string item = j["objet"].items[0].str();
+        g.chest[item] = whole(j["objet"].items[1]);
+        v.clock(whole(j["heure"])); v.guild(g); v.show(Guild::Treasury); v.refresh();
+        verify(v, c.sheet, when);
+        Args who;
+        for (auto& x : said["signataires"].items) who.push_back(x.str());
+        check(v.signers(me) == who, when + " : mêmes signataires");
+        check(v.drawable() == whole(said["retirer"].items[0]), when + " : retirer " + std::to_string(v.drawable()) + " au lieu de " + std::to_string(whole(said["retirer"].items[0])));
+        check(v.takeable(item) == whole(said["prendre"].items[0]), when + " : prendre " + std::to_string(v.takeable(item)) + " au lieu de " + std::to_string(whole(said["prendre"].items[0])));
+        check(press("Caisse_01", said["retirer"].items[1].str(), usual, when + ", retirer") == v.drawable(), when + " : la question s'arrête à la limite");
+        press("Caisse_02", said["demander"].str(), usual, when + ", demander");
+        check(press("Objet_00", said["prendre"].items[1].str(), usual, when + ", prendre") == v.takeable(item), when + " : la question s'arrête aux piles permises");
+        for (size_t i = 0; i < g.requests.size(); ++i) {
+            v.mouse(Mouse::Click, "Demande_" + two(int(i)));
+            std::map<std::string, std::string> words = signing;
+            if (g.requests[i].who == me) words["Cette personne n’a plus ce droit"] = "Il faut l’accord d’une autre personne";
+            press("Signer_00", said["signer"].items[i].str(), words, when + ", signer " + std::to_string(i));
+        }
+        v.show(Guild::Members); v.refresh();
+        if (text(v, "Partir_00_Texte") == "Dissoudre") press("Partir_00", said["dissoudre"].str(), {}, when + ", dissoudre");
+        else check(!said["dissoudre"].str().empty(), when + " : dissoudre n'est pas proposé");
+    }
+    check(n >= 300, "assez de guildes jugées");
+}
+
 }  // namespace
 
 void guild(const Case& c) {
+    judged(c);
     check(c.pool("Onglet") == Guild::kTabs && c.pool("Ligne") == Guild::kRows && c.pool("Proche") == Guild::kPeople && c.pool("Action") == Guild::kActions && c.pool("Caisse") == Guild::kTills
               && c.pool("Demande") == Guild::kRequests && c.pool("Case") == Guild::kCols * Guild::kLines && c.pool("Ecrit") == Guild::kMoves && c.pool("Mode") == Guild::kModes,
           "guilde : mêmes nombres de cases dans la fiche et le C++");
@@ -119,10 +273,14 @@ void guild(const Case& c) {
     for (int i = 0; i < Guild::kTabs; ++i) { v.show(i); v.refresh(); v.act(Act::NextTab); check(v.tab() == (i + 1) % Guild::kTabs, "onglet suivant"); v.act(Act::PrevTab); check(v.tab() == i, "onglet précédent"); }
 
     // ---------------------------------------------------------------- Le choix se voit et l'aide nomme le geste, sur chaque groupe
+    b.reset(); v.show(Guild::Members); v.refresh();
+    int me = 0;
+    while (me < 3 && text(v, Focus::name("Ligne", me) + "_Nom").find(data["heros"]["nom"].str()) != 0) ++me;
+    const int other = me == 1 ? 2 : 1;                                                           // ma propre ligne n'a pas de gestes à montrer
     struct Spot { int tab; std::string zone; int index; std::string mark, state, does; };
     for (auto& s : std::vector<Spot>{
              {Guild::Team, "Proche", 1, "Proche_01_Fond", "Choisi", "Régler sa voix"}, {Guild::Team, "Treve", 1, "Treve_01_Fond", "Survol", "Changer"},
-             {Guild::Members, "Ligne", 1, "Ligne_01_Fond", "Choisi", "Ses gestes"}, {Guild::Members, "Nommer", 0, "Nommer_00_Fond", "Vif", "Inviter"}, {Guild::Members, "Partir", 0, "Partir_00_Fond", "Vif", "Quitter"},
+             {Guild::Members, "Ligne", other, Focus::name("Ligne", other) + "_Fond", "Choisi", "Ses gestes"}, {Guild::Members, "Ligne", me, Focus::name("Ligne", me) + "_Fond", "Choisi", ""}, {Guild::Members, "Nommer", 0, "Nommer_00_Fond", "Vif", "Inviter"}, {Guild::Members, "Partir", 0, "Partir_00_Fond", "Vif", "Quitter"},
              {Guild::Members, "Action", 1, "Action_01_Fond", "EteintVif", "Rétrograder"}, {Guild::Members, "Action", 3, "Action_03_Fond", "EteintVif", "Transmettre"},
              {Guild::Treasury, "Caisse", 0, "Caisse_00_Fond", "Vif", "Déposer"}, {Guild::Treasury, "Caisse", 2, "Caisse_02_Fond", "Vif", "Demander"}, {Guild::Treasury, "Demande", 1, "Demande_01_Fond", "Choisi", "Ses gestes"},
              {Guild::Treasury, "Rayon", 0, "Rayon_00_Halo", "Vif", "Choisir"}, {Guild::Treasury, "Rayon", 1, "Rayon_01_Halo", "Vif", "Choisir"}, {Guild::Treasury, "Case", 1, "Case_01_Fond", "Choisie", "Prendre"},
@@ -157,6 +315,9 @@ void guild(const Case& c) {
     t.open = {0, 0}; t.fighting_until = b.now + 18; v.truce(t); b.settle("combat");
     b.walk("Treve", 1); v.act(Act::Accept); b.refused("Impossible en combat", "autoriser en combat");
     v.clock(b.now + 18); v.act(Act::Accept); b.asked({"dans la guilde"}, "fin du combat"); v.act(Act::Back);
+    t.fighting_until = 0; t.shield = b.now + 30; v.truce(t); b.settle("arrivée en zone dangereuse");
+    check(text(v, "Zone_Regle").find("encore 12\u00A0s, aucun joueur ne te blesse") != std::string::npos && text(v, "Zone_Regle").find("Entre alliés") != std::string::npos, "la protection d'arrivée se dit : " + text(v, "Zone_Regle"));
+    v.clock(b.now + 30); check(text(v, "Zone_Regle").find("Tu viens d’arriver") == std::string::npos, "elle finit seule"); verify(v, c.sheet, "protection finie");
     v.team({}); b.settle("sans équipe"); check(on(v, "Gens_Vide"), "sans équipe, l'écran le dit");
 
     // ---------------------------------------------------------------- Membres : ce que mon rang permet
@@ -178,8 +339,11 @@ void guild(const Case& c) {
     v.type("Nom", " Aliénor des Digues "); v.mouse(Mouse::Click, "Nommer_00"); b.sent("guild.invite", {"c:Aliénor des Digues"}, "inviter par nom");
     v.answer("guild.invite", false, "Invitation impossible"); b.settle("invitation refusée"); check(text(v, "Avis") == "Invitation impossible" && text(v, "Nom") == " Aliénor des Digues ", "le nom reste pour corriger");
     v.mouse(Mouse::Click, "Nommer_00"); b.sent("guild.invite", {"c:Aliénor des Digues"}, "inviter après correction"); v.answer("guild.invite", true, ""); b.settle("invitation partie"); check(text(v, "Nom").empty() && text(v, "Avis") == "L’invitation est partie.", "le champ se vide");
-    v.type("Nom", "Taro"); v.mouse(Mouse::Click, "Nommer_00"); b.sent("guild.invite", {"c:Taro"}, "inviter Taro"); v.type("Nom", "Basi"); v.answer("guild.invite", true, "");
-    check(text(v, "Nom") == "Basi" && text(v, "Avis") == "L’invitation est partie.", "le nom suivant, déjà commencé, reste"); v.type("Nom", "");
+    v.type("Nom", "Vadim"); v.mouse(Mouse::Click, "Nommer_00"); b.sent("guild.invite", {"c:Vadim"}, "inviter Vadim"); v.type("Nom", "Basi"); v.answer("guild.invite", true, "");
+    check(text(v, "Nom") == "Basi" && text(v, "Avis") == "L’invitation est partie.", "le nom suivant, déjà commencé, reste");
+    v.type("Nom", "Taro"); v.mouse(Mouse::Click, "Nommer_00"); b.refused(spaced("Invitation impossible : Taro est déjà dans ta guilde"), "inviter un membre"); check(text(v, "Nom") == "Taro", "le nom du membre reste écrit");
+    v.type("Nom", "Persone"); v.mouse(Mouse::Click, "Nommer_00"); b.sent("guild.invite", {"c:Persone"}, "inviter un nom inconnu"); v.answer("guild.invite", false, "Personnage introuvable"); v.guild(real); b.settle("nom inconnu");
+    check(text(v, "Nom") == "Persone" && text(v, "Avis") == "Personnage introuvable", "un nom inconnu reste écrit, même si la guilde change entre-temps"); v.type("Nom", "");
     v.mouse(Mouse::Click, "Nommer_00"); check(v.editing() == "Nom" && v.requests().empty(), "sans nom, le bouton ouvre le champ");
     b.walk("Partir", 0); v.act(Act::Accept); b.asked({"Quitter " + real.name}, "quitter"); check(v.dialog().danger, "quitter part de Annuler"); b.yes(); b.sent("guild.leave", {}, "quitter");
 
@@ -221,8 +385,18 @@ void guild(const Case& c) {
     v.act(Act::Accept); v.type("Dialogue_Nombre", "5000"); check(v.dialog().value == 300, "jamais plus que la limite"); v.act(Act::Back);
     v.act(Act::Down); v.act(Act::Accept); b.asked({"Ondine peut signer", number(real.gold - 301)}, "demander"); v.type("Dialogue_Nombre", "2000"); v.act(Act::Accept); b.sent("guild.ask", {"2000"}, "demander au-delà");
     g = real; g.taken_day = b.now / 86400; g.taken = 180; v.guild(g); b.settle("déjà 180 retirés"); check(text(v, "Caisse_01_Note") == "Jusqu’à 120\u00A0or sans signature", "reste du jour : " + text(v, "Caisse_01_Note"));
-    g.taken = 300; v.guild(g); b.settle("limite atteinte"); check(text(v, "Caisse_01_Note") == spaced("Limite du jour atteinte : 300\u00A0or"), "limite atteinte : " + text(v, "Caisse_01_Note"));
+    g.taken = 300; v.guild(g); b.settle("limite atteinte"); check(text(v, "Caisse_01_Note") == "Limite du jour atteinte", "limite atteinte : " + text(v, "Caisse_01_Note"));
+    v.mouse(Mouse::Click, "Caisse_01"); b.refused(spaced("Limite de retrait du jour atteinte : 300\u00A0or, retraits et travaux compris. Elle repart à minuit."), "retirer, limite atteinte");
     v.clock((b.now / 86400 + 1) * 86400); check(text(v, "Caisse_01_Note") == "Jusqu’à 300\u00A0or sans signature", "la limite repart à minuit, sans autre rafraîchissement");
+    v.clock(b.now); g = real; g.taken_day = b.now / 86400; g.taken = 100; g.built = 150; v.guild(g); b.settle("retirer et bâtir"); check(text(v, "Caisse_01_Note") == "Jusqu’à 50\u00A0or sans signature", "bâtir entame la même limite : " + text(v, "Caisse_01_Note"));
+    v.mouse(Mouse::Click, "Caisse_01"); b.asked({"retraits et travaux compris", "Il t’en reste 50\u00A0or"}, "retirer le reste"); check(v.dialog().high == 50, "pas plus que le reste"); v.act(Act::Back);
+    treasury_rules(b, real);
+    b.reset();
+    for (int tab = 0; tab < 5; ++tab) for (int way = 0; way < 2; ++way) {                           // la croix ferme l'écran ; quitter la guilde est un autre geste
+        v.show(tab); v.refresh();
+        if (way) v.mouse(Mouse::Click, "Fermer"); else v.act(Act::Back);
+        check(v.closing() && !v.dialog().open && v.requests().empty(), "onglet " + std::to_string(tab) + (way ? " : la croix ferme" : " : Échap ferme")); v.opened();
+    }
     b.reset(); v.show(Guild::Treasury); b.settle("demandes");
 
     // Signer : le montant montré est le montant envoyé.
@@ -350,6 +524,9 @@ void guild(const Case& c) {
     v.type("NomGuilde", "ab"); v.act(Act::Accept); b.refused("Le nom compte de 3 à 24 lettres", "nom trop court");
     v.type("NomGuilde", " Vent d’Est "); v.act(Act::Accept); b.asked({"Vent d’Est", "100\u00A0or"}, "fonder"); b.yes(); b.sent("guild.create", {"Vent d’Est"}, "fonder");
     v.answer("guild.create", false, "Ce nom est déjà pris"); b.settle("nom pris"); check(text(v, "NomGuilde") == " Vent d’Est ", "le nom reste pour corriger");
+    v.type("NomGuilde", "Lant\u0435rnes"); v.act(Act::Accept); b.yes(); b.sent("guild.create", {"Lant\u0435rnes"}, "deux alphabets : l'écran ne devine rien"); v.answer("guild.create", false, "Nom invalide : un seul alphabet par nom"); b.settle("deux alphabets");
+    check(text(v, "NomGuilde") == "Lant\u0435rnes" && text(v, "Avis") == spaced("Nom invalide : un seul alphabet par nom"), "la raison du serveur, et le nom reste à corriger");
+    v.type("NomGuilde", "Les Éme\u0301raudes du Quai Es"); v.act(Act::Accept); b.asked({"Fonder"}, "un accent tapé à part ne compte pas comme une lettre"); v.act(Act::Back); v.type("NomGuilde", "Vent d’Est");
     v.purse(40, {}); b.settle("bourse légère"); v.act(Act::Accept); b.refused("Il te manque 60\u00A0or", "fonder sans or");
     v.invites({{"guild7", "Les Gens du Flanc", 4, 20, b.now + 600}, {"guild8", "Complet", 20, 20, b.now + 600}}); b.settle("deux invitations");
     check(b.walk("Proche", 0) && text(v, "Proche_00_Nom") == "Les Gens du Flanc", "l'invitation s'atteint au clavier"); v.act(Act::Accept);

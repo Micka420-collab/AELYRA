@@ -28,7 +28,8 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Aelyra") FString GetValue(const FString& Key) const;
 	UFUNCTION(BlueprintPure, Category = "Aelyra") bool IsOn(const FString& Key) const;
 	// Ce que la personne lit sur la touche d'une action de la table : « E », « Maj », ou son bouton si elle n'a pas de touche.
-	UFUNCTION(BlueprintPure, Category = "Aelyra") FString GetKeyLabel(const FString& Action) const;
+	// `bPad` : la manette est en main, son bouton passe d'abord.
+	UFUNCTION(BlueprintPure, Category = "Aelyra") FString GetKeyLabel(const FString& Action, bool bPad = false) const;
 	// Un réglage vient d'être appliqué.
 	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraReglagesSignature OnApplied;
 

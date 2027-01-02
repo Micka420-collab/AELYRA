@@ -419,6 +419,18 @@ class HookTest(FallBase):
             self.w.apply(self.g.hunt.slain, A, "blade", "ash_guard", "camp 1")
         self.assertEqual(seen, [(A, "ash_guard")])
 
+    def test_the_age_and_the_look_change_the_pay(self):
+        slain = lambda n, **kw: self.w.apply(self.g.hunt.slain, A, "blade", kw.get("creature", "ash_maw"), n, None, kw.get("variant", "base"), kw.get("age", "adult"))
+        gold = {}
+        for age in ("young", "adult", "doyen"):
+            self.w.advance(24 * 7)                         # la bourse se remplit : on repart à neuf
+            self.w.apply(self.g.hunt.served, A)
+            gold[age] = sum(slain("%s %d" % (age, i), age=age)[0] for i in range(2))
+        self.assertTrue(gold["young"] < gold["adult"] < gold["doyen"], gold)
+        for wrong in ({"age": "?"}, {"variant": "?"}, {"age": None}, {"creature": "oath_clerk", "age": "doyen"}):
+            with self.assertRaises(Refused):
+                slain("faux", **wrong)
+
     def test_a_dungeon_ends_once_or_not_at_all(self):
         self.go(WILD)
         rid = self.do(A, "dungeon.enter", HOUSE, False)

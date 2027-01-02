@@ -4,7 +4,8 @@
 // design/data/economy.json ; il renvoie la somme et les frais tels qu'ils sont affichés, et le serveur compare.
 //
 // Demandes, arguments en texte : bank.deposit et bank.withdraw {somme} · bank.send {« c:nom », somme, frais, motif} · bank.cancel {envoi}
-// bank.guard {« true » pour fermer, « false » pour demander l'ouverture} · coffer.open {« me » ou « guild », nom} · coffer.grow et coffer.close {coffre}
+// bank.guard {« true » pour fermer, « false » pour demander l'ouverture} · coffer.open {« me » ou « guild », nom, prix montré}
+// coffer.grow {coffre, prix montré} · coffer.close {coffre}
 // coffer.put et coffer.take {coffre, objet, nombre} · coffer.share {coffre, « c:nom » ou rang, « look », « put », « take » ou vide pour tout retirer}
 #pragma once
 #include "pieces.h"
@@ -16,13 +17,14 @@ enum class Right : uint8_t { None, Look, Put, Take, Own };        // chaque droi
 struct BankTerms {
     struct Step { long long above = 0; int bps = 0; };            // au-dessus de cette fortune, tant de pour dix mille par semaine
     struct Size { int stacks = 0; long long price = 0; };
-    struct Rank { std::string id, name; bool rules = false; };    // rules : ce rang règle les coffres de la guilde
+    struct Rank { std::string id, name; bool rules = false; long long per_day = -1; };   // rules : ce rang règle les coffres de la guilde ; per_day : or du trésor qu'il sort ou bâtit en un jour, −1 sans limite
     int min_level = 1, fee_bps = 0, daily_per_level = 0, days_per_week = 0, pending_max = 0;
     long long delay = 0, long_delay = 0, long_above = 0;          // secondes, secondes, or
     std::vector<std::string> motives;
     long long release = 0;                                        // secondes entre la demande d'ouverture du verrou et l'ouverture
     int received_days = 0;                                        // durée pendant laquelle un envoi reçu reste listé
     std::vector<Step> custody;
+    int small_guild = 0;                                          // sous ce nombre de personnes, le trésor d'une guilde compte avec l'or de qui la dirige
     int stacks = 0;                                               // taille d'un coffre neuf, en piles
     std::vector<Size> growth;
     std::vector<long long> open_person, open_guild;               // prix du premier coffre, du deuxième…
@@ -33,6 +35,7 @@ struct BankTerms {
 
 struct Movement { long long at = 0, gold = 0; std::string why; };                          // ligne du relevé ; gold négatif : sortie
 struct Transfer { std::string id, to, motive; long long gold = 0, fee = 0, at = 0, due = 0; };
+struct Proceeds { std::string id, from; long long gold = 0, due = 0; };                        // vente conclue très cher : son or arrive au compte le lendemain
 struct Arrival { long long at = 0, gold = 0; std::string from; };
 struct Outgoing { long long day = 0, gold = 0, week = 0, total = 0; };                         // dernier jour et dernière semaine où l'on a envoyé
 struct Guard { bool shut = false; long long opens = 0; };                                  // shut : personne n'a demandé l'ouverture
@@ -43,6 +46,8 @@ struct GuildPurse {
     std::vector<std::string> members;
     bool any = false;
     int coffers = 0;                                              // tous, même ceux que ce rang ne voit pas : le prix du suivant en dépend
+    bool spends = true;                                           // ce rang peut dépenser le trésor
+    long long spent_day = 0, spent = -1;                          // or retiré et bâti par toi ce jour-là ; −1 : le serveur ne l'a pas dit
 };
 
 struct Coffer {
@@ -56,6 +61,7 @@ struct Coffer {
     std::map<std::string, long long> content;
     std::map<std::string, Right> shared;                          // « c:nom » ou rang ; vide si l'on ne règle pas ce coffre
     long long taken_day = 0, taken = 0;                           // piles sorties ce jour-là
+    Guard lock;                                                   // verrou du compte à qui il est, s'il est prêté
     std::vector<Line> ledger;                                     // de la plus récente à la plus ancienne
 };
 
@@ -79,9 +85,10 @@ public:
     void bag(const std::map<std::string, long long>& items);
     void guard(const Guard& guard) { guard_ = guard; }
     void sent(const Outgoing& sent) { sent_ = sent; }
-    void custody(long long fortune, long long due) { fortune_ = fortune; due_ = due; }
+    void custody(long long fortune, long long due, long long treasury = 0) { fortune_ = fortune; due_ = due; treasury_ = treasury; }   // treasury : part de la guilde dans cette fortune
     void statement(std::vector<Movement> rows) { statement_ = std::move(rows); }
     void transfers(std::vector<Transfer> rows) { routes_ = std::move(rows); }
+    void sales(std::vector<Proceeds> rows) { sales_ = std::move(rows); }
     void arrivals(std::vector<Arrival> rows) { arrivals_ = std::move(rows); }
     void served(std::vector<std::string> names) { served_ = std::move(names); stale_ = true; }  // personnes à qui un envoi est déjà arrivé
     void guild(const GuildPurse& guild) { guild_ = guild; stale_ = true; }
@@ -120,7 +127,8 @@ private:
     struct Held { std::string cell, item, coffer; };              // ce que la main a pris, où, et le coffre alors ouvert
 
     // Raisons de ne pas pouvoir, vides si tout va. Les mêmes mots que le serveur quand il dirait la même chose.
-    bool shut() const { return guard_.shut || now_ < guard_.opens; }
+    bool shut() const { return closed(guard_, now_); }
+    static bool closed(const Guard& g, long long now) { return g.shut || now < g.opens; }
     std::string barred(bool out) const;                           // out : le geste sort de l'or ou un objet
     std::string money_bar(int action) const;
     std::string send_bar() const;
@@ -129,6 +137,10 @@ private:
     std::string close_bar(const Coffer& c) const;
     std::string move_bar(bool out, const std::string& item) const;
     std::string rule_bar(const Coffer& c) const;
+    std::string share_bar(const Coffer& c, Right next) const;
+    std::string cancel_bar(const std::string& id) const;
+    std::string treasury_bar(long long price) const;
+    std::string plan_bar(const Request& go) const;                // la même chose pour une demande confirmée : l'état a pu changer pendant la question
 
     bool refuse(const std::string& why);
     void plan(const std::string& verb, std::vector<std::string> args, Dialog dialog);
@@ -153,10 +165,13 @@ private:
     long long phase() const;
     long long delay(const std::string& name, long long gold) const { return gold > terms_.long_above || !known(name) ? terms_.long_delay : terms_.delay; }
     const BankTerms::Size* growth(const Coffer& c) const;
-    const std::vector<long long>& prices() const { return for_guild_ ? terms_.open_guild : terms_.open_person; }
-    int owned(Coffer::Owner owner) const;
-    long long open_price() const;                                 // du prochain coffre, −1 si l'on ne peut plus en ouvrir
-    long long grow_price(const std::string& id) const;
+    const Coffer* find(const std::string& id) const;
+    const std::vector<long long>& prices(bool guild) const { return guild ? terms_.open_guild : terms_.open_person; }
+    int owned(bool guild) const;
+    long long price_of(const Request& go) const;                  // ce que coûte maintenant ce coffre ou cet agrandissement, −1 s'il n'y en a plus
+    long long guild_limit() const;                                // or du trésor que ton rang dépense en un jour, −1 : sans limite, ou pas dit
+    long long guild_left() const;                                 // ce qu'il en reste aujourd'hui, négatif si la limite a baissé depuis
+    std::string sold() const;                                     // l'or de tes ventes en route, en une phrase
     std::string owner_line(const Coffer& c) const;
     std::string rulers() const;
     std::string day(long long at) const;                          // « aujourd'hui à 14 h 05 »
@@ -182,13 +197,14 @@ private:
     BankTerms terms_;
     std::string me_, city_;
     int level_ = 1;
-    long long gold_ = 0, account_ = 0, fortune_ = 0, due_ = 0;
+    long long gold_ = 0, account_ = 0, fortune_ = 0, due_ = 0, treasury_ = 0;
     Guard guard_;
     Outgoing sent_;
     GuildPurse guild_;
     std::map<std::string, long long> bag_;
     std::vector<Movement> statement_;
     std::vector<Transfer> routes_;
+    std::vector<Proceeds> sales_;                                     // à la suite des envois dans « Route » : une vente n'en déplace aucun
     std::vector<Arrival> arrivals_;
     std::vector<std::string> served_;
     std::vector<Coffer> coffers_;
@@ -207,7 +223,7 @@ private:
     std::string listed_;                                          // coffre et nom cherché de cette liste, vide quand le volet vient de s'ouvrir
     Held held_;
     std::vector<Access> access_;
-    long long phase_ = -1;                                        // jour et état du verrou au dernier dessin
+    long long phase_ = -1;                                        // jour et état des verrous au dernier dessin
     static constexpr double kRailItems = 322, kRailStatement = 440, kRailLines = 390, kRailPeople = 276;   // courses des curseurs, comme dans la fiche
 };
 

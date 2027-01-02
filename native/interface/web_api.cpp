@@ -100,7 +100,7 @@ const char* ui_poll() {
         for (const Change& c : now->view().take()) {
             sep('[');
             out += '['; str(c.widget); out += ','; num(double(int(c.prop))); out += ',';
-            if (c.prop == Prop::Text || c.prop == Prop::Style || c.prop == Prop::Image) str(c.text);
+            if (c.prop == Prop::Text || c.prop == Prop::Style || c.prop == Prop::Image || c.prop == Prop::Tint) str(c.text);
             else { num(c.a); if (c.prop == Prop::Place || c.prop == Prop::Size) { out += ','; num(c.b); } }
             out += ']';
         }

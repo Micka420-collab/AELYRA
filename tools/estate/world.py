@@ -44,7 +44,7 @@ HOLDERS = reserved(
     ("k", "un baluchon", "tools/estate/falls.py"),
     ("q", "une fusée au ciel", "tools/estate/flares.py"),
     ("p", "une bourse de marée", "tools/estate/rarity.py"),
-    ("m", "un ouvrage ou une commande, sur le métier", "tools/estate/careful.py", "tools/estate/orders.py", "tools/estate/economy_craft.py"),
+    ("m", "un ouvrage ou une commande, sur le métier", "tools/estate/careful.py", "tools/estate/orders.py", "tools/estate/economy_craft.py", "tools/zone/ateliers.py", "native/zone/realm.h"),
     ("o", "un coffre d'or de style", "tools/shop/till.py"),
     ("r", "un achat d'apparence en attente", "tools/shop/till.py"),
     ("w", "ce qu'un personnage porte sur lui, dans le moteur de zone", "native/zone/realm.h"),

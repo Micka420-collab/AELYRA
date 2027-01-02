@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <tuple>
 
 #include "kit.h"
 
@@ -14,6 +15,7 @@ using Tab = Market::Tab;
 
 long long whole(const Json& j) { return static_cast<long long>(j.num()); }
 bool has(const std::string& text, const std::string& part) { return text.find(part) != std::string::npos; }
+long letters(const std::string& s) { return std::count_if(s.begin(), s.end(), [](char c) { return (static_cast<unsigned char>(c) & 0xC0) != 0x80; }); }
 
 // Répond oui à la question ouverte et rend la seule demande qui doit partir.
 Request agree(Market& m) {
@@ -26,6 +28,7 @@ void refused(Market& m, const std::string& reason, const std::string& when) {
     m.act(Act::Accept);
     check(!m.dialog().open && m.requests().empty(), when + " : rien ne part");
     check(has(text(m, "Avis"), reason) && has(text(m, "Raison"), reason), when + " : « " + text(m, "Raison") + " » au lieu de « " + reason + " »");
+    check(letters(text(m, "Avis")) <= 76, when + " : l'avis tient sur une ligne à 130 % : " + text(m, "Avis"));
 }
 // Case où est le choix d'un groupe.
 std::string spot(const Market& m, const std::string& zone) { const Zone& z = m.focus().zone(zone); return Focus::name(zone, z.at - z.top * z.cols); }
@@ -95,6 +98,7 @@ struct Shop {
             s.id = row["id"].str(); s.item = row["objet"].str(); s.city = row["ville"].str(); s.seller = row["vendeur"].str(); s.price = whole(row["prix"]); s.since = whole(row["depuis"]);
             s.count = s.animal() ? 1 : whole(row["nombre"]); s.mine = row["a_moi"].truthy(); s.keep = s.mine || row["reprise"].truthy();
             s.beast.places = s.animal() ? int(whole(row["animal"]["places"])) : 0; s.beast.name = row["animal"]["nom"].str(); s.beast.species = row["animal"]["espece"].str();
+            s.dear = whole(row["retenu"]);
             sales[s.id] = s;
         }
         const Json& e = c.data["etat"];
@@ -482,23 +486,26 @@ void selling(const Shop& shop, std::mt19937& dice) {
     many.pop_back(); m.board(many); m.refresh(); m.mouse(Mouse::Click, "Action_00"); check(m.dialog().open, "une place libérée suffit"); m.act(Act::Back);
 
     // Mes animaux : certificat, prix, et ce qui empêche de vendre.
-    std::vector<Beast> herd(4);
-    const char* const names[] = {"Libre", "Grosse", "Sellée", "Fidèle"};
+    std::vector<Pedigree> herd(5);
+    const char* const names[] = {"Libre", "Grosse", "Sellée", "Fidèle", "Loin"};
     for (size_t i = 0; i < herd.size(); ++i) { herd[i].id = "b" + std::to_string(i); herd[i].family = "x"; herd[i].species = "Bête"; herd[i].name = names[i]; herd[i].robe = "Sable"; herd[i].genes = {{"Allure", 3, 7}}; }
-    herd[1].expecting = herd[2].dressed = herd[3].bound = true;
+    herd[1].expecting = herd[2].dressed = herd[3].bound = herd[4].away = herd[4].expecting = true;
     m.stable(herd, 0); m.board({}); m.act(Act::Alt1); m.refresh();
     marked(m, "mes animaux");
     m.act(Act::Accept); marked(m, "prix d'un animal"); m.act(Act::Down); marked(m, "conseil éteint");
     const std::string dull = spot(m, "Conseil");
     check(m.focus().on("Conseil") && style(m, dull + "_Fond") == "Eteint" && style(m, dull + "_Cadre") == "Choisi", "la sélection se voit sur un conseil éteint");
     m.act(Act::Back);
-    check(m.listed("Bete").size() == 4 && on(m, "Offre_Certificat") && !on(m, "Offre_Quantite") && m.focus().zone("Quantite").count == 0, "un animal se vend seul, sans quantité");
+    check(m.listed("Bete").size() == herd.size() && on(m, "Offre_Certificat") && !on(m, "Offre_Quantite") && m.focus().zone("Quantite").count == 0, "un animal se vend seul, sans quantité");
     for (size_t i = 0; i < herd.size(); ++i) {
+        const char* const state[] = {"niveau", "attend un petit", "équipé", "lié à toi", "au relais"};
+        check(has(text(m, Focus::name("Bete", int(i)) + "_Sous"), state[m.listed("Bete")[i].back() - '0']), "ce qui empêche de vendre se lit dans la liste");
         check(pick(m, "Bete", herd[i].id) && m.price() == 0, "sans vente comparable, aucun prix soufflé");
         m.type("Vente_Prix", "500");
         m.act(Act::Accept); while (!m.focus().on("Action")) if (!m.act(Act::Down)) break;
-        if (i) refused(m, i == 1 ? "naissance" : i == 2 ? "équipement" : "suivi dans l’histoire", names[i]);
+        if (i) refused(m, i == 1 ? "naissance" : i == 2 ? "équipement" : i == 3 ? "suivi dans l’histoire" : "Il t’attend au relais", names[i]);
         else { m.act(Act::Accept); const Request r = agree(m); check(r.verb == "market.sell_animal" && r.args == Args({"b0", "500"}), "demande de vente d'un animal"); }
+        if (i == 4) check(text(m, "Raison") == spaced("Il t’attend au relais : fais-lui d’abord une place à l’écurie ou dans un enclos."), "la raison du serveur, en entier");
         verify(m, c.sheet, std::string("animal ") + names[i]);
         m.act(Act::Back);
     }
@@ -507,6 +514,145 @@ void selling(const Shop& shop, std::mt19937& dice) {
     m.act(Act::Alt1); m.bag({}); m.refresh();
     check(on(m, "Mien_Vide") && m.focus().zone("Montant").count == 0, "sac vide : dit pourquoi");
     verify(m, c.sheet, "rien à vendre");
+}
+
+// Un prix très au-dessus de l'habitude suit les règles d'un envoi : l'écran le dit avant, avec les mots du serveur.
+void dear_sales(const Shop& shop) {
+    const Case& c = shop.c;
+    const Json &seen = c.data["temoins"], &send = c.data["regles"]["envoi"];
+    const long long opens = whole(send["niveau"]), per = whole(send["par_niveau"]), top = whole(send["niveau_max"]), cap = whole(c.data["regles"]["montant_max"]);
+    Market m(c.catalog);
+    shop.open(m);
+    m.board({}); m.hero(shop.level, 1000000); m.open(Tab::Sell);
+
+    // Le prix habituel est celui du serveur ; le conseil le donne, et une pièce de plus prévient.
+    int things = 0;
+    auto edge = [&](long long most, const std::string& what) {
+        ++things;
+        m.mouse(Mouse::Click, "Conseil_03");
+        check(m.price() == std::min(most, cap) && text(m, "Conseil_03_Prix") == coins(m.price()), "sans délai, " + what + " : " + number(m.price()) + " au lieu de " + number(most));
+        check(style(m, "Raison") == "Calme" && has(text(m, "Raison"), "Versé dans ta bourse"), "prix habituel : rien à signaler, " + what);
+        if (most >= cap) return;
+        m.type("Vente_Prix", std::to_string(most + 1));
+        check(style(m, "Raison") == "Attention" && has(text(m, "Raison"), "au-dessus de l’habitude") && has(text(m, "Raison"), coins(m.price() - m.fee(m.price()))) && has(text(m, "Raison"), "le lendemain de la vente"), "une pièce de trop prévient, " + what + " : " + text(m, "Raison"));
+    };
+    for (auto& [id, rows] : seen["objets"].fields) for (auto& row : rows.items) {
+        const long long n = whole(row.items[0]), most = whole(row.items[1]);
+        check(m.usual(id, n) == most, "prix habituel de " + number(n) + " " + id + " : " + number(m.usual(id, n)) + " au lieu de " + number(most));
+        if (!c.catalog.item(id).tradable) continue;
+        m.bag({{id, n}}); m.refresh(); m.mouse(Mouse::Click, "Tout");
+        edge(most, number(n) + " " + id);
+    }
+    verify(m, c.sheet, "prix très haut");
+    Pedigree beast;
+    beast.id = "b"; beast.species = "Bête"; beast.robe = "Sable";
+    m.act(Act::Alt1);
+    for (auto& row : seen["animaux"].items) { beast.generation = int(whole(row.items[0])); m.stable({beast}, 9); m.refresh(); edge(whole(row.items[1]), "génération " + number(beast.generation)); }
+    check(things > 600, "tous les objets et quarante générations : " + number(things));
+
+    // Le port prend plus quand les autres partent avant : cela se dit aussi, et la liste des autres ventes laisse sa place à la raison.
+    m.act(Act::Alt1); m.bag({{"ore_fragment", 1}}); m.feed("ventes", c.data["ventes"]); m.concluded(whole(c.data["regles"]["fatigue"]["ventes"]) - 1); m.refresh();
+    m.mouse(Mouse::Click, "Conseil_03"); check(on(m, "Pair_05"), "six ventes comparables à un prix habituel");
+    m.type("Vente_Prix", "1000"); check(on(m, "Pair_03") && !on(m, "Pair_04"), "quatre quand il faut prévenir");
+    m.mouse(Mouse::Click, "Action_00"); check(has(text(m, "Dialogue_Note"), coins(970) + " sur ton compte le lendemain de la vente, ou " + coins(800) + " si tes autres ventes partent avant"), "les deux sommes : " + text(m, "Dialogue_Note"));
+    m.act(Act::Back); m.board({}); m.concluded(0); m.act(Act::Alt1); m.refresh();
+
+    // Le niveau qu'il faudra à qui achète, ou personne.
+    const long long plain = m.usual("", 1, beast.generation);
+    int none = 0;
+    for (auto& row : seen["niveaux"].items) {
+        const long long over = whole(row.items[0]), level = whole(row.items[1]);
+        m.type("Vente_Prix", std::to_string(plain + over));
+        const std::string said = text(m, "Raison");
+        m.mouse(Mouse::Click, "Action_00");
+        const std::string note = text(m, "Dialogue_Note"), when = number(over) + " de trop : " + said + " / " + note;
+        check(has(said, "acheteur de niveau\u00A0" + number(level) + " au moins") == (level > opens), when);
+        check(m.dialog().open && m.dialog().danger == !level && has(note, level ? coins(m.price() - m.fee(m.price())) + " sur ton compte le lendemain de la vente" : "personne ne pourra l’acheter"), when);
+        if (!level) { ++none; check(style(m, "Raison") == "Alerte" && has(said, "personne ne pourra l’acheter") && has(said, "Demande " + coins(plain + per * top) + " au plus"), said); }
+        if (over % 7 == 1) verify(m, c.sheet, when);
+        m.act(Act::Back);
+    }
+    check(none > 0, "des prix que personne ne peut payer");
+    Json bare = c.data["regles"];
+    bare.fields.erase(std::remove_if(bare.fields.begin(), bare.fields.end(), [](const auto& f) { return f.first == "habituel" || f.first == "envoi"; }), bare.fields.end());
+    check(m.feed("regles", bare) && !has(text(m, "Raison"), "habitude") && text(m, "Conseil_03_Prix") == "–", "sans la règle, l'écran ne devine rien");
+    m.mouse(Mouse::Click, "Action_00"); check(m.dialog().open && !has(text(m, "Dialogue_Note"), "compte") && agree(m).verb == "market.sell_animal", "et la demande part");
+    m.feed("regles", c.data["regles"]);
+
+    // Acheter : même refus que le serveur, dans le même ordre, avant toute demande.
+    Sale s;
+    s.id = "x"; s.seller = "Halcyon"; s.city = shop.city; s.item = "ore_fragment"; s.count = 2;
+    const long long usual = m.usual(s.item, s.count);
+    const auto show = [&](long long dear, long long price, long long left, int level) { s.dear = dear; s.price = price; m.board({s}); m.sending(left); m.hero(level, 1000000); m.open(Tab::Buy); m.act(Act::Home); };
+    int stopped = 0, passed = 0;
+    for (const int level : {1, int(opens) - 1, int(opens), 14}) for (const long long over : {-1LL, 0LL, 1LL, 440LL, per * level, per * level + 1}) for (const long long left : {-1LL, 0LL, over - 1, over, per * level}) {
+        if (left < -1) continue;
+        show(over, usual + std::max(0LL, over), left, level);
+        const std::string when = "niveau " + number(level) + ", " + number(over) + " de trop, reste " + number(left), said = text(m, "Raison");
+        const bool young = over > 0 && level < opens, much = over > 0 && left >= 0 && over > left;
+        if (young || much) {
+            ++stopped;
+            refused(m, young ? "Un prix aussi haut s’ouvre au niveau\u00A0" + number(opens) + ", comme les envois" : "Ce qui dépasse la valeur habituelle passe ta limite d’envoi", when);
+            check(young || (has(said, coins(over)) && has(said, over > per * level ? number(per * level) + " par jour" : left ? "reste " + number(left) + " aujourd’hui" : "rien aujourd’hui")), when + " : " + said);
+        } else {
+            ++passed;
+            check(style(m, "Raison") == (over > 0 ? "Attention" : "Calme") && has(said, "comme un envoi") == (over > 0) && has(said, "en restera " + number(left - over)) == (over > 0 && left >= 0), when + " : " + said);
+            m.act(Act::Accept);
+            check(has(text(m, "Dialogue_Texte"), "comme un envoi") == (over > 0) && has(text(m, "Dialogue_Note"), "et " + number(left - over) + " à envoyer aujourd’hui") == (over > 0 && left >= 0), when + " : " + text(m, "Dialogue_Texte") + " / " + text(m, "Dialogue_Note"));
+            check(agree(m).verb == "market.buy", when + " : la demande part");
+            m.answer("market.buy", false, "Refusé");
+        }
+        verify(m, c.sheet, when);
+    }
+    check(stopped > 20 && passed > 20, "des achats arrêtés et des achats permis");
+
+    // Un prix ordinaire peut aussi compter comme un envoi, après d'autres achats au même vendeur.
+    show(480, usual, 780, 14);
+    check(has(text(m, "Raison"), "plus de " + coins(whole(c.data["regles"]["habituel"]["libre"]))) && has(text(m, "Raison"), "en 7\u00A0jours") && has(text(m, "Raison"), "restera 300"), "achats répétés : " + text(m, "Raison"));
+    show(480, usual + 479, 780, 14); check(has(text(m, "Raison"), "en 7\u00A0jours"), "les achats passés l'emportent d'une pièce");
+    show(480, usual + 480, 780, 14); check(!has(text(m, "Raison"), "jours") && has(text(m, "Raison"), "au-dessus de l’habitude"), "sinon, c'est le prix");
+    check(has(text(m, "Fiche_Texte"), "Halcyon") && !has(text(m, "Fiche_Texte"), "Sert à"), "la raison prend la place des recettes");
+    show(480, usual, 100, 14); refused(m, "passe ta limite d’envoi", "achats répétés au-delà de la limite"); check(has(text(m, "Raison"), "avec tes autres achats à ce vendeur"), text(m, "Raison"));
+
+    // La limite du jour ne vaut plus après minuit ; ce qui change pendant la question compte aussi.
+    const long long day = 86400, midnight = (shop.now / day + 1) * day;
+    m.clock(midnight - 1);
+    show(440, usual + 440, 100, 14); refused(m, "passe ta limite d’envoi", "avant minuit");
+    m.clock(midnight); check(on(m, "Raison") && !has(text(m, "Raison"), "limite"), "à minuit, l'écran ne sait plus ce qui reste"); m.act(Act::Accept); check(agree(m).verb == "market.buy", "et laisse le serveur juger"); m.answer("market.buy", true, "");
+    show(440, usual + 440, 780, 14); m.act(Act::Accept); m.sending(100); m.refresh(); m.mouse(Mouse::Click, "Dialogue_Oui");
+    check(m.requests().empty() && has(text(m, "Avis"), "passe ta limite d’envoi"), "limite entamée ailleurs pendant la question : rien ne part");
+
+    // Un animal au relais empêche d'en acheter un autre, pas d'acheter un objet.
+    Sale animal = s;
+    animal.id = "y"; animal.item.clear(); animal.count = 1; animal.price = 90; animal.dear = 0; animal.beast = beast;
+    m.board({animal}); m.stable({}, 9); m.relay(true); m.refresh(); refused(m, spaced("Un animal t’attend au relais : accueille-le d’abord"), "relais occupé");
+    m.relay(false); m.refresh(); m.act(Act::Accept); check(agree(m).verb == "market.buy", "relais libre"); m.answer("market.buy", true, "");
+    m.relay(true); show(0, usual, 780, 14); m.act(Act::Accept); check(agree(m).verb == "market.buy", "un objet n'attend pas le relais"); m.answer("market.buy", true, "");
+
+    // Mes ventes : quand l'or arrivera, puis où le suivre.
+    s.mine = s.keep = true; s.price = usual + 440; s.dear = 440;
+    m.clock(shop.now); m.board({s}); m.open(Tab::Mine);
+    check(style(m, "Raison") == "Attention" && has(text(m, "Raison"), "l’or arrivera sur ton compte le lendemain de l’achat"), "vente très chère ouverte : " + text(m, "Raison"));
+    m.concluded(29); s.id = "z"; m.put(s); m.refresh(); check(has(text(m, "Raison"), "lendemain") && has(text(m, "Raison"), "partent avant"), "et la part du port qui peut monter");
+    verify(m, c.sheet, "vente très chère");
+    m.concluded(0); m.gone("z"); s.dear = per * top + 1; s.price = usual + s.dear; s.id = "x"; m.put(s); m.refresh();
+    check(style(m, "Raison") == "Alerte" && has(text(m, "Raison"), "personne ne peut l’acheter") && has(text(m, "Raison"), coins(usual + per * top) + " au plus"), "vente que personne ne peut payer : " + text(m, "Raison"));
+    s.dear = 0; m.put(s); m.refresh(); check(style(m, "Raison") == "Calme", "vente ordinaire");
+    Json paid;
+    check(JsonReader::parse("{\"id\":\"x\",\"or\":679,\"arrivee\":" + std::to_string(shop.now + day) + "}", paid), "vente conclue lisible");
+    m.act(Act::Accept); check(m.dialog().open, "prête à être reprise");
+    m.feed("finie", paid);
+    const long long minute = shop.now % day / 60;
+    check(!m.dialog().open && has(text(m, "Avis"), spaced("Vendu : ")) && has(text(m, "Avis"), coins(679) + " en route, à la banque demain à " + number(minute / 60) + "\u00A0h\u00A0" + two(int(minute % 60))), "vendue pendant la question : " + text(m, "Avis"));
+    verify(m, c.sheet, "vente conclue");
+    for (const auto& [item, count, what] : {std::tuple("ore_fragment", 99, "Fragment de Strate\u00A0×99. "), std::tuple("thousand_mantle", 1, "Mante des Mille Visages. "), std::tuple("thirteenth_tide_pearl", 99, "")}) {
+        Sale sold = s; sold.item = item; sold.count = count;
+        m.put(sold); m.gone("x", 1440876, shop.now + day); m.refresh();
+        const std::string said = text(m, "Avis");
+        check(letters(said) <= 76 && has(said, spaced("Vendu : ") + what + coins(1440876) + " à la banque demain"), "un avis tient sur une ligne : " + said);
+    }
+    m.put(s); m.gone("x", 97); m.refresh(); check(has(text(m, "Avis"), coins(97) + " sont dans ta bourse"), "vente ordinaire conclue : " + text(m, "Avis"));
+    m.opened(); m.put(s); m.gone("x"); s.mine = false; m.put(s); m.gone("x", 97); m.refresh(); check(!on(m, "Avis"), "reprise, ou vente de la guilde : rien à annoncer");
 }
 
 void mine(const Shop& shop) {
@@ -686,6 +832,13 @@ void market(const Case& c) {
     for (const char* f : {"depot", "part_bps", "ventes_max", "rachat_part", "coursier", "fatigue"}) broken("regles", c.data["regles"], f, words);
     for (const char* f : {"id", "vendeur", "prix", "nombre", "depuis"}) broken("vente", c.data["ventes"].items[0], f, Json());
     broken("etat", c.data["etat"], "ville", words);
+    for (const char* f : {"habituel", "envoi"}) broken("regles", c.data["regles"], f, words);
+    for (const char* f : {"fois", "rarete", "animal", "generation", "animal_max", "delai", "libre", "jours"}) {
+        Json hold = c.data["regles"]["habituel"];
+        for (auto& part : hold.fields) if (part.first == f) part.second = negative;
+        broken("regles", c.data["regles"], "habituel", hold);
+    }
+    broken("etat", c.data["etat"], "envoi", negative); broken("vente", c.data["ventes"].items[0], "retenu", negative);
     check(!m.feed("ventes", Json()) && !m.feed("finie", Json()) && !m.feed("regles", Json()) && !m.feed("etat", Json()) && m.listed("Vente") == before, "données illisibles : rien ne change");
     check(m.feed("ventes", list) && on(m, "Ventes_Vide") && has(text(m, "Ventes_Vide"), "Personne"), "marché désert : le dit");
 
@@ -693,6 +846,7 @@ void market(const Case& c) {
     buying(shop, dice);
     counter(shop, dice);
     selling(shop, dice);
+    dear_sales(shop);
     mine(shop);
     crafting(shop, dice);
     outside(shop, dice);
@@ -703,12 +857,18 @@ void market(const Case& c) {
     long long now = shop.now;
     std::map<std::string, int> sent;
     std::map<std::string, long long> bag = shop.bag;
-    const long long top = whole(c.data["regles"]["montant_max"]);
+    const long long top = whole(c.data["regles"]["montant_max"]), opens = whole(c.data["regles"]["envoi"]["niveau"]);
+    long long left = whole(c.data["etat"]["envoi"]);
+    int level = shop.level, dear = 0;
     shake(v, c, dice, 6000, "marché au hasard", {"", "hache", "Sève", "zzz", "rare", "é", "1", "12", "250", "-4", "999999999999999999"}, [&] {
         for (auto& r : v.requests()) {
             ++sent[r.verb];
             auto n = [&](size_t i) { return std::atoll(r.args[i].c_str()); };
-            if (r.verb == "market.buy") check(r.args.size() == 3 && n(1) >= 1 && n(2) >= 0, "achat valable");
+            if (r.verb == "market.buy") {
+                const long long over = shop.sales.at(r.args[0]).dear;
+                dear += over > 0;
+                check(r.args.size() == 3 && n(1) >= 1 && n(2) >= 0 && (over <= 0 || (level >= opens && (left < 0 || over <= left))), "achat valable");
+            }
             else if (r.verb == "market.sell_item") check(r.args.size() == 3 && n(1) >= 1 && n(2) >= 1 && n(2) <= top, "vente valable");
             else if (r.verb == "market.sell_animal") check(r.args.size() == 2 && n(1) >= 1 && n(1) <= top, "vente d'animal valable");
             else if (r.verb == "market.shop") check(n(1) >= 1 && n(1) <= whole(c.data["regles"]["achat_max"]), "achat au port valable");
@@ -721,12 +881,13 @@ void market(const Case& c) {
         if (r == 0) v.place(dice() % 2 ? shop.city : "", {});
         else if (r == 1) v.place(shop.city, {{"city_ostrelle", now + 900}});
         else if (r == 2) { bag = dice() % 3 ? shop.bag : std::map<std::string, long long>{}; v.bag(bag); }
-        else if (r == 3) v.hero(1 + int(dice() % 60), static_cast<long long>(dice() % 3000));
+        else if (r == 3) v.hero(level = 1 + int(dice() % 60), static_cast<long long>(dice() % 3000));
         else if (r == 4 && !v.listed("Vente").empty()) v.gone(v.listed("Vente")[dice() % v.listed("Vente").size()]);
         else if (r == 5) v.feed("ventes", c.data["ventes"]);
-        else if (r == 6) v.feed("etat", c.data["etat"]);
+        else if (r == 6) { v.feed("etat", c.data["etat"]); level = shop.level; left = whole(c.data["etat"]["envoi"]); }
         else if (r == 7) v.concluded(static_cast<long long>(dice() % 40));
-        else if (r < 20) { v.clock(now += dice() % 1800); return; }
+        else if (r == 8) v.sending(left = static_cast<long long>(dice() % 1200) - 1);
+        else if (r < 20) { const long long today = now / 86400; v.clock(now += dice() % 1800); if (now / 86400 != today) left = -1; return; }
         else return;
         v.refresh();
     });

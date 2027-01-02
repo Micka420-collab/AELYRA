@@ -575,17 +575,17 @@ Hauteurs sur le squelette commun, 180 cm debout. Cou, hanche, genou et cheville 
 **Pour qui viendra après** `outfit_answer`, épique. Un étui, une lampe, et ta réponse gravée sur cuivre. Les suivants n’auront pas à deviner.
 
 - **Se gagne** : finir « À ouvrir avant » ou « La chanson entière » ou « Ici, quelqu’un », dès la semaine 43
-- **Dans l’armoire, avant** : Va au bout de ce que ta voie t’a appris.
+- **Dans l’armoire, avant** : Reste jusqu’au bout avec qui tient ta corde.
 - **Pièces** : étui de voyage, lanterne d’épaule, plaquette
 - *Sans permission* : `#6b4a35` et `#dcae62`, lumière `#ffd9a0`, signe : une enveloppe, le rabat ouvert, après « Si tu sais faire mieux, n’attends pas notre permission. »
 - *Il reste de la soupe* : `#8a5a3c` et `#efe0c4`, lumière `#ffcf8f`, signe : une enveloppe, le rabat ouvert, après « On a fait de notre mieux. Il reste de la soupe. »
 - *Le repos* : `#3f4a5e` et `#b9c9dc`, lumière `#e6ecf2`, signe : une ligne droite, avec un blanc au milieu, après « Le repos. »
 - *Sans nom* : `#565b61` et `#dfe4e6`, lumière `#f2efe6`, signe : une ligne droite, avec un blanc au milieu, après « Ne pas lui donner de nom, et le garder encore un peu »
-- *Sous le nom d’Enjamonde* : `#56664a` et `#e6d3a3`, lumière `#ffe0a0`, signe : une carte dont un coin est vide, après « Écrire « Enjamonde », et ton nom dessous »
+- *Sous le nom d’Enjamonde* : `#56664a` et `#e6d3a3`, lumière `#ffe0a0`, signe : une carte dont un coin est vide, après « Écrire « Enjamonde », et vos deux noms dessous »
 - *Le coin vide* : `#7a6a4f` et `#f1ead8`, lumière `#ffe9c4`, signe : une carte dont un coin est vide, après « Laisser le coin vide, pour qui ira voir »
 - **Estocandre** *(après « Si tu sais faire mieux, n’attends pas notre permission. » ou après « On a fait de notre mieux. Il reste de la soupe. »)* : J’ai refermé l’étui moi-même. J’ai mis le temps. J’ai dit que je cherchais le bouchon. Je relisais.
 - **Taisebrise** *(après « Le repos. » ou après « Ne pas lui donner de nom, et le garder encore un peu »)* : Un silence gravé sur du cuivre. J’ai cherché mes lunettes dix minutes avant de comprendre.
-- **Cartemond** *(après « Écrire « Enjamonde », et ton nom dessous » ou après « Laisser le coin vide, pour qui ira voir »)* : Vous portez une carte, et vous n’en parlez à personne. J’ai fait cela toute ma vie. Vous, au moins, vous sortez.
+- **Cartemond** *(après « Écrire « Enjamonde », et vos deux noms dessous » ou après « Laisser le coin vide, pour qui ira voir »)* : Vous portez une carte, et vous n’en parlez à personne. J’ai fait cela toute ma vie. Vous, au moins, vous sortez.
 
 **Ce que j’ai fini par croire** `outfit_belief`, épique. On porte ça sur une seule épaule. L’autre reste libre, au cas où tu changerais d’avis.
 

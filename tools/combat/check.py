@@ -245,6 +245,13 @@ def check(ref):
             need(row["variants"][0]["id"] == "base" and all(v["weight"] > 0 for v in row["variants"]), cid + " : variantes")
         for v in row["variants"]:
             need(max(v["hp_mult"], v["power_mult"]) <= 2, cid + " : variante hors bornes")
+    old = list(ref.ages.values())
+    need([a["size"] for a in old] == sorted({a["size"] for a in old}) and [a["hp_mult"] for a in old] == sorted({a["hp_mult"] for a in old}), "âges : la taille et la vie montent ensemble")
+    adult = ref.ages.get("adult")
+    need(adult is not None and adult["level"] == 0 and all(adult[k] == 1 for k in adult if k.endswith("_mult") or k == "size"), "âges : l’adulte est la mesure de tout")
+    for a in old:
+        need(a["name"].count("{name}") == 1 and a["weight"] > 0 and .4 <= a["size"] <= 2.5 and .3 <= a["power_mult"] <= 3 and a["cast_mult"] >= 1 and abs(a["level"]) <= 3 and a["hostile_from_level"] >= 1, a["id"] + " : âge hors bornes")
+        need(a["loot_mult"] <= a["hp_mult"] or a["hp_mult"] < 1, a["id"] + " : rapporte plus que l’effort demandé")
     for c in ref.creatures.values():
         if c["disposition"] in ("hostile", "boss"):
             need(c["id"] in ref.creature_combat, c["id"] + " : fiche de combat absente")

@@ -22,12 +22,21 @@ fi
 
 etape "Partage de la bibliothèque"
 # Pas encore reliée à Tailscale : aelyra-tailscale ouvrira le partage juste après la connexion.
-if tailscale status >/dev/null 2>&1; then OPTIONS_VM=(); else OPTIONS_VM=(--sans-tailscale); fi
+if [[ -n $RESEAU_LOCAL ]]; then OPTIONS_VM=("--reseau-local=$RESEAU_LOCAL")
+elif tailscale status >/dev/null 2>&1; then OPTIONS_VM=(); else OPTIONS_VM=(--sans-tailscale); fi
 if $APPLIQUER; then "$ICI/../asset-library/preparer-vm.sh" --appliquer "${OPTIONS_VM[@]}"; else echo "+ asset-library/preparer-vm.sh --appliquer"; fi
 
 etape "Surveillance"
 faire apt-get install -yq --no-install-recommends prometheus
-for f in prometheus.yml alertes.yml; do faire install -D -o root -g root -m 0644 "$ICI/../surveillance/$f" "/etc/prometheus/$f"; done
+poser ../surveillance/alertes.yml /etc/prometheus/alertes.yml
+{
+  if [[ -z $RESEAU_LOCAL ]]; then cat "$ICI/../surveillance/prometheus.yml"
+  else # les noms viennent de Tailscale : sans lui, des adresses, et aucune ligne pour une machine qui n'existe pas
+    for r in jeu voix; do
+      if [[ -n ${VOISIN[$r]:-} ]]; then echo "s/aelyra-$r:9100/${VOISIN[$r]}:9100/"; else echo "/aelyra-$r:9100/d"; fi
+    done | sed -f - "$ICI/../surveillance/prometheus.yml"
+  fi
+} | ecrire /etc/prometheus/prometheus.yml 0644
 if $APPLIQUER; then promtool check config /etc/prometheus/prometheus.yml; fi
 ecrire /etc/default/prometheus 0644 <<'F'
 # Consultable de cette machine seulement.

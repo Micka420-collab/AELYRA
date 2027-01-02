@@ -9,8 +9,15 @@ namespace {
 
 constexpr const char* kAisle[Market::kAisles] = {"", " weapon ", " armor ", " consumable tool ", " resource material relic ", " feed mount_gear mount_evolution mount_skin pen ", " housing ", "*"};
 constexpr const char* kRarity[Market::kRarities] = {"common", "uncommon", "rare", "epic", "legendary", "mythic"};
+constexpr long long kDay = 86400;
 constexpr const char* kJob[Market::kJobs] = {"", "forge", "woodwork", "alchemy", "cooking"};
 
+// L'avis du bas n'a qu'une ligne au plus grand texte. Une raison plus longue y perd sa suite, que la fiche montre en entier.
+bool long_notice(const std::string& text) { return std::count_if(text.begin(), text.end(), [](char c) { return (static_cast<unsigned char>(c) & 0xC0) != 0x80; }) > 76; }
+std::string brief(const std::string& why) {
+    const size_t cut = why.find(" :");
+    return long_notice(why) && cut != std::string::npos ? why.substr(0, cut) + "." : why;
+}
 int rank(const std::string& rarity) {
     for (int i = 0; i < Market::kRarities; ++i) if (rarity == kRarity[i]) return i;
     return 0;
@@ -32,14 +39,15 @@ bool small(const Json& j, int low, int& out) {
     out = int(v);
     return true;
 }
+bool given(const Json& j) { return j.kind != Json::Null; }
 constexpr long long kMost = 9000000000000000LL, kDeal = 1000000000LL;    // une bourse ; une demande, comme MAX_AMOUNT dans tools/estate/world.py
 
-bool read_beast(const Json& j, Beast& b) {
+bool read_beast(const Json& j, Pedigree& b) {
     b.id = j["id"].str(); b.family = j["famille"].str(); b.species = j["espece"].str(); b.name = j["nom"].str(); b.robe = j["robe"].str(); b.form = j["forme"].str();
     if (b.species.empty() || !small(j["niveau"], 1, b.level) || !small(j["generation"], 1, b.generation) || !small(j["portees"], 0, b.litters) || !small(j["places"], 0, b.places) ||
         !small(j["allele_max"], 1, b.gene_max)) return false;
     for (auto& g : j["genes"].items) {
-        Beast::Gene gene;
+        Pedigree::Gene gene;
         if (g.items.size() != 3 || g.items[0].str().empty() || !small(g.items[1], 0, gene.a) || !small(g.items[2], 0, gene.b)) return false;
         gene.name = g.items[0].str();
         b.genes.push_back(gene);
@@ -49,13 +57,13 @@ bool read_beast(const Json& j, Beast& b) {
     b.inbreeding = j["consanguinite"].num(0); b.speed = ride["vitesse"].num(0); b.breath = ride["souffle"].num(0); b.calm = ride["calme"].num(0); b.cargo = int(std::max(0.0, std::min(999.0, ride["bagages"].num(0))));
     if (!std::isfinite(b.inbreeding + b.speed + b.breath + b.calm)) return false;
     b.female = j["femelle"].truthy(); b.adult = j["adulte"].truthy(); b.unique = j["unique"].truthy();
-    b.expecting = j["attend"].truthy(); b.dressed = j["porte"].truthy(); b.bound = j["lie"].truthy();
+    b.away = j["relais"].truthy(); b.expecting = j["attend"].truthy(); b.dressed = j["porte"].truthy(); b.bound = j["lie"].truthy();
     return true;
 }
 bool read_sale(const Json& j, const Catalog& catalog, Sale& s) {
     s.id = j["id"].str(); s.seller = j["vendeur"].str(); s.city = j["ville"].str(); s.item = j["objet"].str();
     s.mine = j["a_moi"].truthy(); s.keep = s.mine || j["reprise"].truthy();
-    if (s.id.empty() || s.seller.empty() || !whole(j["prix"], 1, kDeal, s.price) || !whole(j["depuis"], 0, kMost, s.since)) return false;
+    if (s.id.empty() || s.seller.empty() || !whole(j["prix"], 1, kDeal, s.price) || !whole(j["depuis"], 0, kMost, s.since) || (given(j["retenu"]) && !whole(j["retenu"], 0, kDeal, s.dear))) return false;
     return s.animal() ? read_beast(j["animal"], s.beast) : catalog.items.count(s.item) && whole(j["nombre"], 1, kDeal, s.count);
 }
 
@@ -67,6 +75,7 @@ std::string percent(long long bps) {
     if (bps % 100) { const std::string rest = two(int(std::llabs(bps % 100))); out += "," + (rest[1] == '0' ? rest.substr(0, 1) : rest); }
     return out + "\u00A0%";
 }
+std::string apart(long long by) { return by >= 900 ? "×" + number(by / 100 + 1) : (by > 0 ? "+" : "") + number(by) + "\u00A0%"; }
 std::string each(long long price, long long count) {
     if (count < 2 || price % count == 0) return number(price / std::max(1LL, count));
     const double v = double(price) / double(count);
@@ -108,7 +117,7 @@ void Market::bag(const std::map<std::string, long long>& items) {
     for (auto& [id, n] : items) if (n > 0 && catalog_.items.count(id)) bag_[id] = n;
     stale_ = true;
 }
-void Market::stable(const std::vector<Beast>& beasts, int free) {
+void Market::stable(const std::vector<Pedigree>& beasts, int free) {
     beasts_.clear();
     for (auto& b : beasts) beasts_[b.id] = b;
     room_ = free;
@@ -121,10 +130,19 @@ void Market::board(const std::vector<Sale>& sales) {
     if (dialog().open && order_args_.size() > 1 && dialog().tag == "vente" && !sales_.count(order_args_[1])) { dismiss(); refuse("Cette vente est terminée"); }
 }
 void Market::put(const Sale& s) { sales_[s.id] = s; stale_ = true; }
-void Market::gone(const std::string& id) {
+void Market::gone(const std::string& id, long long gold, long long due) {
     stale_ = true;
-    if (!sales_.erase(id)) return;
+    const auto it = sales_.find(id);
+    if (it == sales_.end()) return;
+    const std::string sold = it->second.mine && gold > 0 ? name_of(it->second) + ". " : "";
+    sales_.erase(it);
     if (dialog().open && dialog().tag == "vente" && order_args_.size() > 1 && order_args_[1] == id) { dismiss(); refuse("Cette vente est terminée"); }
+    if (sold.empty()) return;
+    const std::string where = !due ? gold > 1 ? " sont dans ta bourse." : " est dans ta bourse." : " à la banque " + moment(due, now_) + ".";
+    notice_ = "Vendu : " + sold + coins(gold) + (due ? " en route," : "") + where;
+    if (long_notice(notice_)) notice_ = "Vendu : " + sold + coins(gold) + where;
+    if (long_notice(notice_)) notice_ = "Vendu : " + coins(gold) + where;
+    cue("Pieces");
 }
 
 bool Market::feed(const std::string& what, const Json& data) {
@@ -135,6 +153,14 @@ bool Market::feed(const std::string& what, const Json& data) {
         if (!whole(data["depot"], 0, kDeal, r.deposit) || !whole(data["part_bps"], 0, 10000, r.fee_bps) || !whole(tired["ventes"], 0, kMost, r.tired_after) || !whole(tired["part_bps"], 0, 10000, r.tired_bps) ||
             !whole(way["objet"], 0, kDeal, r.item_way) || !whole(way["animal"], 0, kDeal, r.animal_way) || !whole(data["ventes_max"], 1, kDeal, r.sales_max) || !whole(data["achat_max"], 1, kDeal, r.shop_max) ||
             !whole(data["fabrique_max"], 1, kDeal, r.craft_max) || !whole(data["montant_max"], 1, kDeal, r.amount_max) || !small(data["voisin_jours"], 0, r.known_days) || !(r.buyback >= 0 && r.buyback <= 1)) return false;
+        const Json &hold = data["habituel"], &send = data["envoi"];
+        if (given(hold)) {
+            Usual& u = r.usual;
+            if (!whole(hold["fois"], 1, kDeal, u.times) || !whole(hold["animal"], 1, kDeal, u.animal) || !whole(hold["generation"], 0, kDeal, u.generation) || !whole(hold["animal_max"], 1, kDeal, u.animal_max) ||
+                !whole(hold["delai"], 0, kDeal, u.wait) || !whole(hold["libre"], 0, kDeal, u.free) || !small(hold["jours"], 0, u.days)) return false;
+            for (int i = 0; i < kRarities; ++i) if (!whole(hold["rarete"][kRarity[i]], 1, kDeal, u.rarity[size_t(i)])) return false;
+        }
+        if (given(send) && (!small(send["niveau"], 0, r.sending.level) || !whole(send["par_niveau"], 0, kDeal, r.sending.per_level) || (given(send["niveau_max"]) && !small(send["niveau_max"], 1, r.sending.level_max)))) return false;
         for (auto& c : data["villes"].items) {
             City city{c["id"].str(), c["nom"].str(), c["texte"].str(), {}, {}};
             if (city.id.empty() || city.name.empty()) return false;
@@ -156,9 +182,9 @@ bool Market::feed(const std::string& what, const Json& data) {
         }
         rules(std::move(r));
     } else if (what == "etat") {
-        long long gold = 0, sold = 0;
+        long long gold = 0, sold = 0, left = -1;
         int level = 0, room = 0;
-        if (!whole(data["or"], 0, kMost, gold) || !small(data["niveau"], 1, level) || !whole(data["conclues"], 0, kMost, sold) || !small(data["ecurie"], -1000, room)) return false;
+        if (!whole(data["or"], 0, kMost, gold) || !small(data["niveau"], 1, level) || !whole(data["conclues"], 0, kMost, sold) || !small(data["ecurie"], -1000, room) || (given(data["envoi"]) && !whole(data["envoi"], 0, kMost, left))) return false;
         std::map<std::string, long long> items, met;
         for (auto& [id, n] : data["sac"].fields) if (!catalog_.items.count(id) || !whole(n, 0, kMost, items[id])) return false;
         if (!data["ville"].str().empty() && !city(data["ville"].str())) return false;
@@ -178,13 +204,15 @@ bool Market::feed(const std::string& what, const Json& data) {
             Craft& k = jobs[id];
             if (!small(c["niveau"], 1, k.level) || !whole(c["faites"], 0, kMost, k.done) || !whole(c["palier"], 0, kMost, k.next)) return false;
         }
-        std::vector<Beast> beasts;
-        for (auto& row : data["animaux"].items) { Beast b; if (!read_beast(row, b) || b.id.empty()) return false; beasts.push_back(b); }
+        std::vector<Pedigree> beasts;
+        for (auto& row : data["animaux"].items) { Pedigree b; if (!read_beast(row, b) || b.id.empty()) return false; beasts.push_back(b); }
         hero(level, gold);
         bag(items);
         place(data["ville"].str(), met);
         counter(shelf, till);
         concluded(sold);
+        sending(left);
+        relay(data["relais"].truthy());
         stable(beasts, room);
         crafts(jobs);
     } else if (what == "ventes") {
@@ -197,8 +225,9 @@ bool Market::feed(const std::string& what, const Json& data) {
         if (!read_sale(data, catalog_, s)) return false;
         put(s);
     } else if (what == "finie") {
-        if (data["id"].str().empty()) return false;
-        gone(data["id"].str());
+        long long gold = 0, due = 0;
+        if (data["id"].str().empty() || (given(data["or"]) && !whole(data["or"], 0, kDeal, gold)) || (given(data["arrivee"]) && !whole(data["arrivee"], 0, kMost, due))) return false;
+        gone(data["id"].str(), gold, due);
     } else if (what == "montrer") {
         static const char* const names[kTabs] = {"acheter", "comptoir", "vendre", "miennes", "atelier"};
         const std::string tab = data["onglet"].str(), item = data["objet"].str();
@@ -213,7 +242,7 @@ bool Market::feed(const std::string& what, const Json& data) {
 // ---------------------------------------------------------------- Lectures
 
 const Sale* Market::sale(const std::string& id) const { auto it = sales_.find(id); return it == sales_.end() ? nullptr : &it->second; }
-const Beast* Market::beast(const std::string& id) const { auto it = beasts_.find(id); return it == beasts_.end() ? nullptr : &it->second; }
+const Pedigree* Market::beast(const std::string& id) const { auto it = beasts_.find(id); return it == beasts_.end() ? nullptr : &it->second; }
 const Recipe* Market::recipe(const std::string& id) const { auto it = rules_.recipes.find(id); return it == rules_.recipes.end() ? nullptr : &it->second; }
 const Shelf* Market::shelf(const std::string& item) const { for (auto& s : shelf_) if (s.item == item) return &s; return nullptr; }
 const City* Market::city(const std::string& id) const { for (auto& c : rules_.cities) if (c.id == id) return &c; return nullptr; }
@@ -254,7 +283,7 @@ long long Market::courier(const Sale& s) const {
 }
 std::string Market::tired(long long price, long long open) const {
     if (sold_ >= rules_.tired_after || sold_ + open <= rules_.tired_after) return "";
-    return coins(price - share(price, rules_.tired_bps)) + " si tes autres ventes partent avant (" + percent(rules_.tired_bps) + " pour le port).";
+    return coins(price - share(price, rules_.tired_bps)) + " si tes autres ventes partent avant";
 }
 
 bool Market::gap(const Sale& s, long long& by) const {
@@ -262,6 +291,41 @@ bool Market::gap(const Sale& s, long long& by) const {
     if (value <= 0) return false;
     by = std::llround(100.0 * double(s.price) / (double(value) * double(s.count)) - 100);
     return true;
+}
+
+long long Market::usual(const std::string& item, long long count, int generation) const {
+    const Usual& u = rules_.usual;
+    if (!u.known()) return 0;
+    if (item.empty()) return std::min(u.animal_max, u.animal + u.generation * (generation - 1));
+    const ItemInfo& i = catalog_.item(item);
+    return count * (i.price ? i.price * u.times : u.rarity[size_t(rank(i.rarity))] + i.tempered * u.times);      // sans prix, une pièce vaut sa rareté, plus l'or de ses trempes
+}
+bool Market::repeated(const Sale& s) const {
+    const long long most = usual(s.item, s.count, s.beast.generation);
+    return most && s.dear > std::max(0LL, s.price - most);
+}
+std::string Market::counted(const Sale& s) const {
+    return coins(s.dear) + (s.dear > 1 ? " comptent" : " compte") + " comme un envoi" + (left_ < 0 ? "." : ", il t’en restera " + number(left_ - s.dear) + " à envoyer aujourd’hui.");
+}
+long long Market::excess() const {
+    const Pedigree* b = animals_ ? beast(posed_) : nullptr;
+    const long long most = posed_.empty() || (animals_ && !b) ? 0 : usual(animals_ ? "" : posed_, count_, b ? b->generation : 1);
+    return most ? std::max(0LL, price_ - most) : 0;
+}
+int Market::reach(long long over) const {
+    const Sending& s = rules_.sending;
+    return s.per_level > 0 ? int(std::max(static_cast<long long>(s.level), (over + s.per_level - 1) / s.per_level)) : 0;
+}
+std::string Market::late(const std::string& from) const {
+    const long long wait = rules_.usual.wait;
+    return wait == kDay ? "le lendemain de " + from : wait ? duration(wait) + " après " + from : "plus tard";
+}
+std::string Market::beyond(long long over, long long price, bool open) const {
+    const Sending& s = rules_.sending;
+    if (hopeless(over)) return std::string("À ce prix, personne ne ") + (open ? "peut" : "pourra") + " l’acheter : ce qui dépasse l’habitude suit la limite d’envoi, " + coins(s.per_level * s.level_max) + " par jour au niveau\u00A0" + number(s.level_max) +
+                               ". Demande " + coins(price - over + s.per_level * s.level_max) + " au plus.";
+    return "Prix bien au-dessus de l’habitude : " + (open ? "l’or arrivera" : "tes " + coins(price - fee(price)) + " arriveront") + " sur ton compte " + late(open ? "l’achat" : "la vente") + ", comme un gros envoi." +
+           (reach(over) > s.level ? std::string(" Il ") + (open ? "faut" : "faudra") + " un acheteur de niveau\u00A0" + number(reach(over)) + " au moins." : "");
 }
 
 long long Market::buyback(const std::string& item, long long count) const {
@@ -285,11 +349,12 @@ std::vector<const Sale*> Market::peers(const std::string& item, const std::strin
 }
 
 long long Market::advice(int index) const {
-    const Beast* mine = animals_ ? beast(posed_) : nullptr;
+    const Pedigree* mine = animals_ ? beast(posed_) : nullptr;
     const std::string item = animals_ ? "" : posed_;
     if (posed_.empty() || (animals_ && !mine)) return 0;
     const long long count = std::max(1LL, count_);
     if (index == 2) return catalog_.item(item).price * count;
+    if (index == 3) return std::min(usual(item, count, mine ? mine->generation : 1), std::max(1LL, rules_.amount_max));
     const auto others = peers(item, mine ? mine->family : "");
     if (others.empty() || (index == 1 && others.size() < 3)) return 0;
     const Sale& s = *others[index == 0 ? 0 : (others.size() - 1) / 2];
@@ -321,15 +386,25 @@ Market::Can Market::can(const Recipe& r) const {
     return c;
 }
 
+// Dans l'ordre du serveur, et avec ses mots : la raison lue ici est celle qu'il donnerait.
+std::string Market::barred(const Sale& s) const {
+    if (s.animal() && relay_) return "Un animal t’attend au relais : accueille-le d’abord.";
+    if (s.dear > 0 && level_ < rules_.sending.level) return "Un prix aussi haut s’ouvre au niveau\u00A0" + number(rules_.sending.level) + ", comme les envois.";
+    if (s.dear > left_ && left_ >= 0) {
+        const long long full = rules_.sending.per_level * level_;
+        return "Ce qui dépasse la valeur habituelle passe ta limite d’envoi : " + coins(s.dear) + (repeated(s) ? " avec tes autres achats à ce vendeur" : "") +
+               (full && s.dear > full ? ", et ton niveau n’en permet que " + number(full) + " par jour." : left_ ? ", et il t’en reste " + number(left_) + " aujourd’hui." : ", et il ne t’en reste rien aujourd’hui.");
+    }
+    const long long cost = s.price + courier(s);
+    if (gold_ < cost) return "Il te manque " + coins(cost - gold_) + ".";
+    return s.animal() && s.beast.places > room_ ? "Ton écurie est pleine : il lui faut " + plural(s.beast.places, "place", "places") + "." : "";
+}
+
 std::string Market::blocked() const {
     const std::string id = chosen();
     if (id.empty()) return "";
     auto short_of = [&](long long cost) { return gold_ >= cost ? "" : "Il te manque " + coins(cost - gold_) + "."; };
-    if (tab_ == Tab::Buy) {
-        const Sale& s = *sale(id);
-        if (s.animal() && s.beast.places > room_) return "Ton écurie est pleine : il lui faut " + plural(s.beast.places, "place", "places") + ".";
-        return short_of(s.price + courier(s));
-    }
+    if (tab_ == Tab::Buy) return barred(*sale(id));
     if (tab_ == Tab::Counter && !to_port_) return short_of(shelf(id)->price);
     if (tab_ == Tab::Counter) {
         if (buyback(id, held(id)) < 1) return "Il en faut davantage pour une pièce d’or.";
@@ -340,7 +415,8 @@ std::string Market::blocked() const {
     if (tab_ == Tab::Sell) {
         if (own_ >= rules_.sales_max) return "Tu as déjà " + number(own_) + " ventes en cours. Reprends-en une d’abord.";
         if (animals_) {
-            const Beast& b = *beast(id);
+            const Pedigree& b = *beast(id);
+            if (b.away) return "Il t’attend au relais : fais-lui d’abord une place à l’écurie ou dans un enclos.";
             if (b.expecting) return "Attends d’abord la naissance.";
             if (b.dressed) return "Retire d’abord son équipement et son apparence.";
             if (b.bound) return "Il t’a suivi dans l’histoire : il ne se vend pas.";
@@ -602,7 +678,7 @@ bool Market::nudge(Act action) {
 void Market::act_on() {
     const std::string id = chosen(), why = blocked();
     if (id.empty()) return;
-    if (!why.empty()) { refuse(why); return; }
+    if (!why.empty()) { refuse(brief(why)); return; }
     switch (tab_) {
         case Tab::Buy: ask_buy(*sale(id)); break;
         case Tab::Counter: if (to_port_) ask_buyback(id); else ask_shop(*shelf(id)); break;
@@ -615,14 +691,15 @@ void Market::act_on() {
 void Market::ask_buy(const Sale& s) {
     const long long way = courier(s), total = s.price + way;
     order_args_ = {"market.buy", s.id, std::to_string(s.price), std::to_string(way)};
-    subject_ = way ? "Prix " + coins(s.price) + ", coursier " + coins(way) + ". Il te restera " + coins(gold_ - total) + "." : "Rien à payer au coursier. Il te restera " + coins(gold_ - total) + ".";
+    subject_ = (way ? "Prix " + coins(s.price) + ", coursier " + coins(way) : std::string("Rien à payer au coursier")) + ". Il te restera " + coins(gold_ - total) + (s.dear > 0 && left_ >= 0 ? ", et " + number(left_ - s.dear) + " à envoyer aujourd’hui." : ".");
     offered_ = s.animal() ? s.beast.called() + " t’attend à l’écurie." : name_of(s) + " : c’est dans ton sac.";
     Dialog d;
     d.tag = "vente"; d.title = "Acheter pour " + coins(total) + "\u00A0?"; d.yes = "Acheter";
-    d.text = name_of(s) + ". Vendeur : " + s.seller + ", à " + city_name(s.city) + ".";
     long long by = 0;
-    if (gap(s, by) && by > 0) d.text += " C’est " + number(by) + "\u00A0% de plus que la valeur de référence.";
-    if (catalog_.item(s.item).min_level > level_) d.text += " Il faut le niveau\u00A0" + number(catalog_.item(s.item).min_level) + " pour s’en servir.";
+    const bool priced = gap(s, by) && by > 0;
+    if (s.dear > 0) d.text = name_of(s) + ". " + (repeated(s) ? "Avec tes autres achats à ce vendeur, " : priced ? "C’est " + number(by / 100 + 1) + " fois sa valeur : " : "Prix bien au-dessus de l’habitude : ") + coins(s.dear) + (s.dear > 1 ? " comptent" : " compte") + " comme un envoi.";
+    else d.text = name_of(s) + ". Vendeur : " + s.seller + ", à " + city_name(s.city) + "." + (priced ? " C’est " + number(by) + "\u00A0% de plus que la valeur de référence." : "");
+    if (catalog_.item(s.item).min_level > level_) d.text += s.dear > 0 ? " Niveau\u00A0" + number(catalog_.item(s.item).min_level) + " demandé." : " Il faut le niveau\u00A0" + number(catalog_.item(s.item).min_level) + " pour s’en servir.";
     confirm(d);
 }
 
@@ -647,17 +724,20 @@ void Market::ask_buyback(const std::string& item) {
 }
 
 void Market::ask_sell() {
-    const Beast* b = animals_ ? beast(posed_) : nullptr;
+    const Pedigree* b = animals_ ? beast(posed_) : nullptr;
     const std::string name = b ? b->called() : times(catalog_.item(posed_).name, count_);
     order_args_ = b ? std::vector<std::string>{"market.sell_animal", posed_, std::to_string(price_)} : std::vector<std::string>{"market.sell_item", posed_, std::to_string(count_), std::to_string(price_)};
     const long long part = fee(price_);
     const std::string later = tired(price_, own_ + 1);                           // celle-ci n'est pas encore comptée
-    subject_ = "À la vente : " + coins(price_ - part) + " pour toi, " + (later.empty() ? coins(part) + " pour le port." : "ou " + later);
+    const long long over = excess();
+    if (hopeless(over)) subject_ = "À ce prix, personne ne pourra l’acheter.";
+    else if (over) subject_ = coins(price_ - part) + " sur ton compte " + late("la vente") + (later.empty() ? "." : ", ou " + later + ".");
+    else subject_ = "À la vente : " + coins(price_ - part) + " pour toi, " + (later.empty() ? coins(part) + " pour le port." : "ou " + later + raised());
     offered_ = "En vente à " + city_name(city_) + " : " + name + ".";
     Dialog d;
     d.tag = "pose"; d.title = "Vendre pour " + coins(price_) + "\u00A0?"; d.yes = "Mettre en vente";
-    d.text = name + ". Le dépôt de " + coins(rules_.deposit) + " se paie maintenant et n’est pas rendu.";
-    if (b) d.text += " Il attend un acheteur loin de toi : ni soins, ni sorties d’ici là.";
+    d.text = name + (b ? ". Dépôt de " + coins(rules_.deposit) + ", payé maintenant et jamais rendu. D’ici la vente, ni soins ni sorties." : ". Le dépôt de " + coins(rules_.deposit) + " se paie maintenant et n’est pas rendu.");
+    d.danger = hopeless(over);
     confirm(d);
 }
 
@@ -696,6 +776,8 @@ std::string Market::dialog_note(const std::string& tag, long long value) {
 void Market::confirmed(const std::string& tag, long long value) {
     if (tag == "vente" || tag == "pose") {
         const std::vector<std::string> order = order_args_;
+        const Sale* s = order[0] == "market.buy" ? sale(order[1]) : nullptr;      // un prix qui a changé, c'est au serveur de le dire
+        if (const std::string why = s && std::to_string(s->price) == order[2] ? barred(*s) : ""; !why.empty()) { refuse(brief(why)); return; }
         ask_once(order[0], {order.begin() + 1, order.end()}, offered_);
         return;
     }
@@ -816,6 +898,8 @@ bool Market::drop(const std::string& from, const std::string& to) {
 }
 
 void Market::tick() {
+    if (left_day_ < 0) left_day_ = now_ / kDay;
+    if (left_ >= 0 && left_day_ != now_ / kDay) { left_ = -1; refresh(); return; }   // la limite d'envoi a changé à minuit : le serveur dira le nouveau reste
     int met = 0;
     for (auto& [id, until] : met_) met += until > now_;
     if (met != met_now_) { refresh(); return; }                   // un croisement finit : le coursier se paie de nouveau
