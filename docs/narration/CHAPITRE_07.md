@@ -29,9 +29,9 @@ Il reste une promesse à tenir, la plus vieille de toutes. La tempête a laissé
 - **Cavalettre** *(si « La marée chaude », après « À Cindre, où l’on n’a jamais froid »)* : Ta rue, à Cindre, a une source chaude, maintenant. J’ai livré ton courrier en peignoir. Ne le répète pas.
 - **Cavalettre** *(si « La cité couchée », après « À Cindre, où l’on n’a jamais froid »)* : Ta maison de Cindre penche, mais elle est toujours à toi. La clé tourne. On entre par la fenêtre du haut, et l’on glisse jusqu’à son lit.
 - **Relisène** : À nous, maintenant. « Nous descendrons. » On l’a dit il y a huit cents ans. J’ai noté la date d’aujourd’hui, et je l’ai soulignée.
-- **Relisène** *(après « Mettre une grande table sur le quai, et répondre aux questions »)* : Les questions de la grande table sont dans mon sac. Une seule est restée sans réponse : « Et si c’est trop tard ? »
+- **Relisène** *(après « Mettre une grande table sur le quai, et écouter toutes les questions »)* : Les questions de la grande table sont dans mon sac. Une seule est restée sans réponse : « Et si c’est trop tard ? »
 - **Relisène** *(après « Ouvrir une liste de volontaires, avec une date »)* : Tu avais voulu une liste, avec une date. La date, c’est aujourd’hui. J’espérais presque qu’on se soit trompés de jour.
-- **Relisène** *(après « Ouvrir le marché, et envoyer du pain en bas »)* : Écuelline a refait du pain pour en bas. Moins salé. Cette fois, elle a pleuré avant de pétrir, pour s’en débarrasser.
+- **Relisène** *(après « Rallumer les fours, et envoyer du pain en bas »)* : Écuelline a refait du pain pour en bas. Moins salé. Cette fois, elle a pleuré avant de pétrir, pour s’en débarrasser.
 
 **2. Choisir ce que tu emportes**
 
@@ -220,7 +220,7 @@ Cette nuit, pour la première fois, des gens d’en haut tiendront la porte et d
 - **Seuillan** *(si « La phrase volée »)* : Les douze dockers du marché sont là. Ils veulent toujours « suer » avec nous. Je leur ai réexpliqué. Ils m’ont dit : « Et alors ? »
 - **Seuillan** *(après « Les plus âgés. Ils savent attendre. »)* : Les anciens d’abord, c’était ton idée. La dame au piolet a déjà fait le trajet deux fois. Elle dit qu’elle repérait.
 - **Seuillan** *(après « Par deux. Personne ne descend sans quelqu’un. »)* : Personne ne descend sans quelqu’un, c’était ta règle. Un vieux est venu seul. Six personnes se sont levées en même temps.
-- **Seuillan** *(après « À Ardoiselle, qui fait sauter les enfants dessus »)* : Ardoiselle amène sa classe voir le départ. Vingt-huit petits qui ont juré de ne rien dire, et qui ont tous une pancarte.
+- **Seuillan** *(après « À Ardoiselle, qui fait sauter les enfants sur la phrase »)* : Ardoiselle amène sa classe voir le départ. Vingt-huit petits qui ont juré de ne rien dire, et qui ont tous une pancarte.
 - **Seuillan** *(après « À Scellérac, qui a l’habitude de porter tout seul »)* : Scellérac est dans la file. Il n’a prévenu personne. Il a pris une place au milieu, pas devant.
 - **Seuillan** *(après « Lire les questions d’en bas devant tout le port »)* : Toisefond a tenu parole, pour les chevaux. Il descend un dessin, grandeur nature. Plié en seize.
 - **Seuillan** *(après « Répondre au port, jusqu’à la dernière question »)* : Tout le port est là. On avait répondu à toutes leurs questions, alors ils n’ont plus d’excuse. C’est eux qui le disent.

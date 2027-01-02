@@ -1212,7 +1212,7 @@ Nordévie refait sa carte. Cette fois, elle ne veut pas des routes. Elle veut le
 **3. Lire l’anneau de cette année**
 
 - *Récit* : Sur la Grève des Mues, la plaque de l’année vient de tomber. Au bord, un anneau tout froissé. Puis un autre, large, clair, régulier.
-- **Nordévie** : Large comme ma main. Elle n’en avait jamais fait un pareil. Elle a grandi. Huit cents ans qu’elle ne grandissait plus, et cette année, elle a grandi.
+- **Nordévie** : Large comme ma main. Elle n’en avait pas fait un pareil depuis le tout premier. Elle a grandi. Huit cents ans qu’elle ne grandissait plus, et cette année, elle a grandi.
 
 **4. Accrocher la carte au mur**
 

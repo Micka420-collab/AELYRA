@@ -1814,7 +1814,7 @@
           "objective": "Lire l’anneau de cette année",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Sur la Grève des Mues, la plaque de l’année vient de tomber. Au bord, un anneau tout froissé. Puis un autre, large, clair, régulier."},
-            {"id": "l02", "speaker": "nyra", "text": "Large comme ma main. Elle n’en avait jamais fait un pareil. Elle a grandi. Huit cents ans qu’elle ne grandissait plus, et cette année, elle a grandi."}
+            {"id": "l02", "speaker": "nyra", "text": "Large comme ma main. Elle n’en avait pas fait un pareil depuis le tout premier. Elle a grandi. Huit cents ans qu’elle ne grandissait plus, et cette année, elle a grandi."}
           ]
         },
         {

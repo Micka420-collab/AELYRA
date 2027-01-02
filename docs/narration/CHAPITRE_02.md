@@ -616,7 +616,7 @@ La sonde de Toisefond a remonté une nacre qui n’a rien à faire dans la rade.
 
 - **Toisefond** : Si on le dit, j’aurai cinquante barques au-dessus de ma sonde demain matin. Si on se tait, j’aurai l’air malin.
 - ➤ **Prévenir les pêcheurs, et fixer des règles**
-  - **Toisefond** : Une nacre par barque et par marée. Et on frappe avant de plonger. Je vais le peindre sur une planche.
+  - **Toisefond** : Trois nacres par barque et par marée. Et on frappe avant de plonger. Je vais le peindre sur une planche.
 - ➤ **Garder le secret, le temps de comprendre**
   - **Toisefond** : Alors on n’a rien vu. On a pêché des bottes. Deux bottes. Répète.
 

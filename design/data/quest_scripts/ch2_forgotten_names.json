@@ -1281,7 +1281,7 @@
               "label": "Prévenir les pêcheurs, et fixer des règles",
               "sets": ["pearl_shared"],
               "reply": [
-                {"id": "r01", "speaker": "brisequille", "text": "Une nacre par barque et par marée. Et on frappe avant de plonger. Je vais le peindre sur une planche."}
+                {"id": "r01", "speaker": "brisequille", "text": "Trois nacres par barque et par marée. Et on frappe avant de plonger. Je vais le peindre sur une planche."}
               ]
             },
             {
