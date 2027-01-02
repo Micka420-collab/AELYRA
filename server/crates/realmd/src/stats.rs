@@ -2,10 +2,7 @@
 use aelyra_realm::Realm;
 use std::{
     fmt::Write,
-    sync::{
-        Mutex,
-        atomic::{AtomicU64, Ordering::Relaxed},
-    },
+    sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering::Relaxed},
     time::Duration,
 };
 
@@ -66,10 +63,14 @@ pub struct Stats {
     pub dropped: Count,
     pub overflowed: Count,
     pub journal_lost: Count,
+    /// Connexions d'inconnus fermées pour laisser entrer de nouveaux venus.
+    pub yielded: Count,
     pub waited: Spread,
     pub worked: Spread,
-    /// État du monde, réécrit chaque seconde par le fil du Royaume.
-    pub world: Mutex<String>,
+    /// Le disque refuse nos écritures en ce moment.
+    pub disk_refuses: AtomicBool,
+    /// Places pour des joueurs, une fois comptés les descripteurs que le système nous accorde.
+    pub places: AtomicUsize,
 }
 impl Stats {
     pub fn render(&self) -> String {
@@ -88,16 +89,34 @@ impl Stats {
             ("bytes_out", "Octets de messages envoyés", &self.sent_bytes),
             ("chat_dropped", "Bavardage jeté pour des connexions trop lentes", &self.dropped),
             ("overflowed", "Connexions fermées parce qu’elles ne suivaient plus", &self.overflowed),
-            ("journal_lost", "Lignes de journal perdues", &self.journal_lost),
+            ("journal_lost", "Lignes de journal perdues, ou au-delà de la part de leur cause", &self.journal_lost),
+            ("yielded", "Connexions d’inconnus fermées pour laisser entrer de nouveaux venus", &self.yielded),
         ] {
             let _ = writeln!(out, "# HELP aelyra_{name}_total {help}\n# TYPE aelyra_{name}_total counter\naelyra_{name}_total {}", c.get());
         }
         self.waited.write("aelyra_queue_seconds", "Attente d’un message avant que le Royaume le lise", &mut out);
         self.worked.write("aelyra_handle_seconds", "Temps de traitement d’un message par le Royaume", &mut out);
-        out + &self.world.lock().unwrap_or_else(|e| e.into_inner())
+        for (name, help, v) in [
+            ("disk_refuses", "1 quand le disque refuse nos écritures", self.disk_refuses.load(Relaxed) as usize),
+            ("places", "Connexions de joueurs possibles", self.places.load(Relaxed)),
+        ] {
+            let _ = writeln!(out, "# HELP aelyra_{name} {help}\n# TYPE aelyra_{name} gauge\naelyra_{name} {v}");
+        }
+        out
     }
+}
 
-    pub fn note_world(&self, r: &Realm) {
+/// L'état du monde, écrit par le fil du Royaume à la demande : il est donc vrai, et ce fil tourne.
+pub struct World {
+    pub awake: bool,
+    pub ledger: bool,
+    /// Serveurs de zone prêts.
+    pub zones: usize,
+    pub text: String,
+}
+impl World {
+    /// `late` : retard de l'heure du Royaume sur celle de la machine, en millisecondes.
+    pub fn of(r: &Realm, late: f64) -> Self {
         let mut out = String::with_capacity(4096);
         let mut gauge = |name: &str, help: &str, kind: &str, rows: &[(String, f64)]| {
             let _ = writeln!(out, "# HELP aelyra_{name} {help}\n# TYPE aelyra_{name} {kind}");
@@ -108,6 +127,7 @@ impl Stats {
         let one = |v: usize| [(String::new(), v as f64)];
         gauge("clients", "Joueurs reliés au Royaume", "gauge", &one(r.clients()));
         gauge("waiting", "Joueurs en file", "gauge", &one(r.waiting()));
+        gauge("clock_late_seconds", "Retard de l’heure du jeu sur celle de la machine, rattrapé doucement", "gauge", &[(String::new(), late / 1000.0)]);
         gauge("awake", "1 quand tous les serveurs attendus ont parlé", "gauge", &one(r.awake() as usize));
         gauge("ledger_up", "1 quand le grand livre répond", "gauge", &one(r.has_ledger() as usize));
         let zones: Vec<_> = r.zones().map(|z| (format!("{{zone=\"{}\"}}", z.id), z)).collect();
@@ -145,7 +165,7 @@ impl Stats {
         ] {
             gauge(name, help, "counter", &[(String::new(), v as f64)]);
         }
-        *self.world.lock().unwrap_or_else(|e| e.into_inner()) = out;
+        Self { awake: r.awake(), ledger: r.has_ledger(), zones: r.zones().filter(|z| z.ready).count(), text: out }
     }
 }
 

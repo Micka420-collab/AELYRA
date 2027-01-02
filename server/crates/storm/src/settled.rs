@@ -47,7 +47,9 @@ impl Storm {
                         bad.push(format!("z#{h} croit {who} lié à {} {} {}, le Royaume à {ties:?}", l.party, l.leads, l.guild));
                     }
                 }
-                (game, body, seat) => bad.push(format!("{who} n’a pas retrouvé sa place : jeu {game:?}, corps {:?}, Royaume {seat:?}", body.map(|(h, l)| (*h, l.scene, l.body)))),
+                (game, body, seat) => {
+                    bad.push(format!("{who} n’a pas retrouvé sa place : jeu {game:?}, corps {:?}, Royaume {seat:?}", body.map(|(h, l)| (*h, l.scene, l.body))))
+                }
             }
             let other = &k.heroes[1 - k.mine];
             if living.contains_key(other) || realm.person(other).is_some_and(|p| p.seat != Seat::Out) {
@@ -56,8 +58,10 @@ impl Storm {
             if k.waiting() > 2 {
                 bad.push(format!("{who} attend encore {} réponses", k.waiting()));
             }
-            let (told, real) =
-                (books.place.get(who), seat.as_ref().and_then(Seat::here).and_then(|s| realm.scenes().find(|x| x.id == s)).map(|s| (self.rules.regions[s.region].id.clone(), s.run.clone())));
+            let (told, real) = (
+                books.place.get(who),
+                seat.as_ref().and_then(Seat::here).and_then(|s| realm.scenes().find(|x| x.id == s)).map(|s| (self.rules.regions[s.region].id.clone(), s.run.clone())),
+            );
             if told.cloned() != real.or(Some(Default::default())) {
                 bad.push(format!("le grand livre croit {who} ailleurs : {told:?}"));
             }
@@ -111,4 +115,3 @@ impl Storm {
         text + &format!("en file : {}\n", r.waiting())
     }
 }
-

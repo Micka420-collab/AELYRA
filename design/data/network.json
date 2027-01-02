@@ -49,9 +49,9 @@
  },
  "strikes": 60,
  "in_flight": 16,
- "connections_notes": "Avant qu’une identité soit prouvée, tout est compté : connexions par adresse, durée de la poignée de main, octets lus par seconde. « soft_bytes » : retard au-delà duquel le bavardage est jeté ; « hard_bytes » : retard au-delà duquel la connexion se ferme.",
+ "connections_notes": "Avant qu’une identité soit prouvée, tout est compté : connexions par adresse, durée de la poignée de main, octets lus par seconde. Un réseau IPv6 entier (/48) a droit à quatre fois la part d’une adresse. « unknown » : places pour les inconnus ; au-delà, le plus ancien d’entre eux cède la sienne. « soft_bytes » : retard au-delà duquel le bavardage est jeté ; « hard_bytes » : retard au-delà duquel la connexion se ferme.",
  "connections": {
-  "max": 20000, "per_address": 64, "new_per_s": 4, "new_burst": 80, "hello_ms": 5000,
+  "max": 20000, "unknown": 2000, "per_address": 64, "new_per_s": 4, "new_burst": 80, "hello_ms": 5000,
   "message_bytes": 8192, "bytes_per_s": 16384, "bytes_burst": 65536, "frames_per_s": 30, "frames_burst": 120,
   "soft_bytes": 65536, "hard_bytes": 524288, "write_ms": 15000
  },

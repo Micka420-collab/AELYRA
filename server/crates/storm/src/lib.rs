@@ -82,8 +82,28 @@ macro_rules! score {
     };
 }
 score!(
-    events, arrivals, transfers, swaps, facts, acts, runs, setbacks, cuts, splits, zone_crashes, zone_stops, zone_pauses, twins, lies, realm_crashes, realm_pauses, disk_stalls, ledger_cuts,
-    ledger_crashes, ledger_pauses, ledger_changes,
+    events,
+    arrivals,
+    transfers,
+    swaps,
+    facts,
+    acts,
+    runs,
+    setbacks,
+    cuts,
+    splits,
+    zone_crashes,
+    zone_stops,
+    zone_pauses,
+    twins,
+    lies,
+    realm_crashes,
+    realm_pauses,
+    disk_stalls,
+    ledger_cuts,
+    ledger_crashes,
+    ledger_pauses,
+    ledger_changes,
 );
 
 enum Ev {

@@ -261,7 +261,10 @@ impl Storm {
         let lost = self.host_gone(h);
         // Un Royaume mort entre-temps emporte ce qu'il venait de lire : sans sauvegarde durable, rien d'autre ne le gardait.
         let same = self.realm.is_some() && asked.is_some_and(|at| self.realm_since <= at);
-        if empty && same && let Some(who) = lost.first() {
+        if empty
+            && same
+            && let Some(who) = lost.first()
+        {
             self.fail(format!("un arrêt propre a perdu le dossier de {who}"));
         }
         if empty && let Some((deed, _)) = due.iter().find(|(d, o)| (o.1, o.2) == (h, life) && !self.recorded.contains(*d)) {
@@ -382,7 +385,17 @@ impl Storm {
             let rows: Vec<PersonRow> = (0..self.rng.below(5)).filter_map(|_| self.false_row()).collect();
             let scenes = self.rng.pick(&self.forger.scenes).cloned().into_iter().collect();
             let past = self.hosts.iter().map(|h| h.boot).take(16).collect();
-            let here = ZoneUp::Here { contract: CONTRACT, boot: self.forger.boot, past, address: "127.0.0.1".into(), port: 7999, slots: 0, regions: vec![], scenes, people: rows.len() as u32 };
+            let here = ZoneUp::Here {
+                contract: CONTRACT,
+                boot: self.forger.boot,
+                past,
+                address: "127.0.0.1".into(),
+                port: 7999,
+                slots: 0,
+                regions: vec![],
+                scenes,
+                people: rows.len() as u32,
+            };
             self.forge(here);
             if !rows.is_empty() {
                 self.forge(ZoneUp::People { rows });

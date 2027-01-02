@@ -38,6 +38,8 @@ pub struct Listen {
 #[derive(Clone, Debug, Deserialize)]
 pub struct Doors {
     pub max: usize,
+    /// Places pour ceux qui n'ont pas encore prouvé qui ils sont. Au-delà, le plus ancien cède la sienne.
+    pub unknown: usize,
     pub per_address: u32,
     pub new_per_s: f64,
     pub new_burst: f64,
@@ -100,6 +102,7 @@ impl Doors {
         let d = serde_json::from_str::<File>(network).map_err(|e| format!("network.json : {e}"))?.connections;
         for (name, ok) in [
             ("max", d.max > 0),
+            ("unknown", (1..=d.max).contains(&d.unknown)),
             ("per_address", d.per_address > 0),
             ("new_per_s", d.new_per_s.is_finite() && d.new_per_s > 0.0),
             ("new_burst", d.new_burst.is_finite() && d.new_burst >= 1.0),
@@ -118,5 +121,41 @@ impl Doors {
             }
         }
         Ok(d)
+    }
+    /// Chaque connexion prend un descripteur. Quand le système n'en accorde pas assez pour `max`, mieux vaut refuser poliment les
+    /// dernières que ne plus pouvoir ouvrir un fichier, ni laisser entrer un serveur de zone.
+    pub fn fit(&mut self, files: Option<usize>) -> bool {
+        let Some(files) = files else { return true };
+        let room = files - (files / 4).min(1200);
+        let enough = room >= self.max;
+        self.max = self.max.min(room);
+        self.unknown = self.unknown.min(self.max);
+        enough
+    }
+}
+/// Descripteurs que le système accorde à ce programme, s'il le dit.
+pub fn files() -> Option<usize> {
+    allowed(&std::fs::read_to_string("/proc/self/limits").ok()?)
+}
+fn allowed(limits: &str) -> Option<usize> {
+    limits.lines().find_map(|l| l.strip_prefix("Max open files"))?.split_whitespace().next()?.parse().ok()
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn les_places_suivent_les_descripteurs_accordes() {
+        let text = "Limit                     Soft Limit           Hard Limit           Units\nMax cpu time              unlimited            unlimited            seconds\nMax open files            1024                 1048576              files\n";
+        assert_eq!(allowed(text), Some(1024));
+        assert_eq!(allowed("Max open files            unlimited            unlimited            files"), None);
+        let doors = Doors::load(include_str!("../../../../design/data/network.json")).unwrap();
+        for (files, max, enough) in [(Some(1024), 768, false), (Some(20_000), 18_800, false), (Some(65_536), doors.max, true), (None, doors.max, true)] {
+            let mut d = doors.clone();
+            assert_eq!((d.fit(files), d.max), (enough, max), "{files:?}");
+            assert!(d.unknown <= d.max);
+        }
     }
 }

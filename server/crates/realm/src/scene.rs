@@ -300,7 +300,11 @@ impl Realm {
             return epoch == mine;
         }
         if epoch < mine {
-            if stage == Stage::Parked { self.keep_parked(id, &who, epoch, dossier) } else { self.stale(id, &who, epoch) }
+            if stage == Stage::Parked {
+                self.keep_parked(id, &who, epoch, dossier)
+            } else {
+                self.stale(id, &who, epoch)
+            }
             return false;
         }
         // Même époque : un message s'est peut-être perdu avec le lien. L'état de la zone en tient lieu.

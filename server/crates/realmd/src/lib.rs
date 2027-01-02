@@ -20,12 +20,22 @@ use rustls::{
     ServerConfig,
     pki_types::{CertificateDer, PrivateKeyDer, pem::PemObject},
 };
+use std::io::Write as _;
 use std::{
     net::SocketAddr,
-    sync::{Arc, atomic::AtomicU32},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicU32, AtomicUsize, Ordering::Relaxed},
+    },
+    time::{Duration, Instant},
 };
 use tokio::{net::TcpListener, sync::mpsc};
 use tokio_rustls::TlsAcceptor;
+
+/// Une ligne pour qui surveille le service. « eprintln! » arrêterait le programme si plus personne ne lisait.
+pub fn say(text: impl std::fmt::Display) {
+    let _ = writeln!(std::io::stderr().lock(), "{text}");
+}
 
 pub struct Server {
     pub players: SocketAddr,
@@ -33,6 +43,7 @@ pub struct Server {
     pub admin: SocketAddr,
     pub stats: Arc<stats::Stats>,
     line: core::Line,
+    gate: Arc<gate::Gate>,
     realm: Option<std::thread::JoinHandle<()>>,
     tasks: Vec<tokio::task::JoinHandle<()>>,
 }
@@ -53,7 +64,15 @@ fn tls(l: &Listen) -> Result<Option<TlsAcceptor>, String> {
 pub async fn start(config: Config) -> Result<Server, String> {
     config.check()?;
     let rules = Arc::new(Rules::read(&config.design)?);
-    let doors = Doors::read(&config.design)?;
+    let mut doors = Doors::read(&config.design)?;
+    let (wanted, files) = (doors.max, config::files());
+    if !doors.fit(files) {
+        say(format!(
+            "Le système n’accorde que {} fichiers ouverts à ce programme : {} joueurs au plus, au lieu de {wanted}. Augmente « LimitNOFILE » du service, ou « ulimit -n ».",
+            files.unwrap_or(0),
+            doors.max
+        ));
+    }
     let public = keys::unhex(&std::fs::read_to_string(&config.passports).map_err(|e| format!("{} : {e}", config.passports.display()))?)
         .filter(|k| k.len() == 32)
         .ok_or(format!("{} : clé publique illisible", config.passports.display()))?;
@@ -62,7 +81,11 @@ pub async fn start(config: Config) -> Result<Server, String> {
         if !path.exists() {
             keys::write_secret(&path, &keys::random::<32>()?)?;
         }
-        keys::hex(&keys::read_secret(&path)?).into_bytes()
+        let key = keys::read_secret(&path)?;
+        if key.len() < 32 {
+            return Err(format!("{} : il faut au moins 32 octets, soit 64 chiffres. Efface-le pour en refaire un", path.display()));
+        }
+        keys::hex(&key).into_bytes()
     };
     let (tls_players, tls_services) = (tls(&config.players)?, tls(&config.services)?);
     let bind = async |at: SocketAddr| TcpListener::bind(at).await.map_err(|e| format!("{at} : {e}"));
@@ -72,12 +95,13 @@ pub async fn start(config: Config) -> Result<Server, String> {
 
     // Une fois les ports pris, personne d'autre ne tient ce monde : on peut relire ce que la dernière vie a laissé.
     let stats = Arc::new(stats::Stats::default());
-    let (journal, past) = journal::Journal::open(&config.data, clock::wall() as Ms, rules.times.lease, stats.clone())?;
-    let mut clock = clock::Clock::new(past.last);
-    let journal::Past { opened, awaited, lease, ledger_boot, barred, .. } = past;
-    let birth = Birth { now: clock.now(), opened, seed: keys::random()?, awaited, lease, ledger_boot, barred };
+    stats.places.store(doors.max, Relaxed);
     let (to, inbox) = mpsc::channel(8192);
     let line = core::Line(to);
+    let (journal, past) = journal::Journal::open(&config.data, clock::wall() as Ms, rules.times.lease, stats.clone(), line.clone())?;
+    let mut clock = clock::Clock::new(past.last);
+    let journal::Past { opened, awaited, lease, ledger_boot, barred, secret, .. } = past;
+    let birth = Birth { now: clock.now(), opened, seed: keys::random()?, secret, awaited, lease, ledger_boot, barred };
     let state = core::Core { realm: Realm::new(rules, birth), clock, journal, stats: stats.clone(), inbox };
     // Son propre fil : même pendant une ruée de connexions, le système lui donne sa part de processeur.
     let runtime = tokio::runtime::Builder::new_current_thread().enable_time().build().map_err(|e| e.to_string())?;
@@ -91,13 +115,16 @@ pub async fn start(config: Config) -> Result<Server, String> {
         links: AtomicU32::new(1),
         passports: public,
         keys: config.keys,
+        shares: Mutex::default(),
+        live: AtomicUsize::new(0),
+        grumbled: Mutex::default(),
     });
     let tasks = vec![
         tokio::spawn(gate::listen(gate.clone(), gate::Kind::Services, services, tls_services)),
-        tokio::spawn(gate::listen(gate, gate::Kind::Players, players, tls_players)),
+        tokio::spawn(gate::listen(gate.clone(), gate::Kind::Players, players, tls_players)),
         tokio::spawn(admin::listen(admin, line.clone(), stats.clone(), token)),
     ];
-    Ok(Server { players: at_players, services: at_services, admin: at_admin, stats, line, realm: Some(realm), tasks })
+    Ok(Server { players: at_players, services: at_services, admin: at_admin, stats, line, gate, realm: Some(realm), tasks })
 }
 
 impl Server {
@@ -109,12 +136,15 @@ impl Server {
         if let Some(realm) = self.realm.take() {
             let _ = tokio::task::spawn_blocking(move || realm.join()).await;
         }
-        tokio::time::sleep(std::time::Duration::from_millis(500)).await; // le temps d'envoyer les derniers mots
+        let end = Instant::now() + Duration::from_secs(3); // le temps d'envoyer les derniers mots à tout le monde
+        while self.gate.live.load(Relaxed) > 0 && Instant::now() < end {
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
     }
     /// Se termine si le fil du Royaume s'arrête, ce qui n'arrive que s'il a échoué.
     pub async fn failed(&self) {
         while self.realm.as_ref().is_some_and(|r| !r.is_finished()) {
-            tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+            tokio::time::sleep(Duration::from_millis(200)).await;
         }
     }
 }

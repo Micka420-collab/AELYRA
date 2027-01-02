@@ -743,7 +743,8 @@ fn les_dossiers_sont_lus_avant_que_personne_ne_bouge() {
     (row.stage, row.dossier) = (Stage::Parked, Dossier { epoch, rev: 7, state: b"sept pas".to_vec() });
     w.hear::<ZoneDown>(z2);
     w.plug(host);
-    let sent = w.hear::<ZoneDown>(z2).into_iter().find_map(|m| if let ZoneDown::Expect { who, dossier, .. } = m { (who == "c:p1").then_some(dossier.state) } else { None });
+    let sent =
+        w.hear::<ZoneDown>(z2).into_iter().find_map(|m| if let ZoneDown::Expect { who, dossier, .. } = m { (who == "c:p1").then_some(dossier.state) } else { None });
     assert_eq!(sent.as_deref(), Some(&b"sept pas"[..]));
 }
 

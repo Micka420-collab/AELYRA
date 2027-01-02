@@ -3,7 +3,9 @@
 use aelyra_realmd::{
     Server,
     config::{Config, Listen},
+    core::Line,
     dial::{Dial, Trust},
+    gate::{self, Kind},
     keys::{self, Issuer, Side},
     start,
 };
@@ -12,11 +14,13 @@ use futures_util::SinkExt;
 use std::{
     net::SocketAddr,
     path::{Path, PathBuf},
-    time::Duration,
+    sync::{Arc, Mutex, atomic::AtomicU32, atomic::AtomicUsize},
+    time::{Duration, Instant},
 };
 use tokio::{
     io::{AsyncReadExt, AsyncWriteExt},
-    net::TcpStream,
+    net::{TcpListener, TcpStream},
+    sync::Semaphore,
     time::{sleep, timeout},
 };
 use tokio_tungstenite::tungstenite::Message;
@@ -80,13 +84,42 @@ impl Home {
         start(self.config()).await.unwrap()
     }
     fn passport(&self, n: u32) -> Vec<u8> {
-        self.issuer.passport(&format!("compte {n}"), &format!("c:p{n}"), &format!("Joueur {n}"), now() + 60_000).unwrap()
+        self.lasting(n, 60_000)
+    }
+    fn lasting(&self, n: u32, ms: u64) -> Vec<u8> {
+        self.issuer.passport(&format!("compte-{n}"), now() + ms).unwrap()
     }
     fn key(&self, role: Role, id: &str) -> keys::Key {
         let key = keys::random().unwrap();
         keys::write_secret(&keys::key_path(&self.dir.join("keys"), role, id), &key).unwrap();
         key
     }
+}
+/// Un grand livre réduit à l'essentiel : le personnage « c:pN » appartient au compte « compte-N ».
+async fn books(s: &Server, key: &keys::Key, past: Vec<u64>) -> u64 {
+    let mut l = Dial::service(s.services, None, Role::Ledger, "books", key).await.unwrap();
+    let Some(LedgerDown::Hello { birth, .. }) = soon(l.hear()).await else { panic!() };
+    l.send(&LedgerUp::Here { contract: CONTRACT, boot: birth, past }).await.unwrap();
+    tokio::spawn(async move {
+        while let Some(msg) = l.hear::<LedgerDown>().await {
+            let (n, ok) = match msg {
+                LedgerDown::Pick { n, account, who } => {
+                    let ok = account.strip_prefix("compte-") == who.strip_prefix("c:p");
+                    if ok {
+                        let hero = Hero { name: format!("Héros de {account}"), body: "blade".into(), school: "blade".into(), voie: "yin".into(), look: vec![] };
+                        l.send(&LedgerUp::Hero { who, account, hero }).await.unwrap();
+                    }
+                    (n, ok)
+                }
+                LedgerDown::Act { n, .. } | LedgerDown::Fact { n, .. } | LedgerDown::Ask { n, .. } => (n, true),
+                _ => continue,
+            };
+            if l.send(&LedgerUp::Did { n, ok, result: Value::Null, why: String::new() }).await.is_err() {
+                return;
+            }
+        }
+    });
+    birth
 }
 fn now() -> u64 {
     aelyra_realmd::clock::wall() as u64
@@ -107,11 +140,11 @@ async fn until(d: &mut Dial, want: impl Fn(&ClientDown) -> bool) -> ClientDown {
     .await
 }
 fn here(id: u16, boot: u64) -> ZoneUp {
-    ZoneUp::Here { contract: CONTRACT, boot, address: "127.0.0.1".into(), port: 7000 + id, slots: 12, regions: vec![], scenes: vec![], people: vec![] }
+    ZoneUp::Here { contract: CONTRACT, boot, past: vec![], address: "127.0.0.1".into(), port: 7000 + id, slots: 12, regions: vec![], scenes: vec![], people: 0 }
 }
 async fn http(at: SocketAddr, request: &str) -> String {
     let mut tcp = TcpStream::connect(at).await.unwrap();
-    tcp.write_all(request.as_bytes()).await.unwrap();
+    tcp.write_all(request.replacen("HTTP/1.1\r\n", "HTTP/1.1\r\nHost: 127.0.0.1\r\n", 1).as_bytes()).await.unwrap();
     let mut text = String::new();
     soon(tcp.read_to_string(&mut text)).await.unwrap();
     text
@@ -122,8 +155,7 @@ async fn un_joueur_entre_et_une_seconde_connexion_remplace_la_premiere() {
     let home = Home::new(&[]);
     let s = home.open().await;
     let mut a = Dial::player(s.players, None, home.passport(1)).await.unwrap();
-    let ClientDown::Welcome { who, name, server_ms, opened_ms } = soon(a.hear()).await.unwrap() else { panic!() };
-    assert_eq!((who.as_str(), name.as_str()), ("c:p1", "Joueur 1"));
+    let ClientDown::Welcome { server_ms, opened_ms } = soon(a.hear()).await.unwrap() else { panic!() };
     assert!(server_ms.abs_diff(now()) < 2000 && opened_ms <= server_ms);
     a.send(&ClientUp::Ping { t: 42 }).await.unwrap();
     assert!(matches!(until(&mut a, |m| matches!(m, ClientDown::Pong { .. })).await, ClientDown::Pong { t: 42, .. }));
@@ -131,10 +163,9 @@ async fn un_joueur_entre_et_une_seconde_connexion_remplace_la_premiere() {
     until(&mut b, |m| matches!(m, ClientDown::Welcome { .. })).await;
     until(&mut a, |m| matches!(m, ClientDown::Closed { why: End::Elsewhere, .. })).await;
     assert!(soon(a.hear::<ClientDown>()).await.is_none());
-    // Le même personnage, présenté par un autre compte, est refusé sans déranger la personne en place.
-    let thief = home.issuer.passport("autre compte", "c:p1", "Joueur 1", now() + 60_000).unwrap();
-    let mut c = Dial::player(s.players, None, thief).await.unwrap();
-    until(&mut c, |m| matches!(m, ClientDown::Closed { why: End::Passport, .. })).await;
+    // Une autre personne, elle, ne dérange pas celle qui est en place.
+    let mut c = Dial::player(s.players, None, home.passport(2)).await.unwrap();
+    until(&mut c, |m| matches!(m, ClientDown::Welcome { .. })).await;
     b.send(&ClientUp::Ping { t: 7 }).await.unwrap();
     until(&mut b, |m| matches!(m, ClientDown::Pong { t: 7, .. })).await;
     s.stop().await;
@@ -152,13 +183,13 @@ async fn les_mauvaises_entrees_sont_refusees_avec_la_bonne_raison() {
     let hello = |contract, passport| Message::binary(ClientUp::Hello { contract, passport }.encode().unwrap());
     assert!(matches!(refused(hello(CONTRACT ^ 1, home.passport(1))).await, Some(ClientDown::Closed { why: End::Contract, .. })));
     assert!(matches!(refused(hello(CONTRACT, vec![0; 200])).await, Some(ClientDown::Closed { why: End::Passport, .. })));
-    let old = home.issuer.passport("a", "c:p1", "Joueur 1", now() - 1).unwrap();
+    let old = home.issuer.passport("a", now() - 1).unwrap();
     assert!(matches!(refused(hello(CONTRACT, old)).await, Some(ClientDown::Closed { why: End::Passport, .. })));
-    let forged = Issuer::new(&keys::new_issuer().unwrap().0).unwrap().passport("a", "c:p1", "Joueur 1", now() + 9999).unwrap();
+    let forged = Issuer::new(&keys::new_issuer().unwrap().0).unwrap().passport("a", now() + 9999).unwrap();
     assert!(matches!(refused(hello(CONTRACT, forged)).await, Some(ClientDown::Closed { why: End::Passport, .. })));
     assert!(matches!(refused(Message::binary(vec![255, 1, 2])).await, Some(ClientDown::Closed { why: End::Malformed, .. })));
     // Un autre message avant « hello » n'est pas écouté non plus.
-    assert!(matches!(refused(Message::binary(ClientUp::Enter.encode().unwrap())).await, Some(ClientDown::Closed { why: End::Malformed, .. })));
+    assert!(matches!(refused(Message::binary(ClientUp::Enter { who: "c:p1".into() }.encode().unwrap())).await, Some(ClientDown::Closed { why: End::Malformed, .. })));
     assert!(refused(Message::text("bonjour")).await.is_none());
     assert!(refused(Message::binary(vec![0; 9000])).await.is_none(), "trop gros");
     // Se taire, ou parler très lentement, ne retient pas une place.
@@ -193,7 +224,7 @@ async fn un_message_illisible_ou_une_rafale_ferme_la_connexion_du_seul_fautif() 
     bad.ws.send(Message::binary(cut)).await.unwrap();
     until(&mut bad, |m| matches!(m, ClientDown::Closed { why: End::Malformed, .. })).await;
 
-    // Deux façons d'inonder : des demandes que le Royaume compte, et des messages qu'il ignore mais que la porte compte.
+    // Deux façons d'inonder : des demandes que le Royaume compte, et des messages que la porte garde pour elle, mais compte aussi.
     let ping = ClientUp::Ping { t: 0 }.encode().unwrap();
     let hello = ClientUp::Hello { contract: CONTRACT, passport: vec![] }.encode().unwrap();
     for (n, flood) in [(3, ping), (4, hello)] {
@@ -277,24 +308,30 @@ async fn le_chiffrement_est_moderne_et_le_certificat_verifie() {
     until(&mut d, |m| matches!(m, ClientDown::Welcome { .. })).await;
     // Un service garde son débit de service même chiffré : un gros message passe sans attendre.
     let mut z = Dial::service(s.services, Some(&trust), Role::Zone, "z1", &zone).await.unwrap();
-    let state = vec![7u8; 16_000];
-    let people = (0..300)
+    let hero = Hero { name: "Lisane".into(), body: "bow".into(), school: "bow".into(), voie: "yin".into(), look: vec![1; 64] };
+    let rows = (0..256)
         .map(|n| PersonRow {
             who: format!("c:q{n}"),
-            name: format!("Joueur {n}"),
+            owner: [1; 16],
+            hero: hero.clone(),
             epoch: n + 1,
             scene: 0,
+            deed: [0; 16],
             stage: Stage::Parked,
             zone: String::new(),
             ties: Bonds { party: 0, leads: false, guild: String::new(), party_open_ms: 0, guild_open_ms: 0 },
-            state: state.clone(),
+            dossier: Dossier { epoch: n + 1, rev: 1, state: vec![7; 16_000] },
         })
         .collect();
-    let start = std::time::Instant::now();
-    z.send(&ZoneUp::Here { contract: CONTRACT, boot: 1, address: "127.0.0.1".into(), port: 7001, slots: 1, regions: vec![], scenes: vec![], people }).await.unwrap();
-    z.send(&ZoneUp::Beat { n: 1, tick_p95_us: 0, players: 0 }).await.unwrap();
+    let (mut list, start) = (here(1, 1), Instant::now());
+    if let ZoneUp::Here { people, .. } = &mut list {
+        *people = 256;
+    }
+    for msg in [list, ZoneUp::People { rows }, ZoneUp::Beat { n: 1, tick_p95_us: 0, players: 0 }] {
+        z.send(&msg).await.unwrap();
+    }
     soon(async { while !matches!(z.hear::<ZoneDown>().await.unwrap(), ZoneDown::Beat { .. }) {} }).await;
-    assert!(start.elapsed() < Duration::from_secs(3), "{:?} pour 4,8 Mo", start.elapsed());
+    assert!(start.elapsed() < Duration::from_secs(3), "{:?} pour quatre millions d'octets", start.elapsed());
     // Mauvais nom, ou certificat inconnu : le client n'envoie pas son passeport.
     assert!(Dial::open(s.players, Some(&Trust::new(roots, "ailleurs.essai").unwrap())).await.is_err());
     assert!(Dial::open(s.players, Some(&Trust::new(rustls::RootCertStore::empty(), "royaume.essai").unwrap())).await.is_err());
@@ -310,10 +347,123 @@ async fn le_chiffrement_est_moderne_et_le_certificat_verifie() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn un_passeport_se_prolonge_et_finit() {
+    let home = Home::new(&[]);
+    let s = home.open().await;
+    let enter = async |n: u32| {
+        let mut d = Dial::player(s.players, None, home.lasting(n, 1500)).await.unwrap();
+        until(&mut d, |m| matches!(m, ClientDown::Welcome { .. })).await;
+        d
+    };
+    let (mut ends, mut lasts, mut steals) = (enter(1).await, enter(2).await, enter(3).await);
+    let again = |passport| ClientUp::Hello { contract: CONTRACT, passport };
+    lasts.send(&again(home.passport(2))).await.unwrap();
+    // Le passeport d'un autre, valable et bien signé, ne prolonge rien et ne change pas qui parle.
+    steals.send(&again(home.passport(2))).await.unwrap();
+    until(&mut steals, |m| matches!(m, ClientDown::Refused { what, .. } if what == "hello")).await;
+    // Redonner son passeport sans cesse ne fait pas travailler le serveur.
+    lasts.send(&again(home.passport(2))).await.unwrap();
+    until(&mut lasts, |m| matches!(m, ClientDown::Refused { what, why } if what == "hello" && why.contains("Trop vite"))).await;
+    for d in [&mut ends, &mut steals] {
+        until(d, |m| matches!(m, ClientDown::Closed { why: End::Passport, .. })).await;
+    }
+    sleep(Duration::from_millis(600)).await;
+    lasts.send(&ClientUp::Ping { t: 9 }).await.unwrap();
+    until(&mut lasts, |m| matches!(m, ClientDown::Pong { t: 9, .. })).await;
+    assert_eq!(s.stats.bad_passport.get(), 1);
+    s.stop().await;
+}
+
+/// « Une ruée laisse l'autre moitié des cœurs aux personnes déjà là » : tout calcul d'une poignée de main attend donc son tour.
+#[tokio::test(flavor = "multi_thread")]
+async fn aucun_calcul_de_poignee_de_main_ne_se_fait_hors_de_son_tour() {
+    use rustls::crypto::aws_lc_rs::{
+        default_provider,
+        kx_group::{MLKEM768, X25519MLKEM768},
+    };
+    let made = rcgen::generate_simple_self_signed(vec!["royaume.essai".to_owned()]).unwrap();
+    let mut roots = rustls::RootCertStore::empty();
+    roots.add(made.cert.der().clone()).unwrap();
+    let config = rustls::ServerConfig::builder_with_provider(Arc::new(default_provider()))
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(vec![made.cert.der().clone()], rustls::pki_types::PrivateKeyDer::Pkcs8(made.signing_key.serialize_der().into()))
+        .unwrap();
+    let (to, _inbox) = tokio::sync::mpsc::channel(64);
+    let gate = Arc::new(gate::Gate {
+        doors: aelyra_realmd::config::Doors::read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../design/data")).unwrap(),
+        line: Line(to),
+        stats: Arc::default(),
+        links: AtomicU32::new(1),
+        greeting: Semaphore::new(1),
+        passports: vec![0; 32],
+        keys: PathBuf::new(),
+        shares: Mutex::default(),
+        live: AtomicUsize::new(0),
+        grumbled: Mutex::default(),
+    });
+    let listener = TcpListener::bind(LOCAL).await.unwrap();
+    let at = listener.local_addr().unwrap();
+    tokio::spawn(gate::listen(gate.clone(), Kind::Players, listener, Some(Arc::new(config).into())));
+    // Mène la poignée de main pas à pas. `second` est appelé juste avant d'envoyer un deuxième message.
+    let shake = async |groups: Vec<&'static dyn rustls::crypto::SupportedKxGroup>, second: &mut dyn FnMut()| {
+        let mut provider = default_provider();
+        provider.kx_groups = groups;
+        let config = rustls::ClientConfig::builder_with_provider(Arc::new(provider))
+            .with_protocol_versions(&[&rustls::version::TLS13])
+            .unwrap()
+            .with_root_certificates(roots.clone())
+            .with_no_client_auth();
+        let mut c = rustls::ClientConnection::new(Arc::new(config), "royaume.essai".try_into().unwrap()).unwrap();
+        let mut tcp = TcpStream::connect(at).await.unwrap();
+        let (mut buf, mut flights) = (vec![0; 16384], 0);
+        while c.is_handshaking() {
+            let mut out = vec![];
+            while c.wants_write() {
+                c.write_tls(&mut out).unwrap();
+            }
+            if !out.is_empty() {
+                flights += 1;
+                if flights == 2 {
+                    second();
+                }
+                tcp.write_all(&out).await.unwrap();
+            }
+            if !c.is_handshaking() {
+                break;
+            }
+            match timeout(Duration::from_millis(1000), tcp.read(&mut buf)).await {
+                Ok(Ok(n)) if n > 0 => c.read_tls(&mut &buf[..n]).unwrap(),
+                _ => return false,
+            };
+            c.process_new_packets().unwrap();
+        }
+        true
+    };
+    assert!(shake(vec![X25519MLKEM768], &mut || ()).await, "le tour est rendu entre deux calculs");
+    let turn = gate.greeting.acquire().await.unwrap();
+    assert!(!shake(vec![X25519MLKEM768], &mut || ()).await, "tous les tours pris, le calcul attend");
+    drop(turn);
+    // Un client qui propose d'abord une clé que le serveur ne parle pas : c'est alors son second message qui coûte.
+    let mut turn = None;
+    let through = shake(vec![MLKEM768, X25519MLKEM768], &mut || turn = Some(gate.greeting.try_acquire().unwrap())).await;
+    assert!(turn.is_some() && !through, "échange de clé et signature calculés alors que tous les tours étaient pris");
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn des_inconnus_muets_ne_retardent_personne() {
-    let mut home = Home::new(&[("\"per_address\": 64", "\"per_address\": 400"), ("\"new_burst\": 80", "\"new_burst\": 400")]);
+    let mut home = Home::new(&[("\"unknown\": 2000", "\"unknown\": 100"), ("\"per_address\": 64", "\"per_address\": 600"), ("\"new_burst\": 80", "\"new_burst\": 600")]);
     let (trust, _) = home.certify();
     let s = home.open().await;
+    let enter = async |n| {
+        let start = Instant::now();
+        let mut d = Dial::player(s.players, Some(&trust), home.passport(n)).await.unwrap();
+        until(&mut d, |m| matches!(m, ClientDown::Welcome { .. })).await;
+        assert!(start.elapsed() < Duration::from_secs(2), "{:?} pour entrer", start.elapsed());
+        d
+    };
+    let mut first = enter(1).await;
     let mut mute = vec![];
     for n in 0..300 {
         let mut tcp = TcpStream::connect(s.players).await.unwrap();
@@ -326,45 +476,70 @@ async fn des_inconnus_muets_ne_retardent_personne() {
         }
         mute.push(tcp);
     }
-    let start = std::time::Instant::now();
-    let mut d = Dial::player(s.players, Some(&trust), home.passport(1)).await.unwrap();
-    until(&mut d, |m| matches!(m, ClientDown::Welcome { .. })).await;
-    assert!(start.elapsed() < Duration::from_secs(2), "{:?} pour entrer", start.elapsed());
+    let _second = enter(2).await;
+    // Les plus anciens muets ont cédé leur place ; une personne connue garde la sienne, même plus ancienne qu'eux.
+    assert!(s.stats.yielded.get() >= 200, "{}", s.stats.yielded.get());
+    first.send(&ClientUp::Ping { t: 3 }).await.unwrap();
+    until(&mut first, |m| matches!(m, ClientDown::Pong { t: 3, .. })).await;
     s.stop().await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn apres_un_redemarrage_le_royaume_attend_les_serveurs_qu_il_connaissait() {
     let home = Home::new(&[]);
-    let (z1, books) = (home.key(Role::Zone, "z1"), home.key(Role::Ledger, "books"));
+    let (z1, z2, key) = (home.key(Role::Zone, "z1"), home.key(Role::Zone, "z2"), home.key(Role::Ledger, "books"));
     let s = home.open().await;
     let admin = s.admin;
-    assert!(http(admin, "GET /sante HTTP/1.1\r\n\r\n").await.starts_with("HTTP/1.1 503"));
-    let mut z = Dial::service(s.services, None, Role::Zone, "z1", &z1).await.unwrap();
-    z.send(&here(1, 77)).await.unwrap();
-    let mut l = Dial::service(s.services, None, Role::Ledger, "books", &books).await.unwrap();
-    l.send(&LedgerUp::Here { contract: CONTRACT, boot: 1 }).await.unwrap();
+    let health = async || http(admin, "GET /sante HTTP/1.1\r\n\r\n").await;
+    assert!(health().await.starts_with("HTTP/1.1 503"));
+    let join = async |s: &Server, id: u16, key: &keys::Key| {
+        let mut z = Dial::service(s.services, None, Role::Zone, &format!("z{id}"), key).await.unwrap();
+        z.send(&here(id, 77)).await.unwrap();
+        z.send(&ZoneUp::Beat { n: 1, tick_p95_us: 0, players: 0 }).await.unwrap();
+        // Il n'a de réponse, et ne reçoit du monde, qu'une fois son nom sur le disque.
+        soon(async { while !matches!(z.hear::<ZoneDown>().await.unwrap(), ZoneDown::Beat { .. }) {} }).await;
+        z
+    };
+    let (_z, _y) = (join(&s, 1, &z1).await, join(&s, 2, &z2).await);
+    let birth = books(&s, &key, vec![]).await;
     let mut a = Dial::player(s.players, None, home.passport(1)).await.unwrap();
     let ClientDown::Welcome { opened_ms: opened, .. } = soon(a.hear()).await.unwrap() else { panic!() };
-    a.send(&ClientUp::Enter).await.unwrap();
-    until(&mut a, |m| matches!(m, ClientDown::Wait { why: Delay::Opening, .. })).await;
     soon(async {
-        while !http(admin, "GET /sante HTTP/1.1\r\n\r\n").await.starts_with("HTTP/1.1 200") {
-            sleep(Duration::from_millis(100)).await;
+        while !health().await.starts_with("HTTP/1.1 200") {
+            sleep(Duration::from_millis(50)).await
         }
     })
     .await;
+    a.send(&ClientUp::Enter { who: "c:p1".into() }).await.unwrap();
+    until(&mut a, |m| matches!(m, ClientDown::Playing { who, name } if who == "c:p1" && name == "Héros de compte-1")).await;
+    until(&mut a, |m| matches!(m, ClientDown::Wait { why: Delay::Opening, .. })).await;
+    // Le personnage d'un autre compte ne se choisit pas.
+    a.send(&ClientUp::Enter { who: "c:p2".into() }).await.unwrap();
+    until(&mut a, |m| matches!(m, ClientDown::Refused { what, .. } if what == "enter")).await;
     s.stop().await;
     soon(async { while a.hear::<ClientDown>().await.is_some() {} }).await;
+
+    // Deuxième vie, arrêtée avant que le second serveur ait eu le temps de rappeler : il tient peut-être encore du monde.
+    let s = home.open().await;
+    let _z = Dial::service(s.services, None, Role::Zone, "z1", &z1).await.unwrap();
+    s.stop().await;
+    let awaited = std::fs::read_to_string(home.dir.join("data/zones.json")).unwrap();
+    assert_eq!(awaited, r#"[["z1",77],["z2",77]]"#, "deux redémarrages rapprochés n'oublient personne");
 
     let s = home.open().await;
     let mut a = Dial::player(s.players, None, home.passport(1)).await.unwrap();
     let ClientDown::Welcome { opened_ms, .. } = soon(a.hear()).await.unwrap() else { panic!() };
     assert_eq!(opened_ms, opened, "le calendrier du monde ne repart pas de zéro");
-    a.send(&ClientUp::Enter).await.unwrap();
+    books(&s, &key, vec![birth]).await;
+    sleep(Duration::from_millis(200)).await;
+    a.send(&ClientUp::Enter { who: "c:p1".into() }).await.unwrap();
     until(&mut a, |m| matches!(m, ClientDown::Wait { why: Delay::Waking, .. })).await;
-    let mut z = Dial::service(s.services, None, Role::Zone, "z1", &z1).await.unwrap();
-    z.send(&here(1, 77)).await.unwrap();
+    let back = async |id: u16, key| {
+        let mut z = Dial::service(s.services, None, Role::Zone, &format!("z{id}"), key).await.unwrap();
+        z.send(&here(id, 77)).await.unwrap();
+        z
+    };
+    let (_z, _y) = (back(1, &z1).await, back(2, &z2).await);
     until(&mut a, |m| matches!(m, ClientDown::Wait { why: Delay::Opening, .. })).await;
     s.stop().await;
 }
@@ -373,9 +548,9 @@ async fn apres_un_redemarrage_le_royaume_attend_les_serveurs_qu_il_connaissait()
 async fn les_commandes_de_l_equipe_demandent_un_jeton() {
     let home = Home::new(&[]);
     let s = home.open().await;
+    let post = |path: &str, token: &str, body: &str| format!("POST {path} HTTP/1.1\r\nAuthorization: Bearer {token}\r\nContent-Length: {}\r\n\r\n{body}", body.len());
     let mut a = Dial::player(s.players, None, home.passport(1)).await.unwrap();
     until(&mut a, |m| matches!(m, ClientDown::Welcome { .. })).await;
-    let post = |path: &str, token: &str, body: &str| format!("POST {path} HTTP/1.1\r\nAuthorization: Bearer {token}\r\nContent-Length: {}\r\n\r\n{body}", body.len());
     let body = r#"{"text":"Mise à jour dans dix minutes."}"#;
     assert!(http(s.admin, &post("/annonce", "0000", body)).await.starts_with("HTTP/1.1 401"));
     assert!(http(s.admin, "POST /annonce HTTP/1.1\r\nContent-Length: 2\r\n\r\n{}").await.starts_with("HTTP/1.1 401"));
@@ -383,13 +558,33 @@ async fn les_commandes_de_l_equipe_demandent_un_jeton() {
     assert!(http(s.admin, &post("/annonce", &token, body)).await.starts_with("HTTP/1.1 200"));
     let said = until(&mut a, |m| matches!(m, ClientDown::Notice { .. })).await;
     assert!(matches!(said, ClientDown::Notice { text, .. } if text == "Mise à jour dans dix minutes."));
-    assert!(http(s.admin, &post("/expulsion", &token, r#"{"who":"c:p1","hours":1}"#)).await.starts_with("HTTP/1.1 200"));
-    until(&mut a, |m| matches!(m, ClientDown::Closed { why: End::Expelled, .. })).await;
-    // La porte se ferme aussi à une personne jamais vue, et un redémarrage ne rouvre rien.
-    assert!(http(s.admin, &post("/expulsion", &token, r#"{"who":"c:p2","hours":1}"#)).await.starts_with("HTTP/1.1 200"));
     assert!(http(s.admin, &post("/vidage", &token, r#"{"zone":"z7","on":true}"#)).await.starts_with("HTTP/1.1 404"));
     let m = http(s.admin, "GET /mesures HTTP/1.1\r\n\r\n").await;
-    assert!(m.contains("aelyra_connections_opened_total 1") && m.contains("aelyra_handle_seconds_count") && !m.contains("c:p1"), "{m}");
+    for line in [
+        "aelyra_connections_opened_total 1",
+        "aelyra_answers 1",
+        "aelyra_awake 1",
+        "aelyra_ledger_up 0",
+        "aelyra_clients 1",
+        "aelyra_places 20000",
+        "aelyra_disk_refuses 0",
+    ] {
+        // Le nombre de places dépend des fichiers ouverts que la machine accorde à l'essai.
+        assert!(m.lines().any(|l| l == line || line.starts_with("aelyra_places") && l.starts_with("aelyra_places ")), "{line} manque dans {m}");
+    }
+    assert!(m.contains("aelyra_handle_seconds_count") && !m.contains("compte"), "{m}");
+
+    // Une expulsion agit tout de suite, mais l'équipe n'entend « fait » qu'une fois la décision sur le disque.
+    let out = post("/expulsion", &token, r#"{"who":"@compte-1","hours":1}"#);
+    let wall = home.dir.join("data/expulsions.json.new");
+    std::fs::create_dir(&wall).unwrap(); // un dossier à la place du fichier : le disque refuse, même à l'administrateur
+    let (answer, _) = tokio::join!(http(s.admin, &out), until(&mut a, |m| matches!(m, ClientDown::Closed { why: End::Expelled, .. })));
+    assert!(answer.starts_with("HTTP/1.1 503") && answer.contains("pas encore sur le disque"), "{answer}");
+    assert!(http(s.admin, "GET /sante HTTP/1.1\r\n\r\n").await.contains("le disque refuse"));
+    std::fs::remove_dir(&wall).unwrap();
+    assert!(http(s.admin, &out).await.starts_with("HTTP/1.1 200"));
+    // La porte se ferme aussi à une personne jamais vue, et un redémarrage ne rouvre rien.
+    assert!(http(s.admin, &post("/expulsion", &token, r#"{"who":"@compte-2","hours":1}"#)).await.starts_with("HTTP/1.1 200"));
     let mut s = s;
     for _ in 0..2 {
         for n in [1, 2] {
@@ -399,7 +594,7 @@ async fn les_commandes_de_l_equipe_demandent_un_jeton() {
         s.stop().await;
         s = home.open().await;
     }
-    assert!(http(s.admin, &post("/expulsion", &token, r#"{"who":"c:p2","hours":0}"#)).await.starts_with("HTTP/1.1 200"));
+    assert!(http(s.admin, &post("/expulsion", &token, r#"{"who":"@compte-2","hours":0}"#)).await.starts_with("HTTP/1.1 200"));
     let mut b = Dial::player(s.players, None, home.passport(2)).await.unwrap();
     until(&mut b, |m| matches!(m, ClientDown::Welcome { .. })).await;
     s.stop().await;
@@ -417,6 +612,13 @@ async fn un_reglage_dangereux_empeche_de_demarrer() {
     assert!(refused(|c| c.services.address = "[::]:0".parse().unwrap()).await.contains("sans chiffrement"));
     assert!(refused(|c| c.admin = "0.0.0.0:0".parse().unwrap()).await.contains("joignable de l’extérieur"));
     assert!(refused(|c| c.players.cert = Some("x.pem".into())).await.contains("vont ensemble"));
+    keys::write_secret(&home.dir.join("keys/admin.key"), &[7; 31]).unwrap();
+    assert!(refused(|_| ()).await.contains("au moins 32 octets"));
+    std::fs::remove_file(home.dir.join("keys/admin.key")).unwrap();
+    // Le même monde ne peut pas tourner deux fois, même sur d'autres ports.
+    let s = home.open().await;
+    assert!(refused(|_| ()).await.contains("un autre Royaume"));
+    s.stop().await;
     std::fs::write(home.dir.join("passports.pub"), "zz").unwrap();
     assert!(refused(|_| ()).await.contains("clé publique illisible"));
 }
