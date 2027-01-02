@@ -127,6 +127,11 @@ class Cadence:
                     over_50ms=sum(d>50. for d in samples))
 
 
+# Ce qui reste de la lumière sous l'averse. Un ciel couvert n'a presque plus de soleil direct, donc plus d'ombre
+# nette : la clarté vient de toute la voûte, et le visage du héros ne reste pas noir à contre-jour.
+COUVERT=dict(sun=.02,sky=.95,distance=.16)
+
+
 def mouiller(eau,pluie,dt):
     """Eau au sol, de 0 à 1 : trempé en sept secondes d'averse, sec deux minutes après la dernière goutte."""
     return min(1.,eau+dt/7.) if pluie>.35 else max(0.,eau-dt/120.)
@@ -361,7 +366,7 @@ class Ciel:
         if 'air_color' in self.base:
             values['air_color']=_mix(self.base['air_color'],(.04,.044,.049),wet)
         if wet>0.:
-            for key,scale in [('sun',.122),('sky',.512),('distance',.16)]:
+            for key,scale in COUVERT.items():
                 values[key]*=1.-wet*(1.-scale)
             values['fog']=_mix(values['fog'],.194,wet)
             for key,tone in [('sun_color',(.603,.676,.786)),('sky_color',(.59,.679,.80)),

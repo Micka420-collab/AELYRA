@@ -121,6 +121,20 @@ class Cycle(unittest.TestCase):
         self.assertAlmostEqual(c.report()['fog'],base['fog'])
         self.assertEqual(len(s.messages),4)
         self.assertFalse(c.report()['errors'])
+    def test_la_pluie_eteint_le_soleil_direct(self):
+        """Sous l'averse, plus d'ombre nette : la voûte éclaire au moins cinq fois plus que le soleil. Puis tout revient."""
+        c=Ciel(Session())
+        c._light(True)
+        sec=c.report()
+        c.wet=1.
+        c._light(True)
+        pluie=c.report()
+        self.assertLess(pluie['sun'],.03*sec['sun'])
+        self.assertGreater(pluie['sky'],5.*pluie['sun'])
+        self.assertLess(pluie['sky'],sec['sky'])
+        c.wet=0.
+        c._light(True)
+        self.assertEqual([c.report()[k] for k in ('sun','sky')],[sec[k] for k in ('sun','sky')])
     def test_deux_appuis_rapides(self):
         t=Horloge()
         self.assertEqual(t.advance(),'Crépuscule')

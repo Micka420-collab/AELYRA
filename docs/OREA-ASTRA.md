@@ -116,6 +116,7 @@ Joué le 2 janvier dans l'éditeur, vue de 1518 × 699, à midi, même place (`a
 La pluie ne coûte rien de mesurable dans cette vue. Sous l'auvent, un plafond d'affichage à 75 peut cacher un coût. Le séchage décrit plus bas a été réécrit après cet essai : sa formule passe dans un compilateur HLSL (`glslangValidator -D`), son image reste à voir.
 
 - **Ce qui tombe et ce qui reste.** `Ciel.wet` est la pluie, qui s'arrête en deux secondes. `Ciel.mouille` est l'eau au sol : trempé en sept secondes, sec en deux minutes. Les matériaux reçoivent deux paramètres, de 0,19 à 1 : `Averse` pour les ronds de gouttes, `Mouille` pour le film brillant. Avec un seul, des ronds apparaîtraient deux minutes sans pluie.
+- **La lumière.** Sous l'averse, le soleil direct tombe à 2 % et la voûte garde 95 % de sa clarté (`COUVERT`) : plus d'ombres nettes ni de héros noir à contre-jour. Réglé après l'essai de 4 h 13, pas encore revu.
 - **Quels matériaux.** Tout acteur dont l'étiquette commence par `Averse_Sol`, et dans chacun tout matériau qui porte l'un des deux paramètres. Les pavés actuels les lisent après un nouveau passage de `maree.py`.
 - **Les filets.** Un à deux pixels de large, au plus, quelle que soit la distance : plus loin, ils pâlissent au lieu de grossir. 1 000 filets proches et 1 000 nappes de quatorze, autour de la caméra. Ceux de la carte (`Averse_Pluie`) s'effacent tant que ceux-ci marchent, et reviennent s'ils manquent.
 - **Les toits.** `construire()` prend une vue de dessus, à plat, qui donne la première surface sous le ciel tous les 12,5 cm, et la range dans la texture `T_Astra_Abri`. Des tracés ne suffisaient pas : la plupart des façades et des auvents du quai n'ont pas de collision. Une centaine de tracés contrôle la vue là où le décor en a une ; une vue fausse ou presque vide arrête la construction. La pluie s'arrête sur cette surface et les éclaboussures en partent, sauf au bord d'un objet, où elles flotteraient. Le matériau des pavés lit le même relevé : sous un auvent, aucun rond ne tombe et le sol garde quatre fois moins d'eau. Les arbres (`ARBRES`) n'y sont pas : la pluie traverse leur feuillage et mouille le pavé. Ordre à suivre : `astra_ambiance.construire()`, puis `maree.palette()`. À relancer quand le décor change.
@@ -152,7 +153,7 @@ $env:PYTHONPATH = (Resolve-Path tools/orea_01/runtime).Path
 python -B -m unittest discover -s tools/orea_01/tests4
 ```
 
-508 essais, dont 5 sautés quand numpy, scipy, numba ou le moteur sonore du fil musique manquent. Les contacts de pieds sont éprouvés sur des foulées simulées à 20, 60 et 144 images par seconde : sur le plat, aucun pas manqué ni doublé, et moins de 50 ms de retard. En montant un escalier au pas, le retard peut atteindre environ 220 ms.
+509 essais, dont 5 sautés quand numpy, scipy, numba ou le moteur sonore du fil musique manquent. Les contacts de pieds sont éprouvés sur des foulées simulées à 20, 60 et 144 images par seconde : sur le plat, aucun pas manqué ni doublé, et moins de 50 ms de retard. En montant un escalier au pas, le retard peut atteindre environ 220 ms.
 
 ### Pièges rencontrés dans Unreal
 
