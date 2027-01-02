@@ -127,12 +127,27 @@ class Bot:
                 return True
         return False
 
+    def sip(self, low, fallen, foes):
+        """Boit sa fiole au moment où elle sert, et son remède dès qu'il a quelque chose à soigner."""
+        f, u = self.f, self.u
+        if u.remedies and f.now >= u.remedy_ready:
+            f.potion(u.uid, u.remedy)
+        if u.potions < 1 or f.now < u.potion_ready:
+            return False
+        if u.flask == "sela_dose":
+            near = min(fallen, key=lambda x: (gap(u, x), x.uid), default=None)
+            return near is not None and f.potion(u.uid, None, near.uid)[0]
+        big = any(x.boss for x in foes) and min(gap(u, x) for x in foes) < 10
+        life = u.hp / u.hp_max
+        when = {"sap_balm": life < .65, "twin_draught": life < .5 or self.ratio(low) < .35, "spring_tide": big, "live_current": big, "shell_brew": life < .6}
+        return when.get(u.flask, life < .4) and f.potion(u.uid)[0]
+
     def support(self, friends, fallen, foes):
         u = self.u
         low = min(friends, key=self.ratio)
+        if self.sip(low, fallen, foes):
+            return True
         if u.hp < .4 * u.hp_max:
-            if self.f.potion(u.uid)[0]:
-                return True
             if u.stats["voie"] == "kwang" and self.use("ab_voie_kwang_x"):
                 return True
             if self.cls == "axe" and (self.use("ab_axe_7") or self.use("ab_axe_3")):

@@ -139,8 +139,7 @@ std::vector<City::Gate> City::gates() const {
 
 std::vector<Solid> City::solids() const {
     std::vector<Solid> out;
-    Solid s;
-    for (auto& p : pieces) if (solid_of(p, s)) out.push_back(s);
+    for (auto& p : pieces) solids_of(p, out);
     for (auto& e : edges()) {
         const V2 a{e.a.x, e.a.y}, b{e.b.x, e.b.y};
         // Le long d'une rampe, une rambarde par tronçon de deux mètres suit la pente.

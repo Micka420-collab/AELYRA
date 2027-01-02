@@ -1,6 +1,8 @@
 // Lecture de la recette. Tout défaut de donnée est refusé ici, avant de générer quoi que ce soit.
 #include "world.h"
 
+#include <algorithm>
+
 namespace aelyra::world {
 namespace {
 
@@ -35,8 +37,9 @@ bool Recipe::load(const Json& bundle, std::string& error) {
     tide_low = r["tide"]["low_m"].num(-2.6);
     tide_high = r["tide"]["high_m"].num(1.2);
     if (!(tide_low < 0 && tide_high > 0)) { error = "tide : la marée basse est sous zéro, la haute au-dessus"; return false; }
-    if (!anatomy.load(r["anatomy"], error)) return false;
+    if (!anatomy.load(r["anatomy"], error) || !hull.load(r, error)) return false;
     const double half = size / 2;
+    if (!hull.empty() && (dmax(dabs(hull.lo.x), dabs(hull.hi.x)) > half - 60 || dmax(dabs(hull.lo.y), dabs(hull.hi.y)) > half - 60)) { error = "bust : la tête sort de la carte"; return false; }
     auto inside = [&](V2 p) { return dabs(p.x) < half - 40 && dabs(p.y) < half - 40; };
 
     for (auto& z : r["zones"].items) {
@@ -85,6 +88,8 @@ bool Recipe::load(const Json& bundle, std::string& error) {
         Pad pad;
         pad.p = q.p; pad.r = q.r;
         pad.z = p.find("z") ? p["z"].num() : -1e9;  // sans altitude : la moyenne du terrain
+        pad.blend = p["blend_m"].num(0);            // zéro : le talus s'étire selon le terrain
+        if (!(q.r >= 2 && q.r <= 200) || !(pad.blend >= 0 && pad.blend <= 120) || pad.z > 900) { error = "lieu aux dimensions hors bornes : " + q.id; return false; }
         places.push_back(q);
         place_pads.push_back(pad);
     }
@@ -105,12 +110,33 @@ bool Recipe::load(const Json& bundle, std::string& error) {
         return false;
     };
     for (auto& l : r["links"].items) {
-        Link k{l["from"].str(), l["to"].str(), l["main"].truthy(), l["migrates"].truthy(), l["width_m"].num(4)};
+        Link k;
+        k.from = l["from"].str(); k.to = l["to"].str(); k.main = l["main"].truthy();
+        k.id = l.find("id") ? l["id"].str() : "path_" + k.from + "_" + k.to; k.migrates = l["migrates"].truthy(); k.width = l["width_m"].num(4);
         if (!known(k.from) || !known(k.to) || k.from == k.to) { error = "chemin vers un lieu inconnu : " + k.from + " - " + k.to; return false; }
+        for (auto& o : links) if (o.id == k.id) { error = "chemin en double : " + k.id; return false; }
+        if (k.id.empty()) { error = "chemin sans nom : " + k.from + " - " + k.to; return false; }
         if (k.main && k.migrates) { error = "une grande route ne se ferme pas : " + k.from + " - " + k.to; return false; }
+        if (!(k.width >= 2 && k.width <= 16)) { error = "largeur de chemin hors bornes : " + k.from + " - " + k.to; return false; }
+        k.stone = l["stone"].truthy();
+        for (auto& v : l["via"].items) {
+            // Un point, avec ou sans altitude, ou une portion du bord de la carapace : ["rim", de, à, distance au bord, altitude au-dessus du bord].
+            const size_t n = v.items.size();
+            if ((n == 4 || n == 5) && v.items[0].str() == "rim" && !hull.rim.empty()) {
+                const double s0 = v.items[1].num(-1), s1 = v.items[2].num(-1), d = v.items[3].num(1e9), lift = n == 5 ? v.items[4].num(1e9) : 0;
+                if (!(s0 >= 0 && s1 >= 0 && s0 <= hull.rim.length() && s1 <= hull.rim.length() && dabs(d) <= 400 && dabs(lift) <= 100)) { error = "tracé hors du rebord : " + k.from + " - " + k.to; return false; }
+                const int steps = std::max(1, int(dabs(s1 - s0) / 24 + 0.5));
+                for (int i = 0; i <= (s0 == s1 ? 0 : steps); ++i) { const double s = mix(s0, s1, double(i) / steps); const V2 q = hull.rim.at(s, d); k.via.push_back({q.x, q.y, n == 5 ? hull.rim.level(s) + lift : -1e9}); }
+            } else if (n == 2 || n == 3) {
+                const V2 q = point(v);
+                k.via.push_back({q.x, q.y, n == 3 ? v.items[2].num(1e9) : -1e9});
+                if (k.via.back().z > 900) { error = "altitude de tracé hors bornes : " + k.from + " - " + k.to; return false; }
+            } else { error = "tracé illisible : " + k.from + " - " + k.to; return false; }
+            if (!inside({k.via.back().x, k.via.back().y})) { error = "tracé hors de la carte : " + k.from + " - " + k.to; return false; }
+        }
         links.push_back(k);
     }
-    return load_content(bundle, error);
+    return load_content(bundle, error) && upper.load(bundle["upper_city"], *this, error);
 }
 
 int Recipe::species_index(const std::string& sid) const {
