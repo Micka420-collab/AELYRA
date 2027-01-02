@@ -224,7 +224,7 @@ Deux détails pour qui joue sous une parole : les remèdes et les gardes de la c
 | Ouvrir la vitrine | `open` et `status`, et au moins un objet `approved` |
 | Une règle qui protège les joueurs | `RULES_THAT_PROTECT` dans `catalog.py` : elle se voit à la relecture |
 
-**Quand un donjon ou une classe change, ses mesures ne valent plus.** Un témoin le dit en dix secondes, et la CI l'affiche sans bloquer personne :
+**Quand un donjon ou une classe change, ses mesures ne valent plus.** C'est déjà prévu : les prochains lots de combat donnent une règle à chaque salle et allongent les salles sans boss. « Tous debout » et « Parole d'honneur » deviendront sans doute plus dures. On remesurera une seule fois, quand ces lots seront dans `main`. Un témoin le dit en dix secondes, et la CI l'affiche sans bloquer personne :
 
 ```
 python -m tools.diamonds.measure --temoins
