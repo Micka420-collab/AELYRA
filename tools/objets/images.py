@@ -103,10 +103,18 @@ def main(argv=None):
     k, n = map(int, a.part.split("/"))
     d = Path(a.sortie)
     if a.quoi == "modeles":
+        refus = []
         for i in ids[k::n]:
-            if not (a.manquants and (d / i / f"{i}.json").exists()):
+            if a.manquants and (d / i / f"{i}.json").exists():
+                continue
+            try:
                 print(modele(i, d, a.cote or None, a.fils), flush=True)
-        return 0
+            except (RuntimeError, ValueError) as e:       # un objet refusé n'arrête pas les suivants
+                refus.append(f"{i} : {str(e).removeprefix(f'{i} : ')}")
+                print("REFUSÉ", refus[-1], flush=True)
+        if refus:
+            print(f"{len(refus)} modèle(s) refusé(s), rien n'est écrit pour eux :", *refus, sep="\n", flush=True)
+        return 1 if refus else 0
     (d / "bruts").mkdir(parents=True, exist_ok=True)
     from .atelier import icone as I
     for i in ids[k::n]:

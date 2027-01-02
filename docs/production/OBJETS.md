@@ -1,6 +1,6 @@
 # Objets des joueurs : potions, plats, matières, outils et armes
 
-État : **en développement**. 161 objets sont dessinés et 160 ont leur icône. Cinq modèles sont finis et livrés : les armes des cinq héros. **Rien n'a encore été vu dans Unreal**, et toutes les images de cette page sont des rendus Blender. 68 objets sur 161 ont un défaut connu, dont la liste est [plus bas](#défauts-connus). L'outil et son mode d'emploi sont dans [tools/objets](../../tools/objets/README.md).
+État : **en développement**. 161 objets sont dessinés et 160 ont leur icône. Cinq modèles sont finis et livrés : les armes des cinq héros. **Rien n'a encore été vu dans Unreal**, et toutes les images de cette page sont des rendus Blender. 95 objets sur 161 ont un défaut connu, dont la liste est [plus bas](#défauts-connus). L'outil et son mode d'emploi sont dans [tools/objets](../../tools/objets/README.md).
 
 ![Les armes des cinq héros : en haut l'icône, en bas le modèle livré vu de près. Rendu Blender, pas une capture du jeu.](images/armes-des-cinq-heros.jpg)
 
@@ -106,7 +106,8 @@ Les autres familles n'ont pas encore leur fiche. Elles sont à écrire avant la 
 | Maillages sains, budget, taille réelle, prise à l'origine et qui tient dans une main | `test_modeles.py` |
 | Aucun morceau en l'air | `test_modeles.py`, avec la liste de ceux qui restent à recoller |
 | Ce qui pend ou tourne ne traverse pas l'objet : chaque point suit son arc, et la fiche du modèle dit où s'arrêter | `test_modeles.py`, avec la liste des anneaux à reprendre |
-| Le modèle léger garde la forme de la sculpture, pièce par pièce | `controle.py`, à chaque fabrication : sinon rien n'est écrit |
+| Le modèle léger garde la forme de la sculpture, pièce par pièce | `controle.py`, à chaque fabrication : sinon rien n'est écrit. `test_modeles.py` refait la mesure sur les 161 objets, avec la liste de ceux à reprendre |
+| Les nombres de défauts écrits sur cette page | `test_modeles.py` les compare aux listes |
 | Le fichier FBX relu rend les mêmes points, normales et matières | `export.py`, à chaque fabrication |
 | La couture du moteur et celle de l'atelier | `test_couture.py` |
 
@@ -116,10 +117,10 @@ Les autres familles n'ont pas encore leur fiche. Elles sont à écrire avant la 
 |---|---:|---|
 | Un morceau ne touche rien | 44 | `A_RECOLLER` dans `test_modeles.py` |
 | Un anneau entre dans l'objet en tournant | 11 | `TOURNE_A_TRAVERS` dans `test_modeles.py` |
-| Dessin à reprendre après relecture des détails : gardes trop semblables, emblèmes en escalier, objets trop simples | 27 | fil de la relecture |
-| Modèle léger qui s'écarte de la sculpture, ou bord abîmé | 8 | `amber_mash`, `ash_salt`, `beacon_wick`, `caravan_hide_tuft`, `lichen_bale`, `first_dead_beacon`, `first_halmyre_gate`, `keel_coat` |
+| Dessin à reprendre après relecture des détails : gardes trop semblables, emblèmes en escalier, objets trop simples | 27 | `DESSIN_A_REPRENDRE` dans `test_modeles.py`, d'après la relecture des détails : aucun essai ne sait le voir |
+| Modèle léger trop loin de la sculpture, ou à moins de 5 % de la limite : la fabrication le refuse, ou l'accepte de justesse | 56 | `MODELE_A_REPRENDRE` dans `test_modeles.py` |
 
-Certains objets sont dans plusieurs lignes : cela fait 68 objets différents. À part, les 37 autres armes sont à refabriquer au niveau de celles des héros ; aucune n'est livrée.
+Certains objets sont dans plusieurs lignes : cela fait 95 objets différents. À part, les 37 autres armes sont à refabriquer au niveau de celles des héros ; aucune n'est livrée.
 
 ## Limites connues
 

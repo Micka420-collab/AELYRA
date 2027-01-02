@@ -286,10 +286,19 @@ def main_levee(graine=0, k=1.0):
     return lambda a: 1 + k * (0.012 * np.sin(a * 2 + 0.7 + graine) + 0.008 * np.sin(a * 3 + 2.0 + 1.7 * graine))
 
 
+def verre_tourne(v, creux, **forme):
+    """Le verre tourné. Sur la sculpture, `interieur` marque la paroi du dedans, que le modèle de jeu ne garde pas."""
+    m = F.tour(v, **forme)
+    if F.fin():
+        u = F.longueur(v[0])
+        m.att["interieur"] = (m.att["s"] > u[len(u) - len(creux) - 1] / u[-1] + 1e-6) * 1.0
+    return m
+
+
 def fiole(o, ext, epais, plein, liquide, verre=None, graine=0, section=None, melange=None, nom="", fond=1.6, bulle=True):
     """Flacon tourné et son liquide. `liquide` et `verre` complètent les réglages des matières. Renvoie la paroi."""
     sec = section or main_levee(graine)
-    v, l, _ = verre_et_liquide(ext, epais, plein, fond)
+    v, l, creux = verre_et_liquide(ext, epais, plein, fond)
     if not F.fin():
         with F.niveau("sculpture", F._etat["taille"]):
             p, c = F.profil(ext)
@@ -298,7 +307,7 @@ def fiole(o, ext, epais, plein, liquide, verre=None, graine=0, section=None, mel
         v = (np.concatenate([p, [[max(0.0, p[-1, 0] - epais), p[-1, 1] - 0.02]]]), np.concatenate([c, [True]]))
     mv = dict(teinte=VERRE_CLAIR, graine=graine + 1, onde=1.4, sale=0.7)
     mv.update(verre or {})
-    o.ajoute("verre" + nom, F.tour(v, section=sec, melange=melange), ("verre" + nom + str(graine), M.verre, mv), clair=True, vif=60)
+    o.ajoute("verre" + nom, verre_tourne(v, creux, section=sec, melange=melange), ("verre" + nom + str(graine), M.verre, mv), clair=True, vif=60)
     z0 = min(p[1] for p in ext)
     ml = dict(absorbe=0.30, diffuse=0.05, trouble=0.7, graine=graine + 3, zmin=z0 + epais, zmax=plein, fond=0.4)
     ml.update(liquide)
@@ -337,6 +346,7 @@ def fiole_libre(o, dist, epais, plein, bas, haut, liquide, verre=None, graine=0,
     ferme = lambda p: np.maximum(dehors(p), -dedans(p))
     if F.fin():
         m = Q.volume(ferme, bas, haut, pas=pas, lissage=2)
+        m.att["interieur"] = (dist(m.v) < -0.5 * epais) * 1.0
     else:
         m = Q.volume(dehors, bas, haut, pas=0.22)
     mv = dict(teinte=VERRE_CLAIR, graine=graine + 1, onde=1.0, sale=0.7)

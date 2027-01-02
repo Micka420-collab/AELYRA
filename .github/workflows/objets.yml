@@ -2,9 +2,9 @@ name: Objets des joueurs
 on:
   push:
     branches: [main]
-    paths: ['tools/objets/**', 'design/objets/**', 'design/data/items.json', '.github/workflows/objets.yml']
+    paths: ['tools/objets/**', 'design/objets/**', 'design/data/items.json', 'docs/production/OBJETS.md', '.github/workflows/objets.yml']
   pull_request:
-    paths: ['tools/objets/**', 'design/objets/**', 'design/data/items.json', '.github/workflows/objets.yml']
+    paths: ['tools/objets/**', 'design/objets/**', 'design/data/items.json', 'docs/production/OBJETS.md', '.github/workflows/objets.yml']
 permissions:
   contents: read
 concurrency:

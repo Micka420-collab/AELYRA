@@ -5,6 +5,8 @@ la version du jeu cherche la sculpture la plus proche, et chaque point de la scu
 """
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 from . import formes as F
@@ -36,24 +38,63 @@ def points(m, n, graine=0):
     return a[k] + (b[k] - a[k]) * u[:, None] + (c[k] - a[k]) * v[:, None]
 
 
-def pieces_infideles(haut, bas, tolerance=0.012, n=1500):
-    """Pièces dont la version du jeu s'écarte de la sculpture. `tolerance` : part de la taille de l'objet.
+def _visible(m):
+    """Le maillage sans la paroi intérieure d'un verre (`interieur`) : le jeu n'en garde que le dehors, le liquide est une pièce à part."""
+    d = m.att.get("interieur")
+    if d is None:
+        return m
+    t = m.tri()
+    return F.Maillage(m.v, t=t[(np.asarray(d)[t] < 0.5).any(1)])
 
-    Renvoie [(nom, écart en trop, écart en manque, aire du jeu, aire de la sculpture)] : le premier écart mesure ce que le jeu
-    ajoute, le second ce qu'il oublie, tous deux en centimètres, au 98e centile pour ignorer un poil isolé."""
+
+def _au_triangle(p, a, b, c):
+    """Distance exacte d'un point à un triangle : à son plan quand le point tombe dedans, sinon au plus proche de ses trois côtés."""
+    def cote_(u, w):
+        d = w - u
+        t = np.clip(((p - u) * d).sum(-1) / np.maximum((d * d).sum(-1), 1e-18), 0, 1)
+        return ((p - u - d * t[..., None]) ** 2).sum(-1)
+    r = np.minimum(np.minimum(cote_(a, b), cote_(b, c)), cote_(c, a))
+    u, v, w = b - a, c - a, p - a
+    z = np.cross(u, v)
+    zz = np.maximum((z * z).sum(-1), 1e-18)
+    y, x = (np.cross(u, w) * z).sum(-1) / zz, (np.cross(w, v) * z).sum(-1) / zz
+    return np.sqrt(np.where((x >= 0) & (y >= 0) & (x + y <= 1), np.minimum(r, (w * z).sum(-1) ** 2 / zz), r))
+
+
+def _distance(x, maillages, k=24, n=6000):
+    """Distance de chaque point à la surface des maillages, calculée sur les `k` triangles les plus proches.
+
+    Chercher seulement le point tiré le plus proche ferait croire à un écart partout où la surface a de grandes facettes."""
     from scipy.spatial import cKDTree
+    s = np.concatenate([m.v[m.tri()] for m in maillages])
+    aire = np.linalg.norm(np.cross(s[:, 1] - s[:, 0], s[:, 2] - s[:, 0]), axis=1)
+    g = np.random.default_rng(0)
+    i = g.choice(len(s), n, p=aire / aire.sum()) if aire.sum() > 0 else np.zeros(1, int)
+    b = g.dirichlet((1, 1, 1), len(i))
+    q, qui = np.concatenate([s.mean(1), (s[i] * b[..., None]).sum(1)]), np.concatenate([np.arange(len(s)), i])
+    t = s[qui[cKDTree(q).query(x, min(k, len(q)))[1].reshape(len(x), -1)]]
+    return _au_triangle(x[:, None], t[..., 0, :], t[..., 1, :], t[..., 2, :]).min(1)
+
+
+def ecarts(haut, bas, tolerance=0.012, n=1500):
+    """De combien chaque pièce du jeu s'écarte de la sculpture : [(nom, écart en trop, écart en manque, limite)], en centimètres.
+
+    `tolerance` : part de la taille de l'objet. Le premier écart mesure ce que le jeu ajoute, le second ce qu'il oublie, tous deux
+    au 98e centile pour ignorer un poil isolé."""
     from .cuisson import attache
     taille = float(max(np.ptp(np.concatenate([p.m.v for p in haut.pieces]), axis=0)))
     r = []
     for p, sources in zip(bas.pieces, attache(haut, bas)):
         propre = [q for q in sources if q.nom == p.nom] or sources
-        h = np.concatenate([points(q.m, n) for q in sources] + [q.m.v[:: max(1, len(q.m.v) // 20000)] for q in sources])
-        x, y = points(p.m, n), np.concatenate([points(q.m, n) for q in propre])
-        trop = float(np.percentile(cKDTree(h).query(x)[0], 98))
-        manque = float(np.percentile(cKDTree(np.concatenate([points(p.m, 12000), p.m.v])).query(y)[0], 98))
-        if max(trop, manque) > min(tolerance * taille, ECART_MAX):
-            r.append((p.nom, round(trop, 2), round(manque, 2)))
+        x, y = points(p.m, n), np.concatenate([points(_visible(q.m), n) for q in propre])
+        trop, manque = (float(np.percentile(d, 98)) for d in (_distance(x, [q.m for q in sources]), _distance(y, [p.m])))
+        r.append((p.nom, trop, manque, min(tolerance * taille, ECART_MAX)))
     return r
+
+
+def pieces_infideles(haut, bas, tolerance=0.012, n=1500):
+    """Pièces dont la version du jeu s'écarte trop de la sculpture : [(nom, écart en trop, écart en manque)]."""
+    return [(nom, round(trop, 2), round(manque, 2)) for nom, trop, manque, limite in ecarts(haut, bas, tolerance, n) if max(trop, manque) > limite]
 
 
 def deplie(m):
@@ -173,6 +214,19 @@ def debattement(o, groupe, centre, axe, maxi=30.0, pas=1.0):
             libre, avant = libre + pas, y
         r.append(sens * libre)
     return tuple(r)
+
+
+def refus(id, genre=""):
+    """Ce que la fabrication répondrait à cet objet, sans rien cuire : (pire écart rapporté à sa limite, raison). Au-delà de 1, elle refuse."""
+    from ..recettes import RECETTES, fabrique
+    try:
+        haut = fabrique(id, "sculpture")
+        bas, _ = au_budget(id, RECETTES[id]["vue"].get("budget") or BUDGETS.get(genre))
+        e = [(max(trop, manque) / limite, nom, trop, manque) for nom, trop, manque, limite in ecarts(haut, bas, TOLERANCE)]
+    except ValueError as x:
+        return math.inf, str(x)
+    k, nom, trop, manque = max(e)
+    return k, f"{nom} : {trop:.2f} cm en trop, {manque:.2f} cm en manque"
 
 
 def bilan(id):

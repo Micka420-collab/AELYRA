@@ -1,5 +1,13 @@
-"""Tous les modèles du jeu, sans image : forme saine, budget, échelle, repères des armes, morceaux qui tiennent."""
+"""Tous les modèles du jeu, sans image : forme saine, budget, échelle, repères des armes, morceaux qui tiennent, sculpture suivie."""
+import contextlib
+import io
+import multiprocessing
+import os
+import tempfile
 import unittest
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -33,6 +41,26 @@ TOURNE_A_TRAVERS = set("""
 eight_centuries first_cut_bridge first_dead_beacon first_halmyre_gate first_low_sluices first_rusted_anchor
 first_thousand_names first_underways mountain_sleep rebirth_seal thirteenth_tide_pearl
 """.split())
+
+# Leur modèle léger s'écarte de la sculpture : `images.py modeles` refuse de les fabriquer, ou les accepte de justesse. Cette liste
+# ne doit que raccourcir.
+MODELE_A_REPRENDRE = set("""
+amber_berry amber_mash amber_sap ash_salt beacon_wick beat_deep beat_faint beat_great bell_bronze calm_lure
+caravan_hide_tuft cinder_core coral_staff current_grain dawn_blade extra_plate faultline_axe first_absent_house
+first_dead_beacon first_halmyre_gate forge_skewers glider_down glider_harness grilled_sardines gull_bow heart_orea
+hearth_feast hold_cord keel_axe keel_coat keel_plate last_glow lauze_roast lauze_turnip lichen_bale living_fiber
+memory_thread molt_plate mountain_sleep ninth_hand noon_wax ore_fragment quay_stew rust_crust song_lure stone_egg
+strata_axe struck_ink struck_sentence tight_ember twin_knot vigil_feast ward_frost ward_stone warm_broth wind_charm
+""".split())
+GUERI = 0.95            # part de la limite sous laquelle un objet quitte la liste ; plus près, deux versions de numpy trancheraient autrement
+
+# Un détail du dessin est à reprendre : silhouettes trop proches, emblèmes en escalier, objets trop simples. Aucun essai ne sait le voir.
+DESSIN_A_REPRENDRE = set("""
+amber_cider clean_water clock_biscuit current_grain drowned_bell echo_shard eleven_knot_cheese empty_plate extra_plate
+first_cut_bridge first_rusted_anchor furnace_glass keel_pie ore_fragment quay_stew registry_bell rib_flour
+sluice_onion storm_tea tide_crepes two_slices ward_echo ward_fire ward_frost ward_sap ward_stone ward_storm
+""".split())
+FICHE = Path(__file__).resolve().parents[3] / "docs/production/OBJETS.md"
 
 
 def coupe(o, z):
@@ -144,6 +172,60 @@ class Modeles(unittest.TestCase):
             else:
                 s.assertEqual(r, [])
         s.chaque(essai)
+
+
+class Fidelite(unittest.TestCase):
+    """Le modèle léger suit la sculpture : la même mesure que celle qui arrête la fabrication, sans la cuisson."""
+
+    def test_le_modele_leger_suit_la_sculpture(s):
+        """Refait chaque sculpture, réparties entre les cœurs : deux à trois minutes."""
+        images.charge()
+        donnees, ids = images._donnees(), sorted(RECETTES)
+        s.assertEqual(sorted(MODELE_A_REPRENDRE - set(ids)), [], "sans recette")
+        with ProcessPoolExecutor(os.cpu_count(), multiprocessing.get_context("spawn"), images.charge) as coeurs:
+            mesures = coeurs.map(K.refus, ids, [donnees[i]["category"] for i in ids])
+            for i, (part, raison) in zip(ids, mesures):
+                with s.subTest(i):
+                    if i in MODELE_A_REPRENDRE:
+                        s.assertGreater(part, GUERI, "guéri : à retirer de MODELE_A_REPRENDRE")
+                    else:
+                        s.assertLessEqual(part, 1, raison)
+
+    def test_la_mesure_voit_une_piece_deplacee_ou_oubliee(s):
+        images.charge()
+        haut, bas = fabrique("heal_draught", "sculpture"), fabrique("heal_draught", "L0", 1.0)
+        s.assertEqual(K.pieces_infideles(haut, bas, K.TOLERANCE), [])
+        verre = next(p for p in bas.pieces if p.nom == "verre")
+        verre.m.bouge(0.6, 0, 0)
+        s.assertEqual([nom for nom, *_ in K.pieces_infideles(haut, bas, K.TOLERANCE)], ["verre"])
+        verre.m.bouge(-0.6, 0, 0)
+        verre.m.taille((1, 1, 0.6))
+        s.assertEqual([nom for nom, *_ in K.pieces_infideles(haut, bas, K.TOLERANCE)], ["verre"])
+
+    def test_un_refus_n_arrete_pas_les_suivants(s):
+        """La fabrication passe à l'objet suivant, liste les refus à la fin et le dit par son code de sortie."""
+        def faux_modele(i, *_):
+            if i == "heal_draught":
+                raise RuntimeError(f"{i} : le modèle du jeu s'écarte de la sculpture")
+            return i
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(images, "modele", faux_modele), contextlib.redirect_stdout(io.StringIO()) as dit:
+            s.assertEqual(images.main(["modeles", "--ids", "heal_draught,sap_balm", "--sortie", d]), 1)
+            s.assertEqual(images.main(["modeles", "--ids", "sap_balm", "--sortie", d]), 0)
+        lignes = dit.getvalue().splitlines()
+        s.assertEqual(lignes[1:4], ["sap_balm", "1 modèle(s) refusé(s), rien n'est écrit pour eux :", "heal_draught : le modèle du jeu s'écarte de la sculpture"])
+
+
+class Fiche(unittest.TestCase):
+    def test_la_fiche_annonce_les_vrais_comptes(s):
+        """La fiche dit combien d'objets ont un défaut connu : ces nombres sont ceux des listes, et chaque objet existe."""
+        texte, recettes = FICHE.read_text("utf-8"), images.charge()
+        listes = dict(A_RECOLLER=A_RECOLLER, TOURNE_A_TRAVERS=TOURNE_A_TRAVERS, MODELE_A_REPRENDRE=MODELE_A_REPRENDRE, DESSIN_A_REPRENDRE=DESSIN_A_REPRENDRE)
+        for nom, liste in listes.items():
+            s.assertEqual(sorted(liste - set(recettes)), [], f"{nom} : sans recette")
+            s.assertRegex(texte, rf"\| {len(liste)} \| `{nom}`", nom)
+        tous = len(set().union(*listes.values()))
+        s.assertIn(f"{tous} objets sur {len(recettes)} ont un défaut connu", texte)
+        s.assertIn(f"cela fait {tous} objets différents", texte)
 
 
 if __name__ == "__main__":

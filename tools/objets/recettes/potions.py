@@ -15,7 +15,7 @@ from ..atelier import matieres as M
 from ..atelier import sculpte as Q
 from ..atelier import vivres as C
 from ..atelier.bruits import cretes, fbm, lisse
-from .communs import Paroi, TAU, anneau, bouchon, cerclage, coiffe_toile, cordelette, fiole, fiole_libre, main_levee, montant, pastille, verre_et_liquide
+from .communs import Paroi, TAU, anneau, bouchon, cerclage, coiffe_toile, cordelette, fiole, fiole_libre, main_levee, montant, pastille, verre_et_liquide, verre_tourne
 
 AMBRE = dict(teinte=(1.0, 0.50, 0.035), absorbe=0.30, diffuse=0.030, trouble=0.7, lueur=0.085, vif=(1.0, 0.40, 0.02), fond=0.4)
 SCEAU = ("sceau_seve", M.sceau, dict(graine=6))
@@ -201,14 +201,14 @@ def garde(o, liquide, marque, graine, verre=None, sceau=None, plein=6.5):
     """Flacon carré tenu par quatre montants de cuivre : le même pour les six, seul le contenu change."""
     ext = [(0, 0.55), (2.5, 0.50), (2.95, 0.62), (3.05, 1.1), (3.05, 5.9), (2.9, 6.6), (2.0, 7.35), (1.32, 7.8), (1.18, 8.4), (1.2, 8.8), (1.55, 9.0), (1.62, 9.3), (1.5, 9.55), (1.12, 9.6)]
     sec, mel = F.carre(5.5), lambda z: lisse(z, 7.7, 6.3)
-    v, l, _ = verre_et_liquide(ext, 0.27, plein, 1.5)
+    v, l, creux = verre_et_liquide(ext, 0.27, plein, 1.5)
     if not F.fin():
         with F.niveau("sculpture", F._etat["taille"]):
             pp, c = F.profil(ext)
         c = c.copy()
         c[-1] = True
         v = (np.concatenate([pp, [[0.9, 9.58]]]), np.concatenate([c, [True]]))
-    o.ajoute("verre", F.tour(v, section=sec, melange=mel), ("verre_garde", M.verre, {**dict(teinte=(0.945, 0.975, 0.965), graine=graine, onde=1.6, sale=0.8), **(verre or {})}), clair=True, vif=60)
+    o.ajoute("verre", verre_tourne(v, creux, section=sec, melange=mel), ("verre_garde", M.verre, {**dict(teinte=(0.945, 0.975, 0.965), graine=graine, onde=1.6, sale=0.8), **(verre or {})}), clair=True, vif=60)
     o.ajoute("liquide", F.tour(l, section=sec, melange=mel), ("liquide_garde", M.liquide, {**dict(absorbe=0.25, diffuse=0.06, trouble=0.7, graine=graine, zmin=0.8, zmax=plein, fond=0.3), **liquide}), clair=True, flotte=True, vif=60)
 
     def coin(z, dehors):
@@ -561,13 +561,13 @@ def sela_dose(o):
         ext = [(0, 0.95), (0.9, 0.90), (1.5, 1.35), (1.78, 2.4), (1.62, 3.5), (1.05, 4.45), (0.66, 5.0), (0.58, 5.5), (0.80, 5.68), (0.86, 5.88), (0.78, 6.05), (0.56, 6.08)]
         sec = main_levee(80 + k)
         plein = 3.75 if k != 2 else 1.22
-        v, l, _ = verre_et_liquide(ext, 0.15, plein, 1.4)
+        v, l, creux = verre_et_liquide(ext, 0.15, plein, 1.4)
         if not F.fin():
             with F.niveau("sculpture", F._etat["taille"]):
                 pp, c = F.profil(ext)
             c = c.copy(); c[-1] = True
             v = (np.concatenate([pp, [[0.45, 6.06]]]), np.concatenate([c, [True]]))
-        o.ajoute(f"verre{k}", F.tour(v, section=sec).bouge(x, y, 0), ("verre_sela", M.verre, dict(graine=80, onde=0.8, sale=0.4)), clair=True, vif=60)
+        o.ajoute(f"verre{k}", verre_tourne(v, creux, section=sec).bouge(x, y, 0), ("verre_sela", M.verre, dict(graine=80, onde=0.8, sale=0.4)), clair=True, vif=60)
         if k != 2:
             o.ajoute(f"liquide{k}", F.tour(l, section=sec).bouge(x, y, 0), ("dose", M.liquide, dict(teinte=(1.0, 0.44, 0.16), absorbe=0.42, diffuse=0.09, trouble=0.8, graine=81, zmin=1, zmax=3.7, fond=0.3, vif=(1.0, 0.40, 0.09), lueur=0.38, taille=0.9)), clair=True, flotte=True, vif=60)
         col_libre(o, (x, y, 6.02), np.array([0, 0, 1.0]), 0.62, nom=str(k), graine=k, haut=0.95, enfonce=0.28)
@@ -622,10 +622,10 @@ def mute_water(o):
 def lamp_drops(o):
     """Gouttes-lampes : peu commun. Une ampoule qu'on porte à la main, trois points de lumière s'y balancent."""
     ext = [(0, 0.0), (0.35, 0.05), (1.5, 0.45), (2.9, 1.7), (3.55, 3.4), (3.3, 5.1), (2.3, 6.5), (1.55, 7.1), (1.45, 7.7), (1.4, 7.75)]
-    v, l, _ = verre_et_liquide(ext, 0.17, 1e9, 1.2)
+    v, l, creux = verre_et_liquide(ext, 0.17, 1e9, 1.2)
     if not F.fin():
         v = ext
-    o.ajoute("verre", F.tour(v, section=main_levee(100, 0.7)), ("verre_lampe", M.verre, dict(teinte=(0.97, 0.985, 0.96), graine=100, onde=0.9, sale=0.45)), clair=True, vif=60)
+    o.ajoute("verre", verre_tourne(v, creux, section=main_levee(100, 0.7)), ("verre_lampe", M.verre, dict(teinte=(0.97, 0.985, 0.96), graine=100, onde=0.9, sale=0.45)), clair=True, vif=60)
     p = Paroi(ext, main_levee(100, 0.7))
     for k, (x, y, z, r) in enumerate(((0.5, -1.15, 3.1, 0.52), (-0.3, 0.95, 4.0, 0.44), (0.55, 0.25, 2.1, 0.60))):
         c = F.courbe([(0.12 * x, 0.12 * y, 7.4), (0.5 * x, 0.5 * y, 5.8), (x, y, z + r)], 40)
