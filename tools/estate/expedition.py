@@ -22,6 +22,7 @@ class Run:
         self.index = 0                     # prochaine rencontre
         self.checkpoint = 0
         self.fight, self.uids = None, {}
+        self.fighters = frozenset()        # personnes présentes au début du dernier combat
         self.belts, self.dosed = {}, False  # personnage -> fiole et remède sortis du sac pour ce combat ; dose du donjon déjà bue
         self.paid = frozenset()            # personnes qui touchent le butin de cette expédition
         self.over = None                   # « cleared », « left » ou « lost »
@@ -215,6 +216,7 @@ class Expeditions:
         self.w.touch(run)
         run.began = self.w.now
         run.begun += 1
+        run.fighters = run.present
         run.belts = self.belt.pack(self.holder(run), sorted(run.present), run.dosed)
         if outside:
             run.fight, run.uids = self.w.serial("f"), {}
@@ -250,16 +252,19 @@ class Expeditions:
         Pour un combat joué dehors, le serveur de zone donne l'identifiant reçu de `begin`, l'issue et la durée.
         L'identifiant ne sert qu'une fois : un message en double ou en retard est refusé. `drunk` : ce que chacun a bu de sa
         ceinture, {personnage: [objets]}. Obligatoire dès que quelqu'un portait quelque chose, même vide.
-        `tally` : {personnage: [chutes, fioles bues]} pour chaque personne du combat, Infusion comprise. Facultatif ; sans lui,
-        l'expédition ne sait plus dire que personne n'est tombé ou n'a bu."""
+        `tally` : {personnage: [chutes, fioles bues]} pour chaque personne encore là, Infusion comprise. Facultatif ; sans lui,
+        l'expédition ne sait plus dire que personne n'est tombé ou n'a bu.
+        Qui est parti pendant le combat peut y figurer : ses chutes comptent, et sa ceinture a déjà été réglée à son départ."""
         run = self.runs[rid]
         need(run.fight is not None, "Aucun combat en cours")
         if type(run.fight) is str:
             need(fight == run.fight and type(won) is bool and type(seconds) in (int, float) and 0 <= seconds < 86400, "Issue invalide")
             need(drunk is not None or not run.belts, "Il manque ce qui a été bu")
             drunk = {} if drunk is None else drunk
-            need(tally is None or type(tally) is dict and set(tally) == run.present and all(type(row) in (list, tuple) and len(row) == 2 and all(type(n) is int and 0 <= n < 10000 for n in row) for row in tally.values()), "Issue invalide")
-            need(type(drunk) is dict and all(type(items) in (list, tuple) and p in run.belts and set(items) <= set(run.belts[p].values()) for p, items in drunk.items()), "Issue invalide")
+            need(tally is None or type(tally) is dict and run.present <= set(tally) <= run.fighters and all(type(row) in (list, tuple) and len(row) == 2 and all(type(n) is int and 0 <= n < 10000 for n in row) for row in tally.values()), "Issue invalide")
+            need(type(drunk) is dict and all(type(items) in (list, tuple) for items in drunk.values()), "Issue invalide")
+            drunk = {p: items for p, items in drunk.items() if p not in run.fighters - run.present}
+            need(all(p in run.belts and set(items) <= set(run.belts[p].values()) for p, items in drunk.items()), "Issue invalide")
             need(tally is None or all(tally[p][1] >= len(items) for p, items in drunk.items() if p in tally), "Issue invalide")
         else:
             need(fight is won is seconds is drunk is tally is None and run.fight.outcome() is not None, "Le combat n’est pas fini")

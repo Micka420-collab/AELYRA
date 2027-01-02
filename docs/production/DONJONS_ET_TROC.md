@@ -131,12 +131,12 @@ La première équipe d'un serveur à finir un donjon grave ses noms sur la stèl
 
 - Seul ce qui se vend se troque. Les animaux passent par le marché.
 - Chaque personne paie 3 % de la valeur de référence de ce qu'elle reçoit. L'écran montre ces frais avant l'accord.
-- Un seul côté met de l'or. Cet or suit les règles du marché : ce qui dépasse la valeur habituelle arrive le lendemain et compte dans la même limite entre deux personnes.
+- Un seul côté met de l'or. Cet or suit les règles du marché : au-dessus de la valeur habituelle, toute la somme arrive le lendemain, et ce qui dépasse compte dans la même limite entre deux personnes. L'écran montre cette somme avant l'accord.
 - Donner sans rien demander reste permis.
 
 ## Une économie qui suit les gens
 
-**Le cours** (`Market.course`). Le prix médian vraiment payé en trente jours, et sa tendance sur sept. Il faut cinq paires de personnes différentes et trois vendeurs, sinon le tableau ne dit rien.
+**Le cours** (`Market.course`). Le prix médian vraiment payé en trente jours, et sa tendance sur sept. Il faut cinq paires de personnes différentes et trois vendeurs, sinon le tableau ne dit rien. Un troc qui mêle or et objet du même côté ne compte pas : son or n'est qu'une partie du prix.
 
 **Le port.** Plus on lui achète une chose, plus il la vend cher, 25 % de plus au maximum. Plus on lui en apporte, moins il la paie, 30 % de moins au maximum. Il oublie en une semaine. Une personne seule n'y change presque rien : c'est la foule qui décide.
 
