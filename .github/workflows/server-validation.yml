@@ -57,6 +57,8 @@ jobs:
           python-version: '3.12'
       - name: Un seul contrat pour Rust, C++ et Python
         run: python -m server.contract --check
+      - name: La liste des pages, des demandes et des faits est à jour
+        run: python -m server.calls --check
       - name: Le grand livre, les personnages, et le paquet à livrer
         run: printf 'tests.server.test_%s\n' books frontier roster seen link parcel | xargs -P 4 -n 1 python -m unittest
       - name: Toutes les demandes et toutes les pages, au hasard

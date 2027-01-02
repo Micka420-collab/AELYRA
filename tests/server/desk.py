@@ -1,7 +1,7 @@
 """Joue le Royaume devant le grand livre : heure, présences, demandes et faits. Chaque message passe par le contrat, comme en vrai."""
 from tools.estate.world import Rules
 
-from server.ledger.books import COMMANDS, HOUR, Books
+from server.ledger.books import COMMANDS, CRIES, HOUR, NEWS, Books
 from server.wire import Contract
 
 CONTRACT, RULES = Contract(), Rules.load()
@@ -23,6 +23,7 @@ class Desk:
         self.b.hear(*CONTRACT.decode("ledger_down", CONTRACT.encode("ledger_down", name, m)))
         out = [CONTRACT.decode("ledger_up", raw) for raw in self.b.drain()]
         self.seen += out
+        assert all(m["kind"] in (NEWS if name == "tell" else CRIES) for name, m in out if name in ("tell", "cry")), "genre de nouvelle absent de server/APPELS.md"
         return out
 
     def hello(self):

@@ -54,6 +54,11 @@ NAMED = {"guild.create": 0, "animal.name": 1, "home.name": 1}      # commande ->
 ORDERS = {"first.annul": ("sss", lambda b, dungeon, run, why: b.x.firsts.annul(dungeon, run, why)), "hero.rename": ("wx", lambda b, who, text: b.roster.rename(who, text)),
           "vow.annul": ("ss", lambda b, feat, why: b.desk.vows.annul(feat, why)), "vow.restore": ("ss", lambda b, feat, why: b.desk.vows.restore(feat, why))}
 FACTS = {}                                         # genre -> (lettres, méthode, clé d'une vie ou None)
+# Ce que l'on dit à une personne dès que cela change, puis ce que tout le monde entend (`cry`). Les essais refusent un genre absent d'ici.
+NEWS = {"hero": "ce que les autres voient d'elle a changé", "level": "elle monte de niveau", "outfit": "une tenue ou un titre vient de s'ouvrir",
+        "barter": "sa table de troc a changé, ou s'est fermée", "swap": "une de ses annonces de troc a trouvé preneur, ou a expiré", "sold": "une de ses ventes est partie",
+        "order": "une commande lui est adressée, ou la sienne avance", "flare": "sa fusée a changé ; vide quand elle est éteinte", "welcome": "sa réponse à une fusée est acceptée"}
+CRIES = {"sky": "une fusée s'allume ou s'éteint", "first": "un donjon vient d'être fini pour la première fois", "engraved": "un nom de plus sur une stèle d'artisan"}
 
 
 def fact(form, once=None):
@@ -1055,4 +1060,4 @@ class Books:
         return bad
 
 
-__all__ = ["Books", "COMMANDS", "FACTS"]
+__all__ = ["Books", "COMMANDS", "CRIES", "FACTS", "NEWS"]

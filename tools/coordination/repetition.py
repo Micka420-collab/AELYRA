@@ -79,7 +79,8 @@ def vrai(condition, cas: dict, racine: Path) -> bool:
     for bout in re.sub(r"^\$\{\{|\}\}$", "", str(condition).strip()).split("&&"):
         if (bout := bout.strip()) in ("", "always()", "success()", "True", "github.event_name == 'pull_request'"):
             continue
-        if bout in ("failure()", "cancelled()", "False", "github.event_name == 'push'"):
+        # La dernière garde ce qui ne se rejoue jamais ici : une étape qui installe quelque chose pour de bon sur la machine.
+        if bout in ("failure()", "cancelled()", "False", "github.event_name == 'push'", "runner.environment == 'github-hosted'"):
             return False
         if m := re.fullmatch(r"matrix\.([\w-]+) *(==|!=) *'([^']*)'", bout):
             if (str(cas.get(m[1], "")) == m[3]) != (m[2] == "=="):

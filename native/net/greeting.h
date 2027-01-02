@@ -54,4 +54,10 @@ private:
     template <class M> void on(State, const M&, std::string&) {}
 };
 
+// Ce qu'un joueur montre au serveur de zone avec son ticket. Le numéro du ticket voyage en clair : sans cette preuve qu'il en tient aussi
+// la clé, qui l'a vu passer entrerait à la place d'un autre. `nonce` : 16 octets au hasard.
+inline Digest entry(const Digest& key, const std::array<uint8_t, 16>& ticket, const std::array<uint8_t, 16>& nonce) {
+    return hmac(key, {{"aelyra/1 partie.", 16}, view(ticket), view(nonce)});
+}
+
 }  // namespace aelyra::net
