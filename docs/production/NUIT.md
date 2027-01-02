@@ -128,7 +128,7 @@ Pour changer la dureté d'une nuit, il suffit de changer `night.json`, puis de r
 python -m unittest discover -s tests/night -t .   # le plus gros coup possible, l'annonce des attaques, chaque zone dangereuse a sa nuit
 python -m tools.night.traces                      # mêmes réponses en Python qu'en C++
 python -m tools.night.orea                        # des nuits entières sur la vraie carte : une demi-minute, plus la compilation
-python -m tools.night.orea --sanitize             # la même chose sous contrôle mémoire : deux minutes et quart
+python -m tools.night.orea --sanitize             # la même chose sous contrôle mémoire : quelques minutes
 python -m tools.night.orea mesure 4               # les combats et le serveur de cette page : une minute
 python -m tools.night.orea sentiers 12            # les sentiers : une minute et demie
 python -m tools.night.lab                         # le banc rapide, sans carte
