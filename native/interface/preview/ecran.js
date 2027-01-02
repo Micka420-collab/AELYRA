@@ -1,6 +1,6 @@
 // Construit un écran à partir de sa fiche JSON et applique les changements décidés par le C++.
 // C'est l'équivalent, pour le navigateur, de UAelyraEcran dans Unreal : aucune règle ni aucun texte ici.
-export const PROP = { Text: 0, Shown: 1, Style: 2, Image: 3, Value: 4, Enabled: 5, Place: 6, Size: 7 };
+export const PROP = { Text: 0, Shown: 1, Style: 2, Image: 3, Value: 4, Enabled: 5, Place: 6, Size: 7, Tint: 8 };
 export const ACT = { Up: 0, Down: 1, Left: 2, Right: 3, Accept: 4, Back: 5, PrevTab: 6, NextTab: 7, PageUp: 8, PageDown: 9, Alt1: 10, Alt2: 11, Alt3: 12, Home: 13, End: 14 };
 export const MOUSE = { Enter: 0, Leave: 1, Click: 2, WheelUp: 3, WheelDown: 4, Second: 5 };
 
@@ -41,7 +41,16 @@ export class Ecran {
     if (w.opacity !== undefined) e.style.opacity = w.opacity;
     if (w.shown === false) e.classList.add("absent");
     if (w.styles) this.style(e, Object.keys(w.styles)[0]);
+    if (w.enter || w.pulse) this.bouger(e, w);
     return e;
+  }
+  // Entrée et battement : les règles CSS repartent d'elles-mêmes quand le widget reparaît. Mêmes temps que pose() dans layout.cpp.
+  bouger(e, w) {
+    const { after = 0, ms = 0, x = 0, y = 0, scale = 1 } = w.enter || {}, p = w.slot?.pivot, joue = [];
+    if (ms) { joue.push(`entre ${ms}ms cubic-bezier(.215,.61,.355,1) ${after}ms backwards`); e.style.setProperty("--dx", pt(x)); e.style.setProperty("--dy", pt(y)); e.style.setProperty("--de", scale); }
+    if (w.pulse) { joue.push(`pouls ${w.pulse.ms}ms ease-in-out ${after + ms}ms infinite`); e.style.setProperty("--bas", w.pulse.low ?? 1); }
+    if (p) e.style.transformOrigin = `${50 - 100 * p[0]}% ${50 - 100 * p[1]}%`;   // grandit depuis son propre milieu
+    e.classList.add("bouge"); e.style.animation = joue.join(", ");
   }
   slot(e, s, parent) {
     const st = e.style;
@@ -117,6 +126,7 @@ export class Ecran {
       else if (prop === PROP.Style) this.style(e, a);
       else if (prop === PROP.Image) this.image(e, a, e.w.tint);
       else if (prop === PROP.Enabled) e.classList.toggle("inerte", !a);
+      else if (prop === PROP.Tint) e.style.background = a;
       else if (prop === PROP.Place) { e.style.left = pt(a); e.style.top = pt(b); }
       else if (prop === PROP.Size) { e.style.width = pt(a); e.style.height = pt(b); }
       else if (prop === PROP.Value) { if (e.w.type === "ProgressBar") e.firstChild.style.width = `${a * 100}%`; else { e.turn = a; this.turn(e); } }

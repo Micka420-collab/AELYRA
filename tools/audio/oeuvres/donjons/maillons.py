@@ -134,15 +134,17 @@ def casque_rouge() -> Cadre:
     cor.chante(33, 'D4:2 E4:1_ | A3:3_ | G3:1 B3:1_ D4:1_ | E4:3_ | A3:1 C4:1_ E4:1_ | G4:2 E4:1_ | D4:3_ | A3:.5> D4:2.5_ |', 0.68, phrase=0.12)
     cor.chante(41, 'B3:2 D4:1_ | E4:2 G4:1_ | D4:2 B3:1_ | C4:2 A3:1_ | E4:2 C4:1_ | D4:1 G4:1_ B4:1_ | E4:.5> A4:2.5_ | A4:.5> D5:2.5_ |', 0.74, phrase=0.12)
 
-    # -- Phase 2 : la chaîne se tend. Des croches qui poussent, des trombones qui grondent, la question à trois cors. ------------------
-    sp = m.voix('violoncelles, au pas', 'violoncelles_spic', 'phase2', 'marche', effectif=2, placement=0.006)
+    # -- Phase 2 : la chaîne se tend. De vrais archets qui poussent, un tambour sur cadre, et la question à trois cors. Les trombones
+    # attendent la fin : dans le grave, ils brouillaient tout. ------------------------------------------------------------------------
+    sp = m.voix('violoncelles, au pas', 'violoncelles', 'phase2', 'marche', effectif=2, placement=0.006)
     al = m.voix('altos, au pas', 'altos_trem', 'phase2', 'lueur', effectif=2)
-    tb = m.voix('trombones', 'trombone', 'phase2', 'nappe', effectif=2, envoi=1)
+    tb = m.voix('trombones', 'trombone', 'phase3', 'nappe', effectif=2, envoi=1)
+    tc = m.voix('cors, la chaîne', 'cor', 'phase2', 'nappe', effectif=3, justesse=6, envoi=2)
     ti = m.voix('timbales', 'timbales', 'phase2', 'marche', envoi=1)
     ro = m.voix('timbales, roulement', 'timbales_roulement', 'phase2', 'frappe', envoi=2)
-    cc = m.voix('caisse de ronde', 'caisse_claire', 'phase2', 'marche', envoi=2, egal=(('bas', 5200, 0.7, 0), ('cloche', 220, 0.8, 1.5)))
+    cc = m.voix('caisse de ronde', 'cadre_clair', 'phase2', 'marche', envoi=3, place=(-2.0, 7.0), placement=0.006)
     for k in marche:
-        m.ostinato(sp, 'X.xxx.' if k % 2 else 'X.xxxx', '0 1 2 0 2 1', 0.60, centre=45, tenue=0.95, mesures=(k, k))
+        m.ostinato(sp, 'X.xxx.' if k % 2 else 'X.xxxx', '0 1 2 0 2 1', 0.60, centre=50, tenue=1.0, mesures=(k, k))
         m.tambour(cc, 'x.....xx..x.' if k % 2 else 'x..x..xxx.xx', 0.42, note='C4', mesures=(k, k), duree=0.4)
         accordee = m._accord_a((k - 1) * 3)
         g = basse(accordee, 43)
@@ -152,7 +154,8 @@ def casque_rouge() -> Cadre:
     m.nappe(al, 0.50, voix=2, centre=66, forme=ENFLE)
     for t, d, sym in m.grille:
         if sym != '-':
-            tb.accords(t / 3 + 1, f'{sym}:{d}', 0.72 if t < 96 else 0.80, voix=3, centre=50, forme=ENFLE if int(t / 3) % 4 == 3 else POSE, lie=False)
+            tc.accords(t / 3 + 1, f'{sym}:{d}', 0.72 if t < 96 else 0.80, voix=3, centre=57, forme=ENFLE if int(t / 3) % 4 == 3 else POSE, lie=False)
+            tb.accords(t / 3 + 1, f'{sym}:{d}', 0.72 if t < 96 else 0.80, voix=2, centre=50, forme=ENFLE if int(t / 3) % 4 == 3 else POSE, lie=False)
     cors = m.voix('trois cors', 'cor', 'phase2', 'reponse', effectif=3, justesse=6, envoi=1)
     cors.chante(1, ronde + reponse, 0.72, phrase=0.08)
     cors.chante(17, 'G4:3> | G4:1 B4:1_ D5:1_ | C5:3_ | B4:3_ | C5:2 G4:1_ | A4:3_ | B4:1 G4:1_ E4:1_ | E4:.5> A4:2.5_ |', 0.72, phrase=0.08)

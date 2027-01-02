@@ -82,19 +82,20 @@ export default {
   },
   vue(jeu) {
     const { m, moi } = this, h = jeu.heure(), g = this.guildeDe(moi), v = m.voix, niveau = x => m.niveaux[x] ?? 1, risque = this.risque(moi), zone = m.entre[moi] && this.b.zones[m.entre[moi]];
-    const force = this.melange(jeu, moi), R = this.b.voix, limite = h - R.reports_window_h * 3600;
+    const { verrou } = jeu.monde, garde = m.protege[moi]?.[1] ?? 0, force = this.melange(jeu, moi), R = this.b.voix, limite = h - R.reports_window_h * 3600;
     const equipe = m.groupe[moi] ? Object.keys(m.groupe).filter(x => m.groupe[x] === m.groupe[moi]) : [], ouvert = p => m.ouvert[`${moi}|${p}`] ?? 0;
     return {
       bourse: { or: jeu.monde.or, sac: jeu.monde.sac },
       guilde: g ? {
         id: g.id, nom: g.nom, or: g.or, places: this.places(g), membres: Object.entries(g.rangs).map(([x, rang]) => ({ id: x, rang, niveau: niveau(x), depuis: g.depuis[x], signe: g.signe[x] ?? null })),
-        invites: Object.entries(g.invites).filter(([, fin]) => fin >= h).map(([id, fin]) => ({ id, fin })), retire: { jour: g.retire[moi]?.[0] ?? 0, or: g.retire[moi]?.[1] ?? 0, bati: g.retire[moi]?.[2] ?? 0 }, veille: g.veille, en_route: g.en_route, verrou: jeu.monde.verrou.ferme || jeu.monde.verrou.ouverture > h,
+        invites: Object.entries(g.invites).filter(([, fin]) => fin >= h).map(([id, fin]) => ({ id, fin })), retire: { jour: g.retire[moi]?.[0] ?? 0, or: g.retire[moi]?.[1] ?? 0, bati: g.retire[moi]?.[2] ?? 0 }, veille: g.veille, en_route: g.en_route,
+        verrou: verrou.ferme || verrou.ouverture > h, ouverture: !verrou.ferme && verrou.ouverture > h ? verrou.ouverture : 0, pris: { jour: g.pris[moi]?.[0] ?? 0, piles: g.pris[moi]?.[1] ?? 0 },
         demandes: Object.entries(g.demandes).filter(([, d]) => d.fin >= h).map(([id, d]) => ({ id, qui: d.qui, or: d.or, fin: d.fin })), coffre: g.coffre, journal: g.journal.slice(0, 50), garde: this.garde(g),
         quartier: g.quartier && { nom: g.quartier.nom, socles: g.quartier.socles }, victoires: g.victoires, exposes: g.exposes, domaines: g.domaines, animaux: g.animaux, coffres: g.coffres,
       } : {},
       invitations: { liste: Object.values(m.guildes).filter(o => (o.invites[moi] ?? -1) >= h).map(o => ({ id: o.id, nom: o.nom, membres: Object.keys(o.rangs).length, places: this.places(o), fin: o.invites[moi] })) },
       equipe: { membres: equipe.map(id => ({ id, niveau: niveau(id), blesse: this.blesse(jeu, moi, id) })) },
-      treve: { party: ouvert("party"), guild: ouvert("guild"), combat: m.combat[moi] !== undefined ? m.combat[moi] + this.b.treve.enable_delay_s : 0, zone: zone?.nom ?? "", permis: !!zone && this.b.treve.zone_rules[zone.risque] === "consent" },
+      treve: { party: ouvert("party"), guild: ouvert("guild"), combat: m.combat[moi] !== undefined ? m.combat[moi] + this.b.treve.enable_delay_s : 0, protege: garde > h ? garde : 0, zone: zone?.nom ?? "", permis: !!zone && this.b.treve.zone_rules[zone.risque] === "consent" },
       voix: {
         active: !!v.active[moi], adversaires: !!v.adversaires[moi], parle: v.parle[moi]?.[0] ?? "", silence: (v.silence[moi] || 0) > h ? v.silence[moi] : 0,
         modes: R.modes.map(x => ({ id: x.id, nom: x.name, portee: x.range_m * R.zone_mult[risque], permis: !x.cooldown_s || R.shout_zones.includes(risque) })),
@@ -277,7 +278,7 @@ export default {
   panneau(jeu, boite) {
     boite.innerHTML = `<label for="rang">Voir l’écran au rang de</label><div class="rang" id="rang">${this.r.rangs.map(r => `<button data-rang="${r.id}">${r.nom}</button>`).join("")}</div>
       <div class="rang"><button id="zone">Changer de zone</button><button id="accord">L’équipe accepte</button><button id="combat">Donner un coup</button></div>
-      <div class="rang"><button id="signer">Une autre personne signe</button><button id="inviter">Recevoir une invitation</button></div>
+      <div class="rang"><button id="signer">Une autre personne signe</button><button id="inviter">Recevoir une invitation</button><button id="neuf">Rang tout neuf</button></div>
       <div class="rang"><button id="parler">Parler (maintenir)</button><button id="dix">Dix secondes</button><button id="jour">Un jour</button></div>`;
     const { moi, m } = this, clic = (id, f) => { boite.querySelector(id).onclick = () => { f(); this.revenir(jeu); jeu.montrer(); }; }, equipe = () => Object.keys(m.groupe).filter(x => m.groupe[x] === m.groupe[moi]);
     for (const b of boite.querySelectorAll("[data-rang]")) b.onclick = () => {
@@ -293,6 +294,7 @@ export default {
       const g = this.guildeDe(moi), d = g && Object.entries(g.demandes).find(([, x]) => x.qui === moi && x.fin >= jeu.heure()); if (!d) { jeu.dire("Tu n’as aucune demande en attente."); return; }
       const qui = this.signataires(g, moi)[0].slice(2), non = this.autrui(jeu, qui, "guild.sign", [d[0], String(d[1].or)]); jeu.dire(non || `${qui} a signé.`);
     });
+    clic("#neuf", () => { const g = this.guildeDe(moi); if (!g || !(moi in g.signe)) { jeu.dire("Il faut un rang qui retire de l’or."); return; } g.signe[moi] = jeu.heure() + this.b.anciennete; jeu.dire("Ton rang signera dans trois jours."); });
     clic("#inviter", () => {
       if (this.guildeDe(moi)) { jeu.dire("Quitte d’abord ta guilde : on n’invite que les personnes libres."); return; }
       if (!m.de["c:Vadim"]) this.autrui(jeu, "Vadim", "guild.create", ["Les Gens du Flanc"]);
