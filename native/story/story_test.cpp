@@ -117,14 +117,15 @@ static size_t replay(const StoryBook& book, const Json& trace) {
         for (size_t i = 1; i + 1 < a.size(); ++i) where += " " + (a[i].kind == Json::Number ? std::to_string(int(a[i].num())) : a[i].str());
         bool ok = true;
         if (op == "start") ok = book.start(state, a[1].str(), world, error);
-        else if (op == "report") ok = book.report(state, a[1].str(), a[2].str(), a[3].str(), world, error);
+        else if (op == "report") ok = book.report(state, a[1].str(), a[2].str(), a[3].str(), world, int(a[4].num()), int(a[5].num()), error);
+        else if (op == "refresh") book.refresh(state, world);
         else if (op == "voie") ok = book.change_voie(state, a[1].str(), world, error);
         else if (op == "level") state.level = int(a[1].num());
         else if (op == "world") {
             world = StoryWorld{int(a[1].num()), {}};
             for (auto& o : a[2].fields) world.outcomes[o.first] = o.second.str();
         } else if (op != "journal") { expect(false, where + " : commande inconnue"); return n; }
-        if (op == "world" || op == "journal") seen = write_rows(book, state, world);
+        if (op == "world" || op == "journal" || op == "refresh") seen = write_rows(book, state, world);
         else if (op == "start" || op == "report") seen = write_view(book, state, a[1].str(), world);
         const std::string full = write_state(state) + "\n" + seen, got = ok ? digest(full) : "!" + error;
         if (!ok) expect(write_state(state) == before, where + " : état modifié malgré le refus");
@@ -146,7 +147,7 @@ static void votes(const Json& table, const Json& cases) {
         Verdict got;
         std::string error;
         if (!expect(choice != nullptr, where + " : choix inconnu")) continue;
-        if (!resolve_choice(*choice, ballots, got, error)) { expect("!" + error == want.str(), where + " : " + error); continue; }
+        if (!resolve_choice(*choice, ballots, int64_t(v["expected"].num()), got, error)) { expect("!" + error == want.str(), where + " : " + error); continue; }
         bool same_votes = got.votes.size() == want["votes"].fields.size();
         for (auto& o : want["votes"].fields) same_votes = same_votes && got.votes.count(o.first) && got.votes[o.first] == int64_t(o.second.num());
         expect(want.kind == Json::Object && same_votes && got.outcome == want["outcome"].str() && got.reason == want["reason"].str() && got.prepared == int64_t(want["prepared"].num())
@@ -184,7 +185,7 @@ static void wander(const StoryBook& book) {
             const StoryStep* here = book.step(state, q.id);
             if (!here) break;
             auto options = book.options(state, q.id, world);
-            if (!book.report(state, q.id, here->id, options.empty() ? "" : options[0]->id, world, error)) break;
+            if (!book.report(state, q.id, here->id, options.empty() ? "" : options[0]->id, world, state.active[q.id].count, q.group_min, error)) break;
         }
     }
     book.change_voie(state, "Yin", world, error);
@@ -268,7 +269,7 @@ static void hard_states() {
     StoryRow r = book.journal(s, open)[0];
     expect(r.title == "Le Titan dort" && r.text == "Un Titan, des Titans, {rien}." && r.objective == "Voir le Titan" && r.passed.empty() && r.status == StoryStatus::Active, "ligne du journal");
     // Les textes de la commande peuvent être ceux de l'état : la quête finie efface sa propre clé.
-    auto own = [&](const char* option) { auto& a = *s.active.begin(); return book.report(s, a.first, a.second.step, option, open, error); };
+    auto own = [&](const char* option) { auto& a = *s.active.begin(); return book.report(s, a.first, a.second.step, option, open, a.second.count, 1, error); };
     expect(own("") && own("o1"), error);
     r = book.journal(s, open)[0];
     expect(r.passed == std::vector<std::string>({"Voir le Titan", "Choisir"}) && r.bonus_items == std::vector<std::string>{"perle"} && s.lean == "unbound", "étapes franchies");
@@ -285,19 +286,21 @@ static void hard_states() {
     const std::string before = write_state(lost);
     for (const char* q : {"q_a", "q_perdue"}) {
         expect(!book.step(lost, q) && book.lines(lost, q, open).empty() && book.options(lost, q, open).empty(), "étape disparue");
-        expect(!book.report(lost, q, "s9", "", open, error) && error == "Étape inconnue : les données ont changé", error);
+        expect(!book.report(lost, q, "s9", "", open, lost.active[q].count, 1, error) && error == "Étape inconnue : les données ont changé", error);
     }
     expect(write_state(lost) == before && book.change_voie(lost, "Yin", open, error) && lost.active.size() == 2, "changement de voie avec une étape disparue");
     r = book.journal(lost, open)[0];
     expect(r.status == StoryStatus::Active && r.step.empty() && r.passed.empty() && r.zone == "quai", "journal avec une étape disparue");
+    book.refresh(lost, decided);
+    expect(lost.active.size() == 2, "une étape disparue ne se devine pas");
     lost.active["q_a"] = {"s1", std::numeric_limits<int>::max()};
-    expect(book.report(lost, "q_a", "s1", "", open, error) && lost.active["q_a"].step == "s2", "compteur démesuré");
+    expect(book.report(lost, "q_a", "s1", "", open, std::numeric_limits<int>::max(), 1, error) && lost.active["q_a"].step == "s2", "compteur démesuré");
 
     Json choice;
     Verdict v;
-    expect(!resolve_choice(choice, {}, v, error), "choix vide accepté");
-    const char* lonely = R"({"contribution_cap":5,"target_per_participant":1,"readiness_percent":60,"empty_outcome":"e","unready_outcome":"u","tie_outcome":"t","options":[{"id":"o","outcome":"m"}]})";
-    expect(JsonReader::parse(lonely, choice) && resolve_choice(choice, {{"a", "", false, 5}}, v, error) && v.reason == "tie" && v.outcome == "t", "une abstention n'élit personne");
+    expect(!resolve_choice(choice, {}, 0, v, error), "choix vide accepté");
+    const char* lonely = R"({"contribution_cap":5,"target_per_participant":1,"readiness_percent":60,"turnout_percent":25,"empty_outcome":"e","unready_outcome":"u","tie_outcome":"t","options":[{"id":"o","outcome":"m"}]})";
+    expect(JsonReader::parse(lonely, choice) && resolve_choice(choice, {{"a", "", false, 5}}, 1, v, error) && v.reason == "tie" && v.outcome == "t", "une abstention n'élit personne");
     if (!failures) std::printf("OK états abîmés\n");
 }
 

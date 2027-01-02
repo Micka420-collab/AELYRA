@@ -220,7 +220,7 @@ Tessane a rouvert ses rues. Certains rentrent, d’autres restent. Il faut escor
 - *Récit* *(si « Les Vannes tiennent »)* : Les Vannes-Basses sont intactes. Les revenants retrouvent leurs portes, leurs clés, et des gens qui disent : « Pardon, on se connaît ? »
 - *Récit* *(si « Le quartier marche »)* : Leurs maisons ont changé d’étage. Ils montent, ils cherchent, ils rient. Pour une fois, c’est la rue qui s’est perdue.
 - *Récit* *(si « Le port des profondeurs »)* : Leur rue est sous l’eau, et elle est éclairée. Un gamin leur fait visiter les sas comme s’il les avait construits.
-- *Récit* *(si « Les rues noyées »)* : Il ne reste que les toits. On leur a gardé une cheminée chacun, avec leur prénom à la craie.
+- *Récit* *(si « Les rues noyées »)* : Il reste des toits, et une rue qu’on a pompée. On leur a gardé une cheminée chacun, avec leur prénom à la craie.
 
 **4. Rester pour les retrouvailles** (× 3)
 
@@ -234,11 +234,12 @@ Tessane a rouvert ses rues. Certains rentrent, d’autres restent. Il faut escor
 
 **5. Dire où tu en es**
 
-- **Relisène** : La Nuit immobile, on t’avait demandé ton avis. Maintenant, tu as vu ce que tout cela coûte. Tu en es où ?
+- **Relisène** : La Nuit immobile, on t’avait demandé ton avis. Maintenant, tu as vu ce que tout cela coûte. Tu en es où ? Je ne te le redemanderai pas.
 - **Relisène** *(après « La corde de l’Ancre : qu’elle tienne »)* : La nuit de la tempête, tu as voulu que l’Ancre tienne. Soixante-trois personnes viennent de te montrer ce qu’elle mange.
 - **Relisène** *(après « La corde du Titan : qu’on lui parle »)* : La nuit de la tempête, tu as voulu qu’on parle au Titan. Ces soixante-trois-là auraient aimé qu’on leur parle aussi.
 - **Relisène** *(après « La corde du fond : qu’on ouvre »)* : La nuit de la tempête, tu as voulu qu’on ouvre. Tu viens d’ouvrir une autre porte, et il en est sorti soixante-trois personnes.
 - **Relisène** *(après « Aucune. Tenir l’échelle des autres. »)* : La nuit de la tempête, tu as tenu l’échelle des autres. Cette fois, il n’y a pas d’échelle. Juste toi et moi.
+- **Relisène** *(sauf après « La corde de l’Ancre : qu’elle tienne » ou après « La corde du Titan : qu’on lui parle » ou après « La corde du fond : qu’on ouvre » ou après « Aucune. Tenir l’échelle des autres. »)* : La nuit de la tempête, tu étais dans les Vannes quand la cloche a sonné. Ta voix manque encore. Je l’attends depuis.
 - ➤ **« On garde l’Ancre, mais plus jamais au hasard. »** *(proche des Gardiens)*
   - **Sermendois** : Plus jamais au hasard. Je vais l’écrire en haut du mur. Reste à trouver qui voudra bien payer, les yeux ouverts.
 - ➤ **« On a promis à Halmyre de venir. On y va. »** *(proche des Héritiers)*
@@ -255,7 +256,7 @@ Tessane a rouvert ses rues. Certains rentrent, d’autres restent. Il faut escor
 Dorméline garde les archives de Tessane. Les registres savent tout de tout le monde, sauf une chose : d’où viennent les gens.
 
 - **Donnée par** : Dorméline, Cité sans Mémoire, dès la semaine 14
-- **Conditions** : niveau 10, quête précédente : Le Premier Pas
+- **Conditions** : niveau 10, quête précédente : On t’attendait
 - **Récompenses** : 60 or, Fil de Mémoire
 - **Secours** : Dorméline relit les trois pages à qui les a perdues.
 - **En cas d’échec** : Une chute ramène à la salle de lecture. Les pages trouvées restent classées.
@@ -445,7 +446,7 @@ Les Vannes-Basses sont sous l’eau. Sur le toit du lavoir, Renversine a déjà 
 Un Grimpe-Roche est descendu de la crête après la tempête. Il porte une selle bien entretenue. Il attend quelqu’un qui ne vient pas.
 
 - **Donnée par** : Crinolande, Pâtures du Flanc, dès la semaine 15
-- **Conditions** : niveau 10, quête précédente : Un enclos sans porte, Le Premier Pas
+- **Conditions** : niveau 10, quête précédente : Un enclos sans porte, On t’attendait
 - **Récompenses** : 36 or, Fibre de Nervure, récompense spéciale : Galoposte `mount_cliff_mounter_first`
 - **Secours** : Crinolande accompagne le trajet si la bête refuse trois fois d’avancer.
 - **En cas d’échec** : La bête ne peut ni mourir ni se perdre. Une chute la fait revenir te chercher, avec un soupir.
@@ -482,44 +483,6 @@ Un Grimpe-Roche est descendu de la crête après la tempête. Il porte une selle
 
 - *Récit* : Au retour, il s’arrête encore devant chaque relais. Mais il repart plus vite.
 - **Crinolande** : Il a choisi ton allure. Ne le remercie pas trop, il ferait semblant de ne pas comprendre.
-
-### Le gant par terre
-
-Passé la Frontière des Sutures, les voyageurs se battent entre eux, et l’on y perd ce qu’on porte. Nul n’y entre par surprise : on pose son gant au pied du pont. Estocandre apprend à ses élèves quand ne pas le poser.
-
-- **Donnée par** : Estocandre, Refuge des Nervures, dès la semaine 15
-- **Conditions** : niveau 10, quête précédente : Le serment du refuge, Le Premier Pas
-- **Récompenses** : 36 or, Trousse de Suture
-- **Secours** : Estocandre refait la leçon dans la cour du refuge, sans passer la Frontière.
-- **En cas d’échec** : De ce côté du pont, personne ne peut t’attaquer. De l’autre, une défaite coûte ce qu’on porte.
-
-**1. Recevoir la règle d’Estocandre**
-
-- **Estocandre** : Passé la Frontière, des gens se battent entre eux. Pour un filon, pour l’honneur, pour tuer le temps. On y perd ce qu’on porte.
-- **Estocandre** : Une seule règle, et le pont la fait respecter : on n’entre qu’en posant son gant. Tant qu’il pend à ta ceinture, personne ne peut te toucher.
-- **Estocandre** : Une fois le gant posé, tu as le temps de reprendre ton souffle. Pas davantage. Ce que tu veux garder, laisse-le au coffre avant de venir.
-
-**2. Regarder deux duels sans intervenir** (× 2, risque annoncé)
-
-- *Récit* : Premier duel. Deux gants au pied du pont, dix secondes, une poignée de main. Rendez-vous est pris pour le lendemain.
-- *Récit* : Deuxième duel. Un seul gant au pied du pont. L’autre regarde en face, secoue la tête, salue et s’en va. Personne ne se moque.
-- **Estocandre** : Tu viens de voir un combat gagné. Le deuxième.
-
-**3. Croiser le fer avec Estocandre et son élève**
-
-- *Récit* : Ils sont deux, ils se relaient, ils se parlent sans arrêt. C’est cela qui te bat. Pas leurs lames.
-
-**4. Choisir ta règle de groupe**
-
-- **Estocandre** : Quelqu’un se bat à côté de toi, et ton coup va passer tout près. Il faut s’être mis d’accord avant. Quelle est ta règle ?
-- ➤ **« Mes coups épargnent mon équipe. »**
-  - **Estocandre** : La règle des groupes prudents. On la choisit ensemble avant d’entrer, et elle vaut pour tout le monde.
-- ➤ **« On frappe pour de vrai, et on apprend à s’éviter. »**
-  - **Estocandre** : La règle des groupes qui se font confiance. Ou qui aiment les bandages. Il faut que chacun ait dit oui.
-
-**5. Rendre le gant**
-
-- **Estocandre** : Propre. Tu l’as posé une fois, en sachant pourquoi, et tu l’as repris. C’est la seule note que je donne, et tu viens de l’avoir.
 
 ### C’est ma tasse
 
@@ -683,7 +646,7 @@ Dans la salle d’armes de l’Ordre de la Foudre, la devise dit « protéger »
 
 ### Ce que le vent voulait dire
 
-Depuis le premier pas, les danseuses entendent le vent répondre. Taisebrise leur a appris cinquante ans à se taire. Elle demande à Voltebrise de danser la réponse, et Voltebrise demande ta main.
+Depuis le premier pas, les danseuses entendent le vent répondre. Pendant cinquante ans, Taisebrise leur a appris à se taire. Elle demande à Voltebrise de danser la réponse, et Voltebrise demande ta main.
 
 - **Donnée par** : Taisebrise, Hauteurs d’Oréa, dès la semaine 18
 - **Réservée** : avec Voltebrise
@@ -695,7 +658,7 @@ Depuis le premier pas, les danseuses entendent le vent répondre. Taisebrise leu
 **1. Rejoindre Taisebrise au sommet des mâts**
 
 - **Taisebrise** : J’avais l’âge de Voltebrise quand je l’ai entendu. On m’a giflée, puis on m’a nommée professeure. J’ai transmis le silence. Pas la gifle, au moins.
-- **Voltebrise** : J’ai eu la meilleure note en silence. Et elle me demande de répondre, devant toute la ville. … Je t’avais demandé de me pousser. C’est maintenant.
+- **Voltebrise** : J’ai eu la meilleure note en silence. Et elle me demande de répondre, devant toute la ville. … Si je me tais, pousse-moi.
 
 **2. Écouter trois vents avec Voltebrise** (× 3)
 
@@ -749,7 +712,7 @@ Au fond d’une malle, Arpemonde a trouvé le journal de son ancêtre Enjamonde.
 
 - **Nordévie** : Votre pont « tombé » fait de l’ombre sur l’eau, à midi. J’ai toujours cru à une faute de ma part. C’était une faute dans leur rapport.
 
-**4. Décider quoi écrire sur la page manquante**
+**4. Décider quoi écrire à la place de la page manquante**
 
 - **Cartemond** : Il reste une page blanche, juste après la déchirure. C’est tentant. C’est terriblement tentant.
 - **Arpemonde** : Pas moi. J’ai envie de la défendre, et je ne sais pas encore de quoi. Toi, tu n’as personne à défendre. Prends le fusain.

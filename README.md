@@ -215,7 +215,7 @@ Recharge la page, [retourne sur le quai](#le-quai), et ne quitte pas des yeux la
 <table>
 <tr><th align="left" scope="row">Tourne déjà</th><td>Le quai d’Oréa, dans l’éditeur Unreal, sur notre poste. On s’y promène de jour, de nuit et sous la pluie, on y suit une première piste et on y achète une maison.</td></tr>
 <tr><th align="left" scope="row">Codé et testé</th><td>Les déplacements en réseau, le combat des 5 classes, les dialogues et les écrans du jeu. Il reste à leur donner des animations et des sons, puis à tout réunir.</td></tr>
-<tr><th align="left" scope="row">Écrit</th><td>La première année : 160 quêtes, 93 missions, 12 donjons, et 4 votes où tout le serveur décide de la suite.</td></tr>
+<tr><th align="left" scope="row">Écrit</th><td>La première année : 160 quêtes, 97 missions, 12 donjons, et 4 votes où tout le serveur décide de la suite.</td></tr>
 <tr><th align="left" scope="row">En atelier</th><td>Les personnages, les bêtes, les décors et la musique.</td></tr>
 <tr><th align="left" scope="row">N’existe pas encore</th><td>Une version à télécharger, des serveurs, une date de sortie.</td></tr>
 </table>

@@ -4,7 +4,7 @@ Ce livret est produit par `python -m tools.story.render` depuis `design/data`. C
 
 On descend enfin à Halmyre. On y est attendu depuis huit cents ans.
 
-**Semaines 35 à 39, niveaux 17 à 19.** La question du chapitre : Que dit-on à ceux qu’on a fait attendre ?
+**Semaines 35 à 39, niveaux 17 à 18.** La question du chapitre : Que dit-on à ceux qu’on a fait attendre ?
 
 ## Quêtes principales
 
@@ -32,8 +32,19 @@ Il reste une promesse à tenir, la plus vieille de toutes. La tempête a laissé
 - **Relisène** *(après « Mettre une grande table sur le quai, et écouter toutes les questions »)* : Les questions de la grande table sont dans mon sac. Une seule est restée sans réponse : « Et si c’est trop tard ? »
 - **Relisène** *(après « Ouvrir une liste de volontaires, avec une date »)* : Tu avais voulu une liste, avec une date. La date, c’est aujourd’hui. J’espérais presque qu’on se soit trompés de jour.
 - **Relisène** *(après « Rallumer les fours, et envoyer du pain en bas »)* : Écuelline a refait du pain pour en bas. Moins salé. Cette fois, elle a pleuré avant de pétrir, pour s’en débarrasser.
+- **Relisène** *(si « La cité couchée »)* : Avant de descendre, monte voir Ostrelle. Quelqu’un, là-bas, a demandé après toi.
 
-**2. Choisir ce que tu emportes**
+**2. Monter à Ostrelle, où dorment les gens de Cindre** (si « La cité couchée », Nuit)
+
+- *Récit* : Deux familles par palier, dans l’ordre de leurs rues. Du haut en bas de l’escalier, chacun a retrouvé son voisin de gauche, et son ronflement.
+- *Récit* : Tous ont gardé leur clé sous l’oreiller. À Cindre, les portes sont devenues des trappes. Les clés, elles, tournent encore.
+- *Récit* *(après « Au garde de cendre »)* : Le garde que tu as soigné dort assis, devant la porte d’en bas. Il n’a plus de ville à garder. Alors il garde les gens.
+- *Récit* *(après « Au jeune forgeron »)* : Le jeune forgeron que tu as soigné passe la main sur les murs, palier après palier. « Ceux-là aussi sont droits », dit-il. Il n’arrive pas à dormir.
+- *Récit* *(après « Au Titan »)* : Depuis ta goutte, le Titan tourne la tête quand tu parles. On te demande ce que tu lui dis. Tu le dis. Tout l’escalier le répète, pour demain.
+- *Récit* : On souffle les lampes. « Le dernier soir, j’étais chez moi, fait une voix. Je me suis dit qu’ils seraient bien assez. » Un silence. Puis, plus haut : « Moi aussi. »
+- **Matinille** : J’ai affiché des départs pour Cindre, un par heure, brosses fournies. À minuit, tout était pris. À minuit cinq, on faisait la file pour le lendemain.
+
+**3. Choisir ce que tu emportes**
 
 - **Relisène** : Qu’est-ce qu’on apporte à des gens qu’on a fait attendre huit cents ans ? J’ai cherché toute la nuit. Les fleurs, ça m’a paru léger.
 - ➤ **Un bocal de pluie**
@@ -43,14 +54,14 @@ Il reste une promesse à tenir, la plus vieille de toutes. La tempête a laissé
 - ➤ **Une chaise**
   - **Relisène** : Une chaise. Ils sont debout depuis huit cents ans, et tu leur apportes une… Ne dis rien. Prends la mienne.
 
-**3. Regarder le chemin que la tempête a laissé** (risque annoncé)
+**4. Regarder le chemin que la tempête a laissé** (risque annoncé)
 
 - *Récit* *(si « Les Vannes tiennent »)* : Au milieu de la place, l’Ancre. Sous elle, un puits. La chaîne y descend, maillon après maillon, jusqu’à ne plus avoir de couleur.
 - *Récit* *(si « Le quartier marche »)* : La dernière terrasse surplombe la mer. Dessous, le genou du Titan. Il l’a plié ce matin, et il ne bouge plus. Il attend qu’on comprenne.
 - *Récit* *(si « Le port des profondeurs »)* : Un guichet, une file, une flèche vers le bas. C’est la route la plus officielle du monde. Il y a même un porte-parapluies.
 - *Récit* *(si « Les rues noyées »)* : Au Café du Lavoir, Renversine soulève la plaque de la cheminée. En dessous, la rue des Voiliers continue vers le fond, volets fermés.
 
-**4. Descendre le long de la chaîne** (× 3, si « Les Vannes tiennent »)
+**5. Descendre le long de la chaîne** (× 3, si « Les Vannes tiennent »)
 
 - *Récit* : Chaque maillon est tiède. On y pose la main, et il rend un prénom. On le répète à la personne suivante, et l’on descend comme ça.
 - **Sermendois** *(après « Les lire tous, chaque soir, sur la place »)* : Écoute, au-dessus. On lit les noms sur la place, comme tous les soirs. On les entend jusqu’ici. Ça tient mieux qu’une corde.
@@ -58,7 +69,7 @@ Il reste une promesse à tenir, la plus vieille de toutes. La tempête a laissé
 - *Récit* : Au centième maillon, une vieille entaille. Quelqu’un a voulu scier la chaîne, puis s’est arrêté. Dessous, gravé petit, l’éclair de l’Ordre.
 - *Récit* : Le dernier maillon ne touche pas le fond. Il manque la hauteur d’une personne. En bas, quelqu’un a mis un tabouret.
 
-**5. Descendre sur le genou du Titan** (× 3, si « Le quartier marche »)
+**6. Descendre sur le genou du Titan** (× 3, si « Le quartier marche »)
 
 - **Gîtelain** : J’ai compté mes terrasses jusqu’à l’eau. Et après l’eau, il y en a encore. Celles-là, je ne les ai pas construites.
 - **Gîtelain** *(après « En faire une place, avec des bancs »)* : Les amoureux de la place ont descendu un banc, pour ceux qui attendront ici. J’ai dit que c’était interdit, et j’en ai porté un deuxième.
@@ -66,7 +77,7 @@ Il reste une promesse à tenir, la plus vieille de toutes. La tempête a laissé
 - *Récit* : Le genou s’enfonce. Toute la ville penche d’un cran, et chacun retient sa vaisselle sans finir sa phrase. On a appris ça à Cindre.
 - *Récit* : Une bulle d’air, grande comme une cour d’école, descend avec toi. Elle sent la résine et la laine mouillée. C’est son souffle. Il le retient pour toi.
 
-**6. Passer le guichet des deux eaux** (× 3, si « Le port des profondeurs »)
+**7. Passer le guichet des deux eaux** (× 3, si « Le port des profondeurs »)
 
 - **Perluise** : « Motif du voyage ? » Non, ne réponds pas. J’attends depuis cinq mois d’écrire ce mot-là moi-même.
 - *Récit* : Elle écrit : « Relève. » Elle souffle longtemps sur l’encre, beaucoup plus longtemps qu’il ne faut.
@@ -74,7 +85,7 @@ Il reste une promesse à tenir, la plus vieille de toutes. La tempête a laissé
 - **Perluise** *(après « Une personne par marée, le temps d’apprendre »)* : Une personne par marée, on avait dit. Aujourd’hui, la règle change. J’ai créé un formulaire pour changer la règle.
 - *Récit* : Tout en bas, la personne de l’autre guichet lit le motif. Elle le relit. Elle cherche son tampon partout. Il est dans sa main.
 
-**7. Descendre par les rues noyées** (× 3, si « Les rues noyées »)
+**8. Descendre par les rues noyées** (× 3, si « Les rues noyées »)
 
 - **Renversine** : Tu descends la cheminée, tu prends la rue des Voiliers, et tu continues après la dernière maison. Moi, je garde le café. Et ton manteau.
 - **Renversine** *(après « Les rapporter à leurs destinataires »)* : Toutes les lettres sont rendues, sauf une. Elle est adressée « à la dame du fond ». J’ai cru à une blague. Prends-la.
@@ -82,7 +93,7 @@ Il reste une promesse à tenir, la plus vieille de toutes. La tempête a laissé
 - *Récit* : La rue des Voiliers, sous douze brasses. Des volets clos, une enseigne qui balance, et sur un rebord, des algues dans un pot de géraniums.
 - *Récit* : Après la dernière maison, la rue continue. Ce ne sont plus nos pavés. Ceux-là sont bien plus vieux, et on les a balayés ce matin.
 
-**8. Arriver devant la première lampe**
+**9. Arriver devant la première lampe**
 
 - *Récit* : Dans le noir, une lampe s’allume. Puis une autre, plus près. Quelqu’un court de l’une à l’autre.
 - *Récit* : C’est un garçon en habits du dimanche, trop courts pour lui. Il te voit. Il crie par-dessus son épaule : « Toum ilé ! Toum ilé ! »
@@ -287,6 +298,7 @@ Cindre marche léger, et c’est beau à voir. Mais dans la ronde, il manque un 
 - **Enclumine** *(après « Le câble de cuivre : la refaire, avec des volontaires »)* : Tu voulais qu’on refasse l’Ancre. Tu avais raison sur un point : il faut bien que quelqu’un tienne. Alors ce sera nous, et sans clou.
 - **Enclumine** *(après « Le câble bleu : laver la plaie avec la marée »)* : Tu voulais laver sa plaie. On l’a fait quand même, après. Un soir, elle s’est arrêtée devant l’eau, toute seule, et elle a tendu la patte.
 - **Enclumine** *(après « Aucun. Rester près de sa tête, et lui tenir compagnie »)* : Cette nuit-là, tu lui tenais compagnie. Depuis, à chaque halte, elle cherche quelqu’un des yeux. Je crois que c’est toi.
+- **Enclumine** *(sauf après « Le câble noir : arracher l’Ancre » ou après « Le câble de cuivre : la refaire, avec des volontaires » ou après « Le câble bleu : laver la plaie avec la marée » ou après « Aucun. Rester près de sa tête, et lui tenir compagnie »)* : Le soir des câbles, tu aidais les derniers à descendre. Une vieille dame m’en parle encore. Elle dit que tu vaux bien un câble.
 
 **2. Faire marcher trois cents personnes du même pas** (× 3)
 
@@ -324,6 +336,7 @@ La nouvelle Ancre de Cindre est légère et propre. Elle tient sur mille petits 
 - **Sermendois** *(après « Le câble noir : arracher l’Ancre »)* : Tu voulais l’arracher. Garde cette colère, elle est utile. Une fois par an, viens relire le registre, et cherche où nous mentons.
 - **Sermendois** *(après « Le câble bleu : laver la plaie avec la marée »)* : Tu voulais la laver. Nous avons gardé l’idée. Le premier du mois, on rince le cuivre à l’eau de Halmyre. Il chante un peu.
 - **Sermendois** *(après « Aucun. Rester près de sa tête, et lui tenir compagnie »)* : Tu étais près de sa tête, cette nuit-là. Elle a dormi. Personne d’autre n’avait pensé qu’elle pouvait avoir sommeil.
+- **Sermendois** *(sauf après « Le câble noir : arracher l’Ancre » ou après « Le câble de cuivre : la refaire, avec des volontaires » ou après « Le câble bleu : laver la plaie avec la marée » ou après « Aucun. Rester près de sa tête, et lui tenir compagnie »)* : Tu n’étais pas aux câbles, tu aidais les derniers à descendre. Je l’ai écrit dans la marge du registre. Les marges servent à ça.
 
 **2. Tenir le guichet des petits souvenirs** (× 3)
 
@@ -362,6 +375,7 @@ La moitié des forges est sous l’eau chaude. On y vient de partout soigner sa 
 - **Enclumine** *(après « Le câble noir : arracher l’Ancre »)* : Tu voulais l’arracher, cette Ancre. Elle se défait toute seule. Chaque matin, on en ramasse un morceau au fond du bain.
 - **Enclumine** *(après « Le câble de cuivre : la refaire, avec des volontaires »)* : Tu voulais des volontaires. Ils sont venus quand même. Mille. Ils portent des seaux, et ils se plaignent de la hauteur des marches.
 - **Enclumine** *(après « Aucun. Rester près de sa tête, et lui tenir compagnie »)* : Tu lui avais tenu compagnie. Depuis, elle dort la tête dans l’eau. Elle fait des bulles. C’est très digne.
+- **Enclumine** *(sauf après « Le câble noir : arracher l’Ancre » ou après « Le câble de cuivre : la refaire, avec des volontaires » ou après « Le câble bleu : laver la plaie avec la marée » ou après « Aucun. Rester près de sa tête, et lui tenir compagnie »)* : Le soir des câbles, tu aidais les derniers à descendre. Ce sont toujours les premiers au bain. Ils te gardent une serviette.
 
 **2. Réunir de quoi faire du verre** (× 3)
 
@@ -375,7 +389,7 @@ La moitié des forges est sous l’eau chaude. On y vient de partout soigner sa 
 
 **4. Décider où ira la première vitre**
 
-- **Enclumine** : Trois cents ans qu’on fait des lames, des clous et des chaînes. Et ça, là, ça ne sert qu’à regarder. À qui on la donne ?
+- **Enclumine** : On a toujours fait des lames, des clous et des chaînes. Et ça, là, ça ne sert qu’à regarder. À qui on la donne ?
 - ➤ **À Halmyre, qui n’a pas de fenêtre vers le haut**
   - **Enclumine** : Une lucarne pour une ville sans ciel. Ils verront passer des poissons, et le ventre de nos bateaux. … C’est un début.
 - ➤ **À Désastride, pour sa lunette**
@@ -399,6 +413,7 @@ Cindre s’est couchée. La ville est presque vide, et elle penche. Enclumine es
 - **Enclumine** *(après « Le câble de cuivre : la refaire, avec des volontaires »)* : Il nous a manqué des volontaires. Ton câble de cuivre est encore là, tout propre. On y étend le linge.
 - **Enclumine** *(après « Le câble bleu : laver la plaie avec la marée »)* : On n’a pas remonté assez d’eau pour la laver d’un coup. Alors on la lave à la main. Il y en a pour dix ans. J’ai pris une éponge.
 - **Enclumine** *(après « Aucun. Rester près de sa tête, et lui tenir compagnie »)* : Tu étais contre sa tête quand elle s’est couchée. On m’a dit qu’elle l’avait fait très lentement. À cause de toi.
+- **Enclumine** *(sauf après « Le câble noir : arracher l’Ancre » ou après « Le câble de cuivre : la refaire, avec des volontaires » ou après « Le câble bleu : laver la plaie avec la marée » ou après « Aucun. Rester près de sa tête, et lui tenir compagnie »)* : Le soir des câbles, tu étais encore dans les rues, avec les derniers. Elle a attendu que tu sortes. Après seulement, elle s’est couchée.
 
 **2. Nettoyer trois plaques** (× 3)
 
@@ -416,7 +431,7 @@ Cindre s’est couchée. La ville est presque vide, et elle penche. Enclumine es
 - ➤ **Bâtir sur la pente, avec des pieds de lit inégaux**
   - **Enclumine** : Des maisons de travers, sur quelqu’un qui dort. Et le jour où elle se lèvera, tout sera de guingois, et on sera très contents.
 - ➤ **Attendre son réveil, et lui garder le dos propre**
-  - **Enclumine** : Alors on ne pose rien dessus. On passe le balai tous les matins. Trois cents ans qu’elle nous porte. On peut bien la laisser dormir.
+  - **Enclumine** : Alors on ne pose rien dessus. On passe le balai tous les matins. Huit cents ans qu’elle nous porte. On peut bien la laisser dormir.
 
 ### Deux toises
 
@@ -514,7 +529,7 @@ Entre Oréa et Ostrelle, il y a un endroit où le brouillard ne se lève pas, et
 **1. Regarder l’ombre avec Nordévie**
 
 - **Nordévie** : Midi pile. Regarde l’eau. L’ombre d’un pont, bien nette, avec ses rambardes. Et au-dessus, rien. J’ai mesuré l’ombre d’un rien.
-- **Nordévie** *(après « En faire huit copies, une par cité »)* : Huit cités ont reçu une copie du plan d’Enjamonde. Aucune n’a osé venir voir. On m’a envoyé des encouragements.
+- **Nordévie** *(après « En faire une copie pour chaque cité »)* : Tout le monde a reçu une copie du plan d’Enjamonde. Personne n’a osé venir voir. On m’a envoyé des encouragements.
 - **Nordévie** *(après « Le garder, jusqu’à ce qu’on ait vu le pont »)* : Tu gardais le plan d’Enjamonde jusqu’à ce qu’on ait vu le pont. Sors-le. On y est.
 
 **2. Entrer dans le brouillard** (× 3, risque annoncé)

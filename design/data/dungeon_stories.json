@@ -769,8 +769,10 @@
           "play": "La chaleur monte à chaque salle. L’eau et l’ombre se partagent.",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Sur la grille, les anciens tarifs : tant de fièvre, tant de chaleur. Quelqu’un a barré « gratuit ». Quelqu’un d’autre a écrit : « Pas pour tout le monde. »"},
-            {"id": "l02", "speaker": "narrator", "text": "Coulefonte a tout lu lui-même sur la place. Depuis, on lui dit bonjour en regardant ailleurs. Il répond. Il répond à tout le monde.", "when": {"flag": ["foreman_exposed"]}},
-            {"id": "l03", "speaker": "narrator", "text": "Coulefonte éteint la ville cheminée par cheminée. Il connaît les prénoms des chats. Il garde les maisons difficiles pour la fin.", "when": {"flag": ["foreman_bargain"]}}
+            {"id": "l02", "speaker": "narrator", "text": "Coulefonte a tout lu lui-même sur la place. Depuis, on lui dit bonjour en regardant ailleurs. Il répond. Il répond à tout le monde.", "when": {"flag": ["foreman_exposed"], "not_outcome": ["cindre_fallen"]}},
+            {"id": "l03", "speaker": "narrator", "text": "Coulefonte éteint la ville cheminée par cheminée. Il connaît les prénoms des chats. Il garde les maisons difficiles pour la fin.", "when": {"flag": ["foreman_bargain"], "not_outcome": ["cindre_fallen"]}},
+            {"id": "l04", "speaker": "narrator", "text": "La moitié des tuyaux est sous l’eau. L’autre moitié fait des bulles. Coulefonte pose l’oreille dessus, et il les compte.", "when": {"outcome": ["cindre_tided"]}},
+            {"id": "l05", "speaker": "narrator", "text": "La ville est vide, et la grille penche. Un tuyau ronronne quand même, tout seul, pour personne.", "when": {"outcome": ["cindre_fallen"]}}
           ]
         },
         {

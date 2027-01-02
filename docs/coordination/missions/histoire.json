@@ -14,15 +14,13 @@
   ],
   "limites": [
     "L'année est jouée par des joueurs artificiels et par la page de lecture, pas encore par de vraies personnes.",
-    "Des corrections demandées par la relecture du code sont écrites et essayées, mais pas encore dans main.",
     "Le quai d'Unreal joue encore ses propres dialogues de prototype, pas ces quêtes."
   ],
   "annonce": [
-    "Trente-cinq grandes scènes de l'année, de la première voile à la deuxième : ce que l'on voit et ce que l'on entend, réplique par réplique."
+    "Les grandes scènes de l'année, au moins une par quête principale, de la première voile à la deuxième : ce que l'on voit et ce que l'on entend, réplique par réplique."
   ],
   "suite": [
-    "Envoyer les corrections de la relecture, avec un essai pour chacune.",
-    "Envoyer la mise en scène des trente-cinq grandes scènes, puis la faire jouer dans Unreal par les scènes animées.",
+    "Envoyer la mise en scène des grandes scènes, puis la faire jouer dans Unreal par les scènes animées.",
     "Faire jouer l'année un par de vraies personnes, et reprendre ce qui ne porte pas."
   ],
   "dossiers": [

@@ -12,9 +12,11 @@ namespace {
 // Constantes de tools/story/data.py : ce sont des règles du moteur, aucun JSON ne les porte.
 const char* const kVoies[] = {"Kwang", "Yin", "Voyageur"};
 const char* const kLeans[] = {"none", "oathkeepers", "abyss_heirs", "unbound"};
-const char* const kConditions[] = {"voie", "lean", "outcome", "undecided", "flag", "not_flag"};
+const char* const kConditions[] = {"voie", "lean", "outcome", "not_outcome", "undecided", "flag", "not_flag"};
+const char* const kTogether[] = {"fight", "dungeon", "defend"};  // étapes qu'une quête à plusieurs refuse à une équipe trop petite
 constexpr char kUnknownSelf[] = "Voie ou conviction inconnue";
 constexpr char kPaused[] = "Quête en pause : elle appartient à une autre voie";
+constexpr char kStoryOnly[] = "Pour l'histoire seulement : une quête jumelle a déjà payé";
 constexpr char kScripts[] = "quest_scripts/";
 constexpr size_t kPrefix = sizeof kScripts - 1;
 
@@ -40,6 +42,11 @@ void append(std::vector<std::string>& out, const std::vector<std::string>& more)
 bool paused(const StoryQuest& quest, const StoryState& state) {
     auto voies = quest.when.keys.find("voie");
     return voies != quest.when.keys.end() && !voies->second.empty() && !lists(voies->second, state.voie);
+}
+
+// Deux étapes qui posent la même sorte de condition appartiennent à la même suite.
+bool same_sort(const StoryWhen& a, const StoryWhen& b) {
+    return a.keys.size() == b.keys.size() && std::equal(a.keys.begin(), a.keys.end(), b.keys.begin(), [](const auto& x, const auto& y) { return x.first == y.first; });
 }
 
 const StoryStep* step_named(const StoryQuest& quest, const std::string& id) {
@@ -291,10 +298,17 @@ bool StoryBook::load(const std::map<std::string, std::string>& tables, std::stri
             auto row = rows.find(id);
             if (row == rows.end()) { error = id + " : absent de quests"; return false; }
             if (!read_row(*row->second, quest, error)) return false;
+            for (auto& s : quest.steps) {
+                auto open = s.when.keys.find("undecided");
+                if (open != s.when.keys.end()) append(quest.polls, open->second);
+            }
             next.index_[id] = next.quests_.size();
             next.quests_.push_back(std::move(quest));
         }
     }
+    for (auto& q : next.quests_)
+        for (auto& other : next.quests_)
+            if (q.when.any && &q != &other && q.opens_week == other.opens_week && same_sort(q.when, other.when)) q.rivals.push_back(other.id);
     *this = std::move(next);
     return true;
 }
@@ -309,6 +323,7 @@ bool StoryBook::matches(const StoryWhen& when, const StoryState& state, const St
         if (key == "voie") pass = lists(values, state.voie);
         else if (key == "lean") pass = lists(values, state.lean);
         else if (key == "outcome") pass = std::any_of(world.outcomes.begin(), world.outcomes.end(), [&](const std::pair<const std::string, std::string>& o) { return lists(values, o.second); });
+        else if (key == "not_outcome") pass = std::none_of(world.outcomes.begin(), world.outcomes.end(), [&](const std::pair<const std::string, std::string>& o) { return lists(values, o.second); });
         else if (key == "undecided") pass = std::none_of(values.begin(), values.end(), [&](const std::string& v) { return world.outcomes.count(v) > 0; });
         else if (key == "flag") pass = flagged();
         else if (key == "not_flag") pass = !flagged();
@@ -360,6 +375,14 @@ std::string StoryBook::summary(const StoryState& state, const std::string& id, c
     return q->summary;
 }
 
+bool StoryBook::paid(const StoryState& state, const StoryQuest& q) {
+    return std::none_of(q.rivals.begin(), q.rivals.end(), [&](const std::string& other) { return state.done.count(other) > 0; });
+}
+
+bool StoryBook::chronicle(const StoryQuest& q, const StoryWorld& world) {
+    return std::any_of(q.polls.begin(), q.polls.end(), [&](const std::string& choice) { return world.outcomes.count(choice) > 0; });
+}
+
 bool StoryBook::start(StoryState& state, const std::string& id, const StoryWorld& world, std::string& error) const {
     if (const char* why = refusal(state, id, world)) { error = why; return false; }
     go_to(state, *quest(id), 0, world);
@@ -367,7 +390,8 @@ bool StoryBook::start(StoryState& state, const std::string& id, const StoryWorld
 }
 
 // Les textes reçus peuvent venir de `state` lui-même : ne plus les lire après la première écriture.
-bool StoryBook::report(StoryState& state, const std::string& id, const std::string& step_id, const std::string& option_id, const StoryWorld& world, std::string& error) const {
+bool StoryBook::report(StoryState& state, const std::string& id, const std::string& step_id, const std::string& option_id, const StoryWorld& world, int count, int party,
+                       std::string& error) const {
     auto refuse = [&error](const char* why) { error = why; return false; };
     auto running = state.active.find(id);
     if (running == state.active.end()) return refuse("Quête non commencée");
@@ -376,6 +400,9 @@ bool StoryBook::report(StoryState& state, const std::string& id, const std::stri
     if (!here) return refuse("Étape inconnue : les données ont changé");  // Python lève une erreur interne
     if (paused(*q, state)) return refuse(kPaused);
     if (here->id != step_id) return refuse("Étape déjà franchie ou pas encore atteinte");
+    if (!matches(here->when, state, world)) return refuse("Étape refermée : le monde a changé");
+    if (count != running->second.count) return refuse("Action déjà comptée ou pas encore attendue");
+    if (lists(kTogether, here->kind) && party < q->group_min) return refuse("Équipe trop petite");
     if (!here->options.empty()) {
         const StoryOption* chosen = nullptr;
         for (auto& o : here->options) if (o.id == option_id && matches(o.when, state, world)) { chosen = &o; break; }
@@ -383,31 +410,36 @@ bool StoryBook::report(StoryState& state, const std::string& id, const std::stri
         if (!chosen->lean.empty() && !lists(kLeans, chosen->lean)) return refuse(kUnknownSelf);
         state.flags.insert(chosen->sets.begin(), chosen->sets.end());
         if (!chosen->lean.empty()) state.lean = chosen->lean;
-        add_world(state.contributions, chosen->world);
+        if (paid(state, *q) && !chronicle(*q, world)) add_world(state.contributions, chosen->world);
     } else if (!option_id.empty()) {
         return refuse("Cette étape n'attend aucun choix");
     }
     StoryProgress& progress = running->second;
     if (int64_t(progress.count) + 1 < here->count) ++progress.count;
     else go_to(state, *q, size_t(here - q->steps.data()) + 1, world);
+    refresh(state, world);
     return true;
 }
 
-// Changer de voie ramène à la première étape propre à la voie quittée. Sans cette
-// règle, un joueur resterait bloqué sur une étape qu'il ne voit plus.
 bool StoryBook::change_voie(StoryState& state, const std::string& voie, const StoryWorld& world, std::string& error) const {
     if (!lists(kVoies, voie)) { error = kUnknownSelf; return false; }
     state.voie = voie;
-    const auto before = state.active;  // go_to peut finir une quête, donc modifier `active`
-    for (auto& running : before) {
-        const StoryQuest* q = quest(running.first);
-        const StoryStep* here = q ? step_named(*q, running.second.step) : nullptr;
-        if (!here || matches(here->when, state, world)) continue;
-        size_t at = size_t(here - q->steps.data());
-        while (at && q->steps[at - 1].when.any) --at;
-        go_to(state, *q, at, world);
-    }
+    refresh(state, world);
     return true;
+}
+
+// On repart du début de la suite d'étapes qui posent la même sorte de condition : qui passe de Yin à Kwang joue
+// les étapes de Kwang depuis la première. Sans cette règle, un joueur resterait bloqué sur une étape qu'il ne voit plus.
+void StoryBook::refresh(StoryState& state, const StoryWorld& world) const {
+    for (auto running = state.active.begin(); running != state.active.end();) {
+        const StoryQuest* q = quest(running->first);
+        const StoryStep* here = q ? step_named(*q, running->second.step) : nullptr;
+        if (!here || matches(here->when, state, world)) { ++running; continue; }
+        size_t at = size_t(here - q->steps.data());
+        while (at && same_sort(q->steps[at - 1].when, here->when)) --at;
+        go_to(state, *q, at, world);
+        running = state.active.begin();  // finir une quête pose des marques, qui peuvent refermer une étape déjà vue
+    }
 }
 
 void StoryBook::go_to(StoryState& state, const StoryQuest& q, size_t at, const StoryWorld& world) const {
@@ -416,14 +448,16 @@ void StoryBook::go_to(StoryState& state, const StoryQuest& q, size_t at, const S
         state.active[q.id] = {q.steps[at].id, 0};
         return;
     }
-    std::vector<std::string> rewards = q.reward_items;
-    for (auto& v : q.reward_variants) if (matches(v.when, state, world)) append(rewards, v.items);
-    append(state.items, rewards);
+    const bool pays = paid(state, q);
+    if (pays) {
+        append(state.items, q.reward_items);
+        for (auto& v : q.reward_variants) if (matches(v.when, state, world)) append(state.items, v.items);
+        state.gold = capped_sum(state.gold, q.reward_gold);
+    }
     state.active.erase(q.id);
     state.done.insert(q.id);
     state.flags.insert(q.sets.begin(), q.sets.end());
-    state.gold = capped_sum(state.gold, q.reward_gold);
-    add_world(state.contributions, q.world);
+    if (pays && !chronicle(q, world)) add_world(state.contributions, q.world);
 }
 
 StoryRow StoryBook::row(const StoryQuest& q, const StoryState& state, const StoryWorld& world) const {
@@ -435,11 +469,13 @@ StoryRow StoryBook::row(const StoryQuest& q, const StoryState& state, const Stor
     r.text = fill_tokens(summary(state, q.id, world));
     r.zone = q.zone;
     r.npc = q.npc;
-    r.reward_items = q.reward_items;
-    r.reward_gold = q.reward_gold;
-    // L'état ne garde ni le trajet, ni la voie et la conviction d'alors : ce qui en dépendait ne se devine pas après coup.
-    const bool done = state.done.count(q.id);
-    for (auto& v : q.reward_variants) if (!(done && v.when.keys.count("voie")) && matches(v.when, state, world)) append(r.bonus_items, v.items);
+    // L'état ne garde ni le trajet, ni la voie et la conviction d'alors, ni l'ordre des quêtes finies : ce qui en dépendait ne se devine pas après coup.
+    const bool done = state.done.count(q.id), pays = paid(state, q);
+    if (pays) {
+        r.reward_items = q.reward_items;
+        r.reward_gold = q.reward_gold;
+        for (auto& v : q.reward_variants) if (!(done && v.when.keys.count("voie")) && matches(v.when, state, world)) append(r.bonus_items, v.items);
+    }
 
     size_t reached = 0;
     auto running = state.active.find(q.id);
@@ -464,6 +500,7 @@ StoryRow StoryBook::row(const StoryQuest& q, const StoryState& state, const Stor
     } else {
         r.status = StoryStatus::Open;
     }
+    if (!pays && (r.status == StoryStatus::Open || r.status == StoryStatus::Active)) r.reason = kStoryOnly;
     for (size_t i = 0; i < reached; ++i) {
         const StoryStep& s = q.steps[i];
         if (!s.journal_hidden && !s.when.keys.count("voie") && !s.when.keys.count("lean") && matches(s.when, state, world)) r.passed.push_back(fill_tokens(s.objective));
@@ -493,14 +530,22 @@ std::string StoryBook::fill_tokens(const std::string& text) const {
     return out.append(text, from, std::string::npos);
 }
 
-// Une personne compte pour une voix. Sa préparation est plafonnée et ne sert qu'à
-// savoir si la ville était prête, jamais à peser plus lourd dans le vote.
-bool resolve_choice(const Json& choice, const std::vector<Ballot>& ballots, Verdict& out, std::string& error) {
-    struct Fields { int cap = 0, target = 0, percent = 0; std::string empty, unready, tie; } c;
+// Un compte s'écrit d'une seule façon : deux écritures du même nom ne font jamais deux voix.
+static bool account(const std::string& who) {
+    return !who.empty() && who.size() <= 64
+        && std::all_of(who.begin(), who.end(), [](char c) { return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '_' || c == '-'; });
+}
+
+// Un compte vaut une voix. Sa préparation est plafonnée et ne sert qu'à savoir si la ville était prête,
+// jamais à peser plus lourd dans le vote. Un compte qui n'a rien préparé ne change rien.
+bool resolve_choice(const Json& choice, const std::vector<Ballot>& ballots, int64_t expected, Verdict& out, std::string& error) {
+    constexpr int64_t kCrowd = 1000000000;  // au-delà, le nombre d'habitants est une erreur et non une foule
+    struct Fields { int cap = 0, target = 0, percent = 0, turnout = 0; std::string empty, unready, tie; } c;
     StoryFields f(choice, "Choix du serveur", {}, error);
     f.number("contribution_cap", c.cap);
     f.number("target_per_participant", c.target);
     f.number("readiness_percent", c.percent);
+    f.number("turnout_percent", c.turnout);
     f.text("empty_outcome", c.empty);
     f.text("unready_outcome", c.unready);
     f.text("tie_outcome", c.tie);
@@ -516,27 +561,30 @@ bool resolve_choice(const Json& choice, const std::vector<Ballot>& ballots, Verd
         }
     }
     if (!f.ok) return false;
+    if (expected < 0 || expected > kCrowd) { error = "Population invalide"; return false; }
 
     Verdict v;
     for (auto& o : known) v.votes[o.first] = 0;
     std::set<std::string> seen;
     for (auto& b : ballots) {
-        if (seen.count(b.who)) { error = "Participant en double"; return false; }
+        if (!account(b.who)) { error = "Compte invalide"; return false; }
+        if (seen.count(b.who)) { error = "Compte en double"; return false; }
         if (b.voted && !known.count(b.option)) { error = "Option inconnue"; return false; }
         if (b.points < 0) { error = "Préparation invalide"; return false; }
         seen.insert(b.who);
+        if (b.points == 0) continue;
+        ++v.participants;
         v.prepared += std::min<int64_t>(b.points, c.cap);
         if (b.voted) ++v.votes[b.option];
     }
-    v.participants = int64_t(seen.size());
-    v.target = v.participants * c.target;
+    v.target = std::max<int64_t>(1, (expected * c.turnout + 99) / 100) * c.target;
     int64_t best = 0;
     size_t winners = 0;
     for (auto& n : v.votes) {
         if (n.second > best) { best = n.second; winners = 0; v.outcome = known[n.first]; }
         if (n.second == best) ++winners;
     }
-    if (seen.empty()) { v.reason = "empty"; v.outcome = c.empty; }
+    if (v.participants == 0) { v.reason = "empty"; v.outcome = c.empty; }
     else if (v.prepared * 100 < v.target * c.percent) { v.reason = "unready"; v.outcome = c.unready; }
     else if (best == 0 || winners > 1) { v.reason = "tie"; v.outcome = c.tie; }
     else v.reason = "majority";

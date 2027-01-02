@@ -55,7 +55,7 @@ class Life:
         self.ballot = {row["ballot"]["quest_id"]: c for c, row in choices.items()}
         self.g.outfits.story = lambda who: (self.state, world_at(self.results, self.closing, min(52, self.week)))
         self.levels, self.quests = [], list(data["scripts"])
-        self.locks, self.won, self.stuck = {}, set(), []
+        self.locks, self.runs, self.stuck = {}, 0, []
 
     @property
     def day(self):
@@ -81,7 +81,7 @@ class Life:
                         getattr(self, what)()
             self.levels.append((self.e.level(self.me), self.e.plates(self.me)[0]))
             self.w.advance(24)
-            self.e.turn()
+            self.g.hourly()
         return self
 
     def spend(self, what):
@@ -165,7 +165,10 @@ class Life:
             return self.w.apply(self.g.hunt.fell, self.me)
         self.locks[dungeon] = self.w.now + self.data["fights"][dungeon]["loot_lock_h"]
         crew = [self.me] + ["c:ami%d" % i for i in range(1, people)]
-        self.e.run(SimpleNamespace(dungeon=dungeon, members=crew, present=(self.me,), story=False, at=self.w.now - .4, defeats=0 if self.rng.random() < .3 else 1))
+        self.runs += 1
+        run = SimpleNamespace(id="r%d" % self.runs, dungeon=dungeon, members=crew, present=(self.me,), story=False, at=self.w.now - .4, defeats=0 if self.rng.random() < .3 else 1)
+        self.w.apply(self.g.expeditions.firsts.record, run, self.w.now, {self.me: "blade"})      # même ordre que `Expeditions.settle` ; l'arme ne change que le butin
+        self.e.run(run)
 
     def crossing(self):
         if self.rng.random() < .15 and self.spend("crossing"):

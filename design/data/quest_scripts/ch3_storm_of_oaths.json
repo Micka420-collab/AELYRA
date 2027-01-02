@@ -861,9 +861,31 @@
       "chapter": "ch3_storm_of_oaths",
       "opens_week": 12,
       "summary": "La tempête est sur Oréa. Dans les Vannes-Basses, trois maisons n’ont pas répondu. Et, sous les vagues, quelqu’un frappe.",
+      "summary_after": [
+        {
+          "text": "La tempête est passée sur Oréa. Dans les Vannes-Basses, les trois maisons ont répondu. Les cordes restent en place toute la semaine : on attend ceux qui sont encore en route.",
+          "when": {"undecided": ["storm_of_oaths"]}
+        },
+        {
+          "text": "La tempête est passée. Les Vannes-Basses sont restées où elles étaient. L’Ancre est doublée, et on la voit du quai. Il a fallu s’habituer à la regarder.",
+          "when": {"outcome": ["district_saved"]}
+        },
+        {
+          "text": "La tempête est passée. Oréa s’est penchée, et les Vannes-Basses ont glissé vers les hauteurs, une terrasse après l’autre. L’ancien marché est resté en bas.",
+          "when": {"outcome": ["district_moved"]}
+        },
+        {
+          "text": "La tempête est passée. On a ouvert. Les Vannes-Basses sont devenues un port à deux étages, moitié quai, moitié sas, et Halmyre a enfin une porte où frapper.",
+          "when": {"outcome": ["district_deep_port"]}
+        },
+        {
+          "text": "La tempête est passée. Oréa n’était pas prête, et les Vannes-Basses sont sous l’eau jusqu’aux toits. Il ne manquait personne. On a compté deux fois.",
+          "when": {"outcome": ["district_flooded"]}
+        }
+      ],
       "group_target": 2,
       "spawn_budget": 6,
-      "fallback": "Seuillan ouvre la rampe si tu échoues trois fois. La nuit se rejoue ensuite en chronique, sans nouveau vote.",
+      "fallback": "Seuillan ouvre la rampe si tu échoues trois fois, et tu votes quand même. Une fois le vote clos, la nuit se rejoue en récit, sans nouveau bulletin.",
       "failure": "Aucun habitant ne peut mourir. Une chute ramène à la rampe, les maisons déjà vérifiées le restent.",
       "world": {"families_sheltered": 1},
       "steps": [
@@ -906,6 +928,7 @@
           "scene_moment": "Tempête",
           "dialogue": [
             {"id": "l01", "speaker": "kael", "text": "Je prends les anciens. Prends l’oiseau. Non, donne. Il m’a mordu, maintenant on se respecte."},
+            {"id": "l03", "speaker": "narrator", "text": "Toumandre tient le câble, en travers de la rue. Voltebrise crie où poser le pied. Arpemonde sort d’une ruelle qui n’est sur aucun plan, deux chats sous le manteau."},
             {"id": "l02", "speaker": "narrator", "text": "L’eau noire monte à la taille. Des mains poussent la barque. Elles sont froides, et elles poussent dans le bon sens."}
           ]
         },
@@ -918,9 +941,9 @@
           "scene_moment": "Tempête",
           "foe_id": "drowned_ringer",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Ils sortent d’une vague, sonnent leur cloche, reculent. Ils ne frappent pas les gens. Ils frappent aux portes."},
+            {"id": "l01", "speaker": "narrator", "text": "Ils sortent d’une vague, cloche à la main, et montent vers les portes. Quelqu’un hurle. On se met devant, sans réfléchir."},
             {"id": "l02", "speaker": "narrator", "text": "L’un d’eux te tend une cloche fêlée. Il voudrait que tu sonnes. Que tu dises qu’il y a quelqu’un."},
-            {"id": "l03", "speaker": "narrator", "text": "Ils repartent avec la vague. Sur treize portes, il reste la marque d’un poing mouillé. Aucune n’a été forcée."}
+            {"id": "l03", "speaker": "narrator", "text": "Ils repartent avec la vague. Ils ne frappaient personne. Ils frappaient aux portes. Treize d’entre elles gardent la marque d’un poing mouillé. Aucune n’a été forcée."}
           ]
         },
         {
@@ -928,7 +951,8 @@
           "kind": "choice",
           "zone_id": "orea_quay",
           "npc_id": "soren",
-          "objective": "Tirer une des trois cordes de la grande cloche",
+          "objective": "Choisir une corde de la grande cloche, ou aucune",
+          "when": {"undecided": ["storm_of_oaths"]},
           "scene_moment": "Tempête",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Trois cordes pendent de la cloche, une par réponse. Toute la ville est là, trempée. Personne ne rentre."},
@@ -940,7 +964,7 @@
               "label": "La corde de l’Ancre : qu’elle tienne",
               "sets": ["voted_hold"],
               "reply": [
-                {"id": "r01", "speaker": "idran", "text": "On la tient. Et cette fois, on sait ce qu’on tient, et pour qui."}
+                {"id": "r01", "speaker": "idran", "text": "Si on la tient, ce sera les yeux ouverts. On saura ce qu’on tient, et pour qui."}
               ]
             },
             {
@@ -948,7 +972,7 @@
               "label": "La corde du {titan} : qu’on lui parle",
               "sets": ["voted_ask"],
               "reply": [
-                {"id": "r01", "speaker": "maro", "text": "Vas-y, mon vieux. Plus personne ne tire. Montre-nous où tu veux aller."}
+                {"id": "r01", "speaker": "maro", "text": "Écoute, {titan} : c’est pour toi qu’on sonne. Si cette corde gagne, plus personne ne tire. Tu nous montreras où aller."}
               ]
             },
             {
@@ -964,9 +988,26 @@
               "label": "Aucune. Tenir l’échelle des autres.",
               "sets": ["voted_none"],
               "reply": [
-                {"id": "r01", "speaker": "soren", "text": "Il faut bien quelqu’un pour la tenir, cette échelle. C’est une voix aussi. Je la note."}
+                {"id": "r01", "speaker": "soren", "text": "Il faut bien quelqu’un pour la tenir, cette échelle. Tu laisses choisir les autres, et aucun ne tombe. Merci."}
               ]
             }
+          ]
+        },
+        {
+          "id": "rung",
+          "kind": "listen",
+          "zone_id": "orea_quay",
+          "npc_id": "soren",
+          "objective": "Apprendre ce que les cordes ont décidé",
+          "when": {"outcome": ["district_saved", "district_moved", "district_deep_port", "district_flooded"]},
+          "scene_moment": "Tempête",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Quand tu remontes des Vannes, les trois cordes ne bougent plus. La ville a sonné pendant que tu portais quelqu’un."},
+            {"id": "l02", "speaker": "soren", "text": "L’Ancre tient. Les Vannes restent où elles sont. On doublera la chaîne, et cette fois, devant tout le monde.", "when": {"outcome": ["district_saved"]}},
+            {"id": "l03", "speaker": "soren", "text": "C’est le {titan} qui a le dernier mot. On lui a parlé, et il s’est penché. Tout le quartier glisse vers les hauteurs, avec le linge encore aux fenêtres.", "when": {"outcome": ["district_moved"]}},
+            {"id": "l04", "speaker": "soren", "text": "La corde du fond l’emporte. On a ouvert, et la mer est entrée en s’essuyant les pieds. Trois rues sous l’eau, et un port à deux étages.", "when": {"outcome": ["district_deep_port"]}},
+            {"id": "l05", "speaker": "soren", "text": "Aucune corde n’a suffi. On n’était pas prêts, et la mer n’attend pas. Les Vannes sont noyées jusqu’aux toits. Tout le monde est là. J’ai compté deux fois.", "when": {"outcome": ["district_flooded"]}},
+            {"id": "l06", "speaker": "soren", "text": "Il manquait ta main sur les cordes. Personne n’a demandé où elle était. Le perroquet nous avait tout raconté."}
           ]
         },
         {
@@ -977,7 +1018,11 @@
           "scene_moment": "Aube",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Treize coups. La ville retient son souffle. Puis le vent tombe d’un bloc, comme quelqu’un qui pose un sac."},
-            {"id": "l02", "speaker": "narrator", "text": "Demain, on verra ce que la mer a décidé avec vous."}
+            {"id": "l02", "speaker": "narrator", "text": "Les trois cordes restent là toute la semaine, pour ceux qui sont encore sur la route. Après, on saura.", "when": {"undecided": ["storm_of_oaths"]}},
+            {"id": "l03", "speaker": "narrator", "text": "Au matin, la vieille chaîne est sur le quai, en plein jour. Des enfants la touchent du bout du doigt, et retirent vite la main.", "when": {"outcome": ["district_saved"]}},
+            {"id": "l04", "speaker": "narrator", "text": "Au matin, les Vannes-Basses ont vue sur les ruines. Une dame ouvre ses volets, les referme, et les rouvre très lentement.", "when": {"outcome": ["district_moved"]}},
+            {"id": "l05", "speaker": "narrator", "text": "Au matin, sous l’eau de la troisième rue, quelqu’un allume une lanterne. Puis une autre. Puis toute la rue.", "when": {"outcome": ["district_deep_port"]}},
+            {"id": "l06", "speaker": "narrator", "text": "Au matin, il reste les toits. On y pose des planches. La première soupe se sert sur une cheminée, et il y en a pour tout le monde.", "when": {"outcome": ["district_flooded"]}}
           ]
         }
       ]
@@ -1004,6 +1049,21 @@
             {"id": "l02", "speaker": "maelys", "text": "Il s’est penché, comme on écoute. Les Vannes-Basses ont glissé vers le haut, terrasse après terrasse.", "when": {"outcome": ["district_moved"]}},
             {"id": "l03", "speaker": "maelys", "text": "On a ouvert. La mer est entrée dans les Vannes-Basses, poliment, par la porte. Il y a des lampes au fond.", "when": {"outcome": ["district_deep_port"]}},
             {"id": "l04", "speaker": "maelys", "text": "On n’était pas prêts. Les Vannes-Basses sont sous l’eau jusqu’aux toits. Personne n’est mort. J’ai vérifié trois fois.", "when": {"outcome": ["district_flooded"]}}
+          ]
+        },
+        {
+          "id": "beds",
+          "kind": "interact",
+          "zone_id": "orea_refuge",
+          "npc_id": "tovan",
+          "objective": "Porter trois portes dans la grande salle",
+          "count": 3,
+          "when": {"outcome": ["district_flooded"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "tovan", "text": "J’ai trente lits, et tout un quartier à coucher. Alors on repêche les portes. Une porte fait un très bon lit, quand il n’y a plus de maison derrière."},
+            {"id": "l02", "speaker": "narrator", "text": "Une dame demande où l’on paie le loyer. On lui dit que sa rue est sous l’eau. « Justement, dit-elle. Je ne voudrais pas être en retard. »"},
+            {"id": "l03", "speaker": "narrator", "text": "Deux sœurs se récitent leur cuisine, placard par placard, pour ne rien oublier. Elles ne sont pas d’accord sur le tiroir du bas."},
+            {"id": "l04", "speaker": "tovan", "text": "Il y a un deuxième lit, dans ta chambre. J’allais le prêter. … Et puis non. Je ne sais pas à qui il est, mais il est pris."}
           ]
         },
         {

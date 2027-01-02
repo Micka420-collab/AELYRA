@@ -181,8 +181,13 @@ Le Haut-Fourneau est éteint, et la fièvre monte encore. L’Ancre de Cindre do
 - **Donnée par** : Enclumine Trempelame, Plaie de Cindre, dès la semaine 34
 - **Conditions** : niveau 17, quête précédente : Zéro sac
 - **Récompenses** : 76 or, Lime du mur des tours
-- **Secours** : La nuit se rejoue ensuite en chronique, sans nouveau vote.
+- **Secours** : Une fois le vote clos, la nuit se rejoue en récit, sans nouveau bulletin.
 - **En cas d’échec** : Une chute ramène au bord du puits. Le vote reste ouvert.
+- **Le journal se réécrit ensuite** (tant que le vote « La plaie de Cindre » n’est pas tranché) : Ton nom est sur le mur, à son tour, sous trois cents ans d’« idem ». Les trois câbles attendent le dernier soir, et Cindre attend avec eux.
+- **Le journal se réécrit ensuite** (si « Le Titan debout ») : L’Ancre est sortie de la plaie, et la fièvre est tombée en une nuit. Cindre marche sans rien qui la tienne. Ce que retenait le cuivre, des gens le veillent.
+- **Le journal se réécrit ensuite** (si « Mille mains ») : L’Ancre est refaite, légère et propre. Mille personnes lui donnent chacune un petit souvenir par an, et un registre leur rappelle lequel.
+- **Le journal se réécrit ensuite** (si « La marée chaude ») : L’eau de Halmyre a lavé la plaie, et la fièvre est partie en vapeur. La moitié basse des forges est au fond d’un bain. Les forgerons apprennent le verre.
+- **Le journal se réécrit ensuite** (si « La cité couchée ») : On n’était pas assez. Cindre s’est couchée, tout doucement, et la ville a eu le temps de sortir. Elle respire encore. On la soigne, plaque après plaque.
 
 **1. Descendre avec toute la ville** (risque annoncé)
 
@@ -192,35 +197,50 @@ Le Haut-Fourneau est éteint, et la fièvre monte encore. L’Ancre de Cindre do
 
 **2. Écrire ton nom sur le mur des tours** (× 2)
 
-- *Récit* : Une file de cinq mille personnes, un bout de craie. Chacun écrit son nom sous le dernier « idem ». Personne ne part avant la fin.
+- *Récit* : Une file de cinq mille personnes, un bout de craie. Chacun écrit son nom en entier, sous trois cents ans d’« idem ». Personne ne part avant la fin.
 - *Récit* *(après « Tout dire sur la place, avec les comptes »)* : Coulefonte attend à l’écart. On lui tend la craie. C’est la voisine qui avait crié le plus fort, sur la place.
-- *Récit* *(après « Lui confier l’extinction, cheminée par cheminée »)* : Coulefonte passe en dernier, la liste des maisons sous le bras. « Plus que trois cheminées », répète-t-il à tout le monde.
+- *Récit* *(après « Lui confier l’extinction, cheminée par cheminée »)* : Coulefonte passe en dernier, la liste des maisons sous le bras. Il en a éteint un tiers. Il le répète à tout le monde.
 
 **3. Entendre les trois propositions** (× 3)
 
 - **Mailleroc** : On la retire. D’un coup, avec tout le monde au bout du câble. Ça lui fera mal une fois. Après, plus jamais.
 - **Sermendois** : On la refait. Légère, propre, avec mille volontaires qui savent. Sans rien pour tenir, la Fracture passe. Avec ça, personne n’est mangé.
-- **Ysonée** : On lave la plaie avec l’eau de Halmyre. C’est lent, et la moitié des forges sera noyée. Mais ce sera la première fois qu’en bas ils soignent quelqu’un.
+- **Ysonée** : On lave la plaie avec l’eau de Halmyre. C’est lent, et la moitié des forges sera noyée. En bas, les seaux sont déjà pleins. On n’attend qu’un mot.
+- **Soignerude** : Et si l’on n’est pas assez sur les câbles, elle se couchera. On a vidé les rues du bas, au cas où. Personne ne sera dessous.
 - **Soignerude** *(après « Au garde de cendre »)* : Le garde que tu as soigné est là. Il a retrouvé sa sœur. Elle tient la deuxième corde.
 - **Soignerude** *(après « Au jeune forgeron »)* : Le jeune forgeron que tu as soigné est là. Il annonce à tout le monde que les murs sont droits.
 - **Soignerude** *(après « Au Titan »)* : Depuis ta goutte sur la paroi, le Titan tourne la tête quand tu parles. Un tout petit peu. Regarde.
+- *Récit* : Trois câbles, trois nœuds. Toumandre vérifie celui de Voltebrise. Voltebrise, celui d’Arpemonde. Arpemonde, celui de Toumandre. Personne ne vérifie le sien.
 
-**4. Prendre un des trois câbles**
+**4. Choisir un câble, ou aucun** (tant que le vote « La plaie de Cindre » n’est pas tranché)
 
-- **Enclumine** : Trois câbles. Chacun prend le sien, et l’on tire tous ensemble. Le plus lourd l’emporte. C’est comme ça qu’on vote, chez nous.
+- **Enclumine** : Trois câbles. Noue ton nom au tien. Au dernier soir, on tire tous ensemble. La dernière fois, on avait levé la main. Une main en l’air, ça ne pèse rien.
 - ➤ **Le câble noir : arracher l’Ancre**
-  - **Mailleroc** : Doucement, hein. Doucement, mais tous ensemble. … Excuse-nous, ma grande.
+  - **Mailleroc** : Quand on tirera, doucement, hein. Doucement, mais tous ensemble. … Excuse-nous d’avance, ma grande.
 - ➤ **Le câble de cuivre : la refaire, avec des volontaires**
-  - **Sermendois** : Mille noms, deux mille yeux ouverts. Je commence. Apportez-moi une plume, et quelqu’un qui retienne ce que je donne.
+  - **Sermendois** : Mille noms, deux mille yeux ouverts. Si ce câble l’emporte, je signe le premier. Apportez-moi une plume, et quelqu’un qui retienne ce que je donne.
 - ➤ **Le câble bleu : laver la plaie avec la marée**
   - **Ysonée** : Huit cents ans qu’elles gardent cette eau tiède, en bas. Elles se demandaient pour qui.
 - ➤ **Aucun. Rester près de sa tête, et lui tenir compagnie**
   - **Soignerude** : On n’y pense jamais, à ça. Quelqu’un qui reste là, pendant. Je le note dans mes recettes.
 
-**5. Attendre avec elle** (Nuit)
+**5. Apprendre quel câble l’a emporté** (une fois le vote « La plaie de Cindre » tranché)
+
+- *Récit* : Le temps d’aider les derniers à descendre, la ville avait tiré. Les trois câbles fument encore sur la pierre.
+- **Enclumine** *(si « Le Titan debout »)* : Le câble noir. L’Ancre est sortie d’un bloc. Cindre a crié, et toute la ville avec elle. Puis elle a fait un pas. Un vrai, sans boiter.
+- **Enclumine** *(si « Mille mains »)* : Le câble de cuivre. On refond tout, léger, propre. Il faudra mille noms. Sermendois a signé le premier. Puis il s’est remis dans la file.
+- **Enclumine** *(si « La marée chaude »)* : Le câble bleu. L’eau monte déjà dans ma forge. Je la regarde. Je n’ai jamais entendu une brûlure soupirer comme ça.
+- **Enclumine** *(si « La cité couchée »)* : On n’était pas assez, sur aucun. Elle s’est couchée, rue après rue, tout doucement, pour que chacun ait le temps de sortir.
+- **Enclumine** : Tu n’as touché aucun câble. Mais ton nom est sur le mur, à son tour. Ici, c’est ça qui compte.
+
+**6. Attendre avec elle** (Nuit)
 
 - *Récit* : Cindre prend une inspiration, la plus longue de sa vie. Cinq mille personnes retiennent la leur.
-- *Récit* : Puis elle souffle. Et, pour la première fois, la cendre qui retombe est froide.
+- *Récit* *(tant que le vote « La plaie de Cindre » n’est pas tranché)* : Elle ne souffle pas encore. Elle attend le dernier soir, elle aussi.
+- *Récit* *(si « Le Titan debout »)* : Puis elle souffle. Et, pour la première fois, la cendre qui retombe est froide.
+- *Récit* *(si « Mille mains »)* : Puis elle souffle, longtemps. Dans le cuivre neuf passent mille petits souvenirs. Il y en a un qui siffle.
+- *Récit* *(si « La marée chaude »)* : Puis elle souffle, et tout le puits s’emplit de vapeur. Ça sent le sel et le linge propre. Ici, personne ne connaissait cette odeur.
+- *Récit* *(si « La cité couchée »)* : Puis elle souffle, et elle pose la tête. La ville penche avec elle. Sous la cendre, ça respire encore.
 
 ## Quêtes secondaires
 
@@ -661,7 +681,7 @@ Le Greffe a rendu à l’Ordre de la Foudre une lettre de huit cents ans, jamais
 
 **1. Monter sur la plus haute cheminée avec Taisebrise** (Crépuscule)
 
-- **Taisebrise** : De là, on entend les deux. J’ai soixante-seize ans, et j’ai grimpé pour ça. Ne me demande pas comment je redescends.
+- **Taisebrise** : D’ici, il paraît qu’on entend les deux. Moi, je n’entends qu’une rumeur. J’ai soixante-seize ans, et j’ai grimpé quand même. Ne me demande pas comment je redescends.
 - **Taisebrise** *(après « Il rêve d’une colline où il s’est assis une fois. »)* : Tu leur avais parlé d’une colline. Elles la dansent encore. Hier soir, Cindre a regardé. Elle a arrêté de tousser, une minute.
 - **Taisebrise** *(après « Il est fatigué, et content qu’on lui demande. »)* : « Fatigué, et content qu’on lui demande. » Celle-ci est fatiguée aussi. Mais personne ne lui demande rien.
 - **Taisebrise** *(après « Ne rien dire, et leur apprendre à écouter »)* : Tu leur as appris à se taire pour entendre. Ce soir, elles sont vingt sur les toits, et pas une ne parle. Écoute.
@@ -723,9 +743,9 @@ Dans une maison de Cindre, un vieux plan sert de rideau. Cartemond l’a reconnu
 
 - **Cartemond** : Il vaut une fortune, une réputation, et la moitié de mon mur. Je dis cela sans insister. J’insiste un peu.
 - **Arpemonde** : Ma famille signe en bas. Si je choisis, on dira que je la protège, ou que je la punis. Choisis, toi.
-- ➤ **En faire huit copies, une par cité**
-  - **Cartemond** : Huit cités sauront qu’il reste un pont. Les ancêtres d’Arpemonde se retournent. Enjamonde, elle, doit enfin s’asseoir.
-  - **Arpemonde** : Huit copies, toutes exactes. Chez nous, c’est une première.
+- ➤ **En faire une copie pour chaque cité**
+  - **Cartemond** : Toutes les cités sauront qu’il reste un pont. Les ancêtres d’Arpemonde se retournent. Enjamonde, elle, doit enfin s’asseoir.
+  - **Arpemonde** : Huit copies, toutes exactes. Chez nous, c’est une première. Il y en a deux que je garde : on ne sait pas encore y aller.
 - ➤ **Le garder, jusqu’à ce qu’on ait vu le pont**
   - **Cartemond** : Encore un secret. … Mais avec une date de fin. C’est ce qui manquait à tous les autres, une date de fin.
   - **Arpemonde** : Tant qu’on ne l’a pas vu, ce n’est qu’un beau rideau. On ira voir. Ensemble.

@@ -1,6 +1,7 @@
 """Tables d'évolution, d'expérience et de tenues : le contrôle doit voir chaque erreur qu'il est là pour voir."""
 import copy
 import unittest
+from unittest import mock
 
 from tools.evolution import check
 from tools.evolution import rules as R
@@ -215,12 +216,13 @@ class TablesTest(unittest.TestCase):
     # -- ce qui se gagne --------------------------------------------------------
     def test_everything_can_be_earned(self):
         source = lambda d, name: outfit(d, name)["source"]
+        offered = sum(m["when"] is None for m in DATA["missions"].values())            # celles que toutes les villes reçoivent, quelle que soit l'issue des votes
         self.each(
             (lambda d: source(d, "wall").update(kind="gold"), "outfit_wall : le serveur ne constate jamais « gold »"),
             (lambda d: source(d, "thousand").update(ids=["dg_rien"]), "outfit_thousand : source inconnue ['dg_rien']"),
             (lambda d: source(d, "snail").update(count=37), "outfit_snail : demande 37, l'année n'en offre que 36"),
             (lambda d: source(d, "thirteen").update(count=8), "outfit_thirteen : demande 8, l'année n'en offre que 7"),
-            (lambda d: source(d, "around").update(count=90), "outfit_around : demande 90, l'année n'en offre que 89"),
+            (lambda d: source(d, "around").update(count=offered + 1), "outfit_around : demande %d, l'année n'en offre que %d" % (offered + 1, offered)),
             (lambda d: source(d, "answer").update(ids=["q_kwang_last_oath"]), "outfit_answer : une voie ou un camp n'y a pas droit"),
             (lambda d: source(d, "answer").update(ids=["q_kwang_last_oath", "q_relay"]), "que tout le monde ne peut pas faire"),
             (lambda d: outfit(d, "thousand").update(opens_week=20), "outfit_thousand : s'annonce après avoir pu être gagnée"),
@@ -244,7 +246,12 @@ class TablesTest(unittest.TestCase):
             (lambda d: outfit(d, "wall").update(name="Un escargot entier"), "même nom que"),
             (lambda d: title(d, "rain").update(name="Un escargot entier"), "même nom que"),
             (lambda d: outfit(d, "wall").update(text=outfit(d, "snail")["text"]), "outfit_wall.text"),
+            (lambda d: title(d, "rain").update(hint="Rester dehors toute une tempête du serveur."), "title_rain.hint : « serveur »"),
             (lambda d: d.update(shop={"records": [{"name": "Fil d’étoile"}]}), "boutique : elle vend un nom qui se gagne"))
+
+    def test_a_missing_shop_does_not_silence_its_check(self):
+        with mock.patch.object(check, "SHOP", check.SHOP.with_name("absente.json")), self.assertRaises(FileNotFoundError):
+            check.load()
 
     def test_words_and_tables_say_the_same_numbers(self):
         self.each(

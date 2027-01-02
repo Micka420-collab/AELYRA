@@ -286,9 +286,9 @@ FAelyraReply UAelyraRealmSubsystem::Request(AAelyraBody* Body, const FString& Ve
 	return {Reply.ok, ToString(Reply.why), ToName(Reply.what)};
 }
 
-bool UAelyraRealmSubsystem::Witness(AAelyraBody* Body, FName Quest, FName Step)
+bool UAelyraRealmSubsystem::Witness(AAelyraBody* Body, FName Quest, FName Step, int32 Party)
 {
-	return Realm && Body && Realm->witness(Body->GetCombat()->Id, ToStd(Quest), ToStd(Step)).ok;
+	return Realm && Body && Realm->witness(Body->GetCombat()->Id, ToStd(Quest), ToStd(Step), Party).ok;
 }
 
 bool UAelyraRealmSubsystem::Raise(AAelyraBody* Body, int32 Level)

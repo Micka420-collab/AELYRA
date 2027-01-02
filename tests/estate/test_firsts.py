@@ -8,7 +8,7 @@ from tools.estate.world import Refused
 
 D, E, F = "c:dan", "c:eve", "c:fay"
 HOUSE, REGISTRY = "dg_absent_house", "dg_oath_registry"
-RELIC = "first_absent_house"
+RELIC, TITLE = "first_absent_house", "title_first_in"
 MINUTE = 1 / 60
 
 
@@ -50,6 +50,12 @@ class FirstTest(Rare):
     def dry(self, hours=73):
         self.w.advance(hours)
         return self.f.dry()
+
+    def opened(self, *who):
+        """Combien de portes chacun a ouvertes, d'après le titre « Ouvre la marche ». Pour tout le monde, c'est ce que dit la pierre."""
+        for p in self.classes:
+            self.assertEqual(sorted(self.g.evolution.done(p, "first")), self.f.honors(p), p)
+        return [len(self.f.honors(p)) for p in who]
 
     # -- la gravure ----------------------------------------------------------
     def test_names_show_at_once_and_the_prize_comes_after_three_days(self):
@@ -111,6 +117,7 @@ class FirstTest(Rare):
                 self.assertEqual(len(self.f.stone(HOUSE)["teams"]), 1 + both)
                 self.dry()
                 self.assertEqual([self.w.count(p, RELIC) for p in (A, D)], [1, int(both)])
+                self.assertEqual(self.opened(A, B, D, E), [1, 1, int(both), int(both)])
 
     def test_cancelling_one_of_two_first_teams_announces_no_one_again(self):
         one, two = self.group(A, B), self.group(D, E)
@@ -174,6 +181,47 @@ class FirstTest(Rare):
         self.assertEqual(self.f.stone(HOUSE)["alone"][1], D)
         self.assertEqual(self.w.count(D, RELIC), 0)
 
+    # -- le titre qui va avec ----------------------------------------------------
+    def test_the_title_comes_with_the_stone(self):
+        self.clear(A, B, C)
+        self.assertEqual(self.opened(A, B, C), [0, 0, 0], "la gravure n’est pas sèche")
+        self.no(A, "title.wear", TITLE, text="pas à toi")
+        self.w.advance(73)
+        self.g.hourly()
+        self.clear(D)
+        self.dry()
+        self.assertEqual(self.opened(A, B, C, D), [1, 1, 1, 0])
+        self.do(A, "title.wear", TITLE)
+        self.assertEqual(self.g.evolution.seen(A)["title"], TITLE)
+        self.no(D, "title.wear", TITLE, text="pas à toi")
+
+    def test_a_cancelled_victory_leaves_no_title(self):
+        rid = self.clear(A, B)
+        self.clear(D, E)
+        self.w.apply(self.f.annul, HOUSE, rid, "vérifié à la main")
+        self.dry()
+        self.assertEqual(self.opened(A, B, D, E), [0, 0, 1, 1])
+        self.no(A, "title.wear", TITLE, text="pas à toi")
+
+    def test_a_stone_that_breaks_gives_no_title(self):
+        """La gravure passe en entier, ou pas du tout : ni nom, ni relique, ni titre."""
+        self.clear(A, B)
+        self.w.advance(73)
+        plain, before = self.f.prize, self.photo()
+
+        def broken(d, who, class_id):
+            if who == B:
+                raise Refused("panne")
+            return plain(d, who, class_id)
+        self.f.prize = broken
+        with self.assertRaises(Refused):
+            self.f.dry()
+        self.assertEqual(before, self.photo())
+        self.assertEqual(self.opened(A, B), [0, 0])
+        self.f.prize = plain
+        self.f.dry()
+        self.assertEqual(self.opened(A, B), [1, 1])
+
     # -- qui reçoit --------------------------------------------------------------
     def test_one_prize_per_person_whatever_the_number_of_characters(self):
         self.g.trails.account = lambda who: "p1" if who in (A, B) else who
@@ -187,7 +235,7 @@ class FirstTest(Rare):
         self.clear(A, B, C)
         self.dry()
         self.assertEqual([self.w.count(p, RELIC) for p in (A, B, C)], [1, 1, 0])
-        self.assertEqual(self.f.honors(C), [HOUSE])
+        self.assertEqual(self.opened(C), [1])
 
     def test_someone_who_left_before_the_end_is_not_engraved(self):
         rid = self.group(A, B, C)
@@ -220,6 +268,8 @@ class FirstTest(Rare):
         for _ in self.x.runs[rid].rooms:
             self.fight(rid)
         self.assertEqual((self.x.runs[rid].over, self.f.news, self.f.stone(HOUSE)["teams"]), ("cleared", (), ()))
+        self.dry()
+        self.assertEqual(self.opened(A), [0])
 
     def test_the_prize_is_nothing_the_boss_does_not_already_drop(self):
         for d in REF.dungeons:

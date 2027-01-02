@@ -103,6 +103,7 @@ Une fois l’an, Oréa hisse une voile de lanternes pour remercier le Titan de l
 
 **8. Regarder la voile monter au-dessus du quai** (Nuit)
 
+- *Récit* : Trois cordes, trois têtes. Toumandre serre la sienne à deux mains. Voltebrise ne dit pas un mot. Arpemonde fait un nœud que personne ne connaît.
 - *Récit* : La voile monte. Trois cents lanternes, et sous les pieds, le pas lent que plus personne n’entend.
 - **Vadrille** : Tiens-moi ça. Deux secondes.
 - *Récit* : Une cloche sonne. Douze coups pour la marée haute. Puis un treizième.
@@ -295,7 +296,7 @@ Les dessins de Ricochel contredisent tout ce qu’on enseigne. L’Ordre, les da
 
 **8. Croiser votre découverte avec les deux autres**
 
-- **Relisène** : Asseyez-vous. Deux autres attendent déjà, avec la même tête.
+- **Relisène** : Asseyez-vous, les deux autres sont là. Trois cordes, une seule voile, et ce matin, la même tête.
 - **Toumandre** *(avec Toumandre)* : Nous ne les avons jamais gardés. Nous avons mis un mors à celui-ci. Voilà. Qui d’autre a honte ?
 - **Toumandre** *(avec Voltebrise ou Arpemonde)* : Mon Ordre a découpé une page. Oréa s’était déjà arrêtée, il y a huit cents ans. Nous l’avons fait repartir. De force.
 - **Voltebrise** *(avec Voltebrise)* : Il appelle. Depuis des siècles. On nous a appris à ne pas le dire. … Je viens de le dire.
@@ -798,7 +799,7 @@ Une caravane est repartie du refuge avec une bête de moins. Personne ne l’a o
 
 - **Donnée par** : Sanlaisse, Refuge des Nervures, dès la semaine 1
 - **Conditions** : niveau 1, quête précédente : Premiers pas sur Oréa
-- **Récompenses** : 15 or, Pain de Nervure
+- **Récompenses** : 15 or, Pain de Nervure, récompense spéciale : Encombrelle `mount_caravan_beast_first`
 - **Secours** : Sanlaisse reste avec toi, et la bête aussi. Personne n’est pressé.
 - **En cas d’échec** : Aucun échec possible. Une bête qui s’éloigne revient à l’heure du repas.
 
@@ -828,7 +829,7 @@ Une caravane est repartie du refuge avec une bête de moins. Personne ne l’a o
 **5. Revenir devant la réserve**
 
 - *Récit* : La réserve est ouverte. Elle s’est recouchée devant ta porte.
-- **Sanlaisse** : Si tu voyages, elle te portera. Si tu restes, elle t’encombrera. Félicitations.
+- **Sanlaisse** : Je l’ai appelée Encombrelle. Si tu voyages, elle te portera. Si tu restes, elle t’encombrera. Félicitations.
 
 ## Exploration
 

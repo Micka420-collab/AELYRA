@@ -274,7 +274,7 @@ Ses pas restent mouillés derrière elle, et le ciel s’y reflète, même au tr
 
 ## L’ancienneté
 
-Un nœud par marée vécue. Il suffit de finir quelque chose trois jours différents dans la marée. Une marée manquée ne se rattrape pas. Le premier nœud est couleur d’ambre pour qui était là pendant la toute première marée du serveur. À la ceinture, devant, à gauche. Aucune tenue ne la couvre.
+Un nœud par marée vécue. Il suffit de finir quelque chose trois jours différents dans la marée. Une marée manquée ne se rattrape pas. Le premier nœud est couleur d’ambre pour qui était là pendant la toute première marée. À la ceinture, devant, à gauche. Aucune tenue ne la couvre.
 
 Ce qui compte comme « finir quelque chose », pour les nœuds et pour les pièces des villes. Fabriquer et donner n’y sont pas : l’or ne fait pas l’ancienneté.
 
@@ -349,14 +349,14 @@ Un seul se porte à la fois, sous le nom. On peut aussi n’en montrer aucun.
 | **Crie plus fort** | Épique | Finis Le Pont qui crie sans personne avec toi. | Le Pont, sans aide. Il a eu le dernier mot, mais de peu. |
 | **Rallume-phares** | Épique | Finis Le Phare mort sans personne avec toi. | Le Phare mort, sans aide. Il te doit une lumière. |
 | **A tenu la mer** | Épique | Porte « Pleine mer » pendant une marée. | Une marée entière, personne n’est allé plus loin. |
-| **Là au premier soir** | Épique | Finis quelque chose trois jours différents pendant la première marée du serveur. | La voile n’était pas encore montée que tu étais déjà sur le quai. |
+| **Là au premier soir** | Épique | Finis quelque chose trois jours différents pendant la toute première marée. | La voile n’était pas encore montée que tu étais déjà sur le quai. |
 | **Huit adresses** | Épique | Rends service dans les huit cités. | Tu as rendu service dans les huit cités. On t’écrit partout, Cavalettre se plaint. |
 | **Quatre voix** | Épique | Donne ta voix aux quatre grands votes de l’année. | Quatre fois, la ville a choisi. Quatre fois, ta voix était dans le tas. |
 | **Le petit nombre** | Légendaire | Finis La Nuit des Mille Noms à six, ou à moins. | Six, contre mille. Vous en parlez encore. Les mille aussi. |
 | **Tient à un fil** | Légendaire | Atteins le Fil d’étoile. | Les douze exploits. Tire dessus : rien ne vient. |
 | **Bien dans sa peau** | Légendaire | Laisse pousser les neuf plaques jusqu’au bout. | Huit morceaux de Titans, et un de toi. L’ensemble tient très bien. |
 | **Pleine mer** | Légendaire | Sur une marée, finis sans aide plus de donjons différents que tout le monde. | Cette marée, personne n’est allé plus loin sans aide. La suivante, on verra. |
-| **Ouvre la marche** | Légendaire | Finis un donjon que personne n’avait encore fini sur ce serveur. | La porte était fermée depuis toujours. Tu as poussé. |
+| **Ouvre la marche** | Légendaire | Finis un donjon que personne n’avait encore fini. | La porte était fermée depuis toujours. Tu as poussé. |
 
 ## Les quatre petites scènes
 
@@ -424,7 +424,7 @@ Hauteurs sur le squelette commun, 180 cm debout. Cou, hanche, genou et cheville 
 
 - **Place** : Nouée sur l’épaule gauche, elle s’arrête au-dessus de la ceinture.
 - Elle ne tient que par un nœud de quai : ni agrafe, ni bijou.
-- Une bande de dix-huit centimètres, unie, ou imprimée de ce que le serveur a décidé.
+- Une bande de dix-huit centimètres, unie, ou imprimée de ce que les villes ont décidé.
 - Un ourlet coupé net, jamais effiloché.
 - **Contact** : étoffe qui flotte, de l’épaule à la ceinture, l’ourlet à 108 cm du sol. Prend la place de la cape de l’école.
 - **Jambes** : Elle s’arrête au-dessus de la ceinture : elle ne rencontre jamais une jambe, et laisse voir la cordelette.

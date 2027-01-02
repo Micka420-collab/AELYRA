@@ -4,13 +4,15 @@ const E = require('../../tools/story/reader/engine.js');
 const { data, runs } = JSON.parse(require('fs').readFileSync(0, 'utf8'));
 const ids = rows => rows.map(x => x.id).join(',');
 
-function year({ voie, results, picks, seed, finds }) {
+function year({ voie, results, picks, seed, finds, late }) {
   const out = [], boards = {}, found = new Set(), heard = [new Set(), new Set()], next = () => picks.shift();
   let state = E.newState(voie);
   const status = () => `${state.gold} ${state.items.length} ${state.lean} ${[...state.flags].sort()} ${JSON.stringify(Object.entries(state.world).sort())}`;
+  /* Qui est en retard ne prend la quête d'un vote qu'une fois la ville décidée. */
+  const ready = world => E.available(data, state, world).filter(q => !(late && q.polls) || E.chronicle(q, world));
   for (let week = 1; week <= data.weeks; week++) {
     const world = E.worldAt(data, results, week);
-    for (let quest; (quest = E.available(data, state, world)[0]);) {
+    for (let quest; (quest = ready(world)[0]);) {
       state = E.playQuest(quest, state, world, (q, step, options) => options[next() % options.length],
         (step, lines, options, option) => out.push(`${week} ${quest.id} ${step.id} ${ids(lines)} ${ids(options)} ${option ? option.id : ''}`));
       out.push(`${status()} ${E.journal(quest, state, world)}`);

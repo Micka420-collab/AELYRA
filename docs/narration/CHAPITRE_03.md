@@ -2,9 +2,9 @@
 
 Ce livret est produit par `python -m tools.story.render` depuis `design/data`. Corriger les données, puis relancer la commande. Les textes sont écrits, la mise en jeu dans Unreal reste à faire.
 
-Les cités ont juré quelque chose, et la tempête réclame la réponse. Le serveur décide du sort des Vannes-Basses.
+Les cités ont juré quelque chose, et la tempête réclame la réponse. Tout Oréa décide du sort des Vannes-Basses.
 
-**Semaines 10 à 13, niveaux 4 à 6.** La question du chapitre : Que fait-on de la chaîne ?
+**Semaines 10 à 13, niveaux 5 à 6.** La question du chapitre : Que fait-on de la chaîne ?
 
 ## Quêtes principales
 
@@ -123,8 +123,13 @@ La tempête est sur Oréa. Dans les Vannes-Basses, trois maisons n’ont pas ré
 - **Donnée par** : Digueval, Quai des Marées, dès la semaine 12
 - **Conditions** : niveau 6, quête précédente : Avant le vent
 - **Récompenses** : 55 or, Bout de corde de la grande cloche
-- **Secours** : Seuillan ouvre la rampe si tu échoues trois fois. La nuit se rejoue ensuite en chronique, sans nouveau vote.
+- **Secours** : Seuillan ouvre la rampe si tu échoues trois fois, et tu votes quand même. Une fois le vote clos, la nuit se rejoue en récit, sans nouveau bulletin.
 - **En cas d’échec** : Aucun habitant ne peut mourir. Une chute ramène à la rampe, les maisons déjà vérifiées le restent.
+- **Le journal se réécrit ensuite** (tant que le vote « La tempête des serments » n’est pas tranché) : La tempête est passée sur Oréa. Dans les Vannes-Basses, les trois maisons ont répondu. Les cordes restent en place toute la semaine : on attend ceux qui sont encore en route.
+- **Le journal se réécrit ensuite** (si « Les Vannes tiennent ») : La tempête est passée. Les Vannes-Basses sont restées où elles étaient. L’Ancre est doublée, et on la voit du quai. Il a fallu s’habituer à la regarder.
+- **Le journal se réécrit ensuite** (si « Le quartier marche ») : La tempête est passée. Oréa s’est penchée, et les Vannes-Basses ont glissé vers les hauteurs, une terrasse après l’autre. L’ancien marché est resté en bas.
+- **Le journal se réécrit ensuite** (si « Le port des profondeurs ») : La tempête est passée. On a ouvert. Les Vannes-Basses sont devenues un port à deux étages, moitié quai, moitié sas, et Halmyre a enfin une porte où frapper.
+- **Le journal se réécrit ensuite** (si « Les rues noyées ») : La tempête est passée. Oréa n’était pas prête, et les Vannes-Basses sont sous l’eau jusqu’aux toits. Il ne manquait personne. On a compté deux fois.
 
 **1. Rejoindre Digueval aux écluses** (Tempête, risque annoncé)
 
@@ -143,31 +148,45 @@ La tempête est sur Oréa. Dans les Vannes-Basses, trois maisons n’ont pas ré
 **3. Ramener tout le monde à la rampe** (× 2, Tempête)
 
 - **Seuillan** : Je prends les anciens. Prends l’oiseau. Non, donne. Il m’a mordu, maintenant on se respecte.
+- *Récit* : Toumandre tient le câble, en travers de la rue. Voltebrise crie où poser le pied. Arpemonde sort d’une ruelle qui n’est sur aucun plan, deux chats sous le manteau.
 - *Récit* : L’eau noire monte à la taille. Des mains poussent la barque. Elles sont froides, et elles poussent dans le bon sens.
 
 **4. Tenir la rampe face à ceux qui sortent de l’eau** (× 3, Tempête)
 
-- *Récit* : Ils sortent d’une vague, sonnent leur cloche, reculent. Ils ne frappent pas les gens. Ils frappent aux portes.
+- *Récit* : Ils sortent d’une vague, cloche à la main, et montent vers les portes. Quelqu’un hurle. On se met devant, sans réfléchir.
 - *Récit* : L’un d’eux te tend une cloche fêlée. Il voudrait que tu sonnes. Que tu dises qu’il y a quelqu’un.
-- *Récit* : Ils repartent avec la vague. Sur treize portes, il reste la marque d’un poing mouillé. Aucune n’a été forcée.
+- *Récit* : Ils repartent avec la vague. Ils ne frappaient personne. Ils frappaient aux portes. Treize d’entre elles gardent la marque d’un poing mouillé. Aucune n’a été forcée.
 
-**5. Tirer une des trois cordes de la grande cloche** (Tempête)
+**5. Choisir une corde de la grande cloche, ou aucune** (tant que le vote « La tempête des serments » n’est pas tranché, Tempête)
 
 - *Récit* : Trois cordes pendent de la cloche, une par réponse. Toute la ville est là, trempée. Personne ne rentre.
 - **Digueval** : Chacun tire une corde, une seule fois. Moi en dernier, j’ai trop envie d’avoir raison.
 - ➤ **La corde de l’Ancre : qu’elle tienne**
-  - **Sermendois** : On la tient. Et cette fois, on sait ce qu’on tient, et pour qui.
+  - **Sermendois** : Si on la tient, ce sera les yeux ouverts. On saura ce qu’on tient, et pour qui.
 - ➤ **La corde du Titan : qu’on lui parle**
-  - **Mailleroc** : Vas-y, mon vieux. Plus personne ne tire. Montre-nous où tu veux aller.
+  - **Mailleroc** : Écoute, Titan : c’est pour toi qu’on sonne. Si cette corde gagne, plus personne ne tire. Tu nous montreras où aller.
 - ➤ **La corde du fond : qu’on ouvre**
   - **Ysonée** : Toum ilé. On frappe, et pour une fois, quelqu’un se lève.
 - ➤ **Aucune. Tenir l’échelle des autres.**
-  - **Digueval** : Il faut bien quelqu’un pour la tenir, cette échelle. C’est une voix aussi. Je la note.
+  - **Digueval** : Il faut bien quelqu’un pour la tenir, cette échelle. Tu laisses choisir les autres, et aucun ne tombe. Merci.
 
-**6. Attendre le matin** (Aube)
+**6. Apprendre ce que les cordes ont décidé** (une fois le vote « La tempête des serments » tranché, Tempête)
+
+- *Récit* : Quand tu remontes des Vannes, les trois cordes ne bougent plus. La ville a sonné pendant que tu portais quelqu’un.
+- **Digueval** *(si « Les Vannes tiennent »)* : L’Ancre tient. Les Vannes restent où elles sont. On doublera la chaîne, et cette fois, devant tout le monde.
+- **Digueval** *(si « Le quartier marche »)* : C’est le Titan qui a le dernier mot. On lui a parlé, et il s’est penché. Tout le quartier glisse vers les hauteurs, avec le linge encore aux fenêtres.
+- **Digueval** *(si « Le port des profondeurs »)* : La corde du fond l’emporte. On a ouvert, et la mer est entrée en s’essuyant les pieds. Trois rues sous l’eau, et un port à deux étages.
+- **Digueval** *(si « Les rues noyées »)* : Aucune corde n’a suffi. On n’était pas prêts, et la mer n’attend pas. Les Vannes sont noyées jusqu’aux toits. Tout le monde est là. J’ai compté deux fois.
+- **Digueval** : Il manquait ta main sur les cordes. Personne n’a demandé où elle était. Le perroquet nous avait tout raconté.
+
+**7. Attendre le matin** (Aube)
 
 - *Récit* : Treize coups. La ville retient son souffle. Puis le vent tombe d’un bloc, comme quelqu’un qui pose un sac.
-- *Récit* : Demain, on verra ce que la mer a décidé avec vous.
+- *Récit* *(tant que le vote « La tempête des serments » n’est pas tranché)* : Les trois cordes restent là toute la semaine, pour ceux qui sont encore sur la route. Après, on saura.
+- *Récit* *(si « Les Vannes tiennent »)* : Au matin, la vieille chaîne est sur le quai, en plein jour. Des enfants la touchent du bout du doigt, et retirent vite la main.
+- *Récit* *(si « Le quartier marche »)* : Au matin, les Vannes-Basses ont vue sur les ruines. Une dame ouvre ses volets, les referme, et les rouvre très lentement.
+- *Récit* *(si « Le port des profondeurs »)* : Au matin, sous l’eau de la troisième rue, quelqu’un allume une lanterne. Puis une autre. Puis toute la rue.
+- *Récit* *(si « Les rues noyées »)* : Au matin, il reste les toits. On y pose des planches. La première soupe se sert sur une cheminée, et il y en a pour tout le monde.
 
 ### Le Premier Pas
 
@@ -186,20 +205,27 @@ Le matin d’après, Oréa fait un pas. Un seul, le premier depuis trois mois. E
 - **Relisène** *(si « Le port des profondeurs »)* : On a ouvert. La mer est entrée dans les Vannes-Basses, poliment, par la porte. Il y a des lampes au fond.
 - **Relisène** *(si « Les rues noyées »)* : On n’était pas prêts. Les Vannes-Basses sont sous l’eau jusqu’aux toits. Personne n’est mort. J’ai vérifié trois fois.
 
-**2. Regarder les Vannes-Basses depuis les hauteurs**
+**2. Porter trois portes dans la grande salle** (× 3, si « Les rues noyées »)
+
+- **Gîtelain** : J’ai trente lits, et tout un quartier à coucher. Alors on repêche les portes. Une porte fait un très bon lit, quand il n’y a plus de maison derrière.
+- *Récit* : Une dame demande où l’on paie le loyer. On lui dit que sa rue est sous l’eau. « Justement, dit-elle. Je ne voudrais pas être en retard. »
+- *Récit* : Deux sœurs se récitent leur cuisine, placard par placard, pour ne rien oublier. Elles ne sont pas d’accord sur le tiroir du bas.
+- **Gîtelain** : Il y a un deuxième lit, dans ta chambre. J’allais le prêter. … Et puis non. Je ne sais pas à qui il est, mais il est pris.
+
+**3. Regarder les Vannes-Basses depuis les hauteurs**
 
 - *Récit* *(si « Les Vannes tiennent »)* : Toutes les maisons sont là. Au milieu de la place, l’Ancre dépasse, doublée, brillante. On ne peut plus faire semblant de ne pas la voir.
 - *Récit* *(si « Le quartier marche »)* : Des rues finissent en escalier. Une boulangerie donne sur le vide, et son patron réfléchit déjà au prix de la vue.
 - *Récit* *(si « Le port des profondeurs »)* : Un port à deux étages. En bas, sous la surface, quelqu’un allume les réverbères, un par un.
 - *Récit* *(si « Les rues noyées »)* : Des cheminées, des girouettes, un clocher jusqu’au cou. Et, sur chaque toit, quelqu’un qui plante déjà un piquet.
 
-**3. Sentir le premier pas**
+**4. Sentir le premier pas**
 
 - *Récit* : Le sol se soulève, très doucement. Toutes les tasses de la ville tintent ensemble.
 - *Récit* : Personne ne crie. On écoute. Le pied cherche, hésite, puis se pose.
 - *Récit* *(si « Les Vannes tiennent »)* : Le cuivre crie. L’Ancre vient avec lui, doublée, brillante, comme une laisse qu’on emporte.
 
-**4. Regarder où le pied s’est posé**
+**5. Regarder où le pied s’est posé**
 
 - *Récit* : À côté. Le pied s’est posé à côté de Lauze. L’empreinte contourne le village, et la balançoire se balance encore.
 - **Dimancelle** *(après « Lui dire toute la vérité »)* : On était en haut de la colline, avec les malles. On l’a vu hésiter. Il cherchait où nous étions.
@@ -208,7 +234,7 @@ Le matin d’après, Oréa fait un pas. Un seul, le premier depuis trois mois. E
 - **Scellérac** *(sauf après « Qu’il aille vivre à Lauze, sous l’ombre. »)* : Il a fait attention. Il aurait toujours fait attention. Il suffisait de… Je n’ai jamais pensé à demander.
 - **Scellérac** *(après « Qu’il aille vivre à Lauze, sous l’ombre. »)* : Je suis remonté de Lauze ce matin. J’étais dessous. Il a fait attention. Je n’ai jamais pensé à demander.
 
-**5. Rester jusqu’à la nuit** (Nuit)
+**6. Rester jusqu’à la nuit** (Nuit)
 
 - *Récit* : Derrière vous, là où Oréa s’était arrêtée, la mer se creuse. Un dos en sort, couvert de toits. Une huitième montagne, couchée.
 - *Récit* : Elle ne vous regarde pas. Elle regarde le ciel, entre deux étoiles, à un endroit où il n’y a rien.

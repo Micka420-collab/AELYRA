@@ -23,7 +23,7 @@ struct QuestRow {
     long long gold = 0;
     int level = 1, group = 1, order = 0;     // order : rang dans l'histoire, puis ordre d'achèvement
     bool risk = false;                       // l'étape courante se passe ou mène là où le sac et l'équipement porté sont en jeu
-    bool unsure = false;                     // finie : une récompense dépendait de la voie d'alors, l'état ne dit plus laquelle
+    bool unsure = false;                     // finie : une récompense dépendait de la voie d'alors, ou d'une quête jumelle déjà payée, et l'état ne dit plus laquelle
     bool located = false;
     double x = 0, y = 0;                     // but de l'étape courante, en mètres
 };

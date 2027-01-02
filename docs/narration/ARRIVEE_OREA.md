@@ -125,7 +125,11 @@ Le joueur écrit son nom, celui de quelqu'un qu'il a perdu, ou laisse un blanc. 
 
 ### 8. La voile monte (30 secondes, caméra guidée)
 
-La toile se lève en trois tractions, sur trois pas d'Oréa. Trois cents lanternes. On voit passer le nom de Vadrille, immense, et à côté ce que tu as écrit : ton nom, celui de quelqu'un que tu as perdu, ou rien. La musique est à son plus haut, la foule frappe du pied avec le Titan.
+La caméra part des trois cordes, en éventail. Chaque joueur voit les trois, et pas seulement la sienne : c'est ici que l'on fait connaissance avec les deux autres.
+
+- *Récit* : Trois cordes, trois têtes. Toumandre serre la sienne à deux mains. Voltebrise ne dit pas un mot. Arpemonde fait un nœud que personne ne connaît.
+
+Puis elle remonte avec la toile, qui se lève en trois tractions, sur trois pas d'Oréa. Trois cents lanternes. On voit passer le nom de Vadrille, immense, et à côté ce que tu as écrit : ton nom, celui de quelqu'un que tu as perdu, ou rien. La musique est à son plus haut, la foule frappe du pied avec le Titan.
 
 - *Récit* : La voile monte. Trois cents lanternes, et sous les pieds, le pas lent que plus personne n'entend.
 
@@ -211,3 +215,10 @@ Cinq lanternes répètent la dernière phrase entendue. Il faut donc que ces phr
 ## Un an plus tard
 
 La scène se rejoue à la semaine 52, et chaque chose y répond. Même refuge, deux clés. Vadrille : « cette fois, tu me tiens par la manche ». Douze coups, puis plus rien : tout le monde a lâché son verre pour tenir la main d'à côté. Et le treizième, c'est tout le quai qui le frappe, du pied. Gardez donc les mêmes cadres, les mêmes places et le même air : ils serviront deux fois.
+
+Deux sons posés dès l'écran de choix du héros reviennent, eux aussi. Aucun texte ni aucun écran ne doit les expliquer.
+
+| Son | Première fois | Retour |
+|---|---|---|
+| Le rire du puits, prise `haltes/rire_02` du catalogue des sons | Écran de choix du héros | La même prise, quand la lanterne-graine s'ouvre (« La deuxième clé », semaine 16) |
+| Une fausse note, sifflée une fois dans le blanc du Serment : le fa dièse d'Halmyre, que le monde a oublié | Écran de choix du héros, avant que l'orchestre ne joue quoi que ce soit dans ce blanc | Semaine 52, aux derniers beignets : le même sifflet, puis la même note tenue très grave sous le quai, puis le pas d'Oréa et toutes les tasses |

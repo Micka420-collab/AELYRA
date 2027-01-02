@@ -64,7 +64,7 @@ Un personnage a un **héros** et une **école**. Le héros (`blade`, `axe`, `sta
 - **Revenir** : un personnage que la zone connaît déjà revient tel qu'il était, quoi qu'on demande.
 - **Se montrer** : `AAelyraCharacter::Guise` réunit héros, école et apparence chez tous ceux qui voient le personnage. `OnLook` sonne une fois par changement, les trois ensemble. Tant que la table des apparences n'est pas dans le dépôt, seule l'apparence d'origine est acceptée.
 - **Attendre ne montre rien** : sans corps, un joueur ne peut ni se dire ailleurs, ni regarder par les yeux d'un autre.
-- **Changer de zone** : `Realm::depart` retire un personnage déjà sorti, avec sa fiche, ses quêtes, son sac, son coffre, son or et ses recharges ; `Realm::settle` l'installe dans l'autre zone. Il n'existe jamais en double, et un refus le laisse entier entre les mains de l'hôte.
+- **Changer de zone** : `Realm::depart` retire un personnage déjà sorti, avec sa fiche, ses quêtes, son sac, son coffre, son or et ses recharges ; `Realm::settle` l'installe dans l'autre zone. Il n'existe jamais en double, et un refus le laisse entier entre les mains de l'hôte. Si la ville a tranché un vote pendant le trajet, la quête restée sur le bulletin repart à l'arrivée ; une zone qui ne le sait pas encore n'y touche pas.
 
 ## Le corps
 

@@ -103,6 +103,8 @@ void journal(const Case& c) {
     q.unsure = true; show(QuestState::Done);
     check(text(p, "Butins_Nom") == "Récompenses", "récompense oubliée par l'état : on ne prétend pas l'avoir reçue");
     q.unsure = false; q.risk = false; show(QuestState::Active);
+    check(on(p, "Page_Note") && text(p, "Page_Note_Texte") == q.reason && style(p, "Page_Note_Texte") == "Calme", "sans récompense : la raison se lit avant de jouer");
+    q.reason.clear(); show(QuestState::Active);
     check(!on(p, "Page_Note"), "aucun avis en lieu sûr");
 
     p.mouse(Mouse::Enter, "Suivre"); check(style(p, "Suivre_Fond") == "Vif", "bouton survolé");

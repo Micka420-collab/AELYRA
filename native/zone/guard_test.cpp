@@ -89,6 +89,106 @@ static void quests(const Library& lib) {
     const auto& due = *story(d, "lune").active.find("q_border_rules");  // des noms lus dans la fiche que l'étape va remplacer
     accepted(d.realm.witness(me, due.first, due.second.step), "le serveur constate le duel");
 
+    // Un gardien de raid ne compte que pour une équipe assez nombreuse, vue sur place par la zone. Personne ne déclare son équipe.
+    struct Raid { int fighters, away; const char* step; };
+    for (const Raid& w : {Raid{1, 0, "keeper"}, Raid{3, 0, "keeper"}, Raid{4, 1, "keeper"}, Raid{4, 0, "casket"}}) {
+        Table g(lib, 1, puppets(), nullptr);
+        put(g, Camp{"gardien", "first_ash_guard", "orea_underways", 0, 0, 0, 0, 500, 1, 0});
+        const char* names[] = {"lune", "orme", "pluie", "quai"};
+        std::vector<Id> team;
+        for (int i = 0; i < 4; ++i) {
+            team.push_back(g.join(names[i], "blade", "Kwang", {i >= 4 - w.away ? -300.0 : -1.5, 0, 0}, true, lib.reference.rules.level_max));
+            story(g, names[i]).active["q_heart"] = {"keeper", 0};
+        }
+        g.turn();
+        const Id keeper = only(g);
+        for (int i = 1; i < w.fighters; ++i) RealmProbe::beast(g.realm, keeper).helpers.insert(names[i]);
+        finish(raw(g, keeper));
+        fresh(g, team[0]);
+        accepted(g.realm.cast(team[0], "ab_sword_1", keeper), "un coup");
+        g.turn();
+        check(g.realm.beast(keeper)->life == Life::Down, "gardien vaincu");
+        const std::string what = std::to_string(w.fighters) + " au combat, dont " + std::to_string(w.away) + " au loin : ";
+        for (int i = 0; i < 4 - w.away; ++i) {
+            const std::string want = i < w.fighters ? w.step : "keeper", got = story(g, names[i]).active.at("q_heart").step;
+            check(got == want, what + names[i] + " est à l'étape " + got);
+        }
+        if (w.away) check(story(g, "quai").active.at("q_heart").step == "keeper", what + "rien à trois cents mètres");
+    }
+    {   // Un donjon fini se constate avec le nombre de personnes que le serveur y a vues.
+        Table g(lib, 1, {}, nullptr);
+        const Id alone = g.join("lune");
+        story(g, "lune").active["q_raid"] = {"keeper", 0};
+        refused(g.realm.witness(alone, "q_raid", "keeper"), "Équipe trop petite", "un raid fini seul");
+        refused(g.realm.witness(alone, "q_raid", "keeper", 3), "Équipe trop petite", "un raid fini à trois");
+        accepted(g.realm.witness(alone, "q_raid", "keeper", 4), "un raid fini à quatre");
+        check(story(g, "lune").active.at("q_raid").step == "return_names", "raid constaté");
+    }
+    {   // Changer de camp dans une quête referme l'étape d'une autre : elle passe à la bonne, rend ses lieux et l'écran l'apprend.
+        Table g(lib, 1, {}, nullptr);
+        put(g, thing("maelys", "npc", "orea_quay", {}, {}, "maelys"));
+        const Id lune = g.join("lune");
+        story(g, "lune").active["q_tide_child"] = {"entrust", 0};
+        story(g, "lune").active["q_under_orea"] = {"sounding", 0};
+        RealmProbe::record(g.realm, "lune").touched["q_under_orea.sounding"].insert("puits");
+        accepted(g.realm.request(lune, "use", {"maelys"}), "Relisène");
+        accepted(g.realm.request(lune, "answer", {"q_tide_child", "entrust", "entrust_idran"}), "choisir un camp");
+        check(story(g, "lune").active.at("q_under_orea").step == "oath_door", "l'autre quête attend à " + story(g, "lune").active.at("q_under_orea").step);
+        check(!g.realm.record("lune")->touched.count("q_under_orea.sounding"), "lieu oublié avec l'étape refermée");
+        g.turn();
+        const Note* told = g.last("quest_step");
+        check(told && told->what == "q_under_orea" && told->flag, "l'étape refermée est annoncée elle aussi");
+    }
+    {   // Le vote de la ville se clôt pendant qu'on joue : le bulletin se ferme pour tous, présents ou non, et un récit prend sa place.
+        Table g(lib, 1, {}, nullptr);
+        put(g, thing("soren", "npc", "orea_quay", {}, {}, "soren"));
+        g.realm.world = {12, {}};
+        const Id lune = g.join("lune"), orme = g.join("orme"), pluie = g.join("pluie");
+        for (const char* who : {"lune", "orme", "pluie"}) story(g, who).active["q_storm"] = {"vote", 0};
+        for (const char* who : {"lune", "orme"}) RealmProbe::record(g.realm, who).touched["q_storm.vote"].insert("soren");
+        accepted(g.realm.request(pluie, "use", {"soren"}), "Digueval");
+        accepted(g.realm.request(pluie, "answer", {"q_storm", "vote", "vote_ask"}), "voter à temps");
+        g.realm.leave(orme);
+        g.turn();
+        g.seen.clear();
+        std::map<std::string, uint32_t> read;
+        for (const char* who : {"lune", "orme", "pluie"}) read[who] = g.realm.record(who)->revision;
+        g.realm.turn({13, {{"storm_of_oaths", "district_moved"}}});
+        g.turn();
+        for (const char* who : {"lune", "orme"}) {
+            check(story(g, who).active.at("q_storm").step == "rung", std::string(who) + " entend la décision au lieu de voter");
+            check(!g.realm.record(who)->touched.count("q_storm.vote"), std::string(who) + " : lieu oublié avec le bulletin");
+        }
+        check(story(g, "pluie").active.at("q_storm").step == "dawn" && story(g, "pluie").flags.count("voted_ask"), "qui a voté garde son bulletin");
+        for (auto& r : read) check(g.realm.record(r.first)->revision > r.second, r.first + " : journal à relire");
+        check(g.count("quest_step") == 1 && g.last("quest_step")->who == lune && g.last("quest_step")->flag, "seul l'écran d'une personne présente l'apprend");
+        accepted(g.realm.request(lune, "use", {"soren"}), "Digueval raconte");
+        refused(g.realm.request(lune, "answer", {"q_storm", "vote", "vote_hold"}), "Étape déjà franchie ou pas encore atteinte", "voter trop tard");
+        accepted(g.realm.request(lune, "answer", {"q_storm", "rung"}), "entendre la décision");
+        check(story(g, "lune").active.at("q_storm").step == "dawn" && !story(g, "lune").flags.count("voted_hold"), "la nuit finit sans bulletin");
+    }
+    {   // Entre deux zones quand le vote se clôt : aucune des deux ne l'a remis à jour. L'arrivée s'en charge, mais jamais avec de vieilles nouvelles.
+        Table here(lib, 1, {}, nullptr), there(lib, 2, {}, nullptr);
+        const StoryWorld before{12, {}}, after{13, {{"storm_of_oaths", "district_moved"}}};
+        here.realm.world = there.realm.world = before;
+        here.realm.leave(here.join("lune"));
+        story(here, "lune").active["q_storm"] = {"vote", 0};
+        RealmProbe::record(here.realm, "lune").touched["q_storm.vote"].insert("soren");
+        Passage trip;
+        check(here.realm.depart("lune", trip, error), "départ : " + error);
+        here.realm.turn(after);
+        there.realm.turn(after);
+        check(there.realm.settle(trip, error), "arrivée : " + error);
+        check(story(there, "lune").active.at("q_storm").step == "rung", "le bulletin s'est fermé pendant le trajet");
+        check(!there.realm.record("lune")->touched.count("q_storm.vote"), "lieu oublié avec lui");
+        Table slow(lib, 3, {}, nullptr);
+        slow.realm.world = before;
+        check(there.realm.depart("lune", trip, error) && slow.realm.settle(trip, error), "vers une zone en retard : " + error);
+        check(story(slow, "lune").active.at("q_storm").step == "rung", "une zone en retard ne change rien");
+        slow.realm.turn(after);
+        check(story(slow, "lune").active.at("q_storm").step == "rung", "ni quand elle l'apprend");
+    }
+
     // Niveau : décidé par le serveur, jamais en baisse, appliqué hors d'un geste.
     Table r(lib, 1);
     check(!r.realm.raise("lune", 2, error), "personnage inconnu");

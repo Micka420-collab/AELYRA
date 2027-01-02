@@ -1,3 +1,11 @@
+/* Alegreya et Alegreya Sans, licence SIL OFL 1.1, livrées avec la page : elle n'appelle aucun service. */
+@font-face { font-family: Alegreya; font-weight: 400; src: url(polices/alegreya-400.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Alegreya; font-weight: 400; font-style: italic; src: url(polices/alegreya-400i.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: Alegreya; font-weight: 800; src: url(polices/alegreya-800.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: 'Alegreya Sans'; font-weight: 400; src: url(polices/alegreya-sans-400.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: 'Alegreya Sans'; font-weight: 500; src: url(polices/alegreya-sans-500.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: 'Alegreya Sans'; font-weight: 700; src: url(polices/alegreya-sans-700.woff2) format("woff2"); font-display: swap; }
+
 /* La mer sous Oréa : on lit sous la ligne d'eau. Une seule palette, de nuit, dans les deux thèmes. */
 :root {
   color-scheme: dark;

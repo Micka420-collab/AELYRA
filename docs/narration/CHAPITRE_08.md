@@ -4,7 +4,7 @@ Ce livret est produit par `python -m tools.story.render` depuis `design/data`. C
 
 Huit cités, une porte, une année à raconter. La voile remonte, avec treize lanternes.
 
-**Semaines 40 à 52, niveaux 15 à 22.** La question du chapitre : Que garde-t-on ?
+**Semaines 40 à 52, niveaux 15 à 20.** La question du chapitre : Que garde-t-on ?
 
 ## Quêtes principales
 
@@ -221,43 +221,58 @@ Depuis que des gens tiennent la porte, l’Ancre d’Oréa n’a plus faim. Elle
 - **Donnée par** : Relisène, Refuge des Nervures, dès la semaine 48
 - **Conditions** : niveau 19, quête précédente : Huit dans le ciel, neuf dans l’eau
 - **Récompenses** : 94 or, Fil de Mémoire × 2
-- **Secours** : Le tri se rejoue ensuite en chronique, sans nouveau vote.
+- **Secours** : Une fois le vote clos, le tri se rejoue en récit, sans nouveau bulletin.
 - **En cas d’échec** : Aucun échec possible. Un souvenir tombé rebondit.
+- **Le journal se réécrit ensuite** (tant que le vote « Ce dont AELYRA se souviendra » n’est pas tranché) : Le refuge est rangé, à peu près. Trois portes attendent, avec des souvenirs posés devant. Relisène compte, et cette fois, elle ne tremble pas.
+- **Le journal se réécrit ensuite** (si « La maison des noms ») : La mémoire du monde a une maison, au bout du quai, et un conseil pour la garder. C’est propre, c’est classé, et Sermendois demande qu’on vienne le surveiller.
+- **Le journal se réécrit ensuite** (si « La dette rendue ») : Tout est redescendu à Halmyre. Ce sont ceux d’en bas qui racontent, maintenant. Il y a des passages que personne, en haut, n’avait jamais lus.
+- **Le journal se réécrit ensuite** (si « Mille cahiers ») : Mille cahiers, dans les huit cités. Aucun n’est complet, quelques-uns mentent, et l’on se met en route pour les comparer. C’est devenu une raison de voyager.
 
 **1. Traverser le refuge sans marcher sur un souvenir**
 
 - **Relisène** : Attention, là, c’est l’anniversaire de quelqu’un. L’Ancre rend ce qu’elle a mangé. J’en ai jusque dans le tiroir à couverts.
-- **Relisène** *(après « La lire à voix haute, ce soir »)* : La nuit des lanternes, tu avais voulu qu’on lise tout, tout de suite. Ce soir, il y a de quoi lire pendant mille ans. Tu vois le problème ?
-- **Relisène** *(après « La garder sous clé, le temps de préparer la relève »)* : La nuit des lanternes, tu avais demandé un mois pour se préparer. On en a eu six. On n’est pas prêts. On n’est jamais prêts, en fait.
+- **Relisène** *(après « La lire à voix haute, devant tout le monde »)* : La nuit des lanternes, tu avais voulu qu’on lise tout, tout de suite. Ce soir, il y a de quoi lire pendant mille ans. Tu vois le problème ?
+- **Relisène** *(après « La garder sous clé, le temps de préparer la relève »)* : La nuit des lanternes, tu avais voulu qu’on garde la phrase un mois, le temps d’être prêts. On en a eu six. On n’est jamais prêts, en fait.
 - **Relisène** *(après « L’envoyer d’abord à Halmyre »)* : La nuit des lanternes, tu avais d’abord pensé à ceux d’en bas. Cette fois, ils sont dans la pièce. Ils ont apporté leurs parapluies.
 - **Relisène** *(après « Poser ta lanterne au milieu, sans choisir »)* : La nuit des lanternes, tu avais posé la tienne au milieu, pour les autres. Remets-la au même endroit. On y voyait bien.
+- **Relisène** *(sauf après « La lire à voix haute, devant tout le monde » ou après « La garder sous clé, le temps de préparer la relève » ou après « L’envoyer d’abord à Halmyre » ou après « Poser ta lanterne au milieu, sans choisir »)* : La nuit des lanternes, la tienne n’a servi qu’à éclairer. C’est déjà beaucoup. Tu l’as encore ? Pose-la là, on n’y voit plus rien.
 
-**2. Trier quelques souvenirs** (× 4)
+**2. Trier quelques souvenirs** (× 5)
 
 - *Récit* : Une recette de soupe, avec la voix qui la lisait. Écuelline l’écoute trois fois. « C’est ma mère », dit-elle. Et elle rajoute du sel, par principe.
 - *Récit* : Un rire. Rien qu’un rire. Quarante personnes viennent l’essayer. Il ne va à personne. On le garde sur l’étagère, il réchauffe la pièce.
 - *Récit* : Le premier soir de Halmyre, vu par quelqu’un qui descendait l’escalier avec un chat dans les bras.
+- *Récit* : Tout au fond, le plus ancien. Une ville entière prépare des tartines, un soir, en chantant. « C’est ce qu’elle a mangé en premier », dit Relisène. Elle le met de côté.
 - *Récit* : Une petite boîte. Dedans, une odeur d’écharpe mouillée, et ton prénom, crié très fort. Vadrille la referme, tout doucement. « Plus tard. »
 
 **3. Entendre les trois propositions** (× 3)
 
 - **Sermendois** : Une maison, un conseil, un registre. Rien ne se perd. Mais quelqu’un décidera de ce qu’on a le droit de lire. Je le dis, car j’ai été ce quelqu’un.
-- **Ysonée** : Qu’on la rende à Halmyre. Vous avez raconté cette histoire huit cents ans sans elles. À leur tour. Vous n’allez pas aimer tous les passages.
-- **Mailleroc** : Un cahier par maison, dans les huit cités. Il y aura des erreurs, des menteurs, et des taches. Mais plus personne ne pourra tout brûler d’un coup.
+- **Sermendois** *(si « Le tiroir fermé »)* : J’avais juré un mois, pour la phrase. J’en ai pris six. Pensez-y, avant de me confier une maison.
+- **Ysonée** : Qu’on la rende à Halmyre. Ici, on a raconté cette histoire huit cents ans sans ceux d’en bas. À leur tour. Vous n’allez pas aimer tous les passages.
+- **Mailleroc** : Un cahier par rue, dans les huit cités. Il y aura des erreurs, des menteurs, et des taches. Mais plus personne ne pourra tout brûler d’un coup.
 
-**4. Donner ta dernière voix**
+**4. Donner ta dernière voix** (tant que le vote « Ce dont AELYRA se souviendra » n’est pas tranché)
 
 - **Relisène** : Trois portes. On pose un souvenir devant celle qu’on choisit. Un petit. Un à toi. Moi, je compte, et cette fois, je ne tremble pas.
 - ➤ **La porte des gardiens : une seule maison**
-  - **Sermendois** : Alors promets-moi une chose. Viens nous demander des comptes. Souvent, et sans prévenir.
+  - **Sermendois** : Si c’est cette porte, promets-moi une chose. Viens nous demander des comptes. Souvent, et sans prévenir.
 - ➤ **La porte du fond : la rendre à Halmyre**
-  - **Ysonée** : Marésonée a déjà retroussé ses manches. Elle dit qu’elle commencera par le début. Le vrai. Celui où l’on vous attend.
-- ➤ **La porte de la rue : un cahier pour chacun**
-  - **Mailleroc** : Le mien, je le mets sous mon oreiller. Et si je bave dessus, ce sera une source historique.
+  - **Ysonée** : Marésonée a déjà retroussé ses manches. Si c’est oui, elle commencera par le début. Le vrai. Celui où l’on vous attend.
+- ➤ **La porte de la rue : des cahiers partout**
+  - **Mailleroc** : Le mien, je le mettrai sous mon oreiller. Et si je bave dessus, ce sera une source historique.
 - ➤ **Aucune. Rester pour ranger avec Relisène**
   - **Relisène** : Tu veux ranger ? … Vraiment ? Attention à ce que tu dis. On m’a déjà demandée en mariage pour moins que ça.
 
-**5. Éteindre la lumière avec Relisène** (Nuit)
+**5. Apprendre quelle porte l’a emporté** (une fois le vote « Ce dont AELYRA se souviendra » tranché)
+
+- *Récit* : Le temps de ranger ce que tu avais dans les bras, on a fini de compter. Relisène ferme deux portes, et laisse la troisième ouverte.
+- **Relisène** *(si « La maison des noms »)* : La porte des gardiens. Une seule maison pour tout. Sermendois dit que c’est la poussière, dans ses yeux. On n’a plus la place pour de la poussière.
+- **Relisène** *(si « La dette rendue »)* : La porte du fond. On rend tout. Ysonée n’a rien dit. Elle a pris la première boîte, et elle l’a portée comme on porte un enfant qui dort.
+- **Relisène** *(si « Mille cahiers »)* : La porte de la rue. Mille cahiers, dans les huit cités. Mailleroc a déjà renversé quelque chose sur le sien. Il dit que c’est parti.
+- **Relisène** : Ton souvenir à toi, garde-le. Il en faut aussi dans les poches.
+
+**6. Éteindre la lumière avec Relisène** (Nuit)
 
 - *Récit* : Dans le noir, les souvenirs luisent un peu. On les entend respirer. C’est comme dormir dans une maison pleine d’invités.
 
@@ -315,16 +330,15 @@ Depuis qu’on parle à la neuvième lumière, la belle voix ne dort plus. Elle 
 
 ### La deuxième voile
 
-Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile remonte. Lampyrelle a retrouvé treize lanternes, et Vadrille a retrouvé la recette des beignets. On ne sait pas laquelle des deux nouvelles est la plus inquiétante.
+Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, on hisse la deuxième voile. Lampyrelle a retrouvé treize lanternes, et Vadrille a retrouvé la recette des beignets. On ne sait pas laquelle des deux nouvelles est la plus inquiétante.
 
 - **Donnée par** : Lampyrelle, Quai des Marées, dès la semaine 52
 - **Conditions** : niveau 20, quête précédente : Le premier coup
 - **Récompenses** : 100 or, Quatorzième lanterne, à ton nom
 - **Secours** : La fête se rejoue en chronique, au phare, pour qui arrive après.
 - **En cas d’échec** : Aucun échec possible. Ce soir, même les lanternes tombées à l’eau restent allumées.
-- **Le journal se réécrit ensuite** : Une année a passé sur le dos d’Oréa. Huit cités se relaient devant une porte. Derrière une autre, des gens ont écrit : « Pardon du retard. »
-- **Le journal se réécrit ensuite** (après « L’ouvrir ») : Tu as ouvert la petite boîte. Tu te souviens de tout : l’écharpe, la rivière, la chaise. Vadrille dit que tu te souviens mal, et que c’est mieux.
-- **Le journal se réécrit ensuite** (après « La laisser fermée ») : La petite boîte est restée fermée, sur l’étagère, entre deux clés. Vadrille et toi avez préféré la cinquième histoire. Elle est en cours.
+- **Le journal se réécrit ensuite** (après « L’ouvrir ») : Une année a passé sur le dos d’Oréa. Derrière une porte, des gens ont écrit : « Pardon du retard. » Tu as ouvert la petite boîte. Tu te souviens de tout : l’écharpe, la rivière, la chaise. Vadrille dit que tu te souviens mal, et que c’est mieux.
+- **Le journal se réécrit ensuite** (après « La laisser fermée ») : Une année a passé sur le dos d’Oréa. Derrière une porte, des gens ont écrit : « Pardon du retard. » La petite boîte est restée fermée, sur l’étagère, entre deux clés. Vadrille et toi avez préféré la cinquième histoire. Elle est en cours.
 
 **1. Retrouver Vadrille devant ton coffre**
 
@@ -338,8 +352,8 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile rem
 
 - *Récit* *(si « Les Vannes tiennent »)* : Les Vannes-Basses. À chaque porte, une croix de craie, et sous chaque croix, un prénom que les voisins ont refusé de lâcher.
 - *Récit* *(si « Le quartier marche »)* : Les Vannes-Basses, tout là-haut. Le marché suspendu a mis ses lampions. On y jette des pétales sur les passants, et parfois un poisson.
-- *Récit* *(si « Le port des profondeurs »)* : Le port à deux étages. Sous la surface aussi, on a pendu des lanternes. Ce soir, la fête a deux plafonds.
-- *Récit* *(si « Les rues noyées »)* : Les toits noyés. Un lampion par cheminée. Renversine sert en barque. Le plat du jour est encore une chaussure.
+- *Récit* *(si « Le port des profondeurs »)* : Le port à deux étages. Les digues ont tenu, les trois rues ont séché. Sous la surface aussi, on a pendu des lanternes. Ce soir, la fête a deux plafonds.
+- *Récit* *(si « Les rues noyées »)* : Les Vannes-Basses ont séché, rue après rue. On a gardé celle des Voiliers sous l’eau, exprès. Renversine y sert en barque. Le plat du jour est encore une chaussure.
 - *Récit* *(si « Tout le monde sait »)* : La phrase est peinte par terre, en entier. Les enfants la font à cloche-pied, et ne sautent plus aucune case.
 - *Récit* *(si « Le tiroir fermé »)* : La phrase n’a jamais été affichée. Ce n’est plus la peine. Le marchand de châtaignes l’a imprimée sur ses cornets.
 - *Récit* *(si « La réponse envoyée »)* : Des lanternes remontent du fond. Au dos, il y avait toujours une question. Ce soir, il n’y a qu’un mot : « Santé. »
@@ -354,6 +368,7 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile rem
 
 **3. Saluer tout le monde** (× 5)
 
+- **Digueval** : J’ai quitté mes vannes. Une heure. C’est Toisefond qui les garde. … Il ne sait pas s’en servir. J’y retourne. … Après cette danse.
 - **Dorméline** *(après « Dire un nom »)* : Tessane te fait dire : « Le nom que tu m’avais donné, à table, est toujours aussi net. Je l’ai mis à côté du tien. »
 - **Dorméline** *(après « Je ne sais plus. »)* : Tessane te fait dire : « Tu ne savais plus qui t’attendait. Regarde autour de toi, et compte les chaises. »
 - **Dorméline** *(après « Et toi, qui t’attend ? »)* : Tessane te fait dire : « Tu m’avais demandé qui m’attendait. J’ai la réponse. Ils sont cent dix, et ils ont encore faim. »
@@ -366,9 +381,12 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile rem
 - **Ardoiselle** *(après « La porter à l’école, pour la classe d’Ardoiselle »)* : La plaque des quarante jours est dans ma classe. Quand un petit trouve le temps long, il va poser son pouce dessus, et il revient.
 - **Ardoiselle** *(après « Y graver ton nom »)* : Page quatre, nouvelle version : « Ils avaient tous dit oui. » Dessous, les petits ont recopié les deux mille noms. Le tien est le dernier. Il est très bien écrit.
 - **Ardoiselle** *(après « La garder pour celle qui n’a pas signé »)* : Page quatre, nouvelle version : « Ils avaient tous dit oui, sauf une. » Un petit a noté dans la marge : « Elle avait faim. » Il a eu vingt sur vingt.
+- **Ardoiselle** *(sauf après « Y graver ton nom » ou après « La garder pour celle qui n’a pas signé »)* : Page quatre de mon livre, c’est réécrit : « Ils étaient tous d’accord pour descendre. » Toute la ville, il y a huit cents ans. L’Ancre avait mangé ce souvenir en premier.
 - **Sanlaisse** *(après « La laisser ici, tournée vers la mer »)* : La plaque que tu avais laissée debout sur la grève n’y est plus. Oréa a remué la queue, cette nuit. Je crois qu’elle l’a reprise.
+- **Renversine** : Assieds-toi, c’est payé. Cette fois, je sais par qui : c’est moi qui offre. … Ne le répète pas. Ici, c’est comme ça que ça commence.
 - **Cavalettre** *(après « À Ostrelle, où tout arrive à l’heure »)* : Huit heures deux, ce matin, devant ta porte. J’y étais. À l’heure. Une fois en un an, et il n’y avait personne pour le voir. Je te le dis, c’est tout.
-- **Cavalettre** *(après « À Cindre, où l’on n’a jamais froid »)* : Ta boîte en fer, à Cindre, est pleine de petits mots de voisins. Aucun n’est signé. Ils ont tous écrit la même chose : « Je n’ai pas balayé. »
+- **Cavalettre** *(sauf si « La cité couchée », après « À Cindre, où l’on n’a jamais froid »)* : Ta boîte en fer, à Cindre, est pleine de petits mots de voisins. Aucun n’est signé. Ils ont tous écrit la même chose : « Je n’ai pas balayé. »
+- **Cavalettre** *(si « La cité couchée », après « À Cindre, où l’on n’a jamais froid »)* : Ta boîte en fer a glissé jusqu’en bas de Cindre. Je l’ai remontée. Il y avait un mot dedans, d’une voisine : « On garde ta place. Elle penche un peu. »
 - **Cavalettre** *(après « À Vesperine, où quelqu’un tient les murs »)* : À Vesperine, quelqu’un tient ta porte quand tu n’es pas là. Au sens propre. Il te salue. Il demande si tu rentres tard.
 - **Cavalettre** *(après « À Aumelin, où l’on répond à travers les murs »)* : À Aumelin, ton voisin de mur a éternué toute la semaine. Exprès. Personne ne lui répondait. Rentre un peu.
 - **Cavalettre** *(après « Sur Oréa, qui ne marche plus »)* : Un an que ton adresse m’attend sans bouger. J’ai pris du ventre. Mais ce soir, on dit qu’elle va repartir. J’ai remis mes chaussures.
@@ -378,10 +396,11 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile rem
 - **Horodatin** *(après « Ne pas y toucher »)* : Le dernier coup attend toujours. On n’y touche pas. On a posé une cloche en verre dessus, comme sur un fromage.
 - **Lampyrelle** *(après « La poser au phare, où chacun pourra l’écouter »)* : Ta nacre est sous ma lampe. Elle ne bat plus, mais on l’entend penser. Les gosses font la queue jusqu’à la vingtième marche.
 - **Contrelise** *(après « La rendre à la mer »)* : Tu te rappelles la nacre que tu as rendue ? On m’a écrit d’en bas. Elle est dans une chambre d’enfant. Elle sert de veilleuse.
-- **Faufiline** *(après « Les noms dehors »)* : On te lit, de dos. J’ai vu trois personnes te suivre jusqu’ici pour finir la phrase.
+- **Faufiline** *(après « Les noms dehors »)* : On te lit, de dos. J’ai vu trois personnes te suivre jusqu’ici pour finir la liste.
 - **Faufiline** *(après « Les noms dedans »)* : Tu as chaud, hein ? Ne dis rien. Moi, je sais.
 - **Gîtelain** *(après « La liste, avec un nom sur la dixième ligne »)* : La grande salle est pleine, ce soir. On en est à la planche numéro quatre, pour les noms. Et tu m’as fait acheter des clous.
 - **Gîtelain** *(après « La sacoche de Missivelle »)* : La sacoche de Missivelle se remplit toute seule. Les gens y glissent des lettres en passant. Elle parle de reprendre du service.
+- **Racinore** : Depuis un an, on me demande ce que dit Oréa. Ce soir, je ne traduis pas. Mets ta main sur la rampe. … Voilà.
 - **La Dernière Veilleuse** *(après « Frapper un coup, toi aussi »)* : Depuis que tu lui as répondu, la belle voix se tait. C’est tout juste si elle ne me manque pas.
 - **La Dernière Veilleuse** *(après « Baisser ton arme, et dire : « Entrez. »)* : La belle voix ? Toujours dans le couloir. Elle tient compagnie aux gardes. Elle raconte très bien, une fois qu’elle est assise.
 - **Estocandre** *(après « Si tu sais faire mieux, n’attends pas notre permission. »)* : Notre lettre est au mur : « À ouvrir avant. » Les élèves l’ont ouverte hier. Ils ont déjà trois idées, et deux sont meilleures que les nôtres.
@@ -390,30 +409,32 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile rem
 - **Taisebrise** *(après « Ne pas lui donner de nom, et le garder encore un peu »)* : Une petite m’a demandé comment s’appelait ce silence. J’ai mis un doigt sur ma bouche. Elle a compris. Elle est très forte.
 - **Cartemond** *(après « Écrire « Enjamonde », et vos deux noms dessous »)* : La carte est accrochée dans les huit cités. « Enjamonde », et vos deux noms dessous. On me la demande. Je la prête. J’en suis malade de joie.
 - **Cartemond** *(après « Laisser le coin vide, pour qui ira voir »)* : Le coin de la carte est toujours vide. Chaque matin, quelqu’un vient le regarder avec ses chaussures de marche. J’ai mis un crayon à côté.
+- **Scellérac** : L’an dernier, à cette heure-ci, je savais quelque chose, et je l’ai gardé pour moi. Ce soir, je ne sais rien. Vous n’imaginez pas comme c’est reposant.
 - **Sermendois** *(après « Le tour. Que personne n’en soit privé, ni dispensé. »)* : La femme du Greffe a son tour. Première ligne, première année. J’ai mis une bougie. Personne d’autre n’a le droit de souffler dessus.
 - **Sermendois** *(après « Les questions. Le mur d’abord, les réponses après. »)* : Une question neuve au mur, ce matin : « Et ceux d’après, qui les attend ? » Je l’ai mise tout en haut.
 - **Ysonée** *(après « Le même que pour dire sœur. »)* : Une marchande vient de me rendre la monnaie en disant « halmyre ». Je lui ai demandé si elle parlait notre langue. Elle m’a dit : « Quelle langue ? »
 - **Ysonée** *(après « Le même que pour dire attends. »)* : Les gens se disent « oréa » pour se remercier. Du coup, personne n’arrive plus à partir. C’est la fête la plus longue de l’histoire.
 - **Mailleroc** *(après « Une cloche, pour sonner la fin de la journée »)* : Six heures. Tu as entendu ma cloche ? Toute la ville a posé ses outils. Même les goélands. Je n’ai jamais rien fabriqué d’aussi inutile.
 - **Mailleroc** *(après « Un banc, sur les hauteurs, face à sa tête »)* : Mon banc est pris. Par un couple. Et par Oréa, à sa manière : elle a baissé la tête, elle regarde ce qu’on lui a mis devant.
-- **Relisène** *(après « L’écrire toi-même »)* : Je n’ai toujours pas lu ta page. J’attends la pluie. Ça fait trois fois que je regarde le ciel d’un air fâché.
+- **Relisène** *(après « L’écrire toi-même »)* : Je n’ai lu que la première ligne de ta page. J’attends la pluie pour la suite. Ça fait trois fois que je regarde le ciel d’un air fâché.
 - **Relisène** *(après « La laisser blanche »)* : La page est toujours blanche. Enfin, presque. Quelqu’un y a posé une tasse. Ça fait un très beau rond.
 - **Sermendois** *(après « Une boîte s’ouvre à qui elle manque. On tient la main, pas la clé. »)* : La fille de l’ancrier est venue tous les jours. Elle a prêté la boîte à sa voisine, qui a ri. Il était drôle. Nous ne le savions pas.
 - **Sermendois** *(après « Un siège au conseil pour les gens à qui l’on a dit non. »)* : Le siège des gens à qui l’on a dit non est toujours occupé. On s’y bat presque. J’ai commandé un banc.
-- **Marésonée** *(après « Écrire dans la marge »)* : Votre « c’est vrai » a fait des petits. La marge est pleine. Il va falloir écrire dans la marge de la marge.
+- **Marésonée** *(après « Écrire dans la marge »)* : Ton « c’est vrai » a fait des petits. La marge est pleine. Il va falloir écrire dans la marge de la marge.
 - **Marésonée** *(après « Demander à relire ce chapitre à Oréa, sur le quai »)* : On l’a relu ici, sur le quai. Personne n’est parti. Toisefond a demandé qu’on relise le passage où il s’énerve.
 - **Ardoiselle** *(après « Le ranger avec les contes, en l’écrivant sur la couverture »)* : Le conte à la moustache est l’histoire du soir préférée de huit cités. Je suis désolée. Tu ne t’en débarrasseras jamais.
 - **Ardoiselle** *(après « En faire une leçon : chercher ce qui est vrai »)* : Mes enquêteurs ont passé la soirée à chercher ta moustache. Ils ont conclu que tu l’avais prêtée.
+- **Pépielle** : L’an dernier, on m’a couchée avant la voile. J’ai compté les coups sous ma couverture, et j’en ai trouvé un de trop. Ce soir, je compte d’ici.
 
 **4. Allumer treize lanternes en disant leur nom** (× 13)
 
-- **Lampyrelle** : Treize. Une par personne qu’on nous avait prise. Tu allumes, je hisse. Et celles dont on n’a pas retrouvé le nom, on les allume aussi.
+- **Lampyrelle** : Treize. Une par nom qu’on nous avait pris. Tu allumes, je hisse. Et celles dont on n’a pas retrouvé le nom, on les allume aussi.
 - **Lampyrelle** *(après « Les graver au phare, à la vue de tous »)* : Leurs noms sont au phare, comme tu l’avais voulu. Chaque nuit, la lampe passe dessus. On dirait qu’elle les relit.
 - **Lampyrelle** *(après « Demander d’abord aux familles »)* : Tu avais voulu qu’on demande d’abord aux familles. Elles sont venues, une par une. Ça a pris un an. Ça valait l’année.
 - **Lampyrelle** *(« Treize noms » terminée)* : La première, c’est moi. Lampyrelle. … C’est bête. J’ai la voix qui tremble pour trois syllabes.
 - **Seuillan** *(après « Dites-lui que vous êtes heureux ici. »)* : Fournaubin. Il fait du pain à Tessane, et il est heureux. Il m’en envoie un tous les lundis, avec le dessous brûlé. Comme avant.
 - **Seuillan** *(après « Dites-lui le premier de chaque mois, avec du pain. »)* : Fournaubin. Le premier de chaque mois, avec du pain. Il me doit encore un an. Il fait durer.
-- **Seuillan** *(après « Je lui dirai que je ne vous ai pas trouvé. »)* : Fournaubin. Tu m’avais dit que tu ne l’avais pas trouvé. Tu mens très mal. J’ai acheté un pain, à Tessane. Il y avait un F sur la croûte.
+- **Seuillan** *(après « Je lui dirai que je ne vous ai pas trouvé. »)* : Fournaubin. Tu voulais bien me mentir pour lui. Il me l’a raconté, il en rit encore. Tiens, c’est son pain. Il y a un F sur la croûte.
 - **Seuillan** *(« Garder la place de droite » terminée, sauf après « Dites-lui que vous êtes heureux ici. » ou après « Dites-lui le premier de chaque mois, avec du pain. » ou après « Je lui dirai que je ne vous ai pas trouvé. »)* : Fournaubin. Je le dis tous les soirs, au poste. Un jour, il en aura assez, et il répondra.
 - **Le Casque rouge** *(« Le premier qui rit a perdu » terminée)* : Luciolin. Casque rouge. Le bleu, c’est ma sœur qui l’a. On les avait volés ensemble, et elle n’a jamais voulu l’avouer.
 - **Versatout** *(« La tournée est déjà payée » terminée)* : Versatout. C’est moi qui… Comment ça, c’est payé ? Par qui ? … Par tout le monde ? Mais ça ne se fait pas !
@@ -428,15 +449,17 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile rem
 - **Rémanelle** *(« Quatre cent douze et une » terminée)* : Rémanelle. Et non, je ne sourirai pas.
 - **Scellérac** *(après « Laisse-le lire, et reste à côté. »)* : Elle sourit. C’est écrit page douze : « Quand je dis non, je souris un peu à gauche. » Je l’ai lu, avec sa permission.
 - **Scellérac** *(après « Commence un cahier neuf, à deux mains. »)* : Elle sourit. Je l’écris dans notre cahier. Elle barre. Je le réécris. Nous en sommes à la page quarante.
+- **Lampyrelle** : Et voilà la quatorzième. … Non, personne ne manque. C’est la tienne. On a mis ton nom dessus, et elle monte avec les autres.
+- **Lampyrelle** *(après « Écrire ton propre nom »)* : Toutes les lettres y sont. J’ai compté deux fois. L’an dernier, sur la voile, il en manquait une.
 
 **5. Reprendre la corde avec Toumandre** (avec Toumandre)
 
-- **Toumandre** : Cette fois, mets ta main au-dessus de la mienne. On ne tire pas. … Tu sais quand.
+- **Toumandre** : Mets ta main là, au-dessus de la mienne. On ne tire pas. … Tu sais quand.
 - **Toumandre** : Ta corde, je la lâche quand ? … Jamais ? Bon. Alors tiens la mienne aussi. Je suis lourd.
 
 **6. Donner le signal à Voltebrise** (avec Voltebrise)
 
-- **Voltebrise** : L’année dernière, sur cette corde, je disais : ne retiens rien. Cette année, c’est toi qui donnes le signal. Tout haut.
+- **Voltebrise** : Sur cette corde, je dis toujours : ne retiens rien. Ce soir, c’est toi qui donnes le signal. Tout haut.
 - **Voltebrise** : Ta corde ? Je l’ai lâchée, tu sais. Tu n’as rien senti. C’est le plus beau compliment que je puisse te faire.
 
 **7. Faire le nœud d’Arpemonde** (avec Arpemonde)
@@ -446,7 +469,8 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile rem
 
 **8. Regarder la voile monter** (Nuit)
 
-- *Récit* : La voile monte. Treize lanternes, et trois cents autres. Il y a huit lumières dans le ciel, et neuf dans l’eau.
+- *Récit* : Trois cordes, les mêmes que l’an dernier. Toumandre tient la sienne d’une main. Voltebrise chante. Arpemonde explique son nœud à tout le quai.
+- *Récit* : La voile monte. Treize lanternes, la tienne, et trois cents autres. Il y a huit lumières dans le ciel, et neuf dans l’eau.
 - *Récit* : La cloche sonne douze coups, pour la marée haute. Puis plus rien. Tout le monde a lâché son verre pour tenir la main d’à côté.
 - **Vadrille** : Tiens-moi ça. … Non. On le tient à deux.
 - *Récit* : Et le treizième. Cette fois, c’est vous qui le frappez. Tout le quai, du pied, ensemble. Sous la ville, un pied immense vous répond.
@@ -478,7 +502,8 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile rem
 **11. Finir les beignets** (Nuit)
 
 - **Vadrille** : Ils sont mauvais. Une promesse est une promesse : je te renie. … Donne la moitié.
-- *Récit* : Vadrille déplie la carte, prend une neuvième épingle et la plante un peu après le bord. Au dos, c’est ton écriture : « Départ : le lendemain de la fête. »
+- *Récit* : Vadrille déplie une vieille carte piquée de huit épingles, et plante la neuvième un peu après le bord. Au dos, c’est ton écriture : « Départ : le lendemain de la fête. »
+- *Récit* : Vadrille siffle l’air de la route, toujours aussi faux. Sous le quai, dans son sommeil, Halmyre reprend la fausse note, et la tient. Elle était juste.
 - *Récit* : Oréa lève le pied, hésite, puis le pose. Toutes les tasses de la ville tintent ensemble.
 
 ## Quêtes secondaires
@@ -581,7 +606,7 @@ L’Ordre de la Foudre a menti à six cités, et la preuve brille en haut de la 
 
 **3. Croiser le fer avec Toumandre, pour de bon**
 
-- *Récit* : Toute l’année, il a retenu ses coups. Ce matin, il ne retient plus rien. À la fin, il s’appuie sur toi, de tout son poids, une seconde. Tu tiens.
+- *Récit* : D’habitude, Toumandre retient ses coups. Ce matin, il ne retient plus rien. À la fin, il s’appuie sur toi, de tout son poids, une seconde. Tu tiens.
 
 **4. Écrire ce qui manque**
 
@@ -1027,8 +1052,9 @@ Toute la mémoire du monde tient dans une maison neuve, au bout du quai. Un cons
 
 - **Sermendois** *(après « La porte des gardiens : une seule maison »)* : C’est ce que tu avais choisi : une maison, des gardiens. Alors viens nous surveiller. C’est la moindre des choses.
 - **Sermendois** *(après « La porte du fond : la rendre à Halmyre »)* : Tu voulais tout rendre à Halmyre. La première clé est pour Marésonée. Elle m’a demandé pourquoi il y avait une serrure.
-- **Sermendois** *(après « La porte de la rue : un cahier pour chacun »)* : Tu voulais en donner à tout le monde. Garde ce regard-là en passant devant les portes fermées. Il y en a déjà une.
+- **Sermendois** *(après « La porte de la rue : des cahiers partout »)* : Tu voulais en donner à tout le monde. Garde ce regard-là en passant devant les portes fermées. Il y en a déjà une.
 - **Sermendois** *(après « Aucune. Rester pour ranger avec Relisène »)* : Tu avais préféré ranger. Nous avons gardé ton classement. Personne ne le comprend, et tout le monde s’y retrouve.
+- **Sermendois** *(sauf après « La porte des gardiens : une seule maison » ou après « La porte du fond : la rendre à Halmyre » ou après « La porte de la rue : des cahiers partout » ou après « Aucune. Rester pour ranger avec Relisène »)* : Tu n’as pas choisi de porte. Nous l’avons fait à ta place. Alors entre sans frapper, regarde partout, et dis-moi ce que nous cachons déjà.
 - **Sermendois** : Une maison pour huit cents ans. On m’a proposé d’écrire « Archives » au-dessus de la porte. J’ai demandé qu’on attende un peu.
 
 **2. Traverser les salles** (× 3)
@@ -1047,7 +1073,7 @@ Toute la mémoire du monde tient dans une maison neuve, au bout du quai. Un cons
 - ➤ **« Une boîte s’ouvre à qui elle manque. On tient la main, pas la clé. »**
   - **Sermendois** : La main, pas la clé. Voilà ce qu’on écrira au-dessus de la porte. Et c’est la fille qui entrera la première.
 - ➤ **« Un siège au conseil pour les gens à qui l’on a dit non. »**
-  - **Sermendois** : Ils vont nous rendre la vie impossible. … Oui. C’est exactement ce qu’il aurait fallu faire il y a huit cents ans.
+  - **Sermendois** : Ils vont nous rendre la vie impossible. … Oui. Il aurait fallu le faire il y a huit cents ans. Le premier siège est pour la fille de l’ancrier. Sa boîte aussi.
 
 ### Racontée d’en bas
 
@@ -1064,8 +1090,9 @@ Halmyre a reçu toutes les archives. Elle a prévenu : l’histoire, elle va la 
 
 - **Marésonée** *(après « La porte du fond : la rendre à Halmyre »)* : C’est toi qui avais voulu qu’on nous la rende. Assieds-toi près de la porte, au cas où. On ne t’en voudra pas. Enfin, si. Mais gentiment.
 - **Marésonée** *(après « La porte des gardiens : une seule maison »)* : Tu aurais préféré des gardiens. Rassure-toi. S’il y a une chose qu’on a, ici, c’est des gardiens.
-- **Marésonée** *(après « La porte de la rue : un cahier pour chacun »)* : Tu voulais que chacun en ait un morceau. Reste après la lecture. On donne le texte à tout le monde, avec de la place pour répondre.
+- **Marésonée** *(après « La porte de la rue : des cahiers partout »)* : Tu voulais que chacun en ait un morceau. Reste après la lecture. On donne le texte à tout le monde, avec de la place pour répondre.
 - **Marésonée** *(après « Aucune. Rester pour ranger avec Relisène »)* : Tu avais aidé à ranger. On a tout dérangé. Mais on a gardé ton étiquette sur la première boîte, elle nous plaisait.
+- **Marésonée** *(sauf après « La porte des gardiens : une seule maison » ou après « La porte du fond : la rendre à Halmyre » ou après « La porte de la rue : des cahiers partout » ou après « Aucune. Rester pour ranger avec Relisène »)* : Tu n’as rien posé devant les portes, on me l’a dit : tu avais les bras pleins. Assieds-toi. Ce soir, c’est à nous de porter.
 - **Marésonée** : Quatre cents pages. On a raccourci. Il y avait un chapitre entier sur les parapluies.
 
 **2. Écouter la lecture** (× 3)
@@ -1082,7 +1109,7 @@ Halmyre a reçu toutes les archives. Elle a prévenu : l’histoire, elle va la 
 
 - **Marésonée** : Voilà. C’est dur, et c’est à vous de répondre. On a laissé une marge. On en a toujours laissé une.
 - ➤ **Écrire dans la marge**
-  - **Marésonée** : « C’est vrai. » … Quatre cents pages, et vous me remplissez la marge avec deux mots. Ce sont les meilleurs du livre.
+  - **Marésonée** : « C’est vrai. » … Quatre cents pages, et tu me remplis la marge avec deux mots. Ce sont les meilleurs du livre.
 - ➤ **Demander à relire ce chapitre à Oréa, sur le quai**
   - **Marésonée** : Chez vous ? Devant tout le monde ? … Prévoyez des mouchoirs. Et des chaises. Surtout des chaises.
 
@@ -1099,10 +1126,11 @@ Mille cahiers circulent dans les huit cités. Aucun ne dit tout. Certains disent
 
 **1. Étaler les cahiers dans la classe d’Ardoiselle**
 
-- **Ardoiselle** *(après « La porte de la rue : un cahier pour chacun »)* : C’est ce que tu voulais : des cahiers partout. J’en ai trouvé un dans la soupe, un dans un berceau, et un que le chien de Lampyrelle refuse de rendre.
+- **Ardoiselle** *(après « La porte de la rue : des cahiers partout »)* : C’est ce que tu voulais : des cahiers partout. J’en ai trouvé un dans la soupe, un dans un berceau, et un que le chien de Lampyrelle refuse de rendre.
 - **Ardoiselle** *(après « La porte des gardiens : une seule maison »)* : Tu voulais qu’on les garde à l’abri. Je te comprends. Hier, quelqu’un a calé une table avec l’an trois cent.
 - **Ardoiselle** *(après « La porte du fond : la rendre à Halmyre »)* : Tu voulais tout rendre à Halmyre. Ils ont reçu un cahier sur huit, comme les autres. Ils ont demandé où était le reste. J’ai dit : partout.
 - **Ardoiselle** *(après « Aucune. Rester pour ranger avec Relisène »)* : Tu avais aidé Relisène à ranger. C’était magnifique. Ça a duré jusqu’à mardi.
+- **Ardoiselle** *(sauf après « La porte des gardiens : une seule maison » ou après « La porte du fond : la rendre à Halmyre » ou après « La porte de la rue : des cahiers partout » ou après « Aucune. Rester pour ranger avec Relisène »)* : Toi, tu as gardé ton souvenir dans ta poche, Relisène me l’a dit. C’est le seul de toute la ville qui n’existe pas en deux versions.
 - **Ardoiselle** : J’en ai lu soixante. La même année, soixante fois. Il y a des cahiers où je suis grande.
 
 **2. Comparer trois récits de la même nuit** (× 3)

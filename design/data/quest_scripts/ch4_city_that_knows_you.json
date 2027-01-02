@@ -719,90 +719,6 @@
       ]
     },
     {
-      "id": "q_border_rules",
-      "journal": "side",
-      "chapter": "ch4_city_that_knows_you",
-      "opens_week": 15,
-      "summary": "Passé la Frontière des Sutures, les voyageurs se battent entre eux, et l’on y perd ce qu’on porte. Nul n’y entre par surprise : on pose son gant au pied du pont. Estocandre apprend à ses élèves quand ne pas le poser.",
-      "fallback": "Estocandre refait la leçon dans la cour du refuge, sans passer la Frontière.",
-      "failure": "De ce côté du pont, personne ne peut t’attaquer. De l’autre, une défaite coûte ce qu’on porte.",
-      "steps": [
-        {
-          "id": "ondree",
-          "kind": "talk",
-          "zone_id": "orea_refuge",
-          "npc_id": "ondree",
-          "objective": "Recevoir la règle d’Estocandre",
-          "dialogue": [
-            {"id": "l01", "speaker": "ondree", "text": "Passé la Frontière, des gens se battent entre eux. Pour un filon, pour l’honneur, pour tuer le temps. On y perd ce qu’on porte."},
-            {"id": "l02", "speaker": "ondree", "text": "Une seule règle, et le pont la fait respecter : on n’entre qu’en posant son gant. Tant qu’il pend à ta ceinture, personne ne peut te toucher."},
-            {"id": "l03", "speaker": "ondree", "text": "Une fois le gant posé, tu as le temps de reprendre ton souffle. Pas davantage. Ce que tu veux garder, laisse-le au coffre avant de venir."}
-          ]
-        },
-        {
-          "id": "duels",
-          "kind": "observe",
-          "zone_id": "suture_border",
-          "objective": "Regarder deux duels sans intervenir",
-          "count": 2,
-          "risk_notice": true,
-          "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Premier duel. Deux gants au pied du pont, dix secondes, une poignée de main. Rendez-vous est pris pour le lendemain."},
-            {"id": "l02", "speaker": "narrator", "text": "Deuxième duel. Un seul gant au pied du pont. L’autre regarde en face, secoue la tête, salue et s’en va. Personne ne se moque."},
-            {"id": "l03", "speaker": "ondree", "text": "Tu viens de voir un combat gagné. Le deuxième."}
-          ]
-        },
-        {
-          "id": "bout",
-          "kind": "fight",
-          "zone_id": "suture_border",
-          "npc_id": "ondree",
-          "objective": "Croiser le fer avec Estocandre et son élève",
-          "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Ils sont deux, ils se relaient, ils se parlent sans arrêt. C’est cela qui te bat. Pas leurs lames."}
-          ]
-        },
-        {
-          "id": "rule",
-          "kind": "choice",
-          "zone_id": "suture_border",
-          "npc_id": "ondree",
-          "objective": "Choisir ta règle de groupe",
-          "dialogue": [
-            {"id": "l01", "speaker": "ondree", "text": "Quelqu’un se bat à côté de toi, et ton coup va passer tout près. Il faut s’être mis d’accord avant. Quelle est ta règle ?"}
-          ],
-          "options": [
-            {
-              "id": "hold_blow",
-              "label": "« Mes coups épargnent mon équipe. »",
-              "sets": ["border_hold"],
-              "reply": [
-                {"id": "r01", "speaker": "ondree", "text": "La règle des groupes prudents. On la choisit ensemble avant d’entrer, et elle vaut pour tout le monde."}
-              ]
-            },
-            {
-              "id": "true_blow",
-              "label": "« On frappe pour de vrai, et on apprend à s’éviter. »",
-              "sets": ["border_true"],
-              "reply": [
-                {"id": "r01", "speaker": "ondree", "text": "La règle des groupes qui se font confiance. Ou qui aiment les bandages. Il faut que chacun ait dit oui."}
-              ]
-            }
-          ]
-        },
-        {
-          "id": "glove",
-          "kind": "return",
-          "zone_id": "orea_refuge",
-          "npc_id": "ondree",
-          "objective": "Rendre le gant",
-          "dialogue": [
-            {"id": "l01", "speaker": "ondree", "text": "Propre. Tu l’as posé une fois, en sachant pourquoi, et tu l’as repris. C’est la seule note que je donne, et tu viens de l’avoir."}
-          ]
-        }
-      ]
-    },
-    {
       "id": "q_mahe",
       "journal": "main",
       "chapter": "ch4_city_that_knows_you",
@@ -1241,7 +1157,7 @@
             {"id": "l01", "speaker": "narrator", "text": "Les Vannes-Basses sont intactes. Les revenants retrouvent leurs portes, leurs clés, et des gens qui disent : « Pardon, on se connaît ? »", "when": {"outcome": ["district_saved"]}},
             {"id": "l02", "speaker": "narrator", "text": "Leurs maisons ont changé d’étage. Ils montent, ils cherchent, ils rient. Pour une fois, c’est la rue qui s’est perdue.", "when": {"outcome": ["district_moved"]}},
             {"id": "l03", "speaker": "narrator", "text": "Leur rue est sous l’eau, et elle est éclairée. Un gamin leur fait visiter les sas comme s’il les avait construits.", "when": {"outcome": ["district_deep_port"]}},
-            {"id": "l04", "speaker": "narrator", "text": "Il ne reste que les toits. On leur a gardé une cheminée chacun, avec leur prénom à la craie.", "when": {"outcome": ["district_flooded"]}}
+            {"id": "l04", "speaker": "narrator", "text": "Il reste des toits, et une rue qu’on a pompée. On leur a gardé une cheminée chacun, avec leur prénom à la craie.", "when": {"outcome": ["district_flooded"]}}
           ]
         },
         {
@@ -1267,11 +1183,12 @@
           "npc_id": "maelys",
           "objective": "Dire où tu en es",
           "dialogue": [
-            {"id": "l01", "speaker": "maelys", "text": "La Nuit immobile, on t’avait demandé ton avis. Maintenant, tu as vu ce que tout cela coûte. Tu en es où ?"},
+            {"id": "l01", "speaker": "maelys", "text": "La Nuit immobile, on t’avait demandé ton avis. Maintenant, tu as vu ce que tout cela coûte. Tu en es où ? Je ne te le redemanderai pas."},
             {"id": "l02", "speaker": "maelys", "text": "La nuit de la tempête, tu as voulu que l’Ancre tienne. Soixante-trois personnes viennent de te montrer ce qu’elle mange.", "when": {"flag": ["voted_hold"]}},
             {"id": "l03", "speaker": "maelys", "text": "La nuit de la tempête, tu as voulu qu’on parle au {titan}. Ces soixante-trois-là auraient aimé qu’on leur parle aussi.", "when": {"flag": ["voted_ask"]}},
             {"id": "l04", "speaker": "maelys", "text": "La nuit de la tempête, tu as voulu qu’on ouvre. Tu viens d’ouvrir une autre porte, et il en est sorti soixante-trois personnes.", "when": {"flag": ["voted_open"]}},
-            {"id": "l05", "speaker": "maelys", "text": "La nuit de la tempête, tu as tenu l’échelle des autres. Cette fois, il n’y a pas d’échelle. Juste toi et moi.", "when": {"flag": ["voted_none"]}}
+            {"id": "l05", "speaker": "maelys", "text": "La nuit de la tempête, tu as tenu l’échelle des autres. Cette fois, il n’y a pas d’échelle. Juste toi et moi.", "when": {"flag": ["voted_none"]}},
+            {"id": "l06", "speaker": "maelys", "text": "La nuit de la tempête, tu étais dans les Vannes quand la cloche a sonné. Ta voix manque encore. Je l’attends depuis.", "when": {"not_flag": ["voted_hold", "voted_ask", "voted_open", "voted_none"]}}
           ],
           "options": [
             {
@@ -1491,7 +1408,7 @@
       "journal": "side",
       "chapter": "ch4_city_that_knows_you",
       "opens_week": 18,
-      "summary": "Depuis le premier pas, les danseuses entendent le vent répondre. Taisebrise leur a appris cinquante ans à se taire. Elle demande à Voltebrise de danser la réponse, et Voltebrise demande ta main.",
+      "summary": "Depuis le premier pas, les danseuses entendent le vent répondre. Pendant cinquante ans, Taisebrise leur a appris à se taire. Elle demande à Voltebrise de danser la réponse, et Voltebrise demande ta main.",
       "when": {"voie": ["Yin"]},
       "fallback": "Changer de voie met la quête en pause sans la perdre.",
       "failure": "Une chute des mâts ramène au dernier palier, sans perte.",
@@ -1504,7 +1421,7 @@
           "objective": "Rejoindre Taisebrise au sommet des mâts",
           "dialogue": [
             {"id": "l01", "speaker": "alizee", "text": "J’avais l’âge de Voltebrise quand je l’ai entendu. On m’a giflée, puis on m’a nommée professeure. J’ai transmis le silence. Pas la gifle, au moins."},
-            {"id": "l02", "speaker": "voltebrise", "text": "J’ai eu la meilleure note en silence. Et elle me demande de répondre, devant toute la ville. … Je t’avais demandé de me pousser. C’est maintenant."}
+            {"id": "l02", "speaker": "voltebrise", "text": "J’ai eu la meilleure note en silence. Et elle me demande de répondre, devant toute la ville. … Si je me tais, pousse-moi."}
           ]
         },
         {
@@ -1623,7 +1540,7 @@
           "kind": "choice",
           "zone_id": "orea_quay",
           "npc_id": "tiberon",
-          "objective": "Décider quoi écrire sur la page manquante",
+          "objective": "Décider quoi écrire à la place de la page manquante",
           "dialogue": [
             {"id": "l01", "speaker": "tiberon", "text": "Il reste une page blanche, juste après la déchirure. C’est tentant. C’est terriblement tentant."},
             {"id": "l02", "speaker": "arpemonde", "text": "Pas moi. J’ai envie de la défendre, et je ne sais pas encore de quoi. Toi, tu n’as personne à défendre. Prends le fusain."}

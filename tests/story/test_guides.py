@@ -5,7 +5,7 @@ import unittest
 from itertools import product
 from pathlib import Path
 
-from tests.story.test_story import CHAPTER_ONE, DATA, LATE, STORY, Erreurs, play
+from tests.story.test_story import CHAPTER_ONE, DATA, LATE, STORY, Erreurs, act, play
 from tools.story import check as checks
 from tools.story import guides, texts
 from tools.story.data import VOIES, StoryError
@@ -40,7 +40,7 @@ class Fautes(Erreurs):
         edit(data)
         with self.assertRaisesRegex(StoryError, message):
             guides.check_guides(data, TOKENS)
-            texts.check_quests(data["quests"], TOKENS)
+            texts.check_notices(data["quests"], TOKENS, "title", "objective")
 
     def test_le_joueur_n_est_pas_l_un_des_trois(self):
         for text in ("Ton ordre garde les {titans}.", "Toumandre salue ta famille.", "Toumandre a trouvé le journal de ton vieil ancêtre.", "Chez toi, Toumandre, on se tait.",
@@ -52,6 +52,14 @@ class Fautes(Erreurs):
             (lambda d: at(d, "q_kwang_page", "answer")["options"][0].update(label="« Ton ordre est relevé. »"), "q_kwang_page.answer.write_relief.label : .* prend"),
             (lambda d: reply(d, "q_kwang_page", "answer", "write_relief")[0].update(text="Ton ordre te remercie."), "q_kwang_page.answer.write_relief.r01 : .* prend"),
             (lambda d: d["ruins"]["ruin_ash_04"]["sense"][0].update(text="Ton ordre t’a appris ce signe."), "ruin_ash_04.l01 : « Ton ordre » prend")])
+
+    def test_qui_change_de_guide_n_a_pas_de_passe_avec_lui(self):
+        for text, why in (("Voltebrise se tait. « Je t’avais demandé de me pousser. »", "Je t’avais"), ("Tu m’avais suivie, Voltebrise s’en souvient.", "Tu m’avais"),
+                          ("Toute l’année, Voltebrise a dansé pour toi.", "Toute l’année"), ("L’année dernière, Voltebrise disait : ne retiens rien.", "L’année dernière"),
+                          ("Depuis un an, Voltebrise te regarde danser.", "Depuis un an")):
+            with self.subTest(text=text):
+                self.broken(lambda d, text=text: said(d, "q_yin_answer", "alizee", "l02").update(text=text), f"q_yin_answer.alizee.l02 : « {why} » suppose qu'on suit ce guide depuis le début")
+        self.assertIsNone(guides.SHARED.search("Ce soir, c’est toi qui donnes le signal."))
 
     def test_les_mots_communs_restent_permis(self):
         for text in ("Ta voie est celle de la foudre.", "Ton nom tient encore.", "Mon Ordre garde les {titans}.", "La famille d’Arpemonde a menti.", "Ta corde, c’est moi qui la tiens."):
@@ -174,11 +182,24 @@ class Departs(unittest.TestCase):
     def test_la_derniere_fete_rend_la_corde(self):
         """Un an après, chaque voie reprend la corde avec son guide, et lui seul."""
         done = frozenset(set(DATA["scripts"]) - {"q_second_veil"})
-        world = type(LATE)(52, {c: DATA["choices"][c]["outcomes"][0]["id"] for c in DATA["choices"]})
+        world = type(LATE)(52, tuple((c, row["outcomes"][0]["id"]) for c, row in DATA["choices"].items()))
         for voie in VOIES:
             seen = []
             play(State(voie=voie, level=60, done=done), "q_second_veil", trace=seen, world=world)
             self.assertEqual([s for s in seen if s.startswith("rope_")], [ROPES[voie]])
+
+    def test_les_deux_autres_guides_ne_disparaissent_pas(self):
+        """Les trois sont des habitants : qui suit l'un rencontre aussi les deux autres, du premier soir au dernier."""
+        scripts = {q: s for q, s in DATA["scripts"].items() if DATA["quests"][q]["mandatory"]}
+        for voie, other in product(VOIES, VOIES):
+            npc, weeks = DATA["voies"][other]["npc_id"], set()
+            for script in scripts.values():
+                for step in script["steps"]:
+                    for x in step["dialogue"]:
+                        met = x["speaker"] == npc or DATA["npcs"][npc]["name"] in x["text"]
+                        if met and all(voie in (w or {}).get("voie", VOIES) for w in (script["when"], step["when"], x["when"])):
+                            weeks.add(script["opens_week"])
+            self.assertLessEqual({1, 4, 12, 34, 52}, weeks, f"{voie} ne voit {npc} que les semaines {sorted(weeks)}")
 
     def test_changer_de_voie_change_de_guide(self):
         """Qui change de voie en cours de route retrouve le nouveau guide dès la scène suivante."""
@@ -189,8 +210,8 @@ class Departs(unittest.TestCase):
             step = STORY.step(state, "q_veil_orea")
             seen.append(step["id"])
             option = STORY.options(state, "q_veil_orea", LATE)[0]["id"] if step["options"] else None
-            for _ in range(1 if option else step["count"]):
-                state = STORY.report(state, "q_veil_orea", step["id"], option, LATE)
+            for _ in range(step["count"]):
+                state = act(state, "q_veil_orea", option)
         self.assertEqual([s for s in seen if s.startswith("rope_")], ["rope_tide"])
 
 

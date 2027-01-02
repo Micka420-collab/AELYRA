@@ -68,6 +68,46 @@ static void growth(const Library& lib) {
             check(t.realm.record("lune")->growth.points == side, "quête annexe : " + num(double(t.realm.record("lune")->growth.points)));
         }
     }
+    {   // L'histoire se raconte de nouveau quand la ville tranche ou quand on change de voie. Une quête déjà finie ne verse alors plus rien.
+        Table t(lib, 1, {}, nullptr);
+        t.realm.world = {12, {}};
+        const Id me = t.join("lune");
+        story(t, "lune").active["q_storm"] = step("vote");
+        story(t, "lune").active["q_late_caravan"] = step("escort");
+        accepted(t.realm.witness(me, "q_late_caravan", "escort"), "caravane arrivée");
+        const int64_t gold = t.gold("lune");
+        t.realm.turn({13, {{"storm_of_oaths", "district_moved"}}});
+        check(story(t, "lune").active.at("q_storm").step == "rung", "le bulletin s'est fermé");
+        accepted(t.realm.request(me, "voie", {"Yin"}), "changer de voie");
+        check(t.realm.record("lune")->growth.points == side && t.gold("lune") == gold, "payée une fois : " + num(double(t.realm.record("lune")->growth.points)));
+    }
+    {   // Un vote qui se clôt peut finir deux quêtes d'un coup : chacune verse son expérience, à qui est là comme à qui est parti, et une seule fois.
+        Library closing = lib;
+        std::vector<StoryQuest*> two;
+        for (auto& q : const_cast<std::vector<StoryQuest>&>(closing.story.quests())) if (!q.mandatory && two.size() < 2) two.push_back(&q);
+        Table t(closing, 1, {}, nullptr);
+        t.realm.world = {12, {}};
+        const Id me = t.join("lune"), gone = t.join("orme");
+        for (StoryQuest* q : two) {
+            q->steps.back().when.any = true;
+            q->steps.back().when.keys = {{"undecided", {"storm_of_oaths"}}};
+            for (const char* who : {"lune", "orme"}) story(t, who).active[q->id] = step(q->steps.back().id.c_str());
+        }
+        t.realm.leave(gone);
+        t.turn();
+        t.seen.clear();
+        for (int week = 13; week < 15; ++week) {
+            t.realm.turn({week, {{"storm_of_oaths", "district_moved"}}});
+            for (const char* who : {"lune", "orme"}) {
+                const Record& r = *t.realm.record(who);
+                check(r.story.active.empty() && r.story.done.count(two[0]->id) && r.story.done.count(two[1]->id), std::string(who) + " : le vote a fini les deux quêtes");
+                check(r.growth.points == 2 * side, std::string(who) + " : " + num(double(r.growth.points)));
+                check(r.level == lib.growth.level_of(2 * side) && r.story.level == r.level, std::string(who) + " : niveau " + num(r.level));
+            }
+        }
+        t.turn();
+        check(t.count("quest_done") == 2 && t.count("level") == 1 && t.last("level")->who == me, "annoncé une fois, à la personne présente");
+    }
     {   // Ce que l'hôte constate : seulement des faits connus, pour quelqu'un de connu, et une première fois ne se rejoue pas.
         Table t(lib, 1, {}, nullptr);
         t.join("lune");

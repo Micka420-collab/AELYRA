@@ -10,8 +10,8 @@
       "target_per_participant": 3,
       "contribution_cap": 5,
       "readiness_percent": 60,
+      "turnout_percent": 25,
       "vote_bound_to_faction": false,
-      "vote_change_allowed_until_close": true,
       "empty_outcome": "district_saved",
       "unready_outcome": "district_flooded",
       "tie_outcome": "district_moved",
@@ -66,8 +66,8 @@
           "name": "Les Vannes tiennent",
           "world_change": "Le quartier reste en place. L’Ancre est doublée et visible depuis le quai.",
           "gain": "Maisons, jardins et ateliers intacts. Les ancriers travaillent au grand jour.",
-          "loss": "Un nom de plus s’efface chaque semaine jusqu’au chapitre quatre.",
-          "repair": "Rendre les noms au phare arrête l’effacement."
+          "loss": "Chaque semaine, un nom de plus s’efface des portes.",
+          "repair": "Rendre les noms, à voix haute, sur la place, arrête l’effacement."
         },
         {
           "id": "district_moved",
@@ -103,8 +103,8 @@
       "target_per_participant": 3,
       "contribution_cap": 5,
       "readiness_percent": 60,
+      "turnout_percent": 25,
       "vote_bound_to_faction": false,
-      "vote_change_allowed_until_close": true,
       "empty_outcome": "oath_sealed",
       "unready_outcome": "oath_leaked",
       "tie_outcome": "oath_leaked",
@@ -196,8 +196,8 @@
       "target_per_participant": 3,
       "contribution_cap": 5,
       "readiness_percent": 60,
+      "turnout_percent": 25,
       "vote_bound_to_faction": false,
-      "vote_change_allowed_until_close": true,
       "empty_outcome": "cindre_sworn",
       "unready_outcome": "cindre_fallen",
       "tie_outcome": "cindre_sworn",
@@ -277,7 +277,8 @@
           "world_change": "Le {titan} de Cindre se couche. La ville est évacuée à temps, puis s’incline.",
           "gain": "Aucune victime. Ostrelle accueille tout le monde, avec des horaires.",
           "loss": "Cindre n’est plus qu’une rampe de cendre tiède.",
-          "repair": "Le {titan} respire encore. Des équipes le soignent, plaque après plaque."
+          "repair": "Le {titan} respire encore. Des équipes le soignent, plaque après plaque.",
+          "empties": ["cindre", "cindre_forges"]
         }
       ]
     },
@@ -289,8 +290,8 @@
       "target_per_participant": 3,
       "contribution_cap": 5,
       "readiness_percent": 60,
+      "turnout_percent": 25,
       "vote_bound_to_faction": false,
-      "vote_change_allowed_until_close": true,
       "empty_outcome": "memory_shared",
       "unready_outcome": "memory_shared",
       "tie_outcome": "memory_shared",
@@ -346,7 +347,7 @@
           "world_change": "Une archive unique s’ouvre à Oréa, tenue par un conseil.",
           "gain": "Rien ne se perd. Les anciennes quêtes se rejouent avec leurs commentaires.",
           "loss": "Quelqu’un décide de ce qui se lit.",
-          "repair": "Le conseil se renouvelle chaque saison, avec des sièges ouverts aux joueurs."
+          "repair": "Le conseil se renouvelle chaque saison, et garde des sièges pour les habitants."
         },
         {
           "id": "memory_returned",
@@ -362,7 +363,7 @@
           "world_change": "Chaque cité garde une part de l’histoire, et aucune ne la possède entière.",
           "gain": "L’histoire se découvre en voyageant et en échangeant.",
           "loss": "Des versions se contredisent, et certaines mentent.",
-          "repair": "Des enquêtes de joueurs rapprochent les cahiers."
+          "repair": "Ceux qui voyagent comparent les cahiers, et notent ce qui ne colle pas."
         }
       ]
     }

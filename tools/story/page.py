@@ -13,14 +13,14 @@ from pathlib import Path
 
 from .check import load
 from .data import ROOT, WEEKS
+from .engine import STORY_ONLY, Story
 from .explore import closing_weeks, week_of
-from .missions import KINDS
+from .missions import EXAMPLE, KINDS
 from .render import Reader
 from .ruins import last_days
 from .titans import KINDS as WALKS
 
 SOURCES = Path(__file__).parent / "reader"
-SEED = "exemple"  # la même graine que le livret MISSIONS.md, jamais celle d'un vrai serveur
 
 
 def compact(value):
@@ -47,13 +47,13 @@ def conditions(value):
             yield from conditions(v)
 
 
-def quest(row, script):
+def quest(story, row, script):
     keep = ("id", "kind", "objective", "count", "when", "risk_notice", "scene_moment", "dungeon_id", "dialogue", "options")
     return {"id": row["id"], "title": row["title"], "journal": script["journal"], "chapter": script["chapter"], "week": script["opens_week"],
             "level": row["min_level"], "zone": row["zone_id"], "npc": row["npc_id"], "group": script["group_target"], "requires": row["requires"],
             "requires_choice": script["requires_choice"], "when": script["when"], "summary": script["summary"], "after": script["summary_after"],
             "gold": row["reward_gold"], "items": row["reward_items"], "special": row["special_reward"], "variants": script["reward_variants"],
-            "sets": script["sets"], "world": script["world"],
+            "sets": script["sets"], "world": script["world"], "rivals": sorted(story.rivals.get(row["id"], ())), "polls": story.polls[row["id"]],
             "steps": [{k: s[k] for k in keep} | {"zone": s["zone_id"], "npc": s["npc_id"]} for s in script["steps"]]}
 
 
@@ -69,19 +69,21 @@ def start(data, reader):
 def payload(data):
     """Tout ce que la page affiche, et rien d'autre."""
     reader, closing, rules = Reader(data), closing_weeks(data["choices"], data["events"]), data["ruin_rules"]
+    story = Story(data["quests"], data["scripts"])
     def renamed(row, **names): return {new: row[old] for new, old in names.items()}
     out = {
-        "weeks": WEEKS, "seed": SEED, "tokens": [data["lexicon"]["tokens"], data["lexicon"]["alternatives"]],
+        "weeks": WEEKS, "seed": EXAMPLE, "tokens": [data["lexicon"]["tokens"], data["lexicon"]["alternatives"]],
         "chapters": [renamed(c, id="id", number="number", title="title", weeks="weeks", question="question") for c in data["chapters"].values()],
         "events": [{"week": week_of(e["start_day"]), "name": e["name"]} for e in data["events"].values()],
         "zones": {i: z["name"] for i, z in data["zones"].items()},
         "npcs": {i: [reader.npc(i, True), n["name"]] for i, n in data["npcs"].items()},
         "start": start(data, reader),
         "names": [renamed(n, name="name", flag="flag", by="forgotten_by", quest="quest_id") for n in data["names"].values()],
-        "quests": [quest(data["quests"][i], s) for i, s in data["scripts"].items()],
+        "quests": [quest(story, data["quests"][i], s) for i, s in data["scripts"].items()], "unpaid": STORY_ONLY.replace("'", "’"),
         "choices": [{"id": i, "title": c["title"], "question": c["question"], "closes": closing[i], "quest": c["ballot"]["quest_id"], "step": c["ballot"]["step_id"],
                      "votes": {k: next((o["outcome"] for o in c["options"] if o["id"] == v), None) for k, v in c["ballot"]["options"].items()},
-                     "unready": c["unready_outcome"], "outcomes": [renamed(o, id="id", name="name", change="world_change", gain="gain", loss="loss", repair="repair") for o in c["outcomes"]]}
+                     "unready": c["unready_outcome"], "outcomes": [renamed(o, id="id", name="name", change="world_change", gain="gain", loss="loss", repair="repair") | {"empties": o.get("empties", [])}
+                                                               for o in c["outcomes"]]}
                     for i, c in data["choices"].items()],
         "missionRules": data["mission_rules"],
         "missions": [{**m, "kind": KINDS[m["kind"]], "zone": m["zone_id"], "npc": m["npc_id"], "level": m["min_level"], "items": m["reward_items"]}
@@ -105,9 +107,7 @@ def payload(data):
 
 
 def build(folder):
-    folder.mkdir(parents=True, exist_ok=True)
-    for path in SOURCES.iterdir():
-        shutil.copyfile(path, folder / path.name)
+    shutil.copytree(SOURCES, folder, dirs_exist_ok=True)
     text = json.dumps(payload(load()), ensure_ascii=False, separators=(",", ":"))
     (folder / "data.js").write_text(f"window.AELYRA = {text};\n", encoding="utf-8")
     return folder / "index.html"

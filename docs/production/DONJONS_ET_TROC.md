@@ -104,7 +104,7 @@ La première équipe d'un serveur à finir un donjon grave ses noms sur la stèl
 - **Qui est premier.** L'heure du dernier coup compte, pas celle où le message arrive. Deux équipes à moins de dix secondes sont premières toutes les deux.
 - **La gravure sèche trois jours.** Les noms paraissent tout de suite, marqués « à confirmer ». Ensuite ils ne bougent plus, et le butin est remis. Entre-temps, une personne chargée du serveur peut annuler une victoire, avec une raison ; l'équipe suivante hérite de la place.
 - **Le butin.** Une relique mythique propre à ce donjon, et une des meilleures pièces que son boss peut déjà donner, pour sa classe. La relique se montre et se troque ; elle n'a aucune statistique. Les premiers reçoivent donc de la chance et de la gloire, jamais une force que les autres ne pourraient pas avoir.
-- **Pour qui.** Il faut avoir été là jusqu'au bout et avoir au plus deux niveaux de moins que conseillé. Une personne reçoit une seule part, et trois butins de ce genre au plus. Son nom, lui, se grave toujours.
+- **Pour qui.** Il faut avoir été là jusqu'au bout et avoir au plus deux niveaux de moins que conseillé. Une personne reçoit une seule part, et trois butins de ce genre au plus. Son nom, lui, se grave toujours, et le titre « Ouvre la marche » l'accompagne.
 - **Seul.** La première personne à finir le donjon seule est nommée à part. Le mode récit ne grave rien.
 - **Les suivants** voient les noms, la durée du combat, et combien d'équipes sont venues après.
 

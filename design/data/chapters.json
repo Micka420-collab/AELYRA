@@ -8,6 +8,7 @@
       "title": "La Nuit immobile",
       "weeks": [1, 4],
       "levels": [1, 3],
+      "gold_max": 60,
       "summary": "Oréa s’arrête pendant la fête des marées. Sous la ville, quelqu’un tient la bride.",
       "question": "Qui a arrêté le {titan} ?"
     },
@@ -17,6 +18,8 @@
       "title": "Les Noms Oubliés",
       "weeks": [5, 9],
       "levels": [2, 5],
+      "gold_max": 45,
+      "level_exceptions": {"q_visitor_street": "Une ville ouverte à tous : on peut y entrer dès la première heure de jeu."},
       "summary": "Des gens ont disparu des mémoires. En suivant leurs noms, on trouve une huitième cité et un chancelier qui croyait payer seul.",
       "question": "Que vaut une paix quand on ne sait pas qui l’a payée ?"
     },
@@ -25,8 +28,10 @@
       "number": 3,
       "title": "La tempête des serments",
       "weeks": [10, 13],
-      "levels": [4, 6],
-      "summary": "Les cités ont juré quelque chose, et la tempête réclame la réponse. Le serveur décide du sort des Vannes-Basses.",
+      "levels": [5, 6],
+      "gold_max": 55,
+      "level_exceptions": {"q_raid": "Raid facultatif, à quatre personnes ou plus. Il attend les plus avancés et ne ferme que « Le Cœur d’Oréa », facultatif aussi."},
+      "summary": "Les cités ont juré quelque chose, et la tempête réclame la réponse. Tout Oréa décide du sort des Vannes-Basses.",
       "question": "Que fait-on de la chaîne ?"
     },
     {
@@ -35,6 +40,7 @@
       "title": "La ville qui vous connaît",
       "weeks": [14, 18],
       "levels": [8, 12],
+      "gold_max": 65,
       "summary": "À Tessane, les oubliés vivent bien. Quelqu’un t’y attend, et tu ne sais plus qui.",
       "question": "A-t-on le droit de ramener quelqu’un qui est heureux ?"
     },
@@ -44,6 +50,7 @@
       "title": "Le serment réécrit",
       "weeks": [19, 26],
       "levels": [12, 14],
+      "gold_max": 68,
       "summary": "La comptine des enfants est un serment dont on a retiré les mots gênants. À Ostrelle, quelqu’un les efface encore.",
       "question": "Que fait-on d’une vérité dont personne n’est prêt à payer le prix ?"
     },
@@ -53,6 +60,8 @@
       "title": "La Fièvre des Cendres",
       "weeks": [27, 34],
       "levels": [14, 17],
+      "gold_max": 76,
+      "level_exceptions": {"q_fever": "Le refuge manque de mains : soigner les malades reste possible à qui a pris du retard."},
       "summary": "Le {titan} de Cindre est malade d’une promesse qu’on lui a plantée dans la chair. La ville vit de sa fièvre.",
       "question": "Qui paie quand on soigne ?"
     },
@@ -61,7 +70,8 @@
       "number": 7,
       "title": "La descente",
       "weeks": [35, 39],
-      "levels": [17, 19],
+      "levels": [17, 18],
+      "gold_max": 84,
       "summary": "On descend enfin à Halmyre. On y est attendu depuis huit cents ans.",
       "question": "Que dit-on à ceux qu’on a fait attendre ?"
     },
@@ -70,7 +80,8 @@
       "number": 8,
       "title": "Ce dont on se souvient",
       "weeks": [40, 52],
-      "levels": [15, 22],
+      "levels": [15, 20],
+      "gold_max": 100,
       "summary": "Huit cités, une porte, une année à raconter. La voile remonte, avec treize lanternes.",
       "question": "Que garde-t-on ?"
     }

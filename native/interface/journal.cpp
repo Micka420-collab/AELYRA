@@ -340,6 +340,7 @@ void Journal::draw_page(const QuestRow* q) {
     std::string note, style = "Calme";
     if (q->state == QuestState::Paused) { note = q->reason.empty() ? "En pause : cette quête suit une autre voie." : q->reason; }
     else if (can_track(*q) && q->risk) { note = "Passage en zone dangereuse : ton sac et l’équipement porté sont en jeu."; style = "Danger"; }
+    else if (can_track(*q)) note = q->reason;                        // sans récompense : la quête dit pourquoi
     view_.shown("Page_Note", !note.empty());
     if (!note.empty()) { view_.text("Page_Note_Texte", note); view_.style("Page_Note_Texte", style); view_.style("Page_Note_Icone", style); }
 

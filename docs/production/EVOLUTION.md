@@ -63,11 +63,11 @@ La force et l'ancienneté restent séparées : une personne arrivée au jour 200
 
 | Qui | Sem. 4 | Sem. 13 | Sem. 26 | Sem. 39 | Sem. 52 | Exploits | Fil | Nœuds | Villes | Tenues | Titres | Quêtes | Niveau 24 |
 |---|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|
-| Flâneuse | 6 (1) | 11 (3) | 14 (4) | 18 (6) | 20 (7) | 4 | ambre | 13 | 8 | 15 | 22 | 125 | |
+| Flâneuse | 6 (1) | 11 (3) | 14 (4) | 18 (6) | 20 (7) | 3 | cuivre | 13 | 8 | 15 | 23 | 125 | |
 | Régulière | 8 (2) | 13 (3) | 17 (5) | 20 (6) | 22 (8) | 4 | ambre | 13 | 8 | 20 | 24 | 125 | |
 | Passionnée | 9 (2) | 15 (4) | 20 (7) | 24 (9) | 24 (9) | 5 | ambre | 13 | 8 | 22 | 26 | 125 | jour 253 |
-| Passionnée et très forte | 9 (2) | 15 (4) | 20 (7) | 24 (9) | 24 (9) | 12 | étoile | 13 | 8 | 24 | 35 | 125 | jour 260 |
-| Régulière, arrivée au jour 200 | | | | 19 (6) | 22 (8) | 4 | ambre | 6 | 8 | 10 | 19 | 125 | |
+| Passionnée et très forte | 9 (2) | 15 (4) | 20 (7) | 24 (9) | 24 (9) | 12 | étoile | 13 | 8 | 23 | 35 | 125 | jour 260 |
+| Régulière, arrivée au jour 200 | | | | 19 (6) | 22 (8) | 4 | ambre | 6 | 8 | 10 | 20 | 125 | |
 | Histoire seulement | 5 (1) | 10 (2) | 14 (4) | 18 (6) | 20 (7) | 0 | lin | 9 | 5 | 6 | 8 | 44 | |
 | Robot de chasse | 6 (1) | 10 (3) | 14 (4) | 17 (5) | 20 (6) | 0 | lin | 0 | 0 | 0 | 0 | 0 | |
 
@@ -104,13 +104,14 @@ Micka demande qu'une cape ne traverse jamais les jambes et que rien ne traverse 
 | `tools/evolution/render.py` | livret et table `lift` : `python -m tools.evolution.render` |
 | `tools/evolution/simulate.py` | année simulée |
 
-Le reste du serveur annonce un fait : une quête finie, un donjon, une stèle, une fête. `Evolution.fact` l'inscrit une seule fois, puis en tire les points, les exploits, les pièces et les tenues. Le client n'envoie que huit demandes, et aucune ne dit ce qu'il a fait : `outfit.wear`, `outfit.remove`, `outfit.open`, `outfit.sew`, `outfit.mend`, `outfit.tier`, `title.wear` et `look.show`. Le prix de la couture est répété dans la demande : s'il a changé entre-temps, elle est refusée.
+Le reste du serveur annonce un fait : une quête finie, un donjon, une créature vaincue, une chute, une stèle, une fête. `tests/evolution` vérifie ces branchements. `Evolution.fact` inscrit le fait une seule fois, puis en tire les points, les exploits, les pièces et les tenues. Le client n'envoie que huit demandes, et aucune ne dit ce qu'il a fait : `outfit.wear`, `outfit.remove`, `outfit.open`, `outfit.sew`, `outfit.mend`, `outfit.tier`, `title.wear` et `look.show`. Le prix de la couture est répété dans la demande : s'il a changé entre-temps, elle est refusée.
 
 Le dessin de la neuvième plaque est tiré une fois par personne, par le serveur.
 
+« Ouvre la marche » ne se donne pas à la fin du donjon : c'est la stèle qui l'accorde, une fois sèche, trois jours plus tard ([`firsts.py`](../../tools/estate/firsts.py)). Une victoire annulée entre-temps ne laisse donc aucun titre, l'équipe qui hérite de la place le reçoit, et deux équipes arrivées ensemble l'ont toutes les deux.
+
 ## Ce qui reste à brancher
 
-- **Donjons et créatures.** Le lot « donjons, première victoire, troc, mort et fusées » appelle `Expeditions.ended`, `Hunt.beaten` et `falls.outfits`. Tant qu'il n'est pas réuni avec celui-ci, seuls les essais annoncent la fin d'un donjon et la mort d'une créature.
 - **Zone C++.** `native/zone/growth.h` lit `experience.json` : créatures, quêtes et premières recettes y font monter le niveau, comme ici. Donjons, stèles, fêtes et services attendent leur appel, `Realm::learn`. Les plaques, les tenues et les titres n'y sont pas encore.
 - **Écrans et scènes.** Quatre pages et quatre petites scènes sont décrites, aucune n'est à l'écran.
 - **Mesures dans Unreal.** Triangles, distance de lecture, tissu simulé : les nombres des tables sont des cibles.

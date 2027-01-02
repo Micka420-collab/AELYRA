@@ -1,4 +1,5 @@
 import copy
+import random
 import unittest
 from dataclasses import replace
 
@@ -8,7 +9,7 @@ from tools.story.data import DUNGEON, MEETING, MISSION, RUIN, StoryError, dumps,
 from tools.story.dungeons import visit
 from tools.story.engine import LEANS, VOIES, State, Story, World, resolve_choice
 from tools.story.explore import Graph, closing_weeks, play_year, world_at
-from tools.story.missions import Board, Entry, Log, settle
+from tools.story.missions import Board, Entry, Log
 from tools.story.render import FOLDER, pages
 from tools.story.ruins import explore, honor, last_days, notebook
 
@@ -17,6 +18,12 @@ STORY = Story(DATA["quests"], DATA["scripts"])
 LATE = World()
 CHAPTER_ONE = ["q_first", "q_veil_orea", "q_quay_murmurs", "q_bell", "q_tide_child",
                "q_three_lies", "q_under_orea", "q_still_night"]
+
+
+def act(state, quest_id, option=None, world=LATE):
+    """Une action de l'étape en cours, avec le compteur que l'écran montre et l'équipe que la quête demande."""
+    return STORY.report(state, quest_id, STORY.step(state, quest_id)["id"], option, world,
+                        state.progress(quest_id).count, DATA["quests"][quest_id]["group_min"])
 
 
 def play(state, quest_id, picks=(), trace=None, world=LATE):
@@ -29,7 +36,7 @@ def play(state, quest_id, picks=(), trace=None, world=LATE):
         if trace is not None:
             trace.append(step["id"])
         option = pick(quest_id, step, STORY.options(state, quest_id, world)) if step["options"] else None
-        state = STORY.report(state, quest_id, step["id"], option, world)
+        state = act(state, quest_id, option, world)
     return state
 
 
@@ -98,7 +105,7 @@ class ErreursDeQuete(Erreurs):
             (lambda d: d["scripts"]["q_bell"].update(opens_week=9), "semaine hors du chapitre"),
             (lambda d: d["scripts"]["q_quay_murmurs"].update(opens_week=4), "s'ouvre avant son prérequis"),
             (lambda d: d["scripts"]["q_oath_join"].update(when={"lean": ["unbound"]}), "exactement une quête"),
-            (lambda d: d["quests"]["q_oath_join"].update(reward_gold=999), "récompenses inégales"),
+            (lambda d: d["quests"]["q_oath_join"].update(reward_gold=1), "récompenses inégales"),
             (lambda d: d["quests"]["q_lauze"].update(requires=["q_oath_join"]), "que tout le monde ne peut pas faire"),
             (lambda d: d["names"]["briac"].update(flag="name_personne"), "aucune quête ne rend ce nom"),
             (lambda d: (d["story_requests"].pop("faceless_archivist"), d["creatures"].pop("faceless_archivist")), "Adversaire sans fiche ni demande"),
@@ -131,11 +138,15 @@ class ErreursDeDonjon(Erreurs):
             (lambda d: d["dungeons"]["dg_breach"].update(opens_week=49), "ne s'ouvre pas avec sa quête"),
             (lambda d: d["dungeons"]["dg_low_sluices"]["bosses"].pop(), "un seul boss"),
             (lambda d: d["dungeons"]["dg_breach"].update(title="Un autre couloir"), "absent de dungeons.json, ou sous un autre nom"),
+            (lambda d: d["scripts"]["q_last_vigil"].update(fallback="Marésonée t’accompagne après trois chutes."), r"q_last_vigil : secours promis après \[3\] défaites, le mode récit s'ouvre après 2"),
+            (lambda d: d["scripts"]["q_last_vigil"].update(fallback="Nordévie t’accompagne après deux chutes."), "q_last_vigil : le mode récit vient avec Marésonée"),
+            (lambda d: d["scripts"]["q_raid"].update(fallback="Après deux chutes, l’entrée s’élargit."), "q_raid : promet un secours que dg_thousand_names n'a pas"),
+            (lambda d: d["scripts"]["q_raid"].update(fallback="Sermendois entre avec toi."), "q_raid : promet un secours que dg_thousand_names n'a pas"),
             (lambda d: d["dungeons"]["dg_underways"]["bosses"][0].update(name="Le Casque bleu"), "red_helm sans fiche, ou sous un autre nom"),
             (lambda d: d["dungeons"]["dg_breach"]["bosses"][0].update(quest_name=None), "first_knock sans fiche, ou sous un autre nom"),
             (lambda d: d["dungeons"]["dg_underways"]["bosses"][0].update(quest_name="Le Casque rouge"), "deux fois le même nom"),
             (lambda d: d["story_requests"]["rust_knot"].update(name="La Rouille"), "Demande sous un autre nom : .*rust_knot"),
-            (lambda d: d["mounts"][0].update(name="Rocher"), "Demande sous un autre nom : .*mount_cliff_mounter_first"),
+            (lambda d: d["story_requests"]["mount_cliff_mounter_first"].update(name="Rocher"), "Demande sous un autre nom : .*mount_cliff_mounter_first"),
             (lambda d: d["dungeons"]["dg_low_sluices"]["secrets"][0].update(word="cela"), "le mot caché dépend d'un choix"),
             (lambda d: d["dungeons"]["dg_breach"]["bosses"][0]["end"][0].update(when={"flag": ["jamais"]}), "marqueur jamais posé"),
             (lambda d: d["dungeons"]["dg_breach"]["bosses"][0]["end"][0].update(when={"flag": ["knock_answered"]}), "aucune réplique"),
@@ -288,8 +299,7 @@ class Annee(unittest.TestCase):
         while "q_second_veil" not in state.done:
             step = STORY.step(state, "q_second_veil")
             heard[step["id"]] = [x["text"] for x in STORY.lines(state, "q_second_veil", world)]
-            option = step["options"][0]["id"] if step["options"] else None
-            state = STORY.report(state, "q_second_veil", step["id"], option, world)
+            state = act(state, "q_second_veil", step["options"][0]["id"] if step["options"] else None, world)
         return heard
 
     def test_treize_noms_rendus_a_qui_joue_tout(self):
@@ -308,6 +318,20 @@ class Annee(unittest.TestCase):
             self.assertEqual(len(lines), len(results))
             seen[tuple(sorted(results.values()))] = tuple(lines)
         self.assertEqual(len(set(seen.values())), len(years))
+
+    def test_une_ville_pas_prete_le_voit_dans_l_histoire_principale(self):
+        """Ce qu'un vote perdu a coûté se voit sans ouvrir une quête facultative, dans les deux semaines qui suivent."""
+        closing = closing_weeks(DATA["choices"], DATA["events"])
+        for name, choice in DATA["choices"].items():
+            lost, told = choice["unready_outcome"], []
+            if lost == choice["empty_outcome"]:
+                continue  # rien n'est perdu : c'est aussi l'issue d'un serveur vide
+            for quest, script in DATA["scripts"].items():
+                if DATA["quests"][quest]["mandatory"] and closing[name] < script["opens_week"] <= closing[name] + 2:
+                    told += [(step["id"], x["text"]) for step in script["steps"] for x in step["dialogue"]
+                             if [lost] in ((w or {}).get("outcome") for w in (step["when"], x["when"]))]
+            self.assertGreaterEqual(len(told), 3, f"{lost} : {told}")
+            self.assertGreaterEqual(len({step for step, _ in told}), 2, f"{lost} : on l'apprend en passant, à un seul endroit")
 
     def test_l_histoire_principale_suffit_pour_comprendre_la_fin(self):
         results = checks.histories(DATA["choices"])[-1]
@@ -367,7 +391,7 @@ class Missions(unittest.TestCase):
     veteran = State(voie="Yin", level=60, done=frozenset(DATA["scripts"]))
 
     def setUp(self):
-        self.tables = Board(DATA["missions"], DATA["meetings"], self.rules, "essai")
+        self.tables = Board(DATA["missions"], DATA["meetings"], self.rules, DATA["choices"], "graine des essais")
         self.year = self.tables.year(self.results, self.closing)
         self.week = 30
         self.board, self.world = self.year[self.week], world_at(self.results, self.closing, self.week)
@@ -376,17 +400,13 @@ class Missions(unittest.TestCase):
         """Une mission du tableau pour cette taille d'équipe."""
         return next(i for i in self.board if DATA["missions"][i]["party"] == party)
 
-    def finish(self, mission_id, state=veteran, log=Log(), party=None, option=0):
-        answer = self.tables.scene(mission_id, self.board, party or (log,))["answers"][option]["id"]
-        return self.tables.finish(mission_id, answer, state, log, self.world, self.board, party)
-
     def test_meme_graine_meme_tableau(self):
         self.assertEqual(self.tables.year(self.results, self.closing), self.year)
-        self.assertNotEqual(Board(DATA["missions"], DATA["meetings"], self.rules, "autre").year(self.results, self.closing), self.year)
+        self.assertNotEqual(Board(DATA["missions"], DATA["meetings"], self.rules, DATA["choices"], "une autre graine d'essai").year(self.results, self.closing), self.year)
 
     def test_une_mission_ajoutee_en_cours_d_annee_ne_reecrit_pas_le_passe(self):
         new = {**DATA["missions"]["m_sail_hands"], "id": "m_ajout"}
-        patched = Board({**DATA["missions"], "m_ajout": new}, DATA["meetings"], self.rules, "essai")
+        patched = Board({**DATA["missions"], "m_ajout": new}, DATA["meetings"], self.rules, DATA["choices"], "graine des essais")
         past = {w: b for w, b in self.year.items() if w < 21}
         kept = copy.deepcopy(past)
         for week in range(21, 53):
@@ -403,48 +423,21 @@ class Missions(unittest.TestCase):
         self.assertEqual(len({str(y) for y in years}), len(years))
 
     def test_des_nouvelles_au_deuxieme_passage_seulement(self):
+        choice_of = {o["id"]: c["id"] for c in DATA["choices"].values() for o in c["outcomes"]}
         for mission in DATA["missions"].values():
-            when = mission["when"] and {"storm_of_oaths": mission["when"]["outcome"][0]}
-            world = World(week=52, outcomes=tuple((when or {}).items()))
+            world = World(week=52, outcomes=tuple((choice_of[o], o) for o in (mission["when"] or {}).get("outcome", ())))
             for answer in mission["answers"]:
-                first = Entry(3, mission["id"], mission["id"], answer["id"])
-                later = Entry(9, mission["id"], "r_door_queue", "join")
+                first = Entry(3, mission["id"], mission["id"], answer["id"], 3)
+                later = Entry(9, mission["id"], "r_door_queue", "join", 9)
                 offers = [self.tables.offer(mission["id"], self.veteran, Log(done), world) for done in ((), (first,), (first, later))]
                 self.assertEqual(offers[1], [*answer["again"], *offers[0]])
                 self.assertEqual(offers[2], offers[0])
 
     def test_l_imprevu_d_abord_la_rencontre_ensuite(self):
         mission_id = self.slot(4)
-        old, new = Log((Entry(2, mission_id, mission_id, "x"),)), Log()
+        old, new = Log((Entry(2, mission_id, mission_id, "x", 2),)), Log()
         self.assertEqual(self.tables.scene(mission_id, self.board, (old, old))["id"], self.board[mission_id])
         self.assertEqual(self.tables.scene(mission_id, self.board, (old, old, old, new))["id"], mission_id)
-
-    def test_trois_missions_payees_puis_l_histoire_seulement(self):
-        state, log = self.veteran, Log()
-        for n, mission_id in enumerate(self.board):
-            before, party = state, (log,) * DATA["missions"][mission_id]["party"]
-            state, log = self.finish(mission_id, state, log, party)
-            row, paid = DATA["missions"][mission_id], n < self.rules["paid_per_week"]
-            self.assertEqual(state.gold - before.gold, self.rules["gold"][str(row["party"])] if paid else 0)
-            self.assertEqual(state.items[len(before.items):], tuple(row["reward_items"]) if paid else ())
-        self.assertEqual([e.mission for e in log.during(self.week)], list(self.board))
-        self.assertEqual((state.flags, state.done), (self.veteran.flags, self.veteran.done))
-
-    def test_refus_sans_effet(self):
-        solo, four = self.slot(1), self.slot(4)
-        state, log = self.finish(solo)
-        with self.assertRaisesRegex(StoryError, "déjà rendue"):
-            self.finish(solo, state, log)
-        with self.assertRaisesRegex(StoryError, "Équipe trop petite"):
-            self.finish(four, party=(Log(),) * 3)
-        with self.assertRaisesRegex(StoryError, "pas partie de cette équipe"):
-            self.finish(four, log=log, party=(Log(),) * 4)
-        with self.assertRaisesRegex(StoryError, "Réponse indisponible"):
-            self.tables.finish(solo, "autre", self.veteran, Log(), self.world, self.board)
-        with self.assertRaisesRegex(StoryError, "pas au tableau"):
-            absent = next(i for i in DATA["missions"] if i not in self.board)
-            self.tables.finish(absent, "x", self.veteran, Log(), self.world, self.board)
-        self.assertEqual((self.veteran.gold, self.veteran.items, Log().done), (0, (), ()))
 
     def test_une_mission_attend_l_histoire_et_le_niveau(self):
         for board_week, board in self.year.items():
@@ -457,12 +450,6 @@ class Missions(unittest.TestCase):
                     self.assertRegex(refusal(replace(self.veteran, done=self.veteran.done - {row["after"]})), "pas encore cette personne")
                 if row["min_level"] > 1:
                     self.assertEqual(refusal(replace(self.veteran, level=row["min_level"] - 1)), "Niveau insuffisant")
-
-    def test_la_reponse_d_une_equipe(self):
-        self.assertEqual(settle(["a", "b", "b", "c"]), "b")
-        self.assertEqual(settle(["a", "b", "b", "a"]), "a")
-        with self.assertRaises(StoryError):
-            settle([])
 
 
 class Ruines(unittest.TestCase):
@@ -529,9 +516,9 @@ class Autorite(unittest.TestCase):
     def test_option_cachee_refusee(self):
         state = STORY.start(chapter_one("Kwang", until="q_under_orea"), "q_under_orea")
         while STORY.step(state, "q_under_orea")["id"] != "estran":
-            state = STORY.report(state, "q_under_orea", STORY.step(state, "q_under_orea")["id"])
+            state = act(state, "q_under_orea")
         with self.assertRaisesRegex(StoryError, "Choix indisponible"):
-            STORY.report(state, "q_under_orea", "estran", "name_estran")
+            act(state, "q_under_orea", "name_estran")
 
     def test_niveau_et_semaine_requis(self):
         state = State(voie="Yin", level=1, done=frozenset({"q_quay_murmurs", "q_bell"}))
@@ -549,53 +536,92 @@ class Autorite(unittest.TestCase):
                 for avance in range(4):
                     state = STORY.start(chapter_one(depart, until="q_three_lies"), "q_three_lies")
                     for _ in range(avance):
-                        state = STORY.report(state, "q_three_lies", STORY.step(state, "q_three_lies")["id"])
+                        state = act(state, "q_three_lies")
                     state = STORY.change_voie(state, arrivee)
                     while "q_three_lies" not in state.done:
                         self.assertTrue(STORY.lines(state, "q_three_lies"))
-                        state = STORY.report(state, "q_three_lies", STORY.step(state, "q_three_lies")["id"])
+                        state = act(state, "q_three_lies")
                     self.assertEqual(state.items.count("memory_thread"), 1)
 
 
 class Tempete(unittest.TestCase):
     storm = DATA["choices"]["storm_of_oaths"]
 
-    def vote(self, *ballots):
-        result = resolve_choice(self.storm, ballots)
+    def vote(self, *ballots, expected=None):
+        result = resolve_choice(self.storm, ballots, len(ballots) if expected is None else expected)
         return result["outcome"], result["reason"]
 
     def test_les_quatre_sorts_du_quartier(self):
         self.assertEqual(self.vote(("a", "hold_anchor", 3)), ("district_saved", "majority"))
         self.assertEqual(self.vote(("a", "ask_titan", 3)), ("district_moved", "majority"))
         self.assertEqual(self.vote(("a", "open_way", 3)), ("district_deep_port", "majority"))
-        self.assertEqual(self.vote(("a", "open_way", 0)), ("district_flooded", "unready"))
+        self.assertEqual(self.vote(("a", "open_way", 1)), ("district_flooded", "unready"))
 
     def test_serveur_vide_egalite_et_abstention(self):
         self.assertEqual(self.vote(), ("district_saved", "empty"))
         self.assertEqual(self.vote(("a", "hold_anchor", 3), ("b", "open_way", 3)), ("district_moved", "tie"))
         self.assertEqual(self.vote(("a", None, 3)), ("district_moved", "tie"))
+        seule = self.storm | {"options": self.storm["options"][:1]}
+        self.assertEqual(resolve_choice(seule, [("a", None, 3)], 1)["reason"], "tie")  # une option seule ne gagne pas sans une voix
+        # Qui s'abstient prépare la ville comme les autres, et laisse les autres trancher.
+        self.assertEqual(self.vote(("a", "open_way", 1), *((f"p{i}", None, 3) for i in range(9))), ("district_deep_port", "majority"))
 
     def test_seuil_exact(self):
-        # Cinq personnes, objectif 15, seuil 60 % : 9 suffit, 8 non.
-        neuf = [(i, "open_way", 3 if i < 3 else 0) for i in range(5)]
-        self.assertEqual(self.vote(*neuf)[1], "majority")
-        neuf[0] = (0, "open_way", 2)
-        self.assertEqual(self.vote(*neuf)[1], "unready")
+        # Vingt comptes actifs, un quart attendu : objectif 15, seuil 60 %. 9 points suffisent, 8 non.
+        neuf = [("a", "open_way", 5), ("b", "open_way", 4)]
+        self.assertEqual(self.vote(*neuf, expected=20)[1], "majority")
+        self.assertEqual(self.vote(*neuf, expected=21)[1], "unready")  # un sixième compte attendu : objectif 18, il en faut 11
+        neuf[1] = ("b", "open_way", 3)
+        self.assertEqual(self.vote(*neuf, expected=20)[1], "unready")
+        # Un serveur où personne n'a joué de la semaine garde l'objectif d'une personne.
+        self.assertEqual([self.vote(("a", "open_way", n), expected=0)[1] for n in (1, 2)], ["unready", "majority"])
 
     def test_jouer_beaucoup_ne_donne_pas_plus_de_voix(self):
-        votes = [("acharné", "open_way", 10_000), ("b", "hold_anchor", 3), ("c", "hold_anchor", 3)]
+        votes = [("acharne", "open_way", 10_000), ("b", "hold_anchor", 3), ("c", "hold_anchor", 3)]
         self.assertEqual(self.vote(*votes), ("district_saved", "majority"))
-        self.assertEqual(resolve_choice(self.storm, votes)["prepared"], 11)
+        self.assertEqual(resolve_choice(self.storm, votes, 3)["prepared"], 11)
+
+    def test_quelques_personnes_ne_decident_pas_pour_une_grande_ville(self):
+        self.assertEqual(self.vote(("a", "open_way", 5), expected=5_000), ("district_flooded", "unready"))
+        foule = [(f"p{i}", "open_way", 5) for i in range(450)]
+        self.assertEqual(self.vote(*foule, expected=5_000)[1], "majority")
+        self.assertEqual(self.vote(*foule[1:], expected=5_000)[1], "unready")
+        self.assertEqual(self.vote(("a", "open_way", 2), expected=4), ("district_deep_port", "majority"))  # et un petit serveur réussit
+
+    def test_un_compte_de_plus_ne_nuit_jamais(self):
+        """Ni un compte vide, ni quelqu'un qui vient seulement voter ne rend la ville moins prête."""
+        ville = [(f"p{i}", "hold_anchor", 3) for i in range(59)]
+        base = resolve_choice(self.storm, ville, 100)
+        self.assertEqual((base["outcome"], base["reason"]), ("district_saved", "majority"))
+        vides = [(f"vide-{i}", ("open_way", None)[i % 2], 0) for i in range(500)]
+        self.assertEqual(resolve_choice(self.storm, ville + vides, 100), base)
+        self.assertEqual(resolve_choice(self.storm, vides, 100)["reason"], "empty")
+        rng = random.Random(12)
+        for _ in range(300):
+            expected, votes = rng.randrange(60), [(f"p{i}", "hold_anchor", rng.randrange(7)) for i in range(rng.randrange(12))]
+            before = resolve_choice(self.storm, votes, expected)
+            after = resolve_choice(self.storm, [*votes, ("nouveau", "hold_anchor", rng.randrange(7))], expected)
+            self.assertEqual(before["target"], after["target"])
+            self.assertGreaterEqual(after["prepared"], before["prepared"])
+            if before["reason"] == "majority":
+                self.assertEqual(after["reason"], "majority", (expected, votes))
 
     def test_l_ordre_des_bulletins_ne_change_rien(self):
-        votes = [(i, ("hold_anchor", "ask_titan", "open_way")[i % 3 if i < 99 else 1], i % 6) for i in range(100)]
-        self.assertEqual(resolve_choice(self.storm, votes), resolve_choice(self.storm, votes[::-1]))
+        votes = [(f"p{i}", ("hold_anchor", "ask_titan", "open_way")[i % 3 if i < 99 else 1], i % 6) for i in range(100)]
+        self.assertEqual(resolve_choice(self.storm, votes, 100), resolve_choice(self.storm, votes[::-1], 100))
 
     def test_bulletins_invalides(self):
-        for ballots in ([("a", "hold_anchor", 1)] * 2, [("a", "autre", 1)],
-                        [("a", None, -1)], [("a", None, True)], [("a", None, 1.5)]):
-            with self.assertRaises(StoryError):
-                resolve_choice(self.storm, ballots)
+        for ballots, reason in (([("a", "hold_anchor", 1)] * 2, "Compte en double"), ([("a", "hold_anchor", 0), ("a", None, 1)], "Compte en double"),
+                                ([("a", "autre", 1)], "Option inconnue"), ([("a", "autre", 0)], "Option inconnue"),
+                                ([("a", None, -1)], "Préparation invalide"), ([("a", None, True)], "Préparation invalide"), ([("a", None, 1.5)], "Préparation invalide"),
+                                *(([(who, None, 1)], "Compte invalide") for who in ("Ana", "", "a b", "é", "x" * 65, None, 7, True, "ana\n", "compte/perso"))):
+            with self.assertRaises(StoryError) as refus:
+                resolve_choice(self.storm, ballots, 1)
+            self.assertEqual(str(refus.exception), reason, ballots)
+        for expected in (-1, True, 2.0, None, 1_000_000_001):
+            with self.assertRaises(StoryError) as refus:
+                resolve_choice(self.storm, [], expected)
+            self.assertEqual(str(refus.exception), "Population invalide")
 
 
 if __name__ == "__main__":

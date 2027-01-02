@@ -102,7 +102,8 @@
           "id": "help_hang",
           "label": "L’aider à étendre",
           "reply": [
-            {"id": "l01", "speaker": "narrator", "text": "« Ce côté-ci, c’est pour les jours de vent. Ce côté-là, pour les jours de Cindre. » Tu demandes la différence. « La couleur, à l’arrivée. »"}
+            {"id": "l01", "speaker": "narrator", "text": "« Ce côté-ci, c’est pour les jours de vent. Ce côté-là, pour les jours de Cindre. » Tu demandes la différence. « La couleur, à l’arrivée. »", "when": {"undecided": ["cindre_wound"]}},
+            {"id": "l02", "speaker": "narrator", "text": "« Ce côté-ci, c’est pour les jours de vent. Ce côté-là, c’était pour les jours de Cindre. » Il est resté gris. Elle ne le change pas. « On s’attache. »", "when": {"outcome": ["cindre_freed", "cindre_sworn", "cindre_tided", "cindre_fallen"]}}
           ]
         }
       ]
@@ -1059,6 +1060,94 @@
           "label": "Regarder le clou",
           "reply": [
             {"id": "l01", "speaker": "narrator", "text": "Il est usé, et il brille. Huit cents ans qu’on y accroche un sac pour rien. Enfin, non. Pas pour rien. Un peu en avance, c’est tout."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_wall_cat",
+      "places": ["deserted"],
+      "when": {"outcome": ["cindre_fallen"]},
+      "twist": "Un chat est resté. Il dort sur un mur. Pas en haut du mur : dessus, comme si c’était le plancher.",
+      "answers": [
+        {
+          "id": "take_cat",
+          "label": "Le prendre dans tes bras",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Il se laisse faire. De la rue, il regarde les maisons droites, au loin, avec beaucoup de pitié."}
+          ]
+        },
+        {
+          "id": "tilt_head",
+          "label": "Pencher la tête, pour voir comme lui",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "D’ici, tout est droit. C’est le reste du monde qui a glissé. Le chat cligne des yeux. Il attendait que quelqu’un s’en rende compte."}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_rolling_oranges",
+      "places": ["deserted"],
+      "when": {"outcome": ["cindre_fallen"]},
+      "twist": "Une orange descend la rue en roulant. Puis une deuxième. Puis neuf. Tout en haut, quelqu’un crie : « Pardon ! »",
+      "answers": [
+        {
+          "id": "catch_them",
+          "label": "Les attraper dans ton manteau",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Onze sur onze. Tout en haut, une soigneuse applaudit des deux mains. Elle tenait encore le panier."}
+          ]
+        },
+        {
+          "id": "wait_below",
+          "label": "Les attendre en bas",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "En bas, il y a déjà un filet, un banc, et un monsieur avec un petit couteau. « Onze heures, dit-il. C’est l’heure des oranges. »"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_slanted_broom",
+      "places": ["deserted"],
+      "when": {"outcome": ["cindre_fallen"]},
+      "twist": "Un homme balaie devant une porte, en biais. Ce n’est pas la sienne. Il n’y a plus personne derrière.",
+      "answers": [
+        {
+          "id": "ask_for_whom",
+          "label": "« Pour qui ? »",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "« Si elle se lève demain matin, dit-il, je ne veux pas qu’elle ait honte. » Et il balaie aussi le seuil d’en face."}
+          ]
+        },
+        {
+          "id": "hold_pan",
+          "label": "Lui tenir la pelle",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "La poussière descend la rue toute seule. Il la regarde partir, appuyé sur son balai. « Trente ans que j’attends une rue pareille. »"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r_kept_lamp",
+      "places": ["deserted"],
+      "when": {"outcome": ["cindre_fallen"]},
+      "twist": "Derrière un volet, une lampe est allumée. La rue est vide depuis des semaines.",
+      "answers": [
+        {
+          "id": "knock_softly",
+          "label": "Frapper",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Personne. Sur la porte, un mot : « On l’allume pour elle. Elle n’a jamais dormi dans le noir. »"}
+          ]
+        },
+        {
+          "id": "add_oil",
+          "label": "Remettre de l’huile",
+          "reply": [
+            {"id": "l01", "speaker": "narrator", "text": "Le réservoir est plein à ras bord. Vous devez être cinq ou six à passer, chaque soir, sur la pointe des pieds."}
           ]
         }
       ]

@@ -390,7 +390,7 @@
       "zone_id": "silent_city",
       "npc_id": "veyra",
       "requires": [
-        "q_first_step"
+        "q_known_by_name"
       ],
       "min_level": 10,
       "group_min": 1,
@@ -939,7 +939,7 @@
       "repeatable": false,
       "reward_key": "q_first_friend:character:v1",
       "resume": "checkpoint_server",
-      "special_reward": null,
+      "special_reward": "mount_caravan_beast_first",
       "quest_item_reissue": false,
       "status": "written_not_implemented"
     },
@@ -1356,7 +1356,7 @@
       "min_level": 3,
       "group_min": 1,
       "kind": "side",
-      "objective": "Installer un premier enclos sur les Pâtures du Flanc.",
+      "objective": "Relever l’enclos sans porte des Pâtures du Flanc, et attendre qu’une bête l’accepte.",
       "reward_items": [
         "living_fiber",
         "amber_sap"
@@ -1943,7 +1943,7 @@
       "npc_id": "garance",
       "requires": [
         "q_first_pen",
-        "q_first_step"
+        "q_known_by_name"
       ],
       "min_level": 10,
       "group_min": 1,
@@ -1974,14 +1974,14 @@
         "q_guard",
         "q_first_step"
       ],
-      "min_level": 10,
+      "min_level": 12,
       "group_min": 1,
       "kind": "side",
       "objective": "Passer la Frontière des Sutures avec Estocandre, et apprendre quand ne pas poser ton gant.",
       "reward_items": [
         "repair_kit"
       ],
-      "reward_gold": 36,
+      "reward_gold": 38,
       "choices": [
         "hold_blow",
         "true_blow"
@@ -2241,7 +2241,7 @@
       "min_level": 12,
       "group_min": 1,
       "kind": "side",
-      "objective": "Lire le journal d’Enjamonde et choisir quoi écrire sur la page arrachée.",
+      "objective": "Lire le journal d’Enjamonde et choisir quoi écrire à la place de la page arrachée.",
       "reward_items": [
         "memory_thread"
       ],
@@ -2608,7 +2608,7 @@
       "zone_id": "orea_refuge",
       "npc_id": "mahe",
       "requires": [
-        "q_return_road"
+        "q_registry_door"
       ],
       "min_level": 13,
       "group_min": 1,
@@ -2641,7 +2641,7 @@
       "min_level": 12,
       "group_min": 1,
       "kind": "survey",
-      "objective": "Lire l’âge d’Oréa dans une plaque de mue, sur la Grève des Mues.",
+      "objective": "Comprendre ce que raconte une plaque de mue, sur la Grève des Mues.",
       "reward_items": [
         "molt_plate"
       ],
@@ -2728,7 +2728,7 @@
       "min_level": 14,
       "group_min": 1,
       "kind": "story",
-      "objective": "Découvrir Cindre et dire à Enclumine ce que tu y as vu.",
+      "objective": "Passer une journée à Cindre, et dire à Enclumine ce que tu y as vu.",
       "reward_items": [
         "ash_antidote"
       ],
@@ -4112,7 +4112,7 @@
       "min_level": 19,
       "group_min": 1,
       "kind": "side",
-      "objective": "Retirer à Oréa la dernière chose qui la retient.",
+      "objective": "Retirer à Oréa le dernier maillon de sa chaîne.",
       "reward_items": [
         "last_link"
       ],

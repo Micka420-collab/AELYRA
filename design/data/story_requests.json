@@ -106,6 +106,12 @@
       "need": "Lève son maillet, puis le baisse. Démonte encore le pont, faute de contrordre."
     },
     {
+      "id": "mount_caravan_beast_first",
+      "kind": "mount",
+      "name": "Encombrelle",
+      "need": "La Bête de caravane restée au refuge. Monture ordinaire de son espèce, liée au personnage, non échangeable."
+    },
+    {
       "id": "mount_cliff_mounter_first",
       "kind": "mount",
       "name": "Galoposte",

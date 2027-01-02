@@ -107,6 +107,90 @@
       ]
     },
     {
+      "id": "q_border_rules",
+      "journal": "side",
+      "chapter": "ch5_rewritten_oath",
+      "opens_week": 19,
+      "summary": "Passé la Frontière des Sutures, les voyageurs se battent entre eux, et l’on y perd ce qu’on porte. Nul n’y entre par surprise : on pose son gant au pied du pont. Estocandre apprend à ses élèves quand ne pas le poser.",
+      "fallback": "Estocandre refait la leçon dans la cour du refuge, sans passer la Frontière.",
+      "failure": "De ce côté du pont, personne ne peut t’attaquer. De l’autre, une défaite coûte ce qu’on porte.",
+      "steps": [
+        {
+          "id": "ondree",
+          "kind": "talk",
+          "zone_id": "orea_refuge",
+          "npc_id": "ondree",
+          "objective": "Recevoir la règle d’Estocandre",
+          "dialogue": [
+            {"id": "l01", "speaker": "ondree", "text": "Passé la Frontière, des gens se battent entre eux. Pour un filon, pour l’honneur, pour tuer le temps. On y perd ce qu’on porte."},
+            {"id": "l02", "speaker": "ondree", "text": "Une seule règle, et le pont la fait respecter : on n’entre qu’en posant son gant. Tant qu’il pend à ta ceinture, personne ne peut te toucher."},
+            {"id": "l03", "speaker": "ondree", "text": "Une fois le gant posé, tu as le temps de reprendre ton souffle. Pas davantage. Ce que tu veux garder, laisse-le au coffre avant de venir."}
+          ]
+        },
+        {
+          "id": "duels",
+          "kind": "observe",
+          "zone_id": "suture_border",
+          "objective": "Regarder deux duels sans intervenir",
+          "count": 2,
+          "risk_notice": true,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Premier duel. Deux gants au pied du pont, dix secondes, une poignée de main. Rendez-vous est pris pour le lendemain."},
+            {"id": "l02", "speaker": "narrator", "text": "Deuxième duel. Un seul gant au pied du pont. L’autre regarde en face, secoue la tête, salue et s’en va. Personne ne se moque."},
+            {"id": "l03", "speaker": "ondree", "text": "Tu viens de voir un combat gagné. Le deuxième."}
+          ]
+        },
+        {
+          "id": "bout",
+          "kind": "fight",
+          "zone_id": "suture_border",
+          "npc_id": "ondree",
+          "objective": "Croiser le fer avec Estocandre et son élève",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Ils sont deux, ils se relaient, ils se parlent sans arrêt. C’est cela qui te bat. Pas leurs lames."}
+          ]
+        },
+        {
+          "id": "rule",
+          "kind": "choice",
+          "zone_id": "suture_border",
+          "npc_id": "ondree",
+          "objective": "Choisir ta règle de groupe",
+          "dialogue": [
+            {"id": "l01", "speaker": "ondree", "text": "Quelqu’un se bat à côté de toi, et ton coup va passer tout près. Il faut s’être mis d’accord avant. Quelle est ta règle ?"}
+          ],
+          "options": [
+            {
+              "id": "hold_blow",
+              "label": "« Mes coups épargnent mon équipe. »",
+              "sets": ["border_hold"],
+              "reply": [
+                {"id": "r01", "speaker": "ondree", "text": "La règle des groupes prudents. On la choisit ensemble avant d’entrer, et elle vaut pour tout le monde."}
+              ]
+            },
+            {
+              "id": "true_blow",
+              "label": "« On frappe pour de vrai, et on apprend à s’éviter. »",
+              "sets": ["border_true"],
+              "reply": [
+                {"id": "r01", "speaker": "ondree", "text": "La règle des groupes qui se font confiance. Ou qui aiment les bandages. Il faut que chacun ait dit oui."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "glove",
+          "kind": "return",
+          "zone_id": "orea_refuge",
+          "npc_id": "ondree",
+          "objective": "Rendre le gant",
+          "dialogue": [
+            {"id": "l01", "speaker": "ondree", "text": "Propre. Tu l’as posé une fois, en sachant pourquoi, et tu l’as repris. C’est la seule note que je donne, et tu viens de l’avoir."}
+          ]
+        }
+      ]
+    },
+    {
       "id": "q_registry_door",
       "journal": "main",
       "chapter": "ch5_rewritten_oath",
@@ -477,8 +561,30 @@
       "journal": "main",
       "chapter": "ch5_rewritten_oath",
       "opens_week": 22,
-      "summary": "C’est la nuit des lanternes. Huit d’entre elles portent chacune un mot. Mises dans l’ordre, elles disent la phrase. Personne en ville ne le sait encore.",
-      "fallback": "La nuit se rejoue ensuite en chronique, sans nouveau vote.",
+      "summary": "C’est la nuit des lanternes. Huit d’entre elles portent chacune un mot. Mises dans l’ordre, elles disent la phrase. Quelques-uns la connaissent. Ce soir, toute la ville peut la lire.",
+      "summary_after": [
+        {
+          "text": "Les huit mots sont au refuge, et les lanternes de la ville devant les trois portes. Relisène compte. Par prudence, elle recommence depuis le début.",
+          "when": {"undecided": ["lantern_reading"]}
+        },
+        {
+          "text": "La phrase a été lue devant tout le monde. Le marché a fermé trois jours. Puis des gens sont venus, sans qu’on les appelle, demander par où l’on descend.",
+          "when": {"outcome": ["oath_public"]}
+        },
+        {
+          "text": "Le conseil a gardé la phrase, le temps de préparer la relève. Elle a bien dormi, dans son tiroir. Relisène, un peu moins.",
+          "when": {"outcome": ["oath_sealed"]}
+        },
+        {
+          "text": "Les huit lanternes sont descendues les premières. À Halmyre, on a su avant la ville que quelqu’un viendrait. Oréa l’a appris par ses pêcheurs, et l’a mal pris.",
+          "when": {"outcome": ["oath_sent"]}
+        },
+        {
+          "text": "On a trop hésité. La moitié de la phrase s’est échappée, mal recopiée, et des gens ont juré sur des mots faux. Il a fallu retrouver la bonne, morceau par morceau.",
+          "when": {"outcome": ["oath_leaked"]}
+        }
+      ],
+      "fallback": "Une fois le vote clos, la nuit se rejoue en récit, sans nouveau bulletin.",
       "failure": "Aucun échec possible. Une lanterne soufflée se rallume à la voisine.",
       "steps": [
         {
@@ -489,7 +595,7 @@
           "objective": "Retrouver Relisène parmi les lanternes",
           "scene_moment": "Nuit",
           "dialogue": [
-            {"id": "l01", "speaker": "maelys", "text": "Huit lanternes, huit mots. Ce soir, tout Oréa va passer devant en mangeant des châtaignes. Dans l’ordre, ou dans le désordre, à nous de voir."},
+            {"id": "l01", "speaker": "maelys", "text": "Huit lanternes, huit mots. Ce soir, tout Oréa va passer devant en mangeant des beignets. Dans l’ordre, ou dans le désordre, à nous de voir."},
             {"id": "l02", "speaker": "maelys", "text": "Au retour de Tessane, tu as dit : « plus jamais au hasard ». Alors ce soir, on ne tire rien au sort. On décide.", "when": {"flag": ["sided_oath"]}},
             {"id": "l03", "speaker": "maelys", "text": "Au retour de Tessane, tu as dit qu’il fallait y aller. Ce soir, on choisit si on part en silence ou en fanfare.", "when": {"flag": ["sided_abyss"]}},
             {"id": "l04", "speaker": "maelys", "text": "Au retour de Tessane, tu as dit que personne ne devait payer pour les autres. Ce soir, on va peut-être leur dire qui a payé.", "when": {"flag": ["sided_free"]}},
@@ -500,13 +606,18 @@
           "id": "words",
           "kind": "collect",
           "zone_id": "orea_refuge",
-          "objective": "Rassembler les lanternes avant que quelqu’un ne lise",
-          "count": 3,
+          "objective": "Rassembler les huit lanternes avant que quelqu’un ne lise",
+          "count": 8,
           "scene_moment": "Nuit",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "« Attends » est accrochée à la porte de l’école. Un petit la lit syllabe par syllabe, puis attend. Très sérieusement."},
             {"id": "l02", "speaker": "narrator", "text": "« Sœur » flotte au-dessus du puits. Deux femmes qui ne se parlaient plus la regardent, chacune de son côté."},
-            {"id": "l03", "speaker": "narrator", "text": "« La porte » est tombée dans la soupe d’Écuelline. La soupe est meilleure. On ne le dira à personne."}
+            {"id": "l04", "speaker": "narrator", "text": "« Nous descendrons » est restée coincée en haut d’un mât. Le plus petit des mousses grimpe la chercher. Il trouve ça très drôle."},
+            {"id": "l05", "speaker": "narrator", "text": "« Chacune » a deux propriétaires, qui se la disputent depuis une heure. Elles finissent par la porter ensemble, une main chacune."},
+            {"id": "l06", "speaker": "narrator", "text": "« À son tour » est dans la file des beignets. Personne ne sait qui l’a posée là. Tout le monde la laisse passer devant."},
+            {"id": "l07", "speaker": "narrator", "text": "« Tenir » est au bras d’un vieil ancrier endormi. On tire doucement. Il serre, sans se réveiller. On emmène les deux."},
+            {"id": "l03", "speaker": "narrator", "text": "« La porte » est tombée dans la soupe d’Écuelline. La soupe est meilleure. On ne le dira à personne."},
+            {"id": "l08", "speaker": "narrator", "text": "« Avec toi » n’est nulle part. On la cherche longtemps. Vadrille l’avait dans le dos depuis le début, accrochée à son sac."}
           ]
         },
         {
@@ -517,9 +628,9 @@
           "count": 3,
           "scene_moment": "Nuit",
           "dialogue": [
-            {"id": "l01", "speaker": "idran", "text": "Si on la lit ce soir, demain matin mille personnes voudront descendre, et il n’y a pas une échelle. Donnez-moi un mois."},
-            {"id": "l02", "speaker": "ysmee", "text": "En bas, ils croient qu’on a oublié. Qu’ils l’apprennent d’abord. Avant le marché, avant le conseil. Avant nous."},
-            {"id": "l03", "speaker": "maro", "text": "Vous savez ce qu’il a fait, Scellérac, avec un secret et un mois de réflexion ? Lisez-la. Fort."}
+            {"id": "l01", "speaker": "idran", "text": "Si on la lit ce soir, demain matin mille personnes voudront descendre. On n’a pas de quoi en porter dix. Donnez-moi un mois."},
+            {"id": "l02", "speaker": "ysmee", "text": "C’est à eux qu’on l’avait promis, en bas. Qu’ils l’entendent d’abord. Avant le marché, avant le conseil. Ensuite, on discutera entre nous."},
+            {"id": "l03", "speaker": "maro", "text": "Vous savez ce qu’il a fait, Scellérac, avec un secret et de bonnes raisons ? Lisez-la. Fort."}
           ]
         },
         {
@@ -528,6 +639,7 @@
           "zone_id": "orea_refuge",
           "npc_id": "maelys",
           "objective": "Donner ta voix",
+          "when": {"undecided": ["lantern_reading"]},
           "scene_moment": "Nuit",
           "dialogue": [
             {"id": "l01", "speaker": "maelys", "text": "On lit, on garde, on envoie. Chacun pose sa lanterne devant une porte. Moi, je compte, et je tremble un peu."}
@@ -535,10 +647,10 @@
           "options": [
             {
               "id": "vote_read",
-              "label": "La lire à voix haute, ce soir",
+              "label": "La lire à voix haute, devant tout le monde",
               "sets": ["voted_read"],
               "reply": [
-                {"id": "r01", "speaker": "maro", "text": "Je me mets devant. Si quelqu’un jette quelque chose, que ça tombe sur moi, j’ai l’habitude."}
+                {"id": "r01", "speaker": "maro", "text": "Si c’est oui, je me mets devant. Si quelqu’un jette quelque chose, que ça tombe sur moi, j’ai l’habitude."}
               ]
             },
             {
@@ -546,7 +658,7 @@
               "label": "La garder sous clé, le temps de préparer la relève",
               "sets": ["voted_seal"],
               "reply": [
-                {"id": "r01", "speaker": "idran", "text": "Un mois. Je le jure. … Oui, je sais ce que vaut ce mot, dans cette ville. Je le jure quand même."}
+                {"id": "r01", "speaker": "idran", "text": "Donnez-moi ce mois. Je jure que ce sera un mois. … Oui, je sais ce que vaut ce mot, dans cette ville. Je le jure quand même."}
               ]
             },
             {
@@ -554,7 +666,7 @@
               "label": "L’envoyer d’abord à Halmyre",
               "sets": ["voted_send"],
               "reply": [
-                {"id": "r01", "speaker": "ysmee", "text": "Alors on leste les lanternes. Elles vont descendre lentement. Ils les verront arriver de très loin."}
+                {"id": "r01", "speaker": "ysmee", "text": "Si la ville est d’accord, on les lestera. Elles descendront lentement. En bas, on les verra arriver de très loin."}
               ]
             },
             {
@@ -568,13 +680,35 @@
           ]
         },
         {
+          "id": "counted",
+          "kind": "listen",
+          "zone_id": "orea_refuge",
+          "npc_id": "maelys",
+          "objective": "Compter les lanternes avec Relisène",
+          "when": {"outcome": ["oath_public", "oath_sealed", "oath_sent", "oath_leaked"]},
+          "scene_moment": "Nuit",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Tu reviens avec la dernière des huit. Devant les trois portes, il y a déjà plus de lanternes que de pavés. On a compté sans toi."},
+            {"id": "l02", "speaker": "maelys", "text": "On lit. Mailleroc s’est mis devant, au cas où, et personne n’a rien jeté. Huit mots. Après, on a entendu grésiller les beignets.", "when": {"outcome": ["oath_public"]}},
+            {"id": "l03", "speaker": "maelys", "text": "On garde. La phrase est dans un tiroir, et c’est moi qui ai la clé. Autour du cou. Elle ne pèse rien. Je la sens quand même.", "when": {"outcome": ["oath_sealed"]}},
+            {"id": "l04", "speaker": "maelys", "text": "On envoie. Les sept autres sont déjà parties vers le fond. Pose celle-ci sur l’eau. Elle court moins vite, mais elle sait où aller.", "when": {"outcome": ["oath_sent"]}},
+            {"id": "l05", "speaker": "maelys", "text": "On a trop hésité. Pendant qu’on comptait, quelqu’un a recopié la moitié des mots. On en vend déjà trois versions. L’une est presque juste.", "when": {"outcome": ["oath_leaked"]}},
+            {"id": "l06", "speaker": "maelys", "text": "Je t’en avais gardé une, pour voter. Elle ne décide plus de rien. Elle éclaire encore. Prends-la, va."}
+          ]
+        },
+        {
           "id": "last_light",
           "kind": "observe",
           "zone_id": "orea_refuge",
           "objective": "Regarder les lanternes s’éteindre",
           "scene_moment": "Aube",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Une par une, comme des yeux qui se ferment. Dans une semaine, la ville saura ce qu’elle a décidé."}
+            {"id": "l01", "speaker": "narrator", "text": "Elles s’éteignent une par une, comme des yeux qui se ferment."},
+            {"id": "l02", "speaker": "narrator", "text": "Dans une semaine, la ville saura ce qu’elle a décidé.", "when": {"undecided": ["lantern_reading"]}},
+            {"id": "l03", "speaker": "narrator", "text": "Sur le quai, des gens répètent la phrase tout bas, pour ne pas en perdre un mot. Trois d’entre eux préparent déjà un sac.", "when": {"outcome": ["oath_public"]}},
+            {"id": "l04", "speaker": "narrator", "text": "Tout le monde dit que la fête était belle. Relisène regarde un tiroir, et ne dit rien.", "when": {"outcome": ["oath_sealed"]}},
+            {"id": "l05", "speaker": "narrator", "text": "Au large, huit lueurs descendent encore. En bas, les coups s’arrêtent. Quelqu’un a vu de la lumière.", "when": {"outcome": ["oath_sent"]}},
+            {"id": "l06", "speaker": "narrator", "text": "Sur la place, deux voisins jurent déjà sur des mots faux. Ils sont très sérieux. C’est presque beau.", "when": {"outcome": ["oath_leaked"]}}
           ]
         }
       ]

@@ -16,6 +16,8 @@ THEIRS = ("ordre|famille|ancêtres?|aïeule?s?|grand-mère|maîtres?|maîtresse|
 TAKEN_FOR = re.compile(rf"\b(?:ton|ta|tes|votre|vos) (?:propres? |vieil |vieille |vieux )?(?:{THEIRS})\b|\bchez toi\b|\b(?:des|les|aux) tiens\b", re.I)
 # Une épée, une hache, un bâton, une cloche ou un arc : l'histoire ne sait pas laquelle le joueur porte, elle dit « ton arme ».
 WEAPON = re.compile(r"\b(?:ton|ta|tes|votre|vos) (?:épée|lame|hache|arc|flèche|carquois|bâton|cloche|fouet|dague|marteau|bouclier)s?\b", re.I)
+# On change de guide quand on veut : aucune phrase d'une voie ne suppose qu'on suit celui-là depuis le premier soir.
+SHARED = re.compile(r"\b(?:je t’avais|tu m’avais|toute l’année|l’année dernière|depuis un an)\b", re.I)
 TOLD = ("dungeons", "missions", "meetings", "ruins", "titans", "crossings", "quests")  # les tables qu'un joueur lit, en plus des scripts
 FOUNDER = {"line": 90, "story": 420, "style": 160, "place": 48, "oath": 110, "titan": texts.MAX_LINE, "step": texts.MAX_LINE, "trace": texts.MAX_LINE}
 HOURS = ("dawn", "morning", "noon", "sunset", "night")
@@ -61,6 +63,7 @@ def check_scenes(data):
         found += len(rows)
         for key, text, _ in rows:
             check(not (hit := TAKEN_FOR.search(text)), f"{key} : « {hit and hit.group(0)} » prend le joueur pour l'un des trois guides")
+            check(not (hit := SHARED.search(text)), f"{key} : « {hit and hit.group(0)} » suppose qu'on suit ce guide depuis le début, et l'on peut en changer")
         whole = (script["when"] or {}).get("voie")
         for step in script["steps"]:
             where, mine = f'{qid}.{step["id"]}', whole or (step["when"] or {}).get("voie")
@@ -100,13 +103,13 @@ def check_founders(data, tokens):
     """Textes du choix du personnage : ce que l'écran peut montrer, et rien qui dise trop tôt le secret de l'année. Rend leur nombre."""
     book = data["founders"]
     heroes, ring = book["records"], data["round"]
-    stops = {s["id"]: s["name"] for s in [*ring["stations"], *ring["halts"]["outer"], *ring["halts"]["inner"]]} if ring else {}
+    stops = {s["id"]: s["name"] for s in [*ring["stations"], *ring["halts"]["outer"], *ring["halts"]["inner"]]}
     check([r["id"] for r in heroes] == list(data["classes"]), "Choix du personnage : cinq héros, un par classe, dans le même ordre")
     check([(v["id"], v["npc_id"]) for v in book["voies"]] == [(v["id"], v["npc_id"]) for v in data["voies"].values()], "Choix du personnage : les guides ne sont pas ceux des voies")
     shown = [("screen.title", book["screen"]["voie"]["title"], 48), ("screen.hint", book["screen"]["voie"]["hint"], 200), ("screen.enter", book["screen"]["enter"], 240)]
     for row in heroes:
         check(set(row) == {"id", "stop_id", "hour", *FOUNDER} and row["hour"] in HOURS, f'{row["id"]} : champ inconnu, manquant, ou heure inconnue')
-        check(not stops or stops.get(row["stop_id"], "?").removeprefix("Le ") in row["place"], f'{row["id"]} : la halte de la Ronde et le lieu affiché ne sont pas les mêmes')
+        check(stops.get(row["stop_id"], "?").removeprefix("Le ") in row["place"], f'{row["id"]} : la halte de la Ronde et le lieu affiché ne sont pas les mêmes')
         check(not re.search(r"\d", row["style"]), f'{row["id"]} : un chiffre dans la façon de se battre vieillira avec l\'équilibrage')
         shown += [(f'{row["id"]}.{k}', row[k], limit) for k, limit in FOUNDER.items()]
     shown += [(f'{v["id"]}.{k}', v[k], FOUNDER[k]) for v in book["voies"] for k in ("line", "story")]

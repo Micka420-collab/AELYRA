@@ -15,8 +15,9 @@ STORY, CHOICES = Story.load(), table("server_choices")
 # Textes que le serveur renvoie au joueur : les deux moteurs doivent les écrire à l'identique.
 REFUS = {"Quête inconnue", "Quête déjà terminée", "Quête déjà commencée", "Étape précédente manquante", "Niveau insuffisant", "Quête pas encore ouverte",
          "Le serveur n'a pas encore tranché", "Cette quête suit un autre choix", "Quête non commencée", "Quête en pause : elle appartient à une autre voie",
-         "Étape déjà franchie ou pas encore atteinte", "Choix indisponible", "Cette étape n'attend aucun choix", "Voie ou conviction inconnue"}
-VOTES = {"Participant en double", "Option inconnue", "Préparation invalide"}
+         "Étape déjà franchie ou pas encore atteinte", "Étape refermée : le monde a changé", "Action déjà comptée ou pas encore attendue", "Équipe trop petite",
+         "Choix indisponible", "Cette étape n'attend aucun choix", "Voie ou conviction inconnue"}
+VOTES = {"Compte en double", "Compte invalide", "Population invalide", "Option inconnue", "Préparation invalide"}
 FLAGS = "-std=c++17 -O1 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror -fno-exceptions -fno-rtti".split()
 
 

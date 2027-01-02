@@ -85,10 +85,10 @@
     const w = world(), at = E.nextStep(play.q, year.state, w, from), seen = rows => E.here(rows, year.state, w);
     if (at) play.steps.push({ ...at, lines: seen(at.step.dialogue), options: seen(at.step.options), hidden: (at.step.dialogue || []).filter(x => !E.matches(x.when, year.state, w)) });
     else {
-      const { q } = play, gained = E.rewards(q, year.state, w);
+      const { q } = play, gained = E.rewards(q, year.state, w), paid = E.paid(q, year.state);
       year.state = E.finish(q, year.state, w);
       const after = E.journal(q, year.state, w);
-      play.end = { gained, after: after !== q.summary && after };
+      play.end = { gained, paid, after: after !== q.summary && after };
       record(q.title, play.before, play.said);
     }
     render();
@@ -101,7 +101,7 @@
   }
   function pick(entry, option) {
     note(play.q, entry.step, option, play.said);
-    year.state = E.choose(year.state, option);
+    year.state = E.choose(play.q, year.state, world(), option);
     entry.picked = option;
     entry.reply = E.here(option.reply, year.state, world());
     render();
@@ -124,7 +124,7 @@
         e.step.when && h('p', { class: 'note why' }, `Cette étape t’est propre : ${why(e.step.when)}`),
         e.lines.map(line), others(e.hidden), options(e.options, e.picked, o => pick(e, o)), e.reply && h('div', { class: 'reply' }, e.reply.map(line)))),
       end && h('section', { class: 'gain fresh', tabindex: -1 }, h('h3', {}, 'Quête terminée'),
-        h('p', {}, [q.gold && `${q.gold} or`, end.gained.length > 0 && goods(end.gained), q.special && gift(q.special)].filter(Boolean).join(', ') || 'Aucune récompense, et c’est voulu.'),
+        h('p', {}, !end.paid ? `${D.unpaid}.` : [q.gold && `${q.gold} or`, end.gained.length > 0 && goods(end.gained), q.special && gift(q.special)].filter(Boolean).join(', ') || 'Aucune récompense, et c’est voulu.'),
         end.after && h('p', {}, h('em', {}, `Ton journal se réécrit : ${say(end.after)}`)))];
   }
 
@@ -133,7 +133,7 @@
     const w = world(), c = chapter(year.week), open = E.available(D, year.state, w), done = D.quests.filter(q => year.state.done.has(q.id));
     const events = D.events.filter(e => e.week === year.week).map(e => e.name), fresh = D.choices.find(x => x.closes === year.week - 1 && x.id in year.results);
     const outcome = fresh && fresh.outcomes.find(o => o.id === year.results[fresh.id]);
-    const card = q => h('article', {}, h('h3', {}, q.title), h('p', { class: 'meta' }, `${JOURNAL[q.journal]}, ${D.zones[q.zone]}`, q.when && h('span', { class: 'why' }, `, ${why(q.when)}`)), h('p', {}, say(q.summary)), button('Jouer', () => start(q), q.journal === 'main' ? 'go' : 'plain'));
+    const card = q => h('article', {}, h('h3', {}, q.title), h('p', { class: 'meta' }, `${JOURNAL[q.journal]}, ${D.zones[q.zone]}`, q.when && h('span', { class: 'why' }, `, ${why(q.when)}`)), h('p', {}, say(q.summary)), !E.paid(q, year.state) && h('p', { class: 'note' }, D.unpaid), button('Jouer', () => start(q), q.journal === 'main' ? 'go' : 'plain'));
     return [h('h1', {}, `Semaine ${year.week}`), h('p', { class: 'lead' }, `Chapitre ${c.number}, ${c.title}. ${say(c.question)}`), events.length > 0 && h('p', { class: 'meta' }, `En ville : ${events.join(', ')}`), !done.length && h('p', { class: 'tale' }, say(D.start.enter)),
       outcome && h('section', { class: 'gain' }, h('h3', {}, `Le serveur a choisi : ${say(outcome.name)}`), h('p', {}, say(outcome.change)), h('p', {}, `On y gagne : ${say(outcome.gain)}`), h('p', {}, `On y perd : ${say(outcome.loss)}`), h('p', {}, `Pour réparer : ${say(outcome.repair)}`)),
       open.length ? h('div', { class: 'list' }, ['main', 'side', 'exploration'].flatMap(j => open.filter(q => q.journal === j)).map(card)) : h('p', {}, 'Tout est joué pour cette semaine. Le tableau des missions, les ruines et les donjons restent ouverts.'),
@@ -255,7 +255,7 @@
         pickOne('mot', 'Le mot employé', String(word), [['0', D.tokens[0].titan], ['1', D.tokens[1].titan]], v => { word = Number(v); render(); })),
       h('h2', {}, `${given} noms rendus sur treize`), h('ul', { class: 'lamps' }, D.names.map(n => h('li', { class: state.flags.has(n.flag) && 'lit' }, state.flags.has(n.flag) ? n.name : 'Quelqu’un'))),
       honors.length > 0 && [h('h2', {}, 'Tes titres'), honors.map(t => h('p', {}, `« ${say(t)} »`))],
-      votes.length > 0 && [h('h2', {}, 'Ce que le serveur a décidé'), votes.map(c => h('p', {}, `${c.title} : ${say(c.outcomes.find(o => o.id === year.results[c.id]).name)}`))],
+      votes.length > 0 && [h('h2', {}, 'Ce que les villes ont décidé'), votes.map(c => h('p', {}, `${c.title} : ${say(c.outcomes.find(o => o.id === year.results[c.id]).name)}`))],
       year.trail.length > 0 && [h('h2', {}, 'Revenir en arrière'), h('ol', { class: 'trail', reversed: true }, [...year.trail].reverse().map(t => h('li', {}, h('span', { class: 'meta' }, `Semaine ${t.week}`), h('span', {}, t.title, t.said.length > 0 && h('small', { class: 'meta' }, ` ${t.said.map(say).join(', ')}`)), button('Rejouer', () => rewind(t), 'plain', { 'aria-label': `Rejouer à partir de ${t.title}` }))))],
       h('div', { class: 'row' }, button('Recommencer l’année', () => { hero = null; year = null; show('quests'); }, 'plain'))];
   }

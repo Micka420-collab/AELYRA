@@ -9,7 +9,7 @@ from .check import branches, histories, load
 from .data import ROOT, WEEKS
 from .dungeons import PHASES
 from .explore import closing_weeks, week_of
-from .missions import KINDS, Board
+from .missions import EXAMPLE, KINDS, Board
 from .ruins import last_days
 from .titans import AFTER_VISIT
 
@@ -18,7 +18,9 @@ SECTIONS = (("main", "Quêtes principales"), ("side", "Quêtes secondaires"), ("
 LEAN = {"none": "sans camp", "oathkeepers": "proche des Gardiens", "abyss_heirs": "proche des Héritiers",
         "unbound": "proche des Affranchis"}
 PLACES = {"city": "en ville", "walking": "sur un Titan en marche", "harbour": "au port", "road": "sur les routes", "wild": "en terre sauvage", "below": "sous terre",
-          "deep": "à Halmyre", "furrow": "dans le Sillon", "orea": "à Oréa", "neighbours": "dans une ville qui croise Cindre"}
+          "deep": "à Halmyre", "furrow": "dans le Sillon", "orea": "à Oréa", "neighbours": "dans une ville qui croise Cindre",
+          "deserted": "dans une ville vidée par un vote"}
+SHARED = {"voie": "selon ta voie", "lean": "selon ton camp", "outcome": "selon le vote du serveur"}
 KNOWN = {"far": "De loin", "gait": "Sa démarche", "people": "Ses habitants", "custom": "Sa coutume", "market": "Son marché", "home": "Y habiter",
          "ferry": "Pour la rejoindre"}
 MEETS = {"mole": "s'arrête au bout de la jetée d'Oréa", "hand": "s'arrêtent face à face et ouvrent une passerelle",
@@ -58,6 +60,7 @@ class Reader:
             parts.append(f"une fois le vote « {vote} » tranché")
         elif "outcome" in cond:
             parts.append(" ou ".join(f"si « {self.outcomes[x]} »" for x in cond["outcome"]))
+        parts += ["sauf " + " ou ".join(f"si « {self.outcomes[x]} »" for x in cond["not_outcome"])] if "not_outcome" in cond else []
         parts += [f'tant que le vote « {self.data["choices"][x]["title"]} » n’est pas tranché' for x in cond.get("undecided", ())]
         parts += [" ou ".join(self.marks.get(f, f) for f in cond["flag"])] if "flag" in cond else []
         parts += ["sauf " + " ou ".join(self.marks.get(f, f) for f in cond["not_flag"])] if "not_flag" in cond else []
@@ -133,7 +136,7 @@ def dungeon(reader, row):
     data = reader.data
     quests = " / ".join(data["quests"][q]["title"] for q in row["story_quests"])
     party = max(data["scripts"][q]["group_target"] for q in row["story_quests"])
-    who = reader.npc(row["npc_id"], True)
+    who, story = reader.npc(row["npc_id"], True), data["fights"][row["id"]]["story_mode"]
 
     def head(part, title):
         cond = f' *({reader.when(part["when"])})*' if part["when"] else ""
@@ -141,6 +144,7 @@ def dungeon(reader, row):
     out = [f'## {row["title"]}', "", f'*{reader.say(row["subtitle"])}*', "", reader.say(row["hook"]), "",
            f'- **Lieu** : {data["zones"][row["zone_id"]]["name"]}, dès la semaine {row["opens_week"]}, après « {quests} »',
            f'- **Équipe conseillée par l’histoire** : {party}' + (" (raid)" if party >= 6 else ""),
+           f'- **Mode récit** : {reader.npc(story["companion_npc_id"], True) + f", après {story['after_failures']} défaites" if story else "aucun"}',
            f'- **Pourquoi y retourner** : {reader.say(row["replay"])}', f'- **Titre gagné** : {row["honor"]}',
            f'- **Avant d’entrer seul·e**, {who} : {reader.say(row["solo"])}',
            f'- **Avant d’entrer à plusieurs**, {who} : {reader.say(row["group"])}', ""]
@@ -166,8 +170,9 @@ def dungeon(reader, row):
 def dungeon_booklet(reader):
     rows = sorted(reader.data["dungeons"].values(), key=lambda d: d["opens_week"])
     out = ["# Les douze donjons de l'année un", "", NOTICE, "",
-           "Chaque donjon se découvre dans une quête, à la portée d'une personne seule. Il reste ensuite ouvert toute l'année en version "
-           "complète, sans aide ni réduction pour qui vient sans équipe : la difficulté et le butin sont dans `dungeons.json`. "
+           "Chaque donjon se découvre dans une quête, puis reste ouvert toute l'année. Ses monstres sont les mêmes pour tout le monde : rien ne "
+           "s'adoucit pour qui vient sans équipe. Quand un donjon a un mode récit, il s'ouvre après deux défaites : on y entre seul, aux côtés d'un "
+           "personnage, et il ne rapporte que la suite de la quête. La difficulté et le butin sont dans `dungeons.json`. "
            "Les salles, les boss et les répliques changent selon les choix du serveur et les tiens, et un détail change chaque semaine.", "",
            "Un boss peut porter deux noms. Dans la quête, on affronte la personne elle-même. Chaque semaine ensuite, on affronte ce qui en est resté, "
            "avec la même fiche de combat.", "",
@@ -215,7 +220,7 @@ def example_year(reader, tables, slots):
 
 def mission_booklet(reader):
     data, rules = reader.data, reader.data["mission_rules"]
-    slots, gold, tables = rules["slots"], rules["gold"], Board(data["missions"], data["meetings"], rules, "exemple")
+    slots, gold, tables = rules["slots"], rules["gold"], Board(data["missions"], data["meetings"], rules, data["choices"], EXAMPLE)
     out = ["# Les missions de l'année un", "", NOTICE, "",
            f'Chaque semaine, dès la semaine {rules["opens_week"]}, un tableau affiche {sum(s["count"] for s in slots)} missions, les mêmes pour '
            f'tout le serveur : {", ".join(f"""{s["count"]} « {s["name"]} »""" for s in slots)}. Une mission affichée se repose ensuite au moins '
@@ -326,15 +331,15 @@ def calendar(reader):
     data = reader.data
     exclusive = {q for ids in branches(data["scripts"]).values() for q in ids}
     out = ["# Calendrier de l'année un", "", NOTICE, "",
-           "Une quête reste jouable après sa semaine d'ouverture. « Une au choix » : une seule quête du groupe s'ouvre, selon "
-           "la voie, la conviction ou l'issue d'un vote.", "",
+           "Une quête reste jouable après sa semaine d'ouverture. Quand plusieurs quêtes se partagent une place, une seule s'ouvre et paie : "
+           "celle de ta voie, celle de ton camp, ou celle que le vote du serveur a ouverte.", "",
            "| Semaine | Nouvelles quêtes | Événements |", "|---|---|---|"]
     for week in range(1, WEEKS + 1):
         opened = [q for q, s in data["scripts"].items() if s["opens_week"] == week]
         cells = [f'{data["quests"][q]["title"]}' + (" ★" if data["quests"][q]["mandatory"] else "") for q in opened if q not in exclusive]
-        for (at, _), ids in branches(data["scripts"]).items():
+        for (at, key), ids in branches(data["scripts"]).items():
             if at == week:
-                cells.append("une au choix : " + " / ".join(data["quests"][q]["title"] for q in ids))
+                cells.append(f"{SHARED[key]} : " + " / ".join(data["quests"][q]["title"] for q in ids))
         events = [e["name"] for e in data["events"].values() if week_of(e["start_day"]) <= week <= week_of(e["end_day"])]
         votes = [c["title"] for c in data["choices"].values()
                  if week_of(data["events"][c["event_id"]]["end_day"]) == week]

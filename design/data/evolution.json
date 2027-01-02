@@ -558,7 +558,7 @@
     "tide_days": 28,
     "place": "À la ceinture, devant, à gauche. Aucune tenue ne la couvre.",
     "text": "Un nœud par marée vécue. Il suffit de finir quelque chose trois jours différents dans la marée. Une marée manquée ne se rattrape pas.",
-    "first_text": "Le premier nœud est couleur d’ambre pour qui était là pendant la toute première marée du serveur.",
+    "first_text": "Le premier nœud est couleur d’ambre pour qui était là pendant la toute première marée.",
     "size_cm": {"cord": 8, "per_knot": 1.6, "width": 1.2, "knots_per_turn": 13},
     "triangles_per_knot": 40,
     "colors": {"cord": "#c9b48a", "first": "#e0a23c"}
@@ -823,7 +823,7 @@
       "id": "title_first_in",
       "name": "Ouvre la marche",
       "text": "La porte était fermée depuis toujours. Tu as poussé.",
-      "hint": "Finis un donjon que personne n’avait encore fini sur ce serveur.",
+      "hint": "Finis un donjon que personne n’avait encore fini.",
       "rarity": "legendary",
       "source": {"kind": "first", "ids": "all", "count": 1}
     },
@@ -831,7 +831,7 @@
       "id": "title_first_evening",
       "name": "Là au premier soir",
       "text": "La voile n’était pas encore montée que tu étais déjà sur le quai.",
-      "hint": "Finis quelque chose trois jours différents pendant la première marée du serveur.",
+      "hint": "Finis quelque chose trois jours différents pendant la toute première marée.",
       "rarity": "epic",
       "source": {"kind": "knot", "ids": ["1"], "count": 1}
     },

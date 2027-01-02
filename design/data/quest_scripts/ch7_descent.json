@@ -30,7 +30,26 @@
             {"id": "l09", "speaker": "maelys", "text": "À nous, maintenant. « Nous descendrons. » On l’a dit il y a huit cents ans. J’ai noté la date d’aujourd’hui, et je l’ai soulignée."},
             {"id": "l10", "speaker": "maelys", "text": "Les questions de la grande table sont dans mon sac. Une seule est restée sans réponse : « Et si c’est trop tard ? »", "when": {"flag": ["morning_council"]}},
             {"id": "l11", "speaker": "maelys", "text": "Tu avais voulu une liste, avec une date. La date, c’est aujourd’hui. J’espérais presque qu’on se soit trompés de jour.", "when": {"flag": ["morning_repair"]}},
-            {"id": "l12", "speaker": "maelys", "text": "Écuelline a refait du pain pour en bas. Moins salé. Cette fois, elle a pleuré avant de pétrir, pour s’en débarrasser.", "when": {"flag": ["morning_trade"]}}
+            {"id": "l12", "speaker": "maelys", "text": "Écuelline a refait du pain pour en bas. Moins salé. Cette fois, elle a pleuré avant de pétrir, pour s’en débarrasser.", "when": {"flag": ["morning_trade"]}},
+            {"id": "l13", "speaker": "maelys", "text": "Avant de descendre, monte voir Ostrelle. Quelqu’un, là-bas, a demandé après toi.", "when": {"outcome": ["cindre_fallen"]}}
+          ]
+        },
+        {
+          "id": "landings",
+          "kind": "listen",
+          "zone_id": "ostrelle",
+          "npc_id": "zelie",
+          "objective": "Monter à Ostrelle, où dorment les gens de Cindre",
+          "when": {"outcome": ["cindre_fallen"]},
+          "scene_moment": "Nuit",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Deux familles par palier, dans l’ordre de leurs rues. Du haut en bas de l’escalier, chacun a retrouvé son voisin de gauche, et son ronflement."},
+            {"id": "l02", "speaker": "narrator", "text": "Tous ont gardé leur clé sous l’oreiller. À Cindre, les portes sont devenues des trappes. Les clés, elles, tournent encore."},
+            {"id": "l03", "speaker": "narrator", "text": "Le garde que tu as soigné dort assis, devant la porte d’en bas. Il n’a plus de ville à garder. Alors il garde les gens.", "when": {"flag": ["cure_guard"]}},
+            {"id": "l04", "speaker": "narrator", "text": "Le jeune forgeron que tu as soigné passe la main sur les murs, palier après palier. « Ceux-là aussi sont droits », dit-il. Il n’arrive pas à dormir.", "when": {"flag": ["cure_smith"]}},
+            {"id": "l05", "speaker": "narrator", "text": "Depuis ta goutte, le {titan} tourne la tête quand tu parles. On te demande ce que tu lui dis. Tu le dis. Tout l’escalier le répète, pour demain.", "when": {"flag": ["cure_titan"]}},
+            {"id": "l06", "speaker": "narrator", "text": "On souffle les lampes. « Le dernier soir, j’étais chez moi, fait une voix. Je me suis dit qu’ils seraient bien assez. » Un silence. Puis, plus haut : « Moi aussi. »"},
+            {"id": "l07", "speaker": "zelie", "text": "J’ai affiché des départs pour Cindre, un par heure, brosses fournies. À minuit, tout était pris. À minuit cinq, on faisait la file pour le lendemain."}
           ]
         },
         {
@@ -181,7 +200,8 @@
             {"id": "l02", "speaker": "brune", "text": "Tu avais pris le câble noir, comme moi. Elle s’est levée d’un coup. Toute ma vaisselle y est passée. J’ai fait la fière, et j’ai pleuré jusqu’au souper.", "when": {"flag": ["voted_pull"]}},
             {"id": "l03", "speaker": "brune", "text": "Tu voulais qu’on refasse l’Ancre. Tu avais raison sur un point : il faut bien que quelqu’un tienne. Alors ce sera nous, et sans clou.", "when": {"flag": ["voted_swear"]}},
             {"id": "l04", "speaker": "brune", "text": "Tu voulais laver sa plaie. On l’a fait quand même, après. Un soir, elle s’est arrêtée devant l’eau, toute seule, et elle a tendu la patte.", "when": {"flag": ["voted_tide"]}},
-            {"id": "l05", "speaker": "brune", "text": "Cette nuit-là, tu lui tenais compagnie. Depuis, à chaque halte, elle cherche quelqu’un des yeux. Je crois que c’est toi.", "when": {"flag": ["voted_rest"]}}
+            {"id": "l05", "speaker": "brune", "text": "Cette nuit-là, tu lui tenais compagnie. Depuis, à chaque halte, elle cherche quelqu’un des yeux. Je crois que c’est toi.", "when": {"flag": ["voted_rest"]}},
+            {"id": "l06", "speaker": "brune", "text": "Le soir des câbles, tu aidais les derniers à descendre. Une vieille dame m’en parle encore. Elle dit que tu vaux bien un câble.", "when": {"not_flag": ["voted_pull", "voted_swear", "voted_tide", "voted_rest"]}}
           ]
         },
         {
@@ -258,7 +278,8 @@
             {"id": "l02", "speaker": "idran", "text": "Tu avais pris le câble de cuivre, avec moi. Je m’en souviens très bien. Enfin, on me l’a raconté avec beaucoup de détails.", "when": {"flag": ["voted_swear"]}},
             {"id": "l03", "speaker": "idran", "text": "Tu voulais l’arracher. Garde cette colère, elle est utile. Une fois par an, viens relire le registre, et cherche où nous mentons.", "when": {"flag": ["voted_pull"]}},
             {"id": "l04", "speaker": "idran", "text": "Tu voulais la laver. Nous avons gardé l’idée. Le premier du mois, on rince le cuivre à l’eau de Halmyre. Il chante un peu.", "when": {"flag": ["voted_tide"]}},
-            {"id": "l05", "speaker": "idran", "text": "Tu étais près de sa tête, cette nuit-là. Elle a dormi. Personne d’autre n’avait pensé qu’elle pouvait avoir sommeil.", "when": {"flag": ["voted_rest"]}}
+            {"id": "l05", "speaker": "idran", "text": "Tu étais près de sa tête, cette nuit-là. Elle a dormi. Personne d’autre n’avait pensé qu’elle pouvait avoir sommeil.", "when": {"flag": ["voted_rest"]}},
+            {"id": "l06", "speaker": "idran", "text": "Tu n’étais pas aux câbles, tu aidais les derniers à descendre. Je l’ai écrit dans la marge du registre. Les marges servent à ça.", "when": {"not_flag": ["voted_pull", "voted_swear", "voted_tide", "voted_rest"]}}
           ]
         },
         {
@@ -336,7 +357,8 @@
             {"id": "l02", "speaker": "brune", "text": "Tu avais pris le câble bleu. Viens voir ce que ça a donné : une file d’attente, des serviettes, et un règlement.", "when": {"flag": ["voted_tide"]}},
             {"id": "l03", "speaker": "brune", "text": "Tu voulais l’arracher, cette Ancre. Elle se défait toute seule. Chaque matin, on en ramasse un morceau au fond du bain.", "when": {"flag": ["voted_pull"]}},
             {"id": "l04", "speaker": "brune", "text": "Tu voulais des volontaires. Ils sont venus quand même. Mille. Ils portent des seaux, et ils se plaignent de la hauteur des marches.", "when": {"flag": ["voted_swear"]}},
-            {"id": "l05", "speaker": "brune", "text": "Tu lui avais tenu compagnie. Depuis, elle dort la tête dans l’eau. Elle fait des bulles. C’est très digne.", "when": {"flag": ["voted_rest"]}}
+            {"id": "l05", "speaker": "brune", "text": "Tu lui avais tenu compagnie. Depuis, elle dort la tête dans l’eau. Elle fait des bulles. C’est très digne.", "when": {"flag": ["voted_rest"]}},
+            {"id": "l06", "speaker": "brune", "text": "Le soir des câbles, tu aidais les derniers à descendre. Ce sont toujours les premiers au bain. Ils te gardent une serviette.", "when": {"not_flag": ["voted_pull", "voted_swear", "voted_tide", "voted_rest"]}}
           ]
         },
         {
@@ -367,7 +389,7 @@
           "npc_id": "brune",
           "objective": "Décider où ira la première vitre",
           "dialogue": [
-            {"id": "l01", "speaker": "brune", "text": "Trois cents ans qu’on fait des lames, des clous et des chaînes. Et ça, là, ça ne sert qu’à regarder. À qui on la donne ?"}
+            {"id": "l01", "speaker": "brune", "text": "On a toujours fait des lames, des clous et des chaînes. Et ça, là, ça ne sert qu’à regarder. À qui on la donne ?"}
           ],
           "options": [
             {
@@ -412,7 +434,8 @@
             {"id": "l02", "speaker": "brune", "text": "On n’était pas assez, sur ton câble. Ni sur les autres. Elle a attendu que la dernière rue soit vide, et elle s’est couchée.", "when": {"flag": ["voted_pull"]}},
             {"id": "l03", "speaker": "brune", "text": "Il nous a manqué des volontaires. Ton câble de cuivre est encore là, tout propre. On y étend le linge.", "when": {"flag": ["voted_swear"]}},
             {"id": "l04", "speaker": "brune", "text": "On n’a pas remonté assez d’eau pour la laver d’un coup. Alors on la lave à la main. Il y en a pour dix ans. J’ai pris une éponge.", "when": {"flag": ["voted_tide"]}},
-            {"id": "l05", "speaker": "brune", "text": "Tu étais contre sa tête quand elle s’est couchée. On m’a dit qu’elle l’avait fait très lentement. À cause de toi.", "when": {"flag": ["voted_rest"]}}
+            {"id": "l05", "speaker": "brune", "text": "Tu étais contre sa tête quand elle s’est couchée. On m’a dit qu’elle l’avait fait très lentement. À cause de toi.", "when": {"flag": ["voted_rest"]}},
+            {"id": "l06", "speaker": "brune", "text": "Le soir des câbles, tu étais encore dans les rues, avec les derniers. Elle a attendu que tu sortes. Après seulement, elle s’est couchée.", "when": {"not_flag": ["voted_pull", "voted_swear", "voted_tide", "voted_rest"]}}
           ]
         },
         {
@@ -460,7 +483,7 @@
               "label": "Attendre son réveil, et lui garder le dos propre",
               "sets": ["ramp_wait"],
               "reply": [
-                {"id": "r01", "speaker": "brune", "text": "Alors on ne pose rien dessus. On passe le balai tous les matins. Trois cents ans qu’elle nous porte. On peut bien la laisser dormir."}
+                {"id": "r01", "speaker": "brune", "text": "Alors on ne pose rien dessus. On passe le balai tous les matins. Huit cents ans qu’elle nous porte. On peut bien la laisser dormir."}
               ]
             }
           ]
@@ -971,7 +994,7 @@
           "objective": "Regarder l’ombre avec Nordévie",
           "dialogue": [
             {"id": "l01", "speaker": "nyra", "text": "Midi pile. Regarde l’eau. L’ombre d’un pont, bien nette, avec ses rambardes. Et au-dessus, rien. J’ai mesuré l’ombre d’un rien."},
-            {"id": "l02", "speaker": "nyra", "text": "Huit cités ont reçu une copie du plan d’Enjamonde. Aucune n’a osé venir voir. On m’a envoyé des encouragements.", "when": {"flag": ["plan_shared"]}},
+            {"id": "l02", "speaker": "nyra", "text": "Tout le monde a reçu une copie du plan d’Enjamonde. Personne n’a osé venir voir. On m’a envoyé des encouragements.", "when": {"flag": ["plan_shared"]}},
             {"id": "l03", "speaker": "nyra", "text": "Tu gardais le plan d’Enjamonde jusqu’à ce qu’on ait vu le pont. Sors-le. On y est.", "when": {"flag": ["plan_kept"]}}
           ]
         },

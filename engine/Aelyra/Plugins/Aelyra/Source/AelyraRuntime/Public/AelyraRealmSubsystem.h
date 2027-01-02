@@ -48,7 +48,7 @@ public:
 	bool Drink(AAelyraBody* Body, bool bRemedy, FString& Why);
 	FAelyraReply Request(AAelyraBody* Body, const FString& Verb, const TArray<FString>& Args);
 	// Fait constaté par un autre système du serveur : donjon terminé, escorte arrivée. Franchit l'étape si elle est en cours.
-	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Aelyra") bool Witness(AAelyraBody* Body, FName Quest, FName Step);
+	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Aelyra") bool Witness(AAelyraBody* Body, FName Quest, FName Step, int32 Party = 1);
 
 	// Nouveau niveau, décidé par le serveur. Ne redescend jamais ; en plein geste, les valeurs changent dès sa fin.
 	UFUNCTION(BlueprintCallable, BlueprintAuthorityOnly, Category = "Aelyra") bool Raise(AAelyraBody* Body, int32 Level);

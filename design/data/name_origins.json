@@ -137,6 +137,7 @@
     {"id": "bastien", "kind": "mention", "name": "Varlopin", "was": "Bastien", "who": "celui qu’on appelle et qui ne répond pas", "meaning": "La varlope, le grand rabot."},
     {"id": "gerard", "kind": "mention", "name": "Godillaume", "was": "Gérard", "who": "plante qui pousse dans une botte", "meaning": "Un godillot et Guillaume : une vieille chaussure et un prénom."},
     {"id": "mount_cliff_mounter_first", "kind": "mount", "name": "Galoposte", "was": "Caillou", "meaning": "Le galop et la poste : il portait une courrière."},
+    {"id": "mount_caravan_beast_first", "kind": "mount", "name": "Encombrelle", "was": "", "meaning": "Encombrer et ombrelle : elle barre la porte, et elle fait de l’ombre."},
     {"id": "mount_cinder_ram_first", "kind": "mount", "name": "Bêletison", "was": "Braisille", "meaning": "Un tison qui bêle, né dans une forge."}
   ]
 }

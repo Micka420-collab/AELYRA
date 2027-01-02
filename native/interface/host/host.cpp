@@ -63,7 +63,8 @@ std::vector<QuestRow> quest_rows(const Library& rules, const StoryState& state, 
                 for (auto& s : quest->steps) if (StoryBook::matches(s.when, state, world)) { q.zone = s.zone; q.npc = quest->npc; }
             if (!r.objective.empty()) q.steps.push_back({r.objective, r.count, std::max(1, total), false});
             q.risk = q.state != QuestState::Done && (r.risk_notice || full_loot(rules, q.zone));
-            q.unsure = q.state == QuestState::Done && std::any_of(quest->reward_variants.begin(), quest->reward_variants.end(), [](const StoryVariant& v) { return v.when.keys.count("voie"); });
+            q.unsure = q.state == QuestState::Done && (!StoryBook::paid(state, *quest)
+                       || std::any_of(quest->reward_variants.begin(), quest->reward_variants.end(), [](const StoryVariant& v) { return v.when.keys.count("voie"); }));
             add(q.rewards, r.reward_items);
             add(q.rewards, r.bonus_items);
             q.gold = r.reward_gold;

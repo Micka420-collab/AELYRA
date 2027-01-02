@@ -183,7 +183,8 @@ inline constexpr size_t kLookBytes = 64;                                   // pl
 struct Sheet { std::string key, name, class_id, voie; int level = 1; std::string hero{}, look{}; };
 
 // Un personnage entre deux zones : ce que l'on sait de lui et tout ce qu'il possède, par porteur. Ses recharges sont devenues des durées.
-struct Passage { Record record; std::map<std::string, std::map<std::string, int64_t>> items; std::map<std::string, int64_t> gold; };
+// `world` est ce que sa zone de départ savait de la ville.
+struct Passage { Record record; std::map<std::string, std::map<std::string, int64_t>> items; std::map<std::string, int64_t> gold; StoryWorld world; };
 
 // De quoi l'on peut parler avec quelqu'un. `step` vide : une quête à proposer.
 struct Subject { std::string quest, step; bool completes = false; };
@@ -210,7 +211,7 @@ public:
     bool add(const Camp& camp, std::string& error);
     void remove(const std::string& fixture);
     Spot shrine;                                               // où l'on se relève
-    StoryWorld world;                                          // semaine et choix tranchés, tenus par le serveur
+    StoryWorld world;                                          // semaine et choix tranchés, tenus par le serveur : les changer par turn()
     std::map<std::string, std::string> firsts;                 // exploit d'artisan -> première personne à le réussir, tenus par le serveur comme `world`
     double epoch = 0;                                          // heure du calendrier à l'ouverture, en secondes : le jour des bourses de chasse, et la nuit ; 0 : sans calendrier, il fait jour
     uint64_t world_seed;                                       // graine de la carte : les habitants et l'affichage posent les mêmes questions à la nuit
@@ -245,8 +246,12 @@ public:
 
     // -- demandes nommées : « use chest_refuge », « answer q_first origin guard »... Voir la table de realm.cpp.
     Reply request(Id hero, const std::string& verb, const std::vector<std::string>& args);
-    // Fait constaté par un autre système du serveur (donjon terminé, escorte arrivée). Jamais relié à un client.
-    Reply witness(Id hero, const std::string& quest, const std::string& step);
+    // Fait constaté par un autre système du serveur (donjon terminé, escorte arrivée) et nombre de personnes qu'il a vues l'accomplir
+    // ensemble. Jamais relié à un client.
+    Reply witness(Id hero, const std::string& quest, const std::string& step, int party = 1);
+    // La semaine avance ou la ville a tranché. Chaque quête arrêtée sur une étape que cela referme repart de la première étape ouverte,
+    // même chez quelqu'un qui n'est pas en jeu. Qui voyage entre deux zones à cet instant est remis à jour en arrivant, par `settle`.
+    void turn(const StoryWorld& next);
 
     void step();                                               // un pas, 20 par seconde
     double now() const { return fight_.now(); }
@@ -387,7 +392,9 @@ private:
     const char* withheld(const Record& record, const std::string& item) const;                   // pourquoi cet objet ne se boit pas maintenant ; nul s'il se boit
     Reply grown(const Record& record, const std::string& item) const;                            // refusé tant que l'objet demande plus que ce niveau
     void pockets(Hero& hero);
-    bool progress(Record& record, const std::string quest, const std::string step, const std::string& option, std::string& error);
+    bool progress(Record& record, const std::string quest, const std::string step, const std::string& option, std::string& error, int party = 1);
+    bool retell(Record& record, const StoryState& next, std::string& error);
+    void reopen(Record& record);                               // ce que la semaine et les choix de la ville referment
     bool advance(Hero& hero, const Fixture& fixture);
     bool at_person(const std::string& quest, const StoryStep& step) const;
     bool within(const Body& body, const Spot& at, double radius) const;

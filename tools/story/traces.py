@@ -19,7 +19,7 @@ from dataclasses import replace
 from pathlib import Path
 
 from .data import LEANS, ROOT, VOIES, WEEKS, StoryError, load_scripts, records, table
-from .engine import CONDITIONS, Progress, State, Story, World, resolve_choice
+from .engine import CONDITIONS, CROWD, STORY_ONLY, TOGETHER, Progress, State, Story, World, matches, resolve_choice
 
 FILE = ROOT / "tests" / "story" / "traces.json"
 TOP = 60
@@ -72,20 +72,16 @@ def write_rows(story, state, world):
             status, reason = ("paused", wrong) if wrong.startswith("Quête en pause") else ("active", "")
         else:
             status = "refused" if reason else "open"
-        goals = [s["objective"] for s in steps]
-        passed = [str(goals.index(s["objective"])) for s in steps[:reached] if not s["journal_hidden"] and not {"voie", "lean"} & set(s["when"] or ()) and passes(s["when"], state, world)]
-        bonus = [i for v in script["reward_variants"] if not (status == "done" and "voie" in (v["when"] or ())) and passes(v["when"], state, world) for i in v["items"]]
+        goals, paid = [s["objective"] for s in steps], story.paid(state, quest_id)
+        if not paid and status in ("active", "open"):
+            reason = STORY_ONLY
+        passed = [str(goals.index(s["objective"])) for s in steps[:reached] if not s["journal_hidden"] and not {"voie", "lean"} & set(s["when"] or ()) and matches(s["when"], state, world)]
+        bonus = [i for v in script["reward_variants"] if not (status == "done" and "voie" in (v["when"] or ())) and matches(v["when"], state, world) for i in v["items"]]
         where = here or row
         out.append("/".join([quest_id, status, reason, str(note(story, state, quest_id, world)), ",".join(passed), here["id"] if here else "",
                              f'{progress.count}:{here["count"]}' if here else "0:0", where["zone_id"], where["npc_id"] or "", "1" if here and here["risk_notice"] else "0",
-                             ",".join(row["reward_items"]), str(row["reward_gold"]), ",".join(bonus)]))
+                             ",".join(row["reward_items"] * paid), str(row["reward_gold"] * paid), ",".join(bonus * paid)]))
     return "\n".join(out)
-
-
-def passes(when, state, world):
-    """Évalue une condition par le moteur lui-même : une réplique ne se montre que si elle passe."""
-    probe = Story({}, {"p": {"steps": [{"id": "s", "dialogue": [{"when": when}]}]}})
-    return bool(probe.lines(replace(state, active=(("p", Progress("s")),)), "p", world))
 
 
 def run(story, state, world, command):
@@ -97,8 +93,8 @@ def run(story, state, world, command):
         return replace(state, level=args[0]), world, None
     if op == "journal":
         return state, world, None
-    call = {"start": lambda q: story.start(state, q, world), "voie": lambda v: story.change_voie(state, v, world),
-            "report": lambda q, step, option: story.report(state, q, step, option or None, world)}[op]
+    call = {"start": lambda q: story.start(state, q, world), "voie": lambda v: story.change_voie(state, v, world), "refresh": lambda: story.refresh(state, world),
+            "report": lambda q, step, option, count, party: story.report(state, q, step, option or None, world, count, party)}[op]
     new, error = attempt(call, *args)
     return (state if error else new), world, error
 
@@ -106,7 +102,7 @@ def run(story, state, world, command):
 def expected(story, state, world, command):
     """Texte complet dont la trace garde l'empreinte."""
     op, *args = command
-    seen = write_rows(story, state, world) if op in ("world", "journal") else write_view(story, state, args[0], world) if op in ("start", "report") else ""
+    seen = write_rows(story, state, world) if op in ("world", "journal", "refresh") else write_view(story, state, args[0], world) if op in ("start", "report") else ""
     return write_state(state) + "\n" + seen
 
 
@@ -149,14 +145,25 @@ class Recorder:
     def active(self):
         return [q for q, _ in self.state.active]
 
+    def report(self, quest_id, option="", step=None, count=None, party=None):
+        """Annonce une action, avec le compteur et l'équipe que le serveur attend si rien d'autre n'est dit."""
+        now, least = self.state.progress(quest_id), self.story.quests[quest_id]["group_min"]
+        return self.do("report", quest_id, step or now.step, option, now.count if count is None else count, least if party is None else party)
+
     def advance(self, quest_id):
-        """Valide l'étape courante, en préférant une option jamais prise. Tente d'abord une option cachée."""
-        step = self.story.step(self.state, quest_id)
+        """Valide l'étape courante, en préférant une option jamais prise. Tente d'abord une option cachée, ou une équipe trop petite."""
+        if not matches(self.story.step(self.state, quest_id)["when"], self.state, self.world):
+            self.report(quest_id)  # refusé : le monde a refermé l'étape depuis
+            self.do("refresh")
+            if quest_id not in self.active():
+                return True
         for option in self.hidden(quest_id)[:1]:
-            self.do("report", quest_id, step["id"], option)
+            self.report(quest_id, option)
+        if self.story.quests[quest_id]["group_min"] > 1 and self.story.step(self.state, quest_id)["kind"] in TOGETHER:
+            self.report(quest_id, party=self.story.quests[quest_id]["group_min"] - 1)
         options = [o["id"] for o in self.story.options(self.state, quest_id, self.world)]
         fresh = [o for o in options if ("option", quest_id, o) not in self.seen]
-        return self.do("report", quest_id, step["id"], self.rng.choice(fresh or options) if options else "")
+        return self.report(quest_id, self.rng.choice(fresh or options) if options else "")
 
     def hidden(self, quest_id):
         """Options de l'étape courante que ce personnage ne voit pas."""
@@ -183,15 +190,14 @@ class Recorder:
         if kind == 1:
             return self.do("start", "q_inconnue")
         if kind == 2:
-            return self.do("report", rng.choice([*ids, "q_inconnue"]), "nulle_part", "")
+            return self.do("report", rng.choice([*ids, "q_inconnue"]), "nulle_part", "", 0, 1)
         if kind == 3:
             return self.do("voie", "Administrateur")
         if kind in (4, 5) and self.state.active:
             quest_id = rng.choice(self.active())
-            step = self.story.step(self.state, quest_id)
             if kind == 4:
-                return self.do("report", quest_id, rng.choice(self.story.scripts[quest_id]["steps"])["id"], "")
-            return self.do("report", quest_id, step["id"], rng.choice(self.hidden(quest_id) or ["option_absente"]))
+                return self.report(quest_id, step=rng.choice(self.story.scripts[quest_id]["steps"])["id"], count=rng.choice((None, 0, 1, 2)))
+            return self.report(quest_id, rng.choice(self.hidden(quest_id) or ["option_absente"]))
         return self.do("start", rng.choice(rng.choice(self.by_refusal())))
 
     def trace(self):
@@ -300,6 +306,30 @@ def catch_up(story, choices, rng, seen, limit=60):
     return out
 
 
+def closings(story, choices, rng, seen):
+    """Chaque bulletin déposé à temps, puis un vote qui se clôt sous les yeux de qui allait voter, une fois par issue."""
+    out = []
+    for quest_id, polls in story.polls.items():
+        for choice in polls:
+            ballot = next(s for s in story.scripts[quest_id]["steps"] if s["options"] and s["when"] == {"undecided": [choice]})
+            known = {c: row["outcomes"][0]["id"] for c, row in choices.items() if c != choice}
+            issues = [o["id"] for o in choices[choice]["outcomes"]]
+            for n, option in enumerate([*(o["id"] for o in ballot["options"]), *[None] * len(issues)]):
+                state = State(voie=VOIES[n % 3], level=TOP, done=frozenset(story.quests[quest_id]["requires"]))
+                rec = Recorder(story, f"cloture_{quest_id}_{n + 1}", state, rng, seen)
+                rec.do("world", story.scripts[quest_id]["opens_week"], dict(known))
+                rec.do("start", quest_id)
+                while rec.state.progress(quest_id).step != ballot["id"]:
+                    rec.advance(quest_id)
+                if option:
+                    rec.report(quest_id, option)
+                    rec.do("journal")
+                rec.do("world", WEEKS, known | {choice: issues[n % len(issues)]})
+                rec.finish(quest_id)
+                out.append(rec.trace())
+    return out
+
+
 def detours(story, choices, rng, seen):
     """Changements de voie à chaque étape des quêtes qui en dépendent."""
     out = []
@@ -317,7 +347,7 @@ def detours(story, choices, rng, seen):
                     break
                 rec.do("voie", rng.choice([v for v in VOIES if v != rec.state.voie]))
                 if quest_id in rec.active() and not rec.advance(quest_id):
-                    rec.do("report", quest_id, "nulle_part", "")  # la pause se dit avant l'erreur d'étape
+                    rec.report(quest_id, step="nulle_part")  # la pause se dit avant l'erreur d'étape
                     rec.do("journal")
                     rec.do("voie", depart)
                     rec.advance(quest_id)
@@ -368,7 +398,8 @@ def tale(rng, name, traces=10, commands=14):
     """Histoire miniature tirée au hasard. Elle combine ce que les vraies données évitent : variantes
     cumulées, dernière étape conditionnelle, choix répétés, conditions vides, conviction inconnue."""
     flags = ["f1", "f2", "f3", "f4"]
-    pools = {"voie": VOIES, "lean": LEANS, "outcome": ("a1", "c2", "b1", "b2"), "undecided": ("c1", "c2"), "flag": flags, "not_flag": flags}
+    issues = ("a1", "c2", "b1", "b2")
+    pools = {"voie": VOIES, "lean": LEANS, "outcome": issues, "not_outcome": issues, "undecided": ("c1", "c2"), "flag": flags, "not_flag": flags}
 
     def when(odds):
         keys = rng.sample(CONDITIONS, rng.choice((0, 1, 1, 1, 1, 2)))
@@ -380,13 +411,13 @@ def tale(rng, name, traces=10, commands=14):
     def step(n):
         extra = {"options": [option(k) for k in range(rng.randint(1, 3))]} if rng.random() < .3 else {}
         lines = [{"id": f"l{k}", "speaker": "x", "text": "x", **when(.6)} for k in range(rng.randrange(3))]
-        return {"id": f"s{n}", "kind": "talk", "zone_id": f"z{n}", "npc_id": rng.choice((None, "n1")), "objective": f"But {n}", "count": rng.choice((1, 1, 1, 2, 3)), **when(.4),
+        return {"id": f"s{n}", "kind": rng.choice(("talk", "talk", *TOGETHER)), "zone_id": f"z{n}", "npc_id": rng.choice((None, "n1")), "objective": f"But {n}", "count": rng.choice((1, 1, 1, 2, 3)), **when(.4),
                 "journal_hidden": rng.random() < .2, "risk_notice": rng.random() < .2, "dialogue": lines, **extra}
     quests, scripts = [], []
     for n in range(1, 8):
         quest_id = f"q{n}"
         quests.append({"id": quest_id, "title": "Le {titan}", "zone_id": "z0", "npc_id": "n0", "requires": some(rng, [q["id"] for q in quests], 1), "min_level": rng.choice((1, 1, 5)),
-                       "group_min": 1, "kind": "talk", "objective": "x", "reward_items": some(rng, ["i1", "i2"], 2), "reward_gold": rng.randrange(9), "mandatory": False, "repeatable": False})
+                       "group_min": rng.choice((1, 1, 3)), "kind": "talk", "objective": "x", "reward_items": some(rng, ["i1", "i2"], 2), "reward_gold": rng.randrange(9), "mandatory": False, "repeatable": False})
         scripts.append({"id": quest_id, "journal": "side", "chapter": "conte", "opens_week": rng.choice((1, 1, 26)), "summary": f"{n}.0", "fallback": "x", "failure": "x",
                         "summary_after": [{"text": f"{n}.{k}", **when(.8)} for k in range(1, 3)], **when(.3), "requires_choice": some(rng, ["c1", "c2"], 1) if rng.random() < .3 else [],
                         "world": {"w1": 1, "w2": -2}, "sets": some(rng, flags, 1), "reward_variants": [{"when": None, "items": [f"v{k}"], **when(.7)} for k in range(rng.randrange(4))],
@@ -410,12 +441,12 @@ def crossroads():
     rec = Recorder(tale_story(out), "carrefour", State(voie="Kwang", done=frozenset({"q3"}), active=(("q3", Progress("s1")),)), None, set())
     for quest_id in names[:3]:
         rec.do("start", quest_id)
-        rec.do("report", quest_id, "s1", "")
-    rec.do("report", "q2", "s2", "")
+        rec.report(quest_id)
+    rec.report("q2")
     rec.do("voie", "Yin")
     rec.do("start", "q4")
-    for option in ("o1", "o2", "o3", "o3"):
-        rec.do("report", "q4", "s1", option)
+    for option, count in (("o1", 0), ("o2", 0), ("o3", 1), ("o3", 0), ("o3", 0), ("o3", 1)):
+        rec.do("report", "q4", "s1", option, count, 1)
     return {**out, "traces": [rec.trace()]}
 
 
@@ -429,9 +460,13 @@ def tale_story(row):
         return Story(records(json.loads(row["quests"]), "quests"), load_scripts(folder))
 
 
-def vote(choice, ballots):
-    result, error = attempt(resolve_choice, choice, [tuple(b) for b in ballots])
+def vote(choice, ballots, expected):
+    result, error = attempt(resolve_choice, choice, [tuple(b) for b in ballots], expected)
     return "!" + error if error else result
+
+
+def case(choice, rows, expected):
+    return {"choice": choice["id"], "ballots": rows, "expected": expected, "expect": vote(choice, rows, expected)}
 
 
 def ballots(choices, rng, count):
@@ -441,14 +476,15 @@ def ballots(choices, rng, count):
         names, cap = [o["id"] for o in choice["options"]], choice["contribution_cap"]
         rows = [[f"p{i}", rng.choice([*names, None]), rng.choice((0, 1, 2, cap, cap + 95, choice["target_per_participant"]))] for i in range((0, 1, 2, 3, 5, 9, 2, 3)[n % 8])]
         if n % 8 == 7:
-            rows.append(([rows[0][0], names[0], 1], ["x", "option_absente", 1], ["x", None, -1], ["x", "option_absente", -1])[n // 8 % 4])
-        out.append({"choice": choice["id"], "ballots": rows, "expect": vote(choice, rows)})
-    for choice in choices.values():  # juste au seuil, puis un point en dessous
-        share = choice["target_per_participant"] * choice["readiness_percent"]
+            rows.append(([rows[0][0], names[0], 1], ["x", "option_absente", 1], ["x", None, -1], ["X", "option_absente", -1], ["", None, 1], ["é", None, 1], ["x" * 65, None, 1])[n // 8 % 7])
+        out.append(case(choice, rows, rng.choice((0, 1, 4, 5, len(rows), 4 * len(rows), 12, 40, 400))))
+    for choice in choices.values():  # juste au seuil, puis un point en dessous ; et les deux bouts de la population
+        cap, share = choice["contribution_cap"], choice["target_per_participant"] * choice["readiness_percent"]
         size = next(n for n in range(1, 101) if n * share % 100 == 0)
         for need in (size * share // 100, size * share // 100 - 1):
-            rows = [[f"p{i}", choice["options"][0]["id"], max(0, min(choice["contribution_cap"], need - i * choice["contribution_cap"]))] for i in range(size)]
-            out.append({"choice": choice["id"], "ballots": rows, "expect": vote(choice, rows)})
+            rows = [[f"p{i}", choice["options"][0]["id"], max(0, min(cap, need - i * cap))] for i in range(size)]
+            out.append(case(choice, rows, size * 100 // choice["turnout_percent"]))
+        out += [case(choice, [["p0", choice["options"][0]["id"], cap]], expected) for expected in (CROWD, CROWD + 1, -1)]
     return out
 
 
@@ -486,6 +522,7 @@ def broken():
 def record(story, choices, seed=1):
     rng, seen = random.Random(seed), set()
     traces = [year(story, choices, voie, rng, seen) for voie in VOIES]
+    traces += closings(story, choices, rng, seen)
     traces += catch_up(story, choices, rng, seen)
     traces += detours(story, choices, rng, seen)
     traces += [chance(story, choices, f"hasard_{n + 1}", rng, seen) for n in range(20)]
@@ -502,7 +539,7 @@ def verify(story, choices, data):
     seen = set()
     bad = [gap for t in data["traces"] if (gap := replay(story, t, seen))] or gaps(story, seen)
     bad += [gap for row in data["tales"] for t in row["traces"] if (gap := replay(tale_story(row), t, set()))]
-    bad += [f'vote {n} : {v["choice"]}' for n, v in enumerate(data["votes"], 1) if vote(choices[v["choice"]], v["ballots"]) != v["expect"]]
+    bad += [f'vote {n} : {v["choice"]}' for n, v in enumerate(data["votes"], 1) if vote(choices[v["choice"]], v["ballots"], v["expected"]) != v["expect"]]
     return bad + [f'données {n} : {b["error"]}' for n, b in enumerate(data["broken"]) if (read_folder(b["files"]) or "") != b["error"]]
 
 

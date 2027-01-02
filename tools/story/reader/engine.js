@@ -10,7 +10,9 @@ const Engine = (() => {
     if (!when) return true;
     if (when.voie && !when.voie.includes(state.voie)) return false;
     if (when.lean && !when.lean.includes(state.lean)) return false;
-    if (when.outcome && !Object.values(world.outcomes).some(o => when.outcome.includes(o))) return false;
+    const known = Object.values(world.outcomes);
+    if (when.outcome && !known.some(o => when.outcome.includes(o))) return false;
+    if (when.not_outcome && known.some(o => when.not_outcome.includes(o))) return false;
     if (when.undecided && when.undecided.some(c => c in world.outcomes)) return false;
     if (when.flag && !some(state.flags, when.flag)) return false;
     return !some(state.flags, when.not_flag);
@@ -46,14 +48,19 @@ const Engine = (() => {
     for (let i = from; i < q.steps.length; i++) if (matches(q.steps[i].when, state, world)) return { index: i, step: q.steps[i] };
     return null;
   }
-  const choose = (state, option) => ({ ...state, flags: plus(state.flags, option.sets), lean: option.lean || state.lean, world: add(state.world, option.world) });
+  /* Parmi les quêtes qui s'excluent, la première finie paie. Les autres se jouent, après un changement de camp, pour leur histoire. */
+  const paid = (q, state) => !some(state.done, q.rivals);
+  /* Une fois le vote clos, la quête qui portait le bulletin raconte ce que la ville a décidé, et ne pèse plus sur rien. */
+  const chronicle = (q, world) => (q.polls || []).some(c => c in world.outcomes);
+  const share = (q, state, world, delta) => add(state.world, paid(q, state) && !chronicle(q, world) ? delta : {});
+  const choose = (q, state, world, option) => ({ ...state, flags: plus(state.flags, option.sets), lean: option.lean || state.lean, world: share(q, state, world, option.world) });
 
   function rewards(q, state, world) {
-    return [...(q.items || []), ...here(q.variants, state, world).flatMap(v => v.items)];
+    return paid(q, state) ? [...(q.items || []), ...here(q.variants, state, world).flatMap(v => v.items)] : [];
   }
   function finish(q, state, world) {
-    return { ...state, gold: state.gold + (q.gold || 0), items: [...state.items, ...rewards(q, state, world)],
-      done: plus(state.done, [q.id]), flags: plus(state.flags, q.sets), world: add(state.world, q.world) };
+    return { ...state, gold: state.gold + (paid(q, state) ? q.gold || 0 : 0), items: [...state.items, ...rewards(q, state, world)],
+      done: plus(state.done, [q.id]), flags: plus(state.flags, q.sets), world: share(q, state, world, q.world) };
   }
   function journal(q, state, world) {
     const note = state.done.has(q.id) && (q.after || []).find(n => matches(n.when, state, world));
@@ -65,7 +72,7 @@ const Engine = (() => {
       const options = here(at.step.options, state, world);
       const option = options.length ? pick(q, at.step, options) : null;
       if (see) see(at.step, here(at.step.dialogue, state, world), options, option);
-      if (option) state = choose(state, option);
+      if (option) state = choose(q, state, world, option);
     }
     return finish(q, state, world);
   }
@@ -83,6 +90,9 @@ const Engine = (() => {
     const rested = now(missions, world).filter(m => world.week - (m.id in seen ? seen[m.id] : -LAST) >= rules.rest_weeks);
     const spare = now(meetings, world).sort((a, b) => less(order(a), order(b)));
     const open = m => m.level <= rules.newcomer_level && !m.after, board = {};
+    /* Une ville vidée par un vote n'a plus ni marché, ni noce, ni file d'attente. */
+    const over = Object.values(world.outcomes), empty = data.choices.flatMap(c => c.outcomes).filter(o => over.includes(o.id)).flatMap(o => o.empties || []);
+    const fits = (r, zone) => empty.includes(zone) ? r.places.includes('deserted') : r.places.some(p => p !== 'deserted' && rules.places[p].includes(zone));
     const byId = Object.fromEntries(missions.map(m => [m.id, m]));
     for (const slot of rules.slots) for (let n = 0; n < slot.count; n++) {
       let pool = rested.filter(m => m.party === slot.party && !(m.id in board));
@@ -93,7 +103,7 @@ const Engine = (() => {
       const key = m => [count(m.zone) + count(m.npc), ...order(m)];
       const mission = pool.reduce((best, m) => !best || less(key(m), key(best)) < 0 ? m : best, null);
       const used = Object.values(board);
-      const meeting = spare.find(r => !used.includes(r.id) && r.places.some(p => rules.places[p].includes(mission.zone)));
+      const meeting = spare.find(r => !used.includes(r.id) && fits(r, mission.zone));
       board[mission.id] = meeting.id;
     }
     return board;
@@ -178,7 +188,7 @@ const Engine = (() => {
     return [...hash].map(x => x.toString(16).padStart(8, '0')).join('');
   }
 
-  return { matches, here, newState, worldAt, available, nextStep, choose, rewards, finish, journal, playQuest, draw, played,
+  return { matches, here, newState, worldAt, available, chronicle, nextStep, choose, paid, rewards, finish, journal, playQuest, draw, played,
     missionRefusal, offer, scene, finishMission, dungeonOpen, visit, explore, notebook, card, walk, walkers, heardKey, crossingScene, honor, sha256 };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
