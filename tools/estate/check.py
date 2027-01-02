@@ -16,12 +16,14 @@ def varieties(family):
 
 
 def obtainable(rules):
-    """Tout ce qu'une personne peut vraiment avoir : au port, sur une créature, en récompense, auprès d'un animal, puis de recette en recette."""
+    """Tout ce qu'une personne peut vraiment avoir : au port, sur une créature, en récompense, auprès d'un animal, d'une pièce défaite, puis de recette en recette."""
     shop, tide = rules.economy["shop"], rules.rarities["tide"]
     out = {i for i, r in rules.items.items() if r["npc_reference_gold"] and r["rarity"] in shop["rarities"] and r["category"] in shop["categories"]}
     out |= {e["item_id"] for t in rules.raw["loot_tables"]["records"] for roll in t["rolls"] for e in roll["entries"]}
     out |= {i for kind in ("quests", "missions") for r in rules.raw[kind]["records"] for i in r["reward_items"]}
     out |= {f["product"]["item_id"] for f in rules.families.values()} | {tide["item_id"], tide["story_item"]}
+    if any(r["id"] in out for r in rules.equipment["records"]):
+        out.add("loose_thread")
     left = list(rules.recipes.values())
     while True:
         ready = [r for r in left if all(i["item_id"] in out for i in r["inputs"])]
@@ -81,6 +83,7 @@ def problems(rules):
     for recipe in stuck:
         ok(False, "%s : recette impossible, il manque %s" % (recipe, ", ".join(i["item_id"] for i in rules.recipes[recipe]["inputs"] if i["item_id"] not in found)))
     for item_id in (*rules.feeds, *rules.meals, *rules.objects, *rules.lures, *rules.gear, m["evolution"]["revert_item"], m["strains"]["pollen_item"],
+                    "loose_thread", *(t["component"] for t in rules.crafts["temper"]["tiers"]), *(b["item"] for b in rules.crafts["temper"]["beats"]),
                     *(t.format(element=x) for t in m["evolution"]["items"] for x in ELEMENTS)):
         ok(item_id in rules.items, item_id + " : objet absent")
         ok(item_id in found, item_id + " : introuvable")

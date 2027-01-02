@@ -177,7 +177,7 @@ static void gear(const Library& lib) {
     const std::string twice = held + "_t2", thrice = held + "_t3";
     check(lib.items.count(twice) && !lib.items.count(thrice) && lib.items.at(twice).name == lib.items.at(held).name + ", 2 trempes", "trempes déduites de la rareté");
     give(twice.c_str(), 1);
-    give(thrice.c_str(), 1);
+    check(!t.realm.ledger.apply({{"", "c:lune", thrice, 1, "test"}}, error) && error == "Objet inconnu", "une trempe de trop n'entre dans aucun sac");
     accepted(t.realm.request(me, "equip", {twice}), "porter une arme trempée");
     check(t.realm.record("lune")->class_id == "axe" && t.realm.unit(me)->stats.power > plain && t.realm.unit(me)->stats.power < plain * 1.1, "arme trempée");
     refused(t.realm.request(me, "equip", {thrice}), "Cet objet ne se porte pas", "trempe de trop");
