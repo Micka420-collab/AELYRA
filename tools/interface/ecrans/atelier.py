@@ -92,7 +92,7 @@ def told(name, icon, x, y, w, lines=2):
 
 
 def making():
-    return canvas("PageFabriquer", text("Section", "Ce qu’il faut").at(0, -2, 250, 36), button("Retour_00", "Recette d’avant", style="Corps").at(336, -6, 210, 40).hidden(), *[need(i) for i in range(NEEDS)],
+    return canvas("PageFabriquer", text("Section", "Ce qu’il faut").at(0, -2, 174, 36), text("Petit", name="Besoin_Sous", overflow="ellipsis").at(182, 7, 146, 24), button("Retour_00", "Recette d’avant", style="Corps").at(336, -6, 210, 40).hidden(), *[need(i) for i in range(NEEDS)],
                   image("UI/Filet").at(0, 312, 546, 9), column(None, *[fact("Cout", i) for i in range(3)]).at(0, 325, 546, 108),
                   button("Faire_00").at(0, 438, 266, 54), button("Faire_01").at(280, 438, 266, 54),
                   text("Petit", name="Fabriquer_Note", wrap=262, lines=2).at(2, 500, 264, 52).states(**SAID), text("Petit", name="Soigner_Note", wrap=262, lines=2).at(282, 500, 264, 52).states(**SAID),
@@ -161,9 +161,10 @@ def tempering():
                   text("Corps", name="Piece_Trempe", overflow="ellipsis").at(120, 66, 426, 28),
                   text("Petit", "Aujourd’hui", justify="right", color=OR).at(RIGHT + 116, 2, 90, 24), text("Petit", name="Gain_Apres", justify="right", color=OR, overflow="ellipsis").at(RIGHT + 212, 2, 96, 24), *[gain(i) for i in range(GAINS)],
                   image(color="#D9A45A59").at(20, 198, 876, 2), *[station(i) for i in range(STEPS)],
-                  text("Section", name="Etape_Titre", overflow="ellipsis").at(0, 286, 546, 36), text("Corps", name="Etape_Texte", wrap=546, lines=5).at(0, 324, 546, 146),
-                  button("Forger_01").at(0, 492, 240, 52), text("Petit", name="Defaire_Note", wrap=290, lines=3).at(254, 486, 292, 70).states(**SAID),
-                  panel(RIGHT - 20, 282, 346, 284), *[asked(i) for i in range(ASKS)], image("UI/Filet").at(RIGHT, 446, 308, 9), fact("Prix", 0).at(RIGHT, 458, 308, 30), button("Forger_00").at(RIGHT, 492, 308, 54),
+                  text("Section", name="Etape_Titre", overflow="ellipsis").at(0, 286, 546, 36), text("Corps", name="Etape_Texte", wrap=546, lines=4).at(0, 324, 546, 110),
+                  text("Petit", name="Etape_Note", wrap=546, lines=2).at(0, 438, 546, 46).states(**SAID),
+                  button("Forger_00").at(0, 492, 240, 52), text("Petit", name="Defaire_Note", wrap=290, lines=3).at(254, 486, 292, 70).states(**SAID),
+                  panel(RIGHT - 20, 282, 346, 284), *[asked(i) for i in range(ASKS)], image("UI/Filet").at(RIGHT, 446, 308, 9), fact("Prix", 0).at(RIGHT, 458, 308, 30), button("Forger_01").at(RIGHT, 492, 308, 54),
                   text("Corps", name="Demande_Vide", wrap=300, justify="center").at(RIGHT + 4, 318, 300, 120).hidden()).at(X, Y, W, H).hidden()
 
 
@@ -177,7 +178,7 @@ def note(i):
 def seeking():
     def slot(i):
         x = 51 + i * 116
-        return [text("Petit", f"{i + 1}", justify="center", color=OR).at(x, 276, 96, 24), tile("Place", i, 96).at(x, 300, 96, 96)]
+        return [text("Petit", f"{i + 1}", name=f"Place_{i:02}_Rang", justify="center", color=OR).at(x, 276, 96, 24), tile("Place", i, 96).at(x, 300, 96, 96)]
     return canvas("PageProcedes", text("Titre", name="Procede_Nom", overflow="ellipsis").at(0, -6, 546, 44), text("Corps", name="Procede_Texte", wrap=546, lines=3).at(0, 38, 546, 86), text("Petit", name="Procede_Don", wrap=546, lines=2).at(0, 126, 546, 48),
                   canvas("Parmi").at(-4, 178, 554, 68), *[tile("Parmi", i, 60).at(3 + i * 68, 182, 60, 60) for i in range(AMONG)], centred("Corps", "Parmi_Nom", 0, 246, 546, 28),
                   *[w for i in range(SLOTS) for w in slot(i)], centred("Petit", "Essai_Note", 0, 402, 546, 48, 2), button("Chercher_00").at(0, 456, 266, 54), button("Chercher_01").at(280, 456, 266, 54),

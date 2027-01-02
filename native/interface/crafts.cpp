@@ -90,6 +90,7 @@ bool CraftDesk::load(const Json& data, std::string& error) {
     if (!whole(data["premiere"], 0, 1e6, next.first_points_)) { error = "artisanat : points d’une première recette"; return false; }
 
     const Json &crafts = tables["crafts"], &work = crafts["work"], &lost = crafts["lost"];
+    if (!whole(work["again"], 0, 100, next.again_)) { error = "artisanat : geste répété"; return false; }
     for (const char* key : {"temper", "undo", "work", "lost"}) next.texts_[key] = crafts[key]["text"].str();
     for (auto& row : work["moods"].items) next.moods_[row["id"].str()] = words(row);
     for (auto& row : work["gestures"].items) next.acts_[row["id"].str()] = words(row);
@@ -98,18 +99,16 @@ bool CraftDesk::load(const Json& data, std::string& error) {
     for (auto& [id, r] : next.book_.recipes()) next.maker_.emplace(r.item, id);
     std::map<std::string, std::string> cities;
     for (auto& c : tables["estate"]["cities"].items) cities[c["id"].str()] = c["name"].str();
-    std::vector<std::string> where;
     for (auto& row : crafts["temper"]["tiers"].items) {
-        next.steps_.push_back({row["name"].str(), row["text"].str(), row["seam"].str(), row["component"].str()});
-        where.push_back(cities[row["city"].str()]);
+        next.steps_.push_back({row["name"].str(), row["text"].str(), row["seam"].str(), row["component"].str(), cities[row["city"].str()], row["npc"].str()});
     }
-    if (!lost["records"].items.empty() && (!whole(lost["slots"], 1, 8, next.slots_) || !whole(lost["min_skill"], 1, 100, next.min_skill_) || !whole(lost["extra"], 1, 100, next.extra_) || !whole(lost["kept"], 1, 100, next.kept_))) { error = "artisanat : procédés perdus"; return false; }
+    if (!lost["records"].items.empty() && (!whole(lost["slots"], 1, 8, next.slots_) || !whole(lost["min_skill"], 1, 100, next.min_skill_) || !whole(lost["extra"], 1, 100, next.extra_) || !whole(lost["kept"], 1, 100, next.kept_) || !whole(lost["teach_after_days"], 0, 10000, next.teach_))) { error = "artisanat : procédés perdus"; return false; }
     for (auto& row : lost["records"].items) {
         Process p;
         p.id = row["id"].str(); p.name = row["name"].str(); p.text = row["text"].str();
         bool sound = whole(row["tier"], 1, double(next.steps_.size()), p.tier) && whole(row["fee_gold"], 0, kSum, p.fee) && !p.id.empty();
         for (auto& i : row["among"].items) { p.among.push_back(i.str()); sound = sound && catalog_->items.count(i.str()); }
-        if (sound) { p.item = next.steps_[size_t(p.tier - 1)].component; p.city = where[size_t(p.tier - 1)]; }
+        if (sound) { p.item = next.steps_[size_t(p.tier - 1)].component; p.city = next.steps_[size_t(p.tier - 1)].city; }
         const Recipe* made = sound ? next.maker(p.item) : nullptr;
         if (!made || int(p.among.size()) < next.slots_) { error = "artisanat : procédé perdu, " + p.id; return false; }
         p.recipe = made->id;
@@ -227,6 +226,13 @@ bool CraftDesk::stage(const std::string& item, int tier, Tempering& out) const {
     std::string error;
     const std::string base = untemper(item).first;
     return tier >= 1 && tier <= int(steps_.size()) && step(tier == 1 ? base : base + "_t" + std::to_string(tier - 1), out, error);
+}
+
+int CraftDesk::most(const std::string& item) const {
+    Tempering t;
+    int n = 0;
+    while (n < int(steps_.size()) && stage(item, n + 1, t)) ++n;
+    return n;
 }
 
 const First* CraftDesk::first(const std::string& feat) const {

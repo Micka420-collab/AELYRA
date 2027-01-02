@@ -18,7 +18,7 @@ using Pile = CraftBook::Pile;
 using Recipe = CraftBook::Recipe;
 
 struct Words { std::string name, text; };
-struct Step { std::string name, text, seam, component; };                        // une des cinq trempes, racontée. `seam` : sa couture
+struct Step { std::string name, text, seam, component, city, npc; };             // une des cinq trempes, racontée. `seam` : sa couture ; `npc` : qui la pose
 struct Process {                                                                // un procédé perdu, et le composant qu'il rend plus généreux
     std::string id, name, text, item, recipe, city;
     int tier = 0;
@@ -84,10 +84,14 @@ public:
     bool gear(const std::string& item) const;                                    // se trempe ou se démonte
     bool step(const std::string& item, Tempering& out, std::string& error) const;     // au prix demandé ici à cette personne
     bool stage(const std::string& item, int tier, Tempering& out) const;         // n'importe quel palier de cette pièce, pour voir loin
+    int most(const std::string& item) const;                                     // trempes que cette pièce supporte
     const First* first(const std::string& feat) const;
     int slots() const { return slots_; }
     int lost_skill(const Process& p) const;                                      // niveau qu'il faut pour essayer
     int tries_kept() const { return kept_; }
+    int teach_days() const { return teach_; }                                    // jours avant qu'un maître enseigne un procédé retrouvé
+    int again() const { return again_; }                                         // ce que perd un geste fait deux fois de suite
+    int extra() const { return extra_; }                                         // pièces de plus par fournée pour qui connaît le procédé
 
     Outcome outcome(const Work& work) const;
     // Plus haut rang encore possible si chaque humeur à venir est la bonne. Un espoir, pas une promesse.
@@ -110,7 +114,7 @@ private:
     CraftBook book_;
     Bench bench_;
     bool ready_ = false;
-    int first_points_ = 0, slots_ = 0, min_skill_ = 0, extra_ = 0, kept_ = 0;
+    int first_points_ = 0, slots_ = 0, min_skill_ = 0, extra_ = 0, kept_ = 0, teach_ = 0, again_ = 0;
     std::map<std::string, std::string> texts_;
     std::map<std::string, Words> moods_, acts_, signs_, grades_;
     std::vector<Step> steps_;

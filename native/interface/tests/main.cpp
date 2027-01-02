@@ -26,6 +26,7 @@ void journal(const Case& c);
 void market(const Case& c);
 void mounts(const Case& c);
 void settings(const Case& c);
+void workbench(const Case& c);
 void pieces(const Catalog& catalog);
 
 namespace {
@@ -34,6 +35,7 @@ int failures = 0, checks = 0;
 
 struct Entry { const char* id; void (*run)(const Case&); };
 constexpr Entry kCases[] = {
+    {"Atelier", workbench},
     {"Banque", bank},
     {"Carte", atlas},
     {"Demeure", home},
