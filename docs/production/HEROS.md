@@ -2,14 +2,19 @@
 
 Cinq écoles d'armes, cinq silhouettes. Les identifiants, les armes et les couleurs viennent de `design/data/classes.json` et des dessins de l'Arène d'Oréa (`native/arena/arena.html`) : une capuche, une cape à la couleur de l'école, un cordon de nacre en travers du corps, un dessous bleu d'encre. Micka demande des personnages photoréalistes, créés de zéro et personnalisables (1er janvier 2027).
 
-État : direction artistique posée. Aucun des cinq n'est encore dans Unreal.
+État au 2 janvier 2027 :
+
+- **Implémenté, essayé à l'arrêt dans Blender seulement** : le visage du Bretteur (25 curseurs), sa peau, ses cheveux, son corps, et sa tenue de départ habillée couche par couche, sans point d'étoffe dans le corps au repos.
+- **En développement** : les matières définitives des vêtements, l'épée en main, l'étoffe en mouvement.
+- **Non commencé** : les quatre autres héros, les fichiers pour Unreal.
+- **Aucun des 57 réglages n'a encore son modèle dans le jeu** (`ready` vaut `false` partout dans `looks.json`), et aucun héros n'est dans Unreal.
 
 ## Ce que les cinq ont en commun
 
 1. **Le manteau dit le métier.** Chaque cape est coupée selon le geste de son école. On reconnaît un héros à trente mètres par sa découpe, même en gris.
-2. **Le cordon de nacre.** Une corde claire croise le torse et ceint la taille. Elle porte douze nœuds et la place vide d'un treizième. C'est le même objet chez les cinq, noué autrement.
-3. **Des assemblages lacés.** Ni rivets ni boucles en série : des lames d'ivoire de titan, du cuivre verdi, du laiton, cousus ou lacés. Les pièces ne sont jamais symétriques.
-4. **Des matières qui ont vécu.** Sel sur les ourlets, cuir poli par la main, laine feutrée aux frottements, reprises visibles.
+2. **Le cordon de nacre.** Une corde claire descend de l'épaule droite à la hanche gauche et laisse le cœur libre. Elle est nue au premier jour : un nœud s'y ajoute à chaque marée de 28 jours, treize au bout d'un an, et son bout libre s'allonge de 1,6 cm par nœud. C'est le même objet chez les cinq.
+3. **Des assemblages lacés.** Ni rivets ni boucles en série : du cuir bouilli, du cuivre verdi, du laiton, cousus ou lacés. Les pièces ne sont jamais symétriques. L'ivoire de titan n'apparaît pas au départ : il se gagne avec les neuf plaques de la progression, qui prennent la place des protections de cuir.
+4. **Des matières qui racontent le temps.** La tenue d'école est neuve au niveau 1 : couleur franche, ourlets nets, aucune reprise. L'usure, les reprises et la broderie montent ensuite par trois masques dans la matière (rien au niveau 1, à moitié au 10, entières au 18), sur la même coupe toute l'année.
 
 Teintes des écoles : épée `#d9563f`, hache `#c98a3c`, bâton `#3fa7a0`, cloche `#7f6bb5`, arc `#7ea04d`. Communes : encre `#142d31`, nacre `#f3e7d3`, laiton `#e9c766`, cuir `#5b3a24`, acier `#e8eeea`. Ce sont des teintes de dessin : sur une matière réelle elles sont assombries, salies et variées, jamais posées en aplat.
 
@@ -18,17 +23,17 @@ Teintes des écoles : épée `#d9563f`, hache `#c98a3c`, bâton `#3fa7a0`, cloch
 **Fonction.** Lire le coup, le détourner, répondre. Il se bat à l'épée et au manteau : le pan gauche, lourd et plissé, s'enroule sur l'avant-bras et sert de garde.
 
 **Trois traits propres à AELYRA**
-- Le demi-manteau plissé à gauche, ses plis tenus par de longs points de suture en fil de nacre. Chaque point cassé est une parade.
-- Des lames d'ivoire de titan, aux lignes de croissance visibles, lacées sur l'épaule et l'avant-bras gauches et sur les tibias.
+- Le demi-manteau dissymétrique, long à gauche et court à droite, dont les coutures claires au gros fil sont la signature de l'école dès le premier jour.
+- Des lames de cuir bouilli lacées à gauche seulement, le côté qui pare : épaule, avant-bras et tibia. Les plaques d'ivoire de titan les remplaceront une à une.
 - Les outils du couseur : un dé de laiton au pouce droit, une bobine de bois et un étui à aiguilles à la ceinture.
 
 **Silhouette.** Droite, équilibrée, ouverte à droite (le bras d'épée est libre), fermée et lourde à gauche.
 
-**Visage de départ.** Un homme d'une trentaine d'années, sec, peau olivâtre tannée, nez droit et fort, yeux noisette, barbe courte, cheveux châtain sombre noués bas. Une vieille cicatrice recousue sur la pommette gauche.
+**Visage de départ.** Un homme d'une trentaine d'années, sec, peau olivâtre tannée, nez droit et fort, yeux noisette, barbe courte, cheveux châtain sombre noués bas. Une vieille cicatrice recousue sur la pommette gauche. Ce n'est qu'un départ : chaque joueur change tout le visage.
 
-**Lame de Suture.** Une lame droite et large, brisée puis recousue : des points de fil de laiton tordu traversent la gorge de biais. Garde de laiton dissymétrique, un quillon recourbé comme un crochet. Poignée gainée de corde de nacre, pommeau rond et sombre.
+**Lame de Suture.** Une lame droite et large, brisée puis recousue : des points de fil de laiton tordu traversent la gorge de biais. Garde de laiton dissymétrique, un quillon recourbé comme un crochet. Poignée gainée de corde de nacre, pommeau rond et sombre. Le modèle vient du fil des objets (`iron_suture`).
 
-**Variantes explorées.** A, le demi-manteau dissymétrique, capuche tombée (retenue). B, la cape longue à panneau raide plié en paravent, plastron de lames (écartée : elle cache l'épée et ferme la silhouette ; son plastron servira au palier confirmé).
+**Variantes explorées.** A, le demi-manteau dissymétrique, capuche à pointe tombée (retenue). B, la cape longue à panneau plié en paravent, plastron de lames (écartée : elle cache l'épée et ferme la silhouette). Ses plis cousus à l'épaule et sa capuche relevée resteront des choix du joueur.
 
 ## 2. Brise-Strate (`axe`), ocre
 
@@ -101,7 +106,7 @@ Teintes des écoles : épée `#d9563f`, hache `#c98a3c`, bâton `#3fa7a0`, cloch
 ## Base commune
 
 - **Squelette.** Celui de Manny : mêmes 89 os, mêmes noms, même pose. Les os ajoutés (mâchoire, yeux, pans, cheveux) sont des enfants d'os existants.
-- **Un seul maillage de tête et un seul maillage de corps** pour tous, même ordre des sommets, mêmes coordonnées de texture. Visages, morphologies et expressions sont des cibles de morphing : elles se mélangent et servent aux cinq.
+- **Un seul maillage de tête, et deux corps** (`a` et `b`) qui partagent le même ordre des sommets et les mêmes coordonnées de texture. La jonction du cou est cachée par le col de chaque tenue. Visages, morphologies et expressions sont des cibles de morphing : elles se mélangent et servent aux cinq.
 - **Tenues en pièces** : tête, torse, bras, mains, jambes, pieds, cape, accessoires, arme. Chaque pièce reçoit les mêmes cibles de morphologie que le corps, calculées à la fabrication.
 - **Changer d'école garde la personne.** Visage, corps, peau, cheveux et marques sont rangés à part de la tenue.
 
@@ -123,7 +128,9 @@ La liste exacte des réglages (57 sur les 62 rangs permis), leurs bornes et leur
 
 ## Provenance et droits
 
-- Corps et tête : maillage de base et cibles MakeHuman / MPFB2, CC0 1.0. Tout le reste (sculpture, peau, yeux, cheveux, étoffes, armures, armes) est fabriqué par les scripts de ce dépôt.
+- **Corps** : maillage de base et cibles MakeHuman / MPFB2, CC0 1.0 (fiche `mpfb2_corps_humain`).
+- **Tête** : ICT Face Model Light, de l'USC Institute for Creative Technologies, sous licence MIT (fiche `ict_face_model_light`, commit `da5f95a6`). L'usage commercial est permis, à une condition : l'avis `docs/production/avis/ICT-FACEKIT-MIT.txt` doit figurer dans les crédits du jeu livré. Le modèle complet de l'ICT a une autre licence et n'est pas utilisé. Les données du modèle ne sont pas dans ce dépôt : `visage.py` les lit dans un clone local.
+- Tout le reste (sculpture du visage, peau, yeux, cheveux, étoffes, protections) est fabriqué par les scripts de ce dépôt.
 - Squelette d'Epic : il reste dans le dossier privé du projet, jamais ici.
 - Les images générées (Higgsfield) servent de recherche. Elles sont étiquetées « concept » et n'entrent dans aucun fichier du jeu.
 - Comparaison avec des œuvres existantes et revue humaine : à faire sur les planches, avant production finale. Une recherche de similitudes ne prouve jamais leur absence.

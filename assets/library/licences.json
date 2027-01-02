@@ -99,6 +99,7 @@
   "basis": "Fichiers LICENSE des dépôts, relevés par le catalogue d’Oréa.",
   "sites": [
    "github.com/alessandrobelli/InventoryPluginUE5",
+   "github.com/ICT-VGL/ICT-FaceKit",
    "github.com/zeux/meshoptimizer"
   ]
  },
