@@ -114,8 +114,8 @@
   },
   "answer": {
     "after_level": 5,
-    "hp_per_level": 0.012,
-    "power_per_level": 0.007
+    "hp_per_level": 0.015,
+    "power_per_level": 0.009
   },
   "caps": {
     "damage_reduction": 0.75,

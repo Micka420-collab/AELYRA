@@ -8,6 +8,7 @@
 #include <cstring>
 
 #include "../combat/combat.h"
+#include "../combat/talents.h"
 
 using namespace aelyra;
 
@@ -60,6 +61,19 @@ void ability(const Ability& a) {
     out += '}';
 }
 
+bool read_build(const char* json, int n, Build& b) {
+    Json j;
+    if (!JsonReader::parse(std::string(json, size_t(n)), j)) { text = "Demande illisible"; return false; }
+    b.class_id = j["class_id"].str();
+    b.voie = j["voie"].str();
+    b.level = int(j["level"].num());
+    for (auto& g : j["gear"].fields) b.gear[g.first] = g.second.str();
+    for (auto& r : j["ranks"].fields) b.ranks[r.first] = int(r.second.num());
+    for (auto& m : j["mutations"].fields) b.mutations[m.first] = m.second.str();
+    b.talents = j["talents"].str();
+    return true;
+}
+
 }  // namespace
 
 extern "C" {
@@ -73,18 +87,26 @@ int aw_load() { return ref.load(tables, text); }
 void aw_begin(uint32_t seed, double arena) { fight = std::make_unique<Combat>(ref, seed, arena); }
 
 int aw_player(const char* json, int n, double x, double y) {
-    Json j;
-    if (!fight || !JsonReader::parse(std::string(json, size_t(n)), j)) { text = "Demande illisible"; return 0; }
     Build b;
-    b.class_id = j["class_id"].str();
-    b.voie = j["voie"].str();
-    b.level = int(j["level"].num());
-    for (auto& g : j["gear"].fields) b.gear[g.first] = g.second.str();
-    for (auto& r : j["ranks"].fields) b.ranks[r.first] = int(r.second.num());
-    for (auto& m : j["mutations"].fields) b.mutations[m.first] = m.second.str();
-    b.talents = j["talents"].str();
     Stats s;
-    return ref.character(b, s, text) ? fight->add_player(s, x, y).uid : 0;
+    return fight && read_build(json, n, b) && ref.character(b, s, text) ? fight->add_player(s, x, y).uid : 0;
+}
+
+// La fiche d'un personnage, sans combat. Vide quand les règles refusent : aw_text dit alors pourquoi.
+const char* aw_sheet(const char* json, int n) {
+    Build b;
+    Stats s;
+    out.clear();
+    if (!read_build(json, n, b) || !ref.character(b, s, text)) return out.c_str();
+    const Woven none, &woven = s.talents ? *s.talents : none;
+    out = "{";
+    field("hp", s.hp); field("power", s.power); field("speed", s.speed); field("armor", s.armor); field("endurance", s.endurance_max);
+    field("crit", ref.rules.crit_chance + woven.stat(Stat::CritChance)); field("dodge", ref.rules.dodge_cost + woven.stat(Stat::DodgeCost));
+    field("talents", Trame::tidy(b.talents));
+    key("abilities"); out += '[';
+    for (auto& a : s.abilities) { sep('['); ability(a); }
+    out += "]}";
+    return out.c_str();
 }
 
 int aw_creature(const char* json, int n, double x, double y) {

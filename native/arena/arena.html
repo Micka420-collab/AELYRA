@@ -151,7 +151,9 @@ const PLACES=[
  ...DUNGEONS.filter(d=>d.id!=='dg_memory_gallery').map(d=>{const e=d.encounters.at(-1);return{name:'Boss : '+CRE[e.spawn[0].creature_id].name+' (niveau '+d.recommended_level+')',dungeon:{...d},group:1,names:[e.name],waves:[e.spawn.map(s=>[s.creature_id,s.count])]}})];
 // La Trame : un arbre conseillé suivi jusqu'au niveau choisi, écrit comme un client l'envoie au serveur.
 const SEWN=Object.fromEntries(D.talents.records.map(t=>[t.class_id,t])), STITCH=Object.fromEntries(D.talents.records.flatMap(t=>t.nodes.map(n=>[n.id,n])));
-const sewn=(cls,i,lv)=>{const t=SEWN[cls],p=t.patterns[i];if(!p)return'';const r={};for(const n of p.path.slice(0,lv-1))r[n]=(r[n]||0)+1;return t.nodes.map(n=>r[n.id]||0).join('')};
+// L'arbre apporté par trame.html, quand l'arène est ouverte depuis elle. Le moteur le vérifie à l'entrée, comme les autres.
+let OWN=null;
+const sewn=(cls,i,lv)=>{const t=SEWN[cls],p=t.patterns[i];if(i===-2&&OWN?.cls===cls)return OWN.level===lv?OWN.code:'';if(!p)return'';const r={};for(const n of p.path.slice(0,lv-1))r[n]=(r[n]||0)+1;return t.nodes.map(n=>r[n.id]||0).join('')};
 let S={cls:'blade',voie:'kwang',preset:0,place:0,mates:0,tree:0,ranks:{},mut:{}};
 try{const o=JSON.parse(localStorage.getItem('aelyra-arene')||'null');if(o&&CLS[o.cls]&&PLACES[o.place]&&D.presets[o.cls][o.preset]&&o.ranks&&o.mut&&D.classes.voies.some(v=>v.id===o.voie))S={...S,...o}}catch{}
 const save=()=>{try{localStorage.setItem('aelyra-arene',JSON.stringify(S))}catch{}};
@@ -164,7 +166,8 @@ function menu(){
   $('classes').innerHTML=Object.values(CLS).map(c=>`<button data-c="${c.id}" aria-pressed="${c.id===S.cls}"><canvas></canvas><b>${esc(c.name)}</b><span>${esc(c.description)}</span></button>`).join('');
   for(const b of $('classes').children){b.onclick=()=>{S.cls=b.dataset.c;usePreset();menu()};portrait(b.firstChild,b.dataset.c)}
   fill('preset',D.presets[S.cls].map((p,i)=>[i,'Niveau '+p.level+(p.rarity?', '+RAR[p.rarity]:', départ')]));
-  fill('tree',[...SEWN[S.cls].patterns.map((p,i)=>[i,p.name]),[-1,'Aucun point placé']]);
+  const own=OWN?.cls===S.cls&&OWN.level===preset().level;if(S.tree===-2&&!own)S.tree=0;
+  fill('tree',[...(own?[[-2,'Ton arbre, '+OWN.points+(OWN.points>1?' points':' point')]]:[]),...SEWN[S.cls].patterns.map((p,i)=>[i,p.name]),[-1,'Aucun point placé']]);
   $('voie').value=S.voie;$('preset').value=S.preset;$('tree').value=S.tree;$('place').value=S.place;$('mates').value=S.mates;
   const lv=preset().level,left=total()-spent();
   $('points').textContent=left+' point'+(left>1?'s':'')+' sur '+total()+' à dépenser';
@@ -325,6 +328,7 @@ const C=$('stage'),g=C.getContext('2d'),K=.72;
 const size=()=>{const r=Math.min(2,devicePixelRatio||1);view.w=innerWidth;view.h=innerHeight;C.width=view.w*r;C.height=view.h*r;view.r=r;view.s=Math.max(20,Math.min(view.w/(view.w<760?15:30),view.h/18))};
 size();addEventListener('resize',size);
 const P2=(x,y)=>[(x-view.x)*view.s+view.w/2,(y-view.y)*view.s*K+view.h*.46];
+// ---- figures : dessins repris tels quels par trame.html
 const blob=(c,pts,f)=>{c.fillStyle=f;c.beginPath();pts.forEach((p,i)=>i?p.length>2?c.quadraticCurveTo(...p):c.lineTo(...p):c.moveTo(...p));c.closePath();c.fill()};
 const disc=(c,x,y,r,f,ry=r)=>{c.fillStyle=f;c.beginPath();c.ellipse(x,y,r,ry,0,0,7);c.fill()};
 const pen=(c,pts,w,s)=>{c.strokeStyle=s;c.lineWidth=w;c.lineCap=c.lineJoin='round';c.beginPath();pts.forEach((p,i)=>i?p.length>2?c.quadraticCurveTo(...p):c.lineTo(...p):c.moveTo(...p));c.stroke()};
@@ -402,6 +406,7 @@ const BEAST={
  lock_warden(c,t){for(const s of[-1,1])pen(c,[[s*.35,-.5],[s*.4,0]],.32,'#7a5a2c');blob(c,[[-.85,-.35],[-.95,-1.9,0,-2],[.95,-1.9,.85,-.35]],'#b98a3e');blob(c,[[-.85,-.35],[-.95,-1.9,-.3,-1.97],[-.55,-1.1,-.45,-.35]],'#0003');const y=-1.15+Math.sin(t*2)*.08;disc(c,.05,-1.15,.55,'#12343a');c.save();c.beginPath();c.ellipse(.05,-1.15,.48,.48,0,0,7);c.clip();blob(c,[[-.6,y],[-.2,y-.12,.05,y],[.3,y+.12,.7,y],[.7,-.5],[-.6,-.5]],'#3b9aa3');c.restore();c.strokeStyle='#7a5a2c';c.lineWidth=.08;c.beginPath();c.arc(.05,-1.15,.55,0,7);c.stroke();for(let i=0;i<8;i++)disc(c,.05+Math.cos(i*.785)*.66,-1.15+Math.sin(i*.785)*.66,.05,'#ffe0a0');disc(c,.05,-2.25,.34,'#8f6a30');blob(c,[[-.42,-2.38],[-.3,-2.75,.05,-2.75],[.4,-2.75,.52,-2.38]],'#23324a');pen(c,[[-.1,-2.24],[.3,-2.2]],.09,'#bfe9ff');pen(c,[[.85,-1.45],[1.35,-1.6+Math.sin(t*3)*.1]],.2,'#b98a3e');blob(c,[[1.2,-1.6],[1.55,-1.6],[1.5,-1.95],[1.25,-1.95]],'#c0392b')},
  drowned_choir(c,t){for(let i=0;i<12;i++){const a=i*.5236+t*.12;blob(c,[[Math.cos(a)*.55,-2+Math.sin(a)*.55],[Math.cos(a-.2)*1.3,-2+Math.sin(a-.2)*1.3],[Math.cos(a+.2)*1.3,-2+Math.sin(a+.2)*1.3]],['#3f7f8fcc','#c98a7dcc','#e9c766cc'][i%3])}for(const[x,h,k]of[[-.85,1.35,'#1f5a63'],[.85,1.35,'#1f5a63'],[-.42,1.65,'#2f6f73'],[.45,1.65,'#2f6f73'],[0,2,'#3b858a']]){const o=.05+Math.abs(Math.sin(t*3+x*3))*.07;blob(c,[[x-.42,.02],[x-.35,-h*.8,x-.12,-h],[x+.12,-h],[x+.35,-h*.8,x+.42,.02],[x,-.12]],k);blob(c,[[x-.42,.02],[x-.35,-h*.8,x-.12,-h],[x,-h],[x-.2,-h*.5,x-.15,-.05]],'#0003');disc(c,x,-h-.16,.24,'#dfe8ee');disc(c,x+.05,-h-.09,.07,'#12343a',o);for(const s of[-.06,.14])pen(c,[[x+s-.03,-h-.22],[x+s+.04,-h-.22]],.03,'#12343a')}for(let i=0;i<5;i++){const k=(t*.3+i*.2)%1;disc(c,-.8+i*.4,-.2-k*2.6,.05,'#bfe9ff88')}},
  wrath_mask(c,t){const y=Math.sin(t*4)*.09;c.translate(0,y-.35);blob(c,[[-.45,-1],[0,-1.4,.5,-1],[.5,-.35,.05,.05],[-.45,-.35,-.45,-1]],'#c0392b');blob(c,[[-.45,-1],[-.2,-1.25],[-.2,-.3],[.05,.05],[-.45,-.35,-.45,-1]],'#0003');pen(c,[[-.25,-.95],[-.02,-.75]],.1,'#2c1418');pen(c,[[.4,-.95],[.16,-.75]],.1,'#2c1418');blob(c,[[-.2,-.3],[.08,-.5],[.35,-.3],[.08,-.18]],'#f3e7d3');for(const s of[-1,1])blob(c,[[.03+s*.25,-1.15],[.03+s*.55,-1.65],[.03+s*.45,-1.05]],'#e9c766')}};
+// ---- fin des figures
 function drawUnit(u,x,y,t){
   const s=view.s*1.12,[px,py]=P2(x,y);disc(g,px,py,u.r*view.s*1.25,'#0005',u.r*view.s*.7);
   if(u.uid===target){g.strokeStyle='#ffd9a0';g.lineWidth=2.5;g.setLineDash([7,5]);g.beginPath();g.ellipse(px,py,(u.r+.35)*view.s,(u.r+.35)*view.s*K,0,0,7);g.stroke();g.setLineDash([])}
@@ -492,6 +497,13 @@ const J=$('stick');let jid=null;const jm=e=>{if(e.pointerId!==jid)return;const r
 J.onpointerdown=e=>{jid=e.pointerId;J.setPointerCapture(jid);jm(e)};J.onpointermove=jm;J.onpointerup=J.onpointercancel=e=>{if(e.pointerId===jid){jid=null;stick=[0,0];J.firstElementChild.style.transform=''}};
 $('go').onclick=()=>{$('err').textContent='';wave(0)};
 if(!Object.keys(S.ranks).length)usePreset();menu();requestAnimationFrame(frame);
+// trame.html ouvre l'arène dans un cadre et lui donne une classe, un niveau et un arbre.
+addEventListener('message',e=>{const m=e.data?.trame;if(parent===self||e.source!==parent||!m||!CLS[m.cls]||!/^[0-3]{0,40}$/.test(m.code))return;
+  const i=D.presets[m.cls].findIndex(p=>p.level===m.level);if(i<0)return;
+  OWN={cls:m.cls,level:m.level,code:m.code,points:+m.points||0};S.cls=m.cls;S.preset=i;S.tree=-2;
+  // Un lieu à la mesure du héros : le donjon le plus dur qu'il puisse viser, avec deux compagnons ; le quai tant qu'il débute.
+  const fit=PLACES.reduce((b,p,k)=>p.names?.length>1&&p.dungeon.recommended_level<=m.level&&(b<0||p.dungeon.recommended_level>PLACES[b].dungeon.recommended_level)?k:b,-1);
+  S.place=fit<0?0:fit;S.mates=fit<0?0:2;usePreset();menu()});
 boot().then(()=>{$('go').disabled=false;$('go').textContent='Entrer dans l’arène'},e=>{$('go').hidden=true;$('err').textContent='Ce navigateur a refusé le moteur WebAssembly : '+e.message});
 window.arena={state:()=>cur,fight:()=>G,press}; // lecture pour les essais automatiques
 }
