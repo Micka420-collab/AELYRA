@@ -297,6 +297,90 @@ class Dungeon(unittest.TestCase):
         self.assertEqual([m for name, m in d.seen if name in ("run", "over")], [{"run": self.run_}], "la fin est redite")
 
 
+class Drinks(unittest.TestCase):
+    """Repas, fioles et sablier : la zone demande ce qu'une personne porte, et rapporte ce qui a été bu."""
+    FLASK, REMEDY = "sap_balm", "ash_antidote"
+
+    def setUp(self):
+        self.d = d = Desk()
+        d.join(A, B, level=40, zone="memory_gallery")
+        for who in (A, B):
+            d.tell("party", who=who, party=7)
+            d.w.grant(who, 0, [(self.FLASK, 1), (self.REMEDY, 1)])
+        d.good(d.act(A, "belt.pick", "flask", self.FLASK))
+        d.good(d.act(A, "belt.pick", "remedy", self.REMEDY))
+
+    def bag(self, who=A):
+        return [self.d.w.count(who, i) for i in (self.FLASK, self.REMEDY)]
+
+    def delve(self):
+        d = self.d
+        d.agree("dg_memory_gallery", B)
+        rid = d.good(d.fact(A, "do", "dungeon.enter", ["dg_memory_gallery", False]))
+        return rid, d.good(d.fact(A, "fight", rid))
+
+    def test_en_donjon_ce_qui_est_bu_disparait_et_le_reste_revient(self):
+        d = self.d
+        rid, fight = self.delve()
+        self.assertEqual((fight["belts"], self.bag()), ({A: {"flask": self.FLASK, "remedy": self.REMEDY}}, [0, 0]))
+        late = [rid, fight["fight"], True, 30.0, [A, B]]
+        self.assertEqual(d.fact(A, "settle", *late)[2], "Il manque ce qui a été bu")
+        for lie in ({B: [self.FLASK]}, {A: ["titan_tear"]}, {"c:x": []}, {A: self.FLASK}, [A]):
+            self.assertFalse(d.fact(A, "settle", *late, lie)[0], lie)
+        d.good(d.fact(A, "settle", *late, {A: [self.FLASK]}))
+        self.assertEqual((self.bag(), self.bag(B), d.w.audit()), ([0, 1], [1, 1], []))
+
+    def test_le_serveur_tombe_en_plein_combat_rien_n_est_perdu(self):
+        d = self.d
+        rid, first = self.delve()
+        for _ in range(3):                         # le combat recommence ailleurs : les mêmes fioles, pas des fioles de plus
+            again = d.good(d.fact(B, "fight", rid))
+            self.assertEqual((again["belts"], self.bag()), (first["belts"], [0, 0]))
+        d.good(d.fact(A, "settle", rid, again["fight"], False, 9.0, [A, B], {}))
+        self.assertEqual((self.bag(), d.w.audit()), ([1, 1], []))
+
+    def test_repas_et_garde_en_facteurs(self):
+        d = self.d
+        d.join(A, level=40, zone="orea_quay")
+        meal = next(m for m in RULES.meals.values() if m.get("effects") and not m.get("shared"))
+        d.w.grant(A, 0, [(meal["id"], 1), ("ward_fire", 1)])
+        self.assertEqual(d.good(d.fact(A, "belt")), {"flask": self.FLASK, "remedy": self.REMEDY, "effects": {}})
+        d.good(d.fact(A, "do", "meal.eat", [meal["id"]]))
+        d.good(d.fact(A, "do", "belt.use", ["ward_fire"]))
+        got = d.good(d.fact(A, "belt"))["effects"]
+        stats = {**{k: 200.0 for k in meal["effects"]}, "affinity_taken": {"fire": .5, "frost": 1.1}}
+        want = d.game.prepare(A, stats)
+        self.assertEqual({k: stats[k] * got[k] for k in meal["effects"]}, {k: want[k] for k in meal["effects"]})
+        self.assertEqual({a: v * got["affinity_taken"].get(a, 1) for a, v in stats["affinity_taken"].items()}, want["affinity_taken"])
+        d.join(A, level=40, zone="memory_gallery")
+        rid, fight = self.delve()
+        self.assertEqual((set(fight["effects"]), fight["effects"][A], fight["effects"][B]), ({A, B}, got, {}))
+
+    def test_hors_donjon(self):
+        d = self.d
+        d.good(d.fact(A, "drank", self.FLASK))
+        self.assertEqual((self.bag(), d.good(d.fact(A, "belt"))["flask"]), ([0, 1], None))
+        self.assertFalse(d.fact(A, "drank", self.FLASK)[0], "elle n'en a plus")
+        d.good(d.fact(A, "zone", "suture_border", True))
+        self.assertEqual(d.good(d.fact(A, "belt"))["remedy"], None, "entre joueurs, la ceinture reste fermée")
+
+    def test_sablier(self):
+        """Dix secondes sans bouger ni se battre, puis le serveur pose la personne au dernier refuge traversé."""
+        d = self.d
+        d.w.grant(A, 0, [("way_back", 2)])
+        for zone in ("orea_quay", "memory_gallery"):
+            d.good(d.fact(A, "zone", zone, True))
+        for spoil in (lambda: d.good(d.fact(A, "stirred")), lambda: d.good(d.fact(A, "struck", False)), None):
+            d.good(d.fact(A, "do", "belt.use", ["way_back"]))
+            self.assertFalse(d.fact(A, "do", "belt.arrive", [])[0], "trop tôt")
+            spoil and spoil()
+            d.wait(seconds=11)
+            answer = d.fact(A, "do", "belt.arrive", [])
+            self.assertEqual(answer[:2], (True, "orea_quay") if spoil is None else (False, None))
+            d.wait(seconds=11)
+        self.assertEqual(d.w.count(A, "way_back"), 1)
+
+
 class City(unittest.TestCase):
     def test_vote_de_la_ville(self):
         d = Desk()
@@ -548,7 +632,8 @@ class Guard(unittest.TestCase):
         d.join(*people, level=40)
         words = [*people, "", "ore_fragment", "ash_maw", "plate_breaker", "0:z1:a:1", "x" * 80, *list(RULES.zones)[:6], *list(d.b.town.quests)[:6], *d.b.town.choices]
         values = {"s": lambda: rng.choice(words), "w": lambda: rng.choice(people), "i": lambda: rng.choice([0, 1, 3, -2, 10 ** 9]), "b": lambda: rng.random() < .5,
-                  "f": lambda: rng.choice([0.0, 0.5, 3, 1e5]), "p": lambda: rng.sample(people, rng.randrange(5)), "t": lambda: rng.sample(words, 2), "v": lambda: [rng.choice(words)] * rng.randrange(3)}
+                  "f": lambda: rng.choice([0.0, 0.5, 3, 1e5]), "p": lambda: rng.sample(people, rng.randrange(5)), "t": lambda: rng.sample(words, 2), "v": lambda: [rng.choice(words)] * rng.randrange(3),
+                  "m": lambda: {rng.choice([*people, "c:a b", "x"]): rng.choice([[], rng.sample(words, 2)])}}
         for n in range(5000):
             kind = rng.choice(list(FACTS))
             args = [values[c]() if rng.random() < .95 else rng.choice([None, [], {}, -1.5, "x"]) for c in FACTS[kind][0].replace("/", "")]

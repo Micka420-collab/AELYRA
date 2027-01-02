@@ -31,7 +31,8 @@ REFUSALS = 64                                      # derniers refus gardés par 
 PERSON = re.compile(r"c:[A-Za-z0-9_-]{1,22}")      # comme `keys::good_who` du Royaume
 LETTERS = {**CHECKS, "f": lambda v: type(v) in (int, float) and math.isfinite(v) and 0 <= v < 1e6,
            "w": lambda v: type(v) is str and PERSON.fullmatch(v) is not None, "p": lambda v: type(v) is list and len(v) <= 100 and all(LETTERS["w"](x) for x in v),
-           "t": lambda v: type(v) is list and len(v) <= 40 and all(CHECKS["s"](x) for x in v), "v": lambda v: type(v) is list and len(v) <= 8}
+           "t": lambda v: type(v) is list and len(v) <= 40 and all(CHECKS["s"](x) for x in v), "v": lambda v: type(v) is list and len(v) <= 8,
+           "m": lambda v: type(v) is dict and len(v) <= 100 and all(LETTERS["w"](p) and LETTERS["t"](items) for p, items in v.items())}
 FACTS = {}                                         # genre -> (lettres, méthode, clé d'une vie ou None)
 
 
@@ -431,6 +432,30 @@ class Books:
         finally:
             self.near = None
 
+    # -- repas, fioles et sablier, hors donjon ------------------------------------------------------
+    def _effects(self, who):
+        """Ce que le repas et la garde changent, en facteurs : les règles les calculent, la zone les multiplie à ses statistiques."""
+        return self.game.prepare(who, dict.fromkeys(self.game.kitchen.effects(who), 1.0))
+
+    @fact("")
+    def on_belt(self, who):
+        """À demander quand un combat commence : ce que cette personne porte vraiment ici, et ses effets du moment."""
+        return {**self.game.belt.carried(who), "effects": self._effects(who)}
+
+    @fact("s")
+    def on_drank(self, who, item_id):
+        self.game.belt.drank(who, item_id)
+
+    @fact("")
+    def on_stirred(self, who):
+        """A bougé pendant que son sablier coulait : le retour s'annule."""
+        self.game.belt.stirred(who)
+
+    @fact("i")
+    def on_offer(self, who, chapter):
+        """Soignerude donne sa dose de la semaine. `chapter` : dernier chapitre fini, selon le dossier."""
+        self.game.belt.offer(who, chapter)
+
     # -- donjons --------------------------------------------------------------------------------
     def _run(self, who, rid):
         need(self.x.inside.get(who) == rid and rid in self.x.runs, "Cette personne n’est pas de cette expédition")
@@ -438,23 +463,28 @@ class Books:
 
     @fact("s")
     def on_fight(self, who, rid):
-        """Le combat suivant : ce que la zone doit créer. Si le précédent est resté sans issue, son serveur est mort : il n'a pas eu lieu."""
+        """Le combat suivant : ce que la zone doit créer. Si le précédent est resté sans issue, son serveur est mort : il n'a pas eu
+        lieu, et rien de ce qu'on y portait n'a été bu. `effects` : ce que le repas et la garde changent à chacun."""
         run = self._run(who, rid)
         if run.fight is not None:
             self.w.touch(run)
-            run.fight = None
-        return self.x.begin(rid, True)
+            for p, items in sorted(run.belts.items()):
+                self.x.belt.unpack(self.x.holder(run), p, items, ())
+            run.fight, run.belts = None, {}
+        found = self.x.begin(rid, True)
+        return {**found, "effects": {p: self._effects(p) for p in found["players"]}}
 
-    @fact("ssbfp")
-    def on_settle(self, who, rid, fight_id, won, seconds, present):
-        """L'issue d'un combat. `present` : les corps qui s'y trouvaient. Être ailleurs ne paie pas, mais on peut revenir."""
+    @fact("ssbfp/m")
+    def on_settle(self, who, rid, fight_id, won, seconds, present, drunk=None):
+        """L'issue d'un combat. `present` : les corps qui s'y trouvaient. Être ailleurs ne paie pas, mais on peut revenir. `drunk` :
+        ce que chacun a bu de sa ceinture, {personnage: [objets]}, à dire dès que quelqu'un en portait une, même si rien n'a été bu."""
         run = self._run(who, rid)
         here = run.present & frozenset(present)
         need(who in here, "Relevé invalide")
         away, boss = run.present - here, [r["creature_id"] for r in run.rooms[run.index]["spawn"]]
         self.w.touch(run)
         run.present = here
-        found = self.x.settle(rid, fight_id, won, seconds)
+        found = self.x.settle(rid, fight_id, won, seconds, drunk)
         if run.over is None:
             run.present = here | away
         for p in away if run.over else ():

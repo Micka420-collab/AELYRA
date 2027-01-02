@@ -275,7 +275,10 @@ class Crash(Whole):
         self.assertNotIn(old, (self.host(p), self.host(q)))
         self.assertEqual([self.sheet(x)[0] for x in (p, q)], sheets)
         now = p.ask("me")[1]
-        self.assertEqual((now["gold"], now["items"]), (had["gold"], had["items"]), "le butin est au grand livre, pas sur le serveur mort")
+        # Une bête de plus a pu tomber entre la page lue et la mort du serveur : rien ne manque, et rien n'a doublé.
+        more = now["gold"] - had["gold"], sum(now["items"].values()) - sum(had["items"].values())
+        self.assertTrue(all(now["items"].get(i, 0) >= n for i, n in had["items"].items()), "le butin est au grand livre, pas sur le serveur mort")
+        self.assertTrue(0 <= min(more) and max(more) <= 3, f"{had} puis {now}")
         r.start(old)
         r.until(lambda: len(r.rows(old, "relié")) == 2)
         self.assertIsNone(p.travel("jetty"))

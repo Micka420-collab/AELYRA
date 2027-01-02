@@ -67,6 +67,17 @@ impl Outbox {
         self.state().closing = true;
         self.bell.notify_one();
     }
+    /// Le dernier mot, puis fermer. Le fil du Royaume écrit ici aussi : rien ne doit se glisser après.
+    pub fn last(&self, bytes: Bytes) {
+        let mut s = self.state();
+        if !s.closing {
+            s.closing = true;
+            s.bytes += bytes.len();
+            s.queue.push_back(bytes);
+        }
+        drop(s);
+        self.bell.notify_one();
+    }
     pub fn waiting(&self) -> usize {
         self.state().bytes
     }
@@ -118,6 +129,12 @@ mod tests {
         o.push(Bytes::from_static(b"adieu"), false);
         o.close();
         assert_eq!(o.push(Bytes::from_static(b"trop tard"), false), Push::Closed);
+        assert!(o.take(&mut got).await && !o.take(&mut got).await && got == [Bytes::from_static(b"adieu")]);
+        // Même ordre quand le dernier mot et la fermeture vont ensemble, et un seul dernier mot.
+        let (o, mut got) = (Outbox::new(100, 200), vec![]);
+        o.last(Bytes::from_static(b"adieu"));
+        assert_eq!(o.push(Bytes::from_static(b"trop tard"), false), Push::Closed);
+        o.last(Bytes::from_static(b"encore"));
         assert!(o.take(&mut got).await && !o.take(&mut got).await && got == [Bytes::from_static(b"adieu")]);
     }
 }

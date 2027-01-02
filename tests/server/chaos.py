@@ -24,7 +24,7 @@ SLOTS = {                                          # commande -> de quoi remplir
     "truce.damage": "scope flag", "meal.eat": "meal", "market.sell_item": "item few gold", "market.sell_animal": "animal gold", "market.cancel": "listing", "market.buy": "listing price courier",
     "market.buyback": "item few", "market.shop": "item few", "craft.make": "recipe few", "dungeon.ready": "dungeon", "dungeon.enter": "dungeon flag", "dungeon.leave": "", "tide.reach": "nest", "tide.gather": "", "tide.row": "",
     "tide.haul": "", "works.give": "work gold", "gear.repair": "", "feast.fit": "part_boat", "feast.light": "few", "trail.claim": "unique", "voice.set": "flag flag", "voice.mute": "person flag",
-    "voice.block": "person flag", "voice.talk": "mode", "voice.hush": "", "voice.report": "person",
+    "voice.block": "person flag", "voice.talk": "mode", "voice.hush": "", "voice.report": "person", "belt.pick": "belt_slot belt_item", "belt.use": "belt_use", "belt.arrive": "",
 }
 assert set(COMMANDS) <= set(SLOTS), set(COMMANDS) - set(SLOTS)
 
@@ -66,11 +66,12 @@ class Chaos:
             "coffer": lambda: mine(g.bank.coffers), "right": lambda: r.choice([None, "look", "put", "take"]), "scope": lambda: r.choice(["party", "guild"]), "meal": lambda: r.choice(list(RULES.meals)),
             "listing": lambda: mine(g.market.open), "courier": lambda: 200, "recipe": lambda: r.choice(list(RULES.recipes)), "dungeon": lambda: r.choice(list(self.d.b.x.ref.dungeons)),
             "nest": lambda: r.choice(last(g.tides.nests)), "work": lambda: (g.works.current() or {"id": "rien"})["id"], "part_boat": lambda: r.choice(g.feast.steps), "unique": lambda: r.choice(list(RULES.uniques)),
-            "mode": lambda: r.choice(list(g.voice.modes)),
+            "mode": lambda: r.choice(list(g.voice.modes)), "belt_slot": lambda: r.choice(["flask", "remedy"]), "belt_item": lambda: r.choice([None, *g.belt.rows]),
+            "belt_use": lambda: r.choice([*g.belt.r["wards"]["items"], *g.belt.r["travel"], *["way_back"] * 6]),
         }
         words = [*self.people, "ore_fragment", "ash_maw", "plate_breaker", "0:z1:a:1", *list(self.d.b.town.quests)[:20], *self.d.b.town.choices, *RULES.events, *RULES.uniques, *[m["id"] for m in RULES.raw["missions"]["records"][:9]]]
         self.values = {"s": lambda: r.choice([*words, *RULES.zones]), "w": lambda: r.choice(self.people), "i": lambda: r.choice([0, 1, 3, 40]), "b": lambda: r.random() < .5, "f": lambda: r.choice([0.0, .5, 3]),
-                       "p": lambda: r.sample(self.people, r.randrange(1, 5)), "t": lambda: r.sample(words, 1), "v": lambda: []}
+                       "p": lambda: r.sample(self.people, r.randrange(1, 5)), "t": lambda: r.sample(words, 1), "v": lambda: [], "m": lambda: {r.choice(self.people): r.sample(words, 1)}}
 
     def request(self):
         g, r = self.d.game, self.rng
@@ -116,6 +117,14 @@ class Chaos:
                 self.d.fact(self.who, "zone", RULES.rarities["tide"]["zone_id"], True)
                 if command in ("tide.gather", "tide.haul"):
                     self.d.wait(seconds=700)
+            elif command == "belt.arrive" and r.random() < .8:      # une ville, la route, puis le sablier
+                for zone in ("orea_quay", "seed_fold"):
+                    self.d.fact(self.who, "zone", zone, True)
+                self.d.wait(seconds=11)
+                self.d.fact(self.who, "do", "belt.use", ["way_back"])
+                if r.random() < .3:
+                    self.d.fact(self.who, "stirred")
+                self.d.wait(seconds=11)
             args = [command, inner, r.sample(self.people, 2)]
         elif kind == "zone":
             args = [r.choice(list(RULES.zones)), True]
@@ -140,7 +149,12 @@ class Chaos:
             args = ["rencontre%d" % r.randrange(10 ** 6), "plate_breaker", [self.who, *r.sample([p for p in self.people if p != self.who], 2)], 80.0]
         elif kind in ("fight", "settle") and self.who in g.expeditions.inside:
             run = g.expeditions.runs[g.expeditions.inside[self.who]]
-            args = [run.id] if kind == "fight" else [run.id, run.fight or "f1", r.random() < .7, 30.0, sorted(run.present)]
+            drunk = {p: [i for i in items.values() if r.random() < .5] for p, items in run.belts.items()}
+            args = [run.id] if kind == "fight" else [run.id, run.fight or "f1", r.random() < .7, 30.0, sorted(run.present), drunk]
+        elif kind == "drank":
+            args = [r.choice([i for i in g.belt.carried(self.who).values() if i] or list(g.belt.rows))]
+        elif kind == "offer":
+            args = [r.choice([2, 6, 40])]
         elif kind == "sheet":
             args = [r.choice(list(self.d.b.x.ref.classes)), r.choice([12, 40, 60])]
         return kind, args
