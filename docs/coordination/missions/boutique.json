@@ -1,0 +1,21 @@
+{
+  "mission": "La boutique d'apparences",
+  "priorite": 5,
+  "responsable": "Créer la boutique de skins payants",
+  "etat": "En développement",
+  "visible": false,
+  "limites": [
+    "Rien n'est branché au jeu, ni à un vrai paiement."
+  ],
+  "branche": "claude/project-thread-3x9qk8",
+  "annonce": [
+    "Gamme, règles et modèle du serveur. L'or des reventes n'achète que de l'apparence et du décor, comme Micka l'a choisi le 2 janvier 2027. La boutique reste fermée."
+  ],
+  "suite": [
+    "Faire relire la PR 33, une fois réunie avec main."
+  ],
+  "dossiers": [
+    "tools/shop",
+    "tests/shop"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "mission": "Les compétences : la Trame",
+  "priorite": 3,
+  "responsable": "Créer le système de compétences",
+  "etat": "En développement",
+  "visible": false,
+  "branche": "claude/project-thread-qz1jjy",
+  "annonce": [
+    "La Trame : 165 compétences et 30 arbres conseillés, branchée dans l'arène, l'inventaire, le serveur de zone et le plugin."
+  ],
+  "suite": [
+    "Ouvrir la pull request une fois la PR 42 dans main, puis la faire relire."
+  ],
+  "dossiers": [
+    "design/data/talents.json"
+  ]
+}
