@@ -7,8 +7,9 @@ retrouve ces états, à la tolérance indiquée près.
     python -m tools.combat.traces           # vérifie
     python -m tools.combat.traces --write   # régénère après un changement voulu
     python -m tools.combat.traces --draw 60 --seed 1 --out essai.json
+    python -m tools.combat.traces --seek    # après un réglage, cherche des graines où chaque point de la Trame s'éveille encore
 
-La dernière forme tire des combats au hasard, avec des demandes dans le désordre
+La troisième forme tire des combats au hasard, avec des demandes dans le désordre
 et des nombres extrêmes. Le portage doit les rejouer comme les traces écrites :
 un écart entre les deux langages se voit donc même là où aucune trace ne passe.
 
@@ -17,6 +18,7 @@ portage doit accepter les mêmes, refuser les autres avec les mêmes mots, et en
 tirer la même fiche.
 """
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import json
 from pathlib import Path
 from random import Random
@@ -24,6 +26,8 @@ from random import Random
 from .bots import Bot, build
 from .engine import Combat
 from .reference import Reference, RuleError, apply_mods
+from .simulate import ref as shared
+from .talents import FIGHT
 
 FILE = Path(__file__).resolve().parents[2] / "tests" / "combat" / "traces.json"
 CASES = [
@@ -74,11 +78,11 @@ CASES += [
          party=[(c, 24, "common") for c in FIVE], spawn=[("hard_fog", 4)]),
     dict(id="sewn_brawl", seed=910, arena=14, seconds=25, skill=.2, versus="all", sewn=(0, 1, 2, 0, 1),
          party=[(c, 24, "epic") for c in FIVE], spawn=[("plate_breaker", 1), ("scab_crawler", 1), ("wrath_mask", 2)]),
-    dict(id="sewn_scribes", seed=1188, arena=14, seconds=25, skill=.2, versus="all", sewn=(1, 2, 0, 1, 2),
+    dict(id="sewn_scribes", seed=2, arena=14, seconds=25, skill=.2, versus="all", sewn=(1, 2, 0, 1, 2),
          party=[(c, 24, "common") for c in FIVE], spawn=[("plate_breaker", 1), ("pod_spitter", 1), ("erased_scribe", 4)]),
     dict(id="sewn_door", seed=989, arena=17, seconds=35, skill=.6, sewn=(1, 1, 1),
          party=[(c, 24, "common") for c in ("staff", "necromancer", "axe")], spawn=[("first_knock", 1), ("hard_fog", 1), ("stray_mask", 2)]),
-    dict(id="sewn_echo", seed=524, arena=14, seconds=25, skill=.6, sewn=(2, 2, 2),
+    dict(id="sewn_echo", seed=15, arena=14, seconds=25, skill=.6, sewn=(2, 2, 2),
          party=[(c, 24, "rare") for c in ("axe", "bow", "necromancer")], spawn=[("beacon_echo", 1), ("ash_maw", 3), ("borrowed_voice", 2)]),
 ]
 OPS = ("move", "cast", "dodge", "potion")
@@ -91,9 +95,9 @@ def crew(ref, case):
     return [{**row, "talents": DEEP[i]} for row, i in zip(rows, case["sewn"])] if "sewn" in case else rows
 
 
-def setup(ref, case):
+def setup(ref, case, engine=Combat):
     builds = crew(ref, case)
-    fight = Combat(ref, case["seed"], arena=case["arena"])
+    fight = engine(ref, case["seed"], arena=case["arena"])
     if case.get("versus") == "all":
         fight.versus = lambda a, b: True
     belts = case.get("belts") or [{}] * len(builds)
@@ -235,8 +239,8 @@ def record(ref, case, mind=None):
     return {**case, "party": [list(p) for p in case["party"]], "builds": crew(ref, case), "spawn": [list(s) for s in case["spawn"]], "intents": log, "states": states}
 
 
-def replay(ref, trace):
-    fight, _ = setup(ref, trace)
+def replay(ref, trace, fight=None):
+    fight = fight or setup(ref, trace)[0]
     states, i, log = [], 0, trace["intents"]
     for _ in range(trace["seconds"] * 20):
         while i < len(log) and log[i][0] == fight.tick:
@@ -246,6 +250,66 @@ def replay(ref, trace):
         if fight.tick % 20 == 0:
             states.append([list(row) if type(row) is tuple else row for row in fight.digest()])
     return states
+
+
+class Watched(Combat):
+    """Un combat qui retient ce que les arbres y montrent : points éveillés, conditions vraies ou fausses, gains lus."""
+
+    def __init__(self, *args, **more):
+        self.shown = set()
+        super().__init__(*args, **more)
+
+    def emit(self, kind, **data):
+        if kind == "stitch":
+            self.shown.add(("point", data["node"]))
+        return super().emit(kind, **data)
+
+    def _holds(self, unit, other, row):
+        out = super()._holds(unit, other, row)
+        self.shown.add(("condition", row["when"], row["status"], out))
+        return out
+
+    def _stat(self, unit, name):
+        out = super()._stat(unit, name)
+        if out:
+            self.shown.add(("gain", name))
+        return out
+
+
+def owed(ref):
+    """Ce que les combats `sewn` doivent montrer ensemble : sans cela, le C++ pourrait se tromper sans que personne ne le voie."""
+    nodes = [n for tree in ref.trame.trees.values() for n in tree["nodes"]]
+    effects = [e for n in nodes for e in n["effects"]]
+    return ({("point", n["id"]) for n in nodes if any(e["type"] == "on" for e in n["effects"])}
+            | {("condition", e["when"], e.get("status"), held) for e in effects if e.get("when") for held in (True, False)}
+            | {("gain", e["stat"]) for e in effects if e["type"] == "stat" and e["stat"] in FIGHT})
+
+
+def shown(ref, trace):
+    fight = setup(ref, trace, Watched)[0]
+    replay(ref, trace, fight)
+    return fight.shown
+
+
+def _try(case):
+    return case["id"], case["seed"], shown(shared(), record(shared(), case))
+
+
+def seek(ref, tries):
+    """Le moins de graines changées pour que les combats `sewn` montrent de nouveau tout ce qu'ils doivent."""
+    cases, need = [c for c in CASES if "sewn" in c], owed(ref)
+    with ProcessPoolExecutor() as pool:
+        rows = list(pool.map(_try, [{**c, "seed": s} for c in cases for s in (c["seed"], *range(1, tries + 1))], chunksize=4))
+    now = {c["id"]: next(r for r in rows if r[:2] == (c["id"], c["seed"])) for c in cases}
+
+    def seen(chosen):
+        return len(need & set().union(*(got for *_, got in chosen.values())))
+    while seen(now) < len(need):
+        best = max(rows, key=lambda r: seen({**now, r[0]: r}))
+        if seen({**now, best[0]: best}) == seen(now):
+            break
+        now[best[0]] = best
+    return {c["id"]: now[c["id"]][1] for c in cases if now[c["id"]][1] != c["seed"]}, need - set().union(*(got for *_, got in now.values()))
 
 
 def same(a, b, tolerance=.002):
@@ -266,8 +330,15 @@ def main():
     p.add_argument("--draw", type=int, default=0, help="nombre de combats au hasard à écrire dans --out")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--out")
+    p.add_argument("--seek", type=int, nargs="?", const=100, help="graines à essayer par combat")
     a = p.parse_args()
     ref = Reference.load()
+    if a.seek:
+        seeds, silent = seek(ref, a.seek)
+        print("À recopier dans CASES, puis --write :", seeds or "rien, chaque point s'éveille déjà")
+        if silent:
+            raise SystemExit("Encore muets, avec %d graines par combat : %s" % (a.seek, sorted(map(str, silent))))
+        return
     if a.draw:
         rows, codes = drawn(ref, a.draw, a.seed), patterns(ref, 10 * a.draw, a.seed)
         write(Path(a.out), rows, codes)

@@ -1,9 +1,9 @@
 """Banc d'équilibrage : duels entre classes et donjons selon la taille du groupe.
 
-    python -m tools.combat.balance duels --runs 40
+    python -m tools.combat.balance duels --runs 432      # 72 duels par paire font le tour des arbres conseillés, des deux côtés
     python -m tools.combat.balance donjons --runs 20 --only dg_breach
     python -m tools.combat.balance equipe --runs 40      # boss seulement : ensemble, ou chacun pour soi
-    python -m tools.combat.balance ajuster --runs 40     # propose un réglage par classe
+    python -m tools.combat.balance ajuster --runs 144    # propose un réglage par classe
     python -m tools.combat.balance duels --parfaits      # anciens robots, sans hésitation
     python -m tools.combat.balance donjons --sans-arbre  # personnages qui n'ont placé aucun point
     python -m tools.combat.balance donjons --trempes 5   # tout le monde a trempé ses pièces à fond
@@ -14,7 +14,7 @@ Les réglages mesurés ici se changent dans les données, sans toucher au code :
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 import json
-from statistics import mean, median
+from statistics import mean, median, stdev
 
 from .bots import Bot, make
 from .engine import Combat, Rng
@@ -99,8 +99,9 @@ def duel(args):
     trees = [[p["id"] for p in r.trame.trees[c]["patterns"]] if SEWN else [None] for c in (first, second)]
     units = [f.add_player(make(r, first, level, rarity, trees[0][seed // 2 % len(trees[0])]), -5, 0),
              f.add_player(make(r, second, level, rarity, trees[1][seed // 12 % len(trees[1])]), 5, 0)]     # chaque arbre conseillé contre chaque autre
-    # Deux personnes n'ont jamais la même adresse : chacune s'écarte un peu de la valeur demandée.
-    draw = Rng(seed * 7919 + 17)
+    # Deux personnes n'ont jamais la même adresse : chacune s'écarte un peu de la valeur demandée. Deux duels de suite gardent ces
+    # deux adresses et changent qui a laquelle : aucune classe ne gagne parce qu'elle a tiré les meilleurs joueurs.
+    draw = Rng(seed // 2 * 7919 + 17)
     bots = [Bot(f, u, min(1, max(0, skill + human * SPREAD * (2 * draw.next() - 1))), seed + i * 9, duel=True, human=human) for i, u in enumerate(units)]
     while all(u.alive for u in units) and f.now < 180:
         for z in bots:
@@ -117,7 +118,7 @@ def duels(pool, runs, human, levels=((10, "rare"), (20, "epic")), skill=.75, cla
         for i, a in enumerate(CLASSES):
             for b in CLASSES[i + 1:]:
                 rows = list(pool.map(duel, [(a, b, level, rarity, skill, s, human, classes) for s in range(seed, seed + runs)], chunksize=4))
-                table[a, b] = mean(r[0] for r in rows), median(r[1] for r in rows), mean(r[0] == .5 for r in rows)
+                table[a, b] = mean(r[0] for r in rows), median(r[1] for r in rows), mean(r[0] == .5 for r in rows), [r[0] for r in rows]
         out[level] = table
     return out
 
@@ -126,25 +127,39 @@ def average(table, a):
     return mean(table[a, b][0] if (a, b) in table else 1 - table[b, a][0] for b in CLASSES if b != a)
 
 
+def margin(table):
+    """Marge d'erreur d'une moyenne de classe, en points : dix-neuf fois sur vingt, le vrai taux est à l'intérieur.
+
+    Les duels d'une classe au même tirage se ressemblent, quel que soit l'adversaire : ensemble, ils ne comptent que pour une mesure."""
+    wide = 0
+    for c in CLASSES:
+        sides = [rows if c == a else [1 - x for x in rows] for (a, b), (*_, rows) in table.items() if c in (a, b)]
+        draws = [mean(x for side in sides for x in side[i:i + 2]) for i in range(0, len(sides[0]), 2)]
+        wide = max(wide, 196 * stdev(draws) / len(draws) ** .5 if len(draws) > 1 else 100)
+    return wide
+
+
 def fit(pool, runs, human, rounds=14, step=.5, dealt=(.6, 1.8), taken=(.8, 1.25)):
     """Cherche des réglages par classe qui rapprochent chaque moyenne de 50 %. Propose, n'écrit rien.
 
-    Les dégâts reçus bougent peu : une classe trop dure à tuer gâcherait les combats de groupe."""
+    Chaque essai tire d'autres duels, et la proposition est la moyenne des derniers réglages : garder le meilleur essai, sur les
+    mêmes duels, garderait surtout le plus chanceux. Les dégâts reçus bougent peu : une classe trop dure à tuer gâcherait les
+    combats de groupe."""
     old = ref().combat["versus"].get("classes", {})
     now = {c: dict(old.get(c, {"dealt": 1, "taken": 1})) for c in CLASSES}
-    best = None
+    late = []
     for i in range(rounds):
-        out = duels(pool, runs, human, classes=now)
+        out = duels(pool, runs, human, classes=now, seed=i * runs)
         off = {c: mean(average(t, c) for t in out.values()) - .5 for c in CLASSES}
-        worst = max(abs(x) for x in off.values())
-        print("essai %d, écart le plus grand %.0f points" % (i + 1, 100 * worst), {c: (round(v["dealt"], 3), round(v["taken"], 3)) for c, v in now.items()}, flush=True)
-        if best is None or worst < best[0]:
-            best = worst, {c: {k: round(v, 2) for k, v in row.items()} for c, row in now.items()}
+        print("essai %d, écart le plus grand %.0f points" % (i + 1, 100 * max(abs(x) for x in off.values())), {c: (round(v["dealt"], 3), round(v["taken"], 3)) for c, v in now.items()}, flush=True)
         pull = step / (1 + i / 4)
         for c, gap in off.items():
             now[c]["dealt"] = min(dealt[1], max(dealt[0], now[c]["dealt"] * (1 - pull * gap)))
             now[c]["taken"] = min(taken[1], max(taken[0], now[c]["taken"] * (1 + pull * gap / 2)))
-    print("\nÀ recopier dans combat.json, versus, classes :\n" + json.dumps(best[1], ensure_ascii=False))
+        late.append({c: dict(v) for c, v in now.items()})
+    late = late[rounds // 2:]
+    best = {c: {k: round(mean(row[c][k] for row in late), 2) for k in now[c]} for c in CLASSES}
+    print("\nÀ recopier dans combat.json, versus, classes, puis à vérifier avec `duels --graine %d` :\n" % (rounds * runs) + json.dumps(best, ensure_ascii=False))
 
 
 def show_duels(out):
@@ -154,7 +169,8 @@ def show_duels(out):
         for a in CLASSES:
             row = [None if a == b else table[a, b][0] if (a, b) in table else 1 - table[b, a][0] for b in CLASSES]
             print("%-12s" % a + "".join("%12s" % ("" if x is None else "%.0f %%" % (100 * x)) for x in row) + "%11.0f %%" % (100 * mean(x for x in row if x is not None)))
-        print("durée médiane %.0f s, sans vainqueur après trois minutes %.0f %%" % (median(v[1] for v in table.values()), 100 * mean(v[2] for v in table.values())))
+        print("marge d'erreur d'une moyenne ± %.0f points, durée médiane %.0f s, sans vainqueur après trois minutes %.0f %%" % (
+            margin(table), median(v[1] for v in table.values()), 100 * mean(v[2] for v in table.values())))
 
 
 def dungeons(pool, runs, human, only=None, groups=None, tries=1, tempers=0):
@@ -203,7 +219,7 @@ def main():
             levels = tuple((lv, "%s+%d" % (rarity, a.trempes)) for lv, rarity in ((10, "rare"), (20, "epic")))
             out = duels(pool, a.runs, human, levels, skill=a.adresse, seed=a.graine)
             show_duels(out)
-            flat = {"%d %s/%s" % (lv, *pair): v for lv, t in out.items() for pair, v in t.items()}
+            flat = {"%d %s/%s" % (lv, *pair): v[:3] for lv, t in out.items() for pair, v in t.items()}
         elif a.what == "equipe":
             flat = {"%s %s" % k: v for k, v in teams(pool, a.runs, human, a.only, a.groupes, a.adresse).items()}
         else:

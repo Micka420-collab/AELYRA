@@ -870,39 +870,12 @@ class WholeTest(unittest.TestCase):
         """Les combats que le C++ doit rejouer passent par chaque point qui attend un moment, chaque condition et chaque gain."""
         rows = [n for t in LOOM.trees.values() for n in t["nodes"]]
         effects = [e for n in rows for e in n["effects"]]
-        waiting = {n["id"] for n in rows if any(e["type"] == "on" for e in n["effects"])}
-        seen, emit, holds, stat = {"stitch": set(), "when": set(), "stat": set()}, Combat.emit, Combat._holds, Combat._stat
-
-        def heard(f, kind, **k):
-            if kind == "stitch":
-                seen["stitch"].add(k["node"])
-            return emit(f, kind, **k)
-
-        def held(f, unit, other, row):
-            out = holds(f, unit, other, row)
-            seen["when"].add((row["when"], row["status"], out))
-            return out
-
-        def read(f, unit, name):
-            out = stat(f, unit, name)
-            seen["stat"].update([name] if out else [])
-            return out
-        try:
-            Combat.emit, Combat._holds, Combat._stat = heard, held, read
-            data = json.loads(traces.FILE.read_text(encoding="utf-8"))
-            for t in data["traces"]:
-                if "sewn" in t:
-                    traces.replay(REF, t)
-        finally:
-            Combat.emit, Combat._holds, Combat._stat = emit, holds, stat
-        self.assertEqual(waiting - seen["stitch"], set())
-        whens = {(e["when"], e.get("status")) for e in effects if e.get("when")}
-        self.assertEqual({(*w, out) for w in whens for out in (True, False)} - seen["when"], set())
-        self.assertEqual({e["stat"] for e in effects if e["type"] == "stat"} & set(FIGHT) - seen["stat"], set())
+        told = [traces.shown(REF, t) for t in json.loads(traces.FILE.read_text(encoding="utf-8"))["traces"] if "sewn" in t]
+        self.assertEqual(traces.owed(REF) - set().union(*told), set(), "« python -m tools.combat.traces --seek » propose d'autres graines")
         # Rien dans le moteur qui ne serve à un arbre : ni moment, ni action, ni condition, ni gain oublié.
         self.assertEqual({m for e in effects if e["type"] == "on" for m in e["moments"]}, set(MOMENTS))
         self.assertEqual({d["type"] for e in effects if e["type"] == "on" for d in e["do"]}, set(DEEDS))
-        self.assertEqual({w for w, _ in whens}, set(WHENS))
+        self.assertEqual({e["when"] for e in effects if e.get("when")}, set(WHENS))
         self.assertEqual({e["stat"] for e in effects if e["type"] == "stat"}, set(STATS))
         self.assertEqual({e["type"] for e in effects} - {"stat", "mod", "on"}, set(SIDES))
 

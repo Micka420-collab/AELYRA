@@ -91,11 +91,11 @@
     "control": 0.5,
     "recovery": {"after_s": 30, "loss_per_s": 0.01, "min": 0.5, "forget_s": 10},
     "classes": {
-      "blade": {"dealt": 0.68, "taken": 1.18},
+      "blade": {"dealt": 0.67, "taken": 1.19},
       "axe": {"dealt": 0.89, "taken": 1.06},
       "staff": {"dealt": 1.12, "taken": 0.95},
-      "necromancer": {"dealt": 1.32, "taken": 0.85},
-      "bow": {"dealt": 1.05, "taken": 0.99}
+      "necromancer": {"dealt": 1.33, "taken": 0.85},
+      "bow": {"dealt": 1.06, "taken": 0.98}
     }
   },
   "group_scaling": {
