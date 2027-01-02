@@ -40,6 +40,7 @@ RAMBARDE=((-18420.,1816.),(-11780.,1850.))
 ZONE=((-18800.,-2400.,7208.),(-11400.,2100.,10208.))
 PAS_ABRI=12.5
 GARDE_ABRI=40.        # cm au-dessus d'un pavé : plus bas, ce que la pluie touche est une caisse, pas un toit
+ARBRES=('Sylve_','Passage_Erable')  # la pluie passe à travers : le sol est mouillé dessous
 PLAT=4.              # cm d'écart entre voisins au-delà desquels une gouttelette flotterait
 # Repères des trois foyers, sous les blasons des cheminées. L'éditeur les remplace par la flamme mesurée.
 FOYERS={'MaisonBrume':(-16726.,-1660.,7850.),'MaisonBraise':(-15546.,-1757.,7850.),
@@ -280,6 +281,24 @@ float mesure#=step(abs(lu#.x-.5),.5)*step(abs(lu#.y-.5),.5);
 ouvert=ouvert+@PART*(1.-mesure#*step(W.z+@GARDE,haut#));
 '''.replace('#',str(i)).replace('@COIN',coin).replace('@PART',part) for i,(coin,part) in enumerate((
     ('.5,.5','(1.-f.x)*(1.-f.y)'),('1.5,.5','f.x*(1.-f.y)'),('.5,1.5','(1.-f.x)*f.y'),('1.5,1.5','f.x*f.y'))))+'return ouvert;'
+
+# L'eau d'un pavé, pour le même matériau : x ce qui brille encore, y ce qui reste foncé. « Mouille » baisse en deux
+# minutes après l'averse. Le dessus des dalles sèche le premier ; les cuvettes, les creux du grain et l'arrondi qui
+# descend vers un joint gardent leur eau jusqu'au bout. Un mur n'en retient pas. La pierre bue reste sombre un
+# moment après avoir cessé de briller.
+PELLICULE='''
+float2 v=W.xy*.014;
+float r=sin(v.x+sin(2.53*v.y))*cos(v.y-.3*cos(v.x*1.13));
+float cuve=smoothstep(-.30,.42,r+.16*cos(v.x*3.+v.y*7.)+.32*(.5-Carte.g));
+float joint=saturate((.985-N.z)*9.)*saturate((N.z-.35)*4.);
+float creux=saturate(.55*cuve+.70*joint+.60*(1.-Carte.r));
+float reste=saturate((Mouille-.19)/.81);
+float seuil=lerp(.68,.10,creux);
+float brille=smoothstep(max(0.,seuil-.16),seuil+.16,reste);
+float fonce=smoothstep(max(0.,seuil-.34),seuil+.02,reste);
+float h=.16+.72*cuve+.2*(1.-Carte.r);
+return saturate((.19+.81*lerp(.25,1.,Ouvert)*float2(brille,fonce))*h);
+'''
 
 # La pluie suit la caméra et ne se répète jamais : chaque chute change de place. G.y vaut 0 pour un filet seul et
 # proche, 1 pour une nappe de quatorze filets, à plus de quatre mètres. Un filet mesure ce qu'une goutte parcourt en
@@ -666,20 +685,46 @@ def mesurer_toits(u,monde):
 
 
 def mesurer_abri(u,monde):
-    """Première surface sous le ciel, en chaque point du quai. Ni les corps, ni ce qui vole, ni ce qui est caché."""
-    (x0,y0,z0),(_,_,z1)=ZONE
-    ignores=[]
-    for a in u.get_editor_subsystem(u.EditorActorSubsystem).get_all_level_actors():
-        mobile=any(str(t).startswith(('Averse_Pluie','Vol_','Reserve_','Butin_',PREFIXE)) for t in a.tags)
-        if mobile or isinstance(a,(u.Pawn,u.Volume)) or a.get_editor_property('hidden'):ignores.append(a)
+    """Première surface qui arrête la pluie, en chaque point du quai. Ni les corps, ni ce qui vole ou se cache.
+
+    Une vue de dessus, à plat, rend la distance de chaque pixel : elle voit aussi les toits sans collision. Les
+    arbres n'y sont pas : l'eau traverse un feuillage. Quelques tracés contrôlent la vue là où le décor en a une.
+    """
+    (x0,y0,z0),(x1,y1,z1)=ZONE
     large,haut=trame()
-    hauteurs=[]
-    for j in range(haut):
-        y=y0+(j+.5)*PAS_ABRI
-        for i in range(large):
-            x=x0+(i+.5)*PAS_ABRI
-            touche=toucher(u,monde,(x,y,z1),(x,y,z0),ecartes=ignores)
-            hauteurs.append(touche[5].z if touche else None)
+    act=u.get_editor_subsystem(u.EditorActorSubsystem)
+    ignores=[]
+    for a in act.get_all_level_actors():
+        mobile=any(str(t).startswith(('Averse_','Vol_','Reserve_','Butin_',PREFIXE)) for t in a.tags)
+        arbre=a.get_actor_label().startswith(ARBRES)
+        if mobile or arbre or isinstance(a,(u.Pawn,u.Volume)) or a.get_editor_property('hidden'):ignores.append(a)
+    oeil=act.spawn_actor_from_class(u.SceneCapture2D,u.Vector((x0+x1)/2.,(y0+y1)/2.,z1),u.Rotator(pitch=-90.,yaw=-90.,roll=0.))
+    try:
+        vue=oeil.capture_component2d
+        image=u.RenderingLibrary.create_render_target2d(monde,large,haut,u.TextureRenderTargetFormat.RTF_RGBA32F,
+                                                        u.LinearColor(0.,0.,0.,0.),False)
+        mettre(vue,texture_target=image,projection_type=u.CameraProjectionMode.ORTHOGRAPHIC,ortho_width=x1-x0,
+               capture_source=u.SceneCaptureSource.SCS_SCENE_DEPTH,capture_every_frame=False,capture_on_movement=False,
+               auto_calculate_ortho_planes=False,always_persist_rendering_state=True)
+        for a in ignores:vue.hide_actor_components(a,True)
+        # Les premières vues chargent encore le détail des maillages.
+        for _ in range(4):vue.capture_scene()
+        points=u.RenderingLibrary.read_render_target_raw_pixel_area(monde,image,0,0,large,haut,False)
+    finally:
+        act.destroy_actor(oeil)
+    if len(points)!=large*haut:raise RuntimeError(f'Vue de dessus : {len(points)} points, attendu {large*haut}')
+    hauteurs=[z1-p.r if 0.<p.r<z1-z0 else None for p in points]
+    egaux=dessous=suivis=0
+    for k in range(0,large*haut,997):
+        x,y=x0+(k%large+.5)*PAS_ABRI,y0+(k//large+.5)*PAS_ABRI
+        touche=toucher(u,monde,(x,y,z1),(x,y,z0),ecartes=ignores)
+        if not touche:continue
+        ecart=(z0 if hauteurs[k] is None else hauteurs[k])-touche[5].z
+        suivis+=1
+        egaux+=abs(ecart)<3.
+        dessous+=ecart<-20.
+    if suivis and (egaux<.3*suivis or dessous>.1*suivis):
+        raise RuntimeError(f'Vue de dessus fausse : {egaux} points justes et {dessous} trop bas sur {suivis} tracés')
     return hauteurs
 
 

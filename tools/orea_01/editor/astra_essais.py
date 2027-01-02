@@ -256,7 +256,7 @@ def emplacements(voies=('Kwang', 'Yin', 'Voyageur')):
 # Nom, place, cap, heure, pluie et eau restée au sol : ce que chaque effet demande pour se montrer.
 SCENES = (
     ('aube-ponton', (-14970., 750., 7919.), 90., 5.6, 0., 0.), ('jour-rue', (-14660., -35., 7919.), 180., 12., 0., 0.),
-    ('pluie-rue', (-14660., -35., 7919.), 180., 12., 1., 1.), ('nuit-foyer', (-15370., -700., 7919.), -90., 0., 0., .9),
+    ('pluie-rue', (-14660., -35., 7919.), 180., 12., 1., 1.), ('nuit-foyer', (-15370., -900., 7919.), -90., 0., 0., .9),
     ('apres-pluie', (-14660., -35., 7919.), 180., 13., 0., .9),
 )
 
@@ -352,15 +352,28 @@ def nappe(heure=7., forces=(0., .5, 1., 2.)):
         nappes = [v for nom, v in effets.voiles.items() if nom.startswith('Nappe_')]
         if len(nappes) != orea_ambiance.NAPPES:
             raise RuntimeError('Nappes absentes : '+str(effets.absents))
-        for force in forces:
+        # Les cartes de brume se voient aussi à 0 % : elles s'effacent pendant l'étalonnage, sinon il les compterait.
+        reglages = orea_ambiance.REGLAGES
+        avant = {grade: r['Brume'] for grade, r in reglages.items()}
+        try:
+            for r in reglages.values():
+                r['Brume'] = 0.
+            yield from attendre(3.)
+            rapport['cartes_cachees'] = 'Brume' not in effets.voiles or not effets.voiles['Brume'].visible
+            if not rapport['cartes_cachees']:
+                rapport['fautes'].append('Les cartes de brume se voient encore')
+            for force in forces:
+                for v in nappes:
+                    v.montrer(True)
+                    v.composant.set_height_fog_extinction(force*orea_ambiance.NAPPE_PLEINE)
+                yield from attendre(1.5)
+                capturer('nappe-'+str(round(100*force)))
+                yield from attendre(.8)
+        finally:
+            for grade, densite in avant.items():
+                reglages[grade]['Brume'] = densite
             for v in nappes:
-                v.montrer(True)
-                v.composant.set_height_fog_extinction(force*orea_ambiance.NAPPE_PLEINE)
-            yield from attendre(1.5)
-            capturer('nappe-'+str(round(100*force)))
-            yield from attendre(.8)
-        for v in nappes:
-            v.envoye = None      # la partie reprend la main sur la force
+                v.envoye = None      # la partie reprend la main sur la force
 
     derouler('nappe', epreuve, 90.)
 
@@ -384,7 +397,8 @@ def demi_tour(voies=('Kwang', 'Yin', 'Voyageur'), instants=(0., .1, .2, .3, .4, 
             for i, instant in enumerate(instants):
                 placer(u, s)
                 p = s.pawn.get_actor_location()
-                cam.set_actor_location_and_rotation(p+u.Vector(0., -320., 40.), u.Rotator(yaw=90., pitch=-10., roll=0.),
+                # Du côté de la rue, à hauteur de hanche : de l'autre côté, une jardinière cache les pieds.
+                cam.set_actor_location_and_rotation(p+u.Vector(0., 250., -10.), u.Rotator(yaw=-90., pitch=-12., roll=0.),
                                                     False, True)
                 yield from attendre(.9)
                 s.pc.set_control_rotation(u.Rotator(yaw=0., pitch=0., roll=0.))

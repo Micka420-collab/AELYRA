@@ -157,17 +157,14 @@ def surface(k):
         else:
             ouvert=node(u.MaterialExpressionConstant,-1810,640,r=1.)
             log('Relevé des toits absent : lancer astra_ambiance.construire(), puis palette()')
-        film=hlsl('Cuves au fil des dalles',dict(W=xy,Carte=orm,Mouille=eau,Ouvert=ouvert),'''
-           float2 v=W.xy*.014;
-           float r=sin(v.x+sin(2.53*v.y))*cos(v.y-.3*cos(v.x*1.13));
-           float h=.16+.72*smoothstep(-.30,.42,r+.16*cos(v.x*3.+v.y*7.)+.32*(.5-Carte.g));
-           return saturate((.19+(Mouille-.19)*lerp(.25,1.,Ouvert))*(h+.2*(1.-Carte.r)));
-        ''',-1130,100,'FLOAT1')
+        film=hlsl('Cuves au fil des dalles',dict(W=xy,Carte=orm,Mouille=eau,Ouvert=ouvert,
+                                                 N=node(u.MaterialExpressionVertexNormalWS,-1810,420)),
+                  ambiance.PELLICULE.strip(),-1130,100,'FLOAT2')
         output('Pierre de la rade',dict(A=alb,Ton=teinte,Eau=film),'''
            float l=dot(A,float3(.26,.64,.10));
-           return saturate(lerp(l.xxx,A,.29)*Ton.rgb*(1.-Eau*.43));
+           return saturate(lerp(l.xxx,A,.29)*Ton.rgb*(1.-Eau.y*.43));
         ''',-931,mp.MP_BASE_COLOR,'FLOAT3')
-        output('Mouillage',dict(O=orm,Eau=film),'return lerp(.28+.62*O.g,.061+.042*O.g, smoothstep(.03,.91,Eau));',-410,mp.MP_ROUGHNESS)
+        output('Mouillage',dict(O=orm,Eau=film),'return lerp(.28+.62*O.g,.061+.042*O.g, smoothstep(.03,.91,Eau.x));',-410,mp.MP_ROUGHNESS)
         output('Gouttes dans les creux',dict(W=xy,Nrm=norm,Eau=film,Averse=pluie,TimeS=timer,Ouvert=ouvert),'''
            float2 uv=W.xy*.030;
            float rnd=frac(sin(dot(floor(uv),float2(17.91,81.79)))*21757.18);
@@ -175,7 +172,7 @@ def surface(k):
            float d=length(f),t=frac(TimeS*1.63+rnd*7.61);
            float ring=d-t*.337;
            float ripple=sin(ring*128.)*(1.-smoothstep(.0,.058,abs(ring)))*(1.-t)*saturate((Averse-.19)*1.25)*Ouvert;
-           return normalize(float3((Nrm.xy+float2(.055,-.05))*(.63-.56*Eau)+.14*Eau*ripple*f/(d+.01),max(Nrm.z,.62)));
+           return normalize(float3((Nrm.xy+float2(.055,-.05))*(.63-.56*Eau.x)+.14*Eau.x*ripple*f/(d+.01),max(Nrm.z,.62)));
         ''',435,mp.MP_NORMAL,'FLOAT3')
     else:
         output('Chêne de cale',dict(A=alb,Ton=teinte,O=orm),'''

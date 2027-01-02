@@ -342,6 +342,13 @@ class TestsPas(unittest.TestCase):
         self.assertLess(texte.index('UpperBody'), texte.index('LayeredBoneBlend'))
         self.assertLess(texte.index('LayeredBoneBlend'), texte.index('DefaultSlot'))
         self.assertEqual(texte.count('TwoBoneIK'), 2)
+        # Chaque pied garde son cap juste après sa jambe, avant les gestes.
+        for i, pied in enumerate(('foot_l', 'foot_r')):
+            ligne, = [l for l in texte.splitlines() if f'bind Pied{i} ' in l]
+            for morceau in (f':`ComponentPose` Jambe{i} ', f'"{pied}"', 'BMM_Additive', 'BCS_ComponentSpace', f'self.AstraTour{i}'):
+                self.assertIn(morceau, ligne)
+        self.assertIn(':`ComponentPose` Pied0 ', texte)
+        self.assertIn('`ComponentToLocalSpace` :`ComponentPose` Pied1', texte)
         self.assertEqual(texte.count('('), texte.count(')'))
         self.assertIn('DefaultSlot', texte)
         self.assertIn('AstraPoids1', texte)

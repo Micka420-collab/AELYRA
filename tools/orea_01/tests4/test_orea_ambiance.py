@@ -605,6 +605,36 @@ class Releve(unittest.TestCase):
         self.assertTrue(all(abs(a-b)<.1 for a,b in zip(bord,bord[1:])),'pas de marche nette')
 
 
+    def test_l_eau_reste_dans_les_joints(self):
+        """Trempé ou sec, le pavé est celui d'avant ; entre les deux, le dessus sèche d'abord, les joints en dernier."""
+        code=traduire(ed.PELLICULE)
+        def eau(reste,x=-15000.,y=0.,nz=1.,r=1.,g=.5,ouvert=1.):
+            ici=dict(W=Vec(x,y,ed.SOL),Carte=Vec(r,g,0.),N=Vec(0.,0.,nz),Mouille=.19+.81*reste,Ouvert=ouvert)
+            exec(code,dict(FONCTIONS,__builtins__={}),ici)
+            return ici['_rendu'].x,ici['_rendu'].y
+        points=[(-15000.+37.*i,-400.+53.*j) for i in range(12) for j in range(12)]
+        def avant(reste,x,y,ouvert):
+            a,b=x*.014,y*.014
+            t=math.sin(a+math.sin(2.53*b))*math.cos(b-.3*math.cos(a*1.13))+.16*math.cos(a*3.+b*7.)
+            return min(1.,(.19+.81*reste*(.25+.75*ouvert))*(.16+.72*lisse(-.30,.42,t)))
+        for x,y in points:
+            for reste in (0.,1.):
+                for ouvert in (0.,1.):
+                    for v in eau(reste,x,y,ouvert=ouvert):self.assertAlmostEqual(v,avant(reste,x,y,ouvert),places=6)
+        for x,y in points:
+            suite=[eau(k/40.,x,y) for k in range(41)]
+            self.assertEqual(suite,sorted(suite),'en séchant, rien ne remouille')
+            self.assertTrue(all(f>=b for b,f in suite),'la pierre reste foncée après avoir cessé de briller')
+            sec,mi,plein=(eau(k,x,y)[0] for k in (0.,.45,1.))
+            bord=[eau(k,x,y,nz=.85)[0] for k in (0.,.45,1.)]
+            part=lambda a,b,c:(b-a)/(c-a)
+            self.assertGreaterEqual(part(*bord)+1e-9,part(sec,mi,plein))
+            self.assertGreater(part(*bord),.95,'à mi-séchage, le bord du joint est encore plein')
+            self.assertEqual(eau(.45,x,y,nz=0.),eau(.45,x,y),'un mur ne retient pas l’eau')
+        secs=sum(part(*(eau(k,x,y)[0] for k in (0.,.45,1.)))<.1 for x,y in points)
+        self.assertTrue(.15*len(points)<secs<.75*len(points),f'{secs} dessus de dalle secs sur {len(points)}')
+
+
 class Maillages(unittest.TestCase):
     def test_fichier_relu(self):
         for nom in ed.EFFETS:
@@ -681,6 +711,9 @@ class Editeur:
         self.assets,self.acteurs,self.sauves,self.avis=dict(),[],[],[]
         self.retourner=self.lumiere=False
         self.casse=self.range=''
+        # Ce qui surplombe le quai : acteur, rectangle, niveau, collision. La vue de dessus voit tout, un tracé
+        # seulement ce qui a une collision.
+        self.objets,self.vues,self.aveugle=[],[],False
         e=self
         class Vector(N):
             def __init__(s,x=0.,y=0.,z=0.):super().__init__(x=x,y=y,z=z)
@@ -733,6 +766,30 @@ class Editeur:
                 super().__init__(lieu)
                 s.brume=Brouillard()
             def get_component_by_class(s,c):return s.brume if c=='LocalFogVolumeComponent' else None
+        class SceneCapture2D(StaticMeshActor):
+            def __init__(s,lieu):
+                super().__init__(lieu)
+                s.capture_component2d=s.vue=Bidon(caches=[],prises=0)
+                s.vue.__dict__.update(hide_actor_components=lambda a,_:s.vue.p['caches'].append(a),
+                                      capture_scene=lambda:s.vue.p.update(prises=s.vue.p['prises']+1))
+                e.vues.append(s)
+        def dessus(x,y,haut,bas,ecartes,solide):
+            """Le plus haut niveau rencontré en descendant, et l'acteur qui le porte."""
+            trouves=[(z,a) for a,(x0,x1,y0,y1),z,dur in e.objets
+                     if a not in ecartes and (dur or not solide) and x0<x<x1 and y0<y<y1 and bas<z<haut]
+            if y<MER and bas<ed.SOL<haut:trouves.append((ed.SOL,None))
+            return max(trouves,key=lambda t:t[0],default=None)
+        def lire(_m,image,_x,_y,large,haut,_n):
+            vue=e.vues[-1]
+            c=vue.vue.p
+            assert c['texture_target'] is image and c['prises'] and c['ortho_width']==large*ed.PAS_ABRI
+            rendu=[]
+            for k in range(large*haut):
+                x=vue.lieu.x+(k%large+.5-large/2)*ed.PAS_ABRI
+                y=vue.lieu.y+(k//large+.5-haut/2)*ed.PAS_ABRI
+                t=None if e.aveugle else dessus(x,y,vue.lieu.z,-1e9,c['caches'],False)
+                rendu.append(N(r=vue.lieu.z-t[0] if t else 65504.))
+            return rendu
         class Acteurs:
             def get_all_level_actors(_):return list(e.acteurs)
             def spawn_actor_from_class(_,classe,lieu,_r):
@@ -807,14 +864,17 @@ class Editeur:
         classes=dict(UnrealEditorSubsystem=N(get_editor_world=lambda:N(get_path_name=lambda:e.carte+'.'+e.carte.split('/')[-1])),
                      LevelEditorSubsystem=N(is_in_play_in_editor=lambda:e.jeu),EditorActorSubsystem=Acteurs(),
                      StaticMeshEditorSubsystem=Maillage())
-        def sol(_m,a,b,*_):
-            """Un quai plat et nu, et la mer au sud."""
-            if a.z>ed.SOL>b.z and a.y<MER:
+        def sol(_m,a,b,_c=None,_d=None,ecartes=(),*_):
+            """Un quai plat et nu, la mer au sud, et ce que l'essai a posé dessus."""
+            t=dessus(a.x,a.y,a.z,b.z,ecartes,True)
+            if t:
                 champs=[None]*18
-                champs[5]=Vector(a.x,a.y,ed.SOL)
+                champs[5],champs[9]=Vector(a.x,a.y,t[0]),t[1]
                 return N(to_tuple=lambda:champs)
         self.u=N(Vector=Vector,StaticMesh=StaticMesh,Material=Material,StaticMeshActor=StaticMeshActor,
-                 Texture2D=Texture2D,Pawn=Pawn,LocalFogVolume=LocalFogVolume,LocalFogVolumeComponent='LocalFogVolumeComponent',Volume=type('Volume',(StaticMeshActor,),{}),
+                 Texture2D=Texture2D,Pawn=Pawn,SceneCapture2D=SceneCapture2D,
+                 RenderingLibrary=N(create_render_target2d=lambda *_:Bidon(),read_render_target_raw_pixel_area=lire),
+                 LocalFogVolume=LocalFogVolume,LocalFogVolumeComponent='LocalFogVolumeComponent',Volume=type('Volume',(StaticMeshActor,),{}),
                  Rotator=lambda **k:N(**k),LinearColor=lambda *c:c,CustomInput=Bidon,AssetImportTask=Bidon,
                  VertexInstanceID=Bidon,MaterialFactoryNew=lambda:None,ScopedEditorTransaction=Ecran,
                  Paths=N(project_dir=lambda:str(self.dossier),convert_relative_path_to_full=lambda p:p),
@@ -828,7 +888,8 @@ class Editeur:
                  **{k:k for k in classes},
                  **{k:Enum() for k in ('BlendMode','MaterialShadingModel','MaterialProperty','CustomMaterialOutputType',
                                        'ComponentMobility','TraceTypeQuery','DrawDebugTrace','TextureCompressionSettings',
-                                       'TextureMipGenSettings','TextureFilter','TextureAddress','MaterialSamplerType')},
+                                       'TextureMipGenSettings','TextureFilter','TextureRenderTargetFormat','CameraProjectionMode',
+                                       'SceneCaptureSource','TextureAddress','MaterialSamplerType')},
                  **{'MaterialExpression'+k:k for k in ('WorldPosition','TextureCoordinate','CameraPositionWS','Time',
                     'SceneDepth','PixelDepth','TextureObject','ScalarParameter','VectorParameter','Custom','VertexInterpolator')})
 
@@ -903,28 +964,22 @@ class Construction(unittest.TestCase):
         self.assertEqual(len(ed.poser()),18)
 
     def test_releve_de_la_pluie(self):
-        """Un auvent, un passant et un oiseau au-dessus du pavé : seul l'auvent arrête la pluie."""
+        """Un auvent sans collision, et au-dessus un passant, un oiseau, un érable : seul l'auvent arrête la pluie."""
         u=self.e.u
-        x0,x1,y0,y1,z=AUVENT
-        auvent,passant,oiseau,cache,mur=(c(None) for c in (u.StaticMeshActor,u.Pawn,u.StaticMeshActor,u.StaticMeshActor,
-                                                          u.Volume))
+        *coin,z=AUVENT
+        auvent,passant,oiseau,cache,mur,erable=(c(None) for c in (
+            u.StaticMeshActor,u.Pawn,u.StaticMeshActor,u.StaticMeshActor,u.Volume,u.StaticMeshActor))
         oiseau.p['tags']=['Vol_Goeland']
         cache.set_actor_hidden_in_game(True)
-        self.e.acteurs+=[auvent,passant,oiseau,cache,mur]
-        sol=u.SystemLibrary.line_trace_single
-        def tracer(m,a,b,c,cx,ignores,*r):
-            for objet,niveau in ((mur,9900.),(oiseau,9500.),(cache,9000.),(passant,8900.)):
-                if objet not in ignores:
-                    champs=[None]*18
-                    champs[5],champs[9]=u.Vector(a.x,a.y,niveau),objet
-                    return N(to_tuple=lambda:champs)
-            if x0<a.x<x1 and y0<a.y<y1 and a.z>z>b.z:
-                champs=[None]*18
-                champs[5],champs[9]=u.Vector(a.x,a.y,z),auvent
-                return N(to_tuple=lambda:champs)
-            return sol(m,a,b)
-        u.SystemLibrary.line_trace_single=tracer
+        erable.set_actor_label('Passage_Erable_02')
+        self.e.acteurs+=[auvent,passant,oiseau,cache,mur,erable]
+        partout=(-1e6,1e6,-1e6,1e6)
+        self.e.objets=[(auvent,coin,z,False),
+                       *((a,partout,ed.ZONE[1][2]-9.*(k+1),True) for k,a in enumerate((mur,oiseau,cache,passant,erable)))]
         r=ed.construire()
+        vue,=self.e.vues
+        self.assertEqual([a for a in self.e.acteurs if a is vue],[],'la caméra du relevé repart avec lui')
+        self.assertEqual(set(map(id,vue.vue.p['caches'])),set(map(id,(passant,oiseau,cache,mur,erable))))
         t=self.e.assets[ed.VFX+'/T_Astra_Abri']
         large,haut,octets=t.image
         self.assertEqual((large,haut,r['pluie']['trame']),(74,45,[74,45]))
@@ -940,10 +995,17 @@ class Construction(unittest.TestCase):
             self.assertEqual([(n.p['texture'],n.p['sampler_type']) for n in noeuds],[(t,'SAMPLERTYPE_LINEAR_COLOR')])
 
     def test_releve_vide_refuse(self):
-        """Des tracés qui ne touchent rien laisseraient pleuvoir dans les maisons sans rien dire."""
+        """Une vue qui ne voit rien laisserait pleuvoir dans les maisons sans rien dire."""
         self.e.u.SystemLibrary.line_trace_single=lambda *_:None
+        self.e.aveugle=True
         with self.assertRaisesRegex(RuntimeError,'presque vide'):ed.construire()
         with self.assertRaises(FileNotFoundError):ed.poser()
+
+    def test_vue_de_dessus_fausse_refusee(self):
+        """Une vue décalée ou vide, quand les tracés trouvent le quai, n'est pas crue."""
+        self.e.aveugle=True
+        with self.assertRaisesRegex(RuntimeError,'Vue de dessus fausse'):ed.construire()
+        self.assertEqual(self.e.acteurs,[],'la caméra ne reste pas dans la carte')
 
     def test_axe_v_retourne_refuse(self):
         self.e.retourner=True

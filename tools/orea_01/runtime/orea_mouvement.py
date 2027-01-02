@@ -187,12 +187,19 @@ class Pivot:
     Un héros debout suit la visée : sans rien faire, ses semelles patinent en rond. Ici le corps garde son cap,
     puis se retourne en deux pas quand la visée s'en écarte. Un pied se lève et va droit à sa place d'arrivée,
     puis l'autre. Le côté où il tourne part le premier, donc les jambes ne se croisent pas.
+
+    Un pied posé garde aussi son propre cap. Quand le corps le dépasse de plus d'OUVERTURE, la cheville ne suit
+    plus : le pied tourne alors sur sa pointe, talon levé, comme le fait une vraie personne.
     """
     SEUIL, DUREE = 50., .44
     # Un geste demande d'être face à la visée tout de suite.
     SEUIL_GESTE, DUREE_GESTE = 8., .28
     LEVEE = 6.
     LIMITE = 110.
+    # Écart le plus grand entre un pied et le corps, et angle du talon levé, en degrés.
+    OUVERTURE, TALON = 55., 12.
+    # Au-delà, le corps reviendrait en arrière pendant le second pas.
+    AVANCE = .6875
 
     def __init__(self):
         self.oublier()
@@ -204,42 +211,148 @@ class Pivot:
         """Rend le cap du corps. `cap` est celui qu'il montre, lu seulement à l'arrivée au repos."""
         if self.cap is None:
             self.vise, self.cap, self.temps = vise, vise+tour(cap-vise), None
+            # Pour le pied gauche puis le droit : cap où il s'est posé, et cap qu'il montre.
+            self.poses, self.caps = [self.cap]*2, [self.cap]*2
         self.vise += tour(vise-self.vise)
         ecart = self.vise-self.cap
         if self.temps is None and abs(ecart) > (self.SEUIL_GESTE if geste else self.SEUIL):
             self.temps, self.depart, self.arrivee = 0., self.cap, self.vise
             self.duree = self.DUREE_GESTE if geste else self.DUREE
             self.droite = ecart > 0.
+            self.envols = [None, None]
         if self.temps is not None:
             self.temps += max(0., dt)
             part = min(1., self.temps/self.duree)
             if part < .5:
                 # Tant que le premier pied est en l'air, sa place d'arrivée peut encore suivre la visée.
                 self.arrivee = self.vise
-            self.cap = self.depart+(self.arrivee-self.depart)*doux(part)
+            angle = self.arrivee-self.depart
+            # Un grand tour avance davantage au premier pas : le pied qui se pose reste à portée du corps.
+            milieu = min(self.AVANCE, max(.5, 1.-self.OUVERTURE/max(abs(angle), 1e-6)))
+            self.cap = self.depart+angle*(doux(part)+(milieu-.5)*16.*(part*(1.-part))**2)
+        self.cap = max(self.vise-self.LIMITE, min(self.vise+self.LIMITE, self.cap))
+        if self.temps is not None:
+            for i in (0, 1):
+                p, voulu = self._part(i), self.caps[i]
+                if p >= 1.:
+                    self.poses[i] = voulu = self.arrivee
+                elif p > 0.:
+                    if self.envols[i] is None:
+                        self.envols[i] = self.poses[i], voulu
+                    voulu = self.envols[i][1]
+                    voulu += (self.arrivee-voulu)*doux(p)
+                self.caps[i] = max(self.cap-self.OUVERTURE, min(self.cap+self.OUVERTURE, voulu))
             if part >= 1.:
                 self.temps = None
-        self.cap = max(self.vise-self.LIMITE, min(self.vise+self.LIMITE, self.cap))
         return self.cap
 
-    def pied(self, droit, place, base):
-        """Où mettre une cheville, et de combien la lever. None quand l'animation suffit.
+    def _part(self, i):
+        """Où en est le pas d'un pied : 0 avant, 1 une fois posé."""
+        return min(1., max(0., 2.*self.temps/self.duree-(bool(i) != self.droite)))
 
-        `place` est la cheville de l'animation, sous le cap que `avancer` vient de rendre.
+    def pied(self, droit, pointe, base):
+        """Où mettre la pointe d'un pied, de combien la lever, le tour du pied et l'angle de son talon.
+
+        `pointe` est celle de l'animation, sous le cap que `avancer` vient de rendre. None quand elle suffit.
         """
-        if self.cap is None or self.temps is None:
+        if self.cap is None:
             return None
-        part = min(1., max(0., 2.*self.temps/self.duree-(droit != self.droite)))
-        x, y = place[0]-base[0], place[1]-base[1]
+        i, p = int(droit), 0. if self.temps is None else self._part(droit)
+        if not 0. < p < 1. and self.poses[i] == self.caps[i] == self.cap:
+            return None
         def sous(cap):
-            a = radians(cap-self.cap)
-            return base[0]+x*cos(a)-y*sin(a), base[1]+x*sin(a)+y*cos(a)
-        (x0, y0), (x1, y1), e = sous(self.depart), sous(self.arrivee), doux(part)
-        return x0+(x1-x0)*e, y0+(y1-y0)*e, self.LEVEE*sin(pi*part)
+            x, y = tourner(pointe[0]-base[0], pointe[1]-base[1], cap-self.cap)
+            return base[0]+x, base[1]+y
+        def talon(pose, cap):
+            return self.TALON*doux(min(1., abs(cap-pose)/self.TALON))
+        ecart = self.caps[i]-self.cap
+        if not 0. < p < 1.:
+            return (*sous(self.poses[i]), 0., ecart, talon(self.poses[i], self.caps[i]))
+        (x0, y0), (x1, y1), e = sous(self.envols[i][0]), sous(self.arrivee), doux(p)
+        return x0+(x1-x0)*e, y0+(y1-y0)*e, self.LEVEE*sin(pi*p), ecart, talon(*self.envols[i])*(1.-e)
+
+
+class Recalage:
+    """Les deux pieds d'un héros qui vient de s'arrêter.
+
+    La capsule s'arrête net, mais l'animation ramène encore ses pieds sous le corps, au ras du sol : ils
+    glissaient d'un demi-mètre. Ici un pied au sol reste où on le voit. S'il est trop loin de sa place, il se
+    lève et y va d'un pas, un pied après l'autre.
+    """
+    PRISE = 3.
+    ECART, LOIN = 4., 45.      # cm : un pas part au-delà du premier, sans attendre l'autre pied au-delà du second
+    DUREE, LEVEE = .17, 6.
+    DEGRE = .2                 # cm comptés pour un degré de travers
+
+    def __init__(self):
+        self.oublier()
+
+    def oublier(self):
+        self.tenus, self.pas, self.restes = [None, None], [None, None], [None, None]
+
+    def avancer(self, dt, i, cible, hauteur, vu, pivote=False, leve=False):
+        """Où montrer la pointe d'un pied : x, y, cap, et la hauteur à ajouter à celle de l'animation.
+
+        `cible` et `vu` sont sa place voulue et sa place affichée, en x, y et cap. Un demi-tour mène ce pied
+        quand il `pivote`, posé ou levé : aucun pas ne part alors d'ici.
+        """
+        tenu = self.tenus[i]
+        if tenu is None:
+            # Un pied encore en l'air finit son pas dans l'animation.
+            if hauteur >= self.PRISE:
+                return (*cible, 0.)
+            tenu = self.tenus[i] = vu
+        if pivote and self.pas[i] is None and self.restes[i]:
+            # Le petit écart qui restait suit le pied, et s'efface pendant qu'il est en l'air.
+            fonte = exp(-dt/.05) if leve else 1.
+            tenu = self.tenus[i] = tuple(c-e*fonte for c, e in zip(cible, self.restes[i]))
+        ecart = self.restes[i] = [cible[0]-tenu[0], cible[1]-tenu[1], tour(cible[2]-tenu[2])]
+        loin = hypot(ecart[0], ecart[1])+self.DEGRE*abs(ecart[2])
+        if self.pas[i] is None and not pivote and loin > self.ECART and (self.pas[1-i] is None or loin > self.LOIN):
+            self.pas[i] = 0., self.LEVEE*min(1., loin/15.)
+        if self.pas[i] is None:
+            return (*tenu, -max(0., hauteur))
+        temps, haut = self.pas[i]
+        part = min(1., (temps+max(0., dt))/self.DUREE)
+        place = tuple(t+e*doux(part) for t, e in zip(tenu, ecart))
+        self.pas[i] = part*self.DUREE, haut
+        if part >= 1.:
+            self.tenus[i], self.pas[i], self.restes[i] = place, None, [0., 0., 0.]
+        return (*place, haut*sin(pi*part)-max(0., hauteur)*(1.-part))
 
 
 def doux(x):
     return x*x*(3.-2.*x)
+
+
+def tourner(x, y, angle):
+    a = radians(angle)
+    return x*cos(a)-y*sin(a), x*sin(a)+y*cos(a)
+
+
+def tordre(v, avant, tour, talon):
+    """Un point du pied, vu de la cheville, quand le talon se lève puis que le pied tourne. Angles en degrés.
+
+    `avant` est la direction à plat de la cheville vers la pointe, longue de 1.
+    """
+    a, c, s = v[0]*avant[0]+v[1]*avant[1], cos(radians(talon)), sin(radians(talon))
+    suite = a*c+v[2]*s-a
+    return (*tourner(v[0]+suite*avant[0], v[1]+suite*avant[1], tour), v[2]*c-a*s)
+
+
+def detordre(points, tour, talon):
+    """L'inverse, pour le talon et la pointe affichés. Rend aussi la direction du pied sans sa torsion."""
+    droits = [(*tourner(x, y, -tour), z) for x, y, z in points]
+    x, y, _ = droits[-1]
+    long = hypot(x, y)
+    avant = (x/long, y/long) if long > 1e-3 else (1., 0.)
+    return [tordre(v, avant, 0., -talon) for v in droits], avant
+
+
+def angles(avant, tour, talon):
+    """La même torsion en angles d'Unreal : roulis, tangage, lacet. `avant` est dans le repère du corps."""
+    x, y, z = (tordre(v, avant, tour, talon) for v in ((1., 0., 0.), (0., 1., 0.), (0., 0., 1.)))
+    return (degrees(atan2(-y[2], z[2])), degrees(atan2(x[2], hypot(x[0], x[1]))), degrees(atan2(x[1], x[0])))
 
 
 def contacts(u, corps, pied):
@@ -260,6 +373,11 @@ def plancher(u, monde, x, y, z, ignores, dessus=39., dessous=38.):
         monde, u.Vector(x, y, z+dessus), u.Vector(x, y, z-dessous), 3., 'Pawn', False, ignores,
         u.DrawDebugTrace.NONE, True)
     return hit.to_tuple()[4].z-3. if hit else None
+
+
+# Jusqu'où un pied suit un sol plus haut ou plus bas que le corps : trois marches derrière, dans une descente.
+HAUT, BAS = 50., 44.
+GARDE = 3.          # cm laissés entre une marche et un pied qui passe au-dessus
 
 
 def levee(sols, hauteurs):
@@ -374,7 +492,10 @@ class Animation:
         self.poids = [0., 0.]
         self.cibles = [None, None]
         self.attente = self.tour = 0.
-        self.pivot, self.fixe = Pivot(), False
+        self.pivot, self.recalage, self.fixe = Pivot(), Recalage(), False
+        # Tour et talon levé montrés par chaque pied. None : ce Blueprint est antérieur et ne sait pas les tordre.
+        self.torsions = [(0., 0.), (0., 0.)]
+        self.cap = 0.
         # Instant où un geste de tout le corps a été lancé d'ici, None sinon.
         self.grand = None
         racine = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_content_dir()))
@@ -398,6 +519,10 @@ class Animation:
         self.instance = self.corps.get_anim_instance()
         if not self.instance:
             raise RuntimeError('Instance absente')
+        try:
+            self.instance.get_editor_property('AstraTour0')
+        except Exception:
+            self.torsions = None
         self.porteur = g.s.pawn
         try:
             attache = self.attacher(g.actor)
@@ -428,7 +553,7 @@ class Animation:
             getattr(self.corps, 'set_absolute', lambda *_: None)(False, oui, False)
             self.fixe = oui
 
-    def sol(self, g, dt, air, tenir=False):
+    def sol(self, g, dt, air, tenir=False, arret=False):
         u, s = self.u, g.s
         base = g.actor.get_actor_location()
         distance = (u.GameplayStatics.get_player_camera_manager(s.world, 0).get_camera_location()-base).length()
@@ -439,35 +564,52 @@ class Animation:
         self.attente = .05 if distance > 900 else 0.
         # De loin les pieds ne sont relevés que vingt fois par seconde : rien n'y est tenu.
         proche = poids and distance <= 900
+        if not (proche and arret):
+            self._repartir()
         for i, pied in enumerate(self.pieds):
-            facteur, sol = 0., False
-            cible = self.cibles[i]
+            facteur, sol, pas = 0., False, None
+            cible, avant = self.cibles[i], (1., 0.)
             if poids:
                 pos = self.corps.get_socket_location(pied['sonde'])
                 hauteur = pos.z-base.z-pied['hauteur']
                 x, y, z = pos.x, pos.y, pos.z
                 if proche:
-                    # La correction garde l'orientation du pied : le talon et la pointe de l'animation
-                    # s'obtiennent en reportant le pied affiché sur la cheville de l'animation.
+                    # La jambe garde l'orientation du pied : une fois sa torsion ôtée, le talon et la pointe de
+                    # l'animation s'obtiennent en reportant le pied affiché sur la cheville de l'animation.
                     pivot, *touches = contacts(u, self.corps, pied)
-                    appuis = [((x+t.x-pivot.x, y+t.y-pivot.y), z+t.z-pivot.z-base.z-repos, (t.x, t.y))
-                              for t, repos in zip(touches, (0., pied['hauteur_pointe']))]
+                    bras, avant = detordre([(t.x-pivot.x, t.y-pivot.y, t.z-pivot.z) for t in touches],
+                                           *(self.torsions[i] if self.torsions else (0., 0.)))
+                    appuis = [((x+b[0], y+b[1]), z+b[2]-base.z-repos, (t.x, t.y))
+                              for b, t, repos in zip(bras, touches, (0., pied['hauteur_pointe']))]
                     hauteur = min(a[1] for a in appuis)
                     x, y, z = self.ancres[i].avancer(dt, (x, y, z), appuis, (base.x, base.y), tenir)
                     prevues = self.ancres[i].prevues
-                    pas = self.pivot.pied(pied['os'].endswith('_r'), (pos.x, pos.y), (base.x, base.y))
+                    pas = self.pivot.pied(pied['os'].endswith('_r'), appuis[1][0], (base.x, base.y))
+                    if arret:
+                        pas = self._recaler(dt, i, pas, appuis, avant, touches, pivot)
+                        hauteur += pas[2]
                     if pas:
-                        x, y, leve = pas
-                        z, prevues = z+leve, [h+leve for h in prevues]
-                    sous = [(x+t.x-pivot.x, y+t.y-pivot.y) for t in touches]
+                        # Le pied tourne autour de sa pointe : la cheville et le talon prennent place autour d'elle.
+                        px, py, leve, *torsion = pas
+                        talon, pointe = (tordre(b, avant, *torsion) for b in bras)
+                        pz = pos.z+bras[1][2]+leve
+                        x, y, z = px-pointe[0], py-pointe[1], pz-pointe[2]
+                        bras = [talon, pointe]
+                        prevues = [z+talon[2]-base.z, pz-base.z-pied['hauteur_pointe']]
+                    sous = [(x+b[0], y+b[1]) for b in bras]
                 else:
                     sous, prevues = [(x, y)], [z-base.z-pied['hauteur']]
-                sols = [plancher(u, s.world, *p, base.z, [s.pawn, g.actor]) for p in sous]
-                sol = all(p is not None and abs(p-base.z) <= 32. for p in sols)
+                sols = [plancher(u, s.world, *p, base.z, [s.pawn, g.actor], HAUT+6., BAS+6.) for p in sous]
+                sol = all(p is not None and -BAS <= p-base.z <= HAUT for p in sols)
                 if sol:
+                    sols = [p-base.z for p in sols]
                     # La jambe est déjà prise quand le pied touche : sinon il glisse encore deux images.
-                    facteur = poids*max(0., min(1., (24.-hauteur)/12.))
-                    cible = u.Vector(x, y, z+levee([p-base.z for p in sols], prevues))
+                    porte = max(0., min(1., (24.-hauteur)/12.))
+                    # Un pied qui passe au-dessus d'une marche plus haute que le corps est levé juste ce qu'il faut.
+                    garde = max(0., GARDE-min(h-s for h, s in zip(prevues, sols)))
+                    facteur = poids*max(porte, min(1., garde/GARDE))
+                    cible = u.Vector(pos.x+(x-pos.x)*porte, pos.y+(y-pos.y)*porte,
+                                     z+porte*levee(sols, prevues)+(1.-porte)*garde)
             if not proche or not sol:
                 self.ancres[i].oublier()
             if cible is not None and facteur:
@@ -476,6 +618,39 @@ class Animation:
             # Une trace perdue ou un saut doit libérer le pied immédiatement.
             self.poids[i] = 0. if not facteur else self.poids[i]+(facteur-self.poids[i])*(1.-exp(-60.*dt))
             self.instance.set_editor_property('AstraPoids'+str(i), self.poids[i])
+            if self.torsions:
+                self._tordre(i, pas, avant, dt)
+
+    def _recaler(self, dt, i, pas, appuis, avant, touches, pivot):
+        """Le pas d'un pied à l'arrêt, par-dessus celui du demi-tour. Même forme que `Pivot.pied`."""
+        x, y, leve, ecart, talon = pas or (*appuis[1][0], 0., 0., 0.)
+        cap = degrees(atan2(avant[1], avant[0]))+ecart
+        vu = touches[1].x, touches[1].y, degrees(atan2(touches[1].y-pivot.y, touches[1].x-pivot.x))
+        if not self.torsions:
+            vu = (*vu[:2], cap)
+        x, y, montre, haut = self.recalage.avancer(dt, i, (x, y, cap), min(a[1] for a in appuis), vu,
+                                                pas is not None, leve > 0.)
+        return x, y, leve+haut, ecart+tour(montre-cap), talon
+
+    def _repartir(self):
+        """La course reprend les pieds là où l'arrêt les tenait, et cet écart fond en quelques images."""
+        for ancre, cible, tenu in zip(self.ancres, self.cibles, self.recalage.tenus):
+            if tenu is not None and cible is not None and ancre.cheville is not None:
+                ancre.reste = cible.x-ancre.cheville[0], cible.y-ancre.cheville[1]
+        self.recalage.oublier()
+
+    def _tordre(self, i, pas, avant, dt):
+        """Le tour du pied suit sa jambe. Un demi-tour interrompu par une course se défait sans à-coup."""
+        fonte = exp(-dt/.05)
+        tour, talon = [v*self.poids[i] for v in pas[3:]] if pas else [v*fonte for v in self.torsions[i]]
+        if max(abs(tour), abs(talon)) < .05:
+            tour = talon = 0.
+        if (tour, talon) != self.torsions[i]:
+            self.torsions[i] = tour, talon
+            # Le modèle est orienté à -90 degrés de son cap.
+            roulis, tangage, lacet = angles(tourner(*avant, 90.-self.cap), tour, talon)
+            self.instance.set_editor_property('AstraTour'+str(i), self.u.Rotator(
+                roll=roulis, pitch=tangage, yaw=lacet))
 
     def suivre(self, g, index, vitesse, air):
         dt = max(0., g.s.now-self.temps)
@@ -526,9 +701,11 @@ class Animation:
         if pose or abs(self.tour) > .05:
             # Le quai remet le corps face à la visée à chaque image, modèle tourné de -90 degrés.
             g.actor.set_actor_rotation(self.u.Rotator(roll=0., pitch=0., yaw=yaw-90.+self.tour), True)
+        self.cap = yaw+self.tour
         # L'IK se trouve en amont des deux emplacements. Même pendant le fondu
         # de sortie, elle ne peut donc pas corriger les pieds d'un montage.
-        self.sol(g, dt, air or corps, lecture.nom.startswith('Jog_'))
+        arret = lecture.nom == self.pilote.repos or lecture.nom.endswith('_Stop')
+        self.sol(g, dt, air or corps, lecture.nom.startswith('Jog_'), arret)
         g.last = index
 
     def jouer(self, g, geste, slot, *depart):

@@ -2,11 +2,13 @@
 
 Un profil est une paire : un Blueprint et ses foulées, liés par un même numéro de lot.
 Un carnet est posé avant toute création et retiré une fois la paire publiée. Une panne laisse
-donc de quoi reprendre, et rien de ce qui existe déjà n'est réécrit.
+donc de quoi reprendre, et rien de ce qui existe déjà n'est réécrit. Seule exception : un Blueprint
+fait par une version plus ancienne reçoit le nouveau graphe, après copie de son fichier dans Saved.
 """
 import json
 import math
 import os
+import shutil
 import uuid
 
 from orea_mouvement import AXES, RACINE, REPOS, mesurer_cycle, sequences, transition
@@ -18,10 +20,14 @@ MODELES = {
 
 # Étiquette posée sur un Blueprint une fois son graphe contrôlé, avant son enregistrement.
 MARQUE = 'AstraLot'
+# Version du graphe, posée à côté. Sans elle, un Blueprint date d'avant le tour des pieds.
+MARQUE_GRAPHE, GRAPHE = 'AstraGraphe', '2'
 # Recul du point de contact du talon, en part de la distance entre la cheville et la base des orteils.
 TALON = .35
 # Ce que orea_mouvement écrit à chaque image sur l'instance.
-VARIABLES = ('AstraIndice', 'AstraCadence', 'AstraPied0', 'AstraPoids0', 'AstraPied1', 'AstraPoids1')
+VARIABLES = ('AstraIndice', 'AstraCadence', 'AstraPied0', 'AstraPoids0', 'AstraTour0',
+             'AstraPied1', 'AstraPoids1', 'AstraTour1')
+TOURS = ('AstraTour0', 'AstraTour1')
 
 
 def graphe(profil, clips, pieds):
@@ -58,7 +64,13 @@ def graphe(profil, clips, pieds):
             f':`JointTargetLocation` (struct :`X` {-25 if i else 25} :`Y` 100 :`Z` 50) '
             f':`EffectorLocation` (`self.AstraPied{i}`) :`Alpha` (`self.AstraPoids{i}`) '
             ':`LODThreshold` 2))')
-        precedent = 'Jambe'+str(i)
+        # La jambe ne place que la cheville. Un pied posé garde son cap pendant que le corps tourne.
+        lignes.append(
+            f'  (bind Pied{i} (`ModifyBone` :`ComponentPose` Jambe{i} '
+            f':`BoneToModify` (struct :`BoneName` "{os}") '
+            f':`RotationMode` BMM_Additive :`RotationSpace` BCS_ComponentSpace :`Rotation` (`self.AstraTour{i}`) '
+            ':`LODThreshold` 2))')
+        precedent = 'Pied'+str(i)
     lignes += [f'  (bind Local (`ComponentToLocalSpace` :`ComponentPose` {precedent}))',
                '  (bind Sol (`SaveCachedPose` :`Pose` Local :`CacheName` "AstraSol"))',
                '  (bind Appuis (`UseCachedPose` :`Cache` "AstraSol"))',
@@ -160,6 +172,7 @@ def etat(u, dossier, profil):
     neuf, repris : aucun Blueprint, il reste à construire.
     publier : notre Blueprint est contrôlé, il manque ses foulées.
     complet : la paire est là et porte le même lot.
+    ancien : complet aussi, mais son graphe date d'une version plus ancienne.
     brouillon : un essai refusé reste ouvert dans l'éditeur, jamais enregistré.
     inconnu : fait à la main ou abîmé, à regarder avant toute chose.
     """
@@ -170,7 +183,7 @@ def etat(u, dossier, profil):
         lot = abp and u.EditorAssetLibrary.get_metadata_tag(abp, MARQUE)
         if (lot and fiche and fiche.get('lot') == lot and disque.exists()
                 and (notes is None or notes.get('lot') == lot)):
-            return 'complet'
+            return 'complet' if u.EditorAssetLibrary.get_metadata_tag(abp, MARQUE_GRAPHE) == GRAPHE else 'ancien'
         if lot and fiche is None and notes and notes.get('lot') == lot:
             return 'publier'
         return 'brouillon' if abp and not lot and fiche is None and notes and not disque.exists() else 'inconnu'
@@ -198,9 +211,26 @@ def fabriquer(u, profil, modele, data):
                            ('AstraPoids', bp.get_basic_type_by_name('float'))]:
             if not bp.add_member_variable(abp, prefixe+str(i), t):
                 raise RuntimeError('Variable absente ' + prefixe)
-    # Une variable de Blueprint naît privée : sans cette autorisation, le jeu ne peut pas l'écrire sur l'instance.
+    ajouter_tours(u, abp)
     for nom in VARIABLES:
         bp.set_blueprint_variable_instance_editable(abp, nom, True)
+    ecrire_graphe(u, abp, profil, data)
+    ed.set_metadata_tag(abp, MARQUE, data['lot'])
+    if ed.get_metadata_tag(abp, MARQUE) != data['lot']:
+        raise RuntimeError('Étiquette de lot refusée')
+
+
+def ajouter_tours(u, abp):
+    bp = u.BlueprintEditorLibrary
+    for nom in TOURS:
+        if not bp.add_member_variable(abp, nom, bp.get_struct_type(u.Rotator.static_struct())):
+            raise RuntimeError('Variable absente ' + nom)
+        # Une variable de Blueprint naît privée : sans cette autorisation, le jeu ne peut pas l'écrire sur l'instance.
+        bp.set_blueprint_variable_instance_editable(abp, nom, True)
+
+
+def ecrire_graphe(u, abp, profil, data):
+    bp = u.BlueprintEditorLibrary
     if not bp.compile_blueprint(abp):
         raise RuntimeError('Variables non compilées')
     texte = graphe(profil, data['clips'], data['pieds'])
@@ -208,9 +238,32 @@ def fabriquer(u, profil, modele, data):
     resultat = dsl.call_method('Write', (abp.get_path_name(), texte, 'AnimGraph'))
     if resultat.warnings or not resultat.revision or not bp.compile_blueprint(abp):
         raise RuntimeError('Contrôler le graphe avant enregistrement ' + str(resultat.warnings))
-    ed.set_metadata_tag(abp, MARQUE, data['lot'])
-    if ed.get_metadata_tag(abp, MARQUE) != data['lot']:
-        raise RuntimeError('Étiquette de lot refusée')
+    u.EditorAssetLibrary.set_metadata_tag(abp, MARQUE_GRAPHE, GRAPHE)
+    if u.EditorAssetLibrary.get_metadata_tag(abp, MARQUE_GRAPHE) != GRAPHE:
+        raise RuntimeError('Étiquette de version refusée')
+
+
+def moderniser(u, dossier, profil, garde):
+    """Donne le graphe d'aujourd'hui à un Blueprint plus ancien. Son fichier d'avant reste dans `garde`.
+
+    Rien n'est écrit sur le disque avant le contrôle du graphe : en cas de refus, fermer l'éditeur sans
+    enregistrer rend l'ancien Blueprint. Les foulées, le lot et les séquences ne changent pas.
+    """
+    foulees, _, disque = fichiers(dossier, profil)
+    fiche = lire(foulees)
+    garde.mkdir(parents=True, exist_ok=True)
+    copie = garde/(disque.stem+'-'+fiche['lot']+disque.suffix)
+    if not copie.exists():
+        shutil.copy2(disque, copie)
+    abp = u.load_asset(RACINE+'ABP_Astra_'+profil)
+    try:
+        ajouter_tours(u, abp)
+        ecrire_graphe(u, abp, profil, fiche)
+    except RuntimeError as exc:
+        raise RuntimeError(f'ABP_Astra_{profil} refuse son nouveau graphe. Rien n’est enregistré : fermer '
+                           'l’éditeur sans l’enregistrer, puis relancer. '+str(exc)) from exc
+    if not u.EditorAssetLibrary.save_loaded_asset(abp, False):
+        raise RuntimeError('Enregistrement impossible')
 
 
 def publier(u, dossier, profil):
@@ -251,7 +304,9 @@ def construire():
             carnet.unlink(missing_ok=True)
             ecrire(carnet, lots[profil][1])
             fabriquer(u, profil, *lots[profil])
-        if vu != 'complet':
+        if vu == 'ancien':
+            moderniser(u, dossier, profil, projet/'Saved/Astra-avant')
+        elif vu != 'complet':
             publier(u, dossier, profil)
         carnet.unlink(missing_ok=True)
         u.log('Astra • ' + profil + ' • ' + vu)

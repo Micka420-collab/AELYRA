@@ -311,7 +311,8 @@ def appuis(voie, lecteur='astra', terrain='quai', geste=None):
             """Le talon puis la pointe : place affichée et hauteur sur le sol survolé, zéro quand ils sont posés."""
             vus = []
             for point, repos in zip(mouvement.contacts(u, c, f)[1:], (0., f['hauteur_pointe'])):
-                sol = mouvement.plancher(u, s.world, point.x, point.y, point.z, [p, g.actor], 60., 90.)
+                # Dans un escalier, le pied qui revient passe à plus d'un mètre au-dessus des marches d'en bas.
+                sol = mouvement.plancher(u, s.world, point.x, point.y, point.z, [p, g.actor], 60., 220.)
                 if sol is None:
                     raise RuntimeError('Aucun sol sous ' + f['os'])
                 vus.append((point.x, point.y, point.z-sol-repos))

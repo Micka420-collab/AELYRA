@@ -147,7 +147,8 @@ class TestsEmplacements(Heros):
                         self.assertTrue(mouvement.suivre(g, 7 if i == 2 else 5, Bloc(x=x, y=y, z=z), air))
                         self.assertIs(g._astra, animation)
                         self.assertEqual(animation.derniere_pose, attendu)
-                        self.assertEqual(animation.sol.call_args.args[2:], (air or slot == 'DefaultSlot', attendu.startswith('Jog_')))
+                        self.assertEqual(animation.sol.call_args.args[2:], (
+                            air or slot == 'DefaultSlot', attendu.startswith('Jog_'), attendu == animation.pilote.repos))
                         inst.set_editor_property.assert_any_call('AstraIndice', animation.indices[attendu])
                     inst.is_slot_active.side_effect = lambda _: False
                     self.assertTrue(self.image(5))
@@ -211,6 +212,13 @@ class TestsEmplacements(Heros):
         self.assertFalse(self.image(1))
         self.assertTrue(g._astra_echec)
         self.assertEqual('séquence', g.actor.skeletal_mesh_component.mode)
+
+
+def tourner_comme_unreal(r, v):
+    """Le vecteur tourné par un Rotator : mêmes signes que le moteur, dont le tangage lève l'avant."""
+    (sp, cp), (sy, cy), (sr, cr) = ((math.sin(math.radians(t)), math.cos(math.radians(t))) for t in (r.pitch, r.yaw, r.roll))
+    axes = ((cp*cy, cp*sy, sp), (sr*sp*cy-cr*sy, sr*sp*sy+cr*cy, -sr*cp), (-(cr*sp*cy+sr*sy), cy*sr-cr*sp*sy, cr*cp))
+    return tuple(sum(v[k]*axes[k][j] for k in range(3)) for j in range(3))
 
 
 class TestsAncrage(Heros):
@@ -359,33 +367,155 @@ class TestsAncrage(Heros):
             self.image(0)
         self.assertAlmostEqual(g._astra.tour, 40., delta=.1)
 
-    def test_demi_tour_sur_place(self):
-        """La visée fait un demi-tour : le héros la rejoint en deux pas, sans qu'un pied posé ne glisse."""
+    def pantin(self):
+        """Un héros réduit à deux jambes : son animation, et ce que le Blueprint en montre vraiment.
+
+        `marche[0](i)` donne la place d'une cheville dans l'animation, avant, côté et hauteur, et `relief[0]` le sol.
+        """
         g, u = self.choisir('Yin'), self.u
         u.Rotator, u.Vector = lambda **k: Bloc(**k), Vecteur
         g.actor.get_attach_parent_actor.return_value = g.s.pawn
-        visee = g.s.pawn.get_actor_rotation.return_value
         self.assertTrue(self.image())
-        a = g._astra
-        a.instance.is_slot_active.side_effect = lambda s: s == geste[0]
-        geste, montre = [None], [0.]
+        a, montre, valeurs = g._astra, [0.], {}
+        marche, relief = [lambda i: (0., 15. if i else -15., 0.)], [lambda x: 0.]
+        a.instance.is_slot_active.side_effect = lambda _: False
+        a.instance.set_editor_property.side_effect = lambda nom, v: valeurs.__setitem__(nom, v)
         g.actor.set_actor_rotation.side_effect = lambda r, _: montre.__setitem__(0, r.yaw+90.)
         g.actor.get_actor_location.side_effect = lambda: Vecteur()
-        def os(nom, v=Vecteur()):
-            """Pied droit à 15 cm à droite, pied gauche en face, pointe 14 cm devant, sous le cap montré."""
-            y = 15. if nom.endswith('_r') else -15.
-            x, y, c = v.x+14.*('ball' in nom), y+v.y, math.radians(montre[0])
-            return Vecteur(x*math.cos(c)-y*math.sin(c), x*math.sin(c)+y*math.cos(c), 12.+v.z-10.*('ball' in nom))
-        g.actor.skeletal_mesh_component.get_socket_location = lambda s: os(s)
-        g.actor.skeletal_mesh_component.transform_from_bone_space = lambda s, v, _: (os(s, v), None)
+        def place(x, y, z):
+            c = math.radians(montre[0])
+            return Vecteur(x*math.cos(c)-y*math.sin(c), x*math.sin(c)+y*math.cos(c), z)
+        def sonde(nom):
+            x, y, z = marche[0](int(nom.endswith('_r')))
+            return place(x, y, 12.+z)
+        def affiche(nom, v=Vecteur()):
+            """La cheville va vers sa cible selon son poids, et le pied est tordu de AstraTour, pointe 14 cm devant."""
+            i = nom[-1] == 'r' and '1' or '0'
+            libre, cible, poids = sonde(nom), valeurs.get('AstraPied'+i), valeurs.get('AstraPoids'+i, 0.)
+            lieu = [q+((getattr(cible, k)-q)*poids if cible else 0.) for k in 'xyz' for q in [getattr(libre, k)]]
+            # Repère du corps, qui regarde vers +Y.
+            local = -v.y, v.x+14.*('ball' in nom), v.z-10.*('ball' in nom)
+            if valeurs.get('AstraTour'+i):
+                local = tourner_comme_unreal(valeurs['AstraTour'+i], local)
+            return Vecteur(*lieu)+place(local[1], -local[0], local[2])
+        g.actor.skeletal_mesh_component.get_socket_location = sonde
+        g.actor.skeletal_mesh_component.transform_from_bone_space = lambda s, v, _: (affiche(s, v), None)
         camera = u.GameplayStatics.get_player_camera_manager.return_value
         camera.get_camera_location.return_value = MagicMock()
         camera.get_camera_location.return_value.__sub__.return_value.length.return_value = 400.
-        u.SystemLibrary.sphere_trace_single_by_profile.side_effect = lambda *_: Bloc(
-            to_tuple=lambda: [None]*4+[Vecteur(z=3.)])
+        u.SystemLibrary.sphere_trace_single_by_profile.side_effect = lambda _, haut, *__: Bloc(
+            to_tuple=lambda: [None]*4+[Vecteur(z=relief[0](haut.x)+3.)])
         a.attente = 0.
         a.pieds = [dict(os='foot'+c, sonde='ik_foot'+c, hauteur=12., talon=[-5., 0., -12.], pointe='ball'+c,
                         hauteur_pointe=2.) for c in ('_l', '_r')]
+        return g, g.s.pawn.get_actor_rotation.return_value, montre, affiche, marche, relief
+
+    @staticmethod
+    def semelles(affiche):
+        """Le talon puis la pointe de chaque pied, avec leur hauteur au-dessus de leur place au repos."""
+        return [[(v.x, v.y, v.z-bas) for v, bas in (
+            (affiche('foot'+c, Vecteur(-5., 0., -12.)), 0.), (affiche('ball'+c), 2.))] for c in ('_l', '_r')]
+
+    def glisse(self, suite):
+        """Le plus grand pas d'un point qui porte, entre deux images."""
+        return max([math.dist(p[:2], q[:2]) for avant, apres in zip(suite, suite[1:]) for i in (0, 1)
+                    for p, q in zip(avant[i], apres[i]) if max(p[2], q[2]) < .05] or [0.])
+
+    def test_arret_sans_glissade(self):
+        """La capsule s'arrête, l'animation ramène encore ses pieds de 54 cm au ras du sol : il fait deux vrais pas."""
+        g, _, _, affiche, marche, _ = self.pantin()
+        temps = [0.]
+        def ramene(i):
+            # Le relevé de Yin dans Unreal : le pied droit file en un huitième de seconde, l'autre traîne.
+            part = min(1., temps[0]/(.13 if i else .2))
+            return ((-54. if i else 20.)*(1.-part), 15. if i else -15., 0.)
+        marche[0] = ramene
+        self.assertTrue(self.image())
+        suite = []
+        for _ in range(60):
+            temps[0] += .016
+            self.assertTrue(self.image())
+            suite.append(self.semelles(affiche))
+        self.assertLess(self.glisse(suite), .5)
+        leves = [[min(v[2] for v in p) > .05 for p in pieds] for pieds in suite]
+        self.assertFalse(any(all(l) for l in leves[3:]))
+        for i in (0, 1):
+            self.assertTrue(any(l[i] for l in leves), 'chaque pied fait son pas')
+            # À la fin, chacun est à sa place et plus rien ne bouge.
+            self.assertLess(abs(suite[-1][i][1][0]-14.), g._astra.recalage.ECART)
+            self.assertLess(math.dist(suite[-1][i][1], suite[-20][i][1]), .01)
+        # Sans ce recalage, le même arrêt glisse : l'essai voit bien le défaut.
+        g, _, _, affiche, marche, _ = self.pantin()
+        g._astra._recaler = lambda dt, i, pas, *_: pas or (*_[0][1][0], 0., 0., 0.)
+        marche[0], temps[0], suite = ramene, 0., []
+        for _ in range(20):
+            temps[0] += .016
+            self.image()
+            suite.append(self.semelles(affiche))
+        self.assertGreater(self.glisse(suite), 3.)
+
+    def test_depart_pendant_un_pas(self):
+        """Il repart en courant au milieu d'un pas : le pied rejoint l'animation sans saut."""
+        g, _, _, affiche, marche, _ = self.pantin()
+        marche[0] = lambda i: (-30. if i else 0., 15. if i else -15., 0.)
+        for _ in range(4):
+            self.assertTrue(self.image())
+        marche[0] = lambda i: (0., 15. if i else -15., 0.)
+        for _ in range(5):
+            self.assertTrue(self.image())
+        suite = [self.semelles(affiche)]
+        self.assertGreater(suite[0][1][1][2], 1.)
+        for n in range(25):
+            g.s.now += .016
+            # La foulée lève ce pied.
+            marche[0] = lambda i: (0., 15. if i else -15., min(8., 1.5*n))
+            self.assertTrue(mouvement.suivre(g, 1, Bloc(x=300., y=0., z=0.), False))
+            suite.append(self.semelles(affiche))
+        self.assertIsNone(g._astra.recalage.tenus[1])
+        self.assertLess(max(math.dist(p[1][1], q[1][1]) for p, q in zip(suite, suite[1:])), 9.)
+        self.assertLess(abs(suite[-1][1][1][0]-14.), 1.)
+
+    def test_marches_sous_un_pied_leve(self):
+        """Dans une descente, le pied de derrière passe au-dessus des marches au lieu de s'y enfoncer."""
+        g, _, _, affiche, marche, relief = self.pantin()
+        a = g._astra
+        def courir(x, leve, sol, n=12):
+            marche[0], relief[0] = (lambda i: (x, 15. if i else -15., leve)), sol
+            for _ in range(n):
+                a.sol(g, .016, False, True)
+            return min(v[2] for v in self.semelles(affiche)[0])
+        # À 30 cm de haut au-dessus d'un sol plat, l'animation est seule.
+        self.assertAlmostEqual(courir(0., 30., lambda x: 0.), 30.)
+        self.assertLess(a.poids[0], .01)
+        # Une marche plus haute que lui : il passe juste au-dessus. Plus basse : il ne change rien.
+        self.assertAlmostEqual(courir(0., 30., lambda x: 44.), 44.+mouvement.GARDE, delta=.1)
+        self.assertAlmostEqual(courir(0., 30., lambda x: 16.), 30., delta=.1)
+        # Posé sur la marche de derrière, à 46 cm au-dessus du corps, il y reste.
+        self.assertAlmostEqual(courir(-70., 0., lambda x: 46.), 46., delta=.1)
+        # Trop haut pour une marche : ce n'est plus un sol pour lui.
+        courir(0., 0., lambda x: mouvement.HAUT+1.)
+        self.assertEqual(a.poids[0], 0.)
+
+    def test_blueprint_sans_tour_des_pieds(self):
+        """Un Blueprint d'avant garde son héros : les pieds sont placés, mais rien ne lui demande de les tordre."""
+        with patch.object(Corps, 'get_anim_instance', lambda c: MagicMock(
+                get_editor_property=MagicMock(side_effect=Exception('inconnue')), is_slot_active=lambda _: False)):
+            g, visee, _, _, _, _ = self.pantin()
+            self.assertIsNone(g._astra.torsions)
+            visee.yaw = 170.
+            for _ in range(80):
+                self.assertTrue(self.image())
+            noms = {c.args[0] for c in g._astra.instance.set_editor_property.call_args_list}
+            self.assertIn('AstraPied1', noms)
+            self.assertFalse({n for n in noms if n.startswith('AstraTour')})
+
+    def test_demi_tour_sur_place(self):
+        """La visée fait un demi-tour : le héros la rejoint en deux pas, sans qu'un pied posé ne glisse."""
+        g, visee, montre, affiche, _, _ = self.pantin()
+        self.assertTrue(self.image())
+        a = g._astra
+        a.instance.is_slot_active.side_effect = lambda s: s == geste[0]
+        geste = [None]
         def tourner(vers, duree, n=150):
             depart, suite = visee.yaw, []
             for k in range(n):
@@ -394,26 +524,36 @@ class TestsAncrage(Heros):
                 montre[0] = visee.yaw
                 self.assertTrue(self.image())
                 self.assertTrue(g.actor.skeletal_mesh_component.absolu)
-                suite.append((montre[0], [(c.x, c.y, c.z) for c in a.cibles]))
+                suite.append((montre[0], self.semelles(affiche)))
             return suite
         self.assertTrue(self.image())
         # Un regard de côté ne déplace rien.
         calme = tourner(40., .3)
         self.assertEqual({round(cap, 6) for cap, _ in calme}, {0.})
-        self.assertLess(max(math.dist(p[i], calme[0][1][i]) for _, p in calme for i in (0, 1)), 1e-6)
-        for vers, premier in ((180., 1), (20., 0), (-300., 0)):
+        self.assertLess(max(math.dist(p[i][k], calme[0][1][i][k]) for _, p in calme for i in (0, 1) for k in (0, 1)), 1e-6)
+        for vers, premier in ((180., 1), (20., 0), (-300., 0), (-220., 1)):
             with self.subTest(vers):
                 suite = tourner(vers, .2)
                 self.assertAlmostEqual(suite[-1][0], vers, delta=Pivot.SEUIL)
-                # Jamais les deux pieds en l'air, et un pied posé ne bouge pas.
-                leves = [[p[i][2] > 12.01 for i in (0, 1)] for _, p in suite]
+                # Jamais les deux pieds en l'air.
+                leves = [[min(v[2] for v in p[i]) > .05 for i in (0, 1)] for _, p in suite]
                 self.assertFalse(any(all(l) for l in leves))
                 self.assertEqual(next(l for l in leves if any(l)).index(True), premier)
+                talons = [max(0., p[i][0][2]) for (_, p), l in zip(suite, leves) for i in (0, 1) if not l[i]]
                 for (_, avant), (_, apres), l in zip(suite, suite[1:], leves[1:]):
                     for i in (0, 1):
-                        pas = math.dist(avant[i][:2], apres[i][:2])
-                        self.assertLess(pas, 12. if l[i] else .5)
-                self.assertGreater(max(p[i][2] for _, p in suite for i in (0, 1)), 17.)
+                        # Le point qui porte ne glisse pas : ni le talon posé, ni la pointe quand il se lève.
+                        for k in (0, 1):
+                            if max(avant[i][k][2], apres[i][k][2]) < .05:
+                                self.assertLess(math.dist(avant[i][k][:2], apres[i][k][:2]), .6, (i, k, avant[i], apres[i]))
+                        # Le corps n'emporte aucun pied d'un coup.
+                        self.assertLess(math.dist(avant[i][1][:2], apres[i][1][:2]), 14.)
+                self.assertGreater(max(min(v[2] for v in p[i]) for _, p in suite for i in (0, 1)), 5.)
+                # Un demi-tour fait pivoter un pied sur sa pointe, talon levé, puis tout redevient droit.
+                self.assertLess(max(talons), 6.)
+                if abs(vers-suite[0][0]) > 130.:
+                    self.assertGreater(max(talons), 2.)
+                self.assertLess(max(abs(v) for t in a.torsions for v in t), 1.)
         # Un geste ramène le corps face à la visée, même pour un petit écart.
         visee.yaw = montre[0] = 0.
         a.pivot.oublier()
@@ -465,7 +605,7 @@ class TestsAncrage(Heros):
             a.sol(g, .02, False, True)
         self.assertGreater(a.poids[0], .95)
         self.assertAlmostEqual(a.cibles[0].z, 24., msg='un pied en l’air reste à sa hauteur')
-        for cas, sol in (('vide sous la pointe', lambda x: 0. if x < 0. else None), ('trop haut', lambda x: 33.)):
+        for cas, sol in (('vide sous la pointe', lambda x: 0. if x < 0. else None), ('trop haut', lambda x: 51.)):
             with self.subTest(cas):
                 relief[0] = sol
                 a.sol(g, .02, False, True)
@@ -1182,7 +1322,7 @@ class Atelier:
         u.load_asset.side_effect = self.charger
         u.AssetToolsHelpers.get_asset_tools.return_value.create_asset.side_effect = (
             lambda nom, *_: self.etape(lambda: self.creer(nom)))
-        self.graphe_refuse = False
+        self.graphe_refuse = self.remplacer = False
         u.get_default_object.return_value.call_method.side_effect = lambda *_: self.etape(
             lambda: Bloc(warnings=['refus'] if self.graphe_refuse else [], revision=1))
 
@@ -1206,7 +1346,7 @@ class Atelier:
         return a
 
     def enregistrer(self, a):
-        if self.disque(a.chemin).exists():
+        if self.disque(a.chemin).exists() and not self.remplacer:
             raise AssertionError('Fichier réécrit ' + a.chemin)
         self.disque(a.chemin).write_text(json.dumps(a.marques), 'utf8')
         return True
@@ -1215,7 +1355,8 @@ class Atelier:
         if not chemin.startswith(mouvement.RACINE):
             return MagicMock()
         if chemin not in self.memoire:
-            self.memoire[chemin] = Bloc(chemin=chemin, marques=json.loads(self.disque(chemin).read_text('utf8')))
+            self.memoire[chemin] = Bloc(chemin=chemin, marques=json.loads(self.disque(chemin).read_text('utf8')),
+                                        get_path_name=lambda: chemin)
         return self.memoire[chemin]
 
     def construire(self, appel='construire', distance=None, squelette=None):
@@ -1251,7 +1392,7 @@ class TestsReprise(unittest.TestCase):
         for profil in self.m.MODELES:
             fiche = json.loads((d/('Foulees_'+profil+'.json')).read_text('utf8'))
             abp = json.loads((d/('ABP_Astra_'+profil+'.uasset')).read_text('utf8'))
-            self.assertEqual(abp, {self.m.MARQUE: fiche['lot']})
+            self.assertEqual(abp, {self.m.MARQUE: fiche['lot'], self.m.MARQUE_GRAPHE: self.m.GRAPHE})
             self.assertEqual((fiche['profil'], fiche['squelette']), (profil, profil))
 
     def test_construction_puis_relance(self):
@@ -1343,6 +1484,29 @@ class TestsReprise(unittest.TestCase):
         self.assertTrue((d/'ABP_Astra_Kwang.uasset').exists())
         self.assertEqual(a.construire(), dict(Kwang='publier', Yin='neuf'))
         self.verifier_paires(d)
+
+    def test_ancien_graphe(self):
+        """Un Blueprint d'avant reçoit le nouveau graphe. Son fichier est copié, et un refus n'écrit rien."""
+        d = self.lieu('ancien')
+        Atelier(d, self.m).construire()
+        for p in d.glob('*.uasset'):
+            p.write_text(json.dumps({k: v for k, v in json.loads(p.read_text('utf8')).items() if k == self.m.MARQUE}), 'utf8')
+        avant = {p.name: p.read_bytes() for p in d.iterdir()}
+        a = Atelier(d, self.m)
+        a.graphe_refuse = True
+        with self.assertRaisesRegex(RuntimeError, 'sans l’enregistrer'):
+            a.construire()
+        self.assertEqual({p.name: p.read_bytes() for p in d.iterdir()}, avant)
+        a = Atelier(d, self.m)
+        a.remplacer = True
+        self.assertEqual(a.construire(), dict(Kwang='ancien', Yin='ancien'))
+        self.verifier_paires(d)
+        self.assertEqual({c.args[1] for c in a.u.BlueprintEditorLibrary.add_member_variable.call_args_list}, set(self.m.TOURS))
+        gardes = {p.read_bytes() for p in (d.parents[3]/'Saved/Astra-avant').iterdir()}
+        self.assertEqual(gardes, {v for k, v in avant.items() if k.endswith('.uasset')})
+        for nom in ('Foulees_Kwang.json', 'Foulees_Yin.json'):
+            self.assertEqual((d/nom).read_bytes(), avant[nom])
+        self.assertEqual(Atelier(d, self.m).construire(), dict(Kwang='complet', Yin='complet'))
 
     def test_graphe_refuse(self):
         d = self.lieu('graphe')
