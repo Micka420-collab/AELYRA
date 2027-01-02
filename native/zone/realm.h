@@ -107,7 +107,7 @@ struct Record {
 
     std::string bag() const { return "c:" + key; }
     std::string worn() const { return "w:" + key; }
-    std::string table() const { return "o:" + key; }                       // matières de l'ouvrage en cours
+    std::string table() const { return "m:" + key; }                       // matières de l'ouvrage en cours
     std::string vault() const { return "v:" + key; }
     std::string account() const { return "b:c:" + key; }
 };

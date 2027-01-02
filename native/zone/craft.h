@@ -16,7 +16,7 @@
 
 namespace aelyra {
 
-// Un ouvrage soigné sur l'établi. Ses matières attendent chez « o:nom » : ni dans le sac, ni détruites.
+// Un ouvrage soigné sur l'établi. Ses matières attendent chez « m:nom » : ni dans le sac, ni détruites.
 struct Work {
     std::string recipe;                                        // vide : rien sur l'établi
     int64_t count = 0;                                         // fournées

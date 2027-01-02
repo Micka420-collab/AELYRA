@@ -24,7 +24,7 @@ from ..estate.workshop import BATCH_MAX, Workshop
 from ..estate.world import DATA, Refused, Rules, World
 
 FILE = Path(__file__).resolve().parents[2] / "tests" / "zone" / "ateliers.json"
-WHO = ("c:alix", "c:brune")
+WHO = ("c:alix", "c:brune", "c:cleo")
 
 
 class Street:
@@ -75,7 +75,7 @@ class Bench:
 
     def state(self):
         """Tout ce qu'une demande a pu changer, une ligne par fait, dans l'ordre de l'alphabet."""
-        table = {"o:" + o["id"]: "o:" + who[2:] for who, o in self.work.open.items()}
+        table = {"m:" + o["id"]: "m:" + who[2:] for who, o in self.work.open.items()}
         rows = ["%s=%d" % row for row in self.w.gold.items() if row[1]]
         rows += ["%s/%s=%d" % (table.get(holder, holder), item_id, qty) for (holder, item_id), qty in self.w.items.items() if qty]
         rows += ["%s made %s %d" % (*key, n) for key, n in self.shop.made.items() if n]
@@ -144,7 +144,7 @@ class Visitor:
     def recipe(self, who):
         """Une recette à sa portée, le plus souvent."""
         able = [r for r in sorted(self.rules.recipes) if self._ready(WHO[who], r)]
-        return self.rng.choice(able) if able and self.rng.random() < .85 else self.rng.choice([*sorted(self.rules.recipes), "r_nobody"])
+        return self.rng.choice(able) if able and self.rng.random() < .85 else self.rng.choice((self.rng.choice(sorted(self.rules.recipes)), "r_nobody", ""))
 
     def _ready(self, who, recipe_id):
         try:
@@ -206,8 +206,9 @@ def record(ref, rules):
     master = person(rules, 24, 5, 10 ** 6, {**plenty(rules, 600), **dict.fromkeys(gear, 2)})
     learner = person(rules, 24, 3, 10 ** 5, {**plenty(rules, 200), **dict.fromkeys(gear, 1)})
     novice = person(rules, 4, 5, 90, {**plenty(rules, 9), "iron_suture": 2, "tide_axe": 1, "woven_boots": 2, "phoenix_saber": 1})
+    arrival = person(rules, 24, 1, 10 ** 4, plenty(rules, 60))
     cases = [everything(ref, rules, towns)]
-    for name, seed, people, length, patience in (("maitre", 11, [master], 700, (0, 0, .1, .2, 1, 3)), ("deux", 23, [learner, novice], 700, (0, 0, .1, .5, 2)), ("fatigue", 37, [master], 260, (0,))):
+    for name, seed, people, length, patience in (("maitre", 11, [master], 700, (0, 0, .1, .2, 1, 3)), ("trois", 23, [learner, novice, arrival], 900, (0, 0, .1, .5, 2)), ("fatigue", 37, [master], 260, (0,))):
         cases.append(Visitor(ref, rules, towns, dict(id=name, seed=seed, people=people, asks=[])).stroll(length, patience))
     return play(ref, rules, dict(towns=towns, cases=cases))
 
