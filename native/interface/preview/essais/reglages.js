@@ -66,7 +66,7 @@ export default {
     if (verbe !== "regler" && verbe !== "essayer") return undefined;
     const [cle, valeur] = args;
     if (!this.possible(cle, valeur)) return this.machine.inconnu;
-    const raison = this.machine.impossible[cle]?.[valeur];
+    const non = this.machine.impossible[cle] || {}, raison = non[""] || non[valeur];   // "" : tout le réglage est fermé
     if (raison) return raison;
     if (this.refuser) { this.refuser = false; return this.d.refus; }
     this.valeurs[cle] = valeur;

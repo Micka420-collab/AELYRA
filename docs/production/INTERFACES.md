@@ -55,6 +55,15 @@ Tout doit pouvoir se faire au clavier seul, à la manette seule, à la souris et
 Une carte se glisse et s'agrandit : son widget porte `clip` et `explore` dans la fiche, et l'écran reçoit `explore(widget, x, y, dx, dy, zoom)`, en points, depuis le coin du widget. Molette, glisser, pincement et stick droit y passent tous ; l'écran borne la vue. Juste avant un clic, l'hôte appelle `explore` avec `0, 0, 1` : l'écran sait alors où est le pointeur. `view.size(widget, l, h)` change la taille d'une image, sans toucher à sa place.
 
 `ouvrir_ecran` accepte des valeurs après le nom de l'écran : la page les pose dans `jeu.vise`, que l'écran ouvert lit une fois.
+### Écran posé sur le monde
+
+La demeure se décore dans la vraie salle, sans fenêtre. Trois pièces de `Screen` et de `Board` servent à cela, et restent sans effet ailleurs :
+
+- `scene()` rend en JSON ce que le monde doit montrer : salle, meubles, pièce en main, point de vue. Le jeu lit plutôt les fonctions typées (`Home::sights`, `look`, `camera`). La page d'essai le reçoit seulement quand il change.
+- Le jeu rend ce que vise la souris, en mètres depuis le milieu de la salle, x vers la droite et z vers le fond : `Home::aim(x, z, rang)`, `aim_away()`, `lift(rang)`, `release()`.
+- `leave()` décide si l'écran peut se fermer, par exemple quand rien n'est validé. `wheel()` reçoit la molette au-dessus du monde.
+
+Tant que la souris ou le doigt tient un meuble, la caméra ne le suit pas : le sol fuirait sous lui.
 
 ### Accessibilité
 
@@ -69,13 +78,17 @@ Une carte se glisse et s'agrandit : son widget porte `clip` et `explore` dans la
 
 ## Dans Unreal
 
-**État : écrit et relu, jamais compilé contre Unreal 5.9.** `UAelyraEcrans` (sous-système du joueur local) ouvre et ferme les écrans ; `UAelyraEcran` construit la fiche en widgets UMG et applique les changements. Le jeu fournit aujourd'hui les données du journal et de l'inventaire ; les autres écrans attendent que leurs commandes existent sur le serveur C++.
+**État : écrit et relu, jamais compilé contre Unreal 5.9.** `UAelyraEcrans` (sous-système du joueur local) ouvre et ferme les écrans ; `UAelyraEcran` construit la fiche en widgets UMG et applique les changements. Le jeu fournit aujourd'hui les données du journal et de l'inventaire ; Réglages n'attend rien du serveur ; les autres écrans attendent que leurs commandes existent sur le serveur C++.
 
 - **Fichiers livrés**, copiés par `pack_plugin.py` depuis `design/interface` : fiches, `tables/`, `catalogue.json`, `images.json` et `polices/`. La construction s'arrête si l'un des trois derniers manque.
 - **Catalogue et images** : `python -m tools.interface.images --kit DOSSIER --images DOSSIER` écrit `catalogue.json` (noms et textes tirés de `design/data`) et `images.json` (taille, débord, étirement, nom de texture). `--verifier` échoue si une image demandée manque, si une image ne sert plus ou si le catalogue n'est plus à jour. À relancer après tout changement de `design/data`.
 - **Textures** : `tools/interface/unreal/importer.py`, à lancer dans l'éditeur, importe les PNG dans `/Game/Aelyra/Interface` en BC7, groupe UI, sans streaming. Une image déjà importée et inchangée est sautée. C'est un outil de l'éditeur : rien n'y passe en Python dans le jeu.
 - **Polices** : Alegreya (SIL Open Font License, `design/interface/polices/OFL-Alegreya.txt`), en quatre graisses. L'espace fine insécable U+202F, présente dans nos nombres et nos textes, manque à la version d'origine : `tools/interface/polices.py` l'ajoute.
 - **Demandes** : l'hôte dit à l'écran, par `verbs()`, ce que le serveur sait faire. Une autre demande n'est pas envoyée, et l'écran répond « Pas encore possible dans cette version du jeu ». Un écran peut aussi cacher ce qui en dépend avec `can(verbe)`.
+- **Réglages** : `UAelyraReglages` (sous-système du joueur local) lit la table, applique à Unreal et garde les choix dans `GameUserSettings.ini`, section `Aelyra.Reglages`. Il n'écrit qu'à la fermeture de l'écran ou du jeu, et seulement ce qui vient d'être réglé ; il relit ces lignes à chaque ouverture, car deux joueurs locaux les partagent. Une ligne abîmée rend la valeur de départ. Les règles sont dans `native/interface/host/preferences`, comparées à `reglages.py` par `host_test.cpp`. L'écran s'ouvre par Échap, Menu ou P (P seule dans l'éditeur, où Échap arrête l'essai), et par `Open("Reglages")` depuis un Blueprint.
+- **Niveaux d'image** : `engine/Aelyra/Config/DefaultScalability.ini` tient ce que promettent les textes de la table (herbe clairsemée, ombre simple…), là où les niveaux d'Epic feraient autre chose. Aucune valeur n'est mesurée. `pack_plugin.py` ne le copie pas : un autre projet doit le reprendre dans son propre dossier `Config`.
+- **Rendre un réglage actif** : dans `AelyraReglages.cpp`, l'appliquer et le passer de `Later` à `Applied`. Tant qu'il est dans `Later`, il se voit fermé, avec sa raison. Le reste du jeu lit une valeur avec `GetValue` ou `IsOn`, et s'abonne à `OnApplied`.
+- **Touches** : le jeu déclare chaque geste avec la touche de départ de la table ; `UAelyraReglages` le reconnaît à cette touche, puis récrit le contexte avec celle que la personne a choisie. Un nouveau geste devient donc réglable sans autre code, s'il est dans le contexte `Keys` du contrôleur. Les signes de la rangée des chiffres d'un AZERTY (`touches.azerty`) valent le chiffre : les deux dispositions marchent ensemble. Un texte qui nomme une touche la demande à `GetKeyLabel("interagir")`, comme le fait `AelyraHUD` : écrite en dur, elle serait fausse au premier changement.
 - **Noms** : `FName` oublie la casse dans un jeu empaqueté. Les identifiants passent par `AelyraNative::ToStd` et `Spelled`, jamais par `ToString()`.
 
 ## Vérifier

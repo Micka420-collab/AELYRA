@@ -8,6 +8,7 @@ from __future__ import annotations
 import hashlib
 import inspect
 import os
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -16,6 +17,7 @@ from personnages.maillage import Maillage
 
 from . import sculpture as S
 
+ABIME = (OSError, ValueError, KeyError, EOFError, zipfile.BadZipFile)          # ce que lève un fichier absent, vide ou coupé
 DOSSIER = Path(os.environ.get("AELYRA_RESERVE", Path.home() / ".cache" / "aelyra-creatures"))
 
 
@@ -38,7 +40,7 @@ def forme(nom, f, bas, haut, pas=0.3, **reglages) -> Maillage:
     try:
         with np.load(c) as z:
             return Maillage(z["v"], z["t"])
-    except (OSError, ValueError, KeyError, EOFError):
+    except ABIME:
         pass
     m = S.extrait(f, bas, haut, pas, **reglages)
     DOSSIER.mkdir(parents=True, exist_ok=True)

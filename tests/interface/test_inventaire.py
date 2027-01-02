@@ -31,7 +31,8 @@ class Inventaire(unittest.TestCase):
         pieces = sorted(i for i in bag if temper.split(i)[0] in ref.equipment) + sorted(gear.values())
         self.assertIn("tide_axe_t2", pieces)               # une pièce trempée se porte comme une autre
         operations = [["equip", dice.choice(pieces)] if dice.random() < .85 else ["unequip", dice.choice(("chest", "feet", "weapon"))] for _ in range(400)]
-        steps, classes, accepted = parite.replay("inventaire", operations), set(), 0
+        operations += [["equip", i] for i in pieces if bag.get(i, 0) > 1 for _ in range(4)]      # le second exemplaire d'une pièce portée
+        steps, classes, accepted, twice = parite.replay("inventaire", operations), set(), 0, 0
         for (verb, what), step in zip(operations, steps):
             before = dict(gear)
             if verb == "unequip":
@@ -44,6 +45,10 @@ class Inventaire(unittest.TestCase):
                     self.assertEqual(step["raison"], f"Il manque : {p.game.world.rules.items[what]['name']}")
                     continue
                 row = ref.equipment[temper.split(what)[0]]
+                if gear.get(row["slot"]) == what:
+                    self.assertEqual(step["raison"], "Cette pièce est déjà portée")      # native/zone/realm.cpp ; tools/combat ne voit que la tenue finale
+                    twice += 1
+                    continue
                 gear[row["slot"]] = what
                 want = row["class_id"] if row["slot"] == "weapon" else class_id
                 if want != class_id:
@@ -66,6 +71,7 @@ class Inventaire(unittest.TestCase):
             for key in ("hp", "power", "armor", "speed"):
                 self.assertAlmostEqual(step["etat"]["chiffres"][key], now[key], 3, (verb, what, key))
         self.assertGreater(accepted, 60)
+        self.assertGreater(twice, 5, "aucun second exemplaire essayé")
         self.assertGreaterEqual(len(classes), 3)
 
 

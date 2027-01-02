@@ -1,0 +1,30 @@
+name: Proxmox
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  outil:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # Dépôt au format SHA-256 : checkout v6.0.3 est la première version qui le prend en charge.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11' # celui de Proxmox 8, le plus ancien accepté
+      - run: python -m unittest discover -s deploy/proxmox/tests
+      - run: shellcheck deploy/proxmox/*.sh deploy/proxmox/invites/*.sh deploy/proxmox/invites/roles/*.sh deploy/proxmox/invites/aelyra-tailscale deploy/proxmox/invites/aelyra-cles-jeu deploy/asset-library/*.sh
+      - name: Pare-feu des trois machines
+        run: |
+          sudo apt-get install -yq --no-install-recommends nftables
+          for r in ressources jeu voix; do
+            { cat deploy/proxmox/invites/parefeu/debut.nft deploy/proxmox/invites/parefeu/$r.nft; printf '  }\n}\n'; } > "$RUNNER_TEMP/$r.nft"
+            sudo nft --check --file "$RUNNER_TEMP/$r.nft"
+          done

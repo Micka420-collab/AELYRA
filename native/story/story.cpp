@@ -437,11 +437,13 @@ StoryRow StoryBook::row(const StoryQuest& q, const StoryState& state, const Stor
     r.npc = q.npc;
     r.reward_items = q.reward_items;
     r.reward_gold = q.reward_gold;
-    for (auto& v : q.reward_variants) if (matches(v.when, state, world)) append(r.bonus_items, v.items);
+    // L'état ne garde ni le trajet, ni la voie et la conviction d'alors : ce qui en dépendait ne se devine pas après coup.
+    const bool done = state.done.count(q.id);
+    for (auto& v : q.reward_variants) if (!(done && v.when.keys.count("voie")) && matches(v.when, state, world)) append(r.bonus_items, v.items);
 
     size_t reached = 0;
     auto running = state.active.find(q.id);
-    if (state.done.count(q.id)) {
+    if (done) {
         r.status = StoryStatus::Done;
         reached = q.steps.size();
     } else if (running != state.active.end()) {
@@ -462,9 +464,10 @@ StoryRow StoryBook::row(const StoryQuest& q, const StoryState& state, const Stor
     } else {
         r.status = StoryStatus::Open;
     }
-    // L'état ne garde pas le trajet : une étape conditionnelle compte si sa condition tient encore.
-    for (size_t i = 0; i < reached; ++i)
-        if (!q.steps[i].journal_hidden && matches(q.steps[i].when, state, world)) r.passed.push_back(fill_tokens(q.steps[i].objective));
+    for (size_t i = 0; i < reached; ++i) {
+        const StoryStep& s = q.steps[i];
+        if (!s.journal_hidden && !s.when.keys.count("voie") && !s.when.keys.count("lean") && matches(s.when, state, world)) r.passed.push_back(fill_tokens(s.objective));
+    }
     return r;
 }
 
