@@ -416,7 +416,7 @@ def creer_une(h: Hote, reglages: dict, role: str, source: Path, extrait: str) ->
            '--scsihw', 'virtio-scsi-single', '--scsi0', f'{st}:0,import-from={source},{options}',
            '--ide2', f'{st}:cloudinit', '--boot', 'order=scsi0', '--serial0', 'socket', '--agent', 'enabled=1,fstrim_cloned_disks=1',
            '--net0', f'virtio,bridge={reglages["pont"]},firewall=1', '--ciuser', 'aelyra', '--ciupgrade', '1',
-           '--cicustom', f'vendor={extrait}', '--ipconfig0', 'ip=dhcp' if m['ip'] == 'dhcp' else f'ip={m["ip"]},gw={reglages["passerelle"]}',
+           '--cicustom', f'vendor={extrait}', '--ipconfig0', config_ip(reglages, role),
            '--onboot', '1', '--startup', f'order={20 + ROLES.index(role)},up=30,down=120']
     if m['donnees_go']:
         cmd += ['--scsi1', f'{st}:{m["donnees_go"]},{options},serial=aelyra-donnees']
@@ -430,7 +430,43 @@ def creer_une(h: Hote, reglages: dict, role: str, source: Path, extrait: str) ->
         raise Refus(f'{role} : {e}\nRien d’autre n’a été touché. « creer {role} --effacer-ebauche --appliquer » reprend proprement') from None
     if h.appliquer:
         attend_agent(h, int(vmid))
+        attend_adresse(h, reglages, role)
         print(f'{role} : prête')
+
+
+SANS_IPV4 = ('pas d’adresse IPv4 : la box ne lui en a pas donné. Choisir une adresse libre, la mettre avec la « passerelle » dans machines.json, '
+             'puis lancer « adresse {role} --appliquer »')
+
+
+def attend_adresse(h: Hote, reglages: dict, role: str) -> None:
+    """Sans IPv4, tout a l'air de marcher par l'IPv6 de la box, jusqu'au jour où le pare-feu la ferme."""
+    for _ in range(12):
+        if adresse_reelle(h, reglages, role):
+            return
+        time.sleep(float(os.environ.get('AELYRA_PAUSE', 5)))
+    raise Refus(f'{role} : ' + SANS_IPV4.format(role=role))
+
+
+def change_adresse(h: Hote, reglages: dict, role: str) -> None:
+    """Donne à une machine créée par l'outil l'adresse écrite dans les réglages. Elle redémarre."""
+    vmid, voulue = la_notre(h, reglages, role), config_ip(reglages, role)
+    f = fiche(h, vmid)
+    if adoptee(f, role):
+        raise Refus(f'{role} : machine adoptée, son adresse se règle dedans')
+    if f.get('ipconfig0') == voulue and (not h.appliquer or adresse_reelle(h, reglages, role)):
+        print(f'{role} : son adresse est déjà celle des réglages')
+        return
+    h.faire('qm', 'set', str(vmid), '--ipconfig0', voulue)
+    h.faire('qm', 'reboot', str(vmid), '--timeout', '120', delai=300)
+    if h.appliquer:
+        attend_agent(h, vmid)
+        attend_adresse(h, reglages, role)
+        print(f'{role} : reliée. Relancer « parefeu » si le jeu ou la voix a changé d’adresse')
+
+
+def config_ip(reglages: dict, role: str) -> str:
+    ip = reglages['machines'][role]['ip']
+    return 'ip=dhcp' if ip == 'dhcp' else f'ip={ip},gw={reglages["passerelle"]}'
 
 
 def attend_agent(h: Hote, vmid: int, delai: float = 900) -> None:
@@ -658,6 +694,12 @@ def adresse(h: Hote, reglages: dict, role: str) -> str | None:
         return None
     if m['ip'] != 'dhcp':
         return str(ipaddress.ip_interface(m['ip']).ip)
+    return adresse_reelle(h, reglages, role)
+
+
+def adresse_reelle(h: Hote, reglages: dict, role: str) -> str | None:
+    """L'IPv4 que la machine porte vraiment, dite par son agent."""
+    m = reglages['machines'][role]
     try:
         cartes = json.loads(h.lire('qm', 'guest', 'cmd', str(m['vmid']), 'network-get-interfaces', delai=20))
     except (Refus, ValueError):
@@ -673,7 +715,9 @@ def adresse(h: Hote, reglages: dict, role: str) -> str | None:
 def regles(role: str, voisins: dict[str, str | None]) -> str:
     """Règles posées devant la machine, hors de sa portée : même prise par un intrus, elle ne voit pas la maison."""
     l = [MARQUE, '[OPTIONS]', '', 'enable: 1', 'policy_in: DROP', 'policy_out: ACCEPT', 'dhcp: 1', 'ndp: 1', 'radv: 0', 'macfilter: 1',
-         'layer2_protocols: ARP,IPv4,IPv6',  # sans elle, une trame marquée VLAN 0 passe à côté des règles
+         # Sans elle, une trame marquée VLAN 0 passe à côté des règles. L'IPv6 ne peut pas y figurer : Proxmox 9.2 ne lit que les numéros
+         # sans lettre de /etc/ethertypes, rejette « IPv6 » (86DD) et oublie alors toute la ligne. Ces machines vivent donc en IPv4.
+         'layer2_protocols: ARP,IPv4',
          'log_level_in: nolog', 'log_level_out: nolog', '', '[RULES]', '']
     for proto, port in PORTS_JOUEURS[role]:
         l.append(f'IN ACCEPT -p {proto} -dport {port} -log nolog')
@@ -687,7 +731,7 @@ def regles(role: str, voisins: dict[str, str | None]) -> str:
     for proto, port in (('udp', 53), ('tcp', 53), ('udp', 67), ('udp', 123)):  # noms, adresse, heure : souvent donnés par la box
         l += [f'OUT ACCEPT -dest {reseau} -p {proto} -dport {port} -log nolog' for reseau in PRIVES[:3]]
     l += [f'OUT DROP -dest {reseau} -log nolog' for reseau in PRIVES]
-    # REJECT : les programmes passent aussitôt en IPv4. Les réponses aux joueurs venus en IPv6, déjà connues du pare-feu, passent toujours.
+    # Second barrage contre l'IPv6, si la liste des trames permises venait à manquer. REJECT : les programmes passent aussitôt en IPv4.
     l += [f'OUT REJECT -dest {reseau} -log nolog' for reseau in IPV6]
     return '\n'.join(l) + '\n'
 
@@ -914,6 +958,8 @@ def etat(h: Hote, reglages: dict) -> bool:
             va = allumee
         except Refus as e:
             va, detail = False, str(e)
+        if va and not adresse_reelle(h, reglages, role):
+            va, detail = False, SANS_IPV4.format(role=role)
         tout_va &= va
         print(f'{"OK    " if va else "ERREUR"} {role} ({m["vmid"]}) : ' + detail.replace('\n', '\n         '))
         if role != 'ressources' and (vieux := perimes(h, m['vmid'])):
@@ -946,6 +992,7 @@ def principal(arguments: list[str] | None = None) -> int:
     commande('reglages', 'écrit des réglages adaptés à ce serveur')
     commande('creer', 'crée les machines absentes', role='*').add_argument('--effacer-ebauche', action='store_true', help='retirer une création interrompue')
     commande('adopter', 'confie à l’outil une machine Debian qui existe déjà', role='1').add_argument('vmid', type=int)
+    commande('adresse', 'donne à une machine l’adresse écrite dans les réglages, et la redémarre', role='1')
     commande('preparer', 'installe ce qu’il faut dans une machine', role='1')
     commande('connecter', 'relie une machine à Tailscale', role='1')
     commande('mot-de-passe', 'choisit le mot de passe pour déposer des ressources')
@@ -1010,7 +1057,7 @@ def principal(arguments: list[str] | None = None) -> int:
             elif a.commande == 'etat':
                 return 0 if etat(h, r) else 1
             else:
-                {'preparer': preparer, 'connecter': connecter, 'avant': avant}[a.commande](h, r, a.role)
+                {'adresse': change_adresse, 'preparer': preparer, 'connecter': connecter, 'avant': avant}[a.commande](h, r, a.role)
         if not h.appliquer:
             print('\nSimulation : rien n’a été modifié. Ajouter --appliquer pour le faire vraiment.')
         return 0

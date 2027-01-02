@@ -46,7 +46,7 @@ Une version qui ne répond pas est remplacée d'elle-même par la précédente. 
 - Aucune machine n'est supprimée sans une option qui le dit : `creer --effacer-ebauche`, `essai-restauration --effacer-copie`.
 - L'image Debian et la clé des paquets Tailscale sont comparées à leurs empreintes publiées.
 - Aucun port d'administration n'est ouvert : l'hyperviseur parle aux machines par l'agent QEMU. SSH ne répond que par Tailscale, et la politique fournie le ferme.
-- Deux pare-feu, un dans chaque machine et un devant elle. Une machine compromise n'atteint ni la maison, ni l'hyperviseur, sauf pour les noms et l'heure. Elle n'ouvre aucune connexion en IPv6 ; elle répond seulement à qui l'a appelée.
+- Deux pare-feu, un dans chaque machine et un devant elle. Une machine compromise n'atteint ni la maison, ni l'hyperviseur, sauf pour les noms et l'heure. Elles vivent en IPv4 : aucune trame IPv6 n'en sort, car Proxmox 9.2 ne sait pas nommer l'IPv6 dans la liste des trames permises.
 - Le pare-feu général laisse les accès de l'hyperviseur ouverts et s'éteint seul après trois minutes sans confirmation. S'il devait réveiller les règles d'une autre machine, l'outil la nomme et refuse, sauf avec `--reveiller-les-autres`.
 - Les clés naissent dans la machine qui s'en sert. Aucune n'est affichée, écrite sur l'hyperviseur ou présente ici.
 - La voix n'est ni sauvegardée, ni photographiée avec sa mémoire.
@@ -62,4 +62,8 @@ Chaque machine contrôle ses services, son disque et son pare-feu toutes les min
 
 Le 30 décembre 2026, l'outil a aussi piloté de vraies machines QEMU par leur agent, sous **Ubuntu 24.04** : création, installation, seconde installation, livraison du vrai serveur (commit `3c0f8fa6d24b`, encore hors de `main`), version défectueuse avec retour automatique, archive abîmée, coupure brutale puis redémarrage. La machine de la voix a été installée et reliée au jeu, sans son programme. Pour refaire l'essai, donner à `tests/faux_pve.py` un dossier `FAUX_VM` contenant `racine.img`, `vmlinuz` et `initrd`, avec `AELYRA_ESSAI=1` dans la machine.
 
-Pas encore essayé : un vrai Proxmox, Debian 13, la connexion Tailscale, une vraie sauvegarde restaurée, des joueurs. Le programme du relais vocal n'existe pas encore : sa machine peut être préparée, pas remplie.
+Le 2 janvier 2027, sur un vrai Proxmox 9.2, avec Debian 13 : création et installation des machines des ressources et du jeu, sauvegarde, restauration d'une copie qui démarre (bibliothèque encore vide), pare-feu allumé puis confirmé. Depuis chaque machine, l'hyperviseur, la box et un autre serveur de la maison ne répondent plus, et Internet répond. Deux défauts trouvés ce jour-là ont leur essai : une box qui ne donne pas d'adresse IPv4, et l'option de trames que Proxmox refusait.
+
+Pas encore essayé : une trame marquée VLAN 0 envoyée depuis une de ces machines, la connexion Tailscale, une livraison du jeu sur ce serveur, la machine de la voix, des joueurs.
+
+Si la box ne donne pas d'adresse, écrire `ip` et `passerelle` dans `machines.json`, puis `adresse ROLE --appliquer`. Prendre une adresse libre, hors de la plage que la box distribue.

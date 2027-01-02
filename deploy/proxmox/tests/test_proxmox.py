@@ -290,7 +290,7 @@ class Outil(Base):
         self.assertNotIn('IN ACCEPT -p', jeu)  # rien d'ouvert à Internet pour le jeu
         for t in (voix, jeu):
             self.assertIn('policy_in: DROP', t)
-            self.assertIn('layer2_protocols: ARP,IPv4,IPv6', t)  # ferme les trames marquées VLAN 0
+            self.assertIn('layer2_protocols: ARP,IPv4\n', t)  # avec IPv6, Proxmox oublie la ligne
             regles = [l for l in t.splitlines() if l.startswith('OUT')]
             fin = len(self.p.PRIVES) + len(self.p.IPV6)
             self.assertTrue(all('DROP' in l or 'REJECT' in l for l in regles[-fin:]))
@@ -515,6 +515,26 @@ class Outil(Base):
         self.monte()
         (self.d / 'reponses.json').write_text(json.dumps({'suivi /run/aelyra/preparer': {'out-data': '1\nplus de place'}}))
         self.assertIn('plus de place', self.lance('preparer', 'jeu', '--appliquer', code=2))
+
+    def test_box_sans_adresse(self):
+        # Vu sur le vrai serveur : la machine s'installe par l'IPv6, puis le pare-feu la coupe de tout.
+        self.lance('reglages', '--appliquer')
+        (self.d / 'sans-dhcp').touch()
+        self.assertIn('pas d’adresse IPv4', self.lance('creer', 'jeu', '--appliquer', code=2))
+        self.assertEqual(self.etat()['vms']['211']['tags'], 'aelyra')  # créée pour de bon : il ne manque que l'adresse
+        self.assertRegex(self.lance('etat', code=1), 'ERREUR jeu .*pas d’adresse IPv4')
+        f = next((self.racine / 'etc/aelyra-proxmox').glob('*.json'))
+        r = json.loads(f.read_text())
+        r['passerelle'], r['machines']['jeu']['ip'] = '192.0.2.1', '192.0.2.50/24'
+        f.write_text(json.dumps(r))
+        photo = self.etat()
+        self.lance('adresse', 'jeu')
+        self.assertEqual(self.etat(), photo)
+        self.appels()
+        self.lance('adresse', 'jeu', '--appliquer')
+        self.assertEqual(self.etat()['vms']['211']['ipconfig0'], 'ip=192.0.2.50/24,gw=192.0.2.1')
+        self.assertTrue(any(a.startswith('qm reboot 211') for a in self.appels()))
+        self.assertIn('déjà', self.lance('adresse', 'jeu', '--appliquer'))
 
     def test_etat(self):
         self.monte()
