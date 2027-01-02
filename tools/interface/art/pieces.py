@@ -303,6 +303,7 @@ def _faux():
 def fabriquer(nom,sortie,qualite=96,echelle=1.,recomposer=False,fils=2):
     p=dict(PIECES[nom])
     p['sortie']=tuple(int(round(v*echelle)) for v in p['sortie'])
+    p.setdefault('estompe',(3.,3.,3.))  # le kit d'Oréa éteint l'ombre à cette distance du bord : sa propre valeur
     image=Path(sortie)/('T_UI_'+nom+'.png')
     if p['transpose']:
         # La clef vient du haut à gauche : une transposition garde la lumière cohérente.

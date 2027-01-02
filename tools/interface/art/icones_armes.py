@@ -981,25 +981,27 @@ def srgb(x):
 
 
 def reduire(im,cote):
-    """Réduction de surface en alpha prémultiplié, puis un soupçon de netteté."""
+    """Réduction de surface en alpha prémultiplié, puis un soupçon de netteté. `cote` : un nombre, ou (largeur, hauteur)."""
     p=im.copy();p[...,:3]*=p[...,3:]
-    k=im.shape[0]//cote
     from PIL import Image
-    c=np.stack([np.asarray(Image.fromarray(p[...,i].astype(np.float32)).resize((cote,cote),Image.LANCZOS)) for i in range(4)],-1)
+    c=np.stack([np.asarray(Image.fromarray(p[...,i].astype(np.float32)).resize((cote,cote) if np.isscalar(cote) else cote,Image.LANCZOS)) for i in range(4)],-1)
     c=np.clip(c,0,1)
     a=c[...,3:]
     c[...,:3]=np.clip(c[...,:3]/np.maximum(a,1e-4),0,1)
     return c
 
 
-def finir(exr,halo=1.,expo=1.):
-    """Du rendu linéaire à l'icône : tons, plis, contour, contre-jour, halo."""
+def finir(exr,halo=1.,expo=1.,large=COTE,livree=COTE):
+    """Du rendu linéaire à l'image : tons, plis, contour, contre-jour, halo.
+
+    `large` : largeur de l'image en points ; `livree` : taille rendue, un côté ou (largeur, hauteur).
+    """
     e=lire_exr(exr)
     rgba=passe(e,'Combined','RGBA')
     n=passe(e,'Normal','XYZ')
     z=[v for k,v in e.items() if k.endswith('Depth.Z') or k.endswith('Depth.V') or k.endswith('.Z') and 'Depth' in k][0]
     emis=passe(e,'Emission' if any('.Emission.' in k for k in e) else 'Emit','RGB')
-    R=rgba.shape[0];u=R/COTE
+    H,W=rgba.shape[:2];u=W/large
     a=np.clip(rgba[...,3],0,1)
     m=np.maximum(a,1e-4)[...,None]
     c=np.maximum(rgba[...,:3]/m,0)*(a>.004)[...,None]*expo
@@ -1019,7 +1021,7 @@ def finir(exr,halo=1.,expo=1.):
     gain=np.exp2(np.clip(.22*(lg-base)+.35*(lg-fin),-.9,.7))
     c*=gain[...,None]
     # Le haut de l'objet prend un peu plus de lumière que le bas, comme sur une peinture.
-    y,x=np.mgrid[0:R,0:R]/(R-1)
+    y,x=(v/(n-1) for v,n in zip(np.mgrid[0:H,0:W],(H,W)))
     c*=(1.16-.34*np.clip(.72*y+.28*x,0,1))[...,None]
     # Contre-jour froid en haut à droite, rebond chaud en bas à gauche.
     bord=np.clip(1-flou(a,1.5*u),0,1)*a
@@ -1039,7 +1041,7 @@ def finir(exr,halo=1.,expo=1.):
     g_=c@np.array((.2126,.7152,.0722),np.float32)
     c=np.clip(g_[...,None]+(c-g_[...,None])*1.20,0,1)
     c=srgb(c)
-    im=np.zeros((R,R,4),np.float32)
+    im=np.zeros((H,W,4),np.float32)
     # Halo des matières lumineuses, sous l'objet.
     ee=np.minimum(emis,6.)*a[...,None]
     if halo and ee.max()>.05:
@@ -1048,7 +1050,7 @@ def finir(exr,halo=1.,expo=1.):
         al=np.clip(1-np.exp(-1.15*t),0,.86)
         co=srgb(h/np.maximum(t,1e-5)[...,None]*.92)
         # le halo s'éteint avant le bord du carré
-        y,x=np.mgrid[0:R,0:R]/(R-1)*2-1
+        y,x=(v/(n-1)*2-1 for v,n in zip(np.mgrid[0:H,0:W],(H,W)))
         q=np.clip((.985-np.maximum(np.abs(x),np.abs(y)))/.135,0,1);al*=q*q*(3-2*q)
         poser(im,co,al)
         c=1-(1-c)*(1-np.clip(srgb(h)*.17,0,.4)*np.clip(1-ee.max(-1),0,1)[...,None])
@@ -1056,7 +1058,7 @@ def finir(exr,halo=1.,expo=1.):
     cont=np.clip(flou(a,.95*u)*2.3,0,1)*.80
     poser(im,np.broadcast_to(np.array((3,8,13),np.float32)/255,c.shape),cont)
     poser(im,c,a)
-    f=reduire(im,COTE)
+    f=reduire(im,livree)
     flouf=np.stack([flou(f[...,i]*f[...,3],.8) for i in range(3)],-1)/np.maximum(flou(f[...,3],.8),1e-3)[...,None]
     f[...,:3]=np.clip(f[...,:3]+.32*(f[...,:3]-flouf)*(f[...,3:]>.6),0,1)
     dilater(f)

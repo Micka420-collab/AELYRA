@@ -16,7 +16,7 @@ from pathlib import Path
 import re
 
 from tools.combat import temper
-from tools.interface import catalogue, fiche
+from tools.interface import catalogue, fiche, trame
 
 ROOT = Path(__file__).resolve().parents[2]
 SHEET = ROOT / "design" / "interface" / "images.json"
@@ -37,6 +37,7 @@ def wanted(sheets=None, catalog=None, files=None):
     catalog = catalog or catalogue.build({})
     keys = {f"Icones/{temper.split(i['id'])[0]}" for i in catalog["items"]} | {"Icones/or"}      # une pièce trempée garde l'image de la pièce
     keys |= {f"Animaux/{r['id']}" for r in json.loads((ROOT / "design" / "data" / "mounts.json").read_text("utf-8"))["records"]}
+    keys |= trame.images(catalog["talents"]["trees"])
     for sheet in sheets:
         for w, _ in fiche.walk(sheet["root"]):
             keys |= {w.get("image")} | {s.get("image") for s in w.get("styles", {}).values()}
@@ -44,7 +45,7 @@ def wanted(sheets=None, catalog=None, files=None):
         keys |= set(KEY.findall(path.read_text("utf-8")))
     for value in (files or {}).values():
         keys |= set(KEY.findall(json.dumps(value)))
-    return sorted(k for k in keys if k)
+    return sorted(k for k in keys if k and not k.endswith("_"))        # « UI/Signe_ » est un début de nom, que le C++ complète (trame.images)
 
 
 def finishes():
