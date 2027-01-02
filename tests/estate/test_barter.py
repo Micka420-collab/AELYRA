@@ -1,7 +1,7 @@
 """Troc et cours des objets : ce qui est posé, ce qui est accepté, ce qui revient, et l'or entre deux mêmes personnes."""
 import unittest
 
-from tests.estate.test_estate import A, B, C, RULES, Base
+from tests.estate.test_estate import A, B, C, RULES, Base, Refused
 
 D, E, F, G_ = "c:dan", "c:eve", "c:fay", "c:gus"
 RARE = [i["id"] for i in RULES.items.values() if i["tradable"] and i["rarity"] == "legendary"][:4]
@@ -142,6 +142,65 @@ class TableTest(BarterBase):
             self.assertTrue(self.g.do("0:meme", B, "barter.agree", v))
         self.assertEqual(self.w.count(B, PLAIN), 43)
 
+    def test_both_stay_in_the_same_city_to_the_end(self):
+        away = next(z for c in RULES.estate["cities"][1:] for z in c["zone_ids"])
+        self.do(A, "barter.invite", B)
+        self.w.apply(self.w.assign, self.g.truces.entered, B, (away, 0))      # partie sans que la table l'apprenne : chaque geste vérifie lui-même
+        self.no(A, "barter.invite", B, text="pas ici")
+        self.no(B, "barter.accept", A, text="pas ici")
+        self.g.truces.enter(B, "orea_refuge")
+        self.sit()
+        v = self.do(A, "barter.offer", [[PLAIN, 1]], 0)
+        self.w.apply(self.w.assign, self.g.truces.entered, B, (away, 0))
+        self.no(A, "barter.offer", [], 0, text="pas ici")
+        self.no(A, "barter.agree", v, text="pas ici")
+
+    def test_an_invitation_serves_once_and_can_be_refused(self):
+        self.sit()
+        self.do(A, "barter.leave")
+        self.no(B, "barter.accept", A, text="plus valable")
+        self.do(A, "barter.invite", B)
+        self.no(C, "barter.refuse", A, text="plus valable")
+        self.do(B, "barter.refuse", A)
+        self.no(B, "barter.accept", A, text="plus valable")
+        self.no(B, "barter.refuse", A, text="plus valable")
+
+    def test_a_yes_can_be_taken_back(self):
+        self.sit()
+        v = self.do(A, "barter.offer", [[PLAIN, 1]], 0)
+        self.do(A, "barter.agree", v)
+        self.do(A, "barter.withdraw")
+        self.assertFalse(self.do(B, "barter.agree", v))
+        self.assertEqual((self.w.count(B, PLAIN), self.w.count(A, PLAIN)), (40, 39))
+        self.assertTrue(self.do(A, "barter.agree", v))
+
+    def test_quantities_and_gold_are_whole_numbers(self):
+        self.sit()
+        for goods, gold in (([[PLAIN, True]], 0), ([[PLAIN, "1"]], 0), ([[PLAIN, 0]], 0), ([[PLAIN, -1]], 0), ([], True), ([], 1.5), ([], -1)):
+            self.no(A, "barter.offer", goods, gold)
+            with self.assertRaises(Refused):                    # la même réponse sans le filtre des demandes
+                self.w.apply(self.b.offer, A, goods, gold)
+
+    def test_old_invitations_are_cleared(self):
+        self.do(A, "barter.invite", B)
+        self.b.sweep()
+        self.assertIn(A, self.b.asked)
+        self.w.advance(6 * MINUTE)
+        self.do(C, "barter.invite", B)
+        self.b.sweep()
+        self.assertEqual(set(self.b.asked), {C})
+
+    def test_the_hour_and_a_departure_tidy_everything(self):
+        self.sit()
+        self.do(A, "barter.offer", [[RARE[0], 1]], 0)
+        self.g.absent(A)
+        self.assertEqual((self.b.tables, self.b.at, self.w.count(A, RARE[0])), ({}, {}, 1))
+        self.sit()
+        self.do(A, "barter.offer", [[RARE[0], 1]], 0)
+        self.w.advance(11 * MINUTE)
+        self.g.hourly()
+        self.assertEqual((self.b.tables, self.w.count(A, RARE[0])), ({}, 1))
+
 
 class GoldTest(BarterBase):
     """L'or d'un troc compte comme celui d'une vente : on ne contourne rien en se tenant face à face."""
@@ -157,7 +216,7 @@ class GoldTest(BarterBase):
         self.do(A, "barter.offer", [[PLAIN, 1]], 0)
         v = self.do(B, "barter.offer", [], 900)
         usual = self.m.usual({"item": PLAIN, "qty": 1})
-        self.assertGreaterEqual(self.b.costs(A)["late"], 900 - usual)
+        self.assertEqual((self.b.costs(A)["late"], self.b.costs(B)["late"]), (900 - self.b.fee(900), 0))      # toute la somme attend, pas seulement ce qui dépasse
         before = self.w.gold[A]
         self.do(A, "barter.agree", v)
         self.do(B, "barter.agree", v)
@@ -166,6 +225,12 @@ class GoldTest(BarterBase):
         self.w.advance(25)
         self.w.apply(self.g.bank.deliver)
         self.assertEqual(self.w.gold["b:" + A], 873)
+
+    def test_the_gold_put_down_can_be_all_one_has(self):
+        fee = self.b.fee(self.b.worth([(RARE[0], 1)]))
+        self.w.apply(self.w.pay, B, None, self.w.gold[B] - 200 - fee, "test")
+        self.swap(A, B, [[RARE[0], 1]], 200)
+        self.assertEqual((self.w.gold[B], self.w.count(B, RARE[0])), (0, 2))
 
     def test_market_and_barter_share_the_same_weekly_count(self):
         for item in RARE[:2]:                                    # deux premières ventes rares, au marché puis de la main à la main
@@ -217,7 +282,13 @@ class BoardTest(BarterBase):
         other = next(z for c in RULES.estate["cities"][1:] for z in c["zone_ids"])
         self.g.truces.enter(B, other, confirmed=True)
         self.no(B, "barter.take", lid, text="coursier")
-        self.do(B, "barter.take", lid, RULES.economy["courier"]["item_gold"])
+        way, gold = RULES.economy["courier"]["item_gold"], self.w.gold[B]
+        self.do(B, "barter.take", lid, way)
+        self.assertEqual(self.w.gold[B], gold - way - self.b.fee(self.b.worth([(RARE[0], 1)])))
+
+    def test_a_gift_through_the_board_is_seen(self):
+        self.do(B, "barter.take", self.do(A, "barter.post", RARE[0], 1, PLAIN, 1))
+        self.assertEqual(self.b.given(), {B: self.b.worth([(RARE[0], 1)]) - self.b.worth([(PLAIN, 1)])})
 
     def test_cancelled_or_too_old_it_comes_back_whole(self):
         for late in (False, True):
@@ -240,6 +311,9 @@ class BoardTest(BarterBase):
         self.no(A, "barter.post", BOUND, 1, RARE[0], 1)
         self.no(A, "barter.post", RARE[0], 1, BOUND, 1)
         self.no(A, "barter.post", RARE[0], 2, RARE[1], 1)
+        for qty in (0, -1, True, 1.5):                          # ce que l'on cherche n'est pas encore là : rien d'autre ne vérifierait ce nombre
+            with self.assertRaises(Refused):
+                self.w.apply(self.b.post, A, RARE[0], 1, RARE[1], qty)
         for _ in range(10):
             last = self.do(A, "barter.post", PLAIN, 1, RARE[1], 1)
         self.no(A, "barter.post", PLAIN, 1, RARE[1], 1, text="trop de propositions")
@@ -266,6 +340,13 @@ class CourseTest(BarterBase):
         self.sale(C, D, 1200)
         self.sale(D, E, 1400)
         self.assertEqual(self.m.course(RARE[0]), {"gold": 1000, "sales": 7, "trend": None})
+
+    def test_gold_added_to_an_object_says_no_price(self):
+        for a, b in ((A, B), (B, C), (C, D), (D, A), (A, C), (B, D)):
+            self.give(a, RARE[0])
+            self.give(b, RARE[1])
+            self.swap(a, b, [[RARE[0], 1]], 1, [[RARE[1], 1]])
+        self.assertEqual(([self.m.course(i) for i in RARE[:2]], self.m.prices), ([None, None], {}))
 
     def test_two_characters_of_one_person_set_no_price(self):
         self.g.trails.account = lambda who: "p1"
@@ -315,6 +396,10 @@ class CourseTest(BarterBase):
         self.assertAlmostEqual(self.m.push(PLAIN), -.5)
         self.w.advance(85)
         self.assertEqual((self.m.push(PLAIN), self.m.buyback_price(PLAIN, 40)), (0, base))
+
+    def test_selling_to_the_port_pushes_its_price_down(self):
+        self.do(A, "market.buyback", PLAIN, 10)
+        self.assertLess(self.m.push(PLAIN), 0)
 
     def test_the_port_charges_more_when_emptied_never_above_a_quarter(self):
         base = self.m.shop_price("orea", FOOD, 10) if "orea" in self.g.cities.r else self.m.shop_price(self.g.cities.home, FOOD, 10)

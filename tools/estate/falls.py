@@ -98,7 +98,7 @@ class Falls:
             self.w.move(who, None, seal, 1, "seal")
             return {**out, "sealed": True}
         mine = [k for k, b in self.bundles.items() if b["owner"] == who]
-        for old in mine[:len(mine) - self.r["open_max"] + 1]:          # le plus vieux s'en va
+        for old in mine[:max(0, len(mine) - self.r["open_max"] + 1)]:  # le plus vieux s'en va
             self._gone(old)
         bid = self.w.serial("k")
         for item_id, qty in goods:
