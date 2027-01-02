@@ -34,9 +34,9 @@ bool sound_key(const std::string& key) {
     return true;
 }
 
-// « r:12 » désigne ce qui reste de la créature 12.
-Id remains_id(const std::string& target) {
-    if (target.size() < 3 || target.size() > 11 || target.compare(0, 2, "r:") != 0) return 0;
+// « r:12 » désigne ce qui reste de la créature 12, « k:12 » le baluchon 12.
+Id mark_id(const std::string& target, char kind) {
+    if (target.size() < 3 || target.size() > 12 || target[0] != kind || target[1] != ':') return 0;
     uint64_t id = 0;
     for (size_t i = 2; i < target.size(); ++i) {
         if (target[i] < '0' || target[i] > '9') return 0;
@@ -44,6 +44,7 @@ Id remains_id(const std::string& target) {
     }
     return id > 0xFFFFFFFFu ? 0 : Id(id);
 }
+Id remains_id(const std::string& target) { return mark_id(target, 'r'); }
 
 bool number(const std::string& text, int64_t& out) {
     if (text.empty() || text.size() > 10) return false;
@@ -539,6 +540,7 @@ void Realm::leave(Id id) {
         return;
     }
     Record& r = *it->second.record;
+    if (const Unit* u = unit(id); u && !u->alive) lay(it->second);  // partir à terre, c'est renoncer à être relevée
     r.online = 0;
     r.fought = it->second.fought;
     r.tokens = it->second.tokens;
@@ -1427,6 +1429,7 @@ void Realm::prowl() {
 // Une fois par seconde : la nuit, le sommeil des camps, lieux traversés, conversations quittées.
 void Realm::scan() {
     vigil();
+    expire();
     for (size_t i = 0; i < lairs_.size(); ++i) {
         Lair& lair = lairs_[i];
         const bool prowls = lair.camp.prowls();
@@ -1643,12 +1646,14 @@ void Realm::step() {
     }
     prowl();
     lives();
+    knots();
 }
 
 void Realm::rise(Hero& hero) {
     Body& b = bodies_[hero.id];
     Unit* u = fighter(b);
     if (!u) return;
+    lay(hero);
     u->alive = true;
     u->hp = u->hp_max * rules_.rise_ratio;
     u->endurance = u->stats.endurance_max;
@@ -1663,6 +1668,7 @@ void Realm::rise(Hero& hero) {
     u->y = b.at.y;
     hero.fell = -1;
     hero.fought = -99;
+    hero.stale = true;  // elle ne porte plus forcément la même chose
     note("rise", b);
 }
 
@@ -1681,7 +1687,12 @@ bool Realm::reachable(Id id, const std::string& target, std::string* why) const 
     Spot at;
     double radius = 0;
     const Fixture* thing = nullptr;
-    if (Id corpse = remains_id(target)) {
+    if (Id bundle = mark_id(target, 'k')) {
+        auto it = bundles_.find(bundle);
+        if (it == bundles_.end() || !unties(id, it->second)) return fail("Il n’y a rien ici pour toi");
+        at = it->second.at;
+        radius = library.falls.reach;
+    } else if (Id corpse = remains_id(target)) {
         auto it = remains_.find(corpse);
         if (it == remains_.end()) return fail("Il n’y a plus rien ici");
         at = it->second.at;
@@ -1783,6 +1794,7 @@ std::vector<Subject> Realm::subjects(Id id, const std::string& key) const {
 Reply Realm::use(Hero& hero, const std::vector<std::string>& args) {
     std::string why;
     if (!reachable(hero.id, args[0], &why)) return no(why);
+    if (Id bundle = mark_id(args[0], 'k')) return untie(hero, bundle);
     Record& r = *hero.record;
     if (Id corpse = remains_id(args[0])) {
         auto it = remains_.find(corpse);

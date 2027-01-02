@@ -178,6 +178,15 @@ bool AAelyraGameMode::PlayerCanRestart_Implementation(APlayerController* Player)
 	return (!Profile || (!Profile->Sheet.Key.IsEmpty() && !Profile->bChoosing)) && Super::PlayerCanRestart_Implementation(Player);
 }
 
+// Resté là après une coupure, son corps lui revient, où il est et comme il est : revenir vite n'ouvre pas non plus une sortie.
+APawn* AAelyraGameMode::SpawnDefaultPawnFor_Implementation(AController* Who, AActor* Start)
+{
+	const UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(this);
+	const UAelyraProfileComponent* Profile = Who ? Who->FindComponentByClass<UAelyraProfileComponent>() : nullptr;
+	AAelyraCharacter* Left = Zone && Profile ? Zone->Awaiting(Profile->Sheet.Key) : nullptr;
+	return Left ? Left : Super::SpawnDefaultPawnFor_Implementation(Who, Start);
+}
+
 FString AAelyraGameMode::InitNewPlayer(APlayerController* Player, const FUniqueNetIdRepl& UniqueId, const FString& Options, const FString& Portal)
 {
 	if (const FString Refused = RefusedOption(Options); !Refused.IsEmpty()) return Refused;  // avant de couper l'ancienne connexion
@@ -198,6 +207,8 @@ FString AAelyraGameMode::InitNewPlayer(APlayerController* Player, const FUniqueN
 	{
 		// Unreal le garde dans la liste des joueurs jusqu'à la fin de sa connexion : son nom et son personnage sont libres dès maintenant.
 		if (Old->PlayerState) Old->PlayerState->SetPlayerName(FString());
+		// Son corps l'attend, si la nouvelle connexion entre tout de suite ou s'il se battait : Unreal détruirait ce qu'elle tient encore.
+		if (UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(this); Zone && Zone->Abandon(Cast<AAelyraCharacter>(Old->GetPawn()), true)) Old->UnPossess();
 		if (GameSession) GameSession->KickPlayer(Old, LOCTEXT("Elsewhere", "Tu t'es connecté ailleurs"));
 		if (UAelyraProfileComponent* Theirs = Old->FindComponentByClass<UAelyraProfileComponent>()) Theirs->Sheet.Key.Reset();
 	}

@@ -137,6 +137,119 @@ int main() {
         check(w.fastest < 2600 && w.back() > s.arm - 2, "le mur parti, l'œil recule à " + text(w.fastest) + " cm/s, jusqu'à " + text(w.back()));
     }
 
+    // ---- un mur de côté : elle avance avant qu'il n'arrive, de la moitié de ce qu'il prendra, d'après le côté le plus gêné
+    {
+        const auto ahead_of = [](const Walk& w, double way) {  // la part du recul libre, en regardant de `way` degrés à côté
+            const double yaw = w.now.yaw + way * kRad;
+            const Vec shoulder = w.now.at + Vec{-std::sin(w.now.yaw), std::cos(w.now.yaw), 0} * w.s.aside + kUp * w.s.above;
+            return sweep(w.walls, shoulder, shoulder - Vec{std::cos(yaw), std::sin(yaw), 0} * w.s.arm);
+        };
+        for (const double side : {1., -1.}) for (const bool both : {false, true}) {
+            Walk w;
+            const auto wall = [&](double way, double off) { const double y = s.aside + way * (off + 50); w.walls.push_back({{-1000, y - 50, 0}, {1000, y + 50, 600}}); };
+            wall(side, 130);
+            if (both) wall(-side, 90);
+            for (int i = 0; i < 90; ++i) w.step({});
+            const double part = std::min(ahead_of(w, s.whisker), ahead_of(w, -s.whisker));
+            check(part < .95 && ahead_of(w, 0) >= 1, "le mur devait se voir du coin de l'œil seulement : " + text(part));
+            check(std::fabs(w.back() - s.arm * (1 + part) / 2) < 1, "un mur de côté : recul de " + text(w.back()) + " au lieu de " + text(s.arm * (1 + part) / 2));
+        }
+        // En se tournant vers lui : déjà avancée au moment où il arrive, donc moins de saut.
+        double speed[2] = {0, 0}, arm[2] = {0, 0};
+        for (const int with : {0, 1}) {
+            Walk w;
+            w.s.whisker = with ? s.whisker : 0;
+            w.walls = {{{-1000, 170, 0}, {1000, 270, 600}}};
+            for (int i = 0; i < 60; ++i) w.step({});
+            w.fastest = 0;
+            for (int i = 0; i < 90; ++i) {
+                const double was = w.back();
+                w.now.yaw -= kRad;
+                w.step({});
+                speed[with] = std::max(speed[with], (was - w.back()) * w.rate);
+                if (!arm[with] && ahead_of(w, 0) < 1) arm[with] = was;
+            }
+            check(w.buried == 0, "en se tournant, l'œil entre dans le mur");
+        }
+        check(arm[0] > s.arm - 1 && arm[1] < s.arm * .88, "quand le mur arrive, elle est encore à " + text(arm[1]) + " cm");
+        check(speed[1] < speed[0] * .8, "l'œil saute autant avec le coin de l'œil que sans : " + text(speed[1]) + " contre " + text(speed[0]) + " cm/s");
+        // Un mât du coin de l'œil n'est pas un mur.
+        Walk pole;
+        pole.walls = {{{-345, -135, 0}, {-335, -125, 600}}};
+        check(ahead_of(pole, s.whisker) < 1 || ahead_of(pole, -s.whisker) < 1, "le mât devait être sur le côté");
+        for (int i = 0; i < 90; ++i) pole.step({});
+        check(pole.back() > s.arm - 1, "un mât de côté ramène la caméra à " + text(pole.back()));
+    }
+
+    // ---- un obstacle qui s'écarte pendant qu'elle avance : elle repart de là, sans finir son élan
+    {
+        Walk w;
+        for (int i = 0; i < 30; ++i) w.step({});
+        w.walls = {{{-5000, -160, 0}, {5000, -150, 600}}, {{-330, -5000, 0}, {-300, 5000, 600}}};
+        w.now.yaw = 0;
+        w.step({});
+        w.step({});
+        w.walls.clear();
+        const double then = w.back();
+        double least = then;
+        for (int i = 0; i < 20; ++i) { w.step({}); least = std::min(least, w.back()); }
+        check(then < s.arm - 1 && least >= then - 1e-9, "l'obstacle parti, elle avance encore de " + text(then - least) + " cm");
+    }
+
+    // ---- poussé d'un coup, en hauteur ou de côté : l'œil suit, jamais plus loin que permis, jamais à travers un mur
+    {
+        Walk w;
+        for (int i = 0; i < 30; ++i) w.step({});
+        w.now.at.z += 200;
+        double late = w.now.at.z + s.above - w.step({}).eye.z;
+        check(late > 20 && late <= s.step_most + 1e-6, "monté de deux mètres, l'œil a " + text(late) + " cm de retard");
+        for (int i = 0; i < 30; ++i) w.step({});
+        for (int i = 0; i < 18; ++i) { w.step(ahead * 4000); late = w.now.at.x - s.arm - w.eye.x; check(late <= s.trail_most + 1e-6, "lancé à 40 m/s, l'œil a " + text(late) + " cm de retard"); }
+        check(late > s.trail_most - 5, "il devait être au bout de son retard");
+        for (int i = 0; i < 30; ++i) w.step({});
+        w.now.at.x += 320;                  // un grand pas n'est pas une téléportation : elle glisse ; au-delà, elle y est tout de suite
+        check(w.now.at.x - s.arm - w.step({}).eye.x > 20, "trois mètres d'un coup, et l'œil a sauté avec le corps");
+        w.now.at.x += 400;
+        check(std::fabs(w.now.at.x - s.arm - w.step({}).eye.x) < 1e-6, "posé ailleurs, et l'œil traîne");
+
+        double after[2] = {0, 0};           // en l'air, elle suit de plus près qu'au pied d'une marche
+        for (const bool grounded : {false, true}) {
+            Walk fall;
+            for (int i = 0; i < 30; ++i) fall.step({});
+            fall.now.grounded = grounded;
+            fall.now.at.z -= 40;
+            for (int i = 0; i < 6; ++i) after[grounded] = fall.step({}).eye.z - fall.now.at.z - s.above;
+        }
+        check(after[0] > 0 && after[0] < after[1] * .7, "en l'air, l'œil a " + text(after[0]) + " cm de retard, contre " + text(after[1]) + " au sol");
+
+        Walk through;
+        through.now.yaw = body::kPi;
+        for (int i = 0; i < 30; ++i) through.step({});
+        through.walls = {{{-1000, 60, 0}, {1000, 70, 600}}};
+        through.now.at.y = 130;             // de l'autre côté de la cloison, en une image
+        for (int i = 0; i < 10; ++i) { const Vec eye = through.step({}).eye; check(sweep(through.walls, through.now.at, eye, 1) >= 1, "poussé à travers une cloison, l'œil est resté derrière"); }
+        check(through.buried == 0, "et il ne reste pas dans la cloison");
+    }
+
+    // ---- un adversaire à peine trop grand, à mi-chemin : elle ne recule que de ce qu'il faut
+    for (const double apart : {600., 2100., 3600.}) {
+        Walk w;
+        w.now.foe = s.giant + 200;
+        w.now.apart = apart;
+        for (int i = 0; i < 600; ++i) w.step({});
+        const double want = s.arm + 200 * s.back * (apart < 1200 ? 1 : apart < 3000 ? .5 : 0);
+        check(std::fabs(w.back() - want) < .5, "à " + text(apart) + " cm de lui, recul de " + text(w.back()) + " au lieu de " + text(want));
+    }
+
+    // ---- une valeur abîmée, une seule : la vue d'avant reste
+    for (const int which : {0, 1, 2}) {
+        Walk w;
+        for (int i = 0; i < 30; ++i) w.step({});
+        const Vec eye = w.eye;
+        (which == 0 ? w.now.at.y : which == 1 ? w.now.yaw : w.now.pitch) = std::nan("");
+        check(length(w.step({}).eye - eye) == 0, "une valeur abîmée a bougé l'œil");
+    }
+
     // ---- un couloir étroit : l'œil reste à l'épaule, hors de la tête
     {
         Walk w;
@@ -148,6 +261,20 @@ int main() {
         w.walls.push_back({{-1000, -1000, 150}, {1000, 1000, 170}});
         for (int i = 0; i < 20; ++i) w.step({});
         check(w.step({}).hide && w.buried == 0, "coincé partout, le corps devait s'effacer");
+    }
+    // ---- entre deux distances, le corps garde l'état qu'il avait, au lieu de clignoter
+    {
+        double edge[2] = {0, 0};
+        for (const bool away : {false, true}) {
+            Walk w;
+            w.s.aside = w.s.above = w.s.step = w.s.trail = 0;
+            for (int i = 0; i <= 120; ++i) {
+                w.s.arm = away ? i : 120 - i;
+                for (int wait = 0; wait < 60; ++wait) w.step({});
+                if (w.rig.step(w.s, w.now, nullptr).hide != away) { edge[away] = w.s.arm; break; }
+            }
+        }
+        check(edge[0] < s.hide && edge[1] >= s.hide + 11, "il s'efface à " + text(edge[0]) + " cm et revient à " + text(edge[1]));
     }
 
     // ---- un mât passe entre l'œil et le corps : elle l'attend ; il reste : elle passe devant

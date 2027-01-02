@@ -253,6 +253,20 @@ void UAelyraMovementComponent::Forget()
 	if (IsRemote() && !GetOwner()->IsActorBeingDestroyed()) ClientOrder(Stop);
 }
 
+void UAelyraMovementComponent::Renew()
+{
+	Orders.Reset();
+	Given = FAelyraOrder();
+	GivenAt = -1;
+	Clock = Taken = 0;
+	LastDodge = 0;
+	Gait.Order = Gait.Dodge = 0;
+	Gait.Walk = 0;  // comme chez qui arrive : la prochaine allure permise suit au pas de zone suivant
+	Gait.Sprint = 1;
+	Gait.bDodge = false;
+	bSprint = false;
+}
+
 void UAelyraMovementComponent::ClientOrder_Implementation(const FAelyraOrder& Order)
 {
 	if (GetOwnerRole() != ROLE_Authority) Orders.Emplace(GetWorld()->GetTimeSeconds(), Order);

@@ -31,6 +31,9 @@ public:
 	UPROPERTY(ReplicatedUsing = OnRep_Guise, BlueprintReadOnly, Category = "Aelyra") FAelyraGuise Guise;
 	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraLookSignature OnLook;
 	virtual FName Shape() const override { return Guise.Hero; }
+	// Serveur : le nom d'une personne partie en plein combat, dont le corps reste là sans elle. Vide : elle est aux commandes.
+	void SetAbsent(const FString& Name);
+	UFUNCTION(BlueprintPure, Category = "Aelyra") bool IsAbsent() const { return !Absent.IsEmpty(); }
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
 protected:
@@ -40,6 +43,7 @@ protected:
 	virtual void BeginPlay() override;
 
 private:
+	UPROPERTY(Replicated) FString Absent;
 	UFUNCTION() void OnRep_Guise();
 	UFUNCTION() void Recognize();         // serveur : relit la fiche de la zone après une entrée ou un changement d'école
 	void Quit();

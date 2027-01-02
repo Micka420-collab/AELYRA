@@ -118,6 +118,61 @@ size_t play_growth(const Library& lib, const Json& c) {
     return follow.at;
 }
 
+// Deux personnes qui reçoivent, tombent, dénouent et attendent : les baluchons à terre et l'empreinte de tout ce qu'elles ont, après chaque fait.
+size_t play_falls(const Library& lib, const Json& c) {
+    std::string where, error;
+    Host host;
+    host.zone = [&](const Spot&) { return where; };
+    Realm realm(lib, 1, std::move(host));
+    std::map<std::string, Id> who;
+    for (const char* key : {"alix", "brune"}) check((who[std::string("c:") + key] = realm.join({key, "", "axe", "Kwang", 1}, {}, true, error)) != 0, error);
+    // Les pièces de départ ne comptent pas : la référence n'en donne pas à ses porteurs.
+    const auto goods = [&](const std::string& holder, const Record* r) {
+        std::map<std::string, int64_t> all = realm.ledger.content(holder);
+        if (r) for (auto& i : realm.ledger.content(r->worn())) all[i.first] += i.second;
+        if (r) for (auto& piece : lib.starters.at("axe")) --all[piece.second];
+        std::string out;
+        for (auto& i : all) if (i.second) out += (out.empty() ? "" : ",") + i.first + "*" + std::to_string(i.second);
+        return out;
+    };
+    Follower follow{c["expect"], "chutes, " + c["id"].str()};
+    for (auto& row : c["facts"].items) {
+        const std::string &kind = row.items[0].str(), &what = row.items[2].str();
+        const Id me = who.at(row.items[1].str());
+        Record& r = *RealmProbe::heroes(realm).at(me).record;
+        const int count = int(row.items[3].num());
+        std::string said;
+        if (kind == "give") check(realm.ledger.apply({{"", r.bag(), what, count, "trace"}}, error), error);
+        else if (kind == "level") r.level = count;
+        else if (kind == "fall") {
+            where = what;
+            Unit& u = RealmProbe::unit(realm, me);
+            u.hp = 0;
+            u.alive = false;
+            RealmProbe::heroes(realm).at(me).fell = realm.now();
+            for (double t = 0; t < lib.rules.rise_wait; t += .05) realm.step();
+            accepted(realm.request(me, "rise", {}), "se réveiller au refuge");
+        } else if (kind == "wait") {
+            for (auto& b : RealmProbe::bundles(realm)) b.second.until -= count * 3600;
+            for (double t = 0; t <= lib.rules.scan; t += .05) realm.step();
+        } else if (!realm.bundles().empty()) {
+            auto left = realm.bundles().begin();
+            std::advance(left, size_t(count) % realm.bundles().size());
+            where = left->second.zone;
+            RealmProbe::heroes(realm).at(me).tokens = lib.rules.requests_burst;
+            if (!realm.request(me, "use", {left->second.holder}).ok) said = "!";
+            else for (double t = 0; t <= lib.falls.untie; t += .05) realm.step();
+        }
+        std::string line = goods("c:alix", realm.record("alix")) + "|" + goods("c:brune", realm.record("brune")) + "|";
+        bool first = true;
+        for (auto& b : realm.bundles()) { line += (first ? "" : ";") + goods(b.second.holder, nullptr); first = false; }
+        follow.answer(said + std::to_string(realm.bundles().size()) + " " + stamp(line));
+        check(realm.ledger.audit().empty(), "grand livre faux après le fait " + std::to_string(follow.at));
+        realm.notes.clear();
+    }
+    return follow.at;
+}
+
 // Tout ce qu'une demande à l'atelier a pu changer, une ligne par fait, dans l'ordre de l'alphabet : le texte de `state` dans tools/zone/ateliers.py.
 std::string workshop(const Realm& realm, const std::vector<std::string>& people) {
     std::vector<std::string> rows;
@@ -188,14 +243,15 @@ int main(int argc, char** argv) {
     Json data, shops;
     if (argc < 4 || !lib.load(read_tables(argv[1]), error)) { std::printf("ECHEC données illisibles : %s\n", error.c_str()); return 1; }
     if (!JsonReader::parse(slurp(argv[2]), data) || !JsonReader::parse(slurp(argv[3]), shops)) { std::printf("ECHEC traces illisibles\n"); return 1; }
-    size_t loot = 0, moves = 0, kills = 0, facts = 0, asks = 0;
+    size_t loot = 0, moves = 0, kills = 0, facts = 0, falls = 0, asks = 0;
     for (auto& c : data["loot"].items) loot += play_loot(lib, c);
     for (auto& c : data["ledger"].items) moves += play_ledger(lib, c);
     for (auto& c : data["purse"].items) kills += play_purse(lib, c);
     for (auto& c : data["growth"].items) facts += play_growth(lib, c);
+    for (auto& c : data["falls"].items) falls += play_falls(lib, c);
     for (auto& c : shops["cases"].items) asks += play_workshop(lib, shops["towns"], c);
-    check(loot && moves && kills && facts && asks, "traces vides");
+    check(loot && moves && kills && facts && falls && asks, "traces vides");
     if (failures) { std::printf("%d échec(s)\n", failures); return 1; }
-    std::printf("OK traces de zone : %zu butins, %zu échanges, %zu chasses, %zu faits vécus, %zu demandes à l'atelier, comme en Python\n", loot, moves, kills, facts, asks);
+    std::printf("OK traces de zone : %zu butins, %zu échanges, %zu chasses, %zu faits vécus, %zu chutes et reprises, %zu demandes à l'atelier, comme en Python\n", loot, moves, kills, facts, falls, asks);
     return 0;
 }

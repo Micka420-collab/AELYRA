@@ -191,6 +191,17 @@ struct FAelyraRank
 	bool operator==(const FAelyraRank& O) const { return Ability == O.Ability && Rank == O.Rank && Mutation == O.Mutation; }
 };
 
+// L'arbre de compétences cousu pour une école : un chiffre par point, dans l'ordre de `nodes` dans talents.json, sans les zéros de la fin.
+USTRUCT(BlueprintType)
+struct FAelyraTree
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName School;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FString Pattern;
+
+	bool operator==(const FAelyraTree& O) const { return School == O.School && Pattern == O.Pattern; }
+};
+
 USTRUCT(BlueprintType)
 struct FAelyraActiveQuest
 {
@@ -296,6 +307,34 @@ struct FAelyraRemains
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Creature;
 
 	bool operator==(const FAelyraRemains& O) const { return Id == O.Id; }
+};
+
+// Ce qu'une personne tombée portait, noué dans son manteau là où elle est tombée. N'arrive qu'à qui a le droit de le dénouer.
+USTRUCT(BlueprintType)
+struct FAelyraBundle
+{
+	GENERATED_BODY()
+	UPROPERTY() uint32 Id = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FVector_NetQuantize At = FVector_NetQuantize(ForceInitToZero);
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Until = 0;       // après cette heure de la partie, tout se perd
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bMine = false;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bOthers = false;  // au premier qui le dénoue
+
+	bool operator==(const FAelyraBundle& O) const { return Id == O.Id; }
+};
+
+// Ce que l'on perdrait à tomber là où l'on est.
+USTRUCT(BlueprintType)
+struct FAelyraRisk
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bLoses = false;   // ce que l'on porte y resterait
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bOthers = false;  // et serait à qui le dénoue le premier
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bYoung = false;   // trop jeune pour y perdre quoi que ce soit
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bSeal = false;    // un sceau se briserait à la place
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Keep = 0;        // secondes pendant lesquelles le baluchon attendrait
+
+	bool operator==(const FAelyraRisk& O) const { return bLoses == O.bLoses && bOthers == O.bOthers && bYoung == O.bYoung && bSeal == O.bSeal && Keep == O.Keep; }
 };
 
 // Issue d'un choix du serveur, commune à tous.

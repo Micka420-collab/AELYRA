@@ -51,8 +51,8 @@ jobs:
           printf '%s\n' native/combat/{combat,reference,talents}.cpp native/story/story.cpp native/zone/*.cpp native/aim/*.cpp native/body/*.cpp native/gesture/*.cpp native/camera/*.cpp |
             xargs -P "$(nproc)" -I{} sh -c '$CXX $FLAGS -c "$1" -o "$RUNNER_TEMP/o/$(basename "$1" .cpp).o"' sh {}
           cd "$RUNNER_TEMP/o"
-          for main in realm_test guard_test rules_test promises_test belt_test techniques_test craft_test trame_test night_test trace_test bench; do
-            $CXX $FLAGS combat.o reference.o talents.o story.o ledger.o loot.o craft.o library.o realm.o workshop.o $main.o -o "$RUNNER_TEMP/$main"
+          for main in realm_test guard_test rules_test promises_test belt_test falls_test techniques_test craft_test trame_test night_test trace_test bench; do
+            $CXX $FLAGS combat.o reference.o talents.o story.o ledger.o loot.o craft.o library.o realm.o workshop.o falls.o $main.o -o "$RUNNER_TEMP/$main"
           done
           $CXX $FLAGS beats_test.o -o "$RUNNER_TEMP/beats_test"
           $CXX $FLAGS combat.o reference.o talents.o story.o loot.o craft.o library.o aim.o aim_test.o -o "$RUNNER_TEMP/aim_test"
@@ -60,6 +60,7 @@ jobs:
           $CXX $FLAGS gesture.o gait.o gesture_test.o -o "$RUNNER_TEMP/gesture_test"
           $CXX $FLAGS body.o gesture.o gait.o performer.o performer_test.o -o "$RUNNER_TEMP/performer_test"
           $CXX $FLAGS body.o gesture.o gait.o performer.o walls_test.o -o "$RUNNER_TEMP/walls_test"
+          $CXX $FLAGS beast.o beast_test.o -o "$RUNNER_TEMP/beast_test"
           $CXX $FLAGS rig.o rig_test.o -o "$RUNNER_TEMP/rig_test"
           cd "$GITHUB_WORKSPACE"
           $CXX $FLAGS native/night/trace_test.cpp -o "$RUNNER_TEMP/night_trace_test"
@@ -73,6 +74,8 @@ jobs:
         run: '"$RUNNER_TEMP/promises_test" design/data'
       - name: Ceinture, fioles, remèdes et gardes
         run: '"$RUNNER_TEMP/belt_test" design/data'
+      - name: Chutes, baluchons, et rester là quand on se déconnecte
+        run: '"$RUNNER_TEMP/falls_test" design/data'
       - name: Les quarante techniques, leurs mutations et leurs gestes
         run: '"$RUNNER_TEMP/techniques_test" design/data'
       - name: Suite d'un geste sur un réseau qui saute ou retarde
@@ -87,6 +90,8 @@ jobs:
         run: '"$RUNNER_TEMP/performer_test" design/vfx'
       - name: Ni les mains ni l'arme dans les murs
         run: '"$RUNNER_TEMP/walls_test" design/vfx'
+      - name: Les bêtes, leurs pattes et l'instant de chaque coup
+        run: '"$RUNNER_TEMP/beast_test" design/data'
       - name: La caméra, dans quatre cents mondes au hasard
         run: '"$RUNNER_TEMP/rig_test"'
       - name: Atelier, trempe et ouvrage soigné

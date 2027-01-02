@@ -1,6 +1,8 @@
 // La tranche complète dans un vrai monde Unreal, sans écran : marcher, courir, esquiver, parler, ouvrir, combattre, tomber.
 #if WITH_DEV_AUTOMATION_TESTS
 #include "AelyraStage.h"
+#include "AelyraTrial.h"
+#include "AelyraBundleProp.h"
 #include "AelyraFocusComponent.h"
 #include "AelyraHUD.h"
 #include "AelyraGameMode.h"
@@ -285,6 +287,31 @@ bool FAelyraFightTest::RunTest(const FString&)
 }
 
 // Seul ou hôte : le corps est donné avant que la zone n'existe, et elle l'appelle en s'ouvrant.
+// La partie qui se joue seule : elle servira à prendre images et mesures sur une vraie carte, il faut donc qu'elle sache jouer.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraTrialTest, "Aelyra.Essai", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraTrialTest::RunTest(const FString&)
+{
+	for (const FName Class : {FName(TEXT("blade")), FName(TEXT("bow"))})
+	{
+		FStage Scene;
+		if (!Scene.Open(*this, Class, TEXT("Yin"))) return false;
+		UAelyraTrial* Trial = Scene.World->GetSubsystem<UAelyraTrial>();
+		if (!TestNotNull(TEXT("l'essai existe dans ce monde"), Trial)) return false;
+		TestFalse(TEXT("il ne joue pas tant qu'on ne le demande pas"), Trial->IsOn());
+		Scene.Hero->TeleportTo(FVector(1500, 0, 100), FRotator::ZeroRotator);  // de l'autre côté du mur : ce sol d'essai n'a pas de navigation
+		Trial->Begin(false, 1, false);
+		float Spent = 0;
+		for (; Spent < 200 && Trial->IsOn(); Spent += Frame) Scene.Wrapper.TickTestWorld(Frame);
+		TestTrue(*FString::Printf(TEXT("%s : l'essai finit de lui-même"), *Class.ToString()), Trial->IsOver());
+		TestEqual(*FString::Printf(TEXT("%s : et gagne son duel"), *Class.ToString()), Trial->GetWins(), 1);
+		TestTrue(TEXT("son compte rendu nomme le duel et les techniques"), Trial->GetReport().Contains(TEXT("\"gagne\": true")) && Trial->GetReport().Contains(TEXT("\"technique\": \"ab_")));
+		if (Trial->GetWins() != 1) AddInfo(Trial->GetReport());
+		AddInfo(FString::Printf(TEXT("%s : %.1f s du départ à la victoire"), *Class.ToString(), Spent));
+		Scene.Wrapper.ForwardErrorMessages(this);
+	}
+	return !HasAnyErrors();
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraHostTest, "Aelyra.Hote", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
 bool FAelyraHostTest::RunTest(const FString&)
 {
@@ -295,6 +322,88 @@ bool FAelyraHostTest::RunTest(const FString&)
 	TestTrue(TEXT("au refuge, debout sur le sol"), FVector::Dist2D(Scene.Hero->GetActorLocation(), Scene.Zone->Shrine) < 100 && FMath::Abs(Scene.Hero->Feet().Z - Scene.Zone->Shrine.Z) < 8);
 	const FVector From = Scene.Hero->GetActorLocation();
 	TestTrue(TEXT("il marche tout de suite"), Scene.Walk(From + FVector(0, 300, 0), 30, 3));
+	Scene.Wrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
+// Tomber loin des villes : ce que l'on portait reste là-bas, et l'on va le dénouer. Partir en plein combat ne sauve rien non plus.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraBundleTest, "Aelyra.Baluchon", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraBundleTest::RunTest(const FString&)
+{
+	FStage Scene;
+	if (!Scene.Open(*this, TEXT("axe"), TEXT("Kwang"), false, 10)) return false;
+	const aelyra::FallRules& Rules = FAelyraData::Get()->falls;
+	const aelyra::Realm& Realm = *Scene.Zone->GetRealm();
+	const UAelyraProfileComponent* Profile = Scene.Player->GetProfile();
+	const auto Ore = [&](const char* Key) { return int32(Realm.ledger.count(Realm.record(Key)->bag(), "ore_fragment")); };
+	const auto Props = [&] { int32 Count = 0; for (TActorIterator<AAelyraBundleProp> It(Scene.World); It; ++It) ++Count; return Count; };
+	// Les règles ne connaissent une zone que par ce qui s'y trouve : ce camp est dans la Ravine, et tout ce qui l'entoure avec lui.
+	TestTrue(TEXT("camp de la Ravine"), Scene.Zone->AddCamp(TEXT("chute"), TEXT("keel_crab"), TEXT("ash_ravine"), FVector(1500, 2600, 0), 200, 1));
+	Scene.Give(Scene.Hero, "ore_fragment", 5);
+	Scene.Pass(1.2f);
+	TestFalse(TEXT("au refuge, on ne risque rien"), Profile->Risk.bLoses);
+	const FVector There(1500, 1900, 100);
+	Scene.Hero->TeleportTo(There, FRotator::ZeroRotator);
+	Scene.Pass(1.2f);
+	TestTrue(TEXT("dans la Ravine, l'écran prévient"), Profile->Risk.bLoses && !Profile->Risk.bOthers && !Profile->Risk.bSeal && Profile->Risk.Keep > 3600);
+
+	Scene.Edit(Scene.Hero)->hp = 0;
+	Scene.Edit(Scene.Hero)->alive = false;
+	Scene.Pass(float(FAelyraData::Get()->rules.rise_wait) + .3f);
+	TestTrue(TEXT("tant qu'on peut être relevé, rien n'est tombé"), Profile->Bundles.IsEmpty() && Ore("essai") == 5);
+	Scene.Player->Interact();
+	Scene.Pass(.3f);
+	TestTrue(TEXT("relevé au refuge"), Scene.Hero->GetCombat()->bAlive && FVector::Dist2D(Scene.Hero->GetActorLocation(), Scene.Zone->Shrine) < 100);
+	if (!TestEqual(TEXT("un baluchon attend"), Profile->Bundles.Num(), 1)) return false;
+	const FAelyraBundle Left = Profile->Bundles[0];
+	TestTrue(*FString::Printf(TEXT("là où il est tombé, au sol (%s)"), *Left.At.ToCompactString()), FVector::Dist2D(Left.At, There) < 60 && FMath::Abs(Left.At.Z) < 5);
+	TestTrue(TEXT("à lui, et à personne d'autre"), Left.bMine && !Left.bOthers && Ore("essai") == 0);
+	TestTrue(TEXT("et il ne se réveille pas les mains vides"), Profile->Worn.Num() > 0);
+	TestEqual(TEXT("un baluchon visible"), Props(), 1);
+
+	Scene.Hero->TeleportTo(There + FVector(150, 0, 0), FRotator::ZeroRotator);
+	Scene.Pass(.5f);
+	const FAelyraFocus& Aimed = Scene.Player->GetFocusFinder()->Current;
+	TestTrue(*FString::Printf(TEXT("l'invite le propose (%s, %s)"), *Aimed.Target, *Aimed.Prompt.ToString()), Aimed.Target == FString::Printf(TEXT("k:%u"), Left.Id) && !Aimed.Prompt.IsEmpty());
+	Scene.Player->Interact();
+	Scene.Pass(1);
+	TestTrue(TEXT("les mains sur le nœud, plus rien d'autre à prendre"), Profile->KnotUntil > 0 && Aimed.Target.IsEmpty() && Ore("essai") == 0);
+	Scene.Walk(Scene.Hero->GetActorLocation() + FVector(100, 0, 0), 10, 2);
+	Scene.Pass(.2f);
+	TestTrue(*FString::Printf(TEXT("bouger lâche le nœud, et on sait pourquoi (%s)"), *Scene.Player->LastNotice()), Profile->KnotUntil == 0 && Scene.Player->LastNotice().Contains(TEXT("bougé")));
+	Scene.Player->Interact();
+	Scene.Pass(float(Rules.untie) + .5f);
+	TestTrue(TEXT("dénoué : tout est revenu, et il n'y a plus rien au sol"), Ore("essai") == 5 && Profile->Bundles.IsEmpty() && Props() == 0 && Profile->KnotUntil == 0);
+
+	// Une autre personne perd sa connexion en plein combat. Personne n'est plus aux commandes, mais son corps reste.
+	const auto Fight = [&](const AAelyraBody* Who) { const_cast<aelyra::Hero*>(Realm.hero(Who->GetCombat()->Id))->fought = Realm.now(); };
+	const TWeakObjectPtr<AAelyraCharacter> Calm = Scene.Add(TEXT("calme"), There + FVector(0, -300, 0));
+	Calm->GetController()->Destroy();
+	TestTrue(TEXT("hors combat, on part tout de suite"), !Calm.IsValid() && !Realm.record("calme")->online);
+	const TWeakObjectPtr<AAelyraCharacter> Lost = Scene.Add(TEXT("coupure"), There + FVector(0, -300, 200));
+	const uint32 Id = Lost->GetCombat()->Id;
+	Fight(Lost.Get());
+	Lost->GetController()->Destroy();
+	if (!TestTrue(TEXT("en plein combat, son corps reste"), Lost.IsValid() && !Lost->GetController() && Lost->IsAbsent() && Lost->GetCombat()->Id == Id)) return false;
+	TestTrue(*FString::Printf(TEXT("et l'on sait qui c'est (%s)"), *Lost->Title().ToString()), Lost->Title().ToString().Contains(TEXT("coupure")));
+	Scene.Pass(float(Rules.linger) - 2);
+	TestTrue(TEXT("il y est encore, retombé sur ses pieds"), Lost.IsValid() && Lost->GetMovement()->IsMovingOnGround());
+	Scene.Pass(3);
+	TestTrue(TEXT("au calme, il s'en va entier"), !Lost.IsValid() && !Realm.body(Id) && Realm.bundles().empty());
+
+	const TWeakObjectPtr<AAelyraCharacter> Slain = Scene.Add(TEXT("fuite"), There + FVector(0, -300, 0));
+	TestTrue(TEXT("assez grand pour y perdre quelque chose"), Scene.Zone->Raise(Slain.Get(), 10));
+	Scene.Give(Slain.Get(), "ore_fragment", 3);
+	Fight(Slain.Get());
+	Slain->GetController()->Destroy();
+	Scene.Pass(.5f);
+	if (!TestTrue(TEXT("toujours là"), Slain.IsValid())) return false;
+	Scene.Edit(Slain.Get())->hp = 0;
+	Scene.Edit(Slain.Get())->alive = false;
+	Scene.Pass(.3f);
+	TestTrue(TEXT("tombé sans personne aux commandes : ce qu'il portait reste là"), !Slain.IsValid() && Realm.bundles().size() == 1 && Ore("fuite") == 0);
+	Scene.Pass(1.2f);
+	TestTrue(TEXT("et ne regarde pas les autres"), Profile->Bundles.IsEmpty() && Props() == 0);
 	Scene.Wrapper.ForwardErrorMessages(this);
 	return !HasAnyErrors();
 }

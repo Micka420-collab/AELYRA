@@ -50,7 +50,7 @@ Le serveur place lui-même la caméra de chaque joueur : un client ne peut pas s
 - **Effets et sons** : remplir un `UAelyraPresentation`, une table « fait » → montage, effet, son. `damage.fire` se cherche avant `damage`. Rien n'est joué si la table est vide.
 - **Posture** : `Poise` va de 0 à 100 ; à 100, la créature s'ouvre jusqu'à `OpenUntil`, et `IsOpen()` le dit à tous. L'écran d'essai la montre sous la vie de la cible, en or quand elle est ouverte.
 - **Zones de danger** : `UAelyraCombatComponent.Casting` donne la technique en préparation, son début, sa fin, sa direction et l'endroit où elle tombera ; `Grounds` donne les sols qui agissent encore, y compris à un joueur arrivé après.
-- **Créatures** : une classe par créature dans Paramètres du projet > Jeu > AELYRA.
+- **Créatures** : une classe par créature dans Paramètres du projet > Jeu > AELYRA, ou, sans Blueprint, une ressource `UAelyraBeast` dans `Beasts` (voir « Les bêtes »).
 - **Objets d'une carte** : poser `UAelyraInteractableComponent` sur un acteur dont la case Replicates est cochée, ou lister le lieu dans `design/data/places.json`.
 - **Écrans** : `UAelyraProfileComponent` (sac, or, quêtes, dialogue) et `UAelyraCombatComponent` (vie, endurance, recharges). L'écran d'essai `AAelyraHUD` est fait pour être remplacé.
 - **L'heure et le lieu** : `AAelyraGameState::Get(this)` donne `ServerUtc()`, l'heure du serveur en secondes, à lire à chaque image pour le ciel, la nuit, les habitants ou la musique. Elle vaut zéro tant qu'elle n'est pas arrivée, et la zone lit la même. `ToWorld` et `FromWorld` passent d'une carte d'Unreal aux mètres du monde d'Oréa, et `ZoneAt` dit dans quelle zone on est. Chaque carte se déclare dans Paramètres du projet > Jeu > AELYRA : `Maps=(("L_Quai", (Origin=(X=…,Y=…,Z=…),Yaw=…,Zone="orea_quay")))`. Un projet qui a sa propre partie doit lui donner `AAelyraGameState`, ou une classe qui en dérive.
@@ -81,6 +81,29 @@ Le squelette est celui du mannequin d'Unreal, 89 os ; les héros d'AELYRA auront
 
 Le joueur n'attend jamais le corps : le calcul regarde ce que le jeu a décidé et le montre.
 
+## Les bêtes
+
+Un homme se bat avec des gestes calculés ; une bête a son squelette et ses animations à elle. Une ressource `UAelyraBeast` les réunit, et `Beasts=(("keel_crab", "/Game/….…"))` la donne à la créature, dans Paramètres du projet > Jeu > AELYRA. `AAelyraBody::Become` fait de même depuis un Blueprint.
+
+| Champ | Contenu |
+|---|---|
+| `Mesh` | le maillage, X devant, Y à droite, Z en haut, l'origine au sol |
+| `Idle`, `Walk`, `Run`, `WalkSpeed`, `RunSpeed` | sur place ; les vitesses, en cm/s, sont celles où la marche et la course ont été faites |
+| `Paws`, `Tilt` | de son milieu à ses pattes, devant et de côté (zéro : le rayon de sa capsule) ; part de la pente que prend son corps, 1 pour ce qui a plusieurs pattes, près de 0 pour ce qui se tient debout |
+| `Hit` | sursaut, ajouté par-dessus le reste, additif ou non |
+| `Death` | la dernière image se garde ; sans elle, le corps tombe selon son poids |
+| `Attacks` | par attaque (`ca_…`) : l'animation, et la seconde où elle touche. Zéro : la préparation écrite dans `creature_combat.json` |
+| `Parts` | maillages à part, par exemple une chaîne lancée : le maillage, la courbe de la bête qui le montre au-dessus de 0,5, et son animation par attaque |
+
+- **Le coup touche quand la règle frappe.** La préparation se joue plus vite ou plus lentement selon ce que le serveur annonce, sans rien couper, et l'horloge du réseau qui tremble ne fait jamais revenir le geste en arrière.
+- **Un geste brisé ne va pas jusqu'au coup** : il s'arrête où il en est et s'efface en moins d'un cinquième de seconde.
+- **Les pattes ne glissent pas**, de 2 cm/s à une course plus vive que l'animation. Sous la moitié de sa marche, la bête raccourcit ses pas ; quand elle pivote sur place, elle marche.
+- **Son corps suit le sol** : sur une pente, ses quatre coins restent à moins de deux millimètres du sol, même en courant ou en tournant ; dans un escalier, elle monte comme sur une rampe ; au bord du quai, elle reste droite. Cela coûte quatre rayons par bête, et rien au-delà d'une cinquantaine de mètres de l'œil.
+- **Une attaque qui avance** reste sur place dans l'animation : la distance vient d'un effet `dash` de `creature_combat.json`, que le serveur applique pour tous dans le quart de seconde qui suit le coup.
+- **Un maillage à part est une image**, sans collision : il suit la racine de la bête et joue la même seconde qu'elle.
+
+Le calcul est dans `native/gesture/beast.cpp`, sans moteur ; `UAelyraBeastAnim` lit et mêle les animations hors du fil de jeu. Aucun Blueprint d'animation n'est nécessaire.
+
 ## Touches
 
 ZQSD pour marcher, Espace pour sauter, Maj pour courir, A pour esquiver, E pour agir, Tab pour changer de cible, clic gauche et 1 à 8 pour les techniques, X et L pour celles de la voie, W pour la fiole de la ceinture. V passe la vue de l'épaule aux yeux du personnage, H masque l'interface, J ouvre le journal et I l'inventaire. F est le second geste d'un lieu : tout reprendre dans un coffre ouvert, suivre la quête d'une personne ou ne plus la suivre. La rangée des chiffres répond sur un clavier français comme sur un clavier anglais.
@@ -101,6 +124,18 @@ X et L répondent dès le niveau 1. Une technique d'aide ne vise jamais une cré
 
 Un personnage porte une fiole et un remède, et boit chacun une fois par combat ; la ceinture se regarnit quand le combat est fini depuis quelques secondes. Le serveur décide de tout : ce qui est porté, ce qui reste, le délai de vingt-quatre heures des fioles les plus rares. L'écran lit `UAelyraCombatComponent.Belt` : la fiole, le remède, ce qu'il en reste dans le sac, s'ils sont encore à boire, la fin de leur recharge, et la garde en cours avec sa fin. Changer de fiole ou de remède passe par la demande `belt` ; boire une garde, hors combat, par la demande `drink`. Les règles sont celles de [FIOLES_ET_PLATS.md](FIOLES_ET_PLATS.md).
 
+## L'arbre de compétences
+
+Les règles sont celles de [COMPETENCES.md](COMPETENCES.md) ; le plugin n'en recopie aucune. L'écran lit `UAelyraProfileComponent` : `Trees`, l'arbre de chaque école, un chiffre par point, et `Talents(école)`, celui d'une école, de celle en main si l'on n'en dit aucune ; `FreeTalents()`, les points gagnés et pas encore posés ; `RefuseTalents(arbre)`, la phrase que dirait le serveur, vide s'il accepterait. La demande est `Request("weave", {école, arbre entier})`. L'inventaire, la barre des techniques et l'endurance affichée comptent l'arbre comme le serveur, par `Built()`, la fiche complète du personnage. L'écran de l'arbre reste à faire ; l'écran d'essai rappelle seulement les points à coudre.
+
+## Tomber, et partir
+
+Loin des villes, qui tombe et se réveille au refuge laisse sur place ce qu'il portait, noué dans son manteau. Les règles sont celles de [MORT_ET_FUSEES.md](MORT_ET_FUSEES.md), et `native/zone/falls.cpp` donne les mêmes résultats que la référence en Python. Rien ne tombe tant qu'un compagnon peut encore relever la personne.
+
+L'écran lit `UAelyraProfileComponent` : `Risk`, ce que l'on perdrait à l'endroit où l'on est ; `Bundles`, les baluchons que l'on a le droit de dénouer, les siens où qu'ils soient et ceux des autres à moins de 80 m ; `KnotUntil`, l'heure où cède le nœud que l'on défait. La touche pour agir commence à dénouer ; bouger, frapper ou recevoir un coup lâche le nœud, et le jeu dit pourquoi. Chaque baluchon n'existe que sur l'écran de qui peut le prendre. Il est fait de volumes simples : un Blueprint enfant de `AAelyraBundleProp`, choisi dans les réglages (`Bundle`), y met son modèle et ses effets. Les faits `bundle`, `seal`, `untie`, `loosen` et `untied` arrivent comme les autres par `OnCue`.
+
+Couper sa connexion en plein combat n'ouvre pas de sortie. Le corps reste là sans personne, garde son poids, montre « (absent) » après son nom, et ne s'en va qu'après vingt secondes de calme. S'il tombe avant, son baluchon reste. La personne qui revient à temps reprend ce corps, où il est et aussi blessé (`AAelyraGameMode::SpawnDefaultPawnFor`).
+
 ## Essayer
 
 Hors d'Unreal, depuis la racine du dépôt :
@@ -110,15 +145,17 @@ python -m unittest discover -s tests/zone -t .
 python -m unittest discover -s tests/story -t .
 ```
 
-`.github/workflows/zone-validation.yml` lance en plus `realm_test` (la tranche entière avec les cinq classes), `guard_test` (triche, quêtes, bourse, données abîmées), `rules_test` (une règle, un essai), `promises_test` (ce que la zone promet à chaque joueur : gains versés une fois, potions, corps, sol, nouvelles, données incohérentes), `belt_test` (fioles, remèdes et gardes), `craft_test` (fabrication, démontage, trempe et ouvrage soigné), `body_test`, `gesture_test`, `performer_test` (pieds, pentes, escaliers, gestes, ce qui traverse le corps) et `walls_test` (mains et arme près des murs), `aim_test` et `beats_test` (visée, suite des gestes), `techniques_test` (les quarante techniques, à chaque rang et avec chaque mutation, mesurées contre les données ; les quinze départs ; la touche pressée en avance ; les gestes), avec g++, Clang et les détecteurs d'erreurs de mémoire. La mesure de charge ne tourne qu'avec g++.
+`.github/workflows/zone-validation.yml` lance en plus `realm_test` (la tranche entière avec les cinq classes), `guard_test` (triche, quêtes, bourse, données abîmées), `rules_test` (une règle, un essai), `promises_test` (ce que la zone promet à chaque joueur : gains versés une fois, potions, corps, sol, nouvelles, données incohérentes), `belt_test` (fioles, remèdes et gardes), `craft_test` (fabrication, démontage, trempe et ouvrage soigné), `falls_test` (tomber, dénouer, partir en plein combat), `body_test`, `gesture_test`, `performer_test` (pieds, pentes, escaliers, gestes, ce qui traverse le corps) et `walls_test` (mains et arme près des murs), `beast_test` (chaque attaque de chaque créature, pressée, ralentie, brisée ; pattes posées), `aim_test` et `beats_test` (visée, suite des gestes), `techniques_test` (les quarante techniques, à chaque rang et avec chaque mutation, mesurées contre les données ; les quinze départs ; la touche pressée en avance ; les gestes), avec g++, Clang et les détecteurs d'erreurs de mémoire. La mesure de charge ne tourne qu'avec g++.
 
-Dans Unreal 5.9 : ouvrir `engine/Aelyra/Aelyra.uproject` (compilateur : Visual Studio 2022). Sans carte, le serveur pose un sol d'essai, deux personnes, un établi, une porte, un coffre et trois crabes. Les essais automatiques s'appellent `Aelyra.*` dans la fenêtre Session Frontend ; ceux du réseau font tourner un serveur et deux joueurs, avec du retard, des paquets perdus et des images qui sautent. `Aelyra.Terrain` monte et descend pentes et escaliers, saute et esquive ; `Aelyra.Reseau.Entrer` choisit un héros, essaie tous les refus et change d'école ; `Aelyra.Corps` joue chaque technique sur le mannequin du tutoriel d'Unreal et compare les os au calcul. Le sol d'essai a deux pentes, un escalier et un bloc.
+Dans Unreal 5.9 : ouvrir `engine/Aelyra/Aelyra.uproject` (compilateur : Visual Studio 2022). Sans carte, le serveur pose un sol d'essai, deux personnes, un établi, une porte, un coffre et trois crabes. Les essais automatiques s'appellent `Aelyra.*` dans la fenêtre Session Frontend ; ceux du réseau font tourner un serveur et deux joueurs, avec du retard, des paquets perdus et des images qui sautent. `Aelyra.Terrain` monte et descend pentes et escaliers, saute et esquive ; `Aelyra.Baluchon` tombe, revient et dénoue ; `Aelyra.Trame` coud neuf points, compare la règle, l'écran et la barre de vie, puis reprend tout ; `Aelyra.Bete` laisse un monstre animé attaquer, puis le fait tomber ; `Aelyra.Reseau.Coupure` coupe une connexion en plein combat, puis revient ; `Aelyra.Reseau.Entrer` choisit un héros, essaie tous les refus et change d'école ; `Aelyra.Corps` joue chaque technique sur le mannequin du tutoriel d'Unreal et compare les os au calcul. `Aelyra.Departs` prend les quinze départs, cinq écoles et trois voies, et demande leurs dix techniques par les touches : debout, en tournant autour de la cible, en sautant, sur une pente de 18 degrés et au sortir d'une esquive ; `Aelyra.Charge` mesure ce que coûtent trente joueurs qui marchent et se battent. Le sol d'essai a deux pentes, un escalier et un bloc.
 
 `python -m tools.unreal.journal <rapport> logs/orea/Plugin-Aelyra.json --commit <commit>` tire du rapport d'Unreal (`-ReportExportPath`) le journal que lit l'état de production : chaque essai, son résultat et ses mesures, sans aucun chemin de la machine. Il ne dit « Réussi » que si tous les essais ont tourné jusqu'au bout sans une erreur.
 
 Pour un autre projet : `python -m tools.unreal.pack_plugin <dossier du projet>` copie le plugin avec ses règles et ses données. L'outil refuse d'écraser une copie modifiée sur place. Si la copie est coupée en route, par un disque plein ou un fichier que tient Unreal, la même commande la reprend. Le plugin porte son propre `.gitattributes` : sans lui, Git pourrait changer les fins de ligne et l'outil croirait la copie modifiée.
 
 Pour jouer avec ce plugin dans un projet qui a déjà ses cartes : `python -m tools.unreal.attach <dossier du projet> --place <lieu> --model blade=/Game/…` copie le plugin, l'active et écrit les seuls réglages dont il a besoin, sans toucher à aucune carte. Chaque réglage changé est noté avec sa valeur d'avant ; `--remove` les rend tous, sauf ceux que quelqu'un a changés depuis. L'outil refuse de partir si un éditeur Unreal est ouvert.
+
+Pour voir et mesurer le jeu sur une vraie carte sans tenir la manette : `python -m tools.unreal.essai <dossier du projet> --moteur <dossier d'Unreal> --carte /Game/…/L_Quai` ouvre le jeu, école par école, et le laisse jouer seul. Le personnage marche, court, saute, esquive et livre trois duels par les mêmes portes qu'un joueur, sans aucun droit de plus. Un passage mesure, un autre prend les images, car chaque prise arrête le jeu un instant. Tout s'écrit dans `Saved/Aelyra/essai/<école>` : durées d'image, duels, techniques montrées, glissement du pied posé, et les lieux où la carte n'offre ni sol ni navigation à ses créatures. Dans une partie déjà ouverte, la commande est `aelyra.essai images`. Elle n'existe pas dans une version publiée.
 
 ## Limites
 
@@ -131,9 +168,9 @@ Pour jouer avec ce plugin dans un projet qui a déjà ses cartes : `python -m to
 - Le remède n'a pas encore de touche : sa ligne manque dans la table des réglages. Il se boit par `DrinkRemedy()`.
 - De la ceinture, il manque les objets de route, le retour au refuge, les repas, et la règle qui n'accepte que l'Infusion entre joueurs.
 - L'atelier n'a pas encore d'écran. Ses demandes (`craft.make`, `forge.undo`, `forge.temper`, `work.start`, `work.play`, `work.finish`) passent par `UAelyraProfileComponent::Request`, et leur effet se lit dans `Trades`, `Work` et `WorksLeft`. Les règles sont celles d'[ARTISANAT.md](ARTISANAT.md).
-- Un joueur qui quitte en plein combat disparaît aussitôt.
+- Un baluchon ignore encore l'usure des objets et les tenues gagnées, et chaque zone compte les siens à part. Les trois défaites d'un donjon ne sont pas encore dans la zone.
 - Une même personne n'a qu'un corps : sa dernière connexion remplace la précédente. Cela suppose un service en ligne qui vérifie les identités ; sans lui, un client modifié peut se faire passer pour un autre. Celui qui tient la partie sur sa propre machine garde son personnage : une seconde connexion avec son identité est refusée.
-- Un joueur coupé retrouve son nom et sa place, même si la partie est pleine.
+- Un joueur coupé retrouve son nom et sa place, même si la partie est pleine. Revenu par l'écran d'accueil après vingt secondes de calme, il repart du refuge.
 - Un nom de joueur s'écrit en lettres latines, accentuées ou non, avec chiffres, espace, apostrophe et trait d'union, 20 caractères au plus. Les autres alphabets sont retirés tant qu'aucun contrôle ne distingue leurs lettres jumelles.
 - Les installations d'Unreal venues du lanceur Epic ne savent pas construire de serveur dédié. Il faudra le moteur compilé depuis ses sources.
 - Sur des marches de 20 cm à 30 images par seconde, le bout d'un pied peut entrer de 13 cm dans le nez d'une marche pendant une image. Dans des suites de gestes jouées au hasard, l'arme peut entrer de 12 cm dans le corps le temps d'une image, de 2 cm une fois sur deux.

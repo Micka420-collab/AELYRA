@@ -8,7 +8,8 @@
 #include "AelyraProfileComponent.generated.h"
 
 class AAelyraBody;
-namespace aelyra { class Realm; struct Ability; struct Stats; struct StoryState; struct StoryWorld; }
+class UAelyraRealmSubsystem;
+namespace aelyra { struct Ability; struct Build; struct Hero; struct Stats; struct StoryState; struct StoryWorld; }
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAelyraProfileSignature);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FAelyraReplySignature, const FString&, Verb, bool, bOk, const FString&, Why, FName, What);
@@ -26,6 +27,8 @@ public:
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraStack> Vault;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraWorn> Worn;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraRank> Ranks;
+	// Chaque école garde son arbre, même posée. Une école absente n'a rien de cousu.
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraTree> Trees;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FName Class;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FName Voie;               // Kwang, Yin ou Voyageur
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FName Lean;               // conviction
@@ -37,6 +40,11 @@ public:
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraActiveQuest> Active;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FName> Taken;      // butins uniques déjà ramassés
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraRemains> Remains;
+	// Baluchons que cette personne peut dénouer : les siens où qu'ils soient, ceux des autres quand elle en est proche.
+	UPROPERTY(ReplicatedUsing = OnRep_Bundles, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraBundle> Bundles;
+	// Heure où cède le nœud que ses mains défont. Zéro : elles sont libres.
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") float KnotUntil = 0;
+	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") FAelyraRisk Risk;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") int32 Week = 0;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraOutcome> Outcomes;
 	UPROPERTY(Replicated, BlueprintReadOnly, Category = "Aelyra") TArray<FAelyraTrade> Trades;
@@ -53,7 +61,7 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Aelyra") FAelyraReplySignature OnReply;
 
 	// Demande nommée au serveur : « use », « accept », « answer », « deposit », « withdraw », « equip », « unequip », « voie », « rank »,
-	// « mutate », « respec », « rise », « close », et à l'atelier « craft.make », « forge.undo », « forge.temper », « work.start », « work.play », « work.finish ».
+	// « mutate », « respec », « weave » (école, arbre entier), « rise », « close », et à l'atelier « craft.make », « forge.undo », « forge.temper », « work.start », « work.play », « work.finish ».
 	// La réponse arrive par OnReply, le nouvel état par OnChanged.
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") void Request(const FString& Verb, const TArray<FString>& Args);
 
@@ -68,6 +76,14 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") TArray<FAelyraQuestView> Journal() const;
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") TArray<FAelyraTopic> Talk() const;
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") TArray<FAelyraAbilityView> AbilityViews() const;
+	// L'arbre d'une école, de celle en main si l'on n'en dit aucune. Vide : rien de cousu.
+	UFUNCTION(BlueprintPure, Category = "Aelyra") FString Talents(FName School = NAME_None) const;
+	// Points gagnés et pas encore posés dans l'arbre de l'école en main. Qui les oublie reste nettement plus faible : à rappeler sur les écrans.
+	UFUNCTION(BlueprintPure, Category = "Aelyra") int32 FreeTalents() const;
+	// Ce que dirait le serveur de cet arbre, à ce niveau. Vide : il l'accepterait.
+	UFUNCTION(BlueprintCallable, Category = "Aelyra") FString RefuseTalents(const FString& Pattern) const;
+	// Tout ce dont les règles tirent les chiffres de ce personnage, comme le serveur les tire : école, voie, niveau, équipement, rangs, mutations, arbre.
+	aelyra::Build Built() const;
 	// La technique telle que ce personnage la lance. Nul s'il ne la connaît pas. Ne pas garder : elle change avec l'équipement.
 	const aelyra::Ability* Known(FName Ability) const;
 	UFUNCTION(BlueprintPure, Category = "Aelyra") AAelyraBody* GetBody() const;
@@ -82,14 +98,17 @@ public:
 
 	// -- appelé par le moteur de zone, sur le serveur
 	void Attach(AAelyraBody* Body);
-	void Mirror(const aelyra::Realm& Realm);
+	void Mirror(const UAelyraRealmSubsystem& Zone);
 	void Tell(const FAelyraCue& Cue) { Cues.Add(Cue); }
 	void Answer(const FString& Verb, bool bOk, const FString& Why, FName What) { ClientReply(Verb, bOk, Why, What); }
 
 	virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 
 private:
 	uint32 Seen = 0;
+	double Glance = 0;                                         // serveur : prochain coup d'œil aux baluchons et au danger d'ici
+	TMap<uint32, TWeakObjectPtr<AActor>> Tied;                // là où il y a un écran : le baluchon que l'on voit, pour chacun
 	TArray<FAelyraCue> Cues;
 	mutable TSharedPtr<aelyra::Stats> Skills;                 // techniques chiffrées avec rangs et équipement
 	mutable int32 SkillsRevision = -1;
@@ -100,6 +119,8 @@ private:
 	UFUNCTION(Server, Reliable, WithValidation) void ServerEnter(const FString& Founder, const FString& ChosenVoie, const FString& Name, const TArray<uint8>& Look);
 	UFUNCTION(Client, Reliable) void ClientReply(const FString& Verb, bool bOk, const FString& Why, FName What);
 	UFUNCTION(Client, Reliable) void ClientCues(const TArray<FAelyraCue>& Batch);
+	void Survey(const UAelyraRealmSubsystem& Zone, const aelyra::Hero& Hero);
+	UFUNCTION() void OnRep_Bundles();
 	UFUNCTION() void OnRep_Revision();
 	UFUNCTION() void OnRep_With(FName Before);
 	UFUNCTION() void OnRep_Talk();

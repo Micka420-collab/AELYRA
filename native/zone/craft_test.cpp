@@ -142,6 +142,13 @@ static void errand(const Library& lib) {
 
 // ---------------------------------------------------------------- fabriquer
 
+// Réussir une recette pour la première fois donne de l'expérience, à l'établi comme après un ouvrage soigné.
+static void learned(Quay& q, const std::string& recipe, int level) {
+    const Growth& g = q.record().growth;
+    const int64_t floor = std::min(q.realm.library.growth.needed(level), q.realm.library.growth.needed(q.realm.library.growth.cap()));
+    check(g.deeds.count("recipe:" + recipe) == 1 && (level >= q.realm.library.growth.cap() || g.points > floor), recipe + " : réussie pour la première fois, et rien d'appris (" + num(g.points) + " points)");
+}
+
 static void crafting(const Library& lib) {
     chapter = "fabriquer";
     for (auto& row : lib.crafts.recipes()) {
@@ -170,6 +177,13 @@ static void crafting(const Library& lib) {
         q.turn();
         const Note* n = q.last("craft");
         check(n && n->who == q.me && n->what == r.item && n->amount == double(r.qty * 2), r.id + " : annoncée");
+        learned(q, r.id, q.realm.record("lune")->level);
+        // La refaire n'apprend plus rien.
+        const int64_t points = q.record().growth.points;
+        q.supply(r.id, 1);
+        q.purse(r.fee);
+        accepted(q.ask("craft.make", {r.id, "1"}), r.id + ", encore");
+        check(q.record().growth.points == points, r.id + " : une première fois ne se vit qu'une fois");
     }
     Quay q(lib);
     q.supply("r_heal", 60);
@@ -499,10 +513,12 @@ static void grades(const Library& lib) {
     for (auto& row : lib.crafts.recipes()) {
         const CraftBook::Recipe& r = row.second;
         const int64_t count = lib.items.at(r.item).stack > 1 ? 4 : 1;
-        Quay q(lib);
+        Quay q(lib, 23);
+        check(q.realm.raise("lune", 23, q.error), q.error);
         q.start(r.id, count);
         q.work().form = q.work().care = 50;
         accepted(q.ask("work.finish"), r.id);
+        learned(q, r.id, 23);
         Bag want;
         const bool piece = lib.slots.count(r.item) > 0;
         if (!piece) for (auto& i : r.inputs) if (const int64_t back = i.first == "thirteenth_tide_pearl" ? 0 : i.second * count / 4) want[i.first] += back;

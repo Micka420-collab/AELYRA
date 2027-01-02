@@ -1,12 +1,14 @@
 #include "AelyraProfileComponent.h"
 
 #include "AelyraBody.h"
+#include "AelyraBundleProp.h"
 #include "AelyraCombatComponent.h"
 #include "AelyraData.h"
 #include "AelyraGameMode.h"
 #include "AelyraInteractableComponent.h"
 #include "AelyraNative.h"
 #include "AelyraRealmSubsystem.h"
+#include "AelyraSettings.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Net/Core/PushModel/PushModel.h"
@@ -14,6 +16,7 @@
 
 THIRD_PARTY_INCLUDES_START
 #include "aim/aim.h"
+#include "combat/talents.h"
 THIRD_PARTY_INCLUDES_END
 
 using namespace AelyraNative;
@@ -36,6 +39,7 @@ void UAelyraProfileComponent::GetLifetimeReplicatedProps(TArray<FLifetimePropert
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Vault, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Worn, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Ranks, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Trees, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Class, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Voie, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Lean, Mine);
@@ -47,6 +51,9 @@ void UAelyraProfileComponent::GetLifetimeReplicatedProps(TArray<FLifetimePropert
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Active, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Taken, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Remains, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Bundles, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, KnotUntil, Mine);
+	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Risk, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Week, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Outcomes, Mine);
 	DOREPLIFETIME_WITH_PARAMS_FAST(UAelyraProfileComponent, Trades, Mine);
@@ -92,10 +99,45 @@ bool UAelyraProfileComponent::IsLocal() const
 	return Controller && Controller->IsLocalController();
 }
 
-void UAelyraProfileComponent::Attach(AAelyraBody*) { Seen = 0; }
+void UAelyraProfileComponent::Attach(AAelyraBody*) { Seen = 0, Glance = 0; }
 
-void UAelyraProfileComponent::Mirror(const aelyra::Realm& Realm)
+// Un baluchon est à tout le monde ou à une seule personne, et le danger dépend de l'endroit : une fois par seconde suffit.
+void UAelyraProfileComponent::Survey(const UAelyraRealmSubsystem& Zone, const aelyra::Hero& Hero)
 {
+	constexpr double Sight = 80;                              // mètres : au-delà, celui d'un autre ne se voit pas
+	const aelyra::Realm& Realm = *Zone.GetRealm();
+	const aelyra::Spot& Here = Realm.body(Hero.id)->at;
+	TArray<FAelyraBundle> Found;
+	for (const auto& Row : Realm.bundles())
+	{
+		const aelyra::Bundle& Left = Row.second;
+		const bool bMine = Left.owner == Hero.record->key;
+		if (!Realm.unties(Hero.id, Left) || (!bMine && FVector2D(Left.at.x - Here.x, Left.at.y - Here.y).Size() > Sight)) continue;
+		FAelyraBundle& One = Found.AddDefaulted_GetRef();
+		One.Id = Row.first;
+		One.At = ToVector(Left.at);
+		One.Until = Zone.WorldTime(Left.until);
+		One.bMine = bMine;
+		One.bOthers = Left.others;
+	}
+	if (!(Bundles == Found))
+	{
+		AELYRA_SET(Bundles, MoveTemp(Found));
+		if (IsLocal()) OnRep_Bundles();
+	}
+	const aelyra::Risk Stake = Realm.risk(Hero.id);
+	FAelyraRisk Shown;
+	Shown.bLoses = Stake.loses;
+	Shown.bOthers = Stake.others;
+	Shown.bYoung = Stake.young;
+	Shown.bSeal = Stake.loses && Stake.seals > 0;
+	Shown.Keep = float(Stake.keep);
+	AELYRA_SET(Risk, Shown);
+}
+
+void UAelyraProfileComponent::Mirror(const UAelyraRealmSubsystem& Zone)
+{
+	const aelyra::Realm& Realm = *Zone.GetRealm();
 	const AAelyraBody* Body = GetBody();
 	const aelyra::Hero* Hero = Body ? Realm.hero(Body->GetCombat()->Id) : nullptr;
 	if (!Hero) return;
@@ -123,6 +165,10 @@ void UAelyraProfileComponent::Mirror(const aelyra::Realm& Realm)
 				if (Rank) Rank->Mutation = ToName(Mutation.second);
 			}
 		AELYRA_SET(Ranks, MoveTemp(Known));
+		TArray<FAelyraTree> Sewn;
+		for (const auto& Row : Record.talents)
+			if (!Row.second.empty()) Sewn.Add({ToName(Row.first), ToString(Row.second)});
+		AELYRA_SET(Trees, MoveTemp(Sewn));
 		AELYRA_SET(Class, ToName(Record.class_id));
 		AELYRA_SET(Voie, ToName(Record.story.voie));
 		AELYRA_SET(Lean, ToName(Record.story.lean));
@@ -181,6 +227,12 @@ void UAelyraProfileComponent::Mirror(const aelyra::Realm& Realm)
 		AELYRA_SET(Revision, int32(Record.revision));
 		if (IsLocal()) OnRep_Revision();
 	}
+	if (bFresh || Realm.now() >= Glance)
+	{
+		Glance = Realm.now() + 1;
+		Survey(Zone, *Hero);
+	}
+	AELYRA_SET(KnotUntil, Hero->knot ? Zone.WorldTime(Hero->knot_until) : 0.f);
 	const FName Now = ToName(Hero->with);
 	if (Now != With || bFresh)
 	{
@@ -246,6 +298,38 @@ void UAelyraProfileComponent::SetChoosing(bool bNow)
 }
 
 #undef AELYRA_SET
+
+// Un baluchon se voit chez qui peut le dénouer, et chez personne d'autre : pas un objet de plus à faire voyager.
+void UAelyraProfileComponent::OnRep_Bundles()
+{
+	if (!IsLocal()) return;
+	for (auto It = Tied.CreateIterator(); It; ++It)
+	{
+		const uint32 Id = It->Key;
+		if (Bundles.ContainsByPredicate([Id](const FAelyraBundle& Row) { return Row.Id == Id; })) continue;
+		if (AActor* Gone = It->Value.Get()) Gone->Destroy();
+		It.RemoveCurrent();
+	}
+	for (const FAelyraBundle& Row : Bundles)
+	{
+		if (Tied.Contains(Row.Id)) continue;
+		UClass* Chosen = GetDefault<UAelyraSettings>()->Bundle.LoadSynchronous();
+		const FTransform At(FRotator(0, (Row.Id * 137) % 360, 0), Row.At);  // jamais deux rangés pareil
+		AAelyraBundleProp* Prop = GetWorld()->SpawnActorDeferred<AAelyraBundleProp>(Chosen ? Chosen : AAelyraBundleProp::StaticClass(), At, nullptr, nullptr, ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+		if (!Prop) continue;
+		Prop->Bundle = Row;
+		Prop->FinishSpawning(At);
+		Tied.Add(Row.Id, Prop);
+	}
+	OnChanged.Broadcast();
+}
+
+void UAelyraProfileComponent::EndPlay(const EEndPlayReason::Type Reason)
+{
+	for (const auto& Row : Tied) if (AActor* Left = Row.Value.Get()) Left->Destroy();
+	Tied.Reset();
+	Super::EndPlay(Reason);
+}
 
 void UAelyraProfileComponent::ClientReply_Implementation(const FString& Verb, bool bOk, const FString& Why, FName What) { OnReply.Broadcast(Verb, bOk, Why, What); }
 
@@ -357,25 +441,57 @@ TArray<FAelyraTopic> UAelyraProfileComponent::Talk() const
 	return Out;
 }
 
+aelyra::Build UAelyraProfileComponent::Built() const
+{
+	aelyra::Build Mine;
+	Mine.class_id = ToStd(Class);
+	if (const aelyra::Library* Data = FAelyraData::Get())
+		if (const auto Row = Data->voies.find(ToStd(Voie)); Row != Data->voies.end()) Mine.voie = Row->second;
+	Mine.level = Level;
+	for (const FAelyraWorn& Piece : Worn) Mine.gear[ToStd(Piece.Slot)] = ToStd(Piece.Item);
+	for (const FAelyraRank& Rank : Ranks)
+	{
+		Mine.ranks[ToStd(Rank.Ability)] = Rank.Rank;
+		if (!Rank.Mutation.IsNone()) Mine.mutations[ToStd(Rank.Ability)] = ToStd(Rank.Mutation);
+	}
+	Mine.talents = ToStd(Talents());
+	return Mine;
+}
+
+FString UAelyraProfileComponent::Talents(FName School) const
+{
+	const FName Wanted = School.IsNone() ? Class : School;
+	const FAelyraTree* Tree = Trees.FindByPredicate([Wanted](const FAelyraTree& Row) { return Row.School == Wanted; });
+	return Tree ? Tree->Pattern : FString();
+}
+
+int32 UAelyraProfileComponent::FreeTalents() const
+{
+	const aelyra::Library* Data = FAelyraData::Get();
+	if (!Data || Revision == 0) return 0;
+	int32 Spent = 0;
+	for (const TCHAR Letter : Talents()) Spent += Letter - TEXT('0');
+	return Data->reference.trame->points(Level) - Spent;
+}
+
+FString UAelyraProfileComponent::RefuseTalents(const FString& Pattern) const
+{
+	const aelyra::Library* Data = FAelyraData::Get();
+	const aelyra::Trame::Tree* Tree = Data ? Data->reference.trame->tree(ToStd(Class)) : nullptr;
+	std::vector<int> Taken;
+	std::string Why;
+	if (!Tree) return TEXT("Aucun arbre pour cette école");
+	return Data->reference.trame->decode(*Tree, ToStd(Pattern), Taken, Why) && Data->reference.trame->check(*Tree, Level, Taken, Why) ? FString() : ToString(Why);
+}
+
 bool UAelyraProfileComponent::Figure() const
 {
 	const aelyra::Library* Data = FAelyraData::Get();
 	if (!Data || Revision == 0) return false;
 	if (SkillsRevision == Revision && Skills) return true;
-	// Même calcul que le serveur : rangs, mutations et équipement compris.
-	aelyra::Build Build;
-	Build.class_id = ToStd(Class);
-	if (const auto Row = Data->voies.find(ToStd(Voie)); Row != Data->voies.end()) Build.voie = Row->second;
-	Build.level = Level;
-	for (const FAelyraWorn& Piece : Worn) Build.gear[ToStd(Piece.Slot)] = ToStd(Piece.Item);
-	for (const FAelyraRank& Rank : Ranks)
-	{
-		Build.ranks[ToStd(Rank.Ability)] = Rank.Rank;
-		if (!Rank.Mutation.IsNone()) Build.mutations[ToStd(Rank.Ability)] = ToStd(Rank.Mutation);
-	}
 	TSharedPtr<aelyra::Stats> Fresh = MakeShared<aelyra::Stats>();
 	std::string Why;
-	if (!Data->reference.character(Build, *Fresh, Why)) return false;
+	if (!Data->reference.character(Built(), *Fresh, Why)) return false;
 	Skills = Fresh;
 	SkillsRevision = Revision;
 	return true;
