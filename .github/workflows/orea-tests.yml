@@ -1,6 +1,7 @@
 name: Oréa tests
 on:
   push:
+    branches: [main]
     paths:
       - tools/orea_01/**
       - assets/library/orea/**

@@ -924,6 +924,60 @@
           "resource_cost": 0,
           "gauge_gain": 0,
           "gauge_cost": 0
+        },
+        {
+          "id": "ca_watch_crowd",
+          "name": "Foule sans visage",
+          "range_m": 30,
+          "cast_s": 3.4,
+          "cooldown_s": 30,
+          "power_pct": 170,
+          "shape": {
+            "type": "share",
+            "radius_m": 4
+          },
+          "telegraph": "cent masques se tournent vers une seule personne",
+          "poise": 10,
+          "effects": [],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_watch_tear",
+          "name": "Visage arraché",
+          "range_m": 30,
+          "cast_s": 1.6,
+          "cooldown_s": 28,
+          "power_pct": 105,
+          "shape": {
+            "type": "farthest"
+          },
+          "telegraph": "lance un masque à qui se tient le plus loin",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "wound",
+              "duration_s": 8,
+              "close_at": 0.9,
+              "pct": 435
+            }
+          ],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
         }
       ],
       "phases": [
@@ -1723,6 +1777,30 @@
           "resource_cost": 0,
           "gauge_gain": 0,
           "gauge_cost": 0
+        },
+        {
+          "id": "ca_counter_hands",
+          "name": "Compte à plusieurs mains",
+          "range_m": 30,
+          "cast_s": 3.4,
+          "cooldown_s": 30,
+          "power_pct": 120,
+          "shape": {
+            "type": "share",
+            "radius_m": 4
+          },
+          "telegraph": "tend quatre bras : « Comptez avec moi »",
+          "poise": 10,
+          "effects": [],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "stone",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
         }
       ],
       "phases": [
@@ -2041,6 +2119,60 @@
           "resource_cost": 0,
           "gauge_gain": 0,
           "gauge_cost": 0
+        },
+        {
+          "id": "ca_host_cut",
+          "name": "La part de chacun",
+          "range_m": 30,
+          "cast_s": 3.4,
+          "cooldown_s": 26,
+          "power_pct": 210,
+          "shape": {
+            "type": "share",
+            "radius_m": 4
+          },
+          "telegraph": "pose un plat énorme devant quelqu’un",
+          "poise": 10,
+          "effects": [],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_host_leave",
+          "name": "« Tu pars déjà ? »",
+          "range_m": 30,
+          "cast_s": 1.6,
+          "cooldown_s": 24,
+          "power_pct": 130,
+          "shape": {
+            "type": "farthest"
+          },
+          "telegraph": "regarde la personne la plus proche de la porte",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "wound",
+              "duration_s": 8,
+              "close_at": 0.9,
+              "pct": 545
+            }
+          ],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
         }
       ],
       "phases": [
@@ -2377,6 +2509,78 @@
           "resource_cost": 0,
           "gauge_gain": 0,
           "gauge_cost": 0
+        },
+        {
+          "id": "ca_clerk_seal",
+          "name": "Cachet de cire",
+          "range_m": 30,
+          "cast_s": 2.4,
+          "cooldown_s": 20,
+          "power_pct": 380,
+          "shape": {
+            "type": "brunt",
+            "hold": 0.5
+          },
+          "telegraph": "fait couler la cire, puis lève le sceau",
+          "poise": 10,
+          "effects": [],
+          "priority": 5,
+          "interruptible": false,
+          "affinity": "fire",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_clerk_sign",
+          "name": "Signer à plusieurs",
+          "range_m": 30,
+          "cast_s": 3.4,
+          "cooldown_s": 26,
+          "power_pct": 215,
+          "shape": {
+            "type": "share",
+            "radius_m": 4
+          },
+          "telegraph": "tend sa plume : « Il faut tous vos noms. »",
+          "poise": 10,
+          "effects": [],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_clerk_page",
+          "name": "Page sous clé",
+          "range_m": 30,
+          "cast_s": 7.0,
+          "cooldown_s": 40,
+          "power_pct": 380,
+          "shape": {
+            "type": "everyone"
+          },
+          "telegraph": "s’enferme derrière une page et écrit le dernier mot",
+          "poise": 10,
+          "effects": [],
+          "priority": 7,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2,
+          "ward": 0.015
         }
       ],
       "phases": [
@@ -2708,6 +2912,60 @@
           "resource_cost": 0,
           "gauge_gain": 0,
           "gauge_cost": 0
+        },
+        {
+          "id": "ca_knot_splinter",
+          "name": "Écharde",
+          "range_m": 30,
+          "cast_s": 1.6,
+          "cooldown_s": 24,
+          "power_pct": 150,
+          "shape": {
+            "type": "farthest"
+          },
+          "telegraph": "une croûte se détache et siffle au loin",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "wound",
+              "duration_s": 8,
+              "close_at": 0.9,
+              "pct": 620
+            }
+          ],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "stone",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_knot_scab",
+          "name": "Croûte pleine",
+          "range_m": 30,
+          "cast_s": 7.0,
+          "cooldown_s": 40,
+          "power_pct": 420,
+          "shape": {
+            "type": "everyone"
+          },
+          "telegraph": "se referme tout entier, et la ville retient son souffle",
+          "poise": 10,
+          "effects": [],
+          "priority": 7,
+          "interruptible": false,
+          "affinity": "stone",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2,
+          "ward": 0.015
         }
       ],
       "phases": [
@@ -3061,6 +3319,84 @@
           "resource_cost": 0,
           "gauge_gain": 0,
           "gauge_cost": 0
+        },
+        {
+          "id": "ca_foreman_press",
+          "name": "La presse",
+          "range_m": 30,
+          "cast_s": 2.4,
+          "cooldown_s": 23,
+          "power_pct": 295,
+          "shape": {
+            "type": "brunt",
+            "hold": 0.5
+          },
+          "telegraph": "abaisse le levier : une ombre carrée couvre quelqu’un",
+          "poise": 10,
+          "effects": [],
+          "priority": 5,
+          "interruptible": false,
+          "affinity": "fire",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_foreman_spark",
+          "name": "Éclat de fonte",
+          "range_m": 30,
+          "cast_s": 1.6,
+          "cooldown_s": 28,
+          "power_pct": 105,
+          "shape": {
+            "type": "farthest"
+          },
+          "telegraph": "un éclat rouge file au fond de la salle",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "wound",
+              "duration_s": 8,
+              "close_at": 0.9,
+              "pct": 435
+            }
+          ],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "fire",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_foreman_crucible",
+          "name": "Porter le creuset",
+          "range_m": 30,
+          "cast_s": 3.4,
+          "cooldown_s": 30,
+          "power_pct": 170,
+          "shape": {
+            "type": "share",
+            "radius_m": 4
+          },
+          "telegraph": "lâche un creuset plein : « Attrapez ! »",
+          "poise": 10,
+          "effects": [],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "fire",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
         }
       ],
       "phases": [
@@ -3314,6 +3650,60 @@
           "resource_cost": 0,
           "gauge_gain": 0,
           "gauge_cost": 0
+        },
+        {
+          "id": "ca_beacon_burn",
+          "name": "Rétine brûlée",
+          "range_m": 30,
+          "cast_s": 1.6,
+          "cooldown_s": 28,
+          "power_pct": 75,
+          "shape": {
+            "type": "farthest"
+          },
+          "telegraph": "braque la lentille sur la silhouette la plus loin",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "wound",
+              "duration_s": 8,
+              "close_at": 0.9,
+              "pct": 310
+            }
+          ],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "storm",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_beacon_lens",
+          "name": "Lentille close",
+          "range_m": 30,
+          "cast_s": 7.0,
+          "cooldown_s": 46,
+          "power_pct": 210,
+          "shape": {
+            "type": "everyone"
+          },
+          "telegraph": "se replie dans le verre : la lumière monte",
+          "poise": 10,
+          "effects": [],
+          "priority": 7,
+          "interruptible": false,
+          "affinity": "storm",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2,
+          "ward": 0.015
         }
       ],
       "phases": [
@@ -3646,6 +4036,60 @@
           "resource_cost": 0,
           "gauge_gain": 0,
           "gauge_cost": 0
+        },
+        {
+          "id": "ca_knock_door",
+          "name": "Tenir la porte",
+          "range_m": 30,
+          "cast_s": 3.4,
+          "cooldown_s": 26,
+          "power_pct": 215,
+          "shape": {
+            "type": "share",
+            "radius_m": 4
+          },
+          "telegraph": "une porte s’ouvre derrière quelqu’un",
+          "poise": 10,
+          "effects": [],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_knock_gap",
+          "name": "Dans l’entrebâillement",
+          "range_m": 30,
+          "cast_s": 1.6,
+          "cooldown_s": 24,
+          "power_pct": 135,
+          "shape": {
+            "type": "farthest"
+          },
+          "telegraph": "une main passe, là où personne ne regarde",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "wound",
+              "duration_s": 8,
+              "close_at": 0.9,
+              "pct": 560
+            }
+          ],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
         }
       ],
       "phases": [
@@ -4127,6 +4571,84 @@
           "resource_cost": 0,
           "gauge_gain": 0,
           "gauge_cost": 0
+        },
+        {
+          "id": "ca_vigil_pike",
+          "name": "Quatre cent cinq lances",
+          "range_m": 30,
+          "cast_s": 2.4,
+          "cooldown_s": 20,
+          "power_pct": 355,
+          "shape": {
+            "type": "brunt",
+            "hold": 0.5
+          },
+          "telegraph": "toutes les lances de la salle se tournent",
+          "poise": 10,
+          "effects": [],
+          "priority": 5,
+          "interruptible": false,
+          "affinity": "frost",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_vigil_relief",
+          "name": "La relève",
+          "range_m": 30,
+          "cast_s": 3.4,
+          "cooldown_s": 26,
+          "power_pct": 205,
+          "shape": {
+            "type": "share",
+            "radius_m": 4
+          },
+          "telegraph": "« Qui prend ma place ? » Elle tend sa lance à quelqu’un",
+          "poise": 10,
+          "effects": [],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "frost",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_vigil_letter",
+          "name": "Lettre jamais lue",
+          "range_m": 30,
+          "cast_s": 1.6,
+          "cooldown_s": 24,
+          "power_pct": 130,
+          "shape": {
+            "type": "farthest"
+          },
+          "telegraph": "jette une lettre à la personne la plus loin",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "wound",
+              "duration_s": 8,
+              "close_at": 0.9,
+              "pct": 525
+            }
+          ],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
         }
       ],
       "phases": [
@@ -4369,6 +4891,84 @@
           "resource_cost": 0,
           "gauge_gain": 0,
           "gauge_cost": 0
+        },
+        {
+          "id": "ca_keeper_hold",
+          "name": "Tenir la planche",
+          "range_m": 30,
+          "cast_s": 3.4,
+          "cooldown_s": 30,
+          "power_pct": 170,
+          "shape": {
+            "type": "share",
+            "radius_m": 4
+          },
+          "telegraph": "la planche plie sous quelqu’un",
+          "poise": 10,
+          "effects": [],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "frost",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_keeper_nail",
+          "name": "Clou rouillé",
+          "range_m": 30,
+          "cast_s": 1.6,
+          "cooldown_s": 28,
+          "power_pct": 105,
+          "shape": {
+            "type": "farthest"
+          },
+          "telegraph": "lance un clou à la personne la plus loin",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "wound",
+              "duration_s": 8,
+              "close_at": 0.9,
+              "pct": 435
+            }
+          ],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "stone",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_keeper_cut",
+          "name": "Couper le pont",
+          "range_m": 30,
+          "cast_s": 7.0,
+          "cooldown_s": 46,
+          "power_pct": 295,
+          "shape": {
+            "type": "everyone"
+          },
+          "telegraph": "s’abrite derrière les cordes et lève sa hache",
+          "poise": 10,
+          "effects": [],
+          "priority": 7,
+          "interruptible": false,
+          "affinity": "frost",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2,
+          "ward": 0.015
         }
       ],
       "phases": [
@@ -4637,6 +5237,108 @@
           "resource_cost": 0,
           "gauge_gain": 0,
           "gauge_cost": 0
+        },
+        {
+          "id": "ca_thousand_king",
+          "name": "Le visage du roi",
+          "range_m": 30,
+          "cast_s": 2.4,
+          "cooldown_s": 23,
+          "power_pct": 250,
+          "shape": {
+            "type": "brunt",
+            "hold": 0.5
+          },
+          "telegraph": "un seul visage grandit, et sourit",
+          "poise": 10,
+          "effects": [],
+          "priority": 5,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_thousand_you",
+          "name": "« Lequel est vrai ? »",
+          "range_m": 30,
+          "cast_s": 3.4,
+          "cooldown_s": 30,
+          "power_pct": 145,
+          "shape": {
+            "type": "share",
+            "radius_m": 4
+          },
+          "telegraph": "tous les visages prennent le tien",
+          "poise": 10,
+          "effects": [],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_thousand_stitch",
+          "name": "Point qui lâche",
+          "range_m": 30,
+          "cast_s": 1.6,
+          "cooldown_s": 28,
+          "power_pct": 90,
+          "shape": {
+            "type": "farthest"
+          },
+          "telegraph": "arrache un fil à la personne la plus loin",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "wound",
+              "duration_s": 8,
+              "close_at": 0.9,
+              "pct": 370
+            }
+          ],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_thousand_veil",
+          "name": "Mille masques clos",
+          "range_m": 30,
+          "cast_s": 7.0,
+          "cooldown_s": 46,
+          "power_pct": 250,
+          "shape": {
+            "type": "everyone"
+          },
+          "telegraph": "les masques se ferment autour de lui",
+          "poise": 10,
+          "effects": [],
+          "priority": 7,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2,
+          "ward": 0.015
         }
       ],
       "phases": [
@@ -6163,6 +6865,84 @@
           "resource_cost": 0,
           "gauge_gain": 0,
           "gauge_cost": 0
+        },
+        {
+          "id": "ca_warden_anchor",
+          "name": "Coup d’ancre",
+          "range_m": 30,
+          "cast_s": 2.4,
+          "cooldown_s": 23,
+          "power_pct": 315,
+          "shape": {
+            "type": "brunt",
+            "hold": 0.5
+          },
+          "telegraph": "enroule toute la chaîne autour de son bras",
+          "poise": 10,
+          "effects": [],
+          "priority": 5,
+          "interruptible": false,
+          "affinity": "stone",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_warden_hook",
+          "name": "Maillon crochu",
+          "range_m": 30,
+          "cast_s": 1.6,
+          "cooldown_s": 28,
+          "power_pct": 110,
+          "shape": {
+            "type": "farthest"
+          },
+          "telegraph": "un crochet part vers la personne la plus loin",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "wound",
+              "duration_s": 8,
+              "close_at": 0.9,
+              "pct": 465
+            }
+          ],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "stone",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_warden_haul",
+          "name": "Tirer ensemble",
+          "range_m": 30,
+          "cast_s": 3.4,
+          "cooldown_s": 30,
+          "power_pct": 180,
+          "shape": {
+            "type": "share",
+            "radius_m": 4
+          },
+          "telegraph": "jette un maillon ouvert aux pieds de quelqu’un",
+          "poise": 10,
+          "effects": [],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "stone",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
         }
       ],
       "phases": [
@@ -6322,6 +7102,84 @@
           "resource_cost": 0,
           "gauge_gain": 0,
           "gauge_cost": 0
+        },
+        {
+          "id": "ca_slope_crush",
+          "name": "Tout son poids",
+          "range_m": 30,
+          "cast_s": 2.4,
+          "cooldown_s": 23,
+          "power_pct": 295,
+          "shape": {
+            "type": "brunt",
+            "hold": 0.5
+          },
+          "telegraph": "se dresse et cache la lumière",
+          "poise": 10,
+          "effects": [],
+          "priority": 5,
+          "interruptible": false,
+          "affinity": "stone",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_slope_shard",
+          "name": "Éclat de coquille",
+          "range_m": 30,
+          "cast_s": 1.6,
+          "cooldown_s": 28,
+          "power_pct": 105,
+          "shape": {
+            "type": "farthest"
+          },
+          "telegraph": "une coquille vole vers la personne la plus loin",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "wound",
+              "duration_s": 8,
+              "close_at": 0.9,
+              "pct": 435
+            }
+          ],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "stone",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_slope_slide",
+          "name": "La pente s’en va",
+          "range_m": 30,
+          "cast_s": 3.4,
+          "cooldown_s": 30,
+          "power_pct": 170,
+          "shape": {
+            "type": "share",
+            "radius_m": 4
+          },
+          "telegraph": "la terre se fend sous une seule personne",
+          "poise": 10,
+          "effects": [],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "stone",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
         }
       ],
       "phases": [
@@ -6491,6 +7349,84 @@
           "resource_cost": 0,
           "gauge_gain": 0,
           "gauge_cost": 0
+        },
+        {
+          "id": "ca_lock_stamp",
+          "name": "Tampon de refus",
+          "range_m": 30,
+          "cast_s": 2.4,
+          "cooldown_s": 23,
+          "power_pct": 295,
+          "shape": {
+            "type": "brunt",
+            "hold": 0.5
+          },
+          "telegraph": "lève son tampon à deux mains",
+          "poise": 10,
+          "effects": [],
+          "priority": 5,
+          "interruptible": false,
+          "affinity": "frost",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_lock_notice",
+          "name": "Avis d’expulsion",
+          "range_m": 30,
+          "cast_s": 1.6,
+          "cooldown_s": 28,
+          "power_pct": 105,
+          "shape": {
+            "type": "farthest"
+          },
+          "telegraph": "agrafe un avis à la personne la plus loin",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "wound",
+              "duration_s": 8,
+              "close_at": 0.9,
+              "pct": 435
+            }
+          ],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "frost",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_lock_queue",
+          "name": "La file avance",
+          "range_m": 30,
+          "cast_s": 3.4,
+          "cooldown_s": 30,
+          "power_pct": 170,
+          "shape": {
+            "type": "share",
+            "radius_m": 4
+          },
+          "telegraph": "« Restez groupés. »",
+          "poise": 10,
+          "effects": [],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "frost",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
         }
       ],
       "phases": [
@@ -6636,6 +7572,84 @@
           "resource_cost": 0,
           "gauge_gain": 0,
           "gauge_cost": 0
+        },
+        {
+          "id": "ca_choir_solo",
+          "name": "Le soliste",
+          "range_m": 30,
+          "cast_s": 2.4,
+          "cooldown_s": 23,
+          "power_pct": 315,
+          "shape": {
+            "type": "brunt",
+            "hold": 0.5
+          },
+          "telegraph": "toutes les bouches se ferment, sauf une",
+          "poise": 10,
+          "effects": [],
+          "priority": 5,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_choir_sharp",
+          "name": "La note de trop",
+          "range_m": 30,
+          "cast_s": 1.6,
+          "cooldown_s": 28,
+          "power_pct": 110,
+          "shape": {
+            "type": "farthest"
+          },
+          "telegraph": "une voix aiguë vise la personne la plus loin",
+          "poise": 10,
+          "effects": [
+            {
+              "type": "wound",
+              "duration_s": 8,
+              "close_at": 0.9,
+              "pct": 465
+            }
+          ],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
+        },
+        {
+          "id": "ca_choir_unison",
+          "name": "À l’unisson",
+          "range_m": 30,
+          "cast_s": 3.4,
+          "cooldown_s": 30,
+          "power_pct": 180,
+          "shape": {
+            "type": "share",
+            "radius_m": 4
+          },
+          "telegraph": "donne la note à une seule personne",
+          "poise": 10,
+          "effects": [],
+          "priority": 6,
+          "interruptible": false,
+          "affinity": "echo",
+          "recover_s": 0.6,
+          "ground": false,
+          "resource_cost": 0,
+          "gauge_gain": 0,
+          "gauge_cost": 0,
+          "team_min": 2
         }
       ],
       "phases": [

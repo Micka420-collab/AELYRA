@@ -197,7 +197,7 @@ class Reference:
             "hp": base["hp"] * cls["hp_mult"] * (share_h * own + (1 - share_h) * armor_part),
             "power": base["power"] * cls["power_mult"] * (share_p * own + (1 - share_p) * weapon_part),
             "armor": cls["armor"], "speed": speed, "gauge_max": cls["gauge"]["max"],
-            "protection": cls["roles"][0] == "protection", "abilities": abilities,
+            "protection": cls["roles"][0] == "protection", "sturdy": "protection" in cls["roles"], "abilities": abilities,
         }
 
     def creature(self, creature_id, variant="base", level=None, hp_mult=1.0, power_mult=1.0):

@@ -51,7 +51,7 @@ export class Ecran {
       if (s.h !== undefined) st.height = pt(s.h);
       if (s.z) st.zIndex = s.z;
       if (s.pivot && s.w === undefined) st.width = "max-content";              // sans cela, la boîte se limite à la place qui reste à droite
-      if (s.pivot) e.pivot = `translate(${-100 * s.pivot[0]}%, ${-100 * s.pivot[1]}%)`;
+      if (s.pivot) e.pivot = `translate(round(${-100 * s.pivot[0]}%, 1px), round(${-100 * s.pivot[1]}%, 1px))`;   // un demi-pixel ferait voir les raccords des cadres
       this.turn(e);
       return;
     }

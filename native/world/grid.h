@@ -19,6 +19,8 @@ inline double len(V2 a) { return hypot2(a.x, a.y); }
 inline double dist(V2 a, V2 b) { return hypot2(a.x - b.x, a.y - b.y); }
 inline V2 unit_of(V2 a) { const double l = len(a); return l > 1e-12 ? V2{a.x / l, a.y / l} : V2{1, 0}; }
 inline V2 polar(double angle, double r = 1) { double s, c; sincos(angle, s, c); return {c * r, s * r}; }
+// Un point donné dans le repère d'un objet posé en `o`, tourné de `yaw`.
+inline V2 local_to(V2 o, double yaw, double x, double y) { double s, c; sincos(yaw, s, c); return {o.x + x * c - y * s, o.y + x * s + y * c}; }
 
 // Distance au segment ; t reçoit la position du pied sur le segment, dans [0, 1].
 inline double seg_dist(V2 p, V2 a, V2 b, double* t = nullptr) {

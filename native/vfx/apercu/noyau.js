@@ -37,13 +37,13 @@ async function ouvrirNoyau(octets, fiches) {
       const c = new Int32Array(W.memory.buffer, W.vx_collect(oeil[0], oeil[1], oeil[2], t, r.qualite ?? 4, (r.flashs === 'reduit' ? 1 : 0) | (r.danger === 'contraste' ? 2 : 0), r.secousse ?? 1, r.allies ?? 0), 5).slice(), m = W.memory.buffer;
       const bloc = (p, n) => new Float32Array(m, p, n), couches = [], F = bloc(W.vx_layers(), c[0] * 41), O = new Uint8Array(m, W.vx_layers(), c[0] * 164);
       for (let k = 0; k < c[0]; k++) { const f = F.subarray(k * 41, k * 41 + 41), o = k * 164 + 160; couches.push({ p: [...f.subarray(0, 3)], age: f[3], q: [...f.subarray(4, 8)], A: f.slice(8, 12), B: f.slice(12, 16), C: f.slice(16, 20), D: f.slice(20, 24), coeur: f.slice(24, 27), gain: f[27], teinte: f.slice(28, 31), opacite: f[31], encre: f.slice(32, 35), graine: f[35], doux: f[36], nombre: f[37], ordre: f[38], forme: noms.formes[O[o]], matiere: noms.matieres[O[o + 1]] }); }
-      const S = bloc(W.vx_sounds(), c[1] * 6), B = bloc(W.vx_bodies(), c[2] * 14), L = bloc(W.vx_lights(), c[3] * 8), E = bloc(W.vx_screen(), 20);
+      const S = bloc(W.vx_sounds(), c[1] * 6), B = bloc(W.vx_bodies(), c[2] * 14), L = bloc(W.vx_lights(), c[3] * 8), E = bloc(W.vx_screen(), 24);
       return {
         couches, laissees: c[4],
         sons: Array.from({ length: c[1] }, (_, k) => ({ son: noms.sons[S[k * 6]], force: S[k * 6 + 1], p: [...S.subarray(k * 6 + 2, k * 6 + 5)], t: S[k * 6 + 5] })),
         corps: Array.from({ length: c[2] }, (_, k) => { const b = B.slice(k * 14, k * 14 + 14); return { id: b[0], effet: noms.corps[b[1]], mode: b[1], cible: !!b[2], force: b[3], age: b[4], coeur: b.slice(5, 8), teinte: b.slice(8, 11), encre: b.slice(11, 14) }; }),
         lampes: Array.from({ length: c[3] }, (_, k) => ({ p: [...L.subarray(k * 8, k * 8 + 3)], r: L[k * 8 + 3], c: [...L.subarray(k * 8 + 4, k * 8 + 7)] })),
-        ecran: { choc: E[0], flou: E[1], aberration: E[2], nuit: E[3], centre: [E[4], E[5], E[6]], encre: [E[7], E[8], E[9]], coeur: [E[10], E[11], E[12]] }, secousse: { oeil: [E[13], E[14], E[15]], vise: [E[16], E[17], E[18]], roulis: E[19] },
+        ecran: { choc: E[0], flou: E[1], aberration: E[2], nuit: E[3], centre: [E[4], E[5], E[6]], encre: [E[7], E[8], E[9]], coeur: [E[10], E[11], E[12]], teinte: [E[21], E[22], E[23]] }, secousse: { oeil: [E[13], E[14], E[15]], vise: [E[16], E[17], E[18]], roulis: E[19], serre: E[20] },
       };
     },
   };

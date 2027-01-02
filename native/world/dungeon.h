@@ -70,6 +70,13 @@ struct Dungeon {
 };
 
 constexpr double kDungeonCell = 4;
+constexpr double kDungeonWall = 0.86;  // épaisseur du mur et du pied de ses côtes, de chaque côté d'une salle ronde
+// Côté, en cases, de la plus petite salle ronde où un combat de ce rayon tient entre ses murs.
+inline int arena_cells(double radius) {
+    int n = 3;
+    while (0.5 * n * kDungeonCell - kDungeonWall < radius) n += 2;
+    return n;
+}
 
 Dungeon make_dungeon(const DungeonRules& rules, uint64_t seed);
 DungeonProof prove(const Dungeon& d);

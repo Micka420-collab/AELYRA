@@ -1,0 +1,23 @@
+{
+  "mission": "Les cinq héros de l'Arène",
+  "priorite": 2,
+  "responsable": "Modeler les personnages et créatures",
+  "etat": "En développement",
+  "visible": true,
+  "limites": [
+    "Aucun modèle n'est terminé."
+  ],
+  "branche": "claude/project-thread-whth43",
+  "annonce": [
+    "Direction artistique des cinq héros et 57 réglages de personnalisation écrits."
+  ],
+  "suite": [
+    "Modeler le Bretteur des Plis : tête et visage, corps, cheveux, tenue en pièces, Lame de Suture.",
+    "Prouver par un essai que ni la cape ni l'équipement ne traversent le corps."
+  ],
+  "dossiers": [
+    "design/data/looks.json",
+    "tools/heros",
+    "docs/production/HEROS.md"
+  ]
+}

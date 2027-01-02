@@ -1,0 +1,22 @@
+{
+  "mission": "Les diamants",
+  "priorite": 5,
+  "responsable": "Créer les diamants pour objets rares",
+  "etat": "En développement",
+  "visible": false,
+  "limites": [
+    "Rien n'est dans Unreal ni dans le serveur multijoueur.",
+    "Aucun des quatorze objets n'est modélisé, et rien n'est en vente."
+  ],
+  "branche": "claude/project-thread-st1nqj",
+  "annonce": [
+    "Quinze paroles à tenir devant un donjon et quatorze objets rares, purement esthétiques ; 166 essais, et une année simulée."
+  ],
+  "suite": [
+    "Faire relire la PR 58, une fois la PR 42 dans main."
+  ],
+  "dossiers": [
+    "tools/diamonds",
+    "tests/diamonds"
+  ]
+}

@@ -282,11 +282,13 @@ def pince_de_quille(b: Crabe) -> Geste:
     # la petite reste en garde devant la bouche
     r["pince_g"] = ressort(joue(t, (0, (0, 0, 0)), (0.36, (-9, -5, 5)), (coup, (-13, 3, -2), "claque"), (0.85, (-4, 0, 2)), (duree, (0, 0, 0))), ca, 5, 0.6)
     r["ouvre_g"] = joue(t, (0, 0), (0.36, 14), (coup, -6), (0.9, 6), (duree, 0))
-    # deux pas : il avance les pattes de devant sur le coup, puis les ramène
-    for p, (a, z, avance) in {"av_d": (0.46, 6, 15), "av_g": (0.47, 6, 15), "ma_d": (0.49, 4, 9), "ma_g": (0.49, 4, 9)}.items():
-        q = {"av_d": 0.84, "av_g": 0.93, "ma_d": 0.95, "ma_g": 0.82}[p]
-        x = joue(t, (a, 0), (coup, avance, "droit"), (q, avance), (q + 0.14, 0))
-        h = z * np.sin(np.pi * np.clip((t - a) / (coup - a), 0, 1)) ** 2 + 0.7 * z * np.sin(np.pi * np.clip((t - q) / 0.14, 0, 1)) ** 2
+    # il saute : plus une patte au sol pendant l'élan. Celles de devant partent les premières et reçoivent le coup, celles de derrière poussent et traînent
+    part, pose = 0.43, 0.62
+    for p, (z, avance) in {"av_d": (8, 15), "av_g": (8, 15), "ma_d": (6, 9), "ma_g": (6, 9), "mr_d": (4, -3), "mr_g": (4, -3)}.items():
+        q = {"av_d": 0.84, "av_g": 0.93, "ma_d": 0.95, "ma_g": 0.82, "mr_d": 0.70, "mr_g": 0.74}[p]
+        x = joue(t, (part, 0), (pose, avance, "droit"), (q, avance), (q + 0.14, 0))
+        vole, revient = (np.clip((t - a) / d, 0, 1) for a, d in ((part, pose - part), (q, 0.14)))
+        h = z * np.sin(np.pi * vole ** 0.8) + 0.6 * z * np.sin(np.pi * revient) ** 2
         r[f"pied_{p}"] = b.pied0[p] + np.column_stack([x, 0 * x, h])
     fixe = _regard(t, (0, 0), (0.20, 0.75, "freine"), (0.9, 0.75), (duree, 0))
     rentre = joue(t, (0.5, 0), (coup, 2.4, "part"), (0.75, 2.2), (1.0, 0))
@@ -298,7 +300,8 @@ def pince_de_quille(b: Crabe) -> Geste:
         # les avirons donnent le coup de rame qui le lance
         rame = joue(t, (0, (0, 0, 0)), (0.40, (22, 26, -10)), (0.48, (24, 30, -12)), (coup, (-14, -26, 16), "part"), (0.85, (-4, -6, 6)), (duree, (0, 0, 0)))
         r[f"rame_{c}"] = ressort(rame, ca, 7, 0.55)
-    return _finit(b, "ca_crab_pinch", t, r, ca, contacts=(coup,), frappe=("pince_d",), fenetre=(0.5, 0.7), note="grande pince ouverte en l'air, puis coup droit")
+    return _finit(b, "ca_crab_pinch", t, r, ca, contacts=(coup,), frappe=("pince_d",), fenetre=(0.5, 0.7), bond=(0.45, coup, 95.0),
+                  lueur=((0.0, 1.0), (0.3, 1.0), (0.58, 2.4), (0.72, 1.5), (duree, 1.0)), note="grande pince ouverte en l'air, puis bond et coup droit")
 
 
 def double_frappe(b: Crabe) -> Geste:
@@ -343,6 +346,7 @@ def double_frappe(b: Crabe) -> Geste:
         r[f"rame_{c}"] = ressort(rame, ca, 7, 0.5)
     r = _pose_pinces(b, t, r, sol, au_sol)
     return _finit(b, "ca_crab_slam", t, r, ca, contacts=(un, deux), frappe=("pince_d", "pince_g"), fenetre=(1.0, 1.15),
+                  lueur=((0.0, 1.0), (0.45, 1.0), (un, 1.6), (0.68, 1.1), (0.80, 1.1), (1.08, 2.6), (1.30, 1.4), (duree, 1.0)),
                   note="premier coup d'avertissement à 0,55 s, sans dégâts ; le second porte l'onde")
 
 
@@ -489,7 +493,7 @@ def mort(b: Crabe) -> Geste:
     r["anneau"] = np.column_stack([0 * t, np.sin(np.radians(balance)), -np.cos(np.radians(balance))])
     r["cordage"] = np.column_stack([0 * t, np.sin(np.radians(corde)), -np.cos(np.radians(corde))])
     _pose_mort(b, t, r, choc)
-    return b.geste("mort", t, r, ca, note="chavire et finit à l'endroit, comme une barque ; la dernière image se tient")
+    return b.geste("mort", t, r, ca, lueur=((0.0, 1.0), (0.13, 2.2), (choc, 0.9), (choc + 0.12, 1.3), (2.45, 0.25), (2.75, 0.0)), note="chavire et finit à l'endroit, comme une barque ; la dernière image se tient")
 
 
 def _pose_mort(b: Crabe, t, r, choc):
