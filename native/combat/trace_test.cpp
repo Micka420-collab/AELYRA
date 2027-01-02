@@ -281,6 +281,13 @@ static void limits(const Reference& ref) {
     expect(takes(20, {{"ab_sword_1", 3}}, {{"ab_sword_1", "ab_sword_1_a"}}), "construction permise refusée : " + error);
     expect(!takes(20, {{"ab_sword_1", 2}}, {{"ab_sword_1", "ab_sword_1_a"}}), "mutation sans le rang");
     for (int rank : {-3, 0, 6, 99}) expect(!takes(20, {{"ab_sword_1", rank}}, {}), "rang accepté : " + std::to_string(rank));
+    // Un rang rend plus fort ce qui frappe, et plus fréquent ce qui ne frappe pas.
+    auto find = [&](const char* id) { for (auto& a : s.abilities) if (a.id == id) return a; return Ability(); };
+    takes(20, {}, {});
+    const Ability cut = find("ab_sword_1"), guard = find("ab_sword_3");
+    takes(20, {{"ab_sword_1", 5}, {"ab_sword_3", 5}}, {});
+    expect(std::abs(find("ab_sword_1").power - cut.power * 1.24) < 1e-9 && find("ab_sword_1").cooldown == cut.cooldown, "rang d'une technique qui frappe");
+    expect(guard.cooldown > 0 && std::abs(find("ab_sword_3").cooldown - guard.cooldown / 1.24) < 1e-9, "rang d'une technique sans dégâts");
     expect(!takes(2, {{"ab_sword_1", 5}}, {}), "plus de points que le niveau n'en donne");
     expect(!takes(0, {}, {}) && !takes(9999, {}, {}), "niveau impossible");
 

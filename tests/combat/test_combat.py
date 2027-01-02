@@ -137,6 +137,22 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(REF.ability("ab_sword_1", 3, "ab_sword_1_b")["resource_cost"], plain["resource_cost"] - 4)
         self.assertEqual(REF.abilities["ab_sword_1"]["power_pct"], 100)
 
+    def test_every_rank_of_every_ability_is_worth_its_points(self):
+        def strength(a):
+            return [a["power_pct"], -a["cooldown_s"]] + [e.get(k, 0) for e in a["effects"] for k in ("pct", "damage_pct", "heal_pct", "value")]
+
+        quicker = set()
+        for key, raw in REF.abilities.items():
+            rows = [REF.ability(key, rank) for rank in range(1, REF.combat["ranks"]["max"] + 1)]
+            for low, high in zip(rows, rows[1:]):
+                a, b = strength(low), strength(high)
+                self.assertTrue(all(y >= x for x, y in zip(a, b)) and a != b, key)
+            if rows[-1]["cooldown_s"] != raw["cooldown_s"]:
+                quicker.add(key)
+                self.assertAlmostEqual(rows[-1]["cooldown_s"], raw["cooldown_s"] / 1.24)
+                self.assertEqual(rows[-1]["effects"], raw["effects"])
+        self.assertEqual(quicker, {"ab_sword_3", "ab_axe_7", "ab_staff_4", "ab_bell_3", "ab_bell_4", "ab_bow_6"})
+
     def test_power_is_bounded(self):
         for cls in REF.classes:
             starter, best = make(REF, cls, 12, "common"), make(REF, cls, 12, "legendary")

@@ -29,7 +29,7 @@ Chaque classe a huit techniques, apprises du niveau 1 au niveau 10. Les techniqu
 
 ## Améliorer ses techniques
 
-Deux points par niveau, cinq rangs par technique, 6 % de puissance par rang. Au rang 3, on choisit une mutation parmi deux, qui change la façon de jouer la technique. Il y a 80 mutations. Les pièces légendaires modifient aussi une technique.
+Deux points par niveau, cinq rangs par technique. Chaque rang ajoute 6 % de la puissance de départ. Une technique sans dégâts ni soins, comme une garde, un bond ou une marque, revient plus vite à la place : sa recharge est divisée par le même nombre, soit 19 % d'attente en moins au rang 5. Au rang 3, on choisit une mutation parmi deux, qui change la façon de jouer la technique. Il y a 80 mutations. Les pièces légendaires modifient aussi une technique.
 
 ## Donjon : entrer seul, finir seul si l'on est très fort
 

@@ -76,16 +76,17 @@ bool apply_mods(Json& ability, const Json& mods, std::string& error) {
     return true;
 }
 
+// Le rang augmente les dégâts et les soins ; une technique qui n'en a pas revient plus vite.
 void scale(Json& ability, double factor) {
-    if (Json* p = ability.find("power_pct")) p->number *= factor;
-    Json* effects = ability.find("effects");
-    if (!effects) return;
-    for (auto& e : effects->items) {
-        for (const char* f : {"pct", "damage_pct", "heal_pct"}) if (Json* v = e.find(f)) v->number *= factor;
+    bool grows = false;
+    auto raise = [&](Json* v) { if (v) { grows = grows || v->number > 0; v->number *= factor; } };
+    raise(ability.find("power_pct"));
+    if (Json* effects = ability.find("effects")) for (auto& e : effects->items) {
+        for (const char* f : {"pct", "damage_pct", "heal_pct"}) raise(e.find(f));
         const std::string& status = e["status"].str();
-        if (e["type"].str() == "status" && (status == "bleed" || status == "rot" || status == "burn" || status == "regen"))
-            if (Json* v = e.find("value")) v->number *= factor;
+        if (e["type"].str() == "status" && (status == "bleed" || status == "rot" || status == "burn" || status == "regen")) raise(e.find("value"));
     }
+    if (Json* c = ability.find("cooldown_s")) if (!grows) c->number /= factor;
 }
 
 bool parse_ability(const Json& j, Ability& a, std::string& error, bool with_combo = true) {
