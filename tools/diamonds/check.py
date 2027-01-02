@@ -108,8 +108,8 @@ def problems(c, ref=None, design=DESIGN):
         for said in (i, x["name"]):
             ok(plain(said) not in taken, "%s : « %s » existe déjà dans %s" % (i, said, taken.get(plain(said))))
         ok(not any(word.endswith(endings) for word in plain(x["name"]).split()), "%s : « %s » se termine comme un nom de personnage" % (i, x["name"]))
-    evolution = design / "data" / "evolution.json"                       # un signe ajouté là-bas doit l'être ici, sinon il pourrait s'acheter
-    ok(not evolution.exists() or {s["id"] for s in json.loads(evolution.read_text("utf-8"))["signs"]} == set(RESERVED), "les signes réservés ne sont plus ceux de evolution.json")
+    signs = {s["id"] for s in json.loads((design / "data" / "evolution.json").read_text("utf-8"))["signs"]}        # un signe ajouté là-bas doit l'être ici, sinon il pourrait s'acheter
+    ok(signs == set(RESERVED), "les signes réservés ne sont plus ceux de evolution.json")
     for i, x in c.objects.items():
         texts = [x["name"], x["text"], x["does"], *x["traits"]]
         for what, words in FORBIDDEN.items():

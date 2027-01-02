@@ -36,6 +36,8 @@ Chaque classe a huit techniques, apprises du niveau 1 au niveau 10. Les techniqu
 
 Deux points par niveau, cinq rangs par technique, 6 % de puissance par rang. Au rang 3, on choisit une mutation parmi deux, qui change la façon de jouer la technique. Il y a 80 mutations. Les pièces légendaires modifient aussi une technique.
 
+**Ses pièces aussi.** Une arme ou une armure se trempe jusqu'à cinq fois, une ville de titan après l'autre, pour 2 % chaque fois : voir [l'artisanat](ARTISANAT.md#la-trempe).
+
 ## Donjon : entrer seul, finir seul si l'on est très fort
 
 Onze donjons s'ouvrent d'un à quatre joueurs et ne sont jamais adoucis pour un joueur seul. Le douzième est un raid de quatre à huit, refusé en dessous de quatre.
@@ -46,7 +48,7 @@ La table `group_scaling` renforce les ennemis avec la taille du groupe, sans rie
 
 Ces joueurs ne sont pas des personnes. Les chiffres comparent des réglages ; ils ne prédisent pas une réussite réelle.
 
-**Mode récit.** Après deux défaites dans un donjon, une personne seule peut le finir avec un personnage de l'histoire et des ennemis à 30 %. Elle reçoit l'histoire et la récompense de quête, jamais le butin rare.
+**Mode récit.** Après deux défaites dans un donjon, sauf le raid, une personne seule peut le finir avec un personnage de l'histoire. Les ennemis gardent leurs gestes, avec 20 % de leur vie et 10 % de leur force, et l'on recommence autant de fois qu'il le faut. Chaque classe y arrive, même mal équipée : à 30 %, l'archer restait bloqué devant la plupart des boss. Elle reçoit l'histoire et la récompense de quête, jamais le butin rare.
 
 **Butin limité.** Un donjon paie une fois toutes les 20 heures, le raid une fois par semaine. Rejouer reste possible.
 
@@ -116,6 +118,7 @@ g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off native/combat/*.c
 | Soins dans un long duel | `combat.json` | `versus.recovery` |
 | Difficulté selon la taille du groupe | `combat.json` | `group_scaling` |
 | Fioles, remèdes et gardes | `combat.json` | `potion` : voir [fioles et plats](FIOLES_ET_PLATS.md) |
+| Trempe des armes et des armures | `equipment.json` | `temper` |
 | Un boss précis | `creature_combat.json` | `hp`, `power`, `enrage`, `trait` |
 | Une technique | `abilities.json` | `power_pct`, `cooldown_s`, `mutations` |
 

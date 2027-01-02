@@ -80,7 +80,7 @@ Pour un autre projet : `python -m tools.unreal.pack_plugin <dossier du projet>` 
 
 - **Rien n'est enregistré sur disque.** Arrêter le serveur efface les personnages, comme décidé tant que le jeu n'est pas plus complet.
 - Aucune animation, aucun effet, aucun son : seulement les points où les brancher. Aucun contenu Fab, Paragon ou Epic n'est dans le dépôt.
-- Les données ne disent pas combien d'expérience rapporte un combat ou une quête. Le niveau ne monte donc pas tout seul.
+- Le niveau ne monte pas encore dans la zone. Les points de chaque activité sont dans `design/data/experience.json` et le modèle de serveur les compte déjà (voir [EVOLUTION.md](EVOLUTION.md)) ; il reste à les lire ici.
 - Les touches sont écrites dans le code : aucun écran ne permet encore de les changer. La manette ne sert que dans les menus ; on ne peut ni marcher ni se battre avec elle.
 - Pas encore de groupes, de duels, de montures, d'usure ni de ramassage dans la zone. La fatigue de chasse et la bourse y sont.
 - Le remède n'a pas encore de touche : sa ligne manque dans la table des réglages. Il se boit par `DrinkRemedy()`.

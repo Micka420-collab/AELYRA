@@ -2096,7 +2096,7 @@
       "status": "balance_seed",
       "class_id": "necromancer",
       "slot": 2,
-      "description": "Ronge la cible tant que son nom reste rayé.",
+      "description": "Raye un nom que la cible ne devrait pas porter, et la ronge tant qu’il manque.",
       "affinity": "echo",
       "shape": {
         "type": "target"
@@ -2477,7 +2477,7 @@
       "status": "balance_seed",
       "class_id": "necromancer",
       "slot": 7,
-      "description": "Chaque écho rappelé éclate en emportant ce qui l’entoure.",
+      "description": "Chaque écho rappelé retrouve son nom et s’en va, dans un éclat qui emporte ce qui l’entoure.",
       "affinity": "echo",
       "shape": {
         "type": "self"
@@ -2545,7 +2545,7 @@
       "status": "balance_seed",
       "class_id": "necromancer",
       "slot": 8,
-      "description": "Treize coups de cloche frappent autour du lanceur.",
+      "description": "La cloche répond aux treize coups de la nuit des marées. Ils frappent tout autour du lanceur.",
       "affinity": "echo",
       "shape": {
         "type": "self"

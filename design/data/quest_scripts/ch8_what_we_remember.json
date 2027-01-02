@@ -2294,7 +2294,7 @@
       "journal": "side",
       "chapter": "ch8_what_we_remember",
       "opens_week": 51,
-      "summary": "La voile de la première fête est trop usée pour remonter. Faufiline refuse de la jeter. Elle a taillé un patron dedans. Un habit par personne, cousu dans la toile qui a tout vu, et seulement cette année.",
+      "summary": "La voile de la première fête est trop usée pour remonter. Faufiline refuse de la jeter. Elle a taillé un patron dedans, et Tardemain s’occupe des boutons. Un habit par personne, cousu dans la toile qui a tout vu, et seulement cette année.",
       "fallback": "Faufiline garde ton patron épinglé jusqu’à la fin de l’année.",
       "failure": "Aucun échec possible. Un point de travers fait plus vrai.",
       "steps": [
@@ -2331,7 +2331,8 @@
           "count": 2,
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Tout le port passe. Seuillan coud comme il monte la garde : droit, et trop serré. Ricochel ajoute une poche secrète, et le dit à tout le monde."},
-            {"id": "l02", "speaker": "narrator", "text": "Tardemain arrive à deux heures dix. Il a taillé les boutons lui-même. Il y en a treize pour douze trous. Le treizième, on le coud à l’intérieur."}
+            {"id": "l02", "speaker": "narrator", "text": "Tardemain arrive à deux heures dix. Il a taillé les boutons lui-même. Il y en a treize pour douze trous. Le treizième, on le coud à l’intérieur."},
+            {"id": "l03", "speaker": "narrator", "text": "Cavalettre coud un point de la part de ta rue. Les voisins ont tiré au sort à qui tiendrait le fil. Tout le monde a triché.", "when": {"flag": ["home_ostrelle", "home_cindre", "home_vesperine", "home_aumelin", "home_orea"]}}
           ]
         },
         {
