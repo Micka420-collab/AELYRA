@@ -45,7 +45,8 @@ NPS = (TEXTES / 'domaine-public-nps.txt').read_text(encoding='utf-8')
 def texte(l): return PDM if l == 'PDM-1.0' else NPS if l == 'Domaine-public-NPS' else IOWA if l == 'Permission-Iowa-MIS' else f"{l}\n\n" + (LIC / CODES[l]).read_text(encoding='utf-8')
 NOMS = {'bsd': 'Broad Sound Dataset, BSD35k-CS et BSD10k (sons de Freesound réunis par l\'université Pompeu Fabra), Zenodo 19187100 et 19868804', 'fsd50k': 'FSD50K (sons de Freesound réunis par l\'université Pompeu Fabra), Zenodo 4060432', 'sound-of-work-blacksmith': 'Sound of Work: Blacksmith edition 1, Internet Archive',
         'vcsl': 'VCSL, Versilian Community Sample Library, github.com/sgossner/VCSL',
-        'designers-choice': "Designer's Choice, Nicholas A. Judy, Internet Archive", 'radio-aporee': 'Radio Aporee ::: Maps, Internet Archive', 'vocalset': 'VocalSet, Zenodo 1193957', 'iowa': 'University of Iowa Electronic Music Studios, Musical Instrument Samples', 'nps-yellowstone': 'Sonothèque du parc de Yellowstone, National Park Service'}
+        'designers-choice': "Designer's Choice, Nicholas A. Judy, Internet Archive", 'radio-aporee': 'Radio Aporee ::: Maps, Internet Archive', 'vocalset': 'VocalSet, Zenodo 1193957', 'iowa': 'University of Iowa Electronic Music Studios, Musical Instrument Samples', 'nps-yellowstone': 'Sonothèque du parc de Yellowstone, National Park Service', 'nps-parcs': 'Sonothèques des parcs nationaux américains, National Park Service',
+        'mswc': 'Multilingual Spoken Words Corpus, MLCommons, d’après Mozilla Common Voice, huggingface.co/datasets/MLCommons/ml_spoken_words'}
 
 CORR = json.loads((RECETTES / 'credits_corriges.json').read_text(encoding='utf-8'))
 def corriger(x):

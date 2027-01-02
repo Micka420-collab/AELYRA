@@ -35,7 +35,7 @@ def reduire_souffle(x, source, db):
     return r
 
 def fondus(x, entree, sortie):
-    a, b = int(entree * SR / 1000), int(sortie * SR / 1000); y = x.copy()
+    a, b = min(len(x), int(entree * SR / 1000)), min(len(x), int(sortie * SR / 1000)); y = x.copy()
     if a: y[:a] *= (.5 - .5 * np.cos(np.pi * np.arange(a) / a))[:, None]
     if b: y[-b:] *= (.5 + .5 * np.cos(np.pi * (np.arange(b) + 1) / b))[:, None]
     return y

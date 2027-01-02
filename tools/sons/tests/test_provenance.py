@@ -7,6 +7,7 @@ import json, pathlib, re, unittest, urllib.parse
 ICI = pathlib.Path(__file__).resolve().parents[1]
 LICENCES = {'CC0-1.0', 'PDM-1.0', 'CC-BY-3.0', 'CC-BY-4.0', 'Domaine-public-NPS', 'Permission-Iowa-MIS'}
 SITES = {'archive.org', 'freesound.org', 'zenodo.org', 'theremin.music.uiowa.edu', 'www.nps.gov', 'catalog.data.gov', 'github.com'}
+PAGES = {'https://huggingface.co/datasets/MLCommons/ml_spoken_words'}      # un site où chacun dépose ce qu'il veut : seule cette page a été lue
 SONS = {'.wav', '.mp3', '.flac', '.ogg', '.aif', '.aiff', '.m4a', '.opus', '.wem', '.uasset'}
 
 
@@ -29,7 +30,7 @@ class Provenance(unittest.TestCase):
                     self.assertIn(licence, LICENCES)
                     u = urllib.parse.urlsplit(page)
                     self.assertEqual(u.scheme, 'https')
-                    self.assertIn(u.hostname, SITES)
+                    self.assertTrue(u.hostname in SITES or page in PAGES, page)
 
     def test_aucun_son_en_double_dans_un_dossier(self):
         for l in self.lots:
