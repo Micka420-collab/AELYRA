@@ -75,6 +75,11 @@ bool Anatomy::load(const Json& j, std::string& error) {
     }
     for (auto& row : j["basins"].items)
         basins.push_back({row["id"].str(), {row["x"].num(), row["y"].num()}, row["r"].num(50), row["depth_m"].num(20), 1e9});
+    for (auto& row : j["isles"].items) {
+        const Isle i{{num_at(row, 0), num_at(row, 1)}, num_at(row, 2), num_at(row, 3), num_at(row, 4)};
+        if (row.items.size() < 4 || row.items.size() > 5 || !(i.r >= 12 && i.r <= 400 && i.h >= 4 && i.h <= 600 && i.mesa >= 0 && i.mesa <= 1)) { error = "anatomy.isles : [x, y, rayon, hauteur] attendu, puis de 0 à 1 pour un sommet plat"; return false; }
+        isles.push_back(i);
+    }
     const Json &ribs = j["ribs"], &vert = j["vertebrae"], &plates = j["plates"];
     rib_count = int(ribs["count"].num()); rib_from = ribs["from"].num(0.2); rib_to = ribs["to"].num(0.8);
     rib_height = ribs["height_m"].num(); rib_sweep = ribs["sweep"].num();
@@ -222,8 +227,28 @@ BodySample sample_body(const Anatomy& a, uint32_t seed, V2 q) {
         if (d < b.r * 2.2) h = smin(h, b.floor + 34 * sq(sq(d / b.r)), 6);
     }
 
+    // Plaques dressées dans la mer : des parois en gradins, où la forêt s'accroche. Elles ignorent le rivage du corps.
+    for (auto& i : a.isles) {
+        const double far = dist(p, i.p);
+        if (far > i.r * 1.7) continue;
+        const double wave = i.r * 0.62, tall = smooth(20, 110, i.h);
+        const double spur = ridged(p.x / (0.8 * i.r) + 7, p.y / (0.8 * i.r), seed + 82, 3) - 0.5, edge = i.r * (1 + (1 - 0.65 * i.mesa) * (0.24 * noise(p.x / wave, p.y / wave, seed + 81) + 0.22 * spur));
+        const double k = far / edge, wander = 0.10 * noise(p.x / (0.4 * i.r), p.y / (0.4 * i.r), seed + 84), flute = 0.05 * tall * (ridged(p.x / 26, p.y / 26, seed + 85, 2) - 0.5);
+        const double cliff = 0.46 * smooth(1.05, 0.88, k + flute) + 0.31 * smooth(0.80, 0.62, k + wander + flute) + 0.23 * smooth(0.54, 0.26, k - wander);
+        // Un promontoire garde un sommet plat : on y pose un pont, un phare.
+        const double wall = mix(mix(smooth(1.06, 0.72, k), cliff, tall), smooth(1.04, 0.80, k + 0.6 * flute), i.mesa);
+        const double top = mix((1 - 0.30 * k * k) * (0.86 + 0.34 * fbm(p.x / wave, p.y / wave, seed + 83, 3)), 1 - 0.05 * k * k, i.mesa);
+        const double lift = mix(-32, i.h * top, wall);
+        if (lift > h) {
+            out.isle = dmax(out.isle, smooth(0.02, 0.2, wall));
+            out.kept = dmax(out.kept, wall);
+        }
+        h = -smin(-h, -lift, 10);
+        out.coast = dmin(out.coast, far - edge * 0.97);
+    }
+
     out.h = h;
-    out.hard = sat(0.30 + 0.34 * out.rib + 0.22 * smooth(150, 420, h) + 0.62 * out.shell + 0.24 * noise(p.x / 260, p.y / 260, seed + 61) + 0.2 * cliffy * smooth(80, 0, shore));
+    out.hard = sat(0.60 * out.isle + 0.30 + 0.34 * out.rib + 0.22 * smooth(150, 420, h) + 0.62 * out.shell + 0.24 * noise(p.x / 260, p.y / 260, seed + 61) + 0.2 * cliffy * smooth(80, 0, shore));
     return out;
 }
 

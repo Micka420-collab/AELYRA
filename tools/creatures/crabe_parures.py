@@ -98,19 +98,46 @@ def feuillard(p):
 
 
 # ---- la sève : elle a coulé de la voie d'eau, a figé, et garde un peu de la lumière d'Oréa -----------------------------------
-GOUTTES = ((-3.6, 25.0, 1.9, 1.0), (-2.4, 22.6, 2.3, 1.35), (-3.0, 19.9, 2.0, 1.25), (-2.3, 17.2, 1.75, 1.1), (-3.1, 14.9, 1.35, 0.95), (-2.6, 13.0, 1.15, 1.05),
-           (0.2, 24.0, 1.5, 0.8), (1.6, 21.6, 1.25, 0.8), (1.2, 19.4, 1.0, 0.85), (-6.0, 15.6, 1.3, 0.8), (-6.4, 13.6, 1.05, 0.9))
-_go, _gn = sur_coque([g[0] for g in GOUTTES], [g[1] for g in GOUTTES])
+# chaque coulée est une ligne (x, u, rayon) sur la coque : elle part de la fente et descend, une perle au bout
+COULEES = (
+    ((-6.6, 25.6, 0.95), (-4.6, 25.4, 1.25), (-2.2, 26.2, 0.95), (0.4, 27.0, 0.50)),
+    ((-4.7, 25.0, 1.05), (-4.9, 21.5, 0.62), (-4.6, 17.0, 0.55), (-4.9, 12.6, 0.62), (-4.9, 10.6, 1.12)),
+    ((-2.5, 25.8, 0.75), (-2.3, 21.8, 0.42), (-2.6, 18.6, 0.48), (-2.6, 17.6, 0.80)),
+    ((-6.3, 25.0, 0.70), (-6.5, 22.6, 0.40), (-6.4, 21.4, 0.62)))
+
+
+def _coulee(q, ligne):
+    """(distance à la ligne sur la coque, rayon local) ; le rayon passe doucement d'un noeud à l'autre."""
+    d, r = np.full(len(q), 1e3), np.ones(len(q))
+    for (x0, u0, r0), (x1, u1, r1) in zip(ligne, ligne[1:]):
+        a, b = np.array([x0, u0]), np.array([x1 - x0, u1 - u0])
+        t = np.clip((q - a) @ b / (b @ b), 0, 1)
+        l = np.linalg.norm(q - a - t[:, None] * b, axis=1)
+        s = t * t * (3 - 2 * t)
+        m = l < d
+        d, r = np.where(m, l, d), np.where(m, r0 + (r1 - r0) * s, r)
+    return d, r
+
+
+def appui(p, x, u):
+    """Hauteur du bordage lissée sur deux centimètres : ce qui a coulé enjambe les marches en pente douce."""
+    l = developpe(x)
+    return sum(C.clin(np.clip((u + k) / l, 0, 1), x, p[:, 1], p) for k in (-0.9, -0.45, 0.0, 0.45, 0.9)) / 5
 
 
 def seve(p):
+    """Résine figée : des larmes bombées qui épousent les virures, larges à la fente, fines ensuite, une perle au bout."""
+    h, x, u = _plan(p)
+    h = h - appui(p, x, u)
+    q = np.column_stack([x, u])
     d = np.full(len(p), 1e3)
-    for (x, u, r, h), o, n in zip(GOUTTES, _go, _gn):
-        q = p - o - 1.05 * n
-        k = q @ n
-        l = np.linalg.norm(q - k[:, None] * n, axis=1)
-        d = S.fond(d, S.ellipsoide(np.column_stack([l, 0 * l, k]), (0, 0, 0), (r, r, h)), 1.5)
-    return S.coupe(d, 0.35 - _plan(p)[0], 0.3)
+    for ligne in COULEES:
+        l, r = _coulee(q, ligne)
+        haut = 0.34 + 0.50 * r
+        e = np.hypot(l / r, np.maximum(h, 0) / haut)
+        d = S.fond(d, (e - 1) * np.minimum(r, haut) * 0.8, 0.45)
+    d = np.maximum(d, -h - 0.25)
+    return np.where(p[:, 1] > 0, d, 9.0)
 
 
 # ---- passagers : balanes et berniques, sculptées debout (Z vers le dehors) ---------------------------------------------------
@@ -152,16 +179,19 @@ def anneau(p):
 AXE_CORDE = S.Axe([(0, 0, 0), (0.3, 0.1, -3.0), (0.0, -0.2, -6.5), (0.5, 0.1, -10.0), (0.2, 0, -13.0)], (1, 0, 0), 0.3)
 
 
-def cordage(p):
-    """Bout de cordage à trois torons : une ganse autour de l'anneau, une surliure, le bout effiloché."""
+def cordage(p, torons=1.0):
+    """Bout de cordage à trois torons : une ganse autour de l'anneau, une surliure, le bout effiloché.
+
+    `torons` = 0 rend la forme sans torsade : elle porte les triangles, les torons sont peints au pixel.
+    """
     a, c, h, bout, r = AXE_CORDE.situe(p)
     phi = np.arctan2(h, c) - 2 * np.pi * a * 4.2
-    ray = 0.60 + 0.17 * np.abs(np.cos(1.5 * phi)) + 0.30 * lisse(a, 0.80, 1.0) + 0.16 * np.exp(-((a - 0.20) / 0.05) ** 2)
+    ray = 0.60 + 0.17 * (torons * np.abs(np.cos(1.5 * phi)) + (1 - torons) * 0.75) + 0.30 * lisse(a, 0.80, 1.0) + 0.16 * np.exp(-((a - 0.20) / 0.05) ** 2)
     d = np.where(bout > 0, np.hypot(np.maximum(np.hypot(c, h) - ray, 0), bout) + np.minimum(np.hypot(c, h) - ray, 0), r - ray)
-    meches = 0.9 * np.abs(np.sin(2.5 * np.arctan2(h, c) + 1.3)) * lisse(a, 0.86, 1.0)
+    meches = (0.35 + 0.55 * torons) * np.abs(np.sin(2.5 * np.arctan2(h, c) + 1.3)) * lisse(a, 0.86, 1.0)
     d = S.coupe(d, (a - 1) * AXE_CORDE.long + np.maximum(bout, 0) + meches, 0.2)
     q = p - [0, 0, 0.9]
-    ganse = np.hypot(np.hypot(q[:, 1], q[:, 2]) - 1.05, q[:, 0]) - 0.52 - 0.08 * np.abs(np.cos(6 * np.arctan2(q[:, 2], q[:, 1]) + 4 * q[:, 0]))
+    ganse = np.hypot(np.hypot(q[:, 1], q[:, 2]) - 1.05, q[:, 0]) - 0.52 - 0.08 * torons * np.abs(np.cos(6 * np.arctan2(q[:, 2], q[:, 1]) + 4 * q[:, 0]))
     return S.fond(d, ganse, 0.35)
 
 

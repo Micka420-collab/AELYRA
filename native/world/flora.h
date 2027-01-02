@@ -9,12 +9,12 @@
 namespace aelyra::world {
 
 struct LeafSpec {
-    std::string form = "none";   // palmate, pinnate, compound, needle, page, thorn, flame, none
+    std::string form = "none";   // palmate, pinnate, compound, lobed, needle, page, thorn, flame, none
     double width = 0.5, belly = 0.5, notch = 0, teeth = 0, size = 0.8;
     int lobes = 0;
 };
 struct TreeShape {
-    std::string crown = "dome";  // dome, fan, umbrella, weep, flag, column, arc, candle
+    std::string crown = "dome";  // dome, fan, umbrella, weep, flag, column, arc, candle, arm
     double height = 10, trunk = 0.4, crown_from = 0.3, bend = 0.2, flare = 1.5;
     int branches[2] = {8, 4}, twigs = 3, pods = 0;
     double angle[2] = {55, 45}, ratio[2] = {0.6, 0.5}, droop[2] = {0, 0};
@@ -25,6 +25,7 @@ struct PlantSpec {
     Layer layer = Layer::Tree;
     double spacing = 8, scale_lo = 0.8, scale_hi = 1.2, wet_lo = 0, wet_hi = 1, slope_max = 0.8, alt_lo = 0, alt_hi = 500, clump = 60, clump_bias = 0;
     double fall[4] = {1, 1, 1, 1};
+    bool hero = false;            // un arbre unique : quatre fois le budget d'un autre
     std::vector<double> density;  // par zone de la carte
     TreeShape shape;
     LeafSpec leaf;
