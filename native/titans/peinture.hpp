@@ -14,8 +14,8 @@ inline V3 rampe4(float v, V3 a, V3 b, V3 c, V3 d) { v = borne(v) * 3; return v <
 
 // `ciel` : part de ciel visible, 0 à 1.
 inline V3 couleur(V3 p, V3 n, const Trait& t, float ciel) {
-    static const V3 ivoire = srvb(0xD6CAB0), brun = srvb(0x8F7E63), nappe = srvb(0xA9A08A), sombre = srvb(0x6F6450), terre = srvb(0x4E4333), ocre = srvb(0xB08A58), cendre = srvb(0x8B8C84), patine = srvb(0x737C5C), lichen = srvb(0xA7A98C),
-                    peau0 = srvb(0x5F5B57), peau1 = srvb(0x8A7F74), pli = srvb(0x3B3531), rose = srvb(0x937C6C), ardoise = srvb(0x54575A), clair = srvb(0xA89B8A), poudre = srvb(0x8F7D5E), corne1 = srvb(0xE3D6B8), corne0 = srvb(0x6B563D), seve = srvb(0xFF9A2E);
+    static const V3 ivoire = srvb(0xA59A80), brun = srvb(0x7A6E58), nappe = srvb(0x8C8672), sombre = srvb(0x5F5846), terre = srvb(0x443B2E), ocre = srvb(0x967A50), cendre = srvb(0x7E8079), patine = srvb(0x737C5C), lichen = srvb(0xA7A98C),
+                    peau0 = srvb(0x58574F), peau1 = srvb(0x7F7B6C), pli = srvb(0x38342E), rose = srvb(0x85735F), ardoise = srvb(0x52575A), clair = srvb(0x9A927E), poudre = srvb(0x867759), corne1 = srvb(0xB3A07C), corne0 = srvb(0x5A4A35), seve = srvb(0xFF9A2E);
     const float g = fbm(p * (1 / 95.f), 3, 201), f = bruit(p * (1 / 14.f), 205), fin = bruit(p * (1 / 4.5f), 206), chaud = bruit(p * (1 / 58.f), 211);
     // Coulures : la pluie descend de siècle en siècle aux mêmes endroits.
     const float coule = pas(0.12f, 0.55f, bruit({p.x / 5.5f, p.y / 5.5f, p.z / 60}, 207)) * pas(0.55f, 0.1f, std::fabs(n.z));
@@ -68,7 +68,7 @@ inline V3 couleur(V3 p, V3 n, const Trait& t, float ciel) {
     c = melange(c, brun, 0.45f * pas(0.05f, 0.5f, bruit({p.x / 26, p.y / 4.0f, p.z / 4.0f}, 208)));   // fibres
     c = melange(c, rampe4(0.72f + 0.35f * f + 0.15f * fin, sombre, brun, nappe, ivoire), 0.60f * t.palier);   // carapace polie par les pas
     c = melange(c, terre, 0.62f * t.marche);
-    c = melange(c, terre * 0.9f, 0.60f * t.couche);
+    c = melange(c, terre * 0.9f, 0.38f * t.couche);
     c = melange(c, terre * 0.8f, 0.85f * t.creux);
     c = melange(c, terre * 1.15f, 0.55f * coule);
     c = melange(c, sombre * 0.85f, 0.40f * t.use);
@@ -84,7 +84,7 @@ inline V3 couleur(V3 p, V3 n, const Trait& t, float ciel) {
 struct Peau { V3 couleur; float rugosite = 0.8f, mousse = 0, seve = 0, usure = 0; };
 
 inline Peau peindre(V3 p, V3 n, const Trait& t, float ciel, float serre, float cv1, float cv2) {
-    static const V3 ivoire = srvb(0xDDD2B9), terre = srvb(0x463B2C), pli = srvb(0x332D29), peau1 = srvb(0x978B7E), corne1 = srvb(0xE9DDC2), corne0 = srvb(0x4F3D2B);
+    static const V3 ivoire = srvb(0xB3A88D), terre = srvb(0x3E3528), pli = srvb(0x302C27), peau1 = srvb(0x8C8675), corne1 = srvb(0xBCAA86), corne0 = srvb(0x463726);
     Peau q;
     q.couleur = couleur(p, n, t, 0.62f + 0.38f * ciel);
     const float f = bruit(p * (1 / 11.f), 221), bris = bruit(p * (1 / 2.1f), 222);

@@ -92,8 +92,8 @@ def squelette(ident: str = "ostrelle") -> list[Os]:
         cheville = np.array([j.x, j.piste, j.cheville - j.enfonce])
         genou = plier(hanche, cheville, j.cuisse, j.tibia, (j.genou, 0, 0))
         sole = np.array([j.x, j.piste, -j.enfonce])
-        os_ += [Os(f"cuisse_{j.nom}", "dos", tuple(hanche), tuple(genou), 48), Os(f"tibia_{j.nom}", f"cuisse_{j.nom}", tuple(genou), tuple(cheville), 34),
-                Os(f"pied_{j.nom}", f"tibia_{j.nom}", tuple(cheville), tuple(sole), 38), Os(f"griffes_{j.nom}", f"pied_{j.nom}", tuple(sole + (18, 0, 8)), tuple(sole + (j.rayon + 6, 0, 2)), 20)]
+        os_ += [Os(f"cuisse_{j.nom}", "dos", tuple(hanche), tuple(genou), 66), Os(f"tibia_{j.nom}", f"cuisse_{j.nom}", tuple(genou), tuple(cheville), 58),
+                Os(f"pied_{j.nom}", f"tibia_{j.nom}", tuple(cheville), tuple(sole), 60), Os(f"griffes_{j.nom}", f"pied_{j.nom}", tuple(sole + (18, 0, 8)), tuple(sole + (j.rayon + 6, 0, 2)), 20)]
     return os_
 
 

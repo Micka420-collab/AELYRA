@@ -67,21 +67,21 @@ class Dos {
 
     Dos() {
         // Le dos sans ses vagues ; le relief y ajoute de quatre mètres (sillons) à treize (lèvres).
-        zt = Courbe({{-560, 368}, {-512, 378}, {-470, 385}, {-433, 388}, {-390, 389}, {-345, 390.5f}, {-310, 393}, {-285, 397}, {-262, 402}, {-240, 406}, {-222, 408.5f}, {-205, 409.5f}, {205, 409.5f},
-                     {216, 409}, {236, 406}, {272, 400.5f}, {296, 396.5f}, {330, 392}, {380, 390}, {433, 390.5f}, {470, 390}, {500, 389}, {530, 386}});
+        zt = Courbe({{-560, 368}, {-512, 378}, {-470, 387}, {-433, 394}, {-390, 402}, {-345, 410}, {-310, 414}, {-285, 418}, {-262, 417}, {-240, 413}, {-222, 409.5f}, {-205, 409.5f}, {205, 409.5f},
+                     {216, 411}, {236, 418}, {266, 430}, {300, 438}, {336, 440}, {372, 436}, {410, 426}, {446, 413}, {480, 401}, {505, 393}, {530, 387}});
         // Deux vagues : la collerette contre la ville, arquée, et la crête derrière la terrasse.
         vague = Courbe({{-300, 0}, {-287, 1.6f}, {-266, 4.8f}, {-245, 7.6f}, {-229, 8.8f}, {-219, 8}, {-212.5f, 0}, {202, 0}, {206, 17}, {212, 19.5f}, {222, 20}, {233, 18}, {247, 12.5f}, {264, 6}, {282, 2}, {302, 0}});
         y0 = Courbe({{-540, 18}, {-470, 34}, {-430, 42}, {-340, 40}, {-280, 44}, {-240, 56}, {-215, 70}, {-205, 84}, {-200, 101}, {-195, 112}, {-185, 125}, {-170, 135.5f}, {-150, 143}, {-120, 148}, {-90, 150}, {0, 151},
                      {90, 150}, {120, 148}, {150, 143}, {170, 135.5f}, {185, 125}, {195, 112}, {200, 101}, {205, 84}, {213, 44}, {236, 34}, {300, 36}, {433, 42}, {505, 26}, {530, 18}});
-        taille = Courbe({{-560, 104}, {-520, 131}, {-490, 150}, {-433, 168}, {-370, 163}, {-300, 159}, {-216, 161}, {-100, 161}, {0, 165}, {100, 161}, {216, 161}, {300, 159}, {370, 164}, {433, 171}, {480, 163}, {512, 142}, {540, 113}});
-        bas = Courbe({{-560, 330}, {-500, 338}, {-300, 342}, {300, 342}, {500, 346}, {540, 348}});
-        // Le bord de la jupe : bas entre les pattes, relevé en arche au-dessus de chacune.
+        taille = Courbe({{-560, 110}, {-520, 146}, {-490, 173}, {-433, 202}, {-370, 203}, {-300, 199}, {-216, 200}, {-100, 200}, {0, 206}, {100, 200}, {216, 200}, {300, 199}, {370, 204}, {433, 208}, {480, 195}, {512, 168}, {540, 130}});
+        bas = Courbe({{-560, 306}, {-500, 304}, {-300, 300}, {300, 300}, {500, 310}, {540, 318}});
+        // Le bord de la jupe retombe sur le haut des cuisses ; à peine relevé au-dessus de chacune.
         rim = Courbe::calculee(-560, 540, [](float x) {
             const auto arche = [&](float c, float l) { const float u = std::fabs(x - c) / l; return u >= 1 ? 0.f : std::pow(1 - u * u * u, 1.35f); };
-            float z = 346 + 2.5f * std::sin(x * 0.021f + 0.6f);
-            z += 25 * arche(6, 84);
-            z += 25 * std::max(arche(424, 86), x > 424 ? 1.f : 0.f) + 14 * pas(440, 512, x);
-            z += 25 * std::max(arche(-426, 88), x < -426 ? 1.f : 0.f) + 6 * pas(-440, -512, x);
+            float z = 288 + 4.5f * std::sin(x * 0.017f + 0.6f);
+            z += 32 * arche(6, 126);
+            z += 32 * std::max(arche(424, 126), x > 424 ? 1.f : 0.f) + 14 * pas(440, 512, x);
+            z += 32 * std::max(arche(-426, 128), x < -426 ? 1.f : 0.f) + 16 * pas(-440, -512, x);
             return z;
         }, 2200);
         Lq = Courbe::calculee(-560, 540, [&](float x) { return quart(x); }, 1100);
@@ -130,8 +130,8 @@ class Dos {
         l.xi = 1e3f;
         return l;
     }
-    static float avant(float y) { return 512 - 7 * carre(y / 120) - 26 * carre(carre(y / 178)); }
-    static float arriere(float y) { return -520 + 10 * carre(y / 110) + 26 * carre(carre(y / 172)); }
+    static float avant(float y) { return 514 - 6 * carre(y / 150) - 30 * carre(carre(y / 215)); }
+    static float arriere(float y) { return -522 + 9 * carre(y / 140) + 30 * carre(carre(y / 210)); }
 
     // ---- une bande : lèvre arrière relevée, scutelles, strates
     float bord_arriere(int k, float s, int cote, float y, float z) const {
@@ -163,29 +163,30 @@ class Dos {
         static const float RANG[NB][6] = {{0, 47, 96, 143, 176, 400}, {0, 56, 108, 158, 400, 400}, {0, 34, 72, 116, 164, 400}, {0, 118, 400, 400, 400, 400}, {0, 124, 400, 400, 400, 400},
                                           {0, 121, 400, 400, 400, 400}, {0, 58, 112, 160, 400, 400}, {0, 50, 101, 150, 400, 400}, {0, 55, 105, 149, 400, 400}, {0, 42, 88, 130, 400, 400}};
         const float derive = 4.5f * bruit({p.x / 44, k * 3.7f, l.cote * 5.3f + 0.3f}, 23) + (l.cote > 0 ? 2.5f : -2.f) * std::sin(k * 2.4f);
-        const float s = l.s + derive, em = 31 + 2.5f * std::sin(k * 1.9f + l.cote);
+        const float s = l.s + derive, em = 50 + 5.f * std::sin(k * 1.9f + l.cote);
         Case c;
         int j = 0;
         while (j < 4 && s > RANG[k][j + 1]) ++j;
         const float gl = j == 0 ? 1e3f : s - RANG[k][j], gr = RANG[k][j + 1] - s;
         c.g = dmin(gl, gr, 7);
         c.scute = k * 100 + j + (l.cote > 0 ? 50 : 0);
-        if (k > 0 && k < NB - 1) {
-            // Marginales : une dent par plaque, tournée vers l'arrière et vers le bas, comme chez les vieilles tortues.
-            constexpr float PM = 34;
+        {
+            // Marginales, tout autour : une dent par plaque, comme chez les vieilles tortues. On les compte le long du bord, qui tourne aux coins.
+            const float per = p.x + std::max(0.f, l.ec - (avant(l.y) - p.x)) - std::max(0.f, l.ec - (p.x - arriere(l.y)));
+            constexpr float PM = 60;
             const float dessus = l.e + 1.5f * bruit({p.x / 21, 4.4f, l.cote * 2.f}, 5) - em;     // positif au-dessus de la couture marginale
-            const float xm = (p.x + 0.45f * l.e) / PM + 0.23f * k + (l.cote > 0 ? 0.31f : 0) + 0.16f * bruit({p.x / 30, 9.1f, l.cote * 1.7f}, 3);
+            const float xm = (per + 0.30f * l.e) / PM + (l.cote > 0 ? 0.31f : 0) + 0.36f * bruit({per / 86, 9.1f, l.cote * 1.7f}, 3) + 0.05f * bruit({per / 27, 2.1f, l.cote * 1.7f}, 4);   // jamais deux plaques de la même largeur
             const float f = xm - std::floor(xm);
             const uint32_t id = uint32_t(int(std::floor(xm)) * 2 + (l.cote > 0) + 4096);
             c.mg = pas(1.6f, -1.6f, dessus);
             c.f = f;
-            c.dent = (0.7f + 0.6f * alea(id, 21)) * 7.5f * std::pow(1 - f, 1.35f) * pas(0.f, 0.10f, f) - 1.5f;
+            c.dent = (0.45f + 1.1f * alea(id, 21)) * 15.f * std::pow(1 - f, 1.25f) * pas(0.f, 0.09f, f) - 2.5f;
             c.g = dmin(c.g, std::max(0.f, dessus), 5);
             const float sous = std::max(0.f, -dessus), ar = f * PM, av = (1 - f) * PM;
             c.sous = sous;
             c.gm = std::max(0.f, dmin(dmin(ar, av, 7), sous, 5));
             c.a = std::max(0.f, dmin(dmin(av, sous, 7), 2.6f * ar, 5));                          // au bout arrière, la plaque retombe en trois mètres sur la suivante
-            if (alea(id, 34) < 0.055f) { c.casse = pas(0.6f, 3.2f, c.gm + 0.6f * bruit(p * (1 / 6.f), 53)); c.dent -= 9 * c.casse; }
+            if (alea(id, 34) < 0.055f) { c.casse = pas(0.6f, 3.2f, c.gm + 0.6f * bruit(p * (1 / 6.f), 53)); c.dent -= 15 * c.casse; }
             if (c.mg > 0.5f) c.scute = k * 100 + 6 + int(id % 64u) + (l.cote > 0 ? 50 : 0);
         }
         c.g = std::max(0.f, c.g);
@@ -222,16 +223,16 @@ class Dos {
         // Une plaque : dôme en marches. Les anneaux de croissance suivent son bord et gondolent ; sur une marginale ils sont en équerre, serrés vers son coin libre.
         const auto plaque = [&](bool mg) {
             const float c = mg ? q.a + (1.5f * n1 + 0.9f * n2) * pas(0, 9, q.gm) : dmin(q.g, w + 3, 14) + ((grande ? 5.0f : 3.4f) * n1 + 1.3f * n2) * pas(0, 9, q.g);
-            const float ampleur = mg ? 6.2f : grande ? 14.f : 9.5f, portee = mg ? 14.f : grande ? 30.f : 19.f, m = mg ? 1.30f : grande ? 1.55f : 1.75f;
+            const float ampleur = mg ? 15.f : grande ? 14.f : 9.5f, portee = mg ? 22.f : grande ? 30.f : 19.f, m = mg ? 1.90f : grande ? 1.55f : 1.75f;
             const float creuse = std::exp(-std::max(0.f, c) / portee), dome = ampleur * (1 - creuse) * (0.4f + 0.6f * av), z = (dome + 0.34f * n3) / m, kz = std::floor(z), fz = z - kz;
             const float raide = borne(0.62f * ampleur / portee * creuse / m, 0.035f, 0.11f);     // contremarche d'un mètre de large, quelle que soit la pente
-            float h = melange(dome, m * (kz + 0.14f * fz + 0.86f * pas(0.52f - raide, 0.52f + raide, fz)), 0.35f + 0.65f * usure);
+            float h = melange(dome, m * (kz + 0.14f * fz + 0.86f * pas(0.52f - raide, 0.52f + raide, fz)), (0.35f + 0.65f * usure) * (mg ? 0.55f : 1.f));
             // Lignes de pousse : longues, jamais à intervalle égal, effacées par endroits.
             const float ph = (c + 0.7f * n2 + 0.25f * n4) * 2.1f + 1.1f * std::sin(c * 0.61f + float(q.scute)), net = usure * (0.65f + 0.45f * n1);
             h += 0.17f * std::sin(ph) * net;
             if (niveau >= 2) h += 0.10f * std::sin(ph * 2.7f + 1.5f * n2) * net;
             if (!mg) h += 10.0f * std::pow(v, 2.1f) * (k == 2 ? 1 - 0.85f * pas(52, 100, l.y) : 1.f);   // la lèvre monte vers l'arrière ; celle de la collerette s'incline vers les coins de la ville
-            else h += (6.0f * std::pow(v, 2.1f) + 6.2f * std::pow(1 - q.f, 1.6f) * pas(0.f, 0.07f, q.f)) * (0.30f + 0.70f * pas(0, 18, q.sous)) + 2.2f * v * v - 1.2f;   // et chaque marginale sur la suivante
+            else h += (6.0f * std::pow(v, 2.1f) + 5.f * std::pow(1 - q.f, 1.5f) * pas(0.f, 0.07f, q.f)) * (0.30f + 0.70f * pas(0, 26, q.sous)) + 2.2f * v * v - 1.2f;   // et chaque marginale sur la suivante
             const float poids = mg ? q.mg : 1 - q.mg;
             mrc = std::max(mrc, poids * (1 - pas(raide * 0.9f, raide * 1.7f + 0.02f, std::fabs(fz - 0.52f))) * (0.25f + 0.75f * usure));
             bout += poids * borne(dome / ampleur);
@@ -262,7 +263,7 @@ class Dos {
         const float casse = q.casse * q.mg;
         if (casse > 0) h -= casse * (5.2f + 1.4f * bruit(p * (1 / 7.f), 56) + 0.8f * bruit(p * (1 / 2.8f), 57));
         // Balanes : par paquets, au bas des flancs que la brume mouille.
-        const float mouille = pas(0.24f, 0.42f, bruit({p.x / 46, p.z / 40, l.cote * 4.f + 0.5f}, 58)) * pas(46, 26, l.e) * pas(3, 9, l.e);
+        const float mouille = pas(0.24f, 0.42f, bruit({p.x / 46, p.z / 40, l.cote * 4.f + 0.5f}, 58)) * pas(60, 30, l.e) * pas(3, 9, l.e);
         if (mouille > 0.02f) {
             const Cellule b = cellules(p * (1 / 4.4f), 0.75f, 59);
             const float cone = pas(0.50f, 0.24f, b.f1), trou = pas(0.17f, 0.08f, b.f1);
@@ -322,10 +323,10 @@ class Dos {
     }
     // La jupe s'évase comme un pavillon : treize mètres sur un flanc debout, le tiers sur l'épaule presque plate, où elle ferait un mur.
     static float pavillon(const Lieu& l, float x) {
-        const float u = std::max(0.f, 32 - l.e) / 32;
+        const float u = std::max(0.f, 52 - l.e) / 52;
         if (u <= 0) return 0;
         const float flanc = pas(-14, 14, std::min(avant(l.y) - x, x - arriere(l.y)) - l.ec);
-        return 13.0f * u * u * melange(0.40f, 0.30f + 0.70f * pas(0.45f, 0.90f, std::fabs(l.n.y)), flanc);
+        return 15.0f * u * u * melange(1.25f, 0.30f + 0.70f * pas(0.45f, 0.90f, std::fabs(l.n.y)), flanc);
     }
     // Des feuillets inégaux, chacun plus ou moins rongé. `x` compte les feuillets ; rend la saillie, 0 à 1.
     static float tranche(float x, uint32_t g, float& joint) {
@@ -333,7 +334,7 @@ class Dos {
         joint = 1 - pas(0.f, 0.13f, bord);
         return (0.30f + 0.70f * alea(uint32_t(int(n) + 512), 90 + g)) * pas(0.f, 0.20f, bord) * (1 - 0.30f * f);
     }
-    static float ourlet(float e) { return 3.0f * cloche((e - 1) / 7.f) - 2.4f * cloche((e - 31) / 6.f); }
+    static float ourlet(float e) { return 5.0f * cloche((e - 3) / 11.f) - 4.2f * cloche((e - 51) / 8.f); }
 
     // ---- une lame dorsale : bord d'attaque épais et côtelé, bord de fuite mince et ébréché
     static float lame(const Lame& a, V3 q, int niveau, Trait* t) {
@@ -441,7 +442,7 @@ class Dos {
     }
 
     float operator()(V3 p, int niveau = 1, Trait* t = nullptr) const {
-        static const Boite b{{-545, -215, 325}, {530, 215, 520}};
+        static const Boite b{{-550, -262, 258}, {535, 262, 520}};
         const float loin = dehors(b, p);
         if (loin > 24) return loin;
         Lieu l = lire(p);
@@ -466,8 +467,8 @@ class Dos {
             const float q = bande(i, l, p, haut, niveau, t ? &essai : nullptr);
             if (q < d) { d = q; if (t) *t = essai; }
         }
-        // La coque : au-dedans, c'est le corps. Épaisse de douze mètres au bord, elle s'enfonce ensuite dans la chair.
-        const float coque = pavillon(l, p.x) * 0.80f - (9.5f + std::min(52.f, 1.05f * std::max(0.f, l.e - 8))) - l.d;
+        // La coque : au-dedans, c'est le corps. Une trentaine de mètres d'épaisseur au bord avec ses plaques, puis elle s'enfonce dans la chair.
+        const float coque = pavillon(l, p.x) * 0.62f - (14.f + std::min(52.f, 0.80f * std::max(0.f, l.e - 12))) - l.d;
         d = dmax(d, coque * 0.62f, 3.f);
         // Faîtières et lames.
         if (std::fabs(p.x) > 205 && l.y < 60) {
@@ -592,16 +593,16 @@ class Corps {
         pattes[2] = {{-432.7f, 138, 292}, {-360.8f, 154, 159}, {-432.7f, 170, 26}, 1, 2};
         cou = Fil({{430, 0, 334}, {470, 0, 332}, {506, 0, 330}, {542, 0, 334}, {576, 0, 344}, {608, 0, 356}, {640, 0, 367}, {668, 0, 376}, {700, 0, 379}}, 270);
         queue = Fil({{-430, 0, 334}, {-470, 0, 338}, {-512, 0, 336}, {-552, 0, 328}, {-590, 0, 316}, {-626, 0, 301}, {-660, 0, 284}, {-692, 0, 266}, {-726, 0, 248}, {-760, 0, 234}}, 360);
-        demi = Courbe({{-500, 96}, {-470, 120}, {-432, 138}, {-380, 150}, {-200, 157}, {0, 157}, {200, 157}, {380, 150}, {432, 138}, {470, 121}, {500, 99}});
-        dessous = Courbe({{-500, 278}, {-460, 264}, {-400, 253}, {-200, 249}, {0, 250}, {200, 248}, {400, 252}, {460, 261}, {500, 274}});
-        plastron = Courbe({{-500, 40}, {-460, 58}, {-400, 66}, {-330, 92}, {-210, 104}, {-90, 90}, {0, 76}, {90, 90}, {210, 104}, {330, 92}, {400, 68}, {460, 62}, {500, 44}});
-        cou_l = Courbe({{0, 94}, {40, 87}, {76, 81}, {112, 74}, {148, 68}, {182, 62.5f}, {216, 58}, {246, 54}, {280, 46}});
-        cou_h = Courbe({{0, 36}, {40, 41}, {76, 47}, {112, 51}, {148, 53}, {182, 51}, {216, 48}, {246, 45}, {280, 38}});
-        cou_b = Courbe({{0, 72}, {40, 76}, {76, 78}, {112, 76}, {148, 70}, {182, 63}, {216, 56}, {246, 50}, {280, 42}});
+        demi = Courbe({{-500, 100}, {-470, 126}, {-432, 146}, {-380, 160}, {-200, 168}, {0, 168}, {200, 168}, {380, 160}, {432, 147}, {470, 130}, {500, 110}});
+        dessous = Courbe({{-500, 266}, {-460, 241}, {-400, 214}, {-300, 193}, {-200, 182}, {-60, 177}, {80, 176}, {200, 179}, {300, 188}, {400, 207}, {460, 230}, {500, 250}});
+        plastron = Courbe({{-500, 40}, {-460, 54}, {-400, 60}, {-330, 84}, {-210, 98}, {-90, 84}, {0, 68}, {90, 84}, {210, 98}, {330, 84}, {400, 62}, {460, 58}, {500, 44}});
+        cou_l = Courbe({{0, 120}, {40, 113}, {76, 104}, {112, 93}, {148, 81}, {182, 70.5f}, {216, 61}, {246, 54.5f}, {280, 46}});
+        cou_h = Courbe({{0, 38}, {40, 43}, {76, 49}, {112, 55}, {148, 57}, {182, 54}, {216, 49.5f}, {246, 45}, {280, 38}});
+        cou_b = Courbe({{0, 104}, {40, 110}, {76, 109}, {112, 102}, {148, 90}, {182, 76}, {216, 62.5f}, {246, 51.5f}, {280, 42}});
         queue_l = Courbe({{0, 98}, {40, 82}, {82, 69}, {124, 59}, {164, 50}, {203, 41}, {241, 33}, {278, 25}, {316, 18}, {354, 12}});
         queue_h = Courbe({{0, 32}, {40, 35}, {82, 37}, {124, 36}, {164, 33}, {203, 28}, {241, 23}, {278, 18}, {316, 13}, {354, 10}});
         queue_b = Courbe({{0, 70}, {40, 62}, {82, 52}, {124, 45}, {164, 38}, {203, 32}, {241, 26}, {278, 20}, {316, 15}, {354, 11}});
-        pied = Courbe({{-12, 40.6f}, {-10, 41}, {-6, 42.6f}, {2, 43}, {12, 41}, {24, 37}, {38, 34}, {54, 32.5f}, {80, 32}});
+        pied = Courbe({{-12, 54}, {-10, 55.5f}, {-6, 59}, {2, 62.5f}, {12, 63.5f}, {24, 61}, {38, 57.5f}, {54, 56}, {80, 56}});
     }
 
     static float section(float y, float z, float l, float h) { const float a = y / l, b = z / h, k0 = std::sqrt(a * a + b * b), k1 = std::sqrt(a * a / (l * l) + b * b / (h * h)); return k1 > 1e-9f ? k0 * (k0 - 1) / k1 : -std::min(l, h); }
@@ -610,7 +611,7 @@ class Corps {
     float tronc(V3 p, int niveau, Trait* t) const {
         const float l = demi(p.x), zb = dessous(p.x), cz = 322, y = std::fabs(p.y);
         const float a = y / l, b = p.z < cz ? (cz - p.z) / (cz - zb) : (p.z - cz) / 42;
-        const float n = 3.0f, r = std::pow(std::pow(a + 1e-6f, n) + std::pow(b + 1e-6f, n), 1 / n);
+        const float n = p.z < cz ? 2.35f : 3.0f, r = std::pow(std::pow(a + 1e-6f, n) + std::pow(b + 1e-6f, n), 1 / n);   // le ventre est rond, le dos se colle à la carapace
         const float ga = std::pow(a / r, n - 1) / l, gb = std::pow(b / r, n - 1) / (p.z < cz ? cz - zb : 42.f);
         float d = (r - 1) / std::sqrt(ga * ga + gb * gb);
         d = dmax(d, std::fabs(p.x) - 497, 60);
@@ -618,14 +619,14 @@ class Corps {
         const float patte = std::max({cloche((p.x - 424) / 74), cloche((p.x - 8) / 78), cloche((p.x + 424) / 74)});
         // Côtes : des bourrelets larges, couchés vers l'arrière, effacés près des pattes.
         const float x = (p.x + 0.42f * (330 - p.z) + 6 * bruit({p.x / 70, p.z / 60, y > 0 ? p.y / 90 : 0.f}, 120)) / 27.f;
-        const float flanc = pas(262, 288, p.z) * (1 - 0.35f * pas(320, 350, p.z)) * (1 - patte);
+        const float flanc = pas(0.86f, 0.50f, p.z < cz ? b : 0.f) * (1 - 0.35f * pas(320, 350, p.z)) * (1 - patte);
         d -= 3.4f * flanc * (0.5f + 0.5f * std::cos(2 * PI * x)) - 1.2f * flanc;
         // Un long pli de flanc, de l'aisselle à l'aine.
-        const float zp = 292 + 9 * std::sin(p.x * 0.0148f + 1.2f) + 5 * bruit({p.x / 60, 1.5f, p.y > 0 ? 3.f : 8.f}, 121);
+        const float zp = 262 + 9 * std::sin(p.x * 0.0148f + 1.2f) + 5 * bruit({p.x / 60, 1.5f, p.y > 0 ? 3.f : 8.f}, 121);
         d += 3.6f * cloche((p.z - zp) / 4.2f) * (1 - patte) * pas(0.6f, 0.9f, a);
         d -= 3.0f * cloche((p.z - zp + 11) / 9) * (1 - patte) * pas(0.6f, 0.9f, a);
         // Plastron.
-        const float yp = plastron(p.x) + 5 * bruit({p.x / 38, 2.2f, p.y > 0 ? 1.f : 6.f}, 122), dessous_ = pas(300, 268, p.z);
+        const float yp = plastron(p.x) + 5 * bruit({p.x / 38, 2.2f, p.y > 0 ? 1.f : 6.f}, 122), dessous_ = p.z < cz ? pas(0.46f, 0.76f, b) : 0.f;
         const float xb = p.x / 98 + 0.12f * std::sin(p.x * 0.013f) + 0.05f * bruit({p.x / 50, p.y / 50, 0}, 123) + 0.18f * y / 100;
         const float fx = (xb - std::floor(xb)) * 98, gx = std::min(fx, 98 - fx), gc = y + 2.5f * bruit({p.x / 30, 0.5f, 0.5f}, 124);
         const float g = dmin(dmin(gx, gc, 8), yp - y, 10);
@@ -633,7 +634,7 @@ class Corps {
         const float dans = pas(-3, 4, yp - y) * dessous_;
         const float an = std::max(0.f, g) / 7.5f + 0.55f * bruit(p * (1 / 30.f), 126) + 0.12f * bruit(p * (1 / 8.f), 127), ka = std::floor(an), fa = an - ka;      // anneaux de pousse, usés par le vent
         d -= (plaque + 0.75f * (pas(0.30f, 0.70f, fa) - fa) * pas(1.5f, 5, g)) * dans;
-        if (t) { t->creux = std::max(t->creux, cloche(g / 4) * dans); t->ventre = std::max(dans, 0.6f * pas(320, 262, p.z)); t->teinte = dans * (alea(uint32_t(int(std::floor(xb)) + 50), p.y > 0 ? 3u : 4u) - 0.5f); t->palier = dans; t->marche = 0.8f * dans * (1 - pas(0.f, 0.22f, std::fabs(fa - 0.5f))) * pas(1.5f, 5, g); t->anneau = dans * (2 * alea(uint32_t(int(std::floor(an + 0.5f)) + 32 * int(std::floor(xb) + 50)), p.y > 0 ? 5u : 6u) - 1); }
+        if (t) { t->creux = std::max(t->creux, cloche(g / 4) * dans); t->ventre = std::max(dans, 0.6f * pas(312, 220, p.z)); t->teinte = dans * (alea(uint32_t(int(std::floor(xb)) + 50), p.y > 0 ? 3u : 4u) - 0.5f); t->palier = dans; t->marche = 0.8f * dans * (1 - pas(0.f, 0.22f, std::fabs(fa - 0.5f))) * pas(1.5f, 5, g); t->anneau = dans * (2 * alea(uint32_t(int(std::floor(an + 0.5f)) + 32 * int(std::floor(xb) + 50)), p.y > 0 ? 5u : 6u) - 1); }
         d -= cuir(p, unite(V3{0.25f, 0.0f, 0.97f}), 11, niveau, (1 - 0.75f * dans) * 0.8f);
         return d;
     }
@@ -646,22 +647,24 @@ class Corps {
         const V3 k = genou(j);
         const float hy = j.h.y;
         float u = 0;
+        // Un pilier : la chair cache presque tout le pli du genou, comme chez un éléphant. L'os passe par k, la masse reste quarante mètres en arrière.
+        const V3 g{k.x * 0.52f, k.y, k.z};
         if (j.sens > 0) {
-            cuisse = fuseau(q, {{6, hy - 8, 290}, k, 56, 38}, &u);
-            cuisse = dmin(cuisse, fuseau(q, {{42, hy - 2, 268}, {k.x + 6, k.y, k.z + 34}, 36, 25}), 9);     // quadriceps
-            cuisse = dmin(cuisse, fuseau(q, {{-36, hy - 6, 276}, {42, k.y - 2, k.z + 10}, 40, 22}), 10);    // ischio-jambiers
-            cuisse = dmin(cuisse, ellipsoide(q - V3{0, 120, 304}, {88, 46, 62}), 22);
-            tibia = fuseau(q, {k, {3, 169, 40}, 37, 32});
-            tibia = dmin(tibia, fuseau(q, {{38, k.y + 1, 134}, {2, 168, 66}, 30, 22}), 11);                 // mollet
-            tibia = dmin(tibia, fuseau(q, {{k.x + 5, k.y, 140}, {16, 169, 54}, 27, 22}), 10);               // crête du tibia
+            cuisse = fuseau(q, {{4, hy - 4, 284}, g, 72, 61}, &u);
+            cuisse = dmin(cuisse, fuseau(q, {{46, hy, 262}, {g.x + 20, g.y, g.z + 30}, 46, 38}), 13);       // quadriceps
+            cuisse = dmin(cuisse, fuseau(q, {{-38, hy - 4, 268}, {-6, g.y - 2, g.z + 6}, 48, 42}), 14);      // ischio-jambiers
+            cuisse = dmin(cuisse, ellipsoide(q - V3{0, 124, 300}, {112, 56, 70}), 26);
+            tibia = fuseau(q, {g, {3, 169, 44}, 61, 56});
+            tibia = dmin(tibia, fuseau(q, {{-4, g.y + 1, 136}, {-10, 168, 66}, 46, 43}), 14);               // mollet
+            tibia = dmin(tibia, fuseau(q, {{g.x + 24, g.y, 138}, {18, 169, 58}, 36, 36}), 13);               // crête du tibia
         } else {
-            cuisse = fuseau(q, {{0, hy - 8, 292}, k, 55, 37}, &u);
-            cuisse = dmin(cuisse, fuseau(q, {{44, hy - 2, 280}, {k.x + 13, k.y, k.z + 12}, 38, 26}), 9);    // triceps, jusqu'au coude
-            cuisse = dmin(cuisse, fuseau(q, {{-32, hy - 4, 268}, {40, k.y, k.z + 2}, 36, 22}), 10);         // biceps
-            cuisse = dmin(cuisse, ellipsoide(q - V3{-4, 120, 306}, {84, 46, 64}), 22);
-            tibia = fuseau(q, {k, {2, 169, 40}, 37, 32});
-            tibia = dmin(tibia, fuseau(q, {{46, k.y + 1, 140}, {-7, 169, 62}, 31, 23}), 11);                // avant-bras
-            tibia = dmin(tibia, fuseau(q, {{k.x + 6, k.y, 132}, {14, 168, 66}, 24, 20}), 10);
+            cuisse = fuseau(q, {{0, hy - 4, 286}, g, 71, 60}, &u);
+            cuisse = dmin(cuisse, fuseau(q, {{46, hy, 272}, {g.x + 24, g.y, g.z + 12}, 48, 38}), 13);       // triceps, jusqu'au coude
+            cuisse = dmin(cuisse, fuseau(q, {{-36, hy - 2, 264}, {-4, g.y, g.z + 2}, 46, 42}), 14);          // biceps
+            cuisse = dmin(cuisse, ellipsoide(q - V3{-4, 124, 302}, {108, 56, 72}), 26);
+            tibia = fuseau(q, {g, {2, 169, 44}, 60, 56});
+            tibia = dmin(tibia, fuseau(q, {{g.x + 16, g.y + 1, 140}, {2, 169, 62}, 42, 40}), 14);            // avant-bras
+            tibia = dmin(tibia, fuseau(q, {{-6, g.y, 130}, {-6, 168, 66}, 46, 43}), 13);
         }
     }
     float patte(const Patte& j, V3 p, int niveau, Trait* t) const {
@@ -671,17 +674,17 @@ class Corps {
         masses(j, q, cuisse, tibia);
         float d = union_plis(cuisse, tibia, 11, 8.5f, 4.2f, 24, p, 130);
         const float r = std::sqrt(q.x * q.x + carre(q.y - 170));
-        if (p.z < 96) {
+        if (p.z < 110) {
             // Le pied : colonne d'éléphant, coussinet ourlé, bourrelet au-dessus des griffes.
-            float base = r - pied(p.z) - 1.6f * cloche((p.z - 17) / 5) * pas(-0.2f, 0.5f, av / 42);
-            base = dmax(base, p.z - 84, 24);
-            d = dmin(d, base, 13);
-            if (p.z < 44 && r < 60) for (int i = 0; i < 4; ++i) {                                      // la peau déborde sur la racine de chaque ongle
+            float base = r - pied(p.z) - 2.2f * cloche((p.z - 25) / 6) * pas(-0.2f, 0.5f, av / 60);
+            base = dmax(base, p.z - 92, 30);
+            d = dmin(d, base, 16);
+            if (p.z < 60 && r < 84) for (int i = 0; i < 4; ++i) {                                      // la peau déborde sur la racine de chaque ongle
                 const float cote = p.y >= 0 ? 1.f : -1.f, t0 = 1 - 0.10f * std::fabs(i - 1.5f);
                 const V3 g = tourne_z(V3{av, std::fabs(p.y) - 170, p.z}, -angle_griffe(i, j.rang, cote));
                 if (g.x < 10) continue;
-                const float arc = g.y / (12.5f * t0), haut = 18.0f * t0 - 8.5f * arc * arc;             // un croissant, qui descend de part et d'autre
-                if (std::fabs(arc) < 1.8f) d = dmin(d, std::sqrt(carre(g.x - 39.6f + 0.0125f * g.y * g.y) + carre(0.80f * (g.z - haut))) - 4.0f + 1.6f * std::max(0.f, std::fabs(arc) - 0.8f) + 0.5f * bruit(p * (1 / 5.f), 134), 2.2f);
+                const float arc = g.y / (17.5f * t0), haut = 25.5f * t0 - 12.f * arc * arc;             // un croissant, qui descend de part et d'autre
+                if (std::fabs(arc) < 1.8f) d = dmin(d, std::sqrt(carre(g.x - 58.4f + 0.0090f * g.y * g.y) + carre(0.80f * (g.z - haut))) - 5.4f + 1.6f * std::max(0.f, std::fabs(arc) - 0.8f) + 0.5f * bruit(p * (1 / 5.f), 134), 2.2f);
             }
         }
         if (d < 30 && d > -30) {
@@ -689,15 +692,17 @@ class Corps {
             const V3 axe{ax.x * j.sens, p.y >= 0 ? ax.y : -ax.y, ax.z};
             // Peau lâche en haut de la cuisse, anneaux à la cheville.
             d -= 2.6f * (bourrelet((p.z * 0.86f - q.x * 0.5f) / 21.f + 0.8f * bruit(p * (1 / 55.f), 131)) - 0.8f) * pas(190, 235, p.z) * (1 - pas(300, 330, p.z));
-            const float cheville = cloche((p.z - 50) / 19);
-            d -= 2.8f * (bourrelet((p.z + 5 * bruit(p * (1 / 30.f), 132)) / 9.5f) - 0.8f) * cheville * (0.55f + 0.45f * pas(-20, 25, av));
+            const float cheville = cloche((p.z - 62) / 24);
+            d -= 3.6f * (bourrelet((p.z + 6 * bruit(p * (1 / 34.f), 132)) / 12.5f) - 0.8f) * cheville * (0.55f + 0.45f * pas(-20, 25, av));
             // Écailles bosselées sur l'avant du tibia.
-            const float devant = pas(-6, 16, av - (k.x * j.sens) * borne((p.z - 26) / 133)) * pas(44, 66, p.z) * (1 - pas(128, 158, p.z));
+            const float face = pas(-34, 22, av - (0.52f * k.x * j.sens) * borne((p.z - 26) / 133) + 0.55f * (std::fabs(p.y) - hy - 20));           // le devant et le dehors ; derrière, la peau plisse
+            const float devant = face * pas(34, 58, p.z) * (1 - 0.55f * pas(150, 210, p.z)) * (1 - pas(262, 306, p.z));
             float lisse = 1;
             if (devant > 0.01f) {
-                const V3 e{(std::fabs(p.y) - 170) / 11.5f, p.z / 13.5f + 0.35f * std::fabs(std::fabs(p.y) - 168) / 13.5f, j.h.x * 0.13f + (p.y > 0 ? 3.f : 7.f)};
-                const Cellule c = cellules({e.x, e.y, e.z - std::floor(e.z) + 40.5f + float(j.rang * 3)}, 0.55f, 133);
-                const float b = borne((c.f2 - c.f1) * 1.9f), bosse = 4.6f * std::sqrt(b) * (0.7f + 0.6f * alea(c.id)) - 1.2f;
+                const V3 e = V3{av, std::fabs(p.y), p.z * 0.92f} * (1 / 17.f) + V3{j.h.x * 0.13f + (p.y > 0 ? 3.f : 7.f), 0.5f, 0.5f};
+                const Cellule c = cellules(e, 0.80f, 133), c2 = cellules(e * 2.3f, 0.85f, 137);                     // de grands galets, et de petits dans les vides
+                const float b = borne((c.f2 - c.f1) * 1.7f), b2 = borne((c2.f2 - c2.f1) * 2.0f);
+                const float plat = 1 - (1 - b) * (1 - b) * (1 - b), bosse = 3.9f * plat * (0.6f + 0.75f * alea(c.id)) + 0.9f * b2 * (2 - b2) * (1 - 0.6f * b) - 1.9f;
                 d -= bosse * devant;
                 lisse = 1 - 0.8f * devant;
                 if (t) { t->creux = std::max(t->creux, devant * (1 - pas(0.f, 0.25f, b))); t->teinte = devant * (alea(c.id, 3) - 0.3f); t->bout = devant; }
@@ -716,13 +721,13 @@ class Corps {
         float d = section(f.cote, f.haut, cou_l(f.s), f.haut > 0 ? cou_h(f.s) : cou_b(f.s));
         if (d < 30 && d > -30) {
             // Fanon de vieux bœuf : une quille molle sous la gorge, et des plis en travers, serrés dessous.
-            d -= 9 * cloche(f.cote / 15) * pas(-20, -48, f.haut) * pas(60, 110, f.s) * (1 - 0.6f * pas(205, 250, f.s));
-            const float x = (f.s + 7 * bruit(p * (1 / 34.f), 140) + 10 * cloche(f.cote / 30) * bas) / 12.5f;
-            d -= 5.2f * (bourrelet(x) - 0.72f) * melange(0.28f, 1.f, bas);
+            d -= 12 * cloche(f.cote / 20) * pas(-26, -62, f.haut) * pas(60, 110, f.s) * (1 - 0.6f * pas(205, 250, f.s));
+            const float x = (f.s + 7 * bruit(p * (1 / 34.f), 140) + 10 * cloche(f.cote / 30) * bas) / 14.5f;
+            d -= 6.2f * (bourrelet(x) - 0.72f) * melange(0.28f, 1.f, bas);
             d -= 1.7f * (bourrelet(x * 2.03f + 0.4f + 0.3f * bruit(p * (1 / 12.f), 141)) - 0.72f) * bas;
             d -= cuir(p, f.axe, 7.5f, niveau, 0.8f);
         }
-        if (t) { t->ventre = 0.75f * bas; t->creux = std::max(t->creux, 0.6f * bas * (1 - pas(0.f, 0.5f, bourrelet((f.s + 7 * bruit(p * (1 / 34.f), 140) + 10 * cloche(f.cote / 30) * bas) / 12.5f)))); }
+        if (t) { t->ventre = 0.75f * bas; t->creux = std::max(t->creux, 0.6f * bas * (1 - pas(0.f, 0.5f, bourrelet((f.s + 7 * bruit(p * (1 / 34.f), 140) + 10 * cloche(f.cote / 30) * bas) / 14.5f)))); }
         return std::max(d, std::fabs(f.hors) - 8);
     }
 
@@ -813,7 +818,7 @@ class Corps {
     }
 
     float operator()(V3 p, int niveau = 1, Trait* t = nullptr) const {
-        static const Boite b{{-785, -225, -14}, {830, 225, 440}};
+        static const Boite b{{-785, -250, -14}, {830, 250, 440}};
         const float loin = dehors(b, p);
         if (loin > 24) return loin;
         Trait e;
@@ -831,7 +836,7 @@ class Corps {
         if (p.x < -400) joindre(peau_queue(p, niveau, pe), 24, 13, 4.0f, 34, 162, 4);
         for (const Patte& j : pattes) {
             const float dx = std::fabs(p.x - j.h.x);
-            if (dx > 150) { d = std::min(d, dx - 112); continue; }
+            if (dx > 180) { d = std::min(d, dx - 142); continue; }
             joindre(patte(j, p, niveau, pe), 15, 11, 5.0f, 30, 163, 10 + 2 * j.rang + (p.y < 0));
         }
         return d;
@@ -852,11 +857,11 @@ class Plaques {
     static constexpr float SQ[9] = {40, 82, 122.9f, 162.7f, 201.7f, 239.7f, 276.4f, 314.9f, 351.7f};
 
     explicit Plaques(const Corps& c) : corps(c) {
-        // Deux cornes inégales : les aiguilles d'une horloge qui ne marque jamais la même heure.
-        corne[0] = Fil({Tete::monde({-6, 27, 34}), {646, 38, 437}, {612, 50, 464}, {572, 61, 491}, {534, 68, 519}, {506, 72, 548}}, 240, {0, 1, 0});
-        corne[1] = Fil({Tete::monde({-6, -27, 34}), {650, -37, 441}, {632, -47, 470}, {617, -54, 500}, {608, -57, 528}}, 160, {0, -1, 0});
+        // Deux cornes inégales, couchées sur le cou : les aiguilles d'une horloge qui ne marque jamais la même heure.
+        corne[0] = Fil({Tete::monde({-2, 27, 32}), {644, 43, 428}, {606, 62, 442}, {562, 81, 449}, {516, 97, 450}, {474, 107, 449}, {440, 111, 455}}, 260, {0, 1, 0});
+        corne[1] = Fil({Tete::monde({-2, -27, 32}), {646, -42, 429}, {612, -59, 445}, {576, -74, 456}, {544, -83, 466}}, 170, {0, -1, 0});
         heures = {{-539, 38, 42, 28, 0.06f, 5.4f, 11, false}, {-603, 25, 30, 18, -0.07f, 4.2f, 12, false}};
-        Boite tete{{470, -90, 300}, {835, 95, 575}};
+        Boite tete{{415, -125, 300}, {835, 150, 520}};
         groupes.push_back({"tete", TETE, 0, 0, tete});
         groupes.push_back({"machoire", MACHOIRE, 0, 0, {{735, -45, 295}, {825, 45, 345}}});
         for (int k = 1; k < 6; ++k) {
@@ -877,9 +882,9 @@ class Plaques {
             const std::string nom = std::string(RANG[r]) + (s > 0 ? "_g" : "_d");
             const V3 k{j.k.x, s * j.k.y, j.k.z};
             Boite b1, b2, b3;
-            etendre(b1, k + V3{j.sens * 22, 0, -22}, 62); etendre(b2, k + V3{j.sens * 6, 0, 58}, 46); etendre(b3, {j.h.x + 30, s * 170.f, 4}, 34);
-            etendre(b3, {j.h.x + 12, s * 170.f, 4}, 46);
-            b3.a.z = -10; b3.b.z = 42;
+            etendre(b1, k + V3{j.sens * 4, 0, -20}, 86); etendre(b2, k + V3{-j.sens * 8, 0, 62}, 76); etendre(b3, {j.h.x + 42, s * 170.f, 4}, 48);
+            etendre(b3, {j.h.x + 18, s * 170.f, 4}, 64);
+            b3.a.z = -10; b3.b.z = 56;
             groupes.push_back({"tibia_" + nom, GENOU, r, s, b1});
             groupes.push_back({"cuisse_" + nom, CUISSE, r, s, b2});
             groupes.push_back({"griffes_" + nom, GRIFFES, r, s, b3});
@@ -996,15 +1001,15 @@ class Plaques {
     // ---- corne : anneaux serrés au pied, torsade très lente, pointe lisse
     float une_corne(int i, V3 p, Trait* t) const {
         const Fil& f = corne[i];
-        if (dehors(f.boite, p) > 26) return dehors(f.boite, p) - 20;
+        if (dehors(f.boite, p) > 38) return dehors(f.boite, p) - 32;
         const Fil::Lieu l = f.lieu(p);
-        const float u = l.s / f.longueur, r0 = i == 0 ? 17.0f : 13.0f;
+        const float u = l.s / f.longueur, r0 = i == 0 ? 25.0f : 20.0f;
         const float ang = std::atan2(l.haut, l.cote) + 1.5f * u, dist = std::sqrt(l.cote * l.cote + carre(l.haut * 1.10f));
         float r = r0 * std::pow(std::max(0.f, 1 - u), 0.74f) * (1 - 0.10f * u) + 0.8f;
-        r += 3.6f * std::exp(-std::max(0.f, l.s - 8) / 6);                                        // la meule, au ras du crâne
-        const float x = l.s / melange(6.2f, 9.5f, u) + 0.22f * bruit({l.cote / 14, l.haut / 14, l.s / 30}, 190);
+        r += 4.6f * std::exp(-std::max(0.f, l.s - 8) / 8);                                        // la meule, au ras du crâne
+        const float x = l.s / melange(8.4f, 13.0f, u) + 0.22f * bruit({l.cote / 14, l.haut / 14, l.s / 30}, 190);
         const float anneau = bourrelet(x);
-        r += (1.35f * (anneau - 0.65f)) * (1 - pas(0.45f, 0.8f, u)) * (i == 0 ? 1.f : 0.85f);
+        r += (2.1f * (anneau - 0.65f)) * (1 - pas(0.45f, 0.8f, u)) * (i == 0 ? 1.f : 0.85f);
         r += 0.55f * std::cos(5 * ang) * (1 - pas(0.7f, 1.f, u)) + 0.30f * bruit({std::cos(ang) * 4.f, std::sin(ang) * 4.f, l.s / 40}, 191);
         const float d = std::sqrt(carre(std::max(0.f, std::fabs(l.hors))) + carre(std::max(0.f, dist - r))) + std::min(0.f, dist - r);
         if (t) { *t = Trait{}; t->matiere = CORNE; t->bout = borne(0.05f + 0.95f * std::pow(u, 0.8f)); t->marche = (1 - anneau) * (1 - pas(0.45f, 0.85f, u)); t->piece = 4300 + i; }
@@ -1124,13 +1129,13 @@ class Plaques {
                 Corps::masses(j, q, c, b);
                 const float base = dmin(c, b, 11), y = q.y - k.y;
                 // L'arc se mesure autour de l'axe du membre, qui plie au genou.
-                const float dz = p.z - k.z, cx = k.x - 2 - (dz > 0 ? 0.46f : 0.54f) * std::fabs(dz), arc = std::atan2(y, q.x - cx) * 38;
+                const float dz = p.z - k.z, cx = 0.52f * k.x - 2 - (dz > 0 ? 0.24f : 0.28f) * std::fabs(dz), arc = std::atan2(y, q.x - cx) * 46;
                 const auto poser = [&](const Ecu& f, uint32_t gr) {
                     if (q.x < cx - 4) { d = std::min(d, 12.f); return; }
                     prendre(ecu(f, p, base, dz + 1.2f * bruit(p * (1 / 24.f), gr + 7), arc + 1.6f * bruit(p * (1 / 24.f), gr + 8), 7000 + gr + uint32_t(g.rang * 3 + (g.cote > 0)) * 40, 1.7f, pe));
                 };
-                if (g.genre == GENOU) { poser({44, -40, 0, 37, 0, 3.6f, 5.0f, 8.0f}, 0); poser({-12, -76, 0, 27, 0, 2.4f, 4.5f, 5.5f}, 10); }
-                else poser({90, 22, 0, 30, 0, 2.6f, 6.5f, 6.5f}, 20);
+                if (g.genre == GENOU) { poser({50, -44, 0, 42, 0, 4.6f, 6.0f, 9.5f}, 0); poser({-14, -84, 0, 31, 0, 3.2f, 5.5f, 6.8f}, 10); }
+                else poser({98, 24, 0, 35, 0, 3.4f, 7.5f, 8.0f}, 20);
                 break;
             }
             case GRIFFES: {
@@ -1139,14 +1144,14 @@ class Plaques {
                 for (int i = 0; i < 4; ++i) {
                     const float a = Corps::angle_griffe(i, g.rang, float(g.cote)), t0 = 1 - 0.10f * std::fabs(i - 1.5f);
                     const V3 q = tourne_z(c, -a);                                                 // x : vers la pointe
-                    if (q.x < 10 || std::fabs(q.y) > 22) { d = std::min(d, 8.f); continue; }
+                    if (q.x < 24 || std::fabs(q.y) > 32) { d = std::min(d, 8.f); continue; }
                     float u;
-                    float s = fuseau({q.x, q.y * 0.78f, q.z}, {{27.5f, 0, 14.0f * t0}, {46.5f, 0, -3.6f}, 13.0f * t0, 5.4f}, &u);
+                    float s = fuseau({q.x, q.y * 0.78f, q.z}, {{43.f, 0, 19.0f * t0}, {68.f, 0, -2.6f}, 18.0f * t0, 7.2f}, &u);
                     s = dmax(s, -10.0f + 0.4f - q.z, 1.5f);
-                    const float libre = pas(19, 8, q.z);                                          // lisse à la racine, là où il sort de la peau
+                    const float libre = pas(27, 11, q.z);                                          // lisse à la racine, là où il sort de la peau
                     s -= libre * (0.42f * bruit({q.y / 1.5f, (q.x + q.z) / 26, float(i + 4 * g.rang)}, 231) + 0.18f * bruit({q.y / 0.55f, (q.x + q.z) / 15, float(i)}, 232));      // fibres de la corne
                     s -= 0.42f * (bourrelet((q.x * 0.75f - q.z * 0.62f) / 3.1f + 0.35f * bruit(p * (1 / 7.f), 230)) - 0.6f) * (1 - 0.7f * u) - 1.1f * std::max(0.f, bruit(p * (1 / 4.5f), 233) - 0.25f) * pas(0.45f, 0.95f, u);   // anneaux de pousse, éclats au bout
-                    s = std::max(s, 12 - q.x);
+                    s = std::max(s, 26 - q.x);
                     if (t) { e = Trait{}; e.matiere = CORNE; e.bout = borne(0.25f + 0.85f * u); e.piece = 8000 + g.rang * 8 + i; }
                     prendre(s);
                 }

@@ -158,8 +158,8 @@ def decoupe_plaques(m: jeu.Maille):
     return lab, ang
 
 
-CORNES = (((671, 27, 410), (646, 38, 437), (612, 50, 464), (572, 61, 491), (534, 68, 519), (506, 72, 548)),
-          ((671, -27, 410), (650, -37, 441), (632, -47, 470), (617, -54, 500), (608, -57, 528)))
+CORNES = (((674, 27, 407), (644, 43, 428), (606, 62, 442), (562, 81, 449), (516, 97, 450), (474, 107, 449), (440, 111, 455)),
+          ((674, -27, 407), (646, -42, 429), (612, -59, 445), (576, -74, 456), (544, -83, 466)))
 
 
 def densite_plaques(lab):
@@ -218,7 +218,7 @@ def os_durs(m: jeu.Maille):
         milieu = ~haut & (cheville <= 0)
         W[s[milieu], num[ti.nom]] = 1
         pied = ~haut & ~milieu
-        doigts = pied & (X[:, 0] - c[0] > 25) & (X[:, 2] < 13)
+        doigts = pied & (X[:, 0] - c[0] > 38) & (X[:, 2] < 18)
         W[s[pied & ~doigts], num[pi.nom]] = 1
         W[s[doigts], num[f"griffes_{nom}"]] = 1
         sigma[s] = np.interp(X[:, 2], (-10, 10, 26, 60, 120, 160, 210, 290), (4, 6, 9, 13, 16, 18, 18, 24))
@@ -351,7 +351,7 @@ def marges(nom, P, piece):
         return np.full(len(P), 9.0)
     if nom == "plaques":
         return np.where((piece >= 5000) & (piece < 6000), 10.0, 5.0)
-    hanche = np.minimum(np.minimum(np.abs(x - 432), np.abs(x)), np.abs(x + 432)) < 105
+    hanche = np.minimum(np.minimum(np.abs(x - 432), np.abs(x)), np.abs(x + 432)) < 135
     return np.where((hanche & (y > 80)) | (np.abs(x) > 440), 26.0, 8.0)
 
 
