@@ -213,6 +213,15 @@
    "traitement": "extrait 75,6-84,2 s, coupe-bas 28 Hz, coupe-haut 1 kHz, fondus, vitesse 0.794 (−4 demi-tons)",
    "lue_le": "2026-12-30"
   },
+  "sons/ambiances/foule_marche_01.wav": {
+   "titre": "Dalyan Belediyesi, 48600 Dalyan/Ortaca/Muğla Province, Turkey - Dalyan market chatter",
+   "auteur": "RorySmith",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_32850_37750",
+   "sha256_original": "ec00309490a5a51703f6edb9b31307f7fdc936aa57684a309950ab3b692c2e35",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 70 Hz, raccord fondu sur 6 s, rafales adoucies (40 % de l'écart), voix mélangées par syllabes pour rendre la langue incompréhensible"
+  },
   "sons/effets/arc_lache_01.wav": {
    "titre": "Longbow Release 1.wav",
    "auteur": "saturdaysoundguy",
@@ -499,6 +508,57 @@
    "lue_le": "2027-01-02",
    "traitement": "coupe-bas 90 Hz, fondus 1 et 45 ms"
   },
+  "sons/originaux/betes/cornes/aporee_33206_38180__LPfoghorn.mp3": {
+   "titre": "Lizard Point, Cornwall - Foghorn with rain",
+   "auteur": "chase_lynn",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_33206_38180",
+   "sha256_original": "5c36a21cb951a58fa73bad042ee8ba77b922bb59e58029501c741071836e254f",
+   "lue_le": "2027-01-02"
+  },
+  "sons/originaux/betes/cornes/aporee_38137_43620__17092603092.mp3": {
+   "titre": "Seahouses breakwater, NE68 7RW, UK - Foghorn ... Seahouses ...",
+   "auteur": "david m",
+   "licence": "CC-BY-3.0",
+   "page": "https://archive.org/details/aporee_38137_43620",
+   "sha256_original": "4e49dfd9430b0bc5dd850e3a9b0ad790faf995623793bc39030780f4eef71ddb",
+   "lue_le": "2027-01-02"
+  },
+  "sons/originaux/betes/cornes/bsd_806021.wav": {
+   "titre": "Foghorn up close",
+   "auteur": "richwise",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/806021/",
+   "sha256_original": "187e827352cb21b7fc1f9b25e3f85dbb8d2f181b597d01b1ad6c8437c8959d08",
+   "lue_le": "2027-01-02"
+  },
+  "sons/port/S_Astra_Bois_Corde_02.wav": {
+   "titre": "Jetty in Harbour, Sjøgata 41, 9008 Tromsø / Romsa, North Norway / Sápmi - Creaking Jetty",
+   "auteur": "anguscarlyle",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_64136_73985",
+   "sha256_original": "b9b28c5b67b81cb1e2bee189bdfb01560c50c3d5a32ccef4ca10f17de24f0b77",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 190 Hz, souffle réduit de 10 dB au plus, fondus 8 et 140 ms"
+  },
+  "sons/port/S_Astra_Bois_Corde_06.wav": {
+   "titre": "Jetty in Harbour, Sjøgata 41, 9008 Tromsø / Romsa, North Norway / Sápmi - Creaking Jetty",
+   "auteur": "anguscarlyle",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_64136_73985",
+   "sha256_original": "b9b28c5b67b81cb1e2bee189bdfb01560c50c3d5a32ccef4ca10f17de24f0b77",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 190 Hz, souffle réduit de 10 dB au plus, fondus 8 et 140 ms"
+  },
+  "sons/port/S_Astra_Greement.wav": {
+   "titre": "Molo Eugenio Guidotti, Viareggio, Versilia, Lucca, Toscana, 55049, Italia - Sartiame e drizze",
+   "auteur": "florian.dangelo11",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_67739_78414",
+   "sha256_original": "8c1748b38ca1971b4bc8c3751cb9c61ff6b7db484da2df5f1ce1f6df6a33fe9d",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 110 Hz, raccord fondu sur 4 s, voie gauche seule, claques isolées retenues de 35 % au-dessus de 14 dB"
+  },
   "sons/port/S_Astra_Pas_Bois_01.wav": {
    "titre": "wood_17c_boots_run.wav",
    "auteur": "sturmankin",
@@ -633,6 +693,15 @@
    "sha256_original": "0981a2ec19dc1ff185a2b012c0248e51afa5f2d61f614c9fd0993da34d6f1b04",
    "traitement": "3 vraies prises superposées, premier pied : wood_17c_boots_run.wav, sturmankin, CC0-1.0, 15.009 à 15.32 s, 0 dB, second pied : wood_17c_boots_run.wav, sturmankin, CC0-1.0, 18.215 à 18.538 s, -1.5 dB, poids du corps : Two thumps, Mafon2, CC0-1.0, 0.355 à 0.52 s, 0 dB",
    "lue_le": "2027-01-02"
+  },
+  "sons/port/S_Astra_Ressac_Quai.wav": {
+   "titre": "Gdynia, Pomeranian Voivodeship, Poland - Orlowo Pier night",
+   "auteur": "Milos Vojtěchovsky",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_73483_85886",
+   "sha256_original": "1b2cd20f88e7fe07a0cad834041c07f2dbb47fdc45e0dc1de8c21575a90a4647",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 60 Hz, raccord fondu sur 4 s, voie gauche seule"
   },
   "sons/scenes/baton_pierre_01.wav": {
    "titre": "Opava, Czech Republic - Walking Stick Piece for John Cage in Opava",

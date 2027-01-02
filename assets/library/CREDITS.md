@@ -35,6 +35,7 @@ Fichier produit par `tools/asset_library/aelyra_assets.py credits`. Ne pas le mo
 | meshoptimizer · gltfpack | Copyright (c) 2016-2026 Arseny Kapoulkine. Conserver la notice et le texte MIT en cas de redistribution du code. | [Licence MIT](https://opensource.org/license/mit) | [fiche](https://github.com/zeux/meshoptimizer) |
 | MuseScore General et Fluid (R3) GM SoundFont | S. Christian Collins, Frank Wen, Michael Cowgill et contributeurs · MuseScore General et Fluid (R3) GM SoundFont · MIT | [Licence MIT](https://opensource.org/license/mit) | [fiche](https://packages.ubuntu.com/source/noble/musescore-general-soundfont) |
 | Room acoustic measurement and decay analysis data of the St. Nicholas Chapel, Aachen Cathedral | Martin Zerwas et Selin Kayku · Room acoustic measurement and decay analysis data of the St. Nicholas Chapel, Aachen Cathedral · CC BY 4.0 | [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) | [fiche](https://doi.org/10.5281/zenodo.20428705) |
+| Seahouses breakwater, NE68 7RW, UK - Foghorn ... Seahouses ... | david m · Seahouses breakwater, NE68 7RW, UK - Foghorn ... Seahouses ... · CC BY 3.0 | [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/) | [fiche](https://archive.org/details/aporee_38137_43620) |
 | VocalSet : A Singing Voice Dataset | Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo · VocalSet : A Singing Voice Dataset · CC BY 4.0 | [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/) | [fiche](https://zenodo.org/records/1193957) |
 
 ## Conditions à respecter
@@ -42,6 +43,14 @@ Fichier produit par `tools/asset_library/aelyra_assets.py credits`. Ne pas le mo
 ### Licence Apache 2.0
 
 - Livrer la licence et le fichier NOTICE éventuel, signaler les modifications.
+
+### Creative Commons Attribution 3.0
+
+- Créditer l'auteur, le titre et l'adresse de l'œuvre, avec le lien vers la licence, dans chaque copie du jeu.
+- Dire que l'œuvre est transformée, et ne jamais laisser croire que l'auteur soutient le jeu.
+- N'ajouter ni condition ni mesure technique qui retire ces droits à qui reçoit la ressource : à examiner avant tout chiffrement des fichiers du jeu.
+- Un manquement met fin aux droits aussitôt : cette version n'a pas le délai de 30 jours de la 4.0.
+- Partage limité au projet par prudence : la liste LIBRES de l'outil ne comprend pas cette version.
 
 ### Creative Commons Attribution 4.0
 

@@ -1,6 +1,6 @@
 # Musique et ambiances
 
-État : **41 pièces écrites, dont deux écoutées et choisies par Micka** (« Le Serment » et le grand moment des Sentiers d'Ambre). Les 39 autres sont mesurées et comparées, pas encore écoutées par quelqu'un. 45 pièces de la première manière restent dans le dépôt pour leurs notes et seront réécrites. **Rien ne joue encore dans Unreal** : les bus et les réglages y sont, pas le chef d'orchestre qui ouvre les couches.
+État : **43 pièces écrites, dont deux écoutées et choisies par Micka** (« Le Serment » et le grand moment des Sentiers d'Ambre). Les 41 autres sont mesurées et comparées, pas encore écoutées par quelqu'un. 45 pièces de la première manière restent dans le dépôt pour leurs notes et seront réécrites. **Rien ne joue encore dans Unreal** : les bus et les réglages y sont, pas le chef d'orchestre qui ouvre les couches.
 
 `python tools/audio/aelyra_son.py liste` donne l'état de chaque pièce.
 
@@ -31,12 +31,14 @@ Chaque pièce est coupée en couches, rendues ensemble, de la même longueur à 
 
 | Genre | Couches, dans l'ordre où le jeu les ouvre | Quand |
 |---|---|---|
-| `exploration`, `ville` | `fond`, `vie`, `chant`, `ombre` | la promenade ; `ombre` quand un danger est visible |
+| `exploration`, `ville` | `fond`, `vie`, `chant`, `ombre` | la promenade ; `ombre` quand un danger est visible ; de 21 h à 5 h, `nuit` remplace `vie` et `chant` quand la zone en a une |
 | `combat` | `pouls`, `combat`, `chant`, `peril` | l'engagement, la mêlée, l'élan, la vie basse |
 | `boss` | `phase1`, `phase2`, `phase3`, `chant` | les phases ; `chant` s'ouvre quand l'équipe se coordonne |
 | `fete` | `luth`, `cadre`, `caisse`, `flute`, `violon`, `foule`, `orchestre`, `choeur` | un musicien de plus à chaque étape |
 | `choix` | `fond`, puis `blade`, `axe`, `staff`, `necromancer`, `bow` | la sélection du personnage : la couche du héros qu'on regarde |
 | `passage` | propres à la pièce, avec `geant` placé dans le monde | un Titan passe : la seconde `pied` se cale sur son vrai pas |
+
+**Le Quai des Marées** ([orea_quai.py](../../tools/audio/oeuvres/zones/orea_quai.py)) est la suite de la première arrivée. Oréa ne marche plus : l'air de la fête revient deux fois plus lent, les cordes gonflent toutes les huit secondes vers un pas qui ne vient pas, et le premier temps qui suit reste vide. Son passage, « Une ville accoste », se cale sur la halte d'un autre Titan au bout du Môle : sa corne dit ré, un blanc, le phare répond sol, la fête renaît, puis le pied tombe là où l'air avait gardé sa place.
 
 Le calme ne joue pas sans cesse : il laisse la place à la nature, puis revient. Un passage ne se répète pas dans l'heure.
 
@@ -87,7 +89,7 @@ m.voix('cordes', 'violoncelles', 'fond', 'nappe').tient(1, 4, ['D3', 'A3'], 0.4)
 
 [sources.json](../../design/audio/sources.json) est la liste fermée des enregistrements permis : auteur, licence, page. Le moteur note chaque fichier qu'il ouvre et écrit les crédits dans la fiche du morceau. Un son absent de la liste, ou sous une licence qui interdit la vente, arrête la fabrication.
 
-**Deux crédits sont obligatoires dans le générique**, pour les voix (VocalSet, CC BY 4.0) et la salle (chapelle d'Aix, CC BY 4.0), ainsi que l'avis MIT de MuseScore General. Les 34 œuvres d'origine et les 41 pièces ont leur fiche dans la [bibliothèque](../../assets/library/CREDITS.md) ; `python -m audio.fiches`, depuis `tools/`, les remet à jour.
+**Trois crédits sont obligatoires dans le générique** : les voix (VocalSet, CC BY 4.0), la salle (chapelle d'Aix, CC BY 4.0) et la corne de la ville qui accoste (david m, CC BY 3.0). S'y ajoute l'avis MIT entier de MuseScore General. Les 41 œuvres d'origine et les 43 pièces ont leur fiche dans la [bibliothèque](../../assets/library/CREDITS.md) ; `python -m audio.fiches`, depuis `tools/`, les remet à jour.
 
 À ajouter : `python -m audio.droits sons/effets/nouveau.wav`, depuis `tools/`, avec les catalogues du projet.
 
@@ -99,6 +101,6 @@ Personne dans l'équipe d'agents n'entend. Les instants, les niveaux, les raccor
 
 ## Ensuite
 
-1. Oréa et le Pont coupé, puis les autres zones et les onze autres donjons.
-2. Le chef d'orchestre en C++ : il lit la zone, la marche des Titans, l'ennemi visible et la phase du boss, et ouvre les couches en mesure.
+1. Le chef d'orchestre en C++ : il lit la zone, la marche des Titans, l'ennemi visible et la phase du boss, et ouvre les couches en mesure.
+2. Le Pont coupé, puis les autres zones et les onze autres donjons.
 3. Les sons d'interface.

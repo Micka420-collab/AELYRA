@@ -101,9 +101,18 @@ def credits(cles) -> list[dict]:
 
 
 def texte(lignes) -> str:
-    """Le même crédit, à lire par quelqu'un : titre, auteur, licence, adresse, et le fait qu'on a transformé le son."""
-    noms = sources()['licences']
-    return '\n'.join(f"- « {f['titre']} », {f['auteur']}, {noms[f['licence']]['nom']}, {f['page']}" + ('. Crédit obligatoire ; son transformé (coupé, ralenti, accordé, mixé).' if f['obligatoire'] else '.') for f in lignes) + '\n'
+    """Le même crédit, à lire par quelqu'un. Un crédit obligatoire donne aussi l'adresse de sa licence et dit que le son est transformé : CC BY le demande."""
+    noms, sortie = sources()['licences'], []
+    for f in lignes:
+        licence = noms[f['licence']]
+        ligne = f"- « {f['titre']} », {f['auteur']}, {licence['nom']}"
+        if f['obligatoire']:
+            ligne += f" ({licence['url']}), {f['page']}. Crédit obligatoire ; son transformé (coupé, ralenti, accordé, mixé)"
+            ligne += " ; joindre l'avis de licence entier" if f['licence'] == 'MIT' else ''
+        else:
+            ligne += f", {f['page']}"
+        sortie.append(ligne + '.')
+    return '\n'.join(sortie)
 
 
 # -- Remplir la liste depuis les catalogues du projet --------------------------------------------------------------------------

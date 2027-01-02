@@ -36,6 +36,13 @@ NOUVELLES = [
      'conditions': ["Usage permis dans tout projet, sans restriction, écrit sur la page de l'université.", 'Crédit volontaire conservé.',
                     "Partage limité au projet par prudence : la liste LIBRES de l'outil ne comprend pas ce cas."],
      'basis': 'Page des Musical Instrument Samples.'},
+    {'id': 'CC-BY-3.0', 'name': 'Creative Commons Attribution 3.0', 'url': 'https://creativecommons.org/licenses/by/3.0/', 'attribution_required': True,
+     'conditions': ["Créditer l'auteur, le titre et l'adresse de l'œuvre, avec le lien vers la licence, dans chaque copie du jeu.",
+                    "Dire que l'œuvre est transformée, et ne jamais laisser croire que l'auteur soutient le jeu.",
+                    "N'ajouter ni condition ni mesure technique qui retire ces droits à qui reçoit la ressource : à examiner avant tout chiffrement des fichiers du jeu.",
+                    "Un manquement met fin aux droits aussitôt : cette version n'a pas le délai de 30 jours de la 4.0.",
+                    "Partage limité au projet par prudence : la liste LIBRES de l'outil ne comprend pas cette version."],
+     'basis': 'Résumé officiel et sections 4 et 7 du texte juridique ; avis d’un juriste conseillé avant la sortie du jeu.'},
 ]
 FOURNISSEURS = {'archive.org': 'Internet Archive', 'freesound.org': 'Freesound', 'www.nps.gov': 'National Park Service', 'github.com': 'GitHub', 'zenodo.org': 'Zenodo', 'doi.org': 'Zenodo',
                 'theremin.music.uiowa.edu': 'University of Iowa', 'packages.ubuntu.com': 'Ubuntu'}
@@ -97,7 +104,7 @@ def bibliotheque(fiches: list[dict], licences: dict | list) -> tuple[list[dict],
     connues = {l['id']: l for l in registre}
     for n in NOUVELLES:
         if n['id'] not in connues:
-            connues[n['id']] = {**n, 'commercial_use': True, 'attribution_required': False, 'redistribution': 'collaborateurs', 'checked_at': '2027-01-02', 'sites': []}
+            connues[n['id']] = {'attribution_required': False, **n, 'commercial_use': True, 'redistribution': 'collaborateurs', 'checked_at': '2027-01-02', 'sites': []}
             registre.append(connues[n['id']])
     for f in nos:
         for adresse in (f['source'], f['license']['proof']):

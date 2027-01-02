@@ -2280,6 +2280,86 @@
   "tests": []
  },
  {
+  "id": "musique_orea_quai_calme",
+  "name": "Quai des Marées",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "En boucle, par moments, dans orea_quay.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "musique_orea_quai_passage",
+  "name": "Quai des Marées",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Le grand moment : une ville vient se poser au bout du Môle, et la fête revient.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "musique_premiere_victoire",
   "name": "Les premiers",
   "category": "Audio & Music",
@@ -3080,6 +3160,126 @@
   "tests": []
  },
  {
+  "id": "son_aporee_32850_37750",
+  "name": "Dalyan Belediyesi, 48600 Dalyan/Ortaca/Muğla Province, Turkey - Dalyan market chatter",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "RorySmith",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_32850_37750",
+  "download": "https://archive.org/details/aporee_32850_37750",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://archive.org/details/aporee_32850_37750",
+   "attribution": "RorySmith · Dalyan Belediyesi, 48600 Dalyan/Ortaca/Muğla Province, Turkey - Dalyan market chatter · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : ambiances/foule_marche_01.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_aporee_33206_38180",
+  "name": "Lizard Point, Cornwall - Foghorn with rain",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "chase_lynn",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_33206_38180",
+  "download": "https://archive.org/details/aporee_33206_38180",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://archive.org/details/aporee_33206_38180",
+   "attribution": "chase_lynn · Lizard Point, Cornwall - Foghorn with rain · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : originaux/betes/cornes/aporee_33206_38180__LPfoghorn.mp3",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_aporee_38137_43620",
+  "name": "Seahouses breakwater, NE68 7RW, UK - Foghorn ... Seahouses ...",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "david m",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_38137_43620",
+  "download": "https://archive.org/details/aporee_38137_43620",
+  "license": {
+   "id": "CC-BY-3.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://archive.org/details/aporee_38137_43620",
+   "attribution": "david m · Seahouses breakwater, NE68 7RW, UK - Foghorn ... Seahouses ... · CC BY 3.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : originaux/betes/cornes/aporee_38137_43620__17092603092.mp3",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "son_aporee_47540_54018",
   "name": "Grybeliai, Lithuania, singing tree(study)",
   "category": "Audio & Music",
@@ -3400,6 +3600,86 @@
   "tests": []
  },
  {
+  "id": "son_aporee_64136_73985",
+  "name": "Jetty in Harbour, Sjøgata 41, 9008 Tromsø / Romsa, North Norway / Sápmi - Creaking Jetty",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "anguscarlyle",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_64136_73985",
+  "download": "https://archive.org/details/aporee_64136_73985",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://archive.org/details/aporee_64136_73985",
+   "attribution": "anguscarlyle · Jetty in Harbour, Sjøgata 41, 9008 Tromsø / Romsa, North Norway / Sápmi - Creaking Jetty · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : port/S_Astra_Bois_Corde_02.wav, port/S_Astra_Bois_Corde_06.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_aporee_67739_78414",
+  "name": "Molo Eugenio Guidotti, Viareggio, Versilia, Lucca, Toscana, 55049, Italia - Sartiame e drizze",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "florian.dangelo11",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_67739_78414",
+  "download": "https://archive.org/details/aporee_67739_78414",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://archive.org/details/aporee_67739_78414",
+   "attribution": "florian.dangelo11 · Molo Eugenio Guidotti, Viareggio, Versilia, Lucca, Toscana, 55049, Italia - Sartiame e drizze · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : port/S_Astra_Greement.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "son_aporee_72653_84825",
   "name": "Loons on Bray Lake, Machar, Ontario",
   "category": "Audio & Music",
@@ -3427,6 +3707,46 @@
   "engine": "Import standard",
   "deps": [],
   "use": "Prises de la musique et des scènes : nuit/plongeon_bray_la_re.flac",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_aporee_73483_85886",
+  "name": "Gdynia, Pomeranian Voivodeship, Poland - Orlowo Pier night",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Milos Vojtěchovsky",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_73483_85886",
+  "download": "https://archive.org/details/aporee_73483_85886",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://archive.org/details/aporee_73483_85886",
+   "attribution": "Milos Vojtěchovsky · Gdynia, Pomeranian Voivodeship, Poland - Orlowo Pier night · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : port/S_Astra_Ressac_Quai.wav",
   "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
   "budget": null,
   "validation": {
@@ -3827,6 +4147,46 @@
   "engine": "Import standard",
   "deps": [],
   "use": "Prises de la musique et des scènes : effets/arc_lache_01.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_806021",
+  "name": "Foghorn up close",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "richwise",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/806021/",
+  "download": "https://freesound.org/s/806021/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/806021/",
+   "attribution": "richwise · Foghorn up close · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : originaux/betes/cornes/bsd_806021.wav",
   "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
   "budget": null,
   "validation": {

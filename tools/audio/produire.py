@@ -27,6 +27,8 @@ ORDRE = {'boss': ('phase1', 'phase2', 'phase3', 'chant'), 'combat': ('pouls', 'c
          'exploration': ('fond', 'vie', 'chant', 'ombre'), 'ville': ('fond', 'vie', 'chant', 'ombre'),
          'fete': ('luth', 'cadre', 'caisse', 'flute', 'violon', 'foule', 'orchestre', 'choeur'),
          'choix': ('fond', 'blade', 'axe', 'staff', 'necromancer', 'bow')}
+# Deux couches ne jouent pas avec toutes les autres : « nuit » remplace « vie » et « chant », « tierce » s'ajoute après la semaine 43.
+A_PART = ('nuit', 'tierce')
 
 
 @dataclass
@@ -45,15 +47,22 @@ class Boucle:
         return melanger({k: v for k, v in self.couches.items() if k in noms})
 
     def tout(self) -> np.ndarray:
-        return self.jusqua(*[k for k in self.couches if k != 'tierce'])
+        return self.jusqua(*[k for k in self.couches if k not in A_PART])
 
 
 def boucler(m: Morceau, genre: str, processus: int | None = None) -> Boucle:
     """Rend une boucle, règle ses pupitres, puis lui donne une seule correction et un seul gain."""
     rendues = pistes(m, processus)
-    # La couche d'après la semaine 43 ne pèse pas dans le réglage : elle s'ajoute, elle ne remplace rien.
-    ordinaires = {p.nom for p in m.pupitres if p.couche != 'tierce'}
-    gains, audible = regler(m, {k: v for k, v in rendues.items() if k in ordinaires})
+    couche = {p.nom: p.couche for p in m.pupitres}
+    gains, audible = regler(m, {k: v for k, v in rendues.items() if couche[k] not in A_PART})
+    if 'nuit' in couche.values():
+        # La nuit se règle à part, contre le fond seul, sans toucher au fond : le jour et la nuit se croisent dans le jeu.
+        seuls = {k: v for k, v in rendues.items() if couche[k] in ('fond', 'nuit')}
+        nuit, entendue = regler(m, seuls)
+        ecart = float(np.mean([gains[k] - nuit[k] for k in seuls if couche[k] == 'fond']))
+        for k in seuls:
+            if couche[k] == 'nuit':
+                gains[k], audible[k] = round(nuit[k] + ecart, 2), entendue[k]
     couches = additionner(m, rendues, gains)
     b = Boucle(m.nom, m.titre, genre, couches, gains, audible, credits=droits.credits(droits.des_instruments(p.jeu.instrument for p in m.pupitres)))
     cellules = [filtre('haut', 28, 0.7), *cellules_spectre(b.tout())]
@@ -80,6 +89,7 @@ def mesurer_boucle(b: Boucle, m: Morceau) -> dict:
         'duree_s': round(len(x) / SR, 3), 'echantillons': len(x), 'mesures': m.mesures, 'temps_par_mesure': m.mesure, 'tempo': m.tempo[0][1],
         'sonie_lufs': round(sonie(x), 2), 'etendue_lu': round(etendue(x), 2), 'crete_dbtp': round(crete_vraie(x), 2),
         'correlation': round(correlation(x), 3), 'perte_mono_lu': round(perte_mono(x), 2),
+        **({'nuit_lufs': round(sonie(b.jusqua('fond', 'nuit')), 1)} if 'nuit' in b.couches else {}),
         'montee_lufs': montee, 'couches_lufs': {k: round(sonie(v), 1) for k, v in b.couches.items()},
         'raccord_saut': {k: round(v['saut'], 2) for k, v in r.items()}, 'raccord_niveau_db': round(r['tout']['ecart_niveau_db'], 1),
         'octaves_db': {str(int(k)): round(v, 1) for k, v in spectre_octaves(x).items()},

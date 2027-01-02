@@ -95,6 +95,15 @@ class Credits(unittest.TestCase):
         self.assertTrue(any('VocalSet' in f['titre'] for f in obligatoires))
         self.assertIn('Crédit obligatoire', droits.texte(obligatoires))
 
+    def test_un_credit_obligatoire_dit_tout_ce_que_sa_licence_demande(self):
+        s = droits.sources()
+        for k, f in {**s['banques'], **s['enregistrements']}.items():
+            if droits.PERMISES[f['licence']]:
+                with self.subTest(k):
+                    ligne = droits.texte(droits.credits([k]))
+                    for demande in (f['titre'], f['auteur'], f['page'], s['licences'][f['licence']]['url'], 'transformé'):
+                        self.assertIn(demande, ligne)
+
     def test_un_son_sans_fiche_arrete_la_fabrication(self):
         with self.assertRaisesRegex(droits.SansDroits, 'inconnu.wav'):
             droits.credits({'sons/effets/inconnu.wav'})

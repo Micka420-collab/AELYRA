@@ -25,6 +25,7 @@
    "freesound.org/s/273399",
    "freesound.org/s/369981",
    "freesound.org/s/394178",
+   "freesound.org/s/806021",
    "freesound.org/s/817062",
    "freesound.org/s/829499",
    "github.com/makehumancommunity/mpfb2",
@@ -248,6 +249,8 @@
    "archive.org/details/aporee_21933_25483",
    "archive.org/details/aporee_22213_25786",
    "archive.org/details/aporee_29474_33918",
+   "archive.org/details/aporee_32850_37750",
+   "archive.org/details/aporee_33206_38180",
    "archive.org/details/aporee_47540_54018",
    "archive.org/details/aporee_51101_58332",
    "archive.org/details/aporee_51771_59136",
@@ -256,7 +259,10 @@
    "archive.org/details/aporee_54309_62138",
    "archive.org/details/aporee_54877_62741",
    "archive.org/details/aporee_59437_68217",
+   "archive.org/details/aporee_64136_73985",
+   "archive.org/details/aporee_67739_78414",
    "archive.org/details/aporee_72653_84825",
+   "archive.org/details/aporee_73483_85886",
    "archive.org/details/sow-blacksmith-ed1"
   ]
  },
@@ -296,6 +302,26 @@
   "checked_at": "2027-01-02",
   "sites": [
    "theremin.music.uiowa.edu/MIS.html"
+  ]
+ },
+ {
+  "attribution_required": true,
+  "id": "CC-BY-3.0",
+  "name": "Creative Commons Attribution 3.0",
+  "url": "https://creativecommons.org/licenses/by/3.0/",
+  "conditions": [
+   "Créditer l'auteur, le titre et l'adresse de l'œuvre, avec le lien vers la licence, dans chaque copie du jeu.",
+   "Dire que l'œuvre est transformée, et ne jamais laisser croire que l'auteur soutient le jeu.",
+   "N'ajouter ni condition ni mesure technique qui retire ces droits à qui reçoit la ressource : à examiner avant tout chiffrement des fichiers du jeu.",
+   "Un manquement met fin aux droits aussitôt : cette version n'a pas le délai de 30 jours de la 4.0.",
+   "Partage limité au projet par prudence : la liste LIBRES de l'outil ne comprend pas cette version."
+  ],
+  "basis": "Résumé officiel et sections 4 et 7 du texte juridique ; avis d’un juriste conseillé avant la sortie du jeu.",
+  "commercial_use": true,
+  "redistribution": "collaborateurs",
+  "checked_at": "2027-01-02",
+  "sites": [
+   "archive.org/details/aporee_38137_43620"
   ]
  }
 ]
