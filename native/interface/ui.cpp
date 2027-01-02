@@ -200,7 +200,7 @@ bool Screen::ask_once(const std::string& verb, const std::vector<std::string>& a
 }
 
 const Demand* Screen::waiting(const std::string& verb) const {
-    for (auto it = sent_.rbegin(); it != sent_.rend(); ++it) if (it->verb == verb) return &*it;
+    for (auto it = sent_.rbegin(); it != sent_.rend(); ++it) if (it->verb == verb && std::llabs(now_ - it->at) < kPatience) return &*it;
     return nullptr;
 }
 

@@ -1,0 +1,46 @@
+[Unit]
+Description=AELYRA : le grand livre
+After=aelyra-royaume.service
+Wants=aelyra-royaume.service
+ConditionPathExists=/opt/aelyra/jeu/actuel/server/ledger/__main__.py
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+User=aelyra-livre
+WorkingDirectory=/opt/aelyra/jeu/actuel
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -s -m server.ledger /etc/aelyra/livre/livre.json
+Restart=always
+RestartSec=2
+TimeoutStopSec=30
+ReadWritePaths=/etc/aelyra/livre/keys
+MemoryMax=50%
+IPAddressDeny=any
+IPAddressAllow=localhost
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+CapabilityBoundingSet=
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+RestrictAddressFamilies=AF_INET AF_INET6
+UMask=0077
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target
