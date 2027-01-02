@@ -52,7 +52,7 @@ def pieces() -> dict[str, Piece]:
     liste.append(_boucle(arrivee.fete, 'fete', "Le quai d'Oréa, la première fois qu'on y met le pied."))
     liste.append(Piece('arrivee_scene', 'La voile, les douze coups, et le treizième', 'scene', "La première arrivée à Oréa, sur la mise en scène.", arrivee.scene, 'a_ecouter', (arrivee.la_voile, arrivee.la_flute_seule, arrivee.le_titre)))
     liste.append(_boucle(choix.ecoles, 'choix', 'La sélection du personnage : la couche du héros regardé s\'ouvre sur le fond.'))
-    liste.append(Piece('haltes_entree', 'Deux jours de marche', 'scene', 'L\'écran des héros s\'ouvre : quelqu\'un siffle en marchant, puis l\'orchestre le rejoint.', haltes.l_entree, 'a_ecouter', (haltes.le_sifflet,)))
+    liste.append(Piece('haltes_entree', 'Deux jours de marche', 'scene', 'L\'écran des héros s\'ouvre : quelqu\'un siffle en marchant, puis l\'orchestre entre.', haltes.l_entree, 'a_ecouter', (haltes.le_sifflet,)))
     for h, nom in choix.NOMS.items():
         liste.append(Piece(f'choix_{h}_salut', nom, 'scene', 'Le joueur s\'arrête sur ce héros.', partial(choix.salut, h), 'a_ecouter', (partial(choix._geste, h),)))
         halte = haltes.HALTES[h]

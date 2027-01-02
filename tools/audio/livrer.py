@@ -105,7 +105,7 @@ def haltes(dossier: Path, processus: int = 4, heros: tuple[str, ...] = (), musiq
                         'crete_dbtp': round(crete_vraie(melanger(pistes_)), 1), 'credits': list({c['titre'] + c.get('page', ''): c for c in (*s.credits(), *seules)}.values())}
     if not heros:
         s = h.l_entree(processus)
-        for k, v in {'siffle': s.somme('musique.siffle'), 'orchestre': s.somme('musique.orchestre'), 'marche': s.somme('marche', 'pas')}.items():
+        for k, v in {'siffle': s.somme('musique.siffle', 'musique.tierce'), 'orchestre': s.somme('musique.orchestre'), 'marche': s.somme('marche', 'pas')}.items():
             ecrire(dossier / f'entree_{k}.wav', rogner(v), 16)
         ecrire(dossier / 'ecoute' / 'entree.flac', s.somme(*s.bus), 24)
         fiches['entree'] = _fiche_geste(s.somme(*s.bus), s)

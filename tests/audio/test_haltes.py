@@ -15,7 +15,7 @@ from audio import droits, scene  # noqa: E402
 from audio.moteur.base import SR  # noqa: E402
 from audio.moteur.mesure import crete_vraie, raccord  # noqa: E402
 from audio.oeuvres import choix, haltes, matiere  # noqa: E402
-from audio.theorie import SERMENT, accord, hauteur  # noqa: E402
+from audio.theorie import SERMENT, hauteur  # noqa: E402
 
 JUSTES = (2, 4, 7, 9)                                    # ré, mi, sol, la
 
@@ -152,23 +152,32 @@ class Accord(unittest.TestCase):
 class Entree(unittest.TestCase):
     def setUp(self):
         self.m = haltes.le_sifflet()
+        self.siffle = sorted((e.debut / 3, e.duree / 3, e.hauteur, e.nuance) for p in self.m.pupitres if p.jeu.instrument == 'siffleur' for e in p.evenements)      # trois temps par seconde
 
     def test_la_partition_est_juste(self):
         self.assertEqual((self.m.fautes(), self.m.frottements(0.9), self.m.hors_accord()), ([], [], []))
-        self.assertNotIn(6, {e.hauteur % 12 for p in self.m.pupitres for e in p.evenements}, 'la note manquante ne se siffle pas')
 
-    def test_il_repart_avec_le_pied_et_l_orchestre_avec_lui(self):
-        siffle = sorted(e.debut for p in self.m.pupitres if p.couche == 'siffle' for e in p.evenements)
-        orchestre = [e.debut for p in self.m.pupitres if p.couche == 'orchestre' for e in p.evenements]
-        seconde = 3.0                                     # trois temps par seconde
-        self.assertIn(8.0 * seconde, [round(d, 6) for d in siffle])
-        self.assertEqual(round(min(orchestre), 6), 8.0 * seconde)
+    def test_une_seule_maladresse_courte_basse_et_dans_le_blanc(self):
+        autres = [n for n in self.siffle if n[2] % 12 != 6]
+        (debut, duree, _, nuance), = [n for n in self.siffle if n[2] % 12 == 6]
+        self.assertTrue(8.0 < debut and debut + duree < 9.0, 'après le pied, avant la suite')
+        self.assertLess(duree, 0.5)
+        self.assertLess(nuance, 0.75 * min(n[3] for n in autres))
+        self.assertNotIn(6, {e.hauteur % 12 for p in self.m.pupitres if p.couche == 'orchestre' for e in p.evenements}, 'personne d’autre ne la joue')
+
+    def test_l_air_de_la_route_est_le_serment(self):
+        """Sifflé, puis fini par l'orchestre : une note, un blanc, six notes."""
+        route = [n[2] % 12 for n in self.siffle if n[0] > 6.5 and n[2] % 12 != 6]
+        suite = [e.hauteur % 12 for p in self.m.pupitres if p.nom == 'altos' for e in p.evenements]
+        self.assertEqual(route + suite, [hauteur(v.note) % 12 for v in SERMENT if v.id != 'halmyre'])
+
+    def test_l_orchestre_se_tait_dans_le_blanc_et_laisse_la_place_a_la_musique(self):
+        orchestre = [e.debut / 3 for p in self.m.pupitres if p.couche == 'orchestre' for e in p.evenements]
         depart = haltes.reperes()['entree']['la_musique_du_choix_part_a_s']
-        self.assertLess(max(siffle + orchestre), depart * seconde)
+        self.assertEqual(min(orchestre), 9.0)
+        self.assertLess(max(orchestre), depart)
         self.assertEqual(depart + haltes.PIEDS[0], 16.0, 'le premier pied de la musique est le troisième pas de la route')
-
-    def test_la_route_finit_sur_l_accord_qui_ouvre_la_musique(self):
-        self.assertEqual(set(accord('Asus4')[0]), set(accord(choix.GRILLE.split()[0])[0]))
+        self.assertEqual(self.m.grille[-1][2], choix.GRILLE.split()[0], 'la route finit sur l’accord qui ouvre la musique')
 
     def test_les_reperes_ne_disent_pas_qui_siffle(self):
         texte = json.dumps(haltes.reperes(), ensure_ascii=False).lower()

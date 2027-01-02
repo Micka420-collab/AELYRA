@@ -2146,7 +2146,7 @@
   "materials": [],
   "engine": "Import standard",
   "deps": [],
-  "use": "L'écran des héros s'ouvre : quelqu'un siffle en marchant, puis l'orchestre le rejoint.",
+  "use": "L'écran des héros s'ouvre : quelqu'un siffle en marchant, puis l'orchestre entre.",
   "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
   "budget": null,
   "validation": {
