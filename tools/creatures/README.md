@@ -12,7 +12,7 @@ Mêmes paquets que l'[atelier des personnages](../personnages/README.md) : Pytho
 python -m creatures.produire --bete keel_crab --age adult --sortie LIVRAISON
 ```
 
-Une centaine de secondes sur quatre cœurs pour une image de 2048 pixels, la première fois. Un brouillon : `--taille 512 --sur 1 --rayons 8`. `--etapes peindre`, `exporter` ou `animer` refait une seule partie. Chaque fichier est relu et comparé avant d'être accepté, et un geste qui ne suit plus `design/data/creature_combat.json` n'est pas livré.
+Environ trois minutes sur quatre cœurs, avec les réglages par défaut (image de 2048 pixels calculée en 4096). Un brouillon : `--taille 512 --sur 1 --rayons 8`. `--etapes peindre`, `exporter` ou `animer` refait une seule partie. Chaque fichier est relu et comparé avant d'être accepté, et un geste qui ne suit plus `design/data/creature_combat.json` n'est pas livré.
 
 | Dans `LIVRAISON/` | Contenu |
 |---|---|
