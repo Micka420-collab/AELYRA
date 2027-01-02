@@ -10,6 +10,10 @@
 #include "Net/Core/PushModel/PushModel.h"
 #include "Net/UnrealNetwork.h"
 
+THIRD_PARTY_INCLUDES_START
+#include "aim/aim.h"
+THIRD_PARTY_INCLUDES_END
+
 using namespace AelyraNative;
 
 UAelyraProfileComponent::UAelyraProfileComponent()
@@ -289,31 +293,37 @@ TArray<FAelyraTopic> UAelyraProfileComponent::Talk() const
 	return Out;
 }
 
+bool UAelyraProfileComponent::Figure() const
+{
+	const aelyra::Library* Data = FAelyraData::Get();
+	if (!Data || Revision == 0) return false;
+	if (SkillsRevision == Revision && Skills) return true;
+	// Même calcul que le serveur : rangs, mutations et équipement compris.
+	aelyra::Build Build;
+	Build.class_id = ToStd(Class);
+	if (const auto Row = Data->voies.find(ToStd(Voie)); Row != Data->voies.end()) Build.voie = Row->second;
+	Build.level = Level;
+	for (const FAelyraWorn& Piece : Worn) Build.gear[ToStd(Piece.Slot)] = ToStd(Piece.Item);
+	for (const FAelyraRank& Rank : Ranks)
+	{
+		Build.ranks[ToStd(Rank.Ability)] = Rank.Rank;
+		if (!Rank.Mutation.IsNone()) Build.mutations[ToStd(Rank.Ability)] = ToStd(Rank.Mutation);
+	}
+	TSharedPtr<aelyra::Stats> Fresh = MakeShared<aelyra::Stats>();
+	std::string Why;
+	if (!Data->reference.character(Build, *Fresh, Why)) return false;
+	Skills = Fresh;
+	SkillsRevision = Revision;
+	return true;
+}
+
+const aelyra::Ability* UAelyraProfileComponent::Known(FName Ability) const { return Figure() ? Skills->ability(ToStd(Ability)) : nullptr; }
+
 TArray<FAelyraAbilityView> UAelyraProfileComponent::AbilityViews() const
 {
 	TArray<FAelyraAbilityView> Out;
-	const aelyra::Library* Data = FAelyraData::Get();
 	const AAelyraBody* Body = GetBody();
-	if (!Data || !Body || Revision == 0) return Out;
-	if (SkillsRevision != Revision || !Skills)
-	{
-		// Même calcul que le serveur : rangs, mutations et équipement compris.
-		aelyra::Build Build;
-		Build.class_id = ToStd(Class);
-		if (const auto Row = Data->voies.find(ToStd(Voie)); Row != Data->voies.end()) Build.voie = Row->second;
-		Build.level = Level;
-		for (const FAelyraWorn& Piece : Worn) Build.gear[ToStd(Piece.Slot)] = ToStd(Piece.Item);
-		for (const FAelyraRank& Rank : Ranks)
-		{
-			Build.ranks[ToStd(Rank.Ability)] = Rank.Rank;
-			if (!Rank.Mutation.IsNone()) Build.mutations[ToStd(Rank.Ability)] = ToStd(Rank.Mutation);
-		}
-		TSharedPtr<aelyra::Stats> Fresh = MakeShared<aelyra::Stats>();
-		std::string Why;
-		if (!Data->reference.character(Build, *Fresh, Why)) return Out;
-		Skills = Fresh;
-		SkillsRevision = Revision;
-	}
+	if (!Body || !Figure()) return Out;
 	const UAelyraCombatComponent* Combat = Body->GetCombat();
 	for (const aelyra::Ability& Ability : Skills->abilities)
 	{
@@ -321,7 +331,7 @@ TArray<FAelyraAbilityView> UAelyraProfileComponent::AbilityViews() const
 		View.Id = ToName(Ability.id);
 		View.Name = ToText(Ability.name);
 		View.Affinity = ToName(Ability.affinity);
-		View.Range = float((Ability.range > 0 ? Ability.range : Ability.radius) * Meter);
+		View.Range = float(aelyra::aim::reach(Ability) * Meter);
 		View.Cast = float(Ability.cast);
 		View.Cooldown = float(Ability.cooldown);
 		View.Remaining = Combat->CooldownLeft(View.Id);
@@ -330,7 +340,7 @@ TArray<FAelyraAbilityView> UAelyraProfileComponent::AbilityViews() const
 		View.bAimed = Ability.shape == aelyra::Shape::Circle;
 		View.bAlly = Ability.shape == aelyra::Shape::Ally;
 		for (const aelyra::Effect& Effect : Ability.effects) View.bRevives |= Effect.type == aelyra::Fx::Revive;
-		View.bReady = Combat->bAlive && View.Remaining <= 0 && Combat->Endurance >= View.Endurance && Combat->Gauge >= View.Gauge && !Combat->IsCasting();
+		View.bReady = Combat->CanUse(Ability);
 	}
 	return Out;
 }

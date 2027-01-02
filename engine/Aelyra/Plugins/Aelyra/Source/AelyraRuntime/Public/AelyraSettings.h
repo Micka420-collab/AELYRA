@@ -4,6 +4,7 @@
 #include "AelyraSettings.generated.h"
 
 class AAelyraCreature;
+class UActorComponent;
 class UAelyraPresentation;
 
 UCLASS(Config = Game, DefaultConfig, meta = (DisplayName = "AELYRA"))
@@ -21,4 +22,6 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Présentation") TSoftClassPtr<AAelyraCreature> DefaultCreature;
 	// Animations, effets et sons de chaque fait de jeu.
 	UPROPERTY(Config, EditAnywhere, Category = "Présentation") TSoftObjectPtr<UAelyraPresentation> Presentation;
+	// Ajouté à chaque corps, là où il y a un écran : il écoute les gestes, les états et les sols du corps et en montre les effets.
+	UPROPERTY(Config, EditAnywhere, Category = "Présentation") TSoftClassPtr<UActorComponent> Effects;
 };

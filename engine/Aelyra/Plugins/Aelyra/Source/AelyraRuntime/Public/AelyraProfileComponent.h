@@ -8,7 +8,7 @@
 #include "AelyraProfileComponent.generated.h"
 
 class AAelyraBody;
-namespace aelyra { class Realm; struct Stats; struct StoryState; struct StoryWorld; }
+namespace aelyra { class Realm; struct Ability; struct Stats; struct StoryState; struct StoryWorld; }
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FAelyraProfileSignature);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FourParams(FAelyraReplySignature, const FString&, Verb, bool, bOk, const FString&, Why, FName, What);
@@ -54,6 +54,8 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") TArray<FAelyraQuestView> Journal() const;
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") TArray<FAelyraTopic> Talk() const;
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") TArray<FAelyraAbilityView> AbilityViews() const;
+	// La technique telle que ce personnage la lance. Nul s'il ne la connaît pas. Ne pas garder : elle change avec l'équipement.
+	const aelyra::Ability* Known(FName Ability) const;
 	UFUNCTION(BlueprintPure, Category = "Aelyra") AAelyraBody* GetBody() const;
 	aelyra::StoryState State() const;
 	aelyra::StoryWorld World() const;
@@ -75,6 +77,7 @@ private:
 	mutable TSharedPtr<aelyra::Stats> Skills;                 // techniques chiffrées avec rangs et équipement
 	mutable int32 SkillsRevision = -1;
 
+	bool Figure() const;                                      // recalcule `Skills` si le personnage a changé
 	bool IsLocal() const;
 	UFUNCTION(Server, Reliable, WithValidation) void ServerRequest(const FString& Verb, const TArray<FString>& Args);
 	UFUNCTION(Client, Reliable) void ClientReply(const FString& Verb, bool bOk, const FString& Why, FName What);

@@ -617,6 +617,7 @@ Reply Realm::cast(Id id, const std::string& ability, Id target, const Spot* poin
     const Ability& done = chained && ab->combo ? *ab->combo : *ab;
     Gesture& g = begin(it->second, done, u->fx, u->fy, target);
     g.chained = chained;
+    g.turned = point || (target && target != id);
     if ((g.placed = done.shape == Shape::Circle)) g.at = fall;
     if (struck) blow(it->second, int(struck->amount));
     lunge(it->second, "ability");
@@ -693,6 +694,7 @@ Gesture& Realm::begin(Body& b, const Ability& ab, double dx, double dy, Id targe
     const Unit& u = *fighter(b);
     Gesture g;
     g.serial = b.gesture.serial + 1;
+    g.after = b.gesture.beat == Beat::Strike || b.gesture.beat == Beat::Done;
     g.beat = Beat::Ready;
     g.ability = ab.id;
     g.dx = dx;

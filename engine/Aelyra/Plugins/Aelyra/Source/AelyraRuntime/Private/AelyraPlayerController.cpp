@@ -9,11 +9,10 @@
 #include "AelyraNative.h"
 #include "AelyraProfileComponent.h"
 #include "AelyraRealmSubsystem.h"
+#include "AelyraTargeting.h"
 #include "Camera/PlayerCameraManager.h"
-#include "Engine/HitResult.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/World.h"
-#include "EngineUtils.h"
 #include "EnhancedActionKeyMapping.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
@@ -21,6 +20,7 @@
 #include "InputCoreTypes.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
+#include <algorithm>
 
 #define LOCTEXT_NAMESPACE "Aelyra"
 
@@ -103,7 +103,10 @@ void AAelyraPlayerController::SetupInputComponent()
 	Input->BindAction(Action(TEXT("Interact"), {EKeys::E}), ETriggerEvent::Started, this, &AAelyraPlayerController::Interact);
 	Input->BindAction(Action(TEXT("Target"), {EKeys::Tab}), ETriggerEvent::Started, this, &AAelyraPlayerController::NextTarget);
 	Input->BindAction(Action(TEXT("Potion"), {EKeys::W}), ETriggerEvent::Started, this, &AAelyraPlayerController::Drink);
-	Input->BindAction(Action(TEXT("Strike"), {EKeys::LeftMouseButton}), ETriggerEvent::Triggered, this, &AAelyraPlayerController::Hold, int32(0));
+	// L'appui répond toujours ; tant que le bouton reste tenu, le coup se répète dès qu'il peut toucher.
+	const UInputAction* Strike = Action(TEXT("Strike"), {EKeys::LeftMouseButton});
+	Input->BindAction(Strike, ETriggerEvent::Started, this, &AAelyraPlayerController::UseSlot, int32(0));
+	Input->BindAction(Strike, ETriggerEvent::Triggered, this, &AAelyraPlayerController::Hold, int32(0));
 	Input->BindAction(Action(TEXT("VoieX"), {EKeys::X}), ETriggerEvent::Started, this, &AAelyraPlayerController::UseSlot, int32(8));
 	Input->BindAction(Action(TEXT("VoieL"), {EKeys::L}), ETriggerEvent::Started, this, &AAelyraPlayerController::UseSlot, int32(9));
 	// La rangée des chiffres d'un clavier AZERTY sort des signes, celle d'un QWERTY des chiffres.
@@ -149,106 +152,115 @@ void AAelyraPlayerController::Drink() { if (AAelyraBody* Body = Hero()) Body->Ge
 AAelyraBody* AAelyraPlayerController::GetTarget() const
 {
 	AAelyraBody* Body = Target.Get();
-	return Body && Body->GetCombat()->bAlive ? Body : nullptr;
+	const AAelyraBody* Mine = Hero();
+	if (!Body || !Mine || !Body->GetCombat()->bAlive || Body->GetCombat()->bReturning) return nullptr;
+	return FVector::Dist2D(Body->GetActorLocation(), Mine->GetActorLocation()) - Body->GetSimpleCollisionRadius() > aelyra::aim::Feel().lose * AelyraNative::Meter ? nullptr : Body;
 }
 
-// Créatures debout, devant la caméra, de la plus évidente à la moins évidente.
-TArray<AAelyraBody*> AAelyraPlayerController::Foes() const
+// Une cible choisie le reste tant qu'elle est là ; une cible prise d'office laisse la place à la plus évidente.
+void AAelyraPlayerController::SetTarget(AAelyraBody* Body)
 {
-	TArray<TPair<double, AAelyraBody*>> Found;
-	const AAelyraBody* Mine = Hero();
-	if (!Mine) return {};
-	const FVector From = Mine->GetActorLocation(), Eyes = GetControlRotation().Vector().GetSafeNormal2D();
-	for (TActorIterator<AAelyraCreature> It(GetWorld()); It; ++It)
-	{
-		const FVector Gap = It->GetActorLocation() - From;
-		const double Distance = Gap.Size2D(), Facing = FVector::DotProduct(Gap.GetSafeNormal2D(), Eyes);
-		if (It->IsAlly() || !It->GetCombat()->bAlive || Distance > 4000 || Facing < .2) continue;
-		Found.Emplace(Distance * (2 - Facing), *It);
-	}
-	Found.Sort([](const auto& A, const auto& B) { return A.Key < B.Key; });
-	TArray<AAelyraBody*> Out;
-	for (const auto& Row : Found) Out.Add(Row.Value);
-	return Out;
-}
-
-// Joueur qu'une aide vise : celui sous le regard. Un joueur à terre passe d'abord si la technique relève, et ne compte pas sinon.
-AAelyraBody* AAelyraPlayerController::Friend(float Range, bool bRevives) const
-{
-	const AAelyraBody* Mine = Hero();
-	const UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(this);
-	if (!Mine || !Zone) return nullptr;
-	AAelyraBody* Best = nullptr;
-	double High = .9;  // à moins de 25 degrés du regard
-	const FVector From = Mine->GetActorLocation(), Eyes = GetControlRotation().Vector().GetSafeNormal2D();
-	for (TActorIterator<AAelyraCharacter> It(GetWorld()); It; ++It)
-	{
-		const FVector Gap = It->GetActorLocation() - From;
-		const double Facing = FVector::DotProduct(Gap.GetSafeNormal2D(), Eyes);
-		const bool bDown = !It->GetCombat()->bAlive;
-		const double Score = Facing + (bDown ? 1 : 0);
-		if (*It == Mine || !It->GetCombat()->Id || Facing < .9 || Gap.Size2D() > Range || Score <= High || (bDown && !bRevives)) continue;
-		// Derrière un mur ou à un autre étage, le serveur refuserait : autant se soigner soi-même. Mais relever ne se fait pas sur
-		// soi, et un refus vaut mieux que la recharge perdue.
-		if (!bRevives && !Zone->Reaches(Mine->Feet(), It->Feet())) continue;
-		High = Score;
-		Best = *It;
-	}
-	return Best;
+	Target = Body;
+	bLocked = Body != nullptr;
 }
 
 void AAelyraPlayerController::NextTarget()
 {
-	const TArray<AAelyraBody*> Near = Foes();
-	Target = Near.IsEmpty() ? nullptr : Near[(Near.IndexOfByKey(GetTarget()) + 1) % Near.Num()];
-}
-
-// Point du sol sous le regard, ramené à la portée de la technique.
-bool AAelyraPlayerController::Aim(float Range, FVector& Out) const
-{
 	const AAelyraBody* Mine = Hero();
-	if (!Mine) return false;
-	FVector Eyes;
-	FRotator Turn;
-	GetPlayerViewPoint(Eyes, Turn);
-	FHitResult Hit;
-	const FCollisionQueryParams Query(SCENE_QUERY_STAT(AelyraAim), false, Mine);
-	const FVector Far = Eyes + Turn.Vector() * 10000;
-	const FVector Seen = GetWorld()->LineTraceSingleByChannel(Hit, Eyes, Far, ECC_Visibility, Query) ? FVector(Hit.ImpactPoint) : Far;
-	const FVector Feet = Mine->Feet(), Gap = Seen - Feet;
-	if (Gap.Size2D() <= Range) { Out = Seen; return true; }
-	const FVector Short = Feet + Gap.GetSafeNormal2D() * Range;
-	Out = GetWorld()->LineTraceSingleByChannel(Hit, Short + FVector(0, 0, 300), Short - FVector(0, 0, 600), ECC_Visibility, Query) ? FVector(Hit.ImpactPoint) : Short;
-	return true;
+	if (!Mine) return;
+	const FAelyraScene Scene(*this, *Mine);
+	const std::vector<uint32> Near = aelyra::aim::order(Scene.Sight, Scene.Foes, Scene.Sees(0));
+	const AAelyraBody* Held = GetTarget();
+	const size_t Row = Held ? size_t(std::find(Near.begin(), Near.end(), Held->GetCombat()->Id) - Near.begin()) : Near.size();
+	// Seule en vue et déjà choisie : la même touche la lâche.
+	const bool bAlone = Near.size() == 1 && Row == 0 && bLocked;
+	SetTarget(Near.empty() || bAlone ? nullptr : Scene.Find(Near[Row < Near.size() ? (Row + 1) % Near.size() : 0]));
 }
 
-void AAelyraPlayerController::UseSlot(int32 Slot)
+void AAelyraPlayerController::UseSlot(int32 Slot) { Fire(Slot, false); }
+
+// Un clic tenu enchaîne sans jamais gaspiller : il attend que le coup puisse partir et toucher.
+void AAelyraPlayerController::Hold(int32 Slot) { Fire(Slot, true); }
+
+void AAelyraPlayerController::Fire(int32 Slot, bool bHeld)
 {
+	using aelyra::aim::Need;
 	AAelyraBody* Mine = Hero();
-	const FName Id = Mine ? Mine->GetCombat()->AbilityAt(Slot) : FName();
-	if (Id.IsNone()) return;
-	const TArray<FAelyraAbilityView> Views = Profile->AbilityViews();
-	const FAelyraAbilityView* View = Views.FindByPredicate([Id](const FAelyraAbilityView& V) { return V.Id == Id; });
-	if (View && View->bAlly)
+	const aelyra::Library* Data = FAelyraData::Get();
+	UAelyraCombatComponent* Combat = Mine ? Mine->GetCombat() : nullptr;
+	const FName Id = Combat ? Combat->AbilityAt(Slot) : FName();
+	if (!Data || Id.IsNone()) return;
+	const aelyra::Ability* Known = Profile->Known(Id);
+	// Pas encore apprise : le serveur dira pourquoi.
+	if (!Known) { if (!bHeld) Combat->UseAbility(Id, nullptr); return; }
+	if (bHeld && !Combat->CanUse(*Known, float(Data->rules.buffer))) return;
+
+	const FAelyraScene Scene(*this, *Mine);
+	const double Reach = aelyra::aim::reach(*Known);
+	const aelyra::aim::Seen Sees = Scene.Sees(Reach);
+	AAelyraBody* Held = Target.Get();
+	const uint32 Key = Held ? Held->GetCombat()->Id : 0;
+	auto Go = [&](const FVector& Point) { Combat->UseAbilityAt(Id, Point); };
+	// La créature visée par un coup devient la cible affichée, sauf si le joueur a choisi quelqu'un.
+	auto Pick = [&]
+	{
+		const aelyra::aim::Choice Choice = aelyra::aim::foe(Scene.Sight, Scene.Foes, Reach, Key, bLocked, Sees);
+		if (AAelyraBody* Foe = Scene.Find(Choice.key); Foe && (!bLocked || !GetTarget()))
+		{
+			Target = Foe;
+			bLocked = false;
+		}
+		return Choice;
+	};
+	switch (aelyra::aim::need(*Known))
+	{
+	case Need::Nothing:
+		Combat->UseAbility(Id, nullptr);
+		return;
+	case Need::Turn:
+		return Go(Scene.Toward(aelyra::aim::facing(Scene.Sight, Scene.Foes, Key)));
+	case Need::Flee:
+	case Need::Ahead:
+		// En marche, on part où l'on va.
+		if (!Way.IsNearlyZero()) return Go(Mine->Feet() + Heading(Way) * 300);
+		return Go(Scene.Toward(aelyra::aim::need(*Known) == Need::Flee ? aelyra::aim::away(Scene.Sight, Scene.Foes) : aelyra::aim::ahead(Scene.Sight)));
+	case Need::Friend:
 	{
 		// Une aide ne vise jamais une créature. Sans personne en vue, elle est pour soi.
-		AAelyraBody* Chosen = Cast<AAelyraCharacter>(Target.Get());
-		if (Chosen && !Chosen->GetCombat()->bAlive && !View->bRevives) Chosen = nullptr;
-		Mine->GetCombat()->UseAbility(Id, Chosen ? Chosen : Friend(View->Range, View->bRevives));
+		const bool bRevives = FAelyraScene::Revives(*Known);
+		const AAelyraCharacter* Chosen = Cast<AAelyraCharacter>(Held);
+		const bool bFits = Chosen && Chosen != Mine && (bRevives || Chosen->GetCombat()->bAlive);
+		Combat->UseAbility(Id, bFits ? Held : Scene.Find(aelyra::aim::ally(Scene.Sight, Scene.Friends, Reach, bRevives, Sees)));
 		return;
 	}
-	if (!GetTarget()) NextTarget();
-	AAelyraBody* Foe = GetTarget();
-	// Un joueur choisi pour l'aider reste choisi, mais les coups vont à la créature devant soi.
-	if (const AAelyraCreature* Beast = Cast<AAelyraCreature>(Foe); Foe && (!Beast || Beast->IsAlly()))
+	case Need::Foe:
 	{
-		const TArray<AAelyraBody*> Near = Foes();
-		Foe = Near.IsEmpty() ? nullptr : Near[0];
+		const aelyra::aim::Choice Choice = Pick();
+		// Trop loin : un appui demande quand même, et l'écran dit pourquoi rien ne part. Un clic tenu se tait.
+		if (Choice.within || !bHeld) Combat->UseAbility(Id, Scene.Find(Choice.key));
+		return;
 	}
-	FVector Point;
-	// Une zone vise la cible si elle est à portée, sinon le sol sous le regard. Sans cible, un coup part devant soi.
-	if (Foe && (!View || !View->bAimed || FVector::Dist2D(Foe->Feet(), Mine->Feet()) <= View->Range)) Mine->GetCombat()->UseAbility(Id, Foe);
-	else if (Aim(View && View->bAimed ? View->Range : 300.f, Point)) Mine->GetCombat()->UseAbilityAt(Id, Point);
+	case Need::Front:
+	{
+		const aelyra::aim::Choice Choice = Pick();
+		AAelyraBody* Foe = Scene.Find(Choice.key);
+		// Une technique à longue recharge part vers sa cible ou pas du tout : le serveur la refuse sans rien prendre. Un coup simple fend l'air.
+		const bool bCostly = Known->gauge_cost > 0 || Known->cooldown > 2;
+		if (Foe && (Choice.within || bCostly)) { if (Choice.within || !bHeld) Combat->UseAbility(Id, Foe); }
+		else if (!bHeld || !Foe) Go(Scene.Toward(Foe ? FAelyraScene::ToPoint((Foe->Feet() - Mine->Feet()).GetSafeNormal2D() * AelyraNative::Meter) : aelyra::aim::ahead(Scene.Sight)));
+		return;
+	}
+	case Need::Ground:
+	{
+		AAelyraBody* Foe = bLocked && Held && FAelyraScene::IsFoe(*Held) && !FAelyraScene::Mends(*Known) ? GetTarget() : nullptr;
+		if (Foe && !(FVector::Dist2D(Foe->Feet(), Mine->Feet()) - Foe->GetSimpleCollisionRadius() <= Reach * AelyraNative::Meter && Sees({Key, FAelyraScene::ToPoint(Foe->Feet())}))) Foe = nullptr;
+		const FVector Point = Foe ? FVector::ZeroVector : Scene.Ground(*Known);
+		if (!Foe) Foe = Scene.Under(Point, *Known);
+		if (Foe) Combat->UseAbility(Id, Foe);
+		else Go(Point);
+		return;
+	}
+	}
 }
 
 // ---------------------------------------------------------------- objets et personnes

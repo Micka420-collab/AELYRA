@@ -37,9 +37,11 @@ struct Gesture {
     int rank = 1;
     double start = 0, strike = 0, end = 0;  // début, coup, retour en garde ; tant que le coup n'est pas parti, les deux derniers sont prévus
     double dx = 1, dy = 0;          // direction du coup, figée au départ
+    bool turned = true;             // faux : rien de visé, `dx` et `dy` ne disent que l'orientation du corps à cet instant
     Id target = 0;
     Spot at;                        // point frappé, si `placed`
     bool placed = false, chained = false;
+    bool after = false;             // le geste d'avant avait frappé : de quoi le finir à l'écran si le réseau n'a pas eu le temps de le dire
     int touched = 0;                // combien le coup en a touché
     // Ce qu'il couvre, mutation et enchaînement compris.
     Shape shape = Shape::Target;

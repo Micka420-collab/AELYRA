@@ -13,6 +13,20 @@ enum class EAelyraStatus : uint8
 	Slow, Root, Stun, Bleed, Rot, Burn, Weaken, Vulnerable, Fracture, Guard, Invulnerable, Airborne, Haste, Speed, Regen, Taunt, Lifesteal, Empower, None
 };
 
+// Les temps d'un geste, dans l'ordre où ils se montrent. Même ordre que aelyra::Beat, vérifié à la compilation.
+UENUM(BlueprintType)
+enum class EAelyraBeat : uint8
+{
+	None, Ready, Strike, Done, Broken
+};
+
+// Ce qu'une technique couvre. Même ordre que aelyra::Shape, vérifié à la compilation.
+UENUM(BlueprintType)
+enum class EAelyraShape : uint8
+{
+	Target, Self, Ally, Everyone, Cone, Line, Circle, Around, AlliesAround, CircleEach
+};
+
 UENUM(BlueprintType)
 enum class EAelyraKind : uint8
 {
@@ -44,6 +58,43 @@ struct FAelyraCast
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FVector_NetQuantizeNormal Way = FVector_NetQuantizeNormal(ForceInitToZero);
 
 	bool operator==(const FAelyraCast& O) const { return Ability == O.Ability && FMath::IsNearlyEqual(End, O.End, .02f) && Marks == O.Marks && Way == O.Way; }
+};
+
+// Le geste d'un corps, de la préparation au retour en garde : de quoi animer un coup sans rien deviner. Heures du serveur, en cm.
+USTRUCT(BlueprintType)
+struct FAelyraGesture
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") int32 Serial = 0;             // change à chaque geste ; 0 : deviné, ou aucun
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") EAelyraBeat Beat = EAelyraBeat::None;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Ability;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Mutation;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") uint8 Rank = 1;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Start = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Strike = 0;             // le coup part ; prévu tant que Beat vaut Ready
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float End = 0;                // retour en garde fini
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FVector_NetQuantizeNormal Way = FVector_NetQuantizeNormal(ForceInitToZero);  // direction du coup au sol, figée au départ
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") TObjectPtr<AActor> Goal;      // qui est visé ; nul si personne, ou si ce corps n'existe pas ici
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FVector_NetQuantize10 At = FVector_NetQuantize10(ForceInitToZero);  // point du sol frappé, si bPlaced
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bPlaced = false;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bTurned = false;         // vise quelqu'un ou quelque part : le corps se tourne vers Way
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bChained = false;        // forme enchaînée
+	UPROPERTY() bool bAfter = false;                                                // le geste d'avant avait frappé
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") uint8 Touched = 0;            // combien le coup en a touché, connu dès Strike
+	// Ce qu'il couvre, mutation et enchaînement compris.
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") EAelyraShape Shape = EAelyraShape::Target;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Range = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Radius = 0;             // de la forme, ou du sol qu'il pose s'il est plus large
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float Width = 0;              // ligne
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") float HalfAngle = 0;          // cône, en degrés
+	// Notre propre corps se prépare avant la réponse du serveur. Ne voyage pas.
+	UPROPERTY(NotReplicated, BlueprintReadOnly, Category = "Aelyra") bool bPredicted = false;
+
+	bool operator==(const FAelyraGesture& O) const
+	{
+		return Serial == O.Serial && Beat == O.Beat && Ability == O.Ability && Goal == O.Goal && Touched == O.Touched && At == O.At && bPredicted == O.bPredicted
+			&& FMath::IsNearlyEqual(Strike, O.Strike, .02f) && FMath::IsNearlyEqual(End, O.End, .02f);
+	}
 };
 
 // Sol qui agit : brûlure, soin, ralentissement. Tenu par le corps qui l'a posé ; qui arrive en cours de route le reçoit aussi.

@@ -4,6 +4,7 @@
 #include "AelyraMovementComponent.h"
 #include "AelyraPresentation.h"
 #include "AelyraRealmSubsystem.h"
+#include "AelyraSettings.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -39,7 +40,22 @@ void AAelyraBody::BeginPlay()
 	Stand->SetVisibility(!bDressed);
 	Combat->OnVitals.AddDynamic(this, &AAelyraBody::Settle);
 	Settle();
+	if (GetNetMode() == NM_DedicatedServer) return;
+	if (UClass* Kind = GetDefault<UAelyraSettings>()->Effects.LoadSynchronous())
+	{
+		UActorComponent* Effects = NewObject<UActorComponent>(this, Kind, NAME_None, RF_Transient);
+		Effects->RegisterComponent();
+	}
 }
+
+// Tant qu'on est au sol, c'est le saut du moteur ; un peu trop tôt ou juste après un bord, le déplacement s'en souvient.
+void AAelyraBody::Jump()
+{
+	Super::Jump();
+	GetMovement()->WantJump();
+}
+
+bool AAelyraBody::CanJumpWhileFalling() const { return GetMovement()->IsOnLedge(); }
 
 // Sans modèle, on voit au moins qui est à terre.
 void AAelyraBody::Settle()

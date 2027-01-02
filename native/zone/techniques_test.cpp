@@ -545,6 +545,7 @@ static void gestures(const Library& lib) {
                 check(g.serial == last || g.serial == last + 1, kind.first + " : un geste à la fois");
                 if (g.serial != last) {
                     ++shown;
+                    if (was != Beat::Ready) check(g.after == (was == Beat::Strike || was == Beat::Done), kind.first + " : dit si son geste d'avant avait frappé");
                     const Unit* u = t.realm.unit(b->id);
                     const Ability* ab = u ? u->stats.ability(g.ability) : nullptr;
                     check(ab != nullptr, kind.first + " : geste d'une technique à elle");
@@ -626,6 +627,22 @@ static void aims(const Library& lib) {
             accepted(s.t.realm.cast(s.me, ab.id, s.foe, &there), ab.id + " au sol, malgré la cible perdue");
             break;
         }
+    }
+    chapter = "vers où";
+    {
+        Scene s(lib, "axe");
+        auto cast = [&](Id target, const Spot* point) {
+            s.t.turn();
+            s.ready().dashing = false;
+            raw(s.t, s.me).acting = false;
+            accepted(s.t.realm.cast(s.me, "ab_axe_3", target, point), "peau de roche");
+            return gesture(s.t, s.me).turned;
+        };
+        const Spot there{0, 5, 0};
+        check(!cast(0, nullptr), "rien de visé : le corps garde son orientation");
+        check(!cast(s.me, nullptr), "soi-même n'est pas une direction");
+        check(cast(s.foe, nullptr), "vers une créature");
+        check(cast(0, &there) && gesture(s.t, s.me).dy > .99, "vers un point");
     }
     chapter = "hors d'atteinte";
     for (const char* school : kClasses) {

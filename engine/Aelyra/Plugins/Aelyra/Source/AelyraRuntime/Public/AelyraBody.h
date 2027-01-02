@@ -18,6 +18,8 @@ public:
 	UAelyraMovementComponent* GetMovement() const;
 	UFUNCTION(BlueprintPure, Category = "Aelyra") virtual FText Title() const;
 	FVector Feet() const;
+	virtual void Jump() override;
+
 
 	// Fait à montrer, chez tous ceux qui voient ce corps. Le réglage « Présentation » s'en charge ; un Blueprint peut y ajouter.
 	virtual void Show(const FAelyraCue& Cue);
@@ -29,5 +31,6 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Aelyra") TObjectPtr<UStaticMeshComponent> Stand;
 
 	virtual void BeginPlay() override;
+	virtual bool CanJumpWhileFalling() const override;
 	UFUNCTION() void Settle();
 };

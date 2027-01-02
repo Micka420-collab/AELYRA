@@ -29,7 +29,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Aelyra") UAelyraProfileComponent* GetProfile() const { return Profile; }
 	UFUNCTION(BlueprintPure, Category = "Aelyra") UAelyraFocusComponent* GetFocusFinder() const { return FocusFinder; }
 	UFUNCTION(BlueprintPure, Category = "Aelyra") AAelyraBody* GetTarget() const;
-	UFUNCTION(BlueprintCallable, Category = "Aelyra") void SetTarget(AAelyraBody* Body) { Target = Body; }
+	// Cible choisie par le joueur : elle le reste tant qu'elle est là. Nul : les coups visent d'eux-mêmes la plus évidente.
+	UFUNCTION(BlueprintCallable, Category = "Aelyra") void SetTarget(AAelyraBody* Body);
+	UFUNCTION(BlueprintPure, Category = "Aelyra") bool IsTargetLocked() const { return bLocked && GetTarget(); }
 
 	// -- gestes, appelables aussi par un écran ou un essai
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") void Interact();
@@ -53,15 +55,14 @@ private:
 	UPROPERTY(VisibleAnywhere, Category = "Aelyra") TObjectPtr<UAelyraFocusComponent> FocusFinder;
 	UPROPERTY(Transient) TObjectPtr<UInputMappingContext> Keys;
 	TWeakObjectPtr<AAelyraBody> Target;
+	bool bLocked = false;  // choisie par le joueur, pas prise d'office
 	FVector2D Way = FVector2D::ZeroVector;
 	FString Notice;
 	double NoticeAt = -100;
 
 	AAelyraBody* Hero() const;
-	TArray<AAelyraBody*> Foes() const;
-	AAelyraBody* Friend(float Range, bool bRevives) const;
 	FVector Heading(const FVector2D& Input) const;
-	bool Aim(float Range, FVector& Out) const;
+	void Fire(int32 Slot, bool bHeld);
 
 	void Move(const FInputActionValue& Value);
 	void Stand() { Way = FVector2D::ZeroVector; }
@@ -72,7 +73,7 @@ private:
 	void Walk();
 	void Drink();
 	void Press(int32 Digit);
-	void Hold(int32 Slot) { UseSlot(Slot); }
+	void Hold(int32 Slot);
 	UFUNCTION() void Replied(const FString& Verb, bool bOk, const FString& Why, FName What);
 	UFUNCTION() void Refused(FName What, const FString& Why);
 	virtual void AcknowledgePossession(APawn* Body) override;
