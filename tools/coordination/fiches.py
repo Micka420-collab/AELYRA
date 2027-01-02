@@ -12,6 +12,8 @@ import json
 from pathlib import Path
 import re
 
+from .prive import JETON
+
 RACINE = Path(__file__).resolve().parents[2]
 DOSSIER = RACINE / "docs/coordination"
 
@@ -38,7 +40,7 @@ CHAMPS = {  # nom : (type, obligatoire)
 # Ce qu'un dépôt public ne doit jamais montrer. Ce dossier parle de machines et de personnes : on regarde à chaque fois.
 PRIVE = {
     "clé privée": r"-----BEGIN [A-Z ]*PRIVATE KEY",
-    "jeton": r"\b(gh[pousr]_\w{30,}|github_pat_\w{30,}|sk-[\w-]{20,}|xox[baprs]-[\w-]{10,}|AKIA[0-9A-Z]{16}|tskey-\w+|PVEAPIToken)",
+    "jeton": JETON + "|PVEAPIToken",
     "mot de passe": r"(?i)\b(mdp|mot de passe|password|passwd)\b\s*[:=]\s*\S",
     "adresse de machine": r"\b(10\.\d{1,3}|192\.168|172\.(1[6-9]|2\d|3[01])|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7]))(\.\d{1,3}){2}\b",
     "adresse électronique": r"[\w.+-]+@[\w-]+\.\w{2,}",

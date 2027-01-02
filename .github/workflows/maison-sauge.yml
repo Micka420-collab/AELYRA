@@ -1,6 +1,7 @@
 name: Maison Sauge
 on:
   push:
+    branches: [main]
     paths: ['tools/orea_01/sauge07/**', '.github/workflows/maison-sauge.yml']
   pull_request:
     paths: ['tools/orea_01/sauge07/**', '.github/workflows/maison-sauge.yml']
