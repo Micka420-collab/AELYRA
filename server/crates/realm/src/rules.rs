@@ -68,6 +68,9 @@ pub struct Limits {
     pub join: Rate,
     pub report: Rate,
     pub ping: Rate,
+    /// Essayer un pseudo, puis créer un personnage.
+    pub name: Rate,
+    pub create: Rate,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -229,6 +232,7 @@ impl Rules {
             for z in rows(r, "zones", at)? {
                 let z = z.as_str().unwrap_or_default().to_owned();
                 need(risk.contains_key(&z), format!("{at} : la zone « {z} » n'existe pas"))?;
+                need(z.len() <= 24, format!("{at} : le nom de la zone « {z} » est trop long"))?;
                 need(zone_region.insert(z.clone(), ix).is_none(), format!("{at} : la zone « {z} » est dans deux régions"))?;
                 inside.push(z);
             }
@@ -318,6 +322,8 @@ impl Rules {
                 join: rate("join")?,
                 report: rate("report")?,
                 ping: rate("ping")?,
+                name: rate("name")?,
+                create: rate("create")?,
             },
             strikes: whole(&net, "strikes", at)? as u32,
             in_flight: whole(&net, "in_flight", at)? as u32,

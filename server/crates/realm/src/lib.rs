@@ -4,22 +4,28 @@
 //! [`Realm::handle`] reçoit l'heure et un événement, et rend des actions. Les mêmes événements donnent toujours
 //! les mêmes actions. C'est ce qui permet de rejouer des milliers d'heures de pannes en quelques secondes.
 //!
-//! Trois règles tiennent l'ensemble :
+//! Quatre règles tiennent l'ensemble :
 //! - une **époque** par place donnée : tout ce qui arrive avec une époque ancienne est refusé ;
+//! - un **titre** signé par place et par scène : après une panne, une zone ne peut citer que ce que nous lui avons confié ;
 //! - le serveur de zone décide seul de ce qui arrive à un corps qu'il tient ; le Royaume demande, et attend sa réponse ;
 //! - après une coupure, personne ne rejoue d'historique : chacun dit ce qu'il a, et le Royaume règle les différences.
 
+mod account;
 mod audit;
 mod books;
 mod dice;
+mod knock;
 mod rate;
 mod realm;
 pub mod rules;
 mod scene;
+mod seal;
 mod seat;
 mod social;
 
+pub use account::Account;
 pub use realm::*;
+pub use seal::{Deed, Seal};
 pub use social::clean;
 
 /// Millisecondes depuis 1970, ou depuis le début d'une simulation.

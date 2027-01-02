@@ -12,7 +12,7 @@ impl Wire for Kin {
     fn get(r: &mut Reader) -> Result<Self, Bad> { Self::ALL.get(r.u8()? as usize).copied().ok_or(Bad::Choice) }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq, Default)]
 pub struct Door { pub id: String, pub x: f32, pub y: f32 }
 impl Wire for Door {
     fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
@@ -53,6 +53,7 @@ impl Wire for Seen {
 }
 
 /// Du joueur simulé vers l'hôte. Le ticket voyage en clair ; `mac` prouve que l'on tient aussi sa clé. Ensuite, `token` désigne la connexion.
+#[allow(clippy::large_enum_variant)] // un message vit le temps d'être lu : une boîte de plus coûterait davantage
 #[derive(Clone, Debug, PartialEq)]
 pub enum PlayUp {
     Enter { ticket: [u8; 16], nonce: [u8; 16], mac: [u8; 32], class_id: String },
@@ -123,6 +124,7 @@ impl Wire for PlayUp {
 }
 
 /// De l'hôte vers le joueur simulé. `state` part à chaque pas ; `told` répond à `ask`, et se redit si on le redemande.
+#[allow(clippy::large_enum_variant)] // un message vit le temps d'être lu : une boîte de plus coûterait davantage
 #[derive(Clone, Debug, PartialEq)]
 pub enum PlayDown {
     Inside { token: u64, id: u32, region: String, run: String, doors: Vec<Door> },

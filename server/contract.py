@@ -80,14 +80,20 @@ def rust(c, source, bench=False):
     raw, out = c.raw, [BANNER % source, "use aelyra_wire::*;\n" if bench else "use crate::*;\n\n"]
     if not bench:
         out.append("pub const VERSION: u32 = %d;\n/// Empreinte du contrat : deux programmes qui ne parlent pas la même version se le disent d’emblée.\npub const CONTRACT: u64 = 0x%016x;\n" % (raw["version"], c.hash))
+        out += ["pub const %s: usize = %d;\n" % (name.upper(), v) for name, v in raw["bounds"].items()]
     for name, items in raw["enums"].items():
         out.append("\n#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]\npub enum %s { %s }\n" % (name, ", ".join(map(camel, items))))
         out.append("impl %s {\n    pub const ALL: [Self; %d] = [%s];\n" % (name, len(items), ", ".join("Self::" + camel(i) for i in items)))
         out.append("    pub fn name(self) -> &'static str { [%s][self as usize] }\n}\n" % ", ".join('"%s"' % i for i in items))
         out.append("impl Wire for %s {\n    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> { o.push(*self as u8); Ok(()) }\n" % name)
         out.append("    fn get(r: &mut Reader) -> Result<Self, Bad> { Self::ALL.get(r.u8()? as usize).copied().ok_or(Bad::Choice) }\n}\n")
+    chosen = set(raw["enums"])  # une énumération, ou une structure qui en contient une, n'a pas de valeur par défaut
     for name, fields in raw["structs"].items():
         eq = "" if any("f32" in k or "f64" in k or "value" in k for _, k in fields) else ", Eq"
+        if chosen & {k.split(":")[-1] for _, k in fields}:
+            chosen.add(name)
+        else:
+            eq += ", Default"
         out.append("\n#[derive(Clone, Debug, PartialEq%s)]\npub struct %s { %s }\n" % (eq, name, ", ".join("pub %s: %s" % (n, rust_type(k)) for n, k in fields)))
         out.append("impl Wire for %s {\n    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {\n" % name)
         out += ["        %s\n" % rust_put(k, "&self." + n) for n, k in fields]
@@ -96,7 +102,7 @@ def rust(c, source, bench=False):
         out.append("        })\n    }\n}\n")
     for group, row in raw["groups"].items():
         kind, messages = camel(group), row["messages"]
-        out.append("\n/// %s\n#[derive(Clone, Debug, PartialEq)]\npub enum %s {\n" % (row["notes"], kind))
+        out.append("\n/// %s\n#[allow(clippy::large_enum_variant)] // un message vit le temps d'être lu : une boîte de plus coûterait davantage\n#[derive(Clone, Debug, PartialEq)]\npub enum %s {\n" % (row["notes"], kind))
         for m, fields in messages.items():
             out.append("    %s%s,\n" % (camel(m), " { %s }" % ", ".join("%s: %s" % (n, rust_type(k)) for n, k in fields) if fields else ""))
         out.append("}\nimpl %s {\n    pub fn name(&self) -> &'static str {\n        match self {\n" % kind)
@@ -175,6 +181,7 @@ def cpp(c, source, bench=False):
     out.append('#include "%s"\n\nnamespace aelyra::net {\n%s' % ("../net/contract.h" if bench else "wire.h", "" if bench else "\n"))
     if not bench:
         out.append("constexpr uint32_t kVersion = %d;\nconstexpr uint64_t kContract = 0x%016xull;\n" % (raw["version"], c.hash))
+        out += ["constexpr size_t k%s = %d;\n" % (camel(name), v) for name, v in raw["bounds"].items()]
     for name, items in raw["enums"].items():
         out.append("\nenum class %s : uint8_t { %s };\n" % (name, ", ".join(map(camel, items))))
         out.append("inline void put(Writer& w, %s v) { w.put(uint8_t(v)); }\n" % name)

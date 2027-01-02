@@ -43,7 +43,9 @@
   "enter": {"per_s": 0.5, "burst": 6},
   "join": {"per_s": 0.005, "burst": 2},
   "report": {"per_s": 0.01, "burst": 5},
-  "ping": {"per_s": 2, "burst": 10}
+  "ping": {"per_s": 2, "burst": 10},
+  "name": {"per_s": 0.5, "burst": 12},
+  "create": {"per_s": 0.05, "burst": 4}
  },
  "strikes": 60,
  "in_flight": 16,

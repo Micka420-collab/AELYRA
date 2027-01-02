@@ -256,7 +256,7 @@ class Contract:
         raw = json.loads(Path(source).read_text("utf-8"))
         self.raw = raw
         # L'empreinte ne couvre que ce qui change les octets : corriger une note ne casse rien.
-        shape = [raw["version"], raw["enums"], raw["structs"], {g: v["messages"] for g, v in raw["groups"].items()}]
+        shape = [raw["version"], raw.get("bounds"), raw["enums"], raw["structs"], {g: v["messages"] for g, v in raw["groups"].items()}]
         self.hash = int.from_bytes(sha256(json.dumps(shape, separators=(",", ":")).encode()).digest()[:8], "little")
         self.types = {}
         self.groups = {}

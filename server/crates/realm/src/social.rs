@@ -7,6 +7,8 @@ use aelyra_wire::*;
 use std::{collections::BTreeMap, sync::Arc};
 
 const GONE: &str = "Cette personne n’est pas joignable.";
+const STALE: &str = "Cette invitation n’est plus valable.";
+const SOON: &str = "La discussion privée se réveille. Réessaie dans un instant.";
 const OUTSIDE: &str = "Entre d’abord dans le monde.";
 /// Une oreille tarde : la phrase est perdue plutôt que répétée hors de propos.
 const EARS: Ms = 2000;
@@ -41,6 +43,10 @@ impl Realm {
     fn apart(&self, a: &str, b: &str) -> bool {
         let blocks = |x: &str, y: &str| self.people.get(x).is_some_and(|p| p.blocked.contains(y));
         blocks(a, b) || blocks(b, a)
+    }
+    /// Le grand livre a dit qui ces deux personnes bloquent. Sans lui, un message privé pourrait passer malgré un blocage.
+    fn guarded(&self, a: &str, b: &str) -> bool {
+        [a, b].iter().all(|who| self.people.get(*who).is_some_and(|p| p.shut))
     }
 
     // -- groupes -------------------------------------------------------------------------
@@ -81,11 +87,14 @@ impl Realm {
         if !reachable || self.apart(who, &other) {
             return Err(GONE.into());
         }
+        if !self.guarded(who, &other) {
+            return Err(SOON.into());
+        }
         if self.bonds(&other).party != 0 {
             return Err("Cette personne a déjà un groupe.".into());
         }
         let me = self.people.get(who).ok_or("Inconnu")?;
-        let (name, mine) = (me.name.clone(), me.party);
+        let (name, mine) = (me.hero.name.clone(), me.party);
         if let Some(p) = mine.and_then(|id| self.parties.get(&id)) {
             if p.leader != who {
                 return Err("Seule la personne qui mène le groupe peut inviter.".into());
@@ -111,10 +120,10 @@ impl Realm {
 
     /// L'invitation reçue de cette personne, ou la plus récente si aucune n'est nommée.
     fn invitation(&self, who: &str, from: &str) -> Result<u64, String> {
-        let from = if from.is_empty() { None } else { Some(self.find(from).ok_or(GONE)?) };
+        let from = if from.is_empty() { None } else { Some(self.find(from).ok_or(STALE)?) };
         let fits = |p: &Party| from.as_ref().is_none_or(|f| p.leader == *f);
         let best = self.parties.iter().filter(|(_, p)| fits(p)).filter_map(|(id, p)| p.invited.get(who).map(|until| (*until, *id))).max();
-        Ok(best.ok_or("Cette invitation n’est plus valable.")?.1)
+        Ok(best.ok_or(STALE)?.1)
     }
     fn accept(&mut self, who: &str, from: &str) -> Result<(), String> {
         let id = self.invitation(who, from)?;
@@ -147,12 +156,12 @@ impl Realm {
         let Some(p) = self.parties.get_mut(&id) else { return };
         p.invited.remove(who);
         let leader = p.leader.clone();
-        let name = self.people.get(who).map(|p| p.name.clone()).unwrap_or_default();
+        let name = self.people.get(who).map(|p| p.hero.name.clone()).unwrap_or_default();
         self.notice(&leader, Tone::Party, &format!("{name} {why}"));
         self.party_trim(id);
     }
 
-    fn leave_party(&mut self, who: &str) -> bool {
+    pub(crate) fn leave_party(&mut self, who: &str) -> bool {
         let Some(id) = self.people.get_mut(who).and_then(|p| p.party.take()) else { return false };
         if let Some(p) = self.parties.get_mut(&id) {
             p.members.retain(|m| m != who);
@@ -160,10 +169,17 @@ impl Realm {
                 let online = p.members.iter().find(|m| self.people.get(*m).is_some_and(|p| p.client.is_some()));
                 p.leader = online.or(p.members.first()).cloned().unwrap_or_default();
             }
-            p.formed &= p.members.len() > 1;
         }
         self.alone(who);
-        self.party_changed(id);
+        // Une personne seule n'a plus de groupe, même si une invitation court encore.
+        let last = self.parties.get_mut(&id).filter(|p| p.formed && p.members.len() == 1).and_then(|p| {
+            p.formed = false;
+            p.members.first().cloned()
+        });
+        match last {
+            Some(last) => self.alone(&last),
+            None => self.party_changed(id),
+        }
         self.party_trim(id);
         true
     }
@@ -207,7 +223,7 @@ impl Realm {
             .map(|p| {
                 let scene = p.seat.here().and_then(|s| self.scenes.get(&s));
                 let (region, layer) = scene.map_or((String::new(), 0), |s| (self.rules.regions[s.region].id.clone(), s.layer));
-                Member { who: p.who.clone(), name: p.name.clone(), online: p.client.is_some(), region, layer }
+                Member { who: p.who.clone(), name: p.hero.name.clone(), online: p.client.is_some(), region, layer }
             })
             .collect();
         let to = party.members.iter().filter_map(|m| self.people.get(m)?.client).collect();
@@ -257,7 +273,8 @@ impl Realm {
     /// Après un redémarrage du Royaume, les groupes reviennent avec leurs membres : chaque zone connaît les liens des siens.
     pub(crate) fn adopt_party(&mut self, who: &str, ties: &Bonds) {
         let Some(p) = self.people.get_mut(who) else { return };
-        if p.guild.is_empty() {
+        // Le grand livre a parlé depuis notre démarrage : il en sait plus que la zone.
+        if p.guild.is_empty() && !p.tied {
             (p.party_open, p.guild_open) = (ties.party_open_ms, ties.guild_open_ms);
             self.join_guild(who, &ties.guild);
         }
@@ -278,6 +295,7 @@ impl Realm {
             p.party = Some(ties.party);
         }
         self.arm(self.rules.absent, Timer::Invite { party: ties.party, who: String::new() }); // si personne d'autre ne revient
+        self.arm(self.rules.absent, Timer::Absent { who: who.to_owned() }); // si elle ne revient pas elle-même
         self.party_changed(ties.party);
     }
 
@@ -329,6 +347,9 @@ impl Realm {
                 if !hears || self.apart(who, &other) {
                     return Err(GONE.into());
                 }
+                if !self.guarded(who, &other) {
+                    return Err(SOON.into());
+                }
                 vec![who.to_owned(), other]
             }
         };
@@ -338,8 +359,9 @@ impl Realm {
 
     fn deliver(&mut self, who: &str, channel: Channel, text: Arc<str>, hearers: Vec<String>) {
         let Some(me) = self.people.get(who) else { return };
-        let (name, blocked) = (me.name.clone(), me.blocked.clone());
-        let to = if channel == Channel::Whisper { hearers.last().and_then(|o| self.people.get(o)).map(|o| o.name.clone()).unwrap_or_default() } else { String::new() };
+        let (name, blocked) = (me.hero.name.clone(), me.blocked.clone());
+        let to =
+            if channel == Channel::Whisper { hearers.last().and_then(|o| self.people.get(o)).map(|o| o.hero.name.clone()).unwrap_or_default() } else { String::new() };
         let (mut links, from, now, keep) = (Vec::with_capacity(hearers.len()), Arc::<str>::from(who), self.now, self.rules.remember);
         for h in hearers {
             let Some(p) = self.people.get_mut(&h) else { continue };
@@ -362,10 +384,9 @@ impl Realm {
 
     /// La zone a dit qui est à portée de voix. On ne la croit que pour des personnes de la même scène.
     pub(crate) fn ears(&mut self, zone: &str, n: u32, near: Vec<String>) {
-        let Some((who, text)) = self.ears.remove(&n) else { return };
-        if !self.sits_in(zone, &who) {
-            return;
-        }
+        // Les numéros se suivent et se devinent : seule la zone interrogée peut répondre.
+        let Some((who, text)) = self.ears.get(&n).filter(|(who, _)| self.sits_in(zone, who)).cloned() else { return };
+        self.ears.remove(&n);
         let place = |w: &str| -> Option<SceneId> { self.people.get(w)?.seat.here() };
         let here = place(&who);
         let mut hearers: Vec<String> = near.into_iter().filter(|h| *h != who && place(h) == here).collect();
@@ -375,14 +396,16 @@ impl Realm {
 
     /// Un signalement part avec ce que la personne a réellement entendu, pris ici et non dans son jeu.
     pub(crate) fn report(&mut self, who: &str, other: &str, blame: Blame, text: &str) {
+        // Même réponse que la personne visée soit connue ou non : un signalement n'apprend rien sur elle.
+        let thanks = "Merci. Une personne de l’équipe lira ton signalement.";
         if other == who || !self.people.contains_key(other) {
-            self.tell(who, &ClientDown::Refused { what: "report".into(), why: "Personne inconnue.".into() });
+            self.notice(who, Tone::Info, thanks);
             return;
         }
         let since = self.now.saturating_sub(self.rules.remember_ms);
         let lines =
             self.people.get(who).map(|p| p.heard.iter().filter(|(at, from, _)| *at >= since && **from == *other).map(|(at, _, text)| (*at, text.to_string())).collect());
         self.out.push(Action::Report { by: who.to_owned(), who: other.to_owned(), blame, text: clean(text), heard: lines.unwrap_or_default() });
-        self.notice(who, Tone::Info, "Merci. Une personne de l’équipe lira ton signalement.");
+        self.notice(who, Tone::Info, thanks);
     }
 }
