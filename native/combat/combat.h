@@ -31,6 +31,7 @@ struct Effect {
     double value = 0, duration = 0, pct = 0, ratio = 0, radius = 0, distance = 0, tick = 0;
     double damage_pct = 0, heal_pct = 0, status_value = 0, status_duration = 0, corpse_range = 0, corpse_bonus = 0;
     int max = 0;
+    bool lands = false;  // bond : le coup part là où il finit, et non au départ
     std::string creature;
 };
 
@@ -38,7 +39,7 @@ struct Ability {
     std::string id, name, affinity;
     double range = 0, cast = 0, cost = 0, cooldown = 0, power = 0, recover = 0, poise = 0;
     int gauge_gain = 0, gauge_cost = 0, gauge_refund = 0, priority = 0;
-    bool needs_guard = false, interruptible = false, ground = false;
+    bool needs_guard = false, needs_echo = false, interruptible = false, ground = false;
     Shape shape = Shape::Target;
     double cos_half = 0, width = 0, radius = 0;
     double hold = 1;                       // coup de rempart : part reçue par une classe de protection
@@ -177,9 +178,10 @@ struct Unit {
     double shield = 0, shield_until = 0, guarded_at = -99, duel_since = -99, duel_last = -99, potion_ready = 0, remedy_ready = 0;
     std::string flask, remedy;  // ce que porte la ceinture
     double poise = 0, poise_hit = -99, staggered_until = 0, haste = 0, engaged = -1, expires = -1;
-    double dash_x = 0, dash_y = 0, dash_until = -1;
+    double dash_x = 0, dash_y = 0, dash_until = -1, dash_left = 0;
     double dealt = 0, healed = 0, taken = 0;
     bool alive = true, dashing = false, acting = false;
+    bool landing = false;  // en l'air, et le coup d'`action` partira là où le bond finit
     bool gone = false;  // sortie du combat ou place rendue, et non tombée : aucune technique ne la rappelle
     int caller = 0;     // créature dont une phase l'a fait venir : elle repart quand celle-ci renonce
     // L'hôte fournit lui-même x, y, fx et fy, et reste seul juge de la vitesse permise. Le moteur ne déplace, ne tourne et ne
@@ -284,7 +286,11 @@ private:
     void spend(Unit& u, double cost);
     void cancel(Unit& u, bool lock);
     std::vector<Unit*> reach(Unit& u, const Action& a);
-    void resolve(Unit& u, const Action& a);
+    std::vector<Unit*> echoes(const Unit& u) const;
+    void aim(const Unit& u, Action& a) const;
+    void resolve(Unit& u, Action a);
+    void land(Unit& u);
+    void blow(Unit& u, const Action& a, const std::vector<Unit*>& targets);
     void effect(Unit& u, const Action& a, const Effect& e, const std::vector<Unit*>& targets, double dealt, bool hostile);
     void stand(Unit& u, Unit& t, double ratio);
     std::vector<St> ills(const Unit& u, const Gulp& g) const;
@@ -303,7 +309,7 @@ private:
     bool answer(Unit& u, Unit& t);
     void canon(Unit& u);
     void add_status(Unit& u, Unit& t, St kind, double value, double duration);
-    void dash(Unit& u, double dx, double dy, double distance, double duration);
+    void dash(Unit& u, double dx, double dy, double distance, double duration, bool still = false);
     void die(Unit& t, Unit* killer);
     Unit* choose_target(Unit& u);
     void think(Unit& u);
