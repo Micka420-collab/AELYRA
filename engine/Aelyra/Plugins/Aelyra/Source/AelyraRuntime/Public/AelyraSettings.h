@@ -6,6 +6,7 @@
 class AAelyraBundleProp;
 class AAelyraCreature;
 class UActorComponent;
+class UAelyraBeast;
 class UAelyraPresentation;
 class USkeletalMesh;
 class UStaticMesh;
@@ -42,6 +43,9 @@ public:
 	// origine dans la main, Z vers la pointe, X vers le tranchant. Un Blueprint de personnage qui porte déjà un modèle garde le sien.
 	UPROPERTY(Config, EditAnywhere, Category = "Présentation") TMap<FName, TSoftObjectPtr<USkeletalMesh>> Models;
 	UPROPERTY(Config, EditAnywhere, Category = "Présentation") TMap<FName, TSoftObjectPtr<UStaticMesh>> Weapons;
+	// Corps animé de chaque monstre qui n'a pas un squelette d'homme, par identifiant (« keel_crab ») : maillage, marche, attaques, mort.
+	// Passe avant « Models » ; un Blueprint qui porte déjà un modèle garde le sien, et peut appeler Become lui-même.
+	UPROPERTY(Config, EditAnywhere, Category = "Présentation") TMap<FName, TSoftObjectPtr<UAelyraBeast>> Beasts;
 	// Animations, effets et sons de chaque fait de jeu.
 	UPROPERTY(Config, EditAnywhere, Category = "Présentation") TSoftObjectPtr<UAelyraPresentation> Presentation;
 	// Ajouté à chaque corps, là où il y a un écran : il écoute les gestes, les états et les sols du corps et en montre les effets.

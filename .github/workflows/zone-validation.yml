@@ -60,6 +60,7 @@ jobs:
           $CXX $FLAGS gesture.o gait.o gesture_test.o -o "$RUNNER_TEMP/gesture_test"
           $CXX $FLAGS body.o gesture.o gait.o performer.o performer_test.o -o "$RUNNER_TEMP/performer_test"
           $CXX $FLAGS body.o gesture.o gait.o performer.o walls_test.o -o "$RUNNER_TEMP/walls_test"
+          $CXX $FLAGS beast.o beast_test.o -o "$RUNNER_TEMP/beast_test"
           $CXX $FLAGS rig.o rig_test.o -o "$RUNNER_TEMP/rig_test"
           cd "$GITHUB_WORKSPACE"
           $CXX $FLAGS native/night/trace_test.cpp -o "$RUNNER_TEMP/night_trace_test"
@@ -89,6 +90,8 @@ jobs:
         run: '"$RUNNER_TEMP/performer_test" design/vfx'
       - name: Ni les mains ni l'arme dans les murs
         run: '"$RUNNER_TEMP/walls_test" design/vfx'
+      - name: Les bêtes, leurs pattes et l'instant de chaque coup
+        run: '"$RUNNER_TEMP/beast_test" design/data'
       - name: La caméra, dans quatre cents mondes au hasard
         run: '"$RUNNER_TEMP/rig_test"'
       - name: Atelier, trempe et ouvrage soigné

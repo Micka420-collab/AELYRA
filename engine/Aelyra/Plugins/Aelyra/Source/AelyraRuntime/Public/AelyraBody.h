@@ -4,9 +4,12 @@
 #include "AelyraTypes.h"
 #include "AelyraBody.generated.h"
 
+class UAelyraBeast;
 class UAelyraCombatComponent;
 class UAelyraMovementComponent;
+class UAnimSequence;
 class USkeletalMesh;
+class USkeletalMeshComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
 
@@ -29,6 +32,11 @@ public:
 
 	// Le corps vient de recevoir son modèle : il prend ses gestes, et le volume d'attente disparaît. Fait tout seul au départ.
 	UFUNCTION(BlueprintCallable, Category = "Aelyra") void Dressed();
+	// Il devient cette bête : son maillage, ses animations, et ce qui n'apparaît que le temps d'un coup. Sans effet sur un serveur dédié.
+	UFUNCTION(BlueprintCallable, Category = "Aelyra") void Become(UAelyraBeast* Kin);
+	const UAelyraBeast* GetBeast() const { return Beast; }
+	// Montre les maillages à part que demande cette attaque, à cette seconde de son animation. Appelé par l'animation de la bête.
+	void ShowParts(FName Attack, const UAnimSequence* Sequence, double Time);
 	// Secondes pendant lesquelles un corps vaincu s'affaisse avant de tomber selon son poids. Sans volumes physiques, il s'étend simplement.
 	UPROPERTY(EditDefaultsOnly, Category = "Aelyra", meta = (Units = "s")) float FallAfter = .4f;
 
@@ -48,6 +56,8 @@ protected:
 
 private:
 	UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> Held;  // l'arme de son école, si les réglages en donnent une
+	UPROPERTY(Transient) TObjectPtr<UAelyraBeast> Beast;
+	UPROPERTY(Transient) TArray<TObjectPtr<USkeletalMeshComponent>> Parts;  // dans l'ordre de ceux de la bête ; nul s'il en manque un
 	FName Worn, Shown;                    // école dont il porte l'arme, corps dont il porte le modèle, ou qu'il attend
 	bool bLent = false;                   // modèle pris dans les réglages, pas dans un Blueprint
 	FTimerHandle Fall;

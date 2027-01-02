@@ -50,7 +50,7 @@ Le serveur place lui-même la caméra de chaque joueur : un client ne peut pas s
 - **Effets et sons** : remplir un `UAelyraPresentation`, une table « fait » → montage, effet, son. `damage.fire` se cherche avant `damage`. Rien n'est joué si la table est vide.
 - **Posture** : `Poise` va de 0 à 100 ; à 100, la créature s'ouvre jusqu'à `OpenUntil`, et `IsOpen()` le dit à tous. L'écran d'essai la montre sous la vie de la cible, en or quand elle est ouverte.
 - **Zones de danger** : `UAelyraCombatComponent.Casting` donne la technique en préparation, son début, sa fin, sa direction et l'endroit où elle tombera ; `Grounds` donne les sols qui agissent encore, y compris à un joueur arrivé après.
-- **Créatures** : une classe par créature dans Paramètres du projet > Jeu > AELYRA.
+- **Créatures** : une classe par créature dans Paramètres du projet > Jeu > AELYRA, ou, sans Blueprint, une ressource `UAelyraBeast` dans `Beasts` (voir « Les bêtes »).
 - **Objets d'une carte** : poser `UAelyraInteractableComponent` sur un acteur dont la case Replicates est cochée, ou lister le lieu dans `design/data/places.json`.
 - **Écrans** : `UAelyraProfileComponent` (sac, or, quêtes, dialogue) et `UAelyraCombatComponent` (vie, endurance, recharges). L'écran d'essai `AAelyraHUD` est fait pour être remplacé.
 - **L'heure et le lieu** : `AAelyraGameState::Get(this)` donne `ServerUtc()`, l'heure du serveur en secondes, à lire à chaque image pour le ciel, la nuit, les habitants ou la musique. Elle vaut zéro tant qu'elle n'est pas arrivée, et la zone lit la même. `ToWorld` et `FromWorld` passent d'une carte d'Unreal aux mètres du monde d'Oréa, et `ZoneAt` dit dans quelle zone on est. Chaque carte se déclare dans Paramètres du projet > Jeu > AELYRA : `Maps=(("L_Quai", (Origin=(X=…,Y=…,Z=…),Yaw=…,Zone="orea_quay")))`. Un projet qui a sa propre partie doit lui donner `AAelyraGameState`, ou une classe qui en dérive.
@@ -80,6 +80,27 @@ Le squelette est celui du mannequin d'Unreal, 89 os ; les héros d'AELYRA auront
 - **Le modèle** de chaque héros et **l'arme** de chaque école se choisissent dans Paramètres du projet > Jeu > AELYRA, `Models` et `Weapons`, sans Blueprint : `Models=(("blade", "/Game/….…"),("axe", "/Game/….…"))`. Ils se chargent sans arrêter l'image. L'arme suit l'os `WeaponBone`, Z vers la pointe et X vers le tranchant ; quand le corps tombe, elle reste dans la main. Un jeu empaqueté ne prend que ce que la cuisson connaît : ajouter leurs dossiers à `DirectoriesToAlwaysCook`.
 
 Le joueur n'attend jamais le corps : le calcul regarde ce que le jeu a décidé et le montre.
+
+## Les bêtes
+
+Un homme se bat avec des gestes calculés ; une bête a son squelette et ses animations à elle. Une ressource `UAelyraBeast` les réunit, et `Beasts=(("keel_crab", "/Game/….…"))` la donne à la créature, dans Paramètres du projet > Jeu > AELYRA. `AAelyraBody::Become` fait de même depuis un Blueprint.
+
+| Champ | Contenu |
+|---|---|
+| `Mesh` | le maillage, X devant, Y à droite, Z en haut, l'origine au sol |
+| `Idle`, `Walk`, `Run`, `WalkSpeed`, `RunSpeed` | sur place ; les vitesses, en cm/s, sont celles où la marche et la course ont été faites |
+| `Hit` | sursaut, ajouté par-dessus le reste, additif ou non |
+| `Death` | la dernière image se garde ; sans elle, le corps tombe selon son poids |
+| `Attacks` | par attaque (`ca_…`) : l'animation, et la seconde où elle touche. Zéro : la préparation écrite dans `creature_combat.json` |
+| `Parts` | maillages à part, par exemple une chaîne lancée : le maillage, la courbe de la bête qui le montre au-dessus de 0,5, et son animation par attaque |
+
+- **Le coup touche quand la règle frappe.** La préparation se joue plus vite ou plus lentement selon ce que le serveur annonce, sans rien couper, et l'horloge du réseau qui tremble ne fait jamais revenir le geste en arrière.
+- **Un geste brisé ne va pas jusqu'au coup** : il s'arrête où il en est et s'efface en moins d'un cinquième de seconde.
+- **Les pattes ne glissent pas**, de 2 cm/s à une course plus vive que l'animation. Sous la moitié de sa marche, la bête raccourcit ses pas ; quand elle pivote sur place, elle marche.
+- **Une attaque qui avance** reste sur place dans l'animation : la distance vient d'un effet `dash` de `creature_combat.json`, que le serveur applique pour tous dans le quart de seconde qui suit le coup.
+- **Un maillage à part est une image**, sans collision : il suit la racine de la bête et joue la même seconde qu'elle.
+
+Le calcul est dans `native/gesture/beast.cpp`, sans moteur ; `UAelyraBeastAnim` lit et mêle les animations hors du fil de jeu. Aucun Blueprint d'animation n'est nécessaire.
 
 ## Touches
 
@@ -118,9 +139,9 @@ python -m unittest discover -s tests/zone -t .
 python -m unittest discover -s tests/story -t .
 ```
 
-`.github/workflows/zone-validation.yml` lance en plus `realm_test` (la tranche entière avec les cinq classes), `guard_test` (triche, quêtes, bourse, données abîmées), `rules_test` (une règle, un essai), `promises_test` (ce que la zone promet à chaque joueur : gains versés une fois, potions, corps, sol, nouvelles, données incohérentes), `belt_test` (fioles, remèdes et gardes), `craft_test` (fabrication, démontage, trempe et ouvrage soigné), `falls_test` (tomber, dénouer, partir en plein combat), `body_test`, `gesture_test`, `performer_test` (pieds, pentes, escaliers, gestes, ce qui traverse le corps) et `walls_test` (mains et arme près des murs), `aim_test` et `beats_test` (visée, suite des gestes), `techniques_test` (les quarante techniques, à chaque rang et avec chaque mutation, mesurées contre les données ; les quinze départs ; la touche pressée en avance ; les gestes), avec g++, Clang et les détecteurs d'erreurs de mémoire. La mesure de charge ne tourne qu'avec g++.
+`.github/workflows/zone-validation.yml` lance en plus `realm_test` (la tranche entière avec les cinq classes), `guard_test` (triche, quêtes, bourse, données abîmées), `rules_test` (une règle, un essai), `promises_test` (ce que la zone promet à chaque joueur : gains versés une fois, potions, corps, sol, nouvelles, données incohérentes), `belt_test` (fioles, remèdes et gardes), `craft_test` (fabrication, démontage, trempe et ouvrage soigné), `falls_test` (tomber, dénouer, partir en plein combat), `body_test`, `gesture_test`, `performer_test` (pieds, pentes, escaliers, gestes, ce qui traverse le corps) et `walls_test` (mains et arme près des murs), `beast_test` (chaque attaque de chaque créature, pressée, ralentie, brisée ; pattes posées), `aim_test` et `beats_test` (visée, suite des gestes), `techniques_test` (les quarante techniques, à chaque rang et avec chaque mutation, mesurées contre les données ; les quinze départs ; la touche pressée en avance ; les gestes), avec g++, Clang et les détecteurs d'erreurs de mémoire. La mesure de charge ne tourne qu'avec g++.
 
-Dans Unreal 5.9 : ouvrir `engine/Aelyra/Aelyra.uproject` (compilateur : Visual Studio 2022). Sans carte, le serveur pose un sol d'essai, deux personnes, un établi, une porte, un coffre et trois crabes. Les essais automatiques s'appellent `Aelyra.*` dans la fenêtre Session Frontend ; ceux du réseau font tourner un serveur et deux joueurs, avec du retard, des paquets perdus et des images qui sautent. `Aelyra.Terrain` monte et descend pentes et escaliers, saute et esquive ; `Aelyra.Baluchon` tombe, revient et dénoue ; `Aelyra.Reseau.Coupure` coupe une connexion en plein combat, puis revient ; `Aelyra.Reseau.Entrer` choisit un héros, essaie tous les refus et change d'école ; `Aelyra.Corps` joue chaque technique sur le mannequin du tutoriel d'Unreal et compare les os au calcul. Le sol d'essai a deux pentes, un escalier et un bloc.
+Dans Unreal 5.9 : ouvrir `engine/Aelyra/Aelyra.uproject` (compilateur : Visual Studio 2022). Sans carte, le serveur pose un sol d'essai, deux personnes, un établi, une porte, un coffre et trois crabes. Les essais automatiques s'appellent `Aelyra.*` dans la fenêtre Session Frontend ; ceux du réseau font tourner un serveur et deux joueurs, avec du retard, des paquets perdus et des images qui sautent. `Aelyra.Terrain` monte et descend pentes et escaliers, saute et esquive ; `Aelyra.Baluchon` tombe, revient et dénoue ; `Aelyra.Bete` laisse un monstre animé attaquer, puis le fait tomber ; `Aelyra.Reseau.Coupure` coupe une connexion en plein combat, puis revient ; `Aelyra.Reseau.Entrer` choisit un héros, essaie tous les refus et change d'école ; `Aelyra.Corps` joue chaque technique sur le mannequin du tutoriel d'Unreal et compare les os au calcul. Le sol d'essai a deux pentes, un escalier et un bloc.
 
 `python -m tools.unreal.journal <rapport> logs/orea/Plugin-Aelyra.json --commit <commit>` tire du rapport d'Unreal (`-ReportExportPath`) le journal que lit l'état de production : chaque essai, son résultat et ses mesures, sans aucun chemin de la machine. Il ne dit « Réussi » que si tous les essais ont tourné jusqu'au bout sans une erreur.
 
