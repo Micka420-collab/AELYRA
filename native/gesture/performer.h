@@ -86,6 +86,7 @@ private:
     body::Spring1 ready_, moving_, air_, climb_, steady_, over_, legs_, grade_, toe_[2], aim_, lying_;
     body::Spring1 rise_, bank_, raise_;         // le sol sous le corps : sa pente devant et à droite, et ce dont il soulève un corps étendu
     body::Spring1 bend_[4], under_[2];             // genoux et coudes tournés hors du sol ; sol sous le bout de l'arme le plus bas
+    body::Spring1 wring_[2][2];                 // coude, puis main libre, tournés pour qu'un avant-bras ne se torde pas ; droite, gauche
     body::Spring aside_, shift_, away_[2];             // ce dont la main tourne, et les poignets s'écartent, pour que rien ne traverse le corps
     Vec low_;                                   // bas du corps visible à l'image d'avant
 };

@@ -179,9 +179,23 @@ void AAelyraBody::Collapse()
 	Grip(true);
 	Solid = Skin->GetCollisionProfileName();
 	Skin->SetCollisionProfileName(TEXT("Ragdoll"));
+	// Certains modèles ont un volume au-dessus du bassin, sur l'os posé au sol : à demi enfoui, il lancerait le corps à 7 m de haut.
+	// Il suit donc sans rien toucher ni peser. Et ce qui s'affaisse en touchant déjà le sol s'en écarte doucement.
+	static const FName Hips(TEXT("pelvis"));
+	for (FBodyInstance* Part : Skin->Bodies)
+	{
+		if (!Part) continue;
+		Part->SetMaxDepenetrationVelocity(50);
+		const FName Bone = Skin->GetBoneName(Part->InstanceBoneIndex);
+		if (Skin->GetBoneIndex(Hips) == INDEX_NONE || Bone == Hips || Skin->BoneIsChildOf(Bone, Hips)) continue;
+		Part->SetResponseToAllChannels(ECR_Ignore);
+		Part->SetEnableGravity(false);
+		Part->SetMassScale(.05f);
+	}
 	Skin->SetAllBodiesSimulatePhysics(true);
 	// Il garde l'élan de sa course ; au-delà, ce serait un corps lancé, pas un corps qui tombe.
 	Skin->SetAllPhysicsLinearVelocity(GetVelocity().GetClampedToMaxSize(600), false);
+	Skin->SetAllPhysicsAngularVelocityInRadians(FVector::ZeroVector, false);
 }
 
 UAelyraMovementComponent* AAelyraBody::GetMovement() const { return CastChecked<UAelyraMovementComponent>(GetCharacterMovement()); }

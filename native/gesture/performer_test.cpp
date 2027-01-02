@@ -87,8 +87,8 @@ struct Trip {
     bool held[2] = {false, false}, begun = false, chaos = false, rolls = false;
     double x = 0, y = 0, up = 0, rise = 0;      // hauteur et vitesse d'un saut
     // Mesures
-    double slide = 0, sink = 0, hop = 0, fastest = 0, stretch = 0, clip = -99, press = -99, low = 9, buried = 0, dug = 0;
-    long frames = 0, planted = 0;
+    double slide = 0, sink = 0, hop = 0, fastest = 0, stretch = 0, clip = -99, press = -99, low = 9, buried = 0, dug = 0, wrung = 0;
+    long frames = 0, planted = 0, twisted = 0;
 
     void step(const Vec& velocity, const char* what) {
         const double dt = 1 / rate;
@@ -134,6 +134,14 @@ struct Trip {
             const double into = (body::depth(o.body.at[hand - 1] + (o.body.at[hand] - o.body.at[hand - 1]) * .5, o.body.at[hand], trunk.part[v]) + .025) * 100;
             if (into > press) { press = into; pressed = std::string(what) + " " + (o.gesture ? o.gesture->id : "-") + " " + text(o.time) + " partie " + std::to_string(v); }
         }
+        // Ce qu'une main a tourné de plus que son avant-bras, autour de lui.
+        for (Joint hand : {HandR, HandL}) {
+            const Quat q = -o.body.turn[hand - 1] * o.body.turn[hand];
+            const Vec along = unit(build.at[hand] - build.at[hand - 1], kUp);
+            const double by = std::fabs(body::wrap(2 * std::atan2(q.x * along.x + q.y * along.y + q.z * along.z, q.w))) / kRad;
+            twisted += by > 100;
+            if (by > wrung) { wrung = by; wrings = std::string(what) + " " + name(hand) + " " + (o.gesture ? o.gesture->id : "-") + " " + text(o.time); }
+        }
         // Genoux, coudes, mains, dos et tête, puis les deux bouts de l'arme : rien ne passe sous le sol, couché, en roulant ou en frappant bas.
         for (int j = 0; j < kJoints; ++j) {
             if (j == BallR || j == BallL || ((j == FootJR || j == FootJL) && !free)) continue;  // un pied debout se mesure plus haut
@@ -150,7 +158,7 @@ struct Trip {
     }
     void cast(const Gesture& g, double prepare) { ++s.serial; s.cast = &g; s.since = 0; s.prepare = prepare; s.live = true; s.touched = false; }
     Vec foot[2]{};
-    std::string quick{}, lowest{}, through{}, pressed{}, under{}, digs{}, slid{};
+    std::string quick{}, lowest{}, through{}, pressed{}, under{}, digs{}, slid{}, wrings{};
 };
 
 int main(int argc, char** argv) {
@@ -170,7 +178,7 @@ int main(int argc, char** argv) {
 
     const Land lands[] = {{"plat"}, {"pente 20", 20}, {"pente 38", 38}, {"descente 20", -20}, {"descente 38", -38}, {"marches", 0, 16.7}, {"marches descendues", 0, -16.7}, {"marches 20x35", 0, 20, 35}};
     double slide = 0, sink = 0, fastest = 0, stretch = 0, low = 9;
-    long frames = 0;
+    long frames = 0, twisted = 0;
     std::string where;
     double clip = -99;
     const auto tally = [&](const Trip& t, const std::string& what) {
@@ -182,6 +190,8 @@ int main(int argc, char** argv) {
         check(t.clip < (t.chaos ? 12 : t.rolls ? 9 : std::max(steep, knee)), what + " : l'arme entre de " + text(t.clip) + " cm dans le corps (" + t.through + ")");
         check(t.press < (t.chaos ? 99 : t.rolls ? 10 : 1 + knee), what + " : un bras entre de " + text(t.press) + " cm dans le corps (" + t.pressed + ")");
         if (std::getenv("BURY")) std::printf("BURY %.1f %.1f | %s | %s | %s\n", t.buried, t.dug, what.c_str(), t.under.c_str(), t.digs.c_str());
+        if (std::getenv("TORD")) std::printf("TORD %.0f %ld %ld | %s | %s\n", t.wrung, t.twisted, t.frames, what.c_str(), t.wrings.c_str());
+        twisted += t.twisted;
         slide = std::max(slide, t.slide); stretch = std::max(stretch, t.stretch); low = std::min(low, t.low); frames += t.frames;
         if (t.sink > sink) { sink = t.sink; where = what; }
         fastest = std::max(fastest, t.fastest);
@@ -412,7 +422,10 @@ int main(int argc, char** argv) {
         t.who.step(book, build, t.s, flat_ground);
     }
     const double cost = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - start).count() / rounds;
+    // Une main se tourne au bout de l'avant-bras de 90 degrés de chaque côté. Sans le coude qui suit, plus d'une image sur deux passerait 100.
+    const double wrung = 50. * twisted / frames;
+    check(wrung < 11, "un avant-bras est tordu de plus de 100 degrés sur " + text(wrung) + " % des images");
     if (failures) { std::printf("%d échecs\n", failures); return 1; }
-    std::printf("OK corps : %ld images sur %zu terrains, %zu techniques ; pied posé : glissement %.2f cm ; pied dans le sol %.1f cm (%s) ; membre le plus rapide %.1f m/s ; arme dans le corps %.1f cm ; os allongé de %.3f cm ; %.1f us par corps\n",
-                frames, sizeof lands / sizeof *lands, moves.size(), slide, sink, where.c_str(), fastest, clip, stretch, cost);
+    std::printf("OK corps : %ld images sur %zu terrains, %zu techniques ; avant-bras tordu sur %.1f %% des images ; pied posé : glissement %.2f cm ; pied dans le sol %.1f cm (%s) ; membre le plus rapide %.1f m/s ; arme dans le corps %.1f cm ; os allongé de %.3f cm ; %.1f us par corps\n",
+                frames, sizeof lands / sizeof *lands, moves.size(), wrung, slide, sink, where.c_str(), fastest, clip, stretch, cost);
 }

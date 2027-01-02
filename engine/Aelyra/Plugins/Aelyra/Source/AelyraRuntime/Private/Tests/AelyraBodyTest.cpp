@@ -248,8 +248,8 @@ bool FAelyraBodyTest::RunTest(const FString&)
 	Scene.Player->SetTarget(Foe);
 	Scene.Pass(.3f);
 	Scene.Player->UseSlot(0);
-	const std::string First = AelyraNative::ToStd(Combat->Abilities[0]);
-	TestTrue(*FString::Printf(TEXT("la technique demandée se voit (%s)"), *Combat->Abilities[0].ToString()), Shows(.3f, [&](const std::string& Id) { return Id == First; }));
+	const std::string First = AelyraNative::ToStd(Combat->AbilityAt(0));
+	TestTrue(*FString::Printf(TEXT("la technique demandée se voit (%s)"), *Combat->AbilityAt(0).ToString()), Shows(.3f, [&](const std::string& Id) { return Id == First; }));
 
 	// Un coup reçu se voit dans le dos, puis s'efface.
 	Scene.Pass(2);
@@ -271,7 +271,9 @@ bool FAelyraBodyTest::RunTest(const FString&)
 	TestTrue(TEXT("il s'affaisse"), Shows(.3f, [](const std::string& Id) { return Id == "mort"; }));
 	Scene.Pass(Hero->FallAfter + .1f);
 	TestTrue(TEXT("puis son poids l'emporte"), Skin->IsSimulatingPhysics());
-	Scene.Pass(2.5f);
+	double Highest = 0;
+	for (float Left = 2.5f; Left > 0; Left -= Frame) { Scene.Wrapper.TickTestWorld(Frame); for (const char* Bone : {"pelvis", "head", "hand_l", "hand_r", "foot_l", "foot_r"}) Highest = FMath::Max(Highest, Skin->GetSocketLocation(FName(Bone)).Z); }
+	TestTrue(*FString::Printf(TEXT("rien ne le lance en l'air : %.0f cm au plus"), Highest), Highest < 140);
 	const double Pelvis = Skin->GetSocketLocation(TEXT("pelvis")).Z, Head = Skin->GetSocketLocation(TEXT("head")).Z;
 	const FName Hand = Weapon->GetAttachSocketName();
 	TestTrue(*FString::Printf(TEXT("son arme est restée dans sa main (%s)"), *Hand.ToString()), Hand != Moves->WeaponBone && FVector::Dist(Weapon->GetComponentLocation(), Skin->GetSocketLocation(Hand)) < 30);

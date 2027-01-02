@@ -78,6 +78,63 @@ template <class Floor> void free_joint(Placed& p, int top, const Floor& floor, d
     p.turn[top + 1] = q * p.turn[top + 1];
 }
 
+// Un avant-bras ne se tord pas plus loin que paume en l'air ou paume en bas : au-delà, c'est le coude qui tourne autour du bras, comme on
+// le ferait, ou la main si elle ne tient rien. `grip` : ce que la main tient. Le poignet ne bouge pas, ni l'arme.
+void wring(const Build& build, const Bulk& body, const Shaft& held, Placed& p, int top, double grip, double own, body::Spring1 (&turn)[2], bool first, double dt) {
+    constexpr double kMost = 85 * kRad, kSame = 50 * kRad, kIn = 2.5;
+    const int low = top + 1, end = top + 2;
+    const Vec rest = unit(build.at[end] - build.at[low], -kUp), line = unit(p.at[end] - p.at[top], -kUp), out = p.at[low] - p.at[top] - line * dot(p.at[low] - p.at[top], line);
+    const auto twist = [&](double by) {
+        const Quat q = -(around(line, by) * p.turn[low]) * p.turn[end];
+        return body::wrap(2 * std::atan2(q.x * rest.x + q.y * rest.y + q.z * rest.z, q.w));
+    };
+    const double now = twist(0), slope = std::max(.3, dot(line, unit(p.at[end] - p.at[low], line)));
+    // Deux sens ramènent le poignet : le plus court, sauf si le coude entrait dans le corps, et sans changer d'avis pour un rien.
+    const auto goal = [&](bool elbow, double was) {
+        if (std::fabs(now) <= kMost) return 0.;
+        double best = 0, least = 1e9;
+        for (const double way : {1., -1.}) {
+            const double most = way * kMost, full = now * way > 0 ? now : now + way * 2 * body::kPi;
+            double by = (full - most) / (elbow ? slope : 1);
+            if (elbow) for (int i = 0; i < 2; ++i) by += body::wrap(twist(by) - most) / slope;
+            double cost = std::fabs(by) - (by * was > 0 ? std::min(kSame, std::fabs(was) * 2) : 0);
+            if (elbow) {
+                const Vec at = p.at[low] + around(line, by) * out - out;
+                const double near = .2 * build.scale;
+                cost += kIn * std::max(0., near - length(flat(at - p.at[Spine2]))) / near;
+                for (int i = 0; i < held.count; ++i) cost += kIn * clamp(.08 - body::nearest(p.at[top], at, held.end[i][0], held.end[i][1]).distance, 0, .08) / .08;
+            }
+            if (cost < least) { least = cost; best = by; }
+        }
+        return best;
+    };
+    for (int i = 0; i < 2; ++i) {
+        const double to = goal(i == 0, first ? 0 : turn[i].at) * (i ? 1 - grip : grip) * own;
+        if (first) turn[i] = {to, 0}; else turn[i].step(to, .03, dt);
+    }
+    if (std::fabs(turn[0].at) > 1e-4) {
+        // Le coude s'arrête où le bras toucherait l'arme ou le corps, s'il ne les touchait pas déjà.
+        const auto deep = [&](double by) {
+            const Vec at = p.at[low] + around(line, by) * out - out, half = (at + p.at[end]) * .5;
+            double in = -1;
+            for (int i = 0; i < held.count; ++i) in = std::max(in, .07 * build.scale - body::nearest(p.at[top], at, held.end[i][0], held.end[i][1]).distance);
+            for (int v = 0; v < 7; ++v) in = std::max(in, body.part[v].radius + .035 * build.scale - body::nearest(half, p.at[end], body.part[v].a, body.part[v].b).distance);
+            return in;
+        };
+        const double most = std::max(deep(0), 0.) + .002;
+        const double whole = turn[0].at;
+        const int steps = 1 + int(std::fabs(whole) / .26);
+        double by = 0, far = whole;
+        for (int i = 1; i <= steps; ++i) { far = whole * i / steps; if (deep(far) > most) break; by = far; }
+        if (by != far) for (int i = 0; i < 4; ++i) { const double half = .5 * (by + far); (deep(half) > most ? far : by) = half; }
+        const Quat q = around(line, by);
+        p.at[low] += q * out - out;
+        p.turn[top] = q * p.turn[top];
+        p.turn[low] = q * p.turn[low];
+    }
+    if (std::fabs(turn[1].at) > 1e-4) p.turn[end] = around(unit(p.at[end] - p.at[low], line), -turn[1].at) * p.turn[end];
+}
+
 // Le geste posé sur un graphe d'animation : `up` pour le dos, la tête et les bras, `low` pour le bassin et les jambes.
 Placed layer(const Build& build, const Placed& under, const Placed& over, const Arm& arm, double up, double low) {
     Placed p = under;
@@ -282,8 +339,9 @@ const Show& Performer::step(const Book& book, const Build& build, const Scene& s
 
     const Arm& arm = book.arm(weapon);
     Placed p = place(build, pose, arm, false);
+    double own = 1;                         // part des bras que le geste décide ; le reste vient d'un graphe d'animation
     if (under) {
-        const double up = ease(over_, gesture_ ? 1 : ready, gesture_ ? .03 : .08), low = ease(legs_, gesture_ && !s.lunging && !whole ? 1 - moving : whole || (gesture_ && s.lunging) ? 1 : 0, .035);
+        const double up = own = ease(over_, gesture_ ? 1 : ready, gesture_ ? .03 : .08), low = ease(legs_, gesture_ && !s.lunging && !whole ? 1 - moving : whole || (gesture_ && s.lunging) ? 1 : 0, .035);
         p = layer(build, *under, p, arm, up, low);
     }
     show_.act = act_;
@@ -300,6 +358,13 @@ const Show& Performer::step(const Book& book, const Build& build, const Scene& s
     show_.fist[arm.left] = weapon.empty() ? loose : 1;
     show_.fist[!arm.left] = loose;
     show_.edge = player_.edge(p);
+    if (act_ == Act::Dead) own *= 1 - ramp(.5, .7, show_.time);  // étendu, un coude n'a plus la place de tourner
+    const Shaft carried = shaft(p, show_.edge, arm);
+    const Bulk trunk = bulk(build, p, arm);
+    for (int side = 0; side < 2; ++side) {
+        const bool holds = !weapon.empty() && (side == 1) == arm.left;
+        wring(build, trunk, carried, p, side ? UpperArmL : UpperArmR, holds ? 1 : weapon.empty() ? 0 : clamp(pose[Grip][0], 0, 1), own, wring_[side], first, clamp(s.dt, 0, .1));
+    }
     clear(build, s, look, arm, p, show_.edge);
     show_.body = p;
     return show_;
@@ -419,9 +484,18 @@ void Performer::clear(const Build& build, const Scene& s, const Look& look, cons
             // Trop haute pour toucher même la plus raide des pentes : aucun rayon.
             const bool near = reach[i] > .05 && end[i].z < rise[i] + .25 + reach[i] * .9;
             if (near) {
-                const Vec w = s.at + around(kUp, s.yaw) * (end[i] * 100);
-                const body::Ground g = look({{w.x, w.y, std::max(w.z + 5, s.at.z + 190)}, w - Vec{0, 0, 30}});  // plus bas qu'un plafond
-                rise[i] = g.hit && body::sane(g.point) ? (g.point.z - s.at.z) * .01 : std::min(rise[i], end[i].z - .3);
+                // Un fer large passe au-dessus de deux marches à la fois : l'autre bord compte autant que la pointe.
+                Vec edges[2] = {end[i], end[i]};
+                double wider = .1;
+                for (int k = 0; k < all.count; ++k) for (const Vec& v : all.end[k])
+                    if (const double gap = length(flat(v - end[i])); gap > wider && dot(flat(v) - heart, line) * (i ? -1 : 1) > reach[i] - .35) { wider = gap; edges[1] = v; }
+                double top = -1e9;
+                for (int k = 0; k < 1 + (wider > .1); ++k) {
+                    const Vec w = s.at + around(kUp, s.yaw) * (edges[k] * 100);
+                    const body::Ground g = look({{w.x, w.y, std::max(w.z + 5, s.at.z + 190)}, w - Vec{0, 0, 30}});  // plus bas qu'un plafond
+                    top = std::max(top, g.hit && body::sane(g.point) ? (g.point.z - s.at.z) * .01 : std::min(rise[i], edges[k].z - .3));
+                }
+                rise[i] = top;
             }
             if (again) continue;
             if (near) under_[i].step(rise[i], rise[i] < under_[i].at ? .03 : .004, dt); else under_[i] = {rise[i], 0};
