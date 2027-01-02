@@ -62,6 +62,7 @@ private:
     void choose(const Book& book, const Scene& s, const std::string& weapon, const Vec& way);
     void start(Act act, const Gesture* gesture, double fade);
     void stand(const Build& build, const Scene& s, const Look& look, double yaw, const Arm& arm, Placed& p);
+    void clear(const Build& build, const Arm& arm, double dt, Placed& p, Vec& edge);
 
     body::Settings s_;
     body::Lift lift_;
@@ -81,8 +82,16 @@ private:
     unsigned serial_ = 0;
     bool lunging_ = false, heavy_ = false, light_ = false, parry_ = false, fresh_ = true;
     body::Spring1 ready_, moving_, air_, climb_, steady_, over_, legs_, grade_, toe_[2];
+    body::Spring aside_, shift_, away_[2];             // ce dont la main tourne, et les poignets s'écartent, pour que rien ne traverse le corps
     Vec low_;                                   // bas du corps visible à l'image d'avant
 };
+
+// Ce que le corps occupe, sans la main ni l'avant-bras qui portent l'arme, et l'arme elle-même, en segments. Mètres, repère du corps.
+struct Bulk { body::Volume part[9]; };     // jambes, ventre, poitrine, tête, haut du bras qui porte, haut de l'autre
+Bulk bulk(const Build& build, const Placed& placed, const Arm& arm);
+struct Shaft { Vec end[3][2]; int count = 0; };
+Shaft shaft(const Placed& placed, const Vec& edge, const Arm& arm);
+double inside(const Bulk& bulk, const Shaft& shaft, Vec* push = nullptr, Vec* where = nullptr);  // profondeur de l'arme dans le corps ; par où en sortir, et de quel point
 
 // Le geste s'arrête un instant sur ce qu'il touche, puis rattrape. Seconde montrée, pour `t` secondes de la fiche et un arrêt à `at`.
 double held(double t, double at, double stop);

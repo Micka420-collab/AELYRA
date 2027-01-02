@@ -30,7 +30,8 @@ enum Joint { PelvisJ, Spine1, Spine2, Spine3, Neck, Head, ClavicleR, UpperArmR, 
 const char* name(Joint joint);              // le nom de l'os sur un squelette de Manny
 Joint parent(Joint joint);
 
-struct Arm { bool left = false, single = false; double apart = .112, length = 1; };  // arme : qui la porte, un seul tranchant, écart des mains, prise à pointe
+// Arme : qui la porte, un seul tranchant, écart des mains, prise à pointe ; les deux bouts de sa lame, X vers le tranchant et Z vers la pointe.
+struct Arm { bool left = false, single = false; double apart = .112, length = 1; Vec heel, tip; };
 
 // Le corps qui joue : ses articulations au repos, bras ouverts à quarante-cinq degrés, face à X.
 struct Build {

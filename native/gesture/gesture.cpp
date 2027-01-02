@@ -289,13 +289,15 @@ bool Book::load(const std::map<std::string, std::string>& files, std::string& er
     if (!(next.build_.scale > .2 && next.build_.scale < 5)) return fail("squelette", "taille impossible");
     for (auto& a : sheet["armes"].fields) {
         Arm arm;
-        double tip[3];
+        double tip[3], heel[3];
         const std::string& by = a.second["porte"].str();
         arm.left = by == "l";
         arm.apart = a.second["ecart"].num(-1);
         arm.length = a.second["longueur"].num(-1);
-        if ((!arm.left && by != "r") || !(arm.apart >= 0 && arm.apart < 3) || !(arm.length > 0 && arm.length < 5) || !numbers(a.second["pointe"], 3, tip)) return fail("squelette", "arme « " + a.first + " » fausse");
+        if ((!arm.left && by != "r") || !(arm.apart >= 0 && arm.apart < 3) || !(arm.length > 0 && arm.length < 5) || !numbers(a.second["pointe"], 3, tip) || !numbers(a.second["talon"], 3, heel)) return fail("squelette", "arme « " + a.first + " » fausse");
         arm.single = !arm.left && tip[0] > .05;  // tête déportée : un seul tranchant
+        arm.heel = {heel[0], 0, heel[2]};
+        arm.tip = {tip[0], 0, tip[2]};
         next.arms_[a.first] = arm;
     }
     Json rules;

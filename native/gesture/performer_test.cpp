@@ -84,10 +84,10 @@ struct Trip {
     Performer who{[] { body::Settings c; c.tilt = 42; return c; }()};
     Show last{};
     Vec base{};                                 // bas du corps à l'image d'avant
-    bool held[2] = {false, false}, begun = false;
+    bool held[2] = {false, false}, begun = false, chaos = false;
     double x = 0, y = 0, up = 0, rise = 0;      // hauteur et vitesse d'un saut
     // Mesures
-    double slide = 0, sink = 0, hop = 0, fastest = 0, stretch = 0, low = 9;
+    double slide = 0, sink = 0, hop = 0, fastest = 0, stretch = 0, clip = -99, press = -99, low = 9;
     long frames = 0, planted = 0;
 
     void step(const Vec& velocity, const char* what) {
@@ -126,12 +126,20 @@ struct Trip {
             if (v > fastest) { fastest = v; quick = std::string(what) + " " + name(j) + " " + (o.gesture ? o.gesture->id : "-") + " " + text(o.time); }
         }
         if (o.body.at[PelvisJ].z < low) { low = o.body.at[PelvisJ].z; lowest = std::string("acte ") + std::to_string(int(o.act)) + " " + text(o.time) + " s" + (s.lunging ? " élan" : "") + (s.grounded ? "" : " en l'air"); }
+        const double deep = inside(bulk(build, o.body, book.arm(weapon)), shaft(o.body, o.edge, book.arm(weapon))) * 100;
+        if (deep > clip) { clip = deep; through = std::string(what) + " " + (o.gesture ? o.gesture->id : "-") + " " + text(o.time); }
+        // Les mains et les avant-bras, mesurés sans la marge que le corps se donne.
+        const Bulk trunk = bulk(build, o.body, book.arm(weapon));
+        for (Joint hand : {HandR, HandL}) for (int v = 0; v < 7; ++v) {
+            const double into = (body::depth(o.body.at[hand - 1] + (o.body.at[hand] - o.body.at[hand - 1]) * .5, o.body.at[hand], trunk.part[v]) + .025) * 100;
+            if (into > press) { press = into; pressed = std::string(what) + " " + (o.gesture ? o.gesture->id : "-") + " " + text(o.time) + " partie " + std::to_string(v); }
+        }
         last = o;
         begun = true;
     }
     void cast(const Gesture& g, double prepare) { ++s.serial; s.cast = &g; s.since = 0; s.prepare = prepare; s.live = true; s.touched = false; }
     Vec foot[2]{};
-    std::string quick{}, lowest{};
+    std::string quick{}, lowest{}, through{}, pressed{};
 };
 
 int main(int argc, char** argv) {
@@ -153,7 +161,13 @@ int main(int argc, char** argv) {
     double slide = 0, sink = 0, fastest = 0, stretch = 0, low = 9;
     long frames = 0;
     std::string where;
+    double clip = -99;
     const auto tally = [&](const Trip& t, const std::string& what) {
+        clip = std::max(clip, t.clip);
+        // Un genou levé sur une marche de vingt centimètres croise la main qui frappe bas, le temps d'une image.
+        const double knee = what.find("20x35") != std::string::npos ? 5 : 0;
+        check(t.clip < (t.chaos ? 9 : std::max(3., knee)), what + " : l'arme entre de " + text(t.clip) + " cm dans le corps (" + t.through + ")");
+        check(t.press < (t.chaos ? 99 : 1 + knee), what + " : un bras entre de " + text(t.press) + " cm dans le corps (" + t.pressed + ")");
         slide = std::max(slide, t.slide); stretch = std::max(stretch, t.stretch); low = std::min(low, t.low); frames += t.frames;
         if (t.sink > sink) { sink = t.sink; where = what; }
         fastest = std::max(fastest, t.fastest);
@@ -212,6 +226,7 @@ int main(int argc, char** argv) {
     for (int run = 0; run < 60; ++run) {
         const Gesture* first = moves[dice() % moves.size()];
         Trip t{book, build, lands[size_t(run) % (sizeof lands / sizeof *lands)], first->weapon};
+        t.chaos = true;
         t.rate = run % 3 == 0 ? 30 : run % 3 == 1 ? 60 : 144;
         t.s.fighting = true;
         Vec v, goal;
@@ -333,6 +348,6 @@ int main(int argc, char** argv) {
     }
     const double cost = std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - start).count() / rounds;
     if (failures) { std::printf("%d échecs\n", failures); return 1; }
-    std::printf("OK corps : %ld images sur %zu terrains, %zu techniques ; pied posé : glissement %.2f cm ; pied dans le sol %.1f cm (%s) ; membre le plus rapide %.1f m/s ; os allongé de %.3f cm ; %.1f us par corps\n",
-                frames, sizeof lands / sizeof *lands, moves.size(), slide, sink, where.c_str(), fastest, stretch, cost);
+    std::printf("OK corps : %ld images sur %zu terrains, %zu techniques ; pied posé : glissement %.2f cm ; pied dans le sol %.1f cm (%s) ; membre le plus rapide %.1f m/s ; arme dans le corps %.1f cm ; os allongé de %.3f cm ; %.1f us par corps\n",
+                frames, sizeof lands / sizeof *lands, moves.size(), slide, sink, where.c_str(), fastest, clip, stretch, cost);
 }

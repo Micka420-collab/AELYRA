@@ -79,10 +79,15 @@ Pose Gait::step(double dt, const Vec& velocity, const Pose& stance, double hips,
     p[Gaze][1] = mix(p[Gaze][1], lean * .3, walks);
     // Les bras balancent contre les jambes ; une arme tenue à deux mains, à peine.
     const double free = 1 - .75 * clamp(stance[Grip][0], 0, 1), swing = mix(9, 34, clamp(speed / 6, 0, 1)) * free * walks;
-    p[Hand][1] += swing * .55 * -std::cos(wave);
-    p[Hand][0] += swing * .35 * std::cos(wave);
-    p[Free][1] += swing * .55 * std::cos(wave);
-    p[Free][0] += swing * .35 * std::cos(wave);
+    for (int side = 0; side < 2; ++side) {
+        auto& h = p[side ? Free : Hand];
+        const double out = side ? -1 : 1, ahead = (side ? 1 : -1) * std::cos(wave), bent = run * free;
+        // En marchant, le bras pend et passe à côté de la cuisse ; en courant, le coude plie et le poing va de la hanche au sternum.
+        h[0] += out * swing * .35 * -ahead;
+        h[1] += swing * .55 * ahead + 4 * free * walks;
+        const double to[3] = {out * (70 - 32 * ahead), -44 + 17 * ahead, .45 - .03 * ahead};
+        for (size_t c = 0; c < 3; ++c) h[c] = mix(h[c], to[c], .85 * bent);
+    }
     p[Weapon][1] += swing * .25 * -std::cos(wave);
     return p;
 }

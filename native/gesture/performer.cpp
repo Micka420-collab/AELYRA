@@ -79,6 +79,36 @@ Placed layer(const Build& build, const Placed& under, const Placed& over, const 
 
 }  // namespace
 
+Bulk bulk(const Build& build, const Placed& p, const Arm& arm) {
+    const double k = build.scale;
+    const Vec up = p.turn[Spine3] * Vec{0, 0, .08 * k}, wide = p.turn[Spine3] * Vec{0, .08 * k, 0}, crown = p.turn[Head] * Vec{0, 0, .09 * k};
+    const Joint mine = arm.left ? UpperArmL : UpperArmR, other = arm.left ? UpperArmR : UpperArmL;
+    return {{body::capsule(p.at[ThighR], p.at[CalfR], .075 * k), body::capsule(p.at[CalfR], p.at[FootJR], .05 * k), body::capsule(p.at[ThighL], p.at[CalfL], .075 * k), body::capsule(p.at[CalfL], p.at[FootJL], .05 * k),
+             body::capsule(p.at[PelvisJ], p.at[Spine2], .12 * k), body::capsule(p.at[Spine3] + up + wide, p.at[Spine3] + up - wide, .115 * k), body::sphere(p.at[Head] + crown, .105 * k),
+             body::capsule(p.at[mine], p.at[mine + 1], .045 * k), body::capsule(p.at[other], p.at[other + 1], .045 * k)}};
+}
+
+Shaft shaft(const Placed& p, const Vec& edge, const Arm& arm) {
+    const auto at = [&](double x, double z) { return p.grip + edge * x + p.blade * z; };
+    const Vec heel = at(arm.heel.x, arm.heel.z), tip = at(arm.tip.x, arm.tip.z);
+    if (arm.heel.z < 0 && arm.tip.x != 0) return {{{at(0, -.06), heel}, {at(0, .06), tip}, {}}, 2};                          // arc : deux branches
+    if (arm.heel.x != 0) return {{{at(0, -arm.apart * .9), at(0, arm.tip.z)}, {heel, tip}, {at(0, arm.tip.z - .2), at(arm.tip.x, arm.tip.z - .2)}}, 3};  // manche et tête déportée
+    return {{{heel, tip}, {}, {}}, 1};
+}
+
+double inside(const Bulk& bulk, const Shaft& shaft, Vec* push, Vec* where) {
+    double worst = -1e9;
+    for (int i = 0; i < shaft.count; ++i)
+        for (const body::Volume& v : bulk.part) {
+            const body::Near n = body::nearest(shaft.end[i][0], shaft.end[i][1], v.a, v.b);
+            if (v.radius - n.distance <= worst) continue;
+            worst = v.radius - n.distance;
+            if (push) *push = unit(n.on - n.at, body::cross(shaft.end[i][1] - shaft.end[i][0], v.b - v.a));
+            if (where) *where = n.on;
+        }
+    return worst;
+}
+
 double held(double t, double at, double stop) {
     const double x = t - at, late = 2.4 * stop;
     if (!(x > 0) || !(stop > 0) || x >= stop + late) return t;
@@ -239,8 +269,89 @@ const Show& Performer::step(const Book& book, const Build& build, const Scene& s
     show_.fist[arm.left] = weapon.empty() ? loose : 1;
     show_.fist[!arm.left] = loose;
     show_.edge = player_.edge(p);
+    clear(build, arm, dt, p, show_.edge);
     show_.body = p;
     return show_;
+}
+
+// Ni les bras ni l'arme ne traversent celui qui les porte. Un poignet trop près du corps s'en écarte, douze centimètres au plus ; puis
+// la main tourne de ce qu'il faut à l'arme, quinze degrés au plus, et l'autre main suit le manche.
+void Performer::clear(const Build& build, const Arm& arm, double dt, Placed& p, Vec& edge) {
+    constexpr double kTurn = 15 * kRad, kAway = .12, kSlack = .01, kWrist = .035;
+    const Joint hand = arm.left ? HandL : HandR, other = arm.left ? HandR : HandL;
+    const Placed old = p;
+    const Vec sharp = edge;
+    const Bulk body = bulk(build, p, arm);
+    // Un bras dont le poignet est poussé, le coude où il était.
+    const auto reached = [&](Joint end, const Vec& goal, const Quat& turn) {
+        const Joint top = Joint(end - 2), mid = Joint(end - 1);
+        const body::Leg pose{old.at[top] * 100, old.at[mid] * 100, old.at[end] * 100};
+        const body::Reach r = reach(pose, goal * 100, pole(pose, Vec{0, 0, -1}), s_);
+        p.at[mid] = r.knee * .01;
+        p.at[end] = r.ankle * .01;
+        p.turn[top] = r.thigh * old.turn[top];
+        p.turn[mid] = r.calf * old.turn[mid];
+        p.turn[end] = turn * old.turn[end];
+    };
+    Vec away[2];
+    for (Joint end : {HandR, HandL}) {
+        const Vec elbow = old.at[end - 1], wrist = old.at[end], fingers = unit(wrist - elbow, kUp) * (.06 * build.scale);
+        Vec& move = away[end == HandL];
+        for (int i = 0; i < 3; ++i) {
+            double worst = -kSlack * .5;
+            Vec push;
+            for (int v = 0; v < 7; ++v) {       // jambes, ventre, poitrine, tête
+                const body::Near n = body::nearest(elbow + (wrist + move - elbow) * .3, wrist + move + fingers, body.part[v].a, body.part[v].b);
+                const double deep = body.part[v].radius + kWrist * build.scale - n.distance;
+                if (deep > worst) { worst = deep; push = unit(n.on - n.at, flat(wrist - old.at[PelvisJ])); }
+            }
+            if (worst <= -kSlack * .5) break;
+            move = body::limit(move + push * (worst + kSlack * .5), kAway);
+        }
+        away_[end == HandL].step(move, .006, dt);
+        move = away_[end == HandL].at;
+    }
+
+    const bool armed = !weapon_.empty() && arm.tip.z > 0;
+    // L'autre main tient-elle le manche ? Elle reste dessus, et ce qui la repousse repousse aussi l'arme.
+    const Vec apart = old.at[other] - old.grip;
+    const double off = length(apart - old.blade * dot(apart, old.blade)), holds = armed ? 1 - ramp(.12 * build.scale, .2 * build.scale, off) : 0;
+    Vec& carried = away[arm.left];
+    carried = body::limit(carried + away[!arm.left] * holds, kAway);
+    const auto bend = [&](const Vec& by) {
+        const Quat q = around(unit(by, kUp), length(by));
+        p.grip = old.at[hand] + carried + q * (old.grip - old.at[hand]);
+        p.blade = q * old.blade;
+        edge = q * sharp;
+        return q;
+    };
+    Vec by;
+    bend(by);
+    for (int i = 0; i < 5 && armed; ++i) {
+        Vec push, at;
+        const double deep = inside(body, shaft(p, edge, arm), &push, &at) + kSlack;
+        if (deep <= 0) break;
+        const Vec axis = body::cross(at - old.at[hand] - carried, push);
+        const double turn = length(axis);
+        const Vec turned = turn < .03 ? by : body::limit(by + axis * (std::min(deep / turn, .2) / turn), kTurn);
+        // Ce que la main ne peut pas donner en tournant, elle le donne en reculant.
+        const double left = clamp(deep - length(turned - by) * turn, 0, .03);
+        carried = body::limit(carried + push * left, kAway);
+        by = turned;
+        bend(by);
+    }
+    shift_.step(carried, .006, dt);
+    carried = shift_.at;
+    const Vec wrist = old.at[hand] + carried;
+    aside_.step(by, .004, dt);
+    const bool still = length(aside_.at) < 1e-5;
+    if (still && length(away[0]) < 1e-6 && length(away[1]) < 1e-6) { p = old; edge = sharp; return; }
+    const Quat q = bend(still ? Vec{} : aside_.at);
+    reached(hand, wrist, q);
+    const Vec alone = old.at[other] + away[!arm.left], along = wrist + q * (old.at[other] - old.at[hand]);
+    reached(other, alone * (1 - holds) + along * holds, blend({}, q, holds));
+    // Le poignet n'a pas pu aller tout à fait là où on l'envoyait : l'arme reste dans la main.
+    p.grip += p.at[hand] - wrist;
 }
 
 // Le poids, le coup reçu et les pieds : ce que le sol et l'élan changent à la pose.
