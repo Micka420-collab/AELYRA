@@ -5,6 +5,7 @@ Le GDD v0.1 reste intact. Ce lot propose des règles de création originales, un
 - [Pipeline 3D](ASSET_PIPELINE.md)
 - [Personnages et créatures](PERSONNAGES.md)
 - [Boutique payante, fermée](BOUTIQUE.md)
+- [La carte : Oréa, les terres et les Titans](CARTE.md)
 - [Premier sprint](SPRINT_01.md)
 - [Catalogue](../../assets/catalogue-v02.json)
 - [Modèles proxy OBJ](../../assets/prototypes/README.md)
