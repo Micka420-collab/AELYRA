@@ -248,6 +248,7 @@ int main(int argc, char** argv) {
             continue;
         }
         std::printf("graine %llu empreinte %016llx\n", (unsigned long long)seed, (unsigned long long)w->fingerprint());
+        std::printf("nuit empreinte %016llx, %zu meutes\n", (unsigned long long)w->night_fingerprint(), w->packs.size());
         const std::unique_ptr<Land> land(new Land);
         if (!land->begin(tables, *w)) { std::fprintf(stderr, "%s\n", land->error.c_str()); return 2; }
         land->run();

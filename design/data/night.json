@@ -37,6 +37,15 @@
     "formation_m": [[0, 0], [-2.4, 1.9], [-2.7, -2.1], [-5.1, 0.3], [-7.2, 2.5], [-7.6, -2.3]],
     "text": "La meute suit sa boucle au pas, en file. Elle attend qui traîne à plus de wait_m, n’apparaît jamais à moins de shy_m d’une personne, se montre dès seen_m pour qu’on la voie venir, et un cri précède toujours l’arrivée des autres de call_s."
   },
+  "map": {
+    "packs_km2": 18,
+    "least": 2,
+    "loop_m": [220, 560],
+    "camp_gap_m": 12,
+    "rift_gap_m": 30,
+    "wall_gap_m": 1.5,
+    "text": "Comment la carte trace le chemin de chaque meute (native/world/night.cpp) : combien par kilomètre carré praticable, de quelle longueur, et à quelle distance d’un camp, d’un gouffre ou d’une ruine. Ce qui protège les gens n’est pas ici : les écarts aux zones sûres, aux grandes routes, aux portails, aux seuils et aux haltes se calculent depuis le flair et la laisse des bêtes, et suivent leurs réglages."
+  },
   "zones": [
     {"zone_id": "seed_fold", "most": 2, "pack": ["suture_mite", "suture_mite", "cinder_wisp", "suture_mite", "suture_mite", "cinder_wisp"]},
     {"zone_id": "ash_ravine", "pack": ["ash_maw", "cinder_wisp", "cinder_wisp", "ash_maw", "cinder_wisp", "ash_maw"]},
