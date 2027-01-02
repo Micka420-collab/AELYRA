@@ -1,10 +1,11 @@
 // Relit une page d'essai dans Chromium : captures, textes qui débordent, textes qui se chevauchent, images et widgets manquants.
 //
-//   node tools/interface/relire.mjs PAGE [--ecran Nom] [--taille 1536x864] [--image fichier.png] [--script fichier.js] [--gestes N] [--texte 1.15] [--vif 1]
+//   node tools/interface/relire.mjs PAGE [--ecran Nom] [--taille 1536x864] [--image fichier.png] [--script fichier.js] [--gestes N] [--survol Nom] [--texte 1.15] [--vif 1]
 //
 // `--texte` : taille du texte, 1.15 et 1.3 étant les deux crans des réglages.
 // `--script` : corps d'une fonction async (essai, jeu, gestes) lancée après l'ouverture, pour amener l'écran dans un état précis.
 // `--vif 1` : laisse jouer les entrées en scène. Sans lui, mouvements réduits : tout est à sa place dès l'ouverture.
+// `--survol Nom` : la souris passe sur chaque widget Nom_00, Nom_01…, l'écran relu à chacun : une fiche a autant de textes que de lignes à montrer.
 // `--gestes N` : N gestes au hasard, l'écran relu après chacun. Sort 1 si un défaut est trouvé. Playwright doit être installé.
 import { createServer } from "node:http";
 import { existsSync, readFileSync } from "node:fs";
@@ -68,6 +69,14 @@ if (option.texte) { await p.evaluate(t => document.documentElement.style.setProp
 const defauts = new Set(await relire());
 if (option.script) { await p.evaluate(`(async (essai, jeu, gestes) => {${readFileSync(option.script, "utf8")}})(window.essai, window.essai.jeu, window.essai.geste)`); await p.waitForTimeout(250); for (const d of await relire()) defauts.add(d); }
 if (option.image) { await p.waitForTimeout(200); await p.screenshot({ path: option.image }); }
+const rangs = option.survol ? await p.evaluate(nom => [...window.essai.ecran.root.querySelectorAll("[data-nom]")].map(e => e.dataset.nom).filter(e => new RegExp(`^${nom}_\\d+$`).test(e)), option.survol) : [];
+for (const nom of rangs) {
+  const b = await p.locator(`[data-nom="${nom}"]`).boundingBox();
+  if (!b) continue;
+  await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await p.waitForTimeout(20);
+  for (const d of await relire()) defauts.add(`${d} (${nom})`);
+}
 for (let i = 0; i < +(option.gestes || 0); i++) {
   await p.evaluate(n => { const G = ["Up", "Down", "Left", "Right", "Accept", "NextTab", "Alt1", "Back", "PageDown", "Down", "Right", "PrevTab"]; let g = G[(n * 7919 + n * n) % G.length]; if (g === "Back" && !window.essai.ecran.root.querySelector('[data-nom="Dialogue"]:not(.absent)')) g = "Down"; window.essai.geste(g); }, i);
   for (const d of await relire()) defauts.add(d);

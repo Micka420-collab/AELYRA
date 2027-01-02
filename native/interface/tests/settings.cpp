@@ -63,7 +63,7 @@ void reach(const Case& c) {
     const std::vector<Page> pages = {
         {"profil", "images_max", {{"Profil", 5}, {"Detail", 6}, {"Ecran", 5}}},
         {"son_general", "sous_titres", {{"OptionG", 3}, {"OptionD", 3}}},
-        {"touche.avancer", "touche.parler", {{"ActeG", 28}, {"ActeD", 28}}},
+        {"touche.avancer", "touche.parler", {{"ActeG", 30}, {"ActeD", 28}}},
         {"taille_texte", "effets_secousse", {{"OptionG", 3}, {"OptionD", 3}}},
         {"langue", "effets_allies", {{"OptionG", 3}, {"OptionD", 3}}}};
     Host h(c, "reference");
@@ -459,7 +459,7 @@ void refusals(const Case& c) {
 
 void settings(const Case& c) {
     check(c.pool("Profil") == Settings::kProfiles && c.pool("Detail") == Settings::kDetail && c.pool("Ecran") == Settings::kScreen && c.pool("OptionG") == Settings::kCards && c.pool("OptionD") == Settings::kCards
-              && c.pool("ActeG") == Settings::kActs * 2 && c.pool("ActeD") == Settings::kActs * 2 && c.pool("Onglet") == Settings::kTabs,
+              && c.pool("ActeG") == Settings::kActs * 2 && c.pool("ActeD") == Settings::kMoreActs * 2 && c.pool("Onglet") == Settings::kTabs,
           "réglages : mêmes nombres de cases dans la fiche et le C++");
     reach(c);
     profiles(c);

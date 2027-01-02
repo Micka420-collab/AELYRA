@@ -23,6 +23,7 @@ void guild(const Case& c);
 void home(const Case& c);
 void inventory(const Case& c);
 void journal(const Case& c);
+void loom(const Case& c);
 void market(const Case& c);
 void mounts(const Case& c);
 void settings(const Case& c);
@@ -36,6 +37,7 @@ struct Entry { const char* id; void (*run)(const Case&); };
 constexpr Entry kCases[] = {
     {"Banque", bank},
     {"Carte", atlas},
+    {"Competences", loom},
     {"Demeure", home},
     {"Domaines", estates},
     {"Guilde", guild},
