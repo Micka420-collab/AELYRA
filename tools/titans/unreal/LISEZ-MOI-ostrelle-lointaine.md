@@ -1,7 +1,9 @@
-# Ostrelle lointaine et sa ville, au large du quai (version 3.1)
+# Ostrelle lointaine et sa ville, au large du quai (version 3.2)
 
 Modèle original d'AELYRA, sculpté et bâti par programme (branche `claude/project-thread-n0m73q` : `tools/titans/corps/lointain.py`, `tools/titans/ville/loin_exporter.py`). Aucune ressource tierce.
 État : chaque FBX relu dans Blender, tailles, matières et masques exacts. **Jamais encore ouvert dans Unreal.**
+
+**Version 3.2** : la ville seule change. Les montants des arches, cousus à l'envers, sont remis à l'endroit ; les murs qui ressortaient sous la carapace s'arrêtent à sa peau ; tout ce qu'un œil placé au ras de l'eau voyait par l'envers a reçu un dos (0,03 % au lieu de 3 à 5 %). Mêmes noms, même repère, mêmes images : réimporter les trois `Ville_*` par-dessus suffit.
 
 **Version 3.1** : la longue corne s'arrête 58 m avant les toits, orteils arrondis au ras de l'eau, dôme en grandes plaques, galeries éclairées sous les arches, un grand érable au bout de chaque terrasse. Mêmes noms, même repère, mêmes matières : réimporter par-dessus la version 3.
 

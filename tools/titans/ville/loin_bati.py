@@ -132,12 +132,14 @@ class Face:
         self.b.quad([self.pt(*p) for p in q], [(c + p[0], min(UTILE, zt + p[1] - bas)) for p in q], bande, lum, mousse)
 
     def bloc(self, x0, x1, z0, z1, d0, d1, bande, case=0, faces="fgdh", mousse=0.0):
-        """Un pavé qui sort du mur, de d0 à d1. faces : f devant, g gauche, d droite, h dessus, b dessous."""
+        """Un pavé qui sort du mur, de d0 à d1. faces : f devant, a derrière, g gauche, d droite, h dessus, b dessous."""
         c = CASE * case + 1 if bande != "muraille" else x0
         e, l, h = d1 - d0, x1 - x0, z1 - z0
         t = lambda *v: [(c + min(u, UTILE), min(w, UTILE)) for u, w in v]
         if "f" in faces:
             self.pan(x0, x1, z0, z1, bande, case, d1, zt=min(z0 % UTILE, max(0, UTILE - h)), mousse=mousse)
+        if "a" in faces:
+            self.b.quad([self.pt(x1, z0, d0), self.pt(x0, z0, d0), self.pt(x0, z1, d0), self.pt(x1, z1, d0)], t((0, 0), (l, 0), (l, h), (0, h)), bande)
         if "g" in faces:
             self.b.quad([self.pt(x0, z0, d0), self.pt(x0, z0, d1), self.pt(x0, z1, d1), self.pt(x0, z1, d0)], t((0, 0), (e, 0), (e, h), (0, h)), bande)
         if "d" in faces:
@@ -155,10 +157,10 @@ class Face:
 
     def fenetre(self, xc, z, l, h, genre="carreaux", lum=0.0, d=0.0, bois=0, appui=True):
         e = 0.13
-        self.bloc(xc - l / 2 - e, xc + l / 2 + e, z - e, z + h + e, d, d + 0.14, "bois", bois)
+        self.bloc(xc - l / 2 - e, xc + l / 2 + e, z - e, z + h + e, d, d + 0.14, "bois", bois, "fgdhb")
         self.lueur(xc - l / 2, xc + l / 2, z, z + h, d + 0.17, genre, lum)
         if appui:
-            self.bloc(xc - l / 2 - .3, xc + l / 2 + .3, z - .34, z - .16, d, d + .34, "pierre", 1, "fgdh")
+            self.bloc(xc - l / 2 - .3, xc + l / 2 + .3, z - .34, z - .16, d, d + .34, "pierre", 1, "fgdhb")
 
     def arc(self, x0, x1, z0, z1, l, naissance, prof, bande="muraille", case=0, fond="bois", fond_case=3, pointe=0.35, n=6, lum=0.0, genre="verriere", mousse=0.0):
         """Une baie en arc dans un pan de mur : jambages, voussure, tableau, fond en retrait (éclairé si lum)."""
@@ -182,7 +184,7 @@ class Face:
             self.b.quad([self.pt(a, za, 0), self.pt(a, za, -prof), self.pt(c, zc, -prof), self.pt(c, zc, 0)], [(1, 1), (1, 1 + prof), (2.5, 1 + prof), (2.5, 1)], "pierre")
         for x, s in ((xa, 1), (xb, -1)):
             q = [self.pt(x, z0, 0), self.pt(x, z0, -prof), self.pt(x, naissance, -prof), self.pt(x, naissance, 0)]
-            self.b.quad(q if s < 0 else [q[1], q[0], q[3], q[2]], [(1, 0), (1 + prof, 0), (1 + prof, min(12, naissance - z0)), (1, min(12, naissance - z0))], "pierre")
+            self.b.quad(q if s > 0 else [q[1], q[0], q[3], q[2]], [(1, 0), (1 + prof, 0), (1 + prof, min(12, naissance - z0)), (1, min(12, naissance - z0))], "pierre")
         if lum > 0:
             self.lueur(xa, xb, z0, cle, -prof, genre, lum)
         elif fond is not None:                                           # None : on voit le ciel à travers
@@ -231,7 +233,8 @@ def toit(b: Bati, w, d, z, h, debord=0.8, genre="croupe", case=0, mur=("colombag
                     b.quad([P(W, q0[0], q0[1] - ep), P(w / 2, q0[0], q0[1] - ep), P(w / 2, q1[0], q1[1] - ep), P(W, q1[0], q1[1] - ep)], [(1, 0), (2, 0), (2, 3), (1, 3)], rive)
                 else:
                     b.quad([P(W, q1[0], q1[1] - ep), P(W, q0[0], q0[1] - ep), P(w / 2, q0[0], q0[1] - ep), P(w / 2, q1[0], q1[1] - ep)], [(1, 0), (2, 0), (2, 3), (1, 3)], rive)
-    b.pave(-W, W, -D, D, zb - ep, zb, "bois", 1, "nsewb" if genre == "croupe" else "nsb")
+    for y0, y1 in ((-D, D),) if genre == "croupe" else ((-D, -d / 2), (d / 2, D)):                           # un pignon n'a de débord que sous ses deux longs pans :
+        b.pave(-W, W, y0, y1, zb - ep, zb, "bois", 1, "nsewb")                                               # une planche en travers couperait le cadran
     if faitage:
         b.pave(-r - .05, r + .05, -.16, .16, zf - .15, zf + .22, "ardoise", 3, "nsewh")
         for x in (-r, r):
@@ -524,7 +527,7 @@ def module(f: Face, l, z0, z1, genre, al, parapet=True, mousse=0.0):
         f.bloc(-e, e, z0, t - h * .35, 0, 1.7, "muraille", 0, "fgdh"), f.bloc(-e * .8, e * .8, t - h * .35, t, 0, 1.1, "muraille", 0, "fgdh")
     f.bloc(0, l, z1 - .95, z1 - .45, 0, .55, "pierre", 1, "fhb"), f.bloc(0, l, z1 - .45, z1, 0, .30, "pierre", 1, "fb")
     if parapet:
-        f.bloc(0, l, z1, z1 + 1.05, -.45, .0, "pierre", 2, "fh")
+        f.bloc(0, l, z1, z1 + 1.05, -.45, .0, "pierre", 2, "fha")
         q = Face(f.b, f.pt(l, 0, -.45), (-f.u[0], -f.u[1]))
         q.pan(0, l, z1, z1 + 1.05, "pierre", 2, zt=1)
         for i in range(int(l / 2.4)):

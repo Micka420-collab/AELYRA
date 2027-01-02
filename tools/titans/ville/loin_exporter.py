@@ -17,7 +17,7 @@ import tempfile
 
 import numpy as np
 
-from . import loin_bati as L, loin_ostrelle as V, loin_planche as LP
+from . import loin_bati as L, loin_envers as LE, loin_ostrelle as V, loin_planche as LP
 
 PONT = 403.7                                                             # le pont de la ville au-dessus de la mer, à l'arrêt du Môle
 DIRECTIONS = 96
@@ -69,12 +69,18 @@ def voir(tr: dict, dos: dict) -> np.ndarray:
     return np.clip(vu / (DIRECTIONS / 2), 0, 1), vu.max(1) > 0
 
 
-def calculer(dos: dict, graine=5) -> dict:
-    """{"P", "N", "UV", "B", "A", "ciel", "R"} : les triangles que l'on peut voir, dans le repère du Titan."""
+REVERS = {LP.BANDES[a]: LP.BANDES[b] for a, b in (("sol", "pierre"), ("lumiere", "bois"), ("ardoise", "bois"))}                           # de quoi est fait le dos d'une face
+
+
+def calculer(dos: dict, graine=5, ecrans=()) -> dict:
+    """{"P", "N", "UV", "B", "A", "ciel", "R"} : les triangles que l'on peut voir, dans le repère du Titan. ecrans : le reste de son corps."""
     fige = V.batir(V.Carapace(hauteurs(dos["P"], dos["T"]), PONT), graine)
     tr = L.triangles(fige)
     tr["P"] = tr["P"] + (0, 0, PONT)
+    face, envers = (q.max(0) > 0 for q in LE.regarder(tr["P"], np.concatenate([c["P"][c["T"]] for c in (dos, *ecrans)])))
+    tr = LE.doubler(tr, np.flatnonzero(envers), revers=REVERS)
     ciel, vu = voir(tr, dos)
+    vu |= np.concatenate([face, np.ones(envers.sum(), bool)])            # au fond d'une arche, une face ne voit pas le ciel, mais le quai la voit
     tr = {k: q[vu] for k, q in tr.items()}
     r = fige["R"].copy()
     r[:, 3] += PONT
@@ -124,7 +130,7 @@ def main():
     sortie = Path(o.vers)
     sortie.mkdir(parents=True, exist_ok=True)
     corps, _, _ = lointain.corps_pose()
-    tr = calculer(corps["dos"], o.graine)
+    tr = calculer(corps["dos"], o.graine, [v for k, v in corps.items() if k != "dos"])
     np.savez(LP.SORTIE / "ostrelle.npz", **tr)
     C, centre, fiches = masques(tr), tr["P"].mean(1), []
     pris = np.zeros(len(centre), bool)

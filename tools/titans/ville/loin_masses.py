@@ -40,7 +40,7 @@ def habiter(f: Face, xa, xb, z0, z1, prof, al, mousse=.1):
     for e in range(rangs):
         z = z0 + 1.8 + e * (h * .46)
         if e:
-            f.bloc(xa, xb, z - 1.5, z - .7, -prof, -prof + 1.5, "bois", 3, "fh")
+            f.bloc(xa, xb, z - 1.5, z - .7, -prof, -prof + 1.5, "bois", 3, "fhb")
         for i in range(n):
             if h - (z - z0) > 6.5 + 3.5 * abs(2 * (i + .5) / n - 1):     # sous la voûte seulement
                 x = xa + w * (i + .5) / n
@@ -79,7 +79,7 @@ def mur(b: Bati, a, c, z1, bas, al, genre="plein", baie=13.0, mousse=.2, lum=.3,
                     f.lueur(x0 + m * x - .8, x0 + m * x + .8, z1 - 6.4, z1 - 3.2, .05, "haute", allume(al, lum))
     f.bloc(-.3, l + .3, z1 - 1.5, z1 - .6, 0, .7, "pierre", 1, "fhb")
     if parapet:
-        f.bloc(0, l, z1 - .6, z1 + 1.1, -.7, .25, "pierre", 1, "fh")
+        f.bloc(0, l, z1 - .6, z1 + 1.1, -.7, .25, "pierre", 1, "fhab")
         Face(b, f.pt(l, 0, -.7), (-f.u[0], -f.u[1])).pan(0, l, z1, z1 + 1.1, "pierre", 1, zt=1)
 
 

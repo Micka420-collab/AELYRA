@@ -15,6 +15,7 @@ la grande écaille nue, les rampes qui se croisent, les pignons à horloge. Le r
 from __future__ import annotations
 
 import math
+import warnings
 
 import numpy as np
 
@@ -301,8 +302,8 @@ def ecaille(b: Bati, al):
 PANS = {1: ((50, 109, -28, -76, 3), (111, 168, -24, -70, 3), (-168, -50, -30, -82, 5)), -1: ((44, 104, -27, -74, 3), (106, 165, -32, -72, 3), (-164, -44, -28, -80, 5))}
 
 
-def bords(b: Bati, sol, al):
-    """Les pans à grandes arches qui passent par-dessus le bord, entre les pattes, et ce qu'ils portent ; le rempart du pont au-dessus."""
+def bords(b: Bati, sol, al, pendus: Bati):
+    """Les pans à grandes arches qui passent par-dessus le bord, entre les pattes, et ce qu'ils portent (`pendus`) ; le rempart du pont au-dessus."""
     for cote, pans in PANS.items():
         lacet = 180 if cote > 0 else 0
         for n_pan, (x0, x1, z, creux, arches) in enumerate(pans):
@@ -341,7 +342,7 @@ def bords(b: Bati, sol, al):
                     garnir(t, l, z, al, .95)
                     bloc.poser(t, a + l / 2, float(recul(a + l / 2)) + 1.5, 0, pente(a + l / 2))
                     a += l
-            b.poser(bloc, xc, cote * y, 0, lacet)
+            pendus.poser(bloc, xc, cote * y, 0, lacet)
         for x0, x1 in (((8.5, 104), (-104, -38.5)) if cote > 0 else ((18, 104), (-104, -18))):
             x = x0
             while x < x1 - 1:
@@ -376,6 +377,55 @@ def fleches(b: Bati, sol, al):
         b.poser(L.banniere(h, 5.0), x, y, z, 180)
 
 
+def raser(t: dict, sol: Carapace, marge=.9, lame=4.0) -> dict:
+    """Ce qui s'enfonce dans la carapace s'arrête juste sous sa peau : sans cela, les murs ressortent par-dessous, où le quai les voit.
+
+    Une face enfouie disparaît ; une face à demi enfouie est coupée de niveau, au point le plus bas de la peau sous elle. Là où la peau
+    est en pente, un pan droit est d'abord fendu en lames, pour que chacune la suive. Les pièces qui pendent hors du bord ne passent pas ici."""
+    C = ("P", "N", "U")
+    pente = lambda z: np.nan_to_num(np.nanmax(z, (1, 2)) - np.nanmin(z, (1, 2)))
+    with np.errstate(all="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore")                                  # des faces entières hors de la carapace : rien que des « nan »
+        g, z = _peau(t, sol, marge)
+        droit = np.abs(t["P"][:, [0, 1], :2] - t["P"][:, [3, 2], :2]).max((1, 2)) < 1e-6
+        n = np.where(droit & (g[..., 2] < z).any((1, 2)) & (pente(z) > 1.5), np.ceil(np.linalg.norm(t["P"][:, 1] - t["P"][:, 0], axis=1) / lame), 1).astype(int).clip(1, 12)
+        q = np.repeat(np.arange(len(n)), n)
+        r = (np.arange(len(q)) - np.repeat(np.cumsum(n) - n, n))[:, None] / n[q][:, None]
+        l = {k: np.stack([v[q, a] + (v[q, b] - v[q, a]) * (r + d / n[q][:, None]) for a, b, d in ((0, 1, 0), (0, 1, 1), (3, 2, 1), (3, 2, 0))], 1) for k, v in ((k, t[k]) for k in C)}
+        g, z = _peau(l, sol, marge)
+        niveau = np.where(np.isfinite(z).all((1, 2)), np.nan_to_num(z).min((1, 2)), -1e9)
+    garde = ~(g[..., 2] < z).all((1, 2)) & (l["P"][..., 2].max(1) > niveau + .02)
+    coupe = garde & (l["P"][..., 2].min(1) < niveau - .02)
+    entier = np.flatnonzero(garde & ~coupe)
+    morceaux, vient = {k: [] for k in C}, []
+    for i in np.flatnonzero(coupe):
+        d, bout = l["P"][i, :, 2] - niveau[i], []
+        for a in range(4):                                               # le demi-plan du haut, arête par arête
+            b = (a + 1) % 4
+            if d[a] >= 0:
+                bout.append({k: l[k][i, a] for k in C})
+            if (d[a] >= 0) != (d[b] >= 0):
+                s = d[a] / (d[a] - d[b])
+                bout.append({k: l[k][i, a] + (l[k][i, b] - l[k][i, a]) * s for k in C})
+        for p in ((0, 1, 2, 3), (0, 3, 4, 4)) if len(bout) == 5 else ((0, 1, 2, len(bout) - 1),):
+            vient.append(i)
+            for k in C:
+                morceaux[k].append([bout[j][k] for j in p])
+    i = np.concatenate([entier, np.asarray(vient, int)])
+    plein = {k: np.concatenate([l[k][entier], np.asarray(morceaux[k], float).reshape(-1, *l[k].shape[1:])]) for k in C}
+    return {**plein, "B": t["B"][q][i], "A": t["A"][q][i], "R": t["R"]}
+
+
+def _peau(t: dict, sol: Carapace, marge):
+    """Neuf fois neuf points sur chaque face, et la hauteur de la peau de la carapace sous chacun, moins la marge ; « nan » hors d'elle."""
+    u = np.linspace(0, 1, 9)[None, :, None, None]
+    v = np.linspace(0, 1, 9)[None, None, :, None]
+    a, b, c, d = (t["P"][:, k, None, None] for k in range(4))
+    g = (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + c * u) * v
+    i, j = (np.clip(np.round(g[..., k] * E - o).astype(int), 0, n - 1) for k, o, n in ((0, sol.x0, sol.H.shape[0]), (1, sol.y0, sol.H.shape[1])))
+    return g, sol.H[i, j] / E - marge
+
+
 def eteindre(t: dict, graine=7) -> dict:
     """Une fenêtre sur trois reste allumée ; les autres prennent la case du verre sombre. Cadrans, lanternes et verrières gardent leur feu."""
     U, A = t["U"].copy(), t["A"].copy()
@@ -390,16 +440,18 @@ def eteindre(t: dict, graine=7) -> dict:
 def batir(sol: Carapace, graine=5) -> dict:
     """Toute la ville, figée, en mètres."""
     al = np.random.default_rng(graine)
-    b, repere = Bati(), Bati()
+    b, pendus, repere = Bati(), Bati(), Bati()
     heros(repere, np.random.default_rng(0)), tribord(repere, np.random.default_rng(0))                     # une première pose, pour savoir où sont les cadrans
     r = repere.fige()["R"]
     montagne(b, sol, al, [(*c[1:6], c[7]) for c in r[r[:, 0] == 0] if c[2] * c[5] > 0])
     heros(b, al)
     tribord(b, al)
     ecaille(b, al)
-    bords(b, sol, al)
+    bords(b, sol, al, pendus)
     pont(b, al)
     fleches(b, sol, al)
-    v = Bati()
-    v.poser(tailler(b.fige()), echelle=E)
+    b = raser(b.fige(), sol)
+    tout, v = Bati(), Bati()
+    tout.poser(b), tout.poser(pendus)
+    v.poser(tailler(tout.fige()), echelle=E)
     return eteindre(v.fige())

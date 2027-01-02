@@ -1,10 +1,10 @@
 """Importe un Titan lointain dans Unreal 5.9 : textures et maillages Nanite, vérifiés avant d'être enregistrés.
 
-À lancer dans l'éditeur, hors jeu, avec le dossier déposé (celui qui contient corps.json et, plus tard, ville.json) :
+À lancer dans l'éditeur, hors jeu, avec le dossier déposé (celui qui contient corps.json et ville.json, pont-coupe.json ou arrivee.json) :
 
     py "C:/chemin/importe_lointain.py" "C:/chemin/ostrelle-lointaine"
 
-Tout va sous /Game/Titans/<titan>/Lointain. Le script ne crée aucune matière, n'ouvre aucune carte et ne supprime rien. Un
+Tout va sous /Game/Titans/<titan>/Lointain, ou sous la vue que nomme le manifeste (Oréa : /Game/Titans/Oree/PontCoupe). Le script ne crée aucune matière, n'ouvre aucune carte et ne supprime rien. Un
 fichier incomplet, une taille ou une place fausse : rien n'est enregistré. Le bilan va dans Saved/Titans/import-lointain.json.
 """
 import hashlib
@@ -105,18 +105,18 @@ def principal(dossier):
     u.SystemLibrary.execute_console_command(None, f"{INTERCHANGE} False")       # Interchange recalcule les normales ; l'importateur FBX garde les nôtres
     faits = []
     try:
-        fiches, titan = [], None
-        for nom in ("corps.json", "corps_pas.json", "ville.json"):
+        fiches, titan, vue = [], None, "Lointain"
+        for nom in ("corps.json", "corps_pas.json", "ville.json", "pont-coupe.json", "arrivee.json"):
             if os.path.exists(os.path.join(dossier, nom)):
                 with open(os.path.join(dossier, nom), encoding="utf-8") as f:
                     m = json.load(f)
-                titan, fiches = m["titan"], fiches + m["fichiers"]
-        if not fiches or not titan.isalnum():
-            raise ValueError("ni corps.json ni ville.json dans ce dossier")
+                titan, vue, fiches = m["titan"], m.get("vue", vue), fiches + m["fichiers"]
+        if not fiches or not titan.isalnum() or not vue.isalnum():
+            raise ValueError("aucun manifeste lisible dans ce dossier")
         for x in fiches:                                                 # tout est relu avant le premier import
             if os.path.basename(x["fichier"]) != x["fichier"] or empreinte(os.path.join(dossier, x["fichier"])) != x["sha256"]:
                 raise ValueError(f"{x['fichier']} est incomplet ou modifié")
-        ou = f"/Game/Titans/{titan.capitalize()}/Lointain"
+        ou = f"/Game/Titans/{titan.capitalize()}/{vue}"
         for x in fiches:
             faits.append((maillage if x["fichier"].endswith(".fbx") else texture)(os.path.join(dossier, x["fichier"]), x, ou))
             bilan["assets"].append(x["fichier"])

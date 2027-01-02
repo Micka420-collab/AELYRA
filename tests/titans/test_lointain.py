@@ -24,7 +24,7 @@ except ImportError as e:
     raise unittest.SkipTest(f"numpy et scipy sont nécessaires : {e}")
 
 from tools.titans.corps import allure, squelette
-from tools.titans.ville import loin_bati as L, loin_exporter as X, loin_masses as M, loin_ostrelle as V, loin_planche as LP
+from tools.titans.ville import loin_bati as L, loin_envers as LE, loin_exporter as X, loin_masses as M, loin_ostrelle as V, loin_planche as LP
 
 RACINE = Path(__file__).resolve().parents[2]
 HLSL = RACINE / "tools/titans/unreal/aiguilles.hlsl"
@@ -152,6 +152,87 @@ class Masses(unittest.TestCase):
         S, T = X.souder(np.stack([a, a[::-1], a + (0, 0, 1)]))
         self.assertEqual(len(np.unique(np.sort(T, 1), axis=0)), 3)
         self.assertTrue(np.allclose(S[T], np.stack([a, a[::-1], a + (0, 0, 1)])))
+
+
+class Envers(unittest.TestCase):
+    """Le moteur ne dessine qu'un côté d'une face : du quai, on ne doit jamais voir l'autre."""
+    DEVANT = [(a, h) for a in range(-150, -29, 15) for h in (-35, -18, 0)]                                   # l'œil devant la façade, et plus bas qu'elle
+
+    def test_les_arches_sont_a_l_endroit(self):
+        """Montants, voussure et fond : rien ne se montre par l'envers à qui regarde la façade d'en bas."""
+        mur = L.Bati()                                                   # la façade continue tout autour : on ne regarde que par la baie
+        f = L.Face(mur, (0, 0, 0), (1, 0))
+        for x0, x1, z0, z1 in ((-90, 110, -90, 0), (-90, 110, 30, 120), (-90, 0, 0, 30), (20, 110, 0, 30)):
+            mur.quad([f.pt(x0, z0), f.pt(x1, z0), f.pt(x1, z1), f.pt(x0, z1)], [(0, 0)] * 4, "muraille")
+        for lum, fond in ((0, "muraille"), (1, None)):
+            b = L.Bati()
+            L.Face(b, (0, 0, 0), (1, 0)).arc(0, 20, 0, 30, 11, 16, 5, "muraille", fond=fond, lum=lum)
+            vus, dos = LE.regarder(L.triangles(b.fige())["P"], L.triangles(mur.fige())["P"], self.DEVANT, .1)
+            self.assertGreater(vus.sum(), 100000)
+            self.assertLess(dos.sum() / vus.sum(), 1e-3)
+
+    def test_un_trou_se_voit_une_feuille_non(self):
+        b = L.Bati()
+        b.pave(-5, 5, -5, 5, 0, 10, "pierre", faces="nsewh")             # une boîte sans dessous
+        P = L.triangles(b.fige())["P"]
+        part = lambda P, h: (lambda vus, dos: dos.sum() / vus.sum())(*LE.regarder(P, regards=[(a, h) for a in range(0, 360, 45)], pas=.1))
+        self.assertGreater(part(P, -60), .5)
+        self.assertEqual(part(P, 30), 0)
+        feuille = np.array([[[0, 0, 0], [4, 0, 0], [4, 0, 4]], [[4, 0, 4], [4, 0, 0], [0, 0, 0]]], float)
+        self.assertEqual(part(feuille, 10), 0)
+        cache = np.array([[[-9, -9, -1], [9, 9, -1], [9, -9, -1]], [[-9, -9, -1], [-9, 9, -1], [9, 9, -1]]], float)
+        vus, _ = LE.regarder(P, cache, [(0, -89)], .1)                   # un écran cache, et ne compte pas
+        self.assertEqual((vus.shape, int(vus.sum())), ((1, len(P)), 0))
+
+    def test_doubler_ferme_sans_eclairer(self):
+        b = L.Bati()
+        L.dalle(b, -5, 5, -5, 5, 8, "sol", 2)
+        b.quad([(-5, 0, 0), (5, 0, 0), (5, 0, 8), (-5, 0, 8)], [(1, 1), (9, 1), (9, 9), (1, 9)], "lumiere", 1.0, .3)
+        t, regards = L.triangles(b.fige()), [(90, -20), (270, -20), (30, -60)]
+        vus, dos = LE.regarder(t["P"], regards=regards, pas=.1)
+        self.assertGreater(dos.sum(), 0)
+        d = LE.doubler(t, np.flatnonzero(dos.max(0)), revers=X.REVERS)
+        vus, dos = LE.regarder(d["P"], regards=regards, pas=.1)
+        self.assertLess(dos.sum() / vus.sum(), .01)                      # le dos est trois centimètres derrière : il n'en reste qu'un fil au bord
+        ajout = slice(len(t["P"]), None)
+        self.assertEqual(set(d["B"][ajout].tolist()), {LP.BANDES["pierre"], LP.BANDES["bois"]})
+        self.assertEqual(float(d["A"][ajout, 0].max()), 0)               # une fenêtre n'éclaire pas par derrière
+        bande = np.floor((1 - d["UV"][..., 1]) * LP.LONG / 16).astype(int)
+        np.testing.assert_array_equal(bande, np.repeat(d["B"][:, None], 3, 1))                               # chaque face lit sa propre bande de la planche
+        self.assertLess(np.abs(np.einsum("mkc,mc->mk", d["N"], LE.normales(d["P"]) / np.linalg.norm(LE.normales(d["P"]), axis=1)[:, None]) - 1).max(), 1e-6)
+
+    def test_les_murs_s_arretent_a_la_carapace(self):
+        x, _ = np.meshgrid(np.arange(-560, 561), np.arange(-260, 261), indexing="ij")
+        for nom, H, peau in (("plate", 0 * x, lambda x: 0 * x), ("en pente", .5 * x, lambda x: .5 * x)):
+            with self.subTest(nom):
+                sol = V.Carapace(X.PONT + H, X.PONT)
+                b = L.Bati()
+                f = L.Face(b, (-20, 0, 0), (1, 0))
+                f.pan(0, 40, -40, 30, "muraille")                        # il traverse
+                b.pave(-4, 4, 10, 18, -38, -25, "pierre", faces="nsewhb")                                    # enfouie
+                f.arc(0, 40, -40, 30, 20, 8, 3)
+                t = V.raser(b.fige(), sol, marge=1.0)
+                q = semis(t["P"][:, [0, 1, 2]], 8)
+                sous = peau(q[:, 0]) - q[:, 2]
+                self.assertLess(sous.max(), 1.0 + (2.3 if nom == "en pente" else .05))                       # une lame de 4 : jamais plus bas que son point le plus bas
+                self.assertFalse(((t["P"][..., 1] > 9).all(1)).any())
+                m = t["P"][(t["P"][..., 1] == 0).all(1)]
+                aire = lambda P: np.linalg.norm(np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]) + np.cross(P[:, 2] - P[:, 0], P[:, 3] - P[:, 0]), axis=1).sum() / 2
+                self.assertGreater(aire(m), 40 * 30)                     # au-dessus de la peau, rien ne manque
+        hors = V.Carapace(np.full(x.shape, -1e9), X.PONT)
+        g = b.fige()
+        np.testing.assert_allclose(np.sort(V.raser(g, hors)["P"].ravel()), np.sort(g["P"].ravel()))          # hors de la carapace, rien ne change
+
+    def test_la_coupe_suit_la_planche(self):
+        """Couper un mur ne fait pas glisser ses pierres : même place, même morceau d'image."""
+        b = L.Bati()
+        L.Face(b, (-20, 0, 0), (1, 0)).pan(0, 40, -6, 6, "muraille", zt=0)
+        g, t = b.fige(), V.raser(b.fige(), V.Carapace(np.full((1121, 521), X.PONT), X.PONT), marge=1.0)
+        for d in (g, t):
+            d["z"], d["v"] = d["P"][..., 2].ravel(), d["U"][..., 1].ravel()
+        self.assertAlmostEqual(t["z"].min(), -1.0, 6)
+        a = np.polyfit(g["z"], g["v"], 1)
+        np.testing.assert_allclose(np.polyval(a, t["z"]), t["v"], atol=1e-6)
 
 
 class Horloges(unittest.TestCase):

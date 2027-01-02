@@ -32,8 +32,40 @@ def _image(n, chemin, lineaire):
     return t
 
 
-def matiere(nom, cartes, eclat=None, force=6.0, relief=1.0, teinte=None):
-    """Couleur, normale DirectX, ombre/rugosité/métal ; `eclat` : image de ce qui brille, multipliée par l'attribut « allume »."""
+def _de_pres(n, l, pres, droite, bas, couleur, rugosite, p):
+    """Branche la matière de tout près ; rend les deux composantes du relief et la couleur, déjà reliée au shader."""
+    def calcul(op, a, b):
+        m = n.new("ShaderNodeMath")
+        m.operation = op
+        for k, v in enumerate((a, b)):
+            if isinstance(v, (int, float)):
+                m.inputs[k].default_value = v
+            else:
+                l.new(v, m.inputs[k])
+        return m.outputs[0]
+    uv, place = n.new("ShaderNodeTexCoord"), n.new("ShaderNodeMapping")
+    place.inputs["Scale"].default_value = (pres[2],) * 3
+    l.new(uv.outputs["UV"], place.inputs[0])
+    canaux = []
+    for chemin in pres[:2]:
+        im, sep = _image(n, chemin, True), n.new("ShaderNodeSeparateColor")
+        l.new(place.outputs[0], im.inputs[0]), l.new(im.outputs[0], sep.inputs[0])
+        canaux.append(sep.outputs)
+    gris, fois = n.new("ShaderNodeCombineColor"), n.new("ShaderNodeMix")
+    fois.data_type, fois.blend_type, fois.clamp_result = "RGBA", "MULTIPLY", False
+    fois.inputs[0].default_value = 1.0
+    for k in range(3):
+        l.new(calcul("MULTIPLY", canaux[0][0], 2.0), gris.inputs[k])
+    l.new(couleur, fois.inputs[6]), l.new(gris.outputs[0], fois.inputs[7]), l.new(fois.outputs[2], p.inputs["Base Color"])
+    l.new(calcul("MULTIPLY", calcul("ADD", rugosite, canaux[0][1]), .5), p.inputs["Roughness"])
+    return calcul("SUBTRACT", calcul("ADD", droite, canaux[1][0]), .5), calcul("SUBTRACT", calcul("ADD", bas, canaux[1][1]), .5), fois.outputs[2]
+
+
+def matiere(nom, cartes, eclat=None, force=6.0, relief=1.0, teinte=None, translucide=0.0, clair=False, pres=None):
+    """Couleur, normale DirectX, ombre/rugosité/métal ; `eclat` : image de ce qui brille, multipliée par l'attribut « allume ».
+    `translucide` : part de lumière qui traverse (feuilles) ; `clair` : la couleur est multipliée par l'attribut « clair » des sommets.
+    `pres` : (planche D, planche N, répétitions), la matière de tout près telle que la notice la décrit : clarté à multiplier (0,5 = neutre), rugosités
+    moyennées, reliefs ajoutés."""
     m = bpy.data.materials.new(nom)
     n, l, p = _noeuds(m)
     bc, nm, orm = _image(n, cartes[0], False), _image(n, cartes[1], True), _image(n, cartes[2], True)
@@ -47,8 +79,12 @@ def matiere(nom, cartes, eclat=None, force=6.0, relief=1.0, teinte=None):
     sep, inv, com, nor = n.new("ShaderNodeSeparateColor"), n.new("ShaderNodeMath"), n.new("ShaderNodeCombineColor"), n.new("ShaderNodeNormalMap")
     inv.operation, inv.inputs[0].default_value = "SUBTRACT", 1.0
     nor.inputs[0].default_value = relief
-    l.new(nm.outputs[0], sep.inputs[0]), l.new(sep.outputs[1], inv.inputs[1])
-    l.new(sep.outputs[0], com.inputs[0]), l.new(inv.outputs[0], com.inputs[1]), l.new(sep.outputs[2], com.inputs[2])
+    l.new(nm.outputs[0], sep.inputs[0])
+    droite, bas, couleur = sep.outputs[0], sep.outputs[1], mul.outputs[2]
+    if pres:
+        droite, bas, couleur = _de_pres(n, l, pres, droite, bas, couleur, ao.outputs[1], p)
+    l.new(bas, inv.inputs[1])
+    l.new(droite, com.inputs[0]), l.new(inv.outputs[0], com.inputs[1]), l.new(sep.outputs[2], com.inputs[2])
     l.new(com.outputs[0], nor.inputs[1]), l.new(nor.outputs[0], p.inputs["Normal"])
     if eclat:
         e, a, f = _image(n, eclat, True), n.new("ShaderNodeAttribute"), n.new("ShaderNodeMath")
@@ -57,6 +93,17 @@ def matiere(nom, cartes, eclat=None, force=6.0, relief=1.0, teinte=None):
         g.operation, g.inputs[1].default_value = "MULTIPLY", force
         l.new(e.outputs[0], f.inputs[0]), l.new(a.outputs["Fac"], f.inputs[1]), l.new(f.outputs[0], g.inputs[0])
         l.new(bc.outputs[0], p.inputs["Emission Color"]), l.new(g.outputs[0], p.inputs["Emission Strength"])
+    if clair:
+        a, k = n.new("ShaderNodeAttribute"), n.new("ShaderNodeMix")
+        a.attribute_name, k.data_type, k.blend_type = "clair", "RGBA", "MULTIPLY"
+        k.inputs[0].default_value = 1.0
+        l.new(couleur, k.inputs[6]), l.new(a.outputs["Color"], k.inputs[7]), l.new(k.outputs[2], p.inputs["Base Color"])
+        couleur = k.outputs[2]
+    if translucide:
+        t, x = n.new("ShaderNodeBsdfTranslucent"), n.new("ShaderNodeMixShader")
+        x.inputs[0].default_value = translucide
+        l.new(couleur, t.inputs[0]), l.new(p.outputs[0], x.inputs[1]), l.new(t.outputs[0], x.inputs[2])
+        l.new(x.outputs[0], next(q for q in n if q.bl_idname == "ShaderNodeOutputMaterial").inputs[0])
     return m
 
 
@@ -71,6 +118,10 @@ def objet(nom, lot, mat):
     uv = uv.reshape(-1, 2) if len(uv) == len(T) and uv.ndim == 3 else uv[T].reshape(-1, 2)
     c = me.uv_layers.new(name="UVMap")
     c.data.foreach_set("uv", uv.ravel())
+    if lot.get("clair") is not None:                                     # un gris par sommet, comme le canal rouge dans Unreal
+        g = np.asarray(lot["clair"], np.float32)
+        a = me.attributes.new("clair", "FLOAT_COLOR", "POINT")
+        a.data.foreach_set("color", np.column_stack([g, g, g, np.ones_like(g)]).ravel())
     if lot.get("allume") is not None:
         a = me.attributes.new("allume", "FLOAT", "FACE")
         a.data.foreach_set("value", np.asarray(lot["allume"], np.float32))
@@ -161,9 +212,9 @@ def rendre(lots, sortie, oeil, visee, focale, taille=(1920, 1080), soleil=(17.0,
     sc = bpy.context.scene
     mats = {}
     for lot in lots:
-        cle = tuple(str(c) for c in lot["cartes"]) + (str(lot.get("eclat")),)
+        cle = tuple(str(c) for c in lot["cartes"]) + (str(lot.get("eclat")), str(lot.get("pres")))
         if cle not in mats:
-            mats[cle] = matiere(lot["nom"], lot["cartes"], lot.get("eclat"), lot.get("force", 6.0), lot.get("relief", 1.0))
+            mats[cle] = matiere(lot["nom"], lot["cartes"], lot.get("eclat"), lot.get("force", 6.0), lot.get("relief", 1.0), None, lot.get("translucide", 0.0), lot.get("clair") is not None, lot.get("pres"))
         objet(lot["nom"], lot, mats[cle])
     if avec_mer:
         mer()
