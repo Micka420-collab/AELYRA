@@ -16,14 +16,14 @@ sys.path.insert(0, str(ROOT))
 from tools.combat.bots import build  # noqa: E402
 from tools.combat.reference import Reference  # noqa: E402
 
-TABLES = ("items", "abilities", "creatures", "classes", "equipment", "creature_combat", "combat")
+TABLES = ("items", "abilities", "creatures", "classes", "equipment", "creature_combat", "talents", "combat")
 PRESETS = ((1, None), (5, "uncommon"), (8, "rare"), (10, "epic"), (12, "legendary"), (15, "epic"), (18, "epic"), (20, "legendary"))
 EXPORTS = ("aw_alloc", "aw_free", "aw_text", "aw_table", "aw_load", "aw_begin", "aw_player", "aw_creature", "aw_move",
            "aw_dodge", "aw_potion", "aw_cast", "aw_step", "aw_abilities", "aw_state")
 
 
 def compile_wasm(target):
-    sources = [ROOT / "native/arena/web_api.cpp", ROOT / "native/combat/combat.cpp", ROOT / "native/combat/reference.cpp"]
+    sources = [ROOT / "native/arena/web_api.cpp", *(ROOT / f"native/combat/{n}.cpp" for n in ("combat", "reference", "talents"))]
     subprocess.run([sys.executable, "-m", "ziglang", "c++", "-target", "wasm32-wasi", "-std=c++17", "-O2", "-s", "-fno-exceptions",
                     "-fno-rtti", "-ffp-contract=off", "-mexec-model=reactor", *(f"-Wl,--export={e}" for e in EXPORTS),
                     *map(str, sources), "-o", str(target)], check=True)

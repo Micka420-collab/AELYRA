@@ -82,6 +82,7 @@ int aw_player(const char* json, int n, double x, double y) {
     for (auto& g : j["gear"].fields) b.gear[g.first] = g.second.str();
     for (auto& r : j["ranks"].fields) b.ranks[r.first] = int(r.second.num());
     for (auto& m : j["mutations"].fields) b.mutations[m.first] = m.second.str();
+    b.talents = j["talents"].str();
     Stats s;
     return ref.character(b, s, text) ? fight->add_player(s, x, y).uid : 0;
 }
@@ -128,7 +129,7 @@ const char* aw_state() {
         field("uid", u.uid); field("team", u.team); field("role", std::string(kRole[int(u.role)]));
         field("key", u.stats.key); field("name", u.stats.name); field("variant", u.stats.variant); field("level", u.stats.level);
         field("x", u.x); field("y", u.y); field("fx", u.fx); field("fy", u.fy); field("r", u.stats.radius);
-        field("hp", u.hp); field("max", u.hp_max); field("end", u.endurance); field("gauge", u.gauge); field("gmax", u.stats.gauge_max);
+        field("hp", u.hp); field("max", u.hp_max); field("end", u.endurance); field("emax", u.stats.endurance_max); field("dodge", fight->dodge_cost(u)); field("gauge", u.gauge); field("gmax", u.stats.gauge_max);
         field("shield", u.shield_until > now ? u.shield : 0); field("alive", u.alive); field("boss", u.stats.boss);
         field("poise", u.poise); field("poise_max", u.stats.poise_max); field("stagger", std::max(0.0, u.staggered_until - now));
         field("potions", u.potions); field("potion_cd", std::max(0.0, u.potion_ready - now)); field("owner", u.owner);
