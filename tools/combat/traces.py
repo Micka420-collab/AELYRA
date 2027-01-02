@@ -59,8 +59,20 @@ CASES = [
     # Quatre âges : portée, largeur et préparation des coups suivent la taille.
     dict(id="ages_camp", seed=29, arena=16, seconds=45, skill=.7,
          party=[("blade", 9, "rare"), ("staff", 9, "rare"), ("bow", 9, "rare")], spawn=[("ash_maw/doyen", 1), ("slag_shell/elder", 1), ("cinder_wisp/young", 2)]),
+    # Règles de salle : le silence qui écoute, la lampe qu'on porte, la chaîne qui fauche, et les saluts rendus.
+    dict(id="room_hush", seed=9, arena=16, seconds=45, skill=.55, rule="enc_under_stairs",
+         party=[("blade", 1, "common"), ("staff", 1, "common")], spawn=[("ash_guard", 5)]),
+    dict(id="room_lamp", seed=12, arena=16, seconds=45, skill=.7, rule="enc_under_links",
+         party=[("axe", 1, "common"), ("staff", 1, "common"), ("necromancer", 1, "common")], spawn=[("link_crawler", 5), ("ash_guard", 1)]),
+    dict(id="room_chain", seed=12, arena=16, seconds=75, skill=.75, rule="enc_under_counter",
+         party=[("blade", 4, "uncommon"), ("staff", 4, "uncommon"), ("bow", 4, "uncommon")], spawn=[("red_helm", 1)]),
 ]
-OPS = ("move", "cast", "dodge", "potion")
+OPS = ("move", "cast", "dodge", "potion", "salute", "carry")
+
+
+def rule_of(ref, name):
+    """Règle d'une rencontre, par son identifiant."""
+    return next(e["rule"] for d in ref.dungeons.values() for e in d["encounters"] if e["id"] == name)
 
 
 def setup(ref, case):
@@ -68,6 +80,8 @@ def setup(ref, case):
     fight = Combat(ref, case["seed"], arena=case["arena"])
     if case.get("versus") == "all":
         fight.versus = lambda a, b: True
+    rule = case.get("rule")
+    fight.set_room(rule_of(ref, rule) if type(rule) is str else rule)
     belts = case.get("belts") or [{}] * len(builds)
     units = [fight.add_player(ref.character(**b), -6, i * 2, **belt) for i, (b, belt) in enumerate(zip(builds, belts))]
     n = 0
@@ -89,7 +103,12 @@ class Noise:
         rng, f, u = self.rng, self.f, self.u
         for _ in range(rng.choice((0, 0, 1, 1, 2, 12))):
             act, big = rng.random(), rng.choice((1, 1, 30, 999999, 2e6))
-            if act < .3:
+            if f.room and act < .12:
+                if rng.random() < .5:
+                    f.salute(u.uid, rng.randint(0, len(f.units) + 1))
+                else:
+                    f.carry(u.uid, rng.random() < .8)
+            elif act < .3:
                 f.move(u.uid, round(rng.uniform(-1, 1) * big, 3), round(rng.uniform(-1, 1) * big, 3))
             elif act < .38:
                 f.dodge(u.uid, round(rng.uniform(-1, 1), 3), round(rng.uniform(-1, 1), 3))
@@ -100,9 +119,22 @@ class Noise:
                 f.cast(u.uid, rng.choice(sorted(u.stats["abilities"])), rng.randint(1, len(f.units) + 1) if rng.random() < .8 else None, point)
 
 
+def odd(rng, rule):
+    """La même règle, plus serrée : elle doit jouer plusieurs fois en vingt secondes, et la lampe être à portée."""
+    out = dict(rule)
+    if "first_s" in out:
+        out.update(first_s=rng.randint(2, 6), period_s=rng.randint(3, 6), warn_s=rng.choice((.5, 1.25, 2.5)), width_m=rng.choice((1, 3, 6)))
+    elif "loud_s" in out:
+        out.update(loud_s=rng.randint(1, 5), quiet_s=rng.randint(2, 4), steps_m=rng.choice((.5, 3)))
+    elif "burn_s" in out:
+        out.update(at=[rng.randint(-8, 2), rng.randint(-4, 6)], reach_m=rng.choice((2, 6)), burn_s=rng.randint(3, 30), calm_m=rng.choice((3, 8)))
+    return out
+
+
 def drawn(ref, n, seed):
     """Combats tirés au hasard : équipe, niveau, rareté, créatures, arène ou plein air, coups entre alliés."""
     rng, out = Random(seed), []
+    rules = [e["rule"] for d in ref.dungeons.values() for e in d["encounters"] if e.get("rule")]
     beasts = sorted(c for c, row in ref.creature_combat.items() if ref.creatures[c]["disposition"] != "summon")
     for i in range(n):
         case = dict(id="drawn_%d_%d" % (seed, i), seed=rng.randint(1, 2 ** 31), arena=rng.choice((None, 9, 16)), seconds=20, skill=.6,
@@ -112,6 +144,8 @@ def drawn(ref, n, seed):
             case["spawn"] = [(c if ref.creature_combat[c]["boss"] else c + "/" + rng.choice(sorted(ref.ages)), n) for c, n in case["spawn"]]
         if rng.random() < .3:
             case["versus"] = "all"
+        if rng.random() < .5:
+            case["rule"] = odd(rng, rng.choice(rules))
         if rng.random() < .7:
             flasks, remedies = ([r["id"] for r in ref.combat["potion"]["belt"] if r["slot"] == s] for s in ("flask", "remedy"))
             case["belts"] = [{"flask": rng.choice(flasks), "remedy": rng.choice(remedies)} for _ in case["party"]]
@@ -135,6 +169,8 @@ def record(ref, case, mind=None):
         fight.step()
         if fight.tick % 20 == 0:
             states.append([list(row) if type(row) is tuple else row for row in fight.digest()])
+    if "rule" in case:
+        case = {**case, "rule": rule_of(ref, case["rule"]) if type(case["rule"]) is str else case["rule"]}
     return {**case, "party": [list(p) for p in case["party"]], "builds": [build(ref, *p) for p in case["party"]], "spawn": [list(s) for s in case["spawn"]], "intents": log, "states": states}
 
 

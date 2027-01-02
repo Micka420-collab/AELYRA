@@ -114,6 +114,10 @@ bool parse_ability(const Json& j, Ability& a, std::string& error, bool with_comb
     a.hold = shape["hold"].num(1);
     a.ward = j["ward"].num();
     a.team_min = int(j["team_min"].num());
+    const Json& salute = j["salute"];
+    a.salute_window = salute["window_s"].num(-1);
+    a.salute_hold = salute["hold_s"].num();
+    a.salute_beside = salute["beside_m"].num(-1);
     for (auto& e : j["effects"].items) {
         Effect fx;
         if (!pick(e["type"].str(), kFx, fx.type)) { error = a.id + " : effet inconnu"; return false; }
@@ -152,6 +156,36 @@ bool parse_ability(const Json& j, Ability& a, std::string& error, bool with_comb
 }
 
 }  // namespace
+
+bool read_room(const Json& j, RoomRule& out, std::string& error) {
+    out = RoomRule();
+    if (j.kind != Json::Object) return true;
+    const std::string& type = j["type"].str();
+    if (type == "hush") {
+        out.type = RoomRule::Hush;
+        out.loud = j["loud_s"].num(); out.quiet = j["quiet_s"].num(); out.grace = j["grace_s"].num(); out.steps = j["steps_m"].num();
+        out.calls = j["calls"]["creature_id"].str(); out.calls_max = int(j["calls"]["max"].num());
+        const Json& at = j["calls"]["at"];
+        if (at.items.size() != 2 || out.loud <= 0 || out.quiet <= out.grace) { error = "Salle : silence mal défini"; return false; }
+        out.x = at.items[0].num(); out.y = at.items[1].num();
+    } else if (type == "lamp") {
+        out.type = RoomRule::Lamp;
+        out.reach = j["reach_m"].num(); out.calm = j["calm_m"].num(); out.wake = j["wake_s"].num(); out.soften = j["soften"].num(); out.burn = j["burn_s"].num();
+        const Json& at = j["at"];
+        if (at.items.size() != 2 || out.reach <= 0 || out.burn <= 0) { error = "Salle : lampe mal définie"; return false; }
+        out.x = at.items[0].num(); out.y = at.items[1].num();
+    } else if (type == "sweep") {
+        out.type = RoomRule::Sweep;
+        out.first = j["first_s"].num(); out.period = j["period_s"].num(); out.warn = j["warn_s"].num(); out.width = j["width_m"].num();
+        out.player_hp = j["player_hp"].num(); out.creature_hp = j["creature_hp"].num(); out.boss_poise = j["boss_poise"].num();
+        for (auto& a : j["angles_deg"].items) out.angles.push_back(a.num());
+        if (out.angles.empty() || out.warn <= 0 || out.period <= out.warn) { error = "Salle : chaîne mal définie"; return false; }
+    } else {
+        error = "Salle : règle inconnue";
+        return false;
+    }
+    return true;
+}
 
 const Ability* Stats::ability(const std::string& id) const {
     for (auto& a : abilities) if (a.id == id) return &a;
@@ -192,6 +226,8 @@ bool Reference::load(const std::map<std::string, std::string>& tables, std::stri
     r.endurance_max = end["max"].num(); r.endurance_regen = end["regen_per_s"].num(); r.endurance_delay = end["regen_delay_s"].num();
     r.dodge_cost = dodge["cost"].num(); r.dodge_cooldown = dodge["cooldown_s"].num(); r.dodge_distance = dodge["distance_m"].num();
     r.dodge_duration = dodge["duration_s"].num(); r.dodge_invulnerable = dodge["invulnerable_s"].num();
+    const Json& salute = c["salute"];
+    r.salute_range = salute["range_m"].num(); r.salute_busy = salute["busy_s"].num(); r.salute_cooldown = salute["cooldown_s"].num();
     r.guard_cos = half_cos(guard["front_angle_deg"].num()); r.guard_perfect = guard["perfect_window_s"].num();
     r.guard_poise = guard["perfect_poise"].num(); r.guard_recent = guard["recent_guard_s"].num();
     r.crit_chance = c["crit"]["chance"].num(); r.crit_mult = c["crit"]["mult"].num(); r.variance = c["variance"].num();

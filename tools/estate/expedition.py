@@ -4,6 +4,8 @@ Le client demande seulement d'entrer ou de sortir. Le combat appartient au
 moteur : le serveur le crée, le fait tourner et lit lui-même son issue. Aucun
 message de client ne peut donc annoncer une victoire.
 """
+from copy import deepcopy
+
 from ..combat.engine import Combat
 from ..combat.loot import LootLedger
 from .firsts import Firsts
@@ -218,8 +220,9 @@ class Expeditions:
         if outside:
             run.fight, run.uids = self.w.serial("f"), {}
             return {"fight": run.fight, "encounter": run.rooms[run.index]["id"], "arena": d["arena_radius_m"], "potions": d["potions_per_encounter"], "players": sorted(run.present), "belts": {p: dict(b) for p, b in run.belts.items()},
-                    "spawn": [(row["creature_id"], row["count"]) for row in spawn], "hp_mult": hp, "power_mult": power}
+                    "spawn": [(row["creature_id"], row["count"]) for row in spawn], "hp_mult": hp, "power_mult": power, "rule": deepcopy(run.rooms[run.index].get("rule"))}
         fight = Combat(self.ref, self.w.rng.seed(), arena=d["arena_radius_m"])
+        fight.set_room(run.rooms[run.index].get("rule"), hp, power)
         run.uids = {}
         for i, who in enumerate(sorted(run.present)):
             u = fight.add_player(self.temper(run, self.sheet(who)), -9, (i - (len(run.present) - 1) / 2) * 2, potions=1 if "flask" in run.belts.get(who, {}) else d["potions_per_encounter"], **run.belts.get(who, {}))

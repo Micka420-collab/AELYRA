@@ -35,6 +35,9 @@ static void replay(const Reference& ref, const Json& trace, double tolerance) {
     std::string error;
     Combat fight(ref, uint32_t(trace["seed"].num()), trace["arena"].num());
     if (trace["versus"].str() == "all") fight.versus = [](int, int) { return true; };
+    RoomRule rule;
+    if (!read_room(trace["rule"], rule, error)) return expect(false, id + " " + error);
+    fight.set_room(rule);
     int i = 0;
     for (auto& b : trace["builds"].items) {
         Stats s;
@@ -65,6 +68,8 @@ static void replay(const Reference& ref, const Json& trace, double tolerance) {
             if (op == "move") fight.move(uid, a[1].num(), a[2].num());
             else if (op == "dodge") fight.dodge(uid, a[1].num(), a[2].num());
             else if (op == "potion") fight.potion(uid, a.size() > 1 ? a[1].str() : std::string(), a.size() > 2 ? int(a[2].num()) : 0);
+            else if (op == "salute") fight.salute(uid, int(a[1].num()));
+            else if (op == "carry") fight.carry(uid, a[1].truthy());
             else {
                 std::pair<double, double> p;
                 bool has = a.size() > 3 && a[3].kind == Json::Array;

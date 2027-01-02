@@ -22,7 +22,7 @@ enum class Shape { Target, Self, Ally, Everyone, Cone, Line, Circle, Around, All
 enum class Fx { Status, Shield, Heal, HealMaxHp, GroupHeal, Drain, Revive, Dash, Leap, Interrupt, Knockback, Zone, Summon, Detonate, Wound };
 enum class St { Slow, Root, Stun, Bleed, Rot, Burn, Weaken, Vulnerable, Fracture, Guard, Invulnerable, Airborne, Haste, Speed, Regen, Taunt, Lifesteal, Empower, None };
 enum class On { Hit, Self, Ally, Target, Follow };
-enum class Role { Player, Creature, Summon };
+enum class Role { Player, Creature, Summon, Place };  // `Place` : la salle elle-même, jamais dans la liste des unités
 
 struct Effect {
     Fx type = Fx::Status;
@@ -44,6 +44,8 @@ struct Ability {
     double hold = 1;                       // coup de rempart : part reçue par une classe de protection
     double ward = 0;                       // part de la vie du boss à briser avant la fin du geste
     int team_min = 0;                      // un coup d'équipe n'existe pas contre une personne seule
+    double salute_window = -1, salute_hold = 0;  // salut rendu à temps : le geste attend. Négatif : on ne le rend pas
+    double salute_beside = -1;             // salut donné à son côté : le geste est abandonné. Négatif : sans effet
     std::vector<Effect> effects;
     std::vector<std::string> combo_after;
     double combo_window = 0;
@@ -106,6 +108,7 @@ struct Rules {
     double hp, power, growth, own_power, own_hp;
     int level_max;
     double endurance_max, endurance_regen, endurance_delay;
+    double salute_range, salute_busy, salute_cooldown;
     double dodge_cost, dodge_cooldown, dodge_distance, dodge_duration, dodge_invulnerable;
     double guard_cos, guard_perfect, guard_poise, guard_recent;
     double crit_chance, crit_mult, variance, cast_move, interrupt_lock;
@@ -124,6 +127,20 @@ struct Rules {
     double power_per_rank;
     std::vector<int> point_cost;
 };
+
+// Règle propre à une salle : `rule` d'une rencontre dans dungeons.json.
+struct RoomRule {
+    enum Kind { None, Hush, Lamp, Sweep } type = None;
+    double loud = 0, quiet = 0, grace = 0, steps = 0;   // Hush : le lieu fait du bruit, puis se tait et écoute
+    std::string calls;
+    int calls_max = 0;
+    double x = 0, y = 0;                                // où arrive le renfort, ou bien où attend la lampe
+    double reach = 0, calm = 0, wake = 0, soften = 0, burn = 0;
+    double first = 0, period = 0, warn = 0, width = 0, player_hp = 0, creature_hp = 0, boss_poise = 0;  // Sweep : la chaîne
+    std::vector<double> angles;
+};
+// Lit la règle d'une rencontre. Un objet absent donne une salle sans règle. Faux si elle est mal écrite.
+bool read_room(const Json& j, RoomRule& out, std::string& error);
 
 struct Accord {
     std::string id, affinity, effect;
@@ -163,7 +180,7 @@ struct StatusRow { St kind; double value, until; int source; double start, next_
 struct Action {
     std::shared_ptr<const Ability> ability;
     int target = 0;
-    bool has_point = false, chained = false;
+    bool has_point = false, chained = false, held = false;  // `held` : retenu une fois par un salut
     double px = 0, py = 0, dx = 1, dy = 0, start = 0, end = 0;
     std::vector<std::pair<double, double>> marks;
 };
@@ -176,6 +193,7 @@ struct Unit {
     double hp = 0, hp_max = 0, power = 0, endurance = 100, spent_at = -99, busy_until = 0;
     double shield = 0, shield_until = 0, guarded_at = -99, duel_since = -99, duel_last = -99, potion_ready = 0, remedy_ready = 0;
     std::string flask, remedy;  // ce que porte la ceinture
+    double shoved_until = -99, hurt_at = -99;  // projeté par un autre ; dernier coup reçu
     double poise = 0, poise_hit = -99, staggered_until = 0, haste = 0, engaged = -1, expires = -1;
     double dash_x = 0, dash_y = 0, dash_until = -1;
     double dealt = 0, healed = 0, taken = 0;
@@ -221,6 +239,24 @@ struct Zone { double x, y, until, next; int source; bool follow; Effect effect; 
 
 struct Result { bool ok; const char* why; };
 
+// État de la salle pendant le combat. Se lit pour l'affichage ; seul le moteur l'écrit.
+struct Room {
+    RoomRule rule;
+    double hp = 1, power = 1;
+    int round = 0;                         // tours de chaîne déjà annoncés
+    bool quiet = false, told = false;      // le lieu écoute ; quelqu'un s'est déjà fait entendre dans ce silence
+    int calls = 0;
+    std::map<int, double> steps;
+    std::map<int, std::pair<double, double>> was;
+    int carrier = 0;                       // qui tient la lampe, sinon 0
+    double x = 0, y = 0, left = 0;         // où est la lampe, et combien de secondes elle peut encore brûler
+    bool taut = false;                     // la chaîne est annoncée
+    double at = 0, angle = 0;
+    Unit place;                            // ce qui frappe : uid 0, sans camp
+    bool lit(const Unit& u) const;         // cette bête est-elle dans la lumière ?
+    bool inside(const Unit& u) const;      // cette unité dépasse-t-elle dans la bande que la chaîne va faucher ?
+};
+
 class Combat {
 public:
     Combat(const Reference& ref, uint32_t seed, double arena_radius = 0);
@@ -235,6 +271,12 @@ public:
     // Boit la fiole de la ceinture, ou le remède si on le nomme. Rien n'est perdu quand l'effet serait nul.
     Result potion(int uid, const std::string& item = {}, int target = 0);
     Result cast(int uid, const std::string& ability, int target = 0, const std::pair<double, double>* point = nullptr);
+    // Salue une créature. `why` : « held » son geste attend, « relieved » elle l'abandonne, « none » simple politesse.
+    Result salute(int uid, int target);
+    Result carry(int uid, bool on);        // prend ou pose la lampe de la salle
+    // Donne sa règle à la salle, avant le premier pas. `hp` et `power` : mêmes réglages de groupe que les créatures.
+    void set_room(const RoomRule& rule, double hp = 1, double power = 1);
+    const Room* room() const { return room_.get(); }
 
     void step();
     const char* ready(const Unit& unit, const std::string& ability) const;  // nullptr si la technique est prête
@@ -271,6 +313,7 @@ private:
     double dt_, arena_;
     std::vector<Corpse> corpses_;
     std::set<int> free_;  // places rendues, la plus petite d'abord
+    std::unique_ptr<Room> room_;
 
     Event& emit(const char* kind, int uid);
     Unit& add(int team, Role role, const Stats& stats, double x, double y);
@@ -313,6 +356,12 @@ private:
     void mend(Unit& u);                    // plaies ouvertes : refermées par les soins, ou payées à l'heure dite
     int party(const Unit& u) const;        // joueurs entrés contre `u`, debout ou à terre
     void tick_zones();
+    const char* returned(Unit& u, Unit& foe);
+    void drop_lamp(const char* state);
+    void step_room();
+    void step_hush();
+    void step_lamp();
+    void step_sweep();
 };
 
 }  // namespace aelyra

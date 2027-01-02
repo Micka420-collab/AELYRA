@@ -109,7 +109,11 @@
           "ground": true,
           "resource_cost": 0,
           "gauge_gain": 0,
-          "gauge_cost": 0
+          "gauge_cost": 0,
+          "salute": {
+            "window_s": 0.5,
+            "hold_s": 1
+          }
         },
         {
           "id": "ca_guard_lunge",
@@ -137,7 +141,11 @@
           "ground": true,
           "resource_cost": 0,
           "gauge_gain": 0,
-          "gauge_cost": 0
+          "gauge_cost": 0,
+          "salute": {
+            "window_s": 0.5,
+            "hold_s": 1
+          }
         }
       ],
       "phases": [],
@@ -1735,7 +1743,7 @@
       },
       "id": "red_helm",
       "hp": 2300,
-      "power": 13,
+      "power": 14,
       "armor": 22,
       "poise_max": 360,
       "speed_mps": 2.8,
@@ -1847,7 +1855,10 @@
           "ground": false,
           "resource_cost": 0,
           "gauge_gain": 0,
-          "gauge_cost": 0
+          "gauge_cost": 0,
+          "salute": {
+            "beside_m": 3
+          }
         },
         {
           "id": "ca_counter_hands",

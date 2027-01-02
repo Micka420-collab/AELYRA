@@ -59,7 +59,7 @@ Même équipe, même adresse (75 %), même équipement : épée, bâton, arc. Bo
 
 | Boss | Ensemble | Chacun pour soi | Sans protection | Sans soin |
 |---|---:|---:|---:|---:|
-| Le Casque rouge | 67 % | 80 % | 35 % | 73 % |
+| Le Casque rouge | 97 % | 98 % | 92 % | 100 % |
 | Le Veilleur d'Oubli | 65 % | 25 % | 7 % | 2 % |
 | L'hôte sans visage | 55 % | 22 % | 20 % | 0 % |
 | Le Gardien de la chaîne | 67 % | 40 % | 3 % | 0 % |
@@ -75,7 +75,7 @@ Même équipe, même adresse (75 %), même équipement : épée, bâton, arc. Bo
 | Le Premier Coup | 60 % | 10 % | 30 % | 0 % |
 | Gardien des Mille Visages (raid) | 38 % | 23 % | 0 % | 0 % |
 
-**Le Casque rouge fait exception, et c'est voulu.** Premier donjon, niveau 4 : son seul coup d'équipe est faible, il apprend le geste sans punir. Jouer chacun pour soi y passe encore.
+**Le Casque rouge fait exception, et c'est voulu.** Premier donjon, niveau 4 : son seul coup d'équipe est faible, il apprend le geste sans punir. Jouer chacun pour soi y passe encore. Ses salles ont [leurs propres règles](REGLES_DES_SALLES.md), et qui les lit s'en sort mieux : ce sont elles, et non la taille du groupe, que ce donjon enseigne.
 
 ### Le donjon entier
 
@@ -83,7 +83,7 @@ Premier essai, 30 parties par case. Un groupe qui tombe reprend au dernier point
 
 | Donjon | Seul, au niveau | Seul, très fort | Duo | Trio débutant | Trio | Trio expert |
 |---|---:|---:|---:|---:|---:|---:|
-| Les Maillons d'Oréa | 3 % | 100 % | 23 % | 30 % | 77 % | 97 % |
+| Les Maillons d'Oréa | 13 % | 97 % | 90 % | 57 % | 100 % | 100 % |
 | Galerie des Murmures | 0 % | 93 % | 37 % | 10 % | 57 % | 93 % |
 | La Maison de l'hôte | 0 % | 73 % | 27 % | 10 % | 57 % | 93 % |
 | Sous les Vannes-Basses (quatre versions) | 0 % | 23 à 53 % | 40 à 47 % | 3 à 37 % | 57 à 80 % | 87 à 100 % |

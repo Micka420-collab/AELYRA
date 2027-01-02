@@ -189,10 +189,25 @@
           "spawn": [
             {
               "creature_id": "ash_guard",
-              "count": 3
+              "count": 4
             }
           ],
-          "checkpoint": false
+          "checkpoint": false,
+          "rule": {
+            "type": "hush",
+            "loud_s": 5,
+            "quiet_s": 3,
+            "grace_s": 0.8,
+            "steps_m": 3,
+            "calls": {
+              "creature_id": "ash_guard",
+              "max": 2,
+              "at": [
+                -10,
+                11
+              ]
+            }
+          }
         },
         {
           "id": "enc_under_ringers",
@@ -204,7 +219,7 @@
               "count": 2
             },
             {
-              "creature_id": "link_crawler",
+              "creature_id": "ash_guard",
               "count": 1
             }
           ],
@@ -217,10 +232,22 @@
           "spawn": [
             {
               "creature_id": "link_crawler",
-              "count": 3
+              "count": 4
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "lamp",
+            "at": [
+              12.4,
+              11.26
+            ],
+            "reach_m": 2,
+            "calm_m": 8,
+            "wake_s": 2.5,
+            "soften": 0.5,
+            "burn_s": 30
+          }
         },
         {
           "id": "enc_under_counter",
@@ -232,7 +259,20 @@
               "count": 1
             }
           ],
-          "checkpoint": true
+          "checkpoint": true,
+          "rule": {
+            "type": "sweep",
+            "first_s": 13,
+            "period_s": 13,
+            "warn_s": 2.5,
+            "width_m": 3,
+            "angles_deg": [
+              -31
+            ],
+            "player_hp": 0.25,
+            "creature_hp": 0.25,
+            "boss_poise": 90
+          }
         }
       ],
       "boss_outcome": "falls",

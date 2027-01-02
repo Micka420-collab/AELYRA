@@ -83,6 +83,45 @@ def check_belt(ref, need):
     need(all(k in ref.items for k in p["travel"]), "objet de route inconnu")
 
 
+def check_salute(a, label, need):
+    """Un salut retient un geste simple, ou répond à un boss qui le demande. Il ne remplace jamais un coup d'équipe."""
+    want = a.get("salute")
+    if want is None:
+        return
+    need("team_min" not in a and "ward" not in a, label + " : un salut ne défait pas un coup d'équipe")
+    if "beside_m" in want:
+        need(set(want) == {"beside_m"} and a["interruptible"] and a["cast_s"] >= 2 and 1 <= want["beside_m"] <= 5, label + " : relève hors bornes")
+    else:
+        need(set(want) == {"window_s", "hold_s"} and .3 <= want["window_s"] <= a["cast_s"] and 0 < want["hold_s"] <= 1.5, label + " : salut hors bornes")
+
+
+ROOMS = {"hush": {"type", "loud_s", "quiet_s", "grace_s", "steps_m", "calls"}, "lamp": {"type", "at", "reach_m", "calm_m", "wake_s", "soften", "burn_s"},
+         "sweep": {"type", "first_s", "period_s", "warn_s", "width_m", "angles_deg", "player_hp", "creature_hp", "boss_poise"}}
+
+
+def check_room(ref, d, e, need):
+    """Règle de salle : lisible, évitable, et jamais mortelle d'un seul coup."""
+    r, label, edge = e.get("rule"), e["id"] + " : ", d["arena_radius_m"]
+    if r is None:
+        return
+    need(type(r) is dict and set(r) == ROOMS.get(r.get("type")), label + "règle de salle inconnue ou incomplète")
+    if type(r) is not dict or set(r) != ROOMS.get(r.get("type")):
+        return
+    inside = lambda at: len(at) == 2 and at[0] ** 2 + at[1] ** 2
+    if r["type"] == "hush":
+        need(3 <= r["loud_s"] <= 20 and .5 <= r["grace_s"] and r["grace_s"] + 1 <= r["quiet_s"] <= 6 and 1 <= r["steps_m"] <= 6, label + "silence hors bornes")
+        calls = r["calls"]
+        need(calls["creature_id"] in {s["creature_id"] for s in e["spawn"]} and not ref.creature_combat[calls["creature_id"]]["boss"] and 1 <= calls["max"] <= 3, label + "renfort hors bornes")
+        need(0 < inside(calls["at"]) <= edge ** 2, label + "renfort hors de la salle")
+    elif r["type"] == "lamp":
+        need(0 < inside(r["at"]) ** .5 <= edge + r["reach_m"] - .8 and 1.5 <= r["reach_m"] <= 3, label + "lampe hors d'atteinte")
+        need(4 <= r["calm_m"] <= 10 and 1 <= r["wake_s"] <= 6 and 0 < r["soften"] <= .6 and 10 <= r["burn_s"] <= 60, label + "lampe hors bornes")
+        need(any(not ref.creature_combat[s["creature_id"]]["boss"] for s in e["spawn"]), label + "personne que la lampe puisse calmer")
+    else:
+        need(r["warn_s"] >= 1.5 and r["first_s"] >= r["warn_s"] + 2 and r["period_s"] >= r["warn_s"] + 4 and 2 <= r["width_m"] <= edge / 2 and len(r["angles_deg"]) >= 1, label + "chaîne annoncée trop tard")
+        need(0 < r["player_hp"] <= .4 and 0 < r["creature_hp"] <= .5 and 0 < r["boss_poise"] <= 120, label + "chaîne trop forte")
+
+
 def check(ref):
     out, need = Report(), None
     need = out.need
@@ -178,6 +217,7 @@ def check(ref):
             check_ability(ref, out, a, a["id"])
             need(bool(a["telegraph"]), a["id"] + " : annonce absente")
             need(a["cast_s"] >= .4, a["id"] + " : annonce trop brève")
+            check_salute(a, a["id"], need)
             need(a["power_pct"] < 150 or a["cast_s"] >= .9, a["id"] + " : coup lourd annoncé trop tard")
             ward, team = a.get("ward"), a["shape"]["type"] in TEAM or "ward" in a
             need(a["shape"]["type"] != "everyone" or (a["interruptible"] and a["cast_s"] >= 2) or (ward and a["cast_s"] >= 5), a["id"] + " : inévitable sans parade")
@@ -240,6 +280,9 @@ def check(ref):
             need(t["pity"]["roll_id"] in {r["id"] for r in t["rolls"]} and t["pity"]["after_failures"] > 0, t["id"] + " : garantie")
         need(set(ref.creatures[t["creature_id"]]["loot_ids"]) <= seen, t["id"] + " : loot_ids absent de la table")
 
+    hail = ref.combat["salute"]
+    need(2 <= hail["range_m"] <= 15 and hail["busy_s"] >= 0 and hail["cooldown_s"] >= 2, "salut hors bornes")
+
     for d in ref.dungeons.values():
         need(1 <= d["group_min"] <= d["group_target"] <= d["group_max"], d["id"] + " : taille du groupe")
         raid = d["group_min"] > 1
@@ -264,6 +307,7 @@ def check(ref):
             need(ref.creature_combat[last]["boss"], d["id"] + " : le dernier combat n'est pas un boss")
             need(v["boss_outcome"] in ("falls", "yields") and (v["boss_outcome"] == "falls" or bool(v["boss_outcome_text"])), d["id"] + " : fin du boss")
             for e in v["encounters"]:
+                check_room(ref, d, e, need)
                 for s in e["spawn"]:
                     need(s["count"] > 0 and s["creature_id"] in ref.creature_combat, e["id"] + " : apparition")
                     need(ref.creatures[s["creature_id"]]["zone_id"] == d["zone_id"], e["id"] + " : créature d'une autre zone")

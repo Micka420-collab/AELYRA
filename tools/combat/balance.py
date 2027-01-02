@@ -47,7 +47,7 @@ def boss_run(args):
     d, room = ref().dungeons[dungeon], ref().encounters(dungeon, outcome or None)[-1]
     level, rarity = LEVELS[args[0]][:2]
     out = fight([(c, level, rarity, skill) for c in classes], [(s["creature_id"], s["count"]) for s in room["spawn"]], seed, d["arena_radius_m"],
-                *ref().group_scaling(dungeon, len(classes)), human=human, team=team)
+                *ref().group_scaling(dungeon, len(classes)), human=human, team=team, rule=room.get("rule"))
     return out["win"], out["time"]
 
 
