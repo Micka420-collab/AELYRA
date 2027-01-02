@@ -7,10 +7,9 @@
   const CAMPS = { none: 'Aucun camp', oathkeepers: 'Gardiens du Serment', abyss_heirs: 'Héritiers des Abysses', unbound: 'Affranchis' };
   const JOURNAL = { main: 'Quête principale', side: 'Quête secondaire', exploration: 'Exploration' };
   const TABS = [['quests', 'Quêtes'], ['titans', 'Titans'], ['missions', 'Missions'], ['dungeons', 'Donjons'], ['ruins', 'Ruines'], ['you', 'Ton année']];
-  const VOIES = { Kwang: ['#ffb391', 'On t’a appris à protéger les {titans}. On ne t’a pas dit contre qui.'],
-    Yin: ['#bfe6d8', 'Tu entends quelque chose dans le vent. On t’a demandé de ne jamais répondre.'],
-    Voyageur: ['#ffdc8f', 'Tes ancêtres ont perdu des terres. C’est du moins ce que raconte ta famille.'] };
-  let year = null, view = 'quests', play = null, word = 0;
+  const TINTS = { blade: '#ffa392', axe: '#e8c184', staff: '#93dcd4', necromancer: '#c9b6f2', bow: '#bdd494', Kwang: '#ffb391', Yin: '#bfe6d8', Voyageur: '#ffdc8f' };
+  const { heroes, guides } = D.start, called = (rows, id) => (rows.find(r => r.id === id) || {}).name;
+  let hero = null, year = null, view = 'quests', play = null, word = 0;
 
   /* Espaces insécables : un guillemet ou un point d'interrogation ne commence jamais une ligne. */
   const fr = text => String(text).replace(/« /g, '«\u00a0').replace(/ ([»?!:;])/g, '\u00a0$1');
@@ -42,7 +41,7 @@
     if (week >= D.missionRules.opens_week && !year.boards[week]) year.boards = { ...year.boards, [week]: E.draw(D, D.seed, world(week), year.boards) };
   }
   function begin(voie) {
-    year = { state: E.newState(voie), week: 1, results: {}, votes: {}, boards: {}, trail: [], words: [], heard: new Set() };
+    year = { hero, state: E.newState(voie), week: 1, results: {}, votes: {}, boards: {}, trail: [], words: [], heard: new Set() };
     show('quests');
   }
   function show(next) { view = next; play = null; render(); top(); }
@@ -135,7 +134,7 @@
     const events = D.events.filter(e => e.week === year.week).map(e => e.name), fresh = D.choices.find(x => x.closes === year.week - 1 && x.id in year.results);
     const outcome = fresh && fresh.outcomes.find(o => o.id === year.results[fresh.id]);
     const card = q => h('article', {}, h('h3', {}, q.title), h('p', { class: 'meta' }, `${JOURNAL[q.journal]}, ${D.zones[q.zone]}`, q.when && h('span', { class: 'why' }, `, ${why(q.when)}`)), h('p', {}, say(q.summary)), button('Jouer', () => start(q), q.journal === 'main' ? 'go' : 'plain'));
-    return [h('h1', {}, `Semaine ${year.week}`), h('p', { class: 'lead' }, `Chapitre ${c.number}, ${c.title}. ${say(c.question)}`), events.length > 0 && h('p', { class: 'meta' }, `En ville : ${events.join(', ')}`),
+    return [h('h1', {}, `Semaine ${year.week}`), h('p', { class: 'lead' }, `Chapitre ${c.number}, ${c.title}. ${say(c.question)}`), events.length > 0 && h('p', { class: 'meta' }, `En ville : ${events.join(', ')}`), !done.length && h('p', { class: 'tale' }, say(D.start.enter)),
       outcome && h('section', { class: 'gain' }, h('h3', {}, `Le serveur a choisi : ${say(outcome.name)}`), h('p', {}, say(outcome.change)), h('p', {}, `On y gagne : ${say(outcome.gain)}`), h('p', {}, `On y perd : ${say(outcome.loss)}`), h('p', {}, `Pour réparer : ${say(outcome.repair)}`)),
       open.length ? h('div', { class: 'list' }, ['main', 'side', 'exploration'].flatMap(j => open.filter(q => q.journal === j)).map(card)) : h('p', {}, 'Tout est joué pour cette semaine. Le tableau des missions, les ruines et les donjons restent ouverts.'),
       done.length > 0 && h('details', {}, h('summary', {}, `Ton journal, ${count(done.length, 'quête finie', 'quêtes finies')}`), [...done].reverse().map(q => h('div', { class: 'say' }, h('b', {}, q.title), h('span', {}, say(E.journal(q, year.state, w))))))];
@@ -236,14 +235,14 @@
   /* Les ruines */
   function ruinList() {
     const { state } = year, pages = E.notebook(D, state.ruins, state.done), full = pages.every(Boolean), zones = [...new Set(D.ruins.map(r => r.zone))];
-    return [h('h1', {}, 'Le carnet des ruines'), h('p', { class: 'lead' }, full ? `Quarante jours, sans un trou. On te donne un titre : « ${D.ruinRules.honor} ».` : 'Trente-six ruines, quarante jours, et aucun ordre. Chaque voie y remarque des détails que les autres ne voient pas.'),
+    return [h('h1', {}, 'Le carnet des ruines'), h('p', { class: 'lead' }, full ? `Quarante jours, sans un trou. On te donne un titre : « ${D.ruinRules.honor} ».` : 'Trente-six ruines, quarante jours, et aucun ordre. Selon qui tient ta corde, tu y remarques des détails que les autres ne voient pas.'),
       h('div', { class: 'days' }, pages.map((text, i) => h('button', { type: 'button', class: text && 'read', disabled: !text, 'aria-label': `Jour ${i + 1}${text ? '' : ', page vide'}`, onclick: () => { play = { kind: 'page', text }; render(); top(); } }, i + 1))),
       zones.map(z => [h('h2', {}, D.zones[z]), h('div', { class: 'row' }, D.ruins.filter(r => r.zone === z).map(r => button(r.name, () => { year.state = { ...state, ruins: new Set([...state.ruins, r.id]) }; play = { kind: 'ruin', r }; render(); top(); }, state.ruins.has(r.id) ? 'plain why' : 'plain')))])];
   }
   function ruinView() {
     const { r } = play, x = E.explore(r, year.state);
     return [h('h1', {}, r.name), h('p', { class: 'meta' }, D.zones[r.zone]), h('div', { class: 'stele' }, say(x.stele), h('small', {}, r.by === 'clervie' ? 'Signé d’un demi-escargot, coquille à droite' : 'Signé d’un demi-escargot, coquille à gauche')),
-      h('div', { class: 'say tale' }, h('b', {}, 'Au cœur de la ruine'), h('span', {}, say(x.heart))), x.sense.map(t => h('div', { class: 'say tale' }, h('b', { class: 'why' }, `Ce que seule ta voie remarque`), h('span', {}, say(t)))), line(x.told)];
+      h('div', { class: 'say tale' }, h('b', {}, 'Au cœur de la ruine'), h('span', {}, say(x.heart))), x.sense.map(t => h('div', { class: 'say tale' }, h('b', { class: 'why' }, `Un détail appris avec ${called(guides, year.state.voie)}`), h('span', {}, say(t)))), line(x.told)];
   }
 
   /* Le bilan */
@@ -252,18 +251,21 @@
     const honors = [...D.crossings.map(c => E.honor(c, world(), year.heard)), E.notebook(D, state.ruins, state.done).every(Boolean) && D.ruinRules.honor].filter(Boolean);
     const pickOne = (id, label, value, rows, onchange) => h('div', {}, h('label', { for: id }, label), h('br'), h('select', { id, onchange: e => onchange(e.target.value) }, rows.map(([v, t]) => h('option', { value: v, selected: v === value }, t))));
     return [h('h1', {}, 'Ton année'), h('div', { class: 'facts' }, [[state.done.size, 'quêtes finies'], [state.log.length, 'missions rendues'], [state.ruins.size, 'ruines lues'], [year.heard.size, 'scènes de passerelle'], [state.gold, 'or gagné']].map(([n, t]) => h('div', {}, h('b', {}, n), h('span', {}, t)))),
-      h('p', {}, `Ton camp : ${CAMPS[state.lean]}.`), h('div', { class: 'row' }, pickOne('voie', 'Ta voie', state.voie, D.heroes.map(([v, name]) => [v, name]), v => { year.state = { ...state, voie: v }; render(); }),
+      h('p', {}, year.hero && `${called(heroes, year.hero)}. `, `Ton camp : ${CAMPS[state.lean]}.`), h('div', { class: 'row' }, pickOne('voie', 'Qui tient ta corde', state.voie, guides.map(g => [g.id, g.name]), v => { year.state = { ...state, voie: v }; render(); }),
         pickOne('mot', 'Le mot employé', String(word), [['0', D.tokens[0].titan], ['1', D.tokens[1].titan]], v => { word = Number(v); render(); })),
       h('h2', {}, `${given} noms rendus sur treize`), h('ul', { class: 'lamps' }, D.names.map(n => h('li', { class: state.flags.has(n.flag) && 'lit' }, state.flags.has(n.flag) ? n.name : 'Quelqu’un'))),
       honors.length > 0 && [h('h2', {}, 'Tes titres'), honors.map(t => h('p', {}, `« ${say(t)} »`))],
       votes.length > 0 && [h('h2', {}, 'Ce que le serveur a décidé'), votes.map(c => h('p', {}, `${c.title} : ${say(c.outcomes.find(o => o.id === year.results[c.id]).name)}`))],
       year.trail.length > 0 && [h('h2', {}, 'Revenir en arrière'), h('ol', { class: 'trail', reversed: true }, [...year.trail].reverse().map(t => h('li', {}, h('span', { class: 'meta' }, `Semaine ${t.week}`), h('span', {}, t.title, t.said.length > 0 && h('small', { class: 'meta' }, ` ${t.said.map(say).join(', ')}`)), button('Rejouer', () => rewind(t), 'plain', { 'aria-label': `Rejouer à partir de ${t.title}` }))))],
-      h('div', { class: 'row' }, button('Recommencer l’année', () => { year = null; show('quests'); }, 'plain'))];
+      h('div', { class: 'row' }, button('Recommencer l’année', () => { hero = null; year = null; show('quests'); }, 'plain'))];
   }
 
+  /* Le départ : qui l'on est, puis qui tient la corde. Ce sont les textes de l'écran du jeu. */
   function startView() {
-    return [h('h1', {}, 'Une année à Oréa'), h('p', { class: 'lead' }, 'Cinquante-deux semaines d’histoire, avec tes choix et leurs conséquences. Choisis une voie.'),
-      h('div', { class: 'voies' }, D.heroes.map(([v, name, title]) => h('button', { type: 'button', style: `--c:${VOIES[v][0]}`, onclick: () => begin(v) }, h('b', {}, name), h('small', {}, title), say(VOIES[v][1])))),
+    const cards = (rows, pick) => h('div', { class: 'cards' }, rows.map(r => h('button', { type: 'button', style: `--c:${TINTS[r.id]}`, onclick: () => pick(r.id) }, h('b', {}, r.name), h('small', {}, r.at), h('em', {}, say(r.line)), r.story && h('span', {}, say(r.story)))));
+    const choose = id => { hero = id; render(); top(); };
+    if (hero) return [h('h1', {}, D.start.title), h('p', { class: 'lead' }, say(heroes.find(r => r.id === hero).past)), h('p', {}, say(D.start.hint)), cards(guides, begin), h('div', { class: 'row' }, button('Revenir aux cinq héros', () => choose(null), 'plain'))];
+    return [h('h1', {}, 'Une année à Oréa'), h('p', { class: 'lead' }, 'Cinquante-deux semaines d’histoire, avec tes choix et leurs conséquences. D’abord, qui es-tu ?'), cards(heroes, choose),
       h('p', { class: 'meta' }, 'Lecteur du scénario d’AELYRA : tous les textes de l’année un, sans les combats. Rien n’est gardé quand la page se ferme, mais on peut avancer d’un coup jusqu’à n’importe quel chapitre.')];
   }
 

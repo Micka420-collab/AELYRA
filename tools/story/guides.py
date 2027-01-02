@@ -14,6 +14,9 @@ from .explore import check
 THEIRS = ("ordre|famille|ancêtres?|aïeule?s?|grand-mère|maîtres?|maîtresse|doyenne|serment|boussole|garde|lame|épée|fouet|manteau|lignée|clan|école|"
           "élèves|recrues|sœurs|frères|métier")
 TAKEN_FOR = re.compile(rf"\b(?:ton|ta|tes|votre|vos) (?:propres? |vieil |vieille |vieux )?(?:{THEIRS})\b|\bchez toi\b|\b(?:des|les|aux) tiens\b", re.I)
+# Une épée, une hache, un bâton, une cloche ou un arc : l'histoire ne sait pas laquelle le joueur porte, elle dit « ton arme ».
+WEAPON = re.compile(r"\b(?:ton|ta|tes|votre|vos) (?:épée|lame|hache|arc|flèche|carquois|bâton|cloche|fouet|dague|marteau|bouclier)s?\b", re.I)
+TOLD = ("dungeons", "missions", "meetings", "ruins", "titans", "crossings", "quests")  # les tables qu'un joueur lit, en plus des scripts
 FOUNDER = {"line": 90, "story": 420, "style": 160, "place": 48, "oath": 110, "titan": texts.MAX_LINE, "step": texts.MAX_LINE, "trace": texts.MAX_LINE}
 HOURS = ("dawn", "morning", "noon", "sunset", "night")
 
@@ -34,13 +37,15 @@ def check_voies(data):
 def reserved(script):
     """Textes qu'une seule voie lit, avec leur clé et la voie : la quête entière, une étape, ou une réplique."""
     only = (script["when"] or {}).get("voie")
-    texts_of = [("summary", script["summary"], only)] + [(f"journal.{n}", x["text"], only or (x["when"] or {}).get("voie")) for n, x in enumerate(script["summary_after"], 1)]
+    texts_of = [("summary", script["summary"], only)] + [(f"journal.{n:02d}", x["text"], only or (x["when"] or {}).get("voie")) for n, x in enumerate(script["summary_after"], 1)]
     for step in script["steps"]:
         mine = only or (step["when"] or {}).get("voie")
         texts_of.append((f'{step["id"]}.objective', step["objective"], mine))
-        for x in [*step["dialogue"], *(x for o in step["options"] for x in o["reply"])]:
-            texts_of.append((f'{step["id"]}.{x["id"]}', x["text"], mine or (x["when"] or {}).get("voie")))
-        texts_of += [(f'{step["id"]}.{o["id"]}.label', o["label"], mine or (o["when"] or {}).get("voie")) for o in step["options"]]
+        texts_of += [(f'{step["id"]}.{x["id"]}', x["text"], mine or (x["when"] or {}).get("voie")) for x in step["dialogue"]]
+        for option in step["options"]:
+            at, own = f'{step["id"]}.{option["id"]}', mine or (option["when"] or {}).get("voie")
+            texts_of.append((f"{at}.label", option["label"], own))
+            texts_of += [(f'{at}.{x["id"]}', x["text"], own or (x["when"] or {}).get("voie")) for x in option["reply"]]
     return [(f'{script["id"]}.{key}', text, voies) for key, text, voies in texts_of if voies]
 
 
@@ -84,14 +89,19 @@ def check_scenes(data):
     return found
 
 
+def check_weapons(data):
+    """Le joueur est l'un des cinq : aucune phrase ne lui met dans la main l'arme d'un seul d'entre eux."""
+    told = [*texts.strings(data["scripts"]).items(), *((key, text) for name in TOLD for row in data[name].values() for key, text, *_ in texts.written(row, row["id"]))]
+    for key, text in told:
+        check(not (hit := WEAPON.search(text)), f"{key} : « {hit and hit.group(0)} » suppose l'arme du joueur, qui peut être l'un des cinq héros")
+
+
 def check_founders(data, tokens):
     """Textes du choix du personnage : ce que l'écran peut montrer, et rien qui dise trop tôt le secret de l'année. Rend leur nombre."""
     book = data["founders"]
-    if not book:
-        return 0
     heroes, ring = book["records"], data["round"]
     stops = {s["id"]: s["name"] for s in [*ring["stations"], *ring["halts"]["outer"], *ring["halts"]["inner"]]} if ring else {}
-    check([r["id"] for r in heroes] == data["classes"], "Choix du personnage : cinq héros, un par classe, dans le même ordre")
+    check([r["id"] for r in heroes] == list(data["classes"]), "Choix du personnage : cinq héros, un par classe, dans le même ordre")
     check([(v["id"], v["npc_id"]) for v in book["voies"]] == [(v["id"], v["npc_id"]) for v in data["voies"].values()], "Choix du personnage : les guides ne sont pas ceux des voies")
     shown = [("screen.title", book["screen"]["voie"]["title"], 48), ("screen.hint", book["screen"]["voie"]["hint"], 200), ("screen.enter", book["screen"]["enter"], 240)]
     for row in heroes:
@@ -109,4 +119,5 @@ def check_founders(data, tokens):
 
 def check_guides(data, tokens):
     check_voies(data)
+    check_weapons(data)
     return check_scenes(data) + check_founders(data, tokens)

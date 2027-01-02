@@ -1,5 +1,7 @@
 # Oréa · Le choix de la voie
 
+> Depuis le 30 décembre 2026, Toumandre, Voltebrise et Arpemonde sont des habitants que l'on suit, plus des personnages que l'on joue : le joueur est l'un des cinq héros, et sa voie dit lequel des trois tient sa corde. L'écran décrit ici et ses modèles servent aux essais techniques, le temps de la transition. L'histoire des trois est dans [ARC_ANNEE_1.md](narration/ARC_ANNEE_1.md).
+
 Test du 30 décembre 2026 dans AelyraOrea, Unreal Editor 5.9, carte `/Game/Orea/L_Quai`. Le parcours du [quai](OREA-QUAI.md) commence désormais par le choix du personnage.
 
 ## Prendre en main un personnage

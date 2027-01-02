@@ -23,7 +23,6 @@ MOMENTS = {None, "Aube", "Jour", "Crépuscule", "Nuit", "Pluie", "Brume", "Temp�
 TABLES = ("quests", "npcs", "zones", "items", "creatures", "events", "factions", "chapters", "names", "story_requests")
 WRITTEN = ("dungeons", "missions", "meetings", "ruins", "titans", "crossings")
 ROUND = DATA / "world" / "ronde.json"  # la Ronde de la carte, écrite ailleurs : comparée dès qu'elle est là
-FOUNDERS = DATA / "founders.json"  # les textes du choix du personnage : cinq héros, trois guides
 
 
 def conditions(script):
@@ -43,7 +42,7 @@ def load():
                 risk={z["id"]: z for z in read(ROOT / "design" / "world_rules.json")["zones"]},
                 lexicon=read(DATA / "lexicon.json"), origins=read(DATA / "name_origins.json"), shown=everything(),
                 voies={v["quai_key"]: {k: v[k] for k in ("id", "npc_id", "hero_name", "name")} for v in classes["voies"]},
-                classes=[c["id"] for c in classes["records"]], founders=read(FOUNDERS) if FOUNDERS.exists() else None)
+                classes={c["id"]: c["name"] for c in classes["records"]}, founders=read(DATA / "founders.json"))
     return data
 
 
