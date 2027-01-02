@@ -1,4 +1,4 @@
-"""Marché d'essai : les ventes, le comptoir et l'atelier de la partie commune, avec les règles de tools/estate/market.py et workshop.py.
+"""Marché d'essai : les ventes et le comptoir de la partie commune, avec les règles de tools/estate/market.py.
 
 `regles` ne change jamais, `etat` et `ventes` viennent du serveur à chaque réponse. `serveur` ne sert qu'à la page d'essai, qui
 rejoue les mêmes calculs ; tests/interface/test_marche.py les compare à Game.do. `temoins` ne sert qu'aux essais du code C++.
@@ -49,15 +49,6 @@ def shelf(game, city):
     return [{"objet": i["id"], "prix": max(1, int(i["npc_reference_gold"] * (r["specialty_mult"] if i["id"] in special else r["price_mult"]) + .5)), "specialite": i["id"] in special} for i in rows]
 
 
-def crafts(game):
-    """Niveau de chaque métier, et le nombre de recettes qui ouvre le suivant."""
-    out = {}
-    for job in sorted({r["profession"] for r in game.world.rules.recipes.values()}):
-        done, level = game.workshop.made.get((partie.ME, job), 0), game.workshop.skill(partie.ME, job)
-        out[job] = {"niveau": level, "faites": done, "palier": 5 * level ** 2}
-    return out
-
-
 def animals(game):
     out = []
     for a in game.herd.animals.values():
@@ -71,15 +62,13 @@ def rules(game):
     zones, cities, hold, send = w.rules.zones, w.rules.estate["cities"], e["market_hold"], e["bank"]["transfer"]
     return {
         "depot": e["market_listing_fee_gold"], "part_bps": e["market_fee_bps"], "fatigue": {"ventes": e["market_fatigue"]["sales_per_week"], "part_bps": e["market_fatigue"]["after_fee_bps"]},
-        "coursier": {"objet": e["courier"]["item_gold"], "animal": e["courier"]["animal_gold"]}, "ventes_max": market.LISTINGS_MAX, "achat_max": 999, "fabrique_max": 50, "montant_max": MAX_AMOUNT,
+        "coursier": {"objet": e["courier"]["item_gold"], "animal": e["courier"]["animal_gold"]}, "ventes_max": market.LISTINGS_MAX, "achat_max": 999, "montant_max": MAX_AMOUNT,
         # Au-delà de la valeur habituelle, ce qui dépasse suit les règles d'un envoi : même niveau, même limite, et l'or arrive le lendemain.
         "habituel": {"fois": hold["reference_mult"], "rarete": hold["rarity_gold"], "animal": hold["animal_gold"], "generation": hold["animal_per_generation_gold"], "animal_max": hold["animal_max_gold"],
                      "delai": seconds(hold["delay_h"]), "libre": hold["pair_free_gold"], "jours": hold["pair_days"]},
         "envoi": {"niveau": send["min_level"], "par_niveau": send["daily_per_level_gold"], "jours": send["days_per_week"], "niveau_max": json.loads((DATA / "combat.json").read_text("utf-8"))["base"]["level_max"]},
         "rachat_part": e["supply"]["npc_buyback_max_fraction"], "voisin_jours": e["neighbour"]["days"],
         "villes": [{"id": c["id"], "nom": c["name"], "texte": c["trade"], "lieux": [zones[z]["name"] for z in c["zone_ids"]], "zones": c["zone_ids"], "specialites": c["specialties"]} for c in cities],
-        "recettes": [{"id": r["id"], "metier": r["profession"], "objet": r["output_item"], "nombre": r["output_qty"], "or": r["fee_gold"], "metier_min": r["min_skill"],
-                      "matieres": [[i["item_id"], i["qty"]] for i in r["inputs"]]} for r in w.rules.recipes.values()],
     }
 
 
@@ -92,7 +81,7 @@ def state(game):
         "or": w.gold[me], "niveau": w.levels[me], "sac": {i: n for (who, i), n in sorted(w.items.items()) if who == me and n},
         "ville": city, "croisements": {b if a == city else a: seconds(until) for (a, b), until in game.cities.met.items() if city in (a, b)},
         "conclues": m.sales(me), "bourse": {"reste": m.purse_left(me), "jour": full, "semaine": max(0, full * w.rules.economy["supply"]["npc_buyback_days_per_week"] - (got if week == int(w.now // 168) else 0)), "connu": m.welcome(me) == 1}, "ecurie": game.herd._room(me), "envoi": game.bank.left(me), "relais": game.herd.waiting(me),
-        "etal": shelf(game, city) if city else [], "metiers": crafts(game), "animaux": animals(game),
+        "etal": shelf(game, city) if city else [], "animaux": animals(game),
     }
 
 

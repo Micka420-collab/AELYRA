@@ -54,7 +54,7 @@ def planche(nom,cadre,sortie,fonds=(),trous=(),ombre=.6,lueurs=(),tranches=None,
     def poser(f):
         PIECES[nom]=dict(nom=nom,cadre=cadre,sortie=sortie,fonds=fonds,trous=trous,ombre=ombre,lueurs=lueurs,
                          dessin=f,tranches=tranches,texte=texte,visible=visible,apres=apres,peinte=peinte,
-                         brut=brut,marge=marge,transpose=transpose)
+                         brut=brut,marge=marge,transpose=transpose,estompe=(3.,3.,3.))  # fondu du bord, demandé par le kit
         return f
     return poser
 

@@ -24,20 +24,21 @@ from tools.interface.images import Images, wanted
 ROOT = Path(__file__).resolve().parents[2]
 NATIVE, PAGE = ROOT / "native" / "interface", ROOT / "native" / "interface" / "preview"
 EXPORTS = tuple(re.findall(r"^(?:\w+\*? )+\*?((?:aw|ui)_\w+)\(", (NATIVE / "web_api.cpp").read_text("utf-8"), re.M))
-ORDER = ("journal", "inventaire", "demeure", "domaines", "marche", "banque", "montures", "guilde", "carte", "reglages")   # ordre des boutons de la page
+ORDER = ("journal", "inventaire", "demeure", "domaines", "marche", "atelier", "banque", "montures", "guilde", "carte", "reglages")   # ordre des boutons de la page
 FACES = (("Alegreya-Medium", 500, "normal"), ("Alegreya-Italic", 500, "italic"), ("Alegreya-Bold", 700, "normal"), ("Alegreya-BoldItalic", 700, "italic"))
+RULES = ROOT / "tools" / "estate" / "etabli" / "regles.js"     # les règles d'artisanat de « L'Établi des titans », que l'essai de l'Atelier rejoue aussi
 CELL = 144                                                 # côté d'une icône dans la planche de la page
 LETTERS = "".join(map(chr, [*range(0x20, 0x7F), *range(0xA0, 0x180)])) + "‘’“”«»–—…•·×−œŒ\u202f\u2009↑↓←→"
 
 
 def sources():
-    return sorted(NATIVE.glob("*.cpp"))
+    return [*sorted(NATIVE.glob("*.cpp")), ROOT / "native" / "zone" / "craft.cpp"]      # le livre de l'artisanat est celui du serveur
 
 
 def compile_wasm(target):
     """Lance la compilation et rend le processus : elle avance pendant qu'on écrit les données et les images."""
     return subprocess.Popen([sys.executable, "-m", "ziglang", "c++", "-target", "wasm32-wasi", "-std=c++17", "-O2", "-s", "-fno-exceptions", "-fno-rtti",
-                    "-ffp-contract=off", "-mexec-model=reactor", *(f"-Wl,--export={e}" for e in EXPORTS), *map(str, sources()), "-o", str(target)])
+                    "-ffp-contract=off", "-mexec-model=reactor", "-I", str(ROOT / "native"), *(f"-Wl,--export={e}" for e in EXPORTS), *map(str, sources()), "-o", str(target)])
 
 
 class Art:
@@ -127,6 +128,8 @@ def build(out, kit, images):
     for f in ("index.html", "style.css", "ecran.js", "essai.js", "serveur.js"):
         shutil.copy(PAGE / f, out / f)
     shutil.copytree(PAGE / "essais", out / "essais")
+    head, _, names = RULES.read_text("utf-8").rpartition("module.exports = ")
+    (out / "etabli.js").write_text(head.rpartition("if (typeof module")[0] + f"export {names.strip()}\n", "utf-8")       # dans la page, un module ; dans le dépôt, preview/etabli.js le lit tel quel
     known = [n for n in ORDER if (PAGE / "essais" / f"{n}.js").exists()]
     (out / "essais.js").write_text("".join(f'import {n} from "./essais/{n}.js";\n' for n in known) + f"export const essais = [{', '.join(known)}];\n", "utf-8")
     total = sum(p.stat().st_size for p in out.rglob("*") if p.is_file())

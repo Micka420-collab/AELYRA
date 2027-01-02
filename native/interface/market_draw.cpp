@@ -9,15 +9,11 @@ namespace aelyra::ui {
 namespace {
 
 struct Label { const char *name, *icon; };
-constexpr Label kTab[Market::kTabs] = {{"Acheter", "UI/ICO_Sac"}, {"Comptoir", "UI/ICO_Ancre"}, {"Vendre", "UI/ICO_Pieces"}, {"Mes ventes", "UI/ICO_Balance"}, {"Atelier", "UI/ICO_Enclume"}};
+constexpr Label kTab[Market::kTabs] = {{"Acheter", "UI/ICO_Sac"}, {"Comptoir", "UI/ICO_Ancre"}, {"Vendre", "UI/ICO_Pieces"}, {"Mes ventes", "UI/ICO_Balance"}};
 constexpr Label kAisle[Market::kAisles] = {{"Tout", "UI/ICO_SacOrne"}, {"Armes", "UI/ICO_Epee"}, {"Armures", "UI/ICO_Armure"}, {"Vivres", "UI/ICO_Fiole"}, {"Matières", "UI/ICO_Minerai"}, {"Montures", "UI/ICO_Selle"}, {"Maison", "UI/ICO_Fauteuil"}, {"Animaux", "UI/ICO_Patte"}};
 constexpr const char* kRarity[Market::kRarities] = {"common", "uncommon", "rare", "epic", "legendary", "mythic"};
 constexpr const char* kColumn[Market::kColumns] = {"Objet", "À l’unité", "Prix", "Écart", "Depuis"};
-struct Trade { const char *id, *name, *icon; };
-constexpr Trade kTrade[Market::kJobs] = {{"", "Tout", "UI/ICO_Sac"}, {"forge", "Forge", "UI/ICO_Enclume"}, {"woodwork", "Menuiserie", "UI/ICO_Fauteuil"}, {"alchemy", "Alchimie", "UI/ICO_Fiole"}, {"cooking", "Cuisine", "UI/ICO_Foyer"}};
 constexpr long long kDay = 86400, kWeek = 7 * kDay;
-
-const char* trade(const std::string& id) { for (auto& t : kTrade) if (id == t.id) return t.name; return ""; }
 
 // Durée en un seul mot, pour une colonne étroite.
 std::string age(long long s) {
@@ -252,74 +248,10 @@ void Market::draw_mine() {
     if (!z.count) view_.text("Miennes_Vide", search_.empty() ? "Tu ne vends rien en ce moment. L’onglet Vendre montre ce que ton sac peut rapporter." : "Aucune de tes ventes ne porte ce nom.");
 }
 
-// ---------------------------------------------------------------- Atelier
-
-void Market::draw_craft() {
-    for (int i = 0; i < kJobs; ++i) {
-        const std::string w = Focus::name("Metier", i);
-        view_.text(w + "_Nom", kTrade[i].name);
-        view_.image(w + "_Icone", kTrade[i].icon);
-        view_.style(w + "_Fond", job_ == i ? "Actif" : "Normal");
-        draw_mark(w + "_Cadre", "Metier", i);
-    }
-    auto job = crafts_.find(kTrade[job_].id);
-    if (job == crafts_.end()) view_.text("Metier_Texte", number(ready_) + (ready_ > 1 ? " recettes à ta portée" : " recette à ta portée"));
-    else view_.text("Metier_Texte", "Niveau\u00A0" + number(job->second.level) + ", le suivant dans " + plural(std::max(0LL, job->second.next - job->second.done), "recette", "recettes"));
-    view_.style("Faisable_00_Bascule_Etat", doable_ ? "Oui" : "Non");
-    draw_mark("Faisable_00_Fond", "Faisable", 0);
-
-    const Zone& z = focus_.zone("Recette");
-    for (int i = 0; i < kRecipes; ++i) {
-        const std::string w = Focus::name("Recette", i);
-        view_.shown(w, z.holds(i));
-        if (!z.holds(i)) continue;
-        const Recipe& r = *recipe(listed("Recette")[size_t(z.index(i))]);
-        const Can c = can(r);
-        draw_mark(w + "_Fond", "Recette", i, z.at == z.index(i));
-        draw_thing(w, r.item);
-        view_.text(w + "_Nom", times(catalog_.item(r.item).name, r.makes));
-        view_.text(w + "_Sous", std::string(trade(r.job)) + (r.skill > 1 ? " · niveau\u00A0" + number(r.skill) : ""));
-        view_.text(w + "_Faisable", c.times ? number(c.times) + "\u00A0fois" : "–");
-        view_.style(w + "_Faisable", c.times ? "Plus" : "Egal");
-        view_.text(w + "_Manque", c.brief);
-    }
-    draw_rail(view_, z, "RailRecettes", kRecipes * 51 - 4 - 60);
-    view_.shown("Recettes_Vide", !z.count);
-    if (!z.count) view_.text("Recettes_Vide", !search_.empty() ? "Aucune recette ne porte ce nom, ni n’emploie cette matière." : doable_ ? "Rien à ta portée pour l’instant. Montre toutes les recettes pour voir ce qui manque." : "Aucune recette connue.");
-
-    const Recipe* plan = recipe(chosen());
-    view_.shown("Plan", plan != nullptr);
-    if (!plan) return;
-    const ItemInfo& made = catalog_.item(plan->item);
-    view_.text("Plan_Nom", times(made.name, plan->makes));
-    view_.text("Plan_Sous", "Ce qu’il faut pour une fois");
-    for (int i = 0; i < kNeeds; ++i) {
-        const std::string w = Focus::name("Matiere", i);
-        const bool on = i < int(plan->needs.size());
-        view_.shown(w, on);
-        if (!on) continue;
-        const auto& [item, qty] = plan->needs[size_t(i)];
-        const long long have = held(item);
-        draw_mark(w + "_Fond", "Matiere", i);
-        draw_thing(w, item);
-        view_.text(w + "_Nom", catalog_.item(item).name);
-        view_.text(w + "_Sous", have >= qty ? "Dans ton sac : " + number(have) : have ? "Il en manque " + number(qty - have) : "Tu n’en as pas");
-        view_.text(w + "_Nombre", number(std::min(have, qty)) + " / " + number(qty));
-        view_.style(w + "_Nombre", have >= qty ? "Plus" : "Moins");
-        view_.image(w + "_Etat", have >= qty ? "UI/ICO_Coche" : "UI/ICO_Loupe");
-    }
-    const auto known = crafts_.find(plan->job);
-    const int skill = known == crafts_.end() ? 1 : known->second.level;
-    const Fact lines[kLines] = {{"Or demandé", coins(plan->gold), gold_ < plan->gold ? -1 : 0},
-                                {std::string("Métier : ") + trade(plan->job), "niveau\u00A0" + number(plan->skill) + (skill < plan->skill ? ", tu as " + number(skill) : ""), skill < plan->skill ? -1 : 0},
-                                {"Ton niveau", number(made.min_level) + (level_ < made.min_level ? ", tu as " + number(level_) : ""), level_ < made.min_level ? -1 : 0}};
-    for (int i = 0; i < kLines; ++i) draw_fact(view_, Focus::name("PlanLigne", i), i < 2 || made.min_level > 1 ? &lines[i] : nullptr);
-}
-
 // ---------------------------------------------------------------- Hors des villes
 
 void Market::draw_cities() {
-    view_.text("Dehors_Texte", "Ici, personne n’achète ni ne vend. Tes ventes en cours et l’atelier, eux, te suivent partout.");
+    view_.text("Dehors_Texte", "Ici, personne n’achète ni ne vend. Tes ventes en cours, elles, te suivent partout.");
     for (int i = 0; i < kCities; ++i) {
         const std::string w = Focus::name("Ville", i);
         const bool on = i < int(rules_.cities.size());
@@ -371,11 +303,7 @@ Detail Market::describe(const std::string& id) const {
     if (!item.class_id.empty()) d.kind += " · " + catalog_.class_name(item.class_id);
     if (item.min_level > 1) d.facts.push_back({"Niveau demandé", number(item.min_level), item.min_level > level_ ? -1 : 0});
     if (item.item_level) d.facts.push_back({"Niveau de l’objet", number(item.item_level), 0});
-    std::vector<std::string> uses;
-    for (auto& [key, r] : rules_.recipes) for (auto& n : r.needs) if (n.first == id) uses.push_back(catalog_.item(r.item).name);
-    const size_t more = uses.size() > 4 ? uses.size() - 3 : 0;                   // au-delà de quatre : trois noms, et combien d'autres
-    if (more) uses.resize(3);
-    if (!uses.empty()) d.text = "Sert à fabriquer : " + join(uses) + (more ? " et " + number(static_cast<long long>(more)) + " autres." : ".");
+    d.text = about(catalog_, id);
     if (item.min_level > level_) d.warning = "Trop haut pour toi : tu es au niveau\u00A0" + number(level_) + ".";
     return d;
 }
@@ -396,7 +324,7 @@ void Market::draw_choice() {
     view_.shown("Pairs", selling && !id.empty());
     std::string note, action, tone = "Calme";
     if (id.empty()) {
-        view_.text("Fiche_Vide", tab_ == Tab::Buy ? "La fiche d’une vente s’affiche ici." : tab_ == Tab::Counter ? "La fiche d’un objet s’affiche ici." : tab_ == Tab::Mine ? "Ce que tu mets en vente se retrouve ici." : "La fiche de l’objet à fabriquer s’affiche ici.");
+        view_.text("Fiche_Vide", tab_ == Tab::Buy ? "La fiche d’une vente s’affiche ici." : tab_ == Tab::Counter ? "La fiche d’un objet s’affiche ici." : "Ce que tu mets en vente se retrouve ici.");
         draw_detail(view_, "Fiche", catalog_, nullptr);
     } else if (tab_ == Tab::Buy || tab_ == Tab::Mine) {
         const Sale& s = *sale(id);
@@ -414,7 +342,7 @@ void Market::draw_choice() {
         }
         if (tab_ == Tab::Buy) {
             const long long way = courier(s);
-            if (!s.animal()) d.text = "Vendeur : " + s.seller + ", à " + city_name(s.city) + "." + (d.text.empty() ? "" : " ") + d.text;
+            if (!s.animal()) d.text = "Vendeur : " + s.seller + ", à " + city_name(s.city) + "." + (d.text.empty() ? "" : "\n") + d.text;
             account({{"Prix", coins(s.price), 0}, {"Coursier", way ? "depuis " + city_name(s.city) + ", " + coins(way) : s.city == city_ ? "aucun, sur place" : "aucun, villes voisines", 0}}, "Total", coins(s.price + way));
             action = "Acheter, " + coins(s.price + way);
             note = "Il te restera " + coins(gold_ - s.price - way) + ".";
@@ -455,7 +383,7 @@ void Market::draw_choice() {
             note = "Ta bourse en paie " + number(most) + (most == rules_.shop_max ? " d’un coup." : ".");
         }
         draw_detail(view_, "Fiche", catalog_, &d);
-    } else if (selling) {
+    } else {
         draw_detail(view_, "Fiche", catalog_, nullptr);
         const long long over = excess();
         const Pedigree* b = animals_ ? beast(id) : nullptr;
@@ -478,19 +406,10 @@ void Market::draw_choice() {
         action = "Mettre en vente";
         note = over ? beyond(over, price_, false) : "Versé dans ta bourse une fois vendu.";
         if (over) tone = hopeless(over) ? "Alerte" : "Attention";
-    } else {
-        const Recipe& r = *recipe(id);
-        const Can c = can(r);
-        Detail d = describe(r.item);
-        d.facts.insert(d.facts.begin(), {"Dans ton sac", number(held(r.item)), 0});
-        d.warning.clear();
-        const auto others = peers(r.item, "");
-        const ItemInfo& item = catalog_.item(r.item);
-        account({{"Valeur de référence", item.price ? coins(item.price) : "inconnue", 0}, {"Au marché, à l’unité", others.empty() ? "aucune vente" : "dès " + each(others[0]->price, others[0]->count) + "\u00A0or", 0}}, "Tu peux en faire", c.times ? number(c.times * r.makes) : "0");
-        action = "Fabriquer";
-        if (c.times == rules_.craft_max) note = "Pas plus de " + number(rules_.craft_max) + " fois d’un coup.";
-        draw_detail(view_, "Fiche", catalog_, &d);
     }
+    const Way door = way();
+    view_.shown("Passage_00", !door.args.empty());
+    if (!door.args.empty()) draw_quiet(view_, "Passage_00", door.text, true, lit("Passage", 0));
     const std::string& said = why.empty() ? note : why;
     view_.shown("Raison", !id.empty() && !said.empty());
     if (!id.empty() && !said.empty()) { view_.text("Raison", said); view_.style("Raison", why.empty() ? tone : "Alerte"); }
@@ -543,17 +462,17 @@ std::vector<std::pair<Act, std::string>> Market::help() const {
     else if (focus_.on("Quantite") || focus_.on("Montant")) {
         out = {{Act::Accept, "Écrire"}, {Act::Left, "Moins"}, {Act::Right, "Plus"}, {Act::PageDown, "Bien moins"}, {Act::PageUp, "Bien plus"}, {Act::Back, "Retour au sac"}};
         return out;
-    } else if (focus_.on("Rayon") || focus_.on("Rarete") || focus_.on("Metier") || focus_.on("Faisable")) out.push_back({Act::Accept, "Filtrer"});
+    } else if (focus_.on("Rayon") || focus_.on("Rarete")) out.push_back({Act::Accept, "Filtrer"});
     else if (focus_.on("Colonne")) out.push_back({Act::Accept, "Trier"});
     else if (focus_.on("Conseil") || focus_.on("Genre")) out.push_back({Act::Accept, "Choisir"});
-    else if (focus_.on("Matiere")) out.push_back({Act::Accept, "Chercher au marché"});
+    else if (focus_.on("Passage")) out.push_back({Act::Accept, way().text});
     else if (ready && tab_ == Tab::Sell) out.push_back({Act::Accept, focus_.on("Action") ? "Mettre en vente" : "Fixer le prix"});
-    else if (ready) out.push_back({Act::Accept, tab_ == Tab::Buy ? "Acheter" : tab_ == Tab::Counter ? to_port_ ? "Vendre au port" : "Acheter" : tab_ == Tab::Mine ? "Reprendre" : "Fabriquer"});
+    else if (ready) out.push_back({Act::Accept, tab_ == Tab::Buy ? "Acheter" : tab_ == Tab::Counter ? to_port_ ? "Vendre au port" : "Acheter" : "Reprendre"});
     out.push_back({Act::NextTab, "Onglet suivant"});
     if (!outside()) {
         if (tab_ == Tab::Buy) out.push_back({Act::Alt1, "Trier"});
         if (tab_ == Tab::Sell) out.push_back({Act::Alt1, animals_ ? "Objets" : "Animaux"});
-        if (tab_ == Tab::Craft) out.push_back({Act::Alt1, doable_ ? "Tout montrer" : "Faisables"});
+        if (tab_ != Tab::Buy && !focus_.on("Passage")) if (const Way door = way(); !door.args.empty()) out.push_back({Act::Alt1, door.text});
         out.push_back({Act::Alt2, "Chercher"});
         if (tab_ == Tab::Buy && filtered()) out.push_back({Act::Alt3, "Tout montrer"});
     }
@@ -569,13 +488,11 @@ void Market::draw() {
     view_.shown("PageComptoir", !out && tab_ == Tab::Counter);
     view_.shown("PageVendre", !out && tab_ == Tab::Sell);
     view_.shown("PageMiennes", tab_ == Tab::Mine);
-    view_.shown("PageAtelier", tab_ == Tab::Craft);
     if (out) draw_cities();
     else if (tab_ == Tab::Buy) draw_buy();
     else if (tab_ == Tab::Counter) draw_counter();
     else if (tab_ == Tab::Sell) draw_sell();
-    else if (tab_ == Tab::Mine) draw_mine();
-    else draw_craft();
+    else draw_mine();
     draw_choice();
     draw_times();
     draw_hints(help());

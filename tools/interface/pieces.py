@@ -57,6 +57,15 @@ def button(name, label="", icon=None, style="Bouton"):
                    row(None, *inside, text(style, label, name=f"{name}_Texte", shadow=True).align("center", "center").pad(0, 0, 0, 3)).align("center", "center")).hit()
 
 
+def quiet(name, label="", style="Bouton"):
+    """Bouton discret, écrit par draw_quiet : pour revenir en arrière ou pour ce qui détruit, à côté du geste que l'on attend."""
+    return overlay(name,
+                   image("UI/Onglet", name=f"{name}_Fond").align("fill", "fill").states(
+                       Normal=dict(image="UI/Onglet", opacity=1), Vif=dict(image="UI/OngletVif", opacity=1),
+                       Eteint=dict(image="UI/Onglet", opacity=.45), EteintVif=dict(image="UI/OngletVif", opacity=.55)),
+                   text(style, label, name=f"{name}_Texte", shadow=True).align("center", "center").pad(0, 0, 0, 3).states(Normal=dict(color=IVOIRE), Eteint=dict(color=BRUME))).hit()
+
+
 def tabs(prefix, count, x, y, w, h=46, gap=4):
     """Rangée d'onglets, écrite par draw_tab. « Vif » dit où est la sélection, « Choisi » quel onglet est ouvert."""
     out = []

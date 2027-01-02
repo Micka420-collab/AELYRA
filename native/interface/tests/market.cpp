@@ -48,6 +48,7 @@ void marked(Market& m, const std::string& when) {
     }
     check(count == 1 && seen.compare(0, here.size(), here) == 0, when + " : la sélection est sur " + here + ", on voit : " + seen);
 }
+bool hinted(Market& m, const std::string& words) { for (int i = 0; i < kHints; ++i) if (on(m, "Aide_" + two(i)) && text(m, "Aide_" + two(i) + "_Texte") == spaced(words)) return true; return false; }
 // Groupes où l'on arrive avec les seules flèches.
 std::set<std::string> walk(Market& m, std::mt19937& dice) {
     std::set<std::string> seen;
@@ -125,7 +126,7 @@ void buying(const Shop& shop, std::mt19937& dice) {
     check(m.focus().on("Vente", 0), "la première vente est choisie à l'ouverture");
     marked(m, "à l'ouverture");
     const auto seen = walk(m, dice);
-    for (const char* z : {"Vente", "Rayon", "Rarete", "Colonne", "Action"}) check(seen.count(z) == 1, std::string("acheter : au clavier, ") + z);
+    for (const char* z : {"Vente", "Rayon", "Rarete", "Colonne", "Action", "Passage"}) check(seen.count(z) == 1, std::string("acheter : au clavier, ") + z);
 
     // Chaque vente s'atteint et se demande au prix et au coursier affichés.
     std::set<std::string> reached;
@@ -275,7 +276,7 @@ void counter(const Shop& shop, std::mt19937& dice) {
     shop.open(m);
     go(m, Tab::Counter);
     const auto seen = walk(m, dice);
-    for (const char* z : {"Etal", "Rachat", "Action"}) check(seen.count(z) == 1, std::string("comptoir : au clavier, ") + z);
+    for (const char* z : {"Etal", "Rachat", "Action", "Passage"}) check(seen.count(z) == 1, std::string("comptoir : au clavier, ") + z);
     m.open(Tab::Counter); m.act(Act::Home);
     const auto& shelf = c.data["etat"]["etal"].items;
     check(m.listed("Etal").size() == shelf.size() && !shelf.empty(), "tout l'étal est montré");
@@ -699,80 +700,104 @@ void mine(const Shop& shop) {
     verify(m, c.sheet, "aucune vente à moi");
 }
 
-void crafting(const Shop& shop, std::mt19937& dice) {
+// De la fiche d'un objet à l'atelier : ce que dit le bouton, ce qu'il demande et les gestes qui y mènent, pour tout le catalogue.
+void doors(const Shop& shop) {
     const Case& c = shop.c;
-    const auto& book = c.data["regles"]["recettes"].items;
-    std::map<std::string, const Json*> by_id;
-    for (auto& r : book) by_id[r["id"].str()] = &r;
     Market m(c.catalog);
     shop.open(m);
-    go(m, Tab::Craft);
-    const auto seen = walk(m, dice);
-    for (const char* z : {"Recette", "Metier", "Faisable", "Matiere", "Action"}) check(seen.count(z) == 1, std::string("atelier : au clavier, ") + z);
-    std::map<std::string, Craft> masters;
-    for (auto& [id, j] : c.data["etat"]["metiers"].fields) masters[id] = {99, 0, 0};
-    const long long cap = whole(c.data["regles"]["fabrique_max"]);
-
-    auto trial = [&](const std::map<std::string, long long>& bag, const std::map<std::string, Craft>& jobs, int level, long long gold, const std::string& when) {
-        m.bag(bag); m.crafts(jobs); m.hero(level, gold); m.open(Tab::Craft);
-        const std::vector<std::string> list = m.listed("Recette");
-        check(list.size() == book.size(), when + " : toutes les recettes");
-        int able = 0;
-        for (auto& id : list) {
-            const Json& r = *by_id.at(id);
-            long long times = cap;
-            for (auto& n : r["matieres"].items) { auto it = bag.find(n.items[0].str()); times = std::min(times, it == bag.end() ? 0 : it->second / whole(n.items[1])); }
-            if (whole(r["or"]) > 0) times = std::min(times, gold / whole(r["or"]));
-            if (level < c.catalog.item(r["objet"].str()).min_level || jobs.at(r["metier"].str()).level < whole(r["metier_min"])) times = 0;
-            check(pick(m, "Recette", id), when + " : " + id + " au clavier");
-            check(text(m, "Total_Valeur") == number(times * whole(r["nombre"])), when + " : " + id + ", " + text(m, "Total_Valeur") + " au lieu de " + number(times * whole(r["nombre"])));
-            verify(m, c.sheet, when + " " + id);
-            m.act(Act::Accept);
-            check(m.dialog().open == (times > 0), when + " : question pour " + id);
-            if (!times) { check(on(m, "Raison") && !text(m, "Avis").empty() && m.requests().empty(), when + " : raison pour " + id); continue; }
-            ++able;
-            check(times == 1 ? !m.dialog().counts() : m.dialog().high == times, when + " : au plus " + std::to_string(times) + " fois " + id);
-            m.act(Act::End);
-            check(has(text(m, "Dialogue_Note"), coins(whole(r["or"]) * times)), when + " : or demandé pour " + id);
-            verify(m, c.sheet, when + ", question " + id);
-            const Request q = agree(m);
-            check(q.verb == "craft.make" && q.args == Args({id, std::to_string(times)}), when + " : demande de " + id);
-        }
-        return able;
+    m.place(shop.city, {});
+    const auto copy = [&](const char* zone) { return std::vector<std::string>(m.listed(zone)); };   // la liste peut se refaire pendant qu'on la suit
+    std::map<std::string, int> kinds;
+    const auto door = [&](const std::string& item, const std::string& when) {
+        const ItemInfo& i = c.catalog.item(item);
+        const Args to = !i.made.empty() ? Args{"Atelier", "recette", i.made} : !i.serves.empty() ? Args{"Atelier", "matiere", item} : Args{};
+        ++kinds[to.empty() ? "sans" : to[1]];
+        check(on(m, "Passage_00") == !to.empty(), when + " : un passage s'il mène quelque part, et seulement alors, " + item);
+        if (!to.empty()) check(text(m, "Passage_00_Texte") == spaced(to[1] == "recette" ? "Voir sa recette" : "Voir ce qu’on en fait"), when + " : le bouton dit où il mène, " + text(m, "Passage_00_Texte"));
+        return to;
     };
-    check(trial(shop.bag, masters, 60, 1000000, "maître") > 0, "de quoi fabriquer dans le sac d'essai");
-    std::map<std::string, long long> plenty;
-    for (auto& [id, item] : c.catalog.items) plenty[id] = 100000;
-    check(trial(plenty, masters, 60, 1000000000, "réserve pleine") == int(book.size()), "tout se fabrique, jamais plus que le serveur n'accepte");
-    trial(plenty, masters, 1, 3, "débutant");
-    std::map<std::string, Craft> novice;
-    for (auto& [id, j] : masters) novice[id] = {1, 0, 5};
-    trial(plenty, novice, 60, 1000000000, "métiers au premier niveau");
-    check(trial({}, masters, 60, 1000000, "sac vide") == 0, "sans matière, rien");
-    m.act(Act::Alt1); check(m.listed("Recette").empty() && on(m, "Recettes_Vide") && !on(m, "Plan"), "seulement les faisables : aucune, et c'est dit");
-    verify(m, c.sheet, "aucune recette faisable");
-    m.act(Act::Alt1); check(m.listed("Recette").size() == book.size(), "toutes de nouveau");
-    size_t split = 0;
-    for (int i = 1; i < Market::kJobs; ++i) { m.mouse(Mouse::Click, Focus::name("Metier", i)); split += m.listed("Recette").size(); verify(m, c.sheet, "métier"); }
-    check(split == book.size(), "chaque recette a son métier");
-
-    // D'une matière qui manque à l'endroit où la trouver.
-    m.feed("etat", c.data["etat"]); m.open(Tab::Craft);
-    std::set<std::string> shelf;
-    for (auto& row : c.data["etat"]["etal"].items) shelf.insert(row["objet"].str());
-    int port = 0, market = 0;
-    for (auto& r : book) for (size_t i = 0; i < r["matieres"].items.size(); ++i) {
-        const std::string need = r["matieres"].items[i].items[0].str();
-        m.open(Tab::Craft); pick(m, "Recette", r["id"].str());
-        m.mouse(Mouse::Click, Focus::name("Matiere", int(i)));
-        if (shelf.count(need)) { ++port; check(m.tab() == Tab::Counter && m.chosen() == need, "le port en vend : " + need); }
-        else {
-            ++market;
-            check(m.tab() == Tab::Buy && text(m, "Recherche") == c.catalog.item(need).name, "à chercher chez les autres : " + need);
-            for (auto& id : m.listed("Vente")) check(fold(c.catalog.item(shop.sales.at(id).item).name + shop.sales.at(id).seller) != "", "vente trouvée");
+    const auto leaves = [&](const Args& to, const std::string& when) {
+        const auto r = m.requests();
+        check(to.empty() ? r.empty() : r.size() == 1 && r[0].verb == "ouvrir_ecran" && r[0].args == to, when + (to.empty() ? " : rien ne part" : " : l'atelier s'ouvre sur " + to[2]));
+        m.answer("ouvrir_ecran", true, "");
+    };
+    // Une vente par objet du catalogue, et les animaux d'origine, qui n'ont pas de recette. Aux flèches : la liste, le bouton, le passage, et retour.
+    std::vector<Sale> sales;
+    for (auto& [id, item] : c.catalog.items) { Sale s; s.id = "v_" + id; s.seller = "Halcyon"; s.city = shop.city; s.item = id; s.price = 10; s.since = shop.now - 60; sales.push_back(s); }
+    for (auto& [id, s] : shop.sales) if (s.animal() && !s.mine) { sales.push_back(s); sales.back().id = id; }
+    m.board(sales); m.hero(60, 1000000); m.open(Tab::Buy); m.act(Act::Home);
+    int beasts = 0;
+    for (const std::string& id : copy("Vente")) {
+        check(m.chosen() == id, "les ventes se suivent aux flèches : " + id);
+        const auto s = std::find_if(sales.begin(), sales.end(), [&](const Sale& x) { return x.id == id; });
+        beasts += s->animal();
+        const Args to = door(s->item, "vente");
+        m.act(Act::Right); check(m.focus().on("Action") && m.chosen() == id, "de la liste au bouton");
+        m.act(Act::Up); check(m.focus().on(to.empty() ? "Action" : "Passage") && m.chosen() == id, "du bouton au passage, s'il y en a un");
+        if (!to.empty()) {
+            marked(m, "sur le passage");
+            verify(m, c.sheet, "passage de " + id);
+            m.act(Act::Accept); leaves(to, "Entrée sur le passage");
+            m.act(Act::Down); check(m.focus().on("Action"), "du passage au bouton");
+            m.act(Act::Up);
+        }
+        m.act(Act::Left); check(m.focus().on("Vente") && m.chosen() == id, "et retour à la même vente");
+        m.act(Act::Down);
+    }
+    check(beasts > 0 && kinds["recette"] > 100 && kinds["matiere"] > 20 && kinds["sans"] > 100, "des objets qui se fabriquent, des matières et le reste : " + std::to_string(kinds["recette"]) + ", " + std::to_string(kinds["matiere"]) + ", " + std::to_string(kinds["sans"]));
+    // Le choix sur le passage ne reste pas en l'air quand la vente part et que la suivante n'a pas de passage.
+    std::string with, without;
+    for (auto& [id, item] : c.catalog.items) { if (with.empty() && !item.made.empty()) with = id; if (without.empty() && item.made.empty() && item.serves.empty()) without = id; }
+    std::vector<Sale> pair;
+    for (auto& s : sales) if (s.item == with || s.item == without) { pair.push_back(s); pair.back().since = s.item == with ? shop.now : shop.now - 60; }
+    m.board(pair); m.open(Tab::Buy); m.act(Act::Home); m.act(Act::Right); m.act(Act::Up);
+    check(m.focus().on("Passage") && m.chosen() == "v_" + with, "sur le passage d'un objet qui se fabrique");
+    m.gone("v_" + with); m.refresh();
+    check(m.chosen() == "v_" + without && m.focus().on("Action") && !on(m, "Passage_00"), "la vente partie emporte son passage, le choix reste dans la colonne");
+    m.act(Act::Alt1); check(m.requests().empty(), "pas de passage, pas de demande");
+    // Au comptoir, l'étal n'atteint pas le bouton : le passage a sa touche, et la souris.
+    std::vector<Shelf> shelf;
+    for (auto& [id, item] : c.catalog.items) shelf.push_back({id, 5, false});
+    m.counter(shelf, {100000, 100000, 500000, true}); m.open(Tab::Counter); m.act(Act::Home);
+    for (const std::string& id : copy("Etal")) {
+        check(m.focus().on("Etal") && m.chosen() == id, "l'étal se suit aux flèches : " + id);
+        const Args to = door(id, "étal");
+        check(hinted(m, "Voir sa recette") == (!to.empty() && to[1] == "recette") && hinted(m, "Voir ce qu’on en fait") == (!to.empty() && to[1] == "matiere"), "la touche du passage est annoncée quand elle sert, " + id);
+        m.act(Act::Alt1); leaves(to, "la touche du passage");
+        check(!m.dialog().open, "et cette touche n'achète rien : " + id);
+        if (!to.empty()) { m.mouse(Mouse::Click, "Passage_00"); leaves(to, "un clic sur le passage"); check(m.chosen() == id, "l'objet reste choisi"); m.open(Tab::Counter, id); }
+        m.act(Act::Down);
+    }
+    // Ce que l'on vend au port, et ses propres ventes, même loin des villes.
+    m.counter({}, {100000, 100000, 500000, true}); m.open(Tab::Counter);
+    for (const std::string& id : copy("Rachat")) { check(pick(m, "Rachat", id), "rachat : " + id); const Args to = door(id, "rachat"); m.act(Act::Alt1); leaves(to, "rachat : la touche du passage"); }
+    for (auto& s : sales) s.mine = s.keep = true;
+    m.board(sales);
+    for (const char* city : {shop.city.c_str(), ""}) {
+        m.place(city, {}); m.open(Tab::Mine); m.act(Act::Home);
+        for (const std::string& id : copy("Mienne")) {
+            check(m.focus().on("Mienne") && m.chosen() == id, "mes ventes se suivent aux flèches : " + id);
+            const auto s = std::find_if(sales.begin(), sales.end(), [&](const Sale& x) { return x.id == id; });
+            const Args to = door(s->item, "ma vente");
+            m.act(Act::Alt1); leaves(to, "ma vente : la touche du passage");
+            check(!m.dialog().open, "et cette touche ne reprend rien : " + id);
+            if (!to.empty()) m.act(Act::Left);                    // le choix est resté sur le passage
+            m.act(Act::Down);
         }
     }
-    check(port > 0 && market > 0, "matières du port et matières des autres");
+    // Hors des villes il n'y a pas de fiche, et en vendant la place est prise par les prix des autres.
+    m.board(sales);
+    for (const Tab tab : {Tab::Buy, Tab::Counter, Tab::Sell}) { m.place("", {}); m.open(tab); check(!on(m, "Passage_00") && !m.focus().zone("Passage").count, "hors des villes, pas de passage"); m.requests(); }
+    m.place(shop.city, {}); m.open(Tab::Sell);
+    check(!m.chosen().empty() && !on(m, "Passage_00") && !m.focus().zone("Passage").count, "en vendant, pas de passage");
+    // Et depuis l'atelier : chercher une matière chez les autres, ou au comptoir.
+    const auto show = [&](const std::string& tab, const std::string& item) { Json o, t, i; t.kind = i.kind = Json::String; t.text = tab; i.text = item; o.kind = Json::Object; o.fields = {{"onglet", t}, {"objet", i}}; return m.feed("montrer", o); };
+    check(show("acheter", "ore_fragment") && m.tab() == Tab::Buy && text(m, "Recherche") == c.catalog.item("ore_fragment").name, "l'atelier envoie chercher une matière chez les autres");
+    verify(m, c.sheet, "matière cherchée");
+    check(!show("atelier", "") && !show("acheter", "inconnu") && m.tab() == Tab::Buy, "l'ancien onglet de l'atelier et un objet inconnu sont refusés");
+    m.counter({{"ore_fragment", 5, false}}, {100000, 100000, 500000, true});
+    check(show("acheter", "ore_fragment") && m.tab() == Tab::Counter && m.chosen() == "ore_fragment" && m.focus().on("Etal"), "ou au comptoir quand le port en vend");
+    verify(m, c.sheet, "matière du port");
 }
 
 void outside(const Shop& shop, std::mt19937& dice) {
@@ -794,8 +819,7 @@ void outside(const Shop& shop, std::mt19937& dice) {
         verify(m, c.sheet, "hors des villes");
     }
     go(m, Tab::Mine); check(!on(m, "PageDehors") && on(m, "PageMiennes") && on(m, "Droite"), "mes ventes se consultent partout");
-    go(m, Tab::Craft); check(!on(m, "PageDehors") && !m.listed("Recette").empty(), "l'atelier suit le joueur");
-    pick(m, "Recette", m.listed("Recette")[0]); m.mouse(Mouse::Click, "Matiere_00"); check(m.tab() == Tab::Buy && on(m, "PageDehors"), "chercher une matière loin des villes dit où aller");
+    m.open(Tab::Buy, "amber_sap"); check(m.tab() == Tab::Buy && on(m, "PageDehors"), "chercher une matière loin des villes dit où aller");
     check(!m.feed("montrer", Json()) && m.requests().empty(), "demande d'ouverture illisible refusée");
     m.place(shop.city, {}); m.open(Tab::Sell, "amber_sap");
     check(m.tab() == Tab::Sell && (m.chosen() == "amber_sap" || !shop.bag.count("amber_sap")), "ouvrir sur un objet du sac");
@@ -806,8 +830,8 @@ void outside(const Shop& shop, std::mt19937& dice) {
 void market(const Case& c) {
     check(c.pool("Onglet") == Market::kTabs && c.pool("Vente") == Market::kSales && c.pool("Mienne") == Market::kSales && c.pool("Rayon") == Market::kAisles && c.pool("Rarete") == Market::kRarities &&
               c.pool("Colonne") == Market::kColumns && c.pool("Etal") == Market::kShelf && c.pool("Rachat") == Market::kSide * Market::kBack && c.pool("Mien") == Market::kSide * Market::kBag &&
-              c.pool("Bete") == Market::kBeasts && c.pool("Pair") == Market::kPeers && c.pool("Conseil") == Market::kAdvice && c.pool("Metier") == Market::kJobs && c.pool("Recette") == Market::kRecipes &&
-              c.pool("Matiere") == Market::kNeeds && c.pool("Ville") == Market::kCities && c.pool("CompteLigne") == Market::kLines && c.pool("PlanLigne") == Market::kLines,
+              c.pool("Bete") == Market::kBeasts && c.pool("Pair") == Market::kPeers && c.pool("Conseil") == Market::kAdvice && c.pool("Passage") == 1 && c.pool("Ville") == Market::kCities &&
+              c.pool("CompteLigne") == Market::kLines,
           "marché : mêmes nombres de lignes dans la fiche et le C++");
     check(each(10, 3) == "3,3" && each(1, 3) == "0,33" && each(2000, 3) == "667" && each(12, 4) == "3" && each(1, 1000) == "0,01", "prix à l'unité");
     check(percent(300) == "3\u00A0%" && percent(250) == "2,5\u00A0%" && percent(2005) == "20,05\u00A0%", "pourcentages");
@@ -848,14 +872,16 @@ void market(const Case& c) {
     selling(shop, dice);
     dear_sales(shop);
     mine(shop);
-    crafting(shop, dice);
+    doors(shop);
     outside(shop, dice);
 
     // Gestes au hasard, pendant que le monde bouge : ce qui part reste toujours dans les règles.
     Market v(c.catalog);
     shop.open(v);
     long long now = shop.now;
-    std::map<std::string, int> sent;
+    std::map<std::string, int> sent, leads;
+    std::set<std::string> made;
+    for (auto& [id, item] : c.catalog.items) if (!item.made.empty()) made.insert(item.made);
     std::map<std::string, long long> bag = shop.bag;
     const long long top = whole(c.data["regles"]["montant_max"]), opens = whole(c.data["regles"]["envoi"]["niveau"]);
     long long left = whole(c.data["etat"]["envoi"]);
@@ -873,8 +899,12 @@ void market(const Case& c) {
             else if (r.verb == "market.sell_animal") check(r.args.size() == 2 && n(1) >= 1 && n(1) <= top, "vente d'animal valable");
             else if (r.verb == "market.shop") check(n(1) >= 1 && n(1) <= whole(c.data["regles"]["achat_max"]), "achat au port valable");
             else if (r.verb == "market.buyback") check(n(1) >= 1, "rachat valable");
-            else if (r.verb == "craft.make") check(n(1) >= 1 && n(1) <= whole(c.data["regles"]["fabrique_max"]), "fabrication valable");
-            else check(r.verb == "market.cancel" || r.verb == "ouvrir_ecran", "demande connue : " + r.verb);
+            else if (r.verb == "ouvrir_ecran") {
+                ++leads[r.args[0]];
+                if (r.args.size() == 3) check(r.args[0] == "Atelier" && (r.args[1] == "matiere" ? !c.catalog.item(r.args[2]).serves.empty() : r.args[1] == "recette" && made.count(r.args[2])), "passage valable : " + r.args[2]);
+                else check(r.args == Args({"Carte"}), "la carte, sans rien d'autre");
+            }
+            else check(r.verb == "market.cancel", "demande connue : " + r.verb);
         }
         check(v.chosen().empty() || v.dialog().open || on(v, "Action_00") || !on(v, "Droite"), "un choix a son bouton");
         const unsigned r = unsigned(dice() % 120);
@@ -891,7 +921,7 @@ void market(const Case& c) {
         else return;
         v.refresh();
     });
-    check(sent.size() >= 5, "au hasard, presque toutes les demandes partent : " + std::to_string(sent.size()));
+    check(sent.size() >= 5 && leads["Atelier"] > 0, "au hasard, presque toutes les demandes partent, et des passages vers l'atelier : " + std::to_string(sent.size()));
 }
 
 }  // namespace aelyra::ui::test

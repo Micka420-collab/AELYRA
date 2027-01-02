@@ -1,7 +1,7 @@
-// Marché : ce que vendent les autres, le comptoir du port, ce que l'on met en vente, ses ventes en cours et l'atelier.
+// Marché : ce que vendent les autres, le comptoir du port, ce que l'on met en vente et ses ventes en cours.
 //
-// Les règles (frais, coursier, fatigue, recettes, étal) arrivent par `rules`, l'état par les fonctions qui suivent. L'écran calcule ce
-// que le joueur va payer ou recevoir pour le lui montrer ; la demande renvoie le prix et le coursier qu'il a lus, et le serveur tranche.
+// Les règles (frais, coursier, fatigue, étal) arrivent par `rules`, l'état par les fonctions qui suivent. L'écran calcule ce que le
+// joueur va payer ou recevoir pour le lui montrer ; la demande renvoie le prix et le coursier qu'il a lus, et le serveur tranche.
 #pragma once
 #include <array>
 #include <set>
@@ -35,8 +35,6 @@ struct Sale {
 };
 
 struct City { std::string id, name, text; std::vector<std::string> places, wares; };
-struct Recipe { std::string id, job, item; long long makes = 1, gold = 0; int skill = 1; std::vector<std::pair<std::string, long long>> needs; };
-struct Craft { int level = 1; long long done = 0, next = 0; };                   // next : recettes faites qui ouvrent le niveau suivant
 struct Shelf { std::string item; long long price = 0; bool special = false; };
 
 // Prix le plus haut qui reste ordinaire, comme Market.usual dans tools/estate/market.py. Au-delà, l'or suit les règles d'un envoi.
@@ -49,21 +47,20 @@ struct Usual {
 struct Sending { int level = 0, level_max = 0; long long per_level = 0; };       // niveau qui ouvre les envois, niveau le plus haut du jeu, or par niveau et par jour
 
 struct MarketRules {
-    long long deposit = 0, fee_bps = 0, tired_after = 0, tired_bps = 0, item_way = 0, animal_way = 0, sales_max = 0, shop_max = 1, craft_max = 1, amount_max = 0;
+    long long deposit = 0, fee_bps = 0, tired_after = 0, tired_bps = 0, item_way = 0, animal_way = 0, sales_max = 0, shop_max = 1, amount_max = 0;
     double buyback = 0;                                                          // part de la valeur de référence rendue par le port
     int known_days = 0;                                                          // durée pendant laquelle un service rendu ouvre sa bourse
     Usual usual;                                                                 // vides si le serveur ne les donne pas : l'écran ne prévient alors de rien
     Sending sending;
     std::vector<City> cities;
-    std::map<std::string, Recipe> recipes;
 };
 struct Till { long long left = 0, day = 0, week = 0; bool known = true; };       // bourse du port : reste du jour, jour entier, reste de la semaine
 
 class Market final : public Board {
 public:
-    enum class Tab : uint8_t { Buy, Counter, Sell, Mine, Craft, End };
-    static constexpr int kTabs = 5, kSales = 10, kAisles = 8, kRarities = 6, kColumns = 5, kShelf = 10, kSide = 6, kBack = 6, kBag = 7, kBeasts = 7, kPeers = 7, kAdvice = 4,
-                         kJobs = 5, kRecipes = 9, kNeeds = 4, kCities = 5, kWares = 3, kLines = 3;
+    enum class Tab : uint8_t { Buy, Counter, Sell, Mine, End };
+    static constexpr int kTabs = 4, kSales = 10, kAisles = 8, kRarities = 6, kColumns = 5, kShelf = 10, kSide = 6, kBack = 6, kBag = 7, kBeasts = 7, kPeers = 7, kAdvice = 4,
+                         kCities = 5, kWares = 3, kLines = 3;
 
     explicit Market(const Catalog& catalog);
     const char* id() const override { return "Marche"; }
@@ -81,7 +78,6 @@ public:
     void sending(long long left) { left_ = left; left_day_ = now_ ? now_ / 86400 : -1; }   // ce que je peux encore envoyer aujourd'hui ; −1 : inconnu
     void relay(bool waiting) { relay_ = waiting; }                               // un animal attend au relais : aucun autre ne s'achète
     void stable(const std::vector<Pedigree>& beasts, int free);                     // les miens, hors vente, et les places libres à l'écurie
-    void crafts(const std::map<std::string, Craft>& crafts) { crafts_ = crafts; stale_ = true; }
     void board(const std::vector<Sale>& sales);
     void put(const Sale& sale);                                                  // une vente vient d'être posée
     void gone(const std::string& id, long long gold = 0, long long due = 0);     // une vente est finie ou reprise ; gold : ce qu'elle me rapporte, due : heure où il arrive, 0 s'il est déjà là
@@ -89,7 +85,7 @@ public:
     void open(Tab tab, const std::string& item = "");                            // depuis le sac ou un marchand : l'onglet, et l'objet à y montrer
     Tab tab() const { return tab_; }
     const std::vector<std::string>& listed(const std::string& zone) const;       // ce que montre un groupe, dans l'ordre
-    std::string chosen() const;                                                  // vente, objet, animal ou recette que décrit la colonne de droite
+    std::string chosen() const;                                                  // vente, objet ou animal que décrit la colonne de droite
     long long courier(const Sale& sale) const;
     long long fee(long long price) const { return share(price, bps()); }         // part du port sur une vente conclue maintenant
     long long price() const { return price_; }
@@ -113,7 +109,6 @@ protected:
 
 private:
     enum class Order : uint8_t { Name, Each, Price, Gap, Age, End };
-    struct Can { long long times = 0; std::string brief, why; };                 // brief : en deux mots, pour la liste
 
     // market.cpp : données, listes et demandes
     void list();
@@ -129,30 +124,28 @@ private:
     void ask_buyback(const std::string& item);
     void ask_sell();
     void ask_cancel(const Sale& sale);
-    void ask_make(const Recipe& recipe);
     void refuse(const std::string& why) { notice_ = why; cue("Refuser"); }
     void set_price(long long price);
     void set_count(long long count);
     void advise(int index);
     bool nudge(Act action);
-    bool outside() const { return city_.empty() && tab_ != Tab::Mine && tab_ != Tab::Craft; }
+    bool outside() const { return city_.empty() && tab_ != Tab::Mine; }
     bool filtered() const { return aisle_ || rare_ || !search_.empty(); }
     bool in_form() const;
     std::string blocked() const;                                                 // raison de ne pas pouvoir ce que propose le bouton, vide sinon
+    Way way() const;                                                             // de l'objet dont la fiche est ouverte à sa page de l'atelier
     std::string barred(const Sale& sale) const;                                  // raison de ne pas pouvoir acheter
 
     // lectures
     const Sale* sale(const std::string& id) const;
     const Shelf* shelf(const std::string& item) const;
     const Pedigree* beast(const std::string& id) const;
-    const Recipe* recipe(const std::string& id) const;
     const City* city(const std::string& id) const;
     std::string city_name(const std::string& id) const;
     std::string at(const std::string& zone) const;
     long long held(const std::string& item) const;
     long long buyback(const std::string& item, long long count) const;
     std::pair<long long, long long> buyback_range(const std::string& item) const;   // la plus petite et la plus grande quantité que le port prend
-    Can can(const Recipe& recipe) const;
     std::vector<const Sale*> peers(const std::string& item, const std::string& family) const;   // ventes des autres, la moins chère à l'unité d'abord
     long long advice(int index) const;                                           // prix du lot conseillé, 0 si rien ne permet d'en donner un
     static long long share(long long price, long long bps) { return (price * bps + 9999) / 10000; }
@@ -175,7 +168,6 @@ private:
     void draw_counter();
     void draw_sell();
     void draw_mine();
-    void draw_craft();
     void draw_cities();
     void draw_choice();
     void draw_times();
@@ -190,7 +182,6 @@ private:
     std::map<std::string, Sale> sales_;
     std::map<std::string, long long> bag_, met_;
     std::map<std::string, Pedigree> beasts_;
-    std::map<std::string, Craft> crafts_;
     std::vector<Shelf> shelf_;
     Till till_;
     std::string city_;
@@ -201,14 +192,14 @@ private:
 
     Tab tab_ = Tab::Buy;
     Order order_ = Order::Age;
-    bool reverse_ = false, stale_ = true, to_port_ = false, animals_ = false, doable_ = false;   // to_port_ : la fiche montre un objet du sac
-    int aisle_ = 0, job_ = 0, met_now_ = 0;
+    bool reverse_ = false, stale_ = true, to_port_ = false, animals_ = false;   // to_port_ : la fiche montre un objet du sac
+    int aisle_ = 0, met_now_ = 0;
     unsigned rare_ = 0;                                                          // raretés cochées, aucune : toutes
     std::string search_;
     std::map<std::string, std::vector<std::string>> rows_;                       // groupe → ce qu'il montre
     std::array<int, kAisles> per_aisle_{};
     std::array<int, kRarities> per_rarity_{};
-    int all_ = 0, ready_ = 0;                                                    // ventes des autres, recettes faisables
+    int all_ = 0;                                                                // ventes des autres
 
     std::string posed_;                                                          // objet ou animal auquel se rapportent quantité et prix
     long long count_ = 0, price_ = 0;

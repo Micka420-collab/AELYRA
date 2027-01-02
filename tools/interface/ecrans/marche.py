@@ -1,13 +1,12 @@
-"""Marché : les ventes des autres, le comptoir du port, ce que l'on vend, ses ventes en cours et l'atelier.
+"""Marché : les ventes des autres, le comptoir du port, ce que l'on vend et ses ventes en cours.
 
-La colonne de droite est la même pour les cinq onglets : la fiche de ce qui est choisi, le compte, puis le bouton.
+La colonne de droite est la même pour les quatre onglets : la fiche de ce qui est choisi, le passage vers l'atelier, le compte, puis le bouton.
 """
 from ..fiche import BRUME, IVOIRE, OR, bar, canvas, column, field, image, overlay, row, size, text
-from ..pieces import RARITIES, button, detail, fact, frame, grid, panel, purse, rail, search, tabs, toggle
+from ..pieces import RARITIES, button, detail, fact, frame, grid, panel, purse, quiet, rail, search, tabs
 
-TRADES = 72, 70, 102, 84, 72                     # largeur de chaque métier : les noms n'ont pas la même longueur
 ADVICE = 104, 94, 96, 104                        # largeur de chaque prix conseillé
-TABS, SALES, AISLES, SHELF, BEASTS, PEERS, RECIPES, CITIES = 5, 10, 8, 10, 7, 7, 9, 5
+TABS, SALES, AISLES, SHELF, BEASTS, PEERS, CITIES = 4, 10, 8, 10, 7, 7, 5
 LEFT, LIST, MIDDLE, RIGHT, TOP = 124, 320, 604, 1072, 206
 ROW, HEAD = 51, 236
 SIDE, GAP = 64, 6
@@ -193,42 +192,6 @@ def mine():
         text("Corps", name="Miennes_Vide", wrap=420, justify="center").at(LEFT + 244, HEAD + 170, 420, 110).hidden()).at(0, 0, 1536, 864).hidden()
 
 
-def craft(i):
-    n, w = f"Metier_{i:02}", TRADES[i]
-    return chip(n, w, 52, column(None, image("UI/ICO_Enclume", name=f"{n}_Icone", w=26, h=26).align("center", "top"), text("Vignette", name=f"{n}_Nom", justify="center", shadow=True).align("center", "top")
-                                 ).align("center", "center")).at(LEFT + sum(TRADES[:i]) + 5 * i, TOP - 10, w, 52).hit()
-
-
-def feasible():
-    """Bascule et son nom, dans un même cadre de sélection."""
-    return canvas("Faisable_00", back("Faisable_00", 152, 32, 4, 1, 1), text("Petit", "Faisables", justify="right").at(0, 3, 88, 26), toggle("Faisable_00_Bascule").at(96, 2, 54, 28)).at(LEFT + 268, 253, 152, 32).hit()
-
-
-def recipe(i):
-    n, w = f"Recette_{i:02}", 420
-    return canvas(n, back(n, w, ROW - 4), thing(n, 4, 2, 43), *named(n, 56, -2, 230),
-                  figure(f"{n}_Faisable", 290, -2, 124, **SENSE), figure(f"{n}_Manque", 234, 23, 180, "Petit")).at(LEFT, 288 + i * ROW, w, ROW - 4).hit()
-
-
-def material(i):
-    n, w = f"Matiere_{i:02}", 416
-    return canvas(n, back(n, w, 56), thing(n, 4, 4, 48), line("Ligne", f"{n}_Nom", 64, 2, 220, overflow="ellipsis"), line("Petit", f"{n}_Sous", 64, 29, 220, overflow="ellipsis"),
-                  figure(f"{n}_Nombre", 280, 14, 98, **SENSE), image("UI/ICO_Coche", name=f"{n}_Etat").at(386, 18, 22, 22)).at(MIDDLE, 300 + i * 62, w, 56).hit()
-
-
-def workshop():
-    x, w = MIDDLE, 416
-    return canvas(
-        "PageAtelier", *[craft(i) for i in range(5)],
-        line("Petit", "Metier_Texte", LEFT + 4, 256, 260, overflow="ellipsis"), feasible(),
-        canvas("Recette").at(LEFT - 6, 284, 452, RECIPES * ROW + 6).hit(), *[recipe(i) for i in range(RECIPES)], *rail("RailRecettes", LEFT + 428, 288, RECIPES * ROW - 4),
-        text("Corps", name="Recettes_Vide", wrap=320, justify="center").at(LEFT + 50, 440, 320, 110).hidden(),
-        panel(x - 18, TOP - 14, w + 36, 564),
-        canvas("Plan", line("Section", "Plan_Nom", x, 208, w, overflow="ellipsis"), line("Petit", "Plan_Sous", x, 245, w, overflow="ellipsis"), image("UI/Filet").at(x, 276, w, 9),
-               *[material(i) for i in range(4)], image("UI/Filet").at(x, 556, w, 9),
-               column(None, *[fact("Plan", i) for i in range(3)], text("Petit", "Choisis une matière pour la chercher au marché.", name="Plan_Aide", wrap=w).pad(0, 10, 0, 0)).at(x, 574, w, 144)).at(0, 0, 1536, 864).hidden()).at(0, 0, 1536, 864).hidden()
-
-
 def city(i):
     n, w, h = f"Ville_{i:02}", 248, 432
     def wares(k):
@@ -247,6 +210,13 @@ def outside():
                   text("Corps", name="Dehors_Texte", wrap=960, justify="center").at(288, 242, 960, 56), *[city(i) for i in range(CITIES)]).at(0, 0, 1536, 864).hidden()
 
 
+def door(w):
+    """Le passage vers l'atelier. Sa hauteur vient de l'intérieur : caché, il ne laisse aucun vide."""
+    out = quiet("Passage_00", "", "Corps")
+    out["children"].insert(0, size(w, 34, overlay(None)))
+    return out.hidden()
+
+
 def choice():
     """Colonne de droite : le compte et la raison prennent la hauteur de leur texte, la fiche a le reste et défile."""
     x, w = RIGHT, 324
@@ -254,6 +224,7 @@ def choice():
         "Droite", panel(x - 12, 190, w + 40, 514),
         column(None,
                overlay(None, detail("Fiche", w).align("fill", "fill"), peers(), text("Corps", name="Fiche_Vide", wrap=260, justify="center").align("center", "center").hidden()).grow(),
+               door(w).pad(0, 8, 0, 0),
                column("Compte", image("UI/Filet", h=9).align("fill", "top").pad(0, 8, 0, 4), *[fact("Compte", i) for i in range(3)],
                       row(None, text("Section", name="Total_Nom").align("left", "center"), text("Section", name="Total_Valeur", overflow="ellipsis", justify="right").grow().align("fill", "center").pad(12, 0, 0, 0))).hidden(),
                text("Petit", name="Raison", wrap=w).hidden().states(Calme=dict(color=BRUME), Attention=dict(color=OR), Alerte=dict(color="#FFB39E"))).at(x + 8, 207, w, 470),
@@ -262,11 +233,11 @@ def choice():
 
 def build():
     body = [
-        *tabs("Onglet", TABS, LEFT, 146, 180), canvas("Cherche", *search("Recherche", "Chercher…", RIGHT, 152, 340)).at(0, 0, 1536, 864),
+        *tabs("Onglet", TABS, LEFT, 146, 226), canvas("Cherche", *search("Recherche", "Chercher…", RIGHT, 152, 340)).at(0, 0, 1536, 864),
         image("UI/ICO_Ancre").at(LEFT + 14, 112, 24, 24), line("Section", "Lieu_Nom", LEFT + 46, 107, 300), line("Petit", "Lieu_Texte", LEFT + 236, 753, 676, overflow="ellipsis", justify="right"),
-        purse(1372, 113), buying(), counter(), selling(), mine(), workshop(), choice(), outside(),
+        purse(1372, 113), buying(), counter(), selling(), mine(), choice(), outside(),
         line("Petit", "Pied", LEFT + 36, 753, 200),
     ]
     return frame("Marche", "Marché", "UI/ICO_Balance", body, {
         "Onglet": TABS, "Rayon": AISLES, "Rarete": len(RARITIES), "Colonne": 5, "Vente": SALES, "Etal": SHELF, "Rachat": 36, "Genre": 2, "Mien": 42, "Bete": BEASTS, "Conseil": len(ADVICE),
-        "Pair": PEERS, "Mienne": SALES, "Metier": 5, "Recette": RECIPES, "Matiere": 4, "Ville": CITIES, "CompteLigne": 3, "PlanLigne": 3})
+        "Pair": PEERS, "Mienne": SALES, "Passage": 1, "Ville": CITIES, "CompteLigne": 3})

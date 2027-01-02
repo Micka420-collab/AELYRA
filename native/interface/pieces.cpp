@@ -28,6 +28,11 @@ void draw_button(View& view, const std::string& w, const std::string& text, bool
     view.style(w + "_Fond", !enabled ? (lit ? "EteintVif" : "Eteint") : lit ? "Vif" : "Normal");
 }
 
+void draw_quiet(View& view, const std::string& w, const std::string& text, bool enabled, bool lit) {
+    draw_button(view, w, text, enabled, lit);
+    view.style(w + "_Texte", enabled ? "Normal" : "Eteint");
+}
+
 void draw_tab(View& view, const std::string& w, const std::string& name, const std::string& image, bool chosen, bool lit) {
     view.text(w + "_Nom", name);
     view.image(w + "_Icone", image);
@@ -66,10 +71,30 @@ void draw_detail(View& view, const std::string& w, const Catalog& catalog, const
     std::vector<Fact> facts = d->facts;
     for (auto& f : item.facts) facts.push_back({f.first, f.second, 0});
     for (int i = 0; i < kFacts; ++i) draw_fact(view, Focus::name(w + "Ligne", i), i < int(facts.size()) ? &facts[size_t(i)] : nullptr);
-    view.shown(w + "_Texte", !d->text.empty());
-    if (!d->text.empty()) view.text(w + "_Texte", d->text);
+    const std::string text = d->text.empty() ? about(catalog, d->item) : d->text;
+    view.shown(w + "_Texte", !text.empty());
+    if (!text.empty()) view.text(w + "_Texte", text);
     view.shown(w + "_Alerte", !d->warning.empty());
     if (!d->warning.empty()) view.text(w + "_Alerte", d->warning);
+}
+
+std::string uses(const Catalog& catalog, const std::string& item, const std::string& but) {
+    std::vector<std::string> names;
+    for (auto& made : catalog.item(item).serves) if (made != but) names.push_back(catalog.item(made).name);
+    return names.empty() ? "" : (but.empty() ? "Sert à fabriquer : " : "Sert aussi à fabriquer : ") + several(names) + ".";
+}
+
+std::string about(const Catalog& catalog, const std::string& item) {
+    const ItemInfo& i = catalog.item(item);
+    std::string out;
+    for (const std::string& line : {i.text, uses(catalog, item), i.origin}) if (!line.empty()) out += (out.empty() ? "" : "\n") + line;
+    return out;
+}
+
+Way to_workshop(const ItemInfo& item) {
+    if (!item.made.empty()) return {"Voir sa recette", {"Atelier", "recette", item.made}};
+    if (!item.serves.empty()) return {"Voir ce qu’on en fait", {"Atelier", "matiere", item.id}};
+    return {};
 }
 
 // ---------------------------------------------------------------- Écran à cases

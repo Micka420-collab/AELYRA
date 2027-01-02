@@ -208,6 +208,7 @@ Inventory::Offer Inventory::offer(const std::string& id, int slot) const {
     if (item.category == "consumable" && item.meal) return {"Manger", "meal.eat", {id}, can("meal.eat") ? "" : kLater};
     if (item.category == "housing") return {"Aller à la demeure", "ouvrir_ecran", {"Demeure"}, ""};
     if (pocket(item.category) == 4) return {"Aller aux montures", "ouvrir_ecran", {"Montures"}, ""};
+    if (const Way way = to_workshop(item); !way.args.empty()) return {way.text, "ouvrir_ecran", way.args, ""};
     return {};
 }
 
@@ -425,7 +426,7 @@ void Inventory::draw_item(const std::string& id, int slot) {
             if (!item.class_id.empty()) d.facts.push_back({"Classe", catalog_.class_name(item.class_id), 0});
             d.facts.push_back({"Emplacement", kGear[into].name, 0});
             if (item.item_level) d.facts.push_back({"Niveau de l’objet", number(item.item_level), 0});
-            if (slot < 0 && !worn_[size_t(into)].empty() && worn_[size_t(into)] != id) d.text = "Remplace " + catalog_.item(worn_[size_t(into)]).name + ".";
+            if (slot < 0 && !worn_[size_t(into)].empty() && worn_[size_t(into)] != id) d.text = (item.text.empty() ? "" : item.text + "\n") + "Remplace " + catalog_.item(worn_[size_t(into)]).name + ".";
         }
         if (slot < 0) d.facts.push_back({"Dans le sac", number(bag_.count(id) ? bag_.at(id) : 0), 0});
         if (item.price > 0) d.facts.push_back({"Valeur", number(item.price) + "\u00A0or", 0});

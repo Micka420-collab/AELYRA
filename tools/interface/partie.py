@@ -72,6 +72,7 @@ def build(seed=7):
     w.apply(g.hunt.wear, ME, 2.5, 1)
     g.truces.enter(ME, "orea_quay")
     counter(p)
+    crafters(p)
     w.advance(5.5)
     w.apply(g.bank.deliver)
     today(p)
@@ -268,6 +269,22 @@ def counter(p):
     shown = p.do("Mirène", "coffer.open", "me", "Vitrine de Mirène")
     p.do("Mirène", "coffer.put", shown, "jade_shard", 1)
     p.do("Mirène", "coffer.share", shown, ME, "look")
+
+
+def crafters(p):
+    """La veille, à l'atelier : des gens connus ont gravé leur nom, et le carnet de Nérissane garde trois essais qui n'ont rien donné."""
+    g, w = p.game, p.game.world
+
+    def past():
+        for trade, n in (("forge", 22), ("alchemy", 25), ("woodwork", 6)):
+            w.assign(g.workshop.made, (ME, trade), g.workshop.made.get((ME, trade), 0) + n)
+        for days, feat, who in ((41, "lost:lost_tide", "Halcyon"), (33, "master:r_heal", "Ondine"), (12, "temper:tide_axe", "Taro"), (5, "master:r_quay_stew", "Mirène")):
+            w.assign(g.workshop.firsts, feat, (f"c:{who}", w.now - 24 * days))
+        w.assign(g.lost.known, (g.lost.account("c:Halcyon"), "lost_tide"), w.now - 24 * 41)
+    w.apply(past)
+    for order in (("clean_water", "kelp_ribbon", "ash_salt", "amber_sap"), ("quay_sardine", "clean_water", "kelp_ribbon", "lamp_petals"), ("keel_plate", "sluice_onion", "clean_water", "ash_salt")):
+        p.give("Nérissane", 0, [(i, 1) for i in order])
+        p.do("Nérissane", "lost.try", "lost_tide", list(order))
 
 
 def today(p):

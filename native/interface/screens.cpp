@@ -10,6 +10,7 @@
 #include "market.h"
 #include "mounts.h"
 #include "settings.h"
+#include "workbench.h"
 
 namespace aelyra::ui {
 
@@ -18,6 +19,7 @@ template <class T> std::unique_ptr<Screen> make(const Catalog& catalog) { return
 struct Entry { const char* id; std::unique_ptr<Screen> (*make)(const Catalog&); };
 // Une ligne par écran, dans l'ordre alphabétique des noms.
 constexpr Entry kScreens[] = {
+    {"Atelier", make<Workbench>},
     {"Banque", make<Bank>},
     {"Carte", make<Atlas>},
     {"Demeure", make<Home>},

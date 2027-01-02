@@ -10,7 +10,6 @@ namespace {
 constexpr const char* kAisle[Market::kAisles] = {"", " weapon ", " armor ", " consumable tool ", " resource material relic ", " feed mount_gear mount_evolution mount_skin pen ", " housing ", "*"};
 constexpr const char* kRarity[Market::kRarities] = {"common", "uncommon", "rare", "epic", "legendary", "mythic"};
 constexpr long long kDay = 86400;
-constexpr const char* kJob[Market::kJobs] = {"", "forge", "woodwork", "alchemy", "cooking"};
 
 // L'avis du bas n'a qu'une ligne au plus grand texte. Une raison plus longue y perd sa suite, que la fiche montre en entier.
 bool long_notice(const std::string& text) { return std::count_if(text.begin(), text.end(), [](char c) { return (static_cast<unsigned char>(c) & 0xC0) != 0x80; }) > 76; }
@@ -93,7 +92,6 @@ Market::Market(const Catalog& catalog) : Board(catalog) {
     focus_.add({"Mien", kSide, kBag, "Genre", "Bete", "Bete", "Quantite"});
     focus_.add({"Bete", 1, kBeasts, "Mien", "", "", "Montant"});
     focus_.add({"Mienne", 1, kSales, "", "", "", "Action"});
-    focus_.add({"Recette", 1, kRecipes, "Metier", "", "", "Matiere"});
     focus_.add({"Rayon", 1, kAisles, "", "Rarete", "", "Vente"});
     focus_.add({"Rarete", 1, kRarities, "Rayon", "", "", "Vente"});
     focus_.add({"Colonne", kColumns, 1, "", "Vente", "Rayon", "Action"});
@@ -101,9 +99,7 @@ Market::Market(const Catalog& catalog) : Board(catalog) {
     focus_.add({"Quantite", 1, 1, "Genre", "Montant", "", "Montant"});
     focus_.add({"Montant", 1, 1, "Quantite", "Conseil", "", ""});
     focus_.add({"Conseil", kAdvice, 1, "Montant", "Action", "Mien", "Action"});
-    focus_.add({"Metier", kJobs, 1, "", "Recette", "", "Faisable"});
-    focus_.add({"Faisable", 1, 1, "Metier", "Recette", "Metier", "Matiere"});
-    focus_.add({"Matiere", 1, kNeeds, "", "Action", "Recette", "Action"});
+    focus_.add({"Passage", 1, 1, "", "Action", "Vente", ""});
     focus_.add({"Action", 1, 1, "Conseil", "", "Vente", ""});
     focus_.add({"Ville", kCities, 1, "", "", "", ""});
     focus_.add({"Onglet", kTabs, 1, "", "", "", ""});
@@ -152,7 +148,7 @@ bool Market::feed(const std::string& what, const Json& data) {
         r.buyback = data["rachat_part"].num(-1);
         if (!whole(data["depot"], 0, kDeal, r.deposit) || !whole(data["part_bps"], 0, 10000, r.fee_bps) || !whole(tired["ventes"], 0, kMost, r.tired_after) || !whole(tired["part_bps"], 0, 10000, r.tired_bps) ||
             !whole(way["objet"], 0, kDeal, r.item_way) || !whole(way["animal"], 0, kDeal, r.animal_way) || !whole(data["ventes_max"], 1, kDeal, r.sales_max) || !whole(data["achat_max"], 1, kDeal, r.shop_max) ||
-            !whole(data["fabrique_max"], 1, kDeal, r.craft_max) || !whole(data["montant_max"], 1, kDeal, r.amount_max) || !small(data["voisin_jours"], 0, r.known_days) || !(r.buyback >= 0 && r.buyback <= 1)) return false;
+            !whole(data["montant_max"], 1, kDeal, r.amount_max) || !small(data["voisin_jours"], 0, r.known_days) || !(r.buyback >= 0 && r.buyback <= 1)) return false;
         const Json &hold = data["habituel"], &send = data["envoi"];
         if (given(hold)) {
             Usual& u = r.usual;
@@ -167,18 +163,6 @@ bool Market::feed(const std::string& what, const Json& data) {
             for (auto& p : c["lieux"].items) city.places.push_back(p.str());
             for (auto& w : c["specialites"].items) { if (!catalog_.items.count(w.str())) return false; city.wares.push_back(w.str()); }
             r.cities.push_back(city);
-        }
-        for (auto& row : data["recettes"].items) {
-            Recipe k;
-            k.id = row["id"].str(); k.job = row["metier"].str(); k.item = row["objet"].str();
-            if (k.id.empty() || !catalog_.items.count(k.item) || !whole(row["nombre"], 1, kDeal, k.makes) || !whole(row["or"], 0, kDeal, k.gold) || !small(row["metier_min"], 1, k.skill)) return false;
-            for (auto& n : row["matieres"].items) {
-                long long qty = 0;
-                if (n.items.size() != 2 || !catalog_.items.count(n.items[0].str()) || !whole(n.items[1], 1, kDeal, qty)) return false;
-                k.needs.push_back({n.items[0].str(), qty});
-            }
-            if (k.needs.empty() || k.needs.size() > size_t(kNeeds)) return false;
-            r.recipes[k.id] = k;
         }
         rules(std::move(r));
     } else if (what == "etat") {
@@ -199,11 +183,6 @@ bool Market::feed(const std::string& what, const Json& data) {
             if (!catalog_.items.count(s.item) || !whole(row["prix"], 1, kDeal, s.price)) return false;
             shelf.push_back(s);
         }
-        std::map<std::string, Craft> jobs;
-        for (auto& [id, c] : data["metiers"].fields) {
-            Craft& k = jobs[id];
-            if (!small(c["niveau"], 1, k.level) || !whole(c["faites"], 0, kMost, k.done) || !whole(c["palier"], 0, kMost, k.next)) return false;
-        }
         std::vector<Pedigree> beasts;
         for (auto& row : data["animaux"].items) { Pedigree b; if (!read_beast(row, b) || b.id.empty()) return false; beasts.push_back(b); }
         hero(level, gold);
@@ -214,7 +193,6 @@ bool Market::feed(const std::string& what, const Json& data) {
         sending(left);
         relay(data["relais"].truthy());
         stable(beasts, room);
-        crafts(jobs);
     } else if (what == "ventes") {
         if (data.kind != Json::Array) return false;
         std::vector<Sale> sales;
@@ -229,7 +207,7 @@ bool Market::feed(const std::string& what, const Json& data) {
         if (data["id"].str().empty() || (given(data["or"]) && !whole(data["or"], 0, kDeal, gold)) || (given(data["arrivee"]) && !whole(data["arrivee"], 0, kMost, due))) return false;
         gone(data["id"].str(), gold, due);
     } else if (what == "montrer") {
-        static const char* const names[kTabs] = {"acheter", "comptoir", "vendre", "miennes", "atelier"};
+        static const char* const names[kTabs] = {"acheter", "comptoir", "vendre", "miennes"};
         const std::string tab = data["onglet"].str(), item = data["objet"].str();
         if (!item.empty() && !catalog_.items.count(item)) return false;
         for (int i = 0; i < kTabs; ++i) if (tab == names[i]) { open(Tab(i), item); return true; }
@@ -243,7 +221,6 @@ bool Market::feed(const std::string& what, const Json& data) {
 
 const Sale* Market::sale(const std::string& id) const { auto it = sales_.find(id); return it == sales_.end() ? nullptr : &it->second; }
 const Pedigree* Market::beast(const std::string& id) const { auto it = beasts_.find(id); return it == beasts_.end() ? nullptr : &it->second; }
-const Recipe* Market::recipe(const std::string& id) const { auto it = rules_.recipes.find(id); return it == rules_.recipes.end() ? nullptr : &it->second; }
 const Shelf* Market::shelf(const std::string& item) const { for (auto& s : shelf_) if (s.item == item) return &s; return nullptr; }
 const City* Market::city(const std::string& id) const { for (auto& c : rules_.cities) if (c.id == id) return &c; return nullptr; }
 std::string Market::city_name(const std::string& id) const { const City* c = city(id); return c ? c->name : id; }
@@ -269,7 +246,6 @@ std::string Market::chosen() const {
         case Tab::Counter: id = at(to_port_ ? "Rachat" : "Etal"); known = to_port_ ? held(id) > 0 : shelf(id) != nullptr; break;
         case Tab::Sell: id = at(animals_ ? "Bete" : "Mien"); known = animals_ ? beast(id) != nullptr : held(id) > 0; break;
         case Tab::Mine: id = at("Mienne"); known = sale(id) != nullptr; break;
-        case Tab::Craft: id = at("Recette"); known = recipe(id) != nullptr; break;
         default: break;
     }
     return known ? id : "";
@@ -361,31 +337,6 @@ long long Market::advice(int index) const {
     return std::max(1LL, s.price * count / s.count);
 }
 
-Market::Can Market::can(const Recipe& r) const {
-    Can c;
-    const ItemInfo& made = catalog_.item(r.item);
-    auto job = crafts_.find(r.job);
-    const int skill = job == crafts_.end() ? 1 : job->second.level;
-    if (skill < r.skill) { c.brief = "métier niveau\u00A0" + number(r.skill); c.why = "Ton métier n’est pas assez avancé : il faut le niveau\u00A0" + number(r.skill) + "."; return c; }
-    if (level_ < made.min_level) { c.brief = "niveau\u00A0" + number(made.min_level); c.why = "Il faut être au niveau\u00A0" + number(made.min_level) + "."; return c; }
-    c.times = rules_.craft_max;
-    int missing = 0;
-    for (auto& [item, qty] : r.needs) {
-        const long long n = held(item) / qty;
-        if (!n) {
-            ++missing;
-            if (c.why.empty()) c.why = "Il manque : " + catalog_.item(item).name;
-            c.brief = missing == 1 ? "manque " + number(qty - held(item)) : "manque " + number(missing) + " matières";
-        }
-        c.times = std::min(c.times, n);
-    }
-    if (c.times && r.gold && gold_ / r.gold < c.times) {
-        c.times = gold_ / r.gold;
-        if (!c.times) { c.brief = "manque " + coins(r.gold - gold_); c.why = "Il te manque " + coins(r.gold - gold_) + "."; }
-    }
-    return c;
-}
-
 // Dans l'ordre du serveur, et avec ses mots : la raison lue ici est celle qu'il donnerait.
 std::string Market::barred(const Sale& s) const {
     if (s.animal() && relay_) return "Un animal t’attend au relais : accueille-le d’abord.";
@@ -425,11 +376,14 @@ std::string Market::blocked() const {
         if (price_ < 1) return "Fixe d’abord ton prix.";
         return short_of(rules_.deposit);
     }
-    if (tab_ == Tab::Mine) {
-        const Sale& s = *sale(id);
-        return s.mine && s.animal() && s.beast.places > room_ ? "Ton écurie est pleine : il lui faut " + plural(s.beast.places, "place", "places") + "." : "";
-    }
-    return can(*recipe(id)).why;
+    const Sale& s = *sale(id);
+    return s.mine && s.animal() && s.beast.places > room_ ? "Ton écurie est pleine : il lui faut " + plural(s.beast.places, "place", "places") + "." : "";
+}
+
+Way Market::way() const {
+    const std::string id = tab_ == Tab::Sell || outside() ? "" : chosen();       // en vendant, la fiche laisse sa place aux prix des autres
+    const Sale* s = tab_ == Tab::Counter ? nullptr : sale(id);
+    return to_workshop(catalog_.item(s ? s->item : id));
 }
 
 // ---------------------------------------------------------------- Listes
@@ -495,7 +449,6 @@ void Market::list() {
         const ItemInfo& item = catalog_.item(id);
         return words.empty() || contains(fold(item.name + " " + catalog_.category(item.category) + " " + catalog_.rarity(item.rarity)), words);
     };
-    auto by_name = [&](const std::string& a, const std::string& b) { return fold(catalog_.item(a).name) < fold(catalog_.item(b).name); };
     auto by_kind = [&](const std::string& a, const std::string& b) {
         const ItemInfo &x = catalog_.item(a), &y = catalog_.item(b);
         return x.category != y.category ? x.category < y.category : rank(x.rarity) != rank(y.rarity) ? rank(x.rarity) > rank(y.rarity) : fold(x.name) < fold(y.name);
@@ -505,7 +458,7 @@ void Market::list() {
 
     if (tab_ == Tab::Buy && in) list_sales(words); else fill("Vente", {});
 
-    std::vector<std::string> shelf, back, goods, beasts, mine, recipes;
+    std::vector<std::string> shelf, back, goods, beasts, mine;
     if (tab_ == Tab::Counter && in) {
         for (auto& s : shelf_) if (named(s.item)) shelf.push_back(s.item);
         std::stable_sort(shelf.begin(), shelf.end(), [&](const std::string& a, const std::string& b) {
@@ -528,36 +481,19 @@ void Market::list() {
         for (auto& [id, s] : sales_) if (s.keep && (words.empty() || contains(fold(name_of(s) + " " + city_name(s.city)), words))) mine.push_back(id);
         std::stable_sort(mine.begin(), mine.end(), [&](const std::string& a, const std::string& b) { return sale(a)->since > sale(b)->since; });
     }
-    ready_ = 0;
-    if (tab_ == Tab::Craft) {
-        std::map<std::string, bool> ready;
-        for (auto& [id, r] : rules_.recipes) {
-            if (job_ && r.job != kJob[job_]) continue;
-            const bool ok = ready[id] = can(r).times > 0;
-            ready_ += ok;
-            bool match = named(r.item);
-            for (auto& n : r.needs) match = match || contains(fold(catalog_.item(n.first).name), words);
-            if (match && (ok || !doable_)) recipes.push_back(id);
-        }
-        std::stable_sort(recipes.begin(), recipes.end(), [&](const std::string& a, const std::string& b) {
-            const Recipe &x = *recipe(a), &y = *recipe(b);
-            return ready[a] != ready[b] ? ready[a] : x.skill != y.skill ? x.skill < y.skill : by_name(x.item, y.item);
-        });
-    }
-    fill("Etal", std::move(shelf)); fill("Rachat", std::move(back)); fill("Mien", std::move(goods)); fill("Bete", std::move(beasts)); fill("Mienne", std::move(mine)); fill("Recette", std::move(recipes));
+    fill("Etal", std::move(shelf)); fill("Rachat", std::move(back)); fill("Mien", std::move(goods)); fill("Bete", std::move(beasts)); fill("Mienne", std::move(mine));
     if (listed("Rachat").empty()) to_port_ = false; else if (listed("Etal").empty()) to_port_ = true;
 
-    const bool buy = tab_ == Tab::Buy && in, craft = tab_ == Tab::Craft;
+    const bool buy = tab_ == Tab::Buy && in;
     focus_.resize("Rayon", buy ? kAisles : 0); focus_.resize("Rarete", buy ? kRarities : 0); focus_.resize("Colonne", buy ? kColumns : 0);
     focus_.resize("Genre", tab_ == Tab::Sell && in ? 2 : 0);
-    focus_.resize("Metier", craft ? kJobs : 0); focus_.resize("Faisable", craft ? 1 : 0);
     focus_.resize("Ville", outside() ? std::min(kCities, int(rules_.cities.size())) : 0);
     if (focus_.on("Onglet")) home();
 }
 
 // Premier groupe utile de l'onglet.
 void Market::home() {
-    for (const char* zone : {"Ville", "Vente", "Etal", "Rachat", "Mien", "Bete", "Mienne", "Recette", "Rayon", "Genre", "Metier"}) if (focus_.go(zone)) { moved(zone, focus_.zone(zone).at); return; }
+    for (const char* zone : {"Ville", "Vente", "Etal", "Rachat", "Mien", "Bete", "Mienne", "Rayon", "Genre"}) if (focus_.go(zone)) { moved(zone, focus_.zone(zone).at); return; }
 }
 
 void Market::settle() {
@@ -575,12 +511,12 @@ void Market::settle() {
     focus_.resize("Quantite", form && !animals_ ? 1 : 0);
     focus_.resize("Montant", form ? 1 : 0);
     focus_.resize("Conseil", form ? kAdvice : 0);
-    const Recipe* plan = tab_ == Tab::Craft ? recipe(chosen()) : nullptr;
-    focus_.resize("Matiere", plan ? int(plan->needs.size()) : 0);
-    Zone& act = focus_.zone("Action");
-    act.left = tab_ == Tab::Buy ? "Vente" : tab_ == Tab::Counter ? "Rachat" : tab_ == Tab::Sell ? "Conseil" : tab_ == Tab::Mine ? "Mienne" : "Matiere";
-    act.up = tab_ == Tab::Sell ? "Conseil" : tab_ == Tab::Craft ? "Matiere" : "";
+    Zone &act = focus_.zone("Action"), &door = focus_.zone("Passage");
+    act.left = door.left = tab_ == Tab::Buy ? "Vente" : tab_ == Tab::Counter ? "Rachat" : tab_ == Tab::Sell ? "Conseil" : "Mienne";
+    act.up = tab_ == Tab::Sell ? "Conseil" : "Passage";
     focus_.resize("Action", chosen().empty() ? 0 : 1);
+    if (way().args.empty() && focus_.on("Passage")) focus_.go("Action");          // un objet sans recette : le choix reste dans la colonne
+    focus_.resize("Passage", way().args.empty() ? 0 : 1);
 }
 
 void Market::turn(Tab tab) {
@@ -603,7 +539,6 @@ void Market::open(Tab tab, const std::string& item) {
     dismiss();
     if (tab == Tab::Buy && !item.empty()) { seek(item); refresh(); return; }
     if (tab == Tab::Sell) animals_ = false;
-    if (tab == Tab::Craft) { job_ = 0; doable_ = false; }
     turn(tab);
     if (!item.empty()) {
         auto choose = [&](const char* zone, const std::string& key) {
@@ -613,7 +548,6 @@ void Market::open(Tab tab, const std::string& item) {
         };
         choose("Rachat", item); choose("Etal", item); choose("Mien", item);
         for (auto& id : listed("Mienne")) if (sale(id)->item == item) { choose("Mienne", id); break; }
-        for (auto& id : listed("Recette")) if (recipe(id)->item == item) { choose("Recette", id); break; }
     }
     refresh();
 }
@@ -683,8 +617,7 @@ void Market::act_on() {
         case Tab::Buy: ask_buy(*sale(id)); break;
         case Tab::Counter: if (to_port_) ask_buyback(id); else ask_shop(*shelf(id)); break;
         case Tab::Sell: ask_sell(); break;
-        case Tab::Mine: ask_cancel(*sale(id)); break;
-        default: ask_make(*recipe(id)); break;
+        default: ask_cancel(*sale(id)); break;
     }
 }
 
@@ -751,25 +684,9 @@ void Market::ask_cancel(const Sale& s) {
     confirm(d);
 }
 
-void Market::ask_make(const Recipe& r) {
-    subject_ = r.id;
-    Dialog d;
-    d.tag = "atelier"; d.title = catalog_.item(r.item).name; d.yes = "Fabriquer";
-    d.high = can(r).times; d.low = 1; d.value = 1;
-    d.text = d.high > 1 ? "Combien de fois veux-tu suivre cette recette\u00A0?" : "Tes matières suffisent pour une fois.";
-    confirm(d);
-}
-
 std::string Market::dialog_note(const std::string& tag, long long value) {
     if (tag == "port") { const Shelf* s = shelf(subject_); return s ? "Total : " + coins(s->price * value) : ""; }
     if (tag == "rachat") return "Tu reçois " + coins(buyback(subject_, value));
-    if (tag == "atelier") {
-        const Recipe* r = recipe(subject_);
-        if (!r) return "";
-        std::string out = "Tu en obtiens " + number(r->makes * value) + ". Il te faut " + coins(r->gold * value);
-        for (auto& [item, qty] : r->needs) out += ", " + times(catalog_.item(item).name, qty * value);
-        return out + ".";
-    }
     return tag.empty() ? "" : subject_;
 }
 
@@ -788,9 +705,6 @@ void Market::confirmed(const std::string& tag, long long value) {
     } else if (tag == "rachat") {
         offered_ = "Le port te donne " + coins(buyback(subject_, value)) + ".";
         ask("market.buyback", {subject_, n}, offered_);
-    } else if (const Recipe* r = recipe(subject_)) {
-        offered_ = times(catalog_.item(r->item).name, r->makes * value) + " : c’est dans ton sac.";
-        ask("craft.make", {subject_, n}, offered_);
     }
 }
 
@@ -801,23 +715,21 @@ bool Market::press(const std::string& zone, int index) {
     if (zone == "Onglet") { turn(Tab(index)); return true; }
     if (zone == "Action") { act_on(); return true; }
     if (zone == "Ville") { ask("ouvrir_ecran", {"Carte"}); return true; }
+    if (zone == "Passage") { ask("ouvrir_ecran", way().args); return true; }
     if (zone == "Rayon") { aisle_ = index; list(); focus_.zone("Vente").at = 0; focus_.reveal("Vente"); cue("Plier"); return true; }
     if (zone == "Rarete") { rare_ ^= 1u << index; list(); focus_.zone("Vente").at = 0; focus_.reveal("Vente"); cue("Plier"); return true; }
     if (zone == "Colonne") { sort(Order(index)); return true; }
     if (zone == "Genre") { animals_ = index == 1; list(); if (!focus_.on("Genre")) focus_.go(animals_ ? "Bete" : "Mien"); cue("Plier"); return true; }
-    if (zone == "Metier") { job_ = index; list(); cue("Plier"); return true; }
-    if (zone == "Faisable") { doable_ = !doable_; list(); cue("Plier"); return true; }
     if (zone == "Conseil") { if (advice(index)) { advise(index); cue("Valider"); } else refuse("Rien à quoi comparer ici."); return true; }
     if (zone == "Quantite") { edit("Vente_Nombre"); return true; }
     if (zone == "Montant") { edit("Vente_Prix"); return true; }
-    if (zone == "Matiere") { if (const Recipe* r = recipe(chosen())) { const std::string item = r->needs[size_t(index)].first; seek(item); } return true; }
     if (!again()) return false;                                  // un premier clic choisit, le second agit
     return second(zone, index);
 }
 
 bool Market::second(const std::string& zone, int) {
     if (zone == "Mien" || zone == "Bete") { settle(); focus_.go("Montant"); cue("Valider"); return true; }
-    if (zone != "Vente" && zone != "Etal" && zone != "Rachat" && zone != "Mienne" && zone != "Recette") return false;
+    if (zone != "Vente" && zone != "Etal" && zone != "Rachat" && zone != "Mienne") return false;
     act_on();
     return true;
 }
@@ -832,7 +744,8 @@ bool Market::key(Act action) {
     if (action == Act::Alt1) {
         if (tab_ == Tab::Buy) { reverse_ = true; sort(Order((int(order_) + 1) % int(Order::End))); return true; }
         if (tab_ == Tab::Sell) return press("Genre", animals_ ? 0 : 1);
-        if (tab_ == Tab::Craft) return press("Faisable", 0);
+        if (way().args.empty()) return true;                     // la touche du passage n'achète ni ne reprend jamais rien
+        return press("Passage", 0);                              // au comptoir, les flèches mènent de l'étal au sac, jamais au passage
     }
     if (action == Act::Alt3) {
         if (tab_ == Tab::Mine && !chosen().empty()) { act_on(); return true; }
@@ -867,7 +780,7 @@ void Market::wrote(const std::string& field, const std::string& text) {
         if (outside()) return;
         search_ = text;
         list();
-        for (const char* zone : {"Vente", "Etal", "Rachat", "Mien", "Bete", "Mienne", "Recette"}) { focus_.zone(zone).at = 0; focus_.reveal(zone); }
+        for (const char* zone : {"Vente", "Etal", "Rachat", "Mien", "Bete", "Mienne"}) { focus_.zone(zone).at = 0; focus_.reveal(zone); }
         return;
     }
     if (tab_ != Tab::Sell || posed_.empty() || (field != "Vente_Nombre" && field != "Vente_Prix")) return;

@@ -23,6 +23,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m tools.interface.fiche --check
+      # test_coutures compare les coutures de l'écran « Atelier » à celles des armes, dessinées avec numpy.
+      - run: python -m pip install --disable-pip-version-check numpy==2.5.5
       - name: Page d'essai, livraison pour Unreal et fiches
         run: python -m unittest discover -s tests/interface -t .
   native:
@@ -48,7 +50,7 @@ jobs:
       - name: Compiler
         run: |
           mkdir -p "$RUNNER_TEMP/obj"
-          ls native/interface/*.cpp native/interface/tests/*.cpp | grep -v web_api \
+          ls native/interface/*.cpp native/interface/tests/*.cpp native/zone/craft.cpp | grep -v web_api \
             | xargs -P 4 -I{} sh -c 'g++ $FLAGS ${{ matrix.extra }} -c {} -o "$RUNNER_TEMP/obj/$(echo {} | tr / _).o"'
           g++ ${{ matrix.extra }} "$RUNNER_TEMP"/obj/*.o -o "$RUNNER_TEMP/interface_test"
       - name: Gestes au hasard sur chaque écran

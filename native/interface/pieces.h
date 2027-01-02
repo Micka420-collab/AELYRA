@@ -17,6 +17,7 @@ struct Tile {
 };
 void draw_tile(View& view, const std::string& widget, const Catalog& catalog, const Tile& tile);   // item et image vides : case libre
 void draw_button(View& view, const std::string& widget, const std::string& text, bool enabled, bool lit);
+void draw_quiet(View& view, const std::string& widget, const std::string& text, bool enabled, bool lit);    // bouton discret : son texte pâlit aussi
 void draw_tab(View& view, const std::string& widget, const std::string& name, const std::string& icon, bool chosen, bool lit);
 void draw_rail(View& view, const Zone& zone, const std::string& name, double height);              // <name> et <name>_Curseur
 
@@ -26,6 +27,12 @@ struct Detail { std::string item, title, kind, text, warning, image; std::vector
 void draw_fact(View& view, const std::string& line, const Fact* fact);                             // nul : ligne cachée
 void draw_detail(View& view, const std::string& widget, const Catalog& catalog, const Detail* detail);
 inline constexpr int kFacts = 8;
+std::string uses(const Catalog& catalog, const std::string& item, const std::string& but = "");    // « Sert à fabriquer : … », ou rien ; `but` : l'objet dont on lit déjà la recette
+std::string about(const Catalog& catalog, const std::string& item);    // ce qu'il fait, à quoi il sert, où en trouver : ce que dit une fiche quand l'écran n'a rien à ajouter
+
+// Le passage vers l'atelier depuis un autre écran : la recette de cet objet, sinon celles qui en demandent. Vide si l'atelier n'a rien à en dire.
+struct Way { std::string text; std::vector<std::string> args; };                                   // args : ceux de la demande « ouvrir_ecran »
+Way to_workshop(const ItemInfo& item);
 
 // Question posée avant un geste qui coûte ou qui ne se défait pas, avec une quantité si besoin.
 struct Dialog {

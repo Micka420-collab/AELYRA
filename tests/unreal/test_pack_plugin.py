@@ -24,7 +24,7 @@ class Pack(unittest.TestCase):
         files = plan()
         for name in ("Aelyra.uplugin", "Shared/native/zone/realm.cpp", "Shared/native/combat/combat.cpp", "Shared/native/story/story.cpp", "Shared/design/data/realm.json"):
             self.assertIn(name, files)
-        self.assertFalse([n for n in files if "_test" in n or n.endswith("bench.cpp")], "les essais hors d'Unreal restent dans le dépôt")
+        self.assertFalse([n for n in files if "_test" in n or n.replace("_", "/").endswith("/bench.cpp")], "les essais hors d'Unreal restent dans le dépôt")
         self.assertTrue(any(n.startswith("Shared/design/data/quest_scripts/") for n in files))
 
     def test_copier_puis_mettre_a_jour(self):

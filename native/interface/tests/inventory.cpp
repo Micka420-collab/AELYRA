@@ -88,6 +88,32 @@ void inventory(const Case& c) {
     }
     check(asked > 0 && refused > 0, "des pièces acceptées et des pièces refusées");
 
+    // Une matière, un outil, un souvenir : pas de geste à lui, mais l'atelier sait le faire ou s'en servir.
+    std::map<std::string, long long> everything;
+    for (auto& [id, item] : c.catalog.items) everything[id] = 2;
+    v.bag(everything); v.refresh();
+    int recipes = 0, stuff = 0, idle = 0;
+    for (auto& [id, item] : c.catalog.items) {
+        if (!item.slot.empty() || !v.show(id)) continue;          // une pièce s'équipe d'abord
+        const std::string label = on(v, "Action_00") ? text(v, "Action_00_Texte") : "";
+        const bool door = label == "Voir sa recette" || label == spaced("Voir ce qu’on en fait");
+        if (!door) { idle += label.empty(); check(!label.empty() || (item.made.empty() && item.serves.empty()), "un objet qui se fabrique ou qui sert a son bouton : " + id); continue; }
+        const bool made = !item.made.empty();
+        (made ? recipes : stuff)++;
+        check(made == (label == "Voir sa recette") && (made || !item.serves.empty()), "le bouton dit où il mène : " + id);
+        const std::string tale = on(v, "Fiche_Texte") ? text(v, "Fiche_Texte") : "";
+        if (!item.serves.empty()) check(tale.find(spaced("Sert à fabriquer : " + c.catalog.item(item.serves[0]).name)) != std::string::npos, "sa fiche dit à quoi il sert : " + id);
+        check(tale.find(spaced(item.text)) == 0 && tale.find(spaced(item.origin)) != std::string::npos, "ce qu'il fait d'abord, où en trouver ensuite : " + id);
+        v.requests();
+        v.act(Act::Accept);
+        const auto r = v.requests();
+        check(r.size() == 1 && r[0].verb == "ouvrir_ecran" && r[0].args == std::vector<std::string>({"Atelier", made ? "recette" : "matiere", made ? item.made : id}), "l'atelier s'ouvre au bon endroit : " + id);
+        v.answer("ouvrir_ecran", true, "");
+        verify(v, sheet, "passage de " + id);
+    }
+    check(recipes > 10 && stuff > 20 && idle > 0, "des recettes, des matières, et des objets sans emploi : " + std::to_string(recipes) + ", " + std::to_string(stuff) + ", " + std::to_string(idle));
+    v.feed("etat", c.data["etat"]); v.refresh();
+
     // Un premier clic choisit, le second agit ; glisser vers le mauvais emplacement est refusé.
     std::string chest;
     for (auto& id : bag) if (c.catalog.item(id).slot == "chest" && c.catalog.item(id).min_level <= level) chest = id;

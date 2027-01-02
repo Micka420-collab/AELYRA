@@ -173,6 +173,7 @@ std::string number(long long value);                 // 12 500 avec une espace f
 std::string two(int n);                              // 3 donne « 03 »
 std::string cut(const std::string& text, size_t bytes);   // coupe entre deux lettres, jamais au milieu d'un accent
 std::string plural(long long n, const std::string& one, const std::string& many);
+std::string several(const std::vector<std::string>& names, size_t most = 4);   // « A, B et C » ; au-delà de `most`, « A, B, C et 6 autres »
 
 inline constexpr int kHints = 6;
 

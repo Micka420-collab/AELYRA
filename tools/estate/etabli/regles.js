@@ -41,7 +41,7 @@ class Atelier {
   }
 
   static fresh() {
-    return { now: 0, city: "city_orea", level: 20, gold: 0, bag: {}, bench: false, together: false, serial: 0,
+    return { now: 0, city: "city_orea", near: [], level: 20, gold: 0, bag: {}, bench: false, together: false, serial: 0,
       made: {}, open: null, days: [null, 0], fame: {}, firsts: {},                  // métiers, ouvrage en cours, chefs-d'œuvre, premières gravées {exploit: [qui, heure]}
       esteem: {}, used: [null, 0, {}], gifts: {},                                   // comptoirs
       known: {}, tries: [null, 0], notes: {},                                       // procédés perdus
@@ -73,6 +73,7 @@ class Atelier {
   get day() { return Math.floor(this.s.now / 24); }
   get week() { return Math.floor(this.s.now / 168); }
   here() { need(this.s.city !== null, "Il faut être dans une ville"); return this.s.city; }
+  near(city) { return this.here() === city || this.s.near.includes(city); }        // deux titans qui se croisent : leurs ateliers se touchent
 
   // -- l'établi ordinaire ---------------------------------------------------------
   skill(trade) { return 1 + Math.floor(Math.sqrt((this.s.made[trade] || 0) / 5)); }
@@ -110,8 +111,9 @@ class Atelier {
       fee: Math.ceil(this.law.gold_per_level[tier] * row.item_level * half * this.feePct(t.city) / 10000) };
   }
   temper(id, fee) {
-    const here = this.here(), step = this.step(id);
-    need(here === step.city, "Cette trempe se fait à " + this.d.cities[step.city].name);
+    this.here();
+    const step = this.step(id);
+    need(this.near(step.city), "Cette trempe se fait à " + this.d.cities[step.city].name);
     need(fee === step.fee, "Le prix a changé");
     for (const [asked, n] of Object.entries(step.asks)) this.take(asked, n);
     this.pay(fee);
@@ -145,8 +147,8 @@ class Atelier {
   }
   left() { const r = this.c.work, [day, n] = this.s.days; return r.per_day + sum(this.ranks().map(x => x.works || 0)) - (day === this.day ? n : 0); }
   hold(recipe) {
-    const r = this.c.work, mine = r.cities[this.here()], skill = this.skill(recipe.profession);
-    const town = mine === recipe.profession || mine === "together" && this.s.together;
+    const r = this.c.work, skill = this.skill(recipe.profession);
+    const town = Object.entries(r.cities).some(([city, mine]) => this.near(city) && (mine === recipe.profession || mine === "together" && this.s.together));
     return Math.min(r.hold_max, r.hold + r.hold_at_skill.filter(k => skill >= k).length + town + this.s.bench);
   }
   start(recipe_id, count) {
@@ -199,7 +201,7 @@ class Atelier {
   feePct(city) { return this._best(city, "fee_pct", 100); }
   _used() { const [day, done, helped] = this.s.used; return day === this.day ? [done, { ...helped }] : [0, {}]; }
   swaps(city) { return Math.max(0, this.c.stalls.swaps_per_day + this._best(city, "swaps", 0) - this._used()[0]); }
-  _stall(city) { need(this.c.stalls.cities[city] && this.here() === city, "Ce comptoir n’est pas ici"); return city; }
+  _stall(city) { need(this.c.stalls.cities[city] && this.near(city), "Ce comptoir n’est pas ici"); return city; }
   swap(id, times) {
     const city = this._stall(this.stallOf[id]), row = this.today(city).find(r => r.id === id);
     need(row, "Ce troc n’est pas proposé aujourd’hui");
@@ -235,7 +237,7 @@ class Atelier {
     const p = this.c.lost.records.find(x => x.id === id);
     need(p, "Procédé inconnu");
     const t = this.c.temper.tiers.find(x => x.tier === p.tier);
-    need(this.here() === t.city, "Ce procédé se cherche à " + this.d.cities[t.city].name);
+    need(this.near(t.city), "Ce procédé se cherche à " + this.d.cities[t.city].name);
     need(this.s.known[id] === undefined, "Tu connais déjà ce procédé");
     return [p, this.recipeOf[t.component]];
   }

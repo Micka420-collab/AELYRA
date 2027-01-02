@@ -1,6 +1,6 @@
 # Interfaces d'AELYRA
 
-Les écrans du jeu, hors HUD d'exploration et choix de la voie : journal, inventaire, demeure, domaines, marché, banque, montures, guilde, carte et réglages.
+Les écrans du jeu, hors HUD d'exploration et choix de la voie : journal, inventaire, demeure, domaines, marché, atelier, banque, montures, guilde, carte et réglages.
 
 ## Principe
 
@@ -54,7 +54,21 @@ Tout doit pouvoir se faire au clavier seul, à la manette seule, à la souris et
 
 Une carte se glisse et s'agrandit : son widget porte `clip` et `explore` dans la fiche, et l'écran reçoit `explore(widget, x, y, dx, dy, zoom)`, en points, depuis le coin du widget. Molette, glisser, pincement et stick droit y passent tous ; l'écran borne la vue. Juste avant un clic, l'hôte appelle `explore` avec `0, 0, 1` : l'écran sait alors où est le pointeur. `view.size(widget, l, h)` change la taille d'une image, sans toucher à sa place.
 
-`ouvrir_ecran` accepte des valeurs après le nom de l'écran : la page les pose dans `jeu.vise`, que l'écran ouvert lit une fois.
+### D'un écran à l'autre
+
+`ask("ouvrir_ecran", {"<Ecran>", …})` ouvre un autre écran. Les valeurs qui suivent son nom disent quoi y montrer : la page les pose dans `jeu.vise`, que l'écran ouvert lit une fois et donne à `feed("montrer", …)`.
+
+| Demande | Ce qui s'ouvre |
+|---|---|
+| `Atelier recette <recette>` | cette recette, même hors de portée |
+| `Atelier matiere <objet>` | tout ce que l'on fabrique avec |
+| `Atelier objet <objet>` | la trempe de cette pièce |
+| `Marche acheter <objet>` | le comptoir si le port en vend, sinon les ventes des autres |
+| `Marche vendre <objet>` | cet objet du sac, prêt à mettre en vente |
+| `Carte <zone> <quête>` | la carte, là où la quête attend |
+
+Le passage vers l'atelier est le même partout : `to_workshop(objet)` (`pieces.h`) rend le texte du bouton et la demande, ou rien si l'atelier n'a rien à en dire. Dans Unreal, `ouvrir_ecran` n'ouvre encore que le journal, l'inventaire et les réglages, et ne transmet pas ces valeurs.
+
 ### Écran posé sur le monde
 
 La demeure se décore dans la vraie salle, sans fenêtre. Trois pièces de `Screen` et de `Board` servent à cela, et restent sans effet ailleurs :
@@ -85,6 +99,14 @@ Une annonce passe au-dessus du jeu sans prendre la main. `fiche.overlay_screen` 
 - Un texte long passe à la ligne ou finit par « … », et reste lisible en entier quelque part.
 - Taille du texte : 100, 115 ou 130 %. Un texte de plus de 16 points grandit comme un texte de 16, pour que les titres ne débordent pas. Essayer un écran neuf aux trois tailles.
 
+### Atelier
+
+L'écran lit les recettes, les gestes et les trempes avec `CraftBook` (`native/zone/craft.h`), le code du serveur de zone : il se compile avec `native/zone/craft.cpp`. `native/interface/crafts.h` n'y ajoute que ce qu'il faut savoir avant de demander : la raison d'un refus, le rang encore possible, le prix de la prochaine trempe. `tests/interface/test_atelier.py` joue les mêmes demandes au serveur de référence et à la page d'essai, et garde des mondes témoins que l'essai natif compare à l'écran.
+
+Les fiches ne sont pas écrites à la main. `tools/interface/catalogue.py` tire de `design/data` ce que fait un objet (`text`), où le trouver (`origin`), la recette qui en fabrique (`made`) et ce que l'on fabrique avec (`serves`) ; `about(catalogue, objet)` met ces phrases en ordre. Une règle nouvelle que personne ne décrit fait échouer `tests/interface/test_catalogue.py`.
+
+Les cinq coutures de la trempe sont celles que la matière brode sur les armes : mêmes points, mêmes couleurs. `tests/interface/test_coutures.py` compare les deux dessins.
+
 ### Réglages
 
 `design/interface/tables/reglages.json` décrit chaque réglage et chaque action une seule fois : clé, nom, aide, valeurs, départ, dépendance, variable Unreal. `python -m tools.interface.reglages` la vérifie. Ce sont des préférences de l'appareil, aucune demande ne va au serveur. L'hôte reçoit `regler clé valeur` (appliquer et garder), `essayer clé valeur` (appliquer sans garder), `capturer clavier|manette|""` (écouter la prochaine touche), puis redonne toujours les valeurs en vigueur : l'écran n'affiche que cela. Pendant un essai (`trying()`), l'hôte continue d'appeler `clock()`, et rend lui-même l'ancien affichage si l'écran disparaît.
@@ -109,7 +131,7 @@ Une annonce passe au-dessus du jeu sans prendre la main. `fiche.overlay_screen` 
 ```
 python -m tools.interface.fiche --check
 python -m tools.interface.donnees /tmp/donnees
-g++ -std=c++17 -Wall -Wextra -Werror -fno-exceptions -fno-rtti -O1 $(ls native/interface/*.cpp | grep -v web_api) native/interface/tests/*.cpp -o /tmp/interface_test
+g++ -std=c++17 -Wall -Wextra -Werror -fno-exceptions -fno-rtti -O1 -Inative $(ls native/interface/*.cpp | grep -v web_api) native/interface/tests/*.cpp native/zone/craft.cpp -o /tmp/interface_test
 /tmp/interface_test design/interface /tmp/donnees
 python -m unittest discover -s tests/interface -t .
 ```

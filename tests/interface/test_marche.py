@@ -13,7 +13,7 @@ ROAD = "star_ridge"
 
 def state(p):
     g, now = p.game, marche.state(p.game)
-    return {**{k: now[k] for k in ("or", "niveau", "sac", "ville", "conclues", "bourse", "ecurie", "etal", "metiers", "envoi")}, "attendues": partie.purse(p)["ventes"], "animaux": sorted(a["id"] for a in now["animaux"]),
+    return {**{k: now[k] for k in ("or", "niveau", "sac", "ville", "conclues", "bourse", "ecurie", "etal", "envoi")}, "attendues": partie.purse(p)["ventes"], "animaux": sorted(a["id"] for a in now["animaux"]),
             "ventes": [[lid, r.get("item") or r["animal"], r.get("qty", 1), r["price"], r["owner"][2:], r["city"], g.cities.courier(partie.ME, r) if now["ville"] else None, g.market.held(lid) if r["owner"] == partie.ME else g.market.held(lid, partie.ME)] for lid, r in g.market.open.items()]}
 
 
@@ -48,7 +48,7 @@ def random_day(seed, count):
     """Demandes tirées au hasard pendant qu'un monde témoin les joue : les prix, les ventes et les quantités sont ceux du moment."""
     p, dice, out = partie.build(), random.Random(seed), []
     g, w, me = p.game, p.game.world, partie.ME
-    cities, items, recipes = list(g.cities.r), list(w.rules.items), list(w.rules.recipes)
+    cities, items = list(g.cities.r), list(w.rules.items)
 
     def few(most):
         return str(dice.choice((0, 1, 1, 2, 3, max(1, most), most + 1, -1)))
@@ -59,7 +59,7 @@ def random_day(seed, count):
         lid = dice.choice(list(sales))
         thing = dice.choice(bag if dice.random() < .85 else items)
         have, at = w.count(me, thing), g.cities.of(me)
-        roll = dice.random()
+        roll = dice.random() * .86
         if roll < .2:
             price, way = sales[lid]["price"], g.cities.courier(me, sales[lid]) if at else 0
             return ["market.buy", lid if dice.random() < .95 else "s999999", str(price + (dice.random() < .08)), str(way - (dice.random() < .15 and way > 0))]
@@ -73,16 +73,14 @@ def random_day(seed, count):
             return ["market.shop", dice.choice([r["objet"] for r in marche.shelf(g, cities[0])]) if dice.random() < .9 else thing, dice.choice(("0", "1", "2", "12", "999", "1000"))]
         if roll < .76:
             return ["market.buyback", thing, few(have)]
-        if roll < .9:
-            return ["craft.make", dice.choice(recipes), dice.choice(("0", "1", "1", "1", "2", "5", "50", "51"))]
-        if roll < .93:
+        if roll < .79:
             return ["voyage", dice.choice([c["zone_ids"][0] for c in g.cities.r.values()] + [ROAD])]
-        if roll < .95 and at:
+        if roll < .81 and at:
             return ["croisement", dice.choice([c for c in cities if c != at]), dice.choice((1.5, 30.5))]
         payable = [k for k in mine if "item" in sales[k] and g.market.held(k, "c:Vadim") <= g.bank.left("c:Vadim")]
-        if roll < .97 and payable:
+        if roll < .83 and payable:
             return ["acheteur", dice.choice(payable)]
-        return ["service"] if roll > .995 else ["temps", dice.choice((3600, 6 * 3600, 26 * 3600))]
+        return ["service"] if roll > .855 else ["temps", dice.choice((3600, 6 * 3600, 26 * 3600))]
 
     for _ in range(count):
         verb, *args = operation = pick()
@@ -157,29 +155,22 @@ class Marche(unittest.TestCase):
                 columns += w["name"] in ("Compte", "Raison") if "name" in w else 0
         self.assertEqual(columns, 2)
 
-    def test_animals_that_do_not_sell_and_recipes_out_of_reach(self):
-        """Un monde où Nérissane débute et où ses animaux attendent un petit, sont équipés ou l'ont suivie dans l'histoire."""
+    def test_animals_that_do_not_sell(self):
+        """Un monde où les animaux de Nérissane attendent un petit, sont équipés ou l'ont suivie dans l'histoire."""
         real, me = partie.build, partie.ME
 
-        def beginner():
+        def busy():
             p = real()
-            p.game.world.levels[me] = 1
-            p.game.evolution.points.pop(me, None)          # sans ses points, sinon la première recette lui rend son niveau
             free, *held = [a for a in p.game.herd.animals.values() if a.owner == me and a.listed is None]
             held[0].pregnancy, held[1].gear, held[2].bound = {}, {r["slot"]: k for k, r in list(p.game.world.rules.gear.items())[:1]}, True
             return p
-        beasts = [a["id"] for a in marche.animals(beginner().game)]
-        steps = [["market.sell_animal", a, "120"] for a in beasts * 2] + [["market.cancel", "s999999"], ["craft.make", "r_inconnue", "1"]]
-        steps += [["craft.make", r, "1"] for r in partie.shared().game.world.rules.recipes]
-        world = beginner()
-        with mock.patch.object(partie, "shared", lambda: world), mock.patch.object(partie, "build", beginner):
+        beasts = [a["id"] for a in marche.animals(busy().game)]
+        steps = [["market.sell_animal", a, "120"] for a in beasts * 2] + [["market.cancel", "s999999"]]
+        world = busy()
+        with mock.patch.object(partie, "shared", lambda: world), mock.patch.object(partie, "build", busy):
             parite.compare(self, "marche", steps, state, facts=EVENTS)
-            answers = parite.replay("marche", steps)
-        met = {a["raison"] for a in answers}
-        self.assertEqual(answers[0]["etat"]["niveau"], 1)
-        self.assertGreater(answers[-1]["etat"]["niveau"], 1, "chaque première recette rapporte des points, et la page suit le serveur")
-        for reason in ("Attends d’abord la naissance", "Retire d’abord son équipement et son apparence", "Il t’a suivi dans l’histoire : il ne se vend pas", "Cet animal est en vente",
-                       "Cette vente est terminée", "Recette inconnue", "Niveau insuffisant pour cette recette", "Ton métier n’est pas assez avancé"):
+            met = {a["raison"] for a in parite.replay("marche", steps)}
+        for reason in ("Attends d’abord la naissance", "Retire d’abord son équipement et son apparence", "Il t’a suivi dans l’histoire : il ne se vend pas", "Cet animal est en vente", "Cette vente est terminée"):
             self.assertIn(reason, met)
 
     def test_shelf_prices_are_those_of_the_port(self):
@@ -198,11 +189,10 @@ class Marche(unittest.TestCase):
 
     def test_limits_written_in_the_code_of_the_server(self):
         p, r = partie.build(), marche.rules(partie.shared().game)
-        p.give("Nérissane", 10 ** 6, [("clean_water", 500), ("rib_bread", 500), ("ore_fragment", 100)])
-        for verb, thing, most in (("market.shop", "clean_water", r["achat_max"]), ("craft.make", "r_ration", r["fabrique_max"])):
-            p.do("Nérissane", verb, thing, most)
-            with self.assertRaisesRegex(Refused, "Quantité invalide"):
-                p.do("Nérissane", verb, thing, most + 1)
+        p.give("Nérissane", 10 ** 6, [("ore_fragment", 100)])
+        p.do("Nérissane", "market.shop", "clean_water", r["achat_max"])
+        with self.assertRaisesRegex(Refused, "Quantité invalide"):
+            p.do("Nérissane", "market.shop", "clean_water", r["achat_max"] + 1)
         p.do("Nérissane", "market.sell_item", "ore_fragment", 1, r["montant_max"])
         with self.assertRaisesRegex(Refused, "Demande mal formée"):
             p.do("Nérissane", "market.sell_item", "ore_fragment", 1, r["montant_max"] + 1)
@@ -313,16 +303,6 @@ class Marche(unittest.TestCase):
                       "Ce qui dépasse la valeur habituelle passe ta limite d’envoi", "Attends d’abord la naissance", "Retire d’abord son équipement et son apparence", "Il t’a suivi dans l’histoire : il ne se vend pas"):
             self.assertIn(words, server)
             self.assertIn(words, screen)
-
-    def test_next_skill_level(self):
-        """Le palier annoncé est bien le nombre de recettes qui ouvre le niveau suivant."""
-        g = partie.build().game
-        for done in (0, 4, 5, 19, 20, 44, 45, 80, 333):
-            g.workshop.made[(partie.ME, "forge")] = done
-            job = marche.crafts(g)["forge"]
-            for made, level in ((job["palier"] - 1, job["niveau"]), (job["palier"], job["niveau"] + 1)):
-                g.workshop.made[(partie.ME, "forge")] = made
-                self.assertEqual(g.workshop.skill(partie.ME, "forge"), level)
 
 
 if __name__ == "__main__":
