@@ -4,16 +4,25 @@
   "responsable": "Modeler les personnages et créatures",
   "etat": "En développement",
   "visible": true,
+  "preuves": [
+    {
+      "controle": "Personnages"
+    },
+    {
+      "page": "docs/production/HEROS.md",
+      "dit": "sans point d'étoffe dans le corps au repos"
+    }
+  ],
   "limites": [
-    "Aucun modèle n'est terminé."
+    "Aucun modèle n'est terminé, et aucun n'est dans Unreal.",
+    "Le Bretteur est habillé et essayé à l'arrêt, dans Blender seulement.",
+    "Les quatre autres héros ne sont pas commencés."
   ],
-  "branche": "claude/project-thread-whth43",
-  "annonce": [
-    "Direction artistique des cinq héros et 57 réglages de personnalisation écrits."
-  ],
+  "ailleurs": "la suite se prépare dans l'atelier des personnages, pas encore sur GitHub",
   "suite": [
-    "Modeler le Bretteur des Plis : tête et visage, corps, cheveux, tenue en pièces, Lame de Suture.",
-    "Prouver par un essai que ni la cape ni l'équipement ne traversent le corps."
+    "Prouver sur un corps qui marche, court, saute, esquive et attaque que ni la cape ni l'équipement ne le traversent.",
+    "Finir les matières des vêtements du Bretteur et lui mettre la Lame de Suture en main.",
+    "Commencer les quatre autres héros."
   ],
   "dossiers": [
     "design/data/looks.json",

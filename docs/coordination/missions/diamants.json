@@ -2,20 +2,30 @@
   "mission": "Les diamants",
   "priorite": 5,
   "responsable": "Créer les diamants pour objets rares",
-  "etat": "En développement",
+  "etat": "Testé avec limitations",
   "visible": false,
+  "preuves": [
+    {
+      "controle": "Diamonds validation"
+    },
+    {
+      "page": "docs/production/DIAMANTS.md",
+      "dit": "la vitrine est fermée, aucun des quatorze objets n'est modélisé, et aucun paiement n'existe"
+    }
+  ],
   "limites": [
     "Rien n'est dans Unreal ni dans le serveur multijoueur.",
-    "Aucun des quatorze objets n'est modélisé, et rien n'est en vente."
-  ],
-  "branche": "claude/project-thread-st1nqj",
-  "annonce": [
-    "Quinze paroles à tenir devant un donjon et quatorze objets rares, purement esthétiques ; 166 essais, et une année simulée."
+    "Aucun des quatorze objets n'est modélisé, et rien n'est en vente.",
+    "Difficulté et gains mesurés avec des joueurs artificiels, jamais avec de vraies personnes."
   ],
   "suite": [
-    "Faire relire la PR 58, une fois la PR 42 dans main."
+    "Faire compter les compétences sous une parole, avec une nouvelle mesure, une fois la PR 62 dans main.",
+    "Brancher les paroles et la vitrine au serveur du jeu, puis aux écrans.",
+    "Modéliser les quatorze objets."
   ],
   "dossiers": [
+    "design/data/diamonds.json",
+    "docs/production/DIAMANTS.md",
     "tools/diamonds",
     "tests/diamonds"
   ]

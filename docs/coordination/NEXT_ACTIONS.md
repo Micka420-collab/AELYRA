@@ -15,9 +15,8 @@ Dans chaque mission, la première action passe avant la suivante.
 - Tracer sur la carte les boucles des meutes de nuit.
 
 **La Maison Sauge et le logement** (Perfectionner la Maison Sauge et le logement)
-- Faire relire la PR 57.
-- L'essayer dans Unreal sur une carte à part.
-- Dire ce que devient la PR 43, version 05 de la même maison.
+- Corriger le toit, les ombres et l'usure, puis rejouer la maison entière dans Unreal et déposer le journal.
+- La poser sur le quai, dans la même fusion que la carte.
 
 **Les objets, les plantes et les détails de la carte** (Dessiner les objets et détails de la carte)
 - Livrer un premier envoi au fil Unreal, l'érable et la lanterne d'abord.
@@ -49,11 +48,12 @@ Dans chaque mission, la première action passe avant la suivante.
 - Écrire la partie serveur : créer, lister, choisir, supprimer, vérifier le pseudo.
 
 **L'atelier des personnages et le garde de cendre** (Modeler les personnages et créatures)
-- Faire relire la PR 46, puis finir les mains, le bord du casque et le dos de la cuirasse.
+- Corriger ces points, puis l'importer dans Unreal et déposer le journal de l'essai dans le dépôt.
 
 **Les cinq héros de l'Arène** (Modeler les personnages et créatures)
-- Modeler le Bretteur des Plis : tête et visage, corps, cheveux, tenue en pièces, Lame de Suture.
-- Prouver par un essai que ni la cape ni l'équipement ne traversent le corps.
+- Prouver sur un corps qui marche, court, saute, esquive et attaque que ni la cape ni l'équipement ne le traversent.
+- Finir les matières des vêtements du Bretteur et lui mettre la Lame de Suture en main.
+- Commencer les quatre autres héros.
 
 ## Animations, déplacements et combats
 
@@ -75,6 +75,10 @@ Dans chaque mission, la première action passe avant la suivante.
 - Donner du poids aux corps : élan, chutes, appuis, réactions aux coups.
 
 ## Histoire, scènes animées et monde vivant
+
+**L'évolution visible, les tenues et l'expérience : les règles** (Écrire l'histoire et les quêtes d'AELYRA)
+- Faire monter le niveau dans le serveur de zone en C++.
+- Modéliser les plaques et les premières tenues, puis essayer leurs treize gestes image par image.
 
 **Les habitants et la vie du quai** (Donner vie aux PNJ et au monde)
 - Ouvrir la pull request, puis mesurer la foule dans Unreal.
@@ -104,18 +108,20 @@ Dans chaque mission, la première action passe avant la suivante.
 - Passer le Sylvarque au photoréalisme.
 
 **L'artisanat et l'amélioration des armes** (Créer l'artisanat et l'amélioration d'armes)
-- Réunir la PR 53 avec main une fois les PR 37 et 42 dedans, puis la faire relire.
-- Brancher les écrans et la version jouable.
+- Brancher les écrans dans Unreal, avec la mission des écrans.
+- Mesurer la trempe avec l'arbre de compétences, une fois la PR 62 dans main.
 
 **La boutique d'apparences** (Créer la boutique de skins payants)
 - Relier la boutique au serveur du jeu, avec la reprise des achats à chaque démarrage.
 - Dessiner ses écrans et modéliser les premières épées.
 
 **Les diamants** (Créer les diamants pour objets rares)
-- Faire relire la PR 58, une fois la PR 42 dans main.
+- Faire compter les compétences sous une parole, avec une nouvelle mesure, une fois la PR 62 dans main.
+- Brancher les paroles et la vitrine au serveur du jeu, puis aux écrans.
+- Modéliser les quatorze objets.
 
 **L'élevage, les domaines, les guildes, la banque et le marché** (Concevoir combat, élevage et guildes)
-- Brancher les tenues gagnées, les diamants et la boutique quand leurs PR arrivent.
+- Brancher les diamants et la boutique au serveur du jeu : les tenues gagnées le sont.
 
 **Les monstres et les boss** (Modeler les monstres et les boss)
 - Finir le Casque rouge, boss du premier donjon, et le livrer au fil Unreal.
@@ -126,8 +132,9 @@ Dans chaque mission, la première action passe avant la suivante.
 - Donner aux meutes leurs boucles sur la carte d'Oréa, puis jouer une nuit entière.
 
 **Les potions, les plats, les armes et les armures** (Dessiner potions, nourriture et objets)
-- Faire relire la PR 54.
-- Refaire les 41 autres armes avec les nouvelles matières, puis les armures et les bottes.
+- Recuire les textures de la hache, du bâton, de la cloche et de l'arc.
+- Écrire l'import, puis essayer les armes des héros dans Unreal.
+- Refaire les 37 autres armes au même niveau, puis corriger les objets au défaut connu.
 
 **Le premier donjon : Les Maillons d'Oréa** (Bâtir les intérieurs des donjons)
 - Finir l'entrée et la salle du boss, et passer le contrôle des pièces qui se traversent.
