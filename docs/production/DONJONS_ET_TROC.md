@@ -79,23 +79,23 @@ Même équipe, même adresse (75 %), même équipement : épée, bâton, arc. Bo
 
 ### Le donjon entier
 
-Premier essai, 30 parties par case. Un groupe qui tombe reprend au dernier point de passage.
+Premier essai, 30 parties par case, chacun avec ses [points de compétence](COMPETENCES.md) posés. Un groupe qui tombe reprend au dernier point de passage.
 
 | Donjon | Seul, au niveau | Seul, très fort | Duo | Trio débutant | Trio | Trio expert |
 |---|---:|---:|---:|---:|---:|---:|
-| Les Maillons d'Oréa | 3 % | 100 % | 23 % | 30 % | 77 % | 97 % |
-| Galerie des Murmures | 0 % | 93 % | 37 % | 10 % | 57 % | 93 % |
-| La Maison de l'hôte | 0 % | 73 % | 27 % | 10 % | 57 % | 93 % |
-| Sous les Vannes-Basses (quatre versions) | 0 % | 23 à 53 % | 40 à 47 % | 3 à 37 % | 57 à 80 % | 87 à 100 % |
-| Le Greffe des Serments | 0 % | 10 % | 57 % | 7 % | 47 % | 83 % |
-| L'Ancre rouillée | 13 % | 27 % | 50 % | 73 % | 77 % | 100 % |
-| Le Haut-Fourneau muet | 0 % | 10 % | 57 % | 20 % | 73 % | 97 % |
-| Le Couloir des veilles | 0 % | 10 % | 23 % | 7 % | 40 % | 80 % |
-| Le Pont qui crie | 0 % | 17 % | 37 % | 17 % | 47 % | 90 % |
-| Le Phare mort | 7 % | 20 % | 7 % | 3 % | 57 % | 100 % |
-| Le Couloir d'en face | 30 % | 57 % | 43 % | 7 % | 53 % | 77 % |
+| Les Maillons d'Oréa | 10 % | 100 % | 47 % | 37 % | 87 % | 100 % |
+| Galerie des Murmures | 0 % | 83 % | 40 % | 7 % | 50 % | 97 % |
+| La Maison de l'hôte | 0 % | 77 % | 33 % | 30 % | 80 % | 100 % |
+| Sous les Vannes-Basses (quatre versions) | 0 % | 33 à 50 % | 47 à 63 % | 10 à 50 % | 57 à 83 % | 93 à 100 % |
+| Le Greffe des Serments | 0 % | 10 % | 83 % | 20 % | 57 % | 93 % |
+| L'Ancre rouillée | 7 % | 23 % | 37 % | 53 % | 90 % | 97 % |
+| Le Haut-Fourneau muet | 0 % | 7 % | 47 % | 27 % | 70 % | 100 % |
+| Le Couloir des veilles | 0 % | 10 % | 23 % | 20 % | 63 % | 77 % |
+| Le Pont qui crie | 0 % | 27 % | 43 % | 27 % | 53 % | 93 % |
+| Le Phare mort | 0 % | 33 % | 0 % | 3 % | 33 % | 97 % |
+| Le Couloir d'en face | 27 % | 60 % | 63 % | 10 % | 70 % | 90 % |
 
-Raid : 17 % à six, 40 % à huit, 90 % à six experts, 0 % à quatre ou avec des débutants. Avant ce lot, un trio ordinaire gagnait 80 à 100 % du temps, coordonné ou non.
+Raid : 57 % à six, 50 % à huit, 87 % à six experts, 20 % à six débutants, 0 % à quatre. Avant les boss d'équipe, un trio ordinaire gagnait 80 à 100 % du temps, coordonné ou non. Avec trois essais, et sans aucun point posé : voir [l'équilibre de la Trame](COMPETENCES.md#léquilibre).
 
 ## La première victoire
 
