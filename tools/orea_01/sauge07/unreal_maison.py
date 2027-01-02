@@ -45,6 +45,7 @@ VUES = {
 VOISINS = (                                                       # nom, ressource, place en mètres, lacet, échelle
     ("Erable", "/Game/Orea/Promenade/ErableVeilleur/ErableVeilleur", (6.2, -5.5, -.5), 200, 1.),
 )
+PRISE = (2880, 1620)
 lib = u.EditorAssetLibrary
 bilan = {"termine": False, "etapes": [], "erreurs": [], "avertissements": []}
 
@@ -653,7 +654,7 @@ def camera(nom):
 
 
 def vues(noms=None, suffixe=""):
-    """Captures de l'éditeur, en 1920 × 1080, depuis les caméras de la carte.
+    """Captures de l'éditeur depuis les caméras de la carte, plus grandes que l'écran : réduites ensuite, elles perdent leur grain et leurs escaliers.
 
     Après un saut de caméra, Nanite n'a pas encore lu ce qu'elle voit : plantes en miettes, planches absentes. La fenêtre va donc d'abord sur place,
     une première image est prise et jetée, et seule la suivante compte."""
@@ -665,7 +666,7 @@ def vues(noms=None, suffixe=""):
         u.get_editor_subsystem(u.UnrealEditorSubsystem).set_level_viewport_camera_info(c.get_actor_location(), c.get_actor_rotation())
 
     def prend(n, f):
-        u.AutomationLibrary.take_high_res_screenshot(1920, 1080, str(d / f), camera(n))
+        u.AutomationLibrary.take_high_res_screenshot(*PRISE, str(d / f), camera(n))
 
     pas = [("attendre", 4.)]
     for n in noms or VUES:
