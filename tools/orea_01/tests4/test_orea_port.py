@@ -37,7 +37,7 @@ def avis():return [t for genre,t in u.journal if genre!='info']
 class Essai(unittest.TestCase):
     def setUp(self):
         u.journal.clear()
-        self.s=N(ciel=N(wet=.8,grade='Moyen',clock=N(mist=lambda:.3,phase='Jour')))
+        self.s=N(ciel=N(wet=.8,mouille=.6,grade='Moyen',clock=N(mist=lambda:.3,phase='Jour')))
 
     def port(self,sons=(),effets=(),**modules):
         ms,self.sons=partie('Sons',*sons) if isinstance(sons,tuple) else (sons,[])
@@ -55,8 +55,7 @@ class Essai(unittest.TestCase):
         p.avancer(.02)
         self.assertEqual(self.sons,[('creer',self.s),('avancer',.02,p.air,'Moyen')])
         self.assertEqual(self.effets,self.sons)
-        self.assertEqual((p.air.pluie,p.air.brume,p.air.t),(.8,.3,.02))
-        self.assertGreater(p.air.mouille,0.)
+        self.assertEqual((p.air.pluie,p.air.brume,p.air.mouille,p.air.t),(.8,.3,.6,.02))
         self.assertEqual(p.bilan(),dict(sons=dict(vu='bilan'),effets=dict(vu='bilan')))
         self.assertEqual(avis(),[])
 

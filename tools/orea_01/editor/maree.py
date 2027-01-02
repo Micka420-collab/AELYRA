@@ -142,7 +142,9 @@ def surface(k):
     norm=sample('Normal',T.SAMPLERTYPE_NORMAL,498)
     teinte=node(u.MaterialExpressionVectorParameter,-1370,-1240,parameter_name='Pigment',default_value=u.LinearColor(1.05,1.04,1.08,1.))
     if k=='Roche':
-        eau=node(u.MaterialExpressionScalarParameter,-1810,195,parameter_name='Averse',default_value=.19)
+        # « Averse » est la pluie qui tombe, « Mouille » l'eau restée au sol deux minutes de plus.
+        eau=node(u.MaterialExpressionScalarParameter,-1810,195,parameter_name='Mouille',default_value=.19)
+        pluie=node(u.MaterialExpressionScalarParameter,-1810,305,parameter_name='Averse',default_value=.19)
         timer=node(u.MaterialExpressionTime,-1480,1004)
         film=hlsl('Cuves au fil des dalles',dict(W=xy,Carte=orm,Pluie=eau),'''
            float2 v=W.xy*.014;
@@ -155,13 +157,13 @@ def surface(k):
            return saturate(lerp(l.xxx,A,.29)*Ton.rgb*(1.-Eau*.43));
         ''',-931,mp.MP_BASE_COLOR,'FLOAT3')
         output('Mouillage',dict(O=orm,Eau=film),'return lerp(.28+.62*O.g,.061+.042*O.g, smoothstep(.03,.91,Eau));',-410,mp.MP_ROUGHNESS)
-        output('Gouttes dans les creux',dict(W=xy,Nrm=norm,Eau=film,TimeS=timer),'''
+        output('Gouttes dans les creux',dict(W=xy,Nrm=norm,Eau=film,Averse=pluie,TimeS=timer),'''
            float2 uv=W.xy*.030;
            float rnd=frac(sin(dot(floor(uv),float2(17.91,81.79)))*21757.18);
            float2 f=frac(uv)-.5+.23*sin(float2(rnd*48.,rnd*71.));
            float d=length(f),t=frac(TimeS*1.63+rnd*7.61);
            float ring=d-t*.337;
-           float ripple=sin(ring*128.)*(1.-smoothstep(.0,.058,abs(ring)))*(1.-t);
+           float ripple=sin(ring*128.)*(1.-smoothstep(.0,.058,abs(ring)))*(1.-t)*saturate((Averse-.19)*1.25);
            return normalize(float3((Nrm.xy+float2(.055,-.05))*(.63-.56*Eau)+.14*Eau*ripple*f/(d+.01),max(Nrm.z,.62)));
         ''',435,mp.MP_NORMAL,'FLOAT3')
     else:

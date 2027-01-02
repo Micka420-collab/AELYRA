@@ -1,8 +1,8 @@
-"""Oréa • brume basse, embruns, braises, poussière, gouttes des toits et traces de pas.
+"""Oréa • brume basse, embruns, braises, poussière, pluie, éclaboussures, gouttes des toits et traces de pas.
 
 Les acteurs sont déjà posés dans la carte par editor/astra_ambiance.py, cachés et à force nulle : sans ce
 module, le quai reste tel quel. Le mouvement se calcule sur la carte graphique, donc ce code ne fait que
-montrer, cacher et régler. Aucune pluie ici : elle appartient à orea_ciel.py.
+montrer, cacher et régler. Le temps qu'il fait appartient à orea_ciel.py : ce module en dessine la pluie.
 """
 import math
 
@@ -14,11 +14,11 @@ CADENCE=1./12.       # s entre deux réglages du décor ; les traces de pas suiv
 
 # Part des cartes dessinées par profil, puis traces de pas simultanées. « ultra » s'appelle Épique dans le jeu.
 REGLAGES={
-    'Faible':     dict(Brume=.35,Embruns=0., Braises=.50,Poussiere=0., Gouttes=.35,Pas=2),
-    'Moyen':      dict(Brume=.55,Embruns=.45,Braises=.75,Poussiere=.45,Gouttes=.60,Pas=3),
-    'Élevé':      dict(Brume=.80,Embruns=.75,Braises=1., Poussiere=.75,Gouttes=.85,Pas=5),
-    'Épique':     dict(Brume=1., Embruns=1., Braises=1., Poussiere=1., Gouttes=1., Pas=6),
-    'Cinématique':dict(Brume=1., Embruns=1., Braises=1., Poussiere=1., Gouttes=1., Pas=6),
+    'Faible':     dict(Brume=.35,Embruns=0., Braises=.50,Poussiere=0., Gouttes=.35,Pluie=.35,Eclats=0., Pas=2),
+    'Moyen':      dict(Brume=.55,Embruns=.45,Braises=.75,Poussiere=.45,Gouttes=.60,Pluie=.55,Eclats=.45,Pas=3),
+    'Élevé':      dict(Brume=.80,Embruns=.75,Braises=1., Poussiere=.75,Gouttes=.85,Pluie=.80,Eclats=.75,Pas=5),
+    'Épique':     dict(Brume=1., Embruns=1., Braises=1., Poussiere=1., Gouttes=1., Pluie=1., Eclats=1., Pas=6),
+    'Cinématique':dict(Brume=1., Embruns=1., Braises=1., Poussiere=1., Gouttes=1., Pluie=1., Eclats=1., Pas=6),
 }
 # Couleur propre de ce que le pied soulève, avant la lumière du moment.
 TERRE,PIERRE,BOIS=(.62,.46,.31),(.60,.60,.62),(.60,.50,.39)
@@ -69,7 +69,8 @@ def axe(tangage,cap):
 def force_brume(brume,heure,mouille,pluie,vent):
     """Le banc du large, l'aube, puis la vapeur d'un sol qui sèche. Le vent la disperse."""
     aube=doux(4.2,5.6,heure)*(1.-doux(7.2,9.,heure))
-    vapeur=.40*mouille*(1.-borne(pluie/.4))
+    # Un souffle au ras des pavés : plus fort, il blanchirait le sol mouillé, qui doit rester sombre.
+    vapeur=.16*mouille*(1.-borne(pluie/.4))
     return borne(max(brume,.50*aube,vapeur)*(1.15-.45*vent)*(1.-.45*pluie))
 
 
@@ -147,7 +148,7 @@ class Effets:
         self.places=RESERVE
         self.teinte=voile({})
         self.ages={}
-        noms=['Brume','Embruns','Poussiere','Gouttes',*('Braises_'+k for k in FOYERS),
+        noms=['Brume','Embruns','Poussiere','Gouttes','Pluie','Eclats',*('Braises_'+k for k in FOYERS),
               *('Pas_'+str(i) for i in range(RESERVE))]
         for nom in noms:
             acteur=s.objects.get(PREFIXE+nom)
@@ -158,6 +159,8 @@ class Effets:
             except Exception as exc:
                 self.absents.append(nom)
                 u.log_warning('Astra • effet '+nom+' laissé de côté • '+str(exc)[:80])
+        # Une seule pluie à la fois : les filets posés dans la carte ne servent plus que si celle-ci manque.
+        s.ciel.filets='Pluie' not in self.voiles
         soleil=s.objects.get('Ciel_Soleil')
         if soleil is not None and 'Poussiere' in self.voiles:
             r=soleil.get_actor_rotation()
@@ -215,6 +218,11 @@ class Effets:
         reste=0. if dedans else borne(air.gouttiere)
         self._regler('Gouttes',dt,1. if reste>.03 else 0.,r['Gouttes']*doux(0.,.8,reste),None,
                      tuple(1.9*c for c in teinte))
+        # L'atelier et la collection ont leur propre scène, où il ne pleut pas.
+        dehors=not dedans and not any(getattr(getattr(s,k,None),'enabled',False) for k in ('atelier','collection'))
+        averse=doux(.05,.9,air.pluie) if dehors else 0.
+        self._regler('Pluie',dt,1. if averse>0. else 0.,r['Pluie']*averse,air.vent,tuple(3.1*c for c in teinte))
+        self._regler('Eclats',dt,1. if averse>0. else 0.,r['Eclats']*averse,None,tuple(3.5*c for c in teinte))
         for k in FOYERS:
             v=self.voiles.get('Braises_'+k)
             if v:
@@ -256,6 +264,7 @@ class Effets:
         """Rend chaque acteur comme la carte l'avait posé. Un monde détruit a déjà emporté les siens."""
         if self.ferme:return
         self.ferme=True
+        self.s.ciel.filets=True
         if not monde_fini:
             for nom,v in self.voiles.items():
                 try:v.rendre()

@@ -239,11 +239,11 @@ def emplacements(voies=('Kwang', 'Yin', 'Voyageur')):
     derouler('emplacements', epreuve, 150.)
 
 
-# Place, heure, pluie et nom : ce que chaque effet demande pour se montrer.
+# Nom, place, cap, heure, pluie et eau restée au sol : ce que chaque effet demande pour se montrer.
 SCENES = (
-    ('aube-ponton', (-14970., 750., 7919.), 90., 5.6, 0.), ('jour-rue', (-14660., -35., 7919.), 180., 12., 0.),
-    ('pluie-rue', (-14660., -35., 7919.), 180., 12., 1.), ('nuit-foyer', (-15370., -700., 7919.), -90., 0., 0.),
-    ('apres-pluie', (-14660., -35., 7919.), 180., 13., 0.),
+    ('aube-ponton', (-14970., 750., 7919.), 90., 5.6, 0., 0.), ('jour-rue', (-14660., -35., 7919.), 180., 12., 0., 0.),
+    ('pluie-rue', (-14660., -35., 7919.), 180., 12., 1., 1.), ('nuit-foyer', (-15370., -700., 7919.), -90., 0., 0., .9),
+    ('apres-pluie', (-14660., -35., 7919.), 180., 13., 0., .9),
 )
 
 
@@ -254,12 +254,12 @@ def port():
         rapport.update(scenes={}, fautes=[])
         yield from entrer(s.galerie, 'Kwang')
         s.hidden = True
-        for nom, lieu, cap, heure, pluie in SCENES:
+        for nom, lieu, cap, heure, pluie, eau in SCENES:
             placer(u, s, lieu, cap)
             c = s.ciel
             c.clock.transition = None
             c.clock.hour, c.clock.weather, c.clock.hold, c.clock.fast = heure, 0., 900., False
-            c.target, c.front = pluie, 0.
+            c.target, c.front, c.mouille = pluie, 0., eau
             # L'horloge arrêtée ne refait pas la lumière d'elle-même.
             c._light(True)
             yield from attendre(7.)

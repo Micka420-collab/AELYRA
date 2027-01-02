@@ -12,6 +12,7 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).parent))
 import moteur_quai as u
 import orea_sons as o
+from orea_ciel import mouiller
 from banc_quai import poser_sons
 
 # Hauteur de cheville au-dessus de sa pose, en cm, selon la part du cycle. Le contact est à 0, le talon touche.
@@ -525,7 +526,7 @@ class Banque(Scene):
         """Fait vivre le port. Comme le moteur, la doublure rend un son isolé au bout de quelques secondes."""
         for _ in range(round(duree/dt)):
             n=len(u.SONS)
-            self.air.avancer(dt,pluie,brume)
+            self.air.avancer(dt,pluie,brume,mouiller(self.air.mouille,pluie,dt))
             self.sons.avancer(dt,self.air,grade)
             self.t+=dt
             self.fins+=[(self.t+6.,s) for s in u.SONS[n:] if s.nom.removeprefix('S_Astra_') not in o.BOUCLES]
@@ -752,20 +753,19 @@ class Meteo(unittest.TestCase):
     def test_air(self):
         a=o.Air()
         for i in range(60*60):
-            a.avancer(1/60,1.,0.)
+            a.avancer(1/60,1.,0.,.9)
             self.assertTrue(0.<=a.vent<=1.)
-        self.assertEqual((a.mouille,a.gouttiere),(1.,1.))
+        self.assertEqual((a.mouille,a.gouttiere),(.9,1.),'le sol mouillé est celui du ciel')
         fort=a.vent
-        for i in range(60*45):a.avancer(1/60,0.,0.)
-        self.assertEqual(a.gouttiere,0.)
-        self.assertTrue(.55<a.mouille<.7,'le sol sèche en deux minutes')
+        for i in range(60*45):a.avancer(1/60,0.,0.,.5)
+        self.assertEqual((a.mouille,a.gouttiere),(.5,0.))
         sec,averse=o.Air(),o.Air()
-        sec.avancer(3.,0.,0.)
-        averse.avancer(3.,1.,0.)
+        sec.avancer(3.,0.,0.,0.)
+        averse.avancer(3.,1.,0.,1.)
         self.assertGreater(averse.vent,sec.vent+.2,'l’averse amène du vent')
         vents=[]
         for i in range(6000):
-            a.avancer(.1,0.,0.)
+            a.avancer(.1,0.,0.,0.)
             vents.append(a.vent)
         self.assertGreater(max(vents)-min(vents),.25,'le vent varie')
         self.assertLess(max(vents),fort+.3)
