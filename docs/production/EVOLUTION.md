@@ -63,11 +63,11 @@ La force et l'ancienneté restent séparées : une personne arrivée au jour 200
 
 | Qui | Sem. 4 | Sem. 13 | Sem. 26 | Sem. 39 | Sem. 52 | Exploits | Fil | Nœuds | Villes | Tenues | Titres | Quêtes | Niveau 24 |
 |---|---:|---:|---:|---:|---:|---:|---|---:|---:|---:|---:|---:|---:|
-| Flâneuse | 6 (1) | 11 (3) | 14 (4) | 18 (6) | 20 (7) | 4 | ambre | 13 | 8 | 15 | 22 | 125 | |
+| Flâneuse | 6 (1) | 11 (3) | 14 (4) | 18 (6) | 20 (7) | 3 | cuivre | 13 | 8 | 15 | 23 | 125 | |
 | Régulière | 8 (2) | 13 (3) | 17 (5) | 20 (6) | 22 (8) | 4 | ambre | 13 | 8 | 20 | 24 | 125 | |
 | Passionnée | 9 (2) | 15 (4) | 20 (7) | 24 (9) | 24 (9) | 5 | ambre | 13 | 8 | 22 | 26 | 125 | jour 253 |
-| Passionnée et très forte | 9 (2) | 15 (4) | 20 (7) | 24 (9) | 24 (9) | 12 | étoile | 13 | 8 | 24 | 35 | 125 | jour 260 |
-| Régulière, arrivée au jour 200 | | | | 19 (6) | 22 (8) | 4 | ambre | 6 | 8 | 10 | 19 | 125 | |
+| Passionnée et très forte | 9 (2) | 15 (4) | 20 (7) | 24 (9) | 24 (9) | 12 | étoile | 13 | 8 | 23 | 35 | 125 | jour 260 |
+| Régulière, arrivée au jour 200 | | | | 19 (6) | 22 (8) | 4 | ambre | 6 | 8 | 10 | 20 | 125 | |
 | Histoire seulement | 5 (1) | 10 (2) | 14 (4) | 18 (6) | 20 (7) | 0 | lin | 9 | 5 | 6 | 8 | 44 | |
 | Robot de chasse | 6 (1) | 10 (3) | 14 (4) | 17 (5) | 20 (6) | 0 | lin | 0 | 0 | 0 | 0 | 0 | |
 
