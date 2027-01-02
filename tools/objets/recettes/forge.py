@@ -46,25 +46,88 @@ def lum(nom, c, force=3.0):
 
 
 # ---- aciers -----------------------------------------------------------------------------------------------------
-def acier(g, graine=0, fil=1.1, plat=((0.032, 0.033, 0.038), (0.096, 0.096, 0.102)), vif=(0.50, 0.50, 0.505), rouille=0.22, trempe=0.0, martele=0.0, sens="z", use=0.9):
-    """Acier forgé : le plat reste noir de forge, le biseau est poli. `trempe` colore le bord, du paille au bleu."""
+def rayures(g, p, graine=0, taille=0.07, part=0.5):
+    """Rayures en trois sens, par plaques : la trace des combats et de la pierre à aiguiser. De 0 à 1."""
+    r = 0.0
+    for k, a in enumerate((0.35, -0.62, 1.18)):
+        c, s = math.cos(a + 0.21 * graine), math.sin(a + 0.21 * graine)
+        x, z = p.x * c + p.z * s, p.z * c - p.x * s
+        q = g.xyz(x, p.y * 0.4, z * 0.022) + g.bruit3(p, 2.4, 1, graine + k) * 0.05
+        n = g.bruit(q, taille * (1 + 0.7 * k), 1, 0.5, 0, graine + 31 + k).lisse(0.70, 0.78)
+        r = n * g.bruit(p, 1.7, 2, 0.5, 0, graine + 41 + k).lisse(0.60 - 0.22 * part, 0.74 - 0.22 * part) * (1.0 - 0.22 * k) + r
+    return r.borne(0, 1)
+
+
+def taches(g, p, ech, graine=0, part=0.5, bord=0.035):
+    """Taches séchées : un fond à peine teinté et un liseré plus sombre, là où l'eau s'est arrêtée."""
+    n = g.bruit(p, ech, 4, 0.52, 0.5, graine)
+    s = 0.60 - 0.12 * part
+    return n.lisse(s, s + bord), n.lisse(s - 0.004, s + bord * 0.5) * n.lisse(s + bord * 2.4, s + bord * 0.7)
+
+
+def acier(g, graine=0, fil=1.1, plat=((0.024, 0.025, 0.030), (0.080, 0.080, 0.086)), vif=(0.38, 0.378, 0.376), rouille=0.22, trempe=0.0, martele=0.0, sens="z", use=0.9, feuillete=0.0, raye=1.0, tache=0.6):
+    """Acier forgé. Le plat garde la calamine noire du feu, qui s'écaille ; le biseau est meulé, aiguisé, taché et piqué.
+
+    `trempe` colore le bord, du paille au bleu. `feuillete` : acier corroyé, dont les couches dessinent des lignes de niveau."""
     p = g.pos()
-    b = M.metal(g, plat[0], plat[1], tuple(x * 0.72 for x in vif), ((0.10, 0.032, 0.012), (0.27, 0.095, 0.030)), graine, martele, use, rouille, 0.44, 0.5)
+    if F.icone():                                    # de loin, trop de taches font de l'écorce : l'icône garde les grandes
+        tache, raye, use = tache * 0.35, raye * 0.5, use * 0.6
+    b = M.metal(g, plat[0], plat[1], tuple(x * 0.62 for x in vif), ((0.070, 0.022, 0.010), (0.215, 0.075, 0.024)), graine, martele, use, rouille, 0.50, 0.5)
     d = g.att("d")
-    n = (g.bruit(p, 0.9, 3, 0.55, 0.2, graine + 20) - 0.5) * fil * 0.35
-    m = (d + n).lisse(fil * 1.05, fil * 0.86) * (d + n * 0.2).lisse(0.0, 0.03)
-    q = p * ((1.0, 1.0, 0.05) if sens == "z" else (0.05, 1.0, 1.0))
-    ra = g.bruit(q, 0.045, 3, 0.65, 0, graine + 21)
-    v = g.mel(tuple(x * 0.62 for x in vif), vif, (ra * 0.7 + g.bruit(p, 1.8, 3, 0.55, 0, graine + 22) * 0.6 - 0.15).borne(0.1, 0.9))
+    n = (g.bruit(p, 0.9, 3, 0.55, 0.2, graine + 20) - 0.5) * fil * 0.30
+    m = (d + n).lisse(fil * 1.03, fil * 0.90)                                    # 1 sur le biseau
+    long_, court = ((1.0, 1.0, 0.035), (0.05, 1.0, 1.0)) if sens == "z" else ((0.035, 1.0, 1.0), (1.0, 1.0, 0.05))
+    # le plat : la calamine part par écailles et laisse voir un acier terne
+    ec = g.bruit(p, 0.75, 6, 0.66, 0.5, graine + 19)
+    nu = ec.lisse(0.545, 0.585) * (0.45 + 0.45 * use)
+    c = g.mel(b["couleur"], tuple(x * 0.32 for x in vif), nu * (1 - b["metal"].lisse(0.9, 0.4)) * 0.62)
+    r = b["rug"] - nu * 0.08
+    h = b["relief"] - nu * 0.010
+    # le biseau : la meule laisse des traits dans la longueur, la pierre d'autres en travers, près du fil
+    gros = g.bruit(p * long_, 0.16, 2, 0.6, 0, graine + 21)
+    fins = g.bruit(p * long_, 0.055, 2, 0.6, 0, graine + 28)
+    v = g.mel(tuple(x * 0.50 for x in vif), vif, (gros * 0.75 + fins * 0.55 - 0.17).borne(0.14, 0.86))
+    rv = 0.13 + gros * 0.17 + fins * 0.11
+    onde = (g.bruit(p * (long_[0] * 1.0, 1.0, 0.45 if sens == "z" else 1.0), 1.7, 2, 0.45, 0, graine + 22) - 0.5) * 0.120   # la main de l'aiguiseur n'est jamais plane
+    hv = onde + gros * 0.010 + fins * 0.004
+    f0, f1 = taches(g, p, 3.1, graine + 24, tache)
+    g0, g1 = taches(g, p + (11.0, 3.0, 7.0), 1.5, graine + 26, tache * 0.7)
+    v = g.mel(v, v * (0.66, 0.60, 0.54), f0 * 0.45)
+    v = g.mel(v, v * (0.60, 0.67, 0.78), g0 * 0.45)
+    v = g.mel(v, (0.060, 0.045, 0.040), (f1 * 0.34 + g1 * 0.24).borne(0, 0.6))
+    rv = rv + f0 * 0.10 + g0 * 0.05 + f1 * 0.10
+    # piqûres de sel, groupées, auréolées de roux
+    ou = g.bruit(p, 1.5, 3, 0.6, 0.2, graine + 25).lisse(0.50, 0.66)
+    ce = g.cellules(p + g.bruit3(p, 0.4, 2, graine + 5) * 0.20, 0.30)
+    pi, hal = ce.lisse(0.20, 0.11) * ou, ce.lisse(0.52, 0.20) * ou
+    v = g.mel(v, v * (0.80, 0.50, 0.30), hal * 0.65)
+    v = g.mel(v, (0.032, 0.016, 0.011), pi * 0.92)
+    rv, hv = rv + hal * 0.14 + pi * 0.25, hv - pi * 0.030
+    # le fil, repris à la pierre fine
+    mi = (d + n * 0.15).lisse(fil * 0.26, fil * 0.17)
+    tr = g.bruit(p * court + g.xyz(p.z * 0.25, 0.0, 0.0) if sens == "z" else p * court, 0.07, 2, 0.6, 0, graine + 29)
+    v = g.mel(v, g.mel(tuple(x * 0.86 for x in vif), tuple(min(1, x * 1.38) for x in vif), tr), mi * 0.80)
+    rv, hv = g.mel(rv, 0.17 + tr * 0.14, mi * 0.85), hv - mi * 0.008 + tr * mi * 0.006
     if trempe:
         e = (d + (g.bruit(p, 1.3, 4, 0.6, 0.2, graine + 23) - 0.5) * 0.9) / (fil * 1.9)
         t = g.rampe(e.borne(0, 1), [(0.0, (0.62, 0.60, 0.56)), (0.20, (0.66, 0.47, 0.22)), (0.38, (0.46, 0.20, 0.115)), (0.54, (0.24, 0.105, 0.24)), (0.70, (0.075, 0.150, 0.36)), (0.88, (0.14, 0.24, 0.30)), (1.0, (0.13, 0.13, 0.135))])
-        v = g.mel(v, t, trempe)
+        v = g.mel(v, t, trempe * (1 - pi * 0.9))
         m = m.max((d + n).lisse(fil * 2.0, fil * 1.6) * trempe)
-    c = g.mel(b["couleur"], v, m)
-    r = g.mel(b["rug"], 0.20 + 0.0, m) + ra * 0.10 * m
-    h = b["relief"] * (1.0 - m * 0.85) + ra * 0.0025 * m
-    return dict(couleur=c, rug=r, metal=b["metal"], relief=h)
+    if feuillete:                                    # lignes de niveau : chaque couche coupée par la forge montre sa tranche
+        h_ = g.bruit(p * ((1.0, 1.0, 0.62) if sens == "z" else (0.62, 1.0, 1.0)), 5.2, 2, 0.45, 0.25, graine + 30) * 9.0 + g.bruit(p, 1.3, 2, 0.5, 0, graine + 27) * 0.9 + d * 0.55
+        k = (h_ * 1.9).frac()
+        cou = k.lisse(0.0, 0.14) * k.lisse(0.64, 0.50)
+        co = g.mel(tuple(x * 0.16 for x in vif), tuple(x * 0.60 for x in vif), cou)
+        c = g.mel(c, co, feuillete * 0.85 * (1 - b["metal"].lisse(0.9, 0.4)))
+        v = g.mel(v, v * (0.42, 0.42, 0.45), (1 - cou) * 0.70 * feuillete)
+        r, h = g.mel(r, 0.34 + (1 - cou) * 0.24, feuillete * 0.85), h - (1 - cou) * 0.022 * feuillete
+        rv, hv = rv + (1 - cou) * 0.16 * feuillete, hv - (1 - cou) * 0.010 * feuillete
+    c, r, h = g.mel(c, v, m), g.mel(r, rv, m), g.mel(h, hv, m)
+    if raye:                                         # une rayure fraîche montre le métal nu et accroche la lumière de travers
+        y = rayures(g, p, graine) * raye * (1 - b["metal"].lisse(0.75, 0.35))
+        c = g.mel(c, tuple(min(1, x * 1.25) for x in vif), y * (0.42 + 0.20 * m))
+        r, h = r - y * 0.06, h - y * 0.008
+    return dict(couleur=c, rug=r, metal=g.mel(b["metal"], 1.0 - pi * 0.7, m), relief=h)
 
 
 def ACIER(nom="acier", **k):
@@ -252,6 +315,15 @@ def reperes(o, **k):
         o.reperes[n] = v if isinstance(v, dict) else [round(float(x), 2) for x in v] if hasattr(v, "__len__") else v
 
 
+def frappe(graine=0, taille=0.9, force=0.045, grain=0.012):
+    """Coups de marteau sur une pièce tournée : même patron que `P.battu`, mais posé sur la surface ronde."""
+    def f(t, s, r, z):
+        p = np.stack([r * np.cos(t), r * np.sin(t), z], -1)
+        d1, _, _ = cellules(p, taille, graine)
+        return -force * (1 - np.clip(d1 / 0.62, 0, 1) ** 2) + grain * fbm(p, 0.35, 4, graine + 1) - force * 0.7 * lisse(cretes(p, 1.9, 3, graine + 2), 0.74, 0.95)
+    return f
+
+
 def finit(o, kx=1.35, ky=1.20, fixes=(), garde=9.0):
     """Dernière passe d'une épée. Élargit la lame au-dessus de la garde, pour qu'elle se lise de loin ; les pièces rondes
     (`fixes`) suivent sans se déformer. Sur l'icône, la poignée se raccourcit elle aussi."""
@@ -283,6 +355,49 @@ def queue(o, z0, z1, r, k, matiere, nom, relief=None, profil=None):
     pts = profil or [(0, 0), (0.55, 0.0), (0.95, 0.22), (1.0, 0.52), (0.82, 0.84), (0.60, 1.0, "v"), (0, 1.0)]
     m = F.tour([(p[0] * r, z0 + p[1] * H) + tuple(p[2:]) for p in pts], section=ovale(k), relief=relief)
     return o.ajoute(nom, m, matiere, vif=50)
+
+
+# ---- le cordon des héros ------------------------------------------------------------------------------------------
+NACRE_FIL = ("cordon_nacre", M.soie, dict(graine=6))
+CUIR_ENCRE = cuir("cuir_encre", (0.058, 0.060, 0.062), (0.016, 0.018, 0.021), 7)
+
+
+def cordon_noue(o, z0, z1, r, k=0.80, noeuds=12, matiere=NACRE_FIL, fond=CUIR_ENCRE, nom="prise", graine=0, galbe=0.06, fil=0.155, vide="haut"):
+    """Prise des cinq héros : deux paires de cordons de nacre se croisent sur un cuir sombre. À chaque croisement un nœud ;
+    il y en a douze, et la place du treizième reste vide. `vide` : bout où le cuir reste nu."""
+    H = z1 - z0
+    ray = lambda z: r * (1 + galbe * np.sin(np.pi * np.clip((z - z0) / H, 0, 1)) - galbe * 0.4)
+    pr = [(0, z0), (r * 0.97, z0, "v")] + [(float(ray(z0 + H * t)), z0 + H * t) for t in (0.2, 0.5, 0.8)] + [(r * 0.97, z1, "v"), (0, z1)]
+    se = ovale(k)
+    o.ajoute(nom, F.tour(pr, section=se, relief=lambda t, s, rr, z: 0.02 * fbm(np.stack([rr * np.cos(t), rr * np.sin(t), z], -1), 0.8, 4, graine)), fond, vif=50)
+    pas = H / (noeuds + 1)
+    a0, a1 = (z0, z1 - pas) if vide == "haut" else (z0 + pas, z1)
+    if not F.fin():
+        return ray
+    # deux hélices de sens contraire : elles se croisent une fois par pas sur chaque plat (±y)
+    t = np.linspace(0, TAU * noeuds, 110 * noeuds)
+    z = a0 + (a1 - a0) * t / t[-1]
+    brins = []
+    for s in (1, -1):
+        th = s * (t - math.pi / 2 - math.pi) - math.pi / 2 * (1 - s)          # au milieu de chaque pas, les deux passent devant
+        dessus = 0.5 + 0.5 * s * np.sin(t * 0.5 + math.pi / 4)                # une fois dessus, une fois dessous
+        for e in (-1, 1):
+            zz = z + e * fil * 1.06
+            rr = (ray(zz) + fil * (0.72 + 0.75 * dessus)) * se(th)
+            brins.append(F.corde(np.stack([rr * np.cos(th), rr * np.sin(th), zz], 1), fil, 3, poils=0.015, graine=graine + e))
+    o.ajoute(nom + "_cordon", F.reunit(brins), matiere, vif=70)
+    nd = []
+    for f in (-1, 1):
+        for j in range(noeuds):
+            zc = a0 + pas * (j + (0.5 if f < 0 else 0.0)) + (0.0 if f < 0 else 0.0)
+            if not a0 + 0.1 < zc < a1 - 0.1:
+                continue
+            u = np.linspace(0, TAU, 60, endpoint=False)
+            y = (float(ray(zc)) * k + fil * 1.25)
+            q = np.stack([0.42 * np.cos(u) + 0.10 * np.sin(2 * u), f * (y + fil * 0.55 * np.abs(np.sin(u))), zc + 0.36 * np.sin(u)], 1)
+            nd.append(F.corde(q, fil * 1.05, 3, ferme=True))
+    o.ajoute(nom + "_noeuds", F.reunit(nd), matiere, vif=70)
+    return ray
 
 
 # ---- manches longs ----------------------------------------------------------------------------------------------

@@ -15,7 +15,7 @@ from ..atelier.bruits import cellules, cretes, fbm, lisse
 from ..atelier.motifs import lit
 from .communs import TAU
 from .epees import PENCHE, _loin
-from .forge import ACIER, AMBRE, BLEU, BRAISE, CORDE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, CUIR_ROUX, IV, acier, braise, collier, ligature, lum, pierre, raccourci, reperes, rivets
+from .forge import ACIER, AMBRE, BLEU, BRAISE, CORDE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, CUIR_ROUX, FER, IV, acier, braise, collier, cordon_noue, frappe, fusee, ligature, lum, ovale, pierre, queue, raccourci, reperes, rivets
 from .forge import manche as manche_
 
 VUE = dict(az=-66, el=10, pose=[("y", 38), PENCHE], trapu=0.24, force=1.0)
@@ -49,20 +49,93 @@ def fin_hache(o, x=24.0, **k):
     reperes(o, lame_talon=(x, 0, 56), lame_pointe=(x, 0, 98), main_gauche=(0, 0, -40), **k)
 
 
+OCRE = ("corde_ocre", M.corde, dict(clair=(0.560, 0.265, 0.075), sombre=(0.170, 0.066, 0.018), graine=7))
+
+
+def oeil(r, k, plat, c=1.0):
+    """Renflement du fer autour du manche : un demi-rond de rayon `r` qui se fond dans la joue."""
+    def f(x, h):
+        a = k * np.sqrt(np.clip(r * r - x * x, 0, None))
+        return np.maximum(a, h) + 0.25 * c * np.exp(-((a - h) / (0.55 * c)) ** 2)
+    return f
+
+
 @recette("tide_axe", 158.0, **VUE)
 def tide_axe(o):
-    """Hache des marées : commune. Le haut du fer se lève comme une vague ; trois lignes d'eau sont martelées dedans."""
-    def vagues(x, z, d, k):
-        r = 0.0
-        for j in range(3):
-            y = z - (70.0 + 4.6 * j) - 1.1 * np.sin(x * 0.55 + j * 0.9) - 0.12 * (x - 12)
-            r = r - 0.22 * np.exp(-(y / 0.26) ** 2) * lisse(x, 6.5 + j, 8.5 + j) * lisse(d, 2.2, 3.0)
-        return r
-    fer(o, [(-4.6, 70, 1), (-5.0, 77), (-4.4, 84.5, 1), (2.0, 85.5), (8.0, 87.0), (13.5, 92.0), (17.0, 98.5), (22.5, 101.5, 1), (25.2, 92), (25.8, 79), (24.0, 66), (19.5, 55, 1), (15.5, 60), (11.0, 66.5), (6.0, 69.0), (1.0, 69.4)], 2.5, 2.3, ("acier_marees", acier, dict(graine=41, fil=2.3, rouille=0.45, use=0.35, plat=((0.030, 0.030, 0.034), (0.086, 0.085, 0.088)))), 41, vagues)
-    manche(o, haut=90.5, graine=3, prise=None)
-    ligature(o, 66.6, 4.6, 2.45, 5, 2)
-    ligature(o, 87.6, 2.8, 2.35, 3, 5, nom="ligature_haute")
-    fin_hache(o)
+    """Hache des marées : commune, l'arme du Brise-Strate. Un seul grand fer corroyé, dont les couches dessinent des lignes de
+    niveau ; son bec se relève comme une vague. Talon court, manche de bois flotté où la mer a laissé trois lignes de sel,
+    deux attelles rivées, et la tête tenue par une corde ocre croisée."""
+    fil = 2.3
+    bord = [(18.4, 104.2, 1), (22.4, 99.4), (25.0, 91.0), (25.9, 80.0), (25.0, 68.5), (22.4, 58.0), (18.6, 50.4, 1)]
+    pts = [(-6.3, 72.6, 1), (-6.7, 78.0), (-6.5, 83.4, 1), (-3.0, 84.0), (2.6, 84.4), (7.4, 86.0), (11.4, 90.4), (13.6, 97.0), (15.2, 101.6)] + bord + [(17.4, 56.8), (14.4, 62.6), (9.4, 67.0), (3.0, 69.8), (-2.6, 71.6)]
+    b = P.trace(pts, 0.12)
+    tr = F.courbe(np.array([(p[0], p[1], 0.0) for p in bord]), 340)[:, :2]                     # le tranchant, du bec au talon
+    plein = P.Contour(b)
+    use = P.use(b, 41, 0.035, 9, (0.10, 0.42), zone=lambda x, z: (_loin(tr, x, z) < 0.6) & (z > 53) & (z < 102))
+    ro = oeil(2.72, 0.80, 0.0)
+
+    def demi(d, x, z):
+        q = np.stack([x, z], -1)
+        dc = _loin(tr, x, z)
+        joue = 1.45 - 1.02 * lisse(x, 1.5, 15.0) + 0.30 * lisse(x, -2.5, -5.0)
+        h = ro(x, joue)
+        h = h * np.clip(dc / fil, 0, 1) ** 0.88
+        ch = np.clip(plein.distance(q), 0, None)
+        return np.maximum(h - 0.16 * lisse(ch, 0.34, 0.0) * lisse(dc, 0.6, 2.0), 0.012)
+    bt = P.battu(41, 2.1, 0.030, 0.006)
+
+    def rel(x, z, d, k):
+        dc = _loin(tr, x, z)
+        r = bt(x, z, d, k) * lisse(dc, fil * 0.8, fil * 1.4)
+        # le talon a servi de marteau : son bord s'est refoulé
+        return r + 0.16 * lisse(x, -5.7, -6.35) * (0.6 + 0.8 * fbm(np.stack([x, 0 * x + k, z], -1), 1.2, 3, 5))
+    m = P.plaque(P.Contour(use), demi, aretes=[c for c in [np.array([(2.72, 70.2), (2.72, 84.2)]), np.array([(-2.72, 71.8), (-2.72, 83.9)]), np.array([(0.0, 71.0), (0.0, 84.1)])]] + [c for c in P.Contour(b).niveau(fil, 0.15 if F.fin() else 0.35) if len(c) > 8 and not F.fin()],
+                 relief=rel, tranche=0.024, pas=0.13)
+    m.att["d"] = _loin(tr, m.v[:, 0], m.v[:, 2])
+    o.ajoute("fer", m, ("acier_marees", acier, dict(graine=41, fil=fil, rouille=0.20, use=0.5, feuillete=1.0, tache=0.45)), vif=30)
+    ha = lambda x, z: demi(None, np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(z, float)))
+
+    # manche : une branche roulée par la mer
+    Z = raccourci(60.0)
+    bas, haut = Z(-52.0), 90.6
+    noeuds_ = [(0.9, Z(33.0), 0.9), (3.9, Z(20.0), 0.7), (2.6, Z(47.0), 0.8), (5.4, Z(-24.0), 0.75), (1.9, 88.0, 0.5)]
+
+    def rbois(t, s, r, z):
+        p = np.stack([r * np.cos(t), r * np.sin(t), z], -1)
+        h = 0.045 * fbm(p * (1, 1, 0.16), 0.55, 4, 3) - 0.10 * lisse(cretes(p * (1, 1, 0.10), 0.75, 3, 4), 0.74, 0.94) + 0.10 * fbm(p * (1, 1, 0.3), 3.2, 2, 8)
+        for a, zn, k in noeuds_:
+            e = np.hypot(((t - a + math.pi) % TAU - math.pi) * 1.55, (z - zn) * 0.75) / k
+            h = h + 0.20 * k * np.exp(-e ** 2) - 0.16 * k * np.exp(-(e / 0.42) ** 2)
+        return h
+    zz = lambda t: bas + (haut - bas) * t
+    pr = [(0, bas), (1.60, bas, "v")] + [(1.46 + 0.10 * math.exp(-(t / 0.08) ** 2) + 0.13 * math.exp(-((t - 0.95) / 0.16) ** 2) + 0.05 * math.sin(t * 23), zz(t)) for t in (0.05, 0.15, 0.25, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95)] + [(1.60, haut, "v"), (0, haut + 0.1)]
+    o.ajoute("manche", F.tour(pr, section=ovale(0.80), relief=rbois), ("bois_marees", M.bois_sale, dict(graine=4, lignes=(Z(-27.0), Z(-22.5), Z(-19.0)))), vif=50)
+    # coin de chêne et coin de fer, vus du dessus
+    o.ajoute("coin", F.reunit([F.pave((2.3, 0.34, 1.2), 0.08, lambda v: 0.03 * fbm(v, 0.5, 3, 2)).bouge(0, 0.05, haut + 0.05)]), ("bois_coin", M.bois, dict(graine=7, clair=(0.25, 0.14, 0.066), sombre=(0.07, 0.034, 0.016))), vif=40)
+    o.ajoute("coin_fer", F.pave((0.36, 1.5, 1.0), 0.06, lambda v: 0.03 * fbm(v, 0.5, 3, 3)).bouge(0.15, 0, haut + 0.10), FER, vif=40)
+    # attelles de fer le long du manche, sous l'œil
+    for f in (-1, 1):
+        a = P.plaque(P.trace([(-0.55, Z(44.0) + 0.7), (0, Z(44.0), 1), (0.55, Z(44.0) + 0.7), (0.62, 60), (0.66, 71.5, 1), (-0.66, 71.5, 1), (-0.62, 60)]), P.biseau(0.30, 0.16, 0.7), relief=P.battu(6, 0.8, 0.030, 0.008), tranche=0.12, pas=0.07)
+        o.ajoute(f"attelle{f}", a.bouge(0, f * 1.33, 0), FER, vif=40)
+    rivets(o, [(0, Z(44.0) + 2.0), (0, Z(44.0) + 7.2), (0, 61.0)], 0.34, 1.44, ("laiton_rivet", M.laiton, dict(graine=5, oxy=0.5)), "rivets_attelle")
+    # corde ocre : trois tours dessous, trois dessus, et la croix sur l'œil
+    ligature(o, 67.4, 2.9, 2.12, 5, 2, OCRE, "corde_bas", 0.88)
+    ligature(o, 87.3, 2.4, 2.10, 4, 5, OCRE, "corde_haut", 0.86)
+    br = []
+    for f in (-1, 1):
+        for s in (-1, 1):
+            for e in range(3):
+                t = np.linspace(0, 1, 40)
+                x = s * (1.95 - 3.9 * t) + (e - 1) * 0.10
+                z = 68.0 + (e - 1) * 0.62 + (86.8 - 68.0) * t
+                y = f * (ha(x, np.clip(z, 70.4, 83.9)) + 0.26 + 0.30 * np.exp(-((t - 0.5) / 0.13) ** 2) * (s > 0))
+                br.append(F.corde(F.courbe(np.stack([x, y, z], 1), 80 if F.fin() else 9), 0.27, 3, poils=0.05 if F.fin() else 0, graine=e))
+    o.ajoute("corde_croix", F.reunit(br), OCRE, vif=70)
+    # prise du haut nouée de nacre, prise du bas en chanvre
+    cordon_noue(o, Z(-9.6), Z(9.6), 1.40, 0.82, graine=5)
+    fusee(o, Z(-49.0), Z(-32.0), 1.46, "corde", CORDE, graine=6, nom="prise_basse")
+    queue(o, bas - 3.6, bas + 1.3, 2.10, 0.86, FER, "pied", relief=frappe(5, 0.9, 0.05, 0.012), profil=[(0, 0), (0.55, 0.02), (0.95, 0.20), (1.0, 0.55), (0.90, 0.74, "v"), (0.90, 1.0, "v"), (0, 1.0)])
+    reperes(o, lame_talon=(24, 0, 56), lame_pointe=(24, 0, 98), main_gauche=(0, 0, -40))
 
 
 @recette("keel_axe", 158.0, **VUE)

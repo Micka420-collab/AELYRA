@@ -247,30 +247,58 @@ def liege(g, graine=0):
     return dict(couleur=c, rug=0.86, relief=h, sss=0.06, sss_rayon=0.08)
 
 
-def bois(g, clair=BOIS[1], sombre=BOIS[0], sens="z", cerne=0.32, graine=0, use=0.7, huile=0.0, veine=1.0):
-    """Bois débité : cernes étirés dans le fil, pores, arêtes usées."""
+def bois(g, clair=BOIS[1], sombre=BOIS[0], sens="z", cerne=0.32, graine=0, use=0.7, huile=0.0, veine=1.0, noeuds=0.6, fentes=0.8, grise=0.0):
+    """Bois débité : cernes étirés dans le fil, nœuds que le fil contourne, fentes de séchage, pores, coups et taches d'eau.
+
+    `grise` : bois flotté. Le soleil et le sel l'ont argenté, le tendre est creusé, seuls les cernes durs restent en relief."""
     p = g.pos()
     e = {"x": (0.09, 1, 1), "y": (1, 0.09, 1), "z": (1, 1, 0.09)}[sens]
-    q = p * e
-    tord = g.bruit3(q, 2.6, 2, graine) * 0.55
-    r = (q + tord)
-    d = r.y if sens != "y" else r.x
-    d2 = r.z if sens != "z" else r.x
-    onde = ((d * 0.85 + d2 * 0.5 + g.bruit(q, 1.4, 3, 0.5, 0, graine) * 1.1) / cerne)
+    fil = lambda k: tuple(k if x < 1 else 1.0 for x in e)
+    k = oeil = 0.0
+    q = p * e + g.bruit3(p * fil(0.16), 2.6, 2, graine) * 0.75
+    d, d2 = (q.y if sens != "y" else q.x), (q.z if sens != "z" else q.x)
+    onde = (d * 0.85 + d2 * 0.5 + g.bruit(q, 1.5, 2, 0.5, 0, graine) * 1.5) / cerne
+    if noeuds:                                       # un nœud est une branche morte : un œil sombre, et le fil qui s'écarte autour
+        k = g.cellules(p * fil(0.42) + g.bruit3(p, 2.0, 2, graine + 9) * 0.35, 4.6).lisse(0.34, 0.03)
+        onde = onde + k * k * 3.2 * noeuds
+        oeil = k.lisse(0.70, 0.90) * noeuds
     cer = onde.frac()
-    cer = cer.lisse(0.0, 0.75) * cer.lisse(1.0, 0.86)
-    fibre = g.bruit(p * tuple(0.05 if x < 1 else 1.0 for x in e), 0.055, 3, 0.65, 0, graine + 3)
-    tache = g.bruit(p, 2.4, 4, 0.55, 0.3, graine + 5)
-    t = (cer * 0.42 * veine + fibre * 0.34 + tache * 0.34)
-    c = g.mel(sombre, clair, t.borne(0.25, 0.86))
-    pores = g.bruit(p * tuple(0.07 if x < 1 else 1.0 for x in e), 0.032, 2, 0.6, 0, graine + 8).lisse(0.62, 0.72)
-    c = g.mel(c, tuple(x * 0.35 for x in sombre), pores * 0.7)
+    dur = cer.lisse(0.42, 0.90) * cer.lisse(1.0, 0.955)                                       # bois d'été : mince, sombre et dur
+    fibre = g.bruit(p * fil(0.045), 0.060, 3, 0.68, 0, graine + 3)
+    tache = g.bruit(p * fil(0.5), 2.6, 4, 0.55, 0.3, graine + 5)
+    t = (0.92 - dur * 0.62 * veine - (fibre - 0.5).abs() * 0.0 + (fibre - 0.5) * 0.85 + (tache - 0.5) * 0.95)
+    c = g.mel(sombre, clair, t.borne(0.05, 0.98))
+    c = g.mel(c, c * (1.16, 0.90, 0.70), g.bruit(p * fil(0.3), 1.5, 3, 0.5, 0.2, graine + 6).lisse(0.48, 0.66) * 0.75)     # un fil plus roux
+    pores = g.bruit(p * fil(0.06), 0.040, 2, 0.6, 0, graine + 8).lisse(0.61, 0.70)
+    c = g.mel(c, tuple(x * 0.40 for x in sombre), pores * 0.65)
+    creux = dur * -0.012 * veine * (1 + 3.0 * grise)
+    if noeuds:
+        anneau = (k * 26.0).sin() * 0.5 + 0.5
+        c = g.mel(c, tuple(x * 0.55 for x in sombre), (k.lisse(0.30, 0.72) * 0.50 * noeuds).borne(0, 1))
+        c = g.mel(c, g.mel(tuple(x * 0.22 for x in sombre), tuple(x * 0.95 for x in sombre), anneau), oeil * 0.92)
+        creux = creux + oeil * 0.030
+    if fentes:                                       # la fente suit le fil, s'ouvre et se referme
+        f = (g.bruit(p * fil(0.040) + g.bruit3(p, 1.3, 2, graine + 2) * 0.05, 0.42, 1, 0.4, 0, graine + 10) - 0.5).abs()
+        f = f.lisse(0.020, 0.005) * g.bruit(p * fil(0.30), 2.0, 2, 0.5, 0, graine + 11).lisse(0.50, 0.60) * fentes
+        c = g.mel(c, tuple(x * 0.10 for x in sombre), f * 0.95)
+        creux = creux + f * 0.085
+    if grise:
+        gr = g.mel((0.155, 0.140, 0.122), (0.430, 0.405, 0.365), (0.80 - dur * 0.55 + (fibre - 0.5) * 1.1 + (tache - 0.5) * 0.8).borne(0.05, 0.95))
+        c = g.mel(c, gr, grise * (1 - (oeil + 0.0 if not noeuds else oeil) * 0.5) * (0.72 + (tache - 0.5) * 1.2).borne(0.35, 1.0) if noeuds else grise)
     u = usure(g, p, graine, 0.60, 0.16) * use
-    c = g.mel(c, tuple(min(1, x * 1.75 + 0.03) for x in clair), u * 0.75)
-    k = crasse(g, p, graine, 0.45, 0.5)
-    c = g.mel(c, tuple(x * 0.30 for x in sombre), k * 0.8)
-    h = cer * 0.010 * veine + fibre * 0.012 - pores * 0.018
-    return dict(couleur=c, rug=(fibre * 0.18 + 0.52 - huile * 0.22 + k * 0.15 - u * 0.10), relief=h)
+    c = g.mel(c, tuple(min(1, x * 1.45 + 0.02) for x in clair), u * 0.60 * (1 - grise * 0.6))
+    sa = crasse(g, p, graine, 0.45, 0.5)
+    c = g.mel(c, tuple(x * 0.30 for x in sombre), sa * 0.8)
+    m0 = g.bruit(p, 3.2, 4, 0.55, 0.5, graine + 12)                                            # plaques humides, bordées d'un liseré de tanin
+    mouille, lisere = m0.lisse(0.52, 0.57), m0.lisse(0.515, 0.535) * m0.lisse(0.580, 0.545)
+    c = g.mel(c, c * (0.60, 0.56, 0.53), mouille * 0.55 + lisere * 0.35)
+    h = fibre * 0.016 - pores * 0.022 - creux
+    return dict(couleur=c, rug=(fibre * 0.20 + 0.52 + grise * 0.18 - huile * 0.22 + sa * 0.12 - u * 0.12 - mouille * 0.17), relief=h)
+
+
+def bois_flotte(g, graine=0, clair=(0.27, 0.175, 0.100), sombre=(0.070, 0.038, 0.020), **k):
+    """Bois roulé par la mer : argenté au soleil, brun là où la corde l'a protégé."""
+    return bois(g, clair, sombre, graine=graine, **{**dict(grise=0.85, veine=1.2, fentes=1.0, noeuds=0.9, use=0.5), **k})
 
 
 def corde(g, clair=CORDE[1], sombre=CORDE[0], graine=0, fil=26.0, sale=0.6):
@@ -285,6 +313,38 @@ def corde(g, clair=CORDE[1], sombre=CORDE[0], graine=0, fil=26.0, sale=0.6):
     k = g.att("occ").lisse(0.72, 0.25)
     c = g.mel(c, tuple(x * 0.32 for x in sombre), k * (0.55 + sale * 0.4))
     return dict(couleur=c, rug=0.88, relief=w * 0.010 + n * 0.014, voile=0.35, voile_teinte=clair)
+
+
+def bois_sale(g, lignes=(), graine=0, **k):
+    """Bois flotté où la mer est montée plusieurs fois : une ligne de sel blanc à chaque hauteur."""
+    r = bois_flotte(g, graine, **k)
+    p = g.pos()
+    n = (g.bruit(p, 1.6, 4, 0.6, 0.3, graine + 71) - 0.5) * 1.5
+    grain = g.bruit(p, 0.13, 3, 0.7, 0, graine + 72)
+    t = 0.0
+    for j, z in enumerate(lignes):
+        e = p.z + n - z
+        t = e.lisse(-0.10, 0.02) * e.lisse(1.6 + 0.5 * j, 0.0) * (1.0 - 0.18 * j) + t        # net dessous, fondu dessus
+    t = (t * (grain * 1.5 - 0.15)).borne(0, 0.9)
+    r["couleur"] = g.mel(r["couleur"], (0.60, 0.59, 0.56), t * 0.85)
+    r["rug"] = g.mel(r["rug"], 0.95, t)
+    r["relief"] = r["relief"] + t * grain * 0.025
+    return r
+
+
+def soie(g, clair=(0.640, 0.585, 0.490), sombre=(0.250, 0.205, 0.150), graine=0, sale=0.8, reflet=0.5):
+    """Cordon de nacre : soie pâle tordue serré, un peu lustrée, grise là où la main passe."""
+    p = g.pos()
+    u = g.uv()
+    w = ((u.x * 34.0 + u.y * 17.0).sin() * 0.5 + 0.5)
+    n = g.bruit(p, 0.11, 3, 0.65, 0, graine)
+    v = g.bruit(p, 1.3, 4, 0.55, 0, graine + 2)
+    c = g.mel(sombre, clair, (w * 0.22 + n * 0.30 + v * 0.55).borne(0.25, 0.70))
+    c = g.mel(c, c * (0.90, 1.02, 1.08), g.bruit(p, 0.7, 2, 0.5, 0, graine + 4).lisse(0.45, 0.65) * reflet)
+    k = g.att("occ").lisse(0.72, 0.28)
+    c = g.mel(c, tuple(x * 0.28 for x in sombre), k * (0.45 + sale * 0.45))
+    c = g.mel(c, c * (0.62, 0.55, 0.47), g.bruit(p, 2.2, 4, 0.6, 0.4, graine + 5).lisse(0.50, 0.66) * sale * 0.55)
+    return dict(couleur=c, rug=0.48 + n * 0.16 + k * 0.2, relief=w * 0.008 + n * 0.008, voile=0.30, voile_teinte=(0.92, 0.95, 1.0))
 
 
 def feuille(g, clair=(0.22, 0.34, 0.055), sombre=(0.050, 0.115, 0.020), graine=0, sec=0.0, luisant=0.0):
@@ -421,6 +481,19 @@ def fer(g, graine=0, martele=0.0, rouille=0.35, use=0.8, rug=0.46):
 
 def bronze(g, graine=0, oxy=0.45, martele=0.0):
     return metal(g, (0.105, 0.062, 0.022), (0.36, 0.225, 0.080), (0.74, 0.52, 0.24), VERDET, graine, martele, 0.85, oxy, 0.38)
+
+
+def laiton(g, graine=0, oxy=0.35, martele=0.0, use=0.9):
+    """Laiton de quincaillier : bruni par la main et le sel, doré seulement là où quelque chose le frotte."""
+    r = metal(g, (0.060, 0.034, 0.012), (0.255, 0.150, 0.048), (0.70, 0.48, 0.195), VERDET, graine, martele, use, oxy, 0.46, 0.8)
+    p = g.pos()
+    br = g.bruit(p, 1.1, 5, 0.62, 0.6, graine + 51).lisse(0.44, 0.60)                            # le bruni s'en va par plaques
+    r["couleur"] = g.mel(r["couleur"], r["couleur"] * (0.46, 0.38, 0.34), br * 0.75 * (1 - usure(g, p, graine, 0.58, 0.18)))
+    r["rug"] = r["rug"] + br * 0.12
+    pi = g.cellules(p + g.bruit3(p, 0.3, 2, graine) * 0.12, 0.26).lisse(0.16, 0.08) * g.bruit(p, 1.3, 3, 0.6, 0.2, graine + 52).lisse(0.50, 0.62)
+    r["couleur"] = g.mel(r["couleur"], (0.030, 0.022, 0.014), pi * 0.8)
+    r["relief"] = r["relief"] - pi * 0.020
+    return r
 
 
 def orfevre(g, graine=0):

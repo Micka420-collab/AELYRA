@@ -340,7 +340,15 @@ def tour(points, section=None, relief=None, n=None, phase=0.0, ferme=False, uv=T
     `section(angle)` déforme le cercle ; `melange(hauteur)` dose cette déformation entre 0 (rond) et 1.
     `relief(angle, s, r, z)` ajoute une hauteur vers l'extérieur, seulement sur la version sculptée.
     """
-    p, coin = profil(points) if not isinstance(points, tuple) else points
+    fine = None
+    if relief is not None and fin() and not isinstance(points, tuple):           # un relief demande des facettes plus petites que lui
+        q = np.array([(float(x[0]), float(x[1])) for x in points])
+        l = float(np.linalg.norm(np.diff(q, axis=0), axis=1).sum())
+        fine = max(0.045, math.sqrt(l * TAU * max(q[:, 0].mean(), 0.1) / 110000))
+        fine = min(fine, 0.0045 * _etat["taille"])
+    p, coin = profil(points, fine) if not isinstance(points, tuple) else points
+    if fine:
+        n = n or max(_choix_angles(section, p[:, 0].max()), min(900, int(TAU * p[:, 0].max() / fine)))
     s_ = longueur(p)
     if not fin():
         k = simplifie(p, ecart())

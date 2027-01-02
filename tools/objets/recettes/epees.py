@@ -9,10 +9,11 @@ from . import recette
 from ..atelier import formes as F
 from ..atelier import matieres as M
 from ..atelier import plaque as P
+from ..atelier import sculpte as Q
 from ..atelier.bruits import cretes, fbm, lisse
 from ..atelier.motifs import lit
 from .communs import TAU
-from .forge import ACIER, AMBRE, BRAISE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, CUIR_ROUX, FER, IV, VIOLET, agrafe, ambre_clair, brise, cabochon, coulee, finit, fusee, lum, nacre_mat, ovale, queue, reperes, virole
+from .forge import ACIER, AMBRE, BRAISE, CU, CU_V, CUIR_BLEU, CUIR_NOIR, CUIR_ROUX, FER, IV, VIOLET, agrafe, ambre_clair, brise, cabochon, cordon_noue, coulee, finit, frappe, fusee, lum, nacre_mat, ovale, queue, reperes, virole
 
 PENCHE = ((0.940, 0.342, 0.0), -20)      # la lame se couche un peu, pour que son plat prenne la lumière
 VUE = dict(az=-70, el=10, pose=[("y", 45), PENCHE], trapu=0.37, force=1.25)
@@ -63,28 +64,153 @@ def tige(o, z=12.0, r=1.0):
     return z
 
 
+def coupe(b, l, jeu):
+    """Partage un contour fermé de part et d'autre d'une ligne brisée qui le traverse de gauche à droite.
+
+    `jeu(x)` : vide laissé entre les deux morceaux. Renvoie le morceau du bas, puis celui du haut."""
+    zf = lambda x: np.interp(x, l[:, 0], l[:, 1])
+    s = b[:, 1] - zf(b[:, 0])
+    r = []
+    for sens in (-1, 1):
+        k = s * sens > jeu(b[:, 0]) / 2
+        i = int(np.flatnonzero(k & ~np.roll(k, 1))[0])
+        q = np.roll(b, -i, 0)[np.roll(k, -i)]
+        x = np.linspace(q[-1, 0], q[0, 0], max(int(abs(q[-1, 0] - q[0, 0]) / 0.06), 3))[1:-1]
+        r.append(np.concatenate([q, np.stack([x, zf(x) + sens * jeu(x) / 2], 1)]))
+    return r
+
+
+def acier_recousu(g, chaude=1.0, **k):
+    """Acier cassé puis recuit pour la couture : autour de la cassure, le feu a laissé ses couleurs, du brun au bleu."""
+    r = ACIER()[1](g, **k)
+    p = g.pos()
+    f = g.att("casse") + (g.bruit(p, 1.1, 4, 0.6, 0.3, 77) - 0.5) * 0.9
+    t = g.rampe(f.borne(0, 2.6), [(0.0, (0.030, 0.026, 0.028)), (0.12, (0.085, 0.080, 0.088)), (0.30, (0.060, 0.105, 0.190)), (0.44, (0.150, 0.070, 0.165)), (0.58, (0.290, 0.130, 0.070)), (0.76, (0.420, 0.300, 0.150)), (1.0, (0.38, 0.378, 0.376))])
+    a = f.lisse(2.4, 0.9) * 0.56 * chaude * g.bruit(p, 2.2, 3, 0.6, 0.3, 78).borne(0.30, 0.62, 0.45, 1.0)
+    r["couleur"] = g.mel(r["couleur"], t, a)
+    r["rug"] = g.mel(r["rug"], 0.34, a * 0.6)
+    return r
+
+
+def _rond(x, z, r, n=18):
+    a = np.linspace(0, TAU, n, endpoint=False)
+    return np.stack([x + r * np.cos(a), z + r * np.sin(a)], 1)
+
+
+LAITON = ("laiton_arme", M.laiton, dict(graine=3, oxy=0.55))
+VERMILLON = ("fil_vermillon", M.corde, dict(clair=(0.560, 0.085, 0.036), sombre=(0.175, 0.018, 0.010), graine=4))
+
+
 @recette("iron_suture", 108.0, **VUE)
 def iron_suture(o):
-    """Lame de Suture : commune. Cassée un jour, recousue au fil de cuivre et à la sève. Poignée en corde."""
-    l = brise((-3.4, 51.0), (3.6, 57.0), 0.75, 9, 4)
-    l = np.stack([l[:, 0], hauteur(100)(54) + (l[:, 1] - 54)], 1)
-    H, h, c = lame(o, [(-2.2, 12, 1), (-2.45, 40), (-2.55, 72), (-1.5, 91), (0.5, 100, 1), (2.3, 88), (3.0, 72), (2.7, 40), (2.4, 12, 1)], 0.78, 1.15, (-0.2, 0.62, 14, 80, 0.13), ("acier_suture", ACIER()[1], dict(graine=5, fil=1.15, rouille=0.42, use=0.45)), 5, 10,
-                   relief=lambda x, z, d, k: -0.42 * np.exp(-(_loin(l, x, z) / 0.30) ** 2) + 0.06 * np.exp(-(_loin(l, x, z) / 0.9) ** 2), pas=0.10)
+    """Lame de Suture : commune, l'arme du Bretteur des Plis. Large et droite, cassée net puis recousue : cinq points de laiton
+    tordu traversent la gorge de biais, le feu du forgeron a bleui la cassure. Un quillon se recourbe en crochet, l'autre est
+    resté court. Douze nœuds sur la poignée, et la place du treizième."""
+    ep, fil, gorge = 0.80, 1.25, (0.0, 0.92, 14.5, 86, 0.19)
+    H = hauteur(100)
+    b = P.trace([(p[0], H(p[1])) + tuple(p[2:]) for p in [(-2.45, 12, 1), (-2.62, 30), (-2.60, 62), (-2.35, 83), (-1.35, 93.5), (0.35, 100, 1), (1.75, 92.5), (2.60, 82), (2.78, 60), (2.72, 30), (2.55, 12, 1)]], 0.10)
+    # une vieille fêlure part du tranchant, arrêtée par un trou
+    zk = H(80)
+    k0 = int(np.argmin(np.hypot(b[:, 0] - 2.66, b[:, 1] - zk)))
+    sens = np.sign(b[(k0 + 3) % len(b), 1] - b[k0 - 3, 1])
+    fe = np.array([(0.02, -0.05), (-0.50, 0.14), (-0.86, 0.06), (-1.30, 0.34), (-1.34, 0.38), (-0.90, 0.16), (-0.52, 0.25), (0.02, 0.09)])[:: 1 if sens > 0 else -1]
+    plein = P.use(b, 5, 0.03, 12, (0.07, 0.30), zone=lambda x, z: (z > H(22)) & (np.abs(z - H(54)) > 3.5) & (np.abs(z - zk) > 1.2))
+    b = np.concatenate([plein[:k0 - 1], plein[k0] + fe, plein[k0 + 2:]])
+    zc = H(54)
+    l = np.array([(-3.4, -2.9), (-2.5, -2.3), (-2.05, -1.55), (-1.62, -1.75), (-1.15, -0.55), (-0.62, -0.70), (-0.20, 0.10), (0.32, -0.12), (0.80, 0.95), (1.22, 0.80), (1.70, 1.75), (2.25, 1.62), (2.75, 2.35), (3.4, 2.6)])
+    x = np.linspace(-3.4, 3.4, 140)
+    l = np.stack([x, zc + np.interp(x, l[:, 0], l[:, 1]) + (0.07 * fbm(np.stack([x, 0 * x, 0 * x], -1), 0.5, 3, 4) if F.fin() else 0)], 1)
+    jeu = lambda x: 0.16 + 0.055 * (x + 2.6)
+    entier = P.Contour(plein)
+    bas, haut = coupe(b, l, jeu)
+    za = lambda x: np.interp(x, l[:, 0], l[:, 1])
+    xb = np.array([-1.90, -1.02, -0.10, 0.82, 1.72])
+    xa = xb + 0.42
+    zb, zh = za(xb) - 1.28, za(xa) + 1.22
+    bt = P.battu(5, 1.6, 0.016, 0.003)
+
+    def demi(d, x, z):
+        d = np.maximum(entier.distance(np.stack([x, z], -1)), 0)
+        r = P.biseau(ep, fil)(d, x, z)
+        x0, w, a, e, pr = gorge
+        return np.maximum(r - pr * np.clip(1 - ((x - x0) / w) ** 2, 0, 1) ** 0.55 * lisse(z, H(a), H(a) + 1.6) * lisse(z, H(e) + 1.0, H(e) - 7.0), 0.012)
+
+    mat = ("acier_suture", acier_recousu, dict(graine=5, fil=fil, rouille=0.24, use=0.5, plat=((0.017, 0.018, 0.022), (0.060, 0.060, 0.066))))
+    for nom, c, pts in (("lame_bas", bas, [(xb, zb)]), ("lame_haut", haut, [(xa, zh)])):
+        trous = [_rond(x, z, 0.27) for a_, z_ in pts for x, z in zip(a_, z_)]
+        if nom == "lame_haut":
+            trous.append(_rond(2.66 - 1.36, zk + 0.36, 0.15))
+        m = P.plaque(P.Contour(c, *trous), demi, lignes=(), aretes=[q for q in entier.niveau(fil, 0.12)] if F.fin() else [q[(q[:, 1] < zc + 3.5) if nom == "lame_bas" else (q[:, 1] > zc - 3.5)] for q in entier.niveau(fil, 0.3)],
+                     relief=lambda x, z, d, k: bt(x, z, np.maximum(entier.distance(np.stack([x, z], -1)), 0), k) * lisse(entier.distance(np.stack([x, z], -1)), fil * 0.7, fil * 1.3), tranche=0.024, pas=0.10)
+        q = m.v[:, [0, 2]]
+        m.att["d"] = np.maximum(entier.distance(q), 0)
+        m.att["casse"] = _loin(l, q[:, 0], q[:, 1])
+        if nom == "lame_haut":                       # les deux moitiés ne se rejoignent pas tout à fait
+            a = math.radians(-0.35)
+            dz, dx = m.v[:, 2] - zc, m.v[:, 0].copy()
+            m.v[:, 0], m.v[:, 2] = dx * math.cos(a) + dz * math.sin(a) + 0.10, zc + dz * math.cos(a) - dx * math.sin(a)
+            m.v[:, 1] += 0.055
+        o.ajoute(nom, m, mat, vif=26)
+    ha = lambda x, z: demi(None, np.atleast_1d(np.asarray(x, float)), np.atleast_1d(np.asarray(z, float)))
+    # la brasure a coulé dans la cassure, sans la remplir
     for f in (-1, 1):
-        q = l[1:-1]
-        yy = float(h(np.array([1.2]), np.array([0.8]), np.array([H(54)]))[0])
-        o.ajoute(f"couture{f}", coulee(q, 0.52, yy * 0.80, face=f, graine=3), SEVE, vif=80)
-        ag = []
-        for k, x in enumerate((-1.75, -0.65, 0.5, 1.6)):
-            z = np.interp(x, l[:, 0], l[:, 1])
-            ag.append(agrafe(np.array([x, f * yy * 0.96, z]), (0.14 * (k - 1.5), 1), 3.9 - 0.4 * (k % 2), 0.36, 0.235, f))
-        o.ajoute(f"points{f}", F.reunit(ag), CU, vif=60)
-    g = P.plaque(P.trace([(-6.6, 10.6), (-6.9, 11.7), (-5.6, 12.3), (-2.0, 12.0), (2.2, 12.1), (6.0, 13.4), (7.3, 13.1), (6.9, 11.6), (3.0, 10.4), (-2.5, 10.4)]), P.biseau(1.7, 0.45, 0.6), lignes=(0.45,), relief=P.battu(3, 1.1, 0.04, 0.012), tranche=0.5)
-    o.ajoute("garde", g, FER, vif=40)
-    fusee(o, -8.6, 10.5, 1.45, "corde", graine=4)
-    queue(o, -11.6, -8.4, 2.05, 0.82, FER, "pommeau", relief=lambda t, s, r, z: 0.05 * fbm(np.stack([r * np.cos(t), r * np.sin(t), z], -1), 0.9, 4, 3))
-    reperes(o, lame_talon=(2.4, 0, 12), lame_pointe=(0.5, 0, H(100)), main_gauche=(0, 0, -7.5))
-    finit(o)
+        for n, (x0, x1) in enumerate(((-2.35, -0.55), (0.10, 1.35))):
+            x = np.linspace(x0, x1, 40)
+            c = np.stack([x, f * (ha(x, za(x)) * 0.80), za(x)], 1)
+            o.ajoute(f"brasure{f}{n}", F.tube(F.courbe(c, 160 if F.fin() else 8), lambda t: (0.17 + 0.05 * np.sin(t * 19 + n)) * np.clip(np.minimum(t, 1 - t) * 8, 0.2, 1) ** 0.5, aplati=0.6, haut=(0, 1, 0)), LAITON, vif=80)
+    # le fil : un surjet, de biais devant, de biais derrière
+    w, r0 = [], 0.285 if F.icone() else 0.215
+    for k in range(5):
+        yb, yh = float(ha(xb[k], zb[k])[0]) + r0 * 0.75, float(ha(xa[k], zh[k])[0]) + r0 * 0.75
+        ym = max(float(ha(0.5 * (xb[k] + xa[k]) + e, 0.5 * (zb[k] + zh[k]))[0]) for e in (-0.5, 0, 0.5)) + r0 * 1.15
+        if k == 0:
+            w += [(xb[0] - 0.9, yb + 0.02, zb[0] - 0.9), (xb[0] - 0.35, yb + 0.05, zb[0] - 0.35)]
+        w += [(xb[k], yb, zb[k] - 0.06), (xb[k], 0, zb[k] - 0.02), (xb[k], -yb, zb[k] + 0.02), (0.72 * xb[k] + 0.28 * xa[k], -ym, 0.72 * zb[k] + 0.28 * zh[k]), (0.28 * xb[k] + 0.72 * xa[k], -ym - 0.02, 0.28 * zb[k] + 0.72 * zh[k]), (xa[k], -yh, zh[k] - 0.02), (xa[k], 0.055, zh[k] + 0.02), (xa[k], yh + 0.055, zh[k])]
+        if k < 4:
+            w += [(0.66 * xa[k] + 0.34 * xb[k + 1], ym + 0.10, 0.66 * zh[k] + 0.34 * zb[k + 1]), (0.34 * xa[k] + 0.66 * xb[k + 1], ym + 0.10, 0.34 * zh[k] + 0.66 * zb[k + 1])]
+    w += [(xa[4] + 0.15, yh + 0.12, zh[4] + 0.7), (xa[4] - 0.25, yh + 0.14, zh[4] + 1.25)]
+    o.ajoute("points", F.corde(F.courbe(np.array(w), 900 if F.fin() else 260), r0, 2, pas=1.05, haut=(0, 1, 0)), LAITON, vif=60)
+    # l'ancienne fêlure tient par deux points
+    ag = []
+    for dx, h_ in ((-0.45, 1.35), (-1.0, 1.05)):
+        for f in (-1, 1):
+            yy = float(ha(2.66 + dx, zk + 0.1)[0])
+            ag.append(agrafe((2.66 + dx, f * (yy + 0.02), zk + 0.12), (0.18, 1.0), h_, 0.15, 0.115, face=f, pique=0.25))
+    o.ajoute("vieux_points", F.reunit(ag), LAITON, vif=60)
+
+    # garde de laiton : une barre forgée, un crochet devant, un moignon fendu derrière, deux languettes sur la lame
+    def g_(p):
+        q = p * (1, 1.0, 1)
+        r = Q.chaine(q, [(0.5, 0, 11.35), (3.2, 0, 11.60), (5.4, 0, 12.45), (6.9, 0, 14.05), (7.25, 0, 16.0), (6.55, 0, 17.45), (5.35, 0, 17.70), (4.70, 0, 16.85)], [1.02, 0.92, 0.80, 0.70, 0.60, 0.50, 0.42, 0.36], 0.35)
+        r = Q.union(r, Q.chaine(q, [(-0.5, 0, 11.35), (-3.0, 0, 11.10), (-4.9, 0, 10.55)], [1.02, 0.90, 0.98], 0.35), 0.4)
+        r = Q.union(r, Q.pave(q, (0.02, 0, 11.45), (5.7, 2.55, 2.1), 0.35), 0.45)
+        r = Q.moins(r, Q.pave(q, (-5.7, 0, 10.35), (1.7, 3.0, 0.24), 0.05), 0.10)                 # bout fendu au burin
+        for f in (-1, 1):
+            r = Q.union(r, Q.pave(q, (0.0, f * 0.62, 13.3), (1.75, 0.62, 3.5), 0.18), 0.22)
+        for xg in (-3.45, 3.55):                                                                # deux filets limés
+            r = Q.moins(r, Q.tore(q, (xg, 0, 11.35 if xg < 0 else 11.72), 1.10, 0.14, axe=0), 0.06)
+        u = (q[..., 0] + 0.55 * (q[..., 2] - 11.45)) / 1.25                                     # la bande de laiton est repliée trois fois
+        pli = (u + 0.5) % 1.0
+        dedans = lisse(np.abs(q[..., 0]), 2.55, 2.25) * lisse(np.abs(q[..., 2] - 11.45), 1.25, 0.95)
+        r = r - (0.17 * pli - 0.10) * dedans * lisse(np.abs(q[..., 1]), 0.7, 1.0)
+        return r
+    m = Q.volume(g_, (-6.6, -1.6, 8.9), (8.4, 1.6, 18.9), 0.075, relief=lambda v: P.battu(3, 0.9, 0.035, 0.010)(v[:, 0], v[:, 2], np.ones(len(v)), np.sign(v[:, 1])), lissage=2, erreur=0.05)
+    o.ajoute("garde", m, LAITON, vif=45)
+    o.ajoute("rivet_garde", F.reunit([F.tour([(0, 0), (0.30, 0, "v"), (0.26, 0.12), (0, 0.19)]).matrice(F.vers((0, f, 0)), (0.0, f * 0.91, 14.1)) for f in (-1, 1)]), FER, vif=40)
+    cordon_noue(o, -8.5, 10.35, 1.42, 0.82, graine=3)
+    # fil vermillon, à la naissance de la prise
+    t = np.linspace(0, TAU * 4, 300 if F.fin() else 30)
+    se = ovale(0.84)
+    if F.fin():
+        o.ajoute("fil_rouge", F.corde(np.stack([1.60 * se(t) * np.cos(t), 1.60 * se(t) * np.sin(t), 9.25 + 0.98 * t / t[-1]], 1), 0.155, 3, poils=0.03), VERMILLON, vif=70)
+        o.ajoute("fil_rouge_bouts", F.reunit([F.corde(F.courbe(c, 40), 0.14, 3, poils=0.06, graine=n) for n, c in enumerate(([(0.5, -1.35, 9.6), (1.0, -1.72, 9.0), (0.9, -1.66, 7.8), (1.25, -1.60, 6.8)], [(0.5, -1.35, 9.6), (0.1, -1.75, 8.8), (0.35, -1.70, 8.0), (0.05, -1.68, 7.4)]))]), VERMILLON, vif=70)
+    else:
+        o.ajoute("fil_rouge", F.tour([(1.40, 9.1, "v"), (1.72, 9.2), (1.72, 10.3), (1.40, 10.4, "v")], section=se, ferme=True), VERMILLON, vif=50)
+    o.ajoute("rondelle", F.tour([(0.4, -9.0, "v"), (1.72, -9.0), (1.80, -8.75), (1.72, -8.5), (0.4, -8.5, "v")], section=ovale(0.86), ferme=True), LAITON, vif=40)
+    o.ajoute("pommeau", F.tour([(0, -12.55), (0.95, -12.45), (1.80, -11.85), (2.12, -10.85), (1.86, -9.75), (1.25, -9.0, "v"), (0, -9.0)], section=ovale(0.94), relief=frappe(8, 0.95, 0.055, 0.014)), ("fer_pommeau", M.fer, dict(graine=8, rouille=0.16, use=0.7)), vif=50)
+    o.ajoute("soie", F.tour([(0, -12.95), (0.34, -12.90), (0.46, -12.70), (0.50, -12.42, "v"), (0, -12.40)], relief=lambda t, s, r, z: 0.03 * np.sin(t * 5)), LAITON, vif=40)
+    reperes(o, lame_talon=(2.55, 0, 12), lame_pointe=(0.35, 0, H(100)), main_gauche=(0, 0, -7.5))
+    finit(o, garde=15.5)
 
 
 @recette("dawn_blade", 108.0, **VUE)
