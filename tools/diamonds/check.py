@@ -17,13 +17,15 @@ FORBIDDEN = {
     "un hasard": "loterie tirage aléatoire chance chances surprise pochette",
     "une urgence": "bientôt vite offre promo promotion solde rabais stock limité limitée exclusif exclusive collector",
 }
-# Signes réservés à ce qui ne se gagne qu'en jeu. Un diamant s'achète aussi : aucun objet de la vitrine ne les porte.
+# Signes réservés à ce qui ne se gagne qu'en jeu, sous le nom que leur donne `evolution.json`. Un diamant s'achète aussi : aucun objet de la vitrine ne les porte.
 RESERVED = {
-    "plaques de mue": r"\bmues?\b",
-    "fil lumineux": r"\b(fil|fils|couture|coutures|broderie|broderies|point|points|motif|motifs)\b[^.]*\b(lumineux|lumineuse|luit|brille|brillent|éclaire)",
-    "cordelette à nœuds": r"\b(cordelette|corde|cordon|ficelle)\b[^.]*\b(nœuds?|ceinture)",
-    "bouton dépareillé": r"\b(boutons?|boutonnière)\b",
-    "titre sous le nom": r"\b(titre|sous le nom)\b",
+    "molt_plates": r"\bmues?\b",
+    "glowing_thread": r"\b(fils?|coutures?|surpiqûres?|broderies?|brodée?s?|points?|motifs?)\b[^.]*\b(lumineux|lumineuses?|lumière|lueurs?|luit|luisent|luisant|brille|brillent|éclaire|éclairent|scintille|scintillent)\b",
+    "knotted_cord": r"\b(cordelettes?|cordes?|cordons?|ficelles?)\b[^.]*\b(nœuds?|nouée?s?|ceinture|ceinturon)\b",
+    "odd_button": r"\bboutons?\b|\bboutonnières?\b",
+    "city_patches": r"\b(pièces?|écussons?|carrés?|morceaux?)\b[^.]*\b(manches?|bras)\b",
+    "wet_steps": r"\b(pas|traces?|empreintes?|semelles?)\b[^.]*\b(mouillée?s?|humides?|trempée?s?|flaques?)\b",
+    "titles": r"\btitres?\b|\bsous (le|ton|son) nom\b",
 }
 
 
@@ -48,7 +50,7 @@ def names(design=DESIGN):
             for part in value:
                 walk(part, file)
     for file in sorted((design / "data").rglob("*.json")):
-        if file != DATA:
+        if file != design / "data" / DATA.name:
             walk(json.loads(file.read_text("utf-8")), file.name)
     return out
 
@@ -106,6 +108,8 @@ def problems(c, ref=None, design=DESIGN):
         for said in (i, x["name"]):
             ok(plain(said) not in taken, "%s : « %s » existe déjà dans %s" % (i, said, taken.get(plain(said))))
         ok(not any(word.endswith(endings) for word in plain(x["name"]).split()), "%s : « %s » se termine comme un nom de personnage" % (i, x["name"]))
+    evolution = design / "data" / "evolution.json"                       # un signe ajouté là-bas doit l'être ici, sinon il pourrait s'acheter
+    ok(not evolution.exists() or {s["id"] for s in json.loads(evolution.read_text("utf-8"))["signs"]} == set(RESERVED), "les signes réservés ne sont plus ceux de evolution.json")
     for i, x in c.objects.items():
         texts = [x["name"], x["text"], x["does"], *x["traits"]]
         for what, words in FORBIDDEN.items():
@@ -118,7 +122,7 @@ def problems(c, ref=None, design=DESIGN):
         ok("source" not in x or (ROOT / x["source"]).exists(), i + " : « source » ne mène à rien")
         ok(x["state"] != "approved" or x.get("rights_review") == "done", i + " : approuvé sans que ses droits aient été relus")
     # Tout ce qui est en vitrine doit pouvoir se gagner en jouant, sans rien payer et sans attendre une année de plus.
-    stock = sum(n for d, row in c.pays.items() for i, n in row.items() if not c.words[i]["weekly"] or (d, i) in c.weeks)
+    stock = sum(n for d, row in c.pays.items() for i, n in row.items() if not c.words[i]["weekly"] or (d, i) in c.weeks)      # pas `c.stock()` : une semaine fausse y lèverait une erreur, au lieu d’être dite plus haut
     ok(sum(x["price"] for x in c.objects.values()) <= stock, "la vitrine coûte plus que tous les diamants que le jeu peut donner (%d)" % stock)
     ok(c.open == (raw["status"] == "open"), "la vitrine est ouverte ou fermée, pas les deux")
     ok(not c.open or any(x["state"] == "approved" for x in c.objects.values()), "une vitrine ouverte a quelque chose à montrer")
@@ -135,9 +139,9 @@ def main():
     if bad:
         print("\n".join("ERREUR : " + x for x in bad))
         return 1
-    always = sum(n for d, row in c.pays.items() for i, n in row.items() if not c.words[i]["weekly"])
+    always, weekly = c.stock()
     print("OK : %d portes, %d paroles, %d diamants à gagner dès l’ouverture et %d au fil des semaines ; %d objets pour %d diamants, %d en vente, vitrine %s." % (
-        len(c.doors), len(c.words), always, sum(c.pays[d][i] for d, i in c.weeks), len(c.objects), sum(x["price"] for x in c.objects.values()), sum(map(c.on_sale, c.objects)), "ouverte" if c.open else "fermée"))
+        len(c.doors), len(c.words), always, weekly, len(c.objects), sum(x["price"] for x in c.objects.values()), sum(map(c.on_sale, c.objects)), "ouverte" if c.open else "fermée"))
     return 0
 
 

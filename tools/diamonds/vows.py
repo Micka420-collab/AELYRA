@@ -12,9 +12,11 @@ Ce qui rend une parole difficile sans la rendre injuste :
 - on se bat avec la force du lieu : ni l'équipement ni l'or n'aident ;
 - la moitié du groupe au moins doit avoir quelque chose à gagner : une équipe
   d'experts ne peut pas porter un acheteur ;
+- on ne vient pas plus nombreux que prévu : une quatrième personne rendait
+  certaines paroles deux fois plus faciles ;
 - on entre ensemble, on finit ensemble.
 """
-from ..estate.world import need
+from ..estate.world import Refused, need
 
 WEEK_H = 168
 PARTS = ("no_defeat", "no_fall", "no_drink", "one_less", "alone", "in_time")
@@ -94,19 +96,30 @@ class Vows:
         if run.oath is None or who != run.members[0]:
             return                                 # une parole se donne à plusieurs, en une fois
         self.sweep()
-        word, door, n = self.c.words[run.oath], run.dungeon, len(run.members)
-        people = {self.account(p): p for p in run.members}
-        need(len(people) == n, "Une même personne ne compte pas deux fois")
-        size = 1 if "alone" in word["parts"] else self.x.ref.dungeons[door]["group_target"] - 1 if "one_less" in word["parts"] else n
-        need(n == size, "Cette parole se donne seul" if size == 1 else "Cette parole se donne à %d, pas à %d" % (size, n))
-        need(all(door in self.x.cleared.get(p, ()) for p in run.members), "Chacun doit déjà avoir fini ce donjon une fois")
-        gain = tuple(sorted(a for a in people if (a, door, run.oath) not in self.held))
-        need(len(gain) * 100 >= n * self.r["least_new_percent"], "Trop de personnes ici ont déjà tenu cette parole" if n > 1 else "Tu as déjà tenu cette parole ici")
-        need(all(self.reserve(a)[0] for a in people), "Quelqu’un ici n’a plus de parole à donner aujourd’hui" if n > 1 else "Tu n’as plus de parole à donner aujourd’hui")
+        people = self.allowed(run.dungeon, run.oath, run.members)
         for a in people:
             self._spend(a, 1)
             self._count(a, 1, 0, 0)
-        self.w.assign(self.given, run.id, {"door": door, "word": run.oath, "people": people, "gain": gain})
+        self.w.assign(self.given, run.id, {"door": run.dungeon, "word": run.oath, "people": people, "gain": tuple(sorted(a for a in people if (a, run.dungeon, run.oath) not in self.held))})
+
+    def allowed(self, door, word, members):
+        """Refuse si ces personnes ne peuvent pas donner cette parole ici. Sinon, rend compte -> personnage."""
+        parts, n, target = self.c.words[word]["parts"], len(members), self.x.ref.dungeons[door]["group_target"]
+        people = {self.account(p): p for p in members}
+        need(len(people) == n, "Une même personne ne compte pas deux fois")
+        size = 1 if "alone" in parts else target - 1 if "one_less" in parts else min(n, target)
+        need(n == size, "Cette parole se donne seul" if size == 1 else "Cette parole se donne à %d%s, pas à %d" % (size, "" if "one_less" in parts else " au plus", n))
+        need(all(door in self.x.cleared.get(p, ()) for p in members), "Chacun doit déjà avoir fini ce donjon une fois")
+        need(sum((a, door, word) not in self.held for a in people) * 100 >= n * self.r["least_new_percent"], "Trop de personnes ici ont déjà tenu cette parole" if n > 1 else "Tu as déjà tenu cette parole ici")
+        need(all(self.reserve(a)[0] for a in people), "Quelqu’un ici n’a plus de parole à donner aujourd’hui" if n > 1 else "Tu n’as plus de parole à donner aujourd’hui")
+        return people
+
+    def bar(self, door, word, members):
+        """La phrase qui dit pourquoi ce groupe ne peut pas donner cette parole ici, ou None. La même à l'écran et au refus."""
+        try:
+            self.allowed(door, word, members)
+        except Refused as why:
+            return str(why)
 
     def facts(self, run):
         """Chaque partie de la parole : tenue jusqu'ici, rompue, ou None si une panne en a caché une partie."""

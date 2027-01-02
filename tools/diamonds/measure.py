@@ -1,7 +1,9 @@
 """Mesure la difficulté de chaque parole avec des joueurs artificiels, jamais avec de vraies personnes.
 
-    python -m tools.diamonds.measure --runs 12 --only dg_breach      # une porte, vite, sans rien écrire
-    python -m tools.diamonds.measure --runs 60 --write               # toutes les portes, puis les données ; environ trois quarts d'heure
+    python -m tools.diamonds.measure --temoins                         # quels donjons ont changé depuis la mesure ? Dix secondes
+    python -m tools.diamonds.measure --runs 60 --write --only dg_breach  # refait une porte, puis les données ; environ quatre minutes
+    python -m tools.diamonds.measure --runs 60 --write                 # refait toutes les portes ; environ trois quarts d'heure
+    python -m tools.diamonds.measure --runs 20 --conseille             # et qui vient d'arriver au niveau de la porte ? Trois minutes, sans rien écrire
 
 D'abord la force du lieu, porte par porte : celle où « D'un seul souffle » réussit six
 fois sur dix, à mi-chemin entre très bons joueurs et joueurs ordinaires. Ensuite la
@@ -14,7 +16,9 @@ import argparse
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from datetime import date
+from hashlib import sha256
 import json
+import os
 from pathlib import Path
 from statistics import mean
 import time
@@ -109,6 +113,17 @@ def tune(pool, runs, only=None, aim=60, steps=(.7, .8, .9, 1.0), people=VETERAN,
     return out
 
 
+def advised(pool, runs, force, only=None, say=print):
+    """« D'un seul souffle » par un groupe au niveau et à l'équipement conseillés, sous la même force du lieu : autant de chances que les vétérans ? En pourcentage."""
+    out = {}
+    for door in (d for d in LEVELS if not only or d.partition("/")[0] in only):
+        comps = (GROUPS if ref().dungeons[door.partition("/")[0]]["group_min"] == 1 else RAIDS)["full"]
+        kept = [x["clear"] and not x["defeats"] for x in pool.map(expedition, [(door, comps[s % len(comps)], skill, False, s + 1, LEVELS[door][:2], force[door]) for skill in SKILLS.values() for s in range(runs)], chunksize=2)]
+        out[door] = {name: round(100 * mean(kept[i * runs:(i + 1) * runs])) for i, name in enumerate(SKILLS)}
+        say("%-28s niveau %2d %-9s " % (door, *LEVELS[door][:2]) + "  ".join("%s %3d" % x for x in out[door].items()))
+    return out
+
+
 def rate(rows, skill, parts, limit=None):
     """Pourcentage d'expéditions où toutes ces parties ont tenu. Seul, on vient avec une classe qui s'y prête : les deux meilleures comptent."""
     size = "one" if "alone" in parts else "less" if "one_less" in parts else "full"
@@ -135,6 +150,18 @@ def limits(rows, share=.4):
     return out
 
 
+def witness(dungeon_id, strength, play=map):
+    """Empreinte de quelques expéditions à graine fixe. Dès qu'un combat de ce donjon change, elle change : ce qui a été mesuré avant ne vaut plus."""
+    comp = (GROUPS if ref().dungeons[dungeon_id]["group_min"] == 1 else RAIDS)["full"][0]
+    jobs = [(door, comp, skill, False, 7, VETERAN, strength / 100) for door in LEVELS if door.partition("/")[0] == dungeon_id for skill in SKILLS.values()]
+    return sha256(repr([sorted(x.items()) for x in play(expedition, jobs)]).encode()).hexdigest()[:12]
+
+
+def outdated(c, play=map):
+    """Donjons dont les combats ne sont plus ceux que l'on a mesurés."""
+    return [d for d, row in c.doors.items() if witness(d, row["strength_percent"], play) != row["witness"]]
+
+
 def doors(found, force, words):
     """Une fiche par porte. Un donjon à plusieurs versions garde la réussite de la plus facile : il vaut mieux payer trop peu que trop."""
     by, out = {}, []
@@ -147,7 +174,8 @@ def doors(found, force, words):
         for w in words:
             pairs = [[round(rate(rows, skill, w["parts"], limit)) for skill in ("expert", "ordinaire")] for _, rows in versions]
             best[w["id"]] = max(pairs, key=sum)
-        out.append({"id": dungeon_id, "strength_percent": round(100 * mean(force[door] for door, _ in versions)), "in_time_s": limit, "success": best})
+        strength = round(100 * mean(force[door] for door, _ in versions))
+        out.append({"id": dungeon_id, "strength_percent": strength, "in_time_s": limit, "success": best, "witness": witness(dungeon_id, strength)})
     return out
 
 
@@ -166,10 +194,13 @@ def weeks(pays, words, levels, count=52):
 
 
 def write(found, force, runs, path=DATA):
-    """Pose les mesures dans les données. Les textes, les règles et les prix ne bougent pas."""
+    """Pose les mesures dans les données, et refait le calendrier. Les textes, les règles et les prix ne bougent pas, ni les portes que l'on n'a pas rejouées."""
     raw = strict_json(path.read_text("utf-8"))
-    raw["doors"] = doors(found, force, raw["words"])
-    raw["measured"] = {**raw["measured"], "on": date.today().isoformat(), "runs": runs}
+    new = {row["id"]: row for row in doors(found, force, raw["words"])}
+    old = {row["id"]: row for row in raw["doors"] if row["id"] not in new}
+    raw["doors"] = [{**old, **new}[d] for d in dict.fromkeys(door.partition("/")[0] for door in LEVELS) if d in old or d in new]
+    if new:
+        raw["measured"] = {**raw["measured"], "on": date.today().isoformat(), "runs": min(runs, raw["measured"]["runs"]) if old else runs}
     levels = {d: row["recommended_level"] for d, row in ref().dungeons.items()}
     raw["weeks"] = weeks(Catalog(raw).pays, raw["words"], levels)
     path.write_text(dump(Catalog(raw).raw), "utf-8")
@@ -181,12 +212,26 @@ if __name__ == "__main__":
     p.add_argument("--only", nargs="*")
     p.add_argument("--force", help="forces déjà trouvées, ou à garder ici : {porte: force}")
     p.add_argument("--out")
-    p.add_argument("--write", action="store_true", help="écrit design/data/diamonds.json ; toutes les portes, et au moins vingt essais")
+    p.add_argument("--write", action="store_true", help="écrit design/data/diamonds.json ; au moins vingt essais")
+    p.add_argument("--temoins", action="store_true", help="dit seulement quels donjons ont changé depuis la mesure ; prévient, sans jamais échouer")
+    p.add_argument("--semaines", action="store_true", help="refait seulement le calendrier des semaines, après un changement de paliers")
+    p.add_argument("--conseille", action="store_true", help="mesure seulement des groupes au niveau conseillé, avec les forces déjà dans les données")
     a = p.parse_args()
     say = lambda t: print(t, flush=True)
-    if a.write and (a.only or a.runs < 20):
-        p.error("--write demande toutes les portes et au moins vingt essais")
+    if a.write and a.runs < 20:
+        p.error("--write demande au moins vingt essais")
+    if a.semaines:
+        write({}, {}, 0)
+        p.exit()
     with ProcessPoolExecutor() as pool:
+        if a.temoins:
+            old, alert = outdated(Catalog.load(), pool.map), "::warning file=design/data/diamonds.json::" if os.environ.get("GITHUB_ACTIONS") else "À REFAIRE : "
+            say("%sles combats ont changé depuis la mesure des paroles. Relance : python -m tools.diamonds.measure --runs 60 --write --only %s" % (alert, " ".join(old)) if old else "OK : chaque donjon se joue comme le jour de la mesure.")
+            p.exit()
+        if a.conseille:
+            kept = Catalog.load().doors
+            advised(pool, a.runs, {door: kept[door.partition("/")[0]]["strength_percent"] / 100 for door in LEVELS}, a.only, say)
+            p.exit()
         if a.force and Path(a.force).exists():
             force = json.loads(Path(a.force).read_text("utf-8"))
         else:

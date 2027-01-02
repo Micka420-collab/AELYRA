@@ -1,5 +1,9 @@
 """Les données : une forme fermée, et chaque règle du contrôle vue quand on la casse."""
 import copy
+import json
+from pathlib import Path
+import shutil
+import tempfile
 import unittest
 
 from tests.diamonds.base import REAL, REF, raw
@@ -151,8 +155,9 @@ class CheckTest(unittest.TestCase):
         self.sees(lambda r: r["objects"][0].update(name="Sceau de Renaissance"), "existe déjà dans items.json")
         self.sees(lambda r: r["objects"][0].update(id="rebirth_seal"), "existe déjà dans items.json")
         self.sees(lambda r: r["objects"][0].update(name="Cape Solbrise"), "se termine comme un nom de personnage")
-        for text, what in (("Elle rend plus puissant.", "une puissance"), ("Un bonus de vitesse.", "une puissance"), ("Une surprise à chaque fois.", "un hasard"), ("Bientôt retirée.", "une urgence"), ("Une plaque de mue au col.", "plaques de mue"),
-                           ("Un fil qui brille la nuit.", "fil lumineux"), ("Une cordelette et trois nœuds.", "cordelette"), ("Un bouton en trop.", "bouton"), ("Écrit sous le nom.", "titre")):
+        for text, what in (("Elle rend plus puissant.", "une puissance"), ("Un bonus de vitesse.", "une puissance"), ("Une surprise à chaque fois.", "un hasard"), ("Bientôt retirée.", "une urgence"), ("Une plaque de mue au col.", "molt_plates"),
+                           ("Un fil qui brille la nuit.", "glowing_thread"), ("Une cordelette et trois nœuds.", "knotted_cord"), ("Un bouton en trop.", "odd_button"), ("Trois pièces cousues sur la manche.", "city_patches"),
+                           ("Il laisse des pas mouillés.", "wet_steps"), ("Écrit sous ton nom.", "titles")):
             for key in ("text", "does"):
                 self.sees(lambda r: r["objects"][0].update({key: text}), what)
         self.sees(lambda r: r["objects"][0].update(traits=["Un seul trait"]), "trois traits d’AELYRA")
@@ -160,6 +165,14 @@ class CheckTest(unittest.TestCase):
         self.sees(lambda r: r["objects"][0].update(state="mesh_draft"), "il faut dire d’où il vient")
         self.sees(lambda r: r["objects"][0].update(state="mesh_draft", source="assets/nulle_part.blend", rights_review="pending"), "ne mène à rien")
         self.sees(lambda r: r["objects"][0].update(state="approved", source="docs/GDD.md", rights_review="pending"), "sans que ses droits aient été relus")
+
+    def test_the_reserved_signs_are_those_of_the_game(self):
+        """Un signe de plus, gagné en jeu, doit être interdit ici le jour même."""
+        with tempfile.TemporaryDirectory() as folder:
+            shutil.copytree(check.DESIGN / "data", Path(folder) / "data")
+            for signs, seen in ((list(check.RESERVED), []), ([*check.RESERVED, "new_sign"], ["les signes réservés ne sont plus ceux de evolution.json"])):
+                (Path(folder) / "data" / "evolution.json").write_text(json.dumps({"signs": [{"id": s} for s in signs]}), "utf-8")
+                self.assertEqual(check.problems(Catalog.load(), REF, Path(folder)), seen)
 
     def test_a_finished_object_passes(self):
         """Le contrôle sait aussi dire oui : un modèle avec sa source, puis un objet relu dans une vitrine ouverte."""

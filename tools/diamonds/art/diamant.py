@@ -96,6 +96,17 @@ def arbre(nom):
     return m, m.node_tree.nodes, m.node_tree.links
 
 
+def degrade(n, arrets):
+    """Un dégradé : (position, couleur) à chaque arrêt."""
+    noeud = n.new("ShaderNodeValToRGB")
+    r = noeud.color_ramp
+    while len(r.elements) < len(arrets):
+        r.elements.new(.5)
+    for e, (at, v) in zip(r.elements, arrets):
+        e.position, e.color = at, (*v, 1)
+    return noeud
+
+
 def matiere_diamant(gagne, brut=False):
     """Un diamant sépare les couleurs : trois verres, un par couleur, d'indices voisins. Leur somme reste blanche.
 
@@ -169,7 +180,28 @@ def matiere_ambre(force):
     return m
 
 
-def parole(parent, force=.45, goutte=1.15):
+def matiere_seve(force):
+    """Une goutte d'ambre. Aucune lumière ne l'atteint au fond de la pierre : son modelé est donc peint, cœur de miel, bord presque brun, et un seul éclat."""
+    m, n, l = arbre("sève")
+    bord, ou, vers, eclat, teinte, e = (n.new("ShaderNode" + x) for x in ("LayerWeight", "NewGeometry", "VectorMath", "MapRange", "Mix", "Emission"))
+    miel = degrade(n, ((0, (1, .44, .07)), (.32, (.95, .27, .02)), (.66, (.46, .085, .004)), (1, (.14, .020, .002))))
+    bord.inputs["Blend"].default_value = .5
+    vers.operation, vers.inputs[1].default_value = "DOT_PRODUCT", Vector((-.45, -.62, .64)).normalized()
+    eclat.interpolation_type = "SMOOTHSTEP"
+    eclat.inputs["From Min"].default_value, eclat.inputs["From Max"].default_value = .93, .985
+    teinte.data_type, teinte.inputs["B"].default_value = "RGBA", (1.9, 1.5, .95, 1)
+    l.new(bord.outputs["Facing"], miel.inputs["Fac"])
+    l.new(ou.outputs["Normal"], vers.inputs[0])
+    l.new(vers.outputs["Value"], eclat.inputs["Value"])
+    l.new(eclat.outputs["Result"], teinte.inputs["Factor"])
+    l.new(miel.outputs["Color"], teinte.inputs["A"])
+    l.new(teinte.outputs["Result"], e.inputs["Color"])
+    e.inputs["Strength"].default_value = force
+    l.new(e.outputs[0], n.new("ShaderNodeOutputMaterial").inputs["Surface"])
+    return m
+
+
+def parole(parent, force=.45, goutte=.8):
     """La parole figée : deux anneaux d'ambre qui ne se referment pas, et dont le fil tremble comme une voix.
 
     Ils sont près de la pointe : là, une seule goutte de couleur se reflète dans toutes les facettes et teinte la pierre entière."""
@@ -193,7 +225,9 @@ def parole(parent, force=.45, goutte=1.15):
     bmesh.ops.create_icosphere(bm, subdivisions=4, radius=.085)
     bm.to_mesh(me)
     bm.free()
-    me.materials.append(matiere_lueur("sève", (1.0, .30, .02), goutte))
+    for f in me.polygons:
+        f.use_smooth = True
+    me.materials.append(matiere_seve(goutte))
     g = bpy.data.objects.new("goutte", me)
     g.location, g.scale, g.parent = (POINTE.x * .95, POINTE.y * .95, -.93), (1, 1, 1.5), parent
     bpy.context.collection.objects.link(g)
@@ -275,9 +309,9 @@ def monde(force=1.0, nuit=None):
         l.new(choix.outputs[0], n["World Output"].inputs["Surface"])
 
 
-def camera(place, vers, focale=85, net=None, ouverture=4):
+def camera(place, vers, focale=85, net=None, ouverture=4, decale=(0, 0)):
     c = bpy.data.cameras.new("œil")
-    c.lens = focale
+    c.lens, (c.shift_x, c.shift_y) = focale, decale
     o = bpy.data.objects.new("œil", c)
     o.location = place
     o.rotation_euler = (Vector(vers) - Vector(place)).to_track_quat("-Z", "Y").to_euler()
@@ -285,17 +319,6 @@ def camera(place, vers, focale=85, net=None, ouverture=4):
         c.dof.use_dof, c.dof.focus_distance, c.dof.aperture_fstop = True, (Vector(net) - Vector(place)).length, ouverture
     bpy.context.collection.objects.link(o)
     bpy.context.scene.camera = o
-
-
-def degrade(n, arrets):
-    """Un dégradé : (position, couleur) à chaque arrêt."""
-    noeud = n.new("ShaderNodeValToRGB")
-    r = noeud.color_ramp
-    while len(r.elements) < len(arrets):
-        r.elements.new(.5)
-    for e, (at, v) in zip(r.elements, arrets):
-        e.position, e.color = at, (*v, 1)
-    return noeud
 
 
 def matiere_pierre():
@@ -494,7 +517,7 @@ def icone(gagne, chemin, taille, rayons):
     vide()
     diamant(gagne, tourne=(4, -13, 0))
     studio()
-    camera((0, -9.4, 1.9), (-.03, 0, -.33), 126)
+    camera((0, -9.4, 1.9), (-.03, 0, -.33), 153, decale=(.0214, .0219))      # la pierre remplit l'image
     rendre(chemin, taille, taille, rayons, True)
 
 

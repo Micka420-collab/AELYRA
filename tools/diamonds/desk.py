@@ -108,7 +108,7 @@ class Desk:
         size = "full" if len(people) >= self.x.ref.dungeons[dungeon_id]["group_target"] else "less"
         return {"at": self.w.now, "door": dungeon_id, "words": [
             {"id": word, "name": self.c.words[word]["name"], "text": self.vows.text(dungeon_id, word, size), "diamonds": self.c.pays[dungeon_id][word], "weekly": self.c.words[word]["weekly"],
-             "held_by": [p for p in people if (self.account(p), dungeon_id, word) in self.vows.held]} for word in self.vows.offered(dungeon_id)],
+             "bar": self.vows.bar(dungeon_id, word, people), "held_by": [p for p in people if (self.account(p), dungeon_id, word) in self.vows.held]} for word in self.vows.offered(dungeon_id)],
             "party": [{"who": p, "reserve": self.vows.reserve(self.account(p))[0], "next_in_s": self._in(self.vows.reserve(self.account(p))[1]), "has_finished": dungeon_id in self.x.cleared.get(p, ())} for p in people]}
 
     def watching(self, who):

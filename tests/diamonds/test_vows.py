@@ -275,6 +275,29 @@ class DoorTest(Diamonds):
         self.finish(self.do(*self.ready("alone", C)))
         self.assertEqual([self.gems(p)[2] for p in (A, B, C)], [1, 1, 6])
 
+    def test_more_people_do_not_make_it_easier(self):
+        """À quatre là où l'on en attend trois, certaines paroles devenaient deux fois plus faciles."""
+        self.no(*self.ready("one_breath", A, B, C, D), text="Cette parole se donne à 3 au plus, pas à 4")
+        self.assertEqual(self.v_.reserve(A), (3, None))
+        self.assertEqual(self.v_.bar("dg_thousand_names", "one_breath", ["c:%d" % n for n in range(7)]), "Cette parole se donne à 6 au plus, pas à 7")
+        self.finish(self.do(*self.ready("one_breath", A, B)))     # moins nombreux que prévu : c'est permis, et plus dur
+        self.assertEqual(self.gems(B)[2], 2)
+
+    def test_the_door_gives_the_reason_of_the_refusal(self):
+        """Ce que l'écran annonce est exactement ce que l'entrée répondrait."""
+        self.keep("alone", A)
+        self.x.cleared[E] = frozenset()
+        for people in ((A,), (B,), (A, B), (A, B, C), (A, B, C, D), (B, E)):
+            self.group(*people)
+            shown = {x["id"]: x["bar"] for x in self.d.door(people[0], HOUSE)["words"]}
+            for word, bar in shown.items():
+                with self.subTest(people=people, word=word):
+                    if bar:
+                        self.no(*self.ready(word, *people), text=bar)
+                    else:
+                        self.w.apply(lambda: self.v_.allowed(HOUSE, word, people))
+        self.assertIsNotNone(shown["one_breath"])
+
     def test_two_characters_of_one_person_are_one_person(self):
         self.g.trails.account = lambda who: "compte" if who in (A, B) else who
         self.no(*self.ready("one_breath", A, B, C), text="Une même personne ne compte pas deux fois")

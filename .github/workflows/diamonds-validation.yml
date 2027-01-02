@@ -23,5 +23,7 @@ jobs:
       - run: python -m unittest discover -s tests/diamonds -t .
       - name: Chaque règle retirée doit être remarquée par un essai
         run: python -m tests.diamonds.broken_rules
+      - name: Les donjons sont-ils ceux que l'on a mesurés ? Prévient, ne bloque personne
+        run: python -m tools.diamonds.measure --temoins
       - name: Une année de diamants, en réduction
         run: python -m tools.diamonds.year 6 60

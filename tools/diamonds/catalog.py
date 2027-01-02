@@ -96,7 +96,8 @@ SHAPE = {
     "words": [{"id": ident, "name": short(WORD_MAX), "text": short(VOW_MAX), "parts": [one_of(*PARTS)], "weekly": flag}],
     "bands": [{"least_percent": percent, "diamonds": between(0, 9)}],
     "measured": {"by": "python -m tools.diamonds.measure --write", "on": lambda v: type(v) is str and re.fullmatch(r"20\d\d-[01]\d-[0-3]\d", v) is not None, "runs": between(20, 1000), "players": "artificial"},
-    "doors": [{"id": ident, "strength_percent": between(50, 100), "in_time_s": {"full": between(30, 3600), "less": between(30, 3600)}, "success": table(ident, lambda v: type(v) is list and len(v) == 2 and all(map(percent, v)))}],
+    "doors": [{"id": ident, "strength_percent": between(50, 100), "in_time_s": {"full": between(30, 3600), "less": between(30, 3600)}, "success": table(ident, lambda v: type(v) is list and len(v) == 2 and all(map(percent, v))),
+               "witness": lambda v: type(v) is str and re.fullmatch(r"[0-9a-f]{12}", v) is not None}],
     "weeks": [lambda v: type(v) is list and len(v) == 2 and all(map(ident, v))],
     "place": {"id": ident, "name": short(NAME_MAX), "zone_id": ident, "npc_id": lambda v: v is None or ident(v), "text": short(TEXT_MAX)},
     "objects": [{
@@ -149,6 +150,10 @@ class Catalog:
         expert, usual = success
         score = (expert + usual) // 2
         return next((b["diamonds"] for b in self.raw["bands"] if score >= b["least_percent"]), 0)
+
+    def stock(self):
+        """Diamants que le jeu peut donner à une personne en un an : par les paroles de toujours, puis par celles des semaines."""
+        return sum(n for row in self.pays.values() for word, n in row.items() if not self.words[word]["weekly"]), sum(self.pays[door][word] for door, word in self.weeks)
 
     def on_sale(self, object_id):
         row = self.objects.get(object_id)

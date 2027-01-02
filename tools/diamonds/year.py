@@ -8,7 +8,7 @@ réussir (mesurée par `measure.py`), les heures de jeu et les envies sont
 supposées : le résultat compare des réglages, il ne prédit pas de vrais joueurs.
 """
 import argparse
-from collections import Counter, defaultdict
+from collections import Counter
 import json
 from math import exp, log
 from random import Random
@@ -187,11 +187,8 @@ if __name__ == "__main__":
     a = a.parse_args()
     y = Year(a.teams, a.graine).run(a.days)
     t = y.table()
-    stock = defaultdict(int)
-    for row in y.c.pays.values():
-        for word, n in row.items():
-            stock["weekly" if y.c.words[word]["weekly"] else "always"] += n
-    print("En réserve dans le jeu : %d diamants toujours proposés, %d au fil des semaines. Toute la vitrine coûte %d diamants.\n" % (stock["always"], stock["weekly"], sum(x["price"] for x in y.c.objects.values())))
+    always, weekly = y.c.stock()
+    print("En réserve dans le jeu : %d diamants toujours proposés, %d au fil des cinquante-deux semaines. Toute la vitrine coûte %d diamants.\n" % (always, weekly, sum(x["price"] for x in y.c.objects.values())))
     print("%-12s %5s  %s  %s  %9s %7s %7s %7s" % ("", "pers.", "".join("%6s" % ("j%d" % m) for m in MARKS), "".join("%6s" % ("o%d" % m) for m in MARKS), "1er objet", "données", "tenues", "maximum"))
     for kind, r in t.items():
         print("%-12s %5d  %s  %s  %9s %7d %7d %7d" % (kind, r["people"], "".join("%6d" % r["diamonds"].get(m, 0) for m in MARKS), "".join("%6d" % r["objects"].get(m, 0) for m in MARKS), "jour %d" % r["first_object_day"] if r["first_object_day"] < 9999 else "jamais", r["given"], r["kept"], r["most"]))

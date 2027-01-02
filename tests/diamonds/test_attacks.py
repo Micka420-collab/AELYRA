@@ -179,13 +179,16 @@ class CodeTest(unittest.TestCase):
 
     def test_no_clock_no_network_no_file_written(self):
         """L'heure vient du monde, et le hasard n'existe pas ici."""
+        served = set()
         for file in FILES:
-            if file.name in ("measure.py", "year.py", "check.py"):
+            if 'if __name__ == "__main__":' in file.read_text("utf-8"):       # outil qu'une personne lance, jamais le serveur
                 continue
             names = {n.name.split(".")[0] for x in ast.walk(ast.parse(file.read_text("utf-8"))) if isinstance(x, ast.Import) for n in x.names} | \
                     {(x.module or "").split(".")[0] for x in ast.walk(ast.parse(file.read_text("utf-8"))) if isinstance(x, ast.ImportFrom) and not x.level}
             self.assertLessEqual(names, {"collections", "json", "pathlib", "re", "types", "math", ""}, file.name)
             self.assertNotIn("random", file.read_text("utf-8").replace("random_draw", ""))
+            served.add(file.stem)
+        self.assertEqual(served, {"__init__", "catalog", "purse", "vows", "showcase", "desk"})
 
     def test_refusals_fit_on_the_screen(self):
         from tools.diamonds.catalog import REFUSAL_MAX

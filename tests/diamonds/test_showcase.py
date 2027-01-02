@@ -4,6 +4,8 @@ import unittest
 from tests.diamonds.base import A, B, BREACH, C, HOUSE, S, SHOP, Diamonds, raw
 from tools.diamonds.catalog import Catalog
 from tools.diamonds.desk import Desk
+from tools.estate.game import COMMANDS
+from tools.estate.world import Refused
 
 CHAIR, KETTLE, CAPE = "extra_chair", "chatty_kettle", "vow_cape"
 
@@ -139,17 +141,33 @@ class KeptTest(Window):
         self.at_shop(B)
         self.never(B, "gem.buy", CHAIR, 5, 0, text="Tu l’as déjà")
 
-    def test_an_object_is_not_a_game_item(self):
-        """Ni sac, ni marché, ni troc, ni coffre : les objets de la vitrine n'existent pas pour l'économie."""
+    def test_no_door_of_the_game_takes_it(self):
+        """Troc, marché, marchand, guilde, puis chaque commande du jeu, avec l'objet partout où un nom se met.
+
+        S'il en sortait de l'or ou un objet qui se vend, un diamant acheté en euros finirait en équipement."""
         self.ask(A, "gem.buy", CHAIR, 5, 0)
-        self.assertNotIn(CHAIR, self.w.rules.items)
-        self.assertEqual(self.w.count(A, CHAIR), 0)
-        for command, *args in (("market.sell", CHAIR, 1, 10), ("coffer.open", "me", CHAIR)):
-            try:
-                self.do(A, command, *args)
-            except Exception:
-                pass
-        self.assertIn((A, CHAIR), self.s.owned)
+        self.at_shop(B)
+        self.do(A, "barter.invite", B)
+        self.do(B, "barter.accept", A)
+        self.no(A, "barter.offer", [[CHAIR, 1]], 0, text="Cet objet ne s’échange pas")
+        self.do(A, "barter.leave")
+        self.do(A, "guild.create", "Les Chaises")
+        self.no(A, "guild.deposit_item", CHAIR, 1, text="Cet objet est lié à toi")
+        self.no(A, "market.sell_item", CHAIR, 1, 10, text="Cet objet ne se vend pas")
+        self.no(A, "market.buyback", CHAIR, 1, text="Le marchand n’en veut pas")
+        gold, fill, tried = self.w.gold[A], {"s": B, "o": B, "i": 1, "n": 1, "b": True, "l": [[CHAIR, 1]]}, 0
+        for command, (_, _, form) in COMMANDS.items():
+            letters = form.replace("/", "")
+            for at in (at for at, letter in enumerate(letters) if letter in "sol"):
+                try:
+                    self.do(A, command, *(CHAIR if here == at and letter != "l" else fill[letter] for here, letter in enumerate(letters)))
+                except Refused:
+                    pass
+                tried += 1
+                self.assertIn((A, CHAIR), self.s.owned, command)
+                self.assertLessEqual(self.w.gold[A], gold, command)
+                self.assertFalse(any(item == CHAIR for _, item in self.w.items), command)
+        self.assertGreater(tried, 90)
 
 
 class ScreenTest(Window):
@@ -184,6 +202,7 @@ class ScreenTest(Window):
         seen = self.d.door(A, HOUSE)
         alone = next(x for x in seen["words"] if x["id"] == "alone")
         self.assertEqual((alone["diamonds"], alone["held_by"]), (6, [A]))
+        self.assertEqual({x["id"]: x["bar"] for x in seen["words"] if x["id"] in ("alone", "empty_chair", "one_breath")}, {"alone": "Cette parole se donne seul", "empty_chair": None, "one_breath": None})
         self.assertEqual(next(x["text"] for x in seen["words"] if x["id"] == "before_relief"), "Tous les combats en moins de 10 min. La marche ne compte pas.")
         self.assertEqual([(p["who"], p["has_finished"]) for p in seen["party"]], [(A, True), (B, True)])
         self.assertEqual(self.d.door(C, HOUSE)["party"][0]["reserve"], 3)
