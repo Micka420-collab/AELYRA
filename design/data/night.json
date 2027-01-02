@@ -19,12 +19,12 @@
   "levels": [
     {"hp": 1.5, "power": 1.6, "pause": 0.9, "senses": 1.15, "loot": 1.3, "packs_pct": 34, "beasts": 4},
     {"hp": 1.8, "power": 1.8, "pause": 0.8, "senses": 1.3, "loot": 1.6, "packs_pct": 67, "beasts": 5},
-    {"hp": 2.2, "power": 2.0, "pause": 0.7, "senses": 1.45, "loot": 2.0, "packs_pct": 100, "beasts": 6}
+    {"hp": 2.4, "power": 1.9, "pause": 0.7, "senses": 1.45, "loot": 2.0, "packs_pct": 100, "beasts": 6}
   ],
   "fair": {
-    "power_max": 2,
+    "power_max": 1.9,
     "loot_max": 8,
-    "text": "Aucun coup de nuit ne prend plus de la moitié de la vie d’une personne en pleine santé, au niveau du lieu : c’est ce qui plafonne la puissance à 2. La pause raccourcit l’attente entre deux attaques, jamais l’annonce d’un coup. Le butin de nuit ne dépasse jamais celui des bêtes les plus vieilles."
+    "text": "Aucun coup de nuit ne prend plus de la moitié de la vie d’une personne en pleine santé, au niveau du lieu : c’est ce qui plafonne la puissance à 1,9, âge de la bête compris. La pause raccourcit l’attente entre deux attaques, jamais l’annonce d’un coup. Le butin de nuit ne dépasse jamais celui des bêtes les plus vieilles."
   },
   "pack": {
     "pace_mps": 1.3,

@@ -508,10 +508,10 @@ void refusals(const Library& lib) {
     spoiled("\"zone_id\": \"titan_furrow\"", "\"zone_id\": \"titan_furow\"", "titan_furrow");
     spoiled("[\"ash_maw\", ", "[\"nobody\", ", "créature inconnue");
     spoiled("[\"ash_maw\", ", "[\"plate_breaker\", ", "ni boss");
-    spoiled("\"power\": 2.0", "\"power\": 2.5", "power");
+    spoiled("\"power\": 1.9", "\"power\": 2.5", "power");
 }
 
-// Une nuit entière, du crépuscule au matin : cinq joueurs marchent ensemble et se battent. Rien ne doit jamais se contredire.
+// Une nuit entière, du crépuscule au matin : cinq joueurs vont ensemble vers la bête la plus proche. Rien ne doit jamais se contredire.
 void whole_night(const Library& lib, int level) {
     chapter = level == 1 ? "nuit calme entière" : "nuit de chasse entière";
     Table t(lib, 11, {}, nullptr);
@@ -522,15 +522,16 @@ void whole_night(const Library& lib, int level) {
         for (auto& p : c.loop) { p.x += 90 * (i % 3); p.y += 90 * (i / 3); }
         put(t, c);
     }
-    put(t, Camp{"gueules", "ash_maw", kWild, 150, 150, 0, 8, 0, 4, 7});
+    put(t, Camp{"gueules", "ash_maw", kWild, -40, -40, 0, 8, 0, 4, 7});
     std::vector<Id> who;
-    for (const char* cls : {"blade", "axe", "staff", "necromancer", "bow"}) who.push_back(t.join(cls, cls, "Kwang", {120 + 2.0 * double(who.size()), 120, 0}, false, 12));
+    for (const char* cls : {"blade", "axe", "staff", "necromancer", "bow"}) who.push_back(t.join(cls, cls, "Kwang", {120 + 2.0 * double(who.size()), 120, 0}, false, level == 1 ? 12 : 20));  // ces robots jouent mal : pour tuer pendant une chasse, il leur faut de l'avance
     double heading = 0;
     size_t most = 0;
     while (t.realm.now() < 11 * kSky) {
         const Spot lead = t.realm.body(who[0])->at;
         if (dice.next() < .005) heading = dice.next() * 6.2832;
         if (gap(lead, {200, 200, 0}) > 200) heading = std::atan2(200 - lead.y, 200 - lead.x);
+        if (const Id seen = t.prey(who[0]); seen && gap(lead, t.realm.body(seen)->at) < 70) heading = std::atan2(t.realm.body(seen)->at.y - lead.y, t.realm.body(seen)->at.x - lead.x);
         for (Id h : who) {
             const Unit* u = t.realm.unit(h);
             if (!u->alive) { t.realm.request(h, "rise", {}); continue; }
@@ -549,7 +550,7 @@ void whole_night(const Library& lib, int level) {
     for (Id h : who) t.realm.leave(h);
     t.wait(30);
     const std::string lived = std::to_string(most) + " bêtes à la fois, " + std::to_string(t.count("call")) + " cris, " + std::to_string(t.count("loot")) + " butins, meutes vaincues : " + std::to_string(t.count("pack"));
-    check(most > 8 && t.count("call") > 3 && t.count("loot") > 3 && (level > 1 || t.count("pack") > 0), "la nuit a vécu : " + lived);
+    check(most >= 8 && t.count("call") > 3 && t.count("loot") > 9 && t.count("pack") > 0, "la nuit a vécu : " + lived);
     std::printf("%s : %s\n", chapter, lived.c_str());
     check(t.realm.watch() == night::Watch::Day && beasts(t).empty() && t.realm.packs().empty(), "au matin, plus rien ne rôde");
 }
