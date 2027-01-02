@@ -189,6 +189,17 @@ static void earned(const Library& lib, const std::string& table) {
     check(t.realm.raise("lune", 24, t.error), t.error);
     const Id back = t.join("lune", "staff", "Yin", {}, false, 1);
     check(raw(t, back).stats.level == 24 && matches(raw(t, back), sheet(lib, t, "lune", "3311")), "niveau gagné pendant l'absence");
+    // En plein bond, le coup n'est pas encore parti : la fiche attend qu'on retombe, sinon la zone frappe avec une technique oubliée.
+    Table air(lib, 1, {}, nullptr);
+    const Id axe = air.join("lune", "axe", "Kwang", {}, false, 12);
+    accepted(weave(air, axe, "axe", "3311"), "arbre");
+    fresh(air, axe);
+    accepted(air.realm.cast(axe, "ab_axe_4", 0, &ground), "bondir");
+    check(raw(air, axe).landing && !raw(air, axe).acting && air.realm.raise("lune", 20, air.error), air.error);
+    air.turn();
+    check(raw(air, axe).landing && raw(air, axe).stats.level == 12, "la fiche attend la fin du bond");
+    air.wait(1);
+    check(!raw(air, axe).landing && air.count("land") == 1 && raw(air, axe).stats.level == 20 && matches(raw(air, axe), sheet(lib, air, "lune", "3311")), "un niveau gagné en plein bond");
 }
 
 // ---------------------------------------------------------------- demandes refusées

@@ -31,7 +31,7 @@ Chaque niveau gagné donne un point, que l'on coud dans l'arbre de sa classe. Un
 
 | Classe | Branche, et son rôle | Maître-point | Ce qui se voit sur le personnage |
 |---|---|---|---|
-| Bretteur des Plis | La Nervure, protection | Le Rempart vivant | Des écailles de nacre se ferment sur l'avant-bras qui garde |
+| Bretteur des Plis | L’Écaille, protection | Le Rempart vivant | Des écailles de nacre se ferment sur l'avant-bras qui garde |
 | | Le Tranchant, dégâts | Le Quatorzième Point | Un point rouge reste suspendu à la pointe de la lame |
 | | La Feinte, soutien | La Danse des Plis | Un pan d'étoffe claire suit chaque pas avec un temps de retard |
 | Brise-Strate | La Gangue, protection | La Montagne | Une croûte de pierre couvre les épaules |

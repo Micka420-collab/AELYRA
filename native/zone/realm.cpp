@@ -1249,7 +1249,7 @@ void Realm::lives() {
             r.ward.clear();
             row.second.stale = true;
         }
-        if (row.second.stale && !u->acting) {
+        if (row.second.stale && !u->acting && !u->landing) {  // en plein bond aussi, le geste attend encore son coup
             Stats stats;
             std::string error;
             row.second.stale = false;
