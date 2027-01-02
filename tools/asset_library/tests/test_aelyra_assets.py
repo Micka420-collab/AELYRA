@@ -1013,7 +1013,7 @@ class Deploiement(unittest.TestCase):
                 self.assertIn(f'{attendu} connection from client ({adresse})', sortie.stdout + sortie.stderr)
 
     def test_systemd(self):
-        self.assertEqual(self.lire('smbd-reseau.conf'), ['[Service]', 'IPAddressDeny=any', 'IPAddressAllow=localhost',
+        self.assertEqual(self.lire('smbd-reseau.conf'), ['[Unit]', 'RequiresMountsFor=/srv/aelyra-assets', '[Service]', 'IPAddressDeny=any', 'IPAddressAllow=localhost',
                                                          'IPAddressAllow=100.64.0.0/10', 'IPAddressAllow=fd7a:115c:a1e0::/48'])
 
     def test_script(self):
