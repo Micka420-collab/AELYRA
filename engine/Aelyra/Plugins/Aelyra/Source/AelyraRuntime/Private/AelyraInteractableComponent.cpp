@@ -12,7 +12,7 @@ using namespace AelyraNative;
 namespace
 {
 	// Même ordre que EAelyraKind.
-	constexpr const char* Kinds[] = {"npc", "chest", "door", "loot", "clue", "area"};
+	constexpr const char* Kinds[] = {"npc", "chest", "door", "loot", "clue", "area", "bench"};
 }
 
 UAelyraInteractableComponent::UAelyraInteractableComponent()

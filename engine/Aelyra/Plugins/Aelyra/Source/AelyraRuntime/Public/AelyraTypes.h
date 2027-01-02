@@ -16,7 +16,7 @@ enum class EAelyraStatus : uint8
 UENUM(BlueprintType)
 enum class EAelyraKind : uint8
 {
-	Npc, Chest, Door, Loot, Clue, Area, Remains
+	Npc, Chest, Door, Loot, Clue, Area, Bench, Remains
 };
 
 USTRUCT(BlueprintType)
@@ -149,6 +149,42 @@ struct FAelyraActiveQuest
 	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") int32 Count = 0;
 
 	bool operator==(const FAelyraActiveQuest& O) const { return Quest == O.Quest && Step == O.Step && Count == O.Count; }
+};
+
+// Un métier d'artisan, et ce que cette main en a déjà fait.
+USTRUCT(BlueprintType)
+struct FAelyraTrade
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Trade;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") int32 Level = 1;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") int64 Made = 0;     // recettes réussies
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") int64 Masters = 0;  // chefs-d'œuvre
+
+	bool operator==(const FAelyraTrade& O) const { return Trade == O.Trade && Level == O.Level && Made == O.Made && Masters == O.Masters; }
+};
+
+// Ouvrage soigné laissé sur l'établi. Sans recette, il n'y en a pas.
+USTRUCT(BlueprintType)
+struct FAelyraWork
+{
+	GENERATED_BODY()
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Recipe;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") int64 Count = 0;       // fournées
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") int32 Need = 0;        // forme qu'il faut pour que l'objet tienne
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") int32 Hold = 0;        // gestes qui restent
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") int32 Form = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") int32 Care = 0;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Mood;            // humeur de la matière, puis celle qui vient
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Next;
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") FName Last;            // dernier geste : le refaire aussitôt rend moins
+	UPROPERTY(BlueprintReadOnly, Category = "Aelyra") bool bSigned = false;  // le geste du métier est déjà fait
+
+	bool operator==(const FAelyraWork& O) const
+	{
+		return Recipe == O.Recipe && Count == O.Count && Need == O.Need && Hold == O.Hold && Form == O.Form && Care == O.Care
+			&& Mood == O.Mood && Next == O.Next && Last == O.Last && bSigned == O.bSigned;
+	}
 };
 
 // Technique telle que la barre d'action la montre.

@@ -59,9 +59,10 @@ struct Beast {
     Id id = 0;
     int camp = -1;                  // -1 : renfort appelé par une autre créature, sans butin ni retour
     std::string creature, variant, zone;
+    std::string age = "adult";      // se lit de loin : `stats.size` de son unité dit sa taille
     Spot home;
     Life life = Life::Up;
-    double until = 0, loot_mult = 1, speed = 0;
+    double until = 0, loot_mult = 1, gold_mult = 1, speed = 0;
     std::set<std::string> helpers;  // personnages qui l'ont combattue, ou qui ont soigné l'un d'eux
     Spot anchor;                    // où elle était quand elle a bougé ou frappé pour la dernière fois
     double stirred = 0;
@@ -102,10 +103,12 @@ struct Record {
     std::map<std::string, double> drunk;                                   // fiole rare -> dernière bue, heure du calendrier
     std::string ward;                                                      // affinité adoucie, jusqu'à `ward_until` du calendrier
     double ward_until = 0;
+    Craft craft;                                                           // métiers, et l'ouvrage laissé sur l'établi
     Id online = 0;
 
     std::string bag() const { return "c:" + key; }
     std::string worn() const { return "w:" + key; }
+    std::string table() const { return "m:" + key; }                       // matières de l'ouvrage en cours
     std::string vault() const { return "v:" + key; }
     std::string account() const { return "b:c:" + key; }
 };
@@ -157,6 +160,7 @@ public:
     void remove(const std::string& fixture);
     Spot shrine;                                               // où l'on se relève
     StoryWorld world;                                          // semaine et choix tranchés, tenus par le serveur : les changer par turn()
+    std::map<std::string, std::string> firsts;                 // exploit d'artisan -> première personne à le réussir, tenus par le serveur comme `world`
     double epoch = 0;                                          // heure du calendrier à l'ouverture, en secondes : le jour des bourses de chasse, et la nuit ; 0 : sans calendrier, il fait jour
     uint64_t world_seed;                                       // graine de la carte : les habitants et l'affichage posent les mêmes questions à la nuit
     bool sky = true;                                           // faux dans un donjon ou sous un toit : la nuit n'y entre pas
@@ -212,6 +216,7 @@ public:
     bool open(const std::string& door) const;
     bool reachable(Id hero, const std::string& target, std::string* why = nullptr) const;
     std::vector<Subject> subjects(Id hero, const std::string& fixture) const;
+    int64_t today() const;                                     // jour du calendrier : celui des bourses de chasse et des ouvrages soignés
     Ledger ledger;
     const Library& library;
 
@@ -220,7 +225,7 @@ public:
 
 private:
     friend struct RealmProbe;                                  // essais seulement
-    struct Den { Id beast = 0; double ready = 0; std::string variant; };  // la variante reste tirée tant qu'on ne l'a pas vaincue
+    struct Den { Id beast = 0; double ready = 0; std::string variant, age; };  // apparence et âge restent tirés tant qu'on ne l'a pas vaincue
     struct Lair {
         Camp camp;
         bool awake = false;
@@ -282,7 +287,7 @@ private:
 
     bool spawn(size_t lair, Den& den);
     bool enlist(Beast& beast, Body& body);
-    // Le seul endroit où se combinent la variante rare et la nuit.
+    // Le seul endroit où se combinent la variante rare, l'âge et la nuit. Rend ce qui s'ajoute à la fiche de cet âge.
     night::Vigor vigor(const Beast& beast) const;
     bool mold(Beast& beast, Stats& stats) const;
     int moons(const Beast& beast) const;
@@ -334,6 +339,19 @@ private:
     Reply close(Hero&, const std::vector<std::string>&);
     Reply transfer(Hero&, const std::vector<std::string>&, bool in);
     Reply idle(Hero&) const;                                   // refus si l'on se bat ou si l'on est à terre
+
+    // -- atelier : tout est dans workshop.cpp
+    Reply make(Hero&, const std::vector<std::string>&);
+    Reply undo(Hero&, const std::vector<std::string>&);
+    Reply temper(Hero&, const std::vector<std::string>&);
+    Reply begin(Hero&, const std::vector<std::string>&);
+    Reply gesture(Hero&, const std::vector<std::string>&);
+    Reply finish(Hero&, const std::vector<std::string>&);
+    const Fixture* facing(Hero&, const char* kind, const char* nobody, std::string& why) const;
+    const CraftBook::Recipe* ready(const Record&, const std::vector<std::string>& args, int64_t most, int64_t& count, std::string& why) const;
+    void engrave(const std::string& feat, const Hero&, const std::string& what);
+    bool lift(const Record&, const Work&, CraftBook::Pile& made, std::string& why);
+    Reply deliver(Hero&, const CraftBook::Pile& made);
 };
 
 }  // namespace aelyra

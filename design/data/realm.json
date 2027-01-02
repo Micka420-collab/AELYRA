@@ -13,6 +13,7 @@
       {"id": "chest", "radius_m": 1.96, "priority": 0, "prompt": "Ouvrir ton coffre"},
       {"id": "npc", "radius_m": 2.38, "priority": 1, "prompt": "Parler"},
       {"id": "clue", "radius_m": 1.86, "priority": 1, "prompt": "Examiner"},
+      {"id": "bench", "radius_m": 1.96, "priority": 0, "prompt": "Travailler"},
       {"id": "area", "radius_m": 4, "priority": 9, "prompt": ""}
     ]
   },

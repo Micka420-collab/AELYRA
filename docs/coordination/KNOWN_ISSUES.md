@@ -17,8 +17,10 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 - Il reste des creux dans le relief, jusqu'à 40 m.
 
 **La Maison Sauge et le logement** (Perfectionner la Maison Sauge et le logement)
-- Jamais vue dans Unreal : les images existantes sont des rendus Blender.
-- Environ 2,7 millions de triangles, prévus pour Nanite ; aucune version allégée.
+- La rampe arrêtait le héros au palier : l'escalier est refait, pas encore rejoué dans Unreal.
+- Vu dans Unreal et pas encore corrigé : du jour passe par le toit, les ombres sont trop noires et les lanternes trop jaunes.
+- Environ 3 millions de triangles, prévus pour Nanite ; aucune version allégée.
+- Aucun écran n'est branché sur les souvenirs de la maison.
 
 **Le port vivant : mouvement, sons, météo et habitants** (Reprendre et finir le travail d'Astra)
 - Joué dans l'éditeur le 2 janvier 2027, mais aucun journal d'Unreal n'est dans le dépôt.
@@ -40,9 +42,12 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 **L'atelier des personnages et le garde de cendre** (Modeler les personnages et créatures)
 - Jamais vu dans Unreal : les images existantes sont des rendus Blender.
 - Le visage est un masque et le tabard suit les os, sans étoffe simulée.
+- La boucle de cheville dépasse du bord de la jambière ; les mains, le bord du casque, les cordages et le dos de la cuirasse restent à corriger.
 
 **Les cinq héros de l'Arène** (Modeler les personnages et créatures)
-- Aucun modèle n'est terminé.
+- Aucun modèle n'est terminé, et aucun n'est dans Unreal.
+- Le Bretteur est habillé et essayé à l'arrêt, dans Blender seulement.
+- Les quatre autres héros ne sont pas commencés.
 
 ## Animations, déplacements et combats
 
@@ -64,6 +69,11 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 
 ## Histoire, scènes animées et monde vivant
 
+**L'évolution visible, les tenues et l'expérience : les règles** (Écrire l'histoire et les quêtes d'AELYRA)
+- Aucune plaque, aucun fil et aucune tenue n'est modélisé, et rien n'est dans Unreal.
+- Le niveau ne monte pas encore dans le serveur de zone en C++.
+- Une année simulée avec des joueurs artificiels, jamais avec de vraies personnes.
+
 **L'histoire, les quêtes et les noms** (Écrire l'histoire et les quêtes d'AELYRA)
 - Des corrections demandées par la relecture du code restent à faire.
 - Le quai d'Unreal joue encore ses propres dialogues de prototype, pas ces quêtes.
@@ -79,8 +89,11 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 ## Donjons, monstres, objets et économie
 
 **L'artisanat et l'amélioration des armes** (Créer l'artisanat et l'amélioration d'armes)
-- À deux, un équipement trempé à fond rend les donjons nettement plus faciles.
-- Aucun écran n'est encore branché.
+- Aucun écran du jeu n'est encore branché : la version jouable est une page web.
+- À deux, un équipement trempé à fond fait passer la réussite des donjons de 75 à 93 %.
+- La trempe et l'arbre de compétences n'ont pas encore été mesurés ensemble.
+- Équilibre et économie mesurés avec des joueurs artificiels, jamais avec de vraies personnes.
+- Un objet fabriqué ne porte pas le nom de son auteur.
 
 **La boutique d'apparences** (Créer la boutique de skins payants)
 - Modèle en Python, en mémoire : rien n'est branché au jeu, à un vrai paiement ni à une sauvegarde.
@@ -90,6 +103,7 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 **Les diamants** (Créer les diamants pour objets rares)
 - Rien n'est dans Unreal ni dans le serveur multijoueur.
 - Aucun des quatorze objets n'est modélisé, et rien n'est en vente.
+- Difficulté et gains mesurés avec des joueurs artificiels, jamais avec de vraies personnes.
 
 **L'élevage, les domaines, les guildes, la banque et le marché** (Concevoir combat, élevage et guildes)
 - Modèle en mémoire, en Python : rien n'est branché dans Unreal ni sauvegardé.
@@ -103,8 +117,9 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 - Aucune meute ne sort encore en jeu : la carte ne leur donne pas de chemin.
 
 **Les potions, les plats, les armes et les armures** (Dessiner potions, nourriture et objets)
-- Jamais vus dans Unreal : les images existantes sont des rendus Blender.
-- 44 objets ont un morceau qui ne touche rien.
+- Jamais vus dans Unreal : les images existantes sont des rendus Blender, et le script d'import reste à écrire.
+- 95 des 161 objets ont un défaut connu, compté et nommé dans les essais.
+- Seules les armes des cinq héros sont finies ; quatre ont encore des creux trop propres dans leurs textures.
 
 ## Multijoueur, infrastructure et optimisation
 

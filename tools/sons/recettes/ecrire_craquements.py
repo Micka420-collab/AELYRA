@@ -22,5 +22,5 @@ famille('tension', (.9, 1.7), de(824667, 'le bois se tend et se plaint, comme un
 famille('chaise_grince', (.2, .65), [(S.format(159645), a, b, 'une vieille chaise de bois grince') for a, b in ((.65, .97), (1.33, 1.85), (5.55, 6.10))], coupe_bas=160, souffle=8)
 famille('porte_grince', (.85, 2.), [(B.format(i), a, b, 'une vieille porte de bois s’ouvre lentement') for i, a, b in ((806582, .05, 1.95), (806584, .04, 1.36), (806586, 0., 1.10), (806587, .13, 1.90), (806581, 0., 1.80))], depart_ms=1200, coupe_bas=110, souffle=6)
 famille('arbre', (.3, .8), [(S.format(95264), 14.87, 15.40, 'un tronc grince quand le vent le plie')] + de(798280, 'un grand pin plie dans le vent', (10.25, 10.95), (12.35, 13.02)), coupe_bas=180, souffle=8)
-json.dump(F, open(RECETTES / 'craquements.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1); json.dump(R, open(RECETTES / 'regles_craquements.json', 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+(RECETTES / 'craquements.json').write_text(json.dumps(F, ensure_ascii=False, indent=1), encoding='utf-8'); (RECETTES / 'regles_craquements.json').write_text(json.dumps(R, ensure_ascii=False, indent=1), encoding='utf-8')
 print(len(F), 'sons,', len(R), 'familles')

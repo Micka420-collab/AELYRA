@@ -6,6 +6,7 @@ import io
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import time
 import unittest
@@ -51,6 +52,11 @@ class Chez(unittest.TestCase):
     def setUp(self):
         self.ici = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.enterContext(mock.patch.object(repetition, "GARDE", self.ici / "garde"))
+
+    def parti(self, note: str) -> bool:
+        """Le programme dont le numéro est écrit là ne tourne plus."""
+        etat = Path(f"/proc/{(self.ici / note).read_text().strip()}/stat")
+        return not etat.exists() or etat.read_text().split(")")[1].split()[0] == "Z"
 
 
 class Lecture(Chez):
@@ -123,8 +129,15 @@ class Etapes(Chez):
         self.assertEqual(avis, ROUGE)
         self.assertLess(time.monotonic() - debut, 10, "un enfant oublié garde la sortie ouverte jusqu'à sa propre fin")
         self.assertIn("Trop long : arrêté.", detail)
-        etat = Path(f"/proc/{(self.ici / 'enfant').read_text().strip()}/stat")
-        self.assertTrue(not etat.exists() or etat.read_text().split(")")[1].split()[0] == "Z")
+        self.assertTrue(self.parti("enfant"))
+
+    def test_apres_un_arret_rien_ne_se_prepare_plus(self):
+        with mock.patch.object(repetition.ARRET, "is_set", return_value=True), mock.patch.object(repetition, "python", side_effect=AssertionError("préparé")):
+            self.assertEqual(self.joue("true"), (INCOMPLET, ["arrêtée avant lui"]))
+
+    def test_un_essai_saute_se_dit(self):
+        """Un outil absent saute des essais sans rien casser : vert, oui, mais pas entièrement joué."""
+        self.assertEqual(self.joue("echo 'OK (skipped=2)'; echo 'OK'", "echo 'OK (expected failures=1, skipped=3)' >&2"), (VERT, ["5 essais sautés ici : voir pourquoi avant de compter dessus"]))
 
     def test_un_rouge_du_au_voisinage_est_rejoue_seul(self):
         une_fois = etapes(f"test -e {self.ici}/vu || {{ touch {self.ici}/vu; exit 1; }}")
@@ -147,6 +160,7 @@ class DeuxPullRequests(Chez):
             self.git("checkout", "-q", "--detach", "main")
             self.enregistre(fichiers)
             self.git("update-ref", f"refs/pull/{numero}/head", "HEAD")
+            self.git("update-ref", f"refs/heads/branche-{numero}", "HEAD")
         self.git("checkout", "-q", "main")
         self.git("clone", "-q", str(self.github), str(self.clone), ou=self.ici)
         self.enterContext(mock.patch.object(repetition, "RACINE", self.clone))
@@ -186,6 +200,32 @@ class DeuxPullRequests(Chez):
     def test_un_conflit_nomme_la_pull_request_et_le_fichier(self):
         with self.assertRaisesRegex(SystemExit, r"En conflit avec la PR 3 : prix\.txt"):
             self.repete("--avec", "1", "3")
+
+    def test_le_code_d_une_copie_du_depot_n_est_jamais_execute(self):
+        self.git("checkout", "-q", "--detach", "main")
+        self.enregistre({"prix.txt": "1"})
+        self.git("update-ref", "refs/pull/5/head", "HEAD")
+        with mock.patch.object(repetition, "joue", side_effect=AssertionError("exécuté")), self.assertRaisesRegex(SystemExit, "PR 5 : sa tête n'est celle d'aucune branche"):
+            self.repete("--avec", "1", "5")
+
+    def test_ce_qu_un_travail_laisse_derriere_lui_se_dit(self):
+        with mock.patch.object(repetition, "joue", side_effect=lambda t, racine: ((racine / "restes.bin").touch(), (VERT, []))[1]):
+            self.assertIn("Laissé dans le dossier commun", dit := self.repete("--avec", "1")[1])
+        self.assertIn("?? restes.bin", dit)
+        self.assertNotIn("Laissé", self.repete("--avec", "1")[1])
+
+    def test_arretee_elle_emporte_tout_ce_qu_elle_a_lance(self):
+        self.enregistre({".github/workflows/prix.yml": SERIE + f"          sleep 60 & echo $! > {self.ici}/${{{{ matrix.name }}}}; wait\n"})
+        ici = f"import runpy, sys; from pathlib import Path; from tools.coordination import fiches; fiches.RACINE = Path({str(self.clone)!r}); sys.argv = ['repetition', '--tout', '-j', '1']; runpy.run_module('tools.coordination.repetition', run_name='__main__')"
+        p = subprocess.Popen([sys.executable, "-c", ici], cwd=RACINE, env={**os.environ, "TMPDIR": str(self.ici)}, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        fin = time.monotonic() + 60
+        while not (self.ici / "taxe").exists() and time.monotonic() < fin:
+            time.sleep(0.05)
+        p.terminate()
+        self.assertIn("Arrêtée", p.communicate(timeout=30)[0])
+        self.assertTrue(self.parti("taxe"))
+        self.assertFalse((self.ici / "remise").exists(), "le travail suivant n'a pas commencé")
+        self.assertEqual(len(self.git("worktree", "list", ou=self.clone).splitlines()), 1)
 
     def test_rien_a_rejouer_quand_rien_ne_regarde_les_series(self):
         self.assertIn(": 0 travaux", self.repete("--avec", "4")[1])

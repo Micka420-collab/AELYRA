@@ -6,9 +6,9 @@ namespace aelyra {
 
 bool LootBook::load(const std::map<std::string, Json>& source, std::string& error) {
     auto fail = [&](const std::string& why) { error = "loot_tables : " + why; return false; };
-    for (const char* name : {"loot_tables", "equipment", "classes", "creature_combat", "items"})
+    for (const char* name : {"loot_tables", "equipment", "classes", "creature_combat", "creatures", "items"})
         if (!source.count(name)) return fail(std::string(name) + " absent");
-    tables.clear(); variants.clear(); classes.clear();
+    tables.clear(); variants.clear(); classes.clear(); ages.clear(); kin.clear();
     std::map<std::string, std::string> owner;
     std::map<std::string, bool> known;
     for (auto& r : source.at("items")["records"].items) known[r["id"].str()] = true;
@@ -18,6 +18,14 @@ bool LootBook::load(const std::map<std::string, Json>& source, std::string& erro
         auto& rows = variants[r["id"].str()];
         for (auto& v : r["variants"].items) rows.push_back({v["id"].str(), v["weight"].num(), v["loot_mult"].num(1)});
     }
+    for (auto& r : source.at("creatures")["records"].items) {
+        const std::string& mood = r["disposition"].str();
+        kin[r["id"].str()] = {mood == "boss", mood == "hostile", int(r["level"].num(1))};
+    }
+    for (auto& r : source.at("creature_combat")["records"].items) if (r["boss"].truthy()) kin[r["id"].str()].boss = true;
+    for (auto& r : source.at("creature_combat")["ages"]["records"].items)
+        ages.push_back({r["id"].str(), r["weight"].num(), r["power_mult"].num(1), r["loot_mult"].num(1), r["gold_mult"].num(1), int(r["hostile_from_level"].num(1))});
+    if (!age("adult")) return fail("âge adulte absent");
     const Json& loot = source.at("loot_tables");
     smart = loot["rules"]["smart_loot_own_class"].num();
     for (auto& r : loot["records"].items) {
@@ -67,6 +75,29 @@ std::string LootBook::pick_variant(Rng& rng, const std::string& creature) const 
     return found->second[0].id;
 }
 
+std::string LootBook::pick_age(Rng& rng, const std::string& creature, int level, const std::map<std::string, double>& weights) const {
+    auto found = kin.find(creature);
+    if (found == kin.end() || found->second.boss) return "adult";
+    const Kin& k = found->second;
+    const int lv = level > 0 ? level : k.level;
+    auto fits = [&](const Age& a) { return !k.hostile || lv >= a.hostile_from; };
+    auto part = [&](const Age& a) { auto w = weights.find(a.id); return w == weights.end() ? a.weight : w->second; };
+    double total = 0;
+    for (auto& a : ages) if (fits(a)) total += part(a);
+    double mark = rng.next() * total;
+    for (auto& a : ages) {
+        if (!fits(a)) continue;
+        mark -= part(a);
+        if (mark < 0) return a.id;
+    }
+    return "adult";
+}
+
+const Age* LootBook::age(const std::string& id) const {
+    for (auto& a : ages) if (a.id == id) return &a;
+    return nullptr;
+}
+
 const Variant* LootBook::variant(const std::string& creature, const std::string& id) const {
     auto found = variants.find(creature);
     if (found != variants.end()) for (auto& v : found->second) if (v.id == id) return &v;
@@ -74,7 +105,7 @@ const Variant* LootBook::variant(const std::string& creature, const std::string&
 }
 
 bool LootLedger::claim(const std::string& instance, const std::string& who, const std::string& creature, const std::string& class_id,
-                       double loot_mult, Loot& out, std::string& error) {
+                       double loot_mult, Loot& out, std::string& error, double gold_mult) {
     if (!book_.classes.count(class_id)) { error = "Classe inconnue"; return false; }
     auto found = book_.tables.find(creature);
     if (found == book_.tables.end()) { error = "Créature sans butin"; return false; }
@@ -87,7 +118,7 @@ bool LootLedger::claim(const std::string& instance, const std::string& who, cons
     }
     auto between = [&](int64_t low, int64_t high) { return low + int64_t(rng_.next() * double(high - low + 1)); };
     Loot loot;
-    loot.gold = between(table.gold_min, table.gold_max);
+    loot.gold = int64_t(double(between(table.gold_min, table.gold_max)) * gold_mult + .5);
     for (auto& roll : table.rolls) {
         const bool guarded = table.pity_after >= 0 && table.pity_roll == roll.id;
         const Key counter(who, table.id);
