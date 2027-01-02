@@ -642,7 +642,8 @@ static void passage(const Library& lib) {
     accepted(a.realm.potion(me), "une fiole");
     raw(a, me).hp = raw(a, me).hp_max * .4;
     raw(a, me).cooldowns["ab_axe_3"] = a.realm.now() + 17;
-    const double ready = a.realm.belt(me).flask_ready - a.realm.now(), fought = a.realm.now() - hero(a, me).fought;
+    raw(a, me).remedy_ready = a.realm.now() + 33;
+    const double ready = a.realm.belt(me).flask_ready - a.realm.now(), fought = a.realm.now() - hero(a, me).fought, refilled = a.realm.now() - hero(a, me).refilled;
     Passage trip;
     check(!a.realm.depart("lune", trip, error) && error == "Personnage encore en jeu", "on sort d'abord");
     check(!a.realm.depart("personne", trip, error) && error == "Personnage inconnu", "ni quelqu'un d'inconnu");
@@ -655,8 +656,15 @@ static void passage(const Library& lib) {
 
     b.realm.epoch = a.realm.epoch + a.realm.now();
     b.wait(7);
+    Passage twin = trip, thief = trip;
+    thief.gold["c:voisin"] = 5;
+    check(!b.realm.settle(thief, error) && error == "Passage invalide", "ni de l'or pour un autre");
+    thief = trip;
+    thief.items["v:voisin"][lib.potion] = 1;
+    check(!b.realm.settle(thief, error) && error == "Passage invalide" && b.realm.ledger.audit().empty(), "ni un objet");
     check(b.realm.settle(trip, error), "arrivée : " + error);
-    check(!b.realm.settle(trip, error) && error == "Personnage déjà dans cette zone", "jamais deux fois");
+    check(trip.record.key.empty() && !a.realm.settle(trip, error) && error == "Passage invalide", "un passage ne sert qu'une fois");
+    check(!b.realm.settle(twin, error) && error == "Personnage déjà dans cette zone", "jamais deux fois ici");
     check(b.gold("lune") == gold && b.bag("lune", lib.potion.c_str()) == flasks && b.realm.ledger.gold("b:c:lune") == 321 && b.realm.ledger.count("v:lune", lib.potion) == 2 && b.realm.ledger.content("w:lune") == worn, "tout l'a suivi, en un seul exemplaire");
     check(b.realm.ledger.audit().empty(), "livre juste à l'arrivée");
     me = b.join("lune", "staff", "Kwang");
@@ -665,14 +673,16 @@ static void passage(const Library& lib) {
     same(raw(b, me).hp / raw(b, me).hp_max, .4, 1e-9, "ni soigné ni blessé");
     same(raw(b, me).cooldowns["ab_axe_3"] - b.realm.now(), 17, 1e-9, "la recharge garde ce qu'il lui restait");
     same(b.realm.belt(me).flask_ready - b.realm.now(), ready, 1e-9, "celle de la fiole aussi");
+    same(raw(b, me).remedy_ready - b.realm.now(), 33, 1e-9, "celle du remède");
     same(b.realm.now() - hero(b, me).fought, fought, 1e-9, "et le temps depuis son dernier combat");
+    same(b.realm.now() - hero(b, me).refilled, refilled, 1e-9, "sans rester muet en attendant ses demandes");
 
     // Refusé là-bas, il revient d'où il vient.
     b.realm.leave(me);
     check(b.realm.depart("lune", trip, error), "repart : " + error);
     Passage wrong = trip;
     wrong.gold["c:lune"] = -5;
-    check(!a.realm.settle(wrong, error) && !a.realm.record("lune") && a.realm.ledger.audit().empty(), "un passage faux ne laisse rien");
+    check(!a.realm.settle(wrong, error) && !a.realm.record("lune") && a.realm.ledger.audit().empty() && wrong.record.key == "lune", "un passage faux ne laisse rien, et se garde");
     wrong = trip;
     wrong.record.key = "";
     check(!a.realm.settle(wrong, error) && error == "Passage invalide", "ni un passage sans nom");

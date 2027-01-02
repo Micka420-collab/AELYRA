@@ -544,17 +544,21 @@ bool Realm::depart(const std::string& key, Passage& out, std::string& error) {
     return true;
 }
 
-bool Realm::settle(const Passage& in, std::string& error) {
+bool Realm::settle(Passage& in, std::string& error) {
     Record r = in.record;
     if (!sound_key(r.key) || r.online) { error = "Passage invalide"; return false; }
     if (records_.count(r.key)) { error = "Personnage déjà dans cette zone"; return false; }
+    const std::set<std::string> own = {r.bag(), r.worn(), r.vault(), r.account()};
     std::vector<Transfer> moves;
+    for (auto& holder : in.items) if (!own.count(holder.first)) { error = "Passage invalide"; return false; }
+    for (auto& purse : in.gold) if (!own.count(purse.first)) { error = "Passage invalide"; return false; }
     for (auto& holder : in.items) for (auto& i : holder.second) moves.push_back({"", holder.first, i.first, i.second, "settle"});
     for (auto& purse : in.gold) moves.push_back({"", purse.first, "", purse.second, "settle"});
     if (!moves.empty() && !ledger.apply(moves, error)) return false;
     shift(r, now());
     ++r.revision;
     records_.emplace(r.key, std::move(r));
+    in = {};
     return true;
 }
 

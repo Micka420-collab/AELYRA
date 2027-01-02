@@ -200,9 +200,9 @@ public:
     Id join(const Sheet& sheet, const Spot& at, bool driven, std::string& error);
     void leave(Id body);                                       // aussi pour une créature dont l'hôte a perdu le corps
     // D'une zone à l'autre, sans rien perdre ni doubler : `depart` retire d'ici un personnage déjà sorti, `settle` l'installe là-bas.
-    // Si `settle` refuse, `Passage` en est le seul exemplaire : l'hôte le rend à la zone de départ.
+    // `settle` vide le `Passage` qu'il installe ; s'il refuse, il n'y touche pas, et l'hôte le rend à la zone de départ.
     bool depart(const std::string& key, Passage& out, std::string& error);
-    bool settle(const Passage& in, std::string& error);
+    bool settle(Passage& in, std::string& error);
     // Nouveau niveau, décidé par le serveur seul. Ne descend jamais ; vaut aussi pour un personnage absent.
     bool raise(const std::string& key, int level, std::string& error);
 
