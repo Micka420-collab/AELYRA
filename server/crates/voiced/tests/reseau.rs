@@ -111,6 +111,21 @@ impl Line {
         assert!(self.session.seal(msg, &mut packet));
         let _ = self.socket.send(&packet).await; // un relais arrêté refuse le paquet : c'est à l'essai de le voir au silence
     }
+    /// Prouve son adresse au relais. Il apprend cette place du Royaume, parfois un peu après nous : comme le vrai jeu, on insiste.
+    async fn call(&mut self) {
+        soon(async {
+            loop {
+                let token = self.token;
+                self.send(&TalkUp::Pulse { t: 0, token, ears: 7 }).await;
+                match self.read(Duration::from_millis(100)).await {
+                    Some(TalkDown::Check { token }) => self.token = token,
+                    Some(TalkDown::Pulse { .. }) => return,
+                    _ => {}
+                }
+            }
+        })
+        .await;
+    }
     async fn read<T: Wire>(&mut self, wait: Duration) -> Option<T> {
         let mut packet = [0; 2048];
         loop {
@@ -225,20 +240,7 @@ impl Player {
         self.dial.send(&ClientUp::Voice { permit }).await.unwrap();
         let ClientDown::Voice { seat, key, address, port } = self.until(|m| matches!(m, ClientDown::Voice { .. })).await else { panic!() };
         assert_eq!((address.as_str(), port), ("voix.dehors", 7100));
-        self.line = Some(Line::open(seat, &key, relay, false).await);
-        soon(async {
-            loop {
-                let line = self.line.as_mut().unwrap();
-                let token = line.token;
-                line.send(&TalkUp::Pulse { t: 0, token, ears: 7 }).await;
-                match line.read(Duration::from_millis(100)).await {
-                    Some(TalkDown::Check { token }) => line.token = token,
-                    Some(TalkDown::Pulse { .. }) => return,
-                    _ => {}
-                }
-            }
-        })
-        .await;
+        self.line.insert(Line::open(seat, &key, relay, false).await).call().await;
         key
     }
     async fn say(&mut self, channel: VoiceChannel, mark: u8, end: bool) {
@@ -404,9 +406,7 @@ async fn un_relais_arrete_le_dit_a_chacun_et_le_suivant_donne_des_cles_neuves() 
     // Sans rien redemander, elle reçoit une place dès que le relais revient.
     let ClientDown::Voice { seat, key, .. } = ana.until(|m| matches!(m, ClientDown::Voice { .. })).await else { panic!() };
     assert_ne!(key, first);
-    let mut line = Line::open(seat, &key, relay.voice, false).await;
-    line.send(&TalkUp::Pulse { t: 0, token: 0, ears: 7 }).await;
-    assert!(matches!(line.read(Duration::from_secs(2)).await, Some(TalkDown::Check { .. })));
+    Line::open(seat, &key, relay.voice, false).await.call().await;
     relay.stop().await;
     w.realm.stop().await;
 }
