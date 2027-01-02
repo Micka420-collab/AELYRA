@@ -17,7 +17,7 @@ SPOILED = [
     ("watches.0.from_h", 24), ("watches.2.from_h", 20), ("watches.2.from_h", 11), ("watches.3.from_h", 21), ("watches.5.from_h", 13), ("watches.4.id", "late"), ("watches.1.name", ""), ("watches.1.line", None),
     ("moods.0.weight", -1), ("moods.0.weight", 1.5), ("moods.1.levels.1", 4), ("moods.1.levels.1", 1.5), ("moods.1.levels.0", True), ("moods", []),
     ("levels.0.hp", 0.5), ("levels.2.power", 1.95), ("levels.1.hp", 1.4), ("levels.1.power", 1.5), ("levels.1.pause", 0.95), ("levels.2.pause", 0.2), ("levels.1.senses", 1.1), ("levels.2.loot", 9), ("levels.1.loot", 1.2), ("levels.1.packs_pct", 30), ("levels.2.packs_pct", 101), ("levels.2.beasts", 4), ("levels.1.beasts", 4.5), ("levels.0.hp", None), ("levels", []),
-    ("fair.power_max", 0.5), ("fair.loot_max", None), ("pack.pace_mps", 0), ("pack.pace_mps", None), ("pack.wait_m", 0), ("pack.call_m", -1), ("pack.call_s", 11), ("pack.shy_m", None), ("pack.leash_keep_m", "3"),
+    ("fair.power_max", 0.5), ("fair.loot_max", None), ("pack.pace_mps", 0), ("pack.pace_mps", None), ("pack.wait_m", 0), ("pack.call_m", -1), ("pack.call_s", 11), ("pack.shy_m", None), ("pack.seen_m", None), ("pack.seen_m", 39), ("pack.leash_keep_m", "3"),
     ("pack.formation_m", [[0, 0], [1, 1]]), ("pack.formation_m.0", [0]), ("pack.formation_m.0", [0, 31]),
     ("zones", []), ("zones.1.zone_id", "seed_fold"), ("zones.1.zone_id", ""), ("zones.0.most", 0), ("zones.0.most", 4), ("zones.7.always", "feast"), ("zones.1.pack", ["ash_maw"]), ("sheltered.0", "ash_ravine"), ("sheltered.1", "orea_underways"),
 ]
@@ -57,6 +57,7 @@ def questions(night, rng):
         "ranks": [[rng.choice((night.seed, 7)), rng.randrange(-3, 5000), rng.sample(keys, rng.randint(1, 9))] for _ in range(24)],
         "loops": [[night.seed, rng.randrange(0, 5000), rng.choice(keys), shape, [0, 1, rng.uniform(0, 480), rng.uniform(0, 480), -7.5, 1e5]]
                   for shape in (square, square[:3], [[3, 4, 5]], []) for _ in range(6)],
+        "sight": [[aggro, leash, level] for aggro in (0, 8, 15, 28.5, 40) for leash in (0, 30, 35) for level in range(-1, MOST + 2)],
         "loot": [[rare, level] for rare in (1, 1.6, 4, 6, 12) for level in range(-1, MOST + 2)],
         "spoiled": [[path, value] for path, value in SPOILED],
     }
@@ -74,10 +75,11 @@ def answer(night, ask):
         loop = Loop(points)
         rows = []
         for s in seconds:
-            step = night.pack_at(seed, day, key, loop, s)
-            rows.append([*step, *night.station(step, 1), *night.station(step, 7)])
+            way = night.way(seed, day, key, loop.length)
+            rows.append([*night.pack_at(seed, day, key, loop, s), *night.station(loop, way, s, 1), *night.station(loop, way, s, 11)])
         out["loops"].append([loop.length, rows])
     out["loot"] = [night.loot(rare, level) for rare, level in ask["loot"]]
+    out["sight"] = [night.sight(*row) for row in ask["sight"]]
     out["spoiled"] = [refuses(spoil(night.data, path, value)) for path, value in ask["spoiled"]]
     return out
 

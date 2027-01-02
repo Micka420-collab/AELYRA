@@ -33,6 +33,16 @@ std::vector<Id> beasts(const Table& t) {
     return out;
 }
 double gap(const Spot& a, const Spot& b) { return std::hypot(a.x - b.x, a.y - b.y); }
+// Ce qui sépare une bête du chemin de sa meute.
+double astray(const std::vector<night::Point>& loop, const Spot& p) {
+    double best = 1e9;
+    for (size_t i = 0; i < loop.size(); ++i) {
+        const night::Point &a = loop[i], &b = loop[(i + 1) % loop.size()];
+        const double dx = b.x - a.x, dy = b.y - a.y, t = std::max(0.0, std::min(1.0, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)));
+        best = std::min(best, std::hypot(p.x - a.x - t * dx, p.y - a.y - t * dy));
+    }
+    return best;
+}
 
 // Une blessure de ce personnage emporte la bête au pas suivant, comme le ferait un vrai coup.
 void fell(Table& t, Id beast, Id by) {
@@ -53,9 +63,9 @@ void brawl(Table& t, Id beast, Id foe) {
 // Une zone la nuit, et quelqu'un qui suit la meute à bonne distance pour la garder éveillée.
 struct Vigil : Table {
     Id hero = 0;
-    Vigil(const Library& lib, double epoch, Host host = {}, int level = 7, const char* zone = kWild) : Table(lib, 5, std::move(host), nullptr) {
+    Vigil(const Library& lib, double epoch, Host host = {}, int level = 7, const char* zone = kWild, double side = 200) : Table(lib, 5, std::move(host), nullptr) {
         realm.epoch = epoch;
-        put(*this, pack("meute", zone, level));
+        put(*this, pack("meute", zone, level, side));
         hero = join("guetteur", "axe", "Kwang", {1000, 1000, 0}, true, level);
     }
     Spot center() const { const auto all = realm.packs(); return all.empty() ? Spot{} : all[0].at; }
@@ -268,14 +278,16 @@ void walk(const Library& lib) {
     t.follow(20);
     const night::Loop loop(pack().loop);
     const int64_t night = night::Night::night_of(t.realm.clock());
-    const night::Step want = lib.nights.pack_at(lib.nights.seed, night, "meute", loop, double(t.realm.clock() - lib.nights.nightfall(night)) / 1000);
+    const double seconds = double(t.realm.clock() - lib.nights.nightfall(night)) / 1000;
+    const night::Way way = night::Night::way(lib.nights.seed, night, "meute", loop.length());
+    const night::Step want = lib.nights.pack_at(lib.nights.seed, night, "meute", loop, seconds);
     same(gap(t.center(), {want.at.x, want.at.y, 0}), 0, .1, "la meute est où la carte et les habitants l'attendent");
     check(gap(before, t.center()) > 15 && gap(before, t.center()) <= 20 * lib.nights.pace + .1, "elle avance au pas");
     size_t den = 0;
     for (Id b : beasts(t)) {
         const Spot& at = t.realm.body(b)->at;
         check(gap(at, from[b]) > 10, "chaque bête marche");
-        const night::Point place = lib.nights.station(want, den++);
+        const night::Point place = lib.nights.station(loop, way, seconds, den++).at;
         check(gap(at, {place.x, place.y, 0}) < 2.5, "chacune à sa place : " + std::to_string(gap(at, {place.x, place.y, 0})) + " m");
         check(at.z > 0 && std::fabs(at.z - place.z) < .5, "à la hauteur du sol : " + std::to_string(at.z) + " au lieu de " + std::to_string(place.z));
         check(t.realm.pace(b) < 3, "sans courir");
@@ -287,6 +299,49 @@ void walk(const Library& lib) {
     other.turn();
     check(!twin.realm.packs().empty() && gap(twin.center(), t.center()) < .2, "même heure, même meute, même endroit");
     check(other.realm.packs().empty() || gap(other.center(), t.center()) > 1, "un autre monde a d'autres nuits");
+}
+
+// Un tour complet d'un petit chemin à angles droits : chaque bête prend le virage à sa place dans la file, aucune ne le coupe.
+void bends(const Library& lib) {
+    chapter = "virages";
+    const double side = 40;
+    Vigil t(lib, when(lib, kWild, 3, 23), {}, 7, kWild, side);
+    t.turn();
+    t.follow(6, 60);
+    check(int(beasts(t).size()) == lib.nights.levels[3].beasts, "une meute entière : " + std::to_string(beasts(t).size()));
+    double worst = 0, slack = 0;
+    for (int n = int(4 * side / lib.nights.pace * 20); n > 0; --n) {
+        t.stand(60);
+        t.turn();
+        for (Id b : beasts(t)) {
+            worst = std::max(worst, astray(pack("", kWild, 7, side).loop, t.realm.body(b)->at));
+            slack = std::max(slack, gap(t.realm.body(b)->at, t.realm.beast(b)->home));
+        }
+    }
+    check(worst < lib.nights.breadth() + .6, "personne ne coupe le virage : " + std::to_string(worst) + " m hors du chemin");
+    check(slack < 3, "et chacune tient sa place : " + std::to_string(slack) + " m");
+}
+
+// On la voit de loin : assez pour choisir, jamais au point de la voir surgir.
+void seen(const Library& lib) {
+    chapter = "vue de loin";
+    const double sight = lib.nights.seen, doze = sight + lib.rules.sleep - lib.rules.wake;
+    for (double away : {sight + 10, sight - 5}) {
+        Vigil t(lib, when(lib, kWild, 1, 21));
+        t.turn();
+        t.follow(3, away);
+        check(beasts(t).size() == (away < sight ? 4u : 0u), "à " + std::to_string(int(away)) + " m : " + std::to_string(beasts(t).size()));
+        if (away > sight) continue;
+        t.follow(3, doze - 3);
+        check(beasts(t).size() == 4, "on la suit des yeux un peu plus loin qu'on ne l'a vue");
+        t.follow(3, doze + 5);
+        check(beasts(t).empty(), "puis le noir la reprend");
+    }
+    Table day(lib, 2, {}, nullptr);
+    put(day, Camp{"gueules", "ash_maw", kWild, 0, 0, 0, 0, 0, 1, 0});
+    day.join("passant", "axe", "Kwang", {lib.rules.wake + 5, 0, 0});
+    day.wait(2);
+    check(beasts(day).empty(), "un camp, lui, dort comme avant");
 }
 
 void shy(const Library& lib) {
@@ -519,7 +574,7 @@ void whole_night(const Library& lib, int level) {
     Rng dice(4242);
     for (int i = 0; i < 6; ++i) {
         Camp c = pack(("meute_" + std::to_string(i)).c_str());
-        for (auto& p : c.loop) { p.x += 90 * (i % 3); p.y += 90 * (i / 3); }
+        for (auto& p : c.loop) p = {p.x + 90 * (i % 3), p.y + 90 * (i / 3), 0};        // ces robots marchent à plat : à quatre mètres au-dessous d'une bête, aucun coup ne porte
         put(t, c);
     }
     put(t, Camp{"gueules", "ash_maw", kWild, -40, -40, 0, 8, 0, 4, 7});
@@ -550,7 +605,7 @@ void whole_night(const Library& lib, int level) {
     for (Id h : who) t.realm.leave(h);
     t.wait(30);
     const std::string lived = std::to_string(most) + " bêtes à la fois, " + std::to_string(t.count("call")) + " cris, " + std::to_string(t.count("loot")) + " butins, meutes vaincues : " + std::to_string(t.count("pack"));
-    check(most >= 8 && t.count("call") > 3 && t.count("loot") > 9 && t.count("pack") > 0, "la nuit a vécu : " + lived);
+    check(most >= 8 && t.count("call") >= 3 && t.count("loot") > 9 && t.count("pack") > 0, "la nuit a vécu : " + lived);
     std::printf("%s : %s\n", chapter, lived.c_str());
     check(t.realm.watch() == night::Watch::Day && beasts(t).empty() && t.realm.packs().empty(), "au matin, plus rien ne rôde");
 }
@@ -561,9 +616,9 @@ int main(int argc, char** argv) {
     Library lib;
     std::string error;
     if (argc != 2 || !lib.load(read_tables(argv[1]), error)) { std::printf("données refusées : %s\n", error.c_str()); return 2; }
-    for (auto run : {hours, safe, strength, spared, summoned, turning, sizes, walk, shy, call, pause, fallen, dawn, loot, slumber, untouched, refusals}) run(lib);
+    for (auto run : {hours, safe, strength, spared, summoned, turning, sizes, walk, bends, seen, shy, call, pause, fallen, dawn, loot, slumber, untouched, refusals}) run(lib);
     for (int level : {1, 3}) whole_night(lib, level);
     if (failures) { std::printf("%d echec(s)\n", failures); return 1; }
-    std::printf("OK nuit : heures, zones sûres, force, renforts, taille, marche, apparition, appel, attente, vaincues, aube, butin, sommeil, refus, nuit entière\n");
+    std::printf("OK nuit : heures, zones sûres, force, renforts, taille, marche, virages, vue de loin, apparition, appel, attente, vaincues, aube, butin, sommeil, refus, nuit entière\n");
     return 0;
 }

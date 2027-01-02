@@ -38,6 +38,8 @@ struct Wild { std::string id; int most = kMost, always = -1; std::vector<std::st
 
 struct Point { double x = 0, y = 0, z = 0; };
 struct Step { Point at; double dx = 1, dy = 0; };           // un point de la boucle, et le sens de la marche
+struct Way { double start = 0; int turn = 1; };             // d'où part une meute sur sa boucle, et dans quel sens, pour une nuit
+constexpr double kStride = 1.5;                             // de quoi lire le sens de la marche : la corde de ce pas-là, devant et derrière
 
 // ---- Hasard : une fonction de ses paramètres, jamais un état. Entiers seulement, donc les mêmes valeurs partout. ----
 inline uint64_t mix(uint64_t z) {
@@ -96,7 +98,7 @@ public:
     std::vector<Wild> zones;                                // zones à ciel ouvert où la nuit est dangereuse
     std::vector<std::string> sheltered;                     // zones dangereuses mais couvertes : la nuit n'y entre pas
     std::vector<Den> formation;
-    double power_max = 1, loot_max = 1, pace = 0, wait = 0, call = 0, call_after = 0, shy = 0, leash_keep = 0;
+    double power_max = 1, loot_max = 1, pace = 0, wait = 0, call = 0, call_after = 0, shy = 0, seen = 0, leash_keep = 0;
 
     bool read(const Json& j, std::string& error);
 
@@ -151,26 +153,42 @@ public:
     }
     // Dès qu'une zone est dangereuse, une meute au moins y marche : ce que disent les habitants est toujours vrai.
     bool out(int level, int rank, int packs) const { return level > 0 && rank * 100 < packs * levels[level].packs; }
-    // Mètres parcourus sur sa boucle depuis la tombée de la nuit. Départ et sens changent chaque nuit.
-    double walked(uint64_t world, int64_t night, const std::string& key, double length, double seconds) const {
+    // Départ et sens de la marche changent chaque nuit.
+    static Way way(uint64_t world, int64_t night, const std::string& key, double length) {
         const uint64_t h = draw(world, night, "way", key);
-        const double start = double(h >> 11) * (1.0 / 9007199254740992.0) * length;
-        return h & 1 ? start + pace * seconds : start - pace * seconds;
+        return {double(h >> 11) * (1.0 / 9007199254740992.0) * length, h & 1 ? 1 : -1};
     }
-    Step pack_at(uint64_t world, int64_t night, const std::string& key, const Loop& loop, double seconds) const {
-        Step s = loop.at(walked(world, night, key, loop.length(), seconds));
-        if (!(draw(world, night, "way", key) & 1)) { s.dx = -s.dx; s.dy = -s.dy; }
+    // Un point de la file, tant de secondes après la tombée de la nuit : `ahead` mètres devant celle qui mène, et décalé de côté.
+    // Chacune lit sa place sur le chemin lui-même : dans un virage la file plie, elle ne coupe pas à travers le mur.
+    Step along(const Loop& loop, const Way& w, double seconds, double ahead, double aside) const {
+        const double metres = w.start + w.turn * (pace * seconds + ahead);
+        Step s = loop.at(metres);
+        const Point back = loop.at(metres - kStride).at, front = loop.at(metres + kStride).at;
+        const double dx = front.x - back.x, dy = front.y - back.y, run = std::sqrt(dx * dx + dy * dy);
+        if (run > 1e-6) { s.dx = dx / run; s.dy = dy / run; }
+        s.dx *= w.turn;
+        s.dy *= w.turn;
+        s.at.x -= s.dy * aside;
+        s.at.y += s.dx * aside;
         return s;
     }
-    // La place d'une bête autour de ce point, dans le sens de la marche.
-    Point station(const Step& s, size_t den) const {
+    Step pack_at(uint64_t world, int64_t night, const std::string& key, const Loop& loop, double seconds) const { return along(loop, way(world, night, key, loop.length()), seconds, 0, 0); }
+    Step station(const Loop& loop, const Way& w, double seconds, size_t den) const {
         const Den& d = formation[den % formation.size()];
-        return {s.at.x + s.dx * d.ahead - s.dy * d.aside, s.at.y + s.dy * d.ahead + s.dx * d.aside, s.at.z};
+        return along(loop, w, seconds, d.ahead, d.aside);
+    }
+    // Ce que la file prend de large de chaque côté du chemin.
+    double breadth() const {
+        double out = 0;
+        for (auto& d : formation) out = std::max(out, std::fabs(d.aside));
+        return out;
     }
 
     // ---- La force. Le butin d'une variante rare et celui de la nuit se multiplient, sans dépasser celui des plus vieilles bêtes.
     const Vigor& vigor(int level) const { return levels[std::max(0, std::min(level, kMost))].vigor; }
     double loot(double rare, int level) const { return std::max(rare, std::min(loot_max, rare * vigor(level).loot)); }
+    // Elle flaire de plus loin, mais jamais si loin que sa laisse la ferait renoncer aussitôt partie.
+    double sight(double aggro, double leash, int level) const { return std::max(aggro, std::min(aggro * vigor(level).senses, leash - leash_keep)); }
 
 private:
     Ms since(Ms t, int i) const { return life::floor_mod(life::clock_of(t) - hours[i].from * life::kHour, life::kDay); }
@@ -252,6 +270,7 @@ inline bool Night::read(const Json& j, std::string& error) {
     call = number(walk, "meute,", "call_m", 0, 100);
     call_after = number(walk, "meute,", "call_s", 0, 10);
     shy = number(walk, "meute,", "shy_m", 0, 200);
+    seen = number(walk, "meute,", "seen_m", shy, 400);          // plus près, elle ne sortirait jamais : on y serait toujours trop près
     leash_keep = number(walk, "meute,", "leash_keep_m", 0, 50);
     for (auto& d : walk["formation_m"].items) {
         if (d.items.size() != 2 || d.items[0].kind != Json::Number || d.items[1].kind != Json::Number || !(std::fabs(d.items[0].number) <= 30 && std::fabs(d.items[1].number) <= 30)) return refuse("formation_m", "donne deux distances par bête");
