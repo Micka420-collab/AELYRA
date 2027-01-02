@@ -120,6 +120,8 @@ Une bête de nuit laisse plus souvent un objet : sa chance est multipliée par s
 
 L'aperçu, qui s'ouvre dans un navigateur, joue les nuits avec le moteur de la carte : mêmes meutes, aux mêmes endroits, aux mêmes heures que dans le serveur. **Ce n'est pas le jeu.** Les bêtes y sont des formes simples, sans son, et elles ne frappent pas.
 
+![À gauche, une meute du Ravin des Cendres a senti le visiteur et l'entoure, les yeux orange sous deux lunes. À droite, la carte de nuit et les chemins des meutes. Captures de l'aperçu dans un navigateur, ni Unreal ni le jeu.](images/nuit-apercu.jpg)
+
 - **Elles sortent, marchent et se voient de loin.** Une meute sort de terre une bête après l'autre, puis suit son chemin en file. Ses yeux brillent de la couleur de ses lunes : jaune, orange ou rouge.
 - **L'écran dit le danger.** Chaque veille s'annonce. Sous le nom du lieu, on lit la veille en cours et une, deux ou trois lunes ; dans une zone sûre, « à l'abri ».
 - **Elles sentent, appellent et renoncent.** Une meute qui sent le visiteur le suit et l'entoure. Ses feintes s'annoncent par les yeux. Quand il sort de son territoire, elles rentrent toutes à leur chemin.
