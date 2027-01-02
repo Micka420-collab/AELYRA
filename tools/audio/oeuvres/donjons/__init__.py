@@ -30,7 +30,6 @@ class Donjon:
     entree: Callable                     # -> Scene
     coup: float                          # la seconde où le nom du donjon s'écrit à l'écran
     gardiens: tuple[Gardien, ...] = ()
-    credits: tuple = ()
 
 
 def tous() -> dict[str, Donjon]:

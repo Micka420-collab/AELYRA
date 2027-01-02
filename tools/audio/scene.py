@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import oaconvolve
 
+from . import droits
 from .moteur.base import SR, courbe, db, filtre, filtrer, fondu, lire, reechantillonner
 from .moteur.espace import placer
 from .moteur.instruments import banques
@@ -38,6 +39,7 @@ def _charger(chemin: str) -> np.ndarray:
 def charger(nom: str | Path, depuis: float = 0.0, duree: float | None = None, vitesse: float = 1.0) -> np.ndarray:
     """Un extrait d'enregistrement, en stéréo à 48 kHz. `vitesse` 0,5 : deux fois plus lent, une octave plus bas, une bête plus grande."""
     chemin = Path(nom) if Path(nom).is_absolute() else dossier_prises() / nom
+    droits.noter(chemin)
     x = _charger(str(chemin))
     a = int(depuis * SR)
     b = len(x) if duree is None else min(len(x), a + int(np.ceil(duree * vitesse * SR)) + 2)
@@ -91,7 +93,9 @@ class Scene:
         self.nom, self.titre, self.duree = nom, titre, duree
         self.n = int((duree + traine) * SR)
         self.bus: dict[str, np.ndarray] = {}
-        self.sources: list[dict] = []     # ce qui a servi, pour les crédits et le critique
+        self.sources: list[dict] = []     # ce qui a servi, pour le critique
+        self.banques: set[str] = set()    # d'où viennent les instruments et les salles mesurées
+        self._marque = droits.marque()
 
     def _bus(self, nom: str) -> np.ndarray:
         return self.bus.setdefault(nom, np.zeros((self.n, 2)))
@@ -133,6 +137,7 @@ class Scene:
     def musique(self, m: Morceau, t: float = 0.0, niveau: float = -18.0, *, processus: int | None = 2, gains: dict[str, float] | None = None) -> dict:
         """Rend une partition, règle ses pupitres, et pose chaque couche dans son bus « musique.couche ». Rend gains et audibilité."""
         rendues = pistes(m, processus)
+        self.banques |= droits.des_instruments(p.jeu.instrument for p in m.pupitres)
         g, audible = regler(m, rendues)
         g = {k: v + (gains or {}).get(k, 0.0) for k, v in g.items()}
         couches = additionner(m, rendues, g)
@@ -147,6 +152,10 @@ class Scene:
         self.sources.append({'bus': 'musique', 't': t, 'duree': round(m.duree, 2), 'niveau': niveau, 'note': m.titre})
         return {'gains': g, 'audible': audible}
 
+    def credits(self) -> list[dict]:
+        """Qui remercier pour ce qu'on entend ici. Échoue si un son n'a pas de fiche de droits."""
+        return droits.credits(self.banques | set(droits.ouverts(self._marque)))
+
     def geste(self, bus: str, *points: tuple[float, float]) -> 'Scene':
         """La main sur le fader d'un bus (ou de tous ceux qui commencent par ce nom) : points (seconde, dB)."""
         g = db(courbe(points, np.arange(self.n) / SR))[:, None]
@@ -158,6 +167,7 @@ class Scene:
     def resonner(self, bus: str, place: str = 'S3-Do_R12', envoi: float = -6.0, coupe: float = 140.0) -> 'Scene':
         """Met un bus dans l'écho mesuré de la chapelle, en plus de sa propre salle."""
         self.bus[bus] = convoluer(self.bus[bus], chapelle(place), envoi, coupe)[:self.n]
+        self.banques.add('chapelle')
         self.sources.append({'bus': bus, 't': 0.0, 'duree': round(self.n / SR, 2), 'niveau': envoi, 'note': 'réverbération mesurée, chapelle Saint-Nicolas (Zerwas et Kayku, CC BY 4.0)'})
         return self
 

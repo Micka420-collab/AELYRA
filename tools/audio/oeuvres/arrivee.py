@@ -187,7 +187,7 @@ def les_cinq(m: Cadre, v: dict[str, Pupitre]) -> None:
     # 72 à 80 : tout le quai compte avec eux.
     jouer(f, 73, 'F2', 1, 0.66); jouer(a, 75, 'V3', 1, 0.70); jouer(f, 77, 'Tf', 1, 0.76); jouer(a, 77, 'Tv', 1, 0.74)
     f.chante(79, 'D5:.5> E5:.5_ D5:1> B4:.5 A4:.5_ |', 0.80, phrase=0.0)
-    f.tient(80, 4.5, ['D5'], 0.80, forme=((0.0, 0.94), (0.60, 1.0), (1.0, 0.10)), options={'chute': (165.0, 0.85), 'relache': 0.25})   # le souffle retombe une seconde et demie après le coup
+    f.tient(80, 7.5, ['D5'], 0.86, forme=((0.0, 0.94), (0.42, 1.0), (1.0, 0.16)), options={'chute': (190.0, 1.25)})        # le souffle retombe une seconde et demie après le coup
     # Le violon court vers un ré qu'il n'atteindra pas. La note est coupée au milieu de l'archet.
     a.chante(79, 'D5:1> B4:.5 D5:.5_ B4:.5 A4:.5_ |', 0.74, phrase=0.0)
     coupe = m.voix('violon, le dernier trait', 'viele', 'violon', None, place=PLACE['violon'], salle='quai', placement=0.0, options={'relache': 0.006}, egal=a.egal)
@@ -219,7 +219,7 @@ def les_cinq(m: Cadre, v: dict[str, Pupitre]) -> None:
     m.tambour(cg, 'X..... | ...o..', 0.48, note='D3', mesures=(67, 68)); m.tambour(cg, 'X.x.x. | X.x.xx', 0.50, note='D3', mesures=(71, 72))
     m.tambour(cg, pouce, 0.54, note='D3', mesures=(73, 80)); m.tambour(cc, doigts, 0.48, note='A4', mesures=(73, 80))
     trop = m.voix('deux coups de trop', 'cadre_grave', 'cadre', None, place=PLACE['cadre'], salle='quai', placement=0.0, egal=cg.egal)
-    trop.tient(81 + 1 / 3, 1, ['D3'], 0.56, forme=PLAT, vif=True).tient(81 + 2 / 3, 1, ['D3'], 0.36, forme=PLAT, vif=True)    # il n'a pas vu
+    trop.tient(81 + 1 / 3, 1, ['D3'], 0.80, forme=PLAT, vif=True).tient(81 + 2 / 3, 1, ['D3'], 0.62, forme=PLAT, vif=True)    # il n'a pas vu
     gc.nuances((1, 1.0), (9, 1.0), (33, 1.3), (48, 1.2), (73, 1.0), (80, 1.4))
     m.tambour(gc, 'X | - | o | - | x | - | o | -', 0.50, note='C2', mesures=(9, 48))
     m.tambour(gc, 'X | - | x | - | X | - | X | x.X', 0.54, note='C2', mesures=(73, 80))                    # la mailloche est en l'air quand le coup tombe
@@ -331,6 +331,7 @@ def scene(processus: int = 4) -> Scene:
     # Deux secondes rien qu'à Tardemain ; et toute la joie du quai pour les derniers coups.
     s.geste('musique.violon', (0, 0), (57.9, 0), (58.1, 4.0), (59.9, 4.0), (60.2, 0))
     s.geste('musique', (0, 0), (74, 0), (78, 2.5), (TREIZIEME, 3.5), (TREIZIEME + 3, 3.5))
+    s.geste('musique.flute', (0, 0), (79.85, 0), (80.05, 6.5), (82, 6.5), (83, 0)).geste('musique.cadre', (0, 0), (80.2, 0), (80.3, 3), (82, 3), (83, 0))    # on les entend s'arrêter
     for t in PAS_DOREA:
         s.poser('pas', le_pas_dorea(rng), t, -29.0, place=(-7.0, 12.0), envoi=2, fondus=(0.002, 0.6), note='le pied d’Oréa')
     for k, t in enumerate(COUPS, 1):

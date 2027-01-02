@@ -158,9 +158,9 @@ def le_treizieme(rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
     grand = filtrer(_creuser(charger(son('scenes/bourdon_01.wav'), duree=11.0, vitesse=0.4036), 236.7, 241.6, 246.5, 273.1, 313.1, 487.0, 599.5), filtre('bas', 1700, 0.7))
     double = filtrer(_creuser(charger(son('scenes/bourdon_01.wav'), duree=8.0, vitesse=0.807), 478.9, 493.0, 549.0, 625.9, 973.8), filtre('bas', 1900, 0.7))
     bois = filtrer(charger(son('port/S_Astra_Reception_Bois_02.wav'), vitesse=0.42), filtre('bas', 1600, 0.7))
-    arbre = filtrer(charger(son('effets/grave_03.wav'), depuis=0.44, vitesse=0.50), filtre('bas', 1300, 0.7))
+    arbre = filtrer(charger(son('effets/grave_03.wav'), depuis=0.461, vitesse=0.50), filtre('bas', 1300, 0.7))
     fond = charnu(charger(son('effets/grave_04.wav'), vitesse=0.55), 2.0, 110)
-    coup = melanger(11.0, (0.0, 0.0, _mourir(grand, 2.6)), (0.0, -11.0, _mourir(double, 1.6)), (0.0, -5.0, bois))
+    coup = melanger(11.0, (0.0, 0.0, _mourir(grand, 1.9)), (0.0, -10.0, _mourir(double, 1.5)), (0.0, -5.0, bois))
     return normer(coup), normer(melanger(4.0, (0.0, 0.0, fond), (0.0, -2.0, arbre), (0.05, -9.0, bois)))
 
 
@@ -168,7 +168,7 @@ def le_pas_dorea(rng: np.random.Generator) -> np.ndarray:
     """Le pied de la ville où l'on habite : rond, sans violence, en deux temps comme un cœur. On ne l'entend plus, jusqu'à ce qu'il manque."""
     def pied(v: float) -> np.ndarray:
         fond = filtrer(charnu(charger(son('effets/grave_04.wav'), vitesse=v), 2.2, 105), filtre('bas', 420, 0.7))
-        arbre = filtrer(charger(son('effets/grave_03.wav'), depuis=0.40, vitesse=0.9 * v), filtre('bas', 800, 0.7))
+        arbre = filtrer(charger(son('effets/grave_03.wav'), depuis=0.459, vitesse=0.9 * v), filtre('bas', 800, 0.7))
         x = melanger(2.4, (0.0, 0.0, fond), (0.0, -5.0, arbre))
         n = int(0.020 * SR)
         x[:n] *= (np.linspace(0, 1, n) ** 1.3)[:, None]

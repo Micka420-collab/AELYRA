@@ -251,19 +251,6 @@ def le_geant() -> Cadre:
 # ---------------------------------------------------------------------------------------------------------------------
 # Les solistes venus du dehors. Un par trou, jamais deux à la fois.
 
-CREDITS = (
-    ('brame du cerf d’Europe : l’appel, la voix du géant, l’adieu', 'Bojan Marusic', 'Domaine public (PDM 1.0)', 'https://archive.org/details/aporee_51101_58332'),
-    ('le tronc qui gémit', 'Peter Cusack', 'Domaine public (PDM 1.0)', 'https://archive.org/details/aporee_54309_62138'),
-    ('le tonnerre du sommet, un seul coup qui roule jusqu’à la fin', 'National Park Service', 'Domaine public', 'https://www.nps.gov/subjects/sound/sounds-thunder.htm'),
-    ('le tonnerre lointain du début', 'Jennifer Jerrett, National Park Service', 'Domaine public', 'https://www.nps.gov/yell/learn/photosmultimedia/sounds-thunder.htm'),
-    ('la rafale dans les pins', 'Peter Comley, National Park Service', 'Domaine public', 'https://www.nps.gov/yell/learn/photosmultimedia/sounds-soundscapes.htm'),
-    ('la roche dans le pas', 'northern87', 'CC0 1.0', 'https://freesound.org/s/369981/'),
-    ('les premières gouttes, prises dans une grotte', 'Bojan Marusic', 'Domaine public (PDM 1.0)', 'https://archive.org/details/aporee_51905_59274'),
-    ('chœurs d’hommes et de femmes', 'VocalSet : Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo', 'CC BY 4.0, crédit obligatoire', 'https://zenodo.org/records/1193957'),
-    ('écho de la chapelle Saint-Nicolas, Aix-la-Chapelle', 'Martin Zerwas et Selin Kayku', 'CC BY 4.0, crédit obligatoire', 'https://doi.org/10.5281/zenodo.20428705'),
-)
-
-
 def lever_le_pied(s: Scene, m: Cadre) -> None:
     """L'orchestre retient son souffle juste avant chaque pas : c'est ce creux qui donne son poids au pied, même sur un petit haut-parleur."""
     for bus, part in (('musique.marche', 1.0), ('musique.choeur', 0.8), ('musique.soir', 0.8), ('musique.pas', 1.0), ('musique.melodie', 0.45)):
@@ -328,5 +315,5 @@ def pied() -> float:
 ZONE = Zone('sentiers_ambre', "Sentiers d'Ambre", ('amber_paths',), calme, passage, pied,
             couches={'soir': ('musique.soir', 'musique.fin'), 'orchestre': ('musique.melodie', 'musique.marche', 'musique.pas'), 'choeur': ('musique.choeur',),
                      'monde': ('appel', 'orage', 'bois', 'vent', 'pluie', 'adieu'), 'geant': ('pieds', 'geant')},
-            fin=dict(naissance=0.02, extinction=2.2, force=0.30), credits=CREDITS,
+            fin=dict(naissance=0.02, extinction=2.2, force=0.30),
             bete="un cerf d'Europe", moment='un Titan passe au-dessus des pins, et son pied tombe dans le silence')

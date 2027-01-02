@@ -21,7 +21,6 @@ class Zone:
     pied: Callable[[], float]                   # seconde du passage que le jeu cale sur l'événement (le pied qui tombe)
     couches: dict[str, tuple[str, ...]]         # les couches du passage : nom, bus réunis. « geant » se place dans le monde, les autres non
     fin: dict = field(default_factory=dict)     # réglages de Scene.finir propres à la pièce
-    credits: tuple = ()                         # (ce que c'est, auteur, licence, adresse) des enregistrements du passage
     bete: str = ''
     moment: str = ''
 

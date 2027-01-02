@@ -320,12 +320,5 @@ def fin(processus: int = 2) -> Scene:
     return eclaircir(s, 4.0)
 
 
-CREDITS = (
-    ('la carapace qui gémit', 'voir la fiche de scenes/masse_gemit', 'Domaine public (PDM 1.0)', 'sons/scenes/catalogue.json'),
-    ('le bourdon', 'voir la fiche de scenes/bourdon_01', 'Domaine public (PDM 1.0)', 'sons/scenes/catalogue.json'),
-    ('chœurs et voix seule', 'VocalSet : Julia Wilkins, Prem Seetharaman, Alison Wahl, Bryan Pardo', 'CC BY 4.0, crédit obligatoire', 'https://zenodo.org/records/1193957'),
-    ('écho de la chapelle Saint-Nicolas, Aix-la-Chapelle', 'Martin Zerwas et Selin Kayku', 'CC BY 4.0, crédit obligatoire', 'https://doi.org/10.5281/zenodo.20428705'),
-)
-
 DONJON = Donjon('maillons', "Les Maillons d'Oréa", 'dg_underways', entree, 2.0,
-                (Gardien('heaume_rouge', 'Le Casque rouge', 'red_helm', casque_rouge, leve, mue, ELAN, fin),), CREDITS)
+                (Gardien('heaume_rouge', 'Le Casque rouge', 'red_helm', casque_rouge, leve, mue, ELAN, fin),))

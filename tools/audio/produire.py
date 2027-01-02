@@ -11,6 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import droits
 from .moteur.base import SR, db, filtre, filtrer, fondu
 from .moteur.mesure import clics, correlation, crete_vraie, etendue, perte_mono, raccord, resonances, sonie, sonie_courte, spectre_octaves
 from .moteur.mixage import cellules_spectre, filtrer_boucle, limiter
@@ -34,6 +35,7 @@ class Boucle:
     gains: dict[str, float]
     audible: dict[str, float]
     mesures: dict = field(default_factory=dict)
+    credits: list = field(default_factory=list)
 
     def jusqua(self, *noms: str) -> np.ndarray:
         """Le mélange de ces couches, comme le jeu le fait entendre."""
@@ -50,7 +52,7 @@ def boucler(m: Morceau, genre: str, processus: int | None = None) -> Boucle:
     ordinaires = {p.nom for p in m.pupitres if p.couche != 'tierce'}
     gains, audible = regler(m, {k: v for k, v in rendues.items() if k in ordinaires})
     couches = additionner(m, rendues, gains)
-    b = Boucle(m.nom, m.titre, genre, couches, gains, audible)
+    b = Boucle(m.nom, m.titre, genre, couches, gains, audible, credits=droits.credits(droits.des_instruments(p.jeu.instrument for p in m.pupitres)))
     cellules = [filtre('haut', 28, 0.7), *cellules_spectre(b.tout())]
     couches = {k: filtrer_boucle(v, *cellules) for k, v in couches.items()}
     b.couches = couches
@@ -119,7 +121,7 @@ def signaler(s, processus: int | None = None) -> tuple[np.ndarray, dict]:
                'correlation': round(correlation(x), 3), 'clics': len(clics(x)), 'masques': sorted(k for k, v in audible.items() if v < -16)}
 
 
-def sceller(s, dossier: Path, fort: float = -13.0, *, force: float = 0.30, extinction: float = 1.6, credits: tuple = (), **fiche_en_plus) -> dict:
+def sceller(s, dossier: Path, fort: float = -13.0, *, force: float = 0.30, extinction: float = 1.6, **fiche_en_plus) -> dict:
     """Écrit une scène courte (annonce, réveil d'un gardien, fin) en un seul fichier. `fort` : sonie de ses 400 ms les plus fortes."""
     x = s.finir(-16.0, CRETE, naissance=0.004, extinction=extinction, force=force)
     x = x * float(db(fort - float(sonie_courte(x, SR, 0.4, 0.05).max())))
@@ -131,12 +133,12 @@ def sceller(s, dossier: Path, fort: float = -13.0, *, force: float = 0.30, extin
              'plus_fort_a_s': round(float(np.argmax(c)) * 0.05 + 0.2, 2), 'crete_dbtp': round(crete_vraie(x), 2), 'correlation': round(correlation(x), 3), 'clics': len(clics(x)),
              'octaves_db': {str(int(k)): round(v, 1) for k, v in spectre_octaves(x).items()}, 'resonances': [(round(f), round(e, 1)) for f, e in resonances(x)],
              'bus_lufs': {k: round(sonie(v), 1) for k, v in s.bus.items()}, 'courbe_lufs': [round(float(v), 1) for v in sonie_courte(x, SR, 0.4, 0.5)],
-             'credits': [dict(zip(('quoi', 'auteur', 'licence', 'source'), ligne)) for ligne in credits], 'sources': s.sources, **fiche_en_plus}
+             'credits': s.credits(), 'sources': s.sources, **fiche_en_plus}
     (dossier / f'{s.nom}.json').write_text(json.dumps(fiche, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     return fiche
 
 
-def decouper(s, groupes: dict[str, tuple[str, ...]], dossier: Path, prefixe: str, cible: float, *, bits: int = 24, forme: str = 'flac', credits: tuple = (), **fin) -> dict:
+def decouper(s, groupes: dict[str, tuple[str, ...]], dossier: Path, prefixe: str, cible: float, *, bits: int = 24, forme: str = 'flac', **fin) -> dict:
     """Écrit une longue scène en pistes séparées, toutes depuis l'instant zéro : on les additionne sans rien régler, et on retrouve le mélange."""
     pistes_ = s.couches(groupes, cible, CRETE, **fin)
     x = melanger(pistes_)
@@ -148,7 +150,7 @@ def decouper(s, groupes: dict[str, tuple[str, ...]], dossier: Path, prefixe: str
     fiche = {'id': prefixe, 'titre': s.titre, 'genre': 'scene', 'fichiers': fichiers, 'duree_s': round(len(x) / SR, 3), 'sonie_lufs': round(sonie(x), 2), 'crete_dbtp': round(crete_vraie(x), 2),
              'fort_lufs': round(float(c.max()), 1), 'plus_fort_a_s': round(float(np.argmax(c)) * 0.1 + 0.2, 1), 'correlation': round(correlation(x), 3), 'pistes_lufs': {k: round(sonie(v), 1) for k, v in pistes_.items()},
              'courbe_lufs': [round(float(v), 1) for v in sonie_courte(x, SR, 0.4, 1.0)], 'clics': clics(x)[:12],
-             'credits': [dict(zip(('quoi', 'auteur', 'licence', 'source'), ligne)) for ligne in credits], 'sources': s.sources}
+             'credits': s.credits(), 'sources': s.sources}
     return fiche | {'melange': x}
 
 
@@ -159,7 +161,7 @@ def poser(b: Boucle, dossier: Path) -> dict:
         chemin = dossier / b.nom / f'{b.nom}_{k}.flac'
         ecrire(chemin, v, 24)
         fichiers[k] = f'{b.nom}/{chemin.name}'
-    fiche = {'id': b.nom, 'titre': b.titre, 'genre': b.genre, 'fichiers': fichiers, 'gains_db': b.gains, **b.mesures}
+    fiche = {'id': b.nom, 'titre': b.titre, 'genre': b.genre, 'fichiers': fichiers, 'gains_db': b.gains, **b.mesures, 'credits': b.credits}
     (dossier / b.nom / f'{b.nom}.json').write_text(json.dumps(fiche, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     return fiche
 
@@ -182,6 +184,6 @@ def passer(zone, dossier: Path, processus: int | None = None) -> dict:
              'sonie_lufs': round(sonie(x), 2), 'etendue_lu': round(etendue(x), 2), 'crete_dbtp': round(crete_vraie(x), 2), 'fort_lufs': round(float(c.max()), 1), 'plus_fort_a_s': round(float(np.argmax(c)) * 0.1 + 1.5, 1),
              'correlation': round(correlation(x), 3), 'couches_lufs': {k: round(sonie(v), 1) for k, v in couches.items()}, 'clics': clics(x)[:12],
              'octaves_db': {str(int(k)): round(v, 1) for k, v in spectre_octaves(x).items()}, 'resonances': [(round(f), round(e, 1)) for f, e in resonances(x)],
-             'credits': [dict(zip(('quoi', 'auteur', 'licence', 'source'), ligne)) for ligne in zone.credits], 'sources': s.sources}
+             'credits': s.credits(), 'sources': s.sources}
     (d / f'{zone.nom}_passage.json').write_text(json.dumps(fiche, ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
     return fiche

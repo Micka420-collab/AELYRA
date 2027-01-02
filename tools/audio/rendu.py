@@ -24,6 +24,7 @@ from .partition import Morceau, Pupitre
 
 AVANT = 0.30   # marge avant le premier temps, pour les attaques qui anticipent
 TRAINE = 7.0   # marge après la fin, pour la salle
+SEC = 'sec'    # aucune salle : le son nu d'un musicien que le jeu placera lui-même dans la sienne
 
 
 def _reserve() -> Path | None:
@@ -62,7 +63,7 @@ def _rendre_pupitre(p: Pupitre) -> np.ndarray:
     x = (articuler if isinstance(maniere, Articulee) else chanter if maniere else jouer)(notes, p.jeu, longueur, f'{m.nom}/{p.nom}')
     if p.egal:
         x = filtrer(x, *[filtre(g, f, q, gain) for g, f, q, gain in p.egal])
-    y = placer(x, p.salle or m.salle, p.place, p.envoi, p.sec, p.largeur)
+    y = x if p.salle == SEC else placer(x, p.salle or m.salle, p.place, p.envoi, p.sec, p.largeur)
     return (y[:int(longueur * SR)] * float(db(p.gain))).astype(np.float32)
 
 
