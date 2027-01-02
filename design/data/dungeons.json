@@ -62,7 +62,7 @@
         "reward": "quest_only",
         "max_players": 1
       },
-      "intent": "On peut entrer seul, sans aide ni réduction. À niveau conseillé, un joueur seul échoue ; un joueur très équipé et adroit peut réussir.",
+      "intent": "On peut entrer seul, sans aide ni réduction ; le mode récit ne s’ouvre qu’après deux échecs. À niveau conseillé, un joueur seul échoue ; un joueur très équipé et adroit peut réussir.",
       "encounters": [
         {
           "id": "enc_threshold",
@@ -226,7 +226,7 @@
         "reward": "quest_only",
         "max_players": 1
       },
-      "intent": "On peut entrer seul, sans aide ni réduction. Premier donjon : il apprend à lire les annonces et à couper une attaque.",
+      "intent": "On peut entrer seul, sans aide ni réduction ; le mode récit ne s’ouvre qu’après deux échecs. Premier donjon : il apprend à lire les annonces et à couper une attaque.",
       "encounters": [
         {
           "id": "enc_under_stairs",
@@ -481,6 +481,7 @@
         "default": "district_saved",
         "others": {
           "district_moved": {
+            "companion_npc_id": "tovan",
             "encounters": [
               {
                 "id": "enc_sluice_market",
@@ -606,6 +607,7 @@
             "boss_outcome_text": "Le nid est calé. Elle se couche autour, et le quartier cesse de trembler."
           },
           "district_deep_port": {
+            "companion_npc_id": "neria",
             "encounters": [
               {
                 "id": "enc_sluice_desks",
@@ -719,6 +721,7 @@
             "boss_outcome_text": "Il tamponne le nouveau règlement et se vide de toute son eau."
           },
           "district_flooded": {
+            "companion_npc_id": "perrine",
             "encounters": [
               {
                 "id": "enc_sluice_belfry",
@@ -885,7 +888,7 @@
         "reward": "quest_only",
         "max_players": 1
       },
-      "intent": "On peut entrer seul, sans aide ni réduction. Chaque salle retient quelqu’un : il faut couper les voix avant qu’elles ne soignent.",
+      "intent": "On peut entrer seul, sans aide ni réduction ; le mode récit ne s’ouvre qu’après deux échecs. Chaque salle retient quelqu’un : il faut couper les voix avant qu’elles ne soignent.",
       "encounters": [
         {
           "id": "enc_house_hall",
@@ -1041,7 +1044,7 @@
         "reward": "quest_only",
         "max_players": 1
       },
-      "intent": "On peut entrer seul, sans aide ni réduction. On se bat dans une phrase qui rétrécit : la place manque à chaque salle.",
+      "intent": "On peut entrer seul, sans aide ni réduction ; le mode récit ne s’ouvre qu’après deux échecs. On se bat dans une phrase qui rétrécit : la place manque à chaque salle.",
       "encounters": [
         {
           "id": "enc_reg_door",
@@ -1200,7 +1203,7 @@
         "reward": "quest_only",
         "max_players": 1
       },
-      "intent": "On peut entrer seul, sans aide ni réduction. Le Nœud se soigne : sans quelqu’un pour couper sa repousse, le combat ne finit pas.",
+      "intent": "On peut entrer seul, sans aide ni réduction ; le mode récit ne s’ouvre qu’après deux échecs. Le Nœud se soigne : sans quelqu’un pour couper sa repousse, le combat ne finit pas.",
       "encounters": [
         {
           "id": "enc_anchor_well",
@@ -1333,7 +1336,7 @@
         "reward": "quest_only",
         "max_players": 1
       },
-      "intent": "On peut entrer seul, sans aide ni réduction. Le sol reste brûlant : se déplacer compte autant que frapper.",
+      "intent": "On peut entrer seul, sans aide ni réduction ; le mode récit ne s’ouvre qu’après deux échecs. Le sol reste brûlant : se déplacer compte autant que frapper.",
       "encounters": [
         {
           "id": "enc_furnace_gate",
@@ -1501,7 +1504,7 @@
         "reward": "quest_only",
         "max_players": 1
       },
-      "intent": "On peut entrer seul, sans aide ni réduction. La Veilleuse ne quitte pas sa place : c’est à toi de choisir la distance.",
+      "intent": "On peut entrer seul, sans aide ni réduction ; le mode récit ne s’ouvre qu’après deux échecs. La Veilleuse ne quitte pas sa place : c’est à toi de choisir la distance.",
       "encounters": [
         {
           "id": "enc_gate_beds",
@@ -1662,7 +1665,7 @@
         "reward": "quest_only",
         "max_players": 1
       },
-      "intent": "On peut entrer seul, sans aide ni réduction. Un pont large d’un mètre : avec les dégâts entre équipiers activés, on se gêne.",
+      "intent": "On peut entrer seul, sans aide ni réduction ; le mode récit ne s’ouvre qu’après deux échecs. Un pont large d’un mètre : avec les dégâts entre équipiers activés, on se gêne.",
       "encounters": [
         {
           "id": "enc_bridge_fog",
@@ -1833,7 +1836,7 @@
         "reward": "quest_only",
         "max_players": 1
       },
-      "intent": "On peut entrer seul, sans aide ni réduction. L’Écho rend ce qu’on répète : il faut changer de technique à chaque coup.",
+      "intent": "On peut entrer seul, sans aide ni réduction ; le mode récit ne s’ouvre qu’après deux échecs. L’Écho rend ce qu’on répète : il faut changer de technique à chaque coup.",
       "encounters": [
         {
           "id": "enc_beacon_ramp",
@@ -1965,7 +1968,7 @@
         "reward": "quest_only",
         "max_players": 1
       },
-      "intent": "On peut entrer seul, sans aide ni réduction. On ne bat pas le Premier Coup : on lui répond, en coupant son appel. Le frapper le rend plus fort.",
+      "intent": "On peut entrer seul, sans aide ni réduction ; le mode récit ne s’ouvre qu’après deux échecs. On ne bat pas le Premier Coup : on lui répond, en coupant son appel. Le frapper le rend plus fort.",
       "encounters": [
         {
           "id": "enc_breach_doors",

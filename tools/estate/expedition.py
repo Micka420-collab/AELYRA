@@ -69,6 +69,15 @@ class Expeditions:
             return None
         return self.ref.encounters(dungeon_id, by and self.outcomes[by["choice_id"]])
 
+    def companion(self, dungeon_id):
+        """Qui accompagne une personne seule en mode récit, dans le donjon tel que la ville l'a rendu. None : personne, ou rien n'est décidé."""
+        d = self.ref.dungeons[dungeon_id]
+        if d["story_mode"] is None or self.rooms(dungeon_id) is None:
+            return None
+        by = d.get("versions")
+        version = by["others"].get(self.outcomes[by["choice_id"]], {}) if by else {}
+        return version.get("companion_npc_id", d["story_mode"]["companion_npc_id"])
+
     # -- demandes du client -----------------------------------------------------
     def ready(self, actor, dungeon_id, oath=None):
         """Accepte d'entrer avec son groupe actuel, sous ce serment ou sans serment. Sans cet accord, personne ne peut y emmener quelqu'un."""

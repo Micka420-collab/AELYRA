@@ -66,6 +66,15 @@ class DataTest(unittest.TestCase):
                 self.assertIn(d["story_mode"]["companion_npc_id"], people, d["id"])
         self.assertEqual([REF.dungeons[d]["story_mode"]["companion_npc_id"] for d in ("dg_underways", "dg_halmyre_gate")], ["brisequille", "ilevane"])
 
+    def test_each_version_is_told_by_who_leads_its_quest(self):
+        """Une ville qui a choisi autrement ne retrouve pas le compagnon d'une autre histoire."""
+        here = Path(__file__).resolve().parents[2] / "design/data"
+        quests = {q["id"]: q["npc_id"] for q in json.loads((here / "quests.json").read_text("utf-8"))["records"]}
+        d = REF.dungeons["dg_low_sluices"]
+        led = {"district_saved": d["story_mode"]["companion_npc_id"], **{k: v.get("companion_npc_id") for k, v in d["versions"]["others"].items()}}
+        self.assertEqual(led, {"district_saved": quests["q_sluice_standing"], "district_moved": quests["q_sluice_terraces"],
+                               "district_deep_port": quests["q_sluice_port"], "district_flooded": quests["q_sluice_roofs"]})
+
     def test_the_lightest_class_badly_equipped_ends_the_told_version(self):
         for dungeon, level in (("dg_underways", 3), ("dg_mute_furnace", 16), ("dg_halmyre_gate", 18)):
             d = REF.dungeons[dungeon]
