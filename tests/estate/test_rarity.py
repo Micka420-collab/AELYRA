@@ -35,7 +35,8 @@ class Rare(Base):
     def photo(self):
         table = lambda o, *names: tuple(repr(sorted(getattr(o, n).items(), key=repr)) for n in names)
         return super().photo() + table(self.t, "nests", "stock", "taken", "channel", "boats", "told") + table(self.x, "inside", "locks", "failures") + \
-            table(self.g.trails, "steps", "entrants", "published") + table(self.g.workshop, "made") + table(self.g.market, "bought_back") + table(self.v, "on", "foes", "talking", "muted", "reports")
+            table(self.g.trails, "steps", "entrants", "published") + table(self.g.workshop, "made", "firsts") + table(self.g.market, "bought_back", "traded") + table(self.v, "on", "foes", "talking", "muted", "reports") + \
+            table(self.g.careful, "open", "days", "fame") + table(self.g.stalls, "esteem", "used", "gifts") + table(self.g.orders, "open", "mine") + table(self.g.signs, "met", "people", "hung") + table(self.g.lost, "known", "days", "notes")
 
 
 class DungeonTest(Rare):

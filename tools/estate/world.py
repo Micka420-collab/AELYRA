@@ -1,22 +1,53 @@
 """Grand livre : or, objets et opérations atomiques.
 
-Un porteur est une chaîne : « c:nom » pour un personnage, « b:c:nom » pour son
-compte, « g:id » pour une guilde, « v:id » pour un coffre, « e:id » pour un
-domaine, « s:id » pour une vente, « x:id » pour un troc, « t:id » pour un envoi,
-« k:id » pour un baluchon et « q:id » pour une fusée au ciel. Toute opération
-passe par `World.run` : elle réussit en entier ou ne laisse aucune trace, et
-rejouer la même demande rend le même résultat sans rien refaire.
+Un porteur est une chaîne : une lettre, deux-points et un nom, comme « c:nom » pour
+un personnage ou « b:c:nom » pour son compte. La table `HOLDERS` dit à quelle
+partie du jeu appartient chaque lettre. Toute opération passe par `World.run` :
+elle réussit en entier ou ne laisse aucune trace, et rejouer la même demande rend
+le même résultat sans rien refaire.
 """
 from collections import defaultdict
 from hashlib import sha256
 import json
 from pathlib import Path
 
+from ..combat import temper
+
 DATA = Path(__file__).resolve().parents[2] / "design" / "data"
 TABLES = ("items", "zones", "creatures", "recipes")
-FILES = ("breeding", "mounts", "food", "estate", "economy", "rarities", "voice", "events", "loot_tables", "quests", "missions", "falls")
+FILES = ("breeding", "mounts", "food", "estate", "economy", "rarities", "voice", "events", "loot_tables", "quests", "missions", "falls", "equipment", "crafts")
 MAX_AMOUNT = 10 ** 9
 MAX_REQUESTS = 5000                        # demandes réussies par personnage et par jour : borne la mémoire qu'un client peut occuper
+
+
+def reserved(*rows):
+    """Table des lettres de porteur. Chacune ne se prend qu'une fois : deux parties du jeu sous la même mêleraient leurs comptes."""
+    table = {}
+    for letter, what, *writers in rows:
+        if letter in table:
+            raise ValueError("la lettre « %s » désigne déjà %s" % (letter, table[letter][0]))
+        table[letter] = what, tuple(writers)
+    return table
+
+
+# Lettre, ce qu'elle désigne, puis les seuls fichiers qui écrivent chez ce porteur. tests/estate/test_holders.py lit le code et le vérifie.
+HOLDERS = reserved(
+    ("c", "un personnage"),                # tout le jeu a le droit de nommer un personnage ou une guilde
+    ("g", "une guilde"),
+    ("b", "un compte du Comptoir", "tools/estate/bank.py"),
+    ("v", "un coffre de la banque", "tools/estate/bank.py", "native/zone/realm.h"),
+    ("t", "un envoi", "tools/estate/bank.py"),
+    ("s", "une vente", "tools/estate/market.py"),
+    ("x", "un troc", "tools/estate/barter.py"),
+    ("d", "un donjon", "tools/estate/expedition.py"),
+    ("k", "un baluchon", "tools/estate/falls.py"),
+    ("q", "une fusée au ciel", "tools/estate/flares.py"),
+    ("p", "une bourse de marée", "tools/estate/rarity.py"),
+    ("m", "un ouvrage ou une commande, sur le métier", "tools/estate/careful.py", "tools/estate/orders.py", "tools/estate/economy_craft.py"),
+    ("o", "un coffre d'or de style", "tools/shop/till.py"),
+    ("r", "un achat d'apparence en attente", "tools/shop/till.py"),
+    ("w", "ce qu'un personnage porte sur lui, dans le moteur de zone", "native/zone/realm.h"),
+)
 
 
 class Refused(ValueError):
@@ -41,6 +72,8 @@ class Rules:
         self.raw = raw
         for name in TABLES:
             setattr(self, name, {r["id"]: r for r in raw[name]["records"]})
+        self.equipment, self.crafts = raw["equipment"], raw["crafts"]
+        self.items.update(temper.records(self.equipment, self.items))      # chaque pièce trempée est un objet comme un autre
         self.plots = {r["id"]: r for r in raw["estate_plots"]["records"]}
         self.breeding, self.mounts, self.food, self.estate, self.economy, self.rarities, self.voice = (raw[f] for f in FILES[:7])
         self.falls = raw["falls"]

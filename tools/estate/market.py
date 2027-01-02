@@ -90,7 +90,8 @@ class Market:
         r = self.r["market_hold"]
         if "item" in row:
             item = self.w.rules.items[row["item"]]
-            return row["qty"] * (item["npc_reference_gold"] * r["reference_mult"] if item["npc_reference_gold"] else r["rarity_gold"][item["rarity"]])
+            # Une pièce sans prix vaut sa rareté, plus l'or versé aux maîtres qui l'ont trempée.
+            return row["qty"] * (item["npc_reference_gold"] * r["reference_mult"] if item["npc_reference_gold"] else r["rarity_gold"][item["rarity"]] + item.get("tempered_gold", 0) * r["reference_mult"])
         return min(r["animal_max_gold"], r["animal_gold"] + r["animal_per_generation_gold"] * (self.herd.animals[row["animal"]].generation - 1))
 
     def pair(self, buyer, owner):
@@ -149,10 +150,16 @@ class Market:
             self.w.pay(payer, payee, price - fee, why)
         self.bank.sold(payer, payee, price)
         self.w.pay(payer, None, fee, fee_why)
-        if alone and len(rows) == 1 and "item" in rows[0] and pair[0] != pair[1]:
-            since = self.w.now - 24 * self.r["course"]["days"]
-            item_id = rows[0]["item"]
-            self.w.assign(self.prices, item_id, (*(x for x in self.prices.get(item_id, ()) if x[0] > since), (self.w.now, price / rows[0]["qty"], *pair))[-self.r["course"]["keep"]:])
+        if alone and len(rows) == 1 and "item" in rows[0]:
+            self.quote(rows[0]["item"], price / rows[0]["qty"], pair)
+
+    def quote(self, item_id, unit, pair):
+        """Retient le prix payé pour un exemplaire, à une vente ou à une commande livrée.
+
+        Deux mêmes personnes n'ont qu'une ligne, la dernière : à deux, on ne chasse pas les prix de tous les autres."""
+        if pair[0] != pair[1]:
+            others = (x for x in self.prices.get(item_id, ()) if {*x[2:]} != {*pair})
+            self.w.assign(self.prices, item_id, (*others, (self.w.now, unit, *pair))[-self.r["course"]["keep"]:])
 
     def course(self, item_id):
         """Ce que les gens paient vraiment pour un exemplaire, ou None s'il n'y a pas assez de ventes pour le dire.
