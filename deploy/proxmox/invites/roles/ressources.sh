@@ -5,7 +5,9 @@ DISQUE=/dev/disk/by-id/scsi-SQEMU_QEMU_HARDDISK_aelyra-donnees
 [[ -e $DISQUE ]] || DISQUE=/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_aelyra-donnees
 if [[ -e $DISQUE ]]; then
   # Formaté seulement s'il est vraiment vide : ni partition, ni système de fichiers, ni signature.
-  if [[ -z $(wipefs --noheadings "$DISQUE") ]]; then
+  # Sur sa propre ligne : si la lecture échoue, tout s'arrête ici, au lieu de prendre une erreur pour un disque vide.
+  signatures=$(wipefs --noheadings "$DISQUE")
+  if [[ -z $signatures ]]; then
     faire mkfs.ext4 -q -L aelyra-donnees -m 1 "$DISQUE"
   fi
   if ! grep -q '^LABEL=aelyra-donnees ' /etc/fstab; then

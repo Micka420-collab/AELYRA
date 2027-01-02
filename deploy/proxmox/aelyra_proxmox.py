@@ -33,13 +33,17 @@ IMAGES = RACINE / 'var/lib/aelyra-proxmox'
 PAREFEU = RACINE / 'etc/pve/firewall'
 MARQUE = '# Écrit par aelyra_proxmox.py : toute retouche à la main sera refusée puis signalée.'
 ROLES = ('ressources', 'jeu', 'voix')
-PRIVES = ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16', '100.64.0.0/10', 'fc00::/7')
+PRIVES = ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16', '100.64.0.0/10')
+# Toute l'IPv6 : adresses de lien, que l'hyperviseur possède toujours, privées, publiques (celles des appareils de la maison) et de groupe.
+IPV6 = ('fe80::/10', 'fc00::/7', '2000::/3', 'ff00::/8')
 # Ports vus des joueurs, par rôle. Tout le reste est fermé, dans la machine et devant elle.
 PORTS_JOUEURS = {'ressources': (), 'jeu': (), 'voix': (('udp', 7100),)}
 PORT_SERVICES = 7102  # porte « services » du Royaume, ouverte à la seule machine de la voix
 TAILSCALE = 41641
 MAX_STDIN = 3 << 18  # « qm guest exec --pass-stdin » accepte 1 Mio au plus ; on reste nettement dessous
 VERSION_MIN = (8, 0)
+DEBIAN_MIN = {'ressources': 12, 'jeu': 13, 'voix': 13}  # le jeu demande Python 3.12, et son installation un tarfile récent
+GARDE_JOURS = 30  # au-delà, un instantané garderait des signalements que le jeu a effacés
 
 
 class Refus(Exception):
@@ -272,7 +276,7 @@ def la_notre(h: Hote, reglages: dict, role: str) -> int:
         raise Refus(f'la machine {vmid} s’appelle « {f.get("name")} » et n’a pas été créée par cet outil : je n’y touche pas. '
                     f'Si elle est à consacrer au jeu : commande « adopter {role} {vmid} »')
     if 'aelyra-en-cours' in etiquettes(f):
-        raise Refus(f'la création de {vmid} a été interrompue : relancer « creer {role} --appliquer »')
+        raise Refus(f'la création de {vmid} a été interrompue : relancer « creer {role} --effacer-ebauche --appliquer »')
     return vmid
 
 
@@ -293,8 +297,8 @@ def adopter(h: Hote, reglages: dict, role: str, vmid: int, chemin: Path) -> None
     if not re.match(r'(1|enabled=1)\b', f.get('agent', '')):
         raise Refus(f'dans Proxmox, machine {vmid}, Options : activer « QEMU Guest Agent », puis l’éteindre et la rallumer')
     systeme = dict(l.partition('=')[::2] for l in dans(h, vmid, 'cat', '/etc/os-release', delai=30).splitlines())
-    if systeme.get('ID', '').strip('"') != 'debian' or int(systeme.get('VERSION_ID', '0').strip('"') or 0) < 12:
-        raise Refus(f'il faut Debian 12 ou plus récente, et {vmid} est « {systeme.get("PRETTY_NAME", "?")} ». Le plus simple : créer une machine neuve')
+    if systeme.get('ID', '').strip('"') != 'debian' or int(float(systeme.get('VERSION_ID', '0').strip('"') or 0)) < DEBIAN_MIN[role]:
+        raise Refus(f'il faut Debian {DEBIAN_MIN[role]} ou plus récente, et {vmid} est « {systeme.get("PRETTY_NAME", "?")} ». Le plus simple : créer une machine neuve')
     print(f'{role} : la machine {vmid}, « {f.get("name")} », sera consacrée au jeu. Son nom, son SSH et son pare-feu Proxmox ne changent pas.')
     m = reglages['machines'].get(role) or json.loads((ICI / 'machines.exemple.json').read_text('utf-8'))['machines'][role]
     nouveaux = {**reglages, 'machines': {**reglages['machines'], role: {**m, 'vmid': vmid, 'ip': 'dhcp'}}}
@@ -374,13 +378,16 @@ def extrait_demarrage(h: Hote, stockage: str) -> str:
     return volume
 
 
-def creer(h: Hote, reglages: dict, roles: list[str]) -> None:
+def creer(h: Hote, reglages: dict, roles: list[str], effacer: bool = False) -> None:
     absentes = []
     for role in roles:
         vmid = reglages['machines'][role]['vmid']
         f = fiche(h, vmid)
         if f and f.get('name') == nom_vm(role) and {'aelyra', 'aelyra-en-cours'} <= etiquettes(f):
-            print(f'{role} : création interrompue la dernière fois, je retire cette ébauche ({vmid}) et je recommence')
+            if not effacer:
+                raise Refus(f'{role} : la création de {vmid} a été interrompue. Cette ébauche n’a jamais servi. Je n’efface aucune machine sans le dire : '
+                            f'« creer {role} --effacer-ebauche --appliquer » la retire et recommence')
+            print(f'{role} : je retire l’ébauche {vmid} et je recommence')
             h.faire('qm', 'stop', str(vmid))
             h.faire('qm', 'destroy', str(vmid), '--purge', '1')
         elif f:
@@ -418,7 +425,7 @@ def creer_une(h: Hote, reglages: dict, role: str, source: Path, extrait: str) ->
         h.faire('qm', 'start', vmid)
         h.faire('qm', 'set', vmid, '--tags', 'aelyra', '--protection', '1')  # en dernier : jusque-là, c'est une ébauche
     except Refus as e:
-        raise Refus(f'{role} : {e}\nRien d’autre n’a été touché. Relancer « creer {role} --appliquer » reprend proprement') from None
+        raise Refus(f'{role} : {e}\nRien d’autre n’a été touché. « creer {role} --effacer-ebauche --appliquer » reprend proprement') from None
     if h.appliquer:
         attend_agent(h, int(vmid))
         print(f'{role} : prête')
@@ -456,13 +463,17 @@ TRAVAIL = 'umask 022; b="$1"; shift; "$@" > "$b.journal" 2>&1 < /dev/null; echo 
 SUIVI = ('a=$(systemctl is-active "$2.service" || true); if [ -e "$1.code" ]; then cat "$1.code"; tail -c 60000 "$1.journal"; '
          'elif [ "$a" = active ] || [ "$a" = activating ]; then echo en-cours; else echo perdu; fi')
 LANCE = ('set -eu; mkdir -p -m 0700 /run/aelyra; b="/run/aelyra/$1"; u="aelyra-travail-$1"; shift; '
-         'if systemctl is-active --quiet "$u.service"; then echo deja; exit 0; fi; rm -f "$b.code" "$b.journal"; '
+         'if systemctl is-active --quiet "$u.service"; then if [ "$(cat "$b.quoi" 2>/dev/null)" = "$*" ]; then echo deja; else echo autre; fi; exit 0; fi; '
+         'rm -f "$b.code" "$b.journal"; printf "%s\\n" "$*" > "$b.quoi"; '
          'systemd-run --quiet --collect --unit="$u" sh -c "$0" travail "$b" "$@"')
 
 
 def dans_long(h: Hote, vmid: int, nom: str, *cmd: str, delai: float = 2400) -> str:
     """Comme dans(), mais survit à un redémarrage de l'agent. Coupé en route ? Relancer rejoint le travail déjà commencé."""
-    if dans(h, vmid, 'sh', '-c', LANCE, TRAVAIL, nom, *cmd).strip() == 'deja':
+    deja = dans(h, vmid, 'sh', '-c', LANCE, TRAVAIL, nom, *cmd).strip()
+    if deja == 'autre':
+        raise Refus(f'dans la machine {vmid}, un autre travail « {nom} » n’est pas fini. Attendre, puis relancer')
+    if deja == 'deja':
         print(f'  … ce travail tourne déjà dans {vmid}, je le rejoins')
     fin, pause = time.monotonic() + delai, float(os.environ.get('AELYRA_PAUSE', 5))
     while time.monotonic() < fin:
@@ -552,14 +563,15 @@ def livrer(h: Hote, reglages: dict, archives: dict[str, Path]) -> None:
     """Pose de nouvelles versions. Le jeu et la voix doivent parler le même contrat : sinon la voix se tait, donc refus ici."""
     neuves = {r: lire_livraison(a, r) for r, a in archives.items()}
     contrats = {r: f['contrat'] for r, f in neuves.items()}
+    en_place = {}
     for role in ('jeu', 'voix'):
-        if role not in neuves and role in reglages['machines'] and fiche(h, reglages['machines'][role]['vmid']):
+        if role in reglages['machines'] and fiche(h, reglages['machines'][role]['vmid']):
             try:
-                en_place = json.loads(dans(h, la_notre(h, reglages, role), '/usr/local/sbin/aelyra-livrer', '--version', delai=30))
-            except Refus:
-                en_place = {}  # machine pas encore préparée : rien à accorder
-            if en_place:
-                contrats[role] = en_place['contrat']
+                en_place[role] = json.loads(dans(h, la_notre(h, reglages, role), '/usr/local/sbin/aelyra-livrer', '--version', delai=30))
+            except (Refus, ValueError):
+                en_place[role] = {}  # machine pas encore préparée : rien à accorder
+            if role not in neuves and en_place[role]:
+                contrats[role] = en_place[role]['contrat']
     if len(set(contrats.values())) > 1:
         raise Refus('le jeu et la voix n’auraient plus le même contrat. Livrer les deux ensemble : livrer --jeu … --voix …')
     posees = []
@@ -569,8 +581,7 @@ def livrer(h: Hote, reglages: dict, archives: dict[str, Path]) -> None:
             empreinte = hashlib.file_digest(f, 'sha256').hexdigest()
         print(f'{role} : version {neuves[role]["commit"][:12]}, {archive.stat().st_size / 2**20:.1f} Mo, retour automatique si elle ne va pas')
         instantane(h, vmid, 'livraison')
-        for vieux in instantanes(h, vmid)[:-3]:
-            h.faire('qm', 'delsnapshot', str(vmid), vieux)
+        menage_instantanes(h, vmid)
         if not h.appliquer:
             continue
         recu = f'/var/tmp/aelyra-{empreinte[:16]}.tar.gz'
@@ -580,11 +591,15 @@ def livrer(h: Hote, reglages: dict, archives: dict[str, Path]) -> None:
                 dans(h, vmid, 'sh', '-c', 'umask 077; cat >> "$1"', 'recoit', recu, entree=bloc, delai=120)
         try:
             print(dans_long(h, vmid, 'livrer', '/usr/local/sbin/aelyra-livrer', recu, empreinte, delai=600).rstrip())
-            posees.append((role, vmid))
+            if en_place[role].get('dossier') != empreinte[:16]:  # déjà à cette version : rien n'a changé, rien à reculer
+                posees.append((role, vmid, en_place[role].get('dossier')))
         except Refus as e:
-            for autre, v in posees:  # jeu et voix reculent ensemble
+            for autre, v, d in posees:  # jeu et voix reculent ensemble, chacun vers ce qu'il avait avant cette commande
+                if not d:
+                    print(f'{autre} : c’était sa première version, elle reste en place')
+                    continue
                 try:
-                    print(f'{autre} : ' + dans_long(h, v, 'livrer', '/usr/local/sbin/aelyra-livrer', '--retour', delai=600).rstrip())
+                    print(f'{autre} : ' + dans_long(h, v, 'livrer', '/usr/local/sbin/aelyra-livrer', '--retour', d, delai=600).rstrip())
                 except Refus as f:
                     print(f'{autre} : pas de retour possible : {f}')
             raise e
@@ -664,8 +679,10 @@ def regles(role: str, voisins: dict[str, str | None]) -> str:
     if role == 'voix' and voisins.get('jeu'):
         l.append(f'OUT ACCEPT -dest {voisins["jeu"]} -p tcp -dport {PORT_SERVICES} -log nolog')
     for proto, port in (('udp', 53), ('tcp', 53), ('udp', 67), ('udp', 123)):  # noms, adresse, heure : souvent donnés par la box
-        l.append(f'OUT ACCEPT -p {proto} -dport {port} -log nolog')
+        l += [f'OUT ACCEPT -dest {reseau} -p {proto} -dport {port} -log nolog' for reseau in PRIVES[:3]]
     l += [f'OUT DROP -dest {reseau} -log nolog' for reseau in PRIVES]
+    # REJECT : les programmes passent aussitôt en IPv4. Les réponses aux joueurs venus en IPv6, déjà connues du pare-feu, passent toujours.
+    l += [f'OUT REJECT -dest {reseau} -log nolog' for reseau in IPV6]
     return '\n'.join(l) + '\n'
 
 
@@ -673,6 +690,15 @@ def ecrire_parefeu(h: Hote, reglages: dict, role: str) -> None:
     vmid = reglages['machines'][role]['vmid']
     chemin = PAREFEU / f'{vmid}.fw'
     voisins = {r: adresse(h, reglages, r) for r in ('jeu', 'voix') if r != role}
+    if role != 'ressources':
+        for r, ip in voisins.items():
+            if ip is None and r in reglages['machines']:
+                # Éteinte : son adresse d'avant reste la bonne jusqu'à preuve du contraire.
+                sens = 'IN ACCEPT -source' if role == 'jeu' else 'OUT ACCEPT -dest'
+                avant = re.search(rf'^{sens} (\S+) -p tcp -dport {PORT_SERVICES} ', chemin.read_text('utf-8'), re.M) if chemin.exists() else None
+                voisins[r] = avant[1] if avant else None
+                print(f'  {r} ne donne pas son adresse : ' + ('je garde le passage déjà ouvert' if avant else
+                      f'pas de passage entre {role} et {r} pour l’instant. Relancer « parefeu » quand elle sera allumée'))
     voulu = regles(role, voisins)
     if chemin.exists():
         actuel = chemin.read_text('utf-8')
@@ -684,21 +710,57 @@ def ecrire_parefeu(h: Hote, reglages: dict, role: str) -> None:
     h.ecrire(chemin, voulu)
 
 
-def parefeu(h: Hote, reglages: dict, confirmer: bool) -> None:
+def allume(texte: str) -> bool:
+    return bool(re.search(r'^\s*enable:\s*1\b', texte, re.M))
+
+
+def endormis(h: Hote) -> list[str]:
+    """Les pare-feu déjà prêts, chez d'autres que nous, qui se réveilleraient avec le pare-feu général."""
+    noms = {str(v['vmid']): v.get('name', '?') for v in h.json('pvesh', 'get', '/cluster/resources', '--type', 'vm')}
+    la = []
+    for f in sorted(PAREFEU.glob('*.fw')):
+        t = f.read_text('utf-8')
+        if f.stem.isdigit() and allume(t) and not t.startswith(MARQUE):
+            la.append(f'{f.stem} ({noms.get(f.stem, "machine absente")})')
+    for f in sorted(PAREFEU.parent.glob('nodes/*/host.fw')):  # celui d'un serveur est allumé sauf mention contraire
+        if f.read_text('utf-8').strip() and not re.search(r'^\s*enable:\s*0\b', f.read_text('utf-8'), re.M):
+            la.append(f'serveur {f.parent.name}')
+    return la
+
+
+def attend_confirmation(h: Hote, minuteur: str) -> bool:
+    try:
+        h.lire('systemctl', 'is-active', '--quiet', f'{minuteur}.timer')
+        return True
+    except Refus:
+        return False
+
+
+def parefeu(h: Hote, reglages: dict, confirmer: bool, reveiller: bool = False) -> None:
     """Pose les règles, puis allume le pare-feu général. L'hyperviseur lui-même garde ses accès : sa politique reste « tout accepter »."""
     grappe = PAREFEU / 'cluster.fw'
     minuteur = 'aelyra-parefeu-retour'
     if confirmer:
-        h.faire('systemctl', 'stop', f'{minuteur}.timer')
+        if attend_confirmation(h, minuteur):
+            h.faire('systemctl', 'stop', f'{minuteur}.timer')
+        if not grappe.exists() or not allume(grappe.read_text('utf-8')):
+            raise Refus('trop tard : le pare-feu s’est éteint tout seul après trois minutes. Relancer « parefeu --appliquer », puis confirmer')
         print('Pare-feu gardé.' if h.appliquer else 'Simulation : ajouter --appliquer.')
         return
+    contenu = grappe.read_text('utf-8') if grappe.exists() else ''
+    if not allume(contenu) and (autres := endormis(h)) and not reveiller:
+        raise Refus('allumer le pare-feu général réveillerait aussi ceux-ci, prêts mais endormis : ' + ', '.join(autres) + '. Leurs services pourraient se '
+                    'couper. Relire leurs règles, puis ajouter --reveiller-les-autres, ou éteindre leur pare-feu dans Proxmox')
     for role in presentes(h, reglages):
         if adoptee(fiche(h, la_notre(h, reglages, role)), role):
             print(f'{role} : machine adoptée, je laisse son pare-feu Proxmox. Celui posé dans la machine la protège.')
         else:
             ecrire_parefeu(h, reglages, role)
-    if grappe.exists() and grappe.read_text('utf-8').strip():
-        if re.search(r'^\s*enable:\s*1\b', grappe.read_text('utf-8'), re.M):
+    if contenu.strip():
+        if allume(contenu) and attend_confirmation(h, minuteur):
+            raise Refus('le pare-feu est allumé à l’essai et va s’éteindre tout seul. Vérifier l’accès à Proxmox dans un nouvel onglet, puis : '
+                        'parefeu --confirmer --appliquer')
+        if allume(contenu):
             print('Le pare-feu général est déjà allumé : je garde ses réglages, les machines AELYRA sont protégées.')
             return
         raise Refus(f'{grappe} contient déjà des réglages, pare-feu éteint. Je ne les remplace pas : les relire ensemble avant d’allumer')
@@ -758,11 +820,22 @@ def instantanes(h: Hote, vmid: int) -> list[str]:
     return [s['name'] for s in sorted(liste, key=lambda s: s.get('snaptime', 0)) if s['name'].startswith('aelyra-')]
 
 
+def perimes(h: Hote, vmid: int) -> list[str]:
+    n = os.environ.get('AELYRA_NOEUD', noeud())
+    limite = time.time() - GARDE_JOURS * 86400
+    return [s['name'] for s in h.json('pvesh', 'get', f'/nodes/{n}/qemu/{vmid}/snapshot') if s['name'].startswith('aelyra-') and s.get('snaptime', 0) < limite]
+
+
+def menage_instantanes(h: Hote, vmid: int) -> None:
+    """Garde les trois derniers, et aucun de plus de 30 jours. À appeler juste après en avoir pris un."""
+    for vieux in dict.fromkeys(instantanes(h, vmid)[:-3] + perimes(h, vmid)):
+        h.faire('qm', 'delsnapshot', str(vmid), vieux)
+
+
 def avant(h: Hote, reglages: dict, role: str) -> None:
     vmid = la_notre(h, reglages, role)
     instantane(h, vmid, 'main')
-    for vieux in instantanes(h, vmid)[:-3]:
-        h.faire('qm', 'delsnapshot', str(vmid), vieux)
+    menage_instantanes(h, vmid)
 
 
 def revenir(h: Hote, reglages: dict, role: str, nom: str | None) -> None:
@@ -778,15 +851,18 @@ def revenir(h: Hote, reglages: dict, role: str, nom: str | None) -> None:
     h.faire('qm', 'rollback', str(vmid), nom, '--start', '1')
 
 
-def essai_restauration(h: Hote, reglages: dict, role: str) -> None:
-    """Restaure la dernière sauvegarde dans une machine à part, sans réseau, vérifie qu'elle démarre, puis l'efface."""
+def essai_restauration(h: Hote, reglages: dict, role: str, effacer: bool = False) -> None:
+    """Restaure la dernière sauvegarde dans une machine à part, sans réseau, et vérifie ses données. La copie n'est effacée que sur demande."""
     vmid = la_notre(h, reglages, role)
     n = os.environ.get('AELYRA_NOEUD', noeud())
     st = reglages['stockage_sauvegarde']
     copies = sorted(h.json('pvesh', 'get', f'/nodes/{n}/storage/{st}/content', '--content', 'backup', '--vmid', str(vmid)), key=lambda c: c['ctime'])
     if not copies:
         raise Refus(f'aucune sauvegarde de {role} sur « {st} »')
-    pris = {int(v['vmid']) for v in h.json('pvesh', 'get', '/cluster/resources', '--type', 'vm')}
+    vms = h.json('pvesh', 'get', '/cluster/resources', '--type', 'vm')
+    pris = {int(v['vmid']) for v in vms}
+    if restes := [v['vmid'] for v in vms if 'aelyra-essai' in etiquettes(v)]:
+        raise Refus(f'une copie d’essai est déjà là, éteinte : {restes}. L’effacer dans Proxmox avant d’en faire une autre, pour ne pas remplir le disque')
     essai = next(i for i in range(9900, 99_999) if i not in pris)
     age = (time.time() - copies[-1]['ctime']) / 86400
     print(f'{role} : dernière sauvegarde vieille de {age:.1f} jours, restaurée dans la machine d’essai {essai}')
@@ -794,20 +870,28 @@ def essai_restauration(h: Hote, reglages: dict, role: str) -> None:
     h.faire('qmrestore', copies[-1]['volid'], str(essai), '--unique', '1', '--storage', reglages['stockage'], delai=6 * 3600)
     try:
         f = fiche(h, essai) if h.appliquer else {'net0': 'virtio=…'}
-        carte = ','.join(p for p in f['net0'].split(',') if not p.startswith('link_down=')) + ',link_down=1'
+        cartes = [x for k, v in sorted(f.items()) if re.fullmatch(r'net\d+', k)
+                  for x in (f'--{k}', ','.join(p for p in v.split(',') if not p.startswith('link_down=')) + ',link_down=1')]
         h.faire('qm', 'set', str(essai), '--name', f'essai-{role}', '--tags', 'aelyra-essai', '--protection', '0', '--onboot', '0',
-                '--memory', '1024', '--net0', carte)
+                '--memory', '1024', *cartes)
         h.faire('qm', 'start', str(essai))
         if h.appliquer:
             attend_agent(h, essai)
             print(dans(h, essai, '/usr/local/sbin/aelyra-controle', role, '--restauration').rstrip())
+            if role == 'ressources':
+                rendus, vrais = (int(dans(h, v, '/usr/local/sbin/aelyra-controle', role, '--compte', delai=300).strip() or 0) for v in (essai, vmid))
+                print(f'{rendus} fichiers dans la copie, {vrais} dans la vraie bibliothèque')
+                if vrais and not rendus:
+                    raise Refus('la copie est vide alors que la bibliothèque ne l’est pas : cette sauvegarde ne protège rien')
             print(f'{role} : la sauvegarde se restaure et démarre')
     finally:
-        h.faire('qm', 'set', str(essai), '--protection', '0')
-        try:
-            h.faire('qm', 'stop', str(essai))
-        finally:
+        # Redit ici, au cas où la première fois aurait échoué : la copie ne doit jamais redémarrer seule ni passer pour la vraie.
+        h.faire('qm', 'set', str(essai), '--tags', 'aelyra-essai', '--protection', '0', '--onboot', '0')
+        h.faire('qm', 'stop', str(essai))
+        if effacer:
             h.faire('qm', 'destroy', str(essai), '--purge', '1')
+        else:
+            print(f'La copie {essai} reste là, éteinte et débranchée. Elle occupe de la place : l’effacer dans Proxmox quand elle ne sert plus.')
 
 
 # -- état -------------------------------------------------------------------------------------------
@@ -826,6 +910,9 @@ def etat(h: Hote, reglages: dict) -> bool:
             va, detail = False, str(e)
         tout_va &= va
         print(f'{"OK    " if va else "ERREUR"} {role} ({m["vmid"]}) : ' + detail.replace('\n', '\n         '))
+        if role != 'ressources' and (vieux := perimes(h, m['vmid'])):
+            tout_va = False
+            print(f'ERREUR {role} : {len(vieux)} instantanés de plus de {GARDE_JOURS} jours. « avant {role} --appliquer » en prend un neuf et les retire')
     st = reglages['stockage_sauvegarde']
     for role in SAUVEGARDES:
         if role in la:
@@ -851,7 +938,7 @@ def principal(arguments: list[str] | None = None) -> int:
         return c
     commande('releve', 'décrit ce serveur, sans rien changer', ecrit=False).add_argument('--json', action='store_true')
     commande('reglages', 'écrit des réglages adaptés à ce serveur')
-    commande('creer', 'crée les machines absentes', role='*')
+    commande('creer', 'crée les machines absentes', role='*').add_argument('--effacer-ebauche', action='store_true', help='retirer une création interrompue')
     commande('adopter', 'confie à l’outil une machine Debian qui existe déjà', role='1').add_argument('vmid', type=int)
     commande('preparer', 'installe ce qu’il faut dans une machine', role='1')
     commande('connecter', 'relie une machine à Tailscale', role='1')
@@ -860,11 +947,13 @@ def principal(arguments: list[str] | None = None) -> int:
     c.add_argument('--jeu', type=Path)
     c.add_argument('--voix', type=Path)
     commande('relier-voix', 'donne sa clé au relais vocal').add_argument('adresse_publique')
-    commande('parefeu', 'ferme tout sauf le nécessaire').add_argument('--confirmer', action='store_true')
+    c = commande('parefeu', 'ferme tout sauf le nécessaire')
+    c.add_argument('--confirmer', action='store_true')
+    c.add_argument('--reveiller-les-autres', action='store_true', help='accepter que les pare-feu endormis d’autres machines s’allument')
     commande('sauvegardes', 'programme les sauvegardes')
     commande('avant', 'prend un instantané avant un changement', role='1')
     commande('revenir', 'revient à un instantané, ou les liste', role='1').add_argument('instantane', nargs='?')
-    commande('essai-restauration', 'prouve qu’une sauvegarde se restaure', role='1')
+    commande('essai-restauration', 'prouve qu’une sauvegarde se restaure', role='1').add_argument('--effacer-copie', action='store_true')
     commande('etat', 'dit si tout va bien', ecrit=False)
     a = p.parse_args(arguments)
     h = Hote(getattr(a, 'appliquer', False))
@@ -892,7 +981,7 @@ def principal(arguments: list[str] | None = None) -> int:
             if a.commande == 'creer':
                 if inconnus := set(a.role) - set(ROLES):  # argparse de Python 3.11 refuse une liste vide avec « choices »
                     raise Refus(f'machine inconnue : {", ".join(sorted(inconnus))}. Les choix : {", ".join(ROLES)}')
-                creer(h, r, [x for x in ROLES if x in (a.role or r['machines']) and x in r['machines']])
+                creer(h, r, [x for x in ROLES if x in (a.role or r['machines']) and x in r['machines']], a.effacer_ebauche)
             elif a.commande == 'adopter':
                 adopter(h, r, a.role, a.vmid, a.reglages)
             elif a.commande == 'livrer':
@@ -905,15 +994,17 @@ def principal(arguments: list[str] | None = None) -> int:
             elif a.commande == 'relier-voix':
                 relier_voix(h, r, a.adresse_publique)
             elif a.commande == 'parefeu':
-                parefeu(h, r, a.confirmer)
+                parefeu(h, r, a.confirmer, a.reveiller_les_autres)
             elif a.commande == 'sauvegardes':
                 sauvegardes(h, r)
             elif a.commande == 'revenir':
                 revenir(h, r, a.role, a.instantane)
+            elif a.commande == 'essai-restauration':
+                essai_restauration(h, r, a.role, a.effacer_copie)
             elif a.commande == 'etat':
                 return 0 if etat(h, r) else 1
             else:
-                {'preparer': preparer, 'connecter': connecter, 'avant': avant, 'essai-restauration': essai_restauration}[a.commande](h, r, a.role)
+                {'preparer': preparer, 'connecter': connecter, 'avant': avant}[a.commande](h, r, a.role)
         if not h.appliquer:
             print('\nSimulation : rien n’a été modifié. Ajouter --appliquer pour le faire vraiment.')
         return 0

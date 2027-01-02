@@ -1,6 +1,6 @@
 # AELYRA sur Proxmox
 
-Trois machines virtuelles Debian 13, séparées, créées et entretenues depuis la console de l'hyperviseur par un seul outil. Le guide pas à pas pour Micka est à part ; ce fichier s'adresse à qui relit ou modifie l'outil.
+Trois machines virtuelles Debian 13 (12 suffit pour une machine de ressources adoptée), séparées, créées et entretenues depuis la console de l'hyperviseur par un seul outil. Le guide pas à pas pour Micka est à part ; ce fichier s'adresse à qui relit ou modifie l'outil.
 
 | Machine | Rôle | Proposé | Vu des joueurs |
 |---|---|---|---|
@@ -42,14 +42,15 @@ Une version qui ne répond pas est remplacée d'elle-même par la précédente. 
 
 ## Ce qui protège
 
-- L'outil ne touche qu'aux machines qui portent son étiquette. Une création interrompue garde l'étiquette `aelyra-en-cours` : `creer` la refait.
+- L'outil ne touche qu'aux machines qui portent son étiquette. Une création interrompue garde l'étiquette `aelyra-en-cours`.
+- Aucune machine n'est supprimée sans une option qui le dit : `creer --effacer-ebauche`, `essai-restauration --effacer-copie`.
 - L'image Debian et la clé des paquets Tailscale sont comparées à leurs empreintes publiées.
 - Aucun port d'administration n'est ouvert : l'hyperviseur parle aux machines par l'agent QEMU. SSH ne répond que par Tailscale, et la politique fournie le ferme.
-- Deux pare-feu, un dans chaque machine et un devant elle. Une machine compromise n'atteint ni la maison, ni l'hyperviseur, sauf pour les noms et l'heure.
-- Le pare-feu général laisse les accès de l'hyperviseur ouverts et s'éteint seul après trois minutes sans confirmation.
+- Deux pare-feu, un dans chaque machine et un devant elle. Une machine compromise n'atteint ni la maison, ni l'hyperviseur, sauf pour les noms et l'heure. Elle n'ouvre aucune connexion en IPv6 ; elle répond seulement à qui l'a appelée.
+- Le pare-feu général laisse les accès de l'hyperviseur ouverts et s'éteint seul après trois minutes sans confirmation. S'il devait réveiller les règles d'une autre machine, l'outil la nomme et refuse, sauf avec `--reveiller-les-autres`.
 - Les clés naissent dans la machine qui s'en sert. Aucune n'est affichée, écrite sur l'hyperviseur ou présente ici.
 - La voix n'est ni sauvegardée, ni photographiée avec sa mémoire.
-- **Aucun joueur n'est sauvegardé.** Le Royaume garde de quoi redémarrer et les signalements ; il n'y a pas de base de données.
+- **Aucun joueur n'est sauvegardé.** Le Royaume garde de quoi redémarrer et les signalements ; il n'y a pas de base de données. Aucun instantané du jeu ne dépasse 30 jours, comme les signalements.
 
 ## Surveillance
 

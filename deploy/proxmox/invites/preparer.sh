@@ -36,7 +36,8 @@ fi
 if $APPLIQUER; then
   [[ $EUID -eq 0 ]] || { echo "Lancer en root." >&2; exit 1; }
   # AELYRA_ESSAI ne sert qu'aux essais du dépôt, sur Ubuntu, sans dépôt Tailscale.
-  [[ ($ID == debian && $VERSION_ID -ge 12) || -n ${AELYRA_ESSAI:-} ]] || { echo "Refus : il faut Debian 12 ou plus récente." >&2; exit 1; }
+  if [[ $ROLE == ressources ]]; then MINI=12; else MINI=13; fi # le jeu demande Python 3.12
+  [[ ($ID == debian && ${VERSION_ID%%.*} -ge $MINI) || -n ${AELYRA_ESSAI:-} ]] || { echo "Refus : il faut Debian $MINI ou plus récente." >&2; exit 1; }
 fi
 
 etape "Paquets et mises à jour de sécurité automatiques"
@@ -62,7 +63,8 @@ if $APPLIQUER; then nft --check --file /etc/aelyra/parefeu.nft; fi
 poser systemd/aelyra-parefeu.service /etc/systemd/system/aelyra-parefeu.service
 faire systemctl daemon-reload
 faire systemctl enable aelyra-parefeu.service
-faire systemctl restart aelyra-parefeu.service # avant d'installer un service qui écoute
+# Avant d'installer un service qui écoute. Et pas « restart », qui couperait aussi le jeu et la voix, liés à ce service.
+faire systemctl reload-or-restart aelyra-parefeu.service
 
 etape "Journaux courts, horloge, SSH par clé seulement"
 ecrire /etc/systemd/journald.conf.d/aelyra.conf 0644 <<'F'

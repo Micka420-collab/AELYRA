@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Dit si cette machine va bien. Sans option : une phrase par point, code 1 si un point est mauvais.
---mesures : écrit les mêmes points pour Prometheus. --restauration : machine d'essai sans réseau, on contrôle les données."""
+--mesures : écrit les mêmes points pour Prometheus. --restauration : machine d'essai sans réseau, on contrôle les données. --compte : nombre de fichiers de la bibliothèque."""
 import json
 import os
 import re
@@ -17,6 +17,17 @@ ROLE = Path('/etc/aelyra/role').read_text().strip()
 MESURES = {'jeu': 'http://127.0.0.1:7103/mesures', 'voix': 'http://127.0.0.1:7110/mesures'}
 SERVICES = {'ressources': ['smbd', 'prometheus', 'aelyra-etat.timer'], 'jeu': ['aelyra-royaume', 'aelyra-livre'], 'voix': ['aelyra-voix']}
 LIGNE = re.compile(r'aelyra_[a-z0-9_]+(\{[a-z_]+="[^"\\\n]{0,80}"(,[a-z_]+="[^"\\\n]{0,80}")*\})? -?[0-9][0-9.e+-]*')
+
+
+ASSETS = Path('/srv/aelyra-assets')
+
+
+def disque_attendu():
+    """Vrai si la bibliothèque a son propre disque. Absent, son dossier vide ferait croire que tout va bien."""
+    try:
+        return any(l.startswith('LABEL=aelyra-donnees ') for l in Path('/etc/fstab').read_text().splitlines())
+    except OSError:
+        return False
 
 
 def commande(*c):
@@ -45,7 +56,8 @@ def points(restauration):
             d = shutil.disk_usage(chemin)
             yield f'disque_{nom}', d.free > d.total * .1, f'disque {nom} : {d.free / 2**30:.1f} Go libres sur {d.total / 2**30:.1f}'
     if ROLE == 'ressources':
-        yield 'bibliotheque', Path('/srv/aelyra-assets').is_dir(), 'dossier de la bibliothèque présent'
+        la = ASSETS.is_dir() and (os.path.ismount(ASSETS) or not disque_attendu())
+        yield 'bibliotheque', la, 'bibliothèque présente' if la else 'le disque de la bibliothèque n’est pas monté'
     if restauration:
         return
     rates = [l.split()[0] for l in commande('systemctl', 'list-units', '--failed', '--plain', '--no-legend').stdout.splitlines()]
@@ -65,6 +77,9 @@ def points(restauration):
 
 
 def principal():
+    if '--compte' in sys.argv:
+        print(sum(len(f) for _, _, f in os.walk(ASSETS)) if os.path.ismount(ASSETS) or not disque_attendu() else 0)
+        return 0
     tous = list(points('--restauration' in sys.argv))
     if '--mesures' not in sys.argv:
         for _, bon, phrase in tous:

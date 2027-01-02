@@ -21,7 +21,7 @@ NOM = Path(sys.argv[0]).name
 A = sys.argv[1:]
 
 CREER = {'name', 'tags', 'ostype', 'machine', 'cpu', 'cores', 'memory', 'balloon', 'scsihw', 'scsi0', 'scsi1', 'ide2', 'boot', 'serial0', 'agent',
-         'net0', 'ciuser', 'ciupgrade', 'cicustom', 'ipconfig0', 'onboot', 'startup', 'protection', 'bios', 'vga', 'sshkeys', 'description'}
+         'net0', 'net1', 'ciuser', 'ciupgrade', 'cicustom', 'ipconfig0', 'onboot', 'startup', 'protection', 'bios', 'vga', 'sshkeys', 'description'}
 TRAVAIL = {'id', 'schedule', 'storage', 'vmid', 'mode', 'compress', 'prune-backups', 'enabled', 'repeat-missed', 'notes-template'}
 
 
@@ -218,12 +218,12 @@ def pvesh(e):
         photo = re.fullmatch(s + r'/qemu/(\d+)/snapshot', chemin)
         contenu = re.fullmatch(s + r'/storage/([a-z-]+)/content', chemin)
         if photo:
-            r = [{'name': p, 'snaptime': i} for i, p in enumerate(e['vms'][photo[1]]['_photos'])] + [{'name': 'current'}]
+            r = [{'name': p, 'snaptime': e.get('prises', {}).get(p, time.time() - 100 + i)} for i, p in enumerate(e['vms'][photo[1]]['_photos'])] + [{'name': 'current'}]
         elif contenu:
             o = options(A, {'content', 'vmid'})
             r = [c for c in e['copies'] if str(c['vmid']) == o['vmid']]
         elif chemin == '/cluster/resources':
-            r = [{'vmid': int(k), 'type': 'qemu', 'name': v['name']} for k, v in e['vms'].items()] + [{'vmid': 105, 'type': 'lxc', 'name': 'boite'}]
+            r = [{'vmid': int(k), 'type': 'qemu', 'name': v['name'], 'tags': v.get('tags', '')} for k, v in e['vms'].items()] + [{'vmid': 105, 'type': 'lxc', 'name': 'boite'}]
         elif chemin == '/cluster/backup':
             r = e['travaux']
         elif chemin.startswith('/storage/'):
@@ -272,7 +272,13 @@ def principal():
         e['vms'][vmid] = {**e['vms'][str(source['vmid'])], '_etat': 'stopped', '_photos': []}
         ecrire(e)
     elif NOM in ('systemd-run', 'systemctl'):
-        pass
+        if NOM == 'systemd-run':
+            e['minuteur'] = True
+        elif A[0] == 'is-active':
+            sys.exit(0 if e.get('minuteur') else 3)
+        elif A[0] == 'stop':
+            e['minuteur'] = False
+        ecrire(e)
     else:
         non(f'{NOM} ?')
 

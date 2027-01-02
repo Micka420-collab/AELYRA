@@ -2,7 +2,7 @@
 """Installe une version d'un programme, ou revient à la précédente.
 
 aelyra-livrer <archive.tar.gz> <sha256>    installe, démarre, contrôle ; revient seul à l'ancienne si la nouvelle ne va pas
-aelyra-livrer --retour                     revient à la version d'avant
+aelyra-livrer --retour [dossier]           revient à la version d'avant, ou à celle de ce dossier
 aelyra-livrer --version                    dit ce qui tourne
 
 L'archive contient livraison.json : {"role", "commit", "contrat"}. Chaque version vit dans son dossier, jamais modifié.
@@ -23,6 +23,7 @@ from pathlib import Path
 ROLE = Path('/etc/aelyra/role').read_text().strip()
 BASE = Path(os.environ.get('AELYRA_BASE', '/opt/aelyra')) / ROLE
 ACTUEL, AVANT, VERSIONS = BASE / 'actuel', BASE / 'precedente', BASE / 'versions'
+ESSAI = BASE / 'essai-depuis'  # présent pendant une vérification : la dernière version qui marchait
 SERVICES = {'jeu': ['aelyra-royaume.service', 'aelyra-livre.service'], 'voix': ['aelyra-voix.service']}
 SANTE = {'jeu': ('http://127.0.0.1:7103/mesures', ('aelyra_awake 1', 'aelyra_ledger_up 1')), 'voix': ('http://127.0.0.1:7110/sante', ())}
 GARDEES = 3
@@ -119,18 +120,22 @@ def deballe(archive, empreinte):
 
 
 def menage():
-    gardes = {cible(ACTUEL), cible(AVANT)}
+    gardes = {cible(ACTUEL), cible(AVANT), cible(ESSAI)}
     autres = sorted((d for d in VERSIONS.iterdir() if d.is_dir() and d.resolve() not in gardes), key=lambda d: d.stat().st_mtime, reverse=True)
     for d in autres[max(0, GARDEES - len(gardes - {None})):]:
         shutil.rmtree(d)
 
 
 def passe_a(dossier):
-    ancienne = cible(ACTUEL)
+    # Une vérification coupée laisse ESSAI : « actuel » n'a alors rien prouvé, la bonne version est celle d'avant.
+    ancienne = cible(ESSAI) or cible(ACTUEL)
+    if ancienne:
+        pointe(ESSAI, ancienne)
     pointe(ACTUEL, dossier)
     if demarre():
         if ancienne and ancienne != dossier.resolve():
             pointe(AVANT, ancienne)
+        ESSAI.unlink(missing_ok=True)
         menage()
         print(f'En service : {fiche(dossier)["commit"][:12]}')
         return 0
@@ -138,10 +143,12 @@ def passe_a(dossier):
         subprocess.run(['systemctl', 'disable', '--now', *SERVICES[ROLE]], capture_output=True)
         if ancienne is None:
             ACTUEL.unlink()
+        ESSAI.unlink(missing_ok=True)
         print('Cette version ne démarre pas, et il n’y en a pas d’autre. Services arrêtés.')
         return 1
     pointe(ACTUEL, ancienne)
     revenue = demarre()
+    ESSAI.unlink(missing_ok=True)
     print('La nouvelle version ne va pas : ' + ('retour à l’ancienne, qui tourne.' if revenue else 'retour à l’ancienne, qui ne répond pas non plus. À regarder.'))
     return 1
 
@@ -151,13 +158,19 @@ def principal(a):
     if ROLE not in SERVICES:
         arret('cette machine ne reçoit pas de programme')
     if a == ['--version']:
-        print(json.dumps(fiche(cible(ACTUEL)) if cible(ACTUEL) else {}))
+        la = cible(ACTUEL)
+        print(json.dumps({**fiche(la), 'dossier': la.name} if la else {}))
         return 0
     VERSIONS.mkdir(parents=True, exist_ok=True)
     if a == ['--retour']:
-        if not cible(AVANT):
+        vers = cible(ESSAI) or cible(AVANT)
+        if not vers:
             arret('pas de version précédente')
-        return passe_a(cible(AVANT))
+        return passe_a(vers)
+    if len(a) == 2 and a[0] == '--retour' and re.fullmatch('[0-9a-f]{16}', a[1]):
+        if not (VERSIONS / a[1]).is_dir():
+            arret('cette version n’est plus sur le disque')
+        return passe_a(VERSIONS / a[1])
     if len(a) == 2 and re.fullmatch('[0-9a-f]{64}', a[1]):
         return passe_a(deballe(*a))
     arret(__doc__)
