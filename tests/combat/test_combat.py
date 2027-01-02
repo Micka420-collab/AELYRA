@@ -185,7 +185,7 @@ class EngineTest(unittest.TestCase):
         data = json.loads(traces.FILE.read_text(encoding="utf-8"))
         self.assertEqual({t["id"] for t in data["traces"]}, {c["id"] for c in traces.CASES})
         for t in data["traces"]:
-            self.assertTrue(traces.same(traces.replay(REF, t), t["states"], data["tolerance"]), t["id"])
+            self.assertTrue(traces.same(traces.replay(REF, t), traces.expected(t), data["tolerance"]), t["id"])
 
     def test_rng_known_values(self):
         """xorshift32 à graine 1 : suite publiée par Marsaglia, à retrouver en C++."""

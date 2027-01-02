@@ -1,8 +1,10 @@
 """Traces de référence pour le portage en C++.
 
-Chaque trace contient la composition, toutes les intentions envoyées et l'état
-attendu à chaque seconde. Un portage est conforme s'il rejoue les intentions et
-retrouve ces états, à la tolérance indiquée près. Le fichier porte aussi la fiche
+Chaque trace contient la composition, toutes les intentions envoyées avec la
+réponse reçue quand elle n'est pas « ok », l'état attendu à chaque seconde, ce que
+la salle a annoncé (`told`) et l'empreinte de tous les événements de la seconde
+(`heard`). Un portage est conforme s'il rejoue les intentions, donne les mêmes
+réponses et retrouve ces états, à la tolérance indiquée près. Le fichier porte aussi la fiche
 de chaque créature, sous chaque apparence et à chaque âge : les combats ne
 passent que par quelques-unes.
 
@@ -89,6 +91,14 @@ CASES = [
          party=[("axe", 16, "rare"), ("staff", 16, "rare"), ("bow", 16, "rare")], spawn=[("cast_hound", 8)]),
     dict(id="room_refrain", seed=13, arena=18, seconds=40, skill=.5, rule="enc_beacon_stairs",
          party=[("blade", 18, "epic"), ("staff", 18, "epic"), ("necromancer", 18, "epic")], spawn=[("unlit_keeper", 7)]),
+    # La même lampe, presque vide, et une salle réglée pour un grand groupe : elle s'éteint dans la main de qui la porte.
+    dict(id="room_lamp_out", seed=12, arena=16, seconds=25, skill=.7, scale=(1.6, 1.25),
+         rule={"type": "lamp", "at": [-4, 3], "reach_m": 4, "calm_m": 8, "wake_s": 2.5, "soften": .5, "burn_s": 6},
+         party=[("axe", 3, "common"), ("staff", 3, "common"), ("necromancer", 3, "common")], spawn=[("link_crawler", 4), ("ash_guard", 1)]),
+    dict(id="room_hush_crowd", seed=15, arena=16, seconds=30, skill=.4, rule="enc_under_stairs", scale=(1.6, 1.25),
+         party=[("blade", 2, "common"), ("staff", 2, "common"), ("bow", 2, "common")], spawn=[("ash_guard", 5)]),
+    dict(id="room_chain_crowd", seed=16, arena=16, seconds=40, skill=.4, rule="enc_under_counter", scale=(1.6, 1.25),
+         party=[("blade", 4, "common"), ("staff", 4, "common"), ("axe", 4, "common")], spawn=[("red_helm", 1), ("ash_guard", 2)]),
     # Des pièces trempées, chacune jusqu'où sa rareté le permet.
     dict(id="tempered_duo", seed=53, arena=16, seconds=30, skill=.7,
          party=[("blade", 9, "epic+5"), ("staff", 9, "rare+4"), ("bow", 3, "uncommon+3"), ("axe", 2, "common+1")], spawn=[("chain_warden", 1), ("half_name", 2)]),
@@ -106,13 +116,55 @@ def every_room(ref):
     return [e for d in ref.dungeons.values() for v in ref.versions(d["id"]).values() for e in v["encounters"]]
 
 
+# Ce que la salle annonce : pour chaque événement, son mot, puis ses deux nombres, rangés comme en C++.
+ROOM = {
+    "hush": lambda e: ("", e.get("duration", 0), 0), "loud": lambda e: ("", e["duration"], 0), "heard": lambda e: ("", 0, 0),
+    "lamp": lambda e: (e["state"], e["left"], 0), "chain": lambda e: ("", e["angle"], e["at"]), "sweep": lambda e: ("", e["angle"], len(e["targets"])),
+    "haven": lambda e: ("", len(e["spots"]), e["at"]), "posts": lambda e: ("", len(e["spots"]), e["at"]), "replay": lambda e: ("", len(e["spots"]), e["at"]),
+    "gather": lambda e: ("", int(e["mode"] == "near"), e["at"]), "named": lambda e: ("", 0, e["at"]), "struck": lambda e: ("", len(e["targets"]), 0),
+    "kept": lambda e: ("", 0, 0), "flow": lambda e: ("", e["duration"], e["angle"]), "slack": lambda e: ("", e["duration"], e["angle"]),
+    "wall": lambda e: (e["state"], e["radius"], 0), "breath": lambda e: ("", e["duration"], e["most"]), "calm": lambda e: ("", e["duration"], e["most"]),
+    "quake": lambda e: ("", 0, 0), "chase": lambda e: ("", 0, 0), "refrain": lambda e: (e["ability"], 0, 0), "salute": lambda e: (e["answer"], 0, 0),
+}
+SILENT = ("spawn", "burst")                                    # le C++ n'annonce que l'arrivée des créatures, et rattache l'éclat à son écho
+
+
+class Ear:
+    """Note ce qui se dit pendant un combat : les mots de la salle en entier, et une empreinte de tout le reste."""
+
+    def __init__(self, fight):
+        self.fight, self.told, self.heard, self.mark = fight, [], [], FNV
+
+    def listen(self, events):
+        for e in events:
+            if e["kind"] in ROOM:
+                word, a, b = ROOM[e["kind"]](e)
+                self.told.append([self.fight.tick, e["kind"], e["uid"], word, a, b])
+            if e["kind"] not in SILENT:
+                for byte in b"%s:%d;" % (e["kind"].encode(), e["uid"]):
+                    self.mark = (self.mark ^ byte) * 16777619 & 0xffffffff
+        if self.fight.tick % 20 == 0:
+            self.heard.append(self.mark)
+            self.mark = FNV
+
+
+FNV = 2166136261
+
+
+def said(reply):
+    """Réponse du moteur à une demande, en un mot ; un refus commence par « ! »."""
+    ok, why = reply
+    return why if ok else "!" + why
+
+
 def setup(ref, case):
     builds = case.get("builds") or [build(ref, *p) for p in case["party"]]
     fight = Combat(ref, case["seed"], arena=case["arena"])
     if case.get("versus") == "all":
         fight.versus = lambda a, b: True
     rule = case.get("rule")
-    fight.set_room(rule_of(ref, rule) if type(rule) is str else rule)
+    hp, power = case.get("scale", (1, 1))                     # réglages de groupe de la salle
+    fight.set_room(rule_of(ref, rule) if type(rule) is str else rule, hp, power)
     belts = case.get("belts") or [{}] * len(builds)
     units = [fight.add_player(ref.character(**b), -6, i * 2, **belt) for i, (b, belt) in enumerate(zip(builds, belts))]
     n = 0
@@ -195,6 +247,7 @@ def drawn(ref, n, seed):
         if rng.random() < .3:
             case["versus"] = "all"
         if rng.random() < .5:
+            case["scale"] = rng.choice(((1, 1), (1.6, 1.25), (.5, .7)))
             case["rule"] = odd(rng, rng.choice(rules[rng.choice(sorted(rules))]), [c.partition("/")[0] for c, _ in case["spawn"]])
         if rng.random() < .7:
             flasks, remedies = ([r["id"] for r in ref.combat["potion"]["belt"] if r["slot"] == s] for s in ("flask", "remedy"))
@@ -208,33 +261,41 @@ def record(ref, case, mind=None):
     log = []
     for op in OPS:
         def wrapped(*args, _op=op, _fn=getattr(fight, op)):
-            log.append([fight.tick, _op, [list(a) if type(a) is tuple else a for a in args]])
-            return _fn(*args)
+            row = [fight.tick, _op, [list(a) if type(a) is tuple else a for a in args]]
+            log.append(row)
+            reply = _fn(*args)
+            if said(reply) != "ok":
+                row.append(said(reply))
+            return reply
         setattr(fight, op, wrapped)
     bots = [mind(fight, u) if mind else Bot(fight, u, case["skill"], case["seed"] + i, duel="versus" in case) for i, u in enumerate(units)]
-    states = []
+    states, ear = [], Ear(fight)
     for _ in range(case["seconds"] * 20):
         for b in bots:
             b.think()
-        fight.step()
+        ear.listen(fight.step())
         if fight.tick % 20 == 0:
             states.append([list(row) if type(row) is tuple else row for row in fight.digest()])
     if "rule" in case:
         case = {**case, "rule": rule_of(ref, case["rule"]) if type(case["rule"]) is str else case["rule"]}
-    return {**case, "party": [list(p) for p in case["party"]], "builds": [build(ref, *p) for p in case["party"]], "spawn": [list(s) for s in case["spawn"]], "intents": log, "states": states}
+    return {**case, "party": [list(p) for p in case["party"]], "builds": [build(ref, *p) for p in case["party"]], "spawn": [list(s) for s in case["spawn"]], "intents": log, "states": states, "told": ear.told, "heard": ear.heard}
 
 
 def replay(ref, trace):
     fight, _ = setup(ref, trace)
-    states, i, log = [], 0, trace["intents"]
+    states, i, log, replies, ear = [], 0, trace["intents"], [], Ear(fight)
     for _ in range(trace["seconds"] * 20):
         while i < len(log) and log[i][0] == fight.tick:
-            getattr(fight, log[i][1])(*log[i][2])
+            replies.append(said(getattr(fight, log[i][1])(*log[i][2])))
             i += 1
-        fight.step()
+        ear.listen(fight.step())
         if fight.tick % 20 == 0:
             states.append([list(row) if type(row) is tuple else row for row in fight.digest()])
-    return states
+    return [states, ear.told, ear.heard, replies]
+
+
+def expected(trace):
+    return [trace["states"], trace["told"], trace["heard"], [(*row, "ok")[3] for row in trace["intents"]]]
 
 
 def same(a, b, tolerance=.002):
@@ -290,7 +351,7 @@ def main():
         print("Traces écrites :", FILE.name, FILE.stat().st_size, "octets")
         return
     data = json.loads(FILE.read_text(encoding="utf-8"))
-    bad = [t["id"] for t in data["traces"] if not same(replay(ref, t), t["states"], data["tolerance"])]
+    bad = [t["id"] for t in data["traces"] if not same(replay(ref, t), expected(t), data["tolerance"])]
     if bad:
         raise SystemExit("Traces différentes : " + ", ".join(bad))
     now = json.loads(json.dumps(sheets(ref)))
