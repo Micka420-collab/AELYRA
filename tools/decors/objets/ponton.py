@@ -8,10 +8,10 @@ import math
 
 import numpy as np
 
-from .. import drape
 from ..catalogue import Produit, c_barre, c_boite, c_cylindre, objet
 from ..formes import AO, VENT, Maille, courbe, grille, joint, masques, nettoie, unit
 from ..pieces import empile, feu, rect
+from .filets import filet_pose
 
 
 # ------------------------------------------------------------------------------------------------ formes communes
@@ -96,17 +96,20 @@ def ferrure(A, R, E, a0, demi, retour=0.105, ep=0.005, zone="Metal:tole_f1", tei
     """Fer plat plié à cheval sur une jante (axe Z, rayon R, largeur E) : il épouse son arrondi et se rabat sur les deux joues."""
     c = 0.010
     q = [(R - retour, E / 2), (R - retour + 0.002, E / 2), (R - c, E / 2), (R - 0.3 * c, E / 2 - 0.3 * c), (R, E / 2 - c)]
-    q = np.array(q + [(x, -y) for x, y in q[::-1]])
+    q = np.array(q + [(R, 0.0)] + [(x, -y) for x, y in q[::-1]])
     s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(q, axis=0).T))])
     n = np.array([(0, 1), (0, 1), (0.25, 0.97), (0.71, 0.71), (0.97, 0.25)])
-    n = np.vstack([n, n[::-1] * [1, -1]])
+    n = np.vstack([n, [(1, 0)], n[::-1] * [1, -1]])
     b = np.concatenate([[-demi], np.linspace(-demi, demi, 7) * (1 - 0.002 / (demi * R)), [demi]])
     h = np.minimum(np.array([0, 1] + [1] * (len(q) - 4) + [1, 0])[:, None], np.array([0] + [1] * 7 + [0])[None]) * ep - 0.0006
     x, z = q[:, :1] + n[:, :1] * h, q[:, 1:] + n[:, 1:] * h
     a = a0 + b
     P = np.stack([x * np.cos(a), x * np.sin(a), np.broadcast_to(z, x.shape)], -1)
     u0 = A.u(0, 1.0)
-    uv = np.stack([np.broadcast_to(u0 + s[:, None], x.shape), np.broadcast_to(0.012 + (b + demi)[None] * R, x.shape)], -1)
+    if 2 * demi * R + 0.024 < A.zone(zone)[1].h:
+        uv = np.stack([np.broadcast_to(u0 + s[:, None], x.shape), np.broadcast_to(0.012 + (b + demi)[None] * R, x.shape)], -1)
+    else:                                                       # longue bande : la tôle se couche dans l'autre sens, en miroir au milieu de la jante
+        uv = np.stack([np.broadcast_to(u0 + (b + demi)[None] * R, x.shape), np.broadcast_to(0.010 + np.abs(s - s[-1] / 2)[:, None], x.shape)], -1)
     return peau(A, P, uv, zone, teinte, np.stack([n[:, :1] * np.cos(a), n[:, :1] * np.sin(a), np.broadcast_to(n[:, 1:], x.shape)], -1))
 
 
@@ -156,10 +159,12 @@ def treuil(A, v):
             c = np.concatenate([np.column_stack([Rj * np.sin(a), Rj * np.cos(a)])[::-1], np.column_stack([0.5985 * np.sin(a), 0.5985 * np.cos(a)])])
             q.append(A.plaque(c, E, A.choix("Bois:large1", "Bois:large2"), 0.010, teinte=A.u(0.1, 0.8)).rz(360 * k / n + 13))
             e = math.radians(90 - (360 * (k + 0.5) / n + 13)) * -1 + math.pi
-            q.append(ferrure(A, Rj, E, e, 0.066 / Rj, teinte=A.u(0.0, 0.4)))
-            d = np.array([math.cos(e), math.sin(e), 0])
-            q += [A.clou(d * (Rj - 0.060) + [0, 0, f * (E / 2 + 0.0042)], (0, 0, f), 0.0165, "f", segments=12) for f in (1, -1)]
-            q.append(A.clou(d * (Rj + 0.0038), d, 0.0165, "f", segments=12))
+            demi, rabat = (0.168, 0.066) if k % 2 == 0 else (0.060, 0.080)                                  # une longue bande, puis une bride : elles couvrent les joints de la jante
+            q.append(ferrure(A, Rj, E, e, demi / Rj, retour=rabat, ep=0.0034, teinte=A.u(0.0, 0.4)))
+            for x in ((-0.120, 0.120) if k % 2 == 0 else (0.0,)):
+                d = np.array([math.cos(e + x / Rj), math.sin(e + x / Rj), 0])
+                q += [A.clou(d * (Rj - 0.55 * rabat) + [0, 0, f * (E / 2 + 0.0026)], (0, 0, f), 0.0130, "f", segments=14) for f in (1, -1)]
+                q.append(A.clou(d * (Rj + 0.0022), d, 0.0130, "f", segments=14))
         q.append(A.tour([(0.180, -0.020), (0.600, -0.020), (0.600, 0.020), (0.180, 0.020)], "Bois:large2", 24, v=(0.1, 0.9)).masque(AO, 0.25))   # l'âme : aucun jour entre les planches
         q.append(A.tour([(0.120, E / 2 + 0.040), (0.172, E / 2 + 0.044), (0.198, E / 2 + 0.036), (0.216, E / 2 + 0.020), (0.222, E / 2 - 0.006)][::-1], fer, 40, v=(0.05, 0.9), teinte=0.0).masque(AO, 0.45))      # le moyeu de fer
         for k in range(6):
@@ -279,7 +284,7 @@ def pilier(A, x=0.0):
 
 @objet("garde_corps_chene", "Garde-corps de chêne", "travail", "Border le ponton sans cacher la mer ; une travée appelle la suivante.",
        ("piliers forts cerclés de laiton éteint, chapeau de fer noir", "deux lisses équarries, six barreaux qui les traversent et dépassent dessous", "chevilles de chêne à chaque croisement, jamais deux pareilles"),
-       ("piliers et lisses, gardée", "cordages tendus, gardés pour les petits pontons"), ("travee", "filet", "pilier"), 46000, 0.55)
+       ("piliers et lisses, gardée", "cordages tendus, gardés pour les petits pontons"), ("travee", "filet", "pilier"), 56000, 0.55)
 def garde_corps_chene(A, v):
     L = 3.70
     r, corps = [pilier(A)], [c_boite(0, 0, 0, 0.43, 0.43, 1.35)]
@@ -295,100 +300,60 @@ def garde_corps_chene(A, v):
         r += [A.cheville((x + A.u(-0.006, 0.006), -e, z + A.u(-0.006, 0.006)), (0, -1, 0), 0.0105, A.u(0.003, 0.009)) for z, e in ((zh, 0.059), (zb, 0.052))]
     corps += [c_boite(L / 2, 0, zb - 0.06, L - 0.34, 0.12, zh + 0.068 - zb + 0.06)]
     if v == "filet":
-        r.append(filet_pose(A, 1.55, 2.60, 1.25, (0.118, 0.136), zh, zb - 0.07))
+        r.append(filet_pose(A, 1.62, 2.50, 1.34, (zh, 0.118, 0.136), (zb, 0.104, 0.120)))
     return Produit(joint(r), corps, prises={"suivant": [L, 0, 0], "lanterne": [0, 0, 1.3485]})
 
 
 # ------------------------------------------------------------------------------------------------------------ filet
-def noue(A, P, aretes, r=0.0026, noeud=0.0058, teinte=0.5, vent=None) -> Maille:
-    """Filet noué : un petit fil par côté de maille et un nœud à chaque croisement, en vraies formes."""
-    pl, z, mat = A.zone("Etoffe:filin1")
-    a, b = P[aretes[:, 0]], P[aretes[:, 1]]
-    d = b - a
-    l = np.linalg.norm(d, axis=1)
-    t = d / np.maximum(l, 1e-9)[:, None]
-    g = np.where(np.abs(t[:, 1:2]) < 0.8, [[0, 1.0, 0]], [[1.0, 0, 0]])
-    e = unit(np.cross(t, g))
-    f = np.cross(t, e)
-    n, k = len(aretes), 3
-    w = 2 * np.pi * np.arange(k + 1) / k + A.r.uniform(0, 2 * np.pi, (n, 1))               # chaque fil tourné à sa façon : deux brins serrés ne scintillent pas
-    N = np.cos(w)[..., None] * e[:, None] + np.sin(w)[..., None] * f[:, None]
-    R = r * A.r.uniform(0.86, 1.14, (n, 1, 1))
-    u0 = A.r.uniform(0, z.l - 0.1, n)
-    V, NN, UV = [], [], []
-    for q, du in ((a, 0 * l), (b, l)):
-        V.append(q[:, None] + R * N)
-        NN.append(N)
-        UV.append(np.stack([np.broadcast_to((u0 + 1.6 * du)[:, None], (n, k + 1)), np.broadcast_to(np.linspace(0, 0.33, k + 1)[None] * z.h, (n, k + 1))], -1))
-    V, NN, UV = (np.stack(x, 1).reshape(-1, x[0].shape[-1]) for x in (V, NN, UV))
-    c = np.arange(k)
-    T = np.concatenate([np.column_stack([c, c + 1, c + k + 2]), np.column_stack([c, c + k + 2, c + k + 1])])
-    T = (T[None] + (2 * (k + 1) * np.arange(n))[:, None, None]).reshape(-1, 3)
-    s = np.array([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1.0]])                # nœuds : huit petites faces
-    m = len(P)
-    K = (P[:, None] + noeud * s[None] * A.r.uniform(0.75, 1.15, (m, 1, 3))).reshape(-1, 3)
-    o = np.array([[0, 2, 4], [2, 1, 4], [1, 3, 4], [3, 0, 4], [2, 0, 5], [1, 2, 5], [3, 1, 5], [0, 3, 5]])
-    TK = (o[None] + (6 * np.arange(m))[:, None, None]).reshape(-1, 3) + len(V)
-    uk = A.r.uniform(0, z.l - 0.1, m)[:, None] + 0.004 * s[None, :, 0]
-    V, NN = np.vstack([V, K]), np.vstack([NN, np.tile(s, (m, 1))])
-    UV = np.vstack([UV, np.stack([np.broadcast_to(uk, (m, 6)), 0.5 * z.h + 0.004 * np.broadcast_to(s[None, :, 1] + s[None, :, 2], (m, 6))], -1).reshape(-1, 2)])
-    T = np.vstack([T, TK])
-    h = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]])
-    faux = (h * NN[T].sum(1)).sum(1) < 0
-    T[faux] = T[faux][:, ::-1]
-    q = nettoie(Maille(V, unit(NN), pl.uv(z.nom, UV[:, 0], UV[:, 1]), masques(len(V), teinte), T, np.full(len(T), mat), np.zeros(len(T), int)))
-    return q if vent is None else q.masque(VENT, vent)
-
-
-def reseau(l, h, c=0.050, serre=0.78):
-    """Nappe de filet à plat : nœuds en quinconce, côtés de maille de longueur `c`. Rend (points, côtés, rangées)."""
-    w = 2 * c * math.sin(math.radians(45)) * serre
-    d = math.sqrt(c ** 2 - (w / 2) ** 2)
-    nc, nl = max(2, round(l / w)), max(2, round(h / d))
-    i, j = np.meshgrid(np.arange(nl + 1), np.arange(nc + 1), indexing="ij")
-    P = np.stack([(j + 0.5 * (i % 2)) * w - l / 2, i * d - h / 2, 0 * i], -1).reshape(-1, 3).astype(float)
-    k = lambda a, b: a * (nc + 1) + b
-    e = []
-    for a in range(nl):
-        for b in range(nc + 1):
-            e.append((k(a, b), k(a + 1, b)))
-            o = b + (1 if a % 2 else -1)
-            if 0 <= o <= nc:
-                e.append((k(a, b), k(a + 1, o)))
-    return P, np.array(e), i.ravel()
-
-
-def filet_pose(A, x, l, h, section, z, libre) -> Maille:
-    """Filet jeté en travers d'une lisse : il pend des deux côtés, plus long devant, et garde ses plis."""
-    c, R = 0.050, A.r
-    P, e, _ = reseau(l, h, c)
-    dessus = z + section[1] / 2 + 0.005
-    x0, y0 = P[:, 0].copy(), P[:, 1].copy()
-    ph = R.uniform(0, 6.28, 5)
-    pli = 0.5 + 0.5 * np.sin(2 * math.pi * x0 / 0.31 + ph[0] + 0.8 * np.sin(2.3 * y0 + ph[1]))           # le filet est jeté en paquets : il fronce, puis s'étale
-    fronce = np.cumsum(np.interp(np.linspace(-l / 2, l / 2, 200), [-l / 2, -0.28 * l, -0.05 * l, 0.2 * l, l / 2], [0.80, 0.42, 0.72, 0.38, 0.78])) * l / 200
-    P[:, 0] = np.interp(x0, np.linspace(-l / 2, l / 2, 200), fronce - fronce[100]) + 0.07 * np.sin(1.7 * y0 + ph[2])
-    P[:, 1] = y0 - 0.15 + 0.07 * np.sin(4.1 * x0 + ph[3]) + 0.045 * (pli - 0.5)
-    P[:, 2] = dessus + 0.012 + 0.085 * pli
-    P += R.normal(0, 0.004, P.shape)
-    bord = np.flatnonzero(np.abs(P[:, 1]) < 0.030)
-    tenus = bord[pli[bord] < 0.30]                                                                      # seuls les creux des plis reposent sur le bois ; le reste s'affaisse
-    P[tenus, 2] = dessus
-    q = drape.maille(P, e, c, tenus, [drape.boite((0, 0, z), (6.0, section[0] / 2, section[1] / 2), 0.012), drape.plan(0.0)], pas=1100, epais=0.005, frott=0.7, amorti=0.972)
-    q = q + [x, 0, 0]
-    return noue(A, q, e, vent=lambda v: np.clip((libre - v[:, 2]) / 0.22, 0, 1) ** 1.3 * 0.30)               # seul ce qui pend sous le bois bouge
-
-
 # ------------------------------------------------------------------------------------------------------- lanterne
 @objet("lanterne_poteau", "Lanterne de pilier", "lumiere", "Éclairer le bord du ponton ; se pose sur le chapeau d'un pilier.",
-       ("cage à six pans qui s'évase vers le toit, bronze noirci", "toit creusé comme une vague, boule au sommet", "une vraie flamme derrière des vitres ambrées, suie au plafond"),
-       ("posée sur un pied en doucine, gardée", "pendue à une potence, c'est l'applique"), ("allumee", "eteinte"), 9000, 0.0)
+       ("cage à six pans qui s'évase vers le toit, bronze noirci", "toit droit à six pans, boule au sommet polie par la main", "une vraie flamme de mèche derrière du vieux verre, suie au plafond"),
+       ("sobre, à pans droits, gardée : elle suit l'image de référence", "toit creusé comme une vague, gardée pour les façades"), ("allumee", "eteinte"), 9000, 0.0)
 def lanterne_poteau(A, v):
-    h, R = 0.560, 0.158
-    m = A.lanterne(h, R, anneau=False, allumee=v == "allumee", pied=True)
-    bas = float(m.v[:, 2].min())
-    m = m.deplace(z=-bas)
-    return Produit(m, [c_cylindre(0, 0, 0, 0.17, h - 0.05)], [feu([0, 0, -bas - 0.56 * h], 1.0, 6.0)] if v == "allumee" else [])
+    n, allumee, br = 6, v == "allumee", "Metal:tole_n1"
+    zb, zh, Rb, Rh = 0.088, 0.352, 0.104, 0.137                                                          # bas et haut des vitres, rayons aux coins
+    R = lambda z: Rb + (Rh - Rb) * (z - zb) / (zh - zb)
+    a = 2 * math.pi * (np.arange(n + 1) + 0.5) / n                                                       # les coins de `pans`
+    coin = np.column_stack([np.cos(a), np.sin(a)])
+    r = [A.pans([(0.0, 0.0), (0.090, 0.0), (0.092, 0.013), (0.080, 0.020), (0.074, 0.030), (0.078, 0.041), (0.094, 0.050), (0.121, 0.056), (0.122, 0.071), (0.112, 0.078), (0.0, 0.078)], br, n)]           # pied mouluré
+    cadre = lambda z0, z1, e, s: A.pans([(R(z0) - e, z0), (R(z0) + s, z0), (R(z1) + s, z1), (R(z1) - e, z1), (R(z0) - e, z0)], br, n, 0.0015)
+    r += [cadre(0.0775, 0.0950, 0.013, 0.0045), cadre(0.3380, 0.3560, 0.013, 0.0045)]                     # cadres du bas et du haut
+    for k in range(n):                                                                                  # montants, un fer carré sur chaque coin
+        e = np.array([*coin[k], 0.0])
+        r.append(A.prisme(rect(0.0125, 0.0125), [e * (R(z) - 0.0035) + [0, 0, z] for z in (0.078, 0.2, 0.354)], br, None, 0.0018, haut=e, teinte=A.u(0.2, 0.7)))
+        # vitre : allumée, seule sa face du dedans existe, et l'on voit la flamme au travers ; éteinte, elle reflète le ciel
+        P = np.array([[[*((coin[k] * (1 - w) + coin[k + 1] * w) * (R(z) - 0.007)), z] for w in (0.03, 0.5, 0.97)] for z in (0.090, 0.18, 0.27, 0.342)])
+        N = np.broadcast_to(unit(np.cross(P[0, 2] - P[0, 0], P[3, 0] - P[0, 0])), P.shape)
+        pl, zo, mat = A.zone("Terre:lueur1" if allumee else "Terre:vitre1")
+        uv = np.array([[pl.uv(zo.nom, (0.04 + 0.92 * w) * zo.l, (0.97 - 0.94 * q) * zo.h) for w in ((1.0, 0.5, 0.0) if k % 2 else (0.0, 0.5, 1.0))] for q in (0.0, 0.357, 0.714, 1.0)])
+        t, s = grille(4, 3), -1 if allumee else 1
+        f = P.reshape(-1, 3)
+        if (np.cross(f[t[0, 1]] - f[t[0, 0]], f[t[0, 2]] - f[t[0, 0]]) @ N[0, 0]) * s < 0:
+            t = t[:, ::-1]
+        r.append(Maille(f.copy(), (s * N).reshape(-1, 3).copy(), uv.reshape(-1, 2), masques(12, 0.5), t, np.full(len(t), mat), np.zeros(len(t), int)))
+        # arêtier : un jonc sur chaque pli du toit
+        r.append(A.tube([e * q + [0, 0, h] for q, h in ((0.1655, 0.3665), (0.100, 0.4455), (0.0335, 0.5175))], 0.0036, br, 6, bouts=0.5, haut=(-e[1], e[0], 0), tour=0.3, teinte=0.75))
+    r.append(A.pans([(0.085, 0.3565), (0.166, 0.3525), (0.1695, 0.3560), (0.1680, 0.3640), (0.1000, 0.4440), (0.0330, 0.5160), (0.0330, 0.5230), (0.0, 0.5235)], br, n, teinte=0.55))                             # toit : un bord fin, six pans droits
+    r.append(A.tour([(0.0270, 0.5225), (0.0315, 0.5262), (0.0315, 0.5300), (0.0240, 0.5345), (0.0155, 0.5385), (0.0140, 0.5420)], br, 24, v=(0.1, 0.5), teinte=0.5))
+    b = np.linspace(-1.02, math.pi / 2, 13)
+    r.append(A.tour([(0.0268 * math.cos(x), 0.5645 + 0.0268 * math.sin(x)) for x in b], br, 26, v=(0.1, 0.8), teinte=0.95))                                                  # la boule
+    # la porte de l'allumeur : deux charnières et un loquet
+    k = int(A.r.integers(n))
+    for j, zs in ((k, (0.145, 0.290)), ((k + 1) % n, (0.215,))):
+        e = np.array([*coin[j], 0.0])
+        t = np.array([-e[1], e[0], 0.0])
+        for z in zs:
+            o = e * (R(z) + 0.0065) + [0, 0, z]
+            if len(zs) == 2:
+                r.append(A.tube([o - [0, 0, 0.013], o + [0, 0, 0.013]], 0.0044, "Metal:jonc_c1", 8, bouts=0.6, haut=e, tour=0.3))
+            else:
+                r.append(A.tube(courbe([o - 0.022 * t, o + 0.003 * e, o + 0.015 * t + [0, 0, 0.001], o + 0.018 * t - [0, 0, 0.008]], 0.005), 0.0023, "Metal:jonc_c1", 7, bouts=True, haut=(0, 0, 1), tour=0.3))
+    # le brûleur : une coupe à huile, son bec, la mèche
+    r.append(A.tour([(0.0, 0.0780), (0.044, 0.0780), (0.0560, 0.0815), (0.0585, 0.0880), (0.0540, 0.0950), (0.0380, 0.1005), (0.0230, 0.1020), (0.0190, 0.1040), (0.0190, 0.1110), (0.0125, 0.1125), (0.0, 0.1120)], "Metal:tole_c1", 26, v=(0.02, 0.8), teinte=0.3).masque(AO, 0.75))
+    r.append(A.tube([(0, 0, 0.1105), (0.0015, 0, 0.1240)], 0.0075, "Etoffe:toron1", 8, bouts=True, tour=0.3, teinte=0.0).masque(AO, 0.25))
+    if allumee:
+        r.append(A.flamme(0.114, 0.058).deplace(0, 0, 0.1180))
+    return Produit(joint(r), [c_cylindre(0, 0, 0, 0.165, 0.53)], [feu([0, 0, 0.185], 0.55, 6.0)] if allumee else [])
 
 
 # ---------------------------------------------------------------------------------------------------------- nasse

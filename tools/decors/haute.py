@@ -26,7 +26,7 @@ from .usure import BOIS, CUIVRE, ECAILLE, EMAIL, PEINT, PIERRE, cle, classe, cou
 
 #            finesse (m), profondeur des éclats (m), largeur mordue (m), taille des éclats (m)
 ECLATS = {BOIS: (0.0030, 0.010, 0.022), PEINT: (0.0026, 0.010, 0.020), PIERRE: (0.0085, 0.024, 0.045), EMAIL: (0.0018, 0.005, 0.012), ECAILLE: (0.0022, 0.008, 0.016), CUIVRE: (0.0008, 0.010, 0.035)}
-PLATES = ("lueur", "flamme", "papier", "etiquette", "filet")            # rien à soulever : verre, feu, papier, mailles découpées
+PLATES = ("lueur", "vitre", "flamme", "papier", "etiquette", "filet")            # rien à soulever : verre, feu, papier, mailles découpées
 
 
 def finesse(planche, zone):

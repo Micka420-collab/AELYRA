@@ -11,11 +11,11 @@ from .formes import BORD, MATIERES, Maille
 from .cuisson import luit
 from .grain import TUILES
 from .matieres import planches
-from .usure import ECART, GRAIN, GRAIN_SANS, TEMPS, classes, noms_zones, zones
+from .usure import BIAIS, ECART, GRAIN, GRAIN_SANS, TEMPS, classes, noms_zones, zones
 
 MENTION = "rendu Blender, pas une capture du jeu"
-GRAIN_CLAIR, GRAIN_RUG = 1.5, 0.8
-FIBRE = (12.0, 84.0)                     # cellules de bruit par tour de la planche de bois, le long du fil et en travers       # ce que le grain fin change au plus à la couleur (facteur) et à la rugosité
+GRAIN_CLAIR, GRAIN_RUG = 1.5, 0.8        # ce que le grain fin change au plus à la couleur (facteur) et à la rugosité
+FIBRE = (12.0, 84.0)                     # cellules de bruit par tour de la planche de bois, le long du fil et en travers
 
 
 def neuf():
@@ -190,7 +190,12 @@ def materiau(nom, dossier, lueur=1.35, prefixe="T_Decor_", mouille=0.0, trace=Fa
         braise = calc("MULTIPLY", bc.outputs[1], 40.0, borne=True)
         L(mele(braise, c, (0.0, 0.0, 0.0)), bsdf.inputs["Base Color"])
         L(calc("MULTIPLY", calc("SUBTRACT", 1.0, braise), 0.5), bsdf.inputs["Specular IOR Level"])
-        L(bc.outputs[0], bsdf.inputs["Emission Color"])
+        # un regard qui passe de biais traverse plus de verre ou de feu : la couleur se multiplie par elle-même (loi de Beer-Lambert).
+        # Le bord d'une flamme en devient roux et son cœur reste clair, sans rien dessiner.
+        geo, face, gam = N("ShaderNodeNewGeometry"), N("ShaderNodeVectorMath", operation="DOT_PRODUCT"), N("ShaderNodeGamma")
+        L(geo.outputs["Normal"], face.inputs[0]); L(geo.outputs["Incoming"], face.inputs[1])
+        L(bc.outputs[0], gam.inputs[0]); L(calc("DIVIDE", 1.0, calc("MAXIMUM", calc("ABSOLUTE", face.outputs["Value"]), BIAIS)), gam.inputs[1])
+        L(gam.outputs[0], bsdf.inputs["Emission Color"])
         vive = calc("MULTIPLY_ADD", calc("POWER", bc.outputs[1], 4.0), 1.6, 1.0)          # le cœur d'une flamme éblouit, une braise non
         L(calc("MULTIPLY", calc("MULTIPLY", calc("MULTIPLY", bc.outputs[1], vive), ao), lueur), bsdf.inputs["Emission Strength"])
         if nom == "Terre":

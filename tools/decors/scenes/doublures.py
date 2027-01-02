@@ -71,6 +71,19 @@ def eau(z, taille=400, couleur=(0.010, 0.030, 0.034), force=1.0):
     return o
 
 
+def tonneau(A: Artisan, H=0.90, bout=0.252, ventre=0.306, creux=0.100) -> Maille:
+    """Le tonneau du jardin de la Maison Sauge, à ses cotes : il ne sert qu'à porter le filet sur les images."""
+    z = np.linspace(0, H, 15)
+    R_ = bout + (ventre - bout) * (1 - (2 * z / H - 1) ** 2)
+    f = lambda x: float(np.interp(x, z, R_))
+    r = [A.tube(np.column_stack([0 * z, 0 * z, z]), R_, "Bois:fut1", 44, tour=1.0, teinte=0.4),
+         A.tour([(bout - 0.024, H - creux), (bout - 0.024, H - 0.001), (bout - 0.002, H)][::-1], "Bois:chant1", 40, teinte=0.6),
+         A.disque(bout - 0.022, "Bois:large1", 40, teinte=0.3).deplace(z=H - creux).masque(0, 0.6)]
+    for h in (0.045, 0.235, H - 0.235, H - 0.045):
+        r.append(A.tour([(f(h - 0.019) + 0.0005, h - 0.019), (f(h - 0.019) + 0.0035, h - 0.018), (f(h + 0.019) + 0.0035, h + 0.018), (f(h + 0.019) + 0.0005, h + 0.019)], "Metal:feuillard_f1", 44, v=(0.1, 0.9), teinte=A.u(0.1, 0.5)))
+    return joint(r)
+
+
 def dallage(A: Artisan, mats, x0, x1, y0, y1, graine=3, z=0.0, l=0.92, p=0.58):
     """Dalles posées à joints décalés, chacune un peu de travers."""
     r = np.random.default_rng(graine)

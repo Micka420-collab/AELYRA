@@ -22,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import catalogue, controle, grain, matiere, matieres, niveaux, sortie, traces, vignettes
+from . import catalogue, controle, grain, matiere, matieres, niveaux, sortie, traces, usure, vignettes
 from .bruits import Toile
 from .formes import MATIERES, VENT
 
@@ -32,6 +32,7 @@ PLANCHES = ("Bois", "Metal", "Etoffe", "Terre", "Vivant")
 PEINTRES = ("bruits", "planche", "peinture", "bois", "metal", "etoffe", "pierre", "dessins", "vivant", "matieres", "grain")
 ECRAN = 16 / 9                              # largeur du point de vue de référence : champ de 90 degrés, image 16/9
 BRUIT = 256                                 # pixels de côté de la texture de bruit
+FINS = ("filin1", "osier1", "filet1")        # zones des filets et des vanneries
 SECOURS = 15000                             # triangles gardés au plus dans le maillage de secours, quand Nanite est coupé
 REGLAGES = {"Couleur": (True, "TC_BC7", "TEXTUREGROUP_WORLD"), "Normale": (False, "TC_NORMALMAP", "TEXTUREGROUP_WORLD_NORMAL_MAP"),
             "ORM": (False, "TC_MASKS", "TEXTUREGROUP_WORLD_SPECULAR"), "Grain": (False, "TC_BC7", "TEXTUREGROUP_WORLD"), "Bruit": (False, "TC_VECTOR_DISPLACEMENTMAP", "TEXTUREGROUP_WORLD")}
@@ -129,6 +130,14 @@ def boite(points) -> list:
     return [[round(100 * x, 2), round(-100 * y, 2), round(50 * (bas + haut), 2)], round(-a, 2), [round(100 * l, 2), round(100 * h, 2), round(100 * (haut - bas), 2)]]
 
 
+def mince(m) -> float:
+    """Part de la surface faite de fils et de brins : de loin, Nanite les ferait disparaître si rien ne lui demande de garder leur surface."""
+    fins = np.array([z in FINS for _, z in usure.noms_zones()])[usure.zones(m)]
+    a = m.v[m.t]
+    aire = np.linalg.norm(np.cross(a[:, 1] - a[:, 0], a[:, 2] - a[:, 0]), axis=1)
+    return float(aire[fins].sum() / aire.sum())
+
+
 def modele(cle: str, variante: str, dossier: str | None = None, rayons=72) -> dict:
     """Construit un objet, contrôle chaque niveau, écrit ses fichiers et rend sa ligne du manifeste."""
     f = catalogue.charge()[cle]
@@ -163,7 +172,7 @@ def modele(cle: str, variante: str, dossier: str | None = None, rayons=72) -> di
                     for i, (m, z, n) in enumerate(zip(lods, lieux, niveaux.NIVEAUX))],
         "taille_m": [round(float(q), 3) for q in haut - bas], "bornes_cm": [cm((bas[0], haut[1], bas[2])), cm((haut[0], bas[1], haut[2]))], "rayon_cm": round(100 * R, 2),
         "matieres": slots, "au_vent": vent, "souplesse": round(float(base.c[:, VENT].max()), 3) if vent else 0.0,
-        "collisions": len(p.corps), "boites_cm": [boite(c) for c in p.corps], "pendu": p.pendu, "nanite": True, "secours": round(min(1.0, SECOURS / len(base.t)), 4),
+        "collisions": len(p.corps), "boites_cm": [boite(c) for c in p.corps], "pendu": p.pendu, "nanite": True, "ajoure": mince(base) > 0.25, "secours": round(min(1.0, SECOURS / len(base.t)), 4),
         "coupure_cm": int(round(np.clip(320 * R, 40, 400), -1) * 100), "budget": f.budget,
         "feux": [{"nom": f"Feu_{i + 1}", "cm": cm(q["position"]), "force": q["force"], "rayon_cm": round(100 * q["rayon_m"]), "couleur": q["couleur"], "sorte": q["sorte"]} for i, q in enumerate(p.feux)],
         "prises": [{"nom": k, "cm": cm(q)} for k, q in p.prises.items()],

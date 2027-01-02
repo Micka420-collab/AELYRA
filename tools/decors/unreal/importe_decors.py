@@ -335,6 +335,8 @@ def modele(dossier, q, mats, instances):
         reglage = m.get_editor_property("nanite_settings")
         for k, v in dict(enabled=True, fallback_target=u.NaniteFallbackTarget.PERCENT_TRIANGLES, fallback_percent_triangles=q["secours"]).items():
             reglage.set_editor_property(k, v)
+        if q["ajoure"]:                                                  # filets et vanneries : sans cela, leurs fils fondent avec la distance
+            reglage.set_editor_property("shape_preservation", u.NaniteShapePreservation.PRESERVE_AREA)
         sous.set_nanite_settings(m, reglage, apply_changes=True)
     try:
         for s in q["prises"]:

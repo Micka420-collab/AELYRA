@@ -8,7 +8,7 @@ from __future__ import annotations
 import numpy as np
 from numba import njit
 
-PLAN, BOITE, CAPSULE = 0, 1, 2
+PLAN, BOITE, CAPSULE, TONNEAU = 0, 1, 2, 3
 
 
 def plan(z=0.0):
@@ -21,6 +21,11 @@ def boite(centre, demi, arrondi=0.01):
 
 def capsule(a, b, r):
     return [CAPSULE, *a, *b, r]
+
+
+def tonneau(pied, haut, rayon, ventre, creux):
+    """Tonneau debout : `rayon` aux bouts, `ventre` au milieu ; le dessus est creusé de `creux` derrière une douve de 24 mm."""
+    return [TONNEAU, *pied, haut, rayon, ventre, creux]
 
 
 @njit(cache=True)
@@ -78,6 +83,24 @@ def _repousse(p, q, col, epais, frott):
             if 1e-9 < l < R:
                 f = R / l
                 p[0], p[1], p[2] = c[1] + n0 + e0 * f, c[2] + n1 + e1 * f, c[3] + n2 + e2 * f
+        elif c[0] == TONNEAU:
+            d0, d1, z, H = p[0] - c[1], p[1] - c[2], p[2] - c[3], c[4]
+            l = max((d0 * d0 + d1 * d1) ** 0.5, 1e-9)
+            u = min(max(2 * z / H - 1, -1.0), 1.0)
+            dehors, dedans = c[5] + (c[6] - c[5]) * (1 - u * u) + epais, c[5] - 0.024 - epais
+            fond = H - c[7] + epais
+            if z >= H + epais or l >= dehors or (l <= dedans and z >= fond):
+                continue
+            par_cote, par_haut = dehors - l, (fond if l <= dedans else H + epais) - z
+            par_bouche = l - dedans if l > dedans and z > fond else 1e9
+            if par_haut <= par_cote and par_haut <= par_bouche:
+                p[2] += par_haut
+                p[0] += frott * (q[0] - p[0])
+                p[1] += frott * (q[1] - p[1])
+            else:
+                f = (dehors if par_cote <= par_bouche else dedans) / l
+                p[0], p[1] = c[1] + d0 * f, c[2] + d1 * f
+                p[2] += frott * (q[2] - p[2])
         else:
             a0, a1, a2, b0, b1, b2 = c[1], c[2], c[3], c[4] - c[1], c[5] - c[2], c[6] - c[3]
             t = ((p[0] - a0) * b0 + (p[1] - a1) * b1 + (p[2] - a2) * b2) / max(b0 * b0 + b1 * b1 + b2 * b2, 1e-12)
@@ -119,9 +142,9 @@ def _boucle(P, w, A, B, L, S, col, pas, dt, g, vent, amorti, epais, frott, soupl
                     continue
                 x0, x1, x2 = P[b, 0] - P[a, 0], P[b, 1] - P[a, 1], P[b, 2] - P[a, 2]
                 l = (x0 * x0 + x1 * x1 + x2 * x2) ** 0.5
-                if S[m] == 2 and l > L[m]:            # un fil de courbure ne résiste qu'au pli
+                if S[m] == 2 and l > L[m] or S[m] == 3 and l < L[m]:      # un fil de courbure ne résiste qu'au pli, un fil lâche qu'à la traction
                     continue
-                f = (l - L[m]) / max(l, 1e-9) / (wa + wb + soupl[S[m]])
+                f = (l - L[m]) / max(l, 1e-9) / (wa + wb + soupl[S[m] % 3])
                 P[a, 0] += wa * f * x0; P[a, 1] += wa * f * x1; P[a, 2] += wa * f * x2
                 P[b, 0] -= wb * f * x0; P[b, 1] -= wb * f * x1; P[b, 2] -= wb * f * x2
         for k in range(n):
@@ -157,18 +180,48 @@ def tombe(P, tenus=None, longueurs=None, volumes=(), pas=500, dt=0.008, vent=(0,
     return r.reshape(nl, nc, 3)
 
 
-def maille(P, aretes, longueurs, tenus=None, volumes=(), pas=600, dt=0.008, vent=(0, 0, 0), amorti=0.985, epais=0.003, frott=0.5, g=-9.81, raideur=0.0):
-    """Laisse tomber un réseau de fils quelconque, comme un filet de pêche : `P` (n, 3), `aretes` (k, 2)."""
+def maille(P, aretes, longueurs, tenus=None, volumes=(), pas=600, dt=0.008, vent=(0, 0, 0), amorti=0.985, epais=0.003, frott=0.5, g=-9.81, raideur=0.0, cordes=None, tenue=0.25, lache=False):
+    """Laisse tomber un réseau de fils quelconque, comme un filet de pêche : `P` (n, 3), `aretes` (k, 2).
+
+    `cordes` : (paires, longueurs) de points d'un même cordage un peu écartés ; ils refusent de se rapprocher, donc la corde
+    se courbe au lieu de se casser. Plus `tenue` est petit, plus la corde est raide. `lache` : ces fils (tous, ou un booléen par côté) peuvent se
+    détendre, là où le filet est froncé.
+    """
     a = np.asarray(aretes, np.int64)
     w = np.ones(len(P))
     if tenus is not None:
         w[np.asarray(tenus).reshape(-1)] = 0.0
     L = np.broadcast_to(np.asarray(longueurs, float), len(a)).copy()
+    S = np.where(np.broadcast_to(lache, len(a)), 3, 0)
+    if cordes is not None:
+        a, L, S = np.vstack([a, cordes[0]]), np.r_[L, np.broadcast_to(cordes[1], len(cordes[0]))], np.r_[S, np.full(len(cordes[0]), 2)]
     col = np.array(list(volumes) or [plan(-1e6)], float)
-    r = _boucle(np.asarray(P, float).copy(), w, a[:, 0], a[:, 1], L, np.zeros(len(a), np.int64), col, pas, dt, g, np.asarray(vent, float), amorti, epais, frott,
-                np.array([raideur, 0.0, 0.0]), 0.0, 1, len(P), False)
+    r = _boucle(np.asarray(P, float).copy(), w, a[:, 0], a[:, 1], L, S, col, pas, dt, g, np.asarray(vent, float), amorti, epais, frott,
+                np.array([raideur, 0.0, tenue]), 0.0, 1, len(P), False)
     if not np.isfinite(r).all():
         raise ArithmeticError("le filet a divergé")
+    return r
+
+
+def ecart(p, volumes):
+    """Distance de chaque point au volume le plus proche (négative dedans), pour savoir ce qui pend dans le vide."""
+    r = np.full(len(p), 1e9)
+    for c in volumes:
+        if c[0] == PLAN:
+            d = p[:, 2] - c[3]
+        elif c[0] == BOITE:
+            q = np.abs(p - c[1:4]) - np.array(c[4:7])
+            d = np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(1), 0)
+        elif c[0] == TONNEAU:
+            z = p[:, 2] - c[3]
+            R = c[5] + (c[6] - c[5]) * (1 - np.clip(2 * z / c[4] - 1, -1, 1) ** 2)
+            a, b = np.hypot(p[:, 0] - c[1], p[:, 1] - c[2]) - R, z - c[4]
+            d = np.hypot(np.maximum(a, 0), np.maximum(b, 0)) + np.minimum(np.maximum(a, b), 0)
+        else:
+            a, b = np.array(c[1:4]), np.array(c[4:7]) - c[1:4]
+            t = np.clip((p - a) @ b / (b @ b), 0, 1)
+            d = np.linalg.norm(p - a - t[:, None] * b, axis=1) - c[7]
+        r = np.minimum(r, d)
     return r
 
 

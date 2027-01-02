@@ -34,6 +34,7 @@ def essaie(envoi: Path) -> dict:
         u = faux_editeur.module(d)
         u.lecteur = lecteur
         avant, sys.modules["unreal"] = sys.modules.get("unreal"), u
+        muet, sys.dont_write_bytecode = sys.dont_write_bytecode, True       # rien ne s'ajoute au dossier de l'envoi
         try:
             spec = importlib.util.spec_from_file_location("importe_decors_envoi", envoi / "importe_decors.py")
             s = importlib.util.module_from_spec(spec)
@@ -46,6 +47,7 @@ def essaie(envoi: Path) -> dict:
                 r[geste[0][2:] if geste else "importer"] = b | {"acteurs": [(a.label, a.lieu, a.tours[1]) for a in u.acteurs]}
             return r
         finally:
+            sys.dont_write_bytecode = muet
             sys.modules.pop("unreal") if avant is None else sys.modules.update(unreal=avant)
 
 

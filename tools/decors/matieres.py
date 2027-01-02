@@ -45,7 +45,7 @@ def planches() -> dict:
     t = Planche("Terre", 2.4)
     for n, h in (("bloc1", 0.50), ("bloc2", 0.30), ("seve1", 0.10), ("osier1", 0.16), ("liege1", 0.06), ("cire1", 0.05), ("ecorce1", 0.08)):
         t.bande(n, h)
-    for n, l, h in (("vernis_vert", 0.56, 0.42), ("vernis_bleu", 0.56, 0.42), ("terre_cuite", 0.56, 0.42), ("ecaille1", 0.42, 0.42),
+    for n, l, h in (("vernis_vert", 0.56, 0.42), ("vernis_bleu", 0.56, 0.42), ("terre_cuite", 0.56, 0.42), ("ecaille1", 0.42, 0.42), ("vitre1", 0.25, 0.40),
                     ("ecaille2", 0.36, 0.36), ("ecaille3", 0.30, 0.36), ("poisson1", 0.22, 0.32), ("coquille1", 0.22, 0.32), ("lueur1", 0.22, 0.32), ("flamme1", 0.22, 0.32),
                     ("ardoise1", 0.36, 0.26), ("ardoise2", 0.36, 0.26), ("papier1", 0.20, 0.27), ("papier2", 0.20, 0.27), ("papier3", 0.32, 0.26), ("papier4", 0.14, 0.19), ("etiquette1", 0.085, 0.045),
                     ("carreau1", 0.13, 0.13), ("carreau2", 0.13, 0.13), ("carreau3", 0.13, 0.13), ("carreau4", 0.13, 0.13), ("sel1", 0.30, 0.26), ("frise_p1", 0.54, 0.115)):
@@ -92,7 +92,7 @@ def peintre(nom):
         "frise_b1": (B.face, 157, dict(coeur=0.7, gris=0.45, noeuds=2, peinture=(0.022, 0.034, 0.070), ecaille=0.16, taille_main=0.15, motif=B.frise_marees)), "sel1": (P.sel, 158, {}), "frise_p1": (P.calcaire, 159, dict(ton=0.96, taille=0.25, use=0.35, trous=0.3, fissure=0.0, sculpte=P.frise_vagues)),
         "corde1": (E.corde, 61, dict(tours=11, gris=0.15)), "corde2": (E.corde, 62, dict(tours=17, gris=0.62, vert=0.30, ton=0.88)), "corde3": (E.corde, 63, dict(tours=17, gris=0.2, goudron=0.80)),
         "toron1": (E.toron, 161, {}),
-        "bout_corde1": (E.bout, 143, {}), "bout_corde2": (E.bout, 155, dict(ton=0.30)), "broderie1": (E.broderie, 156, {}), "filin1": (E.corde, 64, dict(tours=30, torons=3, brins=4, gris=0.35)),
+        "bout_corde1": (E.bout, 143, {}), "bout_corde2": (E.bout, 155, dict(ton=0.30)), "broderie1": (E.broderie, 156, {}), "filin1": (E.corde, 64, dict(tours=30, torons=3, brins=4, gris=0.85)),
         "indigo1": (E.toile, 65, dict(couleur=E.INDIGO, couture=True)), "ivoire1": (E.toile, 66, dict(couleur=E.IVOIRE, couture=True, sel=0.1, sale=0.42)),
         "garance1": (E.toile, 67, dict(couleur=E.GARANCE, couture=True)), "jute1": (E.toile, 68, dict(couleur=E.JUTE, fil=0.0030, sel=0.15, sale=0.45, plis=0.6)),
         "filet1": (E.filet, 69, {}), "cuir1": (E.cuir, 70, {}),
@@ -100,7 +100,7 @@ def peintre(nom):
         "osier1": (P.osier, 85, {}), "liege1": (P.liege, 86, {}),
         "vernis_vert": (P.vernis, 87, dict(email=coul(0.070, 0.150, 0.112))), "vernis_bleu": (P.vernis, 88, dict(email=coul(0.024, 0.036, 0.088), second=coul(0.500, 0.420, 0.285))),
         "terre_cuite": (P.vernis, 89, dict(email=coul(0.300, 0.120, 0.028), bas=0.72, craquele=0.2)),
-        "ecaille1": (P.ecaille, 90, {}), "ecaille2": (P.ecaille, 91, {}), "ecaille3": (P.ecaille, 92, {}), "poisson1": (V.poisson, 93, {}), "coquille1": (V.coquille, 94, {}), "lueur1": (P.lueur, 131, {}), "flamme1": (P.flamme, 132, {}),
+        "ecaille1": (P.ecaille, 90, {}), "ecaille2": (P.ecaille, 91, {}), "ecaille3": (P.ecaille, 92, {}), "poisson1": (V.poisson, 93, {}), "coquille1": (V.coquille, 94, {}), "lueur1": (P.lueur, 131, {}), "vitre1": (P.vitre, 160, {}), "flamme1": (P.flamme, 132, {}),
         "ardoise1": (P.ardoise, 95, dict(craie=D.ardoise_poisson)), "ardoise2": (P.ardoise, 96, dict(craie=D.ardoise_compte)),
         "mousse_pend1": (V.mousse_pend, 101, {}), "mousse_pend2": (V.mousse_pend, 102, dict(n=110)), "algue1": (V.algues, 103, {}), "algue2": (V.algues, 104, dict(sortes=("ruban", "fils", "vesicule", "ruban"))),
         "coulure_c": (V.coulure, 105, {}), "coulure_f": (V.coulure, 106, dict(teinte="fer")), "feuilles_sol": (V.feuilles_sol, 107, {}), "fissures": (V.fissures, 108, {}), "flaque": (V.flaque, 109, {}),

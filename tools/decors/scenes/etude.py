@@ -76,8 +76,11 @@ def main(argv=None):
     for i, nom in enumerate(q.objets):
         nom, _, lieu = nom.partition("@")
         cle, _, v = nom.partition(":")
-        p = fabrique(cle, v or None)
         x, y, z, cap = (*v3(lieu), 0, 0, 0, 0)[:4] if lieu else (0, 0, 0, 0)
+        if cle == "tonneau":                                    # doublure : le vrai est à la Maison Sauge
+            R.objet(f"tonneau_{i}", D.tonneau(Orneur(planches(), i)), mats, (x, y, z), cap)
+            continue
+        p = fabrique(cle, v or None)
         R.objet(f"{cle}_{v}_{i}", p.m, mats, (x, y, z), cap, pose=not p.pendu)
         c, s = math.cos(math.radians(cap)), math.sin(math.radians(cap))
         for f in p.feux:

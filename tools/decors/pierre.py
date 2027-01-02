@@ -152,25 +152,38 @@ def ecaille(t: Toile, graine: int, cotes=6) -> Champs:
     return Champs(relief, c, np.clip(rug, 0.15, 0.9), 0.0, 0.0, o)
 
 
-def lueur(t: Toile, graine: int) -> Champs:
-    """Face du dedans d'une vitre de corne : la flamme y pose une tache d'ambre, la suie monte, un anneau de mue se devine."""
-    x, y = t.x / t.longueur - 0.5, t.y / t.largeur                     # y descend : 1 au ras de la flamme
-    n1, n2 = t.fbm(0.060, 4, 1), t.fbm(0.018, 3, 2)
-    d = np.hypot(x / 0.62, (y - 0.60) / 0.52)
-    tache = np.exp(-1.55 * d ** 2)
-    ph = 5.2 * np.hypot(1.2 * (x - 0.20), 1.35 * (y - 0.36)) + 0.10 * n1
-    f = ph - np.floor(ph)
-    mue = lisse(f, 0.0, 0.80) * (1 - lisse(f, 0.88, 1.0))
-    fil = lisse(np.abs(t.fbm((0.09, 0.17), 3, 5)), 0.026, 0.004)
-    clair = np.clip(0.62 + 0.26 * mue + 0.14 * n1 + 0.10 * n2 + 0.14 * fil, 0, 1.1)
-    suie = np.clip(lisse(y + 0.12 * n1, 0.34, 0.0) + 0.30 * lisse(t.fbm((0.028, 0.11), 3, 7), 0.15, 0.7) * lisse(y, 0.65, 0.15), 0, 1)
+def _verre(t: Toile):
+    """Ce que partagent une vitre allumée et une vitre éteinte : verre coulé à la main, stries debout, bulles, saleté des coins."""
+    n1, n2 = t.fbm(0.070, 4, 1), t.fbm(0.018, 3, 2)
+    stries = t.fbm((0.011, 0.22), 4, 5, x=t.x + 0.006 * t.fbm(0.05, 2, 8))
+    f1, _, ident = t.cellules(0.019, 3)
+    bulles = (ident > 0.86) * (1 - lisse(np.abs(f1 - 0.16 * ident), 0.02, 0.05))
     b = np.minimum(np.minimum(t.x, t.longueur - t.x), np.minimum(t.y, t.largeur - t.y))
-    cadre = lisse(b + 0.005 * n2, 0.0, 0.024)
-    c = mele(coul(0.420, 0.080, 0.006), coul(1.0, 0.410, 0.055), np.clip(0.18 + 0.95 * tache, 0, 1))
-    c = mele(c, coul(1.0, 0.580, 0.150), 0.45 * tache ** 2)
-    c = c * clair[..., None] * (0.52 + 0.48 * cadre)[..., None] * (1 - 0.62 * suie)[..., None]
-    al = (0.10 + 0.40 * tache) * (0.50 + 0.50 * clair) * (0.40 + 0.60 * cadre) * (1 - 0.70 * suie)
-    return Champs(0.0004 * mue + 0.0002 * n2, c, np.clip(0.22 + 0.10 * n2 + 0.45 * suie, 0.12, 0.9), 0.0, np.clip(al, 0, 1), np.ones_like(al))
+    return n1, n2, stries, bulles, lisse(b + 0.008 * n1 + 0.003 * n2, 0.0, 0.032)
+
+
+def lueur(t: Toile, graine: int) -> Champs:
+    """Face du dedans d'une vitre ancienne : claire à hauteur de flamme, rousse en montant, suie au plafond, coins sales."""
+    x, y = t.x / t.longueur - 0.5, t.y / t.largeur                     # y descend : 1 au ras du brûleur
+    n1, n2, stries, bulles, cadre = _verre(t)
+    tache = np.exp(-1.30 * np.hypot(x / 0.72, (y - 0.66) / 0.50) ** 2)
+    clair = np.clip(0.86 + 0.13 * n1 + 0.05 * n2 + 0.035 * stries + 0.12 * bulles, 0.3, 1.25)
+    suie = np.clip(lisse(y + 0.11 * n1 + 0.02 * stries, 0.42, -0.04), 0, 1)
+    c = mele(coul(0.430, 0.172, 0.062), coul(1.0, 0.505, 0.190), np.clip(0.10 + 1.00 * tache, 0, 1))
+    c = mele(c, coul(1.0, 0.640, 0.320), 0.55 * tache ** 2)
+    c = c * clair[..., None] * (0.42 + 0.58 * cadre)[..., None] * (1 - 0.66 * suie)[..., None]
+    al = (0.085 + 0.42 * tache) * (0.45 + 0.55 * clair) * (0.35 + 0.65 * cadre) * (1 - 0.72 * suie)
+    return Champs(0.00006 * stries + 0.0001 * n2, c, np.clip(0.20 + 0.10 * n2 + 0.45 * suie, 0.12, 0.9), 0.0, np.clip(al, 0, 1), np.ones_like(al))
+
+
+def vitre(t: Toile, graine: int) -> Champs:
+    """La même vitre, éteinte et vue du dehors : sombre, luisante, poussière au pied et voile de suie en haut."""
+    y = t.y / t.largeur
+    n1, n2, stries, bulles, cadre = _verre(t)
+    voile = np.clip(0.30 * (1 - cadre) + 0.30 * lisse(y + 0.10 * n1, 0.70, 1.05) + 0.16 * n1 + 0.08 * n2, 0, 1)
+    c = mele(coul(0.052, 0.036, 0.021) * np.clip(1 + 0.10 * stries + 0.22 * n1 + 0.4 * bulles, 0.4, 2)[..., None], coul(0.235, 0.190, 0.132), 0.85 * voile)
+    c = mele(c, coul(0.016, 0.013, 0.010), 0.8 * lisse(y + 0.09 * n1, 0.34, -0.02))
+    return Champs(0.0001 * stries + 0.0001 * n2, c, np.clip(0.10 + 0.75 * voile, 0.08, 0.9), 0.0, 0.0, np.ones_like(y))
 
 
 def flamme(t: Toile, graine: int) -> Champs:
@@ -178,8 +191,8 @@ def flamme(t: Toile, graine: int) -> Champs:
     y = t.y / t.largeur
     n = t.fbm((0.050, 0.20), 3, 1)
     y = y + 0.055 * n
-    arrets = ((0.00, (0.80, 0.115, 0.010), 0.50), (0.22, (0.98, 0.270, 0.022), 0.72), (0.45, (1.0, 0.470, 0.080), 0.92), (0.66, (1.0, 0.700, 0.270), 1.0),
-              (0.82, (1.0, 0.720, 0.330), 1.0), (0.92, (0.86, 0.420, 0.150), 0.60), (0.975, (0.16, 0.150, 0.330), 0.30), (1.10, (0.05, 0.060, 0.180), 0.22))
+    arrets = ((0.00, (1.0, 0.300, 0.030), 0.46), (0.20, (1.0, 0.460, 0.075), 0.64), (0.42, (1.0, 0.640, 0.190), 0.82), (0.62, (1.0, 0.780, 0.380), 0.92),
+              (0.80, (1.0, 0.760, 0.360), 0.88), (0.90, (0.95, 0.500, 0.150), 0.58), (0.965, (0.20, 0.160, 0.300), 0.28), (1.10, (0.05, 0.060, 0.180), 0.20))
     xs = np.array([a for a, *_ in arrets])
     c = np.dstack([np.interp(y, xs, [k[i] for _, k, _ in arrets]) for i in range(3)]).astype(np.float32)
     al = np.interp(y, xs, [a for *_, a in arrets])

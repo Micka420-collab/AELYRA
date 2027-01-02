@@ -11,6 +11,7 @@ import numpy as np
 
 from . import drape
 from .formes import AO, MATIERES, MOUSSE, TEINTE, VENT, Atelier, Maille, courbe, grille, joint, masques, nettoie, reperes, rotation, unit
+from .volume import fond, peau, tige
 
 
 def tessele(p):
@@ -829,18 +830,84 @@ class Artisan(Atelier):
             r.append(self.anneau(0.052 * h, 0.0035 + 0.007 * h, fer, segments=14, cotes=6).deplace(z=-0.036 * h))
         return joint(r)
 
-    def flamme(self, h=0.075, l=0.040) -> Maille:
-        """Une flamme qui penche : cœur pâle en bas, pointe rousse, et elle suit le vent."""
-        ph = self.u(0, 6.28)
-        p = [(0.0, 0.0), (0.20, 0.030), (0.38, 0.110), (0.50, 0.235), (0.47, 0.375), (0.36, 0.530), (0.235, 0.690), (0.12, 0.850), (0.045, 0.955), (0.0, 1.0)]
-        c = courbe([(q * l, 0.0, z * h) for q, z in p], 0.045 * h)
-        m = self.tour([(max(q, 0.0), z) for q, _, z in c], "Terre:flamme1", 18, v=(1.0, 0.0), angle=60)
-        def penche(q):
-            z = np.maximum(q[:, 2] / h, 0)
-            t = 0.9 * z + ph
-            d = 0.16 * l * z ** 1.6
-            return np.column_stack([q[:, 0] * (1 + 0.10 * np.sin(2 * np.arctan2(q[:, 1], q[:, 0]) + ph)) + d * np.sin(2.4 * z + ph), q[:, 1] + d * np.cos(2.0 * z + ph), q[:, 2]])
-        return m.deforme(penche).masque(VENT, 0.0)
+    def flamme(self, h=0.075, l=0.040, langues=3) -> Maille:
+        """Une flamme de mèche : une grande langue qui ondule, d'autres plus courtes qui s'en arrachent, fondues en une seule peau."""
+        a0, tiges, pas = self.u(0, 2 * math.pi), [], 0.032 * l
+        profil = np.array([(0.0, 0.42), (0.09, 0.84), (0.20, 1.0), (0.33, 0.88), (0.47, 0.62), (0.62, 0.40), (0.78, 0.22), (0.91, 0.09), (1.0, 0.015)])
+        for haut, large, part, cap in ((1.0, 0.33, 0.02, 0.0), (0.70, 0.215, 0.235, 2.2), (0.50, 0.190, 0.270, 4.3), (0.60, 0.165, 0.250, 5.5))[:langues]:
+            s = np.linspace(0, 1, 17)
+            cap, ph = a0 + cap + self.u(-0.25, 0.25), self.u(0, 6.28)
+            e, t = np.array([math.cos(cap), math.sin(cap)]), np.array([-math.sin(cap), math.cos(cap)])
+            loin = part * l * np.interp(s, (0, 0.25, 0.6, 1), (0.30, 1.0, 1.42, 1.05)) + 0.10 * l * s * np.sin(6.4 * s + ph)
+            cote = 0.13 * l * s ** 1.2 * np.sin(5.6 * s + 2 * ph)
+            tiges.append((np.column_stack([loin[:, None] * e + cote[:, None] * t, s * haut * h]), np.maximum(np.interp(s, *profil.T) * large * l, 0.75 * pas)))      # plus mince, la pointe passerait entre les mailles
+
+        def champ(p, part=False):
+            d, s = tige(p, *tiges[0])
+            for axe, rayons in tiges[1:]:
+                d1, s1 = tige(p, axe, rayons)
+                s = np.where(d1 < d, s1, s)
+                d = fond(d, d1, 0.055 * l)
+            return s if part else d
+
+        V, N, T = peau(champ, (-0.75 * l, -0.75 * l, -0.45 * l), (0.75 * l, 0.75 * l, 1.05 * h), pas)
+        pl, z, mat = self.zone("Terre:flamme1")
+        angle = np.arctan2(N[:, 1], N[:, 0]) / math.pi
+        return Maille(V, N, pl.uv(z.nom, (0.5 + 0.42 * angle) * z.l, np.clip(0.985 - 0.97 * champ(V, True), 0.01, 0.99) * z.h), masques(len(V), 0.5), T, np.full(len(T), mat), np.zeros(len(T), int))
+
+    def pans(self, profil, zone, cotes=6, biseau=0.0022, teinte=None, phase=0.5) -> Maille:
+        """Solide à faces franches autour de Z : chaque arête, debout ou couchée, porte un vrai petit biseau qui accroche la lumière.
+
+        `profil` : [(rayon au coin, z)], le dehors à droite du trait, donc de bas en haut pour une face extérieure. Deux
+        segments presque alignés restent lisses, les autres se coupent net.
+        """
+        pl, zo, mat = self.zone(zone)
+        w, tan = math.cos(math.pi / cotes), math.tan(math.pi / cotes)
+        p = np.asarray(profil, float) * [w, 1.0]
+        d = np.diff(p, axis=0)
+        L = np.hypot(*d.T)
+        p, d, L = np.vstack([p[:-1][L > 1e-7], p[-1:]]), d[L > 1e-7], L[L > 1e-7]
+        e = d / L[:, None]
+        n = np.column_stack([e[:, 1], -e[:, 0]])
+        vif = np.append((e[:-1] * e[1:]).sum(1) < math.cos(math.radians(18)), False)
+        bandes = []                                                 # (bas, haut, normale en bas, normale en haut, v en bas, longueur)
+        for i in range(len(d)):
+            c0 = min(biseau, 0.3 * L[i], 0.3 * L[i - 1]) if i and vif[i - 1] else 0.0
+            c1 = min(biseau, 0.3 * L[i], 0.3 * L[i + 1]) if vif[i] else 0.0
+            n0 = n[i] if not i or vif[i - 1] else unit(n[i] + n[i - 1])
+            n1 = n[i] if i + 1 == len(d) or vif[i] else unit(n[i] + n[i + 1])
+            l = L[i] - c0 - c1
+            v0 = self.u(0.003, zo.h - 0.003 - l) if l < zo.h - 0.008 else 0.003
+            bandes.append((p[i] + e[i] * c0, p[i + 1] - e[i] * c1, n0, n1, v0, min(l, zo.h - 0.006)))
+            if c1:
+                bandes.append((p[i + 1] - e[i] * c1, p[i + 1] + e[i + 1] * c1, n[i], n[i + 1], v0 + bandes[-1][5], 0.0015))
+        V, N, UV, T, P = [], [], [], [], []
+        u0 = self.r.uniform(0, 1, cotes) * (zo.l if zo.file else max(zo.l - 2.2 * np.abs(p[:, 0]).max() * tan, 0.0))
+        for k in range(cotes):
+            a, b = (2 * math.pi * (k + phase + 0.5 + s) / cotes for s in (0, 1))
+            m0, m1 = np.array([math.cos(a), math.sin(a)]), np.array([math.cos(b), math.sin(b)])
+            t0, t1 = np.array([-m0[1], m0[0]]), np.array([-m1[1], m1[0]])
+            for q0, q1, na, nb, v0, lv in bandes:
+                demi = np.maximum(np.array([q0[0], q1[0]]) * tan, 0.0)
+                c = np.minimum(biseau, 0.3 * demi)
+                gauche, droite = -(demi - c), demi - c
+                for genre in ("face", "coin"):
+                    x = np.empty((2, 2, 3)); y = np.empty((2, 2, 3)); uv = np.empty((2, 2, 2))
+                    for i, (q, nn) in enumerate(((q0, na), (q1, nb))):
+                        if genre == "face":
+                            bouts = ((m0, t0, gauche[i], m0), (m0, t0, droite[i], m0))
+                            us = (gauche[i], droite[i])
+                        else:
+                            bouts = ((m0, t0, droite[i], m0), (m1, t1, gauche[i], m1))
+                            us = (droite[i], droite[i] + 2 * c[i])
+                        for j, (mm, tt, s, mn) in enumerate(bouts):
+                            x[i, j] = [*(mm * q[0] + tt * s), q[1]]
+                            y[i, j] = [*(mn * nn[0]), nn[1]]
+                            uv[i, j] = (u0[k] + demi.max() + us[j], v0 + i * lv)
+                    T.append(np.array([[0, 1, 3], [0, 3, 2]]) + 4 * len(V))
+                    V.append(x.reshape(-1, 3)); N.append(y.reshape(-1, 3)); UV.append(uv.reshape(-1, 2)); P += [0, 0]
+        V, N, UV, T = (np.concatenate(x) for x in (V, N, UV, T))
+        return nettoie(Maille(V, unit(N), pl.uv(zo.nom, UV[:, 0], UV[:, 1]), masques(len(V), self.u() if teinte is None else teinte), T, np.full(len(T), mat), np.array(P)))
 
 
 def empile(p, r, depuis, portee=14) -> np.ndarray:

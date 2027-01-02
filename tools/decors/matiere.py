@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from .grain import TUILES
 from .sortie import AMPLITUDE_VENT, EMPLACEMENTS, MARGE, SANS_SOL, SANS_USURE, SEUIL
-from .usure import GRAIN, GRAIN_SANS, TEMPS
+from .usure import BIAIS, GRAIN, GRAIN_SANS, TEMPS
 
 TUILE = {"Bois": "Fibre", "Metal": "Fer", "Terre": "Pierre", "Cordage": "Chanvre", "Etoffe": "Trame", "Filet": "Chanvre"}
 LUEUR = 9.0                              # à régler une fois sur l'exposition de la carte, pour tout le lot
@@ -99,7 +99,11 @@ return lerp(r, 0.07 + 0.10 * R.g, Q);"""
 RELIEF = """float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * Q);
 return normalize(float3(n, max(N.z, 0.3)));"""
 
-BRAISE = "float a = A * A; return C * A * (1.0 + 1.6 * a * a) * M.r * L;"
+# Beer-Lambert : de biais, la lumière traverse plus de verre ou de feu, sa couleur se multiplie par elle-même. Et une flamme vacille.
+BRAISE = f"""float e = 1.0 / max(abs(dot(normalize(N), V)), {_n(BIAIS)});
+float a = A * A, p = dot(O, float3(0.013, 0.017, 0.011));
+float f = 1.0 + 0.05 * sin(8.3 * T + p) + 0.035 * sin(19.7 * T + 2.3 * p) + 0.05 * sin(2.1 * T + 1.7 * p) * sin(13.1 * T + p);
+return pow(max(C, 1e-4), e) * A * (1.0 + 1.6 * a * a) * M.r * L * f;"""
 BRILLANT = "return 0.5 * (1.0 - saturate(40.0 * A));"
 SIMPLE = """float3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);
 c *= 1.0 + S * (G.b - 0.5) * 1.5;
@@ -209,7 +213,9 @@ def _maitre(vieillit=True, metal=True, souple=False, ajoure=False, deux_faces=Fa
         g.noeud("lueur", "ScalarParameter", parameter_name="Lueur", default_value=LUEUR)
         g.noeud("nuit", "CollectionParameter", collection="collection:MPC_Decor", parameter_name="Lueur_Nuit")
         g.noeud("vive", "Multiply", {"A": "lueur", "B": "nuit"})
-        g.code("braise", "Lumière des flammes, des vitres et de la sève", BRAISE, 3, C="Couleur", A="Couleur.A", M="masques", L="vive")
+        g.noeud("regard", "CameraVectorWS")
+        g.noeud("instant", "Time")
+        g.code("braise", "Lumière des flammes, des vitres et de la sève", BRAISE, 3, C="Couleur", A="Couleur.A", M="masques", L="vive", N="face", V="regard", O="objet", T="instant")
         g.code("brillant", "Ce qui luit ne reflète rien", BRILLANT, 1, A="Couleur.A")
         g.sort("braise", "MP_EMISSIVE_COLOR")
         g.sort("brillant", "MP_SPECULAR")

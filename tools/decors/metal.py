@@ -7,10 +7,10 @@ from .bruits import Toile, lisse, mele
 from .peinture import coul, creux, flou, saillie
 from .planche import Champs, bord_de
 
-CUIVRE_S, CUIVRE_C, CUIVRE_V = coul(0.120, 0.052, 0.026), coul(0.420, 0.185, 0.082), coul(0.700, 0.370, 0.200)
+CUIVRE_S, CUIVRE_C, CUIVRE_V = coul(0.105, 0.058, 0.031), coul(0.325, 0.188, 0.098), coul(0.600, 0.390, 0.220)          # un vieux bronze, brun et terne, clair où l'on touche
 VERT_S, VERT_C = coul(0.050, 0.135, 0.105), coul(0.165, 0.330, 0.255)
 FER_S, FER_C, ACIER = coul(0.050, 0.050, 0.054), coul(0.125, 0.121, 0.118), coul(0.500, 0.490, 0.475)
-ROUILLE_S, ROUILLE_C, CRASSE = coul(0.070, 0.024, 0.010), coul(0.300, 0.115, 0.038), coul(0.014, 0.011, 0.009)
+ROUILLE_S, ROUILLE_C, CRASSE = coul(0.058, 0.025, 0.013), coul(0.215, 0.093, 0.040), coul(0.014, 0.011, 0.009)
 
 
 def martele(t: Toile, motif=0.022, creuse=0.0009, graine=1):
@@ -122,13 +122,13 @@ def noirci(t: Toile, graine: int, usure=0.55) -> Champs:
     relief = martele(t, 0.017, 0.0011, graine) + 0.0005 * t.fbm(0.12, 3, 5) - rel_r
     o, haut = creux(relief, t.densite, (0.0015, 0.005, 0.012), t.ferme_v), saillie(relief, t.densite, 0.004, t.ferme_v)
     n1, n2 = t.fbm(0.11, 4, 1), t.fbm(0.013, 3, 2)
-    c = mele(coul(0.012, 0.0095, 0.0080), coul(0.052, 0.036, 0.024), np.clip(0.42 + 0.30 * n1 + 0.16 * n2 + 0.45 * haut, 0, 1))
+    c = mele(coul(0.036, 0.031, 0.026), coul(0.112, 0.090, 0.070), np.clip(0.42 + 0.30 * n1 + 0.16 * n2 + 0.45 * haut, 0, 1))
     nu = lisse(0.75 * haut + 0.28 * n1 + 0.20 * n2 + 0.35 * ray, 0.55 - 0.42 * usure, 1.05 - 0.42 * usure)             # les bosses ont pris les doigts
-    c = mele(c, coul(0.300, 0.168, 0.078), 0.55 * nu)
+    c = mele(c, coul(0.255, 0.182, 0.118), 0.45 * nu)
     suie = np.clip(lisse(t.fbm((0.16, 0.10), 4, 3), 0.10, 0.65) + 0.8 * (1 - o), 0, 1)
     c = mele(c, coul(0.012, 0.011, 0.010), 0.70 * suie)
-    rug = np.clip(0.44 - 0.12 * nu + 0.34 * suie + 0.06 * n2, 0.24, 0.92)
-    return Champs(relief, c, rug, np.clip(1.0 - 0.65 * suie, 0, 1), 0.0, o)
+    rug = np.clip(0.46 - 0.10 * nu + 0.30 * suie + 0.06 * n2, 0.28, 0.92)
+    return Champs(relief, c, rug, np.clip(0.52 + 0.38 * nu - 0.40 * suie, 0, 1), 0.0, o)                  # une patine couvre le métal : à demi mate, elle garde sa couleur à l'ombre
 
 
 def fonte(t: Toile, graine: int, sorte="cuivre", usure=0.7) -> Champs:

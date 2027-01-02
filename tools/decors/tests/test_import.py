@@ -70,7 +70,7 @@ class Base(unittest.TestCase):
                 self.fichier(f, fbx(triangles=t, ucx=q["ucx"] if i == 0 else 0, matieres=[f"M_Decor_{x}" for x in q["matieres"]], bornes=bornes))
                 niveaux.append(dict(fbx=f, ecran=(1.0, 0.3, 0.1)[i], triangles=t))
             modeles.append(dict(id=nom, objet=nom[9:].lower(), matieres=q["matieres"], au_vent=q["au_vent"], niveaux=niveaux, bornes_cm=bornes, collisions=q["ucx"],
-                                boites_cm=[[[0, 0, 60], 12.0, [100, 80, 120]]] * q["ucx"], nanite=True, secours=0.375, prises=q["prises"]))
+                                boites_cm=[[[0, 0, 60], 12.0, [100, 80, 120]]] * q["ucx"], nanite=True, ajoure=nom == "SM_Decor_Filet", secours=0.375, prises=q["prises"]))
         r = dict(schema=2, lot="essai", sha256=self.sha, textures=tx, matiere=DESCRIPTION, mire=dict(fbx="fbx/SM_Decor_Mire.fbx", bornes_cm=[[0, 0, 0], [89, 24, 9]], collisions=1, uv1=MARCHES), modeles=modeles)
         (self.envoi / "manifeste.json").write_text(json.dumps(r), encoding="utf-8")
         plan = dict(carte="/Game/Orea/L_Quai.L_Quai", remplace=[dict(acteur="Caisse_1", modele="SM_Decor_Treuil", ancien="/Game/Orea/Decor/Caisse", cap=180.0, echelle=1.0, decale_cm=[0, 0, 5])],
@@ -100,6 +100,8 @@ class Import(Base):
             self.assertTrue(c._p["use_full_precision_u_vs"] and c._p["use_mikk_t_space"])
         n = m._p["nanite_settings"]._p
         self.assertEqual((n["enabled"], n["fallback_target"], n["fallback_percent_triangles"]), (True, "NaniteFallbackTarget.PERCENT_TRIANGLES", 0.375))
+        gardes = {nom: self.u.assets[f"{RACINE}/Modeles/{nom}"]._p["nanite_settings"]._p["shape_preservation"] for nom in ("SM_Decor_Treuil", "SM_Decor_Filet")}
+        self.assertEqual(gardes, {"SM_Decor_Treuil": "NaniteShapePreservation.NONE", "SM_Decor_Filet": "NaniteShapePreservation.PRESERVE_AREA"})
         p = m.find_socket("Bout")._p["relative_location"]
         self.assertEqual((p.x, p.y, p.z), (1, 2, 3))
 

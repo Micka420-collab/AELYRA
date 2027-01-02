@@ -1,0 +1,14 @@
+{
+ "objets": ["treuil", "bitte_bois", "garde_corps_chene", "lanterne_poteau", "nasse_dome", "glene", "filet_jete", "table_ramendeur"],
+ "plan": {
+  "carte": "/Game/Orea/L_Quai.L_Quai",
+  "remplace": [],
+  "ajoute": [
+   {"nom": "Decor_Treuil_Quai", "modele": "SM_Decor_Treuil", "cm": [-12750, 1060, 7800], "cap": 18, "echelle": 1.0},
+   {"nom": "Decor_Bitte_Treuil", "modele": "SM_Decor_BitteBois_Amarree", "cm": [-13015, 1235, 7800], "cap": 50, "echelle": 1.0},
+   {"nom": "Decor_Nasse_Treuil", "modele": "SM_Decor_NasseDome", "cm": [-12905, 905, 7800], "cap": -25, "echelle": 1.0},
+   {"nom": "Decor_Glene_Treuil_1", "modele": "SM_Decor_Glene_Tas", "cm": [-12560, 1215, 7800], "cap": 70, "echelle": 1.0},
+   {"nom": "Decor_Glene_Treuil_2", "modele": "SM_Decor_Glene_Plate", "cm": [-12620, 925, 7800], "cap": 160, "echelle": 1.0}
+  ]
+ }
+}

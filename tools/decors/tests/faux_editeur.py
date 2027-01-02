@@ -29,9 +29,9 @@ MeshBuildSettings = _classe(
     "MeshBuildSettings", recompute_normals=True, compute_weighted_normals=True, recompute_tangents=True, use_mikk_t_space=False, remove_degenerates=True,
     generate_lightmap_u_vs=True, use_full_precision_u_vs=False, use_high_precision_tangent_basis=False, build_scale3d=None)
 MeshNaniteSettings = _classe(
-    "MeshNaniteSettings", enabled=False, fallback_percent_triangles=1.0, fallback_relative_error=1.0, fallback_target="NaniteFallbackTarget.AUTO",
+    "MeshNaniteSettings", enabled=False, fallback_percent_triangles=1.0, fallback_relative_error=1.0, fallback_target="NaniteFallbackTarget.AUTO", shape_preservation="NaniteShapePreservation.NONE",
     generate_fallback=None, keep_percent_triangles=1.0, lerp_u_vs=True, position_precision=-2147483648, normal_precision=-1, trim_relative_error=0.0,
-    max_edge_length_factor=0.0, explicit_tangents=False, shape_preservation=None)
+    max_edge_length_factor=0.0, explicit_tangents=False)
 StaticMaterial = _classe("StaticMaterial", lire="imported_material_slot_name uv_channel_data", material_interface=None, material_slot_name="", overlay_material_interface=None)
 KBoxElem = _classe("KBoxElem", center=Vecteur, rotation=Rotator, x=1.0, y=1.0, z=1.0, name="")
 KAggregateGeom = _classe("KAggregateGeom", box_elems=list, convex_elems=list, sphere_elems=list, sphyl_elems=list)
@@ -56,7 +56,7 @@ NOEUDS = {c.__name__: c for c in (
     _classe("MaterialExpressionTextureCoordinate", _N, coordinate_index=0, u_tiling=1.0, v_tiling=1.0),
     _classe("MaterialExpressionTextureSampleParameter2D", _N, parameter_name="", **_T), _classe("MaterialExpressionTextureSample", _N, **_T),
     _classe("MaterialExpressionTextureObject", _N, **_T), _classe("MaterialExpressionVertexColor", _N), _classe("MaterialExpressionPixelDepth", _N),
-    _classe("MaterialExpressionVertexNormalWS", _N), _classe("MaterialExpressionWorldPosition", _N), _classe("MaterialExpressionObjectPositionWS", _N),
+    _classe("MaterialExpressionVertexNormalWS", _N), _classe("MaterialExpressionCameraVectorWS", _N), _classe("MaterialExpressionWorldPosition", _N), _classe("MaterialExpressionObjectPositionWS", _N),
     _classe("MaterialExpressionLocalPosition", _N, included_offsets=None, local_origin=None), _classe("MaterialExpressionConstant", _N, r=0.0),
     _classe("MaterialExpressionConstant4Vector", _N, constant=None), _classe("MaterialExpressionCollectionParameter", _N, collection=None, parameter_name="", group=""))}
 _RGBA = ("", "R", "G", "B", "A")
@@ -67,7 +67,7 @@ ENUMS = dict(
     TextureGroup="TEXTUREGROUP_WORLD TEXTUREGROUP_WORLD_NORMAL_MAP TEXTUREGROUP_WORLD_SPECULAR", FBXNormalGenerationMethod="BUILT_IN MIKK_T_SPACE",
     FBXNormalImportMethod="FBXNIM_COMPUTE_NORMALS FBXNIM_IMPORT_NORMALS FBXNIM_IMPORT_NORMALS_AND_TANGENTS", VertexColorImportOption="IGNORE OVERRIDE REPLACE",
     FBXImportType="FBXIT_STATIC_MESH FBXIT_SKELETAL_MESH FBXIT_ANIMATION", CustomMaterialOutputType="CMOT_FLOAT1 CMOT_FLOAT2 CMOT_FLOAT3 CMOT_FLOAT4",
-    MaterialSamplerType="SAMPLERTYPE_COLOR SAMPLERTYPE_NORMAL SAMPLERTYPE_MASKS SAMPLERTYPE_LINEAR_COLOR", NaniteFallbackTarget="AUTO PERCENT_TRIANGLES RELATIVE_ERROR",
+    MaterialSamplerType="SAMPLERTYPE_COLOR SAMPLERTYPE_NORMAL SAMPLERTYPE_MASKS SAMPLERTYPE_LINEAR_COLOR", NaniteFallbackTarget="AUTO PERCENT_TRIANGLES RELATIVE_ERROR", NaniteShapePreservation="NONE PRESERVE_AREA VOXELIZE",
     MaterialShadingModel="MSM_DEFAULT_LIT MSM_SUBSURFACE MSM_TWO_SIDED_FOLIAGE", BlendMode="BLEND_OPAQUE BLEND_MASKED BLEND_TRANSLUCENT",
     PositionIncludedOffsets="EXCLUDE_OFFSETS INCLUDE_OFFSETS", LocalPositionOrigin="INSTANCE INSTANCE_PRE_SKINNING PRIMITIVE",
     MaterialProperty="MP_BASE_COLOR MP_METALLIC MP_ROUGHNESS MP_NORMAL MP_AMBIENT_OCCLUSION MP_EMISSIVE_COLOR MP_SPECULAR MP_SUBSURFACE_COLOR MP_OPACITY_MASK MP_WORLD_POSITION_OFFSET")
