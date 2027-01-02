@@ -69,7 +69,7 @@ class DataTest(unittest.TestCase):
         self.assertTrue(broken(lambda r: r.dungeons["dg_memory_gallery"].update(group_min=2)))
         self.assertTrue(broken(lambda r: r.abilities["ab_axe_4"]["mutations"][0]["mods"][0].update(path="shape.absent")))
         self.assertTrue(broken(lambda r: r.items["iron_suture"].update(npc_reference_gold=5000)))
-        self.assertTrue(broken(lambda r: r.loot_tables["lt_forget_watcher"]["rolls"][-1].update(chance=.9)))
+        self.assertTrue(broken(lambda r: next(x for x in r.loot_tables["lt_forget_watcher"]["rolls"] if x["id"] == "skin").update(chance=.9)))
         self.assertTrue(broken(lambda r: r.loot_tables["lt_forget_watcher"].update(gold_max=28000)))
 
     def test_v03_seeds_kept(self):
