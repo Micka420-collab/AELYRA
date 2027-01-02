@@ -13,6 +13,7 @@ public:
     bool feed(const std::string&, const Json&) override { return false; }
     long long low = 0, high = 0, count = 0;       // quantité demandée par la question, et celle qui a été validée
     int gone = 0;                                  // réponses reçues pour « jeter »
+    bool waits(const std::string& verb) const { return waiting(verb) != nullptr; }
     std::vector<std::string> heard;                // arguments de chaque réponse, dans l'ordre
 
 protected:
@@ -82,6 +83,8 @@ void demands(const Catalog& catalog) {
     s.clock(1014); check(buy() == 0, "encore retenue après quatorze secondes");
     s.clock(1015); check(buy() == 1, "libre après quinze secondes");
     s.clock(900); check(buy() == 1, "une horloge qui recule ne bloque rien");
+    check(s.waits("acheter") && !s.waits("jeter"), "la demande attend sa réponse");
+    s.clock(915); check(!s.waits("acheter"), "après quinze secondes, l'écran ne l'attend plus");
     for (int i = 0; i < 100; ++i) { s.clock(2000 + i * 20); check(buy() == 1, "cent demandes sans une seule réponse"); }
 
     // Un geste que le serveur ne connaît pas encore ne part pas et ne laisse rien en attente.
@@ -97,12 +100,34 @@ void reopening(const Catalog& catalog) {
         s.refresh();
         s.mouse(Mouse::Enter, "Case_01"); s.mouse(Mouse::Click, "Case_01");
         check(s.dialog().open && on(s, "Dialogue"), "question ouverte");
-        if (leave) s.left(); else s.opened();
+        if (leave) s.away(); else s.opened();
         check(!s.dialog().open && !on(s, "Dialogue") && !on(s, "Avis"), "l'écran se rouvre sans l'ancienne question");
         s.act(Act::Accept);
         check(s.requests().empty() && s.dialog().open, "Entrée repose la question au lieu d'y répondre");
         s.act(Act::Back);
         check(style(s, "Case_00_Fond") == "Normal" && style(s, "Case_01_Fond") == "EteintVif", "aucun survol oublié");
+    }
+}
+
+// L'anneau passe au-dessus du liseré de rareté : c'est lui qui montre la sélection sur un objet rare, sur une case vide aussi.
+void rings(const Catalog& catalog) {
+    for (int i = 0; i < 16; ++i) {
+        View v;
+        Tile t;
+        if (i & 8) t.item = "or";
+        t.chosen = i & 1; t.lit = i & 2; t.far = i & 4;
+        draw_tile(v, "Case_00", catalog, t);
+        auto said = [&](const char* w, Prop p) { const auto it = v.all().find({w, p}); return it == v.all().end() ? Change{} : it->second; };
+        const std::string back = said("Case_00_Fond", Prop::Style).text, ring = said("Case_00_Choix", Prop::Style).text;
+        const std::string when = "case " + std::to_string(i) + ", fond " + back + ", anneau " + ring;
+        check((said("Case_00_Choix", Prop::Shown).a > 0) == (back != "Normale"), when + " : l'anneau se montre avec le fond");
+        check((ring == "Vif") == (back == "Vive" || back == "Choisie"), when + " : vif au même moment");
+    }
+    View v;
+    const char* const states[] = {"Normal", "Choisi", "Vif", "ChoisiVif"};
+    for (int i = 0; i < 4; ++i) {
+        draw_tab(v, "Onglet_00", "Armes", "UI/ICO_Epee", i & 1, i & 2);
+        check(v.all().at({"Onglet_00_Fond", Prop::Style}).text == states[i], std::string("onglet ") + states[i]);
     }
 }
 
@@ -128,6 +153,7 @@ void pieces(const Catalog& catalog) {
     typography();
     demands(catalog);
     amounts(catalog);
+    rings(catalog);
     reopening(catalog);
 }
 

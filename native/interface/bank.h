@@ -36,7 +36,14 @@ struct Transfer { std::string id, to, motive; long long gold = 0, fee = 0, at = 
 struct Arrival { long long at = 0, gold = 0; std::string from; };
 struct Outgoing { long long day = 0, gold = 0, week = 0, total = 0; };                         // dernier jour et dernière semaine où l'on a envoyé
 struct Guard { bool shut = false; long long opens = 0; };                                  // shut : personne n'a demandé l'ouverture
-struct GuildPurse { std::string name, rank; long long gold = 0; bool builds = false; std::vector<std::string> members; bool any = false; };
+struct GuildPurse {
+    std::string name, rank;
+    long long gold = 0;
+    bool builds = false;
+    std::vector<std::string> members;
+    bool any = false;
+    int coffers = 0;                                              // tous, même ceux que ce rang ne voit pas : le prix du suivant en dépend
+};
 
 struct Coffer {
     enum class Owner : uint8_t { Me, Guild, Other };
@@ -110,6 +117,7 @@ protected:
 private:
     struct Share { std::string id, name; Right right = Right::None; };
     struct Access { std::string who, coffer, id; Right right = Right::None; };
+    struct Held { std::string cell, item, coffer; };              // ce que la main a pris, où, et le coffre alors ouvert
 
     // Raisons de ne pas pouvoir, vides si tout va. Les mêmes mots que le serveur quand il dirait la même chose.
     bool shut() const { return guard_.shut || now_ < guard_.opens; }
@@ -136,6 +144,7 @@ private:
     void share(int index);
     void toggle_guard();
     void pane(Pane pane);
+    std::string under(const std::string& cell) const;             // objet de cette case, vide sinon
     void rebuild();                                               // listes affichées, après un changement de données ou de saisie
     std::vector<std::string> sorted(const std::map<std::string, long long>& items) const;
 
@@ -168,7 +177,7 @@ private:
     void draw_safety();
     void draw_guard();
     void draw_hint();
-    void row(const std::string& widget, bool chosen, bool lit);
+    void row(const std::string& zone, int slot, bool chosen = false);
 
     BankTerms terms_;
     std::string me_, city_;
@@ -187,6 +196,7 @@ private:
     int tab_ = kAccount, pane_ = kBag, motive_ = 0;
     std::string target_, coffer_, name_, guest_, search_;         // saisies et coffre choisi
     long long amount_ = 0;
+    std::string sum_;                                             // la somme telle qu'on l'écrit, tant que l'on est au clavier
     bool stale_ = true, opening_ = false, for_guild_ = false;     // opening_ : le formulaire d'un nouveau coffre remplace le contenu
     bool entered_ = false;                                        // le dernier geste est Entrée ou A, pas la souris
     bool awaited_ = false;                                        // le prochain coffre inconnu est celui que l'on vient d'ouvrir
@@ -194,6 +204,8 @@ private:
     long long price_ = 0;                                         // prix montré par cette question
     std::vector<std::string> contacts_, content_, items_;         // listes affichées
     std::vector<Share> people_;
+    std::string listed_;                                          // coffre et nom cherché de cette liste, vide quand le volet vient de s'ouvrir
+    Held held_;
     std::vector<Access> access_;
     long long phase_ = -1;                                        // jour et état du verrou au dernier dessin
     static constexpr double kRailItems = 322, kRailStatement = 440, kRailLines = 390, kRailPeople = 276;   // courses des curseurs, comme dans la fiche

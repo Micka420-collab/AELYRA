@@ -36,6 +36,8 @@ class Reglages(unittest.TestCase):
             "touche inconnue": lambda t: action(t, "carte").update(touche="Ñ"),
             "bouton sur un stick": lambda t: action(t, "avancer").update(bouton="Gamepad_DPad_Up"),
             "Échap": lambda t: t["touches"]["clavier"].update(Escape="Échap"),
+            "signe d'un AZERTY sans chiffre": lambda t: t["touches"]["azerty"].update(Ampersand="Onze"),
+            "signe d'un AZERTY déjà nommé": lambda t: t["touches"]["azerty"].update(A="One"),
             "personnage": lambda t: t["exemple"].update(personnage="personne"),
         }
         for name, change in broken.items():
@@ -82,6 +84,18 @@ class Reglages(unittest.TestCase):
                 host.do("regler", key, value)
         with self.assertRaises(reglages.Refus):
             host.do("regler", "eclairage", "4")
+
+    def test_a_closed_setting_keeps_its_first_value(self):
+        """Fermé par le jeu, avec sa raison : il ne change pas, et une valeur gardée d'avant ne revient pas."""
+        machine = essai.machine("reference")
+        why = "Pas encore possible dans cette version du jeu : raison d’essai."
+        machine["impossible"] = {**machine.get("impossible", {}), "son_musique": {"": why}, "touche.carte": {"": why}}
+        host = reglages.Hote(self.table, machine, {"son_musique": "10", "touche.carte": "K", "contraste": "oui", "echelle": "101", "rien": "1"})
+        self.assertEqual(host.live, {**reglages.defaults(self.table, machine), "contraste": "oui"})
+        for key, value in (("son_musique", "20"), ("touche.carte", "K")):
+            with self.assertRaises(reglages.Refus) as got:
+                host.do("regler", key, value)
+            self.assertEqual(str(got.exception), why)
 
     def test_nothing_goes_to_the_server(self):
         verbs = set(re.findall(r'ask\("([^"]+)"', CODE))

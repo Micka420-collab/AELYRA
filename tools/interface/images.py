@@ -45,6 +45,12 @@ def wanted(sheets=None, catalog=None, files=None):
     return sorted(k for k in keys if k)
 
 
+def finishes():
+    """Échantillons de murs et de sols : la demeure les demande par ses données. Ils entrent dans la liste dès qu'ils sont peints."""
+    styles = json.loads((ROOT / "design" / "data" / "estate.json").read_text("utf-8"))["styles"]
+    return {f"UI/{image}_{s['id']}" for part, image in (("walls", "Mur"), ("floors", "Sol")) for s in styles[part]}
+
+
 def sheet(folder):
     path = Path(folder) / "manifeste.json"
     return json.loads(path.read_text("utf-8")) if path.exists() else {}
@@ -151,7 +157,7 @@ def check(text=None):
     """Images demandées mais absentes de la liste, et images listées dont personne ne se sert."""
     listed = set(json.loads(text or SHEET.read_text("utf-8"))["images"])
     asked = set(wanted())
-    return sorted(asked - listed), sorted(k for k in listed - asked if not k.startswith("Cartes/"))
+    return sorted(asked - listed), sorted(k for k in listed - asked - finishes() if not k.startswith("Cartes/"))
 
 
 def catalog_text(maps):
@@ -187,7 +193,7 @@ def main():
     if not o.kit or not o.images:
         p.error("--kit et --images sont nécessaires pour écrire la liste")
     source = Images(o.kit, o.images)
-    found, lost = build(source, sorted(set(wanted()) | {f"Cartes/{z}" for z in source.maps}))
+    found, lost = build(source, sorted(set(wanted()) | finishes() | {f"Cartes/{z}" for z in source.maps}))
     SHEET.write_text(render(found), "utf-8")
     CATALOG.write_text(catalog_text({z: m["maps"] for z, m in source.maps.items()}), "utf-8")
     print(f"{SHEET.relative_to(ROOT)} : {len(found)} images" + (f", absentes : {', '.join(lost)}" if lost else ""))

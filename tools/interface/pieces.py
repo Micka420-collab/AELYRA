@@ -7,6 +7,7 @@ from .fiche import (BRUME, CORAIL, IVOIRE, JADE, canvas, column, field, hints, i
 
 FACTS = 8                       # même nombre que kFacts
 RARITIES = {"common": "#D9E6E8", "uncommon": "#8FE0A8", "rare": "#7FC4F5", "epic": "#CFA5F2", "legendary": "#F7C56B", "mythic": "#FF9C8A"}
+TAB = dict(Normal=dict(image="UI/Onglet", opacity=0.85), Vif=dict(image="UI/OngletVif", opacity=1), Choisi=dict(image="UI/OngletActif", opacity=1), ChoisiVif=dict(image="UI/OngletActifVif", opacity=1))
 AT_REST = {"Table": dict(image="UI/Table", opacity=1), "Monde": dict(image="UI/Voile", opacity=1)}
 
 
@@ -15,7 +16,10 @@ def close(x=1400, y=96):
 
 
 def tile(prefix, i, side=72):
-    """Case d'objet, écrite par draw_tile. À placer avec .at(x, y, side, side) : la case prend la taille de sa place."""
+    """Case d'objet, écrite par draw_tile. À placer avec .at(x, y, side, side) : la case prend la taille de sa place.
+
+    L'anneau du choix passe au-dessus de l'objet : le liseré d'un objet rare cacherait un fond simplement éclairé.
+    """
     n, edge = f"{prefix}_{i:02}", round(side * .11)
     return overlay(
         n,
@@ -26,7 +30,8 @@ def tile(prefix, i, side=72):
                 image("UI/Rarete_common", name=f"{n}_Rarete").align("fill", "fill").states(**{r: dict(image=f"UI/Rarete_{r}") for r in RARITIES}),
                 text("Vignette", name=f"{n}_Nombre", shadow=True).align("right", "bottom").pad(0, 0, edge, edge - 3),
                 image("UI/ICO_Coche", name=f"{n}_Marque", w=round(side * .3), h=round(side * .3)).align("left", "top").pad(edge - 4, edge - 4, 0, 0).hidden())
-        .align("fill", "fill").hidden()).hit()
+        .align("fill", "fill").hidden(),
+        image("UI/AnneauLoin", name=f"{n}_Choix").align("fill", "fill").states(Loin=dict(image="UI/AnneauLoin"), Vif=dict(image="UI/Anneau")).hidden()).hit()
 
 
 def grid(prefix, cols, rows, x, y, side=72, gap=8):
@@ -53,12 +58,11 @@ def button(name, label="", icon=None, style="Bouton"):
 
 
 def tabs(prefix, count, x, y, w, h=46, gap=4):
-    """Rangée d'onglets, écrite par draw_tab."""
+    """Rangée d'onglets, écrite par draw_tab. « Vif » dit où est la sélection, « Choisi » quel onglet est ouvert."""
     out = []
     for i in range(count):
         n = f"{prefix}_{i:02}"
-        out.append(overlay(n, image("UI/Onglet", name=f"{n}_Fond").align("fill", "fill").states(
-                               Normal=dict(image="UI/Onglet", opacity=0.85), Vif=dict(image="UI/Onglet", opacity=1), Choisi=dict(image="UI/OngletActif", opacity=1)),
+        out.append(overlay(n, image("UI/Onglet", name=f"{n}_Fond").align("fill", "fill").states(**TAB),
                            row(None, image("UI/ICO_Sac", name=f"{n}_Icone", w=28, h=28).align("center", "center").pad(0, 0, 9, 0),
                                text("Ligne", name=f"{n}_Nom", shadow=True).align("center", "center").pad(0, 0, 0, 2)).align("center", "center"))
                    .at(x + i * (w + gap), y, w, h).hit())
@@ -108,7 +112,10 @@ def slider(name, w):
 
 
 def dialog():
-    """Question posée par Board::confirm. Couvre tout l'écran : rien d'autre ne répond tant qu'elle est ouverte."""
+    """Question posée par Board::confirm. Couvre tout l'écran : rien d'autre ne répond tant qu'elle est ouverte.
+
+    La boîte grandit avec ses textes : une longue mise en garde en grands caractères ne passe jamais sous les boutons.
+    """
     w, h = 560, 330
     amount = row("Dialogue_Quantite",
                  overlay("Dialogue_Moins", image("UI/Touche").align("fill", "fill"), text("Croix", "−").align("center", "center").pad(12, 0, 12, 4)).hit(),
@@ -119,10 +126,10 @@ def dialog():
                   image("UI/Filet", w=352, h=11).align("center", "top").pad(0, 4, 0, 6),
                   text("Corps", name="Dialogue_Texte", wrap=w - 90, justify="center").align("center", "top"),
                   amount, text("Corps", name="Dialogue_Note", wrap=w - 90, justify="center", color="#F5DCAE").align("center", "top").pad(0, 10, 0, 0))
-    return canvas("Dialogue", image(color="#02060ACC").at(-2000, -2000, 5536, 4864),
-                  canvas(None, image("UI/Fenetre").at(0, 0, w, h), body.at(40, 34, w - 80, h - 110),
-                         button("Dialogue_Non", "Annuler").at(38, h - 84, 236, 52), button("Dialogue_Oui", "Confirmer").at(w - 274, h - 84, 236, 52)).at((1536 - w) / 2, (864 - h) / 2, w, h)
-                  ).at(0, 0, 1536, 864, z=50).hit().hidden()
+    answers = row(None, size(236, 52, button("Dialogue_Non", "Annuler")).pad(0, 0, 12, 0), size(236, 52, button("Dialogue_Oui", "Confirmer")))
+    box = overlay("Dialogue_Boite", image("UI/Fenetre").align("fill", "fill"), image(w=w, h=h, opacity=0).align("left", "top"),       # la seconde image, invisible, donne la plus petite taille
+                  body.align("fill", "top").pad(40, 34, 40, 104), answers.align("center", "bottom").pad(0, 0, 0, 32))
+    return canvas("Dialogue", image(color="#02060ACC").at(-2000, -2000, 5536, 4864), box.center(768, 432)).at(0, 0, 1536, 864, z=50).hit().hidden()
 
 
 def notice(y=770):
@@ -139,6 +146,6 @@ def frame(name, title, icon, body, pools, x=96, y=92, w=1344, h=704, backdrop=No
     model = canvas("Maquette", image("UI/Fenetre").at(x, y, w, h),
                    *body,
                    canvas(None, image("UI/FenetreTitre").at(0, 0, 460, 84), image(icon).at(86, 19, 42, 42),       # l'icône dans son médaillon
-                          text("Titre" if len(title) > 17 else "Banniere", title, shadow=True)._slot({"x": 272, "y": 38, "pivot": [0.5, 0.5]})).at(768 - 230, y - 44, 460, 84),
+                          text("Section" if len(title) > 18 else "Titre" if len(title) > 17 else "Banniere", title, shadow=True)._slot({"x": 272, "y": 38, "pivot": [0.5, 0.5]})).at(768 - 230, y - 44, 460, 84),
                    close(x + w - 52, y + 12), notice(avis), hints(), dialog())
     return screen(name, model, backdrop or AT_REST, {**pools, "Aide": 6})
