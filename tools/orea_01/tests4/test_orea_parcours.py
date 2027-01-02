@@ -196,7 +196,9 @@ class Partie(Banc):
     def test_un_double_appui_ne_compte_qu_une_fois(self):
         self.entrer()
         self.aller(-139.05,11.)
-        for tenues in ({'E'},(),{'F'},()):self.image(1,tenues,attendre=False)
+        # La réponse est retenue : sur une machine chargée, elle arrivait parfois avant le second appui, qui comptait alors pour de bon.
+        with unittest.mock.patch.object(self.s.game,'relever'):
+            for tenues in ({'E'},(),{'F'},()):self.image(1,tenues,attendre=False)
         self.attendre_reponse()
         self.image()
         self.assertEqual((self.data['banque']['or'],self.data['sac']['or']),(35,0))
