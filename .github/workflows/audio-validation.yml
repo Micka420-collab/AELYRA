@@ -29,17 +29,18 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
-      FLAGS: -std=c++17 -Wall -Wextra -Wshadow -Werror -fno-exceptions -fno-rtti -ffp-contract=off
+      FLAGS: -std=c++17 -Wall -Wextra -Wshadow -Werror -fno-exceptions -fno-rtti -ffp-contract=off -pthread
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Le chef d'orchestre, avec deux compilateurs et la mémoire surveillée
+      - name: Le chef d'orchestre et ses platines, avec deux compilateurs, la mémoire et les fils surveillés
         run: |
           g++ $FLAGS -O2 native/audio/*.cpp native/world/ronde.cpp -o "$RUNNER_TEMP/gcc" &
           clang++ $FLAGS -O2 native/audio/*.cpp native/world/ronde.cpp -o "$RUNNER_TEMP/clang" &
           g++ $FLAGS -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all native/audio/*.cpp native/world/ronde.cpp -o "$RUNNER_TEMP/surveille" &
-          wait -n && wait -n && wait -n
+          g++ $FLAGS -O1 -g -fsanitize=thread native/audio/*.cpp native/world/ronde.cpp -o "$RUNNER_TEMP/fils" &
+          wait -n && wait -n && wait -n && wait -n
       - name: Six heures de jeu, la même partition avec les deux compilateurs
         run: |
           "$RUNNER_TEMP/gcc" design empreinte | tee "$RUNNER_TEMP/gcc.txt"
@@ -47,3 +48,6 @@ jobs:
           "$RUNNER_TEMP/gcc" design vitesse
       - name: Toutes les preuves, mémoire et calculs surveillés
         run: '"$RUNNER_TEMP/surveille" design verifier'
+      # setarch -R : la surveillance des fils ne supporte pas les adresses tirées au hasard des noyaux récents.
+      - name: Les platines, le fil du jeu et le fil du son ensemble
+        run: setarch -R "$RUNNER_TEMP/fils" design verifier platines

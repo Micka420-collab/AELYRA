@@ -23,14 +23,17 @@ if __package__ in (None, ''):
 from audio.moteur.base import SR  # noqa: E402
 
 RACINE = Path(__file__).resolve().parents[2]
-DRAPEAUX = '-std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off'.split()
-GLISSE = 0.1        # le jeu rejoint chaque gain en un dixième de seconde
-AVANCE = 0.03       # une boucle part trois centièmes avant l'heure, et s'ouvre en deux : ses attaques restent entières
-OUVRE = 0.02
+DRAPEAUX = '-std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off -pthread'.split()
+# Les mêmes nombres que les platines du jeu (native/audio/platines.cpp), en images.
+GLISSE = SR // 20        # un gain rejoint la feuille en un vingtième de seconde
+AVANCE = SR * 3 // 100   # une boucle part trois centièmes avant l'heure : ses attaques restent entières
+BORD = SR // 50          # une pièce s'ouvre ou se ferme en deux centièmes
+DOUCEMENT = SR // 2      # en retard, elle s'ouvre d'autant plus doucement, jusqu'à une demi-seconde
+TRANCHE = 1 << 20
 
 
 def construire(vers: Path, compilateur: str = 'g++') -> Path:
-    """L'essai du chef, construit une fois."""
+    """L'essai du son, construit une fois."""
     natif = RACINE / 'native'
     subprocess.run([compilateur, *DRAPEAUX, *map(str, sorted((natif / 'audio').glob('*.cpp'))), str(natif / 'world/ronde.cpp'), '-o', str(vers)], check=True)
     return vers
@@ -42,68 +45,112 @@ def feuille(partie: Path, essai: Path) -> dict:
     return json.loads(fini.stdout)
 
 
-class Banc:
-    """Les platines du jeu, hors du jeu : chaque voix entre à l'échantillon près, et ses couches suivent les gains du chef."""
+def image(t: float) -> int:
+    return int(np.floor(t * SR + 0.5))
 
-    def __init__(self, sons: Path):
-        self.sons = sons
+
+def courbe(quand: list[int], gains: list[float]) -> tuple[list[int], list[float]]:
+    """Un gain au fil des feuilles : à chaque nouvelle valeur, une rampe droite repart de là où il en est."""
+    xs, ys = [quand[0]], [gains[0]]
+    de = vers = gains[0]
+    depuis = quand[0]
+    for f, g in zip(quand[1:], gains[1:]):
+        if g == vers:
+            continue
+        if f - depuis >= GLISSE:
+            xs.append(depuis + GLISSE)
+            ys.append(vers)
+            de = vers
+        else:
+            de += (vers - de) * (f - depuis) / GLISSE
+        xs.append(f)
+        ys.append(de)
+        vers, depuis = g, f
+    return xs + [depuis + GLISSE], ys + [vers]
+
+
+class Banc:
+    """Les platines du jeu, refaites à part : la même promesse écrite deux fois, pour que l'une contrôle l'autre.
+
+    Le jeu mélange bloc par bloc, en suivant la feuille. Ici la feuille est connue d'avance, et chaque voix se pose d'un trait.
+    """
+
+    def __init__(self, sons: Path | None = None):
         self.pieces = {p['id']: p for p in json.loads((RACINE / 'design/audio/musiques.json').read_text(encoding='utf-8'))['pieces']}
-        self.fichiers = {f.stem: f for f in sorted(sons.rglob('*.flac')) + sorted(sons.rglob('*.wav'))}
+        self.fichiers = {f.stem: f for f in sorted(sons.rglob('*.flac')) + sorted(sons.rglob('*.wav'))} if sons else {}
         self.prendre = lru_cache(maxsize=24)(self._prendre)
 
-    def _prendre(self, nom: str) -> np.ndarray:
+    def _prendre(self, piece: str, couche: int) -> np.ndarray:
+        nom = list(self.pieces[piece]['couches'].values())[couche]
         x, taux = sf.read(str(self.fichiers[nom]), always_2d=True, dtype='float32')
         assert taux == SR, nom
         return x
 
-    def extrait(self, piece: str, couche: int, origine: float, a: int, b: int) -> np.ndarray:
-        """Les échantillons [a, b[ de la partie, pour une pièce partie à `origine` secondes."""
-        p = self.pieces[piece]
-        x = self.prendre(list(p['couches'].values())[couche])
-        k = np.arange(a, b) - round(origine * SR)
-        if 'echantillons' in p:
-            return x[k % p['echantillons']]
-        y = np.zeros((b - a, 2), np.float32)
-        dedans = (k >= 0) & (k < len(x))
-        y[dedans] = x[k[dedans]]
+    def longueur(self, piece: str, couche: int) -> int:
+        return len(self.prendre(piece, couche))
+
+    def bande(self, piece: str, couche: int, k: np.ndarray) -> np.ndarray:
+        """Les images `k` d'une couche ; passé sa fin, du silence."""
+        x = self.prendre(piece, couche)
+        y = np.zeros((len(k), 2), np.float32)
+        y[k < len(x)] = x[k[k < len(x)]]
         return y
 
-    def melanger(self, f: dict) -> np.ndarray:
-        n = round(f['duree'] * SR)
-        sortie = np.zeros((n, 2), np.float64)
-        temps = np.array([b[0] for b in f['feuille']])
-        voix: dict[int, dict] = {}
+    def voix(self, f: dict) -> list[dict]:
+        """Chaque voix de la partie : ce qu'elle joue, d'où à où, et ses gains."""
+        n, quand = image(f['duree']), [image(b[0]) for b in f['feuille']]
+        toutes: dict[int, dict] = {}
         for i, (_, platines, *_reste) in enumerate(f['feuille']):
             for v in platines:
                 if v:
-                    d = voix.setdefault(v[1], {'piece': v[0], 'origine': v[2], 'de': v[3], 'i': i, 'gains': []})
-                    d['a'] = v[4]
+                    d = toutes.setdefault(v[1], {'piece': v[0], 'origine': image(v[2]), 'de': image(v[3]), 'i': i, 'fins': [], 'gains': []})
+                    d['fins'].append(v[4])
                     d['gains'].append(v[5])
-        for d in voix.values():
-            g = np.array(d['gains'])
-            i, j = d['i'], d['i'] + len(g)
-            fin = temps[j] if j < len(temps) else f['duree'] + 1
-            boucle = 'echantillons' in self.pieces[d['piece']]
-            a, b = max(0, round((d['de'] - AVANCE * boucle) * SR)), min(n, round(min(d['a'], fin + GLISSE) * SR))
-            if b <= a:
+        gardees = []
+        for d in toutes.values():
+            i, j = d['i'], d['i'] + len(d['gains'])
+            p = self.pieces[d['piece']]
+            tourne = 'echantillons' in p
+            debut = d['de'] - AVANCE * tourne
+            a, ouvre = max(debut, quand[i]), BORD * tourne
+            if quand[i] > debut:
+                ouvre = min(max(BORD, quand[i] - debut), DOUCEMENT)
+            b = 1 << 60
+            for q, fin in zip(quand[i:j], d['fins']):
+                if b - q > BORD:                      # une fois en train de se fermer, elle ne change plus d'avis
+                    b = max(image(fin), q + BORD)
+            if j < len(quand):                        # la feuille ne la nomme plus
+                b = min(b, quand[j] + GLISSE) if quand[j] > a else a
+            dernier = n if tourne else min(n, d['origine'] + max(self.longueur(d['piece'], c) for c in range(len(p['couches']))))
+            if min(b, dernier) <= a:
                 continue
-            t = np.arange(a, b) / SR
-            for c in range(g.shape[1]):
-                if g[:, c].max() <= 0:
-                    continue
-                points = np.concatenate([[temps[i]], temps[i:j] + GLISSE / 2, [fin + GLISSE]])
-                e = np.interp(t, points, np.concatenate([[g[0, c]], g[:, c], [0 if j < len(temps) else g[-1, c]]]))
-                bords = np.minimum(1, (b - np.arange(a, b)) / (OUVRE * SR))
-                if boucle:
-                    bords = np.minimum(bords, np.arange(b - a) / (OUVRE * SR))
-                sortie[a:b] += self.extrait(d['piece'], c, d['origine'], a, b) * (e * bords)[:, None]
-        coups = {s[2]: s for b in f['feuille'] for s in b[2]}
-        for piece, couche, _, a in coups.values():
-            x = self.prendre(list(self.pieces[piece]['couches'].values())[couche])
-            k = round(a * SR)
-            m = min(len(x), n - k)
-            if m > 0:
-                sortie[k:k + m] += x[:m]
+            fins = [0.0] * len(d['gains'][0]) if j < len(quand) else d['gains'][-1]
+            colonnes = list(zip(*d['gains'], fins))
+            instants = quand[i:j] + [quand[j] if j < len(quand) else n]
+            gardees.append({'piece': d['piece'], 'origine': d['origine'], 'a': a, 'b': b, 'n': min(b, dernier), 'ouvre': ouvre,
+                            'tour': p.get('echantillons'), 'gains': {c: courbe(instants, g) for c, g in enumerate(colonnes) if max(g) > 0}})
+        for piece, couche, _, t in {s[2]: s for b in f['feuille'] for s in b[2]}.values():
+            a = image(t)
+            b = min(n, a + self.longueur(piece, couche))
+            if b > a:
+                gardees.append({'piece': piece, 'origine': a, 'a': a, 'b': 1 << 60, 'n': b, 'ouvre': 0, 'tour': None, 'gains': {couche: ([a], [1.0])}})
+        return gardees
+
+    def melanger(self, f: dict) -> np.ndarray:
+        sortie = np.zeros((image(f['duree']), 2), np.float64)
+        for v in self.voix(f):
+            for a in range(v['a'], v['n'], TRANCHE):
+                t = np.arange(a, min(a + TRANCHE, v['n']))
+                bords = np.minimum(1, (v['b'] - t) / BORD)
+                if v['ouvre']:
+                    bords = np.minimum(bords, (t - v['a']) / v['ouvre'])
+                k = t - v['origine']
+                if v['tour']:
+                    k %= v['tour']
+                for c, points in v['gains'].items():
+                    e = np.interp(t, *points) * bords
+                    if e.any():
+                        sortie[a:a + len(t)] += self.bande(v['piece'], c, k) * e[:, None]
         return sortie
 
 

@@ -153,13 +153,13 @@ def poser_signal(s, nom: str, dossier: Path, processus: int | None = None) -> di
     return _fiche(dossier, {'id': nom, 'titre': s.morceau.titre, 'genre': 'signal', 'usage': s.usage, 'fichier': f'{nom}.flac', **mesures, 'credits': _credits(s.morceau, marque)})
 
 
-def poser_theme(m: Morceau, dossier: Path, processus: int | None = None) -> dict:
+def poser_theme(m: Morceau, nom: str, dossier: Path, processus: int | None = None) -> dict:
     """Le thème de l'écran titre, d'une seule pièce. Le réglage est celui du maître que Micka a validé : ne rien y changer."""
     marque = droits.marque()
     rendues = pistes(m, processus)
     x = finir(melanger(additionner(m, rendues, regler(m, rendues)[0])), m.sonie, CRETE)
-    ecrire(dossier / f'{m.nom}.flac', x, 24)
-    return _fiche(dossier, {'id': m.nom, 'titre': m.titre, 'genre': 'theme', 'fichier': f'{m.nom}.flac', 'duree_s': round(len(x) / SR, 3), 'sonie_lufs': round(sonie(x), 2), 'etendue_lu': round(etendue(x), 2),
+    ecrire(dossier / f'{nom}.flac', x, 24)
+    return _fiche(dossier, {'id': nom, 'titre': m.titre, 'genre': 'theme', 'fichier': f'{nom}.flac', 'duree_s': round(len(x) / SR, 3), 'sonie_lufs': round(sonie(x), 2), 'etendue_lu': round(etendue(x), 2),
                             'crete_dbtp': round(crete_vraie(x), 2), 'correlation': round(correlation(x), 3), 'credits': _credits(m, marque)})
 
 

@@ -16,6 +16,7 @@ from .repertoire import Piece, pieces
 
 FICHIER = Path(__file__).resolve().parents[2] / 'design/audio/musiques.json'
 EN_BOUCLE = ('exploration', 'ville', 'combat', 'boss', 'fete', 'choix')
+MARGE = 4096            # ce que chaque fichier du jeu porte en plus avant et après le son ; voir ranger.py
 
 
 def _ligne(p: Piece, duree: float, couches: dict[str, str], **plus) -> dict:
@@ -63,14 +64,14 @@ def table() -> dict:
         elif p.genre == 'ambiance':
             lignes.append(_ligne(p, haltes.DUREE, {c: f'{p.id}_{c}' for c in ('fond', 'pas_reponse')}, echantillons=int(haltes.DUREE * SR), temps=int(haltes.DUREE), temps_par_mesure=int(haltes.PAS)))
         elif p.id == 'arrivee_scene':
-            lignes.append(_ligne(p, max(f().duree for f in p.partitions), {c: f'{p.id}_{c}' for c in arrivee.PISTES}, coup_s=80.0))
+            lignes.append(_ligne(p, arrivee.DUREE, {c: f'{p.id}_{c}' for c in arrivee.PISTES}, coup_s=arrivee.TREIZIEME))
         elif p.id.endswith('_depart'):
             lignes.append(_ligne(p, p.partitions[0]().duree, {c: f'{p.id}_{c}' for c in choix.DEUX_TEMPS}, coup_s=0.0))
         else:                                           # un salut, un signal, le thème : un seul fichier, tout de suite
             m = p.relire()[0]
             lignes.append(_ligne(p, m.duree, {'tout': p.id}, coup_s=0.0))
     return {'schema_version': 1, 'note': 'Écrit par « python tools/audio/aelyra_son.py tables » d’après les partitions. Ne rien y changer à la main.',
-            'echantillons_par_seconde': SR, 'pieces': lignes}
+            'echantillons_par_seconde': SR, 'marge': MARGE, 'pieces': lignes}
 
 
 def texte() -> str:

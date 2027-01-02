@@ -50,7 +50,7 @@ Niveaux des fichiers, toutes couches ouvertes : exploration et ville −28 LUFS,
 
 ## Le chef d'orchestre du jeu
 
-[chef.h](../../native/audio/chef.h) décide quelle musique joue, quelles couches, à quel instant. À chaque battement, le jeu lui décrit la situation (le lieu, l'heure, les ennemis visibles, la vie, le gardien, l'équipe) ; il rend la feuille complète de ce qui doit sonner, avec des instants en heure du serveur. Il ne sait rien d'Unreal : le plugin, la page d'écoute et le mélangeur d'essai lui obéissent de la même façon.
+[chef.h](../../native/audio/chef.h) décide quelle musique joue, quelles couches, à quel instant. À chaque battement, le jeu lui décrit la situation (le lieu, l'heure, les ennemis visibles, la vie, le gardien, l'équipe) ; il rend la feuille complète de ce qui doit sonner, avec des instants en heure du serveur. Il ne sait rien d'Unreal.
 
 - **Le calme** joue deux tours et se tait un tour. Sa place ne dépend que de l'heure : deux joueurs côte à côte entendent la même mesure. Trois formes, tirées au sort sans répétition, évitent que la même promenade revienne.
 - **La nuit**, la couche `nuit` prend la place de la vie et du chant. **Le danger** ouvre `ombre` pour un ennemi visible, entre quarante et douze mètres.
@@ -62,6 +62,15 @@ Niveaux des fichiers, toutes couches ouvertes : exploration et ville −28 LUFS,
 Les règles sont dans [chef.json](../../design/audio/chef.json), écrites à la main. [musiques.json](../../design/audio/musiques.json) vient des partitions : `aelyra_son.py tables` le réécrit, et un essai refuse un fichier en retard. Une règle fausse est refusée avec le fichier, l'endroit et le champ. Un lieu sans musique prête n'est pas dans la liste : il garde ses bruits.
 
 `essai verifier` ([essai.cpp](../../native/audio/essai.cpp)) joue des journées entières, des combats, des boss et des parties au hasard, et contrôle chaque battement. La même partie donne la même feuille avec g++ et clang++. Un battement coûte environ deux microsecondes.
+
+**Les platines.** [platines.h](../../native/audio/platines.h) joue la feuille. C'est un seul mélangeur, écrit en C++ à côté du chef : le jeu et les essais entendent la même chose. Unreal ne garantit pas que plusieurs sons lancés ensemble partent au même échantillon ; ici, toutes les couches viennent du même calcul.
+
+- Chaque pièce se pose sur l'heure du serveur. La carte son dérive un peu : une nouvelle pièce repart toujours de l'heure juste, et une boucle qui s'est éloignée de deux centièmes de seconde y revient par un fondu.
+- Un son pris en route commence à sa vraie place et s'ouvre d'autant plus doucement qu'il est en retard. Un signal en retard part de son début, ou se tait après une demi-seconde.
+- Le fil du son n'attend jamais le jeu, et ne réserve ni ne rend de mémoire. Un fichier abîmé devient un silence, jamais un bruit.
+- `FileTape` cache ce que le décodeur d'un fichier compressé fait mal : ses bords, et la reprise après un saut.
+
+`essai verifier platines` ([essai_platines.cpp](../../native/audio/essai_platines.cpp)) le met à l'épreuve : retards, horloge qui saute, blocs de toutes tailles, deux fils à la fois. Le banc de [rejouer.py](../../tools/audio/rejouer.py) tient les mêmes promesses, écrites à part : sur trois parties entières, les deux donnent le même son à deux millionièmes près.
 
 **Écouter une partie.** Une partie dit ce qui arrive au joueur, seconde par seconde, et jamais quoi jouer. Il y en a trois dans [parties/](../../tools/audio/parties) : une traque aux Sentiers d'Ambre, le Casque rouge à trois, le soir au quai.
 
@@ -99,6 +108,17 @@ Python 3.13, `numpy==2.5.5 scipy==1.18.1 numba==0.68.1 soundfile==0.14.0`. Relir
 
 Le même code et les mêmes banques redonnent le même son. Le thème refait ne s'écarte du maître validé que de −120 dB.
 
+## Poser les musiques dans Unreal
+
+```
+python tools/audio/aelyra_son.py ranger --maitres MAITRES… --vers jeu     # un FLAC par couche, nommé par musiques.json, et les crédits
+py "…/tools/audio/unreal/musiques.py" "…/jeu"                            # dans l'éditeur, fenêtre Output Log
+```
+
+Un son compressé se décode mal au bord du fichier et juste après un saut. Chaque fichier porte donc 4 096 échantillons de plus à chaque bout : pour une boucle, sa propre fin puis son propre début ; pour le reste, du silence. Les platines sautent un peu avant l'endroit voulu, jettent ce début et ne jouent jamais la marge. L'essai leur donne un faux décodeur qui rend mille échantillons faux après chaque saut : elles jouent exactement ce qu'elles joueraient avec un fichier parfait.
+
+Le lot pèse 239 Mo et reste hors du dépôt. [musiques.py](../../tools/audio/unreal/musiques.py) le lit en entier avant de toucher au projet : un fichier absent, coupé ou changé, et rien n'est importé. Il pose ensuite un son par couche dans `/Game/Aelyra/Musique/Jeu`, relit ce que l'éditeur a gardé et finit par `TOUT Y EST` ou `INCOMPLET`. Relancé, il ne refait que ce qui a changé. Il ne remplace jamais un son posé par quelqu'un d'autre, n'efface rien, et laisse 15 Go libres sur le disque. Il n'a encore tourné que sur un [faux éditeur](../../tests/audio/faux_unreal.py), pas sur le vrai.
+
 ## Écrire une pièce
 
 Une pièce est une fonction qui rend un `Cadre` ([outils.py](../../tools/audio/oeuvres/outils.py)). Le modèle à suivre est [sentiers_ambre.py](../../tools/audio/oeuvres/zones/sentiers_ambre.py) pour une zone, [maillons.py](../../tools/audio/oeuvres/donjons/maillons.py) pour un donjon.
@@ -121,6 +141,8 @@ m.voix('cordes', 'violoncelles', 'fond', 'nappe').tient(1, 4, ['D3', 'A3'], 0.4)
 
 **Quatre crédits sont obligatoires dans le générique** : les voix (VocalSet, CC BY 4.0), la salle (chapelle d'Aix, CC BY 4.0), la corne de la ville qui accoste (david m, CC BY 3.0) et les cailloux des éboulis (dhi67540, CC BY 4.0). S'y ajoute l'avis MIT entier de MuseScore General. Les œuvres d'origine, les 44 pièces et les cinq ambiances ont leur fiche dans la [bibliothèque](../../assets/library/CREDITS.md) ; `python -m audio.fiches`, depuis `tools/`, les remet à jour.
 
+**Trente-neuf enregistrements portent « Public Domain Mark ».** C'est une étiquette qui dit qu'une œuvre est libre, pas un abandon de droits signé. L'un vient de la forge de Sound of Work, dont les auteurs autorisent par écrit les projets commerciaux. Les 38 autres sortent de 23 prises de Radio Aporee, dont la licence a été relevée une par une sur Internet Archive le 2 janvier 2027. Les règles du site, lues le même jour par un outil qui a pu servir une copie ancienne, disent qu'une licence choisie ne se retire pas et que publier « implies that you own the right to publish it ». Elles ne disent rien de l'usage commercial. Avant une vente, le plus sûr est une ligne d'accord de chaque auteur ; une prise sans réponse se remplace.
+
 À ajouter : `python -m audio.droits sons/effets/nouveau.wav`, depuis `tools/`, avec les catalogues du projet.
 
 **À savoir avant la vente.** Les partitions sont écrites en code par les agents IA du projet, sous la direction de Micka. Aucune note ne sort d'un générateur de musique, mais Steam demande de [déclarer le contenu fait par IA que le joueur voit ou entend](https://partner.steamgames.com/doc/gettingstarted/contentsurvey). Les fiches le disent déjà.
@@ -131,6 +153,6 @@ Personne dans l'équipe d'agents n'entend. Les instants, les niveaux, les raccor
 
 ## Ensuite
 
-1. Brancher le chef d'orchestre dans Unreal : il manque les platines, l'import des musiques et le lien avec le plugin.
+1. Brancher le chef d'orchestre et ses platines dans Unreal, puis y poser les musiques.
 2. Le Pont coupé, puis les autres zones et les onze autres donjons.
 3. Les sons d'interface.
