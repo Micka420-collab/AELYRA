@@ -181,7 +181,8 @@
             {"id": "l02", "speaker": "brune", "text": "Tu avais pris le câble noir, comme moi. Elle s’est levée d’un coup. Toute ma vaisselle y est passée. J’ai fait la fière, et j’ai pleuré jusqu’au souper.", "when": {"flag": ["voted_pull"]}},
             {"id": "l03", "speaker": "brune", "text": "Tu voulais qu’on refasse l’Ancre. Tu avais raison sur un point : il faut bien que quelqu’un tienne. Alors ce sera nous, et sans clou.", "when": {"flag": ["voted_swear"]}},
             {"id": "l04", "speaker": "brune", "text": "Tu voulais laver sa plaie. On l’a fait quand même, après. Un soir, elle s’est arrêtée devant l’eau, toute seule, et elle a tendu la patte.", "when": {"flag": ["voted_tide"]}},
-            {"id": "l05", "speaker": "brune", "text": "Cette nuit-là, tu lui tenais compagnie. Depuis, à chaque halte, elle cherche quelqu’un des yeux. Je crois que c’est toi.", "when": {"flag": ["voted_rest"]}}
+            {"id": "l05", "speaker": "brune", "text": "Cette nuit-là, tu lui tenais compagnie. Depuis, à chaque halte, elle cherche quelqu’un des yeux. Je crois que c’est toi.", "when": {"flag": ["voted_rest"]}},
+            {"id": "l06", "speaker": "brune", "text": "Le soir des câbles, tu aidais les derniers à descendre. Une vieille dame m’en parle encore. Elle dit que tu vaux bien un câble.", "when": {"not_flag": ["voted_pull", "voted_swear", "voted_tide", "voted_rest"]}}
           ]
         },
         {
@@ -258,7 +259,8 @@
             {"id": "l02", "speaker": "idran", "text": "Tu avais pris le câble de cuivre, avec moi. Je m’en souviens très bien. Enfin, on me l’a raconté avec beaucoup de détails.", "when": {"flag": ["voted_swear"]}},
             {"id": "l03", "speaker": "idran", "text": "Tu voulais l’arracher. Garde cette colère, elle est utile. Une fois par an, viens relire le registre, et cherche où nous mentons.", "when": {"flag": ["voted_pull"]}},
             {"id": "l04", "speaker": "idran", "text": "Tu voulais la laver. Nous avons gardé l’idée. Le premier du mois, on rince le cuivre à l’eau de Halmyre. Il chante un peu.", "when": {"flag": ["voted_tide"]}},
-            {"id": "l05", "speaker": "idran", "text": "Tu étais près de sa tête, cette nuit-là. Elle a dormi. Personne d’autre n’avait pensé qu’elle pouvait avoir sommeil.", "when": {"flag": ["voted_rest"]}}
+            {"id": "l05", "speaker": "idran", "text": "Tu étais près de sa tête, cette nuit-là. Elle a dormi. Personne d’autre n’avait pensé qu’elle pouvait avoir sommeil.", "when": {"flag": ["voted_rest"]}},
+            {"id": "l06", "speaker": "idran", "text": "Tu n’étais pas aux câbles, tu aidais les derniers à descendre. Je l’ai écrit dans la marge du registre. Les marges servent à ça.", "when": {"not_flag": ["voted_pull", "voted_swear", "voted_tide", "voted_rest"]}}
           ]
         },
         {
@@ -336,7 +338,8 @@
             {"id": "l02", "speaker": "brune", "text": "Tu avais pris le câble bleu. Viens voir ce que ça a donné : une file d’attente, des serviettes, et un règlement.", "when": {"flag": ["voted_tide"]}},
             {"id": "l03", "speaker": "brune", "text": "Tu voulais l’arracher, cette Ancre. Elle se défait toute seule. Chaque matin, on en ramasse un morceau au fond du bain.", "when": {"flag": ["voted_pull"]}},
             {"id": "l04", "speaker": "brune", "text": "Tu voulais des volontaires. Ils sont venus quand même. Mille. Ils portent des seaux, et ils se plaignent de la hauteur des marches.", "when": {"flag": ["voted_swear"]}},
-            {"id": "l05", "speaker": "brune", "text": "Tu lui avais tenu compagnie. Depuis, elle dort la tête dans l’eau. Elle fait des bulles. C’est très digne.", "when": {"flag": ["voted_rest"]}}
+            {"id": "l05", "speaker": "brune", "text": "Tu lui avais tenu compagnie. Depuis, elle dort la tête dans l’eau. Elle fait des bulles. C’est très digne.", "when": {"flag": ["voted_rest"]}},
+            {"id": "l06", "speaker": "brune", "text": "Le soir des câbles, tu aidais les derniers à descendre. Ce sont toujours les premiers au bain. Ils te gardent une serviette.", "when": {"not_flag": ["voted_pull", "voted_swear", "voted_tide", "voted_rest"]}}
           ]
         },
         {
@@ -412,7 +415,8 @@
             {"id": "l02", "speaker": "brune", "text": "On n’était pas assez, sur ton câble. Ni sur les autres. Elle a attendu que la dernière rue soit vide, et elle s’est couchée.", "when": {"flag": ["voted_pull"]}},
             {"id": "l03", "speaker": "brune", "text": "Il nous a manqué des volontaires. Ton câble de cuivre est encore là, tout propre. On y étend le linge.", "when": {"flag": ["voted_swear"]}},
             {"id": "l04", "speaker": "brune", "text": "On n’a pas remonté assez d’eau pour la laver d’un coup. Alors on la lave à la main. Il y en a pour dix ans. J’ai pris une éponge.", "when": {"flag": ["voted_tide"]}},
-            {"id": "l05", "speaker": "brune", "text": "Tu étais contre sa tête quand elle s’est couchée. On m’a dit qu’elle l’avait fait très lentement. À cause de toi.", "when": {"flag": ["voted_rest"]}}
+            {"id": "l05", "speaker": "brune", "text": "Tu étais contre sa tête quand elle s’est couchée. On m’a dit qu’elle l’avait fait très lentement. À cause de toi.", "when": {"flag": ["voted_rest"]}},
+            {"id": "l06", "speaker": "brune", "text": "Le soir des câbles, tu étais encore dans les rues, avec les derniers. Elle a attendu que tu sortes. Après seulement, elle s’est couchée.", "when": {"not_flag": ["voted_pull", "voted_swear", "voted_tide", "voted_rest"]}}
           ]
         },
         {

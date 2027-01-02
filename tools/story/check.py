@@ -220,6 +220,20 @@ def check_names(data):
     check(given == {n["quest_id"] for n in names.values()}, "Une lanterne nommée sans nom, ou l'inverse")
 
 
+def check_ballot(choice, script):
+    """Un bulletin se ferme avec le vote. Qui arrive après entend à sa place ce que la ville a décidé, et son journal le retient."""
+    where, steps, ballot = f'{choice["id"]}, {script["id"]}', script["steps"], choice["ballot"]
+    outcomes = [o["id"] for o in choice["outcomes"]]
+    each = [{"outcome": [o]} for o in outcomes]
+    at = next((n for n, s in enumerate(steps) if s["id"] == ballot["step_id"]), None)
+    check(at is not None and [o["id"] for o in steps[at]["options"]] == list(ballot["options"]), f"{where} : bulletin différent des options de la quête")
+    check(steps[at]["when"] == {"undecided": [choice["id"]]}, f"{where} : le bulletin ne se ferme pas avec le vote")
+    check([n for n, s in enumerate(steps) if "outcome" in (s["when"] or {})] == [at + 1] and steps[at + 1]["when"] == {"outcome": outcomes},
+          f"{where} : juste après le bulletin, une seule étape raconte la décision à qui arrive trop tard")
+    check(all(when in [x["when"] for x in steps[at + 1]["dialogue"]] for when in each), f"{where} : une issue n'est racontée à personne")
+    check([n["when"] for n in script["summary_after"]] == [{"undecided": [choice["id"]]}, *each], f"{where} : le journal ne dit pas ce que la ville a décidé")
+
+
 def check_world(data):
     factions, choices = data["factions"], data["choices"]
     check(set(factions) == set(LEANS) - {"none"}, "Factions différentes des convictions du moteur")
@@ -252,8 +266,7 @@ def check_world(data):
         ballot = c["ballot"]
         script = data["scripts"].get(ballot["quest_id"])
         if script:
-            offered = [o["id"] for s in script["steps"] if s["id"] == ballot["step_id"] for o in s["options"]]
-            check(offered == list(ballot["options"]), f'{c["id"]} : bulletin différent des options de {ballot["quest_id"]}')
+            check_ballot(c, script)
             check(week_of(event["start_day"]) <= script["opens_week"] <= week_of(event["end_day"]), f'{c["id"]} : vote hors de l\'événement')
         cast = [o for o in ballot["options"].values() if o is not None]
         check(sorted(cast) == sorted(options), f'{c["id"]} : chaque option du serveur a un seul bulletin')

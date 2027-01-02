@@ -218,43 +218,58 @@ Depuis que des gens tiennent la porte, l’Ancre d’Oréa n’a plus faim. Elle
 - **Donnée par** : Relisène, Refuge des Nervures, dès la semaine 48
 - **Conditions** : niveau 19, quête précédente : Huit dans le ciel, neuf dans l’eau
 - **Récompenses** : 94 or, Fil de Mémoire × 2
-- **Secours** : Le tri se rejoue ensuite en chronique, sans nouveau vote.
+- **Secours** : Une fois le vote clos, le tri se rejoue en récit, sans nouveau bulletin.
 - **En cas d’échec** : Aucun échec possible. Un souvenir tombé rebondit.
+- **Le journal se réécrit ensuite** (tant que le vote « Ce dont AELYRA se souviendra » n’est pas tranché) : Le refuge est rangé, à peu près. Trois portes attendent, avec des souvenirs posés devant. Relisène compte, et cette fois, elle ne tremble pas.
+- **Le journal se réécrit ensuite** (si « La maison des noms ») : La mémoire du monde a une maison, au bout du quai, et un conseil pour la garder. C’est propre, c’est classé, et Sermendois demande qu’on vienne le surveiller.
+- **Le journal se réécrit ensuite** (si « La dette rendue ») : Tout est redescendu à Halmyre. Ce sont ceux d’en bas qui racontent, maintenant. Il y a des passages que personne, en haut, n’avait jamais lus.
+- **Le journal se réécrit ensuite** (si « Mille cahiers ») : Mille cahiers, dans les huit cités. Aucun n’est complet, quelques-uns mentent, et l’on se met en route pour les comparer. C’est devenu une raison de voyager.
 
 **1. Traverser le refuge sans marcher sur un souvenir**
 
 - **Relisène** : Attention, là, c’est l’anniversaire de quelqu’un. L’Ancre rend ce qu’elle a mangé. J’en ai jusque dans le tiroir à couverts.
-- **Relisène** *(après « La lire à voix haute, ce soir »)* : La nuit des lanternes, tu avais voulu qu’on lise tout, tout de suite. Ce soir, il y a de quoi lire pendant mille ans. Tu vois le problème ?
-- **Relisène** *(après « La garder sous clé, le temps de préparer la relève »)* : La nuit des lanternes, tu avais demandé un mois pour se préparer. On en a eu six. On n’est pas prêts. On n’est jamais prêts, en fait.
+- **Relisène** *(après « La lire à voix haute, devant tout le monde »)* : La nuit des lanternes, tu avais voulu qu’on lise tout, tout de suite. Ce soir, il y a de quoi lire pendant mille ans. Tu vois le problème ?
+- **Relisène** *(après « La garder sous clé, le temps de préparer la relève »)* : La nuit des lanternes, tu avais voulu qu’on garde la phrase un mois, le temps d’être prêts. On en a eu six. On n’est jamais prêts, en fait.
 - **Relisène** *(après « L’envoyer d’abord à Halmyre »)* : La nuit des lanternes, tu avais d’abord pensé à ceux d’en bas. Cette fois, ils sont dans la pièce. Ils ont apporté leurs parapluies.
 - **Relisène** *(après « Poser ta lanterne au milieu, sans choisir »)* : La nuit des lanternes, tu avais posé la tienne au milieu, pour les autres. Remets-la au même endroit. On y voyait bien.
+- **Relisène** *(sauf après « La lire à voix haute, devant tout le monde » ou après « La garder sous clé, le temps de préparer la relève » ou après « L’envoyer d’abord à Halmyre » ou après « Poser ta lanterne au milieu, sans choisir »)* : La nuit des lanternes, la tienne n’a servi qu’à éclairer. C’est déjà beaucoup. Tu l’as encore ? Pose-la là, on n’y voit plus rien.
 
-**2. Trier quelques souvenirs** (× 4)
+**2. Trier quelques souvenirs** (× 5)
 
 - *Récit* : Une recette de soupe, avec la voix qui la lisait. Écuelline l’écoute trois fois. « C’est ma mère », dit-elle. Et elle rajoute du sel, par principe.
 - *Récit* : Un rire. Rien qu’un rire. Quarante personnes viennent l’essayer. Il ne va à personne. On le garde sur l’étagère, il réchauffe la pièce.
 - *Récit* : Le premier soir de Halmyre, vu par quelqu’un qui descendait l’escalier avec un chat dans les bras.
+- *Récit* : Tout au fond, le plus ancien. Une ville entière prépare des tartines, un soir, en chantant. « C’est ce qu’elle a mangé en premier », dit Relisène. Elle le met de côté.
 - *Récit* : Une petite boîte. Dedans, une odeur d’écharpe mouillée, et ton prénom, crié très fort. Vadrille la referme, tout doucement. « Plus tard. »
 
 **3. Entendre les trois propositions** (× 3)
 
 - **Sermendois** : Une maison, un conseil, un registre. Rien ne se perd. Mais quelqu’un décidera de ce qu’on a le droit de lire. Je le dis, car j’ai été ce quelqu’un.
-- **Ysonée** : Qu’on la rende à Halmyre. Vous avez raconté cette histoire huit cents ans sans elles. À leur tour. Vous n’allez pas aimer tous les passages.
-- **Mailleroc** : Un cahier par maison, dans les huit cités. Il y aura des erreurs, des menteurs, et des taches. Mais plus personne ne pourra tout brûler d’un coup.
+- **Sermendois** *(si « Le tiroir fermé »)* : J’avais juré un mois, pour la phrase. J’en ai pris six. Pensez-y, avant de me confier une maison.
+- **Ysonée** : Qu’on la rende à Halmyre. Ici, on a raconté cette histoire huit cents ans sans ceux d’en bas. À leur tour. Vous n’allez pas aimer tous les passages.
+- **Mailleroc** : Un cahier par rue, dans les huit cités. Il y aura des erreurs, des menteurs, et des taches. Mais plus personne ne pourra tout brûler d’un coup.
 
-**4. Donner ta dernière voix**
+**4. Donner ta dernière voix** (tant que le vote « Ce dont AELYRA se souviendra » n’est pas tranché)
 
 - **Relisène** : Trois portes. On pose un souvenir devant celle qu’on choisit. Un petit. Un à toi. Moi, je compte, et cette fois, je ne tremble pas.
 - ➤ **La porte des gardiens : une seule maison**
-  - **Sermendois** : Alors promets-moi une chose. Viens nous demander des comptes. Souvent, et sans prévenir.
+  - **Sermendois** : Si c’est cette porte, promets-moi une chose. Viens nous demander des comptes. Souvent, et sans prévenir.
 - ➤ **La porte du fond : la rendre à Halmyre**
-  - **Ysonée** : Marésonée a déjà retroussé ses manches. Elle dit qu’elle commencera par le début. Le vrai. Celui où l’on vous attend.
-- ➤ **La porte de la rue : un cahier pour chacun**
-  - **Mailleroc** : Le mien, je le mets sous mon oreiller. Et si je bave dessus, ce sera une source historique.
+  - **Ysonée** : Marésonée a déjà retroussé ses manches. Si c’est oui, elle commencera par le début. Le vrai. Celui où l’on vous attend.
+- ➤ **La porte de la rue : des cahiers partout**
+  - **Mailleroc** : Le mien, je le mettrai sous mon oreiller. Et si je bave dessus, ce sera une source historique.
 - ➤ **Aucune. Rester pour ranger avec Relisène**
   - **Relisène** : Tu veux ranger ? … Vraiment ? Attention à ce que tu dis. On m’a déjà demandée en mariage pour moins que ça.
 
-**5. Éteindre la lumière avec Relisène** (Nuit)
+**5. Apprendre quelle porte l’a emporté** (une fois le vote « Ce dont AELYRA se souviendra » tranché)
+
+- *Récit* : Le temps de ranger ce que tu avais dans les bras, on a fini de compter. Relisène ferme deux portes, et laisse la troisième ouverte.
+- **Relisène** *(si « La maison des noms »)* : La porte des gardiens. Une seule maison pour tout. Sermendois dit que c’est la poussière, dans ses yeux. On n’a plus la place pour de la poussière.
+- **Relisène** *(si « La dette rendue »)* : La porte du fond. On rend tout. Ysonée n’a rien dit. Elle a pris la première boîte, et elle l’a portée comme on porte un enfant qui dort.
+- **Relisène** *(si « Mille cahiers »)* : La porte de la rue. Mille cahiers, dans les huit cités. Mailleroc a déjà renversé quelque chose sur le sien. Il dit que c’est parti.
+- **Relisène** : Ton souvenir à toi, garde-le. Il en faut aussi dans les poches.
+
+**6. Éteindre la lumière avec Relisène** (Nuit)
 
 - *Récit* : Dans le noir, les souvenirs luisent un peu. On les entend respirer. C’est comme dormir dans une maison pleine d’invités.
 
@@ -1022,8 +1037,9 @@ Toute la mémoire du monde tient dans une maison neuve, au bout du quai. Un cons
 
 - **Sermendois** *(après « La porte des gardiens : une seule maison »)* : C’est ce que tu avais choisi : une maison, des gardiens. Alors viens nous surveiller. C’est la moindre des choses.
 - **Sermendois** *(après « La porte du fond : la rendre à Halmyre »)* : Tu voulais tout rendre à Halmyre. La première clé est pour Marésonée. Elle m’a demandé pourquoi il y avait une serrure.
-- **Sermendois** *(après « La porte de la rue : un cahier pour chacun »)* : Tu voulais en donner à tout le monde. Garde ce regard-là en passant devant les portes fermées. Il y en a déjà une.
+- **Sermendois** *(après « La porte de la rue : des cahiers partout »)* : Tu voulais en donner à tout le monde. Garde ce regard-là en passant devant les portes fermées. Il y en a déjà une.
 - **Sermendois** *(après « Aucune. Rester pour ranger avec Relisène »)* : Tu avais préféré ranger. Nous avons gardé ton classement. Personne ne le comprend, et tout le monde s’y retrouve.
+- **Sermendois** *(sauf après « La porte des gardiens : une seule maison » ou après « La porte du fond : la rendre à Halmyre » ou après « La porte de la rue : des cahiers partout » ou après « Aucune. Rester pour ranger avec Relisène »)* : Tu n’as pas choisi de porte. Nous l’avons fait à ta place. Alors entre sans frapper, regarde partout, et dis-moi ce que nous cachons déjà.
 - **Sermendois** : Une maison pour huit cents ans. On m’a proposé d’écrire « Archives » au-dessus de la porte. J’ai demandé qu’on attende un peu.
 
 **2. Traverser les salles** (× 3)
@@ -1059,8 +1075,9 @@ Halmyre a reçu toutes les archives. Elle a prévenu : l’histoire, elle va la 
 
 - **Marésonée** *(après « La porte du fond : la rendre à Halmyre »)* : C’est toi qui avais voulu qu’on nous la rende. Assieds-toi près de la porte, au cas où. On ne t’en voudra pas. Enfin, si. Mais gentiment.
 - **Marésonée** *(après « La porte des gardiens : une seule maison »)* : Tu aurais préféré des gardiens. Rassure-toi. S’il y a une chose qu’on a, ici, c’est des gardiens.
-- **Marésonée** *(après « La porte de la rue : un cahier pour chacun »)* : Tu voulais que chacun en ait un morceau. Reste après la lecture. On donne le texte à tout le monde, avec de la place pour répondre.
+- **Marésonée** *(après « La porte de la rue : des cahiers partout »)* : Tu voulais que chacun en ait un morceau. Reste après la lecture. On donne le texte à tout le monde, avec de la place pour répondre.
 - **Marésonée** *(après « Aucune. Rester pour ranger avec Relisène »)* : Tu avais aidé à ranger. On a tout dérangé. Mais on a gardé ton étiquette sur la première boîte, elle nous plaisait.
+- **Marésonée** *(sauf après « La porte des gardiens : une seule maison » ou après « La porte du fond : la rendre à Halmyre » ou après « La porte de la rue : des cahiers partout » ou après « Aucune. Rester pour ranger avec Relisène »)* : Tu n’as rien posé devant les portes, on me l’a dit : tu avais les bras pleins. Assieds-toi. Ce soir, c’est à nous de porter.
 - **Marésonée** : Quatre cents pages. On a raccourci. Il y avait un chapitre entier sur les parapluies.
 
 **2. Écouter la lecture** (× 3)
@@ -1094,10 +1111,11 @@ Mille cahiers circulent dans les huit cités. Aucun ne dit tout. Certains disent
 
 **1. Étaler les cahiers dans la classe d’Ardoiselle**
 
-- **Ardoiselle** *(après « La porte de la rue : un cahier pour chacun »)* : C’est ce que tu voulais : des cahiers partout. J’en ai trouvé un dans la soupe, un dans un berceau, et un que le chien de Lampyrelle refuse de rendre.
+- **Ardoiselle** *(après « La porte de la rue : des cahiers partout »)* : C’est ce que tu voulais : des cahiers partout. J’en ai trouvé un dans la soupe, un dans un berceau, et un que le chien de Lampyrelle refuse de rendre.
 - **Ardoiselle** *(après « La porte des gardiens : une seule maison »)* : Tu voulais qu’on les garde à l’abri. Je te comprends. Hier, quelqu’un a calé une table avec l’an trois cent.
 - **Ardoiselle** *(après « La porte du fond : la rendre à Halmyre »)* : Tu voulais tout rendre à Halmyre. Ils ont reçu un cahier sur huit, comme les autres. Ils ont demandé où était le reste. J’ai dit : partout.
 - **Ardoiselle** *(après « Aucune. Rester pour ranger avec Relisène »)* : Tu avais aidé Relisène à ranger. C’était magnifique. Ça a duré jusqu’à mardi.
+- **Ardoiselle** *(sauf après « La porte des gardiens : une seule maison » ou après « La porte du fond : la rendre à Halmyre » ou après « La porte de la rue : des cahiers partout » ou après « Aucune. Rester pour ranger avec Relisène »)* : Toi, tu as gardé ton souvenir dans ta poche, Relisène me l’a dit. C’est le seul de toute la ville qui n’existe pas en deux versions.
 - **Ardoiselle** : J’en ai lu soixante. La même année, soixante fois. Il y a des cahiers où je suis grande.
 
 **2. Comparer trois récits de la même nuit** (× 3)

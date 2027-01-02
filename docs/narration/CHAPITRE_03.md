@@ -119,8 +119,13 @@ La tempête est sur Oréa. Dans les Vannes-Basses, trois maisons n’ont pas ré
 - **Donnée par** : Digueval, Quai des Marées, dès la semaine 12
 - **Conditions** : niveau 6, quête précédente : Avant le vent
 - **Récompenses** : 55 or, Bout de corde de la grande cloche
-- **Secours** : Seuillan ouvre la rampe si tu échoues trois fois. La nuit se rejoue ensuite en chronique, sans nouveau vote.
+- **Secours** : Seuillan ouvre la rampe si tu échoues trois fois, et tu votes quand même. Une fois le vote clos, la nuit se rejoue en récit, sans nouveau bulletin.
 - **En cas d’échec** : Aucun habitant ne peut mourir. Une chute ramène à la rampe, les maisons déjà vérifiées le restent.
+- **Le journal se réécrit ensuite** (tant que le vote « La tempête des serments » n’est pas tranché) : La tempête est passée sur Oréa. Dans les Vannes-Basses, les trois maisons ont répondu. Les cordes restent en place toute la semaine : on attend ceux qui sont encore en route.
+- **Le journal se réécrit ensuite** (si « Les Vannes tiennent ») : La tempête est passée. Les Vannes-Basses sont restées où elles étaient. L’Ancre est doublée, et on la voit du quai. Il a fallu s’habituer à la regarder.
+- **Le journal se réécrit ensuite** (si « Le quartier marche ») : La tempête est passée. Oréa s’est penchée, et les Vannes-Basses ont glissé vers les hauteurs, une terrasse après l’autre. L’ancien marché est resté en bas.
+- **Le journal se réécrit ensuite** (si « Le port des profondeurs ») : La tempête est passée. On a ouvert. Les Vannes-Basses sont devenues un port à deux étages, moitié quai, moitié sas, et Halmyre a enfin une porte où frapper.
+- **Le journal se réécrit ensuite** (si « Les rues noyées ») : La tempête est passée. Oréa n’était pas prête, et les Vannes-Basses sont sous l’eau jusqu’aux toits. Il ne manquait personne. On a compté deux fois.
 
 **1. Rejoindre Digueval aux écluses** (Tempête, risque annoncé)
 
@@ -143,27 +148,40 @@ La tempête est sur Oréa. Dans les Vannes-Basses, trois maisons n’ont pas ré
 
 **4. Tenir la rampe face à ceux qui sortent de l’eau** (× 3, Tempête)
 
-- *Récit* : Ils sortent d’une vague, sonnent leur cloche, reculent. Ils ne frappent pas les gens. Ils frappent aux portes.
+- *Récit* : Ils sortent d’une vague, cloche à la main, et montent vers les portes. Quelqu’un hurle. On se met devant, sans réfléchir.
 - *Récit* : L’un d’eux te tend une cloche fêlée. Il voudrait que tu sonnes. Que tu dises qu’il y a quelqu’un.
-- *Récit* : Ils repartent avec la vague. Sur treize portes, il reste la marque d’un poing mouillé. Aucune n’a été forcée.
+- *Récit* : Ils repartent avec la vague. Ils ne frappaient personne. Ils frappaient aux portes. Treize d’entre elles gardent la marque d’un poing mouillé. Aucune n’a été forcée.
 
-**5. Tirer une des trois cordes de la grande cloche** (Tempête)
+**5. Choisir une corde de la grande cloche, ou aucune** (tant que le vote « La tempête des serments » n’est pas tranché, Tempête)
 
 - *Récit* : Trois cordes pendent de la cloche, une par réponse. Toute la ville est là, trempée. Personne ne rentre.
 - **Digueval** : Chacun tire une corde, une seule fois. Moi en dernier, j’ai trop envie d’avoir raison.
 - ➤ **La corde de l’Ancre : qu’elle tienne**
-  - **Sermendois** : On la tient. Et cette fois, on sait ce qu’on tient, et pour qui.
+  - **Sermendois** : Si on la tient, ce sera les yeux ouverts. On saura ce qu’on tient, et pour qui.
 - ➤ **La corde du Titan : qu’on lui parle**
-  - **Mailleroc** : Vas-y, mon vieux. Plus personne ne tire. Montre-nous où tu veux aller.
+  - **Mailleroc** : Écoute, Titan : c’est pour toi qu’on sonne. Si cette corde gagne, plus personne ne tire. Tu nous montreras où aller.
 - ➤ **La corde du fond : qu’on ouvre**
   - **Ysonée** : Toum ilé. On frappe, et pour une fois, quelqu’un se lève.
 - ➤ **Aucune. Tenir l’échelle des autres.**
-  - **Digueval** : Il faut bien quelqu’un pour la tenir, cette échelle. C’est une voix aussi. Je la note.
+  - **Digueval** : Il faut bien quelqu’un pour la tenir, cette échelle. Tu laisses choisir les autres, et aucun ne tombe. Merci.
 
-**6. Attendre le matin** (Aube)
+**6. Apprendre ce que les cordes ont décidé** (une fois le vote « La tempête des serments » tranché, Tempête)
+
+- *Récit* : Quand tu remontes des Vannes, les trois cordes ne bougent plus. La ville a sonné pendant que tu portais quelqu’un.
+- **Digueval** *(si « Les Vannes tiennent »)* : L’Ancre tient. Les Vannes restent où elles sont. On doublera la chaîne, et cette fois, devant tout le monde.
+- **Digueval** *(si « Le quartier marche »)* : C’est le Titan qui a le dernier mot. On lui a parlé, et il s’est penché. Tout le quartier glisse vers les hauteurs, avec le linge encore aux fenêtres.
+- **Digueval** *(si « Le port des profondeurs »)* : La corde du fond l’emporte. On a ouvert, et la mer est entrée en s’essuyant les pieds. Trois rues sous l’eau, et un port à deux étages.
+- **Digueval** *(si « Les rues noyées »)* : Aucune corde n’a suffi. On n’était pas prêts, et la mer n’attend pas. Les Vannes sont noyées jusqu’aux toits. Tout le monde est là. J’ai compté deux fois.
+- **Digueval** : Il manquait ta main sur les cordes. Personne n’a demandé où elle était. Le perroquet nous avait tout raconté.
+
+**7. Attendre le matin** (Aube)
 
 - *Récit* : Treize coups. La ville retient son souffle. Puis le vent tombe d’un bloc, comme quelqu’un qui pose un sac.
-- *Récit* : Demain, on verra ce que la mer a décidé avec vous.
+- *Récit* *(tant que le vote « La tempête des serments » n’est pas tranché)* : Les trois cordes restent là toute la semaine, pour ceux qui sont encore sur la route. Après, on saura.
+- *Récit* *(si « Les Vannes tiennent »)* : Au matin, la vieille chaîne est sur le quai, en plein jour. Des enfants la touchent du bout du doigt, et retirent vite la main.
+- *Récit* *(si « Le quartier marche »)* : Au matin, les Vannes-Basses ont vue sur les ruines. Une dame ouvre ses volets, les referme, et les rouvre très lentement.
+- *Récit* *(si « Le port des profondeurs »)* : Au matin, sous l’eau de la troisième rue, quelqu’un allume une lanterne. Puis une autre. Puis toute la rue.
+- *Récit* *(si « Les rues noyées »)* : Au matin, il reste les toits. On y pose des planches. La première soupe se sert sur une cheminée, et il y en a pour tout le monde.
 
 ### Le Premier Pas
 

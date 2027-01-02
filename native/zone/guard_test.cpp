@@ -139,6 +139,34 @@ static void quests(const Library& lib) {
         const Note* told = g.last("quest_step");
         check(told && told->what == "q_under_orea" && told->flag, "l'étape refermée est annoncée elle aussi");
     }
+    {   // Le vote de la ville se clôt pendant qu'on joue : le bulletin se ferme pour tous, présents ou non, et un récit prend sa place.
+        Table g(lib, 1, {}, nullptr);
+        put(g, thing("soren", "npc", "orea_quay", {}, {}, "soren"));
+        g.realm.world = {12, {}};
+        const Id lune = g.join("lune"), orme = g.join("orme"), pluie = g.join("pluie");
+        for (const char* who : {"lune", "orme", "pluie"}) story(g, who).active["q_storm"] = {"vote", 0};
+        for (const char* who : {"lune", "orme"}) RealmProbe::record(g.realm, who).touched["q_storm.vote"].insert("soren");
+        accepted(g.realm.request(pluie, "use", {"soren"}), "Digueval");
+        accepted(g.realm.request(pluie, "answer", {"q_storm", "vote", "vote_ask"}), "voter à temps");
+        g.realm.leave(orme);
+        g.turn();
+        g.seen.clear();
+        std::map<std::string, uint32_t> read;
+        for (const char* who : {"lune", "orme", "pluie"}) read[who] = g.realm.record(who)->revision;
+        g.realm.turn({13, {{"storm_of_oaths", "district_moved"}}});
+        g.turn();
+        for (const char* who : {"lune", "orme"}) {
+            check(story(g, who).active.at("q_storm").step == "rung", std::string(who) + " entend la décision au lieu de voter");
+            check(!g.realm.record(who)->touched.count("q_storm.vote"), std::string(who) + " : lieu oublié avec le bulletin");
+        }
+        check(story(g, "pluie").active.at("q_storm").step == "dawn" && story(g, "pluie").flags.count("voted_ask"), "qui a voté garde son bulletin");
+        for (auto& r : read) check(g.realm.record(r.first)->revision > r.second, r.first + " : journal à relire");
+        check(g.count("quest_step") == 1 && g.last("quest_step")->who == lune && g.last("quest_step")->flag, "seul l'écran d'une personne présente l'apprend");
+        accepted(g.realm.request(lune, "use", {"soren"}), "Digueval raconte");
+        refused(g.realm.request(lune, "answer", {"q_storm", "vote", "vote_hold"}), "Étape déjà franchie ou pas encore atteinte", "voter trop tard");
+        accepted(g.realm.request(lune, "answer", {"q_storm", "rung"}), "entendre la décision");
+        check(story(g, "lune").active.at("q_storm").step == "dawn" && !story(g, "lune").flags.count("voted_hold"), "la nuit finit sans bulletin");
+    }
 
     // Niveau : décidé par le serveur, jamais en baisse, appliqué hors d'un geste.
     Table r(lib, 1);

@@ -1576,7 +1576,29 @@
       "chapter": "ch6_ash_fever",
       "opens_week": 34,
       "summary": "Le Haut-Fourneau est éteint, et la fièvre monte encore. L’Ancre de Cindre doit sortir, ou être refaite, ou être lavée. Toute la ville descend dans la plaie. Cela n’était pas arrivé depuis trois cents ans.",
-      "fallback": "La nuit se rejoue ensuite en chronique, sans nouveau vote.",
+      "summary_after": [
+        {
+          "text": "Ton nom est sur le mur, à son tour, sous trois cents ans d’« idem ». Les trois câbles attendent le dernier soir, et Cindre attend avec eux.",
+          "when": {"undecided": ["cindre_wound"]}
+        },
+        {
+          "text": "L’Ancre est sortie de la plaie, et la fièvre est tombée en une nuit. Cindre marche sans rien qui la tienne. Ce que retenait le cuivre, des gens le veillent.",
+          "when": {"outcome": ["cindre_freed"]}
+        },
+        {
+          "text": "L’Ancre est refaite, légère et propre. Mille personnes lui donnent chacune un petit souvenir par an, et un registre leur rappelle lequel.",
+          "when": {"outcome": ["cindre_sworn"]}
+        },
+        {
+          "text": "L’eau de Halmyre a lavé la plaie, et la fièvre est partie en vapeur. La moitié basse des forges est au fond d’un bain. Les forgerons apprennent le verre.",
+          "when": {"outcome": ["cindre_tided"]}
+        },
+        {
+          "text": "On n’était pas assez. Cindre s’est couchée, tout doucement, et la ville a eu le temps de sortir. Elle respire encore. On la soigne, plaque après plaque.",
+          "when": {"outcome": ["cindre_fallen"]}
+        }
+      ],
+      "fallback": "Une fois le vote clos, la nuit se rejoue en récit, sans nouveau bulletin.",
       "failure": "Une chute ramène au bord du puits. Le vote reste ouvert.",
       "steps": [
         {
@@ -1599,9 +1621,9 @@
           "objective": "Écrire ton nom sur le mur des tours",
           "count": 2,
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Une file de cinq mille personnes, un bout de craie. Chacun écrit son nom sous le dernier « idem ». Personne ne part avant la fin."},
+            {"id": "l01", "speaker": "narrator", "text": "Une file de cinq mille personnes, un bout de craie. Chacun écrit son nom en entier, sous trois cents ans d’« idem ». Personne ne part avant la fin."},
             {"id": "l02", "speaker": "narrator", "text": "Coulefonte attend à l’écart. On lui tend la craie. C’est la voisine qui avait crié le plus fort, sur la place.", "when": {"flag": ["foreman_exposed"]}},
-            {"id": "l03", "speaker": "narrator", "text": "Coulefonte passe en dernier, la liste des maisons sous le bras. « Plus que trois cheminées », répète-t-il à tout le monde.", "when": {"flag": ["foreman_bargain"]}}
+            {"id": "l03", "speaker": "narrator", "text": "Coulefonte passe en dernier, la liste des maisons sous le bras. Il en a éteint un tiers. Il le répète à tout le monde.", "when": {"flag": ["foreman_bargain"]}}
           ]
         },
         {
@@ -1613,7 +1635,8 @@
           "dialogue": [
             {"id": "l01", "speaker": "maro", "text": "On la retire. D’un coup, avec tout le monde au bout du câble. Ça lui fera mal une fois. Après, plus jamais."},
             {"id": "l02", "speaker": "idran", "text": "On la refait. Légère, propre, avec mille volontaires qui savent. Sans rien pour tenir, la Fracture passe. Avec ça, personne n’est mangé."},
-            {"id": "l03", "speaker": "ysmee", "text": "On lave la plaie avec l’eau de Halmyre. C’est lent, et la moitié des forges sera noyée. Mais ce sera la première fois qu’en bas ils soignent quelqu’un."},
+            {"id": "l03", "speaker": "ysmee", "text": "On lave la plaie avec l’eau de Halmyre. C’est lent, et la moitié des forges sera noyée. En bas, les seaux sont déjà pleins. On n’attend qu’un mot."},
+            {"id": "l07", "speaker": "sela", "text": "Et si l’on n’est pas assez sur les câbles, elle se couchera. On a vidé les rues du bas, au cas où. Personne ne sera dessous."},
             {"id": "l04", "speaker": "sela", "text": "Le garde que tu as soigné est là. Il a retrouvé sa sœur. Elle tient la deuxième corde.", "when": {"flag": ["cure_guard"]}},
             {"id": "l05", "speaker": "sela", "text": "Le jeune forgeron que tu as soigné est là. Il annonce à tout le monde que les murs sont droits.", "when": {"flag": ["cure_smith"]}},
             {"id": "l06", "speaker": "sela", "text": "Depuis ta goutte sur la paroi, le {titan} tourne la tête quand tu parles. Un tout petit peu. Regarde.", "when": {"flag": ["cure_titan"]}}
@@ -1624,9 +1647,10 @@
           "kind": "choice",
           "zone_id": "cindre_wound",
           "npc_id": "brune",
-          "objective": "Prendre un des trois câbles",
+          "objective": "Choisir un câble, ou aucun",
+          "when": {"undecided": ["cindre_wound"]},
           "dialogue": [
-            {"id": "l01", "speaker": "brune", "text": "Trois câbles. Chacun prend le sien, et l’on tire tous ensemble. Le plus lourd l’emporte. C’est comme ça qu’on vote, chez nous."}
+            {"id": "l01", "speaker": "brune", "text": "Trois câbles. Noue ton nom au tien. Au dernier soir, on tire tous ensemble. La dernière fois, on avait levé la main. Une main en l’air, ça ne pèse rien."}
           ],
           "options": [
             {
@@ -1634,7 +1658,7 @@
               "label": "Le câble noir : arracher l’Ancre",
               "sets": ["voted_pull"],
               "reply": [
-                {"id": "r01", "speaker": "maro", "text": "Doucement, hein. Doucement, mais tous ensemble. … Excuse-nous, ma grande."}
+                {"id": "r01", "speaker": "maro", "text": "Quand on tirera, doucement, hein. Doucement, mais tous ensemble. … Excuse-nous d’avance, ma grande."}
               ]
             },
             {
@@ -1642,7 +1666,7 @@
               "label": "Le câble de cuivre : la refaire, avec des volontaires",
               "sets": ["voted_swear"],
               "reply": [
-                {"id": "r01", "speaker": "idran", "text": "Mille noms, deux mille yeux ouverts. Je commence. Apportez-moi une plume, et quelqu’un qui retienne ce que je donne."}
+                {"id": "r01", "speaker": "idran", "text": "Mille noms, deux mille yeux ouverts. Si ce câble l’emporte, je signe le premier. Apportez-moi une plume, et quelqu’un qui retienne ce que je donne."}
               ]
             },
             {
@@ -1664,6 +1688,22 @@
           ]
         },
         {
+          "id": "pulled",
+          "kind": "listen",
+          "zone_id": "cindre_wound",
+          "npc_id": "brune",
+          "objective": "Apprendre quel câble l’a emporté",
+          "when": {"outcome": ["cindre_freed", "cindre_sworn", "cindre_tided", "cindre_fallen"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Le temps d’aider les derniers à descendre, la ville avait tiré. Les trois câbles fument encore sur la pierre."},
+            {"id": "l02", "speaker": "brune", "text": "Le câble noir. L’Ancre est sortie d’un bloc. Cindre a crié, et toute la ville avec elle. Puis elle a fait un pas. Un vrai, sans boiter.", "when": {"outcome": ["cindre_freed"]}},
+            {"id": "l03", "speaker": "brune", "text": "Le câble de cuivre. On refond tout, léger, propre. Il faudra mille noms. Sermendois a signé le premier. Puis il s’est remis dans la file.", "when": {"outcome": ["cindre_sworn"]}},
+            {"id": "l04", "speaker": "brune", "text": "Le câble bleu. L’eau monte déjà dans ma forge. Je la regarde. Je n’ai jamais entendu une brûlure soupirer comme ça.", "when": {"outcome": ["cindre_tided"]}},
+            {"id": "l05", "speaker": "brune", "text": "On n’était pas assez, sur aucun. Elle s’est couchée, rue après rue, tout doucement, pour que chacun ait le temps de sortir.", "when": {"outcome": ["cindre_fallen"]}},
+            {"id": "l06", "speaker": "brune", "text": "Tu n’as touché aucun câble. Mais ton nom est sur le mur, à son tour. Ici, c’est ça qui compte."}
+          ]
+        },
+        {
           "id": "breath",
           "kind": "observe",
           "zone_id": "cindre_wound",
@@ -1671,7 +1711,11 @@
           "scene_moment": "Nuit",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Cindre prend une inspiration, la plus longue de sa vie. Cinq mille personnes retiennent la leur."},
-            {"id": "l02", "speaker": "narrator", "text": "Puis elle souffle. Et, pour la première fois, la cendre qui retombe est froide."}
+            {"id": "l03", "speaker": "narrator", "text": "Elle ne souffle pas encore. Elle attend le dernier soir, elle aussi.", "when": {"undecided": ["cindre_wound"]}},
+            {"id": "l02", "speaker": "narrator", "text": "Puis elle souffle. Et, pour la première fois, la cendre qui retombe est froide.", "when": {"outcome": ["cindre_freed"]}},
+            {"id": "l04", "speaker": "narrator", "text": "Puis elle souffle, longtemps. Dans le cuivre neuf passent mille petits souvenirs. Il y en a un qui siffle.", "when": {"outcome": ["cindre_sworn"]}},
+            {"id": "l05", "speaker": "narrator", "text": "Puis elle souffle, et tout le puits s’emplit de vapeur. Ça sent le sel et le linge propre. Ici, personne ne connaissait cette odeur.", "when": {"outcome": ["cindre_tided"]}},
+            {"id": "l06", "speaker": "narrator", "text": "Puis elle souffle, et elle pose la tête. La ville penche avec elle. Sous la cendre, ça respire encore.", "when": {"outcome": ["cindre_fallen"]}}
           ]
         }
       ]

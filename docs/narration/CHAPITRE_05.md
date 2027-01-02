@@ -141,49 +141,73 @@ Derrière la porte, quelqu’un recopie le serment chaque nuit depuis six cents 
 
 ### La nuit des lanternes
 
-C’est la nuit des lanternes. Huit d’entre elles portent chacune un mot. Mises dans l’ordre, elles disent la phrase. Personne en ville ne le sait encore.
+C’est la nuit des lanternes. Huit d’entre elles portent chacune un mot. Mises dans l’ordre, elles disent la phrase. Quelques-uns la connaissent. Ce soir, toute la ville peut la lire.
 
 - **Donnée par** : Relisène, Refuge des Nervures, dès la semaine 22
 - **Conditions** : niveau 13, quête précédente : Un mot par nuit
 - **Récompenses** : 66 or, Lanterne de la fête
-- **Secours** : La nuit se rejoue ensuite en chronique, sans nouveau vote.
+- **Secours** : Une fois le vote clos, la nuit se rejoue en récit, sans nouveau bulletin.
 - **En cas d’échec** : Aucun échec possible. Une lanterne soufflée se rallume à la voisine.
+- **Le journal se réécrit ensuite** (tant que le vote « La phrase entière » n’est pas tranché) : Les huit mots sont au refuge, et les lanternes de la ville devant les trois portes. Relisène compte. Par prudence, elle recommence depuis le début.
+- **Le journal se réécrit ensuite** (si « Tout le monde sait ») : La phrase a été lue devant tout le monde. Le marché a fermé trois jours. Puis des gens sont venus, sans qu’on les appelle, demander par où l’on descend.
+- **Le journal se réécrit ensuite** (si « Le tiroir fermé ») : Le conseil a gardé la phrase, le temps de préparer la relève. Elle a bien dormi, dans son tiroir. Relisène, un peu moins.
+- **Le journal se réécrit ensuite** (si « La réponse envoyée ») : Les huit lanternes sont descendues les premières. À Halmyre, on a su avant la ville que quelqu’un viendrait. Oréa l’a appris par ses pêcheurs, et l’a mal pris.
+- **Le journal se réécrit ensuite** (si « La phrase volée ») : On a trop hésité. La moitié de la phrase s’est échappée, mal recopiée, et des gens ont juré sur des mots faux. Il a fallu retrouver la bonne, morceau par morceau.
 
 **1. Retrouver Relisène parmi les lanternes** (Nuit)
 
-- **Relisène** : Huit lanternes, huit mots. Ce soir, tout Oréa va passer devant en mangeant des châtaignes. Dans l’ordre, ou dans le désordre, à nous de voir.
+- **Relisène** : Huit lanternes, huit mots. Ce soir, tout Oréa va passer devant en mangeant des beignets. Dans l’ordre, ou dans le désordre, à nous de voir.
 - **Relisène** *(après « On garde l’Ancre, mais plus jamais au hasard. »)* : Au retour de Tessane, tu as dit : « plus jamais au hasard ». Alors ce soir, on ne tire rien au sort. On décide.
 - **Relisène** *(après « On a promis à Halmyre de venir. On y va. »)* : Au retour de Tessane, tu as dit qu’il fallait y aller. Ce soir, on choisit si on part en silence ou en fanfare.
 - **Relisène** *(après « Personne ne paie pour que les autres marchent. »)* : Au retour de Tessane, tu as dit que personne ne devait payer pour les autres. Ce soir, on va peut-être leur dire qui a payé.
 - **Relisène** *(après « Je ramène les gens. Les camps attendront. »)* : Au retour de Tessane, tu as dit que les camps attendraient. Ils ont attendu. Ils sont tous là, et ils ont tous amené leur mère.
 
-**2. Rassembler les lanternes avant que quelqu’un ne lise** (× 3, Nuit)
+**2. Rassembler les huit lanternes avant que quelqu’un ne lise** (× 8, Nuit)
 
 - *Récit* : « Attends » est accrochée à la porte de l’école. Un petit la lit syllabe par syllabe, puis attend. Très sérieusement.
 - *Récit* : « Sœur » flotte au-dessus du puits. Deux femmes qui ne se parlaient plus la regardent, chacune de son côté.
+- *Récit* : « Nous descendrons » est restée coincée en haut d’un mât. Le plus petit des mousses grimpe la chercher. Il trouve ça très drôle.
+- *Récit* : « Chacune » a deux propriétaires, qui se la disputent depuis une heure. Elles finissent par la porter ensemble, une main chacune.
+- *Récit* : « À son tour » est dans la file des beignets. Personne ne sait qui l’a posée là. Tout le monde la laisse passer devant.
+- *Récit* : « Tenir » est au bras d’un vieil ancrier endormi. On tire doucement. Il serre, sans se réveiller. On emmène les deux.
 - *Récit* : « La porte » est tombée dans la soupe d’Écuelline. La soupe est meilleure. On ne le dira à personne.
+- *Récit* : « Avec toi » n’est nulle part. On la cherche longtemps. Vadrille l’avait dans le dos depuis le début, accrochée à son sac.
 
 **3. Écouter ceux qui savent** (× 3, Nuit)
 
-- **Sermendois** : Si on la lit ce soir, demain matin mille personnes voudront descendre, et il n’y a pas une échelle. Donnez-moi un mois.
-- **Ysonée** : En bas, ils croient qu’on a oublié. Qu’ils l’apprennent d’abord. Avant le marché, avant le conseil. Avant nous.
-- **Mailleroc** : Vous savez ce qu’il a fait, Scellérac, avec un secret et un mois de réflexion ? Lisez-la. Fort.
+- **Sermendois** : Si on la lit ce soir, demain matin mille personnes voudront descendre. On n’a pas de quoi en porter dix. Donnez-moi un mois.
+- **Ysonée** : C’est à eux qu’on l’avait promis, en bas. Qu’ils l’entendent d’abord. Avant le marché, avant le conseil. Ensuite, on discutera entre nous.
+- **Mailleroc** : Vous savez ce qu’il a fait, Scellérac, avec un secret et de bonnes raisons ? Lisez-la. Fort.
 
-**4. Donner ta voix** (Nuit)
+**4. Donner ta voix** (tant que le vote « La phrase entière » n’est pas tranché, Nuit)
 
 - **Relisène** : On lit, on garde, on envoie. Chacun pose sa lanterne devant une porte. Moi, je compte, et je tremble un peu.
-- ➤ **La lire à voix haute, ce soir**
-  - **Mailleroc** : Je me mets devant. Si quelqu’un jette quelque chose, que ça tombe sur moi, j’ai l’habitude.
+- ➤ **La lire à voix haute, devant tout le monde**
+  - **Mailleroc** : Si c’est oui, je me mets devant. Si quelqu’un jette quelque chose, que ça tombe sur moi, j’ai l’habitude.
 - ➤ **La garder sous clé, le temps de préparer la relève**
-  - **Sermendois** : Un mois. Je le jure. … Oui, je sais ce que vaut ce mot, dans cette ville. Je le jure quand même.
+  - **Sermendois** : Donnez-moi ce mois. Je jure que ce sera un mois. … Oui, je sais ce que vaut ce mot, dans cette ville. Je le jure quand même.
 - ➤ **L’envoyer d’abord à Halmyre**
-  - **Ysonée** : Alors on leste les lanternes. Elles vont descendre lentement. Ils les verront arriver de très loin.
+  - **Ysonée** : Si la ville est d’accord, on les lestera. Elles descendront lentement. En bas, on les verra arriver de très loin.
 - ➤ **Poser ta lanterne au milieu, sans choisir**
   - **Relisène** : Au milieu. Tu éclaires les trois portes. On voit mieux la tête des gens, comme ça.
 
-**5. Regarder les lanternes s’éteindre** (Aube)
+**5. Compter les lanternes avec Relisène** (une fois le vote « La phrase entière » tranché, Nuit)
 
-- *Récit* : Une par une, comme des yeux qui se ferment. Dans une semaine, la ville saura ce qu’elle a décidé.
+- *Récit* : Tu reviens avec la dernière des huit. Devant les trois portes, il y a déjà plus de lanternes que de pavés. On a compté sans toi.
+- **Relisène** *(si « Tout le monde sait »)* : On lit. Mailleroc s’est mis devant, au cas où, et personne n’a rien jeté. Huit mots. Après, on a entendu grésiller les beignets.
+- **Relisène** *(si « Le tiroir fermé »)* : On garde. La phrase est dans un tiroir, et c’est moi qui ai la clé. Autour du cou. Elle ne pèse rien. Je la sens quand même.
+- **Relisène** *(si « La réponse envoyée »)* : On envoie. Les sept autres sont déjà parties vers le fond. Pose celle-ci sur l’eau. Elle court moins vite, mais elle sait où aller.
+- **Relisène** *(si « La phrase volée »)* : On a trop hésité. Pendant qu’on comptait, quelqu’un a recopié la moitié des mots. On en vend déjà trois versions. L’une est presque juste.
+- **Relisène** : Je t’en avais gardé une, pour voter. Elle ne décide plus de rien. Elle éclaire encore. Prends-la, va.
+
+**6. Regarder les lanternes s’éteindre** (Aube)
+
+- *Récit* : Elles s’éteignent une par une, comme des yeux qui se ferment.
+- *Récit* *(tant que le vote « La phrase entière » n’est pas tranché)* : Dans une semaine, la ville saura ce qu’elle a décidé.
+- *Récit* *(si « Tout le monde sait »)* : Sur le quai, des gens répètent la phrase tout bas, pour ne pas en perdre un mot. Trois d’entre eux préparent déjà un sac.
+- *Récit* *(si « Le tiroir fermé »)* : Tout le monde dit que la fête était belle. Relisène regarde un tiroir, et ne dit rien.
+- *Récit* *(si « La réponse envoyée »)* : Au large, huit lueurs descendent encore. En bas, les coups s’arrêtent. Quelqu’un a vu de la lumière.
+- *Récit* *(si « La phrase volée »)* : Sur la place, deux voisins jurent déjà sur des mots faux. Ils sont très sérieux. C’est presque beau.
 
 ### Ce que la ville en a fait
 

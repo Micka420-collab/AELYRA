@@ -281,6 +281,7 @@ Cindre marche léger, et c’est beau à voir. Mais dans la ronde, il manque un 
 - **Enclumine** *(après « Le câble de cuivre : la refaire, avec des volontaires »)* : Tu voulais qu’on refasse l’Ancre. Tu avais raison sur un point : il faut bien que quelqu’un tienne. Alors ce sera nous, et sans clou.
 - **Enclumine** *(après « Le câble bleu : laver la plaie avec la marée »)* : Tu voulais laver sa plaie. On l’a fait quand même, après. Un soir, elle s’est arrêtée devant l’eau, toute seule, et elle a tendu la patte.
 - **Enclumine** *(après « Aucun. Rester près de sa tête, et lui tenir compagnie »)* : Cette nuit-là, tu lui tenais compagnie. Depuis, à chaque halte, elle cherche quelqu’un des yeux. Je crois que c’est toi.
+- **Enclumine** *(sauf après « Le câble noir : arracher l’Ancre » ou après « Le câble de cuivre : la refaire, avec des volontaires » ou après « Le câble bleu : laver la plaie avec la marée » ou après « Aucun. Rester près de sa tête, et lui tenir compagnie »)* : Le soir des câbles, tu aidais les derniers à descendre. Une vieille dame m’en parle encore. Elle dit que tu vaux bien un câble.
 
 **2. Faire marcher trois cents personnes du même pas** (× 3)
 
@@ -318,6 +319,7 @@ La nouvelle Ancre de Cindre est légère et propre. Elle tient sur mille petits 
 - **Sermendois** *(après « Le câble noir : arracher l’Ancre »)* : Tu voulais l’arracher. Garde cette colère, elle est utile. Une fois par an, viens relire le registre, et cherche où nous mentons.
 - **Sermendois** *(après « Le câble bleu : laver la plaie avec la marée »)* : Tu voulais la laver. Nous avons gardé l’idée. Le premier du mois, on rince le cuivre à l’eau de Halmyre. Il chante un peu.
 - **Sermendois** *(après « Aucun. Rester près de sa tête, et lui tenir compagnie »)* : Tu étais près de sa tête, cette nuit-là. Elle a dormi. Personne d’autre n’avait pensé qu’elle pouvait avoir sommeil.
+- **Sermendois** *(sauf après « Le câble noir : arracher l’Ancre » ou après « Le câble de cuivre : la refaire, avec des volontaires » ou après « Le câble bleu : laver la plaie avec la marée » ou après « Aucun. Rester près de sa tête, et lui tenir compagnie »)* : Tu n’étais pas aux câbles, tu aidais les derniers à descendre. Je l’ai écrit dans la marge du registre. Les marges servent à ça.
 
 **2. Tenir le guichet des petits souvenirs** (× 3)
 
@@ -356,6 +358,7 @@ La moitié des forges est sous l’eau chaude. On y vient de partout soigner sa 
 - **Enclumine** *(après « Le câble noir : arracher l’Ancre »)* : Tu voulais l’arracher, cette Ancre. Elle se défait toute seule. Chaque matin, on en ramasse un morceau au fond du bain.
 - **Enclumine** *(après « Le câble de cuivre : la refaire, avec des volontaires »)* : Tu voulais des volontaires. Ils sont venus quand même. Mille. Ils portent des seaux, et ils se plaignent de la hauteur des marches.
 - **Enclumine** *(après « Aucun. Rester près de sa tête, et lui tenir compagnie »)* : Tu lui avais tenu compagnie. Depuis, elle dort la tête dans l’eau. Elle fait des bulles. C’est très digne.
+- **Enclumine** *(sauf après « Le câble noir : arracher l’Ancre » ou après « Le câble de cuivre : la refaire, avec des volontaires » ou après « Le câble bleu : laver la plaie avec la marée » ou après « Aucun. Rester près de sa tête, et lui tenir compagnie »)* : Le soir des câbles, tu aidais les derniers à descendre. Ce sont toujours les premiers au bain. Ils te gardent une serviette.
 
 **2. Réunir de quoi faire du verre** (× 3)
 
@@ -393,6 +396,7 @@ Cindre s’est couchée. La ville est vide, et elle penche. Enclumine est revenu
 - **Enclumine** *(après « Le câble de cuivre : la refaire, avec des volontaires »)* : Il nous a manqué des volontaires. Ton câble de cuivre est encore là, tout propre. On y étend le linge.
 - **Enclumine** *(après « Le câble bleu : laver la plaie avec la marée »)* : On n’a pas remonté assez d’eau pour la laver d’un coup. Alors on la lave à la main. Il y en a pour dix ans. J’ai pris une éponge.
 - **Enclumine** *(après « Aucun. Rester près de sa tête, et lui tenir compagnie »)* : Tu étais contre sa tête quand elle s’est couchée. On m’a dit qu’elle l’avait fait très lentement. À cause de toi.
+- **Enclumine** *(sauf après « Le câble noir : arracher l’Ancre » ou après « Le câble de cuivre : la refaire, avec des volontaires » ou après « Le câble bleu : laver la plaie avec la marée » ou après « Aucun. Rester près de sa tête, et lui tenir compagnie »)* : Le soir des câbles, tu étais encore dans les rues, avec les derniers. Elle a attendu que tu sortes. Après seulement, elle s’est couchée.
 
 **2. Nettoyer trois plaques** (× 3)
 

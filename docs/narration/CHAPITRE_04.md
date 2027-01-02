@@ -232,11 +232,12 @@ Tessane a rouvert ses rues. Certains rentrent, d’autres restent. Il faut escor
 
 **5. Dire où tu en es**
 
-- **Relisène** : La Nuit immobile, on t’avait demandé ton avis. Maintenant, tu as vu ce que tout cela coûte. Tu en es où ?
+- **Relisène** : La Nuit immobile, on t’avait demandé ton avis. Maintenant, tu as vu ce que tout cela coûte. Tu en es où ? Je ne te le redemanderai pas.
 - **Relisène** *(après « La corde de l’Ancre : qu’elle tienne »)* : La nuit de la tempête, tu as voulu que l’Ancre tienne. Soixante-trois personnes viennent de te montrer ce qu’elle mange.
 - **Relisène** *(après « La corde du Titan : qu’on lui parle »)* : La nuit de la tempête, tu as voulu qu’on parle au Titan. Ces soixante-trois-là auraient aimé qu’on leur parle aussi.
 - **Relisène** *(après « La corde du fond : qu’on ouvre »)* : La nuit de la tempête, tu as voulu qu’on ouvre. Tu viens d’ouvrir une autre porte, et il en est sorti soixante-trois personnes.
 - **Relisène** *(après « Aucune. Tenir l’échelle des autres. »)* : La nuit de la tempête, tu as tenu l’échelle des autres. Cette fois, il n’y a pas d’échelle. Juste toi et moi.
+- **Relisène** *(sauf après « La corde de l’Ancre : qu’elle tienne » ou après « La corde du Titan : qu’on lui parle » ou après « La corde du fond : qu’on ouvre » ou après « Aucune. Tenir l’échelle des autres. »)* : La nuit de la tempête, tu étais dans les Vannes quand la cloche a sonné. Ta voix manque encore. Je l’attends depuis.
 - ➤ **« On garde l’Ancre, mais plus jamais au hasard. »** *(proche des Gardiens)*
   - **Sermendois** : Plus jamais au hasard. Je vais l’écrire en haut du mur. Reste à trouver qui voudra bien payer, les yeux ouverts.
 - ➤ **« On a promis à Halmyre de venir. On y va. »** *(proche des Héritiers)*

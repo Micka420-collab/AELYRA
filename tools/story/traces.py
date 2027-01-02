@@ -306,6 +306,30 @@ def catch_up(story, choices, rng, seen, limit=60):
     return out
 
 
+def closings(story, choices, rng, seen):
+    """Chaque bulletin déposé à temps, puis un vote qui se clôt sous les yeux de qui allait voter, une fois par issue."""
+    out = []
+    for quest_id, polls in story.polls.items():
+        for choice in polls:
+            ballot = next(s for s in story.scripts[quest_id]["steps"] if s["options"] and s["when"] == {"undecided": [choice]})
+            known = {c: row["outcomes"][0]["id"] for c, row in choices.items() if c != choice}
+            issues = [o["id"] for o in choices[choice]["outcomes"]]
+            for n, option in enumerate([*(o["id"] for o in ballot["options"]), *[None] * len(issues)]):
+                state = State(voie=VOIES[n % 3], level=TOP, done=frozenset(story.quests[quest_id]["requires"]))
+                rec = Recorder(story, f"cloture_{quest_id}_{n + 1}", state, rng, seen)
+                rec.do("world", story.scripts[quest_id]["opens_week"], dict(known))
+                rec.do("start", quest_id)
+                while rec.state.progress(quest_id).step != ballot["id"]:
+                    rec.advance(quest_id)
+                if option:
+                    rec.report(quest_id, option)
+                    rec.do("journal")
+                rec.do("world", WEEKS, known | {choice: issues[n % len(issues)]})
+                rec.finish(quest_id)
+                out.append(rec.trace())
+    return out
+
+
 def detours(story, choices, rng, seen):
     """Changements de voie à chaque étape des quêtes qui en dépendent."""
     out = []
@@ -498,6 +522,7 @@ def broken():
 def record(story, choices, seed=1):
     rng, seen = random.Random(seed), set()
     traces = [year(story, choices, voie, rng, seen) for voie in VOIES]
+    traces += closings(story, choices, rng, seen)
     traces += catch_up(story, choices, rng, seen)
     traces += detours(story, choices, rng, seen)
     traces += [chance(story, choices, f"hasard_{n + 1}", rng, seen) for n in range(20)]

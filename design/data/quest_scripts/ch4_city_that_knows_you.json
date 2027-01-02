@@ -1262,11 +1262,12 @@
           "npc_id": "maelys",
           "objective": "Dire où tu en es",
           "dialogue": [
-            {"id": "l01", "speaker": "maelys", "text": "La Nuit immobile, on t’avait demandé ton avis. Maintenant, tu as vu ce que tout cela coûte. Tu en es où ?"},
+            {"id": "l01", "speaker": "maelys", "text": "La Nuit immobile, on t’avait demandé ton avis. Maintenant, tu as vu ce que tout cela coûte. Tu en es où ? Je ne te le redemanderai pas."},
             {"id": "l02", "speaker": "maelys", "text": "La nuit de la tempête, tu as voulu que l’Ancre tienne. Soixante-trois personnes viennent de te montrer ce qu’elle mange.", "when": {"flag": ["voted_hold"]}},
             {"id": "l03", "speaker": "maelys", "text": "La nuit de la tempête, tu as voulu qu’on parle au {titan}. Ces soixante-trois-là auraient aimé qu’on leur parle aussi.", "when": {"flag": ["voted_ask"]}},
             {"id": "l04", "speaker": "maelys", "text": "La nuit de la tempête, tu as voulu qu’on ouvre. Tu viens d’ouvrir une autre porte, et il en est sorti soixante-trois personnes.", "when": {"flag": ["voted_open"]}},
-            {"id": "l05", "speaker": "maelys", "text": "La nuit de la tempête, tu as tenu l’échelle des autres. Cette fois, il n’y a pas d’échelle. Juste toi et moi.", "when": {"flag": ["voted_none"]}}
+            {"id": "l05", "speaker": "maelys", "text": "La nuit de la tempête, tu as tenu l’échelle des autres. Cette fois, il n’y a pas d’échelle. Juste toi et moi.", "when": {"flag": ["voted_none"]}},
+            {"id": "l06", "speaker": "maelys", "text": "La nuit de la tempête, tu étais dans les Vannes quand la cloche a sonné. Ta voix manque encore. Je l’attends depuis.", "when": {"not_flag": ["voted_hold", "voted_ask", "voted_open", "voted_none"]}}
           ],
           "options": [
             {

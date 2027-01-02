@@ -1626,7 +1626,25 @@
       "chapter": "ch8_what_we_remember",
       "opens_week": 48,
       "summary": "Depuis que des gens tiennent la porte, l’Ancre d’Oréa n’a plus faim. Elle rend tout. Huit cents ans de souvenirs remplissent le refuge, avec les archives des huit cités. On marche dessus. On en trouve dans la soupe.",
-      "fallback": "Le tri se rejoue ensuite en chronique, sans nouveau vote.",
+      "summary_after": [
+        {
+          "text": "Le refuge est rangé, à peu près. Trois portes attendent, avec des souvenirs posés devant. Relisène compte, et cette fois, elle ne tremble pas.",
+          "when": {"undecided": ["year_memory"]}
+        },
+        {
+          "text": "La mémoire du monde a une maison, au bout du quai, et un conseil pour la garder. C’est propre, c’est classé, et Sermendois demande qu’on vienne le surveiller.",
+          "when": {"outcome": ["memory_kept"]}
+        },
+        {
+          "text": "Tout est redescendu à Halmyre. Ce sont ceux d’en bas qui racontent, maintenant. Il y a des passages que personne, en haut, n’avait jamais lus.",
+          "when": {"outcome": ["memory_returned"]}
+        },
+        {
+          "text": "Mille cahiers, dans les huit cités. Aucun n’est complet, quelques-uns mentent, et l’on se met en route pour les comparer. C’est devenu une raison de voyager.",
+          "when": {"outcome": ["memory_shared"]}
+        }
+      ],
+      "fallback": "Une fois le vote clos, le tri se rejoue en récit, sans nouveau bulletin.",
       "failure": "Aucun échec possible. Un souvenir tombé rebondit.",
       "steps": [
         {
@@ -1638,9 +1656,10 @@
           "dialogue": [
             {"id": "l01", "speaker": "maelys", "text": "Attention, là, c’est l’anniversaire de quelqu’un. L’Ancre rend ce qu’elle a mangé. J’en ai jusque dans le tiroir à couverts."},
             {"id": "l02", "speaker": "maelys", "text": "La nuit des lanternes, tu avais voulu qu’on lise tout, tout de suite. Ce soir, il y a de quoi lire pendant mille ans. Tu vois le problème ?", "when": {"flag": ["voted_read"]}},
-            {"id": "l03", "speaker": "maelys", "text": "La nuit des lanternes, tu avais demandé un mois pour se préparer. On en a eu six. On n’est pas prêts. On n’est jamais prêts, en fait.", "when": {"flag": ["voted_seal"]}},
+            {"id": "l03", "speaker": "maelys", "text": "La nuit des lanternes, tu avais voulu qu’on garde la phrase un mois, le temps d’être prêts. On en a eu six. On n’est jamais prêts, en fait.", "when": {"flag": ["voted_seal"]}},
             {"id": "l04", "speaker": "maelys", "text": "La nuit des lanternes, tu avais d’abord pensé à ceux d’en bas. Cette fois, ils sont dans la pièce. Ils ont apporté leurs parapluies.", "when": {"flag": ["voted_send"]}},
-            {"id": "l05", "speaker": "maelys", "text": "La nuit des lanternes, tu avais posé la tienne au milieu, pour les autres. Remets-la au même endroit. On y voyait bien.", "when": {"flag": ["voted_silent"]}}
+            {"id": "l05", "speaker": "maelys", "text": "La nuit des lanternes, tu avais posé la tienne au milieu, pour les autres. Remets-la au même endroit. On y voyait bien.", "when": {"flag": ["voted_silent"]}},
+            {"id": "l06", "speaker": "maelys", "text": "La nuit des lanternes, la tienne n’a servi qu’à éclairer. C’est déjà beaucoup. Tu l’as encore ? Pose-la là, on n’y voit plus rien.", "when": {"not_flag": ["voted_read", "voted_seal", "voted_send", "voted_silent"]}}
           ]
         },
         {
@@ -1648,11 +1667,12 @@
           "kind": "search",
           "zone_id": "orea_refuge",
           "objective": "Trier quelques souvenirs",
-          "count": 4,
+          "count": 5,
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Une recette de soupe, avec la voix qui la lisait. Écuelline l’écoute trois fois. « C’est ma mère », dit-elle. Et elle rajoute du sel, par principe."},
             {"id": "l02", "speaker": "narrator", "text": "Un rire. Rien qu’un rire. Quarante personnes viennent l’essayer. Il ne va à personne. On le garde sur l’étagère, il réchauffe la pièce."},
             {"id": "l03", "speaker": "narrator", "text": "Le premier soir de Halmyre, vu par quelqu’un qui descendait l’escalier avec un chat dans les bras."},
+            {"id": "l05", "speaker": "narrator", "text": "Tout au fond, le plus ancien. Une ville entière prépare des tartines, un soir, en chantant. « C’est ce qu’elle a mangé en premier », dit Relisène. Elle le met de côté."},
             {"id": "l04", "speaker": "narrator", "text": "Une petite boîte. Dedans, une odeur d’écharpe mouillée, et ton prénom, crié très fort. Vadrille la referme, tout doucement. « Plus tard. »"}
           ]
         },
@@ -1664,8 +1684,9 @@
           "count": 3,
           "dialogue": [
             {"id": "l01", "speaker": "idran", "text": "Une maison, un conseil, un registre. Rien ne se perd. Mais quelqu’un décidera de ce qu’on a le droit de lire. Je le dis, car j’ai été ce quelqu’un."},
-            {"id": "l02", "speaker": "ysmee", "text": "Qu’on la rende à Halmyre. Vous avez raconté cette histoire huit cents ans sans elles. À leur tour. Vous n’allez pas aimer tous les passages."},
-            {"id": "l03", "speaker": "maro", "text": "Un cahier par maison, dans les huit cités. Il y aura des erreurs, des menteurs, et des taches. Mais plus personne ne pourra tout brûler d’un coup."}
+            {"id": "l04", "speaker": "idran", "text": "J’avais juré un mois, pour la phrase. J’en ai pris six. Pensez-y, avant de me confier une maison.", "when": {"outcome": ["oath_sealed"]}},
+            {"id": "l02", "speaker": "ysmee", "text": "Qu’on la rende à Halmyre. Ici, on a raconté cette histoire huit cents ans sans ceux d’en bas. À leur tour. Vous n’allez pas aimer tous les passages."},
+            {"id": "l03", "speaker": "maro", "text": "Un cahier par rue, dans les huit cités. Il y aura des erreurs, des menteurs, et des taches. Mais plus personne ne pourra tout brûler d’un coup."}
           ]
         },
         {
@@ -1674,6 +1695,7 @@
           "zone_id": "orea_refuge",
           "npc_id": "maelys",
           "objective": "Donner ta dernière voix",
+          "when": {"undecided": ["year_memory"]},
           "dialogue": [
             {"id": "l01", "speaker": "maelys", "text": "Trois portes. On pose un souvenir devant celle qu’on choisit. Un petit. Un à toi. Moi, je compte, et cette fois, je ne tremble pas."}
           ],
@@ -1683,7 +1705,7 @@
               "label": "La porte des gardiens : une seule maison",
               "sets": ["voted_keep"],
               "reply": [
-                {"id": "r01", "speaker": "idran", "text": "Alors promets-moi une chose. Viens nous demander des comptes. Souvent, et sans prévenir."}
+                {"id": "r01", "speaker": "idran", "text": "Si c’est cette porte, promets-moi une chose. Viens nous demander des comptes. Souvent, et sans prévenir."}
               ]
             },
             {
@@ -1691,15 +1713,15 @@
               "label": "La porte du fond : la rendre à Halmyre",
               "sets": ["voted_return"],
               "reply": [
-                {"id": "r01", "speaker": "ysmee", "text": "Marésonée a déjà retroussé ses manches. Elle dit qu’elle commencera par le début. Le vrai. Celui où l’on vous attend."}
+                {"id": "r01", "speaker": "ysmee", "text": "Marésonée a déjà retroussé ses manches. Si c’est oui, elle commencera par le début. Le vrai. Celui où l’on vous attend."}
               ]
             },
             {
               "id": "vote_share",
-              "label": "La porte de la rue : un cahier pour chacun",
+              "label": "La porte de la rue : des cahiers partout",
               "sets": ["voted_share"],
               "reply": [
-                {"id": "r01", "speaker": "maro", "text": "Le mien, je le mets sous mon oreiller. Et si je bave dessus, ce sera une source historique."}
+                {"id": "r01", "speaker": "maro", "text": "Le mien, je le mettrai sous mon oreiller. Et si je bave dessus, ce sera une source historique."}
               ]
             },
             {
@@ -1710,6 +1732,21 @@
                 {"id": "r01", "speaker": "maelys", "text": "Tu veux ranger ? … Vraiment ? Attention à ce que tu dis. On m’a déjà demandée en mariage pour moins que ça."}
               ]
             }
+          ]
+        },
+        {
+          "id": "chosen",
+          "kind": "listen",
+          "zone_id": "orea_refuge",
+          "npc_id": "maelys",
+          "objective": "Apprendre quelle porte l’a emporté",
+          "when": {"outcome": ["memory_kept", "memory_returned", "memory_shared"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Le temps de ranger ce que tu avais dans les bras, on a fini de compter. Relisène ferme deux portes, et laisse la troisième ouverte."},
+            {"id": "l02", "speaker": "maelys", "text": "La porte des gardiens. Une seule maison pour tout. Sermendois dit que c’est la poussière, dans ses yeux. On n’a plus la place pour de la poussière.", "when": {"outcome": ["memory_kept"]}},
+            {"id": "l03", "speaker": "maelys", "text": "La porte du fond. On rend tout. Ysonée n’a rien dit. Elle a pris la première boîte, et elle l’a portée comme on porte un enfant qui dort.", "when": {"outcome": ["memory_returned"]}},
+            {"id": "l04", "speaker": "maelys", "text": "La porte de la rue. Mille cahiers, dans les huit cités. Mailleroc a déjà renversé quelque chose sur le sien. Il dit que c’est parti.", "when": {"outcome": ["memory_shared"]}},
+            {"id": "l05", "speaker": "maelys", "text": "Ton souvenir à toi, garde-le. Il en faut aussi dans les poches."}
           ]
         },
         {
@@ -2102,6 +2139,7 @@
             {"id": "l02", "speaker": "idran", "text": "Tu voulais tout rendre à Halmyre. La première clé est pour Marésonée. Elle m’a demandé pourquoi il y avait une serrure.", "when": {"flag": ["voted_return"]}},
             {"id": "l03", "speaker": "idran", "text": "Tu voulais en donner à tout le monde. Garde ce regard-là en passant devant les portes fermées. Il y en a déjà une.", "when": {"flag": ["voted_share"]}},
             {"id": "l04", "speaker": "idran", "text": "Tu avais préféré ranger. Nous avons gardé ton classement. Personne ne le comprend, et tout le monde s’y retrouve.", "when": {"flag": ["voted_blank"]}},
+            {"id": "l06", "speaker": "idran", "text": "Tu n’as pas choisi de porte. Nous l’avons fait à ta place. Alors entre sans frapper, regarde partout, et dis-moi ce que nous cachons déjà.", "when": {"not_flag": ["voted_keep", "voted_return", "voted_share", "voted_blank"]}},
             {"id": "l05", "speaker": "idran", "text": "Une maison pour huit cents ans. On m’a proposé d’écrire « Archives » au-dessus de la porte. J’ai demandé qu’on attende un peu."}
           ]
         },
@@ -2179,6 +2217,7 @@
             {"id": "l02", "speaker": "ilevane", "text": "Tu aurais préféré des gardiens. Rassure-toi. S’il y a une chose qu’on a, ici, c’est des gardiens.", "when": {"flag": ["voted_keep"]}},
             {"id": "l03", "speaker": "ilevane", "text": "Tu voulais que chacun en ait un morceau. Reste après la lecture. On donne le texte à tout le monde, avec de la place pour répondre.", "when": {"flag": ["voted_share"]}},
             {"id": "l04", "speaker": "ilevane", "text": "Tu avais aidé à ranger. On a tout dérangé. Mais on a gardé ton étiquette sur la première boîte, elle nous plaisait.", "when": {"flag": ["voted_blank"]}},
+            {"id": "l06", "speaker": "ilevane", "text": "Tu n’as rien posé devant les portes, on me l’a dit : tu avais les bras pleins. Assieds-toi. Ce soir, c’est à nous de porter.", "when": {"not_flag": ["voted_keep", "voted_return", "voted_share", "voted_blank"]}},
             {"id": "l05", "speaker": "ilevane", "text": "Quatre cents pages. On a raccourci. Il y avait un chapitre entier sur les parapluies."}
           ]
         },
@@ -2256,6 +2295,7 @@
             {"id": "l02", "speaker": "hedra", "text": "Tu voulais qu’on les garde à l’abri. Je te comprends. Hier, quelqu’un a calé une table avec l’an trois cent.", "when": {"flag": ["voted_keep"]}},
             {"id": "l03", "speaker": "hedra", "text": "Tu voulais tout rendre à Halmyre. Ils ont reçu un cahier sur huit, comme les autres. Ils ont demandé où était le reste. J’ai dit : partout.", "when": {"flag": ["voted_return"]}},
             {"id": "l04", "speaker": "hedra", "text": "Tu avais aidé Relisène à ranger. C’était magnifique. Ça a duré jusqu’à mardi.", "when": {"flag": ["voted_blank"]}},
+            {"id": "l06", "speaker": "hedra", "text": "Toi, tu as gardé ton souvenir dans ta poche, Relisène me l’a dit. C’est le seul de toute la ville qui n’existe pas en deux versions.", "when": {"not_flag": ["voted_keep", "voted_return", "voted_share", "voted_blank"]}},
             {"id": "l05", "speaker": "hedra", "text": "J’en ai lu soixante. La même année, soixante fois. Il y a des cahiers où je suis grande."}
           ]
         },

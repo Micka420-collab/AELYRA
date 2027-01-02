@@ -5,7 +5,7 @@ from dataclasses import replace
 
 from tools.story.data import StoryError
 from tools.story.engine import Progress, State, Story, World, resolve_choice
-from tools.story.explore import week_of
+from tools.story.explore import closing_weeks, week_of
 from tools.story.missions import EXAMPLE, SEED_BYTES, Board
 
 from .test_story import DATA, LATE, STORY, Erreurs, play, step
@@ -189,10 +189,6 @@ class Graine(unittest.TestCase):
         self.assertEqual([board(s).seed for s in (EXAMPLE, "x" * SEED_BYTES)], [EXAMPLE, "x" * SEED_BYTES])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 # Écrites à la main, sans rien lire des données. Ce que dit le bulletin, la marque qu'il laisse, le sort de la ville.
 BULLETINS = {
     ("q_storm", "storm_of_oaths"): {
@@ -201,7 +197,7 @@ BULLETINS = {
         "vote_open": ("La corde du fond : qu’on ouvre", "voted_open", "Le port des profondeurs"),
         "vote_abstain": ("Aucune. Tenir l’échelle des autres.", "voted_none", None)},
     ("q_lantern_night", "lantern_reading"): {
-        "vote_read": ("La lire à voix haute, ce soir", "voted_read", "Tout le monde sait"),
+        "vote_read": ("La lire à voix haute, devant tout le monde", "voted_read", "Tout le monde sait"),
         "vote_seal": ("La garder sous clé, le temps de préparer la relève", "voted_seal", "Le tiroir fermé"),
         "vote_send": ("L’envoyer d’abord à Halmyre", "voted_send", "La réponse envoyée"),
         "vote_silent": ("Poser ta lanterne au milieu, sans choisir", "voted_silent", None)},
@@ -213,7 +209,7 @@ BULLETINS = {
     ("q_memory_vote", "year_memory"): {
         "vote_keep": ("La porte des gardiens : une seule maison", "voted_keep", "La maison des noms"),
         "vote_return": ("La porte du fond : la rendre à Halmyre", "voted_return", "La dette rendue"),
-        "vote_share": ("La porte de la rue : un cahier pour chacun", "voted_share", "Mille cahiers"),
+        "vote_share": ("La porte de la rue : des cahiers partout", "voted_share", "Mille cahiers"),
         "vote_blank": ("Aucune. Rester pour ranger avec Relisène", "voted_blank", None)},
 }
 # Personne n'est venu, la ville n'était pas prête, ou personne ne l'a emporté.
@@ -259,3 +255,95 @@ class Bulletins(unittest.TestCase):
                 self.assertEqual(self.name(choice, [("a", one, 1)]), unready)
                 self.assertEqual(self.name(choice, [("a", one, 3), ("b", other, 3)]), tie)
                 self.assertEqual(self.name(choice, [("a", None, 3)]), tie)
+
+
+# Quête, bulletin, étape qui le remplace, ce que la quête ajoute aux compteurs de la ville quand le vote est encore ouvert.
+RECITS = {"storm_of_oaths": ("q_storm", "vote", "rung", (("families_sheltered", 1),)),
+          "lantern_reading": ("q_lantern_night", "vote", "counted", ()),
+          "cindre_wound": ("q_cindre_vote", "vote", "pulled", ()),
+          "year_memory": ("q_memory_vote", "vote", "chosen", ())}
+
+
+class Cloture(unittest.TestCase):
+    """Un vote clos ne se rouvre pas. La quête qui portait le bulletin raconte la décision, et ne pèse plus sur rien."""
+
+    def setUp(self):
+        self.assertEqual(set(RECITS), set(DATA["choices"]))
+
+    def worlds(self, choice_id):
+        """Le monde pendant le vote, puis une fois clos, une fois par issue."""
+        before, closing = {}, closing_weeks(DATA["choices"], DATA["events"])
+        for other, row in DATA["choices"].items():
+            if closing[other] < closing[choice_id]:
+                before[other] = row["outcomes"][0]["id"]
+        yield None, World(week=closing[choice_id], outcomes=tuple(before.items()))
+        for outcome in DATA["choices"][choice_id]["outcomes"]:
+            yield outcome["id"], World(week=52, outcomes=(*before.items(), (choice_id, outcome["id"])))
+
+    def through(self, quest_id, world, stop=None, state=None):
+        """Joue la quête, en s'arrêtant devant l'étape `stop`. Rend l'état et ce qui s'est dit à chaque étape."""
+        heard = {}
+        state = state or STORY.start(State(voie="Yin", level=60, done=frozenset(DATA["quests"][quest_id]["requires"])), quest_id, world)
+        while quest_id not in state.done and (here := STORY.step(state, quest_id))["id"] != stop:
+            heard[here["id"]] = [x["text"] for x in STORY.lines(state, quest_id, world)]
+            options = STORY.options(state, quest_id, world)
+            state = STORY.report(state, quest_id, here["id"], options[0]["id"] if options else None, world, state.progress(quest_id).count, 4)
+        return state, heard
+
+    def note(self, quest_id, key, value):
+        return next(n["text"] for n in DATA["scripts"][quest_id]["summary_after"] if n["when"] == {key: [value]})
+
+    def test_pendant_le_vote_puis_apres(self):
+        for choice_id, (quest_id, ballot, told, given) in RECITS.items():
+            marks = {row[1] for (_, c), rows in BULLETINS.items() if c == choice_id for row in rows.values()}
+            earned = None
+            for outcome, world in self.worlds(choice_id):
+                with self.subTest(quest_id, issue=outcome):
+                    state, heard = self.through(quest_id, world)
+                    self.assertEqual((ballot in heard, told in heard), (outcome is None, outcome is not None))
+                    self.assertEqual(len(state.flags & marks), outcome is None, "après la clôture, aucune marque de vote")
+                    self.assertEqual(state.contributions, given if outcome is None else (), "après la clôture, la ville ne change plus")
+                    self.assertEqual(STORY.journal(state, quest_id, world), self.note(quest_id, *(("outcome", outcome) if outcome else ("undecided", choice_id))))
+                    earned = earned or (state.gold, state.items)
+                    self.assertEqual((state.gold, state.items), earned, "arriver tard ne coûte rien")
+
+    def test_chaque_issue_se_raconte_autrement(self):
+        for choice_id, (quest_id, _, told, _) in RECITS.items():
+            scenes = [tuple(self.through(quest_id, world)[1][told]) for outcome, world in self.worlds(choice_id) if outcome]
+            self.assertEqual(len(set(scenes)), len(DATA["choices"][choice_id]["outcomes"]), quest_id)
+
+    def test_le_vote_se_clot_pendant_qu_on_joue(self):
+        for choice_id, (quest_id, ballot, told, _) in RECITS.items():
+            (_, during), *closed = self.worlds(choice_id)
+            waiting, _ = self.through(quest_id, during, stop=ballot)
+            voted = STORY.report(waiting, quest_id, ballot, DATA["scripts"][quest_id]["steps"][[s["id"] for s in DATA["scripts"][quest_id]["steps"]].index(ballot)]["options"][0]["id"], during)
+            for outcome, world in closed:
+                with self.subTest(quest_id, issue=outcome):
+                    with self.assertRaisesRegex(StoryError, "Étape refermée : le monde a changé"):
+                        STORY.report(waiting, quest_id, ballot, next(iter(DATA["choices"][choice_id]["ballot"]["options"])), world)
+                    self.assertEqual(STORY.refresh(waiting, world).progress(quest_id), Progress(told))
+                    after = STORY.refresh(voted, world)
+                    self.assertEqual(after, voted, "qui a voté garde son bulletin et ne réentend pas la soirée")
+                    self.assertNotIn(told, self.through(quest_id, world, state=after)[1])
+
+
+class ErreursDeBulletin(Erreurs):
+    def test_un_vote_clos_se_raconte(self):
+        for choice_id, (quest_id, ballot, told, _) in RECITS.items():
+            at_ballot = [s["id"] for s in DATA["scripts"][quest_id]["steps"]].index(ballot)
+            self.assertEqual(DATA["scripts"][quest_id]["steps"][at_ballot + 1]["id"], told)
+            with self.subTest(quest_id):
+                self.each([
+                    (lambda d: step(d, quest_id, at_ballot).update(when=None), f"{choice_id}, {quest_id} : le bulletin ne se ferme pas avec le vote"),
+                    (lambda d: step(d, quest_id, at_ballot)["options"].reverse(), "choix différents entre quests.json et le script"),
+                    (lambda d: d["scripts"][quest_id]["steps"].pop(at_ballot + 1), "une seule étape raconte la décision"),
+                    (lambda d: step(d, quest_id, at_ballot + 1).update(when=None), "une seule étape raconte la décision"),
+                    (lambda d: step(d, quest_id, at_ballot + 1)["when"]["outcome"].pop(), "une seule étape raconte la décision"),
+                    (lambda d: step(d, quest_id, at_ballot + 1)["dialogue"].pop(2), "une issue n'est racontée à personne"),
+                    (lambda d: d["scripts"][quest_id]["summary_after"].pop(), "le journal ne dit pas ce que la ville a décidé"),
+                    (lambda d: d["scripts"][quest_id]["summary_after"].pop(0), "le journal ne dit pas ce que la ville a décidé"),
+                ])
+
+
+if __name__ == "__main__":
+    unittest.main()
