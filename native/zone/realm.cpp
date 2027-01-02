@@ -543,11 +543,12 @@ bool Realm::depart(const std::string& key, Passage& out, std::string& error) {
     for (auto row = remains_.begin(); row != remains_.end();) {
         auto& shares = row->second.shares;
         const auto share = shares.find(key);
-        if (share != shares.end()) {
+        const bool mine = share != shares.end();
+        if (mine) {
             if (!deliver(it->second, share->second, "wild", error)) return false;
             shares.erase(share);
         }
-        row = share != shares.end() && shares.empty() ? remains_.erase(row) : std::next(row);
+        row = mine && shares.empty() ? remains_.erase(row) : std::next(row);
     }
     for (auto& beast : beasts_) beast.second.helpers.erase(key);
     Passage going;

@@ -742,6 +742,7 @@ static void aims(const Library& lib) {
         h.clear = [&wall](const Spot&, const Spot&) { return !wall; };
         Scene s(lib, "bow", 5, h);
         auto shoot = [&](double x, double z) {
+            s.t.turn();
             tame(s.t, s.foe, x);
             s.t.realm.steer(s.foe, {x, 0, z}, -1, 0, 0, 0);
             s.ready().acting = false;
