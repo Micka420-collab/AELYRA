@@ -4,6 +4,7 @@
     python -m tools.night.lab --zones          # zone par zone
     python -m tools.night.lab --skill 0.5      # des débutants
     python -m tools.night.lab --elder 1.8:1.15 # une bête de la meute porte en plus cette vie et cette puissance
+    python -m tools.night.lab --coups          # le plus gros coup possible dans chaque zone, calculé et non joué
 
 Ce sont des programmes qui jouent, pas des personnes : ces taux comparent des réglages entre eux, ils ne promettent rien.
 """
@@ -34,9 +35,14 @@ def night():
 
 
 @lru_cache
+def zones():
+    return {z["id"]: z for z in json.loads((ROOT / "design/data/zones.json").read_text("utf-8"))["records"]}
+
+
+@lru_cache
 def grounds():
     """Trois niveaux par zone qui a une meute : près de l'entrée, au milieu, au fond."""
-    rows = {z["id"]: z for z in json.loads((ROOT / "design/data/zones.json").read_text("utf-8"))["records"]}
+    rows = zones()
     out = {}
     for name, z in night().zones.items():
         if z["pack"]:
@@ -55,6 +61,21 @@ def beast(creature, level, moons, elder=(1, 1)):
     stats = dict(ref().creature(creature, level=level, hp_mult=v["hp"] * elder[0], power_mult=v["power"] * elder[1]))
     stats["abilities"] = {k: {**a, "cooldown_s": a["cooldown_s"] * v["pause"]} for k, a in stats["abilities"].items()}
     return stats
+
+
+def heaviest(zone, moons):
+    """Le pire coup d'une bête de cette zone contre quelqu'un debout, du niveau du lieu : sa part d'une vie entière, puis d'où il vient.
+
+    C'est le calcul du moteur au tirage le plus haut, à chaque niveau de la zone et pour chaque classe. Aucune partie n'est jouée."""
+    worst = (0.0,)
+    for level in range(zones()[zone]["min_level"], zones()[zone]["max_level"] + 1):
+        people = [(cls, make(ref(), cls, level, gear(level))) for cls in CLASSES]
+        for creature in sorted(set(night().zones[zone]["pack"])):
+            stats = beast(creature, level, moons)
+            for name, ability in stats["abilities"].items():
+                blow = stats["power"] * ability["power_pct"] / 100 * (1 + ref().combat["variance"])
+                worst = max([worst, *((blow * 100 / (100 + who["armor"]) / who["hp"], level, creature, name, cls) for cls, who in people)])
+    return worst
 
 
 def fight(classes, level, skill, pack, moons, seed, elder=None, human=1.0):
@@ -115,7 +136,14 @@ def main():
     p.add_argument("--skill", type=float, default=.75, help="adresse, de 0 à 1")
     p.add_argument("--elder", help="vie:puissance en plus pour la première bête de la meute")
     p.add_argument("--zones", action="store_true")
+    p.add_argument("--coups", action="store_true")
     a = p.parse_args()
+    if a.coups:
+        for moons in range(1, MOST + 1):
+            for zone in (z for z in grounds() if moons <= night().zones[z].get("most", MOST)):
+                share, level, creature, ability, cls = heaviest(zone, moons)
+                print(f"{moons} lune(s), {zone} : {100 * share:.0f} % d'une vie, {ability} ({creature}, niveau {level}) sur {cls}")
+        return
     rows = measure(a.runs, a.skill, tuple(map(float, a.elder.split(":"))) if a.elder else None)
     print(f"adresse {a.skill:.2f}, {a.runs} parties par zone et par case" + (f", une bête {a.elder} dans la meute" if a.elder else ""))
     for zone in ("*", *(grounds() if a.zones else ())):

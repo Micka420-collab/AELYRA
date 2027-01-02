@@ -437,6 +437,26 @@ void gait(const Library& lib) {
     for (Id b : four) check(raw(led, b).wx == 0 && raw(led, b).wy == 0, "arrivée à sa place, elle s'arrête");
 }
 
+// Un chemin à flanc de pente : la bête qui rentre retrouve sa place sur le vrai sol, ni enterrée ni en l'air.
+void slope(const Library& lib) {
+    chapter = "pente";
+    const auto hill = [](const Spot& p) { return 20 + .4 * p.x - .3 * p.y; };
+    Host host = puppets();
+    host.ground = [&](const Spot& p) { return Spot{p.x, p.y, hill(p)}; };
+    Vigil t(lib, when(lib, kWild, 1, 21) + 20, host);
+    t.turn();
+    t.follow(3);
+    for (Id b : beasts(t)) same(t.realm.body(b)->at.z, hill(t.realm.body(b)->at), 1e-6, "elle sort sur le sol");
+    const Id lost = t.first();
+    RealmProbe::send_home(t.realm, lost);
+    const Spot home = t.realm.beast(lost)->home;
+    same(home.z, hill(home), 1e-6, "elle rentre vers une place posée sur le sol");
+    t.realm.steer(lost, {home.x + .5, home.y, hill(home)}, 1, 0, 0, 0);
+    t.follow(.1);
+    check(t.realm.beast(lost)->life == Life::Up && t.count("home") == 1, "elle est rentrée");
+    same(t.realm.body(lost)->at.z, hill(t.realm.body(lost)->at), 1e-6, "elle a les pieds sur le sol");
+}
+
 // Un tour complet d'un petit chemin à angles droits : chaque bête prend le virage à sa place dans la file, aucune ne le coupe.
 void bends(const Library& lib) {
     chapter = "virages";
@@ -784,9 +804,9 @@ int main(int argc, char** argv) {
     Library lib;
     std::string error;
     if (argc != 2 || !lib.load(read_tables(argv[1]), error)) { std::printf("données refusées : %s\n", error.c_str()); return 2; }
-    for (auto run : {hours, safe, strength, nose, spared, summoned, turning, steady, sizes, twice, walk, gait, bends, seen, shy, call, pause, fallen, dawn, loot, slumber, untouched, refusals}) run(lib);
+    for (auto run : {hours, safe, strength, nose, spared, summoned, turning, steady, sizes, twice, walk, gait, slope, bends, seen, shy, call, pause, fallen, dawn, loot, slumber, untouched, refusals}) run(lib);
     for (int level : {1, 3}) whole_night(lib, level);
     if (failures) { std::printf("%d echec(s)\n", failures); return 1; }
-    std::printf("OK nuit : heures, zones sûres, force, flair, renforts, taille, deux nuits, marche, regard, virages, vue de loin, apparition, appel, attente, vaincues, aube, butin, sommeil, refus, nuit entière\n");
+    std::printf("OK nuit : heures, zones sûres, force, flair, renforts, taille, deux nuits, marche, regard, pente, virages, vue de loin, apparition, appel, attente, vaincues, aube, butin, sommeil, refus, nuit entière\n");
     return 0;
 }

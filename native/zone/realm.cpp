@@ -702,6 +702,11 @@ bool Realm::spawn(size_t at, Den& den) {
 // Trop loin de son camp, une créature quitte le combat et rentre. Sans ce retrait elle resterait une cible offerte.
 void Realm::go_home(Beast& beast, Body& b) {
     if (beast.life != Life::Up) return;
+    // Sa place dans la file a la hauteur du chemin ; à côté, en pente, le sol est plus haut ou plus bas.
+    if (host_.ground && beast.camp >= 0 && lairs_[size_t(beast.camp)].camp.prowls()) {
+        const Spot found = host_.ground(beast.home);
+        if (sane(found)) beast.home = found;
+    }
     dismiss(b.uid);
     fight_.withdraw(b.uid);
     retire(b.uid);
