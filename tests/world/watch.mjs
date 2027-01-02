@@ -1,6 +1,6 @@
 // Essais des calculs de la nuit dans l'aperçu. Lancés par tests/world/test_night.py, ou seuls : node tests/world/watch.mjs
 import { readFileSync } from "node:fs";
-import { DAY, HOUR, MOON, eyesOf, lookout, nightOf, pass, sight, stamp, tonight, walking } from "../../native/world/preview/watch.js";
+import { DAY, HOUR, MOON, eyesOf, lookout, nightOf, pass, pursue, sight, stamp, territory, tonight, walking } from "../../native/world/preview/watch.js";
 
 const law = JSON.parse(readFileSync(new URL("../../design/data/night.json", import.meta.url), "utf8"));
 let seen = 0, bad = 0;
@@ -36,6 +36,17 @@ for (const hour of [20.5, 21, 22.9, 23, 23.7, 0.5, 2.99, 3, 4.5, 5, 12]) {
 for (const l of law.levels) for (const [aggro_m, leash_m] of [[8, 30], [15, 35], [26, 30], [40, 30]]) {
   const s = sight({ aggro_m, leash_m }, l.senses, law.pack.leash_keep_m);
   check(s >= aggro_m && (s <= leash_m - law.pack.leash_keep_m || s === aggro_m), `flair ${aggro_m} m, laisse ${leash_m} m`);
+}
+
+// Une meute n'a qu'un territoire : ses bêtes y chassent et y renoncent toutes à la fois.
+{
+  const keep = law.pack.leash_keep_m, wait = law.pack.call_s, reach = territory([{ leash_m: 30 }, { leash_m: 35 }, { leash_m: 30 }], keep), posts = [[0, 0], [-2.4, 1.9], [-7.6, 0]];
+  check(reach === 35 - keep, "la plus longue laisse vaut pour toutes");
+  const play = steps => { let lost = 0, out = null; for (const [x, seconds] of steps) for (let t = 0; t < seconds - 1e-9; t += 0.05) { out = pursue(posts, x === null ? null : { x, z: 0 }, reach, lost, 0.05, wait); lost = out.lost; } return out; };
+  for (const x of [0, reach, -7.6 - reach]) check(play([[x, 60]]).tied && !play([[x, 60]]).quit, `à ${x} m, elles ne lâchent pas`);
+  for (const x of [reach + 0.1, -7.7 - reach]) { check(!play([[x, wait - 0.1]]).quit, `à ${x} m, un pas dehors ne suffit pas`); check(play([[x, wait + 0.1]]).quit, `à ${x} m, elles renoncent`); }
+  check(!play([[60, wait - 0.1], [reach - 1, 0.05], [60, wait - 0.1]]).quit, "revenu à temps, tout recommence");
+  check(play([[null, 0.05]]).quit, "dans un abri, aussitôt");
 }
 
 // Les yeux : une paire, devant, même quand une lanterne luit d'un seul côté.

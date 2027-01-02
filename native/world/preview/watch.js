@@ -22,6 +22,14 @@ export function walking(ms, held, watches) {
 }
 // Jusqu'où une bête sent quelqu'un : la nuit élargit ses sens, jamais plus loin que sa laisse. Même règle que le serveur.
 export const sight = (beast, senses, keep) => Math.max(beast.aggro_m, Math.min(beast.aggro_m * senses, beast.leash_m - keep));
+// Jusqu'où une meute poursuit, compté depuis la plus proche de ses places : la plus longue laisse des siennes vaut pour toutes.
+export const territory = (bodies, keep) => Math.max(...bodies.map(b => b.leash_m)) - keep;
+// Ce qu'une meute décide d'un seul mouvement. `posts` : ses places, [x, y] ; `who` : la proie, ou null là où rien ne la poursuit ; `lost` :
+// depuis combien de secondes elle est hors du territoire. Toutes renoncent à la fois, après `patience` secondes ; dans un abri, aussitôt.
+export function pursue(posts, who, reach, lost, dt, patience) {
+  const tied = who !== null && posts.some(([x, y]) => Math.hypot(who.x - x, who.z - y) <= reach), since = tied ? 0 : lost + dt;
+  return { tied, lost: since, quit: who === null || since >= patience };
+}
 
 // Les yeux d'un mannequin : ses sommets qui luisent et qui ont un jumeau de l'autre côté de l'axe. Une lanterne ou une plume n'en a pas.
 // Rend l'avant, l'écart et la hauteur de l'œil gauche ; le droit est en face.

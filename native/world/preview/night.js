@@ -2,9 +2,9 @@
 // flairer le visiteur, s'appeler, l'entourer, puis renoncer. Elles ne frappent pas : le combat est l'affaire du serveur.
 import * as THREE from "three";
 import { shared } from "./look.js";
-import { DAY, HOUR, MOON, lookout, sight, stamp, tonight, walking } from "./watch.js";
+import { DAY, HOUR, MOON, lookout, pursue, sight, stamp, territory, tonight, walking } from "./watch.js";
 
-const TINT = MOON.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255));
+const REST = { tied: false, lost: 0, quit: false }, TINT = MOON.map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255));
 const FAR = 340, clamp = v => Math.min(1, Math.max(0, v)), ease = v => { const t = clamp(v); return t * t * (3 - 2 * t); };
 
 // Toutes les lueurs d'un coup : un point par œil, dessiné devant la bête, et qui ne descend jamais sous trois pixels.
@@ -47,7 +47,8 @@ export class Night {
     this.link = link; this.law = law; this.life = life; this.refuge = refuge; this.zones = world.zones; this.eyes = new Eyes(scene);
     this.index = new Map(world.zones.map((z, i) => [z.id, i]));
     const kinds = new Map(world.species.map((s, i) => [s.id, i])), body = new Map(bodies.map(b => [b.id, b])), row = new Map(law.zones.map(z => [z.zone_id, z.pack]));
-    this.packs = world.night.packs.map((p, i) => ({ ...p, i, z: this.index.get(p.zone), kinds: row.get(p.zone).map(id => kinds.get(id)), bodies: row.get(p.zone).map(id => body.get(id)), beasts: [], bearing: 0 }));
+    this.packs = world.night.packs.map((p, i) => ({ ...p, i, z: this.index.get(p.zone), kinds: row.get(p.zone).map(id => kinds.get(id)), bodies: row.get(p.zone).map(id => body.get(id)), beasts: [], bearing: 0, lost: 0 }));
+    for (const p of this.packs) p.land = territory(p.bodies, law.pack.leash_keep_m);
     this.watch = -1; this.moons = new Int8Array(world.zones.length); this.moods = new Int8Array(world.zones.length).fill(-1); this.held = 0; this.due = 0; this.ms = -1; this.hunters = 0; this.cried = null; this.eye = new THREE.Vector3();
   }
   moonsOf(zone) { return this.moons[this.index.get(zone)] || 0; }
@@ -92,9 +93,12 @@ export class Night {
       const lead = p.beasts.find(Boolean); if (!lead) continue;
       const awake = Math.hypot(lead.sx - who.x, lead.sy - who.z) < Math.max(reach, FAR) + 60, chase = p.beasts.filter(b => b?.hunt); this.hunters += chase.length;
       if (chase.length) p.bearing += dt * 0.16;
+      const place = b => { const age = Math.max(0, (this.ms - b.at) / 1000) * law.pace_mps; return [b.sx + b.dx * age, b.sy + b.dy * age]; };
+      const { tied, lost, quit } = chase.length ? pursue(p.beasts.filter(Boolean).map(place), prey ? who : null, p.land, p.lost, dt, law.call_s) : REST;
+      p.lost = lost;
       for (const b of p.beasts) {
         if (!b) continue;
-        const s = this.life.species[b.s], age = Math.max(0, (this.ms - b.at) / 1000) * law.pace_mps, px = b.sx + b.dx * age, py = b.sy + b.dy * age;
+        const s = this.life.species[b.s], [px, py] = place(b);
         // Loin des yeux : rien à jouer, elle est à sa place.
         if (!awake) { Object.assign(b, { x: px, y: py, yaw: Math.atan2(b.dy, b.dx), hunt: false, back: false, call: 0, up: true, rise: 1 }); if (!b.out) p.beasts[b.den] = undefined; continue; }
         // Aucune ne sort de terre près de quelqu'un.
@@ -102,9 +106,9 @@ export class Night {
         const leaving = (!b.out && !b.hunt) || b.sink;
         b.rise = leaving ? b.rise - dt / 2.4 : Math.min(1, b.rise + dt / 1.7);
         if (b.rise <= 0 && leaving) { if (b.out) Object.assign(b, { up: false, sink: false, back: false, rise: 0 }); else p.beasts[b.den] = undefined; continue; }
-        const near = Math.hypot(who.x - b.x, who.z - b.y), tied = Math.hypot(who.x - px, who.z - py) <= b.body.leash_m;
-        if (b.hunt && !(prey && tied)) Object.assign(b, { hunt: false, back: true, slow: 0 });
-        else if (b.call > 0 && !b.hunt) { b.call -= dt; if (b.call <= 0 && prey && tied) b.hunt = true; }
+        const near = Math.hypot(who.x - b.x, who.z - b.y);
+        if (b.hunt && quit) Object.assign(b, { hunt: false, back: true, slow: 0 });
+        else if (b.call > 0 && !b.hunt) { b.call -= dt; if (b.call <= 0 && tied) b.hunt = true; }
         else if (!b.hunt && !b.back && b.out && b.rise >= 1 && prey && near < b.scent) this.cry(p, b, who);
         b.flare = Math.max(0, b.flare - dt * 0.8);
         if (b.hunt) this.stalk(p, b, s, chase, who, dt);
