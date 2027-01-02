@@ -42,7 +42,7 @@ class DungeonTest(Rare):
     def setUp(self):
         super().setUp()
         self.level = 14
-        self.x.sheet = lambda who: make(REF, "axe", self.level, "legendary")
+        self.x.sheet = lambda who: make(REF, "axe", self.level, "legendary", "axe_husk_rift")      # à ce niveau, chacun a ses points posés
         for who in (A, B, C):
             self.g.truces.enter(who, "silent_city")
 
