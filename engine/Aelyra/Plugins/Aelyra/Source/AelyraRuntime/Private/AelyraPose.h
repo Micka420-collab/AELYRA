@@ -83,5 +83,6 @@ private:
 	const UWorld* World = nullptr;
 	FCollisionQueryParams Query;
 	FVector Was = FVector::ZeroVector;
+	TWeakObjectPtr<const AActor> Foe;  // celui que visait le dernier geste
 	bool bOn = false, bTwist = true, bInside = false;
 };

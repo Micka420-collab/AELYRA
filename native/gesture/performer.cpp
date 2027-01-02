@@ -135,6 +135,24 @@ void wring(const Build& build, const Bulk& body, const Shaft& held, Placed& p, i
     if (std::fabs(turn[1].at) > 1e-4) p.turn[end] = around(unit(p.at[end] - p.at[low], line), -turn[1].at) * p.turn[end];
 }
 
+// Un bras dont le poignet est poussé, le coude où il était.
+void bring(const Placed& old, Joint end, const Vec& goal, const Quat& turn, const body::Settings& s, Placed& p) {
+    const Joint top = Joint(end - 2), mid = Joint(end - 1);
+    const body::Leg pose{old.at[top] * 100, old.at[mid] * 100, old.at[end] * 100};
+    const body::Reach r = reach(pose, goal * 100, pole(pose, Vec{0, 0, -1}), s);
+    p.at[mid] = r.knee * .01;
+    p.at[end] = r.ankle * .01;
+    p.turn[top] = r.thigh * old.turn[top];
+    p.turn[mid] = r.calf * old.turn[mid];
+    p.turn[end] = turn * old.turn[end];
+}
+
+// De 0 à 1 : l'autre main tient-elle le manche ?
+double hold(const Placed& p, Joint other, double scale) {
+    const Vec apart = p.at[other] - p.grip;
+    return 1 - ramp(.12 * scale, .2 * scale, length(apart - p.blade * dot(apart, p.blade)));
+}
+
 // Le geste posé sur un graphe d'animation : `up` pour le dos, la tête et les bras, `low` pour le bassin et les jambes.
 Placed layer(const Build& build, const Placed& under, const Placed& over, const Arm& arm, double up, double low) {
     Placed p = under;
@@ -349,6 +367,7 @@ const Show& Performer::step(const Book& book, const Build& build, const Scene& s
     show_.hips = hips;
     show_.backward = swing.backward;
     const bool strikes = act_ == Act::Cast || act_ == Act::Guard || act_ == Act::Parry;
+    shelter(build, s, look, first, p);
     lie(s, look, build.scale, strikes || ready > 0, first, p);
     if (first) aim_ = {strikes ? 1. : ready, 0};
     else aim_.step(whole ? 0 : strikes ? 1 : ready, .06, dt);
@@ -358,6 +377,8 @@ const Show& Performer::step(const Book& book, const Build& build, const Scene& s
     show_.fist[arm.left] = weapon.empty() ? loose : 1;
     show_.fist[!arm.left] = loose;
     show_.edge = player_.edge(p);
+    face(build, s, whole, first, p);
+    brace(build, s, look, arm, first, p, show_.edge);
     if (act_ == Act::Dead) own *= 1 - ramp(.5, .7, show_.time);  // étendu, un coude n'a plus la place de tourner
     const Shaft carried = shaft(p, show_.edge, arm);
     const Bulk trunk = bulk(build, p, arm);
@@ -370,6 +391,187 @@ const Show& Performer::step(const Book& book, const Build& build, const Scene& s
     return show_;
 }
 
+// La tête suit une cible : on voit qui va frapper qui avant que le coup parte. Le cou en prend sa part. Passé l'épaule elle renonce, et ne
+// reprend qu'une fois la cible revenue un peu plus devant, pour ne pas battre d'un côté à l'autre.
+void Performer::face(const Build& build, const Scene& s, bool whole, bool first, Placed& p) {
+    constexpr double kSide = 75 * kRad, kUpDown = 32 * kRad, kLose = 116 * kRad, kFind = 100 * kRad, kShare = .4, kNear = .3;
+    const Quat chest = p.turn[Spine3], own = -chest * p.turn[Head];
+    const Vec ahead = own * Vec{1, 0, 0};
+    const double side = std::atan2(ahead.y, ahead.x), high = std::asin(clamp(ahead.z, -1, 1));
+    double goal[2] = {0, 0};
+    const Vec to = -chest * (-around(kUp, s.yaw) * ((s.focus - s.at) * .01) - p.at[Head]);
+    const double far = std::hypot(to.x, to.y), turn = std::atan2(to.y, to.x);
+    minds_ = s.minding && !whole && act_ != Act::Stun && body::sane(s.focus) && far > kNear && std::fabs(turn) < (minds_ ? kLose : kFind);
+    if (minds_) {
+        goal[0] = clamp(turn, -kSide, kSide) - side;
+        goal[1] = clamp(std::atan2(to.z, far), -kUpDown, kUpDown) - high;
+    }
+    for (int i = 0; i < 2; ++i) if (first) glance_[i] = {goal[i], 0}; else glance_[i].step(goal[i], s.fighting ? .07 : .14, clamp(s.dt, 0, .1));
+    if (std::fabs(glance_[0].at) + std::fabs(glance_[1].at) < 1e-4) return;
+    // Un buste qui fouette pendant un coup ne dévisse pas la nuque : elle ne va jamais plus loin que sa limite, ou que le geste lui-même.
+    const double most = std::max(kSide, std::fabs(side)), yaw = clamp(side + glance_[0].at, -most, most) - side;
+    const auto turned_by = [&](const Quat& joint, double k) {
+        return chest * around(kUp, side + yaw * k) * around({0, 1, 0}, -glance_[1].at * k) * around(kUp, -side) * (-chest * joint);
+    };
+    p.turn[Neck] = turned_by(p.turn[Neck], kShare);
+    p.turn[Head] = turned_by(p.turn[Head], 1);
+    p.at[Head] = p.at[Neck] + p.turn[Neck] * (build.at[Head] - build.at[Neck]);
+}
+
+// La capsule reste droite quand le corps se penche : un buste ou une tête qui entrerait dans le mur recule, les pieds où ils étaient.
+void Performer::shelter(const Build& build, const Scene& s, const Look& look, bool first, Placed& p) {
+    constexpr double kMost = .32, kBody = .34;
+    const bool on = s.walls && look && !s.lunging && act_ != Act::Dead && act_ != Act::Rise && act_ != Act::Dodge && act_ != Act::Thrown;
+    Vec goal;
+    if (on) for (Joint j : {Spine3, Head}) {
+        const Vec at = p.at[j] + goal, out = unit(flat(at), Vec{1, 0, 0});
+        const double wide = (j == Head ? .13 : .15) * build.scale, far = length(flat(at)) + wide;
+        if (far < kBody * build.scale) continue;
+        const Quat facing = around(kUp, s.yaw);
+        const body::Ground g = look({s.at + facing * (Vec{0, 0, at.z} * 100), s.at + facing * ((Vec{0, 0, at.z} + out * far) * 100)});
+        if (!g.hit || !body::sane(g.point) || !body::sane(g.normal)) continue;
+        const Vec face = flat(-facing * g.normal);
+        if (length(face) < .7) continue;
+        const double deep = wide - dot(at - -facing * ((g.point - s.at) * .01), unit(face, out));
+        if (deep > 0) goal = body::limit(goal + unit(face, out) * deep, kMost);
+    }
+    if (first) back_ = {goal, {}}; else back_.step(goal, dot(goal, goal) > dot(back_.at, back_.at) ? .015 : .08, clamp(s.dt, 0, .1));
+    if (length(back_.at) < 1e-5) return;
+    const Vec feet[2] = {p.at[FootJR], p.at[FootJL]}, toes[2] = {p.at[BallR], p.at[BallL]};
+    for (Vec& v : p.at) v += back_.at;
+    p.grip += back_.at;
+    const Placed old = p;
+    for (int i = 0; i < 2; ++i) {
+        bring(old, i ? FootJL : FootJR, feet[i], {}, s_, p);
+        p.at[i ? BallL : BallR] = toes[i] + p.at[i ? FootJL : FootJR] - feet[i];
+    }
+}
+
+// Ni les mains ni l'arme n'entrent dans un mur, un pilier ou un plafond. Une main recule devant lui ; l'arme se couche le long de sa
+// face, et y glisse si elle frappait. Droit devant, elle passe par le haut au lieu de sauter d'un côté à l'autre. Le sol et ce qui ne
+// monte pas plus haut que le genou sont l'affaire de `clear`, qui lève l'arme au-dessus.
+void Performer::brace(const Build& build, const Scene& s, const Look& look, const Arm& arm, bool first, Placed& p, Vec& edge) {
+    constexpr double kSkin = .03, kPull = .35, kBody = .34, kSill = .5, kBelly = .27;
+    const double dt = clamp(s.dt, 0, .1);
+    const bool on = s.walls && look && act_ != Act::Dead && act_ != Act::Rise, armed = !weapon_.empty() && arm.tip.z > 0;
+    const Joint hand = arm.left ? HandL : HandR, other = arm.left ? HandR : HandL;
+    const Quat facing = around(kUp, s.yaw);
+    show_.rub = {};
+    if (first) scrape_ = -1;
+    struct Face { Vec at, out; bool met = false; };
+    const auto face = [&](const Vec& from, const Vec& to) {
+        Face f;
+        // La capsule tient déjà les murs à distance : ce qui reste au-dessus d'elle n'a rien à chercher.
+        if (!on || (std::hypot(to.x, to.y) < kBody * build.scale && to.z < 1.9 * build.scale)) return f;
+        const body::Ground g = look({s.at + facing * (from * 100), s.at + facing * (to * 100)});
+        if (!g.hit || !body::sane(g.point) || !body::sane(g.normal)) return f;
+        f.at = -facing * ((g.point - s.at) * .01);
+        f.out = -facing * unit(g.normal, kUp);
+        f.met = f.out.z < .5 && dot(f.out, to - from) < 0;
+        if (f.met && f.at.z < 1.5) {            // un mur, une caisse ou un escalier ? Plus haut, le mur continue, la caisse s'arrête, l'escalier recule.
+            const Vec eye{0, 0, f.at.z + .35}, way = unit(flat(f.at), -f.out), here = flat(f.at) + eye;
+            const body::Ground up = look({s.at + facing * (eye * 100), s.at + facing * ((here + way * 1.2) * 100)});
+            const bool hit = up.hit && body::sane(up.point), same = hit && dot(-facing * ((up.point - s.at) * .01) - here, way) < .25;
+            f.met = same || (!hit && f.at.z > kSill);
+        }
+        return f;
+    };
+
+    Vec push[2];
+    for (Joint end : {HandR, HandL}) {
+        // Depuis l'axe du corps, que la capsule garde toujours hors des murs : une épaule penchée en avant peut déjà y être.
+        const Vec top{0, 0, p.at[end - 2].z}, wrist = p.at[end], fingers = wrist + unit(wrist - p.at[end - 1], kUp) * (.09 * build.scale);
+        const Face f = face(top, fingers + unit(fingers - top, kUp) * kSkin);
+        if (f.met) push[end == HandL] = body::limit(f.out * std::max(0., kSkin - std::min(dot(fingers - f.at, f.out), dot(wrist - f.at, f.out))), .5);
+    }
+    const double holds = armed ? hold(p, other, build.scale) : 0;
+    Vec& mine = push[arm.left];
+    if (const Vec& also = push[!arm.left]; holds > 0 && length(also) > length(mine)) mine = mine * (1 - holds) + also * holds;
+
+    Quat turn;
+    Face touched, scraped;
+    if (armed && on) {
+        const Shaft all = shaft(p, edge, arm);
+        Vec ends[2], tips[2][4];                // de part et d'autre de la main : le bout le plus loin, et tout ce qui dépasse
+        double wide[2]{};
+        int many[2]{};
+        for (int i = 0; i < all.count; ++i) for (const Vec& v : all.end[i]) {
+            const Vec r = v - p.at[hand];
+            const int back = dot(r, p.blade) < 0;
+            if (many[back] < 4) tips[back][many[back]++] = r;
+            if (dot(r, r) > dot(ends[back], ends[back])) ends[back] = r;
+        }
+        for (int i = 0; i < 2; ++i) for (int j = 0; j < many[i]; ++j) wide[i] = std::max(wide[i], length(cross(tips[i][j], unit(ends[i], kUp))));
+        for (int i = 0; i < 6; ++i) {           // trois fois chaque bout : dans un angle ou un couloir, quitter un mur mène à l'autre
+            if (i >= 2 && i % 2 == 0 && !touched.met) break;
+            if (i % 2 == 0) touched.met = false;
+            const Vec& end = ends[i % 2];
+            const double far = length(end);
+            if (far < .15) continue;
+            const Vec held = p.at[hand] + mine, aim = turn * end * (1 / far);
+            const Face f = face(held, held + aim * (far + kSkin + wide[i % 2]));
+            if (!f.met) continue;
+            Vec low = aim * far;                // le fer d'une hache touche avant le bout de son manche
+            for (int j = 0; j < many[i % 2]; ++j) if (const Vec r = turn * tips[i % 2][j]; dot(r, f.out) < dot(low, f.out)) low = r;
+            const double reach = length(low);
+            const Vec way = low * (1 / reach);
+            const double square = clamp(-dot(way, f.out), 0, 1), room = dot(held - f.at, f.out) - kSkin, deep = reach * square - room;
+            if (deep <= 0) continue;
+            // De face, la main recule d'abord : une pointe qui bute ne se plie pas.
+            double pull = std::min(deep, kPull) * square * square;
+            if (held.z < 1.75 * build.scale) {  // sans rentrer les bras dans le ventre
+                const Vec h = flat(held), away = unit(flat(f.out), kUp);
+                const double ahead = -dot(h, away), beside = length(h + away * ahead), belly = kBelly * build.scale;
+                if (ahead > 0 && beside < belly) pull = std::min(pull, std::max(0., ahead - std::sqrt(belly * belly - beside * beside)));
+            }
+            mine += f.out * pull;
+            const double sine = clamp((room + pull) / reach, -.2, 1);
+            const Vec high = unit(kUp - f.out * f.out.z, Vec{1, 0, 0});
+            Vec along = unit(way + f.out * square + high * (.6 * ramp(.5, 1, square) * ramp(0, .25, deep)), high);
+            // Le mur dans le dos, la lame ne passe pas par le corps : elle se dresse, ou pend, du côté de la main.
+            const Vec side = unit(cross(kUp, f.out), Vec{1, 0, 0});
+            const double run = dot(along, side), off = dot(held, side);
+            double turned = 0;
+            if (run * off < 0) {
+                const double gap = -dot(held, f.out) - pull + sine * std::min(reach, std::abs(off / run));
+                turned = (1 - ramp(.18, .32, gap / build.scale)) * ramp(0, .08, std::abs(off));
+                along = unit(along - side * (run * 1.2 * turned) + high * ((along.z < -.2 ? -1 : 1) * std::abs(run) * turned), high);
+            }
+            // Plus longue que la main n'est haute, la lame traîne le long du mur au lieu de s'enfoncer dans le sol.
+            if (const double most = clamp((held.z - bed(held) - .04) / reach, 0, 1); s.grounded && along.z < -most)
+                along = side * (std::sqrt(1 - most * most) * ((turned > .5 || run * off >= 0 ? off : run) < 0 ? -1 : 1)) - kUp * most;
+            turn = body::between(way, along * std::sqrt(1 - sine * sine) - f.out * sine, high) * turn;
+            touched = scraped = f;
+        }
+    }
+    const double quick = act_ == Act::Cast || act_ == Act::Parry ? .006 : .015;
+    // Vite quand il faut, sans hâte pour revenir : une arme ne tremble pas contre un mur inégal.
+    const auto ease = [&](body::Spring& at, const Vec& goal) { if (first) at = {goal, {}}; else at.step(goal, dot(goal, goal) > dot(at.at, at.at) ? quick : .06, dt); return at.at; };
+    const double by = 2 * std::atan2(length({turn.x, turn.y, turn.z}), turn.w);
+    const Vec lean = ease(lean_, unit({turn.x, turn.y, turn.z}, kUp) * by);
+    for (int i = 0; i < 2; ++i) push[i] = ease(press_[i], push[i]);
+    if (length(lean) < 1e-4 && length(push[0]) < 1e-5 && length(push[1]) < 1e-5) { scrape_ = -1; return; }
+    const Placed old = p;
+    const Quat q = around(unit(lean, kUp), length(lean));
+    bring(old, hand, old.at[hand] + mine, q, s_, p);
+    bring(old, other, (old.at[other] + push[!arm.left]) * (1 - holds) + (p.at[hand] + q * (old.at[other] - old.at[hand])) * holds, blend({}, q, holds), s_, p);
+    p.grip = p.at[hand] + q * (old.grip - old.at[hand]);
+    p.blade = q * old.blade;
+    edge = q * edge;
+    // Le bout qui racle, et sa vitesse le long du mur : deux images de suite, le même bout.
+    if (!scraped.met) { scrape_ = -1; return; }
+    const Shaft all = shaft(p, edge, arm);
+    double least = .06;
+    int which = -1;
+    for (int i = 0; i < all.count; ++i) for (int j = 0; j < 2; ++j) if (const double d = dot(all.end[i][j] - scraped.at, scraped.out); d < least) { least = d; which = i * 2 + j; }
+    if (which >= 0) {
+        const Vec at = all.end[which / 2][which % 2] - scraped.out * least, where = s.at * .01 + facing * at;
+        show_.rub = {true, at, scraped.out, which == scrape_ && dt > 1e-6 ? std::min(length(where - scraped_), 60 * dt) / dt : 0};
+        scraped_ = where;
+    }
+    scrape_ = which;
+}
+
 // Ni les bras ni l'arme ne traversent celui qui les porte. Un poignet trop près du corps s'en écarte, douze centimètres au plus ; puis
 // la main tourne de ce qu'il faut à l'arme, quinze degrés au plus, et l'autre main suit le manche.
 void Performer::clear(const Build& build, const Scene& s, const Look& look, const Arm& arm, Placed& p, Vec& edge) {
@@ -379,17 +581,6 @@ void Performer::clear(const Build& build, const Scene& s, const Look& look, cons
     const Placed old = p;
     const Vec sharp = edge;
     const Bulk body = bulk(build, p, arm);
-    // Un bras dont le poignet est poussé, le coude où il était.
-    const auto reached = [&](Joint end, const Vec& goal, const Quat& turn) {
-        const Joint top = Joint(end - 2), mid = Joint(end - 1);
-        const body::Leg pose{old.at[top] * 100, old.at[mid] * 100, old.at[end] * 100};
-        const body::Reach r = reach(pose, goal * 100, pole(pose, Vec{0, 0, -1}), s_);
-        p.at[mid] = r.knee * .01;
-        p.at[end] = r.ankle * .01;
-        p.turn[top] = r.thigh * old.turn[top];
-        p.turn[mid] = r.calf * old.turn[mid];
-        p.turn[end] = turn * old.turn[end];
-    };
     Vec away[2];
     for (Joint end : {HandR, HandL}) {
         const Vec elbow = old.at[end - 1], wrist = old.at[end], fingers = unit(wrist - elbow, kUp) * (.06 * build.scale);
@@ -413,8 +604,7 @@ void Performer::clear(const Build& build, const Scene& s, const Look& look, cons
 
     const bool armed = !weapon_.empty() && arm.tip.z > 0;
     // L'autre main tient-elle le manche ? Elle reste dessus, et ce qui la repousse repousse aussi l'arme.
-    const Vec apart = old.at[other] - old.grip;
-    const double off = length(apart - old.blade * dot(apart, old.blade)), holds = armed ? 1 - ramp(.12 * build.scale, .2 * build.scale, off) : 0;
+    const double holds = armed ? hold(old, other, build.scale) : 0;
     Vec& carried = away[arm.left];
     carried = body::limit(carried + away[!arm.left] * holds, kAway);
     const auto bend = [&](const Vec& by) {
@@ -508,7 +698,7 @@ void Performer::clear(const Build& build, const Scene& s, const Look& look, cons
         double turn, lift;
         buried = dig(turn, lift);
     }
-    const double turn_most = kTurn + clamp(buried / .9, 0, 1) * 90 * kRad;
+    const double turn_most = kTurn + clamp(buried / .9, 0, 1) * 90 * kRad + std::min(length(lean_.at), 60 * kRad);
     const double lift_most = kAway + clamp(buried, 0, .25);
     const auto unearth = [&](double spare) {
         double turn, lift;
@@ -549,9 +739,9 @@ void Performer::clear(const Build& build, const Scene& s, const Look& look, cons
     const auto elbows = [&] { if (s.grounded) for (Joint end : {HandR, HandL}) free_joint(p, end - 2, [&](const Vec& v) { return bed(v); }, .045 * build.scale, bend_[end == HandL ? 3 : 2], dt); };
     if (still && length(away[0]) < 1e-6 && length(away[1]) < 1e-6) { p = old; edge = sharp; return elbows(); }
     const Quat q = bend(still ? Vec{} : by);
-    reached(hand, wrist, q);
+    bring(old, hand, wrist, q, s_, p);
     const Vec alone = old.at[other] + away[!arm.left], along = wrist + q * (old.at[other] - old.at[hand]);
-    reached(other, above(alone * (1 - holds) + along * holds), blend({}, q, holds));
+    bring(old, other, above(alone * (1 - holds) + along * holds), blend({}, q, holds), s_, p);
     elbows();
     // Le poignet n'a pas pu aller tout à fait là où on l'envoyait : l'arme reste dans la main.
     p.grip += p.at[hand] - wrist;

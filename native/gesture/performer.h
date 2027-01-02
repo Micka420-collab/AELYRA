@@ -22,8 +22,11 @@ struct Scene {
     double yaw = 0;                             // regard du corps
     bool grounded = true, lunging = false;      // `lunging` : esquive, charge, bond, recul
     bool feet = true;                           // faux de loin : les pieds ne cherchent plus le sol
+    bool walls = true;                          // faux de loin : ni les mains ni l'arme ne cherchent les murs
     bool alive = true, fighting = false, stunned = false, thrown = false, guarding = false;
     const std::string* weapon = nullptr;        // « epee », « arc » ; nul à mains nues
+    bool minding = false;                       // quelqu'un retient son attention : la tête le suit, dans ce que permet une nuque
+    Vec focus;                                  // le visage ou le cœur de ce quelqu'un
 
     // La technique en cours. `serial` change à chaque geste ; un geste deviné puis confirmé garde le même.
     unsigned serial = 0;
@@ -36,6 +39,9 @@ struct Scene {
 
 using Look = std::function<body::Ground(const body::Ray&)>;  // lance un rayon, dans le même repère
 
+// L'arme glisse sur un mur, un pilier ou un plafond : de quoi jeter des étincelles et racler. Mètres, repère du corps.
+struct Rub { bool on = false; Vec at, out; double speed = 0; };     // où, face touchée, vitesse de l'arme le long d'elle en m/s
+
 struct Show {
     Placed body;                                // mètres, repère du corps ; marches avalées comprises
     Vec edge{1, 0, 0};                          // tranchant
@@ -46,6 +52,7 @@ struct Show {
     bool backward = false;                      // marche à reculons
     bool down[2] = {true, true};                // ce pied porte
     double fist[2] = {0, 0};                    // doigts refermés, de 0 à 1 : main droite, main gauche
+    Rub rub;
 };
 
 class Performer {
@@ -63,6 +70,9 @@ private:
     void start(Act act, const Gesture* gesture, double fade);
     void lie(const Scene& s, const Look& look, double scale, bool ready, bool first, Placed& p);
     void stand(const Build& build, const Scene& s, const Look& look, double yaw, const Arm& arm, Placed& p);
+    void face(const Build& build, const Scene& s, bool whole, bool first, Placed& p);
+    void shelter(const Build& build, const Scene& s, const Look& look, bool first, Placed& p);
+    void brace(const Build& build, const Scene& s, const Look& look, const Arm& arm, bool first, Placed& p, Vec& edge);
     void clear(const Build& build, const Scene& s, const Look& look, const Arm& arm, Placed& p, Vec& edge);
     double bed(const Vec& v) const { return raise_.at + rise_.at * v.x + bank_.at * v.y; }  // hauteur du sol sous ce point, mètres
 
@@ -88,6 +98,11 @@ private:
     body::Spring1 bend_[4], under_[2];             // genoux et coudes tournés hors du sol ; sol sous le bout de l'arme le plus bas
     body::Spring1 wring_[2][2];                 // coude, puis main libre, tournés pour qu'un avant-bras ne se torde pas ; droite, gauche
     body::Spring aside_, shift_, away_[2];             // ce dont la main tourne, et les poignets s'écartent, pour que rien ne traverse le corps
+    body::Spring lean_, press_[2], back_;       // ce dont l'arme tourne, dont les mains et le buste reculent, devant un mur
+    body::Spring1 glance_[2];                   // lacet et tangage que la tête ajoute à sa pose pour suivre quelqu'un
+    bool minds_ = false;                        // il est devant, ou assez de côté pour ne pas lâcher des yeux
+    int scrape_ = -1;                           // bout de l'arme qui touche un mur, et où il était dans le monde, en mètres
+    Vec scraped_;
     Vec low_;                                   // bas du corps visible à l'image d'avant
 };
 

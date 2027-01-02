@@ -43,6 +43,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aelyra") FName Weapon;                   // « epee », « hache »… ; vide, celle de sa classe
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Aelyra") FName WeaponBone = TEXT("ik_hand_gun");  // porte l'arme : Z vers la pointe, X vers le tranchant
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aelyra", meta = (Units = "cm")) float FeetRange = 3500;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aelyra") bool bWalls = true;             // ni les mains ni l'arme n'entrent dans les murs
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aelyra", meta = (Units = "cm")) float WallRange = 2000;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aelyra") bool bGaze = true;              // la tête suit la cible
+	// Qui regarder : une scène, un dialogue. Vide, son propre joueur regarde ce qu'il désigne, et les autres celui que visait leur dernier geste.
+	UPROPERTY(BlueprintReadWrite, Transient, Category = "Aelyra") TWeakObjectPtr<AActor> Attention;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Aelyra", meta = (Units = "s")) float ImpactStop = .05f;  // arrêt du geste sur ce qu'il touche
 
 	// Le corps vient de recevoir un coup, dans ce sens, d'une force de 0 à 1. `bHeavy` : il en perd son geste.
