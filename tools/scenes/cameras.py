@@ -82,7 +82,7 @@ class Cadreur:
         sc, p = self.sc, plan or self.plan(t)
         quand = p.get("pose", (p["de"] + p["a"]) / 2)
         m, axes = self.ancre(p["repere"], quand)
-        q = lire(p["camera"], t, p.get("arret_net"))
+        q = lire(p.get("camera_" + sc.suivi, p["camera"]), t, p.get("arret_net"))      # un plan sur « guide » peut avoir son cadre pour chacun des trois
         if p.get("tour"):
             ang, dist, haut, devant, droite, h, champ = q
             av, dr = np.array([-1., 0, 0]), np.array([0, -1., 0])       # le héros regarde l'ouest

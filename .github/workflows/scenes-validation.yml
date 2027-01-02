@@ -30,6 +30,8 @@ jobs:
           AELYRA_SCENES_MEMOIRE: '1'
       - name: L'arrivée à Oréa tient les règles de son histoire, et personne n'y traverse personne
         run: python -m unittest tests.scenes.test_arrivee
+      - name: Les mains tiennent ce qu'elles tiennent, et chaque lanterne claque à sa place
+        run: python -m unittest tests.scenes.test_prises
       - name: Sur le vrai quai, rien ne passe à travers rien
         run: python -m unittest tests.scenes.test_lieu
       - name: Oréa suit son pas, ouvre l'œil, et l'eau tombe de sa carapace

@@ -517,8 +517,19 @@ def decoule(fiche, images, libres, places, ips=30):
     return dict(accroche=acc.astype(np.float32), lanterne=lan.astype(np.float32), ouverte=ouverte.astype(np.float32), cargues=boucles, colonnes=np.array(colonnes), ecoute=trainer(fiche, toile[:, -1, -1], ips))
 
 
+def instants(fiche, z):
+    """L'instant et la place où chaque lanterne finit de s'ouvrir à demi, dans le repère de la scène : de quoi faire sonner son papier."""
+    o, seuil = z["ouverte"], .5 * (PLATE + 1)
+    return sorted([round(i / int(z["ips"]), 2), *(round(float(v), 1) for v in (x, -y, h - fiche["sol"]))] for n, i in enumerate((o > seuil).argmax(0).tolist()) if o[i, n] > seuil for x, y, h in [z["accroche"][i, n]])
+
+
 if __name__ == "__main__":
     fiche = json.loads(Path(sys.argv[1]).read_text("utf-8"))
+    if sys.argv[3:4] == ["--instants"]:                             # voile.py fiche.json voile.npz --instants lanternes.json : pour les sons
+        l = ",\n  ".join(json.dumps(q) for q in instants(fiche, np.load(sys.argv[2])))
+        sens = "Chaque lanterne de la voile : l'instant où elle s'ouvre, puis sa place, en mètres depuis l'origine du quai (est, sud, haut depuis les planches). Calculé par tools/scenes/voile.py, à refaire si la voile change."
+        Path(sys.argv[4]).write_text(f'{{\n "schema_version": 1,\n "scene": {json.dumps(fiche["id"])},\n "sens": {json.dumps(sens, ensure_ascii=False)},\n "ouvertures": [\n  {l}\n ]\n}}\n', "utf-8")
+        sys.exit()
     if sys.argv[3:4] == ["--suite"]:                                # voile.py fiche.json voile.npz --suite : garde la toile, refait le reste
         z = dict(np.load(sys.argv[2]))
         z.update(decoule(fiche, z["toile"], np.unpackbits(z["libre"])[:z["toile"][..., 0].size].reshape(z["toile"].shape[:3]).astype(bool), z["places"], int(z["ips"])))

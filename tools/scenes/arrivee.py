@@ -290,7 +290,7 @@ def tireur(sc, t, g, voie, s, rang, cote, oreen=True, taille=1., libre=None, dou
     sc.trebuche(p, t, g, .8, mains=False)
     sc.pieds(p, .05, (.20 if cote < 0 else -.20), 12)
     for c, nom in ((1, "d"), (-1, "g")):
-        base = .40 if c == mene else .10
+        base = (.36 if doux_ else .40) if c == mene else .10
         q = prise(co, s + base * taille + decal[c], c, r, 0., HAUT * .075 * leve[c] + r @ np.array([0, c * .03, 0]) * leve[c])
         if mou > 0:                  # la corde molle reste dans les mains, et c'est elle qui suit
             q = fondre(q, {**q, "p": p["ici"] + r @ np.array([.31 if c == mene else .15, -cote * .17, .90 + .05 * (c == mene)]) * taille}, mou)
@@ -425,7 +425,7 @@ def musicien(sc, t, g, lieu, cap, quoi):
         objets["luth"] = ("monde", "luth", np.column_stack([np.stack([manche, np.cross(r @ np.array([1., 0, 0]), manche) * -1, r @ np.array([1., 0, 0])], 1), corps_]))
     else:                              # grosse caisse, tambour sur cadre
         gros = quoi == "caisse"
-        o = u + r @ (np.array([.36, 0, .98]) if gros else np.array([.30, -.20, 1.12]))
+        o = u + r @ (np.array([.36, 0, .98]) if gros else np.array([.26, -.16, 1.15]))
         if gros:                       # à 80, la mailloche est en l'air, et elle y reste
             recul = 1 - m.frappe("caisse", t, .22, .34) if joue else 1 - .55 * rampe(t, 92, 96)
         else:
@@ -541,7 +541,9 @@ def ecuelline(sc, t, g, lieu, cap):
     p["main_d"] = "poing"
     p["g"] = {"p": pot + r @ np.array([-.30, -.24, .03]), "doigts": r @ np.array([.7, .5, -.2]), "paume": r @ np.array([.3, .2, -1]), "coude": r @ np.array([-.4, -1, -.3])}
     p["main_g"] = "anse"
-    p["buste"] = p["buste"] + np.array([0, 13, 0])
+    gauche = sert * (n % 2)              # un bol sur deux se tend à sa gauche : elle tourne les épaules, et la louche suit
+    p["buste"] = p["buste"] + np.array([-34 * gauche, 13 + 5 * gauche, 0])
+    p["bassin"] = p["bassin"] + np.array([.02, -.05, 0]) * gauche
     ax = unit(main - cuil)
     sc.voir(p, t, [(-9, pot), (9, sc.voile(14)), (18, pot), (28, sc.voile(30)), (36, pot), (59.5, pot), (61.3, bol + HAUT * .5), (63, pot), (70, sc.voile(60)), (75, pot)])
     x = np.cross(ax, [0, 1., 0])
@@ -638,6 +640,38 @@ def lampyrelle(sc, t, g, lieu, cap):
 
 
 # ---- les trois guides
+AIGUILLE = (104.7, 106.5)       # elle tourne déjà quand l'image arrive, et montre le large quand il le dit
+
+
+def boussole(p, t, f, taille, objets, k=0., cote=-1):
+    """La boussole d'Arpemonde, pendue à son cou par un lacet qui ne s'allonge pas ; k : il l'a prise dans sa main et la regarde. Rend ses axes et son centre."""
+    (a, R), (b, _) = foule.epaule(p, 1, taille), foule.epaule(p, -1, taille)
+    cou = (a + b) / 2 + R @ np.array([.045, 0, .030])
+    r = rz(p["cap"])
+    pend = unit(R @ np.array([.30, 0, -.95]))
+    tenue = unit(p["ici"] + r @ np.array([.31, -.06 * cote, 1.17]) * [1, 1, taille] - cou)
+    d = unit(pend + (tenue - pend) * k)
+    anneau = cou + d * .39                                   # le lacet reste tendu, pendu comme tenu
+    z = unit(R[:, 0] + HAUT * .12 + (unit(HAUT - r[:, 0] * .42) - R[:, 0] - HAUT * .12) * k)
+    y = -d
+    y = unit(y - z * (y @ z))
+    B = np.stack([np.cross(y, z), y, z], 1)
+    c = anneau - B @ np.array([0, .047, .002])
+    # l'aiguille tremble à chaque pas du Titan ; après lui, plus rien ne la tient
+    t0, t1 = AIGUILLE
+    az = 180 + 9 * math.exp(-(t % pas.PERIODE) / .9) * math.sin(t * 15) * (t < f) - 450 * rampe(t, t0, t1)
+    if t > t1:
+        az += 16 * math.exp(-(t - t1) * 1.5) * math.sin((t - t1) * 6.4)
+    v = np.array([math.cos(math.radians(az)), math.sin(math.radians(az)), 0])
+    x = y + (v - y) * min(k * 1.6, 1)
+    x = unit(x - z * (x @ z))
+    l = R[:, 1] - d * (R[:, 1] @ d)
+    objets["boussole"] = ("monde", "boussole", np.column_stack([B, c]))
+    objets["aiguille"] = ("monde", "aiguille", np.column_stack([np.stack([x, np.cross(z, x), z], 1), c]))
+    objets["cordon"] = ("monde", "cordon", np.column_stack([np.stack([unit(l), np.cross(-d, unit(l)), -d], 1), anneau]))
+    return np.column_stack([B, c])
+
+
 def guide(sc, t, g, voie, s, cote, taille):
     suivi = voie == sc.suivi
     p, objets = tireur(sc, t, g, voie, s, 0, cote, True, taille, doux_=voie == "kwang")
@@ -648,26 +682,29 @@ def guide(sc, t, g, voie, s, cote, taille):
     if suivi and t < 7.6:              # sa main par-dessus les deux autres : attends
         k = rampe(t, -2, -1.2) * (1 - rampe(t, 6.2, 7.4))
         c, nom = (-cote, "g" if cote > 0 else "d")
-        q = co.a_(1.855)
+        q = co.a_(1.845)
         p["buste"] = p["buste"] + np.array([0, 7 * k, 0])
-        p[nom] = fondre(p[nom], {"p": q + HAUT * .052, "doigts": unit(co.a * .9 - HAUT * .15 + co.cote * -cote * .3), "paume": -HAUT, "coude": r @ np.array([-.4, c * .8, -.2])}, k)
-        p["main_" + nom] = ("corde", "paume", k)
+        au_heros = co.cote * -cote         # la main passe par-dessus : paume sur les phalanges du héros, doigts qui redescendent de son côté
+        p[nom] = fondre(p[nom], {"p": q + HAUT * .050 + au_heros * .006, "doigts": unit(au_heros * .80 + co.a * .52 - HAUT * .30), "paume": unit(-HAUT + au_heros * -.22), "coude": r @ np.array([-.4, c * .8, -.2])}, k)
+        p["main_" + nom] = ("corde", "couvre", k)
     if voie == "yin" and t < 31:       # un doigt levé, les yeux fermés : il écoute le vent
         k = max(cloche(t, d, d + .6, d + 5.5, d + 6.4) for d in (1., 9.5, 17.5, 24.5))
-        nom, c = ("d", 1) if cote < 0 else ("g", -1)
-        p[nom] = fondre(p[nom], {"p": u + r @ np.array([.30, c * .26, 1.62]), "doigts": r @ np.array([.05, c * .05, 1]), "paume": r @ np.array([1, 0, 0]), "coude": r @ np.array([.1, c * .6, -1])}, k)
+        nom, c = ("d", 1) if (cote < 0) != (suivi and t < 8) else ("g", -1)      # au début, sa main droite est sur celle du héros
+        p[nom] = fondre(p[nom], {"p": u + r @ np.array([.30, c * (.13 if suivi and t < 8 else .26), 1.62]), "doigts": r @ np.array([.05, c * .05, 1]), "paume": r @ np.array([1, 0, 0]), "coude": r @ np.array([.1, c * .6, -1])}, k)
         p["main_" + nom] = ("corde", "pointe", k)
         p["yeux"] = k
         p["tete"] = np.array([0, -8 * k, 5 * k])
     if t <= f:
+        if voie == "voyageur":
+            boussole(p, t, f, taille, objets)
         return p, objets
     sc.parle(p, t, {"kwang": "l06", "yin": "l07", "voyageur": "l08"}[voie])
     if voie == "kwang":                # il s'agenouille, la main à plat sur les planches : il écoute dessous
         k = rampe(t, f + 2.6, f + 5.0)
         if k > 0:
-            p["bassin"] = p["bassin"] * (1 - k) + np.array([-.04, 0, -.54 * taille]) * k
+            p["bassin"] = p["bassin"] * (1 - k) + np.array([-.02, .01, -.54 * taille]) * k
             p["tour"] = p["tour"] + np.array([0, 9 * k, 0])
-            p["buste"] = p["buste"] * (1 - k) + np.array([0, 32, 0]) * k
+            p["buste"] = p["buste"] * (1 - k) + np.array([-16, 47, 15]) * k
             av = p["pied_g"]["p"] * 1.
             ar = p["pied_d"]["p"] * 1.
             d = r[:, 0]
@@ -675,22 +712,23 @@ def guide(sc, t, g, voie, s, cote, taille):
             p["pied_g"] = {"p": av + (m + d * .30 + r[:, 1] * -.15 - av) * k * [1, 1, 1] + HAUT * .05 * math.sin(math.pi * k), "cap": p["cap"] - 6}
             p["pied_d"] = {"p": ar + (m - d * .40 + r[:, 1] * .13 - ar) * k, "cap": p["cap"] + 4, "talon": 62 * k}
             kk = rampe(t, f + 3.8, f + 5.6)
-            sol = m * [1, 1, 0] + d * .40 + r[:, 1] * .22
+            sol = m * [1, 1, 0] + d * .42 + r[:, 1] * .19
             p["d"] = fondre(p["d"], {"p": sol + HAUT * (.022 + .35 * (1 - kk)), "doigts": d + r[:, 1] * .15, "paume": -HAUT, "coude": r[:, 1] - d * .3 + HAUT * .1}, k)
             p["main_d"] = ("corde", "plate", k)
-            p["g"] = fondre(p["g"], {"p": m + d * .27 + r[:, 1] * -.13 + HAUT * .53 * taille, "doigts": d + HAUT * -.35, "paume": -HAUT - d * .2, "coude": r @ np.array([-.2, -1, 0])}, k)
+            p["g"] = fondre(p["g"], {"p": m + d * .25 + r[:, 1] * -.13 + HAUT * .595 * taille, "doigts": d + HAUT * -.22, "paume": -HAUT - d * .2, "coude": r @ np.array([-.2, -1, 0])}, k)
             p["main_g"] = ("corde", "paume", k)
             sc.voir(p, t, [(f + .15, co.a_(s + 2)), (f + 2.4, m + d * .6), (f + 9, sol + d * .1), (f + 25.2, sol + d * .2), (f + 27.4, m + d * 4 + HAUT * 1.2), (f + 30.4, sol)])
     elif voie == "yin":                # ses rubans ne montrent plus rien
         k = rampe(t, f + 3, f + 4.6)
         p["g" if cote > 0 else "d"] = fondre(p["g" if cote > 0 else "d"], {"p": u + r @ np.array([.34, -.12 * cote, 1.22]), "doigts": r @ np.array([.5, 0, .8]), "paume": r @ np.array([-.8, 0, .4]), "coude": r @ np.array([-.3, -cote, -.6])}, k)
-        sc.voir(p, t, [(f + .15, co.a_(s + 2)), (f + 2.6, u + r @ np.array([.34, -.12 * cote, 1.2])), (f + 26, u + r @ np.array([2, 0, 1.6])), (f + 29, u + r @ np.array([.34, -.12 * cote, 1.2]))])
+        sc.voir(p, t, [(f + .15, co.a_(s + 2)), (f + 2.6, u + r @ np.array([.34, -.12 * cote, 1.2])), (f + 25.7, u + r @ np.array([2, 0, 1.6])), (f + 27.8, u + r @ np.array([1.1, .1, 0])), (f + 29.1, u + r @ np.array([2.4, .5, 1.6]))])
     else:                              # la boussole fait un tour complet, puis montre le large
         k = rampe(t, f + 3, f + 4.6)
         nom = "g" if cote > 0 else "d"
-        p[nom] = fondre(p[nom], {"p": u + r @ np.array([.30, -.06 * cote, 1.16]), "doigts": r @ np.array([.8, 0, .2]), "paume": HAUT - r[:, 0] * .2, "coude": r @ np.array([-.3, -cote, -.6])}, k)
-        p["main_" + nom] = ("corde", "paume", k)
-        sc.voir(p, t, [(f + .15, co.a_(s + 2)), (f + 2.8, u + r @ np.array([.30, -.06 * cote, 1.2])), (f + 28.4, np.array([-140, 60., 0])), (f + 31, u + r @ np.array([.30, -.06 * cote, 1.2]))])
+        sc.voir(p, t, [(f + .15, co.a_(s + 2)), (f + 2.8, u + r @ np.array([.30, -.06 * cote, 1.2])), (f + 26.9, np.array([-140, 60., 0])), (f + 29.9, u + r @ np.array([.30, -.06 * cote, 1.2]))])
+        M = boussole(p, t, f, taille, objets, k, cote)
+        p[nom] = fondre(p[nom], {"p": M[:, 3] - M[:, 2] * .023 - r @ np.array([.031, -.006 * cote, 0]), "doigts": r @ np.array([.72, .30 * cote, .12]), "paume": M[:, 2], "coude": r @ np.array([-.3, -cote, -.6])}, k)
+        p["main_" + nom] = ("corde", "coupe", k)
     return p, objets
 
 
@@ -858,13 +896,13 @@ def vadrille(sc, t, g, s, cote):
         sc.voir(p, t, [(0, sc.voile(33)), (36, p["ici"] + r @ np.array([3, 1, 1.4])), (41, sc.voile(41))])
         return p, {"papier": ("g", "papier")}
     # à la rambarde : donne la graine, prend la manche, grimpe, se penche au-dessus de l'eau
-    bar = place + np.array([-.06, .92, .46])
+    bar = place + np.array([.05, .87, .525])             # le pied sur la lisse du bas, le genou contre celle du haut
     sol = place + np.array([-.62, .40, 0])
-    k1, k2 = rampe(t, 53.0, 53.8), rampe(t, 53.4, 54.4)
-    monte = np.array([rampe(t, 53.5, 55.1)] * 2 + [rampe(t, 53.3, 54.7)])          # le bassin passe d'abord au-dessus de la lisse, ensuite par-dessus
+    k1, k2 = rampe(t, 53.0, 53.8), rampe(t, 53.2, 54.3)
+    monte = np.array([rampe(t, 53.0, 54.0), rampe(t, 53.9, 55.2), rampe(t, 53.1, 54.4)])      # d'abord hors du poteau, puis plus haut que la lisse, ensuite seulement par-dessus
     penche = rampe(t, 54.8, 56.0) * (1 + .10 * math.sin(t * 2.3) * math.sin(t * .9))
     cap = suite(t, [(45.2, 20.), (46.5, 15.), (53.2, 15.), (54.8, 92.)]).item()
-    p = sc.vie(t, g, sol + (bar + np.array([0, -.03, 0]) - sol) * monte, cap, False)
+    p = sc.vie(t, g, sol + (bar + np.array([0, -.235, 0]) - sol) * monte, cap, False)
     p["_sol"] = p["ici"].copy()
     r = rz(cap)
     for nom, c, k, d in (("pied_d", 1, k2, -.16), ("pied_g", -1, k1, .16)):
@@ -879,7 +917,7 @@ def vadrille(sc, t, g, s, cote):
     paume_h = h + rh @ np.array([.40, -.15, 1.03])
     # la main droite : apporte la lanterne-graine, referme les doigts du héros, puis prend la manche
     donne = {"p": paume_h + np.array([-.10, .02, .075]), "doigts": np.array([.95, -.1, -.15]), "paume": np.array([0, .1, -1.]), "coude": r @ np.array([-.4, .8, -.5])}
-    poche = {"p": p["ici"] + r @ np.array([.16, .22, .98]), "doigts": r @ np.array([.4, -.2, -.8]), "paume": r @ np.array([-.3, -1, 0]), "coude": r @ np.array([-.6, .6, -.6])}
+    poche = {"p": p["ici"] + r @ np.array([.26, .10, 1.00]), "doigts": r @ np.array([.4, -.2, -.8]), "paume": r @ np.array([-.3, -1, 0]), "coude": r @ np.array([-.6, .6, -.6])}
     manche = {"p": h + rh @ np.array([.14, -.52, 1.44]) + np.array([0, 0, .035]), "doigts": np.array([-.25, -.85, -.35]), "paume": np.array([0, .1, -1.]), "coude": np.array([.3, .2, 1.])}
     q = fondre(poche, donne, rampe(t, 48.2, 49.5))
     q = fondre(q, manche, rampe(t, 51.9, 52.8))
@@ -919,7 +957,7 @@ def distribution(sc):
         role(noms[voie], noms[voie], guide, next(graine), voie, 1.28 if suivi else 1.45, -1, tailles[voie])
         if suivi:
             role("héros", "héros", heros, next(graine), 1.5, 1)
-            role("Vadrille", "Vadrille", vadrille, next(graine), 2.45, -1)
+            role("Vadrille", "Vadrille", vadrille, next(graine), 2.10, -1)
         for k, s in enumerate((4.2, 5.05, 5.9, 6.75) if suivi else (3.05, 3.9, 4.75, 5.6)):
             nom = "Fournaubin" if voie == "kwang" and k == 1 else f"équipier {voie} {k + 1}"
             role(nom, "Fournaubin" if nom == "Fournaubin" else f"foule {(k * 3 + len(voie)) % 12}", fournaubin if nom == "Fournaubin" else tireur, next(graine), voie, s, k + 1, 1 if k % 2 == 0 else -1)

@@ -71,8 +71,12 @@
     {"piste": "vaisselle", "son": "interface/des", "rythme": [0.10, 72.10, 8.0], "niveau": -43, "vitesse": 0.8, "grave": 2600, "garde": 0.3, "tombe": 0.3, "lieu": "marmite"},
     {"piste": "vaisselle", "son": "interface/bois_pose", "rythme": [56.05, 78.05, 2.0], "nombre": 6, "dans": 0.3, "loi": "debut", "niveau": -38, "pente": -8, "vitesse": [1.5, 2.0], "grave": 4000, "aigu": 240, "garde": 0.05, "tombe": 0.06, "lieu": "comptoir", "autour": 3},
 
+    {"piste": "lanternes", "son": "interface/papier", "source": ["arrivee_lanternes.json", "ouvertures"], "niveau": -32, "jeu": 6, "flou": 0.16, "vitesse": [1.25, 2.1], "garde": 0.34, "tombe": 0.22, "aigu": 260, "voit": "chaque lanterne quitte le paquet et s'ouvre en accordéon : trois cents claquements de papier, chacun à sa place et à son instant"},
     {"piste": "lanternes", "son": "port/S_Astra_Lanterne", "rythme": [0.35, 72.35, 8.0], "nombre": 7, "dans": 3.0, "loi": "debut", "niveau": -38, "pente": -6, "vitesse": [0.72, 1.0], "grave": 5200, "lieu": "musiciens", "autour": 9, "voit": "le pas balance les lanternes"},
     {"piste": "lanternes", "son": "port/S_Astra_Lanterne", "quand": [80.4], "nombre": 15, "dans": 5.6, "loi": "debut", "niveau": -32, "pente": -14, "vitesse": [0.66, 0.95], "grave": 5000, "lieu": "musiciens", "autour": 9, "voit": "elles se balancent de moins en moins"},
+
+    {"piste": "eau", "son": "scenes/cascade_loin", "prise": 2, "rythme": [0.4, 72.4, 8.0], "niveau": -33, "vitesse": [0.9, 1.08], "debut": 3, "monte": 0.7, "garde": 3.4, "tombe": 2.6, "grave": 3400, "lieu": "joint", "voit": "à chaque pas, l'eau amassée entre les écailles tombe sous les planches"},
+    {"piste": "eau", "son": "port/S_Astra_Goutte", "quand": [80.9, 81.5, 82.4, 83.6, 85.3], "niveau": -34, "vitesse": [0.8, 1.0], "lieu": "joint", "voit": "ce qui restait d'eau s'égoutte, de plus en plus rare"},
 
     {"piste": "amarre", "son": "port/S_Astra_Amarre", "rythme": [1.1, 41.1, 8.0], "niveau": -33, "lieu": "lisse"},
     {"piste": "amarre", "son": "port/S_Astra_Amarre", "quand": [49.0, 57.0, 64.15, 73.0], "niveau": -31, "lieu": "lisse"},

@@ -164,11 +164,11 @@ class Large:
         self.regard, self.rayon = g / np.linalg.norm(g), float(np.median(r[k]))
         # l'eau s'échappe du bout des mèches les plus longues
         q = d["MousseMenton"]
-        bout = np.flatnonzero(q["masques"][:, 2] > .97)
+        bout = np.flatnonzero(q["masques"][:, 2] > .75 * q["masques"][:, 2].max())
         bout = bout[np.argsort(-q["masques"][bout, 3])]
         self.brins = []
         for i in bout:
-            if all(np.linalg.norm(q["v"][i] - b) > 9 for b in self.brins) and q["v"][i, 2] - self.mer > 20:
+            if len(self.brins) < 11 and all(np.linalg.norm(q["v"][i] - b) > 9 for b in self.brins) and q["v"][i, 2] - self.mer > 20:
                 self.brins.append(q["v"][i])
         return d
 

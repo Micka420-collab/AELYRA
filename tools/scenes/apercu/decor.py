@@ -261,6 +261,72 @@ def papier_gras():
     return coller(feuille, sucre(p.reshape(-1, 3)[i], n.reshape(-1, 3)[i], g), beignet_mordu((-.024, -.014, -.015), _rot(14, 8) @ np.array([[.34, .94, 0], [-.94, .34, 0], [0, 0, 1]]), graine=1, mordu=True), beignet_mordu((.027, .015, -.008), _rot(-24, 20), graine=2))
 
 
+def boussole():
+    """La boussole d'Arpemonde : un boîtier de laiton usé aux bords, un cadran d'émail, et sept traits de fusain, ceux qu'il a corrigés
+    lui-même. La vitre est tombée depuis longtemps. Origine : le centre du boîtier ; z sort du cadran, y va vers l'anneau du cordon."""
+    g = np.random.default_rng(407)
+    laiton = np.array([.50, .33, .135])
+    corps = tourne([(0, -.0062), (.0255, -.0062), (.0296, -.0042), (.0316, -.0010), (.0320, .0016), (.0320, .0062), (.0312, .0078), (.0300, .0084), (.0288, .0080), (.0282, .0066), (.0278, .0037), (0, .0034)], laiton, METAL, 64)
+    v = corps["v"]
+    a, ra = np.arctan2(v[:, 1], v[:, 0]), np.hypot(v[:, 0], v[:, 1])
+    use = np.clip((v[:, 2] - .0064) / .0018, 0, 1) * (.75 + .25 * np.sin(a * 2 + 1))                # la lèvre, polie par le pouce
+    creux = np.exp(-((ra - .0279) / .0010) ** 2) * (v[:, 2] < .0070)                                  # le fond de la gorge, que rien ne nettoie
+    corps["c"] = (laiton * (1 - .34 * (.5 + .5 * np.sin(a * 5 + v[:, 2] * 900)))[:, None] * (1 - .62 * creux[:, None]) + np.array([.22, .17, .09]) * use[:, None]).astype(np.float32)
+    f = [corps]
+    for k in range(84):                                      # le moletage : quatre-vingt-quatre crans, trois sont écrasés
+        w = k / 84 * 2 * np.pi
+        if k not in (17, 18, 61):
+            f.append(placer(boite((.0322, 0, .0030), (.0011, .00105, .0050), laiton * .72, METAL), cap=math.degrees(w)))
+    cadran = tourne([(.0277, .0043), (0, .0043)], (.60, .545, .43), FAIENCE, 40)
+    cadran["n"][:] = (0, 0, 1)
+    f.append(cadran)
+
+    def trait(w, r0, r1, l, c):
+        u, q = np.array([math.cos(w), math.sin(w), 0]), np.array([-math.sin(w), math.cos(w), 0])
+        f.append(facette(u * r0 - q * l / 2 + [0, 0, .00452], u * (r1 - r0), q * l, c, TOILE, 1, (0, 0, 1), (0, 0, 0)))
+    for k in range(72):
+        trait(k / 72 * 2 * np.pi, .0266 - (.0046 if k % 9 == 0 else .0030 if k % 3 == 0 else .0017), .0266, .00042 if k % 3 == 0 else .00026, (.035, .028, .030))
+    for k in range(7):                                       # ses corrections : jamais tout à fait en face des traits gravés
+        w = (k + .5) / 7 * 2 * np.pi + g.normal(0, .07)
+        trait(w, .0125 + g.uniform(-.0012, .0012), .0192 + g.uniform(-.0015, .0015), .00062, (.055, .052, .055))
+    f.append(tourne([(.0030, .0044), (.0026, .0050), (.0009, .0056), (.0007, .0076), (0, .0078)], laiton * 1.15, METAL, 14))
+    w = np.linspace(0, 2 * np.pi, 21)
+    f += [tourne([(0, .0), (.0026, .0), (.0026, .0035), (.0016, .0045), (0, .0045)], laiton, METAL, 10)]
+    f[-1] = placer(f[-1], (0, .0316, .0020), R=np.array([[1., 0, 0], [0, 0, 1.], [0, -1., 0]]))
+    f.append(tube(np.stack([.0058 * np.cos(w), .0412 + .0058 * np.sin(w), np.full(21, .0020)], 1), .00095, laiton * .9, METAL, 7))
+    return coller(f)
+
+
+def aiguille():
+    """Une aiguille d'acier bleui d'un bout, de laiton de l'autre, avec son contrepoids. Origine : son pivot ; x vers ce qu'elle montre."""
+    f = []
+    for bout, c, l in ((.0236, (.020, .034, .085), .0021), (-.0192, (.56, .40, .19), .0017)):
+        for sg in (1, -1):
+            a, b, d = np.array([bout, 0, 0]), np.array([0, sg * l, 0]), np.array([0, 0, .00052])
+            o = [d, a + d * .3, b + d * .3]                  # deux pans : la lumière casse sur l'arête
+            n = np.cross(o[1] - o[0], o[2] - o[0])
+            n = n / np.linalg.norm(n) * np.sign(n[2])
+            f += [maille(o, np.tile(n, (3, 1)), c, METAL, [(0, 1, 2)] if np.sign(bout) * sg > 0 else [(0, 2, 1)]), maille([-d, a - d * .3, b - d * .3], np.tile(-n * [1, 1, 1], (3, 1)), c, METAL, [(0, 2, 1)] if np.sign(bout) * sg > 0 else [(0, 1, 2)])]
+    w = np.linspace(-2.2, 2.2, 13)
+    f.append(tube(np.stack([-.0140 - .0026 * np.cos(w) * -1, .0030 * np.sin(w), np.zeros(13)], 1), .00042, (.56, .40, .19), METAL, 5))
+    f.append(tourne([(.0017, -.0006), (.0017, .0008), (.0010, .0012), (0, .0013)], (.56, .40, .19), METAL, 12))
+    return placer(coller(f), (0, 0, .0080))
+
+
+CORDON = .39                                                 # du cou à l'anneau, en mètres
+
+
+def cordon():
+    """Le lacet de cuir de la boussole : deux brins qui partent de l'anneau, un nœud, puis chacun son côté du cou. Origine : l'anneau ; z vers le cou."""
+    u = np.linspace(0, 1, 15)
+    f = []
+    for sg in (-1, 1):
+        x = sg * (.0022 + .058 * np.clip((u - .16) / .84, 0, 1) ** 1.35)
+        f.append(tube(np.stack([x, .0012 * np.sin(u * 21 + sg) * (u < .9), u * CORDON], 1), .00135, (.070, .040, .022), CUIR, 6))
+    f.append(tourne([(0, -.0060), (.0030, -.0050), (.0041, -.0010), (.0034, .0026), (.0039, .0046), (.0022, .0066), (0, .0072)], (.062, .035, .020), CUIR, 9, (0, 0, .062)))
+    return coller(f)
+
+
 def _rot(a, b):
     """Incliné de a degrés autour de x, puis de b autour de y."""
     a, b = math.radians(a), math.radians(b)
@@ -289,6 +355,7 @@ def objets():
     pan = maille(p.reshape(-1, 3), n / np.linalg.norm(n, axis=1, keepdims=True), (.055, .075, .11), TOILE, np.concatenate([q[:, :3], q[:, [0, 2, 3]]]))
     d["manteau"] = coller(pan, placer(pan, (0, 0, -.035), ech=.97), [tourne([(0, 0), (.011, .002), (.009, .006), (0, .008)], OR, METAL, 8, (.03, -.12 + .07 * i, .075)) for i in range(3)])
     d["papier"] = papier_gras()
+    d["boussole"], d["aiguille"], d["cordon"] = boussole(), aiguille(), cordon()
     # instruments
     ame = lambda s, e, c: coller(*(maille(np.concatenate([np.column_stack([s, np.full(len(s), z)]), [[*s.mean(0), z]]]), np.tile([0, 0, sg], (len(s) + 1, 1)), c, BOIS, [(i, (i + 1) % len(s), len(s)) for i in range(len(s))]) for z, sg in ((e, 1), (-e, -1))), maille(np.concatenate([np.column_stack([s, np.full(len(s), z)]) for z in (e, -e)]), np.tile(np.column_stack([(s - s.mean(0)) / np.linalg.norm(s - s.mean(0), axis=1, keepdims=True), np.zeros(len(s))]), (2, 1)), c, BOIS, [q for i in range(len(s)) for q in ((i, (i + 1) % len(s), len(s) + i), ((i + 1) % len(s), len(s) + (i + 1) % len(s), len(s) + i))]))
     a = np.linspace(0, 2 * np.pi, 33)[:-1]

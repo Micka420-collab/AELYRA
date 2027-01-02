@@ -60,14 +60,13 @@ def habiller(v, n, os_, poids, M0, M1, s0, s1, v0, v1, nn):
 
 @nb.njit(parallel=True, **opt)
 def projeter(v0, v1, s, o, R, kx, W, H, gx, gy, P):
-    """Places à l'écran (x, y, 1/profondeur)."""
+    """Places à l'écran (x, y, 1/profondeur). Un sommet derrière l'œil garde sa place projetée, avec une profondeur négative : tramer() sait s'en servir."""
     for i in nb.prange(len(v0)):
         x, y, z = v0[i, 0] + (v1[i, 0] - v0[i, 0]) * s - o[0], v0[i, 1] + (v1[i, 1] - v0[i, 1]) * s - o[1], v0[i, 2] + (v1[i, 2] - v0[i, 2]) * s - o[2]
         a, b, c = R[0, 0] * x + R[0, 1] * y + R[0, 2] * z, R[1, 0] * x + R[1, 1] * y + R[1, 2] * z, R[2, 0] * x + R[2, 1] * y + R[2, 2] * z
-        if c < PRES:
-            P[i, 2] = -1
-        else:
-            P[i, 0], P[i, 1], P[i, 2] = W / 2 + kx * a / c + gx, H / 2 - kx * b / c + gy, 1 / c
+        if abs(c) < 1e-3:
+            c = -1e-3 if c < 0 else 1e-3
+        P[i, 0], P[i, 1], P[i, 2] = W / 2 + kx * a / c + gx, H / 2 - kx * b / c + gy, 1 / c
 
 
 @nb.njit(parallel=True, **opt)
@@ -82,13 +81,37 @@ def tramer(P, T, dos, W, H, IZ, TR, B, bandes):
         for t in range(len(T)):
             a, b, c = T[t, 0], T[t, 1], T[t, 2]
             za, zb, zc = P[a, 2], P[b, 2], P[c, 2]
-            if za <= 0 or zb <= 0 or zc <= 0:
+            if za <= 0 and zb <= 0 and zc <= 0:
                 continue
             y0, y1, y2 = P[a, 1], P[b, 1], P[c, 1]
+            x0, x1, x2 = P[a, 0], P[b, 0], P[c, 0]
+            if za <= 0 or zb <= 0 or zc <= 0:          # une planche qui passe sous l'œil : ses barycentres restent justes, mais son image n'a plus de bornes
+                if dos[t]:
+                    continue
+                ca, cb, cc = 1 / za, 1 / zb, 1 / zc
+                if (x0 * ca < 0 and x1 * cb < 0 and x2 * cc < 0) or ((x0 - W) * ca > 0 and (x1 - W) * cb > 0 and (x2 - W) * cc > 0) or \
+                   (y0 * ca < 0 and y1 * cb < 0 and y2 * cc < 0) or ((y0 - H) * ca > 0 and (y1 - H) * cb > 0 and (y2 - H) * cc > 0):
+                    continue
+                d = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0)
+                if d == 0:
+                    continue
+                d = 1 / d
+                for y in range(ya, yb):
+                    for x in range(W):
+                        px, py = x + .5, y + .5
+                        u = ((x1 - px) * (y2 - py) - (x2 - px) * (y1 - py)) * d
+                        v = ((x2 - px) * (y0 - py) - (x0 - px) * (y2 - py)) * d
+                        ga, gb, gc = u * za, v * zb, (1 - u - v) * zc
+                        z = ga + gb + gc
+                        if ga >= 0 and gb >= 0 and gc >= 0 and IZ[y, x] < z < 1 / PRES:
+                            IZ[y, x] = z
+                            TR[y, x] = t
+                            B[y, x, 0] = u
+                            B[y, x, 1] = v
+                continue
             m, M = min(y0, y1, y2), max(y0, y1, y2)
             if M < ya or m > yb:
                 continue
-            x0, x1, x2 = P[a, 0], P[b, 0], P[c, 0]
             n, N = min(x0, x1, x2), max(x0, x1, x2)
             if N < 0 or n > W:
                 continue
@@ -108,7 +131,7 @@ def tramer(P, T, dos, W, H, IZ, TR, B, bandes):
                 for x in range(j0, j1 + 1):
                     if u >= 0 and v >= 0 and u + v <= 1:
                         z = u * za + v * zb + (1 - u - v) * zc
-                        if z > IZ[y, x]:
+                        if IZ[y, x] < z < 1 / PRES:
                             IZ[y, x] = z
                             TR[y, x] = t
                             B[y, x, 0] = u

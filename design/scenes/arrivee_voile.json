@@ -30,7 +30,8 @@
     "cloche_refuge": [-136.0, 3.2, 80.736],
     "treuil": [-128.0, -13.5, 78.018],
     "faufiline": [-129.6, -15.9, 78.018],
-    "lampyrelle": [-157.6, -15.45, 78.018]
+    "lampyrelle": [-157.6, -15.45, 78.018],
+    "joint": [-152.3, -14.3, 74.2]
   },
   "voile": {
     "sens": "La toile attend roulée sous sa vergue, serrée par neuf cargues, à deux mètres des planches, au pied du grand mât ; sa moitié sud dépasse au-dessus de l'eau. La vergue monte, le paquet reste à hauteur d'homme et se vide. La gorge reste au sud des haubans tant que le bas de la toile est plus bas qu'eux.",
@@ -46,13 +47,13 @@
     "vadrille": {"hauteur": 0.46, "lettre": 1.7}
   },
   "cordes": [
-    {"voie": "kwang", "nom": "Toumandre", "tient": "la drisse de mât", "tire": [8, 16, 24], "dure": 5.0, "falot": [-0.55, 0.5, 25]},
+    {"voie": "kwang", "nom": "Toumandre", "tient": "la drisse de mât", "tire": [8, 16, 24], "dure": 5.0, "falot": [-2.02, 0.02, 25]},
     {"voie": "voyageur", "nom": "Arpemonde", "tient": "la drisse de pic", "tire": [8, 16, 24], "dure": 5.0, "falot": [-0.8, 0.85, 140]},
     {"voie": "yin", "nom": "Voltebrise", "tient": "l'écoute", "tire": [32], "dure": 1.4, "falot": [-0.85, 0.75, 80],
      "sens": "Tant que la toile n'est pas là-haut, l'écoute traîne sur les planches, contourne le bac à fleurs et passe par-dessus la rambarde. « couche » : par où ; « long » : ce qu'il y a de corde entre la poulie et la toile, jusqu'à « tendue » ; « mou » : ce qui en revient quand la marche cesse.",
      "couche": [[-144.5, -8.0], [-146.2, -10.2], [-146.7, -11.8], [-147.2, -14.2], [-150.5, -15.6], [-154.5, -16.2]], "long": [[0, 28.3], [24, 28.3], [31.6, 24.8]], "tendue": 33.2, "mou": 0.8}
   ],
-  "sens_falot": "Un falot par équipe, posé au bout de sa corde : [mètres vers l'est, mètres vers le nord, cap]. Il éclaire par le bas et de côté : à 105, la main posée sur les planches se détache du bois.",
+  "sens_falot": "Un falot par équipe, posé au sol : [mètres vers l'est, mètres vers le nord, cap], comptés depuis le bout de sa corde. Celui de Toumandre attend à cinquante centimètres de l'endroit où sa main se posera : à 105, elle se détache du bois.",
   "titan": {
     "sens": "Oréa vue au large. « pieces » : les maillages SM_Oree_Arrivee_* du fil des Titans et la matière que la scène leur donne, posés à l'origine du quai, sauf la paupière, dont le pivot est le centre de l'œil. Tout suit le pas d'un bloc autour de « pivot », au ras de l'eau, sauf « fixes », le bord de la carapace qui porte le quai. Elle est là du début à la fin : on la devine derrière la toile avant de la voir. « museau » : degrés au sud de l'ouest. « plonge » et « derive » en mètres, « tangue » en degrés. « reveil » : de quand à quand l'œil s'ouvre. « eau » : les joints du bord d'où l'eau tombe quand le pied se pose. « brins » : le bout des mèches qui s'égouttent.",
     "dossier": "/Game/Titans/Oree/Arrivee/",
@@ -61,7 +62,7 @@
     "museau": 56, "pivot": [-1320, 300, 71.2], "plonge": 9, "derive": 5.5, "tangue": 1.1,
     "paupiere": {"lieu": [-1422.899, 36.362, 293.99], "axe": [-0.73171, -0.68162, 0], "fermee": 38.1, "reveil": [41.0, 43.1]},
     "eau": [[-38.3, -35.7, 74.2], [-78.6, -31.7, 74.2], [-119.9, -27.6, 74.2], [-152.3, -14.3, 74.2], [-183.0, -31.1, 74.2], [-216.7, -33.1, 74.2], [-254.7, -23.4, 74.2], [-282.1, 4.6, 74.2], [-292.5, 36.7, 74.2], [-295.2, 73.6, 74.2], [-288.6, 119.0, 74.2]],
-    "brins": [[-1489.7, 299.4, 153.8], [-1476.7, 317.0, 191.0], [-1510.1, -27.9, 97.2], [-1543.7, 66.7, 103.5], [-1453.9, 33.3, 92.0], [-1517.0, 33.5, 105.3], [-1567.0, -16.3, 141.8], [-1435.3, 38.7, 98.6], [-1394.0, 55.9, 99.6], [-1537.6, -9.8, 130.4], [-1508.2, 227.2, 140.8]]
+    "brins": [[-1272.3, 120.6, 149.2], [-1573.3, -26.2, 114.4], [-1517.9, -60.6, 119.0], [-1400.8, 46.6, 93.6], [-1561.4, -14.9, 114.8], [-1447.1, 6.8, 107.3], [-1535.6, 28.8, 108.9], [-1523.4, 39.2, 96.2], [-1546.5, -63.7, 156.9]]
   },
   "cacher": {
     "sens": "Ce que le niveau porte déjà et que la scène remplace : ces acteurs, désignés par le début de leur nom, s'effacent pendant qu'elle joue, puis reviennent.",
@@ -133,8 +134,10 @@
      "camera": [[72, 18, 2.6, 1.46, 0, -0.3, 1.26, 40], [75.5, 88, 1.75, 1.52, 0, 0, 1.48, 36], [78.4, 146, 2.0, 1.66, 1.2, 0.5, 1.6, 46], [80, 177, 2.25, 1.7, 4, 2.26, 1.75, 47], [86, 177, 2.27, 1.7, 4, 2.26, 1.75, 47], [92.5, 179, 2.6, 1.74, 4, 1.5, 1.85, 52], [97, 184, 2.4, 1.74, 4, 1.0, 2.05, 52], [99.2, 214, 1.55, 1.84, 1.6, -0.25, 1.72, 50], [100.8, 258, 1.10, 1.74, 0.26, -0.34, 1.26, 50], [102.3, 300, 1.05, 1.74, 0.34, 0, 1.05, 54], [103.6, 322, 1.0, 1.60, 0.35, 0.01, 1.03, 54], [105, 338, 1.05, 1.45, 0.36, 0.02, 1.02, 54]],
      "voit": "Un seul plan. 72 : le héros de face, Vadrille debout sur la rambarde, cadré sous l'épaule. 75,5 : le profil. 80 : derrière l'épaule droite ; le bras gauche sort du cadre, tendu par un poids que l'on ne voit pas. Le coup. Le bras remonte tout seul. Devant, tout le quai trébuche vers l'ouest : un homme tombe dans les bras de son ami, une petite perchée sur les épaules de son père s'accroche à ses cheveux, et la voile se vide. 86 à 90 : plus rien. 88 : un enfant saute le pas qui ne vient pas, deux petits pieds sur les planches. 97 : la voile pendue, les noms pliés sur eux-mêmes ; on redescend le long du bras ; quatre doigts se défroissent sur la manche ; une lanterne dans chaque main ; la graine se referme et s'éteint."},
     {"id": "s10", "de": 105, "a": 110, "nom": "Celui que tu suis", "repere": "guide.hand_r",
-     "camera": [[105, 1.45, 0.75, 0.40, -0.02, 0.0, 0.08, 38], [107.2, 1.42, 0.74, 0.40, -0.04, 0.0, 0.10, 38], [110, 1.50, 0.70, 0.55, -0.42, -0.12, 0.92, 38]],
-     "voit": "Toumandre, à genoux, la main à plat sur les planches ; le falot de son équipe l'éclaire de côté, et l'on voit le fil du bois sous ses doigts. Ou les rubans de Voltebrise, tombés tous ensemble. Ou la boussole d'Arpemonde, un tour complet, puis le large.",
+     "camera": [[105, 1.45, 0.75, 0.4, -0.02, 0.0, 0.08, 38], [106.6, 1.43, 0.74, 0.41, -0.03, 0.0, 0.09, 38], [109, 1.36, 0.62, 0.62, 0.05, -0.12, 0.76, 35], [110, 1.33, 0.6, 0.63, 0.05, -0.12, 0.77, 35]],
+     "camera_yin": [[105, 1.04, 0.62, 0.08, -0.01, 0.0, -0.06, 43], [106.9, 1.02, 0.6, 0.08, -0.02, 0.0, -0.04, 43], [109, 1.0, 0.42, 0.3, -0.2, -0.1, 0.3, 32], [110, 0.98, 0.41, 0.31, -0.2, -0.1, 0.31, 32]],
+     "camera_voyageur": [[105, -0.2, -0.3, 0.37, 0.05, -0.005, 0.06, 32], [106.7, -0.2, -0.31, 0.36, 0.05, -0.005, 0.06, 32], [107.6, -0.33, -0.8, 0.46, -0.05, -0.04, 0.17, 46], [108.7, -0.36, -0.88, 0.49, -0.14, -0.09, 0.45, 38], [110, -0.37, -0.91, 0.49, -0.14, -0.09, 0.46, 38]],
+     "voit": "Un cadre pour chacun. Toumandre, à genoux, la main à plat sur les planches, le falot tout près, le fil du bois sous ses doigts ; l'image remonte à ses yeux, qui écoutent dessous. Ou les rubans de Voltebrise, tombés tous ensemble, puis son visage. Ou la boussole d'Arpemonde dans sa main : l'aiguille fait un tour complet et un quart, puis montre le large, et il lève les yeux vers la mer.",
      "sous_titre": "l06|l07|l08"},
     {"id": "s11", "de": 110, "a": 115, "nom": "Huit cents ans", "repere": "lampyrelle",
     "camera": [[110, 2.10, -0.07, 1.25, -7.85, -0.40, 2.21, 38], [115, 1.98, 0.31, 1.25, -7.97, -0.02, 2.21, 38]], "net": [[110, 2.1], [113.4, 2.05], [114.3, 900]],

@@ -142,13 +142,16 @@ def deplier(fiche, banque):
         instants = []
         if "quand" in c:
             instants = list(c["quand"]) if isinstance(c["quand"], list) else [c["quand"]]
+        places = c.get("places")                # [[instant, x, y, z], …] : chaque son a le sien
+        if places:
+            instants = [p[0] for p in places]
         if "rythme" in c:                       # [début, fin, période]
             a, b, p = c["rythme"]
             instants += [a + k * p for k in range(int(math.floor((b - a) / p + 1e-6)) + 1)]
         n, dans = c.get("nombre", 1), c.get("dans", 0.)
         prises = banque.prises(c["son"])
         avant = -1
-        for t0 in instants:
+        for j, t0 in enumerate(instants):
             u = np.sort(LOIS[c.get("loi", "egal")]((np.arange(n) + g.random(n)) / n)) if dans else np.zeros(n)
             for k in range(n):
                 i = int(c["prise"]) - 1 if "prise" in c else int(g.integers(len(prises)))
@@ -160,6 +163,8 @@ def deplier(fiche, banque):
                 e = {"t": round(float(t0 + u[k] * dans + c.get("flou", 0.) * (g.random() - .5)), 4), "piste": c["piste"], "son": c["son"], "prise": i + 1,
                      "niveau": round(float(c["niveau"] + c.get("pente", 0.) * u[k] + c.get("jeu", 2.) * (g.random() - .5)), 2), "vitesse": round(float(v), 2), "lieu": c.get("lieu")}
                 e.update({q: c[q] for q in commun if q in c})
+                if places:
+                    e["place"] = places[j][1:]
                 if "autour" in c:
                     a = g.random() * 2 * math.pi
                     d = c["autour"] * math.sqrt(g.random())
@@ -255,8 +260,8 @@ def monter(fiche, racine, oreille=None):
             continue
         g, d = 1., 1.
         y = x if x.shape[1] == 2 else np.repeat(x, 2, 1)
-        if e.get("lieu") and oreille:
-            p = oreille.lieu(e["lieu"], e["t"]) + np.array(e.get("ecart", [0, 0, 0]))
+        if oreille and (e.get("lieu") or "place" in e):
+            p = np.array(e["place"]) if "place" in e else oreille.lieu(e["lieu"], e["t"]) + np.array(e.get("ecart", [0, 0, 0]))
             g, d, fc = oreille.entendre(p, e["t"])
             y = np.repeat(x.mean(1, keepdims=True), 2, 1)
             if fc < 15000:
@@ -336,6 +341,10 @@ def main():
     q.add_argument("--gain", type=float, default=4., help="dB ajoutés au mélange de l'aperçu")
     a = q.parse_args()
     fiche = json.loads(Path(a.fiche).read_text("utf-8"))
+    for c in fiche["gestes"]:
+        if "source" in c:                       # un fichier voisin donne l'instant et la place de chaque son
+            fichier, cle = c["source"]
+            c["places"] = json.loads(Path(a.fiche).with_name(fichier).read_text("utf-8"))[cle]
     chemin_scene = Path(a.fiche).with_name(fiche["scene"] + ".json")
     scene = json.loads(chemin_scene.read_text("utf-8"))
     s = Path(a.sortie)

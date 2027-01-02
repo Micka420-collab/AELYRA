@@ -20,9 +20,9 @@ HAUT = np.array([0, 0, 1.])
 GROUPES = {
     "la famille, contre la rambarde": {
         "foule 10": (-136.95, 14.95, 180, True, "porte", {"pas": .26}),
-        "foule 9": (-136.57, 14.40, 188, True, "soutient", {"qui": "foule 10", "pas": .24})},
+        "foule 9": (-136.60, 14.45, 184, True, "soutient", {"qui": "foule 10", "pas": .25})},
     "les quatre amis": {
-        "foule 6": (-134.25, 14.24, 182, True, "rattrape", {"qui": "foule 8", "tourne": (49.2, -28), "pas": .20}),
+        "foule 6": (-134.21, 14.13, 182, True, "rattrape", {"qui": "foule 8", "tourne": (49.2, -34), "pas": .07}),
         "foule 16": (-134.65, 13.86, 190, False, "verre", {"tourne": (50.1, -6), "pas": .30}),
         "foule 8": (-133.38, 13.72, 158, True, "tombe", {"qui": "foule 6", "pas": .60, "houle": 1.}),
         "foule 7": (-133.68, 13.17, 166, False, "epaule", {"epaule": ("foule 8", 1, "g"), "verre": True, "pas": .34, "houle": 1.})},
@@ -130,7 +130,7 @@ def spectateur(sc, t, g, q):
     montre = cloche(t, 25.5 + g % 2, 26.3 + g % 2, 29 + g % 2, 30 + g % 2) if geste == "montre" else 0
     if montre > 0:
         v = unit(sc.voile(t, .4) - (u + HAUT * 1.45))
-        p["d"] = fondre(bas("d"), {"p": u + HAUT * 1.42 + r @ np.array([0, .16, 0]) + v * .56, "doigts": v, "paume": np.cross(v, r @ np.array([0, 1, .6])) * -1}, montre)
+        p["d"] = fondre(bas("d"), {"p": epaule(p, 1)[0] + v * .56, "doigts": v, "paume": np.cross(v, r @ np.array([0, 1, .6])) * -1}, montre)
         p["main_d"] = ("repos", "pointe", montre)
     occupe = {"verre": "dg", "porte": "dg", "soutient": "g", "epaule": "dg" if q.get("verre") else q.get("epaule", (0, 0, ""))[2], "bras": "dg"}.get(geste, "")
     if not occupe and t < f + 3:
@@ -177,6 +177,7 @@ def spectateur(sc, t, g, q):
         p["g"] = fondre(bas("g"), {"p": dos + R @ np.array([-.135, .03, .13]), "doigts": R @ np.array([.25, -.5, .85]), "paume": R @ np.array([1, 0, 0]), "coude": r @ np.array([-.6, -.3, -.7])}, k)
         p["main_g"] = ("repos", "paume", k)
         k = rampe(t, f + .16, f + .46) * (1 - rampe(t, 99, 102))
+        p["buste"] = p["buste"] + np.array([-34, 4, 0]) * k        # il se tourne vers elle : la main droite passe devant
         p["d"] = fondre(bas("d"), {"p": dos + R @ np.array([.02, .135, .17]), "doigts": R @ np.array([.55, -.3, .75]), "paume": R @ np.array([.1, -1, 0]), "coude": r @ np.array([-.2, .8, -.6])}, k)
         p["main_d"] = ("ouverte", "paume", k)
         libres = ""

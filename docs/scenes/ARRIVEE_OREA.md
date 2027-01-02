@@ -32,7 +32,7 @@ Les douze coups tombent toutes les deux secondes, de 0:56 à 1:18. Le treizième
 | s08c | 1:08 | 1:10 | La cloche du refuge, son battant emmailloté de linge. Le coup sonne. Elle ne bouge pas. Deux secondes, sans rien souligner. |
 | s08d | 1:10 | 1:12 | Huit pieds tapent les planches ensemble, la poussière saute. « Huit ! » |
 | s09 | 1:12 | 1:45 | Un seul plan. 72 : le héros de face, Vadrille debout sur la rambarde, cadré sous l'épaule. 75,5 : le profil. 80 : derrière l'épaule droite ; le bras gauche sort du cadre, tendu par un poids que l'on ne voit pas. Le coup. Le bras remonte tout seul. Devant, tout le quai trébuche vers l'ouest : un homme tombe dans les bras de son ami, une petite perchée sur les épaules de son père s'accroche à ses cheveux, et la voile se vide. 86 à 90 : plus rien. 88 : un enfant saute le pas qui ne vient pas, deux petits pieds sur les planches. 97 : la voile pendue, les noms pliés sur eux-mêmes ; on redescend le long du bras ; quatre doigts se défroissent sur la manche ; une lanterne dans chaque main ; la graine se referme et s'éteint. |
-| s10 | 1:45 | 1:50 | Toumandre, à genoux, la main à plat sur les planches ; le falot de son équipe l'éclaire de côté, et l'on voit le fil du bois sous ses doigts. Ou les rubans de Voltebrise, tombés tous ensemble. Ou la boussole d'Arpemonde, un tour complet, puis le large. |
+| s10 | 1:45 | 1:50 | Un cadre pour chacun. Toumandre, à genoux, la main à plat sur les planches, le falot tout près, le fil du bois sous ses doigts ; l'image remonte à ses yeux, qui écoutent dessous. Ou les rubans de Voltebrise, tombés tous ensemble, puis son visage. Ou la boussole d'Arpemonde dans sa main : l'aiguille fait un tour complet et un quart, puis montre le large, et il lève les yeux vers la mer. |
 | s11 | 1:50 | 1:55 | Lampyrelle, au pied de sa voile, le raban dans les mains, le dos à la mer. Elle parle, et la caméra glisse : derrière sa joue apparaît l'œil d'Oréa, grand ouvert, qui ne bouge plus. Elle se retourne. |
 | s12 | 1:55 | 2:00 | Exactement le cadre de 48. La mer est un miroir, le reflet n'est plus cassé. Plus un filet d'eau ne tombe de la carapace. L'œil est resté ouvert, et il ne bouge plus. La voile pend. Dans les plis, des lettres énormes commencent à pâlir. Titre : La Nuit immobile. |
 
@@ -75,7 +75,7 @@ En mètres depuis l'origine de la carte : vers l'est, puis vers le nord. Dans Un
 |---|---|---|---|---|
 | Toumandre | -132,6 ; -0,8 | -132,6 ; -0,8 | -132,6 ; -0,8 | -132,8 ; -0,8 |
 | héros | -133,0 ; -0,4 | -126,0 ; -15,6 | -126,0 ; -15,6 | -126,1 ; -15,6 |
-| Vadrille | -133,8 ; -1,2 | -126,6 ; -16,0 | -126,1 ; -16,4 | parti |
+| Vadrille | -133,4 ; -1,1 | -126,6 ; -16,0 | -126,0 ; -16,2 | parti |
 | équipier kwang 1 | -135,6 ; -1,2 | -135,6 ; -1,2 | -135,6 ; -1,2 | -135,9 ; -1,2 |
 | Fournaubin | -136,3 ; -1,9 | -136,3 ; -1,9 | -136,3 ; -1,9 | parti |
 | équipier kwang 3 | -137,2 ; -1,7 | -137,2 ; -1,7 | -137,2 ; -1,7 | -137,4 ; -1,7 |
@@ -123,7 +123,7 @@ En mètres depuis l'origine de la carte : vers l'est, puis vers le nord. Dans Un
 | foule 3 | -137,5 ; 2,7 | -137,5 ; 2,7 | -137,5 ; 2,7 | -137,9 ; 2,7 |
 | foule 4 | -134,9 ; 2,5 | -134,9 ; 2,5 | -134,9 ; 2,5 | -135,3 ; 2,5 |
 | foule 5 | -134,9 ; 1,9 | -134,9 ; 1,9 | -134,9 ; 1,9 | -135,1 ; 1,9 |
-| foule 6 | -134,2 ; -14,2 | -134,2 ; -14,2 | -134,2 ; -14,2 | -134,4 ; -14,2 |
+| foule 6 | -134,2 ; -14,1 | -134,2 ; -14,1 | -134,2 ; -14,1 | -134,3 ; -14,1 |
 | foule 7 | -133,7 ; -13,2 | -133,7 ; -13,2 | -133,7 ; -13,2 | -134,0 ; -13,2 |
 | foule 8 | -133,4 ; -13,7 | -133,4 ; -13,7 | -133,4 ; -13,7 | -134,0 ; -13,7 |
 | foule 9 | -136,6 ; -14,4 | -136,6 ; -14,4 | -136,6 ; -14,4 | -136,8 ; -14,4 |
@@ -162,3 +162,4 @@ En mètres depuis l'origine de la carte : vers l'est, puis vers le nord. Dans Un
 | treuil | -128 | -13,5 | 78,018 |
 | faufiline | -129,6 | -15,9 | 78,018 |
 | lampyrelle | -157,6 | -15,45 | 78,018 |
+| joint | -152,3 | -14,3 | 74,2 |
