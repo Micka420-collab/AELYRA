@@ -97,7 +97,6 @@ struct Beast {
     double stirred = 0;
     int moons = 0;                  // niveau de nuit qui fait sa force, de 0 à 3 : il ne change jamais pendant un combat
     double strayed = -1;            // meute : depuis quand elle traîne loin de sa place
-    bool gave_up = false;           // meute : elle a renoncé à la proie que les autres poursuivent encore
 };
 
 // Une meute dehors, éveillée ou non : pour la carte, les habitants et l'affichage.
@@ -289,6 +288,7 @@ private:
         night::Way way = {};
         int rank = 0, peers = 1;                               // sa place parmi les meutes de sa zone, cette nuit
         double lag = 0, called = -1;
+        double leash = 0, lost = -1;                           // jusqu'où elle poursuit, la même distance pour toutes ; depuis quand plus personne n'est à sa portée
         bool spent = false;                                    // toutes ses bêtes sont tombées : plus rien avant la nuit suivante
     };
     struct Door { bool open = false; double until = 0; };

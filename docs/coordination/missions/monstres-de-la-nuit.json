@@ -16,7 +16,11 @@
       "dit": "227 km en deux nuits, aucune bête à plus de 2,2 m de sa place"
     },
     {
-      "relecture": 51,
+      "page": "docs/production/NUIT.md",
+      "dit": "L'aperçu, qui s'ouvre dans un navigateur, joue les nuits avec le moteur de la carte"
+    },
+    {
+      "relecture": 67,
       "par": "Relire tout le code d'AELYRA"
     }
   ],
@@ -27,7 +31,6 @@
     "Aucun serveur ne joue la marée : les meutes des Toits de Halmyre ne la fuient pas."
   ],
   "suite": [
-    "Montrer la nuit dans l'aperçu de la carte : meutes en marche, yeux, lunes du danger.",
     "Montrer dans Unreal les meutes, leur cri et l'annonce de la nuit, et déposer le journal de l'essai dans logs.",
     "Refaire les mesures avec l'arbre de compétences."
   ],
@@ -37,8 +40,11 @@
     "tests/night",
     "design/data/night.json",
     "native/world/night.cpp",
+    "native/world/preview/night.js",
+    "native/world/preview/watch.js",
     "native/zone/wilds.h",
     "tests/world/test_night.py",
+    "tests/world/watch.mjs",
     ".github/workflows/night-validation.yml",
     "docs/production/NUIT.md"
   ]

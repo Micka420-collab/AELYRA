@@ -312,6 +312,21 @@ struct Party {
             move(f, foes);
         }
     }
+    // Courir vers ce point sans plus frapper : esquiver ce qui arrive, et boire quand la vie baisse.
+    void run(const Spot& goal, const std::vector<Id>& foes) {
+        engaged = false;
+        for (auto& f : all) if (stands(f)) {
+            const Unit* me = unit(f);
+            if (t.realm.now() >= f.ready) {
+                f.ready = t.realm.now() + .1 + .15 * (1 - skill);
+                if (!defend(f, *me, foes) && me->hp < .4 * me->hp_max) t.realm.potion(f.id);
+            }
+            const Body& b = *t.realm.body(f.id);
+            const double left = flat(goal, b.at);
+            if (me->dashing) t.carry(b, me, me->dash_x, me->dash_y, std::hypot(me->dash_x, me->dash_y) * kDt, 0, 0);
+            else t.carry(b, me, goal.x - b.at.x, goal.y - b.at.y, left > .6 ? std::min(left, t.realm.pace(f.id) * kDt) : 0, 0, 0);
+        }
+    }
     void move(Fighter& f, const std::vector<Id>& foes) {
         const Unit* me = unit(f);
         const Body& b = *t.realm.body(f.id);

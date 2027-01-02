@@ -27,6 +27,11 @@ svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width:
 .banner.pvp strong, .banner.pvp em { color: #ffd2cb; }
 .tag { position: absolute; left: 0; top: 0; padding: 3px 10px; border-radius: 99px; background: rgba(243, 238, 223, .94); font-size: 14px; font-weight: 500; white-space: nowrap; box-shadow: 0 3px 10px rgba(12, 30, 27, .3); }
 .tag.foe { background: rgba(164, 51, 58, .95); color: #fff; }
+.moons { display: inline-flex; gap: 2px; vertical-align: -2px; color: #ffc45e; }
+.moons[data-n="2"] { color: #ff9a52; } .moons[data-n="3"] { color: #ff6a58; }
+.moons i { width: 13px; height: 13px; border-radius: 50%; box-shadow: inset 4px -1px 0 0 currentColor; }
+.moons i.off { opacity: .32; }
+.tag .moons { color: #ffe3b8; vertical-align: -1px; }
 .prompt { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 10px 12px 10px 18px; border-radius: 16px; background: var(--paper); box-shadow: var(--shadow); max-width: min(92vw, 620px); pointer-events: auto; }
 .prompt p { margin: 0; }
 .main, #prompt-go { background: var(--copper); color: var(--copper-ink); font-weight: 600; padding: 0 18px; }
@@ -45,6 +50,7 @@ svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width:
 .side { right: 0; top: 0; bottom: 0; width: min(400px, 100vw); padding: 18px 20px 28px; overflow-y: auto; }
 .side header { margin-bottom: 14px; }
 .soft { color: var(--soft); font-size: 15px; }
+fieldset p { margin: 0 0 10px; } fieldset .main { margin-top: 10px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chips button { padding: 0 13px; background: var(--paper2); font-size: 15px; font-weight: 500; }
 .chips button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
@@ -93,7 +99,7 @@ header select { width: auto; max-width: 46vw; flex: 1 1 160px; }
   .pads { display: grid; gap: 8px; position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: max(54px, calc(env(safe-area-inset-bottom) + 44px)); }
   .pads button { min-width: 86px; min-height: 48px; background: rgba(243, 238, 223, .92); font-weight: 600; box-shadow: 0 3px 10px rgba(12, 30, 27, .3); }
   .pads button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-  .prompt { bottom: 196px; }
+  .prompt { bottom: 224px; }
 }
 @media (max-width: 820px) {
   .mini { width: 92px; height: 92px; }

@@ -1,6 +1,7 @@
 // Troupeaux, monstres et bêtes d'ambiance : des mannequins à la bonne taille, avec un comportement simple.
 import * as THREE from "three";
 import { builtMaterial, geometryOf } from "./look.js";
+import { eyesOf } from "./watch.js";
 
 const HOVER = { bird: 11, ray: 4.5, moth: 1.7, wisp: 1.3, veil: 2.2, mask: 1.7, fish: 0 };
 const hex = h => [1, 3, 5].map(i => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2));
@@ -11,10 +12,11 @@ export class Life {
     this.group = new THREE.Group(); scene.add(this.group);
     this.species = world.species; this.kinds = new Map();
     const plan = new Map(table.species.map(s => [s.id, s.plan]));
+    this.hover = world.species.map(s => HOVER[plan.get(s.id)] ?? null);
     let seed = 5;
     this.rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     this.packs = [];
-    const beast = (b, pack) => { const s = this.species[b[0]]; return { s: b[0], x: b[1], y: b[2], hx: b[1], hy: b[2], yaw: b[4], variant: b[5], strain: b[6], pack, tx: b[1], ty: b[2], wait: this.rnd() * 6, pace: 0, phase: this.rnd() * 9, fly: HOVER[plan.get(s.id)] ?? null, z: b[3] }; };
+    const beast = (b, pack) => ({ s: b[0], x: b[1], y: b[2], hx: b[1], hy: b[2], yaw: b[4], variant: b[5], strain: b[6], pack, tx: b[1], ty: b[2], wait: this.rnd() * 6, pace: 0, phase: this.rnd() * 9, fly: this.hover[b[0]], z: b[3] });
     for (const h of world.herds) { const p = { kind: "herd", x: h.graze[0], y: h.graze[1], r: h.r, h, level: 0, zone: h.zone }; p.beasts = h.beasts.map(b => beast(b, p)); this.packs.push(p); }
     for (const c of world.camps) { const p = { kind: "camp", x: c.p[0], y: c.p[1], r: c.r, level: c.level, zone: c.zone, loop: c.loop, at: 0 }; p.beasts = c.beasts.map(b => beast(b, p)); this.packs.push(p); }
     this.material = builtMaterial();
@@ -37,6 +39,7 @@ export class Life {
     const s = this.species[i];
     this.link.ask("beast", { id: s.id, length: s.length_m, detail: 0 }).then(m => {
       if (this.dead || !m.count) return;
+      k.eyes = eyesOf(m, s.length_m);
       const g = geometryOf(m), cap = 160;
       g.setAttribute("robe", new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(THREE.DynamicDrawUsage));
       g.setAttribute("gait", new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3).setUsage(THREE.DynamicDrawUsage));
@@ -60,10 +63,38 @@ export class Life {
     if (hour < 20.5) return d(h.drink, h.rest, ramp(19.5, 20.5));
     return h.rest;
   }
+  // Un pas vers son but, en tournant : ni falaise, ni eau profonde. Rend l'allure qu'elle a pu tenir.
+  walk(b, pace, dt) {
+    const dx = b.tx - b.x, dy = b.ty - b.y, l = Math.hypot(dx, dy);
+    if (pace > 0 && l > 0.1) {
+      const want = Math.atan2(dy, dx); let turn = want - b.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); b.yaw += Math.max(-3.2 * dt, Math.min(3.2 * dt, turn));
+      const step = Math.min(l, pace * dt * Math.max(0.15, Math.cos(turn)));
+      const nx = b.x + Math.cos(b.yaw) * step, ny = b.y + Math.sin(b.yaw) * step, h0 = this.ground(b.x, b.y), h1 = this.ground(nx, ny);
+      if (b.fly !== null || (h1 > this.tide.value - 0.7 && Math.abs(h1 - h0) < step * 1.6 + 0.05)) { b.x = nx; b.y = ny; } else { b.tx = b.x; b.ty = b.y; b.wait = 1; }
+    } else pace = 0;
+    b.pace += (pace - b.pace) * Math.min(1, dt * 5);
+    return pace;
+  }
+  // Pose son mannequin sur la pente, avec sa robe et son allure. `rise` : de 0, encore sous terre, à 1. `more` : ce que l'étiquette dira d'elle.
+  draw(b, s, near, more, rise = 1) {
+    const k = this.kind(b.s), size = s.length_m;
+    if (!k || k.n >= k.cap) return false;
+    let z = this.ground(b.x, b.y), tilt = 0;
+    if (b.fly !== null) z = Math.max(z, this.tide.value) + b.fly + Math.sin(this.now * 0.7 + b.phase) * 0.35 * Math.min(3, b.fly);
+    else { const e = Math.max(0.3, size * 0.35); tilt = Math.atan2(this.ground(b.x + Math.cos(b.yaw) * e, b.y + Math.sin(b.yaw) * e) - this.ground(b.x - Math.cos(b.yaw) * e, b.y - Math.sin(b.yaw) * e), 2 * e); }
+    z -= (1 - rise) * size * 0.55; b.z = z; b.tilt = tilt;
+    const i = k.n++, a = k.mesh.instanceMatrix.array, o = i * 16, c = Math.cos(b.yaw) * rise, q = Math.sin(b.yaw) * rise, ct = Math.cos(tilt), st = Math.sin(tilt);
+    a[o] = c * ct; a[o + 1] = st * rise; a[o + 2] = q * ct; a[o + 3] = 0; a[o + 4] = -c * st; a[o + 5] = ct * rise; a[o + 6] = -q * st; a[o + 7] = 0; a[o + 8] = -q; a[o + 9] = 0; a[o + 10] = c; a[o + 11] = 0; a[o + 12] = b.x; a[o + 13] = z; a[o + 14] = b.y; a[o + 15] = 1;
+    const robe = k.mesh.geometry.attributes.robe.array, gait = k.mesh.geometry.attributes.gait.array, coat = k.robes[b.strain];
+    robe[i * 4] = coat ? coat[0] : 1; robe[i * 4 + 1] = coat ? coat[1] : 1; robe[i * 4 + 2] = coat ? coat[2] : 1; robe[i * 4 + 3] = coat ? 0.85 : 0;
+    gait[i * 3] = b.phase; gait[i * 3 + 1] = b.fly !== null ? 1.6 / Math.sqrt(size) : (0.5 + b.pace * 0.55) / Math.sqrt(size); gait[i * 3 + 2] = b.fly !== null ? 1 : Math.min(1, b.pace * 0.6);
+    // Une bête de nuit se nomme de plus loin : c'est à cette distance qu'on décide de l'éviter.
+    if (near < Math.min(this.closest?.near ?? 99, more.moons ? 46 : 19)) this.closest = { b, s, near, top: z + size * 0.9 + 0.5, ...more };
+    return true;
+  }
   update(dt, hour, who, flying, reach) {
     for (const k of this.kinds.values()) k.n = 0;
     this.closest = null;
-    let best = 19;
     const jump = Math.abs(hour - (this.hour ?? -9)) > 0.3;
     this.hour = hour;
     for (const p of this.packs) {
@@ -86,29 +117,13 @@ export class Life {
           b.tx = ax + Math.cos(a) * r; b.ty = ay + Math.sin(a) * r; b.wait = b.fly ? 0 : 1.5 + this.rnd() * 7; pace = 0;
           if (s.speed <= 0) { b.tx = b.x; b.ty = b.y; b.wait = 99; }
         }
-        const dx = b.tx - b.x, dy = b.ty - b.y, l = Math.hypot(dx, dy);
-        if (pace > 0 && l > 0.1) {
-          const want = Math.atan2(dy, dx); let turn = want - b.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); b.yaw += Math.max(-3.2 * dt, Math.min(3.2 * dt, turn));
-          const step = Math.min(l, pace * dt * Math.max(0.15, Math.cos(turn)));
-          const nx = b.x + Math.cos(b.yaw) * step, ny = b.y + Math.sin(b.yaw) * step, h0 = this.ground(b.x, b.y), h1 = this.ground(nx, ny);
-          if (b.fly !== null || (h1 > this.tide.value - 0.7 && Math.abs(h1 - h0) < step * 1.6 + 0.05)) { b.x = nx; b.y = ny; } else { b.tx = b.x; b.ty = b.y; b.wait = 1; }
-        } else pace = 0;
-        b.pace += (pace - b.pace) * Math.min(1, dt * 5);
-        if (near > reach) continue;
-        const k = this.kind(b.s);
-        if (!k || k.n >= k.cap) continue;
-        let z = this.ground(b.x, b.y), tilt = 0;
-        if (b.fly !== null) z = Math.max(z, this.tide.value) + b.fly + Math.sin(this.now * 0.7 + b.phase) * 0.35 * Math.min(3, b.fly);
-        else { const e = Math.max(0.3, size * 0.35); tilt = Math.atan2(this.ground(b.x + Math.cos(b.yaw) * e, b.y + Math.sin(b.yaw) * e) - this.ground(b.x - Math.cos(b.yaw) * e, b.y - Math.sin(b.yaw) * e), 2 * e); }
-        b.z = z;
-        const i = k.n++, a = k.mesh.instanceMatrix.array, o = i * 16, c = Math.cos(b.yaw), q = Math.sin(b.yaw), ct = Math.cos(tilt), st = Math.sin(tilt);
-        a[o] = c * ct; a[o + 1] = st; a[o + 2] = q * ct; a[o + 3] = 0; a[o + 4] = -c * st; a[o + 5] = ct; a[o + 6] = -q * st; a[o + 7] = 0; a[o + 8] = -q; a[o + 9] = 0; a[o + 10] = c; a[o + 11] = 0; a[o + 12] = b.x; a[o + 13] = z; a[o + 14] = b.y; a[o + 15] = 1;
-        const robe = k.mesh.geometry.attributes.robe.array, gait = k.mesh.geometry.attributes.gait.array, coat = k.robes[b.strain];
-        robe[i * 4] = coat ? coat[0] : 1; robe[i * 4 + 1] = coat ? coat[1] : 1; robe[i * 4 + 2] = coat ? coat[2] : 1; robe[i * 4 + 3] = coat ? 0.85 : 0;
-        gait[i * 3] = b.phase; gait[i * 3 + 1] = b.fly !== null ? 1.6 / Math.sqrt(size) : (0.5 + b.pace * 0.55) / Math.sqrt(size); gait[i * 3 + 2] = b.fly !== null ? 1 : Math.min(1, b.pace * 0.6);
-        if (near < best) { best = near; this.closest = { b, s, near, level: p.level || s.level, foe, chase, top: z + size * 0.9 + 0.5 }; }
+        this.walk(b, pace, dt);
+        // La nuit durcit aussi les bêtes hostiles des camps : mêmes lunes, mêmes yeux.
+        const moons = foe && p.kind === "camp" ? this.night?.moonsOf(p.zone) || 0 : 0;
+        if (near <= reach && this.draw(b, s, near, { level: p.level || s.level, foe, chase, moons }) && moons) this.night.look(b, s, moons, near);
       }
     }
+    this.night?.update(dt, who, flying, reach);
     for (const k of this.kinds.values()) if (k.mesh) { k.mesh.count = k.n; k.mesh.visible = k.n > 0; if (k.n) { k.mesh.instanceMatrix.needsUpdate = true; k.mesh.geometry.attributes.robe.needsUpdate = true; k.mesh.geometry.attributes.gait.needsUpdate = true; } }
   }
   dispose() { this.dead = true; this.scene.remove(this.group); this.group.traverse(o => o.geometry?.dispose()); this.material.dispose(); }

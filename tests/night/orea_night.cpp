@@ -331,9 +331,24 @@ void runaways(const Orea& o, const Ground& g) {
 
 // ---------------------------------------------------------------- les mesures
 
-// Un groupe va trouver des bêtes chez elles et se bat jusqu'au bout. `moons` à zéro : un camp, en plein jour.
-struct Bout { bool played = false, won = false, ended = false, missing = false; double seconds = 0, biggest = 0; int fallen = 0; std::string blow = {}; };
-Bout assault(const Orea& o, const Ground& g, const Camp& camp, int moons, size_t size, uint32_t seed) {
+// Par où s'en aller : droit à l'opposé de ces bêtes, ou dans la direction la plus proche où le terrain laisse courir jusqu'à 70 m d'elles.
+Spot way_out(const Ground& g, const Spot& from, const Spot& den) {
+    const double away = std::max(.1, flat(from, den)), ux = (from.x - den.x) / away, uy = (from.y - den.y) / away;
+    Spot best = from;
+    for (int k = 0; k < 31 && flat(best, den) < 69; ++k) {
+        const double turn = .2 * ((k + 1) / 2) * (k % 2 ? 1 : -1), c = std::cos(turn), s = std::sin(turn);
+        Spot p = from;
+        int lean = 1;
+        for (int n = 0; n < 260 && flat(p, den) < 70; ++n) p = g.stride(p, ux * c - uy * s, ux * s + uy * c, .3, lean);
+        if (flat(p, den) > flat(best, den) + 3) best = p;
+    }
+    return best;
+}
+
+// Un groupe va trouver des bêtes chez elles et se bat jusqu'au bout. `moons` à zéro : un camp, en plein jour. Avec `grit`, il s'enfuit dès
+// que l'un d'eux n'a plus que cette part de sa vie ; il est sauvé quand plus rien ne le poursuit depuis trois secondes.
+struct Bout { bool played = false, won = false, ended = false, missing = false, ran = false, safe = false; double seconds = 0, biggest = 0; int fallen = 0; std::string blow = {}; };
+Bout assault(const Orea& o, const Ground& g, const Camp& camp, int moons, size_t size, uint32_t seed, double grit = -1) {
     Bout out;
     Rng dice(seed * 7919 + 1);
     dice.next();
@@ -364,9 +379,19 @@ Bout assault(const Orea& o, const Ground& g, const Camp& camp, int moons, size_t
     }
     Party party(t, "chasseur", team(size, seed), camp.level, door, seed);
     const double start = t.realm.now();
-    while (!out.won && t.realm.now() - start < 240 && party.standing()) {
-        // Une bête paisible ne vient pas : c'est au groupe de porter le premier coup.
+    double quiet = 0;
+    Spot exit;
+    while (!out.won && !out.safe && t.realm.now() - start < 240 && party.standing()) {
         std::vector<Id> foes = party.foes();
+        if (!out.ran && !foes.empty() && party.health() <= grit) { out.ran = true; exit = way_out(g, party.middle(), t.realm.beast(foes[0])->home); }
+        if (out.ran) {
+            party.run(exit, foes);
+            t.play();
+            quiet = foes.empty() ? quiet + kDt : 0;
+            out.safe = quiet > 3;
+            continue;
+        }
+        // Une bête paisible ne vient pas : c'est au groupe de porter le premier coup.
         const Id prey = foes.empty() ? t.closest(camp.key, party.middle()) : 0;
         if (prey && t.realm.unit(prey) && flat(t.realm.body(prey)->at, party.middle()) < 8) foes.push_back(prey);
         if (!foes.empty()) party.fight(foes);
@@ -418,6 +443,37 @@ void assaults(const Orea& o, const Ground& g, int rounds) {
         std::fflush(stdout);
     }
     std::printf("%d combats sur %d n'ont pas fini en quatre minutes et ne comptent pas, %d contre des camps et %d contre des meutes : un mur entre la bête et un joueur artificiel, qui ne sait pas en faire le tour.\n", open[0] + open[1], total, open[0], open[1]);
+}
+
+// S'enfuir doit rester possible : quelle part des groupes s'en sort tout entière, selon le moment où ils se mettent à courir.
+struct Escape { int ran = 0, safe = 0; double share() const { return ran ? 100.0 * safe / ran : 0; } };
+Escape escape(const Orea& o, const Ground& g, int moons, size_t size, double grit, int rounds) {
+    std::vector<const Camp*> prey;
+    for (auto& c : o.wilds) if (c.prowls()) prey.push_back(&c);
+    Escape out;
+    for (auto& b : spread<Bout>(prey.size() * size_t(rounds), [&](size_t i) { return assault(o, g, *prey[i % prey.size()], moons, size, uint32_t(i + 1), grit); })) {
+        out.ran += b.ran;
+        out.safe += b.safe && !b.fallen;
+    }
+    return out;
+}
+
+void escapes(const Orea& o, const Ground& g, int rounds) {
+    std::printf("\n| on s'enfuit | deux lunes, seul | deux lunes, à deux | trois lunes, seul | trois lunes, à deux |\n|---|---|---|---|---|\n");
+    for (const double grit : {1.0, .7, .5, .3}) {
+        if (grit < 1) std::printf("| à %.0f %% de sa vie", 100 * grit); else std::printf("| au premier cri");
+        for (int moons = 2; moons <= 3; ++moons) for (size_t size = 1; size <= 2; ++size) { const Escape e = escape(o, g, moons, size, grit, rounds); std::printf(" | %.0f %% de %d", e.share(), e.ran); }
+        std::printf(" |\n");
+        std::fflush(stdout);
+    }
+}
+
+// La promesse : qui court au premier cri s'en sort, même seul et même la pire nuit.
+void way_out_stays_open(const Orea& o, const Ground& g) {
+    chapter = "fuite";
+    const Escape e = escape(o, g, 3, 1, 1, 1);
+    check(e.ran > 30 && e.share() >= 90, "au premier cri, seul : " + std::to_string(e.safe) + " sauvés sur " + std::to_string(e.ran));
+    std::printf("trois lunes, seul, %d départs en courant au premier cri : %.0f %% s'en sortent\n", e.ran, e.share());
 }
 
 // Quelqu'un suit un sentier à travers une zone dangereuse. Distrait, il ne s'arrête que pour se battre. Prudent, il regarde : il laisse
@@ -607,11 +663,13 @@ int main(int argc, char** argv) {
     const std::string mode = argc > 4 ? argv[4] : "";
     const int rounds = argc > 5 ? std::atoi(argv[5]) : 1;
     if (mode == "assauts" || mode == "mesure") assaults(*orea, ground, rounds);
+    if (mode == "fuites" || mode == "mesure") escapes(*orea, ground, rounds);
     if (mode == "sentiers" || mode == "mesure") trips(*orea, ground, rounds);
     if (mode == "foule" || mode == "mesure") crowd(*orea, ground, 100, 2);
     if (mode.empty()) {
         refusals(*orea);
         runaways(*orea, ground);
+        way_out_stays_open(*orea, ground);
         tours(*orea, ground);
         // Les prochaines nuits les plus peuplées, jusqu'à ce que chaque meute de la carte ait marché au moins une fois.
         chapter = "nuit entière";

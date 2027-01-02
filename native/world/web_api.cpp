@@ -327,6 +327,13 @@ const int32_t* aw_ints() { return g ? g->ints.data() : nullptr; }
 // 1 440 000 ms et commence à minuit. Une heure qui n'en est pas une, ou une zone inconnue, rend 0 : le plein jour.
 int aw_watch(double ms) { return done() && hour(ms) ? int(g->world.recipe.nights.watch(night::Ms(ms))) : 0; }
 int aw_prowling(int zone, double ms) { return done() && hour(ms) && has(g->world.recipe.zones, zone) ? g->world.recipe.nights.prowling(g->world.seed, g->world.recipe.zones[size_t(zone)].id, night::Ms(ms)) : 0; }
+// L'humeur de la nuit dans une zone, dans l'ordre de « moods ». L'après-midi annonce déjà celle de la nuit qui vient. -1 : la nuit n'y change rien.
+int aw_mood(int zone, double ms) {
+    if (!done() || !hour(ms) || !has(g->world.recipe.zones, zone)) return -1;
+    const night::Night& law = g->world.recipe.nights;
+    const std::string& id = g->world.recipe.zones[size_t(zone)].id;
+    return law.wild(id) ? law.mood(g->world.seed, id, night::Night::night_of(night::Ms(ms))) : -1;
+}
 // Les bêtes de meute dehors : sept flottants chacune (meute, place dans la file, lunes, x, y, sens de la marche en x et en y), à lire dans aw_floats.
 int aw_prowlers(double ms) {
     if (!done() || !hour(ms)) return 0;

@@ -24,7 +24,7 @@ int aw_mesh_dungeon(int); const float* aw_mesh_pos(); uint32_t aw_mesh_idx_count
 const float* aw_mesh_nrm(); const float* aw_mesh_uv(); const float* aw_mesh_sway(); const uint8_t* aw_mesh_rgba(); const uint8_t* aw_mesh_mat();
 const uint32_t* aw_mesh_idx(); uint32_t aw_mesh_bark();
 int aw_closed(int); int aw_finds(uint32_t, uint32_t, int); const int32_t* aw_ints();
-int aw_watch(double); int aw_prowling(int, double); int aw_prowlers(double);
+int aw_watch(double); int aw_prowling(int, double); int aw_mood(int, double); int aw_prowlers(double);
 int aw_hull(double); const float* aw_hull_geometry(); const uint8_t* aw_hull_matter(); const uint32_t* aw_hull_idx();
 uint32_t aw_hull_idx_count(); int aw_beards(); int aw_eyes();
 }
@@ -55,7 +55,7 @@ static int storm() {
         some += aw_forest(i > 0 && i < 4 ? -1 : i ? i : -1) > 0;  // les vraies couches ont leur propre essai
         some += aw_leaf(i) > 0; some += aw_mesh_ruin(i, i) > 0; some += aw_mesh_crossing(i, i) > 0; some += aw_mesh_fence(i, i) > 0;
         some += aw_mesh_node("rock", i) > 0; some += *aw_dungeon(i, 0, 0) != 0; some += aw_mesh_dungeon(i) > 0; aw_closed(i); aw_finds(1, 2, i);
-        some += aw_mesh_arch(i, i) > 0; some += aw_mesh_gate(i, i) > 0; some += aw_prowling(i, 1380000) > 0;
+        some += aw_mesh_arch(i, i) > 0; some += aw_mesh_gate(i, i) > 0; some += aw_prowling(i, 1380000) > 0; some += aw_mood(i, 1380000) >= 0;
         for (int k : kOdd) {
             some += aw_plants(i, k, 1) > 0; some += aw_mesh_plant(i, k, 2, 0) > 0; some += aw_mesh_plant(0, i, k, 0) > 0;
             some += aw_mesh_town(i, k, 4, 0, 0, 0, 1) > 0; some += aw_mesh_town(0, i, k > 64 ? 4 : k, 0, 0, 0, 1) > 0;
@@ -64,7 +64,7 @@ static int storm() {
     }
     for (double v : {kNan, kInf, -kInf, 0.0, -1.0, 1e300, -1e300, 5000.0, -5000.0}) {
         aw_height(v, 0); aw_height(0, v); aw_slope(v, v); aw_zone(v, v); aw_level(v, v); aw_mesh_beast("silt_otter", v, 0); aw_hull(v);
-        some += aw_watch(v) > 0; some += aw_prowling(5, v) > 0; some += aw_prowlers(v) > 0;
+        some += aw_watch(v) > 0; some += aw_prowling(5, v) > 0; some += aw_mood(5, v) >= 0; some += aw_prowlers(v) > 0;
         aw_chunk(v, 0, 64, 4, 0); aw_chunk(0, v, 64, 4, 2); aw_chunk(0, 0, v, 4, 1); aw_mesh_town(0, 0, 2, v, 0, 0, 1);
     }
     aw_mesh_door(nullptr, 0); aw_mesh_door("inconnu", 0); aw_mesh_find(nullptr); aw_mesh_find("?"); aw_mesh_node(nullptr, 0); aw_mesh_beast(nullptr, 1, 0); aw_mesh_beast("?", 1, 0);
@@ -160,7 +160,16 @@ int main(int argc, char** argv) {
         for (size_t i = 0; i < size_t(out); ++i) sound = sound && aw_prowling(aw_zone(beasts[7 * i + 3], beasts[7 * i + 4]), t) == int(beasts[7 * i + 2]);
         expect(sound, "chaque bête est dans une zone où l'on rôde", out);
     }
-    for (double v : {kNan, kInf, -kInf, -1.0, 1e300}) expect(!aw_watch(v) && !aw_prowling(5, v) && !aw_prowlers(v), "une heure absurde est le plein jour");
+    // L'humeur : la même de midi à midi, et on rôde au cœur de la nuit là où il y en a une, et nulle part ailleurs.
+    int wild = 0; bool same = true, agree = true;
+    for (int z = 0; z < 16; ++z) for (int n = 0; n < 40; ++n) {
+        const double at = n * 1440000.0; const int mood = aw_mood(z, at + noon);
+        wild += mood >= 0; same = same && mood == aw_mood(z, at + heart) && mood == aw_mood(z, at + 1440000 + noon - 1);
+        agree = agree && (aw_prowling(z, at + heart) > 0) == (mood >= 0);
+    }
+    expect(wild > 0 && wild % 40 == 0 && aw_mood(16, noon) == -1, "des zones où la nuit change quelque chose", wild);
+    expect(same, "une humeur tient toute la nuit, annoncée dès midi"); expect(agree, "des lunes là où il y a une humeur");
+    for (double v : {kNan, kInf, -kInf, -1.0, 1e300}) expect(!aw_watch(v) && !aw_prowling(5, v) && aw_mood(5, v) == -1 && !aw_prowlers(v), "une heure absurde est le plein jour");
     // La peau : les facettes ne visent que des sommets qui existent.
     const int skin = aw_hull(4); const int hair = aw_beards(); const uint32_t* idx = aw_hull_idx(); uint32_t top = 0;
     for (uint32_t i = 0; i < aw_hull_idx_count(); ++i) top = idx[i] > top ? idx[i] : top;

@@ -1,4 +1,6 @@
 // La carte dessinée : relief ombré, zones, chemins, repères. Toucher un repère permet d'y aller.
+import { MOON } from "./watch.js";
+
 const HALF = 2016, N = 1009, Z = 505;
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 export const RISK = { safe: ["Zone sûre", "#2f7d6b"], frontier: ["Monstres", "#8a6a1f"], pvp: ["Combat entre joueurs", "#a4333a"], arena: ["Arène, sans perte", "#7a4f9a"] };
@@ -87,10 +89,12 @@ export class Atlas {
   tap(e) {
     const b = this.c.getBoundingClientRect(), wx = this.x + (e.clientX - b.left - b.width / 2) / this.scale, wy = this.y + (e.clientY - b.top - b.height / 2) / this.scale;
     let best = 26 / this.scale, hit = null;
-    for (const m of this.markers) if (this.show.has(m.type)) { const d = Math.hypot(m.x - wx, m.y - wy); if (d < best) { best = d; hit = m; } }
+    for (const m of [...this.markers, ...this.packs()]) if (this.show.has(m.type)) { const d = Math.hypot(m.x - wx, m.y - wy); if (d < best) { best = d; hit = m; } }
     if (!hit && Math.abs(wx) < HALF && Math.abs(wy) < HALF) { const z = this.w.zones[this.start.zones[Math.round((wy + HALF) / 8) * Z + Math.round((wx + HALF) / 8)]]; if (z) hit = { type: "spot", name: z.name, note: `Niveaux ${z.levels[0]} à ${z.levels[1]}`, x: wx, y: wy, zone: z.id, go: [wx, wy] }; }
     this.pick = hit; this.onPick?.(hit); this.draw();
   }
+  // Les meutes de nuit, là où elles sont à cette heure.
+  packs() { return this.show.has("pack") ? this.live?.() || [] : []; }
   open(x, y) { const b = this.c.getBoundingClientRect(); this.scale = Math.max(0.12, Math.min(b.width, b.height) / 3700); this.x = Math.abs(x) < HALF ? x * 0.15 : 0; this.y = Math.abs(y) < HALF ? y * 0.15 : 0; this.pick = null; this.draw(); }
   field(g, w, h, scale, x, y) {
     g.save(); g.fillStyle = "#48767e"; g.fillRect(0, 0, w, h); g.translate(w / 2, h / 2); g.scale(scale, scale); g.translate(-x, -y);
@@ -110,6 +114,10 @@ export class Atlas {
     else if (m.type === "gate") { g.fillStyle = "#c2343c"; g.strokeStyle = "#fff"; g.beginPath(); g.moveTo(x, y - 7 * k); g.lineTo(x + 7 * k, y + 5 * k); g.lineTo(x - 7 * k, y + 5 * k); g.closePath(); g.fill(); g.stroke(); }
     else if (m.type === "camp") { g.fillStyle = "#7d2a2a"; g.strokeStyle = "#f7f1e1"; g.lineWidth = 1; g.beginPath(); g.arc(x, y, 4 * k, 0, 7); g.fill(); g.stroke(); }
     else if (m.type === "herd") { g.fillStyle = "#4f8f4a"; g.strokeStyle = "#f7f1e1"; g.lineWidth = 1; g.beginPath(); g.arc(x, y, 4 * k, 0, 7); g.fill(); g.stroke(); }
+    else if (m.type === "pack") {  // un croissant : plein de couleur quand la meute marche, pâle quand elle dort
+      g.fillStyle = "#14211f"; g.beginPath(); g.arc(x, y, 7 * k, 0, 7); g.fill(); g.strokeStyle = g.fillStyle = m.moons ? MOON[m.moons] : MOON[0]; g.stroke();
+      g.beginPath(); g.arc(x, y, 4.4 * k, 0.9, 5.4); g.arc(x + 1.6 * k, y - 0.6 * k, 3.4 * k, 5.2, 1.1, true); g.closePath(); g.fill();
+    }
     else if (m.type === "plot") { g.fillStyle = "#e3b04b"; g.fillRect(x - 4 * k, y - 4 * k, 8 * k, 8 * k); g.strokeRect(x - 4 * k, y - 4 * k, 8 * k, 8 * k); }
   }
   draw() {
@@ -120,7 +128,12 @@ export class Atlas {
     this.field(g, W, H, this.scale, this.x, this.y);
     const px = x => (x - this.x) * this.scale + W / 2, py = y => (y - this.y) * this.scale + H / 2, k = Math.min(1.5, 0.8 + this.scale * 0.9), boxes = [];
     if (this.pick?.pair) { const a = this.pick.pair; g.strokeStyle = "#ffcf6e"; g.lineWidth = 2; g.setLineDash([6, 6]); g.beginPath(); g.moveTo(px(a.a[0]), py(a.a[1])); g.lineTo(px(a.b[0]), py(a.b[1])); g.stroke(); g.setLineDash([]); }
-    for (const m of this.markers) { if (!this.show.has(m.type) || (m.type === "ruin" && this.scale < 0.13)) continue; const x = px(m.x), y = py(m.y); if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue; this.glyph(g, m, x, y, m === this.pick ? k * 1.5 : k); boxes.push([x - 8, y - 8, x + 8, y + 8]); }
+    const packs = this.packs(), picked = m => m === this.pick || (m.type === "pack" && m.pack === this.pick?.pack);
+    for (const m of packs) {
+      g.beginPath(); m.loop.forEach((p, i) => i ? g.lineTo(px(p[0]), py(p[1])) : g.moveTo(px(p[0]), py(p[1]))); g.closePath();
+      g.setLineDash([7, 5]); g.lineWidth = picked(m) ? 5 : 3.4; g.strokeStyle = "rgba(20,33,31,.72)"; g.stroke(); g.lineWidth = picked(m) ? 3 : 1.7; g.strokeStyle = MOON[m.moons || m.worst]; g.globalAlpha = m.moons || picked(m) ? 1 : 0.6; g.stroke(); g.globalAlpha = 1; g.setLineDash([]);
+    }
+    for (const m of [...this.markers, ...packs]) { if (!this.show.has(m.type) || (m.type === "ruin" && this.scale < 0.13)) continue; const x = px(m.x), y = py(m.y); if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue; this.glyph(g, m, x, y, picked(m) ? k * 1.5 : k); boxes.push([x - 8, y - 8, x + 8, y + 8]); }
     g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
     const text = (s, x, y, size, ink, halo, family) => {
       g.font = `${size}px ${family}`; const w = g.measureText(s).width / 2 + 3, box = [x - w, y - size * 0.6, x + w, y + size * 0.6];
@@ -144,7 +157,7 @@ export class Atlas {
     const r = Math.min(2, devicePixelRatio || 1), W = this.mini.clientWidth; if (!W) return;
     if (this.mini.width !== W * r) this.mini.width = this.mini.height = W * r;
     const g = this.mg, s = W / 620; g.setTransform(r, 0, 0, r, 0, 0); this.field(g, W, W, s, x, y);
-    for (const m of this.markers) { if (!["place", "arch", "dungeon", "ruin", "gate"].includes(m.type)) continue; const px = (m.x - x) * s + W / 2, py = (m.y - y) * s + W / 2; if (Math.hypot(px - W / 2, py - W / 2) < W / 2 + 6) this.glyph(g, m, px, py, 0.8); }
+    for (const m of [...this.markers, ...(this.close?.(x, y) || [])]) { if (!["place", "arch", "dungeon", "ruin", "gate", "pack"].includes(m.type)) continue; const px = (m.x - x) * s + W / 2, py = (m.y - y) * s + W / 2; if (Math.hypot(px - W / 2, py - W / 2) < W / 2 + 6) this.glyph(g, m, px, py, 0.8); }
     this.arrow(g, W / 2, W / 2, yaw, 8);
   }
 }

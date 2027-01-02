@@ -541,7 +541,8 @@ void call(const Library& lib) {
     const double side = lib.nights.call / 2 + 1;
     for (size_t i = 0; i < all.size(); ++i) t.realm.steer(all[i], {c.x - side + 6.0 * double(i), c.y, 0}, 1, 0, 0, 0);
     t.realm.steer(all[3], {c.x + side, c.y, 0}, 1, 0, 0, 0);                          // hors de portée du cri
-    t.realm.steer(t.hero, {c.x - side - 45, c.y, 0}, 1, 0, 0, 0);                     // trop loin pour être flairé, assez près pour être poursuivi
+    t.realm.steer(t.hero, {c.x - raw(t, all[0]).stats.leash + lib.nights.leash_keep + 1, c.y, 0}, 1, 0, 0, 0);   // trop loin pour être flairé, assez près pour être poursuivi
+    for (Id b : all) check(gap(t.realm.body(b)->at, t.realm.body(t.hero)->at) > raw(t, b).stats.aggro, "aucune ne le flaire");
     raw(t, all[0]).threat[raw(t, t.hero).uid] = 1;
     t.turn();
     const Note* cry = t.last("call");
@@ -554,37 +555,144 @@ void call(const Library& lib) {
     check(t.count("call") == 1, "un seul cri par combat");
 }
 
-// Devant quelqu'un qu'aucune ne peut atteindre, chacune court une fois et renonce : elles ne se relaient pas sans fin.
+// Un point à cette distance de la place la plus proche, dans cette direction. La meute poursuit jusque-là ou pas : c'est la mesure de son territoire.
+Spot off(const Table& t, double away, double angle) {
+    const std::vector<Spot> posts = RealmProbe::posts(t.realm);
+    const double dx = std::cos(angle), dy = std::sin(angle);
+    double lo = 0, hi = away + 20;
+    for (int n = 0; n < 40; ++n) {
+        const double r = (lo + hi) / 2;
+        double best = 1e9;
+        for (auto& p : posts) best = std::min(best, gap({posts[0].x + r * dx, posts[0].y + r * dy, 0}, p));
+        (best < away ? lo : hi) = r;
+    }
+    return {posts[0].x + hi * dx, posts[0].y + hi * dy, posts[0].z};
+}
+bool hunts(Table& t, Id beast) { return t.realm.unit(beast) && !raw(t, beast).threat.empty(); }
+int hunting(Table& t, const std::vector<Id>& pack) { return int(std::count_if(pack.begin(), pack.end(), [&](Id b) { return hunts(t, b); })); }
+// Une proie que rien ne tue, tenue à distance de la meute.
+void decoy(Vigil& t, double away, double angle) {
+    t.realm.steer(t.hero, off(t, away, angle), -1, 0, 0, 0);
+    raw(t, t.hero).hp = raw(t, t.hero).hp_max = 1e9;
+    t.turn();
+}
+double longest(const Library& lib, const char* zone) {
+    double out = 0;
+    std::string error;
+    Stats stats;
+    for (auto& s : lib.nights.wild(zone)->pack) if (lib.reference.creature(s, "base", 0, 1, 1, stats, error)) out = std::max(out, stats.leash);
+    return out;
+}
+
+// Hors de la portée de la meute, toutes renoncent dans le même pas, et pour de bon.
 void renounce(const Library& lib) {
     chapter = "renoncement";
+    const night::Night& law = lib.nights;
     Vigil t(lib, when(lib, kWild, 1, 21));
     t.turn();
     t.follow(2);
     const std::vector<Id> all = beasts(t);
     if (all.size() != 4) return check(false, "quatre bêtes");
-    const Spot c = t.center();
-    double leash = 1e9, scent = 0;
-    for (Id b : all) { leash = std::min(leash, raw(t, b).stats.leash); scent = std::max(scent, raw(t, b).stats.aggro); }
-    const auto fights = [&](Id b) { return t.realm.unit(b) && !raw(t, b).threat.empty(); };
-    const auto returns = [&](Id b) { return std::count_if(t.seen.begin(), t.seen.end(), [&](const Note& n) { return n.kind == "return" && n.who == b; }); };
-    // La première reste aux prises avec lui, sur place : son cri dure tout ce temps.
-    const auto hold = [&](double seconds, double away) { for (int n = int(seconds * 20); n > 0; --n) { brawl(t, all[0], t.hero); t.realm.steer(t.hero, {c.x + away, c.y, c.z}, -1, 0, 0, 0); t.turn(); } };
-    const double out = leash + 25, within = (scent + leash) / 2;
-    hold(3, out);
-    for (size_t i = 1; i < all.size(); ++i) check(fights(all[i]), "au premier cri, toutes viennent");
-    hold(60, out);
-    for (size_t i = 1; i < all.size(); ++i) check(!fights(all[i]) && returns(all[i]) == 1, "chacune renonce une fois, et s'en tient là : " + std::to_string(returns(all[i])) + " retours");
-    hold(1, within);
-    for (size_t i = 1; i < all.size(); ++i) {
-        if (!t.realm.unit(all[i])) { check(false, "elle est rentrée à sa place"); continue; }
-        const double d = gap(t.realm.body(t.hero)->at, t.realm.beast(all[i])->home);
-        check(d > raw(t, all[i]).stats.aggro && d < leash, "il est à leur portée sans qu'elles le flairent : " + std::to_string(d));
-        check(fights(all[i]), "elles reviennent au cri dès qu'il est à leur portée");
+    for (Id b : all) same(raw(t, b).stats.leash, longest(lib, kWild), 0, "la plus longue laisse de la meute vaut pour toutes");
+    const double reach = longest(lib, kWild) - law.leash_keep;
+    const auto stay = [&](double seconds, double away) { for (int n = int(std::ceil(seconds * 20)); n > 0; --n) decoy(t, away, 1); };
+    const auto rouse = [&](Id b) { raw(t, b).threat[raw(t, t.hero).uid] = 1; };
+    stay(1, reach - 1);
+    check(!hunting(t, all), "à cette distance, aucune ne le flaire");
+    rouse(all[0]);
+    stay(law.call_after + .2, reach - 1);
+    check(hunting(t, all) == 4, "à leur portée, toutes viennent : " + std::to_string(hunting(t, all)));
+    stay(20, reach - 1);
+    check(hunting(t, all) == 4 && !t.count("return"), "et restent tant qu'il y est");
+    stay(law.call_after - .2, reach + 8);
+    check(hunting(t, all) == 4 && !t.count("recall"), "un pas dehors ne les fait pas encore renoncer");
+    stay(3, reach - 1);
+    check(hunting(t, all) == 4 && !t.count("return"), "il revient : rien n'a changé");
+    stay(law.call_after + .2, reach + 1);
+    check(!hunting(t, all) && t.count("return") == 4 && t.count("recall") == 1 && t.last("recall")->what == "meute", "il reste dehors : un cri les rappelle toutes : " + std::to_string(t.count("return")));
+    for (auto& n : t.seen) if (n.kind == "return") same(n.t, t.last("recall")->t, 1e-9, "au même instant");
+    stay(60, reach + 1);
+    check(t.count("call") == 1 && t.count("return") == 4 && beasts(t).size() == 4, "elles s'en tiennent là");
+    for (Id b : beasts(t)) check(raw(t, b).hp == raw(t, b).hp_max && gap(t.realm.body(b)->at, t.realm.beast(b)->home) < law.wait, "remises, à leur place");
+    // Frappée de plus loin que son territoire, une bête rentre sans que les autres bougent : rien à gagner du dehors.
+    rouse(all[2]);
+    stay(law.call_after + .2, reach + 1);
+    check(!hunting(t, all) && t.count("return") == 5 && t.last("return")->who == all[2], "du dehors, on n'en attire aucune");
+    stay(5, reach + 1);
+    rouse(all[3]);
+    stay(law.call_after + .2, reach - 1);
+    check(hunting(t, all) == 4, "à la chasse suivante, toutes viennent de nouveau");
+}
+
+// Toutes ou aucune : où que se tienne la proie, on n'en détache pas une partie pour la battre à part.
+void together(const Library& lib) {
+    chapter = "toutes ou aucune";
+    const night::Night& law = lib.nights;
+    for (auto& z : law.zones) {
+        if (z.pack.empty()) continue;
+        const double reach = longest(lib, z.id.c_str()) - law.leash_keep;
+        for (double angle : {.4, 2., 3.6, 5.2}) {
+            Vigil t(lib, when(lib, z.id.c_str(), z.most, 23), {}, 12, z.id.c_str());
+            t.turn();
+            t.follow(2);
+            const std::vector<Id> all = beasts(t);
+            for (double away = 2.5; away < reach + 6; away += 3) {
+                const std::string where = z.id + ", à " + std::to_string(int(away)) + " m sur " + std::to_string(int(reach));
+                const bool within = away <= reach;
+                const int before = t.count("return");
+                for (Id b : all) if (t.realm.unit(b)) { raw(t, b).threat[raw(t, t.hero).uid] = 1; break; }
+                int least = 99, most = 0;
+                for (int n = 0; n < 7 * 20; ++n) {
+                    decoy(t, away, angle);
+                    if (n < int(law.call_after * 20) + 3) continue;
+                    least = std::min(least, hunting(t, all));
+                    most = std::max(most, hunting(t, all));
+                }
+                check(within ? least == int(all.size()) : most == 0, where + " : de " + std::to_string(least) + " à " + std::to_string(most) + " bêtes sur " + std::to_string(all.size()));
+                check(!within || t.count("return") == before, where + " : " + std::to_string(t.count("return") - before) + " retours");
+            }
+        }
     }
-    t.follow(40, 100);
-    check(!fights(all[0]) && !fights(all[1]) && t.count("call") == 1, "il s'éloigne : la meute se calme");
-    hold(3, out);
-    check(t.count("call") == 2 && fights(all[1]), "à la chasse suivante, elles viennent de nouveau");
+}
+
+// Qui s'éloigne ne fait pas renoncer la meute aux prises avec quelqu'un d'autre.
+void company(const Library& lib) {
+    chapter = "deux proies";
+    Vigil t(lib, when(lib, kWild, 1, 21));
+    t.turn();
+    t.follow(2);
+    const std::vector<Id> all = beasts(t);
+    if (all.size() != 4) return check(false, "quatre bêtes");
+    const double reach = longest(lib, kWild) - lib.nights.leash_keep;
+    const Id other = t.join("compagnon", "axe", "Kwang", off(t, 8, 4), true, 7);
+    for (Id b : all) raw(t, b).threat[raw(t, b == all[0] ? t.hero : other).uid] = 1e6;   // une seule poursuit celui qui va partir
+    int least = 4;
+    for (int n = 0; n < 30 * 20; ++n) {
+        raw(t, other).hp = raw(t, other).hp_max = 1e9;
+        decoy(t, n < 40 ? 8 : reach + 20, 1);
+        if (n > 60) least = std::min(least, hunting(t, all));
+    }
+    check(least >= 3 && !t.count("recall"), "la meute reste sur celui qui n'a pas bougé : " + std::to_string(least));
+    check(t.count("return") == 1 && t.last("return")->who == all[0], "celle qui s'est lancée trop loin rentre : " + std::to_string(t.count("return")) + " retours");
+    check(hunting(t, all) == 4 && raw(t, all[0]).threat.count(raw(t, other).uid), "puis elle revient au combat");
+
+    // Deux proies à la portée de la meute : au cri, les autres accourent sur celle que vise la première, pas sur la première de la liste.
+    for (const bool second : {false, true}) {
+        Vigil u(lib, when(lib, kWild, 1, 21));
+        u.turn();
+        u.follow(2);
+        const std::vector<Id> pack = beasts(u);
+        const Id mate = u.join("compagnon", "axe", "Kwang", off(u, reach - 1, 4), true, 7);
+        const int near_uid = raw(u, second ? mate : u.hero).uid, other_uid = raw(u, second ? u.hero : mate).uid;
+        raw(u, pack[0]).threat = {{near_uid, 1e6}, {other_uid, 1}};
+        for (int n = 0; n < int(std::ceil((lib.nights.call_after + .1) * 20)); ++n) {
+            u.realm.steer(mate, off(u, reach - 1, 4), -1, 0, 0, 0);
+            decoy(u, reach - 1, 1);
+        }
+        int right = 0;
+        for (size_t d = 1; d < pack.size(); ++d) right += raw(u, pack[d]).threat.count(near_uid) && !raw(u, pack[d]).threat.count(other_uid);
+        check(right == 3, std::string(second ? "compagnon" : "héros") + " visé par la première : " + std::to_string(right) + " bêtes sur 3 accourent sur lui");
+    }
 }
 
 void pause(const Library& lib) {
@@ -931,9 +1039,9 @@ int main(int argc, char** argv) {
     Library lib;
     std::string error;
     if (argc != 2 || !lib.load(read_tables(argv[1]), error)) { std::printf("données refusées : %s\n", error.c_str()); return 2; }
-    for (auto run : {hours, safe, strength, nose, ages, kept, spared, summoned, turning, steady, sizes, twice, walk, gait, slope, bends, seen, shy, call, renounce, pause, fallen, dawn, loot, slumber, untouched, refusals}) run(lib);
+    for (auto run : {hours, safe, strength, nose, ages, kept, spared, summoned, turning, steady, sizes, twice, walk, gait, slope, bends, seen, shy, call, renounce, together, company, pause, fallen, dawn, loot, slumber, untouched, refusals}) run(lib);
     for (int level : {1, 3}) whole_nights(lib, level);
     if (failures) { std::printf("%d echec(s)\n", failures); return 1; }
-    std::printf("OK nuit : heures, zones sûres, force, flair, âges, renforts, taille, deux nuits, marche, regard, pente, virages, vue de loin, apparition, appel, renoncement, attente, vaincues, aube, butin, sommeil, refus, nuit entière\n");
+    std::printf("OK nuit : heures, zones sûres, force, flair, âges, renforts, taille, deux nuits, marche, regard, pente, virages, vue de loin, apparition, appel, renoncement, toutes ou aucune, deux proies, attente, vaincues, aube, butin, sommeil, refus, nuit entière\n");
     return 0;
 }

@@ -101,6 +101,10 @@ const ops = {
   bodies() { const n = x.aw_solids(), solids = f32(x.aw_floats(), n * 8), m = x.aw_floors(); return { solids, floors: f32(x.aw_floats(), m * 7) }; },
   dungeon({ rule, seed }) { const s = BigInt(seed || 0), p = text(x.aw_dungeon(rule, Number(s & 0xffffffffn), Number(s >> 32n))); if (!p) throw new Error("donjon inconnu"); return { plan: JSON.parse(p) }; },
   dungeonMesh() { return mesh(x.aw_mesh_dungeon(0)); },
+  // La nuit à une heure du serveur : le moment, les lunes de chaque zone, et chaque bête de meute dehors (meute, place, lunes, x, y, sens).
+  night({ ms, zones }) { const n = x.aw_prowlers(ms), beasts = f32(x.aw_floats(), n * 7); return { n, beasts, watch: x.aw_watch(ms), moons: Int8Array.from({ length: zones }, (_, z) => x.aw_prowling(z, ms)) }; },
+  // L'humeur de chaque zone pour `count` nuits de suite : une ligne par nuit, -1 là où la nuit ne change rien.
+  moods({ ms, day, zones, count }) { return { moods: Int8Array.from({ length: zones * count }, (_, k) => x.aw_mood(k % zones, ms + Math.floor(k / zones) * day)) }; },
   finds({ a, b, rotation }) { const n = x.aw_finds(a, b, rotation); return { list: Array.from(new Int32Array(x.memory.buffer, x.aw_ints(), n)) }; },
   closed({ week }) { const n = x.aw_closed(week); return { list: Array.from(new Int32Array(x.memory.buffer, x.aw_ints(), n)) }; },
 };

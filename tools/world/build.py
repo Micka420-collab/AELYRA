@@ -4,7 +4,8 @@
     python -m tools.world.build native sortie [--sanitize] [--compiler clang++] [--bounds essai]
         --bounds : assemble aussi l'essai de la porte du navigateur, tests/world/api_bounds.cpp
     pip install ziglang==0.17.1 && python -m tools.world.build wasm sortie.wasm
-    python -m tools.world.build preview dossier [--three three-0.180.0.tgz] [--engine moteur.wasm]
+    python -m tools.world.build preview dossier [--three three-0.180.0.tgz] [--engine moteur.wasm] [--night]
+        --night : la page s'ouvre à la tombée de la nuit, devant une meute
 """
 from __future__ import annotations
 
@@ -38,13 +39,20 @@ EXPORTS = (
     "aw_chunk_geometry aw_chunk_matter aw_chunk_edge aw_chunk_walk aw_grid aw_forest aw_litter aw_plants aw_plants_data aw_leaf aw_floats aw_mesh_plant aw_mesh_ruin aw_mesh_town "
     "aw_mesh_crossing aw_mesh_fence aw_mesh_arch aw_mesh_gate aw_mesh_door aw_mesh_find aw_mesh_node aw_mesh_beast aw_dungeon "
     "aw_mesh_dungeon aw_mesh_pos aw_mesh_nrm aw_mesh_uv aw_mesh_sway aw_mesh_rgba aw_mesh_mat aw_mesh_idx aw_mesh_idx_count aw_mesh_bark "
-    "aw_closed aw_finds aw_ints aw_watch aw_prowling aw_prowlers aw_solids aw_floors aw_hull aw_hull_geometry aw_hull_matter aw_hull_idx aw_hull_idx_count aw_beards aw_eyes").split()
+    "aw_closed aw_finds aw_ints aw_watch aw_prowling aw_mood aw_prowlers aw_solids aw_floors aw_hull aw_hull_geometry aw_hull_matter aw_hull_idx aw_hull_idx_count aw_beards aw_eyes").split()
 
 # three.js (licence MIT) n'est pas copié dans le dépôt : il vient du registre npm, et son empreinte est vérifiée.
 THREE = {
     "url": "https://registry.npmjs.org/three/-/three-0.180.0.tgz",
     "sha512": "a3eab2700319ae1f93b04d351aa594c5420a47500bd12f29abbcc3918390c3c1aa7d7f1bf15a022985281db8625f98feee1afc5ecb870d553afa09102502a0f7",
     "files": {"package/build/three.module.min.js": "lib/three.module.min.js", "package/build/three.core.min.js": "lib/three.core.min.js", "package/LICENSE": "lib/three.LICENSE.txt"},
+}
+
+# La même page, ouverte la nuit : ce qui change dans index.html.
+NIGHT = {
+    'data-theme="light">': 'data-theme="light" data-depart="nuit">',
+    "<title>Carte d'Oréa</title>": "<title>La nuit d'Oréa</title>",
+    'content="Aperçu 3D explorable de la carte du jeu AELYRA, l\'île-Titan Oréa.': 'content="La nuit tombe sur Oréa, l\'île-Titan du jeu AELYRA : aperçu 3D des meutes de monstres qui sortent, marchent et suivent le visiteur.',
 }
 
 
@@ -92,7 +100,7 @@ def three_js(archive: Path | None) -> dict[str, bytes]:
         return {target: tar.extractfile(name).read() for name, target in THREE["files"].items()}
 
 
-def preview(target: Path, archive: Path | None = None, engine: Path | None = None) -> None:
+def preview(target: Path, archive: Path | None = None, engine: Path | None = None, night: bool = False) -> None:
     """Assemble l'aperçu : une page, ses modules, le générateur et les tables. Aucun appel réseau à l'exécution."""
     target = Path(target)
     if target.exists() and any(target.iterdir()) and not (target / "engine.js").exists():
@@ -109,6 +117,13 @@ def preview(target: Path, archive: Path | None = None, engine: Path | None = Non
     for source in sorted((SOURCE / "preview").iterdir()):
         if source.suffix in (".html", ".css", ".js"):
             shutil.copyfile(source, target / source.name)
+    if night:
+        page = (target / "index.html").read_text("utf-8")
+        for old, new in NIGHT.items():
+            if page.count(old) != 1:
+                raise SystemExit(f"index.html a changé, la page de nuit ne sait plus où écrire : {old}")
+            page = page.replace(old, new)
+        (target / "index.html").write_text(page, "utf-8")
     for name, data in libraries.items():
         (target / name).write_bytes(data)
     text = json.dumps(tables(), ensure_ascii=False, separators=(",", ":"))
@@ -125,7 +140,7 @@ def main(argv: list[str]) -> int:
         return 2
     target = Path(argv[1])
     if argv[0] == "preview":
-        preview(target, option(argv, "--three"), option(argv, "--engine"))
+        preview(target, option(argv, "--three"), option(argv, "--engine"), "--night" in argv[2:])
         print(f"{target} : {sum(f.stat().st_size for f in target.rglob('*') if f.is_file()) // 1024} Ko")
         return 0
     if argv[0] == "tables":

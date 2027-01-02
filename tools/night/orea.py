@@ -2,7 +2,7 @@
 
     python -m tools.night.orea                     # les promesses de la nuit : une demi-minute, une fois compilé
     python -m tools.night.orea mesure 4            # les tableaux de docs/production/NUIT.md, quatre parties par case
-    python -m tools.night.orea sentiers 4          # un seul tableau : assauts, sentiers ou foule
+    python -m tools.night.orea sentiers 4          # un seul tableau : assauts, fuites, sentiers ou foule
     python -m tools.night.orea --compiler clang++ --sanitize
 
 Le programme est tests/night/orea_night.cpp. Il se compile ici, avec la carte, le combat, l'histoire et la zone.
@@ -45,7 +45,7 @@ def prepare(folder: Path, compiler: str = "c++", sanitize: bool = False) -> list
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("mode", nargs="?", default="", choices=("", "mesure", "assauts", "sentiers", "foule"))
+    p.add_argument("mode", nargs="?", default="", choices=("", "mesure", "assauts", "fuites", "sentiers", "foule"))
     p.add_argument("rounds", nargs="?", type=int, default=1, help="parties par case")
     p.add_argument("--compiler", default="c++")
     p.add_argument("--sanitize", action="store_true", help="sous contrôle de la mémoire et des comportements indéfinis")
