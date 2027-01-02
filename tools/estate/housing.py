@@ -197,10 +197,12 @@ class Estates:
         e.offer, e.paid = after["id"], e.paid + after["price_gold"]
         return e.offer
 
-    def add_room(self, actor, eid, room_id):
+    def add_room(self, actor, eid, room_id, seen=None):
+        """Ajoute une pièce. `seen` : le prix lu à l'écran."""
         e = self.mine(actor, eid, "build")
         room = self._room(e, room_id)
         need(room_id not in e.rooms, "Cette pièce existe déjà")
+        need(seen in (None, room["price_gold"]), "Le prix a changé")
         self._pay(actor, e.owner, room["price_gold"], "estate_room")
         e.paid += room["price_gold"]
         e.rooms[room_id] = self._bare()
@@ -266,14 +268,17 @@ class Estates:
         need(way_in(half_w, half_d, door, [*solid, *(other for _, other in built)]), "On ne pourrait plus entrer dans la pièce")
         return tuple(out)
 
-    def furnish(self, actor, eid, room_id, layout):
+    def furnish(self, actor, eid, room_id, layout, seen=None):
         """Remplace tout l'aménagement d'une pièce.
 
         Les meubles ajoutés sortent du sac du propriétaire (ou du coffre de
-        guilde) et ceux qui sont retirés y retournent.
+        guilde) et ceux qui sont retirés y retournent. `seen` : l'aménagement
+        d'où part le brouillon. S'il n'est plus en place, une autre personne
+        vient de changer la pièce, et son travail ne doit pas disparaître.
         """
         e = self.mine(actor, eid, "decorate")
         need(room_id in e.rooms, "Cette pièce n’est pas construite")
+        need(seen is None or [*map(tuple, seen)] == [*map(tuple, e.rooms[room_id]["layout"])], "La salle a changé")
         new = self.check_layout(self._room(e, room_id), layout)
         change = {}
         for rows, sign in ((new, 1), (e.rooms[room_id]["layout"], -1)):

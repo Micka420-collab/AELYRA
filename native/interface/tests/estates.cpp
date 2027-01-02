@@ -194,8 +194,8 @@ void estates(const Case& c) {
     check(v.dialog().danger && has(v.dialog().text, number(back) + "\u00A0or") && has(v.dialog().text, number(whole((*home)["meubles"]))), "remise et meubles annoncés : " + v.dialog().text);
     verify(v, sheet, "question de vente");
     v.act(Act::Right); v.act(Act::Accept);
-    auto r = v.requests();
-    check(r.size() == 1 && r[0].verb == "estate.sell" && r[0].args[0] == house, "vendre après confirmation");
+    auto sent = v.requests();
+    check(sent.size() == 1 && sent[0].verb == "estate.sell" && sent[0].args[0] == house, "vendre après confirmation");
     for (auto& id : {pen, nook}) { v.show(id); v.act(Act::Alt3); check(!v.dialog().open && v.requests().empty() && on(v, "Avis") && on(v, "Lieu_Alerte"), "vente refusée d'avance : " + text(v, "Avis")); }
 
     // Vendre le quartier général : les victoires quittent leurs socles, et la fiche dit ce que rend la vente.
@@ -214,10 +214,10 @@ void estates(const Case& c) {
     check(refund, "la fiche du quartier général dit ce que rend sa vente");
 
     // Entrer : la demeure pour une maison, les montures pour un enclos.
-    v.show(house); v.act(Act::Accept); r = v.requests();
-    check(r.size() == 1 && r[0].verb == "ouvrir_ecran" && r[0].args == std::vector<std::string>({"Demeure", house}), "entrer chez soi");
-    v.show(pen); v.act(Act::Accept); r = v.requests();
-    check(r.size() == 1 && r[0].args == std::vector<std::string>({"Montures", pen}), "voir les animaux");
+    v.show(house); v.act(Act::Accept); sent = v.requests();
+    check(sent.size() == 1 && sent[0].verb == "ouvrir_ecran" && sent[0].args == std::vector<std::string>({"Demeure", house}), "entrer chez soi");
+    v.show(pen); v.act(Act::Accept); sent = v.requests();
+    check(sent.size() == 1 && sent[0].args == std::vector<std::string>({"Montures", pen}), "voir les animaux");
 
     // Pièces et tailles, au clavier : la première chose à acheter porte son prix.
     auto buy_lot = [&](const std::string& id, const std::string& verb, size_t args) {
@@ -290,19 +290,19 @@ void estates(const Case& c) {
     check(v.focus().on("Ami", 0) && text(v, "Ami_00_Nom") == (*home)["amis"].items[0].str() && text(v, "Ami_00_Geste") == "Retirer", "les amis d'abord");
     v.act(Act::Accept);
     check(v.dialog().open && has(v.dialog().text, (*home)["amis"].items[0].str()), "retirer quelqu'un se confirme");
-    v.act(Act::Accept); r = v.requests();
-    check(r.size() == 1 && r[0].verb == "estate.friend" && r[0].args == std::vector<std::string>({house, "c:" + (*home)["amis"].items[0].str(), "false"}), "retirer un ami");
+    v.act(Act::Accept); sent = v.requests();
+    check(sent.size() == 1 && sent[0].verb == "estate.friend" && sent[0].args == std::vector<std::string>({house, "c:" + (*home)["amis"].items[0].str(), "false"}), "retirer un ami");
     v.answer("estate.friend", true, "");
-    v.act(Act::Down); v.act(Act::Accept); r = v.requests();
-    check(r.size() == 1 && r[0].args[2] == "true", "à la manette, on ajoute quelqu'un de sa guilde sans rien écrire");
+    v.act(Act::Down); v.act(Act::Accept); sent = v.requests();
+    check(sent.size() == 1 && sent[0].args[2] == "true", "à la manette, on ajoute quelqu'un de sa guilde sans rien écrire");
     v.answer("estate.friend", false, "");
     v.act(Act::Alt2);
     check(v.editing() == "Nom", "Alt2 donne la main au champ");
     v.type("Nom", "  Zoé des Falaises ");
     check(v.focus().on("Ami", 0) && text(v, "Ami_00_Nom") == "Zoé des Falaises", "le nom écrit est proposé en tête");
     verify(v, sheet, "nom écrit");
-    v.act(Act::Accept); r = v.requests();
-    check(r.size() == 1 && r[0].args == std::vector<std::string>({house, "c:Zoé des Falaises", "true"}), "ajouter un nom écrit");
+    v.act(Act::Accept); sent = v.requests();
+    check(sent.size() == 1 && sent[0].args == std::vector<std::string>({house, "c:Zoé des Falaises", "true"}), "ajouter un nom écrit");
     v.answer("estate.friend", true, "");
     check(text(v, "Nom").empty(), "le champ se vide quand le serveur accepte");
     v.type("Nom", "tar");
@@ -398,9 +398,9 @@ void estates(const Case& c) {
     v.feed("etat", away);
     v.show("plot_ostrelle_house_01");
     v.act(Act::Accept); v.act(Act::Accept); v.requests();
-    Json after = away, rows = after["domaines"];
-    rows.items.push_back(value("{\"id\":\"e900\",\"terrain\":\"plot_ostrelle_house_01\",\"offre\":\"wagon\",\"guilde\":false,\"paye\":420,\"acces\":\"private\",\"amis\":[],\"pieces\":[\"main\"],\"meubles\":0,\"animaux\":0,\"places\":0,\"objets\":0,\"neufs\":0,\"finitions\":0}"));
-    after.set("domaines", rows);
+    Json after = away, owned = after["domaines"];
+    owned.items.push_back(value("{\"id\":\"e900\",\"terrain\":\"plot_ostrelle_house_01\",\"offre\":\"wagon\",\"guilde\":false,\"paye\":420,\"acces\":\"private\",\"amis\":[],\"pieces\":[\"main\"],\"meubles\":0,\"animaux\":0,\"places\":0,\"objets\":0,\"neufs\":0,\"finitions\":0}"));
+    after.set("domaines", owned);
     v.feed("etat", after);
     v.answer("estate.buy", true, "");
     check(v.held() && v.held()->id == "e900" && has(text(v, "Avis"), "tu es chez toi"), "le lieu acheté est choisi : " + text(v, "Avis"));
@@ -475,7 +475,7 @@ void estates(const Case& c) {
             if (has(raison, "Limite")) check(whole(t["par_jour"]) < price ? has(why, "Ta limite du jour est de " + number(whole(t["par_jour"]))) : has(why, "jusqu’à demain"), name + "demain n'est promis que s'il suffit : " + why);
             if (has(raison, "rang") || has(raison, "droit") || has(why, "Ta limite")) {   // qui, seul, pourrait payer cela en un jour
                 std::string who;
-                for (auto& r : b["regles"]["rangs"].items) if (pays(r, price)) who += (who.empty() ? "" : " ou ") + r["nom"].str();
+                for (auto& one : b["regles"]["rangs"].items) if (pays(one, price)) who += (who.empty() ? "" : " ou ") + one["nom"].str();
                 check(who.empty() ? !has(why, "faut être") : has(why, "l faut être " + who), name + "qui peut payer : " + who + ", « " + why + " » lu");
             }
             continue;
@@ -485,8 +485,8 @@ void estates(const Case& c) {
         const bool ours = has(v.dialog().text, "trésor de la guilde") || (v.held() && v.held()->guild);
         if (ours) check(t["reste"].kind != Json::Null ? has(note, "restera " + number(whole(t["reste"])) + "\u00A0or de ta limite du jour") : !has(note, "limite"), name + "reste de la limite : " + note);
         v.act(Act::Accept);
-        r = v.requests();
-        check(r.size() == 1 && r[0].verb == t["verbe"].str() && r[0].args == std::vector<std::string>({t["lieu"].str(), std::to_string(whole(t["prix"]))}), name + "le prix du serveur est celui de la demande");
+        sent = v.requests();
+        check(sent.size() == 1 && sent[0].verb == t["verbe"].str() && sent[0].args == std::vector<std::string>({t["lieu"].str(), std::to_string(whole(t["prix"]))}), name + "le prix du serveur est celui de la demande");
         v.answer(t["verbe"].str(), false, "");
     }
     check(trial >= 300, "les épreuves ont été jouées : " + std::to_string(trial));
@@ -539,8 +539,8 @@ void estates(const Case& c) {
         v.feed("etat", away);
         v.show(quay);
         v.act(Act::Accept); v.act(Act::Accept);
-        r = v.requests();
-        check(r.size() == 1 && r[0].args == std::vector<std::string>({quay, std::to_string(twice)}), "le prix lu part avec l'achat");
+        sent = v.requests();
+        check(sent.size() == 1 && sent[0].args == std::vector<std::string>({quay, std::to_string(twice)}), "le prix lu part avec l'achat");
         if (early) v.feed("etat", dearer);
         v.answer("estate.buy", false, "Le prix a changé");
         check(text(v, "Avis") == spaced(early ? "Le prix a changé : " + thrice + " à présent. Rien n’a été payé." : "Le prix a changé. Rien n’a été payé."), "prix changé : " + text(v, "Avis"));

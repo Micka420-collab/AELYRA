@@ -31,7 +31,7 @@ class Market:
     def _list(self, owner, payer, row):
         city = self.cities.here(payer)
         need(self.listed.get(owner, 0) < LISTINGS_MAX, "Tu as trop de ventes en cours")
-        whole(row["price"])
+        need(whole(row["price"]) <= self.highest(row), "Personne ne peut payer ce prix")
         self.w.pay(payer, None, self.r["market_listing_fee_gold"], "listing_fee")
         lid = self.w.serial("s")
         self.w.assign(self.open, lid, {**row, "owner": owner, "city": city, "since": self.w.now})
@@ -94,6 +94,10 @@ class Market:
             # Une pièce sans prix vaut sa rareté, plus l'or versé aux maîtres qui l'ont trempée.
             return row["qty"] * (item["npc_reference_gold"] * r["reference_mult"] if item["npc_reference_gold"] else r["rarity_gold"][item["rarity"]] + item.get("tempered_gold", 0) * r["reference_mult"])
         return min(r["animal_max_gold"], r["animal_gold"] + r["animal_per_generation_gold"] * (self.herd.animals[row["animal"]].generation - 1))
+
+    def highest(self, row):
+        """Prix le plus haut qu'une personne puisse payer : l'ordinaire, plus tout ce que le plus haut niveau peut envoyer en un jour."""
+        return self.usual(row) + self.r["market_hold"]["level_max"] * self.r["bank"]["transfer"]["daily_per_level_gold"]
 
     def pair(self, buyer, owner):
         """Les deux personnes derrière une vente. Derrière une guilde, celle qui la dirige."""

@@ -106,6 +106,8 @@ class DataTest(unittest.TestCase):
         self.assertTrue(broken(lambda r: r["food"]["meals"][0]["effects"].update(hp=.5)))
         self.assertTrue(broken(lambda r: r["estate"]["truce"]["zone_rules"].update(safe="consent")))
         self.assertTrue(broken(lambda r: r["estate_plots"]["records"][0].update(zone_id="suture_border")))
+        self.assertTrue(broken(lambda r: next(x for x in r["estate"]["guild"]["ranks"] if x["id"] == "officer").update(withdraw_per_day=399)))
+        self.assertTrue(broken(lambda r: r["economy"]["market_hold"].update(level_max=59)))
 
 
     def test_page_is_built_from_the_data(self):
@@ -502,6 +504,20 @@ class EstateTest(Base):
         self.assertEqual(self.w.count(A, "table_coral"), 2)
         self.assertEqual(self.w.gold[A], 20000 - 135 + 67)
 
+    def test_furnish_keeps_the_work_of_someone_else(self):
+        """Le brouillon part d'un aménagement ; si une autre personne l'a changé, rien n'est remplacé et rien ne bouge."""
+        e = self.do(A, "estate.buy", "plot_orea_quay_house_01")
+        self.give(A, ("table_coral", 2), "sun_rug")
+        self.do(A, "estate.furnish", e, "main", [["sun_rug", 0, 0, 0]], [])
+        seen, bag = [["sun_rug", 0, 0, 0]], self.w.count(A, "table_coral")
+        self.do(A, "estate.furnish", e, "main", [["sun_rug", .5, 0, 0]], seen)
+        self.no(A, "estate.furnish", e, "main", [["sun_rug", 0, 0, 0], ["table_coral", 1, 1, 0]], seen, text="La salle a changé")
+        self.no(A, "estate.furnish", e, "main", [], ["sun_rug"], text="La salle a changé")
+        self.no(A, "estate.furnish", e, "main", [], [["sun_rug", {}]], text="mal formée")
+        self.assertEqual((self.w.count(A, "table_coral"), [*map(tuple, self.g.estates.owned[e].rooms["main"]["layout"])]), (bag, [("sun_rug", .5, 0, 0)]))
+        self.do(A, "estate.furnish", e, "main", [["table_coral", 1, 1, 0]], [["sun_rug", .5, 0, 0]])
+        self.do(A, "estate.furnish", e, "main", [])                                     # sans « seen », comme avant
+
     def test_layout_refusals(self):
         e = self.do(A, "estate.buy", "plot_orea_quay_house_01")
         self.give(A, ("table_coral", 30), ("sun_rug", 5))
@@ -600,10 +616,10 @@ class GuildTest(Base):
         self.no(B, "guild.promote", B, "founder")
         self.do(A, "guild.promote", B, "officer")
         self.do(B, "guild.withdraw", 200)
-        self.no(B, "guild.withdraw", 101, text="Limite")
-        self.do(B, "guild.withdraw", 100)
+        self.no(B, "guild.withdraw", 201, text="Limite")
+        self.do(B, "guild.withdraw", 200)
         self.w.advance(24)
-        self.do(B, "guild.withdraw", 300)
+        self.do(B, "guild.withdraw", 400)
         self.no(B, "guild.kick", A)
         self.do(B, "guild.kick", C)
         self.no(C, "guild.deposit_gold", 5)

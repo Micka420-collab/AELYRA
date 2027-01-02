@@ -13,10 +13,10 @@ Un guichet dans chaque ville, un seul livre de comptes. Pas d'intérêts, pas de
 | Délai | Une heure. Un jour au-dessus de 500 or, ou vers quelqu'un de nouveau. Tant que l'envoi n'est pas arrivé, on le reprend en entier |
 | Verrou | Bloque tout de suite envois, retraits, sorties d'objets et partages, chez soi comme dans la guilde. S'ouvre un jour après la demande : le temps de récupérer un compte volé |
 | Coffres personnels | Trois au plus (0, 200, 800 or), de 40 à 240 piles, partagés avec douze personnes, droit par droit |
-| Coffres de guilde | Cinq au plus (0, 300, 900, 2 400, 5 000 or), droits par rang |
+| Coffres de guilde | Cinq au plus (0, 300, 900, 2 400, 5 000 or), droits par rang. Les ouvrir et les agrandir compte dans la limite du jour du rang, comme bâtir ; un officier dépense 400 or par jour, un compte verrouillé rien |
 | Droits | Voir, déposer, prendre. Chacun contient le précédent. Un invité sort vingt piles par jour au plus |
 | Trésor de guilde | Au-delà de 500 or par jour, il faut l'accord d'une deuxième personne, dont une au rang sans limite. Toutes les dépenses comptent dans cette limite. Un rang ne signe qu'après trois jours, et la règle tient encore trois jours après le départ de la dernière personne qui pouvait signer |
-| Vente très chère | Un prix très au-dessus de la valeur habituelle reste permis. Ce qui dépasse suit les règles d'un envoi : niveau 8, limite du jour, et l'or arrive au compte le lendemain |
+| Vente très chère | Un prix très au-dessus de la valeur habituelle reste permis. Ce qui dépasse suit les règles d'un envoi : niveau 8, limite du jour, et l'or arrive au compte le lendemain. Un prix que même le plus haut niveau ne pourrait pas payer est refusé avant les frais d'annonce |
 | Frais de garde | Par semaine jouée : 1 % au-dessus de 2 000 or, 2 % au-dessus de 5 000, 3 % au-dessus de 15 000. Une absence ne coûte rien |
 | Garde de guilde | 1 % au-dessus de 5 000 or, 2 % au-dessus de 20 000, plus 250 or libres par membre. Le trésor d'une guilde de moins de trois comptes compte avec l'or de qui la dirige |
 

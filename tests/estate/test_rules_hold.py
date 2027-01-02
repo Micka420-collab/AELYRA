@@ -494,8 +494,9 @@ class GuildGoldTest(City):
     def test_every_expense_counts_in_the_daily_limit(self):
         limit = RULES.ranks["officer"]["withdraw_per_day"]
         self.do(B, "coffer.open", "guild", "Coffre un")
-        self.do(B, "coffer.open", "guild", "Coffre deux")         # 300 or : la journée est faite
-        self.assertEqual(limit, 300)
+        self.do(B, "coffer.open", "guild", "Coffre deux")         # 300 or, puis 100 : la journée est faite
+        self.assertEqual(limit, 400)
+        self.do(B, "guild.withdraw", 100)
         self.no(B, "coffer.open", "guild", "Coffre trois", text="Limite")
         self.no(B, "guild.withdraw", 1, text="Limite")
         self.no(B, "estate.buy", "plot_orea_refuge_guild_hq_01", text="Limite")

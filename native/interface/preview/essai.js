@@ -14,13 +14,14 @@ const calme = { get matches() { return matchMedia("(prefers-reduced-motion: redu
 let moteur, fiches, art, ecran, essai, ouvert = false;
 const debut = performance.now();
 const montes = new Map();                                   // écrans déjà construits
+let dits = null, premiers = [];                             // ce que reçoit l'écran qui s'ouvre : tools/interface/vitrine.mjs l'enregistre
 
 // Ce que voit un module d'essai.
 const jeu = {
   volume: 1,                                                // des sons de la page, réglé par l'écran des réglages
   vise: [],                                                 // ce que l'écran demandé doit montrer : suite de `ouvrir_ecran`
   monde: {},                                                // partagé entre les écrans : or, compte, sac, niveau (tools/interface/partie.py)
-  feed: (quoi, donnee) => moteur.feed(quoi, donnee),
+  feed: (quoi, donnee) => { moteur.feed(quoi, donnee); dits?.push([quoi, structuredClone(donnee)]); },
   montrer: () => montrer(),
   dire: texte => dire(texte),
   heure: () => Math.floor(jeu.monde.heure + (performance.now() - debut) / 1000),
@@ -59,6 +60,7 @@ async function ouvrir(nom) {
   ecran?.root.remove();
   essai = suivant; ecran = montes.get(nom).ecran; ouvert = true;
   ecran.root.classList.remove("absent"); vue.append(ecran.root); $("etat").textContent = "";
+  dits = [];
   moteur.open(nom); moteur.clock(jeu.heure());
   if (neuf) await essai.demarrer(jeu, montes.get(nom).donnees);
   else essai.revenir?.(jeu);                                // ce qui a pu changer depuis un autre écran
@@ -68,6 +70,7 @@ async function ouvrir(nom) {
   for (const b of $("ecrans").children) b.setAttribute("aria-current", b.dataset.ecran === nom);
   jeu.vise = [];
   montrer(); cadrer();
+  premiers = dits; dits = null;
 }
 
 // ---------------------------------------------------------------- Taille : 1536 × 864, agrandie sans déformation
@@ -262,7 +265,7 @@ try {
   addEventListener("resize", cadrer);
   setInterval(() => { if (ouvert) { moteur.clock(jeu.heure()); essai.temps?.(jeu); montrer(); } }, 1000);
   await document.fonts.ready;
-  window.essai = { moteur, jeu, ouvrir, montrer, geste, get ecran() { return ecran; }, get module() { return essai; } };   // pour les tests automatiques
+  window.essai = { moteur, jeu, ouvrir, montrer, geste, get dits() { return premiers; }, get ecran() { return ecran; }, get module() { return essai; } };   // pour les tests automatiques
   document.documentElement.dataset.pret = "1";
 } catch (e) {
   $("etat").textContent = `L’essai n’a pas pu s’ouvrir : ${e.message}`;

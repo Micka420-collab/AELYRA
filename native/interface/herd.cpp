@@ -78,8 +78,8 @@ bool HerdRules::load(const Json& data, std::string& error) {
         r.harness[row["id"].str()] = {slot, effects(row["effects"])};
     }
     for (const Json& row : data["skins"].items) {
-        auto& families = r.skins[row["id"].str()];
-        for (auto& f : row["families"].items) families.push_back(f.str());     // « all » n'est pas une liste : reste vide
+        auto& wearers = r.skins[row["id"].str()];
+        for (auto& f : row["families"].items) wearers.push_back(f.str());      // « all » n'est pas une liste : reste vide
     }
     for (const Json& row : breeding["objects"].items) {
         const int gauge = rank_of(r.gauges, row["gauge"].str());

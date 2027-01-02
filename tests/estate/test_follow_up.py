@@ -118,8 +118,8 @@ class PairTest(SaleBase):
     def test_a_refused_purchase_leaves_no_trace(self):
         self.w.levels[B] = 1
         self.give(A, (ORE, 1))
-        lid = self.do(A, "market.sell_item", ORE, 1, 5000)
-        self.no(B, "market.buy", lid, 5000, text="niveau 8")
+        lid = self.do(A, "market.sell_item", ORE, 1, 3000)
+        self.no(B, "market.buy", lid, 3000, text="niveau 8")
         self.assertEqual(self.g.market.traded, {})
 
 
@@ -144,8 +144,9 @@ class DearTest(SaleBase):
         a = self.animal(A)
         for generation, usual in ((1, HOLD["animal_gold"]), (2, HOLD["animal_gold"] + HOLD["animal_per_generation_gold"]), (10 ** 6, HOLD["animal_max_gold"])):
             a.generation = generation
-            lid = self.do(A, "market.sell_animal", a.id, 9000)
-            self.assertEqual(self.g.market.held(lid), 9000 - usual)
+            price = usual + 3000
+            lid = self.do(A, "market.sell_animal", a.id, price)
+            self.assertEqual(self.g.market.held(lid), 3000)
             self.do(A, "market.cancel", lid)
 
     def test_a_guild_is_paid_in_its_treasury(self):

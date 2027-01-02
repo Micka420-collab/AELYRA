@@ -1,5 +1,5 @@
 // Essai des domaines : acheter, agrandir, bâtir, vendre et ouvrir sa porte, avec les règles et les raisons de tools/estate/housing.py.
-import { depense } from "../serveur.js";
+import { depense, verrouille } from "../serveur.js";
 export default {
   ecran: "Domaines", nom: "Domaines", touche: "KeyU",
   pages: [["Villes", 76], ["Terrains", 510], ["Fiche", 980]],
@@ -21,6 +21,7 @@ export default {
     else if (quoi === "or") jeu.monde.or += +valeur;
     else if (quoi === "tresor") this.etat.guilde.or += +valeur;
     else if (quoi === "rang") this.etat.guilde.rang = valeur;
+    else if (quoi === "verrou") jeu.monde.verrou = { ferme: true, ouverture: 0 };
     else if (quoi === "animaux") for (const d of this.etat.domaines) if (!d.guilde) d.animaux = d.places = 0;
     this.revenir(jeu);
     return null;
@@ -45,6 +46,7 @@ export default {
     const payer = (commun, prix) => {                          // Estates._pay : bâtir avec le trésor entame la même limite qu'un retrait
       const bourse = commun ? guilde : jeu.monde, r = rang(), compte = commun && r.retire && depense(r.par_jour, guilde.depense, Math.floor(jeu.heure() / 86400), prix);
       if (commun && !r.retire) return "Ton rang ne permet pas de dépenser le trésor";
+      if (commun && verrouille(jeu)) return verrouille(jeu);
       if (commun && !compte) return "Limite de retrait du jour atteinte";
       if (bourse.or < prix) return "Or insuffisant";
       bourse.or -= prix; if (commun) guilde.depense = compte;
@@ -90,6 +92,7 @@ export default {
       const piece = offre(lieu.offre).pieces.find(p => p.id === args[1]);
       if (!piece) return "Pièce inconnue";
       if (lieu.pieces.includes(piece.id)) return "Cette pièce existe déjà";
+      if (args[2] !== undefined && args[2] !== "" && +args[2] !== piece.prix) return "Le prix a changé";
       if ((raison = payer(lieu.guilde, piece.prix))) return raison;
       lieu.paye += piece.prix; lieu.pieces.push(piece.id);
     } else if (verbe === "estate.sell") {

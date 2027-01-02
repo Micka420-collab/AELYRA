@@ -1,12 +1,13 @@
 """Vérifie les données d'élevage, de nourriture et de domaines : python -m tools.estate.check"""
 from collections import Counter
 from itertools import combinations_with_replacement
+import json
 import re
 import sys
 
 from . import craft_check
 from .housing import corners, overlap, way_in
-from .world import Refused, Rules
+from .world import DATA, Refused, Rules
 
 ELEMENTS = ("sap", "stone", "frost", "fire", "storm", "echo")
 
@@ -237,6 +238,11 @@ def rare_problems(rules, ok):
     ok(prices == sorted(prices) and prices[0] > 0 and hold["reference_mult"] >= 2 and hold["delay_h"] >= t["delay_h"], "réglages des ventes très chères")
     ok(t["long_above_gold"] <= hold["pair_free_gold"] <= 2000 and hold["pair_days"] >= 7 and 1 <= hold["pair_first_sales"] <= 3, "réglages des ventes répétées entre deux personnes")
     ok(b["guild_two_keys"]["rank_age_h"] >= 24 and keep["guild_small_accounts"] >= 2, "protections du trésor de guilde")
+    combat = json.loads((DATA / "combat.json").read_text(encoding="utf-8"))
+    ok(hold["level_max"] == combat["base"]["level_max"], "vente : le plus haut niveau n’est pas celui du jeu")
+    ranks = rules.ranks.values()
+    cheap = min(room["price_gold"] for o in rules.offers.values() if o["kind"].startswith("guild") for room in o.get("rooms", ()) if room["price_gold"])
+    ok(all(r["withdraw_per_day"] is None or r["withdraw_per_day"] >= cheap for r in ranks if "build" in r["permissions"] and "withdraw" in r["permissions"]), "un rang qui bâtit doit pouvoir payer la pièce la moins chère de la guilde")
     ok(b["guard"]["release_h"] >= 24 and b["guild_two_keys"]["above_gold_per_day"] > 0, "délais de protection de la banque")
     # Tomber et appeler à l'aide
     f, sky, risks = rules.falls["fall"], rules.falls["flare"], {z["risk"] for z in rules.zones.values()}

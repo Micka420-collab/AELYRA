@@ -182,7 +182,7 @@ void questions(const Case& c) {
     asks("Bâtir « Mezzanine » ?", "6 × 5" + nb + "m, 8" + nb + "meubles au plus. Prix : 180" + nb + "or.", "Payer 180" + nb + "or", "Annuler", false, "bâtir");
     v.act(Act::Accept);
     const auto sent = v.requests();
-    check(sent.size() == 1 && sent[0].verb == "estate.room" && sent[0].args == Strings({"e5", "loft"}), "la salle se demande");
+    check(sent.size() == 1 && sent[0].verb == "estate.room" && sent[0].args == Strings({"e5", "loft", "180"}), "la salle se demande, au prix lu");
     v.mouse(Mouse::Click, "Salle_01"); v.act(Act::Accept);
     check(v.requests().empty() && b.notice() == spaced(kWait), "pas deux fois");
     b.fresh(with(with(b.first, "guilde", flag(true)), "retire", flag(true)));

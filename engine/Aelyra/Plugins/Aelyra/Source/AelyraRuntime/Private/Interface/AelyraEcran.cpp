@@ -491,6 +491,9 @@ void UAelyraEcran::Apply()
 			Paint(Part);
 			break;
 		case ui::Prop::Enabled: State.bEnabled = C.a != 0; break;
+		case ui::Prop::About:
+			if (UScrollBox* Roll = Cast<UScrollBox>(Inner[Part])) Roll->ScrollToStart();
+			break;
 		case ui::Prop::Place:
 			if (UCanvasPanelSlot* Seat = Cast<UCanvasPanelSlot>(Outer[Part]->Slot)) Seat->SetPosition(FVector2D(C.a, C.b));
 			break;

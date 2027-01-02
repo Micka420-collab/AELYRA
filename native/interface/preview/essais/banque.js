@@ -1,5 +1,5 @@
 // Essai de la banque : le comptoir de tools/estate/bank.py, avec les mêmes raisons de refus dans le même ordre.
-import { compterEnvoi, depense, refusDeNom, resteAEnvoyer } from "../serveur.js";
+import { compterEnvoi, depense, refusDeNom, resteAEnvoyer, verrouille } from "../serveur.js";
 const JOUR = 86400, SEMAINE = 7 * JOUR, DROITS = ["look", "put", "take"], RANG = { moi: 0, guilde: 1, autre: 2 };
 
 export default {
@@ -94,9 +94,16 @@ export default {
   juger(jeu, verbe, args) {
     const { monde, catalogue } = jeu, { sac } = monde, { etat, regles, serveur } = this, heure = jeu.heure(), jour = Math.floor(heure / JOUR);
     const entier = v => +v >= 1, vu = v => v === undefined || v === "" ? null : +v;                 // la forme est déjà lue ; `vu` : le prix que l'écran montrait, s'il l'envoie
-    const ferme = () => monde.verrou.ferme || heure < monde.verrou.ouverture ? "Ton compte est verrouillé" : "", libre = () => !monde.ville ? "Il faut être dans une ville" : ferme();
+    const ferme = () => verrouille(jeu), libre = () => !monde.ville ? "Il faut être dans une ville" : ferme();
     const coffre = droit => { const c = etat.coffres.find(x => x.id === args[0]); return c && (c.droit === "own" || (droit !== "own" && DROITS.indexOf(c.droit) >= DROITS.indexOf(droit))) ? c : null; };
-    const payer = (qui, prix) => { const bourse = qui === "guilde" ? etat.guilde : monde; if (bourse.or < prix) return false; bourse.or -= prix; return true; };
+    const payer = (qui, prix) => {                             // Guilds.spend, puis World.pay : l'or de la guilde suit la limite du jour de ce rang
+      const g = qui === "guilde" ? etat.guilde : null, bourse = g || monde, compte = g?.retire && depense(regles.rangs.find(r => r.id === g.rang).par_jour, g.depense, jour, prix);
+      if (g && !g.retire) return "Ton rang ne permet pas de dépenser le trésor";
+      if (g && !compte) return "Limite de retrait du jour atteinte";
+      if (bourse.or < prix) return "Or insuffisant";
+      bourse.or -= prix; if (g) g.depense = compte;
+      return "";
+    };
 
     if (verbe === "bank.deposit" || verbe === "bank.withdraw") {
       const sort = verbe === "bank.withdraw", or = +args[0];
@@ -132,17 +139,13 @@ export default {
       const [qui, nom, prevu] = args, guilde = qui === "guild", prix = regles.coffres[guilde ? "guilde" : "moi"], n = guilde ? etat.guilde?.coffres : etat.coffres.filter(c => c.qui === "moi").length;
       if (!monde.ville) return "Il faut être dans une ville";
       if (qui !== "me" && !guilde) return "Propriétaire inconnu";
+      if (ferme()) return ferme();
       if (guilde && !etat.guilde) return "Tu n’as pas de guilde";
       if (guilde && !etat.guilde.batit) return "Ton rang ne le permet pas";
       if (n >= prix.length) return "Tu as déjà tous tes coffres";
       if (![null, prix[n]].includes(vu(prevu))) return "Le prix a changé";
-      const propre = nom.normalize("NFC"), refus = refusDeNom(propre, ...regles.coffres.nom), g = etat.guilde;
+      const propre = nom.normalize("NFC"), refus = refusDeNom(propre, ...regles.coffres.nom) || payer(guilde ? "guilde" : "moi", prix[n]);
       if (refus) return refus;
-      const compte = guilde && g.retire ? depense(regles.rangs.find(r => r.id === g.rang).par_jour, g.depense, jour, prix[n]) : null;
-      if (guilde && !g.retire) return "Ton rang ne permet pas de dépenser le trésor";
-      if (guilde && !compte) return "Limite de retrait du jour atteinte";
-      if (!payer(guilde ? "guilde" : "moi", prix[n])) return "Or insuffisant";
-      if (guilde) g.depense = compte;
       const rang = regles.rangs.find(r => r.id === etat.guilde?.rang);
       if (guilde) ++etat.guilde.coffres;
       etat.coffres.push({ id: this.serie("v"), nom: propre, qui: guilde ? "guilde" : "moi", de: "", places: regles.coffres.places, droit: guilde && !rang.regle ? "take" : "own", verrou: null, partage: {}, pris: [0, 0], contenu: {}, journal: [] });
@@ -184,7 +187,7 @@ export default {
         const suite = regles.coffres.tailles.find(([places]) => places > c.places);
         if (!suite) return "Ce coffre a déjà sa plus grande taille";
         if (![null, suite[1]].includes(vu(args[1]))) return "Le prix a changé";
-        if (!payer(c.qui, suite[1])) return "Or insuffisant";
+        const refus = payer(c.qui, suite[1]); if (refus) return refus;
         c.places = suite[0];
       }
     } else return undefined;

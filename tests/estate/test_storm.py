@@ -71,6 +71,7 @@ class StormTest(Rare):
                     self.do(first, "guild.promote", who, "officer")
             w.grant("g:" + gid, 20000, [(i, 30) for i in self.stock[:40]])
             g.truces.enter(first, "orea_refuge")
+            w.apply(w.assign, g.bank.guarded, first, None)             # le hasard a pu verrouiller son compte
             if guild.hq is None and guild.ranks[first] == "founder":
                 self.do(first, "estate.buy", "plot_orea_refuge_guild_hq_01")
             guild.victories[boss] = {"count": 1}

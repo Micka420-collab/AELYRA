@@ -253,7 +253,9 @@ void income(const Case& c) {
 void treasury(const Case& c) {
     Bank v(c.catalog);
     const long long now = whole(c.data["heure"]), day = now / 86400;
-    v.feed("regles", c.data["regles"]); v.clock(now);
+    Json rules = c.data["regles"];                                 // ici la limite d'un officier vaut le prix du deuxième coffre : tout se joue au bord
+    for (auto& r : rules.find("rangs")->items) if (r["id"].str() == "officer") r.set("par_jour", count(300));
+    v.feed("regles", rules); v.clock(now);
     auto form = [&](std::vector<std::pair<std::string, Json>> with) {   // la guilde de l'essai, un officier à 300 or par jour, et ces changements
         Json state = c.data["etat"];
         for (auto& [key, value] : with) state.find("guilde")->set(key, value);

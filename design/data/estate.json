@@ -717,7 +717,7 @@
           "deposit",
           "enter"
         ],
-        "withdraw_per_day": 300
+        "withdraw_per_day": 400
       },
       {
         "id": "member",

@@ -131,9 +131,9 @@ void inventory(const Case& c) {
     for (bool gear_first : {true, false}) {
         Inventory w(c.catalog);
         w.hero("c:Nérissane", "Nérissane", "blade", 14);
-        const auto give = [&](const std::map<std::string, std::string>& gear, const std::map<std::string, long long>& bag) {
+        const auto give = [&](const std::map<std::string, std::string>& gear, const std::map<std::string, long long>& stack) {
             if (gear_first) w.worn(gear);
-            w.bag(bag);
+            w.bag(stack);
             if (!gear_first) w.worn(gear);
             w.refresh();
         };

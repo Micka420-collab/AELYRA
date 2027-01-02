@@ -9,7 +9,7 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 env:
-  FLAGS: -std=c++17 -Wall -Wextra -Werror -Wsuggest-override -fno-exceptions -ffp-contract=off -Inative
+  FLAGS: -std=c++17 -Wall -Wextra -Werror -Wsuggest-override -Wshadow -fno-exceptions -ffp-contract=off -Inative
 jobs:
   reference:
     runs-on: ubuntu-24.04

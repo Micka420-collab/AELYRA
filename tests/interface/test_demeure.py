@@ -37,7 +37,7 @@ class Demeure(unittest.TestCase):
                 operations.append(["estate.style", home, name, part, dice.choice([s["id"] for s in styles.get(part, styles["walls"])] + ["gold"])])
                 continue
             if verb == "room":
-                operations.append(["estate.room", home, name])
+                operations.append(["estate.room", home, name, *dice.choice(((), (), ("",), (str(room["price_gold"]),), (str(room["price_gold"] + 1),)))])
                 continue
             # Souvent des meubles possédés et bien rangés, parfois n'importe quoi.
             owned = [i for (who, i), n in p.game.world.items.items() if who == e.owner and n and i in rules.furniture]
@@ -53,21 +53,33 @@ class Demeure(unittest.TestCase):
                     layout[-1][3] = 180
             if dice.random() < .06:
                 layout.append(dice.choice((["fauteuil_roi", 0, 0, 0], ["astral_chair", None, 0, 0], ["astral_chair", 0, 0], ["astral_chair", 1000.5, 0, 0], ["astral_chair", True, 0, 0])))
-            operations.append(["estate.furnish", home, name, json.dumps(layout)])
+            known = [json.dumps(e.rooms[room["id"]]["layout"])] if room["id"] in e.rooms and dice.random() < .15 else []       # l'aménagement du départ, souvent dépassé depuis
+            operations.append(["estate.furnish", home, name, json.dumps(layout), *known])
             if dice.random() < .08:                                  # une rangée d'un mur à l'autre
                 n = int(room["width_m"] / 1.05)
                 operations.append(["estate.furnish", home, name, json.dumps([["salt_bookcase", (i - (n - 1) / 2) * 1.05, -room["depth_m"] / 2 + 1.25, 0] for i in range(n)])])
         operations.append(["estate.furnish", homes[0].id, "main", '[["fauteuil_roi",0,0,0]]'])
         seen = set()
         refused = parite.compare(self, "demeure", operations, state, seen=seen)
-        self.assertFalse({"On ne pourrait plus entrer dans la pièce", "Demande mal formée", "Ce n’est pas un meuble"} - seen)
+        self.assertFalse({"La salle a changé", "On ne pourrait plus entrer dans la pièce", "Demande mal formée", "Ce n’est pas un meuble"} - seen)
         self.assertGreater(refused, 60)
         self.assertGreater(len(operations) - refused, 40, "trop peu de demandes acceptées pour juger les effets")
 
+    def test_the_work_of_someone_else_is_not_replaced(self):
+        """L'aménagement d'où part le brouillon doit être encore en place, au millimètre près."""
+        e = demeure.homes(partie.shared())[0]
+        first, one, two = e.rooms["main"]["layout"], [["sun_rug", 0.5, 0.25, 0]], [["sun_rug", -0.5, 0.25, 90]]
+        ask = lambda layout, *known: ["estate.furnish", e.id, "main", json.dumps(layout), *map(json.dumps, known)]
+        seen = set()
+        self.assertEqual(parite.compare(self, "demeure", [ask(one, first), ask(two, first), ask(two, []), ask(two, [["sun_rug", 0.501, 0.25, 0]]), ask(two, one), ask([], two), ask(one, two), ask(one, []), ask(two)], state, seen=seen), 4)
+        self.assertEqual(seen, {"La salle a changé"})
+
     def test_a_guild_room_takes_from_the_treasury(self):
         """Bâtir chez la guilde demande le droit de retrait et entame la limite du jour, comme un retrait."""
-        def build(rank, gold):
+        def build(rank, gold, locked=False):
             def setup(p):
+                if locked:
+                    p.do("Nérissane", "bank.guard", True)
                 g = p.game.guilds.guild_of(partie.ME)
                 next(e for e in p.game.estates.owned.values() if e.owner == g.holder and e.rooms).offer = "hq_bastion"     # deux salles à bâtir
                 g.ranks[partie.ME] = rank
@@ -77,6 +89,7 @@ class Demeure(unittest.TestCase):
             parite.compare(self, "demeure", [["estate.room", e.id, r] for r in rooms * 2] + [["temps", 86400]] + [["estate.room", e.id, r] for r in rooms], state, setup=setup, seen=seen)
             return seen
         self.assertIn("Tu n’as pas ce droit ici", build("recruit", 10 ** 6))
+        self.assertEqual(build("founder", 10 ** 6, True), {"Ton compte est verrouillé"})
         ranks = {r["id"]: r for r in partie.shared().game.world.rules.estate["guild"]["ranks"]}
         limited = [i for i, r in ranks.items() if "build" in r["permissions"] and "withdraw" in r["permissions"] and r["withdraw_per_day"] is not None]
         for rank in limited:

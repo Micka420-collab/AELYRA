@@ -617,6 +617,9 @@ void edges(Bench& b, const Json& state) {
     odd = Json(); odd.kind = Json::Object; odd.set("saddle", word("licorne"));
     refuse("betes", "gear", odd, "pièce de harnais inconnue");
     Json bad = state;
+    bad.find("lieux")->items.clear();
+    check(!v.feed("etat", bad) && v.listed().size() == herd && v.chosen() == before, "refusé : aucun lieu, pas même l'écurie");
+    bad = state;
     for (const char* thing : {"licorne", ""}) {
         Json* pen = pick(bad, "lieux", [](const Json& p) { return !p["things"].items.empty(); });
         check(pen != nullptr, "un enclos garni");

@@ -71,8 +71,8 @@ class Bank:
         self.cities.here(actor)
         self.unlocked(actor)
 
-    def unlocked(self, actor):
-        need(self.w.now >= self.guarded.get(actor, 0), "Ton compte est verrouillé")
+    def unlocked(self, who, refusal="Ton compte est verrouillé"):
+        need(self.w.now >= self.guarded.get(who, 0), refusal)
 
     # -- envois --------------------------------------------------------------
     def fee(self, gold):
@@ -222,6 +222,7 @@ class Bank:
         """Ouvre un coffre, pour soi (« me ») ou pour sa guilde (« guild »). `seen` : le prix lu à l'écran."""
         self.cities.here(actor)
         need(owner in ("me", "guild"), "Propriétaire inconnu")
+        self.unlocked(actor)
         guild = None if owner == "me" else self.guilds.require(actor, "build")
         holder = guild.holder if guild else actor
         prices, mine = self.r["coffers"]["person_open_gold" if owner == "me" else "guild_open_gold"], self.of(holder)
@@ -298,6 +299,8 @@ class Bank:
         after = next((g for g in self.r["coffers"]["growth"] if g["stacks"] > c.stacks), None)
         need(after is not None, "Ce coffre a déjà sa plus grande taille")
         need(seen in (None, after["price_gold"]), "Le prix a changé")
+        if c.owner.startswith("g:"):               # même limite du jour que l'ouverture d'un coffre
+            self.guilds.spend(actor, self.guilds.guilds[c.owner[2:]], after["price_gold"])
         self.w.pay(c.owner, None, after["price_gold"], "coffer_grow")
         self.w.put(c, "stacks", after["stacks"])
         return c.stacks

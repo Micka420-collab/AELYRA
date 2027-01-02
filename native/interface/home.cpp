@@ -84,6 +84,7 @@ void Home::house(const HomeState& state) {
     if (!same || room_ != was) { draft_ = next; hand_ = Hand(); torn_.clear(); asked_.reset(); }
     else if (next != saved_) blend_in(next);
     saved_ = next;
+    known_ = write_layout(next);
     if (hand_.on) judge();
     pointed_ = -1;
     list();
@@ -131,6 +132,7 @@ bool Home::enter(const std::string& id) {
     if (!next) return false;
     room_ = id;
     saved_ = draft_ = next->layout;
+    known_ = write_layout(saved_);
     torn_.clear(); asked_.reset();
     undo_.clear(); redo_.clear();
     hand_ = Hand();
@@ -221,6 +223,8 @@ bool Home::feed(const std::string& what, const Json& data) {
 
 void Home::answered(const Demand& sent, bool ok, const std::string& reason) {
     if (ok && sent.verb == "estate.room" && sent.args.size() > 1 && sent.args[0] == home_.id && !changes() && !hand_.on) enter(sent.args[1]);   // la salle neuve s'ouvre, sauf si un brouillon attend ici
+    // L'aménagement accepté est celui dont partira la prochaine demande, même si le nouvel état n'est pas encore arrivé.
+    if (sent.verb == "estate.furnish" && sent.args.size() > 2 && sent.args[0] == home_.id && sent.args[1] == room_) known_ = ok ? sent.args[2] : write_layout(saved_);
     Board::answered(sent, ok, reason);
 }
 
@@ -582,7 +586,7 @@ void Home::validate(const std::string& seen) {
         confirm(d);
         return;
     }
-    if (ask_once("estate.furnish", {home_.id, room_, write_layout(draft_)}, draft_.empty() ? "C’est fait : la salle est vide."
+    if (ask_once("estate.furnish", {home_.id, room_, write_layout(draft_), known_}, draft_.empty() ? "C’est fait : la salle est vide."
                  : "C’est fait : " + plural(static_cast<long long>(draft_.size()), "meuble est en place.", "meubles sont en place."))) { asked_ = draft_; cue("Valider"); }
 }
 
@@ -629,7 +633,7 @@ void Home::ask_room(int index) {
         if (why.empty() && home_.spare >= 0 && home_.spare < next.plan.price) why = "Limite de retrait du jour atteinte";
         if (why.empty() && home_.chest < next.plan.price) why = "Or insuffisant";
         if (!why.empty()) { notice_ = why; cue("Refuser"); return; }
-        d.tag = "batir " + next.plan.id;
+        d.tag = "batir " + next.plan.id + " " + std::to_string(next.plan.price);      // le prix lu part avec la demande
         d.title = "Bâtir « " + next.plan.name + " » ?";
         d.text = size_of(next.plan.w, next.plan.d) + ", " + plural(next.plan.most, "meuble", "meubles") + " au plus. Prix : " + gold(next.plan.price) + (home_.guild ? ", payés par la guilde." : ".");
         d.yes = "Payer " + gold(next.plan.price);
@@ -643,7 +647,7 @@ void Home::confirmed(const std::string& tag, long long) {
     if (what == "quitter") { draft_ = saved_; undo_.clear(); redo_.clear(); torn_.clear(); list(); close(); }
     else if (what == "valider") validate(rest);
     else if (what == "salle") enter(rest);
-    else if (what == "batir") ask_once("estate.room", {home_.id, rest});
+    else if (what == "batir") { const size_t to = rest.find(' '); ask_once("estate.room", {home_.id, rest.substr(0, to), rest.substr(to + 1)}); }
     else if (what == "finition") { const size_t to = rest.find(' '); ask_once("estate.style", {home_.id, room_, rest.substr(0, to), rest.substr(to + 1)}); }
 }
 

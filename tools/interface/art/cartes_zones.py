@@ -1628,7 +1628,7 @@ def semer(m, ca, ident, t):
         if any(p[0] == 16 for p in v["pieces"]) and vu(v["p"], 80):
             bourg(ca, m, v, style.get(v["zone"], "orea"), max(t * 1.05, min(8.5 * ca.K, t * 1.5)))
     types = {"house": "terrain_maison", "pen": "enclos", "guild_hq": "terrain_guilde", "guild_house": "terrain_guilde"}
-    noms = {"house": "Terrain de maison", "pen": "Enclos à louer", "guild_hq": "Quartier de guilde", "guild_house": "Maison de guilde"}
+    noms = {"house": "Terrain de maison", "pen": "Terrain d'enclos", "guild_hq": "Quartier de guilde", "guild_house": "Maison de guilde"}
     for i, q in enumerate(W["plots"]):
         if vu(q["p"], 40):
             x, y = ca.px(*q["p"][:2])

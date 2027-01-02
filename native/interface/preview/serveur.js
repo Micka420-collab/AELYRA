@@ -54,6 +54,9 @@ export function compterEnvoi(jeu, or) {
   jeu.monde.envoye = { jour, or: (e.jour === jour ? e.or : 0) + or, semaine, total: (e.semaine === semaine ? e.total : 0) + or };
 }
 
+// Compte verrouillé, comme Bank.unlocked : rien n'en sort, et il ne dépense pas l'or de sa guilde.
+export const verrouille = jeu => jeu.monde.verrou.ferme || jeu.heure() < jeu.monde.verrou.ouverture ? "Ton compte est verrouillé" : "";
+
 // Une recette réussie pour la première fois rapporte des points, et le niveau suit, comme Evolution.fact. Rien ici ne redescend.
 export function premiereRecette(jeu, id) {
   const p = jeu.monde.progression;
