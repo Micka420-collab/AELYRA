@@ -1,6 +1,7 @@
 name: Story validation
 on:
   push:
+    branches: [main]
   pull_request:
 permissions:
   contents: read

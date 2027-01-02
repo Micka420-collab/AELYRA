@@ -1,0 +1,35 @@
+{
+  "mission": "Le quai d'Oréa dans Unreal",
+  "priorite": 1,
+  "responsable": "Faire évoluer Oréa dans Unreal",
+  "etat": "Testé avec limitations",
+  "visible": true,
+  "preuves": [
+    {
+      "moteur": "logs/orea/Quai-Maree.json",
+      "le": "2026-12-30"
+    },
+    {
+      "controle": "Oréa tests"
+    },
+    {
+      "page": "docs/OREA-QUAI.md",
+      "dit": "1 526 × 862 sur RTX 3070 Ti. Avant, 59,50 et 59,64 images/s. Après, 57,81, 58,07 et 57,74 images/s"
+    }
+  ],
+  "limites": [
+    "Se joue dans l'éditeur Unreal seulement : aucun exécutable n'a été produit.",
+    "La carte et les contenus lourds sont sur le poste de développement, pas dans le dépôt.",
+    "Le combat y tourne encore sur le prototype en Python, pas sur le jeu en C++.",
+    "L'essai automatique déplace le héros d'un point à l'autre : la marche continue n'est pas couverte."
+  ],
+  "suite": [
+    "Refaire l'essai, les captures et la mesure d'images par seconde après le nouveau décor."
+  ],
+  "dossiers": [
+    "tools/orea_01",
+    "logs/orea",
+    "docs/OREA-QUAI.md",
+    "docs/OREA-VOIES.md"
+  ]
+}

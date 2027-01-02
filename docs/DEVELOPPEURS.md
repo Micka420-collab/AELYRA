@@ -8,6 +8,8 @@ La [page d'accueil](../README.md) parle aux joueurs. Celle-ci parle à ceux qui 
 > [!WARNING]
 > [`docs/narration`](narration) et `design/data/quest_scripts` racontent toute l'histoire de la première année, y compris la fin.
 
+Où en est le jeu, qui fait quoi et ce qui le prouve : [l'état de production](coordination/README.md).
+
 ## Plan du dépôt
 
 | Dossier | Contenu | À lire d'abord |
@@ -37,20 +39,21 @@ Depuis la racine du dépôt, avec Python 3.12. Ceux des écrans et de l'histoire
 | Personnages | `python -m pip install --require-hashes -r tools/personnages/requirements.txt`<br>`python -m unittest discover -s tools/personnages/tests` |
 | Quai d'Oréa | `PYTHONPATH=tools/orea_01/runtime python -m unittest discover -s tools/orea_01/tests4` |
 | Page d'accueil | `python -m tools.readme`<br>`python -m unittest discover -s tests/readme -t .` |
+| État de production | `python -m tools.coordination`<br>`python -m unittest discover -s tests/coordination -t .` |
 
-Les commandes exactes de la CI sont dans [`.github/workflows`](../.github/workflows).
+Les commandes exactes de la CI sont dans [`.github/workflows`](../.github/workflows). Chaque série se lance sur `pull_request`, et sur `push` seulement pour `main` : sinon tout est joué deux fois, et chacun attend deux fois plus longtemps.
 
 ## Contribuer
 
 1. Lire [les règles des agents](../AGENTS.md) et [la méthode de travail à deux](production/COLLABORATION.md). Elles valent aussi pour les humains.
-2. Une mission, une branche, une pull request. Jamais de push forcé sur `main`.
+2. Une mission, une branche, une pull request. Jamais de push forcé sur `main`. Si l'état de la mission change, [sa fiche](coordination/README.md#tenir-sa-fiche) change dans la même pull request.
 3. Le dépôt est public : aucun secret, aucune donnée privée, aucun fichier dont la licence interdit la publication, comme ceux de Fab.
 4. Git LFS doit être installé avant d'ajouter un fichier Unreal ou Blender.
 5. Une ressource n'entre qu'avec sa provenance, sa licence lue à la source et son essai : voir [l'Asset Library](production/ASSET_LIBRARY.md) et [la bible d'identité](production/ORIGINALITE.md).
 
 ## Toutes les pages
 
-**Conception.** [Game Design Document](GDD.md), [backlog](BACKLOG.md), [préproduction](production/README.md), [premier sprint](production/SPRINT_01.md), [bible d'identité](production/ORIGINALITE.md), [rareté, voix et économie](production/RARETE_VOIX_ECONOMIE.md).
+**Conception.** [Game Design Document](GDD.md), [feuille de route](BACKLOG.md), [préproduction](production/README.md), [premier sprint](production/SPRINT_01.md), [bible d'identité](production/ORIGINALITE.md), [rareté, voix et économie](production/RARETE_VOIX_ECONOMIE.md).
 
 **Règles et moteurs.** [Classes et combat](production/COMBAT.md), [élevage, domaines et guildes](production/ELEVAGE_ET_DOMAINES.md), [banque](production/BANQUE.md), [données](production/DATA_V03.md), [jeu en C++](production/JEU_UNREAL.md), [interfaces](production/INTERFACES.md), [voix](production/VOIX.md) et [vie privée](production/VOIX_VIE_PRIVEE.md).
 
