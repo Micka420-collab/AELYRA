@@ -1,0 +1,511 @@
+{
+ "statut": "À refaire : la course à plat de Kwang dépasse l'objectif",
+ "objectif": "3 cm au pire appui",
+ "date": "2027-01-02, 4 h 57 à 5 h 27, heure de Paris",
+ "ou": "Unreal Engine 5.9, jeu lancé dans l'éditeur (pas un jeu compilé), copie AelyraOrea-Claude, carte L_Quai non enregistrée",
+ "codes": {
+  "e9b56e8": "commit e9b56e8",
+  "5 h 20": "hauteur visée sans le saut de la capsule, bassin qui descend, pied levé avant la contremarche",
+  "5 h 24": "le même, le bassin ignore deux centimètres de pavé",
+  "5 h 25": "le même, bassin sur ressort amorti",
+  "ce commit": "5 h 25, plus la durée prévue de l'image suivante : jamais joué dans Unreal"
+ },
+ "pieds": [
+  {
+   "voie": "Kwang",
+   "terrain": "quai",
+   "geste": "pivot",
+   "code": "e9b56e8",
+   "appuis": 6,
+   "statut": "mesuré",
+   "pire_appui_cm": 2.69,
+   "moyenne_cm": 1.98,
+   "objectif_3_cm": true,
+   "enfoncement_cm": 0.01,
+   "secousse_bassin_cm": 0.01,
+   "appuis_cm": [
+    2.1,
+    2.4,
+    1.7,
+    2.7,
+    1.3,
+    1.6
+   ],
+   "image_moyenne_ms": 15.6,
+   "image_la_plus_longue_ms": 46.7
+  },
+  {
+   "voie": "Yin",
+   "terrain": "quai",
+   "geste": "pivot",
+   "code": "e9b56e8",
+   "appuis": 6,
+   "statut": "mesuré",
+   "pire_appui_cm": 1.54,
+   "moyenne_cm": 1.26,
+   "objectif_3_cm": true,
+   "enfoncement_cm": 0.01,
+   "secousse_bassin_cm": 0.02,
+   "appuis_cm": [
+    1.2,
+    1.4,
+    1.0,
+    1.5,
+    0.9,
+    1.5
+   ],
+   "image_moyenne_ms": 18.5,
+   "image_la_plus_longue_ms": 34.5
+  },
+  {
+   "voie": "Voyageur",
+   "terrain": "quai",
+   "geste": "pivot",
+   "code": "e9b56e8",
+   "appuis": 6,
+   "statut": "mesuré",
+   "pire_appui_cm": 2.3,
+   "moyenne_cm": 1.04,
+   "objectif_3_cm": true,
+   "enfoncement_cm": 0.0,
+   "secousse_bassin_cm": 0.01,
+   "appuis_cm": [
+    0.5,
+    0.8,
+    0.5,
+    2.3,
+    1.5,
+    0.6
+   ],
+   "image_moyenne_ms": 15.5,
+   "image_la_plus_longue_ms": 18.4
+  },
+  {
+   "voie": "Kwang",
+   "terrain": "quai",
+   "geste": "arret",
+   "code": "5 h 20",
+   "appuis": 5,
+   "statut": "mesuré",
+   "pire_appui_cm": 3.1,
+   "moyenne_cm": 1.95,
+   "objectif_3_cm": false,
+   "enfoncement_cm": 1.04,
+   "secousse_bassin_cm": 1.34,
+   "appuis_cm": [
+    1.8,
+    2.9,
+    3.1,
+    0.6,
+    1.4
+   ],
+   "image_moyenne_ms": 17.2,
+   "image_la_plus_longue_ms": 22.3
+  },
+  {
+   "voie": "Yin",
+   "terrain": "quai",
+   "geste": "arret",
+   "code": "5 h 24",
+   "appuis": 6,
+   "statut": "mesuré",
+   "pire_appui_cm": 2.82,
+   "moyenne_cm": 1.73,
+   "objectif_3_cm": true,
+   "enfoncement_cm": 1.47,
+   "secousse_bassin_cm": 2.9,
+   "appuis_cm": [
+    1.4,
+    2.8,
+    2.1,
+    1.3,
+    2.4,
+    0.4
+   ],
+   "image_moyenne_ms": 16.3,
+   "image_la_plus_longue_ms": 18.7
+  },
+  {
+   "voie": "Voyageur",
+   "terrain": "quai",
+   "geste": "arret",
+   "code": "e9b56e8",
+   "appuis": 5,
+   "statut": "mesuré",
+   "pire_appui_cm": 2.86,
+   "moyenne_cm": 1.84,
+   "objectif_3_cm": true,
+   "enfoncement_cm": 1.51,
+   "secousse_bassin_cm": 1.41,
+   "appuis_cm": [
+    1.9,
+    2.5,
+    2.9,
+    1.5,
+    0.4
+   ],
+   "image_moyenne_ms": 16.6,
+   "image_la_plus_longue_ms": 72.8
+  },
+  {
+   "voie": "Kwang",
+   "terrain": "cote",
+   "geste": "course",
+   "code": "5 h 20",
+   "appuis": 7,
+   "statut": "mesuré",
+   "pire_appui_cm": 2.37,
+   "moyenne_cm": 1.41,
+   "objectif_3_cm": true,
+   "enfoncement_cm": 0.55,
+   "secousse_bassin_cm": 2.17,
+   "appuis_cm": [
+    1.0,
+    1.1,
+    1.1,
+    1.5,
+    2.4,
+    2.0,
+    0.9
+   ],
+   "image_moyenne_ms": 15.0,
+   "image_la_plus_longue_ms": 22.2
+  },
+  {
+   "voie": "Yin",
+   "terrain": "cote",
+   "geste": "course",
+   "code": "e9b56e8",
+   "appuis": 6,
+   "statut": "mesuré",
+   "pire_appui_cm": 2.44,
+   "moyenne_cm": 1.63,
+   "objectif_3_cm": true,
+   "enfoncement_cm": 0.13,
+   "secousse_bassin_cm": 1.07,
+   "appuis_cm": [
+    1.5,
+    1.3,
+    1.6,
+    2.4,
+    1.1,
+    1.8
+   ],
+   "image_moyenne_ms": 14.8,
+   "image_la_plus_longue_ms": 18.2
+  },
+  {
+   "voie": "Voyageur",
+   "terrain": "cote",
+   "geste": "course",
+   "code": "e9b56e8",
+   "appuis": 7,
+   "statut": "mesuré",
+   "pire_appui_cm": 1.58,
+   "moyenne_cm": 1.01,
+   "objectif_3_cm": true,
+   "enfoncement_cm": 0.77,
+   "secousse_bassin_cm": 1.36,
+   "appuis_cm": [
+    0.8,
+    1.0,
+    1.0,
+    1.5,
+    0.5,
+    1.6,
+    0.7
+   ],
+   "image_moyenne_ms": 14.9,
+   "image_la_plus_longue_ms": 18.0
+  },
+  {
+   "voie": "Kwang",
+   "terrain": "pente",
+   "geste": "course",
+   "code": "e9b56e8",
+   "appuis": 7,
+   "statut": "mesuré",
+   "pire_appui_cm": 2.71,
+   "moyenne_cm": 1.79,
+   "objectif_3_cm": true,
+   "enfoncement_cm": 2.26,
+   "secousse_bassin_cm": 0.78,
+   "appuis_cm": [
+    0.9,
+    2.0,
+    1.6,
+    2.7,
+    2.0,
+    2.5,
+    0.9
+   ],
+   "image_moyenne_ms": 14.3,
+   "image_la_plus_longue_ms": 18.0
+  },
+  {
+   "voie": "Kwang",
+   "terrain": "montee",
+   "geste": "course",
+   "code": "5 h 25",
+   "appuis": 6,
+   "statut": "mesuré",
+   "pire_appui_cm": 3.18,
+   "moyenne_cm": 1.5,
+   "objectif_3_cm": false,
+   "enfoncement_cm": 0.97,
+   "secousse_bassin_cm": 7.34,
+   "appuis_cm": [
+    0.7,
+    0.6,
+    1.4,
+    2.2,
+    3.2,
+    0.9
+   ],
+   "image_moyenne_ms": 15.2,
+   "image_la_plus_longue_ms": 41.9
+  },
+  {
+   "voie": "Yin",
+   "terrain": "montee",
+   "geste": "course",
+   "code": "5 h 25",
+   "appuis": 3,
+   "statut": "échec",
+   "raison": "trois appuis mesurables, il en faut quatre",
+   "pire_appui_cm": 1.33,
+   "moyenne_cm": 1.15,
+   "enfoncement_cm": 0.17,
+   "secousse_bassin_cm": 9.01,
+   "appuis_cm": [
+    1.3,
+    1.3,
+    0.8
+   ],
+   "image_moyenne_ms": 16.2,
+   "image_la_plus_longue_ms": 49.3
+  },
+  {
+   "voie": "Voyageur",
+   "terrain": "montee",
+   "geste": "course",
+   "code": "5 h 25",
+   "appuis": 6,
+   "statut": "mesuré",
+   "pire_appui_cm": 2.52,
+   "moyenne_cm": 1.38,
+   "objectif_3_cm": true,
+   "enfoncement_cm": 0.94,
+   "secousse_bassin_cm": 7.2,
+   "appuis_cm": [
+    0.9,
+    0.5,
+    1.5,
+    1.8,
+    2.5,
+    1.0
+   ],
+   "image_moyenne_ms": 14.9,
+   "image_la_plus_longue_ms": 17.1
+  },
+  {
+   "voie": "Kwang",
+   "terrain": "descente",
+   "geste": "course",
+   "code": "5 h 25",
+   "appuis": 7,
+   "statut": "mesuré",
+   "pire_appui_cm": 2.7,
+   "moyenne_cm": 1.6,
+   "objectif_3_cm": true,
+   "enfoncement_cm": 6.65,
+   "secousse_bassin_cm": 6.35,
+   "appuis_cm": [
+    0.9,
+    2.4,
+    0.9,
+    1.1,
+    2.5,
+    2.7,
+    0.7
+   ],
+   "image_moyenne_ms": 14.6,
+   "image_la_plus_longue_ms": 18.7
+  },
+  {
+   "voie": "Yin",
+   "terrain": "descente",
+   "geste": "course",
+   "code": "5 h 25",
+   "appuis": 6,
+   "statut": "mesuré",
+   "pire_appui_cm": 2.13,
+   "moyenne_cm": 1.68,
+   "objectif_3_cm": true,
+   "enfoncement_cm": 3.53,
+   "secousse_bassin_cm": 7.14,
+   "appuis_cm": [
+    2.1,
+    1.3,
+    1.5,
+    2.1,
+    1.3,
+    1.8
+   ],
+   "image_moyenne_ms": 15.9,
+   "image_la_plus_longue_ms": 41.2
+  },
+  {
+   "voie": "Voyageur",
+   "terrain": "descente",
+   "geste": "course",
+   "code": "5 h 25",
+   "appuis": 7,
+   "statut": "mesuré",
+   "pire_appui_cm": 3.21,
+   "moyenne_cm": 1.57,
+   "objectif_3_cm": false,
+   "enfoncement_cm": 4.83,
+   "secousse_bassin_cm": 7.24,
+   "appuis_cm": [
+    0.9,
+    3.2,
+    0.9,
+    2.0,
+    0.8,
+    2.1,
+    1.1
+   ],
+   "image_moyenne_ms": 16.4,
+   "image_la_plus_longue_ms": 37.4
+  },
+  {
+   "voie": "Kwang",
+   "terrain": "quai",
+   "geste": "course",
+   "code": "5 h 25",
+   "appuis": 6,
+   "statut": "mesuré",
+   "pire_appui_cm": 8.57,
+   "moyenne_cm": 2.77,
+   "objectif_3_cm": false,
+   "enfoncement_cm": 1.69,
+   "secousse_bassin_cm": 2.65,
+   "appuis_cm": [
+    8.6,
+    2.3,
+    1.2,
+    1.3,
+    1.4,
+    1.8
+   ],
+   "image_moyenne_ms": 18.3,
+   "image_la_plus_longue_ms": 62.3
+  },
+  {
+   "voie": "Kwang",
+   "terrain": "quai",
+   "geste": "course",
+   "code": "5 h 25",
+   "appuis": 6,
+   "statut": "mesuré",
+   "pire_appui_cm": 4.73,
+   "moyenne_cm": 2.17,
+   "objectif_3_cm": false,
+   "enfoncement_cm": 1.19,
+   "secousse_bassin_cm": 1.99,
+   "appuis_cm": [
+    1.4,
+    4.7,
+    1.4,
+    1.4,
+    2.1,
+    2.0
+   ],
+   "image_moyenne_ms": 17.0,
+   "image_la_plus_longue_ms": 45.4,
+   "bassin": "coupé pour comparer"
+  }
+ ],
+ "course_a_plat_de_kwang": [
+  {
+   "code": "e9b56e8",
+   "pire_appui_cm": 2.92,
+   "moyenne_cm": 1.69
+  },
+  {
+   "code": "5 h 12, premier bassin",
+   "pire_appui_cm": 2.77,
+   "moyenne_cm": 1.63
+  },
+  {
+   "code": "5 h 20",
+   "pire_appui_cm": 3.31,
+   "moyenne_cm": 2.08
+  },
+  {
+   "code": "5 h 24",
+   "pire_appui_cm": 4.04,
+   "moyenne_cm": 2.78
+  },
+  {
+   "code": "5 h 25",
+   "pire_appui_cm": 8.57,
+   "moyenne_cm": 2.77
+  },
+  {
+   "code": "5 h 25, bassin coupé",
+   "pire_appui_cm": 4.73,
+   "moyenne_cm": 2.17
+  }
+ ],
+ "yin_montee": {
+  "code": "5 h 24",
+  "statut": "mesuré",
+  "appuis": 4,
+  "pire_appui_cm": 2.2,
+  "moyenne_cm": 1.48
+ },
+ "demi_tour": {
+  "statut": "Réussi",
+  "code": "e9b56e8",
+  "instants_s": [
+   0.0,
+   0.1,
+   0.2,
+   0.3,
+   0.4,
+   0.55
+  ],
+  "captures": [
+   "tour-Kwang-0.png",
+   "tour-Kwang-1.png",
+   "tour-Kwang-2.png",
+   "tour-Kwang-3.png",
+   "tour-Kwang-4.png",
+   "tour-Kwang-5.png",
+   "tour-Yin-0.png",
+   "tour-Yin-1.png",
+   "tour-Yin-2.png",
+   "tour-Yin-3.png",
+   "tour-Yin-4.png",
+   "tour-Yin-5.png",
+   "tour-Voyageur-0.png",
+   "tour-Voyageur-1.png",
+   "tour-Voyageur-2.png",
+   "tour-Voyageur-3.png",
+   "tour-Voyageur-4.png",
+   "tour-Voyageur-5.png"
+  ]
+ },
+ "lecture": [
+  "L'appui de 8,6 cm contient une image de 49 ms au lieu de 17. Celui de 4,7 cm n'a pas d'image longue : il glisse en se posant. Le bassin n'explique pas cet écart, qui reste quand il est coupé : un passage chacun, c'est un indice et non une preuve.",
+  "Dans un escalier, la capsule avale une marche d'un coup : le bassin saute encore de 6 à 9 cm en une image.",
+  "L'outil lit le sol avec une bille de 3 cm : à moins de 3 cm d'une contremarche, il trouve la marche du dessus et compte un enfoncement qui n'existe pas toujours."
+ ],
+ "pas_encore_verifie_dans_le_jeu": [
+  "la cible réglée sur la durée prévue de l'image suivante",
+  "course à plat de Yin et du Voyageur avec le bassin",
+  "saut, esquive, attaque et virage avec le bassin : mesurés à 4 h 13 sur le commit 59e08c2, avant ces changements"
+ ]
+}

@@ -1,0 +1,215 @@
+{
+ "statut": "Réussi",
+ "date": "2027-01-02, 5 h 01 à 5 h 22, heure de Paris",
+ "ou": "Unreal Engine 5.9, jeu lancé dans l'éditeur (pas un jeu compilé), copie AelyraOrea-Claude, carte L_Quai non enregistrée",
+ "vue": [
+  1518,
+  699
+ ],
+ "controles": [
+  "rue, sec : 348 images mesurées, 0 au-delà de 50 ms",
+  "rue, pluie : 352 images mesurées, 0 au-delà de 50 ms",
+  "rue, apres : 351 images mesurées, 0 au-delà de 50 ms",
+  "auvent, sec : 416 images mesurées, 0 au-delà de 50 ms",
+  "auvent, pluie : 412 images mesurées, 1 au-delà de 50 ms",
+  "auvent, apres : 415 images mesurées, 0 au-delà de 50 ms",
+  "aube, ponton : 18 effets présents, 0 absent, 0 son absent",
+  "jour, rue : 18 effets présents, 0 absent, 0 son absent",
+  "pluie, rue : 18 effets présents, 0 absent, 0 son absent",
+  "nuit, foyer : 18 effets présents, 0 absent, 0 son absent",
+  "apres, pluie : 18 effets présents, 0 absent, 0 son absent"
+ ],
+ "code": "e9b56e8 ; seule la clarté de la voûte sous la pluie change ensuite, de 0,95 à 3,5",
+ "averse": {
+  "heure": 12.0,
+  "voute_sous_la_pluie": 3.5,
+  "captures": [
+   "averse-rue-sec.png",
+   "averse-rue-pluie.png",
+   "averse-rue-apres.png",
+   "averse-auvent-sec.png",
+   "averse-auvent-pluie.png",
+   "averse-auvent-apres.png"
+  ],
+  "vues": {
+   "rue-sec": {
+    "images": 348,
+    "images_par_seconde": 58.0,
+    "moyenne_ms": 17.25,
+    "p95_ms": 18.5,
+    "maximum_ms": 42.65,
+    "plus_de_50_ms": 0
+   },
+   "rue-pluie": {
+    "images": 352,
+    "images_par_seconde": 58.6,
+    "moyenne_ms": 17.07,
+    "p95_ms": 18.05,
+    "maximum_ms": 21.03,
+    "plus_de_50_ms": 0,
+    "cout_ms": -0.18
+   },
+   "rue-apres": {
+    "images": 351,
+    "images_par_seconde": 58.5,
+    "moyenne_ms": 17.1,
+    "p95_ms": 18.29,
+    "maximum_ms": 19.95,
+    "plus_de_50_ms": 0
+   },
+   "auvent-sec": {
+    "images": 416,
+    "images_par_seconde": 69.3,
+    "moyenne_ms": 14.43,
+    "p95_ms": 15.59,
+    "maximum_ms": 17.81,
+    "plus_de_50_ms": 0
+   },
+   "auvent-pluie": {
+    "images": 412,
+    "images_par_seconde": 68.6,
+    "moyenne_ms": 14.59,
+    "p95_ms": 15.78,
+    "maximum_ms": 61.77,
+    "plus_de_50_ms": 1,
+    "cout_ms": 0.16
+   },
+   "auvent-apres": {
+    "images": 415,
+    "images_par_seconde": 69.1,
+    "moyenne_ms": 14.48,
+    "p95_ms": 15.54,
+    "maximum_ms": 18.04,
+    "plus_de_50_ms": 0
+   }
+  }
+ },
+ "averse_a_la_voute_0_95": {
+  "vues": {
+   "rue-sec": {
+    "images": 377,
+    "images_par_seconde": 62.8,
+    "moyenne_ms": 15.93,
+    "p95_ms": 17.08,
+    "maximum_ms": 19.19,
+    "plus_de_50_ms": 0
+   },
+   "rue-pluie": {
+    "images": 375,
+    "images_par_seconde": 62.4,
+    "moyenne_ms": 16.03,
+    "p95_ms": 17.17,
+    "maximum_ms": 19.12,
+    "plus_de_50_ms": 0,
+    "cout_ms": 0.1
+   },
+   "rue-apres": {
+    "images": 374,
+    "images_par_seconde": 62.3,
+    "moyenne_ms": 16.04,
+    "p95_ms": 17.02,
+    "maximum_ms": 19.72,
+    "plus_de_50_ms": 0
+   },
+   "auvent-sec": {
+    "images": 447,
+    "images_par_seconde": 74.4,
+    "moyenne_ms": 13.45,
+    "p95_ms": 14.41,
+    "maximum_ms": 16.47,
+    "plus_de_50_ms": 0
+   },
+   "auvent-pluie": {
+    "images": 439,
+    "images_par_seconde": 73.1,
+    "moyenne_ms": 13.68,
+    "p95_ms": 14.85,
+    "maximum_ms": 59.94,
+    "plus_de_50_ms": 1,
+    "cout_ms": 0.23
+   },
+   "auvent-apres": {
+    "images": 446,
+    "images_par_seconde": 74.3,
+    "moyenne_ms": 13.46,
+    "p95_ms": 14.37,
+    "maximum_ms": 17.05,
+    "plus_de_50_ms": 0
+   }
+  }
+ },
+ "averse_a_la_voute_1_8": {
+  "vues": {
+   "rue-sec": {
+    "images": 350,
+    "images_par_seconde": 58.3,
+    "moyenne_ms": 17.16,
+    "p95_ms": 18.44,
+    "maximum_ms": 63.59,
+    "plus_de_50_ms": 1
+   },
+   "rue-pluie": {
+    "images": 351,
+    "images_par_seconde": 58.4,
+    "moyenne_ms": 17.13,
+    "p95_ms": 18.25,
+    "maximum_ms": 21.24,
+    "plus_de_50_ms": 0,
+    "cout_ms": -0.04
+   },
+   "rue-apres": {
+    "images": 352,
+    "images_par_seconde": 58.6,
+    "moyenne_ms": 17.05,
+    "p95_ms": 18.19,
+    "maximum_ms": 20.5,
+    "plus_de_50_ms": 0
+   },
+   "auvent-sec": {
+    "images": 415,
+    "images_par_seconde": 69.1,
+    "moyenne_ms": 14.48,
+    "p95_ms": 15.62,
+    "maximum_ms": 17.59,
+    "plus_de_50_ms": 0
+   },
+   "auvent-pluie": {
+    "images": 416,
+    "images_par_seconde": 69.2,
+    "moyenne_ms": 14.44,
+    "p95_ms": 15.46,
+    "maximum_ms": 17.54,
+    "plus_de_50_ms": 0,
+    "cout_ms": -0.04
+   },
+   "auvent-apres": {
+    "images": 408,
+    "images_par_seconde": 67.9,
+    "moyenne_ms": 14.74,
+    "p95_ms": 16.95,
+    "maximum_ms": 21.15,
+    "plus_de_50_ms": 0
+   }
+  }
+ },
+ "port": {
+  "captures": [
+   "port-aube-ponton.png",
+   "port-jour-rue.png",
+   "port-pluie-rue.png",
+   "port-nuit-foyer.png",
+   "port-apres-pluie.png"
+  ],
+  "effets_presents": 18,
+  "effets_absents": [],
+  "sons_absents": [],
+  "code": "e9b56e8, voûte à 0,95"
+ },
+ "lecture": "Même place, même heure, pluie coupée, puis en marche, puis arrêtée. Une image longue au passage de la pluie sous l'auvent, à chaque essai. Les trois passages ne se comparent pas entre eux : la mémoire libre du PC a baissé pendant la séance.",
+ "limites": [
+  "Le pont découvert reste sombre sous la pluie : la brume grise y est bien plus claire que le sol.",
+  "Le bois du ponton ne se mouille pas.",
+  "La force de la nappe de brouillard n'est pas étalonnée : l'exposition s'adapte d'une capture à l'autre, même là où il n'y a pas de brouillard.",
+  "Personne n'a écouté les sons."
+ ]
+}

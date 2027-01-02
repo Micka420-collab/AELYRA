@@ -2,25 +2,29 @@
   "mission": "Le port vivant : mouvement, sons, météo et habitants",
   "priorite": 1,
   "responsable": "Reprendre et finir le travail d'Astra",
-  "etat": "Implémenté mais non testé",
+  "etat": "Testé avec limitations",
   "visible": true,
   "preuves": [
+    {
+      "moteur": "logs/orea/Quai-Averse.json",
+      "le": "2027-01-02"
+    },
     {
       "controle": "Oréa tests"
     }
   ],
   "limites": [
-    "Joué dans l'éditeur le 2 janvier 2027, mais aucun journal d'Unreal n'est dans le dépôt.",
-    "Un pied glisse encore de 4,9 cm au pire appui ; marches, pentes, esquives et attaques en déplacement ne sont pas mesurées.",
-    "Après la pluie, le sol reprend trop vite son aspect sec, et la brume est trop blanche.",
+    "Joué dans l'éditeur Unreal seulement, avec les modèles d'essai Kwang, Yin et Voyageur, pas avec les cinq héros.",
+    "Course à plat de Kwang : un appui glisse de 4,7 cm et un autre de 8,6, pour un objectif de 3. La dernière correction n'a pas été jouée dans Unreal.",
+    "Dans un escalier, le corps entier saute encore de 6 à 9 cm d'une image à l'autre.",
+    "Sous la pluie, le héros reste sombre dans les vues ouvertes, et le bois du ponton ne se mouille pas.",
+    "La force du brouillard au ras du quai n'est pas étalonnée.",
     "Personne n'a encore écouté les sons."
   ],
-  "annonce": [
-    "Déplacements, gestes, effets et parcours du quai joués dans l'éditeur le 2 janvier 2027."
-  ],
   "suite": [
-    "Corriger la pluie et la brume, puis refaire les captures.",
-    "Déposer dans le dépôt le journal des essais joués dans Unreal."
+    "Rejouer la course à plat des trois modèles dans Unreal, avec la dernière correction.",
+    "Poser une rampe invisible pour la capsule sous les escaliers, avec la mission qui tient la carte.",
+    "Étalonner le brouillard avec une exposition bloquée, et mouiller le bois du ponton."
   ],
   "dossiers": [
     "docs/OREA-ASTRA.md",
