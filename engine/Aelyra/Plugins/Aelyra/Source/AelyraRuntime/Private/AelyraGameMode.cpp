@@ -206,7 +206,7 @@ FString AAelyraGameMode::InitNewPlayer(APlayerController* Player, const FUniqueN
 	FAelyraSheet& Sheet = Profile->Sheet;
 	Sheet.Key = Key;
 	Sheet.Name = Player->PlayerState ? Player->PlayerState->GetPlayerName() : FString();
-	bool bAsked = bChoose;
+	bool bAsked = bChoose || UGameplayStatics::HasOption(Options, TEXT("Choose"));  // l'écran d'accueil ouvre le monde avec ?Choose
 #if !UE_BUILD_SHIPPING
 	// Essais : ?Class=blade?Voie=Yin?Level=12
 	if (const FString Class = UGameplayStatics::ParseOption(Options, TEXT("Class")); !Class.IsEmpty())

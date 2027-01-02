@@ -13,7 +13,7 @@
 namespace aelyra {
 namespace gesture {
 
-enum class Act { None, Light, Guard, Parry, Heavy, Dodge, Cast, Stun, Thrown, Dead };
+enum class Act { None, Light, Guard, Parry, Heavy, Dodge, Cast, Stun, Thrown, Dead, Rise };
 
 // Ce que le jeu sait de ce corps à cette image. Centimètres et radians, dans le monde ou tout repère stable sous les pieds.
 struct Scene {
@@ -61,8 +61,10 @@ public:
 private:
     void choose(const Book& book, const Scene& s, const std::string& weapon, const Vec& way);
     void start(Act act, const Gesture* gesture, double fade);
+    void lie(const Scene& s, const Look& look, double scale, bool ready, bool first, Placed& p);
     void stand(const Build& build, const Scene& s, const Look& look, double yaw, const Arm& arm, Placed& p);
-    void clear(const Build& build, const Arm& arm, double dt, Placed& p, Vec& edge);
+    void clear(const Build& build, const Scene& s, const Look& look, const Arm& arm, Placed& p, Vec& edge);
+    double bed(const Vec& v) const { return raise_.at + rise_.at * v.x + bank_.at * v.y; }  // hauteur du sol sous ce point, mètres
 
     body::Settings s_;
     body::Lift lift_;
@@ -81,7 +83,9 @@ private:
     double clock_ = 0, pause_ = -1;             // temps du geste ; seconde où il s'est arrêté sur sa cible
     unsigned serial_ = 0;
     bool lunging_ = false, heavy_ = false, light_ = false, parry_ = false, fresh_ = true;
-    body::Spring1 ready_, moving_, air_, climb_, steady_, over_, legs_, grade_, toe_[2];
+    body::Spring1 ready_, moving_, air_, climb_, steady_, over_, legs_, grade_, toe_[2], aim_, lying_;
+    body::Spring1 rise_, bank_, raise_;         // le sol sous le corps : sa pente devant et à droite, et ce dont il soulève un corps étendu
+    body::Spring1 bend_[4], under_[2];             // genoux et coudes tournés hors du sol ; sol sous le bout de l'arme le plus bas
     body::Spring aside_, shift_, away_[2];             // ce dont la main tourne, et les poignets s'écartent, pour que rien ne traverse le corps
     Vec low_;                                   // bas du corps visible à l'image d'avant
 };

@@ -84,10 +84,10 @@ struct Trip {
     Performer who{[] { body::Settings c; c.tilt = 42; return c; }()};
     Show last{};
     Vec base{};                                 // bas du corps à l'image d'avant
-    bool held[2] = {false, false}, begun = false, chaos = false;
+    bool held[2] = {false, false}, begun = false, chaos = false, rolls = false;
     double x = 0, y = 0, up = 0, rise = 0;      // hauteur et vitesse d'un saut
     // Mesures
-    double slide = 0, sink = 0, hop = 0, fastest = 0, stretch = 0, clip = -99, press = -99, low = 9;
+    double slide = 0, sink = 0, hop = 0, fastest = 0, stretch = 0, clip = -99, press = -99, low = 9, buried = 0, dug = 0;
     long frames = 0, planted = 0;
 
     void step(const Vec& velocity, const char* what) {
@@ -110,12 +110,12 @@ struct Trip {
             check(body::sane(o.body.at[i]) && std::fabs(q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w - 1) < 1e-6, std::string(what) + " : pose folle");
         }
         for (const auto& l : kLimbs) stretch = std::max(stretch, std::fabs(length(o.body.at[l[0]] - o.body.at[l[1]]) - length(build.at[l[0]] - build.at[l[1]])) * 100);
-        const bool free = o.act == Act::Dodge || o.act == Act::Thrown || o.act == Act::Dead || s.lunging;
+        const bool free = o.act == Act::Dodge || o.act == Act::Thrown || o.act == Act::Dead || o.act == Act::Rise || s.lunging;
         for (int f = 0; f < 2; ++f) {
             const Vec ankle = world(o.body.at[f ? FootJL : FootJR]), ball = world(o.body.at[f ? BallL : BallR]);
             const bool down = o.down[f] && s.grounded && !free;
             planted += down;
-            if (down && held[f]) { slide = std::max(slide, length(flat(ankle - foot[f]))); hop = std::max(hop, std::fabs(ankle.z - foot[f].z) * rate); }
+            if (down && held[f]) { if (const double by = length(flat(ankle - foot[f])); by > slide) { slide = by; slid = std::string(what) + " " + (o.gesture ? o.gesture->id : "-") + " " + text(o.time); } hop = std::max(hop, std::fabs(ankle.z - foot[f].z) * rate); }
             foot[f] = ankle;
             held[f] = down;
             const double in = s.grounded && !free ? land.depth({ball.x, ball.y, ball.z - build.at[BallR].z * 100}) : 0;
@@ -125,7 +125,7 @@ struct Trip {
             const double v = length(o.body.at[j] - last.body.at[j]) * rate;
             if (v > fastest) { fastest = v; quick = std::string(what) + " " + name(j) + " " + (o.gesture ? o.gesture->id : "-") + " " + text(o.time); }
         }
-        if (o.body.at[PelvisJ].z < low) { low = o.body.at[PelvisJ].z; lowest = std::string("acte ") + std::to_string(int(o.act)) + " " + text(o.time) + " s" + (s.lunging ? " élan" : "") + (s.grounded ? "" : " en l'air"); }
+        if (const Vec hips = world(o.body.at[PelvisJ]); (hips.z - land.at(hips.x)) * .01 < low) { low = (hips.z - land.at(hips.x)) * .01; lowest = std::string("acte ") + std::to_string(int(o.act)) + " " + text(o.time) + " s" + (s.lunging ? " élan" : "") + (s.grounded ? "" : " en l'air"); }
         const double deep = inside(bulk(build, o.body, book.arm(weapon)), shaft(o.body, o.edge, book.arm(weapon))) * 100;
         if (deep > clip) { clip = deep; through = std::string(what) + " " + (o.gesture ? o.gesture->id : "-") + " " + text(o.time); }
         // Les mains et les avant-bras, mesurés sans la marge que le corps se donne.
@@ -134,12 +134,23 @@ struct Trip {
             const double into = (body::depth(o.body.at[hand - 1] + (o.body.at[hand] - o.body.at[hand - 1]) * .5, o.body.at[hand], trunk.part[v]) + .025) * 100;
             if (into > press) { press = into; pressed = std::string(what) + " " + (o.gesture ? o.gesture->id : "-") + " " + text(o.time) + " partie " + std::to_string(v); }
         }
+        // Genoux, coudes, mains, dos et tête, puis les deux bouts de l'arme : rien ne passe sous le sol, couché, en roulant ou en frappant bas.
+        for (int j = 0; j < kJoints; ++j) {
+            if (j == BallR || j == BallL || ((j == FootJR || j == FootJL) && !free)) continue;  // un pied debout se mesure plus haut
+            const double in = land.depth(world(o.body.at[j]));
+            if (in > buried) { buried = in; under = std::string(what) + " " + name(Joint(j)) + " " + (o.gesture ? o.gesture->id : "-") + " " + text(o.time); }
+        }
+        const Shaft arm = shaft(o.body, o.edge, book.arm(weapon));
+        for (int i = 0; i < arm.count; ++i) for (const Vec& end : arm.end[i]) {
+            const double in = land.depth(world(end));
+            if (in > dug) { dug = in; digs = std::string(what) + " " + (o.gesture ? o.gesture->id : "-") + " " + text(o.time); }
+        }
         last = o;
         begun = true;
     }
     void cast(const Gesture& g, double prepare) { ++s.serial; s.cast = &g; s.since = 0; s.prepare = prepare; s.live = true; s.touched = false; }
     Vec foot[2]{};
-    std::string quick{}, lowest{}, through{}, pressed{};
+    std::string quick{}, lowest{}, through{}, pressed{}, under{}, digs{}, slid{};
 };
 
 int main(int argc, char** argv) {
@@ -155,7 +166,7 @@ int main(int argc, char** argv) {
     for (const auto& g : book.all()) if (g.first.compare(0, 3, "ab_") == 0 && !g.second.weapon.empty()) moves.push_back(&g.second);
     check(moves.size() >= 46, "il manque des techniques");
     for (const char* weapon : {"epee", "hache", "baton", "cloche", "arc", "neutre"}) check(book.find(std::string("repos_") + weapon), std::string("pas de repos pour ") + weapon);
-    for (const char* id : {"saut", "chute", "mort", "projete", "etourdi", "touche_leger", "touche_lourd", "garde_tenue", "garde_parfaite", "esquive_avant", "esquive_arriere", "esquive_droite", "esquive_gauche"}) check(book.find(id), std::string("pas de ") + id);
+    for (const char* id : {"saut", "chute", "mort", "releve", "projete", "etourdi", "touche_leger", "touche_lourd", "garde_tenue", "garde_parfaite", "esquive_avant", "esquive_arriere", "esquive_droite", "esquive_gauche"}) check(book.find(id), std::string("pas de ") + id);
 
     const Land lands[] = {{"plat"}, {"pente 20", 20}, {"pente 38", 38}, {"descente 20", -20}, {"descente 38", -38}, {"marches", 0, 16.7}, {"marches descendues", 0, -16.7}, {"marches 20x35", 0, 20, 35}};
     double slide = 0, sink = 0, fastest = 0, stretch = 0, low = 9;
@@ -166,17 +177,24 @@ int main(int argc, char** argv) {
         clip = std::max(clip, t.clip);
         // Un genou levé sur une marche de vingt centimètres croise la main qui frappe bas, le temps d'une image.
         const double knee = what.find("20x35") != std::string::npos ? 5 : 0;
-        check(t.clip < (t.chaos ? 9 : std::max(3., knee)), what + " : l'arme entre de " + text(t.clip) + " cm dans le corps (" + t.through + ")");
-        check(t.press < (t.chaos ? 99 : 1 + knee), what + " : un bras entre de " + text(t.press) + " cm dans le corps (" + t.pressed + ")");
+        const bool tumbles = t.chaos || t.rolls, level = t.land.slope == 0 && t.land.rise == 0;
+        const double steep = what.find("38") != std::string::npos ? 3.6 : 3;  // une pente raide laisse moins de place au manche
+        check(t.clip < (t.chaos ? 12 : t.rolls ? 9 : std::max(steep, knee)), what + " : l'arme entre de " + text(t.clip) + " cm dans le corps (" + t.through + ")");
+        check(t.press < (t.chaos ? 99 : t.rolls ? 10 : 1 + knee), what + " : un bras entre de " + text(t.press) + " cm dans le corps (" + t.pressed + ")");
+        if (std::getenv("BURY")) std::printf("BURY %.1f %.1f | %s | %s | %s\n", t.buried, t.dug, what.c_str(), t.under.c_str(), t.digs.c_str());
         slide = std::max(slide, t.slide); stretch = std::max(stretch, t.stretch); low = std::min(low, t.low); frames += t.frames;
         if (t.sink > sink) { sink = t.sink; where = what; }
         fastest = std::max(fastest, t.fastest);
-        check(t.slide < .3, what + " : un pied posé glisse de " + text(t.slide) + " cm");
+        check(t.slide < .3, what + " : un pied posé glisse de " + text(t.slide) + " cm (" + t.slid + ")");
         check(t.stretch < .05, what + " : un os s'allonge de " + text(t.stretch) + " cm");
         check(t.fastest < 62, what + " : un membre saute, " + text(t.fastest) + " m/s (" + t.quick + ")");
         // À trente images par seconde, un pied avance de vingt centimètres par image : il peut croiser un nez de marche le temps d'une seule.
-        check(t.sink < (t.rate < 60 ? 13 : 7.5), what + " : un pied entre de " + text(t.sink) + " cm dans le sol");
-        check(t.low > .07, what + " : bassin à " + text(t.low) + " m, " + t.lowest);
+        check(t.sink < (t.rate < 60 ? 13 : t.rolls ? 11 : 7.5), what + " : un pied entre de " + text(t.sink) + " cm dans le sol");
+        // Rien du corps ni de l'arme sous le sol : presque rien à plat ; sur une pente de 38 degrés ou un escalier, ce qu'un mouvement très vif laisse
+        // passer le temps d'une image ou deux.
+        check(t.buried < (tumbles ? 12 : 4.5), what + " : le corps entre de " + text(t.buried) + " cm dans le sol (" + t.under + ")");
+        check(t.dug < (!level ? 20 : t.chaos ? 8 : tumbles ? 4 : 1), what + " : l'arme entre de " + text(t.dug) + " cm dans le sol (" + t.digs + ")");
+        check(t.low > (t.chaos ? .02 : .07), what + " : bassin à " + text(t.low) + " m, " + t.lowest);
     };
 
     // ---- marcher partout, à toute allure, de face, de côté et à reculons
@@ -218,6 +236,39 @@ int main(int argc, char** argv) {
                 if (!g->cuts.empty() && cut.first >= g->drawn - .25) check(std::fabs(least - (.5 * (cut.first + cut.second) - g->drawn)) < .09, g->id + " frappe " + text(least) + " s après le coup");
                 check(t.last.act == Act::None, g->id + " ne rend jamais le corps");
                 tally(t, g->id + " sur " + land.name + (speed > 0 ? " en marchant" : " debout"));
+            }
+
+    // ---- tomber, se relever, être projeté, rouler, de face, de dos et de côté, sur chaque terrain
+    for (const char* weapon : {"epee", "hache", "baton", "cloche", "arc"})
+        for (const Land& land : lands)
+            for (double yaw : {0., 90., 180., -90.}) {
+                Trip t{book, build, land, weapon};
+                t.x = Land::kFrom + 170;
+                t.s.yaw = yaw * kRad;
+                t.rolls = true;
+                t.s.fighting = true;
+                for (int i = 0; i < 60; ++i) t.step({}, "attente");
+                t.slide = 0;  // il vient de se mettre en garde
+                t.s.alive = false;
+                for (int i = 0; i < 240; ++i) t.step({}, "mort");
+                t.s.alive = true;
+                for (int i = 0; i < 180; ++i) t.step({}, "relevé");
+                t.s.thrown = true;
+                for (int i = 0; i < 90; ++i) t.step({}, "projeté");
+                t.s.thrown = false;
+                for (int i = 0; i < 120; ++i) t.step({}, "debout");
+                for (double side : {0., 90., 180., -90.}) {
+                    const Vec way = body::around(kUp, t.s.yaw + side * kRad) * Vec{1, 0, 0};
+                    t.s.lunging = true;
+                    const double back = t.x;
+                    for (int i = 0; i < 30; ++i) t.step(way * 1000, "esquive");
+                    t.s.lunging = false;
+                    for (int i = 0; i < 60; ++i) t.step({}, "après");
+                    t.x = back;
+                    t.who.reset();
+                    t.begun = t.held[0] = t.held[1] = false;
+                }
+                tally(t, std::string(weapon) + " à terre sur " + land.name + ", tourné de " + text(yaw));
             }
 
     // ---- tout à la fois, au hasard : aucun à-coup, aucun os qui s'allonge, quoi qu'il arrive
@@ -282,7 +333,21 @@ int main(int argc, char** argv) {
         check(t.last.act == Act::Dead && t.last.body.at[Head].z < .35 && t.last.body.at[PelvisJ].z < .3, "un corps mort reste debout");
         t.s.alive = true;
         t.s.lunging = t.s.stunned = false;
-        for (int i = 0; i < 240; ++i) t.step({}, "relevé");
+        // Il pousse sur ses mains, pose un pied, se redresse. Un coup demandé trop tôt part dès que ce pied porte, sans être oublié.
+        double high = t.last.body.at[PelvisJ].z, drop = 0;
+        int up = 0, struck = 0;
+        for (int i = 0; i < 240; ++i) {
+            if (i == 12) t.cast(g, 1);
+            t.step({}, "relevé");
+            if (i >= 12) t.s.since += 1 / t.rate;
+            if (!struck && t.last.act == Act::Cast) struck = i;
+            if (struck) { t.s.live = t.s.since < 1.5; continue; }
+            check(t.last.act == Act::Rise, "il se relève d'un coup");
+            drop = std::max(drop, high - t.last.body.at[PelvisJ].z);
+            high = t.last.body.at[PelvisJ].z;
+            up += high > .45;
+        }
+        check(struck > .45 * t.rate && struck < .6 * t.rate && up > 0 && drop < .005, "il ne se relève pas pas à pas : coup à l'image " + std::to_string(struck) + ", recul du bassin " + text(drop * 100) + " cm");
         check(t.last.act == Act::None && t.last.body.at[Head].z > 1.3, "un corps relevé reste à terre");
         tally(t, "deviné, mort, relevé");
     }

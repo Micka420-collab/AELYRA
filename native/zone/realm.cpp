@@ -1551,7 +1551,7 @@ void Realm::rise(Hero& hero) {
     u->hp = u->hp_max * rules_.rise_ratio;
     u->endurance = library.reference.rules.endurance_max;
     u->statuses.clear();
-    u->acting = u->dashing = false;
+    u->acting = u->dashing = u->landing = false;
     u->busy_until = u->staggered_until = now();
     u->poise = u->shield = 0;
     u->gauge = 0;

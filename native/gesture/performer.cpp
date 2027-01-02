@@ -13,6 +13,7 @@ using body::kRad;
 using body::kUp;
 using body::length;
 
+constexpr double kKnee = .5;                // en se relevant, l'instant où un pied porte déjà
 constexpr double kFade = .1;                // ce qu'un geste met à effacer la pose d'avant
 double ramp(double a, double b, double v) { const double u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }
 double mix(double a, double b, double k) { return a + (b - a) * k; }
@@ -55,6 +56,26 @@ void rebuild(const Build& build, const Placed& old, const Arm& arm, Placed& p) {
     p.grip = p.at[hand] + moved * (old.grip - old.at[hand]);
     p.blade = moved * old.blade;
     p.forearm = moved * old.forearm;
+}
+
+// Un genou ou un coude sous le sol tourne autour de son membre jusqu'à en sortir ; la hanche et la cheville, l'épaule et le poignet ne bougent pas.
+template <class Floor> void free_joint(Placed& p, int top, const Floor& floor, double radius, body::Spring1& turn, double dt) {
+    const Vec a = p.at[top], axis = unit(p.at[top + 2] - a, kUp), middle = a + axis * dot(p.at[top + 1] - a, axis), out = p.at[top + 1] - middle, side = body::cross(axis, out);
+    // Hauteur au-dessus du sol, plan mais pas forcément plat : sur le cercle du genou, c'est un milieu et deux élans.
+    const auto over = [&](const Vec& v) { return v.z - floor(v) - radius; };
+    const double mid = over(middle), one_way = over(middle + out) - mid, other_way = over(middle + side) - mid, most = std::hypot(one_way, other_way);
+    double goal = 0;
+    if (mid + one_way < 0 && most > 1e-4) {
+        const double high = std::atan2(other_way, one_way), swing = std::acos(clamp(-mid / most, -1, 1));
+        const double one = body::wrap(high - swing), two = body::wrap(high + swing);
+        goal = std::fabs(one - turn.at) < std::fabs(two - turn.at) ? one : two;
+    }
+    turn.step(goal, .006, dt);
+    if (std::fabs(turn.at) < 1e-4) return;
+    const Quat q = around(axis, turn.at);
+    p.at[top + 1] = middle + q * out;
+    p.turn[top] = q * p.turn[top];
+    p.turn[top + 1] = q * p.turn[top + 1];
 }
 
 // Le geste posé sur un graphe d'animation : `up` pour le dos, la tête et les bras, `low` pour le bassin et les jambes.
@@ -140,6 +161,11 @@ void Performer::start(Act act, const Gesture* g, double fade) {
 }
 
 void Performer::choose(const Book& book, const Scene& s, const std::string& weapon, const Vec& way) {
+    // Relevé par un allié, ou de lui-même : le corps se remet debout. Ce qu'on lui demande attend qu'un genou soit sous lui.
+    if (s.alive && !s.thrown) {
+        if (act_ == Act::Dead) if (const Gesture* g = book.find("releve")) return start(Act::Rise, g, .12);
+        if (act_ == Act::Rise && clock_ < kKnee) return;
+    }
     const bool dashes = s.lunging && !lunging_, casts = s.cast && s.live && s.serial != serial_;
     lunging_ = s.lunging;
     const bool heavy = heavy_, light = light_, parry = parry_;
@@ -149,7 +175,8 @@ void Performer::choose(const Book& book, const Scene& s, const std::string& weap
     // Ce qui s'impose au corps, du plus fort au plus faible.
     if (!s.alive) { if (act_ != Act::Dead) { const Gesture* g = book.find("mort"); start(Act::Dead, g ? g : book.find("projete"), .12); } return; }
     if (s.thrown) { if (act_ != Act::Thrown) start(Act::Thrown, book.find("projete"), .06); return; }
-    if (act_ == Act::Thrown && gesture_ && clock_ < gesture_->end && !casts && !dashes) return;  // il se relève
+    if ((act_ == Act::Thrown || (act_ == Act::Rise && !s.stunned)) && gesture_ && clock_ < gesture_->end && !casts && !dashes) return;  // il se relève
+    if (act_ == Act::Thrown && !casts && !dashes && !s.stunned) if (const Gesture* g = book.find("releve")) { start(Act::Rise, g, .12); clock_ = kKnee; return; }  // il était retombé sur un genou
     if (s.stunned) {
         if (act_ == Act::Stun) return;
         const Gesture* g = book.find("etourdi_" + weapon);
@@ -190,7 +217,7 @@ const Show& Performer::step(const Book& book, const Build& build, const Scene& s
     const double speed = length(way);
     const Act before = act_;
     choose(book, s, weapon, way);
-    const bool whole = act_ == Act::Dodge || act_ == Act::Thrown || act_ == Act::Dead;  // le geste a tout le corps, jambes comprises
+    const bool whole = act_ == Act::Dodge || act_ == Act::Thrown || act_ == Act::Dead || act_ == Act::Rise;  // le geste a tout le corps, jambes comprises
     const auto ease = [&](body::Spring1& spring, double goal, double halflife) { if (first) spring = {goal, 0}; else spring.step(goal, halflife, dt); return clamp(spring.at, 0, 1); };
     const double ready = ease(ready_, s.fighting || act_ == Act::Cast || act_ == Act::Guard ? 1 : 0, s.fighting ? .07 : .22);
     const double air = ease(air_, !s.grounded && !s.lunging && !whole ? 1 : 0, s.grounded ? .035 : .06);
@@ -236,7 +263,7 @@ const Show& Performer::step(const Book& book, const Build& build, const Scene& s
         show_.time = t;
         const Pose& g = player_.at(t);
         const double spins = 1 - ramp(80, 140, std::fabs(g[Hips][0] - (g[Hips][0] > 300 ? 360 : g[Hips][0] < -300 ? -360 : 0)));
-        const double free = whole ? (act_ == Act::Dodge && !s.lunging ? ramp(.25, .6, t) : 0) : s.lunging ? 0 : spins;
+        const double free = whole ? (act_ == Act::Dodge && !s.lunging ? ramp(.25, .6, t) : act_ == Act::Rise ? ramp(kKnee, kKnee + .25, t) : 0) : s.lunging ? 0 : spins;
         moving = ease(moving_, std::max(ramp(.2, 1, speed) * (s.grounded ? 1 : 0), whole ? 0 : air) * free, .035);
         pose = walking(g, legs, moving);
     }
@@ -263,21 +290,26 @@ const Show& Performer::step(const Book& book, const Build& build, const Scene& s
     show_.gesture = gesture_;
     show_.hips = hips;
     show_.backward = swing.backward;
+    const bool strikes = act_ == Act::Cast || act_ == Act::Guard || act_ == Act::Parry;
+    lie(s, look, build.scale, strikes || ready > 0, first, p);
+    if (first) aim_ = {strikes ? 1. : ready, 0};
+    else aim_.step(whole ? 0 : strikes ? 1 : ready, .06, dt);
     stand(build, s, look, s.yaw + (moving > .5 ? swing.hips : 0), arm, p);
     // La main qui tient l'arme serre ; l'autre, selon sa prise, la corde qu'elle tire, ou ses poings levés quand il n'y a pas d'arme.
     const double loose = std::max({.2, clamp(pose[Grip][0], 0, 1), ready * (arm.left ? .75 : weapon.empty() ? 1. : 0.)});
     show_.fist[arm.left] = weapon.empty() ? loose : 1;
     show_.fist[!arm.left] = loose;
     show_.edge = player_.edge(p);
-    clear(build, arm, dt, p, show_.edge);
+    clear(build, s, look, arm, p, show_.edge);
     show_.body = p;
     return show_;
 }
 
 // Ni les bras ni l'arme ne traversent celui qui les porte. Un poignet trop près du corps s'en écarte, douze centimètres au plus ; puis
 // la main tourne de ce qu'il faut à l'arme, quinze degrés au plus, et l'autre main suit le manche.
-void Performer::clear(const Build& build, const Arm& arm, double dt, Placed& p, Vec& edge) {
+void Performer::clear(const Build& build, const Scene& s, const Look& look, const Arm& arm, Placed& p, Vec& edge) {
     constexpr double kTurn = 15 * kRad, kAway = .12, kSlack = .01, kWrist = .035;
+    const double dt = clamp(s.dt, 0, .1);
     const Joint hand = arm.left ? HandL : HandR, other = arm.left ? HandR : HandL;
     const Placed old = p;
     const Vec sharp = edge;
@@ -305,10 +337,12 @@ void Performer::clear(const Build& build, const Arm& arm, double dt, Placed& p, 
                 const double deep = body.part[v].radius + kWrist * build.scale - n.distance;
                 if (deep > worst) { worst = deep; push = unit(n.on - n.at, flat(wrist - old.at[PelvisJ])); }
             }
+            const Vec low = wrist + move + (fingers.z < 0 ? fingers : Vec{});
+            if (const double deep = bed(low) + kWrist * build.scale - low.z; s.grounded && deep > worst) { worst = deep; push = kUp; }
             if (worst <= -kSlack * .5) break;
             move = body::limit(move + push * (worst + kSlack * .5), kAway);
         }
-        away_[end == HandL].step(move, .006, dt);
+        away_[end == HandL].step(move, .003, dt);
         move = away_[end == HandL].at;
     }
 
@@ -327,37 +361,187 @@ void Performer::clear(const Build& build, const Arm& arm, double dt, Placed& p, 
     };
     Vec by;
     bend(by);
-    for (int i = 0; i < 5 && armed; ++i) {
+    // Le sol sous les deux bouts de l'arme : elle s'y arrête au lieu d'y entrer. De la main à chaque bout, le sol est pris droit.
+    const Vec heart = flat(old.at[hand]), line = unit(flat(old.blade), flat(old.forearm));
+    double reach[2]{}, rise[2]{};
+    const auto ground = [&](const Vec& v) {
+        const double along = dot(flat(v) - heart, line);
+        const int side = along < 0;
+        if (reach[side] < .05) return bed(v);
+        const double part = std::fabs(along) / reach[side];
+        return part < 1 ? mix(bed(heart), rise[side], part) : rise[side] + std::max(bed(v) - bed(heart + (flat(v) - heart) * (1 / part)), (rise[side] - bed(heart)) * (part - 1));
+    };
+    // Ce qu'il faut tourner (vers le haut pour la pointe) et lever pour que les deux côtés de la main sortent du sol, sans rien de plus. Une
+    // arme presque droite se lève d'abord, et se couche du reste.
+    const auto dig = [&](double& turn, double& lift) {
+        const Shaft all = shaft(p, edge, arm);
+        const Vec held = old.at[hand] + carried;
+        struct End { double angle, length, height; bool back; } ends[6];
+        int count = 0;
+        double worst = -1e9, steep = 0;
+        for (int i = 0; i < all.count; ++i) for (const Vec& end : all.end[i]) {
+            const Vec r = end - held;
+            const bool back = dot(r, p.blade) < 0;
+            const double a = dot(r, line) * (back ? -1 : 1), far = std::hypot(a, r.z), in = ground(end) - end.z;
+            if (far < .05) continue;
+            ends[count++] = {std::atan2(r.z, a), far, r.z + in, back};
+            if (in > worst) { worst = in; steep = std::fabs(r.z) / far; }
+        }
+        turn = lift = 0;
+        if (worst <= 0) return worst;
+        const auto room = [&](double up, double& least, double& most) {
+            least = -body::kPi; most = body::kPi;
+            for (int i = 0; i < count; ++i) {
+                const double need = std::asin(clamp((ends[i].height - up) / ends[i].length, -1, 1)) - ends[i].angle;
+                if (ends[i].back) most = std::min(most, -need); else least = std::max(least, need);
+            }
+            return least <= most;
+        };
+        double least, most, low = steep > .7 ? std::min(worst * .5, .2) : 0, high = .4;
+        if (!room(low, least, most)) {
+            for (int i = 0; i < 7; ++i) { const double half = .5 * (low + high); if (room(half, least, most)) high = half; else low = half; }
+            room(low = high, least, most);
+        }
+        lift = low;
+        turn = least <= most ? clamp(0, least, most) : .5 * (least + most);
+        return worst;
+    };
+    const auto sound = [&](bool again) {
+        Vec end[2] = {heart, heart};
+        double wide[2]{};
+        const Shaft all = shaft(p, edge, arm);
+        for (int i = 0; i < all.count; ++i) for (const Vec& v : all.end[i])
+            if (const double along = dot(flat(v) - heart, line); std::fabs(along) > wide[along < 0]) { wide[along < 0] = std::fabs(along); end[along < 0] = v; }
+        for (int i = 0; i < 2; ++i) {
+            if (again && wide[i] < reach[i] + .2) continue;
+            reach[i] = wide[i];
+            rise[i] = bed(end[i]);
+            // Trop haute pour toucher même la plus raide des pentes : aucun rayon.
+            const bool near = reach[i] > .05 && end[i].z < rise[i] + .25 + reach[i] * .9;
+            if (near) {
+                const Vec w = s.at + around(kUp, s.yaw) * (end[i] * 100);
+                const body::Ground g = look({{w.x, w.y, std::max(w.z + 5, s.at.z + 190)}, w - Vec{0, 0, 30}});  // plus bas qu'un plafond
+                rise[i] = g.hit && body::sane(g.point) ? (g.point.z - s.at.z) * .01 : std::min(rise[i], end[i].z - .3);
+            }
+            if (again) continue;
+            if (near) under_[i].step(rise[i], rise[i] < under_[i].at ? .03 : .004, dt); else under_[i] = {rise[i], 0};
+            rise[i] = under_[i].at;
+        }
+    };
+    double buried = -1;
+    if (armed && s.feet && look) {
+        sound(false);
+        double turn, lift;
+        buried = dig(turn, lift);
+    }
+    const double turn_most = kTurn + clamp(buried / .9, 0, 1) * 90 * kRad;
+    const double lift_most = kAway + clamp(buried, 0, .25);
+    const auto unearth = [&](double spare) {
+        double turn, lift;
+        if (buried < 0 || dig(turn, lift) <= spare) return false;
+        by = body::limit(by + body::cross(line, kUp) * turn, turn_most);
+        carried = body::limit(carried + kUp * lift, lift_most);
+        bend(by);
+        return true;
+    };
+    // Un pas : hors du sol, puis hors du corps. Faux quand il n'y a plus rien à faire.
+    const auto part = [&] {
+        const bool dug = unearth(0);
         Vec push, at;
         const double deep = inside(body, shaft(p, edge, arm), &push, &at) + kSlack;
-        if (deep <= 0) break;
+        if (deep <= 0) return dug;
         const Vec axis = body::cross(at - old.at[hand] - carried, push);
-        const double turn = length(axis);
-        const Vec turned = turn < .03 ? by : body::limit(by + axis * (std::min(deep / turn, .2) / turn), kTurn);
+        const double lever = length(axis);
+        const Vec turned = lever < .03 ? by : body::limit(by + axis * (std::min(deep / lever, .5) / lever), turn_most);
         // Ce que la main ne peut pas donner en tournant, elle le donne en reculant.
-        const double left = clamp(deep - length(turned - by) * turn, 0, .03);
-        carried = body::limit(carried + push * left, kAway);
+        const double left = clamp(deep - length(turned - by) * lever, 0, .03);
+        carried = body::limit(carried + push * left, lift_most);
         by = turned;
         bend(by);
-    }
+        return true;
+    };
+    for (int i = 0; i < 6 && armed && part(); ++i) if (i == 0 && buried > 0) sound(true);  // couchée, elle va plus loin que le sol qu'on avait regardé
     shift_.step(carried, .006, dt);
-    carried = shift_.at;
-    const Vec wrist = old.at[hand] + carried;
     aside_.step(by, .004, dt);
-    const bool still = length(aside_.at) < 1e-5;
-    if (still && length(away[0]) < 1e-6 && length(away[1]) < 1e-6) { p = old; edge = sharp; return; }
-    const Quat q = bend(still ? Vec{} : aside_.at);
+    carried = shift_.at;
+    by = aside_.at;
+    // Ce que l'arme a encore dans le sol parce qu'elle a tourné trop vite se rattrape tout de suite.
+    bend(by);
+    for (int i = 0; i < 3 && unearth(.01); ++i) {}
+    const auto above = [&](Vec v) { if (s.grounded) v.z = std::max(v.z, bed(v) + kWrist * build.scale); return v; };
+    const Vec wrist = above(old.at[hand] + carried);
+    carried = wrist - old.at[hand];
+    const bool still = length(by) < 1e-5;
+    const auto elbows = [&] { if (s.grounded) for (Joint end : {HandR, HandL}) free_joint(p, end - 2, [&](const Vec& v) { return bed(v); }, .045 * build.scale, bend_[end == HandL ? 3 : 2], dt); };
+    if (still && length(away[0]) < 1e-6 && length(away[1]) < 1e-6) { p = old; edge = sharp; return elbows(); }
+    const Quat q = bend(still ? Vec{} : by);
     reached(hand, wrist, q);
     const Vec alone = old.at[other] + away[!arm.left], along = wrist + q * (old.at[other] - old.at[hand]);
-    reached(other, alone * (1 - holds) + along * holds, blend({}, q, holds));
+    reached(other, above(alone * (1 - holds) + along * holds), blend({}, q, holds));
+    elbows();
     // Le poignet n'a pas pu aller tout à fait là où on l'envoyait : l'arme reste dans la main.
     p.grip += p.at[hand] - wrist;
 }
 
 // Le poids, le coup reçu et les pieds : ce que le sol et l'élan changent à la pose.
+// La pente sous le corps. Un corps étendu se couche dessus ; celui qui frappe vise plus haut en montée, plus bas en descente.
+void Performer::lie(const Scene& s, const Look& look, double scale, bool ready, bool first, Placed& p) {
+    const double dt = clamp(s.dt, 0, .1), goal = act_ == Act::Dodge ? 1 - ramp(.8, .95, p.at[PelvisJ].z / scale) : ramp(.44, .24, p.at[PelvisJ].z / scale);
+    if (first) lying_ = {goal, 0};
+    lying_.step(goal, .02, dt);
+    const double flatness = lying_.at < .001 ? 0 : clamp(lying_.at, 0, 1), halflife = act_ == Act::Dodge ? .02 : .05;
+    const Quat turned = around(kUp, s.yaw);
+    double ahead = 0, aside = 0, raise = 0;
+    const bool low = flatness > 0 || act_ == Act::Dead || act_ == Act::Thrown || act_ == Act::Rise || act_ == Act::Dodge;
+    if (s.feet && look && (ready || low)) {
+        const Vec middle = flat(p.at[PelvisJ]) * flatness;
+        const auto height = [&](const Vec& v, bool& hit) {
+            const Vec w = s.at + turned * (v * 100);
+            const body::Ground g = look({w + Vec{0, 0, 100}, w - Vec{0, 0, 100}});
+            hit = g.hit && body::sane(g.point);
+            return hit ? clamp((g.point.z - s.at.z) * .01, -1, 1) : 0;
+        };
+        // Un mur ou le vide d'un côté : la pente se lit de l'autre.
+        const auto slope = [&](const Vec& way, double far, double& mean) {
+            bool one, two;
+            double a = height(middle + way * far, one), b = height(middle - way * far, two);
+            if (!one) a = -b;
+            if (!two) b = -a;
+            mean = .5 * (a + b);
+            return clamp(.5 * (a - b) / far, -.9, .9);
+        };
+        double along = 0, across = 0;
+        ahead = slope({1, 0, 0}, mix(1.1, .7, flatness), along);
+        if (low) {
+            aside = slope({0, 1, 0}, .3, across);
+            bool hit;
+            raise = std::max({0., along, across, height(middle, hit)}) * flatness;  // le nez d'une marche, sous le dos
+        }
+    }
+    for (auto& way : {std::make_pair(&rise_, ahead), std::make_pair(&bank_, aside), std::make_pair(&raise_, raise)}) if (first) *way.first = {way.second, 0}; else way.first->step(way.second, halflife, dt);
+    // Ni le bassin, ni le dos, ni la tête sous le sol, même quand un coup part d'un corps encore à terre.
+    const auto clear = [&] {
+        double lift = 0;
+        for (Joint i : {PelvisJ, Spine1, Spine2, Spine3, Neck, Head}) lift = std::max(lift, bed(p.at[i]) + .07 * scale - p.at[i].z);
+        if (lift <= 0) return;
+        for (Vec& v : p.at) v.z += lift;
+        p.grip.z += lift;
+    };
+    if (flatness <= 0) return clear();
+    const Vec middle = flat(p.at[PelvisJ]);
+    const Quat q = part(body::between(kUp, unit({-rise_.at, -bank_.at, 1}, kUp), {1, 0, 0}), flatness);
+    const auto lay = [&](const Vec& v) { return middle + q * (v - middle) + Vec{0, 0, (bed(middle)) * flatness}; };
+    for (Vec& v : p.at) v = lay(v);
+    p.grip = lay(p.grip);
+    for (Quat& t : p.turn) t = q * t;
+    p.blade = q * p.blade;
+    p.forearm = q * p.forearm;
+    clear();
+}
+
 void Performer::stand(const Build& build, const Scene& s, const Look& look, double yaw, const Arm& arm, Placed& p) {
     const double dt = clamp(s.dt, 0, .1);
-    const bool rolls = act_ == Act::Dodge || act_ == Act::Thrown || act_ == Act::Dead;
+    const bool rolls = act_ == Act::Dodge || act_ == Act::Thrown || act_ == Act::Dead || (act_ == Act::Rise && clock_ < kKnee);
     steady_.step(rolls || s.lunging ? 0 : 1, .05, dt);
     const double steady = clamp(steady_.at, 0, 1);
     // Un élan dans un escalier va trop vite pour que le corps traîne derrière sa capsule.
@@ -371,7 +555,13 @@ void Performer::stand(const Build& build, const Scene& s, const Look& look, doub
     const Vec push = Vec{jolt.hips.x, jolt.hips.y, jolt.hips.z + heft.dip} * (.01 * steady);
     p.at[PelvisJ] = lean * p.at[PelvisJ] + push;
     p.turn[PelvisJ] = lean * p.turn[PelvisJ];
-    for (int i = Spine1; i < kJoints; ++i) if (!leg(i)) p.turn[i] = lean * part(back, i == Spine1 ? .33 : i == Spine2 ? .67 : 1) * p.turn[i];
+    // En garde ou en frappant sur une pente, les bras suivent le sol ; le dos les y aide et la tête les suit à demi.
+    const double aim = clamp(std::atan(rise_.at), -.4, .7) * aim_.at;  // plus bas, les bras entreraient dans les cuisses
+    for (int i = Spine1; i < kJoints; ++i) {
+        if (leg(i)) continue;
+        const double share = i == Spine1 ? .15 : i == Spine2 ? .3 : i == Spine3 ? .45 : i <= Head ? .5 : 1;
+        p.turn[i] = around({0, 1, 0}, -aim * share) * lean * part(back, i == Spine1 ? .33 : i == Spine2 ? .67 : 1) * p.turn[i];
+    }
 
     const Quat turned = around(kUp, s.yaw);
     const Vec low{s.at.x, s.at.y, s.at.z + lift};
@@ -428,7 +618,7 @@ void Performer::stand(const Build& build, const Scene& s, const Look& look, doub
     p.at[PelvisJ].z += stance.hips * .01;
     for (int i = 0; i < 2; ++i) {
         const int a = thigh[i], k = a + 1, f = a + 2, b = a + 3;
-        const Vec from = hip[i] + Vec{0, 0, stance.hips * .01}, goal = feet ? local(stance.foot[i].ankle) : old.at[f];
+        const Vec from = hip[i] + Vec{0, 0, stance.hips * .01}, ankle = feet ? local(stance.foot[i].ankle) : old.at[f], goal{ankle.x, ankle.y, rolls ? std::max(ankle.z, bed(ankle) + .05 * build.scale) : ankle.z};
         const body::Leg pose{from * 100, (from + old.at[k] - old.at[a]) * 100, (from + old.at[f] - old.at[a]) * 100};
         const body::Reach r = reach(pose, goal * 100, pole(pose, old.turn[f] * Vec{1, 0, 0}), s_);
         const Quat tilt = feet ? -turned * stance.foot[i].tilt * turned : Quat{};
@@ -442,6 +632,8 @@ void Performer::stand(const Build& build, const Scene& s, const Look& look, doub
         p.at[b] = p.at[f] + p.turn[f] * (build.at[b] - build.at[f]);
         show_.down[i] = feet ? stance.foot[i].planted : gait_.down(i);
     }
+    const auto floor = [&](const Vec& v) { return bed(v) - lift * .01; };
+    if (s.grounded || rolls) for (int i = 0; i < 2; ++i) free_joint(p, thigh[i], floor, .055 * build.scale, bend_[i], dt);
     rebuild(build, old, arm, p);
     const Vec up{0, 0, lift * .01};
     for (Vec& v : p.at) v += up;
