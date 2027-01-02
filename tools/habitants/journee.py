@@ -28,6 +28,7 @@ RAYON = {"homme": 0.31, "femme": 0.30, "enfant": 0.23}
 MARGE = 130.0                           # au-delà de minuit passé, de quoi finir ce qui est commencé
 ASSEOIR = 0.9                           # le temps de s'asseoir ou de se lever
 MUSIQUE = ((11.95, 12.85), (15.05, 16.45), (19.97, 24.0))
+AISE = 0.05                              # ce qu'on laisse en plus entre deux épaules qui se croisent
 ACCUEIL = (700.0, 790.0, 2.7)           # à midi, le héros apparaît au milieu de la rue : personne ne s'y tient
 
 
@@ -79,6 +80,30 @@ def _avance(P, cap0, cap1, v, dt):
         vit += min(max(vv - vit, -1.6 * acc * dt), acc * dt)
         s = min(L, s + vit * dt)
     return R[:m]
+
+
+@njit(cache=True)
+def _premier(Q, x, y, seuil, marge, passe):
+    """La première image où quelqu'un s'approche trop du marcheur, et qui. Entre deux images chacun avance tout droit :
+    un enfant qui court fait un demi-mètre, et l'on se toucherait sans qu'aucune image ne le dise."""
+    for k in range(len(x)):
+        for q in range(Q.shape[1]):
+            if passe[q]:
+                continue
+            ax, ay = Q[k, q, 0] - x[k], Q[k, q, 1] - y[k]
+            if ax != ax:
+                continue
+            d = ax * ax + ay * ay
+            if k + 1 < len(x):
+                bx, by = Q[k + 1, q, 0] - x[k + 1] - ax, Q[k + 1, q, 1] - y[k + 1] - ay
+                n = bx * bx + by * by
+                if n > 1e-12:                                  # faux aussi pour un absent
+                    s = -(ax * bx + ay * by) / n
+                    if 0 < s < 1:
+                        d = min(d, (ax + s * bx) ** 2 + (ay + s * by) ** 2)
+            if d < (seuil[q] + marge[k]) ** 2:
+                return k, q
+    return -1, -1
 
 
 @dataclass
@@ -231,7 +256,7 @@ class Journee:
         L = []
         for x, y, c in self.lieux.piles["treuil"]["reserve"]:
             for e in range(self.lieux.piles["treuil"]["hauteur"]):
-                L.append({"pile": "treuil", "depuis": DEBUT - 1000.0, "prise": None, "suite": [(DEBUT, "treuil", len(L))]})
+                L.append({"pile": "treuil", "case": len(L), "depuis": DEBUT - 1000.0, "suite": [(DEBUT, "treuil", len(L))]})
         return L
 
     # ---- la table des présences
@@ -253,30 +278,29 @@ class Journee:
     def _pres(self, i, x, y, t0, t1, marge=0.02, sauf=()):
         """Qui passe trop près de ce point entre t0 et t1 : la première seconde où cela arrive, ou rien."""
         k0, k1 = self._k(t0), min(self._k(t1) + 1, self.N)
-        if k0 >= k1:
+        n = k1 - k0
+        if n <= 0:
             return None
-        D = np.hypot(self.pos[k0:k1, :, 0] - x, self.pos[k0:k1, :, 1] - y)
-        D[:, [i, *sauf]] = np.nan
-        with np.errstate(invalid="ignore"):
-            M = D < self.rayons + self.gens[i].rayon + marge
-        L = np.flatnonzero(M.any(1))
-        return None if not len(L) else DEBUT + (k0 + L[0]) * DT
+        passe = np.zeros(self.n + 1, bool)
+        passe[[i, *sauf]] = True
+        k, _ = _premier(self.pos[k0:k1], np.full(n, float(x)), np.full(n, float(y)), self.rayons + self.gens[i].rayon, np.full(n, float(marge)), passe)
+        return None if k < 0 else DEBUT + (k0 + k) * DT
 
     def _heurt(self, i, t, M, sauf=(), large=0.0):
         k0, k1 = self._k(t), min(self._k(t + (len(M) - 1) * FIN), self.N - 1)
         T = DEBUT + np.arange(k0, k1 + 1) * DT - t
         h = np.arange(len(M)) * FIN
         x, y = np.interp(T, h, M[:, 0]), np.interp(T, h, M[:, 1])
-        Q = self.pos[k0:k1 + 1]
-        D = np.hypot(Q[..., 0] - x[:, None], Q[..., 1] - y[:, None])
-        D[:, [i, *sauf]] = np.nan
-        with np.errstate(invalid="ignore"):
-            B = D < self.rayons + self.gens[i].rayon + large
-        if not B.any():
-            return None
-        k = int(np.flatnonzero(B.any(1))[0])
-        q = int(np.flatnonzero(B[k])[0])
-        return float(Q[k, q, 0]), float(Q[k, q, 1]), q
+        passe = np.zeros(self.n + 1, bool)
+        passe[[i, *sauf]] = True
+        bout = np.minimum(np.arange(len(x)), np.arange(len(x))[::-1]) * DT       # en chemin, une main de plus ; au départ et à l'arrivée, l'épaule suffit
+        k, q = _premier(self.pos[k0:k1 + 1], x, y, self.rayons + self.gens[i].rayon, np.maximum(large, AISE * np.clip(bout - 0.5, 0, 1)), passe)
+        return None if k < 0 else (float(self.pos[k0 + k, q, 0]), float(self.pos[k0 + k, q, 1]), q)
+
+    def _tranquille(self, i, t1, sauf=()):
+        """Personne ne traversera la place occupée d'ici à t1."""
+        a, p = self.actes[i][-1], self.gens[i]
+        return self._pres(i, p.x, p.y, a.t0, t1, 0.0, sauf) is None
 
     def _arretes(self, i, t0, t1, sauf=()):
         """Ceux qui ne bougent pas pendant ce temps-là : on les contourne."""
@@ -521,7 +545,7 @@ class Journee:
             if self._pose(i, t, s, 1.0, "chez_soi", calme=1.0) is not None:
                 a = self.actes[i].pop()
                 p.hors, p.libre, p.place = True, max(retour, a.t0 + 5), None
-                self.pos[self._k(a.t0):, i] = np.nan
+                self.pos[self._k(a.t0 + 1.2):, i] = np.nan      # la place reste prise le temps que la personne ait disparu
                 return True
         return False
 
@@ -711,6 +735,8 @@ class Journee:
                     self._defait(photo)
                     continue
                 fin = max(a, b) + self.hasard.uniform(24, 60)
+                while fin > max(a, b) + 12 and not (self._tranquille(i, fin, (j,)) and self._tranquille(j, fin, (i,))):
+                    fin -= 6
                 for m in (i, j):
                     self._prolonge(m, fin)
                 self.groupes[g] = {"type": "danser", "lieu": P[0].lieu, "membres": [i, j], "debut": max(a, b), "fin": fin, "x": (P[0].x + P[1].x) / 2, "y": (P[0].y + P[1].y) / 2}
@@ -848,6 +874,9 @@ class Journee:
             ok, p = True, self.gens[i]
             for m, f in enumerate(devant):                     # quand la tête s'en va, chacun avance d'un pas, l'un après l'autre
                 quand = max(f["fin"] + 1.1 + 0.45 * (rang - m - 1), p.libre)
+                if not self._tranquille(i, quand):
+                    ok = False
+                    break
                 self._prolonge(i, quand)
                 if self._pose(i, quand, place(rang - m - 1), 1.0, "soupe", role="queue", calme=0.5, large=-0.06) is None:
                     ok = False
@@ -856,6 +885,9 @@ class Journee:
                 self._defait(photo)
                 continue
             servi = p.libre + F["sert"] * self.hasard.uniform(0.85, 1.15)
+            if not self._tranquille(i, servi):
+                self._defait(photo)
+                continue
             self.actes[i][-1].role = "servi"
             self._prolonge(i, servi)
             L = self.lieux.sieges["banc_mer"] + self.lieux.sieges["banc_parvis"]
@@ -870,18 +902,19 @@ class Journee:
     # ---- les caisses : du treuil aux boutiques, et les vides au retour
     def _porter(self, i, t, arg, h1, e):
         p = self.gens[i]
-        pleines = [c for c in self.caisses if c["pile"] == "treuil" and c["prise"] is None]
-        vides = [c for c in self.caisses if c["pile"] != "treuil" and c["prise"] is None and c["depuis"] < t - 110]
+        pleines = [c for c in self.caisses if c["pile"] == "treuil"]
+        vides = [c for c in self.caisses if c["pile"] != "treuil" and c["depuis"] < t - 110]
         piles = self.lieux.piles
         sens = [("treuil", n) for n in self.hasard.sample([n for n in piles if n != "treuil"], len(piles) - 1)] if pleines and (not vides or self.hasard.random() < 0.6) else [(c["pile"], "treuil") for c in sorted(vides, key=lambda c: c["depuis"])]
         for de, a in sens[:4]:
-            la = [c for c in self.caisses if c["pile"] == a]
-            if len(la) >= piles[a]["hauteur"] * len(piles[a]["reserve"]):
+            # au pied de la pile libre la plus basse ; et l'on ne prend que celle du dessus, une fois qu'elle est vraiment là
+            case = len([c for c in self.caisses if c["pile"] == a])
+            pile = [c for c in self.caisses if c["pile"] == de]
+            if not pile or case >= piles[a]["hauteur"] * len(piles[a]["reserve"]):
                 continue
-            pile = [c for c in self.caisses if c["pile"] == de and c["prise"] is None]
-            if not pile:
+            c = max(pile, key=lambda c: c["case"])
+            if c["depuis"] > t or any(q["pile"] == a and q["depuis"] > t for q in self.caisses):
                 continue
-            c = pile[-1]                                       # celle du dessus
             photo = self._photo([i])
             for s in self.hasard.sample(piles[de]["places"], len(piles[de]["places"])):
                 b = self._pose(i, t, s, 2.6, "porter", role="prend")
@@ -897,8 +930,8 @@ class Journee:
             else:
                 self._defait(photo)
                 continue
-            c["prise"], c["pile"], c["depuis"] = None, a, d + 1.3
-            c["suite"] += [(b + 1.3, "main", i), (d + 1.3, a, len(la))]
+            c["pile"], c["case"], c["depuis"] = a, case, d + 1.3
+            c["suite"] += [(b + 1.3, "main", i), (d + 1.3, a, case)]
             return True
         return False
 
