@@ -104,9 +104,19 @@ void Host::order(uint64_t now, const net::Order& o) {
             if (me->second.led) { me->second.led = false; me->second.retry = now + kAgain; }
             else refuse(me->second, o.why);
             return;
-        case Kind::Hero:  // sa fiche revient du grand livre. Ce que la personne tient en main l'emporte : on le lui redit
-            if (const net::Body* b = me == players_.end() ? nullptr : link.find(o.who))
-                if (b->hero.school != me->second.class_id || b->hero.voie != library_.voies.at(me->second.voie)) sheet(now, o.who, me->second);
+        case Kind::Hero:  // sa fiche revient du grand livre
+            if (const net::Body* b = me == players_.end() ? nullptr : link.find(o.who)) {
+                Player& p = me->second;
+                // Le niveau se gagne là-bas et s'applique ici, sans rien répondre : un niveau que ce moteur refuserait se redirait sans fin.
+                std::string error;
+                if (b->hero.level > p.level) {
+                    const Hero* h = fields_.at(p.scene).realm->hero(p.id);
+                    if (h && fields_.at(p.scene).realm->raise(h->record->key, b->hero.level, error)) p.level = b->hero.level;
+                    if (!error.empty()) errors.push_back(o.who + " : " + error);
+                }
+                // Ce que la personne tient en main, lui, l'emporte sur la fiche : on le redit.
+                if (b->hero.school != p.class_id || b->hero.voie != library_.voies.at(p.voie)) sheet(now, o.who, p);
+            }
             return;
         case Kind::Listen: {
             std::vector<std::string> near;
@@ -184,9 +194,8 @@ bool Host::open(uint64_t now, uint64_t scene, const net::Order& o) {
 std::string Host::dossier(const Player& p) const {
     const Field& f = fields_.at(p.scene);
     const Body* b = f.realm->body(p.id);
-    const Hero* h = f.realm->hero(p.id);
     std::ostringstream s;
-    s << "1 " << p.class_id << ' ' << p.voie << ' ' << (h ? h->record->level : p.level) << ' ' << p.kills << ' ' << (f.run.empty() && !p.fell ? f.region : "-") << ' ' << (b ? b->at.x : 0) << ' ' << (b ? b->at.y : 0);
+    s << "2 " << p.class_id << ' ' << p.voie << ' ' << p.kills << ' ' << (f.run.empty() && !p.fell ? f.region : "-") << ' ' << (b ? b->at.x : 0) << ' ' << (b ? b->at.y : 0);
     return s.str();
 }
 
@@ -211,15 +220,16 @@ void Host::enter(uint64_t now, Address from, const net::play_up::Enter& m) {
         double x = 0, y = 0;
         p = Player();
         p.scene = a.body->scene;
-        // Son dossier dit ce qu'elle tenait en main au dernier moment. Sans dossier, elle commence : sa fiche dit avec quoi.
+        // Son dossier dit ce qu'elle tenait en main au dernier moment. Sans dossier, elle commence : sa fiche dit avec quoi. Le niveau
+        // ne vient que de la fiche : aucune zone ne se le passe à une autre.
         std::istringstream s(a.body->dossier.state);
-        if (!(s >> version >> p.class_id >> p.voie >> p.level >> p.kills >> region >> x >> y) || version != "1") {
+        if (!(s >> version >> p.class_id >> p.voie >> p.kills >> region >> x >> y) || version != "2") {
             p.class_id = card.school;
             p.voie = voies_[card.voie];
-            p.level = settings_.level;
             p.kills = 0;
             region.clear();
         }
+        p.level = std::max<int>(1, card.level);
         // Par une porte, on arrive devant elle ; par une règle, dans la zone qu'elle dit ; sinon là où l'on était, dans la même région.
         Spot at;
         const std::string& door = a.body->door;
@@ -401,6 +411,15 @@ void Host::ask(uint64_t now, const std::string& who, Player& p, const net::play_
         const Hero* h = f.realm->hero(p.id);
         return tell(p, m.n, true, texts({p.class_id, library_.voies.at(p.voie), std::to_string(h ? h->record->level : 0), std::to_string(p.kills)}), "");
     }
+    if (m.verb == "regard") {  // ce que l'on voit de quelqu'un que l'on a sous les yeux. Dans Unreal, cela se réplique avec le corps
+        const Body* there = m.args.empty() ? nullptr : f.realm->body(Id(m.args[0].integer));
+        for (auto& o : players_) {
+            const net::Body* b = there && o.second.scene == p.scene && o.second.id == there->id ? link.find(o.first) : nullptr;
+            if (!b || !me || apart(me->at.x, me->at.y, there->at.x, there->at.y) > kSight) continue;
+            return tell(p, m.n, true, Value::map({{"name", Value::of(b->hero.name)}, {"body", Value::of(b->hero.body)}, {"school", Value::of(o.second.class_id)}, {"level", Value::of(o.second.level)}, {"seen", b->hero.seen}}), "");
+        }
+        return tell(p, m.n, false, Value(), "Tu ne vois personne là.");
+    }
     std::vector<std::string> args;
     for (size_t i = 0; i < m.args.size(); ++i) args.push_back(text(i));
     const Reply r = f.realm->request(p.id, m.verb, args);
@@ -465,10 +484,9 @@ void Host::watch(uint64_t now, const std::string& who, Player& p) {
     const Hero* h = f.realm->hero(p.id);
     if (!b || !h) return;
     const Record& r = *h->record;
-    if (r.class_id != p.class_id || r.story.voie != p.voie || r.level != p.level) {
+    if (r.class_id != p.class_id || r.story.voie != p.voie) {
         p.class_id = r.class_id;
         p.voie = r.story.voie;
-        p.level = r.level;
         sheet(now, who, p);
         link.keep(now, who, dossier(p));
     }

@@ -520,12 +520,14 @@ class Read(unittest.TestCase):
         room = next(iter(d.game.estates.owned[eid].rooms))
         vid = d.good(d.act(A, "coffer.open", "me", "Le mien"))
         d.game.trails.published[(uid := next(iter(RULES.uniques)))] = {"commitment": "00"}
-        args = {"coffer": [vid], "market": ["ore_fragment"], "hall": [d.game.guilds.of[A]], "house": [eid, room], "trail": [uid], "price": ["ore_fragment", 3], "falls": ["orea_quay"], "door": ["dg_memory_gallery"]}
+        args = {"coffer": [vid], "market": ["ore_fragment"], "hall": [d.game.guilds.of[A]], "house": [eid, room], "trail": [uid], "price": ["ore_fragment", 3], "falls": ["orea_quay"], "door": ["dg_memory_gallery"],
+                "sign": [B], "person": [B], "work": [next(x for x, r in RULES.recipes.items() if r["min_skill"] <= 1)], "forge": [next(iter(d.game.forge.gear))], "front": [eid], "home": [eid], "oath": ["dg_memory_gallery"]}
         for name in VIEWS:
             ok, result, why = d.ask(A, name, *args.get(name, ()))
-            self.assertTrue(ok and result is not None, (name, why))
+            self.assertTrue(ok and (result is not None or name == "watching"), (name, why))      # hors d'une expédition, aucune parole à suivre
         self.assertEqual(d.b.count["errors"], 0)
-        for name, *bad in [("rien",), ("market",), ("market", 3), ("market", "ore_fragment", -1), ("market", "ore_fragment", 10 ** 9), ("animals", "x"), ("me", 1), ("hall", "g9"), ("coffer", "v9")]:
+        for name, *bad in [("rien",), ("market",), ("market", 3), ("market", "ore_fragment", -1), ("market", "ore_fragment", 10 ** 9), ("animals", "x"), ("me", 1), ("hall", "g9"), ("coffer", "v9"), ("sign", "c:fantome"),
+                           ("person", "c:fantome"), ("person", 3), ("work", "rien"), ("home", "e999"), ("front", "e999"), ("orders", "rien", -1), ("orders", None, 10 ** 9), ("oath", "rien")]:
             ok, _, why = d.ask(A, name, *bad)
             self.assertTrue(not ok and "Erreur interne" not in why, (name, bad, why))
 
@@ -692,7 +694,9 @@ class Guard(unittest.TestCase):
         c = Chaos(1)
         for n in range(3000):
             c.step(n)
+        size, name = c.pages()
         self.assertEqual((c.broken, c.d.w.audit(), c.d.game.tides.audit(), c.d.b.stopped), ({}, [], [], ""))
+        self.assertLess(size, 4096, name)
         self.assertGreater(sum(c.ok.values()), 600)
         self.assertEqual([k for k in COMMANDS if k.split(".")[0] in ("barter", "dungeon", "fall", "flare") and not c.ok[k]], [], "chacun de ces gestes a réussi au moins une fois")
 

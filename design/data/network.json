@@ -57,6 +57,8 @@
  },
  "attested_notes": "Commandes qui dépendent d’un lieu : seul le serveur de zone peut les transmettre, après avoir vérifié la distance.",
  "attested": ["tide.reach", "tide.gather", "tide.row", "tide.haul", "trail.claim", "dungeon.enter", "meal.eat", "belt.use", "belt.arrive", "fall.reach", "fall.untie", "flare.come"],
+ "oaths_notes": "Donner sa parole devant un donjon limite la force de chacun. À ouvrir le jour où les serveurs de zone appliquent cette limite (`oath` dans la réponse à `fight`, `tempered` dans tools/diamonds/vows.py) : avant, une parole se tiendrait trop facilement.",
+ "oaths": false,
  "timings_ms": {
   "silence": 45000,
   "zone_silence": 15000,

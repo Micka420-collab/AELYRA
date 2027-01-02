@@ -88,8 +88,12 @@ def rust(c, source, bench=False):
         out.append("impl Wire for %s {\n    fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> { o.push(*self as u8); Ok(()) }\n" % name)
         out.append("    fn get(r: &mut Reader) -> Result<Self, Bad> { Self::ALL.get(r.u8()? as usize).copied().ok_or(Bad::Choice) }\n}\n")
     chosen = set(raw["enums"])  # une énumération, ou une structure qui en contient une, n'a pas de valeur par défaut
+    loose = {"f32", "f64", "value"}                # et ce qui contient un nombre à virgule ne se compare pas exactement
     for name, fields in raw["structs"].items():
-        eq = "" if any("f32" in k or "f64" in k or "value" in k for _, k in fields) else ", Eq"
+        eq = ", Eq"
+        if loose & {k.split(":")[-1] for _, k in fields}:
+            loose.add(name)
+            eq = ""
         if chosen & {k.split(":")[-1] for _, k in fields}:
             chosen.add(name)
         else:

@@ -12,7 +12,7 @@
 namespace aelyra::net {
 
 constexpr uint32_t kVersion = 1;
-constexpr uint64_t kContract = 0x0f2cc9997689d9f5ull;
+constexpr uint64_t kContract = 0x001926ce43e91166ull;
 constexpr size_t kServiceMessage = 8388608;
 
 enum class Role : uint8_t { Zone, Ledger };
@@ -59,9 +59,9 @@ struct Bonds { uint64_t party = 0; bool leads = false; std::string guild; uint64
 inline void put(Writer& w, const Bonds& m) { w.put(m.party); w.put(m.leads); w.text(m.guild, 24); w.put(m.party_open_ms); w.put(m.guild_open_ms); }
 inline void get(Reader& r, Bonds& m) { r.get(m.party); r.get(m.leads); r.text(m.guild, 24); r.get(m.party_open_ms); r.get(m.guild_open_ms); }
 
-struct Hero { std::string name; std::string body; std::string school; std::string voie; std::string look; };
-inline void put(Writer& w, const Hero& m) { w.text(m.name, 40); w.text(m.body, 16); w.text(m.school, 16); w.text(m.voie, 16); w.bytes(m.look, 64); }
-inline void get(Reader& r, Hero& m) { r.text(m.name, 40); r.text(m.body, 16); r.text(m.school, 16); r.text(m.voie, 16); r.bytes(m.look, 64); }
+struct Hero { std::string name; std::string body; std::string school; std::string voie; std::string look; uint16_t level = 0; Value seen; };
+inline void put(Writer& w, const Hero& m) { w.text(m.name, 40); w.text(m.body, 16); w.text(m.school, 16); w.text(m.voie, 16); w.bytes(m.look, 64); w.put(m.level); w.put(m.seen); }
+inline void get(Reader& r, Hero& m) { r.text(m.name, 40); r.text(m.body, 16); r.text(m.school, 16); r.text(m.voie, 16); r.bytes(m.look, 64); r.get(m.level); r.get(m.seen); }
 
 struct Dossier { uint64_t epoch = 0; uint32_t rev = 0; std::string state; };
 inline void put(Writer& w, const Dossier& m) { w.put(m.epoch); w.put(m.rev); w.bytes(m.state, 16384); }
@@ -364,7 +364,7 @@ template <class H> bool decode(std::string_view bytes, H&& h) {
 }
 }  // namespace zone_up
 
-// Du Royaume vers un serveur de zone. `pace` : les durées que la zone doit tenir, en millisecondes. Écrites aussi dans la zone, elles pourraient différer, et deux corps vivraient en même temps. `world`, sujet « ledger » : naissance du grand livre ; quand elle change, il ne connaît plus personne, et la zone lui redit la fiche et le lieu de chacun. `away` : un autre serveur porte ce nom et vit peut-être encore ; rappeler plus tard. `dossier` : la dernière copie connue, datée par la place où elle fut écrite (`epoch`) et son rang (`rev`) ; entre deux copies, la plus grande date gagne. `owner` : le compte, sous une forme que seul le Royaume sait reconnaître.
+// Du Royaume vers un serveur de zone. `pace` : les durées que la zone doit tenir, en millisecondes. Écrites aussi dans la zone, elles pourraient différer, et deux corps vivraient en même temps. `hero` : la fiche vient de changer ; la zone joue avec ce niveau et montre `seen` à ceux qui regardent. `world`, sujet « ledger » : naissance du grand livre ; quand elle change, il ne connaît plus personne, et la zone lui redit la fiche et le lieu de chacun. `away` : un autre serveur porte ce nom et vit peut-être encore ; rappeler plus tard. `dossier` : la dernière copie connue, datée par la place où elle fut écrite (`epoch`) et son rang (`rev`) ; entre deux copies, la plus grande date gagne. `owner` : le compte, sous une forme que seul le Royaume sait reconnaître.
 namespace zone_down {
 
 struct Hello { static constexpr uint8_t kTag = 0; uint64_t contract = 0; uint64_t server_ms = 0; uint64_t opened_ms = 0; Pace pace; };
@@ -459,7 +459,7 @@ template <class H> bool decode(std::string_view bytes, H&& h) {
 }
 }  // namespace zone_down
 
-// Du grand livre vers le Royaume. `past` : naissances des livres qui ont tenu le même verrou que celui-ci, morts à coup sûr. `beat` : réponse à chaque `clock`. `hero` : l'identité d'un personnage, à sa demande ou quand elle change ; `erased` : ce personnage n'existe plus. `join` : la règle vient de mettre ces deux personnes dans le même groupe ; le Royaume, qui tient les groupes, le fait ou redit le vrai. `tell` et `cry` : une nouvelle, pour une personne ou pour tout le monde.
+// Du grand livre vers le Royaume. `past` : naissances des livres qui ont tenu le même verrou que celui-ci, morts à coup sûr. `beat` : réponse à chaque `clock`. `hero` : la fiche d'un personnage, à sa demande ou quand elle change ; le livre seul décide du niveau (`level`) et de ce que les autres voient (`seen` : plaques, titre, tenue gagnée, guilde, ancienneté) ; `erased` : ce personnage n'existe plus. `join` : la règle vient de mettre ces deux personnes dans le même groupe ; le Royaume, qui tient les groupes, le fait ou redit le vrai. `tell` et `cry` : une nouvelle, pour une personne ou pour tout le monde.
 namespace ledger_up {
 
 struct Here { static constexpr uint8_t kTag = 0; uint64_t contract = 0; uint64_t boot = 0; std::vector<uint64_t> past; };
@@ -544,7 +544,7 @@ template <class H> bool decode(std::string_view bytes, H&& h) {
 }
 }  // namespace ledger_up
 
-// Du Royaume vers le grand livre. `birth` : numéro de naissance offert à un livre qui n'en a pas encore ; celui qui en a un garde le sien. `away` : un autre livre tient la banque ; rappeler plus tard. `who`, dans `act` et `ask` : un personnage, ou « @compte » pour les demandes `hero.*`. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser. Une clé refusée le reste : sa réponse ne change jamais. `pick` : ce personnage est-il à ce compte ? Répondre `hero`, puis `did`. `known` : un personnage que le Royaume connaît, à reprendre s'il manque. `out` : cette personne vient de sortir du donjon par la porte ; une panne, elle, ne fait sortir personne. `order` : une décision de l'équipe, prise par la porte d'administration ; répondre `did`.
+// Du Royaume vers le grand livre. `birth` : numéro de naissance offert à un livre qui n'en a pas encore ; celui qui en a un garde le sien. `away` : un autre livre tient la banque ; rappeler plus tard. `who`, dans `act` et `ask` : un personnage, ou « @compte » pour les demandes `hero.*`. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser. Une clé refusée le reste : sa réponse ne change jamais. Un fait sur un personnage supprimé est refusé. `pick` : ce personnage est-il à ce compte ? Répondre `hero`, puis `did`. `known` : un personnage que le Royaume connaît, à reprendre s'il manque. `out` : cette personne vient de sortir du donjon par la porte ; une panne, elle, ne fait sortir personne. `order` : une décision de l'équipe, prise par la porte d'administration ; répondre `did`.
 namespace ledger_down {
 
 struct Hello { static constexpr uint8_t kTag = 0; uint64_t contract = 0; uint64_t server_ms = 0; uint64_t opened_ms = 0; uint64_t birth = 0; };

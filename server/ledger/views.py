@@ -219,7 +219,7 @@ def falls(b, who, zone_id):
 def call(b, qid):
     """Sa propre fusée, et qui a répondu."""
     c = b.game.flares.calls.get(qid)
-    row = lambda p: {"who": p, "name": b.name(p), "level": b.w.levels.get(p, 1), "class": b.sheets.get(p, {}).get("class_id")}
+    row = lambda p: {"who": p, "name": b.name(p), "level": b.w.levels.get(p, 1), "class": b.sheets.get(p)}
     return c and {**b._flare(qid, c), "answers": [row(p) for p in c["answers"]], "friends": [row(p) for p in c["friends"]]}
 
 

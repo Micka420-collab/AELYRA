@@ -50,7 +50,9 @@ class Heroes(unittest.TestCase):
             self.assertEqual({**hero, "id": ""}, {"id": "", "name": "Héros" + "abcdefghkmpqrst"[i], "hero": school, "school": school, "voie": voie, "level": 1, "look": "", "zone": ""})
             self.assertRegex(hero["id"], r"^c:[a-z2-7]{16}$")
             ok, told = self.pick("compte %d" % (i // 5), hero["id"])
-            self.assertEqual((ok, told[0]["hero"]), (True, {"name": hero["name"], "body": school, "school": school, "voie": voie, "look": b""}))
+            card, seen = told[0]["hero"], told[0]["hero"]["seen"]
+            self.assertEqual((ok, {**card, "seen": None}), (True, {"name": hero["name"], "body": school, "school": school, "voie": voie, "look": b"", "level": 1, "seen": None}))
+            self.assertEqual((seen["rank"], seen["guild"], "level" in seen, "name" in seen), ("linen", None, False, False), "au départ, tout le monde porte du lin")
             # De là jusqu'au combat : la fiche de la zone, puis la bourse, comme pour tout le monde.
             d.tell("online", who=hero["id"])
             d.place(hero["id"], "orea")
@@ -173,6 +175,7 @@ class Heroes(unittest.TestCase):
         for p in (who, friend):
             d.tell("online", who=p)
             d.place(p, "orea")
+            d.w.levels[p] = 30
             d.good(d.fact(p, "sheet", "blade", 30))
             d.good(d.fact(p, "zone", "orea_quay", True))
             d.w.grant(p, 90_000, [("ore_fragment", 5)])
@@ -254,6 +257,7 @@ class Heroes(unittest.TestCase):
         for p in (who, friend):
             d.tell("online", who=p)
             d.place(p, "orea")
+            d.w.levels[p] = 30
             d.good(d.fact(p, "sheet", "staff", 30))
             d.good(d.fact(p, "zone", "orea_quay", True))
             w.grant(p, 20_000, [("ore_fragment", 50)])
@@ -284,11 +288,12 @@ class Heroes(unittest.TestCase):
         d.good(d.fact(who, "sheet", "staff", 1))
         self.assertFalse(any(name == "hero" for name, _ in d.last))
         d.good(d.fact(who, "sheet", "bow", 4))
-        self.assertEqual([m for name, m in d.last if name == "hero"], [{"who": who, "account": "a", "hero": {"name": "Nérissane", "body": "staff", "school": "bow", "voie": "yin", "look": b""}}])
-        self.assertEqual({k: self.d.good(d.ask("@a", "heroes"))["heroes"][0][k] for k in ("hero", "school", "voie", "level")}, {"hero": "staff", "school": "bow", "voie": "yin", "level": 4})
-        d.good(d.fact(who, "sheet", "bow", 5, "yin"))
+        told = [m for name, m in d.last if name == "hero"]
+        self.assertEqual([(m["who"], m["account"], {k: v for k, v in m["hero"].items() if k != "seen"}) for m in told], [(who, "a", {"name": "Nérissane", "body": "staff", "school": "bow", "voie": "yin", "look": b"", "level": 1})])
+        self.assertEqual({k: self.d.good(d.ask("@a", "heroes"))["heroes"][0][k] for k in ("hero", "school", "voie", "level")}, {"hero": "staff", "school": "bow", "voie": "yin", "level": 1}, "la zone dit 4, le livre garde 1")
+        d.good(d.fact(who, "sheet", "bow", 1, "yin"))
         self.assertFalse(any(name == "hero" for name, _ in d.last))
-        d.good(d.fact(who, "sheet", "bow", 5, "kwang"))
+        d.good(d.fact(who, "sheet", "bow", 1, "kwang"))
         self.assertEqual([(m["hero"]["body"], m["hero"]["school"], m["hero"]["voie"]) for name, m in d.last if name == "hero"], [("staff", "bow", "kwang")])
         self.assertFalse(d.fact(who, "sheet", "bow", 5, "Kwang")[0], "l'identifiant, pas le nom de l'histoire")
         self.assertEqual(d.good(d.ask("@a", "heroes"))["heroes"][0]["voie"], "kwang")
@@ -312,8 +317,11 @@ class Heroes(unittest.TestCase):
 
     def test_notre_fiche_fait_foi(self):
         d, who = self.d, self.born("a", "Nérissane")["id"]
-        card = dict(d.b.roster.cards[who])
+        self.pick("a", who)
+        card = [m for name, m in d.seen if name == "hero"][-1]["hero"]
         self.assertEqual(d.tell("known", who=who, account="a", hero=card), [], "rien à corriger")
+        for wrong in ({"level": 9}, {"seen": None}, {"seen": {**card["seen"], "rank": "gold"}}):
+            self.assertEqual(d.tell("known", who=who, account="a", hero={**card, **wrong}), [("hero", {"who": who, "account": "a", "hero": card})], wrong)
         out = d.tell("known", who=who, account="", hero={**card, "school": "axe"})
         self.assertEqual(out, [("hero", {"who": who, "account": "a", "hero": card})])
         d.good(d.deed("a", "hero.delete", who, "Nérissane"))
@@ -324,7 +332,7 @@ class Heroes(unittest.TestCase):
         d = self.d
         self.born("b", "Nerissane")
         out = d.known("c:nerissane", "a")
-        self.assertEqual([name for name, _ in out], ["alarm"])
+        self.assertEqual([name for name, _ in out], ["alarm", "hero"])
         self.assertEqual(self_listed(d, "a"), ["Nerissane"])
         self.assertEqual(d.b.roster.names[skeleton("Nerissane")], d.b.roster.of["b"][0])
 

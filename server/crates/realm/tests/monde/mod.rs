@@ -296,7 +296,7 @@ impl World {
     }
     /// Un personnage de plus, connu du grand livre.
     pub fn hero(&mut self, who: &str, account: &str, name: &str) {
-        let hero = Hero { name: name.into(), body: "blade".into(), school: "blade".into(), voie: "kwang".into(), look: vec![] };
+        let hero = Hero { name: name.into(), body: "blade".into(), school: "blade".into(), voie: "kwang".into(), look: vec![], level: 1, seen: Value::Null };
         self.heroes.entry(who.into()).or_insert((account.into(), hero));
     }
     pub fn up(&mut self, link: Link, msg: ClientUp) {

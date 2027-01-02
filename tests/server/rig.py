@@ -7,6 +7,7 @@ de zone d'essai, sinon `native/host/build/zone_host`.
 from collections import deque
 from contextlib import suppress
 import hmac
+import itertools
 import json
 import math
 import os
@@ -39,9 +40,15 @@ def name(n):
     return "".join("ba ce du fo ga he ju ko me na pe ru sa to va ze".split()[n >> 4 * i & 15] for i in range(4)).capitalize()
 
 
+PORTS = itertools.count(20000 + os.getpid() % 250 * 50)      # sous la plage où le système pioche : deux essais lancés ensemble ne se volent rien
+
+
 def free_port():
-    with socket.create_server(("127.0.0.1", 0)) as s:
-        return s.getsockname()[1]
+    """Un port libre en TCP et en UDP, et que rien d'autre ne prendra avant que le programme ne l'ouvre."""
+    for port in PORTS:
+        with suppress(OSError), socket.create_server(("127.0.0.1", port)), socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.bind(("127.0.0.1", port))
+            return port
 
 
 class Cable(threading.Thread):
@@ -115,7 +122,7 @@ class Rig:
         (self.dir / name).write_text(json.dumps(settings), "utf-8")
         return self.dir / name
 
-    def add_ledger(self, name="livre", program="server.ledger", apart=False):
+    def add_ledger(self, name="livre", program="server.ledger", apart=False, args=()):
         """`apart` : avec son propre dossier de clés, comme sur une autre machine. Un seul grand livre tourne par dossier."""
         key, keys = self.keys / ("ledger-%s.key" % name), "keys"
         self.realmd("cle", key)
@@ -124,16 +131,16 @@ class Rig:
             (self.dir / keys).mkdir(mode=0o700)
             shutil.copy(key, self.dir / keys)
         path = self.write(name + ".json", {"realm": "127.0.0.1:%d" % self.services, "id": name, "keys": keys, "design": str(self.design)})
-        self.how[name] = [sys.executable, "-m", program, path]
+        self.how[name] = [sys.executable, "-m", program, path, *args]
 
-    def add_zone(self, name="z1", slots=8, regions=(), beasts=300, level=1, cable=False, sky=False, arsenal=True):
+    def add_zone(self, name="z1", slots=8, regions=(), beasts=300, cable=False, sky=False, arsenal=True):
         """`sky` : la nuit tombe, et les bêtes y sont plus dures ; un essai n'en veut pas par surprise. `arsenal` : chacun reçoit
         l'arme de départ de chaque école."""
         self.realmd("cle", self.keys / ("zone-%s.key" % name))
         if cable:
             self.cables[name] = Cable(self.services)
         path = self.write(name + ".json", {"realm": self.cables[name].port if cable else self.services, "id": name, "keys": "keys", "design": str(self.design), "port": free_port(), "slots": slots,
-                                           "regions": list(regions), "beasts": beasts, "level": level, "sky": sky, "arsenal": arsenal})
+                                           "regions": list(regions), "beasts": beasts, "sky": sky, "arsenal": arsenal})
         self.how[name] = [ZONE, path]
 
     # -- vie et mort d'un programme ----------------------------------------------------------

@@ -30,7 +30,6 @@ struct Settings {
     std::vector<std::string> regions;
     std::vector<uint64_t> past;  // naissances d'avant, lues dans le fichier que ce processus tient verrouillé
     int beasts = 300;            // créatures par scène
-    int level = 1;               // niveau d'un personnage sans dossier
     bool sky = true;             // faux : toujours le jour, pour qu'un essai ne dépende pas de l'heure
     bool arsenal = false;        // chacun reçoit l'arme de départ de chaque école, pour essayer d'en changer
 };

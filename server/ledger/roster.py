@@ -21,6 +21,8 @@ FLAWS = {"short": ("short", "Un nom compte au moins 3 signes."), "long": ("long"
          "twice": ("letters", "Un seul espace, trait d’union ou apostrophe à la fois."), "end": ("letters", "Un nom finit par une lettre ou un chiffre."),
          "letters": ("letters", "Il faut au moins trois lettres.")}
 LONG_WORD, INVENTED = 5, 6                         # à partir de cette longueur, un mot se reconnaît sans ses voisins
+STAFF = {skeleton(w) for w in ("admin", "administrateur", "administratrice", "aelyra", "gamemaster", "gm", "mj", "modo", "modérateur", "modératrice", "modération", "moderator", "officiel", "officielle", "official", "staff")}
+CARD = ("name", "body", "school", "voie", "look")  # ce que ce fichier tient d'une fiche ; le reste s'y ajoute au moment de la dire
 
 
 class Turned(Refused):
@@ -62,6 +64,10 @@ class Words:
         shape = skeleton(name)
         return shape in self.whole or any(skeleton(w) in self.whole for w in self._split(name)) or any(part in shape for part in self.parts)
 
+    def decent(self, name):
+        """Pour un nom de guilde, de maison ou d'animal : ni mot refusé, ni faux air d'appartenir à l'équipe."""
+        return not self.refused(name) and not any(skeleton(w) in STAFF for w in self._split(name))
+
     @staticmethod
     def _split(name):
         return name.replace("-", " ").replace("'", " ").split()
@@ -75,7 +81,8 @@ class Roster:
         self.schools, self.voies = {c["id"] for c in classes["records"]}, {v["id"] for v in classes["voies"]}
         looks = folder / "looks.json"
         self.looks = Looks(json.loads(looks.read_text("utf-8"))) if looks.exists() else None      # sans cette table, seule l'apparence d'origine
-        self.cards = {}                            # personnage -> sa fiche, dans la forme du contrat
+        self.top = world.rules.raw["experience"]["rules"]["cap_level"]
+        self.cards = {}                            # personnage -> sa fiche : ce que dit `CARD`, dans la forme du contrat
         self.owner = {}                            # personnage -> compte, vide tant que personne ne l'a dit
         self.of = {}                               # compte -> ses personnages, du plus ancien au plus récent
         self.names = {}                            # forme d'un nom -> personnage qui le porte, ou (compte à qui il est gardé, jusqu'à quand)
@@ -157,16 +164,17 @@ class Roster:
         """Un personnage que le Royaume connaît et pas nous : ce livre vient de naître. Rend vrai si son nom est déjà porté ici."""
         held = self.names.get(skeleton(card["name"]))
         self._keep(who, account, card)
+        self.w.assign(self.w.levels, who, max(self.w.levels[who], min(card["level"], self.top)))      # son niveau a survécu avec sa fiche
         if type(held) is str and held != who:
             self.w.assign(self.names, skeleton(card["name"]), held)     # le premier garde le nom ; l'équipe tranchera
             return True
         return False
 
     def _keep(self, who, account, card):
-        self.w.assign(self.cards, who, card)
+        self.w.assign(self.cards, who, {key: card[key] for key in CARD})
         self.w.assign(self.names, skeleton(card["name"]), who)
         self.claim(who, account)
-        if who not in self.w.levels:               # dès lors on peut lui écrire ; sa zone dira son vrai niveau
+        if who not in self.w.levels:               # dès lors on peut lui écrire
             self.w.assign(self.w.levels, who, 1)
 
     def claim(self, who, account):

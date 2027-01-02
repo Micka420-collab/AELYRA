@@ -24,15 +24,15 @@ LEFT, RIGHT = ("orea", "furrow", "lauze", "silence", "ostrelle", "vesperine"), (
 
 @unittest.skipIf(MISSING, "à construire d'abord, voir server/README.md : " + ", ".join(MISSING))
 class Whole(unittest.TestCase):
-    change, hands_in, zones, faulty = SHORT, None, {"z1": {}, "z2": {}}, False
+    change, hands_in, zones, faulty, level = SHORT, None, {"z1": {}, "z2": {}}, False, 20
 
     def setUp(self):
         self.people, self.dead = [], set()
         self.rig = r = Rig(change=self.change, hands_in=self.hands_in)
         self.addCleanup(r.close)
-        r.add_ledger(program="tests.server.till")
+        r.add_ledger(program="tests.server.till", args=[self.level])
         for name, how in self.zones.items():
-            r.add_zone(name, **{"level": 20, "beasts": 90, **how})
+            r.add_zone(name, **{"beasts": 90, **how})
         r.start("realm", "livre", *self.zones)
         self.opened()
 
@@ -56,6 +56,13 @@ class Whole(unittest.TestCase):
     def around(self):
         """Personnes dans le monde, selon le Royaume."""
         return sum(v for name, v in self.rig.measures().items() if name.startswith("aelyra_people"))
+
+    def first_quest(self, g):
+        for x, y, *asks in ((3, 1.5, ("use", "npc_tovan"), ("accept", "q_first")), (5.2, -1.6, ("use", "chest_refuge")), (3.2, 1.2, ("use", "npc_tovan"), ("answer", "q_first", "origin", "guard"))):
+            g.walk_to(x, y, .4)
+            time.sleep(1.2)                          # le coffre se referme quand on s'en éloigne
+            for ask in asks:
+                self.assertEqual(g.ask(*ask)[0::2], (True, ""), ask)
 
     def page(self, p, want):
         """Sa page, dès qu'elle montre ce que l'on attend. On ne la demande pas plus vite qu'un vrai jeu."""
@@ -156,11 +163,7 @@ class Day(Whole):
         p = self.join(1)
         g, item = p.game, "molt_canteen"
         self.assertNotIn(item, p.ask("me")[1]["items"])
-        for x, y, *asks in ((3, 1.5, ("use", "npc_tovan"), ("accept", "q_first")), (5.2, -1.6, ("use", "chest_refuge")), (3.2, 1.2, ("use", "npc_tovan"), ("answer", "q_first", "origin", "guard"))):
-            g.walk_to(x, y, .4)
-            time.sleep(1.2)                          # le coffre se referme quand on s'en éloigne
-            for ask in asks:
-                self.assertEqual(g.ask(*ask)[0::2], (True, ""), ask)
+        self.first_quest(g)
         self.assertEqual(self.page(p, lambda page: item in page["items"])["items"][item], 1)
         self.assertFalse(g.ask("answer", "q_first", "origin", "guard")[0])
         self.assertIsNone(p.travel("jetty"))
@@ -218,9 +221,39 @@ class Day(Whole):
         r.until(lambda: len(r.rows(zone, "relié")) == 2)
 
 
+class Rise(Whole):
+    """Le niveau se gagne au grand livre ; les serveurs de zone l'apprennent, et les autres joueurs le voient."""
+    level = 1
+
+    def test_la_premiere_quete_fait_monter(self):
+        p, q = self.join(1), self.join(2)
+        level = lambda p: self.sheet(p)[0][2]
+        self.assertEqual((level(p), level(q)), ("1", "1"))
+        look = lambda: q.game.ask("regard", p.game.at["id"])[1]
+        before = look()
+        self.assertEqual((before["name"], before["level"], before["seen"]["age"]), (name(1), 1, "age_shore"))
+        self.first_quest(p.game)
+        self.assertEqual(p.hear("news", kind="level")["value"], {"level": 2, "from": 1})
+        self.rig.until(lambda: level(p) == "2")
+        self.assertEqual((look()["level"], level(q)), (2, "1"), "sans quitter le monde, et seulement elle")
+        # Ce qu'elle choisit de cacher disparaît aussi des yeux des autres.
+        self.assertTrue(p.act("look.show", "seniority", False)[0])
+        self.rig.until(lambda: look()["seen"]["age"] is None)
+        # Sur un autre serveur, puis après la perte du grand livre, elle garde son niveau. L'autre repart de sa fiche aussi.
+        old = self.host(p)
+        self.assertIsNone(p.travel("road_halmyre"))
+        self.assertNotEqual(self.host(p), old)
+        self.assertEqual(level(p), "2")
+        self.kill("livre")
+        self.rig.start("livre")
+        self.opened()
+        self.assertEqual(self.page(p, lambda page: page["level"] == 2)["level"], 2)
+        self.assertEqual(p.ask("heroes")[1]["heroes"][0]["level"], 2)
+
+
 class Deep(Whole):
     """Un donjon à quatre, de l'accord de chacun au dernier butin."""
-    zones = {"z1": {"level": 60, "beasts": 0}}
+    zones, level = {"z1": {"beasts": 0}}, 60
     ROOM = "dg_underways"                            # s'ouvre aussi depuis le quai
 
     def enter(self, p):
@@ -270,7 +303,7 @@ class Deep(Whole):
 
 class Falls(Whole):
     """Tomber loin de la ville : ce qu'on portait reste là-bas, et l'on se réveille à son refuge."""
-    zones = {"z1": {"level": 8}}
+    zones, level = {"z1": {}}, 8
 
     def setUp(self):
         super().setUp()
@@ -527,7 +560,7 @@ class Crash(Whole):
         """Un second grand livre sur une autre machine : il ne prend jamais la banque à celui qui la tient, seulement quand il se tait."""
         r, p = self.rig, self.join(1)
         self.assertTrue(p.act("bank.deposit", 3)[0])
-        r.add_ledger("livre2", "tests.server.till", apart=True)
+        r.add_ledger("livre2", "tests.server.till", apart=True, args=[self.level])
         r.start("livre2")
         r.until(lambda: r.rows("livre2", "renvoyé"))
         self.assertEqual((r.health(), p.ask("me")[1]["bank"]), ("ouvert", 3))

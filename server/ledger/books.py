@@ -16,20 +16,26 @@ import math
 import re
 
 from tools.combat.reference import RuleError
-from tools.estate.game import CHECKS, COMMANDS, Game
+from tools.diamonds import desk
+from tools.estate import game
+from tools.estate.game import CHECKS, Game
 from tools.estate.world import DATA, Refused, World, need
 from tools.world.ronde import Ronde
 
 from ..wire import Bad, Contract
 from .roster import Roster, Turned
+from .screens import Wanted                        # ses pages s'ajoutent à celles de `views`
 from .town import Town
 from .views import VIEWS, Board, Follower, Watched, call, table
+
+COMMANDS = {**game.COMMANDS, **desk.COMMANDS}      # tout ce qu'un personnage peut demander
 
 HOUR = 3_600_000                                   # une heure du monde, en millisecondes
 SEAL_H, SUMS_H = 1 / 12, 1 / 60                    # un sceau toutes les cinq minutes, un compte des soldes et un rangement chaque minute
 KEEP_DAYS = 3                                      # au-delà, une demande ou un fait renvoyé est refusé, jamais rejoué
 REFUSALS = 64                                      # derniers refus gardés par personne : bien plus qu'un jeu n'en a en route à la fois
 ORIGINS = 64                                       # serveurs de zone dont on retient le dernier fait, par personne
+STROLL = 60                                        # battements pour revoir tout le monde présent, une personne après l'autre
 TOO_OLD = "Cette demande est trop ancienne pour être retrouvée. Vérifie ton sac et ton or."
 PERSON = re.compile(r"c:[A-Za-z0-9_-]{1,22}")      # comme `keys::good_who` du Royaume
 LETTERS = {**CHECKS, "f": lambda v: type(v) in (int, float) and math.isfinite(v) and 0 <= v < 1e6,
@@ -43,7 +49,9 @@ LETTERS = {**CHECKS, "f": lambda v: type(v) in (int, float) and math.isfinite(v)
 DEEDS = {"hero.create": ("xxxx", Roster.create), "hero.delete": ("xx", Roster.delete)}
 PAGES = {"heroes": ("", Roster.list), "hero.name": ("x", lambda roster, account, text: {"name": roster.judge(account, text)})}
 # Ce que l'équipe décide et que seul ce livre peut faire : (lettres, méthode).
-ORDERS = {"first.annul": ("sss", lambda b, dungeon, run, why: b.x.firsts.annul(dungeon, run, why)), "hero.rename": ("wx", lambda b, who, text: b.roster.rename(who, text))}
+NAMED = {"guild.create": 0, "animal.name": 1, "home.name": 1}      # commande -> rang du nom que d'autres liront
+ORDERS = {"first.annul": ("sss", lambda b, dungeon, run, why: b.x.firsts.annul(dungeon, run, why)), "hero.rename": ("wx", lambda b, who, text: b.roster.rename(who, text)),
+          "vow.annul": ("ss", lambda b, feat, why: b.desk.vows.annul(feat, why)), "vow.restore": ("ss", lambda b, feat, why: b.desk.vows.restore(feat, why))}
 FACTS = {}                                         # genre -> (lettres, méthode, clé d'une vie ou None)
 
 
@@ -92,7 +100,8 @@ class Books:
         self.ronde = Ronde.load(folder / "world" / "ronde.json")
         self.secret = secret or b""
         self.log = log or (lambda kind, **row: None)
-        self.attested = frozenset(json.loads((folder / "network.json").read_text("utf-8"))["attested"])
+        network = json.loads((folder / "network.json").read_text("utf-8"))
+        self.attested = frozenset(network["attested"])
         self.boot, self.past, self.born = None, list(past), born or (lambda birth: None)    # le Royaume donne le numéro de naissance
         self.trusted = False                       # le Royaume nous a déjà confié la banque : ce que nous savons compte
         self.opened = None                         # heure d'ouverture du monde, donnée par le Royaume
@@ -103,7 +112,10 @@ class Books:
         self.roster = r = Roster(self.w, folder, sha256(b"personnages|" + self.secret).digest(), refused)
         r.zone = lambda who: g.truces.entered.get(who, ("",))[0]
         r.busy, r.farewell = self._busy, self._farewell
-        self.sheets = {}                           # personnage -> {"class_id", "level"}, dit par la zone
+        self.sheets = {}                           # personnage -> école d'armes en main, dite par la zone
+        self.faces = {}                            # personnage -> son niveau et ce que les autres voient de lui, comme le Royaume le sait
+        self.rounds = []                           # présents qu'il reste à revoir, voir `_stroll`
+        self.met = {}                              # croisement en cours -> personnes qui l'ont déjà vécu
         self.days = {}                             # personnage -> dernier jour où on l'a vu
         self.present = set()                       # personnages dans le monde en ce moment
         self.told = {}                             # personnage -> derniers liens envoyés au Royaume
@@ -115,6 +127,7 @@ class Books:
         self.shown, self.member = {}, {}           # expédition -> équipiers annoncés ; personnage -> son expédition annoncée
         self.visited, self.ended = set(), set()    # expéditions où quelqu'un est entré ; celles dont la fin a été dite
         self.board, self.follower, self.kept = Board(g.market), Follower(self.w), {}
+        self.crew = ()                             # expédition dont une voix vient de dire l'issue d'un combat
         self.near = self.spot = None               # équipiers proches et endroit exact, dits par la zone pendant une commande faite sur place
         self.number = ""                           # numéro du fait en cours
         self.legends = {}                          # personnage supprimé -> son nom, s'il est gravé sur une stèle
@@ -127,8 +140,15 @@ class Books:
         # Ce qui bouge dans ces tables se dit à qui cela concerne, quelle que soit la commande ou l'horloge qui l'a bougé.
         g.barter.tables, g.barter.asked, g.barter.board = Watched(g.barter.tables), Watched(g.barter.asked), Watched(g.barter.board)
         g.flares.calls, g.falls.bundles = Watched(g.flares.calls), Watched(g.falls.bundles)
+        g.orders.open, g.outfits.fresh, g.workshop.firsts = Watched(g.orders.open), Watched(g.outfits.fresh), Watched(g.workshop.firsts)
+        self.wanted = Wanted(g.orders)
 
-        self.x.sheet = lambda who: self.sheets.get(who) or need(False, "La zone n’a pas encore présenté ce personnage")
+        # Les diamants se posent par-dessus le jeu. Une parole limite la force de chacun : tant que les serveurs de zone ne savent pas
+        # l'appliquer, aucune ne se donne, sinon elle se tiendrait trop facilement.
+        self.desk, self.oaths = desk.Desk(g), network["oaths"]
+        offered, self.x.oaths = self.x.oaths, lambda dungeon_id: offered(dungeon_id) if self.oaths else ()
+        self.crossing = {frozenset(row["titans"]): row["id"] for row in self.w.rules.raw["crossings"]["records"]}
+        self.x.sheet = lambda who: {"class_id": self.sheets.get(who) or need(False, "La zone n’a pas encore présenté ce personnage"), "level": self.w.levels.get(who, 1)}
         g.kitchen.near = lambda a, b, metres: self.near is not None and b in self.near
         g.tides.near = lambda who, anchor, metres: self.near is not None      # la zone a mesuré la distance avant de transmettre
         g.falls.near = lambda who, place, metres: self.spot is not None and math.dist(self.spot, place[2]) <= metres
@@ -212,7 +232,13 @@ class Books:
     def _deed(self, who, key, command, args):
         """Qui agit, et comment. « @compte » ne touche qu'à ses personnages ; un personnage, à tout le reste."""
         if not who.startswith("@"):
-            return who, lambda: self.game.do(key, who, command, *args)
+            at = NAMED.get(command, len(args))
+            text = args[at] if at < len(args) else None
+
+            def ask():
+                need(type(text) is not str or self.roster.words.decent(text), "Ce nom n’est pas accepté. Choisis-en un autre.")
+                return (self.desk if command in desk.COMMANDS else self.game).do(key, who, command, *args)
+            return who, ask
         account, actor = who[1:], "c:@" + sha256(who[1:].encode()).hexdigest()[:20]
 
         def job():
@@ -269,6 +295,7 @@ class Books:
     def _apply(self, id, who, kind, args):
         form, method, once = FACTS.get(kind) or need(False, "Fait inconnu")
         need(fits(form, args), "Fait mal formé")
+        need(who in self.roster.cards, "Ce personnage n’existe plus")     # supprimé pendant que sa dernière zone était coupée de nous
         if once:
             key = once(self, *args)
             paid = self.w.done.get(None, {}).get(who, {}).get(key)
@@ -286,8 +313,8 @@ class Books:
         vient de naître, et personne ne doit prendre ce nom entre-temps."""
         r = self.roster
         if who in r.gone:
-            self.say("erased", who=who)
-        elif who not in r.cards:
+            return self.say("erased", who=who)
+        if who not in r.cards:
             twin = self.w.apply(r.learn, who, account, hero)
             if twin:
                 self.say("alarm", text=clip("Deux personnages portent le nom « %s » : %s garde le sien, à trancher" % (hero["name"], who), 400))
@@ -296,8 +323,11 @@ class Books:
                 self.w.apply(r.claim, who, account)
             elif account and r.owner[who] != account:
                 self.log("compte différent", who=who)
-            if r.cards[who] != hero:
-                self._tell_hero(who)
+        face = self._face(who)
+        if {**r.cards[who], **face} == hero:
+            self.faces[who] = face
+        else:
+            self._tell_hero(who)
 
     def _pick(self, n, account, who):
         ok = bool(account) and self.roster.owner.get(who) == account
@@ -387,6 +417,7 @@ class Books:
         if what.startswith("guild.") or what == "truce.damage":
             for p in {who, *(a for a in args if type(a) is str and a in self.roster.cards)}:
                 self._tell_ties(p)
+                self._seen(p)
         elif what in ("voice.mute", "voice.block"):
             self._tell_shut(who)
         elif what.startswith("market.sell_"):
@@ -406,6 +437,7 @@ class Books:
         elif what == "sheet" and who in self.roster.cards and result:
             self._tell_hero(who)
         elif what == "hero.delete":
+            self.faces.pop(args[0], None)
             self.say("erased", who=args[0])
         elif what.startswith("tide."):
             self._topic("tide", self._nests())
@@ -413,6 +445,8 @@ class Books:
             self._news(g)
         elif what in ("barter.take", "barter.agree"):
             self._stir(done=True)
+        for p in self.crew if what == "settle" else (who,):     # une seule voix dit l'issue d'un combat, et il change tout le groupe
+            self._seen(p)
 
     def _stir(self, done=False):
         """Ce qui vient de bouger dans les tables suivies. `done` : un troc vient d'aboutir, il n'a été ni rompu ni repris."""
@@ -444,6 +478,17 @@ class Books:
                     if friend not in old["friends"]:
                         self.say("join", who=friend, **{"with": now["who"]})
                         out(friend, "welcome", self._flare(qid, now))
+        for oid, old, now in g.orders.open.drain():
+            self.wanted.touch(oid)
+            if old is None and "to" in now:
+                out(now["to"], "order", {"id": oid, "asked": True})      # quelqu'un compte sur elle, avant de demander à tout le monde
+            elif old is not None and now is not None and now["qty"] < old["qty"]:
+                out(now["owner"], "order", {"id": oid, "asked": False, "arrived": old["qty"] - now["qty"], "left": now["qty"]})
+        for who, old, now in g.outfits.fresh.drain():
+            if fresh := (now or frozenset()) - (old or frozenset()):
+                out(who, "outfit", {"fresh": sorted(fresh)})
+        for feat, _, (who, hour) in g.workshop.firsts.drain():
+            self.say("cry", kind="engraved", value={"feat": feat, "name": self.name(who), "at_ms": self._ms(hour)})
         for bid, old, now in g.falls.bundles.drain():
             kind, where, _ = (now or old)["place"]
             if kind == "zone" and now is not None:
@@ -497,10 +542,36 @@ class Books:
         v = self.game.voice
         self.say("shut", who=who, **{name: sorted(p for p in table.get(who, ()) if PERSON.fullmatch(p)) for name, table in (("muted", v.muted), ("blocked", v.blocked))})
 
+    def _face(self, who):
+        """Ce que sa fiche emporte jusqu'aux zones, et que tout le monde voit : niveau, plaques, titre, tenue gagnée, guilde."""
+        seen = self.game.evolution.seen(who)
+        return {"level": seen["level"], "seen": plain({key: value for key, value in seen.items() if key not in ("name", "level")})}
+
     def _tell_hero(self, who):
         account = self.roster.owner.get(who)
         if account:                                # sans compte, le Royaume ne saurait pas à qui le donner
-            self.say("hero", who=who, account=account, hero=self.roster.cards[who])
+            self.faces[who] = face = self._face(who)
+            self.say("hero", who=who, account=account, hero={**self.roster.cards[who], **face})
+
+    def _seen(self, who):
+        """Redit sa fiche dès que les autres doivent voir autre chose, et annonce à la personne le niveau qu'elle vient de gagner."""
+        old = self.faces.get(who)
+        if old is None or who not in self.roster.cards or self._face(who) == old:
+            return
+        self._tell_hero(who)
+        level = self.faces[who]["level"]
+        if level > old["level"]:
+            self.say("tell", who=who, kind="level", value={"level": level, "from": old["level"]})
+
+    def _stroll(self):
+        """Une plaque qui pousse, un titre qui change de main, une guilde dissoute : ce qui change sans que la personne ne fasse rien se
+        voit en une minute, sans jamais relire tout le monde d'un coup."""
+        if not self.rounds:
+            self.rounds = list(self.present)
+            self.pace = len(self.rounds) // STROLL + 1
+        for who in self.rounds[-self.pace:]:
+            self._seen(who)
+        del self.rounds[-self.pace:]
 
     def _tell_run(self, run):
         """Dit une expédition quand elle s'ouvre, quand quelqu'un la quitte, puis quand elle finit. `fresh` : personne n'y est encore
@@ -552,6 +623,8 @@ class Books:
             return "Retire d’abord ses ventes du marché."
         if g.barter.posted.get(who):
             return "Retire d’abord ses propositions du tableau de troc."
+        if any(g.orders.open[oid]["owner"] == who for oid in g.orders.mine.get(self.pseudonym(who), ())):
+            return "Reprends d’abord ses commandes au comptoir."
         if any(who in (row["from"], row["to"]) for row in g.bank.pending.values()):
             return "De l’or est encore en route par la banque. Attends qu’il arrive."
         if any(a.unique for a in g.herd.of(who)):
@@ -571,8 +644,20 @@ class Books:
         for bundle in g.falls.of(who):
             g.falls._gone(bundle["id"])
         firsts, stones = self.x.firsts, self.x.firsts.stones.values()
-        if any(who in t["names"] for rows in (*(s["teams"] for s in stones), *firsts.teams.values()) for t in rows) or any(row and who in row for row in (*(s["alone"] for s in stones), *firsts.alone.values())):
+        if any(who in t["names"] for rows in (*(s["teams"] for s in stones), *firsts.teams.values()) for t in rows) or any(row and who in row for row in (*(s["alone"] for s in stones), *firsts.alone.values())) or \
+                any(row[0] == who for row in g.workshop.firsts.values()):
             w.assign(self.legends, who, self.roster.name(who))
+        for e in g.estates.owned.values():         # ni sa signature, ni ses encoches ne restent chez les autres
+            if any(who in row for row in (*e.book, *e.notches, *e.journal, *(row for rows in e.shown.values() for row in rows))):
+                g.keepsakes.erase(who, e.id, who)
+        if who in g.careful.open:                  # l'ouvrage commencé se perd avec les mains qui le tenaient
+            work = g.careful.open[who]
+            for row in w.rules.recipes[work["recipe"]]["inputs"]:
+                w.move("m:" + work["id"], None, row["item_id"], row["qty"] * work["count"], "farewell")
+            w.assign(g.careful.open, who, None)
+        w.assign(g.signs.hung, who, None)
+        for key in [key for key in g.evolution.solo if key[1] == who]:
+            w.assign(g.evolution.solo, key, None)  # une personne absente ne tient pas la marée à la place d'une autre
         coffers, herd = g.bank.of(who), g.herd
         for holder in (who, g.bank.account(who), *(c.holder for c in coffers)):
             w.pay(holder, None, w.gold.get(holder, 0), "farewell")
@@ -612,16 +697,16 @@ class Books:
     # -- faits d'un serveur de zone -----------------------------------------------------------
     @fact("si/s")
     def on_sheet(self, who, class_id, level, voie=None):
-        """École, niveau et voie, présentés à chaque arrivée, à chaque progrès et à chaque changement d'arme ou de voie. Rend vrai si
-        sa fiche vient de changer : la zone n'en laisse changer que hors combat."""
+        """École et voie en main, présentées à chaque arrivée et à chaque changement : la zone n'en laisse changer que hors combat. Rend
+        vrai si sa fiche est à redire : elle vient de changer, ou cette zone joue avec un autre niveau que le sien. Le niveau se gagne
+        et se tient ici : aucune zone ne peut le donner."""
         need(class_id in self.x.ref.classes and 1 <= level <= 100 and (voie is None or voie in self.roster.voies), "Fiche invalide")
-        self.w.assign(self.sheets, who, {"class_id": class_id, "level": level})
-        self.w.assign(self.w.levels, who, level)
+        self.w.assign(self.sheets, who, class_id)
         card = self.roster.cards.get(who)
         changed = card is not None and (card["school"], card["voie"]) != (class_id, voie or card["voie"])
         if changed:
             self.roster.change(who, class_id, voie or card["voie"])
-        return changed
+        return changed or level != self.w.levels.get(who, 1)
 
     @fact("sb")
     def on_zone(self, who, zone_id, confirmed):
@@ -671,6 +756,7 @@ class Books:
                 self.w.assign(self.gifts, who, (*self.gifts.get(who, ()), gift))
         if quest_id == self.game.tides.r["story_quest_id"] and self.w.now < 365 * 24:
             self.game.tides.lisane(who)
+        self.game.evolution.tell(who, "quest", quest_id)
         return found
 
     @fact("si")
@@ -680,6 +766,12 @@ class Books:
     @fact("ss")
     def on_vote(self, who, choice_id, option):
         self.town.vote(who, choice_id, option)
+        self.game.evolution.tell(who, "vote", choice_id)
+
+    @fact("s")
+    def on_ruin(self, who, ruin_id):
+        """A lu la stèle d'une ruine, sur place."""
+        self.game.evolution.tell(who, "ruin", ruin_id)
 
     @fact("s")
     def on_prepare(self, who, choice_id):
@@ -757,7 +849,8 @@ class Books:
     def on_fight(self, who, rid):
         """Le combat suivant : ce que la zone doit créer. Redemandé par le même serveur, c'est le même combat. Demandé par un autre, le
         premier est mort : son combat n'a pas eu lieu, et rien de ce qu'on y portait n'a été bu. `effects` : ce que le repas et la
-        garde changent à chacun."""
+        garde changent à chacun. `oath` : la parole donnée à la porte ; personne ne s'y bat plus fort que `strength` fois quelqu'un de
+        ce niveau, voir `tempered` dans tools/diamonds/vows.py."""
         run = self._run(who, rid)
         if run.fight is not None:
             origin, found = self.fights.get(rid, ("", {}))
@@ -767,6 +860,8 @@ class Books:
             self.x.broken(rid, run.fight)
         found = self.x.begin(rid, True)
         found["effects"] = {p: self._effects(p) for p in found["players"]}
+        d = self.x.ref.dungeons[run.dungeon]
+        found["oath"] = run.oath and {"word": run.oath, "level": d["recommended_level"], "strength": self.desk.c.doors[run.dungeon]["strength_percent"] / 100}
         self.w.assign(self.fights, rid, (self.origin, found))
         return found
 
@@ -777,6 +872,7 @@ class Books:
         `tally` : {personnage: [chutes, fioles bues]} de tous ceux-là. Un compte incomplet ne vaut rien, mais ne retient pas l'issue.
         À la troisième défaite (« lost »), le donjon rejette tout le monde et garde ce qu'on y portait."""
         run = self._run(who, rid)
+        self.crew = sorted(run.present)
         here = run.present & frozenset(present)
         need(who in here, "Relevé invalide")
         away, boss = run.present - here, [r["creature_id"] for r in run.rooms[run.index]["spawn"]]
@@ -809,7 +905,7 @@ class Books:
             return
         g, w = self.game, self.w
         jobs = [("envois", lambda: w.apply(g.bank.deliver)), ("croisements", lambda: self._crossings(server_ms / 1000)), ("marée", self._tide),
-                ("pistes", self._trails), ("chantier", self._works), ("votes", self.town.close), ("nouvelles", lambda: self._news(g))]
+                ("pistes", self._trails), ("chantier", self._works), ("votes", self.town.close), ("nouvelles", lambda: self._news(g)), ("fiches", self._stroll)]
         today = int(w.now // 24)
         if today != self.day:
             self.day = today
@@ -819,7 +915,7 @@ class Books:
             jobs.append(("sceau", w.seal))
         if w.now - self.swept_h >= SUMS_H:
             self.swept_h = w.now
-            jobs.append(("rangement", g.hourly))
+            jobs += [("rangement", g.hourly), ("paroles", self.desk.hourly)]
         jobs.append(("contrôle", self._prove))
         for name, job in jobs:
             self._try(name, job)
@@ -830,6 +926,17 @@ class Books:
             until = (m.end * 1000 - self.opened) / HOUR
             if until > self.w.now and not self.game.cities.touching(m.a, m.b):
                 self.w.apply(self.game.cities.meet, m.a, m.b, until)
+            self._lived(m.a, m.b)
+        self.met = {pair: people for pair, people in self.met.items() if self.game.cities.touching(*pair)}
+
+    def _lived(self, a, b):
+        """Être dans l'une des deux villes pendant qu'elles se croisent compte une fois par croisement, pour chacun."""
+        cities, told = self.game.cities, self.met.setdefault((a, b), set())
+        scene = self.crossing.get(frozenset(cities.r[city]["titan_id"] for city in (a, b)))
+        for who in [who for who in self.present if who not in told and cities.of(who) in (a, b)] if scene else ():
+            told.add(who)
+            self._try("croisement", lambda who=who: self.game.evolution.tell(who, "crossing", scene))
+            self._seen(who)
 
     def _active(self, days, level=1):
         limit = self.w.now // 24 - days
@@ -903,9 +1010,9 @@ class Books:
         for key in [k for k in claims if ((World.day_of(k[0][2:]) or 0) < old if k[0].startswith("w:") else k[0].partition(":")[0] not in self.x.runs)]:
             del claims[key]
         self.roster.tidy(KEEP_DAYS)
-        watched = self.game.bank.signals()
-        if watched:
-            self.log("à regarder", accounts=watched)    # reste ici : ni les zones ni les joueurs ne doivent le savoir
+        for what, rows in (("comptes", self.game.bank.signals()), ("paroles", self.desk.vows.watch())):
+            if rows:
+                self.log("à regarder", what=what, rows=rows)        # reste ici : ni les zones ni les joueurs ne doivent le savoir
 
     def _prove(self):
         """Relit le journal scellé, un morceau par battement, et compte tout l'or chaque minute. Au moindre écart, plus rien ne s'écrit."""
@@ -918,7 +1025,7 @@ class Books:
                 bad.append("journal modifié après coup")
         if w.now - self.summed_h >= SUMS_H:
             self.summed_h = w.now
-            bad += self.sums() + self.game.tides.audit()
+            bad += self.sums() + self.game.tides.audit() + self.desk.audit()
         if bad:
             self.stopped = " ; ".join(bad)
             self.log("arrêt", why=self.stopped)

@@ -106,7 +106,15 @@ async fn books(s: &Server, key: &keys::Key, past: Vec<u64>) -> u64 {
                 LedgerDown::Pick { n, account, who } => {
                     let ok = account.strip_prefix("compte-") == who.strip_prefix("c:p");
                     if ok {
-                        let hero = Hero { name: format!("Héros de {account}"), body: "blade".into(), school: "blade".into(), voie: "yin".into(), look: vec![] };
+                        let hero = Hero {
+                            name: format!("Héros de {account}"),
+                            body: "blade".into(),
+                            school: "blade".into(),
+                            voie: "yin".into(),
+                            look: vec![],
+                            level: 1,
+                            seen: Value::Null,
+                        };
                         l.send(&LedgerUp::Hero { who, account, hero }).await.unwrap();
                     }
                     (n, ok)
@@ -310,7 +318,7 @@ async fn le_chiffrement_est_moderne_et_le_certificat_verifie() {
     until(&mut d, |m| matches!(m, ClientDown::Welcome { .. })).await;
     // Un service garde son débit de service même chiffré : un gros message passe sans attendre.
     let mut z = Dial::service(s.services, Some(&trust), Role::Zone, "z1", &zone).await.unwrap();
-    let hero = Hero { name: "Lisane".into(), body: "bow".into(), school: "bow".into(), voie: "yin".into(), look: vec![1; 64] };
+    let hero = Hero { name: "Lisane".into(), body: "bow".into(), school: "bow".into(), voie: "yin".into(), look: vec![1; 64], level: 7, seen: Value::Null };
     let rows = (0..256)
         .map(|n| PersonRow {
             who: format!("c:q{n}"),

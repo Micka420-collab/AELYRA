@@ -65,7 +65,7 @@ pub(crate) fn sibling(who: &str) -> String {
     format!("c:{}{}", if who.as_bytes()[2] == b'p' { 'q' } else { 'p' }, &who[3..])
 }
 pub(crate) fn hero_of(who: &str) -> Hero {
-    Hero { name: format!("Nom {}", &who[2..]), body: "blade".into(), school: "blade".into(), voie: "kwang".into(), look: vec![] }
+    Hero { name: format!("Nom {}", &who[2..]), body: "blade".into(), school: "blade".into(), voie: "kwang".into(), look: vec![], level: 1, seen: Value::Null }
 }
 
 impl Storm {

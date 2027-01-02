@@ -17,7 +17,7 @@
  "structs": {
   "Member": [["who", "str:24"], ["name", "str:40"], ["online", "bool"], ["region", "str:24"], ["layer", "u16"]],
   "Bonds": [["party", "u64"], ["leads", "bool"], ["guild", "str:24"], ["party_open_ms", "u64"], ["guild_open_ms", "u64"]],
-  "Hero": [["name", "str:40"], ["body", "str:16"], ["school", "str:16"], ["voie", "str:16"], ["look", "bytes:64"]],
+  "Hero": [["name", "str:40"], ["body", "str:16"], ["school", "str:16"], ["voie", "str:16"], ["look", "bytes:64"], ["level", "u16"], ["seen", "value"]],
   "Dossier": [["epoch", "u64"], ["rev", "u32"], ["state", "bytes:16384"]],
   "SceneRow": [["scene", "u64"], ["region", "str:24"], ["layer", "u16"], ["map", "str:32"], ["run", "str:24"], ["open", "bool"], ["deed", "raw:16"]],
   "PersonRow": [["who", "str:24"], ["owner", "raw:16"], ["hero", "Hero"], ["epoch", "u64"], ["scene", "u64"], ["deed", "raw:16"], ["stage", "Stage"], ["zone", "str:32"], ["ties", "Bonds"], ["dossier", "Dossier"]],
@@ -90,7 +90,7 @@
    }
   },
   "zone_down": {
-   "notes": "Du Royaume vers un serveur de zone. `pace` : les durées que la zone doit tenir, en millisecondes. Écrites aussi dans la zone, elles pourraient différer, et deux corps vivraient en même temps. `world`, sujet « ledger » : naissance du grand livre ; quand elle change, il ne connaît plus personne, et la zone lui redit la fiche et le lieu de chacun. `away` : un autre serveur porte ce nom et vit peut-être encore ; rappeler plus tard. `dossier` : la dernière copie connue, datée par la place où elle fut écrite (`epoch`) et son rang (`rev`) ; entre deux copies, la plus grande date gagne. `owner` : le compte, sous une forme que seul le Royaume sait reconnaître.",
+   "notes": "Du Royaume vers un serveur de zone. `pace` : les durées que la zone doit tenir, en millisecondes. Écrites aussi dans la zone, elles pourraient différer, et deux corps vivraient en même temps. `hero` : la fiche vient de changer ; la zone joue avec ce niveau et montre `seen` à ceux qui regardent. `world`, sujet « ledger » : naissance du grand livre ; quand elle change, il ne connaît plus personne, et la zone lui redit la fiche et le lieu de chacun. `away` : un autre serveur porte ce nom et vit peut-être encore ; rappeler plus tard. `dossier` : la dernière copie connue, datée par la place où elle fut écrite (`epoch`) et son rang (`rev`) ; entre deux copies, la plus grande date gagne. `owner` : le compte, sous une forme que seul le Royaume sait reconnaître.",
    "messages": {
     "hello": [["contract", "u64"], ["server_ms", "u64"], ["opened_ms", "u64"], ["pace", "Pace"]],
     "away": [["why", "str:240"]],
@@ -111,7 +111,7 @@
    }
   },
   "ledger_up": {
-   "notes": "Du grand livre vers le Royaume. `past` : naissances des livres qui ont tenu le même verrou que celui-ci, morts à coup sûr. `beat` : réponse à chaque `clock`. `hero` : l'identité d'un personnage, à sa demande ou quand elle change ; `erased` : ce personnage n'existe plus. `join` : la règle vient de mettre ces deux personnes dans le même groupe ; le Royaume, qui tient les groupes, le fait ou redit le vrai. `tell` et `cry` : une nouvelle, pour une personne ou pour tout le monde.",
+   "notes": "Du grand livre vers le Royaume. `past` : naissances des livres qui ont tenu le même verrou que celui-ci, morts à coup sûr. `beat` : réponse à chaque `clock`. `hero` : la fiche d'un personnage, à sa demande ou quand elle change ; le livre seul décide du niveau (`level`) et de ce que les autres voient (`seen` : plaques, titre, tenue gagnée, guilde, ancienneté) ; `erased` : ce personnage n'existe plus. `join` : la règle vient de mettre ces deux personnes dans le même groupe ; le Royaume, qui tient les groupes, le fait ou redit le vrai. `tell` et `cry` : une nouvelle, pour une personne ou pour tout le monde.",
    "messages": {
     "here": [["contract", "u64"], ["boot", "u64"], ["past", "list:16:u64"]],
     "beat": [],
@@ -130,7 +130,7 @@
    }
   },
   "ledger_down": {
-   "notes": "Du Royaume vers le grand livre. `birth` : numéro de naissance offert à un livre qui n'en a pas encore ; celui qui en a un garde le sien. `away` : un autre livre tient la banque ; rappeler plus tard. `who`, dans `act` et `ask` : un personnage, ou « @compte » pour les demandes `hero.*`. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser. Une clé refusée le reste : sa réponse ne change jamais. `pick` : ce personnage est-il à ce compte ? Répondre `hero`, puis `did`. `known` : un personnage que le Royaume connaît, à reprendre s'il manque. `out` : cette personne vient de sortir du donjon par la porte ; une panne, elle, ne fait sortir personne. `order` : une décision de l'équipe, prise par la porte d'administration ; répondre `did`.",
+   "notes": "Du Royaume vers le grand livre. `birth` : numéro de naissance offert à un livre qui n'en a pas encore ; celui qui en a un garde le sien. `away` : un autre livre tient la banque ; rappeler plus tard. `who`, dans `act` et `ask` : un personnage, ou « @compte » pour les demandes `hero.*`. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser. Une clé refusée le reste : sa réponse ne change jamais. Un fait sur un personnage supprimé est refusé. `pick` : ce personnage est-il à ce compte ? Répondre `hero`, puis `did`. `known` : un personnage que le Royaume connaît, à reprendre s'il manque. `out` : cette personne vient de sortir du donjon par la porte ; une panne, elle, ne fait sortir personne. `order` : une décision de l'équipe, prise par la porte d'administration ; répondre `did`.",
    "messages": {
     "hello": [["contract", "u64"], ["server_ms", "u64"], ["opened_ms", "u64"], ["birth", "u64"]],
     "away": [["why", "str:240"]],

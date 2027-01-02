@@ -1,7 +1,7 @@
 // Hôte de zone d'essai.   zone_host réglages.json
 //
 // Réglages : {"realm": 7102, "id": "z1", "keys": "keys", "design": "design/data", "port": 7201, "slots": 4,
-//             "regions": [], "beasts": 300, "level": 1, "sky": true, "arsenal": false}. Les chemins partent du dossier du fichier.
+//             "regions": [], "beasts": 300, "sky": true, "arsenal": false}. Les chemins partent du dossier du fichier.
 //             Tout reste sur la machine.
 #include <fcntl.h>
 #include <poll.h>
@@ -155,7 +155,6 @@ int main(int argc, char** argv) {
     s.port = uint16_t(raw["port"].num());
     s.slots = uint8_t(raw["slots"].num(1));
     s.beasts = int(raw["beasts"].num(300));
-    s.level = int(raw["level"].num(1));
     s.sky = !raw.find("sky") || raw["sky"].truthy();
     s.arsenal = raw["arsenal"].truthy();
     for (auto& r : raw["regions"].items) s.regions.push_back(r.str());

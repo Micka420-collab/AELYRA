@@ -3,7 +3,7 @@ use crate::*;
 
 pub const VERSION: u32 = 1;
 /// Empreinte du contrat : deux programmes qui ne parlent pas la même version se le disent d’emblée.
-pub const CONTRACT: u64 = 0x0f2cc9997689d9f5;
+pub const CONTRACT: u64 = 0x001926ce43e91166;
 pub const SERVICE_MESSAGE: usize = 8388608;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -149,8 +149,8 @@ impl Wire for Bonds {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Default)]
-pub struct Hero { pub name: String, pub body: String, pub school: String, pub voie: String, pub look: Vec<u8> }
+#[derive(Clone, Debug, PartialEq, Default)]
+pub struct Hero { pub name: String, pub body: String, pub school: String, pub voie: String, pub look: Vec<u8>, pub level: u16, pub seen: Value }
 impl Wire for Hero {
     fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
         put_str(o, &self.name, 40)?;
@@ -158,6 +158,8 @@ impl Wire for Hero {
         put_str(o, &self.school, 16)?;
         put_str(o, &self.voie, 16)?;
         put_bytes(o, &self.look, 64)?;
+        self.level.put(o)?;
+        self.seen.put(o)?;
         Ok(())
     }
     fn get(r: &mut Reader) -> Result<Self, Bad> {
@@ -167,6 +169,8 @@ impl Wire for Hero {
             school: r.str(16)?,
             voie: r.str(16)?,
             look: r.bytes(64)?,
+            level: u16::get(r)?,
+            seen: Value::get(r)?,
         })
     }
 }
@@ -215,7 +219,7 @@ impl Wire for SceneRow {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct PersonRow { pub who: String, pub owner: [u8; 16], pub hero: Hero, pub epoch: u64, pub scene: u64, pub deed: [u8; 16], pub stage: Stage, pub zone: String, pub ties: Bonds, pub dossier: Dossier }
 impl Wire for PersonRow {
     fn put(&self, o: &mut Vec<u8>) -> Result<(), Bad> {
@@ -746,7 +750,7 @@ impl Wire for ZoneUp {
     }
 }
 
-/// Du Royaume vers un serveur de zone. `pace` : les durées que la zone doit tenir, en millisecondes. Écrites aussi dans la zone, elles pourraient différer, et deux corps vivraient en même temps. `world`, sujet « ledger » : naissance du grand livre ; quand elle change, il ne connaît plus personne, et la zone lui redit la fiche et le lieu de chacun. `away` : un autre serveur porte ce nom et vit peut-être encore ; rappeler plus tard. `dossier` : la dernière copie connue, datée par la place où elle fut écrite (`epoch`) et son rang (`rev`) ; entre deux copies, la plus grande date gagne. `owner` : le compte, sous une forme que seul le Royaume sait reconnaître.
+/// Du Royaume vers un serveur de zone. `pace` : les durées que la zone doit tenir, en millisecondes. Écrites aussi dans la zone, elles pourraient différer, et deux corps vivraient en même temps. `hero` : la fiche vient de changer ; la zone joue avec ce niveau et montre `seen` à ceux qui regardent. `world`, sujet « ledger » : naissance du grand livre ; quand elle change, il ne connaît plus personne, et la zone lui redit la fiche et le lieu de chacun. `away` : un autre serveur porte ce nom et vit peut-être encore ; rappeler plus tard. `dossier` : la dernière copie connue, datée par la place où elle fut écrite (`epoch`) et son rang (`rev`) ; entre deux copies, la plus grande date gagne. `owner` : le compte, sous une forme que seul le Royaume sait reconnaître.
 #[allow(clippy::large_enum_variant)] // un message vit le temps d'être lu : une boîte de plus coûterait davantage
 #[derive(Clone, Debug, PartialEq)]
 pub enum ZoneDown {
@@ -917,7 +921,7 @@ impl Wire for ZoneDown {
     }
 }
 
-/// Du grand livre vers le Royaume. `past` : naissances des livres qui ont tenu le même verrou que celui-ci, morts à coup sûr. `beat` : réponse à chaque `clock`. `hero` : l'identité d'un personnage, à sa demande ou quand elle change ; `erased` : ce personnage n'existe plus. `join` : la règle vient de mettre ces deux personnes dans le même groupe ; le Royaume, qui tient les groupes, le fait ou redit le vrai. `tell` et `cry` : une nouvelle, pour une personne ou pour tout le monde.
+/// Du grand livre vers le Royaume. `past` : naissances des livres qui ont tenu le même verrou que celui-ci, morts à coup sûr. `beat` : réponse à chaque `clock`. `hero` : la fiche d'un personnage, à sa demande ou quand elle change ; le livre seul décide du niveau (`level`) et de ce que les autres voient (`seen` : plaques, titre, tenue gagnée, guilde, ancienneté) ; `erased` : ce personnage n'existe plus. `join` : la règle vient de mettre ces deux personnes dans le même groupe ; le Royaume, qui tient les groupes, le fait ou redit le vrai. `tell` et `cry` : une nouvelle, pour une personne ou pour tout le monde.
 #[allow(clippy::large_enum_variant)] // un message vit le temps d'être lu : une boîte de plus coûterait davantage
 #[derive(Clone, Debug, PartialEq)]
 pub enum LedgerUp {
@@ -1056,7 +1060,7 @@ impl Wire for LedgerUp {
     }
 }
 
-/// Du Royaume vers le grand livre. `birth` : numéro de naissance offert à un livre qui n'en a pas encore ; celui qui en a un garde le sien. `away` : un autre livre tient la banque ; rappeler plus tard. `who`, dans `act` et `ask` : un personnage, ou « @compte » pour les demandes `hero.*`. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser. Une clé refusée le reste : sa réponse ne change jamais. `pick` : ce personnage est-il à ce compte ? Répondre `hero`, puis `did`. `known` : un personnage que le Royaume connaît, à reprendre s'il manque. `out` : cette personne vient de sortir du donjon par la porte ; une panne, elle, ne fait sortir personne. `order` : une décision de l'équipe, prise par la porte d'administration ; répondre `did`.
+/// Du Royaume vers le grand livre. `birth` : numéro de naissance offert à un livre qui n'en a pas encore ; celui qui en a un garde le sien. `away` : un autre livre tient la banque ; rappeler plus tard. `who`, dans `act` et `ask` : un personnage, ou « @compte » pour les demandes `hero.*`. `recall` : la personne n'est pas dans le monde ; redire ce que cette demande a donné si elle a déjà été faite, sinon la refuser. Une clé refusée le reste : sa réponse ne change jamais. Un fait sur un personnage supprimé est refusé. `pick` : ce personnage est-il à ce compte ? Répondre `hero`, puis `did`. `known` : un personnage que le Royaume connaît, à reprendre s'il manque. `out` : cette personne vient de sortir du donjon par la porte ; une panne, elle, ne fait sortir personne. `order` : une décision de l'équipe, prise par la porte d'administration ; répondre `did`.
 #[allow(clippy::large_enum_variant)] // un message vit le temps d'être lu : une boîte de plus coûterait davantage
 #[derive(Clone, Debug, PartialEq)]
 pub enum LedgerDown {

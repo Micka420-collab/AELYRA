@@ -74,7 +74,7 @@ class Desk:
     # -- raccourcis ---------------------------------------------------------------
     @staticmethod
     def hero(who, school="blade"):
-        return {"name": who[2:].title(), "body": school, "school": school, "voie": "kwang", "look": b""}
+        return {"name": who[2:].title(), "body": school, "school": school, "voie": "kwang", "look": b"", "level": 1, "seen": None}
 
     def known(self, who, account=None, school="blade"):
         """Un personnage que le Royaume connaissait avant que ce livre naisse."""
@@ -91,6 +91,7 @@ class Desk:
         """Des personnes connectées, présentes dans une zone, avec une bourse."""
         for who in people:
             self.known(who, school=class_id)
+            self.w.levels[who] = level             # le niveau se tient ici : aucune zone ne peut le donner
             self.tell("online", who=who)
             self.place(who, region)
             self.good(self.fact(who, "sheet", class_id, level))
