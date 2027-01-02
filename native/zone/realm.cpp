@@ -14,6 +14,7 @@ namespace {
 constexpr double kFar = 1e6;
 constexpr double kPi = 3.14159265358979323846;
 constexpr double kMasked = .25;  // une créature dont la cible se cache revérifie quatre fois par seconde
+constexpr int kLooks = 4;       // coups jugés vains ou non, par personnage et par pas
 constexpr double kNever = 1e18;  // une bête de meute vaincue ne revient pas de la nuit
 
 bool sane(double v) { return std::isfinite(v) && std::fabs(v) < kFar; }
@@ -538,6 +539,17 @@ bool Realm::depart(const std::string& key, Passage& out, std::string& error) {
     auto it = records_.find(key);
     if (it == records_.end()) { error = "Personnage inconnu"; return false; }
     if (it->second.online) { error = "Personnage encore en jeu"; return false; }
+    // Rien ne reste derrière : les parts qui l'attendent sur les bêtes tombées partent dans son sac, et celles encore debout l'oublient.
+    for (auto row = remains_.begin(); row != remains_.end();) {
+        auto& shares = row->second.shares;
+        const auto share = shares.find(key);
+        if (share != shares.end()) {
+            if (!deliver(it->second, share->second, "wild", error)) return false;
+            shares.erase(share);
+        }
+        row = share != shares.end() && shares.empty() ? remains_.erase(row) : std::next(row);
+    }
+    for (auto& beast : beasts_) beast.second.helpers.erase(key);
     Passage going;
     Record& r = going.record = it->second;
     std::vector<Transfer> moves;
@@ -646,7 +658,15 @@ Reply Realm::cast(Id id, const std::string& ability, Id target, const Spot* poin
         else target = 0, goal = nullptr;
     }
     const bool free = ab && !fight_.ready(*u, ability);
-    if (const char* why = free && goal ? vain(*u, *ab, *goal) : nullptr) return no(why);
+    // Savoir si un coup porterait demande un rayon par créature devant soi. Refusé, rien n'empêche de redemander aussitôt : on répond
+    // quelques fois par pas, bien plus qu'une main n'en demande, puis on ne cherche plus.
+    if (free && goal) {
+        Hero& hero = heroes_.at(id);
+        if (hero.looked != now()) hero.looks = 0;
+        hero.looked = now();
+        if (++hero.looks > kLooks) return no("refusé");
+        if (const char* why = vain(*u, *ab, *goal)) return no(why);
+    }
     // Un rayon coûte cher : tout ce qui se refuse sans lui passe d'abord, et un personnage n'en obtient qu'un par pas.
     Spot fall = point ? *point : target ? bodies_[target].at : it->second.at;
     std::pair<double, double> aim{fall.x, fall.y};
@@ -1016,7 +1036,9 @@ void Realm::fallen(int uid) {
     left.at = b.at;
     left.until = now() + rules_.remains_hold;
     for (auto& key : beast.helpers) {
-        Record& record = records_[key];
+        const auto known = records_.find(key);
+        if (known == records_.end()) continue;  // passée dans une autre zone : il n'y a personne à qui remettre une part
+        Record& record = known->second;
         auto online = heroes_.find(record.online);
         const Body* who = body(record.online);
         if (online == heroes_.end() || !who || flat(who->at, b.at) > rules_.share) continue;
@@ -1426,7 +1448,9 @@ void Realm::lives() {
                 // Rien ne se perd : ce que personne n'a ramassé rejoint le sac de son propriétaire, même absent.
                 auto& shares = left->second.shares;
                 for (auto share = shares.begin(); share != shares.end();) {
-                    Record& record = records_[share->first];
+                    const auto known = records_.find(share->first);
+                    if (known == records_.end()) { share = shares.erase(share); continue; }
+                    Record& record = known->second;
                     std::string error;
                     if (!deliver(record, share->second, "wild", error)) { ++share; continue; }
                     if (const Body* owner = body(record.online)) note("taken", *owner).what = "r:" + std::to_string(row.first);

@@ -4,7 +4,7 @@ Unreal écrit son rapport avec `-ReportExportPath=<dossier>`. Il pèse lourd et 
 des chemins de la machine : le journal n'en garde que le nom de chaque essai, son
 résultat, et les mesures que l'essai a dites lui-même.
 
-    python -m tools.unreal.journal C:/rapport/index.json logs/unreal/Aelyra.json --commit 1a2b3c4d
+    python -m tools.unreal.journal C:/rapport/index.json logs/orea/Plugin-Aelyra.json --commit 1a2b3c4d
 """
 import argparse
 import json

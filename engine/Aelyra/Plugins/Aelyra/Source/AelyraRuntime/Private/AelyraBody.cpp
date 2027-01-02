@@ -171,6 +171,25 @@ void AAelyraBody::Settle()
 	Grip(false);
 }
 
+// Un pied enfoncé de quelques centimètres, une jambe plus pliée que son modèle ne le permet : le moteur les remet d'aplomb en une image,
+// et le corps bondirait à trois mètres. Or un corps qui s'affaisse ne monte pas, et rien ne tombe plus vite que son poids ne le veut :
+// la première seconde, chaque partie est tenue dans ces bornes, le temps que tout se dénoue sans élan.
+void AAelyraBody::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (!bFallen || Falling > 1) return;
+	Falling += DeltaSeconds;
+	const double Most = Carried + FMath::Abs(GetWorld()->GetGravityZ()) * Falling + 60, Up = 80 + Carried / 2, Spin = 12;
+	for (FBodyInstance* Part : GetMesh()->Bodies)
+	{
+		if (!Part) continue;
+		const FVector Had = Part->GetUnrealWorldVelocity(), Turn = Part->GetUnrealWorldAngularVelocityInRadians();
+		const FVector Kept = FVector(Had.X, Had.Y, FMath::Min(Had.Z, Up)).GetClampedToMaxSize(Most);
+		if (Kept != Had) Part->SetLinearVelocity(Kept, false);
+		if (Turn.SizeSquared() > FMath::Square(Spin)) Part->SetAngularVelocityInRadians(Turn.GetClampedToMaxSize(Spin), false);
+	}
+}
+
 void AAelyraBody::Collapse()
 {
 	USkeletalMeshComponent* Skin = GetMesh();
@@ -194,7 +213,10 @@ void AAelyraBody::Collapse()
 	}
 	Skin->SetAllBodiesSimulatePhysics(true);
 	// Il garde l'élan de sa course ; au-delà, ce serait un corps lancé, pas un corps qui tombe.
-	Skin->SetAllPhysicsLinearVelocity(GetVelocity().GetClampedToMaxSize(600), false);
+	const FVector Run = GetVelocity().GetClampedToMaxSize(600);
+	Carried = Run.Size();
+	Falling = 0;
+	Skin->SetAllPhysicsLinearVelocity(Run, false);
 	Skin->SetAllPhysicsAngularVelocityInRadians(FVector::ZeroVector, false);
 }
 

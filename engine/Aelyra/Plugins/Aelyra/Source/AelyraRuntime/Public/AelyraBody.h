@@ -38,6 +38,7 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Aelyra") TObjectPtr<UStaticMeshComponent> Stand;
 
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
 	virtual bool CanJumpWhileFalling() const override;
 	UFUNCTION() void Settle();
 	// Demande le modèle de son corps et l'arme de son école, sans arrêter l'image.
@@ -52,6 +53,8 @@ private:
 	FTimerHandle Fall;
 	FName Solid;                          // collisions du modèle avant la chute
 	bool bFallen = false;
+	float Falling = 0;                    // secondes depuis que son poids l'emporte
+	double Carried = 0;                   // élan qu'il avait alors, en cm/s
 	void Equip(USkeletalMesh* Model, UStaticMesh* Weapon);
 	void Grip(bool bHand);                // l'arme suit sa fiche ou, quand le corps tombe, la main qui la tenait
 	void Collapse();                      // le corps vaincu suit son poids, chez ceux qui le voient seulement

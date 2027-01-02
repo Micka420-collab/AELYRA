@@ -51,7 +51,7 @@ class Journal(unittest.TestCase):
         with tempfile.TemporaryDirectory() as lieu:
             racine = Path(lieu)
             (racine / "index.json").write_bytes(b"\xef\xbb\xbf" + json.dumps(BON).encode())        # Unreal commence par une marque d'ordre
-            self.assertEqual(journal.main([str(racine / "index.json"), str(racine / "logs/unreal/Aelyra.json"), "--commit", "1a2b3c4d"]), 0)
-            texte, defaut = fiches.preuve({"moteur": "logs/unreal/Aelyra.json", "le": "2027-01-02"}, {}, racine)
+            self.assertEqual(journal.main([str(racine / "index.json"), str(racine / "logs/orea/Plugin-Aelyra.json"), "--commit", "1a2b3c4d"]), 0)
+            texte, defaut = fiches.preuve({"moteur": "logs/orea/Plugin-Aelyra.json", "le": "2027-01-02"}, {}, racine)
             self.assertEqual(defaut, "")
             self.assertIn("2 contrôles", texte)

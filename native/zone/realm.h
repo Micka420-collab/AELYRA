@@ -153,7 +153,8 @@ struct Hero {
     Id id = 0;
     Record* record = nullptr;
     std::string with;               // objet ouvert ou personne à qui l'on parle
-    double fought = -99, fell = -1, tokens = 0, refilled = 0, aimed = -1;
+    double fought = -99, fell = -1, tokens = 0, refilled = 0, aimed = -1, looked = -1;
+    int looks = 0;                  // coups jugés vains ou non pendant le pas `looked`
     double dx = 1, dy = 0;          // direction de son dernier geste
     bool stale = false;             // niveau changé : valeurs à recalculer dès la fin du geste en cours
     Wish wish;

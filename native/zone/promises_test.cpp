@@ -689,6 +689,40 @@ static void passage(const Library& lib) {
     check(a.realm.settle(trip, error) && a.join("lune") != 0 && a.gold("lune") == gold, "rendu à sa première zone : " + error);
 }
 
+// Changer de zone pendant qu'une bête que l'on a combattue vit encore, ou gît avec sa part : rien ne se perd, et l'on peut revenir.
+static void unfinished(const Library& lib) {
+    chapter = "départ en plein combat";
+    std::string error;
+    for (const bool fallen : {false, true}) {
+        Table t(lib, 5);
+        const Id me = t.join("lune", "blade", "Yin", {24, 0, 0}, false, 12), friendly = t.join("ami", "axe", "Kwang", {24, 1, 0}, false, 12);
+        t.wait(2);
+        const Id beast = t.prey(friendly);
+        check(beast != 0, "une créature attendue");
+        if (!beast) return;
+        RealmProbe::beast(t.realm, beast).helpers = {"ami", "lune"};
+        Loot share;
+        share.gold = 9;
+        share.items = {{lib.potion, 2}};
+        if (fallen) {
+            check(t.slay(friendly, beast), "bête vaincue");
+            RealmProbe::remains(t.realm, beast).shares["lune"] = share;
+        }
+        const int64_t gold = t.gold("lune"), flasks = t.bag("lune", lib.potion.c_str());
+        t.realm.leave(me);
+        Passage trip;
+        check(t.realm.depart("lune", trip, error), "départ : " + error);
+        check(trip.gold["c:lune"] == gold + (fallen ? 9 : 0) && (trip.items["c:lune"].count(lib.potion) ? trip.items["c:lune"][lib.potion] : 0) == flasks + (fallen ? 2 : 0), "sa part est partie avec son sac");
+        if (!fallen) check(t.slay(friendly, beast), "bête vaincue");
+        t.wait(lib.rules.remains_hold + 5);
+        check(!t.realm.record("lune"), "aucune fiche vide ne prend sa place");
+        check(!t.realm.record("") && !t.realm.ledger.gold("c:") && t.realm.ledger.content("c:").empty(), "rien chez une personne sans nom");
+        const bool back = t.realm.settle(trip, error);
+        check(back && t.join("lune") != 0, std::string("elle peut revenir, bête ") + (fallen ? "tombée avant" : "tombée après") + " son départ : " + error);
+        check(t.realm.ledger.audit().empty(), "livre juste");
+    }
+}
+
 int main(int argc, char** argv) {
     if (argc < 2) return 2;
     const auto texts = read_tables(argv[1]);
@@ -702,6 +736,7 @@ int main(int argc, char** argv) {
     floors(lib);
     news(lib);
     passage(lib);
+    unfinished(lib);
     tables(lib, texts);
     if (failures) { std::printf("%d echec(s)\n", failures); return 1; }
     std::printf("OK promesses : quetes, butin, fiche, corps de l'hote, etages et murs, annonces, passage entre zones, donnees\n");
