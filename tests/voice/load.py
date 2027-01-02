@@ -28,10 +28,11 @@ from urllib.request import urlopen
 
 from server.ledger.link import REALM, SERVICE, prove
 from server.wire import Contract
-from tests.server.rig import BIN, ROOT, free_port
+from tests.server.rig import ROOT, free_port
 from tests.server.test_link import GUID, frame
 
 C, HEAR_MAX, REACH, CROWD = Contract(), 12, 16, 100      # CROWD : ce que tient un lieu, design/data/network.json, layers.hard
+BIN = Path(os.environ.get("AELYRA_BIN", ROOT / "server" / "target" / "release"))      # une mesure du programme livré, pas de celui des essais
 TICK = os.sysconf("SC_CLK_TCK")
 
 

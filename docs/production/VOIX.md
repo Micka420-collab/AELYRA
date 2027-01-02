@@ -255,19 +255,20 @@ aelyra-voiced /etc/aelyra/voix.json
 
 ## Mesures
 
-Une seule machine, des joueurs simulés immobiles qui parlent sans s'arrêter, le 30 décembre 2026. Ce sont des mesures du relais, pas du jeu.
+Une seule machine, des joueurs simulés immobiles qui parlent sans s'arrêter, le 2 janvier 2027. Ce sont des mesures du relais, pas du jeu.
 
-| Scène | Processeur | Mémoire | Envoyé | Retard ajouté, médian / 99 % |
+| Scène | Processeur | Mémoire | Envoyé | Retard ajouté, médian / 99 % / pire |
 |---|---:|---:|---:|---:|
-| 100 personnes au même endroit, 20 parlent, 12 voix chacune | 4 % d'un cœur | 6 Mio | 36 Mb/s | 7,5 / 12,3 ms |
-| 500 personnes en groupes de 5, une sur cinq parle | 7 % | 7 Mio | 19 Mb/s | 6,9 / 12,2 ms |
-| 500 personnes en cercles de 10, deux sur dix parlent | 9 % | 7 Mio | 38 Mb/s | 7,9 / 12,4 ms |
-| 2 000 personnes en cercles de 10 dans 20 lieux | 35 % | 11 Mio | 155 Mb/s | 9,5 / 15,4 ms |
-| 200 personnes en groupes, et 20 000 faux paquets par seconde | 5 % | 6 Mio | 8 Mb/s | 5,8 / 11,4 ms |
+| 100 personnes au même endroit, 20 parlent, 12 voix chacune | 4 % d'un cœur | 6 Mio | 36 Mb/s | 7,5 / 12,2 / 12,8 ms |
+| 500 personnes en groupes de 5, une sur cinq parle | 8 % | 7 Mio | 19 Mb/s | 6,1 / 11,9 / 13,2 ms |
+| 500 personnes en cercles de 10, deux sur dix parlent | 9 % | 7 Mio | 37 Mb/s | 7,8 / 11,9 / 13,2 ms |
+| 2 000 personnes en cercles de 10 dans 20 lieux | 41 % | 11 Mio | 157 Mb/s | 9,8 / 16,0 / 20,5 ms |
+| 200 personnes en groupes, et 20 000 faux paquets par seconde | 6 % | 6 Mio | 8 Mb/s | 5,9 / 11,7 / 12,2 ms |
+| 2 000 personnes, dont cent jeux modifiés pour l'épuiser | 61 % | non relevée | non relevé | 4,0 / 13,4 / 17,9 ms |
 
 Aucune voix perdue dans ces scènes. **Le débit montant de la machine limite bien avant son processeur.**
 
-De la bouche à l'oreille, avec tous les vrais programmes : 65 ms sur une seule machine ; 165 ms avec 100 ms d'aller-retour et 2 % de pertes, le réseau demandé par le GDD. Sur ce réseau, 18 tranches sur 581 ont été refaites d'après leur copie et une seule devinée. Couper ou bloquer fait taire en moins de 100 ms. La carte son et Unreal ajouteront leur propre retard, non mesuré.
+De la bouche à l'oreille, avec tous les vrais programmes : 66 ms sur une seule machine ; 167 ms avec 100 ms d'aller-retour et 2 % de pertes, le réseau demandé par le GDD. Sur ce réseau, 18 tranches sur 579 ont été refaites d'après leur copie et deux devinées. Couper ou bloquer fait taire en moins de 100 ms. La carte son et Unreal ajouteront leur propre retard, non mesuré.
 
 ## Limites
 

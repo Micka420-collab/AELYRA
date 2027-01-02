@@ -68,7 +68,7 @@ Le grand livre (Python) et les liens réseau (C++) n'en emploient aucune : seule
 | [zeroize](https://crates.io/crates/zeroize/1.9.2) | 1.9.2 | Apache-2.0 OR MIT |
 | [zmij](https://crates.io/crates/zmij/1.0.23) | 1.0.23 | MIT |
 
-## Seulement pour construire, essayer ou simuler : 37
+## Seulement pour construire, essayer ou simuler : 40
 
 | Bibliothèque | Version | Licence |
 |---|---|---|
@@ -78,6 +78,7 @@ Le grand livre (Python) et les liens réseau (C++) n'en emploient aucune : seule
 | [autocfg](https://crates.io/crates/autocfg/1.5.2) | 1.5.2 | Apache-2.0 OR MIT |
 | [base64](https://crates.io/crates/base64/0.23.1) | 0.23.1 | MIT OR Apache-2.0 |
 | [bit-vec](https://crates.io/crates/bit-vec/0.9.1) | 0.9.1 | Apache-2.0 OR MIT |
+| [bitflags](https://crates.io/crates/bitflags/2.13.3) | 2.13.3 | MIT OR Apache-2.0 |
 | [byteorder](https://crates.io/crates/byteorder/1.5.1) | 1.5.1 | Unlicense OR MIT |
 | [cc](https://crates.io/crates/cc/1.16.0) | 1.16.0 | MIT OR Apache-2.0 |
 | [cmake](https://crates.io/crates/cmake/0.1.58) | 0.1.58 | MIT OR Apache-2.0 |
@@ -89,6 +90,7 @@ Le grand livre (Python) et les liens réseau (C++) n'en emploient aucune : seule
 | [hdrhistogram](https://crates.io/crates/hdrhistogram/7.6.0) | 7.6.0 | MIT/Apache-2.0 |
 | [jobserver](https://crates.io/crates/jobserver/0.1.36) | 0.1.36 | MIT OR Apache-2.0 |
 | [lazy_static](https://crates.io/crates/lazy_static/1.5.1) | 1.5.1 | MIT OR Apache-2.0 |
+| [linux-raw-sys](https://crates.io/crates/linux-raw-sys/0.12.1) | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | [minimal-lexical](https://crates.io/crates/minimal-lexical/0.2.1) | 0.2.1 | MIT/Apache-2.0 |
 | [nom](https://crates.io/crates/nom/7.1.3) | 7.1.3 | MIT |
 | [num-bigint](https://crates.io/crates/num-bigint/0.4.8) | 0.4.8 | MIT OR Apache-2.0 |
@@ -101,6 +103,7 @@ Le grand livre (Python) et les liens réseau (C++) n'en emploient aucune : seule
 | [powerfmt](https://crates.io/crates/powerfmt/0.2.1) | 0.2.1 | MIT OR Apache-2.0 |
 | [rcgen](https://crates.io/crates/rcgen/0.14.12) | 0.14.12 | MIT OR Apache-2.0 |
 | [rusticata-macros](https://crates.io/crates/rusticata-macros/4.1.0) | 4.1.0 | MIT/Apache-2.0 |
+| [rustix](https://crates.io/crates/rustix/1.1.7) | 1.1.7 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | [shlex](https://crates.io/crates/shlex/2.0.1) | 2.0.1 | MIT OR Apache-2.0 |
 | [syn](https://crates.io/crates/syn/2.0.119) | 2.0.119 | MIT OR Apache-2.0 |
 | [synstructure](https://crates.io/crates/synstructure/0.13.2) | 0.13.2 | MIT |
