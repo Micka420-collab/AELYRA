@@ -31,14 +31,17 @@ def fact(p, what, value=None):
     elif what == "animaux":
         for a in g.herd.animals.values():
             if a.owner == partie.ME:
+                if a.pen:
+                    w.apply(g.herd.settle_pen, a.pen)       # le temps passé a usé les objets, comme avec « animal.move »
                 a.pen = None
 
 
 class Domaines(unittest.TestCase):
-    def replay(self, operations):
+    def replay(self, operations, setup=lambda p: None):
         """Joue la même suite des deux côtés, compare chaque raison et chaque état, et rend les raisons de refus."""
         p, reasons = partie.build(), []
-        for step, ((verb, *args), got) in enumerate(zip(operations, parite.replay("domaines", operations), strict=True)):
+        setup(p)
+        for step, ((verb, *args), got) in enumerate(zip(operations, parite.replay("domaines", operations, setup=setup), strict=True)):
             reason = None
             if verb == "fait":
                 fact(p, *args)
@@ -92,6 +95,44 @@ class Domaines(unittest.TestCase):
             "L’alcôve est à toi pour toujours", "Déplace d’abord les animaux", "Cette pièce existe déjà", "Pièce inconnue", "Ce domaine a déjà sa plus grande taille", "Domaine inconnu", "Choix inconnu",
             "Personnage inconnu", "Or insuffisant", "Ta liste est pleine", "Le prix a changé", "Limite de retrait du jour atteinte"}, reasons)
 
+    def test_a_sale_gives_back_only_what_never_served(self):
+        """Un enclos vendu rend ses objets encore neufs, et perd les autres ; les murs et les sols payés à part sont perdus. Les nombres donnés à l'écran sont ceux de la vente."""
+        def setup(p):
+            p.give("Nérissane", 900, [("pen_trough", 2), ("pen_chimes", 1)])
+            p.do("Nérissane", "estate.upgrade", "e6")
+            p.do("Nérissane", "pen.object", "e6", "pen_trough")
+            p.game.world.advance(10)                            # les animaux de l'enclos s'en servent
+            for item in ("pen_chimes", "pen_trough"):
+                p.do("Nérissane", "pen.object", "e6", item)
+            p.do("Nérissane", "estate.style", "e5", "main", "walls", "nacre")
+
+        p = partie.build()
+        worn = p.game.herd.objects_left("e6")                   # déjà en place, et déjà employés
+        setup(p)
+        w, before = p.game.world, dict(p.game.world.items)
+        pen, house = (next(d for d in domaines.holdings(p.game, partie.ME) if d["id"] == e) for e in ("e6", "e5"))
+        self.assertEqual((pen["objets"], pen["neufs"], house["finitions"], house["neufs"]), (worn + 3, 2, 1, 0))
+        fact(p, "animaux")
+        self.assertEqual(p.game.herd.objects_left("e6"), worn + 3)
+        p.do("Nérissane", "estate.sell", "e6")
+        back = {i: n - before.get((who, i), 0) for (who, i), n in w.items.items() if who == partie.ME and n != before.get((who, i), 0)}
+        self.assertEqual(back, {"pen_trough": 1, "pen_chimes": 1})
+        purse = w.gold[partie.ME]
+        p.do("Nérissane", "estate.sell", "e5")
+        self.assertEqual(w.gold[partie.ME] - purse, int(house["paye"] * w.rules.estate["refund_ratio"]))      # rien pour le mur de nacre
+        self.replay([["fait", "animaux"], ["estate.sell", "e6"], ["estate.sell", "e5"]], setup)
+
+    def test_the_trials_reach_every_rule(self):
+        """Les épreuves de l'essai natif passent par chaque raison de ne pas acheter, et par les bords de la limite du jour."""
+        rows = domaines.trials()
+        seen = [r["raison"] for r in rows]
+        for reason in ("", "Limite de retrait du jour atteinte", "Ton rang ne permet pas de dépenser le trésor", "Ton rang ne le permet pas", "Tu n’as pas ce droit ici", "Or insuffisant",
+                       "Rends-toi d’abord dans cette ville", "Tu as déjà une maison dans cette ville", "Tu possèdes déjà ce type de domaine"):
+            self.assertGreaterEqual(seen.count(reason), 5, reason)
+        self.assertGreater(sum(r.get("reste") is not None for r in rows), 15)
+        self.assertGreater(sum(r["raison"] == "" and r["depense"][0] < r["heure"] // 86400 and sum(r["depense"][1:]) > 0 for r in rows), 5, "dépense de la veille")
+        self.assertIn(0, [r.get("reste") for r in rows], "jusqu'au dernier or")
+
     def test_only_visible_discounts_are_announced(self):
         """Une spécialité que l'arrondi laisse au prix ordinaire n'est pas montrée comme moins chère ; toutes les autres le sont."""
         rules = partie.shared().game.world.rules
@@ -109,15 +150,17 @@ class Domaines(unittest.TestCase):
         """Un objet d'enclos usé ne compte plus, comme pour le serveur qui le retire à la pose suivante. Lire ne change rien."""
         p, pen = partie.build(), "e6"
         herd, count = p.game.herd, lambda: next(d["objets"] for d in domaines.holdings(p.game, partie.ME) if d["id"] == pen)
-        p.give("Nérissane", 0, [("pen_trough", 3)])
-        for _ in range(2):
+        most = p.game.world.rules.offers[p.game.estates.owned[pen].offer]["objects_max"]
+        herd.pens[pen].objects = {}
+        p.give("Nérissane", 0, [("pen_trough", most + 1)])
+        for _ in range(most):
             p.do("Nérissane", "pen.object", pen, "pen_trough")
-        self.assertEqual(count(), 2)
+        self.assertEqual(count(), most)
         with self.assertRaises(Refused):
             p.do("Nérissane", "pen.object", pen, "pen_trough")
         life = p.game.world.rules.objects["pen_trough"]["life_h"]
         p.game.world.advance(life - 1)
-        self.assertEqual(count(), 2)
+        self.assertEqual(count(), most)
         p.game.world.advance(2)
         before = dict(herd.pens[pen].objects)
         self.assertEqual(count(), 0)

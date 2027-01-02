@@ -22,6 +22,16 @@ class Unreal(unittest.TestCase):
             found |= set(re.findall(r'#include "(interface/[\w/]+\.cpp)"', path.read_text("utf-8")))
         self.assertEqual(found, wanted)
 
+    def test_no_native_name_is_an_unreal_macro(self):
+        """`check(…)` est une macro d'Unreal : une fonction de ce nom compile partout, sauf dans le jeu."""
+        macros = r"(?<![\w.>:])(check|checkf|checkSlow|checkCode|checkNoEntry|verify|verifyf|ensure|ensureMsgf|ensureAlways|TEXT|PI|IN|OUT|INDEX_NONE)\s*\("
+        for path in [*NATIVE.glob("*.h"), *NATIVE.glob("*.cpp"), *(NATIVE / "host").glob("*.*")]:
+            if path.name == "web_api.cpp":
+                continue
+            for n, line in enumerate(path.read_text("utf-8").splitlines(), 1):
+                code = re.sub(r'"(?:[^"\\]|\\.)*"', '""', line).split("//")[0]
+                self.assertIsNone(re.search(macros, code), f"{path.name}:{n} : {line.strip()}")
+
     def test_a_type_name_is_used_once(self):
         """Deux types du même nom dans le même espace de noms : chaque fichier compile, et le programme prend l'un pour l'autre."""
         seen = {}

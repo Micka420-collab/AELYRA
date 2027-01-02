@@ -371,7 +371,7 @@
        {"type": "TextBlock", "name": "Treve_00_Detail", "text": "", "font": "Corps", "wrap": 356, "justify": "center", "slot": {"x": 584, "y": 357, "w": 356, "h": 90}},
        {"type": "CanvasPanel", "name": "Treve_00_Rang", "slot": {"x": 576, "y": 448, "w": 372, "h": 44}, "hit": true, "children": [
         {"type": "Image", "name": "Treve_00_Fond", "image": "UI/Choix", "slot": {"x": -6, "y": -2, "w": 382, "h": 48}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
-        {"type": "TextBlock", "text": "Autoriser les dégâts", "font": "Ligne", "slot": {"x": 8, "y": 9, "w": 270, "h": 26}},
+        {"type": "TextBlock", "text": "Autoriser les dégâts", "font": "Ligne", "slot": {"x": 8, "y": 7, "w": 276, "h": 30}},
         {"type": "Overlay", "name": "Treve_00", "hit": true, "slot": {"x": 288, "y": 4, "w": 76, "h": 36}, "children": [
          {"type": "Image", "name": "Treve_00_Etat", "image": "UI/Bascule", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Non": {"image": "UI/Bascule"}, "Oui": {"image": "UI/BasculeActive"}}}
         ]}
@@ -383,7 +383,7 @@
        {"type": "TextBlock", "name": "Treve_01_Detail", "text": "", "font": "Corps", "wrap": 356, "justify": "center", "slot": {"x": 1016, "y": 357, "w": 356, "h": 90}},
        {"type": "CanvasPanel", "name": "Treve_01_Rang", "slot": {"x": 1008, "y": 448, "w": 372, "h": 44}, "hit": true, "children": [
         {"type": "Image", "name": "Treve_01_Fond", "image": "UI/Choix", "slot": {"x": -6, "y": -2, "w": 382, "h": 48}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
-        {"type": "TextBlock", "text": "Autoriser les dégâts", "font": "Ligne", "slot": {"x": 8, "y": 9, "w": 270, "h": 26}},
+        {"type": "TextBlock", "text": "Autoriser les dégâts", "font": "Ligne", "slot": {"x": 8, "y": 7, "w": 276, "h": 30}},
         {"type": "Overlay", "name": "Treve_01", "hit": true, "slot": {"x": 288, "y": 4, "w": 76, "h": 36}, "children": [
          {"type": "Image", "name": "Treve_01_Etat", "image": "UI/Bascule", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Non": {"image": "UI/Bascule"}, "Oui": {"image": "UI/BasculeActive"}}}
         ]}
@@ -402,7 +402,8 @@
        {"type": "TextBlock", "name": "Tresor_Garde", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 274, "y": 224, "w": 236, "h": 22}},
        {"type": "HorizontalBox", "slot": {"x": 144, "y": 253, "w": 372, "h": 46}, "children": [
         {"type": "Image", "image": "UI/ICO_Pieces", "w": 34, "h": 34, "slot": {"halign": "center", "valign": "center", "pad": [0, 4, 10, 0]}},
-        {"type": "TextBlock", "name": "Tresor_Or", "text": "", "font": "Banniere", "slot": {"halign": "left", "valign": "center"}}
+        {"type": "TextBlock", "name": "Tresor_Or", "text": "", "font": "Banniere", "slot": {"halign": "left", "valign": "center"}},
+        {"type": "TextBlock", "name": "Tresor_Route", "text": "", "font": "Petit", "justify": "right", "overflow": "ellipsis", "slot": {"grow": 1, "halign": "fill", "valign": "center", "pad": [10, 4, 6, 0]}}
        ]},
        {"type": "CanvasPanel", "name": "Caisse_00_Rang", "slot": {"x": 144, "y": 302, "w": 372, "h": 42}, "children": [
         {"type": "Overlay", "name": "Caisse_00", "hit": true, "slot": {"x": 0, "y": 0, "w": 168, "h": 42}, "children": [
@@ -812,7 +813,7 @@
        {"type": "TextBlock", "text": "Ta voix", "font": "Section", "slot": {"x": 582, "y": 218, "w": 366, "h": 38}},
        {"type": "CanvasPanel", "name": "Reglage_00_Rang", "slot": {"x": 576, "y": 250, "w": 372, "h": 54}, "hit": true, "children": [
         {"type": "Image", "name": "Reglage_00_Fond", "image": "UI/Choix", "slot": {"x": -6, "y": -2, "w": 382, "h": 58}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
-        {"type": "TextBlock", "text": "Voix de proximité", "font": "Ligne", "slot": {"x": 8, "y": 2, "w": 270, "h": 26}},
+        {"type": "TextBlock", "text": "Voix de proximité", "font": "Ligne", "slot": {"x": 8, "y": 0, "w": 276, "h": 30}},
         {"type": "TextBlock", "name": "Reglage_00_Note", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 8, "y": 27, "w": 276, "h": 26}},
         {"type": "Overlay", "name": "Reglage_00", "hit": true, "slot": {"x": 288, "y": 9, "w": 76, "h": 36}, "children": [
          {"type": "Image", "name": "Reglage_00_Etat", "image": "UI/Bascule", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Non": {"image": "UI/Bascule"}, "Oui": {"image": "UI/BasculeActive"}}}
@@ -820,7 +821,7 @@
        ]},
        {"type": "CanvasPanel", "name": "Reglage_01_Rang", "slot": {"x": 576, "y": 308, "w": 372, "h": 54}, "hit": true, "children": [
         {"type": "Image", "name": "Reglage_01_Fond", "image": "UI/Choix", "slot": {"x": -6, "y": -2, "w": 382, "h": 58}, "styles": {"Vide": {"opacity": 0}, "Survol": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisi": {"image": "UI/Choix", "opacity": 1}, "ChoisiLoin": {"image": "UI/Choix", "opacity": 0.6}}},
-        {"type": "TextBlock", "text": "Avec les adversaires aussi", "font": "Ligne", "slot": {"x": 8, "y": 2, "w": 270, "h": 26}},
+        {"type": "TextBlock", "text": "Avec les adversaires aussi", "font": "Ligne", "slot": {"x": 8, "y": 0, "w": 276, "h": 30}},
         {"type": "TextBlock", "name": "Reglage_01_Note", "text": "", "font": "Petit", "overflow": "ellipsis", "slot": {"x": 8, "y": 27, "w": 276, "h": 26}},
         {"type": "Overlay", "name": "Reglage_01", "hit": true, "slot": {"x": 288, "y": 9, "w": 76, "h": 36}, "children": [
          {"type": "Image", "name": "Reglage_01_Etat", "image": "UI/Bascule", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Non": {"image": "UI/Bascule"}, "Oui": {"image": "UI/BasculeActive"}}}
@@ -883,7 +884,7 @@
        {"type": "TextBlock", "text": "×", "font": "Croix", "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 5]}}
       ]},
       {"type": "Overlay", "name": "Avis_Bloc", "slot": {"x": 768, "y": 770, "pivot": [0.5, 0.5]}, "children": [
-       {"type": "TextBlock", "name": "Avis", "text": "", "font": "Corps", "wrap": 700, "justify": "center", "shadow": true, "color": "#FFD9A8", "shown": false}
+       {"type": "TextBlock", "name": "Avis", "text": "", "font": "Corps", "wrap": 1180, "justify": "center", "shadow": true, "color": "#FFD9A8", "shown": false}
       ]},
       {"type": "HorizontalBox", "name": "Aide", "slot": {"x": 768, "y": 832, "pivot": [0.5, 0.5], "z": 60}, "children": [
        {"type": "HorizontalBox", "name": "Aide_00", "slot": {"pad": [13, 0, 13, 0]}, "children": [

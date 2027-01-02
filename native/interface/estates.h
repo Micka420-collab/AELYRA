@@ -23,7 +23,7 @@ struct EstateOffer {
 };
 struct EstatePlot { std::string id, town, zone, offer; double width = 0, depth = 0; };
 struct EstateTown { std::string id, name, trade; std::vector<std::string> zones, specialties; bool open = false; };   // open : hors des villes, on y achète de partout
-struct EstateRank { std::string id, name; bool build = false, sell = false; };
+struct EstateRank { std::string id, name; bool build = false, sell = false, draw = true; long long per_day = -1; };   // draw : dépense le trésor, au plus per_day par jour, −1 sans limite
 struct EstateRules {
     std::vector<long long> steps;             // prix de la première maison, de la deuxième…, en multiples du prix de base
     std::map<std::string, int> most;          // sorte (house, nook, pen, guild_pen, guild_house, guild_hq) → nombre au plus
@@ -40,8 +40,13 @@ struct Holding {
     std::vector<std::string> friends;
     std::set<std::string> rooms;
     int furniture = 0, animals = 0, places = 0, objects = 0;   // meubles posés ; animaux, places qu'ils prennent, objets d'enclos
+    int fresh = -1, finishes = -1;            // objets d'enclos qui n'ont jamais servi, murs et sols payés à part ; −1 : le serveur ne l'a pas dit
 };
-struct EstateGuild { std::string name, rank; long long gold = 0; int members = 0, shown = 0; };   // name vide : pas de guilde ; shown : victoires exposées
+struct EstateGuild {
+    std::string name, rank;                   // name vide : pas de guilde
+    long long gold = 0, day = -1, spent = 0;  // spent : or du trésor sorti ce jour-là par cette personne, retraits et travaux ; day vaut −1 si le serveur ne l'a pas dit
+    int members = 0, shown = 0;               // shown : victoires exposées
+};
 
 class Estates final : public Board {
 public:
@@ -69,6 +74,7 @@ protected:
     void rest() override;
     void settle() override;
     void draw() override;
+    void tick() override;
     bool press(const std::string& zone, int index) override;
     bool second(const std::string& zone, int index) override;
     bool key(Act action) override;
@@ -80,8 +86,8 @@ protected:
 
 private:
     struct Line { int plot = -1, held = -1; };
-    // Une demande possible. why : raison de ne pas pouvoir ; price : or qui sort, ou qui revient pour une vente.
-    struct Deal { std::string verb; std::vector<std::string> args; std::string why; long long price = 0; bool guild = false; };
+    // Une demande possible. why : raison de ne pas pouvoir ; price : or qui sort, ou qui revient pour une vente ; never : ni un voyage, ni de l'or, ni demain n'y changeraient rien.
+    struct Deal { std::string verb; std::vector<std::string> args; std::string why; long long price = 0; bool guild = false, never = false; };
     struct Lot { std::string name, detail, state; Deal deal; };   // une pièce ou une taille ; deal vide si elle ne s'achète pas maintenant
     enum class Tie : uint8_t { Friend, Known, Typed };
     struct Person { std::string name; Tie tie = Tie::Known; };
@@ -96,12 +102,17 @@ private:
     long long purse(bool guild) const { return guild ? guild_.gold : gold_; }
     long long base(const EstateOffer& offer) const;               // multiple du prix de base demandé aujourd'hui
     std::string where(const EstatePlot& plot) const;
-    std::string lacks(long long price, bool guild) const;
-    std::string ranks(bool sell) const;
-    std::string barred(bool guild, bool sell) const;              // raison du rang, vide si le rang suffit
+    const EstateRank* own_rank() const;
+    long long left_today(const EstateRank& rank) const;           // ce que ce rang peut encore dépenser aujourd'hui
+    std::string ranks(bool sell, long long price) const;          // ceux qui peuvent vendre, ou bâtir à ce prix
+    std::string barred(bool guild, bool sell, long long price = 0) const;   // raison du rang, vide si le rang suffit
+    std::string unpaid(long long price, bool guild) const;        // ce qui empêche de payer, vide si rien
     Deal buy(const EstatePlot& plot, bool anywhere = false) const;   // anywhere : comme si l'on était déjà sur place
     Deal sell(const Holding& held) const;
     Deal enter(const Holding& held) const;
+    Deal today(const std::string& verb, const std::vector<std::string>& args) const;   // une demande préparée ou partie, au prix d'aujourd'hui ; vide si le lieu n'est plus là
+    std::string sale(const Holding& held) const;                  // ce que rend une vente
+    std::string lost(const Holding& held) const;                  // et ce qu'elle perd, vide si rien
     std::vector<Lot> lots(const EstatePlot& plot, const Holding* held) const;
 
     void list();                                                  // refait les lignes du milieu
@@ -147,6 +158,8 @@ private:
     int town_ = 0, panel_ = 0;                                    // town_ : 0 pour « Mes lieux » ; panel_ : 0 le lieu, 1 qui entre
     Deal asked_;                                                  // ce que montre la question ouverte
     std::string offered_;                                         // phrase à dire si la question ouverte est acceptée
+    std::string told_;                                            // ce que la question de vente a dit rendre et perdre
+    long long day_ = 0;                                           // jour montré : la limite du trésor repart à chaque jour
 };
 
 }  // namespace aelyra::ui

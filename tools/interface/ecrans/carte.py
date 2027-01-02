@@ -40,7 +40,8 @@ def pin(i):
                        Normale=dict(image="UI/Touche", opacity=1, scale=1), Petite=dict(image="UI/Touche", opacity=0.92, scale=0.72), Vive=dict(image="UI/Touche", opacity=1, scale=1.18),
                        Choisie=dict(image="UI/AlveoleChoisie", opacity=1, scale=1.42), Nu=dict(image="UI/Touche", opacity=0, scale=1)),
                    image("UI/ICO_Etoile", name=f"{n}_Icone").align("fill", "fill").pad(11, 11, 11, 11).states(Normale=dict(scale=1), Petite=dict(scale=0.76), Grande=dict(scale=2.1)),
-                   text("Touche", name=f"{n}_Nombre", shadow=True, color=OR).align("right", "top").pad(0, -4, 0, 0).hidden()).at(0, 0, 44, 44, z=2).hidden().hit()
+                   overlay(f"{n}_Plus", image("UI/Touche").align("fill", "fill"),          # clair sur sombre, quelle que soit la carte dessous
+                           text("Touche", name=f"{n}_Nombre", color=OR).align("center", "center").pad(7, 2, 7, 3)).align("right", "top").pad(0, -1, -3, 0).hidden()).at(0, 0, 44, 44, z=2).hidden().hit()
 
 
 def label(i):

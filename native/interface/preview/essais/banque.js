@@ -25,10 +25,10 @@ export default {
   piles(jeu, contenu) { return Object.entries(contenu).reduce((n, [id, q]) => n + Math.ceil(q / this.objet(jeu, id).stack), 0); },
   frais(or) { return Math.floor((or * this.regles.envoi.frais + 9999) / 10000); },
   garde(jeu) {
-    const g = this.etat.guilde, commun = this.serveur.tresor && g?.rang === "founder" ? g.or : 0;   // une guilde presque vide : son trésor compte avec l'or de qui la dirige
-    const fortune = jeu.monde.or + jeu.monde.compte + commun + this.etat.route.reduce((n, r) => n + r.or + r.frais, 0) + jeu.monde.ventes.reduce((n, v) => n + v.or, 0), paliers = this.regles.garde;
+    const tresor = this.serveur.tresor ? this.etat.guilde.or + this.serveur.ventes_guilde.reduce((n, v) => n + v.or, 0) : 0;   // une guilde presque vide : son trésor compte avec l'or de qui la dirige
+    const fortune = jeu.monde.or + jeu.monde.compte + tresor + this.etat.route.reduce((n, r) => n + r.or + r.frais, 0) + jeu.monde.ventes.reduce((n, v) => n + v.or, 0), paliers = this.regles.garde;
     const du = paliers.reduce((n, [seuil, taux], i) => n + Math.max(0, Math.min(fortune, paliers[i + 1]?.[0] ?? Infinity) - seuil) * taux, 0);
-    return { fortune, du: Math.floor(du / 10000) };
+    return { fortune, du: Math.floor(du / 10000), tresor };
   },
   releve(jeu) {                                             // tout ce que l'écran montre ; comparé au serveur de référence
     const { monde } = jeu, ici = monde.ville ? this.villes[monde.ville] : null;
@@ -41,7 +41,7 @@ export default {
 
   // ------------------------------------------------ faits du serveur
   temps(jeu) {                                              // bank.deliver, à chaque battement
-    const arrives = [...this.etat.route.map(r => ({ ...r, mien: true })), ...jeu.monde.ventes.map(v => ({ ...v, vente: true })), ...this.serveur.attendus].filter(r => r.arrivee <= jeu.heure());
+    const arrives = [...this.etat.route.map(r => ({ ...r, mien: true })), ...jeu.monde.ventes.map(v => ({ ...v, vente: true })), ...this.serveur.ventes_guilde.map(v => ({ ...v, guilde: true })), ...this.serveur.attendus].filter(r => r.arrivee <= jeu.heure());
     if (!arrives.length) return;
     for (const r of arrives.sort((a, b) => a.arrivee - b.arrivee || (a.id < b.id ? -1 : 1))) {
       if (r.mien) {
@@ -49,6 +49,8 @@ export default {
         if (!this.etat.connus.includes(r.a)) this.etat.connus = [...this.etat.connus, r.a].sort();
       } else if (r.vente) {
         jeu.monde.ventes = jeu.monde.ventes.filter(x => x.id !== r.id); this.compte(jeu, r.or, "market_sale");
+      } else if (r.guilde) {
+        this.serveur.ventes_guilde = this.serveur.ventes_guilde.filter(x => x.id !== r.id); this.etat.guilde.or += r.or;
       } else {
         this.serveur.attendus = this.serveur.attendus.filter(x => x.id !== r.id);
         this.compte(jeu, r.or, "transfer_in"); this.etat.recus.unshift({ heure: jeu.heure(), de: r.de, or: r.or });
@@ -59,7 +61,7 @@ export default {
   garder(jeu) {                                             // bank.keep, à la première connexion de la semaine
     const semaine = Math.floor(jeu.heure() / SEMAINE); if (this.serveur.semaine >= semaine) return 0;
     this.serveur.semaine = semaine;
-    const { du } = this.garde(jeu), compte = Math.min(du, jeu.monde.compte), bourse = Math.min(du - compte, jeu.monde.or), g = this.etat.guilde, commun = this.serveur.tresor && g?.rang === "founder" ? Math.min(du - compte - bourse, g.or) : 0;
+    const { du } = this.garde(jeu), compte = Math.min(du, jeu.monde.compte), bourse = Math.min(du - compte, jeu.monde.or), g = this.etat.guilde, commun = this.serveur.tresor ? Math.min(du - compte - bourse, g.or) : 0;
     if (compte) this.compte(jeu, -compte, "custody");
     jeu.monde.or -= bourse; if (commun) g.or -= commun;
     return compte + bourse + commun;
@@ -86,7 +88,7 @@ export default {
 
   repondre(jeu, verbe, args) {
     const raison = this.juger(jeu, verbe, args);
-    if (raison === "") this.revenir(jeu);
+    if (raison === "" || raison === "Le prix a changé") this.revenir(jeu);       // l'écran montrait un ancien prix : il reçoit le nouveau avec le refus
     return raison;
   },
   juger(jeu, verbe, args) {
@@ -143,7 +145,7 @@ export default {
       if (guilde) g.depense = compte;
       const rang = regles.rangs.find(r => r.id === etat.guilde?.rang);
       if (guilde) ++etat.guilde.coffres;
-      etat.coffres.push({ id: this.serie("v"), nom: propre, qui: guilde ? "guilde" : "moi", de: "", places: regles.coffres.places, droit: guilde && !rang.regle ? "take" : "own", partage: {}, pris: [0, 0], contenu: {}, journal: [] });
+      etat.coffres.push({ id: this.serie("v"), nom: propre, qui: guilde ? "guilde" : "moi", de: "", places: regles.coffres.places, droit: guilde && !rang.regle ? "take" : "own", verrou: null, partage: {}, pris: [0, 0], contenu: {}, journal: [] });
     } else if (verbe === "coffer.put" || verbe === "coffer.take") {
       const [, id, combien] = args, prend = verbe === "coffer.take", n = +combien;
       if (prend) { const non = libre(); if (non) return non; } else if (!monde.ville) return "Il faut être dans une ville";
