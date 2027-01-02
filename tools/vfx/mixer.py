@@ -10,6 +10,7 @@ Au ralenti rien n'est étiré après coup : chaque son est recalculé avec ses �
 restent nettes, et l'ensemble descend un peu. Le lieu répond : dix pierres dressées renvoient chacune un écho,
 placé par sa distance. Avant chaque coup, les queues des sons précédents s'effacent.
 """
+from collections import Counter
 import json
 from pathlib import Path
 import sys
@@ -25,7 +26,7 @@ PIERRES_DRESSEES = ((-5.2, -5.6, 1.05), (-1.6, -7.9, .9), (2.3, -7.2, 1.12), (6.
 BANDES = ((20, 80), (80, 250), (250, 800), (800, 2500), (2500, 6000), (6000, 12000), (12000, 20000))
 EQUILIBRE = (-3.6, -4.0, -13.2, -17.5, -14.7, -13.9, -18.8)  # parts visées, en dB sous le total
 VOLUME, CRETE = -15.2, -1.  # LUFS et dBTP
-
+ECRASE = -3.   # dB : au-delà, le limiteur aplatirait les grands coups ; le volume s'arrête avant
 
 
 def lire_partition(chemin):
@@ -35,15 +36,26 @@ def lire_partition(chemin):
     if inconnus:
         raise SystemExit(f"Sons joués par la scène mais absents de design/vfx/sons.json : {inconnus}")
     joues, coups = [], []
+
+    def lieu_de(acteur, t):
+        """Où se tient un acteur à cet instant : les bonds et les percées le déplacent."""
+        x, y, z, angle = d["acteurs"][acteur]
+        trajet = d.get("trajets", {}).get(acteur)
+        return [*(np.interp(t, *(np.array(trajet).T[[0, k]])) for k in (1, 2, 3)), angle] if trajet else [x, y, z, angle]
+
     for nom, quand, force, place in d["sons"]:
         f = fiche[nom]
         action = max((a for a in d["actions"] if a["t"] <= quand + 1e-6), key=lambda a: (nom.startswith(a["technique"] + "_"), a["t"]))
-        qui, repere = d["acteurs"][action["qui"]], f.get("repere", "joueur")
-        ici = {"joueur": qui, "contact": [*place, qui[3]], "cible": d["acteurs"].get(action.get("cible"), qui)}[repere]
+        qui, repere = lieu_de(action["qui"], quand), f.get("repere", "joueur")
+        if repere == "cible":  # celui qui se tient là : un coup peut en toucher plusieurs
+            autres = [lieu_de(a, quand) for a in d["acteurs"] if a != action["qui"]]
+            ici = min(autres, key=lambda a: np.hypot(a[0] - place[0], a[1] - place[1])) if autres else qui
+        else:
+            ici = [*place, qui[3]] if repere == "contact" else qui
         joues.append([nom, quand, force, ici])
         if "garde" in f:
             coups.append([quand, f["garde"]])
-    return {"plans": [[s["de"], s["a"], s["vitesse"], s["oreille"]] for s in d["segments"]], "sons": joues, "coups": coups, "vides": d.get("silences", [])}
+    return {"plans": [[s["de"], s["a"], s["vitesse"], s["oreille"]] for s in d["segments"]], "sons": joues, "coups": coups, "vides": d.get("silences", []), "departs": [a["t"] for a in d["actions"]]}
 
 
 def lieu(place, oreille):
@@ -75,11 +87,14 @@ def monter(p):
     fiche, total = sons.lire_fiche()["sons"], []
     for de, a, vitesse, oreille in p["plans"]:
         duree, lent = (a - de) / vitesse, 1 / vitesse
-        bus = np.zeros((int(round(duree * SR)), 2))
+        bus, joues = np.zeros((int(round(duree * SR)), 2)), Counter()
+        en_cours = max((t for t in p["departs"] if t <= de), default=de)  # un plan qui s'ouvre au milieu d'une attaque l'entend depuis là
         for nom, quand, force, place in p["sons"]:
-            if quand < de - .06 or quand >= a:
+            if quand < min(de - .06, en_cours) or quand >= a:
                 continue
-            x = sons.fabriquer(nom, 0, oreille=oreille, place=place, lent=lent) * force
+            variation = joues[nom] % fiche[nom]["variations"]  # trois corps touchés ne sonnent pas trois fois pareil
+            joues[nom] += 1
+            x = sons.fabriquer(nom, variation, oreille=oreille, place=place, lent=lent) * force
             if vitesse < 1 and fiche[nom]["famille"] in ("geste", "matiere"):
                 x = x * .8
             echo = lieu(place if any(place[:3]) else (1., 0, .6), oreille)
@@ -111,7 +126,7 @@ def parts(x):
     return np.array([10 * np.log10(p[(f >= a) & (f < b)].sum() / p.sum() + 1e-12) for a, b in BANDES])
 
 
-def corriger(x, ecart, limite=7.):
+def corriger(x, ecart, limite=4.):
     """Applique une correction par bande (dB), douce et à phase minimale : ni retard, ni son avant l'attaque."""
     n, f = 8192, np.fft.rfftfreq(8192, 1 / SR)
     g = np.interp(np.log2(np.maximum(f, 10)), np.log2([np.sqrt(a * b) for a, b in BANDES]), np.clip(ecart, -limite, limite)) / 20 * np.log(10)
@@ -165,11 +180,13 @@ def tasser(x):
 
 
 def finir(x):
-    """Rapproche l'équilibre graves-aigus de la cible, mesuré après resserrage, puis amène au volume voulu."""
+    """Rapproche l'équilibre graves-aigus de la cible, mesuré après resserrage, puis amène au volume voulu sans écraser les coups."""
     x, gain, ecart = sons.filtre(x, 28), 1., np.zeros(len(BANDES))
-    for tour in range(10):  # tout se tient : le volume dépend du limiteur, qui dépend de l'équilibre
+    for tour in range(12):  # tout se tient : le volume dépend du limiteur, qui dépend de l'équilibre
         y, baisse = limiter(tasser(corriger(x, ecart) * gain))
-        gain *= 10 ** ((VOLUME - niveau(y)) / 20 * .9)
+        if tour == 11:
+            break
+        gain *= 10 ** (min(VOLUME - niveau(y), baisse - ECRASE) / 20 * .8)
         if tour < 7:
             ecart += (np.array(EQUILIBRE) - parts(y)) * .5
             ecart -= ecart[:2].mean()

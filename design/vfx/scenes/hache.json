@@ -1,0 +1,36 @@
+{
+  "nom": "Enchaînement de la hache",
+  "sens": "Bond de faille au milieu du groupe, Coup de Strate, Éboulement jusqu'à la cible du fond, puis Éclat de la Fracture. Durées, portées et puissances viennent de design/data/abilities.json.",
+  "duree": 7.9,
+  "acteurs": {
+    "joueur": {"mesh": "mannequin", "arme": "hache", "classe": "axe", "garde": "garde_hache", "couleurs": "hache", "etoffe": true, "place": [-5.2, 0, 0]},
+    "cible": {"mesh": "mannequin", "garde": "garde_neutre", "couleurs": "cible", "place": [2.0, 0, 0], "angle": 180},
+    "gauche": {"mesh": "mannequin", "garde": "garde_neutre", "couleurs": "cible", "place": [2.35, 1.9, 0], "angle": 216},
+    "droite": {"mesh": "mannequin", "garde": "garde_neutre", "couleurs": "cible", "place": [1.9, -2.0, 0], "angle": 136},
+    "fond": {"mesh": "mannequin", "garde": "garde_neutre", "couleurs": "cible", "place": [6.3, 0.15, 0], "angle": 180}
+  },
+  "actions": [
+    {"t": 0.55, "qui": "joueur", "technique": "ab_axe_4", "cibles": ["cible", "gauche", "droite"], "zone": [1, 0, 0], "elan": [5.2, 0], "reaction": {"geste": "touche_leger", "decale": 0.18}},
+    {"t": 1.65, "qui": "joueur", "technique": "ab_axe_1", "cibles": ["cible"], "reaction": {"geste": "touche_lourd", "decale": 0.005}},
+    {"t": 2.7, "qui": "joueur", "technique": "ab_axe_6", "cibles": ["cible", "fond"], "reaction": {"geste": "touche_lourd", "decale": 0.06}},
+    {"t": 4.1, "qui": "joueur", "technique": "ab_axe_8", "cibles": ["cible", "gauche", "droite"], "reaction": "projete", "souffle": 95}
+  ],
+  "titres": [[0.55, 1.6, "Bond de faille"], [1.67, 2.65, "Coup de Strate"], [2.72, 4.05, "Éboulement"], [4.12, 7.1, "Éclat de la Fracture"]],
+  "plans": {
+    "jeu": {
+      "note": "Caméra de jeu : derrière le héros et à sa droite. Elle le rattrape pendant le bond, recule pour l'effondrement.",
+      "formules": {"b": "t-.55", "c": "t-4.1", "d": "t-5.1", "x": "-5.2*(1-lisse(.04,.52,b))", "large": "lisse(.1,.95,c)", "suite": "lisse(.5,2.6,d)"},
+      "oeil": ["x-3.4-1.4*large+.5*suite", "3.25+1.2*large-.5*suite", "2.2+1.4*large-.35*suite"],
+      "cible": ["x+1.9-.7*large", "-.1*large", ".95-.15*large+.35*lisse(.45,.85,c)*(1-lisse(.95,1.05,c))"],
+      "centre": ["x+1", 0, 0.9],
+      "fov": ".80+.05*large+si(d,.05*exp(-d*6),0)"
+    },
+    "ralenti": {
+      "note": "Au ras du sol, de face.",
+      "formules": {"c": "t-4.1", "d": "t-5.1", "u": "rampe(4.6,6.7,t)", "saut": "lisse(.45,.85,c)*(1-lisse(-.10,.02,d))"},
+      "oeil": ["5.6-1.0*u", "-3.7-.4*u", ".75+.75*u"],
+      "cible": ["-.05", 0, ".85+.75*saut"],
+      "fov": 0.95
+    }
+  }
+}

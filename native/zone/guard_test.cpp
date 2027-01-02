@@ -575,6 +575,49 @@ static void words(const Library& lib) {
     accepted(t.realm.request(me, "accept", {"q_first"}), "accepter");
     accepted(t.realm.request(me, "use", {"alva"}), "Alva");
     refused(t.realm.request(me, "answer", {"q_first", "chest"}), "Ce n’est pas la bonne personne", "mauvaise personne");
+    // Personne n'agit au nom d'un inconnu, d'une créature ou d'un personnage déjà parti.
+    put(t, Camp{"mites", "suture_mite", "seed_fold", 30, 0, 0, 0, 5, 1, 0});
+    t.turn();
+    const Id beast = t.prey(me);
+    check(beast != 0 && t.realm.beast(beast), "une créature");
+    const std::string first = raw(t, me).stats.abilities.front().id;
+    t.realm.leave(me);
+    for (const Id who : {Id(0), beast, me}) {
+        const std::string name = who == beast ? "une créature" : who ? "un personnage parti" : "personne";
+        refused(t.realm.cast(who, first, 0), "Personnage absent", name + " qui frappe");
+        refused(t.realm.dodge(who, 1, 0), "Personnage absent", name + " qui esquive");
+        refused(t.realm.potion(who), "Personnage absent", name + " qui boit");
+        refused(t.realm.request(who, "rise", {}), "Personnage absent", name + " qui demande");
+    }
+}
+
+// Une invocation se bat pour son maître : elle n'appartient à aucun camp, ne rentre nulle part et ne laisse aucun butin.
+static void echoes(const Library& lib) {
+    chapter = "invocation";
+    Table t(lib, 1, {}, nullptr);
+    const Id me = t.join("lune", "necromancer", "Yin", {}, false, 12);
+    Id copy = 0;
+    for (int i = 0; i < 200 && !copy; ++i) {
+        fresh(t, me);
+        t.realm.cast(me, "ab_bell_3");
+        t.turn();
+        for (auto& b : t.realm.bodies()) if (b.second.kin == Kin::Summon) copy = b.first;
+    }
+    check(copy != 0, "une invocation");
+    if (!copy) return;
+    check(raw(t, copy).owner == raw(t, me).uid && !t.realm.beast(copy), "une invocation n'est pas une créature de la zone");
+    t.seen.clear();
+    raw(t, copy).hp = 1e-6;
+    raw(t, copy).alive = false;
+    Event e;
+    e.kind = "death";
+    e.t = t.realm.now();
+    e.uid = raw(t, copy).uid;
+    RealmProbe::fight(t.realm).events.push_back(e);
+    t.turn();
+    check(t.count("home") == 0 && t.count("loot") == 0 && RealmProbe::claims(t.realm) == 0, "une invocation tombée ne laisse rien");
+    t.wait(1);
+    check(!t.realm.body(copy), "et s'efface");
 }
 
 // ---------------------------------------------------------------- mémoire et fins de combat
@@ -730,6 +773,9 @@ static void broken(const std::map<std::string, std::string>& tables) {
         {"quest_scripts/orea", "\"foe_id\": \"ash_guard\"", "\"foe_id\": \"ash_gard\"", "ash_gard"},
         {"items", "\"stack_limit\": 1,", "\"stack_limit\": 0,", "pile invalide"},
         {"loot_tables", "\"gold_min\": 1", "\"gold_min\": 1000", "or invalide"},
+        {"quests", "\"npc_id\": \"tovan\"", "\"npc_id\": \"tovann\"", "q_first : référence inconnue, tovann"},
+        {"quests", "\"zone_id\": \"orea_refuge\"", "\"zone_id\": \"orea_refugee\"", "q_first : référence inconnue, orea_refugee"},
+        {"quests", "        \"q_first\"\n", "        \"q_firste\"\n", "référence inconnue, q_firste"},
     };
     for (auto& c : cases) {
         auto copy = tables;
@@ -769,9 +815,10 @@ int main(int argc, char** argv) {
     fair(lib);
     cheats(lib);
     words(lib);
+    echoes(lib);
     memory(lib);
     broken(tables);
     if (failures) { std::printf("%d echec(s)\n", failures); return 1; }
-    std::printf("OK relecture : quetes, bourse, part de butin, vitesse, hasard, renforts, triche, raisons, memoire, donnees abimees\n");
+    std::printf("OK relecture : quetes, bourse, part de butin, vitesse, hasard, renforts, triche, raisons, invocations, memoire, donnees abimees\n");
     return 0;
 }
