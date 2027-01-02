@@ -34,7 +34,7 @@
     {"nom": "marche_fiere", "prise": "Proud_FW", "genre": "avance", "duree": 1.15},
     {"nom": "marche_lourde", "prise": "Heavyset_FW", "genre": "avance", "duree": 1.2},
     {"nom": "marche_vieux", "prise": "Old_FW", "genre": "avance", "duree": 1.3},
-    {"nom": "marche_pressee", "prise": "Rushed_FW", "genre": "avance", "duree": 0.95, "buste": 9},
+    {"nom": "marche_pressee", "prise": "Rushed_FW", "genre": "avance", "de": 4.6, "a": 8.0, "duree": 0.85, "fondu": 4, "buste": 7},
     {"nom": "marche_mains_dos", "prise": "ArmsBehindBack_FW", "genre": "avance", "duree": 1.15, "mains": ["anse", "repos"]},
     {"nom": "marche_porte", "prise": "Neutral_FW", "genre": "avance", "duree": 1.1, "haut": {"prise": "143_11", "de": 3.2, "a": 3.8, "fige": true, "bras_seuls": true}, "mains": ["anse", "anse"]},
     {"nom": "sautille", "prise": "Skip_FW", "genre": "avance", "duree": 0.9},

@@ -301,6 +301,39 @@ def longe(m: Mesures, champ: Champ, z: float, rayon=0.75, tours=2, bouts=(34.0, 
     return reunit("longe", *pieces)
 
 
+def liens(m: Mesures, champ: Champ, z: float, large=1.7, bouts=(25.0, 20.0)) -> Coque:
+    """Les liens d'un tablier : une bande de toile à la taille, nouée dans le dos en deux coques et deux pans qui pendent."""
+    from .vestiaire import rayon_libre
+    c = tour_de_taille(m, champ, z, 0.22, incline=0.0)
+    c = np.concatenate([c, c[:1]])
+    pieces = [nappe("lien", np.stack([c + [0, 0, k * large / 2] for k in (-1, 0, 1)], 1))]
+    centre, d = m.milieu(z), np.array([0.0, 1.0, 0.0])
+    o = centre + (rayon_libre(champ, centre[None], d[None], 0.3, m.depart(z, d[None]))[0] + 0.5) * d
+    h = np.array([0, 0, large / 2])
+    a = np.linspace(0, 2 * np.pi, 15)
+    pieces.append(nappe("noeud", np.stack([o + np.column_stack([0.95 * np.sin(a), 0.5 - 0.5 * np.cos(a), 0 * a]) + k * h * 0.85 for k in (-1, 0, 1)], 1)))
+    t = np.linspace(0, 1, 17)
+    for s in (1.0, -1.0):                                       # une coque : l'aller dessus, le retour dessous
+        x = s * 6.4 * np.sin(np.pi * t) ** 0.8
+        prof = 0.5 + 0.9 * np.sin(np.pi * t) * np.where(t < 0.5, 1.6, 0.5)
+        bas = -2.4 * np.sin(np.pi * t) ** 2 - 1.1 * (t - 0.5)
+        m_ = o + np.column_stack([x, prof, bas])
+        pieces.append(nappe("coque", np.stack([m_ + k * h * (0.55 + 0.6 * np.sin(np.pi * t))[:, None] for k in (-1, 0, 1)], 1)))
+    for k, l in enumerate(bouts):
+        u = np.linspace(0, 1, 12)
+        s = 1.0 if k else -1.0
+        q = o + np.column_stack([s * (1.0 + 3.2 * u), 0.5 + 0.5 * np.sin(3 * u), -l * u])
+        for _ in range(25):
+            loin = champ.lit(q) < 0.45
+            if not loin.any():
+                break
+            q[loin] += 0.4 * d
+        q = gaussian_filter1d(q, 1.0, axis=0, mode="nearest")
+        biais = np.array([1.0, 0.0, 0.12 * s]) * large / 2
+        pieces.append(nappe("pan", np.stack([q + j * biais for j in (-1, 0, 1)], 1)))
+    return reunit("liens", *pieces)
+
+
 def sacoche(m: Mesures, champ: Champ, z: float, angle=-62.0, taille=(7.5, 3.4, 8.5), descend=9.0) -> Coque:
     """Sacoche de cuir pendue à la ceinture, avec son rabat."""
     from .vestiaire import rayon_libre

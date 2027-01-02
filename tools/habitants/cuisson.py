@@ -180,6 +180,8 @@ def cuit_etoffes(couches: list[Couche], T=2048, erreur=0.10, normale=0.55, marge
     for c in couches:
         n = normales(c.x, c.ts)
         vu = proche(c.x, c.vu, marge_vue) if c.vu is not None else np.ones(len(c.x), bool)
+        if c.cache is not None:
+            vu &= ~c.cache
         tri = vu[c.ts].any(1)
         if not tri.any():
             continue
@@ -394,6 +396,7 @@ class Peinture:
     sale: float = 0.0
     traits: tuple = ()
     taches: tuple = ()            # (par sommet 0-1, teinte, force) : fusain, farine, encre
+    bas: tuple | None = None      # (par sommet 0-1, teinte) : bas tricotés sous une robe
 
 
 def _teint(c, plein):
@@ -475,9 +478,14 @@ def cuit_peau(v, n, f, fuv, vt, garde, source, peinture: Peinture, jour, W=1024,
     if peinture.sale:
         k = np.clip(peinture.sale * (0.5 + 0.5 * moyen), 0, 0.5)[..., None]
         c = c * (1 - k) + BOUE * 1.4 * k
+    laine = np.zeros((H, W))
+    if peinture.bas is not None:
+        laine = np.clip(lit(peinture.bas[0]) * 1.5 - 0.25, 0, 1)
+        k = laine[..., None]
+        c = c * (1 - k) + np.array(peinture.bas[1]) * (1 + 0.10 * fin + 0.10 * moyen)[..., None] * k
     jr = lit(jour)
     jr[~plein] = 1
     c = c * (0.72 + 0.28 * jr)[..., None]
-    rug = np.clip(0.50 - 0.5 * rel + 0.04 * moyen + 0.12 * np.maximum(masque, poil_), 0.3, 0.9)
+    rug = np.clip(0.50 - 0.5 * rel + 0.04 * moyen + 0.12 * np.maximum(masque, poil_), 0.3, 0.9) * (1 - laine) + 0.88 * laine
     atlas = Atlas(np.clip(c, 0, 1), _etale(nt, plein), _etale(np.dstack([jr, rug, np.zeros((H, W))]), plein), ech)
     return coins, np.column_stack([px[:, 0] / W, 1 - px[:, 1] / H]), t, atlas

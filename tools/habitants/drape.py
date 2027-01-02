@@ -102,8 +102,13 @@ def _simule(lim, x, Lv, Lh, Ld, A, B, ray, marges, raide, ouvre, siege, sous, to
                                     frotte[r, c, e] = va[m, e] * (1 - t) + vb[m, e] * t
                 for r in range(1, L):
                     for c in range(C):
-                        if siege[f, 4] > 0.0 and raide[r, c] < 0.5 and siege[f, 0] < x[r, c, 0] < siege[f, 1] and siege[f, 2] < x[r, c, 1] < siege[f, 3] and siege[f, 4] - 9.0 < x[r, c, 2] < siege[f, 4] + 0.6:
-                            x[r, c, 2] = siege[f, 4] + 0.6
+                        if siege[f, 4] > 0.0 and raide[r, c] < 0.5 and siege[f, 0] < x[r, c, 0] < siege[f, 1] and siege[f, 2] < x[r, c, 1] < siege[f, 3] and x[r, c, 2] < siege[f, 4] + 0.6:
+                            # dans le siège : ressortir par le dessus, ou par l'avant si c'est plus court
+                            haut, avant = siege[f, 4] + 0.6 - x[r, c, 2], x[r, c, 1] - siege[f, 2]
+                            if haut <= avant and haut < 9.0:
+                                x[r, c, 2] += haut
+                            elif avant < 15.0:
+                                x[r, c, 1] -= avant
                             if frotte[r, c, 3] == 0.0:
                                 frotte[r, c, 0] = frotte[r, c, 1] = frotte[r, c, 2] = 0.0
                                 frotte[r, c, 3] = 1.0
@@ -142,7 +147,27 @@ def _tournees(w, p, x):
     return (U * d[:, None]) @ V, a, b
 
 
-def _suit(repos, p0, X, R, P, tours=5):
+@njit(cache=True, fastmath=True)
+def _repousse(X, A, B, ray, marges):
+    """Ce qui manque à chaque point (F, n, 3) pour rester hors des jambes : un déplacement (F, n, 3)."""
+    out = np.zeros_like(X)
+    for f in range(X.shape[0]):
+        for i in range(X.shape[1]):
+            pire = 0.0
+            for m in range(A.shape[1]):
+                ux, uy, uz = B[f, m, 0] - A[f, m, 0], B[f, m, 1] - A[f, m, 1], B[f, m, 2] - A[f, m, 2]
+                px, py, pz = X[f, i, 0] - A[f, m, 0], X[f, i, 1] - A[f, m, 1], X[f, i, 2] - A[f, m, 2]
+                t = min(max((px * ux + py * uy + pz * uz) / (ux * ux + uy * uy + uz * uz + 1e-9), 0.0), 1.0)
+                dx, dy, dz = px - t * ux, py - t * uy, pz - t * uz
+                n = (dx * dx + dy * dy + dz * dz) ** 0.5 + 1e-9
+                e = ray[m, 0] * (1 - t) + ray[m, 1] * t + marges[i, m] - n
+                if e > pire:
+                    pire = e
+                    out[f, i, 0], out[f, i, 1], out[f, i, 2] = e * dx / n, e * dy / n, e * dz / n
+    return out
+
+
+def _suit(repos, p0, X, tours=5):
     """Les os d'étoffe qui, avec les poids des vêtements, ramènent au mieux les points de repos p0 sur X (F, n, 3)."""
     W, prise = poids_pans(repos, p0)
     bon = prise > 0.35
@@ -164,7 +189,7 @@ def _suit(repos, p0, X, R, P, tours=5):
             t = b + np.einsum("fij,j->fi", r, c[k] - a)
             fait[:, s] += w[None, :, None] * (np.einsum("fij,nj->fni", r, p0[s] - c[k]) + t[:, None] - mien)
             Q[:, k], T[:, k] = r, t
-    return Q, T, np.linalg.norm(fait - X, axis=-1)
+    return Q, T, fait, bon
 
 
 class Drape:
@@ -213,7 +238,17 @@ class Drape:
         rh = np.array([[x] * 2 for x in h[:, 2, 0]])
         return np.concatenate([A, a], 1), np.concatenate([B, b], 1), np.concatenate([r, rh]), np.concatenate([A0, h[:, 0]]), np.concatenate([B0, h[:, 1]])
 
-    def pend(self, R, bassin, jambes, boucle=True, vitesse=0.0, siege=None, marge=1.8, pose=45):
+    def bord(self, P, bassin, siege):
+        """Distance du bassin au bord avant du siège (cm) : là où la cuisse passe sous le plan de l'assise, 15 au plus."""
+        t = np.linspace(0, 1, 40)[:, None, None]
+        loin = []
+        for c in "lr":
+            x = P[:, RANG[f"thigh_{c}"]] * (1 - t) + P[:, RANG[f"calf_{c}"]] * t
+            sous = x[..., 2] - 7.0 * self.p[RANG["head"]][2] / 150 < siege - 1.5
+            loin.append(np.where(sous, bassin[:, 1] - x[..., 1], 99.0).min(0))
+        return float(np.clip(np.percentile(np.minimum(*loin), 10), 4.0, 15.0))
+
+    def pend(self, R, bassin, jambes, boucle=True, vitesse=0.0, siege=None, marge=2.2, pose=45, retouches=4):
         F = len(R)
         P = self.rep.place(R, bassin)
         A, B, ray, A0, B0 = self.volumes(R, P, jambes)
@@ -228,11 +263,12 @@ class Drape:
         banc, raide = np.zeros((F, 5)), np.repeat(self.raide[:, None], COLONNES, 1)
         if siege:
             # on est assis dessus : ce pan-là ne glisse plus entre la cuisse et le banc
-            pris = (np.median(lim[..., 2], 0) < siege + 3.5) & (np.median(lim[..., 1] - bassin[:, None, None, 1], 0) > -13)
+            bord = self.bord(P, bassin, siege)
+            pris = (np.median(lim[..., 2], 0) < siege + 3.5) & (np.median(lim[..., 1] - bassin[:, None, None, 1], 0) > 2 - bord)
             pris &= np.arange(RANGS)[:, None] > 1
             raide[pris] = 0.6
             lim[..., 2] = np.where(pris, np.maximum(lim[..., 2], siege + 0.5), lim[..., 2])
-            banc[:] = np.column_stack([bassin[:, 0] - 30, bassin[:, 0] + 30, bassin[:, 1] - 15, bassin[:, 1] + 30, np.full(F, float(siege))])
+            banc[:] = np.column_stack([bassin[:, 0] - 30, bassin[:, 0] + 30, bassin[:, 1] - bord, bassin[:, 1] + 30, np.full(F, float(siege))])
         a = np.ascontiguousarray
         X = _simule(a(lim[ordre]), a(lim[0].copy()), self.Lv, self.Lh, self.Ld, a(A[ordre]), a(B[ordre]), ray, marges, raide, self.ouvre, a(banc[ordre]), 8, 8,
                     np.array([0.0, 0.9 * vitesse, 0.0]), 0.982)[-F:]
@@ -242,7 +278,13 @@ class Drape:
             for k in range(n):
                 X[F - n + k] += e * ((k + 1) / (n + 1)) ** 2 * 0.5
         X = gaussian_filter1d(X, 0.7, axis=0, mode="wrap" if boucle else "nearest")
-        Q, T, ecart = _suit(self.p, x0.reshape(-1, 3), X.reshape(F, -1, 3), R, P)
+        # les os ne reproduisent pas chaque pli : là où la jupe affichée toucherait une jambe, on vise un peu plus loin
+        but, mg = X.reshape(F, -1, 3).copy(), marges.reshape(-1, len(ray))
+        for k in range(1 + retouches):
+            Q, T, fait, bon = _suit(self.p, x0.reshape(-1, 3), but, 5)
+            if k < retouches:
+                but[:, bon] += _repousse(a(fait), a(A), a(B), ray, a(mg[bon]))
+        ecart = np.linalg.norm(fait - X.reshape(F, -1, 3)[:, bon], axis=-1)
         R = R.copy()
         R[:, ETOFFE] = Q
         self.dernier = {"nappe": X, "ecart": ecart}

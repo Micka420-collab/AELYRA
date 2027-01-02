@@ -9,6 +9,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 from scipy.spatial import cKDTree
 
 from . import cheveux as poil
@@ -17,6 +18,7 @@ from .accessoires import lire
 from .champ import Champ, normales, triangles
 from .corps import NB_CORPS, Base, Corps, Silhouette
 from .cuisson import Atlas, Peinture, Traits, cuit_etoffes, cuit_peau, hexa
+from .dessous import ROBES, cache
 from .etoffe import CUIR, LAINE, LIN, TOILE_CIREE, TRICOT
 from .maille import Couche, Morceau, de_coque, de_vetement, eclaire, proche, simplifie
 from .mesures import Mesures
@@ -342,6 +344,9 @@ class Essayage:
         st = self._style(p, "toile", "creme")
         p.setdefault("pas", 1.1)
         self._pose(vestiaire.tablier(self.m, self.champ, **p), st, lambda n: "tronc", pan=True)
+        g = formes.liens(self.m, self.champ, self.m.taille() - 0.6 if p.get("z_haut") is None else p["z_haut"] - 1.1)
+        c = self._coque(g, dict(st, motif="", fente=0), zone="tronc", lisse=4, feuille=False)
+        c.os = _lisse_poids(c.ts, self.peseur.pans(c.x, c.os), 12)
 
     def _chale(self, p):
         st = dict(self._style(p, "laine", "garance"), bas_seul=False)
@@ -392,13 +397,14 @@ class Essayage:
     def _boussole(self, p):
         """Boussole de laiton au bout d'un cordon de cuir, sur la poitrine."""
         yc = self.m.milieu(self.z("spine_03"))[1]
-        ph = np.linspace(0, 2 * np.pi, 64, endpoint=False)
+        ph = np.linspace(0, 2 * np.pi, 150, endpoint=False)
         face = np.clip((np.cos(ph - np.pi) - 0.42) / 0.58, 0, 1)
         haut, bas = self.z("neck_01", 1.5), self.z("spine_03", p.pop("z", -4.0))
-        c = np.column_stack([0 * ph, np.full(64, yc), haut + (bas - haut) * face ** 1.25])
+        c = np.column_stack([0 * ph, np.full(len(ph), yc), haut + (bas - haut) * face ** 1.25])
         d = np.column_stack([np.sin(ph), np.cos(ph), 0 * ph])
-        r = vestiaire.rayon_libre(self.champ, c, d, 0.35, 30.0)
-        x = c + r[:, None] * d
+        r = vestiaire.rayon_libre(self.champ, c, d, 0.40, 30.0)
+        r = gaussian_filter1d(maximum_filter1d(r, 9, mode="wrap"), 2.0, mode="wrap")          # un cordon tendu saute les creux du tissu
+        x = c + np.maximum(r, vestiaire.rayon_libre(self.champ, c, d, 0.34, 30.0))[:, None] * d
         i = int(np.argmin(x[:, 2]))
         st = self._style(p, "cuir", "suie")
         self._coque(formes.corde("cordon", x, 0.16, seg=6, ferme=True), st, zone="tronc", lisse=2, feuille=False)
@@ -546,6 +552,14 @@ def _taches(e: Essayage) -> tuple:
             k = w[:, [i for i, n in enumerate(NOMS) if n.split("_")[0] in ("thumb", "index", "middle", "ring", "pinky") and n.split("_")[1] in os]].sum(1)
             r.append((np.clip(k * 1.3, 0, 1), col, pr[nom]))
     return tuple(r)
+
+
+def _bas(e: Essayage):
+    """Sous une robe ou une jupe, des bas de laine : on ne voit jamais une jambe nue quand l'ourlet se soulève."""
+    if not any(c.nom in ROBES for c in e.couches) or any(c.nom == "braies" for c in e.couches):
+        return None
+    j = e.w[:NB_CORPS, [RANG[f"{k}_{c}"] for k in ("thigh", "calf", "foot", "ball") for c in "lr"]].sum(1)
+    return np.clip(j * 1.5, 0, 1), teinte((e.r.get("bas") or "cendre"))
 
 
 def _traits(e: Essayage, g) -> tuple:
@@ -710,6 +724,7 @@ def fabrique(at: Atelier, r: dict, T=2048, journal=None) -> Habitant:
     g = int.from_bytes(r["id"].encode()[:4].ljust(4, b"x"), "little") % 100000
     jour, vu = eclaire(e.couches, e.vb, at.t)
     e.jour_vu = vu
+    vb, cache_ = cache(e.couches, e.vb, at.t, e.w[:NB_CORPS], e.repos)
     e.champ_tete = Champ(e.tete.min(0) - 3, e.tete.max(0) + 3, 0.35).solide(e.vb, at.f)
     dit("éclairé")
     # expressions : l'écart entre deux habillages du même corps
@@ -730,7 +745,7 @@ def fabrique(at: Atelier, r: dict, T=2048, journal=None) -> Habitant:
     # peau visible
     jambes = e.w[:NB_CORPS, [RANG[f"{k}_{c}"] for k in ("thigh", "calf") for c in "lr"]].sum(1) > 0.5
     g1, g2 = proche(e.vb, vu, 2.6), proche(e.vb, vu, 12.0) & jambes
-    garde_v = (g1 | g2) & (e.vb[:, 2] > e.pied_cache)
+    garde_v = (g1 | g2) & (e.vb[:, 2] > e.pied_cache) & ~cache_
     lev = at.bouche & (e.w[:NB_CORPS, RANG["head"]] > 0.5)
     garde = (garde_v[at.f].any(1)) | lev[at.f].all(1)
     n = normales(e.vb, at.t)
@@ -742,7 +757,7 @@ def fabrique(at: Atelier, r: dict, T=2048, journal=None) -> Habitant:
     pr = r.get("peau", {})
     pe = Peinture(vis.crane * (0.0 if (r.get("cheveux") or {}).get("style") == "tresses" else 1.0) * (0.35 if (r.get("cheveux") or {}).get("clair") else 1.0), np.clip(vis.barbe + vis.moustache, 0, 1),
                   POILS[(r.get("cheveux") or {}).get("teinte", "brun")], force_barbe=min(0.62, 0.25 + 0.2 * b.get("longueur", 0)) if b else 0.6 * pr.get("ombre_barbe", 0.0), traits=_traits(e, g), taches=_taches(e),
-                  hale=pr.get("hale", 0.15), sale=pr.get("sale", 0.06))
+                  hale=pr.get("hale", 0.15), sale=pr.get("sale", 0.06), bas=_bas(e))
     coins, uv, t, A_p = cuit_peau(e.vb, n, at.f, at.fuv, at.base.vt, garde, at.image_peau(pr.get("image", "young_caucasian_male")), pe, jour, graine=g, rouge=rouge)
     px = uv * [1024, 2048]
     a, b2 = t[:, 0], t[:, 1]
@@ -752,7 +767,7 @@ def fabrique(at: Atelier, r: dict, T=2048, journal=None) -> Habitant:
     t2 = simplifie(e.vb[coins], n[coins], np.full(3, 0.35), t[~visage[t].all(1)], 0.05)
     t = np.concatenate([t1, t2])
     fm = {nom: (w[:NB_CORPS] - e.vb)[coins] for nom, w in formes_v.items()}
-    M_p = Morceau(e.vb[coins], n[coins], uv, uv * [1024 / grain, 2048 / grain], np.column_stack([np.ones(len(coins)), jour[coins], np.zeros(len(coins)), np.ones(len(coins))]),
+    M_p = Morceau(vb[coins], n[coins], uv, uv * [1024 / grain, 2048 / grain], np.column_stack([np.ones(len(coins)), jour[coins], np.zeros(len(coins)), np.ones(len(coins))]),
                   e.w[:NB_CORPS][coins], t, fm).compact()
     dit("peau", len(M_p.t), "triangles")
     m = _poils(e)

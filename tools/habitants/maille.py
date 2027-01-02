@@ -35,6 +35,7 @@ class Couche:
     os: np.ndarray | None = None  # (n, B) poids denses
     jour: np.ndarray | None = None      # (n,) part de ciel
     vu: np.ndarray | None = None        # (n,) visible
+    cache: np.ndarray | None = None     # (n,) sous une autre pièce, quel que soit le geste
     ecart_: float = 0.0
     fente: int = 0                # numéro de teinte en jeu (0 à 3)
     bas_seul: bool = True         # un galon ne court qu'au bas de la pièce (et le long de l'ouverture)

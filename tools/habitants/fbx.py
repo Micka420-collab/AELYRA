@@ -9,7 +9,7 @@ import numpy as np
 from .gestes import IPS, Clip, quaternion
 from .habitant import Habitant
 from .maille import Morceau, _composantes
-from .squelette import NOMS, PARENTS, RANG, quatre
+from .squelette import ETOFFE, NOMS, PARENTS, RANG, quatre
 
 MATIERES = {"etoffe": "M_Habitant_Etoffe", "peau": "M_Habitant_Peau", "poils": "M_Habitant_Poils", "yeux": "M_Habitant_Yeux"}
 
@@ -144,6 +144,14 @@ def ecrit_gestes(car, clips: list[Clip], dossier, prefixe: str) -> list[Path]:
                 courbe(f'pose.bones["{n}"].rotation_quaternion', k, q[:, j])
         for k in range(3):
             courbe('pose.bones["pelvis"].location', k, b[:, k] - repos[RANG["pelvis"], k])
+        if c.etoffe is not None:                                # l'étoffe glisse : ses os ont aussi une place, mesurée depuis leur parent
+            E = np.concatenate([c.etoffe, c.etoffe[:1]]) if c.boucle else c.etoffe
+            place = {RANG["pelvis"]: b, **{i: E[:, j] for j, i in enumerate(ETOFFE)}}
+            for i in ETOFFE:
+                p = PARENTS[i]
+                l = np.einsum("fji,fj->fi", R[:, p], place[i] - place[p]) - (repos[i] - repos[p])
+                for k in range(3):
+                    courbe(f'pose.bones["{NOMS[i]}"].location', k, l[:, k])
         sortie.append(_exporte(bpy, Path(dossier) / f"{prefixe}{c.nom}.fbx", object_types={"ARMATURE"}, bake_anim=True, bake_anim_use_all_bones=True,
                                bake_anim_use_nla_strips=False, bake_anim_use_all_actions=False, bake_anim_force_startend_keying=True, bake_anim_step=1.0,
                                bake_anim_simplify_factor=0.0))

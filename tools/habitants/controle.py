@@ -67,6 +67,42 @@ def _coupes(A, loA, hiA, B, loB, hiB):
     return out
 
 
+@njit(cache=True, fastmath=True)
+def _dehors(O, V, B, loB, hiB):
+    """De combien chaque point V dépasse du tissu B, en venant de l'axe O du membre (0 : il est resté dessous)."""
+    out = np.zeros(len(V))
+    haut = 0.0
+    for j in range(len(B)):
+        haut = max(haut, hiB[j, 2] - loB[j, 2])
+    bas = loB[:, 2]
+    for i in range(len(V)):
+        o, d = O[i], V[i] - O[i]
+        n = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]) ** 0.5
+        lx, hx, ly, hy, lz, hz = min(o[0], V[i, 0]), max(o[0], V[i, 0]), min(o[1], V[i, 1]), max(o[1], V[i, 1]), min(o[2], V[i, 2]), max(o[2], V[i, 2])
+        for j in range(np.searchsorted(bas, lz - haut), len(B)):
+            if loB[j, 2] > hz:
+                break
+            if hiB[j, 2] < lz or hiB[j, 0] < lx or loB[j, 0] > hx or hiB[j, 1] < ly or loB[j, 1] > hy:
+                continue
+            a, e1, e2 = B[j, 0], B[j, 1] - B[j, 0], B[j, 2] - B[j, 0]
+            px, py, pz = d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]
+            det = e1[0] * px + e1[1] * py + e1[2] * pz
+            if -1e-9 < det < 1e-9:
+                continue
+            sx, sy, sz = o[0] - a[0], o[1] - a[1], o[2] - a[2]
+            u = (sx * px + sy * py + sz * pz) / det
+            if u < 0.0 or u > 1.0:
+                continue
+            qx, qy, qz = sy * e1[2] - sz * e1[1], sz * e1[0] - sx * e1[2], sx * e1[1] - sy * e1[0]
+            w = (d[0] * qx + d[1] * qy + d[2] * qz) / det
+            if w < 0.0 or u + w > 1.0:
+                continue
+            k = (e2[0] * qx + e2[1] * qy + e2[2] * qz) / det
+            if 0.0 <= k <= 1.0:
+                out[i] = max(out[i], (1.0 - k) * n)
+    return out
+
+
 def coupes(A, B):
     """Masque des triangles de A (n, 3, 3) traversés par B."""
     if not len(A) or not len(B):
@@ -112,6 +148,21 @@ class Controle:
         self.v = np.concatenate(self.v).astype(float)
         self.i, self.w = (np.concatenate([x[j] for x in self.iw]) for j in (0, 1))
         self.repos = self._coupe(self.v)
+        # chaque point de jambe, le segment d'os dont il dépend, et ce qui dépasse déjà au repos
+        self.pj = np.unique(self.parts["jambes"])
+        t = self.v[self.parts["jambes"]]
+        self.aj = np.bincount(self.parts["jambes"].ravel(), np.repeat(aire(t) / 3, 3), len(self.v))[self.pj]
+        p = self.os.repos
+        S = [(RANG[f"{a}_{c}"], p[RANG[f"{a}_{c}"]], p[RANG[f"{b}_{c}"]]) for c in "lr" for a, b in (("thigh", "calf"), ("calf", "foot"), ("foot", "ball"))]
+        q = self.v[self.pj]
+        proj = []
+        for o, a, b in S:
+            k = np.clip((q - a) @ (b - a) / ((b - a) @ (b - a)), 0, 1)
+            proj.append(a + k[:, None] * (b - a))
+        d = np.stack([np.linalg.norm(q - x, axis=1) for x in proj])
+        m = d.argmin(0)
+        self.oj, self.cj = np.array([s[0] for s in S])[m], np.stack(proj)[m, np.arange(len(q))]
+        self.dj = self._depasse(self.v, self.cj)
 
     def _coupe(self, v):
         r = {}
@@ -119,6 +170,21 @@ class Controle:
             A, B = v[self.parts[a]], v[self.parts[b]]
             r[a, b] = coupes(B, A) if b == "pan" else coupes(A, B)
         return r
+
+    def _depasse(self, v, axe):
+        B = v[self.parts["pan"]]
+        if not len(B) or not len(self.pj):
+            return np.zeros(len(self.pj))
+        B = B[np.argsort(B[:, :, 2].min(1), kind="stable")]
+        return _dehors(np.ascontiguousarray(axe), np.ascontiguousarray(v[self.pj]), np.ascontiguousarray(B), B.min(1), B.max(1))
+
+    def jambes(self, rot, bassin, etoffe=None):
+        """Jambe visible à travers une jupe ou un manteau : (aire en cm², profondeur la pire en cm, points, dépassement)."""
+        v = self.pose(rot, bassin, etoffe)
+        P = self.os.place(rot, bassin, etoffe)
+        axe = np.einsum("nij,nj->ni", rot[self.oj], self.cj - self.os.repos[self.oj]) + P[self.oj]
+        d = np.where(self.dj > 0.1, 0.0, self._depasse(v, axe))
+        return float(self.aj[d > 0.2].sum()), float(d.max(initial=0.0)), v, d
 
     def pose(self, rot, bassin, etoffe=None):
         return self.os.peau(self.v, self.i, self.w, rot, self.os.place(rot, bassin, etoffe))

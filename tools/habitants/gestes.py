@@ -301,7 +301,7 @@ class Reprise:
             R[:, j] = R[:, i] @ np.einsum("fij,jk->fik", rel, _quat_mat(med).T)
         return R
 
-    def pose_pieds(self, R, bassin, boucle=True, appuis=None, force=1.0):
+    def pose_pieds(self, R, bassin, boucle=True, appuis=None, force=1.0, seuil=26.0):
         """Verrouille les appuis : plus de patinage, semelles au ras du sol. Renvoie (R, bassin, appuis)."""
         R = self._redresse(R.copy(), bassin, boucle)
         bassin = bassin.copy()
@@ -321,11 +321,10 @@ class Reprise:
             v = np.linalg.norm((np.roll(mid, -1, 0) - np.roll(mid, 1, 0))[:, :2] * IPS / 2, axis=1)
             if not boucle:
                 v[0], v[-1] = v[1], v[-2]
-            seuil = 26.0
             contact = (v < seuil) & (s[..., 2].min(1) < 2.6)
             if appuis is not None:
                 contact = appuis[c]
-            contact = _ferme(contact, 3, boucle)
+            contact = _ferme(contact, 6 if seuil > 50 else 3, boucle)
             cible, poids = _verrous(mid[:, :2], contact, boucle)
             d = np.zeros((len(R), 3))
             d[:, :2] = (cible - mid[:, :2]) * poids[:, None] * force
@@ -482,6 +481,8 @@ def boucle(R, b, duree=None, fondu=12, avance=False, marge=1.0):
     q = quaternion(R[:, os])
     dq = np.gradient(quaternion(R[:, os]) * np.sign((q * np.roll(q, 1, 0)).sum(-1, keepdims=True) + 1e-9), axis=0)
     n = int(round(duree * IPS)) if duree else None
+    bas = np.array([0, 0, -42.0])                               # où sont les pieds, à peu près, vus du bassin
+    pieds = np.stack([(R[:, RANG[f"thigh_{c}"]] + R[:, RANG[f"calf_{c}"]]) @ bas for c in "lr"], 1)
     meilleur = None
     for i in range(fondu, F - 15):
         fins = range(i + int(0.75 * n), min(F, i + int(1.25 * n))) if n and avance else ([i + n] if n else range(i + int(0.6 * (F - fondu)), F))
@@ -490,6 +491,8 @@ def boucle(R, b, duree=None, fondu=12, avance=False, marge=1.0):
                 break
             d = (1 - np.abs((q[i] * q[e]).sum(-1))).sum() * 60 + 220 * np.abs(dq[i] - dq[e]).sum() / 4
             d += abs(b[i, 2] - b[e, 2]) * 0.4 + (0 if avance else 0.05 * np.linalg.norm(b[i, :2] - b[e, :2]))
+            if avance:
+                d += 0.06 * np.linalg.norm(pieds[i] - pieds[e], axis=1).sum()
             d -= 0.004 * (e - i) * marge
             if meilleur is None or d < meilleur[0]:
                 meilleur = d, i, e
@@ -505,7 +508,9 @@ def boucle(R, b, duree=None, fondu=12, avance=False, marge=1.0):
         w = w * w * (3 - 2 * w)
         j, a = e - i - fondu + k, i - fondu + k
         R2[j] = melange(R2[j], R[a], w)
-        b2[j] = b2[j] * (1 - w) + (b[a] + fondu * v * 0 - (a - i) * v) * w
+        b2[j] = b2[j] * (1 - w) + (b[a] - (a - i) * v) * w
+    if avance:                                                  # on avance droit devant : la direction de ce pas-là, pas celle de la prise entière
+        R2, b2 = oriente(R2, b2, v)
     return R2, b2, float(np.linalg.norm(v) * IPS), i / IPS
 
 
@@ -661,7 +666,8 @@ class Atelier:
         R, E = self.drape.pend(R, b, _jambes, boucle_, v, g.get("assis"))
         A, B, r, _, _ = _jambes(self.rep, GABARITS[self.rep.car.nom]["pantalon"], R, self.rep.place(R, b))
         R = self.rep.torsions(self.contacts.bras(R, b, boucle_, self.drape.surface(R, E, b), (A, B, r)))
-        return Clip(g["nom"], R, b, boucle_, v, g["prise"], etoffe=E)
+        marques = {"siege": g["assis"], "bord": round(self.drape.bord(self.rep.place(R, b), b, g["assis"]), 1)} if g.get("assis") else {}
+        return Clip(g["nom"], R, b, boucle_, v, g["prise"], marques, E)
 
     def _ecart(self, g):
         """Un mouvement à ajouter à n'importe quel geste debout : le creux des genoux, le buste qui part, les bras qui s'ouvrent.
@@ -699,8 +705,9 @@ class Atelier:
                 for k in (1, 2, 3):
                     i = RANG[f"{f}_0{k}_{c}"]
                     R[:, i] = R[:, RANG[f"hand_{c}"]] @ (R[0, RANG[f"hand_{c}"]].T @ R[0, i])
-        R[:, ETOFFE] = R[:, [RANG["pelvis"]]]
-        return Clip(g["nom"], R, b, False, 0.0, g["prise"], {"additif": True})
+        # les genoux poussent la jupe : l'étoffe suit, et l'écart se mesure comme le reste depuis la première image
+        R, E = self.drape.pend(R, b, _jambes, False)
+        return Clip(g["nom"], R, b, False, 0.0, g["prise"], {"additif": True}, E)
 
     def _appuis_avance(self, R, b, v):
         """En marchant sur place, un pied posé recule exactement à la vitesse du sol."""
@@ -708,7 +715,7 @@ class Atelier:
         sol = np.zeros((F, 3))
         sol[:, 1] = -np.arange(F) * v / IPS                      # on rend au corps son avancée
         R3, b3 = np.concatenate([R] * 3), np.concatenate([b + sol + [0, -k * F * v / IPS, 0] for k in range(3)])
-        R3, b3, _ = self.rep.pose_pieds(R3, b3, False)
+        R3, b3, _ = self.rep.pose_pieds(R3, b3, False, seuil=max(26.0, 0.32 * v))           # plus on va vite, plus le pied qui se pose roule
         s = slice(F, 2 * F)
         return R3[s], b3[s] - sol - [0, -F * v / IPS, 0]
 
