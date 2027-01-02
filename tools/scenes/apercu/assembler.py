@@ -97,8 +97,12 @@ def main():
     d.text(((L - d.textlength(fiche["titre"], font=tx.f["titre"])) / 2, 10), fiche["titre"], font=tx.f["titre"], fill=(240, 232, 214))
     generique = Image.new("RGB", (L, H))
     d = ImageDraw.Draw(generique)
-    y = 150
-    for l in fiche["generique"]:
+    bruits = Path(a.son).with_name("credits.json")
+    lignes = list(fiche["generique"])
+    if bruits.exists():
+        lignes += [f"Bruit : « {c['titre']} », {c['auteur']}, {c['licence']}, son transformé." for c in json.loads(bruits.read_text("utf-8"))["bruits"] if c["obligatoire"]]
+    y = 110
+    for l in lignes:
         for k in tx.couper(d, l, "carte", 1040) if l else [""]:
             d.text(((L - d.textlength(k, font=tx.f["carte"])) / 2, y), k, font=tx.f["carte"], fill=CREME)
             y += 34

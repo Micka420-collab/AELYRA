@@ -1,11 +1,13 @@
 """Les bruits d'une scène : du papier à l'oreille.
 
-    python tools/scenes/sons.py <fiche des sons> <dossier des sons> <sortie> [--musique <dossier>] [--corps <dossier>]
+    python tools/scenes/sons.py <fiche des sons> <dossier des sons> <sortie> [--corps <dossier>] [--musique <dossier>]
 
 La fiche dit quel geste sonne, quand, où et à quel niveau. L'outil en tire :
   - une piste WAV par famille de gestes, à poser au même instant zéro que la musique (ce que le jeu charge) ;
+    avec --corps, ces pistes sont entendues depuis les caméras de la scène, sinon tout est à un mètre de l'oreille ;
   - evenements.json, la liste de chaque son joué, avec sa prise, sa place et son niveau ;
-  - avec --musique, le mélange de l'aperçu, entendu depuis la caméra.
+  - CREDITS.md et credits.json : d'où vient chaque enregistrement. Un son sans licence connue arrête tout ;
+  - avec --musique, le mélange de l'aperçu.
 
 Un « coup » est un geste. Une « volée » est une foule de petits gestes : nombre, durée, et la loi qui les range.
 Le niveau est celui des cent millisecondes les plus fortes, à un mètre. Le hasard part d'une graine : deux calculs donnent le même son.
@@ -24,6 +26,7 @@ from scipy.io import wavfile
 
 FE = 48000
 SILENCE = 1e-9
+LICENCES = {"CC0-1.0": "CC0 1.0", "PDM-1.0": "domaine public", "CC-BY-3.0": "CC BY 3.0", "CC-BY-4.0": "CC BY 4.0"}      # les seules admises
 
 
 def db(x):
@@ -85,6 +88,17 @@ class Banque:
         if not r:
             raise FileNotFoundError(f"aucune prise pour {famille} dans {self.racine}")
         return r
+
+    @lru_cache(None)
+    def catalogue(self, dossier):
+        return {x["fichier"]: x for x in json.loads((self.racine / dossier / "catalogue.json").read_text("utf-8"))["sons"]}
+
+    def origine(self, chemin):
+        """Auteur, titre, licence et page de l'enregistrement dont vient une prise."""
+        x = self.catalogue(str(chemin.parent.relative_to(self.racine))).get(chemin.name)
+        if not x or x.get("licence") not in LICENCES or not x.get("auteur") or not x.get("page"):
+            raise ValueError(f"{chemin.name} : origine ou licence inconnue, ce son ne peut pas servir")
+        return x["titre"], x["auteur"], x["licence"], x["page"]
 
     @lru_cache(256)
     def son(self, chemin, vitesse, grave, aigu, debut, garde, monte, tombe):
@@ -266,6 +280,15 @@ def monter(fiche, racine, oreille=None):
     return pistes, ev
 
 
+def credits(fiche, ev, banque):
+    """Chaque enregistrement une fois, avec les sons qu'on en a tirés."""
+    d = {}
+    for famille, prise in {(e["son"], e["prise"]) for e in ev} | {(b["son"], b.get("prise", 1)) for b in fiche["fonds"]}:
+        c = banque.prises(famille)[prise - 1]
+        d.setdefault(banque.origine(c), set()).add(c.stem)
+    return [dict(titre=t, auteur=a, licence=LICENCES[l], page=p, obligatoire=l.startswith("CC-BY"), sons=sorted(s)) for (t, a, l, p), s in sorted(d.items(), key=lambda x: (not x[0][2].startswith("CC-BY"), x[0][1].lower(), x[0][3]))]
+
+
 def limiter(x, plafond=-1.):
     """Retient les crêtes sans les casser : le gain baisse avant qu'elles arrivent."""
     c = db(plafond)
@@ -313,19 +336,24 @@ def main():
     scene = json.loads(chemin_scene.read_text("utf-8"))
     s = Path(a.sortie)
     s.mkdir(parents=True, exist_ok=True)
-    if not a.musique:
-        pistes, ev = monter(fiche, a.sons)
-        fautes = controler(fiche, scene, ev)
-        for f in fautes:
-            print("FAUTE", f)
-        (s / "evenements.json").write_text(json.dumps({"schema_version": 1, "scene": fiche["scene"], "evenements": ev}, ensure_ascii=False, indent=0) + "\n", "utf-8")
-        for nom, x in pistes.items():
-            ecrire(s / f"{scene['id']}_bruits_{nom}.wav", x)
-            print(f"{nom:10s} {sonie(x):6.1f} LUFS  crête {crete(x):5.1f} dBTP")
+    pistes, ev = monter(fiche, a.sons, Oreille(scene, a.corps) if a.corps else None)
+    fautes = controler(fiche, scene, ev)
+    for f in fautes:
+        print("FAUTE", f)
+    (s / "evenements.json").write_text(json.dumps({"schema_version": 1, "scene": fiche["scene"], "evenements": ev}, ensure_ascii=False, indent=0) + "\n", "utf-8")
+    cr = credits(fiche, ev, Banque(a.sons))
+    (s / "credits.json").write_text(json.dumps({"schema_version": 1, "scene": fiche["scene"], "bruits": cr}, ensure_ascii=False, indent=1) + "\n", "utf-8")
+    (s / "CREDITS.md").write_text("# Crédits des bruits\n\n" + "".join(f"- « {c['titre']} », {c['auteur']}, {c['licence']}, {c['page']}." + (" Crédit obligatoire ; son transformé (coupé, filtré, ralenti ou mixé)." if c["obligatoire"] else "") + "\n" for c in cr), "utf-8")
+    print(f"{len(ev)} sons joués, {len(cr)} enregistrements, {sum(c['obligatoire'] for c in cr)} à créditer")
+    for nom in pistes:
+        pistes[nom] = pistes[nom] * db(fiche["pistes"][nom].get("gain", 0.))
+        x = limiter(pistes[nom])
+        ecrire(s / f"{scene['id']}_bruits_{nom}.wav", x)
+        print(f"{nom:10s} {sonie(x):6.1f} LUFS  crête {crete(pistes[nom]):5.1f} dBTP, écrite à {crete(x):5.1f}")
+    if fautes or not a.musique:
         return 1 if fautes else 0
-    pistes, _ = monter(fiche, a.sons, Oreille(scene, a.corps))
     n = int(fiche["duree"] * FE)
-    bruits = sum(pistes[p] * db(fiche["pistes"][p].get("gain", 0.)) for p in pistes)
+    bruits = sum(pistes.values())
     musique = np.zeros((n, 2))
     for f in sorted(Path(a.musique).glob("*.wav")):
         x = lire(f)
