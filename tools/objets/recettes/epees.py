@@ -59,11 +59,6 @@ def lame(o, pts, ep=0.72, fil=1.05, gorge=None, matiere=None, graine=0, coups=7,
     return H, h, c
 
 
-def tige(o, z=12.0, r=1.0):
-    """Soie de la lame, cachée dans la garde."""
-    return z
-
-
 def coupe(b, l, jeu):
     """Partage un contour fermé de part et d'autre d'une ligne brisée qui le traverse de gauche à droite.
 
@@ -83,6 +78,8 @@ def coupe(b, l, jeu):
 def acier_recousu(g, chaude=1.0, **k):
     """Acier cassé puis recuit pour la couture : autour de la cassure, le feu a laissé ses couleurs, du brun au bleu."""
     r = ACIER()[1](g, **k)
+    if F.icone():                                     # en petit, des couleurs franches passeraient pour une magie
+        chaude *= 0.45
     p = g.pos()
     f = g.att("casse") + (g.bruit(p, 1.1, 4, 0.6, 0.3, 77) - 0.5) * 0.9
     t = g.rampe(f.borne(0, 2.6), [(0.0, (0.030, 0.026, 0.028)), (0.12, (0.085, 0.080, 0.088)), (0.30, (0.060, 0.105, 0.190)), (0.44, (0.150, 0.070, 0.165)), (0.58, (0.290, 0.130, 0.070)), (0.76, (0.420, 0.300, 0.150)), (1.0, (0.38, 0.378, 0.376))])
