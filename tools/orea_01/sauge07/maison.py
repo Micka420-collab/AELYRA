@@ -112,6 +112,30 @@ def _dehors(p):
     p.pose("Bati", "GirouetteAxe", 0, corps.ARRIERE + .07, LONGUE.faite + .66, 0, girouette=("Girouette", 35))
 
 
+# Ce que porte chaque rayon de la bibliothèque, de gauche à droite : une lettre par livre, un blanc où quelqu'un a pris le sien, et ce que l'on pose là « pour cinq minutes ».
+RAYONS = ("DADCFEBDAE CF", "BFACE  PileLivres DC", "ECADBFDACE", "FBDACE TropheeBoussole BAD", "ACFDBEAD FCB", "CEB Tasse  ADFACE", "BDAFCE BADCE", "PileLivres  EBFAD", "DCAEB Bocaux FAC")
+
+
+def _rayons(p, groupe, ancres, x0, y0):
+    """Range les livres. Chacun est un peu plus tiré ou poussé que son voisin, et jamais tout à fait droit ; rien ne dépasse du rayon."""
+    R, h = tourne((0, 0, 1), radians(-90)), np.random.default_rng(43)
+    for r, contenu in enumerate(RAYONS):
+        q, x = np.array(ancres[f"rayon_{r}"][0]), -.325
+        for mot in contenu.replace(" ", " \x00 ").split(" "):
+            if mot == "\x00":
+                x += .018
+                continue
+            for nom in ([mot] if len(mot) > 1 and not mot.isupper() else ["Livre" + c for c in mot]):
+                S = toile(nom).tout()[0]
+                bas, haut = S.min(0), S.max(0)
+                if x + haut[0] - bas[0] > .33:
+                    break                                           # le rayon est plein
+                livre = nom.startswith("Livre")
+                lieu = q + np.array([x - bas[0], .018 + h.uniform(0, .022) - bas[1] if livre else .05 - bas[1], .002])
+                p.pose(groupe, nom, *(R @ lieu + np.array([x0, y0, 0])), -90 + (h.uniform(-1.2, 1.2) if livre else h.uniform(-9, 9)))
+                x += haut[0] - bas[0] + .005 + .02 * (not livre)
+
+
 def _dedans(p):
     """Ce qui fait vivre la maison même vide (feux, rideaux, lumières aux fenêtres, coffre et pupitre), puis une décoration possible, pièce par pièce."""
     v, e = "Vie", "Exemple"
@@ -156,21 +180,7 @@ def _dedans(p):
     # Le mur de droite : livres sous la fenêtre, tableau des découvertes, souvenirs.
     b = toile("Bibliotheque").ancres
     p.pose(e, "Bibliotheque", 4.59, 2.66, 0, -90)
-    R, livres, i = tourne((0, 0, 1), radians(-90)), "ABCDEF", 0
-    for nom, (q, _) in sorted(b.items()):
-        if not nom.startswith("rayon_"):
-            continue
-        x = -.30
-        for k in range(7):
-            if (i * 5 + k * 3) % 11 == 0:                                       # un vide : quelqu'un lit
-                x += .09
-                continue
-            n = "Livre" + livres[(i * 2 + k * 5 + k // 3) % 6]
-            larg = float(np.ptp(toile(n).tout()[0][:, 0]))
-            w = R @ (np.array(q) + np.array([x + larg / 2, .06, .002])) + np.array([4.59, 2.66, 0])
-            p.pose(e, n, *w, -90)
-            x += larg + .004
-        i += 1
+    _rayons(p, e, b, 4.59, 2.66)
     p.pose(e, "TableauDecouvertes", M - .005, 4.42, 1.72, -90)
     p.pose(e, "EtagereSouvenirs", M - .005, .98, 1.50, -90, objet1="TropheePlume", objet2="TropheeCloche", objet3="TropheeBrume")
     p.pose(e, "Banc", 3.216, .24, 0, 180, place_1="CoussinB")                                # devant : le coffre du joueur, un acteur du jeu (Reserve_MaisonSauge)

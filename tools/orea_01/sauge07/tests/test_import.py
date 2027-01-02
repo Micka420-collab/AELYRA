@@ -100,6 +100,27 @@ class Entree(unittest.TestCase):
         porte = u.ACTIFS[m.MODELES + "/SM_Sauge07_Porte"]
         self.assertEqual([str(x.material_interface) for x in porte.static_materials], ["MI_Sauge07_Fer", "MI_Sauge07_Porte"])
 
+    def test_la_maison_suit_une_piece_refaite(self):
+        """Une pièce effacée puis refaite laisse un trou dans les blueprints déjà bâtis : l'étape « modeles » seule doit les rebâtir."""
+        m.main(str(self.src))
+        l = self.kit["modeles"]["Lot_Bati"]["matieres"]
+        l[0], l[1] = l[1], l[0]
+        self.ecrit()
+        m.main(str(self.src), ("modeles",))
+        vivants = {id(o) for o in u.ACTIFS.values()}
+        mailles = [c._p["static_mesh"] for a in m.ACTEURS for c in u.ACTIFS[f"{m.DOSSIER}/{a}"].composants if "static_mesh" in c._p]
+        self.assertGreater(len(mailles), 5)
+        self.assertEqual([str(x) for x in mailles if id(x) not in vivants], [])
+        self.assertTrue(m.bilan["termine"], m.bilan)
+
+    def test_un_reglage_change_refait_tous_les_modeles(self):
+        m.main(str(self.src), ("textures", "matieres", "modeles"))
+        u.IMPORTS.clear()
+        with mock.patch.object(m, "facon", lambda vraie=m.facon: vraie().replace("recompute_tangents", "autre_reglage")):
+            m.main(str(self.src), ("modeles",))
+        self.assertEqual(len(u.IMPORTS), len(self.kit["modeles"]))
+        self.assertIn("one_convex_hull_per_ucx", m.facon())
+
     def test_un_fichier_abime_est_refuse(self):
         (self.src / self.kit["modeles"]["Porte"]["fbx"]).write_bytes(b"tronqu")
         with self.assertRaisesRegex(ValueError, "incomplet"):
@@ -145,7 +166,7 @@ class Nuances(unittest.TestCase):
             def sorte(k):
                 if titre == "Volutes" and k == "V":
                     return "float3"
-                return "float2" if k == "UV" else "float3" if k in TROIS and (titre, k) not in SEULES else "float"
+                return "float2" if k in ("UV", "Fil") else "float3" if k in TROIS and (titre, k) not in SEULES else "float"
             source = f"float{sortie[0][-1] if sortie else 3} f(" + ", ".join(f"{sorte(k)} {k}" for k in e) + ") {\n" + texte + "\n}\nfloat4 main(float4 p : SV_Position) : SV_Target { return 0; }\n"
             f = Path(d) / "n.frag.hlsl"
             f.write_text(source, "utf-8")
@@ -163,6 +184,58 @@ class Nuances(unittest.TestCase):
                 m.main(str(src), ("textures", "matieres"))
         self.assertEqual(refus, [])
         self.assertGreater(len(vues), 25)
+
+
+class Heros(u.Objet):
+    """Un héros feint : il avance de 20 cm par image dans le sens qu'on lui donne, sauf si un mur l'arrête."""
+
+    def __init__(self, mur=None):
+        super().__init__()
+        self.__dict__.update(x=0., y=-220., mur=mur)
+
+    def get_actor_location(self):
+        return u.Vector(self.x, self.y, 90.)
+
+    def add_movement_input(self, sens, force, tout_de_suite):
+        y = self.y + 20 * sens.y
+        if self.mur is None or y < self.mur:
+            self.__dict__.update(x=self.x + 20 * sens.x, y=y)
+
+
+class Marche(unittest.TestCase):
+    """Les pas du héros dans la maison : ce que le bilan en dit doit être vrai, dans les deux sens."""
+
+    def joue(self, mur, passe, points=((0, -2.2), (0, 1.3))):
+        m.bilan.update(erreurs=[], marche={})
+        heures = iter(range(10 ** 6))                                       # une image par dixième de seconde
+        with mock.patch.object(u.GameplayStatics, "get_player_pawn", lambda m, i, h=Heros(mur): h, create=True), \
+             mock.patch.object(m.time, "monotonic", lambda: next(heures) / 10):
+            route = m.Route("essai", list(points), 8., (1, 1), passe)
+            images = 0
+            while not route.avance():
+                images += 1
+                self.assertLess(images, 200, "la marche ne finit jamais")
+        return m.bilan["marche"]["essai"]
+
+    def test_il_arrive_quand_rien_ne_l_arrete(self):
+        r = self.joue(None, True)
+        self.assertTrue(r["arrive"])
+        self.assertAlmostEqual(r["pieds_m"][1], 1.3, delta=.2)
+        self.assertEqual(m.bilan["erreurs"], [])
+
+    def test_un_mur_sur_son_chemin_est_une_erreur(self):
+        r = self.joue(0., True)
+        self.assertFalse(r["arrive"])
+        self.assertEqual(r["point"], 1)
+        self.assertRegex(m.bilan["erreurs"][0], "essai : le héros reste bloqué")
+
+    def test_la_porte_close_doit_l_arreter(self):
+        self.assertFalse(self.joue(0., False)["arrive"])
+        self.assertEqual(m.bilan["erreurs"], [])
+
+    def test_une_porte_close_qui_le_laisse_passer_est_une_erreur(self):
+        self.joue(None, False)
+        self.assertRegex(m.bilan["erreurs"][0], "essai : le héros passe")
 
 
 if __name__ == "__main__":

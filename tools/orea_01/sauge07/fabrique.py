@@ -27,8 +27,8 @@ from toile import tourne
 GENRES = {n: m["genre"] for n, m in atelier.TABLE["matieres"].items()}
 VERRE = ("verre", "fumee")
 # Feux et lampes : ancre -> (candelas, portée en cm, rayon en cm, ombre portée, teinte linéaire)
-FEUX = {"feu": (30, 620, 16, True, (1., .46, .18)), "lanterne": (4.2, 330, 4, False, (1., .62, .34)), "bougie": (1.7, 240, 4, False, (1., .60, .31)), "couronne": (19, 620, 30, True, (1., .64, .37)),
-        "jour": (2.4, 430, 42, False, (.56, .74, 1.))}
+FEUX = {"feu": (30, 620, 16, True, (1., .46, .18)), "lanterne": (8., 380, 4, False, (1., .62, .34)), "grande": (3.8, 330, 7, False, (1., .60, .32)), "bougie": (3.2, 280, 4, False, (1., .60, .31)),
+        "couronne": (34, 700, 30, True, (1., .64, .37)), "jour": (6., 430, 42, False, (.56, .74, 1.))}
 
 
 def empreinte(chemin):
@@ -44,7 +44,7 @@ def lumieres(poses):
         t = maison.toile(nom)
         R, place = tourne((0, 0, 1), radians(a)), np.array([x, y, z])
         bougies = [p for k, (p, _) in t.ancres.items() if k.startswith("flamme_")]
-        petite = "lanterne" if "anterne" in nom else "bougie"
+        petite = "grande" if nom == "GrandeLanterne" else "lanterne" if "anterne" in nom else "bougie"
         sources = [("feu" if k == "feu" else petite, p) for k, (p, _) in t.ancres.items() if k in ("feu", "flamme")]
         if len(bougies) > 3:
             sources.append(("couronne", np.mean(bougies, 0) + np.array([0, 0, .10])))
@@ -57,6 +57,8 @@ def lumieres(poses):
                         "candelas": cd, "portee_cm": portee, "rayon_cm": rayon, "ombre": ombre, "teinte": list(teinte)})
             if genre == "bougie" and -.14 < ou[1] < .10:
                 out[-1]["vers"] = [0, 1, 0]
+            if genre == "grande":                     # ce que le ponton mouillé renvoie de la flamme, jusqu'au bout des planches : une lampe qui n'éclaire rien, mais qui brille
+                out.append({**out[-1], "nom": f"Reflet_{len(out)}", "candelas": 6., "portee_cm": 1800, "rayon_cm": 9, "vers": [0, -1, 0]})
     # Le ciel, ou la lune, entre par chaque croisée : une nappe froide et faible, tournée vers la pièce. Elle répond à l'orange des feux.
     cd, portee, rayon, ombre, teinte = FEUX["jour"]
     for mur, c, (l, bas, haut) in [(m, c, corps.BAIE) for m, c in corps.BAIES] + [(m, c, corps.FENESTRON) for m, c in corps.FENESTRONS]:

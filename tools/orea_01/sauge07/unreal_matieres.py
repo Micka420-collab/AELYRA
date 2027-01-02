@@ -34,7 +34,13 @@ float2 pu = U.xy * 2 - 1;
 float eclat = U.z, trace = Ut, ray = smoothstep(.08, .42, length(pu)) * lerp(.2, 1, smoothstep(.3, .75, tache));
 float s = lerp(W.x, W.y, step(abs(N.y), abs(N.x)));
 float filet = saturate(.5 + .5 * sin(s * .31 + 3 * sin(s * .083) + 1.2 * sin(W.z * .011 + s * .05)) * sin(s * .137 + 1.7 * sin(s * .41)) + (eclat - .5) * .35);
-float k = smoothstep(eclat - .2, eclat + .2, arete * 1.3 - .3) * saturate(grain * 1.4 + .55);
+float coupe = smoothstep(.3, .62, .5 + .5 * sin(dot(W, float3(.083, .071, .067)) + 2 * sin(dot(W, float3(.031, -.027, .043)) + H * 19)));
+float k = smoothstep(eclat - .2, eclat + .2, arete * lerp(.4, 1, coupe) * 1.3 - .3) * saturate(grain * 1.4 + .55);
+float2 fc = float2(Fil.x / .045, Fil.y);
+float fh = frac(sin(floor(fc.x) * 12.9898 + H * 61.7) * 43758.5), fy = Fil.y * (1.1 + fh) + fh * 40;
+float ouvre = smoothstep(.58, .95, .5 + .5 * sin(fy * 3.1 + 1.3 * sin(fy * 1.7))) * step(.4, fh) * Fente;
+float fx = frac(fc.x) - .5 - (fh - .7) * .5 - .10 * sin(Fil.y * 9 + fh * 30) - .04 * sin(Fil.y * 31 + fh * 9);
+float fente = ouvre * (1 - smoothstep(.015, .055, abs(fx) / max(ouvre, .25)));
 float doux = smoothstep(.35, .8, min(arete, sale)) * Gras;
 k *= 1 - doux;
 float crasse = max(sale * (1 - .8 * doux), (1 - ao) * Fond) * (eclat * .5 + .75);
@@ -54,6 +60,7 @@ c = lerp(c, nu, saturate(ray * Patine.x * .7));
 c *= 1 - smoothstep(.60, .92, trace) * Patine.z * .35;
 c *= 1 - doux * float3(.34, .40, .46);
 c *= 1 + (G.z - .5) * 2 * Grain.y;
+c *= 1 - .78 * fente;
 c = lerp(c, Use, smoothstep(.72, 1, ao) * smoothstep(.25, .8, trace * .6 + eclat * .4) * Delave * .6);
 c = lerp(c, Sale, saturate(crasse * .9));
 c = lerp(c, Sale, file * .6);
@@ -67,18 +74,21 @@ for _nom, _teinte in (("LICHEN", LICHEN), ("MOUSSE0", MOUSSE[0]), ("MOUSSE1", MO
     COULEUR = COULEUR.replace(_nom, "float3(%.4f, %.4f, %.4f)" % tuple(lineaire(_teinte)))
 SURFACE = COMMUN + """
 float rug = lerp(Rug0, Rug1, O.g) - k * Poli * (1 - Peint) + (.5 - G.z) * .25 * Grain.y - doux * .34;
-rug += ray * Patine.x * lerp(.15, -.2, step(.5, Metal)) + (trace - .5) * Patine.z * .22 + crasse * .25 + plaque * .2 + vert * .4 + poudre * .5;
+rug += ray * Patine.x * lerp(.15, -.2, step(.5, Metal)) + (trace - .5) * Patine.z * .22 + crasse * .25 + plaque * .2 + vert * .4 + poudre * .5 + fente * .2;
 rug = lerp(saturate(rug), .045, flaque);
-rug = lerp(rug, .10 + .28 * O.g, eau * .85);
-return float3(max(rug, .04), Metal * saturate(1 - crasse), lerp(1, O.r, .8) * lerp(1, ao, .6));"""
+float film = eau * smoothstep(.7, .97, N.z);
+rug = lerp(rug, lerp(.10 + .28 * O.g, .03 + .11 * O.g, film), eau * .85);
+return float4(max(rug, .04), Metal * saturate(1 - crasse), lerp(1, O.r, .8) * lerp(1, ao, .6) * (1 - .6 * fente), lerp(Reflet, .9, max(flaque, film)));"""
 ECAILLES = """nu = Nu;
-c = lerp(c, Nu, saturate(saturate(V.g * 1.15 + .06 - M.r - eclat * .12 - .24) * 3));"""
+c = lerp(c, Nu, saturate(saturate(V.g * 1.15 + .06 - M.r - eclat * .12 - .24) * 8));"""
 RELIEF = COMMUN + """
-float e = saturate(max(Av, AvC)) * Pluie * saturate(N.z), plat = 1 - .9 * flaque;
+float e = saturate(max(Av, AvC)) * Pluie * saturate(N.z), plat = (1 - .9 * flaque) * (1 - .8 * eau * smoothstep(.7, .97, N.z));
 float2 g = G.xy * 2 - 1;
+g.x += sign(fx) * fente * (1 - fente) * 3;
 pu = lerp(pu, float2(pu.y, -pu.x), Couche), g = lerp(g, float2(g.y, -g.x), Couche);
 float2 n = (Nt.xy * Relief * (1 - .45 * e) * (1 - .6 * vert) + g * (Grain.x + 1.2 * vert)) * (1 - .6 * doux) + pu * (Patine.x + .5 * vert);
 return normalize(float3(n * plat, max(Nt.z, .05)));"""
+FIL = "float2 m = UV * Maille.xy; m = lerp(m, float2(-m.y, m.x), Couche); return float3(m + H * 3.7, 0);"           # le même, décalé d'une planche à l'autre : où courent les fentes
 MAILLE = "float2 m = UV * Maille.xy; m = lerp(m, float2(-m.y, m.x), Couche); return float3(m, 0) / Pas;"          # en mètres, le fil du bois de haut en bas
 # Le vent court sur la rue : une même rafale passe d'une plante à l'autre, et chaque feuille garde son propre tremblement.
 SOUFFLE = """float2 d = normalize(float2(.82, .57));
@@ -90,12 +100,13 @@ float g = V.g * V.g * Vent * VentC * rafale;
 return float3(d * (lent * .7 + .45 + vif), vif * .6 - .12 * abs(lent)) * g;"""
 # Le verre coulé à la main : des veines plus claires et plus sombres, tournées d'un carreau à l'autre, et de loin en loin une bulle qui accroche le jour.
 COULE = """float co, si; sincos(H * 6.283, si, co);
-float2 w = float2(P.x + P.y, P.z), q = float2(w.x * co - w.y * si, w.x * si + w.y * co) * .62 + H * 37;
-float veine = sin(q.y * 1.7 + 2.1 * sin(q.x * .55 + H * 20) + .9 * sin(q.x * 1.9 - q.y * .6)) * (.6 + .4 * sin(q.x * .8 + 1.7 * sin(q.y * .5)));
+float2 w = float2(P.x + P.y, P.z), q = float2(w.x * co - w.y * si, w.x * si + w.y * co) * .15 + H * 37;
+q += float2(.9 * sin(q.y * 1.3 + H * 11), .7 * sin(q.x * .9 + H * 23));
+float veine = .62 * sin(q.x * 1.5 + 1.1 * sin(q.y * .8)) + .38 * sin(q.y * 2.3 + 1.4 * sin(q.x * .7 + 2));
 float2 c = floor(w * .8), r = frac(w * .8) - .5;
 float h = frac(sin(dot(c, float2(12.99, 78.23)) + H * 9) * 43758.5), b = length(r - (frac(h * 17) - .5) * .5) / (.05 + .09 * frac(h * 91));
 float bulle = step(.94, h) * saturate(1.2 - b), bord = bulle * saturate(b);
-return float3(1 + Coule * (.34 * veine - .30 * bord + .2 * bulle * (1 - saturate(b))), Coule * (.05 * veine) + bulle * r.x * 3, Coule * .04 * sin(q.x * 1.3 + veine) + bulle * r.y * 3);"""
+return float3(1 + Coule * (.30 * veine - .30 * bord + .2 * bulle * (1 - saturate(b))), Coule * .035 * veine + bulle * r.x * 3, Coule * .03 * sin(q.y * 1.1 + veine) + bulle * r.y * 3);"""
 FLAMME = """float3 n = normalize(N), v = normalize(C);
 float coeur = pow(saturate(dot(n, v)), 1.6), h = V.g;
 float3 c = lerp(float3(1, .16, .015), float3(1, .58, .17), saturate(coeur * 1.3 - h * .35));
@@ -233,13 +244,13 @@ class Graphe:
     def regard(self):
         return self.une_fois("regard", lambda: (self.noeud(u.MaterialExpressionCameraVectorWS, -1300), ""))
 
-    def code(self, texte, titre, **entrees):
+    def code(self, texte, titre, sortie="CMOT_FLOAT3", **entrees):
         liste = []
         for nom in entrees:
             e = u.CustomInput()
             e.set_editor_property("input_name", nom)
             liste.append(e)
-        n = self.noeud(u.MaterialExpressionCustom, -500, code=texte, description=titre, inputs=liste, output_type=u.CustomMaterialOutputType.CMOT_FLOAT3)
+        n = self.noeud(u.MaterialExpressionCustom, -500, code=texte, description=titre, inputs=liste, output_type=getattr(u.CustomMaterialOutputType, sortie))
         for nom, de in entrees.items():
             self.lie(de, n, nom)
         return n, ""
@@ -266,12 +277,13 @@ def _entrees(g, tx, peint=False):
     c, o = g.image("Couleur", tx["Couleur"], S.SAMPLERTYPE_COLOR), g.image("ORM", tx["ORM"], S.SAMPLERTYPE_MASKS)
     uv = (g.noeud(u.MaterialExpressionTextureCoordinate, -1700), "")
     lis = lambda quoi, pas: g.canal(g.code(MAILLE, quoi, UV=uv, Maille=g.teinte("Maille"), Couche=g.scalaire("Couche"), Pas=pas), "rg")
+    fil = g.canal(g.code(FIL, "Le fil, en mètres", UV=uv, Maille=g.teinte("Maille"), Couche=g.scalaire("Couche"), H=g.usure("A")), "rg")
     brut = S.SAMPLERTYPE_LINEAR_COLOR
     patine = g.image("Patine", tx["Patine"], brut, lis("Échelle de la patine", g.scalaire("PasPatine", PATINE)))
     menu = g.image("Menu", tx["Menu"], brut, lis("Échelle du menu", g.scalaire("PasMenu", .2)))
     e = dict(U=(patine, "RGB"), Ut=(patine, "A"), G=(menu, "RGB"), Patine=g.teinte("Vieux", (0, 0, 0)), Temps=g.teinte("Temps", (0, 0, 0)), Grain=g.teinte("Grain", (0, 0, 0)),
-             Couche=g.scalaire("Couche"), Poli=g.scalaire("Poli"), Gras=g.scalaire("Gras", 1.), Delave=g.scalaire("Delave"),
-             Flaque=g.scalaire("Flaque"), Relief=g.scalaire("Relief", 1.), V=g.usure("RGB"), T=(c, "RGB"), O=(o, "RGB"), N=g.normale_sommet(), L=g.local(), H=g.usure("A"), P=g.place(),
+             Couche=g.scalaire("Couche"), Poli=g.scalaire("Poli"), Gras=g.scalaire("Gras", 1.), Fente=g.scalaire("Fente"), Fil=fil, Delave=g.scalaire("Delave"),
+             Flaque=g.scalaire("Flaque"), Reflet=g.scalaire("Reflet", .5), Relief=g.scalaire("Relief", 1.), V=g.usure("RGB"), T=(c, "RGB"), O=(o, "RGB"), N=g.normale_sommet(), L=g.local(), H=g.usure("A"), P=g.place(),
              Av=g.scalaire("Averse"), AvC=g.commune("Averse"), Pluie=g.scalaire("Pluie"), Mobile=g.scalaire("Mobile", 1.), Logis=g.teinte("Logis", (0, 0, 0)), Arete=g.scalaire("Arete", 1.), Fond=g.scalaire("Fond", .5),
              Teinte=g.teinte("Teinte"), Use=g.teinte("Use"), Sale=g.teinte("Sale"), Inverse=g.teinte("Inverse"), Force=g.scalaire("Force", 1.), Variation=g.scalaire("Variation"),
              Macro=g.scalaire("Macro", .06), Rug0=g.scalaire("Rug0", .5), Rug1=g.scalaire("Rug1", .9), Metal=g.scalaire("Metal"), Peint=g.scalaire("Peint"))
@@ -291,11 +303,10 @@ def _habille(g, e, tx, peint=False):
     texte = COULEUR.replace("PEINTURE", ECAILLES if peint else "")
     e = {**e, "Nt": (g.image("Normale", tx["Normale"], u.MaterialSamplerType.SAMPLERTYPE_NORMAL), "RGB")}
     couleur = g.code(texte, "Couleur", **_lus(texte, e))
-    surface = g.code(SURFACE, "Rugosité, métal, ombre", **_lus(SURFACE, e))
+    surface = g.code(SURFACE, "Rugosité, métal, ombre, reflet", "CMOT_FLOAT4", **_lus(SURFACE, e))
     relief = g.code(RELIEF, "Relief", **_lus(RELIEF, e))
     g.sort(couleur, P.MP_BASE_COLOR), g.sort(relief, P.MP_NORMAL)
-    g.sort(g.scalaire("Reflet", .5), P.MP_SPECULAR)
-    for lettre, sortie in (("r", P.MP_ROUGHNESS), ("g", P.MP_METALLIC), ("b", P.MP_AMBIENT_OCCLUSION)):
+    for lettre, sortie in (("r", P.MP_ROUGHNESS), ("g", P.MP_METALLIC), ("b", P.MP_AMBIENT_OCCLUSION), ("a", P.MP_SPECULAR)):
         g.sort(g.canal(surface, lettre), sortie)
     return couleur
 
@@ -401,10 +412,10 @@ def instance(table, nom, lieu, maitres, tx, finition=""):
         teintes.update(Use=lineaire(fiche["use"]), Sale=lineaire(fiche["sale"]), Inverse=[1, 1, 1] if fiche.get("propre") else [1 / m for m in source["moyenne"]])
         nombres.update(Force=1 if fiche.get("propre") else fiche["force"], Rug0=fiche["rugosite"][0], Rug1=fiche["rugosite"][1], Metal=fiche["metal"], Relief=fiche["relief"],
                        Arete=0 if genre == "feuille" else 1, Fond=.2 if genre == "feuille" else .5, Macro=0 if fiche.get("propre") else fiche.get("macro", .06), Peint=1 if genre == "peint" else 0)
-        nombres.update(LIEUX[lieu], Flaque=fiche.get("flaque", 0))
+        nombres.update(LIEUX[lieu], Flaque=fiche.get("flaque", 0), Averse=fiche.get("mouille", 0))
         age = table["vieux"][fiche["vieux"]]
         teintes.update(Logis=LOGIS if lieu == "_Bati" else (0, 0, 0), Vieux=age["patine"], Temps=age["temps"], Grain=[*age["grain"], 0], Maille=[*(fiche.get("etendue") or source["taille"]), 0])
-        nombres.update(Couche=1 if source.get("tourne") else 0, Poli=age["poli"], Gras=age.get("gras", 1), Delave=age.get("delave", 0), Reflet=age.get("reflet", .5), PasPatine=table["patine"]["taille"], PasMenu=table["menus"][age["menu"]]["taille"])
+        nombres.update(Couche=1 if source.get("tourne") else 0, Poli=age["poli"], Gras=age.get("gras", 1), Fente=age.get("fente", 0), Delave=age.get("delave", 0), Reflet=age.get("reflet", .5), PasPatine=table["patine"]["taille"], PasMenu=table["menus"][age["menu"]]["taille"])
         lib.set_material_instance_texture_parameter_value(mi, "Menu", tx[age["menu"], "Menu"])
         if genre == "peint":
             teintes["Nu"] = lineaire(fiche["peinture"])
