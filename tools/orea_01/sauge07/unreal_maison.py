@@ -24,7 +24,7 @@ if str(ICI) not in sys.path:
 PROJET = "AelyraOrea-Claude"
 DOSSIER = "/Game/Orea/Maisons/Sauge07"
 MODELES, CARTE = DOSSIER + "/Modeles", DOSSIER + "/L_EssaiSauge07"
-FORME = "Sauge07_Forme"                                           # l'étiquette d'un modèle importé : l'empreinte de la pièce dont il vient
+SOURCE = "Sauge07_Source"                                         # l'étiquette d'un modèle importé : l'empreinte du fichier dont il vient
 INTERCHANGE = "Interchange.FeatureFlags.Import.FBX"
 ETAPES = ("textures", "matieres", "modeles", "suite", "maison", "carte", "vues", "finitions", "jeu", "marche")
 ACTEURS = {                                                       # blueprint -> groupes de pose
@@ -220,12 +220,12 @@ def fentes_de(maille):
 
 
 def pareil(nom, m, habits):
-    """Le modèle déjà dans le projet est-il celui du kit ? Même forme, mêmes matières : il n'y a rien à refaire."""
+    """Le modèle déjà dans le projet est-il celui du kit ? Même fichier, mêmes matières : il n'y a rien à refaire."""
     chemin = f"{MODELES}/SM_Sauge07_{nom}"
-    if not m.get("forme") or not lib.does_asset_exist(chemin):
+    if not lib.does_asset_exist(chemin):
         return False
     maille = u.load_asset(chemin)
-    return (lib.get_metadata_tag(maille, FORME) == m["forme"] and fentes_de(maille) == m["matieres"]
+    return (lib.get_metadata_tag(maille, SOURCE) == m["sha256"] and fentes_de(maille) == m["matieres"]
             and [x.material_interface.get_name() if x.material_interface else "" for x in maille.static_materials] == habits)
 
 
@@ -279,7 +279,7 @@ def modeles(src, kit, mat, suite=False):
         for k, v in dict(recompute_normals=False, recompute_tangents=True, use_mikk_t_space=True, generate_lightmap_u_vs=False, use_full_precision_u_vs=True, remove_degenerates=False).items():
             reglages.set_editor_property(k, v)
         sms.set_lod_build_settings(maille, 0, reglages)
-        lib.set_metadata_tag(maille, FORME, m.get("forme", ""))
+        lib.set_metadata_tag(maille, SOURCE, m["sha256"])
         mat.enregistre(maille)
     sx, sy = signes(kit)
     bilan["signes"], bilan["triangles_source"] = [sx, sy], total

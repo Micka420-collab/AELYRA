@@ -107,7 +107,7 @@ DANSE = """float h = V.g * V.g, a = H * 40 + P.x * .7;
 return float3(sin(T * 6.1 + a) + .5 * sin(T * 13.3 + a * 2), cos(T * 5.3 + a) + .5 * sin(T * 11.9 + a), .8 * sin(T * 9.7 + a)) * h * Vent;"""
 BRAISE = """float g = dot(T, float3(.2126, .7152, .0722));
 float s = .75 + .25 * sin(Ti * .9 + H * 20 + dot(P, float3(.05, .04, .06)));
-return Teinte * g * g * 6 * Lumiere * s;"""
+return Teinte * ((1 - Variation) + 2 * Variation * H) * g * g * 6 * Lumiere * s;"""
 FUMEE = """float bord = 1 - smoothstep(.25, 1, V.b), h = V.g;
 float n = saturate(A * 1.5 - .25) * saturate(B * 1.6 - .2);
 return float3(saturate(n * 2.1) * bord * smoothstep(0, .05, h) * pow(1 - h, 1.35) * Densite, 0, 0);"""
@@ -355,7 +355,7 @@ def maitresses(tx):
     r["flamme"] = g.fini()
     g = Graphe("M_Sauge07_Braise", shading_model=M.MSM_UNLIT)
     t = g.image("Couleur", bois["Couleur"], u.MaterialSamplerType.SAMPLERTYPE_COLOR)
-    g.sort(g.code(BRAISE, "Braise", T=(t, "RGB"), H=g.usure("A"), P=g.place(), Ti=g.temps(), Teinte=g.teinte("Teinte"), Lumiere=g.scalaire("Lumiere", 4.)), P.MP_EMISSIVE_COLOR)
+    g.sort(g.code(BRAISE, "Braise", Variation=g.scalaire("Variation"), T=(t, "RGB"), H=g.usure("A"), P=g.place(), Ti=g.temps(), Teinte=g.teinte("Teinte"), Lumiere=g.scalaire("Lumiere", 4.)), P.MP_EMISSIVE_COLOR)
     r["braise"] = g.fini()
     g = Graphe("M_Sauge07_Fumee", shading_model=M.MSM_DEFAULT_LIT, blend_mode=B.BLEND_TRANSLUCENT, two_sided=True,
                translucency_lighting_mode=u.TranslucencyLightingMode.TLM_VOLUMETRIC_NON_DIRECTIONAL)
