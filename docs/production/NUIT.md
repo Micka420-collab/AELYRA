@@ -50,7 +50,7 @@ Ces lunes durcissent aussi les bêtes hostiles des camps de la zone. Elles ne ch
 - **On les voit venir.** Une meute se montre dès 110 m et marche au pas, 1,3 m/s, en file, sur un chemin qui ne change pas. Aucune bête n'apparaît à moins de 40 m de quelqu'un.
 - **Elles s'appellent.** Celle qui flaire quelqu'un crie ; celles qui sont à moins de 24 m n'arrivent que 1,2 s plus tard.
 - **Les attaques s'annoncent comme de jour.** La nuit raccourcit l'attente entre deux attaques, jamais l'annonce d'un coup.
-- **Aucun coup ne prend plus de la moitié d'une vie pleine.** Le plus gros, la charge du Mâche-Cendres sous trois lunes, prend 48 % d'une vie pleine à la classe la plus fragile, au niveau du lieu. Quelqu'un de déjà ébranlé encaisse un quart de plus : 60 %.
+- **Aucun coup d'une meute ne prend plus de la moitié d'une vie pleine.** Le plus gros, la charge du Mâche-Cendres sous trois lunes, prend 48 % d'une vie pleine à la classe la plus fragile, au niveau du lieu. Quelqu'un de déjà ébranlé encaisse un quart de plus : 60 %. Les bêtes des camps ont un âge ; la plus vieille, « d'avant les villes », frappe déjà plus fort que cela de jour, et la nuit n'y ajoute rien.
 - **Elles reviennent la nuit d'après.** Une meute vaincue ne repousse pas dans la même nuit, mais aucune ne disparaît pour de bon. Leur départ et leur sens de marche changent chaque nuit.
 
 ## Où elles marchent
@@ -79,10 +79,10 @@ Sur la vraie carte, avec le vrai serveur et le vrai terrain, en attaquant la bê
 
 | Bêtes attaquées chez elles | Seul | À deux | À trois |
 |---|---|---|---|
-| De jour, un camp | 100 %, 37 s | 100 %, 23 s | 100 %, 17 s |
+| De jour, un camp | 97 %, 36 s | 100 %, 23 s | 100 %, 18 s |
 | Une lune, 4 bêtes | 99 %, 31 s | 100 %, 19 s | 100 %, 14 s |
-| Deux lunes, 5 bêtes | 66 %, 43 s | 100 %, 25 s | 100 %, 17 s |
-| Trois lunes, 6 bêtes | 28 %, 76 s | 97 %, 39 s | 100 %, 23 s |
+| Deux lunes, 5 bêtes | 67 %, 43 s | 100 %, 25 s | 100 %, 17 s |
+| Trois lunes, 6 bêtes | 29 %, 74 s | 97 %, 39 s | 100 %, 24 s |
 
 Qui marche sur un sentier sans chercher le combat peut l'éviter en regardant devant soi. Le joueur prudent laisse passer la meute qu'il voit, et repart au plus tard une minute après (douze parties par case) :
 

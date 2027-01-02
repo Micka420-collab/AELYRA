@@ -21,7 +21,11 @@ from tools.world.build import CORE, FLAGS, ROOT, SOURCE, compile_all, write_tabl
 from .lab import CLASSES, gear
 
 LEVELS = range(1, 31)          # jusqu'aux bêtes les plus fortes de la carte
-RULES = ("combat/combat", "combat/reference", "story/story", "zone/library", "zone/loot", "zone/ledger", "zone/realm")
+
+
+def rules() -> list[Path]:
+    """Le serveur de zone et ce dont il dépend, sans leurs essais. Un fichier ajouté là-bas se compile ici sans qu'on y pense."""
+    return sorted(p for part in ("combat", "story", "zone") for p in (ROOT / "native" / part).glob("*.cpp") if p.stem != "bench" and not p.stem.endswith("_test"))
 
 
 def heroes() -> dict:
@@ -34,7 +38,7 @@ def prepare(folder: Path, compiler: str = "c++", sanitize: bool = False) -> list
     write_tables(folder / "tables.json")
     (folder / "joueurs.json").write_text(json.dumps(heroes(), ensure_ascii=False), "utf-8")
     extra = ["-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-g"] if sanitize else []
-    sources = [SOURCE / f"{name}.cpp" for name in CORE] + [ROOT / f"native/{name}.cpp" for name in RULES] + [ROOT / "tests/night/orea_night.cpp"]
+    sources = [SOURCE / f"{name}.cpp" for name in CORE] + rules() + [ROOT / "tests/night/orea_night.cpp"]
     compile_all([compiler, *FLAGS, *extra, "-pthread", f"-I{ROOT / 'native'}"], sources, {folder / "orea_night": set()}, [compiler, *extra, "-pthread"])
     return [str(folder / "orea_night"), str(ROOT / "design/data"), str(folder / "tables.json"), str(folder / "joueurs.json")]
 
