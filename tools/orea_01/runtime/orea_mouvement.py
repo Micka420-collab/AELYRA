@@ -1,6 +1,6 @@
 """Oréa • présentation des déplacements. Toutes les distances sont en centimètres."""
 from dataclasses import dataclass
-from math import atan2, cos, degrees, sin, radians, hypot, exp, isfinite
+from math import atan2, cos, degrees, sin, radians, hypot, exp, isfinite, pi
 from statistics import median
 
 # Repère de la capsule, avant et droite.
@@ -37,7 +37,7 @@ def tournure(vx, vy, yaw, cap):
     sans cela, les pieds partent de travers et glissent sur tout l'appui.
     """
     avant, droite = AXES[cap]
-    return (degrees(atan2(vy, vx)-atan2(droite, avant))-yaw+180.) % 360.-180.
+    return tour(degrees(atan2(vy, vx)-atan2(droite, avant))-yaw)
 
 
 def plages(piste, hz, allure, marge=3.):
@@ -176,6 +176,72 @@ class Ancre:
         return x, y, suite[2]
 
 
+def tour(angle):
+    """Le même angle entre -180 et 180 degrés."""
+    return (angle+180.) % 360.-180.
+
+
+class Pivot:
+    """Le corps et les pieds d'un héros immobile pendant que la visée tourne.
+
+    Un héros debout suit la visée : sans rien faire, ses semelles patinent en rond. Ici le corps garde son cap,
+    puis se retourne en deux pas quand la visée s'en écarte. Un pied se lève et va droit à sa place d'arrivée,
+    puis l'autre. Le côté où il tourne part le premier, donc les jambes ne se croisent pas.
+    """
+    SEUIL, DUREE = 50., .44
+    # Un geste demande d'être face à la visée tout de suite.
+    SEUIL_GESTE, DUREE_GESTE = 8., .28
+    LEVEE = 6.
+    LIMITE = 110.
+
+    def __init__(self):
+        self.oublier()
+
+    def oublier(self):
+        self.cap = self.vise = self.temps = None
+
+    def avancer(self, dt, vise, cap, geste=False):
+        """Rend le cap du corps. `cap` est celui qu'il montre, lu seulement à l'arrivée au repos."""
+        if self.cap is None:
+            self.vise, self.cap, self.temps = vise, vise+tour(cap-vise), None
+        self.vise += tour(vise-self.vise)
+        ecart = self.vise-self.cap
+        if self.temps is None and abs(ecart) > (self.SEUIL_GESTE if geste else self.SEUIL):
+            self.temps, self.depart, self.arrivee = 0., self.cap, self.vise
+            self.duree = self.DUREE_GESTE if geste else self.DUREE
+            self.droite = ecart > 0.
+        if self.temps is not None:
+            self.temps += max(0., dt)
+            part = min(1., self.temps/self.duree)
+            if part < .5:
+                # Tant que le premier pied est en l'air, sa place d'arrivée peut encore suivre la visée.
+                self.arrivee = self.vise
+            self.cap = self.depart+(self.arrivee-self.depart)*doux(part)
+            if part >= 1.:
+                self.temps = None
+        self.cap = max(self.vise-self.LIMITE, min(self.vise+self.LIMITE, self.cap))
+        return self.cap
+
+    def pied(self, droit, place, base):
+        """Où mettre une cheville, et de combien la lever. None quand l'animation suffit.
+
+        `place` est la cheville de l'animation, sous le cap que `avancer` vient de rendre.
+        """
+        if self.cap is None or self.temps is None:
+            return None
+        part = min(1., max(0., 2.*self.temps/self.duree-(droit != self.droite)))
+        x, y = place[0]-base[0], place[1]-base[1]
+        def sous(cap):
+            a = radians(cap-self.cap)
+            return base[0]+x*cos(a)-y*sin(a), base[1]+x*sin(a)+y*cos(a)
+        (x0, y0), (x1, y1), e = sous(self.depart), sous(self.arrivee), doux(part)
+        return x0+(x1-x0)*e, y0+(y1-y0)*e, self.LEVEE*sin(pi*part)
+
+
+def doux(x):
+    return x*x*(3.-2.*x)
+
+
 def contacts(u, corps, pied):
     """La cheville affichée, puis le talon et la pointe : trois points du monde.
 
@@ -248,6 +314,8 @@ def transition(nom):
 
 
 REPRISE = .15
+# Au-dessus de cette allure, en cm/s, un geste de tout le corps ferait patiner les jambes.
+MARCHE = 120.
 
 
 class Pilote:
@@ -306,6 +374,9 @@ class Animation:
         self.poids = [0., 0.]
         self.cibles = [None, None]
         self.attente = self.tour = 0.
+        self.pivot, self.fixe = Pivot(), False
+        # Instant où un geste de tout le corps a été lancé d'ici, None sinon.
+        self.grand = None
         racine = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_content_dir()))
         fichier = racine/'Orea/Astra/Anim'/('Foulees_'+self.profil+'.json')
         donnees = json.loads(fichier.read_text(encoding='utf-8'))
@@ -345,9 +416,17 @@ class Animation:
 
     def detacher(self, acteur):
         """Au menu, le héros quitte le joueur et reprend sa place sur le quai."""
+        self.fixer(False)
         garder = self.u.DetachmentRule.KEEP_WORLD
         self.corps.remove_tick_prerequisite_component(self.porteur.character_movement)
         acteur.detach_from_actor(garder, garder, garder)
+
+    def fixer(self, oui):
+        """Attaché à la capsule, le corps tournerait avec elle une image avant que le script ne le retienne."""
+        if self.fixe != oui:
+            # Sans cette fonction, le corps aurait une image de retard : mieux vaut cela que perdre tout le lecteur.
+            getattr(self.corps, 'set_absolute', lambda *_: None)(False, oui, False)
+            self.fixe = oui
 
     def sol(self, g, dt, air, tenir=False):
         u, s = self.u, g.s
@@ -375,7 +454,12 @@ class Animation:
                               for t, repos in zip(touches, (0., pied['hauteur_pointe']))]
                     hauteur = min(a[1] for a in appuis)
                     x, y, z = self.ancres[i].avancer(dt, (x, y, z), appuis, (base.x, base.y), tenir)
-                    sous, prevues = [(x+t.x-pivot.x, y+t.y-pivot.y) for t in touches], self.ancres[i].prevues
+                    prevues = self.ancres[i].prevues
+                    pas = self.pivot.pied(pied['os'].endswith('_r'), (pos.x, pos.y), (base.x, base.y))
+                    if pas:
+                        x, y, leve = pas
+                        z, prevues = z+leve, [h+leve for h in prevues]
+                    sous = [(x+t.x-pivot.x, y+t.y-pivot.y) for t in touches]
                 else:
                     sous, prevues = [(x, y)], [z-base.z-pied['hauteur']]
                 sols = [plancher(u, s.world, *p, base.z, [s.pawn, g.actor]) for p in sous]
@@ -413,26 +497,44 @@ class Animation:
         geste = index if index in (5, 6, 7) else None
         corps = inst.is_slot_active('DefaultSlot')
         haut = inst.is_slot_active('UpperBody')
+        allure = hypot(vitesse.x, vitesse.y)
+        court = allure > MARCHE
+        if geste != 7:
+            self.grand = None
         if geste is not None and geste != self.geste and not (corps or haut):
-            slot = 'DefaultSlot' if geste == 7 else 'UpperBody'
-            montage = inst.play_slot_animation_as_dynamic_montage(
-                g.anim[self.voie][geste], slot, .065, REPRISE, 1., 1)
-            if not montage:
-                raise RuntimeError('Geste de la galerie refusé')
-            corps = slot == 'DefaultSlot'
+            slot = 'DefaultSlot' if geste == 7 and not court else 'UpperBody'
+            self.jouer(g, geste, slot)
+            corps, haut = slot == 'DefaultSlot', slot == 'UpperBody'
+            self.grand = g.s.now if corps else None
+        elif self.grand is not None and corps and court:
+            # Le héros part en courant au milieu d'un geste de tout le corps : ses jambes lui sont rendues.
+            self.jouer(g, geste, 'UpperBody', -1., g.s.now-self.grand)
+            corps, haut, self.grand = False, True, None
         self.geste = geste
         # Un geste garde le héros face à sa visée. Le reste du temps, il se tourne vers sa course.
         libre = lecture.nom.startswith('Jog_') and not (corps or haut or air)
         yaw = g.s.pawn.get_actor_rotation().yaw
-        voulu = tournure(vitesse.x, vitesse.y, yaw, self.pilote.cap) if libre else 0.
-        self.tour += ((voulu if abs(voulu) <= 60. else 0.)-self.tour)*(1.-exp(-12.*dt))
-        if abs(self.tour) > .05:
+        pose = lecture.nom == self.pilote.repos and not (corps or air)
+        self.fixer(pose)
+        if pose:
+            self.tour = self.pivot.avancer(dt, yaw, yaw+self.tour, haut)-self.pivot.vise
+        else:
+            self.pivot.oublier()
+            # Presque arrêté, le héros n'a plus de direction de course : il garde son tour jusqu'au repos.
+            voulu = 0. if not libre else tournure(vitesse.x, vitesse.y, yaw, self.pilote.cap) if allure > 17. else self.tour
+            self.tour += ((voulu if abs(voulu) <= 60. else 0.)-self.tour)*(1.-exp(-12.*dt))
+        if pose or abs(self.tour) > .05:
             # Le quai remet le corps face à la visée à chaque image, modèle tourné de -90 degrés.
             g.actor.set_actor_rotation(self.u.Rotator(roll=0., pitch=0., yaw=yaw-90.+self.tour), True)
         # L'IK se trouve en amont des deux emplacements. Même pendant le fondu
         # de sortie, elle ne peut donc pas corriger les pieds d'un montage.
         self.sol(g, dt, air or corps, lecture.nom.startswith('Jog_'))
         g.last = index
+
+    def jouer(self, g, geste, slot, *depart):
+        if not self.instance.play_slot_animation_as_dynamic_montage(
+                g.anim[self.voie][geste], slot, .065, REPRISE, 1., 1, *depart):
+            raise RuntimeError('Geste de la galerie refusé')
 
 
 def quitter(g):

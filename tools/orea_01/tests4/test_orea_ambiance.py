@@ -621,9 +621,10 @@ class Maillages(unittest.TestCase):
     def test_plan_de_pose(self):
         acteurs=ed.plan()
         noms=[a for a,*_ in acteurs]
-        self.assertEqual((len(noms),len(set(noms))),(15,15))
+        self.assertEqual((len(noms),len(set(noms))),(18,18))
         attendus={jeu.etiquette(n) for n in ('Brume','Embruns','Poussiere','Gouttes','Pluie','Eclats')}
         attendus|={jeu.etiquette('Braises_'+k) for k in jeu.FOYERS}|{jeu.etiquette('Pas',i) for i in range(jeu.RESERVE)}
+        attendus|={jeu.etiquette('Nappe',i) for i in range(jeu.NAPPES)}
         self.assertEqual(set(noms),attendus)
         self.assertFalse(set(noms)&{'Ambiance_'+k for k in HOUSES},'les lampes gardent leurs étiquettes')
         self.assertEqual((set(ed.FOYERS),ed.DUREE,ed.RESERVE),(set(jeu.FOYERS),jeu.DUREE,jeu.RESERVE))
@@ -643,6 +644,13 @@ class Bidon:
     def set_editor_property(self,k,v):self.p[k]=v
     def get_editor_property(self,k):return self.p[k]
     def modify(self):pass
+
+
+class Brouillard(Bidon):
+    def set_editor_property(self,k,v):
+        if k not in ('radial_fog_extinction','height_fog_extinction','height_fog_falloff','height_fog_offset',
+                     'fog_phase_g','fog_albedo'):raise Exception('Propriété inconnue '+k)
+        super().set_editor_property(k,v)
 
 
 class Editeur:
@@ -698,6 +706,12 @@ class Editeur:
             def set_actor_hidden_in_game(s,v):s.p['cache']=v
             def get_editor_property(s,k):return s.p.get('cache',False) if k=='hidden' else s.p[k]
         class Pawn(StaticMeshActor):pass
+        class LocalFogVolume(StaticMeshActor):
+            """Un volume du moteur : les seuls réglages que la documentation de la 5.9 lui donne."""
+            def __init__(s,lieu):
+                super().__init__(lieu)
+                s.brume=Brouillard()
+            def get_component_by_class(s,c):return s.brume if c=='LocalFogVolumeComponent' else None
         class Acteurs:
             def get_all_level_actors(_):return list(e.acteurs)
             def spawn_actor_from_class(_,classe,lieu,_r):
@@ -779,7 +793,7 @@ class Editeur:
                 champs[5]=Vector(a.x,a.y,ed.SOL)
                 return N(to_tuple=lambda:champs)
         self.u=N(Vector=Vector,StaticMesh=StaticMesh,Material=Material,StaticMeshActor=StaticMeshActor,
-                 Texture2D=Texture2D,Pawn=Pawn,Volume=type('Volume',(StaticMeshActor,),{}),
+                 Texture2D=Texture2D,Pawn=Pawn,LocalFogVolume=LocalFogVolume,LocalFogVolumeComponent='LocalFogVolumeComponent',Volume=type('Volume',(StaticMeshActor,),{}),
                  Rotator=lambda **k:N(**k),LinearColor=lambda *c:c,CustomInput=Bidon,AssetImportTask=Bidon,
                  VertexInstanceID=Bidon,MaterialFactoryNew=lambda:None,ScopedEditorTransaction=Ecran,
                  Paths=N(project_dir=lambda:str(self.dossier),convert_relative_path_to_full=lambda p:p),
@@ -819,18 +833,24 @@ class Construction(unittest.TestCase):
         self.assertTrue(all(f['sommets_relus']>0 for f in r['effets'].values()))
         self.assertEqual((set(r['toits_estimes']),set(r['foyers_estimes'])),(set(ed.TOITS),set(ed.FOYERS)))
         poses=ed.poser()
-        self.assertEqual((len(poses),len(self.e.acteurs)),(15,15))
+        self.assertEqual((len(poses),len(self.e.acteurs)),(18,18))
         self.assertEqual(ed.poser(),poses)
-        self.assertEqual(len(self.e.acteurs),15,'relancer ne double rien')
+        self.assertEqual(len(self.e.acteurs),18,'relancer ne double rien')
         for a in self.e.acteurs:
             c=a.static_mesh_component.p
             self.assertTrue(a.p['cache'])
+            if isinstance(a,self.e.u.LocalFogVolume):
+                # Aucun maillage, un rayon de 16 m, et rien à voir tant que le jeu ne l'a pas demandé.
+                r=a.brume.p
+                self.assertEqual((c,a.p['echelle'].to_tuple(),r['height_fog_extinction']),({},(3.2,)*3,0.))
+                self.assertGreater(r['radial_fog_extinction'],3.)
+                continue
             self.assertEqual((c['collision'],c['ombre'],c['mobilite'],a.p['echelle'].to_tuple()),
                              ('NoCollision',False,'MOVABLE',(1.,1.,1.)))
             self.assertFalse(c['maillage'].p['nanite_settings'].p['enabled'])
             self.assertFalse(c['maillage'].p['reglages'].p['generate_lightmap_u_vs'])
         self.assertTrue(self.e.sauves and all(s.startswith('/Game/Orea/Astra/') for s in self.e.sauves))
-        self.assertEqual((ed.retirer(),self.e.acteurs,ed.retirer()),(15,[],0))
+        self.assertEqual((ed.retirer(),self.e.acteurs,ed.retirer()),(18,[],0))
 
     def test_retirer_ne_touche_que_les_effets(self):
         lampe=self.e.u.StaticMeshActor(None)
@@ -859,7 +879,7 @@ class Construction(unittest.TestCase):
         r=ed.construire()
         self.assertEqual(set(r['effets']),set(ed.EFFETS))
         self.assertFalse([k for k in self.e.assets if 'StaticMeshes' in k])
-        self.assertEqual(len(ed.poser()),15)
+        self.assertEqual(len(ed.poser()),18)
 
     def test_releve_de_la_pluie(self):
         """Un auvent, un passant et un oiseau au-dessus du pavé : seul l'auvent arrête la pluie."""
@@ -979,6 +999,11 @@ class Acteur:
                 return c.materiau
             def set_material(c,i,m):c.materiau=m
         self.static_mesh_component=C()
+        self.brume=None
+        class Volume:
+            def set_height_fog_extinction(c,v):a.brume=v
+        self.volume=Volume()
+    def get_component_by_class(self,c):return self.volume if c=='LocalFogVolumeComponent' else None
     def get_actor_location(self):return self.lieu
     def set_actor_location(self,l,balayer,teleporter):self.lieu=l
     def set_actor_hidden_in_game(self,v):
@@ -1000,7 +1025,7 @@ def partie(sans=()):
 class Conduite(unittest.TestCase):
     def setUp(self):
         self.avis=[]
-        faux=N(Vector=Lieu,LinearColor=lambda *c:c,log_warning=self.avis.append)
+        faux=N(Vector=Lieu,LocalFogVolumeComponent='LocalFogVolumeComponent',LinearColor=lambda *c:c,log_warning=self.avis.append)
         p=patch.dict(sys.modules,unreal=faux)
         p.start()
         self.addCleanup(p.stop)
@@ -1015,7 +1040,7 @@ class Conduite(unittest.TestCase):
 
     def test_tout_est_cache_au_depart(self):
         e=jeu.Effets(self.s)
-        self.assertEqual((e.bilan()['presents'],e.bilan()['visibles'],e.absents),(15,[],[]))
+        self.assertEqual((e.bilan()['presents'],e.bilan()['visibles'],e.absents),(18,[],[]))
         self.assertTrue(all(a.cache for t,a in self.s.objects.items() if t.startswith(jeu.PREFIXE)))
 
     def test_le_jeu_ne_regle_que_des_parametres_connus(self):
@@ -1030,9 +1055,47 @@ class Conduite(unittest.TestCase):
         self.s.indoor=None
         self.jouer(e,4.,mouille=0.,pluie=0.,brume=0.)
         for t,nom,_ in ed.plan():
+            if nom=='Nappe':continue
             m=self.s.objects[t].m
             self.assertLessEqual(set(m.nombres),set(ed.EFFETS[nom]['nombres']),t)
             self.assertLessEqual(set(m.couleurs),set(ed.EFFETS[nom]['couleurs']),t)
+
+    def test_nappe_de_brouillard(self):
+        """Une vraie nappe au banc, un léger voile à midi, rien dans une maison ni sous le profil faible."""
+        def force(grade='Épique',heure=12.,dedans=None,**air):
+            s=self.s=partie()
+            s.ciel.clock.hour,s.indoor,self.air=heure,dedans,Air()
+            e=jeu.Effets(s)
+            self.jouer(e,8.,grade,**{**dict(vent=.2,mouille=0.,pluie=0.,brume=0.),**air})
+            v={(s.objects[jeu.etiquette('Nappe',i)].brume,s.objects[jeu.etiquette('Nappe',i)].cache) for i in range(jeu.NAPPES)}
+            self.assertEqual(len(v),1)
+            return v.pop()
+        # Densité par mètre : la force du moteur compte pour un rayon.
+        for _,_,rayon in ed.NAPPES:self.assertAlmostEqual(jeu.NAPPE_PLEINE/(rayon*.01),.025)
+        pleine,aube,midi=force(brume=1.),force(heure=6.4),force()
+        self.assertEqual({c for _,c in (pleine,aube,midi)},{False})
+        self.assertAlmostEqual(pleine[0],jeu.NAPPE_PLEINE,delta=.01)
+        self.assertTrue(.3<aube[0]/pleine[0]<.7)
+        self.assertTrue(.1<midi[0]/pleine[0]<.2)
+        self.assertEqual(force(dedans='MaisonBraise',brume=1.)[1],True)
+        self.assertEqual(force('Faible',brume=1.)[1],True)
+        # Rien n'est écrit quand rien ne change, et un volume d'une autre sorte est laissé de côté.
+        e=jeu.Effets(self.s)
+        self.jouer(e,8.)
+        avant=e.voiles['Nappe_0'].ecrits
+        self.jouer(e,3.)
+        self.assertEqual(e.voiles['Nappe_0'].ecrits,avant)
+        self.assertLess(avant,30)
+        e.fermer()
+        self.assertTrue(self.s.objects[jeu.etiquette('Nappe',0)].cache)
+        self.s=partie()
+        self.s.objects[jeu.etiquette('Nappe',1)].volume=None
+        self.assertEqual(jeu.Effets(self.s).absents,['Nappe_1'])
+
+    def test_les_nappes_couvrent_le_quai(self):
+        """La rue, l'estacade et le départ du joueur sont à plus de quatre mètres du bord d'une nappe."""
+        for x,y in ((-14660.,-35.),(-16800.,0.),(-14970.,750.),(-12500.,300.)):
+            self.assertTrue(any(math.dist((x,y),n[:2])<n[2]-400. for n in ed.NAPPES),(x,y))
 
     def test_brume_a_l_aube_au_banc_et_apres_la_pluie(self):
         f=jeu.force_brume
@@ -1246,7 +1309,7 @@ class Conduite(unittest.TestCase):
         e.avancer(1.,self.air)
         e.pas(Lieu(),'Terre',1.,1.)
         self.assertTrue(all(self.s.objects[t].cache for t in depart))
-        self.assertEqual(jeu.Effets(self.s).bilan()['presents'],15,'une nouvelle partie repart de zéro')
+        self.assertEqual(jeu.Effets(self.s).bilan()['presents'],18,'une nouvelle partie repart de zéro')
 
     def test_fermer_quand_le_monde_n_existe_plus(self):
         e=jeu.Effets(self.s)

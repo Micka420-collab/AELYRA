@@ -10,10 +10,10 @@ Tout ce qui suit a été construit et joué dans Unreal 5.9, dans la copie `Aely
 
 | Lot | Dans Unreal | Reste à faire |
 |---|---|---|
-| 1 · déplacement | deux Blueprints d'animation, foulées calibrées sur la pointe du pied, corps attaché à la capsule, pied tenu au sol | passer sous 3 cm au pire appui, mesurer les marches et les pentes |
+| 1 · déplacement | deux Blueprints d'animation, foulées calibrées sur la pointe du pied, corps attaché à la capsule, pied tenu au sol | passer sous 3 cm au pire appui, mesurer les marches, les pentes, les sauts, les esquives et les attaques en déplacement |
 | 2 · place aux attaques | gestes joués à l'arrêt, en course, en tournant et en sautant, pour les trois héros, sans que les jambes s'arrêtent | les attaques elles-mêmes, dans un autre lot |
 | 3 · sons | 109 sons, dont 105 vrais enregistrements : pas, harnais, réceptions et port ; ils se déclenchent et s'éteignent avec le quai | importer les 42 sons du port, reçus après la séance ; une écoute par une personne ; les 4 du Primordial sont calculés |
-| 3 · effets | brume basse, embruns, braises, poussière et gouttes : 13 acteurs posés, tous retirés à la fermeture | construire et régler la pluie fine et ses éclaboussures, écrites ensuite et jamais encore vues dans Unreal |
+| 3 · effets | brume basse, embruns, braises, poussière et gouttes : 13 acteurs posés, tous retirés à la fermeture | construire et régler la pluie fine, ses éclaboussures et la nappe de brouillard (18 acteurs en tout), écrites ensuite et jamais encore vues dans Unreal |
 | 4 · habitants | gestes de Seuillan et de Perluise branchés sur le service, le temps et l'approche | choix des gestes à l'œil |
 
 ### Pieds au sol
@@ -45,7 +45,16 @@ Trois corrections viennent de ces mesures :
 - la jambe est entièrement prise quand le pied est encore à 12 cm du sol, au lieu de 5 : il ne glisse plus pendant les deux premières images ;
 - en diagonale, le corps tourne vers sa course, de 60 degrés au plus, sauf pendant un geste ou un saut.
 
-Ce qui n'est pas mesuré : les marches, les pentes, les esquives et les attaques en déplacement. Le calcul des marches n'a que des essais sans Unreal.
+Ce qui n'est pas encore mesuré : les marches, les pentes, les sauts, les esquives, les attaques en déplacement et le demi-tour sur place. L'outil est écrit et essayé sans Unreal :
+
+- `astra_releve.poser_parcours()` pose, loin au-dessus du quai et sans enregistrer la carte, un escalier de 30 marches (16 cm de haut, 30 cm de profondeur) et une rampe à 15 degrés ; `retirer_parcours()` les enlève. Puis `appuis(voie, terrain='montee')`, `'descente'`, `'cote'` ou `'pente'`.
+- `appuis(voie, geste='saut')`, `'elan'` (l'esquive de Yin), `'frappe'`, `'grand'`, `'arret'` ou `'pivot'` : le geste part au milieu de la course, et `phases` sépare les appuis d'avant et d'après.
+- `trainee_cm` donne le plus long chemin d'un pied qui touche le sol, même quand il file trop vite pour compter comme un appui. `secousse_cm` donne le plus grand à-coup vertical du bassin d'une image à l'autre.
+
+Deux glissements se voyaient dans le code avant toute mesure. Ils sont corrigés, et restent à voir dans le jeu :
+
+- **Demi-tour sur place.** Le corps suivait la visée, pieds collés à lui : les semelles patinaient en rond. Il garde maintenant son cap jusqu'à 50 degrés d'écart, puis se retourne en deux pas de 0,22 s, un pied après l'autre. Une attaque le remet face à la visée en 0,28 s.
+- **Grand geste en courant.** La technique de la touche L prenait tout le corps : les jambes se figeaient pendant que le héros avançait. Au-dessus de 120 cm/s elle passe au haut du corps, même si la course part au milieu du geste.
 
 ### Vitesse du jeu
 
@@ -84,6 +93,7 @@ Ces 42 sons sont mesurés, pas écoutés, et pas encore importés dans Unreal.
 - **Les filets.** Un à deux pixels de large, au plus, quelle que soit la distance : plus loin, ils pâlissent au lieu de grossir. 1 000 filets proches et 1 000 nappes de quatorze, autour de la caméra. Ceux de la carte (`Averse_Pluie`) s'effacent tant que ceux-ci marchent, et reviennent s'ils manquent.
 - **Les toits.** `construire()` relève la première surface sous le ciel tous les 12,5 cm, soit 213 120 tracés, et la range dans la texture `T_Astra_Abri`. La pluie s'y arrête et les éclaboussures en partent, sauf au bord d'un objet, où elles flotteraient. À relancer quand le décor change. Un relevé presque vide arrête la construction.
 - **La brume.** Nappes deux fois plus plates et plus larges, fondues sur 200 cm contre le décor au lieu de 85. Celle d'après la pluie est deux fois et demie plus faible : elle blanchissait les pavés.
+- **La nappe.** L'image du quai demande environ 0,025 par mètre sous 1,5 m de haut. Mesurées hors d'Unreal, les cartes de brume donnent 0,0034 au plus ; poussées plus haut, elles font des taches blanches. Trois volumes de brouillard du moteur (`LocalFogVolume`, 16 m de rayon) portent donc la densité, et les cartes restent des volutes. Leur force suit l'aube, le banc du large et la pluie, avec un léger fond à toute heure ; rien sous le profil Faible. Les réglages de départ viennent de la documentation du moteur et sont à étalonner sur une capture. Le projet doit avoir « Support Local Fog Volumes » actif.
 
 ### Comment le jeu s'en sert
 
@@ -114,7 +124,7 @@ $env:PYTHONPATH = (Resolve-Path tools/orea_01/runtime).Path
 python -B -m unittest discover -s tools/orea_01/tests4
 ```
 
-489 essais, dont 5 sautés quand numpy, scipy, numba ou le moteur sonore du fil musique manquent. Les contacts de pieds sont éprouvés sur des foulées simulées à 20, 60 et 144 images par seconde : sur le plat, aucun pas manqué ni doublé, et moins de 50 ms de retard. En montant un escalier au pas, le retard peut atteindre environ 220 ms.
+499 essais, dont 5 sautés quand numpy, scipy, numba ou le moteur sonore du fil musique manquent. Les contacts de pieds sont éprouvés sur des foulées simulées à 20, 60 et 144 images par seconde : sur le plat, aucun pas manqué ni doublé, et moins de 50 ms de retard. En montant un escalier au pas, le retard peut atteindre environ 220 ms.
 
 ### Pièges rencontrés dans Unreal
 

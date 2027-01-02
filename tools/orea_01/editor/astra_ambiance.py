@@ -27,6 +27,9 @@ DEMI=4.              # demi-côté en cm d'une carte telle qu'elle est écrite d
 SOL=7808.            # sol du quai, en cm
 RESERVE=6
 # Zones en cm, repère d'Unreal : x vers l'est, y vers le sud.
+# Nappes basses : centre au sol et rayon, en cm. Le moteur donne 5 m de rayon à un volume d'échelle 1.
+NAPPES=((-17300.,200.,1600.),(-15300.,200.,1600.),(-13300.,200.,1600.))
+RAYON_MOTEUR=500.
 PORT=((-18450.,-820.),(-11750.,1730.))
 ALLEE=((-17050.,-435.,7815.),(-14150.,-15.,8190.))
 RAMBARDE=((-18420.,1816.),(-11780.,1850.))
@@ -559,6 +562,7 @@ def plan(foyers=None):
     foyers={**FOYERS,**(foyers or {})}
     acteurs=[(PREFIXE+nom,nom,cartes(nom)[0]) for nom in ('Brume','Embruns','Poussiere','Gouttes','Pluie','Eclats')]
     acteurs+=[(PREFIXE+'Braises_'+k,'Braises',p) for k,p in foyers.items()]
+    acteurs+=[(PREFIXE+'Nappe_'+str(i),'Nappe',(x,y,SOL)) for i,(x,y,_) in enumerate(NAPPES)]
     acteurs+=[(PREFIXE+'Pas_'+str(i),'Pas',(-15600.,-222.,SOL)) for i in range(RESERVE)]
     return acteurs
 
@@ -862,6 +866,18 @@ def nos_acteurs(u):
     return trouves
 
 
+def nappe(u,a,lieu,rayon,manques):
+    """Règle un volume de brouillard : plein au cœur, fondu au bord, épais d'un mètre cinquante au sol."""
+    c=a.get_component_by_class(u.LocalFogVolumeComponent)
+    c.modify()
+    a.set_actor_location_and_rotation(lieu,u.Rotator(),False,True)
+    a.set_actor_scale3d(u.Vector(*(rayon/RAYON_MOTEUR,)*3))
+    # À 1000, la hauteur où la nappe tombe au tiers vaut un dixième de son rayon.
+    essayer(c,manques,radial_fog_extinction=4.,height_fog_extinction=0.,height_fog_falloff=1000.*rayon/1600.,
+            height_fog_offset=0.,fog_phase_g=.35,fog_albedo=u.LinearColor(.86,.92,1.,1.))
+    a.set_actor_hidden_in_game(True)
+
+
 def poser():
     """Pose les acteurs, ou remet ceux qui existent à leur place. Ils restent cachés jusqu'au jeu."""
     import unreal as u
@@ -877,10 +893,15 @@ def poser():
     with u.ScopedEditorTransaction('Oréa • Effets du port'):
         for etiquette,nom,p in voulus:
             lieu=u.Vector(*p)
-            a=(deja.get(etiquette) or [None])[0] or act.spawn_actor_from_class(u.StaticMeshActor,lieu,u.Rotator())
+            genre=u.LocalFogVolume if nom=='Nappe' else u.StaticMeshActor
+            a=(deja.get(etiquette) or [None])[0] or act.spawn_actor_from_class(genre,lieu,u.Rotator())
             a.modify()
             a.set_actor_label(etiquette.replace(PREFIXE,'Astra_'))
             a.set_folder_path('Oréa/Astra')
+            if nom=='Nappe':
+                nappe(u,a,lieu,NAPPES[int(etiquette.rsplit('_',1)[1])][2],manques)
+                mettre(a,tags=[etiquette])
+                continue
             c=a.static_mesh_component
             c.modify()
             c.set_mobility(u.ComponentMobility.MOVABLE)
