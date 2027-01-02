@@ -336,7 +336,7 @@ impl Realm {
             return;
         }
         let fresh = p.hero != hero;
-        (p.account, p.card) = (account, true);
+        (p.account, p.card) = (account, SAID);
         let zone = p.seat.scene().and_then(|s| self.scenes.get(&s)).map(|s| s.zone.clone());
         self.set_hero(who, hero.clone());
         if let Some(zone) = zone.filter(|_| fresh) {

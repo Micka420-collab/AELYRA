@@ -204,6 +204,19 @@ fn un_compte_ne_joue_que_ses_personnages_et_un_seul_a_la_fois() {
 }
 
 #[test]
+fn chaque_demande_d_entree_a_sa_reponse() {
+    let (mut w, _, _) = World::open();
+    let me = w.knock(1);
+    for _ in 0..3 {
+        // Le jeu redemande tant qu'il n'a pas entendu « oui » : un refus venu d'une autre demande a pu couvrir la première réponse.
+        let said = w.hear::<ClientDown>(me);
+        assert!(said.iter().any(|m| matches!(m, ClientDown::Playing { who, name } if who == "c:p1" && name == "Joueur 1")), "{said:?}");
+        assert!(said.iter().any(|m| matches!(m, ClientDown::Seat { .. })), "{said:?}");
+        w.up(me, ClientUp::Enter { who: "c:p1".into() });
+    }
+}
+
+#[test]
 fn un_choix_fait_sans_grand_livre_aboutit_des_son_retour() {
     let mut w = World::new(rules(), birth());
     w.zone("z1", 12);

@@ -1,4 +1,5 @@
-//! Tempête : un monde entier dans un seul fil, avec le vrai Royaume (Rust) et les vrais liens de zone (C++).
+//! Tempête : un monde entier dans un seul fil, avec le vrai Royaume (Rust), les vrais liens de zone et les vrais liens de jeu
+//! (C++, ceux qu'Unreal reprendra).
 //!
 //! Le réseau, les horloges, le disque et les pannes sont simulés et tirés d'une graine : un échec se rejoue à l'identique. Des
 //! joueurs au hasard entrent, se battent, passent des portes, forment des groupes, changent de personnage et coupent leur jeu,
@@ -128,9 +129,9 @@ enum Ev {
     ToBank { b: usize, link: Link, bytes: Vec<u8> },
     BankDown { b: usize, link: Link },
     Step { c: usize },
+    Pulse { c: usize },
     ToClient { c: usize, link: Link, bytes: Vec<u8> },
     ClientDown { c: usize, link: Link },
-    Resend { c: usize, key: String },
     Login { c: usize, port: u16, ticket: [u8; 16], conn: u32 },
     GameLost { c: usize, conn: u32 },
     Fault,
@@ -322,9 +323,11 @@ impl Storm {
             }
         }
         for c in 0..cfg.people {
-            s.clients.push(Client::new(c));
+            let client = Client::new(c, &mut s.rng);
+            s.clients.push(client);
             let at = s.rng.below(20_000);
             s.push(at, Ev::Step { c });
+            s.push(at, Ev::Pulse { c });
         }
         if cfg.fault_every > 0 {
             s.push(30_000, Ev::Fault);
@@ -451,24 +454,16 @@ impl Storm {
                 }
             }
             Ev::Step { c } => self.client_step(c),
+            Ev::Pulse { c } => self.client_pulse(c),
             Ev::ToClient { c, link, bytes } => self.to_client(c, link, &bytes),
             Ev::ClientDown { c, link } => {
                 if self.clients[c].link == Some(link) {
                     self.clients[c].link = None;
-                    self.clients[c].dial_at = self.now + self.rng.within(200, 5000);
+                    self.net(c, |net, now| net.disconnected(now));
                 }
             }
-            Ev::Resend { c, key } => self.resend(c, key),
             Ev::Login { c, port, ticket, conn } => self.login(c, port, ticket, conn),
-            Ev::GameLost { c, conn } => {
-                let k = &mut self.clients[c];
-                if k.game.is_some_and(|g| g.2 == conn) {
-                    k.game = None;
-                }
-                if k.login == Some(conn) {
-                    k.login = None;
-                }
-            }
+            Ev::GameLost { c, conn } => self.game_lost(c, conn),
             Ev::Fault => self.fault(),
             Ev::Quiet => self.quiet(),
         }

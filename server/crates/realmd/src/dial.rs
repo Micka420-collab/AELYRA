@@ -10,7 +10,7 @@ use tokio::{
     net::TcpStream,
 };
 use tokio_rustls::TlsConnector;
-use tokio_tungstenite::{WebSocketStream, client_async_with_config, tungstenite::Message, tungstenite::protocol::WebSocketConfig};
+use tokio_tungstenite::{WebSocketStream, client_async_with_config, tungstenite::Bytes, tungstenite::Message, tungstenite::protocol::WebSocketConfig};
 
 pub trait Pipe: AsyncRead + AsyncWrite + Unpin + Send {}
 impl<T: AsyncRead + AsyncWrite + Unpin + Send> Pipe for T {}
@@ -51,14 +51,19 @@ impl Dial {
         Ok(Self { ws })
     }
     pub async fn send(&mut self, msg: &impl Wire) -> Result<(), String> {
-        let bytes = msg.encode().map_err(|e| e.to_string())?;
+        self.send_bytes(msg.encode().map_err(|e| e.to_string())?).await
+    }
+    pub async fn send_bytes(&mut self, bytes: Vec<u8>) -> Result<(), String> {
         self.ws.send(Message::binary(bytes)).await.map_err(|e| e.to_string())
     }
     /// Le prochain message, ou rien si la connexion est finie.
     pub async fn hear<T: Wire>(&mut self) -> Option<T> {
+        T::decode(&self.hear_bytes().await?).ok()
+    }
+    pub async fn hear_bytes(&mut self) -> Option<Bytes> {
         loop {
             match self.ws.next().await?.ok()? {
-                Message::Binary(b) => return T::decode(&b).ok(),
+                Message::Binary(b) => return Some(b),
                 Message::Ping(_) | Message::Pong(_) => {}
                 _ => return None,
             }

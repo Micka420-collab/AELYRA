@@ -166,6 +166,8 @@ impl Realm {
         let Some(a) = self.accounts.get_mut(account) else { return };
         match &a.who {
             Some(now) if *now == who => {
+                // Chaque demande a sa réponse : qui la répète n'a peut-être pas entendu la première.
+                self.confirm(account, &who);
                 self.enter(&who);
                 return;
             }
@@ -208,6 +210,11 @@ impl Realm {
         self.refuse(account, "enter", if why.is_empty() { "Ce personnage n’est pas à toi." } else { why });
     }
 
+    fn confirm(&mut self, account: &str, who: &str) {
+        if let Some(name) = self.people.get(who).map(|p| p.hero.name.clone()) {
+            self.tell_account(account, &ClientDown::Playing { who: who.to_owned(), name });
+        }
+    }
     fn play(&mut self, account: &str, who: &str) {
         if let Some(a) = self.accounts.get_mut(account) {
             a.wish = None;
@@ -225,10 +232,9 @@ impl Realm {
         let Some(link) = a.link else { return };
         a.who = Some(who.to_owned());
         let Some(p) = self.people.get_mut(who) else { return };
-        let told = p.card;
+        let told = p.card == SAID;
         (p.client, p.seen, p.account) = (Some(link), now, account.to_owned());
-        let name = p.hero.name.clone();
-        self.send(link, &ClientDown::Playing { who: who.to_owned(), name }, false);
+        self.confirm(account, who);
         if let Some(ledger) = self.ledger {
             if !told {
                 self.tell_known(ledger, who);

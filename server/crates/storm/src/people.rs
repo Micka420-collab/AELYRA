@@ -1,43 +1,62 @@
-//! Les joueurs : chacun a un compte et deux personnages, dont un seul à la fois dans le monde.
+//! Les joueurs : chacun a un compte et deux personnages, dont un seul à la fois dans le monde. Ce qui les relie au Royaume est le
+//! vrai lien du jeu ; ici vivent la personne, qui appuie partout, et son écran, qui fait ce que le lien demande.
 use super::*;
+use aelyra_link::{Event as News, Link as Net};
 
-pub(crate) struct Act {
-    deed: String,
-    /// Personnage au nom de qui elle est faite. Aucun : elle parle du compte.
-    hero: Option<usize>,
-}
-
-#[derive(Default)]
 pub(crate) struct Client {
     pub account: String,
     pub heroes: [String; 2],
     /// Celui que la personne veut jouer.
     pub mine: usize,
+    pub net: Net,
+    /// La connexion au Royaume que son lien a demandée.
     pub link: Option<Link>,
-    pub dial_at: Ms,
-    enter_at: Ms,
-    /// Le Royaume a dit sur cette connexion que ce personnage est en jeu.
-    playing: bool,
+    /// Elle veut jouer, ou elle se repose jusqu'à cette heure.
     pub want: bool,
     rest_until: Ms,
+    /// Le lien s'est arrêté pour de bon, ou a rendu la main : elle réessaie à cette heure.
+    retry_at: Ms,
     /// Connexion de jeu : (processus, sa vie, numéro).
     pub game: Option<(usize, u32, u32)>,
     pub login: Option<u32>,
+    /// Numéro que le lien a donné à la dernière place, et connexion de jeu qui s'en sert.
+    seat: u64,
     region: String,
-    pub acts: BTreeMap<String, Act>,
+    /// Demandes sans réponse, et ce que chacune veut faire.
+    acts: BTreeMap<String, String>,
     invited: Option<String>,
 }
 impl Client {
-    pub fn new(c: usize) -> Self {
-        Self { account: format!("compte {c}"), heroes: [format!("c:p{c}"), format!("c:q{c}")], want: true, ..Self::default() }
+    pub fn new(c: usize, rng: &mut Rng) -> Self {
+        Self {
+            account: format!("compte {c}"),
+            heroes: [format!("c:p{c}"), format!("c:q{c}")],
+            mine: 0,
+            net: fresh(rng),
+            link: None,
+            want: true,
+            rest_until: 0,
+            retry_at: 0,
+            game: None,
+            login: None,
+            seat: 0,
+            region: String::new(),
+            acts: BTreeMap::new(),
+            invited: None,
+        }
     }
     pub fn who(&self) -> &String {
         &self.heroes[self.mine]
     }
-    /// Réponses encore attendues par ce qui est en jeu.
+    /// Réponses encore attendues.
     pub fn waiting(&self) -> usize {
-        self.acts.values().filter(|a| a.hero.is_none_or(|h| h == self.mine)).count()
+        self.acts.len()
     }
+}
+/// Un jeu qui vient d'être lancé.
+fn fresh(rng: &mut Rng) -> Net {
+    let (a, b) = (rng.draw().to_le_bytes(), rng.draw().to_le_bytes());
+    Net::new(&std::array::from_fn(|i| if i < 8 { a[i] } else { b[i - 8] }))
 }
 pub(crate) fn account_of(who: &str) -> String {
     format!("compte {}", &who[3..])
@@ -50,29 +69,123 @@ pub(crate) fn hero_of(who: &str) -> Hero {
 }
 
 impl Storm {
-    pub(crate) fn tell(&mut self, c: usize, msg: ClientUp) {
+    // -- l'écran : il porte ce que dit le lien, et lui rapporte ce qui arrive ------------------------------
+    /// Appelle le lien d'un joueur, puis fait ce qu'il demande.
+    pub(crate) fn net<T>(&mut self, c: usize, f: impl FnOnce(&mut Net, Ms) -> T) -> T {
+        let out = f(&mut self.clients[c].net, self.now);
+        self.serve(c);
+        out
+    }
+    fn serve(&mut self, c: usize) {
+        loop {
+            let now = self.now;
+            let k = &mut self.clients[c];
+            if let Some(bytes) = k.net.out() {
+                if let Some(link) = k.link {
+                    self.up_send(link, bytes);
+                }
+            } else if let Some(news) = k.net.event() {
+                self.news(c, news);
+            } else if k.net.cut() {
+                if let Some(link) = k.link.take() {
+                    self.peer_closes(link);
+                }
+                self.clients[c].net.disconnected(now);
+            } else if k.net.dial(now) {
+                if self.realm.is_none() {
+                    self.clients[c].net.disconnected(now);
+                    continue;
+                }
+                let link = self.pipe(Peer::Client(c));
+                let k = &mut self.clients[c];
+                k.link = Some(link);
+                k.net.connected(now);
+                let account = k.account.clone();
+                self.realm_event(Event::Client { link, account });
+            } else {
+                return;
+            }
+        }
+    }
+    pub(crate) fn client_pulse(&mut self, c: usize) {
+        let pause = self.rng.within(200, 700);
+        self.push(pause, Ev::Pulse { c });
+        self.net(c, |net, now| net.tick(now));
+    }
+    fn news(&mut self, c: usize, news: News) {
+        match news {
+            News::Passport => {
+                let lives = if self.rng.chance(0.5) { 0 } else { self.rng.within(60_000, 1_200_000) };
+                self.clients[c].net.passport(self.now, b"passeport", lives);
+            }
+            News::Playing { who, name } => {
+                if who != *self.clients[c].who() || name != hero_of(&who).name {
+                    self.fail(format!("{} joue {who}, « {name} »", self.clients[c].account));
+                }
+            }
+            News::Seat { n, port, ticket, .. } => {
+                self.conns += 1;
+                let conn = self.conns;
+                (self.clients[c].login, self.clients[c].seat) = (Some(conn), n);
+                let lag = if self.now < self.calm_at && self.rng.chance(0.05) { self.rng.within(1000, 100_000) } else { self.rng.within(20, 400) };
+                self.push(lag, Ev::Login { c, port, ticket, conn });
+            }
+            News::Placed { region, .. } => self.clients[c].region = region,
+            News::Lobby { .. } => {
+                self.hang_up(c, 1, 100, true);
+                let at = self.now + self.rng.within(500, 5000);
+                let k = &mut self.clients[c];
+                (k.retry_at, k.login, k.invited) = (at, None, None);
+            }
+            News::Ended { end, .. } => {
+                if end != End::Expelled {
+                    self.fail(format!("{} renvoyé pour de bon : {end:?}", self.clients[c].account));
+                }
+                self.clients[c].retry_at = self.now + self.rng.within(500, 20_000);
+            }
+            News::Done { key, sure, ok, .. } => match self.clients[c].acts.remove(&key) {
+                None => self.fail(format!("la demande {key} a deux issues")),
+                Some(_) if !sure => {} // personne ne sait : ni faite, ni refusée
+                Some(deed) if ok => drop(self.acked.insert(deed)),
+                Some(deed) => drop(self.refused.insert(deed)), // on lui a dit que rien n'avait changé
+            },
+            News::Invited { who, .. } => self.clients[c].invited = Some(who),
+            _ => {}
+        }
+    }
+    pub(crate) fn game_lost(&mut self, c: usize, conn: u32) {
+        let k = &mut self.clients[c];
+        if k.game.is_some_and(|g| g.2 == conn) {
+            k.game = None;
+        } else if k.login == Some(conn) {
+            k.login = None;
+        } else {
+            return;
+        }
+        // Une place plus récente attend peut-être déjà : le lien sait que celle-ci ne compte plus.
+        let seat = k.seat;
+        if k.login.is_none() {
+            self.net(c, |net, now| net.game_down(now, seat));
+        }
+    }
+
+    // -- la personne --------------------------------------------------------------------------------------
+    /// Un message que le lien n'enverrait pas : un jeu trafiqué, ou un vieil écran.
+    fn tamper(&mut self, c: usize, msg: ClientUp) {
         if let (Some(link), Ok(bytes)) = (self.clients[c].link, msg.encode()) {
             self.up_send(link, bytes);
         }
     }
-    fn new_act(&mut self, c: usize, hero: Option<usize>) {
+    fn new_act(&mut self, c: usize, command: &str) {
         self.deeds += 1;
-        self.score.acts += 1;
-        let key = format!("{}:{}", (self.now - OPENED) / 86_400_000, self.deeds);
-        self.clients[c].acts.insert(key.clone(), Act { deed: format!("a{}", self.deeds), hero });
-        self.resend(c, key);
-    }
-    /// Une demande ne part qu'au nom du personnage qui l'a faite : reprise par l'autre, elle compterait deux fois.
-    pub(crate) fn resend(&mut self, c: usize, key: String) {
-        let k = &self.clients[c];
-        let Some(act) = k.acts.get(&key).filter(|a| a.hero.is_none_or(|h| h == k.mine && k.playing)) else { return };
-        let (command, args) = (if act.hero.is_some() { "essai" } else { "hero.create" }, vec![act.deed.as_str().into()]);
-        self.tell(c, ClientUp::Act { key, command: command.into(), args });
-    }
-    /// Tout ce qui n'a pas eu de réponse repart avec la même clé.
-    fn resend_all(&mut self, c: usize, of_hero: bool) {
-        let keys: Vec<String> = self.clients[c].acts.iter().filter(|(_, a)| a.hero.is_some() == of_hero).map(|(k, _)| k.clone()).collect();
-        keys.into_iter().for_each(|k| self.resend(c, k));
+        let deed = format!("a{}", self.deeds);
+        let args = [deed.as_str().into()];
+        // La clé est notée avant que le lien ne reparle : une issue peut venir tout de suite.
+        if let Some(key) = self.clients[c].net.act(self.now, command, &args) {
+            self.score.acts += 1;
+            self.clients[c].acts.insert(key, deed);
+        }
+        self.serve(c);
     }
     fn hang_up(&mut self, c: usize, low: Ms, high: Ms, politely: bool) {
         if let Some((h, life, conn)) = self.clients[c].game.take() {
@@ -80,61 +193,47 @@ impl Storm {
             self.push(lag, Ev::HangUp { h, life, conn, politely });
         }
     }
-    /// Retour au salon pour jouer l'autre personnage : une nouvelle connexion, jamais un changement en cours de partie.
+    /// L'autre personnage, sans attendre que celui-ci soit sorti du monde.
     fn swap(&mut self, c: usize) {
         self.score.swaps += 1;
-        if self.rng.chance(0.7) {
-            self.tell(c, ClientUp::Leave);
+        if let Some(link) = self.clients[c].link.filter(|_| self.rng.chance(0.3)) {
+            self.cut(link); // parti sans dire au revoir
         }
-        if let Some(link) = self.clients[c].link.take() {
-            self.peer_closes(link);
-        }
-        let at = self.now + self.rng.within(200, 3000);
-        let k = &mut self.clients[c];
-        (k.mine, k.dial_at, k.playing, k.login, k.invited) = (1 - k.mine, at, false, None, None);
+        self.clients[c].mine = 1 - self.clients[c].mine;
+        self.play_mine(c);
+    }
+    fn play_mine(&mut self, c: usize) {
+        let who = self.clients[c].who().clone();
+        self.net(c, |net, now| {
+            net.open(now);
+            net.enter(now, &who);
+        });
     }
 
     pub(crate) fn client_step(&mut self, c: usize) {
         let calm = self.now >= self.calm_at;
         let pause = if calm { self.rng.within(300, 1500) } else { self.rng.within(100, 2500) };
         self.push(pause, Ev::Step { c });
-        if self.clients[c].link.is_none() {
-            if self.now >= self.clients[c].dial_at && self.realm.is_some() {
-                let link = self.pipe(Peer::Client(c));
-                let k = &mut self.clients[c];
-                (k.link, k.enter_at, k.playing) = (Some(link), 0, false);
-                let account = k.account.clone();
-                self.realm_event(Event::Client { link, account });
-            }
-            return;
-        }
         if !self.clients[c].want {
             if calm || self.now >= self.clients[c].rest_until {
                 self.clients[c].want = true;
                 if !calm && self.rng.chance(0.4) {
                     self.swap(c);
-                    return;
                 }
             }
-            self.tell(c, ClientUp::Ping { t: 0 });
             return;
         }
-        // Sans connexion de jeu, il faut une place. Avec, il faut redire qui joue : cette connexion au Royaume est peut-être neuve.
-        let k = &self.clients[c];
-        let lost = k.game.is_none() && k.login.is_none();
-        if (lost || !k.playing) && self.now >= k.enter_at {
-            self.clients[c].enter_at = self.now + self.rng.within(4000, 9000);
-            // De temps en temps, le personnage d'un autre : la porte doit rester fermée.
-            let who = if !calm && self.rng.chance(0.03) { format!("c:p{}", (c + 1) % self.clients.len()) } else { self.clients[c].who().clone() };
-            self.tell(c, ClientUp::Enter { who });
-            return;
+        // Rendue au choix du personnage, ou jamais entrée : elle appuie à nouveau sur « jouer ». Le lien ignore un doublon.
+        if self.now >= self.clients[c].retry_at {
+            self.play_mine(c);
         }
-        let Some((h, life, conn)) = self.clients[c].game else {
-            self.tell(c, ClientUp::Ping { t: 0 });
-            return;
-        };
+        // De temps en temps, le personnage d'un autre : la porte doit rester fermée.
+        if !calm && self.rng.chance(0.002) {
+            let who = format!("c:p{}", (c + 1) % self.clients.len());
+            self.tamper(c, ClientUp::Enter { who });
+        }
+        let Some((h, life, conn)) = self.clients[c].game else { return };
         if self.hosts[h].life != life || self.hosts[h].paused.is_some() {
-            self.tell(c, ClientUp::Ping { t: 0 });
             return; // son jeu ne reçoit plus rien ; il le saura bientôt
         }
         let fighting = !calm && self.rng.chance(0.2);
@@ -146,7 +245,7 @@ impl Storm {
         }
         let quiet = self.now >= self.calm_at + self.cfg.calm / 2;
         match self.rng.below(if quiet { 12 } else { 100 }) {
-            0..12 => self.tell(c, ClientUp::Ping { t: 1 }),
+            0..12 => {}
             12..38 => {
                 self.deeds += 1;
                 let deed = format!("f{}", self.deeds);
@@ -160,51 +259,61 @@ impl Storm {
                 self.host(h, |t, now| t.fact(now, conn, "school", school));
             }
             40..58 => self.through_a_door(c, h, conn),
-            58..71 if self.clients[c].waiting() < self.rules.in_flight as usize => {
-                let mine = self.clients[c].mine;
-                self.new_act(c, Some(mine));
-            }
-            71 if self.clients[c].waiting() < 4 => self.new_act(c, None),
+            58..71 => self.new_act(c, "essai"),
+            71 => self.new_act(c, "hero.create"),
             72..76 => {
                 let other = self.rng.below(self.clients.len() as u64) as usize;
                 let name = format!("nom {}", self.clients[other].who()[2..].to_uppercase());
-                self.tell(c, ClientUp::Party { act: PartyAct::Invite, who: name });
+                self.net(c, |net, now| net.party(now, PartyAct::Invite, &name));
             }
             76..79 => {
                 if let Some(from) = self.clients[c].invited.take() {
                     let act = if self.rng.chance(0.8) { PartyAct::Accept } else { PartyAct::Decline };
-                    self.tell(c, ClientUp::Party { act, who: from });
+                    self.net(c, |net, now| net.party(now, act, &from));
                 }
             }
-            79 => self.tell(c, ClientUp::Party { act: PartyAct::Leave, who: String::new() }),
-            80 => self.tell(c, ClientUp::Join),
+            79 => drop(self.net(c, |net, now| net.party(now, PartyAct::Leave, ""))),
+            80 => drop(self.net(c, |net, now| net.join(now))),
             81..86 => {
                 let channel = [Channel::Near, Channel::Zone, Channel::Party, Channel::Guild, Channel::Trade][self.rng.below(5) as usize];
-                self.tell(c, ClientUp::Say { channel, to: String::new(), text: "Bonjour à toutes et à tous".into() });
+                self.net(c, |net, now| net.say(now, channel, "", "Bonjour à toutes et à tous"));
+                self.net(c, |net, now| net.ask(now, "bank", &[]));
             }
             86 => {
                 self.host(h, |t, now| t.fact(now, conn, "enter", "essai"));
             }
             87..89 if !calm => {
-                // Quitte le jeu proprement, puis revient plus tard.
+                // Quitte le jeu proprement, ou retourne au choix du personnage. Elle reviendra plus tard.
                 self.clients[c].want = false;
                 self.clients[c].rest_until = self.now + self.rng.within(1000, 90_000);
                 self.hang_up(c, 1, 100, true);
+                let home = self.rng.chance(0.5);
+                self.net(c, |net, now| if home { net.lobby(now) } else { net.close(now) });
             }
-            89..92 if !calm => self.hang_up(c, 1, 12_000, false), // la connexion de jeu tombe seule : le serveur l'apprend plus tard
+            89..92 if !calm => {
+                // La connexion de jeu tombe seule : son jeu le voit, le serveur l'apprend plus tard.
+                self.hang_up(c, 1, 12_000, false);
+                let seat = self.clients[c].seat;
+                self.net(c, |net, now| net.game_down(now, seat));
+            }
             92 if !calm => {
                 if let Some(link) = self.clients[c].link {
                     self.cut(link);
                 }
             }
             93 if !calm => {
-                // Le jeu plante : tout tombe d'un coup.
+                // Le jeu plante : tout tombe d'un coup, et rien de ce qu'il attendait ne lui survit. Elle le relance.
                 self.hang_up(c, 1000, 15_000, false);
-                if let Some(link) = self.clients[c].link {
+                if let Some(link) = self.clients[c].link.take() {
                     self.cut(link);
                 }
+                let net = fresh(&mut self.rng);
+                let at = self.now + self.rng.within(1000, 20_000);
+                let k = &mut self.clients[c];
+                (k.net, k.retry_at, k.login, k.invited) = (net, at, None, None);
+                k.acts.clear();
             }
-            94 => self.tell(c, ClientUp::Enter { who }), // redemande une place alors qu'il en a une
+            94 => self.tamper(c, ClientUp::Enter { who }), // redemande une place alors qu'il en a une
             95 if !calm => {
                 // Change de personnage sans rien attendre : l'autre ne doit entrer qu'une fois celui-ci sorti du monde.
                 let politely = self.rng.chance(0.7);
@@ -230,11 +339,18 @@ impl Storm {
         }
     }
 
-    /// Ce que le Royaume dit à un joueur, au moment où il le décide.
+    // -- ce que dit le Royaume -----------------------------------------------------------------------------
+    /// Au moment où il le décide.
     pub(crate) fn told_client(&mut self, c: usize, bytes: &[u8]) {
+        let msg = ClientDown::decode(bytes);
+        self.note(|| {
+            let text = format!("{msg:?}");
+            if text.contains("Pong") { String::new() } else { format!("<- compte {c} {}", text.chars().take(300).collect::<String>()) }
+        });
         let shut = |who: &str| self.shut.get(who).is_some_and(|(until, _)| *until > self.now);
         let account = &self.clients[c].account;
-        let let_in = match ClientDown::decode(bytes) {
+        let let_in = match msg {
+            Ok(ClientDown::Closed { why: End::Flood, .. }) => return self.fail(format!("{account} pris pour un robot")),
             Ok(ClientDown::Welcome { .. }) if shut(&format!("@{account}")) => account.clone(),
             Ok(ClientDown::Playing { who, .. }) if shut(&who) => who,
             _ => return,
@@ -245,57 +361,30 @@ impl Storm {
         if self.clients[c].link != Some(link) {
             return;
         }
-        let Ok(msg) = ClientDown::decode(bytes) else {
+        if ClientDown::decode(bytes).is_err() {
             self.fail("message illisible pour un joueur".into());
             return;
-        };
-        match msg {
-            ClientDown::Welcome { .. } => self.resend_all(c, false),
-            ClientDown::Playing { who, name } => {
-                if who != *self.clients[c].who() || name != hero_of(&who).name {
-                    self.fail(format!("{} joue {who}, « {name} »", self.clients[c].account));
-                }
-                self.clients[c].playing = true;
-                self.resend_all(c, true);
-            }
-            ClientDown::Refused { what, .. } if what == "enter" => self.clients[c].enter_at = self.now + self.rng.within(1000, 3000),
-            ClientDown::Seat { port, ticket, .. } if self.clients[c].want => {
-                self.conns += 1;
-                let conn = self.conns;
-                self.clients[c].login = Some(conn);
-                let lag = if self.now < self.calm_at && self.rng.chance(0.05) { self.rng.within(1000, 100_000) } else { self.rng.within(20, 400) };
-                self.push(lag, Ev::Login { c, port, ticket, conn });
-            }
-            ClientDown::Placed { region, .. } => self.clients[c].region = region,
-            ClientDown::Done { key, ok, .. } => {
-                if let Some(act) = self.clients[c].acts.remove(&key) {
-                    if ok {
-                        self.acked.insert(act.deed);
-                    } else {
-                        self.refused.insert(act.deed); // on lui a dit que rien n'avait changé
-                    }
-                }
-            }
-            ClientDown::Again { key, wait_ms } => self.push(wait_ms.into(), Ev::Resend { c, key }),
-            ClientDown::Invited { who, .. } => self.clients[c].invited = Some(who),
-            ClientDown::Closed { why: End::Flood, .. } => self.fail(format!("{} pris pour un robot", self.clients[c].account)),
-            _ => {}
         }
+        self.net(c, |net, now| net.receive(now, bytes));
     }
     pub(crate) fn login(&mut self, c: usize, port: u16, ticket: [u8; 16], conn: u32) {
         if self.clients[c].login != Some(conn) {
             return; // un ticket plus récent est arrivé entre-temps
         }
         self.clients[c].login = None;
-        let h = (port - 7000) as usize;
-        if !self.clients[c].want || !self.hosts[h].runs() || self.rng.chance(0.04) {
+        let (h, seat) = ((port - 7000) as usize, self.clients[c].seat);
+        let lost = !self.hosts[h].runs() || self.rng.chance(0.04);
+        if lost || self.host(h, |t, now| t.login(now, &ticket, conn)) != Some(true) {
+            // Le plus souvent, le jeu voit que la porte est restée fermée. Sinon, le lien finit par redemander.
+            if self.rng.chance(0.8) {
+                self.net(c, |net, now| net.game_down(now, seat));
+            }
             return;
         }
-        if self.host(h, |t, now| t.login(now, &ticket, conn)) != Some(true) {
-            return;
-        }
+        // L'ancienne connexion de jeu, s'il en restait une, tombe quand la nouvelle s'ouvre.
+        self.hang_up(c, 1, 50, false);
         self.clients[c].game = Some((h, self.hosts[h].life, conn));
-        self.clients[c].enter_at = self.now + 5000;
+        self.net(c, |net, now| net.game_up(now, seat));
         // Le même ticket ne doit jamais servir deux fois, ni ouvrir le personnage d'un autre.
         if self.host(h, |t, now| t.login(now, &ticket, u32::MAX)) == Some(true) {
             self.fail("un ticket a servi deux fois".into());

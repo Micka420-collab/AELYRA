@@ -55,6 +55,9 @@ impl Storm {
             if living.contains_key(other) || realm.person(other).is_some_and(|p| p.seat != Seat::Out) {
                 bad.push(format!("{other} est resté dans le monde alors que {who} joue"));
             }
+            if !(k.net.up() && k.net.playing() && k.net.placed()) {
+                bad.push(format!("le jeu de {who} ne se croit pas en jeu : relié {}, accepté {}, tenu {}", k.net.up(), k.net.playing(), k.net.placed()));
+            }
             if k.waiting() > 2 {
                 bad.push(format!("{who} attend encore {} réponses", k.waiting()));
             }

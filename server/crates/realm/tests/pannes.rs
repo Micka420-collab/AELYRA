@@ -686,6 +686,56 @@ fn un_compte_retrouve_ses_personnages_avant_d_en_demander_la_liste() {
     assert_eq!(known(&mut w), [], "une fois suffit");
 }
 
+/// Un corps déjà parti quand le Royaume redémarre ne prend la place de personne : seuls ses derniers faits comptent encore.
+#[test]
+fn un_corps_deja_parti_ne_prend_pas_de_place() {
+    let (mut w, _, _) = World::open();
+    w.enter(1);
+    let mut host = w.reborn(w.now + 1000).remove(0);
+    let row = host.people.get_mut("c:p1").unwrap();
+    row.stage = Stage::Owing;
+    let epoch = row.epoch;
+    let (ledger, zone) = (w.ledger_back(), w.plug(host));
+    assert_eq!(w.seat("c:p1"), Seat::Out);
+    assert!(w.fact(zone, ledger, 1, ("c:p1", epoch), "struck", &[]).is_some(), "ce qu’il a fait avant de partir est enregistré");
+    w.from_zone(zone, ZoneUp::Gone { who: "c:p1".into(), epoch, exit: Exit::Lost, dossier: Dossier { epoch, rev: 9, state: b"fini".to_vec() } });
+    w.enter(1);
+    assert_eq!((w.region("c:p1"), w.state("c:p1")), ("orea".into(), "fini".into()));
+}
+
+/// Deux zones se souviennent du même personnage, et la première l'a connu avant qu'il ne change d'arme. Après un redémarrage du
+/// Royaume, la bonne fiche reste, dans quelque ordre qu'elles reviennent ; et ce que le grand livre sait, lui seul le change.
+#[test]
+fn une_vieille_fiche_ne_remplace_pas_la_bonne() {
+    for (flip, early) in [(false, false), (false, true), (true, false), (true, true)] {
+        let (mut w, z1, _) = World::open();
+        w.enter(1);
+        let mut old = w.unplug(z1);
+        let row = old.people.get_mut("c:p1").unwrap();
+        (row.stage, row.hero.school) = (Stage::Parked, "axe".into());
+        w.zone("z2", 12);
+        w.wait(66_000);
+        let mut hosts = w.reborn(w.now + 1000);
+        hosts.push(old);
+        if flip {
+            hosts.reverse();
+        }
+        if early {
+            w.ledger_back();
+        }
+        let links: Vec<Link> = hosts.into_iter().map(|h| w.plug(h)).collect();
+        let school = |w: &World| w.realm.person("c:p1").unwrap().hero.school.clone();
+        assert_eq!(school(&w), "blade", "ordre inversé : {flip}, grand livre d’abord : {early}");
+        if !early {
+            w.ledger_back();
+        }
+        let mut liar = w.unplug(links[usize::from(flip)]);
+        liar.people.get_mut("c:p1").unwrap().hero.school = "faux".into();
+        w.plug(liar);
+        assert_eq!(school(&w), "blade", "une zone a changé ce que le grand livre savait");
+    }
+}
+
 /// Le plus récent des deux grands livres est mort pour de bon. L'ancien a gardé ses livres : mieux vaut lui qu'une banque fermée,
 /// mais pas avant la fin d'un bail.
 #[test]

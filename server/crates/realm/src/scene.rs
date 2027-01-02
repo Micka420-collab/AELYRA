@@ -286,9 +286,13 @@ impl Realm {
     fn claim(&mut self, id: &str, row: PersonRow) -> bool {
         let PersonRow { who, owner, hero, epoch, scene, deed: _, stage, zone, ties, dossier } = row;
         let p = self.person_or_new(&who, owner);
-        let (mine, seat, card) = (p.epoch, p.seat.clone(), p.card);
-        if !card && hero != p.hero {
-            self.set_hero(&who, hero); // jusqu'à ce que le grand livre parle
+        let (mine, seat) = (p.epoch, p.seat.clone());
+        if epoch > p.card {
+            p.card = epoch;
+            self.set_hero(&who, hero);
+            if let Some(link) = self.ledger {
+                self.tell_known(link, &who); // s'il en a une autre, il la redira
+            }
         }
         if epoch > mine {
             self.reclaim(id, &who, epoch, scene, stage, zone, &ties, dossier);
@@ -354,18 +358,15 @@ impl Realm {
             }
         }
         self.adopt_party(who, ties);
-        if let Some(link) = self.ledger {
-            self.tell_known(link, who);
-        }
         if stage == Stage::Parked {
             self.keep_parked(id, who, epoch, dossier);
-        } else if known.is_none() || self.outlived(who, epoch, stage) {
+        } else if stage == Stage::Owing {
+            // Son corps est déjà parti : il ne prend pas de place, seuls ses derniers faits comptent encore.
             self.note(who, dossier);
-            if stage == Stage::Owing {
-                self.owing.insert((who.to_owned(), id.to_owned(), epoch));
-            } else {
-                self.stale(id, who, epoch);
-            }
+            self.owing.insert((who.to_owned(), id.to_owned(), epoch));
+        } else if known.is_none() || self.outlived(who, epoch) {
+            self.note(who, dossier);
+            self.stale(id, who, epoch);
         } else {
             if let Some(p) = self.people.get_mut(who) {
                 // Un ticket sorti avant notre arrêt est perdu pour nous : il servira peut-être, sinon la personne en redemandera un.
@@ -381,11 +382,11 @@ impl Realm {
     }
 
     /// Un compte n'a qu'un personnage dans le monde. Si deux serveurs en tiennent chacun un, le séjour le plus récent est le vrai :
-    /// l'autre avait fini, et sa zone ne l'a jamais su. Un corps déjà parti n'en chasse aucun.
-    fn outlived(&mut self, who: &str, epoch: u64, stage: Stage) -> bool {
+    /// l'autre avait fini, et sa zone ne l'a jamais su.
+    fn outlived(&mut self, who: &str, epoch: u64) -> bool {
         let Some(other) = self.sibling(who) else { return false };
         let Some((theirs, seat)) = self.people.get(&other).map(|p| (p.epoch, p.seat.clone())) else { return false };
-        if stage == Stage::Owing || theirs > epoch {
+        if theirs > epoch {
             return true;
         }
         if let Some(zone) = seat.scene().and_then(|s| self.scene_zone(s)).map(str::to_owned) {

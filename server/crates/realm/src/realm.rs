@@ -19,6 +19,8 @@ const PAUSE: Ms = 2000;
 const DEAF: Ms = 5000;
 /// Un même avertissement ne remplit pas le journal.
 const HUSH: Ms = 60_000;
+/// La fiche de quelqu'un, quand le grand livre l'a dite : rien ne la remplace, sauf lui.
+pub(crate) const SAID: u64 = u64::MAX;
 
 #[derive(Clone, Debug)]
 pub enum Event {
@@ -187,8 +189,8 @@ pub struct Person {
     pub owner: Deed,
     pub account: String,
     pub hero: Hero,
-    /// Sa fiche vient du grand livre. Sinon, d'une zone : elle peut être en retard.
-    pub card: bool,
+    /// D'où vient sa fiche : du grand livre (`SAID`), ou d'une zone, qui l'a reçue au début de ce séjour. La plus récente gagne.
+    pub card: u64,
     /// Connexion du compte, quand ce personnage est celui qu'il joue.
     pub client: Option<Link>,
     pub seen: Ms,
@@ -715,7 +717,7 @@ impl Realm {
                 owner,
                 account: String::new(),
                 hero: Hero::default(),
-                card: false,
+                card: 0,
                 client: None,
                 seen: self.now,
                 epoch: 0,
