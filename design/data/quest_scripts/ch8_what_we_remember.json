@@ -1442,6 +1442,7 @@
       "spawn_budget": 4,
       "fallback": "La piste reste ouverte toute l’année. Si le Cœur a déjà trouvé quelqu’un, l’histoire se joue quand même jusqu’au bout.",
       "failure": "Une chute ramène à la dernière trace lue. La gardienne ne poursuit personne.",
+      "sets": ["first_guard_relieved"],
       "steps": [
         {
           "id": "idran",
@@ -1902,6 +1903,7 @@
             {"id": "l01", "speaker": "narrator", "text": "À l’aube, la chaîne était plantée, et l’Ancre avait faim. Elle a commencé par ça. Toute une ville s’est réveillée avec un sac fait, sans savoir pour où."},
             {"id": "l02", "speaker": "hedra", "text": "Elles les ont posés derrière la porte. Au cas où cela leur reviendrait. … Et elles ont appris à leurs enfants à changer les tartines."},
             {"id": "l03", "speaker": "hedra", "text": "Mon livre dit, page quatre : « Nos ancêtres les ont oubliés. » Ils avaient tous dit oui. Tous. Il me faut une autre page quatre."},
+            {"id": "l09", "speaker": "narrator", "text": "Celle qui les regardait dormir, tu sais où elle a fini sa garde : sous Oréa, la main dans une trace sans nom. Sermendois lui a dit : « Repos, madame. »", "when": {"flag": ["first_guard_relieved"]}},
             {"id": "l04", "speaker": "narrator", "text": "Dans l’angle, la lettre abandonnée. Tu sais de qui elle est. Elle a pris l’épée, elle a commencé son nom, et elle a regardé les petits dormir.", "when": {"voie": ["Kwang"]}}
           ]
         },
@@ -1939,7 +1941,8 @@
               "label": "La garder pour celle qui n’a pas signé",
               "sets": ["stone_open"],
               "reply": [
-                {"id": "r01", "speaker": "hedra", "text": "« Pour la capitaine, si elle change d’avis. » C’est un petit qui a trouvé la phrase. On laisse le ciseau au pied de la pierre. Le plus petit."}
+                {"id": "r01", "speaker": "hedra", "text": "« Pour la capitaine, si elle change d’avis. » C’est un petit qui a trouvé la phrase. On laisse le ciseau au pied de la pierre. Le plus petit."},
+                {"id": "r09", "speaker": "narrator", "text": "Tu ne dis rien. Elle avait changé d’avis depuis longtemps : il y a une entaille de scie sur le centième maillon, et sa main juste à côté.", "when": {"flag": ["first_guard_relieved"]}}
               ]
             }
           ]

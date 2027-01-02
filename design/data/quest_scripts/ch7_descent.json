@@ -802,7 +802,8 @@
           "npc_id": "zelie",
           "objective": "Retrouver Matinille, qui cherche une horloge",
           "dialogue": [
-            {"id": "l01", "speaker": "zelie", "text": "Ils comptent en gardes. « Rendez-vous à la troisième garde. » La troisième de quoi ? À partir de quand ? J’ai des palpitations."}
+            {"id": "l01", "speaker": "zelie", "text": "Ils comptent en gardes. « Rendez-vous à la troisième garde. » La troisième de quoi ? À partir de quand ? J’ai des palpitations."},
+            {"id": "l02", "speaker": "zelie", "text": "Une seule horloge, arrêtée à six heures vingt-cinq. Treize minutes après notre six heures douze : le temps de descendre. Ils refusent que je la remonte. Ils ont raison.", "when": {"flag": ["six_lamp"]}}
           ]
         },
         {

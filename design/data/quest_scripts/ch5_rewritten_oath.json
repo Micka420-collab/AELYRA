@@ -942,6 +942,7 @@
           "scene_moment": "Crépuscule",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Ce soir, tout le quai écoute, debout. Au treizième coup, trois cents pieds répondent, tous ensemble.", "when": {"outcome": ["oath_public"]}},
+            {"id": "l05", "speaker": "narrator", "text": "Au premier rang, une petite remue les lèvres à chaque coup. Au treizième, elle a fini sa phrase. Elle regarde la mer, très étonnée.", "when": {"outcome": ["oath_public"]}},
             {"id": "l02", "speaker": "narrator", "text": "Treize coups. Les passants accélèrent un peu. Personne ne se regarde.", "when": {"outcome": ["oath_sealed"]}},
             {"id": "l03", "speaker": "narrator", "text": "Onze coups. Un silence. Puis deux, tout légers, comme on toque chez un voisin.", "when": {"outcome": ["oath_sent"]}},
             {"id": "l04", "speaker": "narrator", "text": "Treize coups. Au bout du quai, quelqu’un crie la mauvaise version. En dessous, il y a comme un rire.", "when": {"outcome": ["oath_leaked"]}}

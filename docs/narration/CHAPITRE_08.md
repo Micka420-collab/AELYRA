@@ -1258,6 +1258,7 @@ Ardoiselle a demandé à sa classe ce qu’il y a derrière la porte, à la mais
 - *Récit* : À l’aube, la chaîne était plantée, et l’Ancre avait faim. Elle a commencé par ça. Toute une ville s’est réveillée avec un sac fait, sans savoir pour où.
 - **Ardoiselle** : Elles les ont posés derrière la porte. Au cas où cela leur reviendrait. … Et elles ont appris à leurs enfants à changer les tartines.
 - **Ardoiselle** : Mon livre dit, page quatre : « Nos ancêtres les ont oubliés. » Ils avaient tous dit oui. Tous. Il me faut une autre page quatre.
+- *Récit* *(« La Trace sans Nom » terminée)* : Celle qui les regardait dormir, tu sais où elle a fini sa garde : sous Oréa, la main dans une trace sans nom. Sermendois lui a dit : « Repos, madame. »
 - *Récit* *(Toumandre)* : Dans l’angle, la lettre abandonnée. Tu sais de qui elle est. Elle a pris l’épée, elle a commencé son nom, et elle a regardé les petits dormir.
 
 **6. Porter l’histoire à Halmyre**
@@ -1272,6 +1273,7 @@ Ardoiselle a demandé à sa classe ce qu’il y a derrière la porte, à la mais
   - *Récit* : Deux mille. Le compte est bon, avec huit cents ans de retard. Devant la pierre, une bulle monte, et éclate. Dedans, une voix en colère dit merci.
 - ➤ **La garder pour celle qui n’a pas signé**
   - **Ardoiselle** : « Pour la capitaine, si elle change d’avis. » C’est un petit qui a trouvé la phrase. On laisse le ciseau au pied de la pierre. Le plus petit.
+  - *Récit* *(« La Trace sans Nom » terminée)* : Tu ne dis rien. Elle avait changé d’avis depuis longtemps : il y a une entaille de scie sur le centième maillon, et sa main juste à côté.
 
 **8. Refaire ton sac**
 

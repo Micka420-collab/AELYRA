@@ -222,6 +222,7 @@ Les lanternes sont éteintes. La ville a décidé ce qu’elle faisait de la phr
 **3. Écouter les treize coups** (Crépuscule)
 
 - *Récit* *(si « Tout le monde sait »)* : Ce soir, tout le quai écoute, debout. Au treizième coup, trois cents pieds répondent, tous ensemble.
+- *Récit* *(si « Tout le monde sait »)* : Au premier rang, une petite remue les lèvres à chaque coup. Au treizième, elle a fini sa phrase. Elle regarde la mer, très étonnée.
 - *Récit* *(si « Le tiroir fermé »)* : Treize coups. Les passants accélèrent un peu. Personne ne se regarde.
 - *Récit* *(si « La réponse envoyée »)* : Onze coups. Un silence. Puis deux, tout légers, comme on toque chez un voisin.
 - *Récit* *(si « La phrase volée »)* : Treize coups. Au bout du quai, quelqu’un crie la mauvaise version. En dessous, il y a comme un rire.

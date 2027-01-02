@@ -468,6 +468,7 @@ Matinille a descendu trois chariots de marchandises. Halmyre n’a ni monnaie, n
 **1. Retrouver Matinille, qui cherche une horloge**
 
 - **Matinille** : Ils comptent en gardes. « Rendez-vous à la troisième garde. » La troisième de quoi ? À partir de quand ? J’ai des palpitations.
+- **Matinille** *(après « Rallumer la lampe du quai »)* : Une seule horloge, arrêtée à six heures vingt-cinq. Treize minutes après notre six heures douze : le temps de descendre. Ils refusent que je la remonte. Ils ont raison.
 
 **2. Faire le tour des étals** (× 3)
 

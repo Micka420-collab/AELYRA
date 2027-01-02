@@ -237,10 +237,10 @@ Au fond de la Galerie, un registre garde les visages de tous les oubliés. Il at
 
 **Un détail différent chaque semaine**
 
-1. On a trouvé un visage sur un banc du quai. Il dormait. Sermendois l’a rapporté sous son manteau.
-2. Le registre a ajouté une colonne : « Aimait ». Elle se remplit très vite. Les fautes sont nombreuses.
-3. Deux visages se sont échangé leurs crochets. L’Archiviste a failli en lâcher son chariot. Eux, non.
-4. Cette semaine, l’appel s’arrête sur un nom que tout le monde connaît. C’est celui du chien de Lampyrelle.
+1. Nuit calme : on a trouvé un visage sur un banc du quai. Il dormait. Sermendois l’a rapporté sous son manteau.
+2. On n’avait rien demandé : le registre a ajouté une colonne, « Aimait ». Elle se remplit très vite. Les fautes sont nombreuses.
+3. Mardi, deux visages se sont échangé leurs crochets. L’Archiviste a failli en lâcher son chariot. Eux, non.
+4. Silence dans la salle : l’appel s’arrête sur un nom que tout le monde connaît. C’est celui du chien de Lampyrelle.
 
 **Bien caché**
 
