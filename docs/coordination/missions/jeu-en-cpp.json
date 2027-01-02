@@ -23,7 +23,6 @@
     "Le module n'est pas encore chargé dans la copie du jeu qui contient le quai : ses essais tournent sur un sol d'essai.",
     "Rien n'est enregistré sur disque, comme décidé."
   ],
-  "branche": "claude/project-thread-b6iare",
   "suite": [
     "Une caméra qui suit sans à-coup, en escalier comme contre un mur.",
     "Animer les capes avec le tissu des modèles, sans qu'elles traversent les jambes.",

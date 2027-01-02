@@ -58,7 +58,6 @@ Dans chaque mission, la première action passe avant la suivante.
 ## Animations, déplacements et combats
 
 **Les classes et les règles du combat** (Concevoir combat, élevage et guildes)
-- Ouvrir la PR des âges des créatures.
 - Ouvrir la PR des règles de salle des douze donjons, avec les rangs des techniques sans dégâts.
 - Régler une seule fois l'équilibre des classes et du raid, quand les compétences, l'élan et les règles de salle seront réunis.
 
@@ -70,9 +69,9 @@ Dans chaque mission, la première action passe avant la suivante.
 - Finir la hache, puis écrire la couche Unreal.
 
 **Les déplacements et les combats en C++ dans Unreal** (Programmer mouvements et combats en C++)
-- Déposer dans le dépôt le journal des essais joués dans Unreal.
-- Compiler et essayer dans Unreal les 40 techniques, leurs gestes et la manette, puis ouvrir leurs PR.
-- Donner du poids aux corps : élan, chutes, appuis, réactions aux coups.
+- Une caméra qui suit sans à-coup, en escalier comme contre un mur.
+- Animer les capes avec le tissu des modèles, sans qu'elles traversent les jambes.
+- Brancher l'arbre de compétences quand il sera dans main.
 
 ## Histoire, scènes animées et monde vivant
 
@@ -84,9 +83,9 @@ Dans chaque mission, la première action passe avant la suivante.
 - Ouvrir la pull request, puis mesurer la foule dans Unreal.
 
 **L'histoire, les quêtes et les noms** (Écrire l'histoire et les quêtes d'AELYRA)
-- Réunir la PR 52 avec main une fois les PR 37 et 42 dedans, puis la faire relire.
-- Réécrire les scènes où le joueur est l'un des trois anciens héros.
-- Corriger les points de la relecture, avec un essai pour chacun.
+- Envoyer les corrections de la relecture, avec un essai pour chacune.
+- Envoyer la mise en scène des trente-cinq grandes scènes, puis la faire jouer dans Unreal par les scènes animées.
+- Faire jouer l'année un par de vraies personnes, et reprendre ce qui ne porte pas.
 
 **La musique et les ambiances** (Créer la musique et les ambiances)
 - Faire écouter l'arrivée à Oréa, puis jouer les couches dans Unreal.
@@ -108,7 +107,7 @@ Dans chaque mission, la première action passe avant la suivante.
 - Passer le Sylvarque au photoréalisme.
 
 **L'artisanat et l'amélioration des armes** (Créer l'artisanat et l'amélioration d'armes)
-- Brancher les écrans dans Unreal, avec la mission des écrans.
+- Écrire l'écran « Atelier » du jeu, avec la mission des écrans, puis compiler et essayer l'établi dans Unreal.
 - Mesurer la trempe avec l'arbre de compétences, une fois la PR 62 dans main.
 
 **La boutique d'apparences** (Créer la boutique de skins payants)

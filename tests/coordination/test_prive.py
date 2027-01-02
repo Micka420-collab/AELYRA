@@ -6,23 +6,38 @@ from __future__ import annotations
 
 import contextlib
 import io
+import json
+import os
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tools.coordination import prive
 
 SUITE = "Ab3d" * 12
 PRIVES = {
-    "clé privée": ["-----BEGIN OPENSSH " + f"PRIVATE KEY-----\n{SUITE}\n", "\"-----BEGIN " + f"PRIVATE KEY-----\\n{SUITE}\"", "'-----BEGIN RSA " + f"PRIVATE KEY-----',\n  '{SUITE}'"],
+    "clé privée": ["-----BEGIN OPENSSH " + f"PRIVATE KEY-----\n{SUITE}\n", "\"-----BEGIN " + f"PRIVATE KEY-----\\n{SUITE}\"", "'-----BEGIN RSA " + f"PRIVATE KEY-----',\n  '{SUITE}'",
+                   "-----BEGIN PGP " + f"PRIVATE KEY BLOCK-----\nVersion: essai 2\nComment: à moi\n\n{SUITE}", "-----BEGIN RSA " + f"PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,0A1B\n\n{SUITE}",
+                   "\"-----BEGIN RSA " + f"PRIVATE KEY-----\\nProc-Type: 4,ENCRYPTED\\n\\n{SUITE}\"", "PrivateKey" + f" = {SUITE[:43]}=", "\"preshared_key\"" + f": \"{SUITE[:43]}=\""],
     "jeton": ["ghp_" + SUITE[:36], "github_pat_" + SUITE, "sk-" + "ant-" + SUITE, "sk_" + "live_" + SUITE[:24], "whsec_" + SUITE, "AKIA" + "ABCDEFGH12345678", "AIza" + SUITE[:35], "xoxb" + "-1234567890-abc",
-              "tskey-" + "auth-k1", "PVEAPIToken=" + "a@pve!b=01234567-89ab-cdef-0123-456789abcdef", "eyJ" + f"{SUITE}.eyJ{SUITE}.{SUITE}", "https://discord.com/api/" + f"webhooks/123456/{SUITE}"],
+              "glpat-" + SUITE[:20], "ya29." + SUITE, "GOCSPX-" + SUITE[:28], "hf_" + SUITE[:34], "npm_" + SUITE[:36], "pypi-" + SUITE + "Ab3d", "sbp_" + "0a1b" * 10, "shpat_" + "0a1b" * 8, "dop_v1_" + "0a1b" * 16,
+              "SG." + f"{SUITE[:22]}.{SUITE[:43]}", "N" + f"{SUITE[:25]}.Ab3dAb.{SUITE[:38]}", "tskey-" + "auth-k1", "PVEAPIToken=" + "a@pve!b=01234567-89ab-cdef-0123-456789abcdef", "eyJ" + f"{SUITE}.eyJ{SUITE}.{SUITE}", "https://discord.com/api/" + f"webhooks/123456/{SUITE}"],
+    "mot de passe écrit": ["POSTGRES_PASSWORD=" + "'abcd1234'", "\"password\"" + ": \"abcd1234\"", "mot_de_passe_du_jeu" + " = \"abcd1234\"", "x\n  - JEU_PASSWORD=" + "abcd1234", "x\nexport MDP=" + "abcd1234", "x\nMDP: " + "abcd1234",
+                           "sshpass -p " + "abcd ssh jeu", "sshpass -p" + "'abcd' ssh jeu", "curl -s -u " + "moi:abcd https://exemple.org", "curl --user=" + "'moi:abcd' https://exemple.org", "curl -u \"$QUI:" + "abcd\" https://exemple.org"],
     "lien avec mot de passe": ["postgres://aelyra:" + "abcd1234@base.exemple/jeu", "https://moi:" + "jeton-long@exemple.org/depot"],
-    "adresse d'une machine": ["192.168." + "77.7", "10.0." + "0.9", "172.20." + "3.9", "100.100." + "1.2", "http://192.168." + "77.7:8006/", "192.168." + "77.7/24", "la machine est 192.168." + "77.7.", "machine.192.168." + "77.7"],
+    "adresse d'une machine": ["192.168." + "77.7", "10.0." + "0.9", "172.20." + "3.9", "100.100." + "1.2", "http://192.168." + "77.7:8006/", "192.168." + "77.7/24", "la machine est 192.168." + "77.7.", "machine.192.168." + "77.7",
+                              "82.64." + "7.7", "172.32." + "1.4", "100.128." + "7.1", "5.39." + "7.7", "2a01:e0a:" + "12:34::5", "FE80::" + "be24:11ff:fe0a:1b2c", "[fd12:3456::" + "7]:8006", "BC:24:11:" + "0A:1B:2C", "bc-24-11-" + "0a-1b-2c",
+                              "jeu.tail0a1b." + "ts.net"],
+    "dossier personnel": ["C:\\Users\\" + "Prenom\\jeu", "d:/users/" + "prenom/jeu", "C:\\\\Users\\\\" + "prenom\\\\jeu", "/mnt/c/Users/" + "prenom", "(C:\\Users\\" + "prenom)"],
     "courriel personnel": ["prenom.nom@" + "gmail.com", "Quelqu-un@" + "Orange.fr"],
 }
-SAINS = ["version 10.5.1", "192.168.0.0/16 et 10.0.0.0/8", "127.0.0.1", "192.0.2.10", "172.32.1.4", "100.128.0.1", "1.10.0.0.7", "10.0.0.7.1", "v10.5.1.2", "10.5.1.2rc1", "https://a:b@exemple.org", "192.168.1.20", "noreply@anthropic.com", "marie@exemple.org",
+SAINS = ["version 10.5.1", "192.168.0.0/16 et 10.0.0.0/8", "127.0.0.1", "192.0.2.10", "1.10.0.0.7", "10.0.0.7.1", "v10.5.1.2", "10.5.1.2rc1", "https://a:b@exemple.org", "192.168.1.20",
+         "le paquet 4.0.3.7", "le paquet 0.12.3.4", "8.8.8.8", "255.255.255.0", "255.255.255.255", "224.0.0.251", "169.254.10.11", "198.51.100.7", "203.0.113.7", "300.64.7.7", "2001:db8::7", "fd7a:115c:a1e0::/48", "fe80::1", "le 2027:01:02 à 05:14", "std::fe80::dec",
+         "00:00:00:00:00:00", "FF:FF:FF:FF:FF:FF", "0a:1b:2c:3d:4e:5f:6a:7b", "vm.abc.ts.net", "aide.ts.net", "C:\\Users\\nom\\jeu", "C:/Users/Public/jeu", "C:\\Users\\<ton nom>", "C:\\Users\\%USERNAME%", "C:\\Users\\quelqu'un", "/home/nom/jeu",
+         "PASSWORD=\"$LE_MOT_DU_JEU\"", "password = \"{mot_du_jeu}\"", "password: \"<le-mot-du-jeu>\"", "mdp = '%MOT_DU_JEU%'", "password: '********'", "password: \"${{ secrets.JEU }}\"", "password = \"court\"", "x\nMDP=$(openssl rand -hex 16)", "x\nPASSWORD = lis_le_mot()", "x\nmdp=abcd1234", "password=\"\"", "type=\"password\" name=\"mot\"", 'sshpass -p "$MOT" ssh jeu',
+         "curl -u \"$QUI:$MOT\" https://exemple.org", "curl -u moi https://exemple.org", "curl --user-agent=essai:jeu https://exemple.org", "curl https://exemple.org | tr -u a:b", "PrivateKey = <la clé>", "-----BEGIN PGP " + f"PUBLIC KEY BLOCK-----\n\n{SUITE}", "noreply@anthropic.com", "marie@exemple.org",
          "https://exemple.org:8080/a@b", "git@github.com:a/b.git", "-----BEGIN " + "PRIVATE KEY----- est le début d'une clé", "le mot de passe se choisit à l'installation", "task-" + "a" * 30, "${{ github.event.number }}"]
 
 
@@ -35,7 +50,10 @@ class Formes(unittest.TestCase):
         self.assertEqual(set(PRIVES), set(prive.FORMES))
         for nom, exemples in PRIVES.items():
             for exemple in exemples:
-                self.assertEqual(list(prive.cherche(f"un\ndeux {exemple} fin")), [(2, nom)], exemple[:12])
+                with self.subTest(nom, debut=exemple[:12]):
+                    vus = list(prive.cherche(f"un\ndeux {exemple} fin"))
+                    self.assertEqual({v[1] for v in vus}, {nom})
+                    self.assertIn(vus[0][0], (2, 3))                               # 3 : la forme ne compte qu'au début d'une ligne
 
     def test_un_fichier_de_cles_se_reconnait_a_son_nom(self):
         for nom in (".env", "serveur/.env.local", "prod.env", "id_ed25519", "clés/Serveur.PEM", "a.pfx", "coffre.kdbx"):
@@ -66,8 +84,10 @@ class Depot(unittest.TestCase):
         git(self.ou, "add", "-A")
         git(self.ou, "commit", "-q", "-m", message)
 
-    def dit(self):
-        with contextlib.redirect_stdout(io.StringIO()) as sortie:
+    def dit(self, **monde):
+        with contextlib.redirect_stdout(io.StringIO()) as sortie, mock.patch.dict(os.environ, monde):
+            if not monde:
+                os.environ.pop("GITHUB_EVENT_PATH", None)                          # GitHub le donne aussi à ces essais
             code = prive.main(self.ou)
         return code, sortie.getvalue()
 
@@ -75,15 +95,16 @@ class Depot(unittest.TestCase):
         self.assertEqual(self.dit()[0], 0)
 
     def test_dit_ou_et_jamais_quoi(self):
-        for exemples in PRIVES.values():
-            for i, exemple in enumerate(exemples):
-                with self.subTest(exemple[:12]):
-                    self.ecris("dossier é/à voir.txt", f"un\n{exemple}\n")
-                    code, sortie = self.dit()
-                    self.assertEqual(code, 1)
-                    self.assertIn("dossier é/à voir.txt:2 : ", sortie)          # pas encore dans un commit, et déjà vu
-                    self.assertNotIn(exemple, sortie)
-                    self.assertNotIn(SUITE[:8], sortie)
+        exemples = [exemple for suite in PRIVES.values() for exemple in suite]
+        for i, exemple in enumerate(exemples):
+            self.ecris(f"dossier é/à voir {i}.txt", f"un\n{exemple}\n")
+        code, sortie = self.dit()
+        self.assertEqual(code, 1)
+        for i, exemple in enumerate(exemples):
+            self.assertRegex(sortie, rf"(?m)^dossier é/à voir {i}\.txt:[23] : ")          # pas encore dans un commit, et déjà vu
+            self.assertNotIn(exemple, sortie)
+        for morceau in (SUITE[:8], "abcd", "prenom", "77.7", "0a1b"):
+            self.assertNotIn(morceau, sortie.lower() if morceau != SUITE[:8] else sortie)
 
     def test_ce_qui_a_ete_retire_reste_dans_l_historique(self):
         self.ecris("dossier é/notes du soir.txt", "machine 192.168." + "77.7\n")
@@ -146,6 +167,56 @@ class Depot(unittest.TestCase):
         self.assertEqual(self.dit()[0], 0)
         self.ecris("vieux.txt", "é".encode("latin-1") + b" 192.168." + b"77.7")
         self.assertIn("vieux.txt:1 : ", self.dit()[1])
+
+    def test_ce_qu_ecrit_powershell_se_lit(self):
+        for codage, marque in (("utf-16-le", b"\xff\xfe"), ("utf-16-be", b"\xfe\xff")):
+            self.ecris("sortie.txt", marque + ("un\r\nla machine 192.168." + "77.7\r\n").encode(codage))
+            self.assertIn("sortie.txt:2 : adresse d'une machine", self.dit()[1], codage)
+        self.valide("sortie")
+        self.ecris("sortie.txt", "rien\n")
+        self.valide("sortie vidée")
+        self.assertRegex(self.dit()[1], r"(?m)^commit [0-9a-f]+, sortie\.txt : adresse d'une machine$")
+
+    def test_un_jeton_dans_un_dessin_se_voit_aussi_apres_coup(self):
+        jeton = ("ghp_" + SUITE[:36]).encode()
+        for contenu in (b"\x89PNG\0\0" + jeton + b"\0", b"\0\0\0" + jeton.decode().encode("utf-16-le")):
+            self.ecris("image.png", contenu)
+            self.assertIn("image.png:1 : jeton", self.dit()[1])
+        self.ecris("photo.jpg", b"\xff\xd8\0\0" + PRIVES["clé privée"][0].encode())
+        self.assertIn("photo.jpg:1 : clé privée", self.dit()[1])
+        (self.ou / "photo.jpg").unlink()
+        self.valide("image")
+        self.ecris("image.png", b"\x89PNG\0\0")
+        self.valide("image propre")
+        self.assertRegex(self.dit()[1], r"(?m)^commit [0-9a-f]+, image\.png : jeton$")
+
+    def test_un_fichier_que_git_ne_montre_pas_se_lit_quand_meme(self):
+        self.ecris(".gitattributes", "*.lock -diff\n")
+        self.ecris("dossier é/a.lock", "machine 192.168." + "77.7\n")
+        self.valide("caché")
+        self.ecris("dossier é/a.lock", "rien\n")
+        self.valide("propre")
+        self.assertRegex(self.dit()[1], r"(?m)^commit [0-9a-f]+, dossier é/a\.lock : adresse d'une machine$")
+
+    def test_le_message_d_une_etiquette_est_public_aussi(self):
+        self.ecris("lu.txt", "bonsoir\n")
+        self.valide("essai sur 192.168." + "77.7")
+        git(self.ou, "update-ref", "refs/remotes/origin/main", "HEAD")
+        git(self.ou, "tag", "simple")                                              # elle répète le message d'un commit que main a déjà
+        git(self.ou, "tag", "-a", "v1", "-m", "première")
+        self.assertEqual(self.dit()[0], 0)
+        git(self.ou, "tag", "-a", "v2", "-m", "essai\n\nsur 192.168." + "77.7")
+        self.assertEqual(self.dit()[1].splitlines()[0], "étiquette v2, son message : adresse d'une machine")
+
+    def test_le_titre_et_la_description_d_une_pull_request(self):
+        recu = self.ou.parent / (self.ou.name + ".json")
+        self.addCleanup(recu.unlink)
+        for demande, attendu in (({"title": "Essai", "body": None}, None), ({"title": "Sur 192.168." + "77.7", "body": ""}, "pull request, son titre"), ({"title": "", "body": "un\n192.168." + "77.7"}, "pull request, sa description")):
+            recu.write_text(json.dumps({"pull_request": demande}), "utf-8")
+            code, sortie = self.dit(GITHUB_EVENT_PATH=str(recu))
+            self.assertEqual((code, sortie.split(" : ")[0]) if attendu else code, (1, attendu) if attendu else 0)
+        recu.write_text(json.dumps({"ref": "refs/heads/main"}), "utf-8")
+        self.assertEqual(self.dit(GITHUB_EVENT_PATH=str(recu))[0], 0)               # une poussée n'a pas de pull request
 
     def test_un_lien_ne_fait_pas_lire_ailleurs(self):
         with tempfile.NamedTemporaryFile("w", suffix=".txt") as dehors:

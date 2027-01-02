@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, reopened, synchronize, edited]        # edited : un titre ou une description se changent sans commit, et se lisent aussi
 permissions:
   contents: read
 concurrency:
