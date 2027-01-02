@@ -245,6 +245,10 @@ class Outil(Base):
         self.lance('adopter', 'ressources', '100', '--appliquer')
         vm = self.etat()['vms']['100']
         self.assertEqual((vm['name'], vm['tags']), ('perso', 'aelyra;aelyra-adoptee-ressources;maison'))
+        self.appels()
+        self.assertIn('son adresse se règle dedans', self.lance('adresse', 'ressources', '--appliquer', code=2))
+        self.assertEqual(self.etat()['vms']['100'], vm)
+        self.assertFalse([a for a in self.appels() if 'reboot' in a or a.startswith('qm set')])
         self.assertIn('SSH gardé', self.lance('preparer', 'ressources'))
         self.lance('preparer', 'ressources', '--appliquer')
         self.assertIn('--garder-ssh', (self.d / 'invites.txt').read_text())
@@ -288,6 +292,8 @@ class Outil(Base):
         voix, jeu = ((self.racine / f'etc/pve/firewall/{v}.fw').read_text() for v in ('212', '211'))
         self.assertIn('IN ACCEPT -p udp -dport 7100 ', voix)
         self.assertIn('IN ACCEPT -source 192.0.2.212 -p tcp -dport 7102', jeu)
+        for reseau in self.p.PRIVES[:3]:  # sans « reseau_local », un poste de la maison joint Tailscale en direct
+            self.assertIn(f'IN ACCEPT -source {reseau} -p udp -dport 41641 ', jeu)
         self.assertNotIn('IN ACCEPT -p', jeu)  # rien d'ouvert à Internet pour le jeu
         for t in (voix, jeu):
             self.assertIn('policy_in: DROP', t)
@@ -336,6 +342,15 @@ class Outil(Base):
         for option in ('--reseau-local=192.0.2.0/24', '--voisin=jeu:192.0.2.211', '--voisin=voix:192.0.2.212'):
             self.assertIn(option, lu)
         self.assertIn('sans Tailscale', self.lance('connecter', 'ressources', code=2))
+        for v, reste in (('211', '212'), ('212', '211')):  # l'une s'éteint : son passage se ferme, sans prendre l'adresse de l'autre
+            e = self.etat()
+            for x in ('211', '212'):
+                e['vms'][x]['_etat'] = 'stopped' if x == v else 'running'
+            self.ecrit(e)
+            sortie = self.lance('preparer', 'ressources')
+            self.assertIn('relancer « preparer ressources »', sortie)
+            self.p.ecrire_parefeu(self.p.Hote(True), self.p.lire_reglages(f), 'ressources')
+            self.assertEqual(voisines((self.racine / 'etc/pve/firewall/210.fw').read_text().splitlines()), [f'OUT ACCEPT -dest 192.0.2.{reste} -p tcp -dport 9100'])
 
     def test_parefeu_a_l_essai(self):
         self.monte()
@@ -563,7 +578,27 @@ class Outil(Base):
         self.lance('adresse', 'jeu', '--appliquer')
         self.assertEqual(self.etat()['vms']['211']['ipconfig0'], 'ip=192.0.2.50/24,gw=192.0.2.1')
         self.assertTrue(any(a.startswith('qm reboot 211') for a in self.appels()))
+        photo = self.etat()
         self.assertIn('déjà', self.lance('adresse', 'jeu', '--appliquer'))
+        self.assertFalse([a for a in self.appels() if CHANGE.match(a) or 'reboot' in a])  # pas de redémarrage pour rien
+        self.assertEqual(self.etat(), photo)
+
+    def test_adresse_attend_la_machine(self):
+        """Redémarrée mais muette ou sans IPv4 : l'outil le dit, au lieu d'annoncer qu'elle est reliée."""
+        self.monte()
+        r = json.loads(self.p.REGLAGES.read_text())
+        r['passerelle'], r['machines']['jeu']['ip'] = '192.0.2.1', '192.0.2.50/24'
+        self.p.REGLAGES.write_text(json.dumps(r))
+        for fonction in ('attend_agent', 'attend_adresse'):
+            e = self.etat()
+            e['vms']['211']['ipconfig0'] = 'ip=dhcp'
+            self.ecrit(e)
+            def muette(*a, **k):
+                raise self.p.Refus('ne répond pas')
+            with self.subTest(fonction), mock.patch.object(self.p, fonction, muette):
+                sortie = self.lance('adresse', 'jeu', '--appliquer', code=2)
+                self.assertIn('ne répond pas', sortie)
+                self.assertNotIn('reliée', sortie)
 
     def test_etat(self):
         self.monte()
