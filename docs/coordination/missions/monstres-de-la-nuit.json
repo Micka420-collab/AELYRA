@@ -2,19 +2,21 @@
   "mission": "Les monstres de la nuit",
   "priorite": 5,
   "responsable": "Faire apparaître des monstres plus durs la nuit",
-  "etat": "En développement",
+  "etat": "Testé avec limitations",
   "visible": false,
-  "limites": [
-    "Dureté réglée avec des joueurs artificiels, jamais avec de vraies personnes.",
-    "Aucune meute ne sort encore en jeu : la carte ne leur donne pas de chemin."
+  "preuves": [
+    {
+      "controle": "Zone validation"
+    }
   ],
-  "branche": "claude/project-thread-1hddvp",
-  "annonce": [
-    "Trois veilles de 21 h à 5 h du jeu et des meutes de quatre à six bêtes, réglées avec des joueurs artificiels."
+  "limites": [
+    "Aucune meute ne sort encore en jeu : la carte ne leur donne pas de chemin.",
+    "Dureté réglée avec des joueurs artificiels, jamais avec de vraies personnes.",
+    "Rien ne s'affiche encore, et le plugin Unreal n'a pas été recompilé avec ces règles."
   ],
   "suite": [
-    "Faire relire la PR 51 : les règles de la nuit dans le serveur.",
-    "Donner aux meutes leurs boucles sur la carte d'Oréa, puis jouer une nuit entière."
+    "Donner aux meutes leurs boucles sur la carte d'Oréa, puis jouer une nuit entière.",
+    "Montrer l'heure, les lunes et le cri, dans la page d'essai puis dans Unreal."
   ],
   "dossiers": [
     "native/night",
