@@ -65,6 +65,7 @@ public:
     const Recipe* recipe(const std::string& id) const;
     const std::map<std::string, Recipe>& recipes() const { return recipes_; }
     const std::map<std::string, Signature>& trades() const { return signatures_; }
+    std::vector<std::string> names() const;                    // tous les identifiants propres au livre
     const City* city(const std::string& zone) const;           // nul hors des villes
 
     // Niveau de métier : 1 au départ, puis un niveau à 5, 20, 45, 80 recettes.

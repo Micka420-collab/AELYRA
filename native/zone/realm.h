@@ -343,7 +343,9 @@ private:
     Reply finish(Hero&, const std::vector<std::string>&);
     const Fixture* facing(Hero&, const char* kind, const char* nobody, std::string& why) const;
     const CraftBook::Recipe* ready(const Record&, const std::vector<std::string>& args, int64_t most, int64_t& count, std::string& why) const;
-    bool engrave(const std::string& feat, const Hero&, const std::string& what);
+    void engrave(const std::string& feat, const Hero&, const std::string& what);
+    bool lift(const Record&, const Work&, CraftBook::Pile& made, std::string& why);
+    Reply deliver(Hero&, const CraftBook::Pile& made);
 };
 
 }  // namespace aelyra

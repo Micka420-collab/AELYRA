@@ -13,32 +13,33 @@ bool CraftBook::load(const std::map<std::string, Json>& source, const std::map<s
     const auto bad = [&](const std::string& what) { if (wrong.empty()) wrong = what; };
     for (const char* name : {"recipes", "crafts", "equipment", "estate", "npcs"}) if (!source.count(name)) { error = std::string("artisanat : table absente, ") + name; return false; }
     // Un nombre absent ou à virgule vaudrait zéro, ou un autre nombre, sans rien dire.
-    const auto whole = [&](const Json& row, const char* key, double low, const std::string& at) {
-        const Json* v = row.find(key);
+    const auto number = [&](const Json* v, double low, const std::string& at) {
         const bool sound = v && v->kind == Json::Number && v->number >= low && v->number <= 1e6 && v->number == std::floor(v->number);
-        if (!sound) bad(at + ", " + key);
+        if (!sound) bad(at);
         return sound ? int64_t(v->number) : 0;
     };
+    const auto whole = [&](const Json& row, const char* key, double low, const std::string& at) { return number(row.find(key), low, at + ", " + key); };
     const auto known = [&](const std::string& item, const std::string& at) { if (!items.count(item)) bad(at + ", objet inconnu : " + item); };
     const Json &crafts = source.at("crafts"), &temper = crafts["temper"], &undo = crafts["undo"], &work = crafts["work"], &law = source.at("equipment")["temper"];
 
-    // -- les villes, et le métier qui est chez lui dans chacune
+    // -- les métiers, et la ville où chacun est chez lui
+    for (auto& s : work["signatures"].fields) {
+        const std::string at = "geste de " + s.first;
+        signatures_[s.first] = {int(whole(s.second, "hold", 0, at)), int(whole(s.second, "form", 0, at)), int(whole(s.second, "care", 0, at)), s.second["mood"].truthy(), s.second["fresh"].truthy()};
+    }
     for (auto& c : source.at("estate")["cities"].items) {
         City& city = cities_[c["id"].str()];
         city.name = c["name"].str();
         for (auto& z : c["zone_ids"].items) town_[z.str()] = c["id"].str();
     }
     for (auto& c : work["cities"].fields) {
-        if (!cities_.count(c.first)) { bad("ville inconnue : " + c.first); continue; }
-        cities_[c.first].trade = c.second.str();
+        const std::string& trade = c.second.str();
+        if (!cities_.count(c.first) || (trade != "together" && !signatures_.count(trade))) { bad("ville ou métier inconnu : " + c.first + ", " + trade); continue; }
+        cities_[c.first].trade = trade;  // « together » : un geste de plus à plusieurs, quand la zone connaîtra les groupes
     }
 
     // -- recettes
-    for (auto& s : work["signatures"].fields) {
-        const std::string at = "geste de " + s.first;
-        signatures_[s.first] = {int(whole(s.second, "hold", 0, at)), int(whole(s.second, "form", 0, at)), int(whole(s.second, "care", 0, at)), s.second["mood"].truthy(), s.second["fresh"].truthy()};
-    }
-    for (auto& f : work["form_by_skill"].items) forms_.push_back(int(f.num()));
+    for (auto& f : work["form_by_skill"].items) forms_.push_back(int(number(&f, 1, "ouvrage, form_by_skill")));
     for (auto& r : source.at("recipes")["records"].items) {
         Recipe one;
         one.id = r["id"].str();
@@ -62,8 +63,8 @@ bool CraftBook::load(const std::map<std::string, Json>& source, const std::map<s
     for (auto& t : temper["tiers"].items) {
         const std::string at = "trempe " + std::to_string(tiers_.size() + 1);
         const auto& gold = law["gold_per_level"].items;
-        tiers_.push_back({t["city"].str(), t["npc"].str(), t["component"].str(), whole(t, "threads", 1, at), whole(t, "beats", 0, at), tiers_.size() < gold.size() ? int64_t(gold[tiers_.size()].num()) : 0});
-        if (whole(t, "tier", 1, at) != int64_t(tiers_.size()) || tiers_.back().gold < 1 || !cities_.count(tiers_.back().city)) bad(at + ", hors de l'ordre, sans prix ou sans ville");
+        tiers_.push_back({t["city"].str(), t["npc"].str(), t["component"].str(), whole(t, "threads", 1, at), whole(t, "beats", 0, at), number(tiers_.size() < gold.size() ? &gold[tiers_.size()] : nullptr, 1, at + ", sans prix")});
+        if (whole(t, "tier", 1, at) != int64_t(tiers_.size()) || !cities_.count(tiers_.back().city)) bad(at + ", hors de l'ordre ou sans ville");
         if (std::none_of(people.begin(), people.end(), [&](const Json& p) { return p["id"].str() == tiers_.back().npc; })) bad(at + ", personne ne la fait : " + tiers_.back().npc);
         known(tiers_.back().component, at);
     }
@@ -93,13 +94,17 @@ bool CraftBook::load(const std::map<std::string, Json>& source, const std::map<s
         moods_.push_back({m["id"].str(), double(whole(m, "weight", 1, at)), int(whole(m, "form", 0, at)), int(whole(m, "care", 0, at)),
                           std::any_of(calm.begin(), calm.end(), [&](const Json& id) { return id.str() == m["id"].str(); })});
     }
+    for (auto& id : work["restful"].items) if (!mood(id.str())) bad("humeur de repos inconnue : " + id.str());
     for (auto& g : work["grades"].items) {
         const std::string at = "rang " + g["id"].str();
         grades_.push_back({g["id"].str(), int(whole(g, "care", 0, at)), whole(g, "back_pct", 0, at), whole(g, "practice", 0, at)});
         if (grades_.back().back > 100 || (grades_.size() > 1 && grades_.back().care <= grades_[grades_.size() - 2].care)) bad(at + ", hors de l'ordre ou trop généreux");
     }
-    for (auto& s : work["hold_at_skill"].items) steady_.push_back(int(s.num()));
-    for (auto& i : work["never_back"].items) never_back_.insert(i.str());
+    for (auto& s : work["hold_at_skill"].items) steady_.push_back(int(number(&s, 2, "ouvrage, hold_at_skill")));
+    for (auto& i : work["never_back"].items) {
+        known(i.str(), "matière jamais rendue");
+        never_back_.insert(i.str());
+    }
     per_day_ = int(whole(work, "per_day", 1, "ouvrage"));
     batch_ = whole(work, "batch_max", 1, "ouvrage");
     hold_ = int(whole(work, "hold", 1, "ouvrage"));
@@ -113,6 +118,15 @@ bool CraftBook::load(const std::map<std::string, Json>& source, const std::map<s
 const CraftBook::Recipe* CraftBook::recipe(const std::string& id) const {
     auto it = recipes_.find(id);
     return it == recipes_.end() ? nullptr : &it->second;
+}
+
+std::vector<std::string> CraftBook::names() const {
+    std::vector<std::string> out;
+    for (auto& r : recipes_) out.push_back(r.first);
+    for (auto& s : signatures_) out.push_back(s.first);
+    for (auto& m : moods_) out.push_back(m.id);
+    for (auto& g : grades_) out.push_back(g.id);
+    return out;
 }
 
 const CraftBook::City* CraftBook::city(const std::string& zone) const {
@@ -137,7 +151,6 @@ bool CraftBook::step(const std::string& item, Tempering& out, std::string& error
     const Piece& piece = found->second;
     if (marked.second >= piece.most) { error = "Cette pièce ne supporte pas une trempe de plus"; return false; }
     const Tier& t = tiers_[size_t(marked.second)];
-    out = Tempering();
     out.tier = marked.second + 1;
     out.item = marked.first + "_t" + std::to_string(out.tier);
     out.npc = t.npc;

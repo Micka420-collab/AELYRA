@@ -50,10 +50,8 @@ const CraftBook::Recipe* Realm::ready(const Record& r, const std::vector<std::st
 }
 
 // Grave le nom de la première personne à réussir un exploit, et seulement le premier.
-bool Realm::engrave(const std::string& feat, const Hero& hero, const std::string& what) {
-    if (!firsts.emplace(feat, hero.record->key).second) return false;
-    note("first", bodies_.at(hero.id)).what = what;
-    return true;
+void Realm::engrave(const std::string& feat, const Hero& hero, const std::string& what) {
+    if (firsts.emplace(feat, hero.record->key).second) note("first", bodies_.at(hero.id)).what = what;
 }
 
 int64_t Realm::today() const { return int64_t(std::floor((epoch + now()) / 86400)); }
@@ -167,51 +165,65 @@ Reply Realm::begin(Hero& hero, const std::vector<std::string>& args) {
 Reply Realm::gesture(Hero& hero, const std::vector<std::string>& args) {
     std::string why;
     if (!facing(hero, "bench", "Il te faut un établi", why)) return no(why);
-    Work& work = hero.record->craft.work;
+    Record& r = *hero.record;
+    Work& work = r.craft.work;
     CraftBook::Turn turn;
     if (!library.crafts.gesture(work, args[0], turn, why)) return no(why);
-    const std::string& trade = library.crafts.recipe(work.recipe)->trade;
+    const bool over = turn.work.hold < 1;
+    CraftBook::Pile made;
+    if (over && !lift(r, turn.work, made, why)) return no(why);  // le dernier geste compte avec ce qu'il termine, ou pas du tout
     turn.work.mood = turn.fresh ? library.crafts.draw(rng_, true).id : work.next;
     turn.work.next = library.crafts.draw(rng_, turn.good).id;  // personne ne connaît l'humeur d'après la suivante : elle n'est pas encore tirée
     work = turn.work;
-    ++hero.record->revision;
+    ++r.revision;
     Note& n = note("gesture", bodies_[hero.id]);
-    n.what = trade + "_" + args[0];  // forger et cuisiner n'ont pas la même main
+    n.what = library.crafts.recipe(work.recipe)->trade + "_" + args[0];  // forger et cuisiner n'ont pas la même main
     n.amount = work.hold;
-    return work.hold > 0 ? yes("work") : finish(hero, {});
+    return over ? deliver(hero, made) : yes("work");
 }
 
 // Pose l'ouvrage tel qu'il est : au pire, c'est l'objet ordinaire.
 Reply Realm::finish(Hero& hero, const std::vector<std::string>&) {
     std::string why;
     if (!facing(hero, "bench", "Il te faut un établi", why)) return no(why);
-    Record& r = *hero.record;
-    Craft& c = r.craft;
-    const CraftBook::Recipe* recipe = library.crafts.recipe(c.work.recipe);
-    if (!recipe) return no("Tu n’as aucun ouvrage en cours");
-    const CraftBook::Grade& grade = library.crafts.grade(c.work);
+    const Work& work = hero.record->craft.work;
+    if (work.recipe.empty()) return no("Tu n’as aucun ouvrage en cours");
+    CraftBook::Pile made;
+    return lift(*hero.record, work, made, why) ? deliver(hero, made) : no(why);
+}
+
+// Lève l'ouvrage de l'établi : matières consommées, matières rendues et objet, en un seul échange.
+bool Realm::lift(const Record& r, const Work& work, CraftBook::Pile& made, std::string& why) {
     std::vector<CraftBook::Pile> back;
-    const CraftBook::Pile made = library.crafts.yield(c.work, back);
+    made = library.crafts.yield(work, back);
     std::vector<Transfer> moves;
     for (auto& i : back) moves.push_back({r.table(), r.bag(), i.first, i.second, "work_back"});
-    for (auto& i : recipe->inputs) {
-        int64_t used = i.second * c.work.count;
+    for (auto& i : library.crafts.recipe(work.recipe)->inputs) {
+        int64_t used = i.second * work.count;
         for (auto& b : back) if (b.first == i.first) used -= b.second;
         if (used) moves.push_back({r.table(), "", i.first, used, "craft"});
     }
     moves.push_back({"", r.bag(), made.first, made.second, "craft"});
-    if (!ledger.apply(moves, why)) return no(why);
-    c.made[recipe->trade] += c.work.count + grade.practice;
+    return ledger.apply(moves, why);
+}
+
+// L'ouvrage est fait : ce que la main a appris, ce que tout le monde entend, et le nom gravé si c'est un premier chef-d'œuvre.
+Reply Realm::deliver(Hero& hero, const CraftBook::Pile& made) {
+    Record& r = *hero.record;
+    Craft& c = r.craft;
+    const CraftBook::Recipe& recipe = *library.crafts.recipe(c.work.recipe);
+    const CraftBook::Grade& grade = library.crafts.grade(c.work);
+    const bool master = library.crafts.master(grade);
+    c.made[recipe.trade] += c.work.count + grade.practice;
     c.work = Work();
     ++r.revision;
-    const bool master = library.crafts.master(grade);
     Note& n = note("made", bodies_[hero.id]);
     n.what = grade.id;
     n.amount = double(made.second);
     n.flag = master;
     if (master) {
-        ++c.fame[recipe->trade];
-        engrave("master:" + recipe->id, hero, made.first);
+        ++c.fame[recipe.trade];
+        engrave("master:" + recipe.id, hero, made.first);
     }
     return yes(grade.id);
 }

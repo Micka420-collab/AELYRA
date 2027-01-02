@@ -51,8 +51,10 @@ struct Quay : Table {
     Reply ask(const std::string& verb, const Args& args = {}) {
         hero(*this, me).tokens = realm.library.rules.requests_burst;
         const std::string before = all();
+        const uint32_t version = record().revision;
         const Reply out = realm.request(me, verb, args);
         if (!out.ok) check(all() == before, verb + " refusé, et pourtant : " + before + " puis " + all());
+        else if (verb != "use" && verb != "close") check(record().revision > version, verb + " : sans nouvelle version de la fiche, l'écran du joueur ne bougerait pas");
         return out;
     }
     void open(const char* place) { accepted(ask("use", {place}), std::string("s'approcher de ") + place); }
@@ -472,6 +474,25 @@ static void grades(const Library& lib) {
         check(q.record().craft.fame["alchemy"] == master && q.count("first") == master && q.realm.firsts.count("master:r_heal") == master, what + " : un chef-d'œuvre se retient");
     }
 
+    chapter = "une table où il manque quelque chose";
+    // Cela ne peut venir que d'une panne. Le dernier geste est alors refusé en entier : on le refera, sans en gagner un de plus.
+    for (bool gesture : {true, false}) {
+        Quay q(lib);
+        q.start("r_heal", 2);
+        q.work().hold = 1;
+        q.turn();
+        const auto lost = *q.holds("m").begin();
+        const int struck = q.count("gesture"), made = q.count("made");
+        std::string e;
+        check(q.realm.ledger.apply({{"m:lune", "x:panne", lost.first, lost.second, "panne"}}, e), e);
+        for (int n = 0; n < 3; ++n) refused(gesture ? q.ask("gesture", {"rest"}) : q.ask("finish"), "Il manque : " + lib.items.at(lost.first).name, "matière envolée");
+        q.turn();
+        check(q.count("gesture") == struck && q.count("made") == made && q.work().hold == 1, "un ouvrage refusé ne s'annonce pas");
+        check(q.realm.ledger.apply({{"x:panne", "m:lune", lost.first, lost.second, "retrouvé"}}, e), e);
+        accepted(gesture ? q.ask("gesture", {"rest"}) : q.ask("finish"), "la matière est revenue");
+        check(q.holds("m").empty() && q.work().recipe.empty() && q.holds("c") == Bag{{"heal_draught", 4}}, "l'ouvrage se termine une seule fois");
+    }
+
     chapter = "chef-d'œuvre";
     for (auto& row : lib.crafts.recipes()) {
         const CraftBook::Recipe& r = row.second;
@@ -526,7 +547,7 @@ static void broken(const Tables& tables) {
         {"recipes", "\"r_bow\"", "\"r_bow\"", "\"r_blade\"", "recette r_blade, vide ou en double"},
         {"recipes", "\"r_bow\"", "\"r_bow\"", "\"\"", "recette , vide ou en double"},
         {"crafts", "\"tiers\"", "\"tier\": 2", "\"tier\": 3", "trempe 2, hors de l'ordre"},
-        {"crafts", "\"tiers\"", "\"city_ostrelle\"", "\"city_ostrele\"", "trempe 2, hors de l'ordre, sans prix ou sans ville"},
+        {"crafts", "\"tiers\"", "\"city_ostrelle\"", "\"city_ostrele\"", "trempe 2, hors de l'ordre ou sans ville"},
         {"crafts", "\"tiers\"", "\"celeste\"", "\"celesta\"", "trempe 1, personne ne la fait : celesta"},
         {"crafts", "\"tiers\"", "\"tide_bath\"", "\"tide_bass\"", "trempe 1, objet inconnu : tide_bass"},
         {"crafts", "\"tiers\"", "\"threads\": 2", "\"threads\": 0", "trempe 1, threads"},
@@ -535,7 +556,11 @@ static void broken(const Tables& tables) {
         {"crafts", "\"undo\"", "\"rare\": 5", "\"rare\": 0", ", rare"},
         {"crafts", "\"undo\"", "\"tempered_back_pct\": 50", "\"tempered_back_pct\": null", "démontage, tempered_back_pct"},
         {"crafts", "\"moods\"", "\"weight\": 4", "\"weight\": 0", "humeur calm, weight"},
-        {"crafts", "\"restful\"", "\"supple\",", "\"souple\",", ""},   // il reste « bright » : rien à redire
+        {"crafts", "\"restful\"", "\"supple\",", "\"souple\",", "humeur de repos inconnue : souple"},
+        {"crafts", "\"never_back\"", "\"thirteenth_tide_pearl\"", "\"thirteenth_tide\"", "matière jamais rendue, objet inconnu : thirteenth_tide"},
+        {"crafts", "\"form_by_skill\"", "10", "0", "ouvrage, form_by_skill"},
+        {"crafts", "\"hold_at_skill\"", "3", "\"3\"", "ouvrage, hold_at_skill"},
+        {"crafts", "\"grades\"", "\"care\": 7", "\"care\": 0", "rang careful, hors de l'ordre ou trop généreux"},
         {"crafts", "\"grades\"", "\"care\": 12", "\"care\": 7", "rang signed, hors de l'ordre ou trop généreux"},
         {"crafts", "\"grades\"", "\"back_pct\": 25", "\"back_pct\": 101", "rang master, hors de l'ordre ou trop généreux"},
         {"crafts", "\"grades\"", "\"care\": 0", "\"care\": 1", "ouvrage sans rang ordinaire ou sans repos"},
@@ -543,10 +568,45 @@ static void broken(const Tables& tables) {
         {"crafts", "\"work\"", "\"per_day\": 8", "\"per_day\": 0", "ouvrage, per_day"},
         {"crafts", "\"work\"", "\"hold_max\": 12", "\"hold_max\": 7", "ouvrage, hold_max"},
         {"crafts", "\"work\"", "\"batch_max\": 10", "\"batch_max\": 0", "ouvrage, batch_max"},
-        {"crafts", "\"grades\"", "\"city_orea\"", "\"city_oree\"", "ville inconnue : city_oree"},
-        {"equipment", "\"gold_per_level\"", "      12\n", "      0\n", "trempe 5, hors de l'ordre, sans prix ou sans ville"},
+        {"crafts", "\"grades\"", "\"city_orea\"", "\"city_oree\"", "ville ou métier inconnu : city_oree, alchemy"},
+        {"crafts", "\"grades\"", "\"alchemy\"", "\"alchemie\"", "ville ou métier inconnu : city_orea, alchemie"},
+        {"equipment", "\"gold_per_level\"", "      12\n", "      0\n", "trempe 5, sans prix"},
+        {"equipment", "\"gold_per_level\"", "      12\n", "      12.5\n", "trempe 5, sans prix"},
+        {"equipment", "\"gold_per_level\"", ",\n      12\n", "\n", "trempe 5, sans prix"},
         {"equipment", "\"max_tier\"", "\"epic\": 5", "\"epic\": 6", "sans maître ou sans battement à sa mesure"},
     };
+    // Juste à la limite, rien à redire : ces nombres-là sont permis.
+    const Edit limits[] = {
+        {"recipes", "\"r_blade\"", "\"fee_gold\": 4", "\"fee_gold\": 0", ""},
+        {"recipes", "\"r_blade\"", "\"fee_gold\": 4", "\"fee_gold\": 1000000", ""},
+        {"crafts", "\"tiers\"", "\"threads\": 2", "\"threads\": 1", ""},
+        {"crafts", "\"beats\": [", "\"item_level\": 12", "\"item_level\": 1", ""},
+        {"crafts", "\"beats\": [", "\"item_level\": 99", "\"item_level\": 19", ""},
+        {"crafts", "\"undo\"", "\"tempered_back_pct\": 50", "\"tempered_back_pct\": 0", ""},
+        {"crafts", "\"moods\"", "\"weight\": 4", "\"weight\": 1", ""},
+        {"crafts", "\"moods\"", "\"form\": 2", "\"form\": 0", ""},
+        {"crafts", "\"moods\"", "\"care\": 2", "\"care\": 0", ""},
+        {"crafts", "\"grades\"", "\"back_pct\": 25", "\"back_pct\": 100", ""},
+        {"crafts", "\"form_by_skill\"", "10", "1", ""},
+        {"crafts", "\"hold_at_skill\"", "3", "2", ""},
+        {"crafts", "\"work\"", "\"per_day\": 8", "\"per_day\": 1", ""},
+        {"crafts", "\"work\"", "\"batch_max\": 10", "\"batch_max\": 1", ""},
+        {"crafts", "\"work\"", "\"hold\": 8", "\"hold\": 1", ""},
+        {"crafts", "\"work\"", "\"again\": 1", "\"again\": 0", ""},
+    };
+    for (auto& e : limits) {
+        Tables copy = tables;
+        Library lib;
+        std::string error;
+        if (spoil(copy, e)) check(lib.load(copy, error), std::string(e.to) + " : " + error);
+    }
+    // Unreal range les noms sans leur casse : ceux de l'atelier s'écrivent comme les autres.
+    for (auto& e : {Edit{"recipes", "\"r_blade\"", "\"r_blade\"", "\"r_Blade\"", ""}, Edit{"crafts", "\"moods\"", "\"sulky\"", "\"Sulky\"", ""}, Edit{"crafts", "\"grades\"", "\"signed\"", "\"Signed\"", ""}}) {
+        Tables copy = tables;
+        Library lib;
+        std::string error;
+        if (spoil(copy, e)) check(!lib.load(copy, error) && error.find("minuscules") != std::string::npos, std::string(e.to) + " : « " + error + " »");
+    }
     for (auto& e : cases) {
         Tables copy = tables;
         if (!spoil(copy, e)) continue;
@@ -569,6 +629,65 @@ static void broken(const Tables& tables) {
     std::string error;
     if (spoil(generous, {"crafts", "\"work\"", "\"hold\": 8", "\"hold\": 11", ""})) check(lib.load(generous, error), error);
     check(lib.crafts.hold({{{"forge", 80}}, {}, {}, 0, 0}, *lib.crafts.recipe("r_blade"), "cindre") == 12, "onze, deux de métier et un chez soi : douze au plus");
+}
+
+// Le client charge le même livre pour tout annoncer d'avance. Il garde ses variables d'un geste à l'autre : rien n'y reste de la fois d'avant.
+static void book(const Library& lib, const Tables& tables) {
+    chapter = "le livre seul";
+    const CraftBook& b = lib.crafts;
+    std::string why;
+    CraftBook::Turn turn;
+    Work w = b.open({}, *b.recipe("r_broth"), 1, "");
+    w.mood = w.next = "calm";
+    check(b.gesture(w, "sign", turn, why) && turn.fresh && turn.good && turn.work.sign, "l'eau qui revient");
+    check(b.gesture(w, "shape", turn, why) && !turn.fresh && !turn.good && !turn.work.sign, "façonner, après avoir regardé le geste du métier");
+    for (const char* recipe : {"r_heal", "r_blade"}) {
+        Work done = b.open({}, *b.recipe(recipe), 1, "");
+        done.count = 10;
+        done.form = done.care = 50;
+        std::vector<CraftBook::Pile> back, again;
+        b.yield(done, back);
+        b.yield(b.open({}, *b.recipe("r_heal"), 10, ""), again);
+        check(again.empty(), "un ouvrage ordinaire ne rend rien");
+        again = back;
+        b.yield(done, again);
+        check(again == back && back.empty() == (std::string(recipe) == "r_blade"), std::string(recipe) + " : rendre deux fois la même chose ne la double pas");
+    }
+    Tempering s;
+    check(b.step("oath_needle_t4", s, why) && s.last && s.tier == 5 && s.item == "oath_needle_t5", "le dernier palier : " + why);
+    check(b.step("iron_suture", s, why) && !s.last && s.tier == 1 && s.item == "iron_suture_t1" && s.asks.size() == 2 && s.npc == "celeste", "le premier, juste après : " + why);
+
+    Library twice;
+    check(twice.load(tables, why) && twice.load(tables, why), "relire les tables dans le même livre : " + why);
+    check(twice.crafts.recipes().size() == b.recipes().size() && twice.crafts.names() == b.names(), "et n'y trouver chaque chose qu'une fois");
+
+    // Le livre se défend seul : qui le charge sans passer par Library reçoit les mêmes refus.
+    std::map<std::string, Json> read;
+    CraftBook alone;
+    for (const char* name : {"recipes", "crafts", "equipment", "estate", "npcs"}) {
+        check(!alone.load(read, lib.items, {}, why) && why == std::string("artisanat : table absente, ") + name, std::string(name) + " : « " + why + " »");
+        check(JsonReader::parse(tables.at(name), read[name]), name);
+    }
+    why.clear();
+    check(alone.load(read, lib.items, {}, why), why);
+    check(alone.threads("iron_suture", why) == 1, "sans liste des pièces du premier jour, elles se démontent aussi");
+    auto fewer = lib.items;
+    fewer.erase("dawn_blade");
+    check(alone.load(read, fewer, {}, why) && !alone.step("dawn_blade", s, why) && why == "Cette pièce ne se trempe pas", "une pièce décrite que personne ne possède encore : " + why);
+    fewer.erase(CraftBook::kThread);
+    check(!alone.load(read, fewer, {}, why) && why == std::string("artisanat : démontage, objet inconnu : ") + CraftBook::kThread, "sans fil : " + why);
+
+    chapter = "une rareté qui ne se trempe pas";
+    for (const char* most : {"0", "1"}) {
+        Tables plain = tables;
+        Library rough;
+        if (!spoil(plain, {"equipment", "\"max_tier\"", "\"common\": 2", (std::string("\"common\": ") + most).c_str(), ""}) || !rough.load(plain, why)) { check(false, why); continue; }
+        Quay q(rough);
+        q.start("r_bow");
+        q.work().form = q.work().care = 50;
+        accepted(q.ask("finish"), "r_bow");
+        check(q.holds("c") == (*most == '0' ? Bag{{"rib_bow", 1}, {"living_fiber", 2}} : Bag{{"rib_bow_t1", 1}}), std::string("trempe au plus ") + most + " : un chef-d'œuvre sort trempé, ou rend ses matières");
+    }
 }
 
 // ---------------------------------------------------------------- une partie au hasard
@@ -694,6 +813,7 @@ int main(int argc, char** argv) {
     gestures(lib);
     grades(lib);
     broken(tables);
+    book(lib, tables);
     std::map<std::string, int> done;
     for (uint32_t seed = 1; seed <= 6; ++seed) storm(lib, seed, 1500, done);
     for (const char* verb : {"craft", "undo", "temper", "temper worn", "work", "gesture", "finish"}) check(done[verb] >= 100, std::string(verb) + " : trop rarement accepté au hasard, " + num(done[verb]));

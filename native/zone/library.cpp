@@ -397,7 +397,7 @@ bool Library::load(const std::map<std::string, std::string>& tables, std::string
             if (!s.foe.empty() && !creatures.count(s.foe)) return lost(at, s.foe);
         }
     }
-    std::vector<std::string> ids;
+    std::vector<std::string> ids = crafts.names();
     for (auto& row : items) ids.push_back(row.first);
     for (auto& row : folk) ids.push_back(row.first);
     for (auto& row : zones) ids.push_back(row.first);
