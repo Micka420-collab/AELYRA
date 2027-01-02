@@ -1057,6 +1057,748 @@
       "transaction": "atomic_consume_create_charge"
     },
     {
+      "id": "r_sap_balm",
+      "profession": "alchemy",
+      "output_item": "sap_balm",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "amber_sap",
+          "qty": 3
+        },
+        {
+          "item_id": "living_fiber",
+          "qty": 2
+        },
+        {
+          "item_id": "clean_water",
+          "qty": 2
+        }
+      ],
+      "fee_gold": 4,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_twin_draught",
+      "profession": "alchemy",
+      "output_item": "twin_draught",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "amber_sap",
+          "qty": 4
+        },
+        {
+          "item_id": "clean_water",
+          "qty": 2
+        },
+        {
+          "item_id": "furnace_glass",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 6,
+      "min_skill": 3,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_spring_tide",
+      "profession": "alchemy",
+      "output_item": "spring_tide",
+      "output_qty": 3,
+      "inputs": [
+        {
+          "item_id": "keel_plate",
+          "qty": 2
+        },
+        {
+          "item_id": "echo_shard",
+          "qty": 1
+        },
+        {
+          "item_id": "amber_sap",
+          "qty": 2
+        }
+      ],
+      "fee_gold": 8,
+      "min_skill": 3,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_live_current",
+      "profession": "alchemy",
+      "output_item": "live_current",
+      "output_qty": 3,
+      "inputs": [
+        {
+          "item_id": "wind_seed",
+          "qty": 3
+        },
+        {
+          "item_id": "echo_shard",
+          "qty": 1
+        },
+        {
+          "item_id": "clean_water",
+          "qty": 2
+        }
+      ],
+      "fee_gold": 8,
+      "min_skill": 3,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_shell_brew",
+      "profession": "alchemy",
+      "output_item": "shell_brew",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "molt_plate",
+          "qty": 2
+        },
+        {
+          "item_id": "bell_bronze",
+          "qty": 1
+        },
+        {
+          "item_id": "clean_water",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 6,
+      "min_skill": 3,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_suture_powder",
+      "profession": "alchemy",
+      "output_item": "suture_powder",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "ash_salt",
+          "qty": 2
+        },
+        {
+          "item_id": "living_fiber",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 2,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_thaw_drops",
+      "profession": "alchemy",
+      "output_item": "thaw_drops",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "cinder_core",
+          "qty": 1
+        },
+        {
+          "item_id": "clean_water",
+          "qty": 2
+        }
+      ],
+      "fee_gold": 3,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_mute_water",
+      "profession": "alchemy",
+      "output_item": "mute_water",
+      "output_qty": 4,
+      "inputs": [
+        {
+          "item_id": "echo_shard",
+          "qty": 1
+        },
+        {
+          "item_id": "clean_water",
+          "qty": 4
+        }
+      ],
+      "fee_gold": 4,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_ward_sap",
+      "profession": "alchemy",
+      "output_item": "ward_sap",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "amber_sap",
+          "qty": 2
+        },
+        {
+          "item_id": "molt_plate",
+          "qty": 1
+        },
+        {
+          "item_id": "clean_water",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 3,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_ward_stone",
+      "profession": "alchemy",
+      "output_item": "ward_stone",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "ore_fragment",
+          "qty": 3
+        },
+        {
+          "item_id": "molt_plate",
+          "qty": 1
+        },
+        {
+          "item_id": "clean_water",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 3,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_ward_frost",
+      "profession": "alchemy",
+      "output_item": "ward_frost",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "clean_water",
+          "qty": 5
+        },
+        {
+          "item_id": "molt_plate",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 3,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_ward_fire",
+      "profession": "alchemy",
+      "output_item": "ward_fire",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "cinder_core",
+          "qty": 1
+        },
+        {
+          "item_id": "molt_plate",
+          "qty": 1
+        },
+        {
+          "item_id": "clean_water",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 3,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_ward_storm",
+      "profession": "alchemy",
+      "output_item": "ward_storm",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "wind_seed",
+          "qty": 2
+        },
+        {
+          "item_id": "molt_plate",
+          "qty": 1
+        },
+        {
+          "item_id": "clean_water",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 3,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_ward_echo",
+      "profession": "alchemy",
+      "output_item": "ward_echo",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "bell_bronze",
+          "qty": 1
+        },
+        {
+          "item_id": "molt_plate",
+          "qty": 1
+        },
+        {
+          "item_id": "clean_water",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 3,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_lamp_drops",
+      "profession": "alchemy",
+      "output_item": "lamp_drops",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "lamp_petals",
+          "qty": 1
+        },
+        {
+          "item_id": "amber_sap",
+          "qty": 1
+        },
+        {
+          "item_id": "clean_water",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 2,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_way_back",
+      "profession": "alchemy",
+      "output_item": "way_back",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "ore_fragment",
+          "qty": 2
+        },
+        {
+          "item_id": "ash_salt",
+          "qty": 1
+        },
+        {
+          "item_id": "amber_sap",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 3,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_finder_ink",
+      "profession": "alchemy",
+      "output_item": "finder_ink",
+      "output_qty": 4,
+      "inputs": [
+        {
+          "item_id": "echo_shard",
+          "qty": 1
+        },
+        {
+          "item_id": "beacon_wick",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 8,
+      "min_skill": 3,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_two_slices",
+      "profession": "cooking",
+      "output_item": "two_slices",
+      "output_qty": 3,
+      "inputs": [
+        {
+          "item_id": "rib_bread",
+          "qty": 2
+        },
+        {
+          "item_id": "bell_honey",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 1,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_grilled_sardines",
+      "profession": "cooking",
+      "output_item": "grilled_sardines",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "quay_sardine",
+          "qty": 3
+        },
+        {
+          "item_id": "ash_salt",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 1,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_tide_crepes",
+      "profession": "cooking",
+      "output_item": "tide_crepes",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "rib_flour",
+          "qty": 2
+        },
+        {
+          "item_id": "stone_egg",
+          "qty": 1
+        },
+        {
+          "item_id": "caravan_milk",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 2,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_clock_biscuit",
+      "profession": "cooking",
+      "output_item": "clock_biscuit",
+      "output_qty": 3,
+      "inputs": [
+        {
+          "item_id": "rib_flour",
+          "qty": 2
+        },
+        {
+          "item_id": "bell_honey",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 1,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_six_twelve_box",
+      "profession": "cooking",
+      "output_item": "six_twelve_box",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "field_ration",
+          "qty": 1
+        },
+        {
+          "item_id": "lauze_turnip",
+          "qty": 1
+        },
+        {
+          "item_id": "eleven_knot_cheese",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 2,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_queue_soup",
+      "profession": "cooking",
+      "output_item": "queue_soup",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "sluice_onion",
+          "qty": 2
+        },
+        {
+          "item_id": "whistle_cap",
+          "qty": 2
+        },
+        {
+          "item_id": "lauze_turnip",
+          "qty": 1
+        },
+        {
+          "item_id": "ash_loaf",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 2,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_ash_loaf",
+      "profession": "cooking",
+      "output_item": "ash_loaf",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "rib_flour",
+          "qty": 2
+        },
+        {
+          "item_id": "ash_salt",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 1,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_forge_skewers",
+      "profession": "cooking",
+      "output_item": "forge_skewers",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "quay_sardine",
+          "qty": 2
+        },
+        {
+          "item_id": "sluice_onion",
+          "qty": 1
+        },
+        {
+          "item_id": "whistle_cap",
+          "qty": 2
+        },
+        {
+          "item_id": "cinder_core",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 2,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_one_hand_pasty",
+      "profession": "cooking",
+      "output_item": "one_hand_pasty",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "rib_flour",
+          "qty": 2
+        },
+        {
+          "item_id": "lauze_turnip",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 1,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_eleven_knot_cheese",
+      "profession": "cooking",
+      "output_item": "eleven_knot_cheese",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "caravan_milk",
+          "qty": 3
+        },
+        {
+          "item_id": "ash_salt",
+          "qty": 1
+        },
+        {
+          "item_id": "living_fiber",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 2,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_two_handle_cake",
+      "profession": "cooking",
+      "output_item": "two_handle_cake",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "rib_flour",
+          "qty": 4
+        },
+        {
+          "item_id": "stone_egg",
+          "qty": 2
+        },
+        {
+          "item_id": "bell_honey",
+          "qty": 2
+        },
+        {
+          "item_id": "amber_berry",
+          "qty": 4
+        }
+      ],
+      "fee_gold": 6,
+      "min_skill": 4,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_kelp_cake",
+      "profession": "cooking",
+      "output_item": "kelp_cake",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "kelp_ribbon",
+          "qty": 2
+        },
+        {
+          "item_id": "rib_flour",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 1,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_lamp_broth",
+      "profession": "cooking",
+      "output_item": "lamp_broth",
+      "output_qty": 1,
+      "inputs": [
+        {
+          "item_id": "kelp_ribbon",
+          "qty": 2
+        },
+        {
+          "item_id": "lamp_petals",
+          "qty": 1
+        },
+        {
+          "item_id": "warm_broth",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 3,
+      "min_skill": 3,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_extra_plate",
+      "profession": "cooking",
+      "output_item": "extra_plate",
+      "output_qty": 4,
+      "inputs": [
+        {
+          "item_id": "empty_plate",
+          "qty": 1
+        },
+        {
+          "item_id": "memory_thread",
+          "qty": 1
+        },
+        {
+          "item_id": "quay_stew",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 4,
+      "min_skill": 3,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_lauze_roast",
+      "profession": "cooking",
+      "output_item": "lauze_roast",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "lauze_turnip",
+          "qty": 2
+        },
+        {
+          "item_id": "bell_honey",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 1,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_amber_cider",
+      "profession": "cooking",
+      "output_item": "amber_cider",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "amber_berry",
+          "qty": 3
+        },
+        {
+          "item_id": "clean_water",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 1,
+      "min_skill": 1,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
+      "id": "r_arrival_tea",
+      "profession": "cooking",
+      "output_item": "arrival_tea",
+      "output_qty": 2,
+      "inputs": [
+        {
+          "item_id": "lamp_petals",
+          "qty": 2
+        },
+        {
+          "item_id": "clean_water",
+          "qty": 1
+        },
+        {
+          "item_id": "bell_honey",
+          "qty": 1
+        }
+      ],
+      "fee_gold": 2,
+      "min_skill": 2,
+      "transaction": "atomic_consume_create_charge"
+    },
+    {
       "id": "r_pen_trough",
       "profession": "woodwork",
       "output_item": "pen_trough",

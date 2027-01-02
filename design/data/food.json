@@ -64,6 +64,149 @@
         "radius_m": 8,
         "portions": 4
       }
+    },
+    {
+      "id": "two_slices",
+      "minutes": 20,
+      "effects": {
+        "hp": 0.02
+      },
+      "shared": {
+        "radius_m": 8,
+        "portions": 2
+      }
+    },
+    {
+      "id": "grilled_sardines",
+      "minutes": 30,
+      "effects": {
+        "hp": 0.03
+      }
+    },
+    {
+      "id": "tide_crepes",
+      "minutes": 45,
+      "effects": {
+        "hp": 0.03,
+        "speed": 0.02
+      }
+    },
+    {
+      "id": "clock_biscuit",
+      "minutes": 60,
+      "effects": {
+        "hp": 0.01,
+        "speed": 0.01
+      }
+    },
+    {
+      "id": "six_twelve_box",
+      "minutes": 90,
+      "effects": {
+        "hp": 0.03,
+        "armor": 0.02
+      }
+    },
+    {
+      "id": "queue_soup",
+      "minutes": 30,
+      "effects": {
+        "hp": 0.04
+      },
+      "shared": {
+        "radius_m": 8,
+        "portions": 4
+      }
+    },
+    {
+      "id": "ash_loaf",
+      "minutes": 30,
+      "effects": {
+        "armor": 0.03
+      }
+    },
+    {
+      "id": "forge_skewers",
+      "minutes": 45,
+      "effects": {
+        "power": 0.03
+      }
+    },
+    {
+      "id": "one_hand_pasty",
+      "minutes": 30,
+      "effects": {
+        "hp": 0.01,
+        "speed": 0.01
+      }
+    },
+    {
+      "id": "eleven_knot_cheese",
+      "minutes": 60,
+      "effects": {
+        "armor": 0.05
+      }
+    },
+    {
+      "id": "two_handle_cake",
+      "minutes": 60,
+      "effects": {
+        "hp": 0.04,
+        "power": 0.03
+      },
+      "shared": {
+        "radius_m": 8,
+        "portions": 8
+      },
+      "hands": 2
+    },
+    {
+      "id": "kelp_cake",
+      "minutes": 30,
+      "effects": {
+        "speed": 0.02
+      }
+    },
+    {
+      "id": "lamp_broth",
+      "minutes": 45,
+      "effects": {
+        "hp": 0.04,
+        "speed": 0.03
+      },
+      "light": true
+    },
+    {
+      "id": "extra_plate",
+      "minutes": 45,
+      "effects": {},
+      "again": true
+    },
+    {
+      "id": "lauze_roast",
+      "minutes": 30,
+      "effects": {
+        "hp": 0.02,
+        "armor": 0.01
+      }
+    },
+    {
+      "id": "amber_cider",
+      "minutes": 20,
+      "effects": {
+        "power": 0.02
+      }
+    },
+    {
+      "id": "arrival_tea",
+      "minutes": 45,
+      "effects": {
+        "speed": 0.03
+      },
+      "shared": {
+        "radius_m": 8,
+        "portions": 2
+      }
     }
   ],
   "feeds": [
