@@ -1,6 +1,6 @@
 """Niveaux de détail : mêmes sommets, mêmes textures, mêmes os, de moins en moins de triangles.
 
-Chaque niveau garde une partie des sommets du modèle complet (meshoptimizer, licence MIT) : normales, UV et
+Chaque niveau garde une partie des sommets du modèle complet (meshoptimizer, licence MIT) : normales, UV, couleurs et
 poids restent donc exacts, et rien ne glisse quand le jeu passe d'un niveau à l'autre. L'erreur permise est la
 même partout, en centimètres : une épaule et un doigt s'usent au même rythme à l'écran.
 """
@@ -88,7 +88,7 @@ def plaquettes(a: Assemblage, nom: str, par: int, clarte=None) -> Assemblage:
     grand = np.bincount(comp) > np.bincount(comp).max() / 2
     g = np.nonzero(grand)[0]
     dehors = c[g].mean(0) * [1, 1, 0]
-    v, nn, uv, os_, w = [], [], [], [], []
+    v, nn, uv, uv2, couleurs, os_, w = [], [], [], [], [], [], []
     ordre = _suite(c[g])
     for bloc in (ordre[j:j + par] for j in range(0, len(ordre), par)):
         p = np.concatenate([un.v[comp == g[j]] for j in bloc])
@@ -105,9 +105,11 @@ def plaquettes(a: Assemblage, nom: str, par: int, clarte=None) -> Assemblage:
         aire = np.abs((b_ - a_)[:, 0] * (c_ - a_)[:, 1] - (b_ - a_)[:, 1] * (c_ - a_)[:, 0])
         if clarte is not None:
             aire = np.where(aire > 0.3 * aire.max(), 1.0 / (0.02 + clarte(un.uv[tt].mean(1))), 0)
-        u = un.uv[tt[np.argmax(aire)]]
-        ce = u.mean(0)
-        v.append(coins); nn.append(np.repeat(z[None], 4, 0)); uv.append(ce + 0.5 * (u[[0, 1, 2, 0]] - ce))
+        elu = tt[np.argmax(aire)]
+        for source, r in ((un.uv, uv), (un.uv2, uv2)):
+            u = source[elu]
+            r.append(u.mean(0) + 0.5 * (u[[0, 1, 2, 0]] - u.mean(0)))
+        v.append(coins); nn.append(np.repeat(z[None], 4, 0)); couleurs.append(np.repeat(un.couleur[elu[:1]], 4, 0))
         s0 = np.nonzero(comp == g[bloc[0]])[0][0]
         os_.append(np.repeat(un.os[s0:s0 + 1], 4, 0)); w.append(np.repeat(un.w[s0:s0 + 1], 4, 0))
     reste = a.garde(a.piece != i)
@@ -117,6 +119,7 @@ def plaquettes(a: Assemblage, nom: str, par: int, clarte=None) -> Assemblage:
     plein = lambda x: np.full(2 * k, x)
     return replace(reste, v=np.concatenate([reste.v, *v]), n=np.concatenate([reste.n, *nn]), uv=np.concatenate([reste.uv, *uv]),
                    os=np.concatenate([reste.os, *os_]), w=np.concatenate([reste.w, *w]), t=np.concatenate([reste.t, t]),
+                   uv2=np.concatenate([reste.uv2, *uv2]), couleur=np.concatenate([reste.couleur, *couleurs]),
                    matiere=np.concatenate([reste.matiere, plein(a.matiere[m[0]])]), piece=np.concatenate([reste.piece, plein(i)]),
                    zone=np.concatenate([reste.zone, plein(0)]))
 

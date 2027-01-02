@@ -64,14 +64,16 @@ class Plateau:
         return poses.lit_animation(self.animations[geste], (instant,))[0]
 
     def garde(self, tenue="", geste="attente", instant=0.0, angle=0.0, x=0.0, y=0.0, modifie=None):
-        from . import poses, rendu
+        from . import details, poses, rendu
         t = TENUES["SK_GardeCendre" + (f"_{tenue}" if tenue else "")]
         g = self.globales(geste, instant)
         b = poses.deforme(self.a if t["ruban"] else self.a.sans("ruban"), self.sq, modifie(self.sq, g) if modifie else g)
         c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
         m = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
-        mats = [rendu.materiau(j, self.modele, teinte=t["teinte"], force=t["force"], braise=7.0 * t["braise"]) for j in b.jeux]
-        return rendu.maillage(f"garde_{tenue}", b.v @ m.T + [x * 100, y * 100, 0], b.n @ m.T, b.uv, b.t, b.matiere, mats)
+        # un modèle produit avant le micro-relief se montre comme avant
+        micro = self.modele if all((self.modele / details.nom_image(k)).is_file() for k in details.CLASSES) else None
+        mats = [rendu.materiau(j, self.modele, teinte=t["teinte"], force=t["force"], braise=7.0 * t["braise"], micro=micro) for j in b.jeux]
+        return rendu.maillage(f"garde_{tenue}", b.v @ m.T + [x * 100, y * 100, 0], b.n @ m.T, b.uv, b.t, b.matiere, mats, uv2=b.uv2, couleur=b.couleur)
 
 
 def scene(nom, p: Plateau) -> dict:
