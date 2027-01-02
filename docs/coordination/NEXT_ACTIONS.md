@@ -69,7 +69,7 @@ Dans chaque mission, la première action passe avant la suivante.
 - Finir la hache, puis écrire la couche Unreal.
 
 **Les déplacements et les combats en C++ dans Unreal** (Programmer mouvements et combats en C++)
-- Une caméra qui suit sans à-coup, en escalier comme contre un mur.
+- Jouer les combats sur le vrai quai d'Oréa, avec des captures du jeu et des mesures.
 - Animer les capes avec le tissu des modèles, sans qu'elles traversent les jambes.
 - Brancher l'arbre de compétences quand il sera dans main.
 
@@ -88,11 +88,13 @@ Dans chaque mission, la première action passe avant la suivante.
 - Faire jouer l'année un par de vraies personnes, et reprendre ce qui ne porte pas.
 
 **La musique et les ambiances** (Créer la musique et les ambiances)
-- Faire écouter l'arrivée à Oréa, puis jouer les couches dans Unreal.
-- Refaire les 45 pièces de la première manière avant qu'elles n'entrent dans le jeu.
+- Faire relire la pull request du chef d'orchestre.
+- Brancher le chef d'orchestre dans Unreal, avec la mission du C++.
+- Le Pont coupé, puis les autres zones et les onze autres donjons.
 
 **La relecture de l'histoire et ses détails cachés** (Relire et sublimer l'histoire d'AELYRA)
-- Envoyer au fil de l'histoire les scènes à réécrire.
+- Rejouer les corrections sur main après chaque pull request de l'histoire (ses corrections, puis ses grandes scènes), puis refaire livrets, traces et catalogue des écrans.
+- Vérifier dans main, à leur entrée, les six points repris par la mission de l'histoire.
 
 **Les scènes animées** (Créer les scènes animées du jeu)
 - Finir les plans de l'arrivée, puis la jouer dans Unreal.
@@ -127,8 +129,9 @@ Dans chaque mission, la première action passe avant la suivante.
 - Passer les autres bêtes dans la chaîne commune.
 
 **Les monstres de la nuit** (Faire apparaître des monstres plus durs la nuit)
-- Faire relire la PR 51 : les règles de la nuit dans le serveur.
-- Donner aux meutes leurs boucles sur la carte d'Oréa, puis jouer une nuit entière.
+- Montrer la nuit dans l'aperçu de la carte : meutes en marche, yeux, lunes du danger.
+- Montrer dans Unreal les meutes, leur cri et l'annonce de la nuit, et déposer le journal de l'essai dans logs.
+- Refaire les mesures avec l'arbre de compétences.
 
 **Les potions, les plats, les armes et les armures** (Dessiner potions, nourriture et objets)
 - Recuire les textures de la hache, du bâton, de la cloche et de l'arc.

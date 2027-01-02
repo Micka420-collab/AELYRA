@@ -2,9 +2,9 @@
 
 # Où en est AELYRA
 
-Relevé du 2 janvier 2027 à 05 h 57 UTC. `main` est à `87d14f6e89ad` : 23 séries de contrôles sur 23 au vert, 2 803 essais.
+Relevé du 2 janvier 2027 à 07 h 16 UTC. `main` est à `eb5a0b91e0fc` : 24 séries de contrôles sur 24 au vert, 2 883 essais.
 
-37 missions : 12 « Testé avec limitations », 9 « Implémenté mais non testé », 16 « En développement ».
+37 missions : 13 « Testé avec limitations », 10 « Implémenté mais non testé », 14 « En développement ».
 
 ## Ce qui est attendu au prochain lancement
 
@@ -32,12 +32,12 @@ Ce qui se voit ou s'entend en jeu ne compte comme testé qu'avec un journal du m
 
 | Mission | État | Preuves dans main |
 |---|---|---|
-| La bibliothèque des ressources et de leurs licences | Testé avec limitations | [140 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53256604274)<br>« 11 textures conformes, 122 maillages conformes » ([LOT-QUAI-01.md](../../docs/production/LOT-QUAI-01.md)) |
-| La carte d'Oréa, des terres et des Titans | Implémenté mais non testé | [30 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53256604275)<br>« g++, clang++ et WebAssembly rendent la même empreinte » ([CARTE.md](../../docs/production/CARTE.md)) |
-| La Maison Sauge et le logement | Implémenté mais non testé | [5 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53252229449)<br>« Elle n'est pas encore posée sur le quai ni essayée dans un jeu compilé » ([MAISON_SAUGE_07.md](../../docs/production/MAISON_SAUGE_07.md)) |
+| La bibliothèque des ressources et de leurs licences | Testé avec limitations | [140 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263546934)<br>« 11 textures conformes, 122 maillages conformes » ([LOT-QUAI-01.md](../../docs/production/LOT-QUAI-01.md)) |
+| La carte d'Oréa, des terres et des Titans | Implémenté mais non testé | [42 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263546971)<br>« g++, clang++ et WebAssembly rendent la même empreinte » ([CARTE.md](../../docs/production/CARTE.md)) |
+| La Maison Sauge et le logement | Implémenté mais non testé | [10 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263266958)<br>« Elle n'est pas encore posée sur le quai ni essayée dans un jeu compilé » ([MAISON_SAUGE_07.md](../../docs/production/MAISON_SAUGE_07.md)) |
 | Les objets, les plantes et les détails de la carte | En développement |  |
-| Le port vivant : mouvement, sons, météo et habitants | Implémenté mais non testé | [479 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53256560806) |
-| Le quai d'Oréa dans Unreal | Testé avec limitations | [43 contrôles dans l'éditeur Unreal](../../logs/orea/Quai-Maree.json), le 30 décembre 2026<br>[479 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53256560806)<br>« 1 526 × 862 sur RTX 3070 Ti. Avant, 59,50 et 59,64 images/s. Après, 57,81, 58,07 et 57,74 images/s » ([OREA-QUAI.md](../../docs/OREA-QUAI.md)) |
+| Le port vivant : mouvement, sons, météo et habitants | Implémenté mais non testé | [479 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263266910) |
+| Le quai d'Oréa dans Unreal | Testé avec limitations | [43 contrôles dans l'éditeur Unreal](../../logs/orea/Quai-Maree.json), le 30 décembre 2026<br>[479 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263266910)<br>« 1 526 × 862 sur RTX 3070 Ti. Avant, 59,50 et 59,64 images/s. Après, 57,81, 58,07 et 57,74 images/s » ([OREA-QUAI.md](../../docs/OREA-QUAI.md)) |
 | La lumière, la mer et les matières photoréalistes du quai | En développement |  |
 | La comparaison du vrai jeu aux images de référence | En développement |  |
 | Les Titans et leurs villes | En développement |  |
@@ -54,20 +54,20 @@ Ce qui se voit ou s'entend en jeu ne compte comme testé qu'avec un journal du m
 
 | Mission | État | Preuves dans main |
 |---|---|---|
-| Les classes et les règles du combat | Testé avec limitations | [151 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53256604264)<br>« une référence en Python et un portage C++17 » ([COMBAT.md](../../docs/production/COMBAT.md)) |
+| Les classes et les règles du combat | Testé avec limitations | [151 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263546931)<br>« une référence en Python et un portage C++17 » ([COMBAT.md](../../docs/production/COMBAT.md)) |
 | Les compétences : la Trame | En développement |  |
-| Les effets, les gestes et les sons d'attaque | Implémenté mais non testé | [16 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53256604357) |
-| Les déplacements et les combats en C++ dans Unreal | Testé avec limitations | [35 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53256604252)<br>« 100 joueurs et 300 créatures demandent 0,8 ms par pas en médiane » ([JEU_UNREAL.md](../../docs/production/JEU_UNREAL.md))<br>[17 contrôles dans l'éditeur Unreal](../../logs/orea/Plugin-Aelyra.json), le 2 janvier 2027 |
+| Les effets, les gestes et les sons d'attaque | Implémenté mais non testé | [16 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53262665349) |
+| Les déplacements et les combats en C++ dans Unreal | Testé avec limitations | [43 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263547251)<br>« 100 joueurs et 300 créatures demandent 0,8 ms par pas en médiane » ([JEU_UNREAL.md](../../docs/production/JEU_UNREAL.md))<br>[18 contrôles dans l'éditeur Unreal](../../logs/orea/Plugin-Aelyra.json), le 2 janvier 2027 |
 
 ## Histoire, scènes animées et monde vivant
 
 | Mission | État | Preuves dans main |
 |---|---|---|
-| L'évolution visible, les tenues et l'expérience : les règles | Testé avec limitations | [99 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53256604268)<br>« Modèle de serveur en mémoire, testé en Python » ([EVOLUTION.md](../../docs/production/EVOLUTION.md)) |
+| L'évolution visible, les tenues et l'expérience : les règles | Testé avec limitations | [99 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263546965)<br>« Modèle de serveur en mémoire, testé en Python » ([EVOLUTION.md](../../docs/production/EVOLUTION.md)) |
 | Les habitants et la vie du quai | En développement |  |
-| L'histoire, les quêtes et les noms | Testé avec limitations | [101 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53256604259)<br>[contrôle au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53256604271) |
-| La musique et les ambiances | Implémenté mais non testé | [65 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53256604392) |
-| La relecture de l'histoire et ses détails cachés | En développement |  |
+| L'histoire, les quêtes et les noms | Testé avec limitations | [101 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263546928)<br>[contrôle au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263546993) |
+| La musique et les ambiances | Implémenté mais non testé | [94 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263481567) |
+| La relecture de l'histoire et ses détails cachés | Testé avec limitations | [101 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263546928)<br>[PR 83](https://github.com/Micka420-collab/AELYRA/pull/83), relue par « Écrire l'histoire et les quêtes d'AELYRA » |
 | Les scènes animées | En développement |  |
 | Les sons du jeu | Implémenté mais non testé | [65 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53249849084) |
 
@@ -76,12 +76,12 @@ Ce qui se voit ou s'entend en jeu ne compte comme testé qu'avec un journal du m
 | Mission | État | Preuves dans main |
 |---|---|---|
 | Les animaux, les montures et leur élevage | En développement |  |
-| L'artisanat et l'amélioration des armes | Testé avec limitations | [597 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53256604285)<br>[151 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53256604264)<br>[35 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53256604252)<br>« compare chaque réponse, chaque refus et l'état complet après chaque pas » ([ARTISANAT.md](../../docs/production/ARTISANAT.md)) |
-| La boutique d'apparences | Testé avec limitations | [271 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53256604293) |
-| Les diamants | Testé avec limitations | [167 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53256604248)<br>« la vitrine est fermée, aucun des quatorze objets n'est modélisé, et aucun paiement n'existe » ([DIAMANTS.md](../../docs/production/DIAMANTS.md)) |
-| L'élevage, les domaines, les guildes, la banque et le marché | Testé avec limitations | [597 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53256604285)<br>« 24 000 demandes au hasard » ([BANQUE.md](../../docs/production/BANQUE.md)) |
+| L'artisanat et l'amélioration des armes | Testé avec limitations | [597 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263546914)<br>[151 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263546931)<br>[43 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263547251)<br>« compare chaque réponse, chaque refus et l'état complet après chaque pas » ([ARTISANAT.md](../../docs/production/ARTISANAT.md)) |
+| La boutique d'apparences | Testé avec limitations | [271 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263546968) |
+| Les diamants | Testé avec limitations | [167 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263546891)<br>« la vitrine est fermée, aucun des quatorze objets n'est modélisé, et aucun paiement n'existe » ([DIAMANTS.md](../../docs/production/DIAMANTS.md)) |
+| L'élevage, les domaines, les guildes, la banque et le marché | Testé avec limitations | [597 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263546914)<br>« 24 000 demandes au hasard » ([BANQUE.md](../../docs/production/BANQUE.md)) |
 | Les monstres et les boss | Implémenté mais non testé | [335 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53256560856) |
-| Les monstres de la nuit | En développement |  |
+| Les monstres de la nuit | Implémenté mais non testé | [43 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263547251)<br>[42 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263546971)<br>« 227 km en deux nuits, aucune bête à plus de 2,2 m de sa place » ([NUIT.md](../../docs/production/NUIT.md))<br>[PR 51](https://github.com/Micka420-collab/AELYRA/pull/51), relue par « Relire tout le code d'AELYRA » |
 | Les potions, les plats, les armes et les armures | En développement | [22 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53246540999)<br>« cela fait 95 objets différents » ([OBJETS.md](../../docs/production/OBJETS.md)) |
 | Le premier donjon : Les Maillons d'Oréa | En développement |  |
 
@@ -89,8 +89,8 @@ Ce qui se voit ou s'entend en jeu ne compte comme testé qu'avec un journal du m
 
 | Mission | État | Preuves dans main |
 |---|---|---|
-| Les écrans du jeu | Implémenté mais non testé | [75 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53256604280)<br>« Le jeu fournit aujourd'hui les données du journal et de l'inventaire » ([INTERFACES.md](../../docs/production/INTERFACES.md)) |
-| Les machines du serveur | Testé avec limitations | [45 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53256604253) |
-| La page d'accueil du dépôt | Testé avec limitations | [36 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53256604261)<br>[PR 40](https://github.com/Micka420-collab/AELYRA/pull/40), relue par « Relire tout le code d'AELYRA » |
+| Les écrans du jeu | Implémenté mais non testé | [92 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263547019)<br>« Le jeu fournit aujourd'hui les données du journal et de l'inventaire » ([INTERFACES.md](../../docs/production/INTERFACES.md)) |
+| Les machines du serveur | Testé avec limitations | [46 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263547004) |
+| La page d'accueil du dépôt | Testé avec limitations | [36 essais au vert](https://github.com/Micka420-collab/AELYRA/actions/runs/53263546973)<br>[PR 40](https://github.com/Micka420-collab/AELYRA/pull/40), relue par « Relire tout le code d'AELYRA » |
 | Le serveur multijoueur | En développement |  |
 | Le chat vocal de proximité | En développement |  |

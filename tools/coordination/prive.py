@@ -23,13 +23,31 @@ from pathlib import Path
 JETON = (r"\b(gh[pousr]_\w{30,}|github_pat_\w{30,}|glpat-[\w-]{20,}|sk-[\w-]{20,}|[rs]k_live_\w{16,}|whsec_[\w+/]{20,}|xox[abeoprs]-[\w-]{10,}|(AKIA|ASIA)[0-9A-Z]{16}|AIza[\w-]{35}"
          r"|ya29\.[\w-]{20,}|GOCSPX-[\w-]{20,}|hf_\w{30,}|npm_\w{36}|pypi-[\w-]{50,}|sbp_[0-9a-f]{40}|shp(at|ca|pa|ss)_[0-9a-f]{32}|dop_v1_[0-9a-f]{64}|SG\.[\w-]{22}\.[\w-]{43}"
          r"|tskey-\w+|PVEAPIToken=\S+=[0-9a-f-]{36}|eyJ[\w-]{10,}\.eyJ[\w-]{10,}\.[\w-]{10,}|discord(app)?\.com/api/webhooks/\d+/[\w-]{20,}|[MNO][\w-]{23,27}\.[\w-]{6}\.[\w-]{27,})")
+# Un mot de passe seul n'a pas de forme : il se voit à ce qui l'entoure. ANNONCE le nomme. MOT lui ressemble, avec des lettres et des chiffres,
+# et n'est ni une variable, ni un appel, ni un chemin, ni une adresse, ni le nom d'une méthode de chiffrement.
+ANNONCE, ENTRE, SIGNE = r"\b(mots? de passe|mdp|password|passwd|passphrase)", r"[\s*`\"'«]", r"[^\s`\"'|»)]"
+MOT = (rf"(?![$/~.-]|\w+://|argon|bcrypt|scrypt|pbkdf|sha-?\d|md5|aes|wpa\d|base64|ed25519)"
+       rf"(?={SIGNE}*\d)(?={SIGNE}*[a-z])(?!{SIGNE}*[<{{(\[]){SIGNE}{{6,}}+")
+ECRIT = "(?i)" + "|".join((
+    r"(password|passwd|passphrase|mot_de_passe|mdp)\w{0,30}[\"']?\s*[:=]\s*(?P<bord>[\"'])(?![$<{%*])[^\"'\s]{6,}(?P=bord)",     # entre guillemets, dans du code
+    r"(?m-i:^\s*(export |- )?[A-Z_]*(PASSWORD|PASSWD|MDP)(=|: )[^\s\"'$<{(*]{6,})",                                            # sans guillemets, comme dans un fichier .env
+    rf"{ANNONCE}{ENTRE}{{0,6}}(est\b|[:|]){ENTRE}{{0,6}}{MOT}",                                                                # dans une phrase, une liste, un tableau
+    rf"{ANNONCE}\s*=\s*{MOT}(?<!,)(?!\))",                                                                                   # dans un réglage ; devant « , » ou « ) », c'est l'argument d'un appel
+    rf"{ANNONCE}{ENTRE}{{1,6}}(?!\w+=)(?={SIGNE}{{8}})(?=\S*\d\S*[a-z]|\S*[!@#%&]){MOT}",                                      # sans signe entre les deux : s'il ne peut guère être autre chose
+    r"\bsshpass\s+-p\s*[\"']?[^\s\"'$<{]",
+    r"\bcurl\b[^\n|;]*\s(-u|--user)(?!-)[ =]*[\"']?[^\s:\"']+:[^\s\"'$<{]",
+    r"(-(ci)?password[ =]|/pass:|ConvertTo-SecureString\s+(-String\s+)?|net use[^\n]*(/user:|\\\\)\S+\s+|smbclient[^\n]*-U\s*\S+%|mysql[^\n]*\s-p"
+    rf"|(plink|pscp|psftp)[^\n]*\s-pw\s+|openssl passwd[^\n]*\s)[\"']?{MOT}",                                                  # donné à une commande
+    rf"(chpasswd\s*<<<\s*[^\s:]{{1,64}}:|(?m:^)[ \t]*root:(?=[^\s:]+(\s|$))){MOT}",                                             # « qui:mot », pour chpasswd
+    rf"(echo|printf)\s+(-\w+\s+)?([^\s:]{{1,64}}:)?+[\"']?{MOT}[\"']?\s*\|[^\n]*(chpasswd|smbpasswd|sudo -S)",                     # le même, ou un mot seul, passé par un tube
+))
+# Sans l'un de ces mots, rien de tout cela ne peut se trouver : les chercher d'abord épargne la lecture du reste du dépôt, neuf textes sur dix.
+INDICES = ("passw", "passphrase", "de passe", "de_passe", "mdp", "/pass:", "sshpass", "securestring", "net use", "smbclient", "mysql", "plink", "pscp", "psftp", "curl", "root:", "sudo")
 FORMES = {
     "clé privée": (r"-----BEGIN [A-Z ]*PRIVATE KEY( BLOCK)?-----(\s|\\[nr]|[\"',+]|(Proc-Type|DEK-Info|Version|Comment): [^\n\\]*+)*[A-Za-z0-9+/]{40}"
                    r"|(?i:\b(private|preshared)_?key)[\"']?\s*[=:]\s*[\"']?[A-Za-z0-9+/]{43}="),                              # la seconde est celle de WireGuard
     "jeton": JETON,
-    "mot de passe écrit": (r"(?i)(password|passwd|passphrase|mot_de_passe|mdp)\w{0,30}[\"']?\s*[:=]\s*([\"'])(?![$<{%*])[^\"'\s]{6,}\2"
-                           r"|(?m-i:^\s*(export |- )?[A-Z_]*(PASSWORD|PASSWD|MDP)(=|: )[^\s\"'$<{(*]{6,})"                                         # sans guillemets, comme dans un fichier .env
-                           r"|\bsshpass\s+-p\s*[\"']?[^\s\"'$<{]|\bcurl\b[^\n|;]*\s(-u|--user)(?!-)[ =]*[\"']?[^\s:\"']+:[^\s\"'$<{]"),
+    "mot de passe écrit": ECRIT,
     "lien avec mot de passe": r"://[^\s/:@\"'<>{}$]+:[^\s/:@\"'<>{}$]{4,}@[\w-]",
     "adresse d'une machine": (r"(?i)(?<!\w)(?<!\d\.)(?!\d\.\d\.)(\d{1,3}\.){3}\d{1,3}(?!\w|\.\d)|(?<![\w:])(f[cd][0-9a-f]{2}|fe80|[23][0-9a-f]{3}):[0-9a-f:]*[0-9a-f:](?![\w:])"
                               r"|(?<![\w:-])[0-9a-f]{2}([:-][0-9a-f]{2}){5}(?![\w:-])|(?<![\w-])[\w-]{1,63}\.[\w-]{1,63}\.ts\.net\b"),                  # IPv4, sauf ce qui ressemble à une version (4.0.3.7), IPv6, carte réseau, Tailscale
@@ -67,7 +85,10 @@ def cherche(brut: str | bytes, fichier: str = "") -> Iterator[tuple[int, str]]:
             textes.append(textes[0].replace("\0", ""))                                               # et s'y écrit parfois sur deux octets par lettre
             formes = {nom: FORMES[nom] for nom in ("clé privée", "jeton")}
     for texte in textes:
+        bas = texte.lower()
         for nom, motif in formes.items():
+            if nom == "mot de passe écrit" and not any(mot in bas for mot in INDICES):
+                continue
             for vu in re.finditer(motif, texte):
                 if nom != "adresse d'une machine" or machine(vu[0]):
                     yield texte.count("\n", 0, vu.start()) + 1, nom

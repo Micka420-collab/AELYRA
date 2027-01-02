@@ -64,7 +64,8 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 **Les déplacements et les combats en C++ dans Unreal** (Programmer mouvements et combats en C++)
 - Les 46 gestes sont calculés et joués sur un vrai squelette d'Unreal, mais sur le mannequin d'essai du moteur : aucun des cinq héros n'y est encore.
 - Aucun effet, aucun son et aucune cape ne sont branchés.
-- Le module n'est pas encore chargé dans la copie du jeu qui contient le quai : ses essais tournent sur un sol d'essai.
+- Près d'un mur, une arme longue y entre encore sur 2 images sur 100 pendant un coup, contre 21 sans la règle.
+- L'outil qui branche le module dans la copie du jeu est prêt, mais n'a pas encore été joué sur le quai : les essais tournent sur un sol d'essai.
 - Rien n'est enregistré sur disque, comme décidé.
 
 ## Histoire, scènes animées et monde vivant
@@ -80,8 +81,14 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 - Le quai d'Unreal joue encore ses propres dialogues de prototype, pas ces quêtes.
 
 **La musique et les ambiances** (Créer la musique et les ambiances)
-- Personne n'a encore écouté 39 des 41 musiques.
-- Rien ne joue encore dans Unreal : il manque le chef d'orchestre qui ouvre les couches selon la situation.
+- Rien ne joue encore dans Unreal : le chef d'orchestre est écrit et essayé hors du jeu, il manque son branchement.
+- Deux zones et un donjon sur douze ont leur musique complète.
+- Seize signaux courts n'ont pas été écoutés, et le choix du héros, le combat en forêt et le Casque rouge ont changé depuis leur écoute.
+
+**La relecture de l'histoire et ses détails cachés** (Relire et sublimer l'histoire d'AELYRA)
+- Les corrections se rejouent par identifiants : elles devront l'être sur main après chaque pull request de l'histoire qui n'est pas encore entrée.
+- L'accueil du scénario a été estimé avec cinq lecteurs simulés, pas avec de vrais joueurs.
+- Les Vannes-Basses ont quatre gardiens dans l'histoire et un seul dans la table de combat, jusqu'à la prochaine pull request du combat.
 
 **Les sons du jeu** (Télécharger les sons d'AELYRA)
 - Personne n'a encore écouté ces sons, et ils ne sont pas branchés dans Unreal.
@@ -115,8 +122,10 @@ Une limite ne quitte cette page que corrigée, avec sa preuve.
 - Jamais vus dans Unreal : les images existantes sont des rendus Blender.
 
 **Les monstres de la nuit** (Faire apparaître des monstres plus durs la nuit)
+- Rien ne se voit encore dans Unreal : ni meute en marche, ni cri, ni annonce de la nuit.
 - Dureté réglée avec des joueurs artificiels, jamais avec de vraies personnes.
-- Aucune meute ne sort encore en jeu : la carte ne leur donne pas de chemin.
+- Mesures à refaire quand l'arbre de compétences sera dans main.
+- Aucun serveur ne joue la marée : les meutes des Toits de Halmyre ne la fuient pas.
 
 **Les potions, les plats, les armes et les armures** (Dessiner potions, nourriture et objets)
 - Jamais vus dans Unreal : les images existantes sont des rendus Blender, et le script d'import reste à écrire.
