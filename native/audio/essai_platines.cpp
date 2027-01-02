@@ -87,6 +87,47 @@ struct FakeShelf final : Shelf {
 
 int64_t frame_at(double t) { return int64_t(std::floor((t - kStart) * kRate + 0.5)); }
 
+// Le pire décodeur permis : mille images fausses après chaque saut, et cinq cents à chaque bord du fichier. Le reste est juste.
+struct Poor final : Decoder {
+    int piece = 0, layer = 0;
+    bool loops = false;
+    int64_t size = 0, margin = 0, at = 0;
+    int sick = 0, jumps = 0;
+    void jump(int64_t frame) override { at = frame; sick = 1000; ++jumps; }
+    void decode(float* out, int n) override {
+        for (int i = 0; i < n; ++i, ++at) {
+            const bool wrong = sick-- > 0 || at < 500 || at >= size + 2 * margin - 500;
+            if (sick < 0) sick = 0;
+            int64_t k = at - margin;
+            if (loops) k = (k % size + size) % size;
+            const bool empty = k < 0 || k >= size;
+            for (int side = 0; side < 2; ++side) out[2 * i + side] = wrong ? 9.f : empty ? 0.f : grain(piece, layer, k, side);
+        }
+    }
+};
+struct Filed final : Tape {                  // le décodeur et sa bande, tels que le jeu les ouvre
+    Poor poor;
+    FileTape tape;
+    Filed(int piece, int layer, const Piece& p, int margin) : tape(poor, int64_t(p.length * kRate + 0.5), margin) {
+        poor.piece = piece;
+        poor.layer = layer;
+        poor.loops = p.bar > 0;
+        poor.size = tape.frames();
+        poor.margin = margin;
+    }
+    int64_t frames() const override { return tape.frames(); }
+    void seek(int64_t frame) override { tape.seek(frame); }
+    void read(float* out, int n) override { tape.read(out, n); }
+};
+struct FiledShelf final : Shelf {
+    const std::vector<Piece>& pieces;
+    int margin;
+    FiledShelf(const std::vector<Piece>& p, int m) : pieces(p), margin(m) {}
+    bool ready(int) override { return true; }
+    Tape* open(int piece, int layer) override { return new Filed(piece, layer, pieces[size_t(piece)], margin); }
+    void close(Tape* tape) override { delete tape; }
+};
+
 // Un banc : des feuilles écrites à la main, un battement tous les trentièmes de seconde, et tout ce qui sort.
 struct Bench {
     std::vector<Piece> pieces;
@@ -365,6 +406,60 @@ void seams() {
 }
 
 // La même partie, quelle que soit la taille des blocs que demande la carte son ; et pas un octet de mémoire demandé.
+// Un fichier compressé, avec ses marges, ne s'entend pas d'une bande parfaite : aucune faute du décodeur ne sort.
+void files(const Data& d) {
+    g_about = "Les fichiers";
+    Director chef;
+    chef.load(d.pieces, d.rules, &d.ronde);
+    const int margin = chef.margin();
+    check(margin >= 2048, "la table donne une marge", margin);
+    world::Rng r(20270102);
+    float out[2 * 700];
+    for (const Piece& p : Bench::three()) {
+        Filed file(1, 2, p, margin);
+        const int64_t size = file.frames();
+        int64_t at = 0;
+        int moves = 1, wrong = 0;
+        for (int i = 0; i < 4000; ++i) {
+            if (i % 7 == 3) {
+                const int64_t to = i % 3 ? int64_t(r.next() % uint64_t(size)) : i % 2 ? 0 : size - 1 - int64_t(r.next() % 600);
+                moves += to != at;
+                file.seek(at = to);
+            }
+            const int n = 1 + int(r.next() % 700);
+            file.read(out, n);
+            for (int k = 0; k < 2 * n; ++k) { const int64_t f = at + k / 2; wrong += out[k] != (f < size ? grain(1, 2, f, k & 1) : 0.f); }
+            at += n;
+            if (at >= size) { file.seek(at = 0); ++moves; }
+        }
+        check(wrong == 0, "toutes les images justes, où qu'on saute", wrong);
+        check(file.poor.jumps <= moves, "le décodeur ne saute que si on le lui demande", file.poor.jumps - moves);
+    }
+    // Les mêmes feuilles, jouées par deux mélangeurs : les bandes parfaites d'un côté, les fichiers de l'autre.
+    Bench b(Kind::Grain);
+    FiledShelf shelf(b.pieces, margin);
+    Mixer other(b.pieces, shelf);
+    std::vector<float> both;
+    b.play(0, 0, kStart - 3.25, kStart + 0.5);
+    b.play(2, 1, kStart + 4.1, kStart + 4.1);
+    b.shoot(0, kStart + 7.3);
+    other.follow(Score(), kStart);
+    for (int i = 0; i < 26 * 30; ++i) {
+        if (i == 300) b.play(1, 0, kStart + 9.9, kStart + 9.0, 0.5f);          // en retard : elle entre en route
+        if (i == 450) b.score.decks[0].piece = -1;
+        other.follow(b.score, b.now());
+        b.run(1.0 / 30);
+        both.resize(b.out.size());
+        other.render(both.data() + both.size() - 2 * 1600, 1600);
+    }
+    int apart = 0;
+    for (size_t i = 0; i < both.size(); ++i) apart += both[i] != b.out[i];
+    check(apart == 0, "le même son qu'avec des bandes parfaites, échantillon pour échantillon", apart);
+    check(b.shelf.opened > 5, "toutes les pièces ont joué", b.shelf.opened);
+    other.stop();
+    b.mixer.stop();
+}
+
 void blocks(const Data& d) {
     g_about = "les blocs";
     uint64_t first = 0;
@@ -541,6 +636,7 @@ void mixes(const Data& d) {
     contract();
     clocks();
     seams();
+    files(d);
     blocks(d);
     threads(d);
     handed();

@@ -20,6 +20,7 @@ from .outils import Cadre
 TEMPO, PAS = 180, 8                      # une mesure à trois temps dure une seconde ; le pied tombe toutes les huit
 COUPS = tuple(56.0 + 2.0 * k for k in range(12))
 TREIZIEME = 80.0
+DUREE = 120.0                            # la scène entière, jusqu'au titre
 
 # Seize mesures. La première est celle du trou, donc du pied.
 DANSE = 'D5 | D5 | G | G | C | C | Am7 | Am7 | C | C | G/B | G/B | G | Am7 | D5 | D5'
@@ -326,7 +327,7 @@ PISTES = {'flute': ('musique.flute', 'souffle'), 'violon': ('musique.violon',), 
 def scene(processus: int = 4) -> Scene:
     """Deux minutes, d'un pas d'Oréa au titre."""
     rng = np.random.default_rng(80)
-    s = Scene('arrivee', 'La voile, les douze coups, et le treizième', 120.0, traine=2.5)
+    s = Scene('arrivee', 'La voile, les douze coups, et le treizième', DUREE, traine=2.5)
     s.reglages = s.musique(la_voile(), 0.0, -19.0, processus=processus)
     # Deux secondes rien qu'à Tardemain ; et toute la joie du quai pour les derniers coups.
     s.geste('musique.violon', (0, 0), (57.9, 0), (58.1, 4.0), (59.9, 4.0), (60.2, 0))
@@ -397,7 +398,7 @@ def reperes() -> dict:
         'fete': {'fichiers': 'arrivee_fete_*.wav', 'boucle_s': round(fete_.duree, 3), 'temps_par_minute': TEMPO, 'temps_par_mesure': 3, 'mesure_s': 1.0,
                  'depart': "sur un pas d'Oréa ; douze pas plus tard la boucle se referme, et elle reste posée sur sa marche",
                  'pas': list(range(0, 96, PAS)), 'trous': list(range(0, 96, 16)), 'motif_des_tambours_s': PAS, 'gestes': _gestes(fete_)},
-        'scene': {'fichiers': 'arrivee_scene_*.wav', 'duree_s': 120.0, 'temps_par_minute': TEMPO, 'temps_par_mesure': 3, 'mesure_s': 1.0,
+        'scene': {'fichiers': 'arrivee_scene_*.wav', 'duree_s': DUREE, 'temps_par_minute': TEMPO, 'temps_par_mesure': 3, 'mesure_s': 1.0,
                   'pas': list(PAS_DOREA), 'pas_absent': TREIZIEME, 'tractions': [[8, 13], [16, 21], [24, 29]], 'la_toile_claque': 32.0, 'la_voile_est_pleine': 48.0,
                   'trous': [0, 16, 32, 48, 64, 80], 'coups': [*COUPS, TREIZIEME], 'violon_seul': [58.0, 60.0], 'joie_au_plus_haut': [78.0, 80.0],
                   'arrets': {'violon': 80.0, 'grosse_caisse': 80.0, 'luth': 80.09, 'tambour_coups_de_trop': [80.333, 80.667], 'flute': 81.5}, 'silence': [81.5, 104.3],

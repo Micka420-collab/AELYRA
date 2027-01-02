@@ -59,8 +59,8 @@ bool Director::load(const Json& pieces, const Json& rules, const world::Ronde* r
 bool Director::load_pieces(const Json& j) {
     const Fields top{"musiques.json", error};
     double rate = 48000;
-    if (!top.only(j, {"schema_version", "note", "echantillons_par_seconde", "pieces"}) || !top.number(j, "echantillons_par_seconde", 8000, 192000, rate) ||
-        !top.list(j, "pieces", 1, 500)) return false;
+    if (!top.only(j, {"schema_version", "note", "echantillons_par_seconde", "marge", "pieces"}) || !top.number(j, "echantillons_par_seconde", 8000, 192000, rate) ||
+        !top.whole(j, "marge", 2048, 48000, margin_) || !top.list(j, "pieces", 1, 500)) return false;
     for (const Json& line : j["pieces"].items) {
         Piece p;
         p.id = line["id"].str();

@@ -26,6 +26,28 @@ public:
     virtual void read(float* out, int frames) = 0;   // gauche, droite, gauche… Toujours rempli : passé la fin, du silence
 };
 
+// Un décodeur tel qu'un moteur le prête. Il lit droit devant lui ; juste après un saut et tout au bord du fichier, il peut se tromper.
+class Decoder {
+public:
+    virtual ~Decoder() = default;
+    virtual void jump(int64_t frame) = 0;            // image du fichier, marges comprises
+    virtual void decode(float* out, int frames) = 0; // toujours rempli
+};
+
+// Un fichier du jeu vu comme une bande. Ses deux marges restent cachées : les fautes du décodeur y tombent, et rien n'en sort.
+class FileTape : public Tape {
+public:
+    FileTape(Decoder& decoder, int64_t frames, int margin) : decoder_(decoder), frames_(frames), margin_(margin) {}
+    int64_t frames() const override { return frames_; }
+    void seek(int64_t frame) override { head_ = frame; }
+    void read(float* out, int frames) override;
+
+private:
+    Decoder& decoder_;
+    const int64_t frames_, margin_;
+    int64_t head_ = 0, next_ = -1;                   // l'image demandée, et celle que le décodeur donnerait
+};
+
 // Le magasin des bandes, tenu par le jeu. Appelé par le fil du jeu seul.
 class Shelf {
 public:

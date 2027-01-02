@@ -4,6 +4,7 @@
     python tools/audio/aelyra_son.py verifier
     python tools/audio/aelyra_son.py rendre heaume_rouge maillons_entree --vers DOSSIER
     python tools/audio/aelyra_son.py livrer arrivee choix haltes --vers DOSSIER
+    python tools/audio/aelyra_son.py ranger --maitres DOSSIER DOSSIER --vers DOSSIER
     python tools/audio/aelyra_son.py midi le_serment --vers DOSSIER
     python tools/audio/aelyra_son.py tables
     python tools/audio/aelyra_son.py banques --archives DOSSIER
@@ -59,7 +60,7 @@ def rendre(p: Piece, dossier: Path, processus: int) -> dict:
     if p.genre == 'signal':
         return produire.poser_signal(p.ecrire(), p.id, dossier, processus)
     if p.genre == 'theme':
-        return produire.poser_theme(p.ecrire(), dossier, processus)
+        return produire.poser_theme(p.ecrire(), p.id, dossier, processus)
     if p.id == 'arrivee_scene':
         raise SystemExit("l'arrivée se livre en pistes : aelyra_son.py livrer arrivee")
     if p.genre == 'ambiance' or p.id == 'haltes_entree':
@@ -92,6 +93,10 @@ def main(arguments: list[str] | None = None) -> int:
         if nom in ('rendre', 'livrer'):
             o.add_argument('--processus', type=int, default=4)
     ordres.add_parser('tables', help='réécrit ce que le chef d’orchestre du jeu sait de chaque pièce')
+    o = ordres.add_parser('ranger', help='met les maîtres en forme pour le jeu : raccords, noms, droits')
+    o.add_argument('--maitres', type=Path, nargs='+', required=True)
+    o.add_argument('--vers', type=Path, required=True)
+    o.add_argument('--processus', type=int, default=4)
     o = ordres.add_parser('banques', help="les banques d'instruments : où les prendre, et si les archives sont les bonnes")
     o.add_argument('--archives', type=Path)
     a = lecteur.parse_args(arguments)
@@ -101,6 +106,11 @@ def main(arguments: list[str] | None = None) -> int:
         from audio import tables
         tables.FICHIER.write_text(tables.texte(), encoding='utf-8')
         print(f'{tables.FICHIER.name} réécrit')
+        return 0
+    if a.ordre == 'ranger':
+        from audio import ranger
+        lot = ranger.ranger(a.maitres, a.vers, a.processus)
+        print(f"{len(lot['pieces'])} pièces, {len(lot['sons'])} fichiers, {sum(s['images'] for s in lot['sons'].values()) / 48000 / 60:.0f} minutes")
         return 0
     if a.ordre == 'livrer':
         from audio import livrer

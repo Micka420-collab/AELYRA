@@ -14,6 +14,8 @@ constexpr int64_t kDrift = kRate / 50;       // une boucle à plus de deux centi
 constexpr int64_t kCross = kRate / 20;       // en un vingtième de seconde, l'ancienne place fondue dans la nouvelle
 constexpr double kTooLate = 0.5;             // un signal en retard d'une demi-seconde ne veut plus rien dire
 
+constexpr int64_t kWarm = 2048;              // après un saut, un décodeur repart ces images plus tôt, qu'on jette
+
 constexpr double kMemory = 4;                // l'horloge est une moyenne des quatre dernières secondes
 constexpr double kSlack = 0.002;             // en deçà de deux millièmes, elle ne bouge pas
 constexpr double kJump = 0.25, kSure = 0.2;  // un écart d'un quart de seconde qui dure deux dixièmes est une vraie saute
@@ -28,6 +30,22 @@ int64_t frame_of(double t, double epoch) {
 }
 
 }  // namespace
+
+void FileTape::read(float* out, int frames) {
+    const int sounding = int(most(0, least(frames_ - head_, frames)));
+    if (sounding > 0) {
+        if (next_ != head_) {
+            float lost[512];
+            const int64_t warm = least(kWarm, margin_ + head_);
+            decoder_.jump(margin_ + head_ - warm);
+            for (int64_t left = warm; left > 0; left -= 256) decoder_.decode(lost, int(least(left, 256)));
+        }
+        decoder_.decode(out, sounding);
+        next_ = head_ + sounding;
+    }
+    for (int i = 2 * sounding; i < 2 * frames; ++i) out[i] = 0;
+    head_ += frames;
+}
 
 float Mixer::Gain::at(int64_t frame) const {
     const int64_t k = frame - since;

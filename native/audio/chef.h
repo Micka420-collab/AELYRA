@@ -142,6 +142,7 @@ public:
     int news(const std::string& id) const;
     int piece(const std::string& id) const;
     const std::vector<Piece>& pieces() const { return pieces_; }
+    int margin() const { return margin_; }           // ce que chaque fichier porte de plus, avant et après le son, en images
 
     void tell(int news);                                 // un fait vient d'arriver : niveau gagné, accord réussi…
     const Score& tick(const Situation& s);
@@ -205,6 +206,7 @@ private:
     void signals(const Situation& s);
 
     std::vector<Piece> pieces_;
+    int margin_ = 0;
     std::vector<Place> places_;
     std::vector<Dungeon> dungeons_;
     std::vector<Ward> wards_;
