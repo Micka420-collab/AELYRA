@@ -149,6 +149,23 @@ def tete(t: Toile, graine: int, sorte="cuivre") -> Champs:
     return (cuivre if sorte == "cuivre" else fer)(t, relief, graine, 0.35, 0.8)
 
 
+def tete_rongee(t: Toile, graine: int) -> Champs:
+    """Tête d'un clou de pont : la rouille l'a feuilletée et piquée, les semelles en ont bruni le sommet."""
+    x, y = t.x - t.longueur / 2, t.y - t.largeur / 2
+    r, a = np.hypot(x, y) / (t.longueur / 2), np.arctan2(y, x)
+    k = np.cos((a + graine) % (2 * np.pi / 5) - np.pi / 5)
+    lame = lisse(t.fbm(0.0060, 3, 5), -0.12, 0.02)                                       # une écaille de rouille soulevée, son bord net
+    trou = lisse(t.fbm(0.0022, 2, 9), 0.22, 0.55)
+    relief = 0.0009 * (1 - np.clip(r * k, 0, 1) ** 2) + 0.00022 * lame - 0.00030 * trou + 0.00005 * t.fbm(0.0009, 2, 7) - 0.0018 * lisse(r, 0.90, 1.02)
+    o = creux(relief, t.densite)
+    c = mele(coul(0.030, 0.017, 0.011), coul(0.088, 0.042, 0.021), np.clip(0.42 + 0.55 * t.fbm(0.0050, 4, 11), 0, 1))
+    c = mele(c, coul(0.158, 0.070, 0.030), 0.55 * (1 - lame) * lisse(t.fbm(0.0030, 3, 12), -0.1, 0.5))
+    brun = lisse(0.62 - r + 0.25 * t.fbm(0.0060, 3, 13), 0, 0.35) * (1 - trou)
+    c = mele(c, coul(0.046, 0.034, 0.027), 0.70 * brun)
+    c = mele(c, CRASSE, np.clip(0.8 * (1 - o) ** 1.4, 0, 0.85))
+    return Champs(relief, c, np.clip(0.88 - 0.38 * brun + 0.05 * t.fbm(0.0015, 2, 14), 0.3, 0.96), 0.30 * brun, 0.0, o)
+
+
 def anneau_rompu(x, y, r):
     """L'emblème d'Oréa : un anneau rompu, à demi noyé sous trois lignes de marée qui se décalent. Rend une hauteur de 0 à 1."""
     d, a = np.hypot(x, y), np.arctan2(y, x)

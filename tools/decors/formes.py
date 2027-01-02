@@ -699,27 +699,29 @@ class Atelier:
             s = next(q for q, sort in bord if sort)
             e = next(q for q, sort in bord if not sort)
             bords.append((s, e))
-        v = np.concatenate(V)
-        cle = lambda q: tuple(np.round(v[q], 5))
-        suite, point = {}, {}
-        for a, b in bords:                                                # la coupe tourne dans l'autre sens que le morceau qui reste
-            point[cle(a)], point[cle(b)] = a, b
-            suite.setdefault(cle(b), []).append(cle(a))
+        v, S = np.concatenate(V), np.array(bords)
+        de, a_ = v[S[:, 1]], v[S[:, 0]]                                     # la coupe tourne dans l'autre sens que le morceau qui reste
+        reste = np.linalg.norm(a_ - de, axis=1) > 1e-7
         pl, z, mat = self.zone(zone)
         e1 = unit(np.cross(n, [0.2, 0.1, 1.0] if abs(n[2]) < 0.9 else [1.0, 0.2, 0]))
         e2 = np.cross(n, e1)
-        while suite:
-            depart = next(iter(suite))
-            tour, q = [depart], suite[depart].pop()
-            while q != depart and len(tour) < 400:
-                tour.append(q)
-                if not suite.get(q):
+        while reste.any():                                                 # de proche en proche : deux faces voisines n'ont pas toujours leurs points au même endroit
+            i = int(np.argmax(reste))
+            x, depart = [de[i]], de[i]
+            while True:
+                reste[i] = False
+                w = np.where(reste, np.linalg.norm(de - a_[i], axis=1), np.inf)
+                j = int(np.argmin(w))
+                fin = np.linalg.norm(depart - a_[i]) <= min(w[j], 0.006) or w[j] > 0.006
+                if (np.linalg.norm(depart - a_[i]) if fin else w[j]) > 4e-5:
+                    x.append(a_[i])
+                if fin:
                     break
-                q = suite[q].pop()
-            suite = {a: b for a, b in suite.items() if b}
-            if len(tour) < 3:
+                i = j
+                x.append(de[i])
+            if len(x) < 3:
                 continue
-            x = v[[point[q] for q in tour]]
+            x = np.array(x)
             c = x.mean(0)
             ray = float(np.linalg.norm(x - c, axis=1).mean())
             anneau, coeur = c + 0.55 * (x - c) - creuse * 0.8 * ray * n, c - creuse * ray * n + 0.12 * ray * e1

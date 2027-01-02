@@ -11,7 +11,7 @@ from .formes import BORD, DEPOT, MATIERES, Maille
 from .cuisson import luit
 from .grain import TUILES
 from .matieres import planches
-from .usure import (BIAIS, BOUT, ECART, FLOU, GRAIN, GRAIN_SANS, GRAS, GRAS_GARDE, GRAS_TON, PIED, PLEIN_JARDIN, POINTE, SEL, SEL_COUVRE, SEL_TON, TEMPS,
+from .usure import (BIAIS, BOSSES, BOUT, ECART, FLOU, GRAIN, GRAIN_SANS, GRAS, GRAS_GARDE, GRAS_TON, MONTEE, PIED, PLEIN_JARDIN, POINTE, POLI, SEL, SEL_COUVRE, SEL_TON, TEMPS,
                     classes, feu, noms_zones, zones)
 
 MENTION = "rendu Blender, pas une capture du jeu"
@@ -103,6 +103,9 @@ def materiau(nom, dossier, lueur=1.35, prefixe="T_Decor_", mouille=0.0, trace=Fa
     L(nx, co.inputs[0]); L(calc("SUBTRACT", 1.0, ny), co.inputs[1]); L(sn.outputs[2], co.inputs[2])
     nm = N("ShaderNodeNormalMap", uv_map="UV")
     L(co.outputs[0], nm.inputs["Color"])
+    if not trace:
+        poli = calc("MULTIPLY", F("depot"), -POLI[0], borne=True)
+        L(calc("MULTIPLY_ADD", poli, -POLI[1], 1.0), nm.inputs["Strength"])
     # teinte de la pièce : clarté ±22 %, chaleur ±5 %
     val = calc("MULTIPLY_ADD", teinte, 0.44, 0.78)
     chaud = N("ShaderNodeCombineColor")
@@ -125,11 +128,14 @@ def materiau(nom, dossier, lueur=1.35, prefixe="T_Decor_", mouille=0.0, trace=Fa
     if not trace:
         # patine : vert-de-gris, rouille, bois lavé ; elle part des creux et suit un bruit propre à l'objet
         tache = ((e0, 0.62), (e1, 0.40), (e2, 0.20))
+        file = somme((e1, 0.30), (e2, 0.22))
         if nom == "Bois":                                  # le bois grise le long de ses fibres, pas par taches rondes
             uvb, etire, bf = N("ShaderNodeUVMap", uv_map="UV"), N("ShaderNodeVectorMath", operation="MULTIPLY"), N("ShaderNodeTexNoise")
             L(uvb.outputs[0], etire.inputs[0]); etire.inputs[1].default_value = (*FIBRE, 1.0)
             L(etire.outputs[0], bf.inputs["Vector"]); bf.inputs["Scale"].default_value = 1.0; bf.inputs["Detail"].default_value = 5.0
-            fil = somme((calc("DIVIDE", calc("SUBTRACT", bf.outputs[0], 0.5), ECART), 0.66), (e0, 0.24), (e1, 0.12), (e2, 0.10))
+            brin = calc("DIVIDE", calc("SUBTRACT", bf.outputs[0], 0.5), ECART)
+            file = glisse(calc, F("debout"), somme((brin, 0.48), (e1, 0.16)), file)
+            fil = somme((brin, 0.66), (e0, 0.24), (e1, 0.12), (e2, 0.10))
             tache = ((glisse(calc, F("debout"), fil, somme(*tache)), 1.0),)                                        # le bout d'un tronc n'a pas de fil
         x = somme(*tache, (calc("SUBTRACT", 0.80, ao), 2.0), (calc("SUBTRACT", 1.0, so.outputs[0]), 1.4))
         x = calc("SUBTRACT", x, calc("MULTIPLY", calc("SUBTRACT", 0.5, F("patine")), 3.2))
@@ -141,8 +147,10 @@ def materiau(nom, dossier, lueur=1.35, prefixe="T_Decor_", mouille=0.0, trace=Fa
         rug, met = glisse(calc, p, rug, F("patine_mat")), calc("MULTIPLY", met, calc("SUBTRACT", 1.0, p))
         # usure : une bande irrégulière le long des arêtes vives, plus large sur les pièces claires
         lar = calc("MULTIPLY", F("largeur"), calc("MULTIPLY_ADD", teinte, 0.8, 0.6))
-        u = somme((1.0, 1.10), (calc("DIVIDE", F("bord"), lar), -1.0), (e1, 0.42), (e2, 0.26), (e0, 0.22))
-        w = calc("MULTIPLY", pas(u, 0.28, 0.72), F("force"))
+        u = somme((1.0, 1.10 - 0.95 * BOSSES[0]), (calc("DIVIDE", F("bord"), lar), -1.0), (e1, 0.42), (e2, 0.26), (e0, 0.22), (so.outputs[0], BOSSES[0]))
+        if fins:
+            u = calc("MULTIPLY_ADD", calc("MULTIPLY", calc("SUBTRACT", grain_c, 0.5), force_grain), BOSSES[1], u)
+        w = calc("MULTIPLY", pas(u, *MONTEE), F("force"))
         nu = mele(1.0, C("usure"), clarte(N, L, calc("MULTIPLY_ADD", e2, 0.10, 1.0)), "MULTIPLY")
         nu = mele(F("garde"), nu, mele(1.0, c, (1.5, 1.5, 1.5), "MULTIPLY"))
         c = mele(w, c, nu)
@@ -151,11 +159,11 @@ def materiau(nom, dossier, lueur=1.35, prefixe="T_Decor_", mouille=0.0, trace=Fa
         j = F("depot")
         gras = pas(calc("MULTIPLY", j, -1.0), *GRAS)
         creuse = calc("MULTIPLY", calc("SUBTRACT", 0.5, grain_c), 0.38) if fins else 0.0
-        sel = calc("MULTIPLY", pas(calc("ADD", calc("MULTIPLY", j, somme((1.0, 1.0), (e1, 0.30), (e2, 0.22))), creuse), *SEL), calc("GREATER_THAN", j, 0.02))
+        sel = calc("MULTIPLY", pas(calc("ADD", calc("MULTIPLY", j, calc("ADD", 1.0, file)), creuse), *SEL), calc("GREATER_THAN", j, 0.02))
         sale = mele(1.0, c, (GRAS_GARDE,) * 3, "MULTIPLY")
         c = mele(gras, c, mele(1.0, sale, GRAS_TON, "ADD"))
         c = mele(calc("MULTIPLY", sel, SEL_COUVRE), c, SEL_TON)
-        rug = glisse(calc, calc("MULTIPLY", sel, 0.8), glisse(calc, calc("MULTIPLY", gras, 0.9), rug, 0.30), 0.93)
+        rug = glisse(calc, calc("MULTIPLY", sel, 0.8), glisse(calc, calc("MULTIPLY", poli, POLI[3]), rug, POLI[2]), 0.93)
         met = calc("MULTIPLY", met, calc("MULTIPLY", calc("MULTIPLY_ADD", gras, -0.85, 1.0), calc("SUBTRACT", 1.0, sel)))
     ombre = calc("MULTIPLY_ADD", ao, 0.55, 0.45)
     c = mele(1.0, c, clarte(N, L, ombre), "MULTIPLY")

@@ -33,7 +33,7 @@ def planches() -> dict:
     for n, h in (("feuillard_c1", 0.050), ("feuillard_c2", 0.070), ("feuillard_f1", 0.050), ("feuillard_f2", 0.034), ("jonc_c1", 0.060), ("jonc_f1", 0.060),
                  ("tole_c1", 0.200), ("tole_f1", 0.160), ("fonte_c1", 0.200)):
         m.bande(n, h)
-    for n, l, h in (("embleme", 0.30, 0.30), ("ecaille_c1", 0.30, 0.30), ("ecaille_c2", 0.24, 0.24), ("tete_c1", 0.03, 0.03), ("tete_c2", 0.03, 0.03), ("tete_f1", 0.03, 0.03), ("tete_f2", 0.03, 0.03), ("medaillon_c1", 0.13, 0.13), ("plaque_c1", 0.24, 0.14)):
+    for n, l, h in (("embleme", 0.30, 0.30), ("ecaille_c1", 0.30, 0.30), ("ecaille_c2", 0.24, 0.24), ("tete_c1", 0.03, 0.03), ("tete_c2", 0.03, 0.03), ("tete_f1", 0.03, 0.03), ("tete_f2", 0.03, 0.03), ("medaillon_c1", 0.13, 0.13), ("plaque_c1", 0.24, 0.14), ("tete_r1", 0.03, 0.03), ("tete_r2", 0.03, 0.03)):
         m.piece(n, l, h)
     for n, h in (("frise_c1", 0.055), ("frise_c2", 0.030), ("tole_n1", 0.120)):
         m.bande(n, h)
@@ -67,10 +67,11 @@ def planches() -> dict:
                     ("lis1", 0.62, 0.030), ("lis2", 0.62, 0.030), ("crete1", 0.10, 0.030), ("paille1", 0.62, 0.028), ("brin1", 0.62, 0.014), ("brin2", 0.62, 0.014),
                     ("sepale1", 0.20, 0.160), ("sepale2", 0.20, 0.160), ("petale1", 0.18, 0.150), ("petale2", 0.18, 0.150), ("tepale1", 0.20, 0.080), ("tepale2", 0.20, 0.080), ("tepale3", 0.20, 0.080), ("fane1", 0.18, 0.090), ("fane2", 0.18, 0.090)):
         j.piece(n, l, h)
+    j.bande("gres1", 0.220)
     return {p.nom: p for p in (b, m, e, t, w, j)}
 
 
-FERMES = {"humus1", "mousse1", "granit1", "tige1", "tige2", "baguette1", "baguette2", "bloc1", "bloc2", "fut1", "jonc_c1", "jonc_f1", "corde1", "corde2", "corde3", "toron1", "filin1", "jute1", "filet1"}   # zones qui font un tour complet
+FERMES = {"humus1", "mousse1", "granit1", "gres1", "tige1", "tige2", "baguette1", "baguette2", "bloc1", "bloc2", "fut1", "jonc_c1", "jonc_f1", "corde1", "corde2", "corde3", "toron1", "filin1", "jute1", "filet1"}   # zones qui font un tour complet
 
 
 def peintre(nom):
@@ -94,7 +95,7 @@ def peintre(nom):
         "feuillard_c1": (M.feuillard, 41, {}), "feuillard_c2": (M.feuillard, 42, {}), "feuillard_f1": (M.feuillard, 43, dict(sorte="fer")), "feuillard_f2": (M.feuillard, 44, dict(sorte="fer")),
         "jonc_c1": (M.jonc, 45, {}), "jonc_f1": (M.jonc, 46, dict(sorte="fer")), "tole_c1": (M.tole, 47, {}), "tole_f1": (M.tole, 48, dict(sorte="fer")), "tole_n1": (M.noirci, 50, {}), "fonte_c1": (M.fonte, 49, {}),
         "embleme": (M.embleme, 50, {}), "ecaille_c1": (M.ecaille_battue, 51, {}), "ecaille_c2": (M.ecaille_battue, 52, dict(patine=0.45)),
-        "tete_c1": (M.tete, 53, {}), "tete_c2": (M.tete, 54, {}), "tete_f1": (M.tete, 55, dict(sorte="fer")), "tete_f2": (M.tete, 56, dict(sorte="fer")),
+        "tete_c1": (M.tete, 53, {}), "tete_c2": (M.tete, 54, {}), "tete_f1": (M.tete, 55, dict(sorte="fer")), "tete_f2": (M.tete, 56, dict(sorte="fer")), "tete_r1": (M.tete_rongee, 57, {}), "tete_r2": (M.tete_rongee, 58, {}),
         "frise_c1": (M.frise, 57, {}), "frise_c2": (M.frise, 58, dict(dessin="godrons")), "medaillon_c1": (M.medaillon, 59, {}),
         "plaque_c1": (M.plaque, 60, dict(lignes=(("Rendez au quai", 0.026, 0.046, 0.022), ("ce que la marée", 0.026, 0.080, 0.022), ("vous a prêté.", 0.026, 0.114, 0.022)))),
         "frise_b1": (B.face, 157, dict(coeur=0.7, gris=0.45, noeuds=2, peinture=(0.022, 0.034, 0.070), ecaille=0.16, taille_main=0.15, motif=B.frise_marees)), "sel1": (P.sel, 158, {}), "frise_p1": (P.calcaire, 159, dict(ton=0.96, taille=0.25, use=0.35, trous=0.3, fissure=0.0, sculpte=P.frise_vagues)),
@@ -124,7 +125,7 @@ def peintre(nom):
         "papier3": (P.papier, 133, dict(peint=D.affiche_fete)), "papier4": (P.papier, 134, dict(encre=D.avis_grave, cachet=(0.100, 0.155, 0.017), rature=0.85)), "etiquette1": (P.papier, 135, dict(encre=D.etiquette, ton=0.9)),
         **{f"carreau{k + 1}": (P.carreau, 136 + k, dict(trace=lambda t, k=k: D.faience(t, k))) for k in range(4)}, "cire1": (P.cire, 141, {}), "ecorce1": (P.ecorce, 142, {}),
         "baguette1": (G.baguette, 175, {}), "baguette2": (G.baguette, 176, dict(sombre=G.BRUN_S, clair=G.BRUN_C, ecorce=0.34)),
-        "humus1": (G.humus, 170, {}), "mousse1": (G.mousse, 171, {}), "granit1": (G.granit, 172, {}), "tige1": (G.tige, 173, dict(rouge=0.35)), "tige2": (G.tige, 174, dict(sombre=G.LIS_S, clair=G.LIS_C)),
+        "humus1": (G.humus, 170, {}), "mousse1": (G.mousse, 171, {}), "granit1": (G.granit, 172, {}), "gres1": (G.gres, 176, {}), "tige1": (G.tige, 173, dict(rouge=0.35)), "tige2": (G.tige, 174, dict(sombre=G.LIS_S, clair=G.LIS_C)),
         **{f"lame{k + 1}": (G.lame, 175 + k, G.cire_de_feuille(a)) for k, a in enumerate((0.10, 0.45, 0.80, 0.28))}, "lis1": (G.lame, 179, G.LIS | dict(age=0.25)), "lis2": (G.lame, 180, G.LIS | dict(age=0.70)),
         "paille1": (G.paille, 181, {}), "brin1": (G.lame, 182, G.DUNE | dict(age=0.35)), "brin2": (G.lame, 183, G.DUNE | dict(age=0.95)), "spathe1": (G.spathe, 184, {}), "etamine1": (G.etamine, 185, {}),
         "bouton1": (G.bouton, 186, {}), "bouton2": (G.bouton, 187, G.OCRE), "crete1": (G.crete, 188, {}), "sepale1": (G.sepale, 189, {}), "sepale2": (G.sepale, 190, dict(ton=0.16)), "petale1": (G.petale, 191, {}), "petale2": (G.petale, 192, dict(ton=0.14)),

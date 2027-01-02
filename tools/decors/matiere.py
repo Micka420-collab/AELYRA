@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from .grain import TUILES
 from .sortie import AMPLITUDE_VENT, EMPLACEMENTS, MARGE, SANS_SOL, SANS_USURE, SEUIL
-from .usure import BIAIS, BOUT, FLOU, GRAIN, GRAIN_SANS, GRAS, GRAS_GARDE, GRAS_TON, PIED, POINTE, SEL, SEL_COUVRE, SEL_TON, TEMPS
+from .usure import BIAIS, BOSSES, BOUT, FLOU, GRAIN, GRAIN_SANS, GRAS, GRAS_GARDE, GRAS_TON, MONTEE, PIED, POINTE, POLI, SEL, SEL_COUVRE, SEL_TON, TEMPS
 
 TUILE = {"Bois": "Fibre", "Metal": "Fer", "Terre": "Pierre", "Cordage": "Chanvre", "Etoffe": "Trame", "Filet": "Chanvre", "Jardin": "Pierre"}
 LUEUR = 9.0                              # à régler une fois sur l'exposition de la carte, pour tout le lot
@@ -62,19 +62,20 @@ return e;"""
 # ce que l'usage a laissé : sous zéro, le gras des mains puis la graisse noire ; au-dessus, le sel, qui cristallise dans les creux
 DEPOT = "float j = A * 2.0 - 1.0; return abs(j) < 0.02 ? 0.0 : j;"
 DEPOTS = f"""float gras = smoothstep({_n(GRAS[0])}, {_n(GRAS[1])}, -J);
-float sel = J > 0.0 ? smoothstep({_n(SEL[0])}, {_n(SEL[1])}, J * (1.0 + 0.30 * E.y + 0.22 * E.z) + 0.38 * (0.5 - G.b)) : 0.0;
+float fil = lerp(0.30 * E.y + 0.22 * E.z, 0.48 * ((F - 0.5) / 0.18125) + 0.16 * E.y, k == {BOUT} ? 0.0 : B); // sur le bois, il sèche en filets, le long du fil
+float sel = J > 0.0 ? smoothstep({_n(SEL[0])}, {_n(SEL[1])}, J * (1.0 + fil) + 0.38 * (0.5 - G.b)) : 0.0;
 """
 
 FACTEURS = _table("T", _classes(lambda t: (t.largeur, t.force, t.patine, t.couvre if t.patine else 0.0), (1.0, 0.0, 0.5, 0.0))) + CLASSE + f"""float4 q = T[k];
 float x = lerp(0.62 * E.x + 0.40 * E.y + 0.20 * E.z, 0.66 * ((F - 0.5) / 0.18125) + 0.24 * E.x + 0.12 * E.y + 0.10 * E.z, k == {BOUT} ? 0.0 : B); // le bois grise le long du fil, jamais sur son bout
 x += 2.0 * (0.80 - M.r) + 1.4 * (1.0 - R.r) - 3.2 * (0.5 - q.z);
 float patine = smoothstep(-0.30, 0.80, x) * q.w;
-float a = 1.10 - W.y / (q.x * (0.6 + 0.8 * t)) + 0.42 * E.y + 0.26 * E.z + 0.22 * E.x;
-float usure = smoothstep(0.28, 0.72, a) * q.y * (1.0 - smoothstep({_n(LOIN[0])}, {_n(LOIN[1])}, D));
+float a = 1.10 - W.y / (q.x * (0.6 + 0.8 * t)) + 0.42 * E.y + 0.26 * E.z + 0.22 * E.x + {_n(BOSSES[0])} * (R.r - 0.95) + {_n(BOSSES[1])} * S * (G.b - 0.5);
+float usure = smoothstep({_n(MONTEE[0])}, {_n(MONTEE[1])}, a) * q.y * (1.0 - smoothstep({_n(LOIN[0])}, {_n(LOIN[1])}, D));
 float pied = pend || k == {SANS_USURE} ? 0.0 : saturate((0.052 + 0.022 * E.y + 0.012 * E.z - P.z * 0.01) / 0.055) * 0.66;
 float h = 1.55 * M.g + 0.13775 * E.y + (1.0 - R.r) + 0.05075 * E.z;
 float mousse = M.g > 0.02 ? saturate((h - 0.62) * 2.6) : 0.0;
-return float4(patine, usure, pied * S, mousse);"""
+return float4(patine, usure, pied * Y, mousse);"""
 
 FORCE = _table("G", _classes(lambda t: (GRAIN[TEMPS.index(t)],), (0.0,))) + CLASSE + f"return k == {SANS_USURE} ? S : G[k];"
 
@@ -83,11 +84,11 @@ EAU = """float pluie = smoothstep(0.03, 0.91, A * (0.55 + 0.45 * saturate(N.z)) 
 float maree = saturate((H + 9.5 + 2.0 * E.y + 2.0 * E.x - Z.z) / 3.5);
 return max(pluie, maree) * (1.0 - 0.6 * X.w);"""
 
-TEINTE = (_table("U", _classes(lambda t: (*t.couleur, t.garde), (0, 0, 0, 0))) + _table("F", _classes(lambda t: t.sombre, (0, 0, 0)))
-          + _table("C", _classes(lambda t: t.clair, (0, 0, 0))) + CLASSE + DEPOTS + """float3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);
+TEINTE = (_table("U", _classes(lambda t: (*t.couleur, t.garde), (0, 0, 0, 0))) + _table("Sombre", _classes(lambda t: t.sombre, (0, 0, 0)))
+          + _table("Clair", _classes(lambda t: t.clair, (0, 0, 0))) + CLASSE + DEPOTS + """float3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);
 c *= 1.0 + S * (G.b - 0.5) * 1.5;
 c = lerp(c, float3(0.020, 0.014, 0.010), 1.4 * X.x * (1.0 - X.x));
-c = lerp(c, lerp(F[k], C[k], saturate(0.40 + 0.16 * E.z + 0.5 * (R.r - 0.6))), X.x);
+c = lerp(c, lerp(Sombre[k], Clair[k], saturate(0.40 + 0.16 * E.z + 0.5 * (R.r - 0.6))), X.x);
 c = lerp(c, lerp(U[k].rgb * (1.0 + 0.10 * E.z), c * 1.5, U[k].a), X.y);
 """ + f"""c = lerp(c, c * {_n(GRAS_GARDE)} + float3({', '.join(map(_n, GRAS_TON))}), gras);
 c = lerp(c, float3({', '.join(map(_n, SEL_TON))}), {_n(SEL_COUVRE)} * sel);
@@ -101,11 +102,11 @@ METAL = _table("U", _classes(lambda t: (t.metal,), (0,))) + CLASSE + DEPOTS + "r
 
 RUGOSITE = _table("U", _classes(lambda t: (t.rugosite, t.mat), (0.8, 0.8))) + CLASSE + DEPOTS + """float r = saturate(R.g + S * (G.a - 0.5) * 0.8);
 r = lerp(lerp(r, U[k].y, X.x), U[k].x, X.y);
-r = lerp(lerp(r, 0.30, 0.9 * gras), 0.93, 0.8 * sel);
-r = lerp(r, 0.95, max(X.z, X.w));
+""" + f"""r = lerp(lerp(r, {_n(POLI[2])}, {_n(POLI[3])} * saturate(-J * {_n(POLI[0])})), 0.93, 0.8 * sel);
+""" + """r = lerp(r, 0.95, max(X.z, X.w));
 return lerp(r, 0.07 + 0.10 * R.g, Q);"""
 
-RELIEF = """float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * Q);
+RELIEF = f"""float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * Q) * (1.0 - {_n(POLI[1])} * saturate(-J * {_n(POLI[0])}));
 return normalize(float3(n, max(N.z, 0.3)));"""
 
 # Beer-Lambert : de biais, la lumière traverse plus de verre ou de feu, sa couleur se multiplie par elle-même. Et une flamme vacille.
@@ -221,25 +222,26 @@ def _maitre(vieillit=True, metal=True, souple=False, ajoure=False, deux_faces=Fa
         g.noeud("sol", "ScalarParameter", parameter_name="Terre_Au_Pied", default_value=1.0)
         g.noeud("mer", "CollectionParameter", collection="collection:MPC_Decor", parameter_name="Niveau_Eau")
         g.code("bruits", "Taches, plaques et grain", BRUITS, 3, P="lieu", O="objet", D="loin", Bruit="bruit")
-        g.code("facteurs", "Patine, usure, terre, mousse", FACTEURS, 4, M="masques", W="code", R="ORM", E="bruits", F="fibre.R", B="bois", P="lieu", S="sol", D="loin")
+        g.code("facteurs", "Patine, usure, terre, mousse", FACTEURS, 4, M="masques", W="code", R="ORM", E="bruits", F="fibre.R", B="bois", P="lieu", Y="sol", D="loin", G="Grain.RGBA", S="force")
         g.code("eau", "Pluie et marée", EAU, 1, A="averse", N="face", E="bruits", H="mer", Z="monde", X="facteurs")
         if vent:                                       # l'alpha des sommets dit alors la souplesse
             g.noeud("depot", "Constant", r=0.0)
         else:
             g.code("depot", "Graisse, mains, sel", DEPOT, 1, A="sommet.A")
         if metal:
-            g.code("metal", "Métal", METAL, 1, R="ORM", W="code", X="facteurs", J="depot", E="bruits", G="Grain.RGBA")
+            g.code("metal", "Métal", METAL, 1, R="ORM", W="code", X="facteurs", J="depot", E="bruits", G="Grain.RGBA", F="fibre.R", B="bois")
         else:
             g.noeud("zero", "Constant", r=0.0)
         g.code("teinte", "Couleur", TEINTE, 3, T="Couleur", L="Couleur.A" if metal else "zero", W="code", G="Grain.RGBA", S="force", E="bruits", R="ORM", M="masques", X="facteurs", Q="eau",
-               K="metal" if metal else "zero", J="depot")
-        g.code("rugosite", "Rugosité", RUGOSITE, 1, R="ORM", G="Grain.RGBA", S="force", W="code", X="facteurs", Q="eau", J="depot", E="bruits")
-        g.code("relief", "Relief", RELIEF, 3, N="Normale", G="Grain.RGBA", S="force", X="facteurs", Q="eau")
+               K="metal" if metal else "zero", J="depot", F="fibre.R", B="bois")
+        g.code("rugosite", "Rugosité", RUGOSITE, 1, R="ORM", G="Grain.RGBA", S="force", W="code", X="facteurs", Q="eau", J="depot", E="bruits", F="fibre.R", B="bois")
+        g.code("relief", "Relief", RELIEF, 3, N="Normale", G="Grain.RGBA", S="force", X="facteurs", Q="eau", J="depot")
     else:
         g.noeud("zero", "Constant4Vector", constant="couleur:0,0,0,0")
+        g.noeud("rien", "Constant", r=0.0)
         g.code("teinte", "Couleur", CLASSE + SIMPLE, 3, T="Couleur", W="code", G="Grain.RGBA", S="force", M="masques", Q="averse")
         g.code("rugosite", "Rugosité", "return lerp(saturate(R.g + S * (G.a - 0.5) * 0.8), 0.22, 0.7 * smoothstep(0.03, 0.91, Q));", 1, R="ORM", G="Grain.RGBA", S="force", Q="averse")
-        g.code("relief", "Relief", RELIEF, 3, N="Normale", G="Grain.RGBA", S="force", X="zero", Q="averse")
+        g.code("relief", "Relief", RELIEF, 3, N="Normale", G="Grain.RGBA", S="force", X="zero", Q="averse", J="rien")
     g.sort("teinte", "MP_BASE_COLOR")
     g.sort("rugosite", "MP_ROUGHNESS")
     g.sort("relief", "MP_NORMAL")
@@ -330,7 +332,7 @@ def _flamme() -> dict:
     g.noeud("lueur", "ScalarParameter", parameter_name="Lueur", default_value=LUEUR)
     g.noeud("nuit", "CollectionParameter", collection="collection:MPC_Decor", parameter_name="Lueur_Nuit")
     g.noeud("vive", "Multiply", {"A": "lueur", "B": "nuit"})
-    g.noeud("un", "Constant3Vector", constant="couleur:1,1,1,0")
+    g.noeud("un", "Constant4Vector", constant="couleur:1,1,1,0")
     _vent(g)
     g.code("braise", "Lumière de la flamme", BRAISE, 3, C="Couleur", A="Couleur.A", M="un", L="vive", N="face", V="regard", O="objet", T="temps")
     g.code("fondu", "Bord qui se fond", situe(FONDU), 1, U="uv", N="face", V="regard")

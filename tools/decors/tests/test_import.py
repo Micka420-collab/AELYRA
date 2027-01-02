@@ -52,7 +52,7 @@ class Base(unittest.TestCase):
     def ecrit(self):
         self.sha, tx = {}, {}
         for i, (sorte, compression, groupe) in enumerate((("Couleur", "TC_BC7", "TEXTUREGROUP_WORLD"), ("Normale", "TC_NORMALMAP", "TEXTUREGROUP_WORLD_NORMAL_MAP"), ("ORM", "TC_MASKS", "TEXTUREGROUP_WORLD_SPECULAR"))):
-            for p in ("Bois", "Metal", "Etoffe", "Terre", "Vivant"):
+            for p in ("Bois", "Metal", "Etoffe", "Terre", "Vivant", "Jardin"):
                 tx[f"T_Decor_{p}_{sorte}"] = dict(srgb=i == 0, compression=compression, groupe=groupe)
         tx |= {f"T_Decor_Grain_{n}": dict(srgb=False, compression="TC_BC7", groupe="TEXTUREGROUP_WORLD") for n in ("Fibre", "Fer", "Trame", "Chanvre", "Pierre")}
         tx["T_Decor_Bruit"] = dict(srgb=False, compression="TC_VECTOR_DISPLACEMENTMAP", groupe="TEXTUREGROUP_WORLD")
@@ -125,7 +125,7 @@ class Import(Base):
     def test_chaque_matiere_se_construit(self):
         for q in DESCRIPTION["instances"].values():
             self.assertIn(q["parent"], DESCRIPTION["maitres"])
-        tx = {f"T_Decor_{p}_{k}": None for p in ("Bois", "Metal", "Etoffe", "Terre", "Vivant") for k in ("Couleur", "Normale", "ORM")} | {"T_Decor_Bruit": None, "T_Decor_Grain_Fibre": None}
+        tx = {f"T_Decor_{p}_{k}": None for p in ("Bois", "Metal", "Etoffe", "Terre", "Vivant", "Jardin") for k in ("Couleur", "Normale", "ORM")} | {"T_Decor_Bruit": None, "T_Decor_Grain_Fibre": None}
         for nom, d in DESCRIPTION["maitres"].items():
             m = self.s.maitre(nom, d, tx, self.s.collection(DESCRIPTION["collection"]))
             self.assertEqual(len(m.noeuds), len(d["noeuds"]))
@@ -191,7 +191,7 @@ class Import(Base):
         self.assertEqual(self.u.assets, {})
         f = self.envoi / "textures/T_Decor_Bruit.png"
         self.ecrit()
-        f.write_bytes(png(20, origine=True))                                    # le partage de fichiers ajoute une origine : mêmes pixels
+        f.write_bytes(png(23, origine=True))                                    # le partage de fichiers ajoute une origine : mêmes pixels
         self.assertTrue(self.lance()["termine"])
         r = json.loads((self.envoi / "manifeste.json").read_text(encoding="utf-8"))
         for mauvais in ("../dehors.fbx", "a/b/c.fbx", "C:/x.fbx"):

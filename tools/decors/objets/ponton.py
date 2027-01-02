@@ -129,31 +129,39 @@ def fut(A, profil, fentes=9, zone="Bois:fut1", segments=54, teinte=None, creux=0
 
 
 def bois_debout(A, R, fleche=0.0, fentes=5, creux=0.010, teinte=0.3, ao=0.8, anneaux=15, segments=56) -> Maille:
-    """Bout d'un tronc, face à +Z, le bord à z = 0 : des cernes, et des fentes en étoile creusées depuis le coeur. Deux s'ouvrent
-    plus que les autres et se répondent presque en face, comme dans un vrai rondin qui sèche."""
-    pl, z, _ = A.zone("Bois:bout_rond1")
+    """Bout d'un tronc, face à +Z, le bord à z = 0 : des cernes, et des fentes de séchage. La plus longue part du coeur et s'ouvre à
+    mi-chemin, une autre lui répond presque en face ; les petites restent près du coeur."""
+    z = A.zone("Bois:bout_rond1")[1]
     a0 = A.u(0, 6.28)
-    f = [dict(a=a0 + (0.0, math.pi + A.u(-0.35, 0.35))[k] if k < 2 else a0 + math.pi * A.u(0.25, 0.80) * (1 if k % 2 else -1), l=(A.u(0.80, 1.05) if k < 2 else A.u(0.35, 0.70)) * R,
-              w=(A.u(0.0042, 0.0058) if k < 2 else A.u(0.0018, 0.0030)) * min(1.0, R / 0.12), p=creux * (1.0 if k < 2 else A.u(0.4, 0.7)), s=A.u(0, 6.28)) for k in range(fentes)]
+    f = [dict(a=a0 + (0.0, math.pi + A.u(-0.45, 0.45))[k] if k < 2 else a0 + math.pi * A.u(0.25, 0.80) * (1 if k % 2 else -1), l=((0.90, 0.62)[k] if k < 2 else A.u(0.22, 0.48)) * R,
+              w=((0.0040, 0.0028)[k] if k < 2 else A.u(0.0014, 0.0022)) * min(1.0, R / 0.12), p=creux * ((1.0, 0.7)[k] if k < 2 else A.u(0.25, 0.45)), s=A.u(0, 6.28)) for k in range(fentes)]
     a = [np.linspace(0, 2 * math.pi, segments, endpoint=False)]
     for x in f:
         a.append(x["a"] + np.array([-0.24, -0.11, -0.05, -0.022, -0.010, 0.0, 0.010, 0.022, 0.05, 0.11, 0.24]))
     a = np.unique(np.round(np.concatenate(a) % (2 * math.pi), 4))
     a = a[np.concatenate([[True], np.diff(a) > 0.004])]
     a = np.append(a, a[0] + 2 * math.pi)
-    d = R * np.concatenate([[0.004], np.linspace(0.05, 1.0, anneaux) ** 0.9])[:, None]
+    gros, plis = R > 0.15, 0.070 + 0.050 * np.arange(12)                                                 # au-delà, le bout peint serait étiré : ses cernes se replient vers le coeur, à leur vraie taille
+    d = np.concatenate([[0.004 * R], R * np.linspace(0.05, 1.0, anneaux) ** 0.9])
+    if gros:
+        d = np.unique(np.concatenate([d, plis[plis < R]]))
+        d = d[np.concatenate([[True], np.diff(d) > 0.0012]) | np.isin(d, plis)]
+    d = d[:, None]
     dome = fleche * (1 - (d / R) ** 2)
     h = dome * np.ones_like(a)
     for x in f:
         serpente = x["a"] + 0.05 * np.sin(9 * d / R + x["s"]) * (d / R)
         ecart = np.abs((a[None] - serpente + math.pi) % (2 * math.pi) - math.pi) * d
-        long = np.clip(1 - d / x["l"], 0, 1) ** 0.6 * np.clip(d / (0.06 * R), 0.35, 1)
-        h = h - x["p"] * long * np.exp(-(ecart / (x["w"] * (0.35 + 0.65 * long))) ** 2)
+        long = np.sin(math.pi * np.clip(d / x["l"], 0, 1) ** 0.75) ** 0.8
+        h = h - x["p"] * long * np.exp(-(ecart / (x["w"] * (0.30 + 0.70 * long))) ** 2)
     P = np.stack([d * np.cos(a) - 0.258 * (R - d), d * np.sin(a) - 0.072 * (R - d), h], -1)              # le coeur est là où les cernes peints le mettent, jamais au milieu
-    uv = np.stack([(0.5 + 0.485 * P[..., 0] / R) * z.l, (0.5 - 0.485 * P[..., 1] / R) * z.h], -1)
+    if gros:
+        q = np.where(d <= plis[0], d, 0.020 + np.abs((d - 0.120 + 0.050) % 0.100 - 0.050))
+        uv = np.stack([0.375 * z.l + q * np.cos(3 * a), 0.535 * z.h - q * np.sin(3 * a)], -1)
+    else:
+        uv = np.stack([(0.5 + 0.485 * P[..., 0] / R) * z.l, (0.5 - 0.485 * P[..., 1] / R) * z.h], -1)
     m = peau(A, P, uv, "Bois:bout_rond1", teinte, np.broadcast_to([0.0, 0.0, 1.0], P.shape))
-    i = np.arange(len(m.v)) % len(a)                                                                     # la couture du tour : mêmes normales des deux côtés
-    k = np.arange(0, len(m.v), len(a))
+    k = np.arange(0, len(m.v), len(a))                                                                   # la couture du tour : mêmes normales des deux côtés
     m.n[k] = m.n[k + len(a) - 1] = unit(m.n[k] + m.n[k + len(a) - 1])
     fond = np.clip((dome - h) / creux, 0, 1).ravel()
     return m.masque(AO, ao * (1 - 0.85 * fond))
@@ -227,7 +235,7 @@ def enroulement(A, X, R0, r, tours, deuxieme, pas_=44):
 def bourrelet(A, R, e, large=0.012, segments=44) -> Maille:
     """Graisse chassée d'un palier, en bourrelet inégal autour de l'axe Z : épaisse en bas, presque rien en haut."""
     ph = A.r.uniform(0, 6.28, 4)
-    m = A.tour([(R - 0.002, -large), (R + 0.45 * e, -0.75 * large), (R + e, 0.0), (R + 0.45 * e, 0.75 * large), (R - 0.002, large)], "Terre:cire1", segments, v=(0.1, 0.9), teinte=0.1)
+    m = A.tour([(R - 0.002, -large), (R + 0.45 * e, -0.75 * large), (R + e, 0.0), (R + 0.45 * e, 0.75 * large), (R - 0.002, large)], "Metal:tole_n1", segments, v=(0.1, 0.5), teinte=0.0).masque(NEUF, 1.0)
     def f(p):
         a = np.arctan2(p[:, 1], p[:, 0])
         h = np.hypot(p[:, 0], p[:, 1]) - R
@@ -349,7 +357,8 @@ def bitte_bois(A, v):
     pr = courbe([(0.188, 0, 0.868), (0.206, 0, 0.872), (0.222, 0, 0.880), (0.244, 0, 0.894), (0.256, 0, 0.916), (0.256, 0, 0.948), (0.247, 0, 0.980), (0.2335, 0, 1.000)], 0.0075)
     pr = np.vstack([pr, [(0.212, 0, 0.9960)]])                                                            # il passe sous la coupe : aucun jour au bord
     tete = fut(A, pr[:, [0, 2]], 7, teinte=0.0, creux=0.006, bosse=0.0050, segments=72).masque(AO, 0.50)
-    r += [tete, bois_debout(A, 0.2355, 0.046, 6, 0.016, teinte=0.0, ao=0.62, anneaux=20, segments=84).deplace(z=0.9985)]                 # coupé en travers du tronc : des cernes, deux grandes fentes
+    dessus = bois_debout(A, 0.2355, 0.046, 6, 0.016, teinte=0.0, ao=0.62, anneaux=20, segments=84).deplace(z=0.9985)                      # coupé en travers du tronc : des cernes, deux grandes fentes
+    r.append(usages.main(joint([tete, dessus]), [(0, 0, 0.93), (0, 0, 1.03)], 0.34, 1.20, graine=9, pas=0.022))                            # la main s'y pose, l'amarre passe par-dessus : brun noir, fermé, luisant
     corps = [c_cylindre(0, 0, 0, 0.200, 0.90), c_cylindre(0, 0, 0.88, 0.256, 0.165, 0.16)]
     if v == "amarree":
         c = 0.0365
@@ -432,8 +441,10 @@ def garde_corps_chene(A, v):
        ("longue_a", "longue_b", "longue_c", "longue_d", "longue_e", "moyenne_a", "moyenne_b", "courte"), 11000)
 def lame_pont(A, v):
     """Dessus à z = 0, pivot au milieu de la lame ; longueurs 3,60, 2,40 et 1,20 m, à poser tous les 27,9 cm."""
-    L, l, e, R = {"l": 3.60, "m": 2.40, "c": 1.20}[v[0]], 0.272, 0.050, A.r
-    m = A.planche(L - 0.003, l, e, "brut", pas=0.20, ebreche=1.1, dessous=False, teinte=(0.13 + 0.618 * ("abcde".find(v[-1]) + 3 * "lmc".find(v[0]))) % 1.0).deplace(z=-e / 2)
+    L, l, e = {"l": 3.60, "m": 2.40, "c": 1.20}[v[0]], 0.272, 0.050
+    # teinte, puis crasse : trois lames viennent du passage, foncées par les semelles ; celles du bord ont blanchi au soleil
+    teinte, crasse = {"longue_a": (0.05, 1.0), "longue_b": (0.45, 0.45), "longue_c": (0.95, 0.0), "longue_d": (0.25, 0.75), "longue_e": (0.72, 0.15), "moyenne_a": (0.12, 0.90), "moyenne_b": (0.60, 0.30), "courte": (0.35, 0.60)}[v]
+    m = A.planche(L - 0.003, l, e, "brut", pas=0.20, ebreche=1.1, dessous=False, teinte=teinte).deplace(z=-e / 2)
     n = round(L / 0.60)
     clous = []
     for k in range(n + 1):
@@ -443,8 +454,8 @@ def lame_pont(A, v):
     arbre, r = cKDTree(haut[:, :2]), [m]
     for x, y, _ in clous:                                                                                # mangée par la rouille, à peine enfoncée ou à peine levée : chaque tête a la sienne
         z = haut[arbre.query((x, y))[1], 2]
-        r.append(A.clou((x, y, z + A.u(-0.0006, 0.0014)), (A.u(-0.08, 0.08), A.u(-0.08, 0.08), 1), 0.0086, "f", haut=0.20, segments=12).masque(NEUF, 1.0).masque(AO, 0.34))
-    return Produit(joint(r), [c_boite(0, 0, -e, L, l, e)], pendu=True)                                   # posée sur des solives : rien ne monte du sol jusqu'à elle
+        r.append(A.clou((x, y, z + A.u(-0.0006, 0.0014)), (A.u(-0.08, 0.08), A.u(-0.08, 0.08), 1), 0.0086, "r", haut=0.20, segments=12).masque(NEUF, 1.0))
+    return Produit(usages.semelles(joint(r), sum(map(ord, v)), crasse), [c_boite(0, 0, -e, L, l, e)], pendu=True)                                   # posée sur des solives : rien ne monte du sol jusqu'à elle
 
 
 # ------------------------------------------------------------------------------------------------------- lanterne
@@ -491,7 +502,7 @@ def lanterne_poteau(A, v):
             else:
                 r.append(A.tube(courbe([o - 0.022 * t, o + 0.003 * e, o + 0.015 * t + [0, 0, 0.001], o + 0.018 * t - [0, 0, 0.008]], 0.005), 0.0023, "Metal:jonc_c1", 7, bouts=True, haut=(0, 0, 1), tour=0.3))
     # le brûleur : une coupe à huile, son bec, la mèche
-    r.append(A.tour([(0.0, 0.0780), (0.0330, 0.0780), (0.0420, 0.0810), (0.0440, 0.0865), (0.0405, 0.0925), (0.0260, 0.0975), (0.0140, 0.0995), (0.0105, 0.1020), (0.0105, 0.1130), (0.0080, 0.1140), (0.0, 0.1135)], "Metal:tole_n1", 26, v=(0.02, 0.9), teinte=0.1).masque(AO, 0.30))
+    r.append(A.tour([(0.0, 0.0780), (0.0330, 0.0780), (0.0420, 0.0810), (0.0440, 0.0865), (0.0405, 0.0925), (0.0260, 0.0975), (0.0140, 0.0995), (0.0105, 0.1020), (0.0105, 0.1130), (0.0080, 0.1140), (0.0, 0.1135)], "Metal:tole_n1", 26, v=(0.02, 0.9), teinte=0.1).masque(AO, 0.30).masque(DEPOT, -0.80))                    # l'huile et la suie l'ont noircie
     r.append(A.tube([(0, 0, 0.1120), (0.0012, 0, 0.1215)], 0.0050, "Etoffe:toron1", 8, bouts=True, tour=0.3, teinte=0.0).masque(AO, 0.10))
     m = joint(r)
     if allumee:                                                                                          # la flamme fume : suie en haut des cages, jamais en bas

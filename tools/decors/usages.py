@@ -14,7 +14,7 @@ from dataclasses import replace
 import numpy as np
 from scipy.spatial import cKDTree
 
-from .formes import AO, BORD, DEPOT, Maille, joint, unit
+from .formes import AO, BORD, DEPOT, TEINTE, Maille, joint, unit
 from .usure import BOIS, PEINT, classes, cotes, coupe, noms_zones, zones
 
 MAIN, GRAISSE, SUIE, SELS = -0.36, -0.95, -0.75, 0.80       # valeurs usuelles du masque DEPOT
@@ -65,6 +65,14 @@ def depose(m: Maille, f, pas=0.02, seuil=0.08, tours=5, garde=None) -> Maille:
     return replace(m, c=c)
 
 
+def empreint(m: Maille, canal, f, pas=0.02, seuil=0.08, tours=5, garde=None) -> Maille:
+    """Peint un masque là où `f(points, normales)` le dit, en ajoutant des points où il varie ; ce qui était plus fort reste."""
+    m = affine(m, f, pas, seuil, tours, garde)
+    c = m.c.copy()
+    c[:, canal] = np.maximum(c[:, canal], f(m.v, m.n))
+    return replace(m, c=c)
+
+
 def taches(p, graine, tailles=(0.16, 0.05, 0.016), poids=(0.5, 0.32, 0.18)):
     """Bruit doux dans l'espace de l'objet, environ de −1 à 1 : aucune trace n'a un bord régulier."""
     r = np.random.default_rng(graine)
@@ -83,6 +91,17 @@ def main(m: Maille, points, rayon=0.07, force=1.0, graine=0, pas=0.018) -> Maill
     a = cKDTree(q)
     f = lambda p, n: MAIN * force * np.clip(1.5 - a.query(p)[0] / rayon + 0.35 * taches(p, graine), 0, 1) ** 1.3
     return pres(m, q.min(0) - 1.9 * rayon, q.max(0) + 1.9 * rayon, lambda x: depose(x, f, pas))
+
+
+def semelles(m: Maille, graine=0, force=1.0, pas=0.055) -> Maille:
+    """Sol où l'on marche : la crasse fonce le bois par longues plages, dans le sens du fil ; les semelles le ferment un peu. À
+    `force` nulle, personne n'y passe : le soleil et les embruns l'ont éclairci."""
+    b = lambda p: taches(p * [0.20, 1, 1], graine, (0.50, 0.17, 0.05))
+    m = affine(m, lambda p, n: np.clip(n[:, 2], 0, 1) * (0.5 + 0.5 * b(p)), pas, 0.10)
+    c, ciel, q = m.c.copy(), np.clip(m.n[:, 2], 0, 1), b(m.v)
+    c[:, AO] *= 1 - 0.42 * force * ciel * np.clip(0.70 + 0.55 * q, 0, 1)
+    c[:, DEPOT] += ciel * np.where(force > 0, -0.11 * force * np.clip(0.6 + 0.8 * q, 0, 1), 0.24 * np.clip(0.8 + 0.5 * q, 0, 1))
+    return replace(m, c=c)
 
 
 def graisse(m: Maille, o, axe, rayon, demi, graine=0, pas=0.016, coulures=3, chute=0.30) -> Maille:
@@ -213,7 +232,7 @@ def clous(m: Maille, graine=0, force=1.0) -> Maille:
     etendue = np.zeros(len(nb))
     np.maximum.at(etendue, q, np.linalg.norm(m.v[m.t[tete]] - milieu[q][:, None], axis=2).max(1))
     fer = np.zeros(len(nb), bool)
-    fer[q] = np.array([n.startswith("tete_f") for _, n in noms])[z[tete]]
+    fer[q] = np.array([n.startswith(("tete_f", "tete_r")) for _, n in noms])[z[tete]]
     # le fil du bois sous la tête : la direction où l'abscisse de la texture avance
     t = m.t[bois]
     a, b, c = m.v[t].transpose(1, 0, 2)
@@ -239,7 +258,7 @@ def clous(m: Maille, graine=0, force=1.0) -> Maille:
         u = unit(fil[s] - (fil[s] @ n) * n)
         R = etendue[i]
         O.append(milieu[i]); N.append(n); U.append(u); V.append(np.cross(n, u))
-        RX.append(min(0.060, R * r.uniform(2.6, 6.5))); RY.append(R * r.uniform(1.35, 2.1)); F.append(r.uniform(0.55, 0.90) * (1.0 if fer[i] else 0.55))
+        RX.append(min(0.060, R * r.uniform(2.6, 6.5))); RY.append(R * r.uniform(1.35, 2.1)); F.append(r.uniform(0.72, 1.0) * (1.0 if fer[i] else 0.50))
         L.append(r.uniform(3.0, 9.0) * R if abs(n[2]) < 0.6 and r.random() < 0.7 else 0.0)
     if not O:
         return m
@@ -258,7 +277,7 @@ def clous(m: Maille, graine=0, force=1.0) -> Maille:
             j = i[ok]
             e = p[ok] - O[j]
             x, y, h = (np.einsum("ij,ij->i", e, w[j]) for w in (U, V, N))
-            a_ = F[j] * np.exp(-1.15 * ((x / RX[j]) ** 2 + (y / RY[j]) ** 2))
+            a_ = F[j] * np.minimum(1.35 * np.exp(-1.25 * ((x / RX[j]) ** 2 + (y / RY[j]) ** 2)), 1.0)
             g_, l_ = np.einsum("ij,ij->i", e, bas[j]), np.einsum("ij,ij->i", e, cote[j])
             w = np.maximum(L[j], 1e-6)
             coule = np.where(L[j] > 0, 0.75 * F[j] * np.clip(1 - g_ / w, 0, 1) * np.clip(g_ / 0.004 + 1, 0, 1) * np.exp(-(l_ / (0.55 * RY[j])) ** 2), 0.0)
@@ -272,5 +291,6 @@ def clous(m: Maille, graine=0, force=1.0) -> Maille:
     m = affine(m, ombre, 0.0085, 0.10, 6, garde)
     o = np.where(garde(m), ombre(m.v, m.n), 0.0) * force
     c = m.c.copy()
-    c[:, AO] *= 1 - o
+    c[:, AO] *= 1 - 0.94 * o
+    c[:, TEINTE] *= 1 - o
     return replace(m, c=c)

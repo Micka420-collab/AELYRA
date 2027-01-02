@@ -5,8 +5,8 @@ from dataclasses import replace
 
 import numpy as np
 
-from .formes import AO, MATIERES, MOUSSE, Maille, unit
-from .usure import classes, feuillage, marque
+from .formes import AO, DEPOT, MATIERES, MOUSSE, Maille, unit
+from .usure import classes, feuillage, marque, noms_zones, zones
 
 
 def _sphere(n, graine):
@@ -113,7 +113,11 @@ def cuit(m: Maille, humide=0.0, sol=0.0, rayons=72, portee=0.7, graine=0) -> Mai
     c[feu, AO] = deja[feu]
     m = replace(m, c=c)
     c = c.copy()
-    c[:, MOUSSE] = np.maximum(c[:, MOUSSE], mousse(m, humide, graine))
+    noms, z = noms_zones(), zones(m)
+    corde = np.zeros(len(m.v), bool)
+    corde[m.t[np.array([p == "Etoffe" and n.startswith(("corde", "toron", "filin", "filet")) for p, n in noms])[z]]] = True
+    vit = np.where(corde, 0.25, 1.0) * np.clip(1 - 3 * np.abs(c[:, DEPOT]), 0, 1)      # elle ne prend ni où l'on touche, ni sous le sel ou la graisse ; un cordage en service ne lui en laisse pas le temps
+    c[:, MOUSSE] = np.maximum(c[:, MOUSSE], mousse(m, humide, graine) * vit)
     terre = (m.m == MATIERES.index("Jardin")) & (classes(m) < 0)
     c[np.unique(m.t[terre]), MOUSSE] = 0.0                    # ni une feuille, ni la terre, ni la mousse elle-même
     return replace(m, c=c)

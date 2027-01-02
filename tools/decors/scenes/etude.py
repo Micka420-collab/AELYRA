@@ -98,6 +98,7 @@ def main(argv=None):
     for i, nom in enumerate(q.objets):
         nom, _, lieu = nom.partition("@")
         cle, _, v = nom.partition(":")
+        garnie, v = v.endswith("+"), v.rstrip("+")              # « jardiniere_pierre:grande+ » : plantée
         x, y, z, cap = (*v3(lieu), 0, 0, 0, 0)[:4] if lieu else (0, 0, 0, 0)
         if cle == "tonneau":                                    # doublure : le vrai est à la Maison Sauge
             R.objet(f"tonneau_{i}", D.tonneau(Orneur(planches(), i)), mats, (x, y, z), cap)
@@ -108,6 +109,10 @@ def main(argv=None):
         for f in p.feux:
             o = f["position"]
             R.point((x + c * o[0] - s * o[1], y + s * o[0] + c * o[1], z + o[2]), 26 * f["force"], f["couleur"], 0.045)
+        if garnie:
+            from .jardinieres import places
+            for k, a, px, py, pz, pc, e in places(v):
+                R.objet(f"{k}_{a}", fabrique(k, a).m if f"{k}_{a}" not in bpy.data.meshes else None, mats, (x + c * px - s * py, y + s * px + c * py, z + pz), cap + pc, e, pose=False)
         print(nom, len(p.m.t), "triangles", flush=True)
     if not q.nu:
         sol(Orneur(planches(), 7), mats)

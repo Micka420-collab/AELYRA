@@ -108,7 +108,7 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Force du grain fin",
-      "code": "static const float G[13] = { 1.0, 0.75, 1.0, 0.9, 1.0, 0.12, 0.35, 1.0, 0.45, 0.85, 0.8, 0.1, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nreturn k == 12 ? S : G[k];",
+      "code": "static const float G[15] = { 1.0, 0.75, 1.0, 0.9, 1.0, 0.12, 0.35, 1.0, 0.45, 0.85, 0.8, 0.1, 0.0, 1.0, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nreturn k == 14 ? S : G[k];",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
       "inputs": [
        "W",
@@ -213,7 +213,7 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Patine, usure, terre, mousse",
-      "code": "static const float4 T[13] = { float4(0.0056, 0.52, 0.26, 0.36), float4(0.01, 0.94, 0.26, 0.34), float4(0.0026, 0.5, 0.17, 0.6), float4(0.0044, 0.62, 0.26, 0.84), float4(0.01, 0.7, 0.36, 0.46), float4(0.003, 0.92, 0.16, 0.4), float4(0.005, 0.7, 0.2, 0.36), float4(0.008, 0.55, 0.2, 0.3), float4(0.0034, 0.72, 0.19, 0.8), float4(0.005, 0.25, 0.02, 0.12), float4(0.0028, 0.52, 0.2, 0.42), float4(0.0042, 0.78, 0.28, 0.5), float4(1.0, 0.0, 0.5, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat4 q = T[k];\nfloat x = lerp(0.62 * E.x + 0.40 * E.y + 0.20 * E.z, 0.66 * ((F - 0.5) / 0.18125) + 0.24 * E.x + 0.12 * E.y + 0.10 * E.z, B);\nx += 2.0 * (0.80 - M.r) + 1.4 * (1.0 - R.r) - 3.2 * (0.5 - q.z);\nfloat patine = smoothstep(-0.30, 0.80, x) * q.w;\nfloat a = 1.10 - W.y / (q.x * (0.6 + 0.8 * t)) + 0.42 * E.y + 0.26 * E.z + 0.22 * E.x;\nfloat usure = smoothstep(0.28, 0.72, a) * q.y * (1.0 - smoothstep(700.0, 1400.0, D));\nfloat pied = pend || k == 12 ? 0.0 : saturate((0.052 + 0.022 * E.y + 0.012 * E.z - P.z * 0.01) / 0.055) * 0.66;\nfloat h = 1.55 * M.g + 0.13775 * E.y + (1.0 - R.r) + 0.05075 * E.z;\nfloat mousse = M.g > 0.02 ? saturate((h - 0.62) * 2.6) : 0.0;\nreturn float4(patine, usure, pied * S, mousse);",
+      "code": "static const float4 T[15] = { float4(0.0056, 0.52, 0.26, 0.36), float4(0.01, 0.94, 0.26, 0.34), float4(0.0026, 0.5, 0.17, 0.6), float4(0.0044, 0.62, 0.26, 0.84), float4(0.01, 0.7, 0.36, 0.46), float4(0.003, 0.92, 0.16, 0.4), float4(0.005, 0.7, 0.2, 0.36), float4(0.008, 0.55, 0.2, 0.3), float4(0.0034, 0.72, 0.19, 0.8), float4(0.005, 0.25, 0.02, 0.12), float4(0.0028, 0.52, 0.2, 0.42), float4(0.0042, 0.78, 0.28, 0.5), float4(0.005, 0.45, 0.32, 0.46), float4(0.0085, 0.66, 0.34, 0.46), float4(1.0, 0.0, 0.5, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat4 q = T[k];\nfloat x = lerp(0.62 * E.x + 0.40 * E.y + 0.20 * E.z, 0.66 * ((F - 0.5) / 0.18125) + 0.24 * E.x + 0.12 * E.y + 0.10 * E.z, k == 12 ? 0.0 : B); // le bois grise le long du fil, jamais sur son bout\nx += 2.0 * (0.80 - M.r) + 1.4 * (1.0 - R.r) - 3.2 * (0.5 - q.z);\nfloat patine = smoothstep(-0.30, 0.80, x) * q.w;\nfloat a = 1.10 - W.y / (q.x * (0.6 + 0.8 * t)) + 0.42 * E.y + 0.26 * E.z + 0.22 * E.x + 1.6 * (R.r - 0.95) + 3.2 * S * (G.b - 0.5);\nfloat usure = smoothstep(0.3, 1.45, a) * q.y * (1.0 - smoothstep(700.0, 1400.0, D));\nfloat pied = pend || k == 14 ? 0.0 : saturate((0.052 + 0.022 * E.y + 0.012 * E.z - P.z * 0.01) / 0.055) * 0.66;\nfloat h = 1.55 * M.g + 0.13775 * E.y + (1.0 - R.r) + 0.05075 * E.z;\nfloat mousse = M.g > 0.02 ? saturate((h - 0.62) * 2.6) : 0.0;\nreturn float4(patine, usure, pied * Y, mousse);",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT4",
       "inputs": [
        "M",
@@ -223,8 +223,10 @@
        "F",
        "B",
        "P",
-       "S",
-       "D"
+       "Y",
+       "D",
+       "G",
+       "S"
       ]
      }
     },
@@ -246,16 +248,33 @@
      }
     },
     {
+     "nom": "depot",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Graisse, mains, sel",
+      "code": "float j = A * 2.0 - 1.0; return abs(j) < 0.02 ? 0.0 : j;",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "A"
+      ]
+     }
+    },
+    {
      "nom": "metal",
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Métal",
-      "code": "static const float U[13] = { 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nreturn lerp(R.b * (1.0 - X.x), U[k], X.y) * (1.0 - X.z) * (1.0 - X.w);",
+      "code": "static const float U[15] = { 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat gras = smoothstep(0.0, 0.9, -J);\nfloat fil = lerp(0.30 * E.y + 0.22 * E.z, 0.48 * ((F - 0.5) / 0.18125) + 0.16 * E.y, k == 12 ? 0.0 : B); // sur le bois, il sèche en filets, le long du fil\nfloat sel = J > 0.0 ? smoothstep(0.08, 1.05, J * (1.0 + fil) + 0.38 * (0.5 - G.b)) : 0.0;\nreturn lerp(R.b * (1.0 - X.x), U[k], X.y) * (1.0 - X.z) * (1.0 - X.w) * (1.0 - 0.85 * gras) * (1.0 - sel);",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
       "inputs": [
        "R",
        "W",
-       "X"
+       "X",
+       "J",
+       "E",
+       "G",
+       "F",
+       "B"
       ]
      }
     },
@@ -264,7 +283,7 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Couleur",
-      "code": "static const float4 U[13] = { float4(0.176, 0.101, 0.054, 0.6), float4(0.165, 0.104, 0.058, 0.0), float4(0.205, 0.194, 0.18, 0.0), float4(0.43, 0.275, 0.152, 0.0), float4(0.43, 0.395, 0.335, 0.55), float4(0.33, 0.16, 0.082, 0.0), float4(0.4, 0.31, 0.2, 0.5), float4(0.3, 0.27, 0.22, 0.75), float4(0.56, 0.365, 0.205, 0.0), float4(0.3, 0.27, 0.22, 0.85), float4(0.29, 0.205, 0.132, 0.0), float4(0.24, 0.13, 0.068, 0.2), float4(0.0, 0.0, 0.0, 0.0) };\nstatic const float3 F[13] = { float3(0.036, 0.021, 0.013), float3(0.075, 0.06, 0.048), float3(0.032, 0.019, 0.013), float3(0.046, 0.098, 0.078), float3(0.075, 0.064, 0.046), float3(0.08, 0.068, 0.05), float3(0.06, 0.05, 0.036), float3(0.07, 0.06, 0.047), float3(0.035, 0.07, 0.055), float3(0.07, 0.06, 0.047), float3(0.026, 0.027, 0.023), float3(0.024, 0.013, 0.008), float3(0.0, 0.0, 0.0) };\nstatic const float3 C[13] = { float3(0.128, 0.083, 0.053), float3(0.19, 0.165, 0.138), float3(0.104, 0.053, 0.029), float3(0.14, 0.245, 0.195), float3(0.205, 0.18, 0.135), float3(0.19, 0.165, 0.13), float3(0.17, 0.145, 0.105), float3(0.15, 0.13, 0.1), float3(0.12, 0.215, 0.17), float3(0.15, 0.13, 0.1), float3(0.088, 0.096, 0.08), float3(0.12, 0.082, 0.052), float3(0.0, 0.0, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);\nc *= 1.0 + S * (G.b - 0.5) * 1.5;\nc = lerp(c, float3(0.020, 0.014, 0.010), 1.4 * X.x * (1.0 - X.x));\nc = lerp(c, lerp(F[k], C[k], saturate(0.40 + 0.16 * E.z + 0.5 * (R.r - 0.6))), X.x);\nc = lerp(c, lerp(U[k].rgb * (1.0 + 0.10 * E.z), c * 1.5, U[k].a), X.y);\nc *= 0.45 + 0.55 * M.r;\nc = lerp(c, lerp(float3(0.026, 0.020, 0.014), float3(0.085, 0.070, 0.050), saturate(0.5 + 0.2 * E.z)), X.z);\nc = lerp(c, lerp(float3(0.012, 0.016, 0.005), float3(0.070, 0.078, 0.022), saturate(0.5 + 0.0725 * E.z)), X.w);\nc *= 1.0 - 0.46 * Q * (1.0 - K);\nreturn max(c, 0.0) * (1.0 - saturate(40.0 * L));",
+      "code": "static const float4 U[15] = { float4(0.176, 0.101, 0.054, 0.6), float4(0.165, 0.104, 0.058, 0.0), float4(0.205, 0.194, 0.18, 0.0), float4(0.43, 0.275, 0.152, 0.0), float4(0.43, 0.395, 0.335, 0.55), float4(0.33, 0.16, 0.082, 0.0), float4(0.4, 0.31, 0.2, 0.5), float4(0.3, 0.27, 0.22, 0.75), float4(0.56, 0.365, 0.205, 0.0), float4(0.3, 0.27, 0.22, 0.85), float4(0.29, 0.205, 0.132, 0.0), float4(0.24, 0.13, 0.068, 0.2), float4(0.15, 0.087, 0.047, 0.55), float4(0.27, 0.236, 0.184, 0.55), float4(0.0, 0.0, 0.0, 0.0) };\nstatic const float3 Sombre[15] = { float3(0.036, 0.021, 0.013), float3(0.075, 0.06, 0.048), float3(0.032, 0.019, 0.013), float3(0.046, 0.098, 0.078), float3(0.075, 0.064, 0.046), float3(0.08, 0.068, 0.05), float3(0.06, 0.05, 0.036), float3(0.07, 0.06, 0.047), float3(0.035, 0.07, 0.055), float3(0.07, 0.06, 0.047), float3(0.026, 0.027, 0.023), float3(0.024, 0.013, 0.008), float3(0.031, 0.02, 0.013), float3(0.046, 0.039, 0.028), float3(0.0, 0.0, 0.0) };\nstatic const float3 Clair[15] = { float3(0.128, 0.083, 0.053), float3(0.19, 0.165, 0.138), float3(0.104, 0.053, 0.029), float3(0.14, 0.245, 0.195), float3(0.205, 0.18, 0.135), float3(0.19, 0.165, 0.13), float3(0.17, 0.145, 0.105), float3(0.15, 0.13, 0.1), float3(0.12, 0.215, 0.17), float3(0.15, 0.13, 0.1), float3(0.088, 0.096, 0.08), float3(0.12, 0.082, 0.052), float3(0.112, 0.082, 0.057), float3(0.135, 0.118, 0.086), float3(0.0, 0.0, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat gras = smoothstep(0.0, 0.9, -J);\nfloat fil = lerp(0.30 * E.y + 0.22 * E.z, 0.48 * ((F - 0.5) / 0.18125) + 0.16 * E.y, k == 12 ? 0.0 : B); // sur le bois, il sèche en filets, le long du fil\nfloat sel = J > 0.0 ? smoothstep(0.08, 1.05, J * (1.0 + fil) + 0.38 * (0.5 - G.b)) : 0.0;\nfloat3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);\nc *= 1.0 + S * (G.b - 0.5) * 1.5;\nc = lerp(c, float3(0.020, 0.014, 0.010), 1.4 * X.x * (1.0 - X.x));\nc = lerp(c, lerp(Sombre[k], Clair[k], saturate(0.40 + 0.16 * E.z + 0.5 * (R.r - 0.6))), X.x);\nc = lerp(c, lerp(U[k].rgb * (1.0 + 0.10 * E.z), c * 1.5, U[k].a), X.y);\nc = lerp(c, c * 0.34 + float3(0.0035, 0.0026, 0.0018), gras);\nc = lerp(c, float3(0.4, 0.382, 0.34), 0.58 * sel);\nc *= 0.45 + 0.55 * M.r;\nc = lerp(c, lerp(float3(0.026, 0.020, 0.014), float3(0.085, 0.070, 0.050), saturate(0.5 + 0.2 * E.z)), X.z);\nc = lerp(c, lerp(float3(0.012, 0.016, 0.005), float3(0.070, 0.078, 0.022), saturate(0.5 + 0.0725 * E.z)), X.w);\nc *= 1.0 - 0.46 * Q * (1.0 - K);\nreturn max(c, 0.0) * (1.0 - saturate(40.0 * L));",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
       "inputs": [
        "T",
@@ -277,7 +296,10 @@
        "M",
        "X",
        "Q",
-       "K"
+       "K",
+       "J",
+       "F",
+       "B"
       ]
      }
     },
@@ -286,7 +308,7 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Rugosité",
-      "code": "static const float2 U[13] = { float2(0.66, 0.84), float2(0.82, 0.88), float2(0.4, 0.88), float2(0.36, 0.88), float2(0.92, 0.94), float2(0.9, 0.85), float2(0.5, 0.86), float2(0.95, 0.96), float2(0.28, 0.84), float2(0.92, 0.96), float2(0.36, 0.86), float2(0.58, 0.8), float2(0.8, 0.8) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat r = saturate(R.g + S * (G.a - 0.5) * 0.8);\nr = lerp(lerp(r, U[k].y, X.x), U[k].x, X.y);\nr = lerp(r, 0.95, max(X.z, X.w));\nreturn lerp(r, 0.07 + 0.10 * R.g, Q);",
+      "code": "static const float2 U[15] = { float2(0.66, 0.84), float2(0.82, 0.88), float2(0.4, 0.88), float2(0.36, 0.88), float2(0.92, 0.94), float2(0.9, 0.85), float2(0.5, 0.86), float2(0.95, 0.96), float2(0.28, 0.84), float2(0.92, 0.96), float2(0.36, 0.86), float2(0.58, 0.8), float2(0.8, 0.92), float2(0.92, 0.94), float2(0.8, 0.8) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat gras = smoothstep(0.0, 0.9, -J);\nfloat fil = lerp(0.30 * E.y + 0.22 * E.z, 0.48 * ((F - 0.5) / 0.18125) + 0.16 * E.y, k == 12 ? 0.0 : B); // sur le bois, il sèche en filets, le long du fil\nfloat sel = J > 0.0 ? smoothstep(0.08, 1.05, J * (1.0 + fil) + 0.38 * (0.5 - G.b)) : 0.0;\nfloat r = saturate(R.g + S * (G.a - 0.5) * 0.8);\nr = lerp(lerp(r, U[k].y, X.x), U[k].x, X.y);\nr = lerp(lerp(r, 0.33, 0.85 * saturate(-J * 2.2)), 0.93, 0.8 * sel);\nr = lerp(r, 0.95, max(X.z, X.w));\nreturn lerp(r, 0.07 + 0.10 * R.g, Q);",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
       "inputs": [
        "R",
@@ -294,7 +316,11 @@
        "S",
        "W",
        "X",
-       "Q"
+       "Q",
+       "J",
+       "E",
+       "F",
+       "B"
       ]
      }
     },
@@ -303,14 +329,15 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Relief",
-      "code": "float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * Q);\nreturn normalize(float3(n, max(N.z, 0.3)));",
+      "code": "float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * Q) * (1.0 - 0.6 * saturate(-J * 2.2));\nreturn normalize(float3(n, max(N.z, 0.3)));",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
       "inputs": [
        "N",
        "G",
        "S",
        "X",
-       "Q"
+       "Q",
+       "J"
       ]
      }
     },
@@ -508,13 +535,25 @@
      "sol",
      "",
      "facteurs",
-     "S"
+     "Y"
     ],
     [
      "loin",
      "",
      "facteurs",
      "D"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "facteurs",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "facteurs",
+     "S"
     ],
     [
      "averse",
@@ -553,6 +592,12 @@
      "X"
     ],
     [
+     "sommet",
+     "A",
+     "depot",
+     "A"
+    ],
+    [
      "ORM",
      "",
      "metal",
@@ -569,6 +614,36 @@
      "",
      "metal",
      "X"
+    ],
+    [
+     "depot",
+     "",
+     "metal",
+     "J"
+    ],
+    [
+     "bruits",
+     "",
+     "metal",
+     "E"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "metal",
+     "G"
+    ],
+    [
+     "fibre",
+     "R",
+     "metal",
+     "F"
+    ],
+    [
+     "bois",
+     "",
+     "metal",
+     "B"
     ],
     [
      "Couleur",
@@ -637,6 +712,24 @@
      "K"
     ],
     [
+     "depot",
+     "",
+     "teinte",
+     "J"
+    ],
+    [
+     "fibre",
+     "R",
+     "teinte",
+     "F"
+    ],
+    [
+     "bois",
+     "",
+     "teinte",
+     "B"
+    ],
+    [
      "ORM",
      "",
      "rugosite",
@@ -673,6 +766,30 @@
      "Q"
     ],
     [
+     "depot",
+     "",
+     "rugosite",
+     "J"
+    ],
+    [
+     "bruits",
+     "",
+     "rugosite",
+     "E"
+    ],
+    [
+     "fibre",
+     "R",
+     "rugosite",
+     "F"
+    ],
+    [
+     "bois",
+     "",
+     "rugosite",
+     "B"
+    ],
+    [
      "Normale",
      "",
      "relief",
@@ -701,6 +818,12 @@
      "",
      "relief",
      "Q"
+    ],
+    [
+     "depot",
+     "",
+     "relief",
+     "J"
     ],
     [
      "lueur",
@@ -916,7 +1039,7 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Force du grain fin",
-      "code": "static const float G[13] = { 1.0, 0.75, 1.0, 0.9, 1.0, 0.12, 0.35, 1.0, 0.45, 0.85, 0.8, 0.1, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nreturn k == 12 ? S : G[k];",
+      "code": "static const float G[15] = { 1.0, 0.75, 1.0, 0.9, 1.0, 0.12, 0.35, 1.0, 0.45, 0.85, 0.8, 0.1, 0.0, 1.0, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nreturn k == 14 ? S : G[k];",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
       "inputs": [
        "W",
@@ -1021,7 +1144,7 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Patine, usure, terre, mousse",
-      "code": "static const float4 T[13] = { float4(0.0056, 0.52, 0.26, 0.36), float4(0.01, 0.94, 0.26, 0.34), float4(0.0026, 0.5, 0.17, 0.6), float4(0.0044, 0.62, 0.26, 0.84), float4(0.01, 0.7, 0.36, 0.46), float4(0.003, 0.92, 0.16, 0.4), float4(0.005, 0.7, 0.2, 0.36), float4(0.008, 0.55, 0.2, 0.3), float4(0.0034, 0.72, 0.19, 0.8), float4(0.005, 0.25, 0.02, 0.12), float4(0.0028, 0.52, 0.2, 0.42), float4(0.0042, 0.78, 0.28, 0.5), float4(1.0, 0.0, 0.5, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat4 q = T[k];\nfloat x = lerp(0.62 * E.x + 0.40 * E.y + 0.20 * E.z, 0.66 * ((F - 0.5) / 0.18125) + 0.24 * E.x + 0.12 * E.y + 0.10 * E.z, B);\nx += 2.0 * (0.80 - M.r) + 1.4 * (1.0 - R.r) - 3.2 * (0.5 - q.z);\nfloat patine = smoothstep(-0.30, 0.80, x) * q.w;\nfloat a = 1.10 - W.y / (q.x * (0.6 + 0.8 * t)) + 0.42 * E.y + 0.26 * E.z + 0.22 * E.x;\nfloat usure = smoothstep(0.28, 0.72, a) * q.y * (1.0 - smoothstep(700.0, 1400.0, D));\nfloat pied = pend || k == 12 ? 0.0 : saturate((0.052 + 0.022 * E.y + 0.012 * E.z - P.z * 0.01) / 0.055) * 0.66;\nfloat h = 1.55 * M.g + 0.13775 * E.y + (1.0 - R.r) + 0.05075 * E.z;\nfloat mousse = M.g > 0.02 ? saturate((h - 0.62) * 2.6) : 0.0;\nreturn float4(patine, usure, pied * S, mousse);",
+      "code": "static const float4 T[15] = { float4(0.0056, 0.52, 0.26, 0.36), float4(0.01, 0.94, 0.26, 0.34), float4(0.0026, 0.5, 0.17, 0.6), float4(0.0044, 0.62, 0.26, 0.84), float4(0.01, 0.7, 0.36, 0.46), float4(0.003, 0.92, 0.16, 0.4), float4(0.005, 0.7, 0.2, 0.36), float4(0.008, 0.55, 0.2, 0.3), float4(0.0034, 0.72, 0.19, 0.8), float4(0.005, 0.25, 0.02, 0.12), float4(0.0028, 0.52, 0.2, 0.42), float4(0.0042, 0.78, 0.28, 0.5), float4(0.005, 0.45, 0.32, 0.46), float4(0.0085, 0.66, 0.34, 0.46), float4(1.0, 0.0, 0.5, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat4 q = T[k];\nfloat x = lerp(0.62 * E.x + 0.40 * E.y + 0.20 * E.z, 0.66 * ((F - 0.5) / 0.18125) + 0.24 * E.x + 0.12 * E.y + 0.10 * E.z, k == 12 ? 0.0 : B); // le bois grise le long du fil, jamais sur son bout\nx += 2.0 * (0.80 - M.r) + 1.4 * (1.0 - R.r) - 3.2 * (0.5 - q.z);\nfloat patine = smoothstep(-0.30, 0.80, x) * q.w;\nfloat a = 1.10 - W.y / (q.x * (0.6 + 0.8 * t)) + 0.42 * E.y + 0.26 * E.z + 0.22 * E.x + 1.6 * (R.r - 0.95) + 3.2 * S * (G.b - 0.5);\nfloat usure = smoothstep(0.3, 1.45, a) * q.y * (1.0 - smoothstep(700.0, 1400.0, D));\nfloat pied = pend || k == 14 ? 0.0 : saturate((0.052 + 0.022 * E.y + 0.012 * E.z - P.z * 0.01) / 0.055) * 0.66;\nfloat h = 1.55 * M.g + 0.13775 * E.y + (1.0 - R.r) + 0.05075 * E.z;\nfloat mousse = M.g > 0.02 ? saturate((h - 0.62) * 2.6) : 0.0;\nreturn float4(patine, usure, pied * Y, mousse);",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT4",
       "inputs": [
        "M",
@@ -1031,8 +1154,10 @@
        "F",
        "B",
        "P",
-       "S",
-       "D"
+       "Y",
+       "D",
+       "G",
+       "S"
       ]
      }
     },
@@ -1054,16 +1179,28 @@
      }
     },
     {
+     "nom": "depot",
+     "classe": "MaterialExpressionConstant",
+     "p": {
+      "r": 0.0
+     }
+    },
+    {
      "nom": "metal",
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Métal",
-      "code": "static const float U[13] = { 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nreturn lerp(R.b * (1.0 - X.x), U[k], X.y) * (1.0 - X.z) * (1.0 - X.w);",
+      "code": "static const float U[15] = { 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat gras = smoothstep(0.0, 0.9, -J);\nfloat fil = lerp(0.30 * E.y + 0.22 * E.z, 0.48 * ((F - 0.5) / 0.18125) + 0.16 * E.y, k == 12 ? 0.0 : B); // sur le bois, il sèche en filets, le long du fil\nfloat sel = J > 0.0 ? smoothstep(0.08, 1.05, J * (1.0 + fil) + 0.38 * (0.5 - G.b)) : 0.0;\nreturn lerp(R.b * (1.0 - X.x), U[k], X.y) * (1.0 - X.z) * (1.0 - X.w) * (1.0 - 0.85 * gras) * (1.0 - sel);",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
       "inputs": [
        "R",
        "W",
-       "X"
+       "X",
+       "J",
+       "E",
+       "G",
+       "F",
+       "B"
       ]
      }
     },
@@ -1072,7 +1209,7 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Couleur",
-      "code": "static const float4 U[13] = { float4(0.176, 0.101, 0.054, 0.6), float4(0.165, 0.104, 0.058, 0.0), float4(0.205, 0.194, 0.18, 0.0), float4(0.43, 0.275, 0.152, 0.0), float4(0.43, 0.395, 0.335, 0.55), float4(0.33, 0.16, 0.082, 0.0), float4(0.4, 0.31, 0.2, 0.5), float4(0.3, 0.27, 0.22, 0.75), float4(0.56, 0.365, 0.205, 0.0), float4(0.3, 0.27, 0.22, 0.85), float4(0.29, 0.205, 0.132, 0.0), float4(0.24, 0.13, 0.068, 0.2), float4(0.0, 0.0, 0.0, 0.0) };\nstatic const float3 F[13] = { float3(0.036, 0.021, 0.013), float3(0.075, 0.06, 0.048), float3(0.032, 0.019, 0.013), float3(0.046, 0.098, 0.078), float3(0.075, 0.064, 0.046), float3(0.08, 0.068, 0.05), float3(0.06, 0.05, 0.036), float3(0.07, 0.06, 0.047), float3(0.035, 0.07, 0.055), float3(0.07, 0.06, 0.047), float3(0.026, 0.027, 0.023), float3(0.024, 0.013, 0.008), float3(0.0, 0.0, 0.0) };\nstatic const float3 C[13] = { float3(0.128, 0.083, 0.053), float3(0.19, 0.165, 0.138), float3(0.104, 0.053, 0.029), float3(0.14, 0.245, 0.195), float3(0.205, 0.18, 0.135), float3(0.19, 0.165, 0.13), float3(0.17, 0.145, 0.105), float3(0.15, 0.13, 0.1), float3(0.12, 0.215, 0.17), float3(0.15, 0.13, 0.1), float3(0.088, 0.096, 0.08), float3(0.12, 0.082, 0.052), float3(0.0, 0.0, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);\nc *= 1.0 + S * (G.b - 0.5) * 1.5;\nc = lerp(c, float3(0.020, 0.014, 0.010), 1.4 * X.x * (1.0 - X.x));\nc = lerp(c, lerp(F[k], C[k], saturate(0.40 + 0.16 * E.z + 0.5 * (R.r - 0.6))), X.x);\nc = lerp(c, lerp(U[k].rgb * (1.0 + 0.10 * E.z), c * 1.5, U[k].a), X.y);\nc *= 0.45 + 0.55 * M.r;\nc = lerp(c, lerp(float3(0.026, 0.020, 0.014), float3(0.085, 0.070, 0.050), saturate(0.5 + 0.2 * E.z)), X.z);\nc = lerp(c, lerp(float3(0.012, 0.016, 0.005), float3(0.070, 0.078, 0.022), saturate(0.5 + 0.0725 * E.z)), X.w);\nc *= 1.0 - 0.46 * Q * (1.0 - K);\nreturn max(c, 0.0) * (1.0 - saturate(40.0 * L));",
+      "code": "static const float4 U[15] = { float4(0.176, 0.101, 0.054, 0.6), float4(0.165, 0.104, 0.058, 0.0), float4(0.205, 0.194, 0.18, 0.0), float4(0.43, 0.275, 0.152, 0.0), float4(0.43, 0.395, 0.335, 0.55), float4(0.33, 0.16, 0.082, 0.0), float4(0.4, 0.31, 0.2, 0.5), float4(0.3, 0.27, 0.22, 0.75), float4(0.56, 0.365, 0.205, 0.0), float4(0.3, 0.27, 0.22, 0.85), float4(0.29, 0.205, 0.132, 0.0), float4(0.24, 0.13, 0.068, 0.2), float4(0.15, 0.087, 0.047, 0.55), float4(0.27, 0.236, 0.184, 0.55), float4(0.0, 0.0, 0.0, 0.0) };\nstatic const float3 Sombre[15] = { float3(0.036, 0.021, 0.013), float3(0.075, 0.06, 0.048), float3(0.032, 0.019, 0.013), float3(0.046, 0.098, 0.078), float3(0.075, 0.064, 0.046), float3(0.08, 0.068, 0.05), float3(0.06, 0.05, 0.036), float3(0.07, 0.06, 0.047), float3(0.035, 0.07, 0.055), float3(0.07, 0.06, 0.047), float3(0.026, 0.027, 0.023), float3(0.024, 0.013, 0.008), float3(0.031, 0.02, 0.013), float3(0.046, 0.039, 0.028), float3(0.0, 0.0, 0.0) };\nstatic const float3 Clair[15] = { float3(0.128, 0.083, 0.053), float3(0.19, 0.165, 0.138), float3(0.104, 0.053, 0.029), float3(0.14, 0.245, 0.195), float3(0.205, 0.18, 0.135), float3(0.19, 0.165, 0.13), float3(0.17, 0.145, 0.105), float3(0.15, 0.13, 0.1), float3(0.12, 0.215, 0.17), float3(0.15, 0.13, 0.1), float3(0.088, 0.096, 0.08), float3(0.12, 0.082, 0.052), float3(0.112, 0.082, 0.057), float3(0.135, 0.118, 0.086), float3(0.0, 0.0, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat gras = smoothstep(0.0, 0.9, -J);\nfloat fil = lerp(0.30 * E.y + 0.22 * E.z, 0.48 * ((F - 0.5) / 0.18125) + 0.16 * E.y, k == 12 ? 0.0 : B); // sur le bois, il sèche en filets, le long du fil\nfloat sel = J > 0.0 ? smoothstep(0.08, 1.05, J * (1.0 + fil) + 0.38 * (0.5 - G.b)) : 0.0;\nfloat3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);\nc *= 1.0 + S * (G.b - 0.5) * 1.5;\nc = lerp(c, float3(0.020, 0.014, 0.010), 1.4 * X.x * (1.0 - X.x));\nc = lerp(c, lerp(Sombre[k], Clair[k], saturate(0.40 + 0.16 * E.z + 0.5 * (R.r - 0.6))), X.x);\nc = lerp(c, lerp(U[k].rgb * (1.0 + 0.10 * E.z), c * 1.5, U[k].a), X.y);\nc = lerp(c, c * 0.34 + float3(0.0035, 0.0026, 0.0018), gras);\nc = lerp(c, float3(0.4, 0.382, 0.34), 0.58 * sel);\nc *= 0.45 + 0.55 * M.r;\nc = lerp(c, lerp(float3(0.026, 0.020, 0.014), float3(0.085, 0.070, 0.050), saturate(0.5 + 0.2 * E.z)), X.z);\nc = lerp(c, lerp(float3(0.012, 0.016, 0.005), float3(0.070, 0.078, 0.022), saturate(0.5 + 0.0725 * E.z)), X.w);\nc *= 1.0 - 0.46 * Q * (1.0 - K);\nreturn max(c, 0.0) * (1.0 - saturate(40.0 * L));",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
       "inputs": [
        "T",
@@ -1085,7 +1222,10 @@
        "M",
        "X",
        "Q",
-       "K"
+       "K",
+       "J",
+       "F",
+       "B"
       ]
      }
     },
@@ -1094,7 +1234,7 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Rugosité",
-      "code": "static const float2 U[13] = { float2(0.66, 0.84), float2(0.82, 0.88), float2(0.4, 0.88), float2(0.36, 0.88), float2(0.92, 0.94), float2(0.9, 0.85), float2(0.5, 0.86), float2(0.95, 0.96), float2(0.28, 0.84), float2(0.92, 0.96), float2(0.36, 0.86), float2(0.58, 0.8), float2(0.8, 0.8) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat r = saturate(R.g + S * (G.a - 0.5) * 0.8);\nr = lerp(lerp(r, U[k].y, X.x), U[k].x, X.y);\nr = lerp(r, 0.95, max(X.z, X.w));\nreturn lerp(r, 0.07 + 0.10 * R.g, Q);",
+      "code": "static const float2 U[15] = { float2(0.66, 0.84), float2(0.82, 0.88), float2(0.4, 0.88), float2(0.36, 0.88), float2(0.92, 0.94), float2(0.9, 0.85), float2(0.5, 0.86), float2(0.95, 0.96), float2(0.28, 0.84), float2(0.92, 0.96), float2(0.36, 0.86), float2(0.58, 0.8), float2(0.8, 0.92), float2(0.92, 0.94), float2(0.8, 0.8) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat gras = smoothstep(0.0, 0.9, -J);\nfloat fil = lerp(0.30 * E.y + 0.22 * E.z, 0.48 * ((F - 0.5) / 0.18125) + 0.16 * E.y, k == 12 ? 0.0 : B); // sur le bois, il sèche en filets, le long du fil\nfloat sel = J > 0.0 ? smoothstep(0.08, 1.05, J * (1.0 + fil) + 0.38 * (0.5 - G.b)) : 0.0;\nfloat r = saturate(R.g + S * (G.a - 0.5) * 0.8);\nr = lerp(lerp(r, U[k].y, X.x), U[k].x, X.y);\nr = lerp(lerp(r, 0.33, 0.85 * saturate(-J * 2.2)), 0.93, 0.8 * sel);\nr = lerp(r, 0.95, max(X.z, X.w));\nreturn lerp(r, 0.07 + 0.10 * R.g, Q);",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
       "inputs": [
        "R",
@@ -1102,7 +1242,11 @@
        "S",
        "W",
        "X",
-       "Q"
+       "Q",
+       "J",
+       "E",
+       "F",
+       "B"
       ]
      }
     },
@@ -1111,14 +1255,15 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Relief",
-      "code": "float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * Q);\nreturn normalize(float3(n, max(N.z, 0.3)));",
+      "code": "float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * Q) * (1.0 - 0.6 * saturate(-J * 2.2));\nreturn normalize(float3(n, max(N.z, 0.3)));",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
       "inputs": [
        "N",
        "G",
        "S",
        "X",
-       "Q"
+       "Q",
+       "J"
       ]
      }
     },
@@ -1362,13 +1507,25 @@
      "sol",
      "",
      "facteurs",
-     "S"
+     "Y"
     ],
     [
      "loin",
      "",
      "facteurs",
      "D"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "facteurs",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "facteurs",
+     "S"
     ],
     [
      "averse",
@@ -1423,6 +1580,36 @@
      "",
      "metal",
      "X"
+    ],
+    [
+     "depot",
+     "",
+     "metal",
+     "J"
+    ],
+    [
+     "bruits",
+     "",
+     "metal",
+     "E"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "metal",
+     "G"
+    ],
+    [
+     "fibre",
+     "R",
+     "metal",
+     "F"
+    ],
+    [
+     "bois",
+     "",
+     "metal",
+     "B"
     ],
     [
      "Couleur",
@@ -1491,6 +1678,24 @@
      "K"
     ],
     [
+     "depot",
+     "",
+     "teinte",
+     "J"
+    ],
+    [
+     "fibre",
+     "R",
+     "teinte",
+     "F"
+    ],
+    [
+     "bois",
+     "",
+     "teinte",
+     "B"
+    ],
+    [
      "ORM",
      "",
      "rugosite",
@@ -1527,6 +1732,30 @@
      "Q"
     ],
     [
+     "depot",
+     "",
+     "rugosite",
+     "J"
+    ],
+    [
+     "bruits",
+     "",
+     "rugosite",
+     "E"
+    ],
+    [
+     "fibre",
+     "R",
+     "rugosite",
+     "F"
+    ],
+    [
+     "bois",
+     "",
+     "rugosite",
+     "B"
+    ],
+    [
      "Normale",
      "",
      "relief",
@@ -1555,6 +1784,12 @@
      "",
      "relief",
      "Q"
+    ],
+    [
+     "depot",
+     "",
+     "relief",
+     "J"
     ],
     [
      "lueur",
@@ -1810,7 +2045,7 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Force du grain fin",
-      "code": "static const float G[13] = { 1.0, 0.75, 1.0, 0.9, 1.0, 0.12, 0.35, 1.0, 0.45, 0.85, 0.8, 0.1, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nreturn k == 12 ? S : G[k];",
+      "code": "static const float G[15] = { 1.0, 0.75, 1.0, 0.9, 1.0, 0.12, 0.35, 1.0, 0.45, 0.85, 0.8, 0.1, 0.0, 1.0, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nreturn k == 14 ? S : G[k];",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
       "inputs": [
        "W",
@@ -1915,7 +2150,7 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Patine, usure, terre, mousse",
-      "code": "static const float4 T[13] = { float4(0.0056, 0.52, 0.26, 0.36), float4(0.01, 0.94, 0.26, 0.34), float4(0.0026, 0.5, 0.17, 0.6), float4(0.0044, 0.62, 0.26, 0.84), float4(0.01, 0.7, 0.36, 0.46), float4(0.003, 0.92, 0.16, 0.4), float4(0.005, 0.7, 0.2, 0.36), float4(0.008, 0.55, 0.2, 0.3), float4(0.0034, 0.72, 0.19, 0.8), float4(0.005, 0.25, 0.02, 0.12), float4(0.0028, 0.52, 0.2, 0.42), float4(0.0042, 0.78, 0.28, 0.5), float4(1.0, 0.0, 0.5, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat4 q = T[k];\nfloat x = lerp(0.62 * E.x + 0.40 * E.y + 0.20 * E.z, 0.66 * ((F - 0.5) / 0.18125) + 0.24 * E.x + 0.12 * E.y + 0.10 * E.z, B);\nx += 2.0 * (0.80 - M.r) + 1.4 * (1.0 - R.r) - 3.2 * (0.5 - q.z);\nfloat patine = smoothstep(-0.30, 0.80, x) * q.w;\nfloat a = 1.10 - W.y / (q.x * (0.6 + 0.8 * t)) + 0.42 * E.y + 0.26 * E.z + 0.22 * E.x;\nfloat usure = smoothstep(0.28, 0.72, a) * q.y * (1.0 - smoothstep(700.0, 1400.0, D));\nfloat pied = pend || k == 12 ? 0.0 : saturate((0.052 + 0.022 * E.y + 0.012 * E.z - P.z * 0.01) / 0.055) * 0.66;\nfloat h = 1.55 * M.g + 0.13775 * E.y + (1.0 - R.r) + 0.05075 * E.z;\nfloat mousse = M.g > 0.02 ? saturate((h - 0.62) * 2.6) : 0.0;\nreturn float4(patine, usure, pied * S, mousse);",
+      "code": "static const float4 T[15] = { float4(0.0056, 0.52, 0.26, 0.36), float4(0.01, 0.94, 0.26, 0.34), float4(0.0026, 0.5, 0.17, 0.6), float4(0.0044, 0.62, 0.26, 0.84), float4(0.01, 0.7, 0.36, 0.46), float4(0.003, 0.92, 0.16, 0.4), float4(0.005, 0.7, 0.2, 0.36), float4(0.008, 0.55, 0.2, 0.3), float4(0.0034, 0.72, 0.19, 0.8), float4(0.005, 0.25, 0.02, 0.12), float4(0.0028, 0.52, 0.2, 0.42), float4(0.0042, 0.78, 0.28, 0.5), float4(0.005, 0.45, 0.32, 0.46), float4(0.0085, 0.66, 0.34, 0.46), float4(1.0, 0.0, 0.5, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat4 q = T[k];\nfloat x = lerp(0.62 * E.x + 0.40 * E.y + 0.20 * E.z, 0.66 * ((F - 0.5) / 0.18125) + 0.24 * E.x + 0.12 * E.y + 0.10 * E.z, k == 12 ? 0.0 : B); // le bois grise le long du fil, jamais sur son bout\nx += 2.0 * (0.80 - M.r) + 1.4 * (1.0 - R.r) - 3.2 * (0.5 - q.z);\nfloat patine = smoothstep(-0.30, 0.80, x) * q.w;\nfloat a = 1.10 - W.y / (q.x * (0.6 + 0.8 * t)) + 0.42 * E.y + 0.26 * E.z + 0.22 * E.x + 1.6 * (R.r - 0.95) + 3.2 * S * (G.b - 0.5);\nfloat usure = smoothstep(0.3, 1.45, a) * q.y * (1.0 - smoothstep(700.0, 1400.0, D));\nfloat pied = pend || k == 14 ? 0.0 : saturate((0.052 + 0.022 * E.y + 0.012 * E.z - P.z * 0.01) / 0.055) * 0.66;\nfloat h = 1.55 * M.g + 0.13775 * E.y + (1.0 - R.r) + 0.05075 * E.z;\nfloat mousse = M.g > 0.02 ? saturate((h - 0.62) * 2.6) : 0.0;\nreturn float4(patine, usure, pied * Y, mousse);",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT4",
       "inputs": [
        "M",
@@ -1925,8 +2160,10 @@
        "F",
        "B",
        "P",
-       "S",
-       "D"
+       "Y",
+       "D",
+       "G",
+       "S"
       ]
      }
     },
@@ -1948,6 +2185,18 @@
      }
     },
     {
+     "nom": "depot",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Graisse, mains, sel",
+      "code": "float j = A * 2.0 - 1.0; return abs(j) < 0.02 ? 0.0 : j;",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "A"
+      ]
+     }
+    },
+    {
      "nom": "zero",
      "classe": "MaterialExpressionConstant",
      "p": {
@@ -1959,7 +2208,7 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Couleur",
-      "code": "static const float4 U[13] = { float4(0.176, 0.101, 0.054, 0.6), float4(0.165, 0.104, 0.058, 0.0), float4(0.205, 0.194, 0.18, 0.0), float4(0.43, 0.275, 0.152, 0.0), float4(0.43, 0.395, 0.335, 0.55), float4(0.33, 0.16, 0.082, 0.0), float4(0.4, 0.31, 0.2, 0.5), float4(0.3, 0.27, 0.22, 0.75), float4(0.56, 0.365, 0.205, 0.0), float4(0.3, 0.27, 0.22, 0.85), float4(0.29, 0.205, 0.132, 0.0), float4(0.24, 0.13, 0.068, 0.2), float4(0.0, 0.0, 0.0, 0.0) };\nstatic const float3 F[13] = { float3(0.036, 0.021, 0.013), float3(0.075, 0.06, 0.048), float3(0.032, 0.019, 0.013), float3(0.046, 0.098, 0.078), float3(0.075, 0.064, 0.046), float3(0.08, 0.068, 0.05), float3(0.06, 0.05, 0.036), float3(0.07, 0.06, 0.047), float3(0.035, 0.07, 0.055), float3(0.07, 0.06, 0.047), float3(0.026, 0.027, 0.023), float3(0.024, 0.013, 0.008), float3(0.0, 0.0, 0.0) };\nstatic const float3 C[13] = { float3(0.128, 0.083, 0.053), float3(0.19, 0.165, 0.138), float3(0.104, 0.053, 0.029), float3(0.14, 0.245, 0.195), float3(0.205, 0.18, 0.135), float3(0.19, 0.165, 0.13), float3(0.17, 0.145, 0.105), float3(0.15, 0.13, 0.1), float3(0.12, 0.215, 0.17), float3(0.15, 0.13, 0.1), float3(0.088, 0.096, 0.08), float3(0.12, 0.082, 0.052), float3(0.0, 0.0, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);\nc *= 1.0 + S * (G.b - 0.5) * 1.5;\nc = lerp(c, float3(0.020, 0.014, 0.010), 1.4 * X.x * (1.0 - X.x));\nc = lerp(c, lerp(F[k], C[k], saturate(0.40 + 0.16 * E.z + 0.5 * (R.r - 0.6))), X.x);\nc = lerp(c, lerp(U[k].rgb * (1.0 + 0.10 * E.z), c * 1.5, U[k].a), X.y);\nc *= 0.45 + 0.55 * M.r;\nc = lerp(c, lerp(float3(0.026, 0.020, 0.014), float3(0.085, 0.070, 0.050), saturate(0.5 + 0.2 * E.z)), X.z);\nc = lerp(c, lerp(float3(0.012, 0.016, 0.005), float3(0.070, 0.078, 0.022), saturate(0.5 + 0.0725 * E.z)), X.w);\nc *= 1.0 - 0.46 * Q * (1.0 - K);\nreturn max(c, 0.0) * (1.0 - saturate(40.0 * L));",
+      "code": "static const float4 U[15] = { float4(0.176, 0.101, 0.054, 0.6), float4(0.165, 0.104, 0.058, 0.0), float4(0.205, 0.194, 0.18, 0.0), float4(0.43, 0.275, 0.152, 0.0), float4(0.43, 0.395, 0.335, 0.55), float4(0.33, 0.16, 0.082, 0.0), float4(0.4, 0.31, 0.2, 0.5), float4(0.3, 0.27, 0.22, 0.75), float4(0.56, 0.365, 0.205, 0.0), float4(0.3, 0.27, 0.22, 0.85), float4(0.29, 0.205, 0.132, 0.0), float4(0.24, 0.13, 0.068, 0.2), float4(0.15, 0.087, 0.047, 0.55), float4(0.27, 0.236, 0.184, 0.55), float4(0.0, 0.0, 0.0, 0.0) };\nstatic const float3 Sombre[15] = { float3(0.036, 0.021, 0.013), float3(0.075, 0.06, 0.048), float3(0.032, 0.019, 0.013), float3(0.046, 0.098, 0.078), float3(0.075, 0.064, 0.046), float3(0.08, 0.068, 0.05), float3(0.06, 0.05, 0.036), float3(0.07, 0.06, 0.047), float3(0.035, 0.07, 0.055), float3(0.07, 0.06, 0.047), float3(0.026, 0.027, 0.023), float3(0.024, 0.013, 0.008), float3(0.031, 0.02, 0.013), float3(0.046, 0.039, 0.028), float3(0.0, 0.0, 0.0) };\nstatic const float3 Clair[15] = { float3(0.128, 0.083, 0.053), float3(0.19, 0.165, 0.138), float3(0.104, 0.053, 0.029), float3(0.14, 0.245, 0.195), float3(0.205, 0.18, 0.135), float3(0.19, 0.165, 0.13), float3(0.17, 0.145, 0.105), float3(0.15, 0.13, 0.1), float3(0.12, 0.215, 0.17), float3(0.15, 0.13, 0.1), float3(0.088, 0.096, 0.08), float3(0.12, 0.082, 0.052), float3(0.112, 0.082, 0.057), float3(0.135, 0.118, 0.086), float3(0.0, 0.0, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat gras = smoothstep(0.0, 0.9, -J);\nfloat fil = lerp(0.30 * E.y + 0.22 * E.z, 0.48 * ((F - 0.5) / 0.18125) + 0.16 * E.y, k == 12 ? 0.0 : B); // sur le bois, il sèche en filets, le long du fil\nfloat sel = J > 0.0 ? smoothstep(0.08, 1.05, J * (1.0 + fil) + 0.38 * (0.5 - G.b)) : 0.0;\nfloat3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);\nc *= 1.0 + S * (G.b - 0.5) * 1.5;\nc = lerp(c, float3(0.020, 0.014, 0.010), 1.4 * X.x * (1.0 - X.x));\nc = lerp(c, lerp(Sombre[k], Clair[k], saturate(0.40 + 0.16 * E.z + 0.5 * (R.r - 0.6))), X.x);\nc = lerp(c, lerp(U[k].rgb * (1.0 + 0.10 * E.z), c * 1.5, U[k].a), X.y);\nc = lerp(c, c * 0.34 + float3(0.0035, 0.0026, 0.0018), gras);\nc = lerp(c, float3(0.4, 0.382, 0.34), 0.58 * sel);\nc *= 0.45 + 0.55 * M.r;\nc = lerp(c, lerp(float3(0.026, 0.020, 0.014), float3(0.085, 0.070, 0.050), saturate(0.5 + 0.2 * E.z)), X.z);\nc = lerp(c, lerp(float3(0.012, 0.016, 0.005), float3(0.070, 0.078, 0.022), saturate(0.5 + 0.0725 * E.z)), X.w);\nc *= 1.0 - 0.46 * Q * (1.0 - K);\nreturn max(c, 0.0) * (1.0 - saturate(40.0 * L));",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
       "inputs": [
        "T",
@@ -1972,7 +2221,10 @@
        "M",
        "X",
        "Q",
-       "K"
+       "K",
+       "J",
+       "F",
+       "B"
       ]
      }
     },
@@ -1981,7 +2233,7 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Rugosité",
-      "code": "static const float2 U[13] = { float2(0.66, 0.84), float2(0.82, 0.88), float2(0.4, 0.88), float2(0.36, 0.88), float2(0.92, 0.94), float2(0.9, 0.85), float2(0.5, 0.86), float2(0.95, 0.96), float2(0.28, 0.84), float2(0.92, 0.96), float2(0.36, 0.86), float2(0.58, 0.8), float2(0.8, 0.8) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat r = saturate(R.g + S * (G.a - 0.5) * 0.8);\nr = lerp(lerp(r, U[k].y, X.x), U[k].x, X.y);\nr = lerp(r, 0.95, max(X.z, X.w));\nreturn lerp(r, 0.07 + 0.10 * R.g, Q);",
+      "code": "static const float2 U[15] = { float2(0.66, 0.84), float2(0.82, 0.88), float2(0.4, 0.88), float2(0.36, 0.88), float2(0.92, 0.94), float2(0.9, 0.85), float2(0.5, 0.86), float2(0.95, 0.96), float2(0.28, 0.84), float2(0.92, 0.96), float2(0.36, 0.86), float2(0.58, 0.8), float2(0.8, 0.92), float2(0.92, 0.94), float2(0.8, 0.8) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat gras = smoothstep(0.0, 0.9, -J);\nfloat fil = lerp(0.30 * E.y + 0.22 * E.z, 0.48 * ((F - 0.5) / 0.18125) + 0.16 * E.y, k == 12 ? 0.0 : B); // sur le bois, il sèche en filets, le long du fil\nfloat sel = J > 0.0 ? smoothstep(0.08, 1.05, J * (1.0 + fil) + 0.38 * (0.5 - G.b)) : 0.0;\nfloat r = saturate(R.g + S * (G.a - 0.5) * 0.8);\nr = lerp(lerp(r, U[k].y, X.x), U[k].x, X.y);\nr = lerp(lerp(r, 0.33, 0.85 * saturate(-J * 2.2)), 0.93, 0.8 * sel);\nr = lerp(r, 0.95, max(X.z, X.w));\nreturn lerp(r, 0.07 + 0.10 * R.g, Q);",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
       "inputs": [
        "R",
@@ -1989,7 +2241,11 @@
        "S",
        "W",
        "X",
-       "Q"
+       "Q",
+       "J",
+       "E",
+       "F",
+       "B"
       ]
      }
     },
@@ -1998,14 +2254,15 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Relief",
-      "code": "float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * Q);\nreturn normalize(float3(n, max(N.z, 0.3)));",
+      "code": "float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * Q) * (1.0 - 0.6 * saturate(-J * 2.2));\nreturn normalize(float3(n, max(N.z, 0.3)));",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
       "inputs": [
        "N",
        "G",
        "S",
        "X",
-       "Q"
+       "Q",
+       "J"
       ]
      }
     }
@@ -2141,13 +2398,25 @@
      "sol",
      "",
      "facteurs",
-     "S"
+     "Y"
     ],
     [
      "loin",
      "",
      "facteurs",
      "D"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "facteurs",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "facteurs",
+     "S"
     ],
     [
      "averse",
@@ -2184,6 +2453,12 @@
      "",
      "eau",
      "X"
+    ],
+    [
+     "sommet",
+     "A",
+     "depot",
+     "A"
     ],
     [
      "Couleur",
@@ -2252,6 +2527,24 @@
      "K"
     ],
     [
+     "depot",
+     "",
+     "teinte",
+     "J"
+    ],
+    [
+     "fibre",
+     "R",
+     "teinte",
+     "F"
+    ],
+    [
+     "bois",
+     "",
+     "teinte",
+     "B"
+    ],
+    [
      "ORM",
      "",
      "rugosite",
@@ -2288,6 +2581,30 @@
      "Q"
     ],
     [
+     "depot",
+     "",
+     "rugosite",
+     "J"
+    ],
+    [
+     "bruits",
+     "",
+     "rugosite",
+     "E"
+    ],
+    [
+     "fibre",
+     "R",
+     "rugosite",
+     "F"
+    ],
+    [
+     "bois",
+     "",
+     "rugosite",
+     "B"
+    ],
+    [
      "Normale",
      "",
      "relief",
@@ -2316,6 +2633,12 @@
      "",
      "relief",
      "Q"
+    ],
+    [
+     "depot",
+     "",
+     "relief",
+     "J"
     ]
    ],
    "sorties": [
@@ -2450,7 +2773,7 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Force du grain fin",
-      "code": "static const float G[13] = { 1.0, 0.75, 1.0, 0.9, 1.0, 0.12, 0.35, 1.0, 0.45, 0.85, 0.8, 0.1, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nreturn k == 12 ? S : G[k];",
+      "code": "static const float G[15] = { 1.0, 0.75, 1.0, 0.9, 1.0, 0.12, 0.35, 1.0, 0.45, 0.85, 0.8, 0.1, 0.0, 1.0, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nreturn k == 14 ? S : G[k];",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
       "inputs": [
        "W",
@@ -2555,7 +2878,7 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Patine, usure, terre, mousse",
-      "code": "static const float4 T[13] = { float4(0.0056, 0.52, 0.26, 0.36), float4(0.01, 0.94, 0.26, 0.34), float4(0.0026, 0.5, 0.17, 0.6), float4(0.0044, 0.62, 0.26, 0.84), float4(0.01, 0.7, 0.36, 0.46), float4(0.003, 0.92, 0.16, 0.4), float4(0.005, 0.7, 0.2, 0.36), float4(0.008, 0.55, 0.2, 0.3), float4(0.0034, 0.72, 0.19, 0.8), float4(0.005, 0.25, 0.02, 0.12), float4(0.0028, 0.52, 0.2, 0.42), float4(0.0042, 0.78, 0.28, 0.5), float4(1.0, 0.0, 0.5, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat4 q = T[k];\nfloat x = lerp(0.62 * E.x + 0.40 * E.y + 0.20 * E.z, 0.66 * ((F - 0.5) / 0.18125) + 0.24 * E.x + 0.12 * E.y + 0.10 * E.z, B);\nx += 2.0 * (0.80 - M.r) + 1.4 * (1.0 - R.r) - 3.2 * (0.5 - q.z);\nfloat patine = smoothstep(-0.30, 0.80, x) * q.w;\nfloat a = 1.10 - W.y / (q.x * (0.6 + 0.8 * t)) + 0.42 * E.y + 0.26 * E.z + 0.22 * E.x;\nfloat usure = smoothstep(0.28, 0.72, a) * q.y * (1.0 - smoothstep(700.0, 1400.0, D));\nfloat pied = pend || k == 12 ? 0.0 : saturate((0.052 + 0.022 * E.y + 0.012 * E.z - P.z * 0.01) / 0.055) * 0.66;\nfloat h = 1.55 * M.g + 0.13775 * E.y + (1.0 - R.r) + 0.05075 * E.z;\nfloat mousse = M.g > 0.02 ? saturate((h - 0.62) * 2.6) : 0.0;\nreturn float4(patine, usure, pied * S, mousse);",
+      "code": "static const float4 T[15] = { float4(0.0056, 0.52, 0.26, 0.36), float4(0.01, 0.94, 0.26, 0.34), float4(0.0026, 0.5, 0.17, 0.6), float4(0.0044, 0.62, 0.26, 0.84), float4(0.01, 0.7, 0.36, 0.46), float4(0.003, 0.92, 0.16, 0.4), float4(0.005, 0.7, 0.2, 0.36), float4(0.008, 0.55, 0.2, 0.3), float4(0.0034, 0.72, 0.19, 0.8), float4(0.005, 0.25, 0.02, 0.12), float4(0.0028, 0.52, 0.2, 0.42), float4(0.0042, 0.78, 0.28, 0.5), float4(0.005, 0.45, 0.32, 0.46), float4(0.0085, 0.66, 0.34, 0.46), float4(1.0, 0.0, 0.5, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat4 q = T[k];\nfloat x = lerp(0.62 * E.x + 0.40 * E.y + 0.20 * E.z, 0.66 * ((F - 0.5) / 0.18125) + 0.24 * E.x + 0.12 * E.y + 0.10 * E.z, k == 12 ? 0.0 : B); // le bois grise le long du fil, jamais sur son bout\nx += 2.0 * (0.80 - M.r) + 1.4 * (1.0 - R.r) - 3.2 * (0.5 - q.z);\nfloat patine = smoothstep(-0.30, 0.80, x) * q.w;\nfloat a = 1.10 - W.y / (q.x * (0.6 + 0.8 * t)) + 0.42 * E.y + 0.26 * E.z + 0.22 * E.x + 1.6 * (R.r - 0.95) + 3.2 * S * (G.b - 0.5);\nfloat usure = smoothstep(0.3, 1.45, a) * q.y * (1.0 - smoothstep(700.0, 1400.0, D));\nfloat pied = pend || k == 14 ? 0.0 : saturate((0.052 + 0.022 * E.y + 0.012 * E.z - P.z * 0.01) / 0.055) * 0.66;\nfloat h = 1.55 * M.g + 0.13775 * E.y + (1.0 - R.r) + 0.05075 * E.z;\nfloat mousse = M.g > 0.02 ? saturate((h - 0.62) * 2.6) : 0.0;\nreturn float4(patine, usure, pied * Y, mousse);",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT4",
       "inputs": [
        "M",
@@ -2565,8 +2888,10 @@
        "F",
        "B",
        "P",
-       "S",
-       "D"
+       "Y",
+       "D",
+       "G",
+       "S"
       ]
      }
     },
@@ -2588,6 +2913,13 @@
      }
     },
     {
+     "nom": "depot",
+     "classe": "MaterialExpressionConstant",
+     "p": {
+      "r": 0.0
+     }
+    },
+    {
      "nom": "zero",
      "classe": "MaterialExpressionConstant",
      "p": {
@@ -2599,7 +2931,7 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Couleur",
-      "code": "static const float4 U[13] = { float4(0.176, 0.101, 0.054, 0.6), float4(0.165, 0.104, 0.058, 0.0), float4(0.205, 0.194, 0.18, 0.0), float4(0.43, 0.275, 0.152, 0.0), float4(0.43, 0.395, 0.335, 0.55), float4(0.33, 0.16, 0.082, 0.0), float4(0.4, 0.31, 0.2, 0.5), float4(0.3, 0.27, 0.22, 0.75), float4(0.56, 0.365, 0.205, 0.0), float4(0.3, 0.27, 0.22, 0.85), float4(0.29, 0.205, 0.132, 0.0), float4(0.24, 0.13, 0.068, 0.2), float4(0.0, 0.0, 0.0, 0.0) };\nstatic const float3 F[13] = { float3(0.036, 0.021, 0.013), float3(0.075, 0.06, 0.048), float3(0.032, 0.019, 0.013), float3(0.046, 0.098, 0.078), float3(0.075, 0.064, 0.046), float3(0.08, 0.068, 0.05), float3(0.06, 0.05, 0.036), float3(0.07, 0.06, 0.047), float3(0.035, 0.07, 0.055), float3(0.07, 0.06, 0.047), float3(0.026, 0.027, 0.023), float3(0.024, 0.013, 0.008), float3(0.0, 0.0, 0.0) };\nstatic const float3 C[13] = { float3(0.128, 0.083, 0.053), float3(0.19, 0.165, 0.138), float3(0.104, 0.053, 0.029), float3(0.14, 0.245, 0.195), float3(0.205, 0.18, 0.135), float3(0.19, 0.165, 0.13), float3(0.17, 0.145, 0.105), float3(0.15, 0.13, 0.1), float3(0.12, 0.215, 0.17), float3(0.15, 0.13, 0.1), float3(0.088, 0.096, 0.08), float3(0.12, 0.082, 0.052), float3(0.0, 0.0, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);\nc *= 1.0 + S * (G.b - 0.5) * 1.5;\nc = lerp(c, float3(0.020, 0.014, 0.010), 1.4 * X.x * (1.0 - X.x));\nc = lerp(c, lerp(F[k], C[k], saturate(0.40 + 0.16 * E.z + 0.5 * (R.r - 0.6))), X.x);\nc = lerp(c, lerp(U[k].rgb * (1.0 + 0.10 * E.z), c * 1.5, U[k].a), X.y);\nc *= 0.45 + 0.55 * M.r;\nc = lerp(c, lerp(float3(0.026, 0.020, 0.014), float3(0.085, 0.070, 0.050), saturate(0.5 + 0.2 * E.z)), X.z);\nc = lerp(c, lerp(float3(0.012, 0.016, 0.005), float3(0.070, 0.078, 0.022), saturate(0.5 + 0.0725 * E.z)), X.w);\nc *= 1.0 - 0.46 * Q * (1.0 - K);\nreturn max(c, 0.0) * (1.0 - saturate(40.0 * L));",
+      "code": "static const float4 U[15] = { float4(0.176, 0.101, 0.054, 0.6), float4(0.165, 0.104, 0.058, 0.0), float4(0.205, 0.194, 0.18, 0.0), float4(0.43, 0.275, 0.152, 0.0), float4(0.43, 0.395, 0.335, 0.55), float4(0.33, 0.16, 0.082, 0.0), float4(0.4, 0.31, 0.2, 0.5), float4(0.3, 0.27, 0.22, 0.75), float4(0.56, 0.365, 0.205, 0.0), float4(0.3, 0.27, 0.22, 0.85), float4(0.29, 0.205, 0.132, 0.0), float4(0.24, 0.13, 0.068, 0.2), float4(0.15, 0.087, 0.047, 0.55), float4(0.27, 0.236, 0.184, 0.55), float4(0.0, 0.0, 0.0, 0.0) };\nstatic const float3 Sombre[15] = { float3(0.036, 0.021, 0.013), float3(0.075, 0.06, 0.048), float3(0.032, 0.019, 0.013), float3(0.046, 0.098, 0.078), float3(0.075, 0.064, 0.046), float3(0.08, 0.068, 0.05), float3(0.06, 0.05, 0.036), float3(0.07, 0.06, 0.047), float3(0.035, 0.07, 0.055), float3(0.07, 0.06, 0.047), float3(0.026, 0.027, 0.023), float3(0.024, 0.013, 0.008), float3(0.031, 0.02, 0.013), float3(0.046, 0.039, 0.028), float3(0.0, 0.0, 0.0) };\nstatic const float3 Clair[15] = { float3(0.128, 0.083, 0.053), float3(0.19, 0.165, 0.138), float3(0.104, 0.053, 0.029), float3(0.14, 0.245, 0.195), float3(0.205, 0.18, 0.135), float3(0.19, 0.165, 0.13), float3(0.17, 0.145, 0.105), float3(0.15, 0.13, 0.1), float3(0.12, 0.215, 0.17), float3(0.15, 0.13, 0.1), float3(0.088, 0.096, 0.08), float3(0.12, 0.082, 0.052), float3(0.112, 0.082, 0.057), float3(0.135, 0.118, 0.086), float3(0.0, 0.0, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat gras = smoothstep(0.0, 0.9, -J);\nfloat fil = lerp(0.30 * E.y + 0.22 * E.z, 0.48 * ((F - 0.5) / 0.18125) + 0.16 * E.y, k == 12 ? 0.0 : B); // sur le bois, il sèche en filets, le long du fil\nfloat sel = J > 0.0 ? smoothstep(0.08, 1.05, J * (1.0 + fil) + 0.38 * (0.5 - G.b)) : 0.0;\nfloat3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);\nc *= 1.0 + S * (G.b - 0.5) * 1.5;\nc = lerp(c, float3(0.020, 0.014, 0.010), 1.4 * X.x * (1.0 - X.x));\nc = lerp(c, lerp(Sombre[k], Clair[k], saturate(0.40 + 0.16 * E.z + 0.5 * (R.r - 0.6))), X.x);\nc = lerp(c, lerp(U[k].rgb * (1.0 + 0.10 * E.z), c * 1.5, U[k].a), X.y);\nc = lerp(c, c * 0.34 + float3(0.0035, 0.0026, 0.0018), gras);\nc = lerp(c, float3(0.4, 0.382, 0.34), 0.58 * sel);\nc *= 0.45 + 0.55 * M.r;\nc = lerp(c, lerp(float3(0.026, 0.020, 0.014), float3(0.085, 0.070, 0.050), saturate(0.5 + 0.2 * E.z)), X.z);\nc = lerp(c, lerp(float3(0.012, 0.016, 0.005), float3(0.070, 0.078, 0.022), saturate(0.5 + 0.0725 * E.z)), X.w);\nc *= 1.0 - 0.46 * Q * (1.0 - K);\nreturn max(c, 0.0) * (1.0 - saturate(40.0 * L));",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
       "inputs": [
        "T",
@@ -2612,7 +2944,10 @@
        "M",
        "X",
        "Q",
-       "K"
+       "K",
+       "J",
+       "F",
+       "B"
       ]
      }
     },
@@ -2621,7 +2956,7 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Rugosité",
-      "code": "static const float2 U[13] = { float2(0.66, 0.84), float2(0.82, 0.88), float2(0.4, 0.88), float2(0.36, 0.88), float2(0.92, 0.94), float2(0.9, 0.85), float2(0.5, 0.86), float2(0.95, 0.96), float2(0.28, 0.84), float2(0.92, 0.96), float2(0.36, 0.86), float2(0.58, 0.8), float2(0.8, 0.8) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat r = saturate(R.g + S * (G.a - 0.5) * 0.8);\nr = lerp(lerp(r, U[k].y, X.x), U[k].x, X.y);\nr = lerp(r, 0.95, max(X.z, X.w));\nreturn lerp(r, 0.07 + 0.10 * R.g, Q);",
+      "code": "static const float2 U[15] = { float2(0.66, 0.84), float2(0.82, 0.88), float2(0.4, 0.88), float2(0.36, 0.88), float2(0.92, 0.94), float2(0.9, 0.85), float2(0.5, 0.86), float2(0.95, 0.96), float2(0.28, 0.84), float2(0.92, 0.96), float2(0.36, 0.86), float2(0.58, 0.8), float2(0.8, 0.92), float2(0.92, 0.94), float2(0.8, 0.8) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat gras = smoothstep(0.0, 0.9, -J);\nfloat fil = lerp(0.30 * E.y + 0.22 * E.z, 0.48 * ((F - 0.5) / 0.18125) + 0.16 * E.y, k == 12 ? 0.0 : B); // sur le bois, il sèche en filets, le long du fil\nfloat sel = J > 0.0 ? smoothstep(0.08, 1.05, J * (1.0 + fil) + 0.38 * (0.5 - G.b)) : 0.0;\nfloat r = saturate(R.g + S * (G.a - 0.5) * 0.8);\nr = lerp(lerp(r, U[k].y, X.x), U[k].x, X.y);\nr = lerp(lerp(r, 0.33, 0.85 * saturate(-J * 2.2)), 0.93, 0.8 * sel);\nr = lerp(r, 0.95, max(X.z, X.w));\nreturn lerp(r, 0.07 + 0.10 * R.g, Q);",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
       "inputs": [
        "R",
@@ -2629,7 +2964,11 @@
        "S",
        "W",
        "X",
-       "Q"
+       "Q",
+       "J",
+       "E",
+       "F",
+       "B"
       ]
      }
     },
@@ -2638,14 +2977,15 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Relief",
-      "code": "float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * Q);\nreturn normalize(float3(n, max(N.z, 0.3)));",
+      "code": "float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * Q) * (1.0 - 0.6 * saturate(-J * 2.2));\nreturn normalize(float3(n, max(N.z, 0.3)));",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
       "inputs": [
        "N",
        "G",
        "S",
        "X",
-       "Q"
+       "Q",
+       "J"
       ]
      }
     },
@@ -2827,13 +3167,25 @@
      "sol",
      "",
      "facteurs",
-     "S"
+     "Y"
     ],
     [
      "loin",
      "",
      "facteurs",
      "D"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "facteurs",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "facteurs",
+     "S"
     ],
     [
      "averse",
@@ -2938,6 +3290,24 @@
      "K"
     ],
     [
+     "depot",
+     "",
+     "teinte",
+     "J"
+    ],
+    [
+     "fibre",
+     "R",
+     "teinte",
+     "F"
+    ],
+    [
+     "bois",
+     "",
+     "teinte",
+     "B"
+    ],
+    [
      "ORM",
      "",
      "rugosite",
@@ -2974,6 +3344,30 @@
      "Q"
     ],
     [
+     "depot",
+     "",
+     "rugosite",
+     "J"
+    ],
+    [
+     "bruits",
+     "",
+     "rugosite",
+     "E"
+    ],
+    [
+     "fibre",
+     "R",
+     "rugosite",
+     "F"
+    ],
+    [
+     "bois",
+     "",
+     "rugosite",
+     "B"
+    ],
+    [
      "Normale",
      "",
      "relief",
@@ -3002,6 +3396,12 @@
      "",
      "relief",
      "Q"
+    ],
+    [
+     "depot",
+     "",
+     "relief",
+     "J"
     ],
     [
      "sens_vent",
@@ -3178,7 +3578,7 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Force du grain fin",
-      "code": "static const float G[13] = { 1.0, 0.75, 1.0, 0.9, 1.0, 0.12, 0.35, 1.0, 0.45, 0.85, 0.8, 0.1, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nreturn k == 12 ? S : G[k];",
+      "code": "static const float G[15] = { 1.0, 0.75, 1.0, 0.9, 1.0, 0.12, 0.35, 1.0, 0.45, 0.85, 0.8, 0.1, 0.0, 1.0, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nreturn k == 14 ? S : G[k];",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
       "inputs": [
        "W",
@@ -3283,7 +3683,7 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Patine, usure, terre, mousse",
-      "code": "static const float4 T[13] = { float4(0.0056, 0.52, 0.26, 0.36), float4(0.01, 0.94, 0.26, 0.34), float4(0.0026, 0.5, 0.17, 0.6), float4(0.0044, 0.62, 0.26, 0.84), float4(0.01, 0.7, 0.36, 0.46), float4(0.003, 0.92, 0.16, 0.4), float4(0.005, 0.7, 0.2, 0.36), float4(0.008, 0.55, 0.2, 0.3), float4(0.0034, 0.72, 0.19, 0.8), float4(0.005, 0.25, 0.02, 0.12), float4(0.0028, 0.52, 0.2, 0.42), float4(0.0042, 0.78, 0.28, 0.5), float4(1.0, 0.0, 0.5, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat4 q = T[k];\nfloat x = lerp(0.62 * E.x + 0.40 * E.y + 0.20 * E.z, 0.66 * ((F - 0.5) / 0.18125) + 0.24 * E.x + 0.12 * E.y + 0.10 * E.z, B);\nx += 2.0 * (0.80 - M.r) + 1.4 * (1.0 - R.r) - 3.2 * (0.5 - q.z);\nfloat patine = smoothstep(-0.30, 0.80, x) * q.w;\nfloat a = 1.10 - W.y / (q.x * (0.6 + 0.8 * t)) + 0.42 * E.y + 0.26 * E.z + 0.22 * E.x;\nfloat usure = smoothstep(0.28, 0.72, a) * q.y * (1.0 - smoothstep(700.0, 1400.0, D));\nfloat pied = pend || k == 12 ? 0.0 : saturate((0.052 + 0.022 * E.y + 0.012 * E.z - P.z * 0.01) / 0.055) * 0.66;\nfloat h = 1.55 * M.g + 0.13775 * E.y + (1.0 - R.r) + 0.05075 * E.z;\nfloat mousse = M.g > 0.02 ? saturate((h - 0.62) * 2.6) : 0.0;\nreturn float4(patine, usure, pied * S, mousse);",
+      "code": "static const float4 T[15] = { float4(0.0056, 0.52, 0.26, 0.36), float4(0.01, 0.94, 0.26, 0.34), float4(0.0026, 0.5, 0.17, 0.6), float4(0.0044, 0.62, 0.26, 0.84), float4(0.01, 0.7, 0.36, 0.46), float4(0.003, 0.92, 0.16, 0.4), float4(0.005, 0.7, 0.2, 0.36), float4(0.008, 0.55, 0.2, 0.3), float4(0.0034, 0.72, 0.19, 0.8), float4(0.005, 0.25, 0.02, 0.12), float4(0.0028, 0.52, 0.2, 0.42), float4(0.0042, 0.78, 0.28, 0.5), float4(0.005, 0.45, 0.32, 0.46), float4(0.0085, 0.66, 0.34, 0.46), float4(1.0, 0.0, 0.5, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat4 q = T[k];\nfloat x = lerp(0.62 * E.x + 0.40 * E.y + 0.20 * E.z, 0.66 * ((F - 0.5) / 0.18125) + 0.24 * E.x + 0.12 * E.y + 0.10 * E.z, k == 12 ? 0.0 : B); // le bois grise le long du fil, jamais sur son bout\nx += 2.0 * (0.80 - M.r) + 1.4 * (1.0 - R.r) - 3.2 * (0.5 - q.z);\nfloat patine = smoothstep(-0.30, 0.80, x) * q.w;\nfloat a = 1.10 - W.y / (q.x * (0.6 + 0.8 * t)) + 0.42 * E.y + 0.26 * E.z + 0.22 * E.x + 1.6 * (R.r - 0.95) + 3.2 * S * (G.b - 0.5);\nfloat usure = smoothstep(0.3, 1.45, a) * q.y * (1.0 - smoothstep(700.0, 1400.0, D));\nfloat pied = pend || k == 14 ? 0.0 : saturate((0.052 + 0.022 * E.y + 0.012 * E.z - P.z * 0.01) / 0.055) * 0.66;\nfloat h = 1.55 * M.g + 0.13775 * E.y + (1.0 - R.r) + 0.05075 * E.z;\nfloat mousse = M.g > 0.02 ? saturate((h - 0.62) * 2.6) : 0.0;\nreturn float4(patine, usure, pied * Y, mousse);",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT4",
       "inputs": [
        "M",
@@ -3293,8 +3693,10 @@
        "F",
        "B",
        "P",
-       "S",
-       "D"
+       "Y",
+       "D",
+       "G",
+       "S"
       ]
      }
     },
@@ -3316,6 +3718,13 @@
      }
     },
     {
+     "nom": "depot",
+     "classe": "MaterialExpressionConstant",
+     "p": {
+      "r": 0.0
+     }
+    },
+    {
      "nom": "zero",
      "classe": "MaterialExpressionConstant",
      "p": {
@@ -3327,7 +3736,7 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Couleur",
-      "code": "static const float4 U[13] = { float4(0.176, 0.101, 0.054, 0.6), float4(0.165, 0.104, 0.058, 0.0), float4(0.205, 0.194, 0.18, 0.0), float4(0.43, 0.275, 0.152, 0.0), float4(0.43, 0.395, 0.335, 0.55), float4(0.33, 0.16, 0.082, 0.0), float4(0.4, 0.31, 0.2, 0.5), float4(0.3, 0.27, 0.22, 0.75), float4(0.56, 0.365, 0.205, 0.0), float4(0.3, 0.27, 0.22, 0.85), float4(0.29, 0.205, 0.132, 0.0), float4(0.24, 0.13, 0.068, 0.2), float4(0.0, 0.0, 0.0, 0.0) };\nstatic const float3 F[13] = { float3(0.036, 0.021, 0.013), float3(0.075, 0.06, 0.048), float3(0.032, 0.019, 0.013), float3(0.046, 0.098, 0.078), float3(0.075, 0.064, 0.046), float3(0.08, 0.068, 0.05), float3(0.06, 0.05, 0.036), float3(0.07, 0.06, 0.047), float3(0.035, 0.07, 0.055), float3(0.07, 0.06, 0.047), float3(0.026, 0.027, 0.023), float3(0.024, 0.013, 0.008), float3(0.0, 0.0, 0.0) };\nstatic const float3 C[13] = { float3(0.128, 0.083, 0.053), float3(0.19, 0.165, 0.138), float3(0.104, 0.053, 0.029), float3(0.14, 0.245, 0.195), float3(0.205, 0.18, 0.135), float3(0.19, 0.165, 0.13), float3(0.17, 0.145, 0.105), float3(0.15, 0.13, 0.1), float3(0.12, 0.215, 0.17), float3(0.15, 0.13, 0.1), float3(0.088, 0.096, 0.08), float3(0.12, 0.082, 0.052), float3(0.0, 0.0, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);\nc *= 1.0 + S * (G.b - 0.5) * 1.5;\nc = lerp(c, float3(0.020, 0.014, 0.010), 1.4 * X.x * (1.0 - X.x));\nc = lerp(c, lerp(F[k], C[k], saturate(0.40 + 0.16 * E.z + 0.5 * (R.r - 0.6))), X.x);\nc = lerp(c, lerp(U[k].rgb * (1.0 + 0.10 * E.z), c * 1.5, U[k].a), X.y);\nc *= 0.45 + 0.55 * M.r;\nc = lerp(c, lerp(float3(0.026, 0.020, 0.014), float3(0.085, 0.070, 0.050), saturate(0.5 + 0.2 * E.z)), X.z);\nc = lerp(c, lerp(float3(0.012, 0.016, 0.005), float3(0.070, 0.078, 0.022), saturate(0.5 + 0.0725 * E.z)), X.w);\nc *= 1.0 - 0.46 * Q * (1.0 - K);\nreturn max(c, 0.0) * (1.0 - saturate(40.0 * L));",
+      "code": "static const float4 U[15] = { float4(0.176, 0.101, 0.054, 0.6), float4(0.165, 0.104, 0.058, 0.0), float4(0.205, 0.194, 0.18, 0.0), float4(0.43, 0.275, 0.152, 0.0), float4(0.43, 0.395, 0.335, 0.55), float4(0.33, 0.16, 0.082, 0.0), float4(0.4, 0.31, 0.2, 0.5), float4(0.3, 0.27, 0.22, 0.75), float4(0.56, 0.365, 0.205, 0.0), float4(0.3, 0.27, 0.22, 0.85), float4(0.29, 0.205, 0.132, 0.0), float4(0.24, 0.13, 0.068, 0.2), float4(0.15, 0.087, 0.047, 0.55), float4(0.27, 0.236, 0.184, 0.55), float4(0.0, 0.0, 0.0, 0.0) };\nstatic const float3 Sombre[15] = { float3(0.036, 0.021, 0.013), float3(0.075, 0.06, 0.048), float3(0.032, 0.019, 0.013), float3(0.046, 0.098, 0.078), float3(0.075, 0.064, 0.046), float3(0.08, 0.068, 0.05), float3(0.06, 0.05, 0.036), float3(0.07, 0.06, 0.047), float3(0.035, 0.07, 0.055), float3(0.07, 0.06, 0.047), float3(0.026, 0.027, 0.023), float3(0.024, 0.013, 0.008), float3(0.031, 0.02, 0.013), float3(0.046, 0.039, 0.028), float3(0.0, 0.0, 0.0) };\nstatic const float3 Clair[15] = { float3(0.128, 0.083, 0.053), float3(0.19, 0.165, 0.138), float3(0.104, 0.053, 0.029), float3(0.14, 0.245, 0.195), float3(0.205, 0.18, 0.135), float3(0.19, 0.165, 0.13), float3(0.17, 0.145, 0.105), float3(0.15, 0.13, 0.1), float3(0.12, 0.215, 0.17), float3(0.15, 0.13, 0.1), float3(0.088, 0.096, 0.08), float3(0.12, 0.082, 0.052), float3(0.112, 0.082, 0.057), float3(0.135, 0.118, 0.086), float3(0.0, 0.0, 0.0) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat gras = smoothstep(0.0, 0.9, -J);\nfloat fil = lerp(0.30 * E.y + 0.22 * E.z, 0.48 * ((F - 0.5) / 0.18125) + 0.16 * E.y, k == 12 ? 0.0 : B); // sur le bois, il sèche en filets, le long du fil\nfloat sel = J > 0.0 ? smoothstep(0.08, 1.05, J * (1.0 + fil) + 0.38 * (0.5 - G.b)) : 0.0;\nfloat3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);\nc *= 1.0 + S * (G.b - 0.5) * 1.5;\nc = lerp(c, float3(0.020, 0.014, 0.010), 1.4 * X.x * (1.0 - X.x));\nc = lerp(c, lerp(Sombre[k], Clair[k], saturate(0.40 + 0.16 * E.z + 0.5 * (R.r - 0.6))), X.x);\nc = lerp(c, lerp(U[k].rgb * (1.0 + 0.10 * E.z), c * 1.5, U[k].a), X.y);\nc = lerp(c, c * 0.34 + float3(0.0035, 0.0026, 0.0018), gras);\nc = lerp(c, float3(0.4, 0.382, 0.34), 0.58 * sel);\nc *= 0.45 + 0.55 * M.r;\nc = lerp(c, lerp(float3(0.026, 0.020, 0.014), float3(0.085, 0.070, 0.050), saturate(0.5 + 0.2 * E.z)), X.z);\nc = lerp(c, lerp(float3(0.012, 0.016, 0.005), float3(0.070, 0.078, 0.022), saturate(0.5 + 0.0725 * E.z)), X.w);\nc *= 1.0 - 0.46 * Q * (1.0 - K);\nreturn max(c, 0.0) * (1.0 - saturate(40.0 * L));",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
       "inputs": [
        "T",
@@ -3340,7 +3749,10 @@
        "M",
        "X",
        "Q",
-       "K"
+       "K",
+       "J",
+       "F",
+       "B"
       ]
      }
     },
@@ -3349,7 +3761,7 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Rugosité",
-      "code": "static const float2 U[13] = { float2(0.66, 0.84), float2(0.82, 0.88), float2(0.4, 0.88), float2(0.36, 0.88), float2(0.92, 0.94), float2(0.9, 0.85), float2(0.5, 0.86), float2(0.95, 0.96), float2(0.28, 0.84), float2(0.92, 0.96), float2(0.36, 0.86), float2(0.58, 0.8), float2(0.8, 0.8) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat r = saturate(R.g + S * (G.a - 0.5) * 0.8);\nr = lerp(lerp(r, U[k].y, X.x), U[k].x, X.y);\nr = lerp(r, 0.95, max(X.z, X.w));\nreturn lerp(r, 0.07 + 0.10 * R.g, Q);",
+      "code": "static const float2 U[15] = { float2(0.66, 0.84), float2(0.82, 0.88), float2(0.4, 0.88), float2(0.36, 0.88), float2(0.92, 0.94), float2(0.9, 0.85), float2(0.5, 0.86), float2(0.95, 0.96), float2(0.28, 0.84), float2(0.92, 0.96), float2(0.36, 0.86), float2(0.58, 0.8), float2(0.8, 0.92), float2(0.92, 0.94), float2(0.8, 0.8) };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat gras = smoothstep(0.0, 0.9, -J);\nfloat fil = lerp(0.30 * E.y + 0.22 * E.z, 0.48 * ((F - 0.5) / 0.18125) + 0.16 * E.y, k == 12 ? 0.0 : B); // sur le bois, il sèche en filets, le long du fil\nfloat sel = J > 0.0 ? smoothstep(0.08, 1.05, J * (1.0 + fil) + 0.38 * (0.5 - G.b)) : 0.0;\nfloat r = saturate(R.g + S * (G.a - 0.5) * 0.8);\nr = lerp(lerp(r, U[k].y, X.x), U[k].x, X.y);\nr = lerp(lerp(r, 0.33, 0.85 * saturate(-J * 2.2)), 0.93, 0.8 * sel);\nr = lerp(r, 0.95, max(X.z, X.w));\nreturn lerp(r, 0.07 + 0.10 * R.g, Q);",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
       "inputs": [
        "R",
@@ -3357,7 +3769,11 @@
        "S",
        "W",
        "X",
-       "Q"
+       "Q",
+       "J",
+       "E",
+       "F",
+       "B"
       ]
      }
     },
@@ -3366,14 +3782,15 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Relief",
-      "code": "float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * Q);\nreturn normalize(float3(n, max(N.z, 0.3)));",
+      "code": "float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * Q) * (1.0 - 0.6 * saturate(-J * 2.2));\nreturn normalize(float3(n, max(N.z, 0.3)));",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
       "inputs": [
        "N",
        "G",
        "S",
        "X",
-       "Q"
+       "Q",
+       "J"
       ]
      }
     },
@@ -3576,13 +3993,25 @@
      "sol",
      "",
      "facteurs",
-     "S"
+     "Y"
     ],
     [
      "loin",
      "",
      "facteurs",
      "D"
+    ],
+    [
+     "Grain",
+     "RGBA",
+     "facteurs",
+     "G"
+    ],
+    [
+     "force",
+     "",
+     "facteurs",
+     "S"
     ],
     [
      "averse",
@@ -3687,6 +4116,24 @@
      "K"
     ],
     [
+     "depot",
+     "",
+     "teinte",
+     "J"
+    ],
+    [
+     "fibre",
+     "R",
+     "teinte",
+     "F"
+    ],
+    [
+     "bois",
+     "",
+     "teinte",
+     "B"
+    ],
+    [
      "ORM",
      "",
      "rugosite",
@@ -3723,6 +4170,30 @@
      "Q"
     ],
     [
+     "depot",
+     "",
+     "rugosite",
+     "J"
+    ],
+    [
+     "bruits",
+     "",
+     "rugosite",
+     "E"
+    ],
+    [
+     "fibre",
+     "R",
+     "rugosite",
+     "F"
+    ],
+    [
+     "bois",
+     "",
+     "rugosite",
+     "B"
+    ],
+    [
      "Normale",
      "",
      "relief",
@@ -3751,6 +4222,12 @@
      "",
      "relief",
      "Q"
+    ],
+    [
+     "depot",
+     "",
+     "relief",
+     "J"
     ],
     [
      "teinte",
@@ -3946,7 +4423,7 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Force du grain fin",
-      "code": "static const float G[13] = { 1.0, 0.75, 1.0, 0.9, 1.0, 0.12, 0.35, 1.0, 0.45, 0.85, 0.8, 0.1, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nreturn k == 12 ? S : G[k];",
+      "code": "static const float G[15] = { 1.0, 0.75, 1.0, 0.9, 1.0, 0.12, 0.35, 1.0, 0.45, 0.85, 0.8, 0.1, 0.0, 1.0, 0.0 };\nfloat u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nreturn k == 14 ? S : G[k];",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
       "inputs": [
        "W",
@@ -3962,11 +4439,18 @@
      }
     },
     {
+     "nom": "rien",
+     "classe": "MaterialExpressionConstant",
+     "p": {
+      "r": 0.0
+     }
+    },
+    {
      "nom": "teinte",
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Couleur",
-      "code": "float u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 12);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);\nc *= 1.0 + S * (G.b - 0.5) * 1.5;\nreturn c * (0.45 + 0.55 * M.r) * (1.0 - 0.34 * Q);",
+      "code": "float u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);\nc *= 1.0 + S * (G.b - 0.5) * 1.5;\nreturn c * (0.45 + 0.55 * M.r) * (1.0 - 0.34 * Q);",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
       "inputs": [
        "T",
@@ -3998,14 +4482,15 @@
      "classe": "MaterialExpressionCustom",
      "p": {
       "description": "Relief",
-      "code": "float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * Q);\nreturn normalize(float3(n, max(N.z, 0.3)));",
+      "code": "float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * Q) * (1.0 - 0.6 * saturate(-J * 2.2));\nreturn normalize(float3(n, max(N.z, 0.3)));",
       "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
       "inputs": [
        "N",
        "G",
        "S",
        "X",
-       "Q"
+       "Q",
+       "J"
       ]
      }
     },
@@ -4228,6 +4713,12 @@
      "Q"
     ],
     [
+     "rien",
+     "",
+     "relief",
+     "J"
+    ],
+    [
      "teinte",
      "",
      "dos",
@@ -4313,6 +4804,680 @@
      "MP_WORLD_POSITION_OFFSET"
     ]
    ]
+  },
+  "M_Decor_Feuillage": {
+   "proprietes": {
+    "two_sided": true,
+    "used_with_nanite": true,
+    "used_with_instanced_static_meshes": true,
+    "shading_model": "enum:MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE",
+    "max_world_position_offset_displacement": 45.0
+   },
+   "noeuds": [
+    {
+     "nom": "uv",
+     "classe": "MaterialExpressionTextureCoordinate",
+     "p": {
+      "coordinate_index": 0
+     }
+    },
+    {
+     "nom": "code",
+     "classe": "MaterialExpressionTextureCoordinate",
+     "p": {
+      "coordinate_index": 1
+     }
+    },
+    {
+     "nom": "sommet",
+     "classe": "MaterialExpressionVertexColor",
+     "p": {}
+    },
+    {
+     "nom": "Couleur",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "Couleur",
+      "texture": "texture:T_Decor_Jardin_Couleur",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_COLOR"
+     }
+    },
+    {
+     "nom": "Normale",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "Normale",
+      "texture": "texture:T_Decor_Jardin_Normale",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_NORMAL"
+     }
+    },
+    {
+     "nom": "ORM",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "ORM",
+      "texture": "texture:T_Decor_Jardin_ORM",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_MASKS"
+     }
+    },
+    {
+     "nom": "averse",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Averse"
+     }
+    },
+    {
+     "nom": "teinte",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Couleur",
+      "code": "float u = W.x; bool pend = u >= 16.0; u -= pend ? 16.0 : 0.0;\nint k = clamp((int)floor(u), 0, 14);\nfloat t = saturate((u - k - 0.03) / 0.94);\nfloat3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);\nreturn c * (0.45 + 0.55 * M) * (1.0 - 0.24 * Q);",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "T",
+       "W",
+       "M",
+       "Q"
+      ]
+     }
+    },
+    {
+     "nom": "rugosite",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Rugosité",
+      "code": "return lerp(R.g, 0.20, 0.75 * smoothstep(0.03, 0.91, Q));",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "R",
+       "Q"
+      ]
+     }
+    },
+    {
+     "nom": "traverse",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Lumiere_Traverse",
+      "default_value": 0.62
+     }
+    },
+    {
+     "nom": "dos",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Lumière qui traverse",
+      "code": "return C * T.a * float3(1.45, 1.30, 0.80) * F;",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "C",
+       "T",
+       "F"
+      ]
+     }
+    },
+    {
+     "nom": "lieu",
+     "classe": "MaterialExpressionLocalPosition",
+     "p": {
+      "included_offsets": "enum:PositionIncludedOffsets.EXCLUDE_OFFSETS",
+      "local_origin": "enum:LocalPositionOrigin.INSTANCE"
+     }
+    },
+    {
+     "nom": "monde",
+     "classe": "MaterialExpressionWorldPosition",
+     "p": {}
+    },
+    {
+     "nom": "face",
+     "classe": "MaterialExpressionVertexNormalWS",
+     "p": {}
+    },
+    {
+     "nom": "temps",
+     "classe": "MaterialExpressionTime",
+     "p": {}
+    },
+    {
+     "nom": "force_vent",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Vent"
+     }
+    },
+    {
+     "nom": "sens_vent",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Vent_Direction"
+     }
+    },
+    {
+     "nom": "course",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Flexion",
+      "default_value": 0.34
+     }
+    },
+    {
+     "nom": "souffle",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Vent",
+      "code": "float2 d = normalize(V.xy + float2(1e-4, 0.0));\nfloat s = dot(W.xy, d) * 0.010, h = 6.2831853 * M.g;\nfloat g = 0.55 + 0.45 * sin(0.9 * T - 0.35 * s + 1.7 * sin(0.23 * T));\nfloat k = 0.28 * sin(2.6 * T - 1.9 * s + h) + 0.16 * sin(5.3 * T + 2.7 * h);\nfloat a = A * M.r * (g + k) * F, z = max(L.z, 0.0);\nfloat3 o = float3(d * sin(a), cos(a) - 1.0) * z;\nreturn o + N * (M.b * 0.6 * F * (0.4 + 0.6 * g) * sin(17.0 * T + 5.0 * h + 0.35 * L.x));",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "V",
+       "W",
+       "L",
+       "N",
+       "T",
+       "F",
+       "A",
+       "M"
+      ]
+     }
+    }
+   ],
+   "liens": [
+    [
+     "uv",
+     "",
+     "Couleur",
+     "UVs"
+    ],
+    [
+     "uv",
+     "",
+     "Normale",
+     "UVs"
+    ],
+    [
+     "uv",
+     "",
+     "ORM",
+     "UVs"
+    ],
+    [
+     "Couleur",
+     "",
+     "teinte",
+     "T"
+    ],
+    [
+     "code",
+     "",
+     "teinte",
+     "W"
+    ],
+    [
+     "sommet",
+     "A",
+     "teinte",
+     "M"
+    ],
+    [
+     "averse",
+     "",
+     "teinte",
+     "Q"
+    ],
+    [
+     "ORM",
+     "",
+     "rugosite",
+     "R"
+    ],
+    [
+     "averse",
+     "",
+     "rugosite",
+     "Q"
+    ],
+    [
+     "teinte",
+     "",
+     "dos",
+     "C"
+    ],
+    [
+     "Couleur",
+     "RGBA",
+     "dos",
+     "T"
+    ],
+    [
+     "traverse",
+     "",
+     "dos",
+     "F"
+    ],
+    [
+     "sens_vent",
+     "",
+     "souffle",
+     "V"
+    ],
+    [
+     "monde",
+     "",
+     "souffle",
+     "W"
+    ],
+    [
+     "lieu",
+     "",
+     "souffle",
+     "L"
+    ],
+    [
+     "face",
+     "",
+     "souffle",
+     "N"
+    ],
+    [
+     "temps",
+     "",
+     "souffle",
+     "T"
+    ],
+    [
+     "force_vent",
+     "",
+     "souffle",
+     "F"
+    ],
+    [
+     "course",
+     "",
+     "souffle",
+     "A"
+    ],
+    [
+     "sommet",
+     "",
+     "souffle",
+     "M"
+    ]
+   ],
+   "sorties": [
+    [
+     "teinte",
+     "",
+     "MP_BASE_COLOR"
+    ],
+    [
+     "rugosite",
+     "",
+     "MP_ROUGHNESS"
+    ],
+    [
+     "Normale",
+     "",
+     "MP_NORMAL"
+    ],
+    [
+     "ORM",
+     "R",
+     "MP_AMBIENT_OCCLUSION"
+    ],
+    [
+     "dos",
+     "",
+     "MP_SUBSURFACE_COLOR"
+    ],
+    [
+     "souffle",
+     "",
+     "MP_WORLD_POSITION_OFFSET"
+    ]
+   ]
+  },
+  "M_Decor_Flamme": {
+   "proprietes": {
+    "two_sided": false,
+    "used_with_nanite": true,
+    "used_with_instanced_static_meshes": true,
+    "shading_model": "enum:MaterialShadingModel.MSM_UNLIT",
+    "blend_mode": "enum:BlendMode.BLEND_MASKED",
+    "opacity_mask_clip_value": 0.5,
+    "max_world_position_offset_displacement": 26.0
+   },
+   "noeuds": [
+    {
+     "nom": "uv",
+     "classe": "MaterialExpressionTextureCoordinate",
+     "p": {
+      "coordinate_index": 0
+     }
+    },
+    {
+     "nom": "sommet",
+     "classe": "MaterialExpressionVertexColor",
+     "p": {}
+    },
+    {
+     "nom": "Couleur",
+     "classe": "MaterialExpressionTextureSampleParameter2D",
+     "p": {
+      "parameter_name": "Couleur",
+      "texture": "texture:T_Decor_Terre_Couleur",
+      "sampler_type": "enum:MaterialSamplerType.SAMPLERTYPE_COLOR"
+     }
+    },
+    {
+     "nom": "objet",
+     "classe": "MaterialExpressionObjectPositionWS",
+     "p": {}
+    },
+    {
+     "nom": "monde",
+     "classe": "MaterialExpressionWorldPosition",
+     "p": {}
+    },
+    {
+     "nom": "face",
+     "classe": "MaterialExpressionVertexNormalWS",
+     "p": {}
+    },
+    {
+     "nom": "regard",
+     "classe": "MaterialExpressionCameraVectorWS",
+     "p": {}
+    },
+    {
+     "nom": "lueur",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Lueur",
+      "default_value": 9.0
+     }
+    },
+    {
+     "nom": "nuit",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Lueur_Nuit"
+     }
+    },
+    {
+     "nom": "vive",
+     "classe": "MaterialExpressionMultiply",
+     "p": {}
+    },
+    {
+     "nom": "un",
+     "classe": "MaterialExpressionConstant4Vector",
+     "p": {
+      "constant": "couleur:1,1,1,0"
+     }
+    },
+    {
+     "nom": "temps",
+     "classe": "MaterialExpressionTime",
+     "p": {}
+    },
+    {
+     "nom": "force_vent",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Vent"
+     }
+    },
+    {
+     "nom": "sens_vent",
+     "classe": "MaterialExpressionCollectionParameter",
+     "p": {
+      "collection": "collection:MPC_Decor",
+      "parameter_name": "Vent_Direction"
+     }
+    },
+    {
+     "nom": "braise",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Lumière de la flamme",
+      "code": "float e = 1.0 / max(abs(dot(normalize(N), V)), 0.5);\nfloat a = A * A, p = dot(O, float3(0.013, 0.017, 0.011));\nfloat f = 1.0 + 0.05 * sin(8.3 * T + p) + 0.035 * sin(19.7 * T + 2.3 * p) + 0.05 * sin(2.1 * T + 1.7 * p) * sin(13.1 * T + p);\nreturn pow(max(C, 1e-4), e) * A * (1.0 + 1.6 * a * a) * M.r * L * f;",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "C",
+       "A",
+       "M",
+       "L",
+       "N",
+       "V",
+       "O",
+       "T"
+      ]
+     }
+    },
+    {
+     "nom": "fondu",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Bord qui se fond",
+      "code": "float h = saturate((0.8555 - U.y) / 0.12933);\nfloat o = smoothstep(0.04, 0.66, abs(dot(normalize(N), V))) * saturate(0.22 + 3.6 * h) * (1.0 - 0.88 * smoothstep(0.5, 1.02, h));\nfloat2 q = Parameters.SvPosition.xy + 5.588238 * (float)View.StateFrameIndexMod8;\nreturn o + 0.5 - frac(52.9829189 * frac(dot(q, float2(0.06711056, 0.00583715))));",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT1",
+      "inputs": [
+       "U",
+       "N",
+       "V"
+      ]
+     }
+    },
+    {
+     "nom": "course",
+     "classe": "MaterialExpressionScalarParameter",
+     "p": {
+      "parameter_name": "Amplitude_Vent",
+      "default_value": 20.0
+     }
+    },
+    {
+     "nom": "souffle",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "Vent",
+      "code": "float2 d = normalize(V.xy + float2(1e-4, 0.0));\nfloat s = dot(W.xy, d) * 0.010;\nfloat g = 0.55 + 0.45 * sin(0.9 * T - 0.35 * s + 1.7 * sin(0.23 * T));\nfloat b = 0.25 * sin(3.1 * T - 2.4 * s + 0.02 * W.z);\nreturn float3(d * (g + b), -0.12 * abs(g + b)) * F * A * M;",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "V",
+       "W",
+       "T",
+       "F",
+       "A",
+       "M"
+      ]
+     }
+    },
+    {
+     "nom": "danse",
+     "classe": "MaterialExpressionCustom",
+     "p": {
+      "description": "La flamme danse",
+      "code": "float h = saturate((0.8555 - U.y) / 0.12933);\nfloat p = dot(O, float3(0.013, 0.017, 0.011));\nfloat2 b = float2(sin(3.7 * T + p) + 0.45 * sin(11.3 * T + 2.1 * p - 2.5 * h), sin(4.6 * T + 1.3 * p) + 0.45 * sin(9.1 * T + p - 2.5 * h));\nreturn float3(b * 0.55 * h * h, 0.50 * h * (0.6 * sin(7.9 * T + 1.7 * p) + 0.4 * sin(17.3 * T + p))) + S;",
+      "output_type": "enum:CustomMaterialOutputType.CMOT_FLOAT3",
+      "inputs": [
+       "U",
+       "O",
+       "T",
+       "S"
+      ]
+     }
+    }
+   ],
+   "liens": [
+    [
+     "uv",
+     "",
+     "Couleur",
+     "UVs"
+    ],
+    [
+     "lueur",
+     "",
+     "vive",
+     "A"
+    ],
+    [
+     "nuit",
+     "",
+     "vive",
+     "B"
+    ],
+    [
+     "Couleur",
+     "",
+     "braise",
+     "C"
+    ],
+    [
+     "Couleur",
+     "A",
+     "braise",
+     "A"
+    ],
+    [
+     "un",
+     "",
+     "braise",
+     "M"
+    ],
+    [
+     "vive",
+     "",
+     "braise",
+     "L"
+    ],
+    [
+     "face",
+     "",
+     "braise",
+     "N"
+    ],
+    [
+     "regard",
+     "",
+     "braise",
+     "V"
+    ],
+    [
+     "objet",
+     "",
+     "braise",
+     "O"
+    ],
+    [
+     "temps",
+     "",
+     "braise",
+     "T"
+    ],
+    [
+     "uv",
+     "",
+     "fondu",
+     "U"
+    ],
+    [
+     "face",
+     "",
+     "fondu",
+     "N"
+    ],
+    [
+     "regard",
+     "",
+     "fondu",
+     "V"
+    ],
+    [
+     "sens_vent",
+     "",
+     "souffle",
+     "V"
+    ],
+    [
+     "monde",
+     "",
+     "souffle",
+     "W"
+    ],
+    [
+     "temps",
+     "",
+     "souffle",
+     "T"
+    ],
+    [
+     "force_vent",
+     "",
+     "souffle",
+     "F"
+    ],
+    [
+     "course",
+     "",
+     "souffle",
+     "A"
+    ],
+    [
+     "sommet",
+     "A",
+     "souffle",
+     "M"
+    ],
+    [
+     "uv",
+     "",
+     "danse",
+     "U"
+    ],
+    [
+     "objet",
+     "",
+     "danse",
+     "O"
+    ],
+    [
+     "temps",
+     "",
+     "danse",
+     "T"
+    ],
+    [
+     "souffle",
+     "",
+     "danse",
+     "S"
+    ]
+   ],
+   "sorties": [
+    [
+     "braise",
+     "",
+     "MP_EMISSIVE_COLOR"
+    ],
+    [
+     "fondu",
+     "",
+     "MP_OPACITY_MASK"
+    ],
+    [
+     "danse",
+     "",
+     "MP_WORLD_POSITION_OFFSET"
+    ]
+   ]
   }
  },
  "collection": {
@@ -4343,7 +5508,7 @@
    },
    "scalaires": {
     "Grain_Sans": 0.5,
-    "Grain_Repete": 12.0,
+    "Grain_Repete": 6.0,
     "Bois": 1.0
    }
   },
@@ -4357,7 +5522,7 @@
    },
    "scalaires": {
     "Grain_Sans": 0.5,
-    "Grain_Repete": 12.0,
+    "Grain_Repete": 6.0,
     "Bois": 1.0
    }
   },
@@ -4483,6 +5648,50 @@
     "Grain_Sans": 0.0,
     "Grain_Repete": 1.0
    }
+  },
+  "MI_Decor_Jardin": {
+   "parent": "M_Decor_Plein",
+   "textures": {
+    "Couleur": "T_Decor_Jardin_Couleur",
+    "Normale": "T_Decor_Jardin_Normale",
+    "ORM": "T_Decor_Jardin_ORM",
+    "Grain": "T_Decor_Grain_Pierre"
+   },
+   "scalaires": {
+    "Grain_Sans": 0.35,
+    "Grain_Repete": 7.0,
+    "Bois": 0.0
+   }
+  },
+  "MI_Decor_Jardin_Vent": {
+   "parent": "M_Decor_Suspendu",
+   "textures": {
+    "Couleur": "T_Decor_Jardin_Couleur",
+    "Normale": "T_Decor_Jardin_Normale",
+    "ORM": "T_Decor_Jardin_ORM",
+    "Grain": "T_Decor_Grain_Pierre"
+   },
+   "scalaires": {
+    "Grain_Sans": 0.35,
+    "Grain_Repete": 7.0,
+    "Bois": 0.0
+   }
+  },
+  "MI_Decor_Feuillage": {
+   "parent": "M_Decor_Feuillage",
+   "textures": {
+    "Couleur": "T_Decor_Jardin_Couleur",
+    "Normale": "T_Decor_Jardin_Normale",
+    "ORM": "T_Decor_Jardin_ORM"
+   },
+   "scalaires": {}
+  },
+  "MI_Decor_Flamme": {
+   "parent": "M_Decor_Flamme",
+   "textures": {
+    "Couleur": "T_Decor_Terre_Couleur"
+   },
+   "scalaires": {}
   }
  }
 }

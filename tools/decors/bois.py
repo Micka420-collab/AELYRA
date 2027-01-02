@@ -163,7 +163,7 @@ def bout(t: Toile, graine: int, rond=True, ton=1.0, gris=0.5) -> Champs:
     a = np.arctan2(dy, dx)
     d = np.hypot(dx, dy) * (1 + 0.05 * np.sin(2 * a + r.uniform(0, 6)) + 0.03 * np.sin(5 * a + r.uniform(0, 6))) + 0.0018 * t.fbm(0.03, 3, 1)
     dur = _cernes(d / (espace * (1 + 0.35 * np.cos(a - graine))) + 0.4 * t.fbm(0.05, 2, 2))
-    relief = 0.00035 * dur + 0.00022 * t.fbm(0.0016, 2, 3) + 0.0004 * t.fbm((0.4, 0.004), 2, 4)
+    relief = 0.00026 * dur + 0.00018 * t.fbm(0.0016, 2, 3) + 0.00020 * t.fbm((0.4, 0.004), 2, 4)
     m_f = np.zeros_like(d)
     n = 5
     for k in range(n):

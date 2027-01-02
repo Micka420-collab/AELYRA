@@ -12,6 +12,7 @@ import numpy as np
 
 from .bruits import Toile, lisse, mele
 from .peinture import coul, creux, flou, saillie
+from .pierre import calcaire
 from .planche import Champs
 
 # iris : feuille bleutée, comme cirée ; lis : vert plus jaune ; paille : feuille de l'an passé
@@ -273,10 +274,10 @@ def mousse(t: Toile, graine: int) -> Champs:
         pris = h > dessus
         dessus, clair = np.where(pris, h, dessus), np.where(pris, ident, clair)
     relief += 0.0030 * dessus
-    c = mele(coul(0.0085, 0.0110, 0.0035), coul(0.118, 0.122, 0.030), np.clip(1.25 * dessus ** 1.3 + 0.10 * bosse - 0.05, 0, 1))
-    c = mele(c, coul(0.205, 0.175, 0.050), 0.55 * (clair > 0.72) * lisse(dessus, 0.45, 0.85))               # pointes dorées
+    c = mele(coul(0.0120, 0.0150, 0.0050), coul(0.172, 0.182, 0.054), np.clip(1.30 * dessus + 0.16 * bosse - 0.04, 0, 1))
+    c = mele(c, coul(0.262, 0.226, 0.074), 0.55 * (clair > 0.72) * lisse(dessus, 0.45, 0.85))               # pointes dorées
     c = mele(c, coul(0.090, 0.058, 0.026), 0.60 * lisse(t.fbm(0.055, 4, 12), 0.16, 0.50) * lisse(dessus, 0.1, 0.5))   # plaques qui sèchent
-    return Champs(relief, c, np.full_like(bosse, 0.93), 0.0, 0.0, np.clip(0.25 + 1.1 * dessus, 0, 1) * (0.9 + 0.1 * creux(relief, t.densite, (0.004, 0.012), f)))
+    return Champs(relief, c, np.full_like(bosse, 0.93), 0.0, 0.0, np.clip(0.42 + 1.1 * dessus, 0, 1) * (0.9 + 0.1 * creux(relief, t.densite, (0.004, 0.012), f)))
 
 
 def granit(t: Toile, graine: int) -> Champs:
@@ -296,6 +297,22 @@ def granit(t: Toile, graine: int) -> Champs:
     o = creux(relief, t.densite, (0.0014, 0.005, 0.014), f)
     c = mele(c, coul(0.022, 0.019, 0.015), np.clip(0.75 * fente + 0.5 * (1 - o), 0, 0.85))
     return Champs(relief, c, np.clip(0.80 + 0.10 * moyen, 0.5, 0.95), 0.0, 0.0, o)
+
+
+def gres(t: Toile, graine: int) -> Champs:
+    """Pierre des jardinières : calcaire de dehors, scié lisse, bruni par la pluie et la poussière du quai, piqué de lichen."""
+    s = calcaire(t, graine, taille=0.22, use=0.30, trous=0.55, fissure=0.0011)
+    c = s.couleur * coul(0.455, 0.435, 0.400)
+    c = c * (1 - 0.34 * lisse(t.fbm((0.20, 0.13), 4, 31), 0.00, 0.60))[..., None]                            # plages brunies
+    c = mele(c, coul(0.066, 0.050, 0.031), 0.55 * lisse(t.fbm((0.075, 0.11), 4, 32), 0.22, 0.62))             # taches d'eau, plus hautes que larges
+    f1, _, ident = t.cellules(0.030, 33, 0.95)
+    d = f1 * (1 + 0.55 * t.fbm(0.010, 3, 34)) / (0.16 + 0.24 * ((ident * 7) % 1))
+    pris = (ident > 0.82) * (lisse(d, 1.0, 0.86))
+    lichen = mele(coul(0.205, 0.205, 0.160), coul(0.150, 0.135, 0.048), (ident * 31) % 1 > 0.6)
+    c = mele(c, lichen * (1 + 0.35 * lisse(d, 0.62, 0.95) - 0.25 * t.fbm(0.004, 2, 35))[..., None], 0.62 * pris)        # rosettes de lichen, pâles au bord
+    g = t.fbm(0.0020, 2, 36)
+    c = c * (1 + 0.16 * g)[..., None]
+    return Champs(s.relief + 0.00018 * pris + 0.00010 * g, c, np.clip(s.rugosite + 0.04, 0.5, 0.97), 0.0, 0.0, s.ombre)
 
 
 def cire_de_feuille(age: float):

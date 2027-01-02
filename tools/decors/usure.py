@@ -56,15 +56,18 @@ TEMPS = (
     Temps("bronze noirci", 0.0028, (0.290, 0.205, 0.132), 0.00, 0.36, 1.0, 0.52, 0.20, (0.026, 0.027, 0.023), (0.088, 0.096, 0.080), 0.42, 0.86),
     Temps("cuir", 0.0042, (0.240, 0.130, 0.068), 0.20, 0.58, 0.0, 0.78, 0.28, (0.024, 0.013, 0.008), (0.120, 0.082, 0.052), 0.50, 0.80),
     Temps("bois de bout", 0.0050, (0.150, 0.087, 0.047), 0.55, 0.80, 0.0, 0.45, 0.32, (0.031, 0.020, 0.013), (0.112, 0.082, 0.057), 0.46, 0.92),   # il boit l'eau : il grise par taches, jamais le long d'un fil
+    Temps("pierre sombre", 0.0085, (0.270, 0.236, 0.184), 0.55, 0.92, 0.0, 0.66, 0.34, (0.046, 0.039, 0.028), (0.135, 0.118, 0.086), 0.46, 0.94),   # grès et granit du dehors : l'arête pâlit, jamais jusqu'au blanc
 )
-BOIS, PEINT, FER, CUIVRE, PIERRE, EMAIL, ECAILLE, ETOFFE, ORNE, NEUVE, NOIRCI, CUIR, BOUT = range(13)
+BOIS, PEINT, FER, CUIVRE, PIERRE, EMAIL, ECAILLE, ETOFFE, ORNE, NEUVE, NOIRCI, CUIR, BOUT, BORNE = range(14)
 # force du grain fin (`grain.py`) : l'émail et le cuir poli n'en montrent presque pas
-GRAIN = (1.00, 0.75, 1.00, 0.90, 1.00, 0.12, 0.35, 1.00, 0.45, 0.85, 0.80, 0.10, 0.00)
+GRAIN = (1.00, 0.75, 1.00, 0.90, 1.00, 0.12, 0.35, 1.00, 0.45, 0.85, 0.80, 0.10, 0.00, 1.00)
 GRAIN_SANS = {"Cordage": 1.0, "Filet": 0.6, "Etoffe": 0.0, "Bois": 0.5, "Metal": 0.5, "Terre": 0.08, "Vivant": 0.0, "Jardin": 0.35, "Feuillage": 0.0}   # par emplacement, pour ce qui ne s'use pas
 FLOU = (0.04, 0.66)                      # bord d'une flamme : cosinus où elle apparaît, où elle est pleine
 PIED, POINTE = (0.22, 3.6), (0.50, 1.02, 0.88)   # elle naît presque transparente : ce qu'on en voit au pied, à quelle vitesse elle s'épaissit ; où sa pointe se dissipe, et combien
 GRAS, SEL = (0.0, 0.90), (0.08, 1.05)    # masque DEPOT : où le gras et le sel commencent à se voir, où ils couvrent tout
+POLI = (2.2, 0.60, 0.33, 0.85)      # la main et la corde ferment le bois : plein effet dès −1/2,2 ; part du relief effacée ; rugosité visée, et jusqu'où on y va
 GRAS_TON, GRAS_GARDE, SEL_TON, SEL_COUVRE = (0.0035, 0.0026, 0.0018), 0.34, (0.400, 0.382, 0.340), 0.58
+MONTEE, BOSSES = (0.30, 1.45), (1.6, 3.2)    # l'arête usée se découvre en fondu ; ce que les creux peints et le grain fin en gardent sombre
 BIAIS = 0.50                             # regard le plus rasant que compte une vitre ou une flamme (cosinus)
 ECART = 0.0725                           # écart type des bruits, autour de 0,5 ; la matière les ramène à un écart type de un
 
@@ -76,7 +79,7 @@ def classe(planche: str, zone: str) -> int:
     if planche == "Metal":
         if zone.startswith(("frise", "medaillon", "plaque", "embleme")):
             return ORNE
-        return FER if "_f" in zone else NOIRCI if "_n" in zone else CUIVRE
+        return FER if "_f" in zone or "_r" in zone else NOIRCI if "_n" in zone else CUIVRE
     if planche == "Etoffe":
         return CUIR if zone.startswith("cuir") else ETOFFE if zone.startswith(("indigo", "ivoire", "garance", "jute")) else -1
     if planche == "Terre":
@@ -86,11 +89,11 @@ def classe(planche: str, zone: str) -> int:
             return EMAIL
         return ECAILLE if zone.startswith(("ecaille", "osier", "liege")) else -1
     if planche == "Jardin":
-        return PIERRE if zone.startswith("granit") else BOIS if zone.startswith("baguette") else -1
+        return BORNE if zone.startswith(("granit", "gres")) else BOIS if zone.startswith("baguette") else -1
     return -1
 
 
-PLEIN_JARDIN = ("humus", "mousse", "granit", "baguette")      # le reste de la planche Jardin est fait de feuilles et de pétales
+PLEIN_JARDIN = ("humus", "mousse", "granit", "gres", "baguette")      # le reste de la planche Jardin est fait de feuilles et de pétales
 
 
 def feuillage(m: Maille, z=None) -> np.ndarray:
