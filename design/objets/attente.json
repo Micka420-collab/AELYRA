@@ -1,0 +1,496 @@
+{
+ "schema_version": 1,
+ "note": "Objets dessinés dont les règles arrivent par une autre pull request. Dès qu'un identifiant est dans design/data/items.json, c'est ce fichier-là qui fait foi : retirer la ligne d'ici.",
+ "records": [
+  {
+   "id": "sap_balm",
+   "name": "Baume des Nervures",
+   "category": "consumable",
+   "rarity": "uncommon",
+   "source": "potions et repas"
+  },
+  {
+   "id": "twin_draught",
+   "name": "Fiole à deux goulots",
+   "category": "consumable",
+   "rarity": "rare",
+   "source": "potions et repas"
+  },
+  {
+   "id": "spring_tide",
+   "name": "Élixir de Grande Marée",
+   "category": "consumable",
+   "rarity": "rare",
+   "source": "potions et repas"
+  },
+  {
+   "id": "live_current",
+   "name": "Élixir de Courant vif",
+   "category": "consumable",
+   "rarity": "rare",
+   "source": "potions et repas"
+  },
+  {
+   "id": "shell_brew",
+   "name": "Élixir de Carapace",
+   "category": "consumable",
+   "rarity": "rare",
+   "source": "potions et repas"
+  },
+  {
+   "id": "titan_tear",
+   "name": "Larme d’Oréa",
+   "category": "consumable",
+   "rarity": "epic",
+   "source": "potions et repas"
+  },
+  {
+   "id": "sela_dose",
+   "name": "La Dose de Séla",
+   "category": "consumable",
+   "rarity": "epic",
+   "source": "potions et repas"
+  },
+  {
+   "id": "suture_powder",
+   "name": "Poudre de Suture",
+   "category": "consumable",
+   "rarity": "common",
+   "source": "potions et repas"
+  },
+  {
+   "id": "thaw_drops",
+   "name": "Gouttes de Dégel",
+   "category": "consumable",
+   "rarity": "uncommon",
+   "source": "potions et repas"
+  },
+  {
+   "id": "mute_water",
+   "name": "Eau muette",
+   "category": "consumable",
+   "rarity": "uncommon",
+   "source": "potions et repas"
+  },
+  {
+   "id": "ward_sap",
+   "name": "Garde-Sève",
+   "category": "consumable",
+   "rarity": "uncommon",
+   "source": "potions et repas"
+  },
+  {
+   "id": "ward_stone",
+   "name": "Garde-Strate",
+   "category": "consumable",
+   "rarity": "uncommon",
+   "source": "potions et repas"
+  },
+  {
+   "id": "ward_frost",
+   "name": "Garde-Givre",
+   "category": "consumable",
+   "rarity": "uncommon",
+   "source": "potions et repas"
+  },
+  {
+   "id": "ward_fire",
+   "name": "Garde-Braise",
+   "category": "consumable",
+   "rarity": "uncommon",
+   "source": "potions et repas"
+  },
+  {
+   "id": "ward_storm",
+   "name": "Garde-Foudre",
+   "category": "consumable",
+   "rarity": "uncommon",
+   "source": "potions et repas"
+  },
+  {
+   "id": "ward_echo",
+   "name": "Garde-Écho",
+   "category": "consumable",
+   "rarity": "uncommon",
+   "source": "potions et repas"
+  },
+  {
+   "id": "lamp_drops",
+   "name": "Gouttes-lampes",
+   "category": "consumable",
+   "rarity": "uncommon",
+   "source": "potions et repas"
+  },
+  {
+   "id": "way_back",
+   "name": "Sable du retour",
+   "category": "consumable",
+   "rarity": "uncommon",
+   "source": "potions et repas"
+  },
+  {
+   "id": "finder_ink",
+   "name": "Encre de piste",
+   "category": "consumable",
+   "rarity": "rare",
+   "source": "potions et repas"
+  },
+  {
+   "id": "two_slices",
+   "name": "Les deux tartines",
+   "category": "consumable",
+   "rarity": "common",
+   "source": "potions et repas"
+  },
+  {
+   "id": "grilled_sardines",
+   "name": "Sardines du quai",
+   "category": "consumable",
+   "rarity": "common",
+   "source": "potions et repas"
+  },
+  {
+   "id": "tide_crepes",
+   "name": "Crêpes aux deux cuillères",
+   "category": "consumable",
+   "rarity": "uncommon",
+   "source": "potions et repas"
+  },
+  {
+   "id": "clock_biscuit",
+   "name": "Biscuit-horloge",
+   "category": "consumable",
+   "rarity": "common",
+   "source": "potions et repas"
+  },
+  {
+   "id": "six_twelve_box",
+   "name": "Gamelle de six heures douze",
+   "category": "consumable",
+   "rarity": "uncommon",
+   "source": "potions et repas"
+  },
+  {
+   "id": "queue_soup",
+   "name": "Soupe de la file",
+   "category": "consumable",
+   "rarity": "uncommon",
+   "source": "potions et repas"
+  },
+  {
+   "id": "ash_loaf",
+   "name": "Pain sous la cendre",
+   "category": "consumable",
+   "rarity": "common",
+   "source": "potions et repas"
+  },
+  {
+   "id": "forge_skewers",
+   "name": "Brochettes de forge",
+   "category": "consumable",
+   "rarity": "uncommon",
+   "source": "potions et repas"
+  },
+  {
+   "id": "one_hand_pasty",
+   "name": "Chausson d’une main",
+   "category": "consumable",
+   "rarity": "common",
+   "source": "potions et repas"
+  },
+  {
+   "id": "eleven_knot_cheese",
+   "name": "Fromage aux onze nœuds",
+   "category": "consumable",
+   "rarity": "uncommon",
+   "source": "potions et repas"
+  },
+  {
+   "id": "two_handle_cake",
+   "name": "Gâteau à deux poignées",
+   "category": "consumable",
+   "rarity": "rare",
+   "source": "potions et repas"
+  },
+  {
+   "id": "kelp_cake",
+   "name": "Gâteau d’algue",
+   "category": "consumable",
+   "rarity": "common",
+   "source": "potions et repas"
+  },
+  {
+   "id": "lamp_broth",
+   "name": "Bouillon de lampes",
+   "category": "consumable",
+   "rarity": "rare",
+   "source": "potions et repas"
+  },
+  {
+   "id": "extra_plate",
+   "name": "L’assiette de plus",
+   "category": "consumable",
+   "rarity": "rare",
+   "source": "potions et repas"
+  },
+  {
+   "id": "lauze_roast",
+   "name": "Navets rôtis de Lauze",
+   "category": "consumable",
+   "rarity": "common",
+   "source": "potions et repas"
+  },
+  {
+   "id": "amber_cider",
+   "name": "Cidre d’ambre",
+   "category": "consumable",
+   "rarity": "common",
+   "source": "potions et repas"
+  },
+  {
+   "id": "arrival_tea",
+   "name": "Thé pour qui arrive",
+   "category": "consumable",
+   "rarity": "uncommon",
+   "source": "potions et repas"
+  },
+  {
+   "id": "amber_berry",
+   "name": "Baies d’ambre",
+   "category": "resource",
+   "rarity": "common",
+   "source": "potions et repas"
+  },
+  {
+   "id": "whistle_cap",
+   "name": "Champignon siffleur",
+   "category": "resource",
+   "rarity": "common",
+   "source": "potions et repas"
+  },
+  {
+   "id": "quay_sardine",
+   "name": "Sardine du quai",
+   "category": "resource",
+   "rarity": "common",
+   "source": "potions et repas"
+  },
+  {
+   "id": "lauze_turnip",
+   "name": "Navet de Lauze",
+   "category": "resource",
+   "rarity": "common",
+   "source": "potions et repas"
+  },
+  {
+   "id": "sluice_onion",
+   "name": "Oignon des Vannes",
+   "category": "resource",
+   "rarity": "common",
+   "source": "potions et repas"
+  },
+  {
+   "id": "kelp_ribbon",
+   "name": "Ruban d’algue",
+   "category": "resource",
+   "rarity": "common",
+   "source": "potions et repas"
+  },
+  {
+   "id": "rib_flour",
+   "name": "Farine de Nervurier",
+   "category": "resource",
+   "rarity": "common",
+   "source": "potions et repas"
+  },
+  {
+   "id": "bell_honey",
+   "name": "Miel de carillon",
+   "category": "resource",
+   "rarity": "uncommon",
+   "source": "potions et repas"
+  },
+  {
+   "id": "caravan_milk",
+   "name": "Lait de caravane",
+   "category": "resource",
+   "rarity": "common",
+   "source": "potions et repas"
+  },
+  {
+   "id": "stone_egg",
+   "name": "Œuf de grimpeur",
+   "category": "resource",
+   "rarity": "common",
+   "source": "potions et repas"
+  },
+  {
+   "id": "lamp_petals",
+   "name": "Pétales de fleur-lampe",
+   "category": "resource",
+   "rarity": "uncommon",
+   "source": "potions et repas"
+  },
+  {
+   "id": "distress_flare",
+   "name": "Pousse-étoile",
+   "category": "consumable",
+   "rarity": "uncommon",
+   "source": "donjons et détresse"
+  },
+  {
+   "id": "sun_flare",
+   "name": "Pousse-soleil",
+   "category": "consumable",
+   "rarity": "rare",
+   "source": "donjons et détresse"
+  },
+  {
+   "id": "first_underways",
+   "name": "Sifflet de la treizième ronde",
+   "category": "relic",
+   "rarity": "mythic",
+   "source": "donjons et détresse"
+  },
+  {
+   "id": "first_memory_gallery",
+   "name": "Masque au vrai visage",
+   "category": "relic",
+   "rarity": "mythic",
+   "source": "donjons et détresse"
+  },
+  {
+   "id": "first_low_sluices",
+   "name": "Clef des quatre eaux",
+   "category": "relic",
+   "rarity": "mythic",
+   "source": "donjons et détresse"
+  },
+  {
+   "id": "first_absent_house",
+   "name": "Couvert de l'invité",
+   "category": "relic",
+   "rarity": "mythic",
+   "source": "donjons et détresse"
+  },
+  {
+   "id": "first_oath_registry",
+   "name": "Plume qui ne raye plus",
+   "category": "relic",
+   "rarity": "mythic",
+   "source": "donjons et détresse"
+  },
+  {
+   "id": "first_rusted_anchor",
+   "name": "Clou du premier souffle",
+   "category": "relic",
+   "rarity": "mythic",
+   "source": "donjons et détresse"
+  },
+  {
+   "id": "first_mute_furnace",
+   "name": "Braise de la dernière équipe",
+   "category": "relic",
+   "rarity": "mythic",
+   "source": "donjons et détresse"
+  },
+  {
+   "id": "first_halmyre_gate",
+   "name": "La quatre cent sixième lance",
+   "category": "relic",
+   "rarity": "mythic",
+   "source": "donjons et détresse"
+  },
+  {
+   "id": "first_cut_bridge",
+   "name": "La planche intacte",
+   "category": "relic",
+   "rarity": "mythic",
+   "source": "donjons et détresse"
+  },
+  {
+   "id": "first_dead_beacon",
+   "name": "Éclat qui dit vrai",
+   "category": "relic",
+   "rarity": "mythic",
+   "source": "donjons et détresse"
+  },
+  {
+   "id": "first_breach",
+   "name": "Le heurtoir d'en face",
+   "category": "relic",
+   "rarity": "mythic",
+   "source": "donjons et détresse"
+  },
+  {
+   "id": "first_thousand_names",
+   "name": "Le clou aux mille noms",
+   "category": "relic",
+   "rarity": "mythic",
+   "source": "donjons et détresse"
+  },
+  {
+   "id": "loose_thread",
+   "name": "Fil décousu",
+   "category": "material",
+   "rarity": "common",
+   "source": "artisanat"
+  },
+  {
+   "id": "tide_bath",
+   "name": "Bain de marée",
+   "category": "material",
+   "rarity": "uncommon",
+   "source": "artisanat"
+  },
+  {
+   "id": "noon_wax",
+   "name": "Cire de midi",
+   "category": "material",
+   "rarity": "uncommon",
+   "source": "artisanat"
+  },
+  {
+   "id": "hold_cord",
+   "name": "Corde qui tient",
+   "category": "material",
+   "rarity": "uncommon",
+   "source": "artisanat"
+  },
+  {
+   "id": "tight_ember",
+   "name": "Braise serrée",
+   "category": "material",
+   "rarity": "rare",
+   "source": "artisanat"
+  },
+  {
+   "id": "twin_knot",
+   "name": "Nœud jumeau",
+   "category": "material",
+   "rarity": "rare",
+   "source": "artisanat"
+  },
+  {
+   "id": "beat_faint",
+   "name": "Battement faible",
+   "category": "material",
+   "rarity": "uncommon",
+   "source": "artisanat"
+  },
+  {
+   "id": "beat_deep",
+   "name": "Battement sourd",
+   "category": "material",
+   "rarity": "rare",
+   "source": "artisanat"
+  },
+  {
+   "id": "beat_great",
+   "name": "Grand battement",
+   "category": "material",
+   "rarity": "epic",
+   "source": "artisanat"
+  }
+ ]
+}

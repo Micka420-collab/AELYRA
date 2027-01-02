@@ -15,12 +15,12 @@ from ..atelier import plaque as P
 from ..atelier.bruits import bosses, cellules, cretes, fbm, lisse
 from .communs import TAU
 
-AMBRE = dict(couleur=(1.0, 0.33, 0.030), coeur=(1.0, 0.56, 0.13))
-VERT = dict(couleur=(0.10, 0.92, 0.55), coeur=(0.46, 1.0, 0.78))
-BLEU = dict(couleur=(0.10, 0.40, 1.0), coeur=(0.44, 0.76, 1.0))
-VIOLET = dict(couleur=(0.36, 0.16, 1.0), coeur=(0.66, 0.50, 1.0))
-BRAISE = dict(couleur=(1.0, 0.15, 0.010), coeur=(1.0, 0.40, 0.07))
-NACRE = dict(couleur=(0.22, 0.56, 1.0), coeur=(0.60, 0.85, 1.0))
+AMBRE = dict(couleur=(1.0, 0.17, 0.004), coeur=(1.0, 0.42, 0.03))
+VERT = dict(couleur=(0.0, 0.55, 0.20), coeur=(0.10, 0.95, 0.42))
+BLEU = dict(couleur=(0.0, 0.16, 1.0), coeur=(0.03, 0.42, 1.0))
+VIOLET = dict(couleur=(0.42, 0.02, 1.0), coeur=(0.62, 0.22, 1.0))
+BRAISE = dict(couleur=(1.0, 0.06, 0.0), coeur=(1.0, 0.26, 0.01))
+NACRE = dict(couleur=(0.02, 0.38, 0.80), coeur=(0.25, 0.75, 1.0))
 
 CU = ("cuivre_arme", M.cuivre, dict(graine=4, oxy=0.35))
 CU_V = ("cuivre_verdi", M.cuivre, dict(graine=6, oxy=1.0))
@@ -41,8 +41,8 @@ CUIR_VERT = cuir("cuir_vert", (0.090, 0.130, 0.070), (0.026, 0.040, 0.022))
 
 
 def lum(nom, c, force=3.0):
-    """Lumière d'arme. La force est tenue basse : la couleur doit rester franche au cœur, jamais blanche."""
-    return (nom, M.lumiere, dict(c, force=force * 0.34))
+    """Lumière d'arme : bord franc, cœur plus vif. La force est ramenée là où l'écran garde la couleur, jamais au blanc."""
+    return (nom, M.feu, dict(c, force=min(0.42 + 0.115 * force, 1.6)))
 
 
 # ---- aciers -----------------------------------------------------------------------------------------------------

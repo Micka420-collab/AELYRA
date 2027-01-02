@@ -35,9 +35,10 @@ _etat = {"niveau": NIVEAUX["sculpture"], "taille": 10.0}
 
 
 @contextmanager
-def niveau(nom, taille=10.0):
+def niveau(nom, taille=10.0, souple=1.0):
+    """Travaille à un niveau donné. `souple` agrandit l'écart permis, pour qu'un petit objet tienne dans son budget."""
     avant = dict(_etat)
-    _etat["niveau"], _etat["taille"] = NIVEAUX[nom], float(taille)
+    _etat["niveau"], _etat["taille"], _etat["souple"] = NIVEAUX[nom], float(taille), 1.0 if NIVEAUX[nom].relief else float(souple)
     try:
         yield NIVEAUX[nom]
     finally:
@@ -71,7 +72,7 @@ def fin():
 
 
 def ecart():
-    return _etat["niveau"].ecart * _etat["taille"]
+    return _etat["niveau"].ecart * _etat["taille"] * _etat.get("souple", 1.0)
 
 
 def cotes(rayon, mini=None, maxi=None):

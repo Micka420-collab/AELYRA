@@ -34,7 +34,7 @@ def G(k=1.45):
 def ligne(pts, s=1, n=None, y=0.0):
     """Courbe d'une branche. `pts` : (x, z) ou (x, z, y), du manche vers la pointe ; `s` = -1 pour la branche du bas."""
     q = np.array([(p[0], (p[2] if len(p) > 2 else 0.0) + y, s * B(p[1])) for p in pts], float)
-    return F.courbe(q, n or (260 if F.fin() else 24))
+    return F.courbe(q, n or 260)                      # le tube se simplifie lui-même aux niveaux du jeu
 
 
 def poignee(o, genre="cuir", matiere=None, r=1.5, graine=0, h=6.6, nom="prise"):
@@ -326,39 +326,44 @@ def squall_bow(o):
 def beacon_bow(o):
     """Arc du Phare mort : épique. La lentille du phare de Cindre, remontée dans un arc. Dedans, une clarté qui ne guide plus personne."""
     f = [(3.4, 12.0), (6.2, 24.0), (4.6, 38.0), (-3.0, 53.0), (-13.4, 66.0), (-21.0, 75.0), (-22.8, 80.0)]
+    k = G(1.42)
+    R = 5.6 * k
+    p0 = np.array([3.0, 0.0, B(23.0) if F.icone() else B(20.0)])
     for s in (1, -1):
         c = ligne(f, s)
+        if s > 0:                               # la branche haute part de la monture de la lentille, jamais devant le verre
+            c = c[np.linalg.norm(c - p0, axis=1) > R + 0.2]
+            c = c[c[:, 2] > p0[2]]
+            c = F.reechantillonne(c, 160)
         t = np.linspace(0, 1, len(c))
         T1 = np.gradient(c, axis=0)
         T1 /= np.linalg.norm(T1, axis=1)[:, None]
         dos = np.stack([T1[:, 2] * s, 0 * t, -T1[:, 0] * s], 1)
-        # deux longerons et leurs croisillons, comme la galerie d'un phare
-        w = (3.3 * (1 - t) ** 0.8 + 0.25) * G(1.1)
+        # deux longerons et leurs croisillons, comme la galerie d'un phare ; ils se rejoignent aux deux bouts
+        w = (3.3 * (1 - t) ** 0.8 * np.clip(t * 5.0 + 0.10, 0, 1) ** 0.7 + 0.25) * G(1.1)
         a, b = c + dos * w[:, None], c - dos * w[:, None]
         o.ajoute(f"longeron_a{s}", F.tube(a, lambda u: G() * (1.02 - 0.52 * u), haut=(0, 1, 0)), IV, vif=60)
         o.ajoute(f"longeron_b{s}", F.tube(b, lambda u: G() * (0.90 - 0.45 * u), haut=(0, 1, 0)), CU_V, vif=60)
-        o.ajoute(f"etrier{s}", F.tube(F.courbe([b[0], c[0] - (c[8] - c[0]) * 0.35, a[0]], 40), G(1.25) * 1.15, haut=(0, 1, 0)), IV, vif=60)
         cr = []
         n = 7 if F.fin() or F.ecart() < 0.2 else 4
-        for k in range(n):
-            i, j = int((0.05 + 0.80 * k / n) * (len(c) - 1)), int((0.05 + 0.80 * (k + 1) / n) * (len(c) - 1))
+        for i_ in range(n):
+            i, j = int((0.11 + 0.75 * i_ / n) * (len(c) - 1)), int((0.11 + 0.75 * (i_ + 1) / n) * (len(c) - 1))
             for p, q in (((a, i), (b, j)), ((b, i), (a, j))):
-                cr.append(F.tube(np.linspace(p[0][p[1]], q[0][q[1]], 12), G(1.3) * (0.40 - 0.020 * k), n=None if F.fin() else 3))
+                cr.append(F.tube(np.linspace(p[0][p[1]], q[0][q[1]], 12), G(1.3) * (0.40 - 0.020 * i_), n=None if F.fin() else 3))
         o.ajoute(f"croisillons{s}", F.reunit(cr), CU_V, vif=60)
         bout(o, s, IV, r=0.90, x=XC - 0.4)
-        # bras qui portent la poignée
-        o.ajoute(f"bras{s}", F.tube(F.courbe([(0.0, 0, s * B(6.0)), (0.6, 0, s * B(8.6)), (3.2, 0, s * B(12.6))], 40), lambda u: G(1.2) * 1.55, haut=(0, 1, 0)), IV, vif=60)
-    # la lentille à échelons : elle occupe la fenêtre de tir, au-dessus de la main
-    k = G(1.42)
-    z0 = B(20.0) if not F.icone() else B(23.0)
-    R = 5.6 * k
-    ec = [(0.0, 1.9), (1.30, 1.55), (1.34, 0.95), (2.30, 1.30), (2.34, 0.75), (3.30, 1.15), (3.34, 0.62), (4.25, 1.00), (4.30, 0.50), (5.05, 0.80), (5.10, 0.0)]
-    pr = [(r * k, -h * k) + (("v",) if i else ()) for i, (r, h) in enumerate(ec)] + [(r * k, h * k) + (("v",) if i < len(ec) - 1 else ()) for i, (r, h) in reversed(list(enumerate(ec[:-1])))]
-    m = F.tour(pr, n=None if F.fin() else 10) if F.fin() else F.tour([(0, -1.2 * k), (5.05 * k, -0.4 * k, "v"), (5.05 * k, 0.4 * k, "v"), (0, 1.2 * k)], n=10)
-    p0 = np.array([3.0, 0.0, z0])
-    Ry = F.vers((0, -1, 0))
-    o.ajoute("lentille", m.matrice(Ry, p0), ("verre_phare", M.verre, dict(teinte=(0.80, 0.97, 0.93), onde=0.4, sale=0.8, graine=6)), vif=20)
-    o.ajoute("lanterne", F.boule((0.95 * k, 0.7 * k, 0.95 * k), centre=p0), lum("phare", AMBRE, 5.0), vif=80, flotte=True)
+        # bras qui portent la poignée : en haut jusqu'à la monture, en bas jusqu'à la branche
+        fin_ = (p0[0] - 0.2, 0, p0[2] - R) if s > 0 else tuple(c[4])
+        o.ajoute(f"bras{s}", F.tube(F.courbe([(0.0, 0, s * B(6.0)), (0.5, 0, s * B(8.6)), fin_], 40), lambda u: G(1.2) * 1.55, haut=(0, 1, 0)), IV, vif=60)
+    # la lentille à échelons occupe la fenêtre de tir, au-dessus de la main ; son œil est ouvert, la clarté y tient seule
+    ec = [(1.75, 0.95), (2.60, 1.45), (2.64, 0.85), (3.45, 1.20), (3.49, 0.66), (4.30, 1.00), (4.34, 0.50), (5.05, 0.80), (5.10, 0.0)]
+    pr = [(r_ * k, -h * k, "v") for r_, h in ec] + [(r_ * k, h * k, "v") for r_, h in reversed(ec[:-1])]
+    if not F.fin():
+        pr = [(1.75 * k, -1.0 * k, "v"), (5.05 * k, -0.5 * k, "v"), (5.05 * k, 0.5 * k, "v"), (1.75 * k, 1.0 * k, "v")]
+    m = F.tour([*pr, pr[0]], n=None if F.fin() else 12)
+    o.ajoute("lentille", m.matrice(F.vers((0, -1, 0)), p0), ("verre_phare", M.verre, dict(teinte=(1.0, 0.90, 0.72), onde=0.3, sale=0.35, graine=6)), vif=20)
+    o.ajoute("oeillet", F.tube(np.stack([p0[0] + 1.72 * k * np.cos(np.linspace(0, TAU, 80, endpoint=False)), np.zeros(80), p0[2] + 1.72 * k * np.sin(np.linspace(0, TAU, 80, endpoint=False))], 1), 0.30 * k, ferme=True, haut=(0, 1, 0)), CU_V, vif=60)
+    o.ajoute("lanterne", F.boule((1.10 * k, 0.9 * k, 1.10 * k), centre=p0), lum("phare", AMBRE, 6.0), vif=80, flotte=True)
     t = np.linspace(0, TAU, 200, endpoint=False)
     o.ajoute("monture", F.tube(np.stack([p0[0] + R * np.cos(t), 0 * t, p0[2] + R * np.sin(t)], 1), 0.86 * k, ferme=True, haut=(0, 1, 0), aplati=1.5), CU_V, vif=60)
     o.ajoute("rivets", F.reunit([F.boule(0.36 * k, centre=(p0[0] + R * math.cos(a), y * 1.22 * k, p0[2] + R * math.sin(a)), densite=0.5) for a in np.linspace(0, TAU, 12, endpoint=False) for y in (-1, 1)] if F.fin() else []), IV, vif=60)
@@ -404,7 +409,7 @@ def skyline_thread(o):
     for s in (1, -1):
         virole(o, s * B(6.2), 1.2 * G(1.3), 1.55 * G(1.2), 0.86, 0.45 * G(1.2), OR, f"bague{s}", 3 + s)
     corde(o, r=0.14, noeuds=False, lueur=lum("horizon", AMBRE, 4.6))
-    fin_arc(o, foyer=(XC, 0, 0), lueur=AMBRE["couleur"], axe_flottant=dict(pieces=["branche1", "branche-1"], centre=[0, 0, 0], axe=[0, 1, 0]))
+    fin_arc(o, foyer=(XC, 0, 0), lueur=AMBRE["couleur"])
 
 
 def _ciel(g, graine=0):
@@ -474,7 +479,7 @@ def last_glow(o):
         m = F.tour([(0, -B(8.4)), (1.8, -B(8.4), "v"), (1.72, 0), (1.8, B(8.4), "v"), (0, B(8.4))])
     o.ajoute("cire", m, ("cire_abeille", M.cire, dict(clair=(0.74, 0.52, 0.24), sombre=(0.42, 0.24, 0.085), graine=3, rug=0.36)), vif=60)
     corde(o, r=0.14, noeuds=False, lueur=lum("flamme_libre", AMBRE, 3.2))
-    fin_arc(o, foyer=(-23.0, 0, 82.0), lueur=BRAISE["couleur"], axe_flottant=dict(pieces=["flamme1", "flamme-1"], centre=[-23.0, 0, 82.0], axe=[0, 0, 1]))
+    fin_arc(o, foyer=(-23.0, 0, 82.0), lueur=BRAISE["couleur"], axe_flottant=dict(pieces=[dict(piece=f"flamme{s}", centre=[-23.0, 0, 82.0 * s], axe=[0, 0, 1], genre="flamme") for s in (1, -1)]))
 
 
 def _meche(g, graine=0):

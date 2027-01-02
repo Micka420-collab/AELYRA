@@ -18,6 +18,7 @@ VERS = (0.940, 0.342, 0.0)
 VUE = dict(az=-70, el=6, pose=[("y", 203), (VERS, -31)], force=1.05)
 OR = ("or_pale", M.orfevre, dict(graine=5))
 BRONZE = ("bronze_cloche", M.bronze, dict(graine=3, oxy=0.45))
+FIL_ROUGE = ("fil_rouge", M.corde, dict(graine=8, clair=(0.62, 0.050, 0.030), sombre=(0.200, 0.012, 0.010)))
 #       couronne ............................................................................ lèvre
 CORPS = [(0, 8.4), (2.6, 8.5), (4.5, 9.4), (5.35, 11.4), (5.75, 14.5), (6.15, 18.5), (6.9, 22.6), (8.3, 26.2), (9.9, 28.9), (10.5, 30.0, "v")]
 
@@ -63,7 +64,7 @@ def battant(o, matiere, r=1.75, x=0.0, y=0.0, z=26.8, tige=FER, forme=None, nom=
 
 
 def fin_cloche(o, foyer=(0, 0, 26.8), **k):
-    k.setdefault("axe_flottant", dict(piece="battant", centre=[0, 0, 10.4], axe=[0, 1, 0]))
+    k.setdefault("axe_flottant", dict(piece="battant", avec=["tige", "cage"], centre=[0, 0, 10.4], axe=[0, 1, 0], genre="balance"))
     reperes(o, lame_talon=(0, 0, 8), lame_pointe=(0, 0, 30), foyer=foyer, **k)
 
 
@@ -80,7 +81,9 @@ def ecritures(t, r, z, z0, pas, n, graine=0, larg=0.30, prof=0.16, vides=0.30):
 # ---- commun ---------------------------------------------------------------------------------------------------------
 @recette("name_bell", 41.0, **VUE)
 def name_bell(o):
-    """Cloche des Noms : commune. Bronze coulé au quai, manche de bois. Trois rangs de noms, et un quatrième sur un papier."""
+    """Cloche des Noms : commune. Bronze coulé au quai, manche de bois. Trois rangs de noms, et un quatrième sur un papier.
+
+    De loin, c'est le grand papier clair au bout d'un fil rouge qui la distingue des autres cloches."""
     g = grain(3)
     rel = lambda t, s, r, z: g(t, s, r, z) + dehors(r, z) * (ecritures(t, r, z, 15.4, 1.9, 3, 2) + 0.20 * np.exp(-((z - 12.6) / 0.24) ** 2) + 0.24 * np.exp(-((z - 24.4) / 0.28) ** 2) + 0.16 * np.exp(-((z - 25.5) / 0.20) ** 2))
     o.ajoute("robe", robe(relief=rel), BRONZE, vif=40)
@@ -88,20 +91,22 @@ def name_bell(o):
     battant(o, FER, 1.7, 1.3, -0.9, 27.4)
     # le papier noué à la garde
     def papier(u, v):
-        x = 7.6 + 1.5 * v + 0.35 * np.sin(v * 4.0) - (u - 0.5) * 5.2
-        return np.stack([x, -5.6 - 1.3 * v + 0.55 * np.sin(u * 3.2 + v * 2.4), 9.4 + 10.4 * v + 0.7 * (u - 0.5)], -1)
+        x = 8.6 + 1.7 * v + 0.45 * np.sin(v * 4.0) - (u - 0.5) * 7.2
+        return np.stack([x, -5.9 - 1.5 * v + 0.70 * np.sin(u * 3.2 + v * 2.4), 9.6 + 13.2 * v + 0.9 * (u - 0.5)], -1)
     m = F.nappe(papier, 40 if F.fin() else 2, 90 if F.fin() else 5)
-    o.ajoute("papier", F.epaissit(m, 0.07), ("papier_nom", M.papier, dict(graine=4, clair=(0.72, 0.62, 0.44), sombre=(0.42, 0.31, 0.17))), vif=70)
+    o.ajoute("papier", F.epaissit(m, 0.07), ("papier_nom", M.papier, dict(graine=4, clair=(0.80, 0.71, 0.53), sombre=(0.50, 0.38, 0.22))), vif=70)
     li = []
     for k in range(3):
         v = 0.42 + 0.15 * k
         u = np.linspace(0.16, 0.84 - 0.16 * k, 60)
-        q = papier(u, np.full(60, v) + 0.020 * np.sin(u * 46 + k) + 0.013 * np.sin(u * 91))
-        li.append(F.tube(q + np.array([0, -0.08, 0]), 0.13, aplati=0.6))
-    o.ajoute("encre", F.reunit(li), ("encre_nom", M.uni, dict(couleur=(0.030, 0.018, 0.016), rug=0.7)), vif=80)
+        q = papier(u, np.full(60, v) + 0.022 * np.sin(u * 46 + k) + 0.014 * np.sin(u * 91))
+        li.append(F.tube(q + np.array([0, -0.08, 0]), 0.17, aplati=0.6))
+    if F.fin():                                       # au jeu, l'encre est dans la texture du papier
+        o.ajoute("encre", F.reunit(li), ("encre_nom", M.uni, dict(couleur=(0.030, 0.018, 0.016), rug=0.7)), vif=80)
     t = np.linspace(0, TAU * 2, 160)
-    o.ajoute("ficelle", F.corde(np.stack([2.35 * np.cos(t), 2.2 * np.sin(t), 7.75 + 0.5 * t / t[-1]], 1), 0.22, poils=0.07), CORDE, vif=70)
-    o.ajoute("ficelle_pend", F.corde(F.courbe([(1.3, -2.0, 8.0), (4.6, -4.4, 7.9), (7.6, -5.6, 10.0)], 50), 0.19, poils=0.07), CORDE, vif=70)
+    o.ajoute("ficelle", F.corde(np.stack([2.45 * np.cos(t), 2.3 * np.sin(t), 7.55 + 0.9 * t / t[-1]], 1), 0.36, poils=0.05), FIL_ROUGE, vif=70)
+    o.ajoute("ficelle_pend", F.corde(F.courbe([(1.3, -2.1, 8.0), (5.0, -4.9, 7.6), (8.6, -5.9, 10.3)], 50), 0.30, poils=0.05), FIL_ROUGE, vif=70)
+    o.ajoute("ficelle_bouts", F.reunit([F.corde(F.courbe(c, 40), 0.27, poils=0.05) for c in ([(-0.6, -2.5, 8.1), (-2.6, -4.0, 10.6), (-3.2, -5.3, 14.2)], [(-0.4, -2.5, 8.2), (-1.0, -4.4, 9.9), (-1.1, -5.6, 12.0)])]), FIL_ROUGE, vif=70)
     fin_cloche(o, foyer=(1.3, -0.9, 27.4))
 
 
@@ -201,6 +206,8 @@ def soot_bell(o):
     t = np.arctan2(m.v[:, 1], m.v[:, 0])
     r = np.hypot(m.v[:, 0], m.v[:, 1])
     m.att["doigts"] = marque(t, r, m.v[:, 2]) * dehors(r, m.v[:, 2])
+    dedans = 1.0 - dehors(r, m.v[:, 2])                # la lèvre couve encore, et le dedans rougit vers la bouche
+    m.att["chaud"] = np.clip(lisse(m.v[:, 2], 20.5, 29.6) * dedans + lisse(m.v[:, 2], 28.0, 29.5) * (1 - dedans), 0, 1)
     o.ajoute("robe", m, ("suie", _suie, dict(graine=6)), vif=40)
     anse(o, "cuir", CUIR_NOIR, pommeau=CU_V, garde=CU_V, graine=6)
     # couronne ébréchée de tuyau et braise au battant
@@ -218,7 +225,11 @@ def _suie(g, graine=0):
     v = g.bruit(p, 0.9, 6, 0.65, 0.4, graine + 4)
     k = (g.att("doigts") * 1.15 + (v - 0.5) * 0.9 + M.usure(g, p, graine, 0.60, 0.16) * 0.45).lisse(0.50, 0.85)
     s = g.mel((0.010, 0.009, 0.010), (0.052, 0.046, 0.043), g.bruit(p * (1, 1, 0.35), 0.7, 5, 0.65, 0.3, graine + 5))
-    return dict(couleur=g.mel(s, b["couleur"], k), rug=g.mel(0.93, b["rug"], k), metal=g.mel(0.0, b["metal"], k), relief=g.mel((v - 0.5) * 0.05, b["relief"], k))
+    c = g.att("chaud")
+    d = g.cellules(p + g.bruit3(p, 1.1, 2, graine) * 0.5, 1.35, "DISTANCE_TO_EDGE")      # la suie s'écaille en plaques, le rouge se voit dans les fentes
+    f = (d.lisse(0.11, 0.0) * 0.85 + v.lisse(0.48, 0.70) * 0.45).borne(0, 1)
+    return dict(couleur=g.mel(s, b["couleur"], k), rug=g.mel(0.93, b["rug"], k), metal=g.mel(0.0, b["metal"], k), relief=g.mel((v - 0.5) * 0.05, b["relief"], k),
+                lueur=g.mel((1.0, 0.045, 0.0), (1.0, 0.22, 0.008), f * c), force=c * c * (0.22 + f * 1.9))
 
 
 # ---- épique --------------------------------------------------------------------------------------------------------------
@@ -310,7 +321,7 @@ def last_name(o):
     """Le Dernier Nom : légendaire. La robe s'est ouverte pour laisser sortir un nom. L'étiquette flotte encore où le battant devrait être."""
     corps = [(2.4, 8.7), (4.5, 9.5), (5.5, 11.6), (6.0, 15.0), (6.5, 19.0), (7.4, 23.0), (9.0, 26.6), (10.9, 29.6), (11.5, 30.6)]
     ouv = -math.pi / 2 + 0.10
-    bord = lambda v: 0.16 + 0.60 * v ** 1.5 + 0.05 * np.sin(v * 19) * v
+    bord = lambda v: 0.20 + 0.92 * v ** 1.35 + 0.07 * np.sin(v * 19) * v
     f, m = coque(corps, ouv, ouv + TAU, 0.6, bord)
     if (m.normales()[:, :2] * m.v[:, :2]).sum(1).mean() < 0:
         m.retourne()
@@ -344,16 +355,19 @@ def last_name(o):
     # l'étiquette : une petite plaque arrondie, percée, qui porte un seul nom
     et = Q.volume(lambda p: Q.moins(Q.inter(Q.pave(p, (0, 0, 0), (0.62, 4.4, 6.6), 0.30), Q.cylindre(p, (0, 0, -0.6), 4.35, 2.0, 0.0, 0), 0.10), Q.cylindre(p, (0, 0, -2.35), 0.55, 2.0, 0.0, 0), 0.05), (-0.5, -2.4, -3.6), (0.5, 2.4, 3.6), pas=0.09, relief=lambda p: -0.13 * np.exp(-((p[..., 2] - 0.55 - 0.32 * np.sin(p[..., 1] * 5.0) - 0.16 * np.sin(p[..., 1] * 9.7)) / 0.17) ** 2) * (np.abs(p[..., 1]) < 1.55)) if F.fin() else F.pave((0.6, 4.4, 6.6), 0.25)
     p0 = np.array([0.6, -3.6, 23.4])
-    o.ajoute("nom", et.tourne("z", -72).tourne("x", 8).bouge(*p0), lum("nom_vif", AMBRE, 2.2), vif=60, flotte=True)
+    o.ajoute("nom", et.taille(1.32).tourne("z", -72).tourne("x", 8).bouge(*p0), lum("nom_vif", AMBRE, 2.4), vif=60, flotte=True)
     g = np.random.default_rng(2)
-    o.ajoute("poussiere", F.reunit([F.boule(g.uniform(0.12, 0.24), centre=p0 + np.array([g.normal(0, 2.4), g.normal(-1.0, 1.2), g.normal(1.0, 4.2)]), densite=0.4) for _ in range(12 if F.fin() else 0)]), lum("nom_vif", AMBRE, 2.2), vif=80, flotte=True)
-    fin_cloche(o, foyer=tuple(p0), lueur=AMBRE["couleur"], axe_flottant=dict(piece="nom", centre=[float(x) for x in p0], axe=[0, 0, 1]))
+    o.ajoute("poussiere", F.reunit([F.boule(g.uniform(0.12, 0.24), centre=p0 + np.array([g.normal(0, 2.4), g.normal(-1.0, 1.2), g.normal(1.0, 4.2)]), densite=0.4) for _ in range(12 if F.fin() else 0)]), lum("nom_vif", AMBRE, 2.4), vif=80, flotte=True)
+    fin_cloche(o, foyer=tuple(p0), lueur=AMBRE["couleur"], axe_flottant=dict(piece="nom", centre=[float(x) for x in p0], axe=[0, 0, 1], genre="flotte"))
+
+
+TRAINE = -0.25              # côté où pend la traîne du voile, en radians
 
 
 @recette("first_absent", 43.0, **VUE)
 def first_absent(o):
     """Le Premier Absent : légendaire. Un voile posé sur une cloche. Le voile est devenu pierre, la cloche n'est plus dessous."""
-    corps = np.array([(0.05, 9.2), (2.4, 9.35), (4.6, 10.6), (5.7, 13.2), (6.2, 17.0), (6.8, 21.0), (7.9, 25.0), (9.4, 28.6), (10.2, 30.6)])
+    corps = np.array([(0.05, 11.4), (2.3, 11.55), (4.5, 12.7), (5.6, 15.0), (6.1, 18.2), (6.7, 21.8), (7.8, 25.4), (9.3, 28.7), (10.1, 30.6)])
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(corps, axis=0), axis=1))])
     s /= s[-1]
     from scipy.interpolate import PchipInterpolator
@@ -367,6 +381,9 @@ def first_absent(o):
         pli2 = np.abs(np.sin(tw * 9.0 + 1.2 + 0.9 * v)) ** 0.8 - 0.5
         r = fr(v) + w * (2.55 * pli + 0.55 * pli2) + d
         z = fz(v) + w ** 3 * (1.1 * np.sin(3 * t + 0.4) + 0.7 * np.sin(5 * t + 2.0) + 0.5 * pli)
+        a = (t - TRAINE + math.pi) % TAU - math.pi     # le voile traîne d'un côté, comme si l'on venait de le tirer
+        q = np.exp(-(a / 0.80) ** 2) * lisse(v, 0.45, 1.0) ** 2
+        r, z = r + 2.6 * q, z + 7.2 * q
         return np.stack([r * np.cos(t), r * np.sin(t), z], -1)
     nu, nv = (900, 260) if F.fin() else ((40, 9) if F.ecart() < 0.2 else (22, 7))
     m = F.nappe(voile, nu, nv, ferme_u=True)
@@ -384,10 +401,10 @@ def first_absent(o):
     fusee(o, -7.0, 5.4, 1.5, "cuir", CUIR_NOIR, graine=10, nom="prise", galbe=0.16, pas=1.7, k=0.88)
     queue(o, -10.2, -6.6, 2.1, 0.92, OR, "pommeau")
     o.ajoute("garde", F.tour([(0, 5.0), (1.8, 5.0, "v"), (2.6, 5.6), (2.9, 6.5), (2.5, 6.9, "v"), (2.1, 6.4), (0, 6.2)], relief=lambda t, s, r, z: 0.10 * np.cos(6 * t) * (r > 2.0)), OR, vif=40)
-    o.ajoute("souffle", F.boule((1.15, 1.15, 0.85), centre=(0, 0, 7.75)), lum("absent", NACRE, 2.8), vif=80, flotte=True)
+    o.ajoute("souffle", F.tour([(0, 6.9), (0.9, 7.3), (1.75, 8.5), (1.35, 9.8), (0.45, 10.7), (0, 10.95)]), lum("absent", NACRE, 2.8), vif=80, flotte=True)
     # et la place du battant : une petite clarté, sans tige
     o.ajoute("place_vide", F.tour([(0, -2.6), (0.55, -1.6), (1.35, 0.0), (1.55, 0.9), (1.05, 1.9), (0, 2.3)]).bouge(0.6, -0.8, 25.4), lum("absent", NACRE, 2.8), vif=80, flotte=True)
-    fin_cloche(o, foyer=(0.6, -0.8, 25.4), lueur=NACRE["couleur"], axe_flottant=dict(piece="voile", centre=[0, 0, 9.2], axe=[0, 0, 1]))
+    fin_cloche(o, foyer=(0.6, -0.8, 25.4), lueur=NACRE["couleur"], axe_flottant=dict(piece="voile", centre=[0, 0, 11.4], axe=[0, 0, 1]))
 
 
 def _voile(g, graine=0):

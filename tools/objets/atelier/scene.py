@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import os
+import struct
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -121,7 +122,7 @@ def neuf():
     return bpy.context.scene
 
 
-def maille(nom, m, vif=38.0, dessin=None, extra=None):
+def maille(nom, m, vif=38.0, dessin=None, extra=None, valide=True):
     """Maillage Blender complet : UV en centimètres, attributs, arêtes vives."""
     import bpy
     me = bpy.data.meshes.new(nom)
@@ -145,7 +146,8 @@ def maille(nom, m, vif=38.0, dessin=None, extra=None):
     for k, x in {**m.att, **(extra or {})}.items():
         a = me.attributes.new(k, "FLOAT", "POINT")
         a.data.foreach_set("value", np.asarray(x, np.float32))
-    me.validate(clean_customdata=False)
+    if valide:
+        me.validate(clean_customdata=False)
     if vif < 179:
         me.set_sharp_from_angle(angle=math.radians(vif))
     return me
@@ -342,13 +344,76 @@ def regle_cycles(echantillons=96, taille=(768, 768), transparent=True, rebonds=1
     return sc
 
 
-def tire(chemin, exposition=0.0, profondeur="16"):
+def tire(chemin, exposition=0.0, profondeur="16", lueurs=None):
+    """Rend l'image. `lueurs` : fichier .npy où ranger à part ce qui brille, pour poser le halo après coup."""
     import bpy
     sc = bpy.context.scene
     sc.view_settings.exposure = exposition
     s = sc.render.image_settings
+    s.media_type = "IMAGE"
     s.file_format, s.color_mode, s.color_depth = "PNG", "RGBA", profondeur
     sc.render.filepath = str(chemin)
     os.makedirs(os.path.dirname(str(chemin)) or ".", exist_ok=True)
+    sc.view_layers[0].use_pass_emit = bool(lueurs)
     bpy.ops.render.render(write_still=True)
+    if lueurs:
+        exr = str(chemin) + ".exr"
+        s.media_type = "MULTI_LAYER_IMAGE"
+        s.file_format, s.color_depth, s.exr_codec = "OPEN_EXR_MULTILAYER", "16", "NONE"
+        try:
+            bpy.data.images["Render Result"].save_render(exr, scene=sc)
+            np.save(lueurs, passe_exr(exr, "Emission").astype(np.float16))
+        finally:
+            if os.path.exists(exr):
+                os.remove(exr)
     return chemin
+
+
+def passe_exr(chemin, nom):
+    """Une passe d'un EXR multicouche non compressé, en flottants RVB. Lecteur volontairement réduit à ce que `tire` écrit."""
+    with open(chemin, "rb") as f:
+        b = f.read()
+    if b[:4] != b"\x76\x2f\x31\x01":
+        raise ValueError("Ce fichier n'est pas un EXR")
+    plusieurs = bool(struct.unpack_from("<I", b, 4)[0] & 0x1000)
+    i, parties = 8, []
+    while True:                                 # une en-tête par partie, close par un octet nul
+        e = {}
+        while b[i]:
+            j = b.index(b"\0", i)
+            cle, i = b[i:j].decode(), j + 1
+            j = b.index(b"\0", i)
+            n = struct.unpack_from("<i", b, j + 1)[0]
+            e[cle], i = b[j + 5:j + 5 + n], j + 5 + n
+        i += 1
+        parties.append(e)
+        if not plusieurs or b[i] == 0:
+            i += plusieurs
+            break
+    for e in parties:
+        v, k, canaux = e["channels"], 0, []
+        while v[k]:
+            m = v.index(b"\0", k)
+            canaux.append((v[k:m].decode(), struct.unpack_from("<i", v, m + 1)[0]))
+            k = m + 17
+        x0, y0, x1, y1 = struct.unpack("<4i", e["dataWindow"])
+        l, h = x1 - x0 + 1, y1 - y0 + 1
+        entier = e["name"].decode() + "." if "name" in e else ""
+        voulu = [next((c for c, _ in canaux if nom in entier + c and c.endswith("." + x)), None) for x in "RGB"]
+        if None in voulu:
+            i += 8 * h
+            continue
+        if e["compression"][0] != 0:
+            raise ValueError("Il faut un EXR sans compression")
+        r = np.zeros((h, l, 3), np.float32)
+        for k in range(h):
+            o = struct.unpack_from("<Q", b, i + 8 * k)[0] + 4 * plusieurs
+            y = struct.unpack_from("<i", b, o)[0] - y0
+            o += 8
+            for c, t in canaux:
+                ty = np.dtype(("<u4", "<f2", "<f4")[t])
+                if c in voulu:
+                    r[y, :, voulu.index(c)] = np.frombuffer(b, ty, l, o)
+                o += l * ty.itemsize
+        return r
+    raise ValueError(f"Passe {nom} absente")

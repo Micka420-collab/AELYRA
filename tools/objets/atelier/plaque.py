@@ -135,6 +135,44 @@ def _garde(p, tol, ferme=True):
         tol *= 0.6
 
 
+def bascule(p, t, h, vraie, passes=12):
+    """Retourne les diagonales qui coupent la forme. Entre deux triangles voisins, on garde celle qui suit le mieux la
+    vraie hauteur : sans cela, une arête tendue d'un bord à l'autre creuse un pli au milieu d'une partie étroite."""
+    s = np.array([0.25, 0.5, 0.75])
+    t = t.copy()
+    for _ in range(passes):
+        e = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]])
+        f, o = np.tile(np.arange(len(t)), 3), np.concatenate([t[:, 2], t[:, 0], t[:, 1]])
+        r = {}
+        for x, (a, b) in enumerate(e.tolist()):
+            r.setdefault((min(a, b), max(a, b)), []).append(x)
+        pa = np.array([v for v in r.values() if len(v) == 2])
+        if not len(pa):
+            break
+        a, b, c, d = e[pa[:, 0], 0], e[pa[:, 0], 1], o[pa[:, 0]], o[pa[:, 1]]
+        # l'autre diagonale c-d doit passer strictement entre a et b
+        cote = lambda i, j, k: (p[j, 0] - p[i, 0]) * (p[k, 1] - p[i, 1]) - (p[j, 1] - p[i, 1]) * (p[k, 0] - p[i, 0])
+        aire_ = np.abs(cote(a, b, c)) + np.abs(cote(a, b, d))
+        ok = (cote(c, d, a) * cote(c, d, b) < 0) & (np.minimum(np.abs(cote(c, d, a)), np.abs(cote(c, d, b))) > 0.02 * aire_)
+
+        def ecart(i, j):
+            m = p[i][:, None] * (1 - s)[None, :, None] + p[j][:, None] * s[None, :, None]
+            return np.abs(h[i][:, None] * (1 - s) + h[j][:, None] * s - vraie(m.reshape(-1, 2)).reshape(-1, 3)).sum(1)
+        gain = np.where(ok, ecart(a, b) - ecart(c, d), 0)
+        pris, change = np.zeros(len(t), bool), False
+        for x in np.argsort(-gain):
+            if gain[x] < 2e-3:
+                break
+            f0, f1 = f[pa[x, 0]], f[pa[x, 1]]
+            if pris[f0] or pris[f1]:
+                continue
+            pris[f0] = pris[f1] = change = True
+            t[f0], t[f1] = (a[x], d[x], c[x]), (d[x], b[x], c[x])
+        if not change:
+            break
+    return t
+
+
 def plaque(contour, demi, aretes=(), lignes=(), relief=None, tranche=0.0, pas=None, tol=None, fond=None):
     """Plaque fermée. `demi(d, x, z)` : demi-épaisseur selon la distance au bord. `lignes` : distances où passe une arête.
 
@@ -191,6 +229,8 @@ def plaque(contour, demi, aretes=(), lignes=(), relief=None, tranche=0.0, pas=No
     d[:nb] = 0
     x, z = p[:, 0], p[:, 1]
     h = np.maximum(np.asarray(demi(d, x, z), float) * np.ones(len(p)), tranche / 2)
+    if not fin:
+        t = bascule(p, t, h, lambda q: np.maximum(np.asarray(demi(np.maximum(c.distance(q), 0), q[:, 0], q[:, 1]), float) * np.ones(len(q)), tranche / 2))
     ha, hb = h.copy(), h.copy()
     if fin and relief is not None:
         doux = lisse(d, 0.0, 0.16)

@@ -612,81 +612,75 @@ def encre_mat(g, graine=0):
     return dict(couleur=c, rug=0.26, film=260.0, vernis=0.5, vernis_rug=0.12, relief=(v - 0.5) * 0.02, lueur=(0.42, 0.28, 1.0), force=b * f * 1.3)
 
 
-@recette("thirteenth_tide_pearl", 13.0, az=12, el=10)
+@recette("thirteenth_tide_pearl", 13.0, az=-27, el=16)
 def thirteenth_tide_pearl(o):
-    """Nacre de la treizième marée : légendaire. Une spirale ouverte, douze chambres, et la treizième qui flotte à côté."""
-    A, b = 0.62, 0.158
-    t1 = TAU * 2.42
+    """Nacre de la treizième marée : légendaire. Une perle en treize quartiers, comme les treize marées. Douze se sont refermés ;
+    le treizième flotte à côté, et la marée tourne autour sans la toucher."""
+    R, C = 4.15, np.array([0.0, 0.0, 6.3])
+    q = TAU / 13
+    vers, tors = -0.62, 0.62                           # direction de l'ouverture, et vrille des quartiers d'un pôle à l'autre
 
-    def champs(y, z):
-        r = np.hypot(y, z) + 1e-9
-        th = np.arctan2(z, y)
-        s = (np.log(r / A) / b - th) / TAU
-        n = np.ceil(s)
-        w = s - n + 1  # 0 sur la paroi intérieure, 1 sur la paroi extérieure
-        T = th + TAU * n
-        l = r * (1 - math.exp(-b * TAU))
-        return r, T, w, l
+    def angle(p):
+        return (np.arctan2(p[..., 1], p[..., 0]) - vers + tors * p[..., 2] / R + math.pi) % TAU - math.pi
 
-    def coquille(p, T0, T1, creux=True):
-        y, z = p[..., 1], p[..., 2]
-        r, T, w, l = champs(y, z)
-        # une seule spire passe par chaque point du plan ; on borne l'angle total
-        d = np.maximum((T - T1) * r, (T0 - T) * r)
-        haut = l * 0.62 * np.sqrt(np.clip(1 - (2 * w - 1) ** 2 * 0.92, 0, 1))
-        dos = -p[..., 0] - haut
-        pas_ = (t1 - 3.2) / 12
-        c = T + 0.42 * (1 - (2 * w - 1) ** 2) * (1 if creux else 1)
-        k = (c - 3.2) / pas_
-        cl = np.abs(k - np.round(k)) * pas_ * r
-        mur = np.minimum(np.minimum(w, 1 - w) * l, np.where((k > -0.5), cl, 9))
-        prof = haut * 0.80 * lisse(mur, 0.05, 0.42 * 1.0)
-        av = p[..., 0] + prof
-        return np.maximum(np.maximum(d, dos), av)
-    na = ("nacre_spirale", nacre_spirale, {})
-    lim = A * math.exp(b * (t1 + 0.01)) + 0.4
-    m = Q.volume(lambda p: coquille(p, 0.4, t1), (-3.4, -lim, -lim), (0.15, lim, lim), pas=0.062, relief=lambda p: 0.012 * fbm(p, 0.5, 3, 3))
-    m.att["face"] = lisse(m.normales()[:, 0], -0.2, 0.15)
-    pl = lambda q: q.tourne("x", 28).tourne("z", 0).bouge(0, -0.5, 6.4)
-    o.ajoute("spirale", pl(m), na, vif=60)
-    # la treizième chambre
-    n2 = Q.volume(lambda p: coquille(p, t1 + 0.06, t1 + 0.62), (-3.8, -lim * 1.15, -lim * 1.15), (0.15, lim * 1.15, lim * 1.15), pas=0.062)
-    n2.att["face"] = lisse(n2.normales()[:, 0], -0.2, 0.15)
-    a = t1 + 0.3
-    dep = np.array([0.7, math.cos(a + 0.9) * 1.15, math.sin(a + 0.9) * 1.15])
-    n2.bouge(*dep)
-    ce = (n2.v.min(0) + n2.v.max(0)) / 2
-    o.ajoute("treizieme", pl(n2), na, vif=60, flotte=True)
-    perle = F.boule(0.85, centre=tuple(ce + [0.75, 0, 0]))
-    o.ajoute("perle", pl(perle), ("perle_marine", M.lumiere, dict(couleur=(0.30, 0.72, 0.85), coeur=(0.80, 0.95, 1.0), force=1.9)), vif=80, flotte=True)
-    # trois lignes de marée, en orfèvrerie, qui suivent la spire
-    for k, (w, e) in enumerate(((0.985, 0.11), (0.86, 0.07), (0.74, 0.05))):
-        T = np.linspace(t1 - TAU * 0.92 + 0.5 * k, t1 - 0.05 - 0.10 * k, 260)
-        r1 = A * np.exp(b * T)
-        r0 = A * np.exp(b * (T - TAU))
-        r = r0 + (r1 - r0) * w
-        l = r * (1 - math.exp(-b * TAU))
-        c = np.stack([np.full_like(T, 0.06) if k == 0 else -0.02 + 0 * T, r * np.cos(T), r * np.sin(T)], 1)
-        if k == 0:
-            o.ajoute(f"maree{k}", pl(F.tube(c, lambda t: e * np.sin(np.pi * np.clip(t, 0.02, 0.98)) ** 0.4)), ("or_maree", M.orfevre, dict(graine=3)), vif=70)
-    for k in range(3):
-        R = lim * (1.02 + 0.075 * k)
-        T = np.linspace(-2.75 + 0.22 * k, -0.95 + 0.30 * k, 160)
-        c = np.stack([-0.7 + 0 * T, R * np.cos(T), R * np.sin(T)], 1)
-        o.ajoute(f"onde{k}", F.tube(c, lambda t, k=k: (0.10 - 0.02 * k) * np.sin(np.pi * np.clip(t, 0.01, 0.99)) ** 0.6).bouge(0, -0.5, 6.4), ("or_maree", M.orfevre, dict(graine=3)), vif=70, flotte=True)
+    def relief(p, r):
+        a = angle(p)
+        k = np.abs((a / q + 0.5) % 1.0 - 0.5)          # 0 au milieu d'un quartier, 0,5 sur le joint
+        lat = np.clip(1 - (p[..., 2] / R) ** 2, 0, 1) ** 0.5
+        joint = np.exp(-(((0.5 - k) * q * r * lat) / 0.13) ** 2)
+        onde = np.sin((p[..., 2] / R + 0.35 * np.cos(k * TAU)) * 9.5)          # lignes de crue, en vagues, d'un joint à l'autre
+        return 0.20 * lat * (1 - (2 * k) ** 2.4) - 0.20 * joint + 0.035 * np.clip(onde, 0, 1) ** 3 * lat
+
+    def corps(p):
+        r = np.linalg.norm(p, axis=-1)
+        a = np.abs(angle(p)) * np.hypot(p[..., 0], p[..., 1])
+        coin = a - q / 2 * np.hypot(p[..., 0], p[..., 1])                      # négatif dans le treizième quartier
+        return Q.moins(Q.moins(r - R - relief(p, r), coin, 0.10), r - 1.75, 0.10)
+
+    def quartier(p):
+        r = np.linalg.norm(p, axis=-1)
+        a = np.abs(angle(p)) * np.hypot(p[..., 0], p[..., 1])
+        return Q.inter(Q.inter(r - R - relief(p, r), a - q / 2 * np.hypot(p[..., 0], p[..., 1]) + 0.07, 0.12), 1.95 - r, 0.12)
+    L = R + 0.5
+    na = ("perle_marees", perle_marees, dict(R=R))
+    pose = lambda m: m.tourne("x", 16).tourne("y", 10).bouge(*C)
+    m = Q.volume(corps, (-L, -L, -L), (L, L, L), pas=0.075)
+    m.att["rayon"] = np.linalg.norm(m.v, axis=1)
+    o.ajoute("perle", pose(m), na, vif=50)
+    n = Q.volume(quartier, (-L, -L, -L), (L, L, L), pas=0.060)
+    n.att["rayon"] = np.linalg.norm(n.v, axis=1)
+    parti = np.array([1.1, -4.05, 1.55])               # il s'est écarté vers le haut : on voit la place qu'il laisse
+    n.tourne("z", -20).bouge(*parti)
+    o.ajoute("treizieme", pose(n), na, vif=50, flotte=True)
+    # au cœur, là où le quartier manque, une lueur de mer
+    o.ajoute("coeur", pose(F.boule(1.45)), ("coeur_maree", M.lumiere, dict(couleur=(0.0, 0.30, 0.75), coeur=(0.03, 0.62, 1.0), force=1.9)), vif=80)
+    # trois lignes de marée : deux d'or pâle, une d'eau qui luit entre elles
+    for k, (r, e, de, a) in enumerate(((5.55, 0.170, -0.55, 3.85), (6.05, 0.150, -0.95, 4.05), (6.60, 0.120, -0.30, 3.55))):
+        t = np.linspace(de, a, 420)
+        h = 0.10 * np.sin(t * 5 + k * 1.7)              # elle monte et descend comme une vraie marée
+        c = np.stack([r * np.cos(t), r * np.sin(t), h], 1)
+        l = F.tube(c, lambda u, e=e: e * np.sin(np.pi * np.clip(u, 0.006, 0.994)) ** 0.35)
+        l.tourne("y", 27).tourne("x", 24).bouge(*C)
+        o.ajoute(f"maree{k}", l, ("eau_lueur", M.lumiere, dict(couleur=(0.0, 0.22, 0.80), coeur=(0.02, 0.50, 1.0), force=1.3)) if k == 1 else ("or_maree", M.orfevre, dict(graine=3)), vif=70, flotte=True)
+    o.reperes = dict(axe_flottant=dict(pieces=[
+        dict(piece="treizieme", centre=[float(x) for x in C + parti], axe=[0, 0, 1], genre="flotte", tour_s=6.0),
+        dict(piece="maree0", avec=["maree1", "maree2"], centre=[float(x) for x in C], axe=[0.454, -0.362, 0.814], genre="tourne", tour_s=26.0)]))
 
 
-def nacre_spirale(g):
-    """Nacre : reflets bleu vert et rose dans les chambres, dos brun rayé comme une vraie coquille."""
+def perle_marees(g, R=4.15):
+    """Nacre de perle : reflets d'eau et de rose, jamais gris ; la tranche coupée montre ses couches, une par marée."""
     p = g.pos()
-    f = g.att("face")
-    v = g.bruit(p, 1.6, 4, 0.55, 0.8, 3)
-    inte = g.mel((0.50, 0.66, 0.68), (0.84, 0.72, 0.74), v.lisse(0.32, 0.66))
-    inte = g.mel(inte, (0.045, 0.110, 0.130), M.crasse(g, p, 3, 0.60, 0.6) * 0.75)
-    inte = g.mel(inte, (0.92, 0.90, 0.84), M.usure(g, p, 3, 0.60, 0.2) * 0.7)
-    ext = g.mel((0.115, 0.075, 0.052), (0.62, 0.52, 0.42), ((p.long() * 5.0 + v * 4.0).sin() * 0.5 + 0.5))
-    return dict(couleur=g.mel(ext, inte, f), rug=g.mel(0.35, 0.15, f), film=v * 260.0 + 300.0, metal=f * 0.22, sss=0.25, sss_rayon=0.15, sss_teinte=(0.8, 0.9, 1.0), vernis=0.9, vernis_rug=0.06, relief=(v - 0.5) * 0.02,
-                lueur=(0.16, 0.62, 0.78), force=M.crasse(g, p, 3, 0.62, 0.5) * f * 0.42)
+    v = g.bruit(p, 1.9, 4, 0.55, 0.9, 3)
+    r = g.att("rayon")
+    ang = g.rasant()                                    # le bord vire au vert d'eau, le milieu reste rose et crème
+    c = g.mel((0.90, 0.64, 0.63), (0.88, 0.84, 0.72), v.lisse(0.36, 0.64))
+    c = g.mel(c, (0.26, 0.62, 0.66), (ang.lisse(0.18, 0.72) * 0.85 + (v - 0.5) * 0.35).borne(0, 0.9))
+    c = g.mel(c, (0.012, 0.085, 0.135), M.crasse(g, p, 3, 0.66, 0.55) * 0.95)
+    coupe = r.lisse(R - 0.06, R - 0.32)                 # couches de croissance, comme des cernes
+    couche = ((r + (v - 0.5) * 0.10) * 13.0).sin() * 0.5 + 0.5
+    c = g.mel(c, g.mel((0.060, 0.330, 0.420), (0.93, 0.74, 0.66), couche), coupe * 0.9)
+    return dict(couleur=c, rug=g.mel(0.16, 0.30, coupe), film=v * 220.0 + 330.0, metal=0.10, sss=0.22, sss_rayon=0.20, sss_teinte=(0.75, 0.95, 1.0), vernis=0.9, vernis_rug=0.05,
+                relief=couche * coupe * 0.012, lueur=(0.0, 0.36, 0.80), force=coupe * r.lisse(3.4, 1.7) * 0.80)
 
 
 @recette("lisane_pearl", 11.0, az=20, el=20)
@@ -934,60 +928,50 @@ def caravan_hide_tuft(o):
         o.ajoute(f"bout{k}", F.corde(F.courbe([(1.45, 0.2, 2.3), (2.3, 0.2 + d[1] * 0.5, 2.1), (2.4, 0.2 + d[1], 1.3), (2.6, 0.2 + d[1] * 1.3, 2.3 + d[2])], 70), 0.18, poils=0.12, graine=k), FICELLE)
 
 
-@recette("glider_down", 11.5, az=20, el=22)
+def plume_duvet(L, W, graine, courbe=0.9):
+    """Une plume de duvet vue de face : un rachis, des barbes longues et souples rangées dans son plan, un pied ébouriffé."""
+    g = np.random.default_rng(graine)
+    ax = F.courbe([(0, 0, 0), (0.15, 0.10 * courbe, L * 0.35), (0.05, 0.42 * courbe, L * 0.72), (-0.55, 1.15 * courbe, L)], 160)
+    t = np.gradient(ax, axis=0)
+    t /= np.linalg.norm(t, axis=1, keepdims=True)
+    face = np.array([1.0, 0, 0])
+    cote = np.cross(face, t)
+    cote /= np.linalg.norm(cote, axis=1, keepdims=True)
+    larg = lambda s: W * np.interp(s, [0.0, 0.08, 0.22, 0.55, 0.82, 0.95, 1.0], [0.35, 0.62, 0.92, 1.0, 0.80, 0.50, 0.28])
+    if not F.fin():
+        def f(u, v):
+            i = np.clip(v * 159, 0, 159)
+            c, k = (np.stack([np.interp(i, np.arange(160), q[:, a]) for a in range(3)], -1) for q in (ax, cote))
+            x = 2 * u - 1
+            m = larg(v)[..., None] * x[..., None]
+            return c + k * m + np.array([1.0, 0, 0]) * (0.55 * (1 - x ** 2))[..., None] + np.array([0, 0, 1.0]) * (np.abs(x) * larg(v) * 0.55)[..., None]
+        return F.epaissit(F.nappe(f, 5, 8), 0.45), ax
+    l = []
+    for j in np.linspace(3, 158, 300).astype(int):
+        s = j / 159
+        for c in (-1, 1):
+            w = larg(s) * g.uniform(0.86, 1.10)
+            mou = 0.55 * (1 - s) + 0.18                 # au pied, le duvet s'échappe ; en haut, il se range
+            k, e = cote[j] * c, t[j]
+            f = face * g.normal(0.10, 0.34 * mou + 0.10)
+            b = F.courbe([ax[j], ax[j] + (k * 0.55 + e * 0.30 + f * 0.6) * w, ax[j] + (k * g.uniform(0.86, 1.04) + e * g.uniform(0.55, 0.95) + f) * w + g.normal(0, 0.13 * mou + 0.03, 3)], 12)
+            m = F.tube(b, lambda u: 0.052 * (1 - 0.72 * u), n=3)
+            l.append(m)
+            for q in (4, 6, 8, 10):                       # barbules : ce sont elles qui font le flou d'un duvet
+                h = k * g.normal(0.15, 0.5) + e * g.normal(0.35, 0.5) + face * g.normal(0, 0.55)
+                l.append(F.tube(np.stack([b[q], b[q] + h * 0.34 * (0.6 + mou)]), lambda u: 0.024 * (1 - 0.6 * u), n=3))
+    return F.reunit(l), ax
+
+
+@recette("glider_down", 11.5, az=14, el=16)
 def glider_down(o):
-    """Duvet de griffon : peu commun. Un bouquet de duvet pâle et une rémige, serrés dans un cercle de cuivre."""
-    bl = ("duvet", poil_mat, dict(clair=(0.78, 0.74, 0.66), sombre=(0.42, 0.38, 0.33), bout=(0.93, 0.90, 0.84), graine=3))
-    g0 = np.random.default_rng(5)
-    for k in range(7 if F.fin() else 4):
-        a = -1.25 + 2.5 * k / (6 if F.fin() else 3)
-        L = 7.2 - 1.6 * abs(a) + g0.uniform(-0.4, 0.4)
-        d = np.array([0.35 + 0.35 * math.cos(3 * a), math.sin(a), math.cos(a) * 0.95])
-        d /= np.linalg.norm(d)
-        p0 = np.array([0.2, 0.25 * a, 2.1])
-        ax = F.courbe([p0, p0 + d * L * 0.5 + [0, 0, 0.25], p0 + d * L + np.array([0.3, 0.5 * math.sin(a), -0.5])], 90)
-        if F.fin():
-            l = []
-            for j in range(12, 88):
-                s = j / 89
-                w = 1.9 * math.sin(math.pi * min(1, s * 1.04)) ** 0.6 * (1 - 0.25 * s)
-                t = ax[min(89, j + 1)] - ax[j - 1]
-                t /= np.linalg.norm(t)
-                for q in range(9):
-                    b = g0.uniform(0, TAU)
-                    e1 = np.cross(t, [1, 0, 0]); e1 /= np.linalg.norm(e1)
-                    e2 = np.cross(t, e1)
-                    n = e1 * math.cos(b) + e2 * math.sin(b) * 0.65
-                    c = F.courbe([ax[j], ax[j] + n * w * 0.55 + t * w * 0.25, ax[j] + n * w * g0.uniform(0.8, 1.1) + t * w * g0.uniform(0.35, 0.8) + g0.normal(0, 0.10, 3)], 8)
-                    l.append(F.tube(c, lambda u: 0.036 * (1 - 0.6 * u), n=3))
-            o.ajoute(f"plume{k}", F.reunit(l), bl, vif=80)
-        else:
-            m = feuille_simple(L, 3.0, creux=0.35, chute=0.06, epais=0.5)
-            R = F.vers(d)
-            o.ajoute(f"plume{k}", m.matrice(np.stack([np.cross(d, [1, 0, 0]) / np.linalg.norm(np.cross(d, [1, 0, 0])), d, np.array([1, 0, 0]) - d * d[0]], 1), p0), bl, vif=60)
-        o.ajoute(f"rachis{k}", F.tube(ax, lambda t: 0.085 * (1 - 0.7 * t), n=None if F.fin() else 3), ("rachis", M.ivoire, dict(clair=(0.72, 0.66, 0.54), sombre=(0.40, 0.34, 0.25))), vif=70)
-    # la rémige : grande plume rayée
-    def rem(u, v):
-        s = 2 * v - 1
-        w = (0.62 if True else 1) * np.where(s > 0, 1.35, 0.85) * np.sin(np.pi * np.clip(0.06 + u * 0.92, 0, 1) ** 0.75) ** 0.55
-        w = w * (1 - 0.22 * (np.abs(((u * 7.3) % 1) - 0.5) < 0.035) * np.abs(s) ** 2)
-        y = s * w * 1.25
-        z = u * 8.4
-        return np.stack([-0.35 + 0.30 * np.abs(s) ** 1.6 * w - 0.7 * u ** 2, y + 1.0 * u ** 2, z + 0.75 * np.abs(s) * w], -1)
-    m = F.epaissit(F.nappe(rem, 220 if F.fin() else 8, 70 if F.fin() else 4), 0.05)
-    o.ajoute("remige", m.tourne("x", -20).bouge(1.35, 1.0, 2.6), ("remige", remige_mat, {}), vif=80)
-    o.ajoute("tuyau", F.tube(F.courbe([(1.0, 0.2, 0.0), (1.05, 0.55, 1.6), (1.32, 1.05, 2.9), (0.75, 5.0, 10.2)], 80), lambda t: 0.17 * (1 - 0.72 * t)), ("rachis", M.ivoire, dict(clair=(0.72, 0.66, 0.54), sombre=(0.40, 0.34, 0.25))), vif=70)
-    q = Paroi([(1.05, 0.9), (1.10, 1.9), (1.25, 2.8)])
-    o.ajoute("pied", F.tour([(0, 0.2), (0.75, 0.2), (0.95, 1.2), (1.05, 2.4), (0, 2.6)], relief=lambda t, s, r, z: 0.10 * np.sin(t * 15) * lisse(r, 0.4, 0.8)), ("rachis", M.ivoire, dict(clair=(0.72, 0.66, 0.54), sombre=(0.40, 0.34, 0.25))), vif=60)
-    cerclage(o, q, 1.75, 1.05, 0.24, graine=4, matiere=CUIVRE_1, angle=1.9)
-
-
-def remige_mat(g):
-    p = g.pos()
-    u, v = g.att("u"), g.att("v")
-    b = ((v - 0.5).abs() * 60.0 + u * 210.0).sin() * 0.5 + 0.5
-    c = g.mel((0.105, 0.085, 0.070), (0.34, 0.285, 0.225), b * 0.45 + g.bruit(p, 0.8, 3, 0.5, 0, 2) * 0.5)
-    r = ((u * 5.2 + (v - 0.5).abs() * 1.1).frac() - 0.5).abs().lisse(0.14, 0.09)
-    c = g.mel(c, (0.70, 0.63, 0.50), r * 0.85)
-    c = g.mel(c, (0.80, 0.74, 0.62), (v - 0.5).abs().lisse(0.03, 0.0))
-    return dict(couleur=c, rug=0.55, relief=b * 0.010, voile=0.3)
+    """Duvet de griffon : peu commun. Trois plumes de duvet ouvertes en éventail, claires au cœur, serrées dans un cercle de cuivre."""
+    clair = dict(clair=(0.90, 0.87, 0.81), sombre=(0.56, 0.56, 0.58), bout=(0.97, 0.95, 0.91))
+    roux = dict(clair=(0.72, 0.52, 0.33), sombre=(0.30, 0.18, 0.10), bout=(0.93, 0.84, 0.70))
+    for k, (L, W, inc, av, c, teinte) in enumerate(((9.6, 1.75, -3.0, 0.55, 0.55, clair), (8.0, 1.65, 33.0, 0.05, -0.9, roux), (8.2, 1.70, -36.0, 0.0, 0.9, clair))):
+        m, ax = plume_duvet(L, W, 3 + k, c)
+        pose = lambda q: q.tourne("x", inc).bouge(av, -0.10 * np.sign(inc) * (k > 0), 1.9)
+        o.ajoute(f"plume{k}", pose(m), (f"duvet{k}", poil_mat, dict(teinte, graine=3 + k)), vif=80)
+        o.ajoute(f"rachis{k}", pose(F.tube(np.concatenate([[(0, 0, -1.8)], ax]), lambda t: 0.150 * (1 - 0.80 * t), n=None if F.fin() else 3)), ("rachis", M.ivoire, dict(clair=(0.80, 0.72, 0.58), sombre=(0.46, 0.38, 0.28))), vif=70)
+    o.ajoute("pied", F.tour([(0, 0.1), (0.55, 0.1), (0.80, 1.0), (0.92, 2.0), (0.6, 2.5), (0, 2.6)], relief=lambda t, s, r, z: 0.12 * np.sin(t * 11) * lisse(r, 0.3, 0.7)), ("rachis", M.ivoire, dict(clair=(0.80, 0.72, 0.58), sombre=(0.46, 0.38, 0.28))), vif=60)
+    cerclage(o, Paroi([(0.86, 0.7), (0.98, 1.6), (1.12, 2.6)]), 1.65, 1.15, 0.30, graine=4, matiere=CUIVRE_1, angle=1.9)

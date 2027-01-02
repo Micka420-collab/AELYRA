@@ -151,6 +151,32 @@ def poussiere(g, p, graine=0, force=0.5):
     return (g.normale().z * 0.6 + n * 0.8).lisse(0.72, 1.18) * force
 
 
+class _Loupe:
+    """Le même graphe, mais les longueurs y sont divisées : une matière d'objet de poche passe à la taille d'un manteau."""
+
+    def __init__(s, g, e):
+        s.__dict__.update(_g=g, _e=e)
+
+    def __getattr__(s, k):
+        return getattr(s._g, k)
+
+    def pos(s):
+        return s._g.pos() * (1 / s._e)
+
+    def uv(s, nom="UV"):
+        return s._g.uv(nom) * (1 / s._e) if nom == "UV" else s._g.uv(nom)
+
+
+def agrandi(g, recette=None, echelle=3.0, **p):
+    """Matière `recette`, grain agrandi `echelle` fois."""
+    r = recette(_Loupe(g, echelle), **p)
+    if r.get("relief") is not None:
+        r["relief"] = r["relief"] * echelle
+    if "sss_rayon" in r:
+        r["sss_rayon"] = r["sss_rayon"] * echelle
+    return r
+
+
 # ---- verre et liquides --------------------------------------------------------------------------------------
 def verre(g, teinte=(0.86, 0.95, 0.92), rug=0.02, onde=1.0, sale=0.6, graine=0, givre=0.0):
     p = g.pos()
@@ -449,6 +475,12 @@ def lumiere(g, couleur=AMBRE[1], force=2.0, coeur=None):
     """Petite source : le cœur est plus clair que le bord, sans jamais virer au blanc."""
     r = g.rasant()
     return dict(couleur=(0, 0, 0), rug=1.0, lueur=g.mel(coeur or tuple(min(1, x * 0.75 + 0.18) for x in couleur), couleur, r.lisse(0.05, 0.65)), force=force)
+
+
+def feu(g, couleur=AMBRE[1], coeur=AMBRE[0], force=1.0):
+    """Lumière vive et colorée : le bord garde la teinte franche, le cœur monte d'un cran. Le halo est posé à l'image, ou par le moteur."""
+    r = g.rasant().lisse(0.02, 0.60)
+    return dict(couleur=tuple(x * 0.05 for x in couleur), rug=0.6, lueur=g.mel(coeur, couleur, r), force=(1.0 - r) * force * 0.95 + force * 0.85)
 
 
 def uni(g, couleur=(0.5, 0.5, 0.5), rug=0.5, metal=0.0):

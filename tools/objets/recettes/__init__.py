@@ -14,12 +14,12 @@ def recette(id, taille, **vue):
     return f
 
 
-def fabrique(id, niveau="sculpture"):
+def fabrique(id, niveau="sculpture", souple=1.0):
     """Construit l'objet au niveau demandé. Toutes les pièces gardent leur nom d'un niveau à l'autre."""
     from ..atelier import formes as F
     from ..atelier.scene import Objet
     r = RECETTES[id]
-    with F.niveau(niveau, r["taille"]):
+    with F.niveau(niveau, r["taille"], souple):
         o = Objet(id, vue=dict(r["vue"]))
         r["fn"](o)
     return o

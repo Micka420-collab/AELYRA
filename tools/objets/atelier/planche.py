@@ -58,7 +58,8 @@ def planche(titre, sous_titre, sections, icones, sortie, cadres=None, polices=No
     H = marge + 118
     for _, _, l in sections:
         H += 62 + ((len(l) + colonnes - 1) // colonnes) * (cote + hn + ec)
-    H += (150 if bande else 0) + marge
+    par_rang = (W - 2 * marge + 8) // 62
+    H += (88 + 62 * -(-len(bande) // par_rang) if bande else 0) + marge
     im = Image.new("RGB", (W, H), FOND)
     d = ImageDraw.Draw(im)
     for y in range(H):
@@ -82,12 +83,8 @@ def planche(titre, sous_titre, sections, icones, sortie, cadres=None, polices=No
     if bande:
         d.text((marge, y + 6), "En petit", font=ps, fill=(233, 176, 92))
         d.text((marge + d.textlength("En petit", font=ps) + 18, y + 14), note, font=pr, fill=DOUX)
-        x = marge
-        for id, r in bande:
+        for k, (id, r) in enumerate(bande):
             c = case(icones, cadres, id, r, 54)
-            if x + 54 > W - marge:
-                break
-            im.paste(c, (x, y + 60), c)
-            x += 62
+            im.paste(c, (marge + 62 * (k % par_rang), y + 60 + 62 * (k // par_rang)), c)
     im.save(sortie, quality=93)
     return im.size

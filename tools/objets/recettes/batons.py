@@ -207,9 +207,9 @@ def lamp_staff(o):
             c = F.courbe([(1.95 * math.cos(a), 1.95 * math.sin(a), -1.5), (2.45 * math.cos(a), 2.45 * math.sin(a), -3.5), (1.95 * math.cos(a), 1.95 * math.sin(a), -5.6)], 40)
             mo.append(F.tube(c, 0.24, n=None if F.fin() else 3))
         o.ajoute(f"montants{k}", F.reunit(mo).taille(s).bouge(*pend), CU_V, vif=60)
-        if F.fin():
-            v = F.tour([(0.0, -5.3), (1.35, -5.2), (1.85, -3.6), (1.45, -1.9), (1.30, -1.9), (1.68, -3.6), (1.22, -5.05), (0, -5.12)])
-            o.ajoute(f"verre{k}", v.taille(s).bouge(*pend), verre_, vif=60, flotte=True)
+        dehors_ = [(0.0, -5.3), (1.35, -5.2), (1.85, -3.6), (1.45, -1.9)]
+        v = F.tour(dehors_ + ([(1.30, -1.9), (1.68, -3.6), (1.22, -5.05), (0, -5.12)] if F.fin() else []))
+        o.ajoute(f"verre{k}", v.taille(s).bouge(*pend), verre_, vif=60, flotte=True)
         fl = F.tour([(0, -5.1), (0.95, -4.7), (1.22, -3.9), (0.80, -2.8), (0, -1.8)])
         o.ajoute(f"flamme{k}", fl.taille(s).bouge(*pend), lum("flamme_basse", AMBRE, 11.0 if k != 2 else 7.0), vif=80, flotte=True)
         if F.icone():                                  # l'image penche le bâton : les lampes, elles, pendent droit
@@ -300,23 +300,23 @@ def _eau(g, graine=0):
     return dict(couleur=c, rug=0.04, lueur=g.mel(c, (0.30, 0.78, 1.0), k * 0.75), force=1.7, relief=(v - 0.5) * 0.12, vernis=1.0, vernis_rug=0.03)
 
 
-@recette("struck_sentence", 184.0, **VUE)
+@recette("struck_sentence", 184.0, **dict(VUE, trapu=0.15))
 def struck_sentence(o):
     """La Phrase rayée : épique. Une plume géante ; sur sa lame d'ivoire, le Greffier a rayé la même phrase tous les soirs."""
     hampe(o, haut=60.5, graine=26, matiere=NOIR, prise=("cuir", CUIR_NOIR), pied=IV)
     # la plume : deux becs séparés par une fente, un œil
-    pts = [(-3.0, 60, 1), (-3.6, 66), (-7.2, 73.5), (-8.0, 81.0), (-5.4, 91.0), (-2.0, 101.0), (0.0, 109.0, 1), (2.0, 101.0), (5.4, 91.0), (8.0, 81.0), (7.2, 73.5), (3.6, 66), (3.0, 60, 1)]
+    pts = [(-3.0, 60, 1), (-3.8, 66), (-8.6, 72.8), (-9.9, 81.0), (-7.0, 91.0), (-2.6, 101.0), (0.0, 109.0, 1), (2.6, 101.0), (7.0, 91.0), (9.9, 81.0), (8.6, 72.8), (3.8, 66), (3.0, 60, 1)]
     oeil = [(0 + 1.35 * math.cos(t), 86.2 + 1.9 * math.sin(t)) for t in np.linspace(0, TAU, 16, endpoint=False)]
     fente = np.stack([0 * np.linspace(0, 1, 40), np.linspace(88.2, 108.6, 40)], 1)
     c = P.Contour(P.trace(pts, 0.14), P.trace(oeil, 0.12))
     cr = lambda x, z: -0.055 * x ** 2 * lisse(z, 108, 92)               # la plume est creusée comme une vraie
     h = lambda d, x, z: 0.72 * np.clip(d / 0.9, 0, 1) ** 0.8 * (1 - 0.35 * lisse(z, 84, 108))
-    m = P.plaque(c, h, lignes=(0.9,), aretes=(fente,), relief=lambda x, z, d, k: -0.55 * np.exp(-(x / 0.13) ** 2) * lisse(z, 87.6, 88.6) + 0.10 * np.exp(-((d - 1.8) / 0.16) ** 2) + P.battu(3, 1.8, 0.015, 0.003)(x, z, d, k), fond=lambda x, z: -cr(x, z) * 0.55)
-    o.ajoute("plume", m, ("acier_plume", ACIER()[1], dict(graine=71, fil=0.9, rouille=0.0, use=0.3, plat=((0.018, 0.017, 0.026), (0.060, 0.056, 0.080)), vif=(0.52, 0.50, 0.56))), vif=26)
+    m = P.plaque(c, h, lignes=(0.9, 1.5), aretes=(fente,), relief=lambda x, z, d, k: -0.55 * np.exp(-(x / 0.13) ** 2) * lisse(z, 87.6, 88.6) + 0.10 * np.exp(-((d - 2.3) / 0.16) ** 2) + P.battu(3, 1.8, 0.015, 0.003)(x, z, d, k), fond=lambda x, z: -cr(x, z) * 0.55)
+    o.ajoute("plume", m, ("acier_plume", ACIER()[1], dict(graine=71, fil=1.7, rouille=0.0, use=0.5, plat=((0.030, 0.026, 0.052), (0.105, 0.092, 0.150)), vif=(0.74, 0.70, 0.80))), vif=26)
     # la tablette d'ivoire, sur les deux faces, et ses lignes rayées
-    li = [(75.2, 5.2), (77.7, 5.9), (80.2, 6.1), (82.7, 5.7)]
+    li = [(75.2, 6.2), (77.7, 7.0), (80.2, 7.3), (82.7, 6.9)]
     for f in (-1, 1):
-        t = P.plaque(P.trace([(-5.4, 73.2, 1), (-6.4, 78.5), (-5.6, 84.4, 1), (-2.6, 83.6), (0, 82.9), (2.6, 83.6), (5.6, 84.4, 1), (6.4, 78.5), (5.4, 73.2, 1), (0, 72.4)], 0.14), lambda d, x, z: 0.46 * np.clip(d / 0.4, 0, 1) ** 0.6, lignes=(0.4,),
+        t = P.plaque(P.trace([(-6.4, 73.0, 1), (-7.7, 78.5), (-6.8, 84.6, 1), (-3.1, 83.7), (0, 82.9), (3.1, 83.7), (6.8, 84.6, 1), (7.7, 78.5), (6.4, 73.0, 1), (0, 72.2)], 0.14), lambda d, x, z: 0.46 * np.clip(d / 0.4, 0, 1) ** 0.6, lignes=(0.4,),
                      relief=lambda x, z, d, k: sum(-0.13 * np.exp(-((z - zz - 0.10 * np.sin(x * 5 + zz)) / 0.34) ** 4) * (np.sin(x * 4.3 + zz * 7) + 0.55 * np.sin(x * 9.7 + zz) > -0.35) * (np.abs(x) < w - 0.7) for zz, w in li) * (d > 0.5), fond=lambda x, z, f=f: f * 1.02 + 0 * x - cr(x, z) * 0.55)
         o.ajoute(f"tablette{f}", t, ("ivoire_ecrit", _ecrit, dict(graine=4)), vif=40)
         for k, (zz, w) in enumerate(li):
@@ -435,4 +435,4 @@ def ninth_hand(o):
         o.ajoute(n, m.tourne("y", 7).bouge(-0.6, -6.6, 77.0), lum("neuvieme", AMBRE, 1.9) if n == "neuvieme" else lum("neuvieme_tuyau", AMBRE, 4.2), vif=50, flotte=True)
     q = F.courbe([(-1.3, -6.5, 71.6), (0.5, -6.6, 70.4), (-1.6, -6.0, 69.2), (0.8, -5.0, 68.4), (-0.6, -3.6, 67.6), (0.2, -2.0, 66.4)], 90)
     o.ajoute("trait", F.tube(q, lambda t: 0.26 * (1 - 0.7 * t)), lum("trait_vif", AMBRE, 3.0), vif=80, flotte=True)
-    fin_baton(o, foyer=(0, -6.6, 84), lueur=AMBRE["couleur"], axe_flottant=dict(piece="neuvieme", centre=[0, -6.6, 84], axe=[0, 0, 1]))
+    fin_baton(o, foyer=(0, -6.6, 84), lueur=AMBRE["couleur"], axe_flottant=dict(piece="neuvieme", avec=["neuvieme_tuyau"], centre=[0, -6.6, 84], axe=[0, 0, 1], genre="flotte"))

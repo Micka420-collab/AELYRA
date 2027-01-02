@@ -37,8 +37,20 @@ def etale(rgb, alpha, seuil=0.02):
     return r * m + rgb * (1 - m)
 
 
-def icone(rendu, cote=COTE, part=PART, contraste=1.0, ombre=True):
-    """`rendu` : tableau RGBA à alpha droit. Renvoie l'icône finale, en flottants."""
+HALO = ((1.6, 0.55), (5.0, 0.50), (14.0, 0.46), (30.0, 0.26))  # rayon à 512 px, part de lumière
+
+
+def halo(e, cote=COTE):
+    """Lumière répandue autour de ce qui brille. `e` : passe d'émission linéaire, déjà au cadre de l'icône."""
+    f = e.max(-1, keepdims=True)
+    # la teinte vient de l'émission, la force est bornée : une grande surface ne noie pas l'objet
+    t = e / np.maximum(f, 1e-4) * np.minimum(f, 1.6)
+    q = cote / 512
+    return sum(_flou(t, r * q) * k for r, k in HALO)
+
+
+def icone(rendu, cote=COTE, part=PART, contraste=1.0, ombre=True, lueur=None):
+    """`rendu` : tableau RGBA à alpha droit ; `lueur` : passe d'émission du même cadre. Renvoie l'icône finale, en flottants."""
     import cv2
     a = np.clip(rendu[..., 3], 0, 1)
     ys, xs = np.where(a > 0.35)
@@ -61,6 +73,13 @@ def icone(rendu, cote=COTE, part=PART, contraste=1.0, ombre=True):
         c = np.clip(c + (c - base) * f * contraste, 0, 1)
     l = (c @ np.array((0.3, 0.59, 0.11), np.float32))[..., None]
     c = np.clip(l + (c - l) * 1.06, 0, 1)
+    eclat = None
+    if lueur is not None and lueur.max() > 0.05:
+        e = cv2.warpAffine(lueur.astype(np.float32), M * s + np.array([[0, 0, (s - 1) / 2]] * 2, np.float32), (cote * s, cote * s), flags=cv2.INTER_LINEAR)
+        e = np.maximum(cv2.resize(e, (cote, cote), interpolation=cv2.INTER_AREA) if s > 1 else e, 0)
+        h = 1 - np.exp(-halo(e, cote) * 1.15)
+        eclat = np.clip(h, 0, 1) ** (1 / 1.9)
+        c = 1 - (1 - c) * (1 - eclat * 0.72)
     if ombre:
         e = cote / 512
         o = np.roll(gaussian_filter(al, OMBRE["flou"] * e), int(round(OMBRE["chute"] * e)), 0)
@@ -69,6 +88,12 @@ def icone(rendu, cote=COTE, part=PART, contraste=1.0, ombre=True):
         t = al + o
         c = c * (al / np.maximum(t, 1e-4))[..., None]
         c = np.where((t > 0.004)[..., None], c, 0)
+        al = t
+    if eclat is not None:                       # hors de l'objet, la lumière porte sa propre transparence, tenue près de la source
+        b = np.clip(eclat.max(-1) * 0.62 - 0.05, 0, 1) * (1 - al)
+        t = al + b
+        teinte = eclat / np.maximum(eclat.max(-1, keepdims=True), 1e-4)
+        c = np.where((t > 0.004)[..., None], (c * al[..., None] + teinte * b[..., None]) / np.maximum(t, 1e-4)[..., None], c)
         al = t
     return np.dstack([c, al])
 

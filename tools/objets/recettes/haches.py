@@ -305,7 +305,8 @@ def _ancre(g, graine=0, fil=2.0):
 def _or_vif(g, graine=0):
     """Pièce d'or pâle qui garde sa propre lumière."""
     r = M.orfevre(g, graine)
-    r["lueur"], r["force"] = g.mel((1.0, 0.30, 0.02), (1.0, 0.56, 0.12), g.att("occ")), 0.75
+    r["couleur"] = g.mel((0.0, 0.0, 0.0), r["couleur"], 0.45)
+    r["lueur"], r["force"] = g.mel((1.0, 0.10, 0.003), (1.0, 0.34, 0.02), g.att("occ")), 0.80
     return r
 
 
@@ -350,7 +351,8 @@ def unpaid_watch(o):
         v = np.linspace(0.16, 0.80 - 0.22 * (k == 4), 40)
         q = recu(np.full(40, u) + 0.008 * np.sin(v * 60 + k), v) + [0, -0.06, 0]
         li.append(F.tube(q, 0.075, aplati=0.5))
-    o.ajoute("ecriture", F.reunit(li), ("encre_recu", M.uni, dict(couleur=(0.030, 0.018, 0.016), rug=0.7)), vif=80)
+    if F.fin():
+        o.ajoute("ecriture", F.reunit(li), ("encre_recu", M.uni, dict(couleur=(0.030, 0.018, 0.016), rug=0.7)), vif=80)
     t = np.linspace(0, TAU, 60)
     o.ajoute("ficelle", F.corde(np.stack([1.95 * np.cos(t), 1.75 * np.sin(t), 60.9 + 0.2 * np.sin(t)], 1), 0.16, poils=0.05), CORDE, vif=70)
     fin_hache(o, foyer=tuple(p), lueur=AMBRE["couleur"], axe_flottant=dict(piece="solde", centre=[float(v) for v in p], axe=[0, 0, 1]))

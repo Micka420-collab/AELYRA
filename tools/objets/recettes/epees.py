@@ -197,22 +197,23 @@ def seam_cleaver(o):
     finit(o, 1.35, 1.2, fixes=("boule",))
 
 
-@recette("oath_needle", 116.0, **VUE)
+@recette("oath_needle", 116.0, **dict(VUE, trapu=0.30))
 def oath_needle(o):
     """Aiguille des Serments : épique. Une aiguille à coudre les paroles. Sept nœuds sur le fil, un par cité qui a promis."""
     H = hauteur(112)
-    b = P.trace([(-1.2, 12, 1), (-2.35, H(18)), (-2.5, H(25)), (-1.75, H(35)), (-1.45, H(60)), (-0.95, H(92)), (0, H(112), 1), (0.95, H(92)), (1.45, H(60)), (1.75, H(35)), (2.5, H(25)), (2.35, H(18)), (1.2, 12, 1)])
-    chas = P.trace([(0, H(15.5)), (-0.95, H(18.5)), (-1.05, H(25)), (0, H(31.5)), (1.05, H(25)), (0.95, H(18.5))])
+    e = 1.45 if F.icone() else 1.0                      # une aiguille est fine : l'image l'élargit pour qu'elle se lise en petit
+    b = P.trace([(e * x, *q) for x, *q in [(-1.2, 12, 1), (-2.35, H(18)), (-2.5, H(25)), (-1.75, H(35)), (-1.45, H(60)), (-0.95, H(92)), (0, H(112), 1), (0.95, H(92)), (1.45, H(60)), (1.75, H(35)), (2.5, H(25)), (2.35, H(18)), (1.2, 12, 1)]])
+    chas = P.trace([(e * x, z) for x, z in [(0, H(15.5)), (-0.95, H(18.5)), (-1.05, H(25)), (0, H(31.5)), (1.05, H(25)), (0.95, H(18.5))]])
     ax = np.array([(0, H(34)), (0, H(70)), (0, H(104))])
-    lv = lambda z: np.maximum(1.75 - 0.85 * lisse(z, H(35), H(96)), 0.4)
+    lv = lambda z: e * np.maximum(1.75 - 0.85 * lisse(z, H(35), H(96)), 0.4)
     m = P.plaque([b, chas], lambda d, x, z: np.where(z < H(33), 0.62 * np.clip(d / 0.55, 0, 1) ** 0.5, 0.82 * np.clip(d / lv(z), 0, 1) ** 0.85), aretes=[ax], relief=P.battu(4, 1.6, 0.010, 0.003), pas=0.10)
-    o.ajoute("aiguille", m, ("acier_aiguille", ACIER()[1], dict(graine=16, fil=1.9, rouille=0.0, vif=(0.46, 0.47, 0.52), plat=((0.060, 0.064, 0.080), (0.16, 0.17, 0.20)))), vif=30)
+    o.ajoute("aiguille", m, ("acier_aiguille", ACIER()[1], dict(graine=16, fil=2.4, rouille=0.0, vif=(0.66, 0.68, 0.74), plat=((0.110, 0.118, 0.145), (0.27, 0.285, 0.33)))), vif=30)
     # incrustation d'ivoire : deux filets le long du plat
     for f in (-1, 1):
         o.ajoute(f"filet{f}", F.tube(F.courbe([(0, f * 0.70, H(36)), (0, f * 0.76, H(52)), (0, f * 0.60, H(74))], 60), lambda t: 0.20 * np.sqrt(np.clip(np.minimum(t, 1 - t) * 8, 0.05, 1)), aplati=0.5), IV, vif=70)
     # le fil passe par le chas et tombe, avec ses sept nœuds
     c = F.courbe([(-3.4, -2.2, H(40)), (-2.6, -1.8, H(33)), (-0.6, -1.1, H(26)), (0.1, 0, H(23)), (0.8, 1.1, H(21.5)), (3.6, 1.0, H(18)), (6.6, -0.2, H(20)), (9.2, -0.9, H(15)), (10.4, -0.6, H(6)), (9.6, 0.2, H(-3))], 400)
-    o.ajoute("fil", F.tube(c, 0.15), lum("fil_serment", AMBRE, 4.5), vif=80)
+    o.ajoute("fil", F.tube(c, 0.15 * e), lum("fil_serment", AMBRE, 4.5), vif=80)
     s = F.longueur(c) / F.longueur(c)[-1]
     no = []
     for k in range(7):
@@ -221,7 +222,7 @@ def oath_needle(o):
         tt = c[min(i + 3, 399)] - c[i - 3]
         R = F.vers(tt)
         q = np.stack([(0.36 + 0.14 * np.cos(3 * t)) * np.cos(2 * t), (0.36 + 0.14 * np.cos(3 * t)) * np.sin(2 * t), 0.22 * np.sin(3 * t)], 1)
-        no.append(F.tube(q, 0.17, ferme=True).matrice(R, c[i]))
+        no.append(F.tube(q * e, 0.17 * e, ferme=True).matrice(R, c[i]))
     o.ajoute("noeuds", F.reunit(no), ("nacre_noeud", nacre_mat, dict(graine=5)), vif=80)
     # garde : l'anneau rompu, en ivoire, cerclé de cuivre
     t = np.linspace(-0.35, 4.95, 160)
@@ -280,7 +281,7 @@ def thirteenth_stitch(o):
     o.ajoute("fil_poignee", F.tube(np.stack([1.53 * ovale(0.8)(t) * np.cos(t), 1.53 * ovale(0.8)(t) * np.sin(t), -8 + 16 * t / t[-1]], 1), 0.13), ("or_pale", M.orfevre, dict(graine=3)), vif=60)
     queue(o, -13.6, -8.8, 1.9, 0.9, ("nacre_goutte", nacre_mat, dict(graine=3)), "pommeau", profil=[(0, 0), (0.42, 0.05), (0.86, 0.26), (1.0, 0.46), (0.80, 0.74), (0.62, 1.0, "v"), (0, 1.0)])
     virole(o, -9.0, 0.7, 1.36, matiere=("or_pale", M.orfevre, dict(graine=3)), nom="col")
-    reperes(o, lame_talon=(2.7, 0, 12), lame_pointe=(0.5, 0, H(113)), main_gauche=(0, 0, -7.5), foyer=tuple(p13), lueur=AMBRE["couleur"], axe_flottant=dict(piece="treizieme", centre=[float(x) for x in p13], axe=[0, 1, 0]))
+    reperes(o, lame_talon=(2.7, 0, 12), lame_pointe=(0.5, 0, H(113)), main_gauche=(0, 0, -7.5), foyer=tuple(p13), lueur=AMBRE["couleur"], axe_flottant=dict(piece="treizieme", centre=[float(x) for x in p13], axe=[0, 1, 0], genre="flotte"))
     finit(o, 1.35, 1.2, fixes=("treizieme",))
 
 
@@ -393,5 +394,5 @@ def last_turn(o):
     o.ajoute("garde", P.plaque(P.trace([(-7.4, 10.2, 1), (-4.0, 11.2), (0, 14.6), (4.0, 11.2), (7.4, 10.2, 1), (4.2, 9.0), (0, 8.6), (-4.2, 9.0)]), P.biseau(2.0, 0.8, 0.6), lignes=(0.7,), tranche=0.3, relief=P.battu(3, 1.2, 0.02, 0.008)), or_, vif=40)
     fusee(o, -9.0, 9.2, 1.42, "cuir", CUIR_NOIR, graine=12, pas=1.5)
     queue(o, -13.0, -8.8, 1.9, 0.9, or_, "pommeau", profil=[(0, 0), (0.62, 0.02), (1.0, 0.20), (1.0, 0.44), (0.70, 0.62), (0.78, 0.82), (0.72, 1.0, "v"), (0, 1.0)])
-    reperes(o, lame_talon=(2.4, 0, 12), lame_pointe=(0, 0, H(112)), main_gauche=(0, 0, -7.5), foyer=tuple(c), lueur=BRAISE["couleur"], axe_flottant=dict(piece="anneau_tournant", centre=[float(x) for x in c], axe=[float(x) for x in R @ np.array([0, 0, 1.0])]))
+    reperes(o, lame_talon=(2.4, 0, 12), lame_pointe=(0, 0, H(112)), main_gauche=(0, 0, -7.5), foyer=tuple(c), lueur=BRAISE["couleur"], axe_flottant=dict(piece="anneau_tournant", avec=["jetons", "dernier_jeton"], tour_s=14.0, centre=[float(x) for x in c], axe=[float(x) for x in R @ np.array([0, 0, 1.0])]))
     finit(o, 1.30, 1.2, fixes=("anneau_tournant", "jetons", "dernier_jeton"))
