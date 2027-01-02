@@ -131,7 +131,8 @@ class Cycle(unittest.TestCase):
         pluie=c.report()
         self.assertLess(pluie['sun'],.03*sec['sun'])
         self.assertGreater(pluie['sky'],5.*pluie['sun'])
-        self.assertLess(pluie['sky'],sec['sky'])
+        # La voûte remplace le soleil : sans elle, le héros reste noir devant la brume claire.
+        self.assertGreater(pluie['sky'],2.*sec['sky'])
         c.wet=0.
         c._light(True)
         self.assertEqual([c.report()[k] for k in ('sun','sky')],[sec[k] for k in ('sun','sky')])

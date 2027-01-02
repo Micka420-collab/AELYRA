@@ -127,9 +127,10 @@ class Cadence:
                     over_50ms=sum(d>50. for d in samples))
 
 
-# Ce qui reste de la lumière sous l'averse. Un ciel couvert n'a presque plus de soleil direct, donc plus d'ombre
-# nette : la clarté vient de toute la voûte, et le visage du héros ne reste pas noir à contre-jour.
-COUVERT=dict(sun=.02,sky=.95,distance=.16)
+# Ce que devient la lumière sous l'averse. Un ciel couvert n'a presque plus de soleil direct, donc plus d'ombre
+# nette : la clarté vient de toute la voûte. Elle éclaire plus qu'un ciel bleu, sinon le héros reste noir devant la
+# brume claire ; 0,95, 1,8 puis 3,5 ont été comparés sur les mêmes vues du jeu.
+COUVERT=dict(sun=.02,sky=3.5,distance=.16)
 
 
 def mouiller(eau,pluie,dt):

@@ -21,13 +21,16 @@ MODELES = {
 # Étiquette posée sur un Blueprint une fois son graphe contrôlé, avant son enregistrement.
 MARQUE = 'AstraLot'
 # Version du graphe, posée à côté. Sans elle, un Blueprint date d'avant le tour des pieds.
-MARQUE_GRAPHE, GRAPHE = 'AstraGraphe', '2'
+# 2 : tour des pieds. 3 : descente du bassin.
+MARQUE_GRAPHE, GRAPHE = 'AstraGraphe', '3'
 # Recul du point de contact du talon, en part de la distance entre la cheville et la base des orteils.
 TALON = .35
 # Ce que orea_mouvement écrit à chaque image sur l'instance.
 VARIABLES = ('AstraIndice', 'AstraCadence', 'AstraPied0', 'AstraPoids0', 'AstraTour0',
-             'AstraPied1', 'AstraPoids1', 'AstraTour1')
-TOURS = ('AstraTour0', 'AstraTour1')
+             'AstraPied1', 'AstraPoids1', 'AstraTour1', 'AstraBassin')
+REFAIT = 'full-rebuild path'
+# Les variables que chaque version du graphe a ajoutées, avec leur type.
+AJOUTS = {'2': (('AstraTour0', 'Rotator'), ('AstraTour1', 'Rotator')), '3': (('AstraBassin', 'Vector'),)}
 
 
 def graphe(profil, clips, pieds):
@@ -52,7 +55,11 @@ def graphe(profil, clips, pieds):
         + ' '.join(poses) + ' :`BlendTime` [' + ' '.join(temps) + '] '
         ':`ChildUpateMode` ResetChildOnActivate :`BlendType` HermiteCubic))',
         '  (bind Composant (`LocalToComponentSpace` :`LocalPose` Base))']
-    precedent = 'Composant'
+    # Le bassin descend avant les jambes : elles replacent ensuite les pieds, et seul le corps s'abaisse.
+    lignes.append('  (bind Bassin (`ModifyBone` :`ComponentPose` Composant :`BoneToModify` (struct :`BoneName` "pelvis") '
+                  ':`TranslationMode` BMM_Additive :`TranslationSpace` BCS_ComponentSpace '
+                  ':`Translation` (`self.AstraBassin`) :`LODThreshold` 2))')
+    precedent = 'Bassin'
     for i, pied in enumerate(pieds):
         os = pied['os']
         if not os.replace('_', '').isalnum():
@@ -211,7 +218,7 @@ def fabriquer(u, profil, modele, data):
                            ('AstraPoids', bp.get_basic_type_by_name('float'))]:
             if not bp.add_member_variable(abp, prefixe+str(i), t):
                 raise RuntimeError('Variable absente ' + prefixe)
-    ajouter_tours(u, abp)
+    ajouter(u, abp, '')
     for nom in VARIABLES:
         bp.set_blueprint_variable_instance_editable(abp, nom, True)
     ecrire_graphe(u, abp, profil, data)
@@ -220,10 +227,11 @@ def fabriquer(u, profil, modele, data):
         raise RuntimeError('Étiquette de lot refusée')
 
 
-def ajouter_tours(u, abp):
+def ajouter(u, abp, version):
+    """Les variables arrivées depuis cette version du graphe. Vide : le tout premier, sans numéro."""
     bp = u.BlueprintEditorLibrary
-    for nom in TOURS:
-        if not bp.add_member_variable(abp, nom, bp.get_struct_type(u.Rotator.static_struct())):
+    for nom, genre in [v for n, variables in AJOUTS.items() if int(n) > int(version or 1) for v in variables]:
+        if not bp.add_member_variable(abp, nom, bp.get_struct_type(getattr(u, genre).static_struct())):
             raise RuntimeError('Variable absente ' + nom)
         # Une variable de Blueprint naît privée : sans cette autorisation, le jeu ne peut pas l'écrire sur l'instance.
         bp.set_blueprint_variable_instance_editable(abp, nom, True)
@@ -236,8 +244,10 @@ def ecrire_graphe(u, abp, profil, data):
     texte = graphe(profil, data['clips'], data['pieds'])
     dsl = u.get_default_object(u.AnimBlueprintDslToolset)
     resultat = dsl.call_method('Write', (abp.get_path_name(), texte, 'AnimGraph'))
-    if resultat.warnings or not resultat.revision or not bp.compile_blueprint(abp):
-        raise RuntimeError('Contrôler le graphe avant enregistrement ' + str(resultat.warnings))
+    # Un nœud ajouté au milieu fait refaire le graphe en entier : l'outil le signale, et c'est bien ce qui est voulu.
+    refus = [w for w in resultat.warnings if REFAIT not in str(w)]
+    if refus or not resultat.revision or not bp.compile_blueprint(abp):
+        raise RuntimeError('Contrôler le graphe avant enregistrement ' + str(refus))
     u.EditorAssetLibrary.set_metadata_tag(abp, MARQUE_GRAPHE, GRAPHE)
     if u.EditorAssetLibrary.get_metadata_tag(abp, MARQUE_GRAPHE) != GRAPHE:
         raise RuntimeError('Étiquette de version refusée')
@@ -252,12 +262,13 @@ def moderniser(u, dossier, profil, garde):
     foulees, _, disque = fichiers(dossier, profil)
     fiche = lire(foulees)
     garde.mkdir(parents=True, exist_ok=True)
-    copie = garde/(disque.stem+'-'+fiche['lot']+disque.suffix)
+    abp = u.load_asset(RACINE+'ABP_Astra_'+profil)
+    version = u.EditorAssetLibrary.get_metadata_tag(abp, MARQUE_GRAPHE)
+    copie = garde/(disque.stem+'-'+fiche['lot']+('-g'+version if version else '')+disque.suffix)
     if not copie.exists():
         shutil.copy2(disque, copie)
-    abp = u.load_asset(RACINE+'ABP_Astra_'+profil)
     try:
-        ajouter_tours(u, abp)
+        ajouter(u, abp, version)
         ecrire_graphe(u, abp, profil, fiche)
     except RuntimeError as exc:
         raise RuntimeError(f'ABP_Astra_{profil} refuse son nouveau graphe. Rien n’est enregistré : fermer '

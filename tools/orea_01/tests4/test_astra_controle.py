@@ -389,8 +389,13 @@ class TestsAncrage(Heros):
             x, y, z = marche[0](int(nom.endswith('_r')))
             return place(x, y, 12.+z)
         def affiche(nom, v=Vecteur()):
-            """La cheville va vers sa cible selon son poids, et le pied est tordu de AstraTour, pointe 14 cm devant."""
+            """La cheville va vers sa cible selon son poids, et le pied est tordu de AstraTour, pointe 14 cm devant.
+            La hanche est à 90 cm du sol, moins la descente du bassin, et le genou plié 15 cm en avant."""
             i = nom[-1] == 'r' and '1' or '0'
+            if 'thigh' in nom or 'calf' in nom:
+                bassin = valeurs.get('AstraBassin')
+                haut = place(0., 15. if i == '1' else -15., 90.+(bassin.z if bassin else 0.))
+                return haut if 'thigh' in nom else haut+Vecteur(15., 0., -40.)
             libre, cible, poids = sonde(nom), valeurs.get('AstraPied'+i), valeurs.get('AstraPoids'+i, 0.)
             lieu = [q+((getattr(cible, k)-q)*poids if cible else 0.) for k in 'xyz' for q in [getattr(libre, k)]]
             # Repère du corps, qui regarde vers +Y.
@@ -495,6 +500,59 @@ class TestsAncrage(Heros):
         # Trop haut pour une marche : ce n'est plus un sol pour lui.
         courir(0., 0., lambda x: mouvement.HAUT+1.)
         self.assertEqual(a.poids[0], 0.)
+
+    def test_bassin_dans_un_escalier(self):
+        """Le corps monte d'une marche à l'autre : le bassin descend juste ce qu'il faut pour garder le pied de derrière."""
+        g, _, _, affiche, marche, relief = self.pantin()
+        a, lire = g._astra, lambda: a.bassin
+        def tenir(x, sol, n=40):
+            marche[0], relief[0] = (lambda i: (x if i else 0., 15. if i else -15., 0.)), sol
+            for _ in range(n):
+                a.sol(g, .016, False, True)
+            return -lire()
+        # Sol plat : le bassin reste celui de l'animation.
+        self.assertEqual(tenir(0., lambda x: 0.), 0.)
+        self.assertEqual(tenir(-20., lambda x: 0.), 0.)
+        # Une marche plus bas derrière : la jambe, de 84 cm, ne l'atteindrait pas.
+        bas = tenir(-20., lambda x: -16. if x < 0. else 0.)
+        self.assertAlmostEqual(bas, 14.2, delta=.3)
+        hanche, cheville = affiche('thigh_r'), affiche('foot_r')
+        self.assertLess(math.dist((hanche.x, hanche.y, hanche.z), (cheville.x, cheville.y, cheville.z)), a.jambes[1])
+        self.assertAlmostEqual(cheville.z, 12.-16., delta=.1)
+        # Il remonte sans à-coup, et jamais il ne descend plus que permis.
+        self.assertLess(bas-tenir(-20., lambda x: 0., 1), 3.)
+        self.assertEqual(tenir(-20., lambda x: 0., 90), 0.)
+        self.assertAlmostEqual(tenir(-40., lambda x: -43. if x < 0. else 0.), mouvement.BASSIN, delta=.1)
+
+    def test_pied_pose_quand_la_capsule_saute(self):
+        """La capsule avale une marche d'un coup : le pied déjà posé ne suit pas ce saut de 16 cm."""
+        ancre = mouvement.Ancre(True)
+        pose = lambda base: ((0., 0., base+12.), [((-5., 0.), 0., (-5., 0.)), ((13., 0.), 0., (13., 0.))], (0., 0., base))
+        ancre.avancer(.016, *pose(0.), True)
+        self.assertEqual(ancre.avancer(.016, *pose(0.), True)[2], 12.)
+        # L'animation, elle, monte avec le corps : la levée calculée sur le sol la ramène à sa marche.
+        self.assertEqual(ancre.avancer(.016, *pose(16.), True)[2], 28.)
+        self.assertEqual(ancre.prevues, [0., 0.])
+        retard = mouvement.Ancre(False)
+        retard.avancer(.016, *pose(0.), True)
+        self.assertEqual(retard.avancer(.016, *pose(16.), True)[2], 12., 'un corps replacé après coup monte encore')
+
+    def test_le_pied_monte_avant_la_marche(self):
+        """Le pied qui avance voit la marche où il arrive et la dépasse déjà quand sa pointe l'atteint."""
+        g, _, _, affiche, marche, relief = self.pantin()
+        a, x = g._astra, [-90.]
+        relief[0] = lambda x: 20. if x > 0. else 0.
+        marche[0] = lambda i: (x[0] if i else 0., 15. if i else -15., 13.)
+        for _ in range(8):
+            a.sol(g, .016, False, True)
+        plus_bas = []
+        while x[0] < 20.:
+            a.sol(g, .016, False, True)
+            x[0] += 800*.016
+            pointe = affiche('ball_r')
+            if pointe.x > 0.:
+                plus_bas.append(pointe.z-2.-20.)
+        self.assertGreater(min(plus_bas), -1.)
 
     def test_blueprint_sans_tour_des_pieds(self):
         """Un Blueprint d'avant garde son héros : les pieds sont placés, mais rien ne lui demande de les tordre."""
@@ -1322,9 +1380,10 @@ class Atelier:
         u.load_asset.side_effect = self.charger
         u.AssetToolsHelpers.get_asset_tools.return_value.create_asset.side_effect = (
             lambda nom, *_: self.etape(lambda: self.creer(nom)))
-        self.graphe_refuse = self.remplacer = False
+        self.graphe_refuse = self.graphe_refait = self.remplacer = False
         u.get_default_object.return_value.call_method.side_effect = lambda *_: self.etape(
-            lambda: Bloc(warnings=['refus'] if self.graphe_refuse else [], revision=1))
+            lambda: Bloc(warnings=['refus']*self.graphe_refuse+[
+                'edit took the full-rebuild path: structural order changed']*self.graphe_refait, revision=1))
 
     def etape(self, effet):
         for apres in (False, True):
@@ -1501,12 +1560,22 @@ class TestsReprise(unittest.TestCase):
         a.remplacer = True
         self.assertEqual(a.construire(), dict(Kwang='ancien', Yin='ancien'))
         self.verifier_paires(d)
-        self.assertEqual({c.args[1] for c in a.u.BlueprintEditorLibrary.add_member_variable.call_args_list}, set(self.m.TOURS))
+        poses = lambda a: {c.args[1] for c in a.u.BlueprintEditorLibrary.add_member_variable.call_args_list}
+        self.assertEqual(poses(a), {'AstraTour0', 'AstraTour1', 'AstraBassin'})
         gardes = {p.read_bytes() for p in (d.parents[3]/'Saved/Astra-avant').iterdir()}
         self.assertEqual(gardes, {v for k, v in avant.items() if k.endswith('.uasset')})
         for nom in ('Foulees_Kwang.json', 'Foulees_Yin.json'):
             self.assertEqual((d/nom).read_bytes(), avant[nom])
         self.assertEqual(Atelier(d, self.m).construire(), dict(Kwang='complet', Yin='complet'))
+        # Depuis la version 2, seul le bassin manque, et sa copie ne remplace pas celle d'avant.
+        for p in d.glob('*.uasset'):
+            p.write_text(json.dumps({**json.loads(p.read_text('utf8')), self.m.MARQUE_GRAPHE: '2'}), 'utf8')
+        a = Atelier(d, self.m)
+        a.remplacer = a.graphe_refait = True
+        self.assertEqual(a.construire(), dict(Kwang='ancien', Yin='ancien'))
+        self.assertEqual(poses(a), {'AstraBassin'})
+        self.assertEqual(len(list((d.parents[3]/'Saved/Astra-avant').iterdir())), 4)
+        self.verifier_paires(d)
 
     def test_graphe_refuse(self):
         d = self.lieu('graphe')

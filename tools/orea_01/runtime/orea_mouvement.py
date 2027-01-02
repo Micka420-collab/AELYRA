@@ -102,6 +102,23 @@ def mesurer_cycle(duree, pistes):
     return allure*duree
 
 
+class Cadence:
+    """Combien durera l'image suivante ? La médiane des neuf dernières.
+
+    Les cibles des pieds servent une image plus tard. Prolonger le geste d'autant que l'image passée le lance trop
+    loin juste après un à-coup, quand une image a duré trois fois les autres : 15 cm de trop en pleine course.
+    """
+    def __init__(self):
+        self.durees = []
+
+    def part(self, dt):
+        """L'image suivante comparée à celle qui vient de passer, qui a duré `dt`."""
+        if dt <= 0.:
+            return 1.
+        self.durees = [*self.durees[-8:], dt]
+        return sorted(self.durees)[(len(self.durees)-1)//2]/dt
+
+
 class Ancre:
     """Tient un pied porteur là où il s'est posé, et le relâche sans à-coup.
 
@@ -125,12 +142,14 @@ class Ancre:
         self.cheville = self.points = self.hauteurs = self.prevues = self.base = self.point = self.porteur = None
         self.reste = (0., 0.)
 
-    def avancer(self, dt, cheville, contacts, base, tenir):
+    def avancer(self, dt, cheville, contacts, base, tenir, part=1.):
         """`cheville` vient de l'animation seule. Rend sa cible, x, y et z.
 
         `contacts` décrit le talon puis la pointe : place dans l'animation, hauteur au-dessus de sa
         position au repos, place réellement affichée. Le pied est pris là où on le voit, donc sans saut.
-        `prevues` garde la hauteur de ces deux points à l'image suivante.
+        `prevues` garde la hauteur de ces deux points à l'image suivante. `base` est la place du corps, x, y et z :
+        le sol, lui, ne monte ni ne descend avec le corps, et la hauteur visée ne prolonge donc que le geste.
+        `part` est la durée prévue de l'image suivante, comparée à `dt`.
         """
         points, hauteurs = [c[0] for c in contacts], [c[1] for c in contacts]
         cheville_avant, avant, hautes, base_avant = self.cheville, self.points, self.hauteurs, self.base
@@ -141,7 +160,7 @@ class Ancre:
             # Première image, longue pause ou téléportation : aucune vitesse connue.
             self.point, self.reste = None, (0., 0.)
             return cheville
-        pas = (base[0]-base_avant[0], base[1]-base_avant[1])
+        pas = [a-b for a, b in zip(base, base_avant)]
         bas = min(range(len(contacts)), key=lambda k: contacts[k][1])
         if self.point is not None:
             if contacts[bas][1] < contacts[self.porteur][1]-self.BASCULE:
@@ -159,20 +178,21 @@ class Ancre:
             if elan/dt < 60.+.4*hypot(*pas)/dt and hypot(*ecart) <= self.ECART:
                 self.porteur, self.point, self.reste = bas, vu, ecart
         # La cible sert à l'image suivante : l'animation y est prolongée d'une image.
-        suite = [2.*cheville[k]-cheville_avant[k] for k in (0, 1, 2)]
-        self.prevues = [2.*h-a for h, a in zip(hauteurs, hautes)]
+        suite = [c+part*(c-a) for c, a in zip(cheville, cheville_avant)]
+        suite[2] -= part*pas[2]
+        self.prevues = [h+part*(h-a) for h, a in zip(hauteurs, hautes)]
         if self.point is None:
             fonte = exp(-dt/self.RETOUR)
             self.reste = (self.reste[0]*fonte, self.reste[1]*fonte)
             x, y = suite[0]+self.reste[0], suite[1]+self.reste[1]
         else:
             ici, avant = points[self.porteur], avant[self.porteur]
-            ecart = [self.point[k]-(2.*ici[k]-avant[k]) for k in (0, 1)]
+            ecart = [self.point[k]-ici[k]-part*(ici[k]-avant[k]) for k in (0, 1)]
             # L'animation repart : la jambe la suit au lieu de s'étirer derrière elle.
             court = min(1., self.ECART/max(hypot(*ecart), 1e-6))
             x, y = suite[0]+ecart[0]*court, suite[1]+ecart[1]*court
         if not self.attache:
-            x, y = x-pas[0], y-pas[1]
+            x, y, suite[2] = x-part*pas[0], y-part*pas[1], suite[2]-part*pas[2]
         return x, y, suite[2]
 
 
@@ -378,6 +398,22 @@ def plancher(u, monde, x, y, z, ignores, dessus=39., dessous=38.):
 # Jusqu'où un pied suit un sol plus haut ou plus bas que le corps : trois marches derrière, dans une descente.
 HAUT, BAS = 50., 44.
 GARDE = 3.          # cm laissés entre une marche et un pied qui passe au-dessus
+AVANCE = .04        # secondes : le pied se lève pour la marche où sa pointe arrive, avant d'être dedans
+
+
+BASSIN = 24.        # cm dont le bassin peut descendre pour qu'un pied resté plus bas garde sa marche
+
+
+def manque(hanche, cible, longueur, anime):
+    """De combien abaisser la hanche pour que la jambe atteigne `cible`, en cm. Zéro si l'animation l'atteint déjà.
+
+    La jambe garde un rien de pli. `anime` est la hauteur de la cheville dans l'animation : sur un sol plat la
+    cible n'est pas plus basse qu'elle, et des pavés inégaux de deux centimètres ne font pas bouger le bassin.
+    """
+    cote = hypot(cible[0]-hanche[0], cible[1]-hanche[1])
+    portee = (max(0., (.985*longueur)**2-cote*cote))**.5
+    plus_bas = anime-cible[2]
+    return min(1., max(0., (plus_bas-2.)/3.))*max(0., min(plus_bas, hanche[2]-cible[2]-portee, BASSIN))
 
 
 def levee(sols, hauteurs):
@@ -491,6 +527,10 @@ class Animation:
         self.derniere_pose = self.derniere_cadence = None
         self.poids = [0., 0.]
         self.cibles = [None, None]
+        self.gardes = [0., 0.]
+        self.cadence = Cadence()
+        # Descente du bassin en cm, et longueur de chaque jambe. None : Blueprint d'avant, sans bassin.
+        self.bassin, self.chute, self.jambes, self.lieu = 0., 0., [None, None], None
         self.attente = self.tour = 0.
         self.pivot, self.recalage, self.fixe = Pivot(), Recalage(), False
         # Tour et talon levé montrés par chaque pied. None : ce Blueprint est antérieur et ne sait pas les tordre.
@@ -523,6 +563,10 @@ class Animation:
             self.instance.get_editor_property('AstraTour0')
         except Exception:
             self.torsions = None
+        try:
+            self.instance.get_editor_property('AstraBassin')
+        except Exception:
+            self.bassin = None
         self.porteur = g.s.pawn
         try:
             attache = self.attacher(g.actor)
@@ -559,8 +603,14 @@ class Animation:
         distance = (u.GameplayStatics.get_player_camera_manager(s.world, 0).get_camera_location()-base).length()
         poids = poids_ik(distance, air)
         self.attente -= dt
+        # Le corps avance encore d'autant avant la pose où ces cibles serviront.
+        part = self.cadence.part(dt)
+        elan = (part*(base.x-self.lieu[0]), part*(base.y-self.lieu[1])) if self.lieu and hypot(
+            base.x-self.lieu[0], base.y-self.lieu[1]) < 150. else (0., 0.)
+        self.lieu = base.x, base.y
         if poids and self.attente > 0.:
             return
+        descente = 0.
         self.attente = .05 if distance > 900 else 0.
         # De loin les pieds ne sont relevés que vingt fois par seconde : rien n'y est tenu.
         proche = poids and distance <= 900
@@ -582,7 +632,7 @@ class Animation:
                     appuis = [((x+b[0], y+b[1]), z+b[2]-base.z-repos, (t.x, t.y))
                               for b, t, repos in zip(bras, touches, (0., pied['hauteur_pointe']))]
                     hauteur = min(a[1] for a in appuis)
-                    x, y, z = self.ancres[i].avancer(dt, (x, y, z), appuis, (base.x, base.y), tenir)
+                    x, y, z = self.ancres[i].avancer(dt, (x, y, z), appuis, (base.x, base.y, base.z), tenir, part)
                     prevues = self.ancres[i].prevues
                     pas = self.pivot.pied(pied['os'].endswith('_r'), appuis[1][0], (base.x, base.y))
                     if arret:
@@ -603,15 +653,40 @@ class Animation:
                 sol = all(p is not None and -BAS <= p-base.z <= HAUT for p in sols)
                 if sol:
                     sols = [p-base.z for p in sols]
+                    if proche and abs(sols[0]-sols[1]) > 5.:
+                        # À cheval sur une arête : la semelle entre le talon et la pointe ne la traverse pas.
+                        milieu = plancher(u, s.world, *(.5*(a+b) for a, b in zip(*sous)), base.z, [s.pawn, g.actor],
+                                          HAUT+6., BAS+6.)
+                        if milieu is not None and -BAS <= milieu-base.z <= HAUT:
+                            sols.append(milieu-base.z)
+                            prevues = [*prevues, .5*sum(prevues)]
                     # La jambe est déjà prise quand le pied touche : sinon il glisse encore deux images.
                     porte = max(0., min(1., (24.-hauteur)/12.))
                     # Un pied qui passe au-dessus d'une marche plus haute que le corps est levé juste ce qu'il faut.
                     garde = max(0., GARDE-min(h-s for h, s in zip(prevues, sols)))
-                    facteur = poids*max(porte, min(1., garde/GARDE))
+                    vise, libre = garde, 0.
+                    devant = [(a-b)*AVANCE/(part*dt) if dt > 0. else 0. for a, b in ((x, pos.x), (y, pos.y))]
+                    if proche and not pas and self.ancres[i].point is None and hypot(*devant) > 150.*AVANCE:
+                        loin = plancher(u, s.world, sous[1][0]+devant[0], sous[1][1]+devant[1], base.z,
+                                        [s.pawn, g.actor], HAUT+6., BAS+6.)
+                        # Une marche, pas une pente. Un pied qui ralentit pour se poser ne la regarde plus.
+                        if loin is not None and loin-base.z <= HAUT and loin-base.z-sols[1] > 4.+.3*hypot(*devant):
+                            vise = max(garde, GARDE-prevues[1]+loin-base.z)
+                            libre = min(1., hypot(*devant)/(200.*AVANCE)-.75)
+                    # Le pied monte vers cette marche en quelques images, et redescend de même.
+                    self.gardes[i] += (vise-self.gardes[i])*(1.-exp(-dt/.015))
+                    garde = self.gardes[i] = max(garde, self.gardes[i])
+                    # Un bassin abaissé emporte le pied que rien ne tient : la jambe est prise plus tôt.
+                    bas = GARDE-min(h-s for h, s in zip(prevues, sols))-(self.bassin or 0.)
+                    facteur = poids*max(porte, min(1., max(garde, bas)/GARDE))
+                    monte = porte*levee(sols, prevues)+(1.-porte)*garde
                     cible = u.Vector(pos.x+(x-pos.x)*porte, pos.y+(y-pos.y)*porte,
-                                     z+porte*levee(sols, prevues)+(1.-porte)*garde)
+                                     z+monte+libre*max(0., garde-monte))
+                    if proche and porte and self.bassin is not None:
+                        descente = max(descente, porte*self._manque(i, pied['os'], cible, pos.z, elan))
             if not proche or not sol:
                 self.ancres[i].oublier()
+                self.gardes[i] = 0.
             if cible is not None and facteur:
                 self.cibles[i] = cible
                 self.instance.set_editor_property('AstraPied'+str(i), cible)
@@ -620,6 +695,29 @@ class Animation:
             self.instance.set_editor_property('AstraPoids'+str(i), self.poids[i])
             if self.torsions:
                 self._tordre(i, pas, avant, dt)
+        if self.bassin is not None:
+            # Un ressort sans rebond : il descend vite pour que le pied tienne, remonte plus lentement, et ne
+            # change jamais de vitesse d'un coup, ce que l'œil lirait comme un à-coup du corps entier.
+            raideur = 28. if -descente < self.bassin else 11.
+            ecart = self.bassin+descente
+            pousse = self.chute+raideur*ecart
+            fonte = exp(-raideur*dt)
+            suite, self.chute = min(0., -descente+(ecart+pousse*dt)*fonte), (self.chute-raideur*pousse*dt)*fonte
+            if not descente and abs(suite) < .02:
+                suite = self.chute = 0.
+            if suite != self.bassin:
+                self.bassin = suite
+                self.instance.set_editor_property('AstraBassin', u.Vector(0., 0., suite))
+
+    def _manque(self, i, os, cible, anime, elan):
+        """Ce qui manque à cette jambe pour atteindre sa cible, hanche remise à sa hauteur d'animation."""
+        lire = lambda nom: self.corps.transform_from_bone_space(nom, self.u.Vector(0., 0., 0.), self.u.Rotator())[0]
+        hanche = lire(os.replace('foot', 'thigh'))
+        if self.jambes[i] is None:
+            genou, cheville = lire(os.replace('foot', 'calf')), lire(os)
+            self.jambes[i] = sum(hypot(a.x-b.x, a.y-b.y, a.z-b.z) for a, b in ((hanche, genou), (genou, cheville)))
+        return manque((hanche.x+elan[0], hanche.y+elan[1], hanche.z-self.bassin), (cible.x, cible.y, cible.z),
+                      self.jambes[i], anime)
 
     def _recaler(self, dt, i, pas, appuis, avant, touches, pivot):
         """Le pas d'un pied à l'arrêt, par-dessus celui du demi-tour. Même forme que `Pivot.pied`."""
