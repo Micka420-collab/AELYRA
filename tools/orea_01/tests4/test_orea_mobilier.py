@@ -5,6 +5,7 @@ ni la validation visuelle, ni la vérification des APIs sur le projet Unreal.
 """
 import copy
 import importlib
+import json
 import sys
 import tempfile
 import unittest
@@ -12,8 +13,9 @@ from pathlib import Path
 from unittest.mock import patch,MagicMock
 from types import SimpleNamespace
 from orea_mobilier import (CATALOG,ROOM,MAX_ITEMS,search,overlaps,Box,candidate,validate,
-                           lift,revised,child_of)
-from orea_rules import Partie,default_layout,HOUSES
+                           lift,revised,child_of,reprise)
+from orea_rules import Partie,check,default_layout,initial,DROPS,HOUSES
+import orea_mobilier
 
 BRAISE='MaisonBraise'
 def layout(*items):
@@ -107,6 +109,82 @@ class Volumes(unittest.TestCase):
         for x,label in ((3.25,'coffre'),(1.6,'accès au coffre')):
             with self.assertRaisesRegex(ValueError,'Obstacle • '+label+'$'):
                 validate(layout(cur('siege' if x<2 else 'table',x,1.51,grid=False)))
+    def test_sauge_07(self):
+        """Les murs de la nouvelle Sauge : deux foyers, l'escalier et un pupitre, et plus de lit ni de tapis sculptés."""
+        sauge='MaisonSauge'
+        with patch.dict(orea_mobilier.BATI,{sauge:'sauge07'}):
+            for x,y,label in ((-1.86,6.5,'cheminée'),(-3.2,1.8,'poêle'),(-4.3,3.,'escalier'),(-2.2,4.1,'escalier'),(1.45,4.7,'poteau'),
+                              (-2.4,2.7,'pupitre'),(-1.5,2.7,'accès au pupitre'),(0,1.3,'entrée'),(3.3,1.5,'coffre')):
+                with self.subTest(label),self.assertRaisesRegex(ValueError,'Obstacle • '+label+'$'):
+                    validate(layout(cur('bougie',x,y,key=sauge,grid=False)),sauge)
+            with self.assertRaisesRegex(ValueError,'fenêtre'):
+                validate(layout(cur('livres',-3.2,.4,key=sauge,grid=False)),sauge)
+            libre=[cur('siege',3.4,6.2,key=sauge),cur('tapis',0,4.5,key=sauge),cur('table',0,4.5,key=sauge),cur('lustre',-2.2,4.5,key=sauge),cur('banniere',4.8,3.2,key=sauge)]
+            validate(layout(*libre),sauge)                                    # là où l'ancien lit tenait la place
+            self.assertEqual((libre[3]['y'],libre[3]['z']),(2.62,1.97))
+            self.assertEqual(lift(libre[0],[libre[0]],sauge),0.)
+            self.assertEqual(lift(libre[2],libre,sauge),CATALOG['tapis'].hauteur)
+            with self.assertRaisesRegex(ValueError,'mezzanine'):
+                validate(layout(cur('banniere',4.8,6.2,key=sauge)),sauge)
+            for k in CATALOG:
+                with self.subTest(k):
+                    for px,py in [(0,4),(2.5,4),(3.3,5.5),(4.8,3.2)]:
+                        try:
+                            validate(layout(cur(k,px,py,key=sauge)),sauge);break
+                        except ValueError:pass
+                    else:self.fail('Aucune position valide')
+    def test_sauge_07_contre_le_mur(self):
+        """Dans la Sauge 07, l'étoffe touche les poutres au lieu de flotter à trente centimètres, et un meuble s'adosse au mur."""
+        sauge='MaisonSauge'
+        w=orea_mobilier.ROOM[sauge][0]
+        with patch.dict(orea_mobilier.BATI,{sauge:'sauge07'}):
+            for x,y in ((w/2-.3,3.25),(-w/2+.3,.9),(1.9,.2)):
+                b=candidate(sauge,'banniere',x,y,0.)
+                plan={**default_layout(),'items':[b]}
+                validate(plan,sauge)
+                dos=min(w/2-abs(b['x']),b['y'])-orea_mobilier.CATALOG['banniere'].profondeur/2
+                self.assertTrue(.05<=dos<=.07,(b,dos))                                 # les poutres sortent du mur de six centimètres
+            validate({**default_layout(),'items':[cur('table',w/2-.55,3.6,90.,key=sauge)]},sauge)
+            for x,y,kind in ((1.45,4.5,'bibliotheque'),(-3.5,.9,'bibliotheque')):
+                with self.assertRaises(ValueError):validate({**default_layout(),'items':[cur(kind,x,y,key=sauge)]},sauge)
+    def test_reprise(self):
+        """Un plan d'avant les travaux garde tout ce que les nouveaux murs laissent en place."""
+        sauge='MaisonSauge'
+        table=cur('table',-2.,4.5,key=sauge)
+        bougie=cur('bougie',-2.,4.5,base=[table],key=sauge)
+        siege,lustre=cur('siege',.5,4.25,key=sauge),cur('lustre',2.25,4.5,key=sauge)
+        avant=layout(bougie,table,siege,lustre)
+        validate(avant,sauge)
+        self.assertIs(reprise(avant,sauge),avant)
+        with patch.dict(orea_mobilier.BATI,{sauge:'sauge07'}):
+            with self.assertRaises(ValueError):validate(avant,sauge)
+            apres=reprise(avant,sauge)
+            validate(apres,sauge)
+            self.assertEqual(apres['items'][0],siege)                          # la table et sa bougie étaient dans l'escalier
+            self.assertEqual([i['kind'] for i in apres['items']],['siege','lustre'])
+            self.assertEqual(len(avant['items']),4)
+            self.assertIs(reprise(apres,sauge),apres)
+            for bad in (None,{},layout({'kind':'table'}),layout(3),{**avant,'style':9},layout(*[siege]*13)):
+                self.assertIs(reprise(bad,sauge),bad)
+            d=initial()
+            d['maisons'][sauge]=dict.fromkeys(d['sac'],0)
+            d['sac']['or']-=HOUSES[sauge][3]
+            d['prises']=['escale','brume']
+            for k in d['prises']:
+                d['sac']['or']+=DROPS[k][3];d['sac'][DROPS[k][4]]+=1
+            d['plans'][sauge]={'actif':0,'configs':[avant,layout(),layout()]}
+            lu=check(d)
+            self.assertEqual(lu['plans'][sauge]['configs'][0],apres)
+            self.assertIs(d['plans'][sauge]['configs'][0],avant)               # le fichier lu reste intact
+    def test_sauge_07_comme_le_serveur(self):
+        """Les mêmes murs, au centimètre, dans l'atelier d'Unreal et dans les règles du domaine."""
+        root=Path(__file__).resolve().parents[3]
+        houses=json.loads((root/'design/data/estate.json').read_text('utf-8'))['houses']
+        room=next(r for h in houses if h['id']=='sage' for r in h['rooms'] if r['id']=='main')
+        with patch.dict(orea_mobilier.BATI,{'MaisonSauge':'sauge07'}):
+            ours={(n,b.x,round(b.y-ROOM['MaisonSauge'][1]/2,3),b.w,b.d) for n,b in orea_mobilier.fixed('MaisonSauge') if b.h==4}
+        theirs={(n.replace('la ','').replace('le ','').replace('l’',''),x,z,w,d) for n,x,z,w,d in room['fixed']}
+        self.assertEqual(ours,theirs)
     def test_invalid_input(self):
         bad=[None,True,{},'table',{**layout(),'style':True},{**layout(),'light':1.01},
              {**layout(),'grid':1},{**layout(),'favorites':['table','table']},
@@ -142,6 +220,30 @@ class Actor:
     def set_actor_enable_collision(self,on):self.solid=on
     def set_actor_location_and_rotation(self,p,r,*args):self.p,self.r=p,r
 
+class Matiere:
+    """Ce que rend une matière d'Unreal : son nom et son chemin."""
+    def __init__(self,chemin):self.chemin=chemin
+    def get_name(self):return self.chemin.rsplit('/',1)[1]
+    def get_path_name(self):return self.chemin+'.'+self.get_name()
+
+class Piece:
+    """Une pièce de la maison assemblée, avec ses matières et ses étiquettes."""
+    def __init__(self,*matieres,tags=()):
+        self.m,self.tags=[Matiere('/Game/Orea/Maisons/Sauge07/Matieres/MI_Sauge07_'+n) for n in matieres],['Sauge07',*tags]
+    def get_editor_property(self,k):return self.tags
+    def get_num_materials(self):return len(self.m)
+    def get_material(self,i):return self.m[i]
+    def set_material(self,i,m):self.m[i]=m if isinstance(m,Matiere) else Matiere(m.name)
+    def noms(self):return [m.get_name() for m in self.m]
+
+class Lampe:
+    def __init__(self,nom,*tags):self.nom,self.tags,self.force,self.teinte=nom,tags,10.,'ambre'
+    def get_editor_property(self,k):return self.tags if k=='component_tags' else self.force
+    def get_path_name(self):return self.nom
+    def get_light_color(self):return self.teinte
+    def set_light_color(self,t,srgb):self.teinte=t
+    def set_intensity(self,f):self.force=f
+
 class Commandes(unittest.TestCase):
     def setUp(self):
         tmp=tempfile.TemporaryDirectory()
@@ -155,6 +257,7 @@ class Commandes(unittest.TestCase):
         module.Vector.side_effect=lambda x,y,z:SimpleNamespace(x=x,y=y,z=z)
         module.Rotator.side_effect=lambda **k:SimpleNamespace(**k)
         module.load_asset.side_effect=lambda p:Mesh(p)
+        module.LinearColor.side_effect=lambda *k:k
         with patch.dict(sys.modules,{'unreal':module}):
             atelier=importlib.import_module('orea_deco').Atelier
         s=self.session=MagicMock()
@@ -216,6 +319,66 @@ class Commandes(unittest.TestCase):
         self.a.refresh(BRAISE)
         self.assertEqual(self.pool['Maison_'+BRAISE].material,'SeaMat')
         self.assertTrue(self.pool['Meuble_'+BRAISE+'_0'].hidden)
+    def test_decor_de_demonstration(self):
+        """La Sauge 07 est un assemblage : rien à reteindre, et son décor d'exemple s'efface devant les meubles du propriétaire."""
+        Actor=type(self.pool['Maison_'+BRAISE])
+        show=self.pool['Exemple_'+BRAISE]=Actor()
+        mur,volet,rideau=Piece('Enduit_Bati'),Piece('Volet_Dehors','Fer_Dehors',tags=['Finitions=Volet']),Piece('Lin_Vent','LinSauge_Vent',tags=['Finitions=LinSauge'])
+        rue,lampe,feu=Lampe('rue','Lumiere','Bati'),Lampe('lampe','Lumiere','Vie'),Lampe('feu','Lumiere','Vie','Feu')
+        mesh=object()
+        deco=self.a.__class__.__init__.__globals__                             # le même faux moteur pour les deux modules, quel que soit l'ordre des essais
+        moteur=SimpleNamespace(StaticMeshComponent=mesh,PointLightComponent=object(),LinearColor=lambda *k:k,load_asset=Mesh,log_warning=self.fail)
+        remplace=patch.object(deco['orea_finitions'],'u',moteur)
+        remplace.start();self.addCleanup(remplace.stop)
+        house=self.pool['Maison_'+BRAISE]=SimpleNamespace(get_components_by_class=lambda k:[mur,volet,rideau] if k is mesh else [rue,lampe,feu])
+        with patch.dict(orea_mobilier.BATI,{BRAISE:'sauge07'}):
+            self.key('E','K')
+            self.assertEqual(self.last()['style'],1)
+            self.assertEqual(volet.noms(),['MI_Sauge07_Volet_Dehors_Aurore','MI_Sauge07_Fer_Dehors'])
+            self.assertEqual(rideau.noms(),['MI_Sauge07_Lin_Vent','MI_Sauge07_LinSauge_Vent_Aurore'])
+            self.assertEqual(mur.noms(),['MI_Sauge07_Enduit_Bati'])
+            self.assertEqual([l.force for l in (rue,lampe,feu)],[10.]*3)
+            self.key('K','L')                                                    # crépuscule et clair de lune
+            self.assertEqual(volet.noms()[0],'MI_Sauge07_Volet_Dehors_Crepuscule')
+            self.assertEqual([l.force for l in (rue,lampe,feu)],[10.,7.5,5.5])
+            self.assertEqual((lampe.teinte[2],feu.teinte),(1.,'ambre'))
+            self.key('L')                                                        # éteinte : la rue et le feu veillent
+            self.assertEqual([l.force for l in (rue,lampe,feu)],[10.,0.,3.5])
+            self.assertTrue(show.hidden)
+            self.assertFalse(show.solid)
+            self.key('M')
+            self.game.sell(BRAISE)
+            self.a.refresh(BRAISE)
+            self.assertFalse(show.hidden)
+            self.assertTrue(show.solid)
+            self.assertEqual(volet.noms()[0],'MI_Sauge07_Volet_Dehors')
+            self.assertEqual(([l.force for l in (rue,lampe,feu)],lampe.teinte),([10.]*3,'ambre'))
+    def test_fin_de_partie(self):
+        """Une partie finie rend la maison comme la carte l'a posée : la suivante relit ses lampes et la croit dans son habit d'origine."""
+        volet,lampe=Piece('Volet_Dehors',tags=['Finitions=Volet']),Lampe('lampe','Lumiere','Vie')
+        mesh=object()
+        deco=self.a.__class__.__init__.__globals__
+        moteur=SimpleNamespace(StaticMeshComponent=mesh,PointLightComponent=object(),LinearColor=lambda *k:k,load_asset=Mesh,log_warning=self.fail)
+        remplace=patch.object(deco['orea_finitions'],'u',moteur)
+        remplace.start();self.addCleanup(remplace.stop)
+        self.pool['Maison_'+BRAISE]=SimpleNamespace(get_components_by_class=lambda k:[volet] if k is mesh else [lampe])
+        with patch.dict(orea_mobilier.BATI,{BRAISE:'sauge07'}):
+            self.key('K','K','L','L')                                            # crépuscule, lumière éteinte
+            self.assertEqual((volet.noms(),lampe.force),(['MI_Sauge07_Volet_Dehors_Crepuscule'],0.))
+            self.key('M')
+            self.a.deshabille(BRAISE)
+            self.assertEqual((volet.noms(),lampe.force,lampe.teinte),(['MI_Sauge07_Volet_Dehors'],10.,'ambre'))
+            self.assertEqual(self.a.dressed,{})
+            self.a.deshabille(BRAISE)                                            # deux fois ne change rien
+            self.assertEqual(lampe.force,10.)
+    def test_sous_la_mezzanine(self):
+        """La caméra ne monte pas dans le plancher haut de la Sauge 07 quand le meuble est dessous."""
+        sauge='MaisonSauge'
+        self.assertEqual(orea_mobilier.plafond(sauge,6.),3.41)
+        with patch.dict(orea_mobilier.BATI,{sauge:'sauge07'}):
+            plancher=min(b.z for n,b in orea_mobilier.fixed(sauge) if n=='mezzanine')
+            self.assertEqual(orea_mobilier.plafond(sauge,2.),3.41)
+            self.assertLess(orea_mobilier.plafond(sauge,5.),plancher-.1)
     def test_refus_et_reprise(self):
         old=copy.deepcopy(self.last())
         with patch.object(self.game,'furnish',side_effect=OSError('panne')):

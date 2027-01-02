@@ -38,6 +38,17 @@ Chaque mission a un fichier dans [`missions`](missions). **Une pull request qui 
 - `limites`, `suite` : ce qui ne va pas, et la suite dans l'ordre. `annonce` : ce qui est fait mais pas encore prouvé dans `main`.
 - `branche`, ou `ailleurs` quand le travail n'est pas encore sur GitHub. `dossiers` : ce que la mission tient.
 
+## Avant de pousser, avant de fusionner
+
+GitHub juge une pull request réunie au `main` du jour de sa dernière poussée, pas à celui du jour où elle entre. Deux pull requests vertes peuvent donc casser `main` ensemble : le 2 janvier 2027, l'atelier des personnages (46) et les monstres (49) cassaient neuf essais une fois réunis, et aucun avant.
+
+```
+python -m tools.coordination.repetition                  ton dernier commit réuni à main
+python -m tools.coordination.repetition --avec 57 62     réuni en plus à ces pull requests, dans cet ordre
+```
+
+[`repetition.py`](../../tools/coordination/repetition.py) lit les séries dans `.github/workflows` et les rejoue sur place : compilations, contrôles de mémoire, paquets aux versions demandées. Rien n'est poussé, aucune branche ne bouge. Elle ne joue que les séries que le changement regarde ; `--tout` les joue toutes. « À voir sur GitHub » veut dire qu'il manque ici un outil du système : pour cette étape, seul GitHub répond.
+
 ## La protection de `main`
 
 Décision de Micka, le 2 janvier 2027 : une pull request n'entre que contrôles au vert, même depuis son compte, et `main` ne peut être ni effacée ni réécrite.

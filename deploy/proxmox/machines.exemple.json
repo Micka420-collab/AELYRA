@@ -4,6 +4,7 @@
   "stockage_extraits": "local",
   "pont": "vmbr0",
   "passerelle": "",
+  "reseau_local": "",
   "image": "https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2",
   "ram_libre_min_mo": 2048,
   "machines": {

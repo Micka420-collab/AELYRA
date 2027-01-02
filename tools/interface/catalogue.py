@@ -2,6 +2,7 @@
 
 `facts` contient des lignes toutes prêtes, « Durée » et « 20 min » par exemple : le C++ ne connaît aucune règle d'objet.
 """
+from tools.combat import temper
 from tools.story.data import DATA, read, table
 
 RARITIES = {"common": "Commun", "uncommon": "Peu commun", "rare": "Rare", "epic": "Épique", "legendary": "Légendaire", "mythic": "Mythique"}
@@ -43,13 +44,21 @@ def facts():
 
 
 def build(maps=None):
-    gear = {r["id"]: r for r in read(DATA / "equipment.json")["records"]}
+    equipment, things = read(DATA / "equipment.json"), table("items")
+    gear, law = {r["id"]: r for r in equipment["records"]}, equipment["temper"]
     known, meals = facts(), {r["id"] for r in read(DATA / "food.json")["meals"]}
-    items = []
-    for r in table("items").values():
-        g = gear.get(r["id"], {})
-        items.append({"id": r["id"], "name": r["name"], "category": r["category"], "rarity": r["rarity"], "min_level": r["min_level"], "stack": r["stack_limit"],
-                      "price": r["npc_reference_gold"], "tradable": r["tradable"], "at_risk": r["risk_policy"] == "carried_at_risk",
-                      "slot": g.get("slot", ""), "class": g.get("class_id") or "", "item_level": g.get("item_level", 0), "meal": r["id"] in meals, "facts": known.get(r["id"], [])})
-    return {"items": items, "zones": {k: v["name"] for k, v in table("zones").items()}, "npcs": {k: v["name"] for k, v in table("npcs").items()},
+
+    def row(r):
+        base, tier = temper.split(r["id"])
+        g, lines = gear.get(base, {}), known.get(r["id"], [])
+        if g and (most := temper.most(law, r)):
+            lines = [["Trempe", f"{tier} sur {most}"], *([["Force", percent(temper.gain(law, tier) - 1)]] if tier else []), *lines]
+        return {"id": r["id"], "name": r["name"], "category": r["category"], "rarity": r["rarity"], "min_level": r["min_level"], "stack": r["stack_limit"],
+                "price": r["npc_reference_gold"], "tradable": r["tradable"], "at_risk": r["risk_policy"] == "carried_at_risk",
+                "slot": g.get("slot", ""), "class": g.get("class_id") or "", "item_level": g.get("item_level", 0), "meal": r["id"] in meals, "facts": lines,
+                **({"tempered_gold": r["tempered_gold"]} if tier else {})}
+
+    # Les pièces trempées ne sont dans aucune table : elles se déduisent, et suivent toutes les autres.
+    return {"items": [row(r) for r in [*things.values(), *temper.records(equipment, things).values()]],
+            "zones": {k: v["name"] for k, v in table("zones").items()}, "npcs": {k: v["name"] for k, v in table("npcs").items()},
             "rarities": RARITIES, "categories": CATEGORIES, "classes": {r["id"]: r["name"] for r in read(DATA / "classes.json")["records"]}, "maps": maps or {}}

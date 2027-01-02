@@ -1,0 +1,214 @@
+{
+ "parchemin": {
+  "n": 7,
+  "duree": [
+   0.15,
+   0.65
+  ],
+  "attendu": [],
+  "depart_ms": 120
+ },
+ "page": {
+  "n": 7,
+  "duree": [
+   0.4,
+   1.2
+  ],
+  "attendu": [],
+  "depart_ms": 120
+ },
+ "papier": {
+  "n": 2,
+  "duree": [
+   0.5,
+   1.45
+  ],
+  "attendu": [],
+  "depart_ms": 120
+ },
+ "plume": {
+  "n": 3,
+  "duree": [
+   0.4,
+   1.0
+  ],
+  "attendu": [],
+  "depart_ms": 120
+ },
+ "piece_gagnee": {
+  "n": 7,
+  "duree": [
+   0.25,
+   0.6
+  ],
+  "attendu": [
+   "bip",
+   "musique"
+  ],
+  "depart_ms": 120
+ },
+ "pieces_etouffees": {
+  "n": 9,
+  "duree": [
+   0.4,
+   1.35
+  ],
+  "attendu": [
+   "bip",
+   "musique"
+  ],
+  "depart_ms": 250
+ },
+ "bourse_prise": {
+  "n": 6,
+  "duree": [
+   0.3,
+   0.65
+  ],
+  "attendu": [
+   "bip",
+   "musique"
+  ],
+  "depart_ms": 400
+ },
+ "bourse_posee": {
+  "n": 6,
+  "duree": [
+   0.3,
+   0.6
+  ],
+  "attendu": [
+   "bip",
+   "musique"
+  ],
+  "depart_ms": 150
+ },
+ "bourse_secouee": {
+  "n": 3,
+  "duree": [
+   0.8,
+   1.1
+  ],
+  "attendu": [
+   "bip",
+   "musique"
+  ],
+  "depart_ms": 120
+ },
+ "cuir_pose": {
+  "n": 8,
+  "duree": [
+   0.25,
+   0.65
+  ],
+  "attendu": [],
+  "depart_ms": 200
+ },
+ "cuir_pris": {
+  "n": 2,
+  "duree": [
+   0.9,
+   1.2
+  ],
+  "attendu": [],
+  "depart_ms": 300
+ },
+ "cuir_craque": {
+  "n": 5,
+  "duree": [
+   0.15,
+   0.65
+  ],
+  "attendu": [
+   "animal"
+  ],
+  "depart_ms": 120
+ },
+ "tissu": {
+  "n": 8,
+  "duree": [
+   0.5,
+   1.2
+  ],
+  "attendu": [],
+  "depart_ms": 600
+ },
+ "etoffe_claque": {
+  "n": 3,
+  "duree": [
+   0.35,
+   0.55
+  ],
+  "attendu": [],
+  "depart_ms": 120
+ },
+ "bois_pose": {
+  "n": 9,
+  "duree": [
+   0.25,
+   0.85
+  ],
+  "attendu": [],
+  "depart_ms": 120
+ },
+ "petit_bois_tombe": {
+  "n": 2,
+  "duree": [
+   0.4,
+   0.6
+  ],
+  "attendu": [],
+  "depart_ms": 120
+ },
+ "des": {
+  "n": 6,
+  "duree": [
+   0.75,
+   1.5
+  ],
+  "attendu": [],
+  "depart_ms": 120
+ },
+ "cles": {
+  "n": 10,
+  "duree": [
+   0.3,
+   0.7
+  ],
+  "attendu": [
+   "bip",
+   "musique"
+  ],
+  "depart_ms": 120
+ },
+ "equiper_metal": {
+  "n": 4,
+  "duree": [
+   0.7,
+   1.1
+  ],
+  "attendu": [
+   "bip",
+   "musique"
+  ],
+  "depart_ms": 400
+ },
+ "tiroir_ouvre": {
+  "n": 2,
+  "duree": [
+   0.7,
+   0.95
+  ],
+  "attendu": [],
+  "depart_ms": 400
+ },
+ "tiroir_ferme": {
+  "n": 2,
+  "duree": [
+   0.4,
+   1.35
+  ],
+  "attendu": [],
+  "depart_ms": 600
+ }
+}

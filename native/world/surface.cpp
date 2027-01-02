@@ -56,6 +56,9 @@ void World::surface(double x, double y, double slope_here, uint8_t out[kLayers])
     // Sur la tête et le cou, le sol est de la mousse et de la terre prises dans les plis de la peau : jamais de roche en lits.
     const double on = hide.v.empty() ? 0 : w[Rock] * smooth(0.35, 0.65, hide.linear(x, y));
     w[Rock] -= on; w[Grass] += 0.65 * on; w[Earth] += 0.35 * on;
+    // La peau reste visible sous les pas : la mousse n'y tient que par plaques aux bords déchirés, jamais en pelouse.
+    const double bald = hide.v.empty() ? 0 : w[Grass] * smooth(0.35, 0.65, hide.linear(x, y)) * (1 - 0.75 * smooth(0.05, 0.45, n1 + 0.7 * n2));
+    w[Grass] -= bald; w[Shell] += 0.7 * bald; w[Earth] += 0.3 * bald;
     cover(w, Shell, smooth(0.40, 0.78, double(shell.linear(x, y)) + 0.12 * n2) * 0.92);
     // Rivages : sable au-dessus de la marée, vase dessous, là où la pente est douce.
     const double shore = h - recipe.tide_high + 0.9 * n1 + 0.4 * n2;

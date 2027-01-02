@@ -356,7 +356,8 @@ class Droits(Base):
         self.assertTrue(fiches['fab_game_animation_sample']['ai']['no_ai'])
         self.assertEqual({c for c, f in fiches.items() if f['license']['id'] == 'CC-BY-4.0'},
                          {'fab_baracsi_fantasy_music', 'fab_cinematsic_starter', 'fab_khs_lava_tube',
-                          'fab_quendel_city_nature', 'fab_zac_fantasy_music'})
+                          'fab_quendel_city_nature', 'fab_zac_fantasy_music',
+                          'son_doi_zenodo_20428705', 'son_zenodo_1193957'})
 
 
 class DonneesPubliques(Base):
@@ -1082,6 +1083,32 @@ class Deploiement(unittest.TestCase):
             sortie = subprocess.run(['testparm', '-s', self.DOSSIER / 'smb.conf', 'client', adresse], capture_output=True, text=True)
             with self.subTest(adresse):
                 self.assertIn(f'{attendu} connection from client ({adresse})', sortie.stdout + sortie.stderr)
+
+    def maison(self, *options):
+        """Lance la partie du script qui fabrique les réglages, et rend ceux qu'il poserait."""
+        texte = (self.DOSSIER / 'preparer-vm.sh').read_text(encoding='utf-8')
+        debut = texte[:texte.index('# nmbd annonce')].replace('$(dirname "$0")', str(self.DOSSIER))
+        return subprocess.run(['bash', '-c', debut + 'cat "$SAMBA"; echo COUPE; cat "$SYSTEMD"', 'x', '--simuler', *options], capture_output=True, text=True)
+
+    def test_reseau_de_la_maison(self):
+        r = self.maison('--reseau-local=192.0.2.0/24')
+        samba, systemd = r.stdout.split('COUPE\n')
+        self.assertIn('   hosts allow = 127. ::1 192.0.2.0/24\n', samba)
+        self.assertEqual([l for l in systemd.splitlines() if l.startswith('IPAddress')], ['IPAddressDeny=any', 'IPAddressAllow=localhost', 'IPAddressAllow=192.0.2.0/24'])
+        for garde in ('server smb encrypt = required', 'map to guest = never', 'restrict anonymous = 2'):
+            self.assertIn(garde, samba)
+        self.assertEqual(samba.count('valid users = aelyra-publication'), samba.count('path = '))  # aucun partage sans compte
+        for faux in ('0.0.0.0/0', '10.0.0.0/8', '', '192.0.2.0/24 0.0.0.0/0'):
+            with self.subTest(faux):
+                self.assertEqual(self.maison(f'--reseau-local={faux}').returncode, 2)
+        if shutil.which('testparm'):
+            with tempfile.NamedTemporaryFile('w', suffix='.conf') as f:
+                f.write(samba)
+                f.flush()
+                for adresse, attendu in (('192.0.2.10', 'Allow'), ('100.64.0.10', 'Deny'), ('198.51.100.4', 'Deny'), ('fd7a:115c:a1e0::10', 'Deny')):
+                    s = subprocess.run(['testparm', '-s', f.name, 'client', adresse], capture_output=True, text=True)
+                    with self.subTest(adresse):
+                        self.assertIn(f'{attendu} connection from client ({adresse})', s.stdout + s.stderr)
 
     def test_systemd(self):
         self.assertEqual(self.lire('smbd-reseau.conf'), ['[Unit]', 'RequiresMountsFor=/srv/aelyra-assets', '[Service]', 'IPAddressDeny=any', 'IPAddressAllow=localhost',

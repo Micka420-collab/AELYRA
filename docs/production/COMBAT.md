@@ -20,6 +20,11 @@ Chaque classe a huit techniques, apprises du niveau 1 au niveau 10. Les techniqu
 
 - **Cible et mouvement.** On vise une cible, on se déplace librement. Incanter ralentit sans immobiliser.
 - **Attaques annoncées.** Chaque attaque ennemie dessine sa zone avant de frapper. On esquive (0,35 s d'invulnérabilité), on sort de la zone, ou on interrompt quand c'est possible.
+- **Élans.** Une esquive fait quatre mètres et « Pas cousu » cinq, quel que soit l'instant de la demande. Le moteur compte le trajet et non l'heure : une demande arrivée entre deux pas ne perd plus le premier.
+- **Bonds.** « Bond de faille » frappe à l'arrivée, là où le corps retombe vraiment, même arrêté par un mur. Sur une cible, on retombe contre elle et jamais dedans. Étourdi ou projeté en l'air, on retombe sans frapper : le coût et la recharge restent dépensés. Dans les données, c'est la clé `lands` de l'effet `leap`.
+- **Lignes.** La ligne d'un joueur part de là où il est à la fin du geste, vers le lieu choisi au début : un pas de côté ne fait plus manquer une cible immobile. Celle d'une créature est une marque au sol, qui ne tourne jamais.
+- **En l'air.** Le corps en l'air échappe aux coups au sol, et aussi aux sols qui brûlent encore.
+- **Échos.** « Offrande d'écho » est refusée, sans rien dépenser, à qui n'a pas d'écho debout (`requires`). Un écho n'éclate pas à travers un mur ou un plancher. Un écho de trop prend la place du plus près de sa fin.
 - **Garde parfaite.** Parer au dernier instant annule le coup, ébranle l'attaquant et ouvre la Riposte des Plis.
 - **Posture.** Les coups lourds et les interruptions remplissent une barre. Pleine, l'ennemi est ouvert quelques secondes.
 - **Accords.** Certaines techniques réagissent à l'état posé par un autre joueur. Jouer à plusieurs apporte plus que l'addition des dégâts.
@@ -31,6 +36,8 @@ Chaque classe a huit techniques, apprises du niveau 1 au niveau 10. Les techniqu
 
 Deux points par niveau, cinq rangs par technique, 6 % de puissance par rang. Au rang 3, on choisit une mutation parmi deux, qui change la façon de jouer la technique. Il y a 80 mutations. Les pièces légendaires modifient aussi une technique.
 
+**Ses pièces aussi.** Une arme ou une armure se trempe jusqu'à cinq fois, une ville de titan après l'autre, pour 2 % chaque fois : voir [l'artisanat](ARTISANAT.md#la-trempe).
+
 ## Donjon : entrer seul, finir seul si l'on est très fort
 
 Onze donjons s'ouvrent d'un à quatre joueurs et ne sont jamais adoucis pour un joueur seul. Le douzième est un raid de quatre à huit, refusé en dessous de quatre.
@@ -41,7 +48,7 @@ La table `group_scaling` renforce les ennemis avec la taille du groupe, sans rie
 
 Ces joueurs ne sont pas des personnes. Les chiffres comparent des réglages ; ils ne prédisent pas une réussite réelle.
 
-**Mode récit.** Après deux défaites dans un donjon, une personne seule peut le finir avec un personnage de l'histoire et des ennemis à 30 %. Elle reçoit l'histoire et la récompense de quête, jamais le butin rare.
+**Mode récit.** Après deux défaites dans un donjon, sauf le raid, une personne seule peut le finir avec un personnage de l'histoire. Les ennemis gardent leurs gestes, avec 20 % de leur vie et 10 % de leur force, et l'on recommence autant de fois qu'il le faut. Chaque classe y arrive, même mal équipée : à 30 %, l'archer restait bloqué devant la plupart des boss. Elle reçoit l'histoire et la récompense de quête, jamais le butin rare.
 
 **Butin limité.** Un donjon paie une fois toutes les 20 heures, le raid une fois par semaine. Rejouer reste possible.
 
@@ -72,6 +79,8 @@ Un duel dure environ une minute, et presque tous finissent. Trois changements : 
 **Les échos du nécromancien ne frappent jamais un autre joueur.** C'est un choix : l'équilibre ci-dessus est mesuré ainsi. S'il change, les duels se remesurent, et les coups d'un écho devront compter comme ceux de son maître.
 
 **Ce qui reste.** Les moyennes sont égales, pas les paires : la hache bat l'épée neuf fois sur dix, et l'épée bat le bâton neuf fois sur dix. Avec des débutants, l'épée gagne encore 71 à 76 % de ses duels. À revoir avec de vraies personnes.
+
+**À régler de nouveau.** Ces taux datent d'un moteur où chaque élan demandé par un joueur perdait son premier pas. Avec des élans entiers, 200 duels par paire donnent 53 / 46 % à l'épée, 48 / 43 % à la hache, 41 / 50 % au bâton, 54 / 55 % à la cloche et 54 / 56 % à l'arc : qui recule s'échappe mieux. Les nombres de `versus.classes` ne changent pas ici.
 
 ## Butin
 
@@ -109,6 +118,7 @@ g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off native/combat/*.c
 | Soins dans un long duel | `combat.json` | `versus.recovery` |
 | Difficulté selon la taille du groupe | `combat.json` | `group_scaling` |
 | Fioles, remèdes et gardes | `combat.json` | `potion` : voir [fioles et plats](FIOLES_ET_PLATS.md) |
+| Trempe des armes et des armures | `equipment.json` | `temper` |
 | Un boss précis | `creature_combat.json` | `hp`, `power`, `enrage`, `trait` |
 | Une technique | `abilities.json` | `power_pct`, `cooldown_s`, `mutations` |
 

@@ -1,0 +1,118 @@
+[
+ {
+  "url_relative": "sound files/MIS/Brass/frenchhorn/Horn.zip",
+  "famille": "cor"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/cello2012/Cello.arco.pp.sulC.C2B2.stereo.aif",
+  "famille": "violoncelle"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/cello2012/Cello.arco.mf.sulC.C2B2.stereo.aif",
+  "famille": "violoncelle"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/cello2012/Cello.arco.pp.sulG.G2Gb3.stereo.aif",
+  "famille": "violoncelle"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/cello2012/Cello.arco.mf.sulG.G2Gb3.stereo.aif",
+  "famille": "violoncelle"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/cello2012/Cello.arco.pp.sulD.D3Db4.stereo.aif",
+  "famille": "violoncelle"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/cello2012/Cello.arco.mf.sulD.D3Db4.stereo.aif",
+  "famille": "violoncelle"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/cello2012/Cello.arco.pp.sulA.A4A5.stereo.aif",
+  "famille": "violoncelle"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/cello2012/Cello.arco.pp.sulA.A3Ab4.stereo.aif",
+  "famille": "violoncelle"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/cello2012/Cello.arco.mf.sulA.A3Ab4.stereo.aif",
+  "famille": "violoncelle"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/cello2012/Cello.arco.mf.sulA.A4A5.stereo.aif",
+  "famille": "violoncelle"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/doublebass2012/Bass.arco.sulC.pp.C1Eb1.stereo.aif",
+  "famille": "contrebasse"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/doublebass2012/Bass.arco.sulC.mf.C1Eb1.stereo.aif",
+  "famille": "contrebasse"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/doublebass2012/Bass.arco.sulE.pp.E1Bb1.stereo.aif",
+  "famille": "contrebasse"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/doublebass2012/Bass.arco.sulE.pp.B1Bb2.stereo.aif",
+  "famille": "contrebasse"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/doublebass2012/Bass.arco.sulE.mf.E1B1.stereo.aif",
+  "famille": "contrebasse"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/doublebass2012/Bass.arco.sulE.mf.C2B2.stereo.aif",
+  "famille": "contrebasse"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/doublebass2012/Bass.arco.sulA.pp.A1B1.stereo.aif",
+  "famille": "contrebasse"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/doublebass2012/Bass.arco.sulA.pp.C2Bb2.stereo.aif",
+  "famille": "contrebasse"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/doublebass2012/Bass.arco.sulA.mf.A1B1.stereo.aif",
+  "famille": "contrebasse"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/doublebass2012/Bass.arco.sulA.mf.C2A2.stereo.aif",
+  "famille": "contrebasse"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/doublebass2012/Bass.arco.sulD.pp.D2Bb2.stereo.aif",
+  "famille": "contrebasse"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/doublebass2012/Bass.arco.sulD.mf.D2B2.stereo.aif",
+  "famille": "contrebasse"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/viola2012/Viola.arco.sulC.pp.C3B3.stereo.aif",
+  "famille": "alto"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/viola2012/Viola.arco.sulC.mf.C3B3.stereo.aif",
+  "famille": "alto"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/viola2012/Viola.arco.sulG.pp.G3B3.stereo.aif",
+  "famille": "alto"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/viola2012/Viola.arco.sulG.pp.C4B4.stereo.aif",
+  "famille": "alto"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/viola2012/Viola.arco.sulG.mf.G3B3.stereo.aif",
+  "famille": "alto"
+ },
+ {
+  "url_relative": "sound files/MIS/Strings/viola2012/Viola.arco.sulG.mf.C4B4.stereo.aif",
+  "famille": "alto"
+ }
+]
