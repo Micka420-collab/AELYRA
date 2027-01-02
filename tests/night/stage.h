@@ -132,6 +132,7 @@ struct Orea {
         for (auto& g : row["gear"].fields) b.gear[g.first] = g.second.str();
         for (auto& r : row["ranks"].fields) b.ranks[r.first] = int(r.second.num());
         for (auto& m : row["mutations"].fields) b.mutations[m.first] = m.second.str();
+        b.talents = row["talents"].str();
         return lib.reference.character(b, out, error);
     }
 };

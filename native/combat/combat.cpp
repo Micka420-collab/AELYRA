@@ -1,5 +1,5 @@
 // Pas de simulation et règles du combat. Suit tools/combat/engine.py fonction par fonction.
-#include "combat.h"
+#include "talents.h"
 
 #include <algorithm>
 #include <cmath>
@@ -80,6 +80,7 @@ Unit& Combat::add(int team, Role role, const Stats& stats, double x, double y) {
     u->fx = team == 0 ? 1 : -1;
     u->hp = u->hp_max = stats.hp;
     u->power = stats.power;
+    u->endurance = stats.endurance_max;
     u->links = stats.links;
     if (free_.empty()) {
         units.push_back(std::move(u));
@@ -198,20 +199,24 @@ Result Combat::move(int uid, double dx, double dy) {
     return {true, "ok"};
 }
 
+double Combat::dodge_cost(const Unit& u) const { return c_.dodge_cost + stat(u, Stat::DodgeCost); }
+
 Result Combat::dodge(int uid, double dx, double dy) {
     Unit* u = accept(uid);
     if (!u || !sane(dx) || !sane(dy)) return {false, "refusé"};
     if (u->has(St::Stun) || u->has(St::Root) || u->dashing) return {false, "entravé"};
     if (now() < lookup(u->cooldowns, "dodge", 0)) return {false, "recharge"};
-    if (u->endurance < c_.dodge_cost) return {false, "endurance"};
+    const double cost = dodge_cost(*u);
+    if (u->endurance < cost) return {false, "endurance"};
     Vec d = unit_vector(dx, dy);
     if (d == Vec(0, 0)) d = {-u->fx, -u->fy};
     cancel(*u, false);
-    spend(*u, c_.dodge_cost);
+    spend(*u, cost);
     u->cooldowns["dodge"] = now() + c_.dodge_cooldown;
     dash(*u, d.first, d.second, c_.dodge_distance, c_.dodge_duration);
-    add_status(*u, *u, St::Invulnerable, 1, c_.dodge_invulnerable);
+    add_status(*u, *u, St::Invulnerable, 1, c_.dodge_invulnerable + stat(*u, Stat::DodgeWindow));
     emit("dodge", u->uid);
+    fire(u, Moment::Dodge);
     return {true, "ok"};
 }
 
@@ -527,6 +532,7 @@ void Combat::blow(Unit& u, const Action& a, const std::vector<Unit*>& targets) {
     const Ability& ab = *a.ability;
     bool hostile = ab.shape != Shape::Ally && ab.shape != Shape::AlliesAround && ab.shape != Shape::Self;
     double dealt = 0;
+    Unit* first = nullptr;
     if (hostile) {
         double boost = 1;
         if (ab.power != 0 && u.has(St::Empower)) {
@@ -544,6 +550,7 @@ void Combat::blow(Unit& u, const Action& a, const std::vector<Unit*>& targets) {
             double amount = 0;
             bool landed = strike(u, *t, ab, boost, amount);
             dealt += amount;
+            if (!first && amount > 0) first = t;
             if (landed) on_hit(u, *t, ab);
         }
         if (!targets.empty()) u.gauge += ab.gauge_gain;
@@ -552,6 +559,7 @@ void Combat::blow(Unit& u, const Action& a, const std::vector<Unit*>& targets) {
     }
     u.gauge = std::min(u.stats.gauge_max, u.gauge);
     for (auto& e : ab.effects) if (!e.lands) effect(u, a, e, targets, dealt, hostile);
+    after(u, a, first ? first : targets.empty() ? nullptr : targets[0], dealt);
 }
 
 void Combat::effect(Unit& u, const Action& a, const Effect& e, const std::vector<Unit*>& targets, double dealt, bool hostile) {
@@ -568,7 +576,12 @@ void Combat::effect(Unit& u, const Action& a, const Effect& e, const std::vector
             }
             break;
         }
-        case Fx::Heal: for (Unit* t : targets) heal(u, *t, u.power * e.pct / 100); break;
+        case Fx::Heal:
+            for (Unit* t : targets) {
+                fire(&u, Moment::Mend, t);
+                heal(u, *t, u.power * e.pct / 100);
+            }
+            break;
         case Fx::HealMaxHp: heal(u, u, u.hp_max * e.ratio); break;
         case Fx::GroupHeal: for (Unit* t : allies(u)) if (gap(u, *t) <= e.radius) heal(u, *t, u.power * e.pct / 100); break;
         case Fx::Drain: heal(u, u, dealt * e.ratio); break;
@@ -628,8 +641,8 @@ void Combat::summon(Unit& u, const Effect& e) {
     Stats stats;
     std::string error;
     if (!ref_.creature(e.creature, "base", u.stats.level, 1, 1, stats, error)) return;
-    stats.hp = u.hp_max * .5 * bonus;
-    stats.power = u.power * .8;
+    stats.hp = u.hp_max * e.ratio * bonus;
+    stats.power = u.power * e.value;
     double side = mine.size() % 2 ? 1 : -1;
     Unit& echo = add_creature(stats, u.x + u.fx - side * u.fy, u.y + u.fy + side * u.fx, u.team);
     echo.role = Role::Summon;
@@ -642,6 +655,7 @@ bool Combat::strike(Unit& u, Unit& t, const Ability& ab, double boost, double& a
     bool unavoidable = ab.shape == Shape::Everyone || ab.shape == Shape::Share || ab.shape == Shape::Farthest;
     if (!unavoidable && ab.shape != Shape::Brunt && (t.has(St::Invulnerable) || (t.has(St::Airborne) && ab.ground))) {
         emit("evade", t.uid).by = u.uid;
+        if (t.has(St::Invulnerable)) fire(&t, Moment::Evade, &u);
         return false;
     }
     double soften = 1;
@@ -650,12 +664,13 @@ bool Combat::strike(Unit& u, Unit& t, const Ability& ab, double boost, double& a
         Vec v = unit_vector(u.x - t.x, u.y - t.y);
         if (v.first * t.fx + v.second * t.fy >= c_.guard_cos) {
             t.guarded_at = now();
-            bool perfect = now() - guard->start <= c_.guard_perfect + 1e-9;
+            bool perfect = now() - guard->start <= c_.guard_perfect + stat(t, Stat::PerfectWindow) + 1e-9;
             Event& e = emit("guard", t.uid);
             e.by = u.uid;
             e.flag = perfect;
             if (perfect) {
-                add_poise(u, c_.guard_poise);
+                add_poise(u, c_.guard_poise, &t);
+                fire(&t, Moment::Perfect, &u);
                 return false;
             }
             soften = 1 - guard->value;
@@ -664,7 +679,7 @@ bool Combat::strike(Unit& u, Unit& t, const Ability& ab, double boost, double& a
     if (ab.shape == Shape::Brunt && t.stats.sturdy) soften *= ab.hold;
     if (ab.power == 0) return true;
     amount = damage(u, t, u.power * ab.power / 100 * boost * soften, ab.affinity, false, ab.id);
-    add_poise(t, ab.poise);
+    add_poise(t, ab.poise, &u);
     react(u, t, ab, amount);
     return true;
 }
@@ -739,6 +754,7 @@ void Combat::on_hit(Unit& u, Unit& t, const Ability& ab) {
                 Event& ev = emit("interrupt", t.uid);
                 ev.by = u.uid;
                 ev.id = id;
+                fire(&u, Moment::Interrupt, &t);
                 if (t.stats.trait == "door") {
                     if (answer(u, t)) return;
                     continue;
@@ -749,11 +765,11 @@ void Combat::on_hit(Unit& u, Unit& t, const Ability& ab) {
                     link.by = u.uid;
                     link.amount = t.links;
                 }
-                add_poise(t, 15);
+                add_poise(t, 15, &u);
             }
         } else if (e.type == Fx::Knockback) {
             if (t.stats.boss) {
-                add_poise(t, c_.boss_poise);
+                add_poise(t, c_.boss_poise, &u);
             } else {
                 cancel(t, false);
                 Vec d = unit_vector(t.x - u.x, t.y - u.y);
@@ -774,11 +790,12 @@ void Combat::accord(Unit& u, Unit& t, const Ability& ab) {
         Event& e = emit("accord", t.uid);
         e.by = u.uid;
         e.id = rule.id;
-        double amount = u.power * rule.value / 100;
+        const double more = 1 + stat(u, Stat::Accord);
+        double amount = u.power * rule.value / 100 * more;
         if (rule.effect == "bonus_damage") {
             damage(u, t, amount, ab.affinity, false, rule.id);
         } else if (rule.effect == "poise") {
-            add_poise(t, rule.value);
+            add_poise(t, rule.value * more, &u);
         } else if (rule.effect == "heal_weakest") {
             Unit* weakest = nullptr;
             for (Unit* o : allies(u)) if (!weakest || o->hp / o->hp_max < weakest->hp / weakest->hp_max) weakest = o;
@@ -798,8 +815,8 @@ double Combat::damage(Unit& u, Unit& t, double raw, const std::string& affinity,
     bool crit = false;
     if (!dot) {
         amount *= 1 + c_.variance * (2 * rng.next() - 1);
-        crit = u.role == Role::Player && rng.next() < c_.crit_chance;
-        if (crit) amount *= c_.crit_mult;
+        crit = u.role == Role::Player && rng.next() < c_.crit_chance + stat(u, Stat::CritChance);
+        if (crit) amount *= c_.crit_mult + stat(u, Stat::CritPower);
     }
     amount *= 1 - std::min(c_.cap_weaken, u.value(St::Weaken));
     double armor = t.stats.armor * (1 - std::min(1.0, t.value(St::Fracture)));
@@ -809,7 +826,9 @@ double Combat::damage(Unit& u, Unit& t, double raw, const std::string& affinity,
     if (!affinity.empty()) amount *= lookup(t.stats.affinity_taken, affinity, 1);
     if (t.links) amount *= 1 - t.stats.link_guard * t.links;
     int ra = 0, rb = 0;
-    if (players(u, t, ra, rb)) {
+    const bool pair = players(u, t, ra, rb);
+    amount *= woven(u, t, pair);
+    if (pair) {
         amount *= c_.versus_damage * find(ra)->stats.versus_dealt * find(rb)->stats.versus_taken;
         for (int uid : {ra, rb}) {
             Unit& p = *find(uid);
@@ -824,7 +843,7 @@ double Combat::damage(Unit& u, Unit& t, double raw, const std::string& affinity,
         if (t.shield <= 1e-9 && t.acting && t.action.ability->ward > 0) {
             emit("ward_broken", t.uid).by = u.uid;
             cancel(t, true);
-            add_poise(t, t.stats.poise_max);
+            add_poise(t, t.stats.poise_max, &u);
         }
     }
     double lost = std::min(t.hp, amount - absorbed);
@@ -838,9 +857,10 @@ double Combat::damage(Unit& u, Unit& t, double raw, const std::string& affinity,
     e.amount = amount;
     e.absorbed = absorbed;
     e.flag = crit;
-    if (t.role == Role::Creature) t.threat[u.uid] += (lost + absorbed) * (u.stats.protection ? c_.threat_protection : c_.threat_damage);
+    if (t.role == Role::Creature) t.threat[u.uid] += (lost + absorbed) * (u.stats.protection ? c_.threat_protection : c_.threat_damage) * (1 + stat(u, Stat::Threat));
     if (!dot && u.has(St::Lifesteal)) heal(u, u, lost * u.value(St::Lifesteal));
     if (t.hp <= 1e-9) die(t, &u);
+    felt(u, t, lost, absorbed, crit, dot);
     return lost + absorbed;
 }
 
@@ -852,10 +872,11 @@ double Combat::recovery(const Unit& t) const {
 
 void Combat::heal(Unit& u, Unit& t, double amount) {
     if (!t.alive) return;
-    amount *= recovery(t);
+    amount *= recovery(t) * (1 + sum(u, t, Side::Mended));
     double gain = std::min(t.hp_max - t.hp, amount);
     t.hp += gain;
     u.healed += gain;
+    spill(u, t, amount - gain);
     if (gain <= 0) return;
     Event& e = emit("heal", t.uid);
     e.by = u.uid;
@@ -863,7 +884,7 @@ void Combat::heal(Unit& u, Unit& t, double amount) {
     for (Unit* f : foes(u)) if (f->role == Role::Creature && !f->threat.empty()) f->threat[u.uid] += gain * c_.threat_heal;
 }
 
-void Combat::add_poise(Unit& t, double amount) {
+void Combat::add_poise(Unit& t, double amount, Unit* by) {
     double limit = t.stats.poise_max;
     if (limit <= 0 || !t.alive || now() < t.staggered_until || amount <= 0) return;
     t.poise += amount;
@@ -874,13 +895,14 @@ void Combat::add_poise(Unit& t, double amount) {
     cancel(t, true);
     t.dashing = false;
     emit("stagger", t.uid);
+    fire(by, Moment::Stagger, &t);
 }
 
 void Combat::add_status(Unit& u, Unit& t, St kind, double value, double duration) {
     if (!t.alive || kind == St::None || (kind == St::Taunt && t.role != Role::Creature)) return;
     if ((kind == St::Stun || kind == St::Root) && hurts(u, t)) {
         if (t.stats.boss) {
-            add_poise(t, c_.boss_poise);
+            add_poise(t, c_.boss_poise, &u);
             return;
         }
         auto it = t.controls.find(kind);
@@ -888,6 +910,7 @@ void Combat::add_status(Unit& u, Unit& t, St kind, double value, double duration
         duration *= c_.diminish[std::min(size_t(count), c_.diminish.size() - 1)];
         int ra = 0, rb = 0;
         if (players(u, t, ra, rb)) duration *= c_.versus_control;
+        duration *= 1 - stat(t, Stat::ControlTaken);
         t.controls[kind] = {count + 1, now()};
         if (duration <= 0) {
             emit("immune", t.uid);
@@ -928,6 +951,7 @@ void Combat::die(Unit& t, Unit* killer) {
     if (t.role == Role::Creature) corpses_.push_back({t.x, t.y, now()});
     for (auto& o : units) o->threat.erase(t.uid);
     emit("death", t.uid).by = killer ? killer->uid : 0;
+    fell(t, killer);
 }
 
 // ---------------------------------------------------------------- créatures
@@ -1126,12 +1150,13 @@ void Combat::upkeep(Unit& u) {
         }
         if (now() >= until - 1e-9) u.clear(kind);
     }
-    if (u.role == Role::Player && now() - u.spent_at >= c_.endurance_delay) u.endurance = std::min(c_.endurance_max, u.endurance + c_.endurance_regen * dt_);
+    if (u.role == Role::Player && now() - u.spent_at >= c_.endurance_delay) u.endurance = std::min(u.stats.endurance_max, u.endurance + c_.endurance_regen * (1 + stat(u, Stat::EnduranceRegen)) * dt_);
     if (u.poise != 0 && now() - u.poise_hit >= c_.stagger_delay) u.poise = std::max(0.0, u.poise - c_.stagger_regen * dt_);
     if (u.expires >= 0 && now() >= u.expires) die(u, nullptr);
 }
 
 void Combat::tick_zones() {
+    ticking_ = true;  // un coup du sol peut réveiller un point qui pose un autre sol : il rejoint la liste après la boucle
     for (size_t i = 0; i < zones.size();) {
         Zone& z = zones[i];
         Unit& source = *find(z.source);
@@ -1158,6 +1183,9 @@ void Combat::tick_zones() {
         if (now() >= z.until - 1e-9) zones.erase(zones.begin() + long(i));
         else ++i;
     }
+    ticking_ = false;
+    for (auto& z : sown_) zones.push_back(std::move(z));
+    sown_.clear();
 }
 
 void Combat::step() {

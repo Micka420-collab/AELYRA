@@ -56,7 +56,9 @@ Les commandes exactes de la CI sont dans [`.github/workflows`](../.github/workfl
 
 **Conception.** [Game Design Document](GDD.md), [feuille de route](BACKLOG.md), [préproduction](production/README.md), [premier sprint](production/SPRINT_01.md), [bible d'identité](production/ORIGINALITE.md), [rareté, voix et économie](production/RARETE_VOIX_ECONOMIE.md).
 
-**Règles et moteurs.** [Classes et combat](production/COMBAT.md), [élevage, domaines et guildes](production/ELEVAGE_ET_DOMAINES.md), [banque](production/BANQUE.md), [artisanat et trempe des armes](production/ARTISANAT.md), [données](production/DATA_V03.md), [jeu en C++](production/JEU_UNREAL.md), [interfaces](production/INTERFACES.md), [voix](production/VOIX.md) et [vie privée](production/VOIX_VIE_PRIVEE.md).
+**Règles et moteurs.** [Classes et combat](production/COMBAT.md), [arbre de compétences](production/COMPETENCES.md), [élevage, domaines et guildes](production/ELEVAGE_ET_DOMAINES.md), [banque](production/BANQUE.md), [artisanat et trempe des armes](production/ARTISANAT.md), [données](production/DATA_V03.md), [jeu en C++](production/JEU_UNREAL.md), [interfaces](production/INTERFACES.md).
+
+**Voix.** [Chat vocal de proximité, de groupe et de guilde](production/VOIX.md), [ce qui est gardé et ce qui ne l'est pas](production/VOIX_VIE_PRIVEE.md).
 
 **Monnaies.** [Diamants](production/DIAMANTS.md).
 

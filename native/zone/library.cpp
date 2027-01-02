@@ -79,7 +79,7 @@ double RealmRules::sprint_of(const std::string& class_id) const {
 }
 
 const std::vector<const char*>& Library::files() {
-    static const std::vector<const char*> names = {"items", "abilities", "creatures", "classes", "equipment", "creature_combat", "combat", "loot_tables",
+    static const std::vector<const char*> names = {"items", "abilities", "creatures", "classes", "equipment", "creature_combat", "talents", "combat", "loot_tables",
                                                    "quests", "lexicon", "npcs", "zones", "economy", "realm", "places", "night",
                                                    "recipes", "crafts", "estate", "experience"};
     return names;
