@@ -40,6 +40,12 @@ class Parcel(unittest.TestCase):
     def test_les_ateliers_restent_dehors(self):
         self.assertFalse([f for f in needs() if not f.endswith(".py") or "/tests/" in f or f.startswith("tests/") or Path(f).stem in ("check", "simulate", "measure", "pages", "art")])
 
+    def test_une_regle_changee_rejoue_ces_essais(self):
+        """Un dossier de règles absent de la série de GitHub changerait le jeu sans que personne n'essaie le serveur."""
+        text = (ROOT / ".github/workflows/server-validation.yml").read_text("utf-8")
+        for folder in {"/".join(f.split("/")[:2]) if f.startswith("tools/") else "server" for f in needs()}:
+            self.assertEqual(text.count("      - %s/**\n" % folder), 2, folder)
+
 
 if __name__ == "__main__":
     unittest.main()
