@@ -22,7 +22,7 @@ JOURNAL = {"main", "side", "exploration"}
 MOMENTS = {None, "Aube", "Jour", "Crépuscule", "Nuit", "Pluie", "Brume", "Tempête"}
 TABLES = ("quests", "npcs", "zones", "items", "creatures", "events", "factions", "chapters", "names", "story_requests")
 WRITTEN = ("dungeons", "missions", "meetings", "ruins", "titans", "crossings")
-ROUND = DATA / "world" / "ronde.json"  # la Ronde de la carte, écrite ailleurs : comparée dès qu'elle est là
+ROUND = DATA / "world" / "ronde.json"  # la Ronde de la carte, écrite ailleurs
 # Quand un événement s'ouvre, et ce qui arrive si le serveur ne peut pas l'ouvrir à l'heure.
 ACTIVATIONS = {"calendar_always": "close_with_ballots_received", "calendar_or_skip_if_arc_not_ready": "archive_after_arc_activation"}
 # Bornes d'une quête ordinaire. Ce ne sont pas des réglages : seul un accident les franchit.
@@ -45,7 +45,7 @@ def load():
                 meetings=load_rows("meetings", MEETING), mission_rules=read(DATA / "missions.json")["rules"],
                 ruins=load_rows("ruins", RUIN), ruin_rules=read(DATA / "ruins.json")["rules"],
                 titans=load_rows("titans", TITAN), titan_rules=read(DATA / "titans.json")["rules"],
-                crossings=load_rows("crossings", CROSSING), round=read(ROUND) if ROUND.exists() else None,
+                crossings=load_rows("crossings", CROSSING), round=read(ROUND),
                 risk={z["id"]: z for z in read(ROOT / "design" / "world_rules.json")["zones"]},
                 lexicon=read(DATA / "lexicon.json"), origins=read(DATA / "name_origins.json"), shown=everything(),
                 voies={v["quai_key"]: {k: v[k] for k in ("id", "npc_id", "hero_name", "name")} for v in classes["voies"]},
@@ -366,8 +366,9 @@ def run(data):
     check(set(lexicon["tokens"]) == set(lexicon["alternatives"]), "Lexique incomplet")
     for tokens in (lexicon["tokens"], lexicon["alternatives"]):
         heard = texts.check_scripts(data["scripts"], tokens)
-        extra = sum(texts.check_table(data[name], tokens, heard) for name in WRITTEN) + texts.check_notices(data["quests"], "title", "objective", tokens)
-        extra += texts.check_notices(data["events"], "name", "effect", tokens) + texts.check_ballots(data["choices"], tokens)
+        extra = sum(texts.check_table(data[name], tokens, heard) for name in WRITTEN) + texts.check_ballots(data["choices"], tokens)
+        extra += texts.check_notices(data["quests"], tokens, "title", "objective") + texts.check_notices(data["events"], tokens, "name", "effect")
+        extra += texts.check_notices(data["chapters"], tokens, "title", "summary", "question")
     check_structure(data)
     check_rewards(data)
     graph = Graph(Story(data["quests"], data["scripts"]), data["choices"])
@@ -378,6 +379,7 @@ def run(data):
         check(set(data["scripts"]) == set(data["quests"]), "Une quête annoncée n'est pas écrite")
         check_journal(graph, closing_weeks(data["choices"], data["events"]))
     check_names(data)
+    named = check_origins(data)  # avant les contrôles qui citent quelqu'un : un nom fautif se signale lui-même
     endings = sum(explore_quest(graph, q) for q in data["scripts"])
     if last_week == WEEKS:
         check(not unread(graph), f"Choix que rien ne rappelle jamais : {unread(graph)[:5]}")
@@ -386,10 +388,9 @@ def run(data):
     check_ruins(data)
     boards = check_missions(data, graph, closing)
     check_requests(data)
-    named, followed = check_origins(data), check_guides(data, lexicon["tokens"])
+    followed = check_guides(data, lexicon["tokens"])
     scenes = check_titans(data, graph, closing, histories(data["choices"]))
-    if data["round"]:
-        check_round(data, data["round"])
+    check_round(data, data["round"])
     years, played, gold = check_years(data, graph, last_week)
     return {"quêtes": len(data["scripts"]), "donjons": len(data["dungeons"]), "missions": len(data["missions"]),
             "rencontres": len(data["meetings"]), "tableaux affichés": boards, "ruines": len(data["ruins"]),

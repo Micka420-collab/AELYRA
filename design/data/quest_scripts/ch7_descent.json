@@ -30,7 +30,26 @@
             {"id": "l09", "speaker": "maelys", "text": "À nous, maintenant. « Nous descendrons. » On l’a dit il y a huit cents ans. J’ai noté la date d’aujourd’hui, et je l’ai soulignée."},
             {"id": "l10", "speaker": "maelys", "text": "Les questions de la grande table sont dans mon sac. Une seule est restée sans réponse : « Et si c’est trop tard ? »", "when": {"flag": ["morning_council"]}},
             {"id": "l11", "speaker": "maelys", "text": "Tu avais voulu une liste, avec une date. La date, c’est aujourd’hui. J’espérais presque qu’on se soit trompés de jour.", "when": {"flag": ["morning_repair"]}},
-            {"id": "l12", "speaker": "maelys", "text": "Écuelline a refait du pain pour en bas. Moins salé. Cette fois, elle a pleuré avant de pétrir, pour s’en débarrasser.", "when": {"flag": ["morning_trade"]}}
+            {"id": "l12", "speaker": "maelys", "text": "Écuelline a refait du pain pour en bas. Moins salé. Cette fois, elle a pleuré avant de pétrir, pour s’en débarrasser.", "when": {"flag": ["morning_trade"]}},
+            {"id": "l13", "speaker": "maelys", "text": "Avant de descendre, monte voir Ostrelle. Quelqu’un, là-bas, a demandé après toi.", "when": {"outcome": ["cindre_fallen"]}}
+          ]
+        },
+        {
+          "id": "landings",
+          "kind": "listen",
+          "zone_id": "ostrelle",
+          "npc_id": "zelie",
+          "objective": "Monter à Ostrelle, où dorment les gens de Cindre",
+          "when": {"outcome": ["cindre_fallen"]},
+          "scene_moment": "Nuit",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Deux familles par palier, dans l’ordre de leurs rues. Du haut en bas de l’escalier, chacun a retrouvé son voisin de gauche, et son ronflement."},
+            {"id": "l02", "speaker": "narrator", "text": "Tous ont gardé leur clé sous l’oreiller. À Cindre, les portes sont devenues des trappes. Les clés, elles, tournent encore."},
+            {"id": "l03", "speaker": "narrator", "text": "Le garde que tu as soigné dort assis, devant la porte d’en bas. Il n’a plus de ville à garder. Alors il garde les gens.", "when": {"flag": ["cure_guard"]}},
+            {"id": "l04", "speaker": "narrator", "text": "Le jeune forgeron que tu as soigné passe la main sur les murs, palier après palier. « Ceux-là aussi sont droits », dit-il. Il n’arrive pas à dormir.", "when": {"flag": ["cure_smith"]}},
+            {"id": "l05", "speaker": "narrator", "text": "Depuis ta goutte, le {titan} tourne la tête quand tu parles. On te demande ce que tu lui dis. Tu le dis. Tout l’escalier le répète, pour demain.", "when": {"flag": ["cure_titan"]}},
+            {"id": "l06", "speaker": "narrator", "text": "On souffle les lampes. « Le dernier soir, j’étais chez moi, fait une voix. Je me suis dit qu’ils seraient bien assez. » Un silence. Puis, plus haut : « Moi aussi. »"},
+            {"id": "l07", "speaker": "zelie", "text": "J’ai affiché des départs pour Cindre, un par heure, brosses fournies. À minuit, tout était pris. À minuit cinq, on faisait la file pour le lendemain."}
           ]
         },
         {

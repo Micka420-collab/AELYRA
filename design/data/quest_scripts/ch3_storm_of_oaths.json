@@ -924,6 +924,7 @@
           "scene_moment": "Tempête",
           "dialogue": [
             {"id": "l01", "speaker": "kael", "text": "Je prends les anciens. Prends l’oiseau. Non, donne. Il m’a mordu, maintenant on se respecte."},
+            {"id": "l03", "speaker": "narrator", "text": "Toumandre tient le câble, en travers de la rue. Voltebrise crie où poser le pied. Arpemonde sort d’une ruelle qui n’est sur aucun plan, deux chats sous le manteau."},
             {"id": "l02", "speaker": "narrator", "text": "L’eau noire monte à la taille. Des mains poussent la barque. Elles sont froides, et elles poussent dans le bon sens."}
           ]
         },
@@ -1044,6 +1045,21 @@
             {"id": "l02", "speaker": "maelys", "text": "On lui a parlé, et il s’est penché pour écouter. Les Vannes-Basses ont glissé vers le haut, terrasse après terrasse.", "when": {"outcome": ["district_moved"]}},
             {"id": "l03", "speaker": "maelys", "text": "On a ouvert. La mer est entrée dans les Vannes-Basses, poliment, par la porte. Il y a des lampes au fond.", "when": {"outcome": ["district_deep_port"]}},
             {"id": "l04", "speaker": "maelys", "text": "On n’était pas prêts. Les Vannes-Basses sont sous l’eau jusqu’aux toits. Personne n’est mort. J’ai vérifié trois fois.", "when": {"outcome": ["district_flooded"]}}
+          ]
+        },
+        {
+          "id": "beds",
+          "kind": "interact",
+          "zone_id": "orea_refuge",
+          "npc_id": "tovan",
+          "objective": "Porter trois portes dans la grande salle",
+          "count": 3,
+          "when": {"outcome": ["district_flooded"]},
+          "dialogue": [
+            {"id": "l01", "speaker": "tovan", "text": "J’ai trente lits, et tout un quartier à coucher. Alors on repêche les portes. Une porte fait un très bon lit, quand il n’y a plus de maison derrière."},
+            {"id": "l02", "speaker": "narrator", "text": "Une dame demande où l’on paie le loyer. On lui dit que sa rue est sous l’eau. « Justement, dit-elle. Je ne voudrais pas être en retard. »"},
+            {"id": "l03", "speaker": "narrator", "text": "Deux sœurs se récitent leur cuisine, placard par placard, pour ne rien oublier. Elles ne sont pas d’accord sur le tiroir du bas."},
+            {"id": "l04", "speaker": "tovan", "text": "Il y a un deuxième lit, dans ta chambre. J’allais le prêter. … Et puis non. Je ne sais pas à qui il est, mais il est pris."}
           ]
         },
         {

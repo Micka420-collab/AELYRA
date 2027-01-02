@@ -481,43 +481,6 @@ Un Grimpe-Roche est descendu de la crête après la tempête. Il porte une selle
 - *Récit* : Au retour, il s’arrête encore devant chaque relais. Mais il repart plus vite.
 - **Crinolande** : Il a choisi ton allure. Ne le remercie pas trop, il ferait semblant de ne pas comprendre.
 
-### Le gant par terre
-
-À la Frontière des Sutures, on ne se bat entre voyageurs que si les deux l’ont voulu. Estocandre y envoie ses élèves apprendre à ne pas poser leur gant.
-
-- **Donnée par** : Estocandre, Refuge des Nervures, dès la semaine 15
-- **Conditions** : niveau 10, quête précédente : Le serment du refuge, Le Premier Pas
-- **Récompenses** : 36 or, Trousse de Suture
-- **Secours** : Estocandre refait la leçon dans la cour du refuge, sans passer la Frontière.
-- **En cas d’échec** : Tant que le gant n’est pas posé, personne ne peut t’attaquer.
-
-**1. Recevoir la règle d’Estocandre**
-
-- **Estocandre** : Passé la Frontière, des gens se battent entre eux. Pour un filon, pour l’honneur, pour tuer le temps. On y perd ce qu’on porte.
-- **Estocandre** : Une seule règle, et le terrain la fait respecter : tant que tu n’as pas posé ton gant, personne ne peut te toucher.
-
-**2. Regarder deux duels sans intervenir** (× 2, risque annoncé)
-
-- *Récit* : Premier duel. Deux gants par terre, dix secondes, une poignée de main. Rendez-vous est pris pour le lendemain.
-- *Récit* : Deuxième duel. Un seul gant. L’autre secoue la tête, salue et s’en va. Personne ne se moque.
-- **Estocandre** : Tu viens de voir un combat gagné. Le deuxième.
-
-**3. Croiser le fer avec Estocandre et son élève**
-
-- *Récit* : Ils sont deux, ils se relaient, ils se parlent sans arrêt. C’est cela qui te bat. Pas leurs lames.
-
-**4. Choisir ta règle de groupe**
-
-- **Estocandre** : Quelqu’un se bat à côté de toi, et ton coup va passer tout près. Il faut s’être mis d’accord avant. Quelle est ta règle ?
-- ➤ **« Mes coups épargnent mon équipe. »**
-  - **Estocandre** : La règle des groupes prudents. On la choisit ensemble avant d’entrer, et elle vaut pour tout le monde.
-- ➤ **« On frappe pour de vrai, et on apprend à s’éviter. »**
-  - **Estocandre** : La règle des groupes qui se font confiance. Ou qui aiment les bandages. Il faut que chacun ait dit oui.
-
-**5. Rendre le gant**
-
-- **Estocandre** : Propre. Tu ne l’as pas posé de la journée. C’est la seule note que je donne, et tu viens de l’avoir.
-
 ### C’est ma tasse
 
 Dans une auberge de Tessane, une femme prépare le thé pour deux, avec de la sève et de la rosée d’érable. Bastingale a déjà largué les amarres.
@@ -691,7 +654,7 @@ Depuis le premier pas, les danseuses entendent le vent répondre. Pendant cinqua
 **1. Rejoindre Taisebrise au sommet des mâts**
 
 - **Taisebrise** : J’avais l’âge de Voltebrise quand je l’ai entendu. On m’a giflée, puis on m’a nommée professeure. J’ai transmis le silence. Pas la gifle, au moins.
-- **Voltebrise** : J’ai eu la meilleure note en silence. Et elle me demande de répondre, devant toute la ville. … Je t’avais demandé de me pousser. C’est maintenant.
+- **Voltebrise** : J’ai eu la meilleure note en silence. Et elle me demande de répondre, devant toute la ville. … Si je me tais, pousse-moi.
 
 **2. Écouter trois vents avec Voltebrise** (× 3)
 

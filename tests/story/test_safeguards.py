@@ -2,7 +2,9 @@
 import copy
 import unittest
 from dataclasses import replace
+from unittest import mock
 
+from tools.story import check as checks
 from tools.story.data import StoryError
 from tools.story.engine import Progress, State, Story, World, matches, resolve_choice
 from tools.story.explore import closing_weeks, week_of, world_at
@@ -361,10 +363,14 @@ class DerniereFete(unittest.TestCase):
 
     def test_la_quatorzieme_lanterne_porte_ton_nom(self):
         everything = frozenset(f for s in DATA["scripts"].values() for f in (*s["sets"], *(f for x in s["steps"] for o in x["options"] for f in o["sets"])))
-        for flags in (frozenset(), everything):
+        for flags in (frozenset(), everything, everything - {"sail_own"}):
             lines = STORY.lines(at("q_second_veil", "thirteen", flags=flags), "q_second_veil", World(week=52))
-            self.assertIn("C’est la tienne.", lines[-1]["text"])
-            self.assertNotIn(lines[-1]["text"], [x["text"] for x in lines[:-1]])
+            letters = [x for x in lines if "Toutes les lettres y sont." in x["text"]]  # la voile de l'an dernier en avait oublié une
+            self.assertEqual(len(letters), "sail_own" in flags)
+            yours = lines[:-1] if letters else lines
+            self.assertEqual(lines[len(yours):], letters, "rien d'autre ne passe après ta lanterne")
+            self.assertIn("C’est la tienne.", yours[-1]["text"])
+            self.assertNotIn(yours[-1]["text"], [x["text"] for x in yours[:-1]])
 
     def test_la_boite_de_cindre_suit_la_ville(self):
         someone = at("q_second_veil", "friends", flags=frozenset({"home_cindre"}))
@@ -394,6 +400,31 @@ class ErreursDePromesse(Erreurs):
             (lambda d: issue(d, "gain", "Tu es enfin arrivé."), "year_memory.memory_kept.gain : accord qui suppose le genre"),
             (lambda d: d["choices"]["year_memory"]["options"][0].update(label="x" * 181), "181 caractères"),
         ])
+
+    def test_le_monde_ne_sait_pas_qu_il_tourne_sur_une_machine(self):
+        ours = "« serveur » : dans le monde, ce sont les villes"
+        self.each([
+            (lambda d: d["scripts"]["q_bell"].update(summary="Le serveur a voté, et la cloche se tait."), "q_bell.summary : " + ours),
+            (lambda d: d["events"]["e_08"].update(effect="Choix du serveur sur les digues."), "e_08.effect : " + ours),
+            (lambda d: d["chapters"]["ch3_storm_of_oaths"].update(summary="Le serveur décide du sort des Vannes-Basses."), "ch3_storm_of_oaths.summary : " + ours),
+            (lambda d: d["choices"]["year_memory"]["outcomes"][0].update(gain="Une fête pour tous les Serveurs."), "year_memory.memory_kept.gain : " + ours),
+            (lambda d: d["ruins"]["ruin_ash_04"].update(heart="Le mur porte le nom du serveur."), "ruin_ash_04.heart : " + ours),
+        ])
+
+    def test_un_chapitre_s_annonce_comme_le_reste(self):
+        def chapter(**change):
+            return lambda d: d["chapters"]["ch3_storm_of_oaths"].update(change)
+        self.each([
+            (chapter(title="x" * 49), "ch3_storm_of_oaths.title : 49 caractères"),
+            (chapter(summary="x" * 261), "ch3_storm_of_oaths.summary : 261 caractères"),
+            (chapter(question="Le repli narratif est-il prêt ?"), "ch3_storm_of_oaths.question : une note de travail, « repli »"),
+            (chapter(question="Qu’as-tu promis, toi qui es venu ? Te voilà prêt."), "ch3_storm_of_oaths.question : accord qui suppose le genre"),
+        ])
+
+    def test_une_table_absente_ne_fait_pas_taire_son_controle(self):
+        """La Ronde de la carte est écrite par un autre travail : si elle disparaît, on le sait, au lieu de ne plus rien comparer."""
+        with mock.patch.object(checks, "ROUND", checks.ROUND.with_name("absente.json")), self.assertRaises(FileNotFoundError):
+            checks.load()
 
 
 class VilleVide(unittest.TestCase):

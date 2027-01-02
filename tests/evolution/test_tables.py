@@ -1,6 +1,7 @@
 """Tables d'évolution, d'expérience et de tenues : le contrôle doit voir chaque erreur qu'il est là pour voir."""
 import copy
 import unittest
+from unittest import mock
 
 from tools.evolution import check
 from tools.evolution import rules as R
@@ -245,7 +246,12 @@ class TablesTest(unittest.TestCase):
             (lambda d: outfit(d, "wall").update(name="Un escargot entier"), "même nom que"),
             (lambda d: title(d, "rain").update(name="Un escargot entier"), "même nom que"),
             (lambda d: outfit(d, "wall").update(text=outfit(d, "snail")["text"]), "outfit_wall.text"),
+            (lambda d: title(d, "rain").update(hint="Rester dehors toute une tempête du serveur."), "title_rain.hint : « serveur »"),
             (lambda d: d.update(shop={"records": [{"name": "Fil d’étoile"}]}), "boutique : elle vend un nom qui se gagne"))
+
+    def test_a_missing_shop_does_not_silence_its_check(self):
+        with mock.patch.object(check, "SHOP", check.SHOP.with_name("absente.json")), self.assertRaises(FileNotFoundError):
+            check.load()
 
     def test_words_and_tables_say_the_same_numbers(self):
         self.each(

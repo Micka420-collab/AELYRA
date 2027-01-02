@@ -255,7 +255,7 @@
         pickOne('mot', 'Le mot employé', String(word), [['0', D.tokens[0].titan], ['1', D.tokens[1].titan]], v => { word = Number(v); render(); })),
       h('h2', {}, `${given} noms rendus sur treize`), h('ul', { class: 'lamps' }, D.names.map(n => h('li', { class: state.flags.has(n.flag) && 'lit' }, state.flags.has(n.flag) ? n.name : 'Quelqu’un'))),
       honors.length > 0 && [h('h2', {}, 'Tes titres'), honors.map(t => h('p', {}, `« ${say(t)} »`))],
-      votes.length > 0 && [h('h2', {}, 'Ce que le serveur a décidé'), votes.map(c => h('p', {}, `${c.title} : ${say(c.outcomes.find(o => o.id === year.results[c.id]).name)}`))],
+      votes.length > 0 && [h('h2', {}, 'Ce que les villes ont décidé'), votes.map(c => h('p', {}, `${c.title} : ${say(c.outcomes.find(o => o.id === year.results[c.id]).name)}`))],
       year.trail.length > 0 && [h('h2', {}, 'Revenir en arrière'), h('ol', { class: 'trail', reversed: true }, [...year.trail].reverse().map(t => h('li', {}, h('span', { class: 'meta' }, `Semaine ${t.week}`), h('span', {}, t.title, t.said.length > 0 && h('small', { class: 'meta' }, ` ${t.said.map(say).join(', ')}`)), button('Rejouer', () => rewind(t), 'plain', { 'aria-label': `Rejouer à partir de ${t.title}` }))))],
       h('div', { class: 'row' }, button('Recommencer l’année', () => { hero = null; year = null; show('quests'); }, 'plain'))];
   }

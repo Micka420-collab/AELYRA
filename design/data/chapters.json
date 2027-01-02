@@ -31,7 +31,7 @@
       "levels": [5, 6],
       "gold_max": 55,
       "level_exceptions": {"q_raid": "Raid facultatif, à quatre personnes ou plus. Il attend les plus avancés et ne ferme que « Le Cœur d’Oréa », facultatif aussi."},
-      "summary": "Les cités ont juré quelque chose, et la tempête réclame la réponse. Le serveur décide du sort des Vannes-Basses.",
+      "summary": "Les cités ont juré quelque chose, et la tempête réclame la réponse. Tout Oréa décide du sort des Vannes-Basses.",
       "question": "Que fait-on de la chaîne ?"
     },
     {

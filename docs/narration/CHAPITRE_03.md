@@ -2,7 +2,7 @@
 
 Ce livret est produit par `python -m tools.story.render` depuis `design/data`. Corriger les données, puis relancer la commande. Les textes sont écrits, la mise en jeu dans Unreal reste à faire.
 
-Les cités ont juré quelque chose, et la tempête réclame la réponse. Le serveur décide du sort des Vannes-Basses.
+Les cités ont juré quelque chose, et la tempête réclame la réponse. Tout Oréa décide du sort des Vannes-Basses.
 
 **Semaines 10 à 13, niveaux 5 à 6.** La question du chapitre : Que fait-on de la chaîne ?
 
@@ -144,6 +144,7 @@ La tempête est sur Oréa. Dans les Vannes-Basses, trois maisons n’ont pas ré
 **3. Ramener tout le monde à la rampe** (× 2, Tempête)
 
 - **Seuillan** : Je prends les anciens. Prends l’oiseau. Non, donne. Il m’a mordu, maintenant on se respecte.
+- *Récit* : Toumandre tient le câble, en travers de la rue. Voltebrise crie où poser le pied. Arpemonde sort d’une ruelle qui n’est sur aucun plan, deux chats sous le manteau.
 - *Récit* : L’eau noire monte à la taille. Des mains poussent la barque. Elles sont froides, et elles poussent dans le bon sens.
 
 **4. Tenir la rampe face à ceux qui sortent de l’eau** (× 3, Tempête)
@@ -200,19 +201,26 @@ Le matin d’après, Oréa fait un pas. Un seul, le premier depuis trois mois. E
 - **Relisène** *(si « Le port des profondeurs »)* : On a ouvert. La mer est entrée dans les Vannes-Basses, poliment, par la porte. Il y a des lampes au fond.
 - **Relisène** *(si « Les rues noyées »)* : On n’était pas prêts. Les Vannes-Basses sont sous l’eau jusqu’aux toits. Personne n’est mort. J’ai vérifié trois fois.
 
-**2. Regarder les Vannes-Basses depuis les hauteurs**
+**2. Porter trois portes dans la grande salle** (× 3, si « Les rues noyées »)
+
+- **Gîtelain** : J’ai trente lits, et tout un quartier à coucher. Alors on repêche les portes. Une porte fait un très bon lit, quand il n’y a plus de maison derrière.
+- *Récit* : Une dame demande où l’on paie le loyer. On lui dit que sa rue est sous l’eau. « Justement, dit-elle. Je ne voudrais pas être en retard. »
+- *Récit* : Deux sœurs se récitent leur cuisine, placard par placard, pour ne rien oublier. Elles ne sont pas d’accord sur le tiroir du bas.
+- **Gîtelain** : Il y a un deuxième lit, dans ta chambre. J’allais le prêter. … Et puis non. Je ne sais pas à qui il est, mais il est pris.
+
+**3. Regarder les Vannes-Basses depuis les hauteurs**
 
 - *Récit* *(si « Les Vannes tiennent »)* : Toutes les maisons sont là. Au milieu de la place, l’Ancre dépasse, doublée, brillante. On ne peut plus faire semblant de ne pas la voir.
 - *Récit* *(si « Le quartier marche »)* : Des rues finissent en escalier. Une boulangerie donne sur le vide, et son patron réfléchit déjà au prix de la vue.
 - *Récit* *(si « Le port des profondeurs »)* : Un port à deux étages. En bas, sous la surface, quelqu’un allume les réverbères, un par un.
 - *Récit* *(si « Les rues noyées »)* : Des cheminées, des girouettes, un clocher jusqu’au cou. Et, sur chaque toit, quelqu’un qui plante déjà un piquet.
 
-**3. Sentir le premier pas**
+**4. Sentir le premier pas**
 
 - *Récit* : Le sol se soulève, très doucement. Toutes les tasses de la ville tintent ensemble.
 - *Récit* : Personne ne crie. On écoute. Le pied cherche, hésite, puis se pose.
 
-**4. Regarder où le pied s’est posé**
+**5. Regarder où le pied s’est posé**
 
 - *Récit* : À côté. Le pied s’est posé à côté de Lauze. L’empreinte contourne le village, et la balançoire se balance encore.
 - **Dimancelle** *(après « Lui dire toute la vérité »)* : On était en haut de la colline, avec les malles. On l’a vu hésiter. Il cherchait où nous étions.
@@ -220,7 +228,7 @@ Le matin d’après, Oréa fait un pas. Un seul, le premier depuis trois mois. E
 - **Dimancelle** *(après « Les laisser danser, et chercher une autre solution »)* : On dansait encore. L’ombre est passée, et le soleil est revenu. On n’a compris qu’après.
 - **Scellérac** : Il a fait attention. Il aurait toujours fait attention. Il suffisait de… Je n’ai jamais pensé à demander.
 
-**5. Rester jusqu’à la nuit** (Nuit)
+**6. Rester jusqu’à la nuit** (Nuit)
 
 - *Récit* : Derrière vous, là où Oréa s’était arrêtée, la mer se creuse. Un dos en sort, couvert de toits. Une huitième montagne, couchée.
 - *Récit* : Elle ne vous regarde pas. Elle regarde le ciel, entre deux étoiles, à un endroit où il n’y a rien.

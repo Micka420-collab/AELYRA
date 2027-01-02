@@ -6,7 +6,7 @@ from .data import StoryError
 MAX_LINE = 180
 MAX_SUMMARY = 260
 # Longueur maximale des autres textes affichés, selon leur champ.
-LIMITS = {"title": 48, "subtitle": 48, "name": 48, "quest_name": 48, "people": 48, "word": 48, "honor": 32, "hook": MAX_SUMMARY, "replay": MAX_SUMMARY} | dict.fromkeys(
+LIMITS = {"title": 48, "subtitle": 48, "name": 48, "quest_name": 48, "people": 48, "word": 48, "honor": 32, "hook": MAX_SUMMARY, "replay": MAX_SUMMARY, "summary": MAX_SUMMARY} | dict.fromkeys(
     ("solo", "group", "play", "who", "wants", "tell", "echoes", "text", "objective", "twist", "label",
      "stele", "heart", "far", "gait", "custom", "market", "home", "ferry", "secret", "call"), MAX_LINE)
 TOKEN = re.compile(r"\{(\w*)\}")
@@ -30,6 +30,8 @@ JE = re.compile(rf"\b(?:(?:je (?:n’)?(?:y |en )?suis|j’(?:y |en )suis|(?:je 
                 rf"|m’(?:{AVOIR}) {ENTRE}(?:{OBJETS})){FIN}", re.I)
 # Une note de travail n'est pas un objectif : ces mots-là parlent du jeu, pas du monde.
 NOTE = re.compile(r";|\b(?:fictifs?|pvp|pve|solo|duo|joueurs?|démonstration|permissions?|optionnel|repli|événement|chronique ou|attribution unique)\b", re.I)
+# Le monde ne sait pas qu'il tourne sur une machine : ce sont les villes, le vote ou les gens du quai qui décident.
+MACHINE = re.compile(r"\bserveurs?\b", re.I)
 NEUTRAL_SEEN = re.compile(rf"\b{NEUTRAL} (?:est|était|reste|semble|a l’air)? ?{ENTRE}(?:{ACCORDS}){FIN}", re.I)
 
 
@@ -73,6 +75,7 @@ def check_text(key, text, tokens, limit=MAX_LINE):
     check(set(TOKEN.findall(text)) <= set(tokens), "jeton inconnu")
     bare = TOKEN.sub("", text)
     check(not FORBIDDEN & set(bare), "caractère interdit")
+    check(not MACHINE.search(bare), "« serveur » : dans le monde, ce sont les villes, le vote ou les gens qui décident")
     check("  " not in text and "..." not in text, "espaces doubles ou points de suspension en trois signes")
     check(text.count("«") == text.count("»"), "guillemets non fermés")
     shown = TOKEN.sub(lambda m: tokens[m.group(1)], text)
@@ -103,16 +106,18 @@ def check_scripts(scripts, tokens):
     return heard
 
 
-def check_notices(rows, name, promise, tokens):
-    """Ce qu'on lit avant d'agir : titre et objectif d'une quête, nom et effet d'un événement. Rend le nombre de textes lus."""
+def check_notices(rows, tokens, name, *promises):
+    """Ce qu'on lit avant d'agir : titre et objectif d'une quête, nom et effet d'un événement, titre, résumé et question d'un chapitre.
+
+    Rend le nombre de textes lus."""
     for row in rows.values():
-        for field in (name, promise):
+        for field in (name, *promises):
             key = f'{row["id"]}.{field}'
             check_text(key, row[field], tokens, LIMITS.get(field, MAX_LINE))
             check_voice(key, row[field])
-        if hit := NOTE.search(row[promise]):
-            raise StoryError(f'{row["id"]}.{promise} : une note de travail, « {hit.group(0)} », là où le joueur lit une phrase')
-    return 2 * len(rows)
+            if field != name and (hit := NOTE.search(row[field])):
+                raise StoryError(f"{key} : une note de travail, « {hit.group(0)} », là où le joueur lit une phrase")
+    return (1 + len(promises)) * len(rows)
 
 
 def check_ballots(choices, tokens):

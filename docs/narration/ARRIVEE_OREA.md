@@ -125,7 +125,11 @@ Le joueur écrit son nom, celui de quelqu'un qu'il a perdu, ou laisse un blanc. 
 
 ### 8. La voile monte (30 secondes, caméra guidée)
 
-La toile se lève en trois tractions, sur trois pas d'Oréa. Trois cents lanternes. On voit passer le nom de Vadrille, immense, et à côté ce que tu as écrit : ton nom, celui de quelqu'un que tu as perdu, ou rien. La musique est à son plus haut, la foule frappe du pied avec le Titan.
+La caméra part des trois cordes, en éventail. Chaque joueur voit les trois, et pas seulement la sienne : c'est ici que l'on fait connaissance avec les deux autres.
+
+- *Récit* : Trois cordes, trois têtes. Toumandre serre la sienne à deux mains. Voltebrise ne dit pas un mot. Arpemonde fait un nœud que personne ne connaît.
+
+Puis elle remonte avec la toile, qui se lève en trois tractions, sur trois pas d'Oréa. Trois cents lanternes. On voit passer le nom de Vadrille, immense, et à côté ce que tu as écrit : ton nom, celui de quelqu'un que tu as perdu, ou rien. La musique est à son plus haut, la foule frappe du pied avec le Titan.
 
 - *Récit* : La voile monte. Trois cents lanternes, et sous les pieds, le pas lent que plus personne n'entend.
 

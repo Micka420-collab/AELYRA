@@ -101,7 +101,7 @@
       "arc_id": "memory_city",
       "start_day": 153,
       "end_day": 159,
-      "effect": "Choix du serveur sur la phrase des lanternes. Fête, artisans et récits, toute la semaine.",
+      "effect": "On vote : que faire de la phrase des lanternes ? Fête, artisans et récits, toute la semaine.",
       "quest_ids": [
         "q_lantern_night"
       ],
@@ -212,7 +212,7 @@
       "arc_id": "dead_stars",
       "start_day": 336,
       "end_day": 342,
-      "effect": "Choix du serveur sur la mémoire de l’année. Les archives se rejouent, et la ville retrouve son calme.",
+      "effect": "On vote sur la mémoire de l’année. Les archives se rejouent, et la ville retrouve son calme.",
       "quest_ids": [
         "q_memory_vote"
       ],
@@ -251,7 +251,7 @@
       "arc_id": "last_step",
       "start_day": 78,
       "end_day": 84,
-      "effect": "Choix du serveur sur le sort des Vannes-Basses. Services déplacés avant la tempête, jamais fermés.",
+      "effect": "On vote sur le sort des Vannes-Basses. Les échoppes déménagent avant la tempête, et ne ferment jamais.",
       "quest_ids": [
         "q_storm"
       ],
@@ -270,7 +270,7 @@
       "arc_id": "ash_fever",
       "start_day": 232,
       "end_day": 238,
-      "effect": "Choix du serveur sur l’Ancre rouillée de Cindre. Les soins restent ouverts toute la semaine.",
+      "effect": "On vote sur l’Ancre rouillée de Cindre. Les soins restent ouverts toute la semaine.",
       "quest_ids": [
         "q_cindre_vote"
       ],
@@ -289,7 +289,7 @@
       "arc_id": "dead_stars",
       "start_day": 358,
       "end_day": 364,
-      "effect": "On hisse la deuxième voile, avec treize lanternes nommées, et une quatorzième. Le quai porte les traces des quatre choix du serveur.",
+      "effect": "On hisse la deuxième voile, avec treize lanternes nommées, et une quatorzième. Le quai porte les traces des quatre votes de l’année.",
       "quest_ids": [
         "q_second_veil"
       ],

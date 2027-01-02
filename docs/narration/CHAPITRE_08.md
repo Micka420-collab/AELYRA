@@ -424,7 +424,7 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, on hisse la 
 
 **4. Allumer treize lanternes en disant leur nom** (× 13)
 
-- **Lampyrelle** : Treize. Une par personne qu’on nous avait prise. Tu allumes, je hisse. Et celles dont on n’a pas retrouvé le nom, on les allume aussi.
+- **Lampyrelle** : Treize. Une par nom qu’on nous avait pris. Tu allumes, je hisse. Et celles dont on n’a pas retrouvé le nom, on les allume aussi.
 - **Lampyrelle** *(après « Les graver au phare, à la vue de tous »)* : Leurs noms sont au phare, comme tu l’avais voulu. Chaque nuit, la lampe passe dessus. On dirait qu’elle les relit.
 - **Lampyrelle** *(après « Demander d’abord aux familles »)* : Tu avais voulu qu’on demande d’abord aux familles. Elles sont venues, une par une. Ça a pris un an. Ça valait l’année.
 - **Lampyrelle** *(« Treize noms » terminée)* : La première, c’est moi. Lampyrelle. … C’est bête. J’ai la voix qui tremble pour trois syllabes.
@@ -446,15 +446,16 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, on hisse la 
 - **Scellérac** *(après « Laisse-le lire, et reste à côté. »)* : Elle sourit. C’est écrit page douze : « Quand je dis non, je souris un peu à gauche. » Je l’ai lu, avec sa permission.
 - **Scellérac** *(après « Commence un cahier neuf, à deux mains. »)* : Elle sourit. Je l’écris dans notre cahier. Elle barre. Je le réécris. Nous en sommes à la page quarante.
 - **Lampyrelle** : Et voilà la quatorzième. … Non, personne ne manque. C’est la tienne. On a mis ton nom dessus, et elle monte avec les autres.
+- **Lampyrelle** *(après « Écrire ton propre nom »)* : Toutes les lettres y sont. J’ai compté deux fois. L’an dernier, sur la voile, il en manquait une.
 
 **5. Reprendre la corde avec Toumandre** (avec Toumandre)
 
-- **Toumandre** : Cette fois, mets ta main au-dessus de la mienne. On ne tire pas. … Tu sais quand.
+- **Toumandre** : Mets ta main là, au-dessus de la mienne. On ne tire pas. … Tu sais quand.
 - **Toumandre** : Ta corde, je la lâche quand ? … Jamais ? Bon. Alors tiens la mienne aussi. Je suis lourd.
 
 **6. Donner le signal à Voltebrise** (avec Voltebrise)
 
-- **Voltebrise** : L’année dernière, sur cette corde, je disais : ne retiens rien. Cette année, c’est toi qui donnes le signal. Tout haut.
+- **Voltebrise** : Sur cette corde, je dis toujours : ne retiens rien. Ce soir, c’est toi qui donnes le signal. Tout haut.
 - **Voltebrise** : Ta corde ? Je l’ai lâchée, tu sais. Tu n’as rien senti. C’est le plus beau compliment que je puisse te faire.
 
 **7. Faire le nœud d’Arpemonde** (avec Arpemonde)
@@ -464,6 +465,7 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, on hisse la 
 
 **8. Regarder la voile monter** (Nuit)
 
+- *Récit* : Trois cordes, les mêmes que l’an dernier. Toumandre tient la sienne d’une main. Voltebrise chante. Arpemonde explique son nœud à tout le quai.
 - *Récit* : La voile monte. Treize lanternes, la tienne, et trois cents autres. Il y a huit lumières dans le ciel, et neuf dans l’eau.
 - *Récit* : La cloche sonne douze coups, pour la marée haute. Puis plus rien. Tout le monde a lâché son verre pour tenir la main d’à côté.
 - **Vadrille** : Tiens-moi ça. … Non. On le tient à deux.
@@ -600,7 +602,7 @@ L’Ordre de la Foudre a menti à six cités, et la preuve brille en haut de la 
 
 **3. Croiser le fer avec Toumandre, pour de bon**
 
-- *Récit* : Toute l’année, il a retenu ses coups. Ce matin, il ne retient plus rien. À la fin, il s’appuie sur toi, de tout son poids, une seconde. Tu tiens.
+- *Récit* : D’habitude, Toumandre retient ses coups. Ce matin, il ne retient plus rien. À la fin, il s’appuie sur toi, de tout son poids, une seconde. Tu tiens.
 
 **4. Écrire ce qui manque**
 

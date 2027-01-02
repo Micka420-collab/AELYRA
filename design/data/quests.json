@@ -1974,14 +1974,14 @@
         "q_guard",
         "q_first_step"
       ],
-      "min_level": 10,
+      "min_level": 12,
       "group_min": 1,
       "kind": "side",
       "objective": "Apprendre les règles de la Frontière des Sutures sans jamais poser ton gant.",
       "reward_items": [
         "repair_kit"
       ],
-      "reward_gold": 36,
+      "reward_gold": 38,
       "choices": [
         "hold_blow",
         "true_blow"

@@ -20,11 +20,11 @@ Une quête reste jouable après sa semaine d’ouverture. Quand plusieurs quête
 | 12 | La nuit des trois cordes ★ | La tempête des serments; vote du serveur : La tempête des serments |
 | 13 | Le Premier Pas ★; La Nuit des Mille Noms; La maison des victoires | Les archives ouvertes |
 | 14 | On t’attendait ★; Une ville qui vous connaît; selon le vote du serveur : Craie sur les portes / L’escalier sans rue / Le guichet des deux eaux / Le Café du Lavoir | Les archives ouvertes |
-| 15 | Une chaise pour chacun ★; Il attend quelqu’un; Le gant par terre |  |
+| 15 | Une chaise pour chacun ★; Il attend quelqu’un |  |
 | 16 | La deuxième clé ★; C’est ma tasse |  |
 | 17 | La maison de l’hôte ★; Un an de pain |  |
 | 18 | Le chemin du retour ★; Un enfant de trop; selon ta voie : Sous la chaux / Ce que le vent voulait dire / Le journal d’Enjamonde | Mue des passages |
-| 19 | Huit cases ★ | Mue des passages |
+| 19 | Huit cases ★; Le gant par terre | Mue des passages |
 | 20 | La porte qui veut tout ★; C’est libre ? |  |
 | 21 | Un mot par nuit ★; Une lampe tous les vingt pas |  |
 | 22 | La nuit des lanternes ★ | La nuit des lanternes |

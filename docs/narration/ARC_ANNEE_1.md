@@ -56,9 +56,11 @@ On choisit ensuite **qui tient sa corde** : Toumandre, Voltebrise ou Arpemonde. 
 | **Voltebrise**, le vent | Le vent porte la voix des morts, il ne faut pas répondre. | C'est le Titan qui appelle, et on a appris aux danseuses à se taire. | « Le jour où j'entendrai quelque chose et où je me tairai, pousse-moi. » | On lui a appris à se taire. À toi, personne ne t'a rien appris. | De la première réponse dansée à la neuvième note, qu'elle a entendue avant tout le monde, et cru inventer. |
 | **Arpemonde**, les marées | Ses ancêtres ont perdu des terres. | Ils ont coupé les ponts, gardé les plans, et cousu les plans dans un manteau. | « Un jour, on ira voir ce rien ensemble. » | C'est sa famille. Toi, tu n'as personne à défendre. | Du mot « rien » écrit sur la carte à la maison d'Enjamonde, où il est écrit « Ici, quelqu'un ». |
 
-La voie donne un guide, une enquête à part au chapitre un, puis trois quêtes propres. Les scènes communes qui parlent à une voie parlent aux deux autres aussi. Elle n'impose aucune faction : chaque voie peut défendre chaque conviction. On peut en changer, et le nouveau guide prend la suite dès la scène suivante. `tools/story/guides.py` refuse une phrase qui prendrait le joueur pour l'un des trois.
+La voie donne un guide, une enquête à part au chapitre un, puis trois quêtes propres. Les scènes communes qui parlent à une voie parlent aux deux autres aussi. Elle n'impose aucune faction : chaque voie peut défendre chaque conviction. On peut en changer, et le nouveau guide prend la suite dès la scène suivante : aucune phrase ne suppose donc qu'on le suit depuis le premier soir. `tools/story/guides.py` refuse une phrase qui prendrait le joueur pour l'un des trois, ou qui lui prêterait avec son guide un passé qu'il n'a peut-être pas.
 
 La première corde, le soir de la fête, et la dernière, un an après, sont la même scène à l'envers : la première fois, ils te tiennent ; la dernière, tu les tiens.
+
+Les trois se montrent à tout le monde, et pas seulement à qui les suit : le premier soir, à la table de Relisène (semaine 4), dans la tempête (semaine 12), au bord de la plaie de Cindre (semaine 34) et à la seconde fête. Au début, l'un serre sa corde, l'autre se tait, le troisième ne sait pas d'où vient son nœud. Puis ils s'avouent leurs mensonges, se répartissent une rue noyée, et chacun vérifie le nœud d'un autre. À la fin, l'un tient sa corde d'une main, l'autre chante, le troisième explique son nœud à tout le quai.
 
 ## Les trois factions
 
@@ -85,7 +87,7 @@ L'engagement s'ouvre au chapitre deux, reste modifiable et ne ferme aucune quêt
 
 **Chapitre quatre, la ville qui vous connaît (semaines 14 à 18). A-t-on le droit de ramener quelqu'un qui est heureux ?** Tessane est la cité où marchent les gens que l'on a oubliés. Ils vont bien. L'un d'eux connaît le joueur par son prénom. On comprend qui est Vadrille, et pourquoi il y avait deux clés.
 
-**Chapitre cinq, le serment réécrit (semaines 19 à 26). Que fait-on d'une vérité dont personne n'est prêt à payer le prix ?** Ricochel comprend que les noms des cités sont des mots. Au Greffe d'Ostrelle, un greffier recopie la phrase depuis six cents ans et en perd un mot par nuit. Pendant la nuit des lanternes, le serveur décide de ce que l'on fait de la phrase entière.
+**Chapitre cinq, le serment réécrit (semaines 19 à 26). Que fait-on d'une vérité dont personne n'est prêt à payer le prix ?** Ricochel comprend que les noms des cités sont des mots. Au Greffe d'Ostrelle, un greffier recopie tous les serments des cités depuis six cents ans, et chaque nuit il manque un mot de plus quelque part dans ses pages. Pendant la nuit des lanternes, le serveur décide de ce que l'on fait de la phrase entière.
 
 ## Livre III, la Fièvre des Cendres
 
@@ -108,7 +110,11 @@ L'engagement s'ouvre au chapitre deux, reste modifiable et ne ferme aucune quêt
 | 34 | Que fait-on de l'Ancre de Cindre ? | Titan libéré, Ancre portée par mille volontaires, plaie lavée, ou cité couchée | Cindre, ses forges et sa place dans la ronde |
 | 48 et 49 | Que devient la mémoire du monde ? | Gardée dans une maison, rendue à Halmyre, ou copiée partout | Qui raconte l'histoire l'année suivante |
 
-Une personne compte pour une voix, et le vote ne dépend pas de la faction. La préparation dit seulement si la ville était prête. Un serveur vide et une égalité ont leur issue. Chaque perte a une réparation que l'on peut jouer. Les règles exactes sont dans [ETAT_DU_MONDE.md](ETAT_DU_MONDE.md).
+Une personne compte pour une voix, et le vote ne dépend pas de la faction. La préparation dit seulement si la ville était prête. Un serveur vide et une égalité ont leur issue. Chaque perte a une réparation que l'on peut jouer.
+
+Une ville qui n'était pas prête le voit sur l'histoire principale, sans passer par une quête facultative : au refuge, tout un quartier dort sur ses portes repêchées (semaine 13) ; dans les rues, on se marie sur une phrase fausse (semaine 24) ; à Ostrelle, les gens de Cindre ont gardé leur clé sous l'oreiller, et quelqu'un avoue dans le noir qu'il était resté chez lui (semaine 35).
+
+Les règles exactes sont dans [ETAT_DU_MONDE.md](ETAT_DU_MONDE.md).
 
 ## Ce qui change d'une personne à l'autre
 

@@ -104,6 +104,89 @@
       ]
     },
     {
+      "id": "q_border_rules",
+      "journal": "side",
+      "chapter": "ch5_rewritten_oath",
+      "opens_week": 19,
+      "summary": "À la Frontière des Sutures, on ne se bat entre voyageurs que si les deux l’ont voulu. Estocandre y envoie ses élèves apprendre à ne pas poser leur gant.",
+      "fallback": "Estocandre refait la leçon dans la cour du refuge, sans passer la Frontière.",
+      "failure": "Tant que le gant n’est pas posé, personne ne peut t’attaquer.",
+      "steps": [
+        {
+          "id": "ondree",
+          "kind": "talk",
+          "zone_id": "orea_refuge",
+          "npc_id": "ondree",
+          "objective": "Recevoir la règle d’Estocandre",
+          "dialogue": [
+            {"id": "l01", "speaker": "ondree", "text": "Passé la Frontière, des gens se battent entre eux. Pour un filon, pour l’honneur, pour tuer le temps. On y perd ce qu’on porte."},
+            {"id": "l02", "speaker": "ondree", "text": "Une seule règle, et le terrain la fait respecter : tant que tu n’as pas posé ton gant, personne ne peut te toucher."}
+          ]
+        },
+        {
+          "id": "duels",
+          "kind": "observe",
+          "zone_id": "suture_border",
+          "objective": "Regarder deux duels sans intervenir",
+          "count": 2,
+          "risk_notice": true,
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Premier duel. Deux gants par terre, dix secondes, une poignée de main. Rendez-vous est pris pour le lendemain."},
+            {"id": "l02", "speaker": "narrator", "text": "Deuxième duel. Un seul gant. L’autre secoue la tête, salue et s’en va. Personne ne se moque."},
+            {"id": "l03", "speaker": "ondree", "text": "Tu viens de voir un combat gagné. Le deuxième."}
+          ]
+        },
+        {
+          "id": "bout",
+          "kind": "fight",
+          "zone_id": "suture_border",
+          "npc_id": "ondree",
+          "objective": "Croiser le fer avec Estocandre et son élève",
+          "dialogue": [
+            {"id": "l01", "speaker": "narrator", "text": "Ils sont deux, ils se relaient, ils se parlent sans arrêt. C’est cela qui te bat. Pas leurs lames."}
+          ]
+        },
+        {
+          "id": "rule",
+          "kind": "choice",
+          "zone_id": "suture_border",
+          "npc_id": "ondree",
+          "objective": "Choisir ta règle de groupe",
+          "dialogue": [
+            {"id": "l01", "speaker": "ondree", "text": "Quelqu’un se bat à côté de toi, et ton coup va passer tout près. Il faut s’être mis d’accord avant. Quelle est ta règle ?"}
+          ],
+          "options": [
+            {
+              "id": "hold_blow",
+              "label": "« Mes coups épargnent mon équipe. »",
+              "sets": ["border_hold"],
+              "reply": [
+                {"id": "r01", "speaker": "ondree", "text": "La règle des groupes prudents. On la choisit ensemble avant d’entrer, et elle vaut pour tout le monde."}
+              ]
+            },
+            {
+              "id": "true_blow",
+              "label": "« On frappe pour de vrai, et on apprend à s’éviter. »",
+              "sets": ["border_true"],
+              "reply": [
+                {"id": "r01", "speaker": "ondree", "text": "La règle des groupes qui se font confiance. Ou qui aiment les bandages. Il faut que chacun ait dit oui."}
+              ]
+            }
+          ]
+        },
+        {
+          "id": "glove",
+          "kind": "return",
+          "zone_id": "orea_refuge",
+          "npc_id": "ondree",
+          "objective": "Rendre le gant",
+          "dialogue": [
+            {"id": "l01", "speaker": "ondree", "text": "Propre. Tu ne l’as pas posé de la journée. C’est la seule note que je donne, et tu viens de l’avoir."}
+          ]
+        }
+      ]
+    },
+    {
       "id": "q_registry_door",
       "journal": "main",
       "chapter": "ch5_rewritten_oath",
@@ -926,7 +1009,7 @@
       "journal": "main",
       "chapter": "ch5_rewritten_oath",
       "opens_week": 24,
-      "summary": "Les lanternes sont éteintes. La phrase, elle, court encore. Selon ce que le serveur a décidé, elle est sur toutes les lèvres, dans un tiroir, au fond de l’eau, ou au marché noir.",
+      "summary": "Les lanternes sont éteintes. La ville a décidé ce qu’elle faisait de la phrase. Ce matin, il faut vivre avec.",
       "requires_choice": ["lantern_reading"],
       "fallback": "Cette matinée se revoit en chronique.",
       "failure": "Aucun échec possible.",

@@ -201,6 +201,7 @@ Le Haut-Fourneau est éteint, et la fièvre monte encore. L’Ancre de Cindre do
 - **Soignerude** *(après « Au garde de cendre »)* : Le garde que tu as soigné est là. Il a retrouvé sa sœur. Elle tient la deuxième corde.
 - **Soignerude** *(après « Au jeune forgeron »)* : Le jeune forgeron que tu as soigné est là. Il annonce à tout le monde que les murs sont droits.
 - **Soignerude** *(après « Au Titan »)* : Depuis ta goutte sur la paroi, le Titan tourne la tête quand tu parles. Un tout petit peu. Regarde.
+- *Récit* : Trois câbles, trois nœuds. Toumandre vérifie celui de Voltebrise. Voltebrise, celui d’Arpemonde. Arpemonde, celui de Toumandre. Personne ne vérifie le sien.
 
 **4. Choisir un câble, ou aucun** (tant que le vote « La plaie de Cindre » n’est pas tranché)
 

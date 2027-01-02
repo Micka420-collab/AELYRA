@@ -16,7 +16,7 @@ from ..story.engine import Story
 from ..story.explore import Graph, week_of
 from . import rules as R
 
-SHOP = DATA / "paid_shop.json"             # la boutique payante, écrite ailleurs : comparée dès qu'elle est là
+SHOP = DATA / "paid_shop.json"             # la boutique payante, écrite ailleurs
 WORDS = {2: "deux", 3: "trois", 4: "quatre", 5: "cinq", 6: "six", 7: "sept", 8: "huit", 9: "neuf", 10: "dix", 11: "onze", 12: "douze", 13: "treize",
          15: "quinze", 18: "dix-huit", 20: "vingt", 30: "trente", 40: "quarante", 50: "cinquante"}
 GAINS = {"main", "side", "dungeon", "raid", "recited", "creature", "mission", "event", "crossing", "ruin", "recipe", "birth", "trail"}
@@ -52,7 +52,7 @@ def load():
                 recipes={r["id"] for r in raw("recipes")["records"]}, families={f["id"] for f in raw("mounts")["records"]},
                 works=[w["id"] for w in raw("economy")["works"]["projects"]], trails={u["id"] for u in raw("rarities")["uniques"]},
                 rarities=list(raw("equipment")["rarity_mult"]), heroes={c["id"]: c["name"] for c in raw("classes")["records"]}, cities={c["id"] for c in raw("estate")["cities"]},
-                danger=read(ROOT / "design" / "vfx" / "style.json")["danger"]["teinte"], shop=raw("paid_shop") if SHOP.exists() else None)
+                danger=read(ROOT / "design" / "vfx" / "style.json")["danger"]["teinte"], shop=read(SHOP))
     data["story"] = Graph(Story(data["quests"], data["scripts"]), data["choices"])
     return data
 
@@ -382,7 +382,7 @@ def words(data, ok):
     for key, text, _, _ in shown(data):
         if key.endswith(".name"):
             ok(names.setdefault(text.casefold(), key) == key, f"{key} : même nom que {names[text.casefold()]}, « {text} »")
-    sold = {row["name"].casefold() for rows in (data["shop"] or {}).values() if isinstance(rows, list) for row in rows if isinstance(row, dict) and "name" in row}
+    sold = {row["name"].casefold() for rows in data["shop"].values() if isinstance(rows, list) for row in rows if isinstance(row, dict) and "name" in row}
     ok(not sold & set(names), f"boutique : elle vend un nom qui se gagne, {sorted(sold & set(names))}")
 
     def paint(value, at):

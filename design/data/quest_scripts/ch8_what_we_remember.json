@@ -410,7 +410,7 @@
           "npc_id": "toumandre",
           "objective": "Croiser le fer avec Toumandre, pour de bon",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "Toute l’année, il a retenu ses coups. Ce matin, il ne retient plus rien. À la fin, il s’appuie sur toi, de tout son poids, une seconde. Tu tiens."}
+            {"id": "l01", "speaker": "narrator", "text": "D’habitude, Toumandre retient ses coups. Ce matin, il ne retient plus rien. À la fin, il s’appuie sur toi, de tout son poids, une seconde. Tu tiens."}
           ]
         },
         {
@@ -2668,7 +2668,7 @@
           "objective": "Allumer treize lanternes en disant leur nom",
           "count": 13,
           "dialogue": [
-            {"id": "l01", "speaker": "alva", "text": "Treize. Une par personne qu’on nous avait prise. Tu allumes, je hisse. Et celles dont on n’a pas retrouvé le nom, on les allume aussi."},
+            {"id": "l01", "speaker": "alva", "text": "Treize. Une par nom qu’on nous avait pris. Tu allumes, je hisse. Et celles dont on n’a pas retrouvé le nom, on les allume aussi."},
             {"id": "l02", "speaker": "alva", "text": "Leurs noms sont au phare, comme tu l’avais voulu. Chaque nuit, la lampe passe dessus. On dirait qu’elle les relit.", "when": {"flag": ["names_public"]}},
             {"id": "l03", "speaker": "alva", "text": "Tu avais voulu qu’on demande d’abord aux familles. Elles sont venues, une par une. Ça a pris un an. Ça valait l’année.", "when": {"flag": ["names_private"]}},
             {"id": "l04", "speaker": "alva", "text": "La première, c’est moi. Lampyrelle. … C’est bête. J’ai la voix qui tremble pour trois syllabes.", "when": {"flag": ["name_alva"]}},
@@ -2689,7 +2689,8 @@
             {"id": "l19", "speaker": "aldine", "text": "Rémanelle. Et non, je ne sourirai pas.", "when": {"flag": ["name_aldine"]}},
             {"id": "l20", "speaker": "orven", "text": "Elle sourit. C’est écrit page douze : « Quand je dis non, je souris un peu à gauche. » Je l’ai lu, avec sa permission.", "when": {"flag": ["journal_read"]}},
             {"id": "l21", "speaker": "orven", "text": "Elle sourit. Je l’écris dans notre cahier. Elle barre. Je le réécris. Nous en sommes à la page quarante.", "when": {"flag": ["journal_new"]}},
-            {"id": "l22", "speaker": "alva", "text": "Et voilà la quatorzième. … Non, personne ne manque. C’est la tienne. On a mis ton nom dessus, et elle monte avec les autres."}
+            {"id": "l22", "speaker": "alva", "text": "Et voilà la quatorzième. … Non, personne ne manque. C’est la tienne. On a mis ton nom dessus, et elle monte avec les autres."},
+            {"id": "l23", "speaker": "alva", "text": "Toutes les lettres y sont. J’ai compté deux fois. L’an dernier, sur la voile, il en manquait une.", "when": {"flag": ["sail_own"]}}
           ]
         },
         {
@@ -2700,7 +2701,7 @@
           "objective": "Reprendre la corde avec Toumandre",
           "when": {"voie": ["Kwang"]},
           "dialogue": [
-            {"id": "l01", "speaker": "toumandre", "text": "Cette fois, mets ta main au-dessus de la mienne. On ne tire pas. … Tu sais quand."},
+            {"id": "l01", "speaker": "toumandre", "text": "Mets ta main là, au-dessus de la mienne. On ne tire pas. … Tu sais quand."},
             {"id": "l02", "speaker": "toumandre", "text": "Ta corde, je la lâche quand ? … Jamais ? Bon. Alors tiens la mienne aussi. Je suis lourd."}
           ]
         },
@@ -2712,7 +2713,7 @@
           "objective": "Donner le signal à Voltebrise",
           "when": {"voie": ["Yin"]},
           "dialogue": [
-            {"id": "l01", "speaker": "voltebrise", "text": "L’année dernière, sur cette corde, je disais : ne retiens rien. Cette année, c’est toi qui donnes le signal. Tout haut."},
+            {"id": "l01", "speaker": "voltebrise", "text": "Sur cette corde, je dis toujours : ne retiens rien. Ce soir, c’est toi qui donnes le signal. Tout haut."},
             {"id": "l02", "speaker": "voltebrise", "text": "Ta corde ? Je l’ai lâchée, tu sais. Tu n’as rien senti. C’est le plus beau compliment que je puisse te faire."}
           ]
         },
@@ -2735,6 +2736,7 @@
           "objective": "Regarder la voile monter",
           "scene_moment": "Nuit",
           "dialogue": [
+            {"id": "l08", "speaker": "narrator", "text": "Trois cordes, les mêmes que l’an dernier. Toumandre tient la sienne d’une main. Voltebrise chante. Arpemonde explique son nœud à tout le quai."},
             {"id": "l01", "speaker": "narrator", "text": "La voile monte. Treize lanternes, la tienne, et trois cents autres. Il y a huit lumières dans le ciel, et neuf dans l’eau."},
             {"id": "l02", "speaker": "narrator", "text": "La cloche sonne douze coups, pour la marée haute. Puis plus rien. Tout le monde a lâché son verre pour tenir la main d’à côté."},
             {"id": "l07", "speaker": "mahe", "text": "Tiens-moi ça. … Non. On le tient à deux."},

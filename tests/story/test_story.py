@@ -146,7 +146,7 @@ class ErreursDeDonjon(Erreurs):
             (lambda d: d["dungeons"]["dg_breach"]["bosses"][0].update(quest_name=None), "first_knock sans fiche, ou sous un autre nom"),
             (lambda d: d["dungeons"]["dg_underways"]["bosses"][0].update(quest_name="Le Casque rouge"), "deux fois le même nom"),
             (lambda d: d["story_requests"]["rust_knot"].update(name="La Rouille"), "Demande sous un autre nom : .*rust_knot"),
-            (lambda d: d["mounts"][0].update(name="Rocher"), "Demande sous un autre nom : .*mount_cliff_mounter_first"),
+            (lambda d: d["story_requests"]["mount_cliff_mounter_first"].update(name="Rocher"), "Demande sous un autre nom : .*mount_cliff_mounter_first"),
             (lambda d: d["dungeons"]["dg_low_sluices"]["secrets"][0].update(word="cela"), "le mot caché dépend d'un choix"),
             (lambda d: d["dungeons"]["dg_breach"]["bosses"][0]["end"][0].update(when={"flag": ["jamais"]}), "marqueur jamais posé"),
             (lambda d: d["dungeons"]["dg_breach"]["bosses"][0]["end"][0].update(when={"flag": ["knock_answered"]}), "aucune réplique"),
@@ -318,6 +318,20 @@ class Annee(unittest.TestCase):
             self.assertEqual(len(lines), len(results))
             seen[tuple(sorted(results.values()))] = tuple(lines)
         self.assertEqual(len(set(seen.values())), len(years))
+
+    def test_une_ville_pas_prete_le_voit_dans_l_histoire_principale(self):
+        """Ce qu'un vote perdu a coûté se voit sans ouvrir une quête facultative, dans les deux semaines qui suivent."""
+        closing = closing_weeks(DATA["choices"], DATA["events"])
+        for name, choice in DATA["choices"].items():
+            lost, told = choice["unready_outcome"], []
+            if lost == choice["empty_outcome"]:
+                continue  # rien n'est perdu : c'est aussi l'issue d'un serveur vide
+            for quest, script in DATA["scripts"].items():
+                if DATA["quests"][quest]["mandatory"] and closing[name] < script["opens_week"] <= closing[name] + 2:
+                    told += [(step["id"], x["text"]) for step in script["steps"] for x in step["dialogue"]
+                             if [lost] in ((w or {}).get("outcome") for w in (step["when"], x["when"]))]
+            self.assertGreaterEqual(len(told), 3, f"{lost} : {told}")
+            self.assertGreaterEqual(len({step for step, _ in told}), 2, f"{lost} : on l'apprend en passant, à un seul endroit")
 
     def test_l_histoire_principale_suffit_pour_comprendre_la_fin(self):
         results = checks.histories(DATA["choices"])[-1]

@@ -1639,7 +1639,8 @@
             {"id": "l07", "speaker": "sela", "text": "Et si l’on n’est pas assez sur les câbles, elle se couchera. On a vidé les rues du bas, au cas où. Personne ne sera dessous."},
             {"id": "l04", "speaker": "sela", "text": "Le garde que tu as soigné est là. Il a retrouvé sa sœur. Elle tient la deuxième corde.", "when": {"flag": ["cure_guard"]}},
             {"id": "l05", "speaker": "sela", "text": "Le jeune forgeron que tu as soigné est là. Il annonce à tout le monde que les murs sont droits.", "when": {"flag": ["cure_smith"]}},
-            {"id": "l06", "speaker": "sela", "text": "Depuis ta goutte sur la paroi, le {titan} tourne la tête quand tu parles. Un tout petit peu. Regarde.", "when": {"flag": ["cure_titan"]}}
+            {"id": "l06", "speaker": "sela", "text": "Depuis ta goutte sur la paroi, le {titan} tourne la tête quand tu parles. Un tout petit peu. Regarde.", "when": {"flag": ["cure_titan"]}},
+            {"id": "l08", "speaker": "narrator", "text": "Trois câbles, trois nœuds. Toumandre vérifie celui de Voltebrise. Voltebrise, celui d’Arpemonde. Arpemonde, celui de Toumandre. Personne ne vérifie le sien."}
           ]
         },
         {
