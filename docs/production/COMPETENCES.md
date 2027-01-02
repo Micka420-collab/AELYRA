@@ -56,7 +56,8 @@ Les points ne sont ni des objets ni de l'or. Ils se recomptent à partir du nive
 | Ce qui arrive | Ce qui reste | Essai |
 |---|---|---|
 | Tomber, même en perdant tout ce qu'on porte | Niveau, arbre de chaque école, place de chaque point | `native/zone/trame_test.cpp`, sur les quinze départs possibles (classe et voie) ; `tests/estate/test_falls.py`, dix chutes en zone sauvage et entre joueurs |
-| Quitter le jeu en plein combat, revenir, tomber encore | Tout, plus les recharges en cours : partir n'efface pas un délai | `trame_test.cpp`, parties au hasard : sur 64, 920 chutes et 3 863 départs, aucun point perdu |
+| Quitter le jeu en plein combat, revenir, tomber encore | Tout, plus les recharges en cours : partir n'efface pas un délai | `trame_test.cpp`, parties au hasard : sur 64, 957 chutes et 3 869 départs, aucun point perdu |
+| Boire une fiole, prendre une garde, tremper son arme | Chaque règle garde son compte : l'arbre ne rend pas une recharge, la garde s'éteint sans toucher à l'arbre, l'arme trempée garde son gain | `trame_test.cpp`, chapitres « arbre et ceinture » et « arbre, garde et coup reçu », puis les mêmes parties : 2 083 fioles, 913 gardes, 2 144 armes trempées, 148 meutes de nuit |
 | Changer d'école d'arme | L'arbre de l'ancienne école attend | `trame_test.cpp` |
 | Un arbre dessiné autrement par une mise à jour | Les points reviennent au joueur, libres, au lieu de changer de sens | `Trame.restore`, `tests/combat/test_talents.py` : règle écrite en Python, à porter avec les sauvegardes |
 
@@ -85,35 +86,61 @@ Aucun point ne s'achète, ni en or ni en euros, et aucun point ne dépend de la 
 
 **Le monde répond.** Après le niveau 5, chaque niveau d'une créature lui donne 1,5 % de vie et 0,9 % de puissance en plus (`answer` dans `combat.json`), pour que le jeu garde sa difficulté quand les arbres se remplissent.
 
-**Duels**, 48 par paire, 75 % d'adresse. Victoires moyennes contre les quatre autres classes, arbres conseillés :
+**Duels**, 432 par paire, 75 % d'adresse, arbres conseillés. Victoires moyennes contre les quatre autres classes, à 2 points près, sur des duels qui n'ont pas servi au réglage :
 
-| Classe | Niveau 10 | Niveau 20 |
-|---|---:|---:|
-| Épée | 50 % | 47 % |
-| Hache | 54 % | 47 % |
-| Bâton | 47 % | 50 % |
-| Cloche | 51 % | 54 % |
-| Arc | 48 % | 53 % |
+| Classe | Niveau 10 | Niveau 20 | Niveau 10, tout trempé à fond | Niveau 20, tout trempé à fond |
+|---|---:|---:|---:|---:|
+| Épée | 52 % | 50 % | 52 % | 50 % |
+| Hache | 54 % | 47 % | 54 % | 46 % |
+| Bâton | 46 % | 50 % | 47 % | 51 % |
+| Cloche | 50 % | 50 % | 51 % | 49 % |
+| Arc | 47 % | 55 % | 47 % | 54 % |
 
-**Donjons**, moyenne des onze donjons, chaque version des Vannes-Basses comptée à part, trois essais, 24 parties par case :
+Les moyennes se tiennent, pas les paires : la hache bat l'épée plus de huit fois sur dix, l'épée bat le bâton aussi souvent. Un premier réglage, jugé sur 48 duels par paire, annonçait un écart plus petit que le vrai : l'outil en tire maintenant de nouveaux à chaque essai, échange l'adresse des deux joueurs et écrit sa marge d'erreur.
 
-| Groupe | Avant la Trame | Avec les points | Sans poser aucun point |
+Ce que vaut chaque chose, à classe et adresse égales, pièces épiques, niveau 20 :
+
+| L'un | L'autre | Le premier gagne |
+|---|---|---:|
+| A posé ses points | N'en a posé aucun | 82 % |
+| A tout trempé à fond, avec son arbre | N'a rien trempé, avec son arbre | 65 % |
+| A posé ses points, sans rien tremper | A tout trempé à fond, sans aucun point | 70 % |
+
+**Donjons**, moyenne des onze donjons, chaque version des Vannes-Basses comptée à part, trois essais. 24 parties par donjon et 120 pour le raid, donc à 5 points près pour une moyenne et à 9 pour le raid :
+
+| Groupe | Avant la Trame | Avec les points | Sans poser aucun point | Avec les points, tout trempé à fond |
+|---|---:|---:|---:|---:|
+| Seul, au niveau conseillé | 6 % | 6 % | 1 % | 11 % |
+| Seul, très fort | 53 % | 60 % | 30 % | 72 % |
+| Duo | 75 % | 76 % | 49 % | 88 % |
+| Trio débutant | 43 % | 56 % | 25 % | 77 % |
+| Trio | 91 % | 96 % | 72 % | 99 % |
+| Trio expert | 100 % | 100 % | 95 % | 100 % |
+| Trio sans soigneur | 8 % | 7 % | 7 % | 12 % |
+| Quatuor débutant | 35 % | 46 % | 13 % | 62 % |
+| Quatuor | 91 % | 90 % | 62 % | 96 % |
+| Raid à quatre | 0 % | 0 % | 0 % | 2 % |
+| Raid à six débutants | 6 % | 31 % | 0 % | 48 % |
+| Raid à six | 73 % | 88 % | 8 % | 98 % |
+| Raid à huit | 74 % | 83 % | 9 % | 92 % |
+
+Le tableau par donjon est dans [Donjons et troc](DONJONS_ET_TROC.md#le-donjon-entier).
+
+**Avec des pièces trempées.** La [trempe](ARTISANAT.md#la-trempe) s'applique d'abord, sur chaque pièce ; l'arbre ensuite, sur la fiche finie. Ensemble, ils facilitent nettement le jeu à deux, celui des débutants et le raid, où l'équipement trempé à fond ne laisse presque plus d'échec. Dans une année simulée, la cinquième trempe reste rare : c'est la force de la fin, et le raid se réglera avec elle.
+
+**La nuit.** Une meute de nuit, au niveau de chaque lieu, 75 % d'adresse, 15 combats dans chacune des douze zones :
+
+| Contre une meute | Avant la Trame | Avec les points | Sans poser aucun point |
 |---|---:|---:|---:|
-| Seul, au niveau conseillé | 6 % | 6 % | 2 % |
-| Seul, très fort | 53 % | 60 % | 30 % |
-| Duo | 75 % | 76 % | 49 % |
-| Trio débutant | 43 % | 56 % | 25 % |
-| Trio | 91 % | 96 % | 72 % |
-| Trio expert | 100 % | 100 % | 95 % |
-| Trio sans soigneur | 8 % | 7 % | 7 % |
-| Quatuor débutant | 35 % | 46 % | 13 % |
-| Quatuor | 91 % | 90 % | 62 % |
-| Raid à quatre | 0 % | 0 % | 0 % |
-| Raid à six débutants | 4 % | 38 % | 0 % |
-| Raid à six | 62 % | 83 % | 8 % |
-| Raid à huit | 75 % | 88 % | 17 % |
+| Seul, une lune | 95 % | 97 % | 87 % |
+| Seul, deux lunes | 54 % | 51 % | 39 % |
+| Seul, trois lunes | 13 % | 19 % | 8 % |
+| À deux, trois lunes | 92 % | 93 % | 88 % |
+| À trois, trois lunes | 100 % | 100 % | 100 % |
 
-Le tableau par donjon est dans [Donjons et troc](DONJONS_ET_TROC.md#le-donjon-entier). Ces joueurs ne sont pas des personnes : les chiffres comparent des réglages, ils ne prédisent pas une réussite réelle.
+Aucun coup d'une bête ne prend plus de la moitié d'une vie, avec ou sans arbre.
+
+Ces joueurs ne sont pas des personnes : tous ces chiffres comparent des réglages, ils ne prédisent pas une réussite réelle.
 
 ## Essayer
 
@@ -131,8 +158,10 @@ python -m tools.combat.check                        # le reste des données de c
 python -m unittest tests.combat.test_talents tests.combat.test_page
 node native/arena/essai_trame.mjs dossier           # la page : souris, clavier, doigt, trois tailles d'écran (Playwright)
 python -m tools.combat.traces --draw 150 --seed 77 --out au_hasard.json     # puis rejoués par le C++ : voir COMBAT.md
-python -m tools.combat.balance duels --runs 48
-python -m tools.combat.balance donjons --runs 24 --essais 3 [--sans-arbre]
+python -m tools.combat.balance duels --runs 432 --graine 40320 [--trempes 5]
+python -m tools.combat.balance donjons --runs 24 --essais 3 [--sans-arbre] [--trempes 5]
+python -m tools.combat.balance donjons --runs 120 --essais 3 --only dg_thousand_names     # le raid
+python -m tools.night.lab [--sans-arbre]             # les meutes de nuit
 ```
 
 `tests/combat/traces.json` contient cinq combats avec des arbres et 400 arbres tirés au hasard, permis ou refusés. Python et C++ doivent donner la même réponse, et le même refus. Le serveur de zone a ses propres essais dans `native/zone/trame_test.cpp`.
@@ -150,7 +179,7 @@ python -m tools.combat.balance donjons --runs 24 --essais 3 [--sans-arbre]
 
 **L'ordre des points est un format.** Un arbre s'écrit dans l'ordre du fichier : on ajoute un point à la fin, on n'en déplace ni n'en retire jamais. Un changement qui donne un autre sens à un arbre déjà cousu augmente la `version` de l'arbre ; les points reviennent alors au joueur.
 
-Après un changement : `tools.combat.trame`, `tools.combat.balance`, puis `tools.combat.traces --write`. Aucun code n'est à toucher.
+Après un changement : `tools.combat.trame`, `tools.combat.balance`, puis `tools.combat.traces --write`. Si un essai dit alors qu'un point ne s'éveille plus dans les combats enregistrés, `tools.combat.traces --seek` propose d'autres graines. Aucun code n'est à toucher.
 
 ## Pour un écran, un effet ou un serveur
 
@@ -166,7 +195,7 @@ Après un changement : `tools.combat.trame`, `tools.combat.balance`, puis `tools
 
 ## Limites connues
 
-- Mesuré avec des joueurs artificiels. Trois écarts demandent de vraies personnes : la hache bat l'épée neuf fois sur dix avec ou sans arbre ; l'arbre du soigneur aide un trio plus que les autres ; six débutants finissent le raid plus souvent qu'avant.
+- Mesuré avec des joueurs artificiels. Trois écarts demandent de vraies personnes : la hache bat l'épée plus de huit fois sur dix avec ou sans arbre ; l'arbre du soigneur aide un trio plus que les autres ; six débutants finissent le raid plus souvent qu'avant.
 - Une personne qui ne pose aucun point finit encore les donjons en trio, mais le raid lui devient très dur. L'écran devra signaler les points libres.
 - Dans Unreal, trois endroits calculent encore une fiche sans l'arbre : l'endurance affichée, l'aperçu d'une pièce et le profil du client. L'écran de l'arbre et les quinze signes des maîtres-points restent à faire.
 - Les étages des niveaux 30, 45 et 60 ne sont pas dessinés.

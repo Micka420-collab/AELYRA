@@ -95,7 +95,7 @@ Premier essai, 30 parties par case, chacun avec ses [points de compétence](COMP
 | Le Phare mort | 0 % | 33 % | 0 % | 3 % | 33 % | 97 % |
 | Le Couloir d'en face | 27 % | 60 % | 63 % | 10 % | 70 % | 90 % |
 
-Raid : 57 % à six, 50 % à huit, 87 % à six experts, 20 % à six débutants, 0 % à quatre. Avant les boss d'équipe, un trio ordinaire gagnait 80 à 100 % du temps, coordonné ou non. Avec trois essais, et sans aucun point posé : voir [l'équilibre de la Trame](COMPETENCES.md#léquilibre).
+Raid, 120 parties par case : 54 % à six, 45 % à huit, 90 % à six experts, 12 % à six débutants, 0 % à quatre. Avant les boss d'équipe, un trio ordinaire gagnait 80 à 100 % du temps, coordonné ou non. Avec trois essais, et sans aucun point posé : voir [l'équilibre de la Trame](COMPETENCES.md#léquilibre).
 
 ## La première victoire
 
@@ -174,6 +174,6 @@ python -m tools.estate.economy 100 365
 
 ## Ce qui reste à voir avec de vraies personnes
 
-- Le raid est peut-être trop dur à six.
+- Avec les points de compétence, le raid est peut-être devenu trop facile : 88 % à six en trois essais, contre 73 % avant eux.
 - Le Phare mort et Le Couloir des veilles ne se passent presque jamais à deux.
 - Les joueurs artificiels se rejoignent sans se parler : de vrais groupes feront mieux avec la voix, ou moins bien sans.

@@ -90,7 +90,7 @@ python -m tools.combat.check        # données et références
 python -m tools.combat.traces       # la référence n'a pas changé
 python -m unittest discover -s tests/combat -t .
 python -m tools.combat.simulate --runs 40
-python -m tools.combat.balance duels --runs 60
+python -m tools.combat.balance duels --runs 432       # la marge d'erreur est écrite sous chaque tableau
 python -m tools.combat.balance donjons --runs 30
 python -m tools.combat.balance equipe --runs 60       # boss seulement : ensemble, ou chacun pour soi
 
@@ -100,7 +100,7 @@ g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off native/combat/*.c
 ./trace_test design/data tests/combat/traces.json
 ```
 
-`tests/combat/traces.json` enregistre dix-huit combats complets, dont un duel entre coéquipiers, huit boss à règle particulière et cinq combats avec des arbres de compétences. Le C++ les rejoue et compare positions, points de vie, jauge et suite aléatoire à chaque seconde. La CI rejoue aussi des combats tirés au hasard, y compris des sorties en plein combat, puis les mêmes avec les détecteurs d'erreurs mémoire. Le C++ refuse de se compiler avec les calculs approchés (`-ffast-math`), qui feraient diverger les deux moteurs. Après un changement de règle voulu, `python -m tools.combat.traces --write` les régénère, puis le C++ doit suivre.
+`tests/combat/traces.json` enregistre dix-neuf combats complets, dont un duel entre coéquipiers, huit boss à règle particulière, un combat avec des pièces trempées et cinq avec des arbres de compétences. Le C++ les rejoue et compare positions, points de vie, jauge et suite aléatoire à chaque seconde. La CI rejoue aussi des combats tirés au hasard, y compris des sorties en plein combat, puis les mêmes avec les détecteurs d'erreurs mémoire. Le C++ refuse de se compiler avec les calculs approchés (`-ffast-math`), qui feraient diverger les deux moteurs. Après un changement de règle voulu, `python -m tools.combat.traces --write` les régénère, puis le C++ doit suivre.
 
 ## L'arène dans le navigateur
 

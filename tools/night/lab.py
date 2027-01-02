@@ -3,6 +3,7 @@
     python -m tools.night.lab                  # le tableau de docs/production/NUIT.md, en une minute environ
     python -m tools.night.lab --zones          # zone par zone
     python -m tools.night.lab --skill 0.5      # des débutants
+    python -m tools.night.lab --sans-arbre     # des personnages qui n'ont placé aucun point de Trame
     python -m tools.night.lab --elder 1.8:1.15 # une bête de la meute porte en plus cette vie et cette puissance
 
 Ce sont des programmes qui jouent, pas des personnes : ces taux comparent des réglages entre eux, ils ne promettent rien.
@@ -14,6 +15,7 @@ from functools import lru_cache
 import json
 from statistics import mean, median
 
+from tools.combat import balance
 from tools.combat.bots import Bot, make
 from tools.combat.engine import Combat
 from tools.combat.simulate import ref
@@ -61,8 +63,8 @@ def fight(classes, level, skill, pack, moons, seed, elder=None, human=1.0):
     """(victoire, durée, plus gros coup reçu en part d'une vie entière)"""
     f = Combat(ref(), seed, arena=22)
     bots = []
-    for i, cls in enumerate(classes):
-        who = f.add_player(make(ref(), cls, level, gear(level)), -9, (i - (len(classes) - 1) / 2) * 2)
+    for i, (cls, tree) in enumerate(zip(classes, balance.sewn(classes))):  # les créatures grandissent avec les arbres : sans le sien, un robot vaut moins qu'une personne
+        who = f.add_player(make(ref(), cls, level, gear(level), tree), -9, (i - (len(classes) - 1) / 2) * 2)
         bots.append(Bot(f, who, skill, seed + i, human=human))
     for n, creature in enumerate(pack, 1):
         f.add_creature(beast(creature, level, moons, elder if elder and n == 1 else (1, 1)), 3 + n % 2, (n // 2) * (3 if n % 2 else -3))
@@ -97,7 +99,7 @@ def jobs(moons, runs, skill, elder=None):
 def measure(runs, skill, elder=None, moons=range(MOST + 1)):
     rows = defaultdict(list)
     todo = [job for m in moons for job in jobs(m, runs, skill, elder)]
-    with ProcessPoolExecutor() as pool:
+    with ProcessPoolExecutor(initializer=balance.start, initargs=(balance.SEWN,)) as pool:
         for (m, foes, party, zone, _), result in pool.map(play, todo, chunksize=8):
             rows[m, foes, party, zone].append(result)
             rows[m, foes, party, "*"].append(result)
@@ -115,7 +117,9 @@ def main():
     p.add_argument("--skill", type=float, default=.75, help="adresse, de 0 à 1")
     p.add_argument("--elder", help="vie:puissance en plus pour la première bête de la meute")
     p.add_argument("--zones", action="store_true")
+    p.add_argument("--sans-arbre", action="store_true", help="personnages sans aucun point de Trame")
     a = p.parse_args()
+    balance.start(not a.sans_arbre)
     rows = measure(a.runs, a.skill, tuple(map(float, a.elder.split(":"))) if a.elder else None)
     print(f"adresse {a.skill:.2f}, {a.runs} parties par zone et par case" + (f", une bête {a.elder} dans la meute" if a.elder else ""))
     for zone in ("*", *(grounds() if a.zones else ())):

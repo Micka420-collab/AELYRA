@@ -485,9 +485,9 @@ static std::string grow(const Library& lib, const std::string& cls, int level, R
 }
 
 // Des milliers de demandes, bonnes et mauvaises, au calme et en plein combat, avec des fioles, des gardes qui s'éteignent, des morts,
-// des départs et des changements d'école. Une partie sur deux dure une nuit de chasse entière, et une meute y passe.
+// des départs, des armes trempées et des changements d'école. Une partie sur deux dure une nuit de chasse entière, et une meute y passe.
 // Un registre tenu à part dit à chaque pas ce que chacun doit encore avoir, et si la demande devait passer.
-static void storm(const Library& known, uint32_t seed, std::array<int, 9>& tally) {
+static void storm(const Library& known, uint32_t seed, std::array<int, 10>& tally) {
     const bool dark = seed % 2;
     chapter = dark ? "tempête de nuit" : "tempête";
     Library lib = known;
@@ -522,6 +522,7 @@ static void storm(const Library& known, uint32_t seed, std::array<int, 9>& tally
     std::vector<std::pair<std::string, std::string>> wards(lib.belt.wards.begin(), lib.belt.wards.end());
     int moves = 0;
     t.realm.ledger.journal = [&](double, const Transfer&) { ++moves; };
+    const std::vector<const char*> tempers = {"", "_t1", "_t2"};  // l'arme de départ, puis la même trempée
     const std::vector<std::string> nasty = {"x", "4", "-1", "1111111111111111111111111111111111", "0000000001", "3333333333", "00000000000000000000000000000000001", "1\xff", "33131313131"};
     for (int step = 0; step < 12000 && failures < 20; ++step) {
         const char* key = pick(std::vector<const char*>{"lune", "brume", "sel"});
@@ -532,7 +533,7 @@ static void storm(const Library& known, uint32_t seed, std::array<int, 9>& tally
             if (first) { who.cls = pick(classes); who.level = 1 + int(rng.next() * 24); }
             who.near = false;
             who.id = t.join(key, who.cls.c_str(), pick(voies).c_str(), {300, 0, 0}, true, who.level);
-            if (first) for (auto& kit : lib.starters) if (kit.first != who.cls) give(t, key, kit.second.at("weapon"), 1);
+            if (first) for (auto& kit : lib.starters) for (const char* tier : tempers) if (*tier || kit.first != who.cls) give(t, key, kit.second.at("weapon") + tier, 1);
             if (first) for (auto& w : wards) give(t, key, w.first, 50);
             if (first) for (auto& f : lib.reference.rules.belt) give(t, key, f.id, 200);
             if (first) give(t, key, "", 100000);
@@ -554,7 +555,12 @@ static void storm(const Library& known, uint32_t seed, std::array<int, 9>& tally
             ++tally[r.ok ? 0 : 1];
         } else if (dice < .23) {
             const std::string cls = pick(classes);
-            if (t.realm.request(who.id, "equip", {lib.starters.at(cls).at("weapon")}).ok) { who.cls = cls; ++tally[2]; }
+            const std::string tier = pick(tempers);
+            if (t.realm.request(who.id, "equip", {lib.starters.at(cls).at("weapon") + tier}).ok) {
+                tally[2] += who.cls != cls;
+                tally[9] += !tier.empty();
+                who.cls = cls;
+            }
         } else if (dice < .25) {
             t.realm.request(who.id, pick(std::vector<const char*>{"rank", "respec", "voie", "unequip"}), {});
             t.realm.request(who.id, "rank", {raw(t, who.id).stats.abilities.front().id});
@@ -636,12 +642,12 @@ int main(int argc, char** argv) {
     swapped(lib);
     grounds(lib);
     worn(lib);
-    std::array<int, 9> tally{};
+    std::array<int, 10> tally{};
     for (uint32_t s = seed; s < seed + 4; ++s) storm(lib, s, tally);
     // Les meutes, elles, ne croisent pas quelqu'un à chaque graine : on ne l'exige que de celle que tout le monde rejoue.
-    for (size_t i = 0; i < tally.size(); ++i) check(tally[i] > (i < 8 ? 20 : argc > 2 ? -1 : 2), "tempête trop calme pour prouver quelque chose, compte " + std::to_string(i) + " : " + std::to_string(tally[i]));
+    for (size_t i = 0; i < tally.size(); ++i) check(tally[i] > (i != 8 ? 20 : argc > 2 ? -1 : 2), "tempête trop calme pour prouver quelque chose, compte " + std::to_string(i) + " : " + std::to_string(tally[i]));
     if (failures) { std::printf("%d echec(s)\n", failures); return 1; }
     std::printf("OK Trame en zone : quinze départs, cinq écoles, points gagnés, refus, échanges, sols, ceinture ; au hasard %d arbres acceptés, %d refusés, %d écoles, %d départs, %d chutes, %d éveils, "
-                "%d fioles, %d gardes, %d meutes de nuit\n", tally[0], tally[1], tally[2], tally[3], tally[4], tally[5], tally[6], tally[7], tally[8]);
+                "%d fioles, %d gardes, %d meutes de nuit, %d armes trempées\n", tally[0], tally[1], tally[2], tally[3], tally[4], tally[5], tally[6], tally[7], tally[8], tally[9]);
     return 0;
 }
