@@ -4,8 +4,9 @@ Ce qui est posé quitte vraiment son propriétaire et attend chez « x:id ». Un
 échange se fait d'un bloc ou pas du tout, et toute offre qui change efface les
 deux accords : on n'accepte jamais que ce que l'on a sous les yeux.
 
-L'or posé dans un troc suit les règles du marché : ce qui dépasse la valeur
-habituelle arrive comme un envoi, et compte entre les deux mêmes personnes.
+L'or posé dans un troc suit les règles du marché : au-dessus de la valeur
+habituelle, toute la somme arrive comme un envoi, et ce qui dépasse compte entre
+les deux mêmes personnes.
 """
 from .world import need, whole
 
@@ -95,11 +96,13 @@ class Barter:
         self.w.pay("x:" + tid, who, row["gold"][who], "barter_back")
 
     def costs(self, actor):
-        """Ce que cette personne paiera si l'échange se fait, et l'or qui n'arrivera que le lendemain. À montrer avant l'accord."""
+        """Ce que cette personne paiera si l'échange se fait, et l'or qui n'arrivera que le lendemain. À montrer avant l'accord.
+
+        Dès qu'une part dépasse la valeur habituelle, toute la somme attend."""
         _, row, other = self._table(actor)
-        goods, gold = row["goods"][other], row["gold"]
-        late = self.market.late(row["goods"][actor], gold[other], other, actor) if gold[other] else 0
-        return {"fee": self.fee(self.worth(goods)), "gold_fee": self.fee(gold[other]), "late": late}
+        goods, gold = row["goods"][other], row["gold"][other]
+        late = gold and self.market.late(row["goods"][actor], gold, other, actor)
+        return {"fee": self.fee(self.worth(goods)), "gold_fee": self.fee(gold), "late": gold - self.fee(gold) if late else 0}
 
     def agree(self, actor, version):
         """Accepte exactement ce que l'écran montre. Rend vrai quand l'échange est fait."""
@@ -119,7 +122,7 @@ class Barter:
             self.w.pay(two, None, self.fee(self.worth(goods)), "barter_fee")
             if gold:
                 self.w.pay("x:" + tid, one, gold, "barter_back")
-                self.market.settle(one, two, row["goods"][two], gold, self.fee(gold), "barter")
+                self.market.settle(one, two, row["goods"][two], gold, self.fee(gold), "barter", not goods)
         self._gift(actor, other, self.worth(row["goods"][actor]) + row["gold"][actor], self.worth(row["goods"][other]) + row["gold"][other], row["gold"])
         self._close(tid, row)
         return True

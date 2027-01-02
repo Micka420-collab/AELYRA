@@ -133,11 +133,11 @@ class Market:
         """La même chose pour des objets échangés de la main à la main."""
         return self._late([{"item": i, "qty": q} for i, q in goods], price, self.pair(payer, payee))
 
-    def settle(self, payer, payee, goods, price, fee, why):
-        """L'or d'un troc : mêmes règles que celui d'une vente."""
-        self._pay(payer, payee, [{"item": i, "qty": q} for i, q in goods], price, fee, why, why + "_fee")
+    def settle(self, payer, payee, goods, price, fee, why, alone=True):
+        """L'or d'un troc : mêmes règles que celui d'une vente. `alone` : rien d'autre que cet or n'a payé ces objets."""
+        self._pay(payer, payee, [{"item": i, "qty": q} for i, q in goods], price, fee, why, why + "_fee", alone)
 
-    def _pay(self, payer, payee, rows, price, fee, why, fee_why):
+    def _pay(self, payer, payee, rows, price, fee, why, fee_why, alone=True):
         pair = self.pair(payer, payee)
         extra, before = self._late(rows, price, pair), self.between(pair)
         over = self.over(rows, price, before)
@@ -150,7 +150,7 @@ class Market:
             self.w.pay(payer, payee, price - fee, why)
         self.bank.sold(payer, payee, price)
         self.w.pay(payer, None, fee, fee_why)
-        if len(rows) == 1 and "item" in rows[0]:
+        if alone and len(rows) == 1 and "item" in rows[0]:
             self.quote(rows[0]["item"], price / rows[0]["qty"], pair)
 
     def quote(self, item_id, unit, pair):

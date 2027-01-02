@@ -34,6 +34,8 @@ On garde toujours son niveau, ses techniques, son or, et tout ce qui dort au cof
 | Le temps est passé | Le contenu disparaît du monde. Une chose unique revient à son propriétaire |
 | Le mode récit | Ne prend jamais rien |
 
+**Choix à confirmer.** La demande disait « tu meurs si tu retournes à 0 ». Garder jusqu'à trois baluchons, et perdre le plus ancien au quatrième, est notre lecture. Pour tout perdre dès la deuxième mort, mettre `open_max` à 1 dans `falls.json`.
+
 Avant chaque zone et chaque porte, `Falls.risk` donne à l'écran ce qui serait perdu, sa valeur, qui pourrait le prendre et pendant combien de temps.
 
 ## Appeler à l'aide
@@ -102,14 +104,14 @@ Perdre son équipement ne vide pas les bourses. Il rend rares les plus beaux obj
 
 | Fait | Appel |
 |---|---|
-| Mort hors donjon, sans secours | `Falls.fallen(numéro, personne, endroit)` rend le lieu du réveil |
+| Mort hors donjon, sans secours | `Falls.fallen(numéro, personne, endroit)` rend le lieu du réveil. Un numéro est oublié au bout de 24 h : rejoué plus tard, il compterait comme une nouvelle mort |
 | Défaite dans un donjon | `Expeditions.settle`, comme avant : il rejette le groupe à la troisième |
 | Déconnexion | `Game.absent(personne)` rend les heures pendant lesquelles le personnage reste là |
 | Chaque heure | `Game.hourly()` : stèles, trocs, baluchons, fusées |
 | Le personnage bouge ou reçoit un coup | `Falls.stirred(personne)`, `Truces.struck(...)` |
 | Distance | poser `falls.near = f(personne, endroit, mètres)`. Sans elle, personne n'est jamais assez près |
 | Donjon fini, créature vaincue | poser `expeditions.ended(expédition)` et `hunt.beaten(personne, créature)` : une fois chacun, dans la même opération que la récompense |
-| Chutes et fioles d'un donjon | `run.fallen` et `run.drunk`, par personne, depuis l'entrée. Un serveur de zone les donne à `settle` dans `tally` ; s'il l'oublie une seule fois, les deux valent `None` |
+| Chutes et fioles d'un donjon | `run.fallen` et `run.drunk`, par personne, depuis l'entrée. Un serveur de zone les donne à `settle` dans `tally` ; s'il l'oublie une seule fois, les deux valent `None`. Qui est parti pendant le combat peut y figurer ou non |
 | Serveur de zone perdu en plein combat | `Expeditions.broken(expédition, combat)` : chacun retrouve sa ceinture, sans usure ni défaite, et la rencontre se rejoue |
 | Se battre avec d'autres statistiques | poser `expeditions.temper(expédition, statistiques)` ; un serveur de zone l'appelle lui-même avant de créer le combat |
 | Jurer un serment à la porte | poser `expeditions.oaths(donjon)`, qui rend ceux qu'on peut jurer. Chacun nomme le sien dans `dungeon.ready`, la personne qui entre dans `dungeon.enter`, et tous doivent dire le même ; `omen` montre qui a juré quoi, et `run.oath` le garde |
