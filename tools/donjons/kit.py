@@ -11,9 +11,10 @@ from __future__ import annotations
 import numpy as np
 
 from .bruits import lisse, volume
-from .ferrures import MARINES, balane, bernique, clou, collier, corde, lampe_seve, ligature, sabot, touche
+from .ferrures import MARINES, balane, bernique, clou, collier, corde, lampe_seve, ligature, nappe, sabot, touche
 from .formes import (SOL, Maille, alea, appareil, balayage, bloc, boite, centre, courbe, coupe_convexe, ecaille, grille, opus, oriente, os_long, pavage, retrait,
                      plan, pose, rectangle, tournage)
+from .kit_usure import pied_de_mur
 from .sculpture import mortier
 
 CASE = 4.0
@@ -118,6 +119,7 @@ def mur(genre, v=0, d=0):
     n = max(6, int(CASE * (haut - bas) / 1.15))
     polys = [p + (0, bas) for p in pavage(CASE, haut - bas, n, r.integers(1 << 30))]
     carapace(m, polys, fond, r, d, lueur=0.75)
+    pied_de_mur(m, r, d, -CASE / 2, CASE / 2, -0.105)
     if d < 2:
         berniques(m, r, 5 if d == 0 else 3, lambda k: (r.uniform(-1.6, 1.6), -0.05, r.uniform(0.1, 1.2)), d)
     return m
@@ -264,8 +266,48 @@ def sol(v=0, d=0, mini=0.6, maxi=1.4):
 NEZ = 0.022
 
 
+def _marche(m, r, a, b, y0, y1, z, h, d):
+    """Une pierre de marche, de la contremarche au fond du giron, d'une seule peau. Les pas l'ont creusée au milieu et ont rond son nez ;
+    la poussière reste là où personne ne passe : contre les murs et au pied de la marche suivante."""
+    n = max(4, int(np.ceil((b - a) / (0.034, 0.16)[d])))
+    x = np.concatenate([[a - 0.002, a + 0.003, a + 0.011], np.linspace(a + 0.024, b - 0.024, n), [b - 0.011, b - 0.003, b + 0.002]])
+    flanc = np.interp(np.minimum(x - a, b - x), [-0.002, 0.003, 0.011, 0.024], [0.026, 0.008, 0.0015, 0.0])      # les bords plongent dans le joint
+    milieu = float(r.normal(0.0, 0.05))
+    pas = np.exp(-(np.abs(x - 0.10 - milieu) / 0.92) ** 2.6)                                                         # on tient sa droite en montant, un peu
+    rho = 0.0095 + 0.026 * pas
+    for _ in range(int(r.integers(1, 4)) if d == 0 else 0):                                                          # éclats du nez, plutôt sur les côtés : au milieu, l'usure les a effacés
+        xc, w = float(r.uniform(a + 0.03, b - 0.03)), float(r.uniform(0.018, 0.055))
+        rho = rho + float(r.uniform(0.006, 0.020)) * np.clip(1.25 - np.abs((x - xc) / w) ** 1.6, 0, 1) * (1 - 0.6 * pas)
+    bas, ton = float(r.uniform(0, 0.0045)), float(r.uniform(0.28, 0.72))
+    pente = float(r.uniform(-0.0030, 0.0030)) / max(b - a, 0.3) * (x - (a + b) / 2)
+    creuse = 0.0185 * pas
+    an = np.linspace(0, np.pi / 2, (7, 3)[d])
+    giron = np.linspace(0, 1, max(4, int(np.ceil((y1 - y0) / (0.034, 0.12)[d])))) ** 1.15
+    contre = np.array([(0.0, -h - 0.02), (0.0, -h + 0.012), (0.002, -0.62 * h), (0.0015, -0.42 * h), (0.0, -0.062), (-NEZ * 0.75, -0.050)] if d == 0 else [(0.0, -h - 0.02), (0.0, -0.062), (-NEZ * 0.75, -0.050)])
+    Y, Z, G, U = [], [], [], []
+    for y, dz in contre:
+        Y.append(np.full(len(x), y0 + y) + 0.5 * flanc * (y >= 0)); Z.append(np.full(len(x), z + dz)); G.append(np.full(len(x), 0.62 if dz < -0.8 * h else 0.45 if y < 0 else 0.20)); U.append(0 * x)
+    for q in an:
+        Y.append(y0 - NEZ + rho * (1 - np.cos(q)) + 0.5 * flanc); Z.append(z - bas - creuse - rho * (1 - np.sin(q)) - flanc * 0.5 + pente); G.append(0 * x + 0.05); U.append(0.30 + 0.55 * pas)
+    for q in giron[1:]:
+        y = y0 - NEZ + rho + q * (y1 + 0.028 - (y0 - NEZ + rho))
+        fond = np.exp(-((y1 - y) / 0.045) ** 2)
+        Y.append(y); Z.append(z - bas - creuse * (0.50 + 0.50 * np.exp(-((y - y0) / 0.15) ** 2)) * (1 - 0.6 * fond) - flanc + pente); G.append(0.10 + 0.55 * fond); U.append(0.30 * pas * (1 - fond))
+    Y, Z, G, U = (np.stack(k, 1) for k in (Y, Z, G, U))
+    X = np.repeat(x[:, None], Y.shape[1], 1)
+    P = np.stack([X, Y, Z], -1)
+    if d == 0:
+        q = P.reshape(-1, 3)
+        gr = 0.0030 * volume(q, 0.26, 2, 71).reshape(X.shape) + 0.0022 * volume(q, 0.055, 2, 72).reshape(X.shape)
+        P[:, 5:, 2] += gr[:, 5:] * (1 - 0.55 * pas[:, None]); P[:, :5, 1] += gr[:, :5] * 1.6
+    plat = np.arange(Y.shape[1]) >= len(contre) + len(an) - 1
+    sale = (0.75 * lisse(np.abs(X), 1.02, 1.80) + 0.55 * np.exp(-((y1 - Y) / 0.050) ** 2) * (1 - 0.7 * pas[:, None])) * plat
+    c = np.stack([np.full(X.shape, ton), np.clip(G + 0.7 * (flanc[:, None] > 0.004), 0, 1), U, np.clip(sale, 0, 1)], -1).reshape(-1, 4)
+    nappe(m, P, len(x), Y.shape[1], "Dalle", c, ((a + b) / 2, y1, z - 3 * h), dec=tuple(r.uniform(0, 1, 2)))
+
+
 def volee(k, h=0.17, d=0, v=0):
-    """Escalier droit d'une case : `k` marches de hauteur `h`, montant vers +Y. Les nez sont creusés au milieu par l'usure."""
+    """Escalier droit d'une case : `k` marches de hauteur `h`, montant vers +Y. Les pas les ont creusées au milieu."""
     if k == 0:
         return sol(v, d)
     m, r = Maille(), alea("volee", k, v)
@@ -275,9 +317,10 @@ def volee(k, h=0.17, d=0, v=0):
         coupes = np.sort(r.uniform(-1.1, 1.1, int(r.integers(1, 3))))
         xs = [-RIVE, *coupes[np.concatenate([[True], np.diff(coupes) > 0.7])], RIVE]
         for a, b in zip(xs, xs[1:]):
-            use = 0.020 * np.exp(-((a + b) / 2) ** 2) * (d < 2)
-            boite(m, (b - a - 0.008, g + NEZ + 0.03, h + 0.12), "Dalle", o=((a + b) / 2, y0 + g / 2 - NEZ / 2 + 0.015, z - h / 2 - 0.06 - use - r.uniform(0, 0.005)), biseau=0.014, d=d if d < 2 else 2,
-                  r=r, ton=r.uniform(0.3, 0.7), creux=0.10)
+            if d < 2:
+                _marche(m, r, a, b, y0, y0 + g, z, h, d)
+            else:
+                boite(m, (b - a - 0.008, g + NEZ + 0.03, h + 0.12), "Dalle", o=((a + b) / 2, y0 + g / 2 - NEZ / 2 + 0.015, z - h / 2 - 0.06), biseau=0.0, d=d, r=r, ton=r.uniform(0.3, 0.7), creux=0.10)
     return m
 
 
@@ -297,8 +340,18 @@ def tournant(k, h=0.17, d=0, v=0, droite=True):
         return sol(v, d)
     m, r = Maille(), alea("tournant", k, v)
     for i, p in enumerate(secteurs(k)):
-        z = (i + 1) * h
-        bloc(m, p, SOL, z, "Dalle", r, joint=0.003, biseau=0.016, fond=z - h - 0.10, d=min(d, 1), penche=0.001, creux=0.08)
+        z, un = (i + 1) * h, Maille()
+        bloc(un, p, SOL, z, "Dalle", r, joint=0.003, biseau=0.016, fond=z - h - 0.10, d=min(d, 1), penche=0.001, creux=0.08)
+        if d < 2:                                           # on prend le virage au plus court : les pas ont creusé la marche à un mètre et demi du noyau, et rond son nez
+            a = np.pi - i * np.pi / 2 / k
+
+            def creuse(q):
+                x, y = q[:, 0] - RIVE, q[:, 1] + RIVE
+                pas = np.exp(-(np.abs(np.hypot(x, y) - 1.55) / 0.66) ** 2.4)
+                nez = np.clip(1 - (x * np.sin(a) - y * np.cos(a)) / 0.055, 0, 1) ** 2
+                return q - np.outer(pas * (0.016 + 0.022 * nez) + 0.008 * nez, (0, 0, 1.0)) * (q[:, 2] > z - 0.09)[:, None]
+            un.deforme(creuse)
+        m.joint(un)
     if not droite:
         m = m.deplacee(np.diag([-1.0, 1, 1, 1]))
     return m

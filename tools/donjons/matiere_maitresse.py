@@ -39,6 +39,23 @@ PATINES = {
     "Garance": dict(sombre=(0.038, 0.022, 0.018), claire=(0.190, 0.135, 0.105), rugosite=0.96),
     "Chanvre": dict(sombre=(0.016, 0.024, 0.012), claire=(0.095, 0.118, 0.058), rugosite=0.95),
 }
+# Le grain de très près : une seule lecture de plus, commune à toute une famille, qui s'efface entre deux distances. `ton` : part du clair-obscur ; `relief` : force ajoutée à la normale.
+MICRO = {
+    "Calcaire": dict(famille="mineral", metres=0.300, ton=1.25, relief=1.50, rugosite=0.18), "Dalle": dict(famille="mineral", metres=0.300, ton=1.15, relief=1.35, rugosite=0.18),
+    "Ardoise": dict(famille="mineral", metres=0.240, ton=0.85, relief=0.80, rugosite=0.16), "Strate": dict(famille="mineral", metres=0.320, ton=1.25, relief=1.50, rugosite=0.16),
+    "Os": dict(famille="os", metres=0.300, ton=1.10, relief=1.30, rugosite=0.20), "Ecaille": dict(famille="os", metres=0.280, ton=0.95, relief=1.10, rugosite=0.20),
+    "Cuivre": dict(famille="metal", metres=0.240, ton=0.62, relief=0.85, rugosite=0.24), "Fer": dict(famille="metal", metres=0.240, ton=0.70, relief=1.00, rugosite=0.22),
+    "Laque": dict(famille="metal", metres=0.280, ton=0.30, relief=0.45, rugosite=0.14), "Bois": dict(famille="bois", metres=0.300, ton=1.10, relief=1.30, rugosite=0.16),
+}
+MICRO_LOIN = (4.0, 9.0)                   # mètres : plein jusqu'au premier, absent au-delà du second
+# Le dépôt (couleur de sommet A) : ce qui regarde le ciel prend la poussière, ce qui est debout ou regarde en bas prend la suie.
+SUIE = dict(couleur=(0.013, 0.011, 0.010), rugosite=0.94)
+# La crue : une seule hauteur d'eau pour tout le donjon, lue dans la hauteur du monde. Sous la ligne, la vase a teint la pierre et l'algue a séché en coulures ; sur la ligne, un liseré de sel.
+CRUE = dict(
+    vase=(0.400, 0.375, 0.290), part=(0.94, 0.62), sur=(0.5, 2.9),      # teinte multipliée, sa part sous la ligne puis au pied, et entre quelles profondeurs elle s'éclaircit
+    algue=(0.034, 0.050, 0.020), part_algue=0.72, sel=(0.600, 0.585, 0.540),
+    lignes=((0.000, 0.022, 0.95), (0.150, 0.012, 0.50), (0.370, 0.015, 0.36), (0.900, 0.012, 0.22)),
+    matieres=("Calcaire", "Dalle", "Strate", "Os", "Ecaille", "Ardoise"))
 VELOURS = 1.35                            # le duvet des étoffes : elles s'éclairent quand on les voit de biais
 # couleur et force des matières lumineuses
 SEVE = dict(couleur=(1.0, 0.44, 0.085), sombre=(0.030, 0.014, 0.005), force=6.5)

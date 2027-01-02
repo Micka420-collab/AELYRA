@@ -93,6 +93,7 @@ class Donjon:
     reperes: list = field(default_factory=list)
     lieux: dict = field(default_factory=dict)      # "p4" ou "c12" -> description
     volumes: list = field(default_factory=list)
+    ligne_eau: float | None = None                 # hauteur de la dernière crue, dans le monde : la matière maîtresse y met le sel et l'algue
 
     # ---- outils ----
     def module(self, nom, fabrique, *args, **options):
@@ -696,26 +697,32 @@ def _ronde(D, p, lieu, portes):
             tirage = rang[genre] % (4 if genre == 0 else 2)
             D.met(D.module(f"{tete}_mur_{genre}" + (f"_{tirage}" if tirage else ""), A.mur_arene, C, boss, genre, **(dict(tirage=tirage) if tirage else {})), g, lieu)
             if genre == 1:
-                D.lampe("POINT", (g @ [0, -0.25, 2.15, 1])[:3], 60, lieu=lieu, priorite=3, portee=6)
+                D.lampe("POINT", (g @ [0, 0.03, 2.12, 1])[:3], 75, lieu=lieu, priorite=3, portee=6)
         for usage, j in ici_:
             _habille(D, p, lieu, usage, j, g, h)
     for i, (t, large) in enumerate(sorted([(t % (2 * np.pi), pas) for t, pas, _ in travees] + [(t % (2 * np.pi), l) for t, l in portails])):
         v, m = voisins[i % len(voisins)], bool(r.integers(2))
         n = D.module(f"{tete}_fuseau_{v}" + ("m" if m else ""), A.fuseau, C, boss, v, **(dict(miroir=True) if m else {}))
-        D.met(n, pose(cx + rm * np.cos(t), cy + rm * np.sin(t), z, np.degrees(t) - 90, e=(2 * np.sin(large / 2) * rm / A.TRAVEE, 1, 1)), lieu)
+        D.met(n, pose(cx + rm * np.cos(t), cy + rm * np.sin(t), z, np.degrees(t) - 90, e=(2 * np.sin(large / 2) * rm / A.TRAVEE, 1, 1)), lieu, **(dict(seve=0.42) if boss else {}))
     lampe = A.lampe_cote(C, boss)
     recits = [t for k, (t, _, _) in enumerate(travees) if {u for u, _ in usages.get(k, [])} & {"releve", "reglement", "treizieme", "lit", "atelier", "ratelier"}]
+    if boss:
+        D.ligne_eau = z + A.CRUE
+    chevet = next((t for k, (t, _, _) in enumerate(travees) if any(u == "treizieme" for u, _ in usages.get(k, []))), None) if boss else None
+    cassee = None if chevet is None else min(range(len(cotes)), key=lambda i: _ecart(cotes[i][0], chevet - 0.5 * pas))      # la côte recousue veille à la tête du lit du treizième
     for i, (t, _) in enumerate(cotes):
         g = pose(cx + rm * np.cos(t), cy + rm * np.sin(t), z, np.degrees(t) - 90)
+        v = 0 if not boss else 2 if i == cassee else int(baies is not None and np.sin(t - baies) < 0)      # la gouttière de toutes les côtes regarde le gouffre
         # chez le gardien, le vent du gouffre a soufflé les lampes qui le bordent ; ailleurs on n'entretient que celles qui servent, et une de loin en loin
         allumee = not recits or (not (baies is not None and _ecart(t, baies) < np.radians(44)) and (i % 4 == 0 or min(_ecart(t, x) for x in recits) < 0.62 * A.TRAVEE / rm))
-        D.met(D.module(f"{tete}_cote", A.cote_arene, C, boss), g, lieu, **(dict(patine=0.20, humide=0.24, cendre=0.05) if boss else {}), **({} if allumee else dict(seve=0.0)))      # l'os reste pâle : il doit se lire sous les lampes
+        D.met(D.module(f"{tete}_cote" + (f"_{v}" if v else ""), A.cote_arene, C, boss, **(dict(v=v) if v else {})), g, lieu, **(dict(patine=0.20, humide=0.24, cendre=0.05) if boss else {}), **({} if allumee else dict(seve=0.0)))      # l'os reste pâle : il doit se lire sous les lampes
         if allumee:
             D.lampe("POINT", (g @ [*lampe, 1])[:3], a.regle(ici, "arene_w"), a.regle(ici, "lampe"), lieu=lieu, rayon=0.17, priorite=1 if i % 4 == 0 else 2 if i % 2 == 0 else 3, portee=14)
     D.met(D.module(f"{tete}_oculus", A.oculus, C, boss), pose(cx, cy, z), lieu)
     zn, zh, _ = A.gabarit(C, boss)
     j = a.jour_gardien if boss else a.regle(ici, "jour_arene")
-    D.lampe("SPOT", (cx, cy, z + zh + 8.0), j["watts"], j["couleur"], 0.5, lieu, vers=(cx + 1.0, cy + 0.4, z), angle=j.get("angle", 30), fondu=j.get("fondu", 0.6), priorite=0, ombre=True, portee=zh + 14)
+    px, py = j.get("penche", (0.0, 0.0))                   # le rayon passe par le milieu de l'oculus : ce qu'il penche en haut, il le rend au sol
+    D.lampe("SPOT", (cx + px, cy + py, z + zh + 8.0), j["watts"], j["couleur"], 0.5, lieu, vers=(cx - px * zh / 8.0, cy - py * zh / 8.0, z) if boss else (cx + 1.0, cy + 0.4, z), angle=j.get("angle", 30), fondu=j.get("fondu", 0.6), priorite=0, ombre=True, portee=zh + 14)
     _ciel(D, (cx, cy, z + zh + 8.92), A.gabarit(C, boss)[2] + 0.32, lieu, j["couleur"], 1.0)
     D.lampe("AREA", (cx, cy, z + zh - 2.0), a.regle(ici, "appoint_w"), a.appoint, 10.0, lieu, vers=(cx, cy, z), priorite=0, portee=zh + 6)
     _scene_arene(D, p, lieu, miennes, baies, cotes, rm)
@@ -904,9 +911,9 @@ def _repere_casque(D, g, lieu, q, cotes, salle):
     cx, cy, z, rm, a = salle
     D.met(D.module("enseigne_casque", E.enseigne_casque), g, lieu, patine=0.12, cendre=0.05, seve=1.0)
     c = E.CASQUE
-    D.lampe("SPOT", (g @ [2.4, -8.6, 3.6, 1])[:3], 2000, (1.0, 0.80, 0.62), 0.35, lieu, vers=tuple((g @ [0, c[1], c[2], 1])[:3]), angle=40, priorite=0, portee=14, reflet=0.0)
+    D.lampe("SPOT", (g @ [2.4, -8.6, 3.6, 1])[:3], 1250, (1.0, 0.80, 0.62), 0.35, lieu, vers=tuple((g @ [0, c[1], c[2], 1])[:3]), angle=40, priorite=0, portee=14, reflet=0.0)
     D.lampe("POINT", (g @ [*E.FENTE, 1])[:3], 260, (1.0, 0.16, 0.05), 0.12, lieu, priorite=1, portee=9, reflet=0.3)
-    D.lampe("AREA", (g @ [0, -5.0, 9.5, 1])[:3], 160, (1.0, 0.13, 0.05), 5.0, lieu, vers=tuple((g @ [0, 0, 3.0, 1])[:3]), priorite=1, portee=14, reflet=0.0)
+    D.lampe("AREA", (g @ [0, -5.0, 9.5, 1])[:3], 85, (1.0, 0.13, 0.05), 5.0, lieu, vers=tuple((g @ [0, 0, 3.0, 1])[:3]), priorite=1, portee=14, reflet=0.0)
     return E.CASQUE
 
 
@@ -941,7 +948,7 @@ def _scene_arene(D, p, lieu, portes, baies, cotes, rm):
     plan, z, C = D.plan, p.z, p.l
     cx, cy, _ = plan.centre_piece(p.id)
     if plan.theme and p.genre == "boss" and baies is not None:
-        D.met(D.module("gouffre", A.gouffre, C), pose(cx, cy, z, np.degrees(baies) - 90), lieu, seve=0.8)
+        D.met(D.module("gouffre", A.gouffre, C), pose(cx, cy, z, np.degrees(baies) - 90), lieu, patine=0.62, humide=1.0, cendre=0.0, seve=0.8)      # la paroi ruisselle : sombre, elle laisse la lumière aux cascades
         u = np.array([np.cos(baies), np.sin(baies)])
         gb = pose(cx, cy, z, np.degrees(baies) - 90)
         for v, (al, haut, l) in enumerate(((-0.66, 19.0, 2.6), (0.30, 23.0, 1.7), (0.92, 15.0, 3.4))):    # les mêmes eaux que sur l'image d'Oréa
@@ -949,9 +956,9 @@ def _scene_arene(D, p, lieu, portes, baies, cotes, rm):
             D.met(D.module(f"cascade_gouffre_{v}", V.cascade, l, haut + 25.0, 0.8, 4 + v), gb @ pose(x, y, haut, lacet_de(n)), lieu, seve=1.0)
         D.met(D.module("chaine_gouffre", A.chaine_gouffre), gb @ pose(-1.3, A.devant_gouffre(C), 0, lacet=24, roulis=6), lieu, role="chaine_gouffre", patine=0.42, humide=0.5)
         D.mobiles.append(Mobile("chaine_gouffre", "chaine", lieu, None, "treize_mesures", dict(balancement_deg=1.6, tension_s=1.4)))
-        D.lampe("AREA", (*(np.array([cx, cy]) + u * (rm + 12)), z + 13.0), 14000, (0.34, 0.80, 0.90), 13.0, lieu, vers=(cx - u[0] * 2, cy - u[1] * 2, z + 1.5), priorite=0, portee=40)
-        D.lampe("AREA", (*(np.array([cx, cy]) + u * (rm + 7)), z - 15.0), 1500, (0.12, 0.60, 0.66), 12.0, lieu, vers=(*(np.array([cx, cy]) + u * (rm + 9)), z + 6), priorite=1, portee=34)
-        D.lampe("AREA", (*(np.array([cx, cy]) + u * (rm + 6.5)), z + 25.0), 6000, (0.62, 0.90, 0.95), 7.0, lieu, vers=(*(np.array([cx, cy]) + u * (rm + 16)), z + 1.0), priorite=0, portee=40)      # le jour entre par le haut du gouffre et se perd en descendant
+        D.lampe("AREA", (*(np.array([cx, cy]) + u * (rm + 12)), z + 13.0), 11000, (0.30, 0.80, 0.90), 13.0, lieu, vers=(cx - u[0] * 2, cy - u[1] * 2, z + 1.5), priorite=0, portee=40)
+        D.lampe("AREA", (*(np.array([cx, cy]) + u * (rm + 7)), z - 15.0), 2100, (0.10, 0.60, 0.62), 12.0, lieu, vers=(*(np.array([cx, cy]) + u * (rm + 9)), z + 6), priorite=1, portee=34)
+        D.lampe("AREA", (*(np.array([cx, cy]) + u * (rm + 6.5)), z + 25.0), 2600, (0.56, 0.88, 0.95), 7.0, lieu, vers=(*(np.array([cx, cy]) + u * (rm + 16)), z + 1.0), priorite=0, portee=40)      # le jour entre par le haut du gouffre et se perd en descendant
     if p.genre == "arena" and "link" in str(p.combat):
         D.met(D.module("chaines_pendantes", R.chaines_pendantes), pose(cx, cy, z + A.gabarit(C)[1] - 0.6), lieu)
 

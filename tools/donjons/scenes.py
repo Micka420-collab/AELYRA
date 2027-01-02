@@ -36,6 +36,7 @@ def pose_lieux(D, lieux, dossier, oeil=None, sauf=(), profil="ultra", detail=Non
     """Pose les instances des lieux demandés. `roles` : {rôle: matrice} pour montrer une porte ouverte ou un levier baissé."""
     import bpy
     cache, n = {}, 0
+    B.LIGNE_EAU = D.ligne_eau
     absents = {x.id for x in D.mobiles if x.course.get("avant") is False} - set(roles or ())      # ce que le jeu ne montre qu'après
     for q in D.poses:
         if q.lieu not in lieux or any(s in q.module for s in sauf) or q.role in absents:

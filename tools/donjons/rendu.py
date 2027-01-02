@@ -10,8 +10,10 @@ from pathlib import Path
 
 import numpy as np
 
-from .matiere_maitresse import BRAISE, CASCADE, EAU, JOUR, LAMPE, NU, PATINES, SEVE, VELOURS, VIEILLIR as K
-from .matieres import ETOFFES
+from .matiere_maitresse import BRAISE, CASCADE, CRUE, EAU, JOUR, LAMPE, MICRO, MICRO_LOIN, NU, PATINES, SEVE, SUIE, VELOURS, VIEILLIR as K
+from .matieres import ETOFFES, TUILE_M
+
+LIGNE_EAU = None                            # hauteur de la crue dans le monde, en mètres ; à régler avant de créer les matières
 
 
 def neuf():
@@ -139,6 +141,18 @@ def pierre(nom, dossier):
         f = N.plus(1.0, N.fois(N.calc("POWER", lw.outputs[1], 3.0), VELOURS))
         c = N.n("VectorMath", c, None, operation="SCALE")
         N.met(c.node.inputs["Scale"], f)
+    # 1 ter. le grain de très près : une lecture de plus, qui s'efface avec la distance
+    micro = None
+    if nom in MICRO:
+        u = MICRO[nom]
+        mi_n = N.g.nodes.new("ShaderNodeTexImage"); mi_n.image = image(d / f"T_Donjon_Micro_{u['famille']}.png")
+        N.met(mi_n.inputs[0], N.n("VectorMath", uv, (TUILE_M[nom] / u["metres"],) * 3, operation="MULTIPLY"))
+        micro = N.separe(mi_n.outputs[0])
+        pres = N.lisse(N.g.nodes.new("ShaderNodeCameraData").outputs["View Distance"], MICRO_LOIN[1], MICRO_LOIN[0])
+        f = N.plus(1.0, N.fois(N.fois(N.moins(micro[2], 0.5), u["ton"]), pres))
+        c = N.n("VectorMath", c, None, operation="SCALE")
+        N.met(c.node.inputs["Scale"], f)
+        rug = N.calc("MINIMUM", N.maxi(N.plus(rug, N.fois(N.fois(N.moins(mi_n.outputs[1], 0.5), u["rugosite"]), pres)), 0.06), 1.0)
     # 2. patine : elle part des creux et des coulures, et gagne avec la valeur de l'instance
     s = N.plus(N.plus(N.fois(grand, 0.46), N.fois(coule, 0.26)), N.plus(N.fois(creux, PATINES.get(nom, {}).get("creux", 0.30)), N.fois(N.moins(1.0, h), 0.22)))
     seuil = N.moins(1.05 - PATINES.get(nom, {}).get("avance", 0.0), N.fois(patine, 0.92))
@@ -153,6 +167,26 @@ def pierre(nom, dossier):
     mc = N.fois(N.lisse(N.plus(nz, N.fois(N.moins(grain, 0.5), 0.5)), 0.45, 0.95), N.lisse(N.plus(N.fois(cendre, 1.3), N.fois(N.moins(grand, 0.5), 0.8)), 0.25, 0.85))
     c = N.mix(mc, c, K["cendre"])
     rug, met = N.mixf(mc, rug, K["cendre_rugosite"]), N.mixf(mc, met, 0.0)
+    # 3 bis. le dépôt des sommets : poussière sur ce qui regarde le ciel, suie sur le reste
+    dep = va.outputs[3]
+    dessus = N.lisse(nz, 0.25, 0.70)
+    md = N.fois(N.fois(dep, dessus), N.plus(0.55, N.fois(grain, 0.60)))
+    c, rug, met = N.mix(md, c, K["cendre"]), N.mixf(md, rug, K["cendre_rugosite"]), N.mixf(md, met, 0.0)
+    ms = N.fois(N.fois(dep, N.moins(1.0, dessus)), N.plus(0.66, N.fois(grain, 0.50)))
+    c, rug, met = N.mix(ms, c, SUIE["couleur"]), N.mixf(ms, rug, SUIE["rugosite"]), N.mixf(ms, met, 0.0)
+    # 3 ter. la crue : sous la ligne l'algue, sur la ligne le sel
+    if LIGNE_EAU is not None and nom in CRUE["matieres"]:
+        pz = N.g.nodes.new("ShaderNodeSeparateXYZ"); N.met(pz.inputs[0], geo.outputs["Position"])
+        y = N.plus(N.moins(pz.outputs[2], LIGNE_EAU), N.plus(N.fois(N.moins(grand, 0.5), 0.060), N.fois(N.moins(grain, 0.5), 0.022)))
+        sous = N.lisse(y, 0.012, -0.018)                     # un bord net : l'eau est restée là des semaines
+        part = N.mixf(N.lisse(y, -CRUE["sur"][0], -CRUE["sur"][1]), *CRUE["part"])
+        c = N.mix(N.fois(N.fois(sous, part), N.plus(0.62, N.fois(grain, 0.60))), c, N.mix(1.0, c, CRUE["vase"], "MULTIPLY"))
+        alg = N.fois(N.fois(sous, N.lisse(N.plus(N.fois(coule, 0.62), N.plus(N.fois(grand, 0.30), N.fois(creux, 0.34))), 0.46, 0.78)), CRUE["part_algue"])
+        c, rug = N.mix(alg, c, CRUE["algue"]), N.mixf(alg, rug, 0.90)
+        for bas, large, force in CRUE["lignes"]:
+            x = N.calc("DIVIDE", N.plus(y, bas), large)
+            ms = N.fois(N.fois(N.calc("EXPONENT", N.fois(N.fois(x, x), -1.0)), force), N.fois(N.plus(0.25, N.fois(grain, 0.95)), N.lisse(N.calc("ABSOLUTE", nz), 0.80, 0.55)))
+            c, rug = N.mix(ms, c, CRUE["sel"]), N.mixf(ms, rug, 0.92)
     # 4. eau : la pierre fonce, puis les creux du sol se remplissent
     mh = N.fois(N.lisse(N.plus(humide, N.fois(N.moins(coule, 0.5), 0.9)), 0.30, 0.85), N.moins(1.0, N.fois(mc, 0.7)))
     niveau = N.plus(N.fois(h, 0.45), N.fois(grand, 0.75))
@@ -163,7 +197,11 @@ def pierre(nom, dossier):
     # normale DirectX : le vert est retourné pour Blender ; une flaque est plate
     no = N.separe(tex("N"))
     cc = N.g.nodes.new("ShaderNodeCombineColor")
-    N.met(cc.inputs[0], no[0]); N.met(cc.inputs[1], N.moins(1.0, no[1])); N.met(cc.inputs[2], no[2])
+    nx, ny = no[0], no[1]
+    if micro is not None:
+        k = N.fois(pres, MICRO[nom]["relief"])
+        nx, ny = N.plus(nx, N.fois(N.moins(micro[0], 0.5), k)), N.plus(ny, N.fois(N.moins(micro[1], 0.5), k))
+    N.met(cc.inputs[0], nx); N.met(cc.inputs[1], N.moins(1.0, ny)); N.met(cc.inputs[2], no[2])
     nm = N.g.nodes.new("ShaderNodeNormalMap"); nm.uv_map = "UV"
     N.met(nm.inputs["Color"], cc.outputs[0]); N.met(nm.inputs["Strength"], N.moins(1.0, N.fois(fl, 0.97)))
     b = N.g.nodes.new("ShaderNodeBsdfPrincipled")
@@ -424,6 +462,32 @@ def brume(centre, taille, densite=0.03, couleur=(0.55, 0.80, 0.82), anisotropie=
     return o
 
 
+def nappe_de_brume(centre, rayon, haut=1.5, densite=0.05, couleur=(0.62, 0.82, 0.84), trou=0.0, maille=3.2, graine=0.0):
+    """Une nappe couchée au ras du sol, déchirée, plus dense en bas. `trou` : rayon laissé clair autour du centre. Dans Unreal, des volumes de brume locaux tiennent ce rôle."""
+    import bpy
+    N = Noeuds("nappe")
+    p = N.g.nodes.new("ShaderNodeNewGeometry").outputs["Position"]
+    q = N.g.nodes.new("ShaderNodeSeparateXYZ")
+    N.met(q.inputs[0], N.n("VectorMath", p, tuple(-np.asarray(centre, float)), operation="ADD"))
+    br = N.g.nodes.new("ShaderNodeTexNoise"); br.noise_dimensions = "3D"
+    N.met(br.inputs["Vector"], N.n("VectorMath", p, (1 / maille, 1 / maille, 1 / (0.45 * maille)), operation="MULTIPLY"))
+    br.inputs["Scale"].default_value, br.inputs["Detail"].default_value = 1.0, 3.0
+    loin = N.calc("SQRT", N.plus(N.fois(q.outputs[0], q.outputs[0]), N.fois(q.outputs[1], q.outputs[1])))
+    forme = N.fois(N.fois(N.lisse(br.outputs[0], 0.40, 0.72), N.calc("EXPONENT", N.fois(q.outputs[2], -2.6 / haut))), N.fois(N.lisse(loin, rayon, 0.72 * rayon), N.lisse(loin, trou, trou + 3.0) if trou else 1.0))
+    v = N.g.nodes.new("ShaderNodeVolumeScatter")
+    v.inputs["Color"].default_value, v.inputs["Anisotropy"].default_value = (*couleur, 1), 0.35
+    N.met(v.inputs["Density"], N.fois(forme, densite))
+    s = N.g.nodes.new("ShaderNodeOutputMaterial")
+    N.g.links.new(v.outputs[0], s.inputs["Volume"])
+    me = bpy.data.meshes.new("nappe")
+    me.from_pydata([(x, y, z) for x in (-rayon, rayon) for y in (-rayon, rayon) for z in (0.0, haut)], [], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)])
+    me.materials.append(N.m)
+    o = bpy.data.objects.new("nappe", me)
+    o.location, o.visible_shadow = tuple(centre), False
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
 def tire(chemin, taille=(1600, 900), echantillons=64, exposition=0.0, seuil=0.03, rebonds=5, contraste="AgX - Medium High Contrast", volume=False, transparent=False):
     import bpy
     sc = bpy.context.scene
@@ -436,6 +500,7 @@ def tire(chemin, taille=(1600, 900), echantillons=64, exposition=0.0, seuil=0.03
     c.use_light_tree = True
     sc.render.film_transparent = transparent
     sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = taille[0], taille[1], 100
+    c.filter_width = 1.15                                    # le filtre d'origine (1,5 pixel) adoucit ce que le grain vient d'apporter
     sc.view_settings.view_transform = "AgX"
     sc.view_settings.look = contraste
     sc.view_settings.exposure = exposition

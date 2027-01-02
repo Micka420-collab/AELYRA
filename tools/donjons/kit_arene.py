@@ -10,13 +10,17 @@ from functools import lru_cache
 import numpy as np
 
 from .bruits import lisse, volume
-from .formes import SOL, Maille, alea, appareil, au_dessus, balayage, bloc, boite, centre, courbe, ecaille, grille, os_long, pavage, plan, pose, tournage
+from .ferrures import balane, bernique, touche
+from .formes import SOL, Maille, alea, appareil, au_dessus, balayage, bloc, boite, centre, coupe_convexe, courbe, ecaille, grille, os_long, pavage, plan, pose, tournage
 from .kit import CASE, COULOIR, GABARIT, RIVE, arche, berniques, carapace, collier, corde, gravats, lampe_seve, pierres, rivet, sabot
+from . import kit_usure as U
 from .kit_portes import anneau_rompu, chaine, maillon
 from .regles import CORPS
 
 TRAVEE = 3.55                              # largeur nominale d'une travée d'anneau
 MARGE = 0.42                               # du rayon libre au nu du mur : la place des côtes
+CRUE = 3.35                                # la dernière crue, au-dessus du sol du gardien : une seule hauteur d'eau, la même sur les murs, les os et les étoffes
+CASSURE = 5.25                             # où le Titan s'est cassé une côte, entre les deux cercles de cuivre
 
 
 @lru_cache
@@ -147,6 +151,26 @@ def _dalle_plate(m, p, r, matiere, h, d):
 
 
 # ---- anneau --------------------------------------------------------------------------------------------------------------------
+def hors_convexe(pierres_, trou):
+    """Retaille des pierres convexes autour d'une ouverture convexe (sens direct) : chaque morceau reste convexe, les miettes tombent."""
+    trou = [np.array(x, float) for x in trou]
+    aretes = []
+    for a, b in zip(trou, trou[1:] + trou[:1]):
+        n = np.array([b[1] - a[1], a[0] - b[0]])
+        if np.hypot(*n) > 1e-6:
+            aretes.append((n / np.hypot(*n), float(n @ a / np.hypot(*n))))
+    aretes.sort(key=lambda e: -abs(e[0][0]))                # les côtés d'abord : les pierres des jambages gardent leur hauteur
+    faites = []
+    for p in pierres_:
+        reste = p
+        for n, c in aretes:
+            q = coupe_convexe(reste, -n[0], -n[1], -c) if len(reste) >= 3 else []
+            if len(q) >= 3 and abs(np.cross(np.c_[q[1:-1] - q[0], 0 * q[1:-1, :1]], np.c_[q[2:] - q[0], 0 * q[2:, :1]])[:, 2].sum()) / 2 > 0.012:
+                faites.append(np.asarray(q))
+            reste = coupe_convexe(reste, n[0], n[1], c) if len(reste) >= 3 else []
+    return faites
+
+
 def mur_arene(cases, boss=False, v=0, d=0, tirage=0):
     """Travée de l'anneau, large de 3,55 m, étirée de 0,8 à 1,2 à la pose. v : 0 plein, 1 niche à lampe, 2 effondré, 3 crochets de cordages.
     `tirage` : d'autres pierres pour la même travée ; deux murs voisins ne montrent jamais la même fissure."""
@@ -156,37 +180,23 @@ def mur_arene(cases, boss=False, v=0, d=0, tirage=0):
     l = TRAVEE
     lignes = r.uniform(-0.5, 0.8, 5)
     arase = lambda x: base + np.interp(x, np.linspace(-l / 2, l / 2, 5), lignes)
-    niche = lambda p: v == 1 and abs(p[:, 0].mean()) < 0.62 and 1.0 < p[:, 1].mean() < 2.9
     # chez le gardien, des blocs de la taille d'un homme : de loin, un mur et non des briques
     liste = appareil(l, base + 1.6, r.integers(1 << 30), assises=(0.66, 1.12) if boss else (0.42, 0.72), longueurs=(1.05, 2.5) if boss else (0.6, 1.75), z0=-0.6)
-    if v == 1:                                              # la niche se découpe dans les lits, au plus près des joints
-        from .formes import coupe_convexe
-        coupees = []
-        for p in liste:
-            z = p[:, 1].mean()
-            if 1.0 < z < 2.85:
-                w = 0.55 if z < 2.2 else 0.55 * np.sqrt(max(0.05, 1 - ((z - 2.2) / 0.75) ** 2))
-                coupees += [q for q in (coupe_convexe(p, 1, 0, -w), coupe_convexe(p, -1, 0, -w)) if len(q) >= 3 and np.ptp(q[:, 0]) > 0.12]
-            else:
-                coupees.append(p)
-        liste = coupees
+    if v == 1:                                              # le mur s'ouvre autour de la niche : chaque pierre est retaillée à sa courbe
+        x = np.radians((0, 30, 60, 90, 120, 150, 180))
+        ouverture = [(-0.66, 0.87), (0.66, 0.87), *zip(0.66 * np.cos(x), 2.16 + 0.84 * np.sin(x))]
+        liste = hors_convexe(liste, ouverture)
     pierres(m, liste, r, d, garde=lambda p: p[:, 1].max() < arase(p[:, 0].mean()), saillie=lambda p: 0.12 if p[:, 1].max() < 0.75 else 0.04 * (r.uniform() < 0.35), dessus=0.34, biseau=0.040)
     if v == 1:
-        x = np.radians(np.linspace(0, 180, 7 if d < 2 else 4))
-        q = np.column_stack([0.60 * np.cos(x), 0.42 * np.sin(x) + 0.0])
-        for z0, z1 in ((0.95, 2.95),):
-            p = np.vstack([np.column_stack([q, np.full(len(q), z0)]), np.column_stack([q, np.full(len(q), z1)])])
-            n = len(q)
-            t = [y for i in range(n - 1) for y in ((i, n + i, n + i + 1), (i, n + i + 1, i + 1))]
-            m.ajoute(p, t, np.column_stack([np.tile(x * 0.3, 2), p[:, 2] / 2]), "Calcaire", c=np.tile((0.35, 0.6, 0, 0), (2 * n, 1)))
-        grille(m, plan((0, 0, 0.99), (1, 0, 0), (0, 1, 0), (0, 0, 1)), [-0.6, 0.6], [-0.02, 0.42], "Dalle", c=(0.6, 0.3, 0.3, 0))
-        grille(m, plan((0, 0, 2.94), (1, 0, 0), (0, 1, 0), (0, 0, -1)), [-0.6, 0.6], [-0.02, 0.42], "Calcaire", c=(0.3, 0.9, 0, 0))
-        m.joint(lampe_seve(d, 1.5), pose(0, 0.08, 2.62))
+        o = U.niche(m, r, d, tirage=tirage)
+        m.joint(lampe_seve(d, 1.5, v=tirage), pose(*o))
+    U.pied_de_mur(m, r, d, -l / 2, l / 2, -0.145)
     bas = max(-0.3, base - 1.3)
     haut = zn + 0.35
     fond = lambda q: np.column_stack([q[:, 0], 0.26 - 0.16 * np.cos(q[:, 0] * np.pi / l) * lisse(q[:, 1], bas, bas + 2.5) - q[:, 2], q[:, 1]])
     n = max(5, int(l * (haut - bas) / 1.7))
-    carapace(m, [p + (0, bas) for p in pavage(l, haut - bas, n, r.integers(1 << 30))], fond, r, d, h=0.06, lueur=0.85, bombe=0.06)
+    plaques = [p + (0, bas) for p in pavage(l, haut - bas, n, r.integers(1 << 30))]
+    carapace(m, hors_convexe(plaques, ouverture) if v == 1 else plaques, fond, r, d, h=0.06, lueur=0.85, bombe=0.06)
     if v == 2:
         m.joint(gravats(7, d, 0.55, 12), pose(0.2, 0.06, 0, e=(1.6, 0.55, 1)))
         if d < 2:
@@ -213,7 +223,9 @@ def _gabarit_cote(boss):
 
 
 def cote_arene(cases, boss=False, d=0, v=0):
-    """Côte géante : du sol à l'oculus d'un seul jet. Origine au pied, sur le nu du mur ; le centre de l'arène est vers -Y."""
+    """Côte géante : du sol à l'oculus d'un seul jet. Origine au pied, sur le nu du mur ; le centre de l'arène est vers -Y.
+    Chez le gardien, ce sont de vraies côtes : une face presque plate, un bord tranchant, la gouttière de l'artère. `v` : 0 et 1, le bord d'un côté ou
+    de l'autre ; 2, la côte que le Titan s'est cassée : l'os a ressoudé de travers, et quelqu'un l'a agrafé de cuivre pendant qu'il guérissait."""
     m, r = Maille(), alea("cote_arene", cases, boss, v)
     zn = gabarit(cases, boss)[0]
     rm = rayon_mur(cases)
@@ -221,8 +233,26 @@ def cote_arene(cases, boss=False, d=0, v=0):
     ra, z = profil(cases, boss, s)
     haut = np.column_stack([0 * s, ra - rm - 0.12, z - 0.10])
     g, large = _gabarit_cote(boss)
-    pied = [(0, 0.12, -0.7), (0, 0.10, 0.4), (0, 0.06, zn * 0.35), (0, 0.02, zn * 0.72), (0, -0.05, zn)]
-    os_long(m, np.vstack([pied, haut]), g, g * (0.60 if boss else 0.52), r, d, cotes=18 if boss else 14, haut=(0, -1, 0), pas=0.55, plat=large / g, tete=0.55, taches=(0.16, 0.29) if boss else ())
+    if boss:
+        bord = (1, -1, 1)[v]
+        casse = v == 2
+        x = np.array([0.0, 0.02, 0.045, 0.01, -0.02]) * bord
+        pied = [(x[0], 0.12, -0.7), (x[1], 0.10, 0.4), (x[2], 0.05, zn * 0.30), (x[3], 0.02, zn * 0.56), (x[4], -0.05, zn)]
+        if casse:
+            pied = [(0, 0.12, -0.7), (-0.01, 0.10, 0.4), (-0.035, 0.05, zn * 0.35), (-0.050, 0.035, CASSURE - 0.42), (0.045, -0.005, CASSURE + 0.42), (0.02, -0.05, zn)]
+        pts = np.vstack([pied, haut])
+        lg = np.linalg.norm(np.diff(pts, axis=0), axis=1).sum()
+        u = lambda h: (h + 0.7) / lg                        # l'abscisse d'une hauteur, tant que la côte est debout
+        cal = (lambda s: 0.17 * np.exp(-((s - u(CASSURE)) / u(-0.7 + 0.34)) ** 2)) if casse else (lambda s: 0 * s)
+        os_long(m, pts, g, g * 0.60, r, d, cotes=22, haut=(0, -1, 0), pas=0.55, plat=large / g, tete=0.50, taches=(u(zn * 0.44 - 0.19), u(zn * 0.80 - 0.12)), finesse=0.034, galbe=1.15, gerces=26, bord=bord,
+                allure=lambda s: 1 - 0.12 * np.exp(-((s - u(2.3)) / 0.050) ** 2) + 0.05 * np.exp(-((s - u(6.2)) / 0.075) ** 2) + cal(s), vers=(u(0.5), u(CRUE - 0.10), 11), soudure=u(CASSURE) if casse else None)
+        if d < 2:
+            _rescapes(m, r, d, large)
+        if casse:
+            _agrafes(m, r, d)
+    else:
+        pied = [(0, 0.12, -0.7), (0, 0.10, 0.4), (0, 0.06, zn * 0.35), (0, 0.02, zn * 0.72), (0, -0.05, zn)]
+        os_long(m, np.vstack([pied, haut]), g, g * 0.52, r, d, cotes=14, haut=(0, -1, 0), pas=0.55, plat=large / g, tete=0.55)
     sabot(m, (0, 0.10, 0), g * 1.28, d, large=large * 1.16 if boss else None)
     collier(m, (0, 0.045, zn * 0.44), g * 1.02, d, h=0.19)
     collier(m, (0, 0.0, zn * 0.80), g * 0.98, d, h=0.12)
@@ -231,6 +261,42 @@ def cote_arene(cases, boss=False, d=0, v=0):
         balayage(m, courbe([(0, -g + 0.05, z0), (0, -g - 0.24, z0 + 0.40), (0, -g - 0.49, z0 + 0.42), (0, -g - 0.55, z0 + 0.24)], 9 if d == 0 else 5), np.linspace(0.045, 0.022, 9 if d == 0 else 5), "Cuivre", cotes=6)
     m.joint(lampe_seve(d, 1.55), pose(0, -g - 0.55, zn * 0.44 + 0.24))
     return m
+
+
+def _rescapes(m, r, d, large):
+    """Ce que la crue a laissé sur l'os : des berniques et des balanes mortes, sous la ligne de sel, surtout du côté abrité du courant."""
+    for i in range(16 if d == 0 else 8):
+        a, h = float(r.normal(0.9 if i % 3 else -1.1, 0.45)), float(CRUE - 0.25 - abs(r.normal(0, 1.1)))
+        if h < 0.50:
+            continue
+        t = touche(m, (1.5 * np.sin(a), -1.5 * np.cos(a), h), (-np.sin(a), np.cos(a), 0), ("Os",), 2.2)
+        if t is not None:
+            bernique(m, t[0], t[1], float(r.uniform(0.016, 0.036)), r, d)
+    for _ in range(7 if d == 0 else 0):                     # les balanes vivent par familles serrées
+        a0, h0 = float(r.uniform(-1.5, 1.5)), float(CRUE - 0.15 - abs(r.normal(0, 0.9)))
+        for _ in range(int(r.integers(6, 17))):
+            a, h = a0 + float(r.normal(0, 0.11)), h0 + float(r.normal(0, 0.085))
+            if not 0.45 < h < CRUE - 0.04:
+                continue
+            t = touche(m, (1.5 * np.sin(a), -1.5 * np.cos(a), h), (-np.sin(a), np.cos(a), 0), ("Os",), 2.2)
+            if t is not None:
+                balane(m, t[0], t[1], float(r.uniform(0.007, 0.015)), r, d)
+
+
+def _agrafes(m, r, d):
+    """Quatre agrafes de cuivre, longues comme le bras, plantées de part et d'autre de la cassure. Aucune n'est droite : on les a battues sur place."""
+    for k, a in enumerate((-0.86, -0.30, 0.22, 1.50)):
+        pen, l, x = float(r.uniform(-0.10, 0.10)), float(r.uniform(0.34, 0.46)), np.linspace(-1, 1, 9)
+        bouts = [touche(m, (1.7 * np.sin(b), -1.7 * np.cos(b), CASSURE + 0.05 * (k - 1.5) + l * s), (-np.sin(b), np.cos(b), 0), ("Os",), 2.6) for s, b in zip(x, a + pen * x)]
+        if any(b is None for b in bouts):
+            continue
+        q, dehors = np.array([b[0] for b in bouts]), np.mean([b[1] for b in bouts], 0) * (1, 1, 0)      # la vraie normale de l'os, pas celle d'un rond
+        dehors /= np.linalg.norm(dehors)
+        h = q @ dehors                                      # le cuivre tendu passe par-dessus le cal : il ne touche l'os qu'à ses bosses
+        pont = [max(h[j] if i == j else h[j] + (h[n] - h[j]) * (x[i] - x[j]) / (x[n] - x[j]) for j in range(i + 1) for n in range(i, 9) if i == j or n > i) for i in range(9)]
+        q = q + np.outer(np.array(pont) - h + 0.013, dehors)
+        q = np.vstack([q[0] - dehors * 0.085, q[[0, 2, 4, 6, 8]] if d else q, q[-1] - dehors * 0.085]) if d < 3 else q[[0, 8]]      # les deux pointes entrent dans l'os
+        balayage(m, q, np.column_stack([np.full(len(q), 0.020), np.full(len(q), 0.046)]), "Cuivre", cotes=(8, 6, 4, 4)[d], haut=tuple(dehors), c=(0.62, 0.15, 0.80, 0))
 
 
 def lampe_cote(cases, boss):
@@ -449,9 +515,9 @@ def gouffre(cases, d=0):
         rr = R1 + 1.4 * np.sin(q[:, 1] * 0.21 + 2.2 * np.sin(a * 1.7)) + 1.2 * volume(np.column_stack([q[:, 0], q[:, 1], 0 * a]), 9.0, 2, 3) - q[:, 2]
         return np.column_stack([rr * np.sin(a), c0 - 6 + rr * np.cos(a) * 0.72, q[:, 1]])
     lar = R1 * 4.3                                       # la paroi se referme derrière les joues de la baie
-    polys = [p + (0, H0) for p in pavage(lar, H1 - H0, 210 if d < 2 else 84, 5, relax=2)]
+    polys = [p + (0, H0) for p in pavage(lar, H1 - H0, 460 if d < 2 else 120, 5, relax=2)]
     for p in polys:
-        ecaille(m, p, carte, 0.30 + float(np.clip(r.normal(0, 0.17), -0.28, 0.42)), r, d=max(1, d), bombe=r.uniform(0.30, 0.62), joint=0.045, creux=r.uniform(0.0, 0.35), ton=r.uniform(0.25, 0.85))      # les unes devant les autres, comme de vraies plaques
+        ecaille(m, p, carte, 0.26 + float(np.clip(r.normal(0, 0.20), -0.28, 0.55)), r, d=max(1, d), bombe=r.uniform(0.30, 0.62), joint=0.045, creux=r.uniform(0.0, 0.35), ton=r.uniform(0.25, 0.85))      # les unes devant les autres, comme de vraies plaques
     x, y = np.linspace(-lar / 2, lar / 2, n), np.linspace(H0, H1, n)
     grille(m, carte, x, y, "Strate", h=-0.05, c=(0.45, 0.55, 0, 0))
     return m

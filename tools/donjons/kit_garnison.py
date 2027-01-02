@@ -21,7 +21,8 @@ from .formes import Maille, _unite, accorde, alea, balayage, bloc, boite, courbe
 from .kit import gravats
 from .kit_portes import maillon
 
-MUR_Y = -0.125                                             # le nu de la première assise, la plus avancée du mur
+MUR_Y = -0.125                                             # le nu de la première assise, la plus avancée du mur : ce qui pose au sol recule jusque-là
+MUR_H = -0.084                                             # plus haut que 35 cm, ce que la maçonnerie avance au plus : ce qui pend ou s'accroche part de là
 FIN = 0.42                                                 # le fil du bois d'un meuble est plus serré que celui d'une poutre
 
 
@@ -211,7 +212,7 @@ def reglement(d=0):
     Les doigts de huit siècles de garde ont poli l'ardoise là où l'on répond à la relève."""
     m, r = Maille(), alea("reglement")
     l, h, z = ARDOISE_L, ARDOISE_H, ARDOISE_Z
-    c = plan((0, MUR_Y - 0.012, z))
+    c = plan((0, MUR_H - 0.012, z))
     q = np.array([(-l / 2, -h / 2 + 0.03), (-l / 2 + 0.05, -h / 2), (l / 2 - 0.21, -h / 2), (l / 2 - 0.05, -h / 2 + 0.115), (l / 2, -h / 2 + 0.17), (l / 2, h / 2 - 0.02), (l / 2 - 0.03, h / 2), (-l / 2 + 0.02, h / 2), (-l / 2, h / 2 - 0.03)])
     bloc(m, q, c, 0.046, "Ardoise", r, joint=0.0, biseau=0.006, fond=-0.004, d=d, ton=0.28, tourne=0.0)
     for i, (p, n, uv, co, t, mat) in enumerate(m.lots):     # le poli des doigts : trois taches qui se touchent sous le dernier geste, une plus légère sous le premier
@@ -221,7 +222,7 @@ def reglement(d=0):
         co[:, 0] = np.clip(co[:, 0] + 0.55 * doigts, 0, 1)
         co[:, 1] *= 1 - 0.8 * doigts.clip(0, 1)
         m.lots[i] = (p, n, uv, co, t, mat)
-    face = plan((0, MUR_Y - 0.012 - 0.0470, z))
+    face = plan((0, MUR_H - 0.012 - 0.0470, z))
     encre, pale = (0.95, 0.0, 0.15, 0), (0.62, 0.05, 0.1, 0)
     pose_ = dict(fond=-0.008 if d == 0 else None, d=min(d, 1))
     if d < 3:
@@ -245,11 +246,11 @@ def reglement(d=0):
             zz = z + v
             e_ = 0.007
             k = (14, 8, 5, 4)[d]
-            g = courbe([(x0 + s * 0.085, MUR_Y + 0.012, zz), (x0 + s * 0.030, MUR_Y - 0.004, zz), (x0 + s * 0.018, MUR_Y - 0.040, zz), (x0 + s * 0.004, MUR_Y - 0.0665, zz), (x0 - s * 0.050, MUR_Y - 0.0665, zz)], k)
+            # elle sort d'un joint du mur, passe sous la tranche et revient mordre la face
+            g = courbe([(x0 + s * 0.062, 0.05, zz), (x0 + s * 0.056, MUR_H + 0.055, zz), (x0 + s * 0.040, MUR_H - 0.006, zz), (x0 + s * 0.018, MUR_H - 0.040, zz), (x0 + s * 0.004, MUR_H - 0.0665, zz), (x0 - s * 0.050, MUR_H - 0.0665, zz)], k)
             balayage(m, g, np.tile((0.028, e_), (k, 1)), "Cuivre", cotes=(8, 6, 4, 4)[d], haut=(0, 0, 1), c=(0.5, 0.15, 0.7, 0))
-            if d < 2:
-                for w in (-0.012, 0.012):
-                    clou(m, (x0 + s * 0.066, MUR_Y - 0.004, zz + w), (0, -1, 0), 0.009, d)
+            if d < 2:                                       # un rivet à tête ronde, que les manches ont poli
+                clou(m, (x0 - s * 0.030, MUR_H - 0.0665 - e_, zz), (0, -1, 0), 0.0085, d, "Cuivre")
     if d < 2:                                               # un tabouret de lecture : une marche, pour les plus petits
         boite(m, (0.62, 0.24, 0.05), "Bois", o=(0.52, MUR_Y - 0.21, 0.205), biseau=0.010, d=d, r=r, fil=0, ton=0.45)
         for x in (0.28, 0.76):
@@ -367,26 +368,28 @@ def atelier_chaine(d=0):
     # la chaîne réparée, lovée au sol contre le mur : chaque maillon passe dans le précédent
     q = courbe([(-0.42, -0.92, 0), (-0.72, -0.96, 0), (-0.98, -0.76, 0), (-0.92, -0.46, 0), (-0.62, -0.36, 0), (-0.38, -0.44, 0)], 200)
     _chaine_au_sol(m, q, d, r)
-    # les outils au mur
-    _planche(m, (-0.98, MUR_Y - 0.020, 1.56), (0.62, MUR_Y - 0.020, 1.56), 0.15, 0.036, r, d, 0.42)
+    # les outils au mur : deux cales de chêne chassées dans les joints portent la planche
+    for x in (-0.90, 0.54):
+        boite(m, (0.075, 0.155, 0.235), "Bois", o=(x, MUR_H + 0.0755, 1.56), biseau=0.007, d=d, r=r, fil=2, ton=0.34, tuile=FIN)
+    _planche(m, (-0.98, MUR_H - 0.020, 1.56), (0.62, MUR_H - 0.020, 1.56), 0.15, 0.036, r, d, 0.42)
     if d < 2:
         for x in (-0.93, 0.57):
             for s in (-0.045, 0.045):
-                clou(m, (x, MUR_Y - 0.038, 1.56 + s), (0, -1, 0), 0.011, d)
-    croc = lambda x: balayage(m, courbe([(x, MUR_Y - 0.030, 1.545), (x, MUR_Y - 0.085, 1.535), (x, MUR_Y - 0.100, 1.575)], (9, 6, 4, 3)[d]), 0.0065, "Fer", cotes=(7, 5, 4, 3)[d], c=(0.4, 0.2, 0.6, 0))
+                clou(m, (x, MUR_H - 0.038, 1.56 + s), (0, -1, 0), 0.011, d)
+    croc = lambda x: balayage(m, courbe([(x, MUR_H - 0.030, 1.545), (x, MUR_H - 0.085, 1.535), (x, MUR_H - 0.100, 1.575)], (9, 6, 4, 3)[d]), 0.0065, "Fer", cotes=(7, 5, 4, 3)[d], c=(0.4, 0.2, 0.6, 0))
     for x in (-0.80, -0.47, -0.14, 0.18, 0.45):
         croc(x)
-    tenaille(m, pose(-0.80, MUR_Y - 0.088, 1.545 - 0.46, 0, 0, 2), d)
-    marteau(m, pose(-0.47, MUR_Y - 0.094, 1.545 - 0.145, 90, 0, -90), d, 0.44, 0.15)
+    tenaille(m, pose(-0.80, MUR_H - 0.088, 1.545 - 0.46, 0, 0, 2), d)
+    marteau(m, pose(-0.47, MUR_H - 0.094, 1.545 - 0.145, 90, 0, -90), d, 0.44, 0.15)
     if d < 3:                                               # un ciseau à froid, un anneau de rechange ; le dernier crochet est nu
-        q = [(-0.14, MUR_Y - 0.086, 1.545 + 0.012), (-0.14, MUR_Y - 0.086, 1.27), (-0.14, MUR_Y - 0.086, 1.235)]
+        q = [(-0.14, MUR_H - 0.086, 1.545 + 0.012), (-0.14, MUR_H - 0.086, 1.27), (-0.14, MUR_H - 0.086, 1.235)]
         balayage(m, q, np.array([(0.012, 0.012), (0.011, 0.011), (0.020, 0.0025)]), "Fer", cotes=(8, 6, 4)[d], haut=(0, 1, 0), c=(0.5, 0.15, 0.6, 0))
-        anneau(m, (-0.14, MUR_Y - 0.086, 1.575), (0, 1, 0), 0.020, 0.0045, d)
-        anneau(m, (0.18, MUR_Y - 0.090, 1.545 - 0.078), (0, 1, 0.1), 0.085, 0.0125, d, c=(0.5, 0.1, 0.5, 0))
+        anneau(m, (-0.14, MUR_H - 0.086, 1.575), (0, 1, 0), 0.020, 0.0045, d)
+        anneau(m, (0.18, MUR_H - 0.090, 1.545 - 0.078), (0, 1, 0.1), 0.085, 0.0125, d, c=(0.5, 0.1, 0.5, 0))
     seau(m, pose(0.74, -0.44, 0, 20), d)
     for i in range((5, 4, 2, 1)[d]):                        # des barres de fer, appuyées au mur
         x = 0.86 + 0.045 * i
-        balayage(m, [(x + 0.03, -0.44 + 0.03 * (i % 2), 0.012), (x + 0.05 * np.sin(i * 2.1), MUR_Y - 0.016, 1.38 + 0.12 * np.cos(i * 1.7))], 0.0135, "Fer", cotes=(7, 5, 4, 3)[d], c=(0.35 + 0.1 * (i % 3), 0.3, 0.2, 0))
+        balayage(m, [(x + 0.03, -0.44 + 0.03 * (i % 2), 0.012), (x + 0.05 * np.sin(i * 2.1), MUR_H - 0.016, 1.38 + 0.12 * np.cos(i * 1.7))], 0.0135, "Fer", cotes=(7, 5, 4, 3)[d], c=(0.35 + 0.1 * (i % 3), 0.3, 0.2, 0))
     return vecu(m, 1)
 
 
@@ -450,14 +453,14 @@ def lit_de_veille(d=0):
     for s in (-1, 1):                                       # les bottes, talons joints, au cordeau sous le bord
         m.joint(botte(s, True, d), pose(0.30 + s * 0.068, MUR_Y - 0.06 - w - 0.02, 0, 0))
     # au-dessus : une tablette, une timbale retournée, une chandelle jamais allumée
-    _planche(m, (-0.52, MUR_Y - 0.085, 1.36), (0.18, MUR_Y - 0.085, 1.36), 0.030, 0.17, r, d, 0.5)
+    _planche(m, (-0.52, MUR_H - 0.085, 1.36), (0.18, MUR_H - 0.085, 1.36), 0.030, 0.17, r, d, 0.5)
     for x in (-0.42, 0.08):
-        q = courbe([(x, MUR_Y + 0.01, 1.12), (x, MUR_Y - 0.05, 1.17), (x, MUR_Y - 0.13, 1.30), (x, MUR_Y - 0.155, 1.346)], (12, 7, 4, 3)[d])
+        q = courbe([(x, MUR_H + 0.11, 1.10), (x, MUR_H - 0.05, 1.17), (x, MUR_H - 0.13, 1.30), (x, MUR_H - 0.155, 1.346)], (12, 7, 4, 3)[d])
         balayage(m, q, np.linspace(0.021, 0.014, len(q)), "Os", cotes=(10, 7, 5, 4)[d], c=(0.5, 0.2, 0.3, 0))
     if d < 3:
-        timbale(m, pose(-0.36, MUR_Y - 0.085, 1.375), d, retournee=True)
-        chandelle(m, pose(0.02, MUR_Y - 0.090, 1.375), d, neuve=True)
-    ardoise_veilles(m, pose(0.58, MUR_Y - 0.016, 1.52, 0, 0, -2.5), d)
+        timbale(m, pose(-0.36, MUR_H - 0.085, 1.375), d, retournee=True)
+        chandelle(m, pose(0.02, MUR_H - 0.090, 1.375), d, neuve=True)
+    ardoise_veilles(m, pose(0.58, MUR_H - 0.016, 1.52, 0, 0, -2.5), d)
     return vecu(m, 2)
 
 

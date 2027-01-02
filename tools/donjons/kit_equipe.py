@@ -45,7 +45,7 @@ def cadran(rayon, marques, d=0, large=CORPS):
     o = np.radians(OUVERTURE / 2) * min(1.0, 6.0 / rayon)
     r0, r1 = rayon, rayon + large
     e = 0.028 + 0.0012 * rayon                              # vu de plus loin, le trait s'épaissit
-    bande(m, r0, r1, o, 2 * np.pi - o, d, "Os", (0.95, 0.0, 0.35, 0), z=0.0015, flanc=False)
+    bande(m, r0, r1, o, 2 * np.pi - o, d, "Os", (0.34, 0.34, 0.22, 0), z=0.0015, flanc=False)
     for r in (r0, r1):
         bande(m, r - e, r + e, o, 2 * np.pi - o, d)
     pas = 0.27 / rayon                                      # écart entre deux barreaux d'un même groupe

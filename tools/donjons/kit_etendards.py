@@ -6,6 +6,7 @@ le centre de la salle vers -Y.
 """
 from __future__ import annotations
 
+from dataclasses import replace
 from functools import cache
 
 import numpy as np
@@ -28,20 +29,24 @@ RONDES = {
     5: Usure(perte=0.18, dents=0.16, passe=0.55, trous=((-0.30, 2.05, 0.040), (0.10, 3.62, 0.055), (0.35, 4.25, 0.035))),    # trois carreaux
     6: Usure(perte=0.20, dents=0.22, passe=0.60, pattes_rompues=(4,)),                                                       # une attache a cédé
     7: Usure(perte=0.34, dents=0.34, passe=0.50, braise=0.6, fentes=((0.30, 1.25, 0.10),), trous=((-0.30, 3.70, 0.05), (-0.22, 3.95, 0.025))),
-    8: Usure(perte=0.16, dents=0.14, passe=0.72, maree=1.45),                                                                # l'eau est montée jusque-là
+    8: Usure(perte=0.16, dents=0.14, passe=0.72, trous=((0.28, 3.10, 0.030),)),                                              # elle était de garde la nuit de la crue
     9: Usure(perte=0.26, dents=0.26, passe=0.52, pattes_rompues=(2,), pieces=((-0.18, 4.30, 0.24, 0.30, -11, "Garance"),)),
     10: Usure(perte=0.62, dents=0.58, passe=0.35, fentes=((-0.28, 1.10, 0.12),)),                                            # en lambeaux
     11: Usure(perte=1.35, dents=0.70, passe=0.30, braise=1.0, fentes=((-0.25, 0.90, 0.16), (0.42, 0.60, 0.07)), pattes_rompues=(4,)),
     12: Usure(perte=0.05, dents=0.04, passe=0.12),                                                                           # la dernière relève : presque neuve
     13: Usure(perte=0.0, dents=0.0, passe=0.0),                                                                              # jamais sortie de son pli
 }
+CRUE_RANG = 8                                               # la ronde qui a vu monter l'eau
 DEUX = ((1, 7), (4, 10), (2, 11), (3, 8), (6, 12), (5, 9))  # les deux rangs de chaque travée : jamais deux brûlées ni deux neuves côte à côte
 
 
 @cache
 def ronde(rang):
-    """La bannière d'un rang. Sa toile n'est calculée qu'une fois, pour tous les niveaux de détail."""
-    return Banniere(l=LARGE, h=LONG, usure=RONDES[rang], rang=rang, graine=40 + rang, mur=0.45, vent=(0.0, -0.12, 0.0))
+    """La bannière d'un rang. Sa toile n'est calculée qu'une fois, pour tous les niveaux de détail.
+    La crue est venue pendant la huitième ronde : ce qui pendait déjà a trempé jusqu'à la ligne que l'eau a laissée sur les murs, rien d'autre."""
+    k = next((i for i, rangs in enumerate(DEUX) if rang in rangs), None)
+    trempe = max(0.0, A.CRUE - (hauteur(9, k) - SOUS - LONG)) if k is not None and rang <= CRUE_RANG else 0.0
+    return Banniere(l=LARGE, h=LONG, usure=replace(RONDES[rang], maree=round(trempe, 3)), rang=rang, graine=40 + rang, mur=0.45, vent=(0.0, -0.12, 0.0))
 
 
 @cache
@@ -195,7 +200,7 @@ def tabouret(m, d=0):
 
 # ---- le corps de garde : l'indigo du guet, avant la garance du Casque ------------------------------------------------------------------------
 GUET = {
-    0: Usure(perte=0.16, dents=0.16, passe=0.85, maree=0.70),
+    0: Usure(perte=0.16, dents=0.16, passe=0.85, reprises=((-0.30, 1.90, 2.45),)),       # quatorze mètres plus haut que le gardien : la crue n'est jamais venue ici
     1: Usure(perte=0.45, dents=0.45, passe=0.60, fentes=((0.25, 1.20, 0.10),)),
     2: Usure(perte=0.20, dents=0.18, passe=0.70, pattes_rompues=(0,), pieces=((0.22, 2.35, 0.26, 0.30, 9, "Garance"),)),
 }

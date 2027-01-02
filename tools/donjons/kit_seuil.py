@@ -667,6 +667,15 @@ def _ecaille_du_bord(s):
     return k, x - bas, b[k] - bas
 
 
+@cache
+def _developpe():
+    """La largeur du cadre, mise à plat : le fond de la feuillure est aussi long que le devant, l'image doit y descendre sans s'étirer."""
+    w, s = np.linspace(0, CADRE + 0.016, 140), np.linspace(0, _bord_de_stele()[3], 90, endpoint=False)
+    h = _devant_de_stele(np.tile(s, len(w)), np.repeat(w, len(s)))[0].reshape(len(w), len(s)).mean(1)
+    l = np.concatenate([[0.0], np.cumsum(np.hypot(np.diff(w), np.diff(h)))])
+    return w, l / l[-1]
+
+
 def _dent(k, a, l):
     """Le bord est en dents, tournées vers le bas comme celles d'une vieille tortue ; celle du sommet est droite."""
     v = np.clip(a / l, 0, 1)
@@ -810,7 +819,7 @@ def stele(d=0):
     F = lambda q_, h_: FACE(np.column_stack([q_, h_]))
     P = F(q, h).reshape(*forme, 3)
     uk = 0.97 * (2 * u - 1)
-    _panneaux(m, P, colonnes, np.broadcast_to((0, -1.0, 0), P.shape), _carreau(np.tile(k, len(w)), np.tile(uk, len(w)), 0.05 + 0.92 * W_ / CADRE).reshape(*forme, 2), c.reshape(*forme, 4), "Ecaille")
+    _panneaux(m, P, colonnes, np.broadcast_to((0, -1.0, 0), P.shape), _carreau(np.tile(k, len(w)), np.tile(uk, len(w)), 0.05 + 0.92 * np.interp(W_, *_developpe())).reshape(*forme, 2), c.reshape(*forme, 4), "Ecaille")
     # le flanc : les années s'y lisent aussi ; les dents s'effacent vers le dos
     zs = np.linspace(0, 1, (13, 5, 2, 2)[d])
     q0, n0 = _sur_le_bord(S[:len(s)], 0 * s)
@@ -1183,7 +1192,8 @@ def niche(phrase="SIFFLET DE LA TREIZIÈME RONDE", d=0):
             balayage(m, [(x, y + 0.172, haut - 0.03), (x, y + 0.172, 2.215)], 0.0085, "Cuivre", cotes=(10, 7, 4)[d], haut=(0, 1, 0), c=(0.55, 0.15, 0.7, 0))
             if d < 2:
                 tournage(m, [(0.020, haut - 0.004), (0.019, haut + 0.006), (0.0085, haut + 0.012)], "Cuivre", cotes=(14, 8)[d], o=(x, y + 0.172, 0), c=(0.45, 0.35, 0.5, 0))
-    W.galette(m, 0.30, 0.22, 0.060, pose(0, y + 0.055, haut, lacet=3), "Garance", d, ton=0.45, bosses=0.004, graine=3)
+    from .coussins import rembourre
+    rembourre(m, 0.30, 0.22, 0.060, pose(0, y + 0.055, haut, lacet=3), "Garance", d, ton=0.45, use=0.2, graine=3, creux=((0.0, 0.0, 0.055, 0.008),), joue=0.050)
     W.chandelle(m, pose(0.275, y + 0.070, haut), d)
     k_ = min(1.0, 0.72 / L.largeur(phrase, L.TITRE, 0.030, 0.10))
     g = plan((0, y + 0.222, 1.145), (-1, 0, 0), (0, 0, 1), (0, 1, 0))      # lu depuis le large : la droite de qui regarde est à -X
@@ -1413,14 +1423,13 @@ def banc_maillon(d=0):
             pierre_libre(m, (l, w, e), pose(s * 0.99 + b * np.cos(a) * 1.10, b * np.sin(a), 0.014 + r.uniform(-0.01, 0.014), lacet=np.degrees(a) + 90 + r.uniform(-7, 7), tangage=r.uniform(7, 17)), "Ardoise", r, d, arrondi=0.010, houle=0.006, ton=r.uniform(0.25, 0.5))
     if d > 2:
         return m
-    un = Maille()                                           # le coussin : il épouse la barre
-    W.galette(un, 0.46, 0.30, 0.085, pose(), "Toile", d, ton=0.5, bosses=0.006, graine=8)
+    from .coussins import rembourre                         # le coussin : il épouse la barre, les deux cordes l'étranglent, il a gardé la place des gens
 
     def epouse(p):
         y = np.clip(np.abs(p[:, 1]), 0, 0.155)
         return np.column_stack([p[:, 0] + 0.27, p[:, 1], p[:, 2] + BANC_H - 0.006 + 0.94 * (np.sqrt(BANC_R ** 2 - y ** 2) - BANC_R)])
-    un.deforme(epouse)
-    m.joint(un)
+    rembourre(m, 0.46, 0.30, 0.088, pose(), "Toile", d, ton=0.42, use=0.9, graine=8, epouse=epouse, liens=(-0.11, 0.12), creux=((0.01, 0.0, 0.085, 0.016),),
+              piece=(0.168, 0.030, 0.062, 0.070, 11) if d == 0 else None, paille=(-0.222, 0.118, 148) if d == 0 else None)
     for x in (0.16, 0.39):
         enlace(m, (x, 0, BANC_H - BANC_R), (1, 0, 0), 2, 0.0062, d, portee=0.40, sur=("Fer", "Toile"), graine=int(100 * x), bout=0.14 if x > 0.2 else 0.0)
     if d < 2:                                               # la mérelle : trois lignes, trois jetons de cuivre, deux cailloux, et personne n'a rejoué

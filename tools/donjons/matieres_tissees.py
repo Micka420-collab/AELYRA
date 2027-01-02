@@ -24,8 +24,23 @@ def _fils(n, k, graine, fil=1.0):
     return r.normal(0, 1, k) * fil
 
 
-def serge(n, graine, couleurs, fils=160, taille=0.40):
-    """Serge deux et deux : la côte monte en biais. Rend un `Carreau` raccordé."""
+def _duvet(n, nombre, graine, long=(0.006, 0.030)):
+    """Les poils qui se lèvent d'une laine portée : des traits courts et frisés, posés un par un. Rien d'autre ne casse aussi bien la régularité d'une trame."""
+    from PIL import Image, ImageDraw
+    r, m = np.random.default_rng([graine, nombre]), 2 * n
+    im = Image.new("L", (m, m), 0)
+    t = ImageDraw.Draw(im)
+    for _ in range(nombre):
+        pas, a = np.exp(r.uniform(*np.log(long))) / 9, r.uniform(0, 2 * np.pi) + np.cumsum(r.normal(0, 0.30, 9) + r.normal(0, 0.16))
+        q = r.uniform(0, 1, 2) + np.cumsum(np.column_stack([np.cos(a), np.sin(a)]) * pas, 0)
+        f = int(255 * r.uniform(0.30, 1.0) ** 1.4)
+        for dx, dy in {(0, 0), (-np.floor(q[:, 0].min()), 0), (0, -np.floor(q[:, 1].min())), (-np.floor(q[:, 0].max()), 0), (0, -np.floor(q[:, 1].max()))}:
+            t.line([tuple(x) for x in (q + (dx, dy)) * m], fill=f, width=2)
+    return np.asarray(im, float).reshape(n, 2, n, 2).mean((1, 3)) / 255
+
+
+def serge(n, graine, couleurs, fils=208, taille=0.40):
+    """Serge deux et deux : la côte monte en biais, un fil fait deux millimètres. Rend un `Carreau` raccordé."""
     y, x = np.mgrid[0:n, 0:n] / n * fils
     i, j = np.floor(x).astype(int) % fils, np.floor(y).astype(int) % fils
     fx, fy = x - np.floor(x) - 0.5, y - np.floor(y) - 0.5
@@ -42,6 +57,9 @@ def serge(n, graine, couleurs, fils=160, taille=0.40):
     bouloche = lisse(nuage(n, 60, 3, graine + 9, 0.6), 0.34, 0.55)
     c = teinte(*couleurs)(np.clip(ton + 0.10 * bouloche + 0.05 * nuage(n, 5, 4, graine + 10), 0, 1))
     c = c * (0.55 + 0.45 * lisse(h, 0.05, 0.45))[..., None]                   # entre les fils, il fait noir
+    poil = _duvet(n, 5200, graine + 11) * lisse(nuage(n, 7, 3, graine + 12), -0.42, 0.20)
+    c = melange(c, teinte(*couleurs)(np.clip(0.80 + 0.16 * nuage(n, 30, 2, graine + 13), 0, 1)), (0.42 * poil)[..., None])
+    h = np.clip(h * (1 - 0.35 * poil) + 0.62 * poil + 0.20 * bouloche, 0, 1)
     return Carreau(c, h, 0.0026, 0.86 + 0.08 * (1 - h), np.zeros((n, n)), taille, 1.0)
 
 

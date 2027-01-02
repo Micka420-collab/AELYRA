@@ -269,32 +269,22 @@ def ecaille(n, graine=4):
 
 def os(n, graine=5):
     """Os du Titan : une peau d'ivoire cireuse, à peine fibreuse dans sa longueur (vertical de l'image), craquelée en mailles allongées.
-    Par plaques, la peau a sauté : dessous paraît l'os spongieux, troué comme une éponge. C'est lui qui dit « os » et non « bois »."""
+    Aucune plaque sautée ni grande tache ici : à deux mètres de répétition, l'oeil les compte. Elles sont dans le maillage, comme les fentes et les trous."""
     dx, dy = tord(n, 0.016, 3, graine)
-    fibre, fin = nuage(n, 30, 3, graine + 1, 0.6, fy=2, decal=(dx, dy)), nuage(n, 170, 2, graine + 2, 0.6, fy=12, decal=(dx, dy))
+    fibre, fin = nuage(n, 26, 3, graine + 1, 0.6, fy=4, decal=(dx, dy)), nuage(n, 150, 2, graine + 2, 0.6, fy=34, decal=(dx, dy))      # trop longues, ces fibres font du bois
     grain, large = nuage(n, 90, 3, graine + 3, 0.65), nuage(n, 2, 4, graine + 4)
-    champ = nuage(n, 17, 5, graine + 12, 0.56, fy=8, decal=(dx, dy))           # de petites écailles, partout pareilles : une grande tache se reconnaîtrait à chaque répétition. Les grandes sont dans le maillage
-    seuil = float(np.quantile(champ, 0.984))
-    nu = lisse(champ, seuil, seuil + 0.012)                                    # bord franc : une écaille d'os s'est détachée
-    levre = lisse(champ, seuil - 0.040, seuil) * (1 - nu)
-    alveole = piqures(n, 15000, graine + 13, 0.0062, np.ones((n, n)), (dx, dy), (1.0, 0.62))
     pores = piqures(n, 6000, graine + 5, 0.0016, lisse(nuage(n, 5, 5, graine + 6), 0.06, 0.34), (dx, dy), (1.0, 0.42))
     trous = piqures(n, 90, graine + 15, 0.0062, lisse(nuage(n, 3, 3, graine + 16), 0.0, 0.2), (dx, dy), (1.0, 0.6))                # là passaient les vaisseaux
     maille_ = lisse(aretes(n, semis(260, graine + 14, 1.0) * (1.0, 1.0), (dx * 1.4 + 0.012 * nuage(n, 20, 2, graine + 17), dy * 1.4)), 0.0011, 0.0003) * lisse(nuage(n, 4, 4, graine + 18, fy=2), -0.02, 0.18)
-    gerce = lisse(cretes(n, 9, 3, graine + 7, fy=1, decal=(dx * 1.5, dy)), 0.965, 0.990) * lisse(nuage(n, 4, 3, graine + 8, fy=2), 0.02, 0.18)
-    h = norme(0.12 * fibre + 0.055 * fin + 0.24 * large + 0.07 * grain + 0.05 * levre - 0.12 * pores - 0.34 * trous - 0.16 * maille_ - 0.40 * gerce - nu * (0.22 + 0.30 * alveole - 0.08 * grain))
-    strie = lisse(cretes(n, 46, 3, graine + 21, fy=4, decal=(dx, dy)), 0.80, 0.97) * lisse(nuage(n, 6, 4, graine + 22, fy=3), -0.10, 0.25)      # de fines rayures dans la longueur, prises de crasse
-    c = teinte((0.0, "#85704c"), (0.30, "#ab9973"), (0.60, "#c6b898"), (0.85, "#d9d0b9"), (1.0, "#ebe5d5"))(np.clip(0.55 + 0.22 * fibre + 0.20 * fin + 0.34 * large + 0.26 * grain, 0, 1))
-    c = pose(c, 0.34 * strie, lineaire("#7b6742"))
-    c = pose(c, 0.34 * lisse(nuage(n, 5, 5, graine + 10, fy=2), 0.08, 0.36), lineaire("#a88c5c"))                                 # la moelle a teinté l'os
-    c = pose(c, 0.20 * levre, lineaire("#f4eee0"))
+    h = norme(0.050 * fibre + 0.034 * fin + 0.26 * large + 0.065 * grain - 0.12 * pores - 0.34 * trous - 0.16 * maille_)
+    strie = lisse(cretes(n, 40, 3, graine + 21, fy=14, decal=(dx, dy)), 0.84, 0.97) * lisse(nuage(n, 6, 4, graine + 22), 0.0, 0.30)      # de fines rayures dans la longueur, prises de crasse
+    c = teinte((0.0, "#877a63"), (0.30, "#aca189"), (0.60, "#c8bfaa"), (0.85, "#dad4c5"), (1.0, "#ece8de"))(np.clip(0.55 + 0.05 * fibre + 0.05 * fin + 0.40 * large + 0.28 * grain, 0, 1))
+    c = pose(c, 0.12 * strie, lineaire("#7d6d50"))
+    c = pose(c, 0.13 * lisse(nuage(n, 7, 5, graine + 10, fy=3), 0.02, 0.36), lineaire("#a88c5c"))                                 # la moelle a teinté l'os
     c = pose(c, 0.55 * pores, lineaire("#8a7248"))
     c = pose(c, 0.46 * maille_, lineaire("#7d663f"))
-    c = pose(c, nu * (0.55 + 0.20 * grain), lineaire("#b39865"))
-    c = pose(c, 0.82 * nu * alveole, lineaire("#4a381f"))
     c = pose(c, 0.80 * trous, lineaire("#2e2213"))
-    c = pose(c, 0.84 * gerce, lineaire("#3a2c18"))
-    return Carreau(c, h, 0.0075, 0.40 + 0.08 * fibre + 0.10 * grain + 0.30 * np.maximum(pores, np.maximum(gerce, maille_)) + 0.36 * nu, np.zeros((n, n)), 2.0, 1.5)
+    return Carreau(c, h, 0.0070, 0.34 + 0.05 * fibre + 0.10 * grain + 0.30 * np.maximum(pores, maille_), np.zeros((n, n)), 2.0, 1.5)
 
 
 # ---- métaux, bois, laque ----------------------------------------------------------------------------------------------
@@ -326,8 +316,8 @@ def fer(n, graine=7):
     ra = raies(n, 420, graine + 6)
     h = norme(0.34 * coup + 0.06 * val + 0.10 * grain + 0.05 * fin + 0.10 * calamine - 0.42 * pique - 0.05 * ra)
     c = teinte((0.0, "#0f0f12"), (0.35, "#232326"), (0.70, "#3d3b3c"), (1.0, "#656060"))(np.clip(0.42 + 0.10 * val + 0.24 * grain + 0.18 * fin + 0.10 * calamine, 0, 1))
-    roux = teinte((0.0, "#2b1109"), (0.5, "#5f2a13"), (1.0, "#96501f"))(np.clip(0.5 + 0.8 * grain + 0.5 * fin, 0, 1))
-    rouille = np.maximum(0.80 * lisse(pique, 0.05, 0.6), 0.66 * lisse(nuage(n, 11, 5, graine + 7, 0.68) + 0.3 * grain, 0.25, 0.42))
+    roux = teinte((0.0, "#24100a"), (0.5, "#4a2415"), (1.0, "#7a4323"))(np.clip(0.5 + 0.8 * grain + 0.5 * fin, 0, 1))
+    rouille = np.maximum(0.80 * lisse(pique, 0.05, 0.6), 0.36 * lisse(nuage(n, 11, 5, graine + 7, 0.68) + 0.3 * grain, 0.22, 0.60))
     c = pose(c, rouille, roux)
     c = pose(c, 0.45 * ra * (1 - rouille), lineaire("#8d8783"))
     return Carreau(c, h, 0.0070, melange(0.44 + 0.16 * grain, 0.88, rouille), melange(0.92, 0.10, rouille), 1.0, 1.5)
@@ -497,6 +487,42 @@ def masques(n, graine=10):
     return np.dstack([k(nuage(n, 3, 6, graine + 1)), k(d2 - d1), np.clip(0.40 + 0.10 * nuage(n, 10, 4, graine + 2, fy=3) + 0.62 * coulures(n, graine + 5), 0, 1), k(nuage(n, 32, 4, graine + 3, 0.62))])
 
 
+def micro(famille, n=1024, graine=31):
+    """Le grain qu'on ne voit qu'à un bras de distance, partagé par toute une famille : relief (R, V), ton (B), rugosité (A).
+
+    La tuile mesure 30 cm. Le grain va du demi-millimètre au centimètre, sans taille préférée : c'est ce qui le garde vivant à un mètre comme à quatre, et aucune tache ne s'y reconnaît."""
+    g = graine + 17 * list(MICRO).index(famille)
+    seme = lambda nombre, rayon, k, ou=None, etire=(1.0, 1.0): piqures(n, nombre, g + k, rayon, np.ones((n, n)) if ou is None else ou, etire=etire)
+    if famille == "mineral":                                 # des grains serrés l'un contre l'autre, des trous d'épingle, quelques grains tombés
+        corps, fin = nuage(n, 16, 5, g, 0.84), nuage(n, 170, 2, g + 1, 0.9)
+        dx, dy = tord(n, 0.006, 24, g + 5)
+        grains = lisse(aretes(n, semis(2600, g + 6, 1.0), (dx, dy)), 0.0042, 0.0006) * lisse(nuage(n, 9, 3, g + 7), -0.10, 0.22)
+        trous = np.maximum(seme(700, 0.0052, 2), seme(90, 0.0150, 3))
+        h = 0.42 * corps + 0.14 * fin - 0.26 * grains - 0.62 * trous
+        ton, rug = 0.78 * nuage(n, 22, 5, g + 4, 0.86) + 0.26 * fin - 0.42 * grains - 0.95 * trous, 0.5 * fin + 0.3 * corps + 0.6 * trous
+    elif famille == "os":                                    # la fibre, des pores étirés avec elle, et des cheveux de vieille peau
+        fibre, corps, fin = nuage(n, 90, 3, g, 0.84, fy=9), nuage(n, 18, 5, g + 5, 0.84), nuage(n, 170, 2, g + 1, 0.9)
+        pores = np.maximum(seme(900, 0.0052, 2, lisse(nuage(n, 6, 2, g + 4), -0.30, 0.25), (1.0, 0.36)), seme(110, 0.0110, 3, None, (1.0, 0.45)))
+        dx, dy = tord(n, 0.010, 14, g + 6)
+        cheveux = lisse(aretes(n, semis(240, g + 7, 1.0), (dx, dy)), 0.0022, 0.0004) * lisse(nuage(n, 5, 3, g + 8), 0.02, 0.26)
+        h = 0.26 * fibre + 0.24 * corps + 0.10 * fin - 0.60 * pores - 0.34 * cheveux
+        ton, rug = 0.40 * fibre + 0.52 * nuage(n, 20, 5, g + 9, 0.86) + 0.20 * fin - 1.0 * pores - 0.75 * cheveux, 0.5 * corps + 0.3 * fin + 0.7 * pores
+    elif famille == "metal":                                 # des rayures dans tous les sens, de la piqûre, les creux du marteau
+        ra, rb = raies(n, 700, g, long=(0.02, 0.30)), raies(n, 160, g + 6, long=(0.10, 0.60), large=1.6)
+        corps, fin, piq = nuage(n, 16, 5, g + 5, 0.84), nuage(n, 170, 2, g + 1, 0.9), np.maximum(seme(600, 0.0042, 2, lisse(nuage(n, 6, 3, g + 3), -0.1, 0.3)), seme(60, 0.0090, 7))
+        h = 0.20 * corps + 0.08 * fin - 0.30 * ra - 0.40 * rb - 0.50 * piq
+        ton, rug = 0.60 * corps + 0.20 * fin + 0.34 * ra + 0.42 * rb - 0.85 * piq, 0.75 * nuage(n, 18, 4, g + 4, 0.8) + 0.5 * piq - 0.25 * ra - 0.25 * rb
+    else:                                                    # bois : la fibre court dans la longueur (horizontale de l'image), les vaisseaux l'ouvrent, elle se lève par endroits
+        fibre, fin, corps = nuage(n, 5, 4, g, 0.84, fy=70), nuage(n, 22, 2, g + 1, 0.9, fy=230), nuage(n, 16, 4, g + 5, 0.84)
+        vaisseaux = np.maximum(seme(900, 0.0062, 2, None, (0.10, 1.0)), seme(120, 0.0120, 3, None, (0.07, 1.0)))
+        h = 0.44 * fibre + 0.16 * fin + 0.08 * corps - 0.60 * vaisseaux
+        ton, rug = 0.66 * fibre + 0.22 * fin + 0.20 * corps - 0.95 * vaisseaux, 0.4 * corps + 0.3 * fibre + 0.6 * vaisseaux
+    borne = lambda x: np.clip(0.5 + 0.5 * (x - x.mean()) / (2.8 * x.std()), 0, 1)
+    no = normale(norme(h), MICRO[famille]) * 0.5 + 0.5
+    return (np.dstack([no[..., 0], no[..., 1], borne(ton), borne(rug)]) * 255 + 0.5).astype(np.uint8)
+
+
+MICRO = {"mineral": 0.0090, "os": 0.0062, "metal": 0.0042, "bois": 0.0085}      # hauteur du relief rapportée à la largeur de la tuile
 MATIERES = {"Calcaire": calcaire, "Dalle": dalle, "Ardoise": ardoise, "Strate": strate, "Ecaille": ecaille, "Os": os, "Cuivre": cuivre, "Fer": fer, "Bois": bois, "Mousse": mousse, "Laque": laque, "Cuir": cuir, "Craie": craie, "Ecrits": ecrits}
 TAILLES = {"Calcaire": 2048, "Dalle": 2048, "Ardoise": 1024, "Strate": 1024, "Ecaille": 2048, "Os": 2048, "Cuivre": 1024, "Fer": 1024, "Bois": 1024, "Mousse": 512, "Laque": 1024, "Cuir": 1024, "Craie": 1024, "Ecrits": 512,
            "Toile": 1024, "Garance": 1024, "Chanvre": 512, "Passementerie": 1024, "Broderie_dg_underways": 2048, "Broderie_guet": 1024}
@@ -529,4 +555,8 @@ def ecris(dossier, noms=None, reduit=1):
         f = d / "T_Donjon_Masques.png"
         Image.fromarray((masques(1024 // reduit) * 255 + 0.5).astype(np.uint8)).save(f, compress_level=6)
         faits.append(f)
+        for famille in MICRO:
+            f = d / f"T_Donjon_Micro_{famille}.png"
+            Image.fromarray(micro(famille, 1024 // reduit)).save(f, compress_level=6)
+            faits.append(f)
     return faits

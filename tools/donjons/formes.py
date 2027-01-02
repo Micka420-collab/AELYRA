@@ -707,10 +707,13 @@ def _dans_la_nappe(P, x, y):
     return np.where(v >= u, a + v * (b - a) + u * (c - b), a + u * (e - a) + v * (c - e))
 
 
-def os_long(m, points, gros, fin, r, d=0, cotes=12, pas=0.35, plat=0.8, matiere="Os", haut=None, tete=1.0, creux_bas=True, taches=(), finesse=None, galbe=0.8, gerces=None):
+def os_long(m, points, gros, fin, r, d=0, cotes=12, pas=0.35, plat=0.8, matiere="Os", haut=None, tete=1.0, creux_bas=True, taches=(), finesse=None, galbe=0.8, gerces=None, bord=0, allure=None, vers=None, soudure=None):
     """Côte du Titan : section ovale, crête sur le dos, bouts renflés, noeuds. `gros` et `fin` : rayons au pied et à la pointe.
     `taches` : abscisses (0 à 1) d'où l'eau du cuivre a coulé ; l'os y verdit. `finesse` : côté des mailles au pied, pour un os qu'on touche ;
-    `galbe` : plus il est grand, plus l'os garde sa largeur ; `gerces` : fentes de séchage (par défaut, selon la taille)."""
+    `galbe` : plus il est grand, plus l'os garde sa largeur ; `gerces` : fentes de séchage (par défaut, selon la taille) ;
+    `bord` : 1 ou -1, une vraie côte de cage : une face presque plate, un bord tranchant de ce côté, et derrière lui la gouttière où passait l'artère ;
+    `soudure` : abscisse d'une vieille cassure, ressoudée en bourrelet ;
+    `allure` : largeur relative le long de l'os, en fonction de l'abscisse (0 à 1) ; `vers` : (abscisse basse, abscisse haute, nombre), là où les vers de mer l'ont percé."""
     fin_ = finesse or float(np.clip(0.26 * gros, 0.016, 0.075))       # de près, la finesse suit la grosseur de l'os
     if d == 0 and finesse:                                 # fin à portée de main, plus large en montant
         q = courbe(points, 1601)
@@ -724,15 +727,22 @@ def os_long(m, points, gros, fin, r, d=0, cotes=12, pas=0.35, plat=0.8, matiere=
     l0 = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
     s = l0 / l0[-1]
     ray = gros + (fin - gros) * s ** galbe
-    ray = ray * (1 + 0.42 * tete * lisse(s, 0.10, 0.0) + 0.22 * tete * lisse(s, 0.93, 1.0))
+    ray = ray * (1 + 0.42 * tete * lisse(s, 0.10, 0.0) + 0.22 * tete * lisse(s, 0.93, 1.0)) * (1 if allure is None else allure(s))
     g = r.uniform(0, 50)
-    noeuds = [(r.uniform(0.12, 0.88) * l0[-1], r.uniform(0, 2 * np.pi), r.uniform(0.05, 0.13), r.uniform(0.7, 1.5)) for _ in range(int(min(5, 1 + l0[-1] / (9 * gros))))] if tete > 0 else []
+    noeuds = [(r.uniform(0.12, 0.88) * l0[-1], r.uniform(0, 2 * np.pi), r.uniform(0.05, 0.13), r.uniform(0.7, 1.5)) for _ in range(int(min(5, 1 + l0[-1] / (9 * gros))))] if tete > 0 and not bord else []
 
     plaies = [(r.uniform(0.10, 0.60) * l0[-1], r.uniform(-1.3, 1.3), r.uniform(0.030, 0.045), r.uniform(0.35, 0.75) * gros) for _ in range(int(min(4, l0[-1] / (14 * gros))))] if tete > 0 and gros > 0.18 else []
     gros_os = gros > 0.18 and matiere == "Os"
     ra = alea("gerces", int(1000 * g), int(1000 * gros))
     fentes = _gerces(ra, l0, ray, int(round(l0[-1] * 1.1)) if gerces is None else gerces, gros) if d == 0 and gros_os else []
     trous = [(ra.uniform(0.03, 0.9) * l0[-1], ra.uniform(0, 2 * np.pi), ra.uniform(0.006, 0.015)) for _ in range(int(l0[-1] * 0.8))] if d == 0 and gros_os else []
+
+    if vers and d == 0:                                     # les vers de mer vivent serrés : par nids, jamais un par un
+        for _ in range(int(vers[2])):
+            lc, ac = ra.uniform(vers[0], vers[1]) * l0[-1], ra.uniform(-1.9, 1.9)
+            rn = float(np.interp(lc, l0, ray))
+            for x, y in ra.normal(0, 1, (int(ra.integers(7, 19)), 2)) * (0.075, 0.055):
+                trous.append((float(np.clip(lc + x, vers[0] * l0[-1], vers[1] * l0[-1])), (ac + y / rn) % (2 * np.pi), float(ra.uniform(0.0032, 0.0078))))
 
     def pres_des_fentes(l, a, large):
         """1 au bord d'une fente, 0 à `large` mètres : là l'os s'est rongé et la crasse s'est mise."""
@@ -744,13 +754,24 @@ def os_long(m, points, gros, fin, r, d=0, cotes=12, pas=0.35, plat=0.8, matiere=
             if len(i):
                 z[i] = np.maximum(z[i], w[i, None] * np.exp(-(np.angle(np.exp(1j * (a[i] - c[i, None]))) * np.interp(l[i], l0, ray) / large) ** 2))
         for lc, ac, e in trous:
-            i = np.nonzero(np.abs(l[:, 0] - lc) < 4 * large)[0]
+            lg = large * (1.0 if e > 0.006 else 0.55)        # autour d'un petit trou, la crasse s'étend moins
+            i = np.nonzero(np.abs(l[:, 0] - lc) < 4 * lg)[0]
             if len(i):
-                z[i] = np.maximum(z[i], np.exp(-(((l[i] - lc) / 1.6) ** 2 + (np.angle(np.exp(1j * (a[i] - ac))) * np.interp(l[i], l0, ray)) ** 2) / (0.8 * large) ** 2))
+                z[i] = np.maximum(z[i], (1.0 if e > 0.006 else 0.7) * np.exp(-(((l[i] - lc) / 1.6) ** 2 + (np.angle(np.exp(1j * (a[i] - ac))) * np.interp(l[i], l0, ray)) ** 2) / (0.8 * lg) ** 2))
         return z
 
+    def couture(l, a):
+        """Distance à la ligne de la cassure : elle fait le tour de l'os en zigzag, comme une vraie fracture."""
+        return l - soudure * l0[-1] - 0.13 * np.sin(a + g) - 0.055 * np.sin(3 * a + 2 * g) - 0.030 * np.sin(7 * a + 5 * g)
+
     def relief(l, a):
-        z = 1 + 0.055 * np.sin(l * 2.1 + g) + 0.035 * np.sin(l * 5.3 + 2 * a + g) + 0.05 * np.cos(3 * a + 0.5 * l)
+        if bord:                                            # une côte : lisse et longue, ses reliefs courent d'un bout à l'autre
+            u, t_ = l / l0[-1], np.angle(np.exp(1j * a)) * bord
+            onde, court = 0.10 * np.sin(0.55 * l + g), lisse(u, 0.02, 0.13) * lisse(u, 1.0, 0.86)
+            z = 1 + 0.014 * np.sin(0.8 * l + g) + 0.016 * np.cos(3 * a + 0.35 * l)
+            z = z + court * (0.095 * np.exp(-((t_ - 1.22 - onde) / 0.15) ** 2) - 0.150 * np.exp(-((t_ - 0.74 - onde) / 0.20) ** 2) + 0.045 * np.exp(-((t_ + 1.05 + onde) / 0.30) ** 2))
+        else:
+            z = 1 + 0.055 * np.sin(l * 2.1 + g) + 0.035 * np.sin(l * 5.3 + 2 * a + g) + 0.05 * np.cos(3 * a + 0.5 * l)
         for lc, ac, f, e in noeuds if d < 2 else ():
             z = z + f * np.exp(-((l - lc) / (e * gros)) ** 2 - ((np.angle(np.exp(1j * (a - ac)))) / 0.62) ** 2)
         if d == 0:                                          # une crête où s'attachait le muscle, une gouttière en dessous, des bouts rugueux : c'est un os, pas un poteau
@@ -759,16 +780,20 @@ def os_long(m, points, gros, fin, r, d=0, cotes=12, pas=0.35, plat=0.8, matiere=
             bout = lisse(l / l0[-1], 0.13, 0.0) + lisse(l / l0[-1], 0.92, 1.0)
             tour = np.angle(np.exp(1j * a))
             z = z + 0.050 * bosse + (0.012 + 0.030 * bout * min(1, tete)) * grain
+            if soudure is not None:                         # le cal : un bourrelet grumeleux, et la fente qu'il n'a jamais tout à fait comblée
+                x = couture(l, a)
+                z = z + 0.060 * np.exp(-(x / 0.10) ** 2) * (1 + 1.6 * grain) + 0.030 * np.exp(-(x / 0.26) ** 2) * (1 + 2.5 * grain) - 0.075 * np.exp(-(x / 0.020) ** 2)
             for lc, ac, f, e in plaies:                      # là, toute une plaque a sauté : bord franc, fond rugueux
                 x = np.hypot((l - lc) / (e * 1.5), np.angle(np.exp(1j * (a - ac))) * gros * max(1.0, plat) / e) + 0.55 * grain + 0.30 * bosse
                 z = z - f * lisse(x, 1.0, 0.90) * (1 - 0.35 * grain)
-            z = z + 0.050 * np.exp(-(tour / 0.13) ** 2) * np.clip(0.7 + 1.4 * bosse, 0, 1.5) - 0.070 * np.exp(-((tour - 2.35 - 0.3 * bosse) / 0.26) ** 2) * lisse(l / l0[-1], 0.05, 0.25) * lisse(l / l0[-1], 1.0, 0.8)
+            if not bord:
+                z = z + 0.050 * np.exp(-(tour / 0.13) ** 2) * np.clip(0.7 + 1.4 * bosse, 0, 1.5) - 0.070 * np.exp(-((tour - 2.35 - 0.3 * bosse) / 0.26) ** 2) * lisse(l / l0[-1], 0.05, 0.25) * lisse(l / l0[-1], 1.0, 0.8)
             if fentes:
                 z = z - 0.010 / np.interp(l, l0, ray) * pres_des_fentes(l, a, max(0.026, 1.1 * fin_))
             if finesse:                                     # la peau de l'os de mer : de petites cuvettes, que le sable a creusées
                 z = z + 0.0045 / np.interp(l, l0, ray) * volume(p * gros, 0.075, 2, int(37 * g) + 5).reshape(l.shape)
         return z
-    sec = lambda a: 1 + 0.16 * np.clip(np.cos(a), 0, 1) ** 3 - 0.06 * np.cos(2 * a)
+    sec = (lambda a: (np.abs(np.cos(a)) ** 2.5 + np.abs(np.sin(a)) ** 2.5) ** -0.4) if bord else (lambda a: 1 + 0.16 * np.clip(np.cos(a), 0, 1) ** 3 - 0.06 * np.cos(2 * a))
     ton = r.uniform(0.35, 0.7)
 
     def couleur(l, a):
@@ -787,12 +812,21 @@ def os_long(m, points, gros, fin, r, d=0, cotes=12, pas=0.35, plat=0.8, matiere=
             cr = np.clip(cr + 0.95 * np.clip(0.60 * w - 0.9 * v - 0.04, 0, 1) + 0.15 * np.clip(-v, 0, 1), 0, 1)
             if fentes:
                 cr = np.maximum(cr, 0.85 * pres_des_fentes(l[:, None], np.broadcast_to(a, z.shape), max(0.034, 1.3 * fin_)))
+        if soudure is not None:
+            x = couture(*np.broadcast_arrays(l[:, None], a[None]))
+            cr = np.maximum(cr, 0.95 * np.exp(-(x / 0.034) ** 2) + 0.35 * np.exp(-(x / 0.16) ** 2))
         for t in taches:                                    # sous chaque cercle, des coulures de toutes les longueurs : l'eau choisit ses chemins
             bas = np.clip((t - z) * l[-1], 0, None)
             e = volume(np.column_stack([gros * np.cos(a), gros * np.sin(a), 0 * a + 17.3 * t]), max(0.10, 0.17 * gros), 3, int(37 * g) + 9)
             e = np.clip(0.42 + 2.1 * e, 0.03, 1.0) ** 1.5
             cr = np.maximum(cr, 0.95 * (z <= t) * (0.30 + 0.70 * e) * np.exp(-(bas / (0.07 + 1.15 * e * (0.6 + gros))) ** 1.4))
-        return np.stack([te, cr, np.broadcast_to(0.35 * np.clip(np.cos(a), 0, 1) ** 4, z.shape), 0 * z], -1)
+        us = 0.35 * np.clip(np.cos(a), 0, 1) ** 4
+        if bord:                                            # la gouttière garde la crasse ; le bord tranchant est le premier à s'user
+            t_ = np.angle(np.exp(1j * a)) * bord
+            onde = 0.10 * np.sin(0.55 * l[:, None] + g)
+            cr = np.clip(cr + 0.34 * np.exp(-((t_[None] - 0.72 - onde) / 0.17) ** 2), 0, 1)
+            us = 0.18 * np.clip(np.cos(a), 0, 1) ** 4 + 0.62 * np.exp(-((t_[None] - 1.22 - onde) / 0.12) ** 2)
+        return np.stack([te, cr, np.broadcast_to(us, z.shape), 0 * z], -1)
     ici = len(m.lots)
     balayage(m, q, np.column_stack([ray, ray * plat]), matiere, cotes=k, section=sec, relief=relief if d < 3 else None, c=couleur, haut=haut, dec=tuple(r.uniform(0, 1, 2)))
     if fentes or trous:                                     # le noir des fentes et des pores, posé sur les vrais triangles
@@ -808,7 +842,7 @@ def os_long(m, points, gros, fin, r, d=0, cotes=12, pas=0.35, plat=0.8, matiere=
             i = (np.arange(len(x) - 1)[:, None] * 3 + np.arange(2)).ravel()
             tr = np.concatenate([np.stack([i, i + 1, i + 4], 1), np.stack([i, i + 4, i + 3], 1)])
             N_ = np.repeat(nn, 3, 0)
-            m.ajoute(B.reshape(-1, 3), accorde(B.reshape(-1, 3), tr, N_), np.column_stack([np.tile([0.0, 0.01, 0.02], len(x)), np.repeat(x, 3)]), "Ardoise", n=N_, c=np.tile([0.0, 1.0, 0.0, 0.0], (3 * len(x), 1)))
+            m.ajoute(B.reshape(-1, 3), accorde(B.reshape(-1, 3), tr, N_), np.column_stack([np.tile([0.0, 0.01, 0.02], len(x)), np.repeat(x, 3)]), "Seve", n=N_, c=np.tile([0.0, 1.0, 0.0, 0.0], (3 * len(x), 1)))
         for lc, ac, e in trous:
             o = np.linspace(0, 2 * np.pi, 9)[:-1]
             i, j = rang(lc + 1.7 * e * np.cos(o) * (1 + 0.2 * np.sin(3 * o + lc))), tour(ac + e * np.sin(o) / np.interp(lc, l0, ray))
@@ -817,7 +851,7 @@ def os_long(m, points, gros, fin, r, d=0, cotes=12, pas=0.35, plat=0.8, matiere=
             nn = _unite(_dans_la_nappe(Q, i, j))
             B = _dans_la_nappe(P, i, j) + 0.0004 * nn
             B, nn = np.vstack([B, B.mean(0)]), np.vstack([nn, _unite(nn.mean(0)[None])])
-            m.ajoute(B, accorde(B, [(x, (x + 1) % 8, 8) for x in range(8)], nn), B[:, :2] * 0.3, "Ardoise", n=nn, c=np.tile([0.0, 1.0, 0.0, 0.0], (9, 1)))
+            m.ajoute(B, accorde(B, [(x, (x + 1) % 8, 8) for x in range(8)], nn), B[:, :2] * 0.3, "Seve", n=nn, c=np.tile([0.0, 1.0, 0.0, 0.0], (9, 1)))
     return m
 
 
