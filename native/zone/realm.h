@@ -67,6 +67,7 @@ struct Beast {
     double stirred = 0;
     int moons = 0;                  // niveau de nuit qui fait sa force, de 0 à 3 : il ne change jamais pendant un combat
     double strayed = -1;            // meute : depuis quand elle traîne loin de sa place
+    bool gave_up = false;           // meute : elle a renoncé à la proie que les autres poursuivent encore
 };
 
 // Une meute dehors, éveillée ou non : pour la carte, les habitants et l'affichage.

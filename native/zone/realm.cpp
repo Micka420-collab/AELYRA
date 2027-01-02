@@ -713,6 +713,7 @@ void Realm::go_home(Beast& beast, Body& b) {
     b.uid = 0;
     b.vx = b.vy = 0;
     beast.life = Life::Returning;
+    beast.gave_up = true;
     beast.until = now() + rules_.return_timeout;
     beast.helpers.clear();
     note("return", b).at = beast.home;
@@ -1032,9 +1033,11 @@ void Realm::prowl() {
         }
         // Un cri, puis les autres arrivent : on a le temps de comprendre qu'on ne se battra pas contre une seule bête.
         const int prey = first ? unit(first)->focus : 0;
+        const Unit* quarry = prey ? fight_.find(prey) : nullptr;
         if (!first) lair.called = -1;
         else if (lair.called < 0) {
             lair.called = now();
+            for (auto& den : lair.dens) if (auto it = beasts_.find(den.beast); it != beasts_.end()) it->second.gave_up = false;
             Note& n = note("call", bodies_[first]);
             n.by = id_of(prey);
             n.what = lair.camp.key;
@@ -1048,7 +1051,10 @@ void Realm::prowl() {
             Body& b = bodies_[it->first];
             Unit* u = fight_.find(b.uid);
             if (!u || !u->threat.empty() || u->acting) continue;
-            if (rally && flat(b.at, bodies_[first].at) <= law.call) { u->threat[prey] = 1; continue; }
+            // Celle qui a renoncé ne revient au cri des autres que si la proie est à sa portée. Sinon elles se relaieraient sans fin devant
+            // quelqu'un qu'aucune ne peut atteindre.
+            const bool worth = !beast.gave_up || (quarry && flat({quarry->x, quarry->y, 0}, beast.home) <= u->stats.leash);
+            if (rally && worth && flat(b.at, bodies_[first].at) <= law.call) { u->threat[prey] = 1; continue; }
             beast.home = berth(lair, d);
             u->hx = beast.home.x;
             u->hy = beast.home.y;

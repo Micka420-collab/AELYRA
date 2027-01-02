@@ -8,7 +8,7 @@ Demande de Micka, le 30 décembre 2026 : des monstres qui apparaissent la nuit s
 | État | Dans le serveur de zone et dans la carte d'Oréa. Pas encore visible dans Unreal, et jamais joué par de vraies personnes |
 | Provenance | Règles, textes et code écrits pour AELYRA. Aucune ressource de tiers, aucun son, aucun modèle |
 | Licence | Tous droits réservés, voir [LICENSE](../../LICENSE) |
-| Budget | 0 €. Serveur : moins d'1 ms par pas avec 100 joueurs et 142 bêtes de nuit au combat, sur les 50 ms d'un pas |
+| Budget | 0 €. Serveur : 0,2 ms par pas en général, moins de 2 ms au plus, avec 100 joueurs et 145 bêtes de nuit au combat, sur les 50 ms d'un pas |
 | Essais | Contrôles `Night validation`, `Zone validation` et `World validation` ; commandes en bas de page |
 
 ## Ce qui arrive quand le soleil se couche
@@ -45,7 +45,8 @@ Ces lunes durcissent aussi les bêtes hostiles des camps de la zone. Elles ne ch
 
 ## Un risque qu'on voit et qu'on choisit
 
-- **Les villes, les maisons, les départs et les grandes routes restent sûrs.** Depuis une grande route, un portail, un seuil ou une halte, aucune meute ne flaire personne, même la nuit la plus dure. Une bête lancée sur quelqu'un renonce avant d'atteindre une zone sûre. Deux preuves de la carte le vérifient (`night_roads`, `night_safe`), et huit fuites vers un abri, jouées avec le vrai serveur, ont vu les bêtes s'arrêter à 17 m de sa limite ou plus tôt.
+- **Les villes, les maisons, les départs et les grandes routes restent sûrs.** Depuis une grande route, un portail, un seuil ou une halte, aucune meute ne flaire personne, même la nuit la plus dure. Une bête lancée sur quelqu'un renonce avant d'atteindre une zone sûre. Deux preuves de la carte le vérifient (`night_roads`, `night_safe`), et 44 fuites vers un abri, jouées avec le vrai serveur, ont vu les bêtes s'arrêter à 17 m de sa limite ou plus tôt.
+- **Elles renoncent ensemble.** Celle qui a rebroussé chemin ne revient au cri des autres que si la proie est de nouveau à sa portée. Quelqu'un qui s'abrite voit la meute rentrer, au lieu de la voir se relayer sans fin devant lui.
 - **On les voit venir.** Une meute se montre dès 110 m et marche au pas, 1,3 m/s, en file, sur un chemin qui ne change pas. Aucune bête n'apparaît à moins de 40 m de quelqu'un.
 - **Elles s'appellent.** Celle qui flaire quelqu'un crie ; celles qui sont à moins de 24 m n'arrivent que 1,2 s plus tard.
 - **Les attaques s'annoncent comme de jour.** La nuit raccourcit l'attente entre deux attaques, jamais l'annonce d'un coup.
@@ -54,15 +55,15 @@ Ces lunes durcissent aussi les bêtes hostiles des camps de la zone. Elles ne ch
 
 ## Où elles marchent
 
-La carte trace un chemin fermé par meute, de 220 à 520 m, atteignable à pied et suivi par la file entière sans tomber ni buter. Il y en a 54 ; 56 étaient voulus, et deux n'ont pas trouvé de place assez loin des abris.
+La carte trace un chemin fermé par meute, de 220 à 520 m, atteignable à pied et suivi par la file entière sans tomber ni buter. Il y en a 53 ; 56 étaient voulus, et trois n'ont pas trouvé de place assez loin des abris.
 
 | Zone | Chemins | Niveaux | Qui marche |
 |---|---|---|---|
-| Pli des Semences | 6 | 4 à 6 | Acariens de Suture, Follets de braise |
-| Galerie des Murmures | 3 | 5 à 8 | Masques errants, Scribes effacés |
-| Ravin des Cendres | 5 | 6 à 10 | Mâche-Cendres, Follets de braise |
+| Pli des Semences | 6 | 3 à 5 | Acariens de Suture, Follets de braise |
+| Galerie des Murmures | 2 | 7 à 8 | Masques errants, Scribes effacés |
+| Ravin des Cendres | 5 | 7 à 10 | Mâche-Cendres, Follets de braise |
 | Grève des Mues | 19 | 8 à 16 | Mues creuses, Sonneurs noyés |
-| Vannes-Basses | 6 | 10 à 20 | Sonneurs noyés, Gardes de cendre |
+| Vannes-Basses | 6 | 11 à 20 | Sonneurs noyés, Gardes de cendre |
 | Crête des Astres | 6 | 15 à 30 | Raies des Bourrasques |
 | Pont coupé | 2 | 18 à 19 | Pontiers restés, Sonneurs noyés |
 | Frontière des Sutures, entre joueurs | 3 | 12 à 14 | Rôdeurs des Coutures, Veuves des Sutures |
@@ -79,28 +80,28 @@ Sur la vraie carte, avec le vrai serveur et le vrai terrain, en attaquant la bê
 | Bêtes attaquées chez elles | Seul | À deux | À trois |
 |---|---|---|---|
 | De jour, un camp | 100 %, 37 s | 100 %, 23 s | 100 %, 17 s |
-| Une lune, 4 bêtes | 98 %, 30 s | 100 %, 19 s | 100 %, 13 s |
-| Deux lunes, 5 bêtes | 61 %, 48 s | 100 %, 27 s | 100 %, 16 s |
-| Trois lunes, 6 bêtes | 21 %, 83 s | 95 %, 42 s | 100 %, 24 s |
+| Une lune, 4 bêtes | 99 %, 31 s | 100 %, 19 s | 100 %, 14 s |
+| Deux lunes, 5 bêtes | 66 %, 43 s | 100 %, 25 s | 100 %, 17 s |
+| Trois lunes, 6 bêtes | 28 %, 76 s | 97 %, 39 s | 100 %, 23 s |
 
-Qui marche sur un sentier sans chercher le combat peut l'éviter en regardant devant soi. Le joueur prudent laisse passer la meute qu'il voit, et repart au plus tard une minute après :
+Qui marche sur un sentier sans chercher le combat peut l'éviter en regardant devant soi. Le joueur prudent laisse passer la meute qu'il voit, et repart au plus tard une minute après (douze parties par case) :
 
 | Sur un sentier | Croise une meute | Arrive, seul | Arrive, à deux | Attente moyenne |
 |---|---|---|---|---|
 | De jour | 0 % | 100 % | 100 % | |
-| Nuit calme, sans regarder | 23 % | 98 % | 100 % | |
-| Nuit calme, en regardant | 10 % | 99 % | 100 % | 26 s |
-| Nuit ordinaire, sans regarder | 19 % | 96 % | 100 % | |
-| Nuit ordinaire, en regardant | 6 % | 98 % | 100 % | 23 s |
-| Nuit de chasse, sans regarder | 27 % | 89 % | 100 % | |
-| Nuit de chasse, en regardant | 9 % | 96 % | 100 % | 26 s |
-| Zone entre joueurs, de jour | 0 % | 67 % | 71 % | |
-| Zone entre joueurs, la nuit, sans regarder | 31 % | 50 % | 71 % | |
-| Zone entre joueurs, la nuit, en regardant | 8 % | 62 % | 71 % | 15 s |
+| Nuit calme, sans regarder | 17 % | 99 % | 100 % | |
+| Nuit calme, en regardant | 8 % | 100 % | 100 % | 18 s |
+| Nuit ordinaire, sans regarder | 18 % | 97 % | 100 % | |
+| Nuit ordinaire, en regardant | 5 % | 99 % | 100 % | 19 s |
+| Nuit de chasse, sans regarder | 20 % | 95 % | 100 % | |
+| Nuit de chasse, en regardant | 7 % | 98 % | 100 % | 20 s |
+| Zone entre joueurs, de jour | 0 % | 67 % | 74 % | |
+| Zone entre joueurs, la nuit, sans regarder | 31 % | 47 % | 69 % | |
+| Zone entre joueurs, la nuit, en regardant | 15 % | 56 % | 69 % | 16 s |
 
 Dans les zones de combat entre joueurs, ce sont les camps qui arrêtent les marcheurs, de jour comme de nuit : un marcheur sur trois en réveille un. Elles étaient déjà dures avant cette page.
 
-Le serveur, avec 100 personnes et 142 bêtes dans la Grève des Mues sous trois lunes, jusqu'à 18 groupes au combat en même temps : 0,19 ms par pas en général, 0,78 ms au pire centième, 0,91 ms au plus. Mesuré sur une machine de calcul, pas sur le serveur du jeu.
+Le serveur, avec 100 personnes et 145 bêtes dans la Grève des Mues sous trois lunes, jusqu'à 19 groupes au combat en même temps : 0,21 ms par pas en général, 0,85 ms au pire centième, 1,68 ms au plus. Mesuré sur une machine de calcul, pas sur le serveur du jeu.
 
 ## Le butin
 
@@ -126,15 +127,16 @@ Pour changer la dureté d'une nuit, il suffit de changer `night.json`, puis de r
 ```sh
 python -m unittest discover -s tests/night -t .   # le plus gros coup possible, l'annonce des attaques, chaque zone dangereuse a sa nuit
 python -m tools.night.traces                      # mêmes réponses en Python qu'en C++
-python -m tools.night.orea                        # des nuits entières sur la vraie carte : 26 s, plus la compilation
+python -m tools.night.orea                        # des nuits entières sur la vraie carte : une demi-minute, plus la compilation
 python -m tools.night.orea --sanitize             # la même chose sous contrôle mémoire : deux minutes et quart
-python -m tools.night.orea mesure 4               # les tableaux de cette page
+python -m tools.night.orea mesure 4               # les combats et le serveur de cette page : une minute
+python -m tools.night.orea sentiers 12            # les sentiers : une minute et demie
 python -m tools.night.lab                         # le banc rapide, sans carte
 python -m tools.night.lab --coups                 # le plus gros coup possible, zone par zone
 python -m unittest tests.world.test_night         # les chemins, relus par un second programme
 ```
 
-`tools.night.orea` joue les nuits les plus peuplées jusqu'à ce que chaque meute ait marché au moins une fois : 232 km en deux nuits, aucune bête à plus de 2,2 m de sa place, et aucun des 84 passants des grandes routes, des portes et des haltes n'est touché.
+`tools.night.orea` joue les nuits les plus peuplées jusqu'à ce que chaque meute ait marché au moins une fois : 227 km en deux nuits, aucune bête à plus de 2,2 m de sa place, et aucun des 84 passants des grandes routes, des portes et des haltes n'est touché.
 
 ## Limites connues
 
@@ -142,7 +144,7 @@ python -m unittest tests.world.test_night         # les chemins, relus par un se
 - Aucune vraie personne n'a joué une nuit. La dureté, la durée et le nombre de meutes sont des propositions.
 - Les mesures viennent de robots sans arbre de compétences. Elles sont à refaire quand celui-ci sera dans `main` : il renforce les joueurs et les bêtes.
 - La marée n'est jouée par aucun serveur. Presque tout le sol des Toits de Halmyre est couvert à marée haute : leurs meutes marcheront dans l'eau tant qu'elles ne sauront pas partir avec la mer.
-- Les sentiers, eux, ne sont pas à l'abri : 27 % de leur longueur passe à portée de flair d'une meute dans le Pli des Semences, 4 à 18 % ailleurs, rien au Pont coupé. C'est voulu sur un sentier, jamais sur une grande route.
+- Les sentiers, eux, ne sont pas à l'abri : 32 % de leur longueur passe à portée de flair d'une meute dans le Pli des Semences, 4 à 17 % ailleurs, rien au Pont coupé. C'est voulu sur un sentier, jamais sur une grande route.
 - Le boss errant (`roam_plate_breaker`) reste sur place : il n'a pas encore de chemin.
-- Deux combats sur cent, contre des camps de jour, n'ont pas fini en quatre minutes : la bête était de l'autre côté d'un mur, et le joueur artificiel ne sait pas en faire le tour. Ils ne sont pas comptés.
+- Deux combats sur cent, presque tous contre des camps de jour, n'ont pas fini en quatre minutes : la bête était de l'autre côté d'un mur, et le joueur artificiel ne sait pas en faire le tour. Ils ne sont pas comptés.
 - Aucun son : le cri d'appel et l'annonce de la nuit attendent les leurs.

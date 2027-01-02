@@ -540,6 +540,39 @@ void call(const Library& lib) {
     check(t.count("call") == 1, "un seul cri par combat");
 }
 
+// Devant quelqu'un qu'aucune ne peut atteindre, chacune court une fois et renonce : elles ne se relaient pas sans fin.
+void renounce(const Library& lib) {
+    chapter = "renoncement";
+    Vigil t(lib, when(lib, kWild, 1, 21));
+    t.turn();
+    t.follow(2);
+    const std::vector<Id> all = beasts(t);
+    if (all.size() != 4) return check(false, "quatre bêtes");
+    const Spot c = t.center();
+    double leash = 1e9, scent = 0;
+    for (Id b : all) { leash = std::min(leash, raw(t, b).stats.leash); scent = std::max(scent, raw(t, b).stats.aggro); }
+    const auto fights = [&](Id b) { return t.realm.unit(b) && !raw(t, b).threat.empty(); };
+    const auto returns = [&](Id b) { return std::count_if(t.seen.begin(), t.seen.end(), [&](const Note& n) { return n.kind == "return" && n.who == b; }); };
+    // La première reste aux prises avec lui, sur place : son cri dure tout ce temps.
+    const auto hold = [&](double seconds, double away) { for (int n = int(seconds * 20); n > 0; --n) { brawl(t, all[0], t.hero); t.realm.steer(t.hero, {c.x + away, c.y, c.z}, -1, 0, 0, 0); t.turn(); } };
+    const double out = leash + 25, within = (scent + leash) / 2;
+    hold(3, out);
+    for (size_t i = 1; i < all.size(); ++i) check(fights(all[i]), "au premier cri, toutes viennent");
+    hold(60, out);
+    for (size_t i = 1; i < all.size(); ++i) check(!fights(all[i]) && returns(all[i]) == 1, "chacune renonce une fois, et s'en tient là : " + std::to_string(returns(all[i])) + " retours");
+    hold(1, within);
+    for (size_t i = 1; i < all.size(); ++i) {
+        if (!t.realm.unit(all[i])) { check(false, "elle est rentrée à sa place"); continue; }
+        const double d = gap(t.realm.body(t.hero)->at, t.realm.beast(all[i])->home);
+        check(d > raw(t, all[i]).stats.aggro && d < leash, "il est à leur portée sans qu'elles le flairent : " + std::to_string(d));
+        check(fights(all[i]), "elles reviennent au cri dès qu'il est à leur portée");
+    }
+    t.follow(40, 100);
+    check(!fights(all[0]) && !fights(all[1]) && t.count("call") == 1, "il s'éloigne : la meute se calme");
+    hold(3, out);
+    check(t.count("call") == 2 && fights(all[1]), "à la chasse suivante, elles viennent de nouveau");
+}
+
 void pause(const Library& lib) {
     chapter = "la meute attend les siens";
     Vigil t(lib, when(lib, kWild, 1, 21) + 20);
@@ -816,9 +849,9 @@ int main(int argc, char** argv) {
     Library lib;
     std::string error;
     if (argc != 2 || !lib.load(read_tables(argv[1]), error)) { std::printf("données refusées : %s\n", error.c_str()); return 2; }
-    for (auto run : {hours, safe, strength, nose, spared, summoned, turning, steady, sizes, twice, walk, gait, slope, bends, seen, shy, call, pause, fallen, dawn, loot, slumber, untouched, refusals}) run(lib);
+    for (auto run : {hours, safe, strength, nose, spared, summoned, turning, steady, sizes, twice, walk, gait, slope, bends, seen, shy, call, renounce, pause, fallen, dawn, loot, slumber, untouched, refusals}) run(lib);
     for (int level : {1, 3}) whole_nights(lib, level);
     if (failures) { std::printf("%d echec(s)\n", failures); return 1; }
-    std::printf("OK nuit : heures, zones sûres, force, flair, renforts, taille, deux nuits, marche, regard, pente, virages, vue de loin, apparition, appel, attente, vaincues, aube, butin, sommeil, refus, nuit entière\n");
+    std::printf("OK nuit : heures, zones sûres, force, flair, renforts, taille, deux nuits, marche, regard, pente, virages, vue de loin, apparition, appel, renoncement, attente, vaincues, aube, butin, sommeil, refus, nuit entière\n");
     return 0;
 }

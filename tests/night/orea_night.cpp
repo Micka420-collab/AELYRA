@@ -29,6 +29,19 @@ std::vector<T> spread(size_t count, F play) {
 
 // ---------------------------------------------------------------- les scènes
 
+// Où poster le guetteur d'une meute : assez près pour la tenir éveillée, assez loin pour n'empêcher aucune sortie, la sienne ou celle d'à côté.
+Spot post(const Spot& pack, const std::vector<Spot>& packs) {
+    Spot best = pack;
+    double room = -1;
+    for (double r : {58.0, 75.0, 95.0}) for (int k = 0; k < 16; ++k) {
+        const Spot p{pack.x + r * std::cos(k * .3927), pack.y + r * std::sin(k * .3927), pack.z};
+        double here = 1e9;
+        for (auto& l : packs) here = std::min(here, flat(p, l));
+        if (here > room + 1) { room = here; best = p; }
+    }
+    return best;
+}
+
 // Toute la nuit, sur toute la carte. Un guetteur par meute les garde éveillées ; des passants marchent sur les grandes routes et
 // d'autres attendent aux haltes, aux portes et aux arches. Chaque bête doit être là où la carte l'annonce, et personne n'est touché.
 std::string whole_night(const Orea& o, const Ground& g, int64_t night, double from, double until) {
@@ -41,22 +54,9 @@ std::string whole_night(const Orea& o, const Ground& g, int64_t night, double fr
         scouts.push_back({0, &c, loop, night::Night::way(law.seed, night, c.key, loop.length())});
     }
     const auto lead = [&](const Scout& s) { const night::Point p = law.along(s.loop, s.way, double(t.realm.clock() - law.nightfall(night)) / 1000, 0, 0).at; return Spot{p.x, p.y, p.z}; };
-    // Le guetteur se tient assez près pour tenir la meute éveillée, assez loin pour n'empêcher aucune sortie, la sienne ou celle d'à côté.
-    const auto post = [&](const Scout& s, const std::vector<Spot>& leads) {
-        const Spot c = lead(s);
-        Spot best = c;
-        double room = -1;
-        for (double r : {58.0, 75.0, 95.0}) for (int k = 0; k < 16; ++k) {
-            const Spot p{c.x + r * std::cos(k * .3927), c.y + r * std::sin(k * .3927), c.z};
-            double here = 1e9;
-            for (auto& l : leads) here = std::min(here, flat(p, l));
-            if (here > room + 1) { room = here; best = p; }
-        }
-        return best;
-    };
     std::vector<Spot> leads;
     for (auto& s : scouts) leads.push_back(lead(s));
-    for (auto& s : scouts) s.id = t.ghost("guetteur_" + s.pack->key, post(s, leads));
+    for (auto& s : scouts) s.id = t.ghost("guetteur_" + s.pack->key, post(lead(s), leads));
     // Les passants.
     struct Passer { Id id; Line line; double s, turn; };
     std::vector<Passer> walkers;
@@ -83,7 +83,7 @@ std::string whole_night(const Orea& o, const Ground& g, int64_t night, double fr
     for (int n = 0; n < steps; ++n) {
         if (n % 20 == 0) {
             for (size_t i = 0; i < scouts.size(); ++i) leads[i] = lead(scouts[i]);
-            for (auto& s : scouts) { const Spot p = post(s, leads); t.realm.steer(s.id, p, 1, 0, 0, 0); }
+            for (size_t i = 0; i < scouts.size(); ++i) t.realm.steer(scouts[i].id, post(leads[i], leads), 1, 0, 0, 0);
         }
         for (auto& w : walkers) {
             w.s += w.turn * o.world.recipe.walk_speed * kDt;
@@ -222,12 +222,21 @@ struct March {
     life::Ms fall;
     March(const Orea& o, const Camp& pack, life::Ms at) : law(o.lib.nights), loop(pack.loop), way(night::Night::way(law.seed, night::Night::night_of(at), pack.key, loop.length())), fall(law.nightfall(night::Night::night_of(at))) {}
     Spot ahead(life::Ms now, double metres) const { const night::Point p = law.along(loop, way, double(now - fall) / 1000, metres, 0).at; return {p.x, p.y, p.z}; }
+    // Le premier point de son chemin, devant elle, à cette distance à vol d'oiseau : beaucoup de chemins reviennent sur eux-mêmes.
+    Spot across(life::Ms now, double away) const {
+        const Spot here = ahead(now, 0);
+        Spot best = here;
+        for (double m = away; m < loop.length() && flat(best, here) < away; m += 3) if (const Spot p = ahead(now, m); flat(p, here) > flat(best, here)) best = p;
+        return best;
+    }
 };
-// Un regard à soixante mètres réveille la meute ; elle sort sans que personne ne la voie apparaître.
+// Un regard au loin réveille les meutes ; elles sortent sans que personne ne les voie apparaître.
 void rouse(Stage& t, const std::vector<March>& marches) {
+    std::vector<Spot> leads;
     std::vector<Id> eyes;
-    for (size_t i = 0; i < marches.size(); ++i) eyes.push_back(t.ghost("guetteur_" + std::to_string(i), marches[i].ahead(t.realm.clock(), 60)));
-    for (int n = 0; n < 50; ++n) { for (size_t i = 0; i < eyes.size(); ++i) t.realm.steer(eyes[i], marches[i].ahead(t.realm.clock(), 60), 1, 0, 0, 0); t.play(); }
+    for (auto& m : marches) leads.push_back(m.ahead(t.realm.clock(), 0));
+    for (size_t i = 0; i < marches.size(); ++i) eyes.push_back(t.ghost("guetteur_" + std::to_string(i), post(leads[i], leads)));
+    for (int n = 0; n < 50; ++n) t.play();
     for (Id id : eyes) t.realm.leave(id);
 }
 
@@ -235,38 +244,57 @@ const std::vector<std::vector<std::string>> kParties = {{}, {"blade", "staff"}, 
 std::vector<std::string> team(size_t size, uint32_t seed) { static const char* const all[] = {"blade", "axe", "staff", "necromancer", "bow"}; return size > 1 ? kParties[size - 1] : std::vector<std::string>{all[seed % 5]}; }
 
 // Quelqu'un attire une meute et court vers l'abri le plus proche. Elle ne le suit jamais dedans, et elle retrouve ensuite son chemin.
-void runaways(const Orea& o, const Ground& g, size_t count) {
+void runaways(const Orea& o, const Ground& g) {
     chapter = "fuite vers un abri";
-    struct Flight { const Camp* pack; double away; Spot from, to; };
-    std::vector<Flight> all;
-    for (auto& c : o.wilds) if (c.prowls()) {
-        Flight best{&c, 1e9, {}, {}};
-        for (size_t i = 0; i < c.loop.size(); i += 3) for (int k = 0; k < 24; ++k) for (double r = 10; r < std::min(best.away, 400.0); r += 5) {
-            const Spot p{c.loop[i].x + r * std::cos(k * .2618), c.loop[i].y + r * std::sin(k * .2618), c.loop[i].z};
-            if (o.safe(p)) { best = {&c, r, {c.loop[i].x, c.loop[i].y, c.loop[i].z}, p}; break; }
+    struct Flight { const Camp* pack = nullptr; life::Ms at = 0; double away = 0; Spot from, to; };
+    const auto entry = [](const Flight& f) { const double k = 30 / f.away; return Spot{f.from.x + k * (f.to.x - f.from.x), f.from.y + k * (f.to.y - f.from.y), f.from.z}; };
+    std::vector<const Camp*> packs;
+    for (auto& c : o.wilds) if (c.prowls()) packs.push_back(&c);
+    const std::vector<std::vector<Flight>> plans = spread<std::vector<Flight>>(packs.size(), [&](size_t i) {
+        const Camp& pack = *packs[i];
+        int most = 3;
+        while (most && !when(o, pack, most, .5)) --most;
+        const life::Ms base = when(o, pack, most, .5);
+        const March march(o, pack, base);
+        std::vector<Flight> ways;                                               // d'où qu'elle passe cette nuit-là, l'abri le plus proche
+        for (life::Ms at = base + 8000; at < base + 400000 && o.lib.nights.prowling(pack.zone, at) == most; at += 4000) {
+            const Spot from = march.ahead(at, 0);
+            for (int k = 0; k < 24; ++k) for (double r = 10; r < 400; r += 5) {
+                const Spot to{from.x + r * std::cos(k * .2618), from.y + r * std::sin(k * .2618), from.z};
+                if (o.safe(to)) { ways.push_back({&pack, at, r, from, to}); break; }
+            }
         }
-        if (best.away < 1e9) all.push_back(best);
-    }
-    std::sort(all.begin(), all.end(), [](auto& a, auto& b) { return a.away < b.away; });
-    all.resize(std::min(all.size(), count));
+        std::stable_sort(ways.begin(), ways.end(), [](auto& a, auto& b) { return a.away < b.away; });
+        // Il va tout droit, vers les bêtes puis vers l'abri : il ne faut ni falaise ni eau en travers.
+        const auto walks = [&](const Spot& from, const Spot& to) {
+            Spot at = g.stand(from);
+            int lean = 1;
+            for (double left = flat(from, to) * 1.3; left > 0 && flat(at, to) > 3; left -= .25) { const double d = flat(at, to); at = g.stride(at, (to.x - at.x) / d, (to.y - at.y) / d, .25, lean); }
+            return flat(at, to) <= 3;
+        };
+        std::vector<Flight> kept;                                               // trois fois par meute, à une demi-minute d'écart au moins
+        for (auto& way : ways) {
+            const bool fresh = std::none_of(kept.begin(), kept.end(), [&](auto& k) { return std::abs(double(k.at - way.at)) < 30000; });
+            if (fresh && walks(entry(way), way.from) && walks(way.from, way.to)) kept.push_back(way);
+            if (kept.size() == 3) break;
+        }
+        return kept;
+    });
+    std::vector<Flight> all;
+    size_t sheltered = 0;
+    for (auto& plan : plans) { sheltered += !plan.empty(); all.insert(all.end(), plan.begin(), plan.end()); }
+    check(sheltered >= 12, "trop peu de meutes ont un abri à portée de course : " + std::to_string(sheltered));
     struct End { double tightest = 1e9, back = -1; bool seen = false, sheltered = false; };
     const std::vector<End> ends = spread<End>(all.size(), [&](size_t i) {
         End out;
         const Flight& flight = all[i];
         const Camp& pack = *flight.pack;
-        int most = 3;
-        while (most && !when(o, pack, most, .5)) --most;
-        const life::Ms base = when(o, pack, most, .5);
-        // L'instant où la meute passe au plus près de l'abri.
-        const March march(o, pack, base);
-        life::Ms at = base;
-        for (life::Ms t = base; t < base + 400000 && o.lib.nights.prowling(pack.zone, t) == most; t += 1000) if (flat(march.ahead(t, 0), flight.from) < flat(march.ahead(at, 0), flight.from)) at = t;
-        Stage t(o, g, at - 8000);
+        const March march(o, pack, flight.at);
+        Stage t(o, g, flight.at - 8000);
         rouse(t, {march});
-        const Id witness = t.ghost("témoin", march.ahead(t.realm.clock(), 60));    // la garde éveillée quand le fuyard est loin
-        const Spot lead = march.ahead(t.realm.clock(), 0);
-        const double away = std::max(1e-6, flat(lead, flight.to));
-        const Id runner = t.join("fuyard", "blade", "Kwang", g.stand({lead.x + 30 * (flight.to.x - lead.x) / away, lead.y + 30 * (flight.to.y - lead.y) / away, lead.z}), true);
+        const auto lookout = [&] { const Spot lead = march.ahead(t.realm.clock(), 0); return post(lead, {lead}); };
+        const Id witness = t.ghost("témoin", lookout());                           // la garde éveillée quand le fuyard est loin
+        const Id runner = t.join("fuyard", "blade", "Kwang", g.stand(entry(flight)), true);
         raw(t, runner).hp = raw(t, runner).hp_max = 1e9;                        // il court jusqu'au bout : c'est la meute que l'on essaie
         double reached = 0;
         for (int n = 0; n < 2400 && out.back < 0; ++n) {
@@ -274,9 +302,9 @@ void runaways(const Orea& o, const Ground& g, size_t count) {
             out.seen = out.seen || t.count("call") > 0;
             if (!out.sheltered && out.seen && o.safe(me.at)) { out.sheltered = true; reached = t.realm.now(); }
             Spot goal = flight.to;
-            if (!out.seen) { const Id beast = t.closest(pack.key, me.at); goal = beast ? t.realm.body(beast)->at : lead; }
+            if (!out.seen) { const Id beast = t.closest(pack.key, me.at); goal = beast ? t.realm.body(beast)->at : flight.from; }
             t.carry(me, t.realm.unit(runner), goal.x - me.at.x, goal.y - me.at.y, out.sheltered && flat(goal, me.at) < 1 ? 0 : t.realm.pace(runner) * kDt, 0, 0);
-            t.realm.steer(witness, march.ahead(t.realm.clock(), 60), 1, 0, 0, 0);
+            t.realm.steer(witness, lookout(), 1, 0, 0, 0);
             t.play();
             size_t home = 0, up = 0;
             for (auto& b : t.realm.bodies()) if (t.key(b.first) == pack.key) {
@@ -284,7 +312,9 @@ void runaways(const Orea& o, const Ground& g, size_t count) {
                 home += t.realm.beast(b.first)->life == Life::Up && !t.realm.unit(b.first)->focus && flat(b.second.at, t.realm.beast(b.first)->home) < 2;
                 if (n % 5 == 0 && out.seen) for (double r = 0; r < out.tightest; r += 1) for (int k = 0; k < 16; ++k) if (o.safe({b.second.at.x + r * std::cos(k * .3927), b.second.at.y + r * std::sin(k * .3927), 0})) out.tightest = std::min(out.tightest, r);
             }
-            if (out.sheltered && up && home == up) out.back = t.realm.now() - reached;
+            // Plus aucune bête dehors : c'est bon si la veille n'en veut plus, et un défaut si la meute devrait marcher.
+            const auto due = [&] { const auto out_now = t.realm.packs(); return std::any_of(out_now.begin(), out_now.end(), [&](auto& p) { return p.key == pack.key; }); };
+            if (out.sheltered && (up ? home == up : !due())) out.back = t.realm.now() - reached;
         }
         return out;
     });
@@ -296,13 +326,13 @@ void runaways(const Orea& o, const Ground& g, size_t count) {
         tightest = std::min(tightest, ends[i].tightest);
         longest = std::max(longest, ends[i].back);
     }
-    std::printf("%zu fuites vers un abri, devant les meutes les plus proches d'une zone sûre : elles s'arrêtent à %.0f m de sa limite ou plus tôt, et ont repris leur chemin en %.0f s au plus\n", ends.size(), tightest, longest);
+    std::printf("%zu fuites vers un abri, devant les %zu meutes qui en ont un à moins de 400 m : elles s'arrêtent à %.0f m de sa limite ou plus tôt, et ont repris leur chemin en %.0f s au plus\n", ends.size(), sheltered, tightest, longest);
 }
 
 // ---------------------------------------------------------------- les mesures
 
 // Un groupe va trouver des bêtes chez elles et se bat jusqu'au bout. `moons` à zéro : un camp, en plein jour.
-struct Bout { bool played = false, won = false, ended = false; double seconds = 0, biggest = 0; int fallen = 0; std::string blow = {}; };
+struct Bout { bool played = false, won = false, ended = false, missing = false; double seconds = 0, biggest = 0; int fallen = 0; std::string blow = {}; };
 Bout assault(const Orea& o, const Ground& g, const Camp& camp, int moons, size_t size, uint32_t seed) {
     Bout out;
     Rng dice(seed * 7919 + 1);
@@ -317,7 +347,8 @@ Bout assault(const Orea& o, const Ground& g, const Camp& camp, int moons, size_t
     if (moons) {
         const March march(o, camp, at);
         rouse(t, {march});
-        door = march.ahead(t.realm.clock(), 45);
+        door = march.across(t.realm.clock(), 45);
+        out.missing = !t.closest(camp.key, door);
     } else {
         // D'où l'on arrive au camp en marchant tout droit, ou presque.
         const Spot heart = g.stand({camp.x, camp.y, camp.z});
@@ -357,7 +388,7 @@ double middle_of(std::vector<double> v, double part = .5) { if (v.empty()) retur
 
 void assaults(const Orea& o, const Ground& g, int rounds) {
     chapter = "bêtes attaquées chez elles";
-    int open = 0, total = 0;
+    int open[2] = {0, 0}, total = 0;                                            // contre des camps, contre des meutes
     std::printf("\n| bêtes attaquées chez elles | seul | à deux | à trois | plus gros coup |\n|---|---|---|---|---|\n");
     for (int moons = 0; moons <= 3; ++moons) {
         static const char* const names[] = {"de jour, un camp", "une lune, une meute de 4", "deux lunes, une meute de 5", "trois lunes, une meute de 6"};
@@ -371,8 +402,9 @@ void assaults(const Orea& o, const Ground& g, int rounds) {
             std::vector<double> took;
             for (size_t i = 0; i < all.size(); ++i) {
                 const Bout& b = all[i];
+                check(!b.missing, prey[i % prey.size()]->key + " n'est pas sortie");
                 total += b.played;
-                open += b.played && !b.ended;
+                open[moons > 0] += b.played && !b.ended;
                 played += b.ended;
                 won += b.won;
                 if (b.won) took.push_back(b.seconds);
@@ -385,7 +417,7 @@ void assaults(const Orea& o, const Ground& g, int rounds) {
         std::printf("%s | %.0f %% |\n", line.c_str(), 100 * biggest);
         std::fflush(stdout);
     }
-    std::printf("%d combats sur %d n'ont pas fini en quatre minutes et ne comptent pas : un mur entre la bête et un joueur artificiel, qui ne sait pas en faire le tour.\n", open, total);
+    std::printf("%d combats sur %d n'ont pas fini en quatre minutes et ne comptent pas, %d contre des camps et %d contre des meutes : un mur entre la bête et un joueur artificiel, qui ne sait pas en faire le tour.\n", open[0] + open[1], total, open[0], open[1]);
 }
 
 // Quelqu'un suit un sentier à travers une zone dangereuse. Distrait, il ne s'arrête que pour se battre. Prudent, il regarde : il laisse
@@ -447,8 +479,35 @@ Trip travel(const Orea& o, const Ground& g, const Trail& trail, life::Ms at, siz
     return out;
 }
 
+// Ce que risque un sentier : la part de sa longueur d'où la pire bête de l'endroit, la pire nuit, flaire quelqu'un.
+void exposure(const Orea& o) {
+    std::map<std::string, std::pair<double, double>> shares;
+    for (auto& path : o.world.paths) if (!path.main) for (size_t i = 1; i < path.pts.size(); ++i) {
+        const aw::V3 &a = path.pts[i - 1], &b = path.pts[i];
+        const Spot p{(a.x + b.x) / 2, (a.y + b.y) / 2, 0};
+        const aw::Zone* zone = o.zone(p);
+        if (!zone || !o.lib.nights.wild(zone->id)) continue;
+        const double metres = std::hypot(b.x - a.x, b.y - a.y);
+        bool smelled = false;
+        for (auto& pack : o.world.packs) {
+            const double scent = o.world.recipe.prowls[size_t(pack.zone)].sight;
+            for (size_t k = 0; k < pack.loop.size() && !smelled; ++k) {
+                const aw::V3 &c = pack.loop[k], &d = pack.loop[(k + 1) % pack.loop.size()];
+                const double wx = d.x - c.x, wy = d.y - c.y, t = std::max(0.0, std::min(1.0, ((p.x - c.x) * wx + (p.y - c.y) * wy) / std::max(1e-9, wx * wx + wy * wy)));
+                smelled = std::hypot(c.x + wx * t - p.x, c.y + wy * t - p.y) <= scent;
+            }
+        }
+        shares[zone->id].first += metres * smelled;
+        shares[zone->id].second += metres;
+    }
+    std::printf("\npart des sentiers à portée de flair :");
+    for (auto& row : shares) std::printf(" %s %.0f %%", row.first.c_str(), 100 * row.second.first / row.second.second);
+    std::printf("\n");
+}
+
 void trips(const Orea& o, const Ground& g, int rounds) {
     chapter = "sentiers";
+    exposure(o);
     std::vector<Trail> trails;
     for (auto& p : o.world.paths) if (!p.main) for (bool back : {false, true}) {
         Trail trail{Line(p.pts, back), p.id, "", 0};
@@ -552,7 +611,7 @@ int main(int argc, char** argv) {
     if (mode == "foule" || mode == "mesure") crowd(*orea, ground, 100, 2);
     if (mode.empty()) {
         refusals(*orea);
-        runaways(*orea, ground, 8);
+        runaways(*orea, ground);
         tours(*orea, ground);
         // Les prochaines nuits les plus peuplées, jusqu'à ce que chaque meute de la carte ait marché au moins une fois.
         chapter = "nuit entière";
