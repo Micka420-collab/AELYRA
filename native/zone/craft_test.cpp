@@ -641,6 +641,13 @@ static void book(const Library& lib, const Tables& tables) {
     w.mood = w.next = "calm";
     check(b.gesture(w, "sign", turn, why) && turn.fresh && turn.good && turn.work.sign, "l'eau qui revient");
     check(b.gesture(w, "shape", turn, why) && !turn.fresh && !turn.good && !turn.work.sign, "façonner, après avoir regardé le geste du métier");
+    // Un ouvrage commencé avant que les tables changent : sa recette ou son humeur n'existe plus.
+    for (std::string Work::*gone : {&Work::recipe, &Work::mood}) {
+        Work old = w;
+        old.*gone = "oubliée";
+        why.clear();
+        check(!b.gesture(old, "shape", turn, why) && why == "Tu n’as aucun ouvrage en cours", "un ouvrage d'avant : « " + why + " »");
+    }
     for (const char* recipe : {"r_heal", "r_blade"}) {
         Work done = b.open({}, *b.recipe(recipe), 1, "");
         done.count = 10;
@@ -659,7 +666,9 @@ static void book(const Library& lib, const Tables& tables) {
 
     Library twice;
     check(twice.load(tables, why) && twice.load(tables, why), "relire les tables dans le même livre : " + why);
-    check(twice.crafts.recipes().size() == b.recipes().size() && twice.crafts.names() == b.names(), "et n'y trouver chaque chose qu'une fois");
+    const std::vector<std::string> names = b.names();
+    check(twice.crafts.recipes().size() == b.recipes().size() && twice.crafts.names() == names, "et n'y trouver chaque chose qu'une fois");
+    for (const char* name : {"r_blade", "forge", "calm", "master"}) check(std::count(names.begin(), names.end(), name) == 1, std::string(name) + " : parmi les noms du livre");
 
     // Le livre se défend seul : qui le charge sans passer par Library reçoit les mêmes refus.
     std::map<std::string, Json> read;
@@ -688,6 +697,63 @@ static void book(const Library& lib, const Tables& tables) {
         accepted(q.ask("finish"), "r_bow");
         check(q.holds("c") == (*most == '0' ? Bag{{"rib_bow", 1}, {"living_fiber", 2}} : Bag{{"rib_bow_t1", 1}}), std::string("trempe au plus ") + most + " : un chef-d'œuvre sort trempé, ou rend ses matières");
     }
+}
+
+// Le premier lieu du jeu, à pied : chasser sur le quai, fabriquer au refuge, faire tremper son arme de l'autre côté de la porte.
+static void first_steps(const Library& lib) {
+    chapter = "premier lieu";
+    const Place& home = *lib.place("first_steps");
+    const auto reach = [&](const Fixture& f) { return lib.rules.kinds.at(f.kind).radius; };
+    for (const char* key : {"bench_refuge", "npc_faufiline"}) {
+        const auto found = std::find_if(home.fixtures.begin(), home.fixtures.end(), [&](const Fixture& f) { return f.key == key; });
+        check(found != home.fixtures.end(), std::string(key) + " : posé");
+        if (found == home.fixtures.end()) return;
+        for (auto& other : home.fixtures) if (other.key != key)
+            check(std::hypot(found->x - other.x, found->y - other.y) > reach(*found) + reach(other), std::string(key) + " et " + other.key + " : d'un même endroit, on ne saurait pas lequel on ouvre");
+        for (auto& c : home.camps) {
+            Stats foe;
+            std::string e;
+            check(lib.reference.creature(c.creature, "base", 0, 1, 1, foe, e) && std::hypot(found->x - c.x, found->y - c.y) - c.radius - reach(*found) > foe.aggro, std::string(key) + " : on s'en sert sans réveiller " + c.key);
+        }
+    }
+
+    chapter = "de la chasse à la trempe";
+    Table t(lib, 7);
+    const Id me = t.join("lune");
+    const auto ask = [&](const std::string& verb, const Args& args) { return t.realm.request(me, verb, args); };
+    const auto cross = [&](double x) { check(t.go(me, 8, 0), "jusqu'à la porte"); if (!t.realm.open("door_refuge")) accepted(ask("use", {"door_refuge"}), "ouvrir"); t.wait(1); check(t.go(me, x, 0), "passer la porte"); };
+    cross(11);
+    for (int hunt = 0; hunt < 20 && t.bag("lune", "keel_plate") < 2; ++hunt) {
+        check(t.go(me, 18, 0), "jusqu'aux crabes");
+        const Id crab = t.prey(me);
+        if (!crab) { t.wait(5); continue; }
+        check(t.slay(me, crab), "vaincre un crabe");
+        if (!t.realm.remains().count(crab)) continue;
+        const Spot at = t.realm.remains().at(crab).at;
+        t.go(me, at.x, at.y, 1);
+        accepted(ask("use", {"r:" + num(int64_t(crab))}), "fouiller");
+    }
+    check(t.bag("lune", "keel_plate") >= 2, "deux plaques de quille, prises sur les crabes");
+    // Le ramassage n'est pas encore dans la zone : le minerai, l'eau, le sel et le fil viennent d'ailleurs.
+    give(t, "lune", "ore_fragment", 8);
+    for (auto& i : lib.crafts.recipe("r_tide_bath")->inputs) give(t, "lune", i.first, i.second);
+    give(t, "lune", CraftBook::kThread, 2);
+    t.wait(lib.rules.combat + 1);
+    cross(7);
+    check(t.go(me, 3, -3), "jusqu'à l'établi");
+    accepted(ask("use", {"bench_refuge"}), "travailler");
+    accepted(ask("craft", {"r_tide_axe", "1"}), "une hache");
+    accepted(ask("craft", {"r_tide_bath", "1"}), "un bain");
+    cross(11);
+    check(t.go(me, 11.5, -3.5), "jusqu'à Faufiline");
+    accepted(ask("use", {"npc_faufiline"}), "parler à Faufiline");
+    Tempering step;
+    std::string why;
+    check(lib.crafts.step("tide_axe", step, why), why);
+    const double power = t.realm.unit(me)->stats.power;
+    accepted(ask("temper", {"tide_axe", num(step.fee), "worn"}), "tremper l'arme que l'on porte");
+    check(t.realm.unit(me)->stats.power > power && t.bag("lune", "tide_axe") == 1 && t.realm.ledger.count("w:lune", "tide_axe_t1") == 1, "elle frappe plus fort, et la hache neuve attend dans le sac");
+    for (auto& bad : t.realm.ledger.audit()) check(false, bad);
 }
 
 // ---------------------------------------------------------------- une partie au hasard
@@ -814,10 +880,11 @@ int main(int argc, char** argv) {
     grades(lib);
     broken(tables);
     book(lib, tables);
+    first_steps(lib);
     std::map<std::string, int> done;
     for (uint32_t seed = 1; seed <= 6; ++seed) storm(lib, seed, 1500, done);
     for (const char* verb : {"craft", "undo", "temper", "temper worn", "work", "gesture", "finish"}) check(done[verb] >= 100, std::string(verb) + " : trop rarement accepté au hasard, " + num(done[verb]));
     if (failures) { std::printf("%d échec(s)\n", failures); return 1; }
-    std::printf("OK atelier : lieu, %zu recettes, trempe, démontage, ouvrage soigné, données abîmées, 9000 demandes au hasard\n", lib.crafts.recipes().size());
+    std::printf("OK atelier : lieu, de la chasse à la trempe, %zu recettes, trempe, démontage, ouvrage soigné, données abîmées, 9000 demandes au hasard\n", lib.crafts.recipes().size());
     return 0;
 }
