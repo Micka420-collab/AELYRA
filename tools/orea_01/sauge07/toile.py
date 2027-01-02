@@ -181,6 +181,24 @@ class Toile:
         self.F, self.T, self.G, self.M = F, T, G, M
         return self
 
+    def dos_a_dos(self):
+        """Deux faces cousues dos à dos sur les mêmes points : Blender efface la seconde sans le dire, et l'objet n'a plus de dos. La seconde reçoit ses propres points."""
+        avant, apres = 0, 0                                                                   # rang du premier point de chaque morceau
+        for i, (p, f, c) in enumerate(zip(self.P, self.F, self.C)):
+            l = np.where(f >= 0, f - avant, -1)
+            avant += len(p)
+            vue = np.zeros(len(l), bool)
+            vue[np.unique(np.sort(l, 1), axis=0, return_index=True)[1]] = True
+            if not vue.all():
+                q = l[~vue]
+                k = q[q >= 0]
+                q[q >= 0] = len(p) + np.arange(len(k))
+                l[~vue] = q
+                self.P[i], self.C[i] = np.concatenate([p, p[k]]), np.concatenate([c, c[k]])
+            self.F[i] = np.where(l >= 0, l + apres, -1)
+            apres += len(self.P[i])
+        return self
+
     @property
     def triangles(self):
         f = np.concatenate(self.F)

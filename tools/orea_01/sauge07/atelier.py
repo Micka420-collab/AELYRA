@@ -12,6 +12,7 @@ from mathutils import Matrix, Vector
 
 ICI = Path(__file__).resolve().parent
 TABLE = json.loads((ICI / "matieres.json").read_text("utf-8"))
+PATINE = TABLE["patine"]["taille"]
 COULEUR = "Usure"                                       # R : ombre de contact, V : arêtes ou vent, B : saleté, A : hasard de la pièce
 
 
@@ -27,6 +28,13 @@ def lecture(matiere):
     return fiche["taille"], bool(fiche.get("tourne"))
 
 
+def etendue(matiere):
+    """Mètres que couvre une lecture entière de la matière, et si son fil est couché."""
+    fiche = TABLE["matieres"][matiere]
+    (tu, tv), tourne_ = lecture(matiere)
+    return fiche.get("etendue") or [tu, tv], tourne_
+
+
 def table_rase():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = bpy.context.scene
@@ -35,11 +43,56 @@ def table_rase():
 
 
 # -- matières ---------------------------------------------------------------------
-class Matieres:
-    """Construit les matières à la demande. Même recette que dans Unreal (voir unreal_matieres.py)."""
+POUSSIERE, MOUSSE, LICHEN = (168, 158, 142), ((40, 50, 20), (116, 124, 54)), (176, 180, 158)
 
-    def __init__(self, textures):
-        self.dossier, self.faites, self.images = Path(textures), {}, {}
+
+class Fil:
+    """Une valeur du graphe de Blender, que l'on calcule comme un nombre : les formules se lisent comme celles d'Unreal."""
+
+    def __init__(self, nt, prise):
+        self.nt, self.prise = nt, prise
+
+    def _calc(self, op, *autres, borne=False):
+        n = self.nt.nodes.new("ShaderNodeMath")
+        n.operation, n.use_clamp = op, borne
+        for i, x in enumerate((self, *autres)):
+            if isinstance(x, Fil):
+                self.nt.links.new(x.prise, n.inputs[i])
+            else:
+                n.inputs[i].default_value = x
+        return Fil(self.nt, n.outputs[0])
+
+    __add__ = __radd__ = lambda s, x: s._calc("ADD", x)
+    __mul__ = __rmul__ = lambda s, x: s._calc("MULTIPLY", x)
+    __sub__ = lambda s, x: s._calc("SUBTRACT", x)
+    __rsub__ = lambda s, x: (s * -1) + x
+    __neg__ = lambda s: s * -1
+    __truediv__ = lambda s, x: s._calc("DIVIDE", x)
+    abs = lambda s: s._calc("ABSOLUTE")
+    sin = lambda s: s._calc("SINE")
+    max = lambda s, x: s._calc("MAXIMUM", x)
+    sous = lambda s, x: s._calc("LESS_THAN", x)
+    borne = lambda s: s._calc("ADD", 0., borne=True)
+
+    def lisse(self, a, b):
+        """smoothstep(a, b, valeur)"""
+        n = self.nt.nodes.new("ShaderNodeMapRange")
+        n.interpolation_type = "SMOOTHSTEP"
+        for i, x in enumerate((self, a, b)):
+            if isinstance(x, Fil):
+                self.nt.links.new(x.prise, n.inputs[i])
+            else:
+                n.inputs[i].default_value = x
+        return Fil(self.nt, n.outputs[0])
+
+
+class Matieres:
+    """Construit les matières à la demande. Même recette que dans Unreal (voir unreal_matieres.py).
+
+    `lieu` : "Bati" (sec dans la maison, à la pluie dehors), "Dehors", "Dedans" ou "Mobile" (à l'abri, et qui peut bouger)."""
+
+    def __init__(self, textures, lieu="Bati"):
+        self.dossier, self.faites, self.images, self.lieu = Path(textures), {}, {}, lieu
 
     def image(self, jeu, carte):
         cle = jeu, carte
@@ -72,39 +125,53 @@ class Matieres:
         def val(x):
             n = nt_new("ShaderNodeValue")
             n.outputs[0].default_value = x
-            return n.outputs[0]
+            return Fil(nt, n.outputs[0])
 
         def rgb(c):
             n = nt_new("ShaderNodeRGB")
             n.outputs[0].default_value = (*map(float, c), 1)
             return n.outputs[0]
 
-        def calc(op, a, b=None, c=None, borne=False):
-            n = nt_new("ShaderNodeMath")
-            n.operation, n.use_clamp = op, borne
-            for i, x in enumerate((a, b, c)):
-                if x is None:
-                    continue
-                if isinstance(x, (int, float)):
-                    n.inputs[i].default_value = x
-                else:
-                    lien(x, n.inputs[i])
-            return n.outputs[0]
+        def branche(x, prise):
+            if isinstance(x, (int, float)):
+                prise.default_value = x
+            else:
+                lien(x.prise if isinstance(x, Fil) else x, prise)
 
         def mele(a, b, k, mode="MIX"):
             n = nt_new("ShaderNodeMix")
             n.data_type, n.blend_type, n.clamp_factor = "RGBA", mode, True
-            for i, x in ((0, k), (6, a), (7, b)):
-                if isinstance(x, (int, float)):
-                    n.inputs[i].default_value = x
-                else:
-                    lien(x, n.inputs[i])
+            branche(k, n.inputs[0]), branche(a, n.inputs[6]), branche(b, n.inputs[7])
             return n.outputs[2]
+
+        def fois(a, k):
+            """Une couleur multipliée par un nombre."""
+            n = nt_new("ShaderNodeVectorMath")
+            n.operation = "SCALE"
+            lien(a, n.inputs[0]), branche(k, n.inputs[3])
+            return n.outputs[0]
+
+        def separe(prise, genre="Color"):
+            n = nt_new("ShaderNodeSeparate" + genre)
+            lien(prise, n.inputs[0])
+            return [Fil(nt, s) for s in n.outputs[:3]]
+
+        def lit(jeu, carte, ou=None):
+            n = nt_new("ShaderNodeTexImage")
+            n.image = self.image(jeu, carte)
+            if ou is not None:
+                lien(ou, n.inputs[0])
+            return n.outputs[0]
+
+        def assemble(x, y, z=0.):
+            n = nt_new("ShaderNodeCombineXYZ")
+            for i, v in enumerate((x, y, z)):
+                branche(v, n.inputs[i])
+            return n.outputs[0]
         usure = nt_new("ShaderNodeVertexColor")
         usure.layer_name = COULEUR
-        sep = nt_new("ShaderNodeSeparateColor")
-        lien(usure.outputs[0], sep.inputs[0])
-        ombre, arete, sale, hasard = *sep.outputs[:3], usure.outputs[1]
+        ombre, arete, sale = separe(usure.outputs[0])
+        hasard = Fil(nt, usure.outputs[1])
         teinte = lineaire(r["teinte"])
         genre = r["genre"]
         if genre == "fumee":
@@ -115,82 +182,135 @@ class Matieres:
             em = nt_new("ShaderNodeEmission")
             em.inputs[0].default_value, em.inputs[1].default_value = (*teinte, 1), r["lumiere"]
             if r["jeu"]:
-                t = nt_new("ShaderNodeTexImage")
-                t.image = self.image(r["jeu"], "Couleur")
-                lien(calc("MULTIPLY", calc("POWER", t.outputs[0], 2.), r["lumiere"] * 6), em.inputs[1])
+                g = separe(lit(r["jeu"], "Couleur"))[0]
+                branche(g * g * (r["lumiere"] * 6), em.inputs[1])
             lien(em.outputs[0], sortie.inputs[0])
             return mat
         rug0, rug1 = r["rugosite"]
-        base, grain = rgb(teinte), None
+        base, grain, relief = rgb(teinte), None, None
         if r["jeu"]:
-            t = nt_new("ShaderNodeTexImage")
-            t.image = self.image(r["jeu"], "Couleur")
+            image = lit(r["jeu"], "Couleur")
             if r.get("propre"):
-                base = t.outputs[0]
+                base = image
             else:
                 moyenne = (TABLE["jeux"].get(r["jeu"]) or TABLE["peints"][r["jeu"]])["moyenne"]
-                relatif = mele(t.outputs[0], rgb([1 / m for m in moyenne]), 1, "MULTIPLY")
+                relatif = mele(image, rgb([1 / m for m in moyenne]), 1, "MULTIPLY")
                 base = mele(base, mele(rgb((1, 1, 1)), relatif, r["force"]), 1, "MULTIPLY")
-            grain = calc("MULTIPLY", t.outputs[0], 1.)
-            o = nt_new("ShaderNodeTexImage")
-            o.image = self.image(r["jeu"], "ORM")
-            orm = nt_new("ShaderNodeSeparateColor")
-            lien(o.outputs[0], orm.inputs[0])
-            rugueux = calc("MULTIPLY_ADD", orm.outputs[1], rug1 - rug0, rug0)
-            nm, im = nt_new("ShaderNodeNormalMap"), nt_new("ShaderNodeTexImage")
-            im.image = self.image(r["jeu"], "Normale")
-            s2, c2 = nt_new("ShaderNodeSeparateColor"), nt_new("ShaderNodeCombineColor")
-            lien(im.outputs[0], s2.inputs[0])
-            lien(s2.outputs[0], c2.inputs[0]), lien(calc("SUBTRACT", 1, s2.outputs[1]), c2.inputs[1]), lien(s2.outputs[2], c2.inputs[2])
-            nm.inputs[0].default_value = r["relief"]
-            lien(c2.outputs[0], nm.inputs[1]), lien(nm.outputs[0], bsdf.inputs["Normal"])
+            gris = nt_new("ShaderNodeRGBToBW")
+            lien(image, gris.inputs[0])
+            grain = Fil(nt, gris.outputs[0])
+            rugueux = separe(lit(r["jeu"], "ORM"))[1] * (rug1 - rug0) + rug0
+            relief = [x * 2 - 1 for x in separe(lit(r["jeu"], "Normale"))]
         else:
             rugueux = val((rug0 + rug1) / 2)
         # Une pièce n'a jamais la clarté de sa voisine.
         v = r["variation"]
-        clair = calc("MULTIPLY_ADD", hasard, 2 * v, 1 - v)
-        gris = nt_new("ShaderNodeCombineColor")
-        for i, k in enumerate((1., .985, .96)):
-            lien(calc("MULTIPLY", clair, k), gris.inputs[i])
-        base = mele(base, gris.outputs[0], 1, "MULTIPLY")
-        if r.get("macro"):                             # de grandes taches pâles, que la pluie et le soleil laissent sur un mur
-            tache, ou = nt_new("ShaderNodeTexNoise"), nt_new("ShaderNodeNewGeometry")
-            lien(ou.outputs[0], tache.inputs[0])
-            tache.inputs["Scale"].default_value, tache.inputs["Detail"].default_value = 1.1, 5
-            k = nt_new("ShaderNodeCombineColor")
-            for i in range(3):
-                lien(calc("MULTIPLY_ADD", tache.outputs[0], r["macro"] * 4, 1 - r["macro"] * 2.1), k.inputs[i])
-            base = mele(base, k.outputs[0], 1, "MULTIPLY")
-        if "peinture" in r:                            # la peinture part d'abord aux arêtes, selon le masque du relevé
-            p = nt_new("ShaderNodeTexImage")
-            p.image = self.image(r["jeu"], "Masque")
-            part = calc("SUBTRACT", calc("MULTIPLY_ADD", arete, 1.15, .06), p.outputs[0], borne=True)
-            part = calc("MULTIPLY", calc("SUBTRACT", part, .3, borne=True), 3., borne=True)
-            base = mele(base, rgb(lineaire(r["peinture"])), part)
-        elif genre not in ("feuille", "verre", "cire"):
-            k = calc("SUBTRACT", calc("MULTIPLY", arete, 1.35), .28, borne=True)
-            if grain is not None:
-                k = calc("MULTIPLY", k, calc("MULTIPLY_ADD", grain, 2.2, .35), borne=True)
-            base = mele(base, rgb(lineaire(r["use"])), calc("MULTIPLY", k, .8))
-            rugueux = calc("SUBTRACT", rugueux, calc("MULTIPLY", k, .14), borne=True)
-        fond = calc("MULTIPLY", calc("SUBTRACT", 1, ombre, borne=True), .5 if genre not in ("feuille", "verre") else .2)
-        crasse = calc("MAXIMUM", sale, fond) if genre != "verre" else calc("MULTIPLY", sale, .6)
-        base = mele(base, rgb(lineaire(r["sale"])), calc("MULTIPLY", crasse, .9))
-        lien(base, bsdf.inputs["Base Color"])
-        rugueux = calc("ADD", rugueux, calc("MULTIPLY", crasse, .25), borne=True)
-        lien(rugueux, bsdf.inputs["Roughness"])
-        metal = calc("MULTIPLY", r["metal"], calc("SUBTRACT", 1, crasse, borne=True))
-        lien(metal, bsdf.inputs["Metallic"])
+        clair = hasard * (2 * v) + (1 - v)
+        base = mele(base, assemble(clair, clair * .985, clair * .96), 1, "MULTIPLY")
+        lieu = nt_new("ShaderNodeNewGeometry")
+        x, y, z = separe(lieu.outputs["Position"], "XYZ")
+        nx, ny, nz = separe(lieu.outputs["Normal"], "XYZ")
+        metal = val(r["metal"])
         if genre == "verre":
+            crasse = sale * .6
+            base = mele(base, rgb(lineaire(r["sale"])), crasse * .9)
+            rugueux = (rugueux + crasse * .25).borne()
             bsdf.inputs["Transmission Weight"].default_value = .92
             bsdf.inputs["IOR"].default_value = 1.2
             bsdf.inputs["Alpha"].default_value = .55
             if r.get("lumiere"):                       # le verre teinté garde la lampe de la pièce, là où le dessin l'a voulu
-                lien(base, bsdf.inputs["Emission Color"])
-                lien(calc("MULTIPLY", arete, r["lumiere"]), bsdf.inputs["Emission Strength"])
+                lien(rgb(lineaire(r["use"])), bsdf.inputs["Emission Color"])
+                branche(arete * r["lumiere"], bsdf.inputs["Emission Strength"])
+        elif genre != "cire":
+            vieux = TABLE["vieux"][r["vieux"]]
+            (rayure, poudre, trace), (coulure, mousse, lichen), (bosse, clarte) = vieux["patine"], vieux["temps"], vieux["grain"]
+            # Patine et menu se lisent en mètres, chacun à son échelle, le fil du bois de haut en bas quelle que soit l'image dessous.
+            (tu, tv), couche = etendue(nom)
+            uv = nt_new("ShaderNodeUVMap")
+            u_, v_, _ = separe(uv.outputs[0], "XYZ")
+            mx, my = u_ * tu, v_ * -tv
+            mx, my = (my * -1, mx) if couche else (mx, my)
+            redresse = lambda n: (n[1], n[0] * -1) if couche else n[:2]
+            im = nt_new("ShaderNodeTexImage")
+            im.image = self.image("patine", "Usure")
+            im.image.alpha_mode = "CHANNEL_PACKED"
+            lien(assemble(mx / PATINE, my / -PATINE), im.inputs[0])
+            *pn, eclat = separe(im.outputs[0])
+            tache = Fil(nt, im.outputs[1])
+            pn = [c * 2 - 1 for c in pn]
+            taille = TABLE["menus"][vieux["menu"]]["taille"]
+            *mn, menu = separe(lit(vieux["menu"], "Menu", assemble(mx / taille, my / -taille)))
+            pn, mn = redresse(pn), redresse([c * 2 - 1 for c in mn])
+            if self.lieu == "Mobile":                  # ce qui bouge garde ses taches : elles se lisent dans son propre repère
+                x, y, z = separe(nt_new("ShaderNodeTexCoord").outputs["Object"], "XYZ")
+            au_mur = nx.abs()._calc("GREATER_THAN", ny.abs())
+            s = (y * -au_mur + x * (1 - au_mur)) * 100
+            filet = ((s * .31 + (s * .083).sin() * 3 + (z * 1.1 + s * .05).sin() * 1.2).sin() * (s * .137 + (s * .41).sin() * 1.7).sin() * .5 + .5 + (eclat - .5) * .35).borne()
+            if self.lieu == "Bati":
+                dehors = 1 - x.abs().sous(4.82) * (y - 3.85).abs().sous(3.80)
+            else:
+                dehors = val(float(self.lieu == "Dehors"))
+            q = [c * 2.2222 * s_ + hasard * 7 for c, s_ in ((x, 1), (y, -1), (z, 1))] if self.lieu == "Mobile" else (x / 1.7, y / -1.7, z / 1.7)
+            macro = ((q[0] * 2.1 + (q[1] * 1.3 + q[2]).sin() * 1.7).sin() * (q[1] * 1.9 + (q[2] * 1.7 + q[0]).sin() * 1.3).sin()) * .5 + .5
+            ray = (pn[0] * pn[0] + pn[1] * pn[1])._calc("SQRT").lisse(.08, .42) * (macro.lisse(.3, .75) * .8 + .2)
+            doux = val(0.)
+            base = fois(base, macro * (2 * r.get("macro", .06)) + (1 - r.get("macro", .06)))
+            peint = "peinture" in r
+            if peint:                                  # la peinture part d'abord aux arêtes, selon le masque du relevé
+                part = (arete * 1.15 + .06 - separe(lit(r["jeu"], "Masque"))[0] - eclat * .12 - .24).borne() * 3
+                base = mele(base, rgb(lineaire(r["peinture"])), part.borne())
+            if genre != "feuille":
+                doux = arete.sous(sale) * arete + (1 - arete.sous(sale)) * sale                 # usé et sale ensemble : le poli sombre de la main
+                doux = doux.lisse(.35, .8) * vieux.get("gras", 1)
+                k = (arete * 1.3 - .3).lisse(eclat - .2, eclat + .2) * (grain * 1.4 + .55).borne() * (1 - doux)
+                nu = rgb(lineaire(r["peinture"] if peint else r["use"]))
+                if not peint:
+                    base = mele(base, nu, k * .8)
+                    rugueux = rugueux - k * vieux["poli"]
+                base = mele(base, nu, ray * (rayure * .7))
+                rugueux = rugueux + ray * (rayure * (-.2 if r["metal"] else .15)) + (tache - .5) * (trace * .22)
+                base = fois(base, 1 - tache.lisse(.60, .92) * (trace * .35))
+                base, rugueux = mele(base, assemble(1 - doux * .34, 1 - doux * .40, 1 - doux * .46), 1, "MULTIPLY"), rugueux - doux * .34
+            else:
+                k = val(0.)
+            base = fois(base, (menu - .5) * (2 * clarte) + 1)
+            rugueux = rugueux + (.5 - menu) * (.25 * clarte)
+            if vieux.get("delave"):                    # le soleil a pâli la crête des plis, pas leur creux
+                base = mele(base, rgb(lineaire(r["use"])), ombre.lisse(.72, 1.) * (tache * .6 + eclat * .4).lisse(.25, .8) * vieux["delave"] * .6)
+            crasse = (sale * (1 - doux * .8)).max((1 - ombre).borne() * (.5 if genre != "feuille" else .2)) * (eclat * .5 + .75)
+            base = mele(base, rgb(lineaire(r["sale"])), crasse * .9)
+            rugueux, metal = rugueux + crasse * .25, metal * (1 - crasse).borne()
+            if coulure:
+                file = dehors * (1 - nz.abs().lisse(.2, .7)) * (filet * .75 + sale * .6 + (1 - ombre) * .2).lisse(.45, .95) * coulure
+                base = mele(base, rgb(lineaire(r["sale"])), file * .6)
+            if lichen:
+                plaque = dehors * (eclat * .75 + tache * .25).lisse(.84, .88) * macro.lisse(.35, .7) * lichen
+                base, rugueux = mele(base, rgb(lineaire(LICHEN)), plaque * .7), rugueux + plaque * .2
+            vert = val(0.)
+            if mousse:
+                vert = dehors * (eclat * .36 + tache * .2 + macro * .18 + (1 - ombre) * .6 + nz.borne() * .12 + sale * .34).lisse(.62, .96) * mousse
+                base, rugueux = mele(base, mele(rgb(lineaire(MOUSSE[0])), rgb(lineaire(MOUSSE[1])), eclat * ombre), vert.borne()), rugueux + vert * .4
+            if poudre:
+                gris = (1 - dehors) * nz.lisse(.55, .95) * (tache * .7 + (1 - ombre) * .9).lisse(.35, .9) * (1 - k * .8) * poudre
+                base, rugueux = mele(base, rgb(lineaire(POUSSIERE)), gris * .5), rugueux + gris * .5
+            plat = val(1.)
+            if r.get("flaque"):                        # l'eau qui reste sur les planches, entre deux pluies
+                eau = dehors * (((x * 1.9 + (y * 2.3).sin()).sin() * (y * 2.9 + (x * 1.3).sin() * 2).sin()) * .5 + eclat * .22).lisse(.18, .30) * nz.lisse(.9, .985) * r["flaque"]
+                base, rugueux, plat = fois(base, 1 - eau * .5), rugueux * (1 - eau) + eau * .045, 1 - eau * .9
+            force = val(r["relief"]) * (1 - vert * .6).borne() * plat * (1 - doux * .6)
+            coup, pore = (vert * .5 + rayure) * plat, (vert * 1.2 + bosse) * plat * (1 - doux * .6)
+            nm = nt_new("ShaderNodeNormalMap")
+            ou = assemble((relief[0] * force + pn[0] * coup + mn[0] * pore) * .5 + .5, (relief[1] * force + pn[1] * coup + mn[1] * pore) * -.5 + .5, relief[2] * .5 + .5)
+            lien(ou, nm.inputs[1]), lien(nm.outputs[0], bsdf.inputs["Normal"])
+            rugueux = rugueux.borne().max(.04)
+        else:
+            base = mele(base, rgb(lineaire(r["sale"])), sale.max((1 - ombre).borne() * .5) * .9)
+        lien(base, bsdf.inputs["Base Color"])
+        branche(rugueux, bsdf.inputs["Roughness"]), branche(metal, bsdf.inputs["Metallic"])
+        bsdf.inputs["Specular IOR Level"].default_value = r.get("reflet", TABLE["vieux"].get(r.get("vieux"), {}).get("reflet", .5))
         if genre in ("feuille", "etoffe", "cire"):
             mix, tr = nt_new("ShaderNodeMixShader"), nt_new("ShaderNodeBsdfTranslucent")
-            mix.inputs[0].default_value = {"feuille": .34, "etoffe": .14, "cire": .3}[genre]
+            mix.inputs[0].default_value = {"feuille": .34, "etoffe": .5 * r.get("lueur", .28), "cire": .3}[genre]
             lien(base, tr.inputs[0]), lien(bsdf.outputs[0], mix.inputs[1]), lien(tr.outputs[0], mix.inputs[2]), lien(mix.outputs[0], sortie.inputs[0])
         return mat
 

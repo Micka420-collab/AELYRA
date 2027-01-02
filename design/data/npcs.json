@@ -332,7 +332,7 @@
     },
     {
       "id": "host",
-      "name": "Tessane",
+      "name": "L’hôte",
       "zone_id": "silent_city",
       "role": "l’hôte sans visage de la ville couchée",
       "motive": "Que personne ne reparte sans avoir mangé.",
@@ -406,7 +406,7 @@
       "id": "ovelle",
       "name": "Bercelaine",
       "zone_id": "halmyre",
-      "role": "mère d’Ysonée et de Marésonée, qui a gardé Ricochel tout un hiver",
+      "role": "mère d’Ysonée et de Marésonée, qui a gardé Ricochel au début de l’hiver",
       "motive": "Compter ses enfants, et tomber juste.",
       "asset_status": "brief"
     },

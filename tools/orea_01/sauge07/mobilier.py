@@ -11,6 +11,7 @@ import numpy as np
 import formes
 from formes import bloc, courbe
 from toile import TAU, Toile, nuage, repere, tourne, unit, vec
+from traces import Peau, boule, peint, ride
 
 X, Y, Z = vec(1, 0, 0), vec(0, 1, 0), vec(0, 0, 1)
 DEVANT = -Y
@@ -471,11 +472,31 @@ def stations(a, b, pas, *marques):
     return np.unique(np.round(s, 5))
 
 
-def paillage(t, coins, z, rail=.017, brin=.0088, matiere="Osier", creux=.014):
-    """Assise paillée à quatre triangles : chaque brin enveloppe sa traverse et file vers la diagonale.
+def _toron(t, ligne, r, matiere, tour_=.034, cotes=7, **k):
+    """Un toron de jonc : deux brins tordus l'un sur l'autre, donc une section en amande qui tourne en avançant."""
+    L = np.asarray(ligne, float)
+    d = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))])
+    s = np.linspace(0, d[-1], max(3, int(d[-1] / (tour_ / 5.5)) + 1))
+    L = np.stack([np.interp(s, d, L[:, q]) for q in range(3)], 1)
+    T = np.gradient(L, axis=0)
+    T /= np.linalg.norm(T, axis=1, keepdims=True)
+    A0 = np.cross(T, k.pop("cote"))
+    A0 /= np.linalg.norm(A0, axis=1, keepdims=True)
+    B0 = np.cross(T, A0)
+    a = np.arange(cotes) * TAU / cotes
+    phase = TAU * s[:, None] / tour_ + t.h(0, TAU)
+    rayon = r * (1 + .17 * np.cos(2 * (a[None] - phase)))
+    A = L[:, None] + rayon[..., None] * (np.cos(a)[None, :, None] * A0[:, None] + np.sin(a)[None, :, None] * B0[:, None])
+    sillon = np.clip(-np.cos(2 * (a[None] - phase)), 0, 1)
+    return t.peau(A, matiere, use=k["use"], sale=np.clip(.30 * sillon + k.get("sale", 0), 0, 1), bouts=k.get("bouts", (False, False)))
+
+
+def paillage(t, coins, z, rail=.017, brin=.0076, matiere="Paille", creux=.014):
+    """Assise paillée à quatre triangles : chaque toron enveloppe sa traverse, file vers la diagonale et y plonge.
     `coins` : quatre points (x, y) dans l'ordre avant gauche, avant droit, arrière droit, arrière gauche."""
     K = [vec(x, y, 0) for x, y in coins]
     c = sum(K) / 4
+    casses = {(0, int(np.linalg.norm(K[1] - K[0]) / brin * t.h(.30, .40))): .50, (int(t.h(1, 4)), 14): .62}
     for i in range(4):
         a, b = K[i], K[(i + 1) % 4]
         d = unit(b - a)
@@ -485,20 +506,35 @@ def paillage(t, coins, z, rail=.017, brin=.0088, matiere="Osier", creux=.014):
         n = int(round(long / brin))
         al = t.h(.3, .7)
         for j in range(n):
-            s = (j + .5) / n
-            l = prof * min(s, 1 - s) * 2
+            s = (j + .5 + t.h(-.10, .10)) / n
+            l = max(prof * min(s, 1 - s) * 2, .004)
             p = a + (b - a) * s
-            vers = dedans
-            l = max(l, .004)
-            w = t.h(-.0008, .0008)
+            w, v = t.h(-.0010, .0010), t.h(-.0012, .0012)                                        # aucun toron n'est tout à fait droit ni à la hauteur du voisin
             dip = creux * (l / prof) ** 1.5
-            m = p + vers * l
-            ligne = [m + Z * (z + rail * .55 - dip), p + vers * l * .5 + Z * (z + rail * .85 - dip * .35), p + vers * rail * .5 + Z * (z + rail * 1.02 + w), p - dedans * rail * .72 + Z * (z + rail * .75), p - dedans * (rail * 1.05 + w) + Z * z,
-                     p - dedans * rail * .7 + Z * (z - rail * .75), p + vers * rail * .6 + Z * (z - rail * 1.) , m + Z * (z - rail * .8 - dip * .4)]
-            if l < rail * 1.2:
-                ligne = ligne[2:7]
-            tube(t, ligne, brin * .54 * t.h(.94, 1.06), matiere, 5, bouts=(False, False), use=.16 + .5 * (1 - s if s > .5 else s) * t.h(.2, 1), sale=np.repeat([.15 if k in (0, len(ligne) - 1) else 0. for k in range(len(ligne))], 5))
-            t.C[-1][:, 2] = np.clip(al + t.h(-.3, .3), 0, 1)
+            m = p + dedans * l
+            dessus = [m + dedans * .0030 + Z * (z + rail * .05 - dip), m - dedans * .0015 + Z * (z + rail * .72 - dip), p + dedans * l * .55 + d * v + Z * (z + rail * .92 - dip * .35 + w)]
+            autour = [p + dedans * rail * .35 + Z * (z + rail * 1.03 + w), p - dedans * rail * .72 + Z * (z + rail * .78), p - dedans * (rail * 1.07 + w) + Z * z, p - dedans * rail * .70 + Z * (z - rail * .78), p + dedans * rail * .5 + Z * (z - rail * 1.02)]
+            ligne = (dessus if l > rail * 1.6 else []) + autour
+            casse = (i, j) in casses
+            if casse:                                                                            # un toron cassé : il s'arrête court, rebique et s'effiloche
+                coupe = p + dedans * l * casses[i, j]
+                ligne = [coupe + dedans * .006 + Z * (z + rail * .95 + .009), coupe - dedans * .010 + Z * (z + rail * .95 + .002)] + autour
+            _toron(t, courbe(ligne, 7), brin * .53 * t.h(.94, 1.05), matiere, t.h(.030, .038), cote=d, use=.16 + .5 * (1 - s if s > .5 else s) * t.h(.2, 1), bouts=(casse, False))
+            t.C[-1 - casse][:, 2] = np.clip(al + t.h(-.3, .3), 0, 1)
+            if casse:
+                for q in range(6):
+                    o = unit(dedans * t.h(.3, 1) + d * t.h(-.8, .8) + Z * t.h(-.1, .7))
+                    tube(t, [ligne[0] - dedans * .002, ligne[0] + o * t.h(.005, .010), ligne[0] + o * t.h(.011, .018) - Z * t.h(0, .005)], [.0007, .0006, .0002], matiere, 3, use=.3)
+            else:
+                tube(t, [m - dedans * .003 + Z * (z - rail * .8 - dip * .4), p + dedans * rail * .5 + Z * (z - rail * 1.02)], brin * .5, matiere, 4, bouts=(False, False), use=.1, sale=.35)
+        # Là où l'on s'assoit, et au bord de devant sous les cuisses : aplati, foncé, lustré.
+    for P, C, M in zip(t.P, t.C, t.M):
+        if (M if isinstance(M, str) else M[0]) != matiere:
+            continue
+        poli = np.clip(1.25 - np.linalg.norm(P[:, :2] - c[:2], axis=1) / abs(c[1] - K[0][1]), 0, 1) ** .8 * (P[:, 2] > z - .012)
+        devant = np.exp(-((P[:, 0] - c[0]) / (.34 * abs(K[1][0] - K[0][0]))) ** 4) * np.clip(1.2 - np.abs(P[:, 1] - K[0][1]) / .05, 0, 1) * (P[:, 2] > z - .004)
+        poli = np.maximum(poli, devant)
+        C[:, 0], C[:, 1] = np.maximum(C[:, 0], .90 * poli), np.maximum(C[:, 1], .80 * poli)
     return t
 
 
@@ -569,9 +605,19 @@ def Table():
     rondelle(t, (0, 0, dessus - .0012), .083, .006, "ChenePatine", use=.35)          # médaillon encastré, à cheval sur le joint
     etoile(t, (0, 0, dessus + .0030), X, Y, .066, .0016, sombre="Porte", jonc=False, use=.8)
     tube(t, rond((0, 0, dessus + .0016), X, Y, .0735, 40), .0011, "Laiton", 6, ferme=True, use=.3)
-    for _ in range(13):                                            # traits de couteau, du côté où l'on coupe le pain
-        px, py, a, l = h(-.56, -.16), h(-.34, -.15), h(-.5, .5) + (1.57 if h() < .25 else 0), h(.03, .11)
-        rayure(t, (px, py, dessus + .0001), (px + cos(a) * l, py + sin(a) * l, dessus + .0001), sale=.0 if h() < .6 else .7)
+    for x, y in ((-.36, -.39), (.34, .39)):                        # les avant-bras de qui s'assoit là, tous les soirs
+        peint(t, ride(boule((x, y, dessus), (.27, .13, .1)), .035, 7, 3), .035, .92, .86, .11, lambda m: m == "Chene")
+    peau = Peau(t, lambda m: m == "Chene", ((-.8, -.45, dessus - .006), (.8, .45, dessus + .01)))
+    for k in range(26):                                            # traits de couteau, là où l'on coupe le pain
+        px, py, a, l = -.06 + h(-.13, .11), -.22 + h(-.08, .07), (1.25 if k % 4 else .2) + h(-.22, .22), h(.025, .10)
+        peau.entaille((px, py, dessus), (px + cos(a) * l, py + sin(a) * l, dessus), Z, h(.0009, .0019))
+    for k, (x, y, r, f) in enumerate(((-.16, .17, .036, .8), (-.125, .205, .036, .5), (.47, .16, .034, .7), (.30, -.10, .041, .55), (-.50, -.04, .036, .45))):
+        peau.rond((x, y, dessus), Z, r, .0055, f, 11 + k)          # tasses posées mouillées ; les deux premières, le même soir
+    peau.rond((.52, -.20, dessus), Z, .088, .010, .55, 21)         # la marmite, une fois sans dessous-de-plat
+    peau.tache((.10, .27, dessus), Z, .030, .55, .35, 1., 4), peau.tache((.145, .295, dessus), Z, .011, .7, .35, 1., 5)      # de l'huile, et sa goutte
+    for x, y, r in ((.045, .135, .0075), (.068, .118, .004), (.020, .155, .0052)):                                     # cire tombée du bougeoir, jamais grattée
+        tour = [(r * 1.15, .0), (r, .0008), (r * .62, .0016), (0, .0019)]
+        tourne_bois(t, tour, (x, y, dessus - .0002), "Cire", 12)
     # Piètement : deux croix à mi-bois, galbées, chapeautées d'une traverse moulurée.
     bas = dessus - e
     for c in (-1, 1):
@@ -625,6 +671,7 @@ def _chassis_chaise(t, assise=.455, barreau_neuf=False):
         tourne_bois(t, bagues(0, assise + .012, .0205, PIED_TOURNE) + [(.016, assise + .016), (0, assise + .017)], (c * .203, -.203, 0), "Chene", 14, sale=.6)
     for z in (.155, .285):
         entre(t, (-.2, -.203, z), (.2, -.203, z), .0125)
+    peint(t, boule((.02, -.215, .292), (.13, .05, .014)), .012, 1., 0., .012, None, (0, -.4, 1))                 # les talons, toujours au même barreau
     for c in (-1, 1):
         for k, z in enumerate((.125, .255)):
             if barreau_neuf and c > 0 and k:
@@ -765,7 +812,7 @@ def Tabouret():
         zz = .155 + .02 * i
         p, q = vec(cos(a) * r, sin(a) * r, zz), vec(cos(b) * r, sin(b) * r, zz)
         entre(t, p, q, .0105, BARREAU, "Chene", 9)
-    etoile(t, (0, 0, z - .0092), X, Y, .038, .0016, jonc=False)
+    etoile(t, (0, 0, z - .0057), X, Y, .038, .0003, jonc=False)          # incrustée au creux de l'assise, elle affleure
     t.volume((0, 0, z / 2), (.30, .30, z))
     return t.ancre("dessus", (0, 0, z))
 
@@ -1172,6 +1219,30 @@ def Bibliotheque():
 
 
 # -- livres ---------------------------------------------------------------------------------
+def _dorure(t, O, U, V, N, rects, matiere, use, sale, saute=.10, large=.0011, leve=.00055):
+    """Filets poussés au fer sur un plat de livre : la feuille d'or a sauté par endroits, surtout près des bords qu'on tient."""
+    P, F, T = [], [], []
+    for a0, b0, a1, b1 in rects:
+        for (xa, ya), (xb, yb) in (((a0, b0), (a1, b0)), ((a1, b0), (a1, b1)), ((a1, b1), (a0, b1)), ((a0, b1), (a0, b0))):
+            lg = np.hypot(xb - xa, yb - ya)
+            n = max(2, int(lg / .0055))
+            d = ((xb - xa) / lg, (yb - ya) / lg)
+            for i in range(n):
+                if t.h() < saute * (2.6 if min(i, n - 1 - i) < 2 else 1):
+                    continue
+                k = len(P)
+                for q, c in ((i / n, -1), (i / n, 1), ((i + 1) / n, 1), ((i + 1) / n, -1)):
+                    x, y = xa + (xb - xa) * q - d[1] * c * large / 2, ya + (yb - ya) * q + d[0] * c * large / 2
+                    P.append(O + U * x + V * y + N * leve)
+                    T.append((c * large / 2, q * lg))
+                F.append([k, k + 1, k + 2, k + 3])
+    P, F, T = np.array(P), np.array(F), np.array(T)
+    a, b, c = P[F[0, 0]], P[F[0, 1]], P[F[0, 2]]
+    if np.cross(b - a, c - a) @ N < 0:
+        F = F[:, ::-1]
+    return t.pose(P, F, T[F], matiere, use, sale, None, False)
+
+
 def _livre(t, L, p, e, plat="Cuir", dos="Cuir", ton=(.1, 0.), nerfs=4, coins=None, titre=None, dore=True, fermoir=None, signet=None, motif=False, R=None, a=(0, 0, 0)):
     """Livre relié : plats biseautés, mors, dos rond à nerfs, tranchefile, tranche de pages gauchie. Debout, dos vers -Y."""
     b = Toile("livre", 1)
@@ -1218,6 +1289,18 @@ def _livre(t, L, p, e, plat="Cuir", dos="Cuir", ton=(.1, 0.), nerfs=4, coins=Non
         nrm = np.cross(P_[f[3][1]] - P_[f[3][0]], P_[f[3][2]] - P_[f[3][0]])
         if nrm[2] * sens < 0:
             b.F[-1], b.T[-1] = b.F[-1][:, ::-1], b.T[-1][:, ::-1]
+    # Plats : un double filet, un cadre intérieur et un fleuron aux fers, dorés ou à froid.
+    cuir = plat == "Cuir"
+    or_ = ("Laiton", .55, .1) if dore else (dos if cuir else "Cuir", .0, .9)
+    ya, yb = yd + .011, p / 2 - .006
+    hy, hz, ym = (yb - ya) / 2, L / 2 - .007, (ya + yb) / 2
+    for c in (-1, 1):
+        O, N = vec(c * hx, ym, L / 2), X * c
+        _dorure(b, O, Y, Z, N, [(-hy, -hz, hy, hz), (-hy + .0026, -hz + .0026, hy - .0026, hz - .0026)][:2 if cuir else 1], *or_, .1 if dore else 0)
+        if cuir:
+            _dorure(b, O, Y, Z, N, [(-hy * .58, -hz * .62, hy * .58, hz * .62)], *or_, .2 if dore else 0, .0009)
+        if motif:
+            etoile(b, O + N * .0004, Y * c, Z, p * .15, .0011, or_[0], or_[0], jonc=False, use=or_[1])
     # Pages
     px, y0, y1, z0, z1 = hx - ep - .0002, yd - .001, p / 2 - .0038, .0035, L - .0035
     n = int(np.clip(px * 2 / .0013, 12, 34))
@@ -1484,11 +1567,18 @@ def Coffre():
     w = np.array([.006, .020, .030, .034, .040, .043, .043, .038])
     lame(t, s, -w, w, .004, (0, CYA - .0016, .440), Z, -X, "Laiton", chan=.0012, m=2, use=.5, bout="Laiton", biseau=.0008)
     tourne_bois(t, [(.0125, -.001), (.0125, .0015), (.0095, .003), (.0065, .0026), (.0062, -.0005), (0, -.0008)], (0, CYA - .0034, .425), "Laiton", 16, repere(-Y).T, use=.6, sale=.8)
+    peau = Peau(t, lambda m: m == "Laiton", ((-.06, CYA - .02, .37), (.06, CYA + .02, .51)))
+    for k in range(13):                                                                            # la clé qui cherche son trou, la nuit, en mer
+        a, d, l = h(-2.9, .3), h(.014, .020), h(.006, .019)
+        peau.griffe((cos(a) * d, CYA - .0036, .425 + sin(a) * d), (cos(a + h(-.25, .25)) * (d + l), CYA - .0036, .425 + sin(a) * (d + l)), -Y, h(.0006, .0012))
     lame(t, [-.013, -.002, .0], [-.0019, -.0015, -.0008], [.0019, .0015, .0008], .0008, (0, CYA - .0038, .424), Z, -X, "Suie", chan=.0001, m=1, bout="Suie", biseau=0)
     tourne_bois(t, [(.0036, -.0005), (.0036, .0004), (0, .0005)], (0, CYA - .0052, .4255), "Suie", 10, repere(-Y).T)
     for a in range(5):
         x, z = ((-.031, .478), (.031, .478), (-.030, .440), (.030, .440), (0, .386))[a]
         clou(t, (x, CYA - .0032, z), -Y, .0036, "Laiton")
+        peau.rond((x, CYA - .0036, z), -Y, .0046, .0026, .7, a, sale=.85, matiere="Cuivre")
+        if a in (0, 3):                                                                        # l'eau de mer a séché sous deux rivets seulement
+            peau.coulure((x, CYA - .0036, z - .004), -Y, .030, .010, force=.55, sale=.9, graine=a)
     etoile(t, (0, CYA - .0004, .245), X, Z, .078, .0095, jonc=True)
     # Poignées : taquets percés, erse de corde garnie de cuir
     for c in (-1, 1):
@@ -1657,6 +1747,7 @@ def Fauteuil():
              deco=lambda P, k=centre: (.0016 * np.exp(-((P[..., 0] - k[0]) / .04) ** 2 - ((P[..., 1] + .29) / .1) ** 2), .45 * np.exp(-((P[..., 1] + .34) / .13) ** 2), .12 * np.clip(nuage(P, 7, 3, 2) * 2, 0, 1)))
         for d in (-.011, .011):
             cheville(t, (c * xa + d, -.315, .6135), Z, .0055, .003, "ChenePatine")
+        peint(t, ride(boule((c * (xa + .004), -.33, .60), (.07, .11, .05)), .02, 14, 6), .022, .95, .92, .05, lambda m: m == "Chene", Z)      # la paume, au bout de l'accoudoir
         # Traverses de côté, fuseaux
         S2 = Y * c
         y_a, y_b = -.30, .262

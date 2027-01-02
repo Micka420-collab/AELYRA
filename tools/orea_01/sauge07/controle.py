@@ -60,21 +60,74 @@ def flottants(toile, pas=.008, appui=None):
     return [(i, toile.P[i].mean(0).round(3).tolist()) for i in range(len(chef)) if racine(i) not in tenus]
 
 
-def retournes(toile):
-    """Morceaux fermés dont les faces regardent vers l'intérieur : invisibles dans Unreal."""
-    faux, depart = [], 0
+def _boucles(bords):
+    """Range des arêtes de bord, point par point, dans la boucle dont elles font partie."""
+    chef = {}
+
+    def de(x):
+        while chef.setdefault(x, x) != x:
+            chef[x] = chef[chef[x]]
+            x = chef[x]
+        return x
+    for x, y in bords:
+        chef[de(x)] = de(y)
+    return np.array([de(x) for x, _ in bords], int)
+
+
+def _corps(toile):
+    """Chaque morceau avec ses couvercles : une peau et les bouts qui la ferment sont posés à la suite, et ne font qu'un volume."""
+    groupes, depart, peau = [], 0, None
     for i, (P, F) in enumerate(zip(toile.P, toile.F)):
         f = np.where(F < 0, -1, F - depart)
         depart += len(P)
+        if peau is not None and len(f) == len(P) - 1 and (f[:, 3] < 0).all() and set(map(tuple, P[:-1].round(6).tolist())) <= peau:
+            _, A, B = groupes[-1]
+            groupes[-1] = (groupes[-1][0], np.concatenate([A, P]), np.concatenate([B, np.where(f < 0, -1, f + len(A))]))
+            continue
+        groupes.append((i, P, f))
+        peau = set(map(tuple, P.round(6).tolist())) if i + 1 < len(toile.P) and len(toile.F[i + 1]) == len(toile.P[i + 1]) - 1 else None
+    return groupes
+
+
+def _bords(P, f):
+    """Arêtes qui n'ont de face que d'un côté, et la place de chaque point. Les points se rejoignent par leur lieu : la couture d'une lecture n'est pas un bord."""
+    _, place = np.unique(P.round(6), axis=0, return_inverse=True)
+    place = place.reshape(-1)
+    q = place[np.where(f < 0, f[:, :1], f)]
+    a = np.concatenate([q[:, [0, 1]], q[:, [1, 2]], q[:, [2, 3]], q[:, [3, 0]]])
+    aretes = set(map(tuple, a[a[:, 0] != a[:, 1]].tolist()))
+    return np.array([(x, y) for x, y in sorted(aretes) if (y, x) not in aretes], int).reshape(-1, 2), place
+
+
+def _ferme(P, f):
+    return not len(_bords(P, f)[0])
+
+
+def retournes(toile):
+    """Morceaux fermés dont les faces regardent vers l'intérieur : invisibles dans Unreal."""
+    faux = []
+    for i, P, f in _corps(toile):
         q = np.where(f < 0, f[:, :1], f)
-        c = P.mean(0)
-        A, B, C, D = (P[q[:, k]] - c for k in range(4))
+        A, B, C, D = (P[q[:, k]] - P.mean(0) for k in range(4))
         v = (np.einsum("ij,ij->i", A, np.cross(B, C)) + np.einsum("ij,ij->i", A, np.cross(C, D))).sum() / 6
-        a = np.concatenate([q[:, [0, 1]], q[:, [1, 2]], q[:, [2, 3]], q[:, [3, 0]]])
-        a = a[a[:, 0] != a[:, 1]]
-        bords = len(set(map(tuple, a.tolist())) ^ set(map(tuple, a[:, ::-1].tolist())))
-        boite = np.prod(np.maximum(P.max(0) - P.min(0), 1e-4))
-        if bords < .02 * len(a) and v < -1e-4 * boite:
+        seuil = -1e-4 * np.prod(np.maximum(P.max(0) - P.min(0), 1e-4))
+        if v >= seuil:
+            continue
+        bords, place = _bords(P, f)
+        lieu = np.zeros((place.max() + 1, 3))
+        lieu[place] = P - P.mean(0)
+        X, Y = lieu[bords[:, 0]], lieu[bords[:, 1]]
+        # Une nappe (un pan de mur, une feuille) a un long contour, au moins 3,5 fois la racine de sa surface ; un volume, au plus ses deux bouts ouverts.
+        aire = (np.linalg.norm(np.cross(B - A, C - A), axis=1) + np.linalg.norm(np.cross(C - A, D - A), axis=1)).sum() / 2
+        if np.linalg.norm(X - Y, axis=1).sum() >= 2 * np.sqrt(aire):
+            continue
+        # Un bout ouvert fausse le volume : on le bouche par son milieu avant de juger.
+        if len(bords):
+            boucle = _boucles(bords.tolist())
+            for b in np.unique(boucle):
+                k = boucle == b
+                v += np.einsum("ij,ij->i", Y[k], np.cross(X[k], np.broadcast_to(X[k].mean(0), X[k].shape))).sum() / 6
+        if v < seuil:
             faux.append(i)
     return faux
 

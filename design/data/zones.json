@@ -305,7 +305,7 @@
       "min_level": 1,
       "max_level": 6,
       "asset_ids": [],
-      "description": "Herbages et cultures près du refuge. On y loue un enclos, seul ou en guilde.",
+      "description": "Herbages et cultures près du refuge. On y achète un enclos, seul ou en guilde.",
       "prototype": true,
       "entry_warning": false,
       "pvp_consent": false

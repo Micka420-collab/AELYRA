@@ -114,9 +114,11 @@ def froisse(q, echelle, graine, finesse=6.):
     return np.clip(1 - np.abs(nuage(q, echelle, graine, 2)) * finesse, 0, 1) ** 1.5 * np.clip(.5 + 1.6 * nuage(q, echelle * .6, graine + 50, 2), 0, 1)
 
 
-def nappe(t, G, matiere, ep=.003, u=None, v=None, use=.08, sale=0., relief=None, dos=None, alea=None, N=None, raccord=None):
+def nappe(t, G, matiere, ep=.003, u=None, v=None, use=.08, sale=0., relief=None, dos=None, alea=None, N=None, raccord=None, biais=None):
     """Coud une étoffe épaisse : endroit du côté `du × dv`, envers, chant. `matiere` : nom, ou tableau de noms par case (rangs, colonnes).
 
+    `matiere` à trois axes (rangs, colonnes, 2) : chaque case de l'endroit est coupée en deux triangles, chacun de sa matière. `biais` dit
+    où passe la coupe : vrai, du début de la ligne suivante à la fin de celle-ci ; faux, l'autre diagonale.
     `raccord` : points du bord où l'étoffe continue dans une autre nappe ; ni chant ni usure à cet endroit."""
     ny, nx = G.shape[:2]
     N = normales(G) if N is None else N
@@ -135,15 +137,22 @@ def nappe(t, G, matiere, ep=.003, u=None, v=None, use=.08, sale=0., relief=None,
     if raccord is not None:
         libre = ~(raccord.ravel()[bord] & raccord.ravel()[suite])
         bord, suite = bord[libre], suite[libre]
-    F = np.concatenate([f, f[:, ::-1] + n, np.stack([bord, bord + n, suite + n, suite], 1)])
-    m = np.broadcast_to(np.asarray(matiere, object), (ny - 1, nx - 1))
+    m = np.asarray(matiere, object)
+    dessus, noms = f, None
+    if m.ndim == 3:
+        a, b, c, d, o = *f.T, np.full(len(f), -1)
+        k = np.broadcast_to(biais, (ny - 1, nx - 1)).ravel()
+        dessus = np.concatenate([np.stack([a, b, np.where(k, d, c), o], 1), np.stack([np.where(k, b, a), c, d, o], 1)])
+        noms, m = list(m[..., 0].ravel()) + list(m[..., 1].ravel()), m[..., 0]
+    F = np.concatenate([dessus, f[:, ::-1] + n, np.stack([bord, bord + n, suite + n, suite], 1)])
+    m = np.broadcast_to(m, (ny - 1, nx - 1))
     case = lambda a, b: m[np.minimum(np.minimum(a // nx, b // nx), ny - 2), np.minimum(np.minimum(a % nx, b % nx), nx - 2)]
-    M = list(m.ravel()) + (list(m.ravel()) if dos is None else [dos] * len(f)) + list(case(bord, suite))
+    M = (noms or list(m.ravel())) + (list(m.ravel()) if dos is None else [dos] * len(f)) + list(case(bord, suite))
     T = np.concatenate([U, U])
     plein = lambda x: np.tile(np.broadcast_to(x, (ny, nx)).ravel(), 2)
     usure = plein(use).copy()
     usure[bord] += .25
-    return t.pose(np.concatenate([(G + N * (e + h)).reshape(-1, 3), (G - N * e).reshape(-1, 3)]), F, T[F], M, usure, plein(sale), alea)
+    return t.pose(np.concatenate([(G + N * (e + h)).reshape(-1, 3), (G - N * e).reshape(-1, 3)]), F, T[np.maximum(F, 0)], M, usure, plein(sale), alea if alea is None else plein(alea))
 
 
 def tirets(t, A, B, N, large=.0016, haut=.0009, matiere="Lin", use=.2):
@@ -488,8 +497,38 @@ def _hors_bloc(centre, taille, marge, r=.03):
     return pousse
 
 
+def _courtepointe(x, k):
+    """Dessin de la courtepointe, compté en carrés depuis l'axe (x) et depuis la planche de pied (k) : une étoile de quatre carrés au milieu,
+    un damier calme autour. Rend, par case, les deux étoffes, le sens du biais et le ton du morceau."""
+    i, j = np.floor(x).astype(int), np.floor(k).astype(int)
+    a, b = x - i, k - j
+    forme = np.broadcast(x, k).shape
+    i, j, a, b = (np.broadcast_to(q, forme) for q in (i, j, a, b))
+    h = np.sin(i * 12.9898 + j * 78.233 + 4.7) * 43758.5453
+    h = h - np.floor(h)
+    fond = np.where((i + j) % 2 == 0, "LinSauge", "Lin").astype(object)
+    loin = (i < -3) | (i > 2) | (j < 1) | (j > 6)                # les couleurs vives restent hors de la couronne de l'étoile
+    fond = np.where(loin & ((i + j) % 2 == 1) & (h > .70), "LinAmbre", fond)
+    fond = np.where(loin & ((i + j) % 2 == 1) & (h < .24), "LinIndigo", fond)
+    etoffe = np.stack([fond, fond], -1)
+    biais = np.abs(a + b - 1) < np.abs(a - b)                    # la coupe suit la piqûre la plus proche, sinon elle ferait un pont au-dessus du creux
+    si, sj = i + 2, j - 2                                        # place dans le carré de quatre
+    bloc4 = (si >= 0) & (si < 4) & (sj >= 0) & (sj < 4)
+    etoffe[bloc4] = "LinSauge"
+    etoffe[bloc4 & (si >= 1) & (si < 3) & (sj >= 1) & (sj < 3)] = "Lin"
+    # Huit pointes : sur chaque côté, deux carrés coupés en biais, la pointe indigo vers le coin du milieu.
+    for c, r_, sens, cote in ((1, 0, 0, 1), (2, 0, 1, 1), (1, 3, 1, 0), (2, 3, 0, 0), (0, 1, 0, 0), (0, 2, 1, 1), (3, 1, 1, 0), (3, 2, 0, 1)):
+        la = bloc4 & (si == c) & (sj == r_)
+        haut = (a + b > 1) if sens else (b > a)                  # au-dessus de la coupe
+        coupe = np.abs(a + b - 1) < 1e-6 if sens else np.abs(a - b) < 1e-6
+        pointe = la & (haut if cote else ~haut) & ~coupe
+        etoffe[pointe] = "LinIndigo"
+        etoffe[la & coupe, 0 if cote else 1] = "LinIndigo"
+    return etoffe, biais, .18 + .7 * h
+
+
 def Couette():
-    """Couverture piquée, posée sur le matelas et sur le lit de la maison : elle passe par-dessus la planche de pied et s'ouvre aux deux poteaux."""
+    """Courtepointe de carrés cousus, posée sur le matelas et sur le lit de la maison : elle passe par-dessus la planche de pied et s'ouvre aux deux poteaux."""
     t = Toile("Couette", 121)
     tete, pend, c0 = .47, .26, .712                              # bord de tête, tombée, demi-largeur du pan de pied (entre les poteaux)
     w, l, v0 = M_X + 2 * (pend + .035), tete + M_Y / 2 + .085 + pend, tete + .972
@@ -520,14 +559,22 @@ def Couette():
     for k in range(1, j0 + 1):
         Gb[i0 + 1:, j0 - k] = G[i0 + 1:, j0] + k * (G[i0 + 1:, j0] - G[i0 + 1:, j0 + 1])
         Gb[i0 + 1:, j1 + k] = G[i0 + 1:, j1] + k * (G[i0 + 1:, j1] - G[i0 + 1:, j1 - 1])
-    o = .03
-    u, _ = crans(w, .0240, o, [(w / 2 - c0, w / 2 - c0 + o), (w / 2 + c0 - o, w / 2 + c0)])
-    v, _ = crans(l, .0240, o, [(v0 - o, v0)])
+    o, p = .03, c0 / 4                                           # ourlet ; côté d'un carré : quatre de l'axe à la fente
+    maille = p / 10                                              # la maille passe par les coins des carrés : coutures et biais tombent sur ses nœuds
+
+    def rangs_(long, zero, *bandes):
+        nets = crans(long, 10., o, bandes)[0]
+        q = zero + maille * np.arange(-int(zero / maille), int((long - zero) / maille) + 1)
+        q = q[(q > o + .004) & (q < long - o - .004) & (np.abs(q[:, None] - nets).min(1) > .004)]
+        return np.sort(np.concatenate([q, nets]))
+    u, v = rangs_(w, w / 2, (w / 2 - c0, w / 2 - c0 + o), (w / 2 + c0 - o, w / 2 + c0)), rangs_(l, v0, (v0 - o, v0))
     lu, lv = np.interp(u - w / 2, xs, np.linspace(0, 1, len(xs))), np.interp(v, vs, np.linspace(0, 1, len(vs)))
     U, V = np.meshgrid(w - u, v)                                 # relu de droite à gauche : l'endroit est vers le haut
     X, Y = U - w / 2, tete - V
-    p = .17                                                      # piqûre en losanges, garnie de laine
-    bombe = np.sqrt(np.abs(np.sin(pi * (U + V) / p) * np.sin(pi * (U - V) / p)))
+    # Chaque carré est cousu sur ses quatre bords, puis piqué en croix : la ouate gonfle entre les coutures.
+    fa, fb = X / p - np.floor(X / p + 1e-6), (v0 - V) / p - np.floor((v0 - V) / p + 1e-6)
+    creux = np.minimum.reduce([fa, 1 - fa, fb, 1 - fb, np.abs(fa - fb) / 2 ** .5, np.abs(fa + fb - 1) / 2 ** .5])
+    bombe = np.clip(creux / .2, 0, 1) ** .62
     # Plis du dormeur : il s'est levé du côté droit, l'étoffe garde la trace ; aux bords tombants, des godets.
     pli_ = 0
     for x0, y0, x1, y1, haut, large in ((.30, .10, -.42, -.30, .020, .034), (.28, .02, -.20, -.55, .017, .030), (.34, -.12, .05, -.78, .016, .032), (-.05, .30, -.62, .06, .014, .030), (.10, -.45, -.50, -.72, .012, .028), (.50, -.30, .42, -.86, .013, .030), (-.66, -.1, -.25, -.16, .010, .026)):
@@ -552,7 +599,11 @@ def Couette():
     for f, N, rangs, colonnes, ourle in ((F, Na, slice(0, i0 + 1), slice(None), (np.abs(X) > w / 2 - o) | (V < o) | fente), (F2, Nb, slice(i0, None), pan, lisiere | (V > l - o))):
         c = lambda a: a[rangs][:, colonnes]
         dedans = ~ourle
-        nappe(t, c(f), "LinSauge", ep, c(U), c(V), use=c(.05 + .25 * bombe * dedans + .2 * ourle), sale=c(np.where(dedans, .55 * (1 - bombe) ** 3, .1)), relief=c(np.where(dedans, .010 * bombe - .002, .003)), dos="Laine", alea=.45, N=c(N), raccord=c((np.abs(V - v0) < 1e-6) & (np.abs(X) < c0 + 1e-6)))
+        mi = lambda a: (a[:-1, :-1] + a[1:, 1:]) / 2
+        etoffe, biais, ton = _courtepointe(mi(c(X)) / p, mi(c(v0 - V)) / p)
+        etoffe[mi(c(ourle * 1.)) > .6] = "LinIndigo"             # le biais qui borde l'ouvrage
+        ton = np.pad(ton, ((0, 1), (0, 1)), mode="edge")
+        nappe(t, c(f), etoffe, ep, c(U), c(V), use=c(.05 + .28 * bombe * dedans + .2 * ourle), sale=c(np.where(dedans, .6 * (1 - bombe) ** 3, .1)), relief=c(np.where(dedans, .0125 * bombe - .003, .003)), dos="Laine", alea=ton, N=c(N), raccord=c((np.abs(V - v0) < 1e-6) & (np.abs(X) < c0 + 1e-6)), biais=biais)
     index = lambda a, b: (np.interp(a, v, np.linspace(0, 1, len(v))), np.interp(w / 2 - np.asarray(b), u, np.linspace(0, 1, len(u))))
 
     def sur_(a, b, f=None):                                      # lire la couverture en mètres : a depuis la tête, b depuis l'axe
@@ -563,6 +614,37 @@ def Couette():
         a, b = index(np.linspace(a0, a1, m), np.linspace(b0, b1, m))
         couture(t, f, np.stack([a, b], 1), pas, plein, leve, **k)
     k = dict(matiere="Lin", large=.0026, haut=.0012)
+    # Le point de piqûre, en croix dans chaque carré. On s'arrête à l'ourlet et au drap rabattu.
+    bm = w / 2 - o - .006
+    for f, k0, k1, demi in ((F, 0, int(np.ceil((v0 - .26) / p)), bm), (F2, int(np.floor((v0 - l) / p)), 0, c0 - o - .006)):
+        for j in range(k0, k1):
+            for i in range(-int(np.ceil(demi / p)), int(np.ceil(demi / p))):
+                for s_ in (0, 1):
+                    q = np.linspace(.05, .95, 12)
+                    b = (i + q) * p
+                    a = v0 - (j + (1 - q if s_ else q)) * p
+                    bon = (np.abs(b) < demi) & (a > .262) & (a < (v0 - o if k1 else l - o) - .006)
+                    if bon.sum() > 2:
+                        point(f, a[bon][0], b[bon][0], a[bon][-1], b[bon][-1], .0155, .52, ep / 2 - .0022, **dict(k, large=.0021, haut=.0011))
+    # Une étoile de compas brodée au milieu du carré clair.
+    def milieu(x, y):
+        P, n_ = sur_(v0 - 4 * p - y, -np.asarray(x))
+        return P + n_ * (ep / 2 + .0085), n_
+    etoile(t, milieu, .125, ("LinAmbre", "LinSauge"), .0026, 9)
+    # Un accroc reprisé à la main, sur la tombée de droite : neuf fils dans un sens, neuf dans l'autre, et un carré recousu à gros points.
+    P, n_ = sur_([v0 - 2.45 * p] * 2, [c0 - .5 * p] * 2)
+    dv, du = unit(sur_(v0 - 2.35 * p, c0 - .5 * p)[0] - P[0]), unit(sur_(v0 - 2.45 * p, c0 - .4 * p)[0] - P[0])
+    for m in range(9):
+        q = (m - 4) * .0031
+        z = n_[0] * (ep / 2 + .0095)
+        for d1, d2, haut in ((du, dv, .0012), (dv, du, .0017)):
+            long = .0165 + .002 * sin(m * 2.3)
+            tirets(t, P[0] + z + d1 * q - d2 * long, P[0] + z + d1 * q + d2 * long, n_[0], .0021, haut, "LinAmbre", .35)
+    for a0, b0, a1, b1 in ((1, -3, 1, -2), (1, -2, 2, -2), (2, -2, 2, -3), (2, -3, 1, -3)):
+        m = np.linspace(.04, .96, 9)
+        A_ = sur_(v0 - (a0 + (a1 - a0) * m) * p + .006 * (a0 == a1), (b0 + (b1 - b0) * m) * p + .006 * (b0 == b1))
+        B_ = sur_(v0 - (a0 + (a1 - a0) * m) * p - .006 * (a0 == a1), (b0 + (b1 - b0) * m) * p - .006 * (b0 == b1))
+        tirets(t, A_[0] + A_[1] * (ep / 2 + .0005), B_[0] + B_[1] * (ep / 2 + .0005), A_[1], .0024, .002, "LinAmbre", .3)
     g, h = o - .009, w / 2 - o + .009                            # au milieu de l’ourlet, là où il est plat
     for a0, b0, a1, b1 in ((g, h, v0 - g, h), (g, -h, v0 - g, -h), (v0 - g, h, v0 - g, c0 + .004), (v0 - g, -h, v0 - g, -c0 - .004)):
         point(F, a0, b0, a1, b1, **k)
@@ -690,30 +772,48 @@ def Tapis():
 
 def TapisRond():
     t = Toile("TapisRond", 142)
-    R, pas = .75, .058
+    R, pas = .75, .0515
     tours_ = (R - pas / 2) / pas
     phi = [0.]
     while phi[-1] < tours_ * TAU:                               # pas constant le long de la corde
-        phi.append(phi[-1] + .0225 / max(.03, phi[-1] / TAU * pas))
+        phi.append(phi[-1] + .0125 / max(.03, phi[-1] / TAU * pas))
     a = np.array(phi)
     r = a / TAU * pas
     s = np.concatenate([[0], np.cumsum(np.hypot(np.diff(r), (r[1:] + r[:-1]) / 2 * np.diff(a)))])
     c = np.stack([r * np.cos(a), r * np.sin(a)], 1) * (1 + .010 * nuage(np.stack([np.cos(a), np.sin(a), a * 0], 1), 1.4, 4, 2))[:, None]
     dehors = np.stack([np.cos(a), np.sin(a)], 1)
     fin = np.clip((s[-1] - s) / .12, .25, 1)
-    bande = lambda k: np.where((np.abs(k - .30) < .045) | (np.abs(k - .655) < .03), "LinIndigo", np.where(np.abs(k - .655) < .09, "LinAmbre", "Corde"))
-    b = np.array([-.35, .55, pi / 2, pi - .55, pi + .35])
+    bande = lambda k: np.where((np.abs(k - .30) < .045) | (np.abs(k - .655) < .03), "LaineIndigo", np.where(np.abs(k - .655) < .09, "LaineAmbre", "Laine"))
+    b = np.linspace(-.5, pi + .5, 9)                                                         # une bande de laine roulée : un boudin rond, plus ou moins gonflé
+    sillon = np.array([0, 0, .03, .05, .04, .05, .03, 0, 0])
+    foule = np.exp(-((c[:, 0] * .55 + c[:, 1] * .84) / .20) ** 2)                            # on traverse toujours au même endroit : la tresse y est écrasée
     for k in range(3):
         f = s / .125 * TAU + k * TAU / 3
-        lat, z = np.sin(f) * .0155 * fin, .0095 + .0042 * np.sin(2 * f) + .0012 * nuage(s[:, None], 9, k, 2)
+        lat, z = np.sin(f) * .0142 * fin, .0095 + .0042 * np.sin(2 * f) + .0012 * nuage(s[:, None], 9, k, 2)
         m = c + dehors * lat[:, None]
-        rr = .0138 * (1 + .06 * nuage(s[:, None], 14, 7 + k, 2)) * fin ** .5
-        A = np.stack([np.concatenate([m - dehors * (np.cos(x) * rr)[:, None], (z + np.sin(x) * rr * .62)[:, None]], 1) for x in b], 1)
+        rr = .0152 * (1 + .09 * nuage(s[:, None], 14, 7 + k, 2)) * fin ** .5
+        froisse_ = 1 + .05 * nuage(np.stack([s, s * 0 + k, s * 0], 1), 55, 3, 2)
+        A = np.stack([np.concatenate([m - dehors * (np.cos(x) * rr * froisse_)[:, None], ((z + np.sin(x) * rr * (.62 + q)) * (1 - .26 * foule))[:, None]], 1) for x, q in zip(b, sillon)], 1)
         A[..., 2] = np.maximum(A[..., 2], .0012)
         mat = np.repeat(bande((r[1:] + r[:-1]) / 2 / R), len(b) - 1)
-        use = .18 + .25 * np.exp(-((np.hypot(A[..., 0] - .1, A[..., 1] + .25)) / .3) ** 2)
-        grille(t, A, list(mat), np.stack([np.broadcast_to(b * .012, A.shape[:2]), np.broadcast_to(s[:, None], A.shape[:2])], -1), use, np.broadcast_to([.5, .1, 0, .1, .5], A.shape[:2]), envers=False)
-    tour(t, [(.026, .001), (.027, .009), (.021, .0165), (.010, .0195), (0, .020)], (.004, .002, 0), "Corde", 12, use=.35, ondule=.12)      # le nœud du départ
+        use = .10 + .30 * foule[:, None]
+        grille(t, A, list(mat), np.stack([np.broadcast_to(b * .012, A.shape[:2]), np.broadcast_to(s[:, None], A.shape[:2])], -1), use, np.clip(np.array([.34, .16, .05, 0, 0, 0, .05, .16, .34]) + .20 * foule[:, None], 0, 1), envers=False)
+        # Le duvet : des brins échappés, couchés en tous sens, plus rares là où l'on passe.
+        alea = lambda u, v, *n: u + (v - u) * np.array([t.h() for _ in range(int(np.prod(n)))]).reshape(n)
+        i = np.unique((len(a) * alea(0, 1, 1700)).astype(int))
+        x = alea(.5, pi - .5, len(i))
+        n_ = np.concatenate([-dehors[i] * np.cos(x)[:, None], np.sin(x)[:, None]], 1)
+        o_ = np.concatenate([m[i] - dehors[i] * (np.cos(x) * rr[i])[:, None], ((z[i] + np.sin(x) * rr[i] * .62) * (1 - .26 * foule[i]))[:, None]], 1)
+        va = unit(alea(-1, 1, len(i), 3) + n_ * .55)
+        long_ = (alea(.005, .013, len(i)) * (1 - .6 * foule[i]))[:, None]
+        cote_ = unit(np.cross(va, n_)) * .00035
+        Q = np.stack([o_ - cote_, o_ + cote_, o_ + va * long_ * .6 + n_ * .0006 + cote_ * .8, o_ + va * long_ * .6 + n_ * .0006 - cote_ * .8, o_ + va * long_ - n_ * .0008], 1)
+        Q[..., 2] = np.maximum(Q[..., 2], .001)
+        F_ = (np.array([[0, 1, 2, 3], [3, 2, 4, -1]])[None] + np.arange(len(i))[:, None, None] * 5).reshape(-1, 4)
+        F_[1::2, 3] = -1
+        q_ = np.tile(np.array([[0, 0], [.001, 0], [.001, .008], [0, .008], [0, .012]]), (len(i), 1))
+        t.pose(Q.reshape(-1, 3), F_, q_[np.where(F_ < 0, F_[:, :1], F_)], list(np.repeat(bande(r[i] / R), 2)), .35, 0.)
+    tour(t, [(.026, .001), (.027, .009), (.021, .0165), (.010, .0195), (0, .020)], (.004, .002, 0), "Laine", 12, use=.35, ondule=.12)      # le nœud du départ
     n = 96
     g = np.arange(n) * TAU / n
     bord = np.interp(g, a[a > a[-1] - TAU] % TAU, r[a > a[-1] - TAU], period=TAU) - .004
@@ -740,13 +840,84 @@ def _gland(t, p, matiere="LinAmbre", h=.085, r=.014):
     return t
 
 
+def _tige_brodee(t, place, trajet, large=.0026, haut=.0016, matiere="LinSauge", n=40):
+    """Cordonnet couché le long d'un trajet [(x, y), …], cousu sur l'étoffe."""
+    C = courbe(np.c_[np.asarray(trajet, float), np.zeros(len(trajet))], max(2, n // (len(trajet) - 1)))[:, :2]
+    d = unit(np.gradient(C, axis=0))
+    k = np.array([-1, -.55, 0, .55, 1.])
+    X = C[:, None] + np.stack([-d[:, 1], d[:, 0]], 1)[:, None] * (k * large / 2)[None, :, None]
+    P, N = place(X[..., 0], X[..., 1])
+    return grille(t, (P + N * (haut * np.array([-.3, .75, 1, .75, -.3]))[None, :, None])[:, ::-1], matiere, use=.35)
+
+
+def _rinceau(t, place, y0, y1, x=.051, pas=.135, onde_=.017):
+    """Broderie de bordure : une tige de sauge qui serpente, ses feuilles par deux, une fleurette ou une étoile à chaque boucle."""
+    n = max(2, int(round((y1 - y0) / pas)))
+    pas = (y1 - y0) / n
+    onde = lambda y: x + onde_ * np.sin((y - y0) / pas * pi)
+    y = np.linspace(y0, y1, 4 * n + 1)
+    _tige_brodee(t, place, np.c_[onde(y), y], .0042, .0022, "LinAmbre", n=160)
+    for i in range(2 * n):
+        yi = y0 + pas * (i + .5) / 2
+        c = 1 if i % 2 else -1
+        pente = np.arctan2(onde_ * pi / pas * np.cos((yi - y0) / pas * pi), 1)
+        for m, (da, l) in enumerate(((.85, .050), (-.95, .040))):
+            ou = lambda a_, b_, xi=onde(yi), yy=yi: place(a_ + xi, b_ + yy)
+            branche(t, ou, pente + c * da * (1 if m == 0 else -1) * -1, l * t.h(.88, 1.12), .0175, .0026, "Lin" if (i + m) % 3 else "LinAmbre", 6)
+    for i in range(n):
+        yi, c = y0 + pas * (i + .5), 1 if i % 2 else -1
+        ou = lambda a_, b_, xi=onde(yi) - .034 * c, yy=yi: place(a_ + xi, b_ + yy)
+        if i % 3 == 1:
+            etoile(t, ou, .0200, ("LinIndigo", "Lin"), .0026, 6)
+        else:
+            for k in range(5):
+                branche(t, ou, TAU * k / 5 + .3, .0150, .0100, .0025, "LinIndigo", 5, .0018)
+            branche(t, ou, .2, .0045, .0075, .0034, "LinAmbre", 4, -.0045)
+
+
+def _pompons(t, G, bord, v, matieres=("LinAmbre", "Lin"), r=.0062):
+    """Galon de pompons le long d'une lisière : une boule de laine tous les deux centimètres et demi, pendue à son fil."""
+    P, N = sur(G, v, np.full(len(v), float(bord)))
+    dedans, _ = sur(G, v, np.full(len(v), abs(bord - .01)))
+    dehors = unit(P - dedans)
+    for i, (q, o, m) in enumerate(zip(P, dehors, N)):
+        a = q + o * .005 + vec(0, 0, -.0075)
+        tube(t, courbe([q - o * .001, q + o * .0034 - vec(0, 0, .0004), q + o * .0048 - vec(0, 0, .0030), a - vec(0, 0, .002)], 3), .0008, matieres[0], 5, bouts=(False, False))
+        k = r * t.h(.88, 1.12)
+        R = repere(unit(vec(t.h(-.12, .12), t.h(-.12, .12), -1)), m)
+        tour(t, [(k * .22, -k * .95), (k * .62, -k * .80), (k * .96, -k * .30), (k, k * .15), (k * .80, k * .62), (k * .30, k * .92), (0, k * .94)], a + vec(0, 0, -k * .8), matieres[i % 2], 10, R.T, use=.4, ondule=.16)
+        d = unit(np.array([[t.h(-1, 1) for _ in range(3)] for _ in range(46)]))                 # la laine coupée : des mèches qui dépassent en tous sens
+        c, cote = a + vec(0, 0, -k * .8), unit(np.cross(d, (.3, .8, .5))) * .00042
+        bout_ = c + d * (k * np.array([t.h(1.10, 1.38) for _ in d]))[:, None] - vec(0, 0, .0006)
+        t.pose(np.stack([c + d * k * .86 - cote, c + d * k * .86 + cote, bout_], 1).reshape(-1, 3), np.arange(len(d) * 3).reshape(-1, 3), np.tile([[0, 0], [.001, 0], [.0005, .003]], (len(d), 1, 1)), matieres[i % 2], .4, 0.)
+
+
+def _serre(G, n, angle=.045):
+    """Places de n colonnes le long d'une étoffe plissée : serrées où elle tourne, larges où elle file droit. Un pli reste rond de près."""
+    d = G[:, 1:] - G[:, :-1]
+    long, d = np.linalg.norm(d, axis=-1), unit(d)
+    vire = np.arccos(np.clip((d[:, 1:] * d[:, :-1]).sum(-1), -1, 1))
+    poids = long.mean(0) + angle * (np.pad(vire, ((0, 0), (1, 0))) + np.pad(vire, ((0, 0), (0, 1)))).mean(0) / 2
+    s = np.concatenate([[0], np.cumsum(poids)])
+    return np.interp(np.linspace(0, s[-1], n), s, np.linspace(0, 1, G.shape[1]))
+
+
+def _au_vent(t, vent):
+    """Broderies, points et pompons bougent avec l'étoffe qui les porte : même force de vent à même hauteur, même hasard, donc même instant."""
+    for P, C in zip(t.P, t.C):
+        C[:, 0], C[:, 2] = vent(P[:, 2]), t.C[0][0, 2]
+    return t
+
+
 def Rideau(tire=False):
-    """Un pan de rideau : pris dans son embrasse, ou tiré, qui tombe droit."""
+    """Un pan de rideau doublé, à tête plissée : pris dans son embrasse, ou tiré, qui tombe droit. Le bord qui court sur la tringle est brodé."""
     t = Toile("RideauTire" if tire else "Rideau", 155 if tire else 151)
     large, haut, plis, tissu = .80, 2.05, 7, 1.72             # 1,72 m d'étoffe froncée sur 0,80
     tete, lien = .036, 1.22                                     # où commence l'étoffe, où passe l'embrasse
     H = haut - tete
     cx, lb = -.285, .150
+    phase = 1.12 * pi                                           # le bord libre finit sur un pli tourné vers la pièce : on y voit la broderie
+    pince = lambda k: (k - .06) / plis                          # le sommet de chaque pli pincé
 
     def place(u, v):
         s = (1 - v) * H                                         # v monte ; s descend depuis la tringle
@@ -762,43 +933,92 @@ def Rideau(tire=False):
         larg = large + (np.where(s < b, lb, l) - large) * f
         if tire:
             x, larg = x0 * (1 - .03 * f), large * (1 - .03 * f)
-        phi = TAU * plis * u + (.9 * np.sin(u * 9 + 1) + 1.5 * nuage(np.stack([u * 5, s * .55, u * 0 + 2], -1), 1, 12, 2)) * np.clip(s * 2, 0, 1)
+        phi = TAU * plis * u + phase + (.9 * np.sin(u * 9 + 1) + 1.5 * nuage(np.stack([u * 5, s * .55, u * 0 + 2], -1), 1, 12, 2)) * np.clip(s * 2 - .15, 0, 1) * (1 - u ** 6)
         brin = tissu / plis
         a = .25 * np.sqrt(np.maximum(brin ** 2 - (larg / plis) ** 2, .0004)) * (.90 + .42 * bruit(np.stack([u * 6, s * .8, u * 0], -1), 1, 3))
-        a = a * np.where(s < .05, .75 + 5 * np.clip(s, 0, .05), 1) * (1 - (0 if tire else .2) * np.exp(-((s - b) / .06) ** 2))
+        a = a * (1 - (0 if tire else .2) * np.exp(-((s - b) / .06) ** 2))
         a = a * (1 + .30 * np.sin(np.floor(u * plis + .25) * 2.4 + 1) * np.clip(s * 1.5, 0, 1))      # aucun pli n'a la profondeur de son voisin
-        x = x + .058 * larg / plis * np.sin(2 * phi) + .009 * np.sin(phi * .37 + s * 3.1) * np.clip(s * 2, 0, 1) + .020 * nuage(np.stack([u * 4, s * 1.5, u * 0], -1), 1, 8, 2) * np.clip(s * 3, 0, 1)
+        x = x + .078 * larg / plis * np.sin(2 * phi) + .009 * np.sin(phi * .37 + s * 3.1) * np.clip(s * 2, 0, 1) + .020 * nuage(np.stack([u * 4, s * 1.5, u * 0], -1), 1, 8, 2) * np.clip(s * 3, 0, 1)
         y = a * np.cos(phi) + .006 * np.sin(phi * 2.7 + s * 4) * np.clip(s * 1.5, 0, 1) + .014 * nuage(np.stack([u * 3, s * 2, u * 0 + 4], -1), 1, 6, 2) * np.clip(s * 3, 0, 1) - .008 * np.clip(s, 0, 1)
+        # La tête : étoffe tendue entre les crochets, un pli pincé devant chacun ; il s'ouvre sous sa piqûre.
+        tend = .010 - .040 * np.abs(np.cos((phi - pi) / 2)) ** 9 * (1 + .25 * np.cos((phi - pi) * 9))
+        ouvre = np.clip((s - .070) / .13, 0, 1)
+        y = tend + (y - tend) * ouvre * ouvre * (3 - 2 * ouvre)
         gonfle_ = np.exp(-((s - b + .13) / .10) ** 2)            # l'étoffe bouffe juste au-dessus du lien
         y = y * (1 + .25 * gonfle_ * (not tire))
+        if not tire:                                            # et se tend en éventail de part et d'autre
+            y = y + .0042 * np.sin(phi * 3 + (s - b) * 9) * np.exp(-np.abs(s - b) / .17) * np.clip(np.abs(s - b) / .03, 0, 1)
         return np.stack([x, np.minimum(y, MUR - .012), -tete - s], -1)
-    nu, nv = plis * 12 + 1, 62
+    nu, nv = plis * 14 + 1, 66
     u, v = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv))
     G = place(u, v)
     s = (1 - v) * H
-    tenus = (v > .999) | (np.abs(s - (lien - tete)) < .02) & (not tire)
+    tenus = (s < .072) | (np.abs(s - (lien - tete)) < .02) & (not tire)
 
     def mur(P):
         return np.stack([P[..., 0], np.minimum(P[..., 1], MUR - .006), P[..., 2]], -1)
     G = tombe(G, G, tenus, mur, 30, 1.5, .4, .5, 5)
-    galons = [(.075, .083), (.095, .125), (.137, .145)]
+    galons = [(.075, .083), (.095, .155), (.167, .175)]
     noeud = H - (lien - tete)                                   # rangs serrés là où l'embrasse étrangle l'étoffe
-    vm, ov = crans(H, .052, .028, [(a + .03, b + .03) for a, b in galons] + [(noeud + .018 * i, noeud + .018 * (i + 1)) for i in range(-4, 11)])
+    vm, ov = crans(H, .034, .028, [(a + .03, b + .03) for a, b in galons] + [(noeud + .018 * i, noeud + .018 * (i + 1)) for i in range(-4, 11)] + [(H - .014 * (i + 1), H - .014 * i) for i in range(2, 8)])
     galons = galons[:3]
-    un = np.linspace(0, 1, plis * 9 + 1)
+    un = _serre(relit(G, np.linspace(0, 1, 40), np.linspace(0, 1, plis * 60 + 1)), plis * 17 + 1)
     F = relit(G, vm / H, un)
     rang = np.array([next(("LinIndigo" if k != 1 else "Lin" for k, (a, b) in enumerate(galons) if a + .03 - 1e-6 < c < b + .03 + 1e-6), "LinSauge") for c in (vm[1:] + vm[:-1]) / 2], object)
     s = H - vm
     b = lien - tete
-    vent = np.where(s < b, .22 * np.sin(pi * np.clip(s / b, 0, 1)), np.clip((s - b) / (H - b), 0, 1))
-    nappe(t, F, np.broadcast_to(rang[:, None], (len(vm) - 1, len(un) - 1)), np.where(ov, .0042, .0024)[:, None], un * tissu, vm, use=vent[:, None], sale=(.35 * np.clip(1 - vm / .10, 0, 1) + .25 * np.exp(-((s - b) / .05) ** 2))[:, None])
+    q = np.stack(np.broadcast_arrays(un[None] * tissu, vm[:, None], 0. * vm[:, None]), -1)
+    libre = np.clip(s / .15 - .4, 0, 1)[:, None]
+    pli = (.0016 * froisse(q * vec(1, .55, 1), 7, 31, 5) + .0011 * froisse(q * vec(1, 2.2, 1), 9, 47, 6)) * libre
+    sale = (.72 * np.clip(1 - vm / .19, 0, 1) ** 1.3 + .25 * np.exp(-((s - b) / .05) ** 2))[:, None] * (1 + .7 * nuage(q, 5, 21, 2))
+    nappe(t, F, np.broadcast_to(rang[:, None], (len(vm) - 1, len(un) - 1)), np.where(ov, .0042, .0024)[:, None], un * tissu, vm, sale=np.clip(sale, 0, 1), relief=pli, dos="Lin")
     for k in range(8):                                          # crochets pris dans les anneaux de la tringle
         x = -large / 2 + RING * k
-        p, _ = sur(F, [.985], [min(.998, max(.002, k / 7))])
+        p, _ = sur(F, [.985], [min(.998, max(.002, pince(k)))])
         anneau(t, (x, p[0][1] * .5, -.031), ((0, 1, 0), (0, 0, 1)), .0055, .0011, "Laiton", 8, 4, etire=.006)
         tube(t, courbe([(x, p[0][1] * .5, -.039), (p[0][0], p[0][1] * .8, -.046), p[0] + vec(0, 0, -.004)], 3), .0014, "Laiton", 5)
+    for k in range(1, 8):                                       # chaque pli pincé est arrêté par quatre points et un bouton recouvert
+        uk = min(.996, pince(k))
+        p, n = (x[0] for x in sur(F, [1 - .066 / H], [uk]))
+        tour(t, [(.0102, 0), (.0104, .0022), (.0078, .0050), (.0030, .0062), (0, .0058)], p - n * .001, "LinAmbre", 12, repere(n).T, use=.45)
+        tube(t, [p + n * .0055 - vec(.002, 0, 0), p + n * .0062, p + n * .0055 + vec(.002, 0, 0)], .0007, "Lin", 4)
+        e = np.linspace(-.010, .010, 5) / tissu * 2
+        A, n2 = sur(F, np.full(4, 1 - .052 / H), np.clip(uk + e[:-1], 0, 1))
+        B, _ = sur(F, np.full(4, 1 - .052 / H), np.clip(uk + e[:-1] + .6 * (e[1] - e[0]), 0, 1))
+        tirets(t, A + n2 * .0016, B + n2 * .0016, n2, .0013, matiere="Lin")
+    couture(t, F, [(1 - .030 / H, .004 + .992 * i / 60) for i in range(61)], .011, .58, .0022, large=.0011, matiere="Lin")     # ruflette
+    couture(t, F, [(.0285 / H, .004 + .992 * i / 60) for i in range(61)], .013, .5, .0022, large=.0011, matiere="Lin")         # ourlet
+    # La broderie court sur les douze derniers centimètres du bord libre, et une frise d'étoiles sur la bande claire.
+    brode = lambda x_, y_: (lambda P, n: (P + n * .0027, n))(*sur(F, np.clip(np.asarray(y_) / H, 0, 1), np.clip(1 - np.asarray(x_) / tissu, 0, 1)))
+    for y0, y1 in ((.245, noeud - .09), (noeud + .16, H - .17)) if not tire else ((.245, H - .17),):
+        _rinceau(t, brode, y0, y1)
+    for x_ in (.0115, .0165):
+        couture(t, F, [(y_ / H, 1 - x_ / tissu) for y_ in np.linspace(.02, H - .03, 50)], .0105, .6, .0017, large=.0012, matiere="LinAmbre")
+    for k in range(13):
+        c = .075 + k * (tissu - .15) / 12
+        ou = lambda a_, b_, c=c: brode(a_ + c, b_ + .155)
+        if k % 2:
+            etoile(t, ou, .021, ("LinIndigo", "LinAmbre"), .0019, 5)
+        else:
+            for m in range(3):
+                branche(t, ou, (m - 1) * .95, .025, .0095, .0019, "LinSauge" if m != 1 else "LinIndigo", 5, .002)
+            branche(t, ou, pi, .016, .003, .0016, "LinSauge", 4, 0)
+    _pompons(t, F, 1, np.arange(.05, H - .10, .0265) / H if tire else np.array([y_ for y_ in np.arange(.05, H - .10, .0265) if abs(y_ - noeud) > .035]) / H)
+    # Une pièce rapportée, un soir d'hiver : quelqu'un a déchiré ce rideau, quelqu'un d'autre l'a recousu.
+    cu, cv, d = pince(4 if tire else 5) + .016, .33 if tire else .27, .036
+    k, kv = (np.concatenate([[-1, -.965], np.linspace(-.92, .92, q), [.965, 1]]) for q in (25, 15))
+    i, j = np.meshgrid(k, kv)
+    A, n = sur(F, cv + (j * d + .0015 * np.sin(5 * i)) / H, cu + (i * d * .86 + .0012 * np.sin(4 * j + 1)) / tissu)
+    bord = np.maximum(np.abs(i), np.abs(j))                       # le bord rentré fait bourrelet, l'étoffe plaque au milieu ; le chant redescend sous le tissu
+    bombe = np.where(bord > .999, .0011, .0028 + .0011 * np.clip(bord, 0, .95) ** 8)
+    grille(t, A + n * bombe[..., None], "LinIndigo", use=.25)
+    le_long = np.linspace(-.93, .93, 12)
+    bords = np.array([(m * c, i + .05 * c * (m > 1)) if couche else (i + .05 * c * (m > 1), m * c) for couche in (1, 0) for c in (-1, 1) for i in le_long for m in (.90, 1.06)])
+    A, n = sur(F, cv + bords[:, 0] * d / H, cu + bords[:, 1] * d * .86 / tissu)
+    tirets(t, A[::2] + n[::2] * .0036, A[1::2] + n[1::2] * .0016, n[::2], .0013, .0007, matiere="Lin")
+    vent = lambda z: np.where(-tete - z < b, .22 * np.sin(pi * np.clip((-tete - z) / b, 0, 1)), np.clip((-tete - z - b) / (H - b), 0, 1))
     if tire:
-        return t
+        return _au_vent(t, vent)
     # L'embrasse : une corde passée deux fois autour du paquet, tenue par une patère au mur, et son gland.
     z = -lien
     paquet = F[np.argmin(np.abs(s - b))]
@@ -813,7 +1033,7 @@ def Rideau(tire=False):
     avant = vec(c[0] + rx * .45, c[1] - ry * .93, z - .016)
     corde(t, courbe([avant, avant + vec(.006, -.008, -.03), avant + vec(.008, -.008, -.075)], 5), .0042, "LinAmbre", 3, 16, 4)
     _gland(t, avant + vec(.008, -.008, -.072))
-    return t
+    return _au_vent(t, vent)
 
 
 def RideauTire():
@@ -822,6 +1042,63 @@ def RideauTire():
 
 def RideauMiroir():
     return miroir(Rideau(), "RideauMiroir")
+
+
+def Cantonniere():
+    """Le voile court en haut des fenêtres de la rue : lin clair froncé sur une tringlette de laiton, et sa dentelle au fuseau, faite de vrais fils."""
+    t = Toile("Cantonniere", 157)
+    L, voile, tombe_, fronces = 1.30, .215, .012, 23
+    onde = lambda x, d: np.minimum(.0035 + d * .05, tombe_) * np.sin(TAU * (x / L + .5) * fronces + 1.3 * np.sin(x * 7) + .8 * nuage(np.stack([x * 6, x * 0, x * 0], -1), 1, 5, 2)) + .006 * np.sin(x * 9 + 1) * np.clip(d * 4, 0, 1)
+
+    def place(x, z):
+        """Points et normales de l'étoffe, z compté vers le bas depuis la tringlette."""
+        x, z = np.broadcast_arrays(np.asarray(x, float), np.asarray(z, float))
+        P = np.stack([x + .004 * np.sin(x * 40 + z * 9) * np.clip(z * 5, 0, 1), onde(x, np.maximum(z, 0)), -z], -1)
+        e = .0008
+        return P, unit(np.stack([(onde(x + e, np.maximum(z, 0)) - onde(x - e, np.maximum(z, 0))) / (2 * e), x * 0 - 1, x * 0], -1))
+    x, z = np.linspace(-L / 2, L / 2, fronces * 12 + 1), np.array([-.020, -.0165, -.0120, -.0085, 0, .008, .0115, .03, .06, .09, .12, .15, .18, .2, voile - .004, voile])
+    X, Z = np.meshgrid(x, z[::-1])
+    G, _ = place(X, Z)
+    G[..., 1] += np.where((Z < .0115) & (Z > -.0165), .0075 * np.sin(np.clip((Z + .0165) / .028, 0, 1) * pi), 0) * -1              # le fourreau passe devant la tringlette
+    q = np.stack([X, Z, X * 0], -1)
+    nappe(t, G, "Voile", .0012, relief=.0006 * froisse(q, 14, 9), sale=.15 * np.clip(-Z / .02, 0, 1), dos="Voile")
+    for ligne in (-.0105, .0098, voile - .010):
+        A, N = place(np.arange(-L / 2 + .006, L / 2 - .012, .011), ligne)
+        B, _ = place(np.arange(-L / 2 + .006, L / 2 - .012, .011) + .006, ligne)
+        tirets(t, A + N * (.0085 if ligne < .02 else .0012), B + N * (.0085 if ligne < .02 else .0012), N, .0010, .0006, "Lin")
+    # La dentelle : treize éventails, chacun avec ses arcs, ses brides, ses picots et sa fleur au cœur.
+    n, c = 13, L / 13
+    fil = lambda X_, Z_, r_=.0010, ferme=False: tube(t, place(np.asarray(X_), voile - .001 + np.asarray(Z_))[0], r_, "Voile", 4, bouts=(False, False), ferme=ferme, use=0.)
+    fil(np.linspace(-L / 2, L / 2, 131), np.zeros(131) + .0015, .0016)
+    fil(np.linspace(-L / 2, L / 2, 131), .0085 + .0035 * np.abs(np.sin(np.linspace(0, n * 4 * pi, 131))), .0009)
+    for i in range(n):
+        x0 = -L / 2 + c * (i + .5)
+        a = np.linspace(0, pi, 21)
+        for rx, rz, e in ((.49, .070, .0015), (.455, .0635, .0009), (.30, .044, .0011)):
+            fil(x0 - c * rx * np.cos(a), .012 + rz * np.sin(a), e)
+        for k in range(1, 12):                                  # brides, de l'arc du cœur à l'arc du bord
+            b = pi * k / 12
+            fil(x0 - c * np.array([.30, .38, .455]) * np.cos(b), .012 + np.array([.044, .054, .0635]) * np.sin(b), .0008)
+        for k in range(11):                                     # picots
+            b = pi * (k + .5) / 11
+            px, pz = x0 - c * .49 * np.cos(b), .012 + .070 * np.sin(b)
+            g = np.linspace(0, TAU, 8)[:-1]
+            fil(px - .0036 * np.cos(b) + .0036 * np.cos(g), pz + .0036 * np.sin(b) + .0036 * np.sin(g), .0007, True)
+        for k in range(6):                                      # la fleur : six boucles autour d'un point plein
+            b, g = TAU * k / 6, np.linspace(0, TAU, 10)[:-1]
+            u_, v_ = .0085 + .0065 * np.cos(g), .0042 * np.sin(g)
+            fil(x0 + u_ * np.cos(b) - v_ * np.sin(b), .034 + u_ * np.sin(b) + v_ * np.cos(b), .0009, True)
+        P, N = place(x0, voile + .033)
+        tour(t, [(.0030, 0), (.0024, .0012), (0, .0017)], P, "Voile", 8, repere(N).T, use=0.)
+        for sx in (-1, 1):
+            fil(x0 + sx * c * np.array([.30, .24, .165]), .012 + np.array([.004, .012, .020]), .0008)
+    d = lambda z_: np.clip(-z_ / (voile + .08), 0, 1)
+    _au_vent(t, lambda z_: .45 * d(z_) ** 1.3)
+    tube(t, [(-L / 2 - .018, -.0005, 0), (0, -.0005, -.0012), (L / 2 + .018, -.0005, 0)], .0042, "Laiton", 10, use=.4)
+    for s in (-1, 1):
+        R = tourne((0, 1, 0), s * pi / 2)
+        tour(t, [(.0042, 0), (.0070, .002), (.0078, .006), (.0060, .011), (.0025, .014), (0, .0145)], (s * (L / 2 + .016), -.0005, 0), "Laiton", 12, R, use=.5)
+    return t
 
 
 def _feuille_fer(t, p, direction, normale, long, large, ep=.003, matiere="Fer", creux=.22, retombe=.12, n=8):
@@ -1196,7 +1473,8 @@ def _corps_lanterne(t, pose):
         x = np.linspace(.035, .965, 5)
         G = np.stack([(p + (q - p) * x[:, None]) * ((rg0 + (rg1 - rg0) * c) * .985) + vec(0, 0, zg0 + .002 + (zg1 - zg0 - .001) * c) for c in z])
         suie = np.clip((z[:, None] - .40) / .55, 0, 1) ** 1.3 * (1.15 + .9 * nuage(G, 26, 6, 2)) * (1 if k != 4 else .7) + .10 * np.clip(.12 - z[:, None], 0, 1) * 5
-        nappe(t, G, "Verre", .0018, use=0., sale=np.clip(suie, 0, 1))
+        halo = .10 + .9 * np.exp(-((x[None, :] - .5) / .40) ** 2 - ((G[..., 2] + .262) / .052) ** 2)                 # la flamme se lit dans le verre, à sa hauteur
+        nappe(t, G, "VerreLanterne", .0018, use=halo, sale=np.clip(suie, 0, 1))
         m = (k + .5) * pi / 3                                    # deux petites crosses dans le haut de chaque vitre
         d = vec(-sin(m), cos(m), 0)
         rr = (rg1 - .002) * .866 + .0045
@@ -1455,7 +1733,7 @@ def GrandeApplique():
 
 
 PIECES = {"GrandeLanterne": GrandeLanterne, "GrandeApplique": GrandeApplique, "Matelas": Matelas, "Oreiller": Oreiller, "OreillerB": OreillerB, "Couette": Couette, "Plaid": Plaid, "Tapis": Tapis, "TapisRond": TapisRond,
-          "Rideau": Rideau, "RideauMiroir": RideauMiroir, "RideauTire": RideauTire, "Tringle": Tringle, "Tenture": Tenture, "Coussin": Coussin, "CoussinB": CoussinB, "Torchon": Torchon, "Sac": Sac,
+          "Rideau": Rideau, "RideauMiroir": RideauMiroir, "RideauTire": RideauTire, "Tringle": Tringle, "Cantonniere": Cantonniere, "Tenture": Tenture, "Coussin": Coussin, "CoussinB": CoussinB, "Torchon": Torchon, "Sac": Sac,
           "Lanterne": Lanterne, "LanternePosee": LanternePosee, "Applique": Applique, "Lustre": Lustre, "Bougeoir": Bougeoir, "Chandelle": Chandelle}
 
 
