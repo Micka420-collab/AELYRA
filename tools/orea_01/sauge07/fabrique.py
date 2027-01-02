@@ -35,6 +35,16 @@ def empreinte(chemin):
     return hashlib.sha256(Path(chemin).read_bytes()).hexdigest()
 
 
+def forme(t, ombre):
+    """L'empreinte de la pièce elle-même. Celle du FBX change à chaque fois, car Blender y écrit l'heure ; celle-ci ne change que si la pièce change."""
+    P, F, T, M, C, G = t.tout()
+    h = hashlib.sha256()
+    for a in (P.round(6) + 0., F, T.round(5) + 0., C.round(4) + 0., np.asarray(ombre, float).round(3) + 0., np.asarray(G)):
+        h.update(np.ascontiguousarray(a).tobytes())
+    h.update(json.dumps([list(M), {m: atelier.lecture(m) for m in sorted(set(M))}, t.creux], default=lambda x: np.asarray(x, float).round(6).tolist()).encode())
+    return h.hexdigest()
+
+
 def lumieres(poses):
     """Une lumière par flamme posée ; les huit bougies du lustre n'en font qu'une.
 
@@ -112,7 +122,7 @@ def main(sortie, choix=()):
             slots = [x.name.removeprefix("M_Sauge07_") for x in ob.data.materials]
             f = atelier.exporte(ob, m, fbx)
             P = m.tout()[0]
-            kit["modeles"][m.nom] = {"fbx": "FBX/" + f.name, "sha256": empreinte(f), "triangles": m.triangles, "matieres": slots, "collisions": len(m.creux), "nanite": suffixe == "", "lieu": maison.climat(nom),
+            kit["modeles"][m.nom] = {"fbx": "FBX/" + f.name, "sha256": empreinte(f), "forme": forme(m, om), "triangles": m.triangles, "matieres": slots, "collisions": len(m.creux), "nanite": suffixe == "", "lieu": maison.climat(nom),
                                      "bas_cm": (P.min(0) * 100).round(2).tolist(), "haut_cm": (P.max(0) * 100).round(2).tolist()}
             me = ob.data
             atelier.bpy.data.objects.remove(ob, do_unlink=True)

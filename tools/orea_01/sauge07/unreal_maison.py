@@ -24,6 +24,7 @@ if str(ICI) not in sys.path:
 PROJET = "AelyraOrea-Claude"
 DOSSIER = "/Game/Orea/Maisons/Sauge07"
 MODELES, CARTE = DOSSIER + "/Modeles", DOSSIER + "/L_EssaiSauge07"
+FORME = "Sauge07_Forme"                                           # l'étiquette d'un modèle importé : l'empreinte de la pièce dont il vient
 INTERCHANGE = "Interchange.FeatureFlags.Import.FBX"
 ETAPES = ("textures", "matieres", "modeles", "suite", "maison", "carte", "vues", "finitions", "jeu", "marche")
 ACTEURS = {                                                       # blueprint -> groupes de pose
@@ -218,18 +219,34 @@ def fentes_de(maille):
     return [str(x.material_slot_name).removeprefix("M_Sauge07_") for x in maille.static_materials]
 
 
+def pareil(nom, m, habits):
+    """Le modèle déjà dans le projet est-il celui du kit ? Même forme, mêmes matières : il n'y a rien à refaire."""
+    chemin = f"{MODELES}/SM_Sauge07_{nom}"
+    if not m.get("forme") or not lib.does_asset_exist(chemin):
+        return False
+    maille = u.load_asset(chemin)
+    return (lib.get_metadata_tag(maille, FORME) == m["forme"] and fentes_de(maille) == m["matieres"]
+            and [x.material_interface.get_name() if x.material_interface else "" for x in maille.static_materials] == habits)
+
+
 def modeles(src, kit, mat, suite=False):
-    """Importe puis règle chaque modèle. « suite » reprend un import interrompu dans le même éditeur : seuls les modèles pas encore enregistrés sont réglés."""
+    """Importe puis règle chaque modèle. Ceux qui n'ont pas changé depuis le dernier import sont laissés : dix minutes de gagnées quand une seule pièce bouge.
+    « suite » reprend un import interrompu dans le même éditeur : seuls les modèles pas encore enregistrés sont réglés."""
     table = json.loads((ICI / "matieres.json").read_text("utf-8"))
+    habits = {nom: [f"MI_Sauge07_{f}{lieu_de(table, f, m['lieu'])}" for f in m["matieres"]] for nom, m in kit["modeles"].items()}
     sales = {str(p.get_name()) for p in u.EditorLoadingAndSavingUtils.get_dirty_content_packages()}
+    garde = set() if suite else {nom for nom, m in kit["modeles"].items() if pareil(nom, m, habits[nom])}
     if not suite:
-        importe_fbx(src, kit, kit["modeles"])
+        importe_fbx(src, kit, [nom for nom in kit["modeles"] if nom not in garde])
     sms = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
     total = 0
     for nom, m in kit["modeles"].items():
         maille = u.load_asset(f"{MODELES}/SM_Sauge07_{nom}")
         if maille is None:
             raise RuntimeError(f"{nom} : modèle absent")
+        if nom in garde:
+            total += m["triangles"]
+            continue
         if fentes_de(maille) != m["matieres"]:                           # un réimport garde les noms des anciennes matières : la pièce qui en change repart de zéro
             maille = None
             lib.delete_asset(f"{MODELES}/SM_Sauge07_{nom}")
@@ -246,7 +263,7 @@ def modeles(src, kit, mat, suite=False):
         if sorted(fentes) != sorted(m["matieres"]):
             raise RuntimeError(f"{nom} : matières {fentes}")
         for i, f in enumerate(fentes):
-            mi = u.load_asset(f"{mat.MATIERES}/MI_Sauge07_{f}{lieu_de(table, f, m['lieu'])}")
+            mi = u.load_asset(f"{mat.MATIERES}/{habits[nom][i] if fentes == m['matieres'] else f'MI_Sauge07_{f}' + lieu_de(table, f, m['lieu'])}")
             if mi is None:
                 raise RuntimeError(f"{nom} : matière absente, {f}")
             maille.set_material(i, mi)
@@ -262,10 +279,11 @@ def modeles(src, kit, mat, suite=False):
         for k, v in dict(recompute_normals=False, recompute_tangents=True, use_mikk_t_space=True, generate_lightmap_u_vs=False, use_full_precision_u_vs=True, remove_degenerates=False).items():
             reglages.set_editor_property(k, v)
         sms.set_lod_build_settings(maille, 0, reglages)
+        lib.set_metadata_tag(maille, FORME, m.get("forme", ""))
         mat.enregistre(maille)
     sx, sy = signes(kit)
     bilan["signes"], bilan["triangles_source"] = [sx, sy], total
-    note(f"{len(kit['modeles'])} modèles, {total} triangles de départ, axes {sx} {sy}")
+    note(f"{len(kit['modeles'])} modèles, dont {len(garde)} inchangés, {total} triangles de départ, axes {sx} {sy}")
 
 
 # -- assemblage ----------------------------------------------------------------------------------------------------------------
