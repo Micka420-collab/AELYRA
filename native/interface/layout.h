@@ -34,6 +34,15 @@ struct Slot {
     int z = 0;
 };
 
+// Entrée en scène et battement d'un widget, joués par l'hôte chaque fois qu'il paraît. Temps en millisecondes, distances en points.
+struct Motion {
+    float after = 0, ms = 0, x = 0, y = 0, scale = 1;               // l'entrée : ms à 0 s'il n'y en a pas
+    float beat = 0, low = 1;                                        // le battement : beat à 0 s'il n'y en a pas
+    bool moves() const { return ms > 0 || beat > 0; }
+};
+struct Pose { float x = 0, y = 0, scale = 1, opacity = 1; bool done = true; };   // done : plus rien ne bougera
+Pose pose(const Motion& motion, double since);                      // `since` : millisecondes depuis que le widget est visible
+
 struct Node {
     Kind kind = Kind::Canvas;
     std::string name, image, text, font, hint, start;               // start : état de départ
@@ -43,6 +52,7 @@ struct Node {
     Side justify = Side::Start;
     bool shown = true, hit = false, turns = false, slider = false, stick = false, clip = false, explore = false, shadow = false, ellipsis = false, has_color = false, has_tint = false;
     Paint color, tint;
+    Motion motion;
     std::map<std::string, Look> looks;
     std::vector<int> children;
 };
@@ -50,6 +60,7 @@ struct Node {
 struct Layout {
     std::string screen;
     float width = 0, height = 0;
+    bool floats = false;                                            // se pose sur le jeu sans prendre la main
     std::map<std::string, Font> fonts;
     std::map<std::string, int> pools;
     std::vector<Node> nodes;                                        // nodes[0] est la racine ; un parent précède toujours ses enfants

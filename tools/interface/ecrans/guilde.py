@@ -81,7 +81,7 @@ def card():
 
 def switch(name, label, x, y, h=44, note=False):
     """Bascule avec son nom : toute la ligne répond."""
-    return canvas(f"{name}_Rang", back(name, W, h), text("Ligne", label).at(8, 2 if note else 9, 270, 26),
+    return canvas(f"{name}_Rang", back(name, W, h), text("Ligne", label).at(8, 0 if note else 7, W - 96, 30),
                   *([text("Petit", name=f"{name}_Note", overflow="ellipsis").at(8, 27, 276, 26)] if note else []),
                   toggle(name).at(W - 84, (h - 36) // 2, 76, 36)).at(x, y, W, h).hit()
 
@@ -116,7 +116,8 @@ def move(i):
 def treasury():
     return view("VueTresor", column(A), column(B), column(C),
                 text("Section", "Trésor").at(A + 6, HEAD, 120, 38), text("Petit", name="Tresor_Garde", justify="right").at(A + 130, HEAD + 6, 236, 22),
-                row(None, image("UI/ICO_Pieces", w=34, h=34).align("center", "center").pad(0, 4, 10, 0), text("Banniere", name="Tresor_Or").align("left", "center")).at(A, 253, W, 46),
+                row(None, image("UI/ICO_Pieces", w=34, h=34).align("center", "center").pad(0, 4, 10, 0), text("Banniere", name="Tresor_Or").align("left", "center"),
+                    text("Petit", name="Tresor_Route", justify="right", overflow="ellipsis").grow().align("fill", "center").pad(10, 4, 6, 0)).at(A, 253, W, 46),
                 *[deed(f"Caisse_{i:02}", A, 302 + 48 * i) for i in range(TILLS)],
                 image("UI/Filet").at(A, 449, W, 9), text("Section", "Demandes de retrait").at(A + 6, 458, 250, 38), text("Petit", name="Demande_Compte", justify="right").at(A + 258, 464, 108, 22),
                 canvas("Demande").at(A - 6, 492, W, REQUESTS * ASK + 2).hit(), *[request(i) for i in range(REQUESTS)], *rail("RailDemandes", A + W + 5, 496, REQUESTS * ASK - 6, 40),

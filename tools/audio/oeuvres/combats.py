@@ -45,15 +45,15 @@ def combat_terre() -> Cadre:
         E4:2 G4:2_ | D4:3 B3:1_ | C4:2 E4:2_ | D4:2 B3:2_ | E4:4_ | D4:2 A3:2_ | B3:4_ |""", 0.70, phrase=0.16)
     cor.chante(32, '-:1 E4:.5> A4:2.5_ |', 0.76, phrase=0.0)               # tout s'est tu : il rappelle, et la harde repart
 
-    # -- Le combat : les cordes au galop, les grandes peaux, des trombones qui poussent. -------------------------------------------------
-    sp = m.voix('violoncelles, au galop', 'violoncelles_spic', 'combat', 'marche', effectif=2, placement=0.006)
+    # -- Le combat : de vrais archets au galop, les grandes peaux, trois cors qui poussent. Les trombones attendent le péril. ------------
+    sp = m.voix('violoncelles, au galop', 'violoncelles', 'combat', 'marche', effectif=2, placement=0.006)
     tr = m.voix('altos, au galop', 'altos_trem', 'combat', 'lueur', effectif=2)
     gt = m.voix('grands tambours', 'grande_peau', 'combat', 'frappe', effectif=2, envoi=3)
-    tk = m.voix('taikos', 'taiko', 'combat', 'marche', effectif=2, envoi=2, place=(3.0, 10.0))
+    tk = m.voix('tambour sur cadre, les doigts', 'cadre_clair', 'combat', 'marche', envoi=3, place=(3.0, 8.0), placement=0.006)
     ti = m.voix('timbales', 'timbales', 'combat', 'marche', envoi=2)
     ro = m.voix('timbales, roulement', 'timbales_roulement', 'combat', 'frappe', envoi=2)
     for k in court:
-        m.ostinato(sp, 'X.xX.xX.xXxx' if k % 2 else 'X.xX.xXxxX.x', '0 2 0 2 1 2 0 1 2', 0.58, centre=45, tenue=1.0, mesures=(k, k))
+        m.ostinato(sp, 'X.xX.xX.xXxx' if k % 2 else 'X.xX.xXxxX.x', '0 2 0 2 1 2 0 1 2', 0.58, centre=50, tenue=1.0, mesures=(k, k))
         m.tambour(gt, 'X.....X..x..' if k % 2 else 'X.....X.xx.x', 0.66, mesures=(k, k))
         m.tambour(tk, 'x.xX.xx.xX.x' if k % 4 else 'x.xX.xXxxXxx', 0.54, note='C4', mesures=(k, k))
         g = basse(m._accord_a((k - 1) * 4), 43)
@@ -61,10 +61,12 @@ def combat_terre() -> Cadre:
     for k in (8, 16, 24, 31):
         ro.tient(k + 0.5, 1.95, ['A2' if k != 31 else 'E2'], 0.60, forme=MONTE)
     m.nappe(tr, 0.48, voix=2, centre=66, forme=ENFLE)
-    tb = m.voix('trombones', 'trombone', 'combat', 'nappe', effectif=2, envoi=1)
+    tb = m.voix('trombones', 'trombone', 'peril', 'nappe', effectif=2, envoi=1)
+    tc = m.voix('cors, au galop', 'cor', 'combat', 'nappe', effectif=3, justesse=6, envoi=2)
     for t, d, sym in m.grille:
         if sym != '-':
-            tb.accords(t / 4 + 1, f'{sym}:{d}', 0.70 if t < 96 else 0.80, voix=3, centre=50, forme=POSE, lie=False)
+            tc.accords(t / 4 + 1, f'{sym}:{d}', 0.70 if t < 96 else 0.80, voix=3, centre=57, forme=POSE, lie=False)
+            tb.accords(t / 4 + 1, f'{sym}:{d}', 0.70 if t < 96 else 0.80, voix=2, centre=50, forme=POSE, lie=False)
 
     # -- Le chant : quand on tient tête. Le serment des mesures 9 à 16, son blanc compris, puis une réponse qui monte. ---------------------
     c3 = m.voix('trois cors', 'cor', 'chant', 'chant', effectif=3, justesse=6, envoi=2)

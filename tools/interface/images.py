@@ -23,12 +23,12 @@ SHEET = ROOT / "design" / "interface" / "images.json"
 CATALOG = SHEET.with_name("catalogue.json")
 NATIVE = ROOT / "native" / "interface"
 TABLES = SHEET.with_name("tables")
-KEY = re.compile(r'"((?:UI|Cartes|Icones)/\w+)"')
+KEY = re.compile(r'"((?:UI|Cartes|Icones|Animaux)/\w+)"')
 # Marges d'étirement des cadres du kit, données par le fil Unreal : gauche, haut, droite, bas, en fraction de l'image.
 KIT_SLICES = {"Cadre": [.25, .25, .25, .25], "Avis": [.42, 0, .42, 0], "Touche": [.4, .4, .4, .4]}
-FILES = {"UI": "T_UI_{}.png", "Cartes": "T_UI_Carte_{}.png", "Icones": "{}.png"}
+FILES = {"UI": "T_UI_{}.png", "Cartes": "T_UI_Carte_{}.png", "Icones": "{}.png", "Animaux": "{}.png"}
 PLACE = ("id", "nom", "type", "zone", "vers", "objet")                    # ce qu'une carte dit d'un lieu, en plus de sa place
-ASSETS = {"UI": "T_UI_{}", "Cartes": "T_UI_Carte_{}", "Icones": "T_UI_Icone_{}"}
+ASSETS = {"UI": "T_UI_{}", "Cartes": "T_UI_Carte_{}", "Icones": "T_UI_Icone_{}", "Animaux": "T_UI_Animal_{}"}
 
 
 def wanted(sheets=None, catalog=None, files=None):
@@ -36,6 +36,7 @@ def wanted(sheets=None, catalog=None, files=None):
     sheets = sheets or [fiche.load(s) for s in fiche.SCREENS]
     catalog = catalog or catalogue.build({})
     keys = {f"Icones/{temper.split(i['id'])[0]}" for i in catalog["items"]} | {"Icones/or"}      # une pièce trempée garde l'image de la pièce
+    keys |= {f"Animaux/{r['id']}" for r in json.loads((ROOT / "design" / "data" / "mounts.json").read_text("utf-8"))["records"]}
     for sheet in sheets:
         for w, _ in fiche.walk(sheet["root"]):
             keys |= {w.get("image")} | {s.get("image") for s in w.get("styles", {}).values()}
@@ -100,7 +101,7 @@ class Images:
 
     def __init__(self, kit, images):
         images, kit = Path(images), Path(kit)
-        self.folders = {"UI": [images / "textures", kit / "textures"], "Cartes": [images / "textures"], "Icones": [images / "icones"]}
+        self.folders = {"UI": [images / "textures", kit / "textures"], "Cartes": [images / "textures"], "Icones": [images / "icones"], "Animaux": [images / "animaux"]}
         self.sheets = {f: sheet(f) for f in self.folders["UI"]}
         self.maps = maps(images / "textures")
 

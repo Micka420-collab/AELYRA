@@ -73,7 +73,7 @@ export default {
       if (change(prix)) return "Le prix a changé";
       if ((raison = payer(o.guilde, prix))) return raison;
       domaines.push({ id: `e${++this.numero}`, terrain: t.id, offre: o.id, guilde: o.guilde, paye: prix, acces: "private", amis: [],
-                      pieces: o.pieces.filter(p => !p.prix).map(p => p.id), meubles: 0, animaux: 0, places: 0, objets: 0 });
+                      pieces: o.pieces.filter(p => !p.prix).map(p => p.id), meubles: 0, animaux: 0, places: 0, objets: 0, neufs: 0, finitions: 0 });
       this.revenir(jeu);
       return "";
     }

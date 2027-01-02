@@ -14,7 +14,7 @@ import re
 from urllib.parse import urlsplit
 
 from . import droits
-from .repertoire import pieces
+from .repertoire import CHANGEES, GARDEES, Piece, pieces
 
 BIBLIOTHEQUE = droits.DEPOT / 'assets' / 'library'
 FICHES = BIBLIOTHEQUE / 'fiches' / 'audio-music.json'
@@ -36,9 +36,19 @@ NOUVELLES = [
      'conditions': ["Usage permis dans tout projet, sans restriction, écrit sur la page de l'université.", 'Crédit volontaire conservé.',
                     "Partage limité au projet par prudence : la liste LIBRES de l'outil ne comprend pas ce cas."],
      'basis': 'Page des Musical Instrument Samples.'},
+    {'id': 'CC-BY-3.0', 'name': 'Creative Commons Attribution 3.0', 'url': 'https://creativecommons.org/licenses/by/3.0/', 'attribution_required': True,
+     'conditions': ["Créditer l'auteur, le titre et l'adresse de l'œuvre, avec le lien vers la licence, dans chaque copie du jeu.",
+                    "Dire que l'œuvre est transformée, et ne jamais laisser croire que l'auteur soutient le jeu.",
+                    "N'ajouter ni condition ni mesure technique qui retire ces droits à qui reçoit la ressource : à examiner avant tout chiffrement des fichiers du jeu.",
+                    "Un manquement met fin aux droits aussitôt : cette version n'a pas le délai de 30 jours de la 4.0.",
+                    "Partage limité au projet par prudence : la liste LIBRES de l'outil ne comprend pas cette version."],
+     'basis': 'Résumé officiel et sections 4 et 7 du texte juridique ; avis d’un juriste conseillé avant la sortie du jeu.'},
 ]
 FOURNISSEURS = {'archive.org': 'Internet Archive', 'freesound.org': 'Freesound', 'www.nps.gov': 'National Park Service', 'github.com': 'GitHub', 'zenodo.org': 'Zenodo', 'doi.org': 'Zenodo',
                 'theremin.music.uiowa.edu': 'University of Iowa', 'packages.ubuntu.com': 'Ubuntu'}
+
+
+NOTRES = ('son_', 'musique_', 'ambiance_')      # les fiches que cet outil refait ; il ne touche à aucune autre
 
 
 def _identifiant(page: str) -> str:
@@ -59,7 +69,8 @@ def tierces() -> list[dict]:
     s, pages = droits.sources(), {}
     for genre in ('banques', 'enregistrements'):
         for k, f in s[genre].items():
-            pages.setdefault(f['page'], []).append((genre, k, f))
+            for oeuvre in (f, *({**c, 'lue_le': f['lue_le']} for c in f.get('couches', ()))):
+                pages.setdefault(oeuvre['page'], []).append((genre, k, oeuvre))
     sortie = []
     for page, lot in pages.items():
         f = lot[0][2]
@@ -75,29 +86,35 @@ def tierces() -> list[dict]:
     return sortie
 
 
+def nom_de_fiche(p: Piece) -> str:
+    return f"{'ambiance' if p.genre == 'ambiance' else 'musique'}_{p.id}"
+
+
 def musiques() -> list[dict]:
     """Une fiche par musique d'AELYRA écrite pour le jeu. Celles qu'on va réécrire n'en ont pas encore."""
     sortie = []
     for p in pieces().values():
         if p.etat == 'a_refaire':
             continue
-        voulue = p.etat == 'validee'
-        sortie.append(_fiche(f'musique_{p.id}', p.titre, 'AELYRA', 'AELYRA', f'{DEPOT_PUBLIC}/blob/main/tools/audio/repertoire.py',
+        note = ("Gardée par Micka sur la table d'écoute, le 2 janvier 2027." if p.id in GARDEES else 'Choisie par Micka.' if p.etat == 'validee' else
+                "Gardée par Micka sur la table d'écoute, le 2 janvier 2027 ; changée depuis, à réécouter." if p.id in CHANGEES else "Mesurée et comparée ; pas encore écoutée par quelqu'un.")
+        sortie.append(_fiche(nom_de_fiche(p), p.titre, 'AELYRA', 'AELYRA', f'{DEPOT_PUBLIC}/blob/main/tools/audio/repertoire.py',
                              {'id': 'LicenseRef-AELYRA', 'verified': True, 'verified_at': '2027-01-02', 'proof': f'{DEPOT_PUBLIC}/blob/main/LICENSE', 'attribution': 'AELYRA'}, p.usage,
-                             "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.", True,
-                             {'status': 'licence_verifiee', 'note': 'Écoutée et choisie par Micka.' if voulue else 'Mesurée et comparée ; pas encore écoutée par quelqu\'un.'}))
+                             ("De vrais enregistrements, mis en place par du code que les agents IA du projet ont écrit ; aucun son n'est généré." if p.genre == 'ambiance' else
+                              "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique.") + ' Crédits des sons dans la fiche livrée avec le fichier.', True,
+                             {'status': 'licence_verifiee', 'note': note}))
     return sortie
 
 
 def bibliotheque(fiches: list[dict], licences: dict | list) -> tuple[list[dict], dict | list]:
     """Les deux fichiers de la bibliothèque, nos lignes refaites et celles des autres intactes."""
     nos = [*tierces(), *musiques()]
-    fiches = sorted([f for f in fiches if not f['id'].startswith(('son_', 'musique_'))] + nos, key=lambda f: f['id'])
+    fiches = sorted([f for f in fiches if not f['id'].startswith(NOTRES)] + nos, key=lambda f: f['id'])
     registre = licences['licences'] if isinstance(licences, dict) else licences
     connues = {l['id']: l for l in registre}
     for n in NOUVELLES:
         if n['id'] not in connues:
-            connues[n['id']] = {**n, 'commercial_use': True, 'attribution_required': False, 'redistribution': 'collaborateurs', 'checked_at': '2027-01-02', 'sites': []}
+            connues[n['id']] = {'attribution_required': False, **n, 'commercial_use': True, 'redistribution': 'collaborateurs', 'checked_at': '2027-01-02', 'sites': []}
             registre.append(connues[n['id']])
     for f in nos:
         for adresse in (f['source'], f['license']['proof']):
@@ -117,7 +134,7 @@ def main() -> int:
     fiches, licences = bibliotheque(json.loads(FICHES.read_text('utf-8')), json.loads(LICENCES.read_text('utf-8')))
     ecrire(FICHES, fiches)
     ecrire(LICENCES, licences)
-    print(f"{sum(f['id'].startswith('son_') for f in fiches)} œuvres d'origine, {sum(f['id'].startswith('musique_') for f in fiches)} musiques")
+    print(f"{sum(f['id'].startswith('son_') for f in fiches)} œuvres d'origine, {sum(f['id'].startswith('musique_') for f in fiches)} musiques, {sum(f['id'].startswith('ambiance_') for f in fiches)} ambiances")
     return 0
 
 

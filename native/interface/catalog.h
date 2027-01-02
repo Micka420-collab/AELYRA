@@ -13,6 +13,7 @@ struct ItemInfo {
     std::string id, name, category, rarity = "common", slot, class_id;
     int min_level = 1, stack = 1, item_level = 0;
     long long price = 0;            // valeur de référence chez les marchands
+    long long tempered = 0;         // or versé aux maîtres qui l'ont trempée
     bool tradable = false, at_risk = false, meal = false;
     std::vector<std::pair<std::string, std::string>> facts;   // lignes toutes prêtes : « Durée », « 20 min »
 };
