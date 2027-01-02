@@ -57,8 +57,8 @@
       "story_mode": {
         "companion_npc_id": "elyon",
         "after_failures": 2,
-        "hp_mult": 0.2,
-        "power_mult": 0.1,
+        "hp_mult": 0.15,
+        "power_mult": 0.07,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -175,8 +175,8 @@
       "story_mode": {
         "companion_npc_id": "brisequille",
         "after_failures": 2,
-        "hp_mult": 0.2,
-        "power_mult": 0.1,
+        "hp_mult": 0.15,
+        "power_mult": 0.07,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -276,8 +276,8 @@
       "story_mode": {
         "companion_npc_id": "soren",
         "after_failures": 2,
-        "hp_mult": 0.2,
-        "power_mult": 0.1,
+        "hp_mult": 0.15,
+        "power_mult": 0.07,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -574,8 +574,8 @@
       "story_mode": {
         "companion_npc_id": "mahe",
         "after_failures": 2,
-        "hp_mult": 0.2,
-        "power_mult": 0.1,
+        "hp_mult": 0.15,
+        "power_mult": 0.07,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -679,8 +679,8 @@
       "story_mode": {
         "companion_npc_id": "zelie",
         "after_failures": 2,
-        "hp_mult": 0.2,
-        "power_mult": 0.1,
+        "hp_mult": 0.15,
+        "power_mult": 0.07,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -785,8 +785,8 @@
       "story_mode": {
         "companion_npc_id": "brune",
         "after_failures": 2,
-        "hp_mult": 0.2,
-        "power_mult": 0.1,
+        "hp_mult": 0.15,
+        "power_mult": 0.07,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -886,8 +886,8 @@
       "story_mode": {
         "companion_npc_id": "brune",
         "after_failures": 2,
-        "hp_mult": 0.2,
-        "power_mult": 0.1,
+        "hp_mult": 0.15,
+        "power_mult": 0.07,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -989,8 +989,8 @@
       "story_mode": {
         "companion_npc_id": "ilevane",
         "after_failures": 2,
-        "hp_mult": 0.2,
-        "power_mult": 0.1,
+        "hp_mult": 0.15,
+        "power_mult": 0.07,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -1090,8 +1090,8 @@
       "story_mode": {
         "companion_npc_id": "nyra",
         "after_failures": 2,
-        "hp_mult": 0.2,
-        "power_mult": 0.1,
+        "hp_mult": 0.15,
+        "power_mult": 0.07,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -1192,8 +1192,8 @@
       "story_mode": {
         "companion_npc_id": "nacre",
         "after_failures": 2,
-        "hp_mult": 0.2,
-        "power_mult": 0.1,
+        "hp_mult": 0.15,
+        "power_mult": 0.07,
         "reward": "quest_only",
         "max_players": 1
       },
@@ -1289,8 +1289,8 @@
       "story_mode": {
         "companion_npc_id": "ilevane",
         "after_failures": 2,
-        "hp_mult": 0.2,
-        "power_mult": 0.1,
+        "hp_mult": 0.15,
+        "power_mult": 0.07,
         "reward": "quest_only",
         "max_players": 1
       },

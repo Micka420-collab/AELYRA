@@ -84,7 +84,7 @@ Aucun point ne s'achète, ni en or ni en euros, et aucun point ne dépend de la 
 
 **Des plafonds.** Les gains liés à une situation (un bouclier, une jauge pleine, une cible qui saigne) s'additionnent jusqu'à une limite : 30 % de dégâts infligés, 25 % de dégâts subis en moins, 30 % de soins. Entre joueurs, la moitié de ces gains compte. Un point réveillé n'en réveille jamais un autre, et chacun a son délai.
 
-**Le monde répond.** Après le niveau 5, chaque niveau d'une créature lui donne 1,5 % de vie et 0,9 % de puissance en plus (`answer` dans `combat.json`), pour que le jeu garde sa difficulté quand les arbres se remplissent.
+**Le monde répond.** Après le niveau 5, chaque niveau d'une créature lui donne 1,5 % de vie et 0,9 % de puissance en plus (`answer` dans `combat.json`), pour que le jeu garde sa difficulté quand les arbres se remplissent. Le mode récit s'est allégé d'autant (`story_mode` dans `dungeons.json`) : il reste à la portée d'une personne seule, mal équipée et sans aucun point.
 
 **Duels**, 432 par paire, 75 % d'adresse, arbres conseillés. Victoires moyennes contre les quatre autres classes, à 2 ou 3 points près, sur des duels qui n'ont pas servi au réglage :
 
