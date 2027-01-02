@@ -127,18 +127,18 @@ def calcaire(n, graine=1):
     lits = nuage(n, 3, 3, graine + 1, fy=70, decal=(dx * 0.4, dy * 0.4))
     zone = nuage(n, 3, 3, graine + 6)
     c1, c2 = oblique(n, 104, 9, graine + 4), oblique(n, 88, 8, graine + 5, sens=-1)
-    outil = np.where(zone > 0, lisse(c1, -0.05, 0.42), lisse(c2, -0.05, 0.42)) * lisse(np.abs(zone), 0.015, 0.09) * lisse(nuage(n, 5, 3, graine + 8), -0.22, 0.12)
+    outil = np.where(zone > 0, lisse(c1, -0.05, 0.42), lisse(c2, -0.05, 0.42)) * lisse(np.abs(zone), 0.015, 0.09) * lisse(nuage(n, 5, 3, graine + 8), -0.04, 0.24)
     trous = np.maximum(piqures(n, 3000, graine + 7, 0.0032, lisse(nuage(n, 5, 4, graine + 9), 0.06, 0.30), (dx, dy)), piqures(n, 220, graine + 17, 0.0090, lisse(nuage(n, 4, 4, graine + 19), 0.12, 0.30), (dx, dy)))
-    fos = fossiles(n, 1100, graine + 10, 0.0085) * lisse(nuage(n, 4, 3, graine + 11), -0.05, 0.22)
-    fi = fissures(n, 15, graine + 12, 0.0011, lisse(nuage(n, 3, 3, graine + 13), 0.03, 0.16), (dx * 1.6, dy * 1.6))
+    fos = fossiles(n, 620, graine + 10, 0.0070) * lisse(nuage(n, 5, 3, graine + 11), 0.06, 0.26)
+    fi = lisse(cretes(n, 5, 4, graine + 12, decal=(dx * 2.2, dy * 2.2)), 0.972, 0.990) * lisse(nuage(n, 4, 3, graine + 13), 0.02, 0.20)      # des cheveux, qui naissent et meurent ; les vraies fentes sont dans le maillage
     champ = nuage(n, 9, 5, graine + 14, 0.62)
     eclat = lisse(champ, 0.205, 0.222)                      # la peau de la pierre a sauté : bord franc, dessous grenu
-    h = 0.30 * nuage(n, 4, 4, graine + 15) + 0.10 * lits + 0.13 * grain + 0.07 * sable - 0.14 * outil - 0.50 * trous + 0.12 * fos - 0.62 * fi - 0.24 * eclat + 0.10 * eclat * grain
+    h = 0.30 * nuage(n, 4, 4, graine + 15) + 0.12 * lits + 0.13 * grain + 0.055 * sable - 0.11 * outil - 0.50 * trous + 0.09 * fos - 0.42 * fi - 0.24 * eclat + 0.12 * eclat * grain
     h = norme(h)
     ton = 0.52 + 0.20 * grain + 0.15 * sable + 0.13 * lits + 0.16 * nuage(n, 2, 4, graine + 16) - 0.05 * outil
     c = teinte((0.0, "#6f6a5c"), (0.30, "#989180"), (0.60, "#beb6a2"), (0.85, "#d8d0bd"), (1.0, "#ece6d8"))(np.clip(ton, 0, 1))
     c = pose(c, 0.22 * lisse(cretes(n, 5, 4, graine + 18, decal=(dx * 2, dy)), 0.86, 0.96), lineaire("#8b6a44"))
-    c = pose(c, 0.55 * fos, lineaire("#efe9da"))
+    c = pose(c, 0.28 * fos, lineaire("#e6decb"))
     c = pose(c, 0.42 * eclat, lineaire("#ddd5c1"))
     c = pose(c, 0.60 * trous, lineaire("#5a4f3c"))
     c = pose(c, 0.80 * fi, lineaire("#3b3326"))
@@ -253,20 +253,30 @@ def ecaille(n, graine=4):
 
 
 def os(n, graine=5):
-    """Os vivant du Titan : fibres serrées dans la longueur (vertical de l'image), pores étirés, gerces, reflets de cire."""
+    """Os du Titan : une peau d'ivoire cireuse, à peine fibreuse dans sa longueur (vertical de l'image), craquelée en mailles allongées.
+    Par plaques, la peau a sauté : dessous paraît l'os spongieux, troué comme une éponge. C'est lui qui dit « os » et non « bois »."""
     dx, dy = tord(n, 0.016, 3, graine)
-    fibre, fin = nuage(n, 44, 4, graine + 1, 0.66, fy=3, decal=(dx, dy)), nuage(n, 190, 2, graine + 2, 0.6, fy=9, decal=(dx, dy))
-    grain, large = nuage(n, 90, 3, graine + 3, 0.65), nuage(n, 3, 4, graine + 4)
-    pores = piqures(n, 7000, graine + 5, 0.0017, lisse(nuage(n, 5, 5, graine + 6), 0.02, 0.30), (dx, dy), (1.0, 0.30))
-    gerce = lisse(cretes(n, 11, 3, graine + 7, fy=1, decal=(dx * 1.5, dy)), 0.945, 0.985) * lisse(nuage(n, 4, 3, graine + 8, fy=2), 0.0, 0.16)
-    accrue = lisse(np.sin(2 * np.pi * (np.mgrid[0:n, 0:n][0] / n * 23 + 1.6 * nuage(n, 3, 3, graine + 9))), 0.80, 0.98)          # lignes de croissance, en travers
-    h = norme(0.26 * fibre + 0.12 * fin + 0.20 * large + 0.08 * grain - 0.20 * pores - 0.55 * gerce - 0.05 * accrue)
-    c = teinte((0.0, "#6d5b41"), (0.30, "#a28f6e"), (0.60, "#cbbd9f"), (0.85, "#e2d8c1"), (1.0, "#f4efe3"))(np.clip(0.54 + 0.28 * fibre + 0.20 * fin + 0.16 * large + 0.10 * grain, 0, 1))
-    c = pose(c, 0.28 * lisse(nuage(n, 6, 5, graine + 10, fy=2), 0.10, 0.36), lineaire("#87704a"))
-    c = pose(c, 0.10 * accrue * lisse(nuage(n, 4, 3, graine + 11), -0.1, 0.3), lineaire("#8f7c5a"))
-    c = pose(c, 0.40 * pores, lineaire("#6d5a3a"))
-    c = pose(c, 0.90 * gerce, lineaire("#2a2013"))
-    return Carreau(c, h, 0.0080, 0.46 + 0.14 * fibre + 0.10 * grain + 0.34 * np.maximum(pores, gerce), np.zeros((n, n)), 2.0, 1.5)
+    fibre, fin = nuage(n, 30, 3, graine + 1, 0.6, fy=2, decal=(dx, dy)), nuage(n, 170, 2, graine + 2, 0.6, fy=12, decal=(dx, dy))
+    grain, large = nuage(n, 90, 3, graine + 3, 0.65), nuage(n, 2, 4, graine + 4)
+    champ = nuage(n, 7, 6, graine + 12, 0.56, fy=3, decal=(dx, dy))
+    nu = lisse(champ, 0.255, 0.268)                                            # bord franc : une écaille d'os s'est détachée
+    levre = lisse(champ, 0.215, 0.255) * (1 - nu)
+    alveole = piqures(n, 15000, graine + 13, 0.0062, np.ones((n, n)), (dx, dy), (1.0, 0.62))
+    pores = piqures(n, 6000, graine + 5, 0.0016, lisse(nuage(n, 5, 5, graine + 6), 0.06, 0.34), (dx, dy), (1.0, 0.42))
+    trous = piqures(n, 90, graine + 15, 0.0062, lisse(nuage(n, 3, 3, graine + 16), 0.0, 0.2), (dx, dy), (1.0, 0.6))                # là passaient les vaisseaux
+    maille_ = lisse(aretes(n, semis(260, graine + 14, 1.0) * (1.0, 1.0), (dx * 1.4 + 0.012 * nuage(n, 20, 2, graine + 17), dy * 1.4)), 0.0011, 0.0003) * lisse(nuage(n, 4, 4, graine + 18, fy=2), -0.02, 0.18)
+    gerce = lisse(cretes(n, 9, 3, graine + 7, fy=1, decal=(dx * 1.5, dy)), 0.965, 0.990) * lisse(nuage(n, 4, 3, graine + 8, fy=2), 0.02, 0.18)
+    h = norme(0.10 * fibre + 0.035 * fin + 0.24 * large + 0.05 * grain + 0.05 * levre - 0.12 * pores - 0.34 * trous - 0.16 * maille_ - 0.40 * gerce - nu * (0.22 + 0.30 * alveole - 0.08 * grain))
+    c = teinte((0.0, "#a8946c"), (0.30, "#c9ba98"), (0.60, "#ddd2b8"), (0.85, "#ebe4d2"), (1.0, "#f6f2e8"))(np.clip(0.60 + 0.11 * fibre + 0.06 * fin + 0.34 * large + 0.10 * grain, 0, 1))
+    c = pose(c, 0.34 * lisse(nuage(n, 5, 5, graine + 10, fy=2), 0.08, 0.36), lineaire("#a88c5c"))                                 # la moelle a teinté l'os
+    c = pose(c, 0.20 * levre, lineaire("#f4eee0"))
+    c = pose(c, 0.55 * pores, lineaire("#8a7248"))
+    c = pose(c, 0.46 * maille_, lineaire("#7d663f"))
+    c = pose(c, nu * (0.55 + 0.20 * grain), lineaire("#b39865"))
+    c = pose(c, 0.82 * nu * alveole, lineaire("#4a381f"))
+    c = pose(c, 0.80 * trous, lineaire("#2e2213"))
+    c = pose(c, 0.84 * gerce, lineaire("#3a2c18"))
+    return Carreau(c, h, 0.0075, 0.40 + 0.08 * fibre + 0.10 * grain + 0.30 * np.maximum(pores, np.maximum(gerce, maille_)) + 0.36 * nu, np.zeros((n, n)), 2.0, 1.5)
 
 
 # ---- métaux, bois, laque ----------------------------------------------------------------------------------------------

@@ -109,19 +109,38 @@ def touche(m, o, vers, matieres=None, portee=2.0):
 MARINES = ("Calcaire", "Dalle", "Ardoise", "Strate", "Os", "Ecaille", "Fer", "Bois", "Laque")      # jamais le cuivre : rien ne s'y accroche, on en doublait les coques pour cela
 
 
-def bernique(m, o, n, e, r, d=0, matiere="Os"):
-    """Une bernique collée en `o` sur une surface de normale `n`, large de 2 `e`. Des côtes, des stries d'âge, un sommet décentré : aucune n'est ronde."""
-    k, g, h = int(r.integers(9, 14)), r.uniform(0, 6.28, 2), r.uniform(0.62, 1.0)
-    prof = ([(1.05, -0.30), (1.0, 0.03), (0.89, 0.17), (0.865, 0.20), (0.68, 0.43), (0.65, 0.455), (0.40, 0.68), (0.15, 0.85), (0.0, 0.88)] if d == 0 else [(1.0, -0.30), (0.88, 0.18), (0.42, 0.68), (0.0, 0.88)])
+def bernique(m, o, n, e, r, d=0, matiere="Calcaire"):
+    """Une bernique collée en `o` sur une surface de normale `n`, large de 2 `e` : un cône bas, des côtes qui débordent au bord, des stries d'âge, un sommet décentré et usé."""
+    k, g, h = int(r.integers(13, 20)), r.uniform(0, 6.28, 2), r.uniform(0.62, 0.95)
+    prof = ([(1.03, -0.30), (1.0, 0.02), (0.90, 0.115), (0.885, 0.120), (0.72, 0.300), (0.705, 0.306), (0.52, 0.520), (0.31, 0.740), (0.13, 0.900), (0.04, 0.945), (0.0, 0.950)] if d == 0 else [(1.0, -0.30), (0.96, 0.05), (0.50, 0.54), (0.10, 0.92), (0.0, 0.94)])
     un = Maille()
-    tournage(un, prof, matiere, cotes=(18, 8, 5, 4)[d], section=lambda a: 1 + (0.055 * np.cos(k * a + g[0]) if d == 0 else 0) + 0.10 * np.cos(2 * a + g[1]), vif=9, c=(r.uniform(0.12, 0.62), 0, 0, 0), tuile=0.5)
-    for p, _, _, c, _, _ in un.lots:                        # sale au pied, usée au sommet
-        c[:, 1] = 0.85 - 0.75 * np.clip(p[:, 2] / 0.45, 0, 1)
-        c[:, 2] = 0.75 * np.clip((p[:, 2] - 0.45) / 0.4, 0, 1)
+    n_ = (min(3 * k, 48) if e > 0.030 else 2 * k, 9, 5, 4)[d]
+    tournage(un, prof, matiere, cotes=n_, section=lambda a: 1 + (0.070 * np.abs(np.cos(0.5 * k * a + g[0])) ** 0.7 - 0.045 if d == 0 else 0) + 0.09 * np.cos(2 * a + g[1]), vif=9, c=(r.uniform(0.0, 0.45), 0, 0, 0), tuile=0.35)
+    for p, _, _, c, _, _ in un.lots:                        # sale au pied et entre les côtes, usée au sommet
+        a, l = np.arctan2(p[:, 1], p[:, 0]), np.clip(p[:, 2] / 0.95, 0, 1)
+        c[:, 1] = np.clip(0.90 - 1.3 * l, 0.06, 0.9) + (0.30 * (1 - np.abs(np.cos(0.5 * k * a + g[0]))) * (1 - l) if d == 0 else 0)
+        c[:, 2] = 0.85 * np.clip((l - 0.62) / 0.3, 0, 1)
     M, t = np.eye(4), r.uniform(0, 6.28)
     M[:3, :3] = base(_unite((np.asarray(n, float) + r.normal(0, 0.09, 3))[None])[0]) @ np.array([(1, 0, 0.26 * np.cos(t)), (0, 1, 0.26 * np.sin(t)), (0, 0, h)]) * e
     M[:3, 3] = o
     m.joint(un, M)
+    return m
+
+
+def balane(m, o, n, e, r, d=0, matiere="Os"):
+    """Une balane, large de 2 `e` : un petit volcan de plaques, ouvert en haut sur du noir. Elles vivent par dizaines, serrées."""
+    h, k, g = r.uniform(0.75, 1.25), int(r.integers(5, 7)), r.uniform(0, 6.28)
+    a = np.arange(2 * k) / (2 * k) * 2 * np.pi + g
+    b = 1 + 0.10 * (-1.0) ** np.arange(2 * k)
+    q = np.concatenate([np.column_stack([x * b * np.cos(a), x * b * np.sin(a), np.full(2 * k, z)]) for x, z in ((1.0, -0.12), (0.62, 0.62 * h), (0.40, h), (0.28, 0.45 * h))] + [[(0, 0, 0.40 * h)]])
+    i = np.arange(2 * k)
+    j = np.roll(i, -1)
+    t = np.concatenate([np.concatenate([np.stack([u + i, u + j, u + 2 * k + j], 1), np.stack([u + i, u + 2 * k + j, u + 2 * k + i], 1)]) for u in (0, 2 * k, 4 * k)] + [np.stack([6 * k + i, 6 * k + j, np.full(2 * k, 8 * k)], 1)])
+    c = np.zeros((len(q), 4))
+    c[:, 0] = r.uniform(0.25, 0.9)
+    c[:, 1] = np.repeat((0.85, 0.15, 0.10, 1.0, 1.0), (2 * k, 2 * k, 2 * k, 2 * k, 1))
+    M = np.column_stack([*repere(n)]) * e
+    m.ajoute(np.asarray(o, float) + q @ M.T, t, q[:, :2] * e * 2 + r.uniform(0, 1, 2), matiere, c=c)
     return m
 
 

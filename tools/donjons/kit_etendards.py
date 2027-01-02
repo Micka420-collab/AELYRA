@@ -48,12 +48,11 @@ def ronde(rang):
 def _appuis(cases, boss, z):
     """Les deux côtes qui bordent la travée, coupées à la hauteur z : de quoi y brêler une barre."""
     demi = np.degrees(np.arcsin(A.TRAVEE / 2 / A.rayon_mur(cases)))
-    r = A.rayon_mur(cases)
     os = A.cote_arene(cases, boss, d=0)
     rendu = []
     for g in (-1, 1):
         q = Maille()
-        q.joint(os, pose(g * A.TRAVEE / 2, r * np.cos(np.radians(demi)) - r, 0, lacet=-g * demi))
+        q.joint(os, pose(g * A.TRAVEE / 2, 0, 0, lacet=-g * demi))
         rendu.append(section(q, (g * A.TRAVEE / 2, -0.2, z), (0, 0, 1), 0.75, 0.3, ("Os",), vers=(0, -1, 0)))
     return rendu
 
@@ -120,18 +119,23 @@ def etendard_treize(cases=9, d=0):
 
 
 def chaux(m, x0, x1, z0, z1, graine=0):
-    """Le mur blanchi derrière une place d'honneur : une brosse large, des bords qui filent, quelques coulures."""
+    """Le mur blanchi derrière une place d'honneur : une brosse large, des bords qui filent, quelques coulures.
+    La suie des lampes a noirci tout le tour ; sous la chaux, la sève des joints ne luit plus."""
     r = alea("chaux", graine)
     f = r.uniform(0, 6.28, 6)
     for i, (p, n, uv, c, t, mat) in enumerate(m.lots):
-        if mat not in ("Ecaille", "Calcaire", "Strate", "Os"):
+        if mat not in ("Ecaille", "Calcaire", "Strate", "Os", "Seve"):
             continue
         bord = np.minimum(np.minimum(p[:, 0] - x0, x1 - p[:, 0]), np.minimum(p[:, 2] - z0 + 0.10 * np.sin(p[:, 0] * 9 + f[0]) + 0.16 * np.clip(np.sin(p[:, 0] * 23 + f[1]), 0, 1) ** 3, z1 - p[:, 2]))
         brosse = 0.04 * np.sin(p[:, 2] * 7 + f[2]) + 0.03 * np.sin(p[:, 2] * 19 + p[:, 0] * 3 + f[3])
         k = np.clip((bord + brosse) / 0.07, 0, 1) * (0.86 + 0.14 * np.sin(p[:, 0] * 11 + 2.3 * np.sin(p[:, 2] * 1.3) + f[4]))
         c = np.array(c, float)
-        c[:, 0] = c[:, 0] * (1 - k) + 1.0 * k
-        c[:, 1] *= 1 - 0.92 * k
+        if mat == "Seve":
+            c[:, 3] *= 1 - k
+        else:
+            suie = np.clip(1.3 - 0.9 * np.abs(p[:, 0]), 0.45, 1) * np.clip((p[:, 2] - z0 + 0.9) / 1.2, 0, 1)
+            c[:, 0] = c[:, 0] * (1 - 0.75 * suie) * (1 - k) + 1.0 * k
+            c[:, 1] = np.clip(c[:, 1] + 0.34 * suie, 0, 1) * (1 - 0.94 * k)
         m.lots[i] = (p, n, uv, c, t, mat)
     return m
 

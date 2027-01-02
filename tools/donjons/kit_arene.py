@@ -137,9 +137,10 @@ def _dalle_plate(m, p, r, matiere, h, d):
 
 
 # ---- anneau --------------------------------------------------------------------------------------------------------------------
-def mur_arene(cases, boss=False, v=0, d=0):
-    """Travée de l'anneau, large de 3,55 m, étirée de 0,8 à 1,2 à la pose. v : 0 plein, 1 niche à lampe, 2 effondré, 3 crochets de cordages."""
-    m, r = Maille(), alea("mur_arene", cases, boss, v)
+def mur_arene(cases, boss=False, v=0, d=0, tirage=0):
+    """Travée de l'anneau, large de 3,55 m, étirée de 0,8 à 1,2 à la pose. v : 0 plein, 1 niche à lampe, 2 effondré, 3 crochets de cordages.
+    `tirage` : d'autres pierres pour la même travée ; deux murs voisins ne montrent jamais la même fissure."""
+    m, r = Maille(), alea("mur_arene", cases, boss, v, *((tirage,) if tirage else ()))
     zn = gabarit(cases, boss)[0]
     base = (3.4 if boss else 2.9) + (0.5, 0.9, -1.4, 0.3)[v]
     l = TRAVEE
@@ -191,7 +192,7 @@ def mur_arene(cases, boss=False, v=0, d=0):
                 e = 0.27 + 0.05 * k
                 corde(m, np.column_stack([x + e * 0.62 * np.sin(a), -0.12 - 0.03 * np.cos(a * 2) - 0.03 * k, z - e + e * np.cos(a)]), 0.020, d)
     if d < 2:
-        berniques(m, r, 6 if d == 0 else 3, lambda k: (r.uniform(-1.4, 1.4), -0.07, r.uniform(0.1, 1.5)), d)
+        berniques(m, r, 2 + tirage % 2, lambda k: (r.uniform(-1.4, 1.4), -0.07, r.uniform(0.1, 0.9)), d)
     return m
 
 

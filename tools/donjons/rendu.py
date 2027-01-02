@@ -118,9 +118,9 @@ def pierre(nom, dossier):
     nz = haut.outputs[2]
     coule = N.mixf(N.lisse(N.calc("ABSOLUTE", nz), 0.35, 0.75), ma[2], grand)      # les coulures ne marquent que ce qui est debout
     # 1. ton du bloc, crasse des creux, arêtes usées
-    f = N.fois(N.mixf(ton, *K["ton"]), N.moins(1.0, N.fois(creux, K["crasse"])))
-    f = N.fois(f, N.plus(1.0, N.fois(N.fois(arete, N.lisse(h, 0.35, 0.75)), K["arete"])))
-    c = N.n("VectorMath", bc, None, operation="SCALE")
+    f = N.plus(1.0, N.fois(N.fois(arete, N.lisse(h, 0.35, 0.75)), K["arete"]))
+    c = N.mix(1.0, N.mix(ton, *K["ton"]), N.mix(creux, (1.0,) * 3, tuple(1 - x for x in K["crasse"])), "MULTIPLY")
+    c = N.n("VectorMath", N.mix(1.0, bc, c, "MULTIPLY"), None, operation="SCALE")
     c.node.inputs["Scale"].default_value = 1.0
     N.met(c.node.inputs["Scale"], f)
     # 1 bis. l'usure : la matière du dessous, là où l'on frotte

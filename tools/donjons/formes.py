@@ -14,6 +14,7 @@ import numpy as np
 
 from .bruits import lisse, volume
 from .matieres import TUILE_M
+from .sculpture import TAILLES, face
 
 EMISSIFS = ("Seve", "Braise", "Eau")                       # matières sans texture : lumière ou eau, écrites par la matière maîtresse
 FIGEES = ("Ecaille", "Ecrits", "Craie", "Chanvre", "Passementerie", "Broderie")    # dessinées pour une pièce ou rangées en bandes : leurs UV ne suivent pas l'échelle
@@ -307,6 +308,8 @@ def bloc(m, poly, carte, h, matiere, r, joint=0.011, biseau=0.022, fond=-0.03, d
     if d >= 2:
         q, n = carte(np.column_stack([p, hz(p, h)])), _normale_carte(carte, p, h)
         return m.ajoute(q, accorde(q, decoupe(q, n), n), uv(p), matiere, n=n, c=np.tile((ton, 0.10, 0.10, 0), (k, 1)))
+    if d == 0 and matiere in TAILLES:
+        return _sculptee(m, p, carte, h, matiere, r, fond, ton, uv, pente, creux)
     b = biseau * r.uniform(0.55, 1.7, k)
     casse = r.uniform(size=k) < 0.13                        # un coin sur huit a sauté
     b = np.minimum(np.where(casse, b * 2.8, b), 0.30 * np.linalg.norm(p - np.roll(p, 1, 0), axis=1).min())
@@ -332,6 +335,26 @@ def bloc(m, poly, carte, h, matiere, r, joint=0.011, biseau=0.022, fond=-0.03, d
     if (np.cross(P[f[:, 1]] - P[f[:, 0]], P[f[:, 2]] - P[f[:, 0]]) @ nh.mean(0)).sum() < 0:      # carte à l'envers : tout le bloc se retourne
         t = [x[::-1] for x in t]
     return m.ajoute(P, t, np.concatenate(lots_uv), matiere, n=n, c=np.concatenate(lots_c))
+
+
+def _sculptee(m, p, carte, h, matiere, r, fond, ton, uv, pente, creux):
+    """La pierre vue de près : sa face sculptée, puis ses flancs jusqu'au fond du joint."""
+    q, t, k, clair, sale, arete = face(p, h, fond, r, TAILLES[matiere], pente)
+    bas = np.column_stack([q[:k, :2], np.full(k, fond)])
+    P = carte(np.concatenate([q, bas]))
+    t = oriente(carte, q, t)
+    envers = len(t) and np.cross(q[t[0, 1]] - q[t[0, 0]], q[t[0, 2]] - q[t[0, 0]])[2] < 0
+    j, s = np.arange(k), np.roll(np.arange(k), -1)
+    o = len(q)
+    aire = (q[j, 0] * q[s, 1] - q[s, 0] * q[j, 1]).sum()
+    f = np.concatenate([np.stack([o + j, o + s, s], 1), np.stack([o + j, s, j], 1)])
+    if (aire < 0) != bool(envers):
+        f = f[:, ::-1]
+    T = np.concatenate([t, f])
+    dehors = _dehors(q[:k, :2] if aire > 0 else q[:k, :2][::-1], plan(), 0)[:, [0, 2]]
+    deplie = bas[:, :2] + (dehors if aire > 0 else dehors[::-1]) * np.clip(q[:k, 2] - fond, 0, None)[:, None]
+    c = np.column_stack([np.concatenate([ton + clair, ton + clair[:k]]), np.concatenate([np.clip(sale + creux, 0, 1), np.ones(k)]), np.concatenate([arete, np.zeros(k)]), np.zeros(o + k)])
+    return m.ajoute(P, T, np.concatenate([uv(q[:, :2]), uv(deplie)]), matiere, c=c)
 
 
 def _unite(v):
@@ -374,11 +397,11 @@ def ecaille(m, poly, carte, h, r, joint=0.02, bombe=0.035, d=0, creux=0.0, ton=N
     a = np.arctan2(*(p - c0).T[::-1]) + r.uniform(0, 2 * np.pi)
     quart = np.array([(0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)])[r.integers(4)]
     miroir = r.choice((-1, 1))
-    cercle = np.stack([np.cos(a) * miroir, np.sin(a)], 1) * 0.243
-    boucles = {0: (1.0, 0.94, 0.62, 0.28), 1: (1.0, 0.92, 0.45), 2: (1.0, 0.6), 3: (1.0,)}[d]
-    P, U, C = [], [], []
     if d == 0:
-        P.append(np.column_stack([p, np.full(k, -0.02)])); U.append(quart + cercle * 0.90); C.append(np.tile((ton, 1.0, 0, 0.0), (k, 1)))      # le flanc reprend le bord de la rosette, en miroir
+        return _ecaille_sculptee(m, p, c0, carte, h, r, bombe, creux, ton, quart, miroir)
+    cercle = np.stack([np.cos(a) * miroir, np.sin(a)], 1) * 0.243
+    boucles = {1: (1.0, 0.92, 0.45), 2: (1.0, 0.6), 3: (1.0,)}[d]
+    P, U, C = [], [], []
     for i, s in enumerate(boucles):
         q = c0 + (p - c0) * s
         z = h * (0.55 if i == 0 and d < 2 else 1.0) + bombe * (1 - s ** 2)
@@ -392,6 +415,42 @@ def ecaille(m, poly, carte, h, r, joint=0.02, bombe=0.035, d=0, creux=0.0, ton=N
         t += [x for i in range(k) for x in ((b * k + j[i], b * k + s[i], (b + 1) * k + s[i]), (b * k + j[i], (b + 1) * k + s[i], (b + 1) * k + j[i]))]
     t += [((n - 1) * k + j[i], (n - 1) * k + s[i], n * k) for i in range(k)]
     return m.ajoute(carte(np.concatenate(P)), oriente(carte, np.concatenate(P), t), np.concatenate(U), "Ecaille", c=np.concatenate(C))
+
+
+def _ecaille_sculptee(m, p, c0, carte, h, r, bombe, creux, ton, quart, miroir):
+    """Une plaque vue de près : des terrasses de croissance, un bord qui se soulève puis s'arrondit, des éclats de corne perdus, et rien de plat."""
+    tour = np.linalg.norm(np.roll(p, -1, 0) - p, axis=1)
+    s0 = np.concatenate([[0], np.cumsum(tour)])
+    k = int(np.clip(s0[-1] / 0.050, 24, 120))
+    u = (np.arange(k) + 0.5) / k * s0[-1]
+    b = np.column_stack([np.interp(u, s0, np.append(p[:, i], p[0, i])) for i in (0, 1)])
+    graine, e = int(r.integers(1 << 12)), np.linalg.norm(b - c0, axis=1)
+    bruit = lambda q, t, o=2, g=0: volume(np.column_stack([q, np.zeros(len(q))]), t, o, graine + g)
+    manque = 0.010 * np.clip(bruit(b, 0.10, 2, 1), 0, None) + 0.055 * lisse(bruit(b, 0.22, 2, 2), 0.24, 0.38)          # la corne perdue, en mètres
+    b = c0 + (b - c0) * (1 - np.clip(manque / e, 0, 0.3))[:, None]
+    e = np.linalg.norm(b - c0, axis=1)
+    S = np.array([1.0, 1.0, 0.988, 0.968, 0.940, 0.905, 0.86, 0.80, 0.73, 0.65, 0.56, 0.46, 0.35, 0.23, 0.11])
+    q = (c0 + (b - c0)[None] * S[:, None, None]).reshape(-1, 2)
+    s, i = np.repeat(S, k), np.tile(np.arange(k), len(S))
+    bord = (1 - s) * e[i]                                   # distance au bord, en mètres
+    large, moyen = bruit(q, 0.50, 2, 3), bruit(q, 0.13, 2, 4)
+    t = s + 0.045 * large + 0.016 * moyen
+    marches = np.sort(r.uniform(0.34, 0.95, int(r.integers(3, 6))))
+    f = sum(lisse(t, x, x + 0.045) for x in marches)
+    levre = np.exp(-((bord - 0.055) / 0.040) ** 2) * (0.6 + 1.2 * bruit(b, 0.35, 2, 5)[i]).clip(0, 1.6)
+    rond = 0.026 * (1 - np.sqrt(np.clip(1 - np.clip(1 - bord / 0.026, 0, 1) ** 2, 0, 1)))
+    z = h + bombe * (1 - s ** 2) - 0.0055 * f + 0.014 * levre + 0.016 * large + 0.0045 * moyen - rond
+    z[:k] = -0.02
+    a = np.arctan2(*(b - c0).T[::-1]) + r.uniform(0, 2 * np.pi)
+    cercle = np.stack([np.cos(a) * miroir, np.sin(a)], 1) * 0.243
+    U = quart + cercle[i] * np.where(np.arange(len(s)) < k, 0.90, s)[:, None]                                              # le flanc reprend le bord de la rosette, en miroir
+    marche = sum(np.exp(-((t - x - 0.02) / 0.016) ** 2) for x in marches)
+    c = np.column_stack([ton + 0.16 * large, creux + 0.62 * np.exp(-bord / 0.014) + 0.14 * s + 0.22 * np.clip(marche, 0, 1), 0.55 * np.exp(-((bord - 0.020) / 0.016) ** 2) + 0.24 * np.clip(marche, 0, 1), 0 * s])
+    c[:k, 1:3] = (1.0, 0.0)
+    P = np.vstack([np.column_stack([q, z]), [[*c0, h + bombe + 0.016 * bruit(c0[None], 0.50, 2, 3)[0]]]])
+    j, v = np.arange(k), np.roll(np.arange(k), -1)
+    T = np.concatenate([np.concatenate([np.stack([o + j, o + v, o + k + v], 1), np.stack([o + j, o + k + v, o + k + j], 1)]) for o in range(0, (len(S) - 1) * k, k)] + [np.stack([(len(S) - 1) * k + j, (len(S) - 1) * k + v, np.full(k, len(S) * k)], 1)])
+    return m.ajoute(carte(P), oriente(carte, P, T), np.vstack([U, quart]), "Ecaille", c=np.vstack([c, [[ton, creux, 0.15, 0]]]))
 
 
 def oriente(carte, q, t):
@@ -620,9 +679,10 @@ def courbe_souple(points, pas, angle):
 def os_long(m, points, gros, fin, r, d=0, cotes=12, pas=0.35, plat=0.8, matiere="Os", haut=None, tete=1.0, creux_bas=True, taches=()):
     """Côte du Titan : section ovale, crête sur le dos, bouts renflés, noeuds. `gros` et `fin` : rayons au pied et à la pointe.
     `taches` : abscisses (0 à 1) d'où l'eau du cuivre a coulé ; l'os y verdit."""
-    q = courbe_souple(points, pas * (1, 1.6, 2.6, 4.5)[d], (0.12, 0.25, 0.50, 0.90)[d])
+    fin_ = float(np.clip(0.26 * gros, 0.016, 0.075))       # de près, la finesse suit la grosseur de l'os
+    q = courbe_souple(points, fin_ if d == 0 else pas * (1.6, 2.6, 4.5)[d - 1], (0.02, 0.25, 0.50, 0.90)[d])
     n = len(q)
-    k = max(5, int(round(max(cotes, 12, min(26, 2 * np.pi * gros / 0.115)) * (1, 0.62, 0.42, 0.34)[d])))
+    k = int(np.clip(2 * np.pi * gros / fin_ * 1.5, 22, 40)) if d == 0 else max(5, int(round(max(cotes, 12, min(26, 2 * np.pi * gros / 0.115)) * (0.62, 0.42, 0.34)[d - 1])))
     l0 = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
     s = l0 / l0[-1]
     ray = gros + (fin - gros) * s ** 0.8
@@ -634,6 +694,13 @@ def os_long(m, points, gros, fin, r, d=0, cotes=12, pas=0.35, plat=0.8, matiere=
         z = 1 + 0.055 * np.sin(l * 2.1 + g) + 0.035 * np.sin(l * 5.3 + 2 * a + g) + 0.05 * np.cos(3 * a + 0.5 * l)
         for lc, ac, f, e in noeuds if d < 2 else ():
             z = z + f * np.exp(-((l - lc) / (e * gros)) ** 2 - ((np.angle(np.exp(1j * (a - ac)))) / 0.62) ** 2)
+        if d == 0:                                          # une crête où s'attachait le muscle, une gouttière en dessous, des bouts rugueux : c'est un os, pas un poteau
+            p = np.stack([l, gros * np.cos(a), gros * np.sin(a)], -1).reshape(-1, 3) / gros
+            bosse, grain = (volume(p, x, 2, int(37 * g) + y).reshape(l.shape) for x, y in ((0.85, 1), (0.26, 2)))
+            bout = lisse(l / l0[-1], 0.13, 0.0) + lisse(l / l0[-1], 0.92, 1.0)
+            tour = np.angle(np.exp(1j * a))
+            z = z + 0.050 * bosse + (0.012 + 0.030 * bout * min(1, tete)) * grain
+            z = z + 0.050 * np.exp(-(tour / 0.13) ** 2) * np.clip(0.7 + 1.4 * bosse, 0, 1.5) - 0.070 * np.exp(-((tour - 2.35 - 0.3 * bosse) / 0.26) ** 2) * lisse(l / l0[-1], 0.05, 0.25) * lisse(l / l0[-1], 1.0, 0.8)
         return z
     sec = lambda a: 1 + 0.16 * np.clip(np.cos(a), 0, 1) ** 3 - 0.06 * np.cos(2 * a)
     ton = r.uniform(0.35, 0.7)

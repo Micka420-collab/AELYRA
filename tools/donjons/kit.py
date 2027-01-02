@@ -11,9 +11,10 @@ from __future__ import annotations
 import numpy as np
 
 from .bruits import lisse, volume
-from .ferrures import MARINES, bernique, clou, collier, corde, lampe_seve, ligature, sabot, touche
-from .formes import (SOL, Maille, alea, appareil, balayage, bloc, boite, centre, courbe, coupe_convexe, ecaille, grille, opus, oriente, os_long, pavage,
+from .ferrures import MARINES, balane, bernique, clou, collier, corde, lampe_seve, ligature, sabot, touche
+from .formes import (SOL, Maille, alea, appareil, balayage, bloc, boite, centre, courbe, coupe_convexe, ecaille, grille, opus, oriente, os_long, pavage, retrait,
                      plan, pose, rectangle, tournage)
+from .sculpture import mortier
 
 CASE = 4.0
 RIVE = CASE / 2
@@ -57,7 +58,11 @@ def pierres(m, liste, r, d, garde=lambda p: True, saillie=lambda p: 0.0, carte=N
     for p in gardees:
         h = 0.015 + 0.055 * r.uniform() ** 1.5 + saillie(p)
         bloc(m, p, carte, h, matiere, r, d=d, fond=fond, biseau=biseau, penche=0.014, creux=0.15 * (p[:, 1].min() < 0.05))
-        if d < 3:
+        lit_ = mortier(p, retrait(p, 0.011), r, None, fond) if d == 0 and matiere == "Calcaire" else None
+        if lit_:                                            # le mortier, granuleux, parti par endroits
+            q, t, sale = lit_
+            m.ajoute(carte(q), oriente(carte, q, t), q[:, :2] / 1.1 + 0.37, matiere, c=np.column_stack([np.full(len(q), 0.34), sale, np.zeros(len(q)), np.zeros(len(q))]))
+        elif d < 3:
             q = np.column_stack([p, np.full(len(p), fond)])
             m.ajoute(carte(q), [(0, i, i + 1) for i in range(1, len(p) - 1)], p / 2.0, matiere, c=np.tile((0.2, 1.0, 0, 0), (len(p), 1)))
         if dessus and d < 2:
@@ -82,9 +87,9 @@ def carapace(m, polys, carte, r, d, h=0.045, sombre=0.0, lueur=0.6, fond=-0.035,
             q += [a + (b - a) * j / k for j in range(k)]
         q = np.array(q)
         k = len(q)
-        z = np.column_stack([np.vstack([q, c + (q - c) * 0.88]), np.full(2 * k, fond)])
+        z = np.column_stack([np.vstack([q, c + (q - c) * (0.80 if d == 0 else 0.88)]), np.full(2 * k, fond)])       # de près, la corne a perdu des éclats : la résine va plus loin dessous
         xyz = carte(z)
-        l = lueur * (0.10 + 0.90 * lisse(volume(xyz, 1.6, 2, 7), -0.10, 0.34))
+        l = lueur * (0.06 + 0.62 * lisse(volume(xyz, 1.6, 2, 7), -0.10, 0.38))
         t = [x for i in range(k) for x in ((i, (i + 1) % k, k + (i + 1) % k), (i, k + (i + 1) % k, k + i))]
         m.ajoute(xyz, oriente(carte, z, t), z[:, :2], "Seve", c=np.column_stack([np.full((2 * k, 3), (0.5, 0.6, 0)), l]))
 
@@ -138,6 +143,16 @@ def berniques(m, r, n, ou, d=0, serre=0.11, vers=(0, 1, 0), sur=MARINES):
                 continue
             posees.append((q[0], e))
             bernique(m, q[0], q[1], e, r, d)
+        if d == 0 and r.uniform() < 0.75:                   # et leurs voisines, les balanes : une croûte serrée, plus claire
+            g, e = r.normal(0, 1.4 * serre, 2), []
+            for x, y in g + r.normal(0, 1, (int(r.integers(22, 64)), 2)) * serre * r.uniform(0.35, 0.60, 2):
+                a = r.uniform(0.005, 0.0125)
+                q = touche(cible, c + u * x + v * y - w * 0.8, w, sur, 1.7)
+                if q is None or q[1] @ w > -0.15 or any(np.linalg.norm(q[0] - p) < 0.9 * (a + b) for p, b in posees + e):
+                    continue
+                e.append((q[0], a))
+                balane(m, q[0], q[1], a, r)
+            posees += e
     return m
 
 

@@ -4,8 +4,8 @@ Un seul programme pour tout le donjon. Chaque instance porte quatre valeurs (pat
 le même mur est neuf près du quai, vert au milieu, noir de suie en bas, sans une matière ni un appel de dessin de plus.
 """
 VIEILLIR = dict(
-    ton=(0.84, 1.40),                     # clair ou sombre selon le bloc (couleur de sommet R)
-    crasse=0.66,                          # assombrit les creux (couleur de sommet V)
+    ton=((0.72, 0.77, 0.80), (1.46, 1.38, 1.24)),      # le bloc est sombre et froid, ou clair et chaud (couleur de sommet R)
+    crasse=(0.60, 0.66, 0.74),            # assombrit et brunit les creux (couleur de sommet V)
     arete=0.38,                           # éclaircit les arêtes usées (couleur de sommet B)
     echelle_masques_m=6.0,                # largeur du monde couverte par l'image de masques
     patine_sombre=(0.022, 0.092, 0.078), patine_claire=(0.115, 0.345, 0.275), patine_rugosite=0.78,

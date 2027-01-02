@@ -5,6 +5,7 @@ Tout part d'une graine : la même graine redonne les mêmes octets.
 from __future__ import annotations
 
 import numpy as np
+from numba import njit
 from scipy import ndimage
 from scipy.spatial import cKDTree
 
@@ -144,24 +145,34 @@ _G = np.random.default_rng(813).normal(size=(256, 3))
 _G /= np.linalg.norm(_G, axis=1, keepdims=True)
 
 
+@njit(cache=True)
+def _volume(p, octaves, gain, P, G):
+    """Le coeur de `volume`, compilé : des millions de points sculptés en quelques secondes."""
+    sortie = np.empty(len(p))
+    for k in range(len(p)):
+        x, y, z = p[k, 0], p[k, 1], p[k, 2]
+        s, a, t = 0.0, 1.0, 0.0
+        for _ in range(octaves):
+            i, j, l = int(np.floor(x)), int(np.floor(y)), int(np.floor(z))
+            fx, fy, fz = x - i, y - j, z - l
+            ux, uy, uz = fx * fx * fx * (fx * (fx * 6 - 15) + 10), fy * fy * fy * (fy * (fy * 6 - 15) + 10), fz * fz * fz * (fz * (fz * 6 - 15) + 10)
+            i, j, l = i & 255, j & 255, l & 255
+            v = 0.0
+            for dx in range(2):
+                for dy in range(2):
+                    for dz in range(2):
+                        g = P[P[P[i + dx] + j + dy] + l + dz]
+                        w = (ux if dx else 1 - ux) * (uy if dy else 1 - uy) * (uz if dz else 1 - uz)
+                        v += w * (G[g, 0] * (fx - dx) + G[g, 1] * (fy - dy) + G[g, 2] * (fz - dz))
+            s += a * v
+            t += a
+            a *= gain
+            x, y, z = x * 2.03 + 19.19, y * 2.03 + 19.19, z * 2.03 + 19.19
+        sortie[k] = 1.6 * s / t
+    return sortie
+
+
 def volume(p, echelle=1.0, octaves=3, graine=0, gain=0.5):
     """Bruit de gradient en trois dimensions, au point p en mètres. `echelle` : taille des bosses en mètres."""
     p = np.asarray(p, float).reshape(-1, 3) / echelle + np.array([graine * 7.31, graine * 3.17, graine * 5.77]) % 97.0
-    s, a, t = np.zeros(len(p)), 1.0, 0.0
-    for _ in range(octaves):
-        i = np.floor(p).astype(int)
-        f = p - i
-        u = f * f * f * (f * (f * 6 - 15) + 10)
-        i &= 255
-        v = 0.0
-        for dx in (0, 1):
-            for dy in (0, 1):
-                for dz in (0, 1):
-                    g = _G[_P[_P[_P[i[:, 0] + dx] + i[:, 1] + dy] + i[:, 2] + dz]]
-                    w = (u[:, 0] if dx else 1 - u[:, 0]) * (u[:, 1] if dy else 1 - u[:, 1]) * (u[:, 2] if dz else 1 - u[:, 2])
-                    v = v + w * (g[:, 0] * (f[:, 0] - dx) + g[:, 1] * (f[:, 1] - dy) + g[:, 2] * (f[:, 2] - dz))
-        s += a * v
-        t += a
-        a *= gain
-        p = p * 2.03 + 19.19
-    return 1.6 * s / t
+    return _volume(np.ascontiguousarray(p), octaves, gain, _P, _G)
