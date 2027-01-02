@@ -1,9 +1,9 @@
 #include "anatomy.h"
 
+#include "fields.h"
+
 namespace aelyra::world {
 namespace {
-
-double num_at(const Json& row, size_t i) { return i < row.items.size() ? row.items[i].num() : 0; }
 
 // Distance signée au membre : cylindre effilé, négative à l'intérieur. `h` reçoit la hauteur du dos du membre.
 double limb_dist(const Limb& limb, V2 p, double& h, double& along) {
@@ -27,12 +27,30 @@ double limb_dist(const Limb& limb, V2 p, double& h, double& along) {
 }  // namespace
 
 bool Anatomy::load(const Json& j, std::string& error) {
+    const Fields f{"anatomy", error};
+    const double far = 1990;   // au-delà, la forme tomberait hors de la carte sans un mot
+    if (!f.only(j, {"spine", "limbs", "ribs", "vertebrae", "plates", "carves", "basins", "isles"})) return false;
+    if (!f.list(j, "spine", 4, 64) || !f.list(j, "limbs", 0, 16) || !f.list(j, "carves", 0, 32) || !f.list(j, "basins", 0, 32) || !f.list(j, "isles", 0, 64)) return false;
+    // Un tracé [x, y, demi-largeur, altitude]. Deux points confondus n'ont pas de direction.
+    auto track = [&](const Fields& at, const Json& row, auto push) {
+        if (!at.list(row, "path", 2, 64)) return false;
+        V2 last{1e9, 1e9};
+        for (auto& q : row["path"].items) {
+            double v[4];
+            if (!at.row(q, "path : [x, y, demi-largeur, altitude]", {{-far, far}, {-far, far}, {0.5, 800}, {-60, 800}}, v)) return false;
+            if (dist({v[0], v[1]}, last) < 1) return at.refuse("path : deux points confondus");
+            last = {v[0], v[1]};
+            push(v);
+        }
+        return true;
+    };
     std::vector<SpinePoint> ctrl;
     for (auto& row : j["spine"].items) {
-        if (row.items.size() != 5) { error = "anatomy.spine : [x, y, crête, largeur nord, largeur sud] attendu"; return false; }
-        ctrl.push_back({{num_at(row, 0), num_at(row, 1)}, num_at(row, 2), num_at(row, 3), num_at(row, 4), 0, {}});
+        double v[5];
+        if (!f.row(row, "spine : [x, y, crête, largeur nord, largeur sud]", {{-far, far}, {-far, far}, {-20, 800}, {5, 1500}, {5, 1500}}, v)) return false;
+        if (!ctrl.empty() && dist({v[0], v[1]}, ctrl.back().p) < 1) return f.refuse("spine : deux points confondus");
+        ctrl.push_back({{v[0], v[1]}, v[2], v[3], v[4], 0, {}});
     }
-    if (ctrl.size() < 4) { error = "anatomy.spine : au moins quatre points"; return false; }
     const int n = int(ctrl.size()), sub = 24;
     for (int i = 0; i + 1 < n; ++i) {
         const SpinePoint &a = ctrl[size_t(i ? i - 1 : 0)], &b = ctrl[size_t(i)], &c = ctrl[size_t(i) + 1], &d = ctrl[size_t(i + 2 < n ? i + 2 : n - 1)];
@@ -53,39 +71,47 @@ bool Anatomy::load(const Json& j, std::string& error) {
     for (auto& row : j["limbs"].items) {
         Limb l;
         l.id = row["id"].str();
-        l.claws = int(row["claws"].num());
-        for (auto& p : row["path"].items) l.path.push_back({{num_at(p, 0), num_at(p, 1)}, num_at(p, 2), num_at(p, 3)});
-        if (l.path.size() < 2) { error = "anatomy.limbs : deux points au moins pour " + l.id; return false; }
+        const Fields at{"anatomy.limbs : " + (l.id.empty() ? std::string("membre sans nom") : l.id), error};
+        if (!at.only(row, {"id", "path", "claws"}) || !at.whole(row, "claws", 0, 12, l.claws)) return false;
+        if (!track(at, row, [&](const double* v) { l.path.push_back({{v[0], v[1]}, v[2], v[3]}); })) return false;
         limbs.push_back(l);
     }
     for (auto& row : j["carves"].items) {
         Carve c;
         c.id = row["id"].str();
-        c.wall = row["wall"].num(1);
+        c.wall = 1;
+        const Fields at{"anatomy.carves : " + (c.id.empty() ? std::string("vallée sans nom") : c.id), error};
+        if (!at.only(row, {"id", "path", "wall"}) || !at.number(row, "wall", 0.1, 10, c.wall, false)) return false;
         c.lo = {1e9, 1e9}; c.hi = {-1e9, -1e9};
-        for (auto& p : row["path"].items) {
-            c.path.push_back({{num_at(p, 0), num_at(p, 1)}, num_at(p, 2), num_at(p, 3)});
-            const V2 q = c.path.back().p;
-            const double reach = c.path.back().w + 500 / dmax(0.3, c.wall);
-            c.lo = {dmin(c.lo.x, q.x - reach), dmin(c.lo.y, q.y - reach)};
-            c.hi = {dmax(c.hi.x, q.x + reach), dmax(c.hi.y, q.y + reach)};
-        }
-        if (c.path.size() < 2) { error = "anatomy.carves : deux points au moins pour " + c.id; return false; }
+        if (!track(at, row, [&](const double* v) {
+                c.path.push_back({{v[0], v[1]}, v[2], v[3]});
+                const V2 q = c.path.back().p;
+                const double reach = c.path.back().w + 500 / dmax(0.3, c.wall);
+                c.lo = {dmin(c.lo.x, q.x - reach), dmin(c.lo.y, q.y - reach)};
+                c.hi = {dmax(c.hi.x, q.x + reach), dmax(c.hi.y, q.y + reach)};
+            })) return false;
         carves.push_back(c);
     }
-    for (auto& row : j["basins"].items)
-        basins.push_back({row["id"].str(), {row["x"].num(), row["y"].num()}, row["r"].num(50), row["depth_m"].num(20), 1e9});
+    for (auto& row : j["basins"].items) {
+        const Fields at{"anatomy.basins : " + row["id"].str(), error};
+        double x = 0, y = 0, r = 50, depth = 20;
+        if (!at.only(row, {"id", "x", "y", "r", "depth_m"}) || !at.number(row, "x", -far, far, x) || !at.number(row, "y", -far, far, y)
+            || !at.number(row, "r", 8, 600, r, false) || !at.number(row, "depth_m", 0.5, 200, depth, false)) return false;
+        basins.push_back({row["id"].str(), {x, y}, r, depth, 1e9});
+    }
     for (auto& row : j["isles"].items) {
-        const Isle i{{num_at(row, 0), num_at(row, 1)}, num_at(row, 2), num_at(row, 3), num_at(row, 4)};
-        if (row.items.size() < 4 || row.items.size() > 5 || !(i.r >= 12 && i.r <= 400 && i.h >= 4 && i.h <= 600 && i.mesa >= 0 && i.mesa <= 1)) { error = "anatomy.isles : [x, y, rayon, hauteur] attendu, puis de 0 à 1 pour un sommet plat"; return false; }
-        isles.push_back(i);
+        double v[5] = {0, 0, 0, 0, 0};
+        if (!f.row(row, "isles : [x, y, rayon, hauteur] puis de 0 à 1 pour un sommet plat", {{-far, far}, {-far, far}, {12, 400}, {4, 600}, {0, 1}}, v, 4)) return false;
+        isles.push_back({{v[0], v[1]}, v[2], v[3], v[4]});
     }
     const Json &ribs = j["ribs"], &vert = j["vertebrae"], &plates = j["plates"];
-    rib_count = int(ribs["count"].num()); rib_from = ribs["from"].num(0.2); rib_to = ribs["to"].num(0.8);
-    rib_height = ribs["height_m"].num(); rib_sweep = ribs["sweep"].num();
-    vertebra_count = int(vert["count"].num()); vertebra_height = vert["height_m"].num(); vertebra_width = dmax(20, vert["width_m"].num(90));
-    plate_length = dmax(80, plates["length_m"].num(300)); plate_width = dmax(80, plates["width_m"].num(250)); plate_step = plates["step_m"].num();
-    return true;
+    const Fields r{"anatomy.ribs", error}, c{"anatomy.vertebrae", error}, t{"anatomy.plates", error};
+    rib_from = 0.2; rib_to = 0.8; vertebra_width = 90; plate_length = 300; plate_width = 250;
+    if (!r.only(ribs, {"count", "from", "to", "height_m", "sweep"}) || !r.whole(ribs, "count", 0, 60, rib_count) || !r.number(ribs, "from", 0, 1, rib_from, false) || !r.number(ribs, "to", 0, 1, rib_to, false)
+        || !r.number(ribs, "height_m", 0, 300, rib_height) || !r.number(ribs, "sweep", -4, 4, rib_sweep)) return false;
+    if (rib_from >= rib_to) return r.refuse("from doit précéder to");
+    if (!c.only(vert, {"count", "height_m", "width_m"}) || !c.whole(vert, "count", 0, 120, vertebra_count) || !c.number(vert, "height_m", 0, 300, vertebra_height) || !c.number(vert, "width_m", 20, 600, vertebra_width, false)) return false;
+    return t.only(plates, {"length_m", "width_m", "step_m"}) && t.number(plates, "length_m", 80, 3000, plate_length, false) && t.number(plates, "width_m", 80, 3000, plate_width, false) && t.number(plates, "step_m", 0, 200, plate_step);
 }
 
 void Anatomy::settle_basins(uint32_t seed) {
