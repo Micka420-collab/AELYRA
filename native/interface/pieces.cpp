@@ -260,4 +260,12 @@ std::string duration(long long s) {
     return unit(m, "min");
 }
 
+std::string moment(long long at, long long now) {
+    constexpr long long kDay = 86400;
+    const long long days = at / kDay - now / kDay, m = at % kDay / 60;
+    const std::string time = number(m / 60) + "\u00A0h\u00A0" + two(int(m % 60));
+    if (days >= -1 && days <= 1) return std::string(days ? days > 0 ? "demain" : "hier" : "aujourd’hui") + " à " + time;
+    return days > 0 ? "dans " + plural(days, "jour", "jours") + " à " + time : "il y a " + plural(-days, "jour", "jours");
+}
+
 }  // namespace aelyra::ui
