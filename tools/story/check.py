@@ -10,6 +10,7 @@ from .data import CROSSING, DATA, DUNGEON, LEANS, MEETING, MISSION, ROOT, RUIN, 
 from .dungeons import check_dungeons
 from .engine import CONDITIONS, Story, resolve_choice
 from .explore import Graph, check, closing_weeks, explore_quest, play_year, structural, week_of
+from .guides import check_guides
 from .missions import check_missions
 from .names import check_origins, everything
 from .ruins import check_ruins
@@ -22,6 +23,7 @@ MOMENTS = {None, "Aube", "Jour", "Crépuscule", "Nuit", "Pluie", "Brume", "Temp�
 TABLES = ("quests", "npcs", "zones", "items", "creatures", "events", "factions", "chapters", "names", "story_requests")
 WRITTEN = ("dungeons", "missions", "meetings", "ruins", "titans", "crossings")
 ROUND = DATA / "world" / "ronde.json"  # la Ronde de la carte, écrite ailleurs : comparée dès qu'elle est là
+FOUNDERS = DATA / "founders.json"  # les textes du choix du personnage : cinq héros, trois guides
 
 
 def conditions(script):
@@ -31,7 +33,7 @@ def conditions(script):
 
 
 def load():
-    data = {name: table(name) for name in TABLES}
+    data, classes = {name: table(name) for name in TABLES}, read(DATA / "classes.json")
     data.update(scripts=load_scripts(), world=table("world_state"), choices=table("server_choices"),
                 dungeons=load_rows("dungeon_stories", DUNGEON), fights=table("dungeons"), mounts=read(DATA / "rarities.json")["story_mounts"], missions=load_rows("missions", MISSION),
                 meetings=load_rows("meetings", MEETING), mission_rules=read(DATA / "missions.json")["rules"],
@@ -40,8 +42,8 @@ def load():
                 crossings=load_rows("crossings", CROSSING), round=read(ROUND) if ROUND.exists() else None,
                 risk={z["id"]: z for z in read(ROOT / "design" / "world_rules.json")["zones"]},
                 lexicon=read(DATA / "lexicon.json"), origins=read(DATA / "name_origins.json"), shown=everything(),
-                heroes={v["quai_key"]: v["hero_name"] for v in read(DATA / "classes.json")["voies"]},
-                classes={v["quai_key"]: v["name"] for v in read(DATA / "classes.json")["voies"]})
+                voies={v["quai_key"]: {k: v[k] for k in ("id", "npc_id", "hero_name", "name")} for v in classes["voies"]},
+                classes=[c["id"] for c in classes["records"]], founders=read(FOUNDERS) if FOUNDERS.exists() else None)
     return data
 
 
@@ -303,7 +305,7 @@ def run(data):
     check_ruins(data)
     boards = check_missions(data, graph, closing)
     check_requests(data)
-    named = check_origins(data)
+    named, followed = check_origins(data), check_guides(data, lexicon["tokens"])
     scenes = check_titans(data, graph, closing, histories(data["choices"]))
     if data["round"]:
         check_round(data, data["round"])
@@ -311,7 +313,7 @@ def run(data):
     return {"quêtes": len(data["scripts"]), "donjons": len(data["dungeons"]), "missions": len(data["missions"]),
             "rencontres": len(data["meetings"]), "tableaux affichés": boards, "ruines": len(data["ruins"]),
             "Titans": len(data["titans"]), "scènes de croisement par joueur": scenes, "textes": len(texts.strings(data["scripts"])) + extra,
-            "fins explorées": endings, "semaines couvertes": last_week, "noms inventés": named, "années simulées": years, "quêtes par joueur": played, "or par joueur": gold,
+            "fins explorées": endings, "semaines couvertes": last_week, "noms inventés": named, "textes de voie": followed, "années simulées": years, "quêtes par joueur": played, "or par joueur": gold,
             "marqueurs jamais relus": len(unread(graph))}
 
 

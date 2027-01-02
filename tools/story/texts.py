@@ -77,9 +77,9 @@ def check_text(key, text, tokens, limit=MAX_LINE):
     check(len(shown) <= limit, f"{len(shown)} caractères, maximum {limit}")
 
 
-def check_voice(key, text, speaker=None, yin=False, heard=None):
+def check_voice(key, text, speaker=None, heard=None):
     """Règles d'une phrase dite ou lue en jeu : aucun genre imposé, et jamais deux fois la même."""
-    if not yin and (hit := GENDERED.search(text)):
+    if hit := GENDERED.search(text):
         raise StoryError(f"{key} : accord qui suppose le genre du personnage, « {hit.group(0)} »")
     if hit := NEUTRAL_SEEN.search(text) or ((speaker == "mahe" or key.endswith(".label")) and JE.search(text)):
         raise StoryError(f"{key} : accord qui suppose un genre, « {hit.group(0)} »")
@@ -97,8 +97,7 @@ def check_scripts(scripts, tokens):
     heard = {}
     for script in scripts.values():
         for key, line in lines(script):
-            yin = ["Yin"] in [(x["when"] or {}).get("voie") for x in (script, line)]
-            check_voice(key, line["text"], line["speaker"], yin, heard)
+            check_voice(key, line["text"], line["speaker"], heard)
     return heard
 
 

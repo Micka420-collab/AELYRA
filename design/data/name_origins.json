@@ -7,9 +7,9 @@
     "titles": ["estran", "clerk", "last_watcher", "bridge_keeper", "host"],
     "common_words": ["Nacre", "Plume", "Caillou", "Voyageur", "Marche"],
     "families": [
-      {"ending": "andre", "people": "l’Ordre de la Foudre", "members": ["Kwang", "ondree"]},
-      {"ending": "brise", "people": "les danseuses du vent", "members": ["Yin", "alizee"]},
-      {"ending": "monde", "people": "les voyageurs", "members": ["Voyageur", "ysoline"]},
+      {"ending": "andre", "people": "l’Ordre de la Foudre", "members": ["toumandre", "ondree"]},
+      {"ending": "brise", "people": "les danseuses du vent", "members": ["voltebrise", "alizee"]},
+      {"ending": "monde", "people": "les voyageurs", "members": ["arpemonde", "ysoline"]},
       {"ending": "sonée", "people": "deux sœurs séparées par la mer", "members": ["ysmee", "ilevane"]}
     ]
   },
@@ -62,9 +62,9 @@
     {"name": "Norbotte", "where": "déjà porté ailleurs"}
   ],
   "records": [
-    {"id": "Kwang", "kind": "hero", "name": "Toumandre", "was": "Kwang", "meaning": "« Toum » veut dire « frapper » dans la langue ancienne, et l’on y entend « entendre ». Il frappe à l’épée, et l’on frappe sous sa ville."},
-    {"id": "Yin", "kind": "hero", "name": "Voltebrise", "was": "Yin", "meaning": "Une volte et la brise : le vent se retourne et rapporte la voix qu’on faisait taire."},
-    {"id": "Voyageur", "kind": "hero", "name": "Arpemonde", "was": "Voyageur", "meaning": "Arpenter et le monde : ce monde se mesure encore à pied."},
+    {"id": "toumandre", "kind": "npc", "name": "Toumandre", "was": "Kwang", "meaning": "« Toum » veut dire « frapper » dans la langue ancienne, et l’on y entend « entendre ». Il frappe à l’épée, et l’on frappe sous sa ville."},
+    {"id": "voltebrise", "kind": "npc", "name": "Voltebrise", "was": "Yin", "meaning": "Une volte et la brise : le vent se retourne et rapporte la voix qu’on faisait taire."},
+    {"id": "arpemonde", "kind": "npc", "name": "Arpemonde", "was": "Voyageur", "meaning": "Arpenter et le monde : ce monde se mesure encore à pied."},
     {"id": "maelys", "kind": "npc", "name": "Relisène", "was": "Maëlys", "meaning": "Relire. Elle relit son registre jusqu’à y retrouver les noms partis."},
     {"id": "orven", "kind": "npc", "name": "Scellérac", "was": "Orven", "meaning": "Sceller, avec l’ombre de « scélérat » : on le croit coupable, il garde les sceaux."},
     {"id": "idran", "kind": "npc", "name": "Sermendois", "was": "Idran", "meaning": "Le serment, avec une finale de vieux pays, comme Vermandois."},
