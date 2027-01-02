@@ -102,12 +102,22 @@ export default {
     return "";
   },
 
+  autre(jeu, hasard = Math.random) {                              // une autre personne déplace ou range un meuble de la salle montrée, et valide
+    const d = this.demeures[this.ici], s = d.salles.find(x => x.id === this.vue?.salle.id) || d.salles.find(x => x.batie), sac = d.guilde ? d.sac : jeu.monde.sac;
+    if (!s?.disposition.length) return false;
+    const n = Math.floor(hasard() * s.disposition.length), reste = s.disposition.filter((_, i) => i !== n), [id, , , cap] = s.disposition[n]; let neuve = null;
+    for (let essai = 0; essai < 60 && !neuve; essai++) neuve = juger(this.d.regles, this.noms, s, [...reste, [id, arrondi((hasard() - .5) * s.largeur), arrondi((hasard() - .5) * s.profondeur), cap]]).range;
+    if (!neuve) { neuve = reste; sac[id] = (sac[id] || 0) + 1; }
+    s.disposition = neuve; this.revenir(jeu); jeu.montrer(); return true;
+  },
+
   panneau(jeu, boite) {
-    boite.innerHTML = `<label for="chez">Demeure</label><div class="rang" id="chez"></div><div class="rang"><button id="recu">Recevoir un meuble</button><button id="or">Recevoir 100\u00A0or</button></div><div class="rang"><button id="fin">Rendu fin</button></div>`;
+    boite.innerHTML = `<label for="chez">Demeure</label><div class="rang" id="chez"></div><div class="rang"><button id="recu">Recevoir un meuble</button><button id="or">Recevoir 100\u00A0or</button></div><div class="rang"><button id="autre">Quelqu’un change la salle</button></div><div class="rang"><button id="fin">Rendu fin</button></div>`;
     const chez = boite.querySelector("#chez"), dit = () => { this.revenir(jeu); jeu.montrer(); }, marquer = () => [...chez.children].forEach((b, i) => b.setAttribute("aria-pressed", i === this.ici));
     chez.append(...this.demeures.map((d, i) => { const b = document.createElement("button"); b.textContent = d.nom; b.onclick = () => { this.ici = i; marquer(); dit(); }; return b; })); marquer();
     boite.querySelector("#recu").onclick = () => { const f = this.d.regles.meubles[Math.floor(Math.random() * this.d.regles.meubles.length)].id, sac = this.demeures[this.ici].guilde ? this.demeures[this.ici].sac : jeu.monde.sac; sac[f] = (sac[f] || 0) + 1; jeu.dire(`${this.noms[f]} : reçu.`); dit(); };
     boite.querySelector("#or").onclick = () => { jeu.monde.or += 100; dit(); };
+    boite.querySelector("#autre").onclick = () => { jeu.dire(this.autre(jeu) ? "Quelqu’un d’autre vient d’aménager cette salle." : "Rien n’a pu bouger ici."); };
     const fin = boite.querySelector("#fin"); fin.setAttribute("aria-pressed", !!this.fin); fin.onclick = () => { this.regler(!this.fin); fin.setAttribute("aria-pressed", this.fin); };
   },
 

@@ -78,7 +78,9 @@
         {"type": "TextBlock", "name": "Filtre_08_Nom", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 2]}, "styles": {"Normal": {"color": "#F3EDDF"}, "Eteint": {"color": "#8FA3A8"}}}
        ]}
       ]},
-      {"type": "TextBlock", "name": "Liste_Titre", "text": "", "font": "Section", "shadow": true, "slot": {"x": 126, "y": 308, "w": 200, "h": 30}},
+      {"type": "Overlay", "slot": {"x": 126, "y": 303, "w": 200, "h": 40}, "children": [
+       {"type": "TextBlock", "name": "Liste_Titre", "text": "", "font": "Section", "shadow": true, "slot": {"halign": "left", "valign": "center"}}
+      ]},
       {"type": "TextBlock", "name": "Liste_Nombre", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 304, "y": 315, "w": 104, "h": 22}},
       {"type": "CanvasPanel", "name": "Lieu_00", "slot": {"x": 124, "y": 344, "w": 284, "h": 46}, "hit": true, "children": [
        {"type": "Image", "name": "Lieu_00_Fond", "image": "UI/Choix", "slot": {"x": -17, "y": -16, "w": 318, "h": 78}, "styles": {"Normale": {"image": "UI/ChoixSurvol", "opacity": 0.22}, "Vive": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisie": {"image": "UI/Choix", "opacity": 1}}},

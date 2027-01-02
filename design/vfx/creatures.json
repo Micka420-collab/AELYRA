@@ -1,0 +1,481 @@
+{
+ "schema": 1,
+ "sens": "Pour chaque attaque de créature : le geste à jouer, les os qui le portent et le point d'où part l'effet.",
+ "squelettes": {
+  "manny": "Squelette de Manny, sans os en plus. Points d'accroche : lame_talon et lame_pointe si la créature porte une lame.",
+  "quadrupede": "racine, bassin, dos_01, dos_02, cou_01, cou_02, tete, machoire ; avant (_d, _g) : epaule, bras, avant_bras, patte ; arrière (_d, _g) : cuisse, jambe, jarret, pied ; queue_01 à queue_03. Points d'accroche : gueule, griffe_d, griffe_g, patte_d, patte_g, dos.",
+  "arthropode": "racine, corps, abdomen, tete, mandibule_d, mandibule_g ; pinces (_d, _g) : pince_*_bras, pince_*_avant, pince_*_haut (le doigt qui s'ouvre) ; chaque patte : trois os. Une carapace articulée prend corps_01 à corps_04 ou ecaille_01 à ecaille_04. Points d'accroche : pince_d, pince_g, bouche, patte_av_d, carapace.",
+  "serpent": "racine, corps_01 à corps_08 de la tête vers la queue, tete, machoire ; langue_01 à langue_04 pour le Guetteur des flaques. Points d'accroche : gueule, langue.",
+  "raie": "racine, corps, tete, aile_*_01 à aile_*_03 (_d, _g), queue_01 à queue_05. Points d'accroche : queue (bout), corps.",
+  "masque": "racine, masque, machoire, paupiere_d, paupiere_g. Points d'accroche : masque (centre), bouche.",
+  "objet": "racine, corps, et un os par partie qui s'ouvre : charniere, charniere_d, charniere_g, pli_01, pli_02, pan_01 à pan_03. Points d'accroche : battant (milieu), bouche, corps.",
+  "plante": "racine, tige_01 à tige_03, cosse (son échelle la gonfle), valve_d, valve_g. Points d'accroche : bouche, coeur.",
+  "geant": "racine, bassin, dos_01, dos_02, cou, tete ; bras (_d, _g) : bras, avant, main ou masse ; un os par masque, plaque ou croûte mobile. Points d'accroche : main_d, main_g, masse_d, masse_g, masques (centre du groupe), noyau.",
+  "sans_corps": "Rien : ce boss se voit par l'air qui se tend, les portes et l'onde.",
+  "douze_chanteurs": "Douze silhouettes au format de Manny, sans os en plus."
+ },
+ "creatures": {
+  "ash_guard": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_guard_slash": {"geste": "taille", "os": ["hand_l", "head", "hand_r"], "depart": "lame_pointe"},
+    "ca_guard_lunge": {"geste": "fente", "os": ["hand_l", "pelvis", "hand_r"], "depart": "lame_pointe"}
+   }
+  },
+  "drowned_ringer": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_ringer_wave": {"geste": "sonne", "os": ["hand_r", "hand_l"], "depart": "hand_r"},
+    "ca_ringer_toll": {"geste": "sonne_haut", "os": ["hand_r", "hand_l"], "depart": "hand_r"}
+   }
+  },
+  "erased_scribe": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_scribe_line": {"geste": "trace", "os": ["hand_r"], "depart": "hand_r"},
+    "ca_scribe_mend": {"geste": "appel", "os": ["hand_l", "hand_r"], "depart": "hand_l"}
+   }
+  },
+  "faceless_archivist": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_arch_page": {"geste": "revers", "os": ["hand_r"], "depart": "hand_r"},
+    "ca_arch_shelf": {"geste": "pousse", "os": ["hand_l", "hand_r"], "depart": "spine_03"},
+    "ca_arch_seal": {"geste": "appel_grand", "os": ["hand_l", "hand_r", "head"], "depart": "spine_03"}
+   }
+  },
+  "name_echo": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_echo_strike": {"geste": "taille", "os": ["hand_r"], "depart": "hand_r"}
+   }
+  },
+  "red_helm": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_counter_swing": {"geste": "masse_cote", "os": ["hand_r", "hand_l"], "depart": "lame_pointe"},
+    "ca_counter_line": {"geste": "masse_haut", "os": ["hand_r", "hand_l"], "depart": "lame_pointe"},
+    "ca_counter_slam": {"geste": "masse_tour", "os": ["pelvis", "hand_r"], "depart": "lame_pointe"},
+    "ca_counter_miss": {"geste": "salut", "os": ["hand_l", "head"], "depart": "head"}
+   }
+  },
+  "empty_apron": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_apron_snap": {"geste": "revers", "os": ["hand_r"], "depart": "hand_r"},
+    "ca_apron_tie": {"geste": "lance", "os": ["hand_r"], "depart": "hand_r"}
+   }
+  },
+  "borrowed_voice": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_voice_word": {"geste": "souffle", "os": ["head", "spine_03"], "depart": "head"},
+    "ca_voice_recall": {"geste": "appel", "os": ["hand_l", "hand_r"], "depart": "head"}
+   }
+  },
+  "absent_host": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_host_serve": {"geste": "revers", "os": ["hand_r"], "depart": "hand_r"},
+    "ca_host_plates": {"geste": "appel_grand", "os": ["hand_l", "hand_r"], "depart": "spine_03"},
+    "ca_host_table": {"geste": "masse_haut", "os": ["hand_l", "hand_r"], "depart": "hand_r"},
+    "ca_host_stay": {"geste": "appel_grand", "os": ["hand_l", "hand_r", "head"], "depart": "spine_03"}
+   }
+  },
+  "ink_usher": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_usher_slap": {"geste": "revers", "os": ["hand_r"], "depart": "hand_r"},
+    "ca_usher_rewrite": {"geste": "appel", "os": ["hand_l", "hand_r"], "depart": "hand_l"}
+   }
+  },
+  "oath_clerk": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_clerk_quill": {"geste": "taille", "os": ["hand_r"], "depart": "hand_r"},
+    "ca_clerk_strike": {"geste": "trace", "os": ["hand_r"], "depart": "hand_r"},
+    "ca_clerk_rooms": {"geste": "masse_tour", "os": ["pelvis", "hand_r"], "depart": "hand_r"},
+    "ca_clerk_soften": {"geste": "appel_grand", "os": ["hand_l", "hand_r", "head"], "depart": "spine_03"}
+   }
+  },
+  "rust_filer": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_filer_cut": {"geste": "taille", "os": ["hand_r", "hand_l"], "depart": "hand_r"},
+    "ca_filer_dust": {"geste": "souffle", "os": ["hand_l", "spine_03"], "depart": "hand_l"}
+   }
+  },
+  "bellows_hand": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_bellows_gust": {"geste": "souffle", "os": ["hand_l", "hand_r", "spine_03"], "depart": "hand_r"},
+    "ca_bellows_stoke": {"geste": "appel", "os": ["hand_l", "hand_r"], "depart": "hand_l"}
+   }
+  },
+  "furnace_foreman": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_foreman_ladle": {"geste": "masse_cote", "os": ["hand_r", "hand_l"], "depart": "hand_r"},
+    "ca_foreman_pour": {"geste": "masse_haut", "os": ["hand_r", "hand_l"], "depart": "hand_r"},
+    "ca_foreman_valves": {"geste": "masse_tour", "os": ["pelvis", "hand_r"], "depart": "hand_r"},
+    "ca_foreman_heat": {"geste": "appel_grand", "os": ["hand_l", "hand_r", "head"], "depart": "spine_03"}
+   }
+  },
+  "unlit_keeper": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_unlit_strike": {"geste": "trace", "os": ["hand_r"], "depart": "hand_r"},
+    "ca_unlit_shove": {"geste": "revers", "os": ["hand_r", "hand_l"], "depart": "hand_r"}
+   }
+  },
+  "beacon_echo": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_beacon_sweep": {"geste": "masse_cote", "os": ["hand_r"], "depart": "hand_r"},
+    "ca_beacon_ray": {"geste": "lance", "os": ["hand_r"], "depart": "hand_r"},
+    "ca_beacon_ghosts": {"geste": "appel_grand", "os": ["hand_l", "hand_r"], "depart": "spine_03"},
+    "ca_beacon_flash": {"geste": "salut", "os": ["hand_l", "head"], "depart": "head"}
+   }
+  },
+  "held_breath": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_breath_out": {"geste": "souffle", "os": ["head", "spine_03"], "depart": "head"},
+    "ca_breath_hold": {"geste": "appel", "os": ["hand_l", "hand_r"], "depart": "head"}
+   }
+  },
+  "first_ash_guard": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_lesson_one": {"geste": "taille", "os": ["hand_l", "head", "hand_r"], "depart": "lame_pointe"},
+    "ca_lesson_two": {"geste": "fente", "os": ["hand_l", "pelvis", "hand_r"], "depart": "lame_pointe"},
+    "ca_lesson_three": {"geste": "masse_haut", "os": ["hand_r", "hand_l"], "depart": "lame_pointe"},
+    "ca_lesson_four": {"geste": "salut", "os": ["hand_l", "head"], "depart": "head"}
+   }
+  },
+  "old_relief": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_relief_pike": {"geste": "fente", "os": ["pelvis", "hand_r", "hand_l"], "depart": "hand_r"},
+    "ca_relief_push": {"geste": "taille", "os": ["hand_r", "hand_l"], "depart": "hand_r"}
+   }
+  },
+  "kind_voice": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_kind_name": {"geste": "souffle", "os": ["head", "spine_03"], "depart": "head"},
+    "ca_kind_cheer": {"geste": "appel", "os": ["hand_l", "hand_r"], "depart": "head"}
+   }
+  },
+  "last_vigil": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_vigil_thrust": {"geste": "fente", "os": ["pelvis", "hand_r", "hand_l"], "depart": "hand_r"},
+    "ca_vigil_line": {"geste": "trace", "os": ["hand_r"], "depart": "hand_r"},
+    "ca_vigil_back": {"geste": "masse_tour", "os": ["pelvis", "hand_r"], "depart": "hand_r"},
+    "ca_vigil_hour": {"geste": "salut", "os": ["hand_l", "head"], "depart": "head"}
+   }
+  },
+  "bridge_keeper": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_keeper_hammer": {"geste": "masse_cote", "os": ["hand_r", "hand_l"], "depart": "hand_r"},
+    "ca_keeper_plank": {"geste": "masse_haut", "os": ["hand_r", "hand_l"], "depart": "hand_r"},
+    "ca_keeper_run": {"geste": "lance", "os": ["hand_r"], "depart": "hand_r"},
+    "ca_keeper_scream": {"geste": "appel_grand", "os": ["hand_l", "hand_r", "head"], "depart": "spine_03"}
+   }
+  },
+  "bridge_wright": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_wright_mallet": {"geste": "masse_cote", "os": ["hand_r"], "depart": "hand_r"},
+    "ca_wright_bolt": {"geste": "lance", "os": ["hand_r"], "depart": "hand_r"},
+    "ca_wright_undo": {"geste": "masse_haut", "os": ["hand_r", "hand_l"], "depart": "hand_r"}
+   }
+  },
+  "tide_warden": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_warden_sweep": {"geste": "masse_cote", "os": ["hand_r", "hand_l"], "depart": "hand_r"},
+    "ca_warden_tide": {"geste": "trace", "os": ["hand_r", "hand_l"], "depart": "hand_r"},
+    "ca_warden_bell": {"geste": "sonne_haut", "os": ["hand_r", "hand_l"], "depart": "hand_r"}
+   }
+  },
+  "half_name": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_half_call": {"geste": "souffle", "os": ["head", "spine_03"], "depart": "head"},
+    "ca_half_hand": {"geste": "appel", "os": ["hand_l"], "depart": "hand_l"}
+   }
+  },
+  "chain_warden": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_warden_swing": {"geste": "masse_cote", "os": ["hand_r", "hand_l"], "depart": "hand_r"},
+    "ca_warden_line": {"geste": "lance", "os": ["hand_r", "hand_l"], "depart": "hand_r"},
+    "ca_warden_ring": {"geste": "masse_tour", "os": ["pelvis", "hand_r"], "depart": "hand_r"},
+    "ca_warden_names": {"geste": "appel_grand", "os": ["hand_l", "hand_r", "head"], "depart": "spine_03"}
+   }
+  },
+  "lock_warden": {
+   "squelette": "manny",
+   "attaques": {
+    "ca_lock_glove": {"geste": "masse_cote", "os": ["hand_r"], "depart": "hand_r"},
+    "ca_lock_valve": {"geste": "pousse", "os": ["hand_l", "hand_r"], "depart": "hand_r"},
+    "ca_lock_doors": {"geste": "appel_grand", "os": ["hand_l", "hand_r"], "depart": "spine_03"},
+    "ca_lock_shut": {"geste": "appel_grand", "os": ["hand_l", "hand_r", "head"], "depart": "spine_03"}
+   }
+  },
+  "cast_hound": {
+   "squelette": "quadrupede",
+   "attaques": {
+    "ca_hound_bite": {"geste": "morsure", "os": ["cou_01", "cou_02", "tete", "machoire"], "depart": "gueule"},
+    "ca_hound_pounce": {"geste": "bond", "os": ["bassin", "dos_01", "dos_02", "cuisse_d", "cuisse_g"], "depart": "gueule"}
+   }
+  },
+  "seam_stalker": {
+   "squelette": "quadrupede",
+   "attaques": {
+    "ca_stalker_rake": {"geste": "griffe", "os": ["epaule_d", "bras_d", "patte_d", "dos_02"], "depart": "griffe_d"},
+    "ca_stalker_pounce": {"geste": "bond", "os": ["bassin", "dos_01", "dos_02", "cuisse_d", "cuisse_g"], "depart": "griffe_d"}
+   }
+  },
+  "slope_mother": {
+   "squelette": "quadrupede",
+   "attaques": {
+    "ca_slope_paw": {"geste": "ecrase", "os": ["epaule_d", "bras_d", "patte_d", "dos_02"], "depart": "patte_d"},
+    "ca_slope_roll": {"geste": "penche", "os": ["racine", "bassin", "dos_01", "dos_02"], "depart": "sol"},
+    "ca_slope_debris": {"geste": "secoue", "os": ["dos_01", "dos_02", "cou_01", "tete"], "depart": "dos"},
+    "ca_slope_tilt": {"geste": "bascule", "os": ["racine", "bassin", "dos_01", "dos_02"], "depart": "sol"}
+   }
+  },
+  "keel_crab": {
+   "squelette": "arthropode",
+   "attaques": {
+    "ca_crab_pinch": {"geste": "pince", "os": ["pince_d_bras", "pince_d_avant", "pince_d_haut"], "depart": "pince_d"},
+    "ca_crab_slam": {"geste": "double_frappe", "os": ["corps", "pince_d_bras", "pince_g_bras"], "depart": "sol"}
+   }
+  },
+  "suture_mite": {
+   "squelette": "arthropode",
+   "attaques": {
+    "ca_mite_leap": {"geste": "bond", "os": ["corps", "abdomen"], "depart": "bouche"}
+   }
+  },
+  "ash_maw": {
+   "squelette": "arthropode",
+   "attaques": {
+    "ca_maw_bite": {"geste": "mandibules", "os": ["tete", "mandibule_d", "mandibule_g"], "depart": "bouche"},
+    "ca_maw_charge": {"geste": "charge", "os": ["corps", "tete", "mandibule_d", "mandibule_g"], "depart": "bouche"}
+   }
+  },
+  "stitch_widow": {
+   "squelette": "arthropode",
+   "attaques": {
+    "ca_widow_needle": {"geste": "aiguille", "os": ["patte_av_d_01", "patte_av_d_02", "patte_av_d_03"], "depart": "patte_av_d"},
+    "ca_widow_web": {"geste": "trace_cercle", "os": ["patte_av_d_01", "patte_av_d_02", "patte_av_d_03"], "depart": "patte_av_d"}
+   }
+  },
+  "link_crawler": {
+   "squelette": "arthropode",
+   "attaques": {
+    "ca_crawler_rake": {"geste": "racle", "os": ["corps_01", "corps_02", "corps_03"], "depart": "bouche"},
+    "ca_crawler_whip": {"geste": "fouet", "os": ["corps_01", "corps_02", "corps_03", "corps_04"], "depart": "queue"}
+   }
+  },
+  "scab_crawler": {
+   "squelette": "arthropode",
+   "attaques": {
+    "ca_scab_bite": {"geste": "mandibules", "os": ["tete", "mandibule_d", "mandibule_g"], "depart": "bouche"},
+    "ca_scab_burst": {"geste": "ecailles", "os": ["ecaille_01", "ecaille_02", "ecaille_03", "ecaille_04"], "depart": "corps"}
+   }
+  },
+  "slag_shell": {
+   "squelette": "arthropode",
+   "attaques": {
+    "ca_slag_butt": {"geste": "coup_carapace", "os": ["corps"], "depart": "carapace"},
+    "ca_slag_quake": {"geste": "chute", "os": ["corps", "patte_av_d_01", "patte_av_g_01"], "depart": "sol"}
+   }
+  },
+  "molt_hermit": {
+   "squelette": "arthropode",
+   "attaques": {
+    "ca_hermit_pinch": {"geste": "pince", "os": ["pince_d_bras", "pince_d_avant", "pince_d_haut"], "depart": "pince_d"},
+    "ca_hermit_roll": {"geste": "roule", "os": ["racine", "corps"], "depart": "carapace"}
+   }
+  },
+  "strata_burrower": {
+   "squelette": "serpent",
+   "attaques": {
+    "ca_burrow_bite": {"geste": "morsure", "os": ["corps_01", "corps_02", "tete", "machoire"], "depart": "gueule"},
+    "ca_burrow_burst": {"geste": "surgit", "os": ["racine", "corps_01", "corps_02", "tete"], "depart": "sol"}
+   }
+  },
+  "pool_lurker": {
+   "squelette": "serpent",
+   "attaques": {
+    "ca_lurker_snap": {"geste": "morsure", "os": ["corps_01", "tete", "machoire"], "depart": "gueule"},
+    "ca_lurker_drag": {"geste": "langue", "os": ["machoire", "langue_01", "langue_02", "langue_03", "langue_04"], "depart": "langue"}
+   }
+  },
+  "dome_eel": {
+   "squelette": "serpent",
+   "attaques": {
+    "ca_eel_bite": {"geste": "morsure", "os": ["corps_01", "corps_02", "corps_03", "tete", "machoire"], "depart": "gueule"},
+    "ca_eel_arc": {"geste": "vibre", "os": ["corps_01", "corps_02", "corps_03", "corps_04", "corps_05"], "depart": "gueule"}
+   }
+  },
+  "sluice_eel": {
+   "squelette": "serpent",
+   "attaques": {
+    "ca_eel_bite": {"geste": "morsure", "os": ["corps_01", "corps_02", "corps_03", "tete", "machoire"], "depart": "gueule"},
+    "ca_eel_pull": {"geste": "vibre", "os": ["corps_01", "corps_02", "corps_03", "corps_04", "corps_05"], "depart": "gueule"}
+   }
+  },
+  "gale_ray": {
+   "squelette": "raie",
+   "attaques": {
+    "ca_ray_lash": {"geste": "queue", "os": ["queue_01", "queue_02", "queue_03", "queue_04", "queue_05"], "depart": "queue"},
+    "ca_ray_dive": {"geste": "pique", "os": ["racine", "corps", "aile_d_01", "aile_d_02", "aile_g_01", "aile_g_02"], "depart": "corps"}
+   }
+  },
+  "stray_mask": {
+   "squelette": "masque",
+   "attaques": {
+    "ca_mask_dive": {"geste": "fondre", "os": ["racine", "masque"], "depart": "masque"}
+   }
+  },
+  "wrath_mask": {
+   "squelette": "masque",
+   "attaques": {
+    "ca_wrath_dive": {"geste": "fondre", "os": ["racine", "masque"], "depart": "masque"},
+    "ca_wrath_scream": {"geste": "cri", "os": ["masque", "machoire"], "depart": "bouche"}
+   }
+  },
+  "struck_word": {
+   "squelette": "objet",
+   "attaques": {
+    "ca_word_stab": {"geste": "fondre", "os": ["racine", "corps"], "depart": "corps"},
+    "ca_word_stain": {"geste": "coule", "os": ["corps"], "depart": "sol"}
+   }
+  },
+  "swing_door": {
+   "squelette": "objet",
+   "attaques": {
+    "ca_door_slam": {"geste": "claque", "os": ["charniere"], "depart": "battant"},
+    "ca_door_sweep": {"geste": "ouvre", "os": ["charniere"], "depart": "battant"}
+   }
+  },
+  "loose_shutter": {
+   "squelette": "objet",
+   "attaques": {
+    "ca_shutter_clap": {"geste": "claque", "os": ["charniere_d", "charniere_g"], "depart": "battant"},
+    "ca_shutter_slide": {"geste": "devale", "os": ["racine", "charniere_d", "charniere_g"], "depart": "sol"}
+   }
+  },
+  "gnawed_form": {
+   "squelette": "objet",
+   "attaques": {
+    "ca_form_bite": {"geste": "mord", "os": ["pli_01", "pli_02"], "depart": "bouche"},
+    "ca_form_stick": {"geste": "crache", "os": ["pli_01", "pli_02"], "depart": "bouche"}
+   }
+  },
+  "stray_verse": {
+   "squelette": "objet",
+   "attaques": {
+    "ca_verse_line": {"geste": "souffle", "os": ["corps"], "depart": "corps"},
+    "ca_verse_refrain": {"geste": "appel", "os": ["corps"], "depart": "corps"}
+   }
+  },
+  "hard_fog": {
+   "squelette": "objet",
+   "attaques": {
+    "ca_fog_shard": {"geste": "craque", "os": ["corps"], "depart": "corps"},
+    "ca_fog_burst": {"geste": "degele", "os": ["corps"], "depart": "corps"}
+   }
+  },
+  "cinder_wisp": {
+   "squelette": "objet",
+   "attaques": {
+    "ca_wisp_spark": {"geste": "crache", "os": ["corps"], "depart": "corps"},
+    "ca_wisp_flare": {"geste": "eclate", "os": ["corps"], "depart": "corps"}
+   }
+  },
+  "hollow_molt": {
+   "squelette": "objet",
+   "attaques": {
+    "ca_hollow_slap": {"geste": "fouet", "os": ["pan_01", "pan_02", "pan_03"], "depart": "pan_03"},
+    "ca_hollow_wail": {"geste": "gonfle", "os": ["pan_01", "pan_02", "pan_03"], "depart": "corps"}
+   }
+  },
+  "pod_spitter": {
+   "squelette": "plante",
+   "attaques": {
+    "ca_pod_seed": {"geste": "crache", "os": ["tige_01", "tige_02", "tige_03", "cosse"], "depart": "bouche"},
+    "ca_pod_burst": {"geste": "crache", "os": ["tige_01", "tige_02", "tige_03", "cosse"], "depart": "bouche"}
+   }
+  },
+  "star_husk": {
+   "squelette": "plante",
+   "attaques": {
+    "ca_husk_pulse": {"geste": "gonfle", "os": ["valve_d", "valve_g"], "depart": "coeur"},
+    "ca_husk_flare": {"geste": "rayon", "os": ["valve_d", "valve_g"], "depart": "coeur"}
+   }
+  },
+  "forget_watcher": {
+   "squelette": "geant",
+   "attaques": {
+    "ca_watch_sweep": {"geste": "balaye", "os": ["dos_02", "bras_d", "avant_d", "main_d"], "depart": "main_d"},
+    "ca_watch_rain": {"geste": "appel_grand", "os": ["bras_d", "bras_g", "tete"], "depart": "masques"},
+    "ca_watch_wave": {"geste": "aligne", "os": ["masque_01", "masque_02", "masque_03", "masque_04", "masque_05"], "depart": "masques"},
+    "ca_watch_theft": {"geste": "vole", "os": ["main_g", "masque_01"], "depart": "main_g"}
+   }
+  },
+  "plate_breaker": {
+   "squelette": "geant",
+   "attaques": {
+    "ca_breaker_sweep": {"geste": "balaye", "os": ["dos_02", "bras_d", "avant_d", "masse_d"], "depart": "masse_d"},
+    "ca_breaker_line": {"geste": "arrache", "os": ["dos_01", "dos_02", "avant_d", "avant_g", "masse_d", "masse_g"], "depart": "masse_d"},
+    "ca_breaker_slam": {"geste": "fracas", "os": ["dos_01", "dos_02", "bras_d", "bras_g", "masse_d", "masse_g"], "depart": "sol"},
+    "ca_breaker_rain": {"geste": "secoue", "os": ["plaque_01", "plaque_02", "plaque_03", "plaque_04", "plaque_05", "plaque_06"], "depart": "dos"}
+   }
+  },
+  "rust_knot": {
+   "squelette": "geant",
+   "attaques": {
+    "ca_knot_lash": {"geste": "serre", "os": ["noyau", "croute_01", "croute_02", "croute_03", "croute_04", "croute_05", "croute_06"], "depart": "noyau"},
+    "ca_knot_spikes": {"geste": "pousse_sol", "os": ["noyau"], "depart": "sol"},
+    "ca_knot_breath": {"geste": "souffle_retenu", "os": ["noyau", "croute_01", "croute_02", "croute_03", "croute_04", "croute_05", "croute_06"], "depart": "noyau"},
+    "ca_knot_heal": {"geste": "repousse", "os": ["croute_01", "croute_02", "croute_03", "croute_04", "croute_05", "croute_06"], "depart": "noyau"}
+   }
+  },
+  "thousand_faces": {
+   "squelette": "geant",
+   "attaques": {
+    "ca_thousand_sweep": {"geste": "balaye", "os": ["dos_02", "bras_d", "avant_d", "main_d"], "depart": "main_d"},
+    "ca_thousand_rain": {"geste": "appel_grand", "os": ["bras_d", "bras_g", "tete"], "depart": "masques"},
+    "ca_thousand_hall": {"geste": "aligne", "os": ["masque_01", "masque_02", "masque_03", "masque_04", "masque_05", "masque_06"], "depart": "masques"},
+    "ca_thousand_wave": {"geste": "efface", "os": ["tete", "masque_01"], "depart": "masques"},
+    "ca_thousand_yours": {"geste": "vole", "os": ["main_g", "masque_01"], "depart": "main_g"}
+   }
+  },
+  "first_knock": {
+   "squelette": "sans_corps",
+   "attaques": {
+    "ca_knock_one": {"geste": "coup", "os": [], "depart": "air"},
+    "ca_knock_rows": {"geste": "portes", "os": [], "depart": "air"},
+    "ca_knock_open": {"geste": "voix", "os": [], "depart": "air"},
+    "ca_knock_mother": {"geste": "voix", "os": [], "depart": "air"}
+   }
+  },
+  "drowned_choir": {
+   "squelette": "douze_chanteurs",
+   "attaques": {
+    "ca_choir_note": {"geste": "voix_seule", "os": ["tete", "machoire"], "depart": "tete"},
+    "ca_choir_current": {"geste": "voix_ensemble", "os": ["tete", "machoire"], "depart": "tete"},
+    "ca_choir_pews": {"geste": "voix_ensemble", "os": ["tete", "machoire"], "depart": "tete"},
+    "ca_choir_all": {"geste": "tutti", "os": ["tete", "machoire", "spine_03"], "depart": "tete"}
+   }
+  }
+ }
+}

@@ -1,0 +1,18 @@
+{
+  "garde": "garde_epee",
+  "arme": "epee",
+  "nom": "Tonnerre",
+  "sens": "Paratonnerre : la lame jaillit à la verticale et prend la foudre à 0,07 s, puis le pied s'écrase et la lame à deux mains la renvoie dans la cible.",
+  "coupes": {"tonnerre": [0.1, 0.17]},
+  "reperes": {"foudre": 0.07, "lacher": 0.07, "pied": 0.155, "lame": 0.165},
+  "cles": [
+    {"t": 0.035, "bassin": [0.02, 0.01, 0.86], "tour": [20, 2, 0], "buste": [12, 0, 0], "tete": [0, -4, 0], "main": [60, 14, 0.56], "arme": [60, 54], "gauche": [-4, 10, 0.46], "pied_d": [-0.1, 0.18, 0.16, 30, 30], "coude_d": [120, -20]},
+    {"t": 0.07, "bassin": [0.08, 0.02, 1.0], "tour": [8, -8, 4], "buste": [4, -14, 4], "tete": [0, -12, 0], "main": [20, 70, 0.59], "arme": [20, 94], "gauche": [0, 60, 0.52], "prise": 0.6, "pied_d": [0.26, 0.16, 0.44, 10, 22], "pied_g": [0.34, -0.12, 0, -4, 22], "coude_d": [100, 0], "coude_g": [-100, 0], "tenir": ["arme"]},
+    {"t": 0.105, "bassin": [0.12, 0.02, 0.99], "tour": [2, -4, 4], "buste": [2, -10, 4], "tete": [0, 0, 0], "main": [10, 60, 0.59], "arme": [10, 116], "prise": 1, "pied_d": [0.46, 0.17, 0.36, 8, 6]},
+    {"t": 0.155, "bassin": [0.34, 0.01, 0.7], "tour": [-4, 16, 0], "buste": [-4, 26, 0], "tete": [0, 14, 0], "main": [6, -18, 0.56], "arme": [-4, 10], "prise": 1, "pied_d": [0.72, 0.2, 0, 10, 0], "pied_g": [0.32, -0.12, 0, -10, 44], "coude_d": [110, -30], "coude_g": [-110, -30]},
+    {"t": 0.19, "bassin": [0.35, 0.01, 0.645], "tour": [-6, 18, 0], "buste": [-6, 30, 0], "tete": [0, 20, 0], "main": [4, -38, 0.56], "arme": [-16, -20], "tenir": ["bassin", "tour", "buste", "main", "arme"]},
+    {"t": 0.23, "bassin": [0.35, 0.01, 0.66], "buste": [-6, 27, 0], "main": [4, -36, 0.55], "arme": [-15, -15]},
+    {"t": 0.42, "bassin": [0.35, 0.01, 0.65], "tour": [-6, 18, 0], "buste": [-6, 29, 0], "tete": [0, 16, 0], "main": [4, -38, 0.55], "arme": [-16, -18], "prise": 1, "pied_d": [0.72, 0.2, 0, 10, 0], "pied_g": [0.32, -0.12, 0, -10, 44], "tenir": true},
+    {"t": 0.62, "bassin": [0.28, 0.01, 0.82], "tour": [18, 8, 0], "buste": [10, 8, 0], "tete": [0, 6, 0], "main": [74, -44, 0.52], "arme": [92, -34], "prise": 0, "gauche": [-20, -30, 0.46], "pied_g": [0.32, -0.12, 0, -14, 14], "coude_d": [150, -40], "coude_g": [-120, -70], "tenir": true}
+  ]
+}

@@ -32,6 +32,10 @@ const std::vector<std::pair<const char*, St>> kStatuses = {
 const std::vector<std::pair<const char*, On>> kOn = {
     {"hit", On::Hit}, {"self", On::Self}, {"ally", On::Ally}, {"target", On::Target}, {"follow", On::Follow}};
 
+const std::vector<std::pair<const char*, Sip>> kSips = {
+    {"heal", Sip::Heal}, {"regen", Sip::Regen}, {"share", Sip::Share}, {"shield", Sip::Shield}, {"status", Sip::Status},
+    {"cleanse", Sip::Cleanse}, {"revive", Sip::Revive}};
+
 Json* effect_named(Json& effects, const std::string& key) {
     for (auto& e : effects.items) {
         const std::string& type = e["type"].str();
@@ -196,6 +200,34 @@ bool Reference::load(const std::map<std::string, std::string>& tables, std::stri
     if (r.diminish.empty()) { error = "Paliers de contrôle absents"; return false; }
     r.threat_damage = threat["damage"].num(); r.threat_heal = threat["heal"].num(); r.threat_protection = threat["protection_mult"].num();
     r.potion_ratio = c["potion"]["heal_ratio"].num(); r.potion_cooldown = c["potion"]["cooldown_s"].num();
+    r.potion_item = c["potion"]["item_id"].str(); r.remedies = int(c["potion"]["remedies_per_encounter"].num(1));
+    r.belt.clear();
+    for (auto& row : c["potion"]["belt"].items) {
+        Flask f;
+        f.id = row["id"].str(); f.remedy = row["slot"].str() == "remedy";
+        for (auto& e : row["effects"].items) {
+            Gulp g;
+            if (!pick(e["type"].str(), kSips, g.type)) { error = f.id + " : effet inconnu"; return false; }
+            g.ratio = e["ratio"].num(); g.alone = e["alone"].num(); g.radius = e["radius_m"].num(); g.range = e["range_m"].num();
+            g.value = e["value"].num(); g.duration = e["duration_s"].num();
+            if (g.type == Sip::Status && !pick(e["status"].str(), kStatuses, g.status)) { error = f.id + " : état inconnu"; return false; }
+            if (g.type == Sip::Cleanse) {
+                g.cures = {St::Slow, St::Root, St::Bleed, St::Rot, St::Burn, St::Weaken, St::Vulnerable, St::Fracture};
+                if (!e["statuses"].items.empty()) {
+                    g.cures.clear();
+                    for (auto& s : e["statuses"].items) {
+                        St k = St::None;
+                        if (!pick(s.str(), kStatuses, k)) { error = f.id + " : état inconnu"; return false; }
+                        g.cures.push_back(k);
+                    }
+                }
+            }
+            if (g.type == Sip::Regen && g.duration <= 0) { error = f.id + " : durée absente"; return false; }
+            f.effects.push_back(g);
+        }
+        r.belt.push_back(f);
+    }
+    if (r.belt.empty()) { error = "Ceinture absente"; return false; }
     r.versus_damage = c["versus"]["damage"].num(1); r.versus_control = c["versus"]["control"].num(1);
     const Json& wear = c["versus"]["recovery"];
     r.duel_forget = wear["forget_s"].num(10); r.duel_recovery_after = wear["after_s"].num(0);

@@ -146,6 +146,42 @@ Verdict check_layout(const HomeRules& rules, const Catalog& catalog, const Room&
     return v;
 }
 
+Blend blend(const Layout& base, const Layout& mine, const Layout& theirs) {
+    auto without = [](Layout from, const Layout& less) {
+        for (auto& p : less) { const auto it = std::find(from.begin(), from.end(), p); if (it != from.end()) from.erase(it); }
+        return from;
+    };
+    auto same_item = [](const Layout& list, const std::string& item) {
+        return std::find_if(list.begin(), list.end(), [&](const Placed& p) { return p.item == item; });
+    };
+    const Layout added = without(mine, base);
+    Layout news = without(without(theirs, base), added);                    // ce que l'autre a posé
+    const Layout moved = without(added, theirs);                            // ce qui n'est posé qu'ici ; les deux ont posé le reste au même endroit
+    Layout lost = without(base, mine);                                      // ôté ou déplacé ici
+    Blend out;
+    std::vector<char> gone(mine.size(), 0);
+    for (auto& p : without(base, theirs)) {                                 // ôté ou déplacé par l'autre
+        const auto too = std::find(lost.begin(), lost.end(), p);
+        if (too == lost.end()) {
+            size_t row = 0;
+            while (row < mine.size() && (gone[row] || mine[row] != p)) ++row;
+            if (row < mine.size()) gone[row] = 1;
+            continue;
+        }
+        lost.erase(too);
+        const auto there = same_item(news, p.item);                         // changé des deux côtés
+        if (same_item(moved, p.item) == moved.end() && there == news.end()) continue;         // rangé, ou remis au même endroit, par les deux
+        if (there != news.end()) news.erase(there);
+        if (std::find(out.torn.begin(), out.torn.end(), p.item) == out.torn.end()) out.torn.push_back(p.item);
+    }
+    for (size_t i = 0; i < mine.size(); ++i) {
+        out.to.push_back(gone[i] ? -1 : int(out.layout.size()));
+        if (!gone[i]) out.layout.push_back(mine[i]);
+    }
+    out.layout.insert(out.layout.end(), news.begin(), news.end());
+    return out;
+}
+
 Layout read_layout(const Json& rows) {
     Layout out;
     for (auto& r : rows.items) {
