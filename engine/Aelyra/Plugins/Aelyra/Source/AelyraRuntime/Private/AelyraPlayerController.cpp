@@ -21,6 +21,7 @@
 #include "InputCoreTypes.h"
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
+#include "Voice/AelyraVoiceSubsystem.h"
 
 #define LOCTEXT_NAMESPACE "Aelyra"
 
@@ -106,6 +107,14 @@ void AAelyraPlayerController::SetupInputComponent()
 	Input->BindAction(Action(TEXT("Strike"), {EKeys::LeftMouseButton}), ETriggerEvent::Triggered, this, &AAelyraPlayerController::Hold, int32(0));
 	Input->BindAction(Action(TEXT("VoieX"), {EKeys::X}), ETriggerEvent::Started, this, &AAelyraPlayerController::UseSlot, int32(8));
 	Input->BindAction(Action(TEXT("VoieL"), {EKeys::L}), ETriggerEvent::Started, this, &AAelyraPlayerController::UseSlot, int32(9));
+	// Parler : autour de soi, à son groupe, à sa guilde. Redit à chaque image, pour qu'une touche perdue ferme le micro.
+	const TPair<const TCHAR*, FKey> Voices[] = {{TEXT("Talk"), EKeys::T}, {TEXT("TalkParty"), EKeys::B}, {TEXT("TalkGuild"), EKeys::Y}};
+	for (int32 Channel = 0; Channel < 3; ++Channel)
+	{
+		const UInputAction* Say = Action(Voices[Channel].Key, {Voices[Channel].Value});
+		Input->BindAction(Say, ETriggerEvent::Triggered, this, &AAelyraPlayerController::Speak, Channel);
+		Input->BindAction(Say, ETriggerEvent::Completed, this, &AAelyraPlayerController::Hush, Channel);
+	}
 	// La rangée des chiffres d'un clavier AZERTY sort des signes, celle d'un QWERTY des chiffres.
 	const FKey Azerty[] = {EKeys::Ampersand, EKeys::E_AccentAigu, EKeys::Quote, EKeys::Apostrophe, EKeys::LeftParantheses, EKeys::Hyphen, EKeys::E_AccentGrave, EKeys::Underscore};
 	const FKey Qwerty[] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight};
@@ -143,6 +152,9 @@ void AAelyraPlayerController::Run() { if (AAelyraBody* Body = Hero()) Body->GetM
 void AAelyraPlayerController::Walk() { if (AAelyraBody* Body = Hero()) Body->GetMovement()->Sprint(false); }
 void AAelyraPlayerController::Dodge() { if (AAelyraBody* Body = Hero()) Body->GetCombat()->Dodge(Way.IsNearlyZero() ? FVector::ZeroVector : Heading(Way)); }
 void AAelyraPlayerController::Drink() { if (AAelyraBody* Body = Hero()) Body->GetCombat()->DrinkPotion(); }
+
+void AAelyraPlayerController::Speak(int32 Channel) { if (UAelyraVoiceSubsystem* Voice = UAelyraVoiceSubsystem::Get(this)) Voice->Talk(EAelyraVoiceChannel(Channel), true); }
+void AAelyraPlayerController::Hush(int32 Channel) { if (UAelyraVoiceSubsystem* Voice = UAelyraVoiceSubsystem::Get(this)) Voice->Talk(EAelyraVoiceChannel(Channel), false); }
 
 // ---------------------------------------------------------------- combat
 

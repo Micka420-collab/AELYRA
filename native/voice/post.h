@@ -21,7 +21,7 @@ public:
     // `every` : temps entre deux annonces de positions, 1000 / update_hz de design/data/voice.json.
     explicit Post(uint64_t every = 250) : every_(every) {}
 
-    void open(uint64_t now, uint32_t seat, const Key& key);  // la même place, redite, ne change rien
+    bool open(uint64_t now, uint32_t seat, const Key& key);  // faux : la même place, redite, ne change rien
     void close();
     bool is_open() const { return seal_.has_value(); }
 

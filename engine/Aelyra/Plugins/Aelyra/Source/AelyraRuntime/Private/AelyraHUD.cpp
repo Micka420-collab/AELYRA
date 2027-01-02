@@ -12,6 +12,7 @@
 #include "Engine/Engine.h"
 #include "Engine/LocalPlayer.h"
 #include "Interface/AelyraReglages.h"
+#include "Voice/AelyraVoiceSubsystem.h"
 
 void AAelyraHUD::Bar(float X, float Y, float Width, float Height, float Share, const FLinearColor& Color, const FString& Label)
 {
@@ -104,5 +105,24 @@ void AAelyraHUD::DrawHUD()
 	{
 		Y = Bottom * .72f;
 		Line(Player->LastNotice(), Middle - 120, Y, FLinearColor(1, .6f, .5f));
+	}
+	// Voix. Le signe suit le micro, jamais la touche ; une touche qui ne mène à rien dit pourquoi.
+	if (const UAelyraVoiceSubsystem* Voice = UAelyraVoiceSubsystem::Get(this))
+	{
+		const FAelyraVoiceState& State = Voice->GetState();
+		const TCHAR* const To[] = {TEXT("autour de toi"), TEXT("à ton groupe"), TEXT("à ta guilde")};
+		const TCHAR* const Of[] = {TEXT(""), TEXT("  (groupe)"), TEXT("  (guilde)")};
+		const FString Why = Voice->Why().ToString();
+		Y = Bottom - 102;
+		if (State.bOpen) Bar(24, Y, 280, 20, State.Level, FLinearColor(.7f, .16f, .1f), FString(TEXT("Micro ouvert, ")) + To[uint8(State.Channel)]);
+		else if (State.bOpening) Line(TEXT("Le micro s'ouvre"), 24, Y, Dim);
+		else if (Voice->AskedAge() < 4 && !Why.IsEmpty()) Line(Why, 24, Y, FLinearColor(1, .6f, .5f));
+		Y = Bottom * .4f;
+		for (const FAelyraVoice& One : State.Around)
+		{
+			if (!One.bTalking) continue;
+			const AAelyraBody* Speaker = Cast<AAelyraBody>(Voice->BodyOf(One.Who));
+			Line((Speaker ? Speaker->Title().ToString() : One.Who) + Of[uint8(One.Channel)], Canvas->ClipX - 260, Y);
+		}
 	}
 }

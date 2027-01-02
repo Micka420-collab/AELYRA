@@ -28,14 +28,15 @@ struct Desk : Host {
     std::vector<std::string> sent;
     std::vector<uint64_t> dials;
     std::string where;
-    bool reachable = true, deaf = false, mic = false, rude = false;   // `deaf` : le relais ne répond plus
+    bool reachable = true, deaf = false, mic = false, rude = false, mute = false;   // `deaf` : le relais ne répond plus ; `mute` : le micro non plus
+    Voice::Link seen = Voice::Closed;        // ce que le jeu voit pendant qu'on cherche l'adresse
     int opened = 0, rate = kRate;
     size_t channels = 1;
     Note note;
     std::vector<float> left, right;
     Headset set{*this, opus_encoder(), opus_decoder};
 
-    bool dial(const std::string& address, uint16_t port) override { dials.push_back(now); where = address + ":" + std::to_string(port); return reachable; }
+    bool dial(const std::string& address, uint16_t port) override { seen = set.view()->link; dials.push_back(now); where = address + ":" + std::to_string(port); return reachable; }
     void hang_up() override { where.clear(); }
     void send(std::string_view packet) override { sent.emplace_back(packet); if (echo && !deaf) echo->take(now, packet); }
     bool receive(std::string& packet) override { return echo && !deaf && echo->give(now, packet); }
@@ -45,7 +46,7 @@ struct Desk : Host {
     void sit() { answer(); set.open(7, key, "voix.exemple", 7100); pass(300); }
     void pass(uint64_t ms) {
         for (uint64_t end = now + ms; now < end; now += 10) {
-            if (mic || rude) {               // `rude` : une carte son qui n'écoute pas quand on lui dit de se taire
+            if ((mic && !mute) || rude) {    // `rude` : une carte son qui n'écoute pas quand on lui dit de se taire
                 const size_t n = size_t(rate) / 100;
                 std::vector<float> pcm(n * channels);
                 const auto one = note.take(n, rate);
@@ -155,6 +156,7 @@ static void lost_relay() {
     d.set.open(7, d.key, "voix.exemple", 7100);
     d.pass(5000);
     expect(d.dials.size() == 3 && d.sent.empty() && d.set.view()->link == Voice::Calling, "pas de réseau : on cherche une prise toutes les deux secondes, " + std::to_string(d.dials.size()));
+    expect(d.seen == Voice::Calling, "pendant la recherche, le jeu sait déjà qu'on essaie");
     d.reachable = true;
     d.pass(25000);
     expect(d.dials.size() == 6 && d.sent.size() > 20 && d.where == "voix.exemple:7100", "une prise, mais pas de réponse : une neuve toutes les dix secondes, " + std::to_string(d.dials.size()));
@@ -216,6 +218,38 @@ static void broken_mic() {
     d.set.opened(Mic::Fine);
     d.pass(200);
     expect(d.set.view()->open, "et le micro marche");
+    d.mute = true;
+    d.pass(200);
+    expect(d.set.view()->open && d.set.view()->mic == Mic::Fine, "un trou de deux cents millisecondes ne coupe pas la phrase");
+    d.pass(200);
+    expect(!d.mic && !d.set.view()->open && d.set.view()->mic == Mic::Missing, "débranché en pleine phrase : elle s'arrête, et on sait pourquoi");
+    d.mute = false;
+    d.pass(1000);
+    expect(!d.mic && d.set.view()->mic == Mic::Missing, "rebranché : rien ne reprend tout seul");
+    d.set.meter(true);
+    d.pass(300);
+    expect(d.mic && d.set.view()->mic == Mic::Fine && d.set.view()->level > .3f, "la jauge, elle, remarche");
+}
+
+static void slow_mic() {
+    Desk d;
+    d.sit();
+    d.mute = true;
+    d.set.press(VoiceChannel::Near, VoiceMode::Speech);
+    d.pass(1500);
+    expect(d.mic && d.set.view()->opening && !d.set.view()->open && d.set.view()->mic == Mic::Fine, "un casque sans fil s'ouvre : l'écran ne dit pas encore de parler");
+    d.mute = false;
+    d.pass(100);
+    expect(!d.set.view()->opening && d.set.view()->open, "il donne du son : maintenant oui");
+    d.set.press(VoiceChannel::Party, VoiceMode::Speech);
+    d.pass(10);
+    expect(!d.set.view()->opening && d.set.view()->open, "une autre phrase, le micro déjà ouvert : le signe ne clignote pas");
+    d.set.release(VoiceChannel::Party);
+    d.pass(200);
+    d.mute = true;
+    d.set.press(VoiceChannel::Near, VoiceMode::Speech);
+    d.pass(3100);
+    expect(!d.mic && !d.set.view()->opening && !d.set.view()->open && d.set.view()->mic == Mic::Missing, "trois secondes sans un son : ce micro ne marche pas, et on le dit");
 }
 
 static void gauge() {
@@ -338,7 +372,7 @@ static void four_threads() {
 
 int main(int argc, char** argv) {
     const std::map<std::string, std::function<void()>> all = {{"s'écouter", hearing_oneself}, {"rien avant la touche", nothing_before_the_key}, {"touches", keys}, {"relais perdu", lost_relay}, {"places", seats},
-                                                              {"micro refusé", broken_mic}, {"jauge", gauge}, {"réglages", tastes}, {"pause", a_pause}, {"quatre fils", four_threads}};
+                                                              {"micro refusé", broken_mic}, {"micro lent", slow_mic}, {"jauge", gauge}, {"réglages", tastes}, {"pause", a_pause}, {"quatre fils", four_threads}};
     for (auto& row : all) if (argc < 2 || row.first == argv[1]) act(row.first.c_str(), row.second);
     std::printf(failures ? "%d ÉCHECS\n" : "tout passe\n", failures);
     return failures != 0;

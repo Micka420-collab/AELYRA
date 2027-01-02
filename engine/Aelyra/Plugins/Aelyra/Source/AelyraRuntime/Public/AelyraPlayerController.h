@@ -73,6 +73,8 @@ private:
 	void Drink();
 	void Press(int32 Digit);
 	void Hold(int32 Slot) { UseSlot(Slot); }
+	void Speak(int32 Channel);
+	void Hush(int32 Channel);
 	UFUNCTION() void Replied(const FString& Verb, bool bOk, const FString& Why, FName What);
 	UFUNCTION() void Refused(FName What, const FString& Why);
 	virtual void AcknowledgePossession(APawn* Body) override;

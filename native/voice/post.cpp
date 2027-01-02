@@ -34,11 +34,12 @@ void Post::pulse(uint64_t now, uint64_t token) {
     send(m);
 }
 
-void Post::open(uint64_t now, uint32_t seat, const Key& key) {
-    if (seal_ && seal_->is(seat, key)) return;           // un nouveau départ reprendrait des comptes déjà servis
+bool Post::open(uint64_t now, uint32_t seat, const Key& key) {
+    if (seal_ && seal_->is(seat, key)) return false;     // un nouveau départ reprendrait des comptes déjà servis
     close();
     seal_.emplace(key, seat, Seal::Post);
     pulse(now, 0);
+    return true;
 }
 void Post::close() {
     seal_.reset();

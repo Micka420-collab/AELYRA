@@ -39,7 +39,7 @@ public:
 
     // -- le réseau et le temps
     void receive(uint64_t now, std::string_view packet);
-    void tick(uint64_t now);       // toutes les dix millisecondes environ
+    bool tick(uint64_t now);       // toutes les dix millisecondes environ. Vrai : le micro ne donne plus rien, la phrase s'arrête là
 
     // -- la personne
     void press(uint64_t now, net::VoiceChannel channel, net::VoiceMode mode, bool held = true);   // sans effet tant que `link` n'est pas Ready
@@ -50,6 +50,7 @@ public:
 
     // -- lecture
     Link link() const { return !seal_ ? Closed : ready_ ? Ready : Calling; }
+    bool live() const { return mouth.open() && mic_at_; }     // le vrai micro donne du son. Un casque sans fil met parfois une seconde à s'ouvrir
     net::VoiceHeld held() const { return held_; }             // ce qui a retenu ma dernière phrase
     uint32_t trip() const { return trip_; }                   // aller-retour jusqu'au relais, en millisecondes
     float lost_up() const { return lost_; }                   // part de mes paquets perdus en route

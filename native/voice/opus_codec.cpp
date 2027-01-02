@@ -66,7 +66,11 @@ private:
     }
 };
 
-bool usable() { static const bool ok = opus_recent(opus_get_version_string()); return ok; }
+// Une bibliothèque qui ne dit pas son numéro est refusée, sauf si celui qui compile l'a lu ailleurs, comme AelyraRuntime.Build.cs.
+#ifndef AELYRA_OPUS_VERSION
+#define AELYRA_OPUS_VERSION opus_get_version_string()
+#endif
+bool usable() { static const bool ok = opus_recent(AELYRA_OPUS_VERSION); return ok; }
 
 }  // namespace
 

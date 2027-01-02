@@ -133,6 +133,7 @@ bool Headset::connect(uint64_t now) {
     if (voice_.link() == Voice::Ready) dial_at_ = now + kRedial;
     if (now < dial_at_) return false;
     if (dialed_) host_.hang_up();
+    show(now);                              // chercher l'adresse peut durer : le jeu sait déjà qu'on essaie
     dialed_ = host_.dial(seat_->address, seat_->port);
     dial_at_ = now + (dialed_ ? kRedial : kRetry);
     return true;
@@ -156,7 +157,7 @@ uint32_t Headset::turn(uint64_t now) {
     listen_to_mic(now);
     if (now >= tick_at_) {
         tick_at_ = now + 10;
-        voice_.tick(now);
+        if (voice_.tick(now)) mic_state_ = Mic::Missing;
     }
     for (const std::string& packet : voice_.out) if (dialed_) host_.send(packet);
     voice_.out.clear();
@@ -181,7 +182,8 @@ void Headset::show(uint64_t now) {
     auto v = std::make_shared<View>();
     v->link = seat_ ? std::max(Voice::Calling, voice_.link()) : Voice::Closed;
     v->held = voice_.held();
-    v->open = voice_.mouth.open();
+    v->open = voice_.live();
+    v->opening = voice_.mouth.open() && !v->open;
     v->talking = voice_.mouth.talking();
     v->channel = voice_.mouth.channel();
     v->mode = voice_.mouth.mode();

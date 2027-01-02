@@ -98,7 +98,7 @@ void Voice::press(uint64_t now, net::VoiceChannel channel, net::VoiceMode mode, 
     if (channel != net::VoiceChannel::Near) mode = net::VoiceMode::Speech;  // un canal se parle toujours pareil
     held_ = net::VoiceHeld::Free;
     press_at_ = now;
-    mic_at_ = 0;
+    if (!mouth.open()) mic_at_ = 0;
     asked_ = false;
     mouth.press(channel, mode, held);
     speak(now);
@@ -147,13 +147,14 @@ void Voice::speak(uint64_t now) {
     mouth.out.clear();
 }
 
-void Voice::tick(uint64_t now) {
+bool Voice::tick(uint64_t now) {
     if (now >= swept_at_ + 1000) {
         swept_at_ = now;
         ears.tick(now);
     }
-    if (!seal_) return;
-    if (mouth.open() && now > (mic_at_ ? mic_at_ + kMicStops : press_at_ + kMicOpens)) cut(now);
+    if (!seal_) return false;
+    const bool deaf = mouth.open() && now > (mic_at_ ? mic_at_ + kMicStops : press_at_ + kMicOpens);
+    if (deaf) cut(now);
     if (!last_.empty() && now >= last_at_ + kSliceMs) {
         // Perdue, la fin laisserait la voix ouverte un tiers de seconde chez les autres.
         if (std::string packet = seal_->shut(last_); !packet.empty()) out.push_back(std::move(packet));
@@ -168,6 +169,7 @@ void Voice::tick(uint64_t now) {
         if (!ready_) wait_ = std::min(kLastCall, wait_ * 2);
         pulse(now, 0);
     }
+    return deaf;
 }
 
 }  // namespace aelyra::voice

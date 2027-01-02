@@ -18,6 +18,16 @@ public class AelyraRuntime : ModuleRules
 		// Réglages : manette branchée et mémoire de la carte graphique.
 		PrivateDependencyModuleNames.AddRange(new[] { "ApplicationCore", "RHI" });
 
+		// Voix : prise vers le relais, micro, casque, codec.
+		PrivateDependencyModuleNames.AddRange(new[] { "Sockets", "AudioCaptureCore", "AudioMixer" });
+		AddEngineThirdPartyPrivateStaticDependencies(Target, "libOpus");
+		// native/voice refuse une libOpus plus ancienne que la 1.1.4. Celle d'Unreal 5.9 pour Windows ne dit pas son numéro : il se
+		// lit sur son dossier. Ailleurs, le moteur en est resté à la 1.1, et la voix reste fermée.
+		if (Target.Platform == UnrealTargetPlatform.Win64 && Target.Architecture == UnrealArch.X64 && Directory.Exists(Path.Combine(EngineDirectory, "Source", "ThirdParty", "libOpus", "opus-1.3.1-12")))
+		{
+			PrivateDefinitions.Add("AELYRA_OPUS_VERSION=\"1.3.1\"");
+		}
+
 		// Règles et données viennent du dépôt. Copié ailleurs par tools/unreal/pack_plugin.py, le plugin les porte dans Shared/.
 		string Shared = FindShared();
 		PrivateIncludePaths.Add(Path.Combine(Shared, "native"));

@@ -33,7 +33,7 @@ struct Host {
     virtual void microphone(bool open) = 0;                            // ouvrir ou fermer le vrai micro, sans attendre ici
 };
 
-enum class Mic : uint8_t { Fine, Refused, Missing };                   // le dernier essai d'ouverture
+enum class Mic : uint8_t { Fine, Refused, Missing };                   // le dernier essai. `Missing` : aucun son, pas de micro ou débranché
 
 class Headset {
 public:
@@ -45,6 +45,7 @@ public:
     struct View {
         Voice::Link link = Voice::Closed;
         net::VoiceHeld held = net::VoiceHeld::Free;                    // ce qui a retenu ma dernière phrase
+        bool opening = false;                                          // le micro s'ouvre : parler maintenant ne servirait à rien
         bool open = false;                                             // le micro prend ce que je dis : le signe à l'écran suit ceci, jamais la touche
         bool talking = false;                                          // la phrase continue. Faux et `open` vrai : elle finit
         net::VoiceChannel channel = {};
