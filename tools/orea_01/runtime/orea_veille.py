@@ -3,13 +3,14 @@ import math
 from collections import deque
 from orea_rules import DROPS
 from orea_rythmes import Rythme
+from orea_vue import vivant
 
 
-NOMS={'Lame':'Kaël, garde du seuil','Courant':'Néria, garde du registre',
-      'Guet':'Soren, veilleur des écluses','Phare':'Alva, gardienne du feu',
-      'Sylve':'Sylve des Hauts-Fonds','Sondeur':'Brisequille, sondeur de la rade'}
+NOMS={'Lame':'Seuillan, garde du seuil','Courant':'Perluise, garde du registre',
+      'Guet':'Digueval, veilleur des écluses','Phare':'Lampyrelle, gardienne du feu',
+      'Sylve':'Racinore des Hauts-Fonds','Sondeur':'Toisefond, sondeur de la rade'}
 # Rôle tenu sans silhouette : la personne répond, et le quai ne montre aucun modèle provisoire.
-VOIX={'Phare':('Alva, à la fenêtre du phare','Alva, à la fenêtre')}
+VOIX={'Phare':('Lampyrelle, à la fenêtre du phare','Lampyrelle, à la fenêtre')}
 CAPS=('Devant','À droite','Derrière','À gauche')
 
 
@@ -25,7 +26,7 @@ def repliques(role,prises,heure):
     nuit=heure>=18 or heure<6
     if role=='Lame':
         if 'brume' in prises:
-            return ('Ce sceau porte la marque d’Alva. Elle t’attend au phare.',
+            return ('Ce sceau porte la marque de Lampyrelle. Elle t’attend au phare.',
                     'Garde-le sur toi jusque-là.',
                     'Le dernier à le mettre au coffre cherchait encore la clé à marée basse.')
         return ('Un contrebandier a gravé un phare sur un fût du marché.',
@@ -37,16 +38,16 @@ def repliques(role,prises,heure):
                 'Cette escale est temporaire. Tout repart à zéro en quittant.')
     if role=='Sylve':
         if 'brume' in prises:
-            return ('Ce cuivre sent la sève amère. Alva saura le déchiffrer.',
+            return ('Ce cuivre sent la sève amère. Lampyrelle saura le déchiffrer.',
                     'Quand le Titan plongera, garde le sceau au sec.')
         return ('Écoute les racines. Elles chuchotent sous les dalles.' if nuit else
                 'Vois ces feuilles rouges ? Elles poussent là où le Titan s’est blessé.',
                 'Sous la dernière arche, le cuivre du guet étouffe mes racines.',
-                'Rapporte le sceau à Alva. Le phare retrouvera sa voix.')
+                'Rapporte le sceau à Lampyrelle. Le phare retrouvera sa voix.')
     if role=='Sondeur':
         if 'brume' in prises:
             return ('Treize coups, treize noms. Tu en as sauvé un.',
-                    'Au levant, méfie-toi du casque rouge. On le nomme Estran.')
+                    'Au levant, méfie-toi du casque rouge. Personne ne sait plus son nom.')
         return ('Ma sonde a touché le fond. Le Titan marche dans son sommeil.' if nuit else
                 'À marée basse, je mesure le pas du Titan avec cette chaîne.',
                 'À la treizième cloche, mon ancre a remonté un ruban du guet.',
@@ -55,8 +56,8 @@ def repliques(role,prises,heure):
         if 'brume' not in prises:
             return ('La cloche a sonné treize coups. Le guet a oublié son nom.',
                     'Cherche le sceau sous la dernière arche, côté maisons.',
-                    'Montre ta trouvaille à Alva, au pied du phare.')
-        return ('Tu as retrouvé le sceau. Alva pourra lire ses marques.',
+                    'Montre ta trouvaille à Lampyrelle, au pied du phare.')
+        return ('Tu as retrouvé le sceau. Lampyrelle pourra lire ses marques.',
                 'Les gardes de cendre t’attendent sur le chemin du levant.')
     if 'brume' not in prises:
         return ('Le phare s’éteint chaque fois que la cité oublie un nom.',
@@ -119,7 +120,7 @@ class Guet:
         ciel=self.s.ciel
         phase,brume=ciel.clock.phase,ciel.clock.mist()
         for k,(a,cx,cy,origine) in self.pnj.items():
-            if not u.SystemLibrary.is_valid(a):continue
+            if not vivant(a):continue
             dx,dy=x-cx,cy-y
             rythme=self.rythmes[k]
             dialogue=k==self.dernier and self.s.now<self.fin
@@ -163,14 +164,14 @@ class Guet:
         elif not self.alva_remerciee:
             texte='Sur le sceau et sur le fût, le même phare.'
         else:
-            texte='Alva a reconnu la marque des gardes de cendre.'
+            texte='Lampyrelle a reconnu la marque des gardes de cendre.'
         return titre,texte
 
     def cible(self):
         if 'brume' not in self.s.game.data['prises']:
             return 'Sceau du guet',DROPS['brume'][1:3]
         if not self.alva_remerciee and 'Phare' in self.pnj:
-            return 'Alva',self.pnj['Phare'][1:3]
+            return 'Lampyrelle',self.pnj['Phare'][1:3]
         return 'Gardes de cendre',(-112.4,-12.5)
 
     def suivre(self,k):

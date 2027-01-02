@@ -19,6 +19,7 @@ class Market:
         self.concluded = {}                        # vendeur -> (semaine, ventes conclues)
         self.bought_back = {}                      # personnage -> (jour, or reçu, semaine, or reçu dans la semaine)
         self.welcome = lambda who: 1               # part de la bourse ouverte, voir hunt.py
+        self.traded = {}                           # (compte qui paie, compte qui vend) -> (heure, ce qui a été vendu, or au-dessus de la valeur, vendeur)
         self.bank = None                           # posé par Game : tient l'or des ventes très chères
 
     def _list(self, owner, payer, row):
@@ -86,10 +87,39 @@ class Market:
             return row["qty"] * (item["npc_reference_gold"] * r["reference_mult"] if item["npc_reference_gold"] else r["rarity_gold"][item["rarity"]])
         return min(r["animal_max_gold"], r["animal_gold"] + r["animal_per_generation_gold"] * (self.herd.animals[row["animal"]].generation - 1))
 
-    def held(self, lid):
-        """Ce qui dépasse le prix ordinaire : à montrer aux deux personnes avant de vendre ou d'acheter. Zéro : rien de spécial."""
+    def pair(self, buyer, owner):
+        """Les deux personnes derrière une vente. Derrière une guilde, celle qui la dirige."""
+        if owner.startswith("g:"):
+            owner = next(p for p, rank in self.guilds.guilds[owner[2:]].ranks.items() if rank == "founder")
+        return self.bank.account_of(buyer), self.bank.account_of(owner)
+
+    def between(self, pair):
+        """Ventes récentes d'une personne à une autre."""
+        since = self.w.now - 24 * self.r["market_hold"]["pair_days"]
+        return tuple(x for x in self.traded.get(pair, ()) if x[0] > since)
+
+    def over(self, row, before):
+        """Or versé au-dessus de la valeur de ce qui est vendu, tel qu'il compte entre deux personnes.
+
+        Le port ne donne pas de prix au rare ni aux animaux : la première vente de chacun vaut ce qu'elle vaut, pour les deux premiers de la semaine."""
+        kind = row.get("item") or row["animal"]
+        priced = lambda k: k in self.w.rules.items and self.w.rules.items[k]["npc_reference_gold"]
+        found = {x[1] for x in before if not priced(x[1])}
+        if not priced(kind) and kind not in found and len(found) < self.r["market_hold"]["pair_first_sales"]:
+            return 0
+        return max(0, row["price"] - self.usual(row) // self.r["market_hold"]["reference_mult"])
+
+    def held(self, lid, buyer=None):
+        """Ce qui arrivera comme un envoi : à montrer avant de vendre ou d'acheter. Zéro : rien de spécial.
+
+        Avec l'acheteur, compte aussi ce que ces deux personnes ont déjà échangé cette semaine."""
         row = self._row(lid)
-        return max(0, row["price"] - self.usual(row))
+        extra = max(0, row["price"] - self.usual(row))
+        if buyer is None:
+            return extra
+        before = self.between(self.pair(buyer, row["owner"]))
+        over = self.over(row, before)
+        return max(extra, min(over, sum(x[2] for x in before) + over - self.r["market_hold"]["pair_free_gold"]))
 
     def buy(self, actor, lid, price, courier=0):
         """Achète au prix que le joueur a vu, coursier compris ; s'il a changé, rien ne se passe."""
@@ -104,7 +134,9 @@ class Market:
         week, sales = int(self.w.now // 168), self.sales(row["owner"])
         fee = (price * self.fee_bps(row["owner"]) + 9999) // 10000
         self.w.assign(self.concluded, row["owner"], (week, sales + 1))
-        extra = self.held(lid)
+        extra, pair = self.held(lid, actor), self.pair(actor, row["owner"])
+        before = self.between(pair)
+        self.w.assign(self.traded, pair, (*before, (self.w.now, row.get("item") or row["animal"], self.over(row, before), row["owner"])))
         if extra:
             self.bank.hold(actor, row["owner"], price - fee, extra)
         else:

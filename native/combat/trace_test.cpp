@@ -39,7 +39,8 @@ static void replay(const Reference& ref, const Json& trace, double tolerance) {
     for (auto& b : trace["builds"].items) {
         Stats s;
         if (!ref.character(read_build(b), s, error)) return expect(false, id + " " + error);
-        fight.add_player(s, -6, 2 * i++);
+        const Json& mine = trace["belts"].items.empty() ? trace["belts"] : trace["belts"].items[size_t(i)];
+        fight.add_player(s, -6, 2 * i++, 1, mine["flask"].str(), mine["remedy"].str());
     }
     i = 0;
     for (auto& row : trace["spawn"].items) {
@@ -61,7 +62,7 @@ static void replay(const Reference& ref, const Json& trace, double tolerance) {
             int uid = int(a[0].num());
             if (op == "move") fight.move(uid, a[1].num(), a[2].num());
             else if (op == "dodge") fight.dodge(uid, a[1].num(), a[2].num());
-            else if (op == "potion") fight.potion(uid);
+            else if (op == "potion") fight.potion(uid, a.size() > 1 ? a[1].str() : std::string(), a.size() > 2 ? int(a[2].num()) : 0);
             else {
                 std::pair<double, double> p;
                 bool has = a.size() > 3 && a[3].kind == Json::Array;
@@ -250,6 +251,24 @@ static void limits(const Reference& ref) {
     f.find(p)->hp = 1;
     expect(!f.potion(p).ok, "fiole tirée d'un sac vide");
     f.find(p)->hp = f.find(p)->hp_max;
+
+    // Ceinture : un objet qui n'y est pas ne sert à rien, la dose relève à trois mètres, un remède ne soigne que son mal.
+    {
+        Combat b(ref, 1);
+        int one = b.add_player(hero, 0, 0, 1, "sela_dose", "thaw_drops").uid, two = b.add_player(hero, 0, 3.5, 1, "titan_tear").uid;
+        auto why = [&](int uid, const char* item, int target) { return std::string(b.potion(uid, item, target).why); };
+        expect(why(one, "titan_tear", 0) == "pas à la ceinture" && why(one, "rien", 0) == "pas à la ceinture", "fiole d'un autre");
+        expect(why(one, "", two) == "cible invalide" && why(one, "", 0) == "cible invalide" && why(one, "", 99) == "cible invalide", "dose pour une personne debout");
+        expect(why(one, "thaw_drops", 0) == "rien à soigner" && b.find(one)->remedies == 1, "remède gâché");
+        expect(why(two, "", 0) == "vitalité au maximum" && b.find(two)->potions == 1, "larme gâchée");
+        b.find(two)->alive = false;
+        expect(why(one, "", two) == "hors de portée" && b.find(one)->potions == 1, "dose de trop loin");
+        b.find(two)->y = 2.9;
+        expect(b.potion(one, "", two).ok && b.find(two)->alive && std::fabs(b.find(two)->hp - .4 * hero.hp) < 1e-6 && b.find(one)->potions == 0, "dose sans effet");
+        b.find(two)->statuses.push_back({St::Rot, 5, 60, one, 0, 1});
+        expect(b.potion(two).ok && !b.find(two)->has(St::Rot) && std::fabs(b.find(two)->hp - hero.hp) < 1e-6, "larme sans effet");
+        expect(b.find(two)->remedies == 0 && ref.rules.belt.size() == 12, "ceinture incomplète");
+    }
 
     // Jauge, étourdissement, enracinement, mur, mort.
     f.find(p)->gauge = 0;

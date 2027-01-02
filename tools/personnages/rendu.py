@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Rendus Cycles du modèle léger avec ses textures finales, éclairé comme dans un studio ou dans une cave.
 
 Ces images montrent le fichier livré, mais ce ne sont pas des captures du jeu.

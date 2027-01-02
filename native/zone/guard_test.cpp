@@ -2,26 +2,6 @@
 //   guard_test <design/data>
 #include "zone/table_test.h"
 
-static StoryState& story(Table& t, const char* key) { return RealmProbe::record(t.realm, key).story; }
-static Unit& raw(Table& t, Id id) { return RealmProbe::unit(t.realm, id); }
-
-static Fixture thing(const char* key, const char* kind, const char* zone, Spot at, std::vector<std::string> steps = {}, const char* npc = "") {
-    Fixture f;
-    f.key = key;
-    f.kind = kind;
-    f.zone = zone;
-    f.npc = npc;
-    f.steps = std::move(steps);
-    f.x = at.x;
-    f.y = at.y;
-    f.z = at.z;
-    return f;
-}
-
-static void put(Table& t, const Fixture& f) { std::string e; check(t.realm.add(f, e), e); }
-static void put(Table& t, const Camp& c) { std::string e; check(t.realm.add(c, e), e); }
-static void finish(Unit& u) { u.hp = u.hp_max = 1e-3; }
-
 // ---------------------------------------------------------------- quêtes
 
 static void quests(const Library& lib) {
@@ -106,7 +86,8 @@ static void quests(const Library& lib) {
     finish(raw(d, beast));
     check(d.slay(me, beast), "bête vaincue");
     check(story(d, "lune").active.at("q_border_rules").step == "bout", "Ondrée attend toujours");
-    accepted(d.realm.witness(me, "q_border_rules", "bout"), "le serveur constate le duel");
+    const auto& due = *story(d, "lune").active.find("q_border_rules");  // des noms lus dans la fiche que l'étape va remplacer
+    accepted(d.realm.witness(me, due.first, due.second.step), "le serveur constate le duel");
 
     // Niveau : décidé par le serveur, jamais en baisse, appliqué hors d'un geste.
     Table r(lib, 1);
@@ -128,13 +109,11 @@ static void quests(const Library& lib) {
     for (int i = 0; i < 400 && !archer.acting; ++i) { for (auto& ab : archer.stats.abilities) if (ab.cast > 0 && r.realm.cast(me, ab.id, crab).ok) break; if (!archer.acting) { r.realm.walk(me, 1, 0); r.turn(); } }
     r.realm.walk(me, 0, 0);
     if (archer.acting) {
-        const void* before = archer.stats.abilities.data();
-        RealmProbe::record(r.realm, "lune").level = 11;
-        check(r.realm.raise("lune", 12, error), error);
+        check(r.realm.raise("lune", 13, error), error);
         r.turn();
-        check(!archer.acting || archer.stats.abilities.data() == before, "geste en cours intact");
+        check(archer.acting && archer.stats.level == 12, "geste en cours intact");
         r.wait(3);
-        check(!RealmProbe::heroes(r.realm).at(me).stale, "valeurs appliquées ensuite");
+        check(!RealmProbe::heroes(r.realm).at(me).stale && archer.stats.level == 13, "valeurs appliquées ensuite");
     } else {
         check(false, "un geste avec incantation");
     }
@@ -376,11 +355,40 @@ static void fair(const Library& lib) {
         check(most == 4, "un chef, deux renforts, un joueur : " + std::to_string(most) + " corps");
         // Hors de laisse, mais assez près pour que le camp reste éveillé.
         const int homes = b.count("home");
-        for (int i = 0; i < 20 * 60 && b.count("home") == homes; ++i) { b.realm.steer(me, {(lib.rules.wake + lib.rules.sleep) / 2, 0, 0}, -1, 0, 0, 0); b.turn(); }
+        for (int i = 0; i < 20 * 60 && b.count("home") == homes; ++i) {
+            b.realm.steer(me, {(lib.rules.wake + lib.rules.sleep) / 2, 0, 0}, -1, 0, 0, 0);
+            b.turn();
+        }
         check(b.count("home") == homes + 1, "le chef est rentré");
         for (int i = 0; i < 20 * 30 && b.realm.bodies().size() > 2; ++i) b.turn();
         check(b.realm.bodies().size() == 2, "renforts partis avec le combat : " + std::to_string(b.realm.bodies().size()) + " corps");
     }
+
+    // Le chef renonce pendant que ses renforts se battent encore : leurs corps partent dans le même pas, et leurs places reviennent.
+    for (int way = 0; way < 2; ++way) {
+        for (int i = 0; i < 400 && b.realm.bodies().size() < 4; ++i) {
+            Unit& hero = raw(b, me);
+            hero.hp = hero.hp_max = 1e7;
+            raw(b, chief).threat[hero.uid] += 1;
+            raw(b, chief).hp = raw(b, chief).hp_max * .5;
+            b.realm.steer(me, {4, 0, 0}, -1, 0, 0, 0);
+            b.turn();
+        }
+        check(b.realm.bodies().size() == 4, "chef et renforts en combat");
+        const int gone = b.count("vanish");
+        // Trop loin de chez lui, Combat le rappelle dès la fin de son geste. Planté sans pouvoir frapper, c'est la zone qui le rappelle.
+        for (int i = 0; !way && i < 100 && b.realm.beast(chief)->life == Life::Up; ++i) {
+            raw(b, chief).x = raw(b, chief).hx + raw(b, chief).stats.leash + 5;
+            check(b.realm.bodies().size() == 4, "renforts encore là");
+            b.turn();
+        }
+        if (way) RealmProbe::send_home(b.realm, chief);
+        check(b.realm.bodies().size() == 2, "renforts renvoyés : " + std::to_string(b.realm.bodies().size()) + " corps");
+        b.turn();
+        check(b.count("vanish") == gone + 2, "départ des renforts annoncé " + std::to_string(b.count("vanish") - gone) + " fois");
+        for (int i = 0; i < 20 * 60 && (!b.realm.beast(chief) || b.realm.beast(chief)->life != Life::Up); ++i) { b.realm.steer(me, {(lib.rules.wake + lib.rules.sleep) / 2, 0, 0}, -1, 0, 0, 0); b.turn(); }
+    }
+    check(RealmProbe::fight(b.realm).units.size() <= 5, "places réutilisées : " + std::to_string(RealmProbe::fight(b.realm).units.size()));
 }
 
 // ---------------------------------------------------------------- triche
@@ -645,6 +653,27 @@ static void memory(const Library& lib) {
     check(raised == 0, "relevés sans corps : " + std::to_string(raised));
     check(RealmProbe::fight(v.realm).units.size() <= 3, "places réutilisées : " + std::to_string(RealmProbe::fight(v.realm).units.size()));
 
+    // Gagner un niveau remplace les techniques : ni le coup suivant, ni un sol encore posé ne relisent les anciennes.
+    Table g(lib, 5, {}, nullptr);
+    Id axe = g.join("hache", "axe", "Kwang", {-20, 0, 0});
+    accepted(g.realm.cast(axe, "ab_axe_1"), "coup avant le niveau");
+    g.wait(2);
+    check(g.realm.raise("hache", 3, g.error), g.error);
+    g.turn();
+    accepted(g.realm.cast(axe, "ab_axe_3"), "coup instantané juste après le niveau");
+    g.turn();
+    check(g.last("ability") && g.last("ability")->what == "ab_axe_3", "le coup est annoncé");
+    put(g, Camp{"crabe", "keel_crab", "orea_quay", 0, 0, 0, 0, 3, 5, 0});
+    Id weaver = g.join("tisse", "staff", "Yin", {3, 0, 0}, false, 7);
+    raw(g, weaver).gauge = raw(g, weaver).stats.gauge_max;
+    const Spot nest{0, 0, 0};
+    accepted(g.realm.cast(weaver, "ab_staff_6", 0, &nest), "sol posé");
+    for (int i = 0; i < 80 && g.realm.pools().empty(); ++i) g.turn();
+    check(!g.realm.pools().empty() && g.realm.raise("tisse", 8, g.error), "niveau gagné pendant que le sol agit");
+    const int burns = g.count("damage");
+    g.wait(3);
+    check(raw(g, weaver).stats.level == 8 && g.count("damage") > burns, "le sol agit encore après le niveau");
+
     // L'hôte a perdu le corps d'une créature : la zone l'oublie, et le camp la remplace plus tard.
     Table l(lib, 5);
     Id me = l.join("lune", "axe", "Kwang", {22, 0, 0});
@@ -691,6 +720,16 @@ static void broken(const std::map<std::string, std::string>& tables) {
         {"places", "\"door_refuge\"", "\"Door_Refuge\"", "minuscules"},
         {"economy", "\"purse_base_gold\": 8", "\"purse_base_gold\": null", "purse_base_gold"},
         {"quest_scripts/orea", "\"npc_id\": \"tovan\"", "\"npc_id\": \"tovann\"", "tovann"},
+        {"realm", "\"hp_ratio\": 0.5", "\"hp_ratio\": 0", "incohérent"},
+        {"realm", "\"hp_ratio\": 0.5", "\"hp_ratio\": 1.5", "incohérent"},
+        {"realm", "\"sleep_m\": 80", "\"sleep_m\": 60", "incohérent"},
+        {"combat", "      45,\n      80\n", "      45\n", "prix des rangs"},
+        {"quests", "\"molt_canteen\"", "\"molt_canteenn\"", "récompense inconnue"},
+        {"places", "\"door_refuge\"", "\"chest_refuge\"", "clé en double"},
+        {"quest_scripts/orea", "\"id\": \"guard\"", "\"id\": \"Guard\"", "minuscules"},
+        {"quest_scripts/orea", "\"foe_id\": \"ash_guard\"", "\"foe_id\": \"ash_gard\"", "ash_gard"},
+        {"items", "\"stack_limit\": 1,", "\"stack_limit\": 0,", "pile invalide"},
+        {"loot_tables", "\"gold_min\": 1", "\"gold_min\": 1000", "or invalide"},
     };
     for (auto& c : cases) {
         auto copy = tables;

@@ -25,6 +25,9 @@ namespace
 	// La direction voyage sur un octet : les deux côtés partent de la même valeur arrondie, jamais de leur état local.
 	uint8 PackYaw(const FVector& Direction) { return FRotator::CompressAxisToByte(Direction.Rotation().Yaw); }
 	FVector UnpackYaw(uint8 Yaw) { return FRotator(0, FRotator::DecompressAxisFromByte(Yaw), 0).Vector(); }
+
+	// Le temps déjà passé dans une esquive voyage en cinquantièmes de milliseconde : elle va si vite qu'une milliseconde se verrait.
+	constexpr float AgeUnit = 2.e-5f;
 }
 
 // ---------------------------------------------------------------- pas enregistrés par le client
@@ -36,11 +39,13 @@ public:
 
 	bool bSprint = false;
 	FAelyraGait Gait;
+	uint16 DodgeAge = 0;  // temps passé dans l'esquive à la fin de ce pas
 
 	virtual void Clear() override
 	{
 		Super::Clear();
 		bSprint = false;
+		DodgeAge = 0;
 		Gait = FAelyraGait();
 	}
 
@@ -49,7 +54,7 @@ public:
 		uint8 Flags = Super::GetCompressedFlags();
 		if (bSprint) Flags |= FLAG_Sprint;
 		// Tous les pas de l'esquive la portent : si le paquet du premier se perd, le suivant la fait partir. Le serveur couvre alors
-		// en un pas le temps des deux, et arrive au même endroit.
+		// en un pas tout le temps manquant, et DodgeAge lui dit à quel moment de ce pas elle a commencé.
 		if (Gait.bDodge || (Gait.bDodging && Gait.LungeTime > 0)) Flags |= FLAG_Dodge;
 		return Flags;
 	}
@@ -68,6 +73,9 @@ public:
 		if (!Move) return;
 		bSprint = Move->bSprint;
 		Gait = Move->Gait;
+		const aelyra::Library* Data = FAelyraData::Get();
+		const float Spent = Gait.bDodge || !Data ? 0.f : float(Data->reference.rules.dodge_duration) - Gait.LungeTime;
+		DodgeAge = uint16(FMath::Clamp(FMath::RoundToInt((Spent + InDeltaTime) / AgeUnit), 0, int32(MAX_uint16)));
 	}
 
 	virtual void PrepMoveFor(ACharacter* C) override
@@ -87,17 +95,18 @@ public:
 void FAelyraMoveData::ClientFillNetworkMoveData(const FSavedMove_Character& ClientMove, ENetworkMoveType MoveType)
 {
 	FCharacterNetworkMoveData::ClientFillNetworkMoveData(ClientMove, MoveType);
-	const FAelyraGait& Gait = static_cast<const FAelyraSavedMove&>(ClientMove).Gait;
-	Order = Gait.Order;
-	Dodge = Gait.Dodge;
-	DodgeYaw = Gait.DodgeYaw;
+	const FAelyraSavedMove& Mine = static_cast<const FAelyraSavedMove&>(ClientMove);
+	Order = Mine.Gait.Order;
+	Dodge = Mine.Gait.Dodge;
+	DodgeYaw = Mine.Gait.DodgeYaw;
+	DodgeAge = Mine.DodgeAge;
 }
 
 bool FAelyraMoveData::Serialize(UCharacterMovementComponent& CharacterMovement, FArchive& Ar, UPackageMap* PackageMap, ENetworkMoveType MoveType)
 {
 	FCharacterNetworkMoveData::Serialize(CharacterMovement, Ar, PackageMap, MoveType);
 	Ar << Order;
-	if (CompressedMoveFlags & FLAG_Dodge) Ar << Dodge << DodgeYaw;
+	if (CompressedMoveFlags & FLAG_Dodge) Ar << Dodge << DodgeYaw << DodgeAge;
 	return !Ar.IsError();
 }
 
@@ -302,6 +311,7 @@ void UAelyraMovementComponent::UpdateCharacterStateBeforeMovement(float DeltaSec
 	Super::UpdateCharacterStateBeforeMovement(DeltaSeconds);
 	if (CharacterOwner->HasAuthority()) Clock += DeltaSeconds;
 	const aelyra::Library* Data = FAelyraData::Get();
+	LeadShare = 0;
 	if (Gait.bDodge && Data)
 	{
 		const FVector Way = UnpackYaw(Gait.DodgeYaw);
@@ -316,10 +326,22 @@ void UAelyraMovementComponent::UpdateCharacterStateBeforeMovement(float DeltaSec
 			else if (!bAllowed && Combat) Combat->ForgetDodge();
 		}
 		const aelyra::Rules& Rules = Data->reference.rules;
-		if (bAllowed) BeginLunge(Way * Rules.dodge_distance / Rules.dodge_duration * AelyraNative::Meter, float(Rules.dodge_duration), true);
+		if (bAllowed)
+		{
+			// Des paquets perdus font de ce pas la somme de plusieurs : jusqu'à l'esquive, le joueur a continué comme il allait. L'âge
+			// vient de lui : quoi qu'il annonce, l'élan en cours est mené au bout avant.
+			const float Lead = IsRemote() ? FMath::Max(DeltaSeconds - DodgeAge, Gait.LungeTime) : 0.f;
+			if (Lead > 1.e-4f)
+			{
+				const float Rest = FMath::Min(1.f, FMath::Max(0.f, Gait.LungeTime) / Lead);
+				LeadShare = Lead / DeltaSeconds;
+				LeadVelocity = Rest > 0 ? Gait.LungeVelocity * Rest + Exit() * (1 - Rest) : FVector(Velocity.X, Velocity.Y, 0);
+			}
+			BeginLunge(Way * Rules.dodge_distance / Rules.dodge_duration * AelyraNative::Meter, float(Rules.dodge_duration), true);
+		}
 	}
 	Gait.bDodge = false;
-	LungeShare = Gait.LungeTime > 0 && DeltaSeconds > 0 ? FMath::Min(1.f, Gait.LungeTime / DeltaSeconds) : 0.f;
+	LungeShare = Gait.LungeTime > 0 && DeltaSeconds > 0 ? FMath::Min(1 - LeadShare, Gait.LungeTime / DeltaSeconds) : 0.f;
 }
 
 // Un élan rend la main à l'allure du joueur s'il tient une direction, à l'arrêt sinon.
@@ -329,7 +351,7 @@ void UAelyraMovementComponent::CalcVelocity(float DeltaTime, float Friction, boo
 {
 	// Un élan qui finit au milieu d'un pas n'en couvre que sa part, le reste se fait déjà à la vitesse de sortie : le chemin ne
 	// dépend ni du nombre d'images par seconde, ni d'un temps restant de quelques microsecondes d'un côté et pas de l'autre.
-	if (LungeShare > 0) Velocity = Gait.LungeVelocity * LungeShare + Exit() * (1 - LungeShare);
+	if (LeadShare > 0 || LungeShare > 0) Velocity = LeadVelocity * LeadShare + Gait.LungeVelocity * LungeShare + Exit() * (1 - LeadShare - LungeShare);
 	else Super::CalcVelocity(DeltaTime, Friction, bFluid, BrakingDeceleration);
 }
 
@@ -337,7 +359,7 @@ void UAelyraMovementComponent::OnMovementUpdated(float DeltaSeconds, const FVect
 {
 	Super::OnMovementUpdated(DeltaSeconds, OldLocation, OldVelocity);
 	if (Gait.LungeTime <= 0) return;
-	Gait.LungeTime -= DeltaSeconds;
+	Gait.LungeTime -= DeltaSeconds * (1 - LeadShare);
 	if (Gait.LungeTime > 1.e-4f) return;
 	Gait.LungeTime = LungeShare = 0;
 	Gait.bDodging = false;
@@ -360,6 +382,7 @@ void UAelyraMovementComponent::UpdateFromCompressedFlags(uint8 Flags)
 	if (!(Flags & FLAG_Dodge) || Received->Dodge == LastDodge) return;
 	LastDodge = Gait.Dodge = Received->Dodge;
 	Gait.DodgeYaw = Received->DodgeYaw;
+	DodgeAge = Received->DodgeAge * AgeUnit;
 	Gait.bDodge = true;
 }
 

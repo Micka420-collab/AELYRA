@@ -1,0 +1,16 @@
+{
+  "garde": "garde_baton",
+  "arme": "baton",
+  "nom": "Suture lumineuse",
+  "sens": "Le bâton penché devant le visage sert de quenouille : la main gauche y prend le fil, le tire loin derrière elle, puis tout le corps s'incline et l'offre à l'allié à 0,7 s.",
+  "reperes": {"prise_du_fil": 0.2, "tire": 0.44, "lacher": 0.7},
+  "cles": [
+    {"t": 0.19, "bassin": [-0.06, 0.04, 0.9], "tour": [16, 0, -4], "buste": [6, -4, -8], "tete": [-16, -6, -8], "main": [46, -24, 0.5], "arme": [-76, 54], "gauche": [-34, 26, 0.56], "pied_g": [0.24, -0.1, 0, -10, 18], "tenir": ["gauche", "arme"]},
+    {"t": 0.32, "bassin": [-0.12, 0.04, 0.87], "tour": [-4, -2, -4], "buste": [-8, -6, -8], "tete": [-30, -4, -10], "main": [38, -28, 0.51], "arme": [-62, 60], "gauche": [-76, 26, 0.63]},
+    {"t": 0.44, "bassin": [-0.16, 0.03, 0.83], "tour": [-24, 0, -4], "buste": [-24, -4, -8], "tete": [-40, 0, -10], "main": [30, -30, 0.52], "arme": [-46, 66], "gauche": [-122, 8, 0.64], "pied_d": [-0.22, 0.17, 0, 40, 0], "pied_g": [0.24, -0.1, 0, -22, 30], "coude_g": [-170, -30], "tenir": ["bassin"]},
+    {"t": 0.58, "bassin": [0.06, 0.01, 0.8], "tour": [-12, 8, 0], "buste": [-8, 10, 0], "tete": [-14, 10, 0], "main": [44, -36, 0.56], "arme": [-6, 70], "gauche": [-70, -38, 0.52], "pied_g": [0.44, -0.14, 0.06, -10, 6]},
+    {"t": 0.7, "bassin": [0.28, -0.03, 0.78], "tour": [4, 14, -3], "buste": [10, 14, -4], "tete": [-10, 8, -2], "main": [76, -24, 0.62], "arme": [22, 44], "gauche": [-40, 18, 0.655], "pied_d": [-0.18, 0.16, 0, 44, 46], "pied_g": [0.62, -0.16, 0, -10, 0], "coude_g": [-120, -50]},
+    {"t": 0.79, "bassin": [0.3, -0.03, 0.765], "buste": [12, 17, -4], "main": [77, -25, 0.625], "arme": [23, 38], "gauche": [-42, 24, 0.66], "tenir": true},
+    {"t": 1.0, "bassin": [0.22, -0.02, 0.84], "tour": [12, 7, 0], "buste": [8, 7, 0], "tete": [0, 5, 0], "main": [63, -43, 0.6], "arme": [26, 66], "gauche": [-20, -4, 0.56], "pied_d": [-0.18, 0.16, 0, 46, 28], "pied_g": [0.62, -0.16, 0, -8, 0], "coude_g": [-110, -65], "tenir": true}
+  ]
+}

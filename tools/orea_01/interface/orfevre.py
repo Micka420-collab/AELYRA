@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 """Oréa • orfèvrerie de l'interface, modelée et rendue avec Blender (bpy 5.2, Cycles).
 
 Aucune ressource tierce : or, jade, nacre et soie sont des matières procédurales.

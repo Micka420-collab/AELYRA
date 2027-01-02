@@ -23,7 +23,7 @@ Une quête reste jouable après sa semaine d’ouverture. « Une au choix » : u
 | 15 | Une chaise pour chacun ★; Il attend quelqu’un; Le gant par terre |  |
 | 16 | La deuxième clé ★; C’est ma tasse |  |
 | 17 | La maison de l’hôte ★; Un an de pain |  |
-| 18 | Le chemin du retour ★; Un enfant de trop; une au choix : Sous la chaux / Ce que le vent voulait dire / Le journal d’Ysoline | Mue des passages |
+| 18 | Le chemin du retour ★; Un enfant de trop; une au choix : Sous la chaux / Ce que le vent voulait dire / Le journal d’Enjamonde | Mue des passages |
 | 19 | Huit cases ★ | Mue des passages |
 | 20 | La porte qui veut tout ★; C’est libre ? |  |
 | 21 | Un mot par nuit ★; Une lampe tous les vingt pas |  |
@@ -37,7 +37,7 @@ Une quête reste jouable après sa semaine d’ouverture. « Une au choix » : u
 | 29 | La fin de la journée; Sous la cendre, du vert |  |
 | 30 | Trois doses ★; une au choix : Le prix à voix haute / Beaucoup de haut / La plus grande pince du monde / En retard, mais attendus |  |
 | 31 | Zéro sac ★; Personne n’éteint personne | Camp de suture |
-| 32 | une au choix : À qui me remplacera / Deux voix dans le vent / Le rideau d’Ysoline | Camp de suture |
+| 32 | une au choix : À qui me remplacera / Deux voix dans le vent / Le rideau d’Enjamonde | Camp de suture |
 | 33 | Quatre cent douze et une |  |
 | 34 | Chacun son tour ★ | La plaie de Cindre; vote du serveur : La plaie de Cindre |
 | 35 | Quatre chemins ★; une au choix : Trois cents pas pour un seul / Le millième / Une chose à travers laquelle on voit / La ville qui penche | La pluie des plaques |
