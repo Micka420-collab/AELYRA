@@ -26,7 +26,7 @@ def page(t, classe):
     if m:
         r["mere"] = nu(m.group(1))
     p, ro = {}, {}
-    for nom, genre, droit in re.findall(r'<li><p><code class="docutils literal notranslate"><span class="pre">(\w+)</span></code>\s*\((.*?)\):\s*\[(Read-Write|Read-Only)\]', t, re.S):
+    for nom, genre, droit in re.findall(r'<li>(?:<p>|<dl class="simple">\s*<dt>)<code class="docutils literal notranslate"><span class="pre">(\w+)</span></code>\s*\((.*?)\):\s*\[(Read-Write|Read-Only)\]', t, re.S):
         (p if droit == "Read-Write" else ro)[nom] = nu(genre)
     methodes, valeurs = {}, {}
     for cible, corps in re.findall(r'<dt class="sig sig-object py" id="unreal\.([\w.]+)">(.*?)</dt>', t, re.S):

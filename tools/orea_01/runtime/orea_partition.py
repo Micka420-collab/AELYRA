@@ -34,7 +34,8 @@ class Acte:
         self.pas=(self.t1-self.t0)/max(len(K)-1,1)
         t=self.t0
         self.gestes=[(t+a*.01,b,c*.001,e*.01) for a,b,c,e in g]
-        self.regards=[(t+r[0]*.01,tuple(r[1:])) for r in regards]
+        # Un regard va vers rien (None), vers quelqu'un (son rang) ou vers un point (x, y, z).
+        self.regards=[(t+r[0]*.01,None if not r[1] else r[2] if r[1]==1 else tuple(b+c*.01 for b,c in zip(o,r[2:]))) for r in regards]
         self.mines=[(t+a*.01,b) for a,b in mines]
         self.objets=[(t+a*.01,b) for a,b in objets]
         self.debuts=[x[0] for x in self.gestes]
