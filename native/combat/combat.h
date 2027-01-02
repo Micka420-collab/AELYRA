@@ -174,7 +174,7 @@ struct Unit {
     double shield = 0, shield_until = 0, guarded_at = -99, duel_since = -99, duel_last = -99, potion_ready = 0, remedy_ready = 0;
     std::string flask, remedy;  // ce que porte la ceinture
     double poise = 0, poise_hit = -99, staggered_until = 0, haste = 0, engaged = -1, expires = -1;
-    double dash_x = 0, dash_y = 0, dash_until = -1;
+    double dash_x = 0, dash_y = 0, dash_until = -1, dash_left = 0;
     double dealt = 0, healed = 0, taken = 0;
     bool alive = true, dashing = false, acting = false;
     bool gone = false;  // sortie du combat ou place rendue, et non tombée : aucune technique ne la rappelle
