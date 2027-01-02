@@ -24,7 +24,7 @@
   "fair": {
     "power_max": 1.9,
     "loot_max": 8,
-    "text": "Aucun coup de nuit ne prend plus de la moitié de la vie d’une personne en pleine santé, au niveau du lieu : c’est ce qui plafonne la puissance à 1,9, âge de la bête compris. La pause raccourcit l’attente entre deux attaques, jamais l’annonce d’un coup. Le butin de nuit ne dépasse jamais celui des bêtes les plus vieilles."
+    "text": "Aucun coup de nuit ne prend plus de la moitié de la vie d’une personne en pleine santé, au niveau du lieu : c’est ce qui plafonne la puissance à 1,9, âge et niveau de la bête compris. La pause raccourcit l’attente entre deux attaques, jamais l’annonce d’un coup. Le butin de nuit ne dépasse jamais celui des bêtes les plus vieilles."
   },
   "pack": {
     "pace_mps": 1.3,

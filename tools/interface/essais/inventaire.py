@@ -15,12 +15,14 @@ def reference():
     return Reference.load()
 
 
-def body(ref, class_id, voie, level):
-    """La même personne sans aucune pièce, et ce que chaque pièce portable lui apporte."""
+def body(ref, class_id, voie, level, talents=None):
+    """La même personne sans aucune pièce, avec son arbre, et ce que chaque pièce portable lui apporte."""
     base, own = ref.combat["base"], ref.classes[class_id]
     weapon, out = ref.classes[class_id]["starter_weapon"], {}
-    bare = ref.character(class_id, voie, level, {"weapon": weapon})
+    bare = ref.character(class_id, voie, level, {"weapon": weapon}, talents=talents)
     power = base["power"] * own["power_mult"] * base["own_share_power"] * ref.curve(level)
+    if talents:  # l'arbre multiplie la puissance entière : sa part sur le corps seul se lit sur n'importe quelle arme
+        power *= bare["power"] / ref.character(class_id, voie, level, {"weapon": weapon})["power"]
     for row in ref.equipment.values():
         item = ref.items[row["id"]]
         if row["class_id"] not in (None, class_id) or item["min_level"] > level:
@@ -28,9 +30,9 @@ def body(ref, class_id, voie, level):
         for tier in range(temper.most(ref.raw["equipment"]["temper"], item) + 1):
             piece = temper.name(row["id"], tier)
             if row["slot"] == "weapon":
-                out[piece] = {"hp": 0, "power": round(ref.character(class_id, voie, level, {"weapon": piece})["power"] - power, 6)}
+                out[piece] = {"hp": 0, "power": round(ref.character(class_id, voie, level, {"weapon": piece}, talents=talents)["power"] - power, 6)}
             else:
-                out[piece] = {"hp": round(ref.character(class_id, voie, level, {"weapon": weapon, row["slot"]: piece})["hp"] - bare["hp"], 6), "power": 0}
+                out[piece] = {"hp": round(ref.character(class_id, voie, level, {"weapon": weapon, row["slot"]: piece}, talents=talents)["hp"] - bare["hp"], 6), "power": 0}
     return {"nu": {"hp": round(bare["hp"], 6), "power": round(power, 6), "armor": bare["armor"], "speed": bare["speed"]}, "apports": out}
 
 

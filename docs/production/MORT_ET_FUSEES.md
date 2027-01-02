@@ -60,26 +60,26 @@ Deux fusées se trouvent sur les monstres, jamais chez un marchand.
 
 Joueurs artificiels : ces chiffres comparent des réglages, ils ne prédisent pas de vraies personnes.
 
-**Trois défaites suffisent-elles ?** Part des groupes qui finissent avant d'être rejetés, 24 essais par ligne, au niveau conseillé (`python -m tools.combat.balance donjons --runs 24 --essais 3`).
+**Trois défaites suffisent-elles ?** Part des groupes qui finissent avant d'être rejetés, 24 essais par ligne, au niveau conseillé, chacun avec ses [points de compétence](COMPETENCES.md) posés (`python -m tools.combat.balance donjons --runs 24 --essais 3`).
 
 | Donjon | Seul | Seul très fort | Duo | Trio débutant | Trio | Trio sans soigneur |
 |---|---|---|---|---|---|---|
-| Les Maillons d’Oréa | 4 % | 100 % | 58 % | 83 % | 100 % | 100 % |
-| Galerie des Murmures | 0 % | 100 % | 79 % | 38 % | 88 % | 4 % |
-| La Maison de l’hôte | 0 % | 96 % | 62 % | 29 % | 83 % | 0 % |
-| Sous les Vannes-Basses (district_saved) | 0 % | 67 % | 88 % | 54 % | 96 % | 0 % |
-| Sous les Vannes-Basses (district_moved) | 0 % | 42 % | 75 % | 42 % | 83 % | 0 % |
-| Sous les Vannes-Basses (district_deep_port) | 0 % | 38 % | 88 % | 67 % | 100 % | 0 % |
-| Sous les Vannes-Basses (district_flooded) | 0 % | 62 % | 88 % | 25 % | 96 % | 0 % |
-| Le Greffe des Serments | 0 % | 21 % | 96 % | 38 % | 75 % | 4 % |
-| L’Ancre rouillée | 25 % | 33 % | 83 % | 100 % | 100 % | 0 % |
-| Le Haut-Fourneau muet | 0 % | 21 % | 96 % | 67 % | 96 % | 0 % |
-| Le Couloir des veilles | 0 % | 21 % | 50 % | 17 % | 75 % | 0 % |
-| Le Pont qui crie | 0 % | 33 % | 83 % | 29 % | 96 % | 4 % |
-| Le Phare mort | 8 % | 42 % | 4 % | 12 % | 96 % | 4 % |
-| Le Couloir d’en face | 46 % | 62 % | 96 % | 8 % | 96 % | 0 % |
+| Les Maillons d’Oréa | 25 % | 100 % | 83 % | 75 % | 100 % | 96 % |
+| Galerie des Murmures | 0 % | 100 % | 67 % | 29 % | 88 % | 0 % |
+| La Maison de l’hôte | 8 % | 88 % | 62 % | 58 % | 100 % | 0 % |
+| Sous les Vannes-Basses (district_saved) | 0 % | 83 % | 79 % | 83 % | 100 % | 0 % |
+| Sous les Vannes-Basses (district_moved) | 0 % | 54 % | 83 % | 62 % | 96 % | 0 % |
+| Sous les Vannes-Basses (district_deep_port) | 0 % | 62 % | 92 % | 92 % | 96 % | 0 % |
+| Sous les Vannes-Basses (district_flooded) | 0 % | 83 % | 96 % | 58 % | 100 % | 0 % |
+| Le Greffe des Serments | 0 % | 38 % | 100 % | 54 % | 92 % | 8 % |
+| L’Ancre rouillée | 17 % | 29 % | 88 % | 92 % | 100 % | 0 % |
+| Le Haut-Fourneau muet | 0 % | 25 % | 83 % | 88 % | 100 % | 0 % |
+| Le Couloir des veilles | 0 % | 29 % | 71 % | 29 % | 79 % | 0 % |
+| Le Pont qui crie | 0 % | 38 % | 79 % | 46 % | 79 % | 4 % |
+| Le Phare mort | 0 % | 46 % | 0 % | 8 % | 88 % | 0 % |
+| Le Couloir d’en face | 54 % | 62 % | 92 % | 33 % | 100 % | 0 % |
 
-Le raid : 0 % à quatre, 4 % à six débutants, 62 % à six, 100 % à six experts, 75 % à huit.
+Le raid, sur 120 parties : 0 % à quatre, 17 % à six débutants, 92 % à six, 100 % à six experts, 78 % à huit.
 
 Seul au niveau conseillé, on perd presque toujours : c'est là que la fusée sert. Un trio ordinaire garde ses affaires au moins trois fois sur quatre. La première victoire d'un donjon reste donc à la portée d'un groupe ordinaire, mais pas d'une personne seule qui insiste.
 

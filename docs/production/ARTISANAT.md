@@ -250,7 +250,7 @@ python -m tools.estate.etabli.build DOSSIER         # construit la version jouab
 ## Ce qui reste à voir avec de vraies personnes
 
 - À deux, un équipement trempé à fond rend les donjons nettement plus faciles. Si c'est trop, la clé est `per_tier`.
-- L'arbre de compétences arrive par un autre lot : ses effets et ceux de la trempe n'ont pas encore été mesurés ensemble.
+- Le tableau des combats ci-dessus date d'avant l'arbre de compétences. Les deux ensemble sont mesurés dans [La Trame](COMPETENCES.md#léquilibre).
 - Un objet fabriqué ne porte pas le nom de son auteur : les objets sont comptés, pas suivis un par un. C'est l'enseigne qui porte la réputation.
 - Les joueurs artificiels jouent l'ouvrage soigné sans se lasser. Huit par jour est peut-être trop, ou trop peu.
 - Un artisan simulé finit l'année deux à trois fois plus riche que les autres métiers, parce qu'il vend plus.
