@@ -67,18 +67,34 @@ def sur_la_tete(e, p, avant=(0, -1.0, 0), haut=(0, 0, 1.0)) -> Point:
 
 
 def _ecarte(e, pt: Point, objets, marge=0.10, pivot=0.8):
-    """Un objet pendu se couche sur ce qu'il touche : il tourne autour de la ceinture au lieu d'entrer dans l'étoffe."""
+    """Un objet pendu se couche sur ce qu'il touche : il penche et s'avance juste assez pour ne plus entrer dans l'étoffe.
+
+    Parmi toutes les pentes, on garde celle qui laisse l'objet le plus près du corps : rien ne pend dans le vide."""
+    if marge < -9:                                              # déjà posé à la main : rien à écarter
+        return objets
     for sens in (-1.0, 1.0):                                    # ce qui pend, puis ce qui dépasse au-dessus
         x = np.concatenate([q.x for q, *_ in objets])
         h = np.clip(sens * x[:, 2] - pivot, 0, None)
-        if not (h > 0).any():
+        dehors = h > 0.6                                        # plus près, c'est la ceinture elle-même qui le tient
+        if not dehors.any():
             continue
-        for k in np.linspace(0, 1.6, 33):
-            p = pt.p + (x + np.outer(k * h, [0, 1.0, 0])) @ pt.R.T
-            if (e.champ.lit(p[h > 0]) >= marge).all():
-                break
+        y, hd = x[dehors], h[dehors]
+        mieux = (np.inf, 0.0, 0.0)
+        for k in np.linspace(0.0, 1.1, 23):
+            p = pt.p + (y + np.outer(k * hd, [0, 1.0, 0])) @ pt.R.T
+            av = 0.0
+            for _ in range(12):                                 # avance le long de la normale de la ceinture, jamais plus de 4 cm
+                manque = marge - e.champ.lit(p + av * pt.R[:, 1]).min()
+                if manque <= 0.01 or av > 4.0:
+                    break
+                av += max(manque, 0.05)
+            cout = av + k * hd.mean() + 1e3 * max(manque, 0)
+            if cout < mieux[0]:
+                mieux = (cout, k, av)
+        _, k, av = mieux
         for q, *_ in objets:
-            q.x = q.x + np.outer(k * np.clip(sens * q.x[:, 2] - pivot, 0, None), [0, 1.0, 0])
+            hq = np.clip(sens * q.x[:, 2] - pivot, 0, None)
+            q.x = q.x + np.outer(k * hq + av * np.clip(hq / 1.2, 0, 1), [0, 1.0, 0])
     return objets
 
 
@@ -377,20 +393,30 @@ def _oreille(e, s):
     return lobe, np.array([s * 0.90 * np.abs(q[:, 0]).max(), q[:, 1].mean() - 1.0, oeil[2] + 1.0])
 
 
-def _derriere_l_oreille(e, s, avant, arriere, pente, r):
-    """Deux bouts d'une tige posée sur l'oreille et couchée le long du crâne."""
-    _, c = _oreille(e, s)
-    u = unitaire(np.array([0, -1.0, pente]))
-    bouts = []
-    for l in (avant, -arriere):
-        p = c + l * u
+def _derriere_l_oreille(e, s, avant, arriere, pente, r, cheveux=0.30):
+    """Deux bouts d'une tige prise dans le pli entre l'oreille et le crâne : portée par le haut de l'oreille, serrée contre la tempe."""
+    t, oeil = e.tete, e.vis.oeil
+    cote = t[t[:, 0] * s > 4.0] * [s, 1, 1]
+    zs = np.arange(oeil[2] - 2.0, oeil[2] + 4.0, 0.25)
+    large = np.array([cote[np.abs(cote[:, 2] - z) < 0.45][:, 0].max(initial=0.0) for z in zs])
+    crane = large[-4:].mean()                                   # au-dessus, il n'y a plus que le crâne
+    haut = zs[large > crane + 0.45 * (large.max() - crane)].max()
+    bosse = cote[(np.abs(cote[:, 2] - haut) < 1.2) & (cote[:, 0] > crane + 0.3)]
+    y0 = bosse[:, 1].mean()
+    l = np.linspace(-arriere, avant, 25)
+    mieux = (np.inf, None)
+    for b in np.linspace(-0.45, 0.45, 31):                      # lacet de la tige : le meilleur est celui que l'oreille peut serrer
+        u = unitaire(np.array([b * s, -1.0, pente]))
+        p = np.array([0, y0, haut + r + 0.05]) + l[:, None] * u
+        a = crane - 2.0
         for _ in range(40):
-            m = (c + l * u * np.linspace(0, 1, 9)[:, None]) * [0, 1, 1] + np.linspace(c[0], p[0], 9)[:, None] * [1.0, 0, 0]
-            if (e.champ_nu.lit(m) > r + 0.15).all():
+            manque = (r + cheveux) - e.champ_nu.lit(p + [s * a, 0, 0]).min()
+            if manque <= 0.01:
                 break
-            p = p + [s * 0.12, 0, 0]
-        bouts.append(p)
-    return bouts
+            a += max(manque, 0.05)
+        if a < mieux[0]:
+            mieux = (a, p[[-1, 0]] + [s * a, 0, 0])
+    return mieux[1]
 
 
 def crayon(e, cote="r"):

@@ -75,13 +75,25 @@ class Assise:
         arbre, idx = self.arbres[i]
         uv = np.atleast_2d(np.asarray(uv, float)) + self.coin[i]
         k = min(voisins, len(idx))
-        t = idx[arbre.query(uv, k=k)[1].reshape(len(uv), k)]
+        t, b = self._dans(idx[arbre.query(uv, k=k)[1].reshape(len(uv), k)], uv)
+        perdu = np.flatnonzero(b.min(1) < -0.02)
+        if len(perdu) and k < len(idx):                         # un long triangle a son centre loin : on cherche plus large
+            k = min(12 * voisins, len(idx))
+            t2, b2 = self._dans(idx[arbre.query(uv[perdu], k=k)[1].reshape(len(perdu), k)], uv[perdu])
+            mieux = b2.min(1) > b[perdu].min(1)
+            t[perdu[mieux]], b[perdu[mieux]] = t2[mieux], b2[mieux]
+        # au-delà du bord on prolonge un peu le triangle ; très au-delà, on reste sur son bord (sinon la somme s'annule et le point s'envole)
+        loin = (b.min(1) < -1.5) | (b.max(1) > 2.5)
+        b[loin] = np.clip(b[loin], 0, 1)
+        return self.c.soude[self.c.t[t]], b / b.sum(1, keepdims=True), t
+
+    def _dans(self, t, uv):
+        """Parmi les triangles proposés, celui qui contient le mieux chaque point : (triangles, barycentriques)."""
         l = np.einsum("nkij,nkj->nki", self.inv[t], uv[:, None] - self.a[t])
         b = np.concatenate([1 - l.sum(-1, keepdims=True), l], -1)
-        j = np.argmax(b.min(-1) - 1e-6 * np.arange(k), 1)
+        j = np.argmax(b.min(-1) - 1e-6 * np.arange(t.shape[1]), 1)
         r = np.arange(len(uv))
-        t, b = t[r, j], np.clip(b[r, j], -1.5, 2.5)
-        return self.c.soude[self.c.t[t]], b / b.sum(1, keepdims=True), t
+        return t[r, j], b[r, j]
 
     def repere(self, piece, uv, doux=1):
         """Position, normale, direction de u et de v (unitaires) ; `doux` : triangles moyennés."""

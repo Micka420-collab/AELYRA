@@ -87,9 +87,12 @@ def cache(couches: list[Couche], v, t, w, repos):
             continue
         z = float(np.percentile(bas[:, 2], 80)) + OURLET
         corps |= (jambe > 0.3) & (v[:, 2] > z)
+        taille = repos[RANG["thigh_l"], 2] + 4
+        if c.nom == "jupe":                                         # la chemise y est rentrée : rien n'en ressort sous la ceinture
+            taille = float(np.median(b[b[:, 2] > repos[RANG["thigh_l"], 2] - 5, 2])) - 1.2
         for j, d in cousues:
             if j < i:
-                d.cache |= (d.x[:, 2] > z) & (d.x[:, 2] < repos[RANG["thigh_l"], 2] + 4)
+                d.cache |= (d.x[:, 2] > z) & (d.x[:, 2] < taille)
 
     # une étoffe couverte de près par une autre, loin du bord de celle-ci
     for i, c in cousues:

@@ -224,24 +224,33 @@ def sel(u, f, c, X, N, b, r, bruit):
     k = np.zeros(len(X))
     t = np.arctan2(X[:, 0], -X[:, 1])
     for i, (h, l) in enumerate(((17, .30), (26, .45), (38, .35), (52, .55))):
-        ligne = h + 1.5 * np.sin(3 * t + i) + 1.1 * np.sin(7 * t + 2 * i) + 0.5 * moyen
+        # une jambe n'a pas pris l'eau comme l'autre : la ligne monte d'un côté, se coupe, reprend plus loin
+        ligne = h + 2.4 * (-1) ** i * np.sin(t) + 1.5 * np.sin(3 * t + i) + 1.1 * np.sin(7 * t + 2 * i) + 0.7 * moyen
         q = X[:, 2] - ligne
-        k = np.maximum(k, np.exp(-(q / l) ** 2) * (0.75 - 0.10 * i) + 0.20 * np.clip(1 + q / 5.0, 0, 1) * (q < 0))
+        reste = np.clip(0.60 + 0.55 * np.sin(2 * t + 1.9 * i) + 0.35 * large, 0, 1)
+        k = np.maximum(k, reste * np.exp(-(q / l) ** 2) * (0.62 - 0.10 * i) + 0.16 * np.clip(1 + q / 5.0, 0, 1) * (q < 0))
     k = k * np.clip(0.45 + 0.35 * large + 0.25 * moyen + 0.2 * fin, 0, 1) * (X[:, 2] < 62)
-    return u._mele(b, 0.50 * f * k, (.52, .52, .49)), r + 0.08 * k
+    return u._mele(b, 0.40 * f * k, (.50, .50, .47)), r + 0.08 * k
 
 
 def maree(u, f, c, X, N, b, r, bruit):
-    """L'étal de la marée : le tablier est mouillé par le ventre, et l'eau y descend en langues."""
+    """L'étal de la marée : le tablier est mouillé par le ventre, et l'eau y descend goutte à goutte, jamais deux fois pareil."""
     if c.nom not in ("tablier", "bavette"):
         return b, r
     large, moyen, fin = bruit
-    langues = 7 * np.sin(X[:, 0] * 0.55 + 1.0) + 4 * np.sin(X[:, 0] * 1.35 + 2.0)
-    k = _doux((X[:, 2] - (u.zt - 30 + langues + 2.0 * moyen)) / 5.0) * _doux((u.zt + 9 - X[:, 2] + 2 * large) / 6.0) * (N[:, 1] < 0.2)
-    bord = np.exp(-((k - 0.5) / 0.22) ** 2) * (k > 0.02)
-    b = b * (1 - 0.42 * f * k)[:, None]
-    b = u._mele(b, 0.16 * f * bord, (.40, .40, .38))
-    return b, r + f * k * (0.16 + 0.05 * np.clip(fin, -1, 1) - r) * 0.85
+    g = np.random.default_rng(41)
+    x, z = X[:, 0] + 0.35 * moyen, X[:, 2]
+    base = u.zt - 22 + 2.2 * np.sin(x * 0.31 + 1.0) + 1.6 * large
+    k = _doux((z - base) / 5.5 + 0.5)
+    for x0, l, w in zip(g.uniform(-15, 15, 15), g.gamma(2.2, 4.0, 15) + 2.0, g.uniform(0.45, 1.5, 15)):
+        bas = base - l
+        w_ = w * (0.75 + 0.25 * np.clip((base - z) / l, 0, 1))      # la goutte pèse au bout de sa traînée
+        k = np.maximum(k, _doux(1.25 - np.abs(x - x0) / w_) * _doux((z - bas) / 1.6 + 0.5) * (z < base + 3))
+    k = k * _doux((u.zt + 9 - z + 2 * large) / 6.0) * (N[:, 1] < 0.2)
+    bord = np.exp(-((k - 0.5) / 0.20) ** 2) * (k > 0.02) * np.clip(0.5 + 0.5 * moyen, 0, 1)
+    b = b * (1 - 0.34 * f * k)[:, None]
+    b = u._mele(b, 0.09 * f * bord, (.40, .40, .38))
+    return b, r + f * k * (0.20 + 0.05 * np.clip(fin, -1, 1) - r) * 0.80
 
 
 def boisson(u, f, c, X, N, b, r, bruit):
@@ -346,11 +355,13 @@ def sucre(u, f, c, X, N, b, r, bruit):
     """Un beignet mangé trop vite."""
     if c.nom not in ("tunique", "gilet", "echarpe", "robe"):
         return b, r
-    _, moyen, fin = bruit
+    _, moyen, _ = bruit
     z = u.e.z("spine_03", 4.0)
     k = np.exp(-((X[:, 0] - 1.5) / 5.0) ** 2 - ((X[:, 2] - z) / 7.5) ** 2) * (N[:, 1] < 0)
-    k = k * np.clip(fin * 1.3 - 0.75 + 0.3 * moyen, 0, 1)
-    return u._mele(b, 0.9 * f * k, (.74, .72, .68)), r
+    h = np.sin(np.round(X / 0.11) @ np.array([12.9898, 78.233, 37.719])) * 43758.5453      # des grains isolés sur un voile, pas des flocons
+    grains = np.clip((h - np.floor(h) - (1 - 0.16 * k)) / 0.03, 0, 1)
+    k = np.maximum(0.20 * k * np.clip(0.75 + 0.35 * moyen, 0, 1), 0.85 * grains)
+    return u._mele(b, 0.9 * f * k, (.72, .70, .66)), r
 
 
 METIERS = {k.__name__: k for k in (farine, encre, goudron, sel, maree, boisson, suie, terre, sciure, craie, bouillon, fusain, sucre)}

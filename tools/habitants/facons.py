@@ -504,6 +504,39 @@ def ceinture(e, z, style, large=4.2, epais=0.38, incline=0.0, bout=17.0, metal="
     return a
 
 
+def taille_montee(e, z, style, large=3.2, ep=0.30, bouton="bouton_corne", angle=96.0, fil=LIN) -> Assise:
+    """La ceinture d'étoffe d'une jupe froncée : elle couvre le haut des fronces, piquée deux fois, boutonnée sur le côté."""
+    e.serre(z, large, reste=0.24, fondu=2.6)
+    n = 84
+    th = np.linspace(0, 2 * np.pi, n, endpoint=False)
+    d = np.column_stack([np.sin(th), -np.cos(th), 0 * th])
+    c = e.m.milieu(z)
+    hs = np.array([-0.5, -0.44, 0.0, 0.44, 0.5]) * large
+    r = np.stack([enveloppe(rayon_libre(e.champ, np.column_stack([0 * th, 0 * th + c[1], z + 0 * th + h]), d, 0.05, e.m.depart(z, d)), th) for h in hs[1:4]])
+    r = gaussian_filter1d(r, 1.4, axis=1, mode="wrap")
+    b = np.clip((hs[1:4, None] * r).sum(0) / (hs[1:4] ** 2).sum(), -0.30, 0.30)     # un cône, pas une vague
+    droit = r.mean(0) + hs[:, None] * b
+    droit += np.maximum(r - droit[1:4], 0).max(0)
+    droit += np.array([0.02, ep, ep * 1.15, ep, 0.02])[:, None]                     # les deux bords rentrent sous la pliure
+    P = (c + droit[..., None] * d + np.stack([0 * hs, 0 * hs, hs], -1)[:, None]).transpose(1, 0, 2)
+    N = np.repeat(d[:, None], len(hs), 1)
+    q = nappe_vers("taille", P, N, ferme_u=True)
+    a = e.assise(e.monte(q, style, e.poids_dessous(q.x, z, large / 2 + 2.0), ep=0.05, lisse=5))
+
+    def coudre(M):
+        U, V = a.taille[0]
+        ton = eclaircit(style["teinte"], 0.30)
+        for v in (0.18, 0.82):
+            M.bande(a, 0, np.array([(0.1, V * v), (U - 0.1, V * v)]), "avant", ton, h=0.02, pas=2.0)
+        u = U * (angle % 360) / 360
+        M.bande(a, 0, np.array([(u + 1.5, V * 0.10), (u + 1.5, V * 0.90)]), "avant", ton, h=0.02, pas=1.0)
+        M.case(a, 0, np.array([u, V / 2]), "boutonniere", fil, h=0.02)
+        M.bouton(a, 0, np.array([u, V / 2]), bouton, r=0.72)
+
+    e.apres.append(coudre)
+    return a
+
+
 # ---- ce qui pend à la ceinture --------------------------------------------------------------------------------------------
 def _dans_la_ceinture(e, c, lat, d, u, demi=1.5):
     """Ce que la ceinture ou la longe occupe devant le passant : (bas, haut, dehors) dans le repère (d, z)."""

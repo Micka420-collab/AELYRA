@@ -107,13 +107,14 @@ def encolure_ronde(demi: float, creux: float, n: int = 20) -> np.ndarray:
 # ---- le haut du corps --------------------------------------------------------------------------------
 def haut(m: Mesures, champ: Champ, nom="chemise", matiere=LIN, pas=1.0, aisance=22.0, bas=None, evase=4.0, epaule=4.0,
          encolure=(8.5, 7.5, 1.5), manche=1.0, poignet=20.0, large_manche=4.0, ceinture=None, ouvert=False, fente=0.0,
-         etapes=CALME, sans_manche=False, aisselle=3.0, fendu=0.0, raccourci=0.0) -> Vetement:
+         etapes=CALME, sans_manche=False, aisselle=3.0, fendu=0.0, raccourci=0.0, joint=(), ecart=0.5) -> Vetement:
     """Chemise, tunique, robe ou gilet, selon les longueurs.
 
     `aisance` : ce qu'on ajoute au tour de poitrine ; `bas` : hauteur de l'ourlet ; `epaule` : débord de l'épaule ;
     `encolure` : demi-largeur, creux devant, creux derrière ; `manche` : 1 = jusqu'au poignet, 0,5 = au coude ;
     `ceinture` : aisance laissée à la taille par la corde (None : pas de corde) ; `ouvert` : fendu devant, comme un manteau ;
     `fendu` : longueur de la fente d'encolure ; `raccourci` : ce que la manche laisse à un poignet rapporté.
+    `joint` : hauteurs où les deux pans d'un vêtement ouvert sont boutonnés, à `ecart` cm l'un de l'autre.
     """
     e, k, w, (r_haut, r_coude, r_poignet) = m.bras("l")
     z_ais = e[2] - r_haut - 4.5 - aisselle
@@ -189,6 +190,9 @@ def haut(m: Mesures, champ: Champ, nom="chemise", matiere=LIN, pas=1.0, aisance=
             o.coud((f"manche_{c}", "tete_n"), (pb, f"bras_{c}"), inverse=_sens(pb, c, ouvert, False))
             if manche > 0.75 and poignet and poignet < w_bas - 0.5:
                 cordons.append((lambda o, c=c: o.bord(f"manche_{c}", "poignet"), poignet, 0.0, False))
+    if ouvert:                                                 # un bouton tient les deux pans : l'étoffe se tend autour, et le devant se ferme vraiment
+        for z in joint:
+            cordons.append((lambda o, z=z: np.array([o.ligne(f"devant_{c}", (sg * 0.8, z), (sg * 0.8, z))[0] for c, sg in (("r", -1), ("l", 1))]), ecart, 0.0, False))
     if ceinture is not None:
         z_t = m.taille()
         l_t = float(m.tour(z_t)) + 2 * np.pi * (matiere.epaisseur + 0.2) + ceinture

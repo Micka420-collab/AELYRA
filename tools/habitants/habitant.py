@@ -10,6 +10,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates, maximum_filter1d
+from scipy.sparse import coo_matrix
 from scipy.spatial import cKDTree
 
 from . import cheveux as poil
@@ -98,7 +99,6 @@ class Atelier:
 
 # ---- poids -------------------------------------------------------------------------------------------------------------
 def _lisse_poids(ts, w, tours):
-    from scipy.sparse import coo_matrix
     n = len(w)
     a = np.concatenate([ts[:, [0, 1]], ts[:, [1, 2]], ts[:, [2, 0]]])
     a = np.concatenate([a, a[:, ::-1]])
@@ -109,14 +109,19 @@ def _lisse_poids(ts, w, tours):
     return w
 
 
-def _deplie(c: Couche, champ, tours=60, ecart=0.25):
-    """Un pli qui s'est retourné (l'envers du tissu passe devant) est détendu jusqu'à ce que l'endroit revienne dessus."""
-    from scipy.sparse import coo_matrix
+def _voisinage(c: Couche):
+    """(matrice des voisins, nombre de voisins) des sommets soudés."""
     n = len(c.x)
     a = np.concatenate([c.ts[:, [0, 1]], c.ts[:, [1, 2]], c.ts[:, [2, 0]]])
     m = coo_matrix((np.ones(2 * len(a)), (np.r_[a[:, 0], a[:, 1]], np.r_[a[:, 1], a[:, 0]])), shape=(n, n)).tocsr()
     m.data[:] = 1.0
-    d = np.maximum(np.asarray(m.sum(1)).ravel(), 1)
+    return m, np.maximum(np.asarray(m.sum(1)).ravel(), 1)
+
+
+def _deplie(c: Couche, champ, tours=60, ecart=0.25):
+    """Un pli qui s'est retourné (l'envers du tissu passe devant) est détendu jusqu'à ce que l'endroit revienne dessus."""
+    n = len(c.x)
+    m, d = _voisinage(c)
     x = c.x.copy()
     dehors = normales(x, c.ts)                                  # le sens général du tissu à quelques centimètres à la ronde
     for _ in range(60):
@@ -141,12 +146,8 @@ def _deplie(c: Couche, champ, tours=60, ecart=0.25):
 
 def _defroisse(c: Couche, champ, portee, tours=40, ecart=0.3):
     """Un bas resserré garde ses fronces, pas ses plis cassés : on lisse près de l'ourlet, sans rentrer dans la jambe."""
-    from scipy.sparse import coo_matrix
     n = len(c.x)
-    a = np.concatenate([c.ts[:, [0, 1]], c.ts[:, [1, 2]], c.ts[:, [2, 0]]])
-    m = coo_matrix((np.ones(2 * len(a)), (np.r_[a[:, 0], a[:, 1]], np.r_[a[:, 1], a[:, 0]])), shape=(n, n)).tocsr()
-    m.data[:] = 1.0
-    d = np.maximum(np.asarray(m.sum(1)).ravel(), 1)
+    m, d = _voisinage(c)
     h = np.full(n, 1e9)
     np.minimum.at(h, c.soude, c.p[:, 1] - c.p[:, 1].min())
     k = np.clip(1.15 - h / portee, 0, 1)
@@ -157,6 +158,49 @@ def _defroisse(c: Couche, champ, portee, tours=40, ecart=0.3):
             e = champ.lit(x)
             dedans = (e < ecart) & (k > 0)
             x[dedans] += ((ecart - e[dedans]) * 0.9)[:, None] * champ.pente(x[dedans])
+    c.x = x
+
+
+def _ourle(c: Couche, champ, boucles, portee=8.0, ecart=0.35, tours=14):
+    """Un ourlet qui tombe sur la chaussure garde une ligne nette : ni pointe aux coutures, ni chiffon pris dans la tige.
+
+    `boucles` : sommets soudés de chaque ourlet, dans l'ordre. Le tissu suit son bord, de moins en moins, sur `portee` cm."""
+    n, x = len(c.x), c.x.copy()
+    h = np.full(n, 1e9)
+    np.minimum.at(h, c.soude, c.p[:, 1] - c.p[:, 1].min())
+    m, d = _voisinage(c)
+    k = np.clip(1.05 - h / portee, 0, 1)
+    for l in boucles:
+        l = np.asarray(l)[np.r_[True, np.diff(l) != 0]]
+        l = l[:-1] if l[0] == l[-1] else l
+        p = x[l]
+        pas = np.linalg.norm(p - np.roll(p, 1, 0), axis=1).mean()
+        but = np.column_stack([gaussian_filter1d(p[:, :2], 2.2 / pas, axis=0, mode="wrap"), gaussian_filter1d(p[:, 2], 4.5 / pas, mode="wrap")])
+        tour = lambda q: np.linalg.norm(q - np.roll(q, 1, 0), axis=1).sum()
+        t0 = tour(p[:, :2])
+        for i in range(18):                                     # la boucle s'écarte de la chaussure, puis se retend : elle en fait le tour sans se plier
+            e = champ.lit(but)
+            but = but + np.clip(ecart + 0.1 - e, 0, 1.5)[:, None] * champ.pente(but)
+            if i < 17:
+                but = np.column_stack([gaussian_filter1d(but[:, :2], 1.3 / pas, axis=0, mode="wrap"), gaussian_filter1d(but[:, 2], 2.0 / pas, mode="wrap")])
+                r = but[:, :2] - but[:, :2].mean(0)             # lisser une boucle la rétrécit : on lui rend son tour
+                but[:, :2] += r * np.clip(t0 / max(tour(but[:, :2]), 1e-6) - 1, 0, 0.03)
+        ici = np.flatnonzero((h < portee) & (np.linalg.norm(x[:, :2] - but[:, :2].mean(0), axis=1) < 22) & (np.sign(x[:, 0]) == np.sign(but[:, 0].mean())))
+        q = x[ici]
+        o = but.mean(0)
+        voisin = cKDTree(np.column_stack([np.cos(t := np.arctan2(p[:, 1] - o[1], p[:, 0] - o[0])), np.sin(t)]))
+        t = np.arctan2(q[:, 1] - o[1], q[:, 0] - o[0])
+        j = voisin.query(np.column_stack([np.cos(t), np.sin(t)]), k=4)[1]
+        x[ici] += ((but - p)[j].mean(1)) * (k[ici] ** 1.5)[:, None]
+        x[l] = but
+    libre = k.copy()
+    libre[np.concatenate([np.asarray(l) for l in boucles])] = 0.0     # le bord, lui, est déjà droit
+    for i in range(tours):
+        x = x + (0.5 * libre)[:, None] * ((m @ x) / d[:, None] - x)
+        e = champ.lit(x)
+        dedans = (e < ecart) & (k > 0)
+        g = unitaire(champ.pente(x[dedans]) * [1, 1, 0.15])     # il passe devant la chaussure, il ne monte pas dessus
+        x[dedans] += ((ecart - e[dedans]) * 0.9)[:, None] * g
     c.x = x
 
 
@@ -245,7 +289,6 @@ class Essayage:
 
     def _torse_lisse(self, tours=14):
         """Le tissu tombe sur un torse sans détail : on lisse le buste en gardant son volume."""
-        from scipy.sparse import coo_matrix
         w = self.w[:NB_CORPS]
         k = np.clip(w[:, [RANG[n] for n in ("spine_01", "spine_02", "spine_03")]].sum(1) * 1.6 - 0.5, 0, 1)
         t = self.at.t
@@ -508,14 +551,17 @@ class Essayage:
         q = max(7.6, self._demi_cou() + 1.9)
         p.setdefault("encolure", (q, 6.5, 1.5))
         k = dict(p)
+        z0 = self.z("neck_01", -1.0) - k["encolure"][1]
+        vs = np.linspace(z0 - 3.0, self.m.taille() + 7.0, f["nombre"])
+        if f["fermeture"] == "olive":
+            p["joint"] = tuple(vs)
         c, a, st = self._haut(p, "manteau", "laine", "ardoise", True)
-        fil, z0 = facons.eclaircit(st["teinte"], 0.25), self.z("neck_01", -1.0) - k["encolure"][1]
+        fil = facons.eclaircit(st["teinte"], 0.25)
         if f["col"]:
             q = facons.col(self, c, a.o, st, haut=3.4, rabat=f["col"], ep=0.34, baille=2.4, pointe=0.55, ecart=0.45)
             self.apres.append(lambda M: M.bande(q, 0, np.array([(0.4, q.taille[0][1] * 0.46), (q.taille[0][0] - 0.4, q.taille[0][1] * 0.46)]), "sellier", fil, h=0.02))
         if f["revers"] and k.get("manche", 1.0) > 0.75:
             facons.poignets(self, st, large=f["revers"], bouton=f["bouton"] if f["fermeture"] == "boutons" else None, fil=fil, au_bout=0.2, serre=False, ep=0.34, leve=0.18, revers=True)
-        vs = np.linspace(z0 - 3.0, self.m.taille() + 7.0, f["nombre"])
         if f["fermeture"] == "olive":
             facons.brandebourgs(self, a, vs)
         elif f["fermeture"] == "boutons":
@@ -532,10 +578,12 @@ class Essayage:
         for k, x in dict(pas=1.0, sans_manche=True, ouvert=True, aisance=22, evase=2, epaule=-2.2, aisselle=5.0, encolure=(8.0, 9, 1.5), bas=self.z("thigh_l", 3)).items():
             p.setdefault(k, x)
         k = dict(p)
-        c, a, st = self._haut(p, "gilet", "laine", "rouille", False)
-        fil, z0 = facons.eclaircit(st["teinte"], 0.3), self.z("neck_01", -1.0) - k["encolure"][1]
-        cuir = st["etoffe"] == "cuir"
+        z0 = self.z("neck_01", -1.0) - k["encolure"][1]
         vs = np.linspace(max(k["bas"] + 4.0, self.m.taille() - 6.0), z0 - 1.8, f["nombre"])
+        if f["fermeture"]:
+            p.update(joint=tuple(vs), ecart=3.0 if f["fermeture"] == "lacet" else 0.5)
+        c, a, st = self._haut(p, "gilet", "laine", "rouille", False)
+        fil, cuir = facons.eclaircit(st["teinte"], 0.3), st["etoffe"] == "cuir"
         if f["fermeture"] == "lacet":
             facons.lacage(self, a, ("devant_l", 1.9), ("devant_r", -1.9), vs, teinte(f.get("lacet", "brou")), oeillet="oeillet_laiton" if cuir else "oeillet_fil", fil=fil)
         elif f["fermeture"]:
@@ -552,7 +600,8 @@ class Essayage:
         p.setdefault("pas", 1.1)
         serre = p.get("serre_bas")
         g = vestiaire.braies(self.m, self.champ, matiere=MATIERES[st["etoffe"]], **p)
-        c = self._pose(g, st, lambda n: "jambe_" + n[-1], retouche=(lambda c: _defroisse(c, self.champ, 9.0)) if serre else None)
+        c = self._pose(g, st, lambda n: "jambe_" + n[-1], retouche=(lambda c: _defroisse(c, self.champ, 9.0)) if serre else
+                       (lambda c: _ourle(c, self.champ, [np.concatenate([g.ouvrage.bord(f"av_{q}", "ourlet"), g.ouvrage.bord(f"ar_{q}", "ourlet")[::-1]]) for q in "lr"])))
         zg = self.z("calf_l")
         for s in f["genoux"] or ():                             # « l », « r » : le côté usé
             facons.rapiece(self, self.assise(c), dict(st, teinte=facons.eclaircit(facons.fonce(st["teinte"], 0.9), 0.14), motif=""), f"av_{s}", (0.0, zg + 1.0), 13.0, 15.0, facons.eclaircit(st["teinte"], 0.5), graine=ord(s))
@@ -564,7 +613,10 @@ class Essayage:
     def _jupe(self, p):
         st = self._style(p, "lin", "garance")
         p.setdefault("pas", 1.2)
+        f = self._facon(p, bouton="bouton_corne")
+        zt = (self.m.taille() - 1.0) if p.get("z_haut") is None else p["z_haut"]
         self._pose(vestiaire.jupe(self.m, self.champ, matiere=MATIERES[st["etoffe"]], **p), st, lambda n: "tronc", pan=True)
+        facons.taille_montee(self, zt - 1.0, st, bouton=f["bouton"])
 
     def _tablier(self, p):
         cuir = p.get("etoffe") == "cuir"

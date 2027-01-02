@@ -406,7 +406,7 @@ class Journee:
             t0, M = r
             arrivee = t0 + (len(M) - 1) * FIN
         fin = max(arrivee + duree, arrivee + 1.0) if jusque is None else max(jusque, arrivee + 1.0)
-        if self._pres(i, px, py, arrivee, min(fin, arrivee + (calme or 1e9)) + 4.0, 0.0, sauf) is not None:
+        if self._promise(i, place, arrivee, sauf) or self._pres(i, px, py, arrivee, min(fin, arrivee + (calme or 1e9)) + 4.0, 0.0, sauf) is not None:
             p.x, p.y, p.cap, p.place = garde
             return None
         entrait = p.hors
@@ -428,6 +428,13 @@ class Journee:
         p.libre = fin
         p.derniere = envie
         return arrivee
+
+    def _promise(self, i, place, arrivee, sauf=()):
+        """Quelqu'un marche déjà vers cette place, ou l'occupe encore : la prendre « en attendant » enferme les deux, l'un sur le siège, l'autre devant."""
+        for j, L in enumerate(self.actes):
+            if j != i and j not in sauf and L and L[-1].place is not None and L[-1].place.nom == place.nom and L[-1].t1 > arrivee - 2.0:
+                return True
+        return False
 
     def _reste_encore(self, i, t, t1):
         a = self.actes[i][-1] if self.actes[i] else None
