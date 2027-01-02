@@ -186,7 +186,7 @@ def witnesses():
     while g.careful.view(ME):
         w.apply(g.careful.play, ME, "shape")
     set_(made={t: 130 for t in ("forge", "woodwork", "alchemy", "cooking")})
-    w.apply(lambda: (w.assign(g.careful.days, g.careful.account(ME), (int(w.now // 24), 99)), w.assign(g.lost.days, g.lost.account(ME), (int(w.now // 24), g.lost.r["tries_per_day"]))))
+    w.apply(lambda: (w.assign(g.careful.days, g.careful.account(ME), (int(w.now // 24), g.careful.r["per_day"] + g.signs.works(ME))), w.assign(g.lost.days, g.lost.account(ME), (int(w.now // 24), g.lost.r["tries_per_day"]))))
     look("les mains fatiguées")
     w.advance(24)
     set_(gold=3)

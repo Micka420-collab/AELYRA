@@ -57,6 +57,13 @@ def beginner(p):
         metier(p, trade, 50)
 
 
+def tired(p):
+    """Une fin de journée : plus d'ouvrage ni d'essai avant demain."""
+    stocked(p)
+    g, today = p.game, int(p.game.world.now // 24)
+    g.world.apply(lambda: (g.world.assign(g.careful.days, g.careful.account(ME), (today, g.careful.r["per_day"] + g.signs.works(ME))), g.world.assign(g.lost.days, g.lost.account(ME), (today, g.lost.r["tries_per_day"]))))
+
+
 def random_days(seed, count, setup):
     """Demandes tirées au hasard pendant qu'un monde témoin les joue : les pièces, les prix et l'ouvrage sont ceux du moment."""
     p, dice, out = partie.build(), random.Random(seed), []
@@ -69,8 +76,9 @@ def random_days(seed, count, setup):
         bag = [i for (who, i), n in w.items.items() if who == ME and n]
         gear = [i for i in bag if temper.split(i)[0] in g.forge.gear]
         roll = dice.random()
-        if dice.random() < .02:
-            return dice.choice((["craft.make", "r_nothing", "1"], ["work.start", "r_nothing", "1"], ["lost.try", "lost_nothing", atelier.text(["clean_water"])], ["lost.learn", "lost_nothing", "80"], ["work.play", "sign"], ["work.finish"], ["forge.undo", dice.choice(sorted(g.forge.kept)), "1"]))
+        if dice.random() < .04:                                # des demandes qu'aucun écran n'envoie
+            return dice.choice((["craft.make", "r_nothing", "1"], ["work.start", "r_nothing", "1"], ["lost.try", "lost_nothing", atelier.text(["clean_water"])], ["lost.learn", "lost_nothing", "80"], ["work.play", "sign"], ["work.finish"],
+                                ["forge.undo", dice.choice(sorted(g.forge.kept)), "1"], ["forge.undo", "ore_fragment", "1"], ["forge.temper", "ore_fragment", "10"]))
         if work := g.careful.view(ME):                         # un ouvrage ouvert se mène le plus souvent jusqu'au bout
             if roll < .7:
                 return ["work.play", dice.choice(("shape", "polish", "shape", "polish", "rest", "sign", "dance")) if dice.random() < .5 else atelier.steady(g, work)]
@@ -135,7 +143,7 @@ class Atelier(unittest.TestCase):
     def test_same_rules_as_the_server(self):
         seen, steps = set(), 0
         for seed in range(1, 7):
-            setup = stocked if seed % 3 else beginner
+            setup = (beginner, stocked, tired)[seed % 3]
             with self.subTest(seed=seed):
                 steps += parite.compare(self, "atelier", random_days(seed, 320, setup), state, facts=EVENTS, seen=seen, setup=setup)
         self.assertGreater(steps, 400)
