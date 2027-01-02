@@ -21,7 +21,8 @@ struct Placed {
 using Layout = std::vector<Placed>;
 
 struct Finish { std::string id, name, image; long long price = 0; };
-struct Room { std::string id, name; double w = 0, d = 0; int most = 0; long long price = 0; };
+struct Fixed { std::string name; double x = 0, z = 0, w = 0, d = 0; };      // ce que les murs tiennent : cheminée, escalier ; son nom vient avec son article
+struct Room { std::string id, name; double w = 0, d = 0; int most = 0; long long price = 0; std::vector<Fixed> fixed{}; };
 struct HomeRules {
     std::map<std::string, Piece> furniture;
     std::vector<Finish> walls, floors;                                      // la première de chaque liste est celle d'une salle neuve
@@ -46,7 +47,7 @@ std::string write_layout(const Layout& layout);
 std::string decimal(double v);                                              // trois décimales au plus, sans zéros inutiles
 
 double round3(double v);                                                    // round(v, 3) de Python
-double turned(double yaw);                                                  // ramené entre 0 et 360
+double turned(double yaw);                                                  // ramené entre 0 et 360, au millième
 Point reach(const HomeRules& rules, const Room& room, const Placed& p);     // plus grands |x| et |z| permis à ce cap, au contact des murs
 // Où une personne peut se tenir, sur le même quadrillage que way_in du serveur. Les meubles restent ; on en essaie un de plus à la fois.
 class Floor {
@@ -60,5 +61,5 @@ private:
     std::vector<char> free_;
 };
 std::string blocker(const HomeRules& rules, const Room& room, const Layout& others, const Placed& p, std::vector<int>* touched = nullptr);
-                                                                            // « mur », « meuble », « porte », vide si la place est libre
+                                                                            // « mur », « bâti », « meuble », « porte », vide si la place est libre
 }  // namespace aelyra::ui

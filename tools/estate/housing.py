@@ -239,6 +239,7 @@ class Estates:
         need(type(layout) in (list, tuple) and len(layout) <= min(LAYOUT_MAX, room["furniture_max"]), "Trop de meubles pour cette pièce")
         half_w, half_d, door = room["width_m"] / 2, room["depth_m"] / 2, self.r["door"]
         doorway = corners(0, -half_d + door["clear_m"] / 2, door["width_m"], door["clear_m"], 0)
+        built = [(name, corners(x, z, w, d, 0)) for name, x, z, w, d in room.get("fixed", ())]      # ce que les murs tiennent : cheminée, escalier
         out, solid, rugs = [], [], []
         for row in layout:
             need(type(row) in (list, tuple) and len(row) == 4 and type(row[0]) is str and
@@ -248,12 +249,14 @@ class Estates:
             need(piece is not None, "Ce n’est pas un meuble")
             name, box = self.w.rules.items[item_id]["name"], corners(x, z, piece["w"], piece["d"], yaw)
             need(all(abs(px) <= half_w + 1e-6 and abs(pz) <= half_d + 1e-6 for px, pz in box), name + " dépasse du mur")
+            hit = next((what for what, other in built if overlap(box, other)), None)                # même un tapis : on n'en pose pas dans le feu
+            need(hit is None, f"{name} touche {hit}")
             layer = rugs if piece["rug"] else solid
             need(not any(overlap(box, other) for other in layer), name + " touche un autre meuble")
             need(piece["rug"] or not overlap(box, doorway), name + " bloque la porte")
             layer.append(box)
             out.append((item_id, x, z, yaw))
-        need(way_in(half_w, half_d, door, solid), "On ne pourrait plus entrer dans la pièce")
+        need(way_in(half_w, half_d, door, [*solid, *(other for _, other in built)]), "On ne pourrait plus entrer dans la pièce")
         return tuple(out)
 
     def furnish(self, actor, eid, room_id, layout):

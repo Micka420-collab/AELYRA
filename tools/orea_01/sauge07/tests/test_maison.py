@@ -39,7 +39,7 @@ class Pieces(unittest.TestCase):
                 self.assertLess(F.max(), len(P))
                 self.assertTrue((C >= 0).all() and (C <= 1).all())
                 self.assertEqual(controle.retournes(t), [])
-                self.assertLess(t.triangles, 180_000)
+                self.assertLess(t.triangles, 200_000 if nom == "Ardoises" else 180_000)        # un toit posé ardoise par ardoise
                 self.assertIn(maison.climat(nom), ("", "_Bati", "_Dehors", "_Vent"))
                 for c, s, *angles in t.creux:
                     self.assertGreater(min(s), 0)
@@ -80,7 +80,8 @@ class Plan(unittest.TestCase):
     def test_meubles_dans_la_piece(self):
         for nom, x, y, z, a, groupe in maison.POSES:
             if groupe.startswith("Exemple"):
-                self.assertTrue(-maison.M <= x <= maison.M and 0 <= y <= maison.P and z > -.01, nom)
+                appui = z > .8 and -.12 <= y <= 0                                # posé sur la tablette d'une fenêtre, dans l'épaisseur du mur
+                self.assertTrue(-maison.M <= x <= maison.M and (0 <= y <= maison.P or appui) and z > -.01, nom)
 
 
 if __name__ == "__main__":

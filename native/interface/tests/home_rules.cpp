@@ -798,6 +798,11 @@ void bad_data(const Case& c) {
     for (const char* key : {"largeur", "profondeur", "prix", "maximum"}) home_no(with_row(b.first, "salles", 1, key, Json()), key);
     for (const char* key : {"largeur", "profondeur"}) for (double size : {0., -2.}) home_no(with_row(b.first, "salles", 1, key, num(size)), key);
     for (const char* rows : {"[[\"fauteuil_roi\",0,0,0]]", "[[\"astral_chair\",0,0]]", "[\"astral_chair\"]", "[[\"astral_chair\",\"0\",0,0]]"}) home_no(with_row(b.first, "salles", 0, "disposition", parsed(rows)), rows);
+    for (const char* built : {"[[\"la cheminée\",0,0,1]]", "[[\"\",0,0,1,1]]", "[[\"la cheminée\",0,0,0,1]]", "[[\"la cheminée\",0,0,1,-1]]", "[[\"la cheminée\",\"0\",0,1,1]]", "[[\"la cheminée\",1e4,0,1,1]]", "[\"la cheminée\"]"})
+        home_no(with_row(b.first, "salles", 0, "fixes", parsed(built)), built);
+    Json hearths = parsed("[[\"la cheminée\",0,0,1,1]]");
+    while (hearths.items.size() <= size_t(Home::kFixed)) hearths.items.push_back(hearths.items[0]);
+    home_no(with_row(b.first, "salles", 0, "fixes", hearths), "plus de volumes que permis");
     for (const char* bag : {"{\"fauteuil_roi\":1}", "{\"rib_chest\":-1}", "{\"rib_chest\":1e16}", "{\"rib_chest\":\"3\"}"}) home_no(with(b.first, "sac", parsed(bag)), bag);
     check(!v.feed("favoris", parsed("[\"fauteuil_roi\"]")) && !v.feed("favoris", parsed("{}")) && !v.feed("autre", parsed("{}")) && !v.feed("viser", parsed("{\"x\":1}")) && !v.feed("viser", parsed("{\"x\":1,\"z\":1}")) && !v.feed("saisir", parsed("{}")), "le reste aussi");
     check(v.feed("demeure", with(b.first, "sac", parsed("{\"rib_chest\":0,\"wind_bell\":2}"))) && v.left("rib_chest") == 0 && !v.show("rib_chest"), "zéro au sac ne se montre pas");

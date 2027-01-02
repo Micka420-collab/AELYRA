@@ -3,6 +3,7 @@
 Repère : origine au milieu du seuil, sur le plancher. X vers la droite quand on regarde la façade, Y vers le fond, Z vers le haut.
 L'intérieur mesure 9,648 × 7,628 m, comme les maisons Sauge précédentes : elle prend leur place sans rien déplacer autour.
 """
+from functools import lru_cache
 from math import atan2, cos, hypot, pi, sin
 
 import numpy as np
@@ -94,6 +95,15 @@ def dessus(x, y):
     return np.where((x > 0) & (d <= TRAVERSE.rive), np.maximum(LONGUE.toit(x), TRAVERSE.toit(d)), LONGUE.toit(x))
 
 
+def bourrelet(x, y):
+    """Ce que la couverture gagne au-dessus du voligeage : elle se bombe et retombe en rouleau sur les rives, comme un toit de chaume.
+    Depuis la rue, on voit donc un bandeau d'ardoises au-dessus de la planche de rive ; à l'égout, tout s'amincit."""
+    x, y = np.asarray(x, float), np.asarray(y, float)
+    rive = lambda d: 1 - (1 - np.clip(d / .55, 0, 1)) ** 2
+    u = np.clip((RIVE + .04 - np.abs(x)) / 1.9, 0, 1)
+    return .58 * rive(y - AVANT - .05) * rive(ARRIERE - .05 - y) * u * u * (3 - 2 * u)
+
+
 def deux_toits(t, geste):
     """Bâtit les deux toits avec le même geste, puis tourne le second d'un quart de tour."""
     geste(t, LONGUE)
@@ -143,6 +153,23 @@ def mousse(P_, pied=SOL, haut=.95, graine=5):
 
 
 # -- enduits --------------------------------------------------------------------------
+@lru_cache(maxsize=None)
+def _bois_vus():
+    return Colombages().bois
+
+
+def pres_du_bois(mur, u, z, large=.09):
+    """1 contre un bois du pan de bois, 0 à une main de distance."""
+    loin = np.full(np.shape(u), 9.)
+    for m, pts, demi in _bois_vus():
+        if m is not mur:
+            continue
+        for (a, b), (c, d) in zip(pts[:-1], pts[1:]):
+            k = np.clip(((u - a) * (c - a) + (z - b) * (d - b)) / max((c - a) ** 2 + (d - b) ** 2, 1e-9), 0, 1)
+            loin = np.minimum(loin, np.hypot(u - a - k * (c - a), z - b - k * (d - b)) - demi)
+    return np.clip(1 - loin / large, 0, 1) ** 1.5
+
+
 def enduit(t, mur, u0, u1, bas, haut, d, trous=(), dehors=True, pas=.11, matiere="Enduit", graine=4, creux=.010, sale=None):
     """Panneau d'enduit dressé à la taloche, percé de ses baies. `haut` : nombre ou fonction de u. `trous` : (u0, u1, z0, z1) ou (u, z, r)."""
     ronds = [x for x in trous if len(x) == 3]
@@ -172,6 +199,9 @@ def enduit(t, mur, u0, u1, bas, haut, d, trous=(), dehors=True, pas=.11, matiere
     UU = np.repeat(U[None], nv, 0)
     q = np.stack([UU, Z, np.zeros_like(Z)], -1)
     vague = creux * nuage(q, 1.3, graine, 3) + .0035 * nuage(q, 5.5, graine + 3, 2)
+    if dehors:                                                                             # passé à la truelle, piqué par la pluie ; contre le bois, il s'est retiré
+        au_bois = pres_du_bois(mur, UU, Z)
+        vague += .0045 * nuage(q, 9., graine + 5, 2) + .0022 * nuage(q, 21., graine + 9, 1) - .006 * au_bois
     Pw = mur.o + mur.u * UU[..., None] + vec(0, 0, 1) * Z[..., None] + mur.n * (d + vague * (1 if dehors else -1))[..., None]
     i, j = np.meshgrid(np.arange(nv - 1), np.arange(nu - 1), indexing="ij")
     i, j = i.ravel(), j.ravel()
@@ -188,6 +218,8 @@ def enduit(t, mur, u0, u1, bas, haut, d, trous=(), dehors=True, pas=.11, matiere
         quad = quad[:, ::-1]
     lu = np.stack([UU, Z], -1).reshape(-1, 2) + vec(t.h(0, 3), t.h(0, 3))
     s = np.zeros(nv * nu) if sale is None else sale(Pw.reshape(-1, 3))
+    if dehors:                                                                             # le tanin du chêne tache l'enduit sur une main de large
+        s = np.clip(s + au_bois.ravel() * (.85 + .6 * nuage(q.reshape(-1, 3), 4.5, graine + 13, 2)), 0, .95)
     return t.pose(Pw.reshape(-1, 3), quad, lu[quad], matiere, 0, s, .5)
 
 
@@ -216,7 +248,7 @@ def Murs():
         if mur is FACADE:
             trous.append((-PORTE[0] / 2 - .06, PORTE[0] / 2 + .06, 0, PORTE[1] + .06))
         baies = [((x0 + x1) / 2, larg, a) for x0, x1, z0, _ in trous if z0 > .5]
-        enduit(t, mur, -M - .2, M + .2, bas, cote, .125, trous, True, graine=31 + signe, sale=coulures(mur, baies))
+        enduit(t, mur, -M - .2, M + .2, bas, cote, .125, trous, True, .045, graine=31 + signe, sale=coulures(mur, baies))
         enduit(t, mur, -M, M, 0, cote, dos_, trous, False, .2, "EnduitChaud", 41 + signe, .007)
         haut = lambda u: toit(u) - .05
         rond = [(0, ROSACE[0], ROSACE[1] + .05)] if mur is FACADE else []
@@ -225,12 +257,12 @@ def Murs():
             if mur is DOS:
                 pignon_perce(t, mur, -M - .2, M + .2, cote - .06, haut, d, COMBLE, dehors=dehors, matiere=mat, graine=51 + signe, sale=pale)
             else:
-                enduit(t, mur, -M - .2, M + .2, cote - .06, haut, d, rond, dehors, .075, mat, 51 + signe, sale=pale)
+                enduit(t, mur, -M - .2, M + .2, cote - .06, haut, d, rond, dehors, .045 if dehors else .075, mat, 51 + signe, sale=pale)
     for mur, c in FENESTRONS:
         trou = [(c - FENESTRON[0] / 2, c + FENESTRON[0] / 2, FENESTRON[1], FENESTRON[2])]
         gauche = mur is GAUCHE
         rive_ = float(toit(M + E / 2)) - .05
-        enduit(t, mur, *((-P - .2, .2) if gauche else (-.2, P + .2)), bas, rive_ if gauche else cote, .125, trou, True, graine=61, sale=coulures(mur, [(c, FENESTRON[0], FENESTRON[1])]))
+        enduit(t, mur, *((-P - .2, .2) if gauche else (-.2, P + .2)), bas, rive_ if gauche else cote, .125, trou, True, .06, graine=61, sale=coulures(mur, [(c, FENESTRON[0], FENESTRON[1])]))
         enduit(t, mur, *((-P, 0) if gauche else (0, P)), 0, rive_ if gauche else cote, dos_, trou, False, .2, "EnduitChaud", 66, .007)
         if not gauche:                                # le mur de droite monte en pignon sous la traverse
             haut = lambda u: dessus(M + E / 2, u) - .05
@@ -372,10 +404,12 @@ def Marches():
 def Colombages():
     """Pans de bois chevillés, visibles dehors et dedans : sablières, poteaux, écharpes, décharges, linteaux."""
     t = Toile("Colombages", 24)
+    t.bois = []                                                                            # axes des bois, pour que l'enduit sache où ils sont
     sale = .12
 
     def bois(mur, a, b, large, prof=E + .025, d=.0, matiere="Charpente", chanfrein=.018, **k):
         k.setdefault("sale", sale)
+        t.bois.append((mur, (a, b), large / 2))
         return poutre(t, mur(*a, d), mur(*b, d), large, prof, matiere, mur.n, chanfrein, 1.35, **k)
 
     def chevilles(mur, *points):
@@ -386,6 +420,7 @@ def Colombages():
     def courbe_forte(mur, a, m, b, large=.24, d=.001):
         """Pièce tirée d'un bois courbe : a, b aux bouts, m où passe la courbe."""
         pa, pm, pb = mur(*a, d), mur(*m, d), mur(*b, d)
+        t.bois.append((mur, tuple(map(tuple, courbe([(*a, 0), (*m, 0), (*b, 0)], 6)[:, :2])), large / 2))
         return poutre(t, pa, pb, large, E + .034, "Charpente", mur.n, .020, 1.2, axe=courbe([pa, pm, pb], 12), use=.42, sale=sale)
     larg, a, b = BAIE
     zs, hs = SABLIERE
@@ -466,7 +501,9 @@ def Colombages():
 
 # -- charpente --------------------------------------------------------------------------------
 CONDUIT = (FOYER, 7.0, 1.08, .94)          # x, y, largeur, profondeur de la souche
-HAUT_CHEVETRE, BAS_CHEVETRE = (LONGUE.descente(-CONDUIT[0] + k * .60) for k in (-1, 1))
+POELE = (-3.20, 1.78, 1.04, .88)           # le poêle de l'entrée : sa souche se voit de la rue, à gauche du pignon
+CONDUITS = (CONDUIT, POELE)                # toutes deux percent le versant de gauche
+CHEVETRES = [tuple(LONGUE.descente(-c[0] + k * (c[2] / 2 + .06)) for k in (-1, 1)) for c in CONDUITS]
 PANNES = {id(LONGUE): (LONGUE.descente(POTEAU), LONGUE.descente(3.25)), id(TRAVERSE): (TRAVERSE.descente(1.56),)}
 
 
@@ -483,7 +520,12 @@ def Charpente():
                     if i:                                                                   # la panne basse s'arrête dans les murs
                         a, b = max(a, -E), min(b, P + E)
                     (x, z), _, n = pan.pente(s, sens, -.245)
-                    poutre(t, (x, a, z), (x, b, z), .17, .20, "Charpente", (n[0], 0, n[1]), .016, 1.2, pas=.22, sale=.1)
+                    bouts = [a, b]
+                    for cx, cy, lx, ly in CONDUITS:                                         # une panne qui croise une souche s'y appuie, sans la traverser
+                        if pan is LONGUE and abs(x - cx) < lx / 2 + .08:
+                            bouts[1:1] = [cy - ly / 2 + .05, cy + ly / 2 - .05]
+                    for a, b in zip(bouts[::2], bouts[1::2]):
+                        poutre(t, (x, a, z), (x, b, z), .17, .20, "Charpente", (n[0], 0, n[1]), .016, 1.2, pas=.22, sale=.1)
             # Chevrons : ils suivent la courbe et portent les débords.
             n = int(round((pan.y1 - pan.y0) / .56)) + 1
             for y in np.linspace(pan.y0 + .05, pan.y1 - .05, n):
@@ -491,8 +533,9 @@ def Charpente():
                 bas = pan.fin(y, sens)
                 bas -= .03 if bas > pan.long - .01 else .07
                 trous = [(.02, bas)]
-                if pan is LONGUE and sens < 0 and CONDUIT[1] - .60 < y < CONDUIT[1] + .60:    # le chevêtre laisse passer la cheminée
-                    trous = [(.02, HAUT_CHEVETRE), (BAS_CHEVETRE, bas)]
+                for (_, cy, _, ly), (haut_, bas_) in zip(CONDUITS, CHEVETRES):                 # le chevêtre laisse passer la cheminée
+                    if pan is LONGUE and sens < 0 and abs(y - cy) < ly / 2 + .13:
+                        trous = [(.02, haut_), (bas_, bas)]
                 for a, b in trous:
                     if b - a < .22:
                         continue
@@ -507,16 +550,23 @@ def Charpente():
                 (x, z), d, nn = pan.pente(s, sens, -.0125)
                 for a, b in pan.plages(s, sens, .10, .03):
                     coupes = [a, t.h(a + .3 * (b - a), a + .7 * (b - a)), b] if b - a > 2.4 else [a, b]
-                    if pan is LONGUE and sens < 0 and HAUT_CHEVETRE < s < BAS_CHEVETRE:
-                        coupes = [a, t.h(2, 4.5), CONDUIT[1] - .56, None, CONDUIT[1] + .56, b]
+                    for (_, cy, _, ly), (haut_, bas_) in zip(CONDUITS, CHEVETRES):
+                        if pan is LONGUE and sens < 0 and haut_ < s < bas_:
+                            g0, g1 = cy - ly / 2 - .09, cy + ly / 2 + .09
+                            k = next((i for i, c in enumerate(coupes[:-1]) if c is not None and coupes[i + 1] is not None and c < g0 and g1 < coupes[i + 1]), None)
+                            if k is None:                                                       # le joint tombait dans la trémie
+                                coupes = [c for c in coupes if c is None or not g0 - .2 < c < g1 + .2]
+                                k = next(i for i, c in enumerate(coupes[:-1]) if c is not None and coupes[i + 1] is not None and c < g0 and g1 < coupes[i + 1])
+                            coupes[k + 1:k + 1] = [g0, None, g1]
                     for y0, y1 in zip(coupes[:-1], coupes[1:]):
                         if y0 is not None and y1 is not None:
                             planche(t, (x, y0, z), (x, y1 - .003, z), large - .004, .025, "Solive", (nn[0], 0, nn[1]), .4, 1.3, .003, .15, .06)
     deux_toits(t, versants)
     glisse_dessous(t, 0, .40)
-    for s in (HAUT_CHEVETRE - .03, BAS_CHEVETRE + .03):                                       # chevêtre autour du conduit
-        (x, z), _, nn = pente(s, -1, -.083)
-        poutre(t, (x, CONDUIT[1] - .84, z), (x, CONDUIT[1] + .80, z), .10, .115, "Charpente", (nn[0], 0, nn[1]), .011, .9, fente=False)
+    for (_, cy, _, ly), c in zip(CONDUITS, CHEVETRES):
+        for s in (c[0] - .03, c[1] + .03):                                                     # chevêtre autour du conduit
+            (x, z), _, nn = pente(s, -1, -.083)
+            poutre(t, (x, cy - ly / 2 - .37, z), (x, cy + ly / 2 + .33, z), .10, .115, "Charpente", (nn[0], 0, nn[1]), .011, .9, fente=False)
     # Noues : deux gros arêtiers descendent de la croisée jusqu'aux coins du toit.
     for cote in (-1, 1):
         x = np.linspace(.04, RIVE - .10, 22)
@@ -569,10 +619,10 @@ def Charpente():
                 (x, z), d, _ = pan.pente((s0 + s1) / 2, sens, -.06)
                 a = atan2(-d[1], abs(d[0]))
                 for y0, y1 in pan.plages((s0 + s1) / 2, sens, .30):
-                    if pan is LONGUE:
-                        t.volume((x, (y0 + y1) / 2, z), (s1 - s0 + .04, y1 - y0, .14), 0, sens * a)
+                    if pan is LONGUE:                                                       # remontées sous les ardoises bombées : rien ne s'y enfonce
+                        t.volume((x, (y0 + y1) / 2, z + float(bourrelet(x, CROISEE))), (s1 - s0 + .04, y1 - y0, .14), 0, sens * a)
                     else:
-                        t.volume(((y0 + y1) / 2, CROISEE - x, z), (y1 - y0, s1 - s0 + .04, .14), 0, 0, sens * a)
+                        t.volume(((y0 + y1) / 2, CROISEE - x, z + float(bourrelet((y0 + y1) / 2, CROISEE - x))), (y1 - y0, s1 - s0 + .04, .14), 0, 0, sens * a)
     return t
 
 
@@ -642,85 +692,101 @@ def Rives():
 
 
 def Ardoises():
-    """Ardoises clivées, une par une, pureau décroissant, quelques-unes cassées, glissées ou moussues ; les deux toits se marient dans les noues."""
+    """Ardoises épaisses, rang par rang : deux centimètres de schiste, dix-neuf de pureau, chaque rang porté par les deux du dessous.
+    Les deux toits se marient dans les noues, puis la couverture se bombe (voir `bourrelet`)."""
     t = Toile("Ardoises", 27)
 
     def couvre(t, pan):
         h = t.h
         y0, y1 = pan.y0 - (.125 if pan is LONGUE else .0), pan.y1 + .125                   # les ardoises débordent la rive : on voit leur tranche
+        raide = lambda y: float(np.hypot(1, (bourrelet(0, y + .02) - bourrelet(0, y - .02)) / .04)) if pan is LONGUE else 1.   # le rouleau étire : on y pose plus étroit et plus épais
         for sens in (-1, 1):
-            s, rang = pan.long + .040, 0
+            s, joints = pan.long + .040, []
             while s > .10:
-                pureau = .165 + .045 * (s / pan.long)
-                long = pureau * 2.05
+                pureau = .172 + .030 * (s / pan.long)
+                long, leve = pureau * 2.1, .020 / pureau
                 haut = max(s - long, -.02)
                 (x, z), d, n = pan.pente(max((s + haut) / 2, .02), sens)
                 R = np.array([np.cross((d[0], 0, d[1]), (n[0], 0, n[1])), (d[0], 0, d[1]), (n[0], 0, n[1])])
                 (x, z), _, _ = pan.pente(max(haut, 0), sens, .012)
+                avant, joints = joints, []
                 for a, b in pan.plages(min((s + haut) / 2, pan.long), sens, .11):
                     noue_a, noue_b = a > pan.y0 + .01 if pan is LONGUE else True, b < pan.y1 - .01
-                    a, b = a if noue_a else y0 + h(-.022, .022), b if noue_b else y1 + h(-.022, .022)
-                    for c, n_ in ([] if noue_a else [(a, 1)]) + ([] if noue_b else [(b, -1)]):    # doublis de rive : une ardoise plus forte sous chaque rang
-                        _pose_ardoise(t, x - R[2, 0] * .020, c + n_ * (.10 + h(0, .014)), z - R[2, 2] * .020, R, .20, s - haut - h(.01, .05), s / pan.long, 0., h(.017, .024))
-                    y = a + (h(.02, .14) if rang % 2 else 0)
-                    if rang % 2:
-                        _pose_ardoise(t, x, a + .06, z, R, .135, s - haut, s / pan.long)
+                    a, b = a if noue_a else y0 + h(-.012, .012), b if noue_b else y1 + h(-.012, .012)
+                    for c, n_ in ([] if noue_a else [(a, 1)]) + ([] if noue_b else [(b, -1)]):    # la rive est feuilletée : trois ardoises de plus sous chaque rang
+                        for k in range(1, 4):
+                            _pose_ardoise(t, x - R[2, 0] * .019 * k, c + n_ * (.11 + h(-.006, .012) + .006 * k), z - R[2, 2] * .019 * k, R, .22, s - haut - h(.0, .035), s / pan.long, 0., h(.017, .021), leve, .7)
+                    y = a
                     while y < b - .001:
-                        l = h(.20, .34)
-                        l = b - y if b - y - l < .11 else l
+                        f = raide(y + .10)
+                        l = h(.22, .32) / f
+                        for _ in range(4):                                                  # un joint ne tombe jamais sur celui du rang d'en dessous
+                            if min((abs(y + l - j) for j in avant), default=1) > .055 / f:
+                                break
+                            l = h(.20, .34) / f
+                        l = b - y if b - y - l < .13 / f else l
                         c = y + l / 2
-                        dans = pan is LONGUE and sens < 0 and abs(c - CONDUIT[1]) < CONDUIT[3] / 2 + .04 and abs(x + d[0] * (s - haut) * .7 - CONDUIT[0]) < CONDUIT[2] / 2
-                        if not dans:
-                            creux = max(np.exp(-abs(c - a) / .22) if noue_a else 0, np.exp(-abs(c - b) / .22) if noue_b else 0)
-                            bord = not noue_a and y - a < .02 or not noue_b and b - y - l < .02
-                            _pose_ardoise(t, x, c, z, R, l - .004, s - haut, s / pan.long, creux, h(.014, .020) if bord else None)
+                        q = x + d[0] * (s - haut) * .7
+                        if not any(pan is LONGUE and sens < 0 and abs(c - cy) < ly / 2 + .04 and abs(q - cx) < lx / 2 for cx, cy, lx, ly in CONDUITS):
+                            creux = max(np.exp(-abs(c - a) / .24) if noue_a else 0, np.exp(-abs(c - b) / .24) if noue_b else 0)
+                            rive = max(0 if noue_a else np.exp(-abs(c - a) / .20), 0 if noue_b else np.exp(-abs(c - b) / .20))
+                            _pose_ardoise(t, x, c, z, R, l - .006, s - haut, s / pan.long, creux, h(.017, .023) * f, leve * f, rive)
                         y += l
+                        joints.append(y)
                 s -= pureau
-                rang += 1
         # Faîtières taillées dans le schiste, à recouvrement, scellées au mortier et prises par la mousse.
         y = y0
         while y < pan.y1:
             l = min(.44, pan.y1 + .05 - y)
             a = np.linspace(-1.18, 1.18, 11)
-            r1, serre = .166, 1. if pan is LONGUE else .80
+            r1, serre = .178, 1. if pan is LONGUE else .80
             ex = np.stack([np.sin(a) * r1 * serre, 0 * a, np.cos(a) * r1], 1)
-            de = np.stack([np.sin(a[::-1]) * (r1 - .020) * serre, 0 * a, np.cos(a[::-1]) * (r1 - .020)], 1)
+            de = np.stack([np.sin(a[::-1]) * (r1 - .024) * serre, 0 * a, np.cos(a[::-1]) * (r1 - .024)], 1)
             tour_ = np.concatenate([ex, de])
-            dx, dz = h(-.006, .006), h(-.005, .005)
-            an = [tour_ * k + vec(dx, yy, pan.faite - .130 + dz) for k, yy in ((1.03, y), (1.05, y + .02), (1.05, y + .05), (1., y + .065), (.985, y + l + .035))]
+            dx, dz = h(-.006, .006), h(-.005, .005) + .030
+            an = [tour_ * k + vec(dx, yy, pan.faite - .130 + dz) for k, yy in ((1.03, y), (1.05, y + .02), (1.05, y + .05), (1., y + .065), (.99, y + l * .5), (.985, y + l + .035))]
             t.peau(np.array(an), "Ardoise", sale=h(.15, .85), use=.45)
             y += l
         for s in (-1, 1):                                                                  # le mortier de scellement affleure à peine, noirci
-            x = .146 * serre
-            z = float(pan.toit(x)) + .030
+            x = .158 * serre
+            z = float(pan.toit(x)) + .060
             for c in np.arange(y0 + .02, pan.y1, .31):
-                bloc(t, (s * x, c + .15, z + h(-.004, .004)), (.030, .31 + h(0, .03), .026), "Mortier", None, .008, .008, .006, .05, .1, h(.55, .95))
+                bloc(t, (s * x, c + .15, z + h(-.004, .004)), (.030, .31 + h(0, .03), .030), "Mortier", None, .008, .008, .006, .05, .1, h(.55, .95))
     deux_toits(t, couvre)
     glisse_dessous(t, 0, .022)
+    for p in t.P:
+        p[:, 2] += bourrelet(p[:, 0], p[:, 1])
     return t
 
 
-def _pose_ardoise(t, x, c, z, R, l, long, bas, noue=0., ep=None):
-    """Une ardoise : ses bords cassés, son glissement, sa mousse. `bas` : 0 au faîte, 1 à l'égout ; `noue` : 1 au creux de la noue."""
+def _pose_ardoise(t, x, c, z, R, l, long, bas, noue, ep, leve, rive=0.):
+    """Une ardoise posée à plat sur les deux d'en dessous. `bas` : 0 au faîte, 1 à l'égout ; `noue`, `rive` : 1 là où l'eau et la mousse s'arrêtent."""
     h = t.h
     q = vec(x, c, z)
-    vert = np.clip(.14 + .30 * nuage(q[None], .55, 9, 3)[0] + .30 * (bas > .88) + .16 * (bas - .5) + .55 * noue, 0, .9) * h(.3, 1.3)
-    glisse = h(.02, .05) if h() < .016 else h(-.007, .010)
-    ar = h(-.020, .020)
+    tache = np.clip((nuage(q[None], .8, 9, 3)[0] - .30) * 1.4, 0, .35)
+    vert = np.clip(.05 + tache + .25 * (bas > .93) + .70 * noue * h(.4, 1.2) + .55 * rive * h(0, 1.3), 0, .95)
+    ar = np.clip(t.h(-.018, .018) + t.h(-.018, .018), -.032, .032)
     Rz = np.stack([R[0] * cos(ar) + R[1] * sin(ar), R[1] * cos(ar) - R[0] * sin(ar), R[2]])
-    leve = h(.028, .046)
+    leve = leve * h(1., 1.10)
     releve = np.stack([Rz[0], unit(Rz[1] + Rz[2] * leve), unit(Rz[2] - Rz[1] * leve)])
-    ardoise(t, q + R[1] * glisse, releve, l, long, ep or h(.009, .018), casse=.07 + .10 * (bas > .93), sale=vert)
+    ardoise(t, q + R[1] * h(-.006, .008), releve, l, long, ep, casse=.03 + .06 * (bas > .93), sale=vert)
 
 
 def Cheminee():
-    """Grosse souche de pierre moussue : assises croisées, solin de plomb, couronne en ressauts, une mitre noircie et son chapeau."""
+    """Les deux souches de pierre moussue : celle de l'âtre, au fond, et celle du poêle, qu'on voit de la rue à gauche du pignon."""
     t = Toile("Cheminee", 28)
-    cx, cy, lx, ly = CONDUIT
-    z, r = 4.06, 0
+    _souche(t, CONDUIT, 4.06, 6.95, 0), _souche(t, POELE, 3.30, 6.85, 1)
+    return t
+
+
+def _souche(t, conduit, pied, tete, rang):
+    """Une souche : assises croisées, solin de plomb, couronne en ressauts, un conduit de cuivre noirci."""
+    cx, cy, lx, ly = conduit
+    gonfle = float(bourrelet(cx, cy))
+    z, r = pied, 0
     k = dict(eclat=.026, arrondi=.026, relief=.010, maille=.075, use=.6)
     def vert(q):
-        return np.clip(.16 + .55 * nuage(q, 1.9, 4, 3) + .55 * np.clip((q[:, 2] - 7.0) / .5, 0, 1) + .35 * np.clip((5.7 - q[:, 2]) / .7, 0, 1), 0, .95)
+        return np.clip(.16 + .55 * nuage(q, 1.9, 4, 3) + .55 * np.clip((q[:, 2] - tete) / .5, 0, 1) + .35 * np.clip((tete - 1.3 - q[:, 2]) / .7, 0, 1), 0, .95)
     def assises(z0, z1, a, b, e=.24, r=0, sale=vert):
         for s in (-1, 1):
             if r % 2:
@@ -729,11 +795,11 @@ def Cheminee():
             else:
                 assise(t, cy - b / 2, cy + b / 2, cx + s * (a - e) / 2, z0, z1, e, normale=s, axe=1, long=(.24, .50), sale=sale, **k)
                 assise(t, cx - a / 2 + e, cx + a / 2 - e, cy + s * (b - e) / 2, z0, z1, e, normale=s, long=(.22, .52), sale=sale, **k)
-    while z < 7.00:
+    while z < tete:
         h = t.h(.17, .27)
         assises(z, z + h, lx, ly, r=r)
         z, r = z + h, r + 1
-    bloc(t, (cx, cy, (4.06 + z) / 2), (lx - .07, ly - .07, z - 4.06), "Mortier", None, .004, 0, .003, .3, 0, .35)
+    bloc(t, (cx, cy, (pied + z) / 2), (lx - .07, ly - .07, z - pied), "Mortier", None, .004, 0, .003, .3, 0, .35)
     for a, h in ((.12, .12), (.26, .17), (.16, .10)):
         assises(z, z + h, lx + a, ly + a, .34, r)
         z, r = z + h, r + 1
@@ -745,22 +811,21 @@ def Cheminee():
         o = b * TAU / 16
         clou(t, (cx + cos(o) * .300, cy + sin(o) * .300, z + .026), (cos(o), sin(o), 0), .010, "Cuivre")
     tour(t, [(.264, 0), (.276, .006), (.276, .030), (.264, .036)], (cx, cy, z + .20), "Cuivre", 40, sale=.35, use=.7)
-    t.ancre("fumee_0", (cx, cy, z + h))
+    t.ancre(f"fumee_{rang}", (cx, cy, z + h))
     # Solin de plomb battu, en gradins sur la pente.
     for s in (-1, 1):
         for i in range(6):
             x0 = cx - lx / 2 - .03 + i * (lx + .06) / 6
             x1 = x0 + (lx + .06) / 6 + .03
-            zz = float(toit((x0 + x1) / 2))
+            zz = float(toit((x0 + x1) / 2)) + gonfle
             bloc(t, ((x0 + x1) / 2, cy + s * (ly / 2 + .008), zz + .07), (x1 - x0, .012, .20), "Plomb", tourne((0, 1, 0), t.h(-.03, .03)), .003, .002, .002, .06, .4, .3)
     for x, dz in ((cx - lx / 2 - .012, .07), (cx + lx / 2 + .012, .08)):
-        bloc(t, (x, cy, float(toit(x)) + dz), (.014, ly + .05, .22), "Plomb", None, .003, .002, .003, .06, .4, .3)
+        bloc(t, (x, cy, float(toit(x)) + gonfle + dz), (.014, ly + .05, .22), "Plomb", None, .003, .002, .003, .06, .4, .3)
     # Cerclage de fer qui retient la souche depuis une vieille fissure.
-    for zc in (6.30,):
+    for zc in (tete - .70,):
         q = [(cx - lx / 2 - .012, cy - ly / 2 - .012), (cx + lx / 2 + .012, cy - ly / 2 - .012), (cx + lx / 2 + .012, cy + ly / 2 + .012), (cx - lx / 2 - .012, cy + ly / 2 + .012)]
         for (x0, y0), (x1, y1) in zip(q, q[1:] + q[:1]):
             n = unit(np.cross((x1 - x0, y1 - y0, 0), (0, 0, 1)))
             tube(t, [(x0, y0, zc), ((x0 + x1) / 2, (y0 + y1) / 2, zc + .004), (x1, y1, zc)], 1, "Fer", plat=(.010, .05), haut=(0, 0, 1), sale=.35, use=.3)
             clou(t, (x0 + (x1 - x0) * .2 + n[0] * .006, y0 + (y1 - y0) * .2 + n[1] * .006, zc), n, .016)
-    t.volume((cx, cy, 5.8), (lx + .05, ly + .05, 3.6))
-    return t
+    t.volume((cx, cy, (pied + z + h) / 2), (lx + .05, ly + .05, z + h - pied))

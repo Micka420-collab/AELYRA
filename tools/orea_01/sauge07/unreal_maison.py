@@ -321,11 +321,13 @@ def maison(kit, s):
             lumieres += 1
         if nom == "BP_MaisonSauge07" and "Fumee" in kit["modeles"] or nom == "BP_MaisonSauge07" and "Fumee_Verre" in kit["modeles"]:
             f = "Fumee_Verre" if "Fumee_Verre" in kit["modeles"] else "Fumee"
-            p = kit["ancres"]["Cheminee"]["fumee_0"]
-            o = a.ajoute(u.StaticMeshComponent, "Fumee", lieu_ue(p[:3], s), 0., ("Fumee",))
-            o.set_editor_property("static_mesh", u.load_asset(f"{MODELES}/SM_Sauge07_{f}"))
-            o.set_collision_profile_name("NoCollision")
-            o.set_editor_property("cast_shadow", False)
+            for k, p in sorted(kit["ancres"]["Cheminee"].items()):
+                if not k.startswith("fumee_"):
+                    continue
+                o = a.ajoute(u.StaticMeshComponent, "F" + k[1:], lieu_ue(p[:3], s), 0., ("Fumee",))
+                o.set_editor_property("static_mesh", u.load_asset(f"{MODELES}/SM_Sauge07_{f}"))
+                o.set_collision_profile_name("NoCollision")
+                o.set_editor_property("cast_shadow", False)
         a.fini()
         note(f"{nom} : {a.n} composants")
     bilan["lumieres"] = lumieres
@@ -347,7 +349,7 @@ def regarde(oeil, cible, s):
 
 
 def carte(kit, s, mat):
-    """Une carte à nous, vide de tout le reste : la maison sur son ponton mouillé, la mer, un soleil bas du sud-ouest."""
+    """Une carte à nous, vide de tout le reste : la maison sur son ponton mouillé, la mer, un soleil bas derrière le toit."""
     niveaux, acteurs = u.get_editor_subsystem(u.LevelEditorSubsystem), u.get_editor_subsystem(u.EditorActorSubsystem)
     sales = [p.get_name() for p in u.EditorLoadingAndSavingUtils.get_dirty_map_packages()]
     if [n for n in sales if n != CARTE]:
@@ -374,8 +376,8 @@ def carte(kit, s, mat):
     a = pose(u.load_asset(f"{MODELES}/SM_Sauge07_Porte"), "Porte", lieu_ue(porte[1:4], s), u.Rotator(yaw=porte[4] * s[0] * s[1]), "Porte_EssaiSauge07", "Battant=96,0")
     a.static_mesh_component.set_mobility(u.ComponentMobility.MOVABLE)
     pose(u.load_asset(f"{MODELES}/SM_Sauge07_Ponton"), "Ponton")
-    # Le soleil passe par-dessus l'épaule gauche du visiteur, bas et doré.
-    d = u.Vector(s[0] * .58, s[1] * .72, -.36)
+    # Le soleil tombe derrière la maison, à gauche : la façade reste dans l'ombre claire du soir, ses fenêtres et ses lanternes l'éclairent.
+    d = u.Vector(s[0] * .66, s[1] * -.66, -.30)
     soleil = pose(u.DirectionalLight, "Soleil", u.Vector(0, 0, 900), u.MathLibrary.make_rot_from_x(d))
     c = soleil.light_component
     c.set_mobility(u.ComponentMobility.MOVABLE)

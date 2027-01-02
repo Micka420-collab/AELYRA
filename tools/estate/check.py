@@ -4,9 +4,24 @@ from itertools import combinations_with_replacement
 import re
 import sys
 
+from .housing import corners, overlap, way_in
 from .world import Refused, Rules
 
 ELEMENTS = ("sap", "stone", "frost", "fire", "storm", "echo")
+
+
+def _fixed(ok, door, where, room):
+    """Ce que les murs tiennent reste dans la pièce, loin de la porte, et laisse de quoi entrer."""
+    w, d, boxes = room["width_m"] / 2, room["depth_m"] / 2, []
+    for row in room.get("fixed", ()):
+        good = len(row) == 5 and type(row[0]) is str and re.match("(le|la|les) |l’", row[0]) and row[3] > 0 and row[4] > 0      # l'écran dit « Table touche la cheminée »
+        ok(good, where + " : volume fixe illisible")
+        if not good:
+            continue
+        boxes.append(corners(*row[1:], 0))
+        ok(all(abs(x) <= w + .002 and abs(z) <= d + .002 for x, z in boxes[-1]), f"{where} : {row[0]} sort de la pièce")
+        ok(not overlap(boxes[-1], corners(0, -d + door["clear_m"] / 2, door["width_m"], door["clear_m"], 0)), f"{where} : {row[0]} bouche la porte")
+    ok(way_in(w, d, door, boxes), where + " : on n’y entre pas, même vide")
 
 
 def varieties(family):
@@ -102,6 +117,8 @@ def problems(rules):
             for r in before.get("rooms", ()):
                 n = after.get(r["id"])
                 ok(n is not None and all(n[k] >= r[k] for k in ("width_m", "depth_m", "furniture_max")), o["id"] + " : agrandir casserait " + r["id"])
+        for r in o.get("rooms", ()):
+            _fixed(ok, e["door"], o["id"] + "/" + r["id"], r)
     for f in rules.furniture.values():
         ok(f["id"] in rules.items and rules.items[f["id"]]["category"] in ("housing", "quest"), f["id"] + " : meuble sans objet")
         ok(0 < f["w"] <= 5 and 0 < f["d"] <= 5, f["id"] + " : dimensions invalides")

@@ -15,7 +15,7 @@ from toile import tourne
 
 FIXES = {
     "corps": ["Murs", "Fondation", "Marches", "Colombages", "Charpente", "Rives", "Ardoises", "Cheminee"],
-    "ouvrages": ["Fenetres", "Rosace", "Marquise", "Gouttieres", "Foyer", "Plancher", "Lambris"],
+    "ouvrages": ["Fenetres", "Rosace", "Marquise", "Gouttieres", "Foyer", "Poele", "Plancher", "Lambris"],
 }
 ETAGE = {"ouvrages": ["Mezzanine", "Escalier", "GardeCorps"]}
 MODULES = ("corps", "ouvrages", "mobilier", "etoffes", "jardin", "souvenirs")
@@ -121,12 +121,20 @@ def _dedans(p):
     for k, n, a in ((0, "Bocaux", 0), (1, "TropheeBoussole", 12), (2, "LanternePosee", 0), (3, "Theiere", 30)):
         p.ancre(e, "Foyer", f"manteau_{k}", n, a)
     p.ancre(e, "Foyer", "au_dessus", "CarteMurale", 0, (0, 0, -.12))
+    # Le poêle de l'entrée : son feu regarde la porte, sa lanterne pend derrière la fenêtre de gauche.
+    p.ancre(e, "Poele", "foyer", "BuchesFoyer", 90).ancre(e, "Poele", "crochet", "Lanterne", 20)
+    p.ancre(e, "Poele", "tablette_0", "Tasse", 60).ancre(e, "Poele", "tablette_1", "Chandelle", 0)
     p.pose(e, "Tapis", -1.72, 4.78, .002)
     p.pose(e, "Fauteuil", -2.86, 5.30, 0, 150, accoudoir="Plaid").pose(e, "Fauteuil", -.78, 5.26, 0, -149, assise="Coussin")
     p.pose(e, "Tabouret", -1.84, 5.15, .05, 10, dessus="Tasse")
     # La table, le pain, les chaises tirées comme si l'on venait de se lever.
     p.pose(e, "Table", 2.35, 2.78, 0, 0, centre="Bougeoir", place_0=("Vaisselle", 180), place_1="Pain")
     p.pose(e, "Chaise", 1.98, 2.10, 0, 184).pose(e, "ChaiseB", 2.74, 3.46, 0, -3).pose(e, "ChaiseC", 2.86, 1.98, 0, 158)
+    # Aux fenêtres de la rue, une lumière et trois silhouettes : on sait que quelqu'un vit là.
+    for c, a, autres in ((-3.50, 20, (("TropheeCloche", -3.06, 0), ("LivreF", -2.80, 90))), (3.47, 160, (("Theiere", 3.10, 200), ("Bocaux", 2.86, 0)))):
+        p.pose(e, "Bougeoir", c, -.04, .845, a)
+        for n, x, b in autres:
+            p.pose(e, n, x, -.04, .845, b)
     # Le mur du fond : buffet, vaisselier, casseroles.
     p.pose(e, "Buffet", .86, 7.35).pose(e, "Vaisselier", .86, 7.60, .965, **{f"assiette_{k}": "AssietteB" if k in (1, 6) else "Assiette" for k in range(8) if k != 3})
     p.pose(e, "Vaisselle", 1.34, 7.22, .965, 190).pose(e, "Tasse", 1.02, 7.20, .965, 40).pose(e, "Tasse", .90, 7.25, .965, 250).pose(e, "Bocaux", .82, 7.24, .965, 4)
@@ -135,6 +143,11 @@ def _dedans(p):
     p.pose(e, "Lit", 3.72, 6.50, 0, -90, matelas="Matelas").pose(e, "Oreiller", 4.46, 6.86, .61, -90).pose(e, "OreillerB", 4.46, 6.14, .61, -90)
     m = toile("Lit").ancres["matelas"][0][2] + .2
     p.pose(e, "Couette", 3.66, 6.50, m, -90)
+    bord = corps.BORD + .09                                                                       # l'alcôve se ferme par des tentures, pendues au bord de la mezzanine
+    p.pose(e, "Tringle", 3.20, bord, 2.42, 180)                                                   # deux tringles qui se croisent, comme sur une baie large
+    p.pose(e, "Tringle", 3.91, bord + .045, 2.42, 180)
+    for x, n in ((2.70, "RideauMiroir"), (3.52, "Rideau"), (4.06, "RideauMiroir"), (4.40, "Rideau")):
+        p.pose(e, n, x, bord, 2.42, 180)
     p.pose(e, "Chevet", 4.56, 5.38, 0, -90, chandelle="Chandelle", livre=("LivreF", 90))
     p.pose(e, "TapisRond", 2.10, 5.62, .002)
     # Le mur de droite : livres sous la fenêtre, tableau des découvertes, souvenirs.
@@ -158,18 +171,18 @@ def _dedans(p):
     p.pose(e, "TableauDecouvertes", M - .005, 4.42, 1.72, -90)
     p.pose(e, "EtagereSouvenirs", M - .005, .98, 1.50, -90, objet1="TropheePlume", objet2="TropheeCloche", objet3="TropheeBrume")
     p.pose(e, "Coffre", 3.22, .58, 0, 180, charniere="Couvercle")
-    # Le mur de gauche et l'entrée : vitrine, socle, journal, poteau des jours.
-    p.pose(e, "Vitrine", -4.56, .47, 0, 90, objet1="TropheeMasque", objet2="TropheeEclat", objet4="Cloche")
-    p.pose(e, "SocleTrophee", -4.52, 1.36, 0, 90, objet="TropheePince")
-    p.pose(e, "Banc", -3.20, .36, 0, 180, place_0="CoussinB")
+    # L'entrée : vitrine, socle dans l'angle, banc face au poêle, journal, poteau des jours.
+    p.pose(e, "Vitrine", -1.74, .26, 0, 180, objet1="TropheeMasque", objet2="TropheeEclat", objet4="Cloche")
+    p.pose(e, "SocleTrophee", -4.50, .36, 0, 120, objet="TropheePince")
+    p.pose(e, "Banc", -3.20, .20, 0, 180, place_0="CoussinB")
     p.pose(e, "Lutrin", -2.35, 2.72, 0, 12, journal="Journal")
     p.pose(e, "PoteauDesJours", 1.30, .03, 0, 180).pose(e, "TapisRond", 0, 1.35, .002, 40).pose(e, "Balai", -4.62, 5.05, 0, 90).pose(e, "Sac", 2.02, 7.30, 0, 15)
     # Aux fenêtres, des rideaux de lin ; aux solives, des herbes et des lanternes ; sous la croisée, le lustre.
     for c, y, a in ((-3.216, .15, 180), (3.216, .15, 180), (3.216, P - .15, 0)):              # au fond à gauche, la cheminée prend la place
         R = tourne((0, 0, 1), radians(a))
         p.pose(e, "Tringle", c, y, 2.42, a)
-        for s, n in ((-1, "Rideau"), (1, "RideauMiroir")):
-            d = R @ np.array([s * .62, 0, 0])
+        for s, n in ((-1, "Rideau"), (1, "RideauMiroir")):                                     # ouverts sur la rue, tirés côté chambre
+            d = R @ np.array([s * (.98 if a else .44), 0, 0])
             p.pose(e, n, c + d[0], y + d[1], 2.42, a)
     for k, a in ((0, 10), (1, 70), (2, 120)):
         p.ancre("ExempleEtage", "Mezzanine", f"solive_{k}", "HerbesSechees", a)

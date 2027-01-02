@@ -18,7 +18,7 @@ X0, Y0, X1, Y1 = -6.2, -3.2, 6.2, 9.2
 # Ce que le joueur vient faire, et où il se tient pour le faire.
 PORTES = {("Chaudron", "Foyer"), ("Lutrin", "Journal")}                     # posés l'un dans l'autre exprès
 BUTS = {"foyer": (-1.86, 6.05), "table": (2.35, 1.62), "lit": (2.45, 6.45), "bibliotheque": (3.95, 2.66), "tableau": (4.1, 4.42), "etagere": (4.1, 1.25),
-        "buffet": (.86, 6.55), "lutrin": (-2.3, 2.0), "vitrine": (-3.75, .9), "escalier": None, "coffre": (3.22, 1.35)}
+        "buffet": (.86, 6.55), "lutrin": (-2.3, 2.0), "vitrine": (-1.74, 1.05), "poele": (-2.20, 1.78), "trophee": (-4.20, 1.05), "escalier": None, "coffre": (3.22, 1.35)}
 
 
 def boites(poses=None, groupes=("Bati", "Mezzanine", "Jardin", "Exemple", "ExempleEtage", "Lierre"), ouverture=-96):
@@ -121,7 +121,7 @@ def atteint(liste, depart=(0., -2.6)):
 def chocs(liste, jeu=.03):
     """Meubles enfoncés l'un dans l'autre de plus de `jeu`, hors pièces portées l'une par l'autre."""
     libres = [(n, r, c) for n, r, c in liste if r >= sum(map(len, maison.FIXES.values())) + sum(map(len, maison.ETAGE.values())) and n not in ("Porte", "Volet", "VoletMiroir")]
-    fixes = [(n, r, c) for n, r, c in liste if n in ("Murs", "Escalier", "Mezzanine", "Foyer", "GardeCorps", "Fondation", "Cheminee")]
+    fixes = [(n, r, c) for n, r, c in liste if n in ("Murs", "Escalier", "Mezzanine", "Foyer", "Poele", "GardeCorps", "Fondation", "Cheminee")]
     out = set()
     g = (np.arange(7) + .5) / 7
     U = np.stack(np.meshgrid(g, g, g, indexing="ij"), -1).reshape(-1, 3)

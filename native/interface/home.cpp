@@ -181,6 +181,15 @@ bool Home::feed(const std::string& what, const Json& data) {
             HomeRoom r;
             if (row["id"].str().empty() || row["nom"].str().empty() || !numbers(row, {"largeur", "profondeur", "prix"}) || !counts(row, "maximum") || row["largeur"].num() <= 0 || row["profondeur"].num() <= 0) return false;
             r.plan = {row["id"].str(), row["nom"].str(), row["largeur"].num(), row["profondeur"].num(), int(row["maximum"].num()), static_cast<long long>(row["prix"].num())};
+            if (row["fixes"].items.size() > size_t(kFixed)) return false;
+            for (auto& f : row["fixes"].items) {                            // [[« la cheminée », x, z, largeur, profondeur], …]
+                if (f.items.size() != 5 || f.items[0].str().empty()) return false;
+                double v[4];
+                for (size_t i = 0; i < 4; ++i) { if (f.items[i + 1].kind != Json::Number) return false; v[i] = f.items[i + 1].num(); }
+                for (double n : v) if (!(std::fabs(n) <= 1000)) return false;
+                if (!(v[2] > 0 && v[3] > 0)) return false;
+                r.plan.fixed.push_back({f.items[0].str(), v[0], v[1], v[2], v[3]});
+            }
             r.built = row["batie"].truthy();
             r.walls = row["murs"].str(); r.floors = row["sols"].str();
             r.layout = read_layout(row["disposition"]);

@@ -51,9 +51,20 @@ L'heure n'est connue que pour `boss`, `family` et `zone`. Pour les autres, elle 
 
 Une grande place accepte aussi un petit souvenir. Une petite refuse un grand. La Maison de la Sauge a 3 places sur le manteau, 4 au mur, 1 carte et son chambranle. L'alcôve et le camp de guilde n'ont pas de cheminée. Les places fixes sont toutes dans la première pièce, `main`. Agrandir un domaine de guilde n'en retire jamais, et la vérification des données le garantit.
 
+### Ce qui appartient aux murs
+
+La cheminée, le poêle et l'escalier de la Maison de la Sauge occupent leur place. Une pièce de `estate.json` les liste dans `fixed`, un volume par ligne : `[nom avec son article, x, z, largeur, profondeur]`, en mètres, dans le repère des meubles. Ils ne se vendent pas, ne se déplacent pas et ne comptent pas dans la limite de meubles.
+
+- `estate.furnish` refuse tout ce qui les recouvre, tapis compris : « Table de corail touche la cheminée ».
+- Ils comptent pour le passage depuis la porte, comme des meubles.
+- `tools.estate.check` refuse un volume mal écrit, hors de la pièce, devant la porte, ou qui empêcherait d'entrer dans la pièce vide.
+- L'écran reçoit les mêmes lignes dans `fixes`, 16 au plus par pièce, et applique la même règle avant d'envoyer la demande.
+
+Les autres maisons n'en ont pas encore : on ajoutera leurs volumes quand leurs murs seront bâtis.
+
 ### Quand les meubles bougent
 
-`carry(avant, après, lignes)` est une fonction pure de `tools/estate/keepsakes.py`. L'écran devra la reproduire telle quelle pour montrer le résultat avant la réponse du serveur.
+`carry(avant, après, lignes)` est une fonction pure de `tools/estate/keepsakes.py`. L'écran devra la reproduire telle quelle pour montrer le résultat avant la réponse du serveur. `tests/estate/carry_cases.json` donne 53 cas avec leur réponse : les essais du serveur les lisent, ceux de l'écran peuvent lire les mêmes.
 
 1. Un meuble retrouvé exactement en place (même objet, même position, même angle) garde ce qu'il porte, même s'il ne porte rien.
 2. Les meubles restants se traitent type par type, dans l'ordre des deux aménagements. Le premier reprend la charge du premier ancien non retrouvé, le deuxième celle du deuxième, et ainsi de suite. Un ancien vide compte : décaler deux socles ne fait pas changer un trophée de socle.

@@ -8,13 +8,13 @@ La maison à colombages du quai, refaite d'après l'image donnée par Micka le 2
 
 | Groupe | Pièces | Rôle |
 |---|---|---|
-| Bâti | murs, soubassement, marches, colombages, charpente, rives, ardoises, cheminée, fenêtres, rosace, porche, gouttières, foyer, planchers, lambris | la maison nue, celle qu'on achète |
+| Bâti | murs, soubassement, marches, colombages, charpente, rives, ardoises, cheminée, poêle de pierre, fenêtres, rosace, porche, gouttières, foyer, planchers, lambris | la maison nue, celle qu'on achète |
 | Mezzanine | plancher haut, escalier, garde-corps | l'agrandissement « Mezzanine » déjà vendu par les règles du logement |
 | Jardin | jardinières, jarres, pots, tonneaux, caisses, mousses, feuilles mortes | le décor du seuil |
 | Lierre | lierre du poteau, rosier blanc de la rive | la plante qui grandit avec l'âge de la maison |
 | Exemple | une décoration complète du rez-de-chaussée et de l'étage | montre ce qu'un joueur peut composer ; chaque meuble est une pièce séparée |
 
-Les deux toits se croisent et chaque ardoise est posée une à une. Les fenêtres et la rosace sont en verre teinté serti de plomb. La porte s'ouvre vers la pièce, autour de ses propres gonds.
+Les deux toits se croisent et chaque ardoise est posée une à une, en rangs réguliers, sur les deux rangs du dessous. La couverture s'enroule sur les rives : c'est la bande d'ardoises qu'on voit de la rue. Deux conduits de pierre la traversent, celui de la cheminée au fond et celui du poêle à gauche du pignon ; chevrons, voliges et pannes s'ouvrent autour d'eux. Les fenêtres et la rosace sont en verre teinté serti de plomb. La porte s'ouvre vers la pièce, autour de ses propres gonds.
 
 ## La refaire
 
@@ -39,7 +39,7 @@ blender -b --factory-startup -P tools/orea_01/sauge07/fabrique.py -- DOSSIER
 
 `python tools/orea_01/sauge07/tests/test_maison.py` construit chaque pièce puis parcourt la maison :
 
-- aucune face à l'envers dans un morceau fermé, aucune matière inconnue, aucune pièce au-dessus de 180 000 triangles ;
+- aucune face à l'envers dans un morceau fermé, aucune matière inconnue, aucune pièce au-dessus de 180 000 triangles, sauf le toit (200 000) ;
 - porte ouverte, un héros de 34 cm de rayon et 1,80 m va du ponton au feu, à la table, au lit, aux livres, aux trophées et à l'étage, sans marche de plus de 30 cm ;
 - porte fermée, il n'entre pas ;
 - aucun meuble n'est enfoncé dans un autre de plus de 3 cm.
@@ -62,4 +62,4 @@ Les onze jeux de matières viennent de Poly Haven, sous CC0. Auteurs, adresses, 
 ## Limites connues
 
 - Les flammes sont des volumes simples ; leur mouvement vient de la matière dans Unreal.
-- La maison pèse plus de deux millions de triangles, pensés pour Nanite. Sans Nanite, il faudra des versions allégées.
+- La maison pèse environ trois millions de triangles, pensés pour Nanite. Sans Nanite, il faudra des versions allégées.

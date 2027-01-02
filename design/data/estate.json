@@ -84,7 +84,13 @@
           "width_m": 9.648,
           "depth_m": 7.628,
           "price_gold": 0,
-          "furniture_max": 12
+          "furniture_max": 12,
+          "fixed": [
+            ["la cheminée", -1.86, 3.006, 2.34, 1.61],
+            ["le poêle", -3.2, -2.034, 1.24, 1.03],
+            ["l’escalier", -4.347, -0.704, 0.954, 2.98],
+            ["l’escalier", -2.56, 0.311, 2.62, 0.95]
+          ]
         },
         {
           "id": "loft",

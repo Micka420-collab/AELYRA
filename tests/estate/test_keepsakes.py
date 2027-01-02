@@ -1,6 +1,7 @@
 """La maison se souvient : preuves, exposition, livre d'or, encoches, façade et journal."""
 import copy
 import json
+from pathlib import Path
 from random import Random
 import unittest
 
@@ -269,7 +270,7 @@ class ShowTest(Home):
 
     def test_furniture_carries_what_it_can(self):
         self.give(A, "trophy_plinth", "salt_bookcase", "table_coral", "astral_chair")
-        self.do(A, "estate.furnish", self.e, "main", [["astral_chair", 3, 3, 0], ["trophy_plinth", 0, 0, 0], ["salt_bookcase", -3, 3, 0], ["table_coral", -3, 0, 0]])
+        self.do(A, "estate.furnish", self.e, "main", [["astral_chair", 3, 3, 0], ["trophy_plinth", 0, 0, 0], ["salt_bookcase", 1, 3, 0], ["table_coral", 3, 0, 0]])
         s = self.small
         rows = [[1, 0, self.big], *([2, i, s[i]] for i in range(4)), [3, 0, s[4]], [3, 1, s[5]]]
         self.do(A, "home.show", self.e, "main", rows)
@@ -300,8 +301,8 @@ class ShowTest(Home):
 
     def test_moving_furniture_keeps_what_it_carries(self):
         self.give(A, ("trophy_plinth", 3), ("salt_bookcase", 1))
-        plinth = lambda x: ["trophy_plinth", x, 1, 0]
-        case, s = ["salt_bookcase", 0, 3, 0], self.small
+        plinth = lambda x: ["trophy_plinth", x, 1.5, 0]
+        case, s = ["salt_bookcase", 1, 3, 0], self.small
         furnish = lambda *rows: self.do(A, "estate.furnish", self.e, "main", list(rows))
         furnish(plinth(-2), case, plinth(2))
         self.do(A, "home.show", self.e, "main", [["wall", 0, s[0]], [0, 0, self.big], [1, 3, s[1]], [2, 0, "boss:" + OTHER_BOSS]])
@@ -320,7 +321,7 @@ class ShowTest(Home):
         """L'écran renvoie les angles lus au serveur : ils doivent être reconnus, même quand l'angle demandé était négatif."""
         self.give(A, ("trophy_plinth", 2))
         for yaw in (-32.09, -127.98, 30, -.0004):
-            self.do(A, "estate.furnish", self.e, "main", [["trophy_plinth", -2, 1, yaw], ["trophy_plinth", 2, 1, yaw]])
+            self.do(A, "estate.furnish", self.e, "main", [["trophy_plinth", -2, 1.5, yaw], ["trophy_plinth", 2, 1.5, yaw]])
             self.do(A, "home.show", self.e, "main", [[0, 0, self.small[0]], [1, 0, self.small[1]]])
             layout = json.loads(json.dumps(self.at(self.e).rooms["main"]["layout"]))
             self.do(A, "estate.furnish", self.e, "main", layout[::-1])
@@ -331,7 +332,7 @@ class ShowTest(Home):
 
     def test_nudging_every_plinth_moves_no_trophy(self):
         self.give(A, ("trophy_plinth", 3))
-        plinths = lambda *xs: self.do(A, "estate.furnish", self.e, "main", [["trophy_plinth", x, 1, 0] for x in xs])
+        plinths = lambda *xs: self.do(A, "estate.furnish", self.e, "main", [["trophy_plinth", x, 1.5, 0] for x in xs])
         plinths(-2, 2)
         self.do(A, "home.show", self.e, "main", [[1, 0, self.big]])
         plinths(-1.9, 2.1)
@@ -364,22 +365,11 @@ class CarryTest(unittest.TestCase):
             self.assertTrue(0 <= one < 360 and angle(one) == one and angle(one - 360) == one, n)
 
     def test_written_cases(self):
-        p, q, t, u, v = (("trophy_plinth", x, 0.0, 0.0) for x in (0.0, 1.0, 2.0, 3.0, 4.0))
-        case = ("salt_bookcase", 0.0, 3.0, 0.0)
-        for old, new, rows, want in (
-                ((p, q), (q, p), ((0, 0, "a"), (1, 0, "b")), ((1, 0, "a"), (0, 0, "b"))),                          # même place, autre rang
-                ((p, q), (t, u), ((1, 0, "b"),), ((1, 0, "b"),)),                                                   # tout bouge, même nombre : le premier va au premier, même vide
-                ((p, q), (t, u, v), ((1, 0, "b"),), ((1, 0, "b"),)),
-                ((p, q, t), (q, u, v), ((2, 0, "c"),), ((2, 0, "c"),)),                                              # q n'a pas bougé ; p vide va à u, t à v
-                ((p, q), (t,), ((1, 0, "b"),), ((0, 0, "b"),)),                                                     # le socle vide ne prend pas la place du plein
-                ((p, q, t), (u, v), ((1, 0, "b"), (2, 0, "c")), ((0, 0, "b"), (1, 0, "c"))),                        # un de moins : le vide s'efface, l'ordre reste
-                ((p, q, t), (u, v), ((2, 0, "c"),), ((1, 0, "c"),)),                                                # un de moins, deux vides : un seul s'efface
-                ((p, q), (t,), ((0, 0, "a"), (1, 0, "b")), ((0, 0, "a"),)),                                         # deux pour un : le premier passe
-                ((p, q), (q,), ((0, 0, "a"),), ()),                                                                 # q n'a pas bougé : il reste vide
-                ((p,), (case,), ((0, 0, "a"), ("wall", 1, "b")), (("wall", 1, "b"),)),                              # un autre meuble ne reprend rien
-                ((), (p,), (), ()), ((p,), (), (), ()),
-                ((case,), (("salt_bookcase", 1.0, 3.0, 90.0),), ((0, 3, "a"), (0, 1, "b")), ((0, 3, "a"), (0, 1, "b")))):
-            self.assertEqual(carry(old, new, rows), want)
+        tuples = lambda rows: tuple(tuple(row) for row in rows)
+        cases = json.loads((Path(__file__).parent / "carry_cases.json").read_text(encoding="utf-8"))["cas"]
+        self.assertGreater(len(cases), 50)
+        for c in cases:
+            self.assertEqual(carry(tuples(c["avant"]), tuples(c["apres"]), tuples(c["lignes"])), tuples(c["attendu"]), c["pourquoi"])
 
     def test_nothing_is_doubled_nor_lost_without_cause(self):
         rng, kinds, moved, stayed, dropped = Random(11), [*SUPPORTS, "astral_chair"], 0, 0, 0
@@ -887,7 +877,7 @@ class SafetyTest(Home):
             args = {"home.show": (e.id, "main", rows), "home.sign": (e.id, rng.choice(SIGNS)), "home.notch": (e.id,), "home.name": (e.id, rng.choice(("Le Repos", None, "x"))), "home.erase": (e.id, rng.choice(people)),
                     "estate.furnish": (e.id, "main", layout), "estate.friend": (e.id, rng.choice(people), rng.random() < .8), "estate.access": (e.id, rng.choice(("public", "public", "friends", "private"))),
                     "voice.block": (rng.choice(people), rng.random() < .3), "guild.leave": (), "estate.sell": (e.id,)}[command]
-            if command in ("guild.leave", "estate.sell") and rng.random() < .9:
+            if command in ("guild.leave", "estate.sell") and rng.random() < .8:
                 continue
             if args and rng.random() < .15:
                 args = list(args)
