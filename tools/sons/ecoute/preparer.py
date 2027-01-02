@@ -8,7 +8,7 @@ Un seul gain par famille, jamais par prise : rien n'est compressé ni limité, o
 Une boucle est écrite avec un quart de seconde de plus devant et derrière. Comme elle est périodique, la page peut
 tourner de « marge » à « marge + durée » sans raccord, quel que soit le retard que le décodeur MP3 du téléphone ajoute.
 """
-import concurrent.futures as cf, html, json, os, pathlib, re, subprocess, sys
+import concurrent.futures as cf, html, itertools, json, os, pathlib, re, subprocess, sys
 
 import numpy as np
 import soundfile as sf
@@ -33,9 +33,13 @@ def definitions():
 
 def repartir(lieu, sons):
     """Chaque son rangé va à une famille de la page et une seule ; un son oublié ou une famille vide arrête tout.
-    « hors » nomme, avec sa raison, ce qui est rangé mais ne s'écoute pas."""
+    « hors » nomme, avec sa raison, ce qui est rangé mais ne s'écoute pas.
+    « reunit » fait entendre plusieurs familles sur une ligne, à tour de rôle : une inspiration, une expiration, puis les suivantes."""
     prefixe, hors = lieu.get('prefixe', ''), set(lieu.get('hors', {}))
-    trouves = {k: [] for k in [f['id'] for f in lieu['familles']] + sorted(hors)}
+    noms = [n for f in lieu['familles'] for n in f.get('reunit', [f['id']])] + sorted(hors)
+    if len(set(noms)) != len(noms):
+        raise SystemExit(f"{lieu['id']} : une famille est demandée deux fois")
+    trouves = {k: [] for k in noms}
     for s in sons:
         nom = pathlib.Path(s['fichier']).stem.removeprefix(prefixe)
         cle = next((k for k in (nom, s.get('famille', '').removeprefix(prefixe), re.sub(r'_\d+$', '', nom)) if k in trouves), None)
@@ -44,7 +48,20 @@ def repartir(lieu, sons):
         trouves[cle].append(s)
     if vides := [k for k, v in trouves.items() if not v]:
         raise SystemExit(f"{lieu['id']} : familles sans aucun son : {', '.join(vides)}")
-    return {k: v for k, v in trouves.items() if k not in hors}
+    return {f['id']: [s for tour in itertools.zip_longest(*(trouves[n] for n in f.get('reunit', [f['id']]))) for s in tour if s] for f in lieu['familles']}
+
+
+def partager(lieux, catalogues):
+    """Des lieux peuvent puiser dans le même dossier : ensemble, ils doivent le vider. Rend, pour chaque lieu, les sons de ses familles."""
+    parts = {}
+    for dossier in dict.fromkeys(l['dossier'] for l in lieux if 'dossier' in l):
+        la = [l for l in lieux if l.get('dossier') == dossier]
+        tout = {**la[0], 'id': ' et '.join(l['id'] for l in la), 'familles': [f for l in la for f in l['familles']], 'hors': {k: v for l in la for k, v in l.get('hors', {}).items()}}
+        if len({l.get('prefixe', '') for l in la}) > 1 or len({f['id'] for f in tout['familles']}) != len(tout['familles']):
+            raise SystemExit(f"{tout['id']} : même dossier, mais un préfixe différent ou une famille en double")
+        sons = repartir(tout, catalogues(dossier))
+        parts |= {l['id']: {f['id']: sons[f['id']] for f in l['familles']} for l in la}
+    return parts
 
 
 def verifier(lieux):
@@ -169,13 +186,14 @@ def main(racine, sortie, voulues):
     for d in ('son', 'vue'):
         (sortie / d).mkdir(parents=True, exist_ok=True)
     taches, lieux = [], []
-    fiches = {}
-    for lieu in definitions():
+    fiches, voulus = {}, definitions()
+    parts = partager(voulus, lambda d: json.loads((racine / d / 'catalogue.json').read_text(encoding='utf-8'))['sons'])
+    for lieu in voulus:
         lieux.append({k: lieu[k] for k in ('id', 'nom', 'invite', 'fond', 'reprend') if k in lieu})
         if 'reprend' in lieu:
             continue
         if 'dossier' in lieu:
-            sons = repartir(lieu, json.loads((racine / lieu['dossier'] / 'catalogue.json').read_text(encoding='utf-8'))['sons'])
+            sons = parts[lieu['id']]
         else:
             sons = {}
             for fam in lieu['familles']:
@@ -191,7 +209,7 @@ def main(racine, sortie, voulues):
             taches.append((lieu, fam, l))
     ancien = sortie / 'donnees.json'
     gardees = {f['id']: f for x in json.loads(ancien.read_text(encoding='utf-8'))['lieux'] for f in x.get('familles', [])} if voulues and ancien.exists() else {}
-    voulues = voulues if gardees else set()        # sans préparation précédente, tout est à faire
+    # sans préparation précédente, rien n'est gardé : tout est donc à faire
     a_faire = [t for t in taches if not voulues or (cle := f"{t[0]['id']}-{t[1]['id']}") in voulues or cle not in gardees]
     with cf.ProcessPoolExecutor() as ex:
         for f in ex.map(faire, *zip(*a_faire), [racine] * len(a_faire), [sortie] * len(a_faire)):

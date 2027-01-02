@@ -38,6 +38,7 @@ h1{font-size:clamp(23px,5.4vw,32px)}
 #nom{font-size:clamp(31px,7.4vw,46px)}
 #ou{margin-top:5px;font-size:18px;line-height:1.35;max-width:36em}
 #qui{margin-top:5px;font-size:15px;line-height:1.35;color:var(--doux);overflow-wrap:anywhere}
+#qui summary{width:fit-content;padding:5px 0;cursor:pointer}
 #juger{display:grid;grid-template-columns:72px minmax(0,1fr) minmax(0,1fr);gap:10px;padding:14px var(--marge) 0}
 #juger button{min-height:64px;font-size:19px}
 #jouer{border-radius:50%;width:72px;min-height:72px!important;background:var(--encre);color:var(--creux);display:grid;place-content:center}
@@ -110,7 +111,7 @@ h1{font-size:clamp(23px,5.4vw,32px)}
    <div id="tete"></div>
    <div id="attente"></div>
   </div>
-  <div id="dit"><h2 id="nom"></h2><p id="ou"></p><p id="qui"></p></div>
+  <div id="dit"><h2 id="nom"></h2><p id="ou"></p><div id="qui"></div></div>
   <div id="juger">
    <button id="jouer" aria-pressed="false" aria-label="Écouter"><svg class="lance" viewBox="0 0 30 30" aria-hidden="true"><path d="M8 3.5v23L27 15z"/></svg><svg class="arret" viewBox="0 0 30 30" aria-hidden="true"><path d="M6 6h18v18H6z"/></svg></button>
    <button class="choix" id="refais" aria-pressed="false">À refaire</button>
@@ -301,11 +302,16 @@ function montrer(f) {
   qui.replaceChildren(document.createTextNode(f.boucle ? `Tourne sans fin, ${Math.round(f.boucle)} secondes. ` : n > 1 ? `${n} prises${f.total ? ` sur ${f.total}` : ''}. ` : ''));
   const gens = new Map();
   for (const [auteur, , licence, , lien] of f.credits) if (!gens.has(auteur)) gens.set(auteur, [licence, lien]);
+  let noms = qui;
+  if (gens.size > 6) {          // un montage réunit beaucoup de monde : la liste se déplie, et les boutons restent sous le pouce
+    noms = document.createElement('details'); const titre = document.createElement('summary');
+    titre.textContent = `Enregistré par ${gens.size} personnes`; noms.append(titre); qui.append(noms);
+  }
   [...gens].forEach(([auteur, [licence, lien]], i) => {
     const a = document.createElement('a'); a.textContent = auteur; if (/^https:\/\//.test(lien)) a.href = lien;
-    qui.append(i ? ', ' : 'Enregistré par ', a, ` (${LICENCES[licence] || licence})`);
+    noms.append(i ? ', ' : gens.size > 6 ? '' : 'Enregistré par ', a, ` (${LICENCES[licence] || licence})`);
   });
-  qui.append('.');
+  noms.append('.');
   const zone = $('prises');
   zone.replaceChildren(...f.prises.map(([d, l], i) => {
     const b = document.createElement('button'), seul = n === 1;
