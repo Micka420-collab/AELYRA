@@ -11,16 +11,13 @@
   ],
   "limites": [
     "Jamais vus dans Unreal, ni mesurés sur une vraie carte graphique.",
-    "Trois techniques d'épée sur huit ont leurs effets ; les autres armes n'ont que leurs gestes.",
+    "Sept techniques ont leurs effets, trois d'épée et quatre de hache ; les autres n'ont que leurs gestes.",
+    "L'épée est encore rose, alors que Micka a choisi le vermillon.",
     "Les sons ont été mesurés, jamais écoutés par une personne."
   ],
-  "branche": "claude/project-thread-igtw1k",
-  "annonce": [
-    "Quatre techniques de hache et seize sons."
-  ],
   "suite": [
-    "Faire relire la PR 45.",
-    "Passer l'épée au vermillon et au photoréalisme, puis écrire la couche Unreal."
+    "Passer l'épée au vermillon et au photoréalisme.",
+    "Finir la hache, puis écrire la couche Unreal."
   ],
   "dossiers": [
     "native/vfx",

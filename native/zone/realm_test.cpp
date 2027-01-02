@@ -172,6 +172,18 @@ static void gear(const Library& lib) {
     accepted(t.realm.request(me, "equip", {held}), "revenir à la hache");
     check(t.realm.unit(me)->hp_max == axe, "mêmes valeurs qu'avant");
 
+    // Une pièce trempée se porte comme la pièce d'origine, et frappe un peu plus fort. Au-delà du palier de sa rareté, elle n'existe pas.
+    const double plain = t.realm.unit(me)->stats.power;
+    const std::string twice = held + "_t2", thrice = held + "_t3";
+    check(lib.items.count(twice) && !lib.items.count(thrice) && lib.items.at(twice).name == lib.items.at(held).name + ", 2 trempes", "trempes déduites de la rareté");
+    give(twice.c_str(), 1);
+    check(!t.realm.ledger.apply({{"", "c:lune", thrice, 1, "test"}}, error) && error == "Objet inconnu", "une trempe de trop n'entre dans aucun sac");
+    accepted(t.realm.request(me, "equip", {twice}), "porter une arme trempée");
+    check(t.realm.record("lune")->class_id == "axe" && t.realm.unit(me)->stats.power > plain && t.realm.unit(me)->stats.power < plain * 1.1, "arme trempée");
+    refused(t.realm.request(me, "equip", {thrice}), "Cet objet ne se porte pas", "trempe de trop");
+    accepted(t.realm.request(me, "equip", {held}), "reprendre l'arme d'avant");
+    check(t.realm.unit(me)->stats.power == plain && t.bag("lune", twice.c_str()) == 1, "l'arme trempée revient au sac");
+
     // Rangs
     const std::string first = t.realm.unit(me)->stats.abilities.front().id;
     const int64_t purse = t.gold("lune");

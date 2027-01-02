@@ -21,6 +21,21 @@ Vu sur 26 captures de l'éditeur Unreal en cours de partie : 16 points de vue fi
 | Animations d'ambiance | Testé avec limitations | Goéland, embruns, braises et poussière existent. La brume ne suit pas la lumière et forme une bande bleue à l'aube. Le goéland laisse une traînée. | Captures de l'éditeur, images fixes | Le mouvement lui-même n'est pas jugé : il faut une vidéo. Fil : Travail d'Astra |
 | Performances | Testé avec limitations | 19,7 ms par image au calme, 19,8 sous la pluie, 22,6 en combat contre trois adversaires immobiles (p95 : 21,6, 21,8 et 24,4 ms). 7,4 Go de mémoire graphique sur 8. | Mesure dans l'éditeur, 30 décembre 2026, RTX 3070 Ti, 3041 × 1507 | À refaire après chaque remplacement. Presque plus de place pour de nouvelles textures : le détail doit venir des formes |
 
+## Maison Sauge
+
+Vue pour la première fois dans Unreal le 2 janvier 2027 : six vues de l'éditeur et deux prises en cours de partie, au crépuscule, dans une carte d'essai sans Titan, sans érable et sans garde-corps. Aucune capture du jeu compilé. **La forme est celle de l'image de référence, la lumière ne l'est pas encore** : écart moyen de 22 sur les 22 zones de la maison, le seuil de passage étant 10.
+
+| Critère | État | Observation | Preuve | Écart et correction |
+|---|---|---|---|---|
+| Éclairage | Testé avec limitations | Ombres bouchées : ardoises à 6 de clarté au lieu de 28, socle à 14 au lieu de 37, pour un ciel juste (90 et 90). Aucune teinte froide, contre 11 % de la référence. | Captures de l'éditeur en jeu, mesures d'image | Il manque environ cinq fois la lumière du ciel. À refaire à l'aube. Fil : Maison Sauge |
+| Matériaux | Testé avec limitations | Enduit, volets écaillés et portes crédibles de près. Pont sans reflet de lanterne : 12 de clarté au lieu de 47. | Captures de l'éditeur en jeu | Flaques et rugosité basse sur un quart des planches. Fil : Maison Sauge |
+| Géométrie | Testé avec limitations | Toit en rangs d'ardoises épaisses, rosace, cheminée et meubles en place. Le jour passe entre des ardoises et autour du conduit ; la mer se voit entre le mur et le pont. | Captures de l'éditeur | Feuille opaque sous le toit, plafond fermé contre la pierre, socle descendu de 15 cm. Fil : Maison Sauge |
+| Végétation | Testé avec limitations | Rosier, lierre, lavande et pots présents. Les bacs sont éclairés de l'intérieur par une bougie, 54 de clarté au lieu de 28. | Captures de l'éditeur en jeu | Arrêter la bougie au carreau, assombrir le lierre. Fil : Maison Sauge |
+| Composition | Testé avec limitations | Même point de vue que la référence. Le Titan, l'érable, la bitte et le garde-corps manquent. | Captures de l'éditeur en jeu | À juger une fois la maison posée sur le quai. Fil : Oréa dans Unreal |
+| Collisions | En développement | Porte, escalier et étage en cours d'essai avec le héros. | Aucune preuve relue | Fil : Maison Sauge |
+| Animations d'ambiance | Implémenté mais non testé | Feux et bougies présents. | Images fixes | Il faut une vidéo |
+| Performances | En développement | 142 modèles, 123 matières, 3,2 millions de triangles. | Comptage à l'import | Cadence à mesurer une fois la maison posée sur le quai |
+
 ## Pont coupé
 
 Rien n'est encore visible dans Unreal. La composition de référence, la caméra, le soleil et la place du Titan sont calculés par le générateur de la carte.

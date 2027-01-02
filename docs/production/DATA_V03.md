@@ -6,12 +6,12 @@ Passer d'un GDD narratif à un référentiel exploitable par des agents et des d
 ## Référentiels
 | Fichier | Lignes métier | Propriétaire proposé |
 |---|---:|---|
-| items.json | 216 | économie/inventaire |
+| items.json | 263 | économie/inventaire |
 | zones.json | 30 | world/level design |
 | creatures.json | 79 | faune/IA |
 | npcs.json | 62 | narration |
 | quests.json | 160 | narration/quest engine |
-| recipes.json | 84 | économie/artisanat |
+| recipes.json | 118 | économie/artisanat |
 | events.json | 16 | world engine |
 | abilities.json | 40 | combat |
 | economy.json | 1 | backend/économie |
@@ -43,6 +43,9 @@ Passer d'un GDD narratif à un référentiel exploitable par des agents et des d
 | rarities.json | 25 | élevage/événements |
 | voice.json | 1 | social/réseau |
 | paid_shop.json | 66 (et 6 ateliers) | boutique ([règles](BOUTIQUE.md)) |
+| experience.json | 13 gains | progression (la table `lift` est calculée) |
+| evolution.json | 9 plaques, 12 exploits, 43 titres | progression/personnages |
+| outfits.json | 26 tenues, 55 allures | progression/personnages |
 
 Les modèles 3D référencés ne sont pas déclarés intégrés à Unreal. Les assets sans identifiant nécessitent une fiche art. Les dialogues, textes localisés, tables de probabilités et contenus complets des arcs II–IV restent à produire. Aucun taux de drop définitif ni capacité de serveur n'est fixé.
 

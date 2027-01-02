@@ -111,8 +111,9 @@
   "basis": "Fichiers LICENSE des dépôts, relevés par le catalogue d’Oréa.",
   "sites": [
    "github.com/alessandrobelli/InventoryPluginUE5",
-   "github.com/zeux/meshoptimizer",
-   "packages.ubuntu.com/source/noble/musescore-general-soundfont"
+    "github.com/ICT-VGL/ICT-FaceKit",
+    "github.com/zeux/meshoptimizer",
+    "packages.ubuntu.com/source/noble/musescore-general-soundfont"
   ]
  },
  {

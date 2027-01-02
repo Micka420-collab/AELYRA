@@ -116,7 +116,7 @@ Les porteurs sont `c:` personnage, `b:c:` compte, `g:` guilde, `v:` coffre, `e:`
 
 ## Ce qui est vérifié
 
-- Un monde peuplé joue quatre jours de marée et 24 000 demandes au hasard : les 81 commandes réussissent toutes au moins une fois, et chaque demande est suivie d'une vérification du grand livre.
+- Un monde peuplé joue quatre jours de marée et 24 000 demandes au hasard : les 86 commandes réussissent toutes au moins une fois, et chaque demande est suivie d'une vérification du grand livre.
 - Les tests de banque, dont 6 000 demandes au hasard avec doublons et montants absurdes : aucun or ni objet créé ou perdu.
 - Une année simulée avec 100 personnes artificielles et des centaines d'envois, sans erreur du grand livre : voir [les mesures](RARETE_VOIX_ECONOMIE.md#une-année-simulée).
 - Environ 90 000 envois par seconde sur un seul cœur avec 2 000 personnages, en mémoire. Une vraie base de données sera bien plus lente.
