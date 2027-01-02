@@ -318,9 +318,8 @@ Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile rem
 - **Récompenses** : 100 or, Quatorzième lanterne, à ton nom
 - **Secours** : La fête se rejoue en chronique, au phare, pour qui arrive après.
 - **En cas d’échec** : Aucun échec possible. Ce soir, même les lanternes tombées à l’eau restent allumées.
-- **Le journal se réécrit ensuite** : Une année a passé sur le dos d’Oréa. Huit cités se relaient devant une porte. Derrière une autre, des gens ont écrit : « Pardon du retard. »
-- **Le journal se réécrit ensuite** (après « L’ouvrir ») : Tu as ouvert la petite boîte. Tu te souviens de tout : l’écharpe, la rivière, la chaise. Vadrille dit que tu te souviens mal, et que c’est mieux.
-- **Le journal se réécrit ensuite** (après « La laisser fermée ») : La petite boîte est restée fermée, sur l’étagère, entre deux clés. Vadrille et toi avez préféré la cinquième histoire. Elle est en cours.
+- **Le journal se réécrit ensuite** (après « L’ouvrir ») : Une année a passé sur le dos d’Oréa. Derrière une porte, des gens ont écrit : « Pardon du retard. » Tu as ouvert la petite boîte. Tu te souviens de tout : l’écharpe, la rivière, la chaise. Vadrille dit que tu te souviens mal, et que c’est mieux.
+- **Le journal se réécrit ensuite** (après « La laisser fermée ») : Une année a passé sur le dos d’Oréa. Derrière une porte, des gens ont écrit : « Pardon du retard. » La petite boîte est restée fermée, sur l’étagère, entre deux clés. Vadrille et toi avez préféré la cinquième histoire. Elle est en cours.
 
 **1. Retrouver Vadrille devant ton coffre**
 

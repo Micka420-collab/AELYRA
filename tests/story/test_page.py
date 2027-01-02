@@ -69,8 +69,8 @@ class Player:
                     if options:
                         option = options[self.pick() % len(options)]["id"]
                     note(f'{week} {quest_id} {step["id"]} {ids(story.lines(state, quest_id, world))} {ids(options)} {option or ""}')
-                    for _ in range(1 if options else step["count"]):
-                        state = story.report(state, quest_id, step["id"], option, world)
+                    for count in range(step["count"]):
+                        state = story.report(state, quest_id, step["id"], option, world, count, DATA["quests"][quest_id]["group_min"])
                 note(f"{self.status(state)} {story.journal(state, quest_id, world)}")
             if week >= DATA["mission_rules"]["opens_week"]:
                 board = boards[week] = tables.draw(world, boards)

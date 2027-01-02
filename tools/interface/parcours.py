@@ -4,7 +4,7 @@ Chaque moment donne les lignes du journal qui changent, au format de `read_quest
 Aucune règle n'est réécrite ici : l'état vient de tools/story/engine.py, qui sert aussi d'oracle aux tests.
 """
 from tools.story.data import DATA, load_scripts, read, table
-from tools.story.engine import State, Story, World, matches
+from tools.story.engine import STORY_ONLY, State, Story, World, matches
 
 LABEL = {"talk": "discussion", "choice": "choix fait"}
 
@@ -49,19 +49,22 @@ class Book:
             if now["count"] > 1:
                 step |= {"goal": now["count"], "count": progress.count if progress else 0}
             steps.append(step)
-        rewards = list(quest["reward_items"])
+        # Parmi les quêtes qui s'excluent, une seule paie : les autres se jouent pour leur histoire, et le disent avant de commencer.
+        paid, rewards = story.paid(state, quest_id), list(quest["reward_items"])
         lost = [v for v in script["reward_variants"] if status == "done" and "voie" in (v["when"] or ())]
         for variant in script["reward_variants"]:
             if variant not in lost and matches(variant["when"], state, world):
                 rewards += variant["items"]
+        if not paid:
+            rewards, reason = [], reason or (STORY_ONLY if status != "done" else None)
         where = now or seen[-1]
         out = {"id": quest_id, "title": tokens(quest["title"], self.words), "tab": script["journal"], "state": status,
                "text": tokens(story.journal(state, quest_id, world), self.words), "zone": where["zone_id"],
                "npc": (now or {}).get("npc_id") or quest["npc_id"], "steps": steps,
                "rewards": [{"item": i, "count": rewards.count(i)} for i in dict.fromkeys(rewards)],
-               "gold": quest["reward_gold"], "level": quest["min_level"], "group": quest["group_min"],
+               "gold": quest["reward_gold"] * paid, "level": quest["min_level"], "group": quest["group_min"],
                "order": ended.get(quest_id, self.order[quest_id]), "risk": bool(now) and (now["risk_notice"] or self.loot[now["zone_id"]])}
-        if lost:
+        if lost or (status == "done" and not paid):
             out["unsure"] = True
         if reason:
             out["reason"] = reason
@@ -112,7 +115,8 @@ def play(voie="Yin", together=5, places=lambda zone, who: None, watch=lambda sta
         turn += 1
         step = story.step(state, quest_id)
         options = story.options(state, quest_id, world) if step["options"] else []
-        state = story.report(state, quest_id, step["id"], options[turn % len(options)]["id"] if options else None, world)
+        option = options[turn % len(options)]["id"] if options else None
+        state = story.report(state, quest_id, step["id"], option, world, state.progress(quest_id).count, story.quests[quest_id]["group_min"])
         if quest_id in state.done:
             ended[quest_id] = len(ended) + 1000
         note(quest_id, "terminée" if quest_id in state.done else LABEL.get(step["kind"], "étape franchie"))

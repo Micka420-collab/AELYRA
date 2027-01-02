@@ -8,7 +8,7 @@ from itertools import permutations
 from . import texts
 from .data import CROSSING, DATA, DUNGEON, LEANS, MEETING, MISSION, ROOT, RUIN, TITAN, VOIES, WEEKS, load_rows, load_scripts, read, table
 from .dungeons import check_dungeons
-from .engine import CONDITIONS, Story, matches, resolve_choice
+from .engine import CONDITIONS, Story, exclusive, matches, resolve_choice
 from .explore import Graph, check, closing_weeks, explore_quest, play_year, revisits, structural, week_of
 from .guides import check_guides
 from .missions import check_missions
@@ -28,6 +28,8 @@ ACTIVATIONS = {"calendar_always": "close_with_ballots_received", "calendar_or_sk
 # Bornes d'une quête ordinaire. Ce ne sont pas des réglages : seul un accident les franchit.
 MOST_ITEMS, MOST_ALIKE, MOST_ACTIONS = 3, 2, 13
 ORDINARY = {"common", "uncommon", "rare"}
+# Semaines où une personne simulée découvre le jeu : après chacun des quatre votes, et pour la toute dernière.
+LATE = (13, 24, 35, 50, 52)
 
 
 def conditions(script):
@@ -75,6 +77,8 @@ def check_structure(data):
             warned |= step["risk_notice"]
             check(warned or not data["risk"][zones[step["zone_id"]]["risk"]]["full_loot"], f"{where} : risque non annoncé")
             check((step["kind"] == "choice") == bool(step["options"]), f"{where} : choix sans option, ou l'inverse")
+            # Changer de voie ou de camp ramène en arrière : un choix placé là se referait, et ses effets avec. Un vote, lui, ne se rouvre pas.
+            check(not step["options"] or set(step["when"] or ()) <= {"undecided"}, f"{where} : un choix réservé pourrait se refaire")
             if step["options"]:
                 check(step["count"] == 1, f"{where} : un choix ne se répète pas")
                 check(sum(o["when"] is None for o in step["options"]) >= 2, f"{where} : il faut deux options toujours ouvertes")
@@ -130,14 +134,11 @@ def value(items, item_id):
 
 
 def branches(scripts):
-    """Quêtes dont une seule s'ouvre par joueur, regroupées par semaine et par type de choix."""
-    out = {}
+    """Quêtes dont une seule s'ouvre et paie par joueur, regroupées par semaine et par type de choix."""
     for qid, script in scripts.items():
-        if script["when"]:
-            check(len(script["when"]) == 1 and next(iter(script["when"])) in ("voie", "lean", "outcome"),
-                  f"{qid} : une quête entière dépend d'une voie, d'une conviction ou d'une issue, rien d'autre")
-            out.setdefault((script["opens_week"], next(iter(script["when"]))), []).append(qid)
-    return out
+        check(len(script["when"] or {}) <= 1 and set(script["when"] or ()) <= {"voie", "lean", "outcome"},
+              f"{qid} : une quête entière dépend d'une voie, d'une conviction ou d'une issue, rien d'autre")
+    return exclusive(scripts)
 
 
 def caught_up(scripts):
@@ -295,22 +296,24 @@ def histories(choices):
 
 
 def check_years(data, graph, last_week):
-    """Joue une année par histoire de serveur, en faisant tourner voies, convictions et choix."""
+    """Joue une année par histoire de serveur, en faisant tourner voies, convictions et choix. Une personne sur deux arrive en retard."""
     everyone = {q for q, s in data["scripts"].items() if not s["when"]}
     sets, purse = len(branches(data["scripts"])), set()
     for n, results in enumerate(histories(data["choices"])):
         voie, lean = VOIES[n % 3], LEANS[n // 3 % 4]
-        state, diary = play_year(graph, data["events"], voie, picker(lean, n), results)
-        who = f"{voie}, {lean}, {sorted(results.values())}"
-        check(everyone <= state.done, f"{who} : quêtes jamais finies {sorted(everyone - state.done)[:5]}")
-        check(len(state.done) == len(everyone) + sets, f"{who} : quêtes exclusives manquées ou en trop")
-        check(all(diary[:last_week]), f"{who} : une semaine sans rien de neuf")
-        purse.add((state.gold, len(state.items)))
+        for arrives in (1, LATE[n % len(LATE)]):
+            state, diary = play_year(graph, data["events"], voie, picker(lean, n), results, arrives=arrives)
+            who = f"{voie}, {lean}, semaine {arrives}, {sorted(results.values())}"
+            check(everyone <= state.done, f"{who} : quêtes jamais finies {sorted(everyone - state.done)[:5]}")
+            check(len(state.done) == len(everyone) + sets, f"{who} : quêtes exclusives manquées ou en trop")
+            check(all(diary[:last_week]), f"{who} : une semaine sans rien de neuf")
+            purse.add((state.gold, len(state.items)))
     check(len(purse) == 1, "Deux joueurs aussi assidus ne gagnent pas autant")
     turn = max((q for q, s in data["scripts"].items() if any(o["lean"] for step in s["steps"] for o in step["options"])), key=graph.week)
     for before, after in permutations(LEANS, 2):
         state, _ = play_year(graph, data["events"], VOIES[0], picker(before, 0, (turn, after)), results)
         check(state.lean == after and len(state.done) == len(everyone) + sets + caught_up(data["scripts"]), f"{before} puis {after} : l'accueil du nouveau camp manque")
+        check((state.gold, len(state.items)) in purse, f"{before} puis {after} : changer de camp paie deux fois")
     main = {q for q in data["scripts"] if data["quests"][q]["mandatory"]}
     for voie in VOIES:
         state, _ = play_year(graph, data["events"], voie, picker("none", 0), results, optional=False)

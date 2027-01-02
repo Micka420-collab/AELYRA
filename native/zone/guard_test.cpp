@@ -89,6 +89,57 @@ static void quests(const Library& lib) {
     const auto& due = *story(d, "lune").active.find("q_border_rules");  // des noms lus dans la fiche que l'étape va remplacer
     accepted(d.realm.witness(me, due.first, due.second.step), "le serveur constate le duel");
 
+    // Un gardien de raid ne compte que pour une équipe assez nombreuse, vue sur place par la zone. Personne ne déclare son équipe.
+    struct Raid { int fighters, away; const char* step; };
+    for (const Raid& w : {Raid{1, 0, "keeper"}, Raid{3, 0, "keeper"}, Raid{4, 1, "keeper"}, Raid{4, 0, "casket"}}) {
+        Table g(lib, 1, puppets(), nullptr);
+        put(g, Camp{"gardien", "first_ash_guard", "orea_underways", 0, 0, 0, 0, 500, 1, 0});
+        const char* names[] = {"lune", "orme", "pluie", "quai"};
+        std::vector<Id> team;
+        for (int i = 0; i < 4; ++i) {
+            team.push_back(g.join(names[i], "blade", "Kwang", {i >= 4 - w.away ? -300.0 : -1.5, 0, 0}, true, lib.reference.rules.level_max));
+            story(g, names[i]).active["q_heart"] = {"keeper", 0};
+        }
+        g.turn();
+        const Id keeper = only(g);
+        for (int i = 1; i < w.fighters; ++i) RealmProbe::beast(g.realm, keeper).helpers.insert(names[i]);
+        finish(raw(g, keeper));
+        fresh(g, team[0]);
+        accepted(g.realm.cast(team[0], "ab_sword_1", keeper), "un coup");
+        g.turn();
+        check(g.realm.beast(keeper)->life == Life::Down, "gardien vaincu");
+        const std::string what = std::to_string(w.fighters) + " au combat, dont " + std::to_string(w.away) + " au loin : ";
+        for (int i = 0; i < 4 - w.away; ++i) {
+            const std::string want = i < w.fighters ? w.step : "keeper", got = story(g, names[i]).active.at("q_heart").step;
+            check(got == want, what + names[i] + " est à l'étape " + got);
+        }
+        if (w.away) check(story(g, "quai").active.at("q_heart").step == "keeper", what + "rien à trois cents mètres");
+    }
+    {   // Un donjon fini se constate avec le nombre de personnes que le serveur y a vues.
+        Table g(lib, 1, {}, nullptr);
+        const Id alone = g.join("lune");
+        story(g, "lune").active["q_raid"] = {"keeper", 0};
+        refused(g.realm.witness(alone, "q_raid", "keeper"), "Équipe trop petite", "un raid fini seul");
+        refused(g.realm.witness(alone, "q_raid", "keeper", 3), "Équipe trop petite", "un raid fini à trois");
+        accepted(g.realm.witness(alone, "q_raid", "keeper", 4), "un raid fini à quatre");
+        check(story(g, "lune").active.at("q_raid").step == "return_names", "raid constaté");
+    }
+    {   // Changer de camp dans une quête referme l'étape d'une autre : elle passe à la bonne, rend ses lieux et l'écran l'apprend.
+        Table g(lib, 1, {}, nullptr);
+        put(g, thing("maelys", "npc", "orea_quay", {}, {}, "maelys"));
+        const Id lune = g.join("lune");
+        story(g, "lune").active["q_tide_child"] = {"entrust", 0};
+        story(g, "lune").active["q_under_orea"] = {"sounding", 0};
+        RealmProbe::record(g.realm, "lune").touched["q_under_orea.sounding"].insert("puits");
+        accepted(g.realm.request(lune, "use", {"maelys"}), "Relisène");
+        accepted(g.realm.request(lune, "answer", {"q_tide_child", "entrust", "entrust_idran"}), "choisir un camp");
+        check(story(g, "lune").active.at("q_under_orea").step == "oath_door", "l'autre quête attend à " + story(g, "lune").active.at("q_under_orea").step);
+        check(!g.realm.record("lune")->touched.count("q_under_orea.sounding"), "lieu oublié avec l'étape refermée");
+        g.turn();
+        const Note* told = g.last("quest_step");
+        check(told && told->what == "q_under_orea" && told->flag, "l'étape refermée est annoncée elle aussi");
+    }
+
     // Niveau : décidé par le serveur, jamais en baisse, appliqué hors d'un geste.
     Table r(lib, 1);
     check(!r.realm.raise("lune", 2, error), "personnage inconnu");

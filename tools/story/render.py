@@ -58,6 +58,7 @@ class Reader:
             parts.append(f"une fois le vote « {vote} » tranché")
         elif "outcome" in cond:
             parts.append(" ou ".join(f"si « {self.outcomes[x]} »" for x in cond["outcome"]))
+        parts += ["sauf " + " ou ".join(f"si « {self.outcomes[x]} »" for x in cond["not_outcome"])] if "not_outcome" in cond else []
         parts += [f'tant que le vote « {self.data["choices"][x]["title"]} » n’est pas tranché' for x in cond.get("undecided", ())]
         parts += [" ou ".join(self.marks.get(f, f) for f in cond["flag"])] if "flag" in cond else []
         parts += ["sauf " + " ou ".join(self.marks.get(f, f) for f in cond["not_flag"])] if "not_flag" in cond else []

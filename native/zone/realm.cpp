@@ -677,11 +677,15 @@ void Realm::fallen(int uid) {
     Remains left;
     left.at = b.at;
     left.until = now() + rules_.remains_hold;
+    auto present = [&](const std::string& key) {
+        const Body* who = body(records_[key].online);
+        return who && heroes_.count(who->id) && flat(who->at, b.at) <= rules_.share ? who : nullptr;
+    };
+    const int party = int(std::count_if(beast.helpers.begin(), beast.helpers.end(), present));  // une quête de raid demande d'avoir été assez nombreux
     for (auto& key : beast.helpers) {
+        const Body* who = present(key);
+        if (!who) continue;
         Record& record = records_[key];
-        auto online = heroes_.find(record.online);
-        const Body* who = body(record.online);
-        if (online == heroes_.end() || !who || flat(who->at, b.at) > rules_.share) continue;
         Loot loot;
         std::string error;
         const bool won = loot_.claim("w:" + std::to_string(id), record.bag(), beast.creature, record.class_id, beast.loot_mult, loot, error);
@@ -699,7 +703,7 @@ void Realm::fallen(int uid) {
             const StoryStep* s = library.story.step(record.story, q.first);
             if (s && is_in(s->kind, {"fight", "defend"}) && s->zone == beast.zone && (s->foe.empty() ? s->npc.empty() : s->foe == beast.creature)) steps.emplace_back(q.first, s->id);
         }
-        for (auto& s : steps) progress(record, s.first, s.second, "", error);
+        for (auto& s : steps) progress(record, s.first, s.second, "", error, party);
     }
     if (!left.shares.empty()) remains_[id] = left;
 }
@@ -1070,25 +1074,49 @@ bool Realm::deliver(Record& record, const Loot& loot, const char* why, std::stri
     return true;
 }
 
-// L'étape et sa récompense passent ensemble ou pas du tout. Les deux noms sont copiés : l'appelant peut les avoir lus dans la fiche
-// que cette fonction remplace.
-bool Realm::progress(Record& record, const std::string quest, const std::string step, const std::string& option, std::string& error) {
+// Les deux noms sont copiés : l'appelant peut les avoir lus dans la fiche que cette fonction remplace. Le compteur vient d'ici aussi :
+// un lieu et une personne ne comptent qu'une fois par étape, donc une demande rejouée s'arrête avant d'arriver là.
+bool Realm::progress(Record& record, const std::string quest, const std::string step, const std::string& option, std::string& error, int party) {
     StoryState next = record.story;
-    if (!library.story.report(next, quest, step, option, world, error)) return false;
+    auto running = next.active.find(quest);
+    if (!library.story.report(next, quest, step, option, world, running == next.active.end() ? 0 : running->second.count, party, error)) return false;
+    return retell(record, next, error);
+}
+
+// Remplace l'histoire d'une personne par sa suite. Les étapes et leurs récompenses passent ensemble ou pas du tout, et une étape quittée
+// rend sa place, même quand c'est une autre quête qui l'a refermée.
+bool Realm::retell(Record& record, const StoryState& next, std::string& error) {
     Loot gain;
     gain.gold = next.gold - record.story.gold;
     for (size_t i = record.story.items.size(); i < next.items.size(); ++i) gain.items.emplace_back(next.items[i], 1);
     if (!deliver(record, gain, "quest", error)) return false;
-    const bool moved = !next.active.count(quest) || next.active[quest].step != step;
+    const std::map<std::string, StoryProgress> before = record.story.active;
     record.story = next;
-    if (moved) record.touched.erase(quest + "." + step);
-    if (next.done.count(quest)) record.served = epoch + now();
-    if (const Body* b = body(record.online)) {
-        Note& n = note(next.done.count(quest) ? "quest_done" : "quest_step", *b);
-        n.what = quest;
+    const Body* b = body(record.online);
+    for (auto& was : before) {
+        auto is = record.story.active.find(was.first);
+        const bool over = is == record.story.active.end(), moved = over || is->second.step != was.second.step;
+        if (!moved && is->second == was.second) continue;
+        if (moved) record.touched.erase(was.first + "." + was.second.step);
+        if (over) record.served = epoch + now();
+        if (!b) continue;
+        Note& n = note(over ? "quest_done" : "quest_step", *b);
+        n.what = was.first;
         n.flag = moved;
     }
     return true;
+}
+
+void Realm::turn(const StoryWorld& next) {
+    world = next;
+    for (auto& row : records_) {
+        Record& record = row.second;
+        StoryState story = record.story;
+        library.story.refresh(story, world);
+        std::string error;
+        if (!(story.active == record.story.active)) retell(record, story, error);  // un refus du livre laisse la quête où elle est : elle reste fermée, rien ne se perd
+        ++record.revision;  // le journal de chacun raconte ce que la ville a décidé
+    }
 }
 
 // Fait avancer les étapes attachées à un lieu. Un même lieu ne compte qu'une fois par étape.
@@ -1215,11 +1243,11 @@ Reply Realm::answer(Hero& hero, const std::vector<std::string>& args) {
     return no(due && due->id == args[1] ? "Ce n’est pas la bonne personne" : "Étape déjà franchie ou pas encore atteinte");
 }
 
-Reply Realm::witness(Id id, const std::string& quest, const std::string& step) {
+Reply Realm::witness(Id id, const std::string& quest, const std::string& step, int party) {
     auto it = heroes_.find(id);
     if (it == heroes_.end()) return no("Personnage absent");
     std::string why;
-    return progress(*it->second.record, quest, step, "", why) ? yes(quest) : no(why);
+    return progress(*it->second.record, quest, step, "", why, party) ? yes(quest) : no(why);
 }
 
 // ---------------------------------------------------------------- coffre
@@ -1368,7 +1396,7 @@ Reply Realm::voie(Hero& hero, const std::vector<std::string>& args) {
     next.voie = library.voies.at(args[0]);
     Reply out = refit(hero, next, {}, "voie");
     // Les recharges restent dans Combat : changer de voie ne les remet pas à zéro.
-    if (out.ok) r.story = story;
+    if (out.ok) retell(r, story, error);
     return out;
 }
 

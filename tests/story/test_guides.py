@@ -5,7 +5,7 @@ import unittest
 from itertools import product
 from pathlib import Path
 
-from tests.story.test_story import CHAPTER_ONE, DATA, LATE, STORY, Erreurs, play
+from tests.story.test_story import CHAPTER_ONE, DATA, LATE, STORY, Erreurs, act, play
 from tools.story import check as checks
 from tools.story import guides, texts
 from tools.story.data import VOIES, StoryError
@@ -174,7 +174,7 @@ class Departs(unittest.TestCase):
     def test_la_derniere_fete_rend_la_corde(self):
         """Un an après, chaque voie reprend la corde avec son guide, et lui seul."""
         done = frozenset(set(DATA["scripts"]) - {"q_second_veil"})
-        world = type(LATE)(52, {c: DATA["choices"][c]["outcomes"][0]["id"] for c in DATA["choices"]})
+        world = type(LATE)(52, tuple((c, row["outcomes"][0]["id"]) for c, row in DATA["choices"].items()))
         for voie in VOIES:
             seen = []
             play(State(voie=voie, level=60, done=done), "q_second_veil", trace=seen, world=world)
@@ -189,8 +189,8 @@ class Departs(unittest.TestCase):
             step = STORY.step(state, "q_veil_orea")
             seen.append(step["id"])
             option = STORY.options(state, "q_veil_orea", LATE)[0]["id"] if step["options"] else None
-            for _ in range(1 if option else step["count"]):
-                state = STORY.report(state, "q_veil_orea", step["id"], option, LATE)
+            for _ in range(step["count"]):
+                state = act(state, "q_veil_orea", option)
         self.assertEqual([s for s in seen if s.startswith("rope_")], ["rope_tide"])
 
 

@@ -19,6 +19,12 @@ CHAPTER_ONE = ["q_first", "q_veil_orea", "q_quay_murmurs", "q_bell", "q_tide_chi
                "q_three_lies", "q_under_orea", "q_still_night"]
 
 
+def act(state, quest_id, option=None, world=LATE):
+    """Une action de l'étape en cours, avec le compteur que l'écran montre et l'équipe que la quête demande."""
+    return STORY.report(state, quest_id, STORY.step(state, quest_id)["id"], option, world,
+                        state.progress(quest_id).count, DATA["quests"][quest_id]["group_min"])
+
+
 def play(state, quest_id, picks=(), trace=None, world=LATE):
     def pick(_, step, options):
         ids = [o["id"] for o in options]
@@ -29,7 +35,7 @@ def play(state, quest_id, picks=(), trace=None, world=LATE):
         if trace is not None:
             trace.append(step["id"])
         option = pick(quest_id, step, STORY.options(state, quest_id, world)) if step["options"] else None
-        state = STORY.report(state, quest_id, step["id"], option, world)
+        state = act(state, quest_id, option, world)
     return state
 
 
@@ -98,7 +104,7 @@ class ErreursDeQuete(Erreurs):
             (lambda d: d["scripts"]["q_bell"].update(opens_week=9), "semaine hors du chapitre"),
             (lambda d: d["scripts"]["q_quay_murmurs"].update(opens_week=4), "s'ouvre avant son prérequis"),
             (lambda d: d["scripts"]["q_oath_join"].update(when={"lean": ["unbound"]}), "exactement une quête"),
-            (lambda d: d["quests"]["q_oath_join"].update(reward_gold=999), "récompenses inégales"),
+            (lambda d: d["quests"]["q_oath_join"].update(reward_gold=1), "récompenses inégales"),
             (lambda d: d["quests"]["q_lauze"].update(requires=["q_oath_join"]), "que tout le monde ne peut pas faire"),
             (lambda d: d["names"]["briac"].update(flag="name_personne"), "aucune quête ne rend ce nom"),
             (lambda d: (d["story_requests"].pop("faceless_archivist"), d["creatures"].pop("faceless_archivist")), "Adversaire sans fiche ni demande"),
@@ -288,8 +294,7 @@ class Annee(unittest.TestCase):
         while "q_second_veil" not in state.done:
             step = STORY.step(state, "q_second_veil")
             heard[step["id"]] = [x["text"] for x in STORY.lines(state, "q_second_veil", world)]
-            option = step["options"][0]["id"] if step["options"] else None
-            state = STORY.report(state, "q_second_veil", step["id"], option, world)
+            state = act(state, "q_second_veil", step["options"][0]["id"] if step["options"] else None, world)
         return heard
 
     def test_treize_noms_rendus_a_qui_joue_tout(self):
@@ -529,9 +534,9 @@ class Autorite(unittest.TestCase):
     def test_option_cachee_refusee(self):
         state = STORY.start(chapter_one("Kwang", until="q_under_orea"), "q_under_orea")
         while STORY.step(state, "q_under_orea")["id"] != "estran":
-            state = STORY.report(state, "q_under_orea", STORY.step(state, "q_under_orea")["id"])
+            state = act(state, "q_under_orea")
         with self.assertRaisesRegex(StoryError, "Choix indisponible"):
-            STORY.report(state, "q_under_orea", "estran", "name_estran")
+            act(state, "q_under_orea", "name_estran")
 
     def test_niveau_et_semaine_requis(self):
         state = State(voie="Yin", level=1, done=frozenset({"q_quay_murmurs", "q_bell"}))
@@ -549,11 +554,11 @@ class Autorite(unittest.TestCase):
                 for avance in range(4):
                     state = STORY.start(chapter_one(depart, until="q_three_lies"), "q_three_lies")
                     for _ in range(avance):
-                        state = STORY.report(state, "q_three_lies", STORY.step(state, "q_three_lies")["id"])
+                        state = act(state, "q_three_lies")
                     state = STORY.change_voie(state, arrivee)
                     while "q_three_lies" not in state.done:
                         self.assertTrue(STORY.lines(state, "q_three_lies"))
-                        state = STORY.report(state, "q_three_lies", STORY.step(state, "q_three_lies")["id"])
+                        state = act(state, "q_three_lies")
                     self.assertEqual(state.items.count("memory_thread"), 1)
 
 

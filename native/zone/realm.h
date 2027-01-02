@@ -134,7 +134,7 @@ public:
     bool add(const Camp& camp, std::string& error);
     void remove(const std::string& fixture);
     Spot shrine;                                               // où l'on se relève
-    StoryWorld world;                                          // semaine et choix tranchés, tenus par le serveur
+    StoryWorld world;                                          // semaine et choix tranchés, tenus par le serveur : les changer par turn()
     double epoch = 0;                                          // heure du calendrier à l'ouverture, en secondes : le jour des bourses de chasse
 
     // -- personnages. Rend 0 en cas de refus.
@@ -155,8 +155,12 @@ public:
 
     // -- demandes nommées : « use chest_refuge », « answer q_first origin guard »... Voir la table de realm.cpp.
     Reply request(Id hero, const std::string& verb, const std::vector<std::string>& args);
-    // Fait constaté par un autre système du serveur (donjon terminé, escorte arrivée). Jamais relié à un client.
-    Reply witness(Id hero, const std::string& quest, const std::string& step);
+    // Fait constaté par un autre système du serveur (donjon terminé, escorte arrivée) et nombre de personnes qu'il a vues l'accomplir
+    // ensemble. Jamais relié à un client.
+    Reply witness(Id hero, const std::string& quest, const std::string& step, int party = 1);
+    // La semaine avance ou la ville a tranché. Chaque quête arrêtée sur une étape que cela referme repart de la première étape ouverte,
+    // même chez quelqu'un qui n'est pas en jeu.
+    void turn(const StoryWorld& next);
 
     void step();                                               // un pas, 20 par seconde
     double now() const { return fight_.now(); }
@@ -250,7 +254,8 @@ private:
     void dress(Unit& unit, const Stats& stats);
     Reply refit(Hero& hero, const Build& next, const std::vector<Transfer>& moves, const char* what);
     void pockets(Hero& hero);
-    bool progress(Record& record, const std::string quest, const std::string step, const std::string& option, std::string& error);
+    bool progress(Record& record, const std::string quest, const std::string step, const std::string& option, std::string& error, int party = 1);
+    bool retell(Record& record, const StoryState& next, std::string& error);
     bool advance(Hero& hero, const Fixture& fixture);
     bool at_person(const std::string& quest, const StoryStep& step) const;
     bool within(const Body& body, const Spot& at, double radius) const;

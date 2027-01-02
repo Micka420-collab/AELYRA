@@ -17,8 +17,8 @@
 
 namespace aelyra {
 
-// Toutes les clés doivent passer. Dans une clé, une seule valeur suffit, sauf
-// `not_flag` (aucun marqueur présent) et `undecided` (aucun choix encore tranché).
+// Toutes les clés doivent passer. Dans une clé, une seule valeur suffit, sauf `not_flag` (aucun marqueur
+// présent), `not_outcome` (aucune de ces issues connue) et `undecided` (aucun choix encore tranché).
 struct StoryWhen {
     bool any = false;  // faux : aucune condition, toujours vrai
     std::map<std::string, std::vector<std::string>> keys;
@@ -29,7 +29,11 @@ struct StoryWorld {
     std::map<std::string, std::string> outcomes;  // choix du serveur vers issue
 };
 
-struct StoryProgress { std::string step; int count = 0; };
+struct StoryProgress {
+    std::string step;
+    int count = 0;
+    bool operator==(const StoryProgress& o) const { return step == o.step && count == o.count; }
+};
 
 struct StoryState {
     std::string voie, lean = "none";
@@ -82,6 +86,9 @@ struct StoryQuest {
     std::map<std::string, int64_t> world;
     std::vector<StoryVariant> reward_variants;
     std::vector<StoryStep> steps;
+    // Calculés à la lecture
+    std::vector<std::string> rivals;  // quêtes qui l'excluent : même semaine, même sorte de réserve
+    std::vector<std::string> polls;   // choix du serveur dont une étape porte le bulletin : elle se ferme avec le vote
 };
 
 enum class StoryStatus { Done, Active, Open, Paused, Refused };
@@ -90,7 +97,7 @@ enum class StoryStatus { Done, Active, Open, Paused, Refused };
 struct StoryRow {
     std::string quest_id, title, chapter, journal;
     StoryStatus status = StoryStatus::Refused;
-    std::string reason;               // Refused et Paused : pourquoi
+    std::string reason;               // Refused et Paused : pourquoi ; Open et Active : vide, sauf si la quête ne paie plus
     std::string text;                 // texte du journal
     std::vector<std::string> passed;  // objectifs des étapes franchies, sauf ceux qui dépendaient de la voie ou de la conviction : l'état ne garde pas le trajet
     std::string step, objective;      // étape courante, vide si la quête n'est pas en cours
@@ -116,12 +123,19 @@ public:
     std::vector<const StoryLine*> lines(const StoryState& state, const std::string& quest, const StoryWorld& world) const;
     std::vector<const StoryOption*> options(const StoryState& state, const std::string& quest, const StoryWorld& world) const;
     std::string summary(const StoryState& state, const std::string& quest, const StoryWorld& world) const;
+    // Parmi les quêtes qui s'excluent, la première finie paie. Les autres se jouent, après un changement de voie ou de camp, pour leur histoire.
+    static bool paid(const StoryState& state, const StoryQuest& quest);
+    // Vrai quand la quête portait un bulletin et que le vote est clos : elle raconte ce que la ville a décidé, et ne pèse plus sur rien.
+    static bool chronicle(const StoryQuest& quest, const StoryWorld& world);
 
     // Commandes : l'état reste intact en cas de refus.
     bool start(StoryState& state, const std::string& quest, const StoryWorld& world, std::string& error) const;
-    // L'appelant nomme l'étape attendue : un message rejoué ou en retard se fait refuser. `option` vide : aucun choix.
-    bool report(StoryState& state, const std::string& quest, const std::string& step, const std::string& option, const StoryWorld& world, std::string& error) const;
+    // L'appelant nomme l'étape et le compteur qu'il a sous les yeux : un message rejoué ou en retard se fait refuser. `option` vide : aucun choix.
+    // `party` est le nombre de personnes que le serveur a vues agir ensemble : il ne vient jamais de la demande d'un joueur.
+    bool report(StoryState& state, const std::string& quest, const std::string& step, const std::string& option, const StoryWorld& world, int count, int party, std::string& error) const;
     bool change_voie(StoryState& state, const std::string& voie, const StoryWorld& world, std::string& error) const;
+    // Remet sur une étape ouverte chaque quête dont l'étape vient de se refermer. À appeler quand la semaine avance ou qu'un choix est tranché.
+    void refresh(StoryState& state, const StoryWorld& world) const;
 
     std::vector<StoryRow> journal(const StoryState& state, const StoryWorld& world) const;
     std::string fill_tokens(const std::string& text) const;  // {titan} et {titans} ; un jeton inconnu reste tel quel
