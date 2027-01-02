@@ -274,10 +274,11 @@ class Bot:
             if ab is None or ability_id == again or not self.can(ability_id):
                 continue
             shape = ab["shape"]["type"]
-            if ability_id == "ab_bell_7" and sum(x.owner == u.uid and x.alive for x in f.units.values()) < 2:
-                continue
-            if ability_id == "ab_bell_3" and u.gauge < 5 and sum(x.owner == u.uid and x.alive for x in f.units.values()) >= 2:
-                continue
+            if ability_id in ("ab_bell_3", "ab_bell_7"):        # ses échos : deux, ou trois avec la Trame
+                room = next(e["max"] for e in u.stats["abilities"]["ab_bell_3"]["effects"] if e["type"] == "summon")
+                full = sum(x.owner == u.uid and x.alive for x in f.units.values()) >= room
+                if not full if ability_id == "ab_bell_7" else full and u.gauge < 5:
+                    continue
             if ability_id == "ab_bell_2" and target.has("rot"):
                 continue
             if ability_id == "ab_bell_8" and dist > 5:
@@ -348,13 +349,17 @@ def tempered(ref, gear, tiers):
     return {slot: temper.name(i, min(tiers, temper.most(rules, ref.items[i]))) for slot, i in gear.items()}
 
 
-def build(ref, class_id, level, rarity):
-    """`rarity` : « rare », ou « rare+3 » pour la même tenue trempée trois fois."""
+def build(ref, class_id, level, rarity, pattern=None):
+    """`rarity` : « rare », ou « rare+3 » pour la même tenue trempée trois fois.
+
+    `pattern` : patron conseillé de la Trame, suivi jusqu'à ce niveau. Sans lui, aucun point n'est posé.
+    """
     ranks, mutations = spend_points(ref, class_id, level)
     rarity, _, tiers = rarity.partition("+")
-    return {"class_id": class_id, "voie": VOIE[class_id], "level": level, "gear": tempered(ref, gear_for(ref, class_id, rarity, level), int(tiers or 0)),
-            "ranks": ranks, "mutations": mutations}
+    out = {"class_id": class_id, "voie": VOIE[class_id], "level": level, "gear": tempered(ref, gear_for(ref, class_id, rarity, level), int(tiers or 0)),
+           "ranks": ranks, "mutations": mutations}
+    return {**out, "talents": ref.trame.follow(class_id, pattern, level)} if pattern else out
 
 
-def make(ref, class_id, level, rarity):
-    return ref.character(**build(ref, class_id, level, rarity))
+def make(ref, class_id, level, rarity, pattern=None):
+    return ref.character(**build(ref, class_id, level, rarity, pattern))

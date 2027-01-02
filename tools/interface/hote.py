@@ -36,12 +36,14 @@ def bodies():
         for level in (1, 2, 14, ref.combat["base"]["level_max"]):
             gear = {"weapon": own["starter_weapon"], **inventaire.WORN} if level > 1 else {"weapon": own["starter_weapon"]}
             try:
-                now = ref.character(class_id, "yin", level, gear)
+                ref.character(class_id, "yin", level, gear)
             except ValueError:
                 gear = {"weapon": own["starter_weapon"]}
-                now = ref.character(class_id, "yin", level, gear)
-            cases.append({"class": class_id, "voie": "yin", "level": level, "gear": gear, "figures": {k: now[k] for k in ("hp", "power", "armor", "speed")},
-                          "boosts": inventaire.body(ref, class_id, "yin", level)["apports"]})
+            trees = [None] + [ref.trame.follow(class_id, p["id"], level) for p in ref.trame.tree(class_id)["patterns"]] * (level == 14)
+            for tree in trees:
+                now = ref.character(class_id, "yin", level, gear, talents=tree)
+                cases.append({"class": class_id, "voie": "yin", "level": level, "gear": gear, "talents": tree or "", "figures": {k: now[k] for k in ("hp", "power", "armor", "speed")},
+                              "boosts": inventaire.body(ref, class_id, "yin", level, tree)["apports"]})
     return cases
 
 

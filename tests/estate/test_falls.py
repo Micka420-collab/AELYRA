@@ -1118,5 +1118,24 @@ class DataTest(unittest.TestCase):
             self.assertTrue(broken(change))
 
 
+class TrameFallTest(FallBase):
+    def test_no_fall_takes_a_skill_point(self):
+        """Tomber coûte des objets. Le niveau reste, donc les points aussi : les trente arbres conseillés restent permis et valent autant."""
+        level = self.w.levels[A]
+        trees = [(c, REF.trame.follow(c, p["id"], level)) for c in REF.classes for p in REF.trame.tree(c)["patterns"]]
+        sheets = lambda: [REF.character(c, "kwang", self.w.levels[A], talents=code) for c, code in trees]
+        before, bare = sheets(), {c: REF.character(c, "kwang", level) for c in REF.classes}
+        self.assertEqual((len(trees), REF.trame.points(level)), (30, level - 1))
+        for zone in (WILD, DUEL):
+            self.go(zone)
+            for _ in range(5):  # un baluchon de trop à chaque fois : le plus ancien est perdu pour de bon
+                self.give(A, SWORD)
+                self.assertIsNotNone(self.die()["bundle"])
+                self.assertEqual((self.have(A), self.w.levels[A], REF.trame.points(self.w.levels[A])), (0, level, level - 1))
+        self.assertEqual(sheets(), before)
+        for (c, _), sheet in zip(trees, before):
+            self.assertNotEqual({k: sheet[k] for k in ("hp", "power", "abilities")}, {k: bare[c][k] for k in ("hp", "power", "abilities")}, c)
+
+
 if __name__ == "__main__":
     unittest.main()

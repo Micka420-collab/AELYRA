@@ -145,9 +145,10 @@ int main(int argc, char** argv) {
         Build build;
         build.class_id = c["class"].str(); build.voie = c["voie"].str(); build.level = int(c["level"].num());
         for (auto& [slot, id] : c["gear"].fields) build.gear[slot] = id.str();
+        build.talents = c["talents"].str();
         Figures now;
         std::map<std::string, Boost> boosts;
-        const std::string when = build.class_id + " niveau " + std::to_string(build.level);
+        const std::string when = build.class_id + " niveau " + std::to_string(build.level) + (build.talents.empty() ? "" : " avec son arbre");
         expect(gear_figures(rules, build, now, boosts, error), when + " : " + error);
         auto near = [](double a, double b) { return std::fabs(a - b) < 1e-4 * std::max(1.0, std::fabs(b)); };
         const Json& f = c["figures"];

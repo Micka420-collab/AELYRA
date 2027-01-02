@@ -152,6 +152,9 @@ void safe(const Library& lib) {
     check(raw(day, only(day)).stats.hp == raw(night, only(night)).stats.hp && raw(day, only(day)).power == raw(night, only(night)).power, "les bêtes des zones sûres ne changent pas la nuit");
 }
 
+// Ce qu'une bête de ce niveau a gagné parce que les personnages ont une Trame.
+double grown(const Library& lib, const Unit& u) { return 1 + lib.reference.rules.answer_power * std::max(0, u.stats.level - lib.reference.rules.answer_after); }
+
 void strength(const Library& lib) {
     chapter = "force";
     for (int level = 1; level <= 3; ++level) {
@@ -166,7 +169,7 @@ void strength(const Library& lib) {
         check(a.stats.variant == b.stats.variant, "même tirage de jour et de nuit" + where);
         same(b.hp_max, a.hp_max * v.hp, 1e-6, "vie" + where);
         same(b.hp, b.hp_max, 1e-6, "pleine santé" + where);
-        same(b.power, a.power * v.power, 1e-6, "puissance" + where);
+        same(b.power, a.power * std::min(v.power, lib.nights.power_max / grown(lib, a)), 1e-6, "puissance" + where);
         same(b.stats.speed, a.stats.speed, 1e-9, "même allure" + where);
         same(b.stats.armor, a.stats.armor, 1e-9, "même armure" + where);
         same(b.stats.aggro, a.stats.aggro * v.senses, 1e-9, "elle flaire de plus loin" + where);
@@ -663,11 +666,11 @@ void ages(const Library& lib) {
         const Variant* rare = lib.loot.variant("ash_maw", da.variant);
         same(da.loot_mult, (rare ? rare->loot_mult : 1) * old.loot_mult, 1e-9, "le butin suit l'âge" + where);
         check(ni.loot_mult >= da.loot_mult && ni.loot_mult <= std::max(da.loot_mult, law.loot_max), "butin de nuit plafonné" + where);
-        const double force = b.power / a.power * old.power_mult;
-        check(force <= std::max(law.power_max, old.power_mult) + 1e-9, "aucun âge ne dépasse la nuit la plus dure" + where);
-        if (old.power_mult >= law.power_max) check(b.hp_max == a.hp_max && b.power == a.power && b.stats.aggro == a.stats.aggro && ni.loot_mult == da.loot_mult, "déjà plus forte que la nuit, elle n'y change pas" + where);
+        const double already = old.power_mult * grown(lib, a), force = b.power / a.power * already;
+        check(force <= std::max(law.power_max, already) + 1e-9, "aucun âge ne dépasse la nuit la plus dure" + where);
+        if (already >= law.power_max) check(b.hp_max == a.hp_max && b.power == a.power && b.stats.aggro == a.stats.aggro && ni.loot_mult == da.loot_mult, "déjà plus forte que la nuit, elle n'y change pas" + where);
         else {
-            same(force, std::min(law.power_max, old.power_mult * law.vigor(level).power), 1e-9, "puissance" + where);
+            same(force, std::min(law.power_max, already * law.vigor(level).power), 1e-9, "puissance" + where);
             same(b.hp_max, a.hp_max * law.vigor(level).hp, 1e-6, "vie" + where);
         }
     }
@@ -883,7 +886,11 @@ void whole_night(const Library& lib, int level, uint32_t seed, Lived& lived) {
     }
     put(t, Camp{"gueules", "ash_maw", kWild, -40, -40, 0, 8, 0, 4, 7});
     std::vector<Id> who;
-    for (const char* cls : {"blade", "axe", "staff", "necromancer", "bow"}) who.push_back(t.join(cls, cls, "Kwang", {120 + 2.0 * double(who.size()), 120, 0}, false, level == 1 ? 12 : 20));  // ces robots jouent mal : pour tuer pendant une chasse, il leur faut de l'avance
+    // Ces robots jouent mal : pour tuer pendant une chasse, il leur faut de l'avance. Et, comme toute personne, les points de leur niveau.
+    for (const char* cls : {"blade", "axe", "staff", "necromancer", "bow"}) {
+        who.push_back(t.join(cls, cls, "Kwang", {120 + 2.0 * double(who.size()), 120, 0}, false, level == 1 ? 12 : 20));
+        accepted(t.realm.request(who.back(), "weave", {cls, level == 1 ? "331211" : "33121212112"}), cls);
+    }
     double heading = 0;
     size_t most = 0;
     while (t.realm.now() < 11 * kSky) {

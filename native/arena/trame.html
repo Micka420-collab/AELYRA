@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>La Trame</title>
+<meta name="claude:search" content="Arbre de compétences jouable d’AELYRA. On choisit une des cinq classes, on fait monter le niveau et on coud un point par niveau dans un arbre tissé de trois branches, avec coutures et maîtres-points. La page montre les chiffres avec et sans arbre, ce qui reste après une chute, et deux combats côte à côte. Fond vert profond, cordes colorées, arme en haut. Autres noms : arbre de talents, skill tree, build planner.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&family=Alegreya+Sans:wght@400;500;700;800&display=swap">
+<style>
+:root{--sea:#0d3a40;--deep:#072428;--nacre:#f3e7d3;--dim:#b9c9c1;--coral:#ff7350;--line:#2b6466;--panel:#0a2e33;--tint:#d9563f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--deep);color:var(--nacre);color-scheme:dark;font:17px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Alegreya,Georgia,serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,4.6vw,52px);font-weight:800}h2{font-size:clamp(28px,3.6vw,42px);font-weight:800}h3{font-size:27px}
+p{margin:0}button,select,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+:focus-visible{outline:3px solid var(--nacre);outline-offset:3px}
+[hidden]{display:none!important}
+.band{padding:clamp(28px,4vw,60px) max(4vw,16px,env(safe-area-inset-right)) clamp(28px,4vw,60px) max(4vw,16px,env(safe-area-inset-left))}
+.in{max-width:1240px;margin:auto;display:grid;gap:24px}
+.note{font-size:15px;color:var(--dim);max-width:78ch}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{min-height:46px;padding:8px 18px;border-radius:12px;border:2px solid var(--line);background:#0003;font-weight:700}
+.btn:hover:not(:disabled){border-color:var(--nacre)}.btn:disabled{opacity:.4;cursor:default}
+.btn.main{background:var(--nacre);border-color:var(--nacre);color:#12292c;font-weight:800}
+
+/* Premier écran : l'arme, et l'arbre qui pend à elle. */
+#top{padding-top:max(22px,env(safe-area-inset-top));padding-bottom:36px;background:radial-gradient(70% 60% at 32% 34%,#13545a,#0d3a40 55%,#072428)}
+header{display:flex;flex-wrap:wrap;gap:14px 40px;justify-content:space-between;align-items:center}
+header p{color:var(--dim);font-size:19px;line-height:1.3;margin-top:4px;max-width:46ch}
+#classes{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:4px}
+#classes button{flex:0 0 auto;width:106px;padding:4px 6px 8px;background:none;border:2px solid transparent;border-radius:14px;font-size:15px;line-height:1.15;color:var(--dim)}
+#classes img{display:block;width:60px;height:60px;margin:0 auto 2px;object-fit:contain;opacity:.75}
+#classes button[aria-pressed=true]{color:var(--nacre);font-weight:800;border-color:var(--tint);background:#0003}#classes button[aria-pressed=true] img{opacity:1}
+#first{display:grid;grid-template:auto 1fr/minmax(0,1fr) 372px;gap:18px 34px;align-items:start}#loom{grid-row:1/3}
+#loom{position:relative;height:clamp(660px,calc(100svh - 176px),840px)}
+#cords,#knots{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+#weapon{position:absolute;pointer-events:none;max-width:none}
+.weft{position:absolute;left:0;right:0;height:0;border-top:2px dashed #ffffff14}.weft span{position:absolute;left:0;bottom:3px;font-size:14px;color:#8fb0aa}
+.weft.on{border-color:#f3e7d33d}.weft.on span{color:var(--nacre)}
+.seg path{fill:none;stroke-linecap:round}.seg .gap{stroke:#0e4349;stroke-width:13}.seg .body{stroke:#2a6669;stroke-width:5}.seg .ply{stroke:#0003;stroke-width:5;stroke-dasharray:2 7;stroke-linecap:butt}
+.seg.lit .body{stroke:var(--c);stroke-width:8}.seg.lit .ply{stroke:#fff6;stroke-width:7;stroke-dasharray:2.500 6}
+.seg .wrap{stroke:#0009;stroke-width:11}#knots .body{stroke-width:7}#knots .ply{stroke-width:6}
+.seg.fresh .body{stroke-dasharray:1;animation:sew .7s ease-out}
+@keyframes sew{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.tag{position:absolute;transform:translate(-50%,-50%);text-align:center;padding:5px 14px 6px;border-radius:7px;background:var(--c);pointer-events:none;outline:1.5px dashed #0826296b;outline-offset:-4px;font:800 19px/1.05 Alegreya,Georgia,serif;color:#0b2427;white-space:nowrap;box-shadow:0 5px 10px #0005}
+.tag small{display:block;font:700 14px/1.2 "Alegreya Sans",sans-serif}
+.node{position:absolute;width:var(--s);height:var(--s);margin:calc(var(--s)/-2) 0 0 calc(var(--s)/-2);padding:0;border:0;background:none;border-radius:50%;color:var(--c)}
+.node svg{display:block;width:100%;height:100%;overflow:visible;transition:transform .18s}.node:hover svg,.node[aria-current=true] svg{transform:scale(1.13)}
+.node .bead{fill:#0a2e33;stroke:#2f6d6e;stroke-width:2.500}.node .ico{fill:none;stroke:#4f8785;stroke-width:2.200;stroke-linecap:round;stroke-linejoin:round}.node .pip{fill:#0a2e33;stroke:#2f6d6e;stroke-width:1.600}
+.node.open .bead{stroke:var(--c);fill:#0c3a3f}.node.open .ico{stroke:var(--c)}.node.open .halo{opacity:.3}.node.open .pip{stroke:var(--c)}
+.node .seam{fill:none;stroke:#2f6d6e;stroke-width:1.500;stroke-dasharray:3 3}.node.open .seam{stroke:var(--c)}.node.sewn .seam{stroke:#08262999}
+.node .halo{fill:none;stroke:var(--c);stroke-width:2;opacity:0}
+.node.sewn .bead{fill:var(--c);stroke:var(--nacre);stroke-width:3}.node.sewn .ico{stroke:#082629;stroke-width:2.500}.node .pip.on{fill:var(--nacre);stroke:#082629}
+.node[aria-current=true] .halo{opacity:1;stroke:var(--nacre);stroke-width:2.500}
+.node.pop svg{animation:pop .45s}@keyframes pop{40%{transform:scale(1.35)}}
+
+/* Panneau : une étiquette de tissu, cousue sur son bord. */
+#side{display:grid;gap:18px}
+#card{background:var(--nacre);color:#12292c;border-radius:16px;padding:22px 22px 18px;outline:2px dashed #12292c59;outline-offset:-9px;display:grid;gap:9px;min-height:292px;align-content:start}
+#card .where{font-size:15px;color:#4d5f5c}#text b{background:color-mix(in srgb,var(--c) 34%,transparent);border-radius:4px;padding:0 3px}
+#card .btn{border-color:#12292c40;background:none}#card .btn.main{background:#12292c;color:var(--nacre)}#card .btn:hover:not(:disabled){border-color:#12292c}
+#why{font-weight:700;color:#8a2e1a;min-height:1.45em}
+#mark{font-size:15px;color:#4d5f5c}
+.lv{display:grid;gap:2px}.lv label{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:19px}.lv output{font:800 34px/1 Alegreya,serif}
+input[type=range]{width:100%;height:44px;accent-color:var(--tint);margin:0}
+#purse b{color:var(--c,var(--coral));font-size:20px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:44px;padding:4px 13px;border-radius:22px;border:2px solid var(--line);background:none;font-weight:700;font-size:16px}
+.chips button[aria-pressed=true]{background:var(--tint);border-color:var(--tint);color:#0b2023}
+
+/* Chiffres : deux barres, sans et avec l'arbre. */
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,4vw,56px)}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:9px 0}
+.bar i{grid-column:1/3;height:9px;border-radius:5px;background:#0006;position:relative;overflow:hidden;font-style:normal}
+.bar i::before,.bar i::after{content:"";position:absolute;inset:0;border-radius:5px;transform-origin:left;transition:transform .35s}
+.bar i::before{background:var(--tint);transform:scaleX(var(--b))}.bar i::after{background:var(--nacre);transform:scaleX(var(--a))}
+.bar b{font-weight:800}.bar em{font-style:normal;color:var(--tint);font-weight:800;filter:brightness(1.25)}
+.tech{display:grid;align-content:start}.tech p{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:14px;padding:9px 0;border-bottom:1px solid #ffffff1f;line-height:1.3}.tech span{color:var(--dim)}.tech span b{color:var(--nacre)}
+#stats{background:#0a2e33}
+
+/* La chute : ce qui est porté tombe, ce qui est cousu reste. */
+#fall{background:linear-gradient(#5d2317,#3a150f 75%,#260d0a);overflow:clip}
+#fall .note{color:#e9c9bb}
+#hang{display:flex;flex-wrap:wrap;gap:0 14px;list-style:none;margin:0;padding:0;border-top:5px solid #f3e7d3;min-height:236px;pointer-events:none}
+#hang li{width:138px;padding-top:44px;position:relative;text-align:center;line-height:1.15;font-weight:700;transition:transform 1s cubic-bezier(.5,0,.9,.5),opacity .9s .25s;transition-delay:var(--w)}
+#hang li::before{content:"";position:absolute;left:50%;top:0;height:42px;border-left:2px solid #f3e7d399;transition:height .2s var(--w)}
+#hang img,#hang .ph{display:block;width:96px;height:96px;margin:0 auto 6px;object-fit:contain}#hang .ph{display:grid;place-items:center;font:800 30px Alegreya,serif}#hang .ph svg{width:74px;fill:#00000038;stroke:#f3e7d3;stroke-width:1.300;stroke-linejoin:round;stroke-linecap:round}
+#hang small{display:block;font-weight:500;color:#e9c9bb;font-size:15px}
+#hang li.sew{width:190px}#hang li.sew::before{border-left:7px solid var(--tint);height:50px;margin-left:-3px;filter:brightness(1.3)}#hang li.sew .ph{background:var(--nacre);color:#12292c;border:0;width:112px;border-radius:50%;height:112px;font-size:40px;outline:2px dashed #12292c66;outline-offset:-9px}
+.down #hang li:not(.sew){transform:translateY(300px) rotate(var(--r));opacity:0}
+.down #hang li:not(.sew)::before{height:12px}
+
+/* Les deux combats. */
+#fight{background:var(--sea)}
+.ring{display:grid;gap:8px}.ring canvas{width:100%;aspect-ratio:16/10;border-radius:16px;background:#08282c;display:block}
+.ring h3{font-size:22px}
+select,input[type=text]{min-height:46px;padding:6px 12px;border-radius:12px;border:2px solid var(--line);background:var(--panel);font-size:16px;max-width:100%}
+#found{font:800 clamp(22px,2.6vw,30px)/1.15 Alegreya,Georgia,serif;min-height:1.15em}
+.ring .bar i::before{background:var(--nacre);transform:scaleX(var(--a))}.ring .bar i::after{content:none}#v1 .bar i::before{background:var(--tint)}
+#play{background:var(--nacre);color:#12292c}#play .btn.main{background:#12292c;color:var(--nacre);border-color:#12292c}#play .note{color:#4d5f5c}
+#play .in{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+#arena{position:fixed;inset:0;z-index:9;background:var(--deep)}#arena iframe{width:100%;height:100%;border:0;display:block}
+#arena button{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(60px,env(safe-area-inset-top));background:var(--deep);z-index:2}
+footer{background:#051b1e}
+@media(max-width:1020px){#first{grid-template:auto auto/repeat(2,minmax(0,1fr))}#loom{grid-column:1/3;grid-row:1}#card{position:sticky;bottom:10px;z-index:3;min-height:0;box-shadow:0 -10px 26px #0007}#why:empty,#mark:empty{display:none}
+#card.rest{padding:14px 20px;text-align:center}#card.rest :not(#text){display:none}}
+@media(max-width:700px){.two,#first,#play .in{grid-template-columns:minmax(0,1fr)}#first{grid-template-rows:none}#loom{grid-column:1;height:690px;margin-inline:-8px}header p{font-size:17px}#card{padding:15px 18px 12px;gap:5px}#card h3{font-size:24px}#text,#mark{line-height:1.25}#card .btn{min-height:44px}
+.tag{font-size:16px;padding:4px 7px 5px}.tag small{font-size:13px}.weft span{font-size:13px}.weft:first-of-type span{display:none}.tech p{grid-template-columns:minmax(0,1fr);gap:0}
+#classes{margin-inline:-16px;padding-inline:16px;width:100vw}#hang li{width:calc(50% - 7px)}#hang li.sew{width:100%}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="band" id="top"><div class="in">
+  <header>
+    <div><h1>La Trame</h1><p>Un point gagné à chaque niveau. Tu choisis où le coudre, et la mort ne te le reprend jamais.</p></div>
+    <nav id="classes" aria-label="Classe"></nav>
+  </header>
+  <div id="first">
+    <section id="loom" aria-label="Arbre de compétences"><svg id="cords" aria-hidden="true"></svg></section>
+    <div id="card"><p class="where" id="where"></p><h3 id="name">Chargement du moteur de combat</h3><p id="text"></p><p id="mark"></p><p id="why" role="status"></p>
+        <div class="row" id="acts" hidden><button class="btn main" id="add">Coudre</button><button class="btn" id="sub">Reprendre</button></div></div>
+    <aside id="side">
+      <div>
+        <div class="lv"><label for="level">Niveau<output id="lvl" for="level"></output></label><input type="range" id="level" min="1" max="24" step="1"></div>
+        <p id="purse"></p><p class="note" id="how"></p>
+        <div class="row" style="margin-top:12px"><button class="btn" id="undo">Annuler</button><button class="btn" id="clear">Tout reprendre</button></div>
+      </div>
+      <div><p style="font-weight:700;margin-bottom:8px">Arbres conseillés</p><div class="chips" id="chips"></div><p class="note" id="pat" style="margin-top:8px"></p></div>
+    </aside>
+  </div>
+</div></div>
+
+<section class="band" id="stats"><div class="in">
+  <h2 id="gain">Ce que ton arbre change</h2>
+  <div class="two"><div><div id="bars"></div><div class="tech" id="techs"></div>
+    <div class="row" style="margin-top:20px"><label for="code">Code de ton arbre</label><input type="text" id="code" size="36" spellcheck="false" autocomplete="off"><button class="btn" id="copy">Copier</button><span id="codesay" role="status"></span></div></div>
+    <div class="tech" id="sewn"></div></div>
+  <p class="note">Chaque chiffre vient du moteur de combat du jeu, chargé dans cette page. C’est lui aussi qui refuse un point, avec les mêmes mots que le serveur.</p>
+</div></section>
+
+<section class="band" id="fall"><div class="in">
+  <h2 id="fallt">Ce qui est cousu en toi ne tombe pas</h2>
+  <ul id="hang"></ul>
+  <div class="two"><div><p id="lost"></p><div class="row" style="margin-top:16px"><button class="btn main" id="die">Tomber au combat</button></div></div><div id="bare"></div></div>
+  <p class="note">La chute est rejouée ici avec les vrais chiffres. La règle elle-même est tenue par le serveur de zone, qui garde un arbre par classe et ne l’efface ni à la mort, ni au départ, ni quand tu changes d’arme.</p>
+</div></section>
+
+<section class="band" id="fight"><div class="in">
+  <h2>Le même combat, sans et avec ton arbre</h2>
+  <div class="row"><label for="foe">Adversaire</label><select id="foe"></select><button class="btn main" id="duel" disabled>Lancer</button><span id="busy" role="status"></span></div>
+  <p id="found"></p>
+  <div class="two"><div class="ring"><h3>Sans arbre</h3><canvas id="c0"></canvas><div id="v0"></div></div><div class="ring"><h3>Avec ton arbre</h3><canvas id="c1"></canvas><div id="v1"></div></div></div>
+  <p class="note"><span id="who"></span>Un joueur artificiel tient l’arme des deux côtés : même niveau, même équipement, même façon de jouer, mêmes tirages. Le combat est réglé pour que le héros sans arbre gagne à peu près quatre fois sur dix. Les dessins sont provisoires, le jeu a ses propres personnages.</p>
+</div></section>
+
+<section class="band" id="play"><div class="in"><div><h2>Prends l’arme toi-même</h2><p style="margin-top:8px;max-width:60ch" id="playsay"></p></div><button class="btn main" id="enter" disabled>Entrer dans l’arène</button></div></section>
+
+<footer class="band"><div class="in"><p class="note">Banc d’essai d’AELYRA. Les règles sont celles du jeu, écrites en C++. L’équilibre est réglé avec des joueurs artificiels et changera avec de vraies personnes. Armes : rendus Blender.</p></div></footer>
+<div id="arena" hidden><button class="btn">Revenir à l’arbre</button></div>
+
+<script>
+{
+const D=/*DATA*/null, WASM="/*WASM*/", ICONS=/*ICONS*/{}, ARENA=/*ARENA*/'';
+const $=i=>document.getElementById(i), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const by=t=>Object.fromEntries(D[t].records.map(r=>[r.id,r]));
+const ABI=by('abilities'), CLS=by('classes'), ITEM=by('items'), TREE=Object.fromEntries(D.talents.records.map(t=>[t.class_id,t]));
+const TINT={blade:'#e5654c',axe:'#dd9a45',staff:'#47b8ae',necromancer:'#a08ade',bow:'#9fc45e'};
+const CORD={blade:['#e9c47c','#ec6a50','#e79abb'],axe:['#c3b9a4','#e6a13f','#d9764a'],staff:['#93d184','#a5cfe8','#4bc7bb'],necromancer:['#b49cf0','#7f9be6','#dda863'],bow:['#a9cc62','#e6d27e','#74c8b5']};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,hover=matchMedia('(hover:hover)').matches,narrow=matchMedia('(max-width:1020px)');
+const nf=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:0}), n1=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:1});
+const MAX=24, LAST=D.talents.rules.strata.at(-1);
+
+// ---- moteur WebAssembly
+let W,enc=new TextEncoder,dec=new TextDecoder;
+const text=p=>{const m=new Uint8Array(W.memory.buffer);let e=p;while(m[e])e++;return dec.decode(m.subarray(p,e))};
+const put=(s,f)=>{const b=enc.encode(s),p=W.aw_alloc(b.length);new Uint8Array(W.memory.buffer).set(b,p);const r=f(p,b.length);W.aw_free(p);return r};
+async function boot(){
+  const stub=new Proxy({},{get:()=>()=>0});
+  const {instance}=await WebAssembly.instantiate(Uint8Array.from(atob(WASM),c=>c.charCodeAt(0)),{wasi_snapshot_preview1:stub});
+  W=instance.exports;W._initialize?.();
+  for(const t of ['items','abilities','creatures','classes','equipment','creature_combat','talents','combat'])put(t,(n,nl)=>put(JSON.stringify(D[t]),(p,l)=>W.aw_table(n,nl,p,l)));
+  if(!W.aw_load())throw Error(text(W.aw_text()));
+}
+const E={
+  sheet:b=>{const s=text(put(JSON.stringify(b),(p,l)=>W.aw_sheet(p,l)));return s?JSON.parse(s):null},
+  player:(b,x,y)=>put(JSON.stringify(b),(p,l)=>W.aw_player(p,l,x,y)),
+  creature:(c,x,y)=>put(JSON.stringify(c),(p,l)=>W.aw_creature(p,l,x,y)),
+  cast:(u,id,t,pt)=>put(id,(p,l)=>W.aw_cast(u,p,l,t||0,pt?1:0,pt?pt[0]:0,pt?pt[1]:0)),
+  why:()=>text(W.aw_text()),state:()=>JSON.parse(text(W.aw_state())),abilities:u=>JSON.parse(text(W.aw_abilities(u)))};
+
+// ---- l'arbre : on garde l'ordre des points, et le niveau dit combien on en porte
+// À l'ouverture, chaque classe porte un arbre fait pour se battre seul.
+const FIRST={blade:'blade_ward_edge',axe:'axe_husk_rift',staff:'staff_veil_echo',necromancer:'necromancer_called_knell',bow:'bow_shaft_drift'};
+let S={cls:'blade',level:14,order:Object.fromEntries(Object.entries(TREE).map(([c,t])=>[c,[...(t.patterns.find(p=>p.id===FIRST[c])||t.patterns[0]).path]])),sel:null,foe:0}, past=[], ready=false;
+const tree=()=>TREE[S.cls], codeOf=r=>tree().nodes.map(n=>r[n.id]||0).join('');
+const allowed=(r,level)=>!!E.sheet({class_id:S.cls,level,talents:codeOf(r)});
+// Les points portés à un niveau : les premiers cousus, moins ceux que ce niveau n'ouvre pas encore.
+function worn(level=S.level,order=S.order[S.cls]){
+  const r={},used=[];
+  for(const id of order){if(used.length>=level-1)break;r[id]=(r[id]||0)+1;if(allowed(r,level))used.push(id);else if(!--r[id])delete r[id]}
+  return{ranks:r,used}}
+const remember=()=>{past.push(JSON.stringify([S.cls,S.level,S.order[S.cls]]));if(past.length>200)past.shift()};
+const gearAt=level=>D.presets[S.cls].filter(p=>p.level<=level).at(-1);
+const build=(talents,gear,level=S.level)=>({class_id:S.cls,voie:'kwang',level,gear:gear?gearAt(level).gear:{},ranks:gear?gearAt(level).ranks:{},mutations:gear?gearAt(level).mutations:{},talents});
+
+const ICO={heart:'M12 20C5 15 3 11 3 8.200A4.700 4.700 0 0 1 12 6a4.700 4.700 0 0 1 9 2.200C21 11 19 15 12 20Z',shield:'M12 3l7.500 2.600v5.200c0 4.800-3 8-7.500 10.200-4.500-2.200-7.500-5.400-7.500-10.200V5.600Z',blade:'M20 4 10 14M20 4l-1.500 5.500-6 6.500M20 4l-5.500 1.500-6.500 6M6 12l6 6M9 15l-5 5',
+star:'M12 3l2.500 6 6.500.5-5 4.200 1.600 6.300L12 16.500 6.400 20 8 13.700 3 9.500 9.500 9Z',hammer:'M4 5h11v6H4zM15 7h3.500v2H15M9.500 11v9',wind:'M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7',wave:'M3 9c2.500-2.500 4.500-2.500 6 0s3.500 2.500 6 0 4.500-2.500 6 0M3 15c2.500-2.500 4.500-2.500 6 0s3.500 2.500 6 0 4.500-2.500 6 0',
+glass:'M6 3h12M6 21h12M7.500 3c0 5 9 6 9 9s-9 4-9 9M16.500 3c0 5-9 6-9 9s9 4 9 9',eye:'M2.500 12S6 6 12 6s9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6ZM12 9.500a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5Z',bell:'M6 17c1.500-1.500 1.500-4 1.500-6a4.500 4.500 0 0 1 9 0c0 2 0 4.500 1.500 6ZM10 20h4M12 6.500V4',
+drop:'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11Z',chain:'M9 15l6-6M10.500 6.500l2-2a4.200 4.200 0 0 1 6 6l-2 2M13.500 17.500l-2 2a4.200 4.200 0 0 1-6-6l2-2',note:'M9 18V6l10-2v12M9 18a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0ZM19 16a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0Z',pips:'M5 12a1.500 1.500 0 1 0 .01 0M12 12a1.500 1.500 0 1 0 .01 0M19 12a1.500 1.500 0 1 0 .01 0',ring:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',cross:'M12 5v14M5 12h14'};
+const BYSTAT={hp:'heart',armor:'shield',shielding:'shield',power:'blade',crit_chance:'star',crit_power:'star',poise:'hammer',speed:'wind',dodge_cost:'wind',dodge_window:'wind',endurance_max:'wave',endurance_regen:'wave',perfect_window:'eye',threat:'bell',control_taken:'chain',accord:'note',healing:'cross',overflow:'cross',lasting:'drop'};
+const BYSTATUS={empower:'blade',regen:'cross',lifesteal:'drop',haste:'wind',speed:'wind',weaken:'hammer',vulnerable:'eye',fracture:'hammer',slow:'chain',root:'chain',stun:'chain',bleed:'drop',rot:'drop',burn:'drop',taunt:'bell',guard:'shield',invulnerable:'wind'};
+function glyph(n){const e=n.effects[0];
+  if(e.type==='stat')return BYSTAT[e.stat];if(e.type==='dealt')return'blade';if(e.type==='taken')return'shield';if(e.type==='mended')return'cross';
+  if(e.type==='on'){const d=e.do[0];return d.type==='status'?BYSTATUS[d.status]||'star':{shield:'shield',heal:'cross',damage:'blade',gauge:'pips',cooldown:'glass',endurance:'wave',poise:'hammer',zone:'ring'}[d.type]}
+  if(e.op==='append')return BYSTATUS[e.value.status]||'star';if(/cooldown|cast/.test(e.path))return'glass';if(/radius|zone/.test(e.path))return'ring';if(/summon/.test(e.path))return'bell';if(/shield/.test(e.path))return'shield';if(/drain|lifesteal|bleed|rot/.test(e.path))return'drop';if(/fracture/.test(e.path))return'hammer';return BYSTATUS[e.path.split('.')[1]]||'blade'}
+
+// ---- dessin : trois tresses pendues à l'arme, un point à chaque croisement
+// Par classe : angle, taille, centre de l'image, puis où les trois cordes s'attachent (x, y et demi-épaisseur, en parts de l'image).
+const POSE={blade:[45,1,0,.1,[-.37,.015,.05],[0,-.005,.085],[.36,-.01,.085]],axe:[54.600,.9,0,.1,[-.34,-.128,.03],[.02,-.1,0],[.3,-.128,.035]],
+ staff:[52,1.080,0,.09,[-.31,.036,.032],[-.03,0,.036],[.27,.07,.022]],necromancer:[-114,.78,0,.13,[-.34,-.07,.04],[-.17,-.09,.045],[.36,.03,0]],bow:[-45,.82,0,.135,[-.36,.042,.014],[0,.045,.014],[.36,.047,.014]]};
+// L'arme qui porte l'arbre : celle du départ, ou à défaut d'image une autre de la même école.
+const ARM={};for(const c in TREE)ARM[c]=[CLS[c].starter_weapon,...D.presets[c].map(p=>p.gear.weapon)].map(i=>ICONS[i]).find(Boolean);
+let P={},SEGS=[];
+function place(){
+  const w=$('loom').clientWidth,h=$('loom').clientHeight,t=tree(),d=Math.min(w*.083,78),X=[.168,.5,.832].map(v=>v*w),Y=[.155,.3,.41,.52,.63,.8,.925].map(v=>v*h),names=t.branches.map(b=>b.id);
+  P={w,h,d,X,Y};const at={};
+  t.nodes.forEach(n=>{const c=names.indexOf(n.branch);if(c>=0){const i=+n.id.split('_').pop()-1;at[n.id]=i<8?[X[c]+(i%2?d:-d),Y[1+(i>>1)]]:[X[c],Y[i-3]];return}
+    const [a,b]=n.between.map(x=>names.indexOf(x)).sort();at[n.id]=b-a===1?[(X[a]+X[b])/2,h*.715]:[X[1],h*.722]});
+  P.at=at;SEGS=[];
+  const bend=(x0,y0,x1,y1)=>`M${x0} ${y0}C${x0} ${(y0+y1)/2} ${x1} ${(y0+y1)/2} ${x1} ${y1}`,top=h*.215;
+  const [turn,k,px,py,...ties]=POSE[S.cls],box=Math.min(w*.56,420)*k;P.box=box;P.turn=turn;P.cx=w/2+px*box;P.cy=h*py;P.ties=ties.map(([x,y,t])=>[P.cx+x*box,P.cy+y*box,t*box]);
+  names.forEach((b,c)=>{const id=i=>b0+i,b0=`${S.cls}_${b}_`;
+    for(const s of[0,1]){let x=X[c]+(s?6:-6),y=top;const [kx,ky]=P.ties[c];SEGS.push({c:[c],on:1,d:bend(kx+(s?4:-4),ky,x,top),z:-2});
+      for(let r=1;r<=4;r++){const side=(s+r+1)%2,nx=X[c]+(side?d:-d);SEGS.push({c:[c],id:id(2*r-1+side),d:bend(x,y,nx,Y[r]),z:r>1&&s===r%2?1:0});x=nx;y=Y[r]}
+      SEGS.push({c:[c],id:id(9),d:bend(x,y,X[c]+(s?5:-5),Y[5]),z:0})}
+    SEGS.push({c:[c],id:id(10),d:bend(X[c],Y[5],X[c],Y[6]),z:0})});
+  for(const n of t.nodes.filter(n=>n.between)){const [a,b]=n.between.map(x=>names.indexOf(x)).sort(),[x,y]=at[n.id];
+    if(b-a===1){SEGS.push({c:[a],id:n.id,d:bend(X[a]+d,Y[4],x,y),z:0},{c:[b],id:n.id,d:bend(X[b]-d,Y[4],x,y),z:0})}
+    else for(const k of[a,b])SEGS.push({c:[k],id:n.id,d:`M${X[k]} ${Y[5]}C${X[k]+(k?-1:1)*w*.1} ${Y[5]-6} ${x+(k?1:-1)*w*.13} ${y+14} ${x} ${y}`,z:-1})}
+  SEGS.sort((p,q)=>p.z-q.z);
+}
+const petals=(n,r,q)=>Array.from({length:n+1},(_,i)=>{const at=(a,k)=>(32+k*Math.cos(a)).toFixed(1)+' '+(32+k*Math.sin(a)).toFixed(1),a=i*2*Math.PI/n;return i?'Q'+at(a-Math.PI/n,r)+' '+at(a,q):'M'+at(0,q)}).join('')+'Z';
+function bead(n){
+  const max=D.talents.rules.ranks[n.kind],g=`<g transform="translate(${n.kind==='master'?'17.600 17.600) scale(1.200':'20 20'})"><path class="ico" d="${ICO[glyph(n)]}"/></g>`;
+  const shape={stitch:'<circle class="bead" cx="32" cy="32" r="22"/>',motif:'<rect class="bead" x="15" y="15" width="34" height="34" rx="7" transform="rotate(45 32 32)"/>',
+    seam:'<path class="bead" d="M12 20 20 12 32 17 44 12 52 20 47 32 52 44 44 52 32 47 20 52 12 44 17 32Z"/>',master:`<path class="bead" stroke-linejoin="round" d="${petals(11,37,25)}"/><circle class="seam" cx="32" cy="32" r="21.500"/>`}[n.kind];
+  const pips=max>1?Array.from({length:max},(_,i)=>`<circle class="pip" cx="${32+(i-1)*11}" cy="${58-(i===1?0:3)}" r="4"/>`).join(''):'';
+  return`<svg viewBox="0 0 64 64"><circle class="halo" cx="32" cy="32" r="${n.kind==='master'?36:30}"/>${shape}${g}${pips}</svg>`}
+function stage(){ // tout redessiner : nouvelle classe ou nouvelle taille
+  place();const t=tree(),{w,h,X,Y,box}=P,size=w<560?48:56,ico=ARM[S.cls];
+  document.documentElement.style.setProperty('--tint',TINT[S.cls]);
+  const rules=D.talents.rules.strata;
+  $('loom').innerHTML='<svg id="cords" aria-hidden="true"></svg>'+(ico?`<img id="weapon" alt="" src="${ico}" width="${box}" height="${box}" style="left:${P.cx-box/2}px;top:${P.cy-box/2}px;transform:rotate(${P.turn}deg)">`:'')+'<svg id="knots" aria-hidden="true"></svg>'
+   +rules.map((s,i)=>`<div class="weft" data-lv="${s.level}" style="top:${Y[i+1]-(i===5?size*.95:size*.72)}px"><span>Niv. ${s.level}</span></div>`).join('')
+   +t.branches.map((b,c)=>`<div class="tag" data-b="${b.id}" style="left:${X[c]}px;top:${h*.208}px;--c:${CORD[S.cls][c]}">${esc(b.name)}<small></small></div>`).join('')
+   +t.nodes.map(n=>{const [x,y]=P.at[n.id],c=t.branches.findIndex(b=>b.id===(n.branch||n.between[0]));return`<button class="node ${n.kind}" id="n-${n.id}" data-id="${n.id}" style="left:${x}px;top:${y}px;--s:${n.kind==='master'?size*1.45:size}px;--c:${n.between?'var(--nacre)':CORD[S.cls][c]}">${bead(n)}</button>`}).join('');
+  $('cords').innerHTML=SEGS.map((s,i)=>`<g class="seg" data-i="${i}" style="--c:${CORD[S.cls][s.c[0]]}"><path class="gap" d="${s.d}"/><path class="body" pathLength="1" d="${s.d}"/><path class="ply" d="${s.d}"/></g>`).join('');
+  // Trois tours de corde autour de l'arme : l'arbre est noué à elle.
+  if(ico)$('knots').innerHTML=P.ties.map(([x,y,t],c)=>t?[-7,0,7].map(o=>{const d=`M${x+o+3} ${y-t-2}Q${x+o+4} ${y} ${x+o-3} ${y+t+2}`;return`<g class="seg lit" style="--c:${CORD[S.cls][c]}"><path class="wrap" d="${d}"/><path class="body" d="${d}"/><path class="ply" d="${d}"/></g>`}).join(''):'').join('');
+  paint()}
+
+const roleOf=n=>n.between?'Couture entre '+n.between.map(b=>tree().branches.find(x=>x.id===b).name).join(' et '):tree().branches.find(b=>b.id===n.branch).name;
+const KIND={stitch:'point à trois rangs',motif:'motif',seam:'couture',master:'maître-point'};
+const levelOf=n=>n.kind==='seam'?D.talents.rules.seam.level:D.talents.rules.strata[n.stratum-1].level;
+function words(n,r){ // « +2 / 4 / 6 % » : le rang porté se voit
+  return esc(n.text).replace(/([−+]?[\d,]+) \/ ([\d,]+) \/ ([\d,]+)/g,(_,...v)=>v.slice(0,3).map((x,i)=>i===r-1?`<b>${x}</b>`:x).join('\u00a0/\u00a0'))}
+const atRank=(n,r)=>esc(n.text).replace(/([−+]?)([\d,]+) \/ ([\d,]+) \/ ([\d,]+)/g,(_,sign,...v)=>`<b>${sign}${v[r-1]}</b>`);
+let now,peek=null;
+function paint(fresh){
+  if(!ready)return;const t=tree(),{ranks,used}=worn(),free=S.level-1-used.length;now={ranks,used,free,code:codeOf(ranks)};
+  const open={};for(const n of t.nodes)open[n.id]=free>0&&allowed({...ranks,[n.id]:(ranks[n.id]||0)+1},S.level);
+  for(const n of t.nodes){const b=$('n-'+n.id),r=ranks[n.id]||0;b.classList.toggle('sewn',r>0);b.classList.toggle('open',open[n.id]);b.setAttribute('aria-current',S.sel===n.id);
+    b.setAttribute('aria-label',`${n.name}, ${KIND[n.kind]}, ${r?'rang '+r+' sur '+D.talents.rules.ranks[n.kind]:open[n.id]?'à coudre':'fermé'}`);
+    b.querySelectorAll('.pip').forEach((p,i)=>p.classList.toggle('on',i<r));if(fresh===n.id&&!calm){b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')}}
+  document.querySelectorAll('#cords .seg').forEach(g=>{const s=SEGS[g.dataset.i],on=s.on||ranks[s.id]>0;g.classList.toggle('fresh',on&&fresh===s.id&&ranks[s.id]===1);g.classList.toggle('lit',on)});
+  document.querySelectorAll('.weft').forEach(x=>x.classList.toggle('on',S.level>=+x.dataset.lv));
+  document.querySelectorAll('.tag').forEach(x=>{const n=t.nodes.filter(n=>n.branch===x.dataset.b).reduce((a,n)=>a+(ranks[n.id]||0),0);x.querySelector('small').textContent=n+(n>1?' points':' point')});
+  $('level').value=S.level;$('lvl').textContent=S.level;
+  const pts=S.level-1;$('purse').innerHTML=pts?`${pts} point${pts>1?'s':''} gagné${pts>1?'s':''}, ${free?`<b>${free} à coudre</b>`:'tous cousus'}`:'Le premier point arrive au niveau 2';
+  const pat=used.length&&t.patterns.find(p=>p.path.slice(0,used.length).join()===used.join());
+  $('undo').disabled=!past.length;$('clear').disabled=!used.length;
+  $('chips').innerHTML=t.patterns.map((p,i)=>`<button data-i="${i}" aria-pressed="${p===pat}">${esc(p.name)}</button>`).join('');$('pat').textContent=pat?pat.text:used.length?'Celui-ci est à toi.':'';
+  $('classes').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===S.cls));
+  $('who').textContent=mate()?'Le Tisse-Écho soigne : un Bretteur sans arbre l’accompagne, dans les deux combats. ':'';card();numbers();fallen();save()}
+function card(why=''){
+  const n=tree().nodes.find(n=>n.id===(peek||S.sel));$('acts').hidden=!n;$('why').textContent=why;$('card').classList.toggle('rest',!n);
+  if(!n){$('where').textContent=CLS[S.cls].name;$('name').textContent=now.used.length?'Ton arbre':'Ton arbre est vide';$('text').textContent='Touche un point pour lire ce qu’il fait'+(now.free?', puis couds-le.':'.');$('mark').textContent='';$('card').style.setProperty('--c',TINT[S.cls]);return}
+  const r=now.ranks[n.id]||0,max=D.talents.rules.ranks[n.kind],c=n.between?TINT[S.cls]:CORD[S.cls][tree().branches.findIndex(b=>b.id===n.branch)];
+  $('card').style.setProperty('--c',c);$('where').textContent=`${roleOf(n)}, ${KIND[n.kind]}, niveau ${levelOf(n)}`;$('name').textContent=n.name;$('text').innerHTML=words(n,r);
+  $('mark').textContent=(max>1?`Rang ${r} sur ${max}. `:r?'Cousu. ':'')+(n.mark?'Se voit sur toi : '+n.mark:'');
+  $('add').textContent=r>=max?'Cousu':r?'Coudre un rang de plus':'Coudre';$('add').disabled=r>=max;$('sub').disabled=!r}
+// À lire avant de redessiner : paint() interroge le moteur pour chaque point, et le dernier motif gagne.
+const refusal=()=>{const w=E.why();return w==='Points insuffisants'?'Tous tes points sont cousus. Gagne un niveau, ou reprends-en un.':w+'.'};
+function sew(id){
+  const r={...now.ranks,[id]:(now.ranks[id]||0)+1};S.sel=id;
+  if(!allowed(r,S.level)){const why=refusal();paint();return card(why)}
+  remember();S.order[S.cls]=[...now.used,id];paint(id)}
+function unsew(id){
+  const i=now.used.lastIndexOf(id);if(i<0)return;const r={...now.ranks,[id]:now.ranks[id]-1};S.sel=id;
+  if(!allowed(r,S.level)){const why='D’autres points tiennent à celui-ci. '+E.why()+'.';paint();return card(why)}
+  remember();const o=[...now.used];o.splice(i,1);S.order[S.cls]=o;paint()}
+
+// ---- chiffres
+const WORDS=[['hp','Vie',v=>nf.format(v)],['power','Puissance',v=>nf.format(v)],['crit','Coups critiques',v=>n1.format(v*100)+' %'],['endurance','Endurance',v=>nf.format(v)],['speed','Vitesse',v=>n1.format(v)+' m/s'],['dodge','Coût d’une esquive',v=>n1.format(v)]];
+const TOP={crit:.3,endurance:150,speed:7,dodge:30};
+const FIELDS=[['power','puissance',v=>nf.format(v)+' %'],['cooldown','recharge',v=>n1.format(v)+' s'],['cast','incantation',v=>n1.format(v)+' s'],['radius','rayon',v=>n1.format(v)+' m'],['range','portée',v=>n1.format(v)+' m'],['cost','coût',v=>nf.format(v)]];
+function numbers(){
+  const a=E.sheet(build('',1)),b=E.sheet(build(now.code,1));if(!a||!b)return;
+  $('bars').innerHTML=WORDS.map(([k,l,f])=>{const top=TOP[k]||Math.max(a[k],b[k])*1.05,g=b[k]/a[k]-1,same=Math.abs(g)<.0005;return`<div class="bar" style="--a:${Math.min(a[k],b[k])/top};--b:${Math.max(a[k],b[k])/top}"><span>${l}</span><span>${same?`<b>${f(a[k])}</b>`:`${f(a[k])} devient <b>${f(b[k])}</b> <em>${g>0?'+':'−'}${k==='crit'?n1.format(Math.abs(b[k]-a[k])*100)+' points':n1.format(Math.abs(g)*100)+' %'}</em>`}</span><i></i></div>`}).join('');
+  const was=Object.fromEntries(a.abilities.map(x=>[x.id,x])),rows=[];
+  for(const x of b.abilities){const o=was[x.id],d=FIELDS.filter(([k])=>Math.abs(x[k]-o[k])>1e-3).map(([k,l,f])=>`${l} ${f(o[k])} → ${f(x[k])}`);if(d.length)rows.push([x.name,d.join(', ')])}
+  $('techs').innerHTML=rows.map(r=>`<p><b>${esc(r[0])}</b><span>${esc(r[1])}</span></p>`).join('');
+  const mine=tree().nodes.filter(n=>now.ranks[n.id]);
+  $('sewn').innerHTML=mine.map(n=>`<p><b>${esc(n.name)}</b><span>${atRank(n,now.ranks[n.id])}</span></p>`).join('')||'<p>Aucun point cousu pour l’instant.</p>';
+  $('code').value=now.code.replace(/0+$/,'')}
+function fromCode(code){ // un code reçu : le moteur le lit, puis on retrouve un ordre où coudre
+  const s=E.sheet({class_id:S.cls,level:S.level,talents:code});if(!s)return E.why()+'.';
+  const want={},r={},o=[];tree().nodes.forEach((n,i)=>{const k=+(s.talents[i]||0);if(k)want[n.id]=k});
+  for(let go=true;go;){go=false;for(const id in want)while((r[id]||0)<want[id]){r[id]=(r[id]||0)+1;if(allowed(r,S.level)){o.push(id);go=true}else{r[id]--;break}}}
+  remember();S.order[S.cls]=o;S.sel=null;paint();return'Arbre posé.'}
+
+// ---- la chute
+const RAR={common:'commun',uncommon:'peu commun',rare:'rare',epic:'épique',legendary:'légendaire'};
+const WEAR={chest:'M8.500 3c1 1.600 6 1.600 7 0L20 5.500 21.500 11 18 12v9H6v-9l-3.500-1L4 5.500ZM12 4.300V21',feet:'M4 3h5v8.500l6 3.300c1.300.8 1.700 1.700 1.700 3.200H4ZM4 15h6M13 21h8',offhand:ICO.shield,sac:'M8 8C4 12 3 21 7 21h10c4 0 3-9-1-13ZM8 8c2 1.200 6 1.200 8 0M9 8C7 5 10 3 12 4.500 14 3 17 5 15 8M10 13.500h4'};
+let down=false;
+function fallen(){
+  const g=Object.entries(gearAt(S.level).gear).filter(([,id])=>ITEM[id]).map(([slot,id])=>({...ITEM[id],slot})),list=g.length?g:[ITEM[CLS[S.cls].starter_weapon]],ph=d=>`<span class="ph"><svg viewBox="0 0 24 24"><path d="${d}"/></svg></span>`;
+  $('hang').innerHTML=list.map((i,k)=>`<li style="--w:${k*.12}s;--r:${[-24,18,-14,26][k%4]}deg">${ICONS[i.id]?`<img alt="" src="${ICONS[i.id]}">`:ph(WEAR[i.slot]||WEAR.sac)}${esc(i.name)}<small>${RAR[i.rarity]||''}</small></li>`).join('')+
+    `<li style="--w:.5s;--r:12deg">${ph(WEAR.sac)}Ton sac<small>tout ce que tu portais</small></li><li class="sew"><span class="ph">${now.used.length}</span>Ton arbre<small>niveau ${S.level}, ${now.used.length} point${now.used.length>1?'s':''} cousu${now.used.length>1?'s':''}</small></li>`;
+  const full=E.sheet(build(now.code,1)),a=E.sheet(build(now.code,0)),b=E.sheet(build('',0)),top=Math.max(full.hp,1);
+  $('bare').innerHTML=[['Équipé, avec ton arbre',full],['Après la chute, avec ton arbre',a],['Après la chute, sans arbre',b]].map(([l,s])=>`<div class="bar" style="--a:${s.hp/top};--b:${s.hp/top}"><span>${l}</span><span><b>${nf.format(s.hp)}</b> vie, <b>${nf.format(s.power)}</b> puissance</span><i></i></div>`).join('');
+  $('lost').textContent=down?`À terre : ${list.map(i=>i.name).join(', ')}. Resté en toi : le niveau ${S.level} et ${now.used.length} point${now.used.length>1?'s':''}. Tu repars avec l’équipement de départ, et ton arbre travaille déjà.`:'En zone dangereuse, l’équipement porté et le sac restent à terre. Ton niveau, tes points et ton arbre ne sont pas des objets : personne ne peut les ramasser.';
+  $('fall').classList.toggle('down',down);$('die').textContent=down?'Se rééquiper':'Tomber au combat'}
+
+// ---- deux combats, un seul joueur artificiel
+/*FIGURES*/
+const FOES=[{name:'Le Veilleur d’Oubli, un boss',list:['forget_watcher'],hp:.3},{name:'Un capitaine de cendre et sa garde',list:['ash_guard:captain','ash_guard','drowned_ringer']},{name:'Quatre crabes de quille',list:['keel_crab','keel_crab:pearl','keel_crab','keel_crab:moss']},
+ {name:'Les outils restés seuls',list:['bellows_hand','cast_hound','rust_filer']}];
+// Ce que sait faire le joueur artificiel, par classe : distance, coup qui interrompt, garde, soins, puis ses techniques de la plus forte à la plus simple.
+const PLAN={blade:{reach:1.3,cut:5,guard:3,care:[],hits:[8,6,2,4,7,1]},axe:{reach:1.3,cut:5,care:[3,7],hits:[8,6,2,4,1]},staff:{reach:8,cut:5,care:[],hits:[6,1]},
+ necromancer:{reach:9,cut:5,care:[],hits:[8,3,6,2,1]},bow:{reach:10,cut:5,care:[4],hits:[8,6,7,3,2,1]}};
+const dice=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const ARENA_M=13;
+function hitBy(f,u){const a=f.act,b=a.ab,r=u.r+.3,vx=u.x-f.x,vy=u.y-f.y,d=Math.hypot(vx,vy),al=vx*a.dx+vy*a.dy;
+  switch(b.shape){case'cone':return d-r<=b.range&&al>=b.cos*d;case'line':return al>=-r&&al<=b.range+r&&Math.abs(vx*a.dy-vy*a.dx)<=b.width/2+r;case'circle':return Math.hypot(u.x-a.px,u.y-a.py)-r<=b.radius;
+  case'around':return d-r<=b.radius;case'circle_each':return a.marks.some(m=>Math.hypot(u.x-m[0],u.y-m[1])<=b.radius);case'target':return a.target===u.uid}return false}
+function think(M,st){
+  const u=st.units.find(x=>x.uid===M.me),t=st.t;if(!u.alive)return;
+  const F=st.units.filter(o=>o.team!==u.team&&o.alive);if(!F.length)return;const plan=PLAN[M.cls],gap=o=>Math.hypot(o.x-u.x,o.y-u.y),ok=(n,tg,pt)=>{const id=M.ids[n-1];return M.ab[id]&&!(id in u.no)&&E.cast(M.me,id,tg,pt)};
+  for(const f of F)if(f.act){const k=f.uid+f.act.ab.id+f.act.start;if(!(k in M.seen))M.seen[k]=M.rnd()<.72;if(!M.seen[k])continue;
+    if(f.act.ab.interruptible&&t-f.act.start>.35&&gap(f)-f.r<=(M.ab[M.ids[plan.cut-1]]?.range||2)&&ok(plan.cut,f.uid,[f.x,f.y]))return;
+    if(f.act.end-t<.36&&hitBy(f,u)){if(plan.guard&&ok(plan.guard,0,[f.x,f.y]))return;const g=gap(f)||1;if(W.aw_dodge(M.me,-(u.y-f.y)/g,(u.x-f.x)/g))return}}
+  if(u.hp<.4*u.max&&W.aw_potion(M.me))return;
+  const f=F.sort((a,b)=>gap(a)-gap(b))[0],g=gap(f),dx=(f.x-u.x)/(g||1),dy=(f.y-u.y)/(g||1),far=plan.reach>3,edge=Math.hypot(u.x,u.y)>ARENA_M-2.5;
+  if(far&&g<4.5)W.aw_move(M.me,edge?-dy:-dx,edge?dx:-dy);else if(g-f.r>plan.reach)W.aw_move(M.me,dx,dy);else W.aw_move(M.me,0,0);
+  if(M.cls==='staff'){const A=st.units.filter(o=>o.team===u.team&&o.alive&&o.role==='player').sort((a,b)=>a.hp/a.max-b.hp/b.max),low=A[0],part=low.hp/low.max;
+    if(A.filter(o=>o.hp<.75*o.max).length>1&&ok(7,M.me)||part<.7&&ok(2,low.uid)||part<.85&&!low.shield&&ok(3,low.uid)||part<.5&&u.gauge>=5&&ok(8,low.uid))return}
+  if(u.hp<.66*u.max)for(const n of plan.care)if(ok(n,M.me))return;
+  for(const n of plan.hits){const a=M.ab[M.ids[n-1]];if(!a)continue;const r=a.shape==='around'||a.shape==='allies_around'?a.radius*.9:a.shape==='self'?99:a.range;if(g-f.r<=r&&ok(n,a.shape==='self'?0:f.uid,a.shape==='self'?null:[f.x,f.y]))return}}
+// Le Tisse-Écho soigne : un Bretteur sans arbre se bat à ses côtés, dans les deux combats.
+const mate=()=>S.cls==='staff'?'blade':null;
+function* bout(seed,talents,hard,film){
+  W.aw_begin(seed,ARENA_M);const foe=FOES[S.foe],frames=[];
+  const join=(cls,code,x,y,k)=>{const g=D.presets[cls].filter(p=>p.level<=S.level).at(-1),me=E.player({class_id:cls,voie:'kwang',level:S.level,gear:g.gear,ranks:g.ranks,mutations:g.mutations,talents:code},x,y);
+    return{me,cls,ids:CLS[cls].abilities,seen:{},rnd:dice(seed*977+k),ab:Object.fromEntries(E.abilities(me).map(a=>[a.id,a]))}};
+  const team=[join(S.cls,talents,-6,0,0)];if(mate())team.push(join(mate(),'',-4,1.5,1));
+  foe.list.forEach((x,i)=>{const [id,variant]=x.split(':');E.creature({id,variant:variant||'base',level:S.level,hp_mult:hard*(foe.hp||1),power_mult:hard**HIT},5+i%2*1.8,(i-(foe.list.length-1)/2)*2.4)});
+  let st=E.state(),mine,left;
+  for(let i=0;i<20*180;i++){if(i%3===0)for(const M of team)think(M,st);W.aw_step();if(film||i%3===2){st=E.state();if(film)frames.push(st)}else continue;
+    mine=st.units.filter(u=>team.some(M=>M.me===u.uid));left=st.units.some(u=>u.role==='creature'&&u.alive);if(!left||!mine.some(u=>u.alive))break;if(i%40>36)yield}
+  const cam=[];let cx=0,cy=0;
+  for(const f of frames){const A=f.units.filter(u=>u.alive),x=A.reduce((a,u)=>a+u.x,0)/(A.length||1),y=A.reduce((a,u)=>a+u.y,0)/(A.length||1);cx+=(x-cx)*.06;cy+=(y-cy)*.06;cam.push([cx,cy])}
+  const win=!left;return{cam,win,hp:mine.reduce((a,u)=>a+(u.alive?u.hp/u.max:0),0)/mine.length,t:st.t,frames,me:team[0].me,fell:!mine.some(u=>u.alive)}}
+// La dureté du combat est cherchée pour que le héros sans arbre gagne à peu près quatre fois sur dix.
+const HARD={};let HIT=.8;
+async function tune(go){
+  const key=[S.cls,S.level,S.foe].join();if(HARD[key])return HARD[key];let lo=.3,hi=24;
+  for(let k=0;k<7;k++){const m=Math.sqrt(lo*hi);let w=0;for(let i=0;i<14&&go();i++)w+=(await run(bout(1+i,'',m,false))).win;if(!go())return 0;w>5?lo=m:hi=m}
+  return HARD[key]=Math.sqrt(lo*hi)}
+async function run(gen){let t=performance.now();for(;;){const r=gen.next();if(r.done)return r.value;if(performance.now()-t>12){await new Promise(requestAnimationFrame);t=performance.now()}}}
+const NODE=Object.fromEntries(D.talents.records.flatMap(t=>t.nodes.map(n=>[n.id,n])));
+function scene(c,film,t){ // la caméra suit la mêlée
+  const r=Math.min(2,devicePixelRatio||1),w=c.clientWidth,h=c.clientHeight;if(c.width!==Math.round(w*r)){c.width=Math.round(w*r);c.height=Math.round(h*r)}
+  const k=c.getContext('2d'),[cx,cy]=film?film.cam[Math.min(film.cam.length-1,Math.floor(t*20))]:[0,0],s=w/(film?15:27),Kx=.56,at=(x,y)=>[w/2+(x-cx)*s,h*.6+(y-cy)*s*Kx],[ox,oy]=at(0,0);
+  k.setTransform(r,0,0,r,0,0);k.fillStyle='#08282c';k.fillRect(0,0,w,h);k.fillStyle='#16555a';k.beginPath();k.ellipse(ox,oy,ARENA_M*s,ARENA_M*s*Kx,0,0,7);k.fill();
+  k.strokeStyle='#f3e7d31f';k.lineWidth=2;for(const q of[.2,.4,.6,.8,1]){k.beginPath();k.ellipse(ox,oy,ARENA_M*s*q,ARENA_M*s*Kx*q,0,0,7);k.stroke()}for(let a=0;a<12;a++){k.beginPath();k.moveTo(...at(2.6*Math.cos(a*.5236),2.6*Math.sin(a*.5236)));k.lineTo(...at(13*Math.cos(a*.5236),13*Math.sin(a*.5236)));k.stroke()}
+  if(!film)return;const i=Math.min(film.frames.length-1,Math.floor(t*20)),f=film.frames[i];
+  for(const z of f.zones){const [x,y]=at(z.x,z.y);k.fillStyle=z.team?'#ff735044':'#9ff3e63a';k.beginPath();k.ellipse(x,y,z.r*s,z.r*s*Kx,0,0,7);k.fill()}
+  for(const u of[...f.units].sort((a,b)=>a.y-b.y)){if(!u.alive)continue;const [x,y]=at(u.x,u.y),big=s*1.25;k.fillStyle='#0005';k.beginPath();k.ellipse(x,y,big*.5,big*.2,0,0,7);k.fill();k.save();k.translate(x,y);k.scale(big*(u.fx<0?-1:1),big);
+    const swing=u.act?Math.min(1,(f.t-u.act.start)/Math.max(.05,u.act.end-u.act.start)):0;if(u.role==='player')hero(k,u.uid===film.me?S.cls:mate(),.25-swing*1.1,f.t);else if(u.role==='summon')hero(k,'necromancer',0,f.t,1);else (BEAST[u.key]||BEAST.ash_guard)(k,f.t,u.variant,u);k.restore();
+    const bw=u.boss?130:u.role==='player'?74:48,top=y-big*(u.boss?3.1:2.25);k.fillStyle='#04151799';k.fillRect(x-bw/2-1,top-1,bw+2,7);k.fillStyle=u.role==='creature'?'#ff7350':u.role==='player'?'#8fdc7a':'#b49cf0';k.fillRect(x-bw/2,top,bw*u.hp/u.max,5);if(u.shield){k.fillStyle='#dff3ff';k.fillRect(x-bw/2,top-3,bw*Math.min(1,u.shield/u.max),2)}}
+  k.textAlign='center';k.font='800 15px "Alegreya Sans",sans-serif';let line=0;
+  for(let j=Math.max(0,i-22);j<=i;j++)for(const e of film.frames[j].events)if(e.k==='stitch'&&e.uid===film.me&&NODE[e.id]){const u=film.frames[j].units.find(u=>u.uid===film.me),[x,y]=at(u.x,u.y),a=(i-j)/22;k.globalAlpha=1-a*a;k.lineWidth=4;k.strokeStyle='#041517cc';const yy=y-s*3.3-a*26-line++%3*16;k.strokeText(NODE[e.id].name,x,yy);k.fillStyle='#f3e7d3';k.fillText(NODE[e.id].name,x,yy)}
+  k.globalAlpha=1;k.font='700 16px "Alegreya Sans",sans-serif';k.fillStyle='#b9c9c1';k.fillText(Math.round(f.t)+' s',w-30,h-14);if(i===film.frames.length-1){k.font='800 30px Alegreya,Georgia,serif';k.fillStyle='#f3e7d3';k.fillText(film.win?`Victoire en ${Math.round(film.t)} s`:film.fell?`Tombe après ${Math.round(film.t)} s`:'Encore debout',w/2,34)}}
+let token=0,films=[null,null];
+const RUNS=40;
+async function compare(){
+  const me=++token,go=()=>me===token,code=now.code,sum=[[],[]];films=[null,null];$('duel').disabled=true;$('v0').innerHTML=$('v1').innerHTML=$('found').textContent='';
+  $('busy').textContent='Je règle la dureté du combat';const hard=await tune(go);if(!go())return;
+  for(let i=0;i<RUNS;i++){for(const k of[0,1])sum[k].push(await run(bout(100+i,k?code:'',hard,false)));if(!go())return;$('busy').textContent=`Combat ${i+1} sur ${RUNS}`;verdict(sum)}
+  // À l'écran : le premier combat que l'arbre a renversé, sinon le tout premier.
+  const turned=sum[0].findIndex((x,i)=>!x.win&&sum[1][i].win),seed=100+Math.max(0,turned),won=sum.map(s=>s.filter(x=>x.win).length);
+  for(const k of[0,1])films[k]=await run(bout(seed,k?code:'',hard,true));if(!go())return;
+  $('found').textContent=won[1]>won[0]?`Ton arbre fait passer de ${won[0]} à ${won[1]} victoires sur ${RUNS}.`:won[1]===won[0]?`Autant de victoires des deux côtés, ${won[0]} sur ${RUNS} : cet arbre sert ailleurs qu’en combat seul.`:`Cet arbre gagne moins souvent seul, ${won[1]} fois contre ${won[0]} sur ${RUNS} : il est fait pour une équipe.`;
+  $('busy').textContent=turned<0?'À l’écran, le premier des combats.':'À l’écran, un des combats que l’arbre a renversés.';$('duel').disabled=false;$('duel').textContent='Relancer';
+  const t0=performance.now(),end=Math.max(films[0].t,films[1].t),pace=Math.max(1.5,end/26);
+  const tick=()=>{if(!go())return;const t=calm?end:(performance.now()-t0)/1000*pace;for(const k of[0,1])scene($('c'+k),films[k],t);if(t<end+.1&&!calm)requestAnimationFrame(tick)};tick()}
+function verdict(sum){const n=sum[0].length,win=s=>s.filter(x=>x.win).length,hp=s=>s.reduce((a,x)=>a+x.hp,0)/n,mid=s=>{const w=s.map(x=>x.t).sort((a,b)=>a-b);return w[w.length>>1]},most=Math.max(mid(sum[0]),mid(sum[1]),1);
+  sum.forEach((s,k)=>$('v'+k).innerHTML=[['Victoires',win(s)/n,`${win(s)} sur ${n}`],['Vie restante à la fin, en moyenne',hp(s),nf.format(hp(s)*100)+' %'],['Durée du combat',mid(s)/most,Math.round(mid(s))+' s']].map(([l,v,x])=>`<div class="bar" style="--a:${v}"><span>${l}</span><b>${x}</b><i></i></div>`).join(''))}
+
+// ---- commandes
+const save=()=>{try{localStorage.setItem('aelyra-trame',JSON.stringify(S))}catch{}};
+const stop=()=>{token++;films=[null,null];$('duel').disabled=!ready;$('duel').textContent='Lancer';$('busy').textContent='';$('v0').innerHTML=$('v1').innerHTML=$('found').textContent='';for(const k of[0,1])scene($('c'+k),null,0)};
+const change=f=>{f();down=false;stop();paint()};
+$('classes').innerHTML=Object.keys(TREE).map(c=>`<button data-c="${c}" aria-pressed="false">${ARM[c]?`<img alt="" src="${ARM[c]}">`:''}${esc(CLS[c].name)}</button>`).join('');
+// Sur un petit écran, la fiche se pose sur l'arbre : elle attend qu'on touche un point, et le point touché remonte s'il se trouve dessous.
+const last=()=>S.sel=narrow.matches?null:worn().used.at(-1)||null;
+const lift=id=>{const gap=narrow.matches?$('n-'+id).getBoundingClientRect().bottom+14-$('card').getBoundingClientRect().top:0;if(gap>0)scrollBy({top:gap,behavior:calm?'auto':'smooth'})};
+$('classes').onclick=e=>{const b=e.target.closest('button');if(!b||!ready)return;S.cls=b.dataset.c;last();down=false;stop();stage()};
+$('loom').onclick=e=>{const b=e.target.closest('.node');if(!ready)return;if(!b){if(narrow.matches&&S.sel){S.sel=null;paint()}return}const id=b.dataset.id;if(S.sel===id||hover)sew(id);else{S.sel=id;paint()}lift(id)};
+$('loom').oncontextmenu=e=>{const b=e.target.closest('.node');if(b&&ready){e.preventDefault();unsew(b.dataset.id)}};
+const look=id=>{if(peek===id)return;peek=id;for(const x of document.querySelectorAll('.node'))x.setAttribute('aria-current',x.dataset.id===(id||S.sel));card()};
+$('loom').addEventListener('pointerover',e=>{if(e.pointerType==='mouse'&&ready)look(e.target.closest('.node')?.dataset.id||null)});
+$('loom').addEventListener('pointerleave',()=>ready&&look(null));
+$('loom').addEventListener('focusin',e=>{const b=e.target.closest('.node');if(b&&ready&&b.matches(':focus-visible')&&S.sel!==b.dataset.id){S.sel=b.dataset.id;peek=null;look(null);card();lift(S.sel)}});
+$('how').textContent=hover?'Clic : coudre. Clic droit : reprendre.':'Touche un point pour le lire, touche-le encore pour le coudre.';
+$('loom').onkeydown=e=>{const b=e.target.closest('.node');if(b&&ready&&(e.key==='Backspace'||e.key==='-'||e.key==='Delete')){e.preventDefault();unsew(b.dataset.id);$('n-'+b.dataset.id).focus()}};
+$('add').onclick=()=>{stop();sew(S.sel)};$('sub').onclick=()=>{stop();unsew(S.sel)};
+$('level').oninput=e=>change(()=>{S.level=+e.target.value;last()});
+$('chips').onclick=e=>{const b=e.target.closest('button');if(b)change(()=>{remember();S.order[S.cls]=[...tree().patterns[b.dataset.i].path];last()})};
+$('clear').onclick=()=>change(()=>{remember();S.order[S.cls]=[];S.sel=null});
+const undo=()=>{if(!past.length)return;const [c,l,o]=JSON.parse(past.pop()),other=c!==S.cls;S.cls=c;S.level=l;S.order[c]=o;stop();other?stage():paint()};
+$('undo').onclick=undo;addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!/INPUT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();undo()}});
+$('copy').onclick=()=>navigator.clipboard.writeText($('code').value).then(()=>$('codesay').textContent='Copié.',()=>{$('code').select();$('codesay').textContent='Sélectionné : copie-le à la main.'});
+$('code').onchange=e=>{const c=e.target.value.trim();$('codesay').textContent=fromCode(c)};
+$('die').onclick=()=>{down=!down;if(!down||calm)return fallen();$('fall').classList.add('down');setTimeout(()=>down&&fallen(),1300)};
+$('foe').innerHTML=FOES.map((f,i)=>`<option value="${i}">${esc(f.name)}</option>`).join('');$('foe').onchange=e=>{S.foe=+e.target.value;stop();save()};
+$('duel').onclick=compare;
+// Les deux combats partent seuls la première fois qu'on les voit.
+const eye=new IntersectionObserver(v=>{if(ready&&v[0].isIntersecting&&!films[0]&&!$('duel').disabled){eye.disconnect();compare()}},{threshold:.4});
+const inArena=()=>{const p=gearAt(S.level),w=worn(p.level);return{cls:S.cls,level:p.level,code:codeOf(w.ranks).replace(/0+$/,''),points:w.used.length}};
+$('enter').onclick=()=>{const box=$('arena'),f=document.createElement('iframe');f.title='Arène d’Oréa';f.src=ARENA;f.onload=()=>f.contentWindow.postMessage({trame:inArena()},'*');box.querySelector('iframe')?.remove();box.append(f);box.hidden=false;document.body.style.overflow='hidden';box.querySelector('button').focus()};
+$('arena').querySelector('button').onclick=()=>{$('arena').querySelector('iframe')?.remove();$('arena').hidden=true;document.body.style.overflow='';$('enter').focus()};
+$('play').hidden=!ARENA;
+
+const sane=o=>o&&TREE[o.cls]&&o.level>=1&&o.level<=MAX&&o.order&&Object.entries(o.order).every(([c,l])=>TREE[c]&&Array.isArray(l)&&l.every(id=>TREE[c].nodes.some(n=>n.id===id)))&&FOES[o.foe];
+const start=data=>{try{const o=data?.S||JSON.parse(localStorage.getItem('aelyra-trame')||'null');if(sane(o))S={...S,...o,order:{...S.order,...o.order}}}catch{}
+  S.sel=null;$('foe').value=S.foe;
+  boot().then(()=>{ready=true;last();$('duel').disabled=$('enter').disabled=false;stage();stop();
+    const say=()=>{const a=inArena();$('playsay').textContent=`Ton personnage entre avec cet arbre, au niveau ${a.level}, contre les monstres et les donjons du jeu, seul ou avec deux compagnons. Le nom d’un point s’affiche quand il s’éveille.`};say();$('level').addEventListener('input',say);
+    eye.observe($('c0'));
+    const ro=new ResizeObserver(()=>{if($('loom').clientWidth!==P.w||$('loom').clientHeight!==P.h)stage();if(!films[0])for(const k of[0,1])scene($('c'+k),null,0)});ro.observe($('loom'))},
+    e=>{$('name').textContent='Le moteur n’a pas démarré';$('text').textContent='Ce navigateur a refusé le moteur WebAssembly : '+e.message})};
+const hot=self.claude?.hot;hot?.snapshot?.(()=>({S}));hot?.ready?hot.ready(start):start(hot?.data);
+window.trame={hit:v=>{HIT=v;for(const k in HARD)delete HARD[k]},tune,bout,run,set:o=>{Object.assign(S,o);last();stop();stage()},state:()=>({...S,now}),sew,unsew,sheet:E.sheet,compare,film:()=>films}; // lecture pour les essais automatiques
+}
+</script>
+</body>
+</html>

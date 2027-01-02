@@ -10,6 +10,8 @@ Les distances sont en mètres, les durées en secondes.
 """
 import math
 
+from .talents import Sewing
+
 DOTS = ("bleed", "rot", "burn")
 HARD_CONTROL = ("stun", "root")
 ILLS = ("slow", "root", "bleed", "rot", "burn", "weaken", "vulnerable", "fracture")     # ce qu’un remède peut enlever
@@ -67,7 +69,9 @@ class Unit:
         self.alive = True
         self.gone = False           # sortie du combat, et non tombée : aucune technique ne la rappelle
         self.wish = (0.0, 0.0)
-        self.endurance = 100.0
+        self.trame = stats.get("talents")           # la Trame du joueur, None sans aucun point posé
+        self.counts = {}                            # points qui comptent jusqu'à tant avant d'agir
+        self.endurance = float(stats.get("endurance_max", 100.0))
         self.spent_at = -99.0
         self.gauge = 0
         self.cooldowns = {}
@@ -117,9 +121,9 @@ class Unit:
         return bool(self.stats.get("boss"))
 
 
-class Combat:
+class Combat(Sewing):
     def __init__(self, ref, seed=1, arena=None, line_of_sight=None):
-        self.ref, self.c = ref, ref.combat
+        self.ref, self.c, self.loom = ref, ref.combat, ref.trame.rules
         self.rng = Rng(seed)
         self.dt = 1.0 / self.c["tick_hz"]
         self.tick = 0
@@ -222,17 +226,19 @@ class Combat:
             return False, "entravé"
         if self.now < unit.cooldowns.get("dodge", 0):
             return False, "recharge"
-        if unit.endurance < rule["cost"]:
+        cost = rule["cost"] + self._stat(unit, "dodge_cost")
+        if unit.endurance < cost:
             return False, "endurance"
         d = unit_vector(dx, dy)
         if d == (0.0, 0.0):
             d = (-unit.fx, -unit.fy)
         self._cancel(unit)  # l'esquive coupe sa propre incantation
-        self._spend(unit, rule["cost"])
+        self._spend(unit, cost)
         unit.cooldowns["dodge"] = self.now + rule["cooldown_s"]
         self._dash(unit, d, rule["distance_m"], rule["duration_s"])
-        self._status(unit, unit, "invulnerable", 1, rule["invulnerable_s"])
+        self._status(unit, unit, "invulnerable", 1, rule["invulnerable_s"] + self._stat(unit, "dodge_window"))
         self.emit("dodge", uid=unit.uid)
+        self._fire(unit, "dodge")
         return True, "ok"
 
     def potion(self, uid, item_id=None, target=None):
@@ -522,7 +528,7 @@ class Combat:
     def _blow(self, unit, action, targets):
         ab = action["ability"]
         hostile = ab["shape"]["type"] not in ALLY_SHAPES
-        dealt = 0.0
+        dealt, first = 0.0, None
         if hostile:
             boost = 1.0
             if ab["power_pct"] and unit.has("empower"):
@@ -535,6 +541,7 @@ class Combat:
             for t in targets:
                 landed, amount = self._strike(unit, t, ab, boost)
                 dealt += amount
+                first = first or (t if amount > 0 else None)
                 if landed:
                     self._on_hit(unit, t, ab)
             if targets:
@@ -545,6 +552,7 @@ class Combat:
         for e in ab["effects"]:
             if not e.get("lands"):
                 self._effect(unit, action, e, targets, dealt, hostile)
+        self._after(unit, action, first or (targets[0] if targets else None), dealt)
 
     def _effect(self, unit, action, e, targets, dealt, hostile):
         kind = e["type"]
@@ -560,6 +568,7 @@ class Combat:
                 t.shield_until = self.now + e["duration_s"]
         elif kind == "heal":
             for t in targets:
+                self._fire(unit, "mend", t)
                 self._heal(unit, t, unit.power * e["pct"] / 100)
         elif kind == "heal_max_hp":
             self._heal(unit, unit, unit.hp_max * e["ratio"])
@@ -620,7 +629,7 @@ class Combat:
                 del self.corpses[i]
                 break
         stats = self.ref.creature(e["creature_id"], level=unit.stats["level"])
-        stats["hp"], stats["power"] = unit.hp_max * .5 * bonus, unit.power * .8
+        stats["hp"], stats["power"] = unit.hp_max * e.get("hp_ratio", .5) * bonus, unit.power * e.get("power_ratio", .8)
         side = 1 if len(mine) % 2 else -1
         echo = self.add_creature(stats, unit.x + unit.fx - side * unit.fy, unit.y + unit.fy + side * unit.fx, unit.team)
         echo.kind, echo.owner, echo.expires = "summon", unit.uid, self.now + e["duration_s"]
@@ -632,6 +641,8 @@ class Combat:
         if shape not in SURE_SHAPES:
             if t.has("invulnerable") or (t.has("airborne") and ab.get("ground", False)):
                 self.emit("evade", uid=t.uid, source=unit.uid)
+                if t.has("invulnerable"):
+                    self._fire(t, "evade", unit)
                 return False, 0.0
         soften = 1.0
         guard = t.statuses.get("guard")
@@ -639,10 +650,11 @@ class Combat:
             v = unit_vector(unit.x - t.x, unit.y - t.y)
             if v[0] * t.fx + v[1] * t.fy >= math.cos(math.radians(self.c["guard"]["front_angle_deg"] / 2)):
                 t.guarded_at = self.now
-                perfect = self.now - guard.start <= self.c["guard"]["perfect_window_s"] + 1e-9
+                perfect = self.now - guard.start <= self.c["guard"]["perfect_window_s"] + self._stat(t, "perfect_window") + 1e-9
                 self.emit("guard", uid=t.uid, source=unit.uid, perfect=perfect)
                 if perfect:
-                    self._poise(unit, self.c["guard"]["perfect_poise"])
+                    self._poise(unit, self.c["guard"]["perfect_poise"], t)
+                    self._fire(t, "perfect", unit)
                     return False, 0.0
                 soften = 1 - guard.value
         if shape == "brunt" and t.stats.get("sturdy"):
@@ -650,7 +662,7 @@ class Combat:
         if not ab["power_pct"]:
             return True, 0.0
         amount = self._damage(unit, t, unit.power * ab["power_pct"] / 100 * boost * soften, ab.get("affinity"), via=ab["id"])
-        self._poise(t, ab.get("poise", 0))
+        self._poise(t, ab.get("poise", 0), unit)
         self._trait(unit, t, ab, amount)
         return True, amount
 
@@ -718,6 +730,7 @@ class Combat:
                 if action and (t.kind == "player" or action["ability"].get("interruptible")):
                     self._cancel(t, lock=True)
                     self.emit("interrupt", uid=t.uid, by=unit.uid, ability=action["id"])
+                    self._fire(unit, "interrupt", t)
                     if (t.stats.get("trait") or {}).get("type") == "door":
                         if self._answer(unit, t):
                             return
@@ -725,10 +738,10 @@ class Combat:
                     if t.links > 0:                 # un prénom reconnu : la chaîne perd un maillon
                         t.links -= 1
                         self.emit("link", uid=t.uid, by=unit.uid, left=t.links)
-                    self._poise(t, 15)
+                    self._poise(t, 15, unit)
             elif e["type"] == "knockback":
                 if t.boss:
-                    self._poise(t, self.c["control"]["boss_poise_from_control"])
+                    self._poise(t, self.c["control"]["boss_poise_from_control"], unit)
                 else:
                     self._cancel(t)
                     self._dash(t, unit_vector(t.x - unit.x, t.y - unit.y), e["distance_m"], .2)
@@ -746,11 +759,12 @@ class Combat:
                 continue
             t.accords[rule["id"]] = self.now + rule["cooldown_s"]
             self.emit("accord", uid=t.uid, by=unit.uid, accord=rule["id"])
-            amount = unit.power * rule["value"] / 100
+            more = 1 + self._stat(unit, "accord")
+            amount = unit.power * rule["value"] / 100 * more
             if rule["effect"] == "bonus_damage":
                 self._damage(unit, t, amount, ab["affinity"])
             elif rule["effect"] == "poise":
-                self._poise(t, rule["value"])
+                self._poise(t, rule["value"] * more, unit)
             elif rule["effect"] == "heal_weakest":
                 self._heal(unit, min(self.allies(unit), key=lambda u: (u.hp / u.hp_max, u.uid)), amount)
             elif rule["effect"] == "chain":
@@ -765,9 +779,9 @@ class Combat:
         crit = False
         if not dot:
             amount *= 1 + self.c["variance"] * (2 * self.rng.next() - 1)
-            crit = unit.kind == "player" and self.rng.next() < self.c["crit"]["chance"]
+            crit = unit.kind == "player" and self.rng.next() < self.c["crit"]["chance"] + self._stat(unit, "crit_chance")
             if crit:
-                amount *= self.c["crit"]["mult"]
+                amount *= self.c["crit"]["mult"] + self._stat(unit, "crit_power")
         amount *= 1 - min(caps["weaken"], unit.value("weaken"))
         armor = t.stats["armor"] * (1 - min(1, t.value("fracture")))
         amount *= max(1 - caps["damage_reduction"], 100 / (100 + armor))
@@ -779,6 +793,7 @@ class Combat:
         if t.links:
             amount *= 1 - t.stats["trait"]["guard"] * t.links
         pair = self._players(unit, t)
+        amount *= self._woven(unit, t, pair)
         if pair:  # réglage propre à chaque classe, sans effet contre les créatures
             classes = self.c["versus"].get("classes", {})
             amount *= self.c["versus"]["damage"] * classes.get(pair[0].stats.get("class_id"), NEUTRAL)["dealt"] * classes.get(pair[1].stats.get("class_id"), NEUTRAL)["taken"]
@@ -793,7 +808,7 @@ class Combat:
             if t.shield <= 1e-9 and t.action and "ward" in t.action["ability"]:
                 self.emit("ward_broken", uid=t.uid, by=unit.uid)
                 self._cancel(t, lock=True)
-                self._poise(t, t.stats["poise_max"])
+                self._poise(t, t.stats["poise_max"], unit)
         lost = min(t.hp, amount - absorbed)
         t.hp -= lost
         t.taken += lost
@@ -803,11 +818,12 @@ class Combat:
         if t.kind == "creature":
             rule = self.c["threat"]
             mult = rule["protection_mult"] if unit.stats.get("protection") else rule["damage"]
-            t.threat[unit.uid] = t.threat.get(unit.uid, 0) + (lost + absorbed) * mult
+            t.threat[unit.uid] = t.threat.get(unit.uid, 0) + (lost + absorbed) * mult * (1 + self._stat(unit, "threat"))
         if unit.has("lifesteal") and not dot:
             self._heal(unit, unit, lost * unit.value("lifesteal"))
         if t.hp <= 1e-9:
             self._die(t, unit)
+        self._felt(unit, t, lost, absorbed, crit, dot)
         return lost + absorbed
 
     def _recovery(self, t):
@@ -820,17 +836,18 @@ class Combat:
     def _heal(self, unit, t, amount):
         if not t.alive:
             return
-        amount *= self._recovery(t)
+        amount *= self._recovery(t) * (1 + self._sum(unit, t, "mended"))
         gain = min(t.hp_max - t.hp, amount)
         t.hp += gain
         unit.healed += gain
+        self._spill(unit, t, amount - gain)
         if gain > 0:
             self.emit("heal", uid=t.uid, source=unit.uid, amount=round(gain, 2))
             for f in self.foes(unit):
                 if f.kind == "creature" and f.threat:
                     f.threat[unit.uid] = f.threat.get(unit.uid, 0) + gain * self.c["threat"]["heal"]
 
-    def _poise(self, t, amount):
+    def _poise(self, t, amount, by=None):
         limit = t.stats.get("poise_max")
         if not limit or not t.alive or self.now < t.staggered_until or amount <= 0:
             return
@@ -842,6 +859,7 @@ class Combat:
             self._cancel(t, lock=True)
             t.dash = None
             self.emit("stagger", uid=t.uid)
+            self._fire(by, "stagger", t)
 
     def _status(self, unit, t, kind, value, duration):
         if not t.alive:
@@ -851,7 +869,7 @@ class Combat:
             return
         if kind in HARD_CONTROL and self.hurts(unit, t):
             if t.boss and kind in rule["boss_immune"]:
-                self._poise(t, rule["boss_poise_from_control"])
+                self._poise(t, rule["boss_poise_from_control"], unit)
                 return
             count, last = t.controls.get(kind, (0, -99))
             if self.now - last > rule["diminish_window_s"]:
@@ -859,6 +877,7 @@ class Combat:
             duration *= rule["diminish_steps"][min(count, len(rule["diminish_steps"]) - 1)]
             if self._players(unit, t):
                 duration *= self.c["versus"]["control"]
+            duration *= 1 - self._stat(t, "control_taken")
             t.controls[kind] = (count + 1, self.now)
             if duration <= 0:
                 self.emit("immune", uid=t.uid, status=kind)
@@ -894,6 +913,7 @@ class Combat:
         for u in self.units.values():
             u.threat.pop(t.uid, None)
         self.emit("death", uid=t.uid, by=killer.uid if killer else None)
+        self._fell(t, killer)
 
     def withdraw(self, uid):
         """Fait sortir une unité sans la tuer : ni mort, ni cadavre, ni butin. Personne ne peut la rappeler."""
@@ -1075,7 +1095,7 @@ class Combat:
                 unit.statuses.pop(kind, None)
         rule = self.c["endurance"]
         if unit.kind == "player" and self.now - unit.spent_at >= rule["regen_delay_s"]:
-            unit.endurance = min(rule["max"], unit.endurance + rule["regen_per_s"] * self.dt)
+            unit.endurance = min(unit.stats["endurance_max"], unit.endurance + rule["regen_per_s"] * (1 + self._stat(unit, "endurance_regen")) * self.dt)
         rule = self.c["stagger"]
         if unit.poise and self.now - unit.poise_hit >= rule["poise_regen_delay_s"]:
             unit.poise = max(0.0, unit.poise - rule["poise_regen_per_s"] * self.dt)
