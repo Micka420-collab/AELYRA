@@ -1,5 +1,205 @@
 [
  {
+  "id": "ambiance_halte_axe",
+  "name": "La Halte des Éboulis",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Autour du Brise-Strate, sur la route : au pas d'Oréa, les cailloux sautent d’un doigt et se reposent ailleurs.",
+  "notes": "De vrais enregistrements, mis en place par du code que les agents IA du projet ont écrit ; aucun son n'est généré. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "ambiance_halte_blade",
+  "name": "La Halte des Filets",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Autour du Bretteur des Plis, sur la route : au pas d'Oréa, les filets se gonflent, puis retombent tous ensemble.",
+  "notes": "De vrais enregistrements, mis en place par du code que les agents IA du projet ont écrit ; aucun son n'est généré. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "ambiance_halte_bow",
+  "name": "Le Col des Cornes",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Autour du Archer des Courants, sur la route : au pas d'Oréa, des graines d’érable montent, puis le vent les reprend.",
+  "notes": "De vrais enregistrements, mis en place par du code que les agents IA du projet ont écrit ; aucun son n'est généré. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "ambiance_halte_necromancer",
+  "name": "La Halte de la Noce",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Autour du Nécromancien des Noms, sur la route : au pas d'Oréa, les verres tintent, du premier au dernier.",
+  "notes": "De vrais enregistrements, mis en place par du code que les agents IA du projet ont écrit ; aucun son n'est généré. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "ambiance_halte_staff",
+  "name": "La Halte des Puits",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Autour du Tisse-Écho, sur la route : au pas d'Oréa, l’eau du puits fait un seul rond.",
+  "notes": "De vrais enregistrements, mis en place par du code que les agents IA du projet ont écrit ; aucun son n'est généré. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "bigsoundbank_0100",
   "name": "Forest",
   "category": "Audio & Music",
@@ -1920,6 +2120,46 @@
   "tests": []
  },
  {
+  "id": "musique_haltes_entree",
+  "name": "Deux jours de marche",
+  "category": "Audio & Music",
+  "origin": "aelyra",
+  "author": "AELYRA",
+  "provider": "AELYRA",
+  "source": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "download": "https://github.com/Micka420-collab/AELYRA/blob/main/tools/audio/repertoire.py",
+  "license": {
+   "id": "LicenseRef-AELYRA",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://github.com/Micka420-collab/AELYRA/blob/main/LICENSE",
+   "attribution": "AELYRA"
+  },
+  "ai": {
+   "generated": true,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "L'écran des héros s'ouvre : quelqu'un siffle en marchant, puis l'orchestre le rejoint.",
+  "notes": "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Mesurée et comparée ; pas encore écoutée par quelqu'un."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "musique_heaume_rouge",
   "name": "Le Casque rouge",
   "category": "Audio & Music",
@@ -3146,7 +3386,7 @@
   "materials": [],
   "engine": "Import standard",
   "deps": [],
-  "use": "Prises de la musique et des scènes : effets/gravier_01.wav",
+  "use": "Prises de la musique et des scènes : effets/gravier_01.wav, effets/gravier_02.wav, effets/gravier_03.wav, effets/gravier_04.wav",
   "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
   "budget": null,
   "validation": {
@@ -3240,6 +3480,46 @@
   "tests": []
  },
  {
+  "id": "son_aporee_34703_39899",
+  "name": "Ploumanach, France - Heavy wind into trees branchs",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Yponomeutaneko",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_34703_39899",
+  "download": "https://archive.org/details/aporee_34703_39899",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://archive.org/details/aporee_34703_39899",
+   "attribution": "Yponomeutaneko · Ploumanach, France - Heavy wind into trees branchs · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : coup_de_vent_01.flac, coup_de_vent_02.flac, ambiances/vent_cimes.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "son_aporee_38137_43620",
   "name": "Seahouses breakwater, NE68 7RW, UK - Foghorn ... Seahouses ...",
   "category": "Audio & Music",
@@ -3267,6 +3547,46 @@
   "engine": "Import standard",
   "deps": [],
   "use": "Prises de la musique et des scènes : originaux/betes/cornes/aporee_38137_43620__17092603092.mp3",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_aporee_44865_50983",
+  "name": "CISTERN R. do Castelo 18, 7330 Marvão, Portugal - Cistern",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Carlos Santos",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_44865_50983",
+  "download": "https://archive.org/details/aporee_44865_50983",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://archive.org/details/aporee_44865_50983",
+   "attribution": "Carlos Santos · CISTERN R. do Castelo 18, 7330 Marvão, Portugal - Cistern · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : haltes/goutte_citerne_01.wav, haltes/goutte_citerne_02.wav, haltes/goutte_citerne_04.wav, haltes/rire_puits_02.wav",
   "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
   "budget": null,
   "validation": {
@@ -3387,6 +3707,46 @@
   "engine": "Import standard",
   "deps": [],
   "use": "Prises de la musique et des scènes : scenes/masse_gemit_04.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_aporee_51783_62256",
+  "name": "Dekerta 2, Kraków, Poland - (834 AB) Night crickets only",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Piotrek Zyla",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_51783_62256",
+  "download": "https://archive.org/details/aporee_51783_62256",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://archive.org/details/aporee_51783_62256",
+   "attribution": "Piotrek Zyla · Dekerta 2, Kraków, Poland - (834 AB) Night crickets only · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : nuit_insectes_fins_01.flac",
   "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
   "budget": null,
   "validation": {
@@ -3600,6 +3960,46 @@
   "tests": []
  },
  {
+  "id": "son_aporee_60137_69073",
+  "name": "WPF4+F2 Escalles, France - Plage de Cap Blanc-Nez",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Jean-François CAVRO",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_60137_69073",
+  "download": "https://archive.org/details/aporee_60137_69073",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://archive.org/details/aporee_60137_69073",
+   "attribution": "Jean-François CAVRO · WPF4+F2 Escalles, France - Plage de Cap Blanc-Nez · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : haltes/mouettes_ressac_01.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "son_aporee_64136_73985",
   "name": "Jetty in Harbour, Sjøgata 41, 9008 Tromsø / Romsa, North Norway / Sápmi - Creaking Jetty",
   "category": "Audio & Music",
@@ -3667,6 +4067,46 @@
   "engine": "Import standard",
   "deps": [],
   "use": "Prises de la musique et des scènes : port/S_Astra_Greement.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_aporee_70552_82256",
+  "name": "Buis-les-Baronnies, Auvergne-Rhône-Alpes, Frankrijk - Crickets at night near Le Derboux",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Jillis Molenaar",
+  "provider": "Internet Archive",
+  "source": "https://archive.org/details/aporee_70552_82256",
+  "download": "https://archive.org/details/aporee_70552_82256",
+  "license": {
+   "id": "PDM-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://archive.org/details/aporee_70552_82256",
+   "attribution": "Jillis Molenaar · Buis-les-Baronnies, Auvergne-Rhône-Alpes, Frankrijk - Crickets at night near Le Derboux · domaine public"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : nuit_grillon_02_doux.flac",
   "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
   "budget": null,
   "validation": {
@@ -3920,6 +4360,46 @@
   "tests": []
  },
  {
+  "id": "son_freesound_127555",
+  "name": "Leather.wav",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "romulofs",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/127555/",
+  "download": "https://freesound.org/s/127555/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/127555/",
+   "attribution": "romulofs · Leather.wav · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : interface/cuir_craque_01.wav, interface/cuir_craque_02.wav, interface/cuir_craque_03.wav, interface/cuir_craque_04.wav et 1 autres",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "son_freesound_147589",
   "name": "chain drop",
   "category": "Audio & Music",
@@ -3987,6 +4467,86 @@
   "engine": "Import standard",
   "deps": [],
   "use": "Prises de la musique et des scènes : effets/bois_tord_02.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_197900",
+  "name": "two drops.WAV",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Millavsb",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/197900/",
+  "download": "https://freesound.org/s/197900/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/197900/",
+   "attribution": "Millavsb · two drops.WAV · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : haltes/goutte_citerne_02.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_241500",
+  "name": "laugh5.wav",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Reitanna",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/241500/",
+  "download": "https://freesound.org/s/241500/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/241500/",
+   "attribution": "Reitanna · laugh5.wav · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : haltes/rire_02.wav, haltes/rire_puits_02.wav",
   "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
   "budget": null,
   "validation": {
@@ -4080,6 +4640,86 @@
   "tests": []
  },
  {
+  "id": "son_freesound_273870",
+  "name": "water drop 1.aif",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "beskhu",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/273870/",
+  "download": "https://freesound.org/s/273870/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/273870/",
+   "attribution": "beskhu · water drop 1.aif · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : haltes/goutte_citerne_04.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_353799",
+  "name": "Footsteps_6_Dirt_shoe.wav",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "monte32",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/353799/",
+  "download": "https://freesound.org/s/353799/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://freesound.org/s/353799/",
+   "attribution": "monte32 · Footsteps_6_Dirt_shoe.wav · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : scenes/pas_terre_01.wav, scenes/pas_terre_02.wav, scenes/pas_terre_03.wav, scenes/pas_terre_04.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "son_freesound_369981",
   "name": "Stone dropping to ground_northern87",
   "category": "Audio & Music",
@@ -4107,6 +4747,46 @@
   "engine": "Import standard",
   "deps": [],
   "use": "Prises de la musique et des scènes : effets/grave_04.wav, effets/pierre_chute_01.wav, effets/pierre_chute_04.wav, effets/pierre_chute_06.wav et 4 autres",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_389170",
+  "name": "Fabric Flap.wav",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "akennedybrewer",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/389170/",
+  "download": "https://freesound.org/s/389170/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/389170/",
+   "attribution": "akennedybrewer · Fabric Flap.wav · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : interface/etoffe_claque_03.wav",
   "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
   "budget": null,
   "validation": {
@@ -4160,6 +4840,446 @@
   "tests": []
  },
  {
+  "id": "son_freesound_406270",
+  "name": "hit - wooden 04.wav",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Anthousai",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/406270/",
+  "download": "https://freesound.org/s/406270/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/406270/",
+   "attribution": "Anthousai · hit - wooden 04.wav · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : interface/bois_pose_04.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_406271",
+  "name": "hit - wooden 03.wav",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Anthousai",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/406271/",
+  "download": "https://freesound.org/s/406271/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/406271/",
+   "attribution": "Anthousai · hit - wooden 03.wav · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : interface/bois_pose_03.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_406272",
+  "name": "hit - wooden 02.wav",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Anthousai",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/406272/",
+  "download": "https://freesound.org/s/406272/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/406272/",
+   "attribution": "Anthousai · hit - wooden 02.wav · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : interface/bois_pose_02.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_406273",
+  "name": "hit - wooden 01.wav",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Anthousai",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/406273/",
+  "download": "https://freesound.org/s/406273/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/406273/",
+   "attribution": "Anthousai · hit - wooden 01.wav · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : interface/bois_pose_01.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_406274",
+  "name": "hit - wooden 08.wav",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Anthousai",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/406274/",
+  "download": "https://freesound.org/s/406274/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/406274/",
+   "attribution": "Anthousai · hit - wooden 08.wav · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : interface/bois_pose_08.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_406275",
+  "name": "hit - wooden 07.wav",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Anthousai",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/406275/",
+  "download": "https://freesound.org/s/406275/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/406275/",
+   "attribution": "Anthousai · hit - wooden 07.wav · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : interface/bois_pose_07.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_406276",
+  "name": "hit - wooden 06.wav",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Anthousai",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/406276/",
+  "download": "https://freesound.org/s/406276/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/406276/",
+   "attribution": "Anthousai · hit - wooden 06.wav · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : interface/bois_pose_06.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_406277",
+  "name": "hit - wooden 05.wav",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Anthousai",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/406277/",
+  "download": "https://freesound.org/s/406277/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/406277/",
+   "attribution": "Anthousai · hit - wooden 05.wav · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : interface/bois_pose_05.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_406278",
+  "name": "hit - wooden 09.wav",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Anthousai",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/406278/",
+  "download": "https://freesound.org/s/406278/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/406278/",
+   "attribution": "Anthousai · hit - wooden 09.wav · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : interface/bois_pose_09.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_410335",
+  "name": "Water drop / Splash",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "bxyorna",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/410335/",
+  "download": "https://freesound.org/s/410335/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/410335/",
+   "attribution": "bxyorna · Water drop / Splash · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : haltes/goutte_citerne_01.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_797577",
+  "name": "Glass - Cheers Cristal",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "Vrymaa",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/797577/",
+  "download": "https://freesound.org/s/797577/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/797577/",
+   "attribution": "Vrymaa · Glass - Cheers Cristal · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : haltes/verre_01.wav, haltes/verre_03.wav, haltes/verre_04.wav, haltes/verre_06.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "son_freesound_806021",
   "name": "Foghorn up close",
   "category": "Audio & Music",
@@ -4200,6 +5320,166 @@
   "tests": []
  },
  {
+  "id": "son_freesound_806646",
+  "name": "Ruffling Clothing Foley",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "rosshutton",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/806646/",
+  "download": "https://freesound.org/s/806646/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/806646/",
+   "attribution": "rosshutton · Ruffling Clothing Foley · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : interface/tissu_01.wav, interface/tissu_02.wav, interface/tissu_03.wav, interface/tissu_04.wav et 4 autres",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_811503",
+  "name": "WHSTHmn-Blue Snowball Microphone, CU_Tune, Generic 01_Nicholas Judy_TDC",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "designerschoice",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/811503/",
+  "download": "https://freesound.org/s/811503/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/811503/",
+   "attribution": "designerschoice · WHSTHmn-Blue Snowball Microphone, CU_Tune, Generic 01_Nicholas Judy_TDC · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : haltes/siffle_01.wav, haltes/siffle_02.wav, haltes/siffle_03.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_811504",
+  "name": "WHSTHmn-Blue Snowball Microphone, CU_Tune, Generic 02_Nicholas Judy_TDC",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "designerschoice",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/811504/",
+  "download": "https://freesound.org/s/811504/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/811504/",
+   "attribution": "designerschoice · WHSTHmn-Blue Snowball Microphone, CU_Tune, Generic 02_Nicholas Judy_TDC · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : haltes/siffle_04.wav, haltes/siffle_05.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_811719",
+  "name": "paper flutter",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "edgardomoreno",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/811719/",
+  "download": "https://freesound.org/s/811719/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/811719/",
+   "attribution": "edgardomoreno · paper flutter · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : haltes/volette_01.wav, haltes/volette_02.wav, haltes/volette_03.wav, haltes/volette_04.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
   "id": "son_freesound_817062",
   "name": "SWSH-Samsung Galaxy Smartphone, MCU_Cloth, Swoosh_Nicholas Judy_TDC",
   "category": "Audio & Music",
@@ -4226,7 +5506,87 @@
   "materials": [],
   "engine": "Import standard",
   "deps": [],
-  "use": "Prises de la musique et des scènes : interface/etoffe_claque_01.wav",
+  "use": "Prises de la musique et des scènes : interface/etoffe_claque_01.wav, interface/etoffe_claque_02.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_822739",
+  "name": "ROCKMvmt_Handling smooth garden pebbles",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "dhi67540",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/822739/",
+  "download": "https://freesound.org/s/822739/",
+  "license": {
+   "id": "CC-BY-4.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/822739/",
+   "attribution": "dhi67540 · ROCKMvmt_Handling smooth garden pebbles · CC BY 4.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : haltes/cailloux_01.wav, haltes/cailloux_02.wav, haltes/cailloux_03.wav, haltes/cailloux_04.wav et 3 autres",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_824667",
+  "name": "Creaking Stool",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "izzylikesnoise",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/824667/",
+  "download": "https://freesound.org/s/824667/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/824667/",
+   "attribution": "izzylikesnoise · Creaking Stool · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : craquements/tension_01.wav, craquements/tension_02.wav, craquements/tension_03.wav, craquements/tension_04.wav et 1 autres",
   "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
   "budget": null,
   "validation": {
@@ -4267,6 +5627,46 @@
   "engine": "Import standard",
   "deps": [],
   "use": "Prises de la musique et des scènes : interface/equiper_metal_01.wav",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_freesound_836390",
+  "name": "brushing leaves_with hand",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "newtad1",
+  "provider": "Freesound",
+  "source": "https://freesound.org/s/836390/",
+  "download": "https://freesound.org/s/836390/",
+  "license": {
+   "id": "CC0-1.0",
+   "verified": true,
+   "verified_at": "2027-01-02",
+   "proof": "https://freesound.org/s/836390/",
+   "attribution": "newtad1 · brushing leaves_with hand · CC0 1.0"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : haltes/feuilles_01.wav, haltes/feuilles_02.wav, haltes/feuilles_03.wav, haltes/feuilles_04.wav et 1 autres",
   "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
   "budget": null,
   "validation": {
@@ -4387,6 +5787,46 @@
   "engine": "Import standard",
   "deps": [],
   "use": "Prises de la musique et des scènes : geant/tonnerre_roule.flac",
+  "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
+  "budget": null,
+  "validation": {
+   "status": "licence_verifiee",
+   "note": "Auteur et licence lus sur la page d'origine. Chaque fichier livré porte ses crédits."
+  },
+  "integration": {
+   "status": "non_integre",
+   "location": null
+  },
+  "tests": []
+ },
+ {
+  "id": "son_nps_yell_sounds_dawnchorus",
+  "name": "Dawn Chorus",
+  "category": "Audio & Music",
+  "origin": "tierce",
+  "author": "NPS/Jennifer Jerrett",
+  "provider": "National Park Service",
+  "source": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-dawnchorus.htm",
+  "download": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-dawnchorus.htm",
+  "license": {
+   "id": "LicenseRef-NPS-Domaine-Public",
+   "verified": true,
+   "verified_at": "2026-12-30",
+   "proof": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-dawnchorus.htm",
+   "attribution": "NPS/Jennifer Jerrett · Dawn Chorus · domaine public, National Park Service"
+  },
+  "ai": {
+   "generated": false,
+   "no_ai": null
+  },
+  "format": "WAV ou FLAC 48 kHz",
+  "resolution": null,
+  "bytes": null,
+  "triangles": null,
+  "materials": [],
+  "engine": "Import standard",
+  "deps": [],
+  "use": "Prises de la musique et des scènes : aube_oiseaux_reves.flac",
   "notes": "Son transformé (coupé, accordé, ralenti, mixé). Les fichiers ne sont pas dans le dépôt.",
   "budget": null,
   "validation": {

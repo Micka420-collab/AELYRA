@@ -14,7 +14,7 @@ import re
 from urllib.parse import urlsplit
 
 from . import droits
-from .repertoire import pieces
+from .repertoire import Piece, pieces
 
 BIBLIOTHEQUE = droits.DEPOT / 'assets' / 'library'
 FICHES = BIBLIOTHEQUE / 'fiches' / 'audio-music.json'
@@ -48,6 +48,9 @@ FOURNISSEURS = {'archive.org': 'Internet Archive', 'freesound.org': 'Freesound',
                 'theremin.music.uiowa.edu': 'University of Iowa', 'packages.ubuntu.com': 'Ubuntu'}
 
 
+NOTRES = ('son_', 'musique_', 'ambiance_')      # les fiches que cet outil refait ; il ne touche à aucune autre
+
+
 def _identifiant(page: str) -> str:
     u = urlsplit(page)
     chemin = [m for m in u.path.split('/') if m]
@@ -66,7 +69,8 @@ def tierces() -> list[dict]:
     s, pages = droits.sources(), {}
     for genre in ('banques', 'enregistrements'):
         for k, f in s[genre].items():
-            pages.setdefault(f['page'], []).append((genre, k, f))
+            for oeuvre in (f, *({**c, 'lue_le': f['lue_le']} for c in f.get('couches', ()))):
+                pages.setdefault(oeuvre['page'], []).append((genre, k, oeuvre))
     sortie = []
     for page, lot in pages.items():
         f = lot[0][2]
@@ -82,6 +86,10 @@ def tierces() -> list[dict]:
     return sortie
 
 
+def nom_de_fiche(p: Piece) -> str:
+    return f"{'ambiance' if p.genre == 'ambiance' else 'musique'}_{p.id}"
+
+
 def musiques() -> list[dict]:
     """Une fiche par musique d'AELYRA écrite pour le jeu. Celles qu'on va réécrire n'en ont pas encore."""
     sortie = []
@@ -89,9 +97,10 @@ def musiques() -> list[dict]:
         if p.etat == 'a_refaire':
             continue
         voulue = p.etat == 'validee'
-        sortie.append(_fiche(f'musique_{p.id}', p.titre, 'AELYRA', 'AELYRA', f'{DEPOT_PUBLIC}/blob/main/tools/audio/repertoire.py',
+        sortie.append(_fiche(nom_de_fiche(p), p.titre, 'AELYRA', 'AELYRA', f'{DEPOT_PUBLIC}/blob/main/tools/audio/repertoire.py',
                              {'id': 'LicenseRef-AELYRA', 'verified': True, 'verified_at': '2027-01-02', 'proof': f'{DEPOT_PUBLIC}/blob/main/LICENSE', 'attribution': 'AELYRA'}, p.usage,
-                             "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique. Crédits des sons dans la fiche livrée avec le fichier.", True,
+                             ("De vrais enregistrements, mis en place par du code que les agents IA du projet ont écrit ; aucun son n'est généré." if p.genre == 'ambiance' else
+                              "Partition écrite en code par les agents IA du projet, jouée par de vrais enregistrements et des sons calculés ; rien ne sort d'un générateur de musique.") + ' Crédits des sons dans la fiche livrée avec le fichier.', True,
                              {'status': 'licence_verifiee', 'note': 'Écoutée et choisie par Micka.' if voulue else 'Mesurée et comparée ; pas encore écoutée par quelqu\'un.'}))
     return sortie
 
@@ -99,7 +108,7 @@ def musiques() -> list[dict]:
 def bibliotheque(fiches: list[dict], licences: dict | list) -> tuple[list[dict], dict | list]:
     """Les deux fichiers de la bibliothèque, nos lignes refaites et celles des autres intactes."""
     nos = [*tierces(), *musiques()]
-    fiches = sorted([f for f in fiches if not f['id'].startswith(('son_', 'musique_'))] + nos, key=lambda f: f['id'])
+    fiches = sorted([f for f in fiches if not f['id'].startswith(NOTRES)] + nos, key=lambda f: f['id'])
     registre = licences['licences'] if isinstance(licences, dict) else licences
     connues = {l['id']: l for l in registre}
     for n in NOUVELLES:
@@ -124,7 +133,7 @@ def main() -> int:
     fiches, licences = bibliotheque(json.loads(FICHES.read_text('utf-8')), json.loads(LICENCES.read_text('utf-8')))
     ecrire(FICHES, fiches)
     ecrire(LICENCES, licences)
-    print(f"{sum(f['id'].startswith('son_') for f in fiches)} œuvres d'origine, {sum(f['id'].startswith('musique_') for f in fiches)} musiques")
+    print(f"{sum(f['id'].startswith('son_') for f in fiches)} œuvres d'origine, {sum(f['id'].startswith('musique_') for f in fiches)} musiques, {sum(f['id'].startswith('ambiance_') for f in fiches)} ambiances")
     return 0
 
 

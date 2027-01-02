@@ -3,7 +3,7 @@
     python tools/audio/aelyra_son.py liste
     python tools/audio/aelyra_son.py verifier
     python tools/audio/aelyra_son.py rendre heaume_rouge maillons_entree --vers DOSSIER
-    python tools/audio/aelyra_son.py livrer arrivee choix --vers DOSSIER
+    python tools/audio/aelyra_son.py livrer arrivee choix haltes --vers DOSSIER
     python tools/audio/aelyra_son.py midi le_serment --vers DOSSIER
     python tools/audio/aelyra_son.py banques --archives DOSSIER
 
@@ -61,6 +61,8 @@ def rendre(p: Piece, dossier: Path, processus: int) -> dict:
         return produire.poser_theme(p.ecrire(), dossier, processus)
     if p.id == 'arrivee_scene':
         raise SystemExit("l'arrivée se livre en pistes : aelyra_son.py livrer arrivee")
+    if p.genre == 'ambiance' or p.id == 'haltes_entree':
+        raise SystemExit('les haltes se livrent en pistes : aelyra_son.py livrer haltes')
     moment = p.id.rsplit('_', 1)[1]
     return produire.sceller(p.ecrire(processus), dossier, produire.FORT[moment], maitre=produire.MAITRE.get(moment, -16.0))
 
@@ -96,9 +98,10 @@ def main(arguments: list[str] | None = None) -> int:
     if a.ordre == 'livrer':
         from audio import livrer
         for i in a.ids:
-            if i not in ('arrivee', 'choix'):
+            if i not in ('arrivee', 'choix', 'haltes'):
                 raise SystemExit(f'{i} : pas encore livrable, utiliser « rendre »')
-            getattr(livrer, i)(a.vers / i, a.processus)
+            suite = {'musique': a.vers / 'choix' / 'boucle'} if i == 'haltes' else {}      # l'écoute se fait avec la musique du choix, si elle est déjà là
+            getattr(livrer, i)(a.vers / ('choix/haltes' if i == 'haltes' else i), a.processus, **suite)
         return 0
     fautes = []
     for p in choisir(a.ids):

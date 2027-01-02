@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import soundfile as sf
 
 from . import droits
 from .moteur.base import SR, db, fondu
@@ -82,6 +83,36 @@ def choix(dossier: Path, processus: int = 4) -> dict:
     return fiches
 
 
+def haltes(dossier: Path, processus: int = 4, heros: tuple[str, ...] = (), musique: Path | None = None) -> dict:
+    """Les cinq lieux du choix : un fond et ce qui répond au pas, sur la même horloge que la musique. `musique` : le dossier des couches, pour l'écoute."""
+    from .oeuvres import haltes as h
+    fiches = {}
+    for hero in heros or tuple(h.HALTES):
+        s = h.halte(hero)
+        pistes_ = {'fond': s.somme('fond', 'rare', 'rire'), 'pas_reponse': s.somme('pas', 'reponse')}
+        for k, v in pistes_.items():
+            ecrire(dossier / f'halte_{hero}_{k}.wav', v, 16)
+        seules = []
+        for k in range(1, 5):
+            u = h.une_reponse(hero, k)
+            ecrire(dossier / 'reponses' / f'halte_{hero}_reponse_{k:02d}.wav', rogner(u.bus['reponse']), 16)
+            seules += u.credits()
+        x = melanger(pistes_)
+        if musique and (musique / f'choix_du_heros_{hero}.wav').exists():
+            x = x + sum(sf.read(musique / f'choix_du_heros_{k}.wav')[0] for k in ('fond', hero))
+        ecrire(dossier / 'ecoute' / f'halte_{hero}.flac', x, 24)
+        fiches[hero] = {'duree_s': len(pistes_['fond']) / SR, 'pistes_lufs': {k: round(sonie(v), 1) for k, v in pistes_.items()}, 'raccord_saut': round(max(raccord(v)['saut'] for v in pistes_.values()), 2),
+                        'crete_dbtp': round(crete_vraie(melanger(pistes_)), 1), 'credits': list({c['titre'] + c.get('page', ''): c for c in (*s.credits(), *seules)}.values())}
+    if not heros:
+        s = h.l_entree(processus)
+        for k, v in {'siffle': s.somme('musique.siffle'), 'orchestre': s.somme('musique.orchestre'), 'marche': s.somme('marche', 'pas')}.items():
+            ecrire(dossier / f'entree_{k}.wav', rogner(v), 16)
+        ecrire(dossier / 'ecoute' / 'entree.flac', s.somme(*s.bus), 24)
+        fiches['entree'] = _fiche_geste(s.somme(*s.bus), s)
+    _notices(dossier, fiches, h.reperes())
+    return fiches
+
+
 def _fiche_geste(x: np.ndarray, s: Scene) -> dict:
     c = sonie_courte(x, SR, 0.4, 0.05)
     return {'duree_s': round(len(x) / SR, 3), 'fort_lufs': round(float(c.max()), 1), 'crete_dbtp': round(crete_vraie(x), 1), 'credits': s.credits()}
@@ -131,4 +162,4 @@ def arrivee(dossier: Path, processus: int = 4, *, quoi: str = 'tout') -> dict:
     return fiches
 
 
-__all__ = ['arrivee', 'choix', 'musiciens', 'rogner', 'decouper', 'droits']
+__all__ = ['arrivee', 'choix', 'haltes', 'musiciens', 'rogner', 'decouper', 'droits']

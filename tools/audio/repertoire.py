@@ -11,11 +11,11 @@ from dataclasses import dataclass
 from functools import lru_cache, partial
 from typing import Callable
 
-from .oeuvres import arrivee, boss, choix, combats, donjons, regions, serment, signaux, villes, zones
+from .oeuvres import arrivee, boss, choix, combats, donjons, haltes, regions, serment, signaux, villes, zones
 from .oeuvres.zones import _dessous_orea
 
 ETATS = ('validee', 'a_ecouter', 'a_refaire')
-GENRES = ('theme', 'exploration', 'ville', 'combat', 'boss', 'fete', 'choix', 'passage', 'signal', 'scene')
+GENRES = ('theme', 'exploration', 'ville', 'combat', 'boss', 'fete', 'choix', 'passage', 'signal', 'scene', 'ambiance')
 
 
 @dataclass(frozen=True)
@@ -32,6 +32,8 @@ class Piece:
         """Les partitions de la pièce, sans ouvrir un seul enregistrement."""
         if self.genre == 'signal':
             return [self.ecrire().morceau]
+        if self.genre == 'ambiance':      # de vrais sons mis en place, sans une note écrite
+            return []
         return [f() for f in self.partitions] if self.partitions else [self.ecrire()]
 
 
@@ -50,8 +52,11 @@ def pieces() -> dict[str, Piece]:
     liste.append(_boucle(arrivee.fete, 'fete', "Le quai d'Oréa, la première fois qu'on y met le pied."))
     liste.append(Piece('arrivee_scene', 'La voile, les douze coups, et le treizième', 'scene', "La première arrivée à Oréa, sur la mise en scène.", arrivee.scene, 'a_ecouter', (arrivee.la_voile, arrivee.la_flute_seule, arrivee.le_titre)))
     liste.append(_boucle(choix.ecoles, 'choix', 'La sélection du personnage : la couche du héros regardé s\'ouvre sur le fond.'))
+    liste.append(Piece('haltes_entree', 'Deux jours de marche', 'scene', 'L\'écran des héros s\'ouvre : quelqu\'un siffle en marchant, puis l\'orchestre le rejoint.', haltes.l_entree, 'a_ecouter', (haltes.le_sifflet,)))
     for h, nom in choix.NOMS.items():
         liste.append(Piece(f'choix_{h}_salut', nom, 'scene', 'Le joueur s\'arrête sur ce héros.', partial(choix.salut, h), 'a_ecouter', (partial(choix._geste, h),)))
+        halte = haltes.HALTES[h]
+        liste.append(Piece(f'halte_{h}', halte.titre, 'ambiance', f'Autour du {nom}, sur la route : au pas d\'Oréa, {halte.repond}.', partial(haltes.halte, h)))
         liste.append(Piece(f'choix_{h}_depart', nom, 'scene', 'Le joueur choisit ce héros et part pour Oréa.', partial(choix.depart, h), 'a_ecouter', (partial(choix._depart, h),)))
     for d in donjons.tous().values():
         for nom, f, parts, quoi in d.scenes():

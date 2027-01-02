@@ -136,9 +136,9 @@ class Fiches(unittest.TestCase):
         publiees = {f['id']: f for f in json.loads(fiches.FICHES.read_text('utf-8'))}
         for p in pieces().values():
             with self.subTest(p.id):
-                self.assertEqual(f'musique_{p.id}' in publiees, p.etat != 'a_refaire')
+                self.assertEqual(fiches.nom_de_fiche(p) in publiees, p.etat != 'a_refaire')
                 if p.etat != 'a_refaire':
-                    self.assertTrue(publiees[f'musique_{p.id}']['ai']['generated'], 'partition écrite par une IA : le dire')
+                    self.assertTrue(publiees[fiches.nom_de_fiche(p)]['ai']['generated'], 'partition écrite par une IA : le dire')
 
     def test_les_fiches_des_autres_restent_intactes(self):
         autre = {'id': 'bigsoundbank_0001', 'name': 'à quelqu\'un d\'autre'}

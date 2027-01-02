@@ -357,7 +357,7 @@ class Droits(Base):
         self.assertEqual({c for c, f in fiches.items() if f['license']['id'] == 'CC-BY-4.0'},
                          {'fab_baracsi_fantasy_music', 'fab_cinematsic_starter', 'fab_khs_lava_tube',
                           'fab_quendel_city_nature', 'fab_zac_fantasy_music',
-                          'son_doi_zenodo_20428705', 'son_zenodo_1193957'})
+                          'son_doi_zenodo_20428705', 'son_freesound_822739', 'son_zenodo_1193957'})
 
 
 class DonneesPubliques(Base):

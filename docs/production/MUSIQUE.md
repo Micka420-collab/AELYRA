@@ -1,6 +1,6 @@
 # Musique et ambiances
 
-État : **43 pièces écrites, dont deux écoutées et choisies par Micka** (« Le Serment » et le grand moment des Sentiers d'Ambre). Les 41 autres sont mesurées et comparées, pas encore écoutées par quelqu'un. 45 pièces de la première manière restent dans le dépôt pour leurs notes et seront réécrites. **Rien ne joue encore dans Unreal** : les bus et les réglages y sont, pas le chef d'orchestre qui ouvre les couches.
+État : **44 pièces écrites, dont deux écoutées et choisies par Micka** (« Le Serment » et le grand moment des Sentiers d'Ambre), et cinq ambiances. Les 42 autres pièces et les ambiances sont mesurées et comparées, pas encore écoutées par quelqu'un. 45 pièces de la première manière restent dans le dépôt pour leurs notes et seront réécrites. **Rien ne joue encore dans Unreal** : les bus et les réglages y sont, pas le chef d'orchestre qui ouvre les couches.
 
 `python tools/audio/aelyra_son.py liste` donne l'état de chaque pièce.
 
@@ -44,6 +44,8 @@ Le calme ne joue pas sans cesse : il laisse la place à la nature, puis revient.
 
 **Le choix du héros** ([choix.py](../../tools/audio/oeuvres/choix.py)) est une seule musique de douze pas du Titan, jouée de cinq façons. Regarder un héros ouvre sa couche, le choisir joue son salut, et quand il prête serment sa première note répond tout de suite ; les quatre autres la reprennent au pas suivant du Titan. `livrer choix` écrit aussi `reperes.json`, avec les noms d'instants de la scène.
 
+**Les cinq haltes** ([haltes.py](../../tools/audio/oeuvres/haltes.py)) sont les lieux autour des héros. Chacune est un fond clairsemé et une chose qui répond au pas : les flotteurs des filets, les cailloux, la goutte du puits, les verres de la noce, les graines dans le vent. Elles durent un tour de la musique du choix et partent du même zéro. Ce qui sonne est accordé sur ré, mi, sol ou la, donc juste avec l'orchestre à tout moment. Le deuxième verre se tait toujours : la règle est écrite dans `reperes.json`, avec l'instant du rire et celui où le pied passe au-dessus. L'écran s'ouvre sur seize secondes de route : quelqu'un siffle l'air de la fête, l'orchestre le rejoint au deuxième pas, la musique du choix part au troisième.
+
 Niveaux des fichiers, toutes couches ouvertes : exploration et ville −28 LUFS, fête −23, combat −22, boss −21, passage −19, choix −18 ; crête à −1 dBTP au plus. Le reste se règle dans le jeu, sur les bus de [reglages.py](../../tools/audio/unreal/reglages.py).
 
 ## Se servir de l'outil
@@ -54,7 +56,7 @@ python tools/audio/aelyra_son.py verifier                           # relit les 
 python tools/audio/aelyra_son.py midi le_serment --vers DOSSIER     # pour ouvrir une partition dans un logiciel de musique
 python tools/audio/aelyra_son.py banques --archives DOSSIER         # quelles banques prendre, et si elles sont intactes
 python tools/audio/aelyra_son.py rendre heaume_rouge --vers DOSSIER
-python tools/audio/aelyra_son.py livrer arrivee choix --vers DOSSIER    # un dossier par livraison : pistes, repères, crédits
+python tools/audio/aelyra_son.py livrer arrivee choix haltes --vers DOSSIER    # un dossier par livraison : pistes, repères, crédits
 python -m unittest discover -s tests/audio
 ```
 
@@ -89,7 +91,7 @@ m.voix('cordes', 'violoncelles', 'fond', 'nappe').tient(1, 4, ['D3', 'A3'], 0.4)
 
 [sources.json](../../design/audio/sources.json) est la liste fermée des enregistrements permis : auteur, licence, page. Le moteur note chaque fichier qu'il ouvre et écrit les crédits dans la fiche du morceau. Un son absent de la liste, ou sous une licence qui interdit la vente, arrête la fabrication.
 
-**Trois crédits sont obligatoires dans le générique** : les voix (VocalSet, CC BY 4.0), la salle (chapelle d'Aix, CC BY 4.0) et la corne de la ville qui accoste (david m, CC BY 3.0). S'y ajoute l'avis MIT entier de MuseScore General. Les 41 œuvres d'origine et les 43 pièces ont leur fiche dans la [bibliothèque](../../assets/library/CREDITS.md) ; `python -m audio.fiches`, depuis `tools/`, les remet à jour.
+**Quatre crédits sont obligatoires dans le générique** : les voix (VocalSet, CC BY 4.0), la salle (chapelle d'Aix, CC BY 4.0), la corne de la ville qui accoste (david m, CC BY 3.0) et les cailloux des éboulis (dhi67540, CC BY 4.0). S'y ajoute l'avis MIT entier de MuseScore General. Les 71 œuvres d'origine, les 44 pièces et les cinq ambiances ont leur fiche dans la [bibliothèque](../../assets/library/CREDITS.md) ; `python -m audio.fiches`, depuis `tools/`, les remet à jour.
 
 À ajouter : `python -m audio.droits sons/effets/nouveau.wav`, depuis `tools/`, avec les catalogues du projet.
 

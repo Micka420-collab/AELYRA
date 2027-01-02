@@ -109,6 +109,30 @@
   }
  },
  "enregistrements": {
+  "prises/aube_oiseaux_reves.flac": {
+   "titre": "Dawn Chorus",
+   "auteur": "NPS/Jennifer Jerrett",
+   "licence": "Domaine-public-NPS",
+   "page": "https://www.nps.gov/yell/learn/photosmultimedia/sounds-dawnchorus.htm",
+   "traitement": "coupe-bas 1,5 kHz, vitesse 0.630 (−8 demi-tons), deux passages posés à gauche et à droite, coupe-haut doux",
+   "lue_le": "2026-12-30"
+  },
+  "prises/coup_de_vent_01.flac": {
+   "titre": "Ploumanach, France - Heavy wind into trees branchs",
+   "auteur": "Yponomeutaneko",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_34703_39899",
+   "traitement": "extrait 18,3-31,3 s, coupe-bas 45 Hz, fondus",
+   "lue_le": "2026-12-30"
+  },
+  "prises/coup_de_vent_02.flac": {
+   "titre": "Ploumanach, France - Heavy wind into trees branchs",
+   "auteur": "Yponomeutaneko",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_34703_39899",
+   "traitement": "extrait 31,5-45,5 s, coupe-bas 45 Hz, fondus",
+   "lue_le": "2026-12-30"
+  },
   "prises/coup_de_vent_03_pins.flac": {
    "titre": "Soundscape - Lower Geyser Basin (Strong Wind)",
    "auteur": "NPS/Peter Comley",
@@ -205,6 +229,22 @@
    "traitement": "appel de plongeon huard, la5 (890 Hz) puis ré6 (1180 Hz), lointain, fond retiré",
    "lue_le": "2026-12-30"
   },
+  "prises/nuit_grillon_02_doux.flac": {
+   "titre": "Buis-les-Baronnies, Auvergne-Rhône-Alpes, Frankrijk - Crickets at night near Le Derboux",
+   "auteur": "Jillis Molenaar",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_70552_82256",
+   "traitement": "coupe-bas 150 Hz, vitesse 0.630 (−8 demi-tons), creux de 9 dB sur le chant, coupe-haut doux 5,2 kHz",
+   "lue_le": "2026-12-30"
+  },
+  "prises/nuit_insectes_fins_01.flac": {
+   "titre": "Dekerta 2, Kraków, Poland - (834 AB) Night crickets only",
+   "auteur": "Piotrek Zyla",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_51783_62256",
+   "traitement": "voie gauche, vitesse 0,472 (−13 demi-tons), passe-bande 1,5-7 kHz, deux passages posés à gauche et à droite",
+   "lue_le": "2026-12-30"
+  },
   "prises/tonnerre_02_court_moins4.flac": {
    "titre": "Thunder (and American robin)",
    "auteur": "NPS/Jennifer Jerrett",
@@ -221,6 +261,60 @@
    "sha256_original": "ec00309490a5a51703f6edb9b31307f7fdc936aa57684a309950ab3b692c2e35",
    "lue_le": "2026-12-30",
    "traitement": "coupe-bas 70 Hz, raccord fondu sur 6 s, rafales adoucies (40 % de l'écart), voix mélangées par syllabes pour rendre la langue incompréhensible"
+  },
+  "sons/ambiances/vent_cimes.wav": {
+   "titre": "Ploumanach, France - Heavy wind into trees branchs",
+   "auteur": "Yponomeutaneko",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_34703_39899",
+   "sha256_original": "1ea76868b93650166b7c74e9239238d5d4f26b8be4bbee16d71e552e6744317b",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 45 Hz, raccord fondu sur 6 s"
+  },
+  "sons/craquements/tension_01.wav": {
+   "titre": "Creaking Stool",
+   "auteur": "izzylikesnoise",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/824667/",
+   "sha256_original": "65536e3153ab650f1eab708c4f2e08e8b3714975d2605fec17e5ebb9e05f9b37",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 90 Hz, souffle réduit de 6 dB au plus, fondus 4 et 60 ms"
+  },
+  "sons/craquements/tension_02.wav": {
+   "titre": "Creaking Stool",
+   "auteur": "izzylikesnoise",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/824667/",
+   "sha256_original": "65536e3153ab650f1eab708c4f2e08e8b3714975d2605fec17e5ebb9e05f9b37",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 90 Hz, souffle réduit de 6 dB au plus, fondus 4 et 60 ms"
+  },
+  "sons/craquements/tension_03.wav": {
+   "titre": "Creaking Stool",
+   "auteur": "izzylikesnoise",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/824667/",
+   "sha256_original": "65536e3153ab650f1eab708c4f2e08e8b3714975d2605fec17e5ebb9e05f9b37",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 90 Hz, souffle réduit de 6 dB au plus, fondus 4 et 60 ms"
+  },
+  "sons/craquements/tension_04.wav": {
+   "titre": "Creaking Stool",
+   "auteur": "izzylikesnoise",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/824667/",
+   "sha256_original": "65536e3153ab650f1eab708c4f2e08e8b3714975d2605fec17e5ebb9e05f9b37",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 90 Hz, souffle réduit de 6 dB au plus, fondus 4 et 60 ms"
+  },
+  "sons/craquements/tension_05.wav": {
+   "titre": "Creaking Stool",
+   "auteur": "izzylikesnoise",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/824667/",
+   "sha256_original": "65536e3153ab650f1eab708c4f2e08e8b3714975d2605fec17e5ebb9e05f9b37",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 90 Hz, souffle réduit de 6 dB au plus, fondus 4 et 60 ms"
   },
   "sons/effets/arc_lache_01.wav": {
    "titre": "Longbow Release 1.wav",
@@ -355,6 +449,33 @@
    "lue_le": "2026-12-30",
    "traitement": "coupe-bas 250 Hz, souffle réduit de 12 dB au plus, fondus 5 et 120 ms"
   },
+  "sons/effets/gravier_02.wav": {
+   "titre": "Orzechowo, at the beach - rocks and pebbles",
+   "auteur": "maciej janasik",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_29474_33918",
+   "sha256_original": "db6f86d7b6857daef156c9d1a8d206a51fff851dcb4f772f69b09c6ff8987f8f",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 250 Hz, souffle réduit de 12 dB au plus, fondus 5 et 120 ms"
+  },
+  "sons/effets/gravier_03.wav": {
+   "titre": "Orzechowo, at the beach - rocks and pebbles",
+   "auteur": "maciej janasik",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_29474_33918",
+   "sha256_original": "db6f86d7b6857daef156c9d1a8d206a51fff851dcb4f772f69b09c6ff8987f8f",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 250 Hz, souffle réduit de 12 dB au plus, fondus 5 et 120 ms"
+  },
+  "sons/effets/gravier_04.wav": {
+   "titre": "Orzechowo, at the beach - rocks and pebbles",
+   "auteur": "maciej janasik",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_29474_33918",
+   "sha256_original": "db6f86d7b6857daef156c9d1a8d206a51fff851dcb4f772f69b09c6ff8987f8f",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 250 Hz, souffle réduit de 12 dB au plus, fondus 5 et 120 ms"
+  },
   "sons/effets/maille_01.wav": {
    "titre": "chain drop",
    "auteur": "satanicupsman",
@@ -481,6 +602,443 @@
    "lue_le": "2026-12-30",
    "traitement": "coupe-bas 35 Hz, souffle réduit de 16 dB au plus, fondus 1 et 650 ms"
   },
+  "sons/haltes/cailloux_01.wav": {
+   "titre": "ROCKMvmt_Handling smooth garden pebbles",
+   "auteur": "dhi67540",
+   "licence": "CC-BY-4.0",
+   "page": "https://freesound.org/s/822739/",
+   "sha256_original": "f3f69ec45491f04e15301560565dcafaabfe8400f97d683870b098f57fafda05",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 120 Hz, souffle réduit de 8 dB au plus, fondus 1 et 80 ms"
+  },
+  "sons/haltes/cailloux_02.wav": {
+   "titre": "ROCKMvmt_Handling smooth garden pebbles",
+   "auteur": "dhi67540",
+   "licence": "CC-BY-4.0",
+   "page": "https://freesound.org/s/822739/",
+   "sha256_original": "f3f69ec45491f04e15301560565dcafaabfe8400f97d683870b098f57fafda05",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 120 Hz, souffle réduit de 8 dB au plus, fondus 1 et 80 ms"
+  },
+  "sons/haltes/cailloux_03.wav": {
+   "titre": "ROCKMvmt_Handling smooth garden pebbles",
+   "auteur": "dhi67540",
+   "licence": "CC-BY-4.0",
+   "page": "https://freesound.org/s/822739/",
+   "sha256_original": "f3f69ec45491f04e15301560565dcafaabfe8400f97d683870b098f57fafda05",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 120 Hz, souffle réduit de 8 dB au plus, fondus 1 et 80 ms"
+  },
+  "sons/haltes/cailloux_04.wav": {
+   "titre": "ROCKMvmt_Handling smooth garden pebbles",
+   "auteur": "dhi67540",
+   "licence": "CC-BY-4.0",
+   "page": "https://freesound.org/s/822739/",
+   "sha256_original": "f3f69ec45491f04e15301560565dcafaabfe8400f97d683870b098f57fafda05",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 120 Hz, souffle réduit de 8 dB au plus, fondus 1 et 80 ms"
+  },
+  "sons/haltes/cailloux_05.wav": {
+   "titre": "ROCKMvmt_Handling smooth garden pebbles",
+   "auteur": "dhi67540",
+   "licence": "CC-BY-4.0",
+   "page": "https://freesound.org/s/822739/",
+   "sha256_original": "f3f69ec45491f04e15301560565dcafaabfe8400f97d683870b098f57fafda05",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 120 Hz, souffle réduit de 8 dB au plus, fondus 1 et 80 ms"
+  },
+  "sons/haltes/cailloux_06.wav": {
+   "titre": "ROCKMvmt_Handling smooth garden pebbles",
+   "auteur": "dhi67540",
+   "licence": "CC-BY-4.0",
+   "page": "https://freesound.org/s/822739/",
+   "sha256_original": "f3f69ec45491f04e15301560565dcafaabfe8400f97d683870b098f57fafda05",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 120 Hz, souffle réduit de 8 dB au plus, fondus 1 et 80 ms"
+  },
+  "sons/haltes/cailloux_07.wav": {
+   "titre": "ROCKMvmt_Handling smooth garden pebbles",
+   "auteur": "dhi67540",
+   "licence": "CC-BY-4.0",
+   "page": "https://freesound.org/s/822739/",
+   "sha256_original": "f3f69ec45491f04e15301560565dcafaabfe8400f97d683870b098f57fafda05",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 120 Hz, souffle réduit de 8 dB au plus, fondus 1 et 80 ms"
+  },
+  "sons/haltes/feuilles_01.wav": {
+   "titre": "brushing leaves_with hand",
+   "auteur": "newtad1",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/836390/",
+   "sha256_original": "162498436629ee7cd1f4379e457dcaed8be0116be81dd383bd1b6b5cb9bde80c",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 200 Hz, souffle réduit de 6 dB au plus, fondus 6 et 140 ms"
+  },
+  "sons/haltes/feuilles_02.wav": {
+   "titre": "brushing leaves_with hand",
+   "auteur": "newtad1",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/836390/",
+   "sha256_original": "162498436629ee7cd1f4379e457dcaed8be0116be81dd383bd1b6b5cb9bde80c",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 200 Hz, souffle réduit de 6 dB au plus, fondus 6 et 140 ms"
+  },
+  "sons/haltes/feuilles_03.wav": {
+   "titre": "brushing leaves_with hand",
+   "auteur": "newtad1",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/836390/",
+   "sha256_original": "162498436629ee7cd1f4379e457dcaed8be0116be81dd383bd1b6b5cb9bde80c",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 200 Hz, souffle réduit de 6 dB au plus, fondus 6 et 140 ms"
+  },
+  "sons/haltes/feuilles_04.wav": {
+   "titre": "brushing leaves_with hand",
+   "auteur": "newtad1",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/836390/",
+   "sha256_original": "162498436629ee7cd1f4379e457dcaed8be0116be81dd383bd1b6b5cb9bde80c",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 200 Hz, souffle réduit de 6 dB au plus, fondus 6 et 140 ms"
+  },
+  "sons/haltes/feuilles_05.wav": {
+   "titre": "brushing leaves_with hand",
+   "auteur": "newtad1",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/836390/",
+   "sha256_original": "162498436629ee7cd1f4379e457dcaed8be0116be81dd383bd1b6b5cb9bde80c",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 200 Hz, souffle réduit de 6 dB au plus, fondus 6 et 140 ms"
+  },
+  "sons/haltes/goutte_citerne_01.wav": {
+   "titre": "Water drop / Splash",
+   "auteur": "bxyorna",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/410335/",
+   "couches": [
+    {
+     "titre": "CISTERN R. do Castelo 18, 7330 Marvão, Portugal - Cistern",
+     "auteur": "Carlos Santos",
+     "licence": "PDM-1.0",
+     "page": "https://archive.org/details/aporee_44865_50983"
+    }
+   ],
+   "sha256_original": "8431bb452f1c2da4f3e655a8afa69cea1e437024c8d9e6d76732cbe80769f175",
+   "lue_le": "2027-01-02",
+   "traitement": "montage : une vraie prise placée dans l’écho d’un vrai lieu, écho de la citerne du château de Marvão, mesuré sur un coup bref de la prise et prolongé sous son bruit de fond ; durée d'écho en secondes par fréquence : 250 Hz 19.89, 500 Hz 11.58, 1000 Hz 8.27, 2000 Hz 5.47, 4000 Hz 2.91, prise sèche : Water drop / Splash, bxyorna, CC0-1.0, 0.585 à 0.83 s, écho du lieu : CISTERN R. do Castelo 18, 7330 Marvão, Portugal - Cistern, Carlos Santos, PDM-1.0, 147.446 à 156.45 s"
+  },
+  "sons/haltes/goutte_citerne_02.wav": {
+   "titre": "two drops.WAV",
+   "auteur": "Millavsb",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/197900/",
+   "couches": [
+    {
+     "titre": "CISTERN R. do Castelo 18, 7330 Marvão, Portugal - Cistern",
+     "auteur": "Carlos Santos",
+     "licence": "PDM-1.0",
+     "page": "https://archive.org/details/aporee_44865_50983"
+    }
+   ],
+   "sha256_original": "658137d0a0f629a4476e2510e6ccc2ddb189bf76b30197eb08404f817bdef107",
+   "lue_le": "2027-01-02",
+   "traitement": "montage : une vraie prise placée dans l’écho d’un vrai lieu, écho de la citerne du château de Marvão, mesuré sur un coup bref de la prise et prolongé sous son bruit de fond ; durée d'écho en secondes par fréquence : 250 Hz 16.39, 500 Hz 10.88, 1000 Hz 8.58, 2000 Hz 6.58, 4000 Hz 3.19, prise sèche : two drops.WAV, Millavsb, CC0-1.0, 0.108 à 0.24 s, écho du lieu : CISTERN R. do Castelo 18, 7330 Marvão, Portugal - Cistern, Carlos Santos, PDM-1.0, 162.206 à 171.21 s"
+  },
+  "sons/haltes/goutte_citerne_04.wav": {
+   "titre": "water drop 1.aif",
+   "auteur": "beskhu",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/273870/",
+   "couches": [
+    {
+     "titre": "CISTERN R. do Castelo 18, 7330 Marvão, Portugal - Cistern",
+     "auteur": "Carlos Santos",
+     "licence": "PDM-1.0",
+     "page": "https://archive.org/details/aporee_44865_50983"
+    }
+   ],
+   "sha256_original": "ca1a03273ea3c37da316f982916dbd75486769d1dda6d686b2e299494f24d004",
+   "lue_le": "2027-01-02",
+   "traitement": "montage : une vraie prise placée dans l’écho d’un vrai lieu, écho de la citerne du château de Marvão, mesuré sur un coup bref de la prise et prolongé sous son bruit de fond ; durée d'écho en secondes par fréquence : 250 Hz 18.43, 500 Hz 11.02, 1000 Hz 8.4, 2000 Hz 5.46, 4000 Hz 2.78, prise sèche : water drop 1.aif, beskhu, CC0-1.0, 0.0 à 0.2 s, écho du lieu : CISTERN R. do Castelo 18, 7330 Marvão, Portugal - Cistern, Carlos Santos, PDM-1.0, 82.45 à 91.45 s"
+  },
+  "sons/haltes/mouettes_ressac_01.wav": {
+   "titre": "WPF4+F2 Escalles, France - Plage de Cap Blanc-Nez",
+   "auteur": "Jean-François CAVRO",
+   "licence": "PDM-1.0",
+   "page": "https://archive.org/details/aporee_60137_69073",
+   "sha256_original": "60c6ff97d8e7c15239ef1e22d16b25042c59ea6e0e92412651e4f1cfa6069630",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 150 Hz, raccord fondu sur 5.0 s"
+  },
+  "sons/haltes/rire_02.wav": {
+   "titre": "laugh5.wav",
+   "auteur": "Reitanna",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/241500/",
+   "sha256_original": "46fbc33ef36e94ae92201748ff3f31d406493a6ec9fe6724a779d022af0278c4",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 130 Hz, souffle réduit de 8 dB au plus, fondus 1 et 80 ms"
+  },
+  "sons/haltes/rire_puits_02.wav": {
+   "titre": "laugh5.wav",
+   "auteur": "Reitanna",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/241500/",
+   "couches": [
+    {
+     "titre": "CISTERN R. do Castelo 18, 7330 Marvão, Portugal - Cistern",
+     "auteur": "Carlos Santos",
+     "licence": "PDM-1.0",
+     "page": "https://archive.org/details/aporee_44865_50983"
+    }
+   ],
+   "sha256_original": "46fbc33ef36e94ae92201748ff3f31d406493a6ec9fe6724a779d022af0278c4",
+   "lue_le": "2027-01-02",
+   "traitement": "montage : une vraie prise placée dans l’écho d’un vrai lieu, écho de la citerne du château de Marvão, mesuré sur un coup bref de la prise et prolongé sous son bruit de fond, puis raccourci à 50 % ; durée d'écho en secondes par fréquence : 250 Hz 9.84, 500 Hz 5.79, 1000 Hz 4.13, 2000 Hz 2.74, 4000 Hz 1.46, prise sèche : laugh5.wav, Reitanna, CC0-1.0, 0.08 à 1.33 s, écho du lieu : CISTERN R. do Castelo 18, 7330 Marvão, Portugal - Cistern, Carlos Santos, PDM-1.0, 147.446 à 156.45 s"
+  },
+  "sons/haltes/siffle_01.wav": {
+   "titre": "WHSTHmn-Blue Snowball Microphone, CU_Tune, Generic 01_Nicholas Judy_TDC",
+   "auteur": "designerschoice",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/811503/",
+   "sha256_original": "c5bed421ccbdf289d19881f00a0c513b14d55d84640528906db71dce7a945f2d",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 500 Hz, souffle réduit de 8 dB au plus, fondus 8 et 120 ms"
+  },
+  "sons/haltes/siffle_02.wav": {
+   "titre": "WHSTHmn-Blue Snowball Microphone, CU_Tune, Generic 01_Nicholas Judy_TDC",
+   "auteur": "designerschoice",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/811503/",
+   "sha256_original": "c5bed421ccbdf289d19881f00a0c513b14d55d84640528906db71dce7a945f2d",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 500 Hz, souffle réduit de 8 dB au plus, fondus 8 et 120 ms"
+  },
+  "sons/haltes/siffle_03.wav": {
+   "titre": "WHSTHmn-Blue Snowball Microphone, CU_Tune, Generic 01_Nicholas Judy_TDC",
+   "auteur": "designerschoice",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/811503/",
+   "sha256_original": "c5bed421ccbdf289d19881f00a0c513b14d55d84640528906db71dce7a945f2d",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 500 Hz, souffle réduit de 8 dB au plus, fondus 8 et 120 ms"
+  },
+  "sons/haltes/siffle_04.wav": {
+   "titre": "WHSTHmn-Blue Snowball Microphone, CU_Tune, Generic 02_Nicholas Judy_TDC",
+   "auteur": "designerschoice",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/811504/",
+   "sha256_original": "82989ecdb8c1b95ae93e483efb9805d94366e1708921d176478c3eb575a8d87e",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 500 Hz, souffle réduit de 8 dB au plus, fondus 8 et 120 ms"
+  },
+  "sons/haltes/siffle_05.wav": {
+   "titre": "WHSTHmn-Blue Snowball Microphone, CU_Tune, Generic 02_Nicholas Judy_TDC",
+   "auteur": "designerschoice",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/811504/",
+   "sha256_original": "82989ecdb8c1b95ae93e483efb9805d94366e1708921d176478c3eb575a8d87e",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 500 Hz, souffle réduit de 8 dB au plus, fondus 8 et 120 ms"
+  },
+  "sons/haltes/verre_01.wav": {
+   "titre": "Glass - Cheers Cristal",
+   "auteur": "Vrymaa",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/797577/",
+   "sha256_original": "80124dd0ddc36944ce5e12775e7c7c1663cc85cecc55c228c595550e53c3801b",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 300 Hz, fondus 1 et 250 ms"
+  },
+  "sons/haltes/verre_03.wav": {
+   "titre": "Glass - Cheers Cristal",
+   "auteur": "Vrymaa",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/797577/",
+   "sha256_original": "80124dd0ddc36944ce5e12775e7c7c1663cc85cecc55c228c595550e53c3801b",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 300 Hz, fondus 1 et 250 ms"
+  },
+  "sons/haltes/verre_04.wav": {
+   "titre": "Glass - Cheers Cristal",
+   "auteur": "Vrymaa",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/797577/",
+   "sha256_original": "80124dd0ddc36944ce5e12775e7c7c1663cc85cecc55c228c595550e53c3801b",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 300 Hz, fondus 1 et 250 ms"
+  },
+  "sons/haltes/verre_06.wav": {
+   "titre": "Glass - Cheers Cristal",
+   "auteur": "Vrymaa",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/797577/",
+   "sha256_original": "80124dd0ddc36944ce5e12775e7c7c1663cc85cecc55c228c595550e53c3801b",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 300 Hz, fondus 1 et 250 ms"
+  },
+  "sons/haltes/volette_01.wav": {
+   "titre": "paper flutter",
+   "auteur": "edgardomoreno",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/811719/",
+   "sha256_original": "2720c7dd97326327ab86ae0d8a3ca3d1207849b2d78e1289289800f5a755730b",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 700 Hz, souffle réduit de 8 dB au plus, fondus 6 et 120 ms"
+  },
+  "sons/haltes/volette_02.wav": {
+   "titre": "paper flutter",
+   "auteur": "edgardomoreno",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/811719/",
+   "sha256_original": "2720c7dd97326327ab86ae0d8a3ca3d1207849b2d78e1289289800f5a755730b",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 700 Hz, souffle réduit de 8 dB au plus, fondus 6 et 120 ms"
+  },
+  "sons/haltes/volette_03.wav": {
+   "titre": "paper flutter",
+   "auteur": "edgardomoreno",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/811719/",
+   "sha256_original": "2720c7dd97326327ab86ae0d8a3ca3d1207849b2d78e1289289800f5a755730b",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 700 Hz, souffle réduit de 8 dB au plus, fondus 6 et 120 ms"
+  },
+  "sons/haltes/volette_04.wav": {
+   "titre": "paper flutter",
+   "auteur": "edgardomoreno",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/811719/",
+   "sha256_original": "2720c7dd97326327ab86ae0d8a3ca3d1207849b2d78e1289289800f5a755730b",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 700 Hz, souffle réduit de 8 dB au plus, fondus 6 et 120 ms"
+  },
+  "sons/interface/bois_pose_01.wav": {
+   "titre": "hit - wooden 01.wav",
+   "auteur": "Anthousai",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/406273/",
+   "sha256_original": "6e6d27f8721897447de2a2227e6da97e1292661e3164e2c961e46bcd33e35707",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 60 Hz, fondus 1 et 45 ms"
+  },
+  "sons/interface/bois_pose_02.wav": {
+   "titre": "hit - wooden 02.wav",
+   "auteur": "Anthousai",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/406272/",
+   "sha256_original": "05cfada9f1a87bd615ff373e90c9e446ffcb859d410db140a3143f35a055a30b",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 60 Hz, fondus 1 et 45 ms"
+  },
+  "sons/interface/bois_pose_03.wav": {
+   "titre": "hit - wooden 03.wav",
+   "auteur": "Anthousai",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/406271/",
+   "sha256_original": "5c18d0161f2bc576a49c87a5ab211492646d8c0cad5b41b40e3534801ce3bf0c",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 60 Hz, fondus 1 et 45 ms"
+  },
+  "sons/interface/bois_pose_04.wav": {
+   "titre": "hit - wooden 04.wav",
+   "auteur": "Anthousai",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/406270/",
+   "sha256_original": "3f118df443ba1d7ff0090e6bd456090830b287e64f45b6d0518a7c7914d07d44",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 60 Hz, fondus 1 et 45 ms"
+  },
+  "sons/interface/bois_pose_05.wav": {
+   "titre": "hit - wooden 05.wav",
+   "auteur": "Anthousai",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/406277/",
+   "sha256_original": "018e3fffef4bc490f7606a7e0e8194cd9101c575006b4ef8f6a5924bdb13f121",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 60 Hz, fondus 1 et 45 ms"
+  },
+  "sons/interface/bois_pose_06.wav": {
+   "titre": "hit - wooden 06.wav",
+   "auteur": "Anthousai",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/406276/",
+   "sha256_original": "2af68df377e8cc1d41e53d3ca8c301dd74e20aa97fa74417b092bcf33cd5e9b0",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 60 Hz, fondus 1 et 45 ms"
+  },
+  "sons/interface/bois_pose_07.wav": {
+   "titre": "hit - wooden 07.wav",
+   "auteur": "Anthousai",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/406275/",
+   "sha256_original": "44d7d5de570ce7cd141ce4acbb3ac4f45dbd2ddc94dd1356a137bd818c999683",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 60 Hz, fondus 1 et 45 ms"
+  },
+  "sons/interface/bois_pose_08.wav": {
+   "titre": "hit - wooden 08.wav",
+   "auteur": "Anthousai",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/406274/",
+   "sha256_original": "c452124efd71ae16f2cc145f6471b24789763ba7107fae31946762eb89b6cfcc",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 60 Hz, fondus 1 et 45 ms"
+  },
+  "sons/interface/bois_pose_09.wav": {
+   "titre": "hit - wooden 09.wav",
+   "auteur": "Anthousai",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/406278/",
+   "sha256_original": "7a45185dddec93df3f3f5e1397cf9744015ccfbf35c807d11841d5085778d6f5",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 60 Hz, fondus 1 et 45 ms"
+  },
+  "sons/interface/cuir_craque_01.wav": {
+   "titre": "Leather.wav",
+   "auteur": "romulofs",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/127555/",
+   "sha256_original": "a663939eefd613d4c7c94dda739109bd4a3e9683f0ab7402bdcd1c48c181186f",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 90 Hz, fondus 1 et 45 ms"
+  },
+  "sons/interface/cuir_craque_02.wav": {
+   "titre": "Leather.wav",
+   "auteur": "romulofs",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/127555/",
+   "sha256_original": "a663939eefd613d4c7c94dda739109bd4a3e9683f0ab7402bdcd1c48c181186f",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 90 Hz, fondus 1 et 45 ms"
+  },
+  "sons/interface/cuir_craque_03.wav": {
+   "titre": "Leather.wav",
+   "auteur": "romulofs",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/127555/",
+   "sha256_original": "a663939eefd613d4c7c94dda739109bd4a3e9683f0ab7402bdcd1c48c181186f",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 90 Hz, fondus 1 et 45 ms"
+  },
+  "sons/interface/cuir_craque_04.wav": {
+   "titre": "Leather.wav",
+   "auteur": "romulofs",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/127555/",
+   "sha256_original": "a663939eefd613d4c7c94dda739109bd4a3e9683f0ab7402bdcd1c48c181186f",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 90 Hz, fondus 1 et 45 ms"
+  },
+  "sons/interface/cuir_craque_05.wav": {
+   "titre": "Leather.wav",
+   "auteur": "romulofs",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/127555/",
+   "sha256_original": "a663939eefd613d4c7c94dda739109bd4a3e9683f0ab7402bdcd1c48c181186f",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 90 Hz, fondus 1 et 45 ms"
+  },
   "sons/interface/equiper_metal_01.wav": {
    "titre": "UIMvmt_Equip Item, Weapon or Armor, Metallic Selection x4",
    "auteur": "harrisonlace",
@@ -499,6 +1057,24 @@
    "lue_le": "2027-01-02",
    "traitement": "coupe-bas 70 Hz, souffle réduit de 6 dB au plus, fondus 1 et 80 ms"
   },
+  "sons/interface/etoffe_claque_02.wav": {
+   "titre": "SWSH-Samsung Galaxy Smartphone, MCU_Cloth, Swoosh_Nicholas Judy_TDC",
+   "auteur": "designerschoice",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/817062/",
+   "sha256_original": "c17f945dbff656a6e91445e79649d04b0b6e015d359c53a979eb2cecc328b45e",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 70 Hz, souffle réduit de 6 dB au plus, fondus 1 et 80 ms"
+  },
+  "sons/interface/etoffe_claque_03.wav": {
+   "titre": "Fabric Flap.wav",
+   "auteur": "akennedybrewer",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/389170/",
+   "sha256_original": "6b750b8c210cf820703732c0d312ffc8d331535a9cc647cfa00c1a040b852f70",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 70 Hz, souffle réduit de 6 dB au plus, fondus 1 et 80 ms"
+  },
   "sons/interface/parchemin_02.wav": {
    "titre": "Old Heavy Parchment.wav",
    "auteur": "Dredile",
@@ -507,6 +1083,78 @@
    "sha256_original": "f37f6a4c8069baa157b3935eaf4f3f2c41cf54bf7537437c66c0cf64830a5de4",
    "lue_le": "2027-01-02",
    "traitement": "coupe-bas 90 Hz, fondus 1 et 45 ms"
+  },
+  "sons/interface/tissu_01.wav": {
+   "titre": "Ruffling Clothing Foley",
+   "auteur": "rosshutton",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/806646/",
+   "sha256_original": "bdfa64ed44e236f3e147f45e055f0326f2d523e008f70c05e2fcdc7ad2a358de",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 90 Hz, souffle réduit de 10 dB au plus, fondus 1 et 90 ms"
+  },
+  "sons/interface/tissu_02.wav": {
+   "titre": "Ruffling Clothing Foley",
+   "auteur": "rosshutton",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/806646/",
+   "sha256_original": "bdfa64ed44e236f3e147f45e055f0326f2d523e008f70c05e2fcdc7ad2a358de",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 90 Hz, souffle réduit de 10 dB au plus, fondus 1 et 90 ms"
+  },
+  "sons/interface/tissu_03.wav": {
+   "titre": "Ruffling Clothing Foley",
+   "auteur": "rosshutton",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/806646/",
+   "sha256_original": "bdfa64ed44e236f3e147f45e055f0326f2d523e008f70c05e2fcdc7ad2a358de",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 90 Hz, souffle réduit de 10 dB au plus, fondus 1 et 90 ms"
+  },
+  "sons/interface/tissu_04.wav": {
+   "titre": "Ruffling Clothing Foley",
+   "auteur": "rosshutton",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/806646/",
+   "sha256_original": "bdfa64ed44e236f3e147f45e055f0326f2d523e008f70c05e2fcdc7ad2a358de",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 90 Hz, souffle réduit de 10 dB au plus, fondus 1 et 90 ms"
+  },
+  "sons/interface/tissu_05.wav": {
+   "titre": "Ruffling Clothing Foley",
+   "auteur": "rosshutton",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/806646/",
+   "sha256_original": "bdfa64ed44e236f3e147f45e055f0326f2d523e008f70c05e2fcdc7ad2a358de",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 90 Hz, souffle réduit de 10 dB au plus, fondus 1 et 90 ms"
+  },
+  "sons/interface/tissu_06.wav": {
+   "titre": "Ruffling Clothing Foley",
+   "auteur": "rosshutton",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/806646/",
+   "sha256_original": "bdfa64ed44e236f3e147f45e055f0326f2d523e008f70c05e2fcdc7ad2a358de",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 90 Hz, souffle réduit de 10 dB au plus, fondus 1 et 90 ms"
+  },
+  "sons/interface/tissu_07.wav": {
+   "titre": "Ruffling Clothing Foley",
+   "auteur": "rosshutton",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/806646/",
+   "sha256_original": "bdfa64ed44e236f3e147f45e055f0326f2d523e008f70c05e2fcdc7ad2a358de",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 90 Hz, souffle réduit de 10 dB au plus, fondus 1 et 90 ms"
+  },
+  "sons/interface/tissu_08.wav": {
+   "titre": "Ruffling Clothing Foley",
+   "auteur": "rosshutton",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/806646/",
+   "sha256_original": "bdfa64ed44e236f3e147f45e055f0326f2d523e008f70c05e2fcdc7ad2a358de",
+   "lue_le": "2027-01-02",
+   "traitement": "coupe-bas 90 Hz, souffle réduit de 10 dB au plus, fondus 1 et 90 ms"
   },
   "sons/originaux/betes/cornes/aporee_33206_38180__LPfoghorn.mp3": {
    "titre": "Lizard Point, Cornwall - Foghorn with rain",
@@ -801,6 +1449,42 @@
    "sha256_original": "efc1a95090f3b9c923e9a8fde8dcc4830bc51d70a9026ea0da7958306a64fa92",
    "traitement": "coupe-bas 26 Hz, fondus 1 et 1200 ms",
    "lue_le": "2026-12-30"
+  },
+  "sons/scenes/pas_terre_01.wav": {
+   "titre": "Footsteps_6_Dirt_shoe.wav",
+   "auteur": "monte32",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/353799/",
+   "sha256_original": "b55fe1014d72754e66b61e6c392f1a4d607b8748490cdf340a4442146cd37e1c",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 60 Hz, fondus 5 et 120 ms"
+  },
+  "sons/scenes/pas_terre_02.wav": {
+   "titre": "Footsteps_6_Dirt_shoe.wav",
+   "auteur": "monte32",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/353799/",
+   "sha256_original": "b55fe1014d72754e66b61e6c392f1a4d607b8748490cdf340a4442146cd37e1c",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 60 Hz, fondus 5 et 120 ms"
+  },
+  "sons/scenes/pas_terre_03.wav": {
+   "titre": "Footsteps_6_Dirt_shoe.wav",
+   "auteur": "monte32",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/353799/",
+   "sha256_original": "b55fe1014d72754e66b61e6c392f1a4d607b8748490cdf340a4442146cd37e1c",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 60 Hz, fondus 5 et 120 ms"
+  },
+  "sons/scenes/pas_terre_04.wav": {
+   "titre": "Footsteps_6_Dirt_shoe.wav",
+   "auteur": "monte32",
+   "licence": "CC0-1.0",
+   "page": "https://freesound.org/s/353799/",
+   "sha256_original": "b55fe1014d72754e66b61e6c392f1a4d607b8748490cdf340a4442146cd37e1c",
+   "lue_le": "2026-12-30",
+   "traitement": "coupe-bas 60 Hz, fondus 5 et 120 ms"
   },
   "sons/scenes/souffle_expire_01.wav": {
    "titre": "HMNBrth-Blue Snowball Microphone_Breathing, Deep, Inhale, Exhale_Nicholas Judy_TDC",
