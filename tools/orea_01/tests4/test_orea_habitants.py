@@ -335,7 +335,7 @@ class Quai(unittest.TestCase):
             (self.anim/f'Foulees_{k}.json').write_text(json.dumps({'squelette': f'/P/{k}_Skeleton'}), 'utf8')
 
     def partie(self, module=h, graine=5):
-        """Un vrai Guet devant Kaël, Néria, la voix d'Alva et un poste au corps provisoire."""
+        """Un vrai Guet devant Seuillan, Perluise, la voix d'Alva et un poste au corps provisoire."""
         u = self.u = Moteur(self.contenu)
         corps = lambda k: Corps(u, u.squelettes[k], u.assets[h.DOSSIERS[k]+REPOS[k]])
         self.kael, self.neria, self.soren = corps('Kwang'), corps('Yin'), corps('Kwang')
@@ -436,7 +436,7 @@ class TestsHabitants(Quai):
         self.passer(1.)
         self.pres(1.5)
         self.assertEqual(len(self.kael.instance.joues), 1)
-        # Néria salue à son tour, pas en même temps.
+        # Perluise salue à son tour, pas en même temps.
         self.assertEqual(self.neria.instance.joues, [])
         self.pres(2.5)
         self.assertEqual([c for c, *_ in self.neria.instance.joues], ['Emote_WannaPlay'])
@@ -573,7 +573,7 @@ class TestsReplis(Quai):
             self.passer(.1)
         self.assertEqual(self.kael.appels[1:3], [('jouer', 'Idle', True), ('allure', POSTES['Lame']['Nuit'].allure)])
         self.assertEqual(len(self.u.avis), 1)
-        # Kaël retrouve le réglage d'allure de sa boucle, Néria continue ses gestes.
+        # Seuillan retrouve le réglage d'allure de sa boucle, Perluise continue ses gestes.
         self.s.ciel.clock.phase = 'Jour'
         self.passer(60.)
         self.assertAlmostEqual(self.kael.appels[-1][1], POSTES['Lame']['Jour'].allure, places=2)

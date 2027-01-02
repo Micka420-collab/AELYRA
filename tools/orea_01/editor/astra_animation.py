@@ -18,6 +18,8 @@ MODELES = {
 
 # Étiquette posée sur un Blueprint une fois son graphe contrôlé, avant son enregistrement.
 MARQUE = 'AstraLot'
+# Recul du point de contact du talon, en part de la distance entre la cheville et la base des orteils.
+TALON = .35
 # Ce que orea_mouvement écrit à chaque image sur l'instance.
 VARIABLES = ('AstraIndice', 'AstraCadence', 'AstraPied0', 'AstraPoids0', 'AstraPied1', 'AstraPoids1')
 
@@ -84,10 +86,21 @@ def mesurer(u, voie, modele):
     for cote in ('l', 'r'):
         os = noms['foot_'+cote]
         sonde = noms.get('ik_foot_'+cote, os)
-        hauteur = extensions.get_ref_bone_pose(pose, os, espace).translation.z
+        repos = extensions.get_ref_bone_pose(pose, os, espace)
+        cheville = repos.translation
+        hauteur = cheville.z
         if not 0 < hauteur < 38:
             raise ValueError('Hauteur de cheville à contrôler sur ' + voie)
-        pieds.append(dict(os=os, sonde=sonde, hauteur=hauteur))
+        pointe = noms['ball_'+cote]
+        bout = extensions.get_ref_bone_pose(pose, pointe, espace).translation
+        hauteur_pointe = bout.z
+        if not 0 < hauteur_pointe < hauteur:
+            raise ValueError('Hauteur de pointe à contrôler sur ' + voie)
+        # Le talon touche le sol en arrière de la cheville. Il est noté dans le repère du pied, qui l'emporte.
+        talon = u.MathLibrary.inverse_transform_location(repos, u.Vector(
+            cheville.x-TALON*(bout.x-cheville.x), cheville.y-TALON*(bout.y-cheville.y), 0.))
+        pieds.append(dict(os=os, sonde=sonde, hauteur=hauteur, talon=[talon.x, talon.y, talon.z],
+                          pointe=pointe, hauteur_pointe=hauteur_pointe))
     clips = {}
     for nom in sequences(voie):
         c = u.load_asset(dossier+nom)
@@ -104,7 +117,8 @@ def mesurer(u, voie, modele):
             pose = c.get_anim_pose_at_time(duree*index/n, opts)
             racine = extensions.get_bone_pose(pose, noms['root'], espace).translation
             for j, pied in enumerate(pieds):
-                v = extensions.get_bone_pose(pose, pied['os'], espace).translation-racine
+                # La pointe porte pendant presque tout l'appui. La cheville, elle, ralentit dès que le talon se lève.
+                v = extensions.get_bone_pose(pose, pied['pointe'], espace).translation-racine
                 # Le modèle est orienté à -90 degrés sur la capsule.
                 pistes[j].append((avant*v.y-droite*v.x, v.z))
         fiche['distance'] = mesurer_cycle(duree, pistes)
@@ -262,12 +276,13 @@ def recalibrer():
         ancienne = lire(fichiers(dossier, profil)[0])
         neuve = mesurer(u, profil, u.load_asset(chemin))
         # Un autre squelette ou d'autres séquences demandent un nouveau Blueprint, pas une nouvelle mesure.
-        for cle in ('squelette', 'pieds'):
-            if neuve[cle] != ancienne[cle]:
-                raise RuntimeError(profil + ' : ' + cle + ' a changé, reconstruire la paire')
+        if neuve['squelette'] != ancienne['squelette']:
+            raise RuntimeError(profil + ' : squelette a changé, reconstruire la paire')
+        if [p['os'] for p in neuve['pieds']] != [p['os'] for p in ancienne['pieds']]:
+            raise RuntimeError(profil + ' : os des pieds changés, reconstruire la paire')
         if {k: c['asset'] for k, c in neuve['clips'].items()} != {k: c['asset'] for k, c in ancienne['clips'].items()}:
             raise RuntimeError(profil + ' : séquences changées, reconstruire la paire')
-        neuves[profil] = {**ancienne, 'clips': neuve['clips']}
+        neuves[profil] = {**ancienne, 'pieds': neuve['pieds'], 'clips': neuve['clips']}
         bilan[profil] = {k: (ancienne['clips'][k].get('distance'), c['distance'])
                          for k, c in neuve['clips'].items() if 'distance' in c}
     for profil, fiche in neuves.items():

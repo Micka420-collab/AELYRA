@@ -192,6 +192,34 @@ class TestsAncrage(Heros):
         self.assertTrue(self.image())
         self.assertFalse(any(a.attache for a in g._astra.ancres))
 
+    def test_libere_quand_le_lecteur_de_base_reprend(self):
+        """Mesure de référence, panne en jeu, attache coupée en route : la capsule rend toujours le héros."""
+        def interdire(g):
+            g.astra_interdit = True
+        def casser(g):
+            g._astra.sol = MagicMock(side_effect=RuntimeError('panne'))
+        for cas in (interdire, casser):
+            with self.subTest(cas=cas.__name__):
+                g = self.choisir('Kwang')
+                g.astra_interdit = False
+                self.assertTrue(self.image())
+                corps, liberer = g.actor.skeletal_mesh_component, g.actor.detach_from_actor
+                liberer.reset_mock()
+                cas(g)
+                self.assertFalse(self.image())
+                liberer.assert_called_once()
+                self.assertIsNone(corps.avant)
+                self.assertEqual((g._astra, g._astra_actif), (None, False))
+                self.assertEqual(g._astra_echec, cas is casser)
+                self.assertFalse(self.image())
+                liberer.assert_called_once()
+        g = self.choisir('Kwang')
+        g.actor.detach_from_actor.reset_mock()
+        g.actor.get_attach_parent_actor.side_effect = RuntimeError('coupé')
+        self.assertFalse(self.image())
+        g.actor.detach_from_actor.assert_called_once()
+        self.assertIsNone(g.actor.skeletal_mesh_component.avant)
+
     def test_joueur_remplace(self):
         g = self.choisir('Kwang')
         self.assertTrue(self.image())
@@ -211,20 +239,30 @@ class TestsAncrage(Heros):
         lieu, pied = Vecteur(), Vecteur(0., 0., 12.)
         g.actor.get_actor_location.side_effect = lambda: lieu+Vecteur()
         g.actor.skeletal_mesh_component.get_socket_location = lambda _: pied+Vecteur()
+        def affiche(os):
+            """Ce que montre l'image : l'animation tirée vers la cible de l'image d'avant."""
+            cible, p = a.cibles[0], a.poids[0]
+            vu = pied+Vecteur() if cible is None else Vecteur(*(
+                getattr(pied, k)+p*(getattr(cible, k)-getattr(pied, k)) for k in 'xyz'))
+            return vu+(Vecteur(13., 0., -10.) if os == 'ball_l' else Vecteur())
+        g.actor.skeletal_mesh_component.transform_from_bone_space = lambda os, v, _: (affiche(os)+v, None)
         camera = u.GameplayStatics.get_player_camera_manager.return_value
         camera.get_camera_location.return_value = MagicMock()
         camera.get_camera_location.return_value.__sub__.return_value.length.return_value = 400.
         u.SystemLibrary.line_trace_single_by_profile.side_effect = lambda *_: Bloc(
             to_tuple=lambda: [None]*4+[Vecteur()])
         a.attente = 0.
-        a.pieds = [dict(os='foot_l', sonde='ik_foot_l', hauteur=12.)]
+        a.pieds = [dict(os='foot_l', sonde='ik_foot_l', hauteur=12., talon=[-5., 0., -12.],
+                        pointe='ball_l', hauteur_pointe=2.)]
         cibles = []
         for n in range(12):
             lieu.x += 8.
             pied.x += .6    # l'animation laisse filer le pied de 0,6 cm par image
             a.sol(g, .02, False, True)
             cibles.append(a.cibles[0])
-        self.assertEqual({round(c.x, 6) for c in cibles[1:]}, {1.2})
+        tenus = {round(c.x, 6) for c in cibles[1:]}
+        self.assertEqual(len(tenus), 1)
+        self.assertTrue(.6 <= tenus.pop() <= 1.2)
         self.assertEqual({c.z for c in cibles}, {12.})
         # À l'arrêt, rien n'est tenu : le pied rejoint l'animation sans à-coup.
         ecarts = []
@@ -235,7 +273,7 @@ class TestsAncrage(Heros):
         self.assertLess(abs(ecarts[-1]), .05)
         # En l'air, le point est oublié.
         a.sol(g, .02, True, True)
-        self.assertEqual((a.poids[0], a.ancres[0].point, a.ancres[0].pied), (0., None, None))
+        self.assertEqual((a.poids[0], a.ancres[0].point, a.ancres[0].cheville), (0., None, None))
 
 
 class TestsProfils(Heros):
@@ -524,6 +562,8 @@ class TestsAppuis(Heros):
             self.choisir(tuple(g.roles)[g.index])
             g.actor.get_actor_location.side_effect = lambda: lieu+Vecteur()
             g.actor.skeletal_mesh_component.get_socket_location = pied
+            g.actor.skeletal_mesh_component.transform_from_bone_space = lambda os, v, _: (
+                pied('foot'+os[-2:])+(Vecteur(13., 0., -2.) if 'ball' in os else Vecteur())+v, None)
             s.hidden, g.opened = False, False
             vues.append(s.pawn)
         def pied(os):
@@ -541,7 +581,8 @@ class TestsAppuis(Heros):
         for profil in ('Kwang', 'Yin'):
             fiche = self.anim/('Foulees_'+profil+'.json')
             fiche.write_text(json.dumps(dict(json.loads(fiche.read_text('utf8')), pieds=[
-                dict(os=os, sonde=os, hauteur=3.) for os in ('foot_l', 'foot_r')])), 'utf8')
+                dict(os='foot'+c, sonde='foot'+c, hauteur=3., talon=[-5., 0., -3.], pointe='ball'+c,
+                     hauteur_pointe=1.) for c in ('_l', '_r')])), 'utf8')
 
         jeu = ModuleType('orea_play')
         jeu._session, jeu._failed, jeu.install = s, None, lambda: None

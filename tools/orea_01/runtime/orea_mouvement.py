@@ -95,11 +95,15 @@ def mesurer_cycle(duree, pistes):
 class Ancre:
     """Tient un pied porteur là où il s'est posé, et le relâche sans à-coup.
 
-    Tout est en monde et à plat, en centimètres. Un corps attaché à la capsule avance avant que le graphe
-    n'évalue sa pose : la cible est alors le point voulu. Un corps replacé après coup par le script a une
-    image de retard : la cible retire ce déplacement, sinon le pied file d'une image de course vers l'avant.
+    Un pied se pose sur le talon, bascule, puis pousse sur la pointe. Une cheville clouée ferait donc
+    glisser la semelle : c'est le point qui touche le sol qui est tenu, et la cheville tourne autour.
+
+    Tout est en monde, en centimètres. Un corps attaché à la capsule avance avant que le graphe n'évalue
+    sa pose : la cible est alors le point voulu. Un corps replacé après coup par le script a une image de
+    retard : la cible retire ce déplacement, sinon le pied file d'une image de course vers l'avant.
     """
-    PRISE, LACHE = 3., 6.
+    PRISE, LACHE = 3., 4.5
+    BASCULE = 1.
     ECART = 9.
     RETOUR = .07
 
@@ -108,35 +112,66 @@ class Ancre:
         self.oublier()
 
     def oublier(self):
-        self.pied = self.base = self.point = None
+        self.cheville = self.points = self.base = self.point = self.porteur = None
         self.reste = (0., 0.)
 
-    def avancer(self, dt, pied, hauteur, base, tenir):
-        ancien, avant = self.pied, self.base
-        self.pied, self.base = pied, base
-        if ancien is None or not 0. < dt < .12 or hypot(base[0]-avant[0], base[1]-avant[1]) > 150.:
+    def avancer(self, dt, cheville, contacts, base, tenir):
+        """`cheville` vient de l'animation seule. Rend sa cible, x, y et z.
+
+        `contacts` décrit le talon puis la pointe : place dans l'animation, hauteur au-dessus de sa
+        position au repos, place réellement affichée. Le pied est pris là où on le voit, donc sans saut.
+        """
+        points = [c[0] for c in contacts]
+        cheville_avant, avant, base_avant = self.cheville, self.points, self.base
+        self.cheville, self.points, self.base = cheville, points, base
+        if (avant is None or not 0. < dt < .12
+                or hypot(base[0]-base_avant[0], base[1]-base_avant[1]) > 150.):
             # Première image, longue pause ou téléportation : aucune vitesse connue.
             self.point, self.reste = None, (0., 0.)
-            return pied
-        pas = (base[0]-avant[0], base[1]-avant[1])
-        elan = (pied[0]-ancien[0], pied[1]-ancien[1])
-        course = hypot(*pas)/dt
-        arrete = hypot(*elan)/dt < 60.+.4*course
+            return cheville
+        pas = (base[0]-base_avant[0], base[1]-base_avant[1])
+        bas = min(range(len(contacts)), key=lambda k: contacts[k][1])
         if self.point is not None:
-            ecart = (self.point[0]-pied[0], self.point[1]-pied[1])
-            if tenir and hauteur < self.LACHE and hypot(*ecart) <= self.ECART:
+            if contacts[bas][1] < contacts[self.porteur][1]-self.BASCULE:
+                self.porteur, self.point = bas, contacts[bas][2]
+            ici = points[self.porteur]
+            ecart = (self.point[0]-ici[0], self.point[1]-ici[1])
+            if tenir and contacts[self.porteur][1] < self.LACHE and hypot(*ecart) <= self.ECART:
                 self.reste = ecart
             else:
                 self.point = None
-        elif tenir and hauteur < self.PRISE and arrete:
-            self.point = (pied[0]+self.reste[0], pied[1]+self.reste[1])
-        if self.attache:
-            pas = (0., 0.)
-        if self.point is not None:
-            return self.point[0]-pas[0], self.point[1]-pas[1]
-        fonte = exp(-dt/self.RETOUR)
-        self.reste = (self.reste[0]*fonte, self.reste[1]*fonte)
-        return tuple(pied[k]+elan[k]-pas[k]+self.reste[k] for k in (0, 1))
+        elif tenir and contacts[bas][1] < self.PRISE:
+            elan = hypot(points[bas][0]-avant[bas][0], points[bas][1]-avant[bas][1])
+            vu = contacts[bas][2]
+            ecart = (vu[0]-points[bas][0], vu[1]-points[bas][1])
+            if elan/dt < 60.+.4*hypot(*pas)/dt and hypot(*ecart) <= self.ECART:
+                self.porteur, self.point, self.reste = bas, vu, ecart
+        # La cible sert à l'image suivante : l'animation y est prolongée d'une image.
+        suite = [2.*cheville[k]-cheville_avant[k] for k in (0, 1, 2)]
+        if self.point is None:
+            fonte = exp(-dt/self.RETOUR)
+            self.reste = (self.reste[0]*fonte, self.reste[1]*fonte)
+            x, y = suite[0]+self.reste[0], suite[1]+self.reste[1]
+        else:
+            ici, avant = points[self.porteur], avant[self.porteur]
+            ecart = [self.point[k]-(2.*ici[k]-avant[k]) for k in (0, 1)]
+            # L'animation repart : la jambe la suit au lieu de s'étirer derrière elle.
+            court = min(1., self.ECART/max(hypot(*ecart), 1e-6))
+            x, y = suite[0]+ecart[0]*court, suite[1]+ecart[1]*court
+        if not self.attache:
+            x, y = x-pas[0], y-pas[1]
+        return x, y, suite[2]
+
+
+def contacts(u, corps, pied):
+    """La cheville affichée, puis le talon et la pointe : trois points du monde.
+
+    Les modèles Paragon portent sous la semelle un repère d'accroche du même nom que l'os du pied, et c'est
+    lui que rendent `get_socket_transform` et `get_bone_transform`. Seule cette fonction lit l'os lui-même.
+    """
+    def lire(os, x=0., y=0., z=0.):
+        return corps.transform_from_bone_space(os, u.Vector(x, y, z), u.Rotator())[0]
+    return lire(pied['os']), lire(pied['os'], *pied['talon']), lire(pied['pointe'])
 
 
 def cadence(distance, duree, vitesse):
@@ -262,7 +297,12 @@ class Animation:
         if not self.instance:
             raise RuntimeError('Instance absente')
         self.porteur = g.s.pawn
-        attache = self.attacher(g.actor)
+        try:
+            attache = self.attacher(g.actor)
+        except Exception:
+            # Pris à moitié, le héros suivrait la capsule jusque dans le menu.
+            self.detacher(g.actor)
+            raise
         self.ancres = [Ancre(attache), Ancre(attache)]
 
     def attacher(self, acteur):
@@ -295,9 +335,15 @@ class Animation:
             if poids:
                 pos = self.corps.get_socket_location(pied['sonde'])
                 hauteur = pos.z-base.z-pied['hauteur']
-                x, y = pos.x, pos.y
+                x, y, z = pos.x, pos.y, pos.z
                 if proche:
-                    x, y = self.ancres[i].avancer(dt, (x, y), hauteur, (base.x, base.y), tenir)
+                    # La correction garde l'orientation du pied : le talon et la pointe de l'animation
+                    # s'obtiennent en reportant le pied affiché sur la cheville de l'animation.
+                    pivot, *touches = contacts(u, self.corps, pied)
+                    appuis = [((x+t.x-pivot.x, y+t.y-pivot.y), z+t.z-pivot.z-base.z-repos, (t.x, t.y))
+                              for t, repos in zip(touches, (0., pied['hauteur_pointe']))]
+                    hauteur = min(a[1] for a in appuis)
+                    x, y, z = self.ancres[i].avancer(dt, (x, y, z), appuis, (base.x, base.y), tenir)
                 haut = u.Vector(x, y, base.z+39.)
                 bas = u.Vector(x, y, base.z-38.)
                 hit = u.SystemLibrary.line_trace_single_by_profile(
@@ -308,7 +354,7 @@ class Animation:
                     sol = abs(delta) <= 32.
                     if sol:
                         facteur = poids*max(0., min(1., (13.-hauteur)/8.))
-                        cible = u.Vector(x, y, point.z+pied['hauteur']+max(0., hauteur))
+                        cible = u.Vector(x, y, point.z+max(pied['hauteur'], z-base.z))
             if not proche or not sol:
                 self.ancres[i].oublier()
             if cible is not None and facteur:
@@ -352,15 +398,24 @@ class Animation:
         g.last = index
 
 
+def quitter(g):
+    """Le lecteur de base place le héros lui-même : le corps quitte la capsule avant de lui être rendu."""
+    astra, g._astra, g._astra_actif = getattr(g, '_astra', None), None, False
+    if astra:
+        g.last = ''
+        try:
+            astra.detacher(g.actor)
+        except Exception as exc:
+            astra.u.log_warning('Astra • le héros n’a pas pu quitter la capsule • ' + str(exc))
+
+
 def suivre(g, i, vitesse, air):
     """Le contrôleur d’origine reprend la main si la copie est incomplète."""
     if getattr(g, '_astra_echec', False):
         return False
     # Voie sans profil, ou passage de référence d'une mesure : le lecteur de base est choisi, pas subi.
     if g.active not in PROFILS or getattr(g, 'astra_interdit', False):
-        if getattr(g, '_astra_actif', False):
-            g.last = ''
-        g._astra, g._astra_actif = None, False
+        quitter(g)
         return False
     try:
         if (getattr(g, '_astra', None) is None or g._astra.voie != g.active
@@ -374,8 +429,8 @@ def suivre(g, i, vitesse, air):
         return True
     except Exception as exc:
         import unreal as u
-        g._astra_actif = False
         g._astra_echec = True
         g.last = ''
         u.log_warning('Astra • retour au lecteur de base • ' + str(exc))
+        quitter(g)
         return False

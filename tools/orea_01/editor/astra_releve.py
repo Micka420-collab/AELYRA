@@ -76,9 +76,10 @@ def entrer(g, voie, delai=5.):
 def appuis(voie, lecteur='astra'):
     """Séquence latérale à vitesse stabilisée, un fichier JSON par passage, aucune sauvegarde de joueur.
 
-    Un pied porte quand sa semelle est à moins de 2,5 cm de sa hauteur au repos, mesurée sur le sol qu'elle
-    touche, et qu'il s'est arrêté : moins du tiers de l'allure du héros. La glisse est l'écart maximal, à
-    plat, entre deux images d'un même appui. `lecteur='base'` mesure l'animation d'origine, pour comparer.
+    Un pied porte sur le plus bas de ses deux points de contact, talon ou pointe, quand ce point est à moins
+    de 2,5 cm de sa hauteur au repos, mesurée sur le sol qu'il touche, et qu'il s'est arrêté : moins du tiers
+    de l'allure du héros. La glisse d'un appui est l'écart maximal, à plat, entre deux images d'un même point ;
+    celles du talon et de la pointe s'ajoutent. `lecteur='base'` mesure l'animation d'origine, pour comparer.
     """
     import unreal as u
     import orea_play as jeu
@@ -116,8 +117,9 @@ def appuis(voie, lecteur='astra'):
         s.pc.set_view_target_with_blend(cam, 0.)
         def lateral():
             v = p.get_actor_location()
-            cam.set_actor_location_and_rotation(v + u.Vector(0, 320, -18.),
-                u.Rotator(yaw=-90., pitch=-4., roll=0.), False, True)
+            # À hauteur de genou et tout près : plus loin, les poteaux de l'auvent passent devant les pieds.
+            cam.set_actor_location_and_rotation(v + u.Vector(0, 150, -30.),
+                u.Rotator(yaw=-90., pitch=-12., roll=0.), False, True)
         while time.perf_counter()-debut < 5. or p.character_movement.is_falling():
             lateral()
             yield
@@ -137,23 +139,27 @@ def appuis(voie, lecteur='astra'):
             return bool(getattr(g, '_astra_actif', False)) == (lecteur == 'astra')
 
         def semelle(f):
-            """Le repère du pied et sa hauteur sur le sol qu'il survole."""
-            pied = c.get_socket_location(f['os'])
-            hit = u.SystemLibrary.line_trace_single_by_profile(
-                s.world, u.Vector(pied.x, pied.y, pied.z+60.), u.Vector(pied.x, pied.y, pied.z-90.),
-                'Pawn', False, [p, g.actor], u.DrawDebugTrace.NONE, True)
-            if not hit:
-                raise RuntimeError('Aucun sol sous ' + f['os'])
-            return pied, pied.z-hit.to_tuple()[4].z
-        # Au repos, les deux semelles sont posées : leur repère dit où est le zéro.
-        zeros = [semelle(f)[1] for f in pieds]
-        rapport['repos_cm'] = [round(z, 2) for z in zeros]
+            """Le talon puis la pointe : place affichée et hauteur sur le sol survolé, zéro quand ils sont posés."""
+            vus = []
+            for point, repos in zip(mouvement.contacts(u, c, f)[1:], (0., f['hauteur_pointe'])):
+                hit = u.SystemLibrary.line_trace_single_by_profile(
+                    s.world, u.Vector(point.x, point.y, point.z+60.), u.Vector(point.x, point.y, point.z-90.),
+                    'Pawn', False, [p, g.actor], u.DrawDebugTrace.NONE, True)
+                if not hit:
+                    raise RuntimeError('Aucun sol sous ' + f['os'])
+                vus.append((point.x, point.y, point.z-hit.to_tuple()[4].z-repos))
+            return vus
+        rapport['repos_cm'] = [[round(v[2], 2) for v in semelle(f)] for f in pieds]
+        rapport['attache'] = lecteur == 'astra' and all(a.attache for a in g._astra.ancres)
         traces, avant = [[], []], [None, None]
         def terminer(i):
+            """Chaque point vaut (instant, x, y, contact) : 0 pour le talon, 1 pour la pointe."""
             trace = traces[i]
             if len(trace) >= 3 and trace[-1][0]-trace[0][0] >= .055:
-                rapport['appuis'].append(dict(os=pieds[i]['os'], points=trace,
-                                              derive_cm=mouvement.derive([pt[1:] for pt in trace])))
+                parts = [[pt[1:3] for pt in trace if pt[3] == k] for k in (0, 1)]
+                parts = [mouvement.derive(part) if part else 0. for part in parts]
+                rapport['appuis'].append(dict(os=pieds[i]['os'], points=trace, talon_pointe_cm=parts,
+                                              derive_cm=sum(parts)))
             traces[i] = []
         def passage(photos):
             """Dix mètres de course. Une capture fige le jeu : les photos ont donc leur propre passage."""
@@ -178,16 +184,23 @@ def appuis(voie, lecteur='astra'):
                 else:
                     ligne = [round(t, 4), round(pos.x, 2)]
                     for i, f in enumerate(pieds):
-                        pied, hauteur = semelle(f)
-                        hauteur -= zeros[i]
-                        ligne += [round(pied.x, 2), round(pied.y, 2), round(hauteur, 2)]
-                        ancien, avant[i] = avant[i], (t, pied.x, pied.y, hauteur)
-                        arrete = (ancien is not None and t > ancien[0]
-                                  and math.hypot(pied.x-ancien[1], pied.y-ancien[2])/(t-ancien[0]) < s.base_speed/3)
-                        if stable and arrete and hauteur < 2.5:
-                            if not traces[i] and ancien[3] < 2.5:
-                                traces[i].append(list(ancien[:3]))
-                            traces[i].append([t, pied.x, pied.y])
+                        vus = semelle(f)
+                        ligne += [round(v, 2) for vu in vus for v in vu]
+                        if lecteur == 'astra':
+                            # Ce que fait l'ancrage : poids donné à la cible, et point tenu ou non.
+                            ligne += [round(g._astra.poids[i], 2), g._astra.ancres[i].porteur
+                                      if g._astra.ancres[i].point else None]
+                        ancien, avant[i] = avant[i], (t, vus)
+                        k = min((0, 1), key=lambda n: vus[n][2])
+                        x, y, hauteur = vus[k]
+                        if ancien is not None:
+                            t1, (x1, y1, h1) = ancien[0], ancien[1][k]
+                        if (stable and ancien is not None and t > t1 and hauteur < 2.5
+                                and math.hypot(x-x1, y-y1)/(t-t1) < s.base_speed/3):
+                            # L'image d'avant compte aussi, pour le contact qui commence.
+                            if h1 < 2.5 and (not traces[i] or traces[i][-1][3] != k):
+                                traces[i].append([t1, x1, y1, k])
+                            traces[i].append([t, x, y, k])
                         else:
                             terminer(i)
                     rapport['trace'].append(ligne)
