@@ -12,6 +12,7 @@ import math
 
 DOTS = ("bleed", "rot", "burn")
 HARD_CONTROL = ("stun", "root")
+ILLS = ("slow", "root", "bleed", "rot", "burn", "weaken", "vulnerable", "fracture")     # ce qu’un remède peut enlever
 NEUTRAL = {"dealt": 1, "taken": 1}
 MAX_INTENTS_PER_TICK = 8
 ALLY_SHAPES = ("ally", "allies_around", "self")
@@ -63,6 +64,7 @@ class Unit:
         self.power = float(stats["power"])
         self.radius = stats.get("radius", .4)
         self.alive = True
+        self.gone = False           # sortie du combat, et non tombée : aucune technique ne la rappelle
         self.wish = (0.0, 0.0)
         self.endurance = 100.0
         self.spent_at = -99.0
@@ -77,6 +79,8 @@ class Unit:
         self.guarded_at = -99.0
         self.duel_since = self.duel_last = -99.0  # dernier affrontement entre joueurs
         self.potions, self.potion_ready = 0, 0.0
+        self.flask, self.remedy = None, None        # ce que porte la ceinture
+        self.remedies, self.remedy_ready = 0, 0.0
         self.poise, self.poise_hit = 0.0, -99.0
         self.staggered_until = 0.0
         self.controls = {}
@@ -92,6 +96,7 @@ class Unit:
         self.echoes = []            # canon : reprises à venir (heure, visé, force)
         self.sung_at, self.hush_ready = -1.0, 0.0
         self.owner = None
+        self.caller = None          # créature dont une phase l'a fait venir : elle repart quand celle-ci renonce
         self.expires = None
         self.intents = 0
         self.dealt = self.healed = self.taken = 0.0
@@ -141,9 +146,11 @@ class Combat:
         self.units[unit.uid] = unit
         return unit
 
-    def add_player(self, stats, x=0, y=0, potions=1):
+    def add_player(self, stats, x=0, y=0, potions=1, flask=None, remedy=None):
+        """`flask` et `remedy` : fiole et remède choisis avant le combat. Le serveur vérifie qu'ils sont dans le sac."""
         unit = self._add(0, "player", stats, x, y)
-        unit.potions = potions
+        unit.potions, unit.flask = potions, flask or self.c["potion"]["item_id"]
+        unit.remedy, unit.remedies = remedy, self.c["potion"]["remedies_per_encounter"] if remedy else 0
         return unit
 
     def add_creature(self, stats, x=0, y=0, team=1):
@@ -192,9 +199,9 @@ class Combat:
         unit = self._accept(uid)
         if unit is None or not finite(dx) or not finite(dy):
             return False, "refusé"
-        n = math.sqrt(min(dx * dx + dy * dy, 1e12)) if abs(dx) < 1e6 and abs(dy) < 1e6 else None
-        if n is None:
+        if abs(dx) >= 1e6 or abs(dy) >= 1e6:
             return False, "refusé"
+        n = math.sqrt(dx * dx + dy * dy)
         unit.wish = (dx / n, dy / n) if n > 1 else (float(dx), float(dy))
         return True, "ok"
 
@@ -220,18 +227,74 @@ class Combat:
         self.emit("dodge", uid=unit.uid)
         return True, "ok"
 
-    def potion(self, uid):
+    def potion(self, uid, item_id=None, target=None):
+        """Boit la fiole de la ceinture, ou le remède si on le nomme. Rien n'est perdu quand l'effet serait nul."""
         unit = self._accept(uid)
-        if unit is None:
+        if unit is None or (item_id is not None and type(item_id) is not str) or (target is not None and type(target) is not int):
             return False, "refusé"
-        if unit.potions < 1 or self.now < unit.potion_ready:
+        item_id = unit.flask if item_id is None else item_id
+        row = next((r for r in self.c["potion"]["belt"] if r["id"] == item_id), None)
+        if row is None or item_id not in (unit.flask, unit.remedy):
+            return False, "pas à la ceinture"
+        remedy = item_id == unit.remedy
+        if (unit.remedies if remedy else unit.potions) < 1 or self.now < (unit.remedy_ready if remedy else unit.potion_ready):
             return False, "recharge"
-        if unit.hp >= unit.hp_max:
-            return False, "vitalité au maximum"
-        unit.potions -= 1
-        unit.potion_ready = self.now + self.c["potion"]["cooldown_s"]
-        self._heal(unit, unit, unit.hp_max * self.c["potion"]["heal_ratio"])
+        who = self.units.get(target)
+        why = [self._useless(unit, e, who) for e in row["effects"]]
+        if all(why):
+            return False, why[-1]
+        ready = self.now + self.c["potion"]["cooldown_s"]
+        if remedy:
+            unit.remedies, unit.remedy_ready = unit.remedies - 1, ready
+        else:
+            unit.potions, unit.potion_ready = unit.potions - 1, ready
+        self.emit("drink", uid=unit.uid, item=item_id)
+        for e in row["effects"]:
+            self._drink(unit, e, who)
         return True, "ok"
+
+    def _ills(self, unit, e):
+        return [k for k in e.get("statuses", ILLS) if unit.has(k)]
+
+    def _useless(self, unit, e, who):
+        kind = e["type"]
+        if kind == "cleanse":
+            return None if self._ills(unit, e) else "rien à soigner"
+        if kind == "revive":
+            ok = who is not None and who.kind == "player" and not who.alive and not who.gone and self.friendly(unit, who)
+            return "cible invalide" if not ok else "hors de portée" if gap(unit, who) > e["range_m"] else None
+        if kind == "heal" and unit.hp >= unit.hp_max:
+            return "vitalité au maximum"
+        if kind == "share" and unit.hp >= unit.hp_max and self._sharer(unit, e) is None:
+            return "vitalité au maximum"
+        return None
+
+    def _sharer(self, unit, e):
+        """Équipier blessé le plus proche, à portée de la seconde moitié."""
+        near = [u for u in self.allies(unit) if u is not unit and u.kind == "player" and u.hp < u.hp_max and gap(unit, u) <= e["radius_m"]]
+        return min(near, key=lambda u: (gap(unit, u), u.uid), default=None)
+
+    def _drink(self, unit, e, who):
+        kind = e["type"]
+        if kind == "heal":
+            self._heal(unit, unit, unit.hp_max * e["ratio"])
+        elif kind == "regen":
+            self._status(unit, unit, "regen", 100 * unit.hp_max * e["ratio"] / e["duration_s"] / unit.power, e["duration_s"])
+        elif kind == "share":
+            other = self._sharer(unit, e)
+            self._heal(unit, unit, unit.hp_max * (e["alone"] if other is None else e["ratio"]))
+            if other is not None:
+                self._heal(unit, other, other.hp_max * e["ratio"])
+        elif kind == "shield":
+            unit.shield = max(unit.shield if unit.shield_until > self.now else 0, unit.hp_max * e["ratio"] * self._recovery(unit))
+            unit.shield_until = self.now + e["duration_s"]
+        elif kind == "status":
+            self._status(unit, unit, e["status"], e["value"], e["duration_s"])
+        elif kind == "cleanse":
+            for k in self._ills(unit, e):
+                unit.statuses.pop(k)
+        elif kind == "revive":
+            self._raise(unit, who, e["ratio"])
 
     def cast(self, uid, ability_id, target=None, point=None):
         unit = self._accept(uid)
@@ -290,7 +353,7 @@ class Combat:
         if shape == "ally":
             target = target or unit
             revives = any(e["type"] == "revive" for e in ab["effects"])
-            if not self.friendly(unit, target) or not (target.alive or (revives and target.kind == "player")):
+            if not self.friendly(unit, target) or not (target.alive or (revives and target.kind == "player" and not target.gone)):
                 return False, "cible invalide"
         elif shape == "target":
             if target is None or not target.alive or not self.hurts(unit, target):
@@ -447,12 +510,8 @@ class Combat:
             self._heal(unit, unit, dealt * e["ratio"])
         elif kind == "revive":
             for t in targets:
-                if not t.alive and t.kind == "player":
-                    t.alive, t.hp = True, t.hp_max * e["hp_ratio"]
-                    t.statuses.clear()
-                    t.action = t.dash = None
-                    t.busy_until = self.now
-                    self.emit("revive", uid=t.uid, by=unit.uid)
+                if not t.alive and not t.gone and t.kind == "player":
+                    self._raise(unit, t, e["hp_ratio"])
         elif kind == "dash":
             dist = e["distance_m"]
             d = action["dir"] if dist > 0 else (-unit.fx, -unit.fy)
@@ -479,6 +538,13 @@ class Combat:
                     if gap(echo, f) - f.radius <= e["radius_m"]:
                         self._damage(unit, f, unit.power * e["pct"] / 100, "echo")
                 self._die(echo, None)
+
+    def _raise(self, unit, t, ratio):
+        t.alive, t.hp = True, t.hp_max * ratio
+        t.statuses.clear()
+        t.action = t.dash = None
+        t.busy_until = self.now
+        self.emit("revive", uid=t.uid, by=unit.uid)
 
     def _summon(self, unit, e):
         mine = [u for u in self.units.values() if u.alive and u.owner == unit.uid]
@@ -729,6 +795,8 @@ class Combat:
         old, until = t.statuses.get(kind), self.now + duration
         if old and old.value > value and old.until > self.now:
             return  # un effet plus faible ne remplace pas un effet plus fort
+        if old and kind in HARD_CONTROL:
+            until = max(until, old.until)      # un second étourdissement, plus court, ne libère jamais plus tôt
         row = Status(kind, value, until, unit.uid, self.now)
         if old:
             row.next_tick = min(row.next_tick, old.next_tick)  # renouveler ne retarde pas la prochaine morsure
@@ -750,6 +818,26 @@ class Combat:
         for u in self.units.values():
             u.threat.pop(t.uid, None)
         self.emit("death", uid=t.uid, by=killer.uid if killer else None)
+
+    def withdraw(self, uid):
+        """Fait sortir une unité sans la tuer : ni mort, ni cadavre, ni butin. Personne ne peut la rappeler."""
+        gone = self.units.get(uid)
+        if gone is None or gone.gone:
+            return
+        fallen, gone.alive, gone.gone = not gone.alive, False, True
+        if fallen:
+            return
+        gone.action = gone.dash = None
+        gone.statuses.clear()
+        gone.echoes.clear()
+        gone.threat.clear()
+        gone.shield = 0.0
+        for u in self.units.values():
+            u.threat.pop(uid, None)
+        self.emit("leave", uid=uid)
+        for u in list(self.units.values()):
+            if u.alive and u.owner == uid:
+                self.withdraw(u.uid)
 
     # -- créatures ------------------------------------------------------------
     def _choose_target(self, unit):
@@ -783,7 +871,7 @@ class Combat:
                     for _ in range(row["count"]):
                         n += 1
                         side = 1 if n % 2 else -1
-                        self.add_creature(self.ref.creature(row["creature_id"], power_mult=1), unit.x, unit.y + side * (2 + n // 2), unit.team)
+                        self.add_creature(self.ref.creature(row["creature_id"], power_mult=1), unit.x, unit.y + side * (2 + n // 2), unit.team).caller = unit.uid
         rage = unit.stats["enrage"]
         if unit.threat and unit.engaged is None:
             unit.engaged = self.now
@@ -803,6 +891,9 @@ class Combat:
             unit.threat.clear()
             unit.statuses.clear()
             self.emit("reset", uid=unit.uid)
+            for u in list(self.units.values()):
+                if u.alive and u.caller == unit.uid:
+                    self.withdraw(u.uid)
             return
         target = self._choose_target(unit)
         if target is None:

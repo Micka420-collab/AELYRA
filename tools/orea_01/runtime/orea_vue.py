@@ -7,6 +7,23 @@ import math
 from typing import NamedTuple
 
 
+# La rangée de chiffres d'un clavier français porte d'autres noms dans Unreal : &, é et ".
+AZERTY={'Ampersand':'One','E_AccentAigu':'Two','Quote':'Three'}
+
+
+def vivant(o):
+    """Vrai si l'objet d'Unreal existe encore. Une fois sa mémoire reprise par le moteur,
+    `is_valid` ne rend pas False : il lève TypeError."""
+    import unreal
+    try:return o is not None and unreal.SystemLibrary.is_valid(o)
+    except TypeError:return False
+
+
+def touches(noms):
+    """Noms lus par le jeu, quel que soit le clavier."""
+    return {AZERTY.get(n,n) for n in noms}
+
+
 class Appuis:
     """Un front par pression, même si Slate relit le dernier événement UE."""
     def __init__(self):

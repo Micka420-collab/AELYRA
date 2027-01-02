@@ -29,15 +29,18 @@ class Bank:
     def __init__(self, world, guilds, cities):
         self.w, self.guilds, self.cities, self.r = world, guilds, cities, world.rules.economy["bank"]
         self.coffers = {}
-        self.pending = {}                          # envoi -> {"from","to","gold","fee","motive","at","due"}
-        self.routes = {}                           # personnage -> ses envois en route
+        self.pending = {}                          # envoi -> {"from","to","gold","fee","motive","at","due"} ; motif « sale » : vente tenue
+        self.routes = {}                           # porteur -> l'or en route qui est encore, ou déjà, à lui
         self.clock = []                            # tas (heure, envoi) ; une entrée périmée est ignorée
         self.sent = {}                             # personnage -> (jour, or du jour, semaine, or de la semaine)
         self.known = {}                            # personnage -> destinataires déjà servis
         self.arrivals = {}                         # personnage -> envois reçus ces derniers jours (heure, de qui, or)
+        self.dear = {}                             # vendeur -> grosses ventes récentes (heure, acheteur, or)
         self.guarded = {}                          # personnage -> None si verrouillé, sinon heure d'ouverture
+        self.market = None                         # posé par Game : ventes entre deux mêmes personnes
         self.kept = {}                             # porteur -> dernière semaine de garde comptée
         self.blocked = lambda a, b: False          # branché sur les blocages du salon vocal
+        self.account_of = lambda who: who          # personnage -> compte de la personne, posé par Game
         guilds.bank = self
 
     @staticmethod
@@ -64,6 +67,9 @@ class Bank:
 
     def _free(self, actor):
         self.cities.here(actor)
+        self.unlocked(actor)
+
+    def unlocked(self, actor):
         need(self.w.now >= self.guarded.get(actor, 0), "Ton compte est verrouillé")
 
     # -- envois --------------------------------------------------------------
@@ -87,19 +93,44 @@ class Bank:
         need(motive in t["motives"], "Motif inconnu")
         need(self.fee(gold) == fee, "Les frais ont changé")
         need(gold <= self.left(actor), "Limite d’envoi atteinte")
-        need(len(self.routes.get(actor, ())) < t["pending_max"], "Trop d’envois en route")
+        need(sum(self.pending[x]["from"] == actor for x in self.routes.get(actor, ())) < t["pending_max"], "Trop d’envois en route")
         sid, now = self.w.serial("t"), self.w.now
         slow = gold > t["long_above_gold"] or target not in self.known.get(actor, ())
         self.w.pay(self.account(actor), "t:" + sid, gold + fee, "transfer_out")
         self._count(actor, gold)
         due = now + t["long_delay_h" if slow else "delay_h"]
-        self.w.assign(self.pending, sid, {"from": actor, "to": target, "gold": gold, "fee": fee, "motive": motive, "at": now, "due": due})
-        self.w.assign(self.routes, actor, (*self.routes.get(actor, ()), sid))
-        heappush(self.clock, (due, sid))
+        self._route(sid, actor, {"from": actor, "to": target, "gold": gold, "fee": fee, "motive": motive, "at": now, "due": due})
         return sid
 
+    def hold(self, buyer, seller, gold, extra):
+        """Vente conclue très au-dessus de la valeur habituelle : ce qui dépasse suit les règles d'un envoi, et l'or arrive au vendeur le lendemain."""
+        t = self.r["transfer"]
+        need(self.w.levels.get(buyer, 1) >= t["min_level"], "Un prix aussi haut s’ouvre au niveau %d, comme les envois" % t["min_level"])
+        need(extra <= self.left(buyer), "Ce qui dépasse la valeur habituelle passe ta limite d’envoi")
+        sid, now = self.w.serial("t"), self.w.now
+        self.w.pay(buyer, "t:" + sid, gold, "market_hold")
+        self._count(buyer, extra)
+        self._arrived(seller, buyer, extra)        # visible tout de suite : une journée pour regarder avant que l'or n'arrive
+        self._route(sid, seller, {"from": buyer, "to": seller, "gold": gold, "fee": 0, "motive": "sale", "at": now, "due": now + self.w.rules.economy["market_hold"]["delay_h"]})
+        return sid
+
+    def sold(self, buyer, seller, gold):
+        """Garde la trace des grosses ventes, pour voir deux personnes qui se passent toujours le même objet."""
+        if gold > self.r["transfer"]["long_above_gold"]:
+            since = self.w.now - 24 * self.r["watch"]["days"]
+            self.w.assign(self.dear, seller, (*(x for x in self.dear.get(seller, ()) if x[0] > since), (self.w.now, buyer, gold)))
+
+    def _arrived(self, who, source, gold):
+        since = self.w.now - 24 * self.r["watch"]["days"]
+        self.w.assign(self.arrivals, who, (*(x for x in self.arrivals.get(who, ()) if x[0] > since), (self.w.now, source, gold)))
+
+    def _route(self, sid, holder, row):
+        self.w.assign(self.pending, sid, row)
+        self.w.assign(self.routes, holder, (*self.routes.get(holder, ()), sid))
+        heappush(self.clock, (row["due"], sid))
+
     def _close(self, sid):
-        who = self.pending[sid]["from"]
+        who = self.pending[sid]["to" if self.pending[sid]["motive"] == "sale" else "from"]
         self.w.assign(self.pending, sid, None)
         self.w.assign(self.routes, who, tuple(x for x in self.routes[who] if x != sid) or None)
 
@@ -112,6 +143,7 @@ class Bank:
         """Reprend un envoi pas encore arrivé, frais compris. La limite du jour, elle, reste entamée."""
         row = self.pending.get(sid)
         need(row is not None and row["from"] == actor and self.w.now < row["due"], "Cet envoi est déjà arrivé")
+        need(row["motive"] != "sale", "Cet achat est conclu")
         self.w.pay("t:" + sid, self.account(actor), row["gold"] + row["fee"], "transfer_back")
         self._close(sid)
 
@@ -123,30 +155,44 @@ class Bank:
             self.w.undo(lambda entry=entry: heappush(self.clock, entry))
             if entry[1] in self.pending and self.pending[entry[1]]["due"] == entry[0]:
                 done[entry[1]] = None
-        since = self.w.now - 24 * self.r["watch"]["days"]
         for sid in done:
             row = self.pending[sid]
-            self.w.pay("t:" + sid, self.account(row["to"]), row["gold"], "transfer_in")
+            sale = row["motive"] == "sale"
+            self.w.pay("t:" + sid, row["to"] if row["to"].startswith("g:") else self.account(row["to"]), row["gold"], "market_sale" if sale else "transfer_in")
             self.w.pay("t:" + sid, None, row["fee"], "transfer_fee")
             self._close(sid)
-            self.w.assign(self.known, row["from"], self.known.get(row["from"], frozenset()) | {row["to"]})
-            recent = tuple(x for x in self.arrivals.get(row["to"], ()) if x[0] > since)
-            self.w.assign(self.arrivals, row["to"], (*recent, (self.w.now, row["from"], row["gold"])))
+            if not sale:
+                self.w.assign(self.known, row["from"], self.known.get(row["from"], frozenset()) | {row["to"]})
+                self._arrived(row["to"], row["from"], row["gold"])
         return list(done)
 
     # -- frais de garde ---------------------------------------------------------
     def fortune(self, who):
-        """Tout l'or d'une personne : bourse, compte et envois en route. Le ranger ailleurs ne change pas les frais."""
-        way = sum(self.pending[sid]["gold"] + self.pending[sid]["fee"] for sid in self.routes.get(who, ()))
-        return self.w.gold.get(who, 0) + self.w.gold.get(self.account(who), 0) + way
+        """Tout l'or d'une personne : bourse, compte et or en route. Le ranger ailleurs ne change pas les frais."""
+        return self.w.gold.get(who, 0) + self.w.gold.get(self.account(who), 0) + self._way(who)
+
+    def _way(self, holder):
+        return sum(self.pending[sid]["gold"] + self.pending[sid]["fee"] for sid in self.routes.get(holder, ()))
+
+    def _own_guild(self, who):
+        """Porteur du trésor d'une guilde presque vide, si cette personne la dirige : ce coffre-là est le sien."""
+        g = self.guilds.guild_of(who)
+        if g is None or g.ranks[who] != "founder" or len({self.account_of(p) for p in g.ranks}) >= self.r["custody"]["guild_small_accounts"]:
+            return None
+        return g.holder
 
     def custody_due(self, holder):
         rule, extra = self.r["custody"], 0
         if holder.startswith("g:"):
-            total, steps = self.w.gold.get(holder, 0), rule["guild"]
-            extra = rule["guild_free_per_member_gold"] * len(self.guilds.guilds[holder[2:]].ranks)
+            g = self.guilds.guilds[holder[2:]]
+            if any(self._own_guild(p) for p, rank in g.ranks.items() if rank == "founder"):
+                return 0                           # comptée avec l'or de la personne qui la dirige
+            total, steps = self.w.gold.get(holder, 0) + self._way(holder), rule["guild"]
+            extra = rule["guild_free_per_member_gold"] * len(g.ranks)
         else:
-            total, steps = self.fortune(holder), rule["person"]
+            total, steps, small = self.fortune(holder), rule["person"], self._own_guild(holder)
+            if small:
+                total += self.w.gold.get(small, 0) + self._way(small)
         edges = [s["above_gold"] + extra for s in steps] + [float("inf")]
         return int(sum(max(0, min(total, high) - low) * s["bps"] / 10000 for s, low, high in zip(steps, edges, edges[1:])))
 
@@ -158,7 +204,9 @@ class Bank:
         if last >= week:
             return 0
         due = left = self.custody_due(holder)
-        for pot in (self.account(holder), holder):
+        for pot in (self.account(holder), holder, self._own_guild(holder)):
+            if pot is None:
+                continue
             part = min(left, self.w.gold.get(pot, 0))
             self.w.pay(pot, None, part, "custody")
             left -= part
@@ -168,14 +216,18 @@ class Bank:
     def of(self, owner):
         return [c for c in self.coffers.values() if c.owner == owner]
 
-    def open(self, actor, owner, name):
-        """Ouvre un coffre, pour soi (« me ») ou pour sa guilde (« guild »)."""
+    def open(self, actor, owner, name, seen=None):
+        """Ouvre un coffre, pour soi (« me ») ou pour sa guilde (« guild »). `seen` : le prix lu à l'écran."""
         self.cities.here(actor)
         need(owner in ("me", "guild"), "Propriétaire inconnu")
-        holder = actor if owner == "me" else self.guilds.require(actor, "build").holder
+        guild = None if owner == "me" else self.guilds.require(actor, "build")
+        holder = guild.holder if guild else actor
         prices, mine = self.r["coffers"]["person_open_gold" if owner == "me" else "guild_open_gold"], self.of(holder)
         need(len(mine) < len(prices), "Tu as déjà tous tes coffres")
+        need(seen in (None, prices[len(mine)]), "Le prix a changé")
         name = clean_name(name)
+        if guild:
+            self.guilds.spend(actor, guild, prices[len(mine)])
         self.w.pay(holder, None, prices[len(mine)], "coffer_open")
         c = Coffer(self.w.serial("v"), holder, name, self.r["coffers"]["stacks"])
         if owner == "guild":                       # tout le monde voit et dépose, ceux qui bâtissent sortent
@@ -215,6 +267,7 @@ class Bank:
     def take(self, actor, vid, item_id, qty):
         self._free(actor)
         c = self._coffer(actor, vid, "take")
+        need(self.w.now >= self.guarded.get(c.owner, 0), "Le compte de son propriétaire est verrouillé")
         need(item_id in self.w.rules.items and (self.w.rules.items[item_id]["tradable"] or c.owner == actor), "Cet objet est lié à son propriétaire")
         if self.right(actor, c) != "own":
             piles, today = self._piles({item_id: whole(qty)}), int(self.w.now // 24)
@@ -228,6 +281,8 @@ class Bank:
         """Donne ou retire un droit : à une personne pour son coffre, à un rang pour celui de la guilde."""
         c = self._coffer(actor, vid, "own")
         need(right is None or right in RIGHTS, "Droit inconnu")
+        if right is not None:                      # retirer un droit reste permis : cela protège
+            self.unlocked(actor)
         if c.owner.startswith("g:"):
             need(who in self.w.rules.ranks, "Rang inconnu")
         else:
@@ -235,16 +290,19 @@ class Bank:
         self.w.assign(c.shared, who, right)
         need(len(c.shared) <= max(self.r["coffers"]["shared_with_max"], len(self.w.rules.ranks)), "Trop de personnes ont accès à ce coffre")
 
-    def grow(self, actor, vid):
+    def grow(self, actor, vid, seen=None):
         c = self._coffer(actor, vid, "own")
+        self.unlocked(actor)
         after = next((g for g in self.r["coffers"]["growth"] if g["stacks"] > c.stacks), None)
         need(after is not None, "Ce coffre a déjà sa plus grande taille")
+        need(seen in (None, after["price_gold"]), "Le prix a changé")
         self.w.pay(c.owner, None, after["price_gold"], "coffer_grow")
         self.w.put(c, "stacks", after["stacks"])
         return c.stacks
 
     def close(self, actor, vid):
         c = self._coffer(actor, vid, "own")
+        self.unlocked(actor)
         need(not self.content(actor, vid), "Vide d’abord ce coffre")
         self.w.assign(self.coffers, vid, None)
 
@@ -272,7 +330,13 @@ class Bank:
     def signals(self):
         """Comptes à regarder par une personne : beaucoup d'envois reçus, de l'or venu de jeunes personnages, ou un simple passage."""
         r, out = self.r["watch"], []
-        for who, rows in sorted(self.arrivals.items()):
+        close = {}                                 # vendeur -> or reçu d'une même personne, au-dessus de la valeur de ce qu'il vend
+        for pair in self.market.traded if self.market else ():
+            rows = self.market.between(pair)
+            for who in {x[3] for x in rows}:
+                close[who] = max(close.get(who, 0), sum(x[2] for x in rows))
+        for who in sorted({*self.arrivals, *self.dear, *close}):
+            rows = self.arrivals.get(who, ())
             rows = [x for x in rows if x[0] > self.w.now - 24 * r["days"]]
             why = []
             if len({x[1] for x in rows}) >= r["senders"]:
@@ -280,10 +344,15 @@ class Bank:
             if sum(x[2] for x in rows if self.w.levels.get(x[1], 1) < r["young_below_level"]) >= r["young_gold"]:
                 why.append("young_senders")
             fresh = sum(x[2] for x in rows if x[0] > self.w.now - r["pass_through_h"])
-            gone = sum(self.pending[sid]["gold"] for sid in self.routes.get(who, ())) + \
+            gone = sum(self.pending[sid]["gold"] for sid in self.routes.get(who, ()) if self.pending[sid]["from"] == who) + \
                 sum(x[2] for other in self.arrivals.values() for x in other if x[1] == who and x[0] > self.w.now - r["pass_through_h"])
             if fresh >= r["pass_through_min_gold"] and gone >= fresh * r["pass_through_ratio"]:
                 why.append("pass_through")
+            if close.get(who, 0) > self.w.rules.economy["market_hold"]["pair_free_gold"]:
+                why.append("same_pair")
+            buyers = [self.account_of(x[1]) for x in self.dear.get(who, ()) if x[0] > self.w.now - 24 * r["days"]]
+            if any(buyers.count(b) >= r["dear_sales"] for b in set(buyers)):
+                why.append("same_buyer")
             if why:
                 out.append({"who": who, "why": why})
         return out

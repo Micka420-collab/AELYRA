@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "status": "proposal_not_playtested",
+  "notes": "Règles communes d'une zone ouverte : portées, course, repos, réapparition, réveil des créatures. Distances en mètres, durées en secondes.",
+  "interact": {
+    "height_m": 1.9,
+    "slack_m": 0.6,
+    "text": "Portées et priorités du quai jouable (orea_play.py). La marge couvre l'écart entre ce que voit le joueur et ce que sait le serveur.",
+    "kinds": [
+      {"id": "loot", "radius_m": 2.68, "priority": 0, "prompt": "Ramasser"},
+      {"id": "remains", "radius_m": 2.68, "priority": 0, "prompt": "Fouiller"},
+      {"id": "door", "radius_m": 2.35, "priority": 0, "prompt": "Ouvrir"},
+      {"id": "chest", "radius_m": 1.96, "priority": 0, "prompt": "Ouvrir ton coffre"},
+      {"id": "npc", "radius_m": 2.38, "priority": 1, "prompt": "Parler"},
+      {"id": "clue", "radius_m": 1.86, "priority": 1, "prompt": "Examiner"},
+      {"id": "area", "radius_m": 4, "priority": 9, "prompt": ""}
+    ]
+  },
+  "door": {"angle_deg": -176, "swing_s": 1.07, "hinge_m": 0.37},
+  "chest": {"open_s": 1.145, "stacks": 40},
+  "npc": {"talk_s": 6, "turn_deg_per_s": 240},
+  "move": {
+    "sprint": {"default": 1.55, "blade": 1.55, "axe": 1.62},
+    "sprint_in_combat": 1.15,
+    "combat_s": 6,
+    "jump_mps": 4.2,
+    "return_mult": 1.6,
+    "return_timeout_s": 15,
+    "text": "La course du quai garde ses rapports par arme. En combat elle retombe, sinon on sème toutes les créatures sans esquiver."
+  },
+  "reach": {"height_m": 1.6, "text": "Dénivelé au-delà duquel un coup de zone passe au-dessus ou au-dessous, comme dans orea_voies.py."},
+  "rest": {"after_s": 6, "hp_ratio_per_s": 0.04},
+  "rise": {"wait_s": 5, "auto_s": 60, "hp_ratio": 0.5, "text": "Une défaite en zone sûre ou de frontière ne coûte rien ici : les pertes du GDD §06 attendent le Sceau et la sauvegarde."},
+  "remains": {"corpse_s": 8, "hold_s": 60, "share_m": 60, "text": "Ce qui reste à terre à la fin du délai rejoint le sac : rien ne se perd."},
+  "camp": {"respawn_s": 45, "wake_m": 60, "sleep_m": 80, "scan_s": 1, "stuck_s": 10, "text": "Au-delà de stuck_s sans bouger ni frapper alors qu’on l’attaque, une créature renonce et rentre : aucun butin depuis un perchoir."},
+  "requests": {"per_s": 10, "burst": 20, "args_max": 4, "arg_bytes_max": 80}
+}

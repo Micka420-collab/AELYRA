@@ -1,0 +1,9 @@
+{
+  "nom": "Garde du Choriste",
+  "arme": "baton",
+  "sens": "Debout, poids sur l'arrière, le bâton posé comme un pupitre à droite ; la main gauche ouverte attend de donner la mesure.",
+  "cles": [
+    {"t": 0, "bassin": [-0.07, 0.03, 0.925], "tour": [22, 3, 1], "buste": [6, 1, 0], "tete": [0, 4, 0], "main": [62, -50, 0.6], "arme": [24, 80], "gauche": [-22, -16, 0.47], "prise": 0, "pied_d": [-0.22, 0.17, 0, 52, 3], "pied_g": [0.2, -0.09, 0, -8, 12], "coude_d": [140, -50], "coude_g": [-110, -70], "tenir": true},
+    {"t": 1.0, "bassin": [-0.07, 0.035, 0.915], "buste": [7, 3, 0], "main": [62, -49, 0.6], "arme": [26, 78], "gauche": [-21, -13, 0.47], "tenir": true}
+  ]
+}

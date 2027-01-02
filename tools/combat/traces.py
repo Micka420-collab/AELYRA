@@ -6,10 +6,16 @@ retrouve ces états, à la tolérance indiquée près.
 
     python -m tools.combat.traces           # vérifie
     python -m tools.combat.traces --write   # régénère après un changement voulu
+    python -m tools.combat.traces --draw 60 --seed 1 --out essai.json
+
+La dernière forme tire des combats au hasard, avec des demandes dans le désordre
+et des nombres extrêmes. Le portage doit les rejouer comme les traces écrites :
+un écart entre les deux langages se voit donc même là où aucune trace ne passe.
 """
 import argparse
 import json
 from pathlib import Path
+from random import Random
 
 from .bots import Bot, build
 from .engine import Combat
@@ -41,6 +47,10 @@ CASES = [
          party=[("blade", 11, "epic"), ("staff", 11, "epic"), ("bow", 11, "epic")], spawn=[("chain_warden", 1), ("half_name", 1)]),
     dict(id="choir_hush", seed=27, arena=16, seconds=50, skill=.8,
          party=[("axe", 11, "epic"), ("staff", 11, "epic"), ("necromancer", 11, "epic")], spawn=[("drowned_choir", 1), ("stray_verse", 1)]),
+    # Fioles et remèdes choisis : partage, bouclier, élan, puis une personne relevée.
+    dict(id="belts_bridge", seed=41, arena=17, seconds=60, skill=.55,
+         party=[("blade", 16, "rare"), ("bow", 16, "rare"), ("necromancer", 16, "rare"), ("axe", 16, "rare")], spawn=[("bridge_keeper", 1), ("rust_filer", 2)],
+         belts=[{"flask": "twin_draught", "remedy": "suture_powder"}, {"flask": "live_current", "remedy": "thaw_drops"}, {"flask": "sela_dose", "remedy": "mute_water"}, {"flask": "shell_brew", "remedy": "ash_antidote"}]),
 ]
 OPS = ("move", "cast", "dodge", "potion")
 
@@ -50,7 +60,8 @@ def setup(ref, case):
     fight = Combat(ref, case["seed"], arena=case["arena"])
     if case.get("versus") == "all":
         fight.versus = lambda a, b: True
-    units = [fight.add_player(ref.character(**b), -6, i * 2) for i, b in enumerate(builds)]
+    belts = case.get("belts") or [{}] * len(builds)
+    units = [fight.add_player(ref.character(**b), -6, i * 2, **belt) for i, (b, belt) in enumerate(zip(builds, belts))]
     n = 0
     for creature_id, count in case["spawn"]:
         for _ in range(count):
@@ -59,7 +70,45 @@ def setup(ref, case):
     return fight, units
 
 
-def record(ref, case):
+class Noise:
+    """Client désordonné : n'importe quelle technique, sur n'importe qui, n'importe où, vivant ou mort."""
+
+    def __init__(self, fight, unit, rng):
+        self.f, self.u, self.rng = fight, unit, rng
+
+    def think(self):
+        rng, f, u = self.rng, self.f, self.u
+        for _ in range(rng.choice((0, 0, 1, 1, 2, 12))):
+            act, big = rng.random(), rng.choice((1, 1, 30, 999999, 2e6))
+            if act < .3:
+                f.move(u.uid, round(rng.uniform(-1, 1) * big, 3), round(rng.uniform(-1, 1) * big, 3))
+            elif act < .38:
+                f.dodge(u.uid, round(rng.uniform(-1, 1), 3), round(rng.uniform(-1, 1), 3))
+            elif act < .48:
+                f.potion(u.uid, rng.choice((None, u.flask, u.remedy, "sela_dose", "rien")), rng.choice((None, rng.randint(0, len(f.units) + 1))))
+            else:
+                point = (round(u.x + rng.uniform(-30, 30), 3), round(u.y + rng.uniform(-30, 30), 3)) if rng.random() < .3 else None
+                f.cast(u.uid, rng.choice(sorted(u.stats["abilities"])), rng.randint(1, len(f.units) + 1) if rng.random() < .8 else None, point)
+
+
+def drawn(ref, n, seed):
+    """Combats tirés au hasard : équipe, niveau, rareté, créatures, arène ou plein air, coups entre alliés."""
+    rng, out = Random(seed), []
+    beasts = sorted(c for c, row in ref.creature_combat.items() if ref.creatures[c]["disposition"] != "summon")
+    for i in range(n):
+        case = dict(id="drawn_%d_%d" % (seed, i), seed=rng.randint(1, 2 ** 31), arena=rng.choice((None, 9, 16)), seconds=20, skill=.6,
+                    party=[(rng.choice(sorted(ref.classes)), *rng.choice(((rng.randint(1, 24), "common"), (rng.randint(5, 24), "rare"), (rng.randint(12, 24), "legendary")))) for _ in range(rng.randint(1, 4))],
+                    spawn=[(rng.choice(beasts), rng.randint(1, 2)) for _ in range(rng.randint(1, 3))])
+        if rng.random() < .3:
+            case["versus"] = "all"
+        if rng.random() < .7:
+            flasks, remedies = ([r["id"] for r in ref.combat["potion"]["belt"] if r["slot"] == s] for s in ("flask", "remedy"))
+            case["belts"] = [{"flask": rng.choice(flasks), "remedy": rng.choice(remedies)} for _ in case["party"]]
+        out.append(record(ref, case, lambda fight, unit: Noise(fight, unit, rng) if rng.random() < .6 else Bot(fight, unit, .8, rng.randint(1, 999), duel="versus" in case)))
+    return out
+
+
+def record(ref, case, mind=None):
     fight, units = setup(ref, case)
     log = []
     for op in OPS:
@@ -67,7 +116,7 @@ def record(ref, case):
             log.append([fight.tick, _op, [list(a) if type(a) is tuple else a for a in args]])
             return _fn(*args)
         setattr(fight, op, wrapped)
-    bots = [Bot(fight, u, case["skill"], case["seed"] + i, duel="versus" in case) for i, u in enumerate(units)]
+    bots = [mind(fight, u) if mind else Bot(fight, u, case["skill"], case["seed"] + i, duel="versus" in case) for i, u in enumerate(units)]
     states = []
     for _ in range(case["seconds"] * 20):
         for b in bots:
@@ -102,8 +151,16 @@ def same(a, b, tolerance=.002):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--write", action="store_true")
+    p.add_argument("--draw", type=int, default=0, help="nombre de combats au hasard à écrire dans --out")
+    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--out")
     a = p.parse_args()
     ref = Reference.load()
+    if a.draw:
+        rows = drawn(ref, a.draw, a.seed)
+        Path(a.out).write_text(json.dumps({"tolerance": .002, "traces": rows}, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+        print("OK : %d combats au hasard, graine %d, %d intentions." % (len(rows), a.seed, sum(len(r["intents"]) for r in rows)))
+        return
     if a.write:
         rows = [record(ref, c) for c in CASES]
         FILE.write_text(json.dumps({"tolerance": .002, "traces": rows}, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")

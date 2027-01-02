@@ -39,7 +39,8 @@ static void replay(const Reference& ref, const Json& trace, double tolerance) {
     for (auto& b : trace["builds"].items) {
         Stats s;
         if (!ref.character(read_build(b), s, error)) return expect(false, id + " " + error);
-        fight.add_player(s, -6, 2 * i++);
+        const Json& mine = trace["belts"].items.empty() ? trace["belts"] : trace["belts"].items[size_t(i)];
+        fight.add_player(s, -6, 2 * i++, 1, mine["flask"].str(), mine["remedy"].str());
     }
     i = 0;
     for (auto& row : trace["spawn"].items) {
@@ -61,7 +62,7 @@ static void replay(const Reference& ref, const Json& trace, double tolerance) {
             int uid = int(a[0].num());
             if (op == "move") fight.move(uid, a[1].num(), a[2].num());
             else if (op == "dodge") fight.dodge(uid, a[1].num(), a[2].num());
-            else if (op == "potion") fight.potion(uid);
+            else if (op == "potion") fight.potion(uid, a.size() > 1 ? a[1].str() : std::string(), a.size() > 2 ? int(a[2].num()) : 0);
             else {
                 std::pair<double, double> p;
                 bool has = a.size() > 3 && a[3].kind == Json::Array;
@@ -203,7 +204,7 @@ static void hooks(const Reference& ref) {
         g.events.clear();
         g.withdraw(a);
         g.withdraw(a);
-        for (auto& e : g.events) deaths += e.kind == "death";
+        for (auto& e : g.events) deaths += e.kind != "leave";
         bool left = false;
         for (auto& u : g.units) left |= u->alive && u->uid != c;
         expect(g.find(c)->focus == 0, "le monstre vise encore une unité sortie");
@@ -213,6 +214,201 @@ static void hooks(const Reference& ref) {
         expect(back && g.add_player(bell, 0, 0).uid == a, "la place d'une unité sortie ne revient pas");
     }
     if (failures == before) std::printf("OK places rendues, murs, positions de l'hôte et sorties\n");
+}
+
+// Ce que le moteur doit refuser, quoi que demande un client.
+static void limits(const Reference& ref) {
+    int before = failures;
+    std::string error;
+    Stats hero, staff, crab, boss, s;
+    expect(ref.character({"blade", "", 20, {}, {}, {}}, hero, error) && ref.character({"staff", "", 20, {}, {}, {}}, staff, error) &&
+           ref.creature("keel_crab", "base", 0, 1, 1, crab, error) && ref.creature("plate_breaker", "base", 0, 1, 1, boss, error), error);
+    crab.speed = 0;
+    crab.abilities.clear();
+
+    // Constructions : rangs hors limites, mutation sans son rang, trop de points, niveau impossible.
+    using Ranks = std::map<std::string, int>;
+    auto takes = [&](int level, Ranks ranks, std::map<std::string, std::string> mutations) { return ref.character({"blade", "", level, {}, mutations, ranks}, s, error); };
+    expect(takes(20, {{"ab_sword_1", 3}}, {{"ab_sword_1", "ab_sword_1_a"}}), "construction permise refusée : " + error);
+    expect(!takes(20, {{"ab_sword_1", 2}}, {{"ab_sword_1", "ab_sword_1_a"}}), "mutation sans le rang");
+    for (int rank : {-3, 0, 6, 99}) expect(!takes(20, {{"ab_sword_1", rank}}, {}), "rang accepté : " + std::to_string(rank));
+    expect(!takes(2, {{"ab_sword_1", 5}}, {}), "plus de points que le niveau n'en donne");
+    expect(!takes(0, {}, {}) && !takes(9999, {}, {}), "niveau impossible");
+
+    Combat f(ref, 1);
+    int p = f.add_player(hero, 0, 0, 2).uid, c = f.add_creature(crab, 2, 0).uid;
+    auto wait = [&](double seconds) { for (double end = f.now() + seconds; f.now() < end;) f.step(); };
+
+    // Fiole : consommée, et jamais deux de suite.
+    f.find(p)->hp = 1;
+    expect(f.potion(p).ok && f.find(p)->potions == 1 && f.find(p)->hp > 1, "fiole sans effet ou gratuite");
+    f.find(p)->hp = 1;
+    expect(!f.potion(p).ok && f.find(p)->potions == 1, "seconde fiole sans attendre");
+    wait(ref.rules.potion_cooldown + .1);
+    f.find(p)->hp = 1;
+    expect(f.potion(p).ok && f.find(p)->potions == 0, "seconde fiole refusée après l'attente");
+    wait(ref.rules.potion_cooldown + .1);
+    f.find(p)->hp = 1;
+    expect(!f.potion(p).ok, "fiole tirée d'un sac vide");
+    f.find(p)->hp = f.find(p)->hp_max;
+
+    // Ceinture : un objet qui n'y est pas ne sert à rien, la dose relève à trois mètres, un remède ne soigne que son mal.
+    {
+        Combat b(ref, 1);
+        int one = b.add_player(hero, 0, 0, 1, "sela_dose", "thaw_drops").uid, two = b.add_player(hero, 0, 3.5, 1, "titan_tear").uid;
+        auto why = [&](int uid, const char* item, int target) { return std::string(b.potion(uid, item, target).why); };
+        expect(why(one, "titan_tear", 0) == "pas à la ceinture" && why(one, "rien", 0) == "pas à la ceinture", "fiole d'un autre");
+        expect(why(one, "", two) == "cible invalide" && why(one, "", 0) == "cible invalide" && why(one, "", 99) == "cible invalide", "dose pour une personne debout");
+        expect(why(one, "thaw_drops", 0) == "rien à soigner" && b.find(one)->remedies == 1, "remède gâché");
+        expect(why(two, "", 0) == "vitalité au maximum" && b.find(two)->potions == 1, "larme gâchée");
+        b.find(two)->alive = false;
+        expect(why(one, "", two) == "hors de portée" && b.find(one)->potions == 1, "dose de trop loin");
+        b.find(two)->y = 2.9;
+        expect(b.potion(one, "", two).ok && b.find(two)->alive && std::fabs(b.find(two)->hp - .4 * hero.hp) < 1e-6 && b.find(one)->potions == 0, "dose sans effet");
+        b.find(two)->statuses.push_back({St::Rot, 5, 60, one, 0, 1});
+        expect(b.potion(two).ok && !b.find(two)->has(St::Rot) && std::fabs(b.find(two)->hp - hero.hp) < 1e-6, "larme sans effet");
+        expect(b.find(two)->remedies == 0 && ref.rules.belt.size() == 12, "ceinture incomplète");
+    }
+
+    // Jauge, étourdissement, enracinement, mur, mort.
+    f.find(p)->gauge = 0;
+    expect(std::string(f.cast(p, "ab_sword_8", c).why) == "jauge", "technique lancée sans la jauge");
+    for (St held : {St::Stun, St::Root}) {
+        f.find(p)->statuses.push_back({held, 1, f.now() + 1, c, f.now(), 0});
+        expect(!f.dodge(p, 0, 1).ok, "esquive permise à une unité entravée");
+        f.find(p)->clear(held);
+    }
+    f.step();
+    for (bool wall : {true, false}) {
+        Combat g(ref, 4);
+        int a = g.add_player(staff, 0, 0).uid, t = g.add_creature(crab, 5, 0).uid;
+        g.line_of_sight = [&](const Unit&, const Unit&) { return !wall; };
+        const Result r = g.cast(a, "ab_staff_1", t);
+        expect(r.ok != wall && (r.ok || std::string(r.why) == "cible masquée"), wall ? "un trait part à travers un mur" : "trait permis refusé");
+    }
+    f.find(p)->alive = false;
+    f.find(p)->hp = 0;
+    expect(!f.move(p, 1, 0).ok && !f.dodge(p, 1, 0).ok && !f.potion(p).ok && !f.cast(p, "ab_sword_1", c).ok, "une unité tombée agit");
+    f.find(p)->alive = true;
+    f.find(p)->hp = 10;
+    f.step();
+    int taken = 0;
+    for (int i = 0; i < 50; ++i) taken += f.move(p, 1, 0).ok;
+    expect(taken > 0 && taken <= 10, "trop de demandes acceptées dans un même pas : " + std::to_string(taken));
+
+    // Sol : portée limitée, et la place de qui l'a posé ne se rend pas tant qu'il brûle.
+    {
+        Combat g(ref, 2);
+        int a = g.add_player(staff, 0, 0).uid;
+        g.add_creature(crab, 30, 0);
+        std::pair<double, double> far{14, 0}, near{5, 0};
+        g.find(a)->gauge = 5;
+        expect(std::string(g.cast(a, "ab_staff_6", 0, &far).why) == "hors de portée", "sol posé trop loin");
+        g.step();
+        expect(g.cast(a, "ab_staff_6", 0, &near).ok, "sol permis refusé");
+        for (int i = 0; i < 80 && g.zones.empty(); ++i) g.step();
+        expect(!g.zones.empty(), "aucun sol posé");
+        g.withdraw(a);
+        expect(g.zones.empty() || !g.release(a), "place rendue pendant que son sol agit");
+    }
+    // Un boss qui renonce repart de zéro, colère comprise.
+    {
+        Combat g(ref, 3);
+        int a = g.add_player(hero, 0, 0).uid, b = g.add_creature(boss, 8, 0).uid;
+        g.find(b)->power = g.find(b)->stats.power * 3;
+        g.find(b)->haste = .3;
+        g.find(b)->threat[a] = 1;
+        bool back = false;
+        for (int i = 0; i < 200 && !back; ++i) {
+            g.find(a)->hp = g.find(a)->hp_max;
+            g.find(b)->x = 200;
+            g.events.clear();
+            g.step();
+            for (auto& e : g.events) back |= e.kind == "reset" && e.uid == b;
+        }
+        expect(back && g.find(b)->power == g.find(b)->stats.power && g.find(b)->haste == 0, "colère gardée après un retour");
+    }
+    if (failures == before) std::printf("OK demandes refusées\n");
+}
+
+// Défauts corrigés après relecture : chacun a son contrôle.
+static void regressions(const Reference& ref) {
+    int before = failures;
+    std::string error;
+    Stats bow, staff, axe, blade, crab, boss, brute;
+    expect(ref.character({"bow", "", 20, {}, {}, {}}, bow, error) && ref.character({"staff", "", 20, {}, {}, {}}, staff, error) && ref.character({"axe", "", 20, {}, {}, {}}, axe, error) &&
+           ref.character({"blade", "", 20, {}, {}, {}}, blade, error) && ref.creature("keel_crab", "base", 0, 1, 1, crab, error) &&
+           ref.creature("plate_breaker", "base", 0, 1, 1, boss, error) && ref.creature("ash_maw", "base", 0, 1, 1, brute, error), error);
+
+    // Une direction ne fait jamais aller plus vite que la vitesse permise, quelle que soit sa longueur.
+    Rng rng(77);
+    for (int i = 0; i < 400; ++i) {
+        Combat f(ref, 1);
+        Unit& u = f.add_player(bow, 0, 0);
+        double size = std::pow(10.0, rng.next() * 6), dx = (2 * rng.next() - 1) * size, dy = (2 * rng.next() - 1) * size;
+        if (i == 0) dx = dy = 999999;
+        if (!f.move(u.uid, dx, dy).ok) continue;
+        f.step();
+        expect(std::sqrt(u.wx * u.wx + u.wy * u.wy) <= 1 + 1e-9 && std::sqrt(u.x * u.x + u.y * u.y) <= bow.speed / ref.rules.tick_hz + 1e-9, "trop rapide");
+    }
+    // Une unité sortie ne revient pas, qu'elle soit debout ou tombée au moment de partir, et que sa place soit rendue ou non.
+    for (int way = 0; way < 4; ++way) {
+        Combat f(ref, 3, 30);
+        int healer = f.add_player(staff, 0, 0).uid, left = f.add_player(bow, 3, 0).uid, stays = f.add_player(bow, 0, 3).uid;
+        f.add_creature(crab, 20, 0).stats.speed = 0;
+        for (int uid : {left, stays}) { f.find(uid)->alive = false; f.find(uid)->hp = 0; }
+        if (way < 2) { f.find(left)->alive = true; f.find(left)->hp = 1; }
+        f.withdraw(left);
+        if (way % 2) expect(f.release(left), "place non rendue");
+        f.find(healer)->gauge = 5;
+        expect(!f.cast(healer, "ab_staff_8", left).ok, "une unité sortie peut être rappelée");
+        f.step();
+        expect(f.cast(healer, "ab_staff_8", stays).ok, "une personne tombée ne peut plus être relevée");
+        for (int i = 0; i < 80; ++i) f.step();
+        expect(!f.find(left)->alive && f.find(stays)->alive, "le rappel relève la mauvaise personne");
+    }
+    // Un boss qui renonce renvoie ses renforts : ils ne s'accumulent pas.
+    {
+        Combat f(ref, 1);
+        int p = f.add_player(bow, 0, 0).uid, b = f.add_creature(boss, 8, 0).uid;
+        for (int k = 0; k < 3; ++k) {
+            f.find(b)->hp = f.find(b)->hp_max * .05;
+            f.find(b)->threat[p] = 1;
+            int most = 0, now = 0, resets = 0, deaths = 0;
+            auto adds = [&] { int n = 0; for (auto& u : f.units) n += u->alive && u->caller == b; return n; };
+            for (int i = 0; i < 40; ++i) { f.find(p)->hp = f.find(p)->hp_max = 1e9; f.step(); most = std::max(most, adds()); }
+            for (int i = 0; i < 200 && !resets; ++i) {
+                f.find(p)->hp = f.find(p)->hp_max = 1e9;
+                f.find(b)->x = 200;
+                f.events.clear();
+                f.step();
+                for (auto& e : f.events) { resets += e.kind == "reset" && e.uid == b; deaths += e.kind == "death"; }
+            }
+            now = adds();
+            expect(most > 0 && resets && !now && !deaths, "renforts gardés après un retour : " + std::to_string(now));
+        }
+    }
+    // Un second étourdissement, plus court, ne libère pas la cible.
+    {
+        double alone = 0, both = 0;
+        for (bool second : {false, true}) {
+            Combat f(ref, 1, 30);
+            int a = f.add_player(axe, 0, 0).uid, b = f.add_player(blade, 0, 1).uid;
+            brute.speed = 0;
+            brute.abilities.clear();
+            Unit& c = f.add_creature(brute, 2, 0);
+            c.hp = c.hp_max = 1e6;
+            f.find(a)->gauge = 5;
+            expect(f.cast(a, "ab_axe_8").ok, "séisme refusé");
+            while (!c.has(St::Stun) && f.now() < 5) f.step();
+            double from = f.now();
+            if (second) expect(f.cast(b, "ab_sword_5", c.uid).ok, "second étourdissement refusé");
+            while (c.has(St::Stun) && f.now() < 20) f.step();
+            (second ? both : alone) = f.now() - from;
+        }
+        expect(alone > 0 && both >= alone - 1e-9, "étourdissement raccourci par un allié");
+    }
+    if (failures == before) std::printf("OK défauts corrigés\n");
 }
 
 int main(int argc, char** argv) {
@@ -227,6 +423,8 @@ int main(int argc, char** argv) {
     for (auto& t : traces["traces"].items) replay(ref, t, traces["tolerance"].num());
     refusals(ref);
     hooks(ref);
+    limits(ref);
+    regressions(ref);
     if (failures) { std::printf("%d échec(s)\n", failures); return 1; }
     return 0;
 }

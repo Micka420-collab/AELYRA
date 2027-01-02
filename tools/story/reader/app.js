@@ -7,9 +7,9 @@
   const CAMPS = { none: 'Aucun camp', oathkeepers: 'Gardiens du Serment', abyss_heirs: 'Héritiers des Abysses', unbound: 'Affranchis' };
   const JOURNAL = { main: 'Quête principale', side: 'Quête secondaire', exploration: 'Exploration' };
   const TABS = [['quests', 'Quêtes'], ['titans', 'Titans'], ['missions', 'Missions'], ['dungeons', 'Donjons'], ['ruins', 'Ruines'], ['you', 'Ton année']];
-  const VOIES = [['Kwang', '#ffb391', 'On t’a appris à protéger les {titans}. On ne t’a pas dit contre qui.'],
-    ['Yin', '#bfe6d8', 'Tu entends quelque chose dans le vent. On t’a demandé de ne jamais répondre.'],
-    ['Voyageur', '#ffdc8f', 'Tes ancêtres ont perdu des terres. C’est du moins ce que raconte ta famille.']];
+  const VOIES = { Kwang: ['#ffb391', 'On t’a appris à protéger les {titans}. On ne t’a pas dit contre qui.'],
+    Yin: ['#bfe6d8', 'Tu entends quelque chose dans le vent. On t’a demandé de ne jamais répondre.'],
+    Voyageur: ['#ffdc8f', 'Tes ancêtres ont perdu des terres. C’est du moins ce que raconte ta famille.'] };
   let year = null, view = 'quests', play = null, word = 0;
 
   /* Espaces insécables : un guillemet ou un point d'interrogation ne commence jamais une ligne. */
@@ -252,7 +252,7 @@
     const honors = [...D.crossings.map(c => E.honor(c, world(), year.heard)), E.notebook(D, state.ruins, state.done).every(Boolean) && D.ruinRules.honor].filter(Boolean);
     const pickOne = (id, label, value, rows, onchange) => h('div', {}, h('label', { for: id }, label), h('br'), h('select', { id, onchange: e => onchange(e.target.value) }, rows.map(([v, t]) => h('option', { value: v, selected: v === value }, t))));
     return [h('h1', {}, 'Ton année'), h('div', { class: 'facts' }, [[state.done.size, 'quêtes finies'], [state.log.length, 'missions rendues'], [state.ruins.size, 'ruines lues'], [year.heard.size, 'scènes de passerelle'], [state.gold, 'or gagné']].map(([n, t]) => h('div', {}, h('b', {}, n), h('span', {}, t)))),
-      h('p', {}, `Ton camp : ${CAMPS[state.lean]}.`), h('div', { class: 'row' }, pickOne('voie', 'Ta voie', state.voie, VOIES.map(([v]) => [v, v]), v => { year.state = { ...state, voie: v }; render(); }),
+      h('p', {}, `Ton camp : ${CAMPS[state.lean]}.`), h('div', { class: 'row' }, pickOne('voie', 'Ta voie', state.voie, D.heroes.map(([v, name]) => [v, name]), v => { year.state = { ...state, voie: v }; render(); }),
         pickOne('mot', 'Le mot employé', String(word), [['0', D.tokens[0].titan], ['1', D.tokens[1].titan]], v => { word = Number(v); render(); })),
       h('h2', {}, `${given} noms rendus sur treize`), h('ul', { class: 'lamps' }, D.names.map(n => h('li', { class: state.flags.has(n.flag) && 'lit' }, state.flags.has(n.flag) ? n.name : 'Quelqu’un'))),
       honors.length > 0 && [h('h2', {}, 'Tes titres'), honors.map(t => h('p', {}, `« ${say(t)} »`))],
@@ -263,7 +263,7 @@
 
   function startView() {
     return [h('h1', {}, 'Une année à Oréa'), h('p', { class: 'lead' }, 'Cinquante-deux semaines d’histoire, avec tes choix et leurs conséquences. Choisis une voie.'),
-      h('div', { class: 'voies' }, VOIES.map(([v, c, t]) => h('button', { type: 'button', style: `--c:${c}`, onclick: () => begin(v) }, h('b', {}, v), say(t)))),
+      h('div', { class: 'voies' }, D.heroes.map(([v, name, title]) => h('button', { type: 'button', style: `--c:${VOIES[v][0]}`, onclick: () => begin(v) }, h('b', {}, name), h('small', {}, title), say(VOIES[v][1])))),
       h('p', { class: 'meta' }, 'Lecteur du scénario d’AELYRA : tous les textes de l’année un, sans les combats. Rien n’est gardé quand la page se ferme, mais on peut avancer d’un coup jusqu’à n’importe quel chapitre.')];
   }
 

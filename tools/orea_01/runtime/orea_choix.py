@@ -3,6 +3,7 @@ import math,time
 import unreal as u
 from orea_voies import VOIES,vise,cible_menu
 from orea_hud import zone_menu
+from orea_vue import vivant
 
 IVOIRE=(.99,.92,.75,1.)
 OR=(1.,.71,.31,1.)
@@ -56,6 +57,8 @@ class Galerie:
         self.voie0=None
         self.hover=None
         self.click=None
+        self.souris=False
+        self.wash=None
 
     @property
     def menu(self):
@@ -138,9 +141,9 @@ class Galerie:
             active=k==key
             b.set_brush_color(u.LinearColor(*((.036,.15,.176,.99) if active else NUIT)))
             t.set_color_and_opacity(u.SlateColor(specified_color=u.LinearColor(*(OR if active else IVOIRE))))
-            self.label(k,f'0{j+1}     {k}'+('   ◆' if active else '')+'\n         '+VOIES[k].classe)
+            self.label(k,f'0{j+1}     {VOIES[k].nom}'+('   ◆' if active else '')+'\n         '+VOIES[k].classe)
         self.label('left',f'V O I E S      /      0{self.index+1}   ·   03')
-        self.label('name',key)
+        self.label('name',v.nom)
         self.label('top','A R T S    D E    C O M B A T')
         self.label('spec',v.style)
         self.label('x',f'X    {v.technique}    ·    {v.delai} s\n\n{v.effet}')
@@ -196,17 +199,18 @@ class Galerie:
         self.hover=None
         if self.menu:self.menu.survoler(None)
         self.cursor=s.pc.show_mouse_cursor
+        self.souris=True
         s.pawn.disable_input(s.pc)
         u.WidgetLibrary.set_input_mode_game_and_ui_ex(s.pc,hide_cursor_during_capture=False)
         s.pc.show_mouse_cursor=True
         self.visible(True)
         s.pawn.character_movement.stop_movement_immediately()
-        s.pc.set_ignore_move_input(True)
-        s.pc.set_ignore_look_input(True)
+        s.figer(True)
         self.opened=True
         self.first=False
-        self.wash=s.collection.camera.get_component_by_class(u.CameraComponent)
-        self.fov=self.wash.field_of_view
+        lentille=s.collection.camera.get_component_by_class(u.CameraComponent)
+        self.fov=lentille.field_of_view
+        self.wash=lentille
         self.wash.set_field_of_view(71.)
         s.collection.ranger()
         if s.ui:
@@ -216,7 +220,7 @@ class Galerie:
         self.pret=False
         for a in self.gardes:a.set_actor_hidden_in_game(True)
         self.select(ROLES.index(self.active) if self.active else 0)
-        s.pc.set_view_target_with_blend(s.collection.camera,0.)
+        s.regarder(s.collection.camera,0.)
 
     def commit(self):
         s=self.s
@@ -230,15 +234,18 @@ class Galerie:
                 self.label('go','Animation indisponible')
                 return
             self.anim[k]=clips
-        ok,msg=s.game.voie(k)
-        if not ok:
-            self.label('go',msg)
-            return
+        s.demander('voie',k,suite=lambda ok,msg:self.entrer(k) if ok else self.label('go',msg))
+
+    def entrer(self,k):
+        """La voie est confirmée : le menu se ferme et le héros prend la place du joueur."""
+        s=self.s
+        if not self.opened:return
         self.visible(False)
         for a in self.roles.values():a.set_actor_hidden_in_game(True)
         for a in self.gardes:a.set_actor_hidden_in_game(False)
         self.armer(False)
         self.wash.set_field_of_view(self.fov)
+        self.wash=None
         self.active=k
         self.falling=False
         self.since=0.
@@ -246,18 +253,23 @@ class Galerie:
         self.last=''
         self.actor=self.roles[k]
         self.special=self.swing=0.
-        s.pc.set_view_target_with_blend(s.pawn,0.)
-        s.pc.show_mouse_cursor=self.cursor
-        u.WidgetLibrary.set_input_mode_game_only(s.pc)
-        s.pawn.enable_input(s.pc)
-        s.pc.set_ignore_move_input(False)
-        s.pc.set_ignore_look_input(False)
+        s.regarder(None,0.)
+        for _,rendre in self.rendre_souris():rendre()
+        self.souris=False
+        s.figer(False)
         s.overview=s.first=s.intro=s.hidden=False
         s.zoom=344.
         s.refresh=0.
         self.bind()
         self.follow()
-        s.tell(k+'    •    '+VOIES[k].classe,2.4)
+        s.tell(VOIES[k].nom+'    •    '+VOIES[k].classe,2.4)
+
+    def rendre_souris(self):
+        """Étapes séparées : pendant une panne, chacune est tentée même si la précédente échoue."""
+        pc,p=self.s.pc,self.s.pawn
+        return (('curseur',lambda:setattr(pc,'show_mouse_cursor',self.cursor)),
+                ('mode de saisie',lambda:u.WidgetLibrary.set_input_mode_game_only(pc)),
+                ('commandes du héros',lambda:p.enable_input(pc)))
 
     def bind(self):
         s=self.s
@@ -288,6 +300,10 @@ class Galerie:
             # L'interface a lâché en plein menu : celle de secours prend la suite.
             self.layout()
             self.lister(ROLES[self.index])
+        if s.game.occupe:
+            # La voie envoyée reste celle à l'écran jusqu'à la réponse.
+            self.pose()
+            return True
         for j,k in enumerate(('One','Two','Three')):
             if k in pressed or 'NumPad'+k in pressed:self.select(j)
         if 'Left' in pressed or 'Up' in pressed:self.select(self.index-1)
@@ -374,9 +390,18 @@ class Galerie:
                 if vise(key,d.x,d.y,d.z,f.x,f.y) and s.pc.line_of_sight_to(a) and a.get_editor_property('Current HP')>0:
                     targets.append((d.x*d.x+d.y*d.y,a))
             if not targets:return s.tell('Aucun garde de cendre en vue.')
-        ok,msg=s.game.technique(slot)
-        if not ok:return s.tell(msg,1.)
+        cible=min(targets,key=lambda t:t[0])[1] if targets else None
+        s.demander('technique',slot,suite=lambda ok,msg:self.agir(slot,key,cible,msg) if ok else s.tell(msg,1.))
+
+    def agir(self,slot,key,target,msg):
+        """Le service a accepté la technique. Le héros a pu tomber et le garde disparaître entre-temps."""
+        s=self.s
+        v=VOIES[key]
+        p=s.pawn
         self.actions[slot]=time.monotonic()+(v.delai if slot=='X' else v.recharge)
+        hp=float(p.get_editor_property('Current HP'))
+        mx=float(p.get_editor_property('Max HP'))
+        if hp<=0:return
         if slot=='X':
             if key=='Kwang':
                 # Le Blueprint d'Oréa applique une variation signée via son interface de combat.
@@ -386,12 +411,12 @@ class Galerie:
                 p.launch_character(u.Vector(f.x*1130.,f.y*1130.,165.),True,True)
             else:p.launch_character(u.Vector(0,0,895.),False,True)
         else:
-            target=min(targets,key=lambda t:t[0])[1]
+            if not vivant(target):return
             self.special=s.now+.71
             self.last=''
             before=target.current_hp
             target.apply_damage(float(v.degats),p,target.get_actor_location(),u.Vector(0,0,0))
-            self.last_damage=before-max(0.,target.current_hp) if u.SystemLibrary.is_valid(target) else before
+            self.last_damage=before-max(0.,target.current_hp) if vivant(target) else before
         s.tell(msg,1.6)
 
     def barre(self):
@@ -404,5 +429,5 @@ class Galerie:
 
     def close(self):
         for w in self.widgets:
-            if u.SystemLibrary.is_valid(w) and self.vp.is_widget_added(w):self.vp.remove_widget(w)
+            if vivant(w) and self.vp.is_widget_added(w):self.vp.remove_widget(w)
         self.widgets.clear()

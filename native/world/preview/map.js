@@ -44,9 +44,15 @@ export class Atlas {
     g.putImageData(img, 0, 0);
     return c;
   }
+  // Vus du ciel, les ruisseaux qui passent sous le Titan ne se voient pas : on ne garde que les bouts à ciel ouvert.
+  daylit(rivers) {
+    const g = this.start.ground, at = v => Math.max(0, Math.min(N - 1, Math.round((v + HALF) / 4))), out = [];
+    for (const r of rivers) { let run = []; for (let i = 0; i < r.length; i += 4) { if (g[at(r[i + 1]) * N + at(r[i])] - r[i + 2] < 6) run.push(r[i], r[i + 1], r[i + 2], r[i + 3]); else { if (run.length > 4) out.push(run); run = []; } } if (run.length > 4) out.push(run); }
+    return out;
+  }
   trace() {
     const path = (list, stride) => { const p = new Path2D(); for (const r of list) for (let i = 0; i < r.length; i += stride) i ? p.lineTo(r[i], r[i + 1]) : p.moveTo(r[0], r[1]); return p; };
-    return { main: path(this.w.paths.filter(p => p.main).map(p => p.pts), 3), small: path(this.w.paths.filter(p => !p.main).map(p => p.pts), 3), river: path(this.w.rivers, 4) };
+    return { main: path(this.w.paths.filter(p => p.main).map(p => p.pts), 3), small: path(this.w.paths.filter(p => !p.main).map(p => p.pts), 3), river: path(this.daylit(this.w.rivers), 4) };
   }
   mark() {
     const m = [], zone = id => this.w.zones.find(z => z.id === id);

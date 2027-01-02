@@ -1,0 +1,207 @@
+"""Un monde déjà peuplé, puis des milliers de demandes au hasard : chaque commande doit réussir, et rien ne doit se créer ni se perdre."""
+from collections import Counter
+from random import Random
+import unittest
+
+from tests.estate.test_estate import A, B, C, RULES
+from tests.estate.test_rarity import REF, Rare
+from tools.combat.bots import make
+from tools.estate.game import COMMANDS
+from tools.estate.world import Refused
+
+D, E = "c:dan", "c:eve"
+PEOPLE = (A, B, C, D, E)
+FLASKS, REMEDIES = ([r["id"] for r in REF.combat["potion"]["belt"] if r["slot"] == slot] for slot in ("flask", "remedy"))
+ROAD = next(z["id"] for z in RULES.zones.values() if z["risk"] == "frontier_pve")
+
+
+class StormTest(Rare):
+    def peopled(self, rng):
+        g, w = self.g, self.w
+        self.stock = [i for i in RULES.items if RULES.items[i]["category"] != "quest" and i != RULES.rarities["tide"]["item_id"]]
+        for who in PEOPLE:
+            w.levels[who] = 30
+            w.grant(who, 60000)
+            w.apply(g.hunt.served, who)
+            self.give(who, *((i, 60) for i in self.stock))
+            g.voice.place[who] = ("z", rng.uniform(0, 6), rng.uniform(0, 6))
+        self.x.sheet = lambda who: make(REF, "axe", 14, "legendary")
+        g.kitchen.near = g.tides.near = lambda *_: True
+        g.tides.active = 1000
+        for who in PEOPLE:
+            pen = self.do(who, "estate.buy", "plot_orea_heights_pen_01")
+            self.do(who, "estate.upgrade", pen)
+            self.do(who, "estate.upgrade", pen)
+            self.do(who, "estate.buy", "plot_orea_quay_house_01")
+            for sex in "FM":
+                for a in (self.animal(who, sex=sex), self.animal(who, sex=sex, family="fold_hare", ready=False)):
+                    if a.family == "caravan_beast":
+                        self.do(who, "animal.move", a.id, pen)
+        uid = next(iter(RULES.uniques))
+        w.now = (RULES.uniques[uid]["open_day"] - 1) * 24.0
+        w.apply(g.trails.announce, uid)
+        for i, zone in enumerate(RULES.uniques[uid]["trail_zone_ids"]):
+            w.now += 24
+            w.apply(g.trails.follow, C, uid, zone)
+        w.now += 336
+        w.apply(g.trails.draw, uid)
+
+    def crews(self):
+        """Deux guildes complètes : le hasard finit toujours par les défaire."""
+        g, w = self.g, self.w
+        for boss, first, *others in (("chaos_warden", A, B, C), ("tide_warden", D, E)):
+            mine = g.guilds.guild_of(first)
+            gid = mine.id if mine else self.do(first, "guild.create", "Quai %d %s" % (self.n, first[2:]))
+            guild = g.guilds.guilds[gid]
+            for who in others:
+                if who not in g.guilds.of and guild.ranks[first] == "founder":
+                    self.do(first, "guild.invite", who)
+                    self.do(who, "guild.accept", gid)
+                    self.do(first, "guild.promote", who, "officer")
+            w.grant("g:" + gid, 20000, [(i, 30) for i in self.stock[:40]])
+            g.truces.enter(first, "orea_refuge")
+            if guild.hq is None and guild.ranks[first] == "founder":
+                self.do(first, "estate.buy", "plot_orea_refuge_guild_hq_01")
+            guild.victories[boss] = {"count": 1}
+        for who in PEOPLE:
+            w.grant(who, 20000)
+
+    def moment(self, rng, fast):
+        """Faits du serveur, qu'aucun client ne demande."""
+        g, w = self.g, self.w
+        for who in PEOPLE:
+            if rng.random() < .3:
+                sea = ("halmyre_roofs", "halmyre_gate") * 3 if g.tides.water() else ()
+                g.truces.enter(who, rng.choice(("orea_refuge", "orea_refuge", "orea_quay", "orea_heights", ROAD, "silent_city", "silent_city", *sea)), confirmed=True)
+            if rng.random() < .1:
+                w.apply(g.hunt.wear, who, rng.random())
+            if rng.random() < .03:
+                g.truces.struck(who, rng.choice([None, *(p for p in PEOPLE if p != who)]))
+        if rng.random() < .2:
+            who = rng.choice(PEOPLE)
+            g.truces.set_party(who, rng.choice((None, "p1", "p2")))
+        for speaker in PEOPLE:
+            g.voice.mix(speaker)
+        for a in list(self.h.animals.values()):
+            if rng.random() < .1:
+                self.w.apply(self.fresh, a)
+        w.advance(rng.choice((0, 1, 3, 9)) if fast else rng.choice((0, .003, .03, .15)))
+        if not fast and g.tides.water() is None:
+            w.advance(6 - w.now % 6)               # la prochaine basse mer
+        if g.tides.water() is not None:
+            w.apply(g.tides.rise)
+        if g.works.current() and g.works.current()["id"] not in g.works.goal:
+            w.apply(g.works.open, 100)
+        w.apply(g.bank.deliver)
+
+    def fresh(self, a):
+        self.w.touch(a)
+        self.h.settle(a)
+        a.gauges = {k: 90.0 for k in a.gauges}
+        a.xp = 100000
+        a.growth = max(a.growth, 1000.0)
+
+    def order(self, rng, who):
+        """Une demande plausible, la bonne une fois sur deux environ."""
+        g, w, h = self.g, self.w, self.h
+        any_ = lambda rows, other="rien": rng.choice(list(rows) or [other])
+        command = rng.choice(list(COMMANDS))
+        if command in ("guild.disband", "guild.leave", "guild.kick") and rng.random() < .8:
+            command = "guild.withdraw"             # sinon plus personne n'a de guilde au bout d'un instant
+        if who not in g.guilds.of and rng.random() < .1:
+            command = rng.choice(("guild.accept", "guild.accept", "guild.create"))
+        waiting = [c for c, on in (("belt.arrive", who in g.belt.leaving), ("dungeon.leave", who in g.expeditions.inside), ("tide.gather", g.tides.water() and g.tides.channel.get(who, ("",))[0] in g.tides.nests), ("tide.haul", g.tides.water() and g.tides.boats.get(who, ())[:2] == g.tides.water()),
+                                   (rng.choice(("guild.sign", "guild.sign", "guild.refuse")), g.guilds.guild_of(who) and g.guilds.guild_of(who).asked)) if on]
+        if waiting and rng.random() < .25:
+            command = rng.choice(waiting)          # finir ce qui est commencé
+        mine = [a for a in h.animals.values() if a.owner == who]
+        animal = any_(a.id for a in mine)
+        a = h.animals.get(animal)
+        homes = [e for e in g.estates.owned.values() if e.owner == who or g.guilds.guild_of(who) and e.owner == g.guilds.guild_of(who).holder]
+        home = any_(homes, None)
+        rooms = [r["id"] for r in RULES.offers[home.offer].get("rooms", ())] if home else []
+        pen = any_(e.id for e in homes if e.id in h.pens)
+        guild = g.guilds.guild_of(who)
+        mate = any_(p for p in PEOPLE if p != who)
+        alone = any_((p for p in PEOPLE if p not in g.guilds.of), mate)
+        members = any_((p for p in guild.ranks if p != who) if guild else (), mate)
+        n = rng.choice((1, 2, 5, 40, 300, 900))
+        item = rng.choice(self.stock)
+        boxes = [c for c in g.bank.coffers.values() if c.owner == who or guild and c.owner == guild.holder]
+        box = any_(boxes, None)
+        sale = any_(g.market.open)
+        price = g.market.open.get(sale, {"price": 7})["price"]
+        female = any_((x.id for x in mine if x.sex == "F" and x.pen), animal)
+        male = any_((x.id for x in h.animals.values() if x.id != female and x.sex == "M" and female in h.animals and x.family == h.animals[female].family and x.pen == h.animals[female].pen), animal)
+        stud = h.animals[male].stud if male in h.animals and h.animals[male].owner != who else None
+        seen = g.tides.visible(who)
+        part = g.feast.next_part(who)
+        layout = [["table_coral", rng.uniform(-2, 2), rng.uniform(-1, 2), 0]] * rng.randint(0, 1)
+        asked = any_(((r, row) for r, row in guild.asked.items()) if guild else (), ("r0", {"gold": 5}))
+        args = {
+            "animal.tame": lambda: ("caravan_beast", "song_lure"), "animal.name": lambda: (animal, "Petit Quai"), "animal.feed": lambda: (animal, any_(h.family(a)["diet"]) if a else "rien"),
+            "animal.move": lambda: (animal, rng.choice((None, pen))), "animal.evolve": lambda: (animal, rng.choice("ab")), "animal.equip": lambda: (animal, rng.choice(list(RULES.gear))),
+            "animal.unequip": lambda: (animal, rng.choice(("saddle", "bags"))), "animal.breed": lambda: (female, male, rng.random() < .5, stud), "animal.birth": lambda: (any_((x.id for x in mine if x.pregnancy), female),),
+            "animal.stud": lambda: (any_((x.id for x in mine if x.sex == "M"), animal), rng.choice((None, 30))), "pen.object": lambda: (pen, rng.choice(list(RULES.objects))),
+            "estate.buy": lambda: (rng.choice(list(RULES.plots)),), "estate.room": lambda: (home and home.id or "e0", any_(r for r in rooms if r not in home.rooms) if home else "rien"), "estate.style": lambda: (home and home.id or "e0", "main", "walls", rng.choice(("dawn", "lime"))),
+            "estate.furnish": lambda: (home and home.id or "e0", "main", layout), "estate.access": lambda: (home and home.id or "e0", rng.choice(RULES.estate["access"])), "estate.friend": lambda: (home and home.id or "e0", mate, rng.random() < .5),
+            "guild.create": lambda: (rng.choice(("Les Vents", "Les Rames", "La Jetée")),), "guild.invite": lambda: (alone,), "guild.accept": lambda: (any_(x for x, y in g.guilds.guilds.items() if who in y.invites),),
+            "guild.kick": lambda: (members,), "guild.promote": lambda: (members, rng.choice(("member", "officer", "officer", "recruit"))), "guild.deposit_gold": lambda: (n,), "guild.deposit_item": lambda: (item, 1),
+            "guild.withdraw": lambda: (n,), "guild.take": lambda: (self.stock[rng.randint(0, 39)], 1), "guild.exhibit": lambda: (list(guild.victories)[:rng.randint(0, 1)] if guild else [],), "guild.ask": lambda: (n,),
+            "guild.sign": lambda: (asked[0], asked[1]["gold"]), "guild.refuse": lambda: (asked[0],), "bank.guard": lambda: (rng.random() < .1,), "bank.send": lambda: (mate, n, g.bank.fee(n), "gift"),
+            "bank.cancel": lambda: (any_(r for r, row in g.bank.pending.items() if row["from"] == who),), "coffer.open": lambda: (rng.choice(("me", "guild")), "Réserve"),
+            "coffer.put": lambda: (box and box.id or "v0", item, 1), "coffer.take": lambda: (box and box.id or "v0", any_(i for (v, i), q in w.items.items() if box and v == "v:" + box.id and q) if box else "rien", 1),
+            "coffer.share": lambda: (box and box.id or "v0", mate, rng.choice(("look", "put", "take", None))), "truce.damage": lambda: (rng.choice(("party", "guild")), rng.random() < .5),
+            "belt.pick": lambda: rng.choice((("flask", rng.choice(FLASKS)), ("remedy", rng.choice(REMEDIES)), ("flask", None))), "belt.use": lambda: (rng.choice(("ward_echo", "lamp_drops", "way_back", "way_back")),),
+            "meal.eat": lambda: (rng.choice(list(RULES.meals)),), "market.sell_item": lambda: (item, 1, rng.choice((40, 90, 4000))), "market.sell_animal": lambda: (animal, 200),
+            "market.cancel": lambda: (any_(x for x, row in g.market.open.items() if row["owner"] == who),), "market.buy": lambda: (sale, price, self.way(who, sale)),
+            "market.buyback": lambda: (item, 1), "craft.make": lambda: (rng.choice(list(RULES.recipes)), 1), "animal.dress": lambda: (animal, rng.choice(list(RULES.skins))),
+            "dungeon.ready": lambda: ("dg_absent_house",), "dungeon.enter": lambda: ("dg_absent_house", False), "tide.reach": lambda: (any_(seen),),
+            "works.give": lambda: ((g.works.current() or {"id": "rien"})["id"], 5), "market.shop": lambda: (item, 1), "feast.fit": lambda: (part["id"] if part else "rien",), "feast.light": lambda: (1,),
+            "trail.claim": lambda: (next(iter(RULES.uniques)),), "voice.set": lambda: (rng.random() < .8, rng.random() < .7), "voice.mute": lambda: (mate, rng.random() < .2), "voice.block": lambda: (mate, rng.random() < .1),
+            "voice.talk": lambda: (rng.choice(("speech", "whisper", "shout")),), "voice.report": lambda: (any_(g.voice.heard.get(who, ()), mate),),
+        }.get(command)
+        if args is None:
+            letters = COMMANDS[command][2]
+            args = lambda: {"": (), "i": (n,), "s": (animal,)}[letters]
+        if command in ("estate.upgrade", "estate.sell"):
+            args = lambda: (home.id if home else "e0",)
+        if command in ("coffer.grow", "coffer.close"):
+            args = lambda: (box.id if box else "v0",)
+        return command, args()
+
+    def way(self, who, sale):
+        row = self.g.market.open.get(sale)
+        try:
+            return self.g.cities.courier(who, row) if row else 0
+        except Refused:
+            return 0
+
+    def test_every_command_succeeds_and_nothing_is_created(self):
+        rng, done, tried = Random(3), Counter(), Counter()
+        self.peopled(rng)
+        for tide in (10, 11, 12, 13):                      # jours de marée, pendant la fête : une journée lente, puis des semaines rapides
+            self.w.now = max(self.w.now, (28 * tide - 1) * 24.0 - 100)
+            self.crews()
+            self.w.now = max(self.w.now, (28 * tide - 1) * 24.0)
+            for step in range(6000):
+                if step % 6 == 0:
+                    self.moment(rng, step > 3000)
+                who = rng.choice(PEOPLE)
+                command, args = self.order(rng, who)
+                before = self.photo() if step % 60 == 0 else None
+                tried[command] += 1
+                try:
+                    self.do(who, command, *args)
+                    done[command] += 1
+                except Refused:
+                    if before is not None:
+                        self.assertEqual(before, self.photo(), command)
+            self.assertEqual(self.w.audit(), [])
+        self.assertEqual({c: tried[c] for c in COMMANDS if not done[c]}, {}, "chaque commande doit aussi réussir, sinon l’essai ne prouve rien")
+        self.assertGreater(sum(done.values()), 3000)
+        self.assertGreater(sum(done[c] >= 10 for c in COMMANDS), 60)
+
+
+if __name__ == "__main__":
+    unittest.main()

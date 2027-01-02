@@ -4,7 +4,7 @@ Ce lot contient les règles, les données et deux moteurs qui donnent le même r
 
 ## Les cinq classes
 
-Une classe est une école d'arme. Elle se change hors combat et reste indépendante de la voie (Kwang, Yin, Voyageur) et de la faction.
+Une classe est une école d'arme. Elle se change hors combat et reste indépendante de la voie (Toumandre, Voltebrise, Arpemonde) et de la faction.
 
 | Classe | Arme | Rôle | Jauge |
 |---|---|---|---|
@@ -23,7 +23,8 @@ Chaque classe a huit techniques, apprises du niveau 1 au niveau 10. Les techniqu
 - **Garde parfaite.** Parer au dernier instant annule le coup, ébranle l'attaquant et ouvre la Riposte des Plis.
 - **Posture.** Les coups lourds et les interruptions remplissent une barre. Pleine, l'ennemi est ouvert quelques secondes.
 - **Accords.** Certaines techniques réagissent à l'état posé par un autre joueur. Jouer à plusieurs apporte plus que l'addition des dégâts.
-- **Boss.** Phases, renforts et emballement. Un boss résiste aux contrôles, qui abîment sa posture à la place.
+- **Boss.** Phases, renforts et emballement. Un boss résiste aux contrôles, qui abîment sa posture à la place. S'il abandonne le combat et rentre chez lui, ses renforts repartent avec lui.
+- **Étourdissements.** Un second étourdissement ne libère jamais plus tôt que le premier.
 - **Entre joueurs.** Interdit par défaut. Le serveur décide à chaque coup, selon la zone et l'accord des coéquipiers : voir [les règles](ELEVAGE_ET_DOMAINES.md#dégâts-entre-coéquipiers).
 
 ## Améliorer ses techniques
@@ -44,7 +45,7 @@ Taux de réussite au premier essai, 20 parties par case. « Seul, niveau conseil
 | La Maison de l'hôte | 11 | L'hôte sans visage | 0 % | 75 % | 100 % | 95 % |
 | Le Greffe des Serments | 13 | Le Greffier | 0 % | 10 % | 85 % | 85 % |
 | L'Ancre rouillée | 15 | Le Nœud de rouille | 10 % | 20 % | 100 % | 100 % |
-| Le Haut-Fourneau muet | 16 | Contremaître Grièche | 0 % | 10 % | 100 % | 80 % |
+| Le Haut-Fourneau muet | 16 | Contremaître Coulefonte | 0 % | 10 % | 100 % | 80 % |
 | Le Couloir des veilles | 18 | La Dernière Veilleuse | 0 % | 10 % | 100 % | 95 % |
 | Le Pont qui crie | 18 | Le Gardien du pont | 0 % | 20 % | 85 % | 60 % |
 | Le Phare mort | 18 | L'Écho de la balise | 0 % | 20 % | 95 % | 10 % |
@@ -100,11 +101,13 @@ Taux de victoire moyen contre les quatre autres classes, 60 duels par paire, 75 
 
 Un duel dure environ une minute, et presque tous finissent. Trois changements : les robots savent garder leurs distances, chaque classe a son réglage entre joueurs (`versus.classes`), et les soins faiblissent dans un combat trop long (`versus.recovery`). Un soin au sol ne soigne plus l'adversaire.
 
+**Les échos du nécromancien ne frappent jamais un autre joueur.** C'est un choix : l'équilibre ci-dessus est mesuré ainsi. S'il change, les duels se remesurent, et les coups d'un écho devront compter comme ceux de son maître.
+
 **Ce qui reste.** Les moyennes sont égales, pas les paires : la hache bat l'épée neuf fois sur dix, et l'épée bat le bâton neuf fois sur dix. Avec des débutants, l'épée gagne encore 71 à 76 % de ses duels. À revoir avec de vraies personnes.
 
 ## Butin
 
-Tirage personnel, côté serveur, une seule réclamation par ennemi vaincu. Sur 20 000 victoires simulées, le Veilleur d'Oubli donne une pièce rare dans 45 % des cas, épique dans 13 % et légendaire dans 1 %. Une garantie limite les longues séries sans pièce épique.
+Tirage personnel, côté serveur, une seule réclamation par ennemi vaincu. Le tirage dépend du secret du serveur et de la rencontre : il est le même si le serveur doit recommencer un règlement, et personne ne peut le connaître d'avance. `tools.combat.check` refuse une chance ou une bourse hors norme, par exemple une faute de frappe. Sur 20 000 victoires simulées, le Veilleur d'Oubli donne une pièce rare dans 45 % des cas, épique dans 13 % et légendaire dans 1 %. Une garantie limite les longues séries sans pièce épique.
 
 ## Vérifier
 
@@ -116,11 +119,13 @@ python -m tools.combat.simulate --runs 40
 python -m tools.combat.balance duels --runs 60
 python -m tools.combat.balance donjons --runs 20
 
+python -m tools.combat.traces --draw 60 --seed 1 --out au_hasard.json   # combats tirés au hasard, à rejouer en C++
+
 g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off native/combat/*.cpp -o trace_test
 ./trace_test design/data tests/combat/traces.json
 ```
 
-`tests/combat/traces.json` enregistre dix combats complets, dont un duel entre coéquipiers et six boss à règle particulière. Le C++ les rejoue et compare positions, points de vie, jauge et suite aléatoire à chaque seconde. Après un changement de règle voulu, `python -m tools.combat.traces --write` les régénère, puis le C++ doit suivre.
+`tests/combat/traces.json` enregistre onze combats complets, dont un duel entre coéquipiers et six boss à règle particulière. Le C++ les rejoue et compare positions, points de vie, jauge et suite aléatoire à chaque seconde. La CI rejoue aussi des combats tirés au hasard, y compris des sorties en plein combat, puis les mêmes avec les détecteurs d'erreurs mémoire. Le C++ refuse de se compiler avec les calculs approchés (`-ffast-math`), qui feraient diverger les deux moteurs. Après un changement de règle voulu, `python -m tools.combat.traces --write` les régénère, puis le C++ doit suivre.
 
 ## L'arène dans le navigateur
 
@@ -134,6 +139,7 @@ g++ -std=c++17 -O2 -fno-exceptions -fno-rtti -ffp-contract=off native/combat/*.c
 | Dégâts et contrôles entre joueurs | `combat.json` | `versus.damage`, `versus.control` |
 | Soins dans un long duel | `combat.json` | `versus.recovery` |
 | Difficulté selon la taille du groupe | `combat.json` | `group_scaling` |
+| Fioles, remèdes et gardes | `combat.json` | `potion` : voir [fioles et plats](FIOLES_ET_PLATS.md) |
 | Un boss précis | `creature_combat.json` | `hp`, `power`, `enrage`, `trait` |
 | Une technique | `abilities.json` | `power_pct`, `cooldown_s`, `mutations` |
 
@@ -147,7 +153,7 @@ Après un changement : `python -m tools.combat.check`, puis `python -m tools.com
 | `versus`, `friends` | Qui peut blesser, qui peut soigner |
 | `Unit::driven` | L'hôte déplace l'unité ; le moteur garde les règles |
 | `Unit::focus` | Cible retenue, pour l'affichage et la recherche de chemin |
-| `withdraw(uid)` | Sortie sans mort ni butin |
+| `withdraw(uid)` | Sortie sans mort ni butin, définitive : personne ne peut rappeler quelqu'un qui est parti |
 | `release(uid)` | Rend la place d'une unité morte, sans quoi la mémoire grandit |
 
 Vides par défaut, ils ne changent rien aux traces.
@@ -171,5 +177,5 @@ Ne sont pas faits : sauvegarde des joueurs (exclue par décision du projet), ani
 | Points de vie | Prototype du quai : 10 | Données : 100 | Échelle × 10, mêmes proportions |
 | Taille du groupe | `zones.json` et `creatures.json` : Galerie solo et duo | Micka : à plusieurs, sauf joueur très fort | Donjon pensé pour trois, ouvert de un à quatre |
 | Hache de départ | `strata_axe` est rare, niveau 5 | Il faut une hache au niveau 1 | Nouvelle `tide_axe` |
-| Affinités | Prototype : vent et eau | GDD : ni vent ni eau | Yin utilise l'orage, le Voyageur le givre |
-| Fouet et dague | Yin porte un fouet, `sap_dagger` existe | Aucune classe ne les utilise | Reportés à un prochain lot |
+| Affinités | Prototype : vent et eau | GDD : ni vent ni eau | Voltebrise utilise l'orage, Arpemonde le givre |
+| Fouet et dague | Voltebrise porte un fouet, `sap_dagger` existe | Aucune classe ne les utilise | Reportés à un prochain lot |

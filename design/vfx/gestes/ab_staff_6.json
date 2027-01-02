@@ -1,0 +1,19 @@
+{
+  "garde": "garde_baton",
+  "arme": "baton",
+  "nom": "Nappe d'échos",
+  "sens": "Un grand cercle au-dessus de la tête remue le ciel, descend en spirale jusqu'au sol à 0,5 s, puis tout le corps tourne avec le bâton pour lisser la nappe.",
+  "coupes": {"cercle": [0.14, 0.36], "lissage": [0.5, 0.72]},
+  "moulinets": [1, 0],
+  "reperes": {"cercle": 0.14, "sommet": 0.28, "lacher": 0.5, "lisse": 0.74},
+  "cles": [
+    {"t": 0.13, "bassin": [-0.08, 0.02, 0.91], "tour": [36, 0, 2], "buste": [18, -6, 4], "tete": [6, -4, 0], "main": [44, 42, 0.56], "arme": [112, 26], "gauche": [-14, -10, 0.52], "coude_d": [120, -20], "tenir": ["pied_d", "pied_g"]},
+    {"t": 0.21, "bassin": [-0.03, 0, 0.94], "tour": [14, -4, 0], "buste": [4, -12, 0], "tete": [0, -14, 0], "main": [40, 72, 0.59], "arme": [206, 12], "gauche": [-50, -14, 0.54], "coude_d": [100, 0]},
+    {"t": 0.29, "bassin": [0, -0.02, 0.955], "tour": [-12, -4, -2], "buste": [-10, -10, -4], "tete": [-6, -10, 0], "main": [-20, 76, 0.59], "arme": [282, 12], "gauche": [-96, -14, 0.56], "pied_d": [-0.2, 0.17, 0, 40, 34], "pied_g": [0.26, -0.1, 0.04, -10, 14]},
+    {"t": 0.38, "bassin": [0.06, -0.03, 0.92], "tour": [-24, 2, -2], "buste": [-14, -2, -4], "tete": [-10, 2, 0], "main": [-14, 58, 0.6], "arme": [312, 8], "gauche": [-116, 0, 0.58], "pied_g": [0.46, -0.12, 0.06, -8, 0]},
+    {"t": 0.5, "bassin": [0.26, -0.02, 0.7], "tour": [-14, 20, 0], "buste": [-12, 26, 0], "tete": [-8, 18, 0], "main": [4, -32, 0.62], "arme": [334, -26], "gauche": [-130, 14, 0.6], "pied_d": [-0.2, 0.17, 0, 34, 48], "pied_g": [0.62, -0.13, 0, -8, 0], "coude_d": [130, -30], "tenir": ["bassin"]},
+    {"t": 0.58, "bassin": [0.27, 0, 0.675], "tour": [0, 21, 0], "buste": [-4, 28, 0], "tete": [2, 20, 0], "main": [24, -34, 0.62], "arme": [352, -25], "gauche": [-122, 10, 0.6]},
+    {"t": 0.74, "bassin": [0.25, 0.02, 0.7], "tour": [26, 18, 3], "buste": [14, 22, 4], "tete": [22, 14, 0], "main": [66, -32, 0.62], "arme": [396, -20], "gauche": [-84, -2, 0.6], "pied_d": [-0.2, 0.17, 0, 46, 36], "tenir": ["bassin"]},
+    {"t": 1.0, "bassin": [0.18, 0.01, 0.84], "tour": [24, 8, 1], "buste": [10, 8, 0], "tete": [0, 5, 0], "main": [66, -42, 0.6], "arme": [388, 40], "gauche": [-44, -30, 0.48], "pied_d": [-0.2, 0.17, 0, 48, 20], "pied_g": [0.62, -0.13, 0, -6, 0], "tenir": true}
+  ]
+}

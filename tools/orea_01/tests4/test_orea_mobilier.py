@@ -25,9 +25,11 @@ def cur(kind='table',x=0,y=4.5,angle=0,base=(),key=BRAISE,grid=True):
 class Volumes(unittest.TestCase):
     def test_catalogue(self):
         self.assertEqual(len(set(f.asset for f in CATALOG.values())),len(CATALOG))
+        self.assertEqual(MAX_ITEMS,12)
         self.assertEqual(search('marees'),['harpe'])
         self.assertEqual(search('biblio','Favoris',['livres']),['livres'])
         self.assertEqual(search('SOUPER','Salon'),[])
+        self.assertEqual(search('tabledecorail'),['table'])
         self.assertEqual(set(ROOM),set(HOUSES))
         for key in ROOM:
             _,x,y,_,cx,cy=HOUSES[key]
@@ -100,6 +102,11 @@ class Volumes(unittest.TestCase):
         self.assertGreater(lift(cur(),[rug,cur()]),lift(rug,[rug,cur()]))
         with self.assertRaises(ValueError):
             validate(layout(rug,cur('tapis',.5,4.5)))
+    def test_coffre_degage(self):
+        """Un meuble ne se pose ni dans le coffre de la maison, ni devant."""
+        for x,label in ((3.25,'coffre'),(1.6,'accès au coffre')):
+            with self.assertRaisesRegex(ValueError,'Obstacle • '+label+'$'):
+                validate(layout(cur('siege' if x<2 else 'table',x,1.51,grid=False)))
     def test_invalid_input(self):
         bad=[None,True,{},'table',{**layout(),'style':True},{**layout(),'light':1.01},
              {**layout(),'grid':1},{**layout(),'favorites':['table','table']},
@@ -152,6 +159,13 @@ class Commandes(unittest.TestCase):
             atelier=importlib.import_module('orea_deco').Atelier
         s=self.session=MagicMock()
         s.game=game
+        game.occupe=False
+        def demander(op,*args,suite):
+            # Comme la vraie session : une panne revient en refus.
+            try:reponse=getattr(game,op)(*args)
+            except (OSError,ValueError) as exc:reponse=False,str(exc)
+            suite(*reponse)
+        s.demander.side_effect=demander
         s.objects=self.pool
         s.deco_row=7
         s.ui.rows=[None]*11
@@ -184,7 +198,8 @@ class Commandes(unittest.TestCase):
         self.assertEqual(self.last()['items'],[cur('siege',.75,4.5,15)])
         self.key('M')
         self.assertFalse(self.a.enabled)
-        self.assertFalse(self.session.pc.set_ignore_move_input.call_args.args[0])
+        self.assertFalse(self.session.figer.call_args.args[0])
+        self.assertIsNone(self.session.regarder.call_args.args[0])
         self.assertIsNone(self.session.last_text)
         self.assertEqual(Partie(self.game.path).layout(BRAISE),self.last())
     def test_couleur_recherche(self):

@@ -10,8 +10,33 @@ from .world import need, whole
 DAY = 24
 
 
+class Book:
+    """Qui possède quoi, et qui loge où. Évite de parcourir tous les animaux du serveur à chaque soin.
+
+    Une annulation peut y laisser une ligne périmée : chaque lecture revérifie l'animal lui-même."""
+
+    def __init__(self):
+        self.rows = {"owner": {}, "pen": {}}
+
+    def __deepcopy__(self, memo):
+        return self                                  # la photo d'un animal ne copie pas le registre
+
+    def write(self, a, field, old, new):
+        rows = self.rows[field]
+        if old in rows:
+            rows[old].pop(a.id, None)
+            if not rows[old]:
+                del rows[old]
+        if new is not None:
+            rows.setdefault(new, {})[a.id] = None
+
+    def ids(self, field, key):
+        return tuple(self.rows[field].get(key, ()))
+
+
 class Animal:
-    def __init__(self, aid, family, sex, owner, now, coat, genes, parents=(None, None), marks=(), generation=1, inbreeding=0.0):
+    def __init__(self, book, aid, family, sex, owner, now, coat, genes, parents=(None, None), marks=(), generation=1, inbreeding=0.0):
+        self._book, self._owner, self._pen = book, None, None
         self.id, self.family, self.sex, self.owner = aid, family, sex, owner
         self.name = None
         self.born, self.at = now, now
@@ -22,7 +47,7 @@ class Animal:
         self.gauges, self.growth, self.xp = {}, 0.0, 0
         self.form, self.ancestral = None, None       # forme évoluée ; voie dont les parents gardent la mémoire
         self.gear = {}
-        self.pen = None
+        self.away = False                            # attend au relais que son maître lui fasse une place ; le temps s'y arrête
         self.litters, self.ready = 0, 0.0
         self.pregnancy = None                        # (heure de naissance, [petits préparés])
         self.cared = (0, 0)                          # (jour, soins donnés)
@@ -32,6 +57,29 @@ class Animal:
         self.skin = None                             # apparence portée, sans aucun effet
         self.bound = False                           # lié à son maître : ni vente, ni saillie payée
         self.unique = None                           # monture unique du serveur
+
+    @property
+    def owner(self):
+        return self._owner
+
+    @owner.setter
+    def owner(self, who):
+        self._book.write(self, "owner", self._owner, who)
+        self._owner = who
+
+    @property
+    def pen(self):
+        return self._pen
+
+    @pen.setter
+    def pen(self, pid):
+        self._book.write(self, "pen", self._pen, pid)
+        self._pen = pid
+
+    def restored(self):
+        """Après une annulation, l'animal retrouve ses lignes du registre."""
+        self._book.write(self, "owner", None, self._owner)
+        self._book.write(self, "pen", None, self._pen)
 
 
 class Pen:
@@ -45,10 +93,22 @@ class Herd:
         self.w, self.guilds = world, guilds
         self.r, self.m = world.rules.breeding["rules"], world.rules.mounts["rules"]
         self.animals, self.pens, self.tries = {}, {}, {}
+        self.book = Book()
         self.pedigree = {}                           # conservé même après un relâcher
         self.estates = None                          # posé par Estates
 
     # -- lecture ---------------------------------------------------------------
+    def of(self, owner):
+        """Animaux de cette personne ou de cette guilde."""
+        return [a for a in map(self.animals.get, self.book.ids("owner", owner)) if a is not None and a.owner == owner]
+
+    def inside(self, pid):
+        """Animaux logés dans cet enclos."""
+        return [a for a in map(self.animals.get, self.book.ids("pen", pid)) if a is not None and a.pen == pid]
+
+    def waiting(self, owner):
+        return any(a.away for a in self.of(owner))
+
     def family(self, a):
         return self.w.rules.families[a.family]
 
@@ -108,77 +168,84 @@ class Herd:
         return go(x, y, depth * 2)
 
     # -- droits et temps ----------------------------------------------------------
-    def mine(self, actor, aid, permission="pens"):
+    def mine(self, actor, aid, permission="pens", away=False):
         a = self.animals.get(aid)
         need(a is not None, "Animal inconnu")
         need(a.owner == actor or (a.owner.startswith("g:") and self.guilds.allowed(actor, permission, a.owner[2:])), "Cet animal n’est pas à toi")
         need(a.listed is None, "Cet animal est en vente")
+        need(away or not a.away, "Il t’attend au relais : fais-lui d’abord une place à l’écurie ou dans un enclos")
         self.w.touch(a)
         self.settle(a)
         return a
 
-    def _object_rates(self, pen, hours):
-        rates = {}
-        for item_id, life in pen.objects.values():
-            row = self.w.rules.objects[item_id]
-            rates[row["gauge"]] = rates.get(row["gauge"], 0) + row["per_h"] * min(life, hours)
-        return rates
+    def _stretches(self, pen, hours):
+        """Découpe le temps écoulé à chaque objet qui s'use : entre deux, tout change à vitesse constante."""
+        out = []
+        for end in (*sorted({life for _, life in pen.objects.values() if 0 < life < hours}), hours):
+            rates = {}
+            for item_id, life in pen.objects.values():
+                if life >= end:
+                    row = self.w.rules.objects[item_id]
+                    rates[row["gauge"]] = rates.get(row["gauge"], 0) + row["per_h"]
+            out.append((self.w.now - (hours - end), rates))
+        return out
 
     def settle(self, a):
         """Amène un animal, et tout son enclos, à l'heure présente."""
-        if a.pen is not None and a.pen in self.pens:
+        if a.away:
+            a.at = self.w.now
+        elif a.pen is not None and a.pen in self.pens:
             pen = self.pens[a.pen]
             hours = self.w.now - pen.at
             if hours <= 0:
                 return
-            here = [x for x in self.animals.values() if x.pen == a.pen]
-            gains = self._object_rates(pen, hours)
-            for x in here:
+            stretches = self._stretches(pen, hours)
+            for x in self.inside(a.pen):
                 if x is not a:
                     self.w.touch(x)
-                self._pass_time(x, gains)
+                for end, rates in stretches:
+                    self._pass_time(x, rates, end)
             self.w.touch(pen)
             pen.objects = {n: (item, max(0, life - hours)) for n, (item, life) in pen.objects.items()}
             pen.at = self.w.now
         else:
-            self._pass_time(a, {})
+            self._pass_time(a, {}, self.w.now)
 
-    def _pass_time(self, a, gains):
-        hours = self.w.now - a.at
+    def _pass_time(self, a, rates, until):
+        """Fait vivre un animal jusqu'à cette heure, à vitesse constante. Le regarder mille fois ou une seule donne le même animal."""
+        hours = until - a.at
         if hours <= 0:
             return
-        old = a.gauges["satiety"]
+        old, limit = a.gauges["satiety"], self.r["hungry_below"]
         spark = 1.0
         for mark in a.marks:
             spark *= self.w.rules.marks[mark]["effect"].get("spark_mult", 1)
         for key, g in self.r["gauges"].items():
-            natural = g["per_h"] * hours if key != "rest" or a.pen else g["per_h"] * hours / 2
-            gain = gains.get(key, 0) * (spark if key == "spark" else 1)
-            a.gauges[key] = min(100.0, max(min(g["floor"], a.gauges[key]), a.gauges[key] + natural + gain))
-        # Part du temps passée au-dessus du seuil de faim, en supposant une baisse régulière.
-        new, limit = a.gauges["satiety"], self.r["hungry_below"]
-        fed = 1.0 if min(old, new) >= limit else 0.0 if max(old, new) < limit else abs(max(old, new) - limit) / abs(old - new)
-        rate = fed + (1 - fed) * self.r["hungry_growth_mult"]
-        was_adult = self.adult(a)
-        a.growth += hours * rate
-        if was_adult and a.pen:
+            slope = g["per_h"] * (.5 if key == "rest" and not a.pen else 1) + rates.get(key, 0) * (spark if key == "spark" else 1)
+            a.gauges[key] = min(100.0, max(min(g["floor"], a.gauges[key]), a.gauges[key] + slope * hours))
+            if key == "satiety":                   # heures passées au-dessus du seuil de faim, comptées depuis l'appétit d'avant
+                cross = min(hours, max(0.0, (limit - old) / slope)) if slope else hours
+                fed = (hours if old >= limit else 0.0) if not slope else cross if slope < 0 else hours - cross
+        before, full = a.growth, self.family(a)["growth_h"]
+        a.growth += fed + (hours - fed) * self.r["hungry_growth_mult"]
+        if a.pen:                                  # seul le temps vécu adulte produit
             p = self.family(a)["product"]
-            a.product = min(p["store_max"], a.product + hours * rate / p["every_h"])
-        a.at = self.w.now
+            a.product = min(p["store_max"], a.product + max(0.0, a.growth - max(before, full)) / p["every_h"])
+        a.at = until
 
     def _room(self, owner):
         """Places libres à l'écurie de départ, qui n'accélère rien."""
-        used = sum(self.family(a)["places"] for a in self.animals.values() if a.owner == owner and a.pen is None and a.listed is None)
+        used = sum(self.family(a)["places"] for a in self.of(owner) if a.pen is None and a.listed is None and not a.away)
         return self.r["stable_places"] - used
 
     def _pen_room(self, pid):
-        used = sum(self.family(a)["places"] for a in self.animals.values() if a.pen == pid)
+        used = sum(self.family(a)["places"] for a in self.inside(pid))
         return self.w.rules.offers[self.estates.owned[pid].offer]["places"] - used
 
     # -- naissance --------------------------------------------------------------
     def _new(self, family, owner, coat, genes, parents=(None, None), marks=(), generation=1, inbreeding=0.0, sex=None):
         sex = sex or ("F" if self.w.rng.next() < .5 else "M")
-        a = Animal(self.w.serial("a"), family, sex, owner, self.w.now, coat, genes, parents, marks, generation, inbreeding)
+        a = Animal(self.book, self.w.serial("a"), family, sex, owner, self.w.now, coat, genes, parents, marks, generation, inbreeding)
         a.gauges = {k: float(g["start"]) for k, g in self.r["gauges"].items()}
         self.w.assign(self.pedigree, a.id, (*parents, len(self.pedigree)))
         self.w.assign(self.animals, a.id, a)
@@ -208,6 +275,7 @@ class Herd:
         need(fam is not None and row is not None, "Demande inconnue")
         need(self.w.levels.get(actor, 1) >= fam["tame"]["min_level"], "Niveau insuffisant pour approcher cet animal")
         need(self._room(actor) >= fam["places"], "Ton écurie est pleine")
+        need(not self.waiting(actor), "Un animal t’attend au relais : accueille-le d’abord")
         today = int(self.w.now // DAY)
         day, done = self.tries.get(actor, (today, 0))
         done = done if day == today else 0
@@ -363,7 +431,7 @@ class Herd:
         return e, self.pens[pid]
 
     def settle_pen(self, pid):
-        here = next((a for a in self.animals.values() if a.pen == pid), None)
+        here = next(iter(self.inside(pid)), None)
         if here:
             self.w.touch(here)
             self.settle(here)
@@ -372,7 +440,7 @@ class Herd:
 
     def stable(self, actor, aid, pid):
         """Déplace un animal vers un enclos, ou vers l'écurie si `pid` est None."""
-        a = self.mine(actor, aid)
+        a = self.mine(actor, aid, away=True)
         if pid is None:
             need(a.owner == actor, "Un animal de guilde reste à l’enclos")
             need(self._room(actor) >= self.family(a)["places"], "Ton écurie est pleine")
@@ -382,7 +450,15 @@ class Herd:
             self.settle_pen(pid)
             need(a.pen != pid, "Il y est déjà")
             need(self._pen_room(pid) >= self.family(a)["places"], "Cet enclos est plein")
-        a.pen = pid
+        a.pen, a.away = pid, False
+
+    def sent_away(self, holder, who):
+        """Une personne quitte sa guilde : ses animaux sortent des enclos communs et l'attendent au relais, sans prendre la place de personne."""
+        for a in self.of(who):
+            if a.pen is not None and self.estates.owned[a.pen].owner == holder:
+                self.w.touch(a)
+                self.settle(a)
+                a.pen, a.stud, a.away = None, None, True
 
     def place_object(self, actor, pid, item_id):
         e, pen = self._pen(actor, pid)
@@ -395,6 +471,20 @@ class Herd:
         n = self.w.serial("o")
         pen.objects[n] = (item_id, float(self.w.rules.objects[item_id]["life_h"]))
         return n
+
+    def _left(self, pid):
+        """Objets posés et heures qu'il leur reste, sans rien changer. Un enclos vide n'use pas les siens."""
+        pen = self.pens[pid]
+        gone = self.w.now - pen.at if self.inside(pid) else 0
+        return [(item_id, life - gone) for item_id, life in pen.objects.values() if life > gone]
+
+    def objects_left(self, pid):
+        """Places prises par des objets encore utiles : ce que l'écran compte."""
+        return len(self._left(pid))
+
+    def unused(self, pid):
+        """Objets posés qui n'ont encore jamais servi."""
+        return [item_id for item_id, life in self._left(pid) if life >= self.w.rules.objects[item_id]["life_h"]]
 
     # -- reproduction -------------------------------------------------------------
     def _fertile(self, a, sex):
@@ -432,6 +522,7 @@ class Herd:
         b, strains = self.r["breed"], self.m["strains"]
         need(m.family == f.family, "Ils sont d’espèces différentes")
         need(m.pen is not None, "La femelle doit être dans un enclos")
+        self._pen(actor, m.pen)                    # un rang retiré ferme aussi la porte aux portées
         need(stud_price is not None or m.pen == f.pen, "Ils doivent partager un enclos")
         self._fertile(m, "F")
         self._fertile(f, "M")
@@ -494,9 +585,11 @@ class Herd:
 
     def release(self, actor, aid):
         """Rend l'animal à la nature. Rien n'est gagné, pour que personne n'en fasse un commerce."""
-        a = self.mine(actor, aid, "promote")
+        a = self.mine(actor, aid, "promote", away=True)
         need(a.unique is None, "Il n’y en a qu’un sur ce serveur : il reste avec toi")
         need(not a.gear and a.skin is None and a.pregnancy is None, "Retire d’abord son équipement et attends les naissances")
+        a.pen = None
+        self.book.write(a, "owner", a.owner, None)     # l'annulation, s'il y en a une, rétablit les deux lignes
         self.w.assign(self.animals, aid, None)
 
     def certificate(self, aid):

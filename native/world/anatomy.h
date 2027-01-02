@@ -14,6 +14,7 @@ struct Limb { std::string id; std::vector<LimbPoint> path; int claws = 0; };
 struct CarvePoint { V2 p; double w = 0, z = 0; };
 struct Carve { std::string id; std::vector<CarvePoint> path; double wall = 1; V2 lo, hi; };
 struct Basin { std::string id; V2 p; double r = 0, depth = 0, floor = 1e9; };
+struct Isle { V2 p; double r = 0, h = 0, mesa = 0; };  // une plaque tombée, dressée dans la mer : falaises, et la forêt au sommet
 
 struct Anatomy {
     std::vector<SpinePoint> spine;  // échantillonnée finement
@@ -21,6 +22,7 @@ struct Anatomy {
     std::vector<Limb> limbs;
     std::vector<Carve> carves;
     std::vector<Basin> basins;
+    std::vector<Isle> isles;
     int rib_count = 0;
     double rib_from = 0, rib_to = 1, rib_height = 0, rib_sweep = 0;
     int vertebra_count = 0;
@@ -42,6 +44,8 @@ struct BodySample {
     uint32_t plate = 0;   // identifiant de plaque
     double limb = 0;      // 0 à 1, appartenance à un membre
     double shell = 0;     // 0 à 1, carapace nue : lames dorsales et bords de plaque
+    double isle = 0;      // 0 à 1, falaise d'une plaque dressée
+    double kept = 0;      // 0 à 1, promontoire posé à la main : l'érosion le laisse tel quel
 };
 
 BodySample sample_body(const Anatomy& a, uint32_t seed, V2 p);

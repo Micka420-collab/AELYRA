@@ -17,29 +17,29 @@ class Entree(NamedTuple):
 
 INDEX=(
     Entree('aube',ARMES['aube'],'LameAube','Rare','Arme de départ',
-          'Les six éclats du fil retiennent le premier lever de soleil vu depuis la carapace.','Nyra'),
+          'Les six éclats du fil retiennent le premier lever de soleil vu depuis la carapace.','Nordévie'),
     Entree('marees',ARMES['marees'],'HacheMarees','Épique','Cristal du quai',
           'Le contrepoids de nacre suit le roulis du Titan. Les marins y gravent le nom de leur port.','Guilde du flot'),
     Entree('phenix',ARMES['phenix'],'SabrePhenix','Légendaire','Coffre du passeur',
-          'Chaque plume fut forgée avec une braise sauvée du dernier passage dans les Marches.','Nyra'),
+          'Chaque plume fut forgée avec une braise sauvée du dernier passage dans les Marches.','Nordévie'),
     Entree('escale','Astrolabe du quai','AstrolabeEscale','Épique','Tonneau du départ',
-          'Son aiguille invisible cherche le pas suivant d’Oréa. Elle hésite depuis le treizième coup.','Maëlys'),
+          'Son aiguille invisible cherche le pas suivant d’Oréa. Elle hésite depuis le treizième coup.','Relisène'),
     Entree('jardin','Fiole de rosée','RoseeLunaire','Inhabituel','Jardin des iris',
           'La rosée cueillie avant l’aube garde le parfum des fleurs de la veille.','Herboristes du quai'),
     Entree('marin','Boussole des marins','BoussoleMarin','Rare','Bord du ponton',
-          'Le verre abrite un cristal de mémoire. À chaque halte il enregistre une étoile.','Maëlys'),
+          'Le verre abrite un cristal de mémoire. À chaque halte il enregistre une étoile.','Relisène'),
     Entree('brume','Sceau du guet','MedailleGuet','Rare','Parvis de la Brume',
           'Porté par les gardes de la tour basse, ce sceau est frappé de la marque solaire.','Guet d’Oréa'),
     Entree('arc','Arc de Néris','ArcNeris','Épique','Collection du quai',
           'Les archers de la cité sans mémoire nouaient le fil en récitant chaque rue.','Néris-Vide'),
-    Entree('livre','Registre d’Orven','GrimoireOrven','Ancestral','Collection du quai',
-          'Le gardien de l’Ancre a soustrait ces pages à l’oubli. Un nom réapparaît chaque nuit.','Orven'),
+    Entree('livre','Registre de Scellérac','GrimoireOrven','Ancestral','Collection du quai',
+          'Le gardien de l’Ancre a soustrait ces pages à l’oubli. Un nom réapparaît chaque nuit.','Scellérac'),
     Entree('ecu','Égide du Titan','BouclierTitan','Rare','Collection du quai',
           'Les cellules de sa face reprennent le tracé des grandes plaques de la carapace.','Guilde du flot'),
     Entree('bague','Anneau des seuils','BagueNyra','Épique','Collection du quai',
-          'Nyra dissimula la forme de sa première clé dans la monture de cet anneau.','Nyra'),
+          'Nordévie dissimula la forme de sa première clé dans la monture de cet anneau.','Nordévie'),
     Entree('baton','Bâton des routes','BatonIdran','Légendaire','Collection du quai',
-          'Idran en servait de repère aux caravanes qui suivaient les pas des Titans.','Idran'))
+          'Sermendois en servait de repère aux caravanes qui suivaient les pas des Titans.','Sermendois'))
 MODELES={'aube':'SK_RouteAube','marees':'SK_RouteMarees','phenix':'SK_RoutePhenix'}
 COURSE={'aube':1.55,'marees':1.62,'phenix':1.7}
 COULEUR={'Rare':(.38,.77,1.),'Épique':(.84,.51,1.),'Légendaire':(1.,.61,.14),'Inhabituel':(.37,.99,.67),'Ancestral':(1.,.46,.32)}
@@ -144,14 +144,25 @@ class Collection:
             self.pending=None
             s.tell('Tenue indisponible')
             return
+        self.pending=None
         if save and s.game.data['arme']!=k:
-            ok,msg=s.game.equip(k)
-            s.tell(msg)
-            if not ok:return
+            def suite(ok,msg):
+                s.tell(msg)
+                if ok:self.porter(k,asset)
+            s.demander('equip',k,suite=suite)
+            return
+        self.porter(k,asset)
+    def porter(self,k,asset):
+        """Tenue confirmée par le service. Une frappe commencée entre-temps se termine d'abord."""
+        s=self.s
+        mesh=s.pawn.mesh
         if mesh.skeletal_mesh_asset!=asset:
+            inst=mesh.get_anim_instance()
+            if inst and inst.get_current_active_montage():
+                self.pending=k
+                return
             mesh.set_skeletal_mesh_asset(asset)
         self.worn=k
-        self.pending=None
         if s.running:s.pawn.character_movement.max_walk_speed=s.base_speed*COURSE[k]
     def inventory(self):
         s=self.s
@@ -204,11 +215,10 @@ class Collection:
         self.enabled=True
         self.camera.set_actor_location_and_rotation(u.Vector(-14780.,940.,8130.),u.Rotator(yaw=-90.,pitch=0.,roll=0.),False,True)
         s.pawn.character_movement.stop_movement_immediately()
-        s.pc.set_ignore_move_input(True)
-        s.pc.set_ignore_look_input(True)
+        s.figer(True)
         self.actor.set_actor_hidden_in_game(False)
         if self.back:self.back.set_actor_hidden_in_game(False)
-        s.pc.set_view_target_with_blend(self.camera,.2)
+        s.regarder(self.camera,.2)
         s.overview=False;s.hidden=False;s.confirm=None
         self.timer=0.
         self.update(0,set(),set())
@@ -217,8 +227,8 @@ class Collection:
         s=self.s
         self.actor.set_actor_hidden_in_game(True)
         if self.back:self.back.set_actor_hidden_in_game(True)
-        s.pc.set_view_target_with_blend(s.pawn,.18)
-        s.pc.set_ignore_move_input(False);s.pc.set_ignore_look_input(False)
+        s.regarder(None,.18)
+        s.figer(False)
         s.refresh=0.;s.last_text=None
         if s.ui:s.ui.badge(None)
     def update(self,dt,pressed,held):

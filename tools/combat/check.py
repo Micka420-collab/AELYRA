@@ -2,7 +2,7 @@
 
     python -m tools.combat.check
 """
-from .engine import ALLY_SHAPES
+from .engine import ALLY_SHAPES, ILLS
 from .reference import Reference, RuleError, apply_mods
 
 EFFECTS = {
@@ -44,12 +44,48 @@ def check_ability(ref, out, ab, label):
             out.need(e["creature_id"] in ref.creature_combat, label + " : invocation")
 
 
+# Chance la plus haute d'un objet précis par créature vaincue. Au-delà, ce n'est plus rare : une faute de frappe se voit ici.
+GEAR_MOST = {"uncommon": .1, "rare": .1, "epic": .04, "legendary": .005, "mythic": 0}
+MOST = {"gear": GEAR_MOST, "mount_skin": {**GEAR_MOST, "legendary": .03}, "resource": {"epic": .04, "legendary": .005}, "material": {}, "ingredient": {}, "consumable": {"epic": .04}}
+GOLD_MOST = 80
+
+
+# Le plus fort qu'une fiole puisse donner. Au-delà, les donjons ont été réglés pour rien.
+SIPS = {"heal": {"ratio": .6}, "regen": {"ratio": .4, "duration_s": 20}, "share": {"ratio": .3, "alone": .3, "radius_m": 8}, "shield": {"ratio": .3, "duration_s": 20},
+        "status": {"value": 1, "duration_s": 20}, "cleanse": {}, "revive": {"ratio": .5, "range_m": 5}}
+BOONS = {"empower": 1, "haste": .2, "speed": .2}
+
+
+def check_belt(ref, need):
+    p = ref.combat["potion"]
+    rows = {r["id"]: r for r in p["belt"]}
+    need(len(rows) == len(p["belt"]), "ceinture : identifiant en double")
+    for r in p["belt"]:
+        need(ref.items.get(r["id"], {}).get("category") == "consumable" and r["slot"] in ("flask", "remedy") and r["effects"], r["id"] + " : fiole sans objet ou sans emplacement")
+        for e in r["effects"]:
+            most = SIPS.get(e["type"])
+            need(most is not None and all(0 < e.get(k, 0) <= v for k, v in most.items()), r["id"] + " : effet inconnu ou trop fort")
+            if e["type"] == "status":
+                need(e["value"] <= BOONS.get(e["status"], 0), r["id"] + " : état interdit ou trop fort")
+            need(set(e.get("statuses", ())) <= set(ILLS), r["id"] + " : ce mal ne se soigne pas")
+            need(r["slot"] == "flask" or e["type"] == "cleanse", r["id"] + " : un remède ne fait que soigner un mal")
+    plain = rows.get(p["item_id"], {"effects": []})["effects"]
+    need(plain == [{"type": "heal", "ratio": p["heal_ratio"]}] and p["remedies_per_encounter"] == 1, "ceinture : la fiole ordinaire ne correspond plus")
+    ward = p["wards"]
+    need(sorted(ward["items"].values()) == sorted(ref.combat["affinities"]) and all(k == "ward_" + v and k in ref.items for k, v in ward["items"].items()), "gardes : une par affinité")
+    need(.9 <= ward["taken"] < 1 and 0 < ward["minutes"] <= 60, "gardes : trop fortes ou trop longues")
+    need(set(p["once"]) == {"titan_tear", "sela_dose"} <= set(rows) and not ref.items["sela_dose"]["tradable"], "les deux fioles limitées doivent le rester")
+    need(all(k in ref.items for k in p["travel"]), "objet de route inconnu")
+
+
 def check(ref):
     out, need = Report(), None
     need = out.need
     caps, rules = ref.combat["caps"], ref.combat["ranks"]
     need(ref.combat["tick_hz"] == 20, "cadence différente de world_rules")
     need(len(rules["point_cost"]) == len(rules["gold_cost"]) == rules["max"], "coût des rangs")
+
+    check_belt(ref, need)
 
     duel = ref.combat["versus"]
     need(set(duel["classes"]) == set(ref.classes), "duels : un réglage par classe")
@@ -167,7 +203,7 @@ def check(ref):
     forbidden = ref.raw["loot_tables"]["rules"]["forbidden_rarities"]
     for t in ref.loot_tables.values():
         need(t["creature_id"] in ref.creature_combat, t["id"] + " : créature")
-        need(0 <= t["gold_min"] <= t["gold_max"], t["id"] + " : or")
+        need(0 <= t["gold_min"] <= t["gold_max"] <= GOLD_MOST, t["id"] + " : or")
         seen = set()
         for roll in t["rolls"]:
             need(0 < roll["chance"] <= 1 and roll["entries"], t["id"] + " : tirage " + roll["id"])
@@ -178,6 +214,8 @@ def check(ref):
                     continue
                 seen.add(e["item_id"])
                 need(item["rarity"] not in forbidden, t["id"] + " : mythique dans un butin ordinaire")
+                part = roll["chance"] * e["weight"] / sum(x["weight"] for x in roll["entries"])
+                need(part <= MOST.get(item["category"], MOST["gear"]).get(item["rarity"], 1), t["id"] + " : trop fréquent, " + e["item_id"])
                 need(e["weight"] > 0 and 1 <= e["min_qty"] <= e["max_qty"] <= item["stack_limit"], t["id"] + " : quantité")
         if "pity" in t:
             need(t["pity"]["roll_id"] in {r["id"] for r in t["rolls"]} and t["pity"]["after_failures"] > 0, t["id"] + " : garantie")

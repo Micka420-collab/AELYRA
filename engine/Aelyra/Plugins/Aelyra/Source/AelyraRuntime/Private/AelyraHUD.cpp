@@ -1,0 +1,104 @@
+#include "AelyraHUD.h"
+
+#include "AelyraBody.h"
+#include "AelyraCombatComponent.h"
+#include "AelyraFocusComponent.h"
+#include "AelyraInteractableComponent.h"
+#include "AelyraPlayerController.h"
+#include "AelyraProfileComponent.h"
+#include "AelyraRealmSubsystem.h"
+#include "AelyraData.h"
+#include "Engine/Canvas.h"
+#include "Engine/Engine.h"
+
+void AAelyraHUD::Bar(float X, float Y, float Width, float Height, float Share, const FLinearColor& Color, const FString& Label)
+{
+	DrawRect(FLinearColor(0, 0, 0, .55f), X, Y, Width, Height);
+	DrawRect(Color, X + 1, Y + 1, (Width - 2) * FMath::Clamp(Share, 0.f, 1.f), Height - 2);
+	DrawText(Label, FLinearColor::White, X + 6, Y + 1, GEngine->GetSmallFont());
+}
+
+void AAelyraHUD::Line(const FString& Text, float X, float& Y, const FLinearColor& Color, float Size)
+{
+	DrawText(Text, Color, X, Y, GEngine->GetSmallFont(), Size);
+	Y += 17 * Size;
+}
+
+void AAelyraHUD::DrawHUD()
+{
+	Super::DrawHUD();
+	const AAelyraPlayerController* Player = Cast<AAelyraPlayerController>(GetOwningPlayerController());
+	const AAelyraBody* Body = Player ? Cast<AAelyraBody>(Player->GetPawn()) : nullptr;
+	if (!Body || !Canvas) return;
+	const UAelyraCombatComponent* Combat = Body->GetCombat();
+	const UAelyraProfileComponent* Profile = Player->GetProfile();
+	const float Bottom = Canvas->ClipY, Middle = Canvas->ClipX / 2;
+	const FLinearColor Dim(.75f, .75f, .75f), Gilt(1, .82f, .45f);
+
+	Bar(24, Bottom - 74, 280, 20, Combat->Health / FMath::Max(1.f, Combat->HealthMax), FLinearColor(.62f, .1f, .1f), FString::Printf(TEXT("Vie %.0f / %.0f"), Combat->Health, Combat->HealthMax));
+	Bar(24, Bottom - 50, 280, 16, Combat->Endurance / FMath::Max(1.f, Combat->EnduranceMax), FLinearColor(.1f, .45f, .25f), FString::Printf(TEXT("Endurance %.0f"), Combat->Endurance));
+	Bar(24, Bottom - 30, 280, 14, float(Combat->Gauge) / FMath::Max(1, Combat->GaugeMax), FLinearColor(.55f, .42f, .1f), FString::Printf(TEXT("%s  %d / %d   potions %d"), *Profile->Voie.ToString(), Combat->Gauge, Combat->GaugeMax, Combat->Potions));
+
+	float X = Middle - 5 * 92;
+	const TCHAR* Names[] = {TEXT("1"), TEXT("2"), TEXT("3"), TEXT("4"), TEXT("5"), TEXT("6"), TEXT("7"), TEXT("8"), TEXT("X"), TEXT("L")};
+	const TArray<FAelyraAbilityView> Views = Profile->AbilityViews();
+	for (int32 Row = 0; Row < int32(UE_ARRAY_COUNT(Names)); ++Row, X += 92)
+	{
+		const FName Id = Combat->AbilityAt(Row);
+		const FAelyraAbilityView* Found = Id.IsNone() ? nullptr : Views.FindByPredicate([Id](const FAelyraAbilityView& V) { return V.Id == Id; });
+		if (!Found) continue;
+		const FAelyraAbilityView& View = *Found;
+		Bar(X, Bottom - 40, 88, 32, View.Cooldown > 0 ? 1 - View.Remaining / View.Cooldown : 1.f, View.bReady ? FLinearColor(.12f, .3f, .42f, .9f) : FLinearColor(.2f, .2f, .2f, .9f), Names[Row]);
+		DrawText(View.Name.ToString().Left(13), View.bReady ? FLinearColor::White : Dim, X + 6, Bottom - 24, GEngine->GetSmallFont(), .85f);
+	}
+	if (const AAelyraBody* Foe = Player->GetTarget())
+	{
+		const UAelyraCombatComponent* Theirs = Foe->GetCombat();
+		Bar(Middle - 170, 28, 340, 22, Theirs->Health / FMath::Max(1.f, Theirs->HealthMax), FLinearColor(.62f, .1f, .1f), FString::Printf(TEXT("%s  niv. %d   %.0f / %.0f"), *Foe->Title().ToString(), Theirs->Level, Theirs->Health, Theirs->HealthMax));
+		if (Theirs->IsCasting())
+		{
+			const float Span = FMath::Max(.01f, Theirs->Casting.End - Theirs->Casting.Start);
+			Bar(Middle - 170, 52, 340, 14, (Theirs->ServerTime() - Theirs->Casting.Start) / Span, FLinearColor(.75f, .5f, .1f), TEXT("prépare un coup"));
+		}
+	}
+
+	float Y = 28;
+	Line(FString::Printf(TEXT("%s   niveau %d   %lld or"), *Body->Title().ToString(), Profile->Level, Profile->Gold), 24, Y, Gilt);
+	for (const FAelyraQuestView& Quest : Profile->Journal())
+	{
+		if (Quest.Status != EAelyraQuestStatus::Active) continue;
+		Line(Quest.Title.ToString(), 24, Y);
+		Line(Quest.Total > 1 ? FString::Printf(TEXT("   %s  (%d / %d)"), *Quest.Objective.ToString(), Quest.Count, Quest.Total) : TEXT("   ") + Quest.Objective.ToString(), 24, Y, Dim);
+	}
+
+	Y = Bottom * .52f;
+	if (!Combat->bAlive) Line(TEXT("Tu es à terre. E : te relever au refuge"), Middle - 130, Y, Gilt, 1.2f);
+	else if (!Profile->With.IsNone())
+	{
+		const UAelyraRealmSubsystem* Zone = UAelyraRealmSubsystem::Get(this);
+		const UAelyraInteractableComponent* Thing = Zone ? Zone->FindThing(Profile->With) : nullptr;
+		DrawRect(FLinearColor(0, 0, 0, .6f), Middle - 330, Y - 10, 660, 210);
+		if (Thing && Thing->Kind == EAelyraKind::Chest)
+		{
+			Line(TEXT("Ton coffre"), Middle - 310, Y, Gilt, 1.2f);
+			Line(FString::Printf(TEXT("%lld or déposé, %d objets"), Profile->Account, Profile->Vault.Num()), Middle - 310, Y);
+			for (const FAelyraStack& Stack : Profile->Vault) Line(FString::Printf(TEXT("%s x%lld"), *FAelyraData::ItemName(Stack.Item).ToString(), Stack.Count), Middle - 300, Y, Dim);
+		}
+		else
+		{
+			if (Thing) Line(Thing->Title().ToString(), Middle - 310, Y, Gilt, 1.2f);
+			for (const FAelyraTopic& Topic : Profile->Talk())
+				for (const FAelyraLine& Said : Topic.Lines) Line(Said.Text.ToString(), Middle - 310, Y);
+			int32 Digit = 1;
+			for (const FAelyraEntry& Entry : Player->Entries()) Line(FString::Printf(TEXT("%d. %s"), Digit++, *Entry.Label.ToString()), Middle - 300, Y, Gilt);
+		}
+		Line(TEXT("E : fermer"), Middle - 310, Y, Dim);
+	}
+	else if (const FAelyraFocus& Focus = Player->GetFocusFinder()->Current; !Focus.Target.IsEmpty())
+		Line(FString::Printf(TEXT("E : %s  %s"), *Focus.Prompt.ToString(), *Focus.Title.ToString()), Middle - 90, Y, Gilt, 1.2f);
+	if (Player->NoticeAge() < 3)
+	{
+		Y = Bottom * .72f;
+		Line(Player->LastNotice(), Middle - 120, Y, FLinearColor(1, .6f, .5f));
+	}
+}

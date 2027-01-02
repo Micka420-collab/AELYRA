@@ -1,0 +1,16 @@
+{
+  "garde": "garde_baton",
+  "arme": "baton",
+  "nom": "Note brisée",
+  "sens": "Le chef coupe l'orchestre : il tombe sur des appuis larges, le talon du bâton claque au sol à 0,06 s, et la main gauche lancée vers la cible se referme d'un coup sec sur le côté.",
+  "reperes": {"talon": 0.06, "lacher": 0.07, "coupe_du_son": 0.17},
+  "cles": [
+    {"t": 0.03, "pied_d": [-0.25, 0.24, 0.05, 55, 10], "pied_g": [0.32, -0.2, 0.06, -12, 0]},
+    {"t": 0.06, "bassin": [0.06, 0.02, 0.72], "tour": [14, 10, 2], "buste": [14, 8, 4], "tete": [0, 8, 0], "main": [62, -32, 0.6], "arme": [80, 80], "gauche": [-6, 6, 0.65], "pied_d": [-0.28, 0.3, 0, 58, 0], "pied_g": [0.42, -0.3, 0, -18, 0], "tenir": ["arme", "main"]},
+    {"t": 0.11, "bassin": [0.07, -0.02, 0.69], "tour": [2, 12, 0], "buste": [2, 12, -4], "tete": [0, 10, 0], "main": [66, -29, 0.61], "arme": [82, 77], "gauche": [-34, 16, 0.65]},
+    {"t": 0.17, "bassin": [0.05, -0.07, 0.67], "tour": [-14, 12, -5], "buste": [-20, 9, -12], "tete": [4, 8, 4], "main": [70, -26, 0.63], "arme": [84, 73], "gauche": [-100, 8, 0.64], "coude_g": [-150, -40], "tenir": ["pied_d"]},
+    {"t": 0.24, "bassin": [0.04, -0.08, 0.67], "tour": [-18, 12, -6], "buste": [-25, 8, -14], "main": [71, -25, 0.635], "arme": [84, 72], "gauche": [-118, -6, 0.56], "tenir": true},
+    {"t": 0.38, "bassin": [0.04, -0.07, 0.685], "tour": [-16, 11, -5], "buste": [-21, 8, -11], "tete": [2, 7, 2], "main": [70, -27, 0.63], "arme": [84, 73], "gauche": [-114, -12, 0.52], "tenir": true},
+    {"t": 0.6, "bassin": [-0.01, 0.02, 0.86], "tour": [10, 5, 0], "buste": [2, 4, -2], "tete": [0, 4, 0], "main": [62, -48, 0.6], "arme": [34, 81], "gauche": [-56, -26, 0.46], "pied_d": [-0.28, 0.3, 0, 58, 6], "pied_g": [0.42, -0.3, 0, -16, 4], "coude_g": [-110, -70], "tenir": true}
+  ]
+}

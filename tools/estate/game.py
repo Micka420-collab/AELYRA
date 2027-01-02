@@ -4,10 +4,13 @@ Tout le reste (récompenses, voyages, victoires, zones, groupes, niveaux) est
 constaté par le serveur et n'a pas de commande ici.
 """
 from functools import lru_cache
+from hashlib import sha256
 from secrets import token_bytes
 
+from ..combat.dice import Dice
 from ..combat.reference import Reference
 from .bank import Bank
+from .belt import Belt
 from .cities import Cities
 from .expedition import Expeditions
 from .feast import Feast
@@ -23,7 +26,7 @@ from .truce import Truces
 from .voice import Voice
 from .works import Works
 from .workshop import Workshop
-from .world import Rules, World, need
+from .world import MAX_AMOUNT, Rules, World, need
 
 # Une lettre par argument : s texte, i entier, b booléen, o texte ou rien, n entier ou rien, l liste.
 # Les lettres après « / » sont facultatives.
@@ -33,7 +36,7 @@ COMMANDS = {
     "animal.evolve": ("herd", "evolve", "ss"), "animal.revert": ("herd", "revert", "s"), "animal.equip": ("herd", "equip", "ss"),
     "animal.unequip": ("herd", "unequip", "ss"), "animal.breed": ("herd", "breed", "ss/bn"), "animal.birth": ("herd", "birth", "s"),
     "animal.stud": ("herd", "offer_stud", "sn"), "animal.release": ("herd", "release", "s"), "pen.object": ("herd", "place_object", "ss"),
-    "estate.buy": ("estates", "buy", "s"), "estate.upgrade": ("estates", "upgrade", "s"), "estate.room": ("estates", "add_room", "ss"),
+    "estate.buy": ("estates", "buy", "s/n"), "estate.upgrade": ("estates", "upgrade", "s/n"), "estate.room": ("estates", "add_room", "ss"),
     "estate.sell": ("estates", "sell", "s"), "estate.style": ("estates", "style", "ssss"), "estate.furnish": ("estates", "furnish", "ssl"),
     "estate.access": ("estates", "set_access", "ss"), "estate.friend": ("estates", "set_friend", "ssb"),
     "guild.create": ("guilds", "create", "s"), "guild.invite": ("guilds", "invite", "s"), "guild.accept": ("guilds", "accept", "s"),
@@ -43,13 +46,14 @@ COMMANDS = {
     "guild.ask": ("guilds", "ask", "i"), "guild.sign": ("guilds", "sign", "si"), "guild.refuse": ("guilds", "refuse", "s"),
     "bank.deposit": ("bank", "deposit", "i"), "bank.withdraw": ("bank", "withdraw", "i"), "bank.guard": ("bank", "guard", "b"),
     "bank.send": ("bank", "send", "siis"), "bank.cancel": ("bank", "cancel", "s"),
-    "coffer.open": ("bank", "open", "ss"), "coffer.put": ("bank", "put", "ssi"), "coffer.take": ("bank", "take", "ssi"),
-    "coffer.share": ("bank", "share", "sso"), "coffer.grow": ("bank", "grow", "s"), "coffer.close": ("bank", "close", "s"),
+    "coffer.open": ("bank", "open", "ss/n"), "coffer.put": ("bank", "put", "ssi"), "coffer.take": ("bank", "take", "ssi"),
+    "coffer.share": ("bank", "share", "sso"), "coffer.grow": ("bank", "grow", "s/n"), "coffer.close": ("bank", "close", "s"),
     "truce.damage": ("truces", "set_damage", "sb"), "meal.eat": ("kitchen", "eat", "s"),
+    "belt.pick": ("belt", "pick", "so"), "belt.use": ("belt", "use", "s"), "belt.arrive": ("belt", "arrive", ""),
     "market.sell_item": ("market", "sell_item", "sii"), "market.sell_animal": ("market", "sell_animal", "si"), "market.cancel": ("market", "cancel", "s"),
     "market.buy": ("market", "buy", "si/i"), "market.buyback": ("market", "buyback", "si"),
     "craft.make": ("workshop", "craft", "si"), "animal.dress": ("herd", "dress", "ss"), "animal.undress": ("herd", "undress", "s"),
-    "dungeon.enter": ("expeditions", "enter", "sb"), "dungeon.leave": ("expeditions", "leave", ""),
+    "dungeon.ready": ("expeditions", "ready", "s"), "dungeon.enter": ("expeditions", "enter", "sb"), "dungeon.leave": ("expeditions", "leave", ""),
     "tide.reach": ("tides", "reach", "s"), "tide.gather": ("tides", "gather", ""), "tide.row": ("tides", "row", ""), "tide.haul": ("tides", "haul", ""),
     "works.give": ("works", "give", "si"), "gear.repair": ("hunt", "repair", ""), "market.shop": ("market", "shop", "si"),
     "feast.fit": ("feast", "fit", "s"), "feast.light": ("feast", "light", "i"),
@@ -58,20 +62,25 @@ COMMANDS = {
     "voice.talk": ("voice", "talk", "s"), "voice.hush": ("voice", "hush", ""), "voice.report": ("voice", "report", "s"),
 }
 CHECKS = {
-    "s": lambda v: type(v) is str and 0 < len(v) <= 80, "i": lambda v: type(v) is int, "b": lambda v: type(v) is bool,
-    "o": lambda v: v is None or CHECKS["s"](v), "n": lambda v: v is None or type(v) is int,
-    "l": lambda v: type(v) in (list, tuple) and len(v) <= 200 and all(CHECKS["s"](x) or type(x) in (list, tuple) for x in v),
+    "s": lambda v: type(v) is str and 0 < len(v) <= 80, "i": lambda v: type(v) is int and abs(v) <= MAX_AMOUNT, "b": lambda v: type(v) is bool,
+    "o": lambda v: v is None or CHECKS["s"](v), "n": lambda v: v is None or CHECKS["i"](v),
+    # Une liste contient des textes ou des lignes courtes de textes et de nombres : rien de plus profond, rien de démesuré.
+    "l": lambda v: type(v) in (list, tuple) and len(v) <= 200 and all(
+        CHECKS["s"](x) or type(x) in (list, tuple) and len(x) <= 8 and all(CHECKS["s"](y) or CHECKS["i"](y) or type(y) is float for y in x) for x in v),
 }
 
 shared_reference = lru_cache(maxsize=1)(Reference.load)        # lecture seule, partagée
 
 
 class Game:
-    def __init__(self, rules=None, seed=1, secret=None, ref=None):
-        """`secret` vient du coffre du serveur. Sans lui, un secret aléatoire est tiré."""
-        secret = secret or token_bytes(32)
+    def __init__(self, rules=None, seed=None, secret=None, ref=None):
+        """`secret` vient du coffre du serveur. Sans lui, un secret aléatoire est tiré.
+
+        `seed` rend une partie rejouable à l'identique : pour les tests et les simulations, jamais pour un vrai serveur.
+        Sans graine, deux parties ouvertes avec le même secret ne tirent pas les mêmes nombres."""
+        secret = secret or (token_bytes(32) if seed is None else sha256(b"partie rejouable|%d" % seed).digest())
         need(type(secret) is bytes and len(secret) >= 32, "Secret de serveur trop court")
-        self.world = World(rules or Rules.load(), seed)
+        self.world = World(rules or Rules.load(), Dice(secret, "server|" + token_bytes(16).hex() if seed is None else "replay|%d" % seed))
         self.guilds = Guilds(self.world)
         self.herd = Herd(self.world, self.guilds)
         self.truces = Truces(self.world, self.guilds)
@@ -82,7 +91,11 @@ class Game:
         self.workshop = Workshop(self.world)
         self.works = Works(self.world)
         self.feast = Feast(self.world)
-        self.expeditions = Expeditions(self.world, self.truces, ref or shared_reference())
+        ref = ref or shared_reference()
+        self.expeditions = Expeditions(self.world, self.truces, ref)
+        self.belt = self.expeditions.belt = Belt(self.world, self.truces, ref.combat)
+        self.belt.busy = lambda who: who in self.expeditions.inside
+        self.truces.moved = self._crossed
         self.hunt = self.expeditions.hunt = Hunt(self.world, self.expeditions.ledger)
         self.missions = Missions(self.world, self.hunt)
         self.market.welcome = self.hunt.welcome
@@ -91,7 +104,22 @@ class Game:
         self.trails = Trails(self.world, self.herd, secret)
         self.voice = Voice(self.world, self.truces)
         self.bank = Bank(self.world, self.guilds, self.cities)
+        self.market.bank, self.bank.market = self.bank, self.market
+        # Un seul branchement donne le compte d'un personnage : celui des pistes. Tout ce qui se limite par personne passe par lui.
+        account = lambda who: self.trails.account(who)
+        for part in (self.tides, self.works, self.voice):
+            part.account = account
+        self.bank.account_of = account
+        self.tides.busy = self.cities.busy = lambda who: who in self.expeditions.inside
         self.bank.blocked = lambda a, b: a in self.voice.blocked.get(b, ()) or b in self.voice.blocked.get(a, ())
+
+    def _crossed(self, who, zone_id):
+        self.expeditions.moved(who, zone_id)
+        self.belt.crossed(who, zone_id)
+
+    def prepare(self, who, stats):
+        """Statistiques de Reference.character avec le repas et la garde du moment. À appeler une fois, à l'entrée du combat."""
+        return self.belt.prepare(who, self.kitchen.prepare(who, stats))
 
     def do(self, key, actor, command, *args):
         """Demande d'un client : forme vérifiée, puis exécution atomique et unique.

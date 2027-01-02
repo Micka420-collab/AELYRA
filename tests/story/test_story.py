@@ -82,7 +82,7 @@ class ErreursDeQuete(Erreurs):
             (lambda d: line(d, text="Tu es enfin arrivé."), "genre du personnage"),
             (lambda d: line(d, text="Le garde t’a suivi jusqu’ici."), "genre du personnage"),
             (lambda d: line(d, speaker="mahe", text="Je suis resté là tout l’hiver."), "suppose un genre"),
-            (lambda d: line(d, text="Mahé est assis sur la malle."), "suppose un genre"),
+            (lambda d: line(d, text="Vadrille est assis sur la malle."), "suppose un genre"),
             (lambda d: line(d, text=step(d, "q_veil_orea", 0)["dialogue"][0]["text"]), "même réplique"),
             (lambda d: line(d, when={"flag": ["jamais"]}), "jamais posé"),
             (lambda d: line(d, when={"lune": ["pleine"]}), "condition mal formée"),
@@ -227,11 +227,11 @@ class Journal(unittest.TestCase):
 
     def test_le_journal_oublie_mahe_puis_se_souvient(self):
         avant = State(voie="Yin")
-        self.assertIn("Mahé", STORY.journal(avant, "q_first"))
+        self.assertIn("Vadrille", STORY.journal(avant, "q_first"))
         fini = play(avant, "q_first")
-        self.assertNotIn("Mahé", STORY.journal(fini, "q_first"))
+        self.assertNotIn("Vadrille", STORY.journal(fini, "q_first"))
         rendu = State(voie="Yin", done=fini.done, flags=frozenset({"name_mahe"}))
-        self.assertIn("Mahé", STORY.journal(rendu, "q_first"))
+        self.assertIn("Vadrille", STORY.journal(rendu, "q_first"))
 
 
 class Parcours(unittest.TestCase):

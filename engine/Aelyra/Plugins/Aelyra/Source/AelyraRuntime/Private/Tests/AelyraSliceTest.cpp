@@ -1,0 +1,537 @@
+// La tranche complète dans un vrai monde Unreal, sans écran : marcher, courir, esquiver, parler, ouvrir, combattre, tomber.
+#if WITH_DEV_AUTOMATION_TESTS
+#include "AelyraCharacter.h"
+#include "AelyraCombatComponent.h"
+#include "AelyraCreature.h"
+#include "AelyraData.h"
+#include "AelyraFixture.h"
+#include "AelyraFocusComponent.h"
+#include "AelyraGameMode.h"
+#include "AelyraInteractableComponent.h"
+#include "AelyraMovementComponent.h"
+#include "AelyraNative.h"
+#include "AelyraPlayerController.h"
+#include "AelyraProfileComponent.h"
+#include "AelyraRealmSubsystem.h"
+#include "Components/CapsuleComponent.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/DamageType.h"
+#include "Misc/AutomationTest.h"
+#include "Tests/AutomationCommon.h"
+
+namespace
+{
+	constexpr float Frame = 1.f / 60;
+
+	// Un joueur dans un monde qu'on avance à la main.
+	struct FStage
+	{
+		FTestWorldWrapper Wrapper;
+		UWorld* World = nullptr;
+		UAelyraRealmSubsystem* Zone = nullptr;
+		AAelyraPlayerController* Player = nullptr;
+		AAelyraCharacter* Hero = nullptr;
+		FString Refusal;
+
+		// `bFirst` : seul ou hôte, le joueur reçoit son corps avant l'ouverture de la zone, comme dans LoadMap.
+		bool Open(FAutomationTestBase& Test, FName Class = TEXT("axe"), FName Voie = TEXT("Kwang"), bool bFirst = false)
+		{
+			Wrapper.CreateTestWorld(EWorldType::Game);
+			World = Wrapper.GetTestWorld();
+			if (!World) { Test.AddError(TEXT("monde d'essai non créé")); return false; }
+			Zone = UAelyraRealmSubsystem::Get(World);
+			auto Enter = [&]
+			{
+				Player = World->SpawnActor<AAelyraPlayerController>();
+				if (Player) Player->SetAsLocalPlayerController();  // sans cela, sans écran, personne ne serait au clavier
+				Hero = World->SpawnActor<AAelyraCharacter>(FVector(0, 0, 200), FRotator::ZeroRotator);
+				if (!Player || !Hero) return;
+				Player->GetProfile()->Sheet = {TEXT("essai"), TEXT("Essai"), Class, Voie, 1};
+				Player->Possess(Hero);
+				if (bFirst) Test.TestTrue(TEXT("le joueur attend l'ouverture de la zone"), Zone && !Zone->GetRealm() && Hero->GetCombat()->Id == 0);
+			};
+			const FDelegateHandle Early = World->OnActorsInitialized.AddLambda([&](const FActorsInitializedParams&) { if (bFirst) Enter(); });
+			const bool bBegan = Wrapper.BeginPlayInTestWorld();
+			World->OnActorsInitialized.Remove(Early);
+			if (!bBegan) { Test.AddError(TEXT("monde d'essai non créé")); return false; }
+			if (!Test.TestTrue(TEXT("la zone s'ouvre"), Zone && Zone->GetRealm())) { Test.AddError(FAelyraData::Error()); return false; }
+			if (!bFirst) Enter();
+			if (!Test.TestTrue(TEXT("joueur créé"), Player && Hero)) return false;
+			Pass(.5f);
+			return Test.TestTrue(TEXT("le personnage est entré dans la zone"), Hero->GetCombat()->Id != 0);
+		}
+
+		// Un autre joueur, sans personne au clavier.
+		AAelyraCharacter* Add(const FString& Key, const FVector& At)
+		{
+			AAelyraPlayerController* Other = World->SpawnActor<AAelyraPlayerController>();
+			AAelyraCharacter* Body = World->SpawnActor<AAelyraCharacter>(At, FRotator::ZeroRotator);
+			Other->GetProfile()->Sheet = {Key, Key, TEXT("axe"), TEXT("Kwang"), 1};
+			Other->Possess(Body);
+			Body->TeleportTo(At, FRotator::ZeroRotator);
+			Pass(.1f);
+			return Body;
+		}
+
+		// Ce que l'essai change lui-même dans les règles : vie, recharges.
+		aelyra::Unit* Edit(const AAelyraBody* Body) const { return const_cast<aelyra::Unit*>(Zone->GetRealm()->unit(Body->GetCombat()->Id)); }
+
+		void Pass(float Seconds)
+		{
+			for (float Left = Seconds; Left > 0; Left -= Frame) Wrapper.TickTestWorld(Frame);
+		}
+
+		// Avance vers un point en marchant, comme un joueur. Vrai si on y arrive.
+		bool Walk(const FVector& To, double Near, float Limit = 12)
+		{
+			for (float Left = Limit; Left > 0; Left -= Frame)
+			{
+				const FVector Gap = To - Hero->GetActorLocation();
+				if (Gap.Size2D() <= Near) return true;
+				Hero->AddMovementInput(Gap.GetSafeNormal2D());
+				Wrapper.TickTestWorld(Frame);
+			}
+			return false;
+		}
+
+		AAelyraFixture* Find(FName Key) const
+		{
+			UAelyraInteractableComponent* Thing = Zone->FindThing(Key);
+			return Thing ? Cast<AAelyraFixture>(Thing->GetOwner()) : nullptr;
+		}
+
+		AAelyraCreature* Nearest() const
+		{
+			AAelyraCreature* Best = nullptr;
+			for (TActorIterator<AAelyraCreature> It(World); It; ++It)
+				if (It->GetCombat()->bAlive && (!Best || FVector::Dist2D(It->GetActorLocation(), Hero->GetActorLocation()) < FVector::Dist2D(Best->GetActorLocation(), Hero->GetActorLocation()))) Best = *It;
+			return Best;
+		}
+
+		const aelyra::Unit* Unit() const { return Zone->GetRealm()->unit(Hero->GetCombat()->Id); }
+	};
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraDataTest, "Aelyra.Donnees", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraDataTest::RunTest(const FString&)
+{
+	const aelyra::Library* Data = FAelyraData::Get();
+	if (!TestNotNull(TEXT("les données se chargent"), Data)) { AddError(FAelyraData::Error()); return false; }
+	TestTrue(TEXT("des classes"), Data->starters.size() >= 5);
+	TestTrue(TEXT("des quêtes"), Data->story.quests().size() > 20);
+	TestEqual(TEXT("vingt pas par seconde"), Data->reference.rules.tick_hz, 20);
+	// Un jeu livré peut rendre « WEAPON » pour « weapon » : la casse perdue doit se retrouver.
+	TestTrue(TEXT("identifiant toujours en minuscules"), AelyraNative::ToStd(FName(TEXT("WEAPON"))) == "weapon" && AelyraNative::ToStd(FName(TEXT("Q_First"))) == "q_first");
+	for (const auto& Voie : Data->voies) TestTrue(TEXT("voie écrite comme dans l'histoire"), AelyraNative::ToStd(FName(*AelyraNative::ToString(Voie.first).ToUpper())) == Voie.first);
+	TestTrue(TEXT("aucun nom"), AelyraNative::ToStd(FName(TEXT("none"))).empty());
+	TestTrue(TEXT("nom lisible"), FAelyraData::NpcName(TEXT("maelys")).ToString().Equals(TEXT("Relisène")));
+	// Noms de joueurs : ni caractère invisible, ni sens de lecture renversé, ni longueur sans fin.
+	TestTrue(TEXT("nom gardé tel quel"), AAelyraGameMode::CleanName(TEXT("Maëlys d'Oréa")).Equals(TEXT("Maëlys d'Oréa")));
+	TestTrue(TEXT("caractères cachés retirés"), AAelyraGameMode::CleanName(FString(TEXT(" To")) + TCHAR(0x200B) + TCHAR(0x202E) + TCHAR(0x0A) + TCHAR(0x0301) + TEXT("van  Lu ")).Equals(TEXT("Tovan Lu")));
+	TestTrue(TEXT("remplissage invisible retiré : deux joueurs n'affichent pas le même nom"), AAelyraGameMode::CleanName(FString(TEXT("Micka")) + TCHAR(0x3164)).Equals(TEXT("Micka")) && AAelyraGameMode::CleanName(FString::ChrN(5, TCHAR(0x3164))).IsEmpty());
+	TestTrue(TEXT("lettres jumelles d'un autre alphabet retirées"), AAelyraGameMode::CleanName(FString::ChrN(1, TCHAR(0x041C)) + TEXT("icka")).Equals(TEXT("icka")));
+	// Deux noms qui se confondent à l'écran comptent pour un seul : le second arrivé reçoit un numéro.
+	TestTrue(TEXT("n à apostrophe retiré : il s'écrirait comme deux lettres"), AAelyraGameMode::CleanName(TEXT("O\u0149eil")).Equals(TEXT("Oeil")));
+	TestTrue(TEXT("une seule apostrophe, un seul D barré"), AAelyraGameMode::CleanName(TEXT("Maëlys d\u2019Oréa")).Equals(TEXT("Maëlys d'Oréa")) && AAelyraGameMode::CleanName(TEXT("\u00D0arion")).Equals(TEXT("\u0110arion")));
+	struct FNames { const TCHAR *One, *Other; };
+	const FNames Twins[] = {{TEXT("Ilan"), TEXT("llan")}, {TEXT("TOVAN"), TEXT("tovan")}, {TEXT("Zo0"), TEXT("zOO")}, {TEXT("Arno"), TEXT("Amo")}, {TEXT("Tovan1"), TEXT("Tovanl")},
+		{TEXT("\u00C9lian"), TEXT("\u00E9lian")}, {TEXT("\u0160ara"), TEXT("\u0161ara")}, {TEXT("\u017Dora"), TEXT("\u017Eora")}, {TEXT("\u0178ann"), TEXT("\u00FFann")}, {TEXT("Li\u0131a"), TEXT("Liia")}, {TEXT("\u0132sa"), TEXT("ijsa")}, {TEXT("Vvan"), TEXT("Wan")}, {TEXT("\u00CDlan"), TEXT("\u013Alan")}};
+	const FNames Apart[] = {{TEXT("Tovan"), TEXT("Tovar")}, {TEXT("Elian"), TEXT("\u00C9lian")}, {TEXT("Tovan"), TEXT("Tovan 2")}, {TEXT("Ana"), TEXT("Anna")}};
+	for (const FNames& Pair : Twins) TestTrue(*FString::Printf(TEXT("%s et %s se confondent"), Pair.One, Pair.Other), AAelyraGameMode::LooksLike(Pair.One, Pair.Other));
+	for (const FNames& Pair : Apart) TestFalse(*FString::Printf(TEXT("%s et %s se distinguent"), Pair.One, Pair.Other), AAelyraGameMode::LooksLike(Pair.One, Pair.Other));
+	TestEqual(TEXT("vingt lettres au plus"), AAelyraGameMode::CleanName(FString::ChrN(300, TEXT('a'))).Len(), 20);
+	TestTrue(TEXT("rien de montrable"), AAelyraGameMode::CleanName(TEXT("\t   ")).IsEmpty());
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraMoveTest, "Aelyra.Deplacement", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraMoveTest::RunTest(const FString&)
+{
+	FStage Scene;
+	if (!Scene.Open(*this)) return false;
+	AAelyraCharacter* Hero = Scene.Hero;
+	const aelyra::Library* Data = FAelyraData::Get();
+	const double Pace = Scene.Zone->GetRealm()->pace(Hero->GetCombat()->Id) * AelyraNative::Meter;
+	TestTrue(TEXT("debout sur le sol"), Hero->GetMovement()->IsMovingOnGround());
+	TestNearlyEqual(TEXT("pieds au sol"), Hero->Feet().Z, 0.0, 5.0);
+
+	auto Run = [&](float Seconds)
+	{
+		const FVector From = Hero->GetActorLocation();
+		for (float Left = Seconds; Left > 0; Left -= Frame) { Hero->AddMovementInput(FVector(-1, 0, 0)); Scene.Wrapper.TickTestWorld(Frame); }
+		return FVector::Dist2D(From, Hero->GetActorLocation());
+	};
+	Run(.5f);
+	const double Walked = Run(1);
+	TestNearlyEqual(TEXT("vitesse de marche venue des règles"), Walked, Pace, Pace * .05);
+	Hero->GetMovement()->Sprint(true);
+	Run(.5f);
+	const double Ran = Run(1), Rate = Data->rules.sprint_of("axe");
+	TestNearlyEqual(TEXT("vitesse de course de la hache"), Ran, Pace * Rate, Pace * .06);
+	Hero->GetMovement()->Sprint(false);
+	Scene.Pass(1);
+	TestTrue(TEXT("s'arrête"), Hero->GetVelocity().Size2D() < 1);
+
+	// Esquive : distance exacte, endurance payée, invulnérable un instant, recharge respectée.
+	const aelyra::Rules& Rules = Data->reference.rules;
+	const FVector From = Hero->GetActorLocation();
+	const double Before = Scene.Unit()->endurance;
+	TestTrue(TEXT("debout, on peut sauter"), Hero->CanJump());
+	TestTrue(TEXT("esquive acceptée"), Hero->GetCombat()->Dodge(FVector(0, 1, 0)));
+	Scene.Wrapper.TickTestWorld(Frame);
+	TestFalse(TEXT("pas de saut pendant l'esquive"), Hero->CanJump());
+	Scene.Pass(.05f);
+	TestTrue(TEXT("invulnérable au départ"), Scene.Unit()->has(aelyra::St::Invulnerable));
+	TestTrue(TEXT("l'esquive coûte de l'endurance"), Scene.Unit()->endurance < Before - Rules.dodge_cost + 1);
+	TestFalse(TEXT("pas deux esquives à la fois"), Hero->GetCombat()->Dodge(FVector(0, 1, 0)));
+	Scene.Pass(float(Rules.dodge_duration) + .3f);
+	TestNearlyEqual(TEXT("distance d'esquive"), FVector::Dist2D(From, Hero->GetActorLocation()), Rules.dodge_distance * AelyraNative::Meter, 25.0);
+	TestTrue(TEXT("dans la bonne direction"), Hero->GetActorLocation().Y > From.Y + 100);
+
+	// Refusée par les règles alors que l'écran la croyait permise : elle ne coûte rien, et la touche répond dès la fin de l'entrave.
+	Scene.Pass(1.5f);
+	const FVector Bound = Hero->GetActorLocation();
+	const double Kept = Scene.Unit()->endurance, Now = Scene.Zone->GetRealm()->now();
+	Scene.Edit(Hero)->statuses.push_back({aelyra::St::Root, 1, Now + .2, 0, Now, 0});
+	TestTrue(TEXT("esquive demandée sans savoir"), Hero->GetCombat()->Dodge(FVector(0, -1, 0)));
+	Scene.Pass(.1f);
+	TestFalse(TEXT("entravé : pas de saut"), Hero->CanJump());
+	TestTrue(TEXT("entravé : ni pas ni endurance perdue"), FVector::Dist2D(Bound, Hero->GetActorLocation()) < 1 && Scene.Unit()->endurance >= Kept);
+	Scene.Pass(.3f);
+	TestTrue(TEXT("libre : la touche répond tout de suite"), Hero->GetCombat()->Dodge(FVector(0, -1, 0)));
+	Scene.Pass(float(Rules.dodge_duration) + .3f);
+	TestNearlyEqual(TEXT("et l'esquive est entière"), FVector::Dist2D(Bound, Hero->GetActorLocation()), Rules.dodge_distance * AelyraNative::Meter, 25.0);
+	Scene.Wrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraSliceTest, "Aelyra.Tranche", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraSliceTest::RunTest(const FString&)
+{
+	FStage Scene;
+	if (!Scene.Open(*this)) return false;
+	AAelyraCharacter* Hero = Scene.Hero;
+	UAelyraProfileComponent* Profile = Scene.Player->GetProfile();
+	UAelyraFocusComponent* Focus = Scene.Player->GetFocusFinder();
+	const aelyra::Library* Data = FAelyraData::Get();
+	TestTrue(TEXT("profil recopié"), Profile->Revision > 0 && Profile->Gold == Data->starting_gold && Profile->Class == TEXT("axe"));
+	TestTrue(TEXT("sans conviction, comme dans l'histoire"), Profile->State().lean == "none" && Profile->State().voie == "Kwang");
+	TestTrue(TEXT("techniques du niveau 1"), Profile->AbilityViews().Num() > 0 && Profile->AbilityViews().Num() == int32(Scene.Unit()->stats.abilities.size()));
+
+	// Parler.
+	const AAelyraFixture* Tovan = Scene.Find(TEXT("npc_tovan"));
+	const AAelyraFixture* Chest = Scene.Find(TEXT("chest_refuge"));
+	const AAelyraFixture* Door = Scene.Find(TEXT("door_refuge"));
+	if (!TestTrue(TEXT("PNJ, coffre et porte posés"), Tovan && Chest && Door)) return false;
+	Profile->Request(TEXT("use"), {TEXT("npc_tovan")});
+	Scene.Pass(.1f);
+	TestTrue(TEXT("trop loin pour parler"), Profile->With.IsNone());
+	TestTrue(TEXT("marcher jusqu'à Tovan"), Scene.Walk(Tovan->GetActorLocation(), 180));
+	Scene.Pass(.2f);
+	TestEqual(TEXT("invite devant Tovan"), Focus->Current.Target, FString(TEXT("npc_tovan")));
+	Scene.Player->Interact();
+	Scene.Pass(.1f);
+	TestEqual(TEXT("conversation ouverte"), Profile->With, FName(TEXT("npc_tovan")));
+	TestTrue(TEXT("Tovan propose sa quête"), Profile->Talk().ContainsByPredicate([](const FAelyraTopic& T) { return T.Quest == TEXT("q_first") && T.Step.IsNone(); }));
+	Profile->Request(TEXT("accept"), {TEXT("q_first")});
+	Scene.Pass(.1f);
+	TestTrue(TEXT("quête acceptée"), Profile->Active.ContainsByPredicate([](const FAelyraActiveQuest& Q) { return Q.Quest == TEXT("q_first") && Q.Step == TEXT("chest"); }));
+	TestTrue(TEXT("journal rempli"), Profile->Journal().ContainsByPredicate([](const FAelyraQuestView& V) { return V.Quest == TEXT("q_first") && V.Status == EAelyraQuestStatus::Active && !V.Objective.IsEmpty(); }));
+
+	// Ouvrir le coffre.
+	TestTrue(TEXT("marcher jusqu'au coffre"), Scene.Walk(Chest->GetActorLocation(), 150));
+	Scene.Pass(.2f);
+	TestEqual(TEXT("invite devant le coffre"), Focus->Current.Target, FString(TEXT("chest_refuge")));
+	Scene.Player->Interact();
+	Scene.Pass(.1f);
+	TestEqual(TEXT("coffre ouvert"), Profile->With, FName(TEXT("chest_refuge")));
+	Scene.Pass(float(Data->rules.chest_open) + .1f);
+	TestNearlyEqual(TEXT("couvercle levé"), Chest->Opening(), 1.f, .001f);
+	TestTrue(TEXT("le coffre fait avancer la quête"), Profile->Active.ContainsByPredicate([](const FAelyraActiveQuest& Q) { return Q.Quest == TEXT("q_first") && Q.Step == TEXT("origin"); }));
+	Profile->Request(TEXT("deposit"), {TEXT("or"), TEXT("5")});
+	Scene.Pass(.1f);
+	TestTrue(TEXT("or déposé, rien de créé ni perdu"), Profile->Account == 5 && Profile->Gold == Data->starting_gold - 5);
+
+	// Répondre.
+	TestTrue(TEXT("revenir vers Tovan"), Scene.Walk(Tovan->GetActorLocation(), 180));
+	Scene.Pass(.2f);
+	Scene.Player->Interact();
+	Scene.Pass(.1f);
+	const TArray<FAelyraEntry> Entries = Scene.Player->Entries();
+	TestTrue(TEXT("trois réponses possibles"), Entries.Num() >= 3);
+	Profile->Request(TEXT("answer"), {TEXT("q_first"), TEXT("origin"), TEXT("guard")});
+	Scene.Pass(.1f);
+	TestTrue(TEXT("quête terminée"), Profile->Done.Contains(TEXT("q_first")));
+	const int64 Paid = Profile->Gold;
+	Profile->Request(TEXT("answer"), {TEXT("q_first"), TEXT("origin"), TEXT("guard")});
+	Scene.Pass(.1f);
+	TestEqual(TEXT("la récompense ne tombe qu'une fois"), Profile->Gold, Paid);
+
+	// Ouvrir la porte : fermée elle bloque, ouverte elle laisse passer.
+	const FVector Way = Door->GetActorLocation();
+	TestTrue(TEXT("marcher jusqu'à la porte"), Scene.Walk(Way - FVector(150, 0, 0), 30));
+	Scene.Pass(1.1f);
+	TestTrue(TEXT("s'éloigner ferme la conversation"), Profile->With.IsNone());
+	TestFalse(TEXT("la porte fermée arrête le corps"), Scene.Walk(Way + FVector(200, 0, 0), 60, 2));
+	Profile->Request(TEXT("use"), {TEXT("door_refuge")});
+	Scene.Pass(.1f);
+	TestTrue(TEXT("porte ouverte pour tous"), Door->Thing->bOpen);
+	Scene.Walk(Way - FVector(150, 0, 0), 30);
+	Scene.Pass(float(Data->rules.door_swing) + .1f);
+	TestNearlyEqual(TEXT("battant au bout de sa course"), Door->Opening(), 1.f, .001f);
+	TestTrue(TEXT("la porte ouverte laisse passer"), Scene.Walk(Way + FVector(200, 0, 0), 60, 4));
+
+	Scene.Wrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraFightTest, "Aelyra.Combat", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraFightTest::RunTest(const FString&)
+{
+	// Avec chaque classe et chaque voie : approcher, vaincre, fouiller.
+	const TPair<FName, FName> Kits[] = {{TEXT("axe"), TEXT("Kwang")}, {TEXT("blade"), TEXT("Yin")}, {TEXT("bow"), TEXT("Voyageur")}, {TEXT("storm"), TEXT("Kwang")}, {TEXT("necro"), TEXT("Yin")}};
+	const aelyra::Library* Data = FAelyraData::Get();
+	if (!TestNotNull(TEXT("données"), Data)) return false;
+	int32 Row = 0, Looted = 0;
+	for (const auto& Starter : Data->starters)
+	{
+		const FName Class = AelyraNative::ToName(Starter.first);
+		FStage Scene;
+		if (!Scene.Open(*this, Class, Kits[Row++ % UE_ARRAY_COUNT(Kits)].Value)) return false;
+		AAelyraCharacter* Hero = Scene.Hero;
+		UAelyraCombatComponent* Combat = Hero->GetCombat();
+		UAelyraProfileComponent* Profile = Scene.Player->GetProfile();
+		// Partir de l'autre côté du mur, face au camp.
+		Hero->TeleportTo(FVector(1500, 0, 100), FRotator::ZeroRotator);
+		Scene.Pass(1.5f);
+		AAelyraCreature* Foe = Scene.Nearest();
+		if (!TestNotNull(*FString::Printf(TEXT("%s : un camp s'est réveillé"), *Class.ToString()), Foe)) return false;
+		TestTrue(TEXT("créature debout sur le sol"), FMath::Abs(Foe->Feet().Z) < 8);
+		const FVector Den = Foe->GetActorLocation();
+		Scene.Player->SetTarget(Foe);
+		bool bHurt = false, bChased = false;
+		float Spent = 0;
+		for (; Spent < 60 && Foe->GetCombat()->bAlive && Combat->bAlive; Spent += Frame)
+		{
+			const FVector Gap = Foe->GetActorLocation() - Hero->GetActorLocation();
+			if (Gap.Size2D() > 230 && !Combat->IsCasting()) Hero->AddMovementInput(Gap.GetSafeNormal2D());
+			for (int32 Slot = 0; Slot < 10; ++Slot) Scene.Player->UseSlot(Slot);
+			Scene.Wrapper.TickTestWorld(Frame);
+			bHurt |= Foe->GetCombat()->Health < Foe->GetCombat()->HealthMax;
+			bChased |= FVector::Dist2D(Den, Foe->GetActorLocation()) > 60;
+		}
+		TestTrue(*FString::Printf(TEXT("%s : la créature est blessée"), *Class.ToString()), bHurt);
+		// Au corps à corps, elle n'a pas toujours à bouger : la lame lui saute dessus.
+		if (Class == TEXT("bow")) TestTrue(TEXT("la créature poursuit l'archer"), bChased);
+		TestTrue(*FString::Printf(TEXT("%s : créature vaincue en %.1f s, il reste %.0f points de vie"), *Class.ToString(), Spent, Combat->Health), !Foe->GetCombat()->bAlive && Combat->bAlive);
+		AddInfo(FString::Printf(TEXT("%s : %.1f s, vie %.0f / %.0f"), *Class.ToString(), Spent, Combat->Health, Combat->HealthMax));
+		Scene.Pass(.2f);
+		if (Profile->Remains.Num())
+		{
+			const int64 Gold = Profile->Gold;
+			const int32 Bag = Profile->Bag.Num();
+			const FAelyraRemains Left = Profile->Remains[0];
+			for (float Wait = 0; Wait < 5 && FVector::Dist2D(Hero->Feet(), Left.At) > 200; Wait += Frame) { Hero->AddMovementInput((Left.At - Hero->Feet()).GetSafeNormal2D()); Scene.Wrapper.TickTestWorld(Frame); }
+			Profile->Request(TEXT("use"), {FString::Printf(TEXT("r:%u"), Left.Id)});
+			Scene.Pass(.2f);
+			TestTrue(TEXT("butin dans le sac"), Profile->Gold > Gold || Profile->Bag.Num() > Bag);
+			TestFalse(TEXT("le butin ne se reprend pas"), Profile->Remains.Contains(Left));
+			++Looted;
+		}
+		Scene.Wrapper.ForwardErrorMessages(this);
+	}
+	// Un crabe sur douze ne laisse rien ; les cinq de suite, jamais.
+	TestTrue(*FString::Printf(TEXT("du butin a été ramassé (%d fois)"), Looted), Looted > 0);
+	return !HasAnyErrors();
+}
+
+// Seul ou hôte : le corps est donné avant que la zone n'existe, et elle l'appelle en s'ouvrant.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraHostTest, "Aelyra.Hote", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraHostTest::RunTest(const FString&)
+{
+	FStage Scene;
+	if (!Scene.Open(*this, TEXT("blade"), TEXT("Yin"), true)) return false;
+	const UAelyraProfileComponent* Profile = Scene.Player->GetProfile();
+	TestTrue(TEXT("profil et techniques recopiés"), Profile->Revision > 0 && Profile->Class == TEXT("blade") && Scene.Hero->GetCombat()->Abilities.Num() > 0);
+	TestTrue(TEXT("au refuge, debout sur le sol"), FVector::Dist2D(Scene.Hero->GetActorLocation(), Scene.Zone->Shrine) < 100 && FMath::Abs(Scene.Hero->Feet().Z - Scene.Zone->Shrine.Z) < 8);
+	const FVector From = Scene.Hero->GetActorLocation();
+	TestTrue(TEXT("il marche tout de suite"), Scene.Walk(From + FVector(0, 300, 0), 30, 3));
+	Scene.Wrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraFallTest, "Aelyra.Defaite", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraFallTest::RunTest(const FString&)
+{
+	FStage Scene;
+	if (!Scene.Open(*this)) return false;
+	UAelyraCombatComponent* Combat = Scene.Hero->GetCombat();
+	Scene.Hero->TeleportTo(FVector(2500, 0, 100), FRotator::ZeroRotator);
+	Scene.Pass(1.5f);
+	const AAelyraCreature* Foe = Scene.Nearest();
+	if (!TestNotNull(TEXT("un camp réveillé"), Foe)) return false;
+	Scene.Hero->TeleportTo(Foe->GetActorLocation() + FVector(-150, 0, 40), FRotator::ZeroRotator);
+	bool bHurt = false;
+	for (float Spent = 0; Spent < 120 && Combat->bAlive; Spent += Frame)
+	{
+		// Une créature de quai n'attaque pas la première : la provoquer d'un seul coup, puis se laisser faire.
+		if (!bHurt) { Scene.Player->SetTarget(Scene.Nearest()); Scene.Player->UseSlot(0); }
+		Scene.Wrapper.TickTestWorld(Frame);
+		for (TActorIterator<AAelyraCreature> It(Scene.World); It && !bHurt; ++It) bHurt = It->GetCombat()->Health < It->GetCombat()->HealthMax;
+	}
+	TestTrue(TEXT("créature provoquée"), bHurt);
+	if (!TestFalse(TEXT("rester sans se défendre finit par tuer"), Combat->bAlive)) return false;
+	// À terre, rien ne part, même si un client modifié insiste.
+	FString Why;
+	TestFalse(TEXT("à terre, on ne frappe pas"), Scene.Zone->UseAbility(Scene.Hero, Combat->Abilities[0], Scene.Nearest(), nullptr, Why));
+	TestEqual(TEXT("et on sait pourquoi"), Why, FString(TEXT("Tu es à terre")));
+	TestFalse(TEXT("à terre, on n'esquive pas"), Scene.Zone->Dodge(Scene.Hero, FVector(1, 0, 0)) || Combat->Dodge(FVector(1, 0, 0)));
+	TestFalse(TEXT("à terre, on ne boit pas"), Scene.Zone->DrinkPotion(Scene.Hero, Why));
+	TestFalse(TEXT("à terre, on n'ouvre rien"), Scene.Zone->Request(Scene.Hero, TEXT("use"), {TEXT("chest_refuge")}).bOk);
+	const FVector Fell = Scene.Hero->GetActorLocation();
+	const FRotator Lying = Scene.Hero->GetActorRotation();
+	for (float Spent = 0; Spent < 1; Spent += Frame) { Scene.Hero->AddMovementInput(-Lying.Vector()); Scene.Wrapper.TickTestWorld(Frame); }
+	TestTrue(TEXT("à terre, on ne marche pas"), FVector::Dist2D(Fell, Scene.Hero->GetActorLocation()) < 60);
+	TestTrue(TEXT("à terre, on ne se tourne pas"), FMath::Abs(FMath::FindDeltaAngleDegrees(Lying.Yaw, Scene.Hero->GetActorRotation().Yaw)) < 1);
+	Scene.Pass(float(FAelyraData::Get()->rules.rise_wait));
+	Scene.Player->Interact();
+	Scene.Pass(.3f);
+	TestTrue(TEXT("relevé"), Combat->bAlive);
+	TestTrue(*FString::Printf(TEXT("au refuge, pas là où l'on est tombé (%s)"), *Scene.Hero->GetActorLocation().ToCompactString()), FVector::Dist2D(Scene.Hero->GetActorLocation(), Scene.Zone->Shrine) < 100);
+
+	// Quitter puis revenir n'efface ni l'or ni les délais, et ne se fait pas sans corps de rechange.
+	const int64 Gold = Scene.Player->GetProfile()->Gold;
+	const uint32 Before = Combat->Id;
+	Scene.Player->UnPossess();
+	TestTrue(TEXT("sorti de la zone"), Combat->Id == 0 && !Scene.Zone->GetRealm()->body(Before));
+	Scene.Player->Possess(Scene.Hero);
+	Scene.Pass(.2f);
+	TestTrue(TEXT("revenu, avec un nouveau corps et le même or"), Combat->Id != 0 && Combat->Id != Before && Scene.Player->GetProfile()->Gold == Gold);
+	AddExpectedMessagePlain(TEXT("ne passe pas au niveau"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	TestTrue(TEXT("niveau donné par le serveur"), Scene.Zone->Raise(Scene.Hero, 3) && !Scene.Zone->Raise(Scene.Hero, 2));
+	Scene.Pass(.2f);
+	TestTrue(TEXT("niveau et techniques recopiés"), Combat->Level == 3 && Scene.Player->GetProfile()->Level == 3 && Combat->Abilities.Num() > 3);
+
+	// Tomber sous la carte ne coûte ni le corps ni la place dans la zone.
+	const uint32 Now = Combat->Id;
+	Scene.Hero->TeleportTo(FVector(2500, 0, 100), FRotator::ZeroRotator);
+	Scene.Pass(.1f);
+	AddExpectedMessagePlain(TEXT("tombé hors du monde"), ELogVerbosity::Warning, EAutomationExpectedMessageFlags::Contains, 1);
+	Scene.Hero->FellOutOfWorld(*GetDefault<UDamageType>());
+	Scene.Pass(.2f);
+	TestTrue(TEXT("ramené au refuge, même corps, même place"), IsValid(Scene.Hero) && Combat->Id == Now && FVector::Dist2D(Scene.Hero->GetActorLocation(), Scene.Zone->Shrine) < 100);
+
+	// Le même personnage revient par une autre connexion alors que l'ancienne n'est pas encore tombée.
+	const AAelyraCharacter* Again = Scene.Add(TEXT("essai"), FVector(200, 0, 100));
+	TestTrue(TEXT("un personnage n'a qu'un corps : le dernier arrivé"), Again->GetCombat()->Id != 0 && !IsValid(Scene.Hero) && !Scene.Zone->GetRealm()->body(Now));
+	TestTrue(TEXT("l'ancien joueur n'a plus de personnage"), Scene.Player->GetProfile()->Sheet.Key.IsEmpty());
+	const AAelyraPlayerController* Holder = Cast<AAelyraPlayerController>(Again->GetController());
+	TestTrue(TEXT("il garde son or et son niveau"), Holder && Holder->GetProfile()->Gold == Gold && Again->GetCombat()->Level == 3);
+	Scene.Wrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+
+// Se soigner, soigner un autre, et les deux techniques de la voie dès le premier niveau.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FAelyraHelpTest, "Aelyra.Soins", EAutomationTestFlags::EditorContext | EAutomationTestFlags::ProductFilter)
+bool FAelyraHelpTest::RunTest(const FString&)
+{
+	FStage Scene;
+	if (!Scene.Open(*this, TEXT("staff"))) return false;
+	UAelyraCombatComponent* Combat = Scene.Hero->GetCombat();
+	const TArray<FName> First = Combat->Abilities;
+	TestTrue(TEXT("au niveau 1 : une technique de classe, et X et L pour la voie"), First.Num() == 3 && !Combat->AbilityAt(0).IsNone() && Combat->AbilityAt(1).IsNone()
+		&& Combat->AbilityAt(8) == TEXT("ab_voie_kwang_x") && Combat->AbilityAt(9) == TEXT("ab_voie_kwang_l") && Combat->AbilityAt(10).IsNone() && Combat->AbilityAt(-1).IsNone());
+	auto Hurt = [&](const AAelyraBody* Body) { aelyra::Unit* Unit = Scene.Edit(Body); Unit->hp = Unit->hp_max * .4; Unit->endurance = FAelyraData::Get()->reference.rules.endurance_max; Unit->cooldowns.clear(); };
+	auto Share = [&](const AAelyraBody* Body) { const aelyra::Unit* Unit = Scene.Edit(Body); return Unit->hp / Unit->hp_max; };
+	Hurt(Scene.Hero);
+	Scene.Player->UseSlot(8);
+	Scene.Pass(.3f);
+	TestTrue(*FString::Printf(TEXT("X soigne dès le niveau 1 (%.0f %%)"), Share(Scene.Hero) * 100), Share(Scene.Hero) > .45 && Combat->CooldownLeft(TEXT("ab_voie_kwang_x")) > 1);
+
+	TestTrue(TEXT("niveau 3"), Scene.Zone->Raise(Scene.Hero, 3));
+	Scene.Pass(.2f);
+	bool bSame = Combat->Abilities.Num() == 5;
+	for (int32 Row = 0; bSame && Row < First.Num(); ++Row) bSame = Combat->Abilities[Row] == First[Row];
+	TestTrue(TEXT("les techniques gagnées s'ajoutent à la fin"), bSame);
+
+	// Une aide ne part jamais sur une créature, même visée.
+	const FName Suture(TEXT("ab_staff_2"));
+	int32 Mend = INDEX_NONE;
+	float Cast = 0;
+	for (const FAelyraAbilityView& View : Scene.Player->GetProfile()->AbilityViews())
+		for (int32 Slot = 0; Slot < 8; ++Slot) if (View.bAlly && !View.bRevives && View.Id == Suture && Combat->AbilityAt(Slot) == Suture) { Mend = Slot; Cast = View.Cast; }
+	if (!TestTrue(TEXT("le bâton a un soin, qui ne relève pas"), Mend != INDEX_NONE)) return false;
+	Scene.Hero->TeleportTo(FVector(1500, 0, 100), FRotator::ZeroRotator);
+	Scene.Pass(1.5f);
+	AAelyraCreature* Foe = Scene.Nearest();
+	if (!TestNotNull(TEXT("une créature en face"), Foe)) return false;
+	TestFalse(TEXT("sauvage, donc pas une alliée"), Foe->IsAlly());
+	Scene.Player->SetTarget(Foe);
+	// Lance le soin une fois l'écran à jour, et rend ce que chacun y a gagné. Au repos, tout le monde regagne aussi 4 % par seconde.
+	TArray<const AAelyraBody*> All = {Scene.Hero};
+	auto Heal = [&]
+	{
+		for (const AAelyraBody* Body : All) Hurt(Body);
+		Scene.Pass(.1f);
+		TArray<double> Before;
+		for (const AAelyraBody* Body : All) Before.Add(Share(Body));
+		Scene.Player->UseSlot(Mend);
+		Scene.Pass(Cast + .3f);
+		for (int32 Row = 0; Row < All.Num(); ++Row) Before[Row] = Share(All[Row]) - Before[Row];
+		return Before;
+	};
+	TArray<double> Won = Heal();
+	TestTrue(*FString::Printf(TEXT("soigné soi-même malgré la créature visée (+%.0f %%)"), Won[0] * 100), Won[0] > .15 && Combat->CooldownLeft(Suture) > 0);
+
+	// Un autre joueur sous le regard : l'aide va vers lui.
+	Scene.Hero->TeleportTo(FVector(0, 400, 100), FRotator::ZeroRotator);
+	AAelyraCharacter* Mate = Scene.Add(TEXT("autre"), FVector(400, 400, 100));
+	if (!TestTrue(TEXT("un second joueur dans la zone"), Mate->GetCombat()->Id != 0)) return false;
+	Scene.Player->SetTarget(nullptr);
+	Scene.Player->SetControlRotation(FRotator::ZeroRotator);
+	Scene.Pass(1);
+	All.Add(Mate);
+	Won = Heal();
+	TestTrue(*FString::Printf(TEXT("l'autre joueur est soigné (+%.0f %%), pas soi (+%.0f %%)"), Won[1] * 100, Won[0] * 100), Won[1] > .15 && Won[0] < .08);
+
+	// Un joueur à terre ne reçoit pas de soin : il ne le prend pas au blessé debout à côté de lui, même choisi comme cible.
+	AAelyraCharacter* Down = Scene.Add(TEXT("a_terre"), FVector(250, 400, 100));
+	if (!TestTrue(TEXT("un troisième joueur dans la zone"), Down->GetCombat()->Id != 0)) return false;
+	for (const bool bChosen : {false, true})
+	{
+		Scene.Edit(Down)->alive = false;
+		Scene.Edit(Down)->hp = 0;
+		Scene.Player->SetTarget(bChosen ? Down : nullptr);
+		Scene.Pass(.1f);
+		if (!TestFalse(TEXT("il est à terre pour tout le monde"), Down->GetCombat()->bAlive)) return false;
+		Won = Heal();
+		TestTrue(*FString::Printf(TEXT("le blessé debout est soigné malgré le joueur à terre (+%.0f %%)"), Won[1] * 100), Won[1] > .15 && Won[0] < .08);
+	}
+	Scene.Player->SetTarget(nullptr);
+
+	// Derrière un mur, le serveur refuserait : le soin revient à son lanceur au lieu de ne pas partir.
+	Scene.Hero->TeleportTo(FVector(700, 400, 100), FRotator::ZeroRotator);
+	Mate->TeleportTo(FVector(1100, 400, 100), FRotator::ZeroRotator);
+	Scene.Pass(.2f);
+	Won = Heal();
+	TestTrue(*FString::Printf(TEXT("ami caché par un mur : soigné soi-même (+%.0f %%, l'autre +%.0f %%)"), Won[0] * 100, Won[1] * 100), Won[0] > .15 && Won[1] < .08);
+
+	// Un joueur choisi pour l'aider n'empêche pas de frapper la créature devant soi, et reste choisi.
+	Foe = Scene.Nearest();
+	if (!TestNotNull(TEXT("une créature à frapper"), Foe)) return false;
+	Scene.Hero->TeleportTo(Foe->GetActorLocation() + FVector(-300, 0, 40), FRotator::ZeroRotator);
+	Scene.Player->SetTarget(Mate);
+	bool bStruck = false;
+	for (float Spent = 0; Spent < 4 && !bStruck; Spent += Frame)
+	{
+		Scene.Player->UseSlot(0);
+		Scene.Wrapper.TickTestWorld(Frame);
+		for (TActorIterator<AAelyraCreature> It(Scene.World); It && !bStruck; ++It) bStruck = It->GetCombat()->Health < It->GetCombat()->HealthMax;
+	}
+	TestTrue(TEXT("créature frappée malgré le joueur choisi"), bStruck);
+	TestTrue(TEXT("le joueur reste choisi"), Scene.Player->GetTarget() == Mate);
+	Scene.Wrapper.ForwardErrorMessages(this);
+	return !HasAnyErrors();
+}
+#endif

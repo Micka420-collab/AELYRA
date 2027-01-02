@@ -33,6 +33,9 @@ if [[ -f /etc/samba/smb.conf ]]; then
 fi
 faire install -o root -g root -m 0644 "$(dirname "$0")/smb.conf" /etc/samba/smb.conf
 faire testparm --suppress-prompt
+faire install -D -o root -g root -m 0644 "$(dirname "$0")/smbd-reseau.conf" \
+  /etc/systemd/system/smbd.service.d/aelyra-reseau.conf
+faire systemctl daemon-reload
 faire systemctl enable --now smbd
 faire systemctl restart smbd
 # Lecture seule en HTTPS, visible du seul réseau Tailscale. Ne jamais remplacer « serve » par « funnel ».
@@ -44,5 +47,6 @@ cat <<FIN
 Reste à faire à la main :
   smbpasswd -a $COMPTE        mot de passe choisi par Micka, jamais écrit dans le dépôt
   appliquer tailscale-grants.hujson dans la console Tailscale
+  depuis un poste du réseau local, hors Tailscale, vérifier que le port 445 de la VM ne répond pas
 FIN
 $APPLIQUER || echo "Simulation terminée, rien n'a été modifié."
