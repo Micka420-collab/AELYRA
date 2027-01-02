@@ -11,10 +11,10 @@ import numpy as np
 
 from .bruits import lisse, volume
 from .ferrures import balane, bernique, touche
-from .formes import SOL, Maille, alea, appareil, au_dessus, balayage, bloc, boite, centre, coupe_convexe, courbe, ecaille, grille, os_long, pavage, plan, pose, tournage
+from .formes import SOL, Maille, alea, appareil, au_dessus, balayage, bloc, boite, centre, coupe_convexe, courbe, ecaille, grille, opus, os_long, pavage, plan, pose, tournage
 from .kit import CASE, COULOIR, GABARIT, RIVE, arche, berniques, carapace, collier, corde, gravats, lampe_seve, pierres, rivet, sabot
 from . import kit_usure as U
-from .kit_portes import anneau_rompu, chaine, maillon
+from .kit_portes import chaine, maillon, pas_de_chaine, scelle_medaille
 from .regles import CORPS
 
 TRAVEE = 3.55                              # largeur nominale d'une travée d'anneau
@@ -96,7 +96,7 @@ def sol_arene(cases, v=0, d=0, portees=(), matiere="Dalle"):
                 haut = [(x1 - (x1 - x0) * i / k, y1) for i in range(k)]
                 p = np.array(bas + [(x1, y0)] + haut + [(x0, y1)])
                 p = p[np.linalg.norm(p - np.roll(p, 1, 0), axis=1) > 1e-6]
-                bloc(m, p, carte, -0.004 if cercle else r.uniform(-0.010, 0.004), matiere, r, joint=0.009, biseau=0.012, fond=-0.035, d=d, penche=0.0 if cercle else 0.0012, creux=0.05, **(dict(ton=0.10) if cercle else {}))
+                bloc(m, p, carte, -0.004 if cercle else r.uniform(-0.010, 0.002), matiere, r, joint=0.009, biseau=0.012, fond=-0.035, d=d, penche=0.0 if cercle else 0.0012, creux=0.05, **(dict(ton=0.10) if cercle else {}))
         if d < 3:
             an = np.linspace(0, al * rm, 5)
             grille(m, carte, an, [a, b], matiere, h=-0.035, c=(0.12, 1.0, 0, 0))
@@ -379,23 +379,56 @@ def embrasure(cases, boss=False, decalage=0, d=0):
         y = y_r(q[:, 0])
         n = np.column_stack([q[:, 0] + o, y + dem, 0 * y]) / rm
         return np.column_stack([q[:, 0], y, q[:, 1]]) - n * q[:, 2:3]
+    # sol : du bord du dallage d'arène au bord de la case. De près, les dalles du couloir, retaillées sur le cercle
+    bord = lambda x, e=0.12: -dem + np.sqrt((rm + e) ** 2 - (x + o) ** 2)
+
+    def au_bord(p, e=0.12):                                 # ce qui dépasse dans le cercle est coupé, droit sur la largeur d'une dalle
+        c = p.mean(0) + (o, dem)
+        n = c / np.hypot(*c)
+        return coupe_convexe(p, -n[0], -n[1], float(n @ (o, dem)) - rm - e)
+    if d < 2:
+        y0 = float(min(bord(-RIVE), bord(RIVE), bord(float(np.clip(-o, -RIVE, RIVE)))))
+        for p in opus(-RIVE, y0 - 0.01, RIVE, 0.0, 83 + decalage + cases, 0.55, 1.15):
+            p = au_bord(np.asarray(p, float))
+            if len(p) >= 3 and np.ptp(p[:, 0]) > 0.05 and np.ptp(p[:, 1]) > 0.05:
+                bloc(m, p, SOL, r.uniform(-0.007, 0.001), "Dalle", r, joint=0.008, biseau=0.012, fond=-0.035, d=d, penche=0.0010, creux=0.05)
     x = np.linspace(-RIVE, RIVE, 9 if d < 2 else 5)
-    # sol : du bord du dallage d'arène au bord de la case
-    dedans = -dem + np.sqrt((rm + 0.12) ** 2 - (x + o) ** 2)
     k = 4 if d < 2 else 2
-    P = np.concatenate([np.column_stack([x, dedans + (0.0 - dedans) * i / k, 0 * x - 0.003]) for i in range(k + 1)])
+    P = np.concatenate([np.column_stack([x, bord(x) * (1 - i / k), 0 * x - (0.030 if d < 2 else 0.003)]) for i in range(k + 1)])      # le lit, sous les dalles
     n = len(x)
     f = [t for j in range(k) for i in range(n - 1) for t in ((j * n + i, j * n + i + 1, (j + 1) * n + i + 1), (j * n + i, (j + 1) * n + i + 1, (j + 1) * n + i))]
-    m.ajoute(P, f, P[:, :2] / 2, "Dalle", n=np.tile((0, 0, 1.0), (len(P), 1)), c=np.tile((0.45, 0.25, 0, 0), (len(P), 1)))
-    # plafond : le berceau du couloir, prolongé jusqu'à l'anneau
+    m.ajoute(P, f, P[:, :2] / 2, "Dalle", n=np.tile((0, 0, 1.0), (len(P), 1)), c=np.tile((0.45, 0.25, 0, 0) if d > 1 else (0.12, 1.0, 0, 0), (len(P), 1)))
+    # plafond : le berceau du couloir, prolongé jusqu'à l'anneau ; ses voussoirs filent derrière ceux de l'arc
+    if d < 2:
+        xs = np.linspace(-RIVE, RIVE, 161)
+        zz = zs + a * arche(xs)
+        sl = np.concatenate([[0], np.cumsum(np.hypot(np.diff(xs), np.diff(zz)))])
+
+        def sous(q):
+            X, Z = np.interp(q[:, 0], sl, xs), np.interp(q[:, 0], sl, zz)
+            tx, tz = np.interp(q[:, 0] + 0.02, sl, xs) - np.interp(q[:, 0] - 0.02, sl, xs), np.interp(q[:, 0] + 0.02, sl, zz) - np.interp(q[:, 0] - 0.02, sl, zz)
+            g = np.hypot(tx, tz)
+            return np.column_stack([X + tz / g * q[:, 2], q[:, 1], Z - tx / g * q[:, 2]])
+        t13 = np.interp(np.linspace(-RIVE, RIVE, 14), xs, sl)
+        for s0, s1 in zip(t13, t13[1:]):
+            e0, e1 = (float(y_r(np.interp(s, sl, xs))) - 0.02 for s in (s0, s1))
+            bouts = [max(e0, e1) + 0.10]                    # l'arc de tête entre déjà de douze centimètres
+            while bouts[-1] < -0.45:
+                bouts.append(min(0.0, bouts[-1] + r.uniform(0.45, 1.25)))
+            bouts[-1] = 0.0
+            if bouts[0] > -0.12:
+                bouts = [0.0]
+            quads = [np.array([(s0, e0), (s1, e1), (s1, bouts[0]), (s0, bouts[0])])] + [np.array([(s0, y0), (s1, y0), (s1, y1), (s0, y1)]) for y0, y1 in zip(bouts, bouts[1:])]
+            for p in quads:
+                bloc(m, p, sous, 0.012 + 0.022 * r.uniform() ** 1.5, "Calcaire", r, d=d, biseau=0.022, fond=-0.03, joint=0.007, penche=0.004, creux=0.10)
     xv = np.linspace(-RIVE, RIVE, 13 if d < 2 else 7)
-    zv = zs + a * arche(xv)
+    zv = zs + a * arche(xv) + (0.028 if d < 2 else 0.0)
     av = y_r(xv) - 0.02
     P = np.concatenate([np.column_stack([xv, av + (0.0 - av) * i / 3, zv]) for i in range(4)])
     n = len(xv)
     f = np.array([t for j in range(3) for i in range(n - 1) for t in ((j * n + i, (j + 1) * n + i + 1, j * n + i + 1), (j * n + i, (j + 1) * n + i, (j + 1) * n + i + 1))])
     lg = np.concatenate([[0], np.cumsum(np.hypot(np.diff(xv), np.diff(zv)))])
-    m.ajoute(P, f, np.column_stack([np.tile(lg, 4), P[:, 1]]) / 2, "Calcaire", c=np.tile((0.42, 0.45, 0, 0), (len(P), 1)))
+    m.ajoute(P, f, np.column_stack([np.tile(lg, 4), P[:, 1]]) / 2, "Calcaire", c=np.tile((0.42, 0.45, 0, 0) if d > 1 else (0.20, 1.0, 0, 0), (len(P), 1)))
     # joues : dans le plan des murs du couloir
     for g in (-1, 1):
         y0 = float(y_r(g * RIVE)) - 0.02
@@ -403,7 +436,7 @@ def embrasure(cases, boss=False, decalage=0, d=0):
         if l < 0.05:
             continue
         c = plan((g * RIVE, y0 / 2, 0), (0, -g, 0), (0, 0, 1), (-g, 0, 0))
-        liste = appareil(l, zs + 0.35 + 0.6, 51 + g + decalage, assises=(0.42, 0.66), longueurs=(0.5, 1.5), z0=-0.6)
+        liste = appareil(l, zs + 0.03 + 0.6, 51 + g + decalage, assises=(0.42, 0.66), longueurs=(0.5, 1.5), z0=-0.6)
         pierres(m, liste, r, min(3, d + (d > 0)), carte=c, saillie=lambda p: 0.0)
     # face de l'anneau au-dessus et autour du passage
     z_arc = lambda u: np.where(np.abs(u) < RIVE, zs + a * arche(u), -1.0)
@@ -413,7 +446,6 @@ def embrasure(cases, boss=False, decalage=0, d=0):
     def garde(p):
         c = np.abs(p[:, 0]).min() if p[:, 0].min() * p[:, 0].max() > 0 else 0.0
         return c > RIVE - 0.06 or p[:, 1].min() > float(z_arc(np.array(c))) - 0.18
-    from .formes import coupe_convexe
     decoupe = []
     for p in liste:
         if p[:, 1].min() < zs + 0.2:                        # sous la naissance : on garde les bouts hors du passage
@@ -424,11 +456,11 @@ def embrasure(cases, boss=False, decalage=0, d=0):
     if d < 3:                                               # roche derrière les pierres : aucun jour autour du passage
         u = np.concatenate([[-LARGE, -RIVE - 0.02], np.linspace(-RIVE, RIVE, 13), [RIVE + 0.02, LARGE]])
         bz = np.where(np.abs(u) > RIVE + 0.01, -0.6, zs + a * arche(u) + 0.05)
-        q = np.concatenate([np.column_stack([u, bz, 0 * u - 0.16]), np.column_stack([u, 0 * u + base + 0.6, 0 * u - 0.16])])
-        k = len(u)
-        t = [y for i in range(k - 1) for y in ((i, i + 1, k + i + 1), (i, k + i + 1, k + i))]
+        k = len(u)                                          # au-dessus des pierres, elle recule : les écailles passent devant elle
+        q = np.concatenate([np.column_stack([u, h, 0 * u - e]) for h, e in ((bz, 0.16), (np.maximum(bz + 0.02, base - 0.50), 0.34), (0 * u + base + 0.6, 0.34))])
+        t = [y for j in (0, k) for i in range(k - 1) for y in ((j + i, j + i + 1, j + k + i + 1), (j + i, j + k + i + 1, j + k + i))]
         from .formes import oriente
-        m.ajoute(carte(q), oriente(carte, q, t), q[:, :2] / 3, "Strate", c=np.tile((0.25, 0.8, 0, 0), (2 * k, 1)))
+        m.ajoute(carte(q), oriente(carte, q, t), q[:, :2] / 3, "Strate", c=np.tile((0.25, 0.8, 0, 0), (3 * k, 1)))
     nv = 13                                                  # claveaux
     t = np.linspace(-RIVE, RIVE, nv + 1)
     ex = lambda u, e: np.column_stack([u * (1 + e / RIVE), zs + (a + e) * arche(u) - 0.02])
@@ -449,7 +481,7 @@ def embrasure(cases, boss=False, decalage=0, d=0):
         sabot(m, carte(np.array([[g * 2.24, 0, 0.16]]))[0], 0.33, d)
     c0 = carte(np.array([[0, 4.86, 0.36]]))[0]
     n0 = np.degrees(np.arctan2(o, float(y_r(0)) + dem))
-    m.joint(anneau_rompu(0.42, d), pose(*c0, lacet=-n0))
+    scelle_medaille(m, pose(*c0, lacet=-n0), 0.40, d)
     return m
 
 
@@ -502,13 +534,16 @@ def sur_gouffre(cases, a):
     return rr * np.sin(a), c0 - 6 + rr * np.cos(a) * 0.72, n / np.linalg.norm(n)
 
 
+PLAFOND = 26.0                                              # où la roche se referme au-dessus du gouffre
+
+
 def gouffre(cases, d=0):
     """Ce qu'on voit par la baie : la paroi du Titan, courbe et strée. Origine au centre de l'arène, ouvert vers +Y. La chaîne est à part : le jeu la tend."""
     m, r = Maille(), alea("gouffre", cases)
     rm = rayon_mur(cases)
-    R1, H0, H1 = R_GOUFFRE, -26.0, 26.0
+    R1, H0, H1 = R_GOUFFRE, -26.0, PLAFOND
     c0 = rm + 8.5
-    n = 46 if d < 2 else 18
+    n = 92 if d < 1 else 64 if d < 2 else 18
 
     def carte(q):
         a = q[:, 0] / R1
@@ -519,14 +554,14 @@ def gouffre(cases, d=0):
     for p in polys:
         ecaille(m, p, carte, 0.26 + float(np.clip(r.normal(0, 0.20), -0.28, 0.55)), r, d=max(1, d), bombe=r.uniform(0.30, 0.62), joint=0.045, creux=r.uniform(0.0, 0.35), ton=r.uniform(0.25, 0.85))      # les unes devant les autres, comme de vraies plaques
     x, y = np.linspace(-lar / 2, lar / 2, n), np.linspace(H0, H1, n)
-    grille(m, carte, x, y, "Strate", h=-0.05, c=(0.45, 0.55, 0, 0))
+    grille(m, carte, x, y, "Strate", h=0.07, c=(0.45, 0.55, 0, 0))      # la chair entre les écailles : elle remonte au ras de leur pied
     return m
 
 
 def chaine_gouffre(d=0):
-    """La grande chaîne d'Oréa, vue par la baie : le même fer que dans le puits, des maillons de cinq mètres. Origine à hauteur du sol de l'arène, au milieu de sa course."""
-    l, e, n = 5.2, 0.60, 9
-    return chaine(n, l, e, d, haut=n * (l - 2 * e * 1.04) / 2 + 3.0, etai=True, graine=3, large=0.60)
+    """La grande chaîne d'Oréa, vue par la baie : le même fer que dans le puits, des maillons de cinq mètres. Origine à hauteur du sol de l'arène."""
+    l, e, n = 5.2, 0.56, 14
+    return chaine(n, l, e, d, haut=PLAFOND + 1.6, etai=True, graine=3)     # elle sort de la roche, là-haut, et se perd en bas dans la brume
 
 
 def devant_gouffre(cases):

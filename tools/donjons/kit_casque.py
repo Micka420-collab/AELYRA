@@ -12,7 +12,7 @@ from __future__ import annotations
 import numpy as np
 
 from .bruits import lisse, volume
-from .ferrures import Coup, anneau, base, bernique, brins, clou, frappe, nappe, ourlet, touche
+from .ferrures import Coup, anneau, base, bernique, brins, clou, couture, frappe, nappe, ourlet, touche
 from .formes import Maille, _unite, accorde, alea, balayage, boite, courbe, normales, pose, tournage
 from .kit_portes import maillon
 
@@ -123,6 +123,13 @@ class Forge:
         nappe(self.m, P, len(A), len(S), matiere, c, np.asarray(oeil) * self.H, vers=vers, ferme=ferme, dec=tuple(self.r.uniform(0, 1, 2)))
         return P.reshape(len(A), len(S), 3)
 
+    def borde(self, X, Y, bords, matiere="Fer", c=(0.5, 0.25, 0.80, 0)):
+        """Ferme la tôle entre sa face X et son envers Y (colonnes, points) : g et d pour les deux bouts, b et h pour le bas et le haut."""
+        loin = X.reshape(-1, 3).mean(0) * 0.5 + Y.reshape(-1, 3).mean(0) * 0.5
+        for q in bords:
+            x, y = {"g": (X[0], Y[0]), "d": (X[-1], Y[-1]), "b": (X[:, 0], Y[:, 0]), "h": (X[:, -1], Y[:, -1])}[q]
+            couture(self.m, x, y, loin, matiere, c, (*c[:1], 0.9, 0.0, 0))
+
     def rive(self, a, z, r, matiere="Fer", ton=0.5, loin=0.9, vers=None):
         """Un rivet posé là où un rayon venu de dehors touche la tôle."""
         o = self.V(np.array([a]), np.array([loin]), np.array([z]))[0]
@@ -199,12 +206,14 @@ class Forge:
         if d >= 2:
             prof = [prof[0], prof[1], prof[-2], prof[-1]]
         cran = lambda a: np.exp(-(((_autour(a) / PAS) % 1 - 0.5) * PAS / 0.017) ** 2) if d == 0 else 0 * a
-        for i, (k0, k1) in enumerate(((0, 1), (1, 4), (4, 5), (5, 8), (8, 9)) if d < 2 else ((0, 1), (1, 2), (2, 3))):      # les plis du métal gardent leur arête
+        plis = ((0, 1), (1, 4), (4, 5), (5, 8), (8, 9)) if d < 2 else ((0, 1), (1, 2), (2, 3))      # les plis du métal gardent leur arête
+        for i, (k0, k1) in enumerate(plis):
+            oeil = (0, 0, {0: 5, len(plis) - 1: -5}.get(i, -0.6))      # la lèvre du bas regarde en bas, celle du haut regarde en haut
             R, Z = np.array([p[1] for p in prof[k0:k1 + 1]]), np.array([p[0] for p in prof[k0:k1 + 1]])
             haut = Z > 0.356
             f = lambda a, s, R=R, Z=Z: (np.interp(s, np.arange(len(R)), R) - 0.006 * cran(a) * (np.interp(s, np.arange(len(R)), Z) > 0.356), np.interp(s, np.arange(len(R)), Z) - 0.011 * cran(a) * (np.interp(s, np.arange(len(R)), Z) > 0.356))
             vif = 0.85 if k1 - k0 > 1 else 0.10
-            self.pose_nappe(A, np.arange(len(R)), f, "Cuivre", 0.52, 0.70 if k0 in (0, 8) else 0.25, lambda a, s, v=vif: np.full(a.shape, v), oeil=(0, 0, 5 if k0 == 0 else -0.6), ferme=True, bosses=False, grain=0.0018, cle=20 + i)
+            self.pose_nappe(A, np.arange(len(R)), f, "Cuivre", 0.52, 0.70 if i in (0, len(plis) - 1) else 0.25, lambda a, s, v=vif: np.full(a.shape, v), oeil=oeil, ferme=True, bosses=False, grain=0.0018, cle=20 + i)
         if d < 2:
             for k in range(LAMES):
                 self.rive(FRONT + k * PAS, (zb + 0.374) / 2 + 0.002, 0.0165, "Cuivre", 0.6)
@@ -239,7 +248,7 @@ class Forge:
             return lisse(s, 0.80, 0.99) * (0.62 + 0.8 * k) + 0.55 * lisse(cote, 0.80, 1.0) * lisse(s, 0.45, 0.9) * (0.5 + k) + pres_e(a) * lisse(s, 0.5, 0.95) * 0.7
         creux = lambda a, s: 0.80 * lisse(s, 0.30, 0.17) + 0.30 * lisse(-np.cos(26 * (a - FRONT)), 0.6, 1.0) * lisse(s, 0.4, 0.8)
         haut = self.pose_nappe(A, S, lambda a, s: self._bord(a, s), "Laque", 0.46, creux, use, oeil=(0, 0, -6), ferme=True, bosses=False, grain=0.0022, cle=31)
-        sous = self.pose_nappe(A, S[:: (1 if d > 1 else 2)], lambda a, s: self._bord(a, s, 1.0), "Fer", 0.22, lambda a, s: 0.95 - 0.35 * s, lambda a, s: 0.55 * lisse(s, 0.9, 1.0), oeil=(0, 0, 6), ferme=True, bosses=False)
+        sous = self.pose_nappe(A, S[::2] if len(S) % 2 and d < 2 else S, lambda a, s: self._bord(a, s, 1.0), "Fer", 0.22, lambda a, s: 0.95 - 0.35 * s, lambda a, s: 0.55 * lisse(s, 0.9, 1.0), oeil=(0, 0, 6), ferme=True, bosses=False)
         a, b = haut[:, -1], sous[:, -1]                     # la tranche : fer nu
         k = len(a)
         i = np.arange(k - 1)
@@ -290,12 +299,13 @@ class Forge:
             return g
         use_b = lambda a, s: 0.9 * lisse(np.abs(_autour(a)), L - 0.05, L) + 0.85 * lisse(np.abs(_autour(a)), 0.085, 0.01) * (0.55 + n_(a, s, 82)) + lisse(s, 0.07, 0.0) * (0.55 + 0.8 * n_(a, s, 83))
         S1, S2 = np.linspace(0, 1, (18, 7, 3, 2)[d]), np.linspace(0, 1, (36, 13, 5, 3)[d])
-        self.pose_nappe(A, S1, haut, "Laque", 0.44, creux_h, use_h, grain=0.0030, cle=51)
-        self.pose_nappe(A, S2, bas, "Laque", 0.44, creux_b, use_b, grain=0.0030, cle=51)
+        devant = (self.pose_nappe(A, S1, haut, "Laque", 0.44, creux_h, use_h, grain=0.0030, cle=51),
+                  self.pose_nappe(A, S2, bas, "Laque", 0.44, creux_b, use_b, grain=0.0030, cle=51))
         if d < 3:                                           # l'envers, noir de suie
-            e = 0.016
-            for f, S in ((haut, S1), (bas, S2)):
-                self.pose_nappe(A[::2] if d < 2 and len(A) % 2 else A, S[::2] if len(S) % 2 else np.linspace(0, 1, max(3, len(S) // 2)), lambda a, s, f=f: ((lambda q: (q[0] - e, q[1]))(f(a, s))), "Fer", 0.12, 1.0, 0.0, vers=-1)
+            e = 0.010                                       # assez mince pour finir dans le jonc du bord, et non contre lui
+            for f, S, X in zip((haut, bas), (S1, S2), devant):
+                Y = self.pose_nappe(A[::2] if d < 2 and len(A) % 2 else A, 0.018 * (f is bas) + (1 - 0.018 * (f is bas)) * (S[::2] if len(S) % 2 else np.linspace(0, 1, max(3, len(S) // 2))), lambda a, s, f=f: ((lambda q: (q[0] - e, q[1]))(f(a, s))), "Fer", 0.12, 1.0, 0.0, vers=-1)
+                self.borde(X, Y, "gd")
         # la fente : un ourlet de cuivre noirci en haut, poli en bas
         k = (72, 30, 12, 6)[d]
         b = FRONT + np.linspace(-FENTE_A, FENTE_A, k + 1)
@@ -377,7 +387,8 @@ class Forge:
             S = np.linspace(0, 1, (12, 6, 3, 2)[d])
             P = self.pose_nappe(FRONT + x, S, f, "Laque", (0.40, 0.55, 0.47)[i], lambda a, s: 0.75 * lisse(s, 0.80, 0.95) + 0.3 * lisse(s, 0.0, 0.1) * lisse(s, 0.3, 0.1), lambda a, s: lisse(s, 0.16, 0.02) * (0.6 + 0.9 * n_(a, s)), grain=0.0030, cle=55 + i)
             if d < 3:
-                self.pose_nappe((FRONT + x)[::2] if len(x) % 2 else FRONT + x, S[[0, len(S) // 2, -1]] if len(S) > 2 else S, lambda a, s, f=f: ((lambda q: (q[0] - 0.010, q[1]))(f(a, s))), "Fer", 0.15, 1.0, 0.0, vers=-1)
+                Y = self.pose_nappe((FRONT + x)[::2] if len(x) % 2 else FRONT + x, S[::2] if len(S) % 2 else S, lambda a, s, f=f: ((lambda q: (q[0] - 0.010, q[1]))(f(a, s))), "Fer", 0.15, 1.0, 0.0, vers=-1)
+                self.borde(P, Y, "gdh")
             ourlet(self.m, P[:, 0], 0.0082 * H, "Cuivre", d, c=(0.55, 0.15, 0.85, 0), haut=(0, 0, 1))
             if d == 0:
                 for u in np.linspace(1.74, 2 * np.pi - 1.74, 7):
@@ -408,8 +419,10 @@ class Forge:
         # le tour de cou de cuir, du bas des lames au bandeau
         x = np.linspace(1.42, 2 * np.pi - 1.42, (36, 16, 8, 4)[d] + 1)
         g = lambda a, s: (np.interp(s, [0, 0.35, 1], [0.322, 0.346, 0.346]) + 0.004 * np.sin(20 * a) * (d == 0), -0.232 + 0.530 * s)
-        self.pose_nappe(FRONT + x, np.linspace(0, 1, (10, 5, 3, 2)[d]), g, "Cuir", 0.35, lambda a, s: 0.75 - 0.3 * np.sin(10 * a) ** 2, 0.1, vers=-1, bosses=False)
-        self.pose_nappe(FRONT + x, np.linspace(0, 1, 3), lambda a, s: ((lambda q: (q[0] + 0.004, q[1]))(g(a, s))), "Cuir", 0.35, 0.8, 0.0, vers=1, bosses=False)      # vu par les fentes des tempes
+        S = np.unique(np.append(np.linspace(0, 1, (10, 5, 3, 2)[d]), 0.35))      # les mêmes points des deux côtés, sinon l'endroit passe à travers l'envers
+        Y = self.pose_nappe(FRONT + x, S, g, "Cuir", 0.35, lambda a, s: 0.75 - 0.3 * np.sin(10 * a) ** 2, 0.1, vers=-1, bosses=False)
+        X = self.pose_nappe(FRONT + x, S, lambda a, s: ((lambda q: (q[0] + 0.004, q[1]))(g(a, s))), "Cuir", 0.35, 0.8, 0.0, vers=1, bosses=False)      # vu par les fentes des tempes
+        self.borde(X, Y, "gdh", "Cuir", (0.45, 0.35, 0.50, 0))
         if d < 3:
             q = self.V(FRONT + x, 0 * x + 0.324, 0 * x - 0.232)
             ourlet(self.m, q, 0.0100 * H, "Cuir", d, c=(0.45, 0.2, 0.55, 0), haut=(0, 0, 1))
@@ -421,8 +434,8 @@ class Forge:
         L, R, z0, z1 = 1.18, 0.272, -0.030, 0.172
         a = FRONT + np.linspace(-L - 0.06, L + 0.06, (30, 14, 8, 5)[d])
         fond = lambda a, s: (0 * a + R - 0.036, z0 - 0.012 + (z1 - z0 + 0.030) * s)
-        self.pose_nappe(a, np.linspace(0, 1, 3), fond, "Fer", 0.10, 1.0, 0.0, bosses=False)
-        self.pose_nappe(a, np.linspace(0, 1, 3), lambda a, s: ((lambda q: (q[0] - 0.008, q[1]))(fond(a, s))), "Fer", 0.10, 1.0, 0.0, vers=-1, bosses=False)
+        plaque = self.pose_nappe(a, np.linspace(0, 1, 3), fond, "Fer", 0.10, 1.0, 0.0, bosses=False)
+        self.borde(plaque, self.pose_nappe(a, np.linspace(0, 1, 3), lambda a, s: ((lambda q: (q[0] - 0.008, q[1]))(fond(a, s))), "Fer", 0.10, 1.0, 0.0, vers=-1, bosses=False), "gdbh", c=(0.15, 0.8, 0.2, 0))
         chaud = lambda x, h: np.clip((1 - np.abs(x / (L + 0.10)) ** 2.2), 0, 1) * (0.45 + 0.75 * (1 - h) ** 0.7)
         # le lit : une surface qui couve, derrière et entre les boulets
         A, S = FRONT + np.linspace(-L, L, (76, 34, 14, 8)[d] + 1), np.linspace(0, 1, (13, 7, 4, 3)[d])
@@ -432,6 +445,7 @@ class Forge:
         k = volume(np.column_stack([aa * 9, ss * 5, 0 * aa]), 0.55, 3, 6)
         vif = chaud(_autour(aa), ss) * np.clip(0.75 + 1.1 * k, 0.12, 1.15)
         nappe(self.m, P, len(A), len(S), "Braise", np.column_stack([0 * aa + 0.5, 0 * aa, 0 * aa, np.clip(vif, 0, 1)]), (0, 0, (0.07 - 1) * H), tuile=1.0)
+        self.borde(P.reshape(len(A), len(S), 3), plaque, "gdbh", c=(0.15, 0.9, 0.1, 0))      # le bac : la tôle revient devant les braises
         UV = []
         if d < 2:
             boule, faces = _boulet(1 if d == 0 else 0)
@@ -471,7 +485,8 @@ class Forge:
                 balayage(self.m, courbe(self.V(np.full(4, b), np.array([q[0] for q in p]), np.array([q[1] for q in p])), (9, 5)[d]), 0.0062 * H, "Fer", cotes=(6, 4)[d], c=fer)
             for s in (-1, 1):                               # deux pattes la tiennent au masque
                 b = FRONT + s * (L + 0.03)
-                balayage(self.m, courbe(self.V(np.array([b, b, b]), np.array([R - 0.02, 0.32, 0.362]), np.array([z1 - 0.01, z1 + 0.02, z1 + 0.012])), 7), 0.0075 * H, "Fer", cotes=(6, 4)[d], c=fer)
+                r_ = float(_r_masque(np.array([b]), np.array([z1 + 0.012]))[0])
+                balayage(self.m, courbe(self.V(np.array([b, b, b, b]), np.array([R - 0.038, 0.300, r_ - 0.030, r_ - 0.0085]), np.array([z1 - 0.01, z1 + 0.02, z1 + 0.014, z1 + 0.012])), 7), 0.0075 * H, "Fer", cotes=(6, 4)[d], c=fer)
 
     # ---- la crête, le sommet, les sangles ---------------------------------------------------------------------------------------------------------------
     def crete(self):
@@ -505,7 +520,7 @@ class Forge:
     def sommet(self):
         H, d = self.H, self.d
         n = (39, 20, 10, 6)[d]
-        tournage(self.m, (np.array([(0.112, 0.900), (0.116, 0.910), (0.104, 0.926), (0.078, 0.948), (0.052, 0.960), (0.044, 0.974), (0.046, 0.984), (0.030, 0.990), (0.0, 0.991)]) - (0, 1.0)) * H, "Cuivre", cotes=n, vif=0.9, c=(0.58, 0.15, 0.70, 0),
+        tournage(self.m, (np.array([(0.110, 0.884), (0.1125, 0.900), (0.116, 0.910), (0.104, 0.926), (0.078, 0.948), (0.052, 0.960), (0.044, 0.974), (0.046, 0.984), (0.030, 0.990), (0.0, 0.991)]) - (0, 1.0)) * H, "Cuivre", cotes=n, vif=0.9, c=(0.58, 0.15, 0.70, 0),
                  section=(lambda a: 1 + 0.030 * np.cos(LAMES * a)) if d < 2 else None)
         if d == 0:
             for k in range(6):
@@ -653,8 +668,8 @@ def sangle(m, q, large, epais, dehors, d=0, trous=(), boucle=False, ronge=False,
         if d < 2:
             balayage(m, courbe([o - t_ * h * 0.02 + w_ * epais * 0.6, o + t_ * h * 0.35 + w_ * epais * 1.3, o + t_ * h * 0.85 + w_ * large * 0.075, o + t_ * h * 1.06 + w_ * large * 0.055], 8), np.linspace(large * 0.042, large * 0.026, 8), "Fer", cotes=(7, 5)[d], c=(0.5, 0.15, 0.8, 0))
             o, t_, u_, w_ = lit(0.925)
-            z = [(-l * 0.80, -epais), (-l * 0.80, epais), (l * 0.80, epais), (l * 0.80, -epais)]
-            p = np.array([o + u_ * a + w_ * b * 1.05 for a, b in z])
+            la, lb = large * 0.542, epais * 0.58 + large * 0.022      # il serre : un passant qui bâille ne tient rien
+            p = np.array([o + u_ * a + w_ * b for a, b in ((-la, -lb), (-la, lb), (la, lb), (la, -lb))])
             p = np.vstack([(p[i] * (1 - f) + p[(i + 1) % 4] * f)[None] for i in range(4) for f in (0.04, 0.5, 0.96)])
             balayage(m, p, np.tile((large * 0.085, large * 0.022), (len(p), 1)), "Cuir", cotes=6, ferme=True, haut=t_, c=(0.4, 0.3, 0.5, 0))
     if ronge and d == 0:

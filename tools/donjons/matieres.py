@@ -329,7 +329,7 @@ def bois(n, graine=8):
     r = np.random.default_rng(graine)
     phase = 31 * x + 3.1 * nuage(n, 2, 4, graine + 1, fy=1) + 0.55 * nuage(n, 9, 2, graine + 11, fy=1)
     noeud, coeur = np.zeros((n, n)), np.zeros((n, n))
-    for _ in range(5):
+    for _ in range(2):
         cx, cy, t = r.uniform(0, 1), r.uniform(0, 1), r.uniform(0.55, 1.0)
         ex, ey = (x - cx + 0.5) % 1 - 0.5, (y - cy + 0.5) % 1 - 0.5
         d = np.hypot(ex * 2.7, ey) / t
@@ -512,11 +512,12 @@ def micro(famille, n=1024, graine=31):
         corps, fin, piq = nuage(n, 16, 5, g + 5, 0.84), nuage(n, 170, 2, g + 1, 0.9), np.maximum(seme(600, 0.0042, 2, lisse(nuage(n, 6, 3, g + 3), -0.1, 0.3)), seme(60, 0.0090, 7))
         h = 0.20 * corps + 0.08 * fin - 0.30 * ra - 0.40 * rb - 0.50 * piq
         ton, rug = 0.60 * corps + 0.20 * fin + 0.34 * ra + 0.42 * rb - 0.85 * piq, 0.75 * nuage(n, 18, 4, g + 4, 0.8) + 0.5 * piq - 0.25 * ra - 0.25 * rb
-    else:                                                    # bois : la fibre court dans la longueur (horizontale de l'image), les vaisseaux l'ouvrent, elle se lève par endroits
+    else:                                                    # bois : la fibre court dans la longueur, comme les cernes (verticale de l'image), les vaisseaux l'ouvrent, elle se lève par endroits
         fibre, fin, corps = nuage(n, 5, 4, g, 0.84, fy=70), nuage(n, 22, 2, g + 1, 0.9, fy=230), nuage(n, 16, 4, g + 5, 0.84)
         vaisseaux = np.maximum(seme(900, 0.0062, 2, None, (0.10, 1.0)), seme(120, 0.0120, 3, None, (0.07, 1.0)))
         h = 0.44 * fibre + 0.16 * fin + 0.08 * corps - 0.60 * vaisseaux
         ton, rug = 0.66 * fibre + 0.22 * fin + 0.20 * corps - 0.95 * vaisseaux, 0.4 * corps + 0.3 * fibre + 0.6 * vaisseaux
+        h, ton, rug = h.T, ton.T, rug.T                      # en travers des cernes, ce grain faisait une toile tissée de chaque planche
     borne = lambda x: np.clip(0.5 + 0.5 * (x - x.mean()) / (2.8 * x.std()), 0, 1)
     no = normale(norme(h), MICRO[famille]) * 0.5 + 0.5
     return (np.dstack([no[..., 0], no[..., 1], borne(ton), borne(rug)]) * 255 + 0.5).astype(np.uint8)

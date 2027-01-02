@@ -6,7 +6,7 @@ import numpy as np
 from .bruits import lisse, volume
 from .formes import Maille, SOL, accorde, alea, appareil, au_dessus, balayage, bloc, boite, courbe, ecaille, grille, oriente, os_long, pavage, plan, pose, rectangle, tournage
 from .kit import CASE, GABARIT, PIECE, RIVE, arche, berniques, carapace, carte_voute, collier, corde, gravats, lampe_seve, mur, pierres, rivet, sabot, voute_z
-from .kit_portes import DEMI, EPAIS, FLECHE, NAISSANCE, anneau_rompu, chaine, hauteur_porte, maillon
+from .kit_portes import DEMI, EPAIS, FLECHE, NAISSANCE, anneau_rompu, chaine, hauteur_porte, maillon, pas_de_chaine
 
 BARREAUX, PAS_BARREAU = 40, 0.28           # quarante barreaux ; en comptant d'en haut, le dernier manque
 FUT = 1.62                                 # rayon du puits de l'échelle
@@ -251,7 +251,7 @@ def atre(d=0):
     if d < 2:
         t = np.linspace(0, np.pi, 13 if d == 0 else 7)
         balayage(m, np.column_stack([0.275 * np.cos(t), 0 * t - 0.50, 1.03 + 0.30 * np.sin(t)]), 0.012, "Fer", cotes=6 if d == 0 else 4, haut=(0, 1, 0), c=(0.6, 0.05, 0.8, 0))
-        m.joint(chaine(4, 0.115, 0.010, d + 1, haut=0.0), pose(0, -0.50, 1.72))
+        m.joint(chaine(4, 0.115, 0.010, d + 1, haut=1.72, bas=1.302), pose(0, -0.50, 0))      # le dernier maillon passe sous l'anse
         balayage(m, courbe([(0.10, -0.52, 0.86), (0.19, -0.56, 1.10), (0.27, -0.60, 1.36), (0.25, -0.63, 1.42)], 9 if d == 0 else 5), 0.010, "Cuivre", cotes=5, c=(0.8, 0, 0.9, 0))
         for x in (-0.62, -0.48, 0.52):                      # ce qu'on y pendait
             balayage(m, courbe([(x, -0.80, 1.62), (x, -0.815, 1.40), (x + 0.01, -0.815, 1.20)], 5), 0.008, "Cuivre", cotes=4, c=(0.7, 0, 0.8, 0))
@@ -326,10 +326,10 @@ def eau_puits(d=0):
     return m
 
 
-def grande_chaine(n=11, d=0, v=0):
+def grande_chaine(n=15, d=0, v=0):
     """La chaîne d'Oréa : maillons de 4,20 m à étai. Origine au milieu ; elle traverse la pièce de haut en bas."""
     l, e = 4.2, 0.46
-    m = chaine(n, l, e, d, haut=n * (l - 2 * e * 1.04) / 2, etai=True, graine=11 + v, large=0.60)
+    m = chaine(n, l, e, d, haut=n * pas_de_chaine(l, e) / 2, etai=True, graine=11 + v)
     r = alea("grande_chaine", v)
     if d < 2:
         for _ in range(34 if d == 0 else 16):               # colonies de berniques sur le fer ; là où le rayon passe dans le maillon, il n'y a rien
@@ -424,7 +424,8 @@ def cabine(d=0):
     # la niche de carapace autour, et la chaîne qui la tire
     for o, u, w, larg in (((0, y1 + 0.18, 0), (1, 0, 0), (0, -1, 0), 3.2), ((-l - 0.20, (y0 + y1) / 2, 0), (0, 1, 0), (1, 0, 0), 2.7), ((l + 0.20, (y0 + y1) / 2, 0), (0, -1, 0), (-1, 0, 0), 2.7)):
         carapace(m, [p - (0, 0.3) for p in pavage(larg, 6.2, 14, 3 + int(larg * 10) + int(o[0] > 0))], plan(o, u, (0, 0, 1), w), r, max(d, 1), h=0.05, lueur=0.7)
-    m.joint(chaine(8, 0.42, 0.045, max(d, 1), haut=6.6), pose(0, (y0 + y1) / 2, 0))
+    m.joint(maillon(0.44, 0.040, max(d, 1), large=0.95), pose(0, (y0 + y1) / 2, 3.715))      # la manille, autour de la barre
+    m.joint(chaine(8, 0.42, 0.045, max(d, 1), haut=6.6, bas=3.767, roule=90), pose(0, (y0 + y1) / 2, 0))
     balayage(m, [(-l, (y0 + y1) / 2, 3.64), (l, (y0 + y1) / 2, 3.64)], 0.07, "Fer", cotes=(10, 7, 5, 4)[d])
     m.joint(lampe_seve(d, 0.9), pose(0.75, (y0 + y1) / 2, 3.58))
     return m
@@ -512,29 +513,6 @@ def pieu_casque(v=0, d=0):
         balayage(m, np.column_stack([0.09 + 0.030 * np.cos(a), 0 * a - 0.31, 0.95 + 0.030 * np.sin(a)]), 0.007, "Cuivre", cotes=4)
         balayage(m, [(0.09, -0.31, 0.92), (0.09, -0.31, 0.79)], 0.007, "Cuivre", cotes=4)
         boite(m, (0.045, 0.012, 0.035), "Cuivre", o=(0.112, -0.31, 0.805), biseau=0.003, d=1, r=r)
-    return m
-
-
-def tableau_releve(d=0):
-    """Le tableau de la relève : treize crochets, douze jetons retournés. Le treizième attend. Contre un mur, 3,30 m de large."""
-    m, r = Maille(), alea("releve")
-    l = 3.2
-    for i in range(6):
-        boite(m, (l + r.uniform(-0.06, 0.06), 0.05, 0.235), "Bois", o=(0, -0.10, 1.05 + i * 0.245), biseau=0.010, d=d, r=r, fil=0, ton=r.uniform(0.35, 0.7))
-    for g in (-1, 1):
-        os_long(m, [(g * (l / 2 - 0.05), -0.15, -0.05), (g * (l / 2 - 0.10), -0.17, 1.2), (g * (l / 2 - 0.02), -0.14, 2.75)], 0.065, 0.045, r, d, cotes=8, pas=0.25, tete=0.8)
-    n = 0
-    for j, (z, k) in enumerate(((2.10, 7), (1.45, 6))):
-        for i in range(k):
-            x = (i - (k - 1) / 2) * 0.40
-            n += 1
-            balayage(m, courbe([(x, -0.12, z), (x, -0.20, z - 0.01), (x, -0.21, z + 0.06)], 5 if d < 2 else 3), 0.012, "Cuivre", cotes=5 if d < 2 else 3, c=(0.7, 0, 0.7, 0))
-            if n == 13:                                     # le bois poli par les mains, et rien au crochet
-                continue
-            un = Maille()
-            tournage(un, [(0.0, -0.010), (0.075, -0.010), (0.088, 0.0), (0.075, 0.012), (0.0, 0.012)], "Cuivre" if n != 12 else "Fer", cotes=(14, 9, 6, 5)[d], c=(r.uniform(0.3, 0.8), 0.2, 0.5, 0))
-            m.joint(un, pose(x, -0.205, z - 0.12, lacet=r.uniform(-14, 14), tangage=90))
-    m.joint(anneau_rompu(0.22, d), pose(0, -0.16, 2.72))
     return m
 
 

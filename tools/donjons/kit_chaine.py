@@ -11,7 +11,7 @@ from .bruits import lisse, volume
 from .ferrures import boulon, clou
 from .formes import SOL, Maille, accorde, alea, balayage, bloc, boite, courbe, grille, plan, pose, rectangle, tournage
 from .kit_arene import mur_arene
-from .kit_portes import maillon
+from .kit_portes import maillon, pas_de_chaine
 
 AXE = -31.04                                                # cap de la chaîne dans le repère de combat : zéro droit devant qui entre, positif à droite
 VIDE, MARGELLE = 0.190, 0.155                               # demi-largeur de la rigole, largeur de sa bordure de pierre
@@ -19,8 +19,8 @@ DEMI = VIDE + MARGELLE                                      # ce qu'on ôte au d
 FOND = -0.335
 BOUCHE_Z = 0.30                                             # hauteur du milieu de la bouche de fer
 LIEN, FER = 0.56, 0.043                                     # un maillon : sa longueur, le rayon de son fer
-PAS = LIEN - 2 * FER * 1.06
-REPOS = -0.165                                              # axe de la chaîne au repos
+PAS = pas_de_chaine(LIEN, FER)                              # un maillon porte sur le suivant sans y entrer
+REPOS = -0.190                                              # axe de la chaîne au repos : elle pèse sur la gouttière
 TENDUE = 0.55                                               # et quand elle se tend
 MUR, VIDE_X = 17.30, 17.60                                  # du centre à la bouche de fer, du centre à la barre du chaumard (salle de 9 cases)
 
@@ -201,7 +201,7 @@ def chaumard(d=0):
         tournage(m, [(0.085, -0.10), (0.120, -0.05), (0.104, 0.05), (0.088, 0.24), (0.090, 0.42), (0.106, 0.60), (0.120, 0.71), (0.088, 0.77)], "Cuivre", cotes=(28, 18, 10, 6)[d], o=(g * 0.455, 0.06, 0), c=(0.5, 0.15, 0.75, 0))
         balayage(m, [(g * 0.455, 0.06, -0.20), (g * 0.455, 0.06, 0.92)], 0.040, "Fer", cotes=(10, 8, 6, 4)[d], c=(0.4, 0.3, 0.5, 0))
         for k, y in enumerate((-0.02, 0.44)) if d < 3 else ():       # le seuil de pierre, de part et d'autre de la rigole
-            bloc(m, rectangle(*((DEMI, -0.25) if g > 0 else (-0.79, -0.25)), *((0.79, 0.62) if g > 0 else (-DEMI, 0.62))), SOL, -0.003, "Dalle", r, joint=0.008, biseau=0.02, fond=-0.50, d=d, ton=0.35) if k == 0 else None
+            bloc(m, rectangle(*((DEMI, -0.25) if g > 0 else (-0.79, -0.25)), *((0.79, 0.62) if g > 0 else (-DEMI, 0.62))), SOL, 0.0050, "Dalle", r, joint=0.008, biseau=0.02, fond=-0.50, d=d, ton=0.35) if k == 0 else None
         if d < 2:
             for z in (-0.02, 0.42, 0.80):
                 for y in (0.02, 0.44):

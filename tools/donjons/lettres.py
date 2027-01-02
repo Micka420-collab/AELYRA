@@ -224,11 +224,13 @@ def grave(m, contour, creux, carte, prof, matiere, c=(0.5, 0.05, 0.1, 0), pas=0.
     if d >= 1:                                              # de loin : une face pleine, les lettres posées un souffle devant
         V, T = _facettes(bord, None if d > 1 else 4 * pas)
         pose_(V, T, relief, matiere, teinte(V))
+        plat = V[T].mean(1)                                 # la face ne suit l'ondulation qu'à ses sommets : les lettres passent au-dessus du plus grand écart
+        souffle = 0.0010 + np.abs(relief(plat) - relief(V)[T].mean(1)).max()
         for s, mat, co, *_ in creux if d < 3 else ():
             if s.is_empty:
                 continue
             V, T = _facettes(s.simplify((0.0, 0.0006, 0.002, 0)[d]), None)
-            pose_(V, T, lambda q: relief(q) + 0.0012, mat, np.tile(co, (len(V), 1)), TUILE_M.get(mat, 1.0))
+            pose_(V, T, lambda q: relief(q) + souffle, mat, np.tile(co, (len(V), 1)), TUILE_M.get(mat, 1.0))
     else:
         lettres = shapely.union_all([x[0] for x in creux], grid_size=1e-6)
         dedans = bord.buffer(-biseau, join_style="mitre") if biseau else bord

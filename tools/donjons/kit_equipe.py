@@ -6,13 +6,16 @@ tank tient le gardien sur le médaillon. Quatre repères géants, un par quartie
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import cache
 
 import numpy as np
 
 from .formes import SOL, Maille, alea, balayage, boite, courbe, os_long, plan, pose, tournage
+from .ferrures import anneau, clou, enlace, touche
 from .kit import berniques, collier, corde, lampe_seve, rivet
 from .kit_casque import casque_geant
-from .kit_portes import chaine, maillon
+from .kit_portes import RONGE, chaine, maillon
+from . import kit_arene as A
 from .lettres import releve
 from .regles import CORPS, RAYON_POSTE
 
@@ -57,10 +60,10 @@ def cadran(rayon, marques, d=0, large=CORPS):
             if min(t, 2 * np.pi - t) < o + 0.02:
                 continue
             w = 0.055 / rayon
-            bande(m, r0 + e, r1 - e, t - w, t + w, d, flanc=False)
+            bande(m, r0 + e, r1 - e, t - w, t + w, d, z=HAUT_CUIVRE - 0.0008, flanc=False)
     for s in (1, -1):                                       # les deux bouts de l'anneau, en goutte
         c, u = np.array([np.cos(s * o), np.sin(s * o)]) * (r0 + r1) / 2, np.linspace(0, 2 * np.pi, (14, 10, 7, 5)[d], endpoint=False)
-        q = np.column_stack([c[0] + 0.25 * np.cos(u), c[1] + 0.25 * np.sin(u), np.full(len(u), HAUT_CUIVRE)])
+        q = np.column_stack([c[0] + 0.25 * np.cos(u), c[1] + 0.25 * np.sin(u), np.full(len(u), HAUT_CUIVRE + 0.0004)])
         m.ajoute(q, [(0, i, i + 1) for i in range(1, len(u) - 1)], q[:, :2], "Cuivre", n=np.tile((0, 0, 1.0), (len(u), 1)), c=np.tile((0.7, 0.05, 0.9, 0), (len(u), 1)))
     return m
 
@@ -116,7 +119,7 @@ def poste(nom, d=0):
     n = (40, 24, 14, 10)[d]
     a = np.linspace(0, 2 * np.pi, n, endpoint=False)
     q = np.column_stack([np.cos(a), np.sin(a)]) * (RAYON_POSTE - 0.04)
-    m.ajoute(np.column_stack([q, np.full(n, 0.0005)]), [(0, i, i + 1) for i in range(1, n - 1)], q, "Fer", n=np.tile((0, 0, 1.0), (n, 1)), c=np.tile((0.15, 0.55, 0, 0), (n, 1)))
+    m.ajoute(np.column_stack([q, np.full(n, 0.0034)]), [(0, i, i + 1) for i in range(1, n - 1)], q, "Fer", n=np.tile((0, 0, 1.0), (n, 1)), c=np.tile((0.15, 0.55, 0, 0), (n, 1)))
     bande(m, RAYON_POSTE - 0.06, RAYON_POSTE, -np.pi / 2 + o, 1.5 * np.pi - o, d)
     contours = [x * 0.72 for x in signe(nom, (14, 9, 6, 5)[d])]
     releve(m, contours, SOL, HAUT_CUIVRE, "Os", (1.0, 0.0, 0.5, 0), fond=None, d=d)
@@ -127,7 +130,7 @@ def poste_lueur(d=0):
     """Le filet de sève d'un poste, à part : le jeu l'allume."""
     m = Maille()
     o = np.radians(9)
-    return bande(m, RAYON_POSTE - 0.19, RAYON_POSTE - 0.09, -np.pi / 2 + o, 1.5 * np.pi - o, d, "Seve", (0.5, 0, 0, 1.0), z=0.003, flanc=False)
+    return bande(m, RAYON_POSTE - 0.19, RAYON_POSTE - 0.09, -np.pi / 2 + o, 1.5 * np.pi - o, d, "Seve", (0.5, 0, 0, 1.0), z=0.0044, flanc=False)
 
 
 # ---- les repères ------------------------------------------------------------------------------------------------------------------
@@ -154,7 +157,7 @@ def plaque(m, poly, carte, h, matiere, d=0, c=(0.5, 0.1, 0.6, 0), biseau=0.03, d
 
 
 def ancre(h=6.2, d=0, v=0):
-    """L'ancre des ancriers, pendue à plat contre un mur. Origine au sol, sur le nu du mur, qui est vers +Y. 6,20 m de haut, 0,85 m d'épaisseur."""
+    """L'ancre des ancriers, à plat contre un mur qui est vers +Y. Origine au sol. 6,20 m de haut, 0,85 m d'épaisseur."""
     m, r = Maille(), alea("ancre", v)
     k = h / 6.2
     y = -0.46
@@ -186,19 +189,13 @@ def ancre(h=6.2, d=0, v=0):
                 rivet(m, (x * k, y - 0.06 - 0.193 * k, zj + g * 0.11 * k), (0, -1, 0), 0.026 * k)
     # l'organeau et la chaîne qui la tient
     m.joint(maillon(1.10 * k, 0.085 * k, d, matiere="Fer", large=0.98), pose(0, y, 5.92 * k, lacet=8))
-    m.joint(chaine(5, 0.86 * k, 0.085 * k, d, haut=0.0, etai=True, graine=8, large=0.60), pose(0.0, y + 0.02, 9.55 * k))
-    for s in (-1, 1):                                       # deux corbeaux d'os la portent
-        os_long(m, [(s * 1.35 * k, 0.25, 1.30 * k), (s * 1.30 * k, -0.35, 1.42 * k), (s * 1.24 * k, -0.86, 1.72 * k)], 0.15 * k, 0.10 * k, r, d, cotes=8, pas=0.2, tete=0.7)
-    if d < 2:                                               # l'orin : la corde s'enroule et retombe
-        t = np.linspace(0, 1, 40 if d == 0 else 20)
-        a = t * 2 * np.pi * 3.4
-        e = 0.33 * k
-        corde(m, np.column_stack([e * np.cos(a), y + e * 0.86 * np.sin(a), (2.35 + 1.15 * t) * k]), 0.045 * k, d)
-        corde(m, [(0.30 * k, y - 0.14, 2.35 * k), (0.62 * k, y - 0.26, 1.95 * k), (0.86 * k, y - 0.20, 1.25 * k), (0.80 * k, y - 0.24, 0.62 * k)], 0.045 * k, d)
+    if d < 3:                                               # l'orin : cinq tours serrés sur la verge, son bout rompu pend
+        enlace(m, (0, y, 3.02 * k), (0, 0, 1), 5, 0.045 * k, d, portee=0.6, sur=("Fer",), vers=(0, -1, 0), graine=5, bout=1.9 * k)
+    if d < 2:
         def sur_bras(_):
-            t = np.radians(-90 + r.uniform(-46, 46))
+            t = np.radians(-90 + r.uniform(-34, 34))           # à l'écart des pattes
             return np.array([R * np.cos(t), y - 0.17 * k, 2.95 * k + R * np.sin(t)])
-        berniques(m, r, 7 if d == 0 else 3, sur_bras, d, serre=0.05)
+        berniques(m, r, 7 if d == 0 else 3, sur_bras, d, serre=0.05, sur=("Fer",))
     return m
 
 
@@ -222,27 +219,80 @@ LANTERNE = np.array([0.0, -1.30, -1.35]) * LANTERNE_E      # où brille sa flamm
 CASQUE_H, CASQUE_Z, CASQUE_Y = 3.1, 9.75, -2.25             # taille, sommet et avancée du casque géant
 CASQUE = np.array([0.0, CASQUE_Y, CASQUE_Z - 0.62 * CASQUE_H])
 FENTE = np.array([0.0, CASQUE_Y - 0.44 * CASQUE_H, CASQUE_Z - 0.93 * CASQUE_H])    # devant la braise du casque
-ANCRE_E, ANCRE_Y = 1.24, -0.22
-ANCRE = np.array([0.0, ANCRE_Y - 0.46 * ANCRE_E, 3.3 * ANCRE_E])
+ANCRE_E, ANCRE_Y, ANCRE_X, PENCHE = 1.12, -0.37, 0.34, 5.0                              # assez loin du mur pour que les pattes passent devant les côtes
+ANCRE = np.array([ANCRE_X, ANCRE_Y - 0.46 * ANCRE_E, 3.3 * ANCRE_E])
 
 
 def enseigne_casque(d=0):
-    """Le casque géant, pendu à une défense au-dessus de la porte qu'il garde. Origine au sol, sur le nu du mur ; la salle est vers -Y."""
+    """Le casque géant, pendu à une défense au-dessus de la porte qu'il garde. Origine au sol, sur le nu du mur ; la salle est vers -Y.
+    Un piton à oeil traverse l'os ; trois maillons descendent de lui jusqu'à l'anneau du casque, chacun pris dans le précédent."""
     m, r = Maille(), alea("enseigne_casque")
     z, y = CASQUE_Z + 0.95, CASQUE_Y
     os_long(m, [(0, 0.45, z - 1.7), (0, -0.30, z - 0.55), (0, -1.15, z + 0.22), (0, y - 0.05, z + 0.34), (0, y - 0.85, z - 0.02)], 0.34, 0.15, r, d, cotes=11, haut=(1, 0, 0), pas=0.35, tete=0.55)
     for t in (0.0, 0.20):                                   # deux cercles serrés
         collier(m, (0, y + 0.42 + t, z + 0.33), 0.20, d, h=0.07, axe=(0, 1, -0.10), ouvre=(0.5, 0, -1))
-    m.joint(chaine(3, 0.42, 0.042, d, haut=0.0, graine=2, matiere="Cuivre", large=0.62), pose(0, y, z + 0.14))
-    m.joint(casque_geant(CASQUE_H, d), pose(0, y, CASQUE_Z, lacet=0, tangage=-5))
+    un = Maille()
+    casque = casque_geant(CASQUE_H, d)
+    un.joint(casque, pose(0, 0, 0, tangage=-5))
+    dy = -0.20 * np.sin(np.radians(-5))                     # l'anneau du casque, une fois la tête penchée
+    dessous = touche(m, (0, y, z - 1.0), (0, 0, 1), ("Os",), 3.0)
+    dessus = touche(m, (0, y, z + 1.6), (0, 0, -1), ("Os",), 3.0)
+    zb, zh = (dessous[0][2], dessus[0][2]) if dessous and dessus else (z + 0.14, z + 0.50)
+    oeil = zb - 0.088
+    anneau(m, (0, y, oeil), (1, 0, 0), 0.062, 0.021, d, "Cuivre", c=(0.5, 0.12, 0.75, 0))
+    balayage(m, [(0, y, zb - 0.016), (0, y, zb + 0.05)], 0.027, "Cuivre", cotes=(12, 8, 5, 4)[d], c=(0.5, 0.3, 0.4, 0))
+    for zz, s in ((zb, -1), (zh, 1)):                       # une rondelle dessous, une rondelle et l'écrou rivé dessus
+        tournage(m, np.array([(0.0, -0.012), (0.066, -0.012), (0.070, -0.006), (0.066, 0.008), (0.0, 0.010)]), "Cuivre", cotes=(20, 12, 7, 5)[d], o=(0, y, zz - 0.002 * s), c=(0.5, 0.25, 0.55, 0))
+    boite(m, (0.075, 0.075, 0.040), "Cuivre", o=(0, y, zh + 0.024), biseau=0.008, d=d, ton=0.5)
+    e = 0.040
+    haut = oeil - 0.041 + 2 * e * (1 - 2 * RONGE) + 0.001   # le fer du premier maillon repose au fond de l'oeil
+    anse = CASQUE_Z + (-0.045 * CASQUE_H + 0.03 + 0.10 * CASQUE_H - 2 * 0.020 * CASQUE_H * (1 - RONGE)) * np.cos(np.radians(5))      # dessous de l'anneau du casque
+    bas = anse - 2 * e * (1 - 2 * RONGE) - 0.001
+    m.joint(chaine(3, 0.36, e, d, haut=haut, bas=bas, graine=2, matiere="Cuivre", roule=90), pose(0, y + dy / 2, 0))
+    m.joint(un, pose(0, y, CASQUE_Z))
     return m
 
 
-def ancre_murale(d=0):
-    """L'ancre des ancriers contre le mur du quartier nu, un peu de travers : elle a servi. Origine au sol, sur le nu du mur."""
-    m = Maille()
-    m.joint(ancre(6.2 * ANCRE_E, d), pose(0, ANCRE_Y, 0.35, roulis=-7))
+def ancre_murale(d=0, cases=9):
+    """L'ancre des ancriers contre le mur du quartier nu, un peu de travers : elle a servi. Origine au sol, sur le nu du mur.
+    Ses pattes passent devant les deux côtes, ses bras reposent sur deux corbeaux d'os scellés au mur ; sa chaîne tombe d'aplomb du dôme,
+    à mi-chemin des os qui se resserrent, pendue à un crampon de fer."""
+    m, k, r = Maille(), ANCRE_E, alea("ancre_murale")
+    g = pose(ANCRE_X, ANCRE_Y, 0.35, roulis=-PENCHE)
+    m.joint(ancre(6.2 * k, d), g)
+    y = ANCRE_Y - 0.46
+    for x in (-0.44, 0.80):                                 # entre les deux côtes, sous chaque bras
+        p = touche(m, (x, y, 0.2), (0, 0, 1), ("Fer",), 2.5)
+        z = (p[0][2] if p else 1.3) - 0.112 * k
+        os_long(m, [(x * 0.97, 0.28, z - 0.34 * k), (x * 0.99, 0.5 * ANCRE_Y, z - 0.16 * k), (x, y - 0.14 * k, z)], 0.15 * k, 0.10 * k, r, d, cotes=8, pas=0.2, tete=0.7)
+    x, y, z = (g @ [0, -0.46, (5.92 + 1.10 / 2 - 0.085) * k, 1])[:3]      # l'axe du fer de l'anneau, en haut
+    v = touche(_dome(cases), (x, y, z), (0, 0, 1), ("Ecaille",), 8.0)
+    haut, n = (v[0][2], v[1]) if v else (z + 4.5, np.array([0, 0, -1.0]))
+    e, f = 0.080 * k, 0.062
+    oeil = haut - 0.20                                      # le fond du crampon : la chaîne y repose
+    balayage(m, courbe([(x, y - 0.13, haut + 0.30), (x, y - 0.13, oeil + 0.10), (x, y - 0.07, oeil - 0.055), (x, y + 0.07, oeil - 0.055), (x, y + 0.13, oeil + 0.10), (x, y + 0.13, haut + 0.30)], (36, 22, 12, 8)[d]), f, "Fer", cotes=(14, 9, 6, 4)[d], haut=(1, 0, 0), c=(0.5, 0.25, 0.45, 0))
+    q = oriente_plat((x, y, haut), n)
+    plaque(m, np.array([(-0.26, -0.34), (0.26, -0.34), (0.30, -0.30), (0.30, 0.30), (0.26, 0.34), (-0.26, 0.34), (-0.30, 0.30), (-0.30, -0.30)]), q, 0.045, "Fer", d, biseau=0.02)
+    if d < 2:
+        for a in (-0.22, 0.22):
+            for b in (-0.26, 0.26):
+                o = q(np.array([[a, b, 0.045]]))[0]
+                clou(m, o, n, 0.032, d, "Fer")
+    m.joint(chaine(5, 0.86 * k, e, d, haut=oeil - 0.055 + f + 2 * e * (1 - 2 * RONGE), bas=z - 0.085 * k * (1 - 2 * RONGE) - 2 * e * (1 - RONGE), etai=True, graine=8, roule=98), pose(x, y, 0))
     return m
+
+
+@cache
+def _dome(cases):
+    return A.fuseau(cases, True, 0, 1)
+
+
+def oriente_plat(o, n):
+    """Carte d'une pièce plate posée en `o`, sa face tournée vers `n`."""
+    n = np.asarray(n, float) / np.linalg.norm(n)
+    u = np.cross((0, 1.0, 0), n)
+    u /= np.linalg.norm(u)
+    return plan(o, u, np.cross(n, u), n)
 
 
 # ---- la salle de chaque gardien ---------------------------------------------------------------------------------------------------

@@ -167,7 +167,7 @@ def niche(m, r, d, demi=0.58, prof=0.44, z0=0.97, zn=2.16, fleche=0.74, avant=-0
     m.ajoute(P, accorde(P, t, nn), P[:, [0, 2]] / 1.1 + 0.2, "Calcaire", n=nn, c=np.tile((0.30, 0.85, 0, 0), (2 * n, 1)))
     # la tablette : une dalle qui dépasse, l'arête mangée au milieu par quarante ans de mains
     lit = lambda p: np.column_stack([p[:, 0], 0.16 - p[:, 1], z0 + 0.012 + p[:, 2]])
-    creux_ = 0.022 + 0.010 * r.uniform()
+    creux_ = (0.022 + 0.010 * r.uniform()) * (d == 0)       # de loin la dalle est droite : son contour reste convexe
     xa = np.linspace(-demi - 0.10, demi + 0.10, (25, 9, 5, 2)[d])
     bord_ = 0.16 - avant + 0.055 - creux_ * np.exp(-(xa / 0.26) ** 2)
     contour = np.vstack([np.column_stack([xa, bord_]), [(demi + 0.10, -0.01)], [(demi - 0.02, -0.01)], np.column_stack([np.linspace(demi * 0.95, -demi * 0.95, (13, 7, 5, 3)[d]), -0.01 - (prof - 0.16) * np.sqrt(np.clip(1 - np.linspace(0.95, -0.95, (13, 7, 5, 3)[d]) ** 2, 0, 1))]), [(-demi - 0.10, -0.01)]])

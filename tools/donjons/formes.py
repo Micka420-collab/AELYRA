@@ -331,9 +331,13 @@ def bloc(m, poly, carte, h, matiere, r, joint=0.011, biseau=0.022, fond=-0.03, d
         lots_c.append(np.tile((ton, 1.0, 0, 0), (k, 1)))
         t += [x for i in range(k) for x in ((2 * k + j[i], 2 * k + s[i], s[i]), (2 * k + j[i], s[i], j[i]))]
     P, n = carte(np.concatenate(lots_p)), np.concatenate(lots_n)
+    vers = lambda f: (np.cross(P[f[:, 1]] - P[f[:, 0]], P[f[:, 2]] - P[f[:, 0]]) * n[f].mean(1)).sum()
     f = np.array(t[:k - 2])
-    if (np.cross(P[f[:, 1]] - P[f[:, 0]], P[f[:, 2]] - P[f[:, 0]]) @ nh.mean(0)).sum() < 0:      # carte à l'envers : tout le bloc se retourne
+    if vers(f) < 0:                                         # carte à l'envers : tout le bloc se retourne
         t = [x[::-1] for x in t]
+    f = np.array(t[k - 2:])
+    if vers(f) < 0:                                         # contour donné à rebours : ses bords seuls sont à retourner
+        t = t[:k - 2] + [x[::-1] for x in t[k - 2:]]
     return m.ajoute(P, t, np.concatenate(lots_uv), matiere, n=n, c=np.concatenate(lots_c))
 
 

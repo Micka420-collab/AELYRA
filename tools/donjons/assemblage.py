@@ -505,7 +505,7 @@ def _puits(D, p, lieu, trou):
             g = pose(q[0], q[1], z, lacet_de(n))
             D.met(D.module("colonne", R.colonne), g, lieu)
             D.lampe("POINT", (g @ [0, 0.82, 1.98, 1])[:3], 120, lieu=lieu, priorite=1 if (i + j) % 2 else 2, portee=10)
-    D.met(D.module("grande_chaine", R.grande_chaine, 15), pose(centre[0], centre[1], z - 1.0), lieu, role="chaine")
+    D.met(D.module("grande_chaine", R.grande_chaine, 20), pose(centre[0], centre[1], z - 1.0), lieu, role="chaine")
     D.mobiles.append(Mobile("chaine", "chaine", lieu, None, "treize_mesures", dict(balancement_deg=3.2, tension_s=1.4)))
     for g, dx, v in ((1, -0.65, 0), (-1, 0.55, 1)):         # deux cascades, au nord et au sud : elles tombent de la ville jusqu'à la mer
         D.met(D.module(f"cascade_puits_{v}", V.cascade, 1.5 - 0.3 * v, 46.4, 0.50, v), pose(centre[0] + dx, centre[1] + g * 3.72, z + 20.8, 0 if g > 0 else 180), lieu, seve=1.0)
@@ -669,6 +669,9 @@ def _ronde(D, p, lieu, portes):
     vide = lambda t: baies is not None and _ecart(t, baies) < np.radians(38)
     par_ou = lambda t, pas: next((s for s in (0, 180) if garde is not None and _ecart(t, np.radians(garde + s)) < pas / 2), None)      # la chaîne de garde sort par cette travée
     usages = _usages(plan, p, miennes, [t for t, *_ in travees], [vide(t) or par_ou(t, pas) is not None or any(_ecart(t, x) < 0.6 * pas for x in nus) for t, pas, _ in travees])
+    chevet = next((t for k, (t, _, _) in enumerate(travees) if any(u == "treizieme" for u, _ in usages.get(k, []))), None) if boss else None
+    cassee = None if chevet is None else min((t for t, _ in cotes), key=lambda t: _ecart(t, chevet - 0.5 * pas))      # la côte recousue veille à la tête du lit du treizième
+    cote_v = lambda t: 0 if not boss else 2 if cassee is not None and _ecart(t, cassee) < 0.01 else int(baies is not None and np.sin(t - baies) < 0)      # la gouttière de toutes les côtes regarde le gouffre
     voisins, rang = _suite(r, 32, 4), {}
     for i, (t, pas, k) in enumerate(travees):
         ap, e, yaw = rm * np.cos(pas / 2), 2 * rm * np.sin(pas / 2) / A.TRAVEE, np.degrees(t) - 90
@@ -699,7 +702,7 @@ def _ronde(D, p, lieu, portes):
             if genre == 1:
                 D.lampe("POINT", (g @ [0, 0.03, 2.12, 1])[:3], 75, lieu=lieu, priorite=3, portee=6)
         for usage, j in ici_:
-            _habille(D, p, lieu, usage, j, g, h)
+            _habille(D, p, lieu, usage, j, g, h, (cote_v(t + pas / 2), cote_v(t - pas / 2)))
     for i, (t, large) in enumerate(sorted([(t % (2 * np.pi), pas) for t, pas, _ in travees] + [(t % (2 * np.pi), l) for t, l in portails])):
         v, m = voisins[i % len(voisins)], bool(r.integers(2))
         n = D.module(f"{tete}_fuseau_{v}" + ("m" if m else ""), A.fuseau, C, boss, v, **(dict(miroir=True) if m else {}))
@@ -708,11 +711,9 @@ def _ronde(D, p, lieu, portes):
     recits = [t for k, (t, _, _) in enumerate(travees) if {u for u, _ in usages.get(k, [])} & {"releve", "reglement", "treizieme", "lit", "atelier", "ratelier"}]
     if boss:
         D.ligne_eau = z + A.CRUE
-    chevet = next((t for k, (t, _, _) in enumerate(travees) if any(u == "treizieme" for u, _ in usages.get(k, []))), None) if boss else None
-    cassee = None if chevet is None else min(range(len(cotes)), key=lambda i: _ecart(cotes[i][0], chevet - 0.5 * pas))      # la côte recousue veille à la tête du lit du treizième
     for i, (t, _) in enumerate(cotes):
         g = pose(cx + rm * np.cos(t), cy + rm * np.sin(t), z, np.degrees(t) - 90)
-        v = 0 if not boss else 2 if i == cassee else int(baies is not None and np.sin(t - baies) < 0)      # la gouttière de toutes les côtes regarde le gouffre
+        v = cote_v(t)
         # chez le gardien, le vent du gouffre a soufflé les lampes qui le bordent ; ailleurs on n'entretient que celles qui servent, et une de loin en loin
         allumee = not recits or (not (baies is not None and _ecart(t, baies) < np.radians(44)) and (i % 4 == 0 or min(_ecart(t, x) for x in recits) < 0.62 * A.TRAVEE / rm))
         D.met(D.module(f"{tete}_cote" + (f"_{v}" if v else ""), A.cote_arene, C, boss, **(dict(v=v) if v else {})), g, lieu, **(dict(patine=0.20, humide=0.24, cendre=0.05) if boss else {}), **({} if allumee else dict(seve=0.0)))      # l'os reste pâle : il doit se lire sous les lampes
@@ -783,17 +784,20 @@ def _usages(plan, p, portes, caps, pris):
     return r
 
 
-def _habille(D, p, lieu, usage, k, g, h):
-    """Pose ce que porte une travée. `g` suit l'étirement du mur, `h` garde l'échelle un."""
-    C = p.l
+def _habille(D, p, lieu, usage, k, g, h, os=(0, 0)):
+    """Pose ce que porte une travée. `g` suit l'étirement du mur, `h` garde l'échelle un ; `os` : les deux côtes qui la bordent, côté -X puis +X."""
+    C, large = p.l, round(float(np.linalg.norm(g[:3, 0])), 4)
     if usage == "etendards":
-        D.met(D.module(f"etendards_{k}", Q.etendards, C, k), g, lieu, patine=0.05, humide=0.10, cendre=0.08)
+        D.met(D.module(f"etendards_{k}", Q.etendards, C, k, os=os, large=large), h, lieu, patine=0.05, humide=0.10, cendre=0.08)
     elif usage == "guet":
         D.met(D.module(f"banniere_guet_{k}", Q.banniere_guet, C, k), g, lieu, patine=0.05, cendre=0.10)
     elif usage == "gong":
         D.met(D.module("gong", R.gong), h @ pose(0, -0.30, 3.7), lieu)
     elif usage == "releve":
-        D.met(D.module("tableau_releve", R.tableau_releve), h @ pose(0, -0.06, 0), lieu)
+        D.met(D.module("tableau_releve", W.tableau_releve), h, lieu, patine=0.06, humide=0.12, cendre=0.10)
+        for nom, pendu in (("jeton_pose", False), ("jeton_pendu", True)):       # après la victoire, le treizième jeton est au crochet
+            D.met(D.module(nom, W.jeton_treize, pendu), h, lieu, role=nom, patine=0.0, humide=0.0, cendre=0.0)
+            D.mobiles.append(Mobile(nom, "apparition", lieu, None, "victoire", dict(avant=not pendu, apres=pendu)))
         D.repere("texte", "Relève ?", (h @ [0, -1.8, 1.5, 1])[:3], np.degrees(np.arctan2(h[1, 0], h[0, 0])) + 90, lieu, scene="boss")
         D.lampe("SPOT", (h @ [0.8, -2.6, 4.2, 1])[:3], 240, lieu=lieu, vers=tuple((h @ [0, 0, 1.6, 1])[:3]), angle=62, fondu=1.0, priorite=1, portee=8)
     elif usage == "reglement":
@@ -804,9 +808,10 @@ def _habille(D, p, lieu, usage, k, g, h):
     elif usage == "pied":
         D.met(D.module(f"pied_de_mur_{k}", W.pied_de_mur, k), h, lieu, patine=0.15, humide=0.30, cendre=0.16)
     elif usage == "treizieme":                              # la place est prête depuis toujours ; le rang est hissé quand la relève est prise
-        D.met(D.module("place_vide", Q.place_vide, C), g, lieu, patine=0.05, cendre=0.10)
+        D.met(D.module("place_vide", Q.place_vide, C, os=os, large=large), h, lieu, patine=0.05, cendre=0.10)
+        D.met(D.module("garcettes", Q.garcettes, C, os=os, large=large), h, lieu, role="treizieme_pliee", patine=0.05, cendre=0.10)
         D.met(D.module("banniere_pliee", Q.banniere_pliee), h @ pose(0.05, -0.85, 0, 8), lieu, role="treizieme_pliee", patine=0.03, cendre=0.0)
-        D.met(D.module("etendard_treize", Q.etendard_treize, C), g, lieu, role="treizieme_hissee", patine=0.0, humide=0.05, cendre=0.0)
+        D.met(D.module("etendard_treize", Q.etendard_treize, C, os=os, large=large), h, lieu, role="treizieme_hissee", patine=0.0, humide=0.05, cendre=0.0)
         D.mobiles.append(Mobile("treizieme_pliee", "apparition", lieu, None, "victoire", dict(avant=True, apres=False)))
         D.mobiles.append(Mobile("treizieme_hissee", "hisse", lieu, None, "victoire", dict(avant=False, apres=True, course_m=Q.LONG, secondes=6.0)))
 

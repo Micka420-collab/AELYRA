@@ -62,7 +62,7 @@ def mur(genre, v=0):
     zs, a = K.GABARIT[genre]
     haut = zs + a + 0.25 + (K.MONTEE_MAX if genre == K.RAMPE else 0)
     base = {K.PIECE: 2.30, K.COULOIR: 2.10, K.RAMPE: 2.10}[genre]
-    return [pave(-R2, R2, -0.07, 0.5, -0.6, base), pave(-R2, R2, 0.12, 0.5, base, haut)]
+    return [pave(-R2, R2, -0.07, 0.5, -0.6, base), pave(-R2, R2, 0.12, 0.5, base, haut), pave(-R2, R2, -0.16, 0.1, -0.6, 0.45)]      # le corps, le haut en retrait, la plinthe de grosses pierres
 
 
 def mur_craie():
@@ -159,7 +159,7 @@ def herse():
 
 
 def rideau():
-    return [_vantail(-P.DEMI + 0.02, P.DEMI - 0.02, 0.10)]
+    return [_vantail(-P.DEMI + 0.02, P.DEMI - 0.02, 0.10) * (1, 2.0, 1) + (0, -0.10, 0)]      # les chaînes et le sceau avancent de 30 cm vers la salle
 
 
 def plaque_secrete():
@@ -196,7 +196,11 @@ def chaumard():
 def mur_arene(cases, boss=False, v=0, tirage=0):
     zn, l = A.gabarit(cases, boss)[0], A.TRAVEE / 2
     base = (3.4 if boss else 2.9) + (0.5, 0.9, -1.4, 0.3)[v] + (0.3 if v == 2 else -0.3)
-    r = [pave(-l, l, -0.08, 0.5, -0.6, base), pave(-l, l, 0.10, 0.5, base, zn + 0.3)]
+    r = [pave(-l, l, -0.08, 0.5, -0.6, base), pave(-l, l, 0.10, 0.5, base, zn + 0.3), pave(-l, l, -0.19, 0.1, -0.6, 0.52)]
+    if v == 1:                                              # l'appui de la niche
+        r.append(pave(-0.76, 0.76, -0.23, 0.1, 0.84, 1.00))
+    if v == 3:                                              # les rouleaux de corde, pendus en rang
+        r.append(pave(-1.22, 1.29, -0.19, 0.1, 1.63, 2.31))
     if v == 2:
         r.append(pave(-0.95, 1.35, -0.28, 0.1, -0.1, 0.38))
     return r
@@ -264,8 +268,8 @@ def colonne(v=0):
     return [fut(0.38, -0.5, K.GABARIT[K.PIECE][0] + 0.3)]
 
 
-def grande_chaine(n=11, v=0):
-    return [fut(1.25, -11.0, 11.0)]
+def grande_chaine(n=15, v=0):
+    return [fut(1.46, -11.0, 11.0)]
 
 
 def foyer():
@@ -300,7 +304,7 @@ def pieu_casque(v=0):
 
 
 def tableau_releve():
-    return [pave(-1.66, 1.66, -0.24, 0.0, 0.0, 2.80)]
+    return [pave(-1.07, 1.07, -0.27, 0.0, 0.0, 2.35)]
 
 
 def gong():
@@ -331,12 +335,12 @@ def tube(points, rayons, n=6):
 
 
 def ancre_murale():
-    k, g = E.ANCRE_E, pose(0, E.ANCRE_Y, 0.35, roulis=-7)
+    k, g = E.ANCRE_E, pose(E.ANCRE_X, E.ANCRE_Y, 0.35, roulis=-E.PENCHE)
     y = -0.46
     a = np.radians(np.linspace(-90 - 62, -90 + 62, 5))
     r = tube([(0, y, 1.1 * k), (0, y, 5.6 * k)], 0.34 * k) + tube(np.column_stack([2.05 * k * np.cos(a), 0 * a + y, 2.95 * k + 2.05 * k * np.sin(a)]), 0.36 * k)
     r.append(pave(-1.75 * k, 1.75 * k, y - 0.26 * k, y + 0.14 * k, 4.75 * k, 5.15 * k))
-    return [q @ g[:3, :3].T + g[:3, 3] for q in r]
+    return [q @ g[:3, :3].T + g[:3, 3] for q in r] + [pave(-0.60, -0.26, -1.01, 0.0, 0.50, 1.19), pave(0.62, 0.94, -1.01, 0.0, 0.58, 1.26)]      # et ses deux corbeaux d'os
 
 
 def reglement():
@@ -344,11 +348,11 @@ def reglement():
 
 
 def lit_de_veille():
-    return [pave(-1.00, 1.00, -0.95, 0.0, 0.0, 0.62), pave(-1.02, -0.90, -0.95, 0.0, 0.0, 0.90), pave(0.16, 0.44, -1.17, -0.90, 0.0, 0.38), pave(-0.52, 0.18, -0.30, 0.0, 1.33, 1.50)]
+    return [pave(-1.00, 1.00, -0.95, 0.0, 0.0, 0.62), pave(-1.02, -0.90, -0.95, 0.0, 0.0, 0.90), pave(0.16, 0.44, -1.17, -0.90, 0.0, 0.38), pave(-0.52, 0.18, -0.30, 0.0, 1.33, 1.50), fut(0.21, 0.55, 0.90, x=-0.72, y=-0.62)]      # le casque, sur l'oreiller
 
 
 def atelier_chaine():
-    return [fut(0.35, 0.0, 0.66, x=0.12, y=-0.60), fut(0.20, 0.0, 0.34, x=0.74, y=-0.44), pave(-1.05, -0.28, -1.03, -0.20, 0.0, 0.20), pave(0.86, 1.13, -0.48, 0.0, 0.0, 1.50), pave(-0.98, 0.62, -0.26, 0.0, 1.0, 1.66)]
+    return [fut(0.35, 0.0, 0.66, x=0.12, y=-0.60), fut(0.20, 0.0, 0.36, x=0.80, y=-0.67), pave(-1.05, -0.28, -1.03, -0.20, 0.0, 0.20), pave(0.86, 1.13, -0.48, 0.0, 0.0, 1.50), pave(-0.98, 0.62, -0.26, 0.0, 1.0, 1.66)]
 
 
 def ratelier():
@@ -456,14 +460,14 @@ TABLE = {K.sol: sol, K.volee: volee, K.tournant: tournant, K.mur: mur, K.cote: c
          H.mur_perce: mur_perce, H.ecubier: ecubier, H.chaumard: chaumard, Q.mur_blanchi: mur_blanchi, Q.banniere_pliee: banniere_pliee,
          R.voute_percee: voute_percee, R.puits_echelle: puits_echelle, R.table: table, R.mur_craie: mur_craie, R.margelle: margelle, R.paroi_puits: paroi_puits, R.colonne: colonne,
          R.grande_chaine: grande_chaine, R.foyer: foyer, R.socle: socle, R.levier_socle: levier_socle, R.cabine: cabine, R.plaque_secrete: plaque_secrete, R.coffre: coffre,
-         R.pieu_casque: pieu_casque, R.tableau_releve: tableau_releve, R.gong: gong, R.atre: atre, E.ancre_murale: ancre_murale,
+         R.pieu_casque: pieu_casque, W.tableau_releve: tableau_releve, R.gong: gong, R.atre: atre, E.ancre_murale: ancre_murale,
          Z.socle: socle_seuil, Z.cote_geante: cote_geante, Z.stele: stele_seuil, Z.pied_de_stele: pied_de_stele, Z.griffes: griffes, Z.niche: niche_seuil, Z.puits: puits_seuil, Z.vantail: vantail_seuil,
          Z.gonds: gonds_seuil, Z.retenues: retenues_seuil, Z.veilleuse: veilleuse_seuil, Z.veilleuse_lampe: lampe_seuil, Z.pieu: pieu_seuil, Z.pieu_nu: pieu_nu_seuil, Z.banc_maillon: banc_seuil}
 # dit en toutes lettres : rien n'est oublié, ces modules-là ne retiennent personne
 SANS = {K.clef: "au-dessus des têtes", K.nervure: "au-dessus des têtes", K.applique: "au-dessus des têtes", K.lampe_seve: "au-dessus des têtes",
         A.medaillon: "à fleur de sol, porté par le sol de l'arène", A.fuseau: "dôme, hors d'atteinte", A.oculus: "dôme, hors d'atteinte", A.gouffre: "décor lointain, derrière une barrière",
-        Q.etendards: "toile, au-dessus des têtes", Q.place_vide: "au-dessus des têtes", Q.etendard_treize: "toile, au-dessus des têtes", Q.banniere_guet: "toile, au-dessus des têtes",
-        R.tenture: "toile", R.capes: "toile", R.lampe_table: "petit objet mobile", A.chaine_gouffre: "décor lointain, derrière une barrière", R.eau_puits: "eau, sous une barrière", R.levier_bras: "pièce mobile fine", R.mot_si: "papier", R.chaines_pendantes: "au-dessus des têtes",
+        Q.etendards: "toile, au-dessus des têtes", Q.place_vide: "au-dessus des têtes", Q.garcettes: "toile, au-dessus des têtes", Q.etendard_treize: "toile, au-dessus des têtes", Q.banniere_guet: "toile, au-dessus des têtes",
+        R.tenture: "toile", R.capes: "toile", R.lampe_table: "petit objet mobile", W.jeton_treize: "un jeton pendu au tableau", A.chaine_gouffre: "décor lointain, derrière une barrière", R.eau_puits: "eau, sous une barrière", R.levier_bras: "pièce mobile fine", R.mot_si: "papier", R.chaines_pendantes: "au-dessus des têtes",
         H.caniveau: "à fleur de sol, porté par le sol de l'arène", H.chaine_garde: "au repos sous le plan de marche ; quand elle fauche, la règle du combat repousse le joueur",
         E.cadran: "à fleur de sol, porté par le sol de l'arène", E.poste: "à fleur de sol, porté par le sol de l'arène", E.poste_lueur: "à fleur de sol, porté par le sol de l'arène",
         X.traces: "marques sur la pierre", X.dalle_de_faction: "huit millimètres, hors du disque de combat : on marche dessus",

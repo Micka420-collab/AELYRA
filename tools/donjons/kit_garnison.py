@@ -17,6 +17,7 @@ import numpy as np
 from . import lettres as L
 from .bruits import lisse, volume
 from .ferrures import Coup, anneau, boulon, chainette, clou, corde, frappe, nappe, ourlet
+from .etoffe import ROMAIN
 from .formes import Maille, _unite, accorde, alea, balayage, bloc, boite, courbe, plan, pose, tournage
 from .kit import gravats
 from .kit_portes import maillon
@@ -258,6 +259,125 @@ def reglement(d=0):
     return m
 
 
+# ---- le tableau de la relève ---------------------------------------------------------------------------------------------------------------
+JETON = 0.070                                               # rayon d'un jeton
+TABLEAU = (1.06, 2.20)                                      # demi-largeur entre les deux côtes, hauteur du bandeau
+RANGS = ((1.90, 7), (1.45, 6))                              # hauteur des crochets, nombre par rang
+PAS_JETON = 0.285
+DEVISE = "En partant, retourne ton jeton. En rentrant, aussi."
+
+
+def _crochets():
+    """(numéro, x, hauteur) des treize crochets, de gauche à droite et de haut en bas."""
+    return [(1 + sum(k for _, k in RANGS[:j]) + i, (i - (n - 1) / 2) * PAS_JETON, z) for j, (z, n) in enumerate(RANGS) for i in range(n)]
+
+
+def jeton(place, d=0, matiere="Cuivre", graine=0, neuf=False):
+    """Un jeton de ronde, 14 cm de cuivre. `place` : là où son anneau porte sur le crochet. On le voit de dos : martelé, bordé, et les tours
+    de garde cochés à la pointe par paquets de treize. `neuf` : de face, son numéro et la place d'un nom que personne n'a gravé."""
+    m, r = Maille(), alea("jeton", graine, neuf)
+    un, R = Maille(), JETON
+    f = r.uniform(0, 6.28, 3)
+    bosse = lambda a: 1 + 0.008 * np.sin(3 * a + f[0]) + 0.005 * np.sin(7 * a + f[1])
+    ton = r.uniform(0.02, 0.34) if not neuf else 0.66
+    tournage(un, np.array([(0.0, -0.0030), (R - 0.004, -0.0030), (R, -0.0012), (R + 0.0006, 0.0018), (R - 0.0012, 0.0046), (R - 0.0062, 0.0050), (R - 0.0092, 0.0030), (0.55 * R, 0.0026), (0.0, 0.0032)]), matiere,
+             cotes=(36, 16, 9, 6)[d], section=bosse if d < 2 else None, c=(ton, 0.62 if not neuf else 0.10, 0.22 if not neuf else 0.80, 0))
+    va = r.uniform(0, 1, 2)
+    un.lots = [(p, n, p[:, :2] / 0.42 + va, c, t, q) for p, n, uv, c, t, q in un.lots]      # à plat : enroulée, la matière faisait une fleur au milieu du disque
+    anneau(un, (0, R + 0.0088, 0.0010), (0, 0, 1), 0.0118, 0.0036, d, matiere, c=(ton, 0.05, 0.95, 0))      # la bélière, brasée sur le bord
+    face = lambda q: np.column_stack([q[:, 0], q[:, 1], q[:, 2] + 0.0029])
+    if d < 2 and neuf:
+        L.texte(un, "XIII", face, 0.034, L.TITRE, 0.0008, "Fer", (0.10, 0.4, 0.10, 0), d, espace=0.06, y=0.014)      # niellé : noir sur le cuivre neuf
+        L.releve(un, [np.array([(-0.040, -0.030), (0.040, -0.030), (0.040, -0.0282), (-0.040, -0.0282)])], face, 0.0006, "Fer", (0.10, 0.4, 0.10, 0), fond=0.0, d=d)
+    elif d == 0:                                            # les coches : cinq siècles de tours, ou quelques semaines
+        traits, y = [], 0.040
+        for _ in range(int(r.integers(2, 6))):
+            demi = np.sqrt(max(0.0, 0.055 ** 2 - y ** 2))
+            x = -demi
+            while x < demi - 0.006 and len(traits) < 90:
+                traits.append(((x + r.normal(0, 0.0004), y - 0.0055), (x + r.normal(0.0008, 0.0006), y + 0.0055 + r.normal(0, 0.0008))))
+                x += 0.0042 if len(traits) % 13 else 0.0105
+            y -= 0.0185
+        P, T = [], []
+        for a, b in traits:
+            a, b = np.array(a), np.array(b)
+            n = np.array([b[1] - a[1], a[0] - b[0]]) / np.linalg.norm(b - a) * 0.00055
+            T += [(len(P), len(P) + 1, len(P) + 2), (len(P), len(P) + 2, len(P) + 3)]
+            P += [a - n, b - n * 0.5, b + n * 0.5, a + n]
+        P = np.column_stack([P, np.full(len(P), 0.00042)])
+        q = face(P)
+        nn = np.tile((0, 0, 1.0), (len(q), 1))
+        un.ajoute(q, accorde(q, T, nn), P[:, :2] * 3, matiere, n=nn, c=np.tile((0.95, 0.0, 1.0, 0), (len(q), 1)))
+    m.joint(un, place @ pose(0, 0, -R - 0.0170, 0, 90))      # il pend : le haut de la bélière repose sur le crochet
+    return m
+
+
+def _bois_du_tableau(m, r, d):
+    """Deux os pour montants, cinq planches, un bandeau. Rend, pour une hauteur, le nu du bois (Y)."""
+    demi, haut = TABLEAU
+    axe = lambda z: np.interp(z, [0, haut + 0.14], [MUR_Y - 0.065, MUR_H - 0.048])      # les montants penchent vers le mur
+    for s in (-1, 1):
+        z = np.linspace(0, haut + 0.14, (26, 12, 6, 4)[d])
+        f = z / z[-1]
+        balayage(m, np.column_stack([s * (demi - 0.14 - 0.02 * np.sin(np.pi * f)), axe(z), z]), np.interp(f, [0, 0.05, 0.45, 0.92, 1], [0.060, 0.046, 0.036, 0.042, 0.052]), "Os", cotes=(16, 9, 6, 4)[d], haut=(0, 1, 0), c=(0.52, 0.18, 0.40, 0))
+    nu = lambda z: float(axe(z)) - 0.033
+    e = 0.030
+    planches = [1.265 + 0.212 * i for i in range(5)]
+    for i, z in enumerate(planches + [haut]):
+        fronton = i == len(planches)
+        h, ep = (0.196, 0.046) if fronton else (0.207, e)
+        y = nu(z) - ep / 2
+        a, b = -demi + r.uniform(0, 0.014), demi - r.uniform(0, 0.014)
+        _planche(m, (a, y, z), (b, y, z), h, ep, r, d, r.uniform(0.30, 0.62) if not fronton else 0.42)
+        if d < 2:
+            for s in (-1, 1):
+                for w in (-0.055, 0.055):                   # deux clous par montant, jamais tout à fait alignés
+                    clou(m, (s * (demi - 0.15) + r.normal(0, 0.006), y - ep / 2, z + w + r.normal(0, 0.005)), (0, -1, 0), 0.0105, d)
+    return lambda z: nu(min(planches, key=lambda q: abs(q - z))) - e, nu(haut) - 0.046
+
+
+def tableau_releve(d=0):
+    """Le tableau de la relève : treize crochets, douze jetons retournés. Douze sont partis et personne n'est revenu remettre le sien à l'endroit.
+    Le treizième crochet est nu, et le bois en dessous a été poli par une main qui venait voir."""
+    m, r = Maille(), alea("releve")
+    nu, fronton = _bois_du_tableau(m, r, d)
+    encre = (0.90, 0.02, 0.25, 0)
+    if d < 3:
+        L.texte(m, DEVISE, plan((0, fronton, TABLEAU[1])), 0.052, L.ITALIQUE, 0.0026, "Os", encre, d, espace=0.035)
+    for n, x, z in _crochets():
+        y = nu(z)
+        k = (11, 6, 4, 3)[d]
+        if d < 3:                                           # le crochet, forgé d'une seule tige : une rosace aplatie, un bec relevé
+            tournage(un := Maille(), [(0.0, 0.0), (0.0165, 0.0), (0.0175, 0.0015), (0.0120, 0.0042), (0.0, 0.0050)], "Fer", cotes=(14, 8, 5)[d], c=(0.5, 0.25, 0.5, 0))
+            m.joint(un, pose(x, y + 0.0004, z + 0.016, 0, 90))
+        q = courbe([(x, y + 0.006, z + 0.016), (x, y - 0.014, z + 0.010), (x, y - 0.034, z), (x, y - 0.049, z + 0.006), (x + 0.001, y - 0.054, z + 0.026), (x + 0.001, y - 0.048, z + 0.036)], k)
+        balayage(m, q, np.interp(np.linspace(0, 1, k), [0, 0.45, 0.8, 1], [0.0060, 0.0052, 0.0044, 0.0026]), "Fer", cotes=(9, 6, 4, 3)[d], c=(0.5, 0.10, 0.85, 0))
+        if d < 2:
+            L.texte(m, ROMAIN[n], plan((x, y, z + 0.066)), 0.030, L.TITRE, 0.0020, "Os", encre, d, espace=0.05)
+        if n < 13:
+            m.joint(jeton(pose(x, y - 0.034, z - 0.0046, r.uniform(-9, 9), 0, r.uniform(-2.5, 2.5)), d, "Fer" if n == 12 else "Cuivre", graine=n))
+    # la tablette : une craie au bout de sa ficelle, et la place du jeton neuf
+    z0, y0 = 1.145, nu(1.265)
+    _planche(m, (-0.80, y0 - 0.030, z0), (0.80, y0 - 0.030, z0), 0.022, 0.105, r, d, 0.50)
+    if d < 3:
+        for x in (-0.62, 0.62):
+            balayage(m, courbe([(x, y0 + 0.012, z0 - 0.120), (x, y0 - 0.018, z0 - 0.075), (x, y0 - 0.062, z0 - 0.010)], (9, 6, 4)[d]), 0.0095, "Os", cotes=(9, 6, 4)[d], c=(0.5, 0.2, 0.3, 0))
+    if d < 2:
+        balayage(m, [(-0.560, y0 - 0.050, z0 + 0.0205), (-0.498, y0 - 0.044, z0 + 0.0200)], np.array([0.0092, 0.0068]), "Craie", cotes=(10, 6)[d], c=(0.9, 0.0, 0.2, 0))
+        corde(m, [(-0.700, y0 - 0.002, z0 + 0.088), (-0.660, y0 - 0.022, z0 + 0.018), (-0.610, y0 - 0.062, z0 + 0.0135), (-0.575, y0 - 0.040, z0 + 0.0135), (-0.548, y0 - 0.049, z0 + 0.0300)], 0.0022, 1, graine=7)
+        clou(m, (-0.700, y0, z0 + 0.092), (0, -1, 0), 0.0075, d)
+    return vecu(m, 4)
+
+
+def jeton_treize(pendu=False, d=0):
+    """Le jeton du treizième. Avant la relève, il attend à plat sur la tablette, jamais porté ; après, il pend à son crochet, à l'endroit."""
+    nu, _ = _bois_du_tableau(Maille(), alea("releve"), 3)
+    n, x, z = _crochets()[-1]
+    if pendu:
+        return jeton(pose(x, nu(z) - 0.034, z - 0.0046, 3.0, 0, 1.0), d, "Cuivre", neuf=True)
+    return jeton(pose(0.36, nu(1.265) - 0.078 + JETON + 0.017 - 0.030, 1.145 + 0.011 + 0.0032, 14) @ pose(0, 0, 0, 0, -90), d, "Cuivre", neuf=True)
+
+
 # ---- l'atelier de la chaîne ------------------------------------------------------------------------------------------------------------------
 def vertebre(m, place, d=0, graine=0, e=1.0):
     """Une vertèbre du petit Titan échoué, debout sur sa face : un corps en bobine, deux ailes plates, une crête vers l'arrière. 52 cm de haut."""
@@ -299,7 +419,7 @@ def marteau(m, place, d=0, long=0.46, tete=0.16):
 
 
 def tenaille(m, place, d=0, ouvre=9.0):
-    """Une pince de forge, pendue par ses branches : les mors vers le bas, l'axe à l'origine."""
+    """Une pince de forge, les mors vers le bas, l'axe à l'origine."""
     un = Maille()
     for s in (-1, 1):
         q = courbe([(s * 0.010, 0, -0.145), (s * 0.034, 0, -0.095), (s * 0.024, 0, -0.035), (0, 0, 0.0), (-s * 0.026, 0, 0.10), (-s * 0.034, 0, 0.30), (-s * 0.030, 0, 0.46)], (20, 11, 6, 4)[d])
@@ -317,18 +437,26 @@ def seau(m, place, d=0, eau=True, graine=0):
     for i in range(n):
         a = (i + 0.5) / n * 2 * np.pi
         w = 2 * 0.155 * np.tan(np.pi / n) * 0.985
-        g = pose(0.150 * np.cos(a), 0.150 * np.sin(a), 0.155 + r.uniform(-0.004, 0.006), np.degrees(a) + 90, -6)
-        boite(un, (w, 0.016, 0.310), "Bois", biseau=0.003, d=d, r=r, fil=2, tuile=FIN, ton=r.uniform(0.25, 0.6), mat4=g)
-    for z, e in ((0.055, 0.149), (0.245, 0.170)):
-        a = np.linspace(0, 2 * np.pi, (36, 20, 12, 8)[d], endpoint=False)
+        h = 0.310 + r.uniform(0, 0.008) + 0.052 * (i % (n // 2) == 0)      # deux douelles plus hautes, percées pour l'anse
+        g = pose(0.150 * np.cos(a), 0.150 * np.sin(a), 0.155, np.degrees(a) + 90, 6)
+        boite(un, (w, 0.016, h), "Bois", o=(0, 0, h / 2 - 0.155), biseau=0.003, d=d, r=r, fil=2, tuile=FIN, ton=r.uniform(0.25, 0.6), mat4=g)
+    ecart = lambda a: np.cos((a * n / (2 * np.pi) % 1 - 0.5) * 2 * np.pi / n)      # le cercle suit les pans des douelles, sans jour
+    for z in (0.055, 0.245):
+        a = np.linspace(0, 2 * np.pi, (48, 24, 16, 8)[d], endpoint=False)
+        e = (0.150 + (z - 0.155) * np.tan(np.radians(6)) + 0.0080 / np.cos(np.radians(6)) + 0.0024) / ecart(a)
         balayage(un, np.column_stack([e * np.cos(a), e * np.sin(a), 0 * a + z]), np.tile((0.013, 0.0030), (len(a), 1)), "Cuivre", cotes=(6, 5, 4, 4)[d], ferme=True, haut=(0, 0, 1), c=(0.45, 0.2, 0.55, 0))
     tournage(un, [(0.145, 0.012), (0.0, 0.012)], "Bois", cotes=(20, 12, 8, 6)[d], c=(0.2, 0.7, 0, 0))
     if eau:
         tournage(un, [(0.157, 0.222), (0.0, 0.222)], "Ardoise", cotes=(24, 14, 8, 6)[d], c=(0.0, 1.0, 0, 0))
-    if d < 3:                                               # l'anse de corde, rabattue d'un côté
-        b = np.linspace(0, np.pi, (16, 9, 5)[d])
-        q = np.column_stack([0.168 * np.cos(b), -0.03 - 0.15 * np.sin(b), 0.292 + 0.05 * np.sin(b)])
-        corde(un, q, 0.0095, d, graine=graine)
+    if d < 3:                                               # l'anse de corde : un noeud derrière chaque oreille, et elle retombe sur le bord
+        b = np.pi / n
+        u, v = np.array([np.cos(b), np.sin(b), 0]), np.array([np.sin(b), -np.cos(b), 0])
+        pts = [u * 0.196 + (0, 0, 0.334), u * 0.172 + (0, 0, 0.336), u * 0.130 + v * 0.045 + (0, 0, 0.345), u * 0.080 + v * 0.138 + (0, 0, 0.329), v * 0.172 + (0, 0, 0.3215)]
+        pts += [p - 2 * u * (p @ u) for p in pts[-2::-1]]
+        corde(un, pts, 0.0085, d, graine=graine)
+        for s in (-1, 1):
+            tournage(k_ := Maille(), [(0.0, -0.016), (0.013, -0.012), (0.0175, 0.0), (0.013, 0.012), (0.0, 0.016)], "Chanvre", cotes=(12, 8, 6)[d], vif=99, c=(0.45, 0.35, 0.3, 0))
+            un.joint(k_, pose(*(s * u * 0.190 + (0, 0, 0.334)), np.degrees(b), 0, 90))
     return m.joint(un, place)
 
 
@@ -376,17 +504,22 @@ def atelier_chaine(d=0):
         for x in (-0.93, 0.57):
             for s in (-0.045, 0.045):
                 clou(m, (x, MUR_H - 0.038, 1.56 + s), (0, -1, 0), 0.011, d)
-    croc = lambda x: balayage(m, courbe([(x, MUR_H - 0.030, 1.545), (x, MUR_H - 0.085, 1.535), (x, MUR_H - 0.100, 1.575)], (9, 6, 4, 3)[d]), 0.0065, "Fer", cotes=(7, 5, 4, 3)[d], c=(0.4, 0.2, 0.6, 0))
-    for x in (-0.80, -0.47, -0.14, 0.18, 0.45):
+    fond, pied = 1.535, 0.0065                              # l'axe du fer au creux d'un crochet, et son demi-calibre
+    croc = lambda x: balayage(m, courbe([(x, MUR_H - 0.030, 1.545), (x, MUR_H - 0.085, fond), (x, MUR_H - 0.100, 1.575)], (9, 6, 4, 3)[d]), pied, "Fer", cotes=(7, 5, 4, 3)[d], c=(0.4, 0.2, 0.6, 0))
+    for x in (-0.80, -0.14, 0.18, 0.45):
         croc(x)
-    tenaille(m, pose(-0.80, MUR_H - 0.088, 1.545 - 0.46, 0, 0, 2), d)
-    marteau(m, pose(-0.47, MUR_H - 0.094, 1.545 - 0.145, 90, 0, -90), d, 0.44, 0.15)
-    if d < 3:                                               # un ciseau à froid, un anneau de rechange ; le dernier crochet est nu
-        q = [(-0.14, MUR_H - 0.086, 1.545 + 0.012), (-0.14, MUR_H - 0.086, 1.27), (-0.14, MUR_H - 0.086, 1.235)]
+    tenaille(m, pose(-0.80, MUR_H - 0.090, fond + 0.047, 0, 0, 180), d)      # à cheval sur son crochet, les mors en l'air
+    zt = 1.562                                              # la masse : sa tête porte sur deux chevilles, le manche pend entre elles
+    for s in (-1, 1):
+        balayage(m, [(-0.47 + s * 0.047, y, zt - 0.0283 - 0.0078 + (MUR_H - 0.094 - y) * 0.09) for y in (MUR_H - 0.030, MUR_H - 0.085, MUR_H - 0.138)], np.array([0.0080, 0.0078, 0.0072]), "Fer", cotes=(8, 6, 4, 3)[d], c=(0.4, 0.2, 0.7, 0))
+    marteau(m, pose(-0.47, MUR_H - 0.094, zt - 0.145, 90, 0, -90), d, 0.44, 0.15)
+    if d < 3:                                               # un ciseau à froid à son anneau, un anneau de rechange ; le dernier crochet est nu
+        za = fond + pied + 0.0045 - 0.020                   # le fer de l'anneau repose au creux du crochet
+        anneau(m, (-0.14, MUR_H - 0.086, za), (0, 1, 0), 0.020, 0.0045, d)
+        q = [(-0.14, MUR_H - 0.086, za - 0.020 + 0.016), (-0.14, MUR_H - 0.086, za - 0.30), (-0.14, MUR_H - 0.086, za - 0.335)]
         balayage(m, q, np.array([(0.012, 0.012), (0.011, 0.011), (0.020, 0.0025)]), "Fer", cotes=(8, 6, 4)[d], haut=(0, 1, 0), c=(0.5, 0.15, 0.6, 0))
-        anneau(m, (-0.14, MUR_H - 0.086, 1.575), (0, 1, 0), 0.020, 0.0045, d)
         anneau(m, (0.18, MUR_H - 0.090, 1.545 - 0.078), (0, 1, 0.1), 0.085, 0.0125, d, c=(0.5, 0.1, 0.5, 0))
-    seau(m, pose(0.74, -0.44, 0, 20), d)
+    seau(m, pose(0.80, -0.67, 0, 20), d)
     for i in range((5, 4, 2, 1)[d]):                        # des barres de fer, appuyées au mur
         x = 0.86 + 0.045 * i
         balayage(m, [(x + 0.03, -0.44 + 0.03 * (i % 2), 0.012), (x + 0.05 * np.sin(i * 2.1), MUR_H - 0.016, 1.38 + 0.12 * np.cos(i * 1.7))], 0.0135, "Fer", cotes=(7, 5, 4, 3)[d], c=(0.35 + 0.1 * (i % 3), 0.3, 0.2, 0))
@@ -473,6 +606,17 @@ def timbale(m, place, d=0, retournee=False, cuivre=False):
     return m.joint(un, place @ (pose(0, 0, 0.084, 40, 180) if retournee else pose(0, 0, 0, 30)))
 
 
+def timbale_pendue(m, o, d=0, graine=0):
+    """Une timbale pendue par son anse à un crochet planté en `o`, devant un montant qui regarde -Y. L'anse porte sur le fer, et le ventre ne touche pas le montant."""
+    o, r = np.asarray(o, float), 0.0037
+    balayage(m, [o + (0, 0.022, 0), o + (0, -0.018, 0.0), o + (0, -0.052, 0.0), o + (0, -0.0605, 0.0050), o + (0, -0.0625, 0.0170)], [1.15 * r, 1.1 * r, r, 0.95 * r, 0.7 * r], "Fer", cotes=(8, 5, 4, 3)[d], c=(0.5, 0.3, 0.6, 0))
+    clou(m, o, (0, -1, 0), 0.0095, d)                       # la collerette du crochet, martelée contre l'os
+    G = np.eye(4)
+    G[:3, 0], G[:3, 1], G[:3, 2] = (0, 0, 1), (0, -1, 0), (1, 0, 0)      # couchée sur le côté, l'anse en haut
+    G[:3, 3] = o + (-0.042, -0.0465, r - 0.0602)            # 0,0602 : le dessous de l'anse, compté depuis l'axe de la timbale
+    return timbale(m, G @ pose(lacet=-30), d)
+
+
 def chandelle(m, place, d=0, neuve=False):
     """Un bout de chandelle dans sa soucoupe de coquille."""
     un, r = Maille(), alea("chandelle", neuve)
@@ -513,6 +657,7 @@ def ardoise_veilles(m, place, d=0):
             un.ajoute(p, accorde(p, [(0, 1, 2), (0, 2, 3)], np.tile((0, -1.0, 0), (4, 1))), q[:, :2], "Os", n=np.tile((0, -1.0, 0), (4, 1)), c=np.tile((0.85, 0, 0, 0), (4, 1)))
         corde(un, [(-0.10, 0.0, h / 2), (-0.012, 0.004, h / 2 + 0.075), (0.012, 0.004, h / 2 + 0.075), (0.10, 0.0, h / 2)], 0.0035, d, graine=3)
         clou(un, (0, 0.004, h / 2 + 0.070), (0, -1, 0), 0.008, d)
+        balayage(un, [(0, 0.002, h / 2 + 0.070), (0, 0.150, h / 2 + 0.066)], 0.0042, "Fer", cotes=(7, 4)[d], c=(0.4, 0.3, 0.4, 0))      # la tige, chassée dans un joint
     return m.joint(un, place)
 
 

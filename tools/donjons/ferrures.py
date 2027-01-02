@@ -209,6 +209,28 @@ def nappe(m, P, n, k, matiere, c, oeil, tuile=None, ferme=False, vers=1, dec=(0.
     return m.ajoute(P, t, uv, matiere, n=nn.reshape(-1, 3), c=c)
 
 
+def couture(m, a, b, loin, matiere="Fer", c=(0.5, 0.25, 0.85, 0), c2=None):
+    """La tranche entre deux bords, même s'ils n'ont pas autant de points l'un que l'autre : sans elle, deux tôles laissent voir leur envers, et Unreal n'y dessine rien.
+    `loin` : un point que la tranche regarde de dos ; `c2` : couleur du second bord."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    u, v = (np.append(0, np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))) for q in (a, b))
+    u, v, i, j, t = u / max(u[-1], 1e-9), v / max(v[-1], 1e-9), 0, 0, []
+    while i < len(a) - 1 or j < len(b) - 1:                 # on avance toujours sur le bord qui a pris du retard
+        if j == len(b) - 1 or (i < len(a) - 1 and u[i + 1] <= v[j + 1]):
+            t.append((i, i + 1, len(a) + j)); i += 1
+        else:
+            t.append((i, len(a) + j + 1, len(a) + j)); j += 1
+    p, t = np.concatenate([a, b]), np.array(t)
+    g = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]])
+    dos = (g * (p[t].mean(1) - np.asarray(loin, float))).sum(1) < 0
+    t[dos] = t[dos][:, ::-1]
+    t = t[np.linalg.norm(g, axis=1) > 1e-12]
+    k = TUILE_M.get(matiere, 1.0)
+    lg = np.append(0, np.cumsum(np.linalg.norm(np.diff(a, axis=0), axis=1)))[-1]
+    ep = np.linalg.norm(a[0] - b[0])
+    return m.ajoute(p, t, np.column_stack([np.concatenate([u, v]) * lg, np.repeat([0.0, ep], (len(a), len(b)))]) / k, matiere, n=normales(p, t), c=np.repeat([c, c2 or c], (len(a), len(b)), 0))
+
+
 def ourlet(m, chemin, r, matiere="Cuivre", d=0, ferme=False, c=(0.55, 0.12, 0.80, 0), plat=1.0, haut=None, cotes=(8, 6, 4, 3)):
     """Un bord roulé : le fil de métal qui ferme une tôle."""
     return balayage(m, chemin, (np.tile((r, r * plat), (len(chemin), 1)) if np.ndim(r) == 0 else np.column_stack([r, np.asarray(r) * plat])), matiere, cotes=cotes[d], ferme=ferme, c=c, haut=haut)
@@ -296,12 +318,12 @@ def collier(m, o, rayon, d=0, h=0.13, axe=(0, 0, 1), ouvre=None, serre=True, mat
         L, ep = 0.030 + 0.42 * h, max(0.0045, 0.85 * e)
         rr = float(ray(np.array([0.0]))[0]) + e * 0.6
         for s in (-1, 1):
-            t = s * (np.sin(g) * rr + ep * 0.55)
+            t = s * (np.sin(g) * rr + ep * 0.30)          # l'oreille recouvre le bout de la bande : deux faces à un cheveu l'une de l'autre scintillent
             G = np.eye(4)
             G[:3, 0], G[:3, 1], G[:3, 2], G[:3, 3] = u, v, w, c0 + u * (rr + L / 2 - e) + v * t
             boite(m, (L, ep, 1.62 * h), matiere, biseau=min(ep * 0.4, 0.005), d=d, ton=ton, mat4=G @ pose(lacet=s * r.uniform(1, 5)), creux=0.05)
         x = c0 + u * (rr + L * 0.52)
-        q = np.sin(g) * rr + ep * 1.35
+        q = np.sin(g) * rr + ep * 1.10
         if h > 0.10:
             for z in (-0.48 * h, 0.48 * h):
                 boulon(m, x - v * q + w * z, x + v * q + w * z, 0.0085 + 0.012 * moyen, d)
@@ -391,8 +413,9 @@ def chainette(m, a, b, d=0, r=0.0075, long=0.062, matiere="Fer", mou=0.0):
         return balayage(m, courbe([a, milieu, b], 6) if mou else [a, b], r * 1.5, matiere, cotes=4, c=(0.45, 0.3, 0.5, 0))
     q = courbe([a, milieu, b], 60) if mou else np.linspace(a, b, 60)
     s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
-    n = max(1, int(round(s[-1] / (long - 2.2 * r))))
-    demi, lar = s[-1] / n / 2 + 1.1 * r, long * 0.33 - r
+    long = max(long, 6.3 * r)                               # plus court, l'oeil ne laisserait pas passer le voisin
+    n = max(1, int(round(s[-1] / (long - 4 * r))))          # deux maillons se touchent sans se mordre quand leurs milieux sont à une longueur moins quatre rayons
+    demi, lar = s[-1] / n / 2 + 1.98 * r, max(long * 0.33 - r, 2.06 * r)
     an = np.linspace(0, 2 * np.pi, (12, 8)[d], endpoint=False)
     h = None
     for k in range(n):
@@ -484,7 +507,7 @@ def corde(m, points, rayon=0.02, d=0, c=(0.5, 0.18, 0.30, 0), lisse_=True, debut
             fil(m, a + 0.52 * rayon * (u * np.cos(f)[:, None] + w * np.sin(f)[:, None]), 0.54 * rayon, TORON, 26 * rayon, 6, (c[0] + 0.05 * (k - 1), c[1], c[2], 0))
     else:
         n = max(3, int(np.ceil(long / (max(0.06, 2.4 * rayon), 0.12, 0.32, 0.9)[d])) + 1)
-        a = courbe(q, n) if lisse_ else np.stack([np.interp(np.linspace(0, 1, n), np.linspace(0, 1, len(q)), q[:, i]) for i in range(3)], 1)
+        a = courbe(q, n) if lisse_ else q                   # un tour serré garde ses points : en ôter le ferait entrer dans ce qu'il serre
         fil(m, a, rayon, CORDAGE, 15 * rayon, max((7, 6, 4, 3)[d], cotes_rond(rayon, d, (7, 6, 4, 3))), c)
     if d < 2:
         for o, t, genre in ((a[0], a[0] - a[1], debut), (a[-1], a[-1] - a[-2], fin)):
@@ -533,7 +556,7 @@ def brelage(m, coupe, z, barre, rayon=0.013, d=0, tours=3, ecart=0.085, graine=0
     c0, u, v, w, ray = coupe
     n = (56, 32, 16, 10)[d]
     f = np.linspace(-np.pi, np.pi, n + 1)
-    r = alea("brelage", graine)
+    r, tours_ = alea("brelage", graine), []
     for k in range(2 * tours):
         sens, i = (1, -1)[k % 2], k // 2
         h = ecart + (i + 0.5 * (k % 2)) * 2.3 * rayon
@@ -543,11 +566,12 @@ def brelage(m, coupe, z, barre, rayon=0.013, d=0, tours=3, ecart=0.085, graine=0
         e = ray(f) + rayon * 0.92 + saut ** 2 * (3 - 2 * saut) * (2 * barre + 0.002) + (k % 2) * 1.9 * rayon * np.exp(-(p / 0.16) ** 2)
         q = c0 + (np.cos(f) * e)[:, None] * u + (np.sin(f) * e)[:, None] * v + (z + y)[:, None] * w
         corde(m, q, rayon, d, lisse_=False, graine=graine + k)
+        tours_.append(q)
     if bout and d < 3:                                      # le noeud et ses deux bouts, sur le côté
         for g, l in ((0.85, bout), (1.02, bout * 0.66)):
-            x = c0 + (np.cos(g) * (ray(g) + 1.6 * rayon)) * u + (np.sin(g) * (ray(g) + 1.6 * rayon)) * v + (z + ecart * 0.5) * w
             o = np.cos(g) * u + np.sin(g) * v
-            corde(m, [x, x + o * 1.6 * rayon - w * 0.10 * l, x + o * 2.4 * rayon - w * 0.5 * l, x + o * 1.0 * rayon - w * l], rayon * 0.92, d, fin="effiloche", graine=graine + 31 + int(100 * g))
+            x = min((q[np.argmin(np.abs(f - g))] for q in tours_), key=lambda q: float((q - c0) @ w))      # il sort d'un vrai tour, le plus bas à cet endroit
+            corde(m, [x, x + o * 1.9 * rayon - w * 0.10 * l, x + o * 2.7 * rayon - w * 0.5 * l, x + o * 1.3 * rayon - w * l], rayon * 0.92, d, fin="effiloche", graine=graine + 31 + int(100 * g))
     return m
 
 

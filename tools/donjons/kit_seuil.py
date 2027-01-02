@@ -18,11 +18,11 @@ import numpy as np
 
 from . import kit_equipe as E, kit_garnison as W, lettres as L
 from .bruits import lisse, volume
-from .etoffe import Banniere, HAMPE, Usure, hampe
+from .etoffe import Derriere, Banniere, HAMPE, Usure, hampe
 from .ferrures import anneau, balane, bernique, boulon, chainette, clou, collier, corde, enlace, ligature, sabot, touche
 from .formes import SOL, TUILE_M, Maille, _unite, accorde, alea, appareil, balayage, bloc, boite, coupe_convexe, courbe, normales, os_long, pavage, plan, pose, retrait, tournage
 from .kit import carapace, lampe_seve, pierres
-from .kit_portes import maillon
+from .kit_portes import RONGE, maillon, pas_de_chaine
 
 HAUT = 0.72                                # quatre marches de dix-huit centimètres
 R_PUITS, R_HAUT, R_SOCLE = 1.50, 3.15, 4.95
@@ -132,7 +132,7 @@ def socle(phrases=(), d=0):
         a = np.linspace(-np.pi + g, np.pi - g, n + 1)
         a[1:-1] += r.uniform(-0.18, 0.18, n - 1) * (a[1] - a[0])
         for u, v in zip(a, a[1:]):
-            bloc(m, np.array(_arcs((u * r1, z - 0.20), (v * r1, z - 0.20), e) + [(v * r1, z - 0.20)] + _arcs((v * r1, z + 0.002), (u * r1, z + 0.002), e) + [(u * r1, z + 0.002)]), _cylindre(r1), 0.0, "Calcaire", r, d=d, joint=0.007, biseau=0.026, fond=-0.06)
+            bloc(m, np.array(_arcs((u * r1, z - 0.20), (v * r1, z - 0.20), e) + [(v * r1, z - 0.20)] + _arcs((v * r1, z + 0.002), (u * r1, z + 0.002), e) + [(u * r1, z + 0.002)]), _cylindre(r1), -0.004 if d else 0.0, "Calcaire", r, d=d, joint=0.007, biseau=0.026, fond=-0.06)
     liste = appareil(2 * np.pi * R_HAUT, HAUT - 0.50, 3, assises=(0.22, 0.24), longueurs=(0.7, 1.4), z0=0.0)
     pierres(m, [p + (0, 0.50) for p in liste], r, d, carte=_cylindre(R_HAUT - 0.03), biseau=0.024)
     _use(m)
@@ -200,7 +200,7 @@ def marche_gravee(k, phrase, ardente=False, d=0):
             pas = np.exp(-(q[:, 0] / 0.80) ** 2)
             sale = np.clip(0.75 * bas + 0.22 * volume(np.column_stack([q + g, 0 * q[:, 0]]), 0.16, 3, 7), 0, 1)
             return np.clip(np.column_stack([ton + 0.10 * pas - 0.20 * bas, sale * (1 - 0.35 * pas), 0.10 + 0.25 * pas * lisse(q[:, 1], 0.12, 0.17), 0 * bas]), 0, 1)
-        L.grave(m, _ebreche(a + 0.003, b - 0.003, 0.004, 0.172, r, d), [(taille.intersection(box(a, 0, b, 0.2)), *fond)], carte, 0.0075, "Calcaire", c=teinte, biseau=0.008, relief=relief if d < 2 else None, fond=-0.07, d=d, dec=tuple(r.uniform(0, 1, 2)))
+        L.grave(m, _ebreche(a + 0.003, b - 0.003, 0.004, 0.160 if d else 0.172, r, d), [(taille.intersection(box(a, 0, b, 0.2)), *fond)], carte, 0.0075, "Calcaire", c=teinte, biseau=0.008, relief=relief if d < 2 else None, fond=-0.07, d=d, dec=tuple(r.uniform(0, 1, 2)))
     return m
 
 
@@ -343,7 +343,7 @@ def vantail(cote=0, d=0):
             creux = []
             if s < 0 and d < 2:
                 dedans = Polygon(q).buffer(-0.010)
-                creux = [(vieux.intersection(dedans), "Bois", (0.30, 0.75, 0.2, 0)), (frais.intersection(dedans), "Bois", (1.0, 0.0, 0.65, 0))]
+                creux = [(vieux.difference(frais.buffer(0.0004)).intersection(dedans), "Bois", (0.30, 0.75, 0.2, 0)), (frais.intersection(dedans), "Bois", (1.0, 0.0, 0.65, 0))]
             L.grave(m, q, creux, plan((0, 0, s * e), (1, 0, 0), (0, s, 0), (0, 0, s)), 0.0060, "Bois", c=lambda q, s=s: teinte(q, s), biseau=0.004, relief=(lambda q, s=s: relief(q, s)) if d < 2 else None,
                     fond=-e, d=d, pas=0.045, tuile=W.FIN, tourne=np.pi / 2, dec=tuple(r.uniform(0, 1, 2)))
     # le cercle de fer, chassé à chaud sur l'arc, et le plat qui garde le bord libre
@@ -421,7 +421,7 @@ def retenues(d=0):
 # ---- les côtes, leurs vergues, et le gardien d'enseigne --------------------------------------------------------------------------------------
 CROISEE = np.array([0.0, 0.0, 9.02])       # là où les deux côtes se croisent
 PIVOT = np.array([0.0, 0.0, 8.44])         # le bas de l'élingue : c'est de là que le casque se balance
-VERGUE_Z, VERGUE_X = 5.95, 5.02            # hauteur d'une vergue, et le milieu de sa toile
+VERGUE_Z, VERGUE_X = 5.95, 5.20            # hauteur d'une vergue, et le milieu de sa toile
 
 
 def axe_cote(s):
@@ -546,14 +546,15 @@ def gardien_enseigne(d=0):
     m = Maille()
     R, rt = ANNEAU
     l, e = FER
+    use = 1 - RONGE                                         # le fer s'est aminci là où il frotte : sans cela, les maillons ne se toucheraient plus
     m.joint(maillon(2 * (R + rt), rt, d, large=1.0), pose(0, 0, rt - R))
-    haut = rt - 2 * R + rt + e                              # l'axe du haut du premier maillon, posé sur le bas de l'anneau
+    haut = -2 * R + 2 * use * (rt + e)                      # le sommet du premier maillon, posé dans le fond de l'anneau
     for k in range(3):
-        m.joint(maillon(l, e, d, large=0.66), pose(0, 0, haut + e - l / 2, lacet=90 if k % 2 == 0 else 0))
-        bas = haut - (l - 2 * e)
-        haut = bas + 2 * e
+        m.joint(maillon(l, e, d, large=0.66), pose(0, 0, haut - l / 2, lacet=90 if k % 2 == 0 else 0))
+        bas = haut - l
+        haut -= pas_de_chaine(l, e)
     H = CASQUE_H                                           # l'anneau du casque : son tube est à 0,112 m au-dessus de son origine, gros de 0,020 H
-    m.joint(E.casque_geant(H, d), pose(0, 0, bas + e + 0.020 * H - (-0.045 * H + 0.03 + 0.10 * H - 0.020 * H), tangage=-3))
+    m.joint(E.casque_geant(H, d), pose(0, 0, bas + 2 * use * e + 0.020 * H - (-0.045 * H + 0.03 + 0.10 * H - 0.020 * H), tangage=-3))
     return m
 
 
@@ -606,7 +607,11 @@ DRAPS = (dict(perte=0.28, dents=0.26, fentes=((-0.34, 1.05, 0.05), (0.21, 0.42, 
 
 @cache
 def _drap(k):
-    return Banniere(l=1.50, h=3.82, usure=Usure(**DRAPS[k]), graine=80 + k, mur=0.16, vent=(0.0, -0.10, 0.0))
+    s = (-1, 1)[k]                                          # ce qui est derrière elle : la côte, ses cercles, ses berniques, la corde de la vergue
+    m = Maille()
+    for un in (cote_geante(s, 0), vergue(s, 0)):
+        m.joint(un, pose(*-place_vergue(s)))
+    return Banniere(l=1.50, h=3.82, usure=Usure(**DRAPS[k]), graine=80 + k, mur=Derriere(m, (-0.95, 0.95), (-4.1, 0.1)), vent=(0.0, -0.10, 0.0))
 
 
 def banniere(k=0, d=0):
@@ -1301,8 +1306,7 @@ def pieu(v=0, d=0):
     devant = lambda z, x=0.0: touche(m, en(z) + (x, -1.0, 0), (0, 1.0, 0), ("Os",), 2.0)
     if k in (0, 4):                                         # la gamelle, pendue à un clou ou posée au pied
         if k == 0 and (t := devant(0.84)) is not None:
-            clou(m, t[0], t[1], 0.008, d)
-            W.timbale(m, pose(t[0][0], t[0][1] - 0.052, 0.735, lacet=-90, tangage=0), d, cuivre=False)
+            W.timbale_pendue(m, t[0], d)
         else:
             W.bol(m, pose(0.02, -0.27, 0.0, lacet=40), d, plein=True)
     elif k == 1 and (t := devant(0.965)) is not None:       # les clés qui n'ouvrent rien
@@ -1342,6 +1346,8 @@ def _ruban(m, o, large, long, r, d, matiere="Garance"):
     l = long * (1 + 0.10 * np.sin(5 * u + f[0]) + 0.05 * np.sin(13 * u + f[1]))
     x = large / 2 * u * (0.35 + 0.65 * lisse(s, 0.0, 0.25))
     y = -0.006 - 0.016 * np.sin(2.6 * u + 5 * s + f[2]) * lisse(s, 0.0, 0.3) - 0.010 * s
+    derriere = Derriere(m, (o[0] - large, o[0] + large), (o[2] - 1.25 * long, o[2] + 0.05), pas=0.006, marge=0.016, jeu=0.005, sauf=())      # il passe devant le cercle, il ne le traverse pas
+    y = np.minimum(y, derriere((o[0] + x + 0.02 * s).ravel(), (o[2] - l * s).ravel()).reshape(x.shape) - o[1])
     P = np.stack([o[0] + x + 0.02 * s, o[1] + y, o[2] - l * s], -1)
     i = np.arange(n * k).reshape(n, k)
     t = np.concatenate([np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:]], -1).reshape(-1, 3), np.stack([i[:-1, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 3)])
@@ -1349,6 +1355,13 @@ def _ruban(m, o, large, long, r, d, matiere="Garance"):
     for g in (1, -1):
         q = P.reshape(-1, 3) + (0, -0.0011 * g, 0)
         m.ajoute(q, accorde(q, t, np.tile((0, -1.0 * g, 0), (len(q), 1))), np.column_stack([x.ravel(), (l * s).ravel()]) / TUILE_M.get(matiere, 1.0), matiere, n=None, c=np.clip(c, 0, 1))
+    bord = np.concatenate([i[:, 0], i[-1, 1:], i[-2::-1, -1], i[0, -2:0:-1]])      # la tranche
+    q, b = P.reshape(-1, 3)[bord], len(bord)
+    a, a_ = np.arange(b), (np.arange(b) + 1) % b
+    T = np.concatenate([np.stack([a, a_, a_ + b], 1), np.stack([a, a_ + b, a + b], 1)])
+    Q = np.concatenate([q + (0, -0.0011, 0), q + (0, 0.0011, 0)])
+    dehors = np.tile(q - P.reshape(-1, 3).mean(0), (2, 1)) * (1, 0, 1)
+    m.ajoute(Q, accorde(Q, T, dehors), np.column_stack([np.tile(a * 0.01, 2), np.repeat([0.0, 0.01], b)]), matiere, c=np.tile((0.42, 0.25, 0.5, 0), (2 * b, 1)))
     balayage(m, courbe([o + (-0.045, 0.030, 0.012), o + (-0.030, -0.008, 0.004), o + (0.030, -0.010, -0.004), o + (0.045, 0.030, 0.008)], 9), np.tile((0.014, 0.008), (9, 1)), matiere, cotes=(8, 6, 4)[min(d, 2)], c=(0.5, 0.3, 0.3, 0))
 
 
@@ -1462,9 +1475,18 @@ def offrandes(d=0):
     for x, y, cap, k in ((-1.42, 0.02, 20, 0), (-1.30, -0.05, 0, 1), (1.36, 0.00, 70, 0)):
         W.chandelle(m, pose(x, y0 + y, z, lacet=cap), d, neuve=bool(k))
     if d < 3:
-        for k in range(11 if d < 2 else 5):                 # les pièces : sur chant, à plat, empilées par deux
-            x, y = r.uniform(0.98, 1.24), y0 + r.uniform(-0.08, 0.07)
-            g = pose(x, y, z + 0.0016 + (0.0032 if k % 4 == 3 else 0), lacet=r.uniform(0, 360), tangage=r.uniform(-2, 2))
+        sous = []                                           # les pièces : à plat, sans se traverser ; une sur quatre est posée sur la précédente
+        for k in range(11 if d < 2 else 5):
+            if k % 4 == 3:
+                x, y, pile = sous[-1][0] + r.uniform(-0.004, 0.004), sous[-1][1] + r.uniform(-0.004, 0.004), 1
+            else:
+                pile = 0
+                while True:
+                    x, y = r.uniform(0.98, 1.24), y0 + r.uniform(-0.08, 0.07)
+                    if all(np.hypot(x - a, y - b) > 0.0290 for a, b, _ in sous):
+                        break
+            sous.append((x, y, pile))
+            g = pose(x, y, z + 0.0014 + 0.0026 * pile, lacet=r.uniform(0, 360))
             un = Maille()
             tournage(un, [(0.0, -0.0014), (0.0118, -0.0014), (0.0124, 0.0), (0.0118, 0.0014), (0.0102, 0.0010), (0.0, 0.0010)], "Cuivre", cotes=(26, 12, 7)[d], c=(r.uniform(0.35, 0.9), r.uniform(0.05, 0.5), 0.75, 0))
             m.joint(un, g)

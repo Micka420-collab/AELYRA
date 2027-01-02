@@ -1,10 +1,14 @@
 """Passages : l'encadrement commun à toutes les portes, les vantaux qui bougent, et ce qui raccorde deux hauteurs de voûte."""
 from __future__ import annotations
 
+from functools import lru_cache
+
 import numpy as np
 
 from .formes import Maille, alea, appareil, balayage, bloc, boite, coupe_convexe, courbe, grille, os_long, pavage, plan, pose, tournage
+from .ferrures import anneau, clou, touche
 from .kit import CASE, COULOIR, GABARIT, MONTEE_MAX, PIECE, RIVE, arche, berniques, carapace, collier, corde, lampe_seve, pierres, rivet, sabot, sommet
+from .lettres import releve
 
 DEMI = 1.45                                # demi-largeur libre d'un passage : 2,90 m, trois personnes de front
 NAISSANCE, FLECHE = 2.35, 1.20             # l'arc part à 2,35 m et culmine à 3,55 m
@@ -117,7 +121,7 @@ def chambranle(v=0, d=0, secret=False):
         os_long(m, q, 0.155, 0.060, r, d, cotes=10, haut=(0, -1, 0), tete=0.9)
         sabot(m, (g * 1.80, -0.12, 0), 0.235, d)
     collier(m, (0, -0.21, NAISSANCE + FLECHE + 0.31), 0.155, d, h=0.12, axe=(1, 0, 0), ouvre=(0, -0.5, 1))
-    m.joint(anneau_rompu(0.235, d), pose(0, -0.40, NAISSANCE + FLECHE + 0.30))
+    scelle_medaille(m, pose(0, -0.30, NAISSANCE + FLECHE + 0.30), 0.235, d)
     return m
 
 
@@ -133,6 +137,55 @@ def anneau_rompu(rayon=0.24, d=0, matiere="Cuivre"):
         for k, (z, l) in enumerate(((-0.30, 0.55), (-0.02, 0.62), (0.26, 0.40))):
             x = np.linspace(-l, l, 9 if d == 0 else 5) * rayon
             balayage(m, np.column_stack([x, 0 * x - 0.005, z * rayon + 0.055 * rayon * np.sin(x / rayon * 5 + k)]), 0.045 * rayon, matiere, cotes=5, c=teinte)
+    return m
+
+
+@lru_cache
+def _sceau_du_guet(fin):
+    """L'anneau rompu à demi noyé sous trois lignes de marée, en contours prêts à couler. Le même dessin que sur les tabards."""
+    from .lettres import triangule
+    from .matieres_tissees import anneau_rompu as dessin
+    g = dessin().simplify(fin)
+    return triangule([np.array(a.coords)[:-1] for q in getattr(g, "geoms", [g]) for a in (q.exterior, *q.interiors)])
+
+
+def medaille(rayon=0.24, d=0, matiere="Cuivre", c=(0.72, 0.04, 0.85, 0)):
+    """Le sceau du guet, coulé d'une pièce : un bouclier de cuivre à bord roulé, l'emblème en relief, poli là où il dépasse. Dos à y = 0, face vers -Y."""
+    un, R = Maille(), rayon
+    f = alea("medaille", int(rayon * 1000)).uniform(0, 6.28, 3)
+    martele = lambda a: 1 + 0.006 * np.sin(5 * a + f[0]) + 0.004 * np.sin(13 * a + f[1])
+    tournage(un, np.array([(0.0, 0.0), (0.84, 0.0), (0.985, 0.022), (1.030, 0.070), (1.020, 0.122), (0.965, 0.150), (0.900, 0.136), (0.850, 0.092), (0.55, 0.082), (0.0, 0.078)]) * R, "Cuivre",
+             cotes=(64 if R > 0.3 else 48, 24, 12, 7)[d], section=martele if d == 0 else None, c=(0.42, 0.42, 0.30, 0))
+    if d < 3:
+        V, T, P = _sceau_du_guet((0.006, 0.02, 0.06)[d])
+        releve(un, None, lambda q: np.column_stack([q[:, 0] * 0.80 * R, q[:, 1] * 0.80 * R - 0.02 * R, q[:, 2]]), 0.128 * R, matiere, c, fond=0.070 * R, d=d, fait=(V, T, P))
+    return Maille().joint(un, pose(tangage=90))
+
+
+def scelle_medaille(m, g, rayon, d=0, matieres=("Os", "Cuivre", "Calcaire", "Ecaille")):
+    """Pose le sceau contre ce qui est déjà là : son dos touche, quatre pattes clouées le tiennent. `g` : repère de son centre, la face vers son -Y."""
+    sol, w = lambda *p: g[:3, :3] @ np.array(p, float) + g[:3, 3], g[:3, :3] @ (0.0, 1.0, 0.0)
+    loin = lambda x, z: touche(m, sol(x * rayon, -1.5, z * rayon), w, matieres, 3.2)
+    fond = lambda q: float((q[0] - g[:3, 3]) @ w)
+    dos = [fond(q) for x, z in ((0, 0), (0.5, 0), (-0.5, 0), (0, 0.5), (0, -0.5), (0.35, 0.35), (-0.35, 0.35), (0.35, -0.35), (-0.35, -0.35)) if (q := loin(x, z)) is not None]
+    y = (min(dos) if dos else 0.0) + 0.02 * rayon
+    pattes = []
+    for b in np.radians((35, 145, 215, 325)) if d < 3 else ():
+        c, s = np.cos(b), np.sin(b)
+        q = next((x for e in (1.36, 1.22, 1.50) if (x := loin(e * c, e * s)) is not None and fond(x) - y < 0.9 * rayon), None)
+        if q is None:
+            continue
+        o = g[:3, :3].T @ (q[0] - g[:3, 3])
+        u = np.array([c, 0, s])
+        pattes.append((courbe([np.array([0.88 * rayon * c, y - 0.128 * rayon, 0.88 * rayon * s]), np.array([1.03 * rayon * c, y - 0.125 * rayon, 1.03 * rayon * s]), u * 1.12 * rayon + (0, y - 0.02 * rayon, 0),
+                               (o + u * 1.16 * rayon + (0, y, 0)) / 2, o + (0, -0.004, 0), o + u * 0.10 * rayon + (0, 0.004, 0)], (16, 7, 4)[d]), (-s, 0, c), o))
+    m.joint(medaille(rayon, d), g @ pose(0, y, 0))
+    for q, h, o in pattes:
+        un = Maille()
+        balayage(un, q, np.tile((0.095 * rayon, 0.0045 + 0.010 * rayon), (len(q), 1)), "Cuivre", cotes=(8, 6, 4)[d], haut=h, c=(0.50, 0.15, 0.55, 0))
+        if d < 2:
+            clou(un, o + (0, -0.006 - 0.008 * rayon, 0), (0, -1, 0), 0.055 * rayon, d)
+        m.joint(un, g)
     return m
 
 
@@ -212,48 +265,96 @@ def herse(d=0):
     return m
 
 
+RONGE = 0.06                                                # ce que des siècles de frottement ont ôté au fer, là où les maillons se touchent
+
+
+def _pans(rayon, mini, maxi):
+    """Nombre de pans d'un rond pour que ses angles ne dépassent pas de deux millimètres."""
+    return int(np.clip(np.ceil(np.pi / np.arccos(1 - min(0.002 / rayon, 0.9))), mini, maxi))
+
+
 def maillon(l=0.26, e=0.030, d=0, etai=False, matiere="Fer", large=0.62, ton=0.5):
-    """Un maillon de chaîne, debout le long de Z, centré. `etai` : la barre du milieu des grosses chaînes de marine."""
+    """Un maillon forgé, debout le long de Z, centré. `l` : longueur hors tout, `e` : rayon du fer. Il est aminci et poli aux deux bouts, là où
+    ses voisins portent ; la soudure fait un renflement sur un flanc. `etai` : la barre du milieu des grosses chaînes de marine."""
     m = Maille()
-    n, k = ((26, 9), (16, 6), (10, 4), (8, 3))[d] if etai else ((12, 6), (8, 4), (6, 3), (4, 3))[d]
     ry, rx = l / 2 - e, l * large / 2 - e
     dr = max(ry - rx, 0.0)
-    a = np.linspace(0, 2 * np.pi, n, endpoint=False)
-    q = np.column_stack([rx * np.cos(a), 0 * a, np.sign(np.sin(a)) * dr + rx * np.sin(a)])
-    q[np.abs(np.sin(a)) < 1e-9, 2] = 0
-    balayage(m, q, e, matiere, cotes=k, ferme=True, haut=(0, 1, 0), tuile=1.0 if etai else 0.5, c=(ton, 0.12, 0.35, 0))
+    k = _pans(e, 8, 32) if d == 0 else (0, 6, 4, 3)[d]
+    bout = (_pans(rx + e, 12, 52) + 1) // 2 if d == 0 else (0, 5, 3, 2)[d]
+    a = np.linspace(0, np.pi, bout + 1)
+    arc = np.column_stack([rx * np.cos(a), 0 * a, dr + rx * np.sin(a)])
+    nf = int(np.clip(2 * dr / (2.2 * e), 2, 6)) if d == 0 else 1
+    flanc = np.column_stack([np.full(nf - 1, -rx), np.zeros(nf - 1), np.linspace(dr, -dr, nf + 1)[1:-1]])
+    demi = np.vstack([arc, flanc]) if dr > 1e-6 else arc[:-1]
+    q = np.vstack([demi, demi * (-1, 1, -1)])
+    porte = np.exp(-((np.abs(q[:, 2]) - dr - rx) / (0.55 * rx)) ** 2) * (np.abs(q[:, 2]) > dr - 1e-9)
+    ray, r = np.full(len(q), float(e)), alea("maillon", int(l * 1e4), int(ton * 50))
+    if d < 2:
+        ray = e * (1 - RONGE * porte)
+        q = q + np.array([0, 0, 1.0]) * (np.sign(q[:, 2]) * e * RONGE * porte)[:, None]
+    if d == 0:
+        ray = ray * (1 + 0.075 * np.exp(-((q[:, 2] - 0.06 * l) / (0.75 * e)) ** 2) * (q[:, 0] < 0) + 0.018 * r.normal(0, 1, len(q)) * (1 - porte))
+    lisse_ = np.append(porte, porte[:1])
+    teinte = lambda s, an: np.stack(np.broadcast_arrays(ton, np.clip(0.34 - 0.30 * lisse_[:, None] + 0.16 * np.sin(2 * an)[None], 0.02, 1), np.clip(0.26 + 0.72 * lisse_[:, None], 0, 1), 0.0), -1)
+    balayage(m, q, ray, matiere, cotes=k, ferme=True, haut=(0, 1, 0), tuile=1.0 if etai else 0.5, c=teinte)
     if etai:
-        x = np.linspace(-rx, rx, 7 if d < 2 else 3)
+        x = np.linspace(-rx, rx, 11 if d == 0 else 5 if d == 1 else 3)
         balayage(m, np.column_stack([x, 0 * x, 0 * x]), e * (0.52 + 0.36 * np.abs(x / rx) ** 2.5), matiere, cotes=k, haut=(0, 0, 1), bouts=False, c=(ton, 0.3, 0.2, 0))
     return m
 
 
-def chaine(n, l=0.26, e=0.030, d=0, haut=0.0, etai=False, balance=0.0, graine=0, matiere="Fer", large=0.62):
-    """Chaîne de n maillons qui pend depuis z = haut ; un maillon sur deux est tourné d'un quart."""
+def pas_de_chaine(l, e):
+    """D'un maillon au suivant, quand la chaîne tire : le fer de l'un porte sur le fer de l'autre, dans l'usure, et n'y entre pas. `e` : rayon du fer."""
+    return l - (3.97 - 4 * RONGE) * e
+
+
+def chaine(n, l=0.26, e=0.030, d=0, haut=0.0, etai=False, balance=0.0, graine=0, matiere="Fer", large=0.62, bas=None, roule=0.0):
+    """Chaîne de n maillons qui pend depuis z = haut ; un maillon sur deux est tourné d'un quart. `bas` : où elle doit finir ; le nombre de
+    maillons et, à peine, leur longueur s'y plient. `roule` : de combien toute la chaîne est tournée sur elle-même."""
+    if bas is not None:
+        n = max(1, int(round((haut - bas - l) / pas_de_chaine(l, e))) + 1)
+        l = (haut - bas + (l - pas_de_chaine(l, e)) * (n - 1)) / n
+    large = max(large, 6.2 * e / l)                         # le fer du voisin doit passer dans l'oeil du maillon
+    if etai and l < 9.1 * e:
+        raise ValueError(f"maillon trop court pour son étai : {l:.3f} m pour un fer de {2 * e:.3f} m")
     m, r = Maille(), alea("chaine", n, graine)
-    pas = l - 2 * e * 1.04
     for i in range(n):
-        z = haut - l / 2 - i * pas
-        m.joint(maillon(l, e, d, etai, matiere, large, ton=r.uniform(0.3, 0.7)), pose(balance * np.sin(i * 0.35), 0, z, lacet=90 * (i % 2) + r.uniform(-9, 9), roulis=r.uniform(-3, 3)))
+        z = haut - l / 2 - i * pas_de_chaine(l, e)
+        m.joint(maillon(l, e, d, etai, matiere, large, ton=r.uniform(0.3, 0.7)), pose(balance * np.sin(i * 0.35), 0, z, lacet=roule + 90 * (i % 2) + r.uniform(-9, 9), roulis=r.uniform(-1.5, 1.5)))
+    return m
+
+
+def chaine_tendue(m, a, b, l, e, d=0, mou=0.0, matiere="Fer", graine=0, roule=45.0, large=0.62):
+    """Une chaîne de `a` à `b`, `mou` mètres de flèche, un maillon sur deux tourné d'un quart. Les deux bouts tombent juste."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    t = np.linspace(0, 1, 121)
+    q = a + (b - a) * t[:, None] - np.array([0, 0, 1.0]) * (mou * 4 * t * (1 - t))[:, None]
+    s = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
+    n = max(1, int(round((s[-1] - l) / pas_de_chaine(l, e))) + 1)
+    l = (s[-1] + (l - pas_de_chaine(l, e)) * (n - 1)) / n
+    large, r, pas = max(large, 6.2 * e / l), alea("chaine_tendue", graine, n), pas_de_chaine(l, e)
+    ou = lambda x: np.array([np.interp(x, s, q[:, i]) for i in range(3)])
+    for i in range(n):
+        p, w = (ou(i * pas) + ou(i * pas + l)) / 2, ou(i * pas + l) - ou(i * pas)
+        w = w / np.linalg.norm(w)
+        u = np.cross((0, 1.0, 0) if abs(w[1]) < 0.9 else (1.0, 0, 0), w)
+        u /= np.linalg.norm(u)
+        g = np.eye(4)
+        g[:3, 0], g[:3, 1], g[:3, 2], g[:3, 3] = u, np.cross(w, u), w, p
+        m.joint(maillon(l, e, d, False, matiere, large, ton=r.uniform(0.3, 0.7)), g @ pose(lacet=roule + 90 * (i % 2) + r.uniform(-5, 5)))
     return m
 
 
 def rideau(d=0):
-    """Porte scellée : un rideau de maillons noué par le sceau de la ronde. Il tombe quand les gardes sont relevés. Origine au seuil."""
+    """Porte scellée : un rideau de sept chaînes, et devant, le sceau de la ronde tenu par quatre autres. Il tombe quand les gardes sont relevés. Origine au seuil."""
     m = Maille()
     for i, x in enumerate(np.linspace(-1.26, 1.26, 7)):
-        h = float(hauteur_porte(x))
-        l = 0.36
-        n = int((h + 0.05) / (l - 0.071)) + 1
-        m.joint(chaine(n, l, 0.034, max(d, 1), haut=h + 0.10, balance=0.012, graine=i), pose(x, 0, 0))
-    for z, k in ((1.95, 1.0), (0.85, 1.0)):                  # deux chaînes en travers
-        x = np.linspace(-1.42, 1.42, 11)
-        for i in range(10):
-            t = np.array([(x[i] + x[i + 1]) / 2, -0.03, z - 0.16 * np.cos((x[i] + x[i + 1]) / 2 / 1.42 * np.pi / 2)])
-            p = np.degrees(np.arctan2(0.16 * np.sin(t[0] / 1.42 * np.pi / 2) * np.pi / 2 / 1.42, 1))
-            m.joint(maillon(0.33, 0.032, max(d, 1), large=0.55), pose(*t, roulis=90 - p) @ pose(lacet=90 * (i % 2)))
-    sceau = Maille()
-    tournage(sceau, [(0.335, -0.03), (0.335, 0.03), (0.30, 0.07), (0.23, 0.07), (0.20, 0.05), (0.0, 0.05)], "Cuivre", cotes=(24, 14, 9, 6)[d], c=(0.4, 0.2, 0.6, 0))
-    m.joint(sceau, pose(0, -0.06, 1.40, tangage=90))
-    m.joint(anneau_rompu(0.155, d, "Braise"), pose(0, -0.125, 1.40))
+        m.joint(chaine(1, 0.36, 0.034, d, haut=float(hauteur_porte(x)) + 0.10, bas=0.005, balance=0.012, graine=i, roule=45), pose(x, 0, 0))
+    y, z = -0.215, 1.40
+    for i, (sx, sz, bout) in enumerate(((-1, 1, 2.34), (1, 1, 2.34), (-1, -1, 0.52), (1, -1, 0.52))):
+        a = np.array([sx * 0.300, y, z + sz * 0.196])        # de l'oeil du sceau à l'encadrement
+        anneau(m, a, (0, 1, 0), 0.050, 0.017, d, "Cuivre")
+        u = np.array([sx * 1.42, y, bout]) - a
+        chaine_tendue(m, a + u / np.linalg.norm(u) * 0.030, a + u, 0.32, 0.031, d, mou=0.05, graine=20 + i)
+    m.joint(medaille(0.325, d, "Braise", (0.55, 0.0, 0.0, 0.95)), pose(0, y + 0.028, z))      # la marée y couve encore : la garde n'est pas finie
     return m

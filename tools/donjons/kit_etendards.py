@@ -50,42 +50,51 @@ def ronde(rang):
 
 
 @cache
-def _appuis(cases, boss, z):
-    """Les deux côtes qui bordent la travée, coupées à la hauteur z : de quoi y brêler une barre."""
-    demi = np.degrees(np.arcsin(A.TRAVEE / 2 / A.rayon_mur(cases)))
-    os = A.cote_arene(cases, boss, d=0)
+def _os_nu(cases, boss, v):
+    """L'os seul d'une côte : c'est lui que la corde serre."""
+    m = Maille()
+    m.lots = [l for l in A.cote_arene(cases, boss, 0, v).lots if l[5] == "Os"]
+    return m
+
+
+def _appuis(cases, boss, z, os=(0, 0), large=1.0):
+    """Les deux côtes qui bordent la travée, coupées à la hauteur z : de quoi y brêler une barre. `os` : laquelle se dresse de chaque côté ;
+    `large` : l'étirement de la travée, car les os, eux, ne s'étirent pas."""
+    x = A.TRAVEE / 2 * large
+    demi = np.degrees(np.arcsin(x / A.rayon_mur(cases)))
     rendu = []
-    for g in (-1, 1):
+    for g, v in zip((-1, 1), os):
         q = Maille()
-        q.joint(os, pose(g * A.TRAVEE / 2, 0, 0, lacet=-g * demi))
-        rendu.append(section(q, (g * A.TRAVEE / 2, -0.2, z), (0, 0, 1), 0.75, 0.3, ("Os",), vers=(0, -1, 0)))
+        q.joint(_os_nu(cases, boss, v), pose(g * x, 0, 0, lacet=-g * demi))
+        rendu.append(section(q, (g * x, -0.2, z), (0, 0, 1), 0.75, 0.3, ("Os",), vers=(0, -1, 0)))
     return rendu
 
 
-def barre(m, cases, boss, z, d=0, graine=0):
+def _devant(appuis):
+    """L'avancée (Y) d'une barre posée sur le devant des deux côtes."""
+    a = np.linspace(-0.5, 0.5, 41)
+    return min(c0[1] + np.min((np.cos(a) * ray(a)) * u[1] + (np.sin(a) * ray(a)) * v[1]) for c0, u, v, w, ray in appuis) - HAMPE - 0.003
+
+
+def barre(m, cases, boss, z, d=0, graine=0, os=(0, 0), large=1.0):
     """La barre d'une travée, posée sur le devant des deux côtes et brêlée. Rend l'avancée de la barre (Y)."""
-    appuis = _appuis(cases, boss, z)
-    devant = []
-    for c0, u, v, w, ray in appuis:
-        a = np.linspace(-0.5, 0.5, 41)
-        devant.append((c0[1] + np.min((np.cos(a) * ray(a)) * u[1] + (np.sin(a) * ray(a)) * v[1])))
-    y = min(devant) - HAMPE - 0.003
+    appuis = _appuis(cases, boss, z, os, large)
+    y = _devant(appuis)
     b = Maille()
-    hampe(b, A.TRAVEE, d, deborde=0.21)
+    hampe(b, A.TRAVEE * large, d, deborde=0.21)
     m.joint(b, pose(0, y, z))
     for k, c in enumerate(appuis):
         brelage(m, c, 0.0, HAMPE, 0.013, min(d + 1, 3) if d else 0, tours=3, graine=graine * 7 + k, bout=0.30 + 0.12 * k)
     return y
 
 
-def etendards(cases=9, k=0, d=0):
+def etendards(cases=9, k=0, d=0, os=(0, 0), large=1.0):
     """Une travée de la garde : deux bannières sur la même barre. Les barres voisines sont à des hauteurs différentes et ne se touchent pas."""
     m = Maille()
     z = hauteur(cases, k)
-    y = barre(m, cases, True, z, d, graine=k)
-    r = alea("etendards", k)
-    for g, rang in zip((-1, 1), DEUX[k]):
-        m.joint(ronde(rang).maille(d), pose(g * PAIRE, y, z + 0.004 * np.sin(g * 2.0), lacet=r.uniform(-1.2, 1.2)))
+    y = barre(m, cases, True, z, d, graine=k, os=os, large=large)
+    for g, rang in zip((-1, 1), DEUX[k]):                   # dans l'axe de la barre : le moindre angle la ferait couper les pattes du bord
+        m.joint(ronde(rang).maille(d), pose(g * PAIRE, y, z))
     return m
 
 
@@ -94,31 +103,39 @@ def hauteur(cases, k):
     return A.gabarit(cases, True)[0] + (0.16 if k % 2 == 0 else -0.16)
 
 
-def place_vide(cases=9, d=0):
-    """La travée du treizième rang : la barre est prête, ses garcettes nouées, et personne n'est venu."""
+VIDE = 1                                                    # la travée du treizième suit un rang haut : la sienne est basse, leurs barres ne se rencontrent pas sur la côte
+
+
+def place_vide(cases=9, d=0, os=(0, 0), large=1.0):
+    """La travée du treizième rang : la barre est prête, et personne n'est venu."""
     m = Maille()
-    z = hauteur(cases, 0)
-    y = barre(m, cases, True, z, d, graine=13)
-    r = alea("garcettes")
-    if d < 3:
-        for i, x in enumerate(np.linspace(-LARGE / 2 + 0.10, LARGE / 2 - 0.10, 5) * 0.86):
-            R = HAMPE + 0.0075
-            a = np.linspace(0.35, 2 * np.pi * 2 + 0.55, (34, 18, 9)[d])
-            q = np.column_stack([x + (a / (2 * np.pi) - 1) * 0.016, y - R * np.cos(a), z + R * np.sin(a)])
-            corde(m, q, 0.0075, max(d, 1), lisse_=False, graine=i)
-            for g, l in ((-1, 0.20 + 0.05 * r.random()), (1, 0.14 + 0.06 * r.random())):
-                o = np.array([x + 0.010 * g, y - R - 0.004, z - 0.006])
-                corde(m, [o, o + (0.016 * g, -0.012, -0.030), o + (0.022 * g, 0.004, -0.55 * l), o + (0.012 * g, 0.012, -l)], 0.0070, max(d, 1), fin="lie", graine=20 + i)
+    barre(m, cases, True, hauteur(cases, VIDE), d, graine=13, os=os, large=large)
     return m
 
 
-def etendard_treize(cases=9, d=0):
+def garcettes(cases=9, d=0, os=(0, 0), large=1.0):
+    """Cinq bouts de corde noués d'avance à la barre vide. Ils servent à hisser la toile : une fois la relève prise, ils n'y sont plus."""
+    m, r = Maille(), alea("garcettes")
+    if d > 2:
+        return m
+    z = hauteur(cases, VIDE)
+    y = _devant(_appuis(cases, True, z, os, large))
+    for i, x in enumerate(np.linspace(-LARGE / 2 + 0.10, LARGE / 2 - 0.10, 5) * 0.86):
+        R = HAMPE + 0.0075
+        a = np.linspace(0.35, 2 * np.pi * 2 + 0.55, (34, 18, 9)[d])
+        q = np.column_stack([x + (a / (2 * np.pi) - 1) * 0.016, y - R * np.cos(a), z + R * np.sin(a)])
+        corde(m, q, 0.0075, max(d, 1), lisse_=False, graine=i)
+        for g, l in ((-1, 0.20 + 0.05 * r.random()), (1, 0.14 + 0.06 * r.random())):
+            o = q[0] if g < 0 else q[-1]                    # un bout part vers le bas, l'autre passe d'abord par-dessus
+            corde(m, [o, o + (0.008 * g, -0.012, -0.030 if g < 0 else 0.009), o + (0.018 * g, -0.016, -0.55 * l), o + (0.010 * g, -0.008, -l)], 0.0070, max(d, 1), fin="lie", graine=20 + i)
+    return m
+
+
+def etendard_treize(cases=9, d=0, os=(0, 0), large=1.0):
     """Le treizième rang, hissé une fois la relève prise. Neuf : ses plis de rangement se voient encore."""
     m = Maille()
-    z = hauteur(cases, 0)
-    c = _appuis(cases, True, z)
-    a = np.linspace(-0.5, 0.5, 41)
-    y = min(q[0][1] + np.min((np.cos(a) * q[4](a)) * q[1][1] + (np.sin(a) * q[4](a)) * q[2][1]) for q in c) - HAMPE - 0.003
+    z = hauteur(cases, VIDE)
+    y = _devant(_appuis(cases, True, z, os, large))
     m.joint(ronde(13).maille(d), pose(0, y, z))
     return m
 
@@ -147,7 +164,7 @@ def chaux(m, x0, x1, z0, z1, graine=0):
 
 def mur_blanchi(cases=9, d=0):
     """Le mur plein de la travée du treizième : il attend encore sa bannière."""
-    z = hauteur(cases, 0)
+    z = hauteur(cases, VIDE)
     return chaux(A.mur_arene(cases, True, 0, d), -0.74, 0.74, z - LONG - 0.02, z - 0.10)
 
 
