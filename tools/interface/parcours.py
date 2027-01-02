@@ -22,6 +22,8 @@ class Book:
         self.story = Story(table("quests"), load_scripts())
         self.words = read(DATA / "lexicon.json")["tokens"]
         self.order = {q: i for i, q in enumerate(self.story.scripts)}
+        loot = {r["id"]: r["full_loot"] for r in read(DATA.parent / "world_rules.json")["zones"]}
+        self.loot = {z: loot[row["risk"]] for z, row in table("zones").items()}
 
     def row(self, state, world, quest_id, ended, places):
         story, quest, script = self.story, self.story.quests[quest_id], self.story.scripts[quest_id]
@@ -39,7 +41,8 @@ class Book:
             return {"id": quest_id, "title": tokens(quest["title"], self.words), "tab": script["journal"], "state": status}
         seen = [s for s in script["steps"] if matches(s["when"], state, world)]
         at = len(seen) if status == "done" else next((i for i, s in enumerate(seen) if progress and s["id"] == progress.step), 0)
-        steps = [{"text": tokens(s["objective"], self.words), "done": True} for s in seen[:at] if not s.get("journal_hidden")]
+        # L'état ne garde ni le trajet, ni la voie et la conviction d'alors : ce qui en dépendait ne se devine pas après coup.
+        steps = [{"text": tokens(s["objective"], self.words), "done": True} for s in seen[:at] if not s.get("journal_hidden") and not {"voie", "lean"} & set(s["when"] or ())]
         now = seen[at] if at < len(seen) else None
         if now:
             step = {"text": tokens(now["objective"], self.words)}
@@ -47,8 +50,9 @@ class Book:
                 step |= {"goal": now["count"], "count": progress.count if progress else 0}
             steps.append(step)
         rewards = list(quest["reward_items"])
+        lost = [v for v in script["reward_variants"] if status == "done" and "voie" in (v["when"] or ())]
         for variant in script["reward_variants"]:
-            if matches(variant["when"], state, world):
+            if variant not in lost and matches(variant["when"], state, world):
                 rewards += variant["items"]
         where = now or seen[-1]
         out = {"id": quest_id, "title": tokens(quest["title"], self.words), "tab": script["journal"], "state": status,
@@ -56,7 +60,9 @@ class Book:
                "npc": (now or {}).get("npc_id") or quest["npc_id"], "steps": steps,
                "rewards": [{"item": i, "count": rewards.count(i)} for i in dict.fromkeys(rewards)],
                "gold": quest["reward_gold"], "level": quest["min_level"], "group": quest["group_min"],
-               "order": ended.get(quest_id, self.order[quest_id]), "risk": bool(now and now["risk_notice"])}
+               "order": ended.get(quest_id, self.order[quest_id]), "risk": bool(now) and (now["risk_notice"] or self.loot[now["zone_id"]])}
+        if lost:
+            out["unsure"] = True
         if reason:
             out["reason"] = reason
         spot = places(where["zone_id"], where["npc_id"] or where["id"])

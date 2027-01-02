@@ -1,0 +1,14 @@
+[Unit]
+Description=AELYRA : page d'état
+After=prometheus.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/aelyra-etat /srv/aelyra-etat/index.html
+User=aelyra-etat
+ReadWritePaths=/srv/aelyra-etat
+IPAddressDeny=any
+IPAddressAllow=localhost
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes

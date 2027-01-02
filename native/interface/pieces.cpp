@@ -9,6 +9,8 @@ namespace aelyra::ui {
 void draw_tile(View& view, const std::string& w, const Catalog& catalog, const Tile& t) {
     const bool full = !t.item.empty() || !t.image.empty();
     view.style(w + "_Fond", t.chosen && t.far ? (t.lit ? "Vive" : "ChoisieLoin") : t.chosen ? "Choisie" : t.lit ? "Vive" : "Normale");
+    view.shown(w + "_Choix", t.chosen || t.lit);
+    view.style(w + "_Choix", t.lit || (t.chosen && !t.far) ? "Vif" : "Loin");
     view.shown(w + "_Contenu", full);
     if (!full) return;
     view.image(w + "_Icone", t.image.empty() ? icon(t.item) : t.image);
@@ -29,7 +31,7 @@ void draw_button(View& view, const std::string& w, const std::string& text, bool
 void draw_tab(View& view, const std::string& w, const std::string& name, const std::string& image, bool chosen, bool lit) {
     view.text(w + "_Nom", name);
     view.image(w + "_Icone", image);
-    view.style(w + "_Fond", chosen ? "Choisi" : lit ? "Vif" : "Normal");
+    view.style(w + "_Fond", chosen ? (lit ? "ChoisiVif" : "Choisi") : lit ? "Vif" : "Normal");
 }
 
 void draw_rail(View& view, const Zone& zone, const std::string& name, double height) {
@@ -144,14 +146,15 @@ bool Board::mouse(Mouse event, const std::string& widget) {
     }
     if (event == Mouse::WheelUp || event == Mouse::WheelDown) {
         if (!pooled) zone = widget;                   // le fond d'une liste porte le nom de son groupe
-        if (!focus_.scroll(zone, event == Mouse::WheelUp ? -1 : 1)) return false;
+        const int by = event == Mouse::WheelUp ? -1 : 1;
+        if (!focus_.scroll(zone, by) && (pooled || !wheel(widget, by))) return false;
         hover_.clear();
         refresh();
         return true;
     }
     notice_.clear();
     bool used = false;
-    if (widget == "Fermer" && event == Mouse::Click) { close(); used = true; }
+    if (widget == "Fermer" && event == Mouse::Click) { leave(); used = true; }
     else {
         if (!pooled) { zone = widget; slot = 0; }
         const Zone& z = focus_.zone(zone);

@@ -1,7 +1,7 @@
 # Studio à deux, plusieurs IA
 ## Configuration
 PC A et B: même version UE, compilateur compatible, Blender, Git LFS, client Anchorpoint si retenu, Codex ou agent équivalent. Consigner versions exactes après installation et tester sur les deux machines. GitHub source de vérité; Anchorpoint est un client/flux Git, non une deuxième copie indépendante. Vérifier quotas LFS, accès et verrouillage avant les binaires.
-Proxmox: VM Linux de test isolée, Tailscale avec ACL limitées à cette VM et services nécessaires. Pas d'accès au réseau personnel, à l'hyperviseur ou à PostgreSQL pour le collaborateur. Rendu et builds lourds sur PC au départ. VM initiale proposée 2–4 vCPU, 4–6 Go RAM uniquement si marge réelle disponible; surveiller l'hôte. Sauvegardes hors VM, test de restauration. Aucune installation effectuée.
+Proxmox: VM Linux de test isolée, Tailscale avec ACL limitées à cette VM et services nécessaires. Pas d'accès au réseau personnel, à l'hyperviseur ou à PostgreSQL pour le collaborateur. Rendu et builds lourds sur PC au départ. VM initiale proposée 2–4 vCPU, 4–6 Go RAM uniquement si marge réelle disponible; surveiller l'hôte. Sauvegardes hors VM, test de restauration. Aucune installation effectuée ; l'outil est prêt : [deploy/proxmox](../../deploy/proxmox/README.md).
 ## Cycle de travail
 1. Issue avec objectif, fichiers autorisés, critères d'acceptation, dépendances et budget.
 2. Un humain prend la responsabilité, agent en worktree/branche isolé; pour .uasset/.umap, réserver le fichier avant modification. Une carte partagée ne se fusionne pas comme du code.

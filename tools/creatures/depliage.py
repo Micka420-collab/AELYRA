@@ -2,7 +2,10 @@
 """Version légère d'une forme sculptée : réduction, recalage sur la forme fine, coupe en régions et dépliage."""
 from __future__ import annotations
 
+import hashlib
 import heapq
+import os
+from pathlib import Path
 
 import numpy as np
 from scipy.sparse import coo_matrix, vstack
@@ -12,6 +15,8 @@ from scipy.sparse.linalg import lsqr
 from personnages.maillage import Maillage, croix2, normales_sommets, unitaire
 from personnages.organiques import Organique, depuis_blender, oublie, reduit, vers_blender
 
+from .reserve import ABIME
+
 
 # ---- réduction --------------------------------------------------------------------------------------------------
 def allege(m: Maillage, triangles: int, recale=True):
@@ -19,12 +24,24 @@ def allege(m: Maillage, triangles: int, recale=True):
 
     Renvoie (sommets, triangles).
     """
-    v, t, _, _ = reduit(m.v, m.t, None, None, triangles)
+    v, t, _, _ = reduit(m.v, sans_miettes(m), None, None, triangles)
+    if len(t) > 1.1 * triangles + 8:
+        raise ValueError(f"{len(t)} triangles au lieu de {triangles} : la forme a des parois qui se touchent, sculptez-la à un pas plus large")
     a = np.linalg.norm(np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]), axis=1)
-    p = Maillage(v, t[a > 1e-6]).nettoie()
+    # une paroi trop mince se referme en deux triangles dos à dos : ils ne montrent rien
+    _, i, nb = np.unique(np.sort(t, 1), axis=0, return_inverse=True, return_counts=True)
+    p = Maillage(v, t[(a > 1e-6) & (nb[i.ravel()] == 1)]).nettoie()
     if recale:
         p.v = recale_sur(p.v, p.t, m)
     return p.v, p.t
+
+
+def sans_miettes(m: Maillage, part=0.02):
+    """Triangles de la forme, sans les gouttes détachées qu'une grille trop large laisse autour d'un détail fin."""
+    n, c = connected_components(coo_matrix((np.ones(2 * len(m.t)), (m.t[:, [0, 1]].T.ravel(), m.t[:, [1, 2]].T.ravel())), shape=(len(m.v),) * 2), directed=False)
+    c = c[m.t[:, 0]]
+    k = np.bincount(c, minlength=n)
+    return m.t[k[c] >= part * k.max()]
 
 
 def recale_sur(v, t, haute: Maillage, points=60_000, souplesse=0.35, borne=0.6, graine=5):
@@ -70,16 +87,21 @@ def _voisins(t):
     return e[m], f[m], f[m + 1]
 
 
-def regularise(t, region, tours=8):
-    """Un triangle entouré d'une autre région la rejoint : les coutures perdent leurs dents de scie."""
+def regularise(t, region, tours=8, miettes=6, fige=None):
+    """Un triangle entouré d'une autre région la rejoint : les coutures perdent leurs dents de scie.
+
+    Un morceau isolé de moins de `miettes` triangles rejoint sa voisine. `fige` : par région, vrai si elle ne prend
+    ni ne donne aucun triangle.
+    """
     _, a, b = _voisins(t)
     r = np.asarray(region).copy()
     k = r.max() + 1
+    f = np.zeros(k, bool) if fige is None else np.asarray(fige, bool)
     for _ in range(tours):
         vote = np.zeros((len(t), k))
         np.add.at(vote, (a, r[b]), 1)
         np.add.at(vote, (b, r[a]), 1)
-        neuf = np.where(vote.max(1) >= 2, vote.argmax(1), r)
+        neuf = np.where((vote.max(1) >= 2) & ~f[r] & ~f[vote.argmax(1)], vote.argmax(1), r)
         if (neuf == r).all():
             break
         r = neuf
@@ -87,10 +109,11 @@ def regularise(t, region, tours=8):
     memes = r[a] == r[b]
     n, c = connected_components(coo_matrix((np.ones(memes.sum()), (a[memes], b[memes])), shape=(len(t), len(t))), directed=False)
     taille = np.bincount(c)
-    for i in np.nonzero(taille < 6)[0]:
+    for i in np.nonzero(taille < miettes)[0]:
         m = c == i
         autour = np.concatenate([r[b[m[a] & ~m[b]]], r[a[m[b] & ~m[a]]]])
-        if len(autour):
+        autour = autour[~f[autour]]
+        if len(autour) and not f[r[m][0]]:
             r[m] = np.bincount(autour).argmax()
     return r
 
@@ -176,7 +199,8 @@ def coutures(v, t, region, cout=None, creuse=2.2):
         if len(bs) == 1:
             bs = bs + [np.array([_plus_loin(v, vois, pris)])]
         for x in bs[1:]:
-            ch = np.array(_chemin(v, vois, pris, x, cout))
+            # un bord déjà touché par une fente précédente n'en demande pas d'autre
+            ch = np.array(_chemin(v, vois, pris, x, cout), dtype=np.int64).reshape(-1, 2)
             coupe.append(np.sort(ch, 1))
             pris = np.concatenate([pris, x, ch.ravel()])
     return np.unique(np.concatenate(coupe), axis=0)
@@ -242,21 +266,95 @@ def etirement_uv(v, t, uv):
     return s[:, 0], s[:, 1], np.sign(croix2(u1, u2))
 
 
+def face_boite(n):
+    """Face du cube que regarde chaque normale : 0 et 1 pour ±X, 2 et 3 pour ±Y, 4 et 5 pour ±Z."""
+    k = np.abs(n).argmax(1)
+    return 2 * k + (n[np.arange(len(n)), k] < 0)
+
+
+def plans_boite(base):
+    """Projections droites des six faces, pour les régions base + face_boite(normale)."""
+    f = lambda i, j: (lambda p: p[:, [i, j]])
+    return {base + 2 * k + s: f(*((1, 2), (0, 2), (0, 1))[k]) for k in range(3) for s in (0, 1)}
+
+
+def plan_tore(centre, axe, R, r):
+    """Projection d'un anneau : tour de l'axe, puis tour du boudin. Chaque triangle reste d'un seul tenant à la coupure."""
+    m = unitaire(np.asarray(axe, float))
+    x = unitaire(np.cross(m, [0.31, 0.57, 0.76]))
+    y = np.cross(m, x)
+
+    def f(p):
+        q = p - centre
+        z = q @ m
+        l = np.hypot(q @ x, q @ y)
+        a, b = np.arctan2(q @ y, q @ x), np.arctan2(z, l - R)
+        tour = lambda k: (lambda k3: k3[:, :1] + np.angle(np.exp(1j * (k3 - k3[:, :1]))))(k.reshape(-1, 3)).ravel() if len(k) % 3 == 0 else k
+        return np.column_stack([tour(a) * R, tour(b) * r])
+    return f
+
+
 # ---- pièce prête à peindre -----------------------------------------------------------------------------------------
-def sculpte(nom, matiere, haute: Maillage, triangles, region, relief3d=None, recale=True, cache_fente=None, finesses=None, **kw) -> Organique:
+def sculpte(nom, matiere, haute: Maillage, triangles, region, relief3d=None, recale=True, cache_fente=None, finesses=None, projections=None, ote=(),
+            miettes=6, reserve=None, **kw) -> Organique:
     """Pièce de l'atelier tirée d'une sculpture. `region(centres, normales)` numérote les morceaux à déplier à part.
 
     `cache_fente(sommets)` : coût des endroits où passer une couture ; petit là où on ne la verra pas.
     `finesses` : part de définition d'une région, par numéro ; une face cachée peut se contenter de la moitié.
+    `projections` : par numéro de région, fonction points -> (n, 2) en centimètres, quand la forme connaît son propre plan.
+    `ote` : régions retirées du modèle, parce qu'une autre pièce les cache toujours.
+    `reserve` : dossier où retrouver le résultat tant que la forme, le budget et les régions n'ont pas changé.
     """
+    f = None if reserve is None else Path(reserve) / f"leger-{nom}-{_cle(haute, triangles, region, recale, cache_fente, finesses, projections, ote, miettes)}.npz"
+    if f is not None and f.exists():
+        try:
+            with np.load(f) as z:
+                p = Organique(nom, matiere, haute, z["v"], z["t"], z["uv"], relief3d, **kw)
+                p.region = z["region"]
+            return p
+        except ABIME:                                    # fichier coupé : on le refait
+            pass
     v, t = allege(haute, triangles, recale)
     fn = unitaire(np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]))
     r0 = np.asarray(region(v[t].mean(1), fn))
+    if len(ote):
+        garde = ~np.isin(r0, ote)
+        u, t = np.unique(t[garde], return_inverse=True)
+        v, t, r0 = v[u], t.reshape(-1, 3), r0[garde]
     noms, r0 = np.unique(r0, return_inverse=True)
-    r = regularise(t, r0)
+    # une région projetée garde exactement les triangles qui regardent son plan : aucun ne s'y retourne
+    fige = np.isin(noms, [k for k in (projections or {})])
+    r = regularise(t, r0, miettes=miettes, fige=fige)
     uv = deplie(v, t, r, cout=None if cache_fente is None else cache_fente(v))
+    x0 = uv[..., 0].max() + 5.0
+    for k, f2 in (projections or {}).items():
+        m = noms[r] == k
+        if m.any():
+            w = np.asarray(f2(v[t[m]].reshape(-1, 3)), float).reshape(-1, 3, 2)
+            uv[m] = w - w.reshape(-1, 2).min(0) + [x0, 0]
+            x0 = uv[m][..., 0].max() + 5.0
     for k, x in (finesses or {}).items():
         uv[noms[r] == k] *= x
     p = Organique(nom, matiere, haute, v, t, uv, relief3d, **kw)
     p.region = noms[r]
+    if f is not None:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        tmp = f.with_name(f"{f.stem}.{os.getpid()}.tmp.npz")
+        np.savez(tmp, v=v, t=t, uv=uv, region=p.region)
+        tmp.replace(f)
     return p
+
+
+def _cle(haute, triangles, region, recale, cache_fente, finesses, projections, ote, miettes) -> str:
+    """Empreinte de tout ce qui décide de la version légère ; les fonctions sont jugées sur ce qu'elles rendent."""
+    h = hashlib.sha256(np.round(haute.v, 6).tobytes() + haute.t.tobytes())
+    q = haute.v[haute.t[::23]]
+    n = unitaire(np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0]))
+    h.update(np.asarray(region(q.mean(1), n)).astype(np.int64).tobytes())
+    if cache_fente is not None:
+        h.update(np.round(np.asarray(cache_fente(q.mean(1)), float), 6).tobytes())
+    for k, f in sorted((projections or {}).items()):
+        h.update(np.round(np.asarray(f(q.mean(1)), float), 6).tobytes())
+    h.update(repr((int(triangles), bool(recale), sorted((finesses or {}).items()), tuple(ote), int(miettes))).encode())
+    h.update(Path(__file__).read_bytes())
+    return h.hexdigest()[:24]

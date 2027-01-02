@@ -109,10 +109,32 @@ def plie(hanche, pied, longs, inclinaison) -> tuple[list[np.ndarray], list[np.nd
     bout = chev + l3 * np.array([math.sin(t), -math.cos(t)])
     monde = lambda q: h + q[0] * e + q[1] * HAUT
     pts = [h, monde(genou), monde(chev), monde(bout)]
-    rot = []
-    for p, q in zip(pts, pts[1:]):
-        x = unitaire(q - p)
-        s = x @ HAUT
-        z3 = unitaire(-s * e + (x @ e) * HAUT)                       # reste du côté du dos même quand l'os plonge
-        rot.append(np.column_stack([x, np.cross(z3, x), z3]))
+    rot = [_os_de_patte(e, unitaire(q - p)) for p, q in zip(pts, pts[1:])]
     return rot, pts, float(np.linalg.norm(pts[3] - f))
+
+
+def _os_de_patte(e, x):
+    s = x @ HAUT
+    z = unitaire(-s * e + (x @ e) * HAUT)                            # reste du côté du dos même quand l'os plonge
+    return np.column_stack([x, np.cross(z, x), z])
+
+
+def angles_patte(rot) -> np.ndarray:
+    """(cap, puis pente de chaque os) en degrés, pour des os rendus par `plie`. Une pente continue de tourner au-delà de la verticale."""
+    y = rot[0][:, 1]                                                 # à gauche de la patte, dans le plan horizontal
+    e = np.array([y[1], -y[0], 0.0])
+    pentes = [math.degrees(math.atan2(r[2, 0], r[:, 0] @ e)) for r in rot]
+    return np.array([math.degrees(math.atan2(e[1], e[0])), *pentes])
+
+
+def patte(hanche, angles, longs) -> tuple[list[np.ndarray], list[np.ndarray]]:
+    """L'inverse : pose une patte d'après son cap et la pente de chaque os. Sert quand le pied ne touche plus rien."""
+    cap = math.radians(angles[0])
+    e = np.array([math.cos(cap), math.sin(cap), 0.0])
+    rot, pts = [], [np.asarray(hanche, float)]
+    for a, l in zip(angles[1:], longs):
+        a = math.radians(a)
+        x = math.cos(a) * e + math.sin(a) * HAUT
+        rot.append(_os_de_patte(e, x))
+        pts.append(pts[-1] + l * x)
+    return rot, pts
