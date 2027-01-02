@@ -866,7 +866,8 @@ class Plaques {
 
     explicit Plaques(const Corps& c) : corps(c) {
         // Deux cornes inégales, couchées sur le cou : les aiguilles d'une horloge qui ne marque jamais la même heure.
-        corne[0] = Fil({Tete::monde({-2, 27, 32}), {644, 43, 428}, {606, 62, 442}, {562, 81, 449}, {516, 97, 450}, {474, 107, 449}, {440, 111, 455}}, 260, {0, 1, 0});
+        // La plus longue s'arrête quarante mètres avant les toits : la tête tourne, et rien ne doit traverser la ville.
+        corne[0] = Fil({Tete::monde({-2, 27, 32}), {644, 43, 428}, {607, 62, 441}, {569, 79, 449}, {531, 93, 456}, {499, 103, 466}, {480, 108, 476}}, 260, {0, 1, 0});
         corne[1] = Fil({Tete::monde({-2, -27, 32}), {646, -42, 429}, {612, -59, 445}, {576, -74, 456}, {544, -83, 466}}, 170, {0, -1, 0});
         heures = {{-539, 38, 42, 28, 0.06f, 5.4f, 11, false}, {-603, 25, 30, 18, -0.07f, 4.2f, 12, false}};
         Boite tete{{415, -125, 300}, {835, 150, 520}};
@@ -891,7 +892,7 @@ class Plaques {
             const V3 k{j.k.x, s * j.k.y, j.k.z};
             Boite b1, b2, b3;
             etendre(b1, k + V3{j.sens * 4, 0, -20}, 86); etendre(b2, k + V3{-j.sens * 8, 0, 62}, 76); etendre(b3, {j.h.x + 42, s * 170.f, 4}, 48);
-            etendre(b3, {j.h.x + 18, s * 170.f, 4}, 64);
+            etendre(b3, {j.h.x + 30, s * 170.f, 4}, 80);
             b3.a.z = -10; b3.b.z = 56;
             groupes.push_back({"tibia_" + nom, GENOU, r, s, b1});
             groupes.push_back({"cuisse_" + nom, CUISSE, r, s, b2});
@@ -1154,7 +1155,7 @@ class Plaques {
                     const V3 q = tourne_z(c, -a);                                                 // x : vers la pointe
                     if (q.x < 24 || std::fabs(q.y) > 32) { d = std::min(d, 8.f); continue; }
                     float u;
-                    float s = fuseau({q.x, q.y * 0.78f, q.z}, {{43.f, 0, 19.0f * t0}, {68.f, 0, -2.6f}, 18.0f * t0, 7.2f}, &u);
+                    float s = fuseau({q.x, q.y * 0.86f, q.z}, {{45.f, 0, 17.5f * t0}, {81.f * (0.94f + 0.06f * t0), 0, 1.5f}, 17.0f * t0, 9.4f}, &u);
                     s = dmax(s, -10.0f + 0.4f - q.z, 1.5f);
                     const float libre = pas(27, 11, q.z);                                          // lisse à la racine, là où il sort de la peau
                     s -= libre * (0.42f * bruit({q.y / 1.5f, (q.x + q.z) / 26, float(i + 4 * g.rang)}, 231) + 0.18f * bruit({q.y / 0.55f, (q.x + q.z) / 15, float(i)}, 232));      // fibres de la corne

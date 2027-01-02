@@ -230,6 +230,46 @@ class Pattes(unittest.TestCase):
         self.assertLess(min(x), -300), self.assertGreater(max(x), 300)
 
 
+class Cornes(unittest.TestCase):
+    """Rien ne se traverse : la tête tourne, lève et baisse le nez, et les cornes restent loin des toits."""
+
+    @staticmethod
+    def cornes():
+        """Les deux cornes au repos : [(points, rayons)], lues dans le sculpteur. Seul le dernier tiers vise la ville, mais on les prend entières."""
+        texte, out = (RACINE / "native/titans/ostrelle.hpp").read_text(encoding="utf-8"), []
+        for i, r0 in ((0, 25.0), (1, 20.0)):
+            fil = re.search(r"corne\[%d\] = Fil\(\{Tete::monde\(.*?\), (.*?)\}, \d+, " % i, texte).group(1)
+            c = np.array([[float(v) for v in q.split(",")] for q in re.findall(r"\{([^{}]+)\}", fil)])
+            d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]
+            u = np.linspace(0, 1, 60)
+            out.append((np.stack([np.interp(u, d / d[-1], c[:, k]) for k in range(3)], 1), r0 * (1 - u) ** .74 + 5.4))         # 5,4 : la meule et les anneaux, en large
+        return out
+
+    def test_la_tete_tourne_sans_toucher_la_ville(self):
+        if not GPP:
+            self.skipTest("g++ est nécessaire : la hauteur du corps vient du moteur")
+        from scipy.spatial import cKDTree
+        from tools.titans.corps.ostrelle import poser
+        P = ville()[1]["P"]
+        toits = cKDTree(semis(P[P[:, :, 0].max(1) > 150], 4))
+        montee = allure.au_mole()[1].corps[2] - X.PONT
+        b, pire = allure.BORNES, (1e9, None)
+        for lacet in (b["lacet"][0], 0.0, .5, b["lacet"][1]):
+            for cou in b["cou"]:
+                for tete in b["tete"]:
+                    R, t = poser(allure.tourner_la_tete(lacet, cou, tete))["tete"]
+                    for q, r in self.cornes():
+                        pire = min(pire, (float((toits.query(q @ R.T + t + (0, 0, montee))[0] - r).min()), (lacet, cou, tete)))
+        self.assertGreater(pire[0], 10, f"la corne passe à {pire[0]:.1f} m d'un mur, pose {pire[1]}")
+
+    def test_le_regard_du_mole_est_dans_les_bornes(self):
+        b = allure.BORNES
+        for vers in (-1.0, 1.0):
+            a = allure.regard(vers)
+            self.assertTrue(b["tete"][0] <= a["tete"][0] <= b["tete"][1] and b["cou"][0] <= a["cou_1"][0] <= b["cou"][1])
+            self.assertEqual(a, allure.tourner_la_tete(vers, a["cou_1"][0], a["tete"][0]) | {n: q for n, q in a.items() if n.startswith("queue")})
+
+
 class Livraison(unittest.TestCase):
     """Ce qui a été fabriqué, s'il est là : des fichiers de moins de 25 Mo, comptés juste."""
 

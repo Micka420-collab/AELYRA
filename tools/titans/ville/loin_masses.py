@@ -31,6 +31,29 @@ def nappe(b: Bati, pts, z, sol="pave", mousse=0.0):
 
 
 # ================================================================ les murs
+def habiter(f: Face, xa, xb, z0, z1, prof, al, mousse=.1):
+    """Le fond d'une grande arche : un mur de pierre, des fenêtres hautes dont une sur trois veille, un plancher, une lanterne pendue."""
+    w, h = xb - xa, z1 - z0
+    f.pan(xa, xb, z0, z1, "muraille", d=-prof, zt=0, mousse=mousse)
+    n, rangs = (3 if w > 13 else 2), (2 if h > 22 else 1)
+    veille = int(al.integers(n * rangs))                                 # chaque arche garde au moins une fenêtre
+    for e in range(rangs):
+        z = z0 + 1.8 + e * (h * .46)
+        if e:
+            f.bloc(xa, xb, z - 1.5, z - .7, -prof, -prof + 1.5, "bois", 3, "fh")
+        for i in range(n):
+            if h - (z - z0) > 6.5 + 3.5 * abs(2 * (i + .5) / n - 1):     # sous la voûte seulement
+                x = xa + w * (i + .5) / n
+                f.bloc(x - 1.5, x + 1.5, z - .5, z + 5.0, -prof, -prof + .25, "bois", 3, "f")
+                f.lueur(x - 1.2, x + 1.2, z - .1, z + 4.6, -prof + .3, "haute", float(al.uniform(.7, 1)) if e * n + i == veille or al.random() < .22 else 0.0)
+    if w > 9:
+        x, z = xa + w * float(al.uniform(.42, .58)), z1 - h * .30
+        f.bloc(x - .18, x + .18, z, z1 - .5, -2.3, -2.0, "bois", 3, "fgd")
+        for d in (-1.3, -2.9):                                           # la lanterne : deux faces, une chape
+            f.lueur(x - .95, x + .95, z - 2.3, z, d, "lanterne", 1.0)
+        f.bloc(x - 1.2, x + 1.2, z, z + .5, -3.2, -1.0, "bois", 3, "fgdhb")
+
+
 def mur(b: Bati, a, c, z1, bas, al, genre="plein", baie=13.0, mousse=.2, lum=.3, parapet=True):
     """Un pan de mur de a vers c (points du plan, le dehors à droite du trait), du sol `bas` (nombre ou fonction de x, y) à z1."""
     l = math.hypot(c[0] - a[0], c[1] - a[1])
@@ -45,7 +68,7 @@ def mur(b: Bati, a, c, z1, bas, al, genre="plein", baie=13.0, mousse=.2, lum=.3,
             continue
         if genre == "arcade" and h > 9 and m > 6:                        # une grande arche par travée, sombre, parfois habitée
             large = min(m * .64, h * .52)
-            f.arc(x0, x1, z0, z1, large, max(z0 + 1, z1 - 2.6 - large * .62), 5.0, "muraille", fond="bois", lum=allume(al, lum) * .8, pointe=.10, n=7, mousse=mousse)
+            f.arc(x0, x1, z0, z1, large, max(z0 + 1, z1 - 2.6 - large * .62), 5.0, "muraille", fond="muraille", lum=allume(al, lum * 1.25) * .8, pointe=.10, n=7, mousse=mousse)
         elif genre == "niches" and h > 9 and m > 6:                      # trois hautes niches serrées
             for k in range(3):
                 f.arc(x0 + m * k / 3, x0 + m * (k + 1) / 3, z0, z1, m / 3 - 1.5, z1 - 2.6 - (m / 3 - 1.5) * .7, 1.8, "muraille", fond="muraille", lum=allume(al, lum * .6), genre="haute", pointe=.25, n=4, mousse=mousse)
@@ -102,7 +125,8 @@ def pan_tombant(w, d, z1, creux, al, arches=5, mousse=.35, recul=None) -> dict:
         large = m - 6.4 if m > 15 else m - 4.6
         seuil = z0 + (z1 - z0) * .24                                     # le bas de l'arche est un balcon plein
         f.pan(a, c, z0, seuil, "muraille", zt=0, mousse=mousse)
-        f.arc(a, c, seuil, z1, large, max(seuil + 2, z1 - 5.0 - large * .60), 6.0, "muraille", fond="bois", pointe=.06, n=9, lum=0, mousse=mousse * .6)
+        cle = f.arc(a, c, seuil, z1, large, max(seuil + 2, z1 - 5.0 - large * .60), 6.0, "muraille", fond=None, pointe=.06, n=9, lum=0, mousse=mousse * .6)
+        habiter(f, (a + c - large) / 2, (a + c + large) / 2, seuil, cle, 6.0, al)
         f.bloc(a + (m - large) / 2 - .4, c - (m - large) / 2 + .4, seuil - .6, seuil + 1.2, -1.0, .7, "pierre", 1, "fgdhb")
         b.quad([f.pt(a, z0, -d), f.pt(c, z0, -d), f.pt(c, z0, 0), f.pt(a, z0, 0)], [(1, 1), (12, 1), (12, 12), (1, 12)], "pierre", mousse=.6)
         Face(b, f.pt(c, 0, -d), (-1, 0)).pan(0, m, z0, z1, "muraille", zt=0, mousse=.5)
@@ -254,8 +278,8 @@ def courtine(b: Bati, a, c, z1, bas, al, tours=(), creneau=True):
 
 
 # ================================================================ la carapace nue
-def dome(graine, a, c, h, cotes=5, rangs=40, fin=20) -> dict:
-    """De grandes écailles nues qui percent la ville : roche bosselée, anneaux de pousse ; la mousse est peinte sur la case « ecaille »."""
+def dome(graine, a, c, h, cotes=6, rangs=40, fin=17) -> dict:
+    """Quelques grandes écailles nues qui percent la ville : des plaques bombées, presque lisses, séparées par de larges joints de mousse."""
     from scipy import ndimage
     m, al = cotes * fin, np.random.default_rng(graine)
     f, t = np.meshgrid(np.arange(m + 1) * math.tau / m, np.linspace(0, math.pi / 2, rangs + 1))
@@ -268,8 +292,8 @@ def dome(graine, a, c, h, cotes=5, rangs=40, fin=20) -> dict:
     phase = (f * cotes / math.tau + .20 * np.sin(2 * f + 1) + .07 * np.sin(5 * t + 2 * f) + .035 * large) % 1
     creux = np.minimum(phase, 1 - phase)                                 # 0 au sillon, 0,5 au milieu de l'écaille
     franc = np.clip(creux * 6, 0, 1)
-    anneau = ((t * 7.5 + 2.2 * creux + .10 * large) % 1) ** 2.2          # chaque anneau de pousse monte puis casse net
-    bombe = 1 + .20 * np.clip(creux * 2, 0, 1) ** .7 + .05 * anneau * franc + .030 * large + .012 * menu
+    anneau = ((t * 3.4 + 1.1 * creux + .10 * large) % 1) ** 2.2          # quatre anneaux de pousse, à peine marqués
+    bombe = 1 + .24 * np.clip((creux - .035) * 2.15, 0, 1) ** .42 + .012 * anneau * franc + .022 * large + .004 * menu
     r = np.maximum(np.cos(t), 0) ** .78 * bombe
     P = np.stack([a * r * np.cos(f), c * r * np.sin(f), h * np.sin(t) ** 1.08 * (.93 + .07 * bombe) - 8 * (t < 1e-6)], -1)
     P[-1] = P[-1].mean(0)
@@ -286,5 +310,5 @@ def dome(graine, a, c, h, cotes=5, rangs=40, fin=20) -> dict:
             us = [float(np.clip(phase[x] + (rang[x] - k if abs(rang[x] - k) < 2 else -np.sign(rang[x] - k)), 0, 1)) for x in q]
             us = us if k % 2 else [1 - u for u in us]                    # une écaille sur deux est retournée : deux voisines ne se répètent pas
             b.quad([tuple(P[x]) for x in q], [(CASE * SOLS["ecaille"] + .6 + 14.8 * u, 14 * x[0] / rangs) for u, x in zip(us, q)], "sol",
-                   mousse=float(np.clip(.42 - 1.1 * np.mean([creux[x] for x in q]) + .9 * max(0, j / rangs - .75), .05, .7)), n=[tuple(N[x]) for x in q])
+                   mousse=float(np.clip(.60 - 1.9 * np.mean([creux[x] for x in q]) + .9 * max(0, j / rangs - .75), .05, .7)), n=[tuple(N[x]) for x in q])
     return b.fige()

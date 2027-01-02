@@ -110,28 +110,28 @@ def _cadran(c, heure=None):
 
 
 def _ecaille(c, graine=77):
-    """Une écaille entière de la vieille carapace, du pied au sommet : anneaux de pousse usés, fentes, coulures, mousse aux bords déchirés
-    qui déborde des deux sillons et descend du haut. Couleur, relief et ORM d'une case."""
+    """Une écaille entière de la vieille carapace, du pied au sommet : une grande plaque lisse, quatre anneaux de pousse à peine marqués, des
+    fentes, des coulures, et un large joint de mousse aux bords déchirés. Couleur, relief et ORM d'une case."""
     y, x = np.mgrid[:c, :c] + 0.5
     u, v = np.clip((x / c * CASE - .6) / 14.8, 0, 1), np.clip(((1 - y / c) * CASE - 1) / 14, 0, 1)
     large, moyen, menu = (_periodique(c, c, (m, m), graine + i, 4) for i, m in enumerate((64, 21, 6)))
     creux = np.minimum(u, 1 - u) * 2                                     # 0 au sillon, 1 au milieu de l'écaille
     s = ((np.abs(u - .5) * 2) ** 2.6 + (np.abs(v - .40) / .60) ** 2.6) ** (1 / 2.6) + .050 * large + .012 * moyen
-    marche = (s * 8.5) % 1                                               # chaque anneau monte doucement puis casse net
-    casse = pas(.80, .97, marche) * pas(1.0, .985, marche) * pas(-1.2, .5, moyen)
+    marche = (s * 4.2) % 1                                               # chaque anneau monte doucement puis casse net
+    casse = pas(.86, .97, marche) * pas(1.0, .985, marche) * pas(-.2, 1.0, moyen)
     fente = pas(.045, .0, np.abs(_periodique(c, c, (90, 26), graine + 7, 4)) / 2) * pas(-.2, .7, large)
     coule = np.clip(_periodique(c, c, (120, 8), graine + 9, 3), 0, 2) * pas(.05, .45, v)
-    herbe = pas(-.06, .10, .13 - creux * (.62 + .5 * v) + .075 * large + .060 * moyen + .035 * menu + 6.0 * np.clip(v - .82, 0, 1))
-    haut = .55 * marche ** 2 + .30 * large + .16 * moyen + .07 * menu - .8 * fente + herbe * (.5 + .22 * menu)
+    herbe = pas(-.06, .10, .24 - creux * (.72 + .5 * v) + .075 * large + .060 * moyen + .035 * menu + 6.0 * np.clip(v - .82, 0, 1) + .20 * pas(.9, 1.7, _periodique(c, c, (40, 40), graine + 13, 3)))
+    haut = .14 * marche ** 2 + .34 * large + .12 * moyen + .05 * menu - .7 * fente + herbe * (.7 + .26 * menu)
     dy, dx = np.gradient(haut)
     n = np.stack([-dx, -dy, np.full_like(dx, .22)], -1)                  # relief à la façon de DirectX
-    roche = teinte("#7C7568") * (1 - pas(-1, 1.2, large)[..., None]) + teinte("#9B927F") * pas(-1, 1.2, large)[..., None]
-    roche = roche * (1 + .10 * moyen + .07 * menu - .16 * np.clip(coule, 0, 1.4) - .30 * casse - .42 * fente + .17 * pas(.45, .80, marche) * (1 - casse))[..., None]
+    roche = teinte("#686357") * (1 - pas(-1, 1.2, large)[..., None]) + teinte("#857D6C") * pas(-1, 1.2, large)[..., None]
+    roche = roche * (1 + .10 * moyen + .07 * menu - .16 * np.clip(coule, 0, 1.4) - .10 * casse - .38 * fente + .05 * pas(.45, .80, marche) * (1 - casse))[..., None]
     vert = (teinte("#454E31") * (1 + .20 * menu + .16 * moyen)[..., None]) + np.clip(menu, 0, 2)[..., None] * (.030, .032, .008)
     couleur = np.clip(roche * (1 - herbe[..., None]) + vert * herbe[..., None], 0, 1)
     ocre = pas(.9, 1.7, _periodique(c, c, (17, 17), graine + 11, 3))[..., None] * .35 * (1 - herbe[..., None])
     couleur = couleur * (1 - ocre) + teinte("#A59A72") * ocre
-    orm = np.stack([np.clip(1 - .45 * fente - .30 * casse - .18 * pas(.25, 0, creux), 0, 1), np.clip(.80 + .14 * herbe + .05 * menu, 0, 1), np.zeros_like(u)], -1)
+    orm = np.stack([np.clip(1 - .45 * fente - .10 * casse - .18 * pas(.25, 0, creux), 0, 1), np.clip(.80 + .14 * herbe + .05 * menu, 0, 1), np.zeros_like(u)], -1)
     return couleur, n / np.linalg.norm(n, axis=-1, keepdims=True) * .5 + .5, orm
 
 

@@ -110,6 +110,17 @@ def regard(vers=1.0, tete=11.0):
     return a
 
 
+# Jusqu'où la tête peut aller sans qu'une corne touche un toit : part du lacet de `regard`, tangage de chaque vertèbre du cou, tangage de la tête
+# (degrés, positif vers le bas). Toute animation reste là-dedans ; test_lointain rejoue les coins de ce domaine sur la ville entière.
+BORNES = {"lacet": (-1.0, 1.0), "cou": (0.0, 2.0), "tete": (-2.0, 10.0)}
+
+
+def tourner_la_tete(lacet, cou, tete) -> dict:
+    """`regard`, avec ses tangages choisis un à un."""
+    a = regard(1.0)
+    return {n: (tete, lacet * q[1], lacet * q[2]) if n == "tete" else (cou, lacet * q[1], 0) if n.startswith("cou_") else tuple(lacet * v for v in q) for n, q in a.items()}
+
+
 def au_mole(ident="ostrelle", heure=360.0, vers=1.0):
     """L'arrêt au Môle, au milieu des douze minutes : (pose, instant)."""
     i = instants(ident, [heure])[0]

@@ -26,7 +26,8 @@ E = 2.0
 ALLUMEES = .34                                                          # une fenêtre sur trois
 SEUIL = 107.0                                                           # où finit le pont, où commencent les terrasses
 # Les étages : sol, demi-largeur au-dessus du pont (rien pour le premier : c'est la rue), demi-largeur aux deux bouts, jusqu'où vers la tête, vers la queue.
-ETAGES = ((-8, None, 94, 229, -243), (14, 60, 80, 217, -231), (35, 54, 67, 201, -214), (57, 47, 55, 181, -193), (80, 39, 42, 157, -166), (104, 30, 30, 124, -112))
+ETAGES = ((-8, None, 94, 214, -243), (14, 60, 80, 206, -231), (35, 54, 67, 195, -214), (57, 47, 55, 181, -193), (80, 39, 42, 157, -166), (104, 30, 30, 124, -112))
+PROUE, POUPE = (.97, .24), (-.87, .50)                                   # où les bouts des terrasses se découpent sur le ciel, vus du quai d'Oréa
 ECAILLE = (126, 25, 33, 55, 45, 66)                                      # la grande écaille nue : centre x, y, pied z, demi-axes, hauteur
 
 
@@ -135,16 +136,27 @@ def garnir(b: Bati, w, z, al, bati=.60, prof=99.0):
                 b.poser(erable(al), float(x + al.uniform(-3, 3)), float(al.uniform(3.5, 7)), z)
 
 
-def etager(b: Bati, al, fil, z1, bas, prof, largeurs, ferme=True, saut=(-5, -2, 0, 0, 2, 5), cache=None, bati=.60, cadrans=()):
+def masque(c, n, r, q, cote, dehors, w, d, loin=26.0):
+    """Le palier (façade en q, large de w, profond de d) passe-t-il devant l'horloge c, tournée vers n et de rayon r ?"""
+    t, l = np.meshgrid(np.linspace(0, loin, 10), np.linspace(-r, r, 5))
+    p = np.stack([c[0] + n[0] * t - n[1] * l - q[0], c[1] + n[1] * t + n[0] * l - q[1]], -1)
+    u, v = p @ cote, -(p @ dehors)
+    return bool(((np.abs(u) < w / 2 + 5) & (v > -4) & (v < d + 4)).any())
+
+
+def etager(b: Bati, al, fil, z1, bas, prof, largeurs, ferme=True, saut=(-5, -2, 0, 0, 2, 5), cache=None, bati=.60, cadrans=(), proues=()):
     """Pose des massifs inégaux le long d'un bord. z1, bas : nombre ou fonction (x, y). cache(x, y, z) : là, une grande pièce passe devant.
-    cadrans : (x, y, z, rayon) des horloges, que rien de bâti sur un palier ne doit couper."""
+    cadrans : (x, y, z, normale x, normale y, rayon) des horloges, que rien de bâti sur un palier ne doit couper. proues : (x, y, hauteur) des érables géants qui
+    tiennent seuls le bout d'une terrasse et se découpent sur le ciel."""
     p, n, s = fil
+    geants = [(s[int(np.argmin(np.hypot(*(p - (x, y)).T)))], h) for x, y, h in proues]
     au = lambda v, x, y: v(x, y) if callable(v) else v
     debut, avance = 0.0, 0
     while s[-1] - debut > 6:
         w = float(al.uniform(*largeurs))
         w = s[-1] - debut if s[-1] - debut < w * 1.5 else w
         c = debut + w / 2
+        seul = [h for a, h in geants if debut <= a < debut + w or (a >= s[-1] - 1e-6 and debut + w >= s[-1] - 1e-6)]
         debut += w
         q, m = (np.array([np.interp(c, s, v[:, i]) for i in (0, 1)]) for v in (p, n))
         m /= np.linalg.norm(m)
@@ -165,8 +177,11 @@ def etager(b: Bati, al, fil, z1, bas, prof, largeurs, ferme=True, saut=(-5, -2, 
         genre = ("plein", "percee", "niches", "arcade")[int(al.choice(4, p=(.36, .22, .14, .28)))]
         bloc = M.massif(w * 1.04, d, haut, pied, al, genre, "sew", float(al.uniform(.05, .5)), al.random() < .3, baie=float(al.uniform(12, 18)))
         if not (cache and cache(*q, haut)):
-            coupe = any(abs(q[0] - x) < w / 2 + r and (q[1] - y) * np.sign(y) > -4 and z - r - 30 < haut < z + r for x, y, z, r in cadrans)
-            garnir(Bati() if coupe else bloc, w, haut, al, bati, d)
+            coupe = any(z - r - 30 < haut < z + r and masque((x, y), nu, r, q, cote, dehors, w, d) for x, y, z, *nu, r in cadrans)
+            garnir(Bati() if coupe or seul else bloc, w, haut, al, bati, d)
+            for h in seul:                                               # le grand au bord, un petit à son ombre ; une graine à part : rien d'autre ne change
+                bloc.poser(L.arbre(int(1000 * h + abs(q[0])), h, "erable"), 0, min(9.0, d / 2), haut)
+                bloc.poser(L.arbre(int(900 * h + abs(q[0])), h * .62, "erable"), w * .34, min(8.0, d / 2), haut)
             if al.random() < .45:
                 h = haut - (pied(0, 0) if callable(pied) else pied)
                 bloc.poser(L.liane(int(al.integers(1e6)), float(al.uniform(.3, .7)) * h, float(al.uniform(3, 6))), float(al.uniform(-.45, .45)) * w, -.5, haut + .4)
@@ -179,10 +194,13 @@ def montagne(b: Bati, sol, al, cadrans=()):
         return y > 0 and (abs(x - ECAILLE[0]) < ECAILLE[3] * .95 and 45 < z < ECAILLE[2] + ECAILLE[5] - 6)
     for k, (z, _, y, avant, arriere) in enumerate(ETAGES):
         if k == 0:
-            for xf in (avant, arriere):
-                etager(b, al, bout(xf, y), lambda x, y_, z=z: max(z, sol(x, y_) + 7), sol, 26.0, (30, 52))
+            for xf, f in ((avant, PROUE), (arriere, POUPE)):
+                fil = bout(xf, y)
+                etager(b, al, fil, lambda x, y_, z=z: max(z, sol(x, y_) + 7), sol, 26.0, (30, 52), proues=[(*fil[0][np.argmax(fil[0] @ f)], 33)])
         else:
-            etager(b, al, tour(k), lambda x, y_, z=z: max(z, sol(x, y_) + 7), ETAGES[k - 1][0] - 8.0 if k > 1 else -6.0, 27.0, (30, 54) if k < 4 else (26, 46), cache=cache, bati=.62 if k < 5 else .40, cadrans=cadrans)
+            fil = tour(k)
+            etager(b, al, fil, lambda x, y_, z=z: max(z, sol(x, y_) + 7), ETAGES[k - 1][0] - 8.0 if k > 1 else -6.0, 27.0, (30, 54) if k < 4 else (26, 46), cache=cache, bati=.62 if k < 5 else .40, cadrans=cadrans,
+                   proues=[(*fil[0][np.argmax(fil[0] @ f)], h) for f, h in ((PROUE, (34, 28, 32, 28, 24)[k - 1]), (POUPE, (35, 33, 33, 30, 24)[k - 1]))])
 
 
 # ================================================================ les grandes pièces
@@ -230,7 +248,7 @@ def heros(b: Bati, al):
     b.poser(p, 52, 46 - d, 99, 180, echelle=k)
     b.poser(M.massif(44, 14, 99, 70, al, "percee", "sew", .2), 52, 47, 0, 180)
     b.poser(M.tour(graine(), 4.6, 30, 13, ALLUMEES), -81, 31, 104)
-    for x, y, h in ((-58, 30, 22), (-70, 26, 19), (31, 40, 18), (-98, 24, 24), (-107, 30, 20)):
+    for x, y, h in ((-58, 30, 29), (-71, 26, 24), (31, 40, 22), (-98, 24, 31), (-108, 31, 25)):
         b.poser(L.arbre(graine(), h, "erable"), x, y, 103)
     # Les quatre pignons à horloge.
     socle(b, al, halle(34, 24, 24, 12, 7.3, 16), 80, 70, 37, 40, 8, arbres=((-17, 13),))
@@ -244,10 +262,10 @@ def heros(b: Bati, al):
     rampe(b, (-112, 74), (-78, 63), 14, 37, pied=-4)
     # Le côté de la croupe : un bastion rond et ses érables, une tour carrée.
     b.poser(M.bastion(25, 47, 4, al), -112, 50, 0, 180)
-    for x, y, h in ((-122, 64, 22), (-102, 67, 19), (-113, 58, 25)):
+    for x, y, h in ((-123, 64, 27), (-102, 67, 22), (-113, 57, 31)):
         b.poser(L.arbre(graine(), h, "erable"), x, y, 47)
     b.poser(M.pagode(graine(), 21, 26, 12), -122, 36, 62)
-    b.poser(M.pagode(graine(), 16, 20, 10), 196, 48, 40)
+    b.poser(M.pagode(graine(), 16, 42, 10), 187, 50, 14)
 
 
 def tribord(b: Bati, al):
@@ -351,7 +369,7 @@ def pont(b: Bati, al):
 
 def fleches(b: Bati, sol, al):
     """Ce que le ciel découpe aux deux bouts : peu de tours, franches, et de longues toiles rouges sur les murs."""
-    for x, y, h, r in ((204, 22, 26, 3.6), (150, -14, 28, 3.6), (-186, 14, 26, 3.6), (-160, 24, 22, 3.2)):
+    for x, y, h, r in ((188, 26, 26, 3.6), (150, -14, 28, 3.6), (-186, 14, 26, 3.6), (-160, 24, 22, 3.2)):
         z = max(sol(x, y), max((e[0] for e in ETAGES if abs(y) < e[2] and (x < e[3] if x > 0 else x > e[4])), default=-30))
         b.poser(M.tour(int(al.integers(1e6)), r, h, r * 3.0, ALLUMEES), x, y, z)
     for x, y, z, h in ((-118, 75.8, 34, 20), (-176, 60, 48, 18), (30, 73.5, 29, 17), (-33, 50.8, 98, 17), (5, 50.8, 98, 17)):
@@ -375,7 +393,7 @@ def batir(sol: Carapace, graine=5) -> dict:
     b, repere = Bati(), Bati()
     heros(repere, np.random.default_rng(0)), tribord(repere, np.random.default_rng(0))                     # une première pose, pour savoir où sont les cadrans
     r = repere.fige()["R"]
-    montagne(b, sol, al, [(*c[1:4], c[7]) for c in r[r[:, 0] == 0] if c[2] * c[5] > 0])
+    montagne(b, sol, al, [(*c[1:6], c[7]) for c in r[r[:, 0] == 0] if c[2] * c[5] > 0])
     heros(b, al)
     tribord(b, al)
     ecaille(b, al)
