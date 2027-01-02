@@ -640,6 +640,7 @@ bool FAelyraPadTest::RunTest(const FString&)
 	auto Dodged = [&] { return Scene.Unit()->cooldowns.count("dodge") && Scene.Unit()->cooldowns.at("dodge") > Scene.Zone->GetRealm()->now(); };
 	aelyra::Unit* Me = Scene.Edit(Hero);
 	Scene.Give(Hero, FAelyraData::Get()->potion, 2);  // un personnage neuf n'a aucune fiole
+	auto Flasks = [&] { return int32(Scene.Zone->GetRealm()->belt(Hero->GetCombat()->Id).flasks); };
 	for (const TCHAR* Column : {Board, Pad})
 	{
 		const FString By = Column == Pad ? TEXT(" (manette)") : TEXT(" (clavier)");
@@ -650,13 +651,14 @@ bool FAelyraPadTest::RunTest(const FString&)
 		Hands.Pass(.1f);
 		TestTrue(TEXT("esquive") + By, Dodged());
 		Hands.Pass(2);
-		Me->potions = 2;
 		Me->potion_ready = 0;
 		Me->hp = Me->hp_max / 2;
 		Hands.Pass(.3f);
+		const int32 Left = Flasks();
+		const double Hurt = Me->hp;
 		Hands.Tap(Column, TEXT("potion"));
 		Hands.Pass(.1f);
-		TestEqual(TEXT("boit une potion") + By, Me->potions, 1);
+		TestTrue(TEXT("boit une potion") + By, Flasks() == Left - 1 && Me->hp > Hurt);
 		Hands.Pass(1);
 	}
 	// Un bouton qui sert aussi avec une gâchette : lâcher la gâchette la première ne lance pas ce qu'il fait seul.

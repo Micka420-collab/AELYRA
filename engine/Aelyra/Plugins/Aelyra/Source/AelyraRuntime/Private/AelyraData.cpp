@@ -92,7 +92,7 @@ const TSharedPtr<const aelyra::gesture::Book>& FAelyraData::Gestures()
 	// Dans l'éditeur, à côté des données du dépôt ; ailleurs, à côté de la copie du plugin.
 	const FString Root = Folder(), Sheets = FPaths::GetPath(Root) / TEXT("vfx");
 	std::map<std::string, std::string> Files;
-	bool bRead = Read(Root / TEXT("abilities.json"), Files["abilities"]);
+	bool bRead = Read(Root / TEXT("abilities.json"), Files["abilities"]) && Read(Sheets / TEXT("squelette.json"), Files["squelette"]);
 	for (const TCHAR* Set : {TEXT("gestes"), TEXT("postures")})
 	{
 		TArray<FString> Names;

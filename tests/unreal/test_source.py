@@ -1,5 +1,6 @@
-"""Trois fautes que seul le compilateur d'Unreal voyait, sur le PC : un nom de type déclaré deux fois, une variable locale qui masque un
-membre, et un fichier qui se sert d'un type ou d'une macro du plugin sans inclure son en-tête."""
+"""Des fautes que seul Unreal voyait, sur le PC : un nom de type déclaré deux fois, une variable locale qui masque un
+membre, et un fichier qui se sert d'un type ou d'une macro du plugin sans inclure son en-tête ;
+ou une fiche que les gestes réclament et que personne n'ouvre."""
 
 import re
 import unittest
@@ -82,6 +83,14 @@ class SourceTest(unittest.TestCase):
                 else:
                     missing += [f"{name} : {word} hors de sa portée" for word in re.findall(r"\b(AELYRA_\w+)\(", line) if word not in macros]
         self.assertEqual(missing, [])
+
+    def test_every_sheet_the_gestures_need_is_read(self):
+        """Une fiche que native/gesture réclame par son nom et que le plugin n'ouvre pas : aucun geste en jeu, et un simple avertissement."""
+        native = SOURCE.parents[5] / "native/gesture/gesture.cpp"
+        asked = set(re.findall(r'files\.find\("(\w+)"\)', native.read_text(encoding="utf-8")))
+        given = set(re.findall(r'Files\["(\w+)"\]', (SOURCE / "Private/AelyraData.cpp").read_text(encoding="utf-8")))
+        self.assertTrue(asked)
+        self.assertEqual(asked - given, set())
 
 
 if __name__ == "__main__":
