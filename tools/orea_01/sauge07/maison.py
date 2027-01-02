@@ -179,10 +179,11 @@ def _dedans(p):
     p.pose(e, "TapisRond", 2.10, 5.62, .002)
     # Le mur de droite : livres sous la fenêtre, tableau des découvertes, souvenirs.
     b = toile("Bibliotheque").ancres
-    p.pose(e, "Bibliotheque", 4.59, 2.66, 0, -90)
+    p.pose(e, "Bibliotheque", 4.59, 2.66, 0, -90, chandelle=("LanternePosee", 15))
     _rayons(p, e, b, 4.59, 2.66)
     p.pose(e, "TableauDecouvertes", M - .005, 4.42, 1.72, -90)
     p.pose(e, "EtagereSouvenirs", M - .005, .98, 1.50, -90, objet1="TropheePlume", objet2="TropheeCloche", objet3="TropheeBrume")
+    p.pose(v, "Applique", M - .02, 1.27, 2.34, -90, lanterne="Lanterne")                     # au poteau du mur : elle éclaire les souvenirs, et la fenêtre de droite vue de la rue
     p.pose(e, "Banc", 3.216, .24, 0, 180, place_1="CoussinB")                                # devant : le coffre du joueur, un acteur du jeu (Reserve_MaisonSauge)
     # L'entrée : vitrine, socle dans l'angle, banc face au poêle, journal, poteau des jours.
     p.pose(e, "Vitrine", -1.74, .26, 0, 180, objet1="TropheeMasque", objet2="TropheeEclat", objet4="Cloche")
