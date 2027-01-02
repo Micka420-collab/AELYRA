@@ -661,7 +661,6 @@ La machine à fièvre est éteinte. Elle a brûlé vingt ans du mal d’un Titan
 - *Récit* : Sur la grille, les anciens tarifs : tant de fièvre, tant de chaleur. Quelqu’un a barré « gratuit ». Quelqu’un d’autre a écrit : « Pas pour tout le monde. »
 - *Récit* *(après « Tout dire sur la place, avec les comptes »)* : Coulefonte a tout lu lui-même sur la place. Depuis, on lui dit bonjour en regardant ailleurs. Il répond. Il répond à tout le monde.
 - *Récit* *(après « Lui confier l’extinction, cheminée par cheminée »)* : Coulefonte éteint la ville cheminée par cheminée. Il connaît les prénoms des chats. Il garde les maisons difficiles pour la fin.
-- *Récit* *(si « La cité couchée »)* : Le Titan est couché, et la grille avec lui. Coulefonte descend quand même, de travers. Les tuyaux, eux, n’ont pas été évacués.
 
 **2. Les tuyaux**
 

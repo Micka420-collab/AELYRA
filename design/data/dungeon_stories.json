@@ -770,8 +770,7 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Sur la grille, les anciens tarifs : tant de fièvre, tant de chaleur. Quelqu’un a barré « gratuit ». Quelqu’un d’autre a écrit : « Pas pour tout le monde. »"},
             {"id": "l02", "speaker": "narrator", "text": "Coulefonte a tout lu lui-même sur la place. Depuis, on lui dit bonjour en regardant ailleurs. Il répond. Il répond à tout le monde.", "when": {"flag": ["foreman_exposed"]}},
-            {"id": "l03", "speaker": "narrator", "text": "Coulefonte éteint la ville cheminée par cheminée. Il connaît les prénoms des chats. Il garde les maisons difficiles pour la fin.", "when": {"flag": ["foreman_bargain"]}},
-            {"id": "l04", "speaker": "narrator", "text": "Le {titan} est couché, et la grille avec lui. Coulefonte descend quand même, de travers. Les tuyaux, eux, n’ont pas été évacués.", "when": {"outcome": ["cindre_fallen"]}}
+            {"id": "l03", "speaker": "narrator", "text": "Coulefonte éteint la ville cheminée par cheminée. Il connaît les prénoms des chats. Il garde les maisons difficiles pour la fin.", "when": {"flag": ["foreman_bargain"]}}
           ]
         },
         {

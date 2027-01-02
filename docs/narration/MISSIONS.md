@@ -2165,7 +2165,7 @@ Elles remplacent l’imprévu quand toute l’équipe connaît déjà la mission
 - ➤ **Traverser avec lui**
   - *Récit* : En face, une famille l’appelle, gamelle prête. « Il disparaît tous les matins, soupire le père. On pense qu’il travaille. »
 
-**Sur un Titan en marche.** Au balcon, une dame étend son linge. Derrière elle, une forêt passe. Puis une falaise. Puis un village, qui fait signe.
+**Dans une ville qui croise Cindre.** Au balcon, une dame étend son linge. Derrière elle, une forêt passe. Puis une falaise. Puis un village, qui fait signe.
 
 - ➤ **Répondre au village**
   - *Récit* : Vous saluez un berger, trois oies et une noce. « Et encore, dit-elle, vous n’avez pas vu les jeudis. »

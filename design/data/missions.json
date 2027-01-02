@@ -36,14 +36,15 @@
     ],
     "places": {
       "city": ["orea_quay", "orea_refuge", "orea_heights", "echo_arena", "silent_city", "ostrelle", "cindre", "vesperine", "aumelin", "low_sluices"],
-      "walking": ["ostrelle", "vesperine", "aumelin"],
+      "walking": ["ostrelle", "cindre", "vesperine", "aumelin"],
       "harbour": ["orea_quay", "low_sluices"],
       "road": ["amber_paths", "flank_pastures", "seed_fold", "ash_ravine", "lauze_valley", "titan_furrow"],
       "wild": ["molt_shore", "suture_border", "star_ridge", "cut_bridge", "halmyre_roofs", "breach", "orea_observatory"],
       "below": ["orea_underways", "memory_gallery", "oath_registry", "cindre_forges", "halmyre_gate"],
       "deep": ["halmyre"],
       "furrow": ["titan_furrow"],
-      "orea": ["orea_quay", "orea_refuge", "orea_heights"]
+      "orea": ["orea_quay", "orea_refuge", "orea_heights"],
+      "neighbours": ["ostrelle", "vesperine", "aumelin"]
     }
   },
   "records": [

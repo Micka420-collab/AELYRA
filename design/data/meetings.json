@@ -88,7 +88,7 @@
     },
     {
       "id": "r_moving_window",
-      "places": ["walking"],
+      "places": ["neighbours"],
       "twist": "Au balcon, une dame étend son linge. Derrière elle, une forêt passe. Puis une falaise. Puis un village, qui fait signe.",
       "answers": [
         {
