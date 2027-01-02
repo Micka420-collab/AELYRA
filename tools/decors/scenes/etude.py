@@ -20,13 +20,17 @@ from . import doublures as D
 from .poses import lames_du_pont
 
 
-def sol(A, mats, graine=4):
-    """Le pont du quai jusqu'à la bordure, puis la rue pavée."""
+def sol(A, mats, graine=4, au_large=False):
+    """Le pont du quai jusqu'à la bordure, puis la rue pavée. `au_large` : rien que le pont, ses lames tournées vers la mer, comme dans la carte."""
     r = np.random.default_rng(graine)
     lames = {v: fabrique("lame_pont", v).m for v in charge()["lame_pont"].variantes}
-    for v, k, x, y, cap in lames_du_pont((-9.6, 9.6), (-2.17, 2.9), r):
-        o = R.objet(f"lame_{v}", lames[v], mats, (x, y, r.normal(0, 0.0012)), cap, pose=False)
+    for v, k, x, y, cap in lames_du_pont((-9.1, 2.9), (-9.6, 9.6), r) if au_large else lames_du_pont((-9.6, 9.6), (-2.17, 2.9), r):
+        o = R.objet(f"lame_{v}", lames[v], mats, (y, x, r.normal(0, 0.0012)) if au_large else (x, y, r.normal(0, 0.0012)), cap + 90 * au_large, pose=False)
         o.rotation_euler[0] = r.normal(0, 0.004)
+    if au_large:
+        D.maille("terre", [(-60, -60, -0.30), (60, -60, -0.30), (60, 2.8, -0.30), (-60, 2.8, -0.30)], [(0, 1, 2, 3)], D.matiere("joint", (0.018, 0.014, 0.011), 0.95))
+        D.eau(-7.0, 6000)
+        return
     b = [A.bloc(0.94, 0.34, 0.30, 0.028, teinte=A.u(), bossue=1.3).masque(1, A.u(0, 0.25)) for _ in range(5)]
     for x in np.arange(-9.6, 9.6, 0.955):
         R.objet("bordure", b[int(r.integers(5))], mats, (x, -2.345 + r.normal(0, 0.005), -0.225 + r.normal(0, 0.006)), 180 * int(r.integers(2)))
@@ -39,13 +43,17 @@ def sol(A, mats, graine=4):
     D.eau(-7.0, 6000)                                       # l'œil du quai est à 9 mètres de l'eau
 
 
-def lumiere(hauteur=17.0, cap=-63.0, force=8.5):
-    """Soleil du matin, bas et de côté ; `cap` : d'où il vient, 0 = derrière l'objet (+Y), sens horaire vu du ciel."""
+def lumiere(hauteur=17.0, cap=-63.0, force=8.5, clair=False):
+    """Soleil du matin, bas et de côté ; `cap` : d'où il vient, 0 = derrière l'objet (+Y), sens horaire vu du ciel.
+    `clair` : le ciel bleu gris et le soleil doré de l'image du ponton ; sinon, l'heure rousse."""
     from mathutils import Vector
     h, a = math.radians(hauteur), math.radians(cap)
     v = np.array([math.cos(h) * math.sin(a), math.cos(h) * math.cos(a), math.sin(h)])
-    D.ciel_couchant(v, chaud=(1.0, 0.62, 0.34), horizon=(0.66, 0.62, 0.60), milieu=(0.46, 0.52, 0.60), haut=(0.20, 0.30, 0.44), force=0.85, nuages=0.9)
-    o = R.soleil(hauteur, 0, force, (1.0, 0.74, 0.48), 0.9)
+    if clair:
+        D.ciel_couchant(v, chaud=(3.60, 3.00, 2.30), horizon=(0.46, 0.49, 0.54), milieu=(0.34, 0.42, 0.53), haut=(0.20, 0.30, 0.44), force=0.85, nuages=0.7, ombre=0.72)
+    else:
+        D.ciel_couchant(v, chaud=(1.0, 0.62, 0.34), horizon=(0.66, 0.62, 0.60), milieu=(0.46, 0.52, 0.60), haut=(0.20, 0.30, 0.44), force=0.85, nuages=0.9)
+    o = R.soleil(hauteur, 0, 1.5 * force if clair else force, (1.0, 0.80, 0.57) if clair else (1.0, 0.74, 0.48), 0.9)
     o.rotation_euler = Vector(v).to_track_quat("Z", "Y").to_euler()
     return v
 
@@ -66,6 +74,7 @@ def main(argv=None):
     a.add_argument("--averse", type=float, default=0.19, help="0 : sec ; 0,19 : le quai un jour ordinaire ; 1 : sous l'orage")
     a.add_argument("--fils", type=int, default=4)
     a.add_argument("--nu", action="store_true", help="sans sol")
+    a.add_argument("--large", action="store_true", help="comme l'image du ponton : lames tournées vers la mer, ciel bleu gris, soleil doré")
     a.add_argument("--net", action="store_true", help="sans débruiteur : on juge le grain")
     a.add_argument("--gris", action="store_true", help="tout en argile grise : on ne juge plus que la forme")
     a.add_argument("--vue", action="append", default=[], help="nom|œil|vers|focale[|exposition] : plusieurs images d'une même scène, nommées <sortie>-<nom>.png")
@@ -82,8 +91,8 @@ def main(argv=None):
         cle, _, v = nom.partition(":")
         garnie, v = v.endswith("+"), v.rstrip("+")              # « jardiniere_pierre:grande+ » : plantée
         x, y, z, cap = (*v3(lieu), 0, 0, 0, 0)[:4] if lieu else (0, 0, 0, 0)
-        if cle == "tonneau":                                    # doublure : le vrai est à la Maison Sauge
-            R.objet(f"tonneau_{i}", D.tonneau(Orneur(planches(), i)), mats, (x, y, z), cap)
+        if cle in D.DOUBLURES:                                  # tonneau, tronc : les vrais sont faits par d'autres
+            R.objet(f"{cle}_{i}", D.DOUBLURES[cle](Orneur(planches(), i)), mats, (x, y, z), cap)
             continue
         p = fabrique(cle, v or None)
         R.objet(f"{cle}_{v}_{i}", p.m, mats, (x, y, z), cap, pose=not p.pendu)
@@ -92,13 +101,13 @@ def main(argv=None):
             o = f["position"]
             R.point((x + c * o[0] - s * o[1], y + s * o[0] + c * o[1], z + o[2]), 26 * f["force"], f["couleur"], 0.045)
         if garnie:
-            from .jardinieres import pied, places
-            for k, a, px, py, pz, pc, e in places(v) + pied(v):
+            from .jardinieres import garnie as plante
+            for k, a, px, py, pz, pc, e in plante(cle, v):
                 R.objet(f"{k}_{a}", fabrique(k, a).m if f"{k}_{a}" not in bpy.data.meshes else None, mats, (x + c * px - s * py, y + s * px + c * py, z + pz), cap + pc, e, pose=False)
         print(nom, len(p.m.t), "triangles", flush=True)
     if not q.nu:
-        sol(Orneur(planches(), 7), mats)
-    lumiere(*v3(q.soleil))
+        sol(Orneur(planches(), 7), mats, au_large=q.large)
+    lumiere(*v3(q.soleil), clair=q.large)
     if q.gris:
         bpy.context.view_layer.material_override = D.matiere("argile", (0.30, 0.30, 0.30), 0.75)
     l, h = map(int, q.taille.split("x"))

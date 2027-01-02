@@ -58,14 +58,45 @@ def _acteur(nom, objet, x, y, z, cap=0.0, echelle=1.0, **suite) -> dict:
     return {"nom": nom, "modele": modele(objet), "cm": cm, "cap": lacet, "echelle": echelle, **suite}
 
 
+def _garnit(places) -> dict:
+    return {modele(k): v for k, v in jardinieres.pour_unreal(places).items()}
+
+
 def objet(nom, objet, x, y, z, cap=0.0, echelle=1.0) -> list:
     return [_acteur(nom, objet, x, y, z, cap, echelle)]
 
 
 def jardiniere(nom, variante, x, y, z, cap=0.0, graine=3) -> list:
     """Une jardinière de pierre, ses touffes plantées, et à son pied ce que le ressac et le vent y ont laissé."""
-    garnit = {modele(k): v for k, v in jardinieres.pour_unreal(variante, graine).items()}
-    return [_acteur(nom, f"jardiniere_pierre:{variante}", x, y, z, cap, garnit=garnit)]
+    return [_acteur(nom, f"jardiniere_pierre:{variante}", x, y, z, cap, garnit=_garnit(jardinieres.garnie("jardiniere_pierre", variante, graine)))]
+
+
+def pied_arbre(nom, variante, x, y, z, cap=0.0, graine=3, abri=180.0) -> list:
+    """La couronne de pierre d'un érable, son herbe et ses feuilles tombées. L'arbre lui-même est posé par son propre plan.
+    `abri` : où le vent du large, qui vient du sud, laisse les feuilles."""
+    return [_acteur(nom, f"pied_arbre:{variante}", x, y, z, cap, garnit=_garnit(jardinieres.arbre(variante, graine, abri - cap)))]
+
+
+def feuilles_allee(nom, x, y, bas, haut, graine=5, libre=()) -> list:
+    """Les feuilles d'une allée pavée, le long de X : deux par mètre carré où l'on marche, des lisières serrées au pied des bordures.
+
+    `y` : les deux bords des pavés ; `bas` : hauteur du sol contre chaque bord ; `haut` : dessus des pavés ; `libre` : (x, y, rayon) où
+    autre chose est posé. Un seul acteur, le reste en instances."""
+    r = np.random.default_rng(graine)
+    places, n = [], max(1, round((x[1] - x[0]) / 2.6))
+    for i in range(n):
+        for j in (0.27, 0.73):
+            places.append(("feuilles_erable", "semis", x[0] + (x[1] - x[0]) * (i + 0.5) / n + r.normal(0, 0.16), y[0] + (y[1] - y[0]) * j + r.normal(0, 0.10), haut, 180 * int(r.integers(2)) + r.normal(0, 7), r.uniform(0.94, 1.05)))
+    for bord, sol, cap in ((y[0], bas[0], 0.0), (y[1], bas[1], 180.0)):
+        a = x[0] + r.uniform(0.7, 1.6)
+        while a < x[1] - 0.7:
+            places.append(("feuilles_erable", "pied", a, bord, sol, cap, r.uniform(0.95, 1.05)))
+            a += 1.36 + r.exponential(1.5)                                      # le vent en laisse où il veut
+    places = [q for q in places if all(math.hypot(q[2] - a, q[3] - b) > c + (0.9 if q[1] == "pied" else 0.0) for a, b, c in libre)]
+    cle, va, x0, y0, z0, cap0, _ = places.pop(len(places) // 2)
+    c, s = math.cos(math.radians(cap0)), math.sin(math.radians(cap0))
+    autour = [(k, v, c * (a - x0) + s * (b - y0), -s * (a - x0) + c * (b - y0), z - z0, cap - cap0, e) for k, v, a, b, z, cap, e in places]
+    return [_acteur(nom, f"{cle}:{va}", x0, y0, z0, cap0, garnit=_garnit(autour), collision=False)]
 
 
 def pont(nom, x, y, z, graine=4) -> list:
@@ -97,7 +128,7 @@ def garde_corps(nom, x, y, z, travees, filets=(), lanternes=()) -> list:
     return r + [_acteur(f"{nom}_Lanterne_{i:02d}", "lanterne_poteau:allumee", x + L * i, y, z + haut, 60 * int(tour.integers(6)) + float(tour.normal(0, 4))) for i in lanternes]
 
 
-COMPOSITIONS = {"objet": objet, "pont": pont, "jardiniere": jardiniere, "garde_corps": garde_corps}
+COMPOSITIONS = {"objet": objet, "pont": pont, "jardiniere": jardiniere, "garde_corps": garde_corps, "pied_arbre": pied_arbre, "feuilles_allee": feuilles_allee}
 
 
 def developpe(plan: dict) -> dict:

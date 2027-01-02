@@ -11,8 +11,8 @@ from __future__ import annotations
 
 from .grain import TUILES
 from .sortie import AMPLITUDE_VENT, EMPLACEMENTS, MARGE, SANS_SOL, SANS_USURE, SEUIL
-from .usure import (BIAIS, BOIT, BOSSES, BOUT, BU, BUE, CUVETTE, FLOU, GRAIN, GRAIN_SANS, GRAS, GRAS_GARDE, GRAS_TON, MONTEE, MOUSSU, NAPPE, NIVEAU, PIED, POINTE, POLI, RIVE, SEL, SEL_COUVRE,
-                    SEL_TON, TEMPS, VERT_C, VERT_S)
+from .usure import (BIAIS, BOIT, BOSSES, BOUT, BU, BUE, COUPE, CUVETTE, FER, FILM, FLOU, GRAIN, GRAIN_SANS, GRAS, GRAS_GARDE, GRAS_TON, HALO, HUMIDE, MONTEE, MOUILLE, MOUSSU, NIVEAU, ONDES, PIED,
+                    POINTE, POLI, RIVE, ROUILLE, ROUILLE_COUVRE, SEL, SEL_COUVRE, SEL_TON, TEMPS, VERT_C, VERT_S, ecart_ondes)
 
 TUILE = {"Bois": "Fibre", "Metal": "Fer", "Terre": "Pierre", "Cordage": "Chanvre", "Etoffe": "Trame", "Filet": "Chanvre", "Jardin": "Pierre"}
 LUEUR = 9.0                              # à régler une fois sur l'exposition de la carte, pour tout le lot
@@ -73,6 +73,7 @@ x += 2.0 * (0.80 - M.r) + 1.4 * (1.0 - R.r) - 3.2 * (0.5 - q.z);
 float patine = smoothstep(-0.30, 0.80, x) * q.w;
 float a = 1.10 - W.y / (q.x * (0.6 + 0.8 * t)) + 0.42 * E.y + 0.26 * E.z + 0.22 * E.x + {_n(BOSSES[0])} * (R.r - 0.95) + {_n(BOSSES[1])} * S * (G.b - 0.5);
 float usure = smoothstep({_n(MONTEE[0])}, {_n(MONTEE[1])}, a) * q.y * (1.0 - smoothstep({_n(LOIN[0])}, {_n(LOIN[1])}, D));
+usure *= {' || '.join(f'k == {i}' for i, t in enumerate(TEMPS) if t.metal)} ? smoothstep({_n(COUPE[0])}, {_n(COUPE[1])}, E.y + 0.45 * E.z) : 1.0;
 float pied = pend || k == {SANS_USURE} ? 0.0 : saturate((0.052 + 0.022 * E.y + 0.012 * E.z - P.z * 0.01) / 0.055) * 0.66;
 float h = 1.55 * M.g + 0.13775 * E.y + (1.0 - R.r) + {_n(MOUSSU[0])} * E.z + {_n(MOUSSU[1])} * S * (G.b - 0.5);
 float mousse = M.g > 0.02 ? saturate((h - 0.62) * 2.6) : 0.0;
@@ -81,17 +82,21 @@ return float4(patine, usure, pied * Y, mousse);"""
 FORCE = _table("G", _classes(lambda t: (GRAIN[TEMPS.index(t)],), (0.0,))) + CLASSE + f"return k == {SANS_USURE} ? S : G[k];"
 
 # ce qui regarde le ciel se mouille d'abord ; sous le niveau de la mer et de ses vagues, tout reste trempé
-# Une flaque vaut 2 : au-delà de 1, l'eau couvre la matière, à plat. Elle se dessine dans le monde, pas dans l'objet : elle passe
-# d'une lame à l'autre, s'arrête à celle qui est plus haute, et l'arête d'une lame la laisse filer dans le joint.
+# Jusqu'à 1, la matière a bu : elle fonce et reste mate. Au-delà, l'eau la couvre : un film sous l'orage, une flaque à 2. Le creux se
+# dessine dans le monde, décalé par pièce (`teinte`) : la flaque remplit une lame, et l'arête la laisse filer dans le joint.
 EAU = f"""float pluie = smoothstep(0.03, 0.91, A * (0.55 + 0.45 * saturate(N.z)) * (1.0 + 0.16 * E.x + 0.08 * E.y));
 float maree = saturate((H + 9.5 + 2.0 * E.y + 2.0 * E.x - Z.z) / 3.5);
-float2 b = (Texture2DSampleLevel(Bruit, BruitSampler, Z.xy * {_n(0.01 / NAPPE)}, max(0.0, log2(max(D, 20.0) * {_n(0.0026667 / NAPPE)}))).rb - 0.5) / 0.18125;
-float x = {_n(CUVETTE[0])} * b.x + {_n(CUVETTE[1])} * b.y + {_n(CUVETTE[2])} * E.y + {_n(CUVETTE[3])} * (frac(W.x) - 0.5) + {_n(CUVETTE[4])} * (1.0 - R.r)
-  + {_n(CUVETTE[5])} * B * (F - 0.5) / 0.18125 - {_n(CUVETTE[6])} * S * (G.b - 0.5);
+float q = floor(frac(W.x) * 32.0 + 0.5) / 32.0;
+float2 p = Z.xy * float2(0.01, -0.01) + frac(q * float2(7.31, 3.77)) * 20.0;
+float x = ({' + '.join(f"{_n(w)} * sin(dot(p, float2({_n(a)}, {_n(b)})) + {_n(f)})" for a, b, f, w in ONDES)}) * {_n(1 / ecart_ondes())};
+float creux = 1.0 - saturate(W.y * {_n(1 / CUVETTE[2])});
+x += {_n(CUVETTE[0])} * (frac(q * 5.13 + 0.37) - 0.5) - {_n(CUVETTE[1])} * creux * creux + {_n(CUVETTE[3])} * (1.0 - R.r) - {_n(CUVETTE[4])} * S * (G.b - 0.5);
 float h = x + {_n(NIVEAU[0])} * sqrt(saturate(A)) - {_n(NIVEAU[1])} - 4.0 * saturate(1.0 - 20.0 * A);
-float flaque = smoothstep(0.0, {_n(RIVE)}, h) * smoothstep(0.90, 0.97, N.z) * smoothstep(0.0015, 0.009, W.y) * saturate(({_n(BOIT[0])} - R.g) * {_n(BOIT[1])});
-float bu = {_n(BU)} * smoothstep({_n(-BUE)}, 0.0, h) * saturate(4.0 * N.z - 2.6);
-return lerp(max(max(pluie, maree), bu), 2.0, flaque) * (1.0 - 0.6 * X.w);"""
+float flaque = smoothstep(0.0, {_n(RIVE)}, h) * smoothstep(0.90, 0.97, N.z) * smoothstep(0.006, 0.011, W.y) * saturate(({_n(BOIT[0])} - R.g) * {_n(BOIT[1])}) * (1.0 - R.b);
+float bu = ({_n(BU[0])} * smoothstep({_n(-BUE)}, {_n(-HALO)}, h) + {_n(BU[1])} * smoothstep({_n(-HALO)}, 0.0, h)) * saturate(4.0 * N.z - 2.6);
+float film = smoothstep({_n(FILM[0])}, {_n(FILM[1])}, A) * saturate(N.z);
+float mouille = lerp(max(max(pluie, 1.5 * maree), bu), {_n(1 + FILM[2])}, film);
+return lerp(mouille, 2.0, flaque) * (1.0 - 0.6 * X.w);"""
 
 TEINTE = (_table("U", _classes(lambda t: (*t.couleur, t.garde), (0, 0, 0, 0))) + _table("Sombre", _classes(lambda t: t.sombre, (0, 0, 0)))
           + _table("Clair", _classes(lambda t: t.clair, (0, 0, 0))) + CLASSE + DEPOTS + """float3 c = T.rgb * (0.78 + 0.44 * t) * float3(1.05 - 0.10 * t, 1.0, 0.95 + 0.10 * t);
@@ -100,11 +105,11 @@ c = lerp(c, float3(0.020, 0.014, 0.010), 1.4 * X.x * (1.0 - X.x));
 c = lerp(c, lerp(Sombre[k], Clair[k], saturate(0.40 + 0.16 * E.z + 0.5 * (R.r - 0.6))), X.x);
 c = lerp(c, lerp(U[k].rgb * (1.0 + 0.10 * E.z), c * 1.5, U[k].a), X.y);
 """ + f"""c = lerp(c, c * {_n(GRAS_GARDE)} + float3({', '.join(map(_n, GRAS_TON))}), gras);
-c = lerp(c, float3({', '.join(map(_n, SEL_TON))}), {_n(SEL_COUVRE)} * sel);
+c = lerp(c, k == {FER} ? float3({', '.join(map(_n, ROUILLE))}) * (1.0 + 0.30 * E.z + 0.25 * E.y) : float3({', '.join(map(_n, SEL_TON))}), (k == {FER} ? {_n(ROUILLE_COUVRE)} : {_n(SEL_COUVRE)}) * sel);
 c *= 0.45 + 0.55 * M.r;
 c = lerp(c, lerp(float3(0.026, 0.020, 0.014), float3(0.085, 0.070, 0.050), saturate(0.5 + 0.2 * E.z)), X.z);
 c = lerp(c, lerp(float3({', '.join(map(_n, VERT_S))}), float3({', '.join(map(_n, VERT_C))}), saturate(0.42 + 0.14 * E.z + 2.2 * S * (G.b - 0.5))) * (0.45 + 0.55 * M.r), X.w);
-""" + """c *= (1.0 - 0.46 * saturate(Q) * (1.0 - K)) * (1.0 - 0.25 * saturate(Q - 1.0));
+c *= lerp(1.0, float3({', '.join(map(_n, MOUILLE))}), saturate(Q) * (1.0 - K)) * (1.0 - 0.25 * saturate(Q - 1.0));
 return max(c, 0.0) * (1.0 - saturate(40.0 * L));""")
 
 METAL = _table("U", _classes(lambda t: (t.metal,), (0,))) + CLASSE + DEPOTS + "return lerp(R.b * (1.0 - X.x), U[k], X.y) * (1.0 - X.z) * (1.0 - X.w) * (1.0 - 0.85 * gras) * (1.0 - sel);"
@@ -112,10 +117,10 @@ METAL = _table("U", _classes(lambda t: (t.metal,), (0,))) + CLASSE + DEPOTS + "r
 RUGOSITE = _table("U", _classes(lambda t: (t.rugosite, t.mat), (0.8, 0.8))) + CLASSE + DEPOTS + """float r = saturate(R.g + S * (G.a - 0.5) * 0.8);
 r = lerp(lerp(r, U[k].y, X.x), U[k].x, X.y);
 """ + f"""r = lerp(lerp(r, {_n(POLI[2])}, {_n(POLI[3])} * saturate(-J * {_n(POLI[0])})), 0.93, 0.8 * sel);
-""" + """r = lerp(r, 0.95, max(X.z, X.w));
-return lerp(lerp(r, 0.07 + 0.10 * R.g, saturate(Q)), 0.03, saturate(Q - 1.0));"""
+r = lerp(r, 0.95, max(X.z, X.w));
+return lerp(lerp(r, min(r, {_n(HUMIDE[0])} + {_n(HUMIDE[1])} * R.g), saturate(Q)), 0.03, saturate(Q - 1.0));"""
 
-RELIEF = f"""float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.45 * saturate(Q)) * (1.0 - {_n(POLI[1])} * saturate(-J * {_n(POLI[0])}));
+RELIEF = f"""float2 n = (N.xy + S * (G.rg - 0.5) * 2.0) * (1.0 - 0.6 * X.w) * (1.0 - 0.15 * saturate(Q)) * (1.0 - {_n(POLI[1])} * saturate(-J * {_n(POLI[0])}));
 float3 haut = float3(Parameters.TangentToWorld[0].z, Parameters.TangentToWorld[1].z, Parameters.TangentToWorld[2].z); // l'eau est à plat, quel que soit le bois dessous
 return normalize(lerp(float3(n, max(N.z, 0.3)), haut, 0.97 * saturate(Q - 1.0)));"""
 
@@ -233,7 +238,7 @@ def _maitre(vieillit=True, metal=True, souple=False, ajoure=False, deux_faces=Fa
         g.noeud("mer", "CollectionParameter", collection="collection:MPC_Decor", parameter_name="Niveau_Eau")
         g.code("bruits", "Taches, plaques et grain", BRUITS, 3, P="lieu", O="objet", D="loin", Bruit="bruit")
         g.code("facteurs", "Patine, usure, terre, mousse", FACTEURS, 4, M="masques", W="code", R="ORM", E="bruits", F="fibre.R", B="bois", P="lieu", Y="sol", D="loin", G="Grain.RGBA", S="force")
-        g.code("eau", "Pluie et marée", EAU, 1, A="averse", N="face", E="bruits", H="mer", Z="monde", X="facteurs", W="code", R="ORM", D="loin", F="fibre.R", B="bois", G="Grain.RGBA", S="force", Bruit="bruit")
+        g.code("eau", "Pluie et marée", EAU, 1, A="averse", N="face", E="bruits", H="mer", Z="monde", X="facteurs", W="code", R="ORM", G="Grain.RGBA", S="force")
         if vent:                                       # l'alpha des sommets dit alors la souplesse
             g.noeud("depot", "Constant", r=0.0)
         else:
@@ -250,7 +255,7 @@ def _maitre(vieillit=True, metal=True, souple=False, ajoure=False, deux_faces=Fa
         g.noeud("zero", "Constant4Vector", constant="couleur:0,0,0,0")
         g.noeud("rien", "Constant", r=0.0)
         g.code("teinte", "Couleur", CLASSE + SIMPLE, 3, T="Couleur", W="code", G="Grain.RGBA", S="force", M="masques", Q="averse")
-        g.code("rugosite", "Rugosité", "return lerp(saturate(R.g + S * (G.a - 0.5) * 0.8), 0.22, 0.7 * smoothstep(0.03, 0.91, Q));", 1, R="ORM", G="Grain.RGBA", S="force", Q="averse")
+        g.code("rugosite", "Rugosité", "return lerp(saturate(R.g + S * (G.a - 0.5) * 0.8), 0.42, 0.7 * smoothstep(0.03, 0.91, Q));", 1, R="ORM", G="Grain.RGBA", S="force", Q="averse")
         g.code("relief", "Relief", RELIEF, 3, N="Normale", G="Grain.RGBA", S="force", X="zero", Q="averse", J="rien")
     g.sort("teinte", "MP_BASE_COLOR")
     g.sort("rugosite", "MP_ROUGHNESS")

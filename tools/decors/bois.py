@@ -28,10 +28,28 @@ def _pores(t: Toile, y=None):
     return lisse(n + 0.30 * t.fbm((0.30, 0.020), 3, 25, y=y), 0.24, 0.62)
 
 
-def face(t: Toile, graine: int, ton=1.0, gris=0.5, use=0.6, noeuds=3, coeur=0.4, n_fentes=26, teinte=None, peinture=None, ecaille=0.45, taille_main=0.5, motif=()) -> Champs:
+def _maitresse(t: Toile, x, y, xk, yk, R, graine):
+    """Une maîtresse branche coupée en long : un oeil ovale d'une main, des cernes serrés en relief, le fil qui s'écarte autour.
+
+    Rend (déviation du fil, cernes, place des cernes, oeil, étoile de fentes). `R` : demi-largeur en travers du fil ; elle fait le triple en long."""
+    r = np.random.default_rng(graine)
+    dx, dy = ((x - xk + t.l / 2) % t.l - t.l / 2) / 1.52, y - yk
+    a = np.arctan2(dy, dx)
+    e = np.hypot(dx, dy) * (1 + 0.07 * np.sin(2 * a + r.uniform(0, 6)) + 0.035 * np.sin(5 * a + r.uniform(0, 6))) + 0.0011 * t.fbm((0.07, 0.035), 3, graine)
+    oeil = 1 - lisse(e, 0.27 * R, 0.36 * R)
+    rang = (e - 0.30 * R) / 0.0064 + 0.35 * t.fbm((0.10, 0.05), 2, graine + 1)                # un cerne tous les six millimètres
+    cerne = 0.5 - 0.5 * np.cos(2 * np.pi * np.clip(rang, 0, None) + 0.9 * np.sin(2 * np.pi * rang))
+    place = lisse(e, 1.05 * R, 0.50 * R) * (1 - oeil)
+    n = int(r.integers(5, 8))
+    rayon = np.abs(np.sin(0.5 * n * (a + 0.25 * np.sin(3 * a + r.uniform(0, 6)) + 9.0 * e)))                                       # en séchant, l'oeil se fend en étoile
+    etoile = lisse(rayon * e, 0.0011, 0.0002) * lisse(e, 0.46 * R, 0.12 * R)
+    return dy * np.clip((0.58 * R / np.maximum(e, 1e-5)) ** 2, 0, 1), cerne, place, oeil, etoile
+
+
+def face(t: Toile, graine: int, ton=1.0, gris=0.5, use=0.6, noeuds=3, coeur=0.4, n_fentes=26, teinte=None, peinture=None, ecaille=0.45, taille_main=0.5, motif=(), branches=()) -> Champs:
     """Face d'une planche. `coeur` : place du cœur du tronc dans la largeur ; `peinture` : couleur posée au pinceau, écaillée.
 
-    `motif` : [(masque, couleur)], peints par-dessus la première couche et usés avec elle.
+    `motif` : [(masque, couleur)], peints par-dessus la première couche et usés avec elle. `branches` : gros noeuds, (x, y, demi-largeur).
     """
     r = np.random.default_rng(graine)
     x, y, h = t.x, t.y, t.largeur
@@ -49,6 +67,9 @@ def face(t: Toile, graine: int, ton=1.0, gris=0.5, use=0.6, noeuds=3, coeur=0.4,
         masque_n = np.maximum(masque_n, m)
         phase_n = np.where(m > 0, d / 0.0021, phase_n)
         bord_n = np.maximum(bord_n, np.exp(-((d - rk) / (0.11 * rk + 0.0006)) ** 2))
+    gros = [_maitresse(t, x, y, *b, graine + 200 + 7 * i) for i, b in enumerate(branches)]
+    for g in gros:
+        yy -= g[0]
     yc = h * coeur + 0.35 * h * onde(1.6, 3)
     z = 0.030 + 0.034 * (1 + onde(0.75, 5, 3))
     rayon = np.sqrt((yy - yc) ** 2 + z ** 2) + 0.0034 * t.fbm((0.30, 0.035), 3, 11) + 0.0007 * t.fbm((0.09, 0.006), 2, 12)
@@ -62,6 +83,8 @@ def face(t: Toile, graine: int, ton=1.0, gris=0.5, use=0.6, noeuds=3, coeur=0.4,
         f1, f2, ident = t.cellules((0.13, 0.060), 31, 0.85, x=x + 0.004 * fibre)
         relief += flou(taille_main * 0.0030 * np.minimum(f1, 0.75) ** 2, 0.0022 * t.densite)
     relief += 0.0008 * t.fbm((0.5, 0.09), 2, 23)
+    for _, cerne, place, oeil, etoile in gros:            # le bois dur du noeud s'use moins que le tendre : il reste en bosse, cerne par cerne
+        relief = mele(relief, 0.0010 * cerne + 0.00016 * fil + 0.0005, place) + 0.0007 * oeil - 0.0016 * etoile
     pores = _pores(t)
     relief -= 0.00016 * pores
     m_f = fentes(relief, t, n_fentes, graine + 5)
@@ -78,6 +101,10 @@ def face(t: Toile, graine: int, ton=1.0, gris=0.5, use=0.6, noeuds=3, coeur=0.4,
     chaud = t.fbm((0.7, 0.13), 3, 51)
     c = c * mele(coul(1.05, 1.0, 0.94), coul(0.95, 1.0, 1.06), lisse(chaud, -0.45, 0.45)) * (1 + 0.24 * t.fbm((0.42, 0.07), 3, 52))[..., None]
     c = c * (1 - 0.42 * pores * (1 - 0.6 * dur))[..., None]
+    for _, cerne, place, oeil, etoile in gros:            # et le tanin s'y amasse : brun au bord, presque noir au milieu
+        c = mele(c, mele(SOMBRE * 0.52, CLAIR * 0.80, np.clip(cerne + 0.10 * fil, 0, 1)), 0.72 * place)
+        c = mele(c, NOEUD * (1.7 + 0.5 * fil)[..., None], 0.80 * oeil)
+        c = mele(c, NOEUD * 0.35, etoile)
     if teinte is not None:
         c = c * np.asarray(teinte, np.float32)
     rug = 0.74 - 0.10 * dur + 0.07 * fil

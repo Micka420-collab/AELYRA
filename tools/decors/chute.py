@@ -41,23 +41,22 @@ class Sol:
     def pose(self, A, m: Maille, x: float, y: float, essais=24, penche=25.0, colle=0.0, mur=None) -> Maille:
         """Laisse tomber `m` en (x, y) : on garde, parmi quelques bascules, celle où il descend le plus bas.
 
-        `colle` : part de la feuille mouillée qui épouse ce qu'il y a dessous. `mur` : ordonnée qu'on ne franchit pas."""
+        `colle` : part de la feuille mouillée qui épouse ce qu'il y a dessous. `mur` : ordonnée qu'on ne franchit pas, ou
+        fonction qui rend, pour des points, de combien les écarter de l'obstacle."""
+        ecarte = mur if callable(mur) or mur is None else lambda q: np.array([0.0, -max(0.0, q[:, 1].max() - mur)])
         c = np.array([x, y, 0.0])
         p = semis(m, 2 * self.pas)
         mieux = None
         for k in range(essais):
             R = rotation((1, 0, 0), A.u(-penche, penche)) @ rotation((0, 1, 0), A.u(-penche, penche)) if k else np.eye(3)
             q = p @ R.T + c
-            if mur is not None:
-                q[:, 1] -= max(0.0, q[:, 1].max() - mur)
+            d = np.zeros(2) if ecarte is None else ecarte(q)
+            q[:, :2] += d
             z = float((self.h[self._case(q)] - q[:, 2]).max())
             if mieux is None or q[:, 2].mean() + z < mieux[0]:
-                mieux = (q[:, 2].mean() + z, R, z)
-        _, R, z = mieux
-        v = m.v @ R.T + c
-        if mur is not None:
-            v[:, 1] -= max(0.0, v[:, 1].max() - mur)
-        v[:, 2] += z
+                mieux = (q[:, 2].mean() + z, R, np.array([*d, z]))
+        _, R, d = mieux
+        v = m.v @ R.T + c + d
         if colle > 0:
             bas = self.h[self._case(v)] + 0.0004
             v[:, 2] = np.maximum(bas, v[:, 2] + colle * (bas - v[:, 2]))

@@ -267,8 +267,8 @@ class Atelier:
         bons = [n for n, x in zip(noms, e) if x < e.min() + 0.16]
         return "Bois:" + bons[int(self.r.integers(len(bons)))]
 
-    def planche(self, L, l, e, sorte="brut", arete=None, ondule=1.0, bouts=True, ebreche=1, dessous=True, teinte=None, pas=0.22) -> Maille:
-        """Planche le long de X, dessus vers +Z, centrée. Arêtes abattues, bords vivants, quelques éclats."""
+    def planche(self, L, l, e, sorte="brut", arete=None, ondule=1.0, bouts=True, ebreche=1, dessous=True, teinte=None, pas=0.22, bande=None) -> Maille:
+        """Planche le long de X, dessus vers +Z, centrée. Arêtes abattues, bords vivants, quelques éclats. `bande` : la zone de bois du dessus, sinon au hasard."""
         R = self.r
         a, b = l / 2, e / 2
         c = min(arete if arete is not None else 0.0045 + 0.03 * e, 0.42 * e, 0.3 * l)
@@ -283,7 +283,7 @@ class Atelier:
         O = np.zeros((len(xs), 3))
         O[:, 0] = xs
         D, H, T = (np.tile(q, (len(xs), 1)) for q in ((0.0, 1, 0), (0.0, 0, 1), (1.0, 0, 0)))
-        zf, zd, z1, z2 = self.face_bois(l, sorte), self.face_bois(l, "brut" if sorte in ("indigo", "ivoire") else sorte), *(f"Bois:chant{1 + int(R.integers(3))}" for _ in range(2))
+        zf, zd, z1, z2 = bande or self.face_bois(l, sorte), self.face_bois(l, "brut" if sorte in ("indigo", "ivoire") else sorte), *(f"Bois:chant{1 + int(R.integers(3))}" for _ in range(2))
         if e > 0.075:      # une poutre a quatre vraies faces
             z1, z2 = self.face_bois(e, sorte), self.face_bois(e, sorte)
         larg = 2 * (a - c) + 2 * c * math.sqrt(2)

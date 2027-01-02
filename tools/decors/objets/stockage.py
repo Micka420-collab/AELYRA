@@ -54,7 +54,7 @@ def caisse_nue(A, L, P, H, couvercle=True, sorte="brut", lames=3, poignees=True,
 
 @objet("caisse_quai", "Caisse de quai", "stockage", "Marchandise en transit ; se grimpe, se pousse, cache un passage.",
        ("patins et poignées de corde : on la porte à deux", "équerres de cuivre seulement devant, côté regard des douaniers", "une planche refaite et recollée à la sève"),
-       ("planches horizontales et montants dehors, gardée", "croix de Saint-André, écartée : vue dans trop de jeux"), ("large", "haute", "indigo", "ouverte", "pas_touche"), 33000, 0.18,
+       ("planches horizontales et montants dehors, gardée", "croix de Saint-André, laissée à la caisse armée"), ("large", "haute", "indigo", "ouverte", "pas_touche"), 33000, 0.18,
        recit="chapitre 2 : une caisse « pas touche », deux écritures d'enfants")
 def caisse(A, v):
     L, P, H = {"large": (0.78, 0.54, 0.46), "haute": (0.56, 0.52, 0.70), "indigo": (0.66, 0.50, 0.42), "ouverte": (0.74, 0.52, 0.42), "pas_touche": (0.50, 0.38, 0.32)}[v]

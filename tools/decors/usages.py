@@ -14,8 +14,8 @@ from dataclasses import replace
 import numpy as np
 from scipy.spatial import cKDTree
 
-from .formes import AO, BORD, DEPOT, TEINTE, Maille, joint, unit
-from .usure import BOIS, PEINT, classes, cotes, coupe, noms_zones, zones
+from .formes import AO, BORD, DEPOT, Maille, joint, unit
+from .usure import BOIS, FER, PEINT, classes, cotes, coupe, noms_zones, zones
 
 MAIN, GRAISSE, SUIE, SELS = -0.36, -0.95, -0.75, 0.80       # valeurs usuelles du masque DEPOT
 
@@ -154,6 +154,24 @@ def gorge(m: Maille, f, pas=0.008, seuil=0.0006) -> Maille:
     return replace(m, v=m.v - h[:, None] * m.n, n=np.where(h[:, None] + np.abs(gx)[:, None] + np.abs(gy)[:, None] > 1e-6, n, m.n))
 
 
+def trace(m: Maille, lignes, normale, demi=0.0042, efface=0.45, graine=0, craie=False, pas=0.0035) -> Maille:
+    """Une marque sur une face, à demi effacée par les frottements : brûlée au fer, ou tracée à la craie. `lignes` : des suites de points."""
+    q = np.concatenate([np.concatenate([a + (b - a) * np.linspace(0, 1, max(2, int(np.linalg.norm(b - a) / 0.0015)))[:, None] for a, b in zip(l[:-1], l[1:])]) for l in (np.asarray(l, float) for l in lignes)])
+    N, arbre = unit(np.asarray(normale, float)), cKDTree(q)
+    def f(p, n):
+        reste = np.clip(1.20 - efface * (1.0 + 1.7 * taches(p, graine + 1, (0.14, 0.05, 0.018))), 0, 1)
+        return np.clip(1.5 - arbre.query(p)[0] / demi + 0.45 * taches(p, graine, (0.030, 0.010, 0.005)), 0, 1) * reste * np.clip(4 * (n @ N) - 2, 0, 1)
+    def travail(x):
+        x = affine(x, f, pas, 0.12, 8)
+        o, c = f(x.v, x.n), x.c.copy()
+        if craie:
+            c[:, DEPOT] = np.maximum(c[:, DEPOT], 0.85 * o)
+        else:
+            c[:, AO] *= 1 - 0.93 * o
+        return replace(x, c=c)
+    return pres(m, q.min(0) - 2 * demi, q.max(0) + 2 * demi, travail)
+
+
 def arrondi(m: Maille, a, b, n1, n2, rayon=0.012, graine=0, pas=0.006) -> Maille:
     """Use l'arête a-b, entre deux faces de normales n1 et n2 : manches, cordes ou semelles l'ont arrondie, surtout au milieu."""
     a, b, n1, n2 = (np.asarray(x, float) for x in (a, b, n1, n2))
@@ -213,14 +231,20 @@ def entailles(m: Maille, traits, normale=(0, 0, 1.0), pas=0.0030, jeu=0.010) -> 
 
 
 def clous(m: Maille, graine=0, force=1.0) -> Maille:
-    """Autour de chaque tête de fer, le tanin du chêne a noirci dans le sens du fil ; sous elle, la pluie a tiré une coulure."""
+    """Autour de chaque tête de fer, le tanin du chêne a noirci dans le sens du fil ; sous elle, la pluie a tiré une coulure. Sur une
+    plaque de fer, c'est le joint du rivet qui retient l'eau : la rouille part de là."""
+    return _autour_des_tetes(_autour_des_tetes(m, graine, force, False), graine + 1, force, True)
+
+
+def _autour_des_tetes(m: Maille, graine, force, fers) -> Maille:
     z = zones(m)
     noms = noms_zones()
     tete = np.array([p == "Metal" and n.startswith("tete_") for p, n in noms])[z]
     if not tete.any():
         return m
     k = classes(m, z)
-    bois = np.isin(k, (BOIS, PEINT))
+    support = lambda x, zx, kx: (kx == FER) & ~np.array([n.startswith("tete_") for _, n in noms])[zx] if fers else np.isin(kx, (BOIS, PEINT))
+    bois = support(m, z, k)
     if not bois.any():
         return m
     # une tête : les triangles d'une même pièce
@@ -257,6 +281,10 @@ def clous(m: Maille, graine=0, force=1.0) -> Maille:
         u = unit(fil[s] - (fil[s] @ n) * n)
         R = etendue[i]
         O.append(milieu[i]); N.append(n); U.append(u); V.append(np.cross(n, u))
+        if fers:                                                                                          # en rond, et pas chez tous
+            RX.append(R * r.uniform(1.3, 2.3)); RY.append(R * r.uniform(1.3, 2.3)); F.append(r.uniform(0.45, 1.0) * (r.random() < 0.8))
+            L.append(r.uniform(3.0, 8.0) * R if abs(n[2]) < 0.6 and r.random() < 0.6 else 0.0)
+            continue
         RX.append(min(0.060, R * r.uniform(2.6, 6.5))); RY.append(R * r.uniform(1.35, 2.1)); F.append(r.uniform(0.72, 1.0) * (1.0 if fer[i] else 0.50))
         L.append(r.uniform(3.0, 9.0) * R if abs(n[2]) < 0.6 and r.random() < 0.7 else 0.0)
     if not O:
@@ -285,11 +313,14 @@ def clous(m: Maille, graine=0, force=1.0) -> Maille:
         return s
     def garde(x):
         w = np.zeros(len(x.v), bool)
-        w[x.t[np.isin(classes(x), (BOIS, PEINT))]] = True
+        zx = zones(x)
+        w[x.t[support(x, zx, classes(x, zx))]] = True
         return w
-    m = affine(m, ombre, 0.0085, 0.10, 6, garde)
+    m = affine(m, ombre, 0.0060 if fers else 0.0085, 0.10, 6, garde)
     o = np.where(garde(m), ombre(m.v, m.n), 0.0) * force
     c = m.c.copy()
-    c[:, AO] *= 1 - 0.94 * o
-    c[:, TEINTE] *= 1 - o
+    if fers:
+        c[:, DEPOT] = np.where(c[:, DEPOT] < 0, c[:, DEPOT] * (1 - np.clip(1.5 * o, 0, 1)) + 0.95 * o, np.maximum(c[:, DEPOT], 0.95 * o))          # là où il y a de la graisse, le fer ne rouille qu'à peine
+        return replace(m, c=c)
+    c[:, AO] *= 1 - 0.97 * o                                                 # jamais TEINTE : elle dit de quelle pièce il s'agit, et l'eau s'y fie
     return replace(m, c=c)

@@ -79,7 +79,7 @@ def peintre(nom):
     from . import bois as B, dessins as D, etoffe as E, metal as M, pierre as P, vegetal as G, vivant as V
     from .peinture import coul
     f = {
-        "large1": (B.face, 11, dict(coeur=0.45, gris=0.45, noeuds=3)), "large2": (B.face, 12, dict(coeur=1.25, gris=0.62, noeuds=2)),
+        "large1": (B.face, 11, dict(coeur=0.45, gris=0.30, noeuds=2, branches=((0.62, 0.134, 0.066), (2.17, 0.100, 0.074)))), "large2": (B.face, 12, dict(coeur=1.25, gris=0.42, noeuds=2)),
         "moyen1": (B.face, 13, dict(coeur=0.35, gris=0.30, noeuds=3)), "moyen2": (B.face, 14, dict(coeur=-0.35, gris=0.70, noeuds=2)),
         "moyen3": (B.face, 15, dict(coeur=0.65, gris=0.50, noeuds=4, ton=0.86)), "moyen4": (B.face, 16, dict(coeur=1.5, gris=0.25, noeuds=2, teinte=(1.08, 0.93, 0.82))),
         "etroit1": (B.face, 17, dict(coeur=0.5, gris=0.40, noeuds=2, n_fentes=16)), "etroit2": (B.face, 18, dict(coeur=-0.8, gris=0.65, noeuds=1, n_fentes=16)),

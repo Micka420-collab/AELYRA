@@ -152,35 +152,50 @@ def ecaille(t: Toile, graine: int, cotes=6) -> Champs:
 
 
 def _verre(t: Toile):
-    """Ce que partagent une vitre allumée et une vitre éteinte : verre coulé à la main, stries debout, bulles, saleté des coins."""
+    """Ce que partagent une vitre allumée et une vitre éteinte : verre coulé à la main, stries debout, bulles, coulures, saleté des coins.
+
+    Une vitre est deux fois plus étroite que sa peinture : bulles et coulures sont peintes larges, elles sortent rondes et fines."""
+    r = np.random.default_rng(31)
     n1, n2 = t.fbm(0.070, 4, 1), t.fbm(0.018, 3, 2)
-    stries = t.fbm((0.011, 0.22), 4, 5, x=t.x + 0.006 * t.fbm(0.05, 2, 8))
-    f1, _, ident = t.cellules(0.019, 3)
-    bulles = (ident > 0.86) * (1 - lisse(np.abs(f1 - 0.16 * ident), 0.02, 0.05))
+    stries = 0.6 * t.fbm((0.011, 0.22), 4, 5, x=t.x + 0.006 * t.fbm(0.05, 2, 8)) + 0.5 * t.fbm((0.0045, 0.30), 2, 6, x=t.x + 0.004 * t.fbm(0.06, 2, 9))
+    bulles = np.zeros_like(t.x)
+    for k in range(30):                                                       # un anneau sombre, clair d'un côté ; les grosses sont rares
+        a = 0.0013 + 0.0026 * r.random() ** 3
+        dx, dy = (t.x - r.uniform(0, t.longueur)) / (1.75 * a), (t.y - r.uniform(0, t.largeur)) / (a * r.uniform(1.0, 1.5))
+        d = np.hypot(dx, dy)
+        bulles += np.exp(-((d - 1.0) / 0.30) ** 2) * (-0.85 - 0.75 * dy / np.maximum(d, 0.3)) + 0.8 * np.exp(-((dx + 0.30) ** 2 + (dy + 0.35) ** 2) / 0.10)
+    coule = np.zeros_like(t.x)
+    for k in range(8):                                                        # la buée et la suie ont coulé, à peine de travers, puis s'arrêtent en goutte : deux bords sombres, un milieu clair
+        x0, y0, l, w = (k + r.uniform(0.2, 0.8)) / 8 * t.longueur, r.uniform(-0.05, 0.40) * t.largeur, r.uniform(0.16, 0.62) * t.largeur, r.uniform(0.0016, 0.0034)
+        s_ = (t.y - y0) / l
+        x = t.x - x0 - 0.0016 * np.sin(t.y / 0.033 + k) - 0.0006 * np.sin(t.y / 0.0085 + 2 * k)
+        e = np.abs(x) / (w * np.clip(0.62 + 0.25 * s_ + 0.85 * np.exp(-((s_ - 0.96) / 0.030) ** 2), 0.3, 2))
+        coule += (1.0 * np.exp(-((e - 1.0) / 0.42) ** 2) - 0.45 * np.exp(-(e / 0.55) ** 2)) * lisse(s_, 0.0, 0.25) * lisse(s_, 1.02, 0.985) * (0.35 + 0.65 * np.clip(s_, 0, 1))
     b = np.minimum(np.minimum(t.x, t.longueur - t.x), np.minimum(t.y, t.largeur - t.y))
-    return n1, n2, stries, bulles, lisse(b + 0.008 * n1 + 0.003 * n2, 0.0, 0.032)
+    return n1, n2, stries, bulles, np.clip(coule, -0.6, 1.2), lisse(b + 0.008 * n1 + 0.003 * n2, 0.0, 0.032)
 
 
 def lueur(t: Toile, graine: int) -> Champs:
     """Face du dedans d'une vitre ancienne : claire à hauteur de flamme, rousse en montant, suie au plafond, coins sales."""
     x, y = t.x / t.longueur - 0.5, t.y / t.largeur                     # y descend : 1 au ras du brûleur
-    n1, n2, stries, bulles, cadre = _verre(t)
+    n1, n2, stries, bulles, coule, cadre = _verre(t)
     tache = np.exp(-1.30 * np.hypot(x / 0.72, (y - 0.66) / 0.50) ** 2)
-    clair = np.clip(0.86 + 0.13 * n1 + 0.05 * n2 + 0.035 * stries + 0.030 * bulles, 0.3, 1.25)
-    suie = np.clip(lisse(y + 0.11 * n1 + 0.02 * stries, 0.42, -0.04), 0, 1)
+    mouche = lisse(t.fbm(0.0052, 2, 12), 0.62, 0.95) * lisse(n1, -0.6, 0.6)                          # poussière grillée, collée au verre
+    clair = np.clip(0.86 + 0.15 * n1 + 0.06 * n2 + 0.085 * stries + 0.16 * bulles - 0.24 * coule - 0.26 * mouche, 0.14, 1.45)
+    suie = np.clip(lisse(y + 0.11 * n1 + 0.05 * stries + 0.10 * coule, 0.42, -0.04), 0, 1)
     c = mele(coul(0.400, 0.145, 0.046), coul(1.0, 0.440, 0.140), np.clip(0.10 + 1.00 * tache, 0, 1))
     c = mele(c, coul(1.0, 0.560, 0.235), 0.50 * tache ** 2)
     c = c * clair[..., None] * (0.42 + 0.58 * cadre)[..., None] * (1 - 0.66 * suie)[..., None]
     al = (0.065 + 0.30 * tache) * (0.45 + 0.55 * clair) * (0.35 + 0.65 * cadre) * (1 - 0.72 * suie)
-    return Champs(0.00006 * stries + 0.0001 * n2, c, np.clip(0.20 + 0.10 * n2 + 0.45 * suie, 0.12, 0.9), 0.0, np.clip(al, 0, 1), np.ones_like(al))
+    return Champs(0.00010 * stries + 0.0001 * n2 + 0.00025 * np.clip(bulles, -1, 1) + 0.0002 * coule, c, np.clip(0.20 + 0.10 * n2 + 0.45 * suie, 0.12, 0.9), 0.0, np.clip(al, 0, 1), np.ones_like(al))
 
 
 def vitre(t: Toile, graine: int) -> Champs:
     """La même vitre, éteinte et vue du dehors : sombre, luisante, poussière au pied et voile de suie en haut."""
     y = t.y / t.largeur
-    n1, n2, stries, bulles, cadre = _verre(t)
-    voile = np.clip(0.30 * (1 - cadre) + 0.30 * lisse(y + 0.10 * n1, 0.70, 1.05) + 0.16 * n1 + 0.08 * n2, 0, 1)
-    c = mele(coul(0.052, 0.036, 0.021) * np.clip(1 + 0.10 * stries + 0.22 * n1 + 0.4 * bulles, 0.4, 2)[..., None], coul(0.235, 0.190, 0.132), 0.85 * voile)
+    n1, n2, stries, bulles, coule, cadre = _verre(t)
+    voile = np.clip(0.24 * coule + 0.30 * (1 - cadre) + 0.30 * lisse(y + 0.10 * n1, 0.70, 1.05) + 0.16 * n1 + 0.08 * n2, 0, 1)
+    c = mele(coul(0.052, 0.036, 0.021) * np.clip(1 + 0.14 * stries + 0.22 * n1 + 0.5 * bulles, 0.4, 2.4)[..., None], coul(0.235, 0.190, 0.132), 0.85 * voile)
     c = mele(c, coul(0.016, 0.013, 0.010), 0.8 * lisse(y + 0.09 * n1, 0.34, -0.02))
     return Champs(0.0001 * stries + 0.0001 * n2, c, np.clip(0.10 + 0.75 * voile, 0.08, 0.9), 0.0, 0.0, np.ones_like(y))
 
@@ -328,14 +343,20 @@ def osier(t: Toile, graine: int, brin=0.0085) -> Champs:
 
 
 def liege(t: Toile, graine: int) -> Champs:
-    """Liège des flotteurs : grain serré, crevasses sombres, sel dans les creux."""
-    f1, f2, ident = t.cellules(0.0055, 1)
-    cre = lisse(t.fbm((0.020, 0.008), 4, 2), 0.22, 0.50)
-    relief = 0.0004 * lisse(f2 - f1, 0, 0.3) + 0.0010 * t.fbm(0.03, 3, 3) - 0.0024 * cre
-    o = creux(relief, t.densite, (0.001, 0.004, 0.010))
-    c = mele(coul(0.150, 0.082, 0.040), coul(0.340, 0.215, 0.115), np.clip(0.5 + 0.4 * t.fbm(0.03, 4, 4) + 0.25 * (ident - 0.5), 0, 1))
-    c = mele(c, coul(0.020, 0.013, 0.008), np.clip(0.85 * cre + 0.5 * (1 - o), 0, 0.95))
-    return Champs(relief, c, np.full_like(o, 0.92), 0.0, 0.0, o)
+    """Liège des flotteurs : une chair rousse et tendre, ses couches d'écorce, ses pores noirs d'un à trois millimètres, tous couchés dans le même sens."""
+    mie, large = t.fbm(0.0050, 2, 1), t.fbm(0.050, 3, 2)
+    y = t.y + 0.0022 * t.fbm((0.09, 0.03), 3, 3)
+    couche = t.cretes((0.30, 0.0085), 2, 4, y=y)
+    f1, _, ident = t.cellules((0.0170, 0.0080), 5, 0.95)
+    g1, _, id2 = t.cellules((0.0085, 0.0048), 6, 0.95)
+    pore = np.maximum((ident > 0.55) * (1 - lisse(f1 + 0.05 * mie, 0.14, 0.24)), (id2 > 0.66) * (1 - lisse(g1 + 0.05 * mie, 0.16, 0.28)))
+    fente = lisse(t.cretes((0.085, 0.020), 3, 7, y=y), 0.90, 0.985) * lisse(large, -0.1, 0.5)
+    relief = 0.00032 * mie + 0.0006 * t.fbm(0.028, 3, 8) + 0.00016 * couche - 0.0014 * pore - 0.0012 * fente
+    o = creux(relief, t.densite, (0.001, 0.003, 0.008))
+    c = mele(coul(0.175, 0.090, 0.041), coul(0.420, 0.262, 0.138), np.clip(0.58 + 0.24 * mie + 0.34 * large - 0.26 * lisse(couche, 0.45, 0.95), 0, 1))
+    c = mele(c, coul(0.455, 0.405, 0.325), 0.30 * lisse(t.fbm(0.075, 4, 9) + 0.3 * mie, 0.15, 0.70))          # blanchi par le sel
+    c = mele(c, coul(0.026, 0.013, 0.007), np.clip(0.94 * pore + 0.80 * fente, 0, 0.96))
+    return Champs(relief, c, np.clip(0.90 + 0.04 * mie, 0.8, 0.98), 0.0, 0.0, o)
 
 
 def sel(t: Toile, graine: int) -> Champs:

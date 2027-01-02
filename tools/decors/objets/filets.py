@@ -128,9 +128,19 @@ def filet_tombe(A, plat, e, rang, P, volumes, tenus=None, lache=False, bords=(0,
 
 
 def liege(A) -> Maille:
-    """Flotteur de liège enfilé sur Z, bords rongés."""
+    """Flotteur de liège enfilé sur Z. Il a cogné la coque cent fois : ses bords s'émiettent, un ou deux éclats sont partis."""
     f, g = A.u(0.027, 0.032), A.u(0.019, 0.023)
-    return A.tour([(0.0052, -g), (f - 0.005, -g), (f - 0.001, -g + 0.004), (f, -0.3 * g), (f, 0.3 * g), (f - 0.001, g - 0.004), (f - 0.005, g), (0.0052, g)], "Terre:liege1", 18, v=(0.05, 0.95), teinte=A.u(0.1, 0.9))
+    demi = [(f, 0.0), (f, 0.45 * g), (f - 0.0012, g - 0.0042), (f - 0.0042, g - 0.0010), (f - 0.0085, g), (0.5 * f, g), (0.0052, g)]
+    m = A.tour([(r, -z) for r, z in demi[:0:-1]] + demi, "Terre:liege1", 30, v=(0.05, 0.95), teinte=A.u(0.1, 0.9))
+    graine, eclats = int(A.r.integers(1 << 30)), [(A.u(0, 6.28), A.choix(-1, 1), A.u(0.006, 0.011), A.u(0.0020, 0.0042)) for _ in range(int(A.r.integers(1, 4)))]
+    def ronge(p):
+        r, a, s = np.hypot(p[:, 0], p[:, 1]), np.arctan2(p[:, 1], p[:, 0]), np.sign(p[:, 2])
+        bord = np.clip(1 - np.hypot(f - r, g - np.abs(p[:, 2])) / 0.0095, 0, 1)
+        k = 0.0009 + 0.0021 * np.clip(usages.taches(p, graine, (0.017, 0.0075, 0.0038)) + 0.15, 0, 1)
+        for a0, cote, large, creux in eclats:
+            k = np.maximum(k, creux * (s == cote) * np.clip(1.6 - np.abs((a - a0 + math.pi) % (2 * math.pi) - math.pi) * f / large, 0, 1))
+        return np.column_stack([p[:, :2] * (1 - 0.72 * k * bord / np.maximum(r, 1e-6))[:, None], p[:, 2] - 0.72 * s * k * bord])
+    return m.deforme(ronge)
 
 
 def filet_pose(A, x, l, h, haute, basse) -> Maille:

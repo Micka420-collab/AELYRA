@@ -1,4 +1,4 @@
-"""Où chaque touffe se plante dans une jardinière de pierre : les mêmes places pour les rendus et pour Unreal.
+"""Où chaque touffe se plante, dans une jardinière de pierre ou au pied d'un arbre : les mêmes places pour les rendus et pour Unreal.
 
 Les iris poussent par nappes, les lis et les feuilles comblent ; personne ne plante en rangs. Une touffe cherche l'orientation
 où ses feuilles entrent le moins dans la pierre.
@@ -25,9 +25,9 @@ def _touffe(cle, v):
 
 
 @functools.lru_cache(None)
-def _terre(v):
+def _terre(cle, v):
     """Hauteur de la terre en un point, lue sur le maillage livré."""
-    m = fabrique("jardiniere_pierre", v, cuit=False).m
+    m = fabrique(cle, v, cuit=False).m
     k = np.array([p == "Jardin" and n.startswith("humus") for p, n in noms_zones()])[zones(m)]
     p = m.v[np.unique(m.t[k])]
     arbre = cKDTree(p[:, :2])
@@ -42,7 +42,7 @@ def places(v="grande", graine=3) -> tuple:
     """((objet, variante, x, y, z, cap, échelle)…) dans le repère de la jardinière, en mètres et degrés."""
     lx, ly, px, py = J.JARDINIERES[v]
     r = np.random.default_rng(graine)
-    haut = _terre(v)
+    haut = _terre("jardiniere_pierre", v)
     dedans = lambda p: (((np.abs(p[:, 0]) > lx / 2 - J.EP) | (np.abs(p[:, 1]) > ly / 2 - J.EP)) & (p[:, 2] < J.HM + J.HC)
                         | (np.abs(p[:, 0]) > lx / 2 - px) & (np.abs(p[:, 1]) > ly / 2 - py) & (p[:, 2] < J.HM + J.HC + J.HR + J.HP)) & (np.abs(p[:, 0]) < lx / 2 + 0.03) & (np.abs(p[:, 1]) < ly / 2 + 0.03)
     pris, r_ = [], []
@@ -85,9 +85,41 @@ def pied(v="grande", graine=3) -> tuple:
     return tuple((c, va, round(x + float(r.normal(0, 0.03)), 4), round(yy, 4), z, cap, 1.0) for c, va, x, yy, z, cap in ici)
 
 
-def pour_unreal(v="grande", graine=3) -> dict:
-    """Les mêmes places en centimètres, y retourné : une liste de transformations par maillage."""
+@functools.lru_cache(None)
+def arbre(v="a", graine=3, abri=0.0) -> tuple:
+    """Au pied d'un arbre : l'herbe en couronne inégale, quelques fleurs, et les feuilles tombées du côté abrité. Mêmes colonnes que `places`.
+    `abri` : cap de ce côté, compté depuis −Y.
+
+    Personne ne plante ici : l'herbe pousse serrée contre la pierre, où l'eau reste, et jamais contre le tronc."""
+    r, haut = np.random.default_rng(graine + 80), _terre("pied_arbre", v)
+    pris, r_, f0 = [], [], r.uniform(0, 9)
+    for essai in range(900):
+        a, d = r.uniform(0, 2 * math.pi), J.RD - 0.022 - abs(r.normal(0, 0.055))
+        if d < 0.50 or float(bruit(np.cos(a) + f0, np.sin(a), 0.9, 2, graine)) < -0.42 + 0.5 * (essai > 600):                       # des trous : là, la terre reste nue
+            continue
+        cle, va, ecart = (("touffe_herbe", "a", 0.082) if essai < 260 else ("touffe_herbe", "b", 0.055))
+        if essai < 12:
+            cle, va, ecart = [("touffe_lis", "d", 0.15), ("touffe_feuilles", "c", 0.14), ("touffe_iris", "d", 0.15), ("touffe_lis", "b", 0.15)][essai % 4]
+            d = min(d, J.RD - 0.095)
+        x, y = d * math.cos(a), d * math.sin(a)
+        if pris and min(math.hypot(x - p, y - q) / max(ecart, e) for p, q, e in pris) < 1:
+            continue
+        pris.append((x, y, ecart))
+        r_.append((cle, va, round(x, 4), round(y, 4), round(haut(x, y) - 0.003, 4), round(float(r.uniform(0, 360)), 1), round(float(r.uniform(0.86, 1.24)), 3)))
+    for k in range(7):                                                          # dehors, dans le joint entre la pierre et le sol
+        a, d = r.uniform(0, 2 * math.pi), J.RD + J.RB + 0.006
+        r_.append(("touffe_herbe", "c" if k % 3 else "b", round(d * math.cos(a), 4), round(d * math.sin(a), 4), 0.0, round(float(r.uniform(0, 360)), 1), round(float(r.uniform(0.8, 1.15)), 3)))
+    return tuple(r_) + (("feuilles_erable", "arbre", 0.0, 0.0, 0.0, round(float(abri + r.uniform(-25, 25)) % 360, 1), 1.0),)
+
+
+def garnie(cle, v, graine=3) -> tuple:
+    """Tout ce qui va avec un bac de pierre : ce qu'on y a planté, ce que le vent et la mer ont laissé à son pied."""
+    return arbre(v, graine) if cle == "pied_arbre" else places(v, graine) + pied(v, graine)
+
+
+def pour_unreal(liste) -> dict:
+    """Des places en centimètres, y retourné : une liste de transformations par maillage."""
     d = {}
-    for cle, va, x, y, z, cap, e in places(v, graine) + pied(v, graine):
+    for cle, va, x, y, z, cap, e in liste:
         d.setdefault(f"{cle}:{va}", []).append([round(100 * x, 2), round(-100 * y, 2), round(100 * z, 2), round(-cap % 360, 1), e])
     return dict(sorted(d.items()))

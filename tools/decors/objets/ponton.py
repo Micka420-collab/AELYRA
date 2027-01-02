@@ -250,7 +250,7 @@ def bourrelet(A, R, e, large=0.012, segments=44) -> Maille:
 
 @objet("treuil", "Treuil à cordage", "travail", "Haler les navires contre le quai ; grande silhouette au bord de l'eau.",
        ("joues épaisses en planches rayonnantes, jante cerclée de fers pliés à gros rivets", "chanvre à vrais torons, enroulé tour par tour, le bout effiloché qui pend", "treize dents au rochet : le treuil ne revient jamais en arrière"),
-       ("axe couché entre deux chevalets, gardée : on lit la corde de loin", "tambour debout, écarté : c'est déjà le cabestan"), ("a",), 500000, 0.35)
+       ("axe couché entre deux chevalets, gardée : on lit la corde de loin", "tambour debout, écarté : c'est déjà le cabestan"), ("a",), 510000, 0.35)
 def treuil(A, v):
     zc, Rj, xj, E, Rt = 0.845, 0.645, 0.500, 0.150, 0.338
     fer = "Metal:tole_f1"
@@ -444,7 +444,7 @@ def garde_corps_chene(A, v):
 # ------------------------------------------------------------------------------------------------------------ filet
 # ------------------------------------------------------------------------------------------------------------ pont
 @objet("lame_pont", "Lame de pont en chêne", "sol", "Le plancher du ponton, lame par lame ; coupée droite sur une solive, tous les soixante centimètres une paire de clous.",
-       ("vingt-sept centimètres de large, jamais deux lames du même ton", "clous de fer dont la rouille a noirci le chêne autour d'eux", "débitées chacune ailleurs dans le tronc : ni noeuds ni fentes ne se répètent"),
+       ("vingt-sept centimètres de large, jamais deux lames du même ton", "clous de fer dont la rouille a noirci le chêne autour d'eux", "une lame sur trois porte une maîtresse branche : un oeil ovale de vingt centimètres, ses cernes en relief, le fil qui s'écarte autour"),
        ("lames séparées posées en instances, gardées : aucun motif ne se répète", "dalle de plancher d'un seul tenant, écartée : on reconnaît la répétition à dix mètres"),
        ("longue_a", "longue_b", "longue_c", "longue_d", "longue_e", "moyenne_a", "moyenne_b", "courte"), 11000)
 def lame_pont(A, v):
@@ -452,7 +452,8 @@ def lame_pont(A, v):
     L, l, e = {"l": 3.60, "m": 2.40, "c": 1.20}[v[0]], 0.272, 0.050
     # teinte, puis crasse : trois lames viennent du passage, foncées par les semelles ; celles du bord ont blanchi au soleil
     teinte, crasse = {"longue_a": (0.05, 1.0), "longue_b": (0.45, 0.45), "longue_c": (0.95, 0.0), "longue_d": (0.25, 0.75), "longue_e": (0.72, 0.15), "moyenne_a": (0.12, 0.90), "moyenne_b": (0.60, 0.30), "courte": (0.35, 0.60)}[v]
-    m = A.planche(L - 0.003, l, e, "brut", pas=0.20, ebreche=1.1, dessous=False, teinte=teinte).deplace(z=-e / 2)
+    noueuse = v in ("longue_b", "longue_e", "moyenne_a")                                                  # débitées chacune ailleurs dans le tronc : deux noeuds ne tombent jamais côte à côte
+    m = A.planche(L - 0.003, l, e, "brut", pas=0.20, ebreche=1.1, dessous=False, teinte=teinte, bande="Bois:large1" if noueuse else "Bois:large2").deplace(z=-e / 2)
     n = round(L / 0.60)
     clous = []
     for k in range(n + 1):

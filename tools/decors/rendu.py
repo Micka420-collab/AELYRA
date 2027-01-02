@@ -11,8 +11,8 @@ from .formes import BORD, DEPOT, MATIERES, Maille
 from .cuisson import luit
 from .grain import TUILES
 from .matieres import planches
-from .usure import (BIAIS, BOIT, BOSSES, BOUT, BU, BUE, CUVETTE, ECART, FLOU, GRAIN, GRAIN_SANS, GRAS, GRAS_GARDE, GRAS_TON, MONTEE, MOUSSU, NAPPE, NIVEAU, PIED, PLEIN_JARDIN, POINTE, POLI, RIVE, SEL, SEL_COUVRE, SEL_TON, TEMPS, VERT_C, VERT_S,
-                    classes, feu, noms_zones, zones)
+from .usure import (BIAIS, BOIT, BOSSES, BOUT, BU, BUE, COUPE, CUVETTE, ECART, FILM, FLOU, GRAIN, GRAIN_SANS, GRAS, GRAS_GARDE, GRAS_TON, HALO, HUMIDE, MONTEE, MOUILLE, MOUSSU, NIVEAU, ONDES, PIED, PLEIN_JARDIN, POINTE, POLI,
+                    RIVE, ROUILLE, ROUILLE_COUVRE, SEL, SEL_COUVRE, SEL_TON, TEMPS, VERT_C, VERT_S, classes, ecart_ondes, feu, noms_zones, zones)
 
 MENTION = "rendu Blender, pas une capture du jeu"
 GRAIN_CLAIR, GRAIN_RUG = 1.5, 0.8        # ce que le grain fin change au plus à la couleur (facteur) et à la rugosité
@@ -152,6 +152,7 @@ def materiau(nom, dossier, lueur=1.35, prefixe="T_Decor_", averse=0.0, trace=Fal
         if fins:
             u = calc("MULTIPLY_ADD", calc("MULTIPLY", calc("SUBTRACT", grain_c, 0.5), force_grain), BOSSES[1], u)
         w = calc("MULTIPLY", pas(u, *MONTEE), F("force"))
+        w = calc("MULTIPLY", w, glisse(calc, F("usure_metal"), 1.0, pas(somme((e1, 1.0), (e2, 0.45)), *COUPE)))       # le fil brillant d'un métal s'interrompt
         nu = mele(1.0, C("usure"), clarte(N, L, calc("MULTIPLY_ADD", e2, 0.10, 1.0)), "MULTIPLY")
         nu = mele(F("garde"), nu, mele(1.0, c, (1.5, 1.5, 1.5), "MULTIPLY"))
         c = mele(w, c, nu)
@@ -163,7 +164,8 @@ def materiau(nom, dossier, lueur=1.35, prefixe="T_Decor_", averse=0.0, trace=Fal
         sel = calc("MULTIPLY", pas(calc("ADD", calc("MULTIPLY", j, calc("ADD", 1.0, file)), creuse), *SEL), calc("GREATER_THAN", j, 0.02))
         sale = mele(1.0, c, (GRAS_GARDE,) * 3, "MULTIPLY")
         c = mele(gras, c, mele(1.0, sale, GRAS_TON, "ADD"))
-        c = mele(calc("MULTIPLY", sel, SEL_COUVRE), c, SEL_TON)
+        roux = mele(1.0, ROUILLE, clarte(N, L, somme((1.0, 1.0), (e2, 0.30), (e1, 0.25))), "MULTIPLY")
+        c = mele(calc("MULTIPLY", sel, glisse(calc, F("ferreux"), SEL_COUVRE, ROUILLE_COUVRE)), c, mele(F("ferreux"), SEL_TON, roux))
         rug = glisse(calc, calc("MULTIPLY", sel, 0.8), glisse(calc, calc("MULTIPLY", poli, POLI[3]), rug, POLI[2]), 0.93)
         met = calc("MULTIPLY", met, calc("MULTIPLY", calc("MULTIPLY_ADD", gras, -0.85, 1.0), calc("SUBTRACT", 1.0, sel)))
     ombre = calc("MULTIPLY_ADD", ao, 0.55, 0.45)
@@ -189,27 +191,30 @@ def materiau(nom, dossier, lueur=1.35, prefixe="T_Decor_", averse=0.0, trace=Fal
     c = mele(f, c, mele(1.0, vert, clarte(N, L, ombre), "MULTIPLY"))
     rug, met = glisse(calc, f, rug, 0.95), calc("MULTIPLY", met, calc("SUBTRACT", 1.0, f))
     flaque = None
-    if averse and not trace:                               # `matiere.EAU` : le bois boit, l'eau reste dans les creux, à plat, et renvoie le ciel
+    if averse and not trace:                               # `matiere.EAU` : le bois boit et reste mat, l'eau remplit le creux d'une lame, à plat, et renvoie le ciel
         g4 = N("ShaderNodeNewGeometry"); nz = N("ShaderNodeSeparateXYZ"); L(g4.outputs["Normal"], nz.inputs[0])
-        n1, n2 = N("ShaderNodeTexNoise"), N("ShaderNodeTexNoise")
-        for b, s in ((n1, 12.0 / NAPPE), (n2, 24.0 / NAPPE)):
-            L(g4.outputs["Position"], b.inputs["Vector"]); b.inputs["Scale"].default_value = s; b.inputs["Detail"].default_value = 3.0
-        n1, n2 = (calc("DIVIDE", calc("SUBTRACT", b.outputs[0], 0.5), ECART) for b in (n1, n2))
-        h = somme((n1, CUVETTE[0]), (n2, CUVETTE[1]), (e1, CUVETTE[2]), (teinte, CUVETTE[3]), (so.outputs[0], -CUVETTE[4]))
-        if nom == "Bois":
-            h = calc("MULTIPLY_ADD", brin, CUVETTE[5], h)
+        sol_ = N("ShaderNodeSeparateXYZ"); L(g4.outputs["Position"], sol_.inputs[0])
+        q = calc("DIVIDE", calc("ROUND", calc("MULTIPLY", calc("MULTIPLY_ADD", teinte, 0.94, 0.03), 32.0)), 32.0)     # la pièce : chacune a gauchi à sa façon
+        px, py = (calc("MULTIPLY_ADD", calc("FRACT", calc("MULTIPLY", q, k)), 20.0, sol_.outputs[i]) for i, k in ((0, 7.31), (1, 3.77)))
+        ondes = somme(*((calc("SINE", calc("ADD", calc("MULTIPLY_ADD", px, a, calc("MULTIPLY", py, b)), ph)), w / ecart_ondes()) for a, b, ph, w in ONDES))
+        creux = calc("SUBTRACT", 1.0, calc("DIVIDE", F("bord"), CUVETTE[2], borne=True))
+        h = somme((ondes, 1.0), (calc("FRACT", calc("MULTIPLY_ADD", q, 5.13, 0.37)), CUVETTE[0]), (calc("MULTIPLY", creux, creux), -CUVETTE[1]), (so.outputs[0], -CUVETTE[3]))
         if fins:
-            h = calc("MULTIPLY_ADD", calc("MULTIPLY", calc("SUBTRACT", grain_c, 0.5), force_grain), -CUVETTE[6], h)
-        h = calc("ADD", h, CUVETTE[4] - 0.5 * CUVETTE[3] + NIVEAU[0] * math.sqrt(averse) - NIVEAU[1] - 4.0 * max(0.0, 1.0 - 20.0 * averse))
-        flaque = calc("MULTIPLY", calc("MULTIPLY", pas(h, 0.0, RIVE), pas(nz.outputs[2], 0.90, 0.97)), pas(F("bord"), 0.0015, 0.009))
+            h = calc("MULTIPLY_ADD", calc("MULTIPLY", calc("SUBTRACT", grain_c, 0.5), force_grain), -CUVETTE[4], h)
+        h = calc("ADD", h, CUVETTE[3] - 0.5 * CUVETTE[0] + NIVEAU[0] * math.sqrt(averse) - NIVEAU[1] - 4.0 * max(0.0, 1.0 - 20.0 * averse))
+        flaque = calc("MULTIPLY", calc("MULTIPLY", pas(h, 0.0, RIVE), pas(nz.outputs[2], 0.90, 0.97)), calc("MULTIPLY", pas(F("bord"), 0.006, 0.011), calc("SUBTRACT", 1.0, so.outputs[2])))
         flaque = calc("MULTIPLY", calc("MULTIPLY", flaque, calc("MULTIPLY_ADD", f, -1.0, 1.0)), calc("MULTIPLY", calc("SUBTRACT", BOIT[0], so.outputs[1]), BOIT[1], borne=True))
         pluie = calc("MULTIPLY", calc("MULTIPLY_ADD", calc("MAXIMUM", nz.outputs[2], 0.0), 0.45 * averse, 0.55 * averse), somme((1.0, 1.0), (e0, 0.16), (e1, 0.08)))
-        bu = calc("MULTIPLY", calc("MULTIPLY", pas(h, -BUE, 0.0), BU), calc("MULTIPLY_ADD", nz.outputs[2], 4.0, -2.6, borne=True))
-        trempe = calc("MAXIMUM", calc("MULTIPLY", calc("MAXIMUM", pas(pluie, 0.03, 0.91), bu), calc("MULTIPLY_ADD", f, -0.6, 1.0)), flaque)
-        sombre = calc("SUBTRACT", 1.0, calc("MULTIPLY", calc("MULTIPLY", trempe, 0.46), calc("SUBTRACT", 1.0, met)))
-        c = mele(1.0, c, clarte(N, L, calc("MULTIPLY", sombre, calc("MULTIPLY_ADD", flaque, -0.25, 1.0))), "MULTIPLY")
-        rug = glisse(calc, flaque, glisse(calc, trempe, rug, calc("MULTIPLY_ADD", so.outputs[1], 0.10, 0.07)), 0.03)
-        L(calc("MULTIPLY", relief, calc("MULTIPLY_ADD", trempe, -0.45, 1.0)), nm.inputs["Strength"])
+        bu = calc("MULTIPLY", somme((pas(h, -BUE, -HALO), BU[0]), (pas(h, -HALO, 0.0), BU[1])), calc("MULTIPLY_ADD", nz.outputs[2], 4.0, -2.6, borne=True))
+        k = min(1.0, max(0.0, (averse - FILM[0]) / (FILM[1] - FILM[0])))
+        film = calc("MULTIPLY", calc("MAXIMUM", nz.outputs[2], 0.0), k * k * (3 - 2 * k))
+        humide = glisse(calc, film, calc("MAXIMUM", pas(pluie, 0.03, 0.91), bu), 1.0 + FILM[2])
+        humide = calc("MULTIPLY", glisse(calc, flaque, humide, 2.0), calc("MULTIPLY_ADD", f, -0.6, 1.0))
+        trempe, flaque = calc("ADD", humide, 0.0, borne=True), calc("SUBTRACT", humide, 1.0, borne=True)               # au-delà de 1, l'eau couvre la matière
+        c = mele(1.0, c, mele(calc("MULTIPLY", trempe, calc("SUBTRACT", 1.0, met)), (1.0, 1.0, 1.0), MOUILLE), "MULTIPLY")
+        c = mele(1.0, c, clarte(N, L, calc("MULTIPLY_ADD", flaque, -0.25, 1.0)), "MULTIPLY")
+        rug = glisse(calc, flaque, glisse(calc, trempe, rug, calc("MINIMUM", rug, calc("MULTIPLY_ADD", so.outputs[1], HUMIDE[1], HUMIDE[0]))), 0.03)
+        L(calc("MULTIPLY", relief, calc("MULTIPLY_ADD", trempe, -0.15, 1.0)), nm.inputs["Strength"])
     if eau is not None and not trace:                      # la marée monte et descend : une bande sombre et brillante, au bord brisé
         g3 = N("ShaderNodeNewGeometry"); zm = N("ShaderNodeSeparateXYZ"); L(g3.outputs["Position"], zm.inputs[0])
         t = calc("DIVIDE", calc("SUBTRACT", somme((1.0, eau + 0.095), (e1, 0.020), (e0, 0.020)), zm.outputs[2]), 0.035, borne=True)
@@ -317,7 +322,7 @@ def _temps(me, m: Maille, pose):
     def teinte(nom, f):
         me.attributes.new(nom, "FLOAT_COLOR", "POINT").data.foreach_set("color", np.column_stack([np.array([f(t) for t in TEMPS])[r], np.ones(len(r))]).astype(np.float32).ravel())
     nombre("largeur", lambda t: t.largeur, 1.0); nombre("garde", lambda t: t.garde); nombre("force", lambda t: t.force)
-    nombre("usure_rug", lambda t: t.rugosite); nombre("usure_metal", lambda t: t.metal)
+    nombre("usure_rug", lambda t: t.rugosite); nombre("usure_metal", lambda t: t.metal); nombre("ferreux", lambda t: float(t.nom == "fer"))
     nombre("patine", lambda t: t.patine); nombre("couvre", lambda t: t.couvre if t.patine else 0.0); nombre("patine_mat", lambda t: t.mat)
     teinte("usure", lambda t: t.couleur); teinte("patine_s", lambda t: t.sombre); teinte("patine_c", lambda t: t.clair)
     me.attributes.new("bord", "FLOAT", "POINT").data.foreach_set("value", m.c[:, BORD].astype(np.float32))

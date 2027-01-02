@@ -168,25 +168,33 @@ def erable(A, taille=0.085, zone="feuille1", sec=0.5, fin=True) -> Maille:
 
 @objet("feuilles_erable", "Feuilles d'érable tombées", "vivant", "Relient les érables rouges au sol, aux marches et à l'eau.",
        ("cinq doigts dentés, en vraie forme, pliés le long des nervures", "rassemblées par le vent contre un pied de mur", "une feuille brune sur trois : la saison avance"),
-       ("feuilles une par une, posées l'une sur l'autre, gardées", "tapis peint, gardé pour le lointain en décalcomanie"), ("tas", "pied", "semis"), 26000, 0.0)
+       ("feuilles une par une, posées l'une sur l'autre, gardées", "tapis peint, gardé pour le lointain en décalcomanie"), ("tas", "pied", "semis", "arbre"), 26000, 0.0)
 def feuilles(A, v):
-    """`tas` : un creux où le vent tourne. `pied` : 1,2 m le long d'un mur, dont la face est à y = 0. `semis` : ce que le balai a laissé."""
-    n = {"tas": 58, "pied": 52, "semis": 22}[v]
-    sol, r = Sol(2.4, 0.003), []
+    """`tas` : un creux où le vent tourne. `pied` : 1,2 m le long d'un mur, dont la face est à y = 0. `semis` : ce que le balai a laissé, deux
+    ou trois feuilles par mètre carré. `arbre` : autour d'un `pied_arbre`, du côté −Y, à l'abri. Mêmes feuilles que dans les érables : 10 à 16 cm."""
+    n = {"tas": 34, "pied": 27, "semis": 9, "arbre": 38}[v]
+    def couronne(q):                                                                                  # de combien s'écarter de la bordure ronde
+        d = np.hypot(q[:, 0], q[:, 1])
+        i = d.argmin()
+        return max(0.0, 0.846 - d[i]) * q[i, :2] / max(d[i], 1e-6)
+    sol, r = Sol(3.2, 0.003), []
     for k in range(n):
         sec = float(np.clip(A.r.beta(1.3, 1.5), 0, 1)) if v != "semis" else A.u(0.05, 0.6)
         zone = A.choix("feuille1", "feuille1", "feuille2", "feuille3") if sec < 0.6 else A.choix("feuille1", "feuille3", "feuille3")
-        m = erable(A, A.u(0.052, 0.098), zone, sec, k % 3 != 0 or v == "semis").rz(A.u(0, 360))
+        m = erable(A, A.u(0.10, 0.16) * (1 - 0.14 * sec), zone, sec, k % 3 != 0 or v == "semis").rz(A.u(0, 360))
         if A.u() < 0.4:                                                                               # une sur deux ou trois montre son envers
             m = m.ry(180)
         if v == "tas":
-            d, a = abs(A.r.normal(0, 0.25)), A.u(0, 2 * math.pi)
+            d, a = abs(A.r.normal(0, 0.34)), A.u(0, 2 * math.pi)
             x, y = 1.5 * d * math.cos(a), d * math.sin(a)
         elif v == "pied":
-            x, y = 0.60 * np.clip(A.r.normal(0, 0.52), -1, 1), -0.045 - abs(A.r.normal(0, 0.055))
+            x, y = 0.66 * np.clip(A.r.normal(0, 0.52), -1, 1), -0.060 - abs(A.r.normal(0, 0.085))
+        elif v == "arbre":
+            a, d = A.r.normal(-0.5 * math.pi, 0.75), 0.905 + abs(A.r.normal(0, 0.10))
+            x, y = d * math.cos(a), d * math.sin(a)
         else:
-            x, y = A.u(-0.9, 0.9), A.u(-0.6, 0.6)
-        m = sol.pose(A, m, x, y, 14, 38 if v == "pied" and y > -0.07 else 13, colle=(1 - sec) * 0.9 if sec < 0.45 else 0.0, mur=-0.002 if v == "pied" else None)
+            x, y = A.u(-1.25, 1.25), A.u(-0.85, 0.85)
+        m = sol.pose(A, m, x, y, 14, 38 if v == "pied" and y > -0.08 else 13, colle=(1 - sec) * 0.9 if sec < 0.45 else 0.0, mur={"pied": -0.002, "arbre": couronne}.get(v))
         m.c[:, VENT] = 0.10 * np.clip((m.v[:, 2] - m.v[:, 2].min() - 0.006) / 0.03, 0, 1) * (sec > 0.35)      # ce qui touche le sol ne glisse pas, le bord relevé tremble
         r.append(m)
     return Produit(joint(r), [])

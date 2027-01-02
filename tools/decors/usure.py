@@ -44,7 +44,7 @@ class Temps:
 TEMPS = (
     Temps("bois", 0.0056, (0.176, 0.101, 0.054), 0.60, 0.66, 0.0, 0.52, 0.26, (0.036, 0.021, 0.013), (0.128, 0.083, 0.053), 0.36, 0.84),
     Temps("bois peint", 0.0100, (0.165, 0.104, 0.058), 0.00, 0.82, 0.0, 0.94, 0.26, (0.075, 0.060, 0.048), (0.190, 0.165, 0.138), 0.34, 0.88),
-    Temps("fer", 0.0026, (0.205, 0.194, 0.180), 0.00, 0.40, 1.0, 0.50, 0.17, (0.032, 0.019, 0.013), (0.104, 0.053, 0.029), 0.60, 0.88),
+    Temps("fer", 0.0017, (0.150, 0.142, 0.132), 0.30, 0.25, 1.0, 0.64, 0.17, (0.032, 0.019, 0.013), (0.104, 0.053, 0.029), 0.60, 0.88),
     Temps("cuivre", 0.0044, (0.430, 0.275, 0.152), 0.00, 0.36, 1.0, 0.62, 0.26, (0.046, 0.098, 0.078), (0.140, 0.245, 0.195), 0.84, 0.88),
     Temps("pierre", 0.0100, (0.430, 0.395, 0.335), 0.55, 0.92, 0.0, 0.70, 0.36, (0.075, 0.064, 0.046), (0.205, 0.180, 0.135), 0.46, 0.94),
     Temps("terre émaillée", 0.0030, (0.330, 0.160, 0.082), 0.00, 0.90, 0.0, 0.92, 0.16, (0.080, 0.068, 0.050), (0.190, 0.165, 0.130), 0.40, 0.85),
@@ -67,11 +67,26 @@ PIED, POINTE = (0.22, 3.6), (0.50, 1.02, 0.88)   # elle naît presque transparen
 GRAS, SEL = (0.0, 0.90), (0.08, 1.05)    # masque DEPOT : où le gras et le sel commencent à se voir, où ils couvrent tout
 POLI = (2.2, 0.60, 0.33, 0.85)      # la main et la corde ferment le bois : plein effet dès −1/2,2 ; part du relief effacée ; rugosité visée, et jusqu'où on y va
 GRAS_TON, GRAS_GARDE, SEL_TON, SEL_COUVRE = (0.0035, 0.0026, 0.0018), 0.34, (0.400, 0.382, 0.340), 0.58
+ROUILLE, ROUILLE_COUVRE = (0.118, 0.046, 0.017), 0.86      # sur le fer, le sel ne blanchit pas : il rouille
+COUPE = (-0.55, 0.45)                    # le fil brillant d'une arête de métal s'interrompt : on ne touche pas partout
 MONTEE, BOSSES = (0.30, 1.45), (1.6, 3.2)    # l'arête usée se découvre en fondu ; ce que les creux peints et le grain fin en gardent sombre
 MOUSSU, VERT_S, VERT_C = (0.10, 1.7), (0.0100, 0.0135, 0.0042), (0.118, 0.126, 0.038)      # la mousse peinte gagne la pierre grain par grain : part du bruit fin, du grain ; ses creux, ses pointes
-NAPPE, NIVEAU = 10.0, (1.90, 2.05)        # flaques : mètres avant que leur dessin se répète ; hauteur de l'eau, en écarts types du bruit : 1,90 · √averse − 2,05
-CUVETTE = (0.92, 0.40, 0.18, 1.30, 1.60, 0.20, 0.35)   # ce qui fait un creux : larges nappes, moyennes, petites, une lame plus basse que sa voisine, joints et gerces, fil du bois, et les brins qui dépassent
-RIVE, BUE, BU = 0.30, 1.90, 0.78         # le bord d'une flaque est net ; tout autour, le bois a bu, de moins en moins
+# flaques : chaque pièce a gauchi à sa façon, somme d'ondes longues (rad/m, rad/m, phase, poids) décalée par pièce ; l'eau remplit le creux d'une seule lame
+ONDES = ((1.15, 1.4, 1.3, 1.00), (-1.6, 0.7, 4.0, 1.00), (1.8, -1.0, 2.2, 0.90), (0.5, 1.9, 5.5, 0.90), (3.9, 2.3, 0.4, 0.22), (-2.5, 4.2, 3.1, 0.22),
+         (7.7, -5.3, 1.9, 0.06), (-2.2, 9.6, 5.0, 0.06), (21.0, 9.0, 0.7, 0.018), (-12.0, 20.0, 2.9, 0.018))
+NIVEAU = (2.10, 2.08)                     # hauteur de l'eau, en écarts types du gauchi : 2,10 · √averse − 2,08
+CUVETTE = (1.90, 0.25, 0.050, 0.16, 0.03) # une pièce plus basse que ses voisines ; ses bords relevés, sur cinq centimètres ; les gerces boivent d'abord ; les brins dépassent
+RIVE, HALO, BUE, BU = 0.03, 0.20, 2.60, (0.60, 0.40)   # le bord d'une flaque est net ; une auréole sombre de cinq centimètres ; plus loin, le bois a bu de moins en moins
+
+
+def ecart_ondes() -> float:
+    """Écart type de la somme des ondes : chacune compte pour la moitié du carré de son poids."""
+    return float(np.sqrt(0.5 * sum(w * w for *_, w in ONDES)))
+
+
+MOUILLE = (0.62, 0.55, 0.49)             # ce qui reste de la couleur d'un bois trempé : il fonce et roussit
+HUMIDE = (0.40, 0.18)                    # rugosité d'une matière humide, selon la sienne : mate encore ; seul un film d'eau brille
+FILM = (0.40, 1.00, 0.75)                # au-delà d'une averse, l'eau ne s'en va plus assez vite : un film continu couvre tout
 BOIT = (0.95, 30.0)                      # au-delà de cette rugosité, c'est de la terre ou de la mousse : rien n'y stagne
 BIAIS = 0.50                             # regard le plus rasant que compte une vitre ou une flamme (cosinus)
 ECART = 0.0725                           # écart type des bruits, autour de 0,5 ; la matière les ramène à un écart type de un

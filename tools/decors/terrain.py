@@ -158,12 +158,13 @@ def coussins(A, O, N, R) -> Maille:
     return Maille(p, M.reshape(-1, 3), uv, m, t, np.full(len(t), mat), np.repeat(np.arange(n), len(f)))
 
 
-def terre(A, lx, ly, bord, dome=0.07, creux=0.0, pas=0.022, zone="Jardin:humus1") -> tuple:
-    """Terre d'une plate-bande centrée : tassée contre la pierre, bombée au milieu, jamais lisse. Rend (maille, hauteur(x, y))."""
+def terre(A, lx, ly, bord, dome=0.07, creux=0.0, pas=0.022, zone="Jardin:humus1", rond=False) -> tuple:
+    """Terre d'une plate-bande centrée : tassée contre la pierre, bombée au milieu, jamais lisse. Rend (maille, hauteur(x, y)).
+    `rond` : un disque de diamètre `lx`, autour d'un arbre."""
     g = int(A.r.integers(1 << 30))
     z = A.zone(zone)[1]
     def haut(x, y):
-        d = np.minimum(lx / 2 - np.abs(x), ly / 2 - np.abs(y))
+        d = lx / 2 - np.hypot(x, y) if rond else np.minimum(lx / 2 - np.abs(x), ly / 2 - np.abs(y))
         return (bord + dome * (1 - np.exp(-np.clip(d, 0, None) / 0.20)) - creux * np.exp(-np.clip(d, 0, None) / 0.03)
                 + 0.011 * bruit(x, y, 0.19, 2, g) + 0.0075 * bruit(x, y, 0.055, 3, g + 1))
     x = np.linspace(-lx / 2, lx / 2, round(lx / pas) + 1)
@@ -174,7 +175,7 @@ def terre(A, lx, ly, bord, dome=0.07, creux=0.0, pas=0.022, zone="Jardin:humus1"
         P = np.stack([X, Y, haut(X, Y)], -1)
         e = 0.004
         N = unit(np.stack([-(haut(X + e, Y) - haut(X - e, Y)) / (2 * e), -(haut(X, Y + e) - haut(X, Y - e)) / (2 * e), np.ones_like(X)], -1))
-        r.append(surface(A, P, N, X + lx, Y + ly / 2 - k * z.h, zone, teinte=0.45))
+        r.append(surface(A, P, N, X + lx, Y + ly / 2 - k * z.h, zone, np.hypot(X, Y) < lx / 2 if rond else None, teinte=0.45))
     return joint(r, False), haut
 
 

@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import numpy as np
 
-from .formes import MATIERES, VENT, Maille
-from .usure import feuillage
+from .formes import DEPOT, MATIERES, VENT, Maille
+from .usure import classes, feuillage
 
 
 def sain(m: Maille) -> list[str]:
@@ -20,14 +20,20 @@ def sain(m: Maille) -> list[str]:
     l = np.linalg.norm(m.n, axis=1)
     if np.abs(l - 1).max(initial=0) > 1e-3:
         e.append(f"normale de longueur {l.min():.3f} à {l.max():.3f}")
-    if m.c.min(initial=0) < -1e-6 or m.c.max(initial=0) > 1 + 1e-6:
-        e.append("masque hors de 0 à 1")
+    bas = np.where(np.arange(m.c.shape[1]) == DEPOT, -1.0, 0.0)          # un dépôt va de la graisse, -1, au sel, +1
+    faux = ((m.c < bas - 1e-6) | (m.c > 1 + 1e-6)).any(0)
+    if faux.any():
+        e.append(f"masque hors de ses bornes : colonnes {np.flatnonzero(faux).tolist()}")
     q = m.v[m.t]
     g = np.cross(q[:, 1] - q[:, 0], q[:, 2] - q[:, 0])
     if (np.linalg.norm(g, axis=1) < 1e-10).any():
         e.append("triangle sans surface")
     if (np.einsum("ij,ij->i", g, m.n[m.t].sum(1)) < -1e-6 * np.linalg.norm(g, axis=1)).any():
         e.append("triangle tourné à l'envers de ses normales")
+    k, s = classes(m), np.full(len(m.v), -9)
+    s[m.t.ravel()] = np.repeat(k, 3)
+    if (s[m.t] != k[:, None]).any():
+        e.append("sommet partagé par deux classes d'usure")
     seuls = len(m.v) - len(np.unique(m.t))
     if seuls:
         e.append(f"{seuls} sommets sans triangle")

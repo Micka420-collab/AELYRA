@@ -10,13 +10,14 @@ import math
 import numpy as np
 from scipy.spatial import cKDTree
 
-from ..catalogue import Produit, c_boite, objet
+from ..catalogue import Produit, c_boite, c_cylindre, objet
 from ..formes import AO, MOUSSE, joint
 from ..pieces import rect
 from .. import plantes as P
 from .. import terrain as T
 from .. import usages
 from ..usure import noms_zones, zones
+from .vivant import erable
 
 IRIS = {"a": (3, 2, 0.54), "b": (2, 1, 0.48), "c": (3, 1, 0.58), "d": (2, 0, 0.44)}              # éventails, hampes, longueur des feuilles
 LIS = {"a": (4, 3, 0.42), "b": (3, 2, 0.38), "c": (4, 2, 0.45), "d": (3, 1, 0.36)}
@@ -71,6 +72,26 @@ def touffe_lis(A, v):
         if A.u() < 0.55:
             fleurs.append((0.97, A.u(24, 40), 0.030, A.choix("lis_bouton", "lis_fanee"), A.u(0.45, 0.8), 0.9))
         r.append(P.hampe(A, centres[k % n] + [0, 0, -0.012], H, 0.0042, A.u(2, 10), A.u(0, 360), "Jardin:tige2", fleurs))
+    return Produit(joint(r), [])
+
+
+@objet("touffe_herbe", "Herbe de quai", "vivant", "Pousser où personne ne marche : pied des arbres, des bornes et des murs, joints des pavés.",
+       ("des brins de trois longueurs, les plus vieux couchés et blonds", "quelques épis montés, aucun à la même hauteur", "coupée court du côté du passage par les semelles"),
+       ("brins en vraie forme, gardés", "cartes à transparence découpée, plates de près et chères avec Nanite"), ("a", "b", "c"), 9000, 0.0)
+def touffe_herbe(A, v):
+    """`a` : pied d'arbre ou de mur, 25 cm. `b` : plus claire, 16 cm. `c` : un joint de pavés, 7 cm."""
+    n, L, R, epis = {"a": (64, 0.25, 0.055, 4), "b": (40, 0.16, 0.040, 2), "c": (26, 0.072, 0.020, 0)}[v]
+    brins = []
+    for k in range(n):
+        q = (k + 0.5) / n                                                  # 0 : le plus vieux, dehors et couché
+        cap, d = A.u(0, 360), R * (1 - q) ** 0.6 * A.u(0.5, 1.0)
+        long = L * (0.55 + 0.45 * q ** 0.5) * A.u(0.62, 1.12)
+        brins.append(((d * math.cos(math.radians(cap)), d * math.sin(math.radians(cap)), -0.006), cap + A.u(-50, 50), 34 + 50 * q ** 0.7 + A.u(-7, 7), A.u(-30, 30), long,
+                      A.u(0.0030, 0.0052) * (0.72 if v == "c" else 1.0), A.u(8, 21) * (long / 0.30) ** 2 * (1.25 - 0.5 * q), np.clip(0.12 + 0.95 * q + A.u(-0.25, 0.2), 0, 0.999),
+                      (A.u(0.35, 0.7), A.u(0.3, 1.0)) if A.u() < 0.08 else None))
+    r = P.bouquet(A, brins, P.BRIN, 20.0, P.HERBES, 3, onde=0.0)
+    for _ in range(epis):
+        r.append(P.epi(A, (A.u(-0.5, 0.5) * R, A.u(-0.5, 0.5) * R, -0.004), L * A.u(1.15, 1.55), A.u(4, 17), A.u(0, 360)))
     return Produit(joint(r), [])
 
 
@@ -142,6 +163,69 @@ def _mur(A, k, lx, ly, px, py, nord) -> list:
     return [joint(r).rz(90 * k)]
 
 
+# ------------------------------------------------------------------------------------------------- pied d'arbre
+RD, RB, NB, HAUT, FOND = 0.670, 0.170, 13, 0.205, 0.070          # rayon du dedans, largeur des pierres, leur nombre, hauteur, part enterrée
+TERRE = 0.150                                                   # niveau de la terre contre la pierre
+
+
+def _couronne(m):
+    """Enroule une bande droite, le dehors vers −Y, autour du pied d'un arbre."""
+    R = RD + RB / 2
+    return m.deforme(lambda v: np.column_stack([(R - v[:, 1]) * np.sin(v[:, 0] / R), -(R - v[:, 1]) * np.cos(v[:, 0] / R), v[:, 2]]))
+
+
+def _verdit(m, f, pas=0.024):
+    """Sépare la mousse du reste, puis verdit la pierre autour d'elle : le coussin n'est que le plus épais. `f(points, normales, taches)` : où l'eau passe."""
+    verte = (np.array(noms_zones()) == ("Jardin", "mousse1")).all(1)[zones(m)]
+    mousses, m = m.garde(np.flatnonzero(verte)), m.garde(np.flatnonzero(~verte))
+    pres = cKDTree(mousses.v)
+    def vert(p, n):
+        t = usages.taches(p, 11, (0.28, 0.10, 0.035))
+        q = np.clip(1.3 - 1.6 * np.abs(n[:, 2]), 0, 1) * f(p)
+        return np.clip(np.maximum(q, 0.80 * np.exp(-pres.query(p)[0] / 0.030)) * (0.85 + 0.55 * t), 0, 0.72)
+    return mousses, usages.empreint(m, MOUSSE, vert, pas, 0.09)
+
+
+@objet("pied_arbre", "Pied d'arbre bordé de pierre", "vivant", "Donner de la terre aux érables de la rue, et garder les charrettes loin de leur tronc.",
+       ("treize pierres cintrées, taillées pour ce cercle", "une racine a soulevé une pierre et l'a couchée vers la rue", "les enfants sautent d'une pierre à l'autre : trois dessus sont polis"),
+       ("couronne basse à ras de terre, gardée", "grille de fer au ras du sol, écartée : elle fait ville moderne"), ("a", "b"), 190000, 0.25)
+def pied_arbre(A, v):
+    """Le tronc passe au milieu : 50 cm de rayon libres au ras de la terre. La bordure descend de 7 cm sous le sol, pour les planches
+    comme pour les pavés. La pierre soulevée regarde −Y : on la tourne vers la rue."""
+    R, w = RD + RB / 2, RB / 2
+    pas, r = 2 * math.pi * R / NB, []
+    leve, pierre = {"a": 6, "b": 7}[v], dict(dessus="Jardin:gres1", cotes="Jardin:gres1", dessous=True)
+    for k in range(NB):
+        H = HAUT + FOND + A.u(-0.007, 0.007)
+        m = A.bloc(pas - 0.009, RB + A.u(-0.007, 0.007), H, 0.017, pas=0.06, bossue=1.35, **pierre)
+        if k == leve:                                                    # la racine pousse de dessous : la pierre monte et bascule dehors
+            m = m.deplace(z=-H / 2).rx(7.0).ry(-3.0).deplace(0, -0.012, H / 2 + 0.030)
+        r.append(m.deplace((k - NB / 2 + 0.5) * pas, A.u(-0.005, 0.005), -FOND))
+    L, haut, dehors, dedans = NB * pas / 2, (0, 0, 1), (0, -1, 0), (0, 1, 0)
+    r += [T.mousse_le_long(A, [(-L, -w, 0), (L, -w, 0)], haut, dehors, 0.058, dehors, haut, 0.030, 0.011, 0.02, semis=(70, 20)),
+          T.mousse_le_long(A, [(-L, w, TERRE), (L, w, TERRE)], haut, dedans, 0.046, dedans, haut, 0.060, 0.014, 0.42)]
+    for k in range(NB + 1):
+        if A.u() < 0.72 and k not in (leve, leve + 1):
+            x = (k - NB / 2) * pas
+            r.append(T.mousse_le_long(A, [(x, w - 0.006, HAUT), (x, -w + 0.016, HAUT)], (-1, 0, 0), haut, 0.030, (1, 0, 0), haut, 0.030, 0.009, 0.16, haute=False))
+    mousses, m = _verdit(_couronne(joint(r)), lambda p: 0.52 * np.exp(-np.clip(p[:, 2], 0, 1) / 0.060))
+    sur = lambda k: (R * math.sin((k - NB / 2 + 0.5) * pas / R), -R * math.cos((k - NB / 2 + 0.5) * pas / R), HAUT)
+    for k in range(3):                                                   # là où l'on saute : la pierre s'est lissée et a noirci
+        m = usages.mains(m, [sur((leve + 3 + 2 * k) % NB)], 0.070, 0.9, graine=6 + k, pas=0.022)
+    sol, creuse = T.terre(A, 2 * RD + 0.06, 2 * RD + 0.06, TERRE - 0.012, 0.072, rond=True)
+    places = []
+    while len(places) < 34:
+        a, d = A.u(0, 2 * math.pi), A.u(0.36, RD - 0.03)
+        places.append((d * math.cos(a), d * math.sin(a)))
+    r = [mousses, m, sol, T.mottes(A, places, creuse)]
+    for k in range(9):                                                   # les feuilles de l'arbre, prises contre la pierre du côté abrité
+        a, d, sec = A.r.normal(0.9, 0.9), RD - A.u(0.05, 0.16), float(A.r.beta(1.4, 1.5))
+        x, y = d * math.cos(a), d * math.sin(a)
+        f = erable(A, A.u(0.10, 0.15), A.choix("feuille1", "feuille2", "feuille3"), sec, True).rz(A.u(0, 360)).rx(A.u(-12, 12)).ry(A.u(-12, 12))
+        r.append(f.deplace(x, y, float(creuse(x, y)) + 0.004 - min(0.0, float(np.quantile(f.v[:, 2], 0.15)))))
+    return Produit(joint(r), [c_cylindre(0, 0, -FOND, RD + RB, HAUT + FOND)])
+
+
 @objet("jardiniere_pierre", "Jardinière de pierre", "vivant", "Border le ponton et la rue d'une vraie plate-bande ; on s'assoit sur son bord en attendant le bateau.",
        ("quatre piliers d'angle plus hauts, à chapeau épais", "la mousse pousse où l'eau s'attarde : sous le couronnement, sur la contremarche, au pied", "le bord du devant est poli par ceux qui attendent"),
        ("murets de blocs séparés, gardés : chaque joint est un vrai creux", "un seul volume à la pierre peinte, plat dès que le soleil rase"), tuple(JARDINIERES), 320000, 0.25)
@@ -159,15 +243,10 @@ def jardiniere_pierre(A, v):
             r += [pose(0.0, HM - JOINT, 0.0, 0.011), pose(SAILLIE, HC, HM, 0.012, dessous=True),
                   pose(0.0, HR, HM + HC, 0.006, eclats=0).masque(MOUSSE, 0.42), pose(SAILLIE, HP, HM + HC + HR, 0.014, dessous=True)]
     r.append(A.plaque(rect(lx - 0.030, ly - 0.030), HM - 0.012, "Jardin:gres1", 0.004, teinte=0.2).deplace(z=(HM - 0.012) / 2).masque(MOUSSE, 0.60).masque(AO, 0.35))                                                                      # le mortier, au fond des joints
-    m = joint(r)
-    verte = (np.array(noms_zones()) == ("Jardin", "mousse1")).all(1)[zones(m)]
-    mousses, m = m.garde(np.flatnonzero(verte)), m.garde(np.flatnonzero(~verte))
-    pres = cKDTree(mousses.v)
-    def vert(p, n):                                                     # autour de la mousse, la pierre verdit : le coussin n'est que le plus épais
-        t, z = usages.taches(p, 11, (0.28, 0.10, 0.035)), p[:, 2]
-        q = np.where(z < HM + 0.002, 0.40 * np.exp(-np.clip(HM - z, 0, 1) / 0.050) + 0.46 * np.exp(-np.clip(z - HB, 0, 1) / 0.070), 0.40 * np.exp(-np.abs(z - HM - HC) / 0.055))
-        return np.clip(np.maximum(np.clip(1.3 - 1.6 * np.abs(n[:, 2]), 0, 1) * q, 0.80 * np.exp(-pres.query(p)[0] / 0.030)) * (0.85 + 0.55 * t), 0, 0.72)
-    m = usages.empreint(m, MOUSSE, vert, 0.024, 0.09)
+    def eau(p):
+        z = p[:, 2]
+        return np.where(z < HM + 0.002, 0.40 * np.exp(-np.clip(HM - z, 0, 1) / 0.050) + 0.46 * np.exp(-np.clip(z - HB, 0, 1) / 0.070), 0.40 * np.exp(-np.abs(z - HM - HC) / 0.055))
+    mousses, m = _verdit(joint(r), eau)
     bord = -ly / 2 - SAILLIE + 0.030
     m = usages.mains(m, [(-0.16 * lx, bord, HM + HC), (0.15 * lx, bord, HM + HC)], 0.115, 0.85, graine=4, pas=0.028)
     # la terre : bombée au milieu, tassée contre la pierre, des mottes, ce qui est tombé des fleurs

@@ -78,23 +78,32 @@ def paille(t: Toile, graine: int) -> Champs:
 
 
 def baguette(t: Toile, graine: int, sombre=BLOND_S, clair=BLOND_C, ecorce=0.0) -> Champs:
-    """Tour complet d'un brin d'osier pelé, peint au double de sa taille : lisse, satiné, des yeux où partaient les feuilles.
-    `ecorce` : ce qu'il en reste, par longues plaques."""
-    fil, fin = t.fbm((0.70, 0.0050), 3, 1, 0.62), t.fbm((0.30, 0.0018), 2, 2)
-    large, tache = t.fbm((0.26, 0.06), 3, 3), t.fbm((0.050, 0.016), 3, 4)
-    c = mele(sombre, clair, np.clip(0.54 + 0.22 * fil + 0.10 * fin + 0.42 * large, 0, 1))
-    c = mele(c, sombre * 0.55, 0.55 * lisse(tache + 0.35 * large, 0.40, 0.80))                 # l'eau et les mains
-    peau = lisse(t.fbm((0.30, 0.018), 4, 5) + 0.10 * fin + ecorce, 0.46, 0.56)
-    c = mele(c, coul(0.052, 0.028, 0.015) * (1 + 0.35 * fil + 0.2 * tache)[..., None], 0.88 * peau)
-    f1, _, ident = t.cellules((0.170, 0.030), 6, 0.85)
-    vrai = ident > 0.66
-    oeil, bague = vrai * (1 - lisse(f1, 0.05, 0.12)), vrai * np.exp(-((f1 - 0.17) / 0.05) ** 2)
-    c = mele(mele(c, clair * 1.25, 0.45 * bague), BRUN * 0.8, 0.85 * oeil)
-    gerce = lisse(t.cretes((0.22, 0.0060), 3, 7), 0.72, 0.90) * lisse(large, 0.05, 0.45)                                # fentes de séchage, rares et longues
-    c = mele(c, BRUN * 0.7, 0.70 * gerce)
-    relief = 0.00010 * fil + 0.00004 * fin + 0.00022 * peau + 0.00070 * bague - 0.00040 * oeil - 0.00030 * gerce
-    rug = np.clip(0.44 + 0.10 * fil + 0.22 * peau + 0.25 * gerce + 0.10 * tache, 0.30, 0.92)
-    return Champs(relief, c, rug, 0.0, 0.0, 1 - 0.45 * np.maximum(oeil, gerce))
+    """Tour complet d'un brin d'osier, peint au double de sa taille : stries dans le sens du brin, un noeud tous les six à douze
+    centimètres, jamais au même endroit du tour, et l'écorce qui pèle en lanières. `ecorce` : ce qu'il en reste."""
+    r = np.random.default_rng(graine)
+    fil, fin = t.fbm((0.80, 0.0040), 3, 1, 0.62), t.fbm((0.34, 0.0017), 2, 2)
+    large, tache = t.fbm((0.30, 0.06), 3, 3), t.fbm((0.060, 0.016), 3, 4)
+    cote = lisse(t.cretes((0.60, 0.0085), 3, 7), 0.55, 0.95)                                    # en séchant, le brin s'est strié de long
+    n = round(t.l / 0.185)
+    oeil, bague, renfle = (np.zeros_like(t.x) for _ in range(3))
+    for k in range(n):
+        dx = (t.x - (k + 0.5 + r.uniform(-0.32, 0.32)) * t.l / n + t.l / 2) % t.l - t.l / 2
+        dy = (t.y - r.uniform(0, t.h) + t.h / 2) % t.h - t.h / 2
+        tour = dx - 0.0045 * np.cos(2 * np.pi * dy / t.h) - 0.0012 * fil
+        oeil = np.maximum(oeil, 1 - lisse(np.hypot(dx / 0.0080, dy / 0.0055) + 0.10 * fin, 0.60, 1.05))
+        bague = np.maximum(bague, np.exp(-(tour / 0.0024) ** 2) * (0.55 + 0.45 * np.cos(np.pi * dy / t.h)))
+        renfle = np.maximum(renfle, np.exp(-(dx / 0.014) ** 2) * (0.6 + 0.4 * np.cos(2 * np.pi * dy / t.h)))
+    c = mele(sombre, clair, np.clip(0.55 + 0.27 * fil + 0.15 * fin + 0.34 * large, 0, 1))
+    c = c * (1 - 0.40 * cote)[..., None]
+    c = mele(c, sombre * 0.55, 0.50 * lisse(tache + 0.45 * large, 0.40, 0.90))                 # l'eau et les mains
+    champ = t.fbm((0.48, 0.015), 4, 5) + 0.10 * fin + ecorce - 0.5 * renfle
+    peau, leve = lisse(champ, 0.50, 0.55), np.exp(-((champ - 0.50) / 0.035) ** 2)               # le bord d'une lanière se relève et s'éclaircit
+    c = mele(c, coul(0.056, 0.030, 0.016) * (1 + 0.45 * fil + 0.2 * tache)[..., None], 0.90 * peau)
+    c = mele(c, clair * 1.20, 0.50 * leve * (1 - peau))
+    c = mele(mele(c, clair * 1.15, 0.40 * renfle * (1 - bague)), BRUN * 0.75, np.clip(0.62 * bague + 0.90 * oeil, 0, 0.92))
+    relief = 0.00022 * fil + 0.00006 * fin - 0.00030 * cote + 0.00034 * peau + 0.00018 * leve + 0.00085 * renfle - 0.00045 * bague - 0.00060 * oeil
+    rug = np.clip(0.56 + 0.10 * fil + 0.22 * peau + 0.12 * cote + 0.08 * tache, 0.40, 0.94)
+    return Champs(relief, c, rug, 0.0, 0.0, 1 - 0.50 * np.maximum(oeil, np.maximum(0.7 * cote, 0.8 * bague)))
 
 
 def tige(t: Toile, graine: int, sombre=IRIS_S, clair=IRIS_C, rouge=0.0) -> Champs:

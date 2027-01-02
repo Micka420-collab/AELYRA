@@ -298,11 +298,31 @@ def _tige(A, pts, rayons, zone, cotes, s, hasard, souple=None) -> Maille:
     return _vit(m, np.repeat(v, k), hasard, 0.0)
 
 
+def epi(A, pied, H, penche, cap) -> Maille:
+    """Une herbe montée en graine : un fil qui ploie sous son épi, les épillets de part et d'autre, serrés vers la pointe."""
+    hasard, c = A.u(), math.radians(cap)
+    s = np.linspace(0, 1, 11)
+    a = np.radians(penche) * (0.5 * s + 1.9 * s ** 3)
+    pts = np.asarray(pied, float) + np.concatenate([[[0, 0, 0]], np.cumsum(0.5 * (np.sin(a[1:]) + np.sin(a[:-1]))[:, None] * [math.cos(c), math.sin(c), 0] + 0.5 * (np.cos(a[1:]) + np.cos(a[:-1]))[:, None] * [0, 0, 1.0], 0)]) * H / 10
+    r = [_tige(A, pts, 0.0011 * (1 - 0.55 * s), "Jardin:tige2", 5, s, hasard)]
+    T, n = unit(np.gradient(pts, axis=0)), 15
+    for k in range(n):
+        q = 0.66 + 0.335 * (k / (n - 1)) ** 0.85
+        o, t = (np.array([np.interp(q, s, x[:, i]) for i in range(3)]) for x in (pts, T))
+        b = math.radians(180 * (k % 2) + A.u(-35, 35))
+        e = unit(np.cross(t, [math.cos(c), math.sin(c), 0.2]))
+        axe = unit(t + (0.42 - 0.24 * k / n) * (math.cos(b) * e + math.sin(b) * np.cross(t, e)))
+        x = np.linspace(0, 1, 5)
+        r.append(_pousse(fuseau(A, o + (x * A.u(0.0052, 0.0078))[:, None] * axe, 0.00105 * np.array([0.35, 1.0, 0.95, 0.55, 0.12]), "Jardin:paille1", 4), 0.85 * q ** 1.7, hasard, 0.06))
+    return joint(r)
+
+
 # ------------------------------------------------------------------------------------------------ touffes
 
 VERTES = ("Jardin:lame1", "Jardin:lame4", "Jardin:lame2", "Jardin:lame3")
 LANIERES = ("Jardin:lis1", "Jardin:lis1", "Jardin:lis2")
 PAILLE = ("Jardin:paille1",)
+HERBES = ("Jardin:paille1", "Jardin:brin2", "Jardin:lis2", "Jardin:lis1", "Jardin:lis1")
 
 
 def eventail(A, o, plan, n, L, l, ouvert=34.0) -> list:

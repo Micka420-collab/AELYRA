@@ -83,6 +83,21 @@ def tonneau(A: Artisan, H=0.90, bout=0.252, ventre=0.306, creux=0.100) -> Maille
     return joint(r)
 
 
+def tronc(A: Artisan, haut=3.2) -> Maille:
+    """Le pied d'un érable aux rayons mesurés sur celui du fil d'Unreal, pour juger la bordure qui l'entoure."""
+    z = np.linspace(-0.05, haut, 40)
+    R_ = np.interp(z, [-0.05, 0.05, 0.11, 0.17, 0.23, 0.30, 0.42, 0.65, 1.0, haut], [0.70, 0.60, 0.50, 0.44, 0.40, 0.37, 0.34, 0.31, 0.29, 0.25])
+    f = A.r.uniform(0, 6.28, 3)
+    def cotes(v):                                               # les contreforts des racines, qui se fondent plus haut
+        a, pied = np.arctan2(v[:, 1], v[:, 0]), np.exp(-np.clip(v[:, 2], 0, None) / 0.35)
+        k = 1 + (0.05 + 0.16 * pied) * np.cos(5 * a + f[0]) + 0.05 * np.cos(9 * a + f[1]) + 0.012 * np.cos(31 * a + f[2] + 2 * np.sin(5 * v[:, 2]))
+        return np.column_stack([v[:, :2] * k[:, None], v[:, 2]])
+    return A.tube(np.column_stack([0 * z, 0 * z, z]), R_, "Terre:ecorce1", 96, tour=1.0, teinte=0.2).deforme(cotes)
+
+
+DOUBLURES = {"tonneau": tonneau, "tronc": tronc}
+
+
 def dallage(A: Artisan, mats, x0, x1, y0, y1, graine=3, z=0.0, l=0.92, p=0.58):
     """Dalles posées à joints décalés, chacune un peu de travers."""
     r = np.random.default_rng(graine)
@@ -190,8 +205,9 @@ def facade(A: Artisan, mats, x, y, cap, L=6.4, H=3.05, fenetres=((-1.9, 1.05), (
     return M
 
 
-def ciel_couchant(vers, chaud=(1.0, 0.44, 0.14), horizon=(0.80, 0.47, 0.33), milieu=(0.33, 0.37, 0.50), haut=(0.075, 0.145, 0.310), force=0.75, nuages=0.0):
-    """Ciel du soir : l'or du côté du soleil, la brume bleue de l'autre. `vers` : direction du soleil ; `nuages` : de vrais cumulus, que le bois mouillé renvoie."""
+def ciel_couchant(vers, chaud=(1.0, 0.44, 0.14), horizon=(0.80, 0.47, 0.33), milieu=(0.33, 0.37, 0.50), haut=(0.075, 0.145, 0.310), force=0.75, nuages=0.0, ombre=0.0):
+    """Ciel du soir : l'or du côté du soleil, la brume bleue de l'autre. `vers` : direction du soleil ; `nuages` : de vrais cumulus, que le bois mouillé renvoie ;
+    `ombre` : de combien le ciel s'assombrit à l'opposé du soleil, derrière le spectateur : c'est ce qui creuse les faces à contre-jour."""
     import bpy
     w = bpy.data.worlds.new("couchant")
     bpy.context.scene.world = w
@@ -247,6 +263,9 @@ def ciel_couchant(vers, chaud=(1.0, 0.44, 0.14), horizon=(0.80, 0.47, 0.33), mil
         L(M("MULTIPLY", couvre, nuages), x5.inputs[0]); L(ciel, x5.inputs[6]); L(x4.outputs[2], x5.inputs[7])
         ciel = x5.outputs[2]
     L(ciel, b.inputs[0]); b.inputs[1].default_value = force
+    if ombre:
+        M = lambda op, a, b=None, c=None: _calcul(g, op, a, b, c)
+        L(M("MULTIPLY_ADD", M("SMOOTHSTEP", M("MULTIPLY", d.outputs["Value"], -1.0), -0.45, 0.60), -force * ombre, force), b.inputs[1])
 
 
 def _calcul(g, op, a, b=None, c=None):
