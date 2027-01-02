@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -14,7 +15,7 @@ sys.path[:0] = [str(ICI), str(ICI.parents[1])]
 import faux_unreal  # noqa: E402
 import test_import_unreal  # noqa: E402
 from modeles import boule, ecrit_squelette, personnage  # noqa: E402
-from personnages import cuisson, details, matieres, niveaux, rendu  # noqa: E402
+from personnages import assemblage, cuisson, details, matieres, niveaux, poids, rendu  # noqa: E402
 from personnages.assemblage import Assemblage  # noqa: E402
 from personnages.squelette import Squelette  # noqa: E402
 
@@ -197,6 +198,21 @@ class Modele(unittest.TestCase):
         for budget in (1200, 160):
             b, _ = niveaux.reduit(self.a, niveaux.Niveau(budget))
             self.assertTrue({tuple(x) for x in cle(b)} <= origine)
+
+    def test_une_bete_et_un_personnage_dans_le_meme_appel(self):
+        """La bête nomme ses pièces sans micro-relief ; à côté d'elle, une matière de personnage oubliée est toujours refusée."""
+        v, n, t = np.eye(3), np.ones((3, 3)) / math.sqrt(3), np.array([[0, 1, 2]])
+        leger = SimpleNamespace(v=v, n=n, t=t, zone=np.zeros(3, int), plan=v[:, :2], ilot=np.zeros(3, int))
+        piece = lambda nom, matiere: SimpleNamespace(nom=nom, matiere=matiere, os=poids.constant(root=1))
+        bete, manche, oubli = piece("bete_peau", "goutte_peau"), piece("manche", "laine"), piece("gant", "goutte_peau")
+        jeu = SimpleNamespace(nom="x", tranches=[SimpleNamespace(piece=p, leger=leger, uv=v[:, :2], affines=np.eye(2, 3)[None]) for p in (bete, manche, oubli)])
+        a = assemblage.assemble([bete, manche], [jeu], ["root"], sans_micro={"bete_peau"})
+        self.assertTrue((a.couleur[:3] == details.SANS).all())
+        self.assertFalse(a.uv2[:3].any())
+        np.testing.assert_allclose(a.couleur[3:, :3], [details.couleur("laine")] * 3)
+        for appel in ([bete], [manche, oubli], [bete, oubli]):
+            with self.assertRaisesRegex(ValueError, "matière sans micro-relief : 'goutte_peau'"):
+                assemblage.assemble(appel, [jeu], ["root"], sans_micro={"bete_peau"} if oubli in appel else ())
 
     def test_une_plaquette_garde_celui_de_son_maillon(self):
         maillons = [boule(0.8, 5, (2.0 * i, 0, 100)) for i in range(6)]

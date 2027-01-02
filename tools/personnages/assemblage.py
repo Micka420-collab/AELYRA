@@ -63,7 +63,11 @@ class Assemblage:
         return self.garde(~np.isin(self.piece, exclus))
 
 
-def assemble(pieces, jeux: list[Jeu], noms_os: list[str]) -> Assemblage:
+def assemble(pieces, jeux: list[Jeu], noms_os: list[str], sans_micro=()) -> Assemblage:
+    """`sans_micro` : noms des pièces sans micro-relief, comme celles d'un monstre. Leurs sommets restent blancs.
+
+    Toute autre pièce doit avoir une matière classée dans details.py, même dans le même appel.
+    """
     place = {x.piece.nom: (k, x) for k, j in enumerate(jeux) for x in j.tranches}
     r = {k: [] for k in ("v", "n", "uv", "t", "matiere", "piece", "zone", "os", "w", "uv2", "couleur")}
     dec = 0
@@ -74,7 +78,7 @@ def assemble(pieces, jeux: list[Jeu], noms_os: list[str]) -> Assemblage:
         zone = l.zone[l.t[:, 0]]
         if hasattr(source, "epaisseur"):
             zone = np.where((zone == 1) & (l.param[l.t][..., 1].min(1) > source.epaisseur * 0.999), 3, zone)
-        uv2, couleur = details.pose(l.plan, l.ilot, x.affines, source.matiere)
+        uv2, couleur = (np.zeros((len(l.v), 2)), np.tile(details.SANS, (len(l.v), 1))) if p.nom in sans_micro else details.pose(l.plan, l.ilot, x.affines, source.matiere)
         poses = getattr(p, "poses", None) or [(np.eye(3), np.zeros(3))]
         for ipose, (rot, o) in enumerate(poses):
             v, n = l.v @ rot.T + o, unitaire(l.n @ rot.T)
