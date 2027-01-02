@@ -1,5 +1,7 @@
 #include "beast.h"
 
+#include "fields.h"
+
 namespace aelyra::world {
 namespace {
 
@@ -169,17 +171,29 @@ void wings(Rig& g, const Ink& pen, double root, double chord, double span, doubl
 }  // namespace
 
 bool load_mannequins(const Json& table, std::vector<Mannequin>& out, std::string& error) {
+    const Fields book{"mannequins.json", error};
+    if (!book.only(table, {"schema_version", "status", "notes", "species"}) || !book.list(table, "species", 1, 400)) return false;
     for (auto& s : table["species"].items) {
         Mannequin k;
-        k.id = s["id"].str(); k.plan = s["plan"].str(); k.horn = s["horn"].str(); k.back = s["back"].str(); k.arms = s["arms"].str();
+        k.id = s["id"].str();
+        const Fields f{"mannequins.json : " + (k.id.empty() ? std::string("mannequin sans nom") : k.id), error};
+        if (k.id.empty() || !f.only(s, {"id", "plan", "body", "second", "glow", "stance", "girth", "neck", "head", "tail", "horn", "back", "arms", "legs", "claws", "bulk", "robe", "tall", "note"})) return f.refuse("id manque");
+        for (auto& o : out) if (o.id == k.id) return f.refuse("ce mannequin existe déjà");
+        if (!f.word(s, "plan", {"quadruped", "crab", "biped", "strider", "bird", "ray", "moth", "veil", "fish", "eel", "wisp", "mask", "pod", "husk"}, k.plan) || !f.word(s, "horn", {"antlers", "bells", "ears", "eyes", "jaws", "ram"}, k.horn, false)
+            || !f.word(s, "back", {"garden", "leaves", "pack", "plates", "seeds", "shell", "stars", "torn"}, k.back, false) || !f.word(s, "arms", {"bell", "book", "clubs", "mallet", "quill", "staff"}, k.arms, false)) return false;
+        for (const char* c : {"body", "second", "glow"}) if ((c[0] != 'g' || s.find(c)) && !Fields::color(s[c].str())) return f.refuse(std::string(c) + " : #rrggbb attendu");
+        // La tête est une taille, ou un mot pour celles qui n'ont pas de visage.
         const Json& head = s["head"];
-        k.head = head.num(k.head); k.head_kind = head.str();
+        if (head.kind == Json::String) { if (!f.word(s, "head", {"blank", "hood", "masks", "plate"}, k.head_kind)) return false; }
+        else if (!f.number(s, "head", 0.02, 1, k.head, false)) return false;
         k.body = ink(hex(s["body"].str()), Mat::Skin); k.second = ink(hex(s["second"].str()), Mat::Skin);
         k.lit = !s["glow"].str().empty();
         k.glow = ink(hex(k.lit ? s["glow"].str() : s["second"].str()), Mat::Amber, k.lit ? 230 : 0);
-        k.stance = s["stance"].num(k.stance); k.girth = s["girth"].num(k.girth); k.neck = s["neck"].num(k.neck); k.tail = s["tail"].num(k.tail);
-        k.bulk = s["bulk"].num(1); k.claws = s["claws"].num(0); k.legs = int(s["legs"].num(8)); k.robe = s["robe"].num() > 0; k.tall = s["tall"].num() > 0;
-        if (k.id.empty() || k.plan.empty()) { error = "mannequin sans identifiant ou sans plan"; return false; }
+        double robe = 0, tall = 0;
+        k.bulk = 1; k.claws = 0; k.legs = 8;
+        if (!f.number(s, "stance", 0.01, 3, k.stance, false) || !f.number(s, "girth", 0.02, 3, k.girth, false) || !f.number(s, "neck", 0, 3, k.neck, false) || !f.number(s, "tail", 0, 3, k.tail, false) || !f.number(s, "bulk", 0.2, 5, k.bulk, false)
+            || !f.number(s, "claws", 0, 5, k.claws, false) || !f.whole(s, "legs", 2, 24, k.legs, false) || !f.number(s, "robe", 0, 1, robe, false) || !f.number(s, "tall", 0, 1, tall, false)) return false;
+        k.robe = robe > 0; k.tall = tall > 0;
         out.push_back(k);
     }
     return true;
