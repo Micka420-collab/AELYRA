@@ -1,10 +1,12 @@
-"""Fabrique les sons d'attaque : des couches calculées, renforcées par quelques prises de sons réels.
+"""Fabrique les sons d'attaque : des prises de sons réels et des couches calculées, posées aux instants de l'image.
 
     pip install numpy scipy
     python tools/vfx/sons.py dossier              écrit tous les sons de design/vfx/sons.json, en WAV stéréo 48 kHz
     python tools/vfx/sons.py dossier nom nom      n'écrit que ceux-là
-    python tools/vfx/sons.py --fiche              remet à jour les durées de design/vfx/sons.json
+    python tools/vfx/sons.py --fiche              remet à jour les durées de design/vfx/sons.json (demande les prises)
     python tools/vfx/sons.py --verifier           échoue si la fiche et les recettes ne vont plus ensemble
+
+Ici : les briques, l'épée et les corps touchés. La hache est dans sons_hache.py.
 
 Les prises (bois fendu, pierres, acier, étoffe) sont libres de droits : design/vfx/prises.json donne pour chacune sa
 source, son auteur, sa licence et son empreinte. Les fichiers eux-mêmes ne sont pas dans le dépôt : AELYRA_SONS
@@ -39,7 +41,7 @@ FICHE, PRISES = gestes.RACINE / "design/vfx/sons.json", gestes.RACINE / "design/
 BANQUE = os.environ.get("AELYRA_SONS")
 DERRIERE = ((-3.4, 0., 2.3), (1.6, 0., 1.1))  # la caméra du jeu : place de l'oreille, point regardé
 HAUTEUR_LENTE = .84  # au ralenti, les sons descendent d'environ trois demi-tons
-LAMES = {"epee": ((.0032, 1., .42), (.046, .85, .75))}  # épaisseur en m (fil, plat), part, largeur en octaves
+LAMES = {"epee": ((.0032, 1., .42), (.046, .85, .75)), "hache": ((.011, .7, .55), (.042, 1., .85))}  # épaisseur en m (fil, plat), part, largeur en octaves
 
 
 # ---- outils
@@ -136,14 +138,20 @@ class Scene:
         self.ajouter(y, quand, g)
 
 
-    def prise(self, famille, quand=0., gain=1., lieu=(1.8, 0, 1.2), ton=1., bas=None, haut=None, duree=None, numero=None, calee=True, envers=False, ouvert=.75):
-        """Pose un vrai son. ton : vitesse de lecture (0,5 = une octave plus bas). calee : son attaque tombe pile sur
-        l'instant demandé. envers : joué à l'envers, il enfle et s'arrête net. Au ralenti, il descend comme le reste."""
+    def prise(self, famille, quand=0., gain=1., lieu=(1.8, 0, 1.2), ton=1., bas=None, haut=None, duree=None, numero=None, calee=True, envers=False, ouvert=.75, de=0., enveloppe=None):
+        """Pose un vrai son. ton : vitesse de lecture (0,5 = une octave plus bas). numero : une prise, ou plusieurs où tirer.
+        calee : son attaque tombe pile sur l'instant demandé ; « pic » : c'est son sommet, et sa montée reste avant. de : seconde
+        où entrer dans la prise. envers : joué à l'envers, il enfle et s'arrête net. enveloppe : niveau par points (seconde après
+        l'instant demandé, gain). Au ralenti, il descend comme le reste."""
         choix = lire_prises().get(famille)
         if not choix:
             return
-        x = choix[numero if numero is not None else self.tirage.integers(len(choix))]
-        if calee:
+        if numero is None:
+            numero = self.tirage.integers(len(choix))
+        elif isinstance(numero, tuple):
+            numero = numero[self.tirage.integers(len(numero))]
+        x = choix[numero][int(de * SR):]
+        if calee and calee != "pic":
             force = np.sqrt(np.maximum(signal.fftconvolve(x * x, np.ones(96) / 96, "same"), 0))
             x = x[max(int(np.argmax(force > force.max() * (.5 if calee == "fort" else .16))) - 48, 0):]
         if self.k > 1:
@@ -160,8 +168,16 @@ class Scene:
                 x[:f] *= np.linspace(0, 1, len(x[:f]))
             else:
                 x[-f:] *= np.linspace(1, 0, len(x[-f:])) ** 1.5
-        x[:48] *= np.linspace(0, 1, 48)
-        self.poser(plein(x), quand, gain, lieu, ouvert)
+        debut, voulu = 48, quand
+        if calee == "pic":
+            quand -= np.argmax(signal.fftconvolve(x * x, np.ones(480), "same")) / SR / self.k
+            if quand < 0:
+                x, quand, debut = x[int(-quand * self.k * SR):].copy(), 0., 480
+        x[:debut] *= np.linspace(0, 1, len(x[:debut]))
+        x = plein(x)
+        if enveloppe:
+            x = x * courbe(temps(len(x) / SR + 1)[:len(x)] / self.k + quand - voulu, *enveloppe)
+        self.poser(x, quand, gain, lieu, ouvert)
 
 
 # ---- briques. Chacune rend un son à pleine échelle ; tau est le temps en secondes où le niveau tombe à 37 %.
@@ -802,12 +818,24 @@ def main(dossier, noms=()):
             print(f"{nom + SUFFIXES[v]:26s} {len(x) / SR:5.2f} s, crête {20 * np.log10(np.abs(x).max()):5.1f} dB, moyenne {20 * np.log10(np.sqrt((x * x).mean()) + 1e-9):6.1f} dB")
 
 
+def tient(calcule, duree):
+    """Sans les prises, un son est plus court : ses couches calculées couvrent au moins le tiers de la durée écrite, sans la dépasser."""
+    return .35 * duree <= calcule <= 1.25 * duree + .05
+
+
 def ecrire_fiche(verifier=False):
+    """Les durées de la fiche sont celles des sons complets, prises comprises : elles ne s'écrivent jamais sans la banque."""
+    if not verifier and not BANQUE:
+        raise SystemExit("Les durées se mesurent sur les sons complets : donner le dossier des prises avec AELYRA_SONS")
     d = lire_fiche()
     if set(d["sons"]) != set(RECETTES):
         raise SystemExit(f"Sons sans recette ou recettes sans fiche : {sorted(set(d['sons']) ^ set(RECETTES))}")
     for nom, f in d["sons"].items():
-        f["duree"] = round(len(fabriquer(nom)) / SR, 2)
+        duree = len(fabriquer(nom)) / SR
+        if BANQUE:
+            f["duree"] = round(duree, 2)
+        elif not tient(duree, f["duree"]):
+            raise SystemExit(f"{nom} : {duree:.2f} s de couches calculées pour {f['duree']} s écrites dans design/vfx/sons.json")
     lignes = ",\n".join(f"    {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in d["sons"].items())
     texte = '{\n  "sens": ' + json.dumps(d["sens"], ensure_ascii=False) + ',\n  "sons": {\n' + lignes + "\n  }\n}\n"
     if not verifier:
@@ -815,13 +843,21 @@ def ecrire_fiche(verifier=False):
     elif FICHE.read_text("utf-8") != texte:
         raise SystemExit("design/vfx/sons.json n'est plus à jour : relancer python tools/vfx/sons.py --fiche")
     else:
-        print(f"{len(RECETTES)} sons, fiche à jour")
+        print(f"{len(RECETTES)} sons, fiche à jour" + ("" if BANQUE else " (prises absentes : durées vérifiées de loin)"))
+
+
+def commande(mots):
+    if mots in (["--fiche"], ["--verifier"]):
+        ecrire_fiche("--verifier" in mots)
+    elif mots and not mots[0].startswith("-"):
+        main(mots[0], mots[1:])
+    else:
+        raise SystemExit(__doc__)
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] in (["--fiche"], ["--verifier"]):
-        ecrire_fiche("--verifier" in sys.argv)
-    elif len(sys.argv) > 1 and not sys.argv[1].startswith("-"):
-        main(sys.argv[1], sys.argv[2:])
-    else:
-        raise SystemExit(__doc__)
+    import sons  # sous son vrai nom : les fichiers des autres armes se servent de ce module-là
+    sons.commande(sys.argv[1:])
+else:
+    import sons_hache  # noqa: E402  chaque autre arme a son fichier, bâti avec les briques ci-dessus
+    RECETTES |= sons_hache.RECETTES

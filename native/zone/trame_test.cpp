@@ -18,8 +18,8 @@ static std::string tree_of(const Table& t, const char* key, const std::string& c
     return it == all.end() ? "" : it->second;
 }
 
-// La fiche attendue, calculée à part : ce que la personne porte et sait, plus l'arbre que l'essai a noté de son côté.
-static Stats sheet(const Library& lib, const Table& t, const char* key, const std::string& code) {
+// La fiche attendue, calculée à part : ce que la personne porte et sait, plus l'arbre et la garde que l'essai a notés de son côté.
+static Stats sheet(const Library& lib, const Table& t, const char* key, const std::string& code, const std::string& ward = {}) {
     const Record& r = *t.realm.record(key);
     Build b;
     b.class_id = r.class_id;
@@ -32,14 +32,15 @@ static Stats sheet(const Library& lib, const Table& t, const char* key, const st
     Stats out;
     std::string error;
     check(lib.reference.character(b, out, error), std::string(key) + " : " + error);
+    if (!ward.empty()) out.affinity_taken.emplace(ward, 1).first->second *= lib.belt.ward_taken;
     return out;
 }
 
-// Le combattant vaut exactement sa fiche : vie, force, pas, armure, souffle, techniques, et les points qui s'éveillent.
+// Le combattant vaut exactement sa fiche : vie, force, pas, armure, souffle, résistances, techniques, et les points qui s'éveillent.
 static bool matches(const Unit& u, const Stats& want) {
     const Stats& have = u.stats;
     bool same = u.hp_max == want.hp && u.power == want.power && have.speed == want.speed && have.armor == want.armor && have.endurance_max == want.endurance_max &&
-                have.level == want.level && have.abilities.size() == want.abilities.size() && !have.talents == !want.talents;
+                have.level == want.level && have.affinity_taken == want.affinity_taken && have.abilities.size() == want.abilities.size() && !have.talents == !want.talents;
     for (size_t i = 0; same && i < want.abilities.size(); ++i) {
         const Ability &a = have.abilities[i], &b = want.abilities[i];
         same = a.id == b.id && a.power == b.power && a.cooldown == b.cooldown && a.cost == b.cost && a.poise == b.poise && a.effects.size() == b.effects.size();
@@ -385,6 +386,86 @@ static void grounds(const Library& lib) {
     }
 }
 
+// ---------------------------------------------------------------- ceinture et nuit
+
+// Une garde adoucit, une fiole soigne, un arbre change la fiche : chacun fait son travail sans défaire celui des autres.
+static void worn(const Library& lib) {
+    chapter = "arbre et ceinture";
+    const auto& first = *lib.belt.wards.begin();  // objet, affinité adoucie
+    int n = 0;
+    for (auto& kit : lib.starters) {
+        const std::string &cls = kit.first, code = kDeep[n % 3], other = kDeep[(n + 1) % 3];
+        ++n;
+        Table t(lib, 1, {}, nullptr);
+        t.realm.epoch = 1.8e9;
+        Id me = t.join("lune", cls.c_str(), "Kwang", {}, false, 24);
+        give(t, "lune", first.first, 2);
+        give(t, "lune", lib.potion, 5);
+        const auto whole = [&](const std::string& tree, const std::string& ward, const std::string& when) {
+            check(tree_of(t, "lune", cls) == tree && matches(raw(t, me), sheet(lib, t, "lune", tree, ward)), cls + " : " + when);
+        };
+        accepted(weave(t, me, cls, code), cls);
+        accepted(t.realm.request(me, "drink", {first.first}), cls + " : boire une garde");
+        whole(code, first.second, "la garde s'ajoute à l'arbre");
+        accepted(weave(t, me, cls, other), cls + " : changer d'arbre");
+        whole(other, first.second, "la garde survit à un autre arbre, et ne compte qu'une fois");
+        accepted(weave(t, me, cls, ""), cls + " : reprendre ses points");
+        whole("", first.second, "la garde survit sans arbre");
+        accepted(weave(t, me, cls, code), cls + " : les reposer");
+        t.realm.leave(me);
+        me = t.join("lune", cls.c_str(), "Kwang", {}, false, 1);
+        whole(code, first.second, "partir et revenir garde les deux");
+
+        // Une fiole rend sa part d'une vie que l'arbre a pu grandir. Ce n'est pas une technique : elle ne réveille aucun point.
+        Unit& u = raw(t, me);
+        u.hp = u.hp_max / 2;
+        accepted(t.realm.potion(me), cls + " : boire une fiole");
+        same(u.hp, u.hp_max * (.5 + lib.reference.rules.potion_ratio), 1e-6, cls + " : part de vie rendue");
+        t.turn();
+        check(t.count("drink") == 1 && !t.count("stitch"), cls + " : un point réveillé par une fiole");
+        const double ready = u.potion_ready;
+        accepted(weave(t, me, cls, other), cls + " : changer d'arbre après une fiole");
+        check(u.potion_ready == ready && ready > t.realm.now() + 30, cls + " : recharge de fiole rendue par un arbre");
+        u.hp = u.hp_max / 2;
+        refused(t.realm.potion(me), "recharge", cls + " : une deuxième fiole");
+
+        // La garde s'éteint, même en plein geste. L'arbre, lui, reste entier, et ses attentes aussi.
+        u.cooldowns["un_point"] = t.realm.now() + 1e4;
+        t.realm.epoch += lib.belt.ward_s;
+        t.turn();
+        check(t.realm.record("lune")->ward.empty(), cls + " : la garde est finie");
+        whole(other, "", "il ne reste que l'arbre");
+        check(u.cooldowns.count("un_point"), cls + " : attente effacée par la fin d'une garde");
+    }
+
+    // Sous un vrai coup, la garde et l'arbre se multiplient : ni l'un ni l'autre ne se perd.
+    chapter = "arbre, garde et coup reçu";
+    const auto blow = [&](const std::string& code, const std::string& drink) {
+        Table t(lib, 7, {}, nullptr);
+        put(t, Camp{"molosse", "cast_hound", "cindre_forges", 0, 0, 0, 0, 999, 1, 0});  // tout ce qu'il fait est de feu
+        const Id me = t.join("lune", "axe", "Kwang", {30, 0, 0}, false, 24);
+        if (!code.empty()) accepted(weave(t, me, "axe", code), "arbre");
+        for (auto& w : lib.belt.wards) if (w.second == drink) { give(t, "lune", w.first, 1); accepted(t.realm.request(me, "drink", {w.first}), "garde"); }
+        t.go(me, 1.5, 0);
+        for (int i = 0; i < 20 * 60; ++i) {
+            if (const Id foe = t.prey(me)) raw(t, foe).hp = raw(t, foe).hp_max;
+            t.turn();
+            if (const Note* hit = t.last("damage"); hit && hit->who == me && hit->amount > 0) return hit->amount + hit->absorbed;
+            t.seen.clear();
+        }
+        check(false, "aucun coup reçu");
+        return 0.0;
+    };
+    const double bare = blow("", ""), tree = blow(kDeep[0], "");
+    std::string kind;
+    for (auto& w : lib.belt.wards) if (blow("", w.second) < bare * .99) kind = w.second;
+    check(!kind.empty(), "un coup qu'une garde adoucit");
+    const double ward = blow("", kind), both = blow(kDeep[0], kind);
+    check(tree < bare * .97, "l'arbre de protection protège : " + std::to_string(tree / bare));
+    same(ward / bare, lib.belt.ward_taken, .001, "la garde seule");
+    same(both / tree, lib.belt.ward_taken, .001, "la garde par-dessus l'arbre");
+}
+
 // ---------------------------------------------------------------- hasard
 
 // Un arbre permis, tiré au sort : des points posés un à un tant que la règle accepte.
@@ -403,15 +484,19 @@ static std::string grow(const Library& lib, const std::string& cls, int level, R
     return trame.decode(tree, code, read, error) ? code : "";
 }
 
-// Des milliers de demandes, bonnes et mauvaises, au calme et en plein combat, avec des morts, des départs et des changements d'école.
+// Des milliers de demandes, bonnes et mauvaises, au calme et en plein combat, avec des fioles, des gardes qui s'éteignent, des morts,
+// des départs et des changements d'école. Une partie sur deux dure une nuit de chasse entière, et une meute y passe.
 // Un registre tenu à part dit à chaque pas ce que chacun doit encore avoir, et si la demande devait passer.
-static void storm(const Library& lib, uint32_t seed, std::array<int, 6>& tally) {
-    chapter = "tempête";
-    Table t(lib, seed, puppets(), nullptr);
+static void storm(const Library& known, uint32_t seed, std::array<int, 9>& tally) {
+    const bool dark = seed % 2;
+    chapter = dark ? "tempête de nuit" : "tempête";
+    Library lib = known;
+    lib.belt.ward_s = 40;  // plusieurs gardes ont le temps de finir
+    Table t(lib, seed, dark ? Host{} : puppets(), nullptr);
     Rng rng(seed * 2654435761u + 7);
     const auto pick = [&](const auto& v) { return v[size_t(rng.next() * double(v.size()))]; };
-    struct Known { Id id = 0; std::string cls; int level = 1; std::map<std::string, std::string> trees; bool near = false; };
-    std::map<std::string, Known> known;
+    struct Known { Id id = 0; std::string cls; int level = 1; std::map<std::string, std::string> trees; bool near = false; std::string ward; double warded = 0; };
+    std::map<std::string, Known> crowd;
     std::vector<std::string> classes, voies;
     for (auto& c : lib.starters) classes.push_back(c.first);
     for (auto& v : lib.voies) voies.push_back(v.first);
@@ -420,12 +505,27 @@ static void storm(const Library& lib, uint32_t seed, std::array<int, 6>& tally) 
     camp.count = 3;
     camp.respawn = 2;
     put(t, camp);
+    if (dark) {
+        life::Ms hour = 1000 * life::kDay + 23 * life::kHour;
+        while (lib.nights.prowling("ash_ravine", hour) < 3) hour += life::kDay;
+        t.realm.epoch = double(hour) / 1000 - 60;  // vingt-deux heures : la tempête finit au matin
+        for (int i = 0; i < 4; ++i) {
+            const double side = i < 2 ? -1 : 1, way = i % 2 ? -1 : 1;
+            Camp pack;
+            pack.key = "meute_" + std::to_string(i);
+            pack.zone = "ash_ravine";
+            pack.level = 7;
+            pack.loop = {{0, 0, 0}, {45 * side, 0, 0}, {45 * side, 30 * way, 0}, {0, 30 * way, 0}};
+            put(t, pack);
+        }
+    }
+    std::vector<std::pair<std::string, std::string>> wards(lib.belt.wards.begin(), lib.belt.wards.end());
     int moves = 0;
     t.realm.ledger.journal = [&](double, const Transfer&) { ++moves; };
     const std::vector<std::string> nasty = {"x", "4", "-1", "1111111111111111111111111111111111", "0000000001", "3333333333", "00000000000000000000000000000000001", "1\xff", "33131313131"};
     for (int step = 0; step < 12000 && failures < 20; ++step) {
         const char* key = pick(std::vector<const char*>{"lune", "brume", "sel"});
-        Known& who = known[key];
+        Known& who = crowd[key];
         const double dice = rng.next();
         if (!who.id) {
             const bool first = who.cls.empty();
@@ -433,6 +533,8 @@ static void storm(const Library& lib, uint32_t seed, std::array<int, 6>& tally) 
             who.near = false;
             who.id = t.join(key, who.cls.c_str(), pick(voies).c_str(), {300, 0, 0}, true, who.level);
             if (first) for (auto& kit : lib.starters) if (kit.first != who.cls) give(t, key, kit.second.at("weapon"), 1);
+            if (first) for (auto& w : wards) give(t, key, w.first, 50);
+            if (first) for (auto& f : lib.reference.rules.belt) give(t, key, f.id, 200);
             if (first) give(t, key, "", 100000);
         } else if (dice < .2) {
             const Unit& u = raw(t, who.id);
@@ -475,6 +577,23 @@ static void storm(const Library& lib, uint32_t seed, std::array<int, 6>& tally) 
         } else if (dice < .36) {
             const double x = rng.next() - .5, y = rng.next() - .5;  // un tirage par instruction : l'ordre des arguments change d'un compilateur à l'autre
             t.realm.dodge(who.id, x, y);
+        } else if (dice < .4) {  // boire, choisir ce qu'on porte à la ceinture, ou se garder
+            Unit& u = raw(t, who.id);
+            const std::string item = pick(lib.reference.rules.belt).id;
+            const double sip = rng.next();
+            if (sip < .5) {
+                u.hp = std::min(u.hp, u.hp_max * .7);
+                tally[6] += t.realm.potion(who.id, sip < .4 ? "" : item).ok;
+            } else if (sip < .8) {
+                t.realm.request(who.id, "belt", {lib.belt.remedy.at(item) ? "remedy" : "flask", item});
+            } else {
+                const auto w = pick(wards);
+                if (t.realm.request(who.id, "drink", {w.first}).ok) {
+                    who.ward = w.second;
+                    who.warded = t.realm.epoch + t.realm.now() + lib.belt.ward_s;
+                    ++tally[7];
+                }
+            }
         } else if (who.near || dice < .5) {  // à l'écart, on se bat peu : il faut du calme pour recoudre son arbre
             const auto& list = raw(t, who.id).stats.abilities;
             const Spot at{rng.next() * 4 - 2, 0, 0};
@@ -485,16 +604,20 @@ static void storm(const Library& lib, uint32_t seed, std::array<int, 6>& tally) 
         }
         t.turn();
         tally[5] += t.count("stitch");
+        tally[8] += t.count("call");
         t.seen.clear();
-        for (auto& row : known) {
+        for (auto& row : crowd) {
             const Record* r = t.realm.record(row.first);
             if (!r) continue;
             check(r->level == row.second.level && r->class_id == row.second.cls, row.first + " : niveau ou école");
             for (auto& cls : classes) check(tree_of(t, row.first.c_str(), cls) == row.second.trees[cls], row.first + " " + cls + " : arbre perdu ou changé");
-            if (!row.second.id || hero(t, row.second.id).stale) continue;
+            if (t.realm.epoch + t.realm.now() >= row.second.warded) row.second.ward.clear();
+            if (!row.second.id) continue;
+            check(r->ward == row.second.ward, row.first + " : garde « " + r->ward + " » au lieu de « " + row.second.ward + " »");
+            if (hero(t, row.second.id).stale) continue;
             const Unit& u = raw(t, row.second.id);
-            check(u.endurance <= u.stats.endurance_max + 1e-9 && u.gauge <= u.stats.gauge_max, row.first + " : souffle ou jauge au-delà du plafond");
-            if (step % 8 == 0) check(matches(u, sheet(lib, t, row.first.c_str(), row.second.trees[row.second.cls])), row.first + " : la fiche ne suit plus l'arbre");
+            check(u.hp <= u.hp_max + 1e-6 && u.endurance <= u.stats.endurance_max + 1e-9 && u.gauge <= u.stats.gauge_max, row.first + " : vie, souffle ou jauge au-delà du plafond");
+            if (step % 8 == 0) check(matches(u, sheet(lib, t, row.first.c_str(), row.second.trees[row.second.cls], row.second.ward)), row.first + " : la fiche ne suit plus l'arbre et la garde");
         }
     }
     for (auto& e : t.realm.ledger.audit()) check(false, e);
@@ -512,11 +635,13 @@ int main(int argc, char** argv) {
     refusals(lib);
     swapped(lib);
     grounds(lib);
-    std::array<int, 6> tally{};
+    worn(lib);
+    std::array<int, 9> tally{};
     for (uint32_t s = seed; s < seed + 4; ++s) storm(lib, s, tally);
-    for (int n : tally) check(n > 20, "tempête trop calme pour prouver quelque chose");
+    // Les meutes, elles, ne croisent pas quelqu'un à chaque graine : on ne l'exige que de celle que tout le monde rejoue.
+    for (size_t i = 0; i < tally.size(); ++i) check(tally[i] > (i < 8 ? 20 : argc > 2 ? -1 : 2), "tempête trop calme pour prouver quelque chose, compte " + std::to_string(i) + " : " + std::to_string(tally[i]));
     if (failures) { std::printf("%d echec(s)\n", failures); return 1; }
-    std::printf("OK Trame en zone : quinze départs, cinq écoles, points gagnés, refus, échanges, sols ; au hasard %d arbres acceptés, %d refusés, %d écoles, %d départs, %d chutes, %d éveils\n",
-                tally[0], tally[1], tally[2], tally[3], tally[4], tally[5]);
+    std::printf("OK Trame en zone : quinze départs, cinq écoles, points gagnés, refus, échanges, sols, ceinture ; au hasard %d arbres acceptés, %d refusés, %d écoles, %d départs, %d chutes, %d éveils, "
+                "%d fioles, %d gardes, %d meutes de nuit\n", tally[0], tally[1], tally[2], tally[3], tally[4], tally[5], tally[6], tally[7], tally[8]);
     return 0;
 }
