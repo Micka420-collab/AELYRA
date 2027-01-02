@@ -218,20 +218,29 @@ MOST = {"hp": .06, "power": .03, "armor": 9, "speed": .03, "healing": .06, "shie
         "perfect_window": .1, "threat": .24, "control_taken": .24, "accord": .3, "overflow": .4}
 GIFTS = {"gauge": 3, "endurance": 25, "damage": 250, "heal": 100, "shield": 220, "poise": 20}
 STATES = {"regen": 45, "rot": 30, "vulnerable": .08, "weaken": .12, "fracture": .3, "slow": .3, "speed": .2, "haste": .15, "empower": .6, "lifesteal": .2, "root": .8}
+BESIDE = ("abilities.json", "classes.json")     # techniques, mutations et jauges : leurs noms sont à l'écran avec l'arbre
 FIELDS = {"stat": {"stat", "value"}, "mod": {"ability", "path", "op", "value"}, "on": {"moments", "every_s", "do"}}
 NOBODY = ("dodge", "spend")                                     # moments sans personne en face, ou pas toujours
 
 
 @lru_cache
+def bare(name):
+    """Un nom sans majuscule ni article : à l'écran, « Le Contretemps » se confond avec la technique « Contretemps »."""
+    name = name.lower()
+    return next((name[len(a):] for a in ("le ", "la ", "les ", "l’") if name.startswith(a)), name)
+
+
 def words(folder):
-    """Tous les noms déjà pris dans les autres fichiers de design/data."""
-    taken = {}
+    """Les noms déjà pris dans les autres fichiers de design/data ; à part et sans article, ceux qui se lisent à côté de l'arbre."""
+    taken, beside = {}, {}
 
     def walk(value, name):
         if isinstance(value, dict):
             for k, v in value.items():
                 if k == "name" and isinstance(v, str):
                     taken.setdefault(v.lower(), name)
+                    if name in BESIDE:
+                        beside.setdefault(bare(v), name)
                 walk(v, name)
         elif isinstance(value, list):
             for v in value:
@@ -239,7 +248,7 @@ def words(folder):
     for path in sorted(folder.glob("*.json")):
         if path.name != FILE.name:
             walk(json.loads(path.read_text(encoding="utf-8")), path.name)
-    return taken
+    return taken, beside
 
 
 def check_rules(ref, need):
@@ -374,12 +383,13 @@ def check(ref, out, check_ability):
     check_rules(ref, need)
     if len(out) > found:
         return
-    taken, seen = words(FILE.parent), {}
+    (taken, beside), seen = words(FILE.parent), {}
     for tree in ref.trame.trees.values():
         check_tree(ref, out, tree, check_ability)
         for row in tree["nodes"] + tree["branches"]:
             name = row["name"].lower()
-            need(name not in taken, "%s : « %s » est déjà un nom dans %s" % (row["id"], row["name"], taken.get(name)))
+            where = taken.get(name) or beside.get(bare(name))
+            need(not where, "%s : « %s » est déjà un nom dans %s" % (row["id"], row["name"], where))
             need(name not in seen, "%s : « %s » est déjà le nom de %s" % (row["id"], row["name"], seen.get(name)))
             seen[name] = row["id"]
     low = [n["id"].lower() for t in ref.trame.trees.values() for n in t["nodes"] + t["patterns"]]

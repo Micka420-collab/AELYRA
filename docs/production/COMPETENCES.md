@@ -33,15 +33,15 @@ Chaque niveau gagné donne un point, que l'on coud dans l'arbre de sa classe. Un
 |---|---|---|---|
 | Bretteur des Plis | La Nervure, protection | Le Rempart vivant | Des écailles de nacre se ferment sur l'avant-bras qui garde |
 | | Le Tranchant, dégâts | Le Quatorzième Point | Un point rouge reste suspendu à la pointe de la lame |
-| | Le Contretemps, soutien | La Danse des Plis | Un pan d'étoffe claire suit chaque pas avec un temps de retard |
+| | La Feinte, soutien | La Danse des Plis | Un pan d'étoffe claire suit chaque pas avec un temps de retard |
 | Brise-Strate | La Gangue, protection | La Montagne | Une croûte de pierre couvre les épaules |
-| | La Faille, dégâts | Le Grand Éclat | Des fissures claires courent le long du fer |
+| | La Brèche, dégâts | Le Grand Éclat | Des fissures claires courent le long du fer |
 | | L'Éboulis, soutien | Le Pas du Titan | Des gravats se soulèvent à chaque pas |
 | Tisse-Écho | La Sève, soin | L'Arbre aux souvenirs | De jeunes pousses s'enroulent autour du bâton |
 | | Le Voile, soutien | Le Grand Voile | Une brume basse tient aux épaules |
 | | L'Écho, dégâts | La Note pure | L'air tremble autour du bâton, comme au-dessus d'un feu |
-| Nécromancien des Noms | Les Rappelés, dégâts | Le Nom entier | Une écriture pâle court sur les mains |
-| | L'Encre, dégâts | Le Treizième Nom | Treize traits d'encre sur l'avant-bras, qui s'effacent un à un |
+| Nécromancien des Noms | Les Rappelés, dégâts | Le Nom jusqu'au bout | Une écriture pâle court sur les mains |
+| | L'Encre, dégâts | Le Treizième Trait | Treize traits d'encre sur l'avant-bras, qui pâlissent un à un |
 | | Le Glas, soutien | Le Dernier Office | Une petite cloche muette pend à la ceinture |
 | Archer des Courants | Le Trait, dégâts | L'Œil ouvert | Une lueur d'ambre dans l'œil qui vise |
 | | La Volée, dégâts | La Saison des plis | Des plumes d'étoffe tournent autour du carquois |
@@ -129,6 +129,7 @@ La page coud, reprend et vérifie chaque point avec le vrai moteur de combat, co
 python -m tools.combat.trame                        # arbres, règles et textes
 python -m tools.combat.check                        # le reste des données de combat
 python -m unittest tests.combat.test_talents tests.combat.test_page
+node native/arena/essai_trame.mjs dossier           # la page : souris, clavier, doigt, trois tailles d'écran (Playwright)
 python -m tools.combat.traces --draw 150 --seed 77 --out au_hasard.json     # puis rejoués par le C++ : voir COMBAT.md
 python -m tools.combat.balance duels --runs 48
 python -m tools.combat.balance donjons --runs 24 --essais 3 [--sans-arbre]

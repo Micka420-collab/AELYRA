@@ -985,6 +985,9 @@ class DataTest(unittest.TestCase):
             "chemin": lambda r, n: r.trame.trees["blade"]["patterns"][0]["path"].pop(),
             "au niveau": lambda r, n: r.trame.trees["blade"]["patterns"][0]["path"].reverse(),
             "est déjà un nom dans": lambda r, n: n["blade_ward_1"].update(name="Point d’arrêt"),
+            # Le fil de l'histoire a trouvé ces deux-là à la lecture : seul l'article les séparait d'une technique et d'une jauge.
+            "« Le Contretemps » est déjà un nom dans abilities.json": lambda r, n: r.trame.trees["blade"]["branches"][2].update(name="Le Contretemps"),
+            "« La Faille » est déjà un nom dans classes.json": lambda r, n: r.trame.trees["axe"]["branches"][1].update(name="La Faille"),
             "est déjà le nom de": lambda r, n: n["blade_ward_1"].update(name=n["axe_husk_1"]["name"]),
             "aucun mot pour": lambda r, n: n["blade_edge_2"]["effects"][0].update(path="power_pct.absent"),
             "avec la Trame": lambda r, n: n["blade_edge_2"]["effects"][0].update(path="effects.rot.value"),
