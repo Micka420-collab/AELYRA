@@ -4,7 +4,7 @@ Les feuilles sont de la vraie matière, percées et mordues par endroits. Dans l
 Mètres, Z vers le haut, l'avant regarde -Y. Aucun appel à Blender ici."""
 import math
 from functools import lru_cache
-from math import cos, pi, sin
+from math import atan2, cos, pi, sin
 
 import numpy as np
 
@@ -628,6 +628,69 @@ def MoussesToit():
             s_ = Toile("s", int(h(0, 1e6)))
             coussin_mousse(s_, (0, 0, 0), rx, ry, haut, int(14 + 9000 * rx * ry), 0, 14, 4, 3)
             t.coud(s_, np.stack([D, np.cross(N, D), N], 1), p + N * (.16 - float(loin[0]) - .004))
+    return t
+
+
+def MoussesPierre():
+    """La mousse du bas : au fond des marches là où l'on ne pose pas le pied, dans les joints de la pierre, et au pied du soubassement où l'eau rejaillit."""
+    t = Toile("MoussesPierre", 863)
+    h = t.h
+    sol = Peau(corps.Marches())
+    haut = vec(0, 0, 1)
+
+    def pousse(x, y, z, rx, ry, epais, a=0.):
+        """Un coussin sur la pierre qui se trouve vraiment là, à trois centimètres près."""
+        qui, loin = sol.touche(vec(x, y, z + .05)[None], haut, .09)
+        if qui[0] < 0 or loin[0] < .012:
+            return
+        s = Toile("s", int(h(0, 1e6)))
+        coussin_mousse(s, (0, 0, 0), rx, ry, epais, int(14 + 9000 * rx * ry), 0, 14, 4, 3)
+        t.coud(s, tourne(haut, a), vec(x, y, z + .05 - float(loin[0]) - .003))
+    marche = -corps.SOL / 3
+    for i in range(3):                                            # le coin du fond ; le milieu reste usé, on y passe
+        z, y = -marche * (i + 1), -.37 - .34 * i
+        demi = (2.74 + .36 * i) / 2
+        for s in (-1, 1):
+            x = h(.34, .50)
+            while x < demi - .03:
+                rx = h(.026, .074) * (.45 + .75 * x / demi)
+                if i < 2:
+                    pousse(s * x, y - h(.006, .022), z, rx, h(.016, .034), h(.012, .030))
+                elif h() < .8:                                    # et le pied de la première marche, sur les planches
+                    t_ = Toile("s", int(h(0, 1e6)))
+                    coussin_mousse(t_, (0, 0, 0), rx, h(.014, .028), h(.012, .026), int(14 + 200 * rx), 0, 14, 4, 3)
+                    t.coud(t_, np.eye(3), vec(s * x, y - .024 - h(.0, .010), corps.SOL - .002))
+                x += h(.04, .20) * (1.6 - x / demi)
+        if i == 2:
+            continue
+        # Les joints : la pierre y disparaît sous le regard.
+        X = np.arange(-demi + .05, demi - .05, .004)
+        for dy in np.arange(.05, .31, .045):
+            o = np.stack([X, 0 * X + y - dy, 0 * X + z + .05], 1)
+            qui, loin = sol.touche(o, haut, .09)
+            creux = (qui < 0) | (loin > .085)
+            for x in X[1:][creux[1:] & ~creux[:-1]]:
+                if h() < .55 + .5 * abs(x) / demi:
+                    s_ = Toile("s", int(h(0, 1e6)))
+                    coussin_mousse(s_, (0, 0, 0), h(.008, .015), h(.018, .036), h(.007, .015), 18, 0, 12, 4, 3)
+                    t.coud(s_, np.eye(3), vec(x + .004, y - dy + h(-.01, .01), z - .006))
+    # Le pied du soubassement, sur les planches : serré à l'ombre et dans les angles, interrompu ailleurs.
+    dehors, M, P = .36, corps.M, corps.P
+    tours = [((-M - dehors, -dehors), (-1.60, -dehors), (0, -1), 1.), ((1.60, -dehors), (M - .16, -dehors), (0, -1), .85),
+             ((-M - dehors, P + dehors), (-M - dehors, .15), (-1, 0), 1.2), ((M + dehors, .15), (M + dehors, P + dehors), (1, 0), .8)]
+    for a, b, n, dru in tours:
+        a, b, n = (np.array(q, float) for q in (a, b, n))
+        long = np.linalg.norm(b - a)
+        d = (b - a) / long
+        s = h(.05, .3)
+        while s < long - .04:
+            bande = .5 + .5 * sin(s * 1.9 + M * a[0]) * sin(s * .83)
+            rx, ry = h(.026, .085) * (.5 + .7 * bande), h(.018, .038)
+            q = a + d * s + n * h(.004, .016)
+            s_ = Toile("s", int(h(0, 1e6)))
+            coussin_mousse(s_, (0, 0, 0), rx, ry, h(.012, .034), int(14 + 9000 * rx * ry), 0, 14, 4, 3)
+            t.coud(s_, tourne(haut, atan2(d[1], d[0]) + h(-.15, .15)), vec(q[0], q[1], corps.SOL - .002))
+            s += h(.05, .55) / dru * (1.5 - bande)
     return t
 
 
@@ -1943,7 +2006,7 @@ def Lierre4():
 
 
 PIECES = {f.__name__: f for f in (
-    SaugeA, SaugeB, SaugeC, Fougere, Lavande, Eglantine, Herbes, MousseA, MousseB, MoussesToit, FeuillesMortes, Jardiniere, JardinierePlantee,
+    SaugeA, SaugeB, SaugeC, Fougere, Lavande, Eglantine, Herbes, MousseA, MousseB, MoussesToit, MoussesPierre, FeuillesMortes, Jardiniere, JardinierePlantee,
     PotA, PotB, PotC, PotPlanteA, PotPlanteB, JarreLavande, JarreFleurs, LierrePoteau, Grimpante, Lierre0, Lierre1, Lierre2, Lierre3, Lierre4,
     Tonneau, Seau, Arrosoir, Caisse, Corbeille, HerbesSechees, Buches, Balai)}
 

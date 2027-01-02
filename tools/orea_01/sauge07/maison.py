@@ -16,7 +16,7 @@ from toile import tourne
 FIXES = {
     "corps": ["Murs", "Fondation", "Marches", "Colombages", "Charpente", "Rives", "Ardoises", "Cheminee"],
     "ouvrages": ["Fenetres", "Rosace", "Marquise", "Gouttieres", "Foyer", "Poele", "Plancher", "Lambris"],
-    "jardin": ["MoussesToit"],
+    "jardin": ["MoussesToit", "MoussesPierre"],
 }
 ETAGE = {"ouvrages": ["Mezzanine", "Escalier", "GardeCorps"]}
 MODULES = ("corps", "ouvrages", "mobilier", "etoffes", "jardin", "souvenirs")

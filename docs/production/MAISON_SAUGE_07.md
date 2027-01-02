@@ -11,7 +11,7 @@ La maison à colombages du quai, refaite d'après l'image donnée par Micka le 2
 | Bâti | murs, soubassement, marches, colombages, charpente, rives, ardoises, cheminée, poêle de pierre, fenêtres, rosace, porche, gouttières, foyer, planchers, lambris | la maison nue, celle qu'on achète |
 | Vie | feux, rideaux et bougies des fenêtres, lanterne du poêle, banc, pupitre et journal | ce qui reste à l'achat : une maison vide n'est jamais éteinte |
 | Mezzanine | plancher haut, escalier, garde-corps, deux lanternes | l'agrandissement « Mezzanine » déjà vendu par les règles du logement |
-| Jardin | jardinières, jarres, pots, tonneaux, caisses, mousses, feuilles mortes | le décor du seuil ; les coussins de mousse du toit, eux, tiennent au bâti |
+| Jardin | jardinières, jarres, pots, tonneaux, caisses, mousses, feuilles mortes | le décor du seuil ; les coussins de mousse du toit, des marches et du pied des murs, eux, tiennent au bâti |
 | Lierre | lierre du poteau, rosier blanc de la rive | la plante qui grandit avec l'âge de la maison |
 | Exemple | une décoration complète du rez-de-chaussée et de l'étage | montre ce qu'un joueur peut composer ; chaque meuble est une pièce séparée |
 
