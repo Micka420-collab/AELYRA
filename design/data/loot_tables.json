@@ -83,6 +83,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -245,6 +257,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -331,6 +355,18 @@
               "max_qty": 2
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -405,6 +441,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -468,6 +516,18 @@
             },
             {
               "item_id": "keel_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -542,6 +602,18 @@
             },
             {
               "item_id": "keel_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -837,6 +909,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -939,6 +1023,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -1032,6 +1128,18 @@
             },
             {
               "item_id": "molt_shard_frost",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -1291,6 +1399,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -1383,6 +1503,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -1452,6 +1584,18 @@
             },
             {
               "item_id": "keel_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -1603,6 +1747,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -1670,6 +1826,18 @@
             },
             {
               "item_id": "gallery_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -1744,6 +1912,18 @@
             },
             {
               "item_id": "gallery_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -1961,6 +2141,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -2028,6 +2220,18 @@
             },
             {
               "item_id": "gallery_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -2102,6 +2306,18 @@
             },
             {
               "item_id": "gallery_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -2319,6 +2535,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -2397,6 +2625,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -2460,6 +2700,18 @@
             },
             {
               "item_id": "gallery_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -2677,6 +2929,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -2744,6 +3008,18 @@
             },
             {
               "item_id": "gallery_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -2818,6 +3094,18 @@
             },
             {
               "item_id": "gallery_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -3035,6 +3323,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -3108,6 +3408,18 @@
             },
             {
               "item_id": "foundry_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -3337,6 +3649,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -3427,6 +3751,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -3490,6 +3826,18 @@
             },
             {
               "item_id": "foundry_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -3719,6 +4067,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -3786,6 +4146,18 @@
             },
             {
               "item_id": "foundry_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -4003,6 +4375,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -4076,6 +4460,18 @@
             },
             {
               "item_id": "foundry_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -4311,6 +4707,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -4389,6 +4797,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -4452,6 +4872,18 @@
             },
             {
               "item_id": "foundry_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -4664,6 +5096,18 @@
           "entries": [
             {
               "item_id": "titan_tear",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -4969,6 +5413,18 @@
               "max_qty": 2
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -5044,6 +5500,18 @@
             },
             {
               "item_id": "molt_shield",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -5147,6 +5615,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -5240,6 +5720,18 @@
             },
             {
               "item_id": "molt_shard_frost",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -5343,6 +5835,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -5441,6 +5945,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -5528,6 +6044,18 @@
             },
             {
               "item_id": "molt_shard_fire",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -5631,6 +6159,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -5723,6 +6263,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -5792,6 +6344,18 @@
             },
             {
               "item_id": "gallery_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -5871,6 +6435,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -5940,6 +6516,18 @@
             },
             {
               "item_id": "gallery_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -6019,6 +6607,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ]
     },
@@ -6088,6 +6688,18 @@
             },
             {
               "item_id": "gallery_boots",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.006,
+          "entries": [
+            {
+              "item_id": "distress_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -6288,6 +6900,18 @@
             },
             {
               "item_id": "molt_heart_stone",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1
@@ -6497,6 +7121,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -6701,6 +7337,18 @@
               "max_qty": 1
             }
           ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
         }
       ],
       "pity": {
@@ -6900,6 +7548,18 @@
             },
             {
               "item_id": "molt_heart_frost",
+              "weight": 1,
+              "min_qty": 1,
+              "max_qty": 1
+            }
+          ]
+        },
+        {
+          "id": "flare",
+          "chance": 0.05,
+          "entries": [
+            {
+              "item_id": "sun_flare",
               "weight": 1,
               "min_qty": 1,
               "max_qty": 1

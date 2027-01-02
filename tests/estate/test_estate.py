@@ -48,7 +48,8 @@ class Base(unittest.TestCase):
                 {k: deep(e) for k, e in self.g.estates.owned.items()}, {k: deep(x) for k, x in self.g.guilds.guilds.items()}, dict(self.g.guilds.of), copy.deepcopy(self.g.market.open), dict(self.w.made), dict(self.w.born),
                 {k: deep(c) for k, c in self.g.bank.coffers.items()}, *(repr(sorted(getattr(part, name).items(), key=repr)) for part, names in (
                     (self.g.bank, "pending routes sent known arrivals dear guarded kept"), (self.g.feast, "boats lanterns"), (self.g.missions, "paid"), (self.g.cities, "met"),
-                    (self.g.market, "concluded bought_back listed"), (self.g.hunt, "today worn"), (self.g.expeditions, "outcomes")) for name in names.split()))
+                    (self.g.market, "concluded bought_back listed prices swing callers"), (self.g.barter, "asked tables at board posted gifts"), (self.g.hunt, "today worn"), (self.g.falls, "bundles hands seen"), (self.g.flares, "calls by said fired came runs kept helped"), (self.g.truces, "party_of"),
+                    (self.g.expeditions, "outcomes")) for name in names.split()))
 
     def give(self, who, *items):
         self.w.grant(who, 0, [(i, 1) if type(i) is str else i for i in items])

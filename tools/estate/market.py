@@ -6,6 +6,8 @@ ville où elle a été posée : l'acheter d'ailleurs demande un coursier.
 Ce qui est en vente quitte vraiment le vendeur. Une vente ne peut donc ni
 échouer faute de marchandise, ni livrer deux fois.
 """
+from statistics import median
+
 from .world import need, whole
 
 LISTINGS_MAX = 20
@@ -20,6 +22,10 @@ class Market:
         self.bought_back = {}                      # personnage -> (jour, or reçu, semaine, or reçu dans la semaine)
         self.welcome = lambda who: 1               # part de la bourse ouverte, voir hunt.py
         self.traded = {}                           # (compte qui paie, compte qui vend) -> (heure, ce qui a été vendu, or au-dessus de la valeur, vendeur)
+        self.prices = {}                           # objet -> ventes récentes (heure, prix d'un seul, compte qui paie, compte qui vend)
+        self.swing = {}                            # objet -> (heure, poussée) : de -1, le port en déborde, à +1, il n'en a presque plus
+        self.callers = {}                          # compte -> dernière semaine où il a commercé avec le port
+        self.crowd = (0, 0, 0)                     # semaine, comptes venus cette semaine, comptes venus la semaine d'avant
         self.bank = None                           # posé par Game : tient l'or des ventes très chères
 
     def _list(self, owner, payer, row):
@@ -99,28 +105,81 @@ class Market:
         since = self.w.now - 24 * self.r["market_hold"]["pair_days"]
         return tuple(x for x in self.traded.get(pair, ()) if x[0] > since)
 
-    def over(self, row, before):
+    def _rare(self, kind):
+        """Le port ne donne pas de prix au rare ni aux animaux."""
+        return not (kind in self.w.rules.items and self.w.rules.items[kind]["npc_reference_gold"])
+
+    def over(self, rows, price, before):
         """Or versé au-dessus de la valeur de ce qui est vendu, tel qu'il compte entre deux personnes.
 
-        Le port ne donne pas de prix au rare ni aux animaux : la première vente de chacun vaut ce qu'elle vaut, pour les deux premiers de la semaine."""
-        kind = row.get("item") or row["animal"]
-        priced = lambda k: k in self.w.rules.items and self.w.rules.items[k]["npc_reference_gold"]
-        found = {x[1] for x in before if not priced(x[1])}
-        if not priced(kind) and kind not in found and len(found) < self.r["market_hold"]["pair_first_sales"]:
+        La première vente d'une chose rare vaut ce qu'elle vaut, pour les deux premières de la semaine."""
+        found = {x[1] for x in before if self._rare(x[1])}
+        fresh = {k for k in map(self._kind, rows) if self._rare(k)} - found
+        if fresh and len(found | fresh) <= self.r["market_hold"]["pair_first_sales"]:
             return 0
-        return max(0, row["price"] - self.usual(row) // self.r["market_hold"]["reference_mult"])
+        return max(0, price - sum(map(self.usual, rows)) // self.r["market_hold"]["reference_mult"])
+
+    @staticmethod
+    def _kind(row):
+        return row.get("item") or row["animal"]
+
+    def _late(self, rows, price, pair):
+        """Part du prix qui arrive comme un envoi : ce qui dépasse l'ordinaire, ou ce que ces deux personnes se sont déjà versé."""
+        before = self.between(pair)
+        over = self.over(rows, price, before)
+        return max(0, price - sum(map(self.usual, rows)), min(over, sum(x[2] for x in before) + over - self.r["market_hold"]["pair_free_gold"]))
+
+    def late(self, goods, price, payer, payee):
+        """La même chose pour des objets échangés de la main à la main."""
+        return self._late([{"item": i, "qty": q} for i, q in goods], price, self.pair(payer, payee))
+
+    def settle(self, payer, payee, goods, price, fee, why):
+        """L'or d'un troc : mêmes règles que celui d'une vente."""
+        self._pay(payer, payee, [{"item": i, "qty": q} for i, q in goods], price, fee, why, why + "_fee")
+
+    def _pay(self, payer, payee, rows, price, fee, why, fee_why):
+        pair = self.pair(payer, payee)
+        extra, before = self._late(rows, price, pair), self.between(pair)
+        over = self.over(rows, price, before)
+        # Chaque chose rare prend sa place parmi les premières ventes de la semaine ; l'or, lui, n'est compté qu'une fois.
+        noted = [(self.w.now, kind, over if n == 0 else 0, payee) for n, kind in enumerate(map(self._kind, rows))]
+        self.w.assign(self.traded, pair, (*before, *noted))
+        if extra:
+            self.bank.hold(payer, payee, price - fee, extra)
+        else:
+            self.w.pay(payer, payee, price - fee, why)
+        self.bank.sold(payer, payee, price)
+        self.w.pay(payer, None, fee, fee_why)
+        if len(rows) == 1 and "item" in rows[0]:
+            self.quote(rows[0]["item"], price / rows[0]["qty"], pair)
+
+    def quote(self, item_id, unit, pair):
+        """Retient le prix payé pour un exemplaire, à une vente ou à une commande livrée."""
+        if pair[0] != pair[1]:
+            since = self.w.now - 24 * self.r["course"]["days"]
+            self.w.assign(self.prices, item_id, (*(x for x in self.prices.get(item_id, ()) if x[0] > since), (self.w.now, unit, *pair))[-self.r["course"]["keep"]:])
+
+    def course(self, item_id):
+        """Ce que les gens paient vraiment pour un exemplaire, ou None s'il n'y a pas assez de ventes pour le dire.
+
+        Deux mêmes personnes ne comptent qu'une fois, dans un sens comme dans l'autre : se revendre dix fois un objet ne fait pas son prix."""
+        r, now = self.r["course"], self.w.now
+        votes = {frozenset(x[2:]): x for x in self.prices.get(item_id, ()) if x[0] > now - 24 * r["days"]}
+        if len(votes) < r["min_pairs"] or len({x[3] for x in votes.values()}) < r["min_sellers"]:
+            return None
+        new = [x[1] for x in votes.values() if x[0] > now - 24 * r["recent_days"]]
+        old = [x[1] for x in votes.values() if x[0] <= now - 24 * r["recent_days"]]
+        trend = round(median(new) / median(old) - 1, 2) if min(len(new), len(old)) >= r["trend_pairs"] else None
+        return {"gold": round(median(x[1] for x in votes.values()), 1), "sales": len(votes), "trend": trend}
 
     def held(self, lid, buyer=None):
         """Ce qui arrivera comme un envoi : à montrer avant de vendre ou d'acheter. Zéro : rien de spécial.
 
         Avec l'acheteur, compte aussi ce que ces deux personnes ont déjà échangé cette semaine."""
         row = self._row(lid)
-        extra = max(0, row["price"] - self.usual(row))
         if buyer is None:
-            return extra
-        before = self.between(self.pair(buyer, row["owner"]))
-        over = self.over(row, before)
-        return max(extra, min(over, sum(x[2] for x in before) + over - self.r["market_hold"]["pair_free_gold"]))
+            return max(0, row["price"] - self.usual(row))
+        return self._late([row], row["price"], self.pair(buyer, row["owner"]))
 
     def buy(self, actor, lid, price, courier=0):
         """Achète au prix que le joueur a vu, coursier compris ; s'il a changé, rien ne se passe."""
@@ -135,23 +194,48 @@ class Market:
         week, sales = int(self.w.now // 168), self.sales(row["owner"])
         fee = (price * self.fee_bps(row["owner"]) + 9999) // 10000
         self.w.assign(self.concluded, row["owner"], (week, sales + 1))
-        extra, pair = self.held(lid, actor), self.pair(actor, row["owner"])
-        before = self.between(pair)
-        self.w.assign(self.traded, pair, (*before, (self.w.now, row.get("item") or row["animal"], self.over(row, before), row["owner"])))
-        if extra:
-            self.bank.hold(actor, row["owner"], price - fee, extra)
-        else:
-            self.w.pay(actor, row["owner"], price - fee, "market_sale")
-        self.bank.sold(actor, row["owner"], price)
-        self.w.pay(actor, None, fee, "market_fee")
+        self._pay(actor, row["owner"], [row], price, fee, "market_sale", "market_fee")
         self._deliver(lid, row, actor)
 
-    def shop(self, actor, item_id, qty):
-        """Achète l'ordinaire au marchand du port. Le rare ne s'y trouve jamais."""
-        item, r = self.w.rules.items.get(item_id), self.r["shop"]
+    # -- le port ------------------------------------------------------------------
+    def push(self, item_id):
+        """Ce que le port ressent pour cet objet, de -1 (il en déborde) à +1 (il n'en a presque plus). Il oublie en une semaine."""
+        at, push = self.swing.get(item_id, (self.w.now, 0))
+        left = max(0, abs(push) - (self.w.now - at) / self.r["port_swing"]["recover_h"])
+        return left if push > 0 else -left
+
+    def _called(self, actor):
+        """Compte une fois par semaine chaque personne qui commerce avec le port, puis rend la foule du moment."""
+        week, who = int(self.w.now // 168), self.bank.account_of(actor)
+        at, new, old = self.crowd if self.crowd[0] == week else (week, 0, self.crowd[1] if self.crowd[0] == week - 1 else 0)
+        if self.callers.get(who) != week:
+            self.w.assign(self.callers, who, week)
+            new += 1
+        self.w.put(self, "crowd", (at, new, old))
+        return max(self.r["port_swing"]["active_min"], new, old)
+
+    def _sway(self, actor, item_id, qty):
+        """Une foule nombreuse fait moins bouger les prix à elle seule qu'un petit port : une personne ne peut pas les tenir."""
+        r = self.r["port_swing"]
+        push = self.push(item_id) + qty * self.w.rules.items[item_id]["npc_reference_gold"] / (r["person_worth"] * self._called(actor))
+        self.w.assign(self.swing, item_id, (self.w.now, max(-1, min(1, push))))
+
+    def shop_price(self, city_id, item_id, qty):
+        item, r, city = self.w.rules.items.get(item_id), self.r["shop"], self.cities.r[city_id]
         need(item is not None and item["npc_reference_gold"] and item["rarity"] in r["rarities"] and item["category"] in r["categories"], "Le marchand n’en a pas")
-        city = self.cities.r[self.cities.here(actor)]
-        total = max(1, int(item["npc_reference_gold"] * (r["specialty_mult"] if item_id in city["specialties"] else r["price_mult"]) + .5)) * whole(qty, 1, 999)
+        one = max(1, int(item["npc_reference_gold"] * (r["specialty_mult"] if item_id in city["specialties"] else r["price_mult"]) + .5))
+        return int(one * whole(qty, 1, 999) * (1 + self.r["port_swing"]["rise_max"] * max(0, self.push(item_id))) + .5)
+
+    def buyback_price(self, item_id, qty):
+        item = self.w.rules.items.get(item_id)
+        need(item is not None and item["tradable"] and item["npc_reference_gold"], "Le marchand n’en veut pas")
+        return int(item["npc_reference_gold"] * whole(qty) * self.r["supply"]["npc_buyback_max_fraction"] * (1 + self.r["port_swing"]["fall_max"] * min(0, self.push(item_id))) + 1e-9)
+
+    def shop(self, actor, item_id, qty, seen=None):
+        """Achète l'ordinaire au marchand du port. Le rare ne s'y trouve jamais. `seen` : le prix lu à l'écran."""
+        total = self.shop_price(self.cities.here(actor), item_id, qty)
+        need(seen is None or total <= seen, "Le prix a changé")
+        self._sway(actor, item_id, qty)
         self.w.pay(actor, None, total, "npc_shop")
         self.w.move(None, actor, item_id, qty, "npc_shop")
         return total
@@ -168,17 +252,17 @@ class Market:
         full = self.daily_purse(who)
         return max(0, min(full - (spent if d == day else 0), full * self.r["supply"]["npc_buyback_days_per_week"] - (total if k == week else 0)))
 
-    def buyback(self, actor, item_id, qty):
+    def buyback(self, actor, item_id, qty, seen=None):
         """Vente à un marchand du port, à prix bas : un filet, pas un métier."""
         self.cities.here(actor)                    # la bourse suit la personne : changer de ville n'en ouvre pas une autre
-        item = self.w.rules.items.get(item_id)
-        need(item is not None and item["tradable"] and item["npc_reference_gold"], "Le marchand n’en veut pas")
-        total = int(item["npc_reference_gold"] * whole(qty) * self.r["supply"]["npc_buyback_max_fraction"])
+        total = self.buyback_price(item_id, qty)
+        need(seen is None or total >= seen, "Le prix a changé")
         need(total >= 1, "Il en faut davantage pour une pièce d’or")
         need(total <= self.purse_left(actor), "Le marchand n’a plus d’or pour toi aujourd’hui")
         today, now = int(self.w.now // 24), int(self.w.now // 168)
         day, spent, week, got = self.bought_back.get(actor, (today, 0, now, 0))
         self.w.assign(self.bought_back, actor, (today, (spent if day == today else 0) + total, now, (got if week == now else 0) + total))
+        self._sway(actor, item_id, -qty)
         self.w.move(actor, None, item_id, qty, "npc_buyback")
         self.w.pay(None, actor, total, "npc_buyback")
         return total

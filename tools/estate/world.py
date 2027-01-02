@@ -2,7 +2,8 @@
 
 Un porteur est une chaîne : « c:nom » pour un personnage, « b:c:nom » pour son
 compte, « g:id » pour une guilde, « v:id » pour un coffre, « e:id » pour un
-domaine, « s:id » pour une vente, « t:id » pour un envoi et « o:id » pour une
+domaine, « s:id » pour une vente, « x:id » pour un troc, « t:id » pour un envoi,
+« k:id » pour un baluchon, « q:id » pour une fusée au ciel et « o:id » pour une
 commande ou un ouvrage en cours. Toute opération passe par `World.run` : elle
 réussit en entier ou ne laisse aucune trace, et rejouer la même demande rend le
 même résultat sans rien refaire.
@@ -16,7 +17,7 @@ from ..combat import temper
 
 DATA = Path(__file__).resolve().parents[2] / "design" / "data"
 TABLES = ("items", "zones", "creatures", "recipes")
-FILES = ("breeding", "mounts", "food", "estate", "economy", "rarities", "voice", "events", "loot_tables", "quests", "missions", "equipment", "crafts")
+FILES = ("breeding", "mounts", "food", "estate", "economy", "rarities", "voice", "events", "loot_tables", "quests", "missions", "falls", "equipment", "crafts")
 MAX_AMOUNT = 10 ** 9
 MAX_REQUESTS = 5000                        # demandes réussies par personnage et par jour : borne la mémoire qu'un client peut occuper
 
@@ -47,6 +48,7 @@ class Rules:
         self.items.update(temper.records(self.equipment, self.items))      # chaque pièce trempée est un objet comme un autre
         self.plots = {r["id"]: r for r in raw["estate_plots"]["records"]}
         self.breeding, self.mounts, self.food, self.estate, self.economy, self.rarities, self.voice = (raw[f] for f in FILES[:7])
+        self.falls = raw["falls"]
         self.events = {r["id"]: r for r in raw["events"]["records"]}
         self.skins = {r["id"]: r for r in self.rarities["records"]}
         self.uniques = {r["id"]: r for r in self.rarities["uniques"]}

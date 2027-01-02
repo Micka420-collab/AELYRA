@@ -20,8 +20,22 @@ class Makers:
         self.pieces = [i for i in self.rules.items if temper.split(i)[0] in self.forge.gear]
         self.worn = {}                             # personnage -> {emplacement: pièce portée}
         self.recipe = {r["output_item"]: r for r in self.rules.recipes.values()}
+        self.parts = {t["component"] for t in self.rules.crafts["temper"]["tiers"]}
         self.guesses = {}                          # (personnage, procédé) -> réponses encore possibles
         self.did, self.grades, self.first_found = Counter(), Counter(), {}
+
+        drops = lambda t: Counter({e["item_id"]: roll["chance"] * e["weight"] / sum(x["weight"] for x in roll["entries"]) * (e["min_qty"] + e["max_qty"]) / 2 for roll in t["rolls"] for e in roll["entries"]})
+        self.drops = {c: drops(year.tables[c]) for _, c in year.wild}
+        self.worthy = (None, [])                   # jour, créatures de la plus payante à la moins payante
+
+    def prey(self, p, near):
+        """Une fois sur deux, on chasse ce qui rapporte le plus au marché ce jour-là, parmi tout ce que l'on sait vaincre."""
+        if self.rng.random() < .5:
+            return self.y.rng.choice(near)
+        day = int(self.w.now // 24)
+        if self.worthy[0] != day:
+            self.worthy = (day, sorted(self.y.wild, key=lambda x: -sum(q * self.y.price(i) for i, q in self.drops[x[1]].items())))
+        return next(c for level, c in self.worthy[1] if level <= self.w.levels[p.id] + 1)
 
     # -- porter ---------------------------------------------------------------------
     def strength(self, item_id):
@@ -67,10 +81,10 @@ class Makers:
             for need, qty in step["asks"].items():
                 lack = qty - self.w.count(p.id, need)
                 if lack > 0:
-                    self.y.shop(p, need, lack, self.y.price(need) * 1.3)
+                    self.y.shop(p, need, lack, min(self.y.price(need) * 1.3, self.most(need)))
                     lack = qty - self.w.count(p.id, need)
                 if lack > 0 and need in self.recipe and not self.waits(p, need):
-                    price = min(self.g.orders.dearest(need), round(self.y.price(need) * 1.15))
+                    price = round(min(self.y.price(need) * 1.15, self.most(need)))
                     if self.w.gold[p.id] > price * lack + 100 and self.y.do(p, "order.seek", need, lack, price):
                         self.did["commandes"] += 1
             if self.g.cities.touching(here, step["city"]):
@@ -78,6 +92,10 @@ class Makers:
                 if new:
                     self.worn[p.id][slot] = new
                     self.did["trempe %d" % step["tier"]] += 1
+
+    def most(self, item_id):
+        """Au-delà de trois fois la valeur, chacun préfère attendre."""
+        return 3 * (self.rules.items[item_id]["npc_reference_gold"] or 30)
 
     def waits(self, p, item_id):
         """Vrai si cette personne attend déjà cet objet, ou si elle a deux commandes en route."""
@@ -103,12 +121,20 @@ class Makers:
             self.grades[o["grade"]] += 1
         return o
 
-    def cost(self, recipe):
-        """Ce qu'une pièce coûte à fabriquer, aux prix du jour."""
-        return (sum(self.y.price(i["item_id"]) * i["qty"] for i in recipe["inputs"]) + recipe["fee_gold"]) / recipe["output_qty"]
+    def knows(self, p, recipe):
+        return self.g.workshop.skill(p.id, recipe["profession"]) >= recipe["min_skill"]
+
+    def cost(self, p, recipe):
+        """Ce qu'une pièce coûte à cette personne, aux prix du jour : elle fait elle-même les morceaux qu'elle sait faire."""
+        own = lambda i: self.cost(p, self.recipe[i]) if i in self.parts and self.knows(p, self.recipe[i]) else float("inf")
+        return (sum(min(self.y.price(i["item_id"]), own(i["item_id"])) * i["qty"] for i in recipe["inputs"]) + recipe["fee_gold"]) / recipe["output_qty"]
 
     def make(self, p, recipe, count):
-        """Achète de quoi faire `count` fournées, puis fabrique ce que le sac permet. Rend le nombre de fournées."""
+        """Achète de quoi faire `count` fournées, morceaux compris, puis fabrique ce que le sac permet. Rend le nombre de fournées."""
+        for i in recipe["inputs"]:
+            lack, part = i["qty"] * count - self.w.count(p.id, i["item_id"]), self.recipe.get(i["item_id"])
+            if lack > 0 and i["item_id"] in self.parts and self.knows(p, part) and self.cost(p, part) < self.y.price(i["item_id"]):
+                self.make(p, part, ceil(lack / part["output_qty"]))
         self.y.gather_for(p, recipe, count)
         n = min(count, *(self.w.count(p.id, i["item_id"]) // i["qty"] for i in recipe["inputs"]), self.w.gold[p.id] // max(1, recipe["fee_gold"]))
         return n if n and self.y.do(p, "craft.make", recipe["id"], n) else 0
@@ -118,7 +144,7 @@ class Makers:
         for item_id, lot in STAPLES:
             recipe, port = self.recipe[item_id], self.rules.items[item_id]["npc_reference_gold"]
             on_sale = sum(r["qty"] for r in self.g.market.open.values() if r.get("item") == item_id)
-            if on_sale > len(self.y.people) or self.g.workshop.skill(p.id, recipe["profession"]) < recipe["min_skill"] or self.cost(recipe) > port * .85:
+            if on_sale > len(self.y.people) or not self.knows(p, recipe) or self.cost(p, recipe) > port * .85:
                 continue
             self.make(p, recipe, 20 // recipe["output_qty"])
             for _ in range(min(6, (self.w.count(p.id, item_id) - 4) // lot)):
@@ -131,7 +157,7 @@ class Makers:
         for oid, row in self.g.orders.open.items():
             if "item" in row and row["qty"] and row["owner"] != p.id and self.w.now < row["until"]:
                 wanted.setdefault(row["item"], []).append((-row["price"], oid))
-        gain = {i: -min(rows)[0] - self.cost(self.recipe[i]) for i, rows in wanted.items() if self.g.workshop.skill(p.id, self.recipe[i]["profession"]) >= self.recipe[i]["min_skill"]}
+        gain = {i: -min(rows)[0] - self.cost(p, self.recipe[i]) for i, rows in wanted.items() if self.knows(p, self.recipe[i])}
         for item in sorted((i for i in gain if gain[i] > 0), key=lambda i: (-gain[i], i)):
             recipe, rows = self.recipe[item], sorted(wanted[item])
             lack = min(20, sum(self.g.orders.open[oid]["qty"] for _, oid in rows)) - self.w.count(p.id, item)
@@ -143,12 +169,16 @@ class Makers:
                     break
                 before = self.g.orders.open[oid]["qty"]
                 self.y.do(p, "order.fill", oid, n, -price, self.g.cities.courier(p.id, self.g.orders.open[oid]))
-                self.did["livraisons"] += self.g.orders.open[oid]["qty"] < before
+                if self.g.orders.open[oid]["qty"] < before:       # servi : la prochaine fois, on offre un peu moins
+                    self.did["livraisons"] += 1
+                    self.y.ask[item] = max(self.cost(p, recipe) * 1.1, self.y.price(item) * .97)
 
     def collect(self, p):
         for oid in self.g.orders.mine.get(self.g.orders.account(p.id), ()):
             row = self.g.orders.open[oid]
             if self.w.count("o:" + oid, row["item"]) or row["qty"] == 0 or self.w.now >= row["until"]:
+                if row["qty"] and self.w.now >= row["until"]:      # personne n'est venu : la prochaine fois, on offre un peu plus
+                    self.y.ask[row["item"]] = min(self.most(row["item"]), self.y.price(row["item"]) * 1.05)
                 self.y.do(p, "order.take", oid, self.g.cities.courier(p.id, row))
 
     # -- le comptoir ----------------------------------------------------------------------
@@ -158,7 +188,7 @@ class Makers:
             if "esteem" in row and p.trade == "craft" and self.rng.random() < .5:       # la demande du jour se prépare
                 for i, n in row["ask"].items():
                     recipe, lack = self.recipe[i], n - self.w.count(p.id, i)
-                    if lack > 0 and self.g.workshop.skill(p.id, recipe["profession"]) >= recipe["min_skill"] and self.cost(recipe) * lack < self.w.gold[p.id] * .1:
+                    if lack > 0 and self.knows(p, recipe) and self.cost(p, recipe) * lack < self.w.gold[p.id] * .1:
                         self.make(p, recipe, ceil(lack / recipe["output_qty"]))
             if all(self.w.count(p.id, i) >= n + (0 if "esteem" in row else 40) for i, n in row["ask"].items()) and self.y.do(p, "stall.swap", row["id"], 1):
                 self.did["demandes" if "esteem" in row else "trocs"] += 1
@@ -205,10 +235,11 @@ class Makers:
             self.seek(p)
 
     def report(self):
-        by_kind = {}
+        by_kind, by_trade = {}, {}
         for p in self.y.people:
             if not p.robot:
                 by_kind.setdefault(p.kind, []).append(sum(temper.split(i)[1] for i in self.worn.get(p.id, {}).values()))
+                by_trade.setdefault(p.trade, []).append(self.y.money(p))
         prices = {i: round(self.y.price(i), 1) for i in ("loose_thread", *(t["component"] for t in self.rules.crafts["temper"]["tiers"]), *(b["item"] for b in self.rules.crafts["temper"]["beats"]))}
-        return {"craft_deeds": dict(self.did.most_common()), "careful_grades": dict(self.grades.most_common()), "tempers_worn_median": {k: median(v) for k, v in by_kind.items()}, "craft_prices": prices,
+        return {"craft_deeds": dict(self.did.most_common()), "careful_grades": dict(self.grades.most_common()), "tempers_worn_median": {k: median(v) for k, v in by_kind.items()}, "median_gold_by_trade": {k: median(v) for k, v in by_trade.items()}, "craft_prices": prices,
                 "lost_found_day": self.first_found, "esteem_ranks": dict(Counter(self.g.stalls.rank(who, city) for who, city in self.g.stalls.esteem)), "engraved": len(self.g.workshop.firsts)}

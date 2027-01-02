@@ -80,8 +80,9 @@ class Orders:
         pair, gold = self.market.pair(row["owner"], actor), qty * price
         before = self.market.between(pair)
         if "item" in row:
-            made, over = row["item"], self.market.over({"item": row["item"], "qty": qty, "price": gold}, before)
+            made, over = row["item"], self.market.over([{"item": row["item"], "qty": qty}], gold, before)
             self.w.move(actor, holder, made, qty, "order_goods")
+            self.market.quote(made, row["price"], pair)
         else:
             recipe, item = self.workshop.ready(actor, row["recipe"], qty)
             made, over = item["id"], gold

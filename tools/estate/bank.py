@@ -38,6 +38,7 @@ class Bank:
         self.dear = {}                             # vendeur -> grosses ventes récentes (heure, acheteur, or)
         self.guarded = {}                          # personnage -> None si verrouillé, sinon heure d'ouverture
         self.market = None                         # posé par Game : ventes entre deux mêmes personnes
+        self.barter = None                         # posé par Game : objets donnés sans contrepartie
         self.kept = {}                             # porteur -> dernière semaine de garde comptée
         self.blocked = lambda a, b: False          # branché sur les blocages du salon vocal
         self.elsewhere = lambda who: 0             # posé par Game : or mis de côté dans des commandes
@@ -336,7 +337,8 @@ class Bank:
             rows = self.market.between(pair)
             for who in {x[3] for x in rows}:
                 close[who] = max(close.get(who, 0), sum(x[2] for x in rows))
-        for who in sorted({*self.arrivals, *self.dear, *close}):
+        gifts = self.barter.given() if self.barter else {}
+        for who in sorted({*self.arrivals, *self.dear, *close, *gifts}):
             rows = self.arrivals.get(who, ())
             rows = [x for x in rows if x[0] > self.w.now - 24 * r["days"]]
             why = []
@@ -351,6 +353,8 @@ class Bank:
                 why.append("pass_through")
             if close.get(who, 0) > self.w.rules.economy["market_hold"]["pair_free_gold"]:
                 why.append("same_pair")
+            if gifts.get(who, 0) > self.w.rules.economy["barter"]["gift_signal"]:
+                why.append("one_way_barter")
             buyers = [self.account_of(x[1]) for x in self.dear.get(who, ()) if x[0] > self.w.now - 24 * r["days"]]
             if any(buyers.count(b) >= r["dear_sales"] for b in set(buyers)):
                 why.append("same_buyer")
