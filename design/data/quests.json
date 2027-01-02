@@ -3508,7 +3508,7 @@
       "requires": [
         "q_halmyre"
       ],
-      "min_level": 18,
+      "min_level": 17,
       "group_min": 1,
       "kind": "story",
       "objective": "Traverser le couloir des veilles et relever la Dernière Veilleuse.",
@@ -3735,7 +3735,7 @@
       "requires": [
         "q_last_vigil"
       ],
-      "min_level": 19,
+      "min_level": 18,
       "group_min": 1,
       "kind": "story",
       "objective": "Organiser la première relève de Halmyre depuis huit cents ans.",
@@ -3764,7 +3764,7 @@
         "q_last_vigil",
         "q_undersea_market"
       ],
-      "min_level": 19,
+      "min_level": 18,
       "group_min": 1,
       "kind": "side",
       "objective": "Assister à la pièce que Halmyre joue chaque année sur les gens de la surface.",
@@ -3792,7 +3792,7 @@
       "requires": [
         "q_relay"
       ],
-      "min_level": 19,
+      "min_level": 18,
       "group_min": 1,
       "kind": "story",
       "objective": "Découvrir ce que sont les huit étoiles mortes, et rallumer les premières.",
@@ -3823,7 +3823,7 @@
         "q_mount_brood",
         "q_beacons"
       ],
-      "min_level": 19,
+      "min_level": 18,
       "group_min": 1,
       "kind": "side",
       "objective": "Suivre le Lynx des Astres et compter les étoiles qu’il porte.",
@@ -3852,7 +3852,7 @@
       "requires": [
         "q_beacons"
       ],
-      "min_level": 19,
+      "min_level": 18,
       "group_min": 1,
       "kind": "story",
       "objective": "Monter dans la balise d’Oréa et faire taire ce qui l’éteint.",
@@ -3881,7 +3881,7 @@
       "requires": [
         "q_dead_beacon"
       ],
-      "min_level": 19,
+      "min_level": 18,
       "group_min": 1,
       "kind": "side",
       "objective": "Écrire la lettre que l’Ordre laissera à sa prochaine relève.",
@@ -3909,7 +3909,7 @@
       "requires": [
         "q_dead_beacon"
       ],
-      "min_level": 19,
+      "min_level": 18,
       "group_min": 1,
       "kind": "side",
       "objective": "Écouter les huit Titans chanter ensemble, et trouver le nom du silence qui vient après.",
@@ -3938,7 +3938,7 @@
         "q_dead_beacon",
         "q_cut_bridge"
       ],
-      "min_level": 19,
+      "min_level": 18,
       "group_min": 1,
       "kind": "side",
       "objective": "Retrouver la dernière maison d’Enjamonde et finir sa carte.",
@@ -3966,7 +3966,7 @@
       "requires": [
         "q_dead_beacon"
       ],
-      "min_level": 19,
+      "min_level": 18,
       "group_min": 1,
       "kind": "side",
       "objective": "Visiter Vesperine et trouver ce qu’elle refuse de demander.",
@@ -3995,7 +3995,7 @@
       "requires": [
         "q_dead_beacon"
       ],
-      "min_level": 20,
+      "min_level": 18,
       "group_min": 1,
       "kind": "story",
       "objective": "Réunir les huit cités dans la salle des serments, et décider comment se relayer.",
@@ -4024,7 +4024,7 @@
         "q_aldine",
         "q_relay"
       ],
-      "min_level": 20,
+      "min_level": 19,
       "group_min": 1,
       "kind": "side",
       "objective": "Passer une soirée avec Scellérac et Rémanelle, qui n’ont pas les mêmes souvenirs.",
@@ -4053,7 +4053,7 @@
       "requires": [
         "q_council"
       ],
-      "min_level": 20,
+      "min_level": 19,
       "group_min": 1,
       "kind": "side",
       "objective": "Décider avec Sermendois de ce que garderont les Gardiens du Serment.",
@@ -4081,7 +4081,7 @@
       "requires": [
         "q_council"
       ],
-      "min_level": 20,
+      "min_level": 19,
       "group_min": 1,
       "kind": "side",
       "objective": "Aider Ysonée à découvrir ce qu’on fait d’une promesse tenue.",
@@ -4109,7 +4109,7 @@
       "requires": [
         "q_council"
       ],
-      "min_level": 20,
+      "min_level": 19,
       "group_min": 1,
       "kind": "side",
       "objective": "Retirer à Oréa la dernière chose qui la retient.",
@@ -4137,7 +4137,7 @@
       "requires": [
         "q_council"
       ],
-      "min_level": 20,
+      "min_level": 19,
       "group_min": 1,
       "kind": "side",
       "objective": "Aider Relisène à finir la chronique de l’année.",
@@ -4165,7 +4165,7 @@
       "requires": [
         "q_council"
       ],
-      "min_level": 20,
+      "min_level": 19,
       "group_min": 1,
       "kind": "story",
       "objective": "Découvrir qui répond aux huit balises.",
@@ -4195,7 +4195,7 @@
       "requires": [
         "q_rearguard"
       ],
-      "min_level": 20,
+      "min_level": 19,
       "group_min": 1,
       "kind": "survey",
       "objective": "Présenter deux villes qui se suivent depuis huit cents ans sans s’être jamais vues.",
@@ -4226,7 +4226,7 @@
         "q_guild_hall",
         "q_first_mount"
       ],
-      "min_level": 20,
+      "min_level": 19,
       "group_min": 1,
       "kind": "side",
       "objective": "Retrouver quelqu’un de l’ancienne guilde et choisir le deuxième souvenir de la salle.",
@@ -4254,7 +4254,7 @@
       "requires": [
         "q_ninth_light"
       ],
-      "min_level": 21,
+      "min_level": 19,
       "group_min": 1,
       "kind": "story",
       "objective": "Trier avec Relisène la mémoire du monde, puis donner ta dernière voix.",
@@ -4286,7 +4286,7 @@
         "q_pearl_hunt",
         "q_ninth_light"
       ],
-      "min_level": 21,
+      "min_level": 20,
       "group_min": 1,
       "kind": "side",
       "objective": "Embarquer avec Bastingale pour la dernière récolte de nacres.",
@@ -4317,7 +4317,7 @@
         "q_molt_rings",
         "q_ash_fall"
       ],
-      "min_level": 21,
+      "min_level": 20,
       "group_min": 1,
       "kind": "survey",
       "objective": "Dessiner avec Nordévie trois traces que l’année a laissées sur le monde.",
@@ -4344,7 +4344,7 @@
         "q_memory_vote",
         "q_molt_rings"
       ],
-      "min_level": 21,
+      "min_level": 20,
       "group_min": 1,
       "kind": "survey",
       "objective": "Découvrir pour qui chaque maison d’Oréa garde un sac tout prêt.",
@@ -4373,7 +4373,7 @@
       "requires": [
         "q_memory_vote"
       ],
-      "min_level": 22,
+      "min_level": 20,
       "group_min": 1,
       "kind": "story",
       "objective": "Passer la porte avec les huit cités, et répondre à ce qui frappe.",
@@ -4402,7 +4402,7 @@
       "requires": [
         "q_memory_vote"
       ],
-      "min_level": 21,
+      "min_level": 20,
       "group_min": 1,
       "kind": "side",
       "objective": "Visiter la maison des noms et fixer sa première règle.",
@@ -4430,7 +4430,7 @@
       "requires": [
         "q_memory_vote"
       ],
-      "min_level": 21,
+      "min_level": 20,
       "group_min": 1,
       "kind": "side",
       "objective": "Écouter jusqu’au bout l’histoire du monde, telle que Halmyre la raconte.",
@@ -4458,7 +4458,7 @@
       "requires": [
         "q_memory_vote"
       ],
-      "min_level": 21,
+      "min_level": 20,
       "group_min": 1,
       "kind": "side",
       "objective": "Comparer les cahiers de l’année et décider du sort de celui qui ment.",
@@ -4487,7 +4487,7 @@
         "q_ninth_light",
         "q_place_by_water"
       ],
-      "min_level": 21,
+      "min_level": 20,
       "group_min": 1,
       "kind": "side",
       "objective": "Coudre avec Faufiline un habit qu’on ne refera jamais.",
@@ -4504,7 +4504,7 @@
       "repeatable": false,
       "reward_key": "q_star_skin:character:v1",
       "resume": "checkpoint_server",
-      "special_reward": "skin_year_one_coat",
+      "special_reward": "outfit_year_one_coat",
       "quest_item_reissue": false,
       "status": "written_not_implemented"
     },
@@ -4516,7 +4516,7 @@
       "requires": [
         "q_breach"
       ],
-      "min_level": 21,
+      "min_level": 20,
       "group_min": 1,
       "kind": "survey",
       "objective": "Ranger les douze mots trouvés au fond des donjons, et leur répondre.",
@@ -4545,7 +4545,7 @@
       "requires": [
         "q_breach"
       ],
-      "min_level": 22,
+      "min_level": 20,
       "group_min": 1,
       "kind": "story",
       "objective": "Rallumer treize lanternes, et finir la fête commencée il y a un an.",

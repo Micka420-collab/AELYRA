@@ -1,0 +1,62 @@
+{
+  "sujet": "Maison Sauge 07, premier essai dans Unreal 5.9",
+  "statut": "Réussi sauf l'escalier",
+  "date": "2027-01-02, de 3 h 29 à 3 h 56, heure de Paris",
+  "code": "5221805",
+  "poste": "RTX 3070 Ti 8 Go, 16 Go de mémoire",
+  "carte": "/Game/Orea/Maisons/Sauge07/L_EssaiSauge07, carte d'essai ; L_Quai n'a pas changé d'un octet",
+  "import": {
+    "modeles": 142,
+    "triangles": 3228227,
+    "textures": 58,
+    "matieres": 10,
+    "instances": 111,
+    "variantes_de_finition": 12,
+    "lampes": 18,
+    "erreurs": 0
+  },
+  "cadence_dans_l_editeur": {
+    "vue": "1518 x 699 pixels, partie lancée dans l'éditeur, illumination « épique », 400 images par mesure",
+    "dehors_avec_la_maison": {
+      "images_par_seconde": 82.4,
+      "moyenne_ms": 12.13,
+      "p95_ms": 13.52,
+      "max_ms": 15.07
+    },
+    "dehors_sans_la_maison": {
+      "images_par_seconde": 94.2,
+      "moyenne_ms": 10.62,
+      "p95_ms": 11.43,
+      "max_ms": 17.51
+    },
+    "dedans": {
+      "images_par_seconde": 75.6,
+      "moyenne_ms": 13.24,
+      "p95_ms": 14.56,
+      "max_ms": 15.4
+    }
+  },
+  "marche_du_heros": [
+    {
+      "essai": "porte fermée",
+      "resultat": "arrêté au seuil pendant 4 s",
+      "attendu": true
+    },
+    {
+      "essai": "porte ouverte",
+      "resultat": "entré en 0,5 s",
+      "attendu": true
+    },
+    {
+      "essai": "escalier",
+      "resultat": "bloqué au palier : le volume penché de la rampe dépassait de 29 cm et ne laissait que 66 cm pour une capsule de 70",
+      "attendu": false
+    },
+    {
+      "essai": "escalier, volume de la rampe retiré",
+      "resultat": "monté au palier puis à l'étage, traversée du nid en 1 s",
+      "attendu": true
+    }
+  ],
+  "suite": "La rampe est refaite en boîtes debout et le calcul du plan prend la vraie capsule (35 cm, comptée 36). À rejouer dans Unreal avec le prochain lot de modèles."
+}

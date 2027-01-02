@@ -2,6 +2,7 @@ import random
 import unittest
 
 from tests.interface import parite
+from tools.combat import temper
 from tools.interface import partie
 from tools.interface.essais import inventaire
 
@@ -27,7 +28,8 @@ class Inventaire(unittest.TestCase):
         ref, dice, p = inventaire.reference(), random.Random(9), partie.shared()
         level, gear, class_id = p.game.world.levels[partie.ME], inventaire.worn("Yin"), "axe"
         bag = {i: n - (i in gear.values()) for (who, i), n in p.game.world.items.items() if who == partie.ME and n - (i in gear.values())}
-        pieces = sorted(i for i in bag if i in ref.equipment) + sorted(gear.values())
+        pieces = sorted(i for i in bag if temper.split(i)[0] in ref.equipment) + sorted(gear.values())
+        self.assertIn("tide_axe_t2", pieces)               # une pièce trempée se porte comme une autre
         operations = [["equip", dice.choice(pieces)] if dice.random() < .85 else ["unequip", dice.choice(("chest", "feet", "weapon"))] for _ in range(400)]
         operations += [["equip", i] for i in pieces if bag.get(i, 0) > 1 for _ in range(4)]      # le second exemplaire d'une pièce portée
         steps, classes, accepted, twice = parite.replay("inventaire", operations), set(), 0, 0
@@ -40,9 +42,9 @@ class Inventaire(unittest.TestCase):
                 want = class_id
             else:
                 if not bag.get(what):
-                    self.assertEqual(step["raison"], f"Il manque : {ref.items[what]['name']}")
+                    self.assertEqual(step["raison"], f"Il manque : {p.game.world.rules.items[what]['name']}")
                     continue
-                row = ref.equipment[what]
+                row = ref.equipment[temper.split(what)[0]]
                 if gear.get(row["slot"]) == what:
                     self.assertEqual(step["raison"], "Cette pièce est déjà portée")      # native/zone/realm.cpp ; tools/combat ne voit que la tenue finale
                     twice += 1
@@ -50,7 +52,7 @@ class Inventaire(unittest.TestCase):
                 gear[row["slot"]] = what
                 want = row["class_id"] if row["slot"] == "weapon" else class_id
                 if want != class_id:
-                    gear = {s: i for s, i in gear.items() if ref.equipment[i]["class_id"] in (None, want)}
+                    gear = {s: i for s, i in gear.items() if ref.equipment[temper.split(i)[0]]["class_id"] in (None, want)}
             try:
                 now = ref.character(want, "yin", level, gear)
             except ValueError as why:
