@@ -185,21 +185,36 @@ def ardoise(n, graine=19):
 
 
 def strate(n, graine=3):
-    """Pierre feuilletée des ruines d'Aelyra : des lames qui se décalent, jamais tout à fait parallèles."""
-    dx, dy = tord(n, 0.05, 2, graine, 5)
+    """Pierre feuilletée des ruines d'Aelyra : des bancs d'épaisseurs inégales, eux-mêmes faits de feuillets. Chaque banc avance ou recule, et se casse par morceaux."""
+    r = np.random.default_rng(graine)
+    dx, dy = tord(n, 0.050, 2, graine, 5)
+    ex, ey = tord(n, 0.006, 14, graine + 9, 3)
     y, x = np.mgrid[0:n, 0:n] / n
-    p = (y + dy + 0.35 * perlin(n, 2, graine=graine + 1) / 12) * 14
-    lame = np.floor(p)
-    f = p - lame
-    tir = np.random.default_rng(graine).uniform(0, 1, 14)[lame.astype(int) % 14]
-    large, grain = nuage(n, 3, 5, graine + 2, fy=5), nuage(n, 30, 4, graine + 3, 0.6)
-    rompu = lisse(nuage(n, 5, 4, graine + 4, fy=11), 0.10, 0.22)
-    h = 0.45 * tir + 0.35 * f * (0.5 + tir) + 0.35 * large + 0.12 * grain - 0.35 * lisse(f, 0.12, 0.0) - 0.30 * rompu
-    h = norme(h)
-    c = teinte((0.0, "#4c4a41"), (0.4, "#7b725e"), (0.7, "#a39678"), (1.0, "#c6b996"))(0.15 + 0.6 * tir + 0.5 * large)
-    c = c * (0.85 + 0.35 * grain[..., None])
-    c = pose(c, 0.7 * lisse(f, 0.14, 0.0), lineaire("#2e2a23"))
-    return Carreau(c, h, 0.030, 0.86 + 0.10 * grain, np.zeros((n, n)), 3.0, 1.2)
+    yy = (y + dy + ey) % 1.0
+    ep = r.gamma(2.2, 1.0, 17) + 0.35
+    bord = np.concatenate([[0], np.cumsum(ep)]) / ep.sum()
+    k = np.clip(np.searchsorted(bord, yy.ravel(), side="right") - 1, 0, len(ep) - 1).reshape(yy.shape)
+    bas, haut = bord[k], bord[k + 1]
+    f = (yy - bas) / (haut - bas)
+    au_bord = np.minimum(yy - bas, haut - yy)                                   # distance au joint, en part d'image
+    tir, tir2 = r.uniform(0, 1, len(ep))[k], r.uniform(0, 1, len(ep))[k]
+    # les cassures en travers : chaque banc a les siennes
+    pas = 2 + np.floor(3 * r.uniform(0, 1, len(ep))).astype(int)[k]
+    u = ((x + ex + tir2) * pas + 0.22 * nuage(n, 6, 3, graine + 6)) % 1.0
+    morceau = np.floor((x + ex + tir2) * pas + 0.22 * nuage(n, 6, 3, graine + 6)).astype(int) % pas
+    avance = np.random.default_rng(graine + 7).uniform(0, 1, (len(ep), 8))[k, morceau]
+    joint = lisse(np.minimum(u, 1 - u) / pas, 0.0042, 0.0010)
+    large, moyen, grain, fin = nuage(n, 3, 5, graine + 2, fy=4), nuage(n, 11, 4, graine + 8, 0.6, fy=22), nuage(n, 46, 4, graine + 3, 0.62), nuage(n, 190, 2, graine + 4, 0.7)
+    feuillet = nuage(n, 3, 4, graine + 5, 0.66, fy=74, decal=(dx, dy + ey))      # les feuillets dans le banc
+    creux = lisse(au_bord, 0.0052, 0.0008)
+    mange = lisse(nuage(n, 8, 5, graine + 11), 0.10, 0.30) * lisse(au_bord, 0.016, 0.0)
+    h = norme(0.42 * tir + 0.30 * avance + 0.16 * f + 0.24 * large + 0.13 * moyen + 0.11 * feuillet + 0.06 * grain + 0.02 * fin - 0.40 * creux - 0.30 * joint - 0.24 * mange)
+    c = teinte((0.0, "#57564f"), (0.30, "#78756a"), (0.55, "#9a937f"), (0.80, "#b9ae94"), (1.0, "#cdc4ac"))(np.clip(0.30 + 0.34 * tir + 0.14 * avance + 0.42 * large + 0.20 * moyen + 0.16 * feuillet, 0, 1))
+    c = pose(c, 0.42 * lisse(nuage(n, 4, 5, graine + 12, fy=9), 0.06, 0.34) * (tir2 > 0.45), lineaire("#8f6a42"))        # un banc ferrugineux sur deux
+    c = pose(c, 0.30 * lisse(nuage(n, 5, 4, graine + 13, fy=3), 0.10, 0.36), lineaire("#4f5b58"))
+    c = c * (0.90 + 0.26 * grain + 0.10 * fin)[..., None]
+    c = pose(c, 0.74 * np.maximum(creux, joint) + 0.30 * mange, lineaire("#2b2822"))
+    return Carreau(c, h, 0.034, 0.84 + 0.10 * grain + 0.06 * creux, np.zeros((n, n)), 3.0, 1.2)
 
 
 # ---- le Titan ------------------------------------------------------------------------------------------------------
@@ -229,11 +244,11 @@ def ecaille(n, graine=4):
         # craquelures : un filet fin de vieille peau, plus serré vers le bord
         filet = np.maximum(lisse(aretes(m, semis(90, g + 11, 0.95), (dx * 1.4, dy * 1.4)), 0.0060, 0.0010) * lisse(nuage(m, 3, 4, g + 13), -0.12, 0.16),
                            0.6 * lisse(aretes(m, semis(420, g + 12, 0.95), (dx, dy)), 0.0030, 0.0006) * lisse(nuage(m, 5, 4, g + 14), 0.02, 0.24))
-        # quelques vraies fentes : elles s'ouvrent en leur milieu et finissent en cheveu
+        # des fentes de cheveu ; les grandes, qu'on reconnaîtrait d'une plaque à l'autre, sont dans le maillage
         ouvre = lisse(nuage(m, 3, 4, g + 17), 0.02, 0.30)
-        fente = lisse(aretes(m, semis(14, g + 4, 1.0), (dx * 2.6 + 0.012 * b2, dy * 2.6)), 0.0012 + 0.0052 * ouvre, 0.0006 + 0.0012 * ouvre) * lisse(ouvre, 0.0, 0.25)
+        fente = lisse(aretes(m, semis(14, g + 4, 1.0), (dx * 2.6 + 0.012 * b2, dy * 2.6)), 0.0012 + 0.0014 * ouvre, 0.0005 + 0.0006 * ouvre) * lisse(ouvre, 0.0, 0.25)
         dome = 1 - rho.clip(0, 1) ** 2.6
-        h = 0.62 * dome + marche * efface + 0.12 * b1 + 0.055 * b2 + 0.018 * b3 - 0.12 * filet - 0.42 * fente - 0.05 * pas
+        h = 0.62 * dome + marche * efface + 0.12 * b1 + 0.055 * b2 + 0.018 * b3 - 0.10 * filet - 0.10 * fente - 0.05 * pas
         ton = 0.62 + 0.42 * b1 + 0.14 * dome + 0.16 * b2 + 0.05 * (k % 2) * efface
         c = teinte((0.0, "#6d6a5d"), (0.25, "#99917f"), (0.5, "#c3baa6"), (0.75, "#dfd8c7"), (1.0, "#f2ede1"))(ton)
         c = pose(c, 0.34 * lisse(nuage(m, 4, 4, g + 15), 0.02, 0.36), lineaire("#a9a79d"))        # voile gris de vieille peau
@@ -245,7 +260,7 @@ def ecaille(n, graine=4):
         c = pose(c, 0.70 * mousse, teinte((0.0, "#2c3416"), (0.5, "#59662c"), (1.0, "#8a9448"))(0.5 + 1.2 * b3))
         c = c * (0.93 + 0.12 * b3[..., None])
         c = pose(c, 0.42 * filet, lineaire("#6f6552"))
-        c = pose(c, 0.62 * fente, lineaire("#4a4436"))
+        c = pose(c, 0.40 * fente, lineaire("#5d5544"))
         z = (slice(m * (q // 2), m * (q // 2) + m), slice(m * (q % 2), m * (q % 2) + m))
         tout["c"][z], tout["h"][z] = c, h
         tout["r"][z] = 0.46 + 0.12 * b2 + 0.22 * vert + 0.34 * mousse - 0.10 * dome * lisse(b1, -0.1, 0.3) + 0.20 * fente + 0.08 * filet
@@ -258,9 +273,10 @@ def os(n, graine=5):
     dx, dy = tord(n, 0.016, 3, graine)
     fibre, fin = nuage(n, 30, 3, graine + 1, 0.6, fy=2, decal=(dx, dy)), nuage(n, 170, 2, graine + 2, 0.6, fy=12, decal=(dx, dy))
     grain, large = nuage(n, 90, 3, graine + 3, 0.65), nuage(n, 2, 4, graine + 4)
-    champ = nuage(n, 7, 6, graine + 12, 0.56, fy=3, decal=(dx, dy))
-    nu = lisse(champ, 0.255, 0.268)                                            # bord franc : une écaille d'os s'est détachée
-    levre = lisse(champ, 0.215, 0.255) * (1 - nu)
+    champ = nuage(n, 17, 5, graine + 12, 0.56, fy=8, decal=(dx, dy))           # de petites écailles, partout pareilles : une grande tache se reconnaîtrait à chaque répétition. Les grandes sont dans le maillage
+    seuil = float(np.quantile(champ, 0.984))
+    nu = lisse(champ, seuil, seuil + 0.012)                                    # bord franc : une écaille d'os s'est détachée
+    levre = lisse(champ, seuil - 0.040, seuil) * (1 - nu)
     alveole = piqures(n, 15000, graine + 13, 0.0062, np.ones((n, n)), (dx, dy), (1.0, 0.62))
     pores = piqures(n, 6000, graine + 5, 0.0016, lisse(nuage(n, 5, 5, graine + 6), 0.06, 0.34), (dx, dy), (1.0, 0.42))
     trous = piqures(n, 90, graine + 15, 0.0062, lisse(nuage(n, 3, 3, graine + 16), 0.0, 0.2), (dx, dy), (1.0, 0.6))                # là passaient les vaisseaux
@@ -397,14 +413,23 @@ def coulures(n, graine, nombre=520):
 
 
 def mousse(n, graine=15):
-    """Mousse d'ancre : brins serrés, vert olive, dorée au bout. Elle ne pousse que là où la sève éclaire."""
-    dx, dy = tord(n, 0.02, 5, graine)
-    brins = np.maximum(np.clip(perlin(n, 60, 22, graine + 1, (dx, dy)), 0, 1), np.clip(perlin(n, 84, 34, graine + 2, (dy, dx)), 0, 1))
-    large, moyen = nuage(n, 3, 4, graine + 3), nuage(n, 11, 4, graine + 4, 0.6)
-    h = norme(0.8 * brins + 0.45 * moyen + 0.2 * large)
-    c = teinte((0.0, "#141a0a"), (0.35, "#343f18"), (0.65, "#5f6d2b"), (0.88, "#8d9544"), (1.0, "#b9b063"))(0.22 + 0.62 * h + 0.35 * large)
-    c = pose(c, 0.45 * lisse(nuage(n, 4, 4, graine + 5), 0.10, 0.36), lineaire("#2f6458"))
-    return Carreau(c, h, 0.030, 0.90 - 0.10 * h, np.zeros((n, n)), 0.5, 1.6)
+    """Mousse d'ancre : des coussins serrés, hérissés de brins en étoile, olive au creux, dorés au bout. Entre eux, un peu de terre."""
+    ex, ey = tord(n, 0.007, 22, graine, 3)
+    large, moyen = nuage(n, 3, 4, graine + 3), nuage(n, 9, 4, graine + 4, 0.6)
+    d1, d2, i = cellules(n, semis(210, graine, 0.80), (ex, ey))
+    e1, e2, j = cellules(n, semis(5200, graine + 1, 0.70), (0.35 * ex, 0.35 * ey))
+    val = np.random.default_rng(graine).uniform(-1, 1, 420)[i]
+    ton = np.random.default_rng(graine + 1).uniform(-1, 1, 10400)[j]
+    dome = np.sqrt(np.clip(1 - (d1 / (0.5 * (d1 + d2) + 1e-6)) ** 2 * 0.92, 0, 1))      # un coussin : bombé, serré contre ses voisins
+    brin = lisse(e1, 0.0105, 0.0) ** 1.3                                        # un brin vu de dessus : une étoile, claire au milieu
+    fin = nuage(n, 210, 2, graine + 2, 0.7)
+    nu = lisse(large + 0.45 * moyen + 0.25 * (1 - dome), 0.36, 0.50)             # la terre, là où la mousse n'a pas pris
+    h = norme((0.62 * dome + 0.10 * val + 0.22 * brin * dome + 0.10 * moyen + 0.05 * fin) * (1 - 0.75 * nu) + 0.05 * nu * fin)
+    t = 0.16 + 0.34 * dome + 0.26 * brin + 0.10 * val + 0.10 * ton + 0.20 * large
+    c = teinte((0.0, "#0f1408"), (0.25, "#222c10"), (0.50, "#43511d"), (0.75, "#6f7a30"), (0.92, "#9a9a4c"), (1.0, "#b8ac66"))(np.clip(t, 0, 1))
+    c = pose(c, 0.55 * lisse(nuage(n, 5, 4, graine + 5), 0.12, 0.34) * brin, lineaire("#8a6a34"))      # des pointes sèches
+    c = pose(c, 0.86 * nu, teinte((0.0, "#1d1711"), (1.0, "#4a3c2b"))(np.clip(0.5 + 0.8 * fin + 0.4 * moyen, 0, 1)))
+    return Carreau(c, h, 0.024, 0.93 - 0.10 * brin * (1 - nu), np.zeros((n, n)), 0.5, 1.6)
 
 
 def craie(n, graine=13):

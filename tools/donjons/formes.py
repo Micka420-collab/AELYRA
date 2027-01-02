@@ -682,13 +682,15 @@ def os_long(m, points, gros, fin, r, d=0, cotes=12, pas=0.35, plat=0.8, matiere=
     fin_ = float(np.clip(0.26 * gros, 0.016, 0.075))       # de près, la finesse suit la grosseur de l'os
     q = courbe_souple(points, fin_ if d == 0 else pas * (1.6, 2.6, 4.5)[d - 1], (0.02, 0.25, 0.50, 0.90)[d])
     n = len(q)
-    k = int(np.clip(2 * np.pi * gros / fin_ * 1.5, 22, 40)) if d == 0 else max(5, int(round(max(cotes, 12, min(26, 2 * np.pi * gros / 0.115)) * (0.62, 0.42, 0.34)[d - 1])))
+    k = int(np.clip(2 * np.pi * gros * max(1.0, 0.5 + 0.5 * plat) / fin_ * 1.5, 22, 56)) if d == 0 else max(5, int(round(max(cotes, 12, min(26, 2 * np.pi * gros / 0.115)) * (0.62, 0.42, 0.34)[d - 1])))
     l0 = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=1))])
     s = l0 / l0[-1]
     ray = gros + (fin - gros) * s ** 0.8
     ray = ray * (1 + 0.42 * tete * lisse(s, 0.10, 0.0) + 0.22 * tete * lisse(s, 0.93, 1.0))
     g = r.uniform(0, 50)
     noeuds = [(r.uniform(0.12, 0.88) * l0[-1], r.uniform(0, 2 * np.pi), r.uniform(0.05, 0.13), r.uniform(0.7, 1.5)) for _ in range(int(min(5, 1 + l0[-1] / (9 * gros))))] if tete > 0 else []
+
+    plaies = [(r.uniform(0.10, 0.60) * l0[-1], r.uniform(-1.3, 1.3), r.uniform(0.030, 0.045), r.uniform(0.35, 0.75) * gros) for _ in range(int(min(4, l0[-1] / (14 * gros))))] if tete > 0 and gros > 0.18 else []
 
     def relief(l, a):
         z = 1 + 0.055 * np.sin(l * 2.1 + g) + 0.035 * np.sin(l * 5.3 + 2 * a + g) + 0.05 * np.cos(3 * a + 0.5 * l)
@@ -700,6 +702,9 @@ def os_long(m, points, gros, fin, r, d=0, cotes=12, pas=0.35, plat=0.8, matiere=
             bout = lisse(l / l0[-1], 0.13, 0.0) + lisse(l / l0[-1], 0.92, 1.0)
             tour = np.angle(np.exp(1j * a))
             z = z + 0.050 * bosse + (0.012 + 0.030 * bout * min(1, tete)) * grain
+            for lc, ac, f, e in plaies:                      # là, toute une plaque a sauté : bord franc, fond rugueux
+                x = np.hypot((l - lc) / (e * 1.5), np.angle(np.exp(1j * (a - ac))) * gros * max(1.0, plat) / e) + 0.55 * grain + 0.30 * bosse
+                z = z - f * lisse(x, 1.0, 0.90) * (1 - 0.35 * grain)
             z = z + 0.050 * np.exp(-(tour / 0.13) ** 2) * np.clip(0.7 + 1.4 * bosse, 0, 1.5) - 0.070 * np.exp(-((tour - 2.35 - 0.3 * bosse) / 0.26) ** 2) * lisse(l / l0[-1], 0.05, 0.25) * lisse(l / l0[-1], 1.0, 0.8)
         return z
     sec = lambda a: 1 + 0.16 * np.clip(np.cos(a), 0, 1) ** 3 - 0.06 * np.cos(2 * a)
@@ -708,6 +713,11 @@ def os_long(m, points, gros, fin, r, d=0, cotes=12, pas=0.35, plat=0.8, matiere=
     def couleur(l, a):
         z = np.broadcast_to((l / max(l[-1], 1e-6))[:, None], (len(l), len(a)))
         cr = (0.55 * lisse(z, 0.10, 0.0) if creux_bas else 0 * z) + 0.12
+        for lc, ac, f, e in plaies if d == 0 else ():       # la moelle est plus sombre que la peau
+            x = np.hypot((l[:, None] - lc) / (e * 1.5), np.angle(np.exp(1j * (a - ac)))[None] * gros * max(1.0, plat) / e) if np.ndim(l) == 1 else np.hypot((l - lc) / (e * 1.5), np.angle(np.exp(1j * (a - ac))) * gros * max(1.0, plat) / e)
+            p = np.stack(np.broadcast_arrays(l[:, None] if np.ndim(l) == 1 else l, gros * np.cos(a), gros * np.sin(a)), -1).reshape(-1, 3) / gros
+            x = x + 0.55 * volume(p, 0.26, 2, int(37 * g) + 2).reshape(x.shape) + 0.30 * volume(p, 0.85, 2, int(37 * g) + 1).reshape(x.shape)
+            cr = np.maximum(cr, 0.80 * lisse(x, 1.06, 0.96))
         for t in taches:                                    # une coulure par cercle, plus longue d'un côté
             bas = np.clip((t - z) * l[-1], 0, None)
             cr = np.maximum(cr, 0.95 * (z <= t) * np.exp(-bas / (0.22 + 0.30 * np.abs(np.sin(2.5 * a + 9 * t)))))

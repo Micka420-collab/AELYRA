@@ -604,6 +604,7 @@ def _ronde(D, p, lieu, portes):
     r = alea(plan.graine, p.id, 7)
     combat = G.combat(p.combat) if boss else None
     portees = G.portees(combat.creatures[0], combat.rayon) if boss else []
+    bord_vide = _cote_du_vide(plan, p) if boss else None
     garde = _axe_chaine(plan, p) if boss else None          # la chaîne de garde coupe le sol en deux : les dalles s'arrêtent à sa rigole
     for k in range(360 // A.SECTEUR):
         v, tour = k % 2, A.SECTEUR * k + (garde % A.SECTEUR if garde is not None else 0)
@@ -613,7 +614,9 @@ def _ronde(D, p, lieu, portes):
             n = D.module(f"{tete}_sol_{v}", A.sol_arene, C, v, **options)
         else:
             n = D.module(f"{tete}_sol_{v}_rigole_{bord}", H.ouvre, A.sol_arene, C, v, angle=float(bord), **options)
-        D.met(n, pose(cx, cy, z, tour), lieu, **(dict(patine=0.14, humide=0.60, cendre=0.10) if boss else {}))
+        # les embruns du gouffre mouillent le sol de ce côté ; ailleurs, l'eau reste au creux des dalles
+        embrun = max(0.0, np.cos(np.radians(tour + A.SECTEUR / 2) - bord_vide)) if boss and bord_vide is not None else 0.0
+        D.met(n, pose(cx, cy, z, tour), lieu, **(dict(patine=0.12, humide=round(0.47 + 0.36 * embrun, 3), cendre=0.10) if boss else {}))
     occ = []
     miennes = [(o, l) for (c, d), (o, l) in portes.items() if o.piece == p.id]
     entree = None
@@ -641,7 +644,7 @@ def _ronde(D, p, lieu, portes):
     else:                                                   # l'anneau rompu l'est une fois de plus : la chaîne passe au milieu
         D.met(D.module(f"{tete}_medaillon", H.ouvre, A.medaillon, C, angle=round(garde - vers, 3)), pose(cx, cy, z, vers), lieu)
     occ = sorted((u % (2 * np.pi), u % (2 * np.pi) + (v - u)) for u, v in occ)
-    baies = _cote_du_vide(plan, p) if boss else None
+    baies = bord_vide
     quartiers = _quartiers(plan, p, miennes, baies) if boss else {}
     nus = [quartiers[q.cote] for q in E.REPERES.get(plan.gardien, ()) if q.cote == "reste" and q.cote in quartiers]    # travée laissée nue pour un repère
     cotes, travees, portails = [], [], []
@@ -692,12 +695,12 @@ def _ronde(D, p, lieu, portes):
     lampe = A.lampe_cote(C, boss)
     for i, (t, _) in enumerate(cotes):
         g = pose(cx + rm * np.cos(t), cy + rm * np.sin(t), z, np.degrees(t) - 90)
-        D.met(D.module(f"{tete}_cote", A.cote_arene, C, boss), g, lieu)
-        D.lampe("POINT", (g @ [*lampe, 1])[:3], a.regle(ici, "arene_w"), lieu=lieu, rayon=0.17, priorite=1 if i % 4 == 0 else 2 if i % 2 == 0 else 3, portee=14)
+        D.met(D.module(f"{tete}_cote", A.cote_arene, C, boss), g, lieu, **(dict(patine=0.20, humide=0.24, cendre=0.05) if boss else {}))      # l'os reste pâle : il doit se lire sous les lampes
+        D.lampe("POINT", (g @ [*lampe, 1])[:3], a.regle(ici, "arene_w"), a.regle(ici, "lampe"), lieu=lieu, rayon=0.17, priorite=1 if i % 4 == 0 else 2 if i % 2 == 0 else 3, portee=14)
     D.met(D.module(f"{tete}_oculus", A.oculus, C, boss), pose(cx, cy, z), lieu)
     zn, zh, _ = A.gabarit(C, boss)
     j = a.jour_gardien if boss else a.regle(ici, "jour_arene")
-    D.lampe("SPOT", (cx, cy, z + zh + 8.0), j["watts"], j["couleur"], 0.5, lieu, vers=(cx + 1.0, cy + 0.4, z), angle=30, fondu=0.6, priorite=0, ombre=True, portee=zh + 14)
+    D.lampe("SPOT", (cx, cy, z + zh + 8.0), j["watts"], j["couleur"], 0.5, lieu, vers=(cx + 1.0, cy + 0.4, z), angle=j.get("angle", 30), fondu=j.get("fondu", 0.6), priorite=0, ombre=True, portee=zh + 14)
     _ciel(D, (cx, cy, z + zh + 8.92), A.gabarit(C, boss)[2] + 0.32, lieu, j["couleur"], 1.0)
     D.lampe("AREA", (cx, cy, z + zh - 2.0), a.regle(ici, "appoint_w"), a.appoint, 10.0, lieu, vers=(cx, cy, z), priorite=0, portee=zh + 6)
     _scene_arene(D, p, lieu, miennes, baies, cotes, rm)
@@ -845,8 +848,8 @@ def _repere_casque(D, g, lieu, q, cotes, salle):
     D.met(D.module("enseigne_casque", E.enseigne_casque), g, lieu, patine=0.12, cendre=0.05, seve=1.0)
     c = E.CASQUE
     D.lampe("SPOT", (g @ [2.4, -8.6, 3.6, 1])[:3], 3400, (1.0, 0.80, 0.62), 0.35, lieu, vers=tuple((g @ [0, c[1], c[2], 1])[:3]), angle=40, priorite=0, portee=14, reflet=0.0)
-    D.lampe("POINT", (g @ [*E.FENTE, 1])[:3], 700, (1.0, 0.16, 0.05), 0.12, lieu, priorite=1, portee=9, reflet=0.3)
-    D.lampe("AREA", (g @ [0, -5.0, 9.5, 1])[:3], 1300, (1.0, 0.13, 0.05), 5.0, lieu, vers=tuple((g @ [0, 0, 3.0, 1])[:3]), priorite=1, portee=14, reflet=0.0)
+    D.lampe("POINT", (g @ [*E.FENTE, 1])[:3], 420, (1.0, 0.16, 0.05), 0.12, lieu, priorite=1, portee=9, reflet=0.3)
+    D.lampe("AREA", (g @ [0, -5.0, 9.5, 1])[:3], 260, (1.0, 0.13, 0.05), 5.0, lieu, vers=tuple((g @ [0, 0, 3.0, 1])[:3]), priorite=1, portee=14, reflet=0.0)
     return E.CASQUE
 
 
@@ -889,8 +892,8 @@ def _scene_arene(D, p, lieu, portes, baies, cotes, rm):
             D.met(D.module(f"cascade_gouffre_{v}", V.cascade, l, haut + 25.0, 0.8, 4 + v), gb @ pose(x, y, haut, lacet_de(n)), lieu, seve=1.0)
         D.met(D.module("chaine_gouffre", A.chaine_gouffre), gb @ pose(-1.3, A.devant_gouffre(C), 0, lacet=24, roulis=6), lieu, role="chaine_gouffre", patine=0.42, humide=0.5)
         D.mobiles.append(Mobile("chaine_gouffre", "chaine", lieu, None, "treize_mesures", dict(balancement_deg=1.6, tension_s=1.4)))
-        D.lampe("AREA", (*(np.array([cx, cy]) + u * (rm + 12)), z + 13.0), 9000, (0.16, 0.82, 0.86), 13.0, lieu, vers=(cx - u[0] * 2, cy - u[1] * 2, z + 1.5), priorite=0, portee=40)
-        D.lampe("AREA", (*(np.array([cx, cy]) + u * (rm + 7)), z - 15.0), 5200, (0.10, 0.78, 0.72), 12.0, lieu, vers=(*(np.array([cx, cy]) + u * (rm + 9)), z + 6), priorite=1, portee=34)
+        D.lampe("AREA", (*(np.array([cx, cy]) + u * (rm + 12)), z + 13.0), 14000, (0.34, 0.80, 0.90), 13.0, lieu, vers=(cx - u[0] * 2, cy - u[1] * 2, z + 1.5), priorite=0, portee=40)
+        D.lampe("AREA", (*(np.array([cx, cy]) + u * (rm + 7)), z - 15.0), 5200, (0.22, 0.74, 0.76), 12.0, lieu, vers=(*(np.array([cx, cy]) + u * (rm + 9)), z + 6), priorite=1, portee=34)
     if p.genre == "arena" and "link" in str(p.combat):
         D.met(D.module("chaines_pendantes", R.chaines_pendantes), pose(cx, cy, z + A.gabarit(C)[1] - 0.6), lieu)
 

@@ -157,7 +157,8 @@ def mur_arene(cases, boss=False, v=0, d=0, tirage=0):
     lignes = r.uniform(-0.5, 0.8, 5)
     arase = lambda x: base + np.interp(x, np.linspace(-l / 2, l / 2, 5), lignes)
     niche = lambda p: v == 1 and abs(p[:, 0].mean()) < 0.62 and 1.0 < p[:, 1].mean() < 2.9
-    liste = appareil(l, base + 1.6, r.integers(1 << 30), assises=(0.42, 0.72), longueurs=(0.6, 1.75), z0=-0.6)
+    # chez le gardien, des blocs de la taille d'un homme : de loin, un mur et non des briques
+    liste = appareil(l, base + 1.6, r.integers(1 << 30), assises=(0.66, 1.12) if boss else (0.42, 0.72), longueurs=(1.05, 2.5) if boss else (0.6, 1.75), z0=-0.6)
     if v == 1:                                              # la niche se découpe dans les lits, au plus près des joints
         from .formes import coupe_convexe
         coupees = []
@@ -206,6 +207,11 @@ def mur_arene(cases, boss=False, v=0, d=0, tirage=0):
     return m
 
 
+def _gabarit_cote(boss):
+    """Une côte d'arène : rayon vers la salle, rayon le long du mur. Chez le gardien, ce sont de vraies côtes, deux fois plus larges qu'épaisses."""
+    return (0.36, 0.60) if boss else (0.34, 0.272)
+
+
 def cote_arene(cases, boss=False, d=0, v=0):
     """Côte géante : du sol à l'oculus d'un seul jet. Origine au pied, sur le nu du mur ; le centre de l'arène est vers -Y."""
     m, r = Maille(), alea("cote_arene", cases, boss, v)
@@ -214,10 +220,10 @@ def cote_arene(cases, boss=False, d=0, v=0):
     s = np.linspace(0.06, 1.0, 9)
     ra, z = profil(cases, boss, s)
     haut = np.column_stack([0 * s, ra - rm - 0.12, z - 0.10])
-    g = 0.40 if boss else 0.34
+    g, large = _gabarit_cote(boss)
     pied = [(0, 0.12, -0.7), (0, 0.10, 0.4), (0, 0.06, zn * 0.35), (0, 0.02, zn * 0.72), (0, -0.05, zn)]
-    os_long(m, np.vstack([pied, haut]), g, g * 0.52, r, d, cotes=14, haut=(0, -1, 0), pas=0.55, tete=0.55)
-    sabot(m, (0, 0.10, 0), g * 1.28, d)
+    os_long(m, np.vstack([pied, haut]), g, g * (0.60 if boss else 0.52), r, d, cotes=18 if boss else 14, haut=(0, -1, 0), pas=0.55, plat=large / g, tete=0.55, taches=(0.16, 0.29) if boss else ())
+    sabot(m, (0, 0.10, 0), g * 1.28, d, large=large * 1.16 if boss else None)
     collier(m, (0, 0.045, zn * 0.44), g * 1.02, d, h=0.19)
     collier(m, (0, 0.0, zn * 0.80), g * 0.98, d, h=0.12)
     if d < 2:                                               # la potence et sa lampe, au-dessus des têtes
@@ -229,7 +235,7 @@ def cote_arene(cases, boss=False, d=0, v=0):
 
 def lampe_cote(cases, boss):
     """Où brille la lampe d'une côte d'arène, dans le repère du module."""
-    g = 0.40 if boss else 0.34
+    g = _gabarit_cote(boss)[0]
     return np.array([0, -g - 0.55, gabarit(cases, boss)[0] * 0.44 + 0.24 - 0.50])
 
 

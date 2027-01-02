@@ -203,8 +203,11 @@ def mur_arene(cases, boss=False, v=0, tirage=0):
 
 
 def cote_arene(cases, boss=False, v=0):
-    g = 0.40 if boss else 0.34
-    return [fut(g * 1.22, -0.6, A.gabarit(cases, boss)[0], y=0.08)]
+    g, large = A._gabarit_cote(boss)
+    if not boss:
+        return [fut(g * 1.22, -0.6, A.gabarit(cases, boss)[0], y=0.08)]
+    a = (np.arange(10) + 0.5) * 2 * np.pi / 10
+    return [prisme(np.column_stack([large * 1.14 * np.cos(a), 0.08 + g * 1.20 * np.sin(a)]), -0.6, A.gabarit(cases, boss)[0])]
 
 
 def embrasure(cases, boss=False, decalage=0):

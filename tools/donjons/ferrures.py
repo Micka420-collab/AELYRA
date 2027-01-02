@@ -321,13 +321,20 @@ def collier(m, o, rayon, d=0, h=0.13, axe=(0, 0, 1), ouvre=None, serre=True, mat
     return m
 
 
-def sabot(m, o, rayon, d=0, graine=0):
-    """Le pied de cuivre d'une côte : large au sol, il se resserre et finit exactement sur l'os. Origine au sol ; il monte à 36 cm."""
+def sabot(m, o, rayon, d=0, graine=0, large=None):
+    """Le pied de cuivre d'une côte : large au sol, il se resserre et finit exactement sur l'os. Origine au sol ; il monte à 36 cm.
+    `rayon` : vers la pièce ; `large` : le long du mur, pour un os aplati."""
     o = np.asarray(o, float)
     r = alea("sabot", graine, int(rayon * 1e4))
-    c0, u, v, w, ray = section(m, o + (0, 0, 0.35), (0, 0, 1), rayon * 1.5, rayon * 0.8)
+    c0, u, v, w, ray = section(m, o + (0, 0, 0.35), (0, 0, 1), max(rayon, large or 0) * 1.5, rayon * 0.8)
     dc = (c0 - o) * (1, 1, 0)
-    k = cotes_rond(rayon, d, (20, 12, 8, 6))
+    k = cotes_rond(max(rayon, large or 0), d, (20, 12, 8, 6))
+    lx = large or rayon
+
+    def pied(a):
+        """Le contour au sol : une ellipse, longue dans le sens du mur."""
+        n = np.cos(a)[:, None] * u + np.sin(a)[:, None] * v
+        return 1 / np.sqrt((n[:, 0] / lx) ** 2 + (n[:, 1] / rayon) ** 2)
     an = np.linspace(0, 2 * np.pi, k + 1)
     f = r.uniform(0, 6.28, 4)
     bosse = (lambda a, z: 0.012 * np.sin(4 * a + f[0]) * np.sin(9 * z + f[1]) + 0.006 * np.sin(9 * a + f[2])) if d == 0 else (lambda a, z: 0 * a)
@@ -335,7 +342,7 @@ def sabot(m, o, rayon, d=0, graine=0):
     def place(a, z, x):
         """x : 0 suit l'os, 1 suit le cercle du pied."""
         t = np.clip(z / 0.36, 0, 1)
-        q = (ray(a) + 0.010) * (1 - x) + rayon * x * 1.0 + bosse(a, z) * (1 - abs(2 * t - 1))
+        q = (ray(a) + 0.010) * (1 - x) + pied(a) * x + bosse(a, z) * (1 - abs(2 * t - 1))
         return o + dc * t + (np.cos(a) * q)[:, None] * u + (np.sin(a) * q)[:, None] * v + np.full(len(a), z)[:, None] * w
     prof = [(-0.30, 1.10), (0.035, 1.10), (0.060, 1.04), (0.075, 0.96), (0.13, 0.84), (0.20, 0.62), (0.255, 0.42), (0.265, 0.62), (0.285, 0.66), (0.305, 0.60), (0.315, 0.30), (0.345, 0.16), (0.362, 0.10), (0.352, -0.06)]
     if d >= 1:
@@ -345,7 +352,7 @@ def sabot(m, o, rayon, d=0, graine=0):
     ton = r.uniform(0.40, 0.60)
     _bande(m, an, prof, lambda a, z, x: place(a, z, x), "Cuivre", lambda z, x: (ton, 0.75 if z < 0.02 else 0.55 if x < 0.2 or abs(z - 0.08) < 0.01 else 0.15, 0.85 if 0.03 < z < 0.07 or 0.26 < z < 0.31 else 0.32, 0.0), 1.0, vif=0.7)
     if d == 0:
-        n = max(5, int(round(2 * np.pi * rayon / 0.34)))
+        n = max(5, int(round(np.pi * (rayon + lx) / 0.34)))
         for i in range(n):
             a = 2 * np.pi * (i + r.uniform(-0.12, 0.12)) / n
             clou(m, place(np.array([a]), 0.052, 1.055)[0] + (0, 0, 0.001), (0.25 * np.cos(a), 0.25 * np.sin(a), 1.0), 0.017, d, "Cuivre", ton)

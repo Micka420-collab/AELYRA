@@ -26,7 +26,7 @@ class Ambiance:
     brume: tuple = (0.55, 0.80, 0.82)
     densite: float = 0.006
     jour_arene: dict = field(default_factory=lambda: dict(watts=70000, couleur=(1.0, 0.93, 0.80)))
-    jour_gardien: dict = field(default_factory=lambda: dict(watts=30000, couleur=(0.70, 0.92, 1.0)))
+    jour_gardien: dict = field(default_factory=lambda: dict(watts=78000, couleur=(0.80, 0.93, 1.0), angle=24, fondu=0.35))      # une seule colonne de jour, au milieu : le gardien s'y tient
     lieux: dict = field(default_factory=dict)
 
     def vie(self, z):
@@ -49,8 +49,8 @@ MAILLONS = Ambiance(
         "refectory": dict(vie=dict(patine=0.24, humide=0.14, cendre=0.10), clef_w=78.0, applique_w=26.0, appoint_piece_w=11.0, appoint=(0.16, 0.62, 0.78)),
         "round": dict(vie=dict(cendre=0.42), clef_w=170.0, applique_w=110.0),
         "shaft": dict(vie=dict(patine=0.62, humide=0.80, cendre=0.0), appoint_piece_w=44.0, appoint=(0.14, 0.74, 0.80)),
-        # la salle du gardien : peu de lampes, pour que chaque quartier ait la couleur de son repère
-        "gardien": dict(vie=dict(patine=0.42, humide=0.62, cendre=0.22), arene_w=330.0, appoint_w=300.0),
+        # la salle du gardien : le jour tombe au milieu, le gouffre éclaire à froid d'un côté, les lampes ne font que des halos
+        "gardien": dict(vie=dict(patine=0.36, humide=0.50, cendre=0.20), arene_w=210.0, appoint_w=105.0, lampe=(1.0, 0.70, 0.42)),
         # quatre combats, quatre lumières : le jour du quai, la lampe, la mer, puis la relève
         "arene_0": dict(vie=dict(cendre=0.36), jour_arene=dict(watts=52000, couleur=(1.0, 0.88, 0.70))),
         "arene_1": dict(vie=dict(humide=0.40, patine=0.34), jour_arene=dict(watts=30000, couleur=(1.0, 0.78, 0.50)), arene_w=1500.0, appoint_w=340.0),
