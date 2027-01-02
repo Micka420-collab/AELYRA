@@ -239,6 +239,7 @@ class Played:
         """`grid` : des tirages arrondis à 1/grid : à 10, ils tombent souvent pile entre deux humeurs."""
         self.rng, self.g, self.steps, self.want = Random(seed), Game(RULES, seed=seed), [], []
         self.w, self.n, self.mine, self.done, self.edges = self.g.world, 0, {}, Counter(), Counter()
+        self.w.fact = lambda who, kind, what: None     # l'expérience se joue ailleurs : cette page n'a que l'établi, et son niveau ne bouge pas tout seul
         draw = self.w.rng.next
         self.draws = []
         self.w.rng.next = lambda: self.draws.append(int(draw() * grid) / grid if grid else draw()) or self.draws[-1]

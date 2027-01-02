@@ -15,6 +15,7 @@ from .barter import Barter
 from .belt import Belt
 from .careful import Careful
 from .cities import Cities
+from .evolution import Evolution
 from .expedition import Expeditions
 from .falls import Falls
 from .feast import Feast
@@ -30,6 +31,7 @@ from .lost import Lost
 from .market import Market
 from .missions import Missions
 from .orders import Orders
+from .outfits import Outfits
 from .rarity import Tides, Trails, Wardrobe
 from .signs import Signs
 from .stalls import Stalls
@@ -86,6 +88,9 @@ COMMANDS = {
     "trail.claim": ("trails", "claim", "s"),
     "voice.set": ("voice", "set_voice", "bb"), "voice.mute": ("voice", "set_mute", "sb"), "voice.block": ("voice", "set_block", "sb"),
     "voice.talk": ("voice", "talk", "s"), "voice.hush": ("voice", "hush", ""), "voice.report": ("voice", "report", "s"),
+    "outfit.wear": ("outfits", "wear", "ss"), "outfit.remove": ("outfits", "remove", ""), "outfit.open": ("outfits", "open", "s"),
+    "outfit.sew": ("outfits", "sew", "si"), "outfit.mend": ("outfits", "mend", "si"), "outfit.tier": ("evolution", "wear_tier", "s"),
+    "title.wear": ("evolution", "wear_title", "o"), "look.show": ("evolution", "show", "sb"),
 }
 CHECKS = {
     "s": lambda v: type(v) is str and 0 < len(v) <= 80, "i": lambda v: type(v) is int and abs(v) <= MAX_AMOUNT, "b": lambda v: type(v) is bool,
@@ -144,14 +149,19 @@ class Game:
         self.voice = Voice(self.world, self.truces)
         self.keepsakes = Keepsakes(self.world, self.estates, self.expeditions, self.trails)
         self.bank = Bank(self.world, self.guilds, self.cities)
+        self.evolution = Evolution(self.world, self.truces, self.guilds, self.expeditions.ref)
+        self.outfits = Outfits(self.world, self.truces, self.cities, self.evolution)
+        self.world.fact, self.evolution.heard, self.evolution.dressed = self.evolution.fact, self.outfits.heard, self.outfits.seen
+        self.expeditions.ended, self.hunt.beaten = self.evolution.run, self.evolution.creature
         self.market.bank, self.bank.market = self.bank, self.market
         self.barter = self.bank.barter = Barter(self.world, self.cities, self.market)
         self.expeditions.entering = self.barter.crossed
+        self.falls.outfits = self.outfits
         self.falls.worth = self.barter.worth
         self.falls.gift = lambda a, b, worth: self.barter._gift(a, b, worth, 0)
         # Un seul branchement donne le compte d'un personnage : celui des pistes. Tout ce qui se limite par personne passe par lui.
         account = lambda who: self.trails.account(who)
-        for part in (self.tides, self.works, self.voice, self.flares, self.forge, self.careful, self.stalls, self.lost, self.signs, self.orders, self.keepsakes):
+        for part in (self.tides, self.works, self.voice, self.flares, self.forge, self.careful, self.stalls, self.lost, self.signs, self.orders, self.keepsakes, self.evolution):
             part.account = account
         self.bank.account_of = self.expeditions.firsts.account = account
         self.expeditions.firsts.guild_of = self.guilds.of.get
@@ -180,6 +190,7 @@ class Game:
         self.barter.sweep()
         self.falls.sweep()
         self.flares.sweep()
+        self.evolution.turn()
 
     def prepare(self, who, stats):
         """Statistiques de Reference.character avec le repas et la garde du moment. À appeler une fois, à l'entrée du combat."""

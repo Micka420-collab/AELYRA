@@ -33,7 +33,7 @@ class Workshop:
         recipe, item = self.ready(actor, recipe_id, count)
         self.spend(actor, recipe, count)
         self.w.move(None, actor, item["id"], self.yields(actor, recipe) * count, "craft")
-        self.practise(actor, recipe["profession"], count)
+        self.practise(actor, recipe, count)
         return item["id"]
 
     def spend(self, holder, recipe, count):
@@ -42,9 +42,11 @@ class Workshop:
             self.w.move(holder, None, row["item_id"], row["qty"] * count, "craft")
         self.w.pay(holder, None, recipe["fee_gold"] * count, "craft_fee")
 
-    def practise(self, who, profession, count):
-        key = (who, profession)
+    def practise(self, who, recipe, count):
+        """Qui a fait la pièce y gagne le métier, et la recette compte parmi celles qu'il a réussies : à l'établi, en ouvrage soigné ou sur commande."""
+        key = (who, recipe["profession"])
         self.w.assign(self.made, key, self.made.get(key, 0) + count)
+        self.w.fact(who, "recipe", recipe["id"])
 
     def engrave(self, feat, who):
         """Grave le premier nom, et seulement le premier. Vrai si c'est lui."""

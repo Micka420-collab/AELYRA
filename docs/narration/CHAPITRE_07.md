@@ -155,7 +155,7 @@ Halmyre attend sous ses lampes depuis huit cents ans. Les rues sont lavées, les
 Derrière Halmyre, un couloir. Au bout du couloir, la porte. Devant la porte, quelqu’un se tient debout depuis soixante et un ans, et n’ouvre à personne qui se prétend la relève.
 
 - **Donnée par** : La Dernière Veilleuse, Porte de Halmyre, dès la semaine 37
-- **Conditions** : niveau 18, quête précédente : Vous êtes la relève ?
+- **Conditions** : niveau 17, quête précédente : Vous êtes la relève ?
 - **Récompenses** : 82 or, Éclat d’Écho, Fil de Mémoire
 - **Secours** : Marésonée t’accompagne après deux chutes. La rencontre s’adapte à une seule personne.
 - **En cas d’échec** : Une chute ramène au début du couloir. La Veilleuse, elle, n’a pas bougé.
@@ -205,7 +205,7 @@ Derrière Halmyre, un couloir. Au bout du couloir, la porte. Devant la porte, qu
 Cette nuit, pour la première fois, des gens d’en haut tiendront la porte et des gens d’en bas dormiront. Seuillan a écrit les consignes. Il les a écrites sur du pain, il n’avait rien d’autre.
 
 - **Donnée par** : Seuillan, Halmyre, dès la semaine 39
-- **Conditions** : niveau 19, quête précédente : Celle qui ne s’assoit pas
+- **Conditions** : niveau 18, quête précédente : Celle qui ne s’assoit pas
 - **Récompenses** : 84 or, Lampe de veille à ton nom
 - **Secours** : La liste de Seuillan tourne toutes les trois heures. On peut s’y inscrire n’importe quel jour.
 - **En cas d’échec** : Une chute ramène au bas de l’escalier. La garde continue, quelqu’un a pris ta place.
@@ -702,7 +702,7 @@ Halmyre a noté chaque garde depuis le premier soir : le nom, l’heure, l’hum
 Une fois par an, Halmyre joue la même pièce. Elle parle de géants étourdis, d’une échelle trop courte et d’un oubli. Cette année, pour la première fois, les personnages sont dans la salle.
 
 - **Donnée par** : Marésonée, Halmyre, dès la semaine 39
-- **Conditions** : niveau 19, quête précédente : Celle qui ne s’assoit pas, Le prix d’un parapluie
+- **Conditions** : niveau 18, quête précédente : Celle qui ne s’assoit pas, Le prix d’un parapluie
 - **Récompenses** : 48 or, Texte des « Gens d’à côté »
 - **Secours** : La pièce se rejoue autant de soirs qu’il faut.
 - **En cas d’échec** : Aucun échec possible. Un trou de mémoire se souffle.

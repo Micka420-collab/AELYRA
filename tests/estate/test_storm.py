@@ -4,10 +4,11 @@ from random import Random
 import unittest
 
 from tests.estate.test_estate import A, B, C, RULES
-from tests.estate.test_rarity import REF, Rare
+from tests.estate.test_rarity import PEARL, REF, Rare
 from tools.combat.bots import make
 from tools.estate.game import COMMANDS
 from tools.estate.world import Refused
+from tools.story.engine import State, World as Tale
 
 D, E = "c:dan", "c:eve"
 PEOPLE = (A, B, C, D, E)
@@ -38,6 +39,11 @@ class StormTest(Rare):
                 for a in (self.animal(who, sex=sex), self.animal(who, sex=sex, family="fold_hare", ready=False)):
                     if a.family == "caravan_beast":
                         self.do(who, "animal.move", a.id, pen)
+            for quest in ("q_pearl_hunt", "q_relay", "q_rhyme"):
+                g.evolution.tell(who, "quest", quest)
+            w.grant(who, 0, [(PEARL, 13)])             # des nacres d'une marée d'avant, que le compte des marées connaît
+        g.tides.found = g.tides.opened[(0, 0)] = 13 * len(PEOPLE)
+        g.outfits.story = lambda who: (State("Voyageur", flags=frozenset({"relay_watch"})), Tale())
         for who in PEOPLE:                                     # des gens de métier, connus du comptoir ; un procédé retrouvé jadis s'enseigne
             g.workshop.made.update({(who, trade): 80 for trade in ("alchemy", "cooking", "forge", "woodwork")})
             g.stalls.esteem[(who, "city_orea")] = 400
@@ -122,7 +128,7 @@ class StormTest(Rare):
         if who not in g.guilds.of and rng.random() < .1:
             command = rng.choice(("guild.accept", "guild.accept", "guild.create"))
         table = g.barter.tables.get(g.barter.at.get(who))
-        waiting = [c for c, on in (("belt.arrive", who in g.belt.leaving), ("bank.cancel", any(row["from"] == who for row in g.bank.pending.values())), ("work.play", who in g.careful.open), ("dungeon.leave", who in g.expeditions.inside), ("flare.douse", who in g.flares.by), ("tide.gather", g.tides.water() and g.tides.channel.get(who, ("",))[0] in g.tides.nests), ("tide.haul", g.tides.water() and g.tides.boats.get(who, ())[:2] == g.tides.water()),
+        waiting = [c for c, on in (("belt.arrive", who in g.belt.leaving), ("bank.cancel", any(row["from"] == who for row in g.bank.pending.values())), ("work.play", who in g.careful.open), ("dungeon.leave", who in g.expeditions.inside), ("tide.reach", who not in g.tides.channel and g.tides.visible(who)), ("flare.douse", who in g.flares.by), ("tide.gather", g.tides.water() and g.tides.channel.get(who, ("",))[0] in g.tides.nests), ("tide.haul", g.tides.water() and g.tides.boats.get(who, ())[:2] == g.tides.water()),
                                    ("barter.accept", any(x[0] == who for x in g.barter.asked.values())), ("barter.offer" if table and not table["goods"].get(who) else rng.choice(("barter.agree", "barter.agree", "barter.offer", "barter.leave")), table),
                                    (rng.choice(("guild.sign", "guild.sign", "guild.refuse")), g.guilds.guild_of(who) and g.guilds.guild_of(who).asked)) if on]
         if waiting and rng.random() < (.9 if any(c.startswith("barter") for c in waiting) else .25):
@@ -167,6 +173,9 @@ class StormTest(Rare):
         house = any_((e for e in homes if e.rooms), None)
         street = any_((e.id for e in g.estates.owned.values() if e.rooms and g.estates.can_enter(who, e.id)), "e0")
         souvenirs = [[place, rng.randrange(room), rng.choice(g.keepsakes.proofs(who) or ["rien"])] for place, (_, room) in (g.keepsakes.places(house, "main") if house else {}).items() if rng.random() < .3]
+        outfit = any_(o for p, o in g.outfits.owned if p == who)
+        torn = any_((o for p, o in g.outfits.trouble if p == who and g.outfits.state(p, o) == "lost"), outfit)
+        mend = lambda o: g.outfits.r["mend"]["gold"][g.outfits.rows[o]["rarity"]] if o in g.outfits.rows else 40
         args = {
             "animal.tame": lambda: ("caravan_beast", "song_lure"), "animal.name": lambda: (animal, "Petit Quai"), "animal.feed": lambda: (animal, any_(h.family(a)["diet"]) if a else "rien"),
             "animal.move": lambda: (animal, rng.choice((None, pen))), "animal.evolve": lambda: (animal, rng.choice("ab")), "animal.equip": lambda: (animal, rng.choice(list(RULES.gear))),
@@ -198,6 +207,9 @@ class StormTest(Rare):
             "stall.swap": lambda: (rng.choice(list(g.stalls.today(at))), 1), "stall.gift": lambda: (at,), "lost.try": lambda: ("lost_tide", rng.sample(g.lost.rows["lost_tide"]["among"], 4)), "lost.learn": lambda: ("lost_tide", g.lost.rows["lost_tide"]["fee_gold"]),
             "order.seek": lambda: (item, rng.choice((1, 3)), rng.choice((2, 30, 5000)), rng.choice((None, None, mate, who))), "order.make": lambda: (rng.choice(list(RULES.recipes)), rng.choice((1, 2)), rng.choice((0, 3, 900)), rng.choice((None, None, mate))),
             "order.fill": lambda: (ordered, 1, g.orders.open.get(ordered, {"price": 1})["price"], 4), "order.take": lambda: (ordered, 4), "order.cancel": lambda: (ordered, 4),
+            "outfit.wear": lambda: (outfit, any_(x["id"] for x in g.outfits.rows[outfit]["looks"]) if outfit in g.outfits.rows else "rien"), "outfit.open": lambda: (outfit,),
+            "outfit.sew": lambda: ("outfit_lit_window", rng.choice((200, 200, 150))), "outfit.mend": lambda: (torn, mend(torn)), "outfit.tier": lambda: (rng.choice(g.evolution.r["plates"])["id"],),
+            "title.wear": lambda: (rng.choice((None, *g.evolution.titles)),), "look.show": lambda: (rng.choice(("title", "seniority", "guild", "level")), rng.random() < .5),
             "voice.talk": lambda: (rng.choice(("speech", "whisper", "shout")),), "voice.report": lambda: (any_(g.voice.heard.get(who, ()), mate),),
         }.get(command)
         if args is None:
@@ -222,14 +234,16 @@ class StormTest(Rare):
 
     def test_every_command_succeeds_and_nothing_is_created(self):
         """Une seule année peut manquer de chance : on en rejoue d'autres jusqu'à ce que chaque commande ait réussi au moins une fois."""
-        done, tried = Counter(), Counter()
+        done, tried, proofs, self.fallen = Counter(), Counter(), set(), 0
         for seed in range(3, 11):
             if seed > 3:
                 self.setUp()
-            self.year(Random(seed), done, tried)
+            self.year(Random(seed), done, tried, proofs)
             if all(done[c] for c in COMMANDS):
                 break
         self.assertEqual({c: tried[c] for c in COMMANDS if not done[c]}, {}, "chaque commande doit aussi réussir, sinon l’essai ne prouve rien")
+        self.assertEqual(proofs, {("craft.make", "recipe"), ("work.play", "recipe"), ("work.finish", "recipe"), ("order.fill", "recipe"), ("animal.birth", "birth"), ("works.give", "work"), ("feast.fit", "boat")}, "aucune autre demande ne fait avancer un personnage : ni or, ni vente, ni don")
+        self.assertGreater(self.fallen, 0, "aucune tenue n’est jamais tombée, l’essai ne prouve rien pour elles")
         self.assertGreater(sum(done.values()), 3000)
         self.assertGreater(sum(done[c] >= 10 for c in COMMANDS), 60)
 
@@ -241,8 +255,16 @@ class StormTest(Rare):
         held = {holder for holder, n in w.gold.items() if n} | {holder for (holder, _), n in w.items.items() if n}
         return sorted(h for h in held if h[2:] not in waiting.get(h[0], {h[2:]}))
 
-    def year(self, rng, done, tried):
+    def year(self, rng, done, tried, proofs):
+        asked = [None]
         self.peopled(rng)
+        fact = self.w.fact
+
+        def told(who, kind, what):
+            if asked[0]:
+                proofs.add((asked[0], kind))
+            fact(who, kind, what)
+        self.w.fact = told
         for tide in (10, 11, 12, 13):                      # jours de marée, pendant la fête : une journée lente, puis des semaines rapides
             self.w.now = max(self.w.now, (28 * tide - 1) * 24.0 - 100)
             self.crews()
@@ -257,6 +279,7 @@ class StormTest(Rare):
                 command, args = self.order(rng, who)
                 before = self.photo() if step % 60 == 0 else None
                 tried[command] += 1
+                asked[0] = command
                 try:
                     self.do(who, command, *args)
                     done[command] += 1
@@ -264,6 +287,10 @@ class StormTest(Rare):
                     if before is not None:
                         self.assertEqual(before, self.photo(), command)
                         self.assertEqual(self.orphans(), [], command)
+                asked[0] = None
+                lying = sorted((b["owner"], b["outfit"]) for b in self.g.falls.bundles.values() if b["outfit"])
+                self.assertEqual(lying, sorted(k for k, state in self.g.outfits.trouble.items() if state == "fallen"), "une tenue à terre est dans un baluchon, et dans un seul : " + command)
+                self.fallen += len(lying)
             self.assertEqual((self.w.audit(), self.orphans()), ([], []))
 
 

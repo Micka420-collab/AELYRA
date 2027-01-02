@@ -15,7 +15,8 @@ from ..combat import temper
 
 DATA = Path(__file__).resolve().parents[2] / "design" / "data"
 TABLES = ("items", "zones", "creatures", "recipes")
-FILES = ("breeding", "mounts", "food", "estate", "economy", "rarities", "voice", "events", "loot_tables", "quests", "missions", "falls", "keepsakes", "equipment", "crafts")
+FILES = ("breeding", "mounts", "food", "estate", "economy", "rarities", "voice", "events", "loot_tables", "quests", "missions", "falls", "keepsakes", "equipment", "crafts",
+         "evolution", "experience", "outfits", "server_choices", "ruins", "crossings")
 MAX_AMOUNT = 10 ** 9
 MAX_REQUESTS = 5000                        # demandes réussies par personnage et par jour : borne la mémoire qu'un client peut occuper
 
@@ -112,6 +113,7 @@ class World:
         self.seals = [(0, "")]                 # empreintes en chaîne du journal : (lignes couvertes, empreinte)
         self.log = []                          # journal, ajout seul
         self.levels = {}                       # personnage -> niveau, tenu par le serveur
+        self.fact = lambda who, kind, what: None   # posé par Game : le guichet de l'évolution, voir evolution.py
         self.done = {}                         # jour de la clé -> personnage -> clé -> (empreinte, résultat)
         self.oldest_day = 0                    # les clés datées d'avant ce jour sont oubliées, donc refusées
         self._undo = None

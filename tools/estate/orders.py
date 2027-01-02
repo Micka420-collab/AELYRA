@@ -110,7 +110,7 @@ class Orders:
             made, over = item["id"], gold
             self.workshop.spend(holder, recipe, qty)
             self.w.move(None, holder, made, self.workshop.yields(actor, recipe) * qty, "craft")
-            self.workshop.practise(actor, recipe["profession"], qty)
+            self.workshop.practise(actor, recipe, qty)
         self._settle(holder, row["owner"], actor, pair, before, made, gold, over)
         self.signs.note(actor, row["owner"], made, row["city"])
         self.w.assign(self.open, oid, {**row, "qty": row["qty"] - qty})

@@ -365,6 +365,51 @@ class OutfitTest(FallBase):
         self.assertEqual((self.on, self.calls), ({A: "tenue"}, []))
 
 
+class WardrobeTest(FallBase):
+    """Les mêmes chutes avec la vraie armoire : ce que tient le baluchon et ce que dit l'armoire vont toujours ensemble."""
+    OUTFIT = "outfit_thousand"
+
+    def setUp(self):
+        super().setUp()
+        self.o = self.g.outfits
+        self.w.within(self.o._give, A, self.OUTFIT)
+        self.do(A, "outfit.wear", self.OUTFIT, "inside")
+
+    def where(self):
+        """Ce que porte A, l'état de sa tenue, et à qui sont les tenues que tiennent les baluchons."""
+        return self.o.worn(A), self.o.state(A, self.OUTFIT), [(b["owner"], b["outfit"]) for b in self.f.bundles.values()]
+
+    def test_ones_own_bundle_gives_it_back_whole(self):
+        self.go(WILD)
+        bid = self.die()["bundle"]
+        self.assertEqual(self.where(), (None, "fallen", [(A, self.OUTFIT)]))
+        self.no(A, "outfit.wear", self.OUTFIT, "inside")
+        self.untie(A, bid)
+        self.assertEqual(self.where(), (None, None, []))
+        self.w.advance(1)
+        self.do(A, "outfit.wear", self.OUTFIT, "inside")
+        self.assertEqual(self.where(), (self.OUTFIT, None, []))
+
+    def test_another_hand_leaves_it_to_be_sewn_and_wins_nothing(self):
+        self.go(DUEL, A, B)
+        self.untie(B, self.die()["bundle"])
+        self.assertEqual(self.where(), (None, "lost", []))
+        self.assertEqual([who for who, outfit in self.o.owned], [A])
+
+    def test_time_leaves_it_to_be_sewn(self):
+        self.go(WILD)
+        self.die()
+        self.w.advance(RULES.falls["fall"]["zones"]["frontier_pve"]["keep_h"] + 1)
+        self.f.sweep()
+        self.assertEqual(self.where(), (None, "lost", []))
+
+    def test_a_seal_keeps_it_on(self):
+        self.go(WILD)
+        self.give(A, SEAL)
+        self.assertTrue(self.die()["sealed"])
+        self.assertEqual(self.where(), (self.OUTFIT, None, []))
+
+
 class HookTest(FallBase):
     """Les deux accroches de l'expérience : une fois par victoire, et tout revient si la suite échoue."""
     def test_a_creature_counts_once(self):

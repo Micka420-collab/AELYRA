@@ -126,7 +126,7 @@ class Careful:
         given = temper.name(out, 1) if dipped else out
         qty = self.workshop.yields(actor, recipe) * count
         self.w.move(None, actor, given, qty, "craft")
-        self.workshop.practise(actor, trade, count + g["practice"])
+        self.workshop.practise(actor, recipe, count + g["practice"])
         if best:
             self.w.assign(self.fame, (actor, trade), self.fame.get((actor, trade), 0) + 1)
         first = best and self.workshop.engrave("master:" + o["recipe"], actor)
