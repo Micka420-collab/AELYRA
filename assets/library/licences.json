@@ -16,8 +16,20 @@
    "agentonair.itch.io/50-medieval-props-free-3d-pack",
    "ambientcg.com",
    "api.polyhaven.com",
+   "archive.org/details/Designers-Choice-Collection-Human",
    "bigsoundbank.com",
+   "freesound.org/s/112579",
+   "freesound.org/s/147589",
+   "freesound.org/s/183450",
+   "freesound.org/s/249160",
+   "freesound.org/s/273399",
+   "freesound.org/s/369981",
+   "freesound.org/s/394178",
+   "freesound.org/s/817062",
+   "freesound.org/s/829499",
    "github.com/makehumancommunity/mpfb2",
+   "github.com/sgossner/VCSL",
+   "github.com/sgossner/VSCO-2-CE",
    "kaylousberg.itch.io/kaykit-adventurers",
    "kaylousberg.itch.io/kaykit-dungeon-remastered",
    "kaylousberg.itch.io/kaykit-skeletons",
@@ -99,7 +111,8 @@
   "basis": "Fichiers LICENSE des dépôts, relevés par le catalogue d’Oréa.",
   "sites": [
    "github.com/alessandrobelli/InventoryPluginUE5",
-   "github.com/zeux/meshoptimizer"
+   "github.com/zeux/meshoptimizer",
+   "packages.ubuntu.com/source/noble/musescore-general-soundfont"
   ]
  },
  {
@@ -185,11 +198,13 @@
   "checked_at": "2026-12-30",
   "basis": "Résumé officiel et sections 2, 3 et 6 du texte juridique consultés ; avis d’un juriste conseillé avant la sortie du jeu.",
   "sites": [
+   "doi.org/10.5281/zenodo.20428705",
    "www.fab.com/listings/09bdff8c-c268-41af-b55b-c1879faf9f21",
    "www.fab.com/listings/15f8225f-057b-4536-af62-7a43ec328632",
    "www.fab.com/listings/2423c639-983b-4378-903c-d4b1428924e8",
    "www.fab.com/listings/8c34c78c-8177-4673-86ef-361b3a62d796",
-   "www.fab.com/listings/dd5161df-b9b5-424c-85c3-af7527ce301c"
+   "www.fab.com/listings/dd5161df-b9b5-424c-85c3-af7527ce301c",
+   "zenodo.org/records/1193957"
   ]
  },
  {
@@ -210,6 +225,76 @@
   "sites": [
    "gdc.sonniss.com",
    "sonniss.com"
+  ]
+ },
+ {
+  "id": "PDM-1.0",
+  "name": "Domaine public, marque Creative Commons 1.0",
+  "url": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "conditions": [
+   "La marque signale une œuvre déjà libre de droits : elle n'est pas un contrat, garder la page qui le dit.",
+   "Ne couvre ni les marques ni le droit à l'image.",
+   "Partage limité au projet par prudence : la liste LIBRES de l'outil ne comprend pas cette marque."
+  ],
+  "basis": "Page de la marque et page de chaque enregistrement.",
+  "commercial_use": true,
+  "attribution_required": false,
+  "redistribution": "collaborateurs",
+  "checked_at": "2027-01-02",
+  "sites": [
+   "archive.org/details/aporee_14739_17195",
+   "archive.org/details/aporee_14776_17234",
+   "archive.org/details/aporee_21933_25483",
+   "archive.org/details/aporee_22213_25786",
+   "archive.org/details/aporee_29474_33918",
+   "archive.org/details/aporee_47540_54018",
+   "archive.org/details/aporee_51101_58332",
+   "archive.org/details/aporee_51771_59136",
+   "archive.org/details/aporee_51900_59267",
+   "archive.org/details/aporee_51905_59274",
+   "archive.org/details/aporee_54309_62138",
+   "archive.org/details/aporee_54877_62741",
+   "archive.org/details/aporee_59437_68217",
+   "archive.org/details/aporee_72653_84825",
+   "archive.org/details/sow-blacksmith-ed1"
+  ]
+ },
+ {
+  "id": "LicenseRef-NPS-Domaine-Public",
+  "name": "National Park Service, domaine public",
+  "url": "https://www.nps.gov/yell/learn/photosmultimedia/soundlibrary.htm",
+  "conditions": [
+   "Le service demande de citer le parc et la personne qui a enregistré.",
+   "Ne pas laisser croire que le service soutient le jeu.",
+   "Partage limité au projet par prudence : la liste LIBRES de l'outil ne comprend pas ce cas."
+  ],
+  "basis": "Page de la sonothèque du parc de Yellowstone.",
+  "commercial_use": true,
+  "attribution_required": false,
+  "redistribution": "collaborateurs",
+  "checked_at": "2027-01-02",
+  "sites": [
+   "www.nps.gov/subjects/sound/sounds-thunder.htm",
+   "www.nps.gov/yell/learn/photosmultimedia/sounds-soundscapes.htm",
+   "www.nps.gov/yell/learn/photosmultimedia/sounds-thunder.htm"
+  ]
+ },
+ {
+  "id": "LicenseRef-Iowa-MIS",
+  "name": "Université de l'Iowa, usage libre",
+  "url": "https://theremin.music.uiowa.edu/MIS.html",
+  "conditions": [
+   "Usage permis dans tout projet, sans restriction, écrit sur la page de l'université.",
+   "Crédit volontaire conservé.",
+   "Partage limité au projet par prudence : la liste LIBRES de l'outil ne comprend pas ce cas."
+  ],
+  "basis": "Page des Musical Instrument Samples.",
+  "commercial_use": true,
+  "attribution_required": false,
+  "redistribution": "collaborateurs",
+  "checked_at": "2027-01-02",
+  "sites": [
+   "theremin.music.uiowa.edu/MIS.html"
   ]
  }
 ]

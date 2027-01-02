@@ -1,5 +1,9 @@
 #include "hull.h"
 
+#include "fields.h"
+
+#include <algorithm>
+
 namespace aelyra::world {
 namespace {
 
@@ -41,17 +45,23 @@ double cells(double x, double y, double z, uint32_t seed, uint32_t* who = nullpt
     return f2 - f1;
 }
 
-constexpr double kEyeB = 193, kEyeY = 99, kEyeV = 80, kEyeR = 25.4;  // l'œil gauche, dans le repère de la tête
+constexpr double kEyeR = 25.4;         // rayon du globe pour lequel les paupières sont dessinées
+const V3 kEyeAt{193, 99, 80};          // et sa place : l'arcade et le cerne suivent l'œil de la recette
 
 }  // namespace
 
 // ---------------------------------------------------------------------------------------------- bord de la carapace
 
+// Un point du buste ou du bord tient dans l'île : sans cette borne, un zéro de trop réserverait des gigaoctets.
+static bool inside(V3 p) { return dabs(p.x) <= 2016 && dabs(p.y) <= 2016 && p.z >= -200 && p.z <= 700; }
+
 bool Rim::load(const Json& j, std::string& error) {
+    if (!Fields{"rim", error}.only(j, {"line", "notches", "crest", "join", "streams", "rise_m", "groove_m", "skirt_m"})) return false;
     std::vector<std::vector<double>> c;
     for (auto& row : j["line"].items) {
-        if (row.items.size() != 4) { error = "rim.line : [x, y, altitude, avancée] attendu"; return false; }
-        c.push_back({num_at(row, 0), num_at(row, 1), num_at(row, 2), num_at(row, 3)});
+        if (row.items.size() != 5) { error = "rim.line : [x, y, altitude, avancée, longueur de la côte] attendu"; return false; }
+        c.push_back({num_at(row, 0), num_at(row, 1), num_at(row, 2), num_at(row, 3), num_at(row, 4)});
+        if (!inside({c.back()[0], c.back()[1], c.back()[2]}) || !(c.back()[3] >= 0 && c.back()[3] <= 60) || !(c.back()[4] > 60 && c.back()[4] < 800)) { error = "rim.line : point hors de l'île, avancée hors de 0 à 60 m, ou côte hors de 60 à 800 m"; return false; }
     }
     if (c.size() < 4) { error = "rim.line : quatre points au moins"; return false; }
     const int n = int(c.size()), sub = 12;
@@ -63,6 +73,7 @@ bool Rim::load(const Json& j, std::string& error) {
             q.p = {catmull(a[0], b[0], d[0], e[0], t), catmull(a[1], b[1], d[1], e[1], t)};
             q.z = catmull(a[2], b[2], d[2], e[2], t);
             q.lip = dmax(0, catmull(a[3], b[3], d[3], e[3], t));
+            q.reach = dmax(60, catmull(a[4], b[4], d[4], e[4], t));
             line_.push_back(q);
         }
     }
@@ -81,13 +92,13 @@ bool Rim::load(const Json& j, std::string& error) {
         notch_.push_back(last * length());
     }
     if (notch_.size() < 2) { error = "rim.notches : deux sillons au moins"; return false; }
-    rise = j["rise_m"].num(); reach = j["reach_m"].num(); groove_ = j["groove_m"].num();
+    rise = j["rise_m"].num(); groove_ = j["groove_m"].num();
     skirt_ = j["skirt_m"].num();
-    if (!(rise > 0 && rise < 500 && reach > 40 && reach < 800 && groove_ >= 0 && groove_ < 60 && skirt_ > 20 && skirt_ < 400)) { error = "rim : rise_m, reach_m, groove_m ou skirt_m hors bornes"; return false; }
+    if (!(rise > 0 && rise < 500 && groove_ >= 0 && groove_ < 60 && skirt_ > 20 && skirt_ < 400)) { error = "rim : rise_m, groove_m ou skirt_m hors bornes"; return false; }
     const Json& crest = j["crest"];
     for (auto& row : crest.items) {
         const V2 q{num_at(row, 0), num_at(row, 1)};
-        if (row.items.size() != 3) { error = "rim.crest : [x, y, altitude] attendu"; return false; }
+        if (row.items.size() != 3 || !inside({q.x, q.y, num_at(row, 2)})) { error = "rim.crest : [x, y, altitude] attendu, dans l'île"; return false; }
         if (crest_.empty()) { axis_o_ = q; const Json& end = crest.items.back(); axis_ = unit_of(V2{num_at(end, 0), num_at(end, 1)} - q); }
         const double along = dot(q - axis_o_, axis_);
         if (!crest_.empty() && along <= crest_.back().x) { error = "rim.crest : les points avancent le long de l'axe"; return false; }
@@ -97,10 +108,11 @@ bool Rim::load(const Json& j, std::string& error) {
     const Json& join = j["join"];
     if (join.items.size() != 2) { error = "rim.join : deux points"; return false; }
     join_a_ = {num_at(join.items[0], 0), num_at(join.items[0], 1)}; join_b_ = {num_at(join.items[1], 0), num_at(join.items[1], 1)};
-    if (aelyra::world::dist(join_a_, join_b_) < 20) { error = "rim.join : points confondus"; return false; }
+    if (!inside({join_a_.x, join_a_.y, 0}) || !inside({join_b_.x, join_b_.y, 0}) || aelyra::world::dist(join_a_, join_b_) < 20) { error = "rim.join : points confondus, ou hors de l'île"; return false; }
     for (auto& q : j["streams"].items) {
+        if (!Fields{"rim.streams", error}.only(q, {"id", "name", "notch", "from_m", "width_m", "fall_m"})) return false;
         Stream k{q["id"].str(), q["name"].str(), int(clamp(q["notch"].num(-1), -1, 1e6)), q["from_m"].num(), q["width_m"].num(), q["fall_m"].num()};
-        if (k.id.empty() || k.notch < 0 || size_t(k.notch) >= notch_.size() || !(k.from >= 40 && k.from <= reach) || !(k.width >= 3 && k.width <= 30) || !(k.fall >= 3 && k.fall <= 80)) {
+        if (k.id.empty() || k.notch < 0 || size_t(k.notch) >= notch_.size() || !(k.from >= 40 && k.from <= 800) || !(k.width >= 3 && k.width <= 30) || !(k.fall >= 3 && k.fall <= 80)) {
             error = "rim.streams : sillon, from_m, width_m ou fall_m hors bornes pour " + k.id;
             return false;
         }
@@ -122,7 +134,7 @@ RimSpot Rim::spot(V2 q, uint32_t seed) const {
     for (size_t i = from; i < to; ++i) { double w; const double d = seg_dist(p, line_[i].p, line_[i + 1].p, &w); if (d < best) { best = d; seg = i; t = w; } }
     const Point &a = line_[seg], &b = line_[seg + 1];
     const V2 foot = a.p + (b.p - a.p) * t, out = unit_of(a.out + (b.out - a.out) * t);
-    r.s = mix(a.s, b.s, t); r.z = mix(a.z, b.z, t);
+    r.s = mix(a.s, b.s, t); r.z = mix(a.z, b.z, t); r.reach = mix(a.reach, b.reach, t);
     r.d = dot(p - foot, out) > 0 ? -best : best;
     // Les sillons ondulent en montant vers la crête ; entre deux sillons, la côte est bombée.
     const double sway = 16 * smooth(0, 90, r.d);
@@ -133,7 +145,8 @@ RimSpot Rim::spot(V2 q, uint32_t seed) const {
         if (x >= 0) left = dmax(left, -x); else right = dmin(right, -x);
     }
     if (left > -1e8 && right < 1e8) { const double k = 2 * (-left) / (right - left) - 1; r.belly = std::sqrt(dmax(0, 1 - k * k)); }
-    r.lip = mix(a.lip, b.lip, t) * (0.58 + 0.42 * r.belly) * (1 - 0.6 * r.groove);
+    r.edge = mix(a.lip, b.lip, t);
+    r.lip = r.edge * (0.58 + 0.42 * r.belly) * (1 - 0.6 * r.groove);
     return r;
 }
 
@@ -158,16 +171,16 @@ double Rim::crown(V2 p) const {
 double Rim::shell(V2 p, const RimSpot& r, double body, uint32_t seed) const {
     const double w = weight(p);
     if (w <= 0) return body;
-    const double t = sat((r.d - 24) / (reach - 24)), up = mix(t, 1 - sq(1 - t), 0.62), flank = smooth(8, 46, r.d) * (1 - smooth(0.74, 1, t));
+    const double t = sat((r.d - 24) / (r.reach - 24)), up = mix(t, 1 - sq(1 - t), 0.62), flank = smooth(8, 46, r.d) * (1 - smooth(0.74, 1, t));
     // Le dôme monte du bord ; la crête, lue le long de l'axe, le coiffe d'un arrondi.
     // Près de la crête, le pied du dôme ne dépend plus que de l'axe : les deux flancs s'y rejoignent sans pli.
-    const double top = crown(p), foot = mix(r.z, top - rise + 34, smooth(40, reach, r.d));
+    const double top = crown(p), foot = mix(r.z, top - rise + 34, smooth(40, r.reach, r.d));
     double h = smin(foot + 0.10 * clamp(r.d, 0, 24) + rise * up, top, 60);
     h += 15 * (r.belly - 0.62) * flank;
     h -= groove_ * r.groove * smooth(-4, 34, r.d) * (1 - smooth(0.86, 1, t));
     // Cernes de croissance, et la couture qui sépare les côtes des plaques du sommet.
     h += 1.2 * dsin(r.d * 0.17 + 2.4 * noise(p.x / 120, p.y / 120, seed + 604)) * flank;
-    h -= 7 * bump(r.d - 0.64 * reach - 10 * noise(r.s / 60, 0.5, seed + 605), 9) * (1 - 0.6 * r.groove);
+    h -= 7 * bump(r.d - 0.64 * r.reach - 10 * noise(r.s / 60, 0.5, seed + 605), 9) * (1 - 0.6 * r.groove);
     if (r.d <= 2) {
         // Sous le rebord, la peau du corps descend en plis jusqu'à la mer.
         const double e = -r.d, k = e / skirt_, folds = 7 * noise(r.s / 34, e / 120, seed + 606) * smooth(0, 30, e);
@@ -178,11 +191,12 @@ double Rim::shell(V2 p, const RimSpot& r, double body, uint32_t seed) const {
 }
 
 double Rim::slab(V3 p, const RimSpot& r, uint32_t seed, Skin* skin) const {
-    if (r.lip < 2) return 1e6;
+    if (r.edge < 0.5) return 1e6;
     const double e = -r.d, k = sat(e / r.lip), thick = mix(38, 19, smooth(-10, r.lip, e));
     const double top = r.z + 0.10 * dmax(0, r.d) + (9 * (r.belly - 0.55) - 3) * k * k - 8 * r.groove * smooth(-20, 6, e);
     const double dv = dabs(p.z - top + thick / 2) - thick / 2, across = dmax(e - r.lip, -26 - e), round = 7;
-    double d = hypot2(dmax(across + round, 0), dmax(dv + round, 0)) + dmin(dmax(across, dv) + round, 0) - round;
+    // Là où l'avancée s'éteint, l'écaille s'amincit jusqu'à disparaître : le volume se referme au lieu de s'arrêter net.
+    double d = hypot2(dmax(across + round, 0), dmax(dv + round, 0)) + dmin(dmax(across, dv) + round, 0) - round + 48 * (1 - smooth(0.5, 7, r.edge));
     if (dabs(d) < 14) {
         uint32_t who = 0;
         const double gap = cells(p.x / 27, p.y / 27, p.z / 19, seed + 611, &who), crack = 1 - smooth(0, 0.07, gap);
@@ -233,23 +247,42 @@ bool Hull::load(const Json& j, std::string& error) {
     const Json &b = j["bust"], &r = j["rim"];
     if (r.kind == Json::Object && !rim.load(r, error)) return false;
     if (b.kind != Json::Object) return true;
+    if (!Fields{"bust", error}.only(b, {"nose", "yaw_deg", "pitch_deg", "scale", "head", "eye", "nostril", "mouth", "neck", "limbs", "lids"})) return false;
     for (auto& row : b["head"].items) {
         if (row.items.size() != 5) { error = "bust.head : [recul, haut, bas, demi-largeur, milieu] attendu"; return false; }
         const Ring q{num_at(row, 0), num_at(row, 1), num_at(row, 2), num_at(row, 3), num_at(row, 4)};
-        if (!(q.top > q.mid && q.mid > q.bottom && q.width > 1) || (!rings_.empty() && q.b <= rings_.back().b)) { error = "bust.head : coupe impossible"; return false; }
+        if (!(q.top > q.mid && q.mid > q.bottom && q.width > 1 && q.width < 300 && q.top < 300 && q.bottom > -400 && q.b > -100 && q.b < 900) || (!rings_.empty() && q.b <= rings_.back().b)) { error = "bust.head : coupe impossible"; return false; }
         rings_.push_back(q);
     }
     if (rings_.size() < 4) { error = "bust.head : quatre coupes au moins"; return false; }
+    auto place = [&](const char* key, size_t n, V3& out) {
+        const Json& q = b[key];
+        out = {num_at(q, 0), num_at(q, 1), num_at(q, 2)};
+        if (q.items.size() == n && out.x > 0 && out.x < 600 && out.y > 0 && out.y < 300 && dabs(out.z) < 300) return true;
+        error = std::string("bust.") + key + (n == 4 ? " : [recul, côté, haut, rayon] attendu, dans la tête" : " : [recul, côté, haut] attendu, dans la tête");
+        return false;
+    };
+    if (!place("eye", 4, eye_) || !place("nostril", 3, nostril_)) return false;
+    eye_r_ = num_at(b["eye"], 3);
+    if (!(eye_r_ > 5 && eye_r_ < 90)) { error = "bust.eye : rayon de 5 à 90"; return false; }
+    for (auto& row : b["mouth"].items) {
+        const V2 q{num_at(row, 0), num_at(row, 1)};
+        if (row.items.size() != 2 || !(dabs(q.x) < 600 && dabs(q.y) < 300) || (!mouth_.empty() && q.x <= mouth_.back().x)) { error = "bust.mouth : [recul, haut] attendu, du bec vers la commissure"; return false; }
+        mouth_.push_back(q);
+    }
+    if (mouth_.size() < 4) { error = "bust.mouth : quatre points au moins"; return false; }
     nose_ = {num_at(b["nose"], 0), num_at(b["nose"], 1), num_at(b["nose"], 2)};
+    if (!inside(nose_)) { error = "bust.nose : hors de l'île"; return false; }
     scale_ = b["scale"].num(1);
-    if (!(scale_ > 0.05 && scale_ < 20)) { error = "bust.scale hors bornes"; return false; }
+    if (!(scale_ > 0.05 && scale_ < 3)) { error = "bust.scale hors bornes"; return false; }
+    if (!(dabs(b["yaw_deg"].num()) <= 360 && dabs(b["pitch_deg"].num()) <= 45)) { error = "bust : yaw_deg ou pitch_deg hors bornes"; return false; }
     sincos(b["yaw_deg"].num() * kPi / 180, sn_, cs_);
     sincos(b["pitch_deg"].num() * kPi / 180, sp_, cp_);
     std::vector<Neck> c;
     for (auto& row : b["neck"].items) {
         if (row.items.size() != 6) { error = "bust.neck : [x, y, axe, demi-largeur, dessus, dessous] attendu"; return false; }
         const Neck q{{num_at(row, 0), num_at(row, 1), num_at(row, 2)}, num_at(row, 3), num_at(row, 4), num_at(row, 5), 0, {}};
-        if (!(q.width > 5 && q.up > 5 && q.down > 5)) { error = "bust.neck : coupe trop mince"; return false; }
+        if (!inside(q.p) || !(q.width > 5 && q.up > 5 && q.down > 5 && q.width < 260 && q.up < 260 && q.down < 260)) { error = "bust.neck : point hors de l'île, ou coupe hors de 5 à 260 m"; return false; }
         c.push_back(q);
     }
     if (c.size() < 3) { error = "bust.neck : trois points au moins"; return false; }
@@ -277,9 +310,10 @@ bool Hull::load(const Json& j, std::string& error) {
     };
     for (auto& row : b["limbs"].items) {
         Limb l;
+        if (!Fields{"bust.limbs", error}.only(row, {"id", "path"})) return false;
         l.lo = {1e9, 1e9, 1e9}; l.hi = {-1e9, -1e9, -1e9};
         for (auto& p : row["path"].items) {
-            if (p.items.size() != 4 || !(num_at(p, 3) > 1)) { error = "bust.limbs : [x, y, z, rayon] attendu"; return false; }
+            if (p.items.size() != 4 || !(num_at(p, 3) > 1 && num_at(p, 3) < 200) || !inside({num_at(p, 0), num_at(p, 1), num_at(p, 2)})) { error = "bust.limbs : [x, y, z, rayon] attendu, dans l'île, rayon de 1 à 200 m"; return false; }
             l.at.push_back({num_at(p, 0), num_at(p, 1), num_at(p, 2)}); l.r.push_back(num_at(p, 3));
             grow(l.lo, l.hi, l.at.back(), l.r.back() + 12);
         }
@@ -289,9 +323,10 @@ bool Hull::load(const Json& j, std::string& error) {
     }
     for (auto& row : b["lids"].items) {
         Lid l;
+        if (!Fields{"bust.lids", error}.only(row, {"id", "path", "width_m", "thick_m"})) return false;
         std::vector<V3> c;
         for (auto& p : row["path"].items) {
-            if (p.items.size() != 3) { error = "bust.lids : [x, y, z] attendu"; return false; }
+            if (p.items.size() != 3 || !inside({num_at(p, 0), num_at(p, 1), num_at(p, 2)})) { error = "bust.lids : [x, y, z] attendu, dans l'île"; return false; }
             c.push_back({num_at(p, 0), num_at(p, 1), num_at(p, 2)});
         }
         l.width = row["width_m"].num(); l.thick = row["thick_m"].num();
@@ -330,10 +365,10 @@ std::vector<Hull::Eye> Hull::eyes() const {
     if (rings_.empty()) return out;
     for (int side = -1; side <= 1; side += 2) {
         Eye e;
-        e.p = head({kEyeB, side * kEyeY, kEyeV});
-        e.gaze = norm3(head({kEyeB - 0.46, side * (kEyeY + 0.88), kEyeV + 0.03}) - e.p);
-        e.up = norm3(head({kEyeB, side * kEyeY, kEyeV + 1}) - e.p);
-        e.r = kEyeR * scale_;
+        e.p = head({eye_.x, side * eye_.y, eye_.z});
+        e.gaze = norm3(head({eye_.x - 0.46, side * (eye_.y + 0.88), eye_.z + 0.03}) - e.p);
+        e.up = norm3(head({eye_.x, side * eye_.y, eye_.z + 1}) - e.p);
+        e.r = eye_r_ * scale_;
         out.push_back(e);
     }
     return out;
@@ -358,10 +393,11 @@ Hull::Ring Hull::ring(double b) const {
 
 // La ligne de la bouche : elle part du bec, monte sous le museau, puis retombe jusqu'à la commissure.
 double Hull::mouth(double b, double a) const {
-    static const double at[9][2] = {{-20, -6}, {0, -4}, {16, 10}, {42, 27}, {74, 33}, {112, 26}, {160, 9}, {210, -12}, {262, -30}};
+    const int n = int(mouth_.size());
     int i = 0;
-    while (i < 7 && at[i + 1][0] < b) ++i;
-    const double t = sat((b - at[i][0]) / (at[i + 1][0] - at[i][0])), y0 = at[i ? i - 1 : 0][1], y1 = at[i][1], y2 = at[i + 1][1], y3 = at[i + 2 < 9 ? i + 2 : 8][1];
+    while (i + 2 < n && mouth_[size_t(i) + 1].x < b) ++i;
+    const V2 &m1 = mouth_[size_t(i)], &m2 = mouth_[size_t(i) + 1];
+    const double t = sat((b - m1.x) / (m2.x - m1.x)), y0 = mouth_[size_t(i ? i - 1 : 0)].y, y1 = m1.y, y2 = m2.y, y3 = mouth_[size_t(i + 2 < n ? i + 2 : n - 1)].y;
     return catmull(y0, y1, y2, y3, t) - 11 * bump(a, 15) * (1 - smooth(4, 26, b));
 }
 
@@ -379,15 +415,14 @@ double Hull::skull(double b, double y, double v, Skin* skin) const {
     if (d > 60) return d;
     const V3 at{b, a, v};
 
-    // Joue, muscle de la mâchoire, arcade : trois masses qui font lire un crâne sous la peau.
-    d = smin(d, ellipsoid(at, {262, 100, 2}, {74, 46, 62}), 34);
-    d = smin(d, ellipsoid(at, {70, 58, 62}, {62, 38, 34}), 30);
+    // Les coupes portent déjà les joues et la mâchoire ; l'arcade et le cerne suivent l'œil.
+    const V3 near = at - eye_ + kEyeAt;
     static const V3 brow[6] = {{112, 80, 108}, {146, 97, 115}, {182, 108, 118}, {220, 113, 113}, {258, 116, 100}, {300, 122, 72}};
     static const double brow_r[6] = {3, 8, 10, 10, 9, 6};
-    d = smin(d, chain(at, brow, brow_r), 26);
+    d = smin(d, chain(near, brow, brow_r), 26);
     static const V3 bag[5] = {{152, 101, 58}, {174, 115, 46}, {200, 122, 41}, {228, 124, 45}, {252, 121, 58}};
     static const double bag_r[5] = {4, 7, 8, 7, 4};
-    d = smin(d, chain(at, bag, bag_r), 14);
+    d = smin(d, chain(near, bag, bag_r), 14);
 
     // Bec : la lèvre du haut couvre celle du bas, puis la mâchoire recule.
     const double line = mouth(b, a), dv = v - line, along = 1 - smooth(226, 262, b), beak = along * (1 - 0.55 * smooth(90, 230, b));
@@ -396,26 +431,25 @@ double Hull::skull(double b, double y, double v, Skin* skin) const {
     const double crease = bump(dv + 1, 3.8) * along;
     d += 7 * crease;
     // Pli de la commissure, qui remonte vers la joue.
-    static const V3 corner[4] = {{236, 118, -14}, {262, 128, -32}, {286, 132, -26}, {304, 132, -4}};
-    static const double corner_r[4] = {2, 3, 3, 1};
-    d += 5 * bump(dmax(0, chain(at, corner, corner_r)), 6);
+    const V2 corner = mouth_.back();
+    d += 5 * along * bump(hypot2(b - corner.x, 0.6 * (v - corner.y - 0.5 * (b - corner.x))), 9);
 
     // Orbite et paupières. L'œil lui-même est posé à part : il doit briller, pas suivre un maillage.
-    d = smax(d, -ellipsoid(at, {kEyeB + 1, 128, kEyeV + 1}, {38, 22, 20}), 12);
-    const V3 e = at - V3{kEyeB, kEyeY, kEyeV};
+    const double k = eye_r_ / kEyeR;
+    d = smax(d, -ellipsoid(at, eye_ + V3{1, 29, 1} * k, V3{38, 22, 20} * k), 12);
+    const V3 e = (at - eye_) * (1 / k);
     const double de = len3(e), t = (e.x - 1) / 27, tilt = e.z + 0.12 * e.x;
     if (de < 62) {
         const double open = dmin(13.5 * (1 - t * t) - tilt, tilt + 10.5 * (1 - t * t)), arch = 1 - 0.62 * t * t;
-        d = smin(d, smax(de - 30.5, open, 3.5), 8);
-        d = smin(d, dabs(de - 31.5) + 0.6 * dabs(tilt - 17 * arch) - 2.4, 4);   // premier pli de la paupière
-        d = smin(d, dabs(de - 35) + 0.6 * dabs(tilt - 25 * arch) - 2.0, 6);     // second pli
-        d = smin(d, dabs(de - 32) + 0.6 * dabs(tilt + 14 * arch) - 2.0, 4);     // cerne
+        d = smin(d, k * smax(de - 30.5, open, 3.5), 8);
+        d = smin(d, k * (dabs(de - 31.5) + 0.6 * dabs(tilt - 17 * arch) - 2.4), 4);   // premier pli de la paupière
+        d = smin(d, k * (dabs(de - 35) + 0.6 * dabs(tilt - 25 * arch) - 2.0), 6);     // second pli
+        d = smin(d, k * (dabs(de - 32) + 0.6 * dabs(tilt + 14 * arch) - 2.0), 4);     // cerne
     }
     const double ring_eye = hypot2(e.x * 0.72, e.z + 4), around = bump(ring_eye - 47, 17) * smooth(60, 90, a) * smooth(24, -14, e.z - 0.25 * e.x);
 
     // Narines.
-    d = smax(d, -ellipsoid({b, a, v}, {15, 25, 92}, {13, 8, 9}), 8);
-    d = smin(d, len3(at - V3{27, 26, 104}) - 9, 16);
+    d = smax(d, -ellipsoid(at, nostril_, {13, 9, 11}), 8);
 
     if (dabs(d) < 16) {
         // Rides autour de l'œil, plis le long de la mâchoire, cassures sur la gorge, écailles vers la nuque.
@@ -566,16 +600,20 @@ double Hull::dist(V3 p, Skin* skin) const {
 
 // ---------------------------------------------------------------------------------------------- échantillonnage et maillage
 
+void Hull::box(V3& a, V3& z) const {
+    a = lo; z = hi;
+    if (rim.empty()) return;
+    double high = -1e9;
+    for (auto& q : rim.line()) high = dmax(high, q.z + 12);
+    if (!(hi.x > lo.x)) { a = {rim.lo.x, rim.lo.y, 0}; z = {rim.hi.x, rim.hi.y, high}; }
+    a = {dmin(a.x, rim.lo.x - 44), dmin(a.y, rim.lo.y - 44), a.z}; z = {dmax(z.x, rim.hi.x + 44), dmax(z.y, rim.hi.y + 44), dmax(z.z, high)};
+}
+
 void Field::sample(const Hull& hull, double spacing, double floor) {
     cell = spacing;
     const Rim& rim = hull.rim;
-    V3 a = hull.lo, z = hull.hi;
-    if (!rim.empty()) {
-        double high = -1e9;
-        for (auto& q : rim.line()) high = dmax(high, q.z + 12);
-        if (!(hull.hi.x > hull.lo.x)) { a = {rim.lo.x, rim.lo.y, 0}; z = {rim.hi.x, rim.hi.y, high}; }
-        a = {dmin(a.x, rim.lo.x - 44), dmin(a.y, rim.lo.y - 44), a.z}; z = {dmax(z.x, rim.hi.x + 44), dmax(z.y, rim.hi.y + 44), dmax(z.z, high)};
-    }
+    V3 a, z;
+    hull.box(a, z);
     a.z = dmax(a.z, floor);
     // Les nœuds tombent sur ceux du relief, espacés de 4 m autour de l'origine.
     lo = {std::floor(a.x / 4) * 4 - 4, std::floor(a.y / 4) * 4 - 4, std::floor(a.z / 4) * 4};
@@ -636,7 +674,7 @@ float Field::top(int i, int j) const {
     return -1e6f;
 }
 
-double Field::lift(double x, double y) const {
+double Field::lift(double x, double y, double* bottom) const {
     const double u = (x - lo.x) / cell, v = (y - lo.y) / cell;
     if (d.empty() || !(u >= 0 && v >= 0 && u < n[0] - 1 && v < n[1] - 1)) return -1e6;
     const int i = int(u), j = int(v);
@@ -645,64 +683,350 @@ double Field::lift(double x, double y) const {
     double over = g(n[2] - 1);
     for (int k = n[2] - 2; k >= 0; --k) {
         const double here = g(k);
-        if (here < 0 && over >= 0) return lo.z + (k + here / (here - over)) * cell;
+        if (here < 0 && over >= 0) {
+            const double top = lo.z + (k + here / (here - over)) * cell;
+            if (!bottom) return top;
+            over = here;
+            for (*bottom = lo.z; --k >= 0; ) { const double next = g(k); if (next >= 0) { *bottom = lo.z + (k + next / (next - over)) * cell; break; } over = next; }
+            return top;
+        }
         over = here;
     }
     return -1e6;
 }
 
-Net weave(const Hull& hull, const Field& f) {
-    Net out;
+namespace {
+
+// Dans une case, les arêtes franchies se suivent de face en face et ferment une ou plusieurs boucles. Chaque boucle a son
+// sommet : deux morceaux de peau qui se frôlent dans la même case ne sont jamais cousus ensemble.
+const int kEdge[12][2] = {{0, 1}, {2, 3}, {4, 5}, {6, 7}, {0, 2}, {1, 3}, {4, 6}, {5, 7}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
+const int kFace[6][4][2] = {  // coin, puis arête vers le coin suivant
+    {{0, 4}, {2, 10}, {6, 6}, {4, 8}}, {{1, 5}, {3, 11}, {7, 7}, {5, 9}}, {{0, 0}, {1, 9}, {5, 2}, {4, 8}},
+    {{2, 1}, {3, 11}, {7, 3}, {6, 10}}, {{0, 0}, {1, 5}, {3, 1}, {2, 4}}, {{4, 2}, {5, 7}, {7, 3}, {6, 6}}};
+int loops(int inside, int flipped, int8_t (&who)[12]) {
+    int root[12];
+    for (int e = 0; e < 12; ++e) root[e] = (inside >> kEdge[e][0] & 1) != (inside >> kEdge[e][1] & 1) ? e : -1;
+    auto top = [&](int e) { while (root[e] != e) e = root[e]; return e; };
+    for (int k = 0; k < 6; ++k) {
+        const auto& f = kFace[k];
+        int hit = 0, some[4];
+        for (int m = 0; m < 4; ++m) if (root[f[m][1]] >= 0) some[hit++] = f[m][1];
+        if (hit == 2) root[top(some[0])] = top(some[1]);
+        // Face ambiguë : les deux coins pleins restent séparés, des deux côtés de la face, sauf si on demande l'inverse.
+        const int kept = flipped >> k & 1 ? 0 : 1;
+        if (hit == 4) for (int m = 0; m < 4; ++m) if ((inside >> f[m][0] & 1) == kept) root[top(f[(m + 3) % 4][1])] = top(f[m][1]);
+    }
+    int n = 0, name[12];
+    for (int& q : name) q = -1;
+    for (int e = 0; e < 12; ++e) {
+        who[e] = -1;
+        if (root[e] < 0) continue;
+        int& q = name[top(e)];
+        if (q < 0) q = n++;
+        who[e] = int8_t(q);
+    }
+    return n;
+}
+
+// Ce qui est plein : une miette de roche qui ne tient à rien disparaît, une poche d'air sans issue est rebouchée. Personne ne
+// verrait la seconde, et tout le monde verrait la première.
+std::vector<uint8_t> solids(const Field& f) {
+    const int* n = f.n;
+    const int64_t row = n[0], slab = row * n[1];
+    enum : uint8_t { Air, Rock, OpenAir, HeldRock };
+    std::vector<uint8_t> s(f.d.size());
+    for (size_t i = 0; i < s.size(); ++i) s[i] = f.d[i] < 0 ? Rock : Air;
+    struct At { int i, j, k; };
+    std::vector<At> todo;
+    // L'air passe aussi par les diagonales d'une face, comme le tissage ; la roche non.
+    auto flood = [&](uint8_t from, uint8_t to, int reach) {
+        for (int k = 0; k < n[2]; ++k) for (int j = 0; j < n[1]; ++j) for (int i = 0; i < n[0]; ++i) {
+            if (k && k + 1 < n[2] && j && j + 1 < n[1] && i && i + 1 < n[0]) { i = n[0] - 2; continue; }
+            uint8_t& q = s[size_t(k * slab + j * row + i)];
+            if (q == from) { q = to; todo.push_back({i, j, k}); }
+        }
+        while (!todo.empty()) {
+            const At c = todo.back(); todo.pop_back();
+            for (int w = -1; w <= 1; ++w) for (int v = -1; v <= 1; ++v) for (int u = -1; u <= 1; ++u) {
+                const int far = u * u + v * v + w * w;
+                const At o{c.i + u, c.j + v, c.k + w};
+                if (!far || far > reach || o.i < 0 || o.j < 0 || o.k < 0 || o.i >= n[0] || o.j >= n[1] || o.k >= n[2]) continue;
+                uint8_t& q = s[size_t(o.k * slab + o.j * row + o.i)];
+                if (q == from) { q = to; todo.push_back(o); }
+            }
+        }
+    };
+    flood(Rock, HeldRock, 1);
+    for (uint8_t& q : s) if (q == Rock) q = Air;
+    flood(Air, OpenAir, 2);
+    for (uint8_t& q : s) q = q != OpenAir;
+    return s;
+}
+
+// Tisse la surface d'un volume ; rend les endroits où la peau reste repliée, trop étroits pour la maille.
+template <class Dist>
+std::vector<V3> stitch(const Field& f, const Dist& dist, Net& out) {
+    out.v.clear(); out.idx.clear();
     const int* n = f.n;
     const size_t row = size_t(n[0]), slab = row * size_t(n[1]);
+    const std::vector<uint8_t> solid = solids(f);
+    struct Crossed { uint32_t node = 0, first = 0; int parts = 0; uint8_t inside = 0, flipped = 0; int8_t who[12] = {}; };
     std::vector<int32_t> id(f.d.size(), -1);
-    static const int ea[12][2] = {{0, 1}, {2, 3}, {4, 5}, {6, 7}, {0, 2}, {1, 3}, {4, 6}, {5, 7}, {0, 4}, {1, 5}, {2, 6}, {3, 7}};
+    std::vector<Crossed> cells;
+    auto corner = [&](size_t o, int c) { return o + size_t(c & 1) + size_t(c >> 1 & 1) * row + size_t(c >> 2) * slab; };
     for (int k = 0; k + 1 < n[2]; ++k) for (int j = 0; j + 1 < n[1]; ++j) for (int i = 0; i + 1 < n[0]; ++i) {
         const size_t o = size_t(k) * slab + size_t(j) * row + size_t(i);
-        double v[8];
-        int in = 0;
-        bool far = false;
-        for (int c = 0; c < 8; ++c) { v[c] = double(f.d[o + size_t(c & 1) + size_t(c >> 1 & 1) * row + size_t(c >> 2) * slab]); in += v[c] < 0; far = far || dabs(v[c]) > 1e5; }
-        if (in == 0 || in == 8 || far) continue;
-        V3 s{0, 0, 0};
-        int m = 0;
-        for (auto& e : ea) if ((v[e[0]] < 0) != (v[e[1]] < 0)) {
-            const double t = v[e[0]] / (v[e[0]] - v[e[1]]);
-            auto at = [&](int c, int bit) { return double(c >> bit & 1); };
-            s = s + V3{mix(at(e[0], 0), at(e[1], 0), t), mix(at(e[0], 1), at(e[1], 1), t), mix(at(e[0], 2), at(e[1], 2), t)};
-            ++m;
-        }
-        NetVertex q;
-        q.p = f.node(i, j, k) + s * (f.cell / m);
-        id[o] = int32_t(out.v.size());
-        out.v.push_back(q);
+        int inside = 0;
+        for (int c = 0; c < 8; ++c) inside |= solid[corner(o, c)] << c;
+        if (inside == 0 || inside == 255) continue;
+        Crossed q;
+        q.node = uint32_t(o); q.inside = uint8_t(inside);
+        q.parts = loops(inside, 0, q.who);
+        id[o] = int32_t(cells.size());
+        cells.push_back(q);
     }
+    // Deux cases voisines qui joignent toutes deux les quatre arêtes d'une même face y coudraient quatre facettes sur une seule
+    // arête : on lit alors cette face dans l'autre sens, des deux côtés.
+    auto spans = [&](const Crossed& q, int face) {
+        for (int m = 1; m < 4; ++m) if (q.who[kFace[face][m][1]] != q.who[kFace[face][0][1]]) return false;
+        return q.who[kFace[face][0][1]] >= 0;
+    };
+    const size_t step[3] = {1, row, slab};
+    for (size_t c = 0; c < cells.size(); ++c) for (int a = 0; a < 3; ++a) {
+        const int32_t to = id[cells[c].node + step[a]];
+        if (to < 0 || !spans(cells[c], 2 * a + 1) || !spans(cells[size_t(to)], 2 * a)) continue;
+        Crossed &q = cells[c], &r = cells[size_t(to)];
+        q.flipped = uint8_t(q.flipped | 1 << (2 * a + 1)); r.flipped = uint8_t(r.flipped | 1 << (2 * a));
+        q.parts = loops(q.inside, q.flipped, q.who); r.parts = loops(r.inside, r.flipped, r.who);
+    }
+    for (auto& q : cells) {
+        q.first = uint32_t(out.v.size());
+        double v[8];
+        for (int c = 0; c < 8; ++c) v[c] = double(f.d[corner(q.node, c)]);
+        V3 sum[4] = {{0, 0, 0}, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}};
+        int hits[4] = {0, 0, 0, 0};
+        for (int e = 0; e < 12; ++e) {
+            if (q.who[e] < 0) continue;
+            const int a = kEdge[e][0], b = kEdge[e][1], w = q.who[e];
+            const double t = v[a] / (v[a] - v[b]);
+            auto at = [&](int bit) { return mix(double(a >> bit & 1), double(b >> bit & 1), t); };
+            sum[w] = sum[w] + V3{at(0), at(1), at(2)};
+            ++hits[w];
+        }
+        const V3 o = f.node(int(q.node % row), int(q.node % slab / row), int(q.node / slab));
+        for (int p = 0; p < q.parts; ++p) { NetVertex made; made.p = o + sum[p] * (f.cell / hits[p]); out.v.push_back(made); }
+    }
+    // Chaque arête franchie de la grille porte une facette : quatre cases l'entourent, chacune y met le sommet de sa boucle.
+    struct Quad { uint32_t v[4]; bool out; };
+    std::vector<Quad> quads;
+    static const int side[3][4] = {{3, 2, 0, 1}, {7, 5, 4, 6}, {11, 10, 8, 9}};
     for (int k = 1; k + 1 < n[2]; ++k) for (int j = 1; j + 1 < n[1]; ++j) for (int i = 1; i + 1 < n[0]; ++i) {
-        const size_t o = size_t(k) * slab + size_t(j) * row + size_t(i), step[3] = {1, row, slab};
+        const size_t o = size_t(k) * slab + size_t(j) * row + size_t(i);
         for (int a = 0; a < 3; ++a) {
-            const bool in0 = f.d[o] < 0, in1 = f.d[o + step[a]] < 0;
+            const bool in0 = solid[o], in1 = solid[o + step[a]];
             if (in0 == in1) continue;
-            const size_t u = step[(a + 1) % 3], w = step[(a + 2) % 3];
-            const int32_t q[4] = {id[o - u - w], id[o - w], id[o], id[o - u]};
-            if (q[0] < 0 || q[1] < 0 || q[2] < 0 || q[3] < 0) continue;
-            static const int way[2][6] = {{0, 2, 1, 0, 3, 2}, {0, 1, 2, 0, 2, 3}};
-            for (int c : way[in0]) out.idx.push_back(uint32_t(q[c]));
+            const size_t u = step[(a + 1) % 3], w = step[(a + 2) % 3], four[4] = {o - u - w, o - w, o, o - u};
+            Quad q;
+            q.out = in0;
+            for (int c = 0; c < 4; ++c) { const Crossed& cell = cells[size_t(id[four[c]])]; q.v[c] = cell.first + uint32_t(cell.who[side[a][c]]); }
+            quads.push_back(q);
         }
     }
     const double e = f.cell * 0.30;
     for (auto& q : out.v) {
         // Quatre mesures donnent à la fois la pente du champ et l'écart à la surface.
-        const double a = hull.dist(q.p + V3{e, -e, -e}), b = hull.dist(q.p + V3{-e, -e, e}), c = hull.dist(q.p + V3{-e, e, -e}), g = hull.dist(q.p + V3{e, e, e});
+        const double a = dist(q.p + V3{e, -e, -e}), b = dist(q.p + V3{-e, -e, e}), c = dist(q.p + V3{-e, e, -e}), g = dist(q.p + V3{e, e, e});
         const V3 slope{a - b - c + g, -a - b + c + g, -a + b - c + g};
         const double steep = len3(slope) / (4 * e), here = 0.25 * (a + b + c + g);
         q.n = norm3(slope);
         q.p = q.p - q.n * clamp(here / dmax(0.35, steep), -0.6 * f.cell, 0.6 * f.cell);
-        hull.dist(q.p, &q.skin);
+    }
+    // Une facette se coupe par celle de ses diagonales qui laisse ses deux moitiés tournées vers le dehors. Là où aucune ne
+    // convient, la peau est froissée : ses sommets reviennent vers leurs voisins, puis on recoupe. Deux parois plus proches
+    // qu'une maille trompent la pente du champ ; un sommet déplacé prend donc la normale de ses propres facettes.
+    static const int cut[2][6] = {{0, 1, 2, 0, 2, 3}, {0, 1, 3, 1, 2, 3}};
+    auto turned = [&](uint32_t a, uint32_t b, uint32_t c) {
+        const V3 g = cross3(out.v[b].p - out.v[a].p, out.v[c].p - out.v[a].p);
+        const double l = len3(g);
+        return l < 4e-3 ? -1 : dot3(g, norm3(out.v[a].n + out.v[b].n + out.v[c].n)) / l;
+    };
+    out.idx.resize(quads.size() * 6);
+    auto split = [&](size_t k) {   // la meilleure coupe d'une facette ; rend sa plus mauvaise moitié
+        const Quad& q = quads[k];
+        double score = -9;
+        for (auto& way : cut) {
+            uint32_t t[6];
+            for (int c = 0; c < 6; ++c) t[c] = q.v[way[c]];
+            if (!q.out) { std::swap(t[1], t[2]); std::swap(t[4], t[5]); }
+            const double s = dmin(turned(t[0], t[1], t[2]), turned(t[3], t[4], t[5]));
+            if (s > score) { score = s; for (size_t c = 0; c < 6; ++c) out.idx[k * 6 + c] = t[c]; }
+        }
+        return score;
+    };
+    std::vector<uint8_t> creased(out.v.size(), 0);
+    std::vector<uint32_t> rough, touched;   // sommets froissés ; facettes à revoir
+    auto mark = [&](size_t k) { for (uint32_t c : quads[k].v) if (!creased[c]) { creased[c] = 1; rough.push_back(c); } };
+    for (size_t k = 0; k < quads.size(); ++k) if (split(k) < 0.10) mark(k);
+    if (!rough.empty()) {
+        std::vector<uint32_t> first(out.v.size() + 1, 0), around;   // les facettes autour de chaque sommet
+        for (auto& q : quads) for (uint32_t c : q.v) ++first[c + 1];
+        for (size_t i = 0; i < out.v.size(); ++i) first[i + 1] += first[i];
+        around.resize(first.back());
+        std::vector<uint32_t> at(first.begin(), first.end() - 1);
+        for (size_t k = 0; k < quads.size(); ++k) for (uint32_t c : quads[k].v) around[at[c]++] = uint32_t(k);
+        std::vector<V3> moved;
+        for (int pass = 0; pass < 40 && !rough.empty(); ++pass) {
+            // Un pli tenace se défroisse avec ses voisins.
+            if (pass >= 8) for (size_t i = 0, n = rough.size(); i < n; ++i) for (uint32_t e = first[rough[i]]; e < first[rough[i] + 1]; ++e) mark(around[e]);
+            std::sort(rough.begin(), rough.end());
+            moved.clear(); touched.clear();
+            for (uint32_t i : rough) {
+                V3 mean{0, 0, 0};
+                int near = 0;
+                for (uint32_t e = first[i]; e < first[i + 1]; ++e) {
+                    const Quad& q = quads[around[e]];
+                    touched.push_back(around[e]);
+                    for (int c = 0; c < 4; ++c) if (q.v[c] == i) { mean = mean + out.v[q.v[(c + 1) % 4]].p + out.v[q.v[(c + 3) % 4]].p; near += 2; }
+                }
+                moved.push_back(near ? mix3(out.v[i].p, mean * (1.0 / near), 0.55) : out.v[i].p);
+            }
+            for (size_t m = 0; m < rough.size(); ++m) out.v[rough[m]].p = moved[m];
+            for (uint32_t i : rough) {
+                V3 mean{0, 0, 0};
+                for (uint32_t e = first[i]; e < first[i + 1]; ++e) for (size_t t = size_t(around[e]) * 6, z = t + 6; t < z; t += 3) {
+                    const uint32_t a = out.idx[t], b = out.idx[t + 1], c = out.idx[t + 2];
+                    if (a == i || b == i || c == i) mean = mean + cross3(out.v[b].p - out.v[a].p, out.v[c].p - out.v[a].p);
+                }
+                if (len3(mean) > 1e-6) out.v[i].n = norm3(mean);
+            }
+            for (uint32_t i : rough) creased[i] = 0;
+            rough.clear();
+            std::sort(touched.begin(), touched.end());
+            touched.erase(std::unique(touched.begin(), touched.end()), touched.end());
+            for (uint32_t k : touched) if (split(k) < 0.10) mark(k);
+        }
+    }
+    std::vector<V3> tight;
+    for (uint32_t i : rough) tight.push_back(out.v[i].p);
+    // Une miette de quelques facettes, détachée du corps par le tissage, n'est pas de la peau.
+    std::vector<uint32_t> root(out.v.size()), size(out.v.size(), 0);
+    for (size_t i = 0; i < root.size(); ++i) root[i] = uint32_t(i);
+    auto whole = [&](uint32_t i) { while (root[i] != i) i = root[i] = root[root[i]]; return i; };
+    for (auto& q : quads) for (int c = 1; c < 4; ++c) root[whole(q.v[c])] = whole(q.v[0]);
+    for (auto& q : quads) ++size[whole(q.v[0])];
+    std::vector<uint32_t> to(out.v.size(), 0);
+    size_t kept = 0, used = 0;
+    for (size_t i = 0; i < out.v.size(); ++i) if (size[whole(uint32_t(i))] >= 100) { to[i] = uint32_t(kept); out.v[kept++] = out.v[i]; }
+    for (size_t k = 0; k < quads.size(); ++k) if (size[whole(quads[k].v[0])] >= 100) for (size_t c = 0; c < 6; ++c) out.idx[used++] = to[out.idx[k * 6 + c]];
+    out.v.resize(kept); out.idx.resize(used);
+    return tight;
+}
+
+}  // namespace
+
+Net weave(const Hull& hull, Field f, const Cover& cover, std::vector<uint8_t>& buried) {
+    Net out;
+    buried.clear();
+    const int* n = f.n;
+    if (f.d.empty()) return out;
+    const size_t row = size_t(n[0]), slab = row * size_t(n[1]);
+    // Le volume tel que le sol le laisse voir : la matière monte sous une terrasse et ne dépasse jamais du plafond. Une colonne ne
+    // compte que près de sa propre nappe : sous un surplomb ou au-dessus d'un autre volume, elle n'a rien à dire.
+    struct Press { double top = 0, lid = 0, rise = 0, sheet = 0; bool on = false; };
+    auto press = [&](V3 p) {
+        Press q;
+        const double x = (p.x - f.lo.x) / f.cell, y = (p.y - f.lo.y) / f.cell;
+        if (cover.top.size() != slab || !(x >= 0 && y >= 0 && x < n[0] - 1 && y < n[1] - 1)) return q;
+        const int i = int(x), j = int(y);
+        double all = 0;
+        for (int c = 0; c < 4; ++c) {
+            const size_t k = size_t(j + (c >> 1)) * row + size_t(i + (c & 1));
+            const double w = ((c & 1) ? x - i : 1 - x + i) * ((c >> 1) ? y - j : 1 - y + j), top = cover.top[k];
+            if (w <= 0 || p.z > top + 28 || p.z < dmin(top, cover.lid[k]) - 28) continue;
+            q.top += w * top; q.lid += w * double(cover.lid[k]); q.rise += w * double(cover.rise[k]); q.sheet += w * cover.sheet[k]; all += w;
+        }
+        if (all < 1e-9) return q;
+        q.top /= all; q.lid /= all; q.rise /= all; q.sheet /= all; q.on = true;
+        return q;
+    };
+    auto sunk = [](const Press& q, double z) { return z - q.rise * smooth(q.top - dmax(6, 2 * q.rise), q.top, z); };
+    auto dist = [&](V3 p) {
+        const Press q = press(p);
+        return q.on ? dmax(hull.dist({p.x, p.y, sunk(q, p.z)}), p.z - q.lid) : hull.dist(p);
+    };
+    if (cover.top.size() == slab) {
+        std::vector<double> column(size_t(n[2]), 0.0);
+        for (size_t c = 0; c < slab; ++c) {
+            const double top = cover.top[c], lid = cover.lid[c], rise = cover.rise[c];
+            if (top < -1e5) continue;
+            for (int k = 0; k < n[2]; ++k) column[size_t(k)] = double(f.d[size_t(k) * slab + c]);
+            for (int k = 0; k < n[2]; ++k) {
+                const double z = f.lo.z + k * f.cell;
+                if (z > top + 28 || z < dmin(top, lid) - 28) continue;
+                const double u = clamp((sunk({top, lid, rise, 0, true}, z) - f.lo.z) / f.cell, 0, n[2] - 1.001);
+                const size_t o = size_t(u);
+                f.d[size_t(k) * slab + c] = float(dmax(rise > 0 ? mix(column[o], column[o + 1], u - double(o)) : column[size_t(k)], z - lid));
+            }
+        }
+    }
+    // Un pli plus étroit que la maille ne se défroisse pas : on le bouche, et l'on retisse.
+    std::vector<V3> plugs;
+    const double wide = 1.6 * f.cell;
+    auto filled = [&](V3 p) {
+        double d = dist(p);
+        for (auto& q : plugs) d = dmin(d, len3(p - q) - wide);
+        return d;
+    };
+    for (int go = 0; go < 6; ++go) {
+        const std::vector<V3> tight = stitch(f, filled, out);
+        for (V3 q : tight) {
+            plugs.push_back(q);
+            const V3 o = (q - f.lo) * (1 / f.cell);
+            for (int k = int(o.z) - 2; k <= int(o.z) + 3; ++k) for (int j = int(o.y) - 2; j <= int(o.y) + 3; ++j) for (int i = int(o.x) - 2; i <= int(o.x) + 3; ++i) {
+                if (i < 0 || j < 0 || k < 0 || i >= n[0] || j >= n[1] || k >= n[2]) continue;
+                float& d = f.d[size_t(k) * slab + size_t(j) * row + size_t(i)];
+                d = float(dmin(double(d), len3(f.node(i, j, k) - q) - wide));
+            }
+        }
+        if (tight.empty()) break;
+    }
+    buried.assign(out.v.size(), 0);
+    for (size_t i = 0; i < out.v.size(); ++i) {
+        NetVertex& q = out.v[i];
+        const Press at = press(q.p);
+        hull.dist(at.on ? V3{q.p.x, q.p.y, sunk(at, q.p.z)} : q.p, &q.skin);
+        if (at.on && at.sheet > 0) {
+            // Sous le sol, la peau prend sa couleur et ne porte plus de mousse pendante.
+            const double under = at.sheet * smooth(1.5, 0.6, dmin(at.lid, at.top + at.rise) - q.p.z);
+            buried[i] = uint8_t(std::floor(255 * under * smooth(0.10, 0.35, q.n.z) + 0.5));
+            q.skin.moss *= 1 - under;
+        }
         double ao = 0;
         for (double r : {5.0, 12.0, 26.0, 52.0, 90.0}) ao += dmax(0, r - dmin(f.at(q.p + q.n * r), r)) / r;
         q.ao = sat(1 - 0.207 * ao);
     }
     return out;
+}
+
+// La mousse pend des arêtes et des dessous, par rideaux : une plaque entière en porte, la voisine reste nue.
+std::vector<Beard> beards(const Net& net, uint32_t seed) {
+    std::vector<Beard> all;
+    for (size_t i = 0; i < net.v.size(); ++i) {
+        const NetVertex& q = net.v[i];
+        const double edge = smooth(0.42, 0.12, q.n.z) * smooth(-0.97, -0.70, q.n.z);
+        if (q.skin.moss < 0.35 || edge <= 0 || q.p.z < 12) continue;
+        const double curtain = smooth(0.02, 0.34, noise3(q.p.x / 24, q.p.y / 24, q.p.z / 40, seed + 951) + 0.12);
+        Rng rng(key(seed, 952, int64_t(std::floor(q.p.x * 8)), int64_t(std::floor(q.p.y * 8)), int64_t(std::floor(q.p.z * 8))));
+        if (!rng.chance(0.62 * edge * curtain * q.skin.moss)) continue;
+        Beard b;
+        const double u = rng.u(), full = mix(5, 52, u * u * (0.35 + 0.65 * curtain));
+        b.length = dmin(full, 0.55 * (q.p.z - 2));
+        b.width = 1.5 + 0.13 * b.length;
+        b.p = q.p + V3{0, 0, 0.8};
+        b.out = unit_of({q.n.x, q.n.y});
+        all.push_back(b);
+    }
+    return all;
 }
 
 }  // namespace aelyra::world

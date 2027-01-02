@@ -7,7 +7,7 @@ Blender (module bpy, Cycles) le rend, et une finition numpy pose le contre-jour 
 le contour, l'ombre des plis et le halo des matières lumineuses.
 
     python icones_armes.py --kit DOSSIER_SOURCES_DU_KIT --sortie DOSSIER [--essais DOSSIER]
-                           [--seules iron_suture,tide_axe] [--pixels 512] [--qualite 96] [--refaire]
+                           [--seules iron_suture,tide_axe] [--pixels 512] [--qualite 48] [--refaire]
     python icones_armes.py --sortie DOSSIER --planche FICHIER      (planche contact)
     python icones_armes.py --sortie DOSSIER --verifier             (contrôle des 65 fichiers)
 
@@ -444,10 +444,10 @@ class Forge(Atelier):
         def faire():
             m,n=self.neuve('Mue',Roughness=.30,**{'Subsurface Weight':.22,'Subsurface Radius':(4.,1.8,.8),'Subsurface Scale':1.4,'Coat Weight':.7,'Coat Roughness':.14})
             c=n.coord()
-            a=n.ondes(c,.058,5.,3.,'Z','SIN','RINGS',.35)
+            a=n.ondes(c,.050,7.,3.,'Z','SAW','RINGS',.22)
             g=n.bruit(c,.07,6.,.62,.8)
-            t=n.calc('ADD',n.calc('MULTIPLY',a,.42),n.calc('MULTIPLY',g,.62))
-            b=n.rampe(t,((.26,(.040,.030,.022)),(.44,(.17,.105,.045)),(.60,(.46,.27,.095)),(.80,(.74,.56,.28))))
+            t=n.calc('ADD',n.calc('MULTIPLY',a,.17),n.calc('MULTIPLY',g,.88))
+            b=n.rampe(t,((.30,(.030,.030,.020)),(.44,(.13,.095,.038)),(.58,(.50,.22,.050)),(.78,(.92,.60,.22))))
             b=n.meler(n.calc('MULTIPLY',n.arete(2.,4.),.7),b,(.98,.84,.52))
             b=n.meler(n.creux(9.,1.5),(.022,.014,.010),b)
             n.pose(Base_Color=b,Normal=n.bosse(t,.30,1.6))
@@ -557,12 +557,15 @@ class Forge(Atelier):
         else:tan=np.gradient(P,axis=0)
         tan/=np.maximum(1e-9,np.linalg.norm(tan,axis=1))[:,None]
         ref=np.asarray(ref,float)
+        refs=ref if ref.ndim==2 else None
+        if refs is not None:ref=refs[0]
         w=ref-tan[0]*ref.dot(tan[0])
         if np.linalg.norm(w)<1e-3:
             ref=np.array((1.,0.,0.));w=ref-tan[0]*ref.dot(tan[0])
         w/=np.linalg.norm(w)
         V=np.zeros((k,m,3))
         for i in range(k):
+            if refs is not None:w=refs[i]
             w=w-tan[i]*w.dot(tan[i]);w/=max(1e-9,np.linalg.norm(w))
             u=np.cross(w,tan[i])
             c,s=math.cos(tw[i]),math.sin(tw[i])
@@ -1046,7 +1049,7 @@ def finir(exr,halo=1.,expo=1.):
         co=srgb(h/np.maximum(t,1e-5)[...,None]*.92)
         # le halo s'éteint avant le bord du carré
         y,x=np.mgrid[0:R,0:R]/(R-1)*2-1
-        al*=np.clip((1-np.maximum(np.abs(x),np.abs(y)))/.10,0,1)
+        q=np.clip((.985-np.maximum(np.abs(x),np.abs(y)))/.135,0,1);al*=q*q*(3-2*q)
         poser(im,co,al)
         c=1-(1-c)*(1-np.clip(srgb(h)*.17,0,.4)*np.clip(1-ee.max(-1),0,1)[...,None])
     # Contour sombre d'un point, pour tenir sur un fond clair.
@@ -1723,7 +1726,7 @@ def _(f):
         f.tourner([(R*.80,y+2.),(R,y+.6),(R*1.03,y-1.),(R*.98,y-2.4),(R*.78,y-1.4),(R*.80,y+2.)],f.or_vif,64,angle=30)
         f.tourner([(R*.83,y+2.25),(R*.96,y+1.2)],email,64,angle=60)
         for a in range(4):
-            x=math.radians(a*90+i*22.5+20);f.balayer([(3*math.sin(x),y,3*math.cos(x)),(R*.82,0,0) if False else (R*.82*math.sin(x),y,R*.82*math.cos(x))],1.2,f.or_vif,n=5,cote=8)
+            x=math.radians(a*90+i*22.5+20);f.balayer([(3*math.sin(x),y,3*math.cos(x)),(R*.82*math.sin(x),y,R*.82*math.cos(x))],1.2,f.or_vif,n=5,cote=8)
         x=math.radians(-32+i*24);p=(R*1.03*math.sin(x),y-1,R*1.03*math.cos(x))
         f.boule(*p,3.7-i*.17,lum,(1,1.25,1));f.bague(p[0],p[1]+3.4,p[2],2.,.8,f.or_vif)
         f.tourner([(3,y-4.4),(4.6,y-2.6),(3.,y-1)],f.or_vif,16)
@@ -1755,7 +1758,7 @@ def _(f):
         f.tourner(lisse([(7.4,6.4),(10.4,1),(10.6,-5),(8,-11)],6),f.verre_four,8,M=M,angle=10)
         f.tourner([(9.4,-10),(10.4,-12),(7,-14.6),(2,-16),(.1,-19)],f.rouille,8,M=M,angle=20)
         for a in range(8):
-            q=math.radians(22.5+45*a) if False else math.radians(45*a)
+            q=math.radians(45*a)
             f.balayer(lisse([(8.*math.sin(q),6.6,8.*math.cos(q)),(11.2*math.sin(q),0,11.2*math.cos(q)),(11.2*math.sin(q),-5,11.2*math.cos(q)),(8.8*math.sin(q),-11.4,8.8*math.cos(q))],5),.85,f.fer,cote=6,M=M)
     lampe(32,24,1.22,14);lampe(-24,-16,1.02,14);lampe(13,-22,.86,14)
     f.balayer(lisse([(1,0),(8,8),(15,6),(13,-1)],8),((0,2.4),(1,1.2)),f.fer)
@@ -1790,7 +1793,7 @@ def _(f):
     r=np.random.default_rng(3)
     for c,x in enumerate((38,29.5,21,13.5)):
         y=68.
-        while y>-20-(c==3)*-24:
+        while y>(4 if c==3 else -20):
             for _ in range(3):
                 a=r.uniform(-3,3,2);b=a+r.uniform(-4.5,4.5,2)
                 f.balayer(sur(etaler([(x+a[0],y+a[1]),(x+(a[0]+b[0])/2+r.uniform(-1,1),y+(a[1]+b[1])/2),(x+b[0],y+b[1])],7),.6),((0,1.),(.5,1.25),(1,.4)),f.encre,ep=.45,cote=8)
@@ -1799,7 +1802,7 @@ def _(f):
     tr=lisse([(-2,50),(12,40),(26,26),(40,10),(58,-6)],14)
     f.balayer(sur(tr,3.2),((0,.8),(.15,4.6),(.6,3.6),(1,.4)),f.lueur((1.,.05,.035),3.4),ep=1.1,cote=10)
     for x,y,k in ((60,-14,2.4),(55,-19,1.5),(-8,56,1.8),(63,-3,1.4)):f.boule(x,y,6,k,f.lueur((1.,.05,.035),3.),(1,1.3,1))
-    f.tourner([(4.6,84),(7,87),(6,92),(8.6,97),(6,108),(1.6,122),(.1,130)],f.bois_noir if False else f.lisse_mat('Poil',(.045,.030,.040),.5,0.,.2),24,angle=50)
+    f.tourner([(4.6,84),(7,87),(6,92),(8.6,97),(6,108),(1.6,122),(.1,130)],f.lisse_mat('Poil',(.045,.030,.040),.5,0.,.2),24,angle=50)
     f.tourner([(6.4,84),(8,87),(8,92),(6.6,95)],f.or_vif,8,angle=20)
     f.ligature(-84,-50,5.,soie_rouge(f),1.8);virole(f,-46,6.8,6,f.or_vif);virole(f,-88,6.8,6,f.or_vif)
     f.tourner([(.1,-118),(3,-114),(6.6,-108),(5.2,-101)],f.or_vif,8,angle=20)
@@ -1825,7 +1828,8 @@ def _(f):
     virole(f,-97,8,7,f.or_vif)
     f.boule(0,-143,0,2.8,lum,(1,1.4,1))
     # l'écriture d'enfant
-    f.balayer(lisse([(0,-146,0),(-8,-150,2),(-14,-143,3),(-7,-137,3),(-13,-129,3),(-22,-134,2),(-24,-124,2),(-17,-118,2),(-25,-110,1),(-33,-116,0)],10),((0,2.),(.6,1.5),(1,.3)),lum,cote=8)
+    u=np.linspace(0,1,110);w=u*2*math.pi*3.6;b=5.4*np.clip(u*8,0,1)*(1-.45*u)
+    f.balayer(np.stack([-2-29*u+b*np.sin(w),-145+33*u-b*(1-np.cos(w))*.8,3+1.6*np.cos(w)],1),((0,1.9),(.6,1.4),(1,.4)),lum,cote=8)
     return pose_arme(40,14,-10)
 
 # — Cloches du nécromancien —
@@ -1898,7 +1902,7 @@ def _(f):
     return Rx(14)@Rz(15)@Ry(-6)
 
 
-@recette('registry_bell')
+@recette('registry_bell',expo=1.12)
 def _(f):
     """Cloche carrée habillée comme un registre : cuir, coins d'or, fermoir, sceau de cire."""
     def carre(k,y,n=4.5):
@@ -1937,7 +1941,7 @@ def _(f):
     return Rx(16)@Rz(10)@Ry(-28)
 
 
-@recette('hollow_toll',halo=1.)
+@recette('hollow_toll',halo=1.,expo=1.2)
 def _(f):
     """Il ne reste que les nervures : une cage de bronze noir où sonne une flamme froide."""
     noir=f.metal('BronzeNoir',(.66,.58,.62),(.13,.10,.125),(.012,.008,.016),.32,.12,0.,.2)
@@ -1999,12 +2003,13 @@ def _(f):
     f.plaque([(-11,14),(-7,19),(7,19),(11,14),(11,-20),(-11,-20)],lambda d,x,y:np.minimum(d,1.2)+1.,f.or_vif,M=Q,pas=1.8,chant=.8,angle=20)
     f.plaque([(-8.4,13),(8.4,13),(8.4,-17),(-8.4,-17)],lambda d,x,y:.2+0*x,f.encre,M=Q@T(0,0,1.8),pas=2.5,chant=.5)
     lum=f.lueur((1.,.60,.16),4.5)
-    f.balayer(trois(np.vstack([volute(0,1,5.6,1.2,-90,1.6,40)[::-1],lisse([(0,-4.6),(3,-9),(-2.4,-13)],6)[1:]]),3.),((0,.7),(.5,1.7),(1,.6)),lum,M=Q,cote=8)
-    f.boule(0,9.6,3,1.4,lum,M=Q)
+    # une flamme pour tout nom : aucun signe lisible
+    fl=np.vstack([lisse([(0,11),(3.6,4.4),(5.2,-2),(3.4,-8),(0,-10.4)],8),lisse([(0,-10.4),(-3.4,-8),(-5.2,-2),(-2.6,1.6),(-2.8,6),(0,11)],8)[1:-1]])
+    f.plaque(fl,lambda d,x,y:np.minimum(d*.8,1.4)+.6,lum,M=Q@T(0,0,2.6),pas=1.1,chant=.4)
     return Rx(9)@Ry(-24)
 
 
-@recette('soot_bell')
+@recette('soot_bell',expo=1.28)
 def _(f):
     """Un poêle de fonte qu'on aurait appris à sonner : grille rouge, tuyau coudé, suie."""
     fonte=f.metal('Fonte',(.40,.38,.40),(.075,.070,.076),(.008,.007,.009),.50,.15,0.,.6,(.16,.055,.022),metal=.85)
@@ -2176,12 +2181,13 @@ def capuche(f,mat,dedans,l=21,h=34,prof=30,y=0.,z=4.,pointe=8.,lisere=None,M=Non
     return V
 
 
-def sur(V,s,g,dehors=0.):
+def sur(V,s,g,dehors=0.,doux=2):
     """Point, repère local (x le long du pli, y vers le col, z dehors) sur une étoffe de `pan`."""
     ns,nt=V.shape[:2]
     i=int(np.clip(s,0,1)*(ns-1));j=int(np.clip(g,0,1)*(nt-1))
     p=V[i,j]
-    du=V[i,min(nt-1,j+2)]-V[i,max(0,j-2)];dv=V[max(0,i-2),j]-V[min(ns-1,i+2),j]
+    if doux>2:p=V[max(0,i-3):i+4,max(0,j-doux):j+doux+1].mean((0,1))
+    du=V[i,min(nt-1,j+doux)]-V[i,max(0,j-doux)];dv=V[max(0,i-max(2,doux//2)),j]-V[min(ns-1,i+max(2,doux//2)),j]
     y=dv/np.linalg.norm(dv);x=-du-y*np.dot(-du,y);x/=np.linalg.norm(x)
     z=np.cross(x,y)
     if np.dot(z,p*np.array((1,0,1)))<0:x=-x;z=-z
@@ -2224,7 +2230,7 @@ def ceinture(f,V,s,mat,r=3.4,ep=1.6,M=None,dehors=1.4):
     return Q
 
 
-@recette('travel_cloak')
+@recette('travel_cloak',expo=1.32)
 def _(f):
     """Cape de route en laine, capuche relevée, bord de cuir et broche de bois."""
     laine=f.toile('Laine',(.36,.25,.125),(.070,.042,.018),trame=1.1,relief=.5)
@@ -2237,7 +2243,7 @@ def _(f):
     return Rx(10)@Ry(-24)
 
 
-@recette('keel_coat')
+@recette('keel_coat',expo=1.25)
 def _(f):
     """Caban de marin : cuir bleu, rangs d'écailles en tôle de quille, ceinture de cordage."""
     cu=f.cuir('CuirCaban',(.050,.17,.215),(.007,.026,.040),.45);dbl=f.toile('DoublureRouille',(.44,.17,.055),(.085,.024,.010))
@@ -2251,9 +2257,9 @@ def _(f):
         for i in range(n):
             g=(i+.5+(j%2)*.5)/(n+.5)
             if .30<g<.70:continue
-            ecaille(sur(V,s,g,1.4),k)
+            ecaille(sur(V,s,g,3.2+j*.5,9)@Rx(-6),k)
     for s in (1,-1):
-        for i in range(3):ecaille(T(s*(31+i*6),-15-i*11,13-i*1.)@Ry(s*28)@Rz(s*24),1.25)
+        for i in range(3):ecaille(T(s*(31+i*5.6),-14-i*11,14.5-i*.6)@Ry(s*30)@Rz(s*20),1.35)
     Q=ceinture(f,V,.47,f.cuir(),1.,.5,dehors=3)
     f.corde(Q,2.7,fibre(f));f.corde(Q+np.array((0,-5.6,0)),2.7,fibre(f))
     for x,L in ((-3,30),(5,24)):f.corde(lisse([(x*.4,-65,37),(x,-74,39),(x*1.4,-66-L,38)],8),2.2,fibre(f));f.boule(x*1.4,-66-L,38,3.4,fibre(f),(1,1.4,1))
@@ -2287,17 +2293,17 @@ def _(f):
         if i%3 and np.array(M)[2,2]>.2:
             for k in (.45,.62,.79):
                 q=p+(np.array(P[2])-p)*k+o*1.6;f.balayer([q-d*1.5,q+d*1.5],.5,f.encre,n=3,cote=6)
-    MM=sur(V,.16,.845,4.)
-    f.masque(15,20,f.ivoire_poli,M=MM@Rx(-22)@Rz(8),creux=f.encre)
-    f.balayer(trois(ovale(15.2,20.4,50)),1.5,f.or_vif,ferme=True,M=MM@Rx(-22)@Rz(8))
-    f.facettes(3.4,2,2,f.verre('Amethyste',(.16,.03,.40),(.80,.50,1.),.8),6,M=MM@Rx(-22)@Rz(8)@T(0,14,8))
-    P=[np.array(sur(V,.10+.05*math.sin(math.pi*u),.86+.13*u if u<1 else .99,3.).translation) for u in np.linspace(0,1,14)]
-    f.chaine(P,5.,f.or_vif)
+    MM=T(-24,-19,31)@Ry(-20)@Rx(-6)@Rz(12)
+    f.masque(14,19,f.ivoire_poli,M=MM,creux=f.encre)
+    f.balayer(trois(ovale(14.2,19.4,50)),1.5,f.or_vif,ferme=True,M=MM)
+    f.facettes(3.4,2,2,f.verre('Amethyste',(.16,.03,.40),(.80,.50,1.),.8),6,M=MM@T(0,13,8))
+    for x in (-9,0,9):ruban(f,[(x,-17,1),(x*1.3,-29,4),(x*1.2+2,-42,2)],((0,1.6),(.5,2.8),(1,2.2)),soie_blanche(f),M=MM,ep=.5)
+    f.chaine(lisse([(-14,-8,34),(2,-22,36),(20,-14,31),(27,-6,24)],10),5.,f.or_vif);f.boule(27,-5,24.5,3.6,f.or_vif)
     f.balayer([np.array(sur(V,s,.93,1.6).translation) for s in np.linspace(.22,.96,24)],1.1,f.or_vif,cote=8)
     return Rx(12)@Ry(-14)
 
 
-@recette('watcher_mantle',halo=1.05)
+@recette('watcher_mantle',halo=1.05,expo=1.35)
 def _(f):
     """Haute capuche sans tête : un masque aux yeux ouverts veille dedans ; épaules de plumes, bas en lambeaux."""
     nuit=f.toile('DrapVeille',(.075,.115,.135),(.008,.014,.020),trame=1.2);dbl=f.toile('DrapFond',(.030,.11,.11),(.004,.012,.014))
@@ -2306,14 +2312,14 @@ def _(f):
     def tombe(a):
         k=(np.asarray(a)%360)/15.;i=np.floor(k).astype(int)%24;u=k-np.floor(k)
         return dents[i]*(1-.30*np.abs(u*2-1)**1.4)+.12
-    V=pan(f,nuit,dbl,h=140,cou=17,epaules=45,ourlet=56,ouvert=(9,17),plis=12,creux=8,graine=6,tombe=lambda a:tombe(a),liseres={'gauche':arg,'droite':arg},r_lis=1.3,n=(230,86))
+    V=pan(f,nuit,dbl,h=140,cou=17,epaules=47,ourlet=70,ouvert=(9,17),plis=12,creux=8,graine=6,tombe=lambda a:tombe(a),liseres={'gauche':arg,'droite':arg},r_lis=1.3,n=(230,86))
     # deux rangs de plumes sombres
-    pl=f.lisse_mat('PlumeVeille',(.045,.075,.095),.32,.3,.6)
+    pl=f.lisse_mat('PlumeVeille',(.030,.058,.075),.55,0.,.15)
     for j,(s,n,L,l) in enumerate(((.17,17,34,8.),(.085,15,30,7.4))):
         for i in range(n):
             g=(i+.5)/n
             if .36<g<.64:continue
-            f.plume(L*r.uniform(.9,1.1),l,pl,arg,M=sur(V,s,g,2.4+j*1.6)@Rz(180+r.uniform(-6,6))@Rx(8),fentes=3,graine=i+j*30,courbe=.08*r.uniform(-1,1))
+            f.plume(L*r.uniform(.9,1.1),l,pl,f.fer,M=sur(V,s,g,2.4+j*1.6,5)@Rz(180+r.uniform(-6,6))@Rx(8),fentes=3,graine=i+j*30,courbe=.08*r.uniform(-1,1))
     capuche(f,nuit,dbl,24,46,36,-6,7,19,arg)
     M=T(0,10,13)@Rx(4)
     f.masque(12.5,18,f.ivoire_poli,M=M)
@@ -2330,7 +2336,7 @@ def _(f):
     return Rx(9)@Ry(-20)
 
 
-@recette('still_night',halo=.95)
+@recette('still_night',halo=.95,expo=1.25)
 def _(f):
     """Une cape taillée dans une nuit qui n'avance plus ; doublure d'étoiles, col en croissant de lune."""
     def ciel(nom,fond,neb,force):
@@ -2348,15 +2354,15 @@ def _(f):
     V=pan(f,dehors,dedans_,h=126,cou=17,epaules=44,ourlet=92,prof=.58,ouvert=(26,47),plis=13,creux=9.,vague=5,graine=14,liseres={'ourlet':orr,'gauche':orr,'droite':orr},r_lis=1.7,n=(220,90))
     # col : grand croissant d'or debout derrière la nuque
     ex=ovale(43,43,80,0,4,-34,214);inn=ovale(32,33,70,0,11,204,-24)
-    c=np.vstack([ex,inn]);C=T(0,3,-10)@Rx(-10)
+    c=np.vstack([ex,inn]);C=T(0,-13,-12)@Rx(-8)@Ech(1.1)
     f.plaque(c,lambda d,x,y:np.minimum(d*.9,2.4)+1.2,orr,M=C,pas=1.9,chant=.7,angle=22)
     f.balayer(trois(ovale(32.5,33.5,60,0,10.6,200,-20)),1.,f.nacre,M=C@T(0,0,2),cote=8)
-    lum=f.lueur((.74,.86,1.),3.6)
+    lum=f.lueur((.55,.74,1.),2.)
     for k,a in enumerate((10,37,63.5,90,116.5,143,170)):
         x,y=38.5*math.cos(math.radians(a)),5+39*math.sin(math.radians(a));R=(4.6 if a==90 else 3.2)
-        f.facettes(R,2,1,lum if k%2 else f.saphir,4 if k%2 else 8,M=C@T(x,y,4)@Rz(45*(k%2)))
+        f.facettes(R,2,1,lum if k%2 else f.saphir,4 if k%2 else 8,M=C@T(x,y,4)@Rz(a-90)@Ech(1,1.45 if k%2 else 1,1))
     # agrafe : lune pleine, chaînes
-    f.boule(0,-12,24,7.4,f.lueur((.78,.86,1.),1.5),(1,1,.5));f.bague(0,-12,24,8.6,1.9,orr,axe='z')
+    f.boule(0,-12,24,7.4,f.verre('Lune',(.36,.46,.72),(.96,.97,1.),.75),(1,1,.5));f.bague(0,-12,24,8.6,1.9,orr,axe='z')
     for s in (1,-1):
         f.balayer(lisse([(s*9,-12,24),(s*17,-9,22),(s*23,-12,19)],8),((0,2.2),(1,1.2)),orr)
         f.boule(s*24,-12,18.6,3.6,f.saphir);f.bague(s*24,-12,18.6,3.8,1.1,orr,axe='z')
@@ -2365,14 +2371,14 @@ def _(f):
     return Rx(9)@Ry(-13)
 
 
-@recette('foundry_coat')
+@recette('foundry_coat',expo=1.25)
 def _(f):
     """Veste de fondeur : cuir brûlé, épaulières boulonnées, tablier à bavette, coutures encore chaudes."""
     cu=f.cuir('CuirBrule',(.44,.165,.045),(.070,.021,.008),.55);so=f.cuir('CuirSuie',(.115,.080,.065),(.014,.010,.010),.55)
     lum=f.lueur((1.,.36,.05),3.6)
     V=pan(f,cu,f.toile('DoublureBraise',(.55,.10,.025),(.10,.012,.005)),h=84,cou=15.5,epaules=37,ourlet=43,prof=.66,ouvert=(3,9),plis=8,creux=3.6,graine=2,vague=1.5,liseres={'ourlet':so,'gauche':so,'droite':so},r_lis=2.2)
     for s in (1,-1):
-        manche_vide(f,cu,so,[(s*27,-14,0),(s*45,-28,2),(s*55,-50,7),(s*52,-70,16)],((0,16),(.3,16.5),(.8,15),(1,14)),creux=2.2,poignet=so,r_p=5.,graine=7+s)
+        manche_vide(f,cu,so,[(s*26,-14,0),(s*42,-30,2),(s*51,-55,6),(s*52,-80,13)],((0,14),(.3,13.4),(.8,12.),(1,12.6)),creux=2.8,poignet=so,r_p=3.8,graine=7+s)
         # épaulière boulonnée
         E=T(s*33,-12,1)@Rz(-s*38)
         t=np.linspace(0,1,14)
@@ -2588,7 +2594,8 @@ def _(f):
     r=np.random.default_rng(9);pr=None
     for i,a in enumerate((112,124,139,150,165,196,209,222,236,248)):
         R=86.5+r.uniform(-3,3);x,y=7+R*math.cos(math.radians(a)),R*math.sin(math.radians(a))
-        f.facettes(2.7+(i%3==0)*1.5,1.4,1,f.lueur((1.,.90,.66),2.4),4,M=T(x,y,4.6))
+        k=2.7+(i%3==0)*1.8;e=np.radians(np.arange(8)*45+38)
+        f.plaque(np.stack([np.cos(e),np.sin(e)],1)*np.where(np.arange(8)%2,.36,1.35)[:,None]*k,lambda d,x,y:.5+0*x,f.lueur((1.,.90,.66),2.4),M=T(x,y,4.4),pas=1.5,chant=.6)
         if pr and a!=196:f.balayer([pr,(x,y,4.5)],.5,f.or_vif,n=6,cote=6)
         pr=(x,y,4.5)
     for s in (1,-1):
@@ -2607,7 +2614,7 @@ def _(f):
     return pose_arc(38,-10,-8)
 
 
-@recette('flue_bow')
+@recette('flue_bow',expo=1.15)
 def _(f):
     """Des tuyaux de poêle coudés et rivetés ; le tirage siffle dans la poignée de verre."""
     for s in (1,-1):
@@ -2689,12 +2696,657 @@ def _(f):
     f.balayer([(13,92,0),(11,0,0),(13,-92,0)],((0,1.7),(.5,1.),(1,1.7)),fl(3.,(1.,.42,.08)),n=40,cote=8)
     return pose_arc(41,-14)
 
+# — Bottes, chaussons, pas —
+
+class Botte:
+    """Une botte tendue entre deux profils (devant et derrière) ; x vers la pointe, y vers le haut."""
+    def __init__(self,avant,arriere,largeur,n=84,m=48,pli=0.,graine=1,carre=.60):
+        self.n,self.m=n,m
+        def pc(P):
+            P=np.array(P,float);t=np.linspace(0,1,len(P))
+            q=lisse(P,14);return np.stack([np.interp(np.linspace(0,1,n),np.linspace(0,1,len(q)),q[:,k]) for k in (0,1)],1)
+        self.A,self.B=pc(avant),pc(arriere)
+        self.W=suivre(largeur,n)
+        r=np.random.default_rng(graine);ph=r.uniform(0,6.28,4)
+        t=np.linspace(0,1,n);a=np.linspace(0,2*np.pi,m,endpoint=False)
+        c=(self.A+self.B)/2;h=(self.A-self.B)/2
+        ca,sa=np.cos(a),np.sin(a)
+        V=np.zeros((n,m,3))
+        for i in range(n):
+            pied=np.clip((t[i]-.50)/.15,0,1)
+            e=1-(1-carre)*pied*(ca<0)
+            C=np.sign(ca)*np.abs(ca)**e;S=np.sign(sa)*np.abs(sa)**(1-.18*pied*(ca<0))
+            k=1+pli*np.sin(t[i]*46+2.2*np.cos(a+ph[0])+ph[1])*np.exp(-((t[i]-.42)/.17)**2)+pli*.5*np.sin(t[i]*23+3*np.sin(a+ph[2]))*(1-pied)
+            V[i,:,0]=c[i,0]+h[i,0]*C*k;V[i,:,1]=c[i,1]+h[i,1]*C*k;V[i,:,2]=self.W[i]*S*k
+        self.V=V;self.a=a
+        du=np.roll(V,-1,1)-np.roll(V,1,1);dv=np.gradient(V,axis=0)
+        no=np.cross(du,dv);no/=np.maximum(1e-6,np.linalg.norm(no,axis=2))[...,None]
+        ce=V.mean(1)[:,None]
+        no*=np.sign(((V-ce)*no).sum((1,2)))[:,None,None]
+        self.N=no
+
+    def indice(self,t):return int(round(np.clip(t,0,1)*(self.n-1)))
+
+    def coque(self,f,t0,t1,ep,mats,M=None,dedans=None,angle=60,phi=None,bord=2):
+        """Peau (ou pièce rapportée) entre deux stations ; ep : saillie."""
+        i0,i1=self.indice(t0),self.indice(t1)
+        idx=list(range(i0,i1+1))
+        js=np.arange(self.m) if phi is None else np.where(np.abs((self.a-np.radians(phi[0])+np.pi)%(2*np.pi)-np.pi)<=np.radians(phi[1]))[0]
+        if phi is not None:
+            js=js[np.argsort((self.a[js]-np.radians(phi[0])+np.pi)%(2*np.pi))]
+        V=self.V[idx][:,js]+self.N[idx][:,js]*(ep if np.isscalar(ep) else suivre(ep,len(idx))[:,None,None])
+        R=[V]
+        if ep if np.isscalar(ep) else True:
+            deb=self.V[i0:i0+1][:,js]-self.N[i0:i0+1][:,js]*.4;fin_=self.V[i1:i1+1][:,js]-self.N[i1:i1+1][:,js]*.4
+            V=np.concatenate([deb,V,fin_])
+        n,m=V.shape[:2];F=[]
+        ferme=phi is None
+        for i in range(n-1):
+            for q in range(m if ferme else m-1):
+                p=(q+1)%m;F.append((i*m+q,i*m+p,(i+1)*m+p,(i+1)*m+q))
+        F.append(tuple((n-1)*m+q for q in range(m)))
+        W=V.reshape(-1,3)
+        if not ferme:
+            I=self.V[idx][:,js]-self.N[idx][:,js]*.4;I=np.concatenate([I[:1],I,I[-1:]]).reshape(-1,3);N=len(W);W=np.vstack([W,I])
+            for i in range(n-1):
+                for q in (0,m-1):F.append((i*m+q,(i+1)*m+q,N+(i+1)*m+q,N+i*m+q))
+        return f.maille(W,F,mats,M,angle)
+
+    def anneau(self,f,t,r,mat,M=None,ep=None,dehors=.6,**k):
+        i=self.indice(t)
+        return f.balayer(self.V[i]+self.N[i]*dehors,r,mat,ep=ep,ferme=True,ref=tuple(self.N[i][0]),cote=10,M=M,**k)
+
+    def ouverture(self,f,dbl,M=None,prof=.36,serre=.90):
+        """Intérieur visible : la tige redescend, doublée."""
+        i1=self.indice(prof);idx=list(range(0,i1+1,2))
+        c=self.V[idx].mean(1)[:,None];V=c+(self.V[idx]-c)*serre
+        n,m=V.shape[:2]
+        F=[(i*m+q,(i+1)*m+q,(i+1)*m+(q+1)%m,i*m+(q+1)%m) for i in range(n-1) for q in range(m)]
+        F.append(tuple((n-1)*m+q for q in range(m)))
+        f.maille(V.reshape(-1,3),F,dbl,M,60)
+        # tranche du haut
+        f.balayer((self.V[0]+V[0])/2,1.5,dbl,ferme=True,ref=tuple(self.N[0][0]),cote=8,M=M)
+
+    def semelle(self,f,mat,ep=4.,talon=0.,deborde=1.6,M=None,mat_talon=None,y=None,pointe=None):
+        """Empreinte extrudée sous le pied, avec talon."""
+        i0=self.indice(.52);bas=self.V[i0:]
+        x=bas[:,:,0];z=np.abs(bas[:,:,2]);yy=bas[:,:,1]
+        ymin=yy.min();pose=yy<ymin+3.2
+        xs=np.linspace(x[pose].min()-1.,x[pose].max()+1.,40)
+        w=[]
+        for u in xs:
+            d=np.where((np.abs(x-u)<2.2)&(yy<ymin+9),z,0);w.append(d.max())
+        w=np.array(w);w=np.convolve(np.pad(w,3,'edge'),np.ones(7)/7,'valid')
+        L=np.sqrt(np.clip(1-((np.linspace(-1,1,40))**2)**2.4,0,1));w=np.maximum(w,2.)*np.maximum(L,.0)+deborde*L
+        c=np.vstack([np.column_stack([xs+np.linspace(-deborde,deborde,40),-w]),np.column_stack([xs+np.linspace(-deborde,deborde,40),w])[::-1][1:-1]])
+        Y=(ymin if y is None else y)
+        Q=T(0,Y-ep/2+1.8,0)@Rx(90)
+        Q=M@Q if M is not None else Q
+        f.plaque(c,lambda d,x,y_:np.minimum(d,1.2),mat,M=Q,pas=3.,chant=ep/2-.6,angle=30)
+        if talon:
+            k=c[:,0]<xs[0]+(xs[-1]-xs[0])*.30
+            t=c[k];g=xs[0]+(xs[-1]-xs[0])*.30
+            t=t[np.argsort(np.arctan2(t[:,1],t[:,0]-g+4))]
+            Q=T(0,Y-ep-talon/2+2.4,0)@Rx(90);Q=M@Q if M is not None else Q
+            f.plaque(t*np.array((1,.94)),lambda d,x,y_:np.minimum(d,1.),mat_talon or mat,M=Q,pas=3.,chant=talon/2-.4,angle=30)
+
+    def _lire(self,G,i,j):
+        i=min(max(i,0.),self.n-1.);a,b=int(i),min(int(i)+1,self.n-1);u=i-a
+        j%=self.m;c,d=int(j)%self.m,(int(j)+1)%self.m;v=j-int(j)
+        return (G[a,c]*(1-v)+G[a,d]*v)*(1-u)+(G[b,c]*(1-v)+G[b,d]*v)*u
+
+    def point(self,t,phi,dehors=0.):
+        """Repère posé sur la peau : x en travers, y vers le col, z dehors."""
+        i=min(max(t,0.),1.)*(self.n-1);j=(phi%360)/360*self.m
+        p=self._lire(self.V,i,j);z=self._lire(self.N,i,j);z/=np.linalg.norm(z)
+        y=self._lire(self.V,i-1.5,j)-self._lire(self.V,i+1.5,j);y=y-z*y.dot(z);y/=np.linalg.norm(y)
+        x=np.cross(y,z);q=p+z*dehors
+        return Matrix(((x[0],y[0],z[0],q[0]),(x[1],y[1],z[1],q[1]),(x[2],y[2],z[2],q[2]),(0,0,0,1)))
+
+    def ligne(self,suite,dehors=.6):
+        return np.array([np.array(self.point(t,p,dehors).translation) for t,p in suite])
+
+
+HAUTE=dict(avant=[(12,92),(11,66),(9,42),(13,25),(28,15),(43,9),(51,2)],arriere=[(-17,92),(-16,66),(-13,42),(-16,16),(-8,0),(20,0),(47,0)],largeur=((0,13.5),(.35,10.6),(.55,11),(.80,13),(.95,8.5),(1,2.)))
+COURTE=dict(avant=[(13,56),(11,44),(10,32),(15,21),(29,14),(43,9),(51,2)],arriere=[(-17,56),(-15,42),(-14,28),(-16,13),(-8,0),(20,0),(47,0)],largeur=((0,13.),(.30,10.8),(.5,11),(.80,13),(.95,9),(1,2.)))
+
+
+def paire(dessin,ecart=(-17,0,-30),tour=9):
+    """La même botte deux fois : celle de derrière en retrait, un peu tournée."""
+    dessin(T(*ecart)@Ry(tour),1);dessin(T(0,0,0),0)
+
+
+def pose_bottes(lacet=-34,plongee=17,roulis=0):return Rz(roulis)@Rx(plongee)@Ry(lacet)
+
+
+@recette('woven_boots')
+def _(f):
+    """Bottines tressées en fibre de nervure, semelle de corde, lien croisé."""
+    m,n=f.neuve('Tresse',Roughness=.75)
+    c=n.coord((1,1,1),(0,0,40))
+    a=n.ondes(c,.105,0.,0.,'X','SIN');b=n.ondes(c,.105,0.,0.,'Y','SIN')
+    d=n.calc('GREATER_THAN',n.calc('MULTIPLY',n.calc('SUBTRACT',n.ondes(c,.0525,0.,0.,'X','SIN'),.5),n.calc('SUBTRACT',n.ondes(c,.0525,0.,0.,'Y','SIN'),.5)),0.)
+    h=n.calc('ADD',n.calc('MULTIPLY',a,d),n.calc('MULTIPLY',b,n.calc('SUBTRACT',1.,d)))
+    t=n.calc('ADD',n.calc('MULTIPLY',h,.62),n.calc('MULTIPLY',n.bruit(n.coord((.5,2.,.5)),.35,4.),.42))
+    k=n.rampe(t,((.18,(.075,.035,.013)),(.45,(.38,.21,.078)),(.80,(.80,.56,.27))));k=n.meler(n.creux(9.,1.5),(.040,.018,.008),k)
+    n.pose(Base_Color=k,Normal=n.bosse(h,1.,2.6))
+    B=Botte(**COURTE,pli=.012)
+    fil=f.cuir()
+    def une(M,q):
+        B.coque(f,0,1,0.,m,M);B.ouverture(f,f.toile('Laine',(.36,.25,.125),(.070,.042,.018),trame=1.1,relief=.5),M)
+        for t,r in ((.0,2.6),(.06,2.2)):f.corde(np.vstack([B.V[B.indice(t)]+B.N[B.indice(t)]*1.2,B.V[B.indice(t)][:1]+B.N[B.indice(t)][:1]*1.2]),r,fibre(f),M=M)
+        # semelle de corde en deux tours
+        for y,e in ((-.5,2.7),(-4.2,2.7)):
+            i=B.indice(.52);x=np.linspace(-15,50,30);w=np.interp(x,(-15,-8,5,25,38,46,50),(5,10.6,10.6,12.6,13,9,3.))
+            P=np.vstack([np.stack([x,0*x+y,w],1),np.stack([x,0*x+y,-w],1)[::-1]]);f.corde(np.vstack([P,P[:1]]),e,fibre(f),M=M)
+        B.semelle(f,fibre(f),5.,M=M,deborde=-.5)
+        # croisillons
+        ts=np.linspace(.12,.62,5)
+        for a_,b_ in zip(ts,ts[1:]):
+            for s in (1,-1):f.balayer(lisse(B.ligne([(a_,s*34),((a_+b_)/2,0),(b_,-s*34)],1.9),6),1.7,fil,M=M,cote=8)
+        for t in ts:
+            for s in (1,-1):f.boule(*B.point(t,s*34,1.6).translation,2.2,fil,M=M,n=14)
+        for s in (1,-1):f.balayer(lisse(np.vstack([B.ligne([(.12,s*20)],2),B.ligne([(.10,s*12)],7),B.ligne([(.20,s*30)],9),B.ligne([(.16,s*10)],3)]),8),1.4,fil,M=M,cote=8)
+    paire(une)
+    return pose_bottes()
+
+
+@recette('keel_boots')
+def _(f):
+    """Bottes de pont : grand revers, bout ferré en tôle de quille verdie, bande de bordé sur la tige."""
+    cu=f.cuir('CuirCaban',(.050,.17,.215),(.007,.026,.040),.45);B=Botte(**HAUTE,pli=.030,graine=3)
+    ve=f.vert_de_gris;rev=f.cuir('Revers',(.50,.24,.095),(.105,.040,.014),.5)
+    def une(M,q):
+        B.coque(f,.16,1,0.,cu,M);B.ouverture(f,rev,M,.3)
+        B.coque(f,.0,.19,((0,3.),(.5,3.4),(1,5.6)),rev,M);B.anneau(f,.19,1.3,f.airain,M,dehors=5.4)
+        B.coque(f,.80,1,1.8,ve,M);B.anneau(f,.80,1.4,f.laiton,M,dehors=1.8)
+        B.coque(f,.44,.66,1.8,ve,M,phi=(180,78))
+        for p in (-50,-25,0,25,50):f.boule(0,0,0,1.7,f.laiton,(1,1,.7),M=M@B.point(.835,p,2.2),n=14)
+        for t in (.50,.58):
+            for p in (115,140):
+                for s in (1,-1):f.boule(0,0,0,1.6,f.laiton,(1,1,.7),M=M@B.point(t,s*p,2.2),n=14)
+        # sangle de cheville
+        B.coque(f,.40,.46,1.6,rev,M)
+        f.plaque([(-6,-5),(6,-5),(6,5),(-6,5)],lambda d,x,y:np.minimum(d,1.2)+.8,f.laiton,M=M@B.point(.43,58,2.2),pas=1.5,chant=.6,trous=[np.array([(-3.4,-2.4),(3.4,-2.4),(3.4,2.4),(-3.4,2.4)])],angle=20)
+        B.semelle(f,f.bois_noir,4.4,4.,M=M)
+    paire(une,(-19,0,-32),8)
+    return pose_bottes()
+
+
+@recette('gallery_boots')
+def _(f):
+    """Semelles de feutre pour ne pas réveiller la galerie ; bandes croisées, pointe retroussée, éclat de masque."""
+    fe=f.toile('Feutre',(.36,.29,.46),(.060,.042,.095),trame=.8,relief=.4);ba=f.toile('Bandes',(.74,.68,.60),(.27,.22,.22),trame=1.6)
+    av=[(12,72),(10,54),(9,38),(14,24),(30,15),(47,12),(61,20)];ar=[(-15,72),(-13,54),(-12,36),(-15,14),(-8,0),(22,0),(58,16)]
+    B=Botte(av,ar,((0,12.),(.35,9.6),(.55,10.4),(.78,11.6),(.92,6.),(1,1.)),pli=.03,graine=8)
+    def une(M,q):
+        B.coque(f,0,1,0.,fe,M);B.ouverture(f,f.toile('Bandes',(.74,.68,.60),(.27,.22,.22),trame=1.6),M,.3)
+        # bandes en spirale
+        tt=np.linspace(.08,.60,170);P=B.ligne([(t,360*(t-.08)/.52*5.6+40) for t in tt],1.1)
+        N_=np.array([np.array(B.point(t,360*(t-.08)/.52*5.6+40))[:3,2] for t in tt])
+        f.balayer(P,5.,ba,ep=1.2,ref=N_,section=[(-1,-.3),(-.8,.8),(.8,1),(1,.4),(.8,-.6),(-.8,-.8)],M=M,angle=60)
+        B.anneau(f,.0,2.4,fe,M);B.anneau(f,.03,1.,f.or_vif,M,dehors=2.6)
+        ruban(f,[np.array(B.point(.36,70,2).translation),np.array(B.point(.40,75,12).translation),np.array(B.point(.62,95,16).translation)+np.array((0,-4,0))],((0,2.),(.5,4.4),(1,3.6)),ba,M=M,ref=(1,0,0),torsion=40)
+        A=M@B.point(.17,42,1.6)@Rz(-6)
+        f.masque(9.4,12.6,f.ivoire_poli,M=A,bouche=False,creux=f.encre)
+        f.balayer(trois(ovale(9.6,12.8,40)),1.2,f.or_vif,ferme=True,M=A,cote=8)
+        f.boule(62,21,0,3.,f.or_vif,M=M);f.bague(0,0,0,2.6,.8,f.or_vif,M=M@T(64,26,0))
+        B.semelle(f,f.toile('SemelleFeutre',(.16,.13,.20),(.030,.022,.045)),3.6,M=M,y=2.)
+    paire(une,(-18,0,-30),9)
+    return pose_bottes(-32,17)
+
+
+@recette('watcher_boots',halo=1.,expo=1.15)
+def _(f):
+    """Grèves segmentées d'une garde de huit siècles ; une lanterne-œil veille au genou."""
+    ac=f.metal('AcierVeille',(.60,.80,.86),(.10,.165,.20),(.007,.017,.026),.27,.12,.5,.08);cu=f.cuir_noir;arg=f.argent;lum=f.lueur((.16,1.,.80),4.)
+    B=Botte([(13,96),(12,68),(10,44),(14,26),(29,15),(45,9),(57,1)],[(-18,96),(-17,68),(-13,42),(-17,16),(-8,0),(20,0),(53,0)],((0,14.),(.35,11.),(.55,11.4),(.80,13),(.94,7.),(1,1.)),graine=2)
+    def une(M,q):
+        B.coque(f,.0,.70,0.,cu,M);B.ouverture(f,f.toile('DrapFond',(.030,.11,.11),(.004,.012,.014)),M,.3)
+        B.coque(f,.12,.40,((0,2.2),(.5,3.),(1,2.)),ac,M,phi=(0,104));B.coque(f,.12,.40,2.,ac,M,phi=(180,60))
+        for a,b,e in ((.44,.545,2.8),(.53,.635,2.4),(.62,.73,2.2),(.71,.84,2.),(.82,1,1.8)):
+            B.coque(f,a,b,((0,e+1.1),(1,e-.6)),ac,M);B.anneau(f,a+.004,.9,arg,M,dehors=e+1.1)
+        for t in (.12,.40):B.anneau(f,t,1.3,arg,M,dehors=2.6)
+        # genouillère à trois pointes et œil
+        K=M@B.point(.10,14,3.4)
+        f.plaque(np.array([(0,21),(5,12),(16,15),(13,3),(14,-9),(0,-20),(-14,-9),(-13,3),(-16,15),(-5,12)],float),lambda d,x,y:np.minimum(d*.8,3.4)+1.+2.*np.exp(-(x/9)**2),ac,M=K,pas=1.9,chant=.7,angle=20)
+        f.boule(0,0,5.6,6.4,f.verre('OeilVeille',(.02,.34,.28),(.60,1.,.90),1.7),(1,1,.6),M=K,n=28)
+        f.plaque([(-1.6,0),(0,5.6),(1.6,0),(0,-5.6)],lambda d,x,y:.5+0*x,f.encre,M=K@T(0,0,9.2),pas=1.3,chant=.2);f.bague(0,0,6,7.4,1.5,arg,axe='z',M=K)
+        # crête du tibia et ergot
+        f.balayer(lisse(B.ligne([(.14,0),(.25,0),(.38,0)],4.),10),((0,.6),(.5,1.5),(1,.6)),lum,M=M,cote=8)
+        for s in (1,-1):f.balayer(lisse(B.ligne([(.18,s*62),(.27,s*48),(.36,s*56)],3.4),10),((0,.4),(.5,1.2),(1,.4)),lum,M=M,cote=8)
+        f.balayer(lisse([(-15,17,0),(-25,20,0),(-33,28,0)],8),((0,4.4),(1,.3)),arg,M=M)
+        B.semelle(f,ac,3.6,3.4,M=M)
+    paire(une,(-21,0,-34),8)
+    return pose_bottes(-34,16)
+
+
+@recette('last_step_boots',halo=1.15)
+def _(f):
+    """Une seule botte, posée sur le bord du monde : la pierre s'émiette dessous et le pas continue en lumière."""
+    iv=f.lisse_mat('CuirIvoire',(.80,.74,.62),.34,0.,.5);orr=f.or_vif;lum=f.lueur((.30,1.,.82),3.6)
+    B=Botte([(16,104),(14,74),(11,48),(16,29),(33,18),(50,11),(60,2)],[(-20,104),(-19,74),(-14,46),(-18,18),(-9,0),(22,0),(56,0)],((0,16.),(.35,12.),(.55,12.4),(.80,14.6),(.95,9.),(1,2.)),pli=.018,graine=5)
+    M=T(0,8,0)
+    B.coque(f,0,1,0.,iv,M);B.ouverture(f,f.toile('DoublureJade',(.07,.40,.32),(.010,.075,.065),lustre=.8),M,.3)
+    B.coque(f,.80,1,2.,orr,M);B.coque(f,.47,.68,2.,orr,M,phi=(180,72));B.coque(f,.0,.055,2.4,orr,M)
+    for t,d in ((.0,2.4),(.06,2.6),(.80,2.2)):B.anneau(f,t,1.6,orr,M,dehors=d)
+    # flots d'or sur la tige
+    for s in (1,-1):
+        for t0 in (.12,.23,.34):
+            P=B.ligne([(t0+.055*math.sin(u*2.4)-.03*u,s*(14+118*u)) for u in np.linspace(0,1,22)],1.)
+            f.balayer(P,((0,.6),(.3,2.),(1,.5)),orr,M=M,cote=8)
+        P=B.ligne([(.44+.30*u,s*(150-110*u)) for u in np.linspace(0,1,20)],1.2);f.balayer(P,((0,.5),(.5,1.6),(1,.5)),orr,M=M,cote=8)
+    # aile d'or à la cheville
+    for s in (1,-1):
+        A=M@T(-9,30,s*12.5)@Ry(-s*8)
+        for i,(L,a) in enumerate(((42,64),(38,82),(31,100),(23,118))):f.plume(L,7.4,orr if i%2==0 else f.or_pale,f.or_pale,M=A@T(0,0,s*(3.4-i*.9))@Rz(a),fentes=2,graine=i+4,courbe=-.16)
+        f.facettes(5.4,3.4,3,f.cristal_jade,8,M=A@T(0,0,s*5.4)@(Ry(180) if s<0 else Rx(0)));f.bague(0,0,s*5.4,5.8,1.2,orr,axe='z',M=A)
+    f.facettes(6.4,4,3,f.cristal_jade,8,M=M@B.point(.10,0,2.4)@Ech(.9,1.3,1));f.bague(0,0,0,7.2,1.3,orr,axe='z',M=M@B.point(.10,0,2.6)@Ech(.9,1.3,1))
+    B.semelle(f,f.bois_noir,4.4,3.6,M=M)
+    # le bord : une dalle rompue, et l'empreinte de lumière
+    ro=f.pierre('Calcaire',(.66,.60,.50),(.15,.125,.10),relief=.9)
+    r=np.random.default_rng(3)
+    c=ovale(1,1,26);c=c*np.array((50,27))*(1+r.uniform(-.07,.05,26))[:,None]+np.array((8,0));c=c[c[:,0]<44]
+    c=np.vstack([c,[(40,14),(46,4),(38,-3),(45,-14)]]);c=c[np.argsort(np.arctan2(c[:,1],c[:,0]-8))]
+    f.plaque(c,lambda d,x,y:np.minimum(d*.8,2.4)+.6*pseudo(x*.2,y*.2,0,1),ro,M=T(0,-7.6,0)@Rx(90),pas=3.,chant=4.,angle=26)
+    f.tourner([(.1,-34),(9,-30),(22,-22),(33,-13),(36,-11)],ro,9,mod=lambda a,t:1+.16*math.sin(a*3+1)+.10*math.sin(a*5+t*7),M=T(4,0,0)@Ech(1.18,1,.72),angle=12)
+    for k,(e,z) in enumerate(((1.,0),(1.22,-1.2),(1.5,-2.4))):
+        P=ovale(16*e,8.5*e,50);f.balayer(np.stack([P[:,0]+60+k*2,0*P[:,0]-3-k*2.4,P[:,1]],1),((0,1.7-.45*k),(1,1.7-.45*k)),lum,ferme=True,ref=(0,1,0),M=None,cote=8)
+    f.plaque(ovale(12,6.4,30),lambda d,x,y:.2+0*x,f.verre('Pas',(.05,.55,.44),(.60,1.,.92),1.8),M=T(60,-3,0)@Rx(90),pas=2.4,chant=.5)
+    for x,y,z,k in ((50,-16,10,4.),(58,-24,2,3.),(47,-27,-4,2.4),(70,-14,8,2.2)):f.cristal(k,k*2.4,ro,5,M=T(x,y,z)@Rz(x*7)@Rx(30),pointe=.4)
+    return pose_bottes(-30,15)
+
+
+@recette('foundry_boots',expo=1.28)
+def _(f):
+    """Bottes de coulée : coque de fonte, semelle épaisse, ouïes en verre de fourneau, deux boucles."""
+    cu=f.cuir('CuirSuie',(.115,.080,.065),(.014,.010,.010),.55);fo=f.metal('Fonte',(.40,.38,.40),(.075,.070,.076),(.008,.007,.009),.50,.15,0.,.6,(.16,.055,.022),metal=.85)
+    br=f.cuir('CuirBrule',(.44,.165,.045),(.070,.021,.008),.55);lum=f.lueur((1.,.34,.05),4.)
+    B=Botte([(16,68),(15,54),(14,40),(20,28),(35,22),(48,16),(54,3)],[(-20,68),(-18,52),(-16,34),(-18,15),(-9,0),(22,0),(51,0)],((0,16.5),(.30,14.),(.5,14.4),(.80,16.5),(.95,13),(1,6.)),pli=.022,graine=6,carre=.5)
+    def une(M,q):
+        B.coque(f,0,1,0.,cu,M);B.ouverture(f,br,M,.3);B.coque(f,.0,.09,3.4,br,M);B.anneau(f,.09,1.4,f.rouille,M,dehors=3.6)
+        B.coque(f,.70,1,3.2,fo,M);B.anneau(f,.70,2.,f.rouille,M,dehors=3.2);B.coque(f,.46,.66,3.,fo,M,phi=(180,74))
+        for p in (-60,-36,-12,12,36,60):f.boule(0,0,0,2.1,f.laiton,(1,1,.7),M=M@B.point(.735,p,3.8),n=14)
+        # ouïes de verre sur la coque
+        def ouie(t,u0,u1):
+            for r,d,m,g in ((2.9,2.9,f.fer,2.4),(2.,4.7,lum,0.)):
+                P=lisse(B.ligne([(t,u) for u in np.linspace(u0-g,u1+g,9)],d),5)
+                f.balayer(P,((0,.35*r),(.05,.75*r),(.14,r),(.86,r),(.95,.75*r),(1,.35*r)),m,M=M,cote=12)
+        for t in (.79,.85,.91):
+            for s in (1,-1):ouie(t,s*(34 if s>0 else 74),s*(74 if s>0 else 34))
+            ouie(t,-18,18)
+        # tibia ferré
+        B.coque(f,.13,.44,3.,fo,M,phi=(0,46))
+        for t in (.20,.35):
+            B.coque(f,t-.035,t+.035,4.2,br,M)
+            f.plaque([(-6.4,-5.4),(6.4,-5.4),(6.4,5.4),(-6.4,5.4)],lambda d,x,y:np.minimum(d,1.3)+.9,f.laiton,M=M@B.point(t,52,4.8),pas=1.5,chant=.7,trous=[np.array([(-3.6,-2.8),(3.6,-2.8),(3.6,2.8),(-3.6,2.8)])],angle=20)
+        B.semelle(f,fo,8.,5.,deborde=4.,M=M,mat_talon=f.rouille)
+        for x in (4,16,28,40):f.tourner([(.1,-3),(2.4,-2.4),(3,0)],f.fer,6,M=M@T(x,-7.2,12)@Rx(-10),angle=20)
+    paire(une,(-19,0,-38),8)
+    return pose_bottes(-32,16)
+
+
+@recette('clerk_slippers',expo=1.35)
+def _(f):
+    """Chaussons d'archiviste : soie noire brodée d'or, haut bout en nuage, doublure rouge."""
+    noir=f.toile('SoieNoire',(.050,.048,.075),(.007,.007,.014),rug=.4,lustre=.8,relief=.12);rouge=soie_rouge(f);orr=f.or_vif
+    av=[(10,22),(16,18),(22,17),(32,18),(43,17),(53,18),(60,22)];ar=[(-26,24),(-28,13),(-24,3),(-8,0),(14,0),(36,0),(56,8)]
+    B=Botte(av,ar,((0,12.4),(.3,12.2),(.55,12.8),(.80,14),(.94,11),(1,7.)),carre=.45)
+    def une(M,q):
+        B.coque(f,0,1,0.,noir,M);B.ouverture(f,rouge,M,.40,.86);B.anneau(f,0,1.7,orr,M)
+        # bout recourbé en crosse, gansé d'or, un grelot à la pointe
+        C=lisse([(50,14),(60,14.5),(70,19),(76.5,28),(75,38),(66.5,42.5),(59.5,38),(61,31.5)],12)
+        f.balayer(trois(C),((0,7.6),(.18,7.),(.5,4.6),(.8,2.8),(1,1.6)),noir,ep=((0,8.4),(.18,7.6),(.5,4.8),(.8,2.8),(1,1.6)),M=M,cote=22)
+        R_=np.interp(np.linspace(0,1,len(C)),(0,.18,.5,.8,1),(7.6,7.,4.6,2.8,1.6));tg=np.gradient(C,axis=0);tg/=np.linalg.norm(tg,axis=1)[:,None]
+        g=C+np.stack([tg[:,1],-tg[:,0]],1)*(R_[:,None]+.2);k0=int(len(C)*.14)
+        f.balayer(trois(g[k0:]),((0,1.5),(1,.8)),orr,M=M,cote=8)
+        for a_ in (.20,.52):
+            i=int(len(C)*a_);f.bague(0,0,0,R_[i]+.3,1.3,orr,axe='y',M=M@T(C[i,0],C[i,1],0)@Rz(math.degrees(math.atan2(tg[i,1],tg[i,0]))-90)@Ech(1,1,1.08))
+        f.boule(61.4,29,0,3.8,orr,M=M)
+        # broderies de volutes et de lignes barrées
+        for s in (1,-1):
+            for t0,p0,k in ((.50,62,.10),(.70,58,.085)):
+                P=B.ligne([(t0+k*math.cos(u)*(1-u/9.4),s*(p0+230*k*math.sin(u)*(1-u/9.4))) for u in np.linspace(0,7.6,46)],.7);f.balayer(P,((0,.5),(.4,1.5),(1,.6)),orr,M=M,cote=8)
+            P=B.ligne([(t,s*104) for t in np.linspace(.16,.95,60)],1.)
+            for _ in range(5):P=np.vstack([P[:1],(P[:-2]+P[1:-1]*2+P[2:])/4,P[-1:]])
+            f.balayer(P,1.2,orr,M=M,cote=8)
+        f.boule(27,20,0,5.6,soie_or(f),(1,.8,1),M=M)
+        f.facettes(3.8,2.4,2,f.rubis,8,M=M@T(27,24,0)@Rx(-90))
+        B.semelle(f,f.ivoire_poli,5.,deborde=1.8,M=M);B.semelle(f,rouge,1.6,deborde=2.4,M=M,y=-4.4)
+    paire(une,(-14,0,-42),10)
+    return pose_bottes(-36,30)
+
+
+@recette('named_steps',halo=1.05)
+def _(f):
+    """Bottes faites d'anneaux d'or : entre eux, les noms brillent ; le vent en emporte quelques-uns."""
+    orr=f.or_vif;lum=f.lueur((1.,.64,.20),3.4);iv=f.ivoire_poli
+    B=Botte([(14,100),(13,70),(11,46),(15,28),(30,17),(46,10),(56,2)],[(-18,100),(-17,70),(-14,44),(-17,16),(-8,0),(20,0),(52,0)],((0,14.5),(.35,11.2),(.55,11.6),(.80,13.4),(.95,8.),(1,1.6)),graine=9)
+    peau=f.lisse_mat('CuirNuit',(.060,.030,.10),.35,0.,.6)
+    r=np.random.default_rng(5)
+    def une(M,q):
+        B.coque(f,0,1,0.,peau,M);B.ouverture(f,soie_rouge(f),M,.3)
+        bandes=[(.0,.055),(.10,.155),(.20,.255),(.30,.355),(.40,.455),(.50,.555),(.60,.655),(.70,.755),(.81,1.)]
+        for i,(a,b) in enumerate(bandes):
+            B.coque(f,a,b,2.6,iv if i%3==1 else orr,M)
+            for t in (a,b if b<1 else a):B.anneau(f,t,.95,orr,M,dehors=2.7)
+            # noms : suites de signes inventés, dans l'intervalle
+            if b<1:
+                tm=b+.022
+                for k in range(15):
+                    p=-105+k*15+r.uniform(-3,3)
+                    P=B.ligne([(tm+r.uniform(-.012,.012),p+u) for u in (-4,-1,2,5)],.9);f.balayer(lisse(P,4),((0,.5),(.5,1.15),(1,.4)),lum,M=M,cote=6)
+        f.masque(7.6,10,iv,M=M@B.point(.88,0,2.6)@Rx(0),bouche=False)
+        for s in (1,-1):f.boule(s*3.2,1,3.6,1.5,lum,(1.2,.7,.3),M=M@B.point(.88,0,2.6),n=12)
+        f.plaque([(0,24),(7,9),(12,-2),(0,-12),(-12,-2),(-7,9)],lambda d,x,y:np.minimum(d*.8,3)+1.,orr,M=M@B.point(.04,0,3.),pas=1.7,chant=.7,angle=20);f.facettes(4.6,3,2,f.rubis,8,M=M@B.point(.04,0,7.))
+        B.semelle(f,orr,3.6,3.4,M=M)
+        # noms qui s'envolent
+        for i in range(5 if q==0 else 3):
+            y=88-i*17;z=(14 if q==0 else -12)
+            P=[(-14,y,z*.7),(-28,y+7,z),(-41,y+3+3*i%4,z*1.2),(-54-6*(i%2),y+13,z)]
+            ruban(f,P,((0,2.2),(.5,3.8),(1,3.2)),f.papier,M=M,ref=(0,.3,1),torsion=r.uniform(-50,50),ep=.5)
+    paire(une,(-14,0,-33),8)
+    return pose_bottes(-32,15)
+
+# — Bouclier, reliques, outils —
+
+@recette('molt_shield')
+def _(f):
+    """Une seule plaque de mue, avec ses cernes de croissance ; ligatures de fibre, umbo d'os."""
+    c=np.vstack([lisse([(0,96),(24,88),(46,70),(60,40),(61,6),(50,-32),(28,-70),(4,-98)],10),lisse([(4,-98),(-26,-74),(-50,-38),(-62,2),(-58,38),(-42,70),(-20,90),(0,96)],10)[1:-1]])
+    o=np.array((-2,14.))
+    def h(d,x,y):
+        q=np.sqrt(((x-o[0])/62)**2+((y-o[1])/98)**2)
+        cern=np.floor(q*8.6)+0.;u=q*8.6-cern
+        s_=np.clip((u-.86)/.14,0,1);marche=2.9*(u/.86*(u<.86)+(1-s_*s_*(3-2*s_))*(u>=.86))
+        return 25*np.clip(1-q**2*.80,0,1)+marche+np.minimum(d*.5,1.5)-2.4*np.exp(-(distance(x,y,[np.array([(0,96),(-3,60),(-2,14),(2,-40),(4,-98)])])/2.2)**2)
+    m,n=f.neuve('MueCernee',Roughness=.30,**{'Coat Weight':.6,'Coat Roughness':.16,'Subsurface Weight':.12,'Subsurface Radius':(3.,1.5,.7),'Subsurface Scale':1.})
+    p=n.noeud('ShaderNodeSeparateXYZ',{0:n.coord()})
+    X=n.calc('DIVIDE',n.calc('SUBTRACT',p.outputs['X'],float(o[0])),62.);Y=n.calc('DIVIDE',n.calc('SUBTRACT',p.outputs['Y'],float(o[1])),98.)
+    q=n.calc('SQRT',n.calc('ADD',n.calc('MULTIPLY',X,X),n.calc('MULTIPLY',Y,Y)))
+    u=n.calc('FRACT',n.calc('MULTIPLY',q,8.6));g=n.bruit(n.coord(),.06,6.,.64,.8)
+    t=n.calc('ADD',n.calc('MULTIPLY',u,.55),n.calc('MULTIPLY',g,.62))
+    b=n.rampe(t,((.26,(.030,.020,.014)),(.46,(.17,.080,.028)),(.68,(.52,.25,.065)),(.92,(.92,.60,.24))))
+    b=n.meler(n.rampe(n.calc('MULTIPLY',q,1.),((.55,0.),(1.02,.55))),b,(.10,.25,.17))
+    b=n.meler(n.calc('MULTIPLY',n.arete(2.,4.),.7),b,(1.,.86,.55));b=n.meler(n.creux(10.,1.5),(.020,.012,.010),b)
+    n.pose(Base_Color=b,Normal=n.bosse(g,.30,1.6))
+    f.plaque(c,h,m,pas=1.35,chant=1.,angle=40,dos=False)
+    f.balayer(np.column_stack([np.vstack([c,c[:1]])*np.array((.985,.985)),np.full(len(c)+1,1.6)]),4.2,f.cuir(),ep=3.4,cote=12)
+    f.couture(np.column_stack([np.vstack([c,c[:1]])*.975,np.full(len(c)+1,3.4)]),fibre(f),pas=11,long=5.4,r=1.5,biais=1.6)
+    # fente recousue
+    zz=lambda y:float(h(np.array([20.]),np.array([-2.]),np.array([y]))[0])
+    for y in (72,60,48,-30,-42,-54,-66,-78):
+        z=zz(y)+1.2;x=np.interp(y,(-98,-40,14,60,96),(4,2,-2,-3,0))
+        f.balayer(lisse([(x-9,y+2,z-2.4),(x-4,y+1,z+1.2),(x+4,y-1,z+1.2),(x+9,y-2,z-2.4)],6),((0,1.4),(.5,2.1),(1,1.4)),fibre(f),cote=8)
+    f.tourner([(.1,17),(6,16),(12,12.5),(16,6),(17.5,0),(20,-1),(20,-4)],f.os,48,M=T(-2,14,25)@Rx(90),angle=30)
+    f.bague(-2,14,27,19.4,2.2,f.airain,axe='z')
+    for a in range(0,360,60):f.boule(-2+19.4*math.cos(math.radians(a+20)),14+19.4*math.sin(math.radians(a+20)),28.6,2.6,f.airain,(1,1,.8),n=16)
+    return Rx(-6)@Ry(28)@Rz(-8)
+
+
+@recette('rebirth_seal',halo=1.1)
+def _(f):
+    """Insigne de renaissance : une pousse qui sort d'un anneau rompu, jade sur émail, rubans de cérémonie."""
+    orr=f.or_vif;em=email_nuit(f);lum=f.lueur((.36,1.,.74),3.6)
+    d=[]
+    for i in range(24):
+        a=math.radians(i*15);d.append(((62 if i%2==0 else 56.5)*math.cos(a),(62 if i%2==0 else 56.5)*math.sin(a)))
+    f.plaque(lisse(d,5,True),lambda q,x,y:np.minimum(q*.8,3.6)+2.,orr,pas=2.4,chant=1.2,angle=24)
+    f.plaque(ovale(47,47,80),lambda q,x,y:.4+0*x,f.lisse_mat('EmailMat',(.010,.040,.095),.55,0.,.12),M=T(0,0,7.),pas=3.,chant=.8)
+    f.bague(0,0,7.6,48.5,2.8,orr,axe='z',n=90);f.balayer(trois(ovale(53.5,53.5,80),7.),1.3,f.jade,ferme=True,cote=8)
+    # rayons gravés dans l'émail
+    for a in range(0,360,12):
+        q=math.radians(a);f.balayer([(24*math.cos(q),24*math.sin(q)-6,8.2),(45*math.cos(q),45*math.sin(q),8.2)],((0,.3),(1,.9)),orr,n=8,cote=6)
+    # anneau rompu : coquille ouverte
+    f.balayer(trois(ovale(25,20,60,0,-17,150,390),11),((0,.8),(.5,6.4),(1,.8)),f.nacre,ep=((0,.8),(.5,5.),(1,.8)))
+    f.balayer(trois(ovale(25,20,60,0,-17,150,390),15.4),((0,.4),(.5,1.5),(1,.4)),orr,cote=8)
+    # la pousse : une crosse et deux feuilles-ailes
+    cr=np.vstack([lisse([(0,-30),(-3,-14),(-1,2),(3,14)],10),volute(-6.5,18,11,2.,-24,1.12,50)[1:]])
+    f.balayer(trois(cr,13),((0,5.),(.5,4.4),(1,2.)),f.cristal_jade,ep=((0,4.6),(1,2.)))
+    f.boule(-6,18.4,14,4.6,f.lueur((.72,1.,.86),3.))
+    for s in (1,-1):
+        for L,a,y,l in ((41,62,-20,11.5),(33,92,-22,9.),(30,34,-14,8.)):
+            t=np.linspace(0,1,30);w=l*np.sin(np.pi*t**.75)**.8*(1-.2*t);ax=np.stack([s*0*t,L*t],1)
+            k=np.vstack([ax+np.stack([w*.9,0*t],1),(ax-np.stack([w*.9,0*t],1))[::-1][1:-1]])
+            M=T(0,y,11.6+(62-a)*.03)@Rz(-s*a)@Ry(-s*10)
+            f.plaque(k,lambda q,x,y_,L=L,l=l:np.minimum(q*.8,2.8)+.7*np.sin((y_-np.abs(x)*1.1)*1.0)-1.2*np.exp(-(x/1.)**2)+.8,f.jade if a!=62 else f.cristal_jade,M=M,pas=1.6,chant=.6,angle=40)
+            f.balayer([(0,0,3.),(0,L*.96,1.6)],((0,1.5),(1,.3)),orr,M=M,n=12,cote=8)
+    for x,y,k in ((-26,22,1.8),(24,26,1.6),(-14,36,1.4),(14,38,1.7),(0,33,1.3)):f.boule(x,y,11,k,lum,n=12)
+    for i in range(12):
+        a=math.radians(i*30+15)
+        f.boule(57.*math.cos(a),57.*math.sin(a),6.4,2.6,f.rubis if i%3==0 else orr,(1,1,.8),n=16)
+    # bélière et rubans
+    f.tourner([(4,60),(7.6,63),(7.6,68),(4,71)],orr,24,angle=24);f.bague(0,77,0,8,2.5,orr,axe='z')
+    for s,L,m in ((1,58,soie_jade(f)),(-1,66,soie_blanche(f))):
+        ruban(f,[(s*10,-48,-2),(s*20,-66,3),(s*17,-82,-1),(s*(27),-48-L*.80,4)],((0,6.5),(.4,8.4),(1,7.4)),m,torsion=14*s,ep=.7)
+    return Rx(-7)@Ry(-24)
+
+
+@recette('heart_orea',halo=1.35,qualite=1.4)
+def _(f):
+    """Le cœur d'un Titan : cristal d'ambre et de jade battant dans une cage de côtes d'or, vaisseaux tranchés."""
+    orr=f.or_vif
+    m,n=f.neuve('CoeurVif',Roughness=.10,**{'Coat Weight':1.,'Coat Roughness':.02,'Specular IOR Level':.8})
+    c=n.coord();g=n.bruit(c,.030,5.,.6,1.6);y=n.noeud('ShaderNodeSeparateXYZ',{0:c}).outputs['Y']
+    t=n.calc('ADD',n.calc('MULTIPLY',g,.9),n.calc('MULTIPLY',y,.0052))
+    b=n.rampe(t,((.18,(.62,.055,.006)),(.36,(1.,.30,.025)),(.49,(1.,.72,.26)),(.60,(.16,.80,.52)),(.84,(.006,.26,.23))))
+    fa=n.calc('POWER',n.face(),1.4)
+    vei=n.rampe(n.noeud('ShaderNodeTexVoronoi',{'Vector':c,'Scale':.055},feature='DISTANCE_TO_EDGE').outputs['Distance'],((.0,1.),(.05,.25),(.12,0.)))
+    e=n.calc('ADD',n.calc('MULTIPLY',fa,.72),n.calc('MULTIPLY',vei,1.5))
+    n.pose(Base_Color=b,Emission_Color=n.meler(n.calc('MULTIPLY',vei,.7),b,(1.,.96,.80)),Emission_Strength=e)
+    # cœur taillé à grands pans : deux lobes et une pointe
+    r=np.random.default_rng(4)
+    P=[]
+    for i in range(420):
+        u=r.normal(size=3);u/=np.linalg.norm(u)
+        x,yy,z=u
+        R=1.
+        X=x*46*(1+.16*yy);Y=yy*52+ (13*abs(x)**.8 if yy>0 else -10*(1-abs(x))**2*(-yy));Z=z*31*(1+.14*yy)
+        P.append((X,Y,Z))
+    import bmesh
+    # enveloppes convexes facettées des deux ventricules
+    P=np.array(P)
+    def bloc(P,mat,k,M=None):
+        bm=bmesh.new()
+        for p in P:bm.verts.new(p)
+        h=bmesh.ops.convex_hull(bm,input=bm.verts)
+        bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS')
+        bmesh.ops.dissolve_limit(bm,angle_limit=math.radians(k),verts=bm.verts,edges=bm.edges)
+        bm.normal_update();bm.verts.ensure_lookup_table();bm.verts.index_update()
+        V=[v.co[:] for v in bm.verts];F=[[v.index for v in q.verts] for q in bm.faces];bm.free()
+        return f.maille(V,F,mat,M,1.,lisser=False)
+    def ell(cx,cy,cz,a,b_,c_,n_=150,tilt=0,seed=0):
+        q=np.random.default_rng(seed);u=q.normal(size=(n_,3));u/=np.linalg.norm(u,axis=1)[:,None]
+        u=u*np.array((a,b_,c_));u[:,1]-=np.where(u[:,1]<0,(1-np.abs(u[:,0])/a)*b_*.55,0)
+        k=math.radians(tilt);R_=np.array(((math.cos(k),-math.sin(k),0),(math.sin(k),math.cos(k),0),(0,0,1)))
+        return u@R_.T+np.array((cx,cy,cz))
+    bloc(ell(-14,6,0,35,42,29,90,-14,1),m,9);bloc(ell(17,4,2,32,40,27,90,20,2),m,9);bloc(ell(4,-20,5,25,34,24,60,4,3),m,9)
+    # vaisseaux d'or tranchés
+    for pts,rr in (([(-14,40,0),(-20,58,-2),(-36,70,0),(-46,66,4)],10.),([(8,38,-2),(8,62,-4),(22,80,-2),(42,80,4),(50,66,6)],11.5),([(-4,42,2),(-6,66,4),(-12,88,6)],8.),([(26,34,4),(38,46,8),(50,46,12)],6.4)):
+        q=lisse(pts,10);f.balayer(q,((0,rr*1.05),(.8,rr*.86),(1,rr)),orr,cote=20,angle=50)
+        for t_ in (.42,.68,1.):
+            i=int(t_*(len(q)-1));d=q[min(i+1,len(q)-1)]-q[max(i-1,0)]
+            A=T(*q[i])@Vector(d).to_track_quat('Y','Z').to_matrix().to_4x4();f.bague(0,0,0,rr*(.92 if t_<1 else 1.),1.8,orr,M=A,n=36)
+        f.tourner([(.1,.4),(rr*.86,.4)],f.lueur((1.,.70,.28),3.2),24,M=A)
+    # côtes : la cage
+    def cote_(a0,h0,h1,rx,rz,e,s):
+        P=[]
+        for u in np.linspace(0,1,30):
+            a=math.radians(a0+s*u*128);k=1+.05*math.sin(u*3.1)
+            P.append((rx*k*math.sin(a),h0+(h1-h0)*u**1.2,rz*k*math.cos(a)))
+        f.balayer(P,((0,e*1.1),(.6,e),(1,.5)),orr,ep=((0,e*.8),(.6,e*.7),(1,.4)),cote=12)
+    for s in (1,-1):
+        for h0,h1,rx,rz,e in ((27,37,50,36,4.6),(9,17,53,38,4.8),(-10,-5,49,36,4.4),(-28,-26,40,32,4.),(-45,-44,28,26,3.4)):cote_(0,h0,h1,rx,rz,e,s)
+    f.balayer(lisse([(0,37,35),(0,22,38.6),(0,4,40),(0,-16,38),(0,-36,33),(0,-54,24),(3,-74,12),(-2,-92,2)],10),((0,4.),(.4,6.4),(.75,4.4),(1,.5)),orr,ep=((0,3.),(.4,4.),(1,.5)))
+    for y_,z_,k in ((27,39,5.4),(9,43,6.4),(-10,42,5.2),(-28,38.5,4.4)):
+        f.facettes(k,3,3,f.cristal_jade,8,M=T(0,y_,z_));f.bague(0,y_,z_,k*1.1,1.2,orr,axe='z')
+    # racines sous la pointe
+    for a,L in ((-34,34),(28,38),(-62,24),(58,26)):
+        q=math.radians(a);f.balayer(lisse([(0,-50,20),(math.sin(q)*L*.5,-62-L*.2,14),(math.sin(q)*L*.8,-62-L*.75,6),(math.sin(q+.5)*L,-60-L*1.05,8)],10),((0,3.),(1,.3)),orr)
+    for x,y_,z_,k in ((-58,20,10,2.6),(60,24,12,2.2),(-52,-30,14,2.),(50,-36,16,2.6),(-62,44,4,1.8),(66,-6,6,1.8),(-30,-62,18,1.7)):f.facettes(k,k*1.3,k*1.3,f.lueur((1.,.78,.34) if x<0 else (.40,1.,.78),4.),4,M=T(x,y_,z_))
+    return Rx(6)@Ry(-22)@Rz(4)
+
+
+@recette('wind_charm',halo=1.)
+def _(f):
+    """Pendeloque des courants : trois vents de jade dans un cercle d'or, un grelot et un gland de soie."""
+    orr=f.or_vif
+    f.balayer(trois(ovale(44,44,100)),((0,4.6),(.25,7.4),(.5,4.6),(.75,7.4),(1,4.6)),orr,ep=((0,4.2),(.25,5.6),(.5,4.2),(.75,5.6),(1,4.2)),ferme=True)
+    f.balayer(trois(ovale(37.6,37.6,90)),1.2,f.nacre,ferme=True,cote=8)
+    # trois souffles qui s'enroulent, de tailles différentes
+    jv=f.verre('JadeVif',(.014,.26,.24),(.30,.94,.80),.45)
+    v1=np.vstack([lisse([(-42,-10),(-24,-1),(-4,-3),(12,2)],10),volute(12,15,13,3.,-90,.94,46)[1:]])
+    v2=np.vstack([lisse([(-38,-22),(-18,-14),(4,-17),(18,-14)],10),volute(20,-5.5,9,2.2,-100,.9,40)[1:]])
+    v3=np.vstack([lisse([(-34,17),(-24,10),(-14,8),(-8,11)],10),volute(-11,20,9.4,2.2,-62,.98,40)[1:]])
+    v4=np.vstack([lisse([(-24,-34),(-8,-25),(8,-28)],10),volute(9,-34.5,6.6,2.,80,-.9,30)[1:]])
+    for v,e,z in ((v1,6.4,5),(v2,5.2,3),(v3,4.8,1),(v4,4.2,2)):
+        f.balayer(trois(v,z),((0,.6),(.25,e),(.7,e*.85),(1,e*.42)),jv if e!=5.2 else f.jade,ep=((0,.6),(.25,e*.9),(1,e*.4)))
+        f.balayer(trois(v,z+e*.86),((0,.3),(.3,1.1),(1,.4)),orr,cote=8)
+    # ailettes au bord
+    for s in (1,-1):
+        for i in range(3):f.plume(24-i*4,6,orr if i%2==0 else f.laiton,f.or_pale,M=T(s*43,6-i*9,-1-i)@Rz(-s*(46+i*24)),fentes=1,graine=i,courbe=-.14*s)
+    f.tourner([(3,43),(7,46),(7,51),(3,54)],orr,24,angle=24);f.bague(0,62,0,8,2.4,orr,axe='z')
+    f.facettes(5.6,3.6,3,f.cristal_jade,8,M=T(0,46,6.4));f.bague(0,46,6.4,6.2,1.1,orr,axe='z')
+    # grelot et gland
+    f.balayer([(0,-46,0),(0,-56,0)],1.1,soie_rouge(f),n=4,cote=8);f.boule(0,-55,0,5.4,f.jade)
+    f.tourner(lisse([(1.4,-59),(6.4,-61),(9.4,-67),(9.6,-72),(6.4,-78),(.1,-80)],6),orr,32,angle=60);f.bague(0,-70,0,9.8,1.2,orr);f.balayer([(-5,-76,6.4),(5,-76,6.4)],1.3,f.encre,n=4,cote=6)
+    f.pampille(0,-79,0,30,14,f.soie_jade)
+    for s in (1,-1):
+        f.balayer(lisse([(s*30,-34,0),(s*31,-46,1),(s*29,-54,0)],8),.9,soie_rouge(f),cote=8);f.boule(s*29,-57,0,3.6,f.ivoire_poli)
+        ruban(f,[(s*29,-60,0),(s*34,-69,3),(s*28,-79,-2),(s*36,-90,2)],((0,1.8),(.4,5.),(1,4.)),soie_rouge(f) if s>0 else soie_or(f),torsion=60*s)
+    return Rz(7)@Rx(-4)@Ry(-22)
+
+
+@recette('molt_canteen')
+def _(f):
+    """Gourde taillée dans une mue : deux ventres, bouchon de bois, bretelle de cuir."""
+    p=lisse([(.2,-62),(20,-60),(38,-46),(43,-26),(37,-6),(23,8),(19,16),(24,27),(25,38),(17,50),(10,55),(9.4,62)],10)
+    # segments de mue qui se recouvrent, comme une carapace quittée
+    p=etaler(p,260);t=np.linspace(0,1,260);k=t*13.;u=k-np.floor(k)
+    dr=2.6*(u**1.4)*np.clip(np.sin(np.pi*t),0,1)**.4*(u<.94)*(t<.90)
+    nr=np.gradient(p,axis=0);nr/=np.linalg.norm(nr,axis=1)[:,None]
+    q=p+np.stack([nr[:,1],-nr[:,0]],1)*dr[:,None]
+    f.tourner(np.vstack([q,[(11.6,63),(11.6,67),(8.6,68),(8,60)]]),f.mue,96,mod=lambda a,t:1+.022*math.cos(a*9)*math.sin(min(1,t*1.25)*math.pi),M=Ech(1,1,.82),angle=40)
+    for y,r in ((12,22.4),(18,21.)):f.corde(np.vstack([np.column_stack([ovale(r,r*.82,50)[:,0],np.full(50,y),ovale(r,r*.82,50)[:,1]]),[(r,y,0)]]),2.6,fibre(f))
+    f.tourner([(7.6,64),(7.8,70),(10.4,72),(10.6,80),(7,84),(.1,85)],f.bois(),24,angle=24);f.bague(0,63.5,0,10.6,1.8,f.airain,n=40)
+    f.balayer(lisse([(6,82,6),(20,80,14),(26,62,18),(22,40,19)],10),1.2,fibre(f),cote=8)
+    # bretelle
+    cu=f.cuir()
+    f.balayer(lisse([(-21,16,6),(-40,34,2),(-46,64,-6),(-24,90,-10),(6,98,-12),(36,84,-12),(47,54,-10),(38,28,-6),(21,16,2)],12),5.2,cu,ep=1.5,ref=(0,0,1))
+    f.plaque([(-7,-6),(7,-6),(7,6),(-7,6)],lambda d,x,y:np.minimum(d,1.2)+1.,f.airain,M=T(-43.6,49,0)@Rz(-72),pas=1.6,chant=.8,trous=[np.array([(-4,-3.2),(4,-3.2),(4,3.2),(-4,3.2)])],angle=20)
+    for s in (1,-1):f.bague(s*21.6,15,4,5,1.7,f.airain,axe='z',n=36)
+    # pièce cousue et goutte
+    c=ovale(11,9.4,30)
+    M=T(6,-26,34.6)@Ry(8)@Rx(-2)
+    f.plaque(c,lambda d,x,y:np.minimum(d,1.2)+.8,cu,M=M,pas=1.8,chant=.7,angle=30)
+    for a in range(0,360,36):
+        q=math.radians(a);f.balayer([(9.4*math.cos(q),8*math.sin(q),2.4),(13*math.cos(q),11.2*math.sin(q),.4)],1.,fibre(f),M=M,n=3,cote=6)
+    f.tourner(lisse([(.1,6.4),(1.6,3),(3.8,-1),(3.2,-4),(.1,-5.2)],6),f.verre('EauClaire',(.03,.26,.46),(.70,.96,1.),.5),20,M=M@T(0,0,2.8)@Ech(1,1,.5),angle=80)
+    return Rx(8)@Rz(-10)@Ry(-24)
+
+
+@recette('repair_kit',expo=1.2)
+def _(f):
+    """Trousse de cuir déroulée : aiguilles de fer, ciseaux, bobine de fibre et pain de cire."""
+    cu=f.cuir();do=f.toile('DoublureBleue',(.10,.27,.31),(.016,.050,.066))
+    # nappe de cuir, enroulée à gauche
+    def profil_(e):
+        a=np.linspace(0,1,36);q=[]
+        for u in a:
+            t=u*2.6*math.pi;R=15-4.6*u*1.3+e;q.append((-52-R*math.sin(t)*1.,15+e*0-R*math.cos(t)))
+        return np.array(q[::-1])
+    b=np.vstack([profil_(0),np.column_stack([np.linspace(-46,64,30),1.2*np.sin(np.linspace(0,5,30))])])
+    k=len(b);V=[];F=[];I=[]
+    t=np.gradient(b,axis=0);t/=np.linalg.norm(t,axis=1)[:,None];no=np.stack([-t[:,1],t[:,0]],1)
+    for z in (-44,44):
+        for e in (0,2.4):V+=[(p[0]+q[0]*e,p[1]+q[1]*e,z) for p,q in zip(b,no)]
+    for i in range(k-1):
+        F+=[(i,i+1,2*k+i+1,2*k+i),(k+i,3*k+i,3*k+i+1,k+i+1),(i,k+i,k+i+1,i+1),(2*k+i,2*k+i+1,3*k+i+1,3*k+i)];I+=[0,1,0,0]
+    F+=[(0,2*k,3*k,k),(k-1,2*k-1,4*k-1,3*k-1)];I+=[0,0]
+    f.maille(V,F,[cu,do],None,40,I)
+    for z in (-41,41):
+        for i in range(30,k-1,1):
+            p=b[i]+no[i]*2.8;f.balayer([(p[0]-1.2,p[1],z),(p[0]+1.2,p[1],z)],.8,fibre(f),n=3,cote=6)
+    # passants
+    f.balayer([(-40,4.6,-20),(58,4.6,-20)],4.4,cu,ep=1.,ref=(0,1,0),n=30);f.balayer([(-40,4.6,18),(58,4.6,18)],4.4,cu,ep=1.,ref=(0,1,0),n=30)
+    # aiguilles
+    for i,(x,L,r) in enumerate(((-36,70,2.2),(-26,78,2.8),(-16,62,1.9))):
+        f.balayer([(x,6.4,L*.5),(x,6.4,-L*.5)],((0,r*1.3),(.12,r*1.4),(.3,r),(1,.2)),f.acier,ep=((0,r*.8),(.3,r),(1,.2)),n=26,cote=12)
+        f.plaque(ovale(r*.42,r*1.3,14),lambda d,x_,y:0*x_,f.encre,M=T(x,6.4+r*.98,L*.5-6)@Rx(-90),pas=1.,chant=.2)
+    f.balayer(lisse([(-26,7,33),(-20,9,46),(-4,7,50),(4,8,40),(14,8,44)],10),1.2,soie_rouge(f),cote=8)
+    # ciseaux
+    for s in (1,-1):
+        M=T(9,7.4+s*.9,-4)@Rx(-90)@Rz(s*11)
+        f.lame([(0,-2),(0,40)],((0,3.6),(.4,4.),(1,.3)),1.2,f.acier,f.fil,'losange',M=M,larg2=((0,3.),(1,.3)),n=30)
+        f.balayer(lisse([(0,0,0),(-s*3,-10,0),(-s*8,-18,0)],8),((0,3.4),(1,2.6)),f.fer,M=M,ep=1.8)
+        f.balayer(trois(ovale(7.4,9.4,36,-s*9.4,-27)),2.4,f.fer,ferme=True,M=M,cote=10)
+    f.boule(9,10,-4,3.,f.laiton,(1,.6,1))
+    # bobine
+    M=T(42,17,10)@Rz(12)@Rx(14)
+    f.tourner([(.1,-13),(13.4,-13),(13.4,-9.4),(6,-8),(6,8),(13.4,9.4),(13.4,13),(3,13),(3,9)],f.bois(),40,M=M,angle=24)
+    f.ligature(-8,8,((0,9.6),(.5,11.4),(1,9.6)),fibre(f),1.25,M=M)
+    f.balayer(lisse([(53,14,16),(60,6,24),(52,4,36),(38,4,34),(34,4,44)],10),1.2,fibre(f),cote=8)
+    # pain de cire et poinçon
+    f.plaque([(-10,-7),(10,-7),(10,7),(-10,7)],lambda d,x,y:np.minimum(d,2.)+3.6,f.ambre,M=T(43,8,-24)@Rx(-90)@Rz(14),pas=2.,chant=1.6,angle=24)
+    # sangle et boucle du rouleau
+    a=np.linspace(0,2*np.pi,50,endpoint=False)
+    for z in (-24,24):
+        f.balayer(np.stack([-52+17.4*np.sin(a),15+17.4*np.cos(a),np.full(50,z)],1),4.4,f.cuir_rouge,ep=1.2,ferme=True,ref=(0,1,0))
+        f.plaque([(-6,-6),(6,-6),(6,6),(-6,6)],lambda d,x,y:np.minimum(d,1.2)+.8,f.laiton,M=T(-59,30.4,z)@Rz(24)@Rx(-90),pas=1.6,chant=.7,trous=[np.array([(-3.3,-3.3),(3.3,-3.3),(3.3,3.3),(-3.3,3.3)])],angle=20)
+    return Rx(43)@Ry(-24)
+
+
+@recette('glider_harness')
+def _(f):
+    """Harnais de vol plané : ailes de toile à baleines d'os repliées à demi, sangles croisées, graine des courants."""
+    to=f.toile('ToileVoile',(.70,.50,.26),(.20,.105,.040),trame=1.,lustre=.5,relief=.3);to2=f.toile('ToileSarcelle',(.075,.33,.33),(.010,.060,.068),trame=1.,lustre=.5,relief=.3)
+    cu=f.cuir();os_=f.os
+    ep=np.array((13,34.))
+    for s in (1,-1):
+        bouts=[(38,84),(74,70),(90,34),(84,-10),(62,-44),(32,-62)]
+        # panneaux de toile creusés entre les baleines
+        for i,(a,b) in enumerate(zip(bouts,bouts[1:])):
+            a,b=np.array(a,float),np.array(b,float);nu,nv=18,16;V=np.zeros((nv,nu,3))
+            for q,v in enumerate(np.linspace(0,1,nv)):
+                for p,u in enumerate(np.linspace(0,1,nu)):
+                    e=a+(b-a)*u;r=v**.9*(1-.17*math.sin(math.pi*u)*v)
+                    pt=ep+(e-ep)*r;V[q,p]=(s*pt[0],pt[1],-6-15*v*v+6.*math.sin(math.pi*u)*v**.7*1.3-1.4*math.sin(u*9)*v)
+            W=np.vstack([V.reshape(-1,3),V.reshape(-1,3)-np.array((0,0,1.2))]);N=nu*nv;F=[]
+            for q in range(nv-1):
+                for p in range(nu-1):
+                    c=q*nu+p;F+=[(c,c+1,c+nu+1,c+nu),(N+c,N+c+nu,N+c+nu+1,N+c+1)]
+            f.maille(W,F,to if i%2==0 else to2,None,60)
+            f.balayer(V[-1],1.3,cu,cote=8)
+        for i,b in enumerate(bouts):
+            b=np.array(b,float);m=ep+(b-ep)*.5
+            f.balayer(lisse([(s*ep[0],ep[1],-3),(s*m[0],m[1]+3.5,-7),(s*b[0]*1.02,b[1]*1.02,-20)],10),((0,4.),(.5,3.),(1,1.2)),os_)
+            f.boule(s*b[0]*1.02,b[1]*1.02,-20,2.6,f.airain,n=14)
+    # corselet : deux sangles d'épaule croisées, ceinture
+    for s in (1,-1):
+        f.balayer(lisse([(s*15,46,-8),(s*17,54,2),(s*14,40,14),(0,8,19),(-s*18,-26,15),(-s*25,-46,4)],12),6.4,cu,ep=1.7,ref=(0,0,1))
+        for t in ((s*13.4,34,16.4),(-s*13,-18,18)):f.boule(*t,2.2,f.laiton,(1,1,.7),n=14)
+        # épaulettes en plaque de mue
+        f.plaque(lisse([(-13,-9),(-11,8),(0,14),(11,8),(13,-9),(0,-14)],6,True),lambda d,x,y:np.minimum(d*.7,3.4)+1.2,f.mue,M=T(s*17,42,8)@Rx(-28)@Ry(s*18),pas=2.,chant=.8,angle=30)
+        f.bague(s*17,28,14,5.2,1.7,f.or_vif,axe='z',n=36)
+        f.chaine([(s*17,23,15),(s*22,4,14),(s*24,-30,8)],5.4,f.laiton)
+    a=np.radians(np.linspace(-118,118,50));f.balayer(np.stack([27*np.sin(a),-48+0*a,15*np.cos(a)],1),6.4,cu,ep=1.7,ref=(math.sin(a[0]),0,math.cos(a[0])))
+    f.plaque([(-9,-8),(9,-8),(9,8),(-9,8)],lambda d,x,y:np.minimum(d,1.6)+1.,f.or_vif,M=T(0,-48,16.6),pas=1.7,chant=.8,trous=[np.array([(-5,-4),(5,-4),(5,4),(-5,4)])],angle=20)
+    # la graine des courants, au croisement
+    f.plaque(ovale(13,13,40),lambda d,x,y:np.minimum(d*.8,2.4)+1.4,f.or_vif,M=T(0,8,20),pas=1.9,chant=.8,angle=24)
+    f.boule(0,8,24,8.6,f.cristal_jade,(1,1,.6));f.balayer(trois(volute(0,8,6.4,1.4,40,1.3),30),((0,.5),(.4,1.3),(1,.6)),f.lueur((.70,1.,.90),2.6),cote=8)
+    for a in range(0,360,60):f.boule(11*math.cos(math.radians(a)),8+11*math.sin(math.radians(a)),23.4,1.5,f.or_vif,n=12)
+    # poignées de guidage
+    for s in (1,-1):
+        f.balayer(lisse([(s*25,-48,6),(s*31,-62,10),(s*30,-76,12)],8),1.7,fibre(f),cote=8)
+        f.balayer([(s*21,-79,12),(s*39,-79,12)],3.4,f.bois(),n=6);f.ligature(-6,6,3.6,cu,1.4,M=T(s*30,-79,12)@Rz(90))
+    return Rx(-4)@Ry(-18)
+
 
 # ───────────────────────────────── commandes ─────────────────────────────────
 
 def fabriquer(ident,o):
     fait,regl=RECETTES[ident]
-    s=studio(o.pixels,regl.get('qualite',1.)*o.qualite if not isinstance(o.qualite,int) else int(o.qualite*regl.get('qualite',1.)),o.fils)
+    s=studio(o.pixels,int(o.qualite*regl.get('qualite',1.)),o.fils)
     f=Forge(s,graine=sum(map(ord,ident)))
     pose=fait(f)
     cadrer(s,f,pose or pose_arme())
@@ -2771,7 +3423,7 @@ def principal():
     q.add_argument('--essais',default='/tmp/icones_armes')
     q.add_argument('--seules',default='')
     q.add_argument('--pixels',type=int,default=512)
-    q.add_argument('--qualite',type=int,default=96)
+    q.add_argument('--qualite',type=int,default=48)
     q.add_argument('--fils',type=int,default=2)
     q.add_argument('--garder',action='store_true')
     q.add_argument('--refaire',action='store_true',help='refait aussi les icônes déjà présentes')

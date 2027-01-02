@@ -78,7 +78,9 @@
         {"type": "TextBlock", "name": "Filtre_08_Nom", "text": "", "font": "Vignette", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 2]}, "styles": {"Normal": {"color": "#F3EDDF"}, "Eteint": {"color": "#8FA3A8"}}}
        ]}
       ]},
-      {"type": "TextBlock", "name": "Liste_Titre", "text": "", "font": "Section", "shadow": true, "slot": {"x": 126, "y": 308, "w": 200, "h": 30}},
+      {"type": "Overlay", "slot": {"x": 126, "y": 303, "w": 200, "h": 40}, "children": [
+       {"type": "TextBlock", "name": "Liste_Titre", "text": "", "font": "Section", "shadow": true, "slot": {"halign": "left", "valign": "center"}}
+      ]},
       {"type": "TextBlock", "name": "Liste_Nombre", "text": "", "font": "Petit", "justify": "right", "slot": {"x": 304, "y": 315, "w": 104, "h": 22}},
       {"type": "CanvasPanel", "name": "Lieu_00", "slot": {"x": 124, "y": 344, "w": 284, "h": 46}, "hit": true, "children": [
        {"type": "Image", "name": "Lieu_00_Fond", "image": "UI/Choix", "slot": {"x": -17, "y": -16, "w": 318, "h": 78}, "styles": {"Normale": {"image": "UI/ChoixSurvol", "opacity": 0.22}, "Vive": {"image": "UI/ChoixSurvol", "opacity": 1}, "Choisie": {"image": "UI/Choix", "opacity": 1}}},
@@ -994,9 +996,10 @@
       ]},
       {"type": "CanvasPanel", "name": "Dialogue", "slot": {"x": 0, "y": 0, "w": 1536, "h": 864, "z": 50}, "hit": true, "shown": false, "children": [
        {"type": "Image", "color": "#02060ACC", "slot": {"x": -2000, "y": -2000, "w": 5536, "h": 4864}},
-       {"type": "CanvasPanel", "slot": {"x": 488.0, "y": 267.0, "w": 560, "h": 330}, "children": [
-        {"type": "Image", "image": "UI/Fenetre", "slot": {"x": 0, "y": 0, "w": 560, "h": 330}},
-        {"type": "VerticalBox", "slot": {"x": 40, "y": 34, "w": 480, "h": 220}, "children": [
+       {"type": "Overlay", "name": "Dialogue_Boite", "slot": {"x": 768, "y": 432, "pivot": [0.5, 0.5]}, "children": [
+        {"type": "Image", "image": "UI/Fenetre", "slot": {"halign": "fill", "valign": "fill"}},
+        {"type": "Image", "w": 560, "h": 330, "opacity": 0, "slot": {"halign": "left", "valign": "top"}},
+        {"type": "VerticalBox", "slot": {"halign": "fill", "valign": "top", "pad": [40, 34, 40, 104]}, "children": [
          {"type": "TextBlock", "name": "Dialogue_Titre", "text": "", "font": "Titre", "wrap": 480, "justify": "center", "slot": {"halign": "center", "valign": "top"}},
          {"type": "Image", "image": "UI/Filet", "w": 352, "h": 11, "slot": {"halign": "center", "valign": "top", "pad": [0, 4, 0, 6]}},
          {"type": "TextBlock", "name": "Dialogue_Texte", "text": "", "font": "Corps", "wrap": 470, "justify": "center", "slot": {"halign": "center", "valign": "top"}},
@@ -1018,16 +1021,22 @@
          ]},
          {"type": "TextBlock", "name": "Dialogue_Note", "text": "", "font": "Corps", "wrap": 470, "justify": "center", "color": "#F5DCAE", "slot": {"halign": "center", "valign": "top", "pad": [0, 10, 0, 0]}}
         ]},
-        {"type": "Overlay", "name": "Dialogue_Non", "hit": true, "slot": {"x": 38, "y": 246, "w": 236, "h": 52}, "children": [
-         {"type": "Image", "name": "Dialogue_Non_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
-         {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
-          {"type": "TextBlock", "name": "Dialogue_Non_Texte", "text": "Annuler", "font": "Bouton", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
-         ]}
-        ]},
-        {"type": "Overlay", "name": "Dialogue_Oui", "hit": true, "slot": {"x": 286, "y": 246, "w": 236, "h": 52}, "children": [
-         {"type": "Image", "name": "Dialogue_Oui_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
-         {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
-          {"type": "TextBlock", "name": "Dialogue_Oui_Texte", "text": "Confirmer", "font": "Bouton", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
+        {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "bottom", "pad": [0, 0, 0, 32]}, "children": [
+         {"type": "SizeBox", "w": 236, "h": 52, "slot": {"pad": [0, 0, 12, 0]}, "children": [
+          {"type": "Overlay", "name": "Dialogue_Non", "hit": true, "children": [
+           {"type": "Image", "name": "Dialogue_Non_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
+           {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
+            {"type": "TextBlock", "name": "Dialogue_Non_Texte", "text": "Annuler", "font": "Bouton", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
+           ]}
+          ]}
+         ]},
+         {"type": "SizeBox", "w": 236, "h": 52, "children": [
+          {"type": "Overlay", "name": "Dialogue_Oui", "hit": true, "children": [
+           {"type": "Image", "name": "Dialogue_Oui_Fond", "image": "UI/BoutonJade", "slot": {"halign": "fill", "valign": "fill"}, "styles": {"Normal": {"image": "UI/BoutonJade"}, "Vif": {"image": "UI/BoutonJadeVif"}, "Eteint": {"image": "UI/BoutonJadeEteint"}, "EteintVif": {"image": "UI/BoutonJadeEteintVif"}}},
+           {"type": "HorizontalBox", "slot": {"halign": "center", "valign": "center"}, "children": [
+            {"type": "TextBlock", "name": "Dialogue_Oui_Texte", "text": "Confirmer", "font": "Bouton", "shadow": true, "slot": {"halign": "center", "valign": "center", "pad": [0, 0, 0, 3]}}
+           ]}
+          ]}
          ]}
         ]}
        ]}

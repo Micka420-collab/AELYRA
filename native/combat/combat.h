@@ -18,8 +18,8 @@
 
 namespace aelyra {
 
-enum class Shape { Target, Self, Ally, Everyone, Cone, Line, Circle, Around, AlliesAround, CircleEach };
-enum class Fx { Status, Shield, Heal, HealMaxHp, GroupHeal, Drain, Revive, Dash, Leap, Interrupt, Knockback, Zone, Summon, Detonate };
+enum class Shape { Target, Self, Ally, Everyone, Cone, Line, Circle, Around, AlliesAround, CircleEach, Share, Brunt, Farthest };
+enum class Fx { Status, Shield, Heal, HealMaxHp, GroupHeal, Drain, Revive, Dash, Leap, Interrupt, Knockback, Zone, Summon, Detonate, Wound };
 enum class St { Slow, Root, Stun, Bleed, Rot, Burn, Weaken, Vulnerable, Fracture, Guard, Invulnerable, Airborne, Haste, Speed, Regen, Taunt, Lifesteal, Empower, None };
 enum class On { Hit, Self, Ally, Target, Follow };
 enum class Role { Player, Creature, Summon };
@@ -41,6 +41,9 @@ struct Ability {
     bool needs_guard = false, interruptible = false, ground = false;
     Shape shape = Shape::Target;
     double cos_half = 0, width = 0, radius = 0;
+    double hold = 1;                       // coup de rempart : part reçue par une classe de protection
+    double ward = 0;                       // part de la vie du boss à briser avant la fin du geste
+    int team_min = 0;                      // un coup d'équipe n'existe pas contre une personne seule
     std::vector<Effect> effects;
     std::vector<std::string> combo_after;
     double combo_window = 0;
@@ -65,7 +68,7 @@ struct Stats {
     double echo_ratio = 0, echo_window = 0, anger_step = 1, anger_max = 1, answer_heal = 0;
     int answers = 1;
     double versus_dealt = 1, versus_taken = 1;  // entre joueurs seulement
-    bool boss = false, neutral = false, protection = false;
+    bool boss = false, neutral = false, protection = false, sturdy = false;  // `sturdy` : la protection fait partie de ses rôles
     std::map<std::string, double> affinity_taken;
     std::vector<Ability> abilities;  // créatures : triées par priorité puis identifiant
     std::vector<Phase> phases;
@@ -193,6 +196,8 @@ struct Unit {
     int links = 0;
     struct Reprise { double at; int uid; double amount; };
     std::vector<Reprise> echoes;  // canon : reprises à venir
+    struct Wound { double until, close_at, raw; int source; };
+    std::vector<Wound> wounds;    // plaies ouvertes : se referment quand la vie remonte, sinon s'ouvrent d'un coup
 
     const StatusRow* status(St k) const;
     bool has(St k) const { return status(k) != nullptr; }
@@ -302,6 +307,8 @@ private:
     void advance(Unit& u);
     void separate();
     void upkeep(Unit& u);
+    void mend(Unit& u);                    // plaies ouvertes : refermées par les soins, ou payées à l'heure dite
+    int party(const Unit& u) const;        // joueurs entrés contre `u`, debout ou à terre
     void tick_zones();
 };
 

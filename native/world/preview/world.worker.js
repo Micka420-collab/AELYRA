@@ -1,6 +1,6 @@
 // Le générateur C++ (WebAssembly) tourne ici, hors du fil d'affichage. La page lui demande des dalles de sol, des plantes et des modules.
 "use strict";
-let x = null, ready = false;
+let x = null, ready = false, epoch = 0;
 const heap8 = () => new Uint8Array(x.memory.buffer);
 const f32 = (p, n) => new Float32Array(x.memory.buffer, p, n).slice();
 const u8 = (p, n) => new Uint8Array(x.memory.buffer, p, n).slice();
@@ -40,17 +40,26 @@ const ops = {
     if (!stages) throw new Error(text(x.aw_error()));
     for (let i = 0; i < stages; i++) {
       postMessage({ stage: i, stages, name: text(x.aw_stage_name(i)) });
-      x.aw_stage(i);
+      if (!x.aw_stage(i)) throw new Error("étape refusée");
     }
     ready = true;
     const d = x.aw_describe();
     const world = JSON.parse(text(d, x.aw_text_size()));
-    return { world, ground: f32(x.aw_grid(0), 1009 * 1009), walk: u8(x.aw_grid(5), 1009 * 1009), zones: u8(x.aw_grid(6), 505 * 505), road: f32(x.aw_grid(1), 1009 * 1009), wet: f32(x.aw_grid(3), 1009 * 1009) };
+    return { world, ground: f32(x.aw_grid(0), 1009 * 1009), bed: f32(x.aw_grid(7), 1009 * 1009), walk: u8(x.aw_grid(5), 1009 * 1009), zones: u8(x.aw_grid(6), 505 * 505), road: f32(x.aw_grid(1), 1009 * 1009), wet: f32(x.aw_grid(3), 1009 * 1009) };
   },
-  chunk({ x0, y0, size, n }) {
-    x.aw_chunk(x0, y0, size, n);
-    const c = (n + 1) * (n + 1);
-    return { geometry: f32(x.aw_chunk_geometry(), c * 6), matter: u8(x.aw_chunk_matter(), c * 9) };
+  // Une dalle de sol. De près, `both` rend aussi la nappe que les volumes recouvrent ; de loin, une seule nappe suffit : celle du dessous.
+  chunk({ x0, y0, size, n, both }) {
+    const c = (n + 1) * (n + 1), one = sheet => { const hung = x.aw_chunk(x0, y0, size, n, sheet); if (hung < 0) throw new Error("dalle refusée"); return { hung, geometry: f32(x.aw_chunk_geometry(), c * 6), matter: u8(x.aw_chunk_matter(), c * 12), edge: f32(x.aw_chunk_edge(), 4 * n), walk: f32(x.aw_chunk_walk(), c) }; };
+    if (!both) return one(2);
+    const top = one(0);
+    if (!top.hung) return top;
+    const low = one(1);
+    return { ...top, lowGeometry: low.geometry, lowMatter: low.matter, lowEdge: low.edge };
+  },
+  // La peau du Titan : tête, cou, épaules et rebord. Avec elle, ses yeux et ses mousses pendantes.
+  hull({ cell }) {
+    const n = x.aw_hull(cell), k = x.aw_beards(), beards = f32(x.aw_floats(), k * 7), e = x.aw_eyes();
+    return { n, k, geometry: f32(x.aw_hull_geometry(), n * 10), matter: u8(x.aw_hull_matter(), n * 16), idx: u32(x.aw_hull_idx(), x.aw_hull_idx_count()), beards, eyes: f32(x.aw_floats(), e * 10) };
   },
   // Sol fin autour du joueur, au demi-mètre.
   patch({ x0, y0, step, n }) {
@@ -62,14 +71,14 @@ const ops = {
   // Touffes d'herbe d'une case : tirage au sort, puis on garde celles que le sol accepte.
   tufts({ x0, y0, size, count, seed }) {
     const n = 14, w = n + 1, step = size / n;
-    x.aw_chunk(x0, y0, size, n);
-    const g = new Float32Array(x.memory.buffer, x.aw_chunk_geometry(), w * w * 6), m = new Uint8Array(x.memory.buffer, x.aw_chunk_matter(), w * w * 9), out = [];
+    if (x.aw_chunk(x0, y0, size, n, 0) < 0) return { data: new Float32Array(0) };
+    const g = new Float32Array(x.memory.buffer, x.aw_chunk_geometry(), w * w * 6), m = new Uint8Array(x.memory.buffer, x.aw_chunk_matter(), w * w * 12), out = [];
     let s = seed || 1;
     const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
     for (let i = 0; i < count; i++) {
       const u = rnd() * n, v = rnd() * n, a = Math.min(n - 1, Math.floor(u)), b = Math.min(n - 1, Math.floor(v)), fu = u - a, fv = v - b, k = b * w + a, q = rnd(), yaw = rnd() * 6.283, r = rnd();
       const at = (f, i, stride) => (f[k * stride + i] * (1 - fu) + f[(k + 1) * stride + i] * fu) * (1 - fv) + (f[(k + w) * stride + i] * (1 - fu) + f[(k + w + 1) * stride + i] * fu) * fv;
-      const grass = at(m, 0, 9) / 255, z = at(g, 2, 6), up = at(g, 5, 6), zone = m[k * 9 + 8];
+      const grass = at(m, 0, 12) / 255, z = at(g, 2, 6), up = at(g, 5, 6), zone = m[k * 12 + 8];
       if (zone === 255 || up < 0.72 || z < 1.9 || q > grass * 1.35 - 0.12) continue;
       out.push(x0 + u * step, z - 0.04, y0 + v * step, yaw, (0.20 + 0.34 * r) * (0.55 + 0.6 * grass), zone);
     }
@@ -90,15 +99,17 @@ const ops = {
   node({ kind, variant }) { return withText(kind, p => mesh(x.aw_mesh_node(p, variant))); },
   beast({ id, length, detail }) { return withText(id, p => mesh(x.aw_mesh_beast(p, length, detail))); },
   bodies() { const n = x.aw_solids(), solids = f32(x.aw_floats(), n * 8), m = x.aw_floors(); return { solids, floors: f32(x.aw_floats(), m * 7) }; },
-  dungeon({ rule, seed }) { const s = BigInt(seed || 0), p = x.aw_dungeon(rule, Number(s & 0xffffffffn), Number(s >> 32n)); return { plan: JSON.parse(text(p, x.aw_text_size())) }; },
+  dungeon({ rule, seed }) { const s = BigInt(seed || 0), p = text(x.aw_dungeon(rule, Number(s & 0xffffffffn), Number(s >> 32n))); if (!p) throw new Error("donjon inconnu"); return { plan: JSON.parse(p) }; },
   dungeonMesh() { return mesh(x.aw_mesh_dungeon(0)); },
   finds({ a, b, rotation }) { const n = x.aw_finds(a, b, rotation); return { list: Array.from(new Int32Array(x.memory.buffer, x.aw_ints(), n)) }; },
   closed({ week }) { const n = x.aw_closed(week); return { list: Array.from(new Int32Array(x.memory.buffer, x.aw_ints(), n)) }; },
 };
 
-onmessage = async ({ data: { id, op, args } }) => {
+onmessage = async ({ data: { id, epoch: from, op, args } }) => {
   try {
-    if (op !== "start" && !ready) throw new Error("monde absent");
+    if (op === "start") epoch = from;
+    else if (from !== epoch) throw new Error("ce monde n'est plus là");
+    else if (!ready) throw new Error("monde absent");
     const out = await ops[op](args || {});
     const buffers = Object.values(out).filter(ArrayBuffer.isView).map(a => a.buffer);
     postMessage({ id, out }, [...new Set(buffers)]);

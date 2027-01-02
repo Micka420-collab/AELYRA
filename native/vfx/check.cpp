@@ -76,13 +76,13 @@ void inspect(const Output& out, const Settings& s, const std::string& where, dou
     for (const Sound& q : out.sounds) check(finite(q.place) && q.volume > 0 && q.volume <= 2 && q.at <= now, where, "son hors limites");
     for (const Body& b : out.bodies) check(std::isfinite(b.force) && b.force > 0 && b.force <= 40 && b.age >= 0 && colour(b.core) && colour(b.tint) && colour(b.ink), where, "état de corps hors limites");
     const Screen& c = out.screen;
-    check(c.shock >= 0 && c.shock <= 1 && c.radial >= 0 && c.radial <= .5f && c.aberration >= 0 && c.aberration <= .03f && c.night >= 0 && c.night <= .8f && finite(c.centre), where, "écran hors limites");
-    check(finite(out.shake.move) && finite(out.shake.aim) && std::fabs(out.shake.move[2]) < 1 && std::fabs(out.shake.roll) < .3f, where, "secousse hors limites");
+    check(c.shock >= 0 && c.shock <= 1 && c.radial >= 0 && c.radial <= .12f && c.aberration >= 0 && c.aberration <= .004f && c.night >= 0 && c.night <= .8f && finite(c.centre), where, "écran hors limites");
+    check(finite(out.shake.move) && finite(out.shake.aim) && std::fabs(out.shake.move[2]) < 1 && std::fabs(out.shake.roll) < .3f && out.shake.narrow >= 0 && out.shake.narrow <= .2f, where, "secousse hors limites");
     if (s.fewer_flashes) {
         check(c.shock == 0 && c.radial == 0 && c.aberration == 0, where, "image de choc malgré « flashs réduits »");
         for (const Layer& l : out.layers) check(l.role != ROLE_FLASH || l.gain <= 3, where, "éclat trop fort malgré « flashs réduits »");
     }
-    if (s.shake <= 0) check(out.shake.move[2] == 0 && out.shake.roll == 0, where, "secousse malgré le réglage à zéro");
+    if (s.shake <= 0) check(out.shake.move[0] == 0 && out.shake.move[1] == 0 && out.shake.move[2] == 0 && out.shake.aim[2] == 0 && out.shake.roll == 0 && out.shake.narrow == 0, where, "secousse malgré le réglage à zéro");
 }
 
 // Joue une phase d'un bout à l'autre. Rend le nombre de sons entendus.

@@ -139,7 +139,6 @@ bool walkable(const World& w, const std::vector<Piece>& pieces, V2 centre, doubl
 }
 
 constexpr double kDoorIn = 0.6, kDoorOut = 5.8, kDoorWide = 8.6;  // corps d'une porte de donjon, dans son repère
-V2 local_to(V2 o, double yaw, double x, double y) { double s, c; sincos(yaw, s, c); return {o.x + x * c - y * s, o.y + x * s + y * c}; }
 
 }  // namespace
 

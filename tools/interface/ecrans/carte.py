@@ -22,7 +22,7 @@ def left():
                            row(None, image("UI/ICO_Etoile", name=f"{n}_Icone", w=20, h=20).align("center", "center").pad(0, 0, 4, 0).states(Normale=dict(opacity=1), Eteinte=dict(opacity=0.35)),
                                text("Vignette", name=f"{n}_Nom", shadow=True).align("center", "center").pad(0, 0, 0, 2).states(Normal=dict(color=IVOIRE), Eteint=dict(color="#8FA3A8")))
                            .align("center", "center")).at(LEFT + 99 * (i % 3), TOP + 46 + 39 * (i // 3), 98, 36).hit())
-    out += [text("Section", name="Liste_Titre", shadow=True).at(LEFT + 2, TOP + 168, 200, 30),
+    out += [overlay(None, text("Section", name="Liste_Titre", shadow=True).align("left", "center")).at(LEFT + 2, TOP + 163, 200, 40),
             text("Petit", name="Liste_Nombre", justify="right").at(LEFT + 180, TOP + 175, 104, 22)]
     for i in range(ROWS):
         n = f"Lieu_{i:02}"

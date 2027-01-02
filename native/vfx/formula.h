@@ -1,6 +1,6 @@
 // Petites formules des fiches d'effets, par exemple « 7.5*(1-.55*rampe(.09,.4,t)) ».
 // Elles sont vérifiées puis traduites une fois au chargement : aucune mémoire n'est demandée pendant le jeu,
-// une formule ne peut ni boucler ni lire ailleurs que dans ses variables, et ne rend jamais autre chose qu'un nombre fini.
+// une formule ne peut ni boucler ni lire ailleurs que dans ses variables, et ne rend jamais qu'un nombre fini, entre -FAR_OUT et FAR_OUT.
 // C++17, sans exception ni RTTI.
 #pragma once
 #include <cstdint>
@@ -35,6 +35,7 @@ enum Var : uint8_t {
     VAR_COUNT
 };
 const char* var_name(int v);
+const float FAR_OUT = 1e5f;  // aucune valeur d'une fiche ne sort de là : cent kilomètres, ou mille fois la plus vive des lumières
 
 struct Op {
     uint8_t code;

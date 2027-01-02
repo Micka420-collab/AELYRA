@@ -70,7 +70,7 @@ public:
         n.w = num(w, "w"); n.h = num(w, "h"); n.wrap = num(w, "wrap"); n.opacity = num(w, "opacity", 1);
         n.lines = int(w["lines"].num()); n.max = int(w["max"].num(64));
         n.shown = !w.find("shown") || w["shown"].truthy();
-        n.hit = w["hit"].truthy(); n.turns = w["turns"].truthy(); n.slider = w["slider"].truthy(); n.stick = w["stick"].truthy();
+        n.hit = w["hit"].truthy(); n.turns = w["turns"].truthy(); n.slider = w["slider"].truthy(); n.stick = w["stick"].truthy(); n.clip = w["clip"].truthy(); n.explore = w["explore"].truthy();
         n.shadow = w["shadow"].truthy(); n.ellipsis = w["overflow"].str() == "ellipsis";
         if (!side(w["justify"].str().empty() ? "left" : w["justify"].str(), n.justify) || !slot(w["slot"], n.slot)) return fail(where, "place illisible");
         if (!paint(w, "color", n.has_color, n.color) || !paint(w, "tint", n.has_tint, n.tint)) return fail(where, "couleur illisible");

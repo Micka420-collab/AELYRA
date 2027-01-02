@@ -15,6 +15,8 @@ public class AelyraRuntime : ModuleRules
 		PrivateDependencyModuleNames.AddRange(new[] { "CoreOnline", "Projects", "NavigationSystem", "Niagara", "RenderCore" });
 		// Écrans : fiches JSON construites par UAelyraEcran.
 		PublicDependencyModuleNames.AddRange(new[] { "UMG", "Slate", "SlateCore" });
+		// Réglages : manette branchée et mémoire de la carte graphique.
+		PrivateDependencyModuleNames.AddRange(new[] { "ApplicationCore", "RHI" });
 
 		// Règles et données viennent du dépôt. Copié ailleurs par tools/unreal/pack_plugin.py, le plugin les porte dans Shared/.
 		string Shared = FindShared();

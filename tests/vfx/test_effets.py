@@ -59,9 +59,15 @@ class Effets(unittest.TestCase):
         self.refused({"coup": {"couches": [{**layer, "gain": "2*(t"}]}}, "faux")
         self.refused({"coup": {"couches": [{**layer, "gain": "inconnue+1"}]}}, "inconnue")
         self.refused({"coup": {"couches": [{**layer, "copies": 5000}]}}, "faux")
+        self.refused({"coup": {"couches": [{**layer, "teinte": [1, 0, 9]}]}}, "entre 0 et 1")
+        for wild in (200000, -1e300, "9e5", "3000*200"):
+            self.refused({"coup": {"couches": [{**layer, "largeur": wild}]}}, "démesurée" if wild != "9e5" else "faux")
         self.refused({"coup": {"couches": [{"forme": "panneau", "matiere": "pierre", "ou": "pointe", "vie": 0.2}]}}, "ne va que sur un solide")
         self.refused({"coup": {"couches": [{**layer, "matiere": "dechirure"}]}}, "ne va que sur : arc")
         self.refused({"coup": {"couches": [{**layer, "matiere": "couture"}]}}, "se disputent une case")
+        arc = {"forme": "arc", "matiere": "sillage", "ou": "coupe", "vie": 0.2}
+        self.refused({"geste_nom": "ab_axe_8", "geste": {"couches": [{**arc, "coupe": "chutte"}]}}, "coupe inconnue « chutte »")
+        self.refused({"geste_nom": "ab_axe_8", "geste": {"couches": [{**arc, "coupe": 2}]}}, "coupe absente")
 
     def test_aucune_faute_ne_passe_en_silence(self):
         layer = {"forme": "panneau", "matiere": "lueur", "ou": "buste", "vie": 0.2}
