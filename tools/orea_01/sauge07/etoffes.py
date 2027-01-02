@@ -740,8 +740,9 @@ def _gland(t, p, matiere="LinAmbre", h=.085, r=.014):
     return t
 
 
-def Rideau():
-    t = Toile("Rideau", 151)
+def Rideau(tire=False):
+    """Un pan de rideau : pris dans son embrasse, ou tiré, qui tombe droit."""
+    t = Toile("RideauTire" if tire else "Rideau", 155 if tire else 151)
     large, haut, plis, tissu = .80, 2.05, 7, 1.72             # 1,72 m d'étoffe froncée sur 0,80
     tete, lien = .036, 1.22                                     # où commence l'étoffe, où passe l'embrasse
     H = haut - tete
@@ -753,25 +754,29 @@ def Rideau():
         f = np.where(s < b, np.clip(s / b, 0, 1) ** (1.35 + 1.5 * u), 1)
         sous = np.clip((s - b) / (H - b), 0, 1)
         l = lb + (.44 - lb) * sous ** .75
-        centre = cx - .005 + .035 * sous
+        if tire:
+            f, l = np.clip(s / H, 0, 1), np.full_like(l, large * .97)
+        centre = (0 if tire else cx - .005) + .035 * sous * (not tire)
         x0, x1 = (u - .5) * large, centre + (u - .5) * np.where(s < b, lb, l)
         x = x0 + (x1 - x0) * f
         larg = large + (np.where(s < b, lb, l) - large) * f
+        if tire:
+            x, larg = x0 * (1 - .03 * f), large * (1 - .03 * f)
         phi = TAU * plis * u + (.9 * np.sin(u * 9 + 1) + 1.5 * nuage(np.stack([u * 5, s * .55, u * 0 + 2], -1), 1, 12, 2)) * np.clip(s * 2, 0, 1)
         brin = tissu / plis
         a = .25 * np.sqrt(np.maximum(brin ** 2 - (larg / plis) ** 2, .0004)) * (.90 + .42 * bruit(np.stack([u * 6, s * .8, u * 0], -1), 1, 3))
-        a = a * np.where(s < .05, .75 + 5 * np.clip(s, 0, .05), 1) * (1 - .2 * np.exp(-((s - b) / .06) ** 2))
+        a = a * np.where(s < .05, .75 + 5 * np.clip(s, 0, .05), 1) * (1 - (0 if tire else .2) * np.exp(-((s - b) / .06) ** 2))
         a = a * (1 + .30 * np.sin(np.floor(u * plis + .25) * 2.4 + 1) * np.clip(s * 1.5, 0, 1))      # aucun pli n'a la profondeur de son voisin
         x = x + .058 * larg / plis * np.sin(2 * phi) + .009 * np.sin(phi * .37 + s * 3.1) * np.clip(s * 2, 0, 1) + .020 * nuage(np.stack([u * 4, s * 1.5, u * 0], -1), 1, 8, 2) * np.clip(s * 3, 0, 1)
         y = a * np.cos(phi) + .006 * np.sin(phi * 2.7 + s * 4) * np.clip(s * 1.5, 0, 1) + .014 * nuage(np.stack([u * 3, s * 2, u * 0 + 4], -1), 1, 6, 2) * np.clip(s * 3, 0, 1) - .008 * np.clip(s, 0, 1)
         gonfle_ = np.exp(-((s - b + .13) / .10) ** 2)            # l'étoffe bouffe juste au-dessus du lien
-        y = y * (1 + .25 * gonfle_)
+        y = y * (1 + .25 * gonfle_ * (not tire))
         return np.stack([x, np.minimum(y, MUR - .012), -tete - s], -1)
     nu, nv = plis * 12 + 1, 62
     u, v = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv))
     G = place(u, v)
     s = (1 - v) * H
-    tenus = (v > .999) | (np.abs(s - (lien - tete)) < .02)
+    tenus = (v > .999) | (np.abs(s - (lien - tete)) < .02) & (not tire)
 
     def mur(P):
         return np.stack([P[..., 0], np.minimum(P[..., 1], MUR - .006), P[..., 2]], -1)
@@ -792,6 +797,8 @@ def Rideau():
         p, _ = sur(F, [.985], [min(.998, max(.002, k / 7))])
         anneau(t, (x, p[0][1] * .5, -.031), ((0, 1, 0), (0, 0, 1)), .0055, .0011, "Laiton", 8, 4, etire=.006)
         tube(t, courbe([(x, p[0][1] * .5, -.039), (p[0][0], p[0][1] * .8, -.046), p[0] + vec(0, 0, -.004)], 3), .0014, "Laiton", 5)
+    if tire:
+        return t
     # L'embrasse : une corde passée deux fois autour du paquet, tenue par une patère au mur, et son gland.
     z = -lien
     paquet = F[np.argmin(np.abs(s - b))]
@@ -807,6 +814,10 @@ def Rideau():
     corde(t, courbe([avant, avant + vec(.006, -.008, -.03), avant + vec(.008, -.008, -.075)], 5), .0042, "LinAmbre", 3, 16, 4)
     _gland(t, avant + vec(.008, -.008, -.072))
     return t
+
+
+def RideauTire():
+    return Rideau(True)
 
 
 def RideauMiroir():
@@ -1431,20 +1442,20 @@ def Chandelle():
 
 
 def GrandeLanterne():
-    """La lanterne de la façade : le même dessin, une fois et demie plus grand."""
-    t = Lanterne().echelle(1.45)
+    """La lanterne de la façade : le même dessin, presque deux fois plus grand."""
+    t = Lanterne().echelle(1.85)
     t.nom = "GrandeLanterne"
     return t
 
 
 def GrandeApplique():
-    t = Applique().echelle(1.30)
+    t = Applique().echelle(1.62)
     t.nom = "GrandeApplique"
     return t
 
 
 PIECES = {"GrandeLanterne": GrandeLanterne, "GrandeApplique": GrandeApplique, "Matelas": Matelas, "Oreiller": Oreiller, "OreillerB": OreillerB, "Couette": Couette, "Plaid": Plaid, "Tapis": Tapis, "TapisRond": TapisRond,
-          "Rideau": Rideau, "RideauMiroir": RideauMiroir, "Tringle": Tringle, "Tenture": Tenture, "Coussin": Coussin, "CoussinB": CoussinB, "Torchon": Torchon, "Sac": Sac,
+          "Rideau": Rideau, "RideauMiroir": RideauMiroir, "RideauTire": RideauTire, "Tringle": Tringle, "Tenture": Tenture, "Coussin": Coussin, "CoussinB": CoussinB, "Torchon": Torchon, "Sac": Sac,
           "Lanterne": Lanterne, "LanternePosee": LanternePosee, "Applique": Applique, "Lustre": Lustre, "Bougeoir": Bougeoir, "Chandelle": Chandelle}
 
 

@@ -28,7 +28,7 @@
   "Solive": {"jeu": "rough_wood", "teinte": [102, 80, 59], "use": [150, 118, 84], "sale": [38, 32, 26], "force": 0.75, "variation": 0.3, "rugosite": [0.5, 0.85], "metal": 0, "relief": 1.0, "genre": "opaque"},
   "BoisBout": {"jeu": "bout", "teinte": [112, 88, 70], "use": [150, 122, 92], "sale": [38, 32, 26], "force": 0.9, "variation": 0.35, "rugosite": [0.7, 0.95], "metal": 0, "relief": 1.0, "genre": "opaque"},
   "Chene": {"jeu": "oak_veneer_01", "teinte": [124, 96, 68], "use": [172, 134, 94], "sale": [38, 32, 26], "force": 1.0, "variation": 0.32, "rugosite": [0.38, 0.72], "metal": 0, "relief": 0.8, "genre": "opaque"},
-  "Croisee": {"jeu": "oak_veneer_01", "teinte": [72, 62, 46], "use": [128, 100, 70], "sale": [38, 32, 26], "force": 1.0, "variation": 0.2, "rugosite": [0.4, 0.74], "metal": 0, "relief": 0.9, "genre": "opaque"},
+  "Croisee": {"jeu": "oak_veneer_01", "teinte": [64, 79, 68], "use": [122, 104, 78], "sale": [38, 32, 26], "force": 1.0, "variation": 0.2, "rugosite": [0.4, 0.74], "metal": 0, "relief": 0.9, "genre": "opaque"},
   "ChenePatine": {"jeu": "wood_table_worn", "teinte": [92, 66, 46], "use": [142, 100, 64], "sale": [38, 32, 26], "force": 0.9, "variation": 0.28, "rugosite": [0.3, 0.68], "metal": 0, "relief": 1.0, "genre": "opaque"},
   "Plancher": {"jeu": "wood_table_worn", "teinte": [106, 82, 61], "use": [150, 114, 80], "sale": [38, 32, 26], "force": 0.95, "variation": 0.38, "rugosite": [0.32, 0.75], "metal": 0, "relief": 1.0, "genre": "opaque"},
   "Ponton": {"jeu": "rough_wood", "teinte": [86, 62, 46], "use": [132, 104, 80], "sale": [34, 28, 24], "force": 0.9, "variation": 0.36, "rugosite": [0.16, 0.62], "metal": 0, "relief": 1.0, "genre": "opaque"},

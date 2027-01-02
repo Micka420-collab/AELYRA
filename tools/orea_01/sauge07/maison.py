@@ -47,7 +47,7 @@ def climat(nom):
     m = _module(nom)[0]
     if nom in ("Volet", "VoletMiroir", "Ponton", "EnseignePanneau", "EnseignePotence", "Girouette", "GirouetteAxe") or m == "jardin" and nom not in ("HerbesSechees", "Buches", "Balai"):
         return "_Dehors"
-    if nom in ("Rideau", "RideauMiroir"):
+    if nom in ("Rideau", "RideauMiroir", "RideauTire"):
         return "_Vent"
     return "_Bati" if m in ("corps", "ouvrages") and nom != "Porte" else ""
 
@@ -105,7 +105,7 @@ def _dehors(p):
         p.pose(j, n, x, y, dans, a)
     p.pose("Lierre", "LierrePoteau", 4.62, -.375, .285).pose("Lierre", "Grimpante", -4.55, -.345, SABLIERE[0] + .12)
     for cote in ("gauche", "droite"):
-        p.ancre("Bati", "Marquise", "lanterne_" + cote, "GrandeApplique", 0, (0, 0, .12), lanterne="GrandeLanterne")
+        p.ancre("Bati", "Marquise", "lanterne_" + cote, "GrandeApplique", 0, (0, 0, .26), lanterne="GrandeLanterne")
     p.pose("Bati", "GirouetteAxe", 0, corps.ARRIERE + .07, LONGUE.faite + .66, 0, girouette=("Girouette", 35))
 
 
@@ -181,8 +181,8 @@ def _dedans(p):
     for c, y, a in ((-3.216, .15, 180), (3.216, .15, 180), (3.216, P - .15, 0)):              # au fond à gauche, la cheminée prend la place
         R = tourne((0, 0, 1), radians(a))
         p.pose(e, "Tringle", c, y, 2.42, a)
-        for s, n in ((-1, "Rideau"), (1, "RideauMiroir")):                                     # ouverts sur la rue, tirés côté chambre
-            d = R @ np.array([s * (.98 if a else .44), 0, 0])
+        for s, n in ((-1, "Rideau"), (1, "RideauMiroir")) if a else ((-1, "RideauTire"), (1, "RideauTire")):       # ouverts sur la rue, tirés côté chambre
+            d = R @ np.array([s * (.98 if a else .3857), 0, 0])
             p.pose(e, n, c + d[0], y + d[1], 2.42, a)
     for k, a in ((0, 10), (1, 70), (2, 120)):
         p.ancre("ExempleEtage", "Mezzanine", f"solive_{k}", "HerbesSechees", a)
