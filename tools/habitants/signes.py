@@ -11,6 +11,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter1d, maximum_filter1d
 from scipy.spatial import cKDTree
 
+from . import cheveux as poil
 from . import facons, formes
 from .facons import BRUN, ECRU, LIN, NOIR, fonce
 from .garnitures import NEUTRE, Point
@@ -263,17 +264,18 @@ def compte(e, angle=40.0):
 
 
 # ---- au cou ------------------------------------------------------------------------------------------------------------------
-def _tour_de_cou(e, bas, ecart=0.30, n=150):
+def _tour_de_cou(e, bas, ecart=0.30, n=150, champ=None):
     """Un collier qui repose sur la poitrine : points du tour, du plus bas devant à la nuque."""
+    champ = e.champ if champ is None else champ
     yc = e.m.milieu(e.z("spine_03"))[1]
     ph = np.linspace(0, 2 * np.pi, n, endpoint=False)
     face = np.clip((np.cos(ph - np.pi) - 0.42) / 0.58, 0, 1)
     haut = e.z("neck_01", 1.5)
     c = np.column_stack([0 * ph, np.full(n, yc), haut - bas * face ** 1.25])
     d = np.column_stack([np.sin(ph), np.cos(ph), 0 * ph])
-    r = rayon_libre(e.champ, c, d, ecart + 0.06, 30.0)
+    r = rayon_libre(champ, c, d, ecart + 0.06, 30.0)
     r = gaussian_filter1d(maximum_filter1d(r, 9, mode="wrap"), 2.0, mode="wrap")
-    return c + np.maximum(r, rayon_libre(e.champ, c, d, ecart, 30.0))[:, None] * d
+    return c + np.maximum(r, rayon_libre(champ, c, d, ecart, 30.0))[:, None] * d
 
 
 def _boucle(champ, x, longueur, ecart, tours, poids=0.06):
@@ -300,19 +302,20 @@ def _boucle(champ, x, longueur, ecart, tours, poids=0.06):
 def _rang_pose(e, bas, ecart, n=112):
     """Le tour d'un collier qui pend de `bas` cm sous la base du cou : sa longueur se règle jusqu'à tomber juste."""
     haut = e.z("neck_01", 1.5)
-    x = _tour_de_cou(e, bas, ecart + 0.25)
+    champ = e.champ_sans("echarpe") if any(k.nom == "echarpe" for k, _ in e.poses) else e.champ      # un collier se porte sous l'écharpe
+    x = _tour_de_cou(e, bas, ecart + 0.25, champ=champ)
     x = np.column_stack([np.interp(np.linspace(0, 1, 49)[:-1], np.linspace(0, 1, len(x) + 1), np.append(x[:, k], x[0, k])) for k in range(3)])
     x[:, 2] += 1.0
     L = np.linalg.norm(np.diff(x, axis=0, append=x[:1]), axis=1).sum() * 0.94
     for _ in range(5):
-        x = _boucle(e.champ, x, L, ecart, 90)
+        x = _boucle(champ, x, L, ecart, 90)
         manque = bas - (haut - x[:, 2].min())
         if abs(manque) < 0.4:
             break
         L = max(L + 1.5 * manque, 34.0 * e.m.os("neck_01")[2] / 145.0)
-    x = _boucle(e.champ, x, L, ecart, 60)
+    x = _boucle(champ, x, L, ecart, 60)
     x = np.column_stack([np.interp(np.linspace(0, 1, n + 1)[:-1], np.linspace(0, 1, len(x) + 1), np.append(x[:, k], x[0, k])) for k in range(3)])
-    return _boucle(e.champ, x, L, ecart, 40, 0.02)
+    return _boucle(champ, x, L, ecart, 40, 0.02)
 
 
 def _au_cou(e, x, rayon, nom, teinte, seg=6):
@@ -564,6 +567,38 @@ def couronne(e, teintes=((0.62, 0.20, 0.05), (0.70, 0.52, 0.18), (0.55, 0.30, 0.
     e.apres.append(coudre)
 
 
+def epingle(e, long_=15.0, sort=5.2, pente=14.0, teinte=(1.30, 0.98, 0.60)):
+    """Le chignon tient par un vieux bout de flûte : buis tourné, bague de laiton, trois trous que les doigts ont polis."""
+    c = e.r.get("cheveux") or {}
+    if c.get("style") != "chignon":
+        raise ValueError("pas de chignon où passer une épingle")
+    h, ray = c.get("noeud", 2.5), c.get("rayon", 3.1)
+    axe = unitaire(np.array([0, 0.8, 0.1 + 0.14 * h]))
+    o = poil.nuque(e.vb, e.vis) + [0, 1.1, h] + axe * ray * 0.55
+    a = np.radians(pente)
+    u = np.array([-np.cos(a), 0.0, np.sin(a)])                  # dépasse en haut, à droite
+    w = unitaire(axe - (axe @ u) * u)                            # les trous regardent vers l'arrière
+    R = np.column_stack([np.cross(w, u), w, u])
+    bas, haut = ray + sort - long_, ray + sort
+    f = np.array([(0.02, bas), (0.20, bas + 0.10), (0.30, bas + 1.2), (0.42, bas + 4.0), (0.50, haut - 4.9), (0.52, haut - 1.62), (0.60, haut - 1.56), (0.63, haut - 1.44), (0.60, haut - 1.32),
+                  (0.53, haut - 1.24), (0.53, haut - 0.86), (0.53, haut - 0.34), (0.62, haut - 0.26), (0.66, haut - 0.14), (0.63, haut - 0.02), (0.52, haut), (0.34, haut - 0.03), (0.32, haut - 0.5)])
+    bois = formes.tourne("epingle", f, seg=14)
+    bague = formes.tourne("bague", np.array([(0.53, haut - 0.90), (0.585, haut - 0.87), (0.60, haut - 0.72), (0.60, haut - 0.50), (0.585, haut - 0.35), (0.53, haut - 0.32)]), seg=14)
+    ame = formes.tourne("ame", np.array([(0.33, haut - 0.45), (0.01, haut - 0.46)]), seg=10)
+    L = [(bois, "bois", teinte), (bague, "laiton", NEUTRE), (ame, "cuir", (0.03, 0.022, 0.016))]
+    for k in range(3):                                          # un trou : un fond noir, un bord adouci par l'usage
+        z = haut - 2.35 - 1.05 * k
+        q = formes.tourne("trou", np.array([(0.235, 0.004), (0.205, 0.016), (0.17, 0.010), (0.01, 0.006)]), seg=12)
+        p = np.column_stack([q.x[:, 0], 0 * q.x[:, 0], q.x[:, 1]])
+        p[:, 1] = np.sqrt(np.maximum(0.515 ** 2 - p[:, 0] ** 2, 0)) + q.x[:, 2]
+        q.x = p + [0, 0, z]
+        L.append((q, "cuir", (0.035, 0.026, 0.018)))
+    pt = sur_la_tete(e, (0, 0, 0))
+    for q, *_ in L:
+        q.x = (q.x @ R.T + o) @ pt.R
+    _accroche(e, pt, L, marge=-99)
+
+
 def brin(e, sur="chapeau", angle=70.0, teintes=(VERT, PAILLE, ROUILLE)):
     """Trois tiges passées dans le ruban d'un chapeau, ou piquées au col."""
     c = _couche(e, sur)
@@ -677,7 +712,7 @@ def rapieces(e, sur, points, teinte, fil=LIN, graine=0):
         facons.rapiece(e, a, st, n, (u, v), l, h, fil, graine=graine + k)
 
 
-SIGNES = {f.__name__: f for f in (cles, crochet, couteau, ciseaux, marteau, cuillere, navette, compte, collier, sifflet, boussole, mesure, crayon, plume, boucles, couronne, brin,
+SIGNES = {f.__name__: f for f in (cles, crochet, couteau, ciseaux, marteau, cuillere, navette, compte, collier, sifflet, boussole, mesure, crayon, plume, boucles, couronne, brin, epingle,
                                   insigne, aiguilles, eclabousses, rapieces)}
 
 

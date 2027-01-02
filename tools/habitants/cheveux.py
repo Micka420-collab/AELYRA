@@ -15,9 +15,11 @@ from .corps import NB_CORPS
 from .squelette import unitaire
 
 # colonnes de l'atlas : (u0, u1) ; les mèches occupent v de 0 (racine) à V_MECHES (pointe)
-COLONNES = {"dense": [(0, 3), (3, 6), (6, 9)], "fine": [(9, 11), (11, 13)], "onde": [(13, 15), (15, 17)], "crepu": [(17, 20)], "barbe": [(20, 22)], "poil": [(22, 23)], "lisiere": [(23, 24)]}
+COLONNES = {"dense": [(0, 3), (3, 6), (6, 9)], "fine": [(9, 11), (11, 13)], "onde": [(13, 15)], "frise": [(15, 17)], "crepu": [(17, 20)], "barbe": [(20, 22)], "poil": [(22, 23)], "lisiere": [(23, 24)]}
 NB_COL = 24
 V_MECHES = 0.875                                               # le bas de l'atlas garde les cils
+BOUCLES = 7                                                    # cases carrées de la colonne des cheveux crépus
+PENCHE = 1.6                                                   # pente du cheveu quand B vaut 1 : la matière d'Unreal porte le même nombre
 CILS = {"fournis": (0, 1), "clairs": (2, 3)}                   # dans cette bande, quatre cases : cils du haut puis du bas
 
 
@@ -32,13 +34,17 @@ class Meches:
     bout: np.ndarray = field(default_factory=lambda: np.zeros(0))       # 0 à la racine, 1 à la pointe
     saute: np.ndarray | None = None                                     # de combien avancer pour trouver le prochain rang utile ; 0 : ce rang l'est
 
+    jour: np.ndarray | None = None                                      # part de ciel déjà connue ; NaN : à mesurer
+
     def __post_init__(self):
         if self.saute is None:
             self.saute = np.zeros(len(self.x), np.int64)
+        if self.jour is None:
+            self.jour = np.full(len(self.x), np.nan)
 
     def __add__(self, o: "Meches") -> "Meches":
         return Meches(np.concatenate([self.x, o.x]), np.concatenate([self.f, o.f + len(self.x)]), np.concatenate([self.uv, o.uv]),
-                      np.concatenate([self.n, o.n]), np.concatenate([self.nuance, o.nuance]), np.concatenate([self.bout, o.bout]), np.concatenate([self.saute, o.saute]))
+                      np.concatenate([self.n, o.n]), np.concatenate([self.nuance, o.nuance]), np.concatenate([self.bout, o.bout]), np.concatenate([self.saute, o.saute]), np.concatenate([self.jour, o.jour]))
 
     def garde(self, lesquels) -> "Meches":
         """Ne garde que certaines facettes ; un rang qui devient le premier d'un reste de mèche redevient utile."""
@@ -96,7 +102,7 @@ SORTES = {
     "dense": Sorte(15, 17, 2.2, 0.50, 0.10, (0.10, 0.62)),
     "fine": Sorte(8, 8, 2.0, 0.50, 0.16, (0.30, 0.85), 0.10),
     "onde": Sorte(11, 12, 2.3, 0.72, 0.09, (0.15, 0.60), 0.05, 0.13),
-    "crepu": Sorte(9, 12, 2.6, 0.55, 0.03, (-0.10, 0.30), 0.10, 0.15, (7.0, 10.0), 0.75),
+    "frise": Sorte(7, 11, 2.4, 0.55, 0.03, (-0.10, 0.30), 0.10, 0.15, (7.0, 10.0), 0.75),
     "barbe": Sorte(19, 3, 1.9, 0.50, 0.18, (-0.15, 0.40), 0.16, 0.035, (0.6, 1.5), 0.25),
     "poil": Sorte(13, 1, 2.9, 0.25, 0.25, (0.0, 0.0), 0.0),
     "lisiere": Sorte(11, 1, 2.5, 0.50, 0.0, (0.0, 0.0), 0.0, libres=0.42),
@@ -138,7 +144,7 @@ def _brins(s: Sorte, g, t):
 
 
 def atlas(taille=2048, graine=11) -> np.ndarray:
-    """Image (taille, taille, 4) : R relief, G nuance, B penchant du cheveu dans la mèche (0,5 = droit), A couverture. Tracée à la main, sans source extérieure."""
+    """Image (taille, taille, 4) : R relief, G nuance, B pente du cheveu dans la mèche (0,5 = droit, `PENCHE` au bout de l'échelle), A couverture. Tracée à la main, sans source extérieure."""
     import cv2
     s = 2 if taille >= 2048 else 3
     H, W = int(taille * V_MECHES) * s, taille * s
@@ -148,13 +154,13 @@ def atlas(taille=2048, graine=11) -> np.ndarray:
     px = taille / 2048
     t = np.linspace(0, 1, 97)
     for genre, cols in COLONNES.items():
-        for c0, c1 in cols:
+        for c0, c1 in cols if genre in SORTES else ():
             x0, l = c0 / NB_COL * W + 3 * s, (c1 - c0) / NB_COL * W - 6 * s
             for u, pied, fin, ep, haut, ton in _brins(SORTES[genre], g, t):
                 z = 2 * u - 1                                   # un cheveu qui sort de la mèche se recourbe ; coupé net, il y traçait une ligne droite
                 z = np.where(np.abs(z) > 0.8, np.sign(z) * (0.8 + 0.2 * np.tanh((np.abs(z) - 0.8) / 0.2)), z)
                 x, y = (0.5 + 0.5 * z) * l, (pied + t * (fin - pied)) * (H - 4 * s)
-                penche = np.clip(np.gradient(x) / np.gradient(y) * 2.5 + g.normal(0, 0.10), -1, 1)
+                penche = np.clip(np.gradient(x) / np.gradient(y) * 2.5 + g.normal(0, 0.10), -1, 1) * 0.5 / PENCHE
                 q = np.round(np.column_stack([x0 + x, y]) * 16).astype(np.int32)
                 e = ep * px * s
                 for a in range(0, 96, 8):                       # la racine naît fine, la pointe s'affine ; le penchant suit le tracé
@@ -162,6 +168,7 @@ def atlas(taille=2048, graine=11) -> np.ndarray:
                     k = q[a:a + 9]
                     cv2.polylines(img, [k], False, (0.25 + 0.75 * haut, ton, 0.5 + 0.5 * float(penche[a:a + 9].mean())), max(1, int(round(e * f))), cv2.LINE_AA, 4)
                     cv2.polylines(al, [k], False, 1.0, max(1, int(round(e * f))), cv2.LINE_AA, 4)
+    _dessine_boucles(img, al, g, s, px)
     h = int(taille * V_MECHES)
     img = cv2.resize(img, (taille, h), interpolation=cv2.INTER_AREA)
     al = cv2.resize(al, (taille, h), interpolation=cv2.INTER_AREA)
@@ -179,6 +186,57 @@ def atlas(taille=2048, graine=11) -> np.ndarray:
     r[:h, :, :3] = np.clip(num / np.maximum(den, 1e-4)[..., None], 0, 1)
     r[h:] = _dessine_cils(taille, taille - h)
     return r
+
+
+def _dessine_boucles(img, al, g, s, px):
+    """Les cheveux crépus : sept cases, chacune une poignée de petites boucles serrées, aux bords ajourés.
+
+    Une boucle est une hélice vue de biais, au rayon et au pas changeants ; ce qui passe devant est clair et cache ce qui passe derrière."""
+    import cv2
+    H, W = al.shape
+    c0, c1 = COLONNES["crepu"][0]
+    x0, l = c0 / NB_COL * W + 3 * s, (c1 - c0) / NB_COL * W - 6 * s
+    vague = lambda n, pas, a: a * np.interp(np.arange(n), np.arange(0, n + pas, pas), g.normal(size=len(np.arange(0, n + pas, pas))))
+    for case in range(BOUCLES):
+        traits, y0, nb = [], case / BOUCLES * H + 3 * s, 44
+        for j in range(nb):
+            couche = j / (nb - 1)                               # les premières sont au fond de la poignée
+            a, ecarte = g.uniform(0, 2 * np.pi), min(0.17 * np.sqrt(-2 * np.log(1 - 0.97 * g.random())), 0.42)
+            o = np.array([0.5, 0.5]) + ecarte * np.array([np.cos(a), np.sin(a)])
+            long_, rho = g.uniform(0.20, 0.42), g.uniform(0.030, 0.062)
+            pas, k_ = rho * g.uniform(0.9, 1.7), g.uniform(0.35, 0.85)
+            tours = long_ / pas
+            n = int(tours * 20) + 8
+            q = np.linspace(0, 1, n)
+            th = g.uniform(0, 2 * np.pi) + g.uniform(-1.6, 1.6) * (q - 0.5) + vague(n, 26, 0.35)
+            d = np.column_stack([np.cos(th), np.sin(th)])
+            axe = o + np.concatenate([[[0, 0]], np.cumsum(d[:-1] * long_ / n, axis=0)]) - d.mean(0) * long_ / 2
+            nr = np.column_stack([-d[:, 1], d[:, 0]])
+            ph, ton = 2 * np.pi * tours * q + g.uniform(0, 6.3) + vague(n, 17, 0.5), g.beta(1.4, 1.4)
+            serre = np.interp(q, [0, 0.15, 0.75, 1], [0.6, 1, 0.95, 0.35]) * (1 + vague(n, 22, 0.20))
+            for b in range(8):                                  # les cheveux d'une même boucle se suivent sans se coller
+                e = g.normal(0, 0.55)
+                folle = g.random() < 0.25
+                r_ = rho * serre * (1 + 0.16 * g.normal()) * (1 + vague(n, 15, 0.10 + 0.14 * folle))
+                dec = 0.85 * e + vague(n, 30, 0.12 + 0.35 * folle)
+                x = axe + (r_ * np.cos(ph + dec))[:, None] * nr + (k_ * r_ * np.sin(ph + dec))[:, None] * d + e * 0.16 * rho * nr
+                z = np.sin(ph + dec) * np.sqrt(1 - k_ ** 2)
+                i0, i1 = int(n * 0.20 * g.random()), n - int(n * 0.35 * g.random())
+                ep, t_ = 1.5 * g.uniform(0.6, 1.2), 0.55 * ton + 0.45 * g.random()
+                for i in range(i0, i1 - 1, 3):
+                    m = x[i:min(i + 4, i1)]
+                    if len(m) < 2:
+                        continue
+                    dx, dy = m[-1] - m[0]
+                    pente = np.clip(dx / (dy if abs(dy) > 1e-6 else 1e-6) / PENCHE, -1, 1)
+                    zz = float(z[i:i + 4].mean())
+                    traits.append((1.5 * couche + 0.45 * zz, m, ep, 0.02 + 0.50 * couche + 0.48 * (0.5 + 0.5 * zz), t_, pente))
+        for _, m, ep, haut, ton, pente in sorted(traits, key=lambda k: k[0]):
+            m = np.clip(m, 0.004, 0.996)
+            q = np.round(np.column_stack([x0 + m[:, 0] * l, y0 + m[:, 1] * (H / BOUCLES - 6 * s)]) * 16).astype(np.int32)
+            e = max(1, int(round(ep * px * s)))
+            cv2.polylines(img, [q], False, (0.06 + 0.94 * min(haut, 1.0), ton, 0.5 + 0.5 * pente), e, cv2.LINE_AA, 4)
+            cv2.polylines(al, [q], False, 1.0, e, cv2.LINE_AA, 4)
 
 
 def _dessine_cils(taille, h, graine=23) -> np.ndarray:
@@ -444,7 +502,7 @@ def lumiere(M: Meches, rayon=0.75, opacite=0.75) -> np.ndarray:
     poids = bon * np.clip(1.15 - lat / rayon, 0, 1) * np.clip((h - 0.03) / 0.10, 0, 1)
     plein = np.pi * rayon ** 2 * 0.44                           # ∫ du poids sur le disque
     couche = (poids * aire[i]).sum(1) * opacite / plein
-    return np.exp(-0.62 * couche)
+    return np.where(np.isnan(M.jour), np.exp(-0.62 * couche), M.jour)
 
 
 # ---- coiffures --------------------------------------------------------------------------------------------
@@ -499,6 +557,12 @@ def tire(v, t, vis: Visage, champ, noeud, nombre=380, genre="dense", ecart_=0.45
         tr.append(q.copy())
     tr = np.stack(tr, 1)
     return _deux(tr, 2.0 * g.uniform(0.8, 1.2, len(p)), genre, lis, champ, vis.centre, graine, racine=0.9, pointe=0.45, penche=0.12, trois=False, galbe=0.35)
+
+
+def nuque(v, vis: Visage) -> np.ndarray:
+    """D'où part un chignon, une natte ou une queue : l'arrière du crâne, un peu au-dessus de son milieu."""
+    arr = v[(v[:, 2] > vis.centre[2]) & (vis.crane >= 0)][:, 1].max()
+    return np.array([0, vis.centre[1] + (arr - vis.centre[1]) * 0.92, vis.centre[2] + 1.5])
 
 
 def chignon(noeud, axe, rayon=3.1, nombre=34, graine=4, genre="dense", aplati=0.8) -> Meches:
@@ -634,18 +698,50 @@ def tresses(v, t, vis: Visage, champ, noeud, rangs=11, rayon=0.42) -> Meches:
         T = tube("t", ch, rayon * np.interp(w, [0, 0.1, 1], [0.6, 1, 1]), 7, profil=lambda psi, q: 0.82 + 0.22 * np.abs(np.sin(np.pi * q / 0.95 + 0.5 * np.sin(psi))))
         tri = triangles(T.f)
         nrm = normales(T.x, tri)
-        uv = np.column_stack([(18 + 1.2 * (T.uv[:, 0] - T.uv[:, 0].min()) / max(np.ptp(T.uv[:, 0]), 1e-6)) / NB_COL, 0.05 + 0.2 * np.abs((T.uv[:, 1] / 6) % 2 - 1)])
+        uv = np.column_stack([(15.3 + 1.4 * (T.uv[:, 0] - T.uv[:, 0].min()) / max(np.ptp(T.uv[:, 0]), 1e-6)) / NB_COL, 0.05 + 0.2 * np.abs((T.uv[:, 1] / 6) % 2 - 1)])
         M = M + Meches(T.x, T.f, uv, nrm, np.full(len(T.x), 0.4), np.full(len(T.x), 0.2))
     return M
 
 
-def crepu(v, t, vis: Visage, champ, nombre=2300, epaisseur=2.2, graine=9) -> Meches:
-    """Cheveux crépus coupés en volume : petites boucles serrées, dressées dans toutes les directions, d'un seul ton."""
-    p, n, _ = racines(v, t, vis.crane, nombre, graine)
+def crepu(v, t, vis: Visage, champ, nombre=3000, epaisseur=2.2, taille=2.2, graine=9) -> Meches:
+    """Cheveux crépus coupés en volume : des poignées de petites boucles, couchées sur la boule de la coiffure ou dressées à son bord.
+
+    Chaque carte montre une case entière de l'atlas, tournée au hasard. Le jour et le ton ne dépendent que de la profondeur
+    et de l'endroit, jamais de la carte : sinon on voit des écailles."""
+    p, n, lis = racines(v, t, vis.crane, nombre, graine, lis=lisiere(t, vis.crane))
     g = np.random.default_rng(graine)
-    biais = unitaire(np.cross(n, g.normal(size=n.shape)))
-    tr = np.stack([p - 0.15 * n + (s * epaisseur * g.uniform(0.75, 1.15, len(p)))[:, None] * (n * 0.9 + biais * 0.75 * s) for s in np.linspace(0, 1, 3)], 1)
-    return cartes(tr, 0.92 * g.uniform(0.7, 1.3, nombre), "crepu", None, vis.centre, graine, racine=1.0, pointe=1.15, penche=1.3, trois=False, vmin=0.26, vmax=0.62, nuance=0.30)
+    m = len(p)
+    vol = unitaire(0.5 * n + 0.5 * unitaire(p - vis.centre))
+    dresse = g.random(m) < 0.30
+    haut = epaisseur * (1 - 0.60 * lis)
+    bosse = 0.10 * epaisseur * np.sin(p @ g.normal(0, 1.3, (3, 5)) + g.uniform(0, 6.3, 5)).sum(1) / 1.6       # la coupe n'est pas une boule parfaite
+    h = haut * np.where(dresse, 1.0, g.uniform(0.0, 1.0, m) ** 0.45) + bosse * (1 - lis)
+    cote = taille * (1 - 0.45 * lis) * g.uniform(0.75, 1.2, m)
+    a = unitaire(np.cross(vol, g.normal(size=(m, 3))))          # dans la surface de la coiffure : le haut de la carte
+    b = np.where(dresse[:, None], vol, np.cross(vol, a))         # son autre côté : à plat, ou dressé
+    b = unitaire(b + np.where(dresse, 0.30, 0.17)[:, None] * g.normal(size=(m, 3)))
+    b = unitaire(b - (b * a).sum(1, keepdims=True) * a)
+    c = p + vol * (h - np.where(dresse, 0.34 * cote, 0.0))[:, None]
+    u, w = np.array([-0.5, 0.5, 0.5, -0.5]), np.array([-0.5, -0.5, 0.5, 0.5])
+    x = c[:, None] + (cote[:, None] * u)[..., None] * b[:, None] + (cote[:, None] * w)[..., None] * a[:, None]
+    for _ in range(2):                                          # un coin qui entrerait dans la peau remonte à sa surface
+        e = champ.lit(x.reshape(-1, 3)).reshape(m, 4)
+        x = x + (np.where(e > 90, 0, np.clip(0.10 - e, 0, 1.6)))[..., None] * vol[:, None]
+    e = champ.lit(x.reshape(-1, 3)).reshape(m, 4)
+    jour = np.interp(np.where(e > 90, haut[:, None], e) / np.maximum(haut, 0.5)[:, None], [0.0, 0.45, 0.85, 1.25], [0.30, 0.52, 0.88, 1.0])
+    nv = unitaire(0.45 * vol[:, None] + 0.55 * unitaire(x - vis.centre))
+    nv = unitaire(nv - (nv * a[:, None]).sum(-1, keepdims=True) * a[:, None])      # perpendiculaire au sens de la carte, comme partout
+    c0, c1 = np.array(COLONNES["crepu"][0], float) / NB_COL
+    marge = 3.5 / 2048
+    case, mir, tete = g.integers(0, BOUCLES, m), g.random(m) < 0.5, g.random(m) < 0.5
+    U = np.where(mir[:, None], u[None], -u[None]) + 0.5
+    V = np.where(tete[:, None], w[None], -w[None]) + 0.5
+    uv = np.stack([c0 + marge + U * (c1 - c0 - 2 * marge), ((case[:, None] + V) * (1 / BOUCLES - 2 * marge) + case[:, None] * 2 * marge + marge) * V_MECHES], -1)
+    nu = (0.5 + 0.09 * np.sin(x.reshape(-1, 3) @ g.normal(0, 1.1, (3, 4)) + g.uniform(0, 6.3, 4)).sum(1)).clip(0, 1)
+    i = np.arange(4 * m).reshape(m, 4)
+    dehors = (np.cross(x[:, 1] - x[:, 0], x[:, 3] - x[:, 0]) * vol).sum(1) > 0
+    f = np.where(dehors[:, None], i, i[:, ::-1])
+    return Meches(x.reshape(-1, 3), f, uv.reshape(-1, 2), nv.reshape(-1, 3), nu, np.repeat((h / epaisseur).clip(0, 1), 4), None, jour.reshape(-1))
 
 
 def barbe(v, t, vis: Visage, champ, longueur=2.0, moustache=1.4, nombre=640, graine=10, pointe=0.0) -> Meches:

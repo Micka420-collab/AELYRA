@@ -307,6 +307,14 @@ class Essayage:
         self.poses.append((c, ep))
         self.champ.feuille(c.x, c.ts, ep)
 
+    def champ_sans(self, *noms) -> Champ:
+        """Le champ du corps et des habits, moins ces pièces : ce qui se porte dessous s'y pose."""
+        c = self.champ_nu.copie()
+        for k, ep in self.poses:
+            if k.nom not in noms:
+                c.feuille(k.x, k.ts, ep)
+        return c
+
     def assise(self, c: Couche, ouvrage=None) -> Assise:
         if id(c) not in self._assises:
             self._assises[id(c)] = Assise(c, next(i for i, k in enumerate(self.couches) if k is c), ouvrage)
@@ -676,7 +684,7 @@ class Essayage:
 
     def _bonnet(self, p):
         st = self._style(p, "tricot", "mer")
-        self._tete(formes.bonnet(self.tete, self.champ, **p), st)
+        self._tete(formes.bonnet(self.tete, self.champ_nu, **p), st)      # serré sur le crâne : ni col ni écharpe ne l'écartent
 
     def _chapeau(self, p):
         st = self._style(p, "paille", "chaume")
@@ -750,36 +758,35 @@ class Essayage:
 # ---- cheveux, sourcils, cils -------------------------------------------------------------------------------------------------
 def _poils(e: Essayage) -> poil.Meches:
     r, vis, v, t = e.r, e.vis, e.vb, e.at.t
-    ch = e.champ
+    ch, nu = e.champ, e.champ_nu                                # ce qui retombe se pose sur les habits ; ce qui tient au crâne les ignore
     M = poil.Meches()
     c = dict(r.get("cheveux") or {})
     style = c.pop("style", "")
     c.pop("teinte", None)
-    if e.coiffe:                                                # sous un couvre-chef, seuls les cheveux du bord poussent
+    if e.coiffe or any(k.nom == "echarpe" for k, _ in e.poses):  # sous un couvre-chef ou une écharpe, seuls les cheveux du bord poussent
         vis = poil.Visage(**{k: getattr(vis, k) for k in vis.__dataclass_fields__})
         vu = proche(v, e.jour_vu, 1.6)
         vis.crane = vis.crane * vu
     if style and (vis.crane > 0.4).sum() > 30:
-        arr = v[(v[:, 2] > vis.centre[2]) & (vis.crane >= 0)][:, 1].max()
-        nq = np.array([0, vis.centre[1] + (arr - vis.centre[1]) * 0.92, vis.centre[2] + 1.5])
+        nq = poil.nuque(v, vis)
         hx = np.array([0, 1.1, c.pop("noeud", 2.5)])
         if style == "court":
-            M = poil.court(v, t, vis, ch, **c)
+            M = poil.court(v, t, vis, nu, **c)
         elif style == "chignon":
             ray = c.pop("rayon", 3.1)
-            M = poil.tire(v, t, vis, ch, nq + hx, **c) + (poil.chignon(nq + hx, [0, .8, .1 + .14 * hx[2]], ray) if not e.coiffe else poil.Meches())
+            M = poil.tire(v, t, vis, nu, nq + hx, **c) + (poil.chignon(nq + hx, [0, .8, .1 + .14 * hx[2]], ray) if not e.coiffe else poil.Meches())
         elif style == "natte":
             l = c.pop("longueur", 24.0)
-            M = poil.tire(v, t, vis, ch, nq + hx * [1, 1, -1], **c) + poil.natte(nq + hx * [1, 1, -1] + [0, 0, -.3], ch, l)[0]
+            M = poil.tire(v, t, vis, nu, nq + hx * [1, 1, -1], **c) + poil.natte(nq + hx * [1, 1, -1] + [0, 0, -.3], ch, l)[0]
         elif style == "queue":
             l = c.pop("longueur", 18.0)
-            M = poil.tire(v, t, vis, ch, nq + hx, **c) + poil.pend(nq + hx, ch, l)
+            M = poil.tire(v, t, vis, nu, nq + hx, **c) + poil.pend(nq + hx, ch, l)
         elif style == "long":
             M = poil.long(v, t, vis, ch, **c)
         elif style == "tresses":
-            M = poil.tresses(v, t, vis, ch, nq + [0, .5, 4], **c) + poil.chignon(nq + [0, .3, 4.5], [0, .6, .75], 2.9, genre="crepu")
+            M = poil.tresses(v, t, vis, nu, nq + [0, .5, 4], **c) + poil.chignon(nq + [0, .3, 4.5], [0, .6, .75], 2.9, genre="frise")
         elif style == "crepu":
-            M = poil.crepu(v, t, vis, ch, **c)
+            M = poil.crepu(v, t, vis, nu, **c)
         else:
             raise KeyError(style)
     if e.chapeau is not None and len(M.f):

@@ -378,13 +378,20 @@ def bonnet(tete, champ, hauteur=2.5, bord=4.5, incline=25.0, cotes=46, graine=1,
     if tombe:
         k = np.clip(1 - B / 0.9, 0, 1) ** 1.5
         q += k[..., None] * np.array([0, tombe, -0.55 * tombe])
-    # bord : remonte par-dessus
-    h = q[:, -1]
-    axe = crane(tete, incline)[3]
-    dehors = unitaire(d[:, -1] - (d[:, -1] @ axe)[:, None] * axe)
-    rab = [h + dehors * 0.35 - axe * 0.35]
-    for t in np.linspace(0, 1, 7):
-        rab.append(h + dehors * (0.75 + 0.25 * np.sin(np.pi * t) + 0.12 * np.cos(cotes * 0.5 * P[:, :1]) - 0.35 * t) + axe * (bord * t) + dehors * 0.0)
+    # bord retourné : il remonte en suivant la maille du dessous, puis sa tranche rentre contre elle
+    l = np.concatenate([np.zeros((len(q), 1)), np.cumsum(np.linalg.norm(np.diff(q[:, ::-1], axis=1), axis=-1), axis=1)], 1)
+    suit = lambda s_: np.stack([[np.interp(s_, l[i], q[i, ::-1, k]) for k in range(3)] for i in range(len(q))])
+    n_ = np.cross(np.roll(q, -1, 0) - np.roll(q, 1, 0), np.gradient(q, axis=1))
+    n_ = unitaire(gaussian_filter1d(n_ * np.sign((n_ * d).sum(-1, keepdims=True)), 3.0, axis=0, mode="wrap"))
+    suit_n = lambda s_: np.stack([[np.interp(s_, l[i], n_[i, ::-1, k]) for k in range(3)] for i in range(len(q))])
+    h, bas = q[:, -1], unitaire(q[:, -1] - q[:, -2])
+    cote = 0.11 * np.cos(cotes * 0.5 * P[:, :1])
+    lache = gaussian_filter1d(np.random.default_rng(graine + 7).normal(size=len(q)), 12, mode="wrap")
+    lache = 0.16 * (lache / np.abs(lache).max())[:, None]       # la laine baille un peu par endroits
+    rab = [h + 0.34 * n_[:, -1] + 0.34 * bas, h + 0.70 * n_[:, -1] + 0.12 * bas]
+    for t in np.linspace(0.08, 1, 8):
+        rab.append(suit(bord * t) + unitaire(suit_n(bord * t)) * (0.74 + 0.10 * np.sin(np.pi * t) + cote + lache * t))
+    rab += [suit(bord + 0.20) + unitaire(suit_n(bord)) * (0.46 + cote + lache), suit(bord + 0.10) + unitaire(suit_n(bord)) * 0.05]
     return nappe("bonnet", np.concatenate([q, np.stack(rab, 1)], 1), ferme_u=True, retourne=False)
 
 
@@ -428,66 +435,88 @@ def chapeau(tete, champ, bord=11.0, calotte=9.5, plat=0.55, incline=6.0, onde=0.
     return nappe(nom, np.concatenate([dessus, dessous], 1), ferme_u=True)
 
 
-def echarpe(m: Mesures, champ: Champ, tours=1.6, large=7.0, epais=1.5, bouts=(38.0, 30.0), z=None, graine=5) -> Coque:
-    """Écharpe de laine enroulée au cou, deux bouts qui tombent devant."""
+def _pan(q, d, longueur, champ, ecart, pas=1.1, tombe=0.17):
+    """Un bout d'écharpe quitte le cou dans la direction `d`, se courbe sous son poids et se pose sur la poitrine."""
+    q, d, tr = np.asarray(q, float), unitaire(np.asarray(d, float)), []
+    for i in range(int(longueur / pas)):
+        d = unitaire(d * (1 - tombe) + np.array([0, 0, -tombe]))
+        r = q + d * pas
+        e = ecart(i * pas)
+        for _ in range(3):
+            v = float(champ.lit(r[None])[0])
+            if v > 90 or v >= e:
+                break
+            r = r + champ.pente(r[None])[0] * (e - v)
+        d, q = unitaire(r - q), r
+        tr.append(r)
+    return np.array(tr)
+
+
+def echarpe(m: Mesures, champ: Champ, large=7.0, epais=1.5, bouts=(38.0, 30.0), z=None, graine=5, ecarte=52.0) -> Coque:
+    """Écharpe de laine : un pan devant, à droite ; elle contourne la nuque, croise par-dessus ce pan, refait le tour et retombe à gauche.
+
+    Chaque tour se pose sur le précédent : `couche` dit combien d'épaisseurs séparent la laine du cou."""
     from .vestiaire import rayon_libre
     cou = m.os("neck_01")
     z = cou[2] + 2.0 if z is None else z
-    n = int(44 * tours)
-    a = np.linspace(-0.25 * np.pi, 2 * np.pi * tours - 0.25 * np.pi, n)
+    g = np.random.default_rng(graine)
+    doux = lambda q: (lambda w: w * w * (3 - 2 * w))(np.clip(q, 0, 1))
+    tours = 2 - 2 * ecarte / 360
+    n = int(52 * tours)
+    t = np.linspace(0, tours, n)
+    a = -np.radians(ecarte) - 2 * np.pi * t
+    couche = lambda q: np.where(q < 1, doux((q - 0.60) / 0.22), 1 + doux((q - 1.60) / 0.22))
+    k_ = couche(t)
+    e0, e1 = 0.62 * epais, 0.86 * epais                          # le tour du dessous est écrasé
+    ep = e0 + (e1 - e0) * np.minimum(k_, 1)
     c0 = np.array([0.0, cou[1] - 0.5, z])
     d = np.column_stack([np.sin(a), -np.cos(a), np.zeros(n)])
-    tour_ = np.arange(n) / 44
-    cen = c0 + np.column_stack([np.zeros(n), np.zeros(n), 2.2 * np.cos(a) * -1.0 + 1.6 * tour_ - 1.0])
-    r = rayon_libre(champ, cen, d, epais * 0.9 + 0.3, 16.0) + 1.5 * tour_
-    r = gaussian_filter1d(r, 2.0, mode="nearest")
+    cen = c0 + np.column_stack([np.zeros(n), np.zeros(n), -2.1 * np.cos(a) + 0.9 - 1.5 * np.minimum(k_, 1.4) + 0.5 * np.sin(1.7 * a + g.uniform(0, 6))])
+    # le rayon se lit sur toute la hauteur de la bande : un col ou une épaule plus bas l'écartent aussi
+    r = np.max([rayon_libre(champ, cen + [0, 0, h], d, 0.12, 17.0) + b_ for h, b_ in ((-0.30 * large, -1.9), (0.0, -0.3), (0.30 * large, -0.3))], 0)
+    r = gaussian_filter1d(np.maximum(gaussian_filter1d(r, 2.5, mode="nearest"), r - 0.3), 1.5, mode="nearest") + ep + 2 * e0 * np.minimum(k_, 1) + 2 * e1 * np.maximum(k_ - 1, 0)
     c = cen + r[:, None] * d
-    def bout(p, l, cote):
-        s = np.linspace(2, l, int(l / 2.2))
-        q = p + np.column_stack([cote * 1.5 * np.sin(np.clip(s / 10, 0, 1.5)), -1.2 * np.ones(len(s)), -s])
-        for _ in range(40):
-            e = champ.lit(q) < epais + 0.4
-            if not e.any():
-                break
-            q[e, 1] -= 0.5
-        return gaussian_filter1d(q, 1.5, axis=0, mode="nearest")
-    c = np.concatenate([bout(c[0], bouts[0], -1)[::-1], c, bout(c[-1], bouts[1], 1)])
-    c = gaussian_filter1d(c, 1.1, axis=0, mode="nearest")
-    t = unitaire(np.gradient(c, axis=0))
-    deh = c - (c0 * [1, 1, 0] + c * [0, 0, 1])
-    o = unitaire(deh - (deh * t).sum(1, keepdims=True) * t)
-    b = np.cross(t, o)
+    # les deux pans : le premier sous le tour du devant, le second par-dessus
+    plat = lambda s: epais * (0.62 - 0.24 * doux(s / 16.0))
+    pa = _pan(c[0], c[0] - c[1], bouts[0], champ, lambda s: plat(s) + 0.15)
+    dessus = champ.copie()
+    u_ = np.array([-1.0, -0.5, 0.0, 0.5, 1.0]) * 0.5 * large
+    av = (t > 0.60) & (t < 1.25)
+    bande = nappe("b", np.stack([c[av] + d[av] * ep[av, None] + [0, 0, h] for h in u_]))
+    dessus.feuille(bande.x, triangles(bande.f), 0.1)
+    pb = _pan(c[-1], c[-1] - c[-2], bouts[1], dessus, lambda s: plat(s) + 0.15)
+    nb = [len(pa), len(pb)]
+    c = np.concatenate([pa[::-1], c, pb])
+    c = gaussian_filter1d(c, 1.6, axis=0, mode="nearest")
+    tg = unitaire(np.gradient(c, axis=0))
+    k = np.arange(len(c))
+    libre = np.clip(np.maximum(1 - k / nb[0], 1 - (len(c) - 1 - k) / nb[1]), 0, 1) ** 0.6       # 1 au bout des pans
+    deh = np.concatenate([champ.pente(pa[::-1]), d, champ.pente(pb)])
+    deh = gaussian_filter1d(unitaire(deh * [1, 1, 0.6]), 3.0, axis=0, mode="nearest")
+    o = unitaire(deh - (deh * tg).sum(1, keepdims=True) * tg)
+    b = np.cross(tg, o)
     # laine pliée : trois ou quatre bourrelets qui glissent le long de l'écharpe, pas un boudin
     m_ = 40
     psi = np.linspace(0, 2 * np.pi, m_, endpoint=False)
-    g = np.random.default_rng(graine)
     lisse = lambda s_: (lambda q: q / (np.abs(q).max() + 1e-9))(gaussian_filter1d(g.normal(size=len(c)), s_, mode="nearest"))
-    bruit = gaussian_filter(g.normal(size=(m_, len(c))), (1.4, 2.2), mode=("wrap", "nearest"))
+    bruit = gaussian_filter(g.normal(size=(m_, len(c))), (1.4, 2.6), mode=("wrap", "nearest"))
     bruit /= np.abs(bruit).max()
-    k = np.arange(len(c))
-    nb = [max(2, int(bouts[0] / 2.2)), max(2, int(bouts[1] / 2.2))]
-    libre = np.clip(np.maximum(1 - k / nb[0], 1 - (len(c) - 1 - k) / nb[1]), 0, 1) ** 0.6       # 1 au bout des pans
-    larg = large * 0.5 * (1 + 0.16 * lisse(3)) * (1 + 0.28 * libre)
-    prof = epais * (1 + 0.20 * lisse(3)) * (1 - 0.62 * libre)
-    ph1, ph2 = 2.2 * lisse(5) + g.uniform(0, 6), 2.6 * lisse(4) + g.uniform(0, 6)
+    larg = large * 0.5 * (1 + 0.13 * lisse(5)) * (1 + 0.28 * libre)
+    prof = np.concatenate([np.full(nb[0], e0), ep, np.full(nb[1], e1)])
+    prof = gaussian_filter1d(prof, 3.0, mode="nearest") * (1 + 0.14 * lisse(5)) * (1 - 0.40 * libre)
+    ph1, ph2 = 2.2 * lisse(8) + g.uniform(0, 6), 2.6 * lisse(7) + g.uniform(0, 6)
     creux = 0.20 * np.cos(4 * psi[:, None] + ph1) + 0.13 * np.cos(7 * psi[:, None] + ph2)
-    plis = 1 + creux * (1 - 0.45 * libre) + 0.14 * bruit
-    vrille = 0.35 * lisse(4) * (1 - libre)
-    sn, cs = np.sin(psi[:, None] + vrille), np.cos(psi[:, None] + vrille)
-    p = c[None] + (larg * plis * np.sign(sn) * np.abs(sn) ** 0.85)[..., None] * b + (prof * plis * cs)[..., None] * o
-    dedans = -(((p - c[None]) * o).sum(-1))                     # le côté du cou reste à sa place : rien n'entre dans la peau
-    p += (np.clip(dedans - epais * 1.02, 0, None))[..., None] * o
+    plis = 1 + creux * (1 - 0.45 * libre) + 0.12 * bruit
+    sn, cs = np.sin(psi), np.cos(psi)
+    p = c[None] + (larg * plis * (np.sign(sn) * np.abs(sn) ** 0.85)[:, None])[..., None] * b + (prof * plis * cs[:, None])[..., None] * o
+    dedans = -((p - c[None]) * o).sum(-1)                       # le côté du cou reste à sa place : rien n'entre dans la peau
+    p += np.clip(dedans - prof * 1.02, 0, None)[..., None] * o
+    for _ in range(8):                                          # le bas s'évase sur les épaules au lieu d'y entrer
+        e = champ.lit(p.reshape(-1, 3)).reshape(p.shape[:2])
+        w = np.where(e > 90, 0.0, np.clip(0.15 - e, 0, 1.0))[..., None] * champ.pente(p.reshape(-1, 3)).reshape(p.shape)
+        p += 1.25 * gaussian_filter(w, (1.6, 2.6, 0), mode=("wrap", "nearest", "nearest"))
     fin = lambda q: np.repeat(q.mean(0)[None], len(q), 0)
-    pieces = [nappe("echarpe", np.concatenate([fin(p[:, 0])[:, None], p, fin(p[:, -1])[:, None]], 1), ferme_u=True, retourne=True)]
-    for j in (0, -1):                                           # franges nouées
-        av = unitaire(c[0] - c[1]) if j == 0 else unitaire(c[-1] - c[-2])
-        for u in np.linspace(-0.86, 0.86, 11):
-            d0 = c[j] + b[j] * larg[j] * u + o[j] * g.uniform(-0.2, 0.2) - av * 0.5
-            d = unitaire(av + 0.16 * g.normal(size=3) + [0, 0, -0.35])
-            l = g.uniform(3.2, 4.6)
-            q = d0 + np.linspace(0, l, 4)[:, None] * d + np.linspace(0, 1, 4)[:, None] ** 2 * [0, 0, -0.5]
-            pieces.append(tube("frange", q, np.array([0.33, 0.20, 0.25, 0.10]), 5, bouts=False))
-    return reunit("echarpe", *pieces)
+    return nappe("echarpe", np.concatenate([fin(p[:, 0])[:, None], p, fin(p[:, -1])[:, None]], 1), ferme_u=True, retourne=True)
 
 
 def ceinturon(c, r, z, large=4.2, epais=0.38, bout=17.0) -> Coque:

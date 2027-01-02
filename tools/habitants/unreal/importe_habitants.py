@@ -198,8 +198,10 @@ POILS_C = """float k = (0.28 + 0.95 * A.r) * (0.62 + 0.55 * A.g) * (0.72 + 0.5 *
 float3 c = lerp(float3(0.020, 0.016, 0.013), K * k, saturate(C.b)) * lerp(1.0, 0.75, saturate(M) * saturate(C.b));
 return min(7.0 * c * c, 0.92);"""
 # Son entrée « Normal » attend le sens du cheveu, vers la racine : l'axe vert de la texture, qui descend, à l'envers.
-POILS_T = """float3 t = float3((2.0 * A.b - 1.0) * 0.5 * saturate(C.b), -S, (A.g - 0.5) * 0.45 * saturate(C.b));
+POILS_T = """float3 t = float3((2.0 * A.b - 1.0) * 1.6 * saturate(C.b), -S, (A.g - 0.5) * 0.45 * saturate(C.b));
 return normalize(t) * F;"""
+# Entre deux mèches, le creux ne renvoie pas le soleil : sans cela, des cheveux noirs ont l'air découpés dans du papier.
+POILS_S = "return (0.55 * lerp(0.10, 1.0, A.r * A.r) * lerp(0.30, 1.0, C.g * C.g)).xxx;"
 POILS_R = "return ((0.34 + 0.16 * A.g) * lerp(1.0, 0.6, saturate(M))).xxx;"
 # Bord tramé : l'anticrénelage temporel en fait un fondu. Les ombres gardent le bord net, sinon elles scintillent.
 POILS_A = """#if SHADOW_DEPTH_SHADER
@@ -315,7 +317,7 @@ def matieres(tx, defaut):
     A, C, E = (a, "RGB"), (coul(g), "RGB"), (g.pluie(), "")
     g.sort(g.code(POILS_C, "Couleur des cheveux", {"A": A, "C": C, "K": (k, "RGB"), "M": E}), "", P.MP_BASE_COLOR)
     g.sort(g.code(POILS_R, "Lustre des cheveux", {"A": A, "M": E}), "", P.MP_ROUGHNESS)
-    g.sort(g.noeud(u.MaterialExpressionConstant, -400, r=0.35), "", P.MP_SPECULAR)
+    g.sort(g.code(POILS_S, "Éclat des cheveux", {"A": A, "C": C}), "", P.MP_SPECULAR)
     # au dos d'une mèche, Unreal retourne ce vecteur : le signe le remet du bon côté
     f = g.noeud(u.MaterialExpressionTwoSidedSign, -900)
     g.sort(g.code(POILS_T, "Sens du cheveu", {"A": A, "C": C, "S": regle("Sens", 1.0), "F": (f, "")}), "", P.MP_NORMAL)
