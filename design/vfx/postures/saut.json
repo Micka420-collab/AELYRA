@@ -1,0 +1,7 @@
+{
+  "nom": "En l'air, montée",
+  "sens": "Le genou droit monte, l'autre jambe pousse encore ; les bras s'ouvrent à peine.",
+  "cles": [
+    {"t": 0, "bassin": [0.02, 0, 0.95], "buste": [0, 7, 0], "pied_d": [0.2, 0.1, 0.32, 4, 22], "pied_g": [-0.2, -0.1, 0.12, -5, 52]}
+  ]
+}

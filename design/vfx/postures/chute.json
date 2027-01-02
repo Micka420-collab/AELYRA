@@ -1,0 +1,7 @@
+{
+  "nom": "En l'air, descente",
+  "sens": "Les jambes cherchent le sol, l'une un peu devant, prêtes à plier.",
+  "cles": [
+    {"t": 0, "bassin": [-0.01, 0, 0.94], "buste": [0, 11, 0], "pied_d": [0.15, 0.12, 0.12, 6, 4], "pied_g": [-0.1, -0.12, 0.05, -7, 20]}
+  ]
+}

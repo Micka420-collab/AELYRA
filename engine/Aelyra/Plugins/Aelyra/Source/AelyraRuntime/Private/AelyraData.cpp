@@ -7,11 +7,17 @@
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 
+THIRD_PARTY_INCLUDES_START
+#include "gesture/gesture.h"
+THIRD_PARTY_INCLUDES_END
+
 namespace
 {
 	TSharedPtr<const aelyra::Library> Loaded;
 	FString Reason;
 	bool bTried = false;
+	TSharedPtr<const aelyra::gesture::Book> Moves;
+	bool bMoved = false;
 	TMap<FName, std::string> Cased;  // identifiants à majuscule ; la recherche, elle, ignore la casse
 
 	bool Read(const FString& Path, std::string& Out)
@@ -78,8 +84,31 @@ const TSharedPtr<const aelyra::Library>& FAelyraData::Share()
 	return Loaded;
 }
 
+const TSharedPtr<const aelyra::gesture::Book>& FAelyraData::Gestures()
+{
+	if (bMoved) return Moves;
+	bMoved = true;
+	Moves.Reset();
+	// Dans l'éditeur, à côté des données du dépôt ; ailleurs, à côté de la copie du plugin.
+	const FString Root = Folder(), Sheets = FPaths::GetPath(Root) / TEXT("vfx");
+	std::map<std::string, std::string> Files;
+	bool bRead = Read(Root / TEXT("abilities.json"), Files["abilities"]) && Read(Sheets / TEXT("squelette.json"), Files["squelette"]);
+	for (const TCHAR* Set : {TEXT("gestes"), TEXT("postures")})
+	{
+		TArray<FString> Names;
+		IFileManager::Get().FindFiles(Names, *(Sheets / Set), TEXT("json"));
+		bRead &= !Names.IsEmpty();
+		for (const FString& Name : Names) bRead &= Read(Sheets / Set / Name, Files[AelyraNative::ToStd(FPaths::GetBaseFilename(Name))]);
+	}
+	std::string Why = "fiches absentes ou illisibles";
+	TSharedPtr<aelyra::gesture::Book> Fresh = MakeShared<aelyra::gesture::Book>();
+	if (bRead && Fresh->load(Files, Why)) Moves = Fresh;
+	else UE_LOG(LogAelyra, Warning, TEXT("Gestes refusés (%s) : %s"), *Sheets, *AelyraNative::ToString(Why));
+	return Moves;
+}
+
 const FString& FAelyraData::Error() { Share(); return Reason; }
-void FAelyraData::Forget() { bTried = false; }
+void FAelyraData::Forget() { bTried = bMoved = false; }
 
 FText FAelyraData::ItemName(FName Item) { return NameOf(&aelyra::Library::items, Item); }
 FText FAelyraData::NpcName(FName Npc) { return NameOf(&aelyra::Library::folk, Npc); }
