@@ -59,7 +59,7 @@ struct Body {
     bool evicted = false;      // doit sortir maintenant, même au milieu d'un combat
     Exit exit = Exit::Lost;
     uint64_t ticket_until = 0, leave_at = 0, leave_by = 0, lost_at = 0, parked_until = 0, door_at = 0;
-    std::array<uint8_t, 16> owner = {}, deed = {}, ticket = {};
+    std::array<uint8_t, 16> owner = {}, deed = {}, ticket = {}, spent = {};  // `spent` : le dernier ticket qui ne vaut plus rien
     std::array<uint8_t, 32> key = {};
 };
 
@@ -68,6 +68,7 @@ struct Scene {
     uint16_t layer = 0;
     uint64_t seed = 0;
     bool open = false, closing = false;
+    bool unloaded = false;  // l'hôte n'a plus rien en mémoire, mais quelqu'un n'est pas encore rendu
     std::array<uint8_t, 16> deed = {};
 };
 
@@ -97,6 +98,10 @@ public:
     // -- scènes. `closed` sans ordre `Close` : la scène est perdue, ceux qui s'y trouvaient partent aussi.
     void opened(uint64_t now, uint64_t scene);
     void closed(uint64_t now, uint64_t scene);
+    // Arrêt demandé : plus rien ne s'ouvre, et tout le monde sort avec son dossier du moment, pour être replacé ailleurs. L'hôte
+    // continue de tourner jusqu'à `empty`, qui veut dire que le Royaume a tout lu, ou tant qu'il en a le temps.
+    void stop(uint64_t now);
+    bool empty() const;
 
     // -- arrivées. Le numéro du ticket voyage en clair, la clé jamais : elle chiffre la connexion de jeu.
     bool key_of(uint64_t now, const std::array<uint8_t, 16>& ticket, std::array<uint8_t, 32>& key) const;
@@ -135,6 +140,8 @@ private:
     uint64_t boot_;
     uint16_t port_;
     uint8_t slots_;
+    bool stopping_ = false, parted_ = false;
+    uint32_t farewell_ = 0;  // le battement parti après le dernier dossier rendu
     std::vector<std::string> regions_;
     std::vector<uint64_t> past_;
     Pace pace_{60000, 15000, 10000, 30000, 600000, 10000};  // jusqu'au premier salut du Royaume, qui dicte les siennes
@@ -160,6 +167,9 @@ private:
     bool overdue(uint64_t now) const { return !lapsed_ && now >= lease_from_ + pace_.lease; }
     void lapse(uint64_t now);
     void shut(uint64_t now, uint64_t scene);
+    void close(uint64_t now, uint64_t scene);
+    void vacate(uint64_t scene);
+    bool returned() const;
     void answer(const std::string& who, const Body& body);
     const Body* ticketed(uint64_t now, const std::array<uint8_t, 16>& ticket) const;
     static void tear(Body& body);

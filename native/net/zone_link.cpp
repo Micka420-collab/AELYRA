@@ -98,6 +98,7 @@ void ZoneLink::disconnected(uint64_t) {
     beats_.clear();
     sent_.clear();
     for (auto& row : owed_) for (auto& f : row.second) f.again_at = 0;
+    farewell_ = 0;
 }
 
 struct ZoneLink::Ear {
@@ -198,6 +199,7 @@ void ZoneLink::greet() {
     if (!some.rows.empty()) written = send(some) && written;
     // Un ticket les attend, mais ils sont déjà là par une autre connexion : le Royaume peut s'adresser à eux tout de suite.
     for (auto& row : people_) if (row.second.ticketed && row.second.linked) tell<zone_up::Arrived>(row.first, row.second.epoch);
+    if (stopping_) send(zone_up::Stop());
     if (!written) {
         broken = "Ce que tient ce serveur ne s’écrit pas dans le contrat";
         cut = true;
@@ -226,11 +228,16 @@ void ZoneLink::on(uint64_t now, const zone_down::Beat& m) {
         beats_.pop_front();
     }
     clock_ = m.server_ms - now;
+    parted_ = parted_ || (farewell_ && m.n >= farewell_);
 }
 
 void ZoneLink::tick(uint64_t now, uint32_t tick_p95_us) {
     if (overdue(now)) lapse(now);
-    if (phase_ == Up && now >= beat_at_) beat(now, tick_p95_us);
+    const bool last = stopping_ && !farewell_ && returned();
+    if (phase_ == Up && (last || now >= beat_at_)) {
+        beat(now, tick_p95_us);
+        if (last) farewell_ = beat_;
+    }
     if (phase_ != Down && now >= heard_at_ + pace_.silence) cut = true;
     expire(now);
     for (auto& row : owed_) flush(now, row.first);
@@ -298,12 +305,14 @@ void ZoneLink::on(uint64_t, const zone_down::Open& m) {
 }
 
 void ZoneLink::on(uint64_t now, const zone_down::Close& m) {
-    auto found = scenes_.find(m.scene);
-    if (found == scenes_.end()) tell<zone_up::Closed>(m.scene);
-    else if (!found->second.closing) {
-        shut(now, m.scene);
-        order(Order::Close).scene = m.scene;
-    }
+    if (scenes_.count(m.scene)) close(now, m.scene);
+    else tell<zone_up::Closed>(m.scene);
+}
+
+void ZoneLink::close(uint64_t now, uint64_t scene) {
+    if (scenes_[scene].closing) return;  // l'hôte y travaille déjà
+    shut(now, scene);
+    order(Order::Close).scene = scene;
 }
 
 // Plus personne n'entre, et ceux qui s'y trouvent sortent avec leur dossier.
@@ -324,29 +333,68 @@ void ZoneLink::opened(uint64_t, uint64_t scene) {
 void ZoneLink::closed(uint64_t now, uint64_t scene) {
     if (!scenes_.count(scene)) return;
     shut(now, scene);
-    scenes_.erase(scene);
+    scenes_[scene].unloaded = true;
+    vacate(scene);
+}
+
+// Une scène n'est finie qu'une fois rendus tous ceux qui s'y trouvaient : le Royaume doit avoir leurs dossiers avant d'apprendre
+// qu'elle n'existe plus, sinon il les replacerait avec des copies plus vieilles.
+void ZoneLink::vacate(uint64_t scene) {
+    auto it = scenes_.find(scene);
+    if (it == scenes_.end() || !it->second.unloaded) return;
+    for (auto& row : people_) if (row.second.scene == scene && row.second.life != Body::Parked) return;
+    scenes_.erase(it);
     tell<zone_up::Closed>(scene);
 }
 
+void ZoneLink::stop(uint64_t now) {
+    slots_ = 0;
+    stopping_ = true;
+    send(zone_up::Stop());
+    for (auto& row : scenes_) close(now, row.first);
+}
+
+// Tout est rendu : plus un corps, plus un fait dû, plus une scène.
+bool ZoneLink::returned() const {
+    for (auto& row : people_) if (row.second.life != Body::Parked) return false;
+    return scenes_.empty();
+}
+
+// Rendu ne suffit pas : ce qui est écrit peut se perdre avec le lien. Le Royaume répond à un battement parti après le dernier
+// dossier : il les a donc tous lus.
+bool ZoneLink::empty() const { return parted_ || (people_.empty() && returned()); }
+
 // ---------------------------------------------------------------- arrivées
+
+// Des zéros ne sont pas un ticket : ils disent « garde celui que tu as ».
+static bool blank(const std::array<uint8_t, 16>& ticket) { return same(ticket, std::array<uint8_t, 16>{}); }
 
 void ZoneLink::on(uint64_t now, const zone_down::Expect& m) {
     auto found = people_.find(m.who);
     if (found != people_.end() && found->second.epoch == m.epoch) {
-        // Redite, après une reprise du lien ou parce qu'une copie plus récente du dossier a été retrouvée ailleurs.
+        // Le même séjour : l'annonce redite, une copie plus récente du dossier retrouvée ailleurs, ou un nouveau ticket pour une
+        // autre connexion. Un corps qui s'en va ne se rattrape pas : `gone` suivra, avec son dernier fait, et sinon le Royaume
+        // redemandera.
         Body& b = found->second;
+        if (b.leaving || b.life == Body::Frozen) return;
         if (b.life == Body::Waiting && newer(m.dossier, b.dossier)) b.dossier = m.dossier;
+        if (b.life != Body::Parked && !blank(m.ticket) && !same(m.ticket, b.ticket) && !same(m.ticket, b.spent)) {
+            b.ticket = m.ticket;
+            b.key = m.key;
+            b.ticketed = true;
+            b.ticket_until = now + m.lives_ms;
+        }
         answer(m.who, b);
         return;
     }
     const auto scene = scenes_.find(m.scene);
-    bool able = !lapsed_ && scene != scenes_.end() && scene->second.open;
+    bool able = !lapsed_ && scene != scenes_.end() && scene->second.open && !blank(m.ticket);
     if (found != people_.end()) {
         Body& b = found->second;
-        // Un corps d'une place révolue vit encore dans une autre scène : il part d'abord, et le Royaume redemandera.
-        const bool elsewhere = b.life == Body::Playing && b.scene != m.scene;
-        if (b.epoch < m.epoch && (elsewhere || !able)) evict(now, m.who, b, Exit::Lost);
-        able = able && !elsewhere && b.epoch < m.epoch;
+        // Un corps d'un séjour révolu vit encore : il part d'abord, et le Royaume redemandera.
+        const bool lives = b.life == Body::Playing;
+        if (b.epoch < m.epoch && (lives || !able)) evict(now, m.who, b, Exit::Lost);
+        able = able && !lives && b.epoch < m.epoch;
     }
     if (!able) {
         gone(m.who, m.epoch, Exit::Asked, {});
@@ -354,15 +402,11 @@ void ZoneLink::on(uint64_t now, const zone_down::Expect& m) {
     }
     // Les faits que l'ancienne place devait encore partent désormais avec celle-ci.
     Body& b = people_[m.who];
+    const uint64_t left = b.scene;
     if (newer(m.dossier, b.dossier)) b.dossier = m.dossier;
-    if (b.life == Body::Playing) {
-        order(Order::Hero, m.who);
-        order(Order::Ties, m.who);
-    } else {
-        b.life = Body::Waiting;
-        b.linked = false;
-        b.zone.clear();
-    }
+    b.life = Body::Waiting;
+    b.linked = false;
+    b.zone.clear();
     b.owner = m.owner;
     b.hero = m.hero;
     b.epoch = m.epoch;
@@ -377,6 +421,7 @@ void ZoneLink::on(uint64_t now, const zone_down::Expect& m) {
     b.leaving = b.ordered = b.evicted = false;
     b.exit = Exit::Lost;
     answer(m.who, b);
+    vacate(left);
 }
 
 // Où en est cette place, telle que nous la tenons. Pour un corps figé, `gone` partira avec son dernier fait.
@@ -388,6 +433,7 @@ void ZoneLink::answer(const std::string& who, const Body& b) {
 }
 
 void ZoneLink::tear(Body& b) {
+    if (b.ticketed) b.spent = b.ticket;
     b.ticketed = false;
     b.ticket.fill(0);
     b.key.fill(0);
@@ -528,6 +574,7 @@ void ZoneLink::settle(uint64_t now, const std::string& who, Body& b) {
         b.parked_until = now + pace_.parked;
         b.leaving = b.ordered = b.evicted = b.linked = false;
         answer(who, b);
+        vacate(b.scene);
     }
 }
 

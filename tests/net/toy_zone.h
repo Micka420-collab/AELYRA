@@ -15,6 +15,7 @@ struct Toy {
     uint32_t connection = 0;   // 0 : plus personne au bout du fil
     bool fighting = false;
     uint64_t scene = 0;
+    std::string school;        // l'arme en main : seul le serveur de zone la connaît
 };
 
 class ToyZone {
@@ -42,6 +43,7 @@ public:
         if (a.fresh) {
             toy = Toy();
             toy.steps = a.body->dossier.state.empty() ? 0 : std::strtoull(a.body->dossier.state.c_str(), nullptr, 10);
+            toy.school = a.body->hero.school;
         } else if (toy.connection) {
             say("close " + std::to_string(toy.connection));
         }
@@ -113,7 +115,14 @@ private:
             }
             case Order::Noted: say("noted " + o.who + " " + std::to_string(o.n) + " " + (o.ok ? "1" : "0") + " " + o.why); return;
             case Order::Refused: say("refused " + o.who + " " + o.why); return;
-            case Order::Hero: say("hero " + o.who + " " + link.find(o.who)->hero.name); return;
+            case Order::Hero: {
+                const Hero& card = link.find(o.who)->hero;
+                say("hero " + o.who + " " + card.name);
+                // Une fiche d'avant le dernier changement d'arme, ou celle d'un grand livre plus ancien : on redit ce qui est vrai.
+                auto it = toys.find(o.who);
+                if (it != toys.end() && it->second.school != card.school) link.fact(now, o.who, "school", {Value::of(it->second.school)});
+                return;
+            }
             case Order::Ties: case Order::World: return;
         }
     }

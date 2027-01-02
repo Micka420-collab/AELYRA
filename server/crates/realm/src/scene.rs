@@ -26,7 +26,12 @@ impl Realm {
     pub(crate) fn zone_down(&mut self, id: &str, link: Link) {
         let Some(z) = self.zones.get_mut(id).filter(|z| z.link == Some(link)) else { return };
         (z.link, z.ready) = (None, false);
-        let boot = z.boot;
+        let (boot, stopping) = (z.boot, z.stopping);
+        // Il avait dit qu'il s'arrêtait, et il a tout rendu : rien ne vit plus chez lui, son nom est libre.
+        if stopping && !self.scenes.values().any(|s| s.zone == id) {
+            self.forget_zone(id);
+            return;
+        }
         // Ses joueurs jouent peut-être encore : on ne donne leur place à personne avant la fin du bail, plus une marge.
         let over = z.lease_at + self.rules.times.lease + self.rules.times.lease_margin;
         self.arm(over.saturating_sub(self.now), Timer::Lease { zone: id.to_owned(), boot });
@@ -36,11 +41,24 @@ impl Realm {
         let lease = self.rules.times.lease + self.rules.times.lease_margin;
         if self.zones.get(id).is_some_and(|z| z.link.is_none() && z.boot == boot && self.now >= z.lease_at + lease) {
             self.signal("", "zone", format!("{id} n’a pas repris avant la fin de son bail"));
-            self.bury(id);
-            self.zones.remove(id);
-            self.tell_zones();
-            self.wake();
+            self.forget_zone(id);
         }
+    }
+    fn forget_zone(&mut self, id: &str) {
+        self.bury(id);
+        self.zones.remove(id);
+        self.tell_zones();
+        self.wake();
+    }
+    /// Ce serveur s'arrête de lui-même : plus personne n'y va, plus rien ne s'y ouvre, et ceux qu'il tient vont être rendus.
+    fn stopping(&mut self, id: &str) {
+        if let Some(z) = self.zones.get_mut(id) {
+            z.stopping = true;
+        }
+        for r in self.runs.values_mut().filter(|r| r.scene.and_then(|s| self.scenes.get(&s)).is_some_and(|s| s.zone == id)) {
+            r.scene = None; // un donjon en cours reprendra dans une autre salle
+        }
+        self.drain(id, true);
     }
 
     /// Oublie tout ce qu'un serveur de zone mort tenait. S'il revient, il dira lui-même ce qu'il doit encore.
@@ -113,14 +131,13 @@ impl Realm {
                 }
             }
             ZoneUp::Keep { who, dossier } => {
-                // Une copie du même corps sous son époque d'avant peut être en route quand nous lui rattachons une connexion.
-                let same = |p: &Person| dossier.epoch == p.epoch || dossier.epoch < p.epoch && matches!(p.seat, Seat::Coming { again: true, .. });
-                if self.sits_in(id, &who) && self.people.get(&who).is_some_and(same) {
+                if self.sits_in(id, &who) && self.people.get(&who).is_some_and(|p| dossier.epoch == p.epoch) {
                     self.write(&who, dossier);
                 }
             }
             ZoneUp::Fact { n, id: key, who, epoch, kind, args } => self.fact(id, link, n, key, who, epoch, kind, args),
             ZoneUp::Ears { n, who } => self.ears(id, n, who),
+            ZoneUp::Stop => self.stopping(id),
             ZoneUp::Beat { n, tick_p95_us, players: _ } => {
                 (z.tick_us, z.lease_at) = (tick_p95_us, now);
                 self.send(link, &ZoneDown::Beat { n, server_ms: now }, false);
@@ -136,6 +153,10 @@ impl Realm {
     /// Un serveur accepté dit ce qu'il tient. Chaque ligne est comparée à ce que nous savons, puis ce qu'il ne cite pas.
     pub(crate) fn zone_here(&mut self, id: &str, scenes: Vec<SceneRow>, people: Vec<PersonRow>) {
         let (scenes, people) = self.vouched(id, scenes, people);
+        // Les dossiers d'abord : personne ne doit repartir d'une copie plus vieille que celle qu'on vient de lire.
+        for row in &people {
+            self.note(&row.who, row.dossier.clone());
+        }
         // Ce qu'il doit encore, il vient de le redire en entier.
         self.owing.retain(|(_, zone, _)| zone != id);
 
@@ -279,29 +300,8 @@ impl Realm {
             return epoch == mine;
         }
         if epoch < mine {
-            match (&seat, stage) {
-                // Nous avons demandé à cette même zone de rattacher ce corps, et la demande s'est perdue.
-                (Seat::Coming { scene: s, again: true, .. }, Stage::Held | Stage::Expected) if *s == scene => self.send_expect(&who),
-                // Son corps venait de partir : on reprend son dossier, puis on lui cherche une place.
-                (Seat::Coming { scene: s, again: true, .. }, Stage::Parked) if *s == scene => {
-                    self.unseat(&who);
-                    self.keep_parked(id, &who, epoch, dossier);
-                    if let Some(p) = self.people.get_mut(&who) {
-                        p.eager = p.client.is_some();
-                    }
-                    self.tell_place(&who, false);
-                    self.seat_eager(&who);
-                }
-                (_, Stage::Parked) => {
-                    self.keep_parked(id, &who, epoch, dossier);
-                    return false;
-                }
-                _ => {
-                    self.stale(id, &who, epoch);
-                    return false;
-                }
-            }
-            return true;
+            if stage == Stage::Parked { self.keep_parked(id, &who, epoch, dossier) } else { self.stale(id, &who, epoch) }
+            return false;
         }
         // Même époque : un message s'est peut-être perdu avec le lien. L'état de la zone en tient lieu.
         match (&seat, stage) {
@@ -313,6 +313,8 @@ impl Realm {
             }
             // Son corps n'est plus : la zone dira `gone` dès que ses derniers faits seront enregistrés.
             (Seat::Coming { .. } | Seat::Going { .. }, Stage::Owing) => self.await_answer(&who, self.rules.times.leave),
+            // Le nouveau ticket de son jeu s'est peut-être perdu avec le lien. Redit deux fois, il ne vaut qu'une fois.
+            (Seat::Coming { sure: false, again: true, .. }, _) => self.send_expect(&who),
             (Seat::Coming { .. }, Stage::Expected) => self.ready(id, &who, epoch),
             (Seat::Coming { .. }, _) => self.arrived(id, &who, epoch),
             (Seat::Going { .. }, _) => {
@@ -353,7 +355,7 @@ impl Realm {
         }
         if stage == Stage::Parked {
             self.keep_parked(id, who, epoch, dossier);
-        } else if known.is_none() {
+        } else if known.is_none() || self.outlived(who, epoch, stage) {
             self.note(who, dossier);
             if stage == Stage::Owing {
                 self.owing.insert((who.to_owned(), id.to_owned(), epoch));
@@ -372,6 +374,23 @@ impl Realm {
             self.await_answer(who, self.rules.times.ticket + self.rules.times.answer);
             self.tell_place(who, false);
         }
+    }
+
+    /// Un compte n'a qu'un personnage dans le monde. Si deux serveurs en tiennent chacun un, le séjour le plus récent est le vrai :
+    /// l'autre avait fini, et sa zone ne l'a jamais su. Un corps déjà parti n'en chasse aucun.
+    fn outlived(&mut self, who: &str, epoch: u64, stage: Stage) -> bool {
+        let Some(other) = self.sibling(who) else { return false };
+        let Some((theirs, seat)) = self.people.get(&other).map(|p| (p.epoch, p.seat.clone())) else { return false };
+        if stage == Stage::Owing || theirs > epoch {
+            return true;
+        }
+        if let Some(zone) = seat.scene().and_then(|s| self.scene_zone(s)).map(str::to_owned) {
+            self.stale(&zone, &other, theirs);
+        }
+        self.unseat(&other);
+        self.tell_place(&other, false);
+        self.refuse_sibling(&other);
+        false
     }
 
     // -- couches ---------------------------------------------------------------------------
@@ -647,6 +666,7 @@ impl Realm {
     // -- mise à jour sans coupure ------------------------------------------------------------
     pub(crate) fn drain(&mut self, zone: &str, on: bool) {
         let Some(z) = self.zones.get_mut(zone) else { return };
+        let on = on || z.stopping;
         z.draining = on;
         for s in self.scenes.values_mut().filter(|s| s.zone == zone) {
             let replaced = !s.run.is_empty() && self.runs.get(&s.run).and_then(|r| r.scene) != Some(s.id);

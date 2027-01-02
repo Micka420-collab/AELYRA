@@ -26,7 +26,7 @@ struct Seen {
     std::vector<uint64_t> opened, closed;
     std::vector<uint32_t> beats;
     std::string order;  // première lettre de chaque message, dans l'ordre
-    int people = 0, arrived = 0, stays = 0, ready = 0, doors = 0, signals = 0;
+    int people = 0, arrived = 0, stays = 0, ready = 0, doors = 0, signals = 0, stops = 0;
     template <class M> void operator()(const M& m) {
         using namespace zone_up;
         if constexpr (std::is_same_v<M, Gone>) gone.push_back(m), order += 'g';
@@ -42,6 +42,7 @@ struct Seen {
         if constexpr (std::is_same_v<M, Stays>) ++stays;
         if constexpr (std::is_same_v<M, Door>) ++doors;
         if constexpr (std::is_same_v<M, Signal>) ++signals;
+        if constexpr (std::is_same_v<M, Stop>) ++stops, order += 's';
     }
 };
 
@@ -119,11 +120,11 @@ static void door_and_second_ticket() {
         b.start();
         b.expect("c:x", 1, 1);
         b.login(1, 11);
-        b.expect("c:x", 2, 2);           // le client redemande une place alors qu'il en a une : nouveau ticket, même corps
+        b.expect("c:x", 1, 2);           // le client revient alors que son corps est là : nouveau ticket, même séjour
         b.toy("c:x").fighting = true;
         const uint64_t n = b.fact("c:x");
         b.fact("c:x");
-        b.release("c:x", 2);
+        b.release("c:x", 1);
         if (second) check(b.login(2, 22), "le second ticket ouvre");
         b.zone.events.clear();
         b.noted(n);                      // il reste un fait à enregistrer
@@ -204,8 +205,12 @@ static void versions() {
     b.login(1, 11);
     b.zone.link.keep(b.now, "c:x", "2"), b.zone.link.keep(b.now, "c:x", "3"), b.pump();
     check(b.seen.keeps.size() == 2 && dated(b.seen.keeps[0].dossier, 5, 1, "2") && dated(b.seen.keeps[1].dossier, 5, 2, "3"), "chaque copie avance d'un rang");
-    b.expect("c:x", 8, 2, copy(5, 1, "2"));
+    b.expect("c:x", 5, 2, copy(5, 1, "2"));
     check(dated(b.body("c:x")->dossier, 5, 2, "3"), "une copie plus vieille n'efface pas la nôtre");
+    b.release("c:x", 5, true);
+    b.expect("c:x", 8, 3, copy(5, 1, "2"));
+    check(dated(b.seen.gone.at(0).dossier, 5, 3, "1") && dated(b.body("c:x")->dossier, 5, 3, "1"), "pas même au séjour suivant");
+    check(b.login(3, 12), "il recommence");
     b.zone.link.keep(b.now, "c:x", "4"), b.pump();
     check(dated(b.seen.keeps.back().dossier, 8, 1, "4"), "sous une place nouvelle, le rang repart de un");
     b.zone.link.keep(b.now, "c:x", std::string(16385, 'x')), b.pump();
@@ -222,13 +227,18 @@ static void unused_ticket() {
     check(b.seen.ready == 2 && b.body("c:x")->dossier.state == "12", "la meilleure copie est prise avant l'arrivée");
     b.expect("c:x", 7, 1, copy(3, 2, "10"));
     check(b.body("c:x")->dossier.state == "12", "jamais une moins bonne");
+    b.expect("c:x", 7, 0, copy(5, 1, "13"));
+    check(b.seen.ready == 4 && b.body("c:x")->dossier.state == "13" && !b.login(0, 11), "sans ticket, le dossier seul est changé");
+    b.expect("c:y", 9, 0);
+    check(!b.body("c:y") && b.seen.gone.size() == 1 && !b.login(0, 11), "et personne ne naît sans ticket");
+    b.seen.gone.clear();
     b.run(11000);
-    check(b.seen.gone.size() == 1 && dated(b.seen.gone[0].dossier, 4, 1, "12"), "la place est rendue, et le dossier garde sa date");
+    check(b.seen.gone.size() == 1 && dated(b.seen.gone[0].dossier, 5, 1, "13"), "la place est rendue, et le dossier garde sa date");
     check(!b.login(1, 11), "le ticket ne vaut plus rien");
     b.expect("c:x", 7, 1);
     b.drop("c:x", 7);
     b.release("c:x", 7);
-    check(b.seen.gone.size() == 4 && dated(b.seen.gone[3].dossier, 4, 1, "12"), "redemandé, il redit la même chose");
+    check(b.seen.gone.size() == 4 && dated(b.seen.gone[3].dossier, 5, 1, "13"), "redemandé, il redit la même chose");
     b.place<zone_down::Forget>("c:x", 6);
     check(b.body("c:x"), "oublier une place plus ancienne ne touche pas à celle-ci");
     b.place<zone_down::Forget>("c:x", 7);
@@ -273,6 +283,37 @@ static void closing_scene() {
     check(b.seen.closed.size() == 1 && b.said("unload") == 1, "se ferme et se dit fermée une seule fois, même redemandée");
     b.say(m);
     check(b.seen.closed.size() == 2, "et le redit si on le lui redemande après");
+}
+
+static void clean_stop() {
+    story = "arrêt demandé";
+    Bench b;
+    b.start(2);
+    b.expect("c:x", 1, 1);
+    b.login(1, 11);
+    b.toy("c:x").steps = 7, b.toy("c:x").fighting = true;
+    b.fact("c:x");
+    b.expect("c:y", 2, 2, copy(1, 1, "3"), 2);
+    b.seen.order.clear();
+    b.zone.link.stop(b.now), b.zone.obey(b.now), b.pump();
+    check(b.zone.toys.empty() && b.said("unload") == 2 && !b.zone.link.empty(), "tout le monde sort ; un fait dû retient encore l'arrêt");
+    check(b.seen.order == "sgc" && b.seen.closed.at(0) == 2, "il le dit, puis rend la scène dont plus personne ne dépend");
+    b.expect("c:x", 1, 3);
+    check(b.seen.ready == 2 && b.seen.gone.size() == 1, "qui revient à cet instant attend que son dossier soit rendu");
+    b.noted(b.seen.facts.at(0).n);
+    check(b.seen.gone.size() == 2 && dated(b.seen.gone[1].dossier, 1, 1, "7") && b.seen.gone[1].exit == Exit::Asked, "puis le dernier dossier part");
+    check(b.seen.order == "sgcgc" && b.seen.closed.at(1) == 1, "et sa scène ne se dit fermée qu'après");
+    b.answers = false;
+    b.run(1000);
+    check(!b.zone.link.empty(), "rendu n'est pas reçu : il attend que le Royaume l'ait lu");
+    b.zone.link.disconnected(b.now);
+    b.hello();
+    check(b.seen.stops == 1 && b.seen.rows.size() == 2, "le lien coupé, il redit tout");
+    b.answers = true;
+    b.run(200);
+    check(b.zone.link.empty(), "le serveur peut s'éteindre");
+    b.open(3);
+    check(b.seen.closed.size() == 1 && b.zone.link.scenes().empty(), "rien ne s'ouvre plus");
 }
 
 static void too_many_scenes() {
@@ -451,7 +492,7 @@ static void presentation() {
     b.zone = ToyZone("z0", 42, 7000, 4, 100, 0, {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18});
     b.start();
     check(b.seen.here.at(0).past.size() == 16 && b.seen.here[0].past.back() == 18, "les seize dernières naissances");
-    for (int i = 0; i < 600; ++i) b.expect("c:" + std::to_string(i), uint64_t(i + 1), 0);
+    for (int i = 0; i < 600; ++i) b.expect("c:" + std::to_string(i), uint64_t(i + 1), 9);
     b.zone.link.disconnected(b.now);
     b.hello();
     check(b.seen.order == "bhppp", "le battement d'abord, puis la carte, puis tout le monde");
@@ -502,12 +543,14 @@ static void hero_and_ties() {
     b.login(1, 11);
     b.say(m);
     check(b.said("hero c:x Autre") == 1, "pendant le jeu, l'hôte l'apprend");
-    b.expect("c:x", 2, 2);
-    check(b.said("hero c:x Nom 2") == 1 && b.zone.toys.size() == 1 && b.seen.arrived == 2, "un rattachement la redit, sans toucher au corps");
+    b.expect("c:x", 1, 2);
+    check(b.said("spawn") == 1 && b.zone.toys.size() == 1 && b.seen.arrived == 2, "un nouveau ticket ne touche pas au corps");
     check(b.login(2, 12) && !b.login(2, 13) && b.said("close 11") == 1, "un ticket sert une fois, et la connexion d'avant se ferme");
+    b.expect("c:x", 1, 2);
+    check(!b.login(2, 14), "pas deux, même redit");
     m.who = "c:inconnu";
     b.say(m);
-    b.expect("c:x", 3, 3);
+    b.expect("c:x", 1, 3);
     b.zone.link.disconnected(b.now);
     b.hello();
     check(b.seen.order == "bhpa" && b.seen.rows.at(0).stage == Stage::Expected, "à la reprise, un ticket attend, mais le Royaume sait que la personne est là");
@@ -524,6 +567,7 @@ int main() {
     unused_ticket();
     unknown_places();
     closing_scene();
+    clean_stop();
     too_many_scenes();
     unwritable_facts();
     debts_follow();

@@ -110,7 +110,8 @@ impl Realm {
         }
         for z in self.zones.values() {
             check!(z.link.is_some() || leases.contains(&z.id.as_str()), "{} est coupé sans fin de bail", z.id);
-            check!(self.scenes.values().filter(|s| s.zone == z.id).count() <= z.slots.max(1) || !z.ready, "{} tient trop de scènes", z.id);
+            // Sans une seule place, c'est un serveur qui s'arrête : il rend encore les scènes qu'il avait.
+            check!(z.slots == 0 || !z.ready || self.scenes.values().filter(|s| s.zone == z.id).count() <= z.slots, "{} tient trop de scènes", z.id);
         }
         check!(self.knocks.keys().all(|l| self.links.get(l) == Some(&Peer::Knock)), "une présentation sans lien");
         check!(self.ledger.is_none_or(|l| self.links.get(&l) == Some(&Peer::Ledger)), "le grand livre écouté n’a plus de lien");

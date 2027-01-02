@@ -595,3 +595,147 @@ fn une_horloge_reculee_ne_donne_pas_deux_fois_le_meme_numero() {
     assert_eq!(w.door("c:p1", "jetty"), None);
     assert!(w.held("c:p1").1 > old);
 }
+
+// -- défauts trouvés par la simulation ------------------------------------------------------------------------------------------
+
+/// Son jeu revient au moment où son corps s'en va : la zone reçoit un ticket de plus, pas un séjour de plus. Ce qu'elle dira
+/// encore de ce corps compte, et la personne repart de là.
+#[test]
+fn revenir_ne_change_pas_de_sejour() {
+    let (mut w, zone, ledger) = World::open();
+    let me = w.enter(1);
+    let (_, epoch, _) = w.held("c:p1");
+    w.hear::<ZoneDown>(zone);
+    w.deaf.push(("z1", "expect")); // son corps part : la zone attend la banque, et se tait
+    w.up(me, enter(1));
+    w.wait(30_000);
+    let tickets: BTreeMap<_, _> =
+        w.hear::<ZoneDown>(zone).into_iter().filter_map(|m| if let ZoneDown::Expect { epoch, ticket, .. } = m { Some((ticket, epoch)) } else { None }).collect();
+    assert!(tickets.len() > 2 && tickets.values().all(|e| *e == epoch), "{tickets:?}");
+    assert!(w.zones.contains_key(&zone), "son lien n’est pas coupé pour autant");
+    assert!(w.fact(zone, ledger, 1, ("c:p1", epoch), "slain", &["crabe"]).is_some(), "ses derniers faits comptent");
+    w.deaf.clear();
+    w.from_zone(zone, ZoneUp::Gone { who: "c:p1".into(), epoch, exit: Exit::Lost, dossier: Dossier { epoch, rev: 9, state: b"dernier pas".to_vec() } });
+    assert!(w.held("c:p1").1 > epoch && w.state("c:p1") == "dernier pas");
+}
+
+/// Un serveur qui s'arrête de lui-même rend tout : son nom est libre tout de suite, sans attendre un bail.
+#[test]
+fn un_serveur_qui_s_arrete_proprement_libere_son_nom() {
+    let (mut w, z1, _) = World::open();
+    w.enter(1);
+    w.zone("z2", 12);
+    let (_, epoch, _) = w.held("c:p1");
+    w.from_zone(z1, ZoneUp::Stop);
+    w.from_zone(z1, ZoneUp::Gone { who: "c:p1".into(), epoch, exit: Exit::Asked, dossier: Dossier { epoch, rev: 4, state: b"quatre pas".to_vec() } });
+    for scene in w.zones[&z1].scenes.keys().copied().collect::<Vec<_>>() {
+        w.from_zone(z1, ZoneUp::Closed { scene });
+    }
+    assert_eq!((w.home("c:p1").as_str(), w.state("c:p1").as_str()), ("z2", "quatre pas"));
+    let old = w.unplug(z1);
+    assert!(w.realm.zones().all(|z| z.id != "z1"));
+    let next = w.plug(Host::new("z1", old.boot + 7, 12));
+    assert!(w.zones.contains_key(&next), "un autre processus prend ce nom sans preuve ni attente");
+}
+
+/// Coupée de nous, z1 fait encore vivre le premier héros d'un compte pendant que le second joue dans z2. Nous redémarrons, et
+/// chacune présente le sien : le séjour le plus récent est le vrai, quel que soit l'ordre des appels.
+#[test]
+fn un_compte_ne_garde_qu_un_heros_apres_un_redemarrage() {
+    for (stage, flip) in [(Stage::Held, false), (Stage::Held, true), (Stage::Owing, false), (Stage::Owing, true)] {
+        let (mut w, z1, _) = World::open();
+        let me = w.enter(1);
+        let mut first = w.unplug(z1);
+        first.people.get_mut("c:p1").unwrap().stage = stage;
+        w.zone("z2", 12);
+        w.leave(me);
+        w.wait(70_000);
+        w.hero("c:q1", "compte 1", "Autre 1");
+        let me = w.client(1);
+        w.up(me, ClientUp::Enter { who: "c:q1".into() });
+        assert_eq!(w.region("c:q1"), "orea");
+        let mut hosts = w.reborn(w.now + 1000);
+        hosts.push(first);
+        if flip {
+            hosts.reverse();
+        }
+        hosts.into_iter().for_each(|h| _ = w.plug(h));
+        w.wait(70_000);
+        assert_eq!((w.region("c:q1").as_str(), w.seat("c:p1")), ("orea", Seat::Out), "{stage:?}, ordre inversé : {flip}");
+    }
+}
+
+/// Le plus récent des deux grands livres est mort pour de bon. L'ancien a gardé ses livres : mieux vaut lui qu'une banque fermée,
+/// mais pas avant la fin d'un bail.
+#[test]
+fn un_grand_livre_ecarte_rouvre_la_banque_quand_l_autre_est_mort() {
+    let (mut w, _, old) = World::open();
+    let birth = w.books[&old];
+    w.leave(old);
+    w.wait(70_000);
+    let new = w.ledger();
+    assert!(w.realm.has_ledger());
+    let back = w.ledger_born(Some(birth), vec![]);
+    assert!(w.closed.contains(&back), "écarté tant que l’autre vit");
+    w.leave(new);
+    let since = w.now;
+    while !w.realm.has_ledger() {
+        w.wait(5000);
+        w.ledger_born(Some(birth), vec![]);
+        assert!(w.now < since + 120_000, "la banque reste fermée");
+    }
+    assert!(w.now >= since + w.realm.rules.times.lease);
+}
+
+/// Un nouveau grand livre attend que sa naissance soit sur le disque. L'ancien rappelle entre-temps : c'est lui qui connaît les
+/// comptes, et rien n'a encore été confié à l'autre.
+#[test]
+fn le_grand_livre_connu_passe_avant_un_inconnu_qui_attend() {
+    let (mut w, _, old) = World::open();
+    let birth = w.books[&old];
+    w.leave(old);
+    w.wait(70_000);
+    w.slow_disk = true;
+    let new = w.ledger();
+    let back = w.ledger_born(Some(birth), vec![]);
+    assert!(w.closed.contains(&new) && !w.closed.contains(&back));
+    let n = *w.unwritten.last().unwrap();
+    w.event(Event::Written { n });
+    assert!(w.realm.has_ledger() && w.books.contains_key(&back));
+}
+
+/// Pendant une coupure, une zone a perdu une scène et garde le dossier de qui s'y trouvait. Une autre couche l'attend déjà
+/// ailleurs : la personne y repart de ce dossier-là, et pas de la copie d'avant la coupure.
+#[test]
+fn les_dossiers_sont_lus_avant_que_personne_ne_bouge() {
+    let (mut w, z1, _) = World::open();
+    w.enter(1);
+    let (_, epoch, scene) = w.held("c:p1");
+    let z2 = w.zone("z2", 12);
+    (2..=70).for_each(|n| _ = w.enter(n));
+    w.wait(10_000);
+    assert!(w.zones[&z2].scenes.values().any(|s| s.region == "orea"), "une couche de plus, dans l’autre serveur");
+    let mut host = w.unplug(z1);
+    host.scenes.remove(&scene);
+    host.people.retain(|_, row| row.scene != scene || row.who == "c:p1");
+    let row = host.people.get_mut("c:p1").unwrap();
+    (row.stage, row.dossier) = (Stage::Parked, Dossier { epoch, rev: 7, state: b"sept pas".to_vec() });
+    w.hear::<ZoneDown>(z2);
+    w.plug(host);
+    let sent = w.hear::<ZoneDown>(z2).into_iter().find_map(|m| if let ZoneDown::Expect { who, dossier, .. } = m { Some(dossier.state).filter(|_| who == "c:p1") } else { None });
+    assert_eq!(sent.as_deref(), Some(&b"sept pas"[..]));
+}
+
+/// Notre processus est resté figé une minute. Tout ce que les jeux ont dit entre-temps arrive d'un coup, et ce n'est pas leur faute.
+#[test]
+fn sortir_d_un_gel_ne_renvoie_personne() {
+    for frozen in [true, false] {
+        let (mut w, ..) = World::open();
+        let me = w.enter(1);
+        w.now += if frozen { 64_000 } else { 1000 };
+        for t in 0..90 {
+            w.up(me, ClientUp::Ping { t });
+        }
+        assert_eq!(w.closed.contains(&me), !frozen, "gel : {frozen}");
+    }
+}

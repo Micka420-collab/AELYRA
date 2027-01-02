@@ -12,7 +12,7 @@ const WAKING: &str = "Le royaume se réveille. Les portes rouvrent dans un insta
 const NO_ROOM: &str = "Aucune place pour ton donjon en ce moment. Réessaie dans une minute.";
 
 impl Realm {
-    fn scene_zone(&self, scene: SceneId) -> Option<&str> {
+    pub(crate) fn scene_zone(&self, scene: SceneId) -> Option<&str> {
         self.scenes.get(&scene).map(|s| s.zone.as_str())
     }
     /// Vrai si cette zone tient, ou attend, cette personne.
@@ -37,12 +37,7 @@ impl Realm {
         }
         let Some(p) = self.people.get(who).filter(|p| p.eager && p.client.is_some()) else { return };
         match p.seat.clone() {
-            Seat::Out if self.sibling(who) => {
-                if let Some(p) = self.people.get_mut(who) {
-                    p.eager = false;
-                }
-                self.refuse_sibling(who);
-            }
+            Seat::Out if self.sibling(who).is_some() => self.refuse_sibling(who),
             Seat::Out => {
                 let region = p.region;
                 match p.run.clone().filter(|r| self.run_open_to(r, who)) {
@@ -52,13 +47,8 @@ impl Realm {
             }
             Seat::Queued { region, .. } => self.tell_queue(who, region),
             // Son corps est là-bas, ou peut y être : un ticket est sorti. On rattache la nouvelle connexion, sans rien déplacer.
-            Seat::Here { scene } | Seat::Coming { scene, sure: true, .. } => {
-                if self.scene_zone(scene).and_then(|z| self.zones.get(z)).is_some_and(|z| z.ready) {
-                    self.expect(who, scene, "", true);
-                } else {
-                    self.tell(who, &ClientDown::Wait { why: Delay::Opening, place: 0 });
-                }
-            }
+            Seat::Here { scene } => self.attach(who, scene, ""),
+            Seat::Coming { scene, sure: true, door, .. } => self.attach(who, scene, &door),
             Seat::Coming { .. } | Seat::Going { .. } => {} // la réponse de la zone est en route
         }
     }
@@ -69,7 +59,7 @@ impl Realm {
     fn go_to_run(&mut self, who: &str, run: &str) {
         let scene = self.runs.get(run).and_then(|r| r.scene).filter(|s| self.scenes.get(s).is_some_and(|s| s.open && !s.closing));
         match scene {
-            Some(scene) => self.expect(who, scene, "run", false),
+            Some(scene) => self.expect(who, scene, "run"),
             None if self.open_run(run) => self.tell(who, &ClientDown::Wait { why: Delay::Opening, place: 0 }),
             None => {
                 // Aucun serveur n'a de place pour cette salle : on joue en attendant, la porte du donjon restera là.
@@ -83,7 +73,7 @@ impl Realm {
     /// Une place dans cette région, ou une place dans la file.
     pub(crate) fn go_in(&mut self, who: &str, region: RegionId, door: &str) {
         if let Some(scene) = self.choose(region, who) {
-            self.expect(who, scene, door, false);
+            self.expect(who, scene, door);
             return;
         }
         if let Some(p) = self.people.get_mut(who) {
@@ -144,20 +134,36 @@ impl Realm {
                 break;
             };
             self.queues[region].pop_front();
-            self.expect(&who, scene, &door, false);
+            self.expect(&who, scene, &door);
         }
     }
 
-    /// Donne une place : nouvelle époque, nouveau ticket, et la zone est prévenue avant la personne.
-    pub(crate) fn expect(&mut self, who: &str, scene: SceneId, door: &str, again: bool) {
-        let (epoch, ticket, key) = (self.next(), self.dice.ticket(), self.dice.block());
+    /// Donne une place : un séjour commence, sous un nouveau numéro, et la zone est prévenue avant la personne.
+    pub(crate) fn expect(&mut self, who: &str, scene: SceneId, door: &str) {
+        let (epoch, pass) = (self.next(), self.pass());
         let Some(p) = self.people.get_mut(who) else { return };
         p.epoch = epoch;
-        p.seat = Seat::Coming { scene, pass: Some(Pass { ticket, key }), door: door.to_owned(), sure: false, again };
+        p.seat = Seat::Coming { scene, pass: Some(pass), door: door.to_owned(), sure: false, again: false };
         if let Some(s) = self.scenes.get_mut(&scene) {
             s.people.insert(who.to_owned());
         }
         self.send_expect(who);
+    }
+    /// Un nouveau ticket pour le même séjour. Son numéro ne change pas : tout ce que la zone dira encore de ce corps, ses faits,
+    /// son dossier, son départ, reste lisible, qu'elle ait pu rattacher la connexion ou non.
+    fn attach(&mut self, who: &str, scene: SceneId, door: &str) {
+        if !self.scene_zone(scene).and_then(|z| self.zones.get(z)).is_some_and(|z| z.ready) {
+            self.tell(who, &ClientDown::Wait { why: Delay::Opening, place: 0 });
+            return;
+        }
+        let pass = self.pass();
+        if let Some(p) = self.people.get_mut(who) {
+            p.seat = Seat::Coming { scene, pass: Some(pass), door: door.to_owned(), sure: false, again: true };
+        }
+        self.send_expect(who);
+    }
+    fn pass(&mut self) -> Pass {
+        Pass { ticket: self.dice.ticket(), key: self.dice.block() }
     }
 
     /// Toute place de passage a une échéance : personne ne peut rester coincé entre deux serveurs.
@@ -172,9 +178,9 @@ impl Realm {
     /// Envoie, ou renvoie, l'annonce d'une arrivée telle qu'elle est notée.
     pub(crate) fn send_expect(&mut self, who: &str) {
         let Some(p) = self.people.get(who) else { return };
-        let Seat::Coming { scene, pass, door, again, .. } = p.seat.clone() else { return };
-        // Ce ticket date d'avant notre arrêt et nous l'avons oublié : il en faut un autre.
-        let Some(Pass { ticket, key }) = pass else { return self.expect(who, scene, &door, again) };
+        let Seat::Coming { scene, pass, door, .. } = p.seat.clone() else { return };
+        // Ce ticket date d'avant notre arrêt et nous l'avons oublié. La zone, non : des zéros lui disent de garder le sien.
+        let Pass { ticket, key } = pass.unwrap_or(Pass { ticket: [0; 16], key: [0; 32] });
         let (epoch, owner, hero, dossier) = (p.epoch, p.owner, p.hero.clone(), p.dossier.clone());
         let Some(zone) = self.scene_zone(scene).map(str::to_owned) else { return };
         let (ties, lives_ms) = (self.bonds(who), self.rules.times.ticket as u32);
@@ -308,9 +314,7 @@ impl Realm {
     pub(crate) fn gone(&mut self, zone: &str, who: &str, epoch: u64, exit: Exit, dossier: Dossier) {
         let owed = self.owing.remove(&(who.to_owned(), zone.to_owned(), epoch));
         let sits = self.sits_in(zone, who);
-        // Son corps a pu partir au moment où nous lui rattachions une connexion : il le dit sous son époque d'avant.
-        let mine = |p: &Person| sits && (epoch == p.epoch || epoch < p.epoch && matches!(p.seat, Seat::Coming { again: true, .. }));
-        let Some(p) = self.people.get(who).filter(|p| dossier.epoch <= epoch && (owed || mine(p))) else {
+        let Some(p) = self.people.get(who).filter(|p| dossier.epoch <= epoch && (owed || sits && p.epoch == epoch)) else {
             self.to_zone(zone, &ZoneDown::Forget { who: who.to_owned(), epoch }); // cette copie ne vient d'aucune place donnée
             return;
         };
@@ -318,7 +322,7 @@ impl Realm {
             self.keep_parked(zone, who, epoch, dossier);
             return;
         }
-        let client = p.client.is_some();
+        let (client, eager) = (p.client.is_some(), p.eager);
         let seat = self.unseat(who);
         self.keep_parked(zone, who, epoch, dossier);
         // Sortie à pied par la porte, même si son jeu s'est fermé en chemin. Une panne, elle, ne fait sortir personne.
@@ -335,20 +339,20 @@ impl Realm {
                     p.eager = true;
                 }
                 match to.filter(|to| self.can_take(*to)) {
-                    Some(to) => self.expect(who, to, &door, false),
+                    Some(to) => self.expect(who, to, &door),
                     None if region == self.rules.instance => self.seat_eager(who), // la salle a disparu : retour sur ses pas
                     None => self.go_in(who, region, &door),
                 }
             }
-            Seat::Coming { .. } if exit == Exit::Asked => {
+            Seat::Coming { again: false, .. } if exit == Exit::Asked => {
                 // La zone n'a pas pu recevoir la personne : une autre couche, sans tourner en rond.
                 let Some(p) = self.people.get_mut(who) else { return };
                 p.tries += 1;
                 p.last = None;
                 if p.tries < TRIES { self.seat_eager(who) } else { self.outside(who) }
             }
-            // Rendue sans l'avoir demandé, après une demande que nous avions crue sans réponse.
-            Seat::Here { .. } if exit == Exit::Asked && client => {
+            // Rendue sans l'avoir demandé, ou partie au moment où son jeu revenait : il l'attend toujours.
+            Seat::Here { .. } | Seat::Coming { again: true, .. } if client && (exit == Exit::Asked || eager) => {
                 if let Some(p) = self.people.get_mut(who) {
                     p.eager = true;
                 }
@@ -486,6 +490,12 @@ impl Realm {
                 p.tries += 1;
                 p.last = None;
                 if p.tries < TRIES { self.seat_eager(who) } else { self.outside(who) }
+            }
+            // Son corps s'en va peut-être, et attend que la banque note ses derniers faits : la zone le rendra, ou le gardera. Aucun
+            // ticket n'est sorti : on redemande.
+            Seat::Coming { scene, sure: false, again: true, door, .. } => {
+                self.tell(who, &ClientDown::Wait { why: Delay::Opening, place: 0 });
+                self.attach(who, scene, &door);
             }
             // Un corps est peut-être là-bas et la zone se tait : seule une reprise complète du lien peut nous remettre d'accord.
             Seat::Coming { .. } => {

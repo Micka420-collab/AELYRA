@@ -202,6 +202,7 @@ impl Realm {
             slots: card.slots.min(SLOTS) as usize,
             regions: all,
             draining: old.as_ref().is_some_and(|z| z.draining),
+            stopping: false,
             sulk_until: old.as_ref().map_or(0, |z| z.sulk_until),
             tick_us: beat.map_or(0, |(_, tick)| tick),
             beat_at: now,
@@ -247,18 +248,17 @@ impl Realm {
     /// Pourquoi ce grand livre ne peut pas tenir la banque, ou rien.
     fn not_this_one(&self, link: Link, contract: u64, boot: u64, past: &[u64]) -> Option<&'static str> {
         let now = self.suitor.as_ref().filter(|s| s.link != link).map_or(self.ledger_boot, |s| s.boot);
-        // Celui que nous écoutions s'est tu depuis tout un bail. Ce qu'il savait est perdu, mais la banque doit rouvrir.
+        // Celui que nous écoutions s'est tu depuis tout un bail. Ce qu'il savait est perdu, mais la banque doit rouvrir, même avec
+        // un plus ancien : il en sait toujours plus qu'un grand livre vide.
         let gone = self.ledger.is_none() && self.suitor.is_none() && self.now >= self.ledger_gone + self.rules.times.lease + self.rules.times.lease_margin;
         if contract != CONTRACT {
             Some("Le grand livre parle une autre version du contrat")
         } else if boot == 0 || boot > self.count {
             Some("Ce grand livre porte une naissance que le Royaume n’a pas donnée")
-        } else if boot == now || now == 0 {
+        } else if boot == now || boot == self.ledger_boot || now == 0 || gone || past.contains(&now) {
             None
         } else if boot < now {
             Some("Un grand livre plus récent tient déjà la banque")
-        } else if past.contains(&now) || gone {
-            None
         } else {
             Some("Un autre grand livre tient la banque, et il vit peut-être encore")
         }

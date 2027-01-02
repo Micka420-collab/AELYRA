@@ -3,7 +3,7 @@ use crate::*;
 
 pub const VERSION: u32 = 1;
 /// Empreinte du contrat : deux programmes qui ne parlent pas la même version se le disent d’emblée.
-pub const CONTRACT: u64 = 0x8db033d76d3521bb;
+pub const CONTRACT: u64 = 0xadac6df3171062ce;
 pub const SERVICE_MESSAGE: usize = 8388608;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -599,6 +599,7 @@ pub enum ZoneUp {
     Keep { who: String, dossier: Dossier },
     Fact { n: u64, id: String, who: String, epoch: u64, kind: String, args: Vec<Value> },
     Ears { n: u32, who: Vec<String> },
+    Stop,
     Beat { n: u32, tick_p95_us: u32, players: u16 },
     Signal { who: String, kind: String, score: f32, detail: String },
 }
@@ -617,6 +618,7 @@ impl ZoneUp {
             Self::Keep { .. } => "keep",
             Self::Fact { .. } => "fact",
             Self::Ears { .. } => "ears",
+            Self::Stop => "stop",
             Self::Beat { .. } => "beat",
             Self::Signal { .. } => "signal",
         }
@@ -697,14 +699,15 @@ impl Wire for ZoneUp {
                 n.put(o)?;
                 put_len(o, who.len(), 128)?; for x in who { put_str(o, x, 24)?; }
             }
+            Self::Stop => o.push(12),
             Self::Beat { n, tick_p95_us, players } => {
-                o.push(12);
+                o.push(13);
                 n.put(o)?;
                 tick_p95_us.put(o)?;
                 players.put(o)?;
             }
             Self::Signal { who, kind, score, detail } => {
-                o.push(13);
+                o.push(14);
                 put_str(o, who, 24)?;
                 put_str(o, kind, 24)?;
                 score.put(o)?;
@@ -727,8 +730,9 @@ impl Wire for ZoneUp {
             9 => Self::Keep { who: r.str(24)?, dossier: Dossier::get(r)? },
             10 => Self::Fact { n: u64::get(r)?, id: r.str(64)?, who: r.str(24)?, epoch: u64::get(r)?, kind: r.str(24)?, args: { let n = r.len(8)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(Value::get(r)?); } v } },
             11 => Self::Ears { n: u32::get(r)?, who: { let n = r.len(128)?; let mut v = Vec::with_capacity(n.min(64)); for _ in 0..n { v.push(r.str(24)?); } v } },
-            12 => Self::Beat { n: u32::get(r)?, tick_p95_us: u32::get(r)?, players: u16::get(r)? },
-            13 => Self::Signal { who: r.str(24)?, kind: r.str(24)?, score: f32::get(r)?, detail: r.str(240)? },
+            12 => Self::Stop,
+            13 => Self::Beat { n: u32::get(r)?, tick_p95_us: u32::get(r)?, players: u16::get(r)? },
+            14 => Self::Signal { who: r.str(24)?, kind: r.str(24)?, score: f32::get(r)?, detail: r.str(240)? },
             _ => return Err(Bad::Choice),
         })
     }

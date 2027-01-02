@@ -206,7 +206,7 @@ impl Realm {
             self.refuse(account, "enter", EXPELLED);
             return;
         }
-        if self.sibling(who) {
+        if self.sibling(who).is_some() {
             self.refuse(account, "enter", SIBLING);
             return;
         }
@@ -233,15 +233,18 @@ impl Realm {
         self.party_changed_for(who);
     }
     /// Un compte n'a qu'un personnage à la fois dans le monde.
-    pub(crate) fn sibling(&self, who: &str) -> bool {
-        let Some(mine) = self.people.get(who).and_then(|p| self.owners.get(&p.owner)) else { return false };
-        mine.iter().any(|w| w != who && self.people.get(w).is_some_and(|p| p.seat != Seat::Out))
+    pub(crate) fn sibling(&self, who: &str) -> Option<String> {
+        let mine = self.owners.get(&self.people.get(who)?.owner)?;
+        mine.iter().find(|w| *w != who && self.people.get(*w).is_some_and(|p| p.seat != Seat::Out)).cloned()
     }
     /// Pourquoi ce personnage ne peut pas être supprimé maintenant, vu du Royaume.
     pub(crate) fn still_here(&self, who: &str) -> Option<&'static str> {
         self.people.get(who).is_some_and(|p| p.seat != Seat::Out || p.client.is_some()).then_some(IN_WORLD)
     }
     pub(crate) fn refuse_sibling(&mut self, who: &str) {
+        if let Some(p) = self.people.get_mut(who) {
+            p.eager = false;
+        }
         self.tell(who, &ClientDown::Refused { what: "enter".into(), why: SIBLING.into() });
     }
 
@@ -334,7 +337,8 @@ impl Realm {
     pub(crate) fn admit(&mut self, account: &str, link: Link, class: Class, msg: &ClientUp) -> bool {
         let Err(wait) = self.allow(account, class) else { return true };
         self.tally.refused += 1;
-        if self.allow(account, Class::Strike).is_err() {
+        // Au sortir d'un arrêt de notre propre processus, tout ce qui attendait arrive d'un coup : ce n'est la faute de personne.
+        if self.now >= self.deaf_until && self.allow(account, Class::Strike).is_err() {
             let who = self.accounts.get(account).and_then(|a| a.who.clone()).unwrap_or_default();
             self.signal(&who, "débit", format!("{} demandes refusées en une minute", self.rules.strikes));
             self.shut(link, End::Flood, "Trop de demandes à la fois.");

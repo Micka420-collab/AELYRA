@@ -83,6 +83,7 @@
     "keep": [["who", "str:24"], ["dossier", "Dossier"]],
     "fact": [["n", "u64"], ["id", "str:64"], ["who", "str:24"], ["epoch", "u64"], ["kind", "str:24"], ["args", "list:8:value"]],
     "ears": [["n", "u32"], ["who", "list:128:str:24"]],
+    "stop": [],
     "beat": [["n", "u32"], ["tick_p95_us", "u32"], ["players", "u16"]],
     "signal": [["who", "str:24"], ["kind", "str:24"], ["score", "f32"], ["detail", "str:240"]]
    }

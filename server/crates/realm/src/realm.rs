@@ -128,8 +128,8 @@ pub enum Seat {
         door: String,
     },
     /// Le serveur de zone est prévenu. `sure` : il a répondu, et la personne a son ticket.
-    /// `again` : son corps y est déjà, on ne fait que rattacher une nouvelle connexion. `pass` manque après un redémarrage :
-    /// la zone connaît encore ce ticket, et nous l'avons oublié.
+    /// `again` : le même séjour, pour une nouvelle connexion ; son corps y est déjà, ou peut y être. `pass` manque après un
+    /// redémarrage : la zone connaît encore ce ticket, et nous l'avons oublié.
     Coming {
         scene: SceneId,
         pass: Option<Pass>,
@@ -250,6 +250,8 @@ pub struct Zone {
     pub slots: usize,
     pub regions: BTreeSet<RegionId>,
     pub draining: bool,
+    /// Il l'a dit lui-même : il s'arrête.
+    pub stopping: bool,
     /// N'a pas su ouvrir ou répondre : on ne lui confie rien de neuf jusque-là.
     pub sulk_until: Ms,
     pub tick_us: u32,
@@ -432,7 +434,7 @@ pub struct Realm {
     pub(crate) timers: BTreeSet<(Ms, Timer)>,
     pub(crate) out: Vec<Action>,
     /// Après un long arrêt, le silence des autres ne prouve rien jusqu'à cette heure.
-    deaf_until: Ms,
+    pub(crate) deaf_until: Ms,
     hushed: BTreeMap<String, Ms>,
     pub tally: Tally,
 }

@@ -12,7 +12,7 @@
 namespace aelyra::net {
 
 constexpr uint32_t kVersion = 1;
-constexpr uint64_t kContract = 0x8db033d76d3521bbull;
+constexpr uint64_t kContract = 0xadac6df3171062ceull;
 constexpr size_t kServiceMessage = 8388608;
 
 enum class Role : uint8_t { Zone, Ledger };
@@ -320,11 +320,15 @@ struct Ears { static constexpr uint8_t kTag = 11; uint32_t n = 0; std::vector<st
 inline void put(Writer& w, const Ears& m) { w.put(m.n); w.count(m.who.size(), 128); for (auto& x : m.who) { w.text(x, 24); } }
 inline void get(Reader& r, Ears& m) { r.get(m.n); for (size_t n = r.count(128); n && r.ok; --n) { m.who.emplace_back(); r.text(m.who.back(), 24); } }
 
-struct Beat { static constexpr uint8_t kTag = 12; uint32_t n = 0; uint32_t tick_p95_us = 0; uint16_t players = 0; };
+struct Stop { static constexpr uint8_t kTag = 12; };
+inline void put([[maybe_unused]] Writer& w, [[maybe_unused]] const Stop& m) {  }
+inline void get([[maybe_unused]] Reader& r, [[maybe_unused]] Stop& m) {  }
+
+struct Beat { static constexpr uint8_t kTag = 13; uint32_t n = 0; uint32_t tick_p95_us = 0; uint16_t players = 0; };
 inline void put(Writer& w, const Beat& m) { w.put(m.n); w.put(m.tick_p95_us); w.put(m.players); }
 inline void get(Reader& r, Beat& m) { r.get(m.n); r.get(m.tick_p95_us); r.get(m.players); }
 
-struct Signal { static constexpr uint8_t kTag = 13; std::string who; std::string kind; float score = 0; std::string detail; };
+struct Signal { static constexpr uint8_t kTag = 14; std::string who; std::string kind; float score = 0; std::string detail; };
 inline void put(Writer& w, const Signal& m) { w.text(m.who, 24); w.text(m.kind, 24); w.put(m.score); w.text(m.detail, 240); }
 inline void get(Reader& r, Signal& m) { r.text(m.who, 24); r.text(m.kind, 24); r.get(m.score); r.text(m.detail, 240); }
 
@@ -347,6 +351,7 @@ template <class H> bool decode(std::string_view bytes, H&& h) {
         case Keep::kTag: { Keep m; get(r, m); if (!r.done()) return false; h(m); return true; }
         case Fact::kTag: { Fact m; get(r, m); if (!r.done()) return false; h(m); return true; }
         case Ears::kTag: { Ears m; get(r, m); if (!r.done()) return false; h(m); return true; }
+        case Stop::kTag: { Stop m; get(r, m); if (!r.done()) return false; h(m); return true; }
         case Beat::kTag: { Beat m; get(r, m); if (!r.done()) return false; h(m); return true; }
         case Signal::kTag: { Signal m; get(r, m); if (!r.done()) return false; h(m); return true; }
         default: return false;
