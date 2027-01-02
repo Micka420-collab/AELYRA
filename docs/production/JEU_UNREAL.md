@@ -74,7 +74,8 @@ Le squelette est celui du mannequin d'Unreal, 89 os ; les héros d'AELYRA auront
 - **Les appuis** (`native/body`) : un pied posé ne glisse pas, suit la pente et monte les marches ; le bassin descend quand il le faut. Chaque pied cherche le sol par de courts rayons, jusqu'à 35 mètres de la caméra (`FeetRange`).
 - **Le poids** : le corps penche en freinant et en tournant, plie à l'atterrissage, recule sous un coup selon sa force et son sens. Cela ne se voit que sur le corps : la position, les touches et les dégâts n'en dépendent jamais.
 - **Rien ne traverse le corps** : les poignets s'écartent des jambes, du buste et de la tête, puis la main tourne pour que l'arme passe à côté. Il reste moins de 3 cm d'arme et de 1 cm de bras, mesurés sur toutes les techniques, à l'arrêt et en marchant.
-- **La mort** : après `FallAfter`, le corps tombe sous la physique d'Unreal, chez chaque joueur seulement ; il se relève en un fondu. La place du personnage pour le serveur ne change pas.
+- **Les avant-bras** : une main ne se tord pas de plus de 85 degrés au bout du bras. Au-delà, le coude tourne autour de la ligne de l'épaule au poignet, ou la main si elle ne tient rien, et il s'arrête avant le corps et avant l'arme. Ni le poignet ni l'arme ne bougent. Il reste 5 à 6 images sur 100 au-delà de 100 degrés en marchant et en frappant, 15 à terre.
+- **La mort** : après `FallAfter`, le corps tombe sous la physique d'Unreal, chez chaque joueur seulement ; il se relève en un fondu. La place du personnage pour le serveur ne change pas. Certains modèles ont un volume sur l'os posé au sol, à demi enfoui : il suit sans rien toucher, sinon il lancerait le corps en l'air.
 - **Le modèle** de chaque héros et **l'arme** de chaque école se choisissent dans Paramètres du projet > Jeu > AELYRA, `Models` et `Weapons`, sans Blueprint : `Models=(("blade", "/Game/….…"),("axe", "/Game/….…"))`. Ils se chargent sans arrêter l'image. L'arme suit l'os `WeaponBone`, Z vers la pointe et X vers le tranchant ; quand le corps tombe, elle reste dans la main. Un jeu empaqueté ne prend que ce que la cuisson connaît : ajouter leurs dossiers à `DirectoriesToAlwaysCook`.
 
 Le joueur n'attend jamais le corps : le calcul regarde ce que le jeu a décidé et le montre.
@@ -106,6 +107,8 @@ python -m unittest discover -s tests/story -t .
 
 Dans Unreal 5.9 : ouvrir `engine/Aelyra/Aelyra.uproject` (compilateur : Visual Studio 2022). Sans carte, le serveur pose un sol d'essai, une personne, une porte, un coffre et trois crabes. Les essais automatiques s'appellent `Aelyra.*` dans la fenêtre Session Frontend ; ceux du réseau font tourner un serveur et deux joueurs, avec du retard, des paquets perdus et des images qui sautent. `Aelyra.Terrain` monte et descend pentes et escaliers, saute et esquive ; `Aelyra.Reseau.Entrer` choisit un héros, essaie tous les refus et change d'école ; `Aelyra.Corps` joue chaque technique sur le mannequin du tutoriel d'Unreal et compare les os au calcul. Le sol d'essai a deux pentes, un escalier et un bloc.
 
+`python -m tools.unreal.journal <rapport> logs/unreal/Aelyra.json --commit <commit>` tire du rapport d'Unreal (`-ReportExportPath`) le journal que lit l'état de production : chaque essai, son résultat et ses mesures, sans aucun chemin de la machine. Il ne dit « Réussi » que si tous les essais ont tourné jusqu'au bout sans une erreur.
+
 Pour un autre projet : `python -m tools.unreal.pack_plugin <dossier du projet>` copie le plugin avec ses règles et ses données. L'outil refuse d'écraser une copie modifiée sur place. Si la copie est coupée en route, par un disque plein ou un fichier que tient Unreal, la même commande la reprend. Le plugin porte son propre `.gitattributes` : sans lui, Git pourrait changer les fins de ligne et l'outil croirait la copie modifiée.
 
 ## Limites
@@ -122,5 +125,5 @@ Pour un autre projet : `python -m tools.unreal.pack_plugin <dossier du projet>` 
 - Un joueur coupé retrouve son nom et sa place, même si la partie est pleine.
 - Un nom de joueur s'écrit en lettres latines, accentuées ou non, avec chiffres, espace, apostrophe et trait d'union, 20 caractères au plus. Les autres alphabets sont retirés tant qu'aucun contrôle ne distingue leurs lettres jumelles.
 - Les installations d'Unreal venues du lanceur Epic ne savent pas construire de serveur dédié. Il faudra le moteur compilé depuis ses sources.
-- Sur des marches de 20 cm à 30 images par seconde, le bout d'un pied peut entrer de 13 cm dans le nez d'une marche pendant une image. Dans des suites de gestes jouées au hasard, l'arme peut frôler le corps de 8 cm.
+- Sur des marches de 20 cm à 30 images par seconde, le bout d'un pied peut entrer de 13 cm dans le nez d'une marche pendant une image. Dans des suites de gestes jouées au hasard, l'arme peut entrer de 12 cm dans le corps le temps d'une image, de 2 cm une fois sur deux.
 - La charge est mesurée hors d'Unreal : 100 joueurs et 300 créatures demandent 0,8 ms par pas en médiane sur une machine de développement. Le coût du réseau et des corps dans Unreal reste à mesurer.
