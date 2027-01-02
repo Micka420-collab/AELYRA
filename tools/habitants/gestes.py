@@ -15,9 +15,11 @@ import numpy as np
 from numba import njit
 from scipy.ndimage import gaussian_filter1d
 
+from .gabarits import chaines, lit_gabarits
 from .squelette import DOIGTS, ETOFFE_RANGS, ETOFFE_TOURS, NOMS, PARENTS, RANG, Carrure, Ossature, rot_axe, rot_entre, rots_axe, rots_entre, unitaire
 
 IPS = 30
+GABARITS = lit_gabarits()
 C = np.array([[1.0, 0, 0], [0, 0, -1.0], [0, 1.0, 0]])         # glTF (Y en haut, face à +Z) vers Oréa
 N = len(NOMS)
 
@@ -330,6 +332,31 @@ class Reprise:
             res[c] = contact
         return R, bassin, res
 
+    def resserre(self, R, bassin, ecart):
+        """Rapproche des pieds trop écartés (une jupe ne s'ouvre pas sans fin) et redresse le bassin d'autant."""
+        R, bassin = R.copy(), bassin.copy()
+        P = self.place(R, bassin)
+        F = {c: P[:, RANG[f"foot_{c}"]].copy() for c in "lr"}
+        d = F["l"] - F["r"]
+        l = np.linalg.norm(d[:, :2], axis=1)
+        k = np.minimum(1.0, (ecart + 0.25 * np.maximum(l - ecart, 0)) / np.maximum(l, 1e-6))
+        if (k > 0.999).all():
+            return R, bassin
+        m = 0.5 * (F["l"] + F["r"])
+        N_, monte = {}, []
+        for c, s in (("l", 0.5), ("r", -0.5)):
+            n = F[c].copy()
+            n[:, :2] = m[:, :2] + s * d[:, :2] * k[:, None]
+            H = P[:, RANG[f"thigh_{c}"]]
+            avant, h = np.linalg.norm(F[c] - H, axis=1), np.linalg.norm((n - H)[:, :2], axis=1)
+            monte.append(np.sqrt(np.maximum(avant ** 2 - h ** 2, 1.0)) - (H[:, 2] - n[:, 2]))
+            N_[c] = n
+        bassin[:, 2] += gaussian_filter1d(np.maximum(np.minimum(*monte), 0), 3.0, mode="nearest")
+        Q = self.place(R, bassin)
+        for c in "lr":
+            self._jambe(R, Q, c, N_[c])
+        return R, bassin
+
     def _jambe(self, R, P, c, but):
         """Cinématique inverse à deux os ; le genou garde son plan. R est modifié, le pied garde son orientation."""
         h, g, f = RANG[f"thigh_{c}"], RANG[f"calf_{c}"], RANG[f"foot_{c}"]
@@ -462,6 +489,8 @@ def boucle(R, b, duree=None, fondu=12, avance=False, marge=1.0):
             d -= 0.004 * (e - i) * marge
             if meilleur is None or d < meilleur[0]:
                 meilleur = d, i, e
+    if meilleur is None:
+        raise ValueError(f"prise trop courte pour une boucle de {duree} s : {F / IPS:.1f} s")
     _, i, e = meilleur
     v = np.zeros(3)
     if avance:
@@ -476,16 +505,20 @@ def boucle(R, b, duree=None, fondu=12, avance=False, marge=1.0):
     return R2, b2, float(np.linalg.norm(v) * IPS), i / IPS
 
 
+FIN = 4                                                         # points tenus par côté de carreau
+
+
 # ---- étoffes qui suivent la marche ------------------------------------------------------------------------------------------
 @njit(cache=True, fastmath=True)
-def _pousse(px, py, pz, a, b, r):
-    """Correction qui sort le point de la capsule a-b de rayon r."""
+def _pousse(px, py, pz, a, b, ra, rb, marge):
+    """Correction qui sort le point du fuseau a-b, de rayon `ra` à `rb`."""
     ux, uy, uz = b[0] - a[0], b[1] - a[1], b[2] - a[2]
     l = ux * ux + uy * uy + uz * uz
     t = ((px - a[0]) * ux + (py - a[1]) * uy + (pz - a[2]) * uz) / l if l > 1e-9 else 0.0
     t = min(max(t, 0.0), 1.0)
     dx, dy, dz = px - a[0] - t * ux, py - a[1] - t * uy, pz - a[2] - t * uz
     n = (dx * dx + dy * dy + dz * dz) ** 0.5
+    r = ra + (rb - ra) * t + marge
     if n >= r or n < 1e-6:
         return 0.0, 0.0, 0.0
     k = (r - n) / n
@@ -493,8 +526,9 @@ def _pousse(px, py, pz, a, b, r):
 
 
 @njit(cache=True, fastmath=True)
-def _chaines(lim, L, ecarts, capA, capB, rayA, sous, air, raide, amorti, sol):
-    """Huit chaînes : `lim` (F, K, R+1, 3) est la pose portée par le bassin, son rang 0 l'attache. Renvoie (F, K, R+1, 3)."""
+def _chaines(lim, L, ecarts, capA, capB, ray, marges, sous, air, raide, amorti, sol):
+    """Huit chaînes : `lim` (F, K, R+1, 3) est la pose portée par le bassin, son rang 0 l'attache ; `ray` (M, 2) les
+    rayons des jambes, `marges` (K, R, FIN, FIN, M) ce que chaque point du tissu garde en plus. Renvoie (F, K, R+1, 3)."""
     F, K, R1, M = lim.shape[0], lim.shape[1], lim.shape[2], capA.shape[1]
     x, v, prec = lim[0].copy(), np.zeros((K, R1, 3)), np.zeros((K, R1, 3))
     a, b = np.zeros((M, 3)), np.zeros((M, 3))
@@ -519,7 +553,7 @@ def _chaines(lim, L, ecarts, capA, capB, rayA, sous, air, raide, amorti, sol):
                         v[k, r, e] = (v[k, r, e] + (air[e] - (981.0 if e == 2 else 0.0)) * dt) * amorti
                         x[k, r, e] += v[k, r, e] * dt
                         x[k, r, e] += (c - x[k, r, e]) * raide[r]
-            for it in range(8):
+            for it in range(12):
                 for k in range(K):
                     for r in range(1, R1):
                         dx, dy, dz = x[k, r, 0] - x[k, r - 1, 0], x[k, r, 1] - x[k, r - 1, 1], x[k, r, 2] - x[k, r - 1, 2]
@@ -536,25 +570,39 @@ def _chaines(lim, L, ecarts, capA, capB, rayA, sous, air, raide, amorti, sol):
                         n = (dx * dx + dy * dy + dz * dz) ** 0.5 + 1e-9
                         e_ = ecarts[k, r]
                         q = 0.0
-                        if n > 1.22 * e_:
-                            q = 0.30 * (n - 1.22 * e_) / n
+                        ouvre = 1.22 if r == 1 else (1.45 if r == 2 else 1.75)      # les plis s'ouvrent, surtout vers l'ourlet
+                        if n > ouvre * e_:
+                            q = 0.30 * (n - ouvre * e_) / n
                         elif n < 0.72 * e_:
                             q = 0.30 * (n - 0.72 * e_) / n
                         x[k, r, 0] += q * dx; x[k, r, 1] += q * dy; x[k, r, 2] += q * dz
                         x[k2, r, 0] -= q * dx; x[k2, r, 1] -= q * dy; x[k2, r, 2] -= q * dz
-                for k in range(K):
-                    k2 = (k + 1) % K
-                    for r in range(1, R1):
-                        for m in range(M):
-                            cx, cy, cz = _pousse(x[k, r, 0], x[k, r, 1], x[k, r, 2], a[m], b[m], rayA[m])
-                            x[k, r, 0] += cx; x[k, r, 1] += cy; x[k, r, 2] += cz
-                            cx, cy, cz = _pousse(0.5 * (x[k, r, 0] + x[k, r - 1, 0]), 0.5 * (x[k, r, 1] + x[k, r - 1, 1]), 0.5 * (x[k, r, 2] + x[k, r - 1, 2]), a[m], b[m], rayA[m])
-                            x[k, r, 0] += cx; x[k, r, 1] += cy; x[k, r, 2] += cz
-                            if r > 1:
-                                x[k, r - 1, 0] += 0.6 * cx; x[k, r - 1, 1] += 0.6 * cy; x[k, r - 1, 2] += 0.6 * cz
-                            cx, cy, cz = _pousse(0.5 * (x[k, r, 0] + x[k2, r, 0]), 0.5 * (x[k, r, 1] + x[k2, r, 1]), 0.5 * (x[k, r, 2] + x[k2, r, 2]), a[m], b[m], rayA[m])
-                            x[k, r, 0] += 0.8 * cx; x[k, r, 1] += 0.8 * cy; x[k, r, 2] += 0.8 * cz
-                            x[k2, r, 0] += 0.8 * cx; x[k2, r, 1] += 0.8 * cy; x[k2, r, 2] += 0.8 * cz
+                # chaque carreau de tissu est tenu hors des jambes en seize points, pas seulement aux attaches
+                for r in range(1, R1):
+                    for k in range(K):
+                        k2 = (k + 1) % K
+                        for i in range(FIN):
+                            h = i / FIN
+                            for j in range(1, FIN + 1):
+                                g = j / FIN
+                                p00, p01, p10, p11 = (1 - h) * (1 - g), h * (1 - g), (1 - h) * g, h * g
+                                px = p00 * x[k, r - 1, 0] + p01 * x[k2, r - 1, 0] + p10 * x[k, r, 0] + p11 * x[k2, r, 0]
+                                py = p00 * x[k, r - 1, 1] + p01 * x[k2, r - 1, 1] + p10 * x[k, r, 1] + p11 * x[k2, r, 1]
+                                pz = p00 * x[k, r - 1, 2] + p01 * x[k2, r - 1, 2] + p10 * x[k, r, 2] + p11 * x[k2, r, 2]
+                                libre = p10 * p10 + p11 * p11 + (p00 * p00 + p01 * p01 if r > 1 else 0.0)
+                                for m in range(M):
+                                    cx, cy, cz = _pousse(px, py, pz, a[m], b[m], ray[m, 0], ray[m, 1], marges[k, r - 1, i, j - 1, m])
+                                    if cx == 0.0 and cy == 0.0 and cz == 0.0:
+                                        continue
+                                    cx /= libre; cy /= libre; cz /= libre
+                                    x[k, r, 0] += p10 * cx; x[k, r, 1] += p10 * cy; x[k, r, 2] += p10 * cz
+                                    x[k2, r, 0] += p11 * cx; x[k2, r, 1] += p11 * cy; x[k2, r, 2] += p11 * cz
+                                    if r > 1:
+                                        x[k, r - 1, 0] += p00 * cx; x[k, r - 1, 1] += p00 * cy; x[k, r - 1, 2] += p00 * cz
+                                        x[k2, r - 1, 0] += p01 * cx; x[k2, r - 1, 1] += p01 * cy; x[k2, r - 1, 2] += p01 * cz
+                                    px = p00 * x[k, r - 1, 0] + p01 * x[k2, r - 1, 0] + p10 * x[k, r, 0] + p11 * x[k2, r, 0]
+                                    py = p00 * x[k, r - 1, 1] + p01 * x[k2, r - 1, 1] + p10 * x[k, r, 1] + p11 * x[k2, r, 1]
+                                    pz = p00 * x[k, r - 1, 2] + p01 * x[k2, r - 1, 2] + p10 * x[k, r, 2] + p11 * x[k2, r, 2]
                         if x[k, r, 2] < sol:
                             x[k, r, 2] = sol
             for k in range(K):
@@ -574,27 +622,64 @@ def _chaines(lim, L, ecarts, capA, capB, rayA, sous, air, raide, amorti, sol):
     return out
 
 
-def etoffes(rep: Reprise, R, bassin, boucle=True, vitesse=0.0, marge=2.2, rayons=(8.2, 6.6, 6.2), tours=3):
-    """Os d'étoffe : huit chaînes lestées qui tombent, suivent le bassin et contournent les jambes."""
+def _jambes(rep, gab, R, P):
+    """Volumes des jambes habillées, segment par segment : bouts (F, M, 3), rayons (M, 2) ; les mêmes au repos."""
+    p = rep.p
+    A, B, r, A0, B0 = [], [], [], [], []
+    for c, s in (("l", 1.0), ("r", -1.0)):
+        for os, suite in (("thigh", "calf"), ("calf", "foot"), ("foot", None)):
+            i = RANG[f"{os}_{c}"]
+            u = p[RANG[f"{suite}_{c}"]] - p[i] if suite else np.zeros(3)
+            st = np.array(gab["jambe"][os])
+            q = st[:, :1] * u + st[:, 1:4] * [s, 1, 1]
+            for k in range(len(q) - 1):
+                for L, L0, x in ((A, A0, q[k]), (B, B0, q[k + 1])):
+                    L.append(P[:, i] + R[:, i] @ x)
+                    L0.append(p[i] + x)
+                r.append(st[[k, k + 1], 4])
+    return np.stack(A, 1), np.stack(B, 1), np.array(r), np.array(A0), np.array(B0)
+
+
+def etoffes(rep: Reprise, R, bassin, boucle=True, vitesse=0.0, marge=1.8, tours=3):
+    """Os d'étoffe : huit chaînes lestées qui tombent, suivent le bassin et contournent les jambes.
+
+    On simule l'anneau où le tissu tombe vraiment (`gabarits.json`), puis chaque os vise son bout d'anneau."""
     p = rep.p
     P = rep.place(R, bassin)
     F = len(R)
     pel = RANG["pelvis"]
-    bases = np.array([[p[RANG[f"etoffe_{k}_{r}"]] for r in range(ETOFFE_RANGS)] for k in range(ETOFFE_TOURS)])
-    fin = bases[:, 2] + (bases[:, 2] - bases[:, 1]) * 0.75
-    rep0 = np.concatenate([bases, fin[:, None]], 1)                                     # (K, 4, 3)
+    gab = GABARITS[rep.car.nom]
+    bases = chaines(p)                                                                  # (K, 4, 3)
+    rep0 = bases.copy()
+    axe = bases[:, 0, :2].mean(0)
+    retrait = np.array(gab["retrait"])[:, [0, 1, 2, 3, 4, 3, 2, 1]].T                     # (K, 3)
+    rep0[:, 1:, :2] -= unitaire(rep0[:, 1:, :2] - axe) * retrait[..., None]
     L = np.linalg.norm(np.diff(rep0, axis=1), axis=2)
     ec = np.linalg.norm(rep0 - np.roll(rep0, -1, 0), axis=2)
     lim = bassin[:, None, None] + np.einsum("fij,krj->fkri", R[:, pel], rep0 - p[pel])
-    capA, capB, ray = [], [], []
-    ech = np.linalg.norm(p[RANG["calf_l"]] - p[RANG["thigh_l"]]) / 44.0
+    # avant la première image, les jambes quittent la pose de repos : sinon celle qui est déjà loin commence hors de la jupe
+    pre = 30
+    R0 = np.repeat(R[:1], pre, 0)
+    w = np.linspace(0, 1, pre)
     for c in "lr":
-        h, g, f = P[:, RANG[f"thigh_{c}"]], P[:, RANG[f"calf_{c}"]], P[:, RANG[f"foot_{c}"]]
-        capA += [h, g]; capB += [g, f]; ray += [rayons[0] * ech + marge, rayons[1] * ech + marge]
+        for n in ("thigh", "calf", "foot", "ball"):
+            i = RANG[f"{n}_{c}"]
+            R0[:, i] = melange(np.repeat(R[:1, pel], pre, 0), R0[:, i], w * w * (3 - 2 * w))
+    P0 = rep.place(R0, np.repeat(bassin[:1], pre, 0))
+    capA, capB, ray, A0, B0 = _jambes(rep, gab, np.concatenate([R0, R]), np.concatenate([P0, P]))
+    # au repos, aucune jambe ne pousse le tissu : chaque point garde en mémoire de combien il en est trop près
+    h = np.arange(FIN)[:, None, None] / FIN
+    g = np.arange(1, FIN + 1)[:, None] / FIN
+    d = np.roll(rep0, -1, 0)
+    points = (1 - g) * ((1 - h) * rep0[:, :-1, None, None] + h * d[:, :-1, None, None]) + g * ((1 - h) * rep0[:, 1:, None, None] + h * d[:, 1:, None, None])
+    u = B0 - A0
+    s = np.clip(((points[..., None, :] - A0) * u).sum(-1) / (u * u).sum(-1), 0, 1)
+    jeu = np.linalg.norm(points[..., None, :] - A0 - s[..., None] * u, axis=-1) - (ray[:, 0] + (ray[:, 1] - ray[:, 0]) * s)
+    marges = np.minimum(marge, jeu - 0.1)
     t = tours if boucle else 1
-    rp = lambda a: np.concatenate([a] * t) if boucle else np.concatenate([np.repeat(a[:1], 20, 0), a])
-    A = np.stack(capA, 1), np.stack(capB, 1)
-    x = _chaines(np.ascontiguousarray(rp(lim)), L, ec, rp(A[0]), rp(A[1]), np.array(ray), 8, np.array([0.0, 0.9 * vitesse, 0.0]), np.array([1.0, 0.030, 0.010, 0.006]), 0.982, 1.0)
+    suite = lambda avant, a: np.ascontiguousarray(np.concatenate([avant] + ([a] * t if boucle else [np.repeat(a[:1], 20, 0), a])))
+    x = _chaines(suite(np.repeat(lim[:1], pre, 0), lim), L, ec, suite(capA[:pre], capA[pre:]), suite(capB[:pre], capB[pre:]), ray, marges, 8,
+                 np.array([0.0, 0.9 * vitesse, 0.0]), np.array([1.0, 0.030, 0.010, 0.006]), 0.982, 1.0)
     x = x[-F:]
     if boucle:                                                  # dernier petit raccord
         n = min(6, F // 3)
@@ -602,10 +687,11 @@ def etoffes(rep: Reprise, R, bassin, boucle=True, vitesse=0.0, marge=2.2, rayons
         for k in range(n):
             x[F - n + k] += ecart * ((k + 1) / (n + 1)) ** 2 * 0.5
     for k in range(ETOFFE_TOURS):
+        joint = bassin + R[:, pel] @ (bases[k, 0] - p[pel])
         for r in range(ETOFFE_RANGS):
             i = RANG[f"etoffe_{k}_{r}"]
-            d0 = rep0[k, r + 1] - rep0[k, r]
-            R[:, i] = rots_entre(R[:, pel] @ d0, x[:, k, r + 1] - x[:, k, r]) @ R[:, pel]
+            R[:, i] = rots_entre(R[:, pel] @ (rep0[k, r + 1] - bases[k, r]), x[:, k, r + 1] - joint) @ R[:, pel]
+            joint = joint + R[:, i] @ (bases[k, r + 1] - bases[k, r])
     return R
 
 
@@ -702,6 +788,8 @@ class Atelier:
 
     def fait(self, g: dict) -> Clip:
         genre = g.get("genre", "boucle")
+        if genre == "additif":
+            return self._ecart(g)
         R, b = self.brut(g)
         if genre == "avance":
             R, b = oriente(R, b, b[-1] - b[0])
@@ -723,6 +811,8 @@ class Atelier:
                 Rh, bh, _, _ = boucle(Rh, bh, duree=len(R) / IPS if h.get("cale") else h.get("duree"), fondu=14)
             R, b = compose(R, b, Rh, BRAS if h.get("bras_seuls") else HAUT)
         R = maintien(R, g.get("regard", -2 if genre == "avance" else None), g.get("buste"))
+        if genre != "avance" and not g.get("assis") and self.rep.car.nom == "femme":
+            R, b = self.rep.resserre(R, b, 30.0 * self.rep.car.hauteur / 165)
         b = b - [*b[:, :2].mean(0), 0] if genre != "une_fois" else b - [*b[0, :2], 0]
         if genre == "avance":
             R, b = self._appuis_avance(R, b, v)
@@ -735,6 +825,47 @@ class Atelier:
         R = self.rep.torsions(R)
         R = etoffes(self.rep, R, b, boucle_, v)
         return Clip(g["nom"], R, b, boucle_, v, g["prise"])
+
+    def _ecart(self, g):
+        """Un mouvement à ajouter à n'importe quel geste debout : le creux des genoux, le buste qui part, les bras qui s'ouvrent.
+
+        Les pieds ne bougent pas ; la première image est la pose neutre, l'écart se mesure depuis elle."""
+        R, b = self.brut(g)
+        R, b = oriente(R[:1], b[:1])
+        F = int(round(g["duree"] * IPS)) + 1
+        R, b = np.repeat(R, F, 0), np.repeat(b - [*b[0, :2], 0], F, 0)
+        R, b, _ = self.rep.pose_pieds(R, b, False)
+        P = self.rep.place(R, b)
+        t = np.arange(F) / IPS
+
+        def courbe(nom):
+            x = np.array(g.get(nom, [[0, 0], [1, 0]]), float)
+            k = np.clip(np.searchsorted(x[:, 0], t, side="right") - 1, 0, len(x) - 2)
+            w = np.clip((t - x[k, 0]) / (x[k + 1, 0] - x[k, 0]), 0, 1)
+            return x[k, 1] + (x[k + 1, 1] - x[k, 1]) * w * w * (3 - 2 * w)
+        b[:, 2] -= courbe("creux") * self.rep.car.hauteur / 172
+        penche, ouvre = np.radians(courbe("penche")), np.radians(courbe("ouvre"))
+        gauche = np.broadcast_to([1.0, 0, 0], (F, 3))            # l'axe des hanches : un angle positif jette le buste en avant
+        for i, k in ((RANG["spine_01"], 0.35), (RANG["spine_02"], 0.7), (RANG["spine_03"], 1.0), (RANG["neck_01"], 0.6), (RANG["head"], 0.15)):
+            R[:, i] = rots_axe(gauche, penche * k) @ R[:, i]
+        for c, s in (("l", 1.0), ("r", -1.0)):
+            R[:, RANG[f"clavicle_{c}"]] = rots_axe(gauche, penche) @ R[:, RANG[f"clavicle_{c}"]]
+            for n, k in (("upperarm", 1.0), ("lowerarm", 1.25), ("hand", 1.1)):
+                R[:, RANG[f"{n}_{c}"]] = rots_axe(np.broadcast_to([0, -1.0, 0], (F, 3)), s * ouvre * k) @ R[:, RANG[f"{n}_{c}"]]
+        for c in "lr":
+            Q = self.rep.place(R, b)
+            self.rep._jambe(R, Q, c, P[:, RANG[f"foot_{c}"]])
+        m = g.get("mains", ["repos", "repos"])
+        R = self.rep.torsions(self.rep.mains(R, m[0], m[1], graine=1))
+        for c in "lr":                                          # des doigts immobiles : leur souffle appartient au geste de dessous
+            for f in DOIGTS:
+                for k in (1, 2, 3):
+                    i = RANG[f"{f}_0{k}_{c}"]
+                    R[:, i] = R[:, RANG[f"hand_{c}"]] @ (R[0, RANG[f"hand_{c}"]].T @ R[0, i])
+        for k in range(ETOFFE_TOURS):
+            for r in range(ETOFFE_RANGS):
+                R[:, RANG[f"etoffe_{k}_{r}"]] = R[:, RANG["pelvis"]]
+        return Clip(g["nom"], R, b, False, 0.0, g["prise"], {"additif": True})
 
     def _appuis_avance(self, R, b, v):
         """En marchant sur place, un pied posé recule exactement à la vitesse du sol."""

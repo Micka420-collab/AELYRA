@@ -341,13 +341,12 @@ def _calotte(tete, champ, ecart, incline, angles, nphi):
     return c, d, R + ecart(B, P), P, B
 
 
-def bonnet(tete, champ, hauteur=2.5, bord=4.5, incline=25.0, cotes=46, graine=1, tombe=0.0) -> Coque:
-    """Bonnet de laine côtelé, bord retourné ; `tombe` : pointe molle qui bascule vers l'arrière (cm)."""
+def bonnet(tete, champ, hauteur=2.5, bord=4.5, incline=25.0, cotes=46, graine=1, tombe=0.0, jusque=91.0) -> Coque:
+    """Bonnet de laine côtelé, bord retourné ; `tombe` : pointe molle qui bascule vers l'arrière (cm) ; `jusque` : où s'arrête le bord, en degrés depuis le sommet."""
     bruit = np.random.default_rng(graine).normal(size=(184, 30))
     bruit = gaussian_filter(bruit, (7, 2.5), mode=("wrap", "nearest"))
     bruit /= np.abs(bruit).max()
-    fin = np.radians(91)
-    b = np.linspace(0.02, fin, 30)
+    b = np.linspace(0.02, np.radians(jusque), 30)
     c, d, R, P, B = _calotte(tete, champ, lambda b, p: 0.55 + hauteur * np.exp(-(b / 0.75) ** 2), incline, b, 184)
     R += 0.10 * np.cos(cotes * P) * np.clip(B / 0.5, 0, 1) + 0.55 * bruit * np.clip(1.6 - B, 0, 1)
     q = c + R[..., None] * d

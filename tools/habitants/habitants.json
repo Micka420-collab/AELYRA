@@ -73,7 +73,7 @@
     {"id": "docker_haleur", "nom": "Hissambre", "role": "docker", "carrure": "homme", "taille": 1.04,
      "corps": {"sexe": 1, "age": 0.5, "muscle": 0.88, "poids": 0.56, "taille": 0.6, "origines": [0.95, 0.0, 0.05]},
      "peau": {"image": "young_african_male", "hale": 0.0}, "yeux": "noir", "rougeur": 0.05, "cheveux": {"style": "", "teinte": "noir"}, "barbe": {"longueur": 0.8, "moustache": 0.6},
-     "tenue": [{"piece": "bottes", "tige": 9, "teinte": "tourbe"}, {"piece": "braies", "etoffe": "toile", "teinte": "cendre"}, {"piece": "chemise", "etoffe": "toile", "teinte": "rouille", "manche": 0.5, "poignet": null, "large_manche": 6}, {"piece": "ceinturon", "large": 6}, {"piece": "bonnet", "teinte": "mer"}]},
+     "tenue": [{"piece": "bottes", "tige": 9, "teinte": "tourbe"}, {"piece": "braies", "etoffe": "toile", "teinte": "cendre"}, {"piece": "chemise", "etoffe": "toile", "teinte": "rouille", "manche": 0.5, "poignet": null, "large_manche": 6}, {"piece": "ceinturon"}, {"piece": "bonnet", "teinte": "mer"}]},
     {"id": "docker_rousse", "nom": "Garancielle", "role": "docker", "carrure": "femme", "taille": 1.03,
      "corps": {"sexe": 0, "age": 0.52, "muscle": 0.82, "poids": 0.58, "taille": 0.62, "origines": [0.0, 0.1, 0.9]},
      "peau": {"image": "toigo_light_skin_female_freckles", "hale": 0.3}, "yeux": "gris", "rougeur": 0.8, "cheveux": {"style": "court", "teinte": "roux", "longueur": [3.5, 6], "volume": 1.3},
@@ -112,7 +112,7 @@
      "tenue": [{"piece": "bottes", "tige": 9, "teinte": "brou"}, {"piece": "braies", "teinte": "indigo"}, {"piece": "tunique", "teinte": "creme", "teinte2": "garance", "motif": "galon"}, {"piece": "longe", "teinte": "garance"}]},
     {"id": "jeune_danseuse", "nom": "Tournelisse", "role": "fête", "carrure": "femme", "taille": 1.01,
      "corps": {"sexe": 0, "age": 0.47, "muscle": 0.48, "poids": 0.45, "taille": 0.56, "origines": [0.1, 0.1, 0.8]},
-     "peau": {"image": "young_caucasian_female", "hale": 0.1}, "yeux": "bleu", "rougeur": 0.7, "cheveux": {"style": "long", "teinte": "blond", "longueur": 34, "genre": "onde"},
+     "peau": {"image": "young_caucasian_female", "hale": 0.1}, "yeux": "bleu", "rougeur": 0.7, "cheveux": {"style": "long", "teinte": "blond", "longueur": 34, "onde": [0.55, 13]},
      "tenue": [{"piece": "bottes", "tige": 9, "teinte": "fauve"}, {"piece": "robe", "teinte": "garance", "teinte2": "creme", "motif": "galon", "evase": 22, "bas": 24}, {"piece": "longe"}, {"piece": "gilet", "teinte": "indigo", "teinte2": "creme", "motif": "bord", "bas": 92}]},
     {"id": "voisine", "nom": "Papotine", "role": "voisine, parent de Pépielle aux yeux du quai", "carrure": "femme", "taille": 1.0,
      "corps": {"sexe": 0, "age": 0.54, "muscle": 0.45, "poids": 0.54, "taille": 0.52, "origines": [0.6, 0.05, 0.35]},
@@ -125,7 +125,7 @@
     {"id": "fille_bonnet", "nom": "Mirabrelle", "role": "enfant", "carrure": "enfant", "taille": 0.96,
      "corps": {"sexe": 0.1, "age": 0.17, "taille": 0.48, "origines": [0.05, 0.8, 0.15]},
      "peau": {"image": "young_asian_female", "hale": 0.1}, "yeux": "brun", "rougeur": 0.9, "cheveux": {"style": "", "teinte": "noir"},
-     "tenue": [{"piece": "bottes", "tige": 8, "pas": 0.7, "teinte": "brou"}, {"piece": "braies", "teinte": "ardoise", "pas": 0.9, "aisance": 11, "bas_large": 5}, {"piece": "tunique", "teinte": "ecru", "teinte2": "guede", "motif": "galon", "pas": 0.9, "aisance": 16, "epaule": 2.4, "encolure": [6.5, 5.5, 1.2], "poignet": 15, "large_manche": 3}, {"piece": "gilet", "teinte": "rouille", "pas": 0.9, "aisance": 20, "encolure": [6.5, 8, 1.5], "epaule": -1.2}, {"piece": "bonnet", "teinte": "garance", "tombe": 5, "hauteur": 4}]},
+     "tenue": [{"piece": "bottes", "tige": 8, "pas": 0.7, "teinte": "brou"}, {"piece": "braies", "teinte": "ardoise", "pas": 0.9, "aisance": 11, "bas_large": 5}, {"piece": "tunique", "teinte": "ecru", "teinte2": "guede", "motif": "galon", "pas": 0.9, "aisance": 16, "epaule": 2.4, "encolure": [6.5, 5.5, 1.2], "poignet": 15, "large_manche": 3}, {"piece": "gilet", "teinte": "rouille", "pas": 0.9, "aisance": 20, "encolure": [6.5, 8, 1.5], "epaule": -1.2}, {"piece": "bonnet", "teinte": "garance", "tombe": 5, "hauteur": 3, "bord": 3.4, "incline": 34, "jusque": 80}]},
     {"id": "garcon_boucle", "nom": "Tirebouchin", "role": "enfant", "carrure": "enfant", "taille": 1.06,
      "corps": {"sexe": 0.9, "age": 0.20, "taille": 0.52, "origines": [0.1, 0.05, 0.85]},
      "peau": {"image": "young_caucasian_male", "hale": 0.15}, "yeux": "vert", "rougeur": 0.9, "cheveux": {"style": "court", "teinte": "blond", "longueur": [4.5, 7], "volume": 1.8, "genre": "onde"},
@@ -146,6 +146,6 @@
     {"id": "grosse_caisse", "nom": "Tonnebrume", "role": "grosse caisse", "carrure": "homme", "taille": 1.05,
      "corps": {"sexe": 1, "age": 0.6, "muscle": 0.72, "poids": 0.76, "taille": 0.58, "origines": [0.05, 0.1, 0.85]},
      "peau": {"image": "middleage_caucasian_male", "hale": 0.2}, "yeux": "bleu", "rougeur": 0.9, "cheveux": {"style": "court", "teinte": "blond", "longueur": [2.2, 3.6]}, "barbe": {"longueur": 5.0, "moustache": 2.6},
-     "tenue": [{"piece": "bottes", "tige": 22, "teinte": "fauve"}, {"piece": "braies", "teinte": "ardoise", "serre_bas": 44, "bas": 19}, {"piece": "chemise", "teinte": "garance", "manche": 0.62, "poignet": null}, {"piece": "gilet", "etoffe": "cuir", "teinte": "brou"}, {"piece": "ceinturon", "large": 6}]}
+     "tenue": [{"piece": "bottes", "tige": 22, "teinte": "fauve"}, {"piece": "braies", "teinte": "ardoise", "serre_bas": 44, "bas": 19}, {"piece": "chemise", "teinte": "garance", "manche": 0.62, "poignet": null}, {"piece": "gilet", "etoffe": "cuir", "teinte": "brou"}, {"piece": "ceinturon"}]}
   ]
 }

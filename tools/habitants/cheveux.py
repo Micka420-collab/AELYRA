@@ -265,7 +265,7 @@ def _deux(tr, largeur, genre, bord, champ, centre, graine, **k) -> Meches:
     return r
 
 
-def cartes(tr, largeur, genre, champ: Champ | None, centre, graine=5, racine=0.75, pointe=0.55, penche=0.25, trois=True, vmax=1.0, nuance=1.0) -> Meches:
+def cartes(tr, largeur, genre, champ: Champ | None, centre, graine=5, racine=0.75, pointe=0.55, penche=0.25, trois=True, vmin=0.0, vmax=1.0, nuance=1.0) -> Meches:
     """Trajets → bandes. La normale d'éclairage suit le volume de la coiffure, pas la bande : la lumière coule d'une mèche à l'autre."""
     g = np.random.default_rng(graine)
     m, k = tr.shape[:2]
@@ -296,7 +296,7 @@ def cartes(tr, largeur, genre, champ: Champ | None, centre, graine=5, racine=0.7
     u = np.stack([(u0 + marge) + (e + 0.5) * (u1 - u0 - 2 * marge) for e in bords], 1)
     uv = np.empty((m, k, nc, 2))
     uv[..., 0] = u[:, None]
-    uv[..., 1] = (s * V_MECHES * 0.995 * vmax)[None, :, None]
+    uv[..., 1] = ((vmin + s * (vmax - vmin)) * V_MECHES * 0.995)[None, :, None]
     i = np.arange(m * k * nc).reshape(m, k, nc)
     f = np.stack([i[:, :-1, :-1], i[:, :-1, 1:], i[:, 1:, 1:], i[:, 1:, :-1]], -1).reshape(-1, 4)
     nu = np.broadcast_to((0.5 + nuance * (g.random(m) - 0.5))[:, None, None], (m, k, nc))
@@ -436,8 +436,10 @@ def natte(depart, champ, longueur=30.0, rayon=1.25, graine=7, vers_=(0, 0.6, -0.
     return M, c
 
 
-def long(v, t, vis: Visage, champ, nombre=460, longueur=30.0, raie=1.5, genre="dense", graine=8, onde=(0.0, 1.0)) -> Meches:
-    """Cheveux lâchés, raie décalée, qui tombent sur les épaules (le champ doit contenir les vêtements)."""
+def long(v, t, vis: Visage, champ, nombre=760, longueur=30.0, raie=1.5, genre="dense", graine=8, onde=(0.0, 1.0)) -> Meches:
+    """Cheveux lâchés, raie décalée, qui tombent sur les épaules (le champ doit contenir les vêtements).
+
+    Des mèches étroites, de tons voisins : deux fois plus larges, elles pendent comme des planches."""
     p, n, lis = racines(v, t, vis.crane, nombre, graine, lis=lisiere(t, vis.crane))
     c = vis.centre
     g = np.random.default_rng(graine)
@@ -445,14 +447,16 @@ def long(v, t, vis: Visage, champ, nombre=460, longueur=30.0, raie=1.5, genre="d
     arr = np.clip((p[:, 1] - c[1]) / 7.0, -0.2, 1)
 
     def d(q, nn, s):
-        lat = np.column_stack([cot * (1 - 0.7 * np.clip(arr, 0, 1)), 0.55 + 0.5 * arr, np.zeros(len(q))])
-        w = lat * max(1 - 1.6 * s, 0.0) + np.array([0, 0.05, -1.0]) * (0.25 + 1.2 * s)
+        lat = np.column_stack([cot * (1 - np.clip(1.25 * arr, 0, 1)), 0.55 + 0.5 * arr, np.zeros(len(q))])
+        w = lat * max(1 - 1.9 * s, 0.0) + np.array([0, 0.05, -1.0]) * (0.25 + 1.2 * s)
+        nuque = np.column_stack([-q[:, 0], c[1] + 3.5 - q[:, 1], np.zeros(len(q))])          # sous l'oreille, la chevelure rejoint la nuque
+        w = w + nuque / 7.0 * 0.55 * np.clip((c[2] - 2.0 - q[:, 2]) / 6.0, 0, 1)[:, None]
         return unitaire(w - (w * nn).sum(1, keepdims=True) * nn * (0.8 if s < 0.5 else 0.3))
 
     z = (p[:, 2] - c[2]) / 11.0
     L = np.clip(longueur + 9.0 * z, 9, None) * g.uniform(0.86, 1.08, len(p))
-    tr = pousse(p, n, champ, d, L, 12, lambda s: 0.35 + 0.8 * min(2.5 * s, 1.0), raideur=0.55, poids=0.35, bruit=0.06, graine=graine, colle=0.25, onde=onde)
-    return _deux(tr, 2.4 * g.uniform(0.8, 1.2, len(p)), genre, lis, champ, c, graine, penche=0.22, pointe=0.75)
+    tr = pousse(p, n, champ, d, L, 12, lambda s: 0.25 + 0.5 * min(2.5 * s, 1.0), raideur=0.55, poids=0.35, bruit=0.05, graine=graine, colle=0.5, onde=onde)
+    return _deux(tr, 1.9 * g.uniform(0.75, 1.25, len(p)), genre, lis, champ, c, graine, penche=0.16, pointe=0.85, trois=False, nuance=0.45)
 
 
 def tresses(v, t, vis: Visage, champ, noeud, rangs=11, rayon=0.42) -> Meches:
@@ -480,13 +484,13 @@ def tresses(v, t, vis: Visage, champ, noeud, rangs=11, rayon=0.42) -> Meches:
     return M
 
 
-def crepu(v, t, vis: Visage, champ, nombre=1050, epaisseur=2.2, graine=9) -> Meches:
-    """Cheveux crépus coupés en volume : boucles courtes, dressées dans toutes les directions."""
+def crepu(v, t, vis: Visage, champ, nombre=2300, epaisseur=2.2, graine=9) -> Meches:
+    """Cheveux crépus coupés en volume : petites boucles serrées, dressées dans toutes les directions, d'un seul ton."""
     p, n, _ = racines(v, t, vis.crane, nombre, graine)
     g = np.random.default_rng(graine)
     biais = unitaire(np.cross(n, g.normal(size=n.shape)))
-    tr = np.stack([p - 0.15 * n + (s * epaisseur * g.uniform(0.75, 1.15, len(p)))[:, None] * (n * 0.9 + biais * 0.75 * s) for s in np.linspace(0, 1, 4)], 1)
-    return cartes(tr, 1.55 * g.uniform(0.75, 1.25, nombre), "crepu", None, vis.centre, graine, racine=1.0, pointe=1.05, penche=1.2, vmax=0.45)
+    tr = np.stack([p - 0.15 * n + (s * epaisseur * g.uniform(0.75, 1.15, len(p)))[:, None] * (n * 0.9 + biais * 0.75 * s) for s in np.linspace(0, 1, 3)], 1)
+    return cartes(tr, 0.92 * g.uniform(0.7, 1.3, nombre), "crepu", None, vis.centre, graine, racine=1.0, pointe=1.15, penche=1.3, trois=False, vmin=0.26, vmax=0.62, nuance=0.30)
 
 
 def barbe(v, t, vis: Visage, champ, longueur=2.0, moustache=1.4, nombre=640, graine=10, pointe=0.0) -> Meches:

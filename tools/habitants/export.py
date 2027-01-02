@@ -112,7 +112,9 @@ def _gestes(a):
         c = at.fait(J[n])
         ecrit_gestes(at.rep.car, [c], d, f"A_Hab_{carrure}_")
         r[n] = {"duree": round(len(c.rot) / IPS, 4) if c.boucle else round((len(c.rot) - 1) / IPS, 4), "boucle": bool(c.boucle), "vitesse": round(float(c.vitesse), 2),
-                "source": c.source, "marques": c.marques}
+                "source": c.source, "marques": {k: v for k, v in c.marques.items() if k != "additif"}}
+        if c.marques.get("additif"):
+            r[n]["additif"] = True
     return carrure, r
 
 
