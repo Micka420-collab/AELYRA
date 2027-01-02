@@ -88,6 +88,17 @@
       ],
       "name": "Compte-Tours",
       "look": "Neuf points clairs le long du dos."
+    },
+    {
+      "id": "mount_caravan_beast_first",
+      "quest_id": "q_first_friend",
+      "family": "caravan_beast",
+      "coat": [
+        "caravan_beast_s1",
+        "caravan_beast_s1"
+      ],
+      "name": "Encombrelle",
+      "look": "Un coin de carnet mâché dépasse encore de ses franges."
     }
   ],
   "uniques": [

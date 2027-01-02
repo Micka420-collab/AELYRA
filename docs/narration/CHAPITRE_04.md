@@ -219,7 +219,7 @@ Tessane a rouvert ses rues. Certains rentrent, d’autres restent. Il faut escor
 - *Récit* *(si « Les Vannes tiennent »)* : Les Vannes-Basses sont intactes. Les revenants retrouvent leurs portes, leurs clés, et des gens qui disent : « Pardon, on se connaît ? »
 - *Récit* *(si « Le quartier marche »)* : Leurs maisons ont changé d’étage. Ils montent, ils cherchent, ils rient. Pour une fois, c’est la rue qui s’est perdue.
 - *Récit* *(si « Le port des profondeurs »)* : Leur rue est sous l’eau, et elle est éclairée. Un gamin leur fait visiter les sas comme s’il les avait construits.
-- *Récit* *(si « Les rues noyées »)* : Il ne reste que les toits. On leur a gardé une cheminée chacun, avec leur prénom à la craie.
+- *Récit* *(si « Les rues noyées »)* : Il reste des toits, et une rue qu’on a pompée. On leur a gardé une cheminée chacun, avec leur prénom à la craie.
 
 **4. Rester pour les retrouvailles** (× 3)
 
@@ -254,7 +254,7 @@ Tessane a rouvert ses rues. Certains rentrent, d’autres restent. Il faut escor
 Dorméline garde les archives de Tessane. Les registres savent tout de tout le monde, sauf une chose : d’où viennent les gens.
 
 - **Donnée par** : Dorméline, Cité sans Mémoire, dès la semaine 14
-- **Conditions** : niveau 10, quête précédente : Le Premier Pas
+- **Conditions** : niveau 10, quête précédente : On t’attendait
 - **Récompenses** : 60 or, Fil de Mémoire
 - **Secours** : Dorméline relit les trois pages à qui les a perdues.
 - **En cas d’échec** : Une chute ramène à la salle de lecture. Les pages trouvées restent classées.
@@ -443,7 +443,7 @@ Les Vannes-Basses sont sous l’eau. Sur le toit du lavoir, Renversine a déjà 
 Un Grimpe-Roche est descendu de la crête après la tempête. Il porte une selle bien entretenue. Il attend quelqu’un qui ne vient pas.
 
 - **Donnée par** : Crinolande, Pâtures du Flanc, dès la semaine 15
-- **Conditions** : niveau 10, quête précédente : Un enclos sans porte, Le Premier Pas
+- **Conditions** : niveau 10, quête précédente : Un enclos sans porte, On t’attendait
 - **Récompenses** : 36 or, Fibre de Nervure, récompense spéciale : Galoposte `mount_cliff_mounter_first`
 - **Secours** : Crinolande accompagne le trajet si la bête refuse trois fois d’avancer.
 - **En cas d’échec** : La bête ne peut ni mourir ni se perdre. Une chute la fait revenir te chercher, avec un soupir.
@@ -679,7 +679,7 @@ Dans la salle d’armes de l’Ordre de la Foudre, la devise dit « protéger »
 
 ### Ce que le vent voulait dire
 
-Depuis le premier pas, les danseuses entendent le vent répondre. Taisebrise leur a appris cinquante ans à se taire. Elle demande à Voltebrise de danser la réponse, et Voltebrise demande ta main.
+Depuis le premier pas, les danseuses entendent le vent répondre. Pendant cinquante ans, Taisebrise leur a appris à se taire. Elle demande à Voltebrise de danser la réponse, et Voltebrise demande ta main.
 
 - **Donnée par** : Taisebrise, Hauteurs d’Oréa, dès la semaine 18
 - **Réservée** : avec Voltebrise
@@ -745,7 +745,7 @@ Au fond d’une malle, Arpemonde a trouvé le journal de son ancêtre Enjamonde.
 
 - **Nordévie** : Votre pont « tombé » fait de l’ombre sur l’eau, à midi. J’ai toujours cru à une faute de ma part. C’était une faute dans leur rapport.
 
-**4. Décider quoi écrire sur la page manquante**
+**4. Décider quoi écrire à la place de la page manquante**
 
 - **Cartemond** : Il reste une page blanche, juste après la déchirure. C’est tentant. C’est terriblement tentant.
 - **Arpemonde** : Pas moi. J’ai envie de la défendre, et je ne sais pas encore de quoi. Toi, tu n’as personne à défendre. Prends le fusain.

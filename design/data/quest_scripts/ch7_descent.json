@@ -370,7 +370,7 @@
           "npc_id": "brune",
           "objective": "Décider où ira la première vitre",
           "dialogue": [
-            {"id": "l01", "speaker": "brune", "text": "Trois cents ans qu’on fait des lames, des clous et des chaînes. Et ça, là, ça ne sert qu’à regarder. À qui on la donne ?"}
+            {"id": "l01", "speaker": "brune", "text": "On a toujours fait des lames, des clous et des chaînes. Et ça, là, ça ne sert qu’à regarder. À qui on la donne ?"}
           ],
           "options": [
             {
@@ -464,7 +464,7 @@
               "label": "Attendre son réveil, et lui garder le dos propre",
               "sets": ["ramp_wait"],
               "reply": [
-                {"id": "r01", "speaker": "brune", "text": "Alors on ne pose rien dessus. On passe le balai tous les matins. Trois cents ans qu’elle nous porte. On peut bien la laisser dormir."}
+                {"id": "r01", "speaker": "brune", "text": "Alors on ne pose rien dessus. On passe le balai tous les matins. Huit cents ans qu’elle nous porte. On peut bien la laisser dormir."}
               ]
             }
           ]
@@ -969,7 +969,7 @@
           "objective": "Regarder l’ombre avec Nordévie",
           "dialogue": [
             {"id": "l01", "speaker": "nyra", "text": "Midi pile. Regarde l’eau. L’ombre d’un pont, bien nette, avec ses rambardes. Et au-dessus, rien. J’ai mesuré l’ombre d’un rien."},
-            {"id": "l02", "speaker": "nyra", "text": "Huit cités ont reçu une copie du plan d’Enjamonde. Aucune n’a osé venir voir. On m’a envoyé des encouragements.", "when": {"flag": ["plan_shared"]}},
+            {"id": "l02", "speaker": "nyra", "text": "Tout le monde a reçu une copie du plan d’Enjamonde. Personne n’a osé venir voir. On m’a envoyé des encouragements.", "when": {"flag": ["plan_shared"]}},
             {"id": "l03", "speaker": "nyra", "text": "Tu gardais le plan d’Enjamonde jusqu’à ce qu’on ait vu le pont. Sors-le. On y est.", "when": {"flag": ["plan_kept"]}}
           ]
         },

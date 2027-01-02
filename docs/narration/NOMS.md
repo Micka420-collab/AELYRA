@@ -102,6 +102,7 @@ On ne les joue pas. La voie du joueur dit lequel des trois tient sa corde ; les 
 | Nom | Remplace | Qui | Ce qu’on y entend |
 |---|---|---|---|
 | **Galoposte** | Caillou | monture | Le galop et la poste : il portait une courrière. |
+| **Encombrelle** |  | monture | Encombrer et ombrelle : elle barre la porte, et elle fait de l’ombre. |
 | **Bêletison** | Braisille | monture | Un tison qui bêle, né dans une forge. |
 
 ## Les familles de noms

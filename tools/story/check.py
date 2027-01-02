@@ -244,6 +244,8 @@ def check_world(data):
         check(f["storm_option"] in {o["id"] for o in choices["storm_of_oaths"]["options"]}, f'{f["id"]} : option de tempête')
     for e in data["events"].values():
         check(ACTIVATIONS.get(e["activation"]) == e["fallback"], f'{e["id"]} : activation inconnue, ou sans son recours')
+        late = [q for q in e["quest_ids"] if q not in data["scripts"] or data["scripts"][q]["opens_week"] > week_of(e["end_day"])]
+        check(not late, f'{e["id"]} : cite des quêtes que personne ne peut encore jouer, {late}')
     for c in choices.values():
         check(c["event_id"] in data["events"], f'{c["id"]} : événement inconnu')
         event = data["events"][c["event_id"]]
@@ -282,10 +284,13 @@ def check_requests(data):
     foes |= {b["id"] for d in data["dungeons"].values() for b in d["bosses"]}
     foes |= {r["foe_id"] for d in data["dungeons"].values() for r in d["rooms"] if r["foe_id"]}
     foes |= {m["foe_id"] for m in data["missions"].values() if m["foe_id"]}
-    gifts = {row["special_reward"] for row in data["quests"].values() if row["special_reward"]}
+    given = {row["special_reward"]: row["id"] for row in data["quests"].values() if row["special_reward"]}
+    gifts = set(given)
     check(foes <= {i for i, r in asked.items() if r["kind"] == "creature"} | set(data["creatures"]),
           f'Adversaire sans fiche ni demande : {sorted(foes - set(asked) - set(data["creatures"]))}')
     check(gifts <= {i for i, r in asked.items() if r["kind"] != "creature"}, f"Récompense spéciale sans demande : {sorted(gifts - set(asked))}")
+    herd, owed = {m["id"]: m["quest_id"] for m in data["mounts"]}, {i: q for i, q in given.items() if asked[i]["kind"] == "mount"}
+    check(herd == owed, f"Monture promise que personne ne remet, ou remise sans quête : {sorted(set(herd.items()) ^ set(owed.items()))}")
     known = {row["id"]: row["name"] for row in (*data["creatures"].values(), *data["mounts"])}
     renamed = [i for i, r in asked.items() if known.get(i, r["name"]) != r["name"]]
     check(not renamed, f"Demande sous un autre nom : {sorted(renamed)}")
@@ -340,7 +345,8 @@ def run(data):
     check(set(lexicon["tokens"]) == set(lexicon["alternatives"]), "Lexique incomplet")
     for tokens in (lexicon["tokens"], lexicon["alternatives"]):
         heard = texts.check_scripts(data["scripts"], tokens)
-        extra = sum(texts.check_table(data[name], tokens, heard) for name in WRITTEN) + texts.check_quests(data["quests"], tokens)
+        extra = sum(texts.check_table(data[name], tokens, heard) for name in WRITTEN) + texts.check_notices(data["quests"], "title", "objective", tokens)
+        extra += texts.check_notices(data["events"], "name", "effect", tokens) + texts.check_ballots(data["choices"], tokens)
     check_structure(data)
     check_rewards(data)
     graph = Graph(Story(data["quests"], data["scripts"]), data["choices"])

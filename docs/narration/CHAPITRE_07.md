@@ -372,7 +372,7 @@ La moitié des forges est sous l’eau chaude. On y vient de partout soigner sa 
 
 **4. Décider où ira la première vitre**
 
-- **Enclumine** : Trois cents ans qu’on fait des lames, des clous et des chaînes. Et ça, là, ça ne sert qu’à regarder. À qui on la donne ?
+- **Enclumine** : On a toujours fait des lames, des clous et des chaînes. Et ça, là, ça ne sert qu’à regarder. À qui on la donne ?
 - ➤ **À Halmyre, qui n’a pas de fenêtre vers le haut**
   - **Enclumine** : Une lucarne pour une ville sans ciel. Ils verront passer des poissons, et le ventre de nos bateaux. … C’est un début.
 - ➤ **À Désastride, pour sa lunette**
@@ -414,7 +414,7 @@ Cindre s’est couchée. La ville est vide, et elle penche. Enclumine est revenu
 - ➤ **Bâtir sur la pente, avec des pieds de lit inégaux**
   - **Enclumine** : Des maisons de travers, sur quelqu’un qui dort. Et le jour où elle se lèvera, tout sera de guingois, et on sera très contents.
 - ➤ **Attendre son réveil, et lui garder le dos propre**
-  - **Enclumine** : Alors on ne pose rien dessus. On passe le balai tous les matins. Trois cents ans qu’elle nous porte. On peut bien la laisser dormir.
+  - **Enclumine** : Alors on ne pose rien dessus. On passe le balai tous les matins. Huit cents ans qu’elle nous porte. On peut bien la laisser dormir.
 
 ### Deux toises
 
@@ -510,7 +510,7 @@ Entre Oréa et Ostrelle, il y a un endroit où le brouillard ne se lève pas, et
 **1. Regarder l’ombre avec Nordévie**
 
 - **Nordévie** : Midi pile. Regarde l’eau. L’ombre d’un pont, bien nette, avec ses rambardes. Et au-dessus, rien. J’ai mesuré l’ombre d’un rien.
-- **Nordévie** *(après « En faire huit copies, une par cité »)* : Huit cités ont reçu une copie du plan d’Enjamonde. Aucune n’a osé venir voir. On m’a envoyé des encouragements.
+- **Nordévie** *(après « En faire une copie pour chaque cité »)* : Tout le monde a reçu une copie du plan d’Enjamonde. Personne n’a osé venir voir. On m’a envoyé des encouragements.
 - **Nordévie** *(après « Le garder, jusqu’à ce qu’on ait vu le pont »)* : Tu gardais le plan d’Enjamonde jusqu’à ce qu’on ait vu le pont. Sors-le. On y est.
 
 **2. Entrer dans le brouillard** (× 3, risque annoncé)

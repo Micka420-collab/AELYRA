@@ -1237,7 +1237,7 @@
             {"id": "l01", "speaker": "narrator", "text": "Les Vannes-Basses sont intactes. Les revenants retrouvent leurs portes, leurs clés, et des gens qui disent : « Pardon, on se connaît ? »", "when": {"outcome": ["district_saved"]}},
             {"id": "l02", "speaker": "narrator", "text": "Leurs maisons ont changé d’étage. Ils montent, ils cherchent, ils rient. Pour une fois, c’est la rue qui s’est perdue.", "when": {"outcome": ["district_moved"]}},
             {"id": "l03", "speaker": "narrator", "text": "Leur rue est sous l’eau, et elle est éclairée. Un gamin leur fait visiter les sas comme s’il les avait construits.", "when": {"outcome": ["district_deep_port"]}},
-            {"id": "l04", "speaker": "narrator", "text": "Il ne reste que les toits. On leur a gardé une cheminée chacun, avec leur prénom à la craie.", "when": {"outcome": ["district_flooded"]}}
+            {"id": "l04", "speaker": "narrator", "text": "Il reste des toits, et une rue qu’on a pompée. On leur a gardé une cheminée chacun, avec leur prénom à la craie.", "when": {"outcome": ["district_flooded"]}}
           ]
         },
         {
@@ -1487,7 +1487,7 @@
       "journal": "side",
       "chapter": "ch4_city_that_knows_you",
       "opens_week": 18,
-      "summary": "Depuis le premier pas, les danseuses entendent le vent répondre. Taisebrise leur a appris cinquante ans à se taire. Elle demande à Voltebrise de danser la réponse, et Voltebrise demande ta main.",
+      "summary": "Depuis le premier pas, les danseuses entendent le vent répondre. Pendant cinquante ans, Taisebrise leur a appris à se taire. Elle demande à Voltebrise de danser la réponse, et Voltebrise demande ta main.",
       "when": {"voie": ["Yin"]},
       "fallback": "Changer de voie met la quête en pause sans la perdre.",
       "failure": "Une chute des mâts ramène au dernier palier, sans perte.",
@@ -1619,7 +1619,7 @@
           "kind": "choice",
           "zone_id": "orea_quay",
           "npc_id": "tiberon",
-          "objective": "Décider quoi écrire sur la page manquante",
+          "objective": "Décider quoi écrire à la place de la page manquante",
           "dialogue": [
             {"id": "l01", "speaker": "tiberon", "text": "Il reste une page blanche, juste après la déchirure. C’est tentant. C’est terriblement tentant."},
             {"id": "l02", "speaker": "arpemonde", "text": "Pas moi. J’ai envie de la défendre, et je ne sais pas encore de quoi. Toi, tu n’as personne à défendre. Prends le fusain."}

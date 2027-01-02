@@ -2,7 +2,7 @@
 
 Ce livret est produit par `python -m tools.story.render` depuis `design/data`. Corriger les données, puis relancer la commande. Les textes sont écrits, la mise en jeu dans Unreal reste à faire.
 
-Chaque donjon se découvre dans une quête, à la portée d’une personne seule. Il reste ensuite ouvert toute l’année en version complète, sans aide ni réduction pour qui vient sans équipe : la difficulté et le butin sont dans `dungeons.json`. Les salles, les boss et les répliques changent selon les choix du serveur et les tiens, et un détail change chaque semaine.
+Chaque donjon se découvre dans une quête, puis reste ouvert toute l’année. Ses monstres sont les mêmes pour tout le monde : rien ne s’adoucit pour qui vient sans équipe. Quand un donjon a un mode récit, il s’ouvre après deux défaites : on y entre seul, aux côtés d’un personnage, et il ne rapporte que la suite de la quête. La difficulté et le butin sont dans `dungeons.json`. Les salles, les boss et les répliques changent selon les choix du serveur et les tiens, et un détail change chaque semaine.
 
 Un boss peut porter deux noms. Dans la quête, on affronte la personne elle-même. Chaque semaine ensuite, on affronte ce qui en est resté, avec la même fiche de combat.
 
@@ -29,6 +29,7 @@ Sous les trappes du quai, les gardes de cendre font toujours leur ronde autour d
 
 - **Lieu** : Dessous d’Oréa, dès la semaine 4, après « Sous Oréa »
 - **Équipe conseillée par l’histoire** : 2
+- **Mode récit** : aucun
 - **Pourquoi y retourner** : À la Treizième Chope, Toisefond raconte votre descente. Dans sa version, les gardes sont douze, la chaîne mord, et le casque rouge touche le plafond. On y retourne pour vérifier. Il a un peu raison.
 - **Titre gagné** : La Treizième Ronde
 - **Avant d’entrer seul·e**, Toisefond : En solitaire ? J’ai connu quelqu’un qui l’a fait. Je le raconte encore. Il aimerait bien que j’arrête.
@@ -108,6 +109,7 @@ Les noms d’Oréa descendent dans la Galerie. Quelqu’un doit les ramasser ava
 
 - **Lieu** : Galerie des Murmures, dès la semaine 6, après « Les Portes Oubliées »
 - **Équipe conseillée par l’histoire** : 2
+- **Mode récit** : Sanlaisse, après 2 défaites
 - **Pourquoi y retourner** : Chaque semaine, il neige de nouveaux prénoms. Et chaque semaine, le Veilleur se rassoit, se relève et demande sa consigne. Tant qu’on ne lui en donne pas une autre, il reprend la première.
 - **Titre gagné** : Nom bien accroché
 - **Avant d’entrer seul·e**, Sanlaisse : Sans personne pour te rappeler ton nom ? Alors écris-le dans ta main. Dans les deux. J’ai déjà perdu une main, une fois, pendant une heure.
@@ -181,6 +183,7 @@ Au fond de la Galerie, un registre garde les visages de tous les oubliés. Il at
 
 - **Lieu** : Galerie des Murmures, dès la semaine 13, après « La Nuit des Mille Noms »
 - **Équipe conseillée par l’histoire** : 6 (raid)
+- **Mode récit** : aucun
 - **Pourquoi y retourner** : Un registre se vérifie. S’il manque un seul nom, le Gardien remet tous ses visages et recommence l’appel. Il manque toujours un nom. Sermendois dit que c’est pour cela qu’il y a une semaine prochaine.
 - **Titre gagné** : Mille et un visages
 - **Avant d’entrer seul·e**, Sermendois : En solitaire ? La salle vous montrera quelqu’un qui vous manque, et personne ne sera là pour vous dire que ce n’est pas lui. Je le déconseille. Je l’ai fait.
@@ -253,6 +256,7 @@ La tempête a changé les Vannes-Basses, et le changement a creusé un trou. Au 
 
 - **Lieu** : Vannes-Basses, dès la semaine 14, après « Craie sur les portes / L’escalier sans rue / Le guichet des deux eaux / Le Café du Lavoir »
 - **Équipe conseillée par l’histoire** : 1
+- **Mode récit** : Digueval, après 2 défaites
 - **Pourquoi y retourner** : On ne répare pas une nuit pareille en une semaine. Le trou se rouvre à chaque grande marée, avec ce qui vit dedans. Le quartier a pris l’habitude de demander de l’aide. Il s’en étonne encore.
 - **Titre gagné** : Pied marin
 - **Avant d’entrer seul·e**, Digueval : Sans équipe ? Le règlement l’autorise. Le règlement a été écrit par quelqu’un qui n’est jamais descendu.
@@ -436,6 +440,7 @@ La tempête a changé les Vannes-Basses, et le changement a creusé un trou. Au 
 
 - **Lieu** : Cité sans Mémoire, dès la semaine 17, après « La maison de l’hôte »
 - **Équipe conseillée par l’histoire** : 2
+- **Mode récit** : Vadrille, après 2 défaites
 - **Pourquoi y retourner** : Tessane a appris à laisser partir. Mais les soirs où personne ne vient, l’habit se lève sans elle, et dresse mille couverts. Elle en a honte. Elle préfère qu’on vienne le fatiguer.
 - **Titre gagné** : Sans dessert
 - **Avant d’entrer seul·e**, Dorméline : Sans compagnie ? C’est ce qu’il préfère. Il aura une seule personne à garder. Mange avant d’y aller.
@@ -507,6 +512,7 @@ Le Greffe des Serments est rangé. Trop. Les mots que le Greffier a rayés penda
 
 - **Lieu** : Greffe des Serments, dès la semaine 21, après « Un mot par nuit »
 - **Équipe conseillée par l’histoire** : 2
+- **Mode récit** : Matinille, après 2 défaites
 - **Pourquoi y retourner** : Six cents ans à un mot par nuit, cela fait deux cent dix-neuf mille mots rayés. On en ramène une poignée par semaine. Le Greffier tient le compte. Il a peur d’eux. C’est lui qui les a faits.
 - **Titre gagné** : Mot de trop
 - **Avant d’entrer seul·e**, Matinille : En solitaire, il faut lire et se battre en même temps. J’ai prévu quarante minutes. Je t’en mets soixante.
@@ -578,6 +584,7 @@ Au milieu de Cindre, un puits descend dans la chair du Titan. Une Ancre y a roui
 
 - **Lieu** : Plaie de Cindre, dès la semaine 28, après « Idem »
 - **Équipe conseillée par l’histoire** : 2
+- **Mode récit** : Enclumine, après 2 défaites
 - **Pourquoi y retourner** : La rouille, c’est ce qui pousse quand on ne descend plus. Alors on descend, chacun son jour, même les gens d’Oréa. Le nœud se reforme tant qu’il en reste une miette. Il en reste toujours une miette.
 - **Titre gagné** : Entre deux souffles
 - **Avant d’entrer seul·e**, Enclumine : Sans personne ? Chez nous, on a fait ça pendant trois cents ans : chacun dans son coin. Tu as vu le résultat. Vas-y si tu veux.
@@ -646,6 +653,7 @@ La machine à fièvre est éteinte. Elle a brûlé vingt ans du mal d’un Titan
 
 - **Lieu** : Haut-Fourneau muet, dès la semaine 31, après « Zéro sac »
 - **Équipe conseillée par l’histoire** : 2
+- **Mode récit** : Enclumine, après 2 défaites
 - **Pourquoi y retourner** : Toutes les semaines, un tuyau se rallume. Coulefonte descend l’éteindre. Il demande du monde : « Je la connais par cœur. C’est bien le problème. Elle aussi. »
 - **Titre gagné** : Couvre-feu
 - **Avant d’entrer seul·e**, Contremaître : Seulement toi ? Prends mon casque. Non, prends mon casque. J’ai arrêté de descendre avec une seule personne le jour où j’ai remonté deux bottes.
@@ -717,6 +725,7 @@ La Dernière Veilleuse s’est assise. Elle ne donne pas sa place pour autant. Q
 
 - **Lieu** : Porte de Halmyre, dès la semaine 37, après « Celle qui ne s’assoit pas »
 - **Équipe conseillée par l’histoire** : 2
+- **Mode récit** : Vadrille, après 2 défaites
 - **Pourquoi y retourner** : « Je me suis assise. Je n’ai pas dit que je laissais ma place à n’importe qui. » Chaque semaine, elle fait passer l’examen aux nouvelles relèves. Elle le fait aussi repasser aux anciennes. Elle aime beaucoup ça.
 - **Titre gagné** : Deux pas suffisent
 - **Avant d’entrer seul·e**, La Dernière Veilleuse : Personne avec toi ? J’ai tenu soixante et un ans comme ça. Je ne te le souhaite pas. Montre-moi quand même.
@@ -788,6 +797,7 @@ Le dernier pont entre deux Titans n’est jamais tombé. Rappeloin a crié trois
 
 - **Lieu** : Pont coupé, dès la semaine 38, après « Le pont qui crie »
 - **Équipe conseillée par l’histoire** : 2
+- **Mode récit** : Nordévie, après 2 défaites
 - **Pourquoi y retourner** : Rappeloin a du coffre, un public, et trois cents ans de métier. Il refait le grand cri chaque semaine, avec des améliorations. « Cette fois, dit-il, j’ai ajouté une chute. » On ne sait pas s’il parle du texte.
 - **Titre gagné** : Pas tombé, le pont
 - **Avant d’entrer seul·e**, Le Gardien du pont : Une représentation privée ? … Mais je n’ai jamais fait ça ! Asseyez-vous ! Enfin, courez ! Oh là là, je suis ému !
@@ -857,6 +867,7 @@ Dans la balise d’Oréa, une lueur a répété le même mensonge pendant huit c
 
 - **Lieu** : Crête des Astres, dès la semaine 42, après « Tout va bien »
 - **Équipe conseillée par l’histoire** : 2
+- **Mode récit** : Désastride, après 2 défaites
 - **Pourquoi y retourner** : L’Écho renaît quand on dit « tout va bien » sans le penser. Donc tous les soirs. Désastride a proposé d’interdire la phrase. On a essayé une journée. Les gens se sont mis à répondre pour de vrai. C’était très long.
 - **Titre gagné** : Dernier mot
 - **Avant d’entrer seul·e**, Désastride : Sans renfort ? Il te renverra tout. Tes coups, tes soupirs, tes tics. On en apprend beaucoup. On n’est pas toujours ravi.
@@ -926,6 +937,7 @@ Le Premier Coup s’est tu. Mais on a frappé pendant huit cents ans, de chaque 
 
 - **Lieu** : Lisière de la Fracture, dès la semaine 50, après « Le premier coup »
 - **Équipe conseillée par l’histoire** : 2
+- **Mode récit** : Marésonée, après 2 défaites
 - **Pourquoi y retourner** : Il y a eu des millions de coups sans réponse. Le premier était le plus vieux, pas le dernier. Les huit cités y retournent chaque semaine, et répondent à un de plus. On a fait le calcul. On ira quand même.
 - **Titre gagné** : Quelqu’un a ouvert
 - **Avant d’entrer seul·e**, La Dernière Veilleuse : Là-dedans, sans personne ? Même moi, je ne l’ai pas fait. … Attends. Prends ma lampe. Tu me la rendras. C’est un ordre.

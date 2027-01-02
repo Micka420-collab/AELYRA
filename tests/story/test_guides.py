@@ -40,7 +40,7 @@ class Fautes(Erreurs):
         edit(data)
         with self.assertRaisesRegex(StoryError, message):
             guides.check_guides(data, TOKENS)
-            texts.check_quests(data["quests"], TOKENS)
+            texts.check_notices(data["quests"], "title", "objective", TOKENS)
 
     def test_le_joueur_n_est_pas_l_un_des_trois(self):
         for text in ("Ton ordre garde les {titans}.", "Toumandre salue ta famille.", "Toumandre a trouvé le journal de ton vieil ancêtre.", "Chez toi, Toumandre, on se tait.",

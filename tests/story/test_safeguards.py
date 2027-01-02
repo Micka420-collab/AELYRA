@@ -6,7 +6,9 @@ from dataclasses import replace
 from tools.story.data import StoryError
 from tools.story.engine import Progress, State, Story, World, resolve_choice
 from tools.story.explore import closing_weeks, week_of
+from tools.story.check import branches
 from tools.story.missions import EXAMPLE, SEED_BYTES, Board
+from tools.story.render import SHARED, Reader, calendar, dungeon_booklet
 
 from .test_story import DATA, LATE, STORY, Erreurs, play, step
 
@@ -343,6 +345,68 @@ class ErreursDeBulletin(Erreurs):
                     (lambda d: d["scripts"][quest_id]["summary_after"].pop(), "le journal ne dit pas ce que la ville a décidé"),
                     (lambda d: d["scripts"][quest_id]["summary_after"].pop(0), "le journal ne dit pas ce que la ville a décidé"),
                 ])
+
+
+class DerniereFete(unittest.TestCase):
+    """La fin de l'année accueille aussi qui n'a joué que l'histoire principale, et n'a voté nulle part."""
+
+    def test_personne_n_arrive_dans_une_fete_vide(self):
+        for outcome in DATA["choices"]["cindre_wound"]["outcomes"]:
+            world = World(week=52, outcomes=tuple((c["id"], outcome["id"] if c["id"] == "cindre_wound" else c["outcomes"][0]["id"]) for c in DATA["choices"].values()))
+            for voie in ("Kwang", "Yin", "Voyageur"):
+                with self.subTest(outcome["id"], voie=voie):
+                    friends = STORY.lines(at("q_second_veil", "friends", voie=voie), "q_second_veil", world)
+                    self.assertGreaterEqual(len(friends), 5, "l'étape compte cinq saluts")
+                    self.assertIn("L’Ancre avait mangé ce souvenir en premier.", " ".join(x["text"] for x in friends), "qui a manqué le sac derrière la porte apprend quand même la vérité")
+
+    def test_la_quatorzieme_lanterne_porte_ton_nom(self):
+        everything = frozenset(f for s in DATA["scripts"].values() for f in (*s["sets"], *(f for x in s["steps"] for o in x["options"] for f in o["sets"])))
+        for flags in (frozenset(), everything):
+            lines = STORY.lines(at("q_second_veil", "thirteen", flags=flags), "q_second_veil", World(week=52))
+            self.assertIn("C’est la tienne.", lines[-1]["text"])
+            self.assertNotIn(lines[-1]["text"], [x["text"] for x in lines[:-1]])
+
+    def test_la_boite_de_cindre_suit_la_ville(self):
+        someone = at("q_second_veil", "friends", flags=frozenset({"home_cindre"}))
+        for outcome in DATA["choices"]["cindre_wound"]["outcomes"]:
+            heard = [x["id"] for x in STORY.lines(someone, "q_second_veil", World(week=52, outcomes=(("cindre_wound", outcome["id"]),)))]
+            self.assertEqual(("l15" in heard, "l51" in heard), (outcome["id"] != "cindre_fallen", outcome["id"] == "cindre_fallen"))
+
+
+class ErreursDePromesse(Erreurs):
+    def test_une_monture_promise_est_remise(self):
+        lost = "Monture promise que personne ne remet, ou remise sans quête"
+        self.each([
+            (lambda d: d["mounts"][-1].update(quest_id="q_bell"), lost),
+            (lambda d: d["quests"]["q_first_friend"].update(special_reward=None), lost),
+            (lambda d: d["mounts"].append({"id": "mount_de_trop", "quest_id": "q_bell", "name": "Mont", "family": "silt_otter"}), lost + " : .*mount_de_trop"),
+        ])
+
+    def test_une_annonce_dit_vrai(self):
+        def issue(d, field, text):
+            d["choices"]["year_memory"]["outcomes"][0][field] = text
+        self.each([
+            (lambda d: d["events"]["e_08"]["quest_ids"].append("q_stars"), r"e_08 : cite des quêtes que personne ne peut encore jouer, \['q_stars'\]"),
+            (lambda d: d["events"]["e_08"]["quest_ids"].append("q_inventee"), "e_08 : cite des quêtes que personne ne peut encore jouer"),
+            (lambda d: d["events"]["e_08"].update(effect="Collecte, soin fictif, protection."), "e_08.effect : une note de travail, « fictif »"),
+            (lambda d: d["events"]["e_08"].update(name="Camp d'été"), "e_08.name : caractère interdit"),
+            (lambda d: issue(d, "repair", "Des enquêtes de joueurs rapprochent les cahiers."), "year_memory.memory_kept.repair : une note de travail, « joueurs »"),
+            (lambda d: issue(d, "gain", "Tu es enfin arrivé."), "year_memory.memory_kept.gain : accord qui suppose le genre"),
+            (lambda d: d["choices"]["year_memory"]["options"][0].update(label="x" * 181), "181 caractères"),
+        ])
+
+
+class Livrets(unittest.TestCase):
+    def test_le_calendrier_dit_qui_decide(self):
+        book = calendar(Reader(DATA))
+        for (week, key), quests in branches(DATA["scripts"]).items():
+            row = next(x for x in book.splitlines() if x.startswith(f"| {week} |"))
+            self.assertIn(f'{SHARED[key]} : {" / ".join(DATA["quests"][q]["title"] for q in quests)}', row)
+
+    def test_un_donjon_dit_s_il_a_un_mode_recit(self):
+        told = [x for x in dungeon_booklet(Reader(DATA)).splitlines() if x.startswith("- **Mode récit**")]
+        self.assertEqual(len(told), len(DATA["dungeons"]))
+        self.assertEqual(sum(x.endswith("aucun") for x in told), sum(DATA["fights"][d]["story_mode"] is None for d in DATA["dungeons"]))
 
 
 if __name__ == "__main__":

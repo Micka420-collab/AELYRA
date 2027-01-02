@@ -1951,7 +1951,7 @@
           "objective": "Revenir devant la réserve",
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "La réserve est ouverte. Elle s’est recouchée devant ta porte."},
-            {"id": "l02", "speaker": "elyon", "text": "Si tu voyages, elle te portera. Si tu restes, elle t’encombrera. Félicitations."}
+            {"id": "l02", "speaker": "elyon", "text": "Je l’ai appelée Encombrelle. Si tu voyages, elle te portera. Si tu restes, elle t’encombrera. Félicitations."}
           ]
         }
       ]

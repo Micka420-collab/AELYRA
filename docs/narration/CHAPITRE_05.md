@@ -569,7 +569,7 @@ Une fois par lune, la mer descend plus bas que d’habitude. C’est la treiziè
 Vadrille a retrouvé une malle chez Gîtelain. Elle s’ouvre avec la deuxième clé. Vadrille refuse de l’ouvrir sans toi, et refuse aussi d’expliquer pourquoi.
 
 - **Donnée par** : Vadrille, Refuge des Nervures, dès la semaine 25
-- **Conditions** : niveau 13, quête précédente : Le chemin du retour
+- **Conditions** : niveau 13, quête précédente : La porte qui veut tout
 - **Récompenses** : 40 or, Carte aux huit épingles
 - **Secours** : La malle reste chez Gîtelain. Elle ne pèse rien, et elle est très encombrante.
 - **En cas d’échec** : Aucun échec possible.

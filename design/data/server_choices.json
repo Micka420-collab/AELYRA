@@ -66,8 +66,8 @@
           "name": "Les Vannes tiennent",
           "world_change": "Le quartier reste en place. L’Ancre est doublée et visible depuis le quai.",
           "gain": "Maisons, jardins et ateliers intacts. Les ancriers travaillent au grand jour.",
-          "loss": "Un nom de plus s’efface chaque semaine jusqu’au chapitre quatre.",
-          "repair": "Rendre les noms au phare arrête l’effacement."
+          "loss": "Chaque semaine, un nom de plus s’efface des portes.",
+          "repair": "Rendre les noms, à voix haute, sur la place, arrête l’effacement."
         },
         {
           "id": "district_moved",
@@ -346,7 +346,7 @@
           "world_change": "Une archive unique s’ouvre à Oréa, tenue par un conseil.",
           "gain": "Rien ne se perd. Les anciennes quêtes se rejouent avec leurs commentaires.",
           "loss": "Quelqu’un décide de ce qui se lit.",
-          "repair": "Le conseil se renouvelle chaque saison, avec des sièges ouverts aux joueurs."
+          "repair": "Le conseil se renouvelle chaque saison, et garde des sièges pour les habitants."
         },
         {
           "id": "memory_returned",
@@ -362,7 +362,7 @@
           "world_change": "Chaque cité garde une part de l’histoire, et aucune ne la possède entière.",
           "gain": "L’histoire se découvre en voyageant et en échangeant.",
           "loss": "Des versions se contredisent, et certaines mentent.",
-          "repair": "Des enquêtes de joueurs rapprochent les cahiers."
+          "repair": "Ceux qui voyagent comparent les cahiers, et notent ce qui ne colle pas."
         }
       ]
     }

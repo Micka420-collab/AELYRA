@@ -103,16 +103,30 @@ def check_scripts(scripts, tokens):
     return heard
 
 
-def check_quests(rows, tokens):
-    """Titre et objectif d'une quête : ce que le journal montre avant même de l'ouvrir. Rend le nombre de textes lus."""
+def check_notices(rows, name, promise, tokens):
+    """Ce qu'on lit avant d'agir : titre et objectif d'une quête, nom et effet d'un événement. Rend le nombre de textes lus."""
     for row in rows.values():
-        for field in ("title", "objective"):
+        for field in (name, promise):
             key = f'{row["id"]}.{field}'
-            check_text(key, row[field], tokens, LIMITS[field])
+            check_text(key, row[field], tokens, LIMITS.get(field, MAX_LINE))
             check_voice(key, row[field])
-        if hit := NOTE.search(row["objective"]):
-            raise StoryError(f'{row["id"]}.objective : une note de travail, « {hit.group(0)} », là où le joueur lit une phrase')
+        if hit := NOTE.search(row[promise]):
+            raise StoryError(f'{row["id"]}.{promise} : une note de travail, « {hit.group(0)} », là où le joueur lit une phrase')
     return 2 * len(rows)
+
+
+def check_ballots(choices, tokens):
+    """Ce qu'on lit avant de voter et après : la question, les options, et ce que chaque issue change, donne, coûte et répare."""
+    read = [(f'{c["id"]}.{field}', c[field]) for c in choices.values() for field in ("title", "question")]
+    read += [(f'{c["id"]}.{o["id"]}.label', o["label"]) for c in choices.values() for o in c["options"]]
+    read += [(f'{c["id"]}.{o["id"]}.tasks', x) for c in choices.values() for o in c["options"] for x in o["tasks"]]
+    read += [(f'{c["id"]}.{o["id"]}.{field}', o[field]) for c in choices.values() for o in c["outcomes"] for field in ("name", "world_change", "gain", "loss", "repair")]
+    for key, text in read:
+        check_text(key, text, tokens)
+        check_voice(key, text)
+        if hit := NOTE.search(text):
+            raise StoryError(f"{key} : une note de travail, « {hit.group(0)} », là où le joueur lit une phrase")
+    return len(read)
 
 
 def written(value, key):

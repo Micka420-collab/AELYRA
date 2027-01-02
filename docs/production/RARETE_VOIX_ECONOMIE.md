@@ -18,7 +18,7 @@ Une matière que l'on ne peut obtenir que pendant la première année.
 - 25 apparences : trois en nacre, dix sur des boss (1,5 % par victoire, 3 % au raid), huit d'événement, quatre de piste. Aucune ne change les statistiques, aucune ne s'achète en argent réel.
 - Quatre montures uniques par an : Vieille-Marée, Premier-Bourgeon, Celui-qui-ne-sonne-pas, Demi-Tour. Une piste de sept lieux reste ouverte quatorze jours. Toutes les personnes qui la finissent gardent une apparence, et une seule reçoit la monture.
 - Le tirage est vérifiable : le serveur affiche l'empreinte de son secret avant la piste, puis le secret après. N'importe qui peut refaire le calcul.
-- Quatre montures d'histoire, ordinaires de leur espèce, liées à la personne.
+- Cinq montures d'histoire, ordinaires de leur espèce, liées à la personne. La première, une Bête de caravane, se gagne dès la première semaine.
 
 **Limites.** La personne qui administre le serveur connaît le secret avant tout le monde ; pour un tirage qui doit la contraindre aussi, il faut mêler une valeur publique future. Une personne avec plusieurs comptes a plusieurs chances : la règle « une entrée par compte » ne suffit pas à elle seule.
 

@@ -669,7 +669,7 @@ Le Greffe a rendu à l’Ordre de la Foudre une lettre de huit cents ans, jamais
 
 **1. Monter sur la plus haute cheminée avec Taisebrise** (Crépuscule)
 
-- **Taisebrise** : De là, on entend les deux. J’ai soixante-seize ans, et j’ai grimpé pour ça. Ne me demande pas comment je redescends.
+- **Taisebrise** : D’ici, il paraît qu’on entend les deux. Moi, je n’entends qu’une rumeur. J’ai soixante-seize ans, et j’ai grimpé quand même. Ne me demande pas comment je redescends.
 - **Taisebrise** *(après « Il rêve d’une colline où il s’est assis une fois. »)* : Tu leur avais parlé d’une colline. Elles la dansent encore. Hier soir, Cindre a regardé. Elle a arrêté de tousser, une minute.
 - **Taisebrise** *(après « Il est fatigué, et content qu’on lui demande. »)* : « Fatigué, et content qu’on lui demande. » Celle-ci est fatiguée aussi. Mais personne ne lui demande rien.
 - **Taisebrise** *(après « Ne rien dire, et leur apprendre à écouter »)* : Tu leur as appris à se taire pour entendre. Ce soir, elles sont vingt sur les toits, et pas une ne parle. Écoute.
@@ -731,9 +731,9 @@ Dans une maison de Cindre, un vieux plan sert de rideau. Cartemond l’a reconnu
 
 - **Cartemond** : Il vaut une fortune, une réputation, et la moitié de mon mur. Je dis cela sans insister. J’insiste un peu.
 - **Arpemonde** : Ma famille signe en bas. Si je choisis, on dira que je la protège, ou que je la punis. Choisis, toi.
-- ➤ **En faire huit copies, une par cité**
-  - **Cartemond** : Huit cités sauront qu’il reste un pont. Les ancêtres d’Arpemonde se retournent. Enjamonde, elle, doit enfin s’asseoir.
-  - **Arpemonde** : Huit copies, toutes exactes. Chez nous, c’est une première.
+- ➤ **En faire une copie pour chaque cité**
+  - **Cartemond** : Toutes les cités sauront qu’il reste un pont. Les ancêtres d’Arpemonde se retournent. Enjamonde, elle, doit enfin s’asseoir.
+  - **Arpemonde** : Huit copies, toutes exactes. Chez nous, c’est une première. Il y en a deux que je garde : on ne sait pas encore y aller.
 - ➤ **Le garder, jusqu’à ce qu’on ait vu le pont**
   - **Cartemond** : Encore un secret. … Mais avec une date de fin. C’est ce qui manquait à tous les autres, une date de fin.
   - **Arpemonde** : Tant qu’on ne l’a pas vu, ce n’est qu’un beau rideau. On ira voir. Ensemble.

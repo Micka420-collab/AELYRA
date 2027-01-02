@@ -1323,7 +1323,7 @@
           "objective": "Monter sur la plus haute cheminée avec Taisebrise",
           "scene_moment": "Crépuscule",
           "dialogue": [
-            {"id": "l01", "speaker": "alizee", "text": "De là, on entend les deux. J’ai soixante-seize ans, et j’ai grimpé pour ça. Ne me demande pas comment je redescends."},
+            {"id": "l01", "speaker": "alizee", "text": "D’ici, il paraît qu’on entend les deux. Moi, je n’entends qu’une rumeur. J’ai soixante-seize ans, et j’ai grimpé quand même. Ne me demande pas comment je redescends."},
             {"id": "l02", "speaker": "alizee", "text": "Tu leur avais parlé d’une colline. Elles la dansent encore. Hier soir, Cindre a regardé. Elle a arrêté de tousser, une minute.", "when": {"flag": ["wind_image"]}},
             {"id": "l03", "speaker": "alizee", "text": "« Fatigué, et content qu’on lui demande. » Celle-ci est fatiguée aussi. Mais personne ne lui demande rien.", "when": {"flag": ["wind_feeling"]}},
             {"id": "l04", "speaker": "alizee", "text": "Tu leur as appris à se taire pour entendre. Ce soir, elles sont vingt sur les toits, et pas une ne parle. Écoute.", "when": {"flag": ["wind_silence"]}},
@@ -1449,11 +1449,11 @@
           "options": [
             {
               "id": "share_plan",
-              "label": "En faire huit copies, une par cité",
+              "label": "En faire une copie pour chaque cité",
               "sets": ["plan_shared"],
               "reply": [
-                {"id": "r01", "speaker": "tiberon", "text": "Huit cités sauront qu’il reste un pont. Les ancêtres d’Arpemonde se retournent. Enjamonde, elle, doit enfin s’asseoir."},
-                {"id": "r02", "speaker": "arpemonde", "text": "Huit copies, toutes exactes. Chez nous, c’est une première."}
+                {"id": "r01", "speaker": "tiberon", "text": "Toutes les cités sauront qu’il reste un pont. Les ancêtres d’Arpemonde se retournent. Enjamonde, elle, doit enfin s’asseoir."},
+                {"id": "r02", "speaker": "arpemonde", "text": "Huit copies, toutes exactes. Chez nous, c’est une première. Il y en a deux que je garde : on ne sait pas encore y aller."}
               ]
             },
             {

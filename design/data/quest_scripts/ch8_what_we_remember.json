@@ -2188,7 +2188,7 @@
               "label": "« Un siège au conseil pour les gens à qui l’on a dit non. »",
               "sets": ["house_seat"],
               "reply": [
-                {"id": "r01", "speaker": "idran", "text": "Ils vont nous rendre la vie impossible. … Oui. C’est exactement ce qu’il aurait fallu faire il y a huit cents ans."}
+                {"id": "r01", "speaker": "idran", "text": "Ils vont nous rendre la vie impossible. … Oui. Il aurait fallu le faire il y a huit cents ans. Le premier siège est pour la fille de l’ancrier. Sa boîte aussi."}
               ]
             }
           ]
@@ -2258,7 +2258,7 @@
               "label": "Écrire dans la marge",
               "sets": ["margin_written"],
               "reply": [
-                {"id": "r01", "speaker": "ilevane", "text": "« C’est vrai. » … Quatre cents pages, et vous me remplissez la marge avec deux mots. Ce sont les meilleurs du livre."}
+                {"id": "r01", "speaker": "ilevane", "text": "« C’est vrai. » … Quatre cents pages, et tu me remplis la marge avec deux mots. Ce sont les meilleurs du livre."}
               ]
             },
             {
@@ -2541,7 +2541,7 @@
       "journal": "main",
       "chapter": "ch8_what_we_remember",
       "opens_week": 52,
-      "summary": "Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, la voile remonte. Lampyrelle a retrouvé treize lanternes, et Vadrille a retrouvé la recette des beignets. On ne sait pas laquelle des deux nouvelles est la plus inquiétante.",
+      "summary": "Il y a un an, au treizième coup, Oréa s’est arrêtée. Ce soir, on hisse la deuxième voile. Lampyrelle a retrouvé treize lanternes, et Vadrille a retrouvé la recette des beignets. On ne sait pas laquelle des deux nouvelles est la plus inquiétante.",
       "summary_after": [
         {
           "text": "Une année a passé sur le dos d’Oréa. Derrière une porte, des gens ont écrit : « Pardon du retard. » Tu as ouvert la petite boîte. Tu te souviens de tout : l’écharpe, la rivière, la chaise. Vadrille dit que tu te souviens mal, et que c’est mieux.",
@@ -2579,8 +2579,8 @@
           "dialogue": [
             {"id": "l01", "speaker": "narrator", "text": "Les Vannes-Basses. À chaque porte, une croix de craie, et sous chaque croix, un prénom que les voisins ont refusé de lâcher.", "when": {"outcome": ["district_saved"]}},
             {"id": "l02", "speaker": "narrator", "text": "Les Vannes-Basses, tout là-haut. Le marché suspendu a mis ses lampions. On y jette des pétales sur les passants, et parfois un poisson.", "when": {"outcome": ["district_moved"]}},
-            {"id": "l03", "speaker": "narrator", "text": "Le port à deux étages. Sous la surface aussi, on a pendu des lanternes. Ce soir, la fête a deux plafonds.", "when": {"outcome": ["district_deep_port"]}},
-            {"id": "l04", "speaker": "narrator", "text": "Les toits noyés. Un lampion par cheminée. Renversine sert en barque. Le plat du jour est encore une chaussure.", "when": {"outcome": ["district_flooded"]}},
+            {"id": "l03", "speaker": "narrator", "text": "Le port à deux étages. Les digues ont tenu, les trois rues ont séché. Sous la surface aussi, on a pendu des lanternes. Ce soir, la fête a deux plafonds.", "when": {"outcome": ["district_deep_port"]}},
+            {"id": "l04", "speaker": "narrator", "text": "Les Vannes-Basses ont séché, rue après rue. On a gardé celle des Voiliers sous l’eau, exprès. Renversine y sert en barque. Le plat du jour est encore une chaussure.", "when": {"outcome": ["district_flooded"]}},
             {"id": "l05", "speaker": "narrator", "text": "La phrase est peinte par terre, en entier. Les enfants la font à cloche-pied, et ne sautent plus aucune case.", "when": {"outcome": ["oath_public"]}},
             {"id": "l06", "speaker": "narrator", "text": "La phrase n’a jamais été affichée. Ce n’est plus la peine. Le marchand de châtaignes l’a imprimée sur ses cornets.", "when": {"outcome": ["oath_sealed"]}},
             {"id": "l07", "speaker": "narrator", "text": "Des lanternes remontent du fond. Au dos, il y avait toujours une question. Ce soir, il n’y a qu’un mot : « Santé. »", "when": {"outcome": ["oath_sent"]}},
@@ -2601,6 +2601,7 @@
           "objective": "Saluer tout le monde",
           "count": 5,
           "dialogue": [
+            {"id": "l52", "speaker": "soren", "text": "J’ai quitté mes vannes. Une heure. C’est Toisefond qui les garde. … Il ne sait pas s’en servir. J’y retourne. … Après cette danse."},
             {"id": "l01", "speaker": "veyra", "text": "Tessane te fait dire : « Le nom que tu m’avais donné, à table, est toujours aussi net. Je l’ai mis à côté du tien. »", "when": {"flag": ["table_named"]}},
             {"id": "l02", "speaker": "veyra", "text": "Tessane te fait dire : « Tu ne savais plus qui t’attendait. Regarde autour de toi, et compte les chaises. »", "when": {"flag": ["table_alone"]}},
             {"id": "l03", "speaker": "veyra", "text": "Tessane te fait dire : « Tu m’avais demandé qui m’attendait. J’ai la réponse. Ils sont cent dix, et ils ont encore faim. »", "when": {"flag": ["table_turned"]}},
@@ -2613,9 +2614,12 @@
             {"id": "l10", "speaker": "hedra", "text": "La plaque des quarante jours est dans ma classe. Quand un petit trouve le temps long, il va poser son pouce dessus, et il revient.", "when": {"flag": ["ring_school"]}},
             {"id": "l11", "speaker": "hedra", "text": "Page quatre, nouvelle version : « Ils avaient tous dit oui. » Dessous, les petits ont recopié les deux mille noms. Le tien est le dernier. Il est très bien écrit.", "when": {"flag": ["stone_signed"]}},
             {"id": "l12", "speaker": "hedra", "text": "Page quatre, nouvelle version : « Ils avaient tous dit oui, sauf une. » Un petit a noté dans la marge : « Elle avait faim. » Il a eu vingt sur vingt.", "when": {"flag": ["stone_open"]}},
+            {"id": "l53", "speaker": "hedra", "text": "Page quatre de mon livre, c’est réécrit : « Ils étaient tous d’accord pour descendre. » Toute la ville, il y a huit cents ans. L’Ancre avait mangé ce souvenir en premier.", "when": {"not_flag": ["stone_signed", "stone_open"]}},
             {"id": "l13", "speaker": "elyon", "text": "La plaque que tu avais laissée debout sur la grève n’y est plus. Oréa a remué la queue, cette nuit. Je crois qu’elle l’a reprise.", "when": {"flag": ["ring_shore"]}},
+            {"id": "l54", "speaker": "perrine", "text": "Assieds-toi, c’est payé. Cette fois, je sais par qui : c’est moi qui offre. … Ne le répète pas. Ici, c’est comme ça que ça commence."},
             {"id": "l14", "speaker": "barnabe", "text": "Huit heures deux, ce matin, devant ta porte. J’y étais. À l’heure. Une fois en un an, et il n’y avait personne pour le voir. Je te le dis, c’est tout.", "when": {"flag": ["home_ostrelle"]}},
-            {"id": "l15", "speaker": "barnabe", "text": "Ta boîte en fer, à Cindre, est pleine de petits mots de voisins. Aucun n’est signé. Ils ont tous écrit la même chose : « Je n’ai pas balayé. »", "when": {"flag": ["home_cindre"]}},
+            {"id": "l15", "speaker": "barnabe", "text": "Ta boîte en fer, à Cindre, est pleine de petits mots de voisins. Aucun n’est signé. Ils ont tous écrit la même chose : « Je n’ai pas balayé. »", "when": {"flag": ["home_cindre"], "not_outcome": ["cindre_fallen"]}},
+            {"id": "l51", "speaker": "barnabe", "text": "Ta boîte en fer a glissé jusqu’en bas de Cindre. Je l’ai remontée. Il y avait un mot dedans, d’une voisine : « On garde ta place. Elle penche un peu. »", "when": {"flag": ["home_cindre"], "outcome": ["cindre_fallen"]}},
             {"id": "l16", "speaker": "barnabe", "text": "À Vesperine, quelqu’un tient ta porte quand tu n’es pas là. Au sens propre. Il te salue. Il demande si tu rentres tard.", "when": {"flag": ["home_vesperine"]}},
             {"id": "l17", "speaker": "barnabe", "text": "À Aumelin, ton voisin de mur a éternué toute la semaine. Exprès. Personne ne lui répondait. Rentre un peu.", "when": {"flag": ["home_aumelin"]}},
             {"id": "l18", "speaker": "barnabe", "text": "Un an que ton adresse m’attend sans bouger. J’ai pris du ventre. Mais ce soir, on dit qu’elle va repartir. J’ai remis mes chaussures.", "when": {"flag": ["home_orea"]}},
@@ -2625,10 +2629,11 @@
             {"id": "l22", "speaker": "anatole", "text": "Le dernier coup attend toujours. On n’y touche pas. On a posé une cloche en verre dessus, comme sur un fromage.", "when": {"flag": ["game_kept"]}},
             {"id": "l23", "speaker": "alva", "text": "Ta nacre est sous ma lampe. Elle ne bat plus, mais on l’entend penser. Les gosses font la queue jusqu’à la vingtième marche.", "when": {"flag": ["pearl_lighthouse"]}},
             {"id": "l24", "speaker": "lisane", "text": "Tu te rappelles la nacre que tu as rendue ? On m’a écrit d’en bas. Elle est dans une chambre d’enfant. Elle sert de veilleuse.", "when": {"flag": ["pearl_sea"]}},
-            {"id": "l25", "speaker": "celeste", "text": "On te lit, de dos. J’ai vu trois personnes te suivre jusqu’ici pour finir la phrase.", "when": {"flag": ["coat_out"]}},
+            {"id": "l25", "speaker": "celeste", "text": "On te lit, de dos. J’ai vu trois personnes te suivre jusqu’ici pour finir la liste.", "when": {"flag": ["coat_out"]}},
             {"id": "l26", "speaker": "celeste", "text": "Tu as chaud, hein ? Ne dis rien. Moi, je sais.", "when": {"flag": ["coat_in"]}},
             {"id": "l27", "speaker": "tovan", "text": "La grande salle est pleine, ce soir. On en est à la planche numéro quatre, pour les noms. Et tu m’as fait acheter des clous.", "when": {"flag": ["nail_list"]}},
             {"id": "l28", "speaker": "tovan", "text": "La sacoche de Missivelle se remplit toute seule. Les gens y glissent des lettres en passant. Elle parle de reprendre du service.", "when": {"flag": ["nail_satchel"]}},
+            {"id": "l55", "speaker": "sylve", "text": "Depuis un an, on me demande ce que dit Oréa. Ce soir, je ne traduis pas. Mets ta main sur la rampe. … Voilà."},
             {"id": "l29", "speaker": "last_watcher", "text": "Depuis que tu lui as répondu, la belle voix se tait. C’est tout juste si elle ne me manque pas.", "when": {"flag": ["knock_answered"]}},
             {"id": "l30", "speaker": "last_watcher", "text": "La belle voix ? Toujours dans le couloir. Elle tient compagnie aux gardes. Elle raconte très bien, une fois qu’elle est assise.", "when": {"flag": ["knock_welcomed"]}},
             {"id": "l31", "speaker": "ondree", "text": "Notre lettre est au mur : « À ouvrir avant. » Les élèves l’ont ouverte hier. Ils ont déjà trois idées, et deux sont meilleures que les nôtres.", "when": {"flag": ["letter_better"]}},
@@ -2637,20 +2642,22 @@
             {"id": "l34", "speaker": "alizee", "text": "Une petite m’a demandé comment s’appelait ce silence. J’ai mis un doigt sur ma bouche. Elle a compris. Elle est très forte.", "when": {"flag": ["silence_unnamed"]}},
             {"id": "l35", "speaker": "tiberon", "text": "La carte est accrochée dans les huit cités. « Enjamonde », et vos deux noms dessous. On me la demande. Je la prête. J’en suis malade de joie.", "when": {"flag": ["map_ysoline"]}},
             {"id": "l36", "speaker": "tiberon", "text": "Le coin de la carte est toujours vide. Chaque matin, quelqu’un vient le regarder avec ses chaussures de marche. J’ai mis un crayon à côté.", "when": {"flag": ["map_open"]}},
+            {"id": "l56", "speaker": "orven", "text": "L’an dernier, à cette heure-ci, je savais quelque chose, et je l’ai gardé pour moi. Ce soir, je ne sais rien. Vous n’imaginez pas comme c’est reposant."},
             {"id": "l37", "speaker": "idran", "text": "La femme du Greffe a son tour. Première ligne, première année. J’ai mis une bougie. Personne d’autre n’a le droit de souffler dessus.", "when": {"flag": ["order_turn"]}},
             {"id": "l38", "speaker": "idran", "text": "Une question neuve au mur, ce matin : « Et ceux d’après, qui les attend ? » Je l’ai mise tout en haut.", "when": {"flag": ["order_questions"]}},
             {"id": "l39", "speaker": "ysmee", "text": "Une marchande vient de me rendre la monnaie en disant « halmyre ». Je lui ai demandé si elle parlait notre langue. Elle m’a dit : « Quelle langue ? »", "when": {"flag": ["word_halmyre"]}},
             {"id": "l40", "speaker": "ysmee", "text": "Les gens se disent « oréa » pour se remercier. Du coup, personne n’arrive plus à partir. C’est la fête la plus longue de l’histoire.", "when": {"flag": ["word_orea"]}},
             {"id": "l41", "speaker": "maro", "text": "Six heures. Tu as entendu ma cloche ? Toute la ville a posé ses outils. Même les goélands. Je n’ai jamais rien fabriqué d’aussi inutile.", "when": {"flag": ["link_bell"]}},
             {"id": "l42", "speaker": "maro", "text": "Mon banc est pris. Par un couple. Et par Oréa, à sa manière : elle a baissé la tête, elle regarde ce qu’on lui a mis devant.", "when": {"flag": ["link_bench"]}},
-            {"id": "l43", "speaker": "maelys", "text": "Je n’ai toujours pas lu ta page. J’attends la pluie. Ça fait trois fois que je regarde le ciel d’un air fâché.", "when": {"flag": ["page_written"]}},
+            {"id": "l43", "speaker": "maelys", "text": "Je n’ai lu que la première ligne de ta page. J’attends la pluie pour la suite. Ça fait trois fois que je regarde le ciel d’un air fâché.", "when": {"flag": ["page_written"]}},
             {"id": "l44", "speaker": "maelys", "text": "La page est toujours blanche. Enfin, presque. Quelqu’un y a posé une tasse. Ça fait un très beau rond.", "when": {"flag": ["page_blank"]}},
             {"id": "l45", "speaker": "idran", "text": "La fille de l’ancrier est venue tous les jours. Elle a prêté la boîte à sa voisine, qui a ri. Il était drôle. Nous ne le savions pas.", "when": {"flag": ["house_owner"]}},
             {"id": "l46", "speaker": "idran", "text": "Le siège des gens à qui l’on a dit non est toujours occupé. On s’y bat presque. J’ai commandé un banc.", "when": {"flag": ["house_seat"]}},
-            {"id": "l47", "speaker": "ilevane", "text": "Votre « c’est vrai » a fait des petits. La marge est pleine. Il va falloir écrire dans la marge de la marge.", "when": {"flag": ["margin_written"]}},
+            {"id": "l47", "speaker": "ilevane", "text": "Ton « c’est vrai » a fait des petits. La marge est pleine. Il va falloir écrire dans la marge de la marge.", "when": {"flag": ["margin_written"]}},
             {"id": "l48", "speaker": "ilevane", "text": "On l’a relu ici, sur le quai. Personne n’est parti. Toisefond a demandé qu’on relise le passage où il s’énerve.", "when": {"flag": ["margin_read"]}},
             {"id": "l49", "speaker": "hedra", "text": "Le conte à la moustache est l’histoire du soir préférée de huit cités. Je suis désolée. Tu ne t’en débarrasseras jamais.", "when": {"flag": ["notes_tale"]}},
-            {"id": "l50", "speaker": "hedra", "text": "Mes enquêteurs ont passé la soirée à chercher ta moustache. Ils ont conclu que tu l’avais prêtée.", "when": {"flag": ["notes_class"]}}
+            {"id": "l50", "speaker": "hedra", "text": "Mes enquêteurs ont passé la soirée à chercher ta moustache. Ils ont conclu que tu l’avais prêtée.", "when": {"flag": ["notes_class"]}},
+            {"id": "l57", "speaker": "plume", "text": "L’an dernier, on m’a couchée avant la voile. J’ai compté les coups sous ma couverture, et j’en ai trouvé un de trop. Ce soir, je compte d’ici."}
           ]
         },
         {
@@ -2667,7 +2674,7 @@
             {"id": "l04", "speaker": "alva", "text": "La première, c’est moi. Lampyrelle. … C’est bête. J’ai la voix qui tremble pour trois syllabes.", "when": {"flag": ["name_alva"]}},
             {"id": "l05", "speaker": "kael", "text": "Fournaubin. Il fait du pain à Tessane, et il est heureux. Il m’en envoie un tous les lundis, avec le dessous brûlé. Comme avant.", "when": {"flag": ["briac_stays"]}},
             {"id": "l06", "speaker": "kael", "text": "Fournaubin. Le premier de chaque mois, avec du pain. Il me doit encore un an. Il fait durer.", "when": {"flag": ["briac_visits"]}},
-            {"id": "l07", "speaker": "kael", "text": "Fournaubin. Tu m’avais dit que tu ne l’avais pas trouvé. Tu mens très mal. J’ai acheté un pain, à Tessane. Il y avait un F sur la croûte.", "when": {"flag": ["briac_lied"]}},
+            {"id": "l07", "speaker": "kael", "text": "Fournaubin. Tu voulais bien me mentir pour lui. Il me l’a raconté, il en rit encore. Tiens, c’est son pain. Il y a un F sur la croûte.", "when": {"flag": ["briac_lied"]}},
             {"id": "l08", "speaker": "kael", "text": "Fournaubin. Je le dis tous les soirs, au poste. Un jour, il en aura assez, et il répondra.", "when": {"flag": ["name_briac"], "not_flag": ["briac_stays", "briac_visits", "briac_lied"]}},
             {"id": "l09", "speaker": "estran", "text": "Luciolin. Casque rouge. Le bleu, c’est ma sœur qui l’a. On les avait volés ensemble, et elle n’a jamais voulu l’avouer.", "when": {"flag": ["name_evrard"]}},
             {"id": "l10", "speaker": "fantin", "text": "Versatout. C’est moi qui… Comment ça, c’est payé ? Par qui ? … Par tout le monde ? Mais ça ne se fait pas !", "when": {"flag": ["name_fantin"]}},
@@ -2681,7 +2688,8 @@
             {"id": "l18", "speaker": "odrel", "text": "Finijour. Il est quelle heure ? … Tôt ? Il est encore tôt ?", "when": {"flag": ["name_odrel"]}},
             {"id": "l19", "speaker": "aldine", "text": "Rémanelle. Et non, je ne sourirai pas.", "when": {"flag": ["name_aldine"]}},
             {"id": "l20", "speaker": "orven", "text": "Elle sourit. C’est écrit page douze : « Quand je dis non, je souris un peu à gauche. » Je l’ai lu, avec sa permission.", "when": {"flag": ["journal_read"]}},
-            {"id": "l21", "speaker": "orven", "text": "Elle sourit. Je l’écris dans notre cahier. Elle barre. Je le réécris. Nous en sommes à la page quarante.", "when": {"flag": ["journal_new"]}}
+            {"id": "l21", "speaker": "orven", "text": "Elle sourit. Je l’écris dans notre cahier. Elle barre. Je le réécris. Nous en sommes à la page quarante.", "when": {"flag": ["journal_new"]}},
+            {"id": "l22", "speaker": "alva", "text": "Et voilà la quatorzième. … Non, personne ne manque. C’est la tienne. On a mis ton nom dessus, et elle monte avec les autres."}
           ]
         },
         {
@@ -2727,7 +2735,7 @@
           "objective": "Regarder la voile monter",
           "scene_moment": "Nuit",
           "dialogue": [
-            {"id": "l01", "speaker": "narrator", "text": "La voile monte. Treize lanternes, et trois cents autres. Il y a huit lumières dans le ciel, et neuf dans l’eau."},
+            {"id": "l01", "speaker": "narrator", "text": "La voile monte. Treize lanternes, la tienne, et trois cents autres. Il y a huit lumières dans le ciel, et neuf dans l’eau."},
             {"id": "l02", "speaker": "narrator", "text": "La cloche sonne douze coups, pour la marée haute. Puis plus rien. Tout le monde a lâché son verre pour tenir la main d’à côté."},
             {"id": "l07", "speaker": "mahe", "text": "Tiens-moi ça. … Non. On le tient à deux."},
             {"id": "l03", "speaker": "narrator", "text": "Et le treizième. Cette fois, c’est vous qui le frappez. Tout le quai, du pied, ensemble. Sous la ville, un pied immense vous répond."},
@@ -2792,7 +2800,7 @@
           "scene_moment": "Nuit",
           "dialogue": [
             {"id": "l01", "speaker": "mahe", "text": "Ils sont mauvais. Une promesse est une promesse : je te renie. … Donne la moitié."},
-            {"id": "l02", "speaker": "narrator", "text": "Vadrille déplie la carte, prend une neuvième épingle et la plante un peu après le bord. Au dos, c’est ton écriture : « Départ : le lendemain de la fête. »"},
+            {"id": "l02", "speaker": "narrator", "text": "Vadrille déplie une vieille carte piquée de huit épingles, et plante la neuvième un peu après le bord. Au dos, c’est ton écriture : « Départ : le lendemain de la fête. »"},
             {"id": "l03", "speaker": "narrator", "text": "Oréa lève le pied, hésite, puis le pose. Toutes les tasses de la ville tintent ensemble."}
           ]
         }

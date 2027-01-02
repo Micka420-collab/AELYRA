@@ -798,7 +798,7 @@ Une caravane est repartie du refuge avec une bête de moins. Personne ne l’a o
 
 - **Donnée par** : Sanlaisse, Refuge des Nervures, dès la semaine 1
 - **Conditions** : niveau 1, quête précédente : Premiers pas sur Oréa
-- **Récompenses** : 15 or, Pain de Nervure
+- **Récompenses** : 15 or, Pain de Nervure, récompense spéciale : Encombrelle `mount_caravan_beast_first`
 - **Secours** : Sanlaisse reste avec toi, et la bête aussi. Personne n’est pressé.
 - **En cas d’échec** : Aucun échec possible. Une bête qui s’éloigne revient à l’heure du repas.
 
@@ -828,7 +828,7 @@ Une caravane est repartie du refuge avec une bête de moins. Personne ne l’a o
 **5. Revenir devant la réserve**
 
 - *Récit* : La réserve est ouverte. Elle s’est recouchée devant ta porte.
-- **Sanlaisse** : Si tu voyages, elle te portera. Si tu restes, elle t’encombrera. Félicitations.
+- **Sanlaisse** : Je l’ai appelée Encombrelle. Si tu voyages, elle te portera. Si tu restes, elle t’encombrera. Félicitations.
 
 ## Exploration
 
